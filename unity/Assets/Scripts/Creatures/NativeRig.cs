@@ -18,7 +18,7 @@ using UnityEngine;
 
 namespace SquishSquad.Creatures
 {
-    public sealed class NativeRig : IRigFrames, IRigTree, IHouseRig, IDisposable
+    public sealed class NativeRig : IRigFrames, IRigTree, IHouseRig, IRigHold, IDisposable
     {
         static bool _failed;
         static JsObject _files;
@@ -77,6 +77,10 @@ namespace SquishSquad.Creatures
                 foreach (var e in RigHost.BootErrors) Debug.LogWarning("[NativeRig] " + e);
                 if (!_bootOk) { _failed = true; Debug.LogWarning("[NativeRig] the rig didn't start: playing the recordings"); return false; }
                 Debug.Log($"[NativeRig] the rig's scripts ran in {_bootMs} ms");
+                if (!SquishSquad.App.PerfLab.Guard) RigHost.Unguard();
+                RigStage.IdleHolds = SquishSquad.App.PerfLab.Holds;
+                if (SquishSquad.App.PerfLab.JsProf) SquishSquad.App.PerfLab.JsProfOn();
+                if (SquishSquad.App.PerfLab.BigCore) Debug.Log("[Perf] the rig's thread: " + RigThread.Run<string>(SquishSquad.App.Cores.PinToBig));
                 FrameDrivers();
             }
             return RigHost.Booted;
@@ -150,36 +154,141 @@ namespace SquishSquad.Creatures
             if (_frames != null || !Application.isPlaying) return;
             _frames = new GameObject("rig frame");
             UnityEngine.Object.DontDestroyOnLoad(_frames);
+            _frames.AddComponent<RigFrameStart>();
             _frames.AddComponent<RigFrameBegin>();
             _frames.AddComponent<RigFrameEnd>();
             RigThread.PostError ??= e => Debug.LogWarning("[NativeRig] frame: " + e.Message);
         }
 
+        // PerfLab overlap=1: the step's job also reads the next frame's trees (and starts their shapes) on the rig's thread,
+        // into each view's second set (CreatureView.ReadNext), and isn't waited for at the end of LateUpdate but when the
+        // next frame starts (RigFrameStart: before every Update): it runs while the creatures draw, Unity renders, the
+        // vsync is waited for. (2026-11-27, Squish Hop on the A15: the step ~11 ms, only ~5.5 ms of it under the draws.)
+        static (CreatureView v, float t)[] _next = new (CreatureView, float)[8];
+        static int _nextN;
+        static double _jobStep;
+        static long _readTicks;
+        static Action _job;
+
+        /// <summary>The frame's start (RigFrameStart, PerfLab overlap): the step and reads posted last frame are done, so
+        /// the frame's calls into the realm and its views find them so.</summary>
+        internal static void FrameStart()
+        {
+            if (!RigThread.Pending) return;
+            RigThread.Wait();
+            Waited();
+        }
+        // the posted step is done (waited for here, or by the frame's first call into the realm): its times, once
+        static bool _stepTimed = true;
+        static long _waited0;
+        static void Waited()
+        {
+            double k = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            long w = RigThread.WaitedTicks;
+            if (w != _waited0) { SquishSquad.App.PerfLog.AddMs("waiting for the step", (w - _waited0) * k); _waited0 = w; }
+            if (_stepTimed) return;
+            _stepTimed = true;
+            SquishSquad.App.PerfLog.AddMs("rig step (its thread)", _stepTicks * k);
+            SquishSquad.App.PerfLog.AddMs("creature frames read (its thread)", _readTicks * k);
+        }
+
+        // PerfLab latewait (on by default; 2026-11-27, Squish Hop on the A15): the step posted in LateUpdate isn't waited
+        // for when the next frame starts but at that frame's LateUpdate (or by the first call into the realm before it),
+        // so it has the whole frame, not the time to the next Update: a game hands what needs the step done (its stage's
+        // read and placing, its calls to the page) to AfterStep, which runs them then, in order, before the next step.
+        static readonly List<Action> _afterStep = new List<Action>(), _running = new List<Action>();
+        /// <summary>Runs `a` once the step running now is done: at this frame's LateUpdate start (NativeRig.FrameBegin),
+        /// before the next step is posted; now when steps aren't run that way.</summary>
+        public static void AfterStep(Action a)
+        {
+            if (!SquishSquad.App.PerfLab.LateWait || !SquishSquad.App.PerfLab.Overlap || _frames == null) { a(); return; }
+            _afterStep.Add(a);
+        }
+        static void RunAfterStep()
+        {
+            if (_afterStep.Count == 0) return;
+            _running.AddRange(_afterStep); _afterStep.Clear();
+            long t0 = SquishSquad.App.PerfLog.Mark();
+            foreach (var a in _running)
+            {
+                try { a(); }
+                catch (Exception e) { Debug.LogWarning("[NativeRig] after the step: " + e); }
+            }
+            _running.Clear();
+            SquishSquad.App.PerfLog.Add("after the step (games' stage reads, calls)", t0);
+        }
+
         internal static void FrameBegin()
         {
+            bool overlap = SquishSquad.App.PerfLab.Overlap;
+            if (overlap) { FrameStart(); Waited(); }   // (the step's times also when the frame's first call waited for it)
+            RunAfterStep();
             if (_failed || !RigHost.Booted) return;
+            if (overlap)
+            {
+                var live = CreatureView.Live;
+                for (int i = 0; i < live.Count; i++) live[i].TakeNext();
+            }
             Advance();
             long t0 = SquishSquad.App.PerfLog.Mark();
             var views = CreatureView.Live;
-            for (int i = 0; i < views.Count; i++) views[i].Prefetch();
+            // (most were read at the end of the last frame, FrameEnd: these are the ones that came on screen since)
+            for (int i = 0; i < views.Count; i++) if (!views[i].Prefetched) views[i].Prefetch();
             SquishSquad.App.PerfLog.Add("creature frames read", t0);
             if (_due <= 0) return;
             double step = _due; _due = 0;
+            if (overlap)
+            {
+                _nextN = 0;
+                for (int i = 0; i < views.Count; i++)
+                    if (views[i].WantsNext(out float t))
+                    {
+                        if (_nextN == _next.Length) Array.Resize(ref _next, _nextN * 2);
+                        _next[_nextN++] = (views[i], t);
+                    }
+                _jobStep = step;
+                _job ??= () =>
+                {
+                    long a = System.Diagnostics.Stopwatch.GetTimestamp();
+                    RigHost.Frame(_jobStep);
+                    long b = System.Diagnostics.Stopwatch.GetTimestamp();
+                    for (int i = 0; i < _nextN; i++) { _next[i].v.ReadNext(_next[i].t); _next[i] = default; }
+                    _stepTicks = b - a; _readTicks = System.Diagnostics.Stopwatch.GetTimestamp() - b;
+                    if (SquishSquad.App.PerfLab.Log) { int core = SquishSquad.App.Cores.Now(); if (core >= 0 && core < 16) SquishSquad.App.PerfLab.RigCores[core]++; }
+                };
+                RigThread.Post(_job);
+                _stepTimed = false;
+                return;
+            }
             RigThread.Post(() =>
             {
                 long a = System.Diagnostics.Stopwatch.GetTimestamp();
                 RigHost.Frame(step);
                 _stepTicks = System.Diagnostics.Stopwatch.GetTimestamp() - a;
+                if (SquishSquad.App.PerfLab.Log) { int core = SquishSquad.App.Cores.Now(); if (core >= 0 && core < 16) SquishSquad.App.PerfLab.RigCores[core]++; }
             });
         }
 
         internal static void FrameEnd()
         {
-            if (!RigThread.Pending) return;
-            long t0 = SquishSquad.App.PerfLog.Mark();
-            RigThread.Wait();
-            SquishSquad.App.PerfLog.Add("waiting for the step", t0);
-            SquishSquad.App.PerfLog.AddMs("rig step (its thread)", _stepTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+            if (SquishSquad.App.PerfLab.Overlap) return;   // (waited for when the next frame starts)
+            if (RigThread.Pending)
+            {
+                long t0 = SquishSquad.App.PerfLog.Mark();
+                RigThread.Wait();
+                SquishSquad.App.PerfLog.Add("waiting for the step", t0);
+                SquishSquad.App.PerfLog.AddMs("rig step (its thread)", _stepTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+            }
+            // the next frame's trees, read now that the step is done (the frame the next LateUpdate draws, as when they
+            // were read at its start), so the shape threads make them while Unity draws this frame, waits for the vsync
+            // and runs the next Update, and the views find them made. Read at the next frame's start, the main thread
+            // waited for them: 6.6 ms a frame of the A15's intro (2026-11-27). (A game's DOM change in Update shows a
+            // frame later than it did.)
+            if (_failed || !RigHost.Booted) return;
+            long t1 = SquishSquad.App.PerfLog.Mark();
+            var views = CreatureView.Live;
+            for (int i = 0; i < views.Count; i++) views[i].Prefetch(true);
+            SquishSquad.App.PerfLog.Add("creature frames read", t1);
         }
 
         static void Advance()
@@ -226,16 +335,16 @@ namespace SquishSquad.Creatures
             if (_gone) return null;
             try
             {
-                Advance();
+                if (!RigThread.On) Advance();   // (the rig's thread: the step's reads ahead, PerfLab overlap; Advance is Unity's)
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                var tree = _tree ??= new RigTree();
+                var tree = (_trees ??= new RigTreeRing()).Next();
                 var t = RigThread.Run(() => tree.Build(RigHost.SvgElement(_id)));
                 _spent += sw.Elapsed.TotalMilliseconds;
                 return t;
             }
             catch (Exception e) { Debug.LogWarning("[NativeRig] frame: " + e.Message); return null; }
         }
-        RigTree _tree;
+        RigTreeRing _trees;
 
         public void Play(string move)
         {
@@ -250,6 +359,15 @@ namespace SquishSquad.Creatures
         public void Yaw(double deg) { if (!_gone) try { RigHost.Yaw(_id, deg); } catch (Exception) { } }
         /// <summary>The rig's idle fidgets on (standing free in the house) or off.</summary>
         public void Fidgets(bool on) { if (!_gone) try { RigHost.Fidgets(_id, on); } catch (Exception) { } }
+        /// <summary>No ticks while nothing shows it (CreatureView: its view hidden), or ticking again.</summary>
+        public void Hold(bool on)
+        {
+            if (_gone || on == _held || !SquishSquad.App.PerfLab.Holds) return;
+            _held = on;
+            if (SquishSquad.App.PerfLab.Log) Debug.Log($"[Perf] rig {_key} #{_id} {(on ? "held" : "ticking")}");
+            try { RigHost.Hold(_id, on); } catch (Exception) { }
+        }
+        bool _held;
         /// <summary>Whether the rig is in one of its idle fidgets now (the house's fidg).</summary>
         public bool InFidget() { try { return !_gone && RigHost.InFidget(_id); } catch (Exception) { return false; } }
         /// <summary>The states the rig went into since the last call (the house's onRig).</summary>
@@ -268,6 +386,13 @@ namespace SquishSquad.Creatures
         public void Press() { if (!_gone) try { RigHost.Native("press", _id); } catch (Exception) { } }
         /// <summary>The rig's light (rive-rig ctl.light: the scene's, as JSON; null for its own).</summary>
         public void Light(string json) { if (!_gone) try { RigHost.Native("light", _id, json != null ? (V)json : V.Null); } catch (Exception) { } }
+        /// <summary>The creature's moves, as the zip's All Creatures Animations page lists them (native-host.js moves):
+        /// one line each, "G\t&lt;group&gt;" then its "M\t&lt;move&gt;\t&lt;name&gt;". Empty when the rig can't say.</summary>
+        public string MoveList() { if (_gone) return ""; try { var v = RigHost.Native("moves", _key); return v.O as string ?? ""; } catch (Exception e) { Debug.LogWarning("[NativeRig] moves: " + e.Message); return ""; } }
+        /// <summary>Plays one of MoveList's moves (a House move goes on into the next, a walk walks on the spot).</summary>
+        public void PlayMove(string move) { if (!_gone && move != null) try { RigHost.Native("playMove", _id, _key, move); } catch (Exception e) { Debug.LogWarning("[NativeRig] play " + move + ": " + e.Message); } }
+        /// <summary>The move it's in now (a walk's own key while it walks; the rig's state otherwise).</summary>
+        public string MoveNow() { if (_gone) return null; try { return RigHost.Native("moveNow", _id).O as string; } catch (Exception) { return null; } }
         /// <summary>A border look of its own (0-4) whatever config/roster says (RigLooks): the yard posters' 3.</summary>
         public void Look(int n) { if (!_gone) try { RigHost.Native("look", _id, n); } catch (Exception) { } }
 

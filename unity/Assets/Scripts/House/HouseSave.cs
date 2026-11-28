@@ -171,6 +171,15 @@ namespace SquishSquad.House
             H[flag] = 1.0;
         }
 
+        /// <summary>
+        /// Unity's one change to the page's load (the user, 2026-11-27): a room opening for the first time with no floor
+        /// piece gets its starters (RSTART) anyway. The page seeds only a room with no list at all, and initH's own
+        /// migrations make the living room's list first (tvFix an empty one, win31 its window), so a new player's
+        /// living room has only the window there (the couch, centre table and TV never land). False: the page's load
+        /// exactly (house-test compares the page's saves with it off).
+        /// </summary>
+        public bool SeedStarters = true;
+
         public string UnlockRooms()
         {
             string opened = null;
@@ -181,6 +190,7 @@ namespace SquishSquad.House
                 H.Obj("open")[rk] = 1.0;
                 var surf = H.Obj("surf"); if (!HouseJson.Truthy(surf[rk])) surf[rk] = new JObj();
                 if (!HouseJson.Truthy(H.Obj("rooms")[rk])) H.Obj("rooms")[rk] = RnStart(rk);
+                else if (SeedStarters && H.Obj("rooms")[rk] is List<object> had && !had.Exists(IsFloorPiece)) StartFloor(rk, had);
                 if (!HouseJson.Truthy(H.Obj("toys")[rk]))
                 {
                     var T = new List<object>(); var rt = R.Arr("toys");
@@ -194,21 +204,31 @@ namespace SquishSquad.House
 
         public List<object> RnStart(string rk)
         {
+            var outL = new List<object>();
+            StartFloor(rk, outL);
+            if (WSTART.TryGetValue(rk, out var ws)) foreach (var w in ws) WallStart(rk, outL, (string)w[0], w.Length > 1 ? (double?)w[1] : null, w.Length > 2 ? (string)w[2] : null, false);
+            return outL;
+        }
+
+        /// <summary>rnStart's floor half: the room's tier-1 starter pieces (RSTART's slots) at its start spots, added to L.</summary>
+        void StartFloor(string rk, List<object> L)
+        {
             var R = D.Room(rk); var pos = R?.Arr("start") ?? new List<object>(); var code = RCODE[rk]; var used = new List<string>();
             var cand = D.Rows.FindAll(r => r.Str("room") == code && r.Num("tier") == 1 && RnReg(r.Str("id")) is JObj A && A.Str("rL") == "floor" && !A.Truthy("flat"));
             if (RSTART.TryGetValue(rk, out var slots))
                 foreach (var sl in slots) { var r = cand.Find(c => !used.Contains(c.Str("id")) && c.Str("slotName") == sl); if (r != null) used.Add(r.Str("id")); }
-            var owned = H.Obj("owned"); var outL = new List<object>();
+            var owned = H.Obj("owned");
             for (int i = 0; i < used.Count; i++)
             {
                 double x, y;
                 if (i < pos.Count && pos[i] is List<object> p) { x = (double)p[1]; y = (double)p[2]; } else { x = 300 + i * 120; y = 230; }
                 var t = "R:" + used[i]; owned[t] = (owned.Truthy(t) ? owned.Num(t) : 0) + 1;
-                outL.Add(Item(Uid(), t, x, y, 330));
+                L.Add(Item(Uid(), t, x, y, 330));
             }
-            if (WSTART.TryGetValue(rk, out var ws)) foreach (var w in ws) WallStart(rk, outL, (string)w[0], w.Length > 1 ? (double?)w[1] : null, w.Length > 2 ? (string)w[2] : null, false);
-            return outL;
         }
+
+        /// <summary>A piece standing on the floor (a renovation piece whose layer is the floor), not a window or a light.</summary>
+        bool IsFloorPiece(object it) => it is JObj j && j.Str("t") is string t && t.StartsWith("R:") && RnReg(t.Substring(2)) is JObj A && A.Str("rL") == "floor";
 
         public void WallStart(string rk, List<object> L, string id, double? x, string txt, bool had)
         {

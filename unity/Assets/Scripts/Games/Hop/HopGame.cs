@@ -81,7 +81,13 @@ namespace SquishSquad.Games.Hop
                 _stage.Size(w, h);
                 // (the rig's own floor shadow hidden: hop.html draws its own, which stays on the floor as it hops)
                 _stageView = new StageView(transform, _stage, 0);
-                rig = (fn, args) => { try { _stage.Call(fn, args); } catch (Exception e) { Debug.LogWarning("[HopGame] rig " + fn + ": " + e.Message); } };
+                // (the calls, the messages and the stage's read run once the rig's step is done: NativeRig.AfterStep, in the
+                // order made, so the step has the whole frame; each after the step it would have followed before)
+                rig = (fn, args) => NativeRig.AfterStep(() =>
+                {
+                    if (this == null || _stage == null) return;
+                    try { _stage.Call(fn, args); } catch (Exception e) { Debug.LogWarning("[HopGame] rig " + fn + ": " + e.Message); }
+                });
             }
             _level = new HopLevel(w, h, _startLv, cast.Count >= 8 ? cast : _cast, Profile, _anim, _blitz, null, rig) { OnExit = Leave };
             Draw();
@@ -109,13 +115,28 @@ namespace SquishSquad.Games.Hop
 
         }
 
+        float _stuckClock = -1;
+        int _msgFrame;
+
         void UpdateHere()
         {
             if (!_started) return;
+            long p0 = SquishSquad.App.PerfLog.Mark();
             _anim.Tick(Time.unscaledTimeAsDouble * 1000);
             HandleInput();
+            long p1 = SquishSquad.App.PerfLog.Mark();
+            SquishSquad.App.PerfLog.Add("Hop: anim + input", p0);
             Stage();
+            long p2 = SquishSquad.App.PerfLog.Mark();
+            SquishSquad.App.PerfLog.Add("Hop: rig page messages", p1);
             if (_level != null) Draw();
+            SquishSquad.App.PerfLog.Add("Hop: draw", p2);
+            // (PerfLab hopstuck=N: N s after a board's characters are up, stuck, to see the STUCK card on a phone)
+            if (SquishSquad.App.PerfLab.HopStuckAt > 0 && _level != null && _level.RigsOn)
+            {
+                if (_stuckClock < 0) _stuckClock = Time.unscaledTime;
+                else if (Time.unscaledTime - _stuckClock >= SquishSquad.App.PerfLab.HopStuckAt) { SquishSquad.App.PerfLab.HopStuckAt = 0; _level.ForceStuck(); }
+            }
         }
 
         // the rig page's clock (held while paused) and what it says: it's up (the board goes to it), it has drawn a cast
@@ -123,6 +144,15 @@ namespace SquishSquad.Games.Hop
         {
             if (_stage == null || _level == null) return;
             if (!_level.Paused && !NativeRig.Tick()) return;
+            // (its messages: the page up, a cast drawn, an error: asked every 4th frame, each ask a trip to the rig's
+            // thread, 1.5 ms of the A15's frame)
+            if (++_msgFrame % 4 != 0) return;
+            NativeRig.AfterStep(_readMessages ??= ReadMessages);
+        }
+        Action _readMessages;
+        void ReadMessages()
+        {
+            if (this == null || _stage == null || _level == null) return;
             try
             {
                 foreach (var m in _stage.Messages())
@@ -178,12 +208,24 @@ namespace SquishSquad.Games.Hop
                     m.Apply();
                 }
             }
-            // the characters' rigs, over the board (the page is the screen, in dp)
-            _stageView?.Draw(Affine.Identity, _level.RigOrder, _level.RigsShown);
+            // the characters' rigs, over the board (the page is the screen, in dp), once the step is done (AfterStep)
+            if (_stageView != null)
+            {
+                _stageOrder = _level.RigOrder; _stageShown = _level.RigsShown;
+                NativeRig.AfterStep(_drawStage ??= DrawStage);
+            }
             _gone.Clear();
             foreach (var l in _pieces.Keys) if (!_seen.Contains(l)) _gone.Add(l);
             foreach (var l in _gone) { Kill(_pieces[l].piece.gameObject); _pieces.Remove(l); }
             _cardPieces.Sync(_level.AllCards);
+        }
+
+        int _stageOrder; bool _stageShown;
+        Action _drawStage;
+        void DrawStage()
+        {
+            if (this == null || _stageView == null) return;
+            _stageView.Draw(Affine.Identity, _stageOrder, _stageShown);
         }
 
         static bool Fits(Component c, HopLayer l) => c is UiPiece ? l.Markup != null || (l.Grid == null && l.Clip == null && l.TileW == 0) : l.Markup == null && (l.Grid != null || l.Clip != null || l.TileW > 0);

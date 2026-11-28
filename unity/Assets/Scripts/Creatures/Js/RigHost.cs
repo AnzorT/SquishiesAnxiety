@@ -113,6 +113,10 @@ namespace SquishSquad.Creatures.Js
         }
         static readonly System.Text.RegularExpressions.Regex Canvas = new System.Text.RegularExpressions.Regex("href=\"shim-canvas:[^\"]*\"");
         public static void Unmount(int id) => RigThread.Run(() => { Rt.Invoke(_live, "unmount", id); Rt.RunMicrotasks(); });
+        /// <summary>The creature skips its ticks (its view hidden) or ticks again (live-host.js hold).</summary>
+        public static void Hold(int id, bool on) => RigThread.Run(() => { Rt.Invoke(_live, "hold", id, on); });
+        /// <summary>app/perf.js's frame-rate guard off (live-host.js unguard: Unity holds rigs itself).</summary>
+        public static void Unguard() => RigThread.Run(() => { Rt.Invoke(_live, "unguard"); });
         public static void Yaw(int id, double deg) => RigThread.Run(() => { Rt.Invoke(_live, "yaw", id, deg); });
         public static void Fidgets(int id, bool on) => RigThread.Run(() => { Rt.Invoke(_live, "fidgets", id, on); });
         public static bool InFidget(int id) => RigThread.Run(() => Rt.Truthy(Rt.Invoke(_live, "fidg", id)));

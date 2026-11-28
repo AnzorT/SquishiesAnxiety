@@ -16,6 +16,18 @@
 //   - numbers stay doubles and strings C# strings where the expression's type is plain (arithmetic, literals,
 //     concatenation), V otherwise; a let / const that only ever holds numbers is a C# double; Math.* (fdlibm, as V8)
 //     and a few built-ins called directly; the stand-in's markup writer done natively (Creatures/Js/Dom.cs)
+//   - small arrays a caller only takes apart never made (2026-11-26: the rig's point functions, `glob = (x, y) =>
+//     [gx, gy]`, made most of a frame's garbage): a function returning `[x, y]` / `[x, y, z]` (or another such
+//     function's value) gets a body giving the elements (JsFunction.FnT, a Tup), and `const [a, b] = f()`, `f()[0]`,
+//     a const only ever read as `q[0]`, `q[1]` and such a function's own `return f()` call it that way (Rt.CallT); any
+//     other function there gives its value as it is. JSC_NOTUP=1 turns it off.
+//   - tiny number helpers called directly (2026-11-27: clamp, r2, SM, lerp... thousands of calls a frame, each a
+//     closure call with its numbers boxed): a `const f = (a, b) => <numbers>` whose body uses only its parameters,
+//     Math, numbers and other such helpers is also a static C# method on doubles, called as one where the call can't
+//     tell the difference (inferHelpers below), its value a number the caller's own numbers can keep. JSC_NOINLINE=1
+//     turns it off.
+//   - a read of a fixed name (`o.name`) keeps its own cache (Rt.GetC: the object it read last and the slot), so the
+//     same object read again at that place is one slot read, not a scan or a hash of the name. JSC_NOIC=1 turns it off.
 //
 //   node tools/unity/rig/jsc.mjs            (after node webgame/build.mjs; writes Creatures/Js/Gen)
 //   node tools/unity/rig/jsc.mjs --test     (also the test scenarios, tools/unity/rig-test/scenarios.js, for rig-test)
@@ -167,6 +179,33 @@ class Compiler {
     }
     return n;
   }
+  // (JSC_COUNT=1) how a call's value is used: destructured, indexed, returned, an argument, kept in a const
+  useOf(p) {
+    const q = p.parentPath, n = q.node;
+    if (q.isVariableDeclarator() && n.init === p.node) {
+      if (q.get('id').isArrayPattern()) return 'destr';
+      if (q.get('id').isIdentifier()) {
+        const b = q.scope.getBinding(n.id.name);
+        if (!b) return 'local?';
+        const idx = b.referencePaths.every((r) => r.parentPath.isMemberExpression() && r.parentPath.node.object === r.node && r.parentPath.node.computed && r.parentPath.node.property.type === 'NumericLiteral' && !(r.parentPath.parentPath.isAssignmentExpression() && r.parentPath.parentPath.node.left === r.parentPath.node));
+        return (b.constantViolations.length ? 'let-' : 'const-') + (idx ? 'idx' : 'esc');
+      }
+    }
+    if (q.isAssignmentExpression() && n.right === p.node) return q.get('left').isArrayPattern() ? 'destr=' : 'assign';
+    if (q.isMemberExpression() && n.object === p.node) return n.computed && n.property.type === 'NumericLiteral' ? 'index' : 'member';
+    if (q.isReturnStatement() || (q.isArrowFunctionExpression() && n.body === p.node)) return 'return';
+    if (q.isCallExpression() && n.callee !== p.node) { const c = q.get('callee'); return 'arg ' + (c.isIdentifier() ? c.node.name : c.isMemberExpression() && !c.node.computed ? '.' + c.node.property.name : '?'); }
+    if (q.isConditionalExpression()) return 'cond';
+    if (q.isExpressionStatement()) return 'stmt';
+    return 'other ' + n.type;
+  }
+  // (JSC_COUNT=1, a measuring build: each allocation site counted, Gen.Cnt, its places in sites.json)
+  cnt(p, kind, code) {
+    if (!COUNT) return code;
+    const l = p.node.loc ? p.node.loc.start : { line: 0, column: 0 };
+    SITES.push(`${this.name}:${l.line}:${l.column} ${kind}`);
+    return `Cnt.A(${SITES.length - 1}, ${code})`;
+  }
   err(path, msg) { const l = path.node.loc ? path.node.loc.start : { line: '?', column: '?' }; return new Error(`${this.name}:${l.line}:${l.column}: ${msg}`); }
 
   compile() {
@@ -175,8 +214,17 @@ class Compiler {
     traverse(ast, { Program(p) { prog = p; p.stop(); } });
     this.prog = prog;
     this.sbufs = this.inferStrBufs(prog);
+    // (the ones only their own function uses, no closure: dead when it returns, their buffers lent: JsStrBuf.Local)
+    this.sbufLocal = new Set([...this.sbufs].filter((b) => { const f = b.path.getFunctionParent(); return f && !f.node.async && !f.node.generator && b.referencePaths.concat(b.constantViolations).every((r) => r.getFunctionParent() === f); }));
+    this.helpers = process.env.JSC_NOINLINE ? new Map() : this.inferHelpers(prog);
+    this.helperDefs = [];
+    this.inferKnown(prog);
+    this.icOn = !process.env.JSC_NOIC; this.icN = 0;
     this.typed = process.env.JSC_UNTYPED && (process.env.JSC_UNTYPED === '*' || process.env.JSC_UNTYPED.split(',').includes(this.name)) ? new Set() : this.inferNumbers(prog);
     this.strict = (prog.node.directives || []).some((d) => d.value.value === 'use strict');
+    this.tupOn = !process.env.JSC_NOTUP;
+    this.tupFns = this.tupOn ? this.inferTupleFns(prog) : new Set();
+    this.tupLocals = this.tupOn ? this.inferTupleLocals(prog) : new Set();
     const body = [];
     // the top level: var / function declarations are the global object's (they are in a browser too)
     for (const [n, b] of Object.entries(prog.scope.bindings)) {
@@ -187,6 +235,8 @@ class Compiler {
     for (const s of prog.get('body')) if (!s.isFunctionDeclaration()) body.push(this.stmt(s));
     this.fnStack.pop();
     const cls = 'S_' + this.name.replace(/[^A-Za-z0-9]/g, '_');
+    const known = this.knownDefs();
+    if (known) this.helperDefs.push(known);
     const re = this.regexes.map((r, i) => `        static readonly System.Text.RegularExpressions.Regex RX${i} = JsRegExp.Compile(${csStr(r.src)}, ${csStr(r.flags)});`).join('\n');
     return { cls, code: `// ${this.name}, compiled to C# by tools/unity/rig/jsc.mjs from the app's script. Generated: don't edit, re-run jsc.mjs.
 #pragma warning disable CS0162, CS0164, CS0168, CS0219, CS8321
@@ -197,6 +247,8 @@ namespace SquishSquad.Creatures.Js.Gen
     public static class ${cls}
     {
 ${re}
+${this.helperDefs.join('\n')}
+${this.icN ? `        static readonly IC[] _ic = new IC[${this.icN}];` : ''}
         public static void Run()
         {
 ${body.join('\n')}
@@ -214,15 +266,15 @@ ${body.join('\n')}
       if (b.kind === 'param' || (skip && skip.has(b))) continue;
       if (scope.path.isProgram()) continue;
       if (b.kind === 'local' && b.path.isFunctionExpression()) continue;   // a named function expression: its own
-      out.push(this.typed.has(b) ? `double ${this.nameOf(b)} = 0;` : this.sbufs.has(b) ? `JsStrBuf ${this.nameOf(b)} = null;` : `V ${this.nameOf(b)} = default;`);
+      out.push(this.typed.has(b) ? `double ${this.nameOf(b)} = 0;` : this.sbufs.has(b) ? `JsStrBuf ${this.nameOf(b)} = null;` : this.tupLocals.has(b) ? `Tup ${this.nameOf(b)} = default;` : `V ${this.nameOf(b)} = default;`);
     }
     return out;
   }
   hoistedFns(stmts) { return stmts.filter((s) => s.isFunctionDeclaration()).map((s) => this.funcDecl(s)); }
   funcDecl(s) {
     const b = s.scope.parent.getBinding(s.node.id.name) || s.parentPath.scope.getBinding(s.node.id.name);
-    const nat = (NATIVE[this.name] || {})[s.node.id.name];
-    const fn = nat ? `Fn(${nat}, ${s.node.params.length}, ${csStr(s.node.id.name)}, false)` : this.func(s, s.node.id.name);
+    const nat = ((!process.env.JSC_NONATIVE && NATIVE[this.name]) || {})[s.node.id.name];
+    const fn = nat ? `Fn(${nat}, ${s.node.params.length}, ${csStr(s.node.id.name)}, false)` : this.cnt(s, 'function', this.func(s, s.node.id.name));
     if (!b || b.scope.path.isProgram()) return `GSet(${csStr(s.node.id.name)}, ${fn});`;
     return `${this.nameOf(b)} = ${fn};`;
   }
@@ -230,7 +282,7 @@ ${body.join('\n')}
     const b = path.scope.getBinding(name);
     if (!b || b.scope.path.isProgram()) return null;
     if (b.kind === 'local' && b.path.isFunctionExpression()) return { named: b, code: this.namedRef(b) };
-    return { code: this.nameOf(b), b, num: this.typed.has(b), sb: this.sbufs.has(b) };
+    return { code: this.nameOf(b), b, num: this.typed.has(b), sb: this.sbufs.has(b), tup: this.tupLocals.has(b) };
   }
 
   // ------------------------------------------------------------------ strings built up in place
@@ -260,10 +312,272 @@ ${body.join('\n')}
     return out;
   }
 
+  // ------------------------------------------------------------------ small arrays taken apart (Tup)
+  // [x], [x, y], [x, y, z]: no spread, no holes
+  plainArr(n) { return n.type === 'ArrayExpression' && n.elements.length >= 1 && n.elements.length <= 3 && n.elements.every((e) => e && e.type !== 'SpreadElement'); }
+  // a call CallT can make: a named function (not a built-in the compiler calls directly), up to four arguments
+  tupCall(p) { const n = p.node; return n.type === 'CallExpression' && p.get('callee').isIdentifier() && !!p.scope.getBinding(n.callee.name) && n.arguments.length <= 4 && !n.arguments.some((a) => a.type === 'SpreadElement'); }
+  // an expression whose value can come as a Tup without being made: a small array literal, a call, either of a ?:
+  tupSource(p) {
+    const n = p.node;
+    if (n.type === 'ParenthesizedExpression') return this.tupSource(p.get('expression'));
+    if (n.type === 'ConditionalExpression') return this.tupSource(p.get('consequent')) || this.tupSource(p.get('alternate'));
+    return this.plainArr(n) || this.tupCall(p);
+  }
+  // the expression as a Tup (C#)
+  tup(p) {
+    const n = p.node;
+    if (n.type === 'ParenthesizedExpression') return this.tup(p.get('expression'));
+    if (n.type === 'ConditionalExpression') return `(${this.b(p.get('test'))} ? ${this.tup(p.get('consequent'))} : ${this.tup(p.get('alternate'))})`;
+    if (this.plainArr(n)) return `new Tup(${p.get('elements').map((e) => this.v(e)).join(', ')})`;
+    if (this.tupCall(p)) return `CallT(${[this.v(p.get('callee')), 'V.Undef', ...p.get('arguments').map((a) => this.v(a))].join(', ')})`;
+    return `Tup.Of(${this.v(p)})`;
+  }
+  // a reference read as `q[k]` (k a whole number) and nothing else: not assigned to, called, deleted, destructured into
+  indexRead(r) {
+    const m = r.parentPath;
+    if (!m || !m.isMemberExpression() || m.node.object !== r.node || !m.node.computed) return false;
+    const k = m.node.property;
+    if (k.type !== 'NumericLiteral' || !Number.isInteger(k.value) || k.value < 0) return false;
+    const g = m.parentPath, gn = g.node;
+    if (g.isAssignmentExpression() && gn.left === m.node) return false;
+    if (g.isUpdateExpression() || (g.isUnaryExpression() && gn.operator === 'delete')) return false;
+    if ((g.isCallExpression() || g.isNewExpression() || g.isOptionalCallExpression()) && gn.callee === m.node) return false;
+    if (g.isTaggedTemplateExpression() || g.isArrayPattern() || g.isRestElement() || (g.isAssignmentPattern() && gn.left === m.node)) return false;
+    if (g.isObjectProperty() && g.parentPath.isObjectPattern()) return false;
+    if ((g.isForInStatement() || g.isForOfStatement()) && gn.left === m.node) return false;
+    return true;
+  }
+  // the functions that return a small array (an own `return [x, y]`, or the value of a call to another such function
+  // bound to a name), found by a fixpoint as the numbers are
+  inferTupleFns(prog) {
+    const fns = [];
+    prog.traverse({ Function(f) { if (f.node.async || f.node.generator || f.isObjectMethod() || f.isClassMethod() || f.isClassPrivateMethod()) return; fns.push(f); } });
+    const own = new Map();
+    for (const f of fns) {
+      const rets = [];
+      if (f.isArrowFunctionExpression() && f.node.body.type !== 'BlockStatement') rets.push(f.get('body'));
+      else f.get('body').traverse({ Function(q) { q.skip(); }, ReturnStatement(r) { if (r.node.argument) rets.push(r.get('argument')); } });
+      own.set(f.node, rets);
+    }
+    const marked = new Set();
+    // a name some marked function is bound to (`const glob = (x, y) => ...`, `function f()`, `a ? f : g`)
+    const bound = (b, seen) => {
+      if (!b || b.constantViolations.length || seen.has(b)) return false;
+      seen.add(b);
+      if (b.kind === 'hoisted') return marked.has(b.path.node);
+      if (!b.path.isVariableDeclarator() || !b.path.node.init || b.path.node.id.type !== 'Identifier') return false;
+      const val = (p) => {
+        if (p.isFunction()) return marked.has(p.node);
+        if (p.isConditionalExpression()) return val(p.get('consequent')) || val(p.get('alternate'));
+        if (p.isParenthesizedExpression()) return val(p.get('expression'));
+        if (p.isIdentifier()) return bound(p.scope.getBinding(p.node.name), seen);
+        return false;
+      };
+      return val(b.path.get('init'));
+    };
+    const ish = (p) => {
+      const n = p.node;
+      if (this.plainArr(n)) return true;
+      if (n.type === 'ParenthesizedExpression') return ish(p.get('expression'));
+      if (n.type === 'ConditionalExpression') return ish(p.get('consequent')) || ish(p.get('alternate'));
+      if (n.type === 'SequenceExpression') { const e = p.get('expressions'); return ish(e[e.length - 1]); }
+      return this.tupCall(p) && bound(p.scope.getBinding(n.callee.name), new Set());
+    };
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const f of fns) if (!marked.has(f.node) && own.get(f.node).some(ish)) { marked.add(f.node); changed = true; }
+    }
+    return marked;
+  }
+  // const / let bindings given a Tup source and only ever read as `q[k]`: a Tup local
+  inferTupleLocals(prog) {
+    const out = new Set();
+    prog.traverse({
+      VariableDeclarator: (d) => {
+        const decl = d.parentPath;
+        if (decl.node.kind === 'var' || !d.get('id').isIdentifier() || !d.node.init || !this.tupSource(d.get('init'))) return;
+        if (!decl.parentPath.isBlockStatement() && !decl.parentPath.isProgram() && !decl.parentPath.isSwitchCase()) return;   // (not a for head)
+        const b = d.scope.getBinding(d.node.id.name);
+        if (!b || b.scope.path.isProgram() || b.path !== d || b.constantViolations.length || !b.referencePaths.length) return;
+        if (b.referencePaths.every((r) => this.indexRead(r))) out.add(b);
+      },
+    });
+    return out;
+  }
+
   // ------------------------------------------------------------------ numbers in doubles
   // `let` / `const` bindings that only ever hold numbers (every value they get is an arithmetic result, a numeric
   // literal, a Math call or another such binding) are C# doubles: no conversions, no V in between. Found by a
   // fixpoint: assume all candidates, drop the ones a value can't be shown numeric for, until nothing changes.
+  // ---- tiny number helpers (see the top): Map binding -> { params, coerced, path, id }
+  inferHelpers(prog) {
+    const H = new Map();
+    prog.traverse({
+      VariableDeclarator: (d) => {
+        const decl = d.parentPath, init = d.get('init');
+        if (decl.node.kind === 'var' || !d.get('id').isIdentifier() || !init.node || !init.isArrowFunctionExpression()) return;
+        if (init.node.async || init.node.generator) return;
+        const ps = init.get('params');
+        if (ps.length === 0 || ps.length > 4 || !ps.every((q) => q.isIdentifier())) return;
+        const b = d.scope.getBinding(d.node.id.name);
+        if (!b || b.scope.path.isProgram() || b.path !== d || b.constantViolations.length) return;
+        // the body: one number expression, or `p = <number>;` lines then `return <number>;`
+        const body = init.get('body');
+        if (body.isBlockStatement()) {
+          const st = body.get('body');
+          if (!st.length || !st[st.length - 1].isReturnStatement() || !st[st.length - 1].node.argument) return;
+          for (const x of st.slice(0, -1)) {
+            if (!x.isExpressionStatement() || !x.get('expression').isAssignmentExpression({ operator: '=' }) || !x.get('expression.left').isIdentifier()) return;
+            const lb = x.scope.getBinding(x.node.expression.left.name);
+            if (!lb || lb.kind !== 'param' || lb.scope !== init.scope) return;
+          }
+        }
+        const params = ps.map((q) => init.scope.getBinding(q.node.name));
+        if (params.some((q) => !q || q.constantViolations.some((v) => !v.parentPath.isExpressionStatement() || v.parentPath.parentPath.node !== body.node))) return;
+        H.set(b, { b, params, coerced: params.map(() => true), path: init, id: 0 });
+      },
+    });
+    // a number expression of the helper's (its parameters as numbers)
+    const num = (h, p) => {
+      const n = p.node;
+      switch (n.type) {
+        case 'NumericLiteral': return true;
+        case 'ParenthesizedExpression': return num(h, p.get('expression'));
+        case 'Identifier': {
+          const b = p.scope.getBinding(n.name);
+          if (!b) return n.name === 'NaN' || n.name === 'Infinity';
+          return h.params.includes(b);
+        }
+        case 'UnaryExpression': return (n.operator === '-' || n.operator === '+') && num(h, p.get('argument'));
+        case 'BinaryExpression': return ['+', '-', '*', '/', '%', '**'].includes(n.operator) && num(h, p.get('left')) && num(h, p.get('right'));
+        case 'ConditionalExpression': return test(h, p.get('test')) && num(h, p.get('consequent')) && num(h, p.get('alternate'));
+        case 'MemberExpression': return this.isGlobal(p.get('object'), 'Math') && !n.computed && ['PI', 'E', 'SQRT2', 'LN2', 'LN10', 'LOG2E', 'LOG10E', 'SQRT1_2'].includes(n.property.name);
+        case 'CallExpression': {
+          const c = p.get('callee'), a = p.get('arguments');
+          if (a.some((x) => x.isSpreadElement()) || !a.every((x) => num(h, x))) return false;
+          if (c.isMemberExpression() && !c.node.computed && this.isGlobal(c.get('object'), 'Math') && MATH[c.node.property.name]) return true;
+          if (c.isIdentifier()) { const g = H.get(c.scope.getBinding(c.node.name)); return !!g && a.length === g.params.length; }
+          return false;
+        }
+        default: return false;
+      }
+    };
+    const test = (h, p) => {
+      const n = p.node;
+      if (n.type === 'ParenthesizedExpression') return test(h, p.get('expression'));
+      if (n.type === 'LogicalExpression' && (n.operator === '&&' || n.operator === '||')) return test(h, p.get('left')) && test(h, p.get('right'));
+      if (n.type === 'UnaryExpression' && n.operator === '!') return test(h, p.get('argument'));
+      return n.type === 'BinaryExpression' && ['<', '>', '<=', '>='].includes(n.operator) && num(h, p.get('left')) && num(h, p.get('right'));
+    };
+    const ok = (h) => {
+      const body = h.path.get('body');
+      if (!body.isBlockStatement()) return num(h, body);
+      const st = body.get('body');
+      return st.slice(0, -1).every((x) => num(h, x.get('expression.right'))) && num(h, st[st.length - 1].get('argument'));
+    };
+    for (let changed = true; changed;) { changed = false; for (const [b, h] of [...H]) if (!ok(h)) { H.delete(b); changed = true; } }
+    // which parameters the helper turns into numbers itself (JS's ToNumber, as Math.*, -, *, /, %, ** and a comparison
+    // with a number do): those take any value; the others (in a +, returned as they are) need a number from the caller
+    const definitelyNum = (p) => {
+      const n = p.node;
+      return n.type === 'NumericLiteral' || (n.type === 'UnaryExpression' && n.operator === '-' && definitelyNum(p.get('argument'))) ||
+        (n.type === 'BinaryExpression' && ['-', '*', '/', '%', '**'].includes(n.operator)) ||
+        (n.type === 'CallExpression' && p.get('callee').isMemberExpression() && this.isGlobal(p.get('callee.object'), 'Math'));
+    };
+    const coercing = (r) => {
+      let q = r;
+      while (q.parentPath.isParenthesizedExpression()) q = q.parentPath;
+      const par = q.parentPath, pn = par.node;
+      if (par.isUnaryExpression() && (pn.operator === '-' || pn.operator === '+')) return true;
+      if (par.isBinaryExpression()) {
+        if (['-', '*', '/', '%', '**'].includes(pn.operator)) return true;
+        if (['<', '>', '<=', '>='].includes(pn.operator)) return definitelyNum(pn.left === q.node ? par.get('right') : par.get('left'));
+        return false;
+      }
+      if (par.isCallExpression() && pn.callee !== q.node) {
+        const c = par.get('callee'), k = pn.arguments.indexOf(q.node);
+        if (c.isMemberExpression() && !c.node.computed && this.isGlobal(c.get('object'), 'Math')) return true;
+        if (c.isIdentifier()) { const g = H.get(c.scope.getBinding(c.node.name)); return !!g && g.coerced[k]; }
+      }
+      return false;
+    };
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const h of H.values()) h.params.forEach((pb, i) => {
+        if (!h.coerced[i]) return;
+        const body = h.path.get('body');
+        // (in a body of lines: once the parameter is set to a number, its later reads are numbers)
+        let setAt = Infinity;
+        if (body.isBlockStatement()) body.get('body').forEach((x, j) => { if (j < setAt && x.isExpressionStatement() && x.get('expression').isAssignmentExpression() && x.node.expression.left.name === pb.identifier.name) setAt = j; });
+        const after = (r) => { if (setAt === Infinity) return false; const st = body.get('body'); for (let j = setAt + 1; j < st.length; j++) if (r.isDescendant(st[j])) return true; return false; };
+        if (pb.referencePaths.some((r) => !after(r) && !coercing(r))) { h.coerced[i] = false; changed = true; }
+      });
+    }
+    return H;
+  }
+  // KNOWN: this script's exported helpers (the binding of the shallowest number helper of that name) and the names it
+  // takes out of objects (`const { clamp } = H`: a const, never assigned) that a KNOWN script exports
+  inferKnown(prog) {
+    this.exports = new Map(); this.imports = new Map();
+    if (process.env.JSC_NOKNOWN) return;
+    KNOWN.forEach(([file, name, arity], i) => {
+      if (file !== this.name) return;
+      let best = null;
+      for (const h of this.helpers.values()) {
+        if (h.b.identifier.name !== name || h.params.length !== arity) continue;
+        let depth = 0; for (let s = h.b.scope; s; s = s.parent) depth++;
+        if (!best || depth < best.depth) best = { h, depth };
+      }
+      if (best) this.exports.set(best.h.b, { id: i + 1, name, h: best.h });
+    });
+    const from = KNOWN_USERS[this.name];
+    if (!from) return;
+    const byName = new Map(KNOWN.map(([file, name, arity], i) => [name, { file, name, arity, id: i + 1 }]).filter(([, k]) => k.file === from));
+    prog.traverse({
+      VariableDeclarator: (d) => {
+        if (d.parentPath.node.kind !== 'const' || !d.get('id').isObjectPattern()) return;
+        for (const pr of d.get('id.properties')) {
+          if (!pr.isObjectProperty() || pr.node.computed || !pr.get('key').isIdentifier() || !pr.get('value').isIdentifier()) continue;
+          const k = byName.get(pr.node.key.name);
+          const b = k && d.scope.getBinding(pr.node.value.name);
+          if (b && !b.constantViolations.length) this.imports.set(b, k);
+        }
+      },
+    });
+  }
+  // the exported helpers' public number methods (K_<name>)
+  knownDefs() {
+    const out = [];
+    for (const [, e] of this.exports) {
+      const m = this.helperMethod(e.h), ps = e.h.params.map((q, i) => `double p${i}`);
+      out.push(`        // ${e.name}, for the scripts it's handed to (jsc.mjs KNOWN)\n        public static double K_${e.name}(${ps.join(', ')}) => ${m}(${ps.map((_, i) => 'p' + i).join(', ')});`);
+    }
+    return out.join('\n');
+  }
+
+  // the call's arguments suit the helper: a number for each parameter it doesn't turn into one itself
+  helperArgsOk(h, args, isNum) { return args.length === h.params.length && !args.some((a) => a.isSpreadElement()) && args.every((a, i) => h.coerced[i] || isNum(a)); }
+  // the helper's static method (made the first time a call uses it): its parameters doubles, its body the same numbers
+  helperMethod(h) {
+    if (h.id) return `H${h.id}`;
+    h.id = ++this.uid;
+    const name = `H${h.id}`;
+    const saved = this.typed; this.typed = new Set([...saved, ...h.params]);
+    this.fnStack.push({ self: 'V.Undef', top: false, strict: true, arrow: true, argc: '_hc', rest: '_hr', slots: [], argsName: null });
+    const body = h.path.get('body'), lines = [];
+    if (body.isBlockStatement()) {
+      const st = body.get('body');
+      for (const x of st.slice(0, -1)) lines.push(`${this.nameOf(h.params.find((q) => q.identifier.name === x.node.expression.left.name))} = ${this.n(x.get('expression.right'))};`);
+      lines.push(`return ${this.n(st[st.length - 1].get('argument'))};`);
+    } else lines.push(`return ${this.n(body)};`);
+    this.fnStack.pop();
+    this.typed = saved;
+    this.helperDefs.push(`        // ${h.b.identifier.name} (${this.name}:${h.path.node.loc ? h.path.node.loc.start.line : '?'}), called directly
+        static double ${name}(${h.params.map((q) => 'double ' + this.nameOf(q)).join(', ')}) { ${lines.join(' ')} }`);
+    return name;
+  }
+
   inferNumbers(prog) {
     const cand = new Set();
     prog.traverse({
@@ -307,6 +621,8 @@ ${body.join('\n')}
           const c = p.get('callee');
           if (c.isMemberExpression() && !c.node.computed && this.isGlobal(c.get('object'), 'Math') && MATH[c.node.property.name] && !p.node.arguments.some((a) => a.type === 'SpreadElement')) return true;
           if (c.isIdentifier() && !c.scope.getBinding(c.node.name) && ['parseFloat', 'parseInt', 'Number'].includes(c.node.name)) return true;
+          // a number helper (inferHelpers): a number when each parameter it doesn't coerce gets a number
+          if (c.isIdentifier()) { const h = this.helpers.get(c.scope.getBinding(c.node.name)); if (h && this.helperArgsOk(h, p.get('arguments'), isNum)) return true; }
           return false;
         }
         case 'MemberExpression': return this.isGlobal(p.get('object'), 'Math') && !n.computed && ['PI', 'E', 'SQRT2', 'LN2', 'LN10', 'LOG2E', 'LOG10E', 'SQRT1_2'].includes(n.property.name);
@@ -339,7 +655,9 @@ ${body.join('\n')}
       case 'VariableDeclaration': return this.varDecl(p);
       case 'FunctionDeclaration': return '';
       case 'ReturnStatement': {
-        if (this.fnStack[this.fnStack.length - 1].top) throw this.err(p, 'return at the top level');
+        const fr = this.fnStack[this.fnStack.length - 1];
+        if (fr.top) throw this.err(p, 'return at the top level');
+        if (fr.tuple) return n.argument ? `return ${this.tup(p.get('argument'))};` : 'return default;';
         return n.argument ? `return ${this.v(p.get('argument'))};` : 'return default;';
       }
       case 'IfStatement': {
@@ -411,6 +729,7 @@ ${body.join('\n')}
     if (n.type === 'UnaryExpression' && n.operator === 'void') return this.exprStmt(p.get('argument'));
     if (n.type === 'AssignmentExpression' && n.operator === '=' && n.left.type !== 'Identifier' && n.left.type !== 'MemberExpression') {
       // a destructuring assignment
+      if (this.tupPattern(p.get('left'), ['Identifier', 'MemberExpression']) && this.tupSource(p.get('right'))) return this.tupDestructure(p.get('left'), p.get('right'), p);
       const t = this.tmp();
       return `{ V ${t} = ${this.v(p.get('right'))};\n${this.assignPattern(p.get('left'), t, p)} }`;
     }
@@ -430,13 +749,29 @@ ${body.join('\n')}
       }
       if (id.isIdentifier()) {
         const r = this.ref(d, id.node.name);
-        const val = r && r.num ? this.n(d.get('init')) : r && r.sb ? `new JsStrBuf(${this.s(d.get('init'))})` : this.v(d.get('init'));
+        // a function done natively (NATIVE: Creatures/Js/Natives.cs gives what its JS gives)
+        const nat = p.node.kind === 'const' && d.get('init').isFunction() && ((!process.env.JSC_NONATIVE && NATIVE[this.name]) || {})[id.node.name];
+        if (nat) { const fnv = `Fn(${nat}, ${d.node.init.params.length}, ${csStr(id.node.name)}, ${d.get('init').isArrowFunctionExpression() ? 'true' : 'false'})`; out.push(r ? `${r.code} = ${fnv};` : `GSet(${csStr(id.node.name)}, ${fnv});`); continue; }
+        let val = r && r.num ? this.n(d.get('init')) : r && r.sb ? `${this.sbufLocal.has(r.b) ? 'JsStrBuf.Local' : 'new JsStrBuf'}(${this.s(d.get('init'))})` : r && r.tup ? this.tup(d.get('init')) : this.v(d.get('init'));
+        // (an exported helper: its function tagged, KNOWN)
+        const ex = p.node.kind === 'const' && this.exports.get(d.scope.getBinding(id.node.name));
+        if (ex && !(r && (r.num || r.sb || r.tup))) val = `KnownFn(${val}, ${ex.id})`;
         out.push(r ? `${r.code} = ${val};` : `GSet(${csStr(id.node.name)}, ${val});`);
+      } else if (this.tupPattern(id, ['Identifier']) && this.tupSource(d.get('init'))) {
+        out.push(this.tupDestructure(id, d.get('init'), d));
       } else {
         const t = this.tmp();
         out.push(`{ V ${t} = ${this.v(d.get('init'))};\n${this.assignPattern(id, t, d)} }`);
       }
     }
+    return out.join('\n');
+  }
+  // `[a, , b]` of plain targets (no defaults, rest or nested patterns): taken apart from a Tup
+  tupPattern(p, kinds) { return this.tupOn && p.isArrayPattern() && p.node.elements.length >= 1 && p.node.elements.every((e) => !e || kinds.includes(e.type)); }
+  tupDestructure(pat, src, ctx) {
+    const t = this.tmp(), out = [`{ Tup ${t} = ${this.tup(src)}.Listed();`];
+    pat.get('elements').forEach((e, i) => { if (e.node) out.push(this.assignPattern(e, `${t}.Get(${i})`, ctx)); });
+    out.push('}');
     return out.join('\n');
   }
   // assigns `src` (a C# V expression, evaluated once: a variable) to a target: an identifier, a member, a pattern
@@ -546,7 +881,8 @@ ${body.join('\n')}
     const strict = this.strict || parent.strict || (n.body.directives || []).some((d) => d.value.value === 'use strict');
     const self = arrow ? (parent.top ? 'GlobalV' : parent.self) : this.tmp('self');
     const argc = this.tmp('argc'), rest = this.tmp('rest');
-    const fr = { self, argc, rest, arrow, strict, top: false, argsName: null, slots: [] };
+    const tuple = this.tupFns.has(n);
+    const fr = { self, argc, rest, arrow, strict, top: false, argsName: null, slots: [], tuple };
     const slots = [0, 1, 2, 3].map(() => this.tmp('a'));
     fr.slots = slots;
     this.fnStack.push(fr);
@@ -581,13 +917,22 @@ ${body.join('\n')}
       const strs = bp.get('body');
       body = [...this.declsOf(p.scope), ...pro, this.block(strs, null), 'return default;'].join('\n');
     } else {
-      body = [...this.declsOf(p.scope), ...pro, `return ${this.v(p.get('body'))};`].join('\n');
+      body = [...this.declsOf(p.scope), ...pro, `return ${tuple ? this.tup(p.get('body')) : this.v(p.get('body'))};`].join('\n');
+    }
+    // (JSC_PROF=1, a measuring build: each function's calls and time, Gen.Prof, its places in prof-sites.json)
+    if (PROF) {
+      const l = n.loc ? n.loc.start : { line: 0, column: 0 }, id = PSITES.length;
+      PSITES.push(`${this.name}:${l.line}:${l.column} ${name || (n.id && n.id.name) || '(anon)'}`);
+      body = `int _pf${id} = Prof.Enter(${id});
+try {
+${body}
+} finally { Prof.Exit(_pf${id}); }`;
     }
     this.loops = savedLoops;
     this.fnStack.pop();
     const lamc = `(V ${sig[0]}, int ${sig[1]}, V ${sig[2]}, V ${sig[3]}, V ${sig[4]}, V ${sig[5]}, V[] ${sig[6]}) => {\n${body}\n}`;
     const nm = name || (n.id && n.id.name) || '';
-    const mk = `Fn(${lamc}, ${n.params.length}, ${csStr(nm)}, ${arrow ? 'true' : 'false'})`;
+    const mk = `${tuple ? 'FnTup' : 'Fn'}(${lamc}, ${n.params.length}, ${csStr(nm)}, ${arrow ? 'true' : 'false'})`;
     // a named function expression that names itself inside: a holder the body reads
     if (n.type === 'FunctionExpression' && n.id) {
       const b = p.scope.getBinding(n.id.name);
@@ -649,7 +994,7 @@ ${body.join('\n')}
       case 'ThisExpression': { const f = this.fnStack[this.fnStack.length - 1]; return { code: f.top ? 'GlobalV' : f.self, t: 'v' }; }
       case 'ArrayExpression': return this.arrayLit(p);
       case 'ObjectExpression': return this.objectLit(p);
-      case 'FunctionExpression': case 'ArrowFunctionExpression': return { code: this.func(p), t: 'v' };
+      case 'FunctionExpression': case 'ArrowFunctionExpression': return { code: this.cnt(p, 'closure', this.func(p)), t: 'v' };
       case 'ClassExpression': return { code: this.classExpr(p), t: 'v' };
       case 'MemberExpression': return this.member(p);
       case 'CallExpression': return this.call(p);
@@ -687,6 +1032,7 @@ ${body.join('\n')}
     const name = p.node.name;
     const r = this.ref(p, name);
     if (r && r.sb) return { code: `${r.code}.Str`, t: 's' };
+    if (r && r.tup) throw this.err(p, 'a Tup local read whole');
     if (r) return { code: r.code, t: r.num ? 'n' : 'v' };
     if (name === 'arguments') {
       const f = [...this.fnStack].reverse().find((f) => !f.arrow);
@@ -702,7 +1048,7 @@ ${body.join('\n')}
     const els = p.get('elements');
     if (els.some((e) => e.node && e.isSpreadElement())) return { code: this.spreadArr(els), t: 'v' };
     if (els.some((e) => !e.node)) return { code: `ArrHoles(${els.map((e) => e.node ? this.v(e) : 'Hole').join(', ')})`, t: 'v' };
-    return { code: els.length ? `Arr(${els.map((e) => this.v(e)).join(', ')})` : 'Arr()', t: 'v' };
+    return { code: this.cnt(p, 'array' + els.length, els.length ? `Arr(${els.map((e) => this.v(e)).join(', ')})` : 'Arr()'), t: 'v' };
   }
   spreadArr(els) {
     return `new ArrBuilder()${els.map((e) => !e.node ? '.Add(V.Undef)' : e.isSpreadElement() ? `.Spread(${this.v(e.get('argument'))})` : `.Add(${this.v(e)})`).join('')}.V`;
@@ -727,7 +1073,7 @@ ${body.join('\n')}
       else val = this.v(vp);
       parts.push(kc ? `.Put(${kc}, ${val})` : `.PutK(${this.v(pr.get('key'))}, ${val})`);
     }
-    return { code: `NewObj(${p.node.properties.length})${parts.join('')}.V`, t: 'v' };
+    return { code: this.cnt(p, 'object', `NewObj(${p.node.properties.length})${parts.join('')}.V`), t: 'v' };
   }
   propName(p) {
     // a member's key: a C# string literal when it's fixed, else null
@@ -743,10 +1089,15 @@ ${body.join('\n')}
       const c = { PI: 'System.Math.PI', E: 'System.Math.E', SQRT2: '1.4142135623730951D', LN2: '0.6931471805599453D', LN10: '2.302585092994046D', LOG2E: '1.4426950408889634D', LOG10E: '0.4342944819032518D', SQRT1_2: '0.7071067811865476D' }[n.property.name];
       if (c) return { code: c, t: 'n' };
     }
+    if (this.tupOn && n.computed && n.property.type === 'NumericLiteral' && Number.isInteger(n.property.value) && n.property.value >= 0) {
+      const i = n.property.value;
+      if (obj.isIdentifier()) { const r = this.ref(obj, obj.node.name); if (r && r.tup) return { code: `${r.code}.Get(${i})`, t: 'v' }; }
+      else if (this.tupSource(obj)) return { code: `${this.tup(obj)}.Get(${i})`, t: 'v' };
+    }
     const o = this.expr(obj);
     const k = this.propName(p);
     if (k === '"length"' && o.t === 's') return { code: `((double)(${o.code}).Length)`, t: 'n' };
-    if (k) return { code: `Get(${this.toV(o)}, ${k})`, t: 'v' };
+    if (k) return { code: this.icOn ? `GetC(${this.toV(o)}, ${k}, ref _ic[${this.icN++}])` : `Get(${this.toV(o)}, ${k})`, t: 'v' };
     const kp = p.get('property'), ke = this.expr(kp);
     if (ke.t === 'n') return { code: `GetIdx(${this.toV(o)}, ${ke.code})`, t: 'v' };
     return { code: `GetK(${this.toV(o)}, ${this.toV(ke)})`, t: 'v' };
@@ -784,16 +1135,39 @@ ${body.join('\n')}
       if (g === 'isFinite' && A.length === 1) return { code: `IsFiniteV(${A[0]})`, t: 'b', stmt: true };
       if (g === 'isNaN' && A.length === 1) return { code: `double.IsNaN(ToNum(${A[0]}))`, t: 'b', stmt: true };
     }
+    if (callee.isIdentifier() && this.helpers.size) {
+      const h = this.helpers.get(callee.scope.getBinding(callee.node.name));
+      if (h && argsP.length === h.params.length && !argsP.some((a) => a.isSpreadElement())) {
+        const es = argsP.map((a) => this.expr(a));
+        if (es.every((e, i) => h.coerced[i] || e.t === 'n')) return { code: `${this.helperMethod(h)}(${es.map((e) => this.toN(e)).join(', ')})`, t: 'n', stmt: true };
+      }
+    }
+    // a KNOWN helper taken out of an object, number arguments: its number method when the value is the tagged function
+    if (callee.isIdentifier() && this.imports.size) {
+      const k = this.imports.get(callee.scope.getBinding(callee.node.name));
+      if (k && argsP.length === k.arity && !argsP.some((a) => a.isSpreadElement())) {
+        const es = argsP.map((a) => this.expr(a));
+        // (each argument's code is in both branches: none that declares a pattern variable, which C# allows once)
+        if (es.every((e) => e.t === 'n' && !/ is var /.test(e.code))) {
+          const f = this.v(callee), ns = es.map((e) => e.code);
+          return { code: `(IsKnown(${f}, ${k.id}) ? (V)(S_${k.file.replace(/[^A-Za-z0-9]/g, '_')}.K_${k.name}(${ns.join(', ')})) : Call(${[f, 'V.Undef', ...ns.map((c) => `((V)(${c}))`)].join(', ')}))`, t: 'v', stmt: true };
+        }
+      }
+    }
     const args = this.args(argsP);
     if (callee.isMemberExpression()) {
       const o = this.v(callee.get('object'));
       const k = this.propName(callee);
       if (args.spread) return { code: k ? `InvokeSpread(${o}, ${k}, ${args.spread})` : `InvokeSpreadK(${o}, ${this.v(callee.get('property'))}, ${args.spread})`, t: 'v', stmt: true };
-      return { code: k ? `Invoke(${[o, k, ...args.list].join(', ')})` : `InvokeK(${[o, this.v(callee.get('property')), ...args.list].join(', ')})`, t: 'v', stmt: true };
+      // (a named method, up to four arguments: with the call's own cache, Rt.MethodOfC)
+      const call = k && this.icOn && !process.env.JSC_NOMIC && args.list.length <= 4 ? `InvokeC(${[o, k, `ref _ic[${this.icN++}]`, ...args.list].join(', ')})`
+        : k ? `Invoke(${[o, k, ...args.list].join(', ')})` : `InvokeK(${[o, this.v(callee.get('property')), ...args.list].join(', ')})`;
+      return { code: k && COUNT_CALLS.has(JSON.parse(k)) ? this.cnt(p, '.' + JSON.parse(k), call) : call, t: 'v', stmt: true };
     }
     const f = this.v(callee);
     if (args.spread) return { code: `CallSpread(${f}, V.Undef, ${args.spread})`, t: 'v', stmt: true };
-    return { code: `Call(${[f, 'V.Undef', ...args.list].join(', ')})`, t: 'v', stmt: true };
+    const plain = `Call(${[f, 'V.Undef', ...args.list].join(', ')})`;
+    return { code: COUNT && callee.isIdentifier() ? this.cnt(p, 'call ' + callee.node.name + ' ' + this.useOf(p), plain) : plain, t: 'v', stmt: true };
   }
   unary(p) {
     const n = p.node, op = n.operator;
@@ -933,7 +1307,21 @@ ${body.join('\n')}
 }
 
 // functions done natively in C# instead (the same result, run.mjs checks it): the stand-in's markup writer
-const NATIVE = { 'dom-shim.js': { serialize: 'Dom.SerializeFn' } };
+const NATIVE = {
+  'dom-shim.js': { serialize: 'Dom.SerializeFn' },
+  // 2026-11-27 (the A15's rig profile): the convex hull of a part's points, ~3 ms of a 15 ms step through the JS sort
+  'rive-rig.js': { hull: 'Natives.HullFn' },
+};
+
+// Number helpers one script hands another as values (rive-rig.js passes rive-generic.js its own: `build(I, svg, key,
+// { ..., SM, clamp, lerp, r2 })`, taken apart there as `const { ..., clamp, ... } = H`): the exporting script tags the
+// function (Rt.KnownFn, its id: the place here, from 1) and names its number method K_<name>; an importing script's
+// call through a name taken out of an object that way, with number arguments, runs that method when the value is the
+// tagged function (Rt.IsKnown), else calls the value as before. Its value is the same either way (a JS value).
+// 2026-11-27, the A15's rig profile: rive-generic's glob (1,500 calls a frame) called clamp 2-6 times each through the
+// JS call. [script, name, arity]; JSC_NOKNOWN=1: off.
+const KNOWN = [['rive-rig.js', 'clamp', 3], ['rive-rig.js', 'SM', 1], ['rive-rig.js', 'r2', 1], ['rive-rig.js', 'lerp', 3]];
+const KNOWN_USERS = { 'rive-generic.js': 'rive-rig.js' };
 
 // Math.* called directly: (args as C# doubles) -> C# double expression, or null to call it the slow way
 const MATH = {
@@ -966,6 +1354,9 @@ const MATH = {
   tanh: (a) => a.length === 1 && `FdLibm.Tanh(${a[0]})`,
 };
 
+const COUNT = process.env.JSC_COUNT === '1', SITES = [];
+const PROF = process.env.JSC_PROF === '1', PSITES = [];
+const COUNT_CALLS = new Set(['map', 'filter', 'slice', 'concat', 'split', 'join', 'toFixed', 'replace', 'flatMap', 'fill', 'reverse', 'sort']);
 export function compileScript(name, src) {
   return new Compiler(name, src).compile();
 }
@@ -1013,6 +1404,48 @@ ${classes.map(([n, c]) => `            (${csStr(n)}, ${c}.Run),`).join('\n')}
 }
 `;
   fs.writeFileSync(path.join(outDir, 'Scripts.cs'), list);
+  if (COUNT) { fs.writeFileSync(path.join(outDir, 'sites.json'), JSON.stringify(SITES)); fs.writeFileSync(path.join(outDir, 'Cnt.cs'), `namespace SquishSquad.Creatures.Js.Gen { public static class Cnt { public static readonly long[] N = new long[${SITES.length}]; public static bool On; public static V A(int i, V v) { if (On) N[i]++; return v; } } }
+`); written.add('Cnt.cs'); }
+  if (PROF) { fs.writeFileSync(path.join(outDir, 'prof-sites.json'), JSON.stringify(PSITES)); fs.writeFileSync(path.join(outDir, 'Prof.cs'), `namespace SquishSquad.Creatures.Js.Gen {
+  // (JSC_PROF=1) each compiled function's calls, time in it (inclusive: its outermost calls) and its own (minus the
+  // compiled functions it called), Stopwatch ticks, while On; Names from prof-sites.json
+  public static class Prof {
+    public const int N = ${PSITES.length};
+    public static readonly long[] Calls = new long[N], Incl = new long[N], Self = new long[N], Bytes = new long[N];
+    // (desktop) Bytes: each function's own allocated bytes too (GC.GetAllocatedBytesForCurrentThread), when Alloc
+    public static bool Alloc;
+    static readonly long[] _b0 = new long[1 << 16], _bkid = new long[1 << 16];
+    static readonly int[] Depth = new int[N];
+    static readonly int[] _id = new int[1 << 16]; static readonly long[] _t0 = new long[1 << 16], _kid = new long[1 << 16];
+    static int _sp;
+    public static bool On;
+    public static void Reset() { System.Array.Clear(Calls, 0, N); System.Array.Clear(Incl, 0, N); System.Array.Clear(Self, 0, N); System.Array.Clear(Bytes, 0, N); }
+    // (a phone: App/PerfLog.cs calls this by reflection with PerfLab jsprof=1) the top functions by their own time since
+    // the last call, ms a frame over \`frames\`, then starts over
+    public static string Dump(int top, int frames) {
+      var ids = new int[N]; for (int i = 0; i < N; i++) ids[i] = i;
+      System.Array.Sort(ids, (a, b) => Self[b].CompareTo(Self[a]));
+      double k = 1000.0 / System.Diagnostics.Stopwatch.Frequency / System.Math.Max(1, frames); long all = 0;
+      for (int i = 0; i < N; i++) all += Self[i];
+      var sb = new System.Text.StringBuilder();
+      sb.Append("own ms a frame, calls a frame, inclusive ms; all compiled JS ").Append((all * k).ToString("0.00")).Append(" ms a frame");
+      for (int i = 0; i < top && i < N; i++) { int j = ids[i]; if (Self[j] == 0) break; sb.Append("\\n  ").Append((Self[j] * k).ToString("0.000")).Append(' ').Append((Calls[j] / (double)System.Math.Max(1, frames)).ToString("0.0")).Append(' ').Append((Incl[j] * k).ToString("0.000")).Append("  ").Append(Names[j]); }
+      Reset();
+      return sb.ToString();
+    }
+    static readonly string[] Names = {
+${PSITES.map((x) => csStr(x)).join(',\n')}
+    };
+    public static int Enter(int id) { if (!On) return -1; int sp = _sp++; _id[sp] = id; _kid[sp] = 0; Depth[id]++; if (Alloc) { _bkid[sp] = 0; _b0[sp] = System.GC.GetAllocatedBytesForCurrentThread(); } _t0[sp] = System.Diagnostics.Stopwatch.GetTimestamp(); return sp; }
+    public static void Exit(int sp) {
+      if (sp < 0) return;
+      long t = System.Diagnostics.Stopwatch.GetTimestamp() - _t0[sp]; int id = _id[sp]; _sp = sp;
+      Calls[id]++; Self[id] += t - _kid[sp]; if (--Depth[id] == 0) Incl[id] += t; if (sp > 0) _kid[sp - 1] += t;
+      if (Alloc) { long b = System.GC.GetAllocatedBytesForCurrentThread() - _b0[sp]; Bytes[id] += b - _bkid[sp]; if (sp > 0) _bkid[sp - 1] += b; }
+    }
+  }
+}
+`); written.add('Prof.cs'); }
   meta(path.join(outDir, 'Scripts.cs'));
   // (scripts no longer in the list: gone, with their .meta)
   for (const f of fs.readdirSync(outDir)) if (f.endsWith('.cs') && !written.has(f)) { fs.rmSync(path.join(outDir, f)); fs.rmSync(path.join(outDir, f + '.meta'), { force: true }); }

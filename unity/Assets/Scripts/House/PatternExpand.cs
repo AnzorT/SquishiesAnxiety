@@ -44,7 +44,7 @@ namespace SquishSquad.House
                 if (c.Tag == "pattern" || c.Tag == "defs" || c.Tag == "clipPath" || c.Tag == "mask") continue;
                 bool shape = c.Tag == "path" || c.Tag == "rect" || c.Tag == "circle" || c.Tag == "ellipse" || c.Tag == "polygon" || c.Tag == "polyline";
                 var fill = shape ? Prop(c, "fill") : null; var pid = UrlId(fill);
-                if (pid != null && ids.TryGetValue(pid, out var pat) && pat.Tag == "pattern")
+                if (pid != null && ids.TryGetValue(pid, out var pat) && pat.Tag == "pattern" && pat["data-tex"] == null)   // (not one PatternTex drew)
                 {
                     var g = Replace(c, pat, ids, ref clipN);
                     if (g != null) { g.Parent = n; n.Children[i] = g; Walk(g, ids, ref clipN); }   // (tiles can hold pattern fills of their own)

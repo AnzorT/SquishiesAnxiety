@@ -304,6 +304,27 @@ namespace SquishSquad.Creatures.Js
         }
 
         // ------------------------------------------------------------------ properties
+        /// <summary>A property read's own cache (one per `o.name` in the compiled code, jsc.mjs): the object it read
+        /// last and the slot the name was in.</summary>
+        public struct IC { public JsObject O; public int I; }
+
+        /// <summary>Get, for a fixed name, with the read's cache: the same plain object as last time, its own data
+        /// property still in that slot, is the slot read (2026-11-27: the rig reads `I.sc`, `P.x`... thousands of times
+        /// a frame, each a scan or a hash of the name: the rig instance and its pose have dozens of properties).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static V GetC(V o, string k, ref IC c)
+        {
+            if (o.O is JsObject jo && !jo.Special)
+            {
+                int i = c.I;
+                if (ReferenceEquals(jo, c.O) && (uint)i < (uint)jo.N && ReferenceEquals(jo.K[i], k) && (jo.F == null || jo.F[i] == 0)) return jo.Vs[i];
+                i = jo.Find(k);
+                if (i >= 0 && (jo.F == null || jo.F[i] == 0)) { c.O = jo; c.I = i; return jo.Vs[i]; }
+                return jo.Get(k, o);
+            }
+            return Get(o, k);
+        }
+
         public static V Get(V o, string k)
         {
             if (o.O is JsObject jo) return jo.Get(k, o);
@@ -330,7 +351,7 @@ namespace SquishSquad.Creatures.Js
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static V GetIdx(V o, double d)
         {
-            if (o.O is JsArray a) { int i = (int)d; if (i == d && (uint)i < (uint)a.Len) { var v = a.A[i]; if (v.O != Tag.Hole) return v; } }
+            if (o.O is JsArray a) { int i = (int)d; if (i == d && (uint)i < (uint)a.Len) { var v = a.Raw(i); if (v.O != Tag.Hole) return v; } }
             return GetIdxSlow(o, d);
         }
         static V GetIdxSlow(V o, double d)
@@ -385,6 +406,10 @@ namespace SquishSquad.Creatures.Js
         public static JsObject NewObj(int n) => new JsObject(ObjectProto, n);
         public static V Arr() => new V(new JsArray(), 0);
         public static V Arr(params V[] items) => new V(new JsArray(items), 0);
+        // (one to three: the elements in the array itself, no V[] at all; jsc.mjs's `Arr(x, y)` lands here)
+        public static V Arr(V a) => new V(new JsArray(a), 0);
+        public static V Arr(V a, V b) => new V(new JsArray(a, b), 0);
+        public static V Arr(V a, V b, V c) => new V(new JsArray(a, b, c), 0);
         public static V ArrHoles(params V[] items) => new V(new JsArray(items), 0);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -395,6 +420,14 @@ namespace SquishSquad.Creatures.Js
         public static V Call(V f, V self, V a, V b) => FnOf(f).Fn(self, 2, a, b, default, default, null);
         public static V Call(V f, V self, V a, V b, V c) => FnOf(f).Fn(self, 3, a, b, c, default, null);
         public static V Call(V f, V self, V a, V b, V c, V d) => FnOf(f).Fn(self, 4, a, b, c, d, null);
+        // a function returning small arrays (jsc.mjs), and the calls whose value is only read element by element: a
+        // function with FnT gives the elements (no array made), any other its value as it is (Tup)
+        public static V FnTup(JsFnT f, int arity, string name, bool arrow) => new V(new JsFunction(f, arity, name, arrow), 0);
+        public static Tup CallT(V f, V self) { var fn = FnOf(f); return fn.FnT != null ? fn.FnT(self, 0, default, default, default, default, null) : Tup.Of(fn.Fn(self, 0, default, default, default, default, null)); }
+        public static Tup CallT(V f, V self, V a) { var fn = FnOf(f); return fn.FnT != null ? fn.FnT(self, 1, a, default, default, default, null) : Tup.Of(fn.Fn(self, 1, a, default, default, default, null)); }
+        public static Tup CallT(V f, V self, V a, V b) { var fn = FnOf(f); return fn.FnT != null ? fn.FnT(self, 2, a, b, default, default, null) : Tup.Of(fn.Fn(self, 2, a, b, default, default, null)); }
+        public static Tup CallT(V f, V self, V a, V b, V c) { var fn = FnOf(f); return fn.FnT != null ? fn.FnT(self, 3, a, b, c, default, null) : Tup.Of(fn.Fn(self, 3, a, b, c, default, null)); }
+        public static Tup CallT(V f, V self, V a, V b, V c, V d) { var fn = FnOf(f); return fn.FnT != null ? fn.FnT(self, 4, a, b, c, d, null) : Tup.Of(fn.Fn(self, 4, a, b, c, d, null)); }
         public static V Call(V f, V self, V a, V b, V c, V d, V e) => FnOf(f).Fn(self, 5, a, b, c, d, new[] { e });
         public static V Call(V f, V self, V a, V b, V c, V d, V e, V g) => FnOf(f).Fn(self, 6, a, b, c, d, new[] { e, g });
         public static V Call(V f, V self, V a, V b, V c, V d, V e, V g, V h) => FnOf(f).Fn(self, 7, a, b, c, d, new[] { e, g, h });
@@ -421,6 +454,43 @@ namespace SquishSquad.Creatures.Js
             if (f.O is JsFunction fn) return fn;
             throw TypeErr((o.O is JsObject ? "" : Typeof(o) + " ") + "." + k + " is not a function");
         }
+        /// <summary>(jsc.mjs KNOWN) an exported number helper's function, tagged with its id.</summary>
+        public static V KnownFn(V f, int id) { if (f.O is JsFunction jf) jf.KnownId = id; return f; }
+        /// <summary>(jsc.mjs KNOWN) whether a value is the exported helper `id` (its number method can be called).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool IsKnown(V f, int id) => f.O is JsFunction jf && jf.KnownId == id;
+
+        /// <summary>MethodOf with the call's own cache (jsc.mjs: one per `o.name(...)`): a method on the receiver's own
+        /// prototype (arrays' push, map, forEach; the stand-in's elements' setAttribute), the receiver an array or a
+        /// plain object without an own property of that name: the prototype and the slot it was in last time, still
+        /// holding that name and a function. (2026-11-27, simpleperf on the A15: each such call hashed its name into
+        /// Array.prototype's dictionary, ~3% of Squish Hop's rig thread.)</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static JsFunction MethodOfC(V o, string k, ref IC c)
+        {
+            if (o.O is JsObject jo && (jo is JsArray || !jo.Special))
+            {
+                var p = jo.Proto;
+                if (p != null && !p.Special && (jo.N == 0 || jo.Find(k) < 0))
+                {
+                    int i = c.I;
+                    if (!(ReferenceEquals(p, c.O) && (uint)i < (uint)p.N && ReferenceEquals(p.K[i], k)))
+                    {
+                        i = p.Find(k);
+                        if (i < 0) return MethodOf(o, k);
+                        c.O = p; c.I = i;
+                    }
+                    if ((p.F == null || p.F[i] == 0) && p.Vs[i].O is JsFunction f) return f;
+                }
+            }
+            return MethodOf(o, k);
+        }
+        public static V InvokeC(V o, string k, ref IC c) => MethodOfC(o, k, ref c).Fn(o, 0, default, default, default, default, null);
+        public static V InvokeC(V o, string k, ref IC c, V a) => MethodOfC(o, k, ref c).Fn(o, 1, a, default, default, default, null);
+        public static V InvokeC(V o, string k, ref IC c, V a, V b) => MethodOfC(o, k, ref c).Fn(o, 2, a, b, default, default, null);
+        public static V InvokeC(V o, string k, ref IC c, V a, V b, V cc) => MethodOfC(o, k, ref c).Fn(o, 3, a, b, cc, default, null);
+        public static V InvokeC(V o, string k, ref IC c, V a, V b, V cc, V d) => MethodOfC(o, k, ref c).Fn(o, 4, a, b, cc, d, null);
+
         public static V Invoke(V o, string k) => MethodOf(o, k).Fn(o, 0, default, default, default, default, null);
         public static V Invoke(V o, string k, V a) => MethodOf(o, k).Fn(o, 1, a, default, default, default, null);
         public static V Invoke(V o, string k, V a, V b) => MethodOf(o, k).Fn(o, 2, a, b, default, default, null);

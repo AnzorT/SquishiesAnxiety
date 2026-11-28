@@ -86,6 +86,7 @@ namespace SquishSquad.House.View
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = new Color32(0xf6, 0xea, 0xd8, 0xff);
             _camera.nearClipPlane = -10; _camera.farClipPlane = 10;
+            _camera.allowHDR = false; _camera.allowMSAA = false;   // (as the menu's: no float or multisampled screen to draw into and copy out)
             transform.localPosition = new Vector3(_w / 2f, -_h / 2f, -5f);
             var world = new GameObject("world").transform;
             world.SetParent(transform.parent, false);
@@ -131,8 +132,9 @@ namespace SquishSquad.House.View
             _beach = new HouseBeachView(_room, _sim, _k); _sim.BeachHooks();
             _vac = new HouseVacView(_room, _sim, _k);
             // the page's toast is z-index 1100, over the Catalog and the map (1000): a BUY's "Not enough coins" shows over
-            // the Catalog (it was drawn under it, so a refused BUY looked like nothing happened)
-            _toast = UiPiece.Create(world, "toast", 34000);
+            // the Catalog (it was drawn under it, so a refused BUY looked like nothing happened). (32600: sortingOrder is
+            // 16 bits, the 34000 it had wrapped to a negative and put it under the room, 2026-11-27)
+            _toast = UiPiece.Create(world, "toast", 32600);
             _toast.Opacity = 0;
             _sim.YardNew = id => { var a = YardNewList(); if (!a.Contains(id)) a.Add(id); PlayerPrefs.SetString(YardNewKey, HouseJson.Stringify(a.ConvertAll(x => (object)x))); };
             _fillT0 = Now;   // (the trip in: the bare room first, the furniture, then the creatures one by one)
@@ -248,9 +250,9 @@ namespace SquishSquad.House.View
         void DrawVeil(double now)
         {
             if (_veilT0 < 0) { if (_veil != null) _veil.Visible = false; return; }
-            if (_veil == null) _veil = UiPiece.Create(_room.transform, "veil", 34500);
+            if (_veil == null) _veil = UiPiece.Create(_room.transform, "veil", 32700);   // (16-bit order: 34500 wrapped under the room)
             float fw = (float)(852 + 2 * HouseFrame.MX), fh = (float)(393 + 2 * HouseFrame.MY);
-            if (_veilKey != fw + "x" + fh) { _veilKey = fw + "x" + fh; _veil.SetSvg(new UiSvg(fw, fh).Box(0, 0, fw, fh, new BoxStyle { Background = "#fff6e2" }).Markup, fw, fh, 0); }
+            if (_veilKey != fw + "x" + fh) { _veilKey = fw + "x" + fh; _veil.SetColor("#fff6e2", fw, fh); }
             double t = now - _veilT0 - 100;   // (two frames, then four steady ones)
             double op = t <= 0 ? 0.99 : 0.99 * (1 - VeilEase(Math.Min(1, t / 280)));
             if (t >= 280) { _veilT0 = -1; _veil.Visible = false; return; }
@@ -293,12 +295,11 @@ namespace SquishSquad.House.View
             double now = Now;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                // Android's back: the Catalog's detail, the Catalog, Renovate, then out of the house (saved)
+                // Android's back, as the app's (webgame/app/bridge.js back): the house map goes back to the room (its own
+                // Back to room); anything else, the Catalog and its detail, Renovate, a focused friend, a piece's menu
+                // included, leaves the house at once (saved), as `.mm-hback` does there (the user, 2026-11-27: match
+                // the app, not one layer per press)
                 if (_sim.Map) { _sim.CloseMap(); return; }
-                if (_sim.FzOn) { _sim.Focus(false, now); return; }
-                if (_sim.MenuOn) { _sim.MenuOn = false; return; }
-                if (_sim.Shop) { if (_sim.Det != null) _sim.CloseDet(); else _sim.CloseShop(); return; }
-                if (_sim.Edit) { _sim.DoneEdit(now); return; }
                 Leave(); return;
             }
             HandleInput(now);

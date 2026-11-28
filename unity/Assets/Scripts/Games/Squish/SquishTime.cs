@@ -6,15 +6,15 @@
 // top-left at the parent's origin). fb / uid null: offline (nothing written).
 //
 // What a squish does, as the app: a press dents the card where the finger is (one finger; two fingers turn it), the
-// finger moving on it earns EARN_PER_TICK coins every EARN_TICK_MS of movement (x the streak's bonus, x10 in the
-// tutorial's goal step), shown as a spinning coin and "+N" rising from the finger and counted on the "+N EARNED"
+// finger moving on it earns EARN_PER_TICK coins every EARN_TICK_MS of movement (x the streak's bonus), shown as a
+// spinning coin and "+N" rising from the finger and counted on the "+N EARNED"
 // pill; on release the coins banked are paid (addCoins + the 'earn' daily challenge), the press is recorded
 // (recordPress: presses, longest hold, play time, the creature's growth XP) and counts toward the 'squish' daily
 // challenge and its XP; 60 releases in a minute earn Speed Tapper; five jabs in a second (or seven in two) bring up
 // the punishment card. The gesture hints and the settings hint show until the first touch; the gear opens the
 // settings (poke strength 1-5, push in / pop out; the sound, vibration and FPS switches: the creature's squish loop,
 // the coin ding, the release pop and the squish haptics, as SquishScreen.js). Not ported: the ×2/×3/×4 boosts (they're rewarded ads: the panel is shown,
-// a tap says so), the ad behind ACCEPT PUNISHMENT (it closes the card, as with Remove Ads), the tutorial's coach marks.
+// a tap says so), the ad behind ACCEPT PUNISHMENT (it closes the card, as with Remove Ads).
 // It opens under the loading beat (LoadingScreen.js, SquishLoading.cs: "Getting ready" while the creature's card is
 // fetched, "I AM READY!", the fade), as App.js shows LoadingScreen over the stage being built; the sky is
 // SkyBackground.js's pieces drawn for the screen's size (SquishSky.cs).
@@ -136,9 +136,9 @@ namespace SquishSquad.Games.Squish
             _toy.Random = () => UnityEngine.Random.value;
             _toy.SetPoke(SquishRules.PokeStrengthScales[Mathf.Clamp(PokeStrength, 1, 5) - 1], PokeOutward);
             _coinMultiplier = SquishRules.CoinMultiplier(_profile, DateTime.Now);
-            bool tutorial = SquishRules.TutorialOn(_profile);
-            _showHints = _showSetHint = !tutorial;
-            _setHintGone = tutorial;
+            // (the hints show on every visit until the first touch, as SquishScreen.js: no tutorial hides them now)
+            _showHints = _showSetHint = true;
+            _setHintGone = false;
 
             BuildHud(atlas, crown);
             // the loading beat: quick when the card is here, the dots while it's fetched

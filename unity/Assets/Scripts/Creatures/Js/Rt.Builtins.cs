@@ -286,7 +286,7 @@ namespace SquishSquad.Creatures.Js
             {
                 var t = ThisArr(s, "slice"); int st = RelIndex(a, t.Len, 0), en = RelIndex(b, t.Len, t.Len);
                 var o = new JsArray(Math.Max(0, en - st));
-                for (int i = st; i < en; i++) { if (t.HasAt(i)) o.SetAt(i - st, t.A[i]); else o.SetLength(i - st + 1); }
+                for (int i = st; i < en; i++) { if (t.HasAt(i)) o.SetAt(i - st, t.Raw(i)); else o.SetLength(i - st + 1); }
                 return o.V;
             });
             Def(P, "splice", 2, (s, n, a, b, c, d, r) =>
@@ -305,45 +305,45 @@ namespace SquishSquad.Creatures.Js
             Def(P, "concat", 1, (s, n, a, b, c, d, r) =>
             {
                 var t = ThisArr(s, "concat"); var o = new JsArray(t.Len);
-                for (int i = 0; i < t.Len; i++) o.Push(t.A[i]);
-                for (int i = 0; i < n; i++) { var x = Arg(i, n, a, b, c, d, r); if (x.O is JsArray xa) for (int j = 0; j < xa.Len; j++) o.Push(xa.A[j]); else o.Push(x); }
+                for (int i = 0; i < t.Len; i++) o.Push(t.Raw(i));
+                for (int i = 0; i < n; i++) { var x = Arg(i, n, a, b, c, d, r); if (x.O is JsArray xa) for (int j = 0; j < xa.Len; j++) o.Push(xa.Raw(j)); else o.Push(x); }
                 return o.V;
             });
             Def(P, "join", 1, (s, n, a, b, c, d, r) => Join(ThisArr(s, "join"), a.IsUndef ? "," : ToStr(a)));
             Def(P, "toString", 0, (s, n, a, b, c, d, r) => s.O is JsArray t ? Join(t, ",") : (V)"[object Object]");
             Def(P, "reverse", 0, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "reverse"); Array.Reverse(t.A, 0, t.Len); return s; });
-            Def(P, "indexOf", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "indexOf"); for (int i = RelIndex(b, t.Len, 0); i < t.Len; i++) if (t.HasAt(i) && SEq(t.A[i], a)) return i; return -1; });
-            Def(P, "lastIndexOf", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "lastIndexOf"); int from = n > 1 ? (int)Math.Min(ToNum(b) < 0 ? t.Len + ToNum(b) : ToNum(b), t.Len - 1) : t.Len - 1; for (int i = from; i >= 0; i--) if (t.HasAt(i) && SEq(t.A[i], a)) return i; return -1; });
+            Def(P, "indexOf", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "indexOf"); for (int i = RelIndex(b, t.Len, 0); i < t.Len; i++) if (t.HasAt(i) && SEq(t.Raw(i), a)) return i; return -1; });
+            Def(P, "lastIndexOf", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "lastIndexOf"); int from = n > 1 ? (int)Math.Min(ToNum(b) < 0 ? t.Len + ToNum(b) : ToNum(b), t.Len - 1) : t.Len - 1; for (int i = from; i >= 0; i--) if (t.HasAt(i) && SEq(t.Raw(i), a)) return i; return -1; });
             Def(P, "includes", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "includes"); for (int i = RelIndex(b, t.Len, 0); i < t.Len; i++) { var x = t.At(i); if (SEq(x, a) || (x.IsNum && a.IsNum && double.IsNaN(x.D) && double.IsNaN(a.D))) return true; } return false; });
             Def(P, "find", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "find"); var f = Cb(a, "find"); for (int i = 0; i < t.Len; i++) { var x = t.At(i); if (Truthy(f.Fn(b, 3, x, i, s, default, null))) return x; } return default; });
             Def(P, "findIndex", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "findIndex"); var f = Cb(a, "findIndex"); for (int i = 0; i < t.Len; i++) if (Truthy(f.Fn(b, 3, t.At(i), i, s, default, null))) return i; return -1; });
             Def(P, "findLast", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "findLast"); var f = Cb(a, "findLast"); for (int i = t.Len - 1; i >= 0; i--) { var x = t.At(i); if (Truthy(f.Fn(b, 3, x, i, s, default, null))) return x; } return default; });
             Def(P, "findLastIndex", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "findLastIndex"); var f = Cb(a, "findLastIndex"); for (int i = t.Len - 1; i >= 0; i--) if (Truthy(f.Fn(b, 3, t.At(i), i, s, default, null))) return i; return -1; });
-            Def(P, "filter", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "filter"); var f = Cb(a, "filter"); var o = new JsArray(); int len = t.Len; for (int i = 0; i < len && i < t.Len; i++) { if (!t.HasAt(i)) continue; var x = t.A[i]; if (Truthy(f.Fn(b, 3, x, i, s, default, null))) o.Push(x); } return o.V; });
+            Def(P, "filter", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "filter"); var f = Cb(a, "filter"); var o = new JsArray(); int len = t.Len; for (int i = 0; i < len && i < t.Len; i++) { if (!t.HasAt(i)) continue; var x = t.Raw(i); if (Truthy(f.Fn(b, 3, x, i, s, default, null))) o.Push(x); } return o.V; });
             Def(P, "map", 1, (s, n, a, b, c, d, r) =>
             {
                 var t = ThisArr(s, "map"); var f = Cb(a, "map"); int len = t.Len; var o = new JsArray(len);
-                for (int i = 0; i < len; i++) { if (i < t.Len && t.HasAt(i)) o.SetAt(i, f.Fn(b, 3, t.A[i], i, s, default, null)); }
+                for (int i = 0; i < len; i++) { if (i < t.Len && t.HasAt(i)) o.SetAt(i, f.Fn(b, 3, t.Raw(i), i, s, default, null)); }
                 if (o.Len < len) o.SetLength(len);
                 return o.V;
             });
-            Def(P, "forEach", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "forEach"); var f = Cb(a, "forEach"); int len = t.Len; for (int i = 0; i < len && i < t.Len; i++) if (t.HasAt(i)) f.Fn(b, 3, t.A[i], i, s, default, null); return default; });
-            Def(P, "some", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "some"); var f = Cb(a, "some"); int len = t.Len; for (int i = 0; i < len && i < t.Len; i++) if (t.HasAt(i) && Truthy(f.Fn(b, 3, t.A[i], i, s, default, null))) return true; return false; });
-            Def(P, "every", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "every"); var f = Cb(a, "every"); int len = t.Len; for (int i = 0; i < len && i < t.Len; i++) if (t.HasAt(i) && !Truthy(f.Fn(b, 3, t.A[i], i, s, default, null))) return false; return true; });
+            Def(P, "forEach", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "forEach"); var f = Cb(a, "forEach"); int len = t.Len; for (int i = 0; i < len && i < t.Len; i++) if (t.HasAt(i)) f.Fn(b, 3, t.Raw(i), i, s, default, null); return default; });
+            Def(P, "some", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "some"); var f = Cb(a, "some"); int len = t.Len; for (int i = 0; i < len && i < t.Len; i++) if (t.HasAt(i) && Truthy(f.Fn(b, 3, t.Raw(i), i, s, default, null))) return true; return false; });
+            Def(P, "every", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "every"); var f = Cb(a, "every"); int len = t.Len; for (int i = 0; i < len && i < t.Len; i++) if (t.HasAt(i) && !Truthy(f.Fn(b, 3, t.Raw(i), i, s, default, null))) return false; return true; });
             Def(P, "reduce", 1, (s, n, a, b, c, d, r) =>
             {
                 var t = ThisArr(s, "reduce"); var f = Cb(a, "reduce"); int i = 0, len = t.Len; V acc;
                 if (n >= 2) acc = b;
-                else { while (i < len && !t.HasAt(i)) i++; if (i >= len) throw TypeErr("Reduce of empty array with no initial value"); acc = t.A[i++]; }
-                for (; i < len && i < t.Len; i++) if (t.HasAt(i)) acc = f.Fn(default, 4, acc, t.A[i], i, s, null);
+                else { while (i < len && !t.HasAt(i)) i++; if (i >= len) throw TypeErr("Reduce of empty array with no initial value"); acc = t.Raw(i++); }
+                for (; i < len && i < t.Len; i++) if (t.HasAt(i)) acc = f.Fn(default, 4, acc, t.Raw(i), i, s, null);
                 return acc;
             });
             Def(P, "reduceRight", 1, (s, n, a, b, c, d, r) =>
             {
                 var t = ThisArr(s, "reduceRight"); var f = Cb(a, "reduceRight"); int i = t.Len - 1; V acc;
                 if (n >= 2) acc = b;
-                else { while (i >= 0 && !t.HasAt(i)) i--; if (i < 0) throw TypeErr("Reduce of empty array with no initial value"); acc = t.A[i--]; }
-                for (; i >= 0; i--) if (t.HasAt(i)) acc = f.Fn(default, 4, acc, t.A[i], i, s, null);
+                else { while (i >= 0 && !t.HasAt(i)) i--; if (i < 0) throw TypeErr("Reduce of empty array with no initial value"); acc = t.Raw(i--); }
+                for (; i >= 0; i--) if (t.HasAt(i)) acc = f.Fn(default, 4, acc, t.Raw(i), i, s, null);
                 return acc;
             });
             Def(P, "sort", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "sort"); SortArray(t, a.O as JsFunction); return s; });
@@ -352,7 +352,7 @@ namespace SquishSquad.Creatures.Js
             Def(P, "flatMap", 1, (s, n, a, b, c, d, r) =>
             {
                 var t = ThisArr(s, "flatMap"); var f = Cb(a, "flatMap"); var o = new JsArray();
-                for (int i = 0; i < t.Len; i++) { if (!t.HasAt(i)) continue; var x = f.Fn(b, 3, t.A[i], i, s, default, null); if (x.O is JsArray xa) { for (int j = 0; j < xa.Len; j++) if (xa.HasAt(j)) o.Push(xa.A[j]); } else o.Push(x); }
+                for (int i = 0; i < t.Len; i++) { if (!t.HasAt(i)) continue; var x = f.Fn(b, 3, t.Raw(i), i, s, default, null); if (x.O is JsArray xa) { for (int j = 0; j < xa.Len; j++) if (xa.HasAt(j)) o.Push(xa.Raw(j)); } else o.Push(x); }
                 return o.V;
             });
             Def(P, "at", 1, (s, n, a, b, c, d, r) => { var t = ThisArr(s, "at"); double i = Truncz(ToNum(a)); if (i < 0) i += t.Len; return i >= 0 && i < t.Len ? t.At((int)i) : default; });
@@ -378,16 +378,16 @@ namespace SquishSquad.Creatures.Js
             for (int i = 0; i < src.Len; i++)
             {
                 if (!src.HasAt(i)) continue;
-                var x = src.A[i];
+                var x = src.Raw(i);
                 if (depth > 0 && x.O is JsArray xa) Flatten(xa, o, depth - 1); else o.Push(x);
             }
         }
         public static string Join(JsArray t, string sep)
         {
             if (t.Len == 0) return "";
-            if (t.Len == 1) { var v = t.A[0]; return v.IsNullish || v.IsHole ? "" : ToStr(v); }
+            if (t.Len == 1) { var v = t.Raw(0); return v.IsNullish || v.IsHole ? "" : ToStr(v); }
             var parts = new string[t.Len];
-            for (int i = 0; i < t.Len; i++) { var v = t.A[i]; parts[i] = v.IsNullish || v.IsHole ? "" : ToStr(v); }
+            for (int i = 0; i < t.Len; i++) { var v = t.Raw(i); parts[i] = v.IsNullish || v.IsHole ? "" : ToStr(v); }
             return string.Join(sep, parts);
         }
         // a stable merge sort (V8's TimSort is stable: the same order for any consistent comparator); undefined last,

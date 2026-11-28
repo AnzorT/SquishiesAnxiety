@@ -27,7 +27,7 @@ namespace SquishSquad.App
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
-            if (!Application.isEditor && !Debug.isDebugBuild) return;
+            if (!Application.isEditor && !Debug.isDebugBuild && !PerfLab.Log) return;
             var go = new GameObject("PerfLog");
             DontDestroyOnLoad(go);
             go.AddComponent<PerfLog>();
@@ -68,18 +68,46 @@ namespace SquishSquad.App
 
         void Start() { _t0 = Time.unscaledTime; _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); }
 
+        // (PerfLab.Log: the frame's CPU and GPU time as Unity measures them, FrameTimingManager: Player settings' "Frame
+        //  Timing Stats" on; 0 where the device doesn't report them)
+        readonly FrameTiming[] _ft = new FrameTiming[1];
+        double _cpuMs, _gpuMs, _mainMs, _renderMs; int _timed;
+        readonly List<double> _dts = new List<double>(256);
+
         void Update()
         {
             double dt = Time.unscaledDeltaTime * 1000;
             _frames++; _frameMs += dt; if (dt > _worst) _worst = dt;
+            _dts.Add(dt);
             _rigMs += SquishSquad.Creatures.NativeRig.LastFrameMs;
+            if (PerfLab.Log)
+            {
+                int core = Cores.Now(); if (core >= 0 && core < 16) PerfLab.MainCores[core]++;
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, _ft) > 0) { _cpuMs += _ft[0].cpuFrameTime; _gpuMs += _ft[0].gpuFrameTime; _mainMs += _ft[0].cpuMainThreadFrameTime - _ft[0].cpuMainThreadPresentWaitTime; _renderMs += _ft[0].cpuRenderThreadFrameTime; _timed++; }
+            }
+            if (PerfLab.TexDumpAt > 0 && Time.unscaledTime > PerfLab.TexDumpAt) { PerfLab.TexDumpAt = 0; PerfLab.DumpTextures(); }
+            if (PerfLab.ListAt > 0 && Time.unscaledTime > PerfLab.ListAt) { PerfLab.ListAt = 0; PerfLab.ListRenderers(); }
+            if (PerfLab.Hide.Length > 0 && Time.frameCount % 30 == 0) PerfLab.HideNow();
+            if (PerfLab.GcOffAt > 0 && Time.realtimeSinceStartup >= PerfLab.GcOffAt)
+            {
+                bool off = Time.realtimeSinceStartup < PerfLab.GcOffAt + 25;
+                var mode = off ? UnityEngine.Scripting.GarbageCollector.Mode.Disabled : UnityEngine.Scripting.GarbageCollector.Mode.Enabled;
+                if (UnityEngine.Scripting.GarbageCollector.GCMode != mode) { UnityEngine.Scripting.GarbageCollector.GCMode = mode; Debug.Log("[Perf] gc " + mode); }
+                if (!off) PerfLab.GcOffAt = 0;
+            }
             float span = Time.unscaledTime - _t0;
             if (span < Window) return;
             double fps = _frames / span;
-            if (fps < SlowFps)
+            if (fps < SlowFps || PerfLab.Log)
             {
                 var sb = new StringBuilder();
-                sb.Append($"[Perf] {fps:0} fps: frame {_frameMs / _frames:0.0} ms (worst {_worst:0}); rig clock + frames {_rigMs / _frames:0.0} ms");
+                _dts.Sort();
+                double p50 = _dts[_dts.Count / 2], p95 = _dts[Mathf.Min(_dts.Count - 1, (int)(_dts.Count * 0.95))];
+                sb.Append($"[Perf] {fps:0} fps: frame {_frameMs / _frames:0.0} ms (p50 {p50:0.0}, p95 {p95:0.0}, worst {_worst:0})");
+                if (PerfLab.Log)
+                    sb.Append($"; cpu {(_timed > 0 ? _cpuMs / _timed : 0):0.0} ms (main thread's work {(_timed > 0 ? _mainMs / _timed : 0):0.0}, render thread {(_timed > 0 ? _renderMs / _timed : 0):0.0}), gpu {(_timed > 0 ? _gpuMs / _timed : 0):0.0} ms; mem: unity {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576:0} MB used / {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / 1048576:0} MB reserved, mono {UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() / 1048576:0} MB; screen {PerfLab.Where}");
+                sb.Append($"; rig clock + frames {_rigMs / _frames:0.0} ms");
                 foreach (var k in Order)
                 {
                     var p = Parts[k];
@@ -90,10 +118,11 @@ namespace SquishSquad.App
                 // pictures are drawn inside the screens' updates, so not counted twice), and
                 // the garbage collections in the window (the rig allocates a lot: UNITY_TODO.md)
                 double parts = _rigMs;
-                foreach (var k in Order) if (!k.Contains("(its thread)") && !k.Contains("(workers)") && k != "creature tree" && k != "creature frames read" && k != "picture redraw") parts += Parts[k].ms;
+                foreach (var k in Order) if (!k.Contains("(its thread)") && !k.Contains("(workers)") && k != "creature tree" && k != "creature frames read" && k != "picture redraw" && !k.StartsWith("vector:") && !k.StartsWith("Hop:")) parts += Parts[k].ms;
                 int gcs = System.GC.CollectionCount(0) - _gc0;
+                if (UnityEngine.Scripting.GarbageCollector.GCMode == UnityEngine.Scripting.GarbageCollector.Mode.Disabled) sb.Append("; GC OFF");
                 long heap = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
-                sb.Append($"; the rest {(_frameMs - parts) / _frames:0.0} ms per frame; {gcs} GC in {span:0.0} s, heap {heap / 1048576.0:0} MB ({(heap - _heap0) / 1048576.0:+0;-0} MB)");
+                sb.Append($"; the rest {(_frameMs - parts) / _frames:0.0} ms per frame; {gcs} GC in {span:0.0} s, heap {heap / 1048576.0:0} MB ({(heap - _heap0) / 1048576.0:+0;-0} MB), gc {(UnityEngine.Scripting.GarbageCollector.isIncremental ? "incremental, slice " + UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds / 1e6 + " ms" : "not incremental")}");
                 var top = new List<KeyValuePair<string, (double ms, int n, int size)>>(Who);
                 top.Sort((x, y) => y.Value.ms.CompareTo(x.Value.ms));
                 for (int i = 0; i < top.Count && i < 3; i++)
@@ -102,11 +131,225 @@ namespace SquishSquad.App
                     sb.Append(i == 0 ? " | most: " : "; ").Append($"{w.Key.Substring(bar + 1)} ({w.Key.Substring(0, bar)}) {w.Value.ms / _frames:0.0} ms, {(double)w.Value.n / _frames:0.#}x, {w.Value.size / 1024.0:0.#} KB");
                 }
                 Debug.Log(sb.ToString());
+                if (PerfLab.JsProf) { var js = PerfLab.JsDump(30, _frames); if (js != null) Debug.Log("[Perf] js " + js); }
+                if (PerfLab.Log) Debug.Log(PerfLab.CoresLine());
             }
             _frames = 0; _frameMs = _worst = _rigMs = 0; _t0 = Time.unscaledTime;
+            _cpuMs = _gpuMs = _mainMs = _renderMs = 0; _timed = 0; _dts.Clear();
             _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             foreach (var k in Order) Parts[k] = (0, 0);
             Who.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Switches for measuring on a phone without a new build (2026-11-27, the A15 at 4 fps): a text file
+    /// `perflab.txt` in the app's own folder (Application.persistentDataPath; on Android
+    /// /sdcard/Android/data/com.plushcrush.unity/files/, which adb can write), one `key=value` a line, read at
+    /// start. No file: everything as shipped. Keys: filters=0 (the creatures' SVG filters left out), masks=0 (their
+    /// masks left out), inplace=0 (every clip a layer again, as before), creatures=0 (live creatures not drawn),
+    /// scale=0.5..1 (a live creature's texture at that resolution, its quad the same size), msaa=1|2|4 (its samples),
+    /// log=1 (PerfLog's "[Perf]" line every 2 s in any build: fps, frame times, CPU / GPU ms, memory), texdump=N (N s
+    /// after start, the textures in memory by size, "[PerfLab] tex"), fps=N (Application.targetFrameRate),
+    /// rlist=N (N s after start, every renderer drawn: its order, how much of the screen it covers, its shader, "[PerfLab]
+    /// draw"), hide=a,b (renderers whose GameObject's name starts with one of these aren't drawn: what each costs the GPU).
+    /// </summary>
+    public static class PerfLab
+    {
+        public static bool Filters = true, Masks = true, InPlace = true, Creatures = true, Log;
+        public static float Scale = 1, TexDumpAt, ListAt;
+        public static string[] Hide = System.Array.Empty<string>();
+        /// <summary>vlog=N: from N s after start, the vector renders with layers (target, fills, layers) and every filter
+        /// (region, primitives, blur in px), the first 600 lines.</summary>
+        public static float VLogAt;
+        public static bool VLog => VLogAt > 0 && Time.realtimeSinceStartup >= VLogAt;
+        /// <summary>vfilters=1 (with vlog): a line for each filter too.</summary>
+        public static bool VFilters;
+        /// <summary>halfblur=0: blurs at full resolution (default: a blur of 2 px or more at half, VectorRenderer).</summary>
+        public static bool HalfBlur = true;
+        /// <summary>bigblur=0: a blur of 8 px or more at half resolution too, as before 2026-11-27 (default: at a quarter,
+        /// in pictures drawn once; the live creatures' blurs stay at half).</summary>
+        public static bool BigBlur = true;
+        /// <summary>patterns=0: the house's SVG patterns copied into every tile again (PatternExpand), not textures (PatternTex).</summary>
+        public static bool Patterns = true;
+        /// <summary>hopstuck=N: N s after a Squish Hop board's characters are up, stuck (the STUCK card, its crying hopper).</summary>
+        public static float HopStuckAt;
+        /// <summary>holds=0: a hidden view's rig keeps ticking and a stage's idling squishies tick every step (as before
+        /// 2026-11-27); guard=1: app/perf.js's frame-rate guard on (every rig every other frame under ~55 fps).</summary>
+        public static bool Holds = true, Guard;
+        /// <summary>jsprof=1, in a build whose rig was compiled with JSC_PROF=1 (tools/unity/rig/jsc.mjs): with each
+        /// [Perf] line, the compiled JS functions that took the most of the rig's time ("[Perf] js").</summary>
+        public static bool JsProf;
+        /// <summary>bigcore=1: the rig's thread kept on the CPU's big cores (App/Cores.cs).</summary>
+        public static bool BigCore;
+        /// <summary>The rig's step and the next frame's tree reads run on the rig's thread from the start of LateUpdate to
+        /// the next frame's first Update (NativeRig.FrameBegin), not only under LateUpdate's draws (overlap=0: the old
+        /// way, waited for at the end of LateUpdate).</summary>
+        public static bool Overlap = true;
+        /// <summary>(with overlap) the step waited for at the next frame's LateUpdate, not before its Updates
+        /// (NativeRig.AfterStep); latewait=0: at the frame's start, as before.</summary>
+        public static bool LateWait = true;
+        /// <summary>applycache=1: UiPiece / HopMesh send their quad and material only when something changed (commit
+        /// 3406c289). Off (the default) since 2026-11-28: on the A15 a piece placed once and never again (Squish Hop's
+        /// room, its HUD, its buttons until pressed) wasn't drawn at all, only the board and the squishies, which move;
+        /// every Apply sends them again, as before that commit.</summary>
+        public static bool ApplyCache;
+        /// <summary>gcslice=N: the incremental collector's slice a frame, ms (Boot: 1).</summary>
+        public static float GcSlice;
+        /// <summary>gcoff=N: N s after start, the collector off (GarbageCollector.GCMode Disabled) for 25 s, then on
+        /// again: what the garbage costs (the heap grows meanwhile).</summary>
+        public static float GcOffAt;
+        /// <summary>(log=1) how many of the window's frames each thread was on each core at: the main thread's here, the
+        /// rig's at the end of each step (NativeRig).</summary>
+        public static readonly int[] MainCores = new int[16], RigCores = new int[16];
+        public static string CoresLine()
+        {
+            var sb = new StringBuilder("[Perf] cores (frames on cpu0..): main");
+            for (int c = 0; c < 16; c++) if (MainCores[c] > 0) sb.Append(' ').Append(c).Append(':').Append(MainCores[c]);
+            sb.Append("; rig step");
+            for (int c = 0; c < 16; c++) if (RigCores[c] > 0) sb.Append(' ').Append(c).Append(':').Append(RigCores[c]);
+            sb.Append($"; big cores 0x{Cores.BigMask():x}");
+            System.Array.Clear(MainCores, 0, 16); System.Array.Clear(RigCores, 0, 16);
+            return sb.ToString();
+        }
+        static System.Reflection.MethodInfo _jsDump;
+        public static void JsProfOn()
+        {
+            var t = typeof(SquishSquad.Creatures.Js.RigHost).Assembly.GetType("SquishSquad.Creatures.Js.Gen.Prof");
+            if (t == null) { Debug.LogWarning("[Perf] jsprof=1, but this build's rig isn't compiled with JSC_PROF=1"); JsProf = false; return; }
+            t.GetField("On")?.SetValue(null, true);
+            _jsDump = t.GetMethod("Dump");
+        }
+        public static string JsDump(int top, int frames) => _jsDump?.Invoke(null, new object[] { top, frames }) as string;
+        static int _vlogN;
+        public static void VLogLine(string s) { if (_vlogN++ < 600) Debug.Log("[vlog] " + s); }
+        // 2x MSAA on the live creatures (2026-11-27, the A15 in the intro: 4x took 46 ms of GPU a frame, 2x 13.6, no
+        // MSAA 14.8; pictures drawn once still get 4x: VectorRenderer.RenderBaked)
+        public static int Msaa = 2, Fps;
+        /// <summary>The screen on show, for the log line (set by the screens that know it).</summary>
+        public static string Where = "";
+
+        /// <summary>The textures in memory, biggest first, with their estimated GPU size (a RenderTexture's samples,
+        /// its resolve and depth counted); in any build (Profiler sizes are development-only).</summary>
+        public static void DumpTextures()
+        {
+            var rows = new List<(long bytes, string what)>();
+            long tex = 0, rts = 0;
+            foreach (var t in Resources.FindObjectsOfTypeAll<Texture>())
+            {
+                long b;
+                string kind;
+                if (t is RenderTexture rt)
+                {
+                    if (!rt.IsCreated()) continue;
+                    int aa = Mathf.Max(1, rt.antiAliasing);
+                    long px = (long)rt.width * rt.height;
+                    b = px * 4 * aa + (aa > 1 ? px * 4 : 0) + (rt.depth > 0 ? px * 4 * aa : 0);
+                    kind = $"RT {rt.width}x{rt.height} aa{aa} d{rt.depth}";
+                    rts += b;
+                }
+                else
+                {
+                    long b0;
+                    try { b0 = (long)UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipmapSize(t.width, t.height, t.graphicsFormat); }
+                    catch (System.Exception) { b0 = (long)t.width * t.height * 4; }
+                    b = t is Texture2D t2 && t2.mipmapCount > 1 ? b0 * 4 / 3 : b0;
+                    kind = $"{t.GetType().Name} {t.width}x{t.height} {t.graphicsFormat}";
+                    tex += b;
+                }
+                rows.Add((b, $"{b / 1048576.0:0.0} MB {kind} '{t.name}'"));
+            }
+            rows.Sort((x, y) => y.bytes.CompareTo(x.bytes));
+            var sb = new StringBuilder($"[PerfLab] tex: {rows.Count} textures, {tex / 1048576.0:0} MB in pictures, {rts / 1048576.0:0} MB in render targets");
+            for (int i = 0; i < rows.Count && i < 40; i++) sb.Append("\n  ").Append(rows[i].what);
+            Debug.Log(sb.ToString());
+        }
+
+        /// <summary>hide=: the matching renderers not drawn (again every 30 frames, for the ones made since).</summary>
+        public static void HideNow()
+        {
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                foreach (var h in Hide) if (r.gameObject.name.StartsWith(h, System.StringComparison.OrdinalIgnoreCase)) { r.forceRenderingOff = true; break; }
+        }
+
+        /// <summary>rlist=: every renderer that draws, by sorting order, with the share of the screen its bounds cover
+        /// (the sum: how many times the GPU fills the screen), its shader and its texture.</summary>
+        public static void ListRenderers()
+        {
+            var cams = Camera.allCameras;
+            var rows = new List<(int order, string what, double cover)>();
+            double total = 0;
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy) continue;
+                double cover = 0;
+                foreach (var cam in cams)
+                {
+                    if (!cam.isActiveAndEnabled || cam.targetTexture != null || (cam.cullingMask & (1 << r.gameObject.layer)) == 0) continue;
+                    var b = r.bounds;
+                    Vector3 a = cam.WorldToViewportPoint(b.min), c = cam.WorldToViewportPoint(b.max);
+                    double x0 = Mathf.Clamp01(Mathf.Min(a.x, c.x)), x1 = Mathf.Clamp01(Mathf.Max(a.x, c.x)), y0 = Mathf.Clamp01(Mathf.Min(a.y, c.y)), y1 = Mathf.Clamp01(Mathf.Max(a.y, c.y));
+                    cover = System.Math.Max(cover, (x1 - x0) * (y1 - y0));
+                }
+                if (cover <= 0) continue;
+                total += cover;
+                var m = r.sharedMaterial;
+                string tex = "";
+                if (r is SpriteRenderer sr && sr.sprite != null) tex = $" tex {sr.sprite.texture.width}x{sr.sprite.texture.height} a{sr.color.a:0.##}";
+                rows.Add((r.sortingOrder, $"{cover * 100:0}% '{r.gameObject.name}' order {r.sortingOrder} {(m != null && m.shader != null ? m.shader.name : "-")}{tex}", cover));
+            }
+            rows.Sort((x, y) => x.order.CompareTo(y.order));
+            var sb = new StringBuilder($"[PerfLab] draw: {rows.Count} renderers, {total:0.0} screens of fill");
+            foreach (var row in rows) sb.Append("\n  ").Append(row.what);
+            Debug.Log(sb.ToString());
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Load()
+        {
+            try
+            {
+                var f = System.IO.Path.Combine(Application.persistentDataPath, "perflab.txt");
+                if (!System.IO.File.Exists(f)) return;
+                foreach (var raw in System.IO.File.ReadAllLines(f))
+                {
+                    var kv = raw.Split('=');
+                    if (kv.Length != 2) continue;
+                    string k = kv[0].Trim().ToLowerInvariant(), v = kv[1].Trim();
+                    float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var x);
+                    switch (k)
+                    {
+                        case "filters": Filters = x != 0; break;
+                        case "masks": Masks = x != 0; break;
+                        case "inplace": InPlace = x != 0; break;
+                        case "creatures": Creatures = x != 0; break;
+                        case "scale": Scale = Mathf.Clamp(x, 0.25f, 1f); break;
+                        case "msaa": Msaa = x >= 4 ? 4 : x >= 2 ? 2 : 1; break;
+                        case "log": Log = x != 0; break;
+                        case "texdump": TexDumpAt = x; break;
+                        case "fps": Fps = (int)x; break;
+                        case "rlist": ListAt = x; break;
+                        case "vlog": VLogAt = x; break;
+                        case "vfilters": VFilters = x != 0; break;
+                        case "halfblur": HalfBlur = x != 0; break;
+                        case "bigblur": BigBlur = x != 0; break;
+                        case "patterns": Patterns = x != 0; break;
+                        case "hopstuck": HopStuckAt = x; break;
+                        case "holds": Holds = x != 0; break;
+                        case "guard": Guard = x != 0; break;
+                        case "jsprof": JsProf = x != 0; break;
+                        case "bigcore": BigCore = x != 0; break;
+                        case "overlap": Overlap = x != 0; break;
+                        case "latewait": LateWait = x != 0; break;
+                        case "applycache": ApplyCache = x != 0; break;
+                        case "gcslice": GcSlice = x; break;
+                        case "gcoff": GcOffAt = x; break;
+                        case "hide": Hide = v.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries); for (int i = 0; i < Hide.Length; i++) Hide[i] = Hide[i].Trim(); break;
+                    }
+                }
+                Debug.Log($"[PerfLab] filters {Filters}, masks {Masks}, in place {InPlace}, creatures {Creatures}, scale {Scale}, msaa {Msaa}, log {Log}, fps {Fps}, hide {string.Join(",", Hide)}");
+            }
+            catch (System.Exception e) { Debug.LogWarning("[PerfLab] " + e.Message); }
         }
     }
 }

@@ -1,9 +1,13 @@
 // The fail card's character, every game's (Squish Hop's STUCK!, src/hop/Cards.js SadSquishy; since 2026-11-26, the
 // user: Hop's popups for all the mini games): a 150 x 128 box, the character's whole body 84 dp wide standing 6 dp above
 // its bottom, centred. Its cut-out first; once its rig has drawn (the host: Ui/Cards/CardPieces, Squishdoku's screen,
-// Creatures/ResultRig), the live character in its place, as the app's rig crying over the cut-out: the result page's
-// sigh and then its sad hold (result.html resMiss → resSad). The cut-out stays when the rig can't run.
+// Creatures/ResultRig), the live character in its place, crying as the app's: the design's quiet `cry` (drooping ears,
+// tears, wiping an eye) for 2.2 s, then its heavy `sob` (wailing, tears gushing, the body shaking), again each time it
+// ends, until the card goes. (Before 2026-11-27 it played the result card's sigh and sad hold, resMiss → resSad: a
+// still crying face, the user said, "just an image of him crying".) The cut-out stays when the rig can't run; a
+// recorded rig plays its "miss" clip.
 using System;
+using SquishSquad.Anim;
 using SquishSquad.Vector;
 
 namespace SquishSquad.Ui.Cards
@@ -22,6 +26,8 @@ namespace SquishSquad.Ui.Cards
         float[] _box = { 0, 0, 1, 1 };
         CardLayer _rig;
         CardCreature _c;
+        const double CRY_MS = 2200;   // the quiet crying before the sobbing starts (Cards.js CRY_MS)
+        double _drawnAt = -1;
 
         /// <summary>`picture`: the character's cut-out (a Resources path), or null: an empty box.</summary>
         public SadBodyItem(string picture)
@@ -51,7 +57,9 @@ namespace SquishSquad.Ui.Cards
         {
             base.Mount();
             if (_rig != null || string.IsNullOrEmpty(_key) || TrioItem.LiveFor == null || !TrioItem.LiveFor(new[] { _key })) return;
-            _c = new CardCreature { Key = _key, State = "resMiss", Clip = "miss", GreyAbove = -1 };
+            // (room round its box for the sob's arms and gushing tears: Cards.js SAD_BLEED)
+            _c = new CardCreature { Key = _key, State = "cry", Clip = "miss", GreyAbove = -1, MarginTop = 0.35f, MarginSide = 0.6f };
+            _drawnAt = -1;
             _rig = new CardLayer("sad creature") { Creature = _c, Opacity = 0 };
             _rig.Set("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"/>", 100, 100, 0);
             Layers.Add(_rig);
@@ -73,6 +81,10 @@ namespace SquishSquad.Ui.Cards
             _cut.Opacity = b != null ? 0 : o;
             if (_rig == null) return;
             if (b == null || b.Bw <= 0 || b.Bh <= 0) { _rig.Opacity = 0; return; }
+            // crying from the moment it shows, sobbing 2.2 s on (and again each time a sob ends: CardCreature.Again)
+            double now = Ticker.Default.Now;
+            if (_drawnAt < 0) _drawnAt = now;
+            if (_c.State == "cry" && now - _drawnAt >= CRY_MS) { _c.State = "sob"; _c.Again = "sob"; }
             // as big as the cut-out's body (84 dp wide), no taller than the box; its feet where the cut-out's stand
             double k = Math.Min(BodyW / b.Bw, (H - Feet - 4) / b.Bh);
             _c.Unit = (float)k;

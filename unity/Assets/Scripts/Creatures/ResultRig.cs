@@ -20,7 +20,7 @@ using UnityEngine;
 
 namespace SquishSquad.Creatures
 {
-    public sealed class ResultRig : IRigFrames, IRigTree, IDisposable
+    public sealed class ResultRig : IRigFrames, IRigTree, IRigHold, IDisposable
     {
         static readonly string[] Clips = { "wait", "fill", "happy", "miss" };
         // the rig's own floor shadow (result.html hides it: .ch ellipse[fill="#6a1b9a"])
@@ -60,6 +60,7 @@ namespace SquishSquad.Creatures
 
         /// <summary>The walker's turn (native: the rig's spinOff).</summary>
         public void Yaw(double deg) { (_live as IHouseRig)?.Yaw(deg); }
+        public void Hold(bool on) { (_live as IRigHold)?.Hold(on); }
 
         /// <summary>The walker's gait this frame (native: walk.html step(), the Squad House's HouseWalk.step on the rig's
         /// ext): weight 0..1, `dt` seconds, the way it walks (±90).</summary>
@@ -103,6 +104,9 @@ namespace SquishSquad.Creatures
         public void Emit(string kind, string at, double x, double y, int n) { (_live as NativeRig)?.Emit(kind, at, x, y, n); }
 
         public void Play(string move) => State(move);
+
+        /// <summary>The states the rig went into since the last call (live; none for a recording).</summary>
+        public string[] Events() => (_live as NativeRig)?.Events() ?? Array.Empty<string>();
 
         /// <summary>The native rig's frame as a node tree, its floor shadow taken out (as Shadow does to the markup:
         /// an ellipse filled #6a1b9a with nothing in it); null for a recording (CreatureView reads its markup).</summary>
@@ -189,7 +193,7 @@ namespace SquishSquad.Creatures
             if (_rig == null) c.Failed = true;
         }
         readonly bool _walk;
-        float _lastT = -1;
+        float _lastT = -1, _againAsk;
 
         public void Sync(Affine transform, float opacity, int order)
         {
@@ -203,10 +207,17 @@ namespace SquishSquad.Creatures
                 _size = Mathf.Clamp(Mathf.RoundToInt(100 * cc.Unit * UiPiece.PxPerDp), 32, 1024);
                 _holder = new GameObject("card creature " + cc.Key);
                 _holder.transform.SetParent(_parent, false);
-                _view = CreatureView.Create(_holder.transform, _rig, new Rect(0, 0, _size, _size), order);
+                _view = CreatureView.Create(_holder.transform, _rig, new Rect(0, 0, _size, _size), order, cc.MarginTop, cc.MarginSide);
                 _view.Failed = _ => cc.Failed = true;
             }
             if (cc.State != _state) { _state = cc.State; _rig.State(cc.State); }
+            // a move played again once the rig is back at idle (asked ~10 times a second, each ask a trip to the rig's
+            // thread: at twice a second the fail card showed up to half a second of a content idle face between sobs)
+            if (cc.Again != null && _state == cc.Again && Time.realtimeSinceStartup >= _againAsk)
+            {
+                _againAsk = Time.realtimeSinceStartup + 0.1f;
+                if (Array.IndexOf(_rig.Events(), "idle") >= 0) _rig.State(cc.Again);
+            }
             if (_walk)
             {
                 float now = Time.realtimeSinceStartup, dt = _lastT < 0 ? 0.016f : Mathf.Min(0.05f, now - _lastT);

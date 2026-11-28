@@ -27,7 +27,7 @@ namespace SquishSquad.Menu
 {
     public sealed class CharactersModel
     {
-        public enum HitKind { None, Back, Prev, Next, Act, Card }
+        public enum HitKind { None, Back, Prev, Next, Act, Card, Moves, Move }
 
         public readonly CharactersLayout L;
         public readonly PageGeom G;
@@ -100,6 +100,12 @@ namespace SquishSquad.Menu
             if (In(G.PgW - 10 - 34, 330, 34, 34, x, y)) return HitKind.Next;
             var act = ActPic();
             if (act != null && PageGeom.In(new double[] { act.box[0] + Mid, act.box[1], act.box[2], act.box[3] }, x, y)) return HitKind.Act;
+            if ((CanMove || Moves != null) && PageGeom.In(MovesBox, x, y)) return HitKind.Moves;
+            if (Moves != null)
+            {
+                key = y >= 284 ? Moves.HitTest(x, y) : null;
+                return key != null ? HitKind.Move : HitKind.None;
+            }
             if (y >= 284)
                 foreach (var c in _cards)
                 {
@@ -144,12 +150,79 @@ namespace SquishSquad.Menu
         // the arrows: the previous / next group
         double[] Starts() { var s = new double[L.groups.Length]; for (int i = 0; i < s.Length; i++) s[i] = L.groups[i].box[0] - 44; return s; }
         int GroupAt() { var s = Starts(); double x0 = Row.Value + 8; int i = 0; for (int j = 0; j < s.Length; j++) if (s[j] <= x0) i = j; return i; }
-        public bool PrevOff => GroupAt() == 0 && Row.Value < 8;
-        public bool NextOff => GroupAt() >= L.groups.Length - 1 || Row.Value >= Row.Max - 4;
+        public bool PrevOff => Moves != null ? Moves.PrevOff : GroupAt() == 0 && Row.Value < 8;
+        public bool NextOff => Moves != null ? Moves.NextOff : GroupAt() >= L.groups.Length - 1 || Row.Value >= Row.Max - 4;
+
+        // ---- MOVES (CharactersMoves): the creature's animations in the row's place ------------------------------------
+        /// <summary>The row of moves while MOVES is open, else null.</summary>
+        public CharactersMoves Moves { get; private set; }
+        /// <summary>Whether the creature on the platform is live (its rig runs): MOVES shows only then.</summary>
+        public bool CanMove;
+        double _movesBtnAt = double.NegativeInfinity;
+
+        /// <summary>Opens MOVES with the rig's list (NativeRig.MoveList), the playing move `now` lit and in view.</summary>
+        public void OpenMoves(string list, string now, double at)
+        {
+            Moves = new CharactersMoves(list, G, at) { Now = now };
+            Moves.Reveal(Moves.Lit);
+        }
+
+        public void CloseMoves() { Moves = null; }
+
+        /// <summary>The MOVES button: CHOOSE's box mirrored about the page's middle (left of the platform).</summary>
+        public double[] MovesBox
+        {
+            get
+            {
+                var b = L.choose.box;
+                double refW = L.reference != null && L.reference.pgW > 0 ? L.reference.pgW : G.PgW;
+                return new double[] { refW - (b[0] + b[2]) + Mid, b[1], b[2], b[3] };
+            }
+        }
+
+        PageDraw _movesBtn, _doneBtn;
+        bool _btnMade;
+
+        // the button, made once (MOVES on wood; DONE on gold while the row is open), the page's ink and cream text
+        PageDraw MovesButton(bool open)
+        {
+            if (!_btnMade)
+            {
+                _btnMade = true;
+                _movesBtn = Button("MOVES", false);
+                _doneBtn = Button("DONE", true);
+            }
+            return open ? _doneBtn : _movesBtn;
+        }
+
+        PageDraw Button(string text, bool gold)
+        {
+            var b = MovesBox;
+            double w = b[2], h = b[3];
+            var ts = PageText.White(21);
+            return G.Svg(PageDraw.Keyed + "mbtn|" + text, 0, 0, w, h + 5, (sv, ox, oy) =>
+            {
+                float W = (float)w, H = (float)h;
+                sv.Box(ox, oy, W, H, new BoxStyle
+                {
+                    Gradient = gold ? new[] { "#fff09a", "#ffc93c", "#f5a01e" } : new[] { "#f2c28c", "#dc9a5c", "#c27c40" },
+                    Radius = 16, BorderWidth = 3, BorderColor = "#5e3a1e",
+                    Shadows = new[] { new Shadow("#5e3a1e", 0, 5, 0) },
+                });
+                sv.Raw($"<path d=\"M{UiSvg.F(ox + 12)} {UiSvg.F(oy + 8)}h{UiSvg.F(W - 24)}\" stroke=\"#ffffff\" stroke-opacity=\"0.55\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/>");
+                float tw = (float)PageText.Width(text, ts), iw = 17, gap = 9, x0 = ox + (W - (iw + gap + tw)) / 2, cy = oy + H / 2;
+                if (gold)   // a tick
+                    sv.Raw($"<path d=\"M{UiSvg.F(x0 + 1)} {UiSvg.F(cy)}l5.5 5.5l10-11\" fill=\"none\" stroke=\"#6b4426\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M{UiSvg.F(x0 + 1)} {UiSvg.F(cy)}l5.5 5.5l10-11\" fill=\"none\" stroke=\"#fff6e2\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+                else        // a play mark
+                    sv.Raw($"<path d=\"M{UiSvg.F(x0 + 2)} {UiSvg.F(cy - 8)}L{UiSvg.F(x0 + iw)} {UiSvg.F(cy)}L{UiSvg.F(x0 + 2)} {UiSvg.F(cy + 8)}Z\" fill=\"#fff6e2\" stroke=\"#6b4426\" stroke-width=\"3\" stroke-linejoin=\"round\"/>");
+                sv.Text(text, x0 + iw + gap, oy + (H - (float)PageText.Line(ts)) / 2 - 1, ts);
+            });
+        }
         static readonly Func<double, double> EIO = t => t < 0.5 ? 2 * t * t : 1 - Math.Pow(-2 * t + 2, 2) / 2;
 
         public void Jump(int dir, double now)
         {
+            if (Moves != null) { Moves.Jump(dir, now); return; }
             var s = Starts();
             if (dir < 0) dir = Row.Value > s[GroupAt()] + 8 ? 0 : -1;
             int i = Math.Max(0, Math.Min(s.Length - 1, GroupAt() + dir));
@@ -245,45 +318,62 @@ namespace SquishSquad.Menu
                 d.Add(Shifted("act", act, sh));
                 if (Held == HitKind.Act) G.Shrink(d, d.Count - 1, act.box[0] + sh + act.box[2] / 2, act.box[1] + act.box[3] / 2);
             }
+            // MOVES (fading in .25s once the creature is live)
+            bool showBtn = CanMove || Moves != null;
+            if (showBtn && double.IsNegativeInfinity(_movesBtnAt)) _movesBtnAt = now;
+            if (!showBtn) _movesBtnAt = double.NegativeInfinity;
+            if (showBtn)
+            {
+                var mb = MovesBox;
+                var bp = MovesButton(Moves != null);
+                bp.M = Affine.Translate(Math.Floor(mb[0] * G.Pu + 0.5), Math.Floor(mb[1] * G.Pu + 0.5)) * bp.M;
+                bp.Opacity = Ease(Math.Min(1, (now - _movesBtnAt) / 250));
+                d.Add(bp);
+                if (Held == HitKind.Moves) G.Shrink(d, d.Count - 1, mb[0] + mb[2] / 2, mb[1] + mb[3] / 2);
+            }
 
-            // the row
+            // the row (MOVES in its place while it's open)
             int from = d.Count;
-            double sx = -Row.Value, top = 284;
-            PageDraw? meTag = null;
-            for (int gi = 0; gi < L.groups.Length; gi++)
+            if (Moves != null) Moves.Draw(d, now);
+            else
             {
-                var gr = L.groups[gi];
-                if (gr.box[0] + gr.box[2] + sx < -20 || gr.box[0] + sx > G.PgW + 20) continue;
-                if (gi > 0) d.Add(g.Pic("sep" + gi, L.sep, sx + gr.box[0], top + gr.box[1]));
-                for (int i = 0; i < gr.ids.Length; i++)
+                double sx = -Row.Value, top = 284;
+                PageDraw? meTag = null;
+                for (int gi = 0; gi < L.groups.Length; gi++)
                 {
-                    double cx = gr.cards[i * 4] + sx, cy = top + gr.cards[i * 4 + 1], cw = gr.cards[i * 4 + 2], ch = gr.cards[i * 4 + 3];
-                    if (cx + cw < -20 || cx > G.PgW + 20) continue;
-                    var cr = _all.Find(q => q.id == gr.ids[i]);
-                    if (cr == null) continue;
-                    var set = Array.Find(L.cards, q => q.key == cr.key);
-                    if (set == null) continue;
-                    // :active scale(.95), transition .15s
-                    double ps = PressScale(cr.key, now);
-                    var css = ps == 1 ? Affine.Identity : PageGeom.About(cw / 2, ch / 2, Affine.ScaleBy(ps, ps));
-                    if (cr.key == Pick && L.pv != null) d.Add(g.Pic("pv", L.pv, cx, cy, 1, css));
-                    d.Add(g.Pic("card-" + cr.key, Owns(cr.key) ? set.card : set.locked, cx, cy, 1, css));
-                    if (cr.key == InUse && L.me != null) meTag = g.Pic("me", L.me, cx, cy, 1, css);   // (z-index 3: over the labels)
+                    var gr = L.groups[gi];
+                    if (gr.box[0] + gr.box[2] + sx < -20 || gr.box[0] + sx > G.PgW + 20) continue;
+                    if (gi > 0) d.Add(g.Pic("sep" + gi, L.sep, sx + gr.box[0], top + gr.box[1]));
+                    for (int i = 0; i < gr.ids.Length; i++)
+                    {
+                        double cx = gr.cards[i * 4] + sx, cy = top + gr.cards[i * 4 + 1], cw = gr.cards[i * 4 + 2], ch = gr.cards[i * 4 + 3];
+                        if (cx + cw < -20 || cx > G.PgW + 20) continue;
+                        var cr = _all.Find(q => q.id == gr.ids[i]);
+                        if (cr == null) continue;
+                        var set = Array.Find(L.cards, q => q.key == cr.key);
+                        if (set == null) continue;
+                        // :active scale(.95), transition .15s
+                        double ps = PressScale(cr.key, now);
+                        var css = ps == 1 ? Affine.Identity : PageGeom.About(cw / 2, ch / 2, Affine.ScaleBy(ps, ps));
+                        if (cr.key == Pick && L.pv != null) d.Add(g.Pic("pv", L.pv, cx, cy, 1, css));
+                        d.Add(g.Pic("card-" + cr.key, Owns(cr.key) ? set.card : set.locked, cx, cy, 1, css));
+                        if (cr.key == InUse && L.me != null) meTag = g.Pic("me", L.me, cx, cy, 1, css);   // (z-index 3: over the labels)
+                    }
                 }
+                // the group labels (sticky: at the row's left edge while their group passes, within their group)
+                for (int gi = 0; gi < L.groups.Length; gi++)
+                {
+                    var gr = L.groups[gi];
+                    var lab = gi < L.labels.Length ? L.labels[gi] : null;
+                    if (lab == null) continue;
+                    double lw = gr.label[2];
+                    double lx = Math.Max(gr.label[0], Math.Min(Row.Value + StickyEdge, gr.box[0] + gr.box[2] - lw));
+                    if (lx + lw + sx < -20 || lx + sx > G.PgW + 20) continue;
+                    d.Add(g.Pic("label" + gi, lab, lx + sx, top + gr.label[1]));
+                }
+                if (meTag.HasValue) d.Add(meTag.Value);
+                g.ClipTo(d, from, 0, 284, G.PgW, 393 - 284);
             }
-            // the group labels (sticky: at the row's left edge while their group passes, within their group)
-            for (int gi = 0; gi < L.groups.Length; gi++)
-            {
-                var gr = L.groups[gi];
-                var lab = gi < L.labels.Length ? L.labels[gi] : null;
-                if (lab == null) continue;
-                double lw = gr.label[2];
-                double lx = Math.Max(gr.label[0], Math.Min(Row.Value + StickyEdge, gr.box[0] + gr.box[2] - lw));
-                if (lx + lw + sx < -20 || lx + sx > G.PgW + 20) continue;
-                d.Add(g.Pic("label" + gi, lab, lx + sx, top + gr.label[1]));
-            }
-            if (meTag.HasValue) d.Add(meTag.Value);
-            g.ClipTo(d, from, 0, 284, G.PgW, 393 - 284);
             d.Add(g.Pic("prev", L.prev, 10, 330, PrevOff ? 0.4 : 1));
             if (Held == HitKind.Prev) g.Shrink(d, d.Count - 1, 10 + 17, 330 + 17);
             d.Add(g.Pic("next", L.next, G.PgW - 10 - 34, 330, NextOff ? 0.4 : 1));

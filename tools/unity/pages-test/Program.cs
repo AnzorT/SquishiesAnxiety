@@ -106,6 +106,17 @@ static partial class Program
         var C = JsonSerializer.Deserialize<CharactersLayout>(File.ReadAllText(Res("Characters/characters.json")), Opts);
         var c = new CharactersModel(C, W, H, C.demo.owned, C.demo.sel, 0);
         yield return Scene($"shape-ch-{W}x{H}", null, null, "Characters", c.Draw(9000), new[] { W, H });
+        // MOVES open (moves-mittens.txt: native-host.js moves("mittens")), a move playing, then scrolled into the House
+        var list = Path.Combine(Root, "tools/unity/pages-test/moves-mittens.txt");
+        if (File.Exists(list))
+        {
+            var mv = new CharactersModel(C, W, H, C.demo.owned, C.demo.sel, 0) { CanMove = true };
+            mv.OpenMoves(File.ReadAllText(list), "idle_yawn", 8000);
+            mv.Draw(8600);   // (MOVES fades in from its first frame)
+            yield return Scene($"shape-chmv-{W}x{H}", null, null, "Characters", mv.Draw(9000), new[] { W, H });
+            mv.Moves.Row.Value = 1900; mv.Moves.Now = "sit";
+            yield return Scene($"shape-chmv2-{W}x{H}", null, null, "Characters", mv.Draw(9100), new[] { W, H });
+        }
     }
 
     static object Item(PageDraw d)

@@ -87,7 +87,7 @@ namespace SquishSquad.Menu
             public Action Awake, Done;
             public Texture2D[] States;        // night lit1 lit2 lit3 lit6 dawn1 dawn2 dawn3 morning
             public SpriteRenderer PicA, PicB, Black;
-            public UiPiece BoxBack, BoxFront, Shadow, Ring, Fx;
+            public UiPiece BoxBack, BoxFront, Shadow, Ring, Ring2, Fx;   // (Ring, Ring2: the ring's two waves)
             public readonly List<UiPiece> Peeks = new List<UiPiece>();
             public readonly List<(UiPiece p, IntroRain.Layer l)> Rain = new List<(UiPiece, IntroRain.Layer)>();
             public readonly Dictionary<string, SpriteRenderer> Caps = new Dictionary<string, SpriteRenderer>();
@@ -154,6 +154,8 @@ namespace SquishSquad.Menu
             it.BoxBack = UiPiece.Create(_world, "intro box back", co - 1);
             it.BoxFront = UiPiece.Create(_world, "intro box front", co + 2);
             it.Ring = UiPiece.Create(_world, "intro ring", co + 3);
+            it.Ring2 = UiPiece.Create(_world, "intro ring", co + 3);
+            it.Ring.Mipmapped = it.Ring2.Mipmapped = true;   // (drawn at their largest, shown down to a third of that)
             it.Fx = UiPiece.Create(_world, "intro fx", co + 4);
             for (int i = 0; i < IPEEK.Length; i++) { var p = UiPiece.Create(_world, "intro peek " + i, SceneOrder + 3); p.Visible = false; it.Peeks.Add(p); }
             // the rain or snow (rainBuild): on the frame, in front of the world, under the overlay's pictures (52+)
@@ -305,7 +307,7 @@ namespace SquishSquad.Menu
                 // the intro's layers fade away over the menu (.7 s ease), then go
                 double f = 1 - CssEaseT((t - it.FinishAt) / 700);
                 SetAlpha(it.PicA, (float)f); SetAlpha(it.PicB, Mathf.Min(it.PicB.color.a, (float)f));
-                foreach (var p in new[] { it.BoxBack, it.BoxFront, it.Shadow, it.Ring, it.Fx }) p.Opacity = Math.Min(p.Opacity, (float)f);
+                foreach (var p in new[] { it.BoxBack, it.BoxFront, it.Shadow, it.Ring, it.Ring2, it.Fx }) p.Opacity = Math.Min(p.Opacity, (float)f);
                 foreach (var p in it.Peeks) p.Opacity = (float)f;
                 foreach (var (p, _) in it.Rain) p.Opacity = (float)f;
                 foreach (var c in it.Caps.Values) SetAlpha(c, Mathf.Min(c.color.a, (float)f));
@@ -383,16 +385,22 @@ namespace SquishSquad.Menu
         {
             var it = _intro;
             _intro = null;
-            foreach (var p in new[] { it.BoxBack, it.BoxFront, it.Shadow, it.Ring, it.Fx }) if (p != null) Kill(p.gameObject);
+            foreach (var p in new[] { it.BoxBack, it.BoxFront, it.Shadow, it.Ring, it.Ring2, it.Fx }) if (p != null) Kill(p.gameObject);
             foreach (var p in it.Peeks) Kill(p.gameObject);
             foreach (var (p, _) in it.Rain) Kill(p.gameObject);
             foreach (var c in it.Caps.Values) Kill(c.gameObject);
             foreach (var l in it.Letters) Kill(l.pivot.gameObject);
             Kill(it.Skip.gameObject); Kill(it.Tap.gameObject); Kill(it.Black.gameObject); Kill(it.PicA.gameObject); Kill(it.PicB.gameObject);
+            // the house's lit states (nine 2630 x 1174 pictures, ~110 MB on the GPU): kept for the menu's life before
+            // (2026-11-27, still there in MY HOUSE)
+            foreach (var tex in it.States) if (tex != null) { _made.Remove(tex); Kill(tex); }
+            it.States = null;
             it.Done?.Invoke();
         }
 
-        static void SetAlpha(SpriteRenderer sr, float a) { if (sr == null) return; var c = sr.color; c.a = Mathf.Clamp01(a); sr.color = c; }
+        // (a picture faded right out isn't drawn at all: the crossfade's second house picture was a whole-screen blend
+        // every frame at alpha 0, the A15's GPU is short of those)
+        static void SetAlpha(SpriteRenderer sr, float a) { if (sr == null) return; var c = sr.color; c.a = Mathf.Clamp01(a); sr.color = c; sr.forceRenderingOff = c.a <= 0; }
         static void Once(Intro it, string key, Action a) { if (it.Sounded.Add(key)) a(); }
 
         // say(): the shown caption fades out (.45 s) and the new one comes 300 ms later (.45 s ease), popping when asked
@@ -535,6 +543,9 @@ namespace SquishSquad.Menu
         string _boxFrontSvg; bool _shadowDrawn;
 
         // ---- the ring round what to tap (siRing: two rings .55 -> 1.5, fading, 1.25 s, the second .62 s later) ---------
+        // Each wave is one circle drawn once, at its largest (1.5x), and scaled down and faded as it goes: the circle's radius
+        // and its stroke both grow with the wave's scale, so it's the same circle every frame (2026-11-27: drawn again
+        // every frame before, a piece of the GPU's time on the "Tap the box!" screen)
         void DrawRing(Intro it, double t, Affine S)
         {
             float cx = 0, cy = 0, r = 0; bool on = false;
@@ -542,26 +553,30 @@ namespace SquishSquad.Menu
             // on Mittens once he's out, off at the first press; back 2.5 s after the first room lights, off at the next press
             if (SquishOn(t) && it.N < 3 && it.PressAt < 0 && it.FlyAt < 0 && (it.N == 0 ? it.RingOffAt < 0 : it.N == 1 && it.RingOnAt >= 0 && t >= it.RingOnAt && it.RingOffAt < it.RingOnAt))
             { on = true; cx = 500; cy = 352; r = 58; }
-            it.Ring.Visible = on;
-            if (!on) return;
             double since = t - (it.Tb < 0 ? 5350 : it.Tb + 3330);
-            var sb = new System.Text.StringBuilder();
-            float R = r * 1.6f + 4;
-            foreach (var d in new[] { 0.0, 620.0 })
+            const double Max = 1.5;
+            float R = (float)(r * Max + 3 * Max + 2);   // (the circle at its largest, its stroke, a pixel or two)
+            var waves = new[] { (it.Ring, 0.0), (it.Ring2, 620.0) };
+            foreach (var (p, d) in waves)
             {
-                double p = ((since - d) % 1250 + 1250) % 1250 / 1250, e = 1 - Math.Pow(1 - p, 2);   // (ease-out)
-                if (since < d) continue;
+                p.Visible = on && since >= d;
+                if (!p.Visible) continue;
+                double u = ((since - d) % 1250 + 1250) % 1250 / 1250, e = 1 - Math.Pow(1 - u, 2);   // (ease-out)
                 double sc = 0.55 + (1.5 - 0.55) * e, o = 0.95 * (1 - e);
-                sb.Append($"<circle cx=\"{F(R)}\" cy=\"{F(R)}\" r=\"{F(30 * sc * r / 30)}\" fill=\"none\" stroke=\"#ffe8a0\" stroke-width=\"{F(3 * sc)}\" opacity=\"{F(o)}\"/>");
+                p.SetSvg($"<svg><circle cx=\"{F(R)}\" cy=\"{F(R)}\" r=\"{F(r * Max)}\" fill=\"none\" stroke=\"#ffe8a0\" stroke-width=\"{F(3 * Max)}\"/></svg>", 2 * R, 2 * R, 0);   // (unchanged: not drawn again)
+                p.Opacity = (float)o;
+                p.Transform = S * Affine.Translate(cx, cy) * Affine.ScaleBy(sc / Max, sc / Max) * Affine.Translate(-R, -R);
             }
-            it.Ring.SetSvg($"<svg>{sb}</svg>", 2 * R, 2 * R, 0);
-            it.Ring.Transform = S * Affine.Translate(cx - R, cy - R);
         }
 
         // ---- sparks, bursts, puffs ------------------------------------------------------------------------------------
         void DrawFx(Intro it, double t, Affine S)
         {
             var sb = new System.Text.StringBuilder();
+            // what the effects cover (scene units): the piece is just that box, not the whole scene (a 2813 x 1294 px
+            // target redrawn every frame while anything flew, 2026-11-27)
+            double bx0 = double.MaxValue, by0 = double.MaxValue, bx1 = double.MinValue, by1 = double.MinValue;
+            void Grow(double x, double y, double r) { bx0 = Math.Min(bx0, x - r); by0 = Math.Min(by0, y - r); bx1 = Math.Max(bx1, x + r); by1 = Math.Max(by1, y + r); }
             foreach (var b in it.Bursts.ToArray())
             {
                 double u = (t - b.at) / b.life;
@@ -573,6 +588,7 @@ namespace SquishSquad.Menu
                     double a = -Math.PI / 2 + (rnd.NextDouble() - 0.5) * Math.PI * 1.6, v = b.spd * (0.45 + rnd.NextDouble() * 0.75), r = 2.2 + rnd.NextDouble() * 3.2, rot0 = rnd.NextDouble() * 360;
                     double X = b.x + Math.Cos(a) * v * k, Y = b.y + Math.Sin(a) * v * k + 300 * k * k, o = 1 - u * u;
                     string c = b.cols[i % b.cols.Length];
+                    Grow(X, Y, r * 1.6 + 1);
                     if (i % 3 == 0) sb.Append($"<circle cx=\"{F(X)}\" cy=\"{F(Y)}\" r=\"{F(r)}\" fill=\"{c}\" opacity=\"{F(o)}\"/>");
                     else if (i % 3 == 1) sb.Append($"<rect x=\"{F(X - r)}\" y=\"{F(Y - r * 0.6)}\" width=\"{F(r * 2)}\" height=\"{F(r * 1.2)}\" rx=\"{F(r * 0.6)}\" fill=\"{c}\" opacity=\"{F(o)}\" transform=\"rotate({F(rot0 + u * 500)} {F(X)} {F(Y)})\"/>");
                     else sb.Append($"<path d=\"{Star(X, Y, r)}\" fill=\"{c}\" opacity=\"{F(o)}\"/>");
@@ -586,6 +602,7 @@ namespace SquishSquad.Menu
                     for (int i = 0; i < 3; i++)
                     {
                         double X = p.x + s * (36 + i * 24) * EaseOut3(u), R = (9 + i * 4) * (0.6 + u * 0.8);
+                        Grow(X, p.y - 4 - i * 2 - u * 9, R + 1);
                         sb.Append($"<circle cx=\"{F(X)}\" cy=\"{F(p.y - 4 - i * 2 - u * 9)}\" r=\"{F(R)}\" fill=\"#8f8aa6\" opacity=\"{F((1 - u) * 0.5)}\"/>");
                     }
             }
@@ -600,17 +617,22 @@ namespace SquishSquad.Menu
                 {
                     double ti = tt0 - (15 - i) * 16.0 / 700; if (ti < 0) continue;
                     var (X, Y) = At(ti); double kk = (i + 1) / 16.0;
+                    Grow(X, Y, 7);
                     sb.Append($"<circle cx=\"{F(X + Math.Sin(i * 2.3 + tt0 * 20) * 2.5)}\" cy=\"{F(Y + Math.Cos(i * 1.7 + tt0 * 17) * 2)}\" r=\"{F(0.8 + kk * 2.4)}\" fill=\"{(i % 3 != 0 ? "#ffe08a" : "#ffffff")}\" opacity=\"{F(kk * 0.85)}\"/>");
                 }
                 var (sx, sy) = At(tt0);
+                Grow(sx, sy, 19);
                 sb.Append($"<defs><radialGradient id=\"siGlowF\"><stop offset=\"0\" stop-color=\"#fffbe0\" stop-opacity=\"1\"/><stop offset=\"0.35\" stop-color=\"#ffd76a\" stop-opacity=\"0.6\"/><stop offset=\"1\" stop-color=\"#ffb02a\" stop-opacity=\"0\"/></radialGradient></defs>");
                 sb.Append($"<circle cx=\"{F(sx)}\" cy=\"{F(sy)}\" r=\"18\" fill=\"url(#siGlowF)\"/><path d=\"{Star(sx, sy, 5.5)}\" fill=\"#fffbe6\" transform=\"rotate({F(tt0 * 360)} {F(sx)} {F(sy)})\"/>");
             }
-            it.Fx.Visible = sb.Length > 0;
-            if (sb.Length == 0) return;
-            // (the whole scene's box: the effects reach anywhere over the house)
-            it.Fx.SetSvg($"<svg>{sb}</svg>", 1000, 460, 0);
-            it.Fx.Transform = S;
+            // the box on a 100-unit grid (its texture is made again only when that changes), inside the scene's
+            const double G = 100;
+            double gx0 = Math.Max(0, Math.Floor(bx0 / G) * G), gy0 = Math.Max(0, Math.Floor(by0 / G) * G);
+            double gx1 = Math.Min(1000, Math.Ceiling(bx1 / G) * G), gy1 = Math.Min(460, Math.Ceiling(by1 / G) * G);
+            it.Fx.Visible = sb.Length > 0 && gx1 > gx0 && gy1 > gy0;
+            if (!it.Fx.Visible) return;
+            it.Fx.SetSvg($"<svg><g transform=\"translate({F(-gx0)} {F(-gy0)})\">{sb}</g></svg>", (float)(gx1 - gx0), (float)(gy1 - gy0), 0);
+            it.Fx.Transform = S * Affine.Translate(gx0, gy0);
         }
 
         // ---- the squad peeking out of the windows (each clipped to its window; up, backOut, 150 ms apart, then waving) --

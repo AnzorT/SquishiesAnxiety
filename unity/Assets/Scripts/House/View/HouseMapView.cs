@@ -27,7 +27,9 @@ namespace SquishSquad.House.View
         readonly Dictionary<string, UiPiece> _p = new Dictionary<string, UiPiece>();
         readonly Dictionary<string, string> _drawn = new Dictionary<string, string>();
         readonly HashSet<string> _used = new HashSet<string>();
-        const int O = 33000;
+        // (sortingOrder is 16 bits: 33000 wrapped to -32536 and the whole map was drawn under the room, 2026-11-27; the
+        // Catalog is 32000-32014 and never open with it, the toast 32600 and the veil 32700 over it: HouseScreen)
+        const int O = 32100, BtnOrder = 31000;
         static readonly Func<double, double> Move = Easing.Bezier(0.45, 0, 0.3, 1), Ease = Easing.Bezier(0.25, 0.1, 0.25, 1);
         double _sc = 0.92, _scFrom = 0.92, _scTo = 0.92, _scT0, _op, _opFrom, _opTo, _opT0, _fade, _fadeT0 = -1;
         double _ox = 426, _oy = 196.5;
@@ -64,7 +66,7 @@ namespace SquishSquad.House.View
         public void RoomButton(bool show)
         {
             if (!show) return;
-            var p = Fixed("btn-" + _sim.S.Cur, O - 2000);
+            var p = Fixed("btn-" + _sim.S.Cur, BtnOrder);
             if (p != null && Held == "btn") p.Transform = p.Transform * Shrunk("btn-" + _sim.S.Cur);
         }
         // a held Fixed piece: 92 % about its own centre (like the menu's Level crest)
@@ -113,14 +115,22 @@ namespace SquishSquad.House.View
             // the sea behind, the picture
             // (patches.mjs: the sea round the map is its gradient carried on, sea0 at the map's top and sea1 at its bottom)
             string s0 = mx.Str("sea0") ?? mx.Str("seaBg") ?? "#4d8ea9", s1 = mx.Str("sea1") ?? s0, seaKey = s0 + s1 + FW + "x" + FH;
-            var bg = Drawn("sea", seaKey, () => (new UiSvg(FW, FH).Box(0, 0, FW, FH, new BoxStyle { Gradient = new[] { s0, s0, s1, s1 }, GradientStops = new[] { 0f, (float)(HouseFrame.MY / FH), (float)((393 + HouseFrame.MY) / FH), 1f } }).Markup, FW, FH), O, 0); bg.Transform = Frame * Affine.Translate(FX0, FY0);
+            // (a gradient texture stretched over the frame, not a whole-screen SVG drawn through a 4x MSAA target)
+            var bg = Piece("sea", O);
+            if (!_drawn.TryGetValue("sea", out var sk) || sk != seaKey) { bg.SetVGradient(new[] { s0, s0, s1, s1 }, new[] { 0f, (float)(HouseFrame.MY / FH), (float)((393 + HouseFrame.MY) / FH), 1f }, FW, FH); _drawn["sea"] = seaKey; }
+            bg.Transform = Frame * Affine.Translate(FX0, FY0);
             string svg = null; string key = HouseJson.Stringify(_vals.Arr("mapTiles")?.ConvertAll(t => (object)((t as JObj)?.Num("glow") ?? 0))) + mx.Str("grass") + mx.Str("label") + _sim.SeasonNow();
             var pic = Drawn("pic", key, () => { svg ??= HouseCreatures.MapSvg(_tpl, _vals); return (svg, 852, 393); }, O + 1, 0);
             pic.Transform = Frame * zoom; pic.Opacity = o;
             Labels(zoom, o);
             // the cream fade as the room is entered
             double ft = _fadeT0 < 0 ? 0 : Math.Max(0, Math.Min(1, Ease(Math.Max(0, Math.Min(1, (now - _fadeT0) / 300)))));
-            if (ft > 0) { var fd = Drawn("fade", "f" + FW + "x" + FH, () => (new UiSvg(FW, FH).Box(0, 0, FW, FH, new BoxStyle { Background = "#fff6e2" }).Markup, FW, FH), O + 40, 0); fd.Transform = Frame * Affine.Translate(FX0, FY0); fd.Opacity = (float)ft; }
+            if (ft > 0)
+            {
+                var fd = Piece("fade", O + 40); string fk = "f" + FW + "x" + FH;
+                if (!_drawn.TryGetValue("fade", out var f0) || f0 != fk) { fd.SetColor("#fff6e2", FW, FH); _drawn["fade"] = fk; }
+                fd.Transform = Frame * Affine.Translate(FX0, FY0); fd.Opacity = (float)ft;
+            }
             // Back, the weather, the hint, the level chip
             var bk = Fixed("back", O + 50); if (bk != null && Held == "back") bk.Transform = bk.Transform * Shrunk("back");
             Fixed("weather-" + _sim.SeasonNow(), O + 50);

@@ -15,10 +15,11 @@ namespace SquishSquad.Creatures.Js
     }
 
     /// <summary>One JS value: undefined (O null), a number (O Tag.Num, D), null, a boolean, a string or an object.</summary>
-    public readonly struct V
+    public struct V
     {
         public readonly object O;
-        public readonly double D;
+        // (not readonly, nor the struct: a number is made by copying NumV and setting D, below; nothing else sets it)
+        public double D;
         [MethodImpl(MethodImplOptions.AggressiveInlining)] public V(object o, double d) { O = o; D = d; }
 
         public static readonly V Undef = default;
@@ -26,8 +27,13 @@ namespace SquishSquad.Creatures.Js
         public static readonly V True = new V(Tag.True, 1);
         public static readonly V False = new V(Tag.False, 0);
         internal static readonly V HoleV = new V(Tag.Hole, 0);
+        static readonly V NumV = new V(Tag.Num, 0);
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)] public static implicit operator V(double d) => new V(Tag.Num, d);
+        // A number: NumV copied (a whole struct into a local) and its D set, not the constructor. IL2CPP gives every store
+        // of a reference into a field a write barrier (the incremental collector's: an atomic OR into one shared table,
+        // GC_dirty), a field of a local struct too, so `new V(Tag.Num, d)` paid one for every number the compiled rig
+        // made: 2026-11-27, simpleperf on the A15 in Squish Hop, ~10% of the rig's thread in that atomic alone.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)] public static implicit operator V(double d) { V v = NumV; v.D = d; return v; }
         [MethodImpl(MethodImplOptions.AggressiveInlining)] public static implicit operator V(string s) => s == null ? Null : new V(s, 0);
         [MethodImpl(MethodImplOptions.AggressiveInlining)] public static implicit operator V(bool b) => b ? True : False;
         [MethodImpl(MethodImplOptions.AggressiveInlining)] public static implicit operator V(JsObject o) => o == null ? Null : new V(o, 0);
@@ -46,6 +52,51 @@ namespace SquishSquad.Creatures.Js
 
     /// <summary>A JS function's body: this, the number of arguments, the first four, the rest (null when four or fewer).</summary>
     public delegate V JsFn(V self, int argc, V a0, V a1, V a2, V a3, V[] rest);
+    /// <summary>The same for a function jsc.mjs found returning small arrays (`return [x, y]`): its result as a Tup, the
+    /// array's elements without the array (JsFunction.FnT).</summary>
+    public delegate Tup JsFnT(V self, int argc, V a0, V a1, V a2, V a3, V[] rest);
+
+    /// <summary>A call's value where the caller only reads its elements (`const [a, b] = f()`, `f()[0]`, a const only
+    /// ever read as `q[0]`, `q[1]`; jsc.mjs): N 1-3, a fresh array's elements (A, B, C), never made; N 0, the value itself
+    /// in A (any value, read the ordinary way: what an ordinary function returned, the same object). The rig's point
+    /// functions (`glob = (x, y) => [gx, gy]`) were most of the garbage a frame made (2026-11-26).</summary>
+    public struct Tup
+    {
+        // Elements that are all numbers are kept as doubles (X, Y, Z; Nums), the rest as values (A, B, C): IL2CPP gives
+        // every reference stored into a field a write barrier (V.op_Implicit), and the point functions return numbers.
+        // Made by `this = default` (a memset: no barrier) and then only the fields used.
+        V A, B, C;
+        double X, Y, Z;
+        bool Nums;
+        public int N;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Tup(V a)
+        {
+            this = default; N = 1;
+            if (a.O == Tag.Num) { Nums = true; X = a.D; } else A = a;
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Tup(V a, V b)
+        {
+            this = default; N = 2;
+            if (a.O == Tag.Num && b.O == Tag.Num) { Nums = true; X = a.D; Y = b.D; } else { A = a; B = b; }
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Tup(V a, V b, V c)
+        {
+            this = default; N = 3;
+            if (a.O == Tag.Num && b.O == Tag.Num && c.O == Tag.Num) { Nums = true; X = a.D; Y = b.D; Z = c.D; } else { A = a; B = b; C = c; }
+        }
+        Tup(V v, bool _) { this = default; A = v; }
+        /// <summary>Any value as it is (read through it: GetIdx, its getters, its errors).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Tup Of(V v) => new Tup(v, false);
+        /// <summary>`value[i]` (i a whole number from the source).</summary>
+        public V Get(int i) => N == 0 ? Rt.GetIdx(A, i) : i >= N ? default : Nums ? (V)(i == 0 ? X : i == 1 ? Y : Z) : i == 0 ? A : i == 1 ? B : C;
+        /// <summary>As destructuring reads it (`const [a, b] = ...`: the value as a list first, Rt.ListOf).</summary>
+        public Tup Listed() => N == 0 ? new Tup(Rt.ListOf(A), false) : this;
+        /// <summary>The value itself: the array the function would have returned (a fresh one), or the value.</summary>
+        public V ToV() => N == 0 ? A : N == 1 ? Rt.Arr(Get(0)) : N == 2 ? Rt.Arr(Get(0), Get(1)) : Rt.Arr(Get(0), Get(1), Get(2));
+    }
 
     /// <summary>A variable a named function expression's body reads its own function from.</summary>
     public sealed class Box { public V v; }
@@ -257,31 +308,77 @@ namespace SquishSquad.Creatures.Js
 
     public sealed class JsArray : JsObject
     {
-        internal V[] A;
+        // The elements: up to three in the array itself (_e0-_e2, _a null), more in _a. Most of the rig's arrays are a
+        // point or a keyframe ([x, y], [t, v, 'io']); the realm keeps ~750,000 keyframes from boot, and a separate V[]
+        // for each was half its objects, each one more for the collector to mark (2026-11-26). A is _a, made from the
+        // three the first time code wants the array itself (the built-ins that copy, sort, splice).
+        V[] _a;
+        V _e0, _e1, _e2;
         internal int Len;
-        public JsArray() : base(Rt.ArrayProto) { A = Empty; Special = true; }
-        public JsArray(int cap) : base(Rt.ArrayProto) { A = cap > 0 ? new V[cap] : Empty; Special = true; }
-        public JsArray(V[] items) : base(Rt.ArrayProto) { A = items; Len = items.Length; Special = true; }
+        public JsArray() : base(Rt.ArrayProto) { Special = true; }
+        public JsArray(int cap) : base(Rt.ArrayProto) { if (cap > 3) _a = new V[cap]; Special = true; }
+        public JsArray(V[] items) : base(Rt.ArrayProto) { _a = items; Len = items.Length; Special = true; }
+        public JsArray(V a) : base(Rt.ArrayProto) { _e0 = a; Len = 1; Special = true; }
+        public JsArray(V a, V b) : base(Rt.ArrayProto) { _e0 = a; _e1 = b; Len = 2; Special = true; }
+        public JsArray(V a, V b, V c) : base(Rt.ArrayProto) { _e0 = a; _e1 = b; _e2 = c; Len = 3; Special = true; }
         static readonly V[] Empty = new V[0];
         public override string ClassName => "Array";
         public int Count => Len;
 
+        /// <summary>The elements as one array (made from the inline three on first use; length at least Len).</summary>
+        internal V[] A { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => _a ?? (Len == 0 ? Empty : Spill(0)); }
+        V[] Spill(int need)
+        {
+            var a = new V[Math.Max(Math.Max(4, need), Len)];
+            if (Len > 0) a[0] = _e0;
+            if (Len > 1) a[1] = _e1;
+            if (Len > 2) a[2] = _e2;
+            _e0 = _e1 = _e2 = default;
+            return _a = a;
+        }
+        /// <summary>Element i as stored (a hole too), i below Len.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public V At(int i) { if ((uint)i < (uint)Len) { var v = A[i]; return v.O == Tag.Hole ? default : v; } return default; }
-        internal bool HasAt(int i) => (uint)i < (uint)Len && A[i].O != Tag.Hole;
-        public void Push(V v) { if (Len == A.Length) Array.Resize(ref A, Len < 16 ? 16 : Len * 2); A[Len++] = v; }
+        internal V Raw(int i) => _a != null ? _a[i] : i == 0 ? _e0 : i == 1 ? _e1 : _e2;
+        void SetInline(int i, V v) { if (i == 0) _e0 = v; else if (i == 1) _e1 = v; else _e2 = v; }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public V At(int i) { if ((uint)i < (uint)Len) { var v = Raw(i); return v.O == Tag.Hole ? default : v; } return default; }
+        internal bool HasAt(int i) => (uint)i < (uint)Len && Raw(i).O != Tag.Hole;
+        // (4 first, then doubling: most pushed lists are short, a frame's points, a track's few keyframes; 16 first made
+        // 280 bytes for every 2-point list)
+        public void Push(V v)
+        {
+            if (_a == null) { if (Len < 3) { SetInline(Len++, v); return; } Spill(4); }
+            if (Len == _a.Length) Array.Resize(ref _a, Len < 4 ? 4 : Len * 2);
+            _a[Len++] = v;
+        }
         public void SetAt(int i, V v)
         {
-            if (i < Len) { A[i] = v; return; }
-            if (i >= A.Length) Array.Resize(ref A, Math.Max(i + 1, Math.Max(4, A.Length * 2)));
-            for (int j = Len; j < i; j++) A[j] = V.HoleV;
-            A[i] = v; Len = i + 1;
+            if (_a == null)
+            {
+                if (i < 3) { for (int j = Len; j < i; j++) SetInline(j, V.HoleV); SetInline(i, v); if (i >= Len) Len = i + 1; return; }
+                Spill(i + 1);
+            }
+            if (i < Len) { _a[i] = v; return; }
+            if (i >= _a.Length) Array.Resize(ref _a, Math.Max(i + 1, Math.Max(4, _a.Length * 2)));
+            for (int j = Len; j < i; j++) _a[j] = V.HoleV;
+            _a[i] = v; Len = i + 1;
         }
         public void SetLength(int n)
         {
-            if (n < Len) { Array.Clear(A, n, Len - n); Len = n; return; }
-            if (n > A.Length) Array.Resize(ref A, n);
-            for (int j = Len; j < n; j++) A[j] = V.HoleV;
+            if (_a == null)
+            {
+                if (n <= 3)
+                {
+                    if (n < Len) { for (int j = n; j < Len; j++) SetInline(j, default); Len = n; return; }
+                    for (int j = Len; j < n; j++) SetInline(j, V.HoleV);
+                    Len = n; return;
+                }
+                Spill(n);
+            }
+            if (n < Len) { Array.Clear(_a, n, Len - n); Len = n; return; }
+            if (n > _a.Length) Array.Resize(ref _a, n);
+            for (int j = Len; j < n; j++) _a[j] = V.HoleV;
             Len = n;
         }
         internal override bool GetSpecial(string k, V receiver, out V v)
@@ -300,14 +397,14 @@ namespace SquishSquad.Creatures.Js
         public override bool HasOwn(string k) => GetSpecial(k, default, out _) || base.HasOwn(k);
         public override bool Delete(string k)
         {
-            if (k.Length > 0 && k[0] >= '0' && k[0] <= '9' && Rt.IsIndexKey(k)) { int i = int.Parse(k, System.Globalization.CultureInfo.InvariantCulture); if (i < Len) A[i] = V.HoleV; return true; }
+            if (k.Length > 0 && k[0] >= '0' && k[0] <= '9' && Rt.IsIndexKey(k)) { int i = int.Parse(k, System.Globalization.CultureInfo.InvariantCulture); if (i < Len) { if (_a != null) _a[i] = V.HoleV; else SetInline(i, V.HoleV); } return true; }
             return base.Delete(k);
         }
         internal override bool HasEnumerable() => Len > 0 || base.HasEnumerable();
         public override List<string> OwnKeys(bool enumerableOnly)
         {
             var l = new List<string>(Len + N);
-            for (int i = 0; i < Len; i++) if (A[i].O != Tag.Hole) l.Add(Rt.IndexKey(i));
+            for (int i = 0; i < Len; i++) if (Raw(i).O != Tag.Hole) l.Add(Rt.IndexKey(i));
             if (!enumerableOnly) l.Add("length");
             l.AddRange(base.OwnKeys(enumerableOnly));
             return l;
@@ -317,16 +414,26 @@ namespace SquishSquad.Creatures.Js
     public sealed class JsFunction : JsObject
     {
         public readonly JsFn Fn;
+        /// <summary>A function returning small arrays (jsc.mjs): its body, giving the elements (Tup); Fn makes the array
+        /// from them. Null for every other function.</summary>
+        public readonly JsFnT FnT;
         public readonly int Arity;
         public readonly string Name;
         public readonly bool Arrow;
         /// <summary>A built-in constructor's own `new` (Map, Set, Promise...); null: the ordinary one.</summary>
         public Func<JsFunction, int, V, V, V, V, V[], V> Ctor;
+        /// <summary>(jsc.mjs KNOWN) an exported number helper's id; 0 for the rest.</summary>
+        public int KnownId;
         bool _protoMade;
         public JsFunction(JsFn fn, int arity, string name, bool arrow, bool native = false) : base(Rt.FunctionProto)
         {
             Fn = fn; Arity = arity; Name = name ?? ""; Arrow = arrow; Special = true; _protoMade = arrow || native;
         }
+        public JsFunction(JsFnT fn, int arity, string name, bool arrow) : base(Rt.FunctionProto)
+        {
+            FnT = fn; Fn = Boxed; Arity = arity; Name = name ?? ""; Arrow = arrow; Special = true; _protoMade = arrow;
+        }
+        V Boxed(V self, int argc, V a0, V a1, V a2, V a3, V[] rest) => FnT(self, argc, a0, a1, a2, a3, rest).ToV();
         public override string ClassName => "Function";
         void MakeProto()
         {

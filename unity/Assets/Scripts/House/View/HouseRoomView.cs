@@ -21,7 +21,9 @@ namespace SquishSquad.House.View
     public sealed class HouseRoomView : MonoBehaviour
     {
         public int SortingOrder = 10;
-        public int Msaa = 8;
+        readonly PatternTex _patterns = new PatternTex();
+        static bool Patterns => SquishSquad.App.PerfLab.Patterns;
+        public int Msaa = 4;   // (8x on a whole room was a few hundred MB for a moment: the A15 closed the app for memory)
 
         /// <summary>The part of the frame (x, y, w, h frame px) the room texture covers: the frame at camK 0.85 (with its
         /// margins past the 852 x 393 room on a taller or wider screen: HouseFrame.MX / MY).</summary>
@@ -149,10 +151,13 @@ namespace SquishSquad.House.View
         RenderTexture RenderNew(string svg, double[] view, float k)
         {
             var root = SvgMarkup.Parse(svg);
-            PatternExpand.Expand(root);
             float vw = (float)view[2], vh = (float)view[3];
             int tw = Mathf.CeilToInt(vw * k), th = Mathf.CeilToInt(vh * k);
             var images = new Dictionary<string, Texture2D>(); var made = new HashSet<Texture2D>();
+            // the patterns as textures (House/PatternTex.cs), what's left of them copied into their tiles (PatternExpand)
+            if (Patterns) _patterns.Prepare(root, k, href => href.StartsWith("flat:") ? null : Resources.Load<Texture2D>("House/pics/" + href));
+            else _patterns.Used.Clear();
+            PatternExpand.Expand(root);
             (int, int)? Size(string href)
             {
                 if (!images.TryGetValue(href, out var t))
@@ -170,6 +175,7 @@ namespace SquishSquad.House.View
             using (var vr = new VectorRenderer())
             {
                 foreach (var kv in images) if (kv.Value != null) vr.Images[kv.Key] = (kv.Value, Vector2.one);
+                foreach (var kv in _patterns.Used) vr.Images[kv.Key] = (kv.Value, Vector2.one);
                 vr.Render(scene, msaa);
             }
             var tex = new RenderTexture(tw, th, 0, RenderTextureFormat.ARGB32) { name = "house layer" };
@@ -336,6 +342,6 @@ namespace SquishSquad.House.View
             _texNow.Clear();
         }
 
-        void OnDestroy() { Clear(); DropUnused(); }
+        void OnDestroy() { Clear(); DropUnused(); _patterns.Dispose(); }
     }
 }

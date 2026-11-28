@@ -43,6 +43,14 @@ namespace SquishSquad.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             if (PlayerSettings.Android.minSdkVersion < AndroidSdkVersions.AndroidApiLevel23)
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
+            // (2026-11-27, measured on the A15, UNITY_LEFT.md "Speed on the A15") no engine code stripping: the app makes
+            // its objects in code, no scene holds a script, and the stripping dropped MonoScript: an error with a stack
+            // trace for every AddComponent and every OnGUI (IMGUI's skin couldn't load), ~125 a second on the menu
+            if (PlayerSettings.stripEngineCode) PlayerSettings.stripEngineCode = false;
+            // the frame drawn already turned for the sideways game (else Android turns each frame on the GPU)
+            if (!PlayerSettings.vulkanEnablePreTransform) PlayerSettings.vulkanEnablePreTransform = true;
+            // the CPU / GPU frame times PerfLog's "[Perf]" line reports (App/PerfLog.cs)
+            if (!PlayerSettings.enableFrameTimingStats) PlayerSettings.enableFrameTimingStats = true;
 
             // the menu reads touches through UnityEngine.Input (the Input Manager); takes effect after an editor restart
             SetProjectSetting("activeInputHandler", 0);

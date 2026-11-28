@@ -188,13 +188,41 @@ namespace SquishSquad.EditorTools
             if (Directory.Exists(path) || !path.EndsWith(".apk")) path = Path.Combine(path, "SquishSquad.apk");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
             EditorUserBuildSettings.buildAppBundle = false;
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // (speed experiments) IL2CPP_CONFIG=Debug|Release|Master: the C++ compiler configuration for this build
+            // (Master: link-time optimisation, so the rig's small runtime helpers can be inlined across files)
+            var il2cppConfig = Environment.GetEnvironmentVariable("IL2CPP_CONFIG");
+            if (!string.IsNullOrEmpty(il2cppConfig))
             {
-                scenes = new[] { ProjectSetup.MainScene },
-                locationPathName = path,
-                target = BuildTarget.Android,
-                options = BuildOptions.None,
-            });
+                PlayerSettings.SetIl2CppCompilerConfiguration(UnityEditor.Build.NamedBuildTarget.Android, (Il2CppCompilerConfiguration)Enum.Parse(typeof(Il2CppCompilerConfiguration), il2cppConfig));
+                Debug.Log("[CiBuild] IL2CPP C++ configuration: " + il2cppConfig);
+            }
+            // (speed experiments) PROFILEABLE=1: the app profileable from adb's shell (<profileable android:shell="true"/>),
+            // so simpleperf can sample its native code (the IL2CPP C++) on a phone; a library made for this build only
+            string prof = Environment.GetEnvironmentVariable("PROFILEABLE") == "1" ? "Assets/Plugins/Android/Profileable.androidlib" : null;
+            if (prof != null)
+            {
+                Directory.CreateDirectory(prof);
+                File.WriteAllText(Path.Combine(prof, "AndroidManifest.xml"), "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" xmlns:tools=\"http://schemas.android.com/tools\">\n    <application>\n        <profileable android:shell=\"true\" tools:targetApi=\"29\" />\n    </application>\n</manifest>\n");
+                File.WriteAllText(Path.Combine(prof, "build.gradle"), "apply plugin: 'com.android.library'\nandroid {\n    namespace 'com.plushcrush.unity.profileable'\n    sourceSets { main { manifest.srcFile 'AndroidManifest.xml' } }\n    compileSdkVersion 35\n    buildToolsVersion '36.0.0'\n    defaultConfig { minSdkVersion 23 }\n}\n");
+                File.WriteAllText(Path.Combine(prof, "project.properties"), "android.library=true\n");
+                AssetDatabase.Refresh();
+                Debug.Log("[CiBuild] profileable");
+            }
+            UnityEditor.Build.Reporting.BuildReport report;
+            try
+            {
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ProjectSetup.MainScene },
+                    locationPathName = path,
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None,
+                });
+            }
+            finally
+            {
+                if (prof != null) { AssetDatabase.DeleteAsset(prof); AssetDatabase.Refresh(); }
+            }
             Debug.Log($"[CiBuild] Android build: {report.summary.result}, {report.summary.totalSize / 1048576f:0.0} MB, {report.summary.totalErrors} errors -> {path}");
             Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }

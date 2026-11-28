@@ -18,6 +18,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Menu/ParkLayout.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/CharactersPageKit.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/CharactersModel.cs" Condition="Exists('../../../unity/Assets/Scripts/Menu/CharactersModel.cs')" />
+    <Compile Include="../../../unity/Assets/Scripts/Menu/CharactersMoves.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/CharactersLayout.cs" Condition="Exists('../../../unity/Assets/Scripts/Menu/CharactersLayout.cs')" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/LevelPassLayout.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/LevelPassModel.cs" />

@@ -15,6 +15,36 @@ namespace SquishSquad.Creatures.Js
         string _s;
         public JsStrBuf(string init) { _b = new char[Math.Max(64, init.Length * 2)]; Append(init); _s = init; }
         JsStrBuf(int cap) { _b = new char[cap]; }
+        JsStrBuf(char[] b) { _b = b; _local = true; }
+
+        // ---- a local's buffer, lent (jsc.mjs: a `let s = ''` only ever added to that no closure uses, so it's dead once
+        // its function returns): from a pool, and back to it as it grows and when the host starts the next frame (no
+        // function is running then: ResetCat). The rig's path data was a fresh buffer for every path, doubled and
+        // copied as it grew, every frame: a sixth of the frame's garbage (2026-11-26).
+        readonly bool _local;
+        [ThreadStatic] static System.Collections.Generic.Stack<char[]>[] _pool;
+        [ThreadStatic] static System.Collections.Generic.List<JsStrBuf> _locals;
+        static char[] Take(int min)
+        {
+            int k = 0; while ((64 << k) < min && k < 24) k++;
+            var p = _pool ??= new System.Collections.Generic.Stack<char[]>[25];
+            var s = p[k];
+            return s != null && s.Count > 0 ? s.Pop() : new char[64 << k];
+        }
+        static void Give(char[] b)
+        {
+            int k = 0; while ((64 << k) < b.Length && k < 24) k++;
+            if ((64 << k) != b.Length) return;   // (not one of the pool's sizes)
+            var p = _pool ??= new System.Collections.Generic.Stack<char[]>[25];
+            (p[k] ??= new System.Collections.Generic.Stack<char[]>()).Push(b);
+        }
+        public static JsStrBuf Local(string init)
+        {
+            var b = new JsStrBuf(Take(Math.Max(64, init.Length * 2)));
+            b.Append(init); b._s = init;
+            (_locals ??= new System.Collections.Generic.List<JsStrBuf>()).Add(b);
+            return b;
+        }
 
         /// <summary>The string so far (made once until the next part is added).</summary>
         public string Str => _s ?? (_s = new string(_b, 0, _n));
@@ -27,7 +57,14 @@ namespace SquishSquad.Creatures.Js
             s.CopyTo(0, _b, _n, k);
             _n += k;
         }
-        void Grow(int k) { var nb = new char[Math.Max(_b.Length * 2, _n + k + 16)]; Array.Copy(_b, nb, _n); _b = nb; }
+        void Grow(int k)
+        {
+            int want = Math.Max(_b.Length * 2, _n + k + 16);
+            var nb = _local ? Take(want) : new char[want];
+            Array.Copy(_b, nb, _n);
+            if (_local) Give(_b);
+            _b = nb;
+        }
         internal void Put(char c) { if (_n == _b.Length) Grow(1); _b[_n++] = c; }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -59,9 +96,23 @@ namespace SquishSquad.Creatures.Js
         }
         /// <summary>The concatenation's string; its buffer goes back.</summary>
         public string End() { if (_depth > 0) _depth--; return new string(_b, 0, _n); }
-        /// <summary>No concatenation is half done (a throw in the middle of one leaves its buffer lent): the host calls
-        /// this between frames.</summary>
-        public static void ResetCat() => _depth = 0;
+        /// <summary>No concatenation is half done (a throw in the middle of one leaves its buffer lent), and the locals'
+        /// buffers go back to the pool (their functions have returned): the host calls this between frames, with no
+        /// function of the realm running.</summary>
+        public static void ResetCat()
+        {
+            _depth = 0;
+            ReleaseLocals();
+        }
+        /// <summary>The locals' buffers back to the pool: only when no compiled function is running (between frames,
+        /// after a call into the realm returns: RigThread).</summary>
+        public static void ReleaseLocals()
+        {
+            var l = _locals;
+            if (l == null || l.Count == 0) return;
+            for (int i = 0; i < l.Count; i++) { var b = l[i]; if (b._b != null) Give(b._b); b._b = null; }
+            l.Clear();
+        }
     }
 
     /// <summary>for-of without an enumerator object for arrays (the common case): a struct foreach can use.</summary>
@@ -70,19 +121,15 @@ namespace SquishSquad.Creatures.Js
         readonly JsArray _a;
         readonly System.Collections.Generic.IEnumerator<V> _e;
         int _i;
-        V _cur;
         public JsIter(V v)
         {
-            _a = v.O as JsArray; _i = -1; _cur = default;
+            _a = v.O as JsArray; _i = -1;
             _e = _a == null ? Rt.Iterate(v).GetEnumerator() : null;
         }
         public JsIter GetEnumerator() => this;
-        public bool MoveNext()
-        {
-            if (_a != null) { if (++_i < _a.Len) { _cur = _a.At(_i); return true; } return false; }
-            if (_e.MoveNext()) { _cur = _e.Current; return true; }
-            return false;
-        }
-        public V Current => _cur;
+        // (an array's element read when the loop asks for it, right after MoveNext, as the array iterator's next() reads
+        // it; not kept in a field: IL2CPP gives every V stored into one a write barrier, V.op_Implicit)
+        public bool MoveNext() => _a != null ? ++_i < _a.Len : _e.MoveNext();
+        public V Current => _a != null ? _a.At(_i) : _e.Current;
     }
 }

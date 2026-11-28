@@ -7,6 +7,8 @@ namespace SquishSquad.Creatures.Js.Gen
     public static class S_virtual_clock_js
     {
 
+
+        static readonly IC[] _ic = new IC[44];
         public static void Run()
         {
 Call(Fn((V _self1, int _argc2, V G_8, V _a5, V _a6, V _a7, V[] _rest3) => {
@@ -23,7 +25,7 @@ V frame_18 = default;
 add_17 = Fn((V _self19, int _argc20, V fn_26, V ms_27, V args_28, V every_29, V[] _rest21) => {
 V id_30 = default;
 id_30 = ((V)(PreInc(ref seq_11, 1D)));
-Invoke(timers_12, "push", NewObj(5).Put("id", id_30).Put("at", Add(now_9, ((V)(Max(0D, ToNum((((V)(ToNum(ms_27))) is var _t31 && Truthy(_t31) ? _t31 : ((V)(0D))))))))).Put("fn", fn_26).Put("args", args_28).Put("every", ((V)((Truthy(every_29) ? Max(1D, ToNum((((V)(ToNum(ms_27))) is var _t32 && Truthy(_t32) ? _t32 : ((V)(0D))))) : 0D)))).V);
+InvokeC(timers_12, "push", ref _ic[0], NewObj(5).Put("id", id_30).Put("at", Add(now_9, ((V)(Max(0D, ToNum((((V)(ToNum(ms_27))) is var _t31 && Truthy(_t31) ? _t31 : ((V)(0D))))))))).Put("fn", fn_26).Put("args", args_28).Put("every", ((V)((Truthy(every_29) ? Max(1D, ToNum((((V)(ToNum(ms_27))) is var _t32 && Truthy(_t32) ? _t32 : ((V)(0D))))) : 0D)))).V);
 return id_30;
 return default;
 }, 4, "add", false);
@@ -40,8 +42,8 @@ next_42 = V.Null;
 {
 i_43 = ((V)(0D));
 while (true) {
-if (!(Lt(i_43, Get(timers_12, "length")))) break;
-if ((Le(Get(GetK(timers_12, i_43), "at"), end_41) && ((!(Truthy(next_42)) || Lt(Get(GetK(timers_12, i_43), "at"), Get(next_42, "at"))) || (SEq(Get(GetK(timers_12, i_43), "at"), Get(next_42, "at")) && Lt(Get(GetK(timers_12, i_43), "id"), Get(next_42, "id")))))) {
+if (!(Lt(i_43, GetC(timers_12, "length", ref _ic[1])))) break;
+if ((Le(GetC(GetK(timers_12, i_43), "at", ref _ic[2]), end_41) && ((!(Truthy(next_42)) || Lt(GetC(GetK(timers_12, i_43), "at", ref _ic[3]), GetC(next_42, "at", ref _ic[4]))) || (SEq(GetC(GetK(timers_12, i_43), "at", ref _ic[5]), GetC(next_42, "at", ref _ic[6])) && Lt(GetC(GetK(timers_12, i_43), "id", ref _ic[7]), GetC(next_42, "id", ref _ic[8])))))) {
 next_42 = GetK(timers_12, i_43);
 }
 PostInc(ref i_43, 1D);
@@ -50,19 +52,19 @@ PostInc(ref i_43, 1D);
 if (!(Truthy(next_42))) {
 break;
 }
-now_9 = ((V)(Max(ToNum(now_9), ToNum(Get(next_42, "at")))));
-if (Truthy(Get(next_42, "every"))) {
-OpSet(next_42, "at", 0, Get(next_42, "every"));
+now_9 = ((V)(Max(ToNum(now_9), ToNum(GetC(next_42, "at", ref _ic[9])))));
+if (Truthy(GetC(next_42, "every", ref _ic[10]))) {
+OpSet(next_42, "at", 0, GetC(next_42, "every", ref _ic[11]));
 } else {
-Invoke(timers_12, "splice", Invoke(timers_12, "indexOf", next_42), ((V)(1D)));
+InvokeC(timers_12, "splice", ref _ic[13], InvokeC(timers_12, "indexOf", ref _ic[12], next_42), ((V)(1D)));
 }
 try {
-Invoke(Get(next_42, "fn"), "apply", G_8, Get(next_42, "args"));
+InvokeC(GetC(next_42, "fn", ref _ic[15]), "apply", ref _ic[16], G_8, GetC(next_42, "args", ref _ic[14]));
 } catch (System.Exception _ex48) {
 V e_49 = default;
 e_49 = Caught(_ex48);
-if (Truthy(Get(G_8, "console"))) {
-Invoke(Get(G_8, "console"), "error", e_49);
+if (Truthy(GetC(G_8, "console", ref _ic[17]))) {
+InvokeC(GetC(G_8, "console", ref _ic[18]), "error", ref _ic[19], e_49);
 }
 }
 }
@@ -73,14 +75,14 @@ raf_13 = Arr();
 {
 j_45 = ((V)(0D));
 while (true) {
-if (!(Lt(j_45, Get(q_44, "length")))) break;
+if (!(Lt(j_45, GetC(q_44, "length", ref _ic[20])))) break;
 try {
-Invoke(GetK(q_44, j_45), "cb", now_9);
+InvokeC(GetK(q_44, j_45), "cb", ref _ic[21], now_9);
 } catch (System.Exception _ex51) {
 V e_52 = default;
 e_52 = Caught(_ex51);
-if (Truthy(Get(G_8, "console"))) {
-Invoke(Get(G_8, "console"), "error", e_52);
+if (Truthy(GetC(G_8, "console", ref _ic[22]))) {
+InvokeC(GetC(G_8, "console", ref _ic[23]), "error", ref _ic[24], e_52);
 }
 }
 PostInc(ref j_45, 1D);
@@ -104,8 +106,8 @@ s_15 = ((V)(((double)(ToUint32(ToNum(s_15)) >> (int)(ToUint32(0D) & 31)))));
 return ((V)((ToNum(s_15) / 4294967296D)));
 return default;
 }, 0, "", false));
-Set(G_8, "__realSetTimeout", (Get(G_8, "__realSetTimeout") is var _t60 && Truthy(_t60) ? _t60 : Get(G_8, "setTimeout")));
-perf_16 = (Get(G_8, "performance") is var _t61 && Truthy(_t61) ? _t61 : Set(G_8, "performance", NewObj(0).V));
+Set(G_8, "__realSetTimeout", (GetC(G_8, "__realSetTimeout", ref _ic[25]) is var _t60 && Truthy(_t60) ? _t60 : GetC(G_8, "setTimeout", ref _ic[26])));
+perf_16 = (GetC(G_8, "performance", ref _ic[27]) is var _t61 && Truthy(_t61) ? _t61 : Set(G_8, "performance", NewObj(0).V));
 try {
 Set(perf_16, "now", Fn((V _self62, int _argc63, V _a65, V _a66, V _a67, V _a68, V[] _rest64) => {
 return now_9;
@@ -125,12 +127,12 @@ return default;
 }, 0, "", false));
 Set(G_8, "setTimeout", Fn((V _self85, int _argc86, V fn_92, V ms_93, V _a90, V _a91, V[] _rest87) => {
 V _arguments94 = Arguments(_argc86, fn_92, ms_93, _a90, _a91, _rest87);
-return Call(add_17, V.Undef, fn_92, ms_93, Invoke(Get(Arr(), "slice"), "call", _arguments94, ((V)(2D))), (false ? V.True : V.False));
+return Call(add_17, V.Undef, fn_92, ms_93, InvokeC(GetC(Arr(), "slice", ref _ic[28]), "call", ref _ic[29], _arguments94, ((V)(2D))), (false ? V.True : V.False));
 return default;
 }, 2, "", false));
 Set(G_8, "setInterval", Fn((V _self95, int _argc96, V fn_102, V ms_103, V _a100, V _a101, V[] _rest97) => {
 V _arguments104 = Arguments(_argc96, fn_102, ms_103, _a100, _a101, _rest97);
-return Call(add_17, V.Undef, fn_102, ms_103, Invoke(Get(Arr(), "slice"), "call", _arguments104, ((V)(2D))), (true ? V.True : V.False));
+return Call(add_17, V.Undef, fn_102, ms_103, InvokeC(GetC(Arr(), "slice", ref _ic[30]), "call", ref _ic[31], _arguments104, ((V)(2D))), (true ? V.True : V.False));
 return default;
 }, 2, "", false));
 Set(G_8, "clearTimeout", Set(G_8, "clearInterval", Fn((V _self105, int _argc106, V id_112, V _a109, V _a110, V _a111, V[] _rest107) => {
@@ -138,9 +140,9 @@ V i_113 = default;
 {
 i_113 = ((V)(0D));
 while (true) {
-if (!(Lt(i_113, Get(timers_12, "length")))) break;
-if (SEq(Get(GetK(timers_12, i_113), "id"), id_112)) {
-Invoke(timers_12, "splice", i_113, ((V)(1D)));
+if (!(Lt(i_113, GetC(timers_12, "length", ref _ic[32])))) break;
+if (SEq(GetC(GetK(timers_12, i_113), "id", ref _ic[33]), id_112)) {
+InvokeC(timers_12, "splice", ref _ic[34], i_113, ((V)(1D)));
 return default;
 }
 PostInc(ref i_113, 1D);
@@ -151,7 +153,7 @@ return default;
 Set(G_8, "requestAnimationFrame", Fn((V _self115, int _argc116, V cb_122, V _a119, V _a120, V _a121, V[] _rest117) => {
 V id_123 = default;
 id_123 = ((V)(PreInc(ref rafSeq_14, 1D)));
-Invoke(raf_13, "push", NewObj(2).Put("id", id_123).Put("cb", cb_122).V);
+InvokeC(raf_13, "push", ref _ic[35], NewObj(2).Put("id", id_123).Put("cb", cb_122).V);
 return id_123;
 return default;
 }, 1, "", false));
@@ -160,9 +162,9 @@ V i_132 = default;
 {
 i_132 = ((V)(0D));
 while (true) {
-if (!(Lt(i_132, Get(raf_13, "length")))) break;
-if (SEq(Get(GetK(raf_13, i_132), "id"), id_131)) {
-Invoke(raf_13, "splice", i_132, ((V)(1D)));
+if (!(Lt(i_132, GetC(raf_13, "length", ref _ic[36])))) break;
+if (SEq(GetC(GetK(raf_13, i_132), "id", ref _ic[37]), id_131)) {
+InvokeC(raf_13, "splice", ref _ic[38], i_132, ((V)(1D)));
 return default;
 }
 PostInc(ref i_132, 1D);
@@ -170,15 +172,15 @@ PostInc(ref i_132, 1D);
 }
 return default;
 }, 1, "", false));
-Set(G_8, "queueMicrotask", (Get(G_8, "queueMicrotask") is var _t142 && Truthy(_t142) ? _t142 : Fn((V _self134, int _argc135, V f_141, V _a138, V _a139, V _a140, V[] _rest136) => {
-Invoke(Invoke(G("Promise"), "resolve"), "then", f_141);
+Set(G_8, "queueMicrotask", (GetC(G_8, "queueMicrotask", ref _ic[39]) is var _t142 && Truthy(_t142) ? _t142 : Fn((V _self134, int _argc135, V f_141, V _a138, V _a139, V _a140, V[] _rest136) => {
+InvokeC(InvokeC(G("Promise"), "resolve", ref _ic[40]), "then", ref _ic[41], f_141);
 return default;
 }, 1, "", false)));
 Set(G_8, "__clock", NewObj(3).Put("frame", frame_18).Getter("now", Fn((V _self143, int _argc144, V _a146, V _a147, V _a148, V _a149, V[] _rest145) => {
 return now_9;
 return default;
 }, 0, "now", false)).Put("pending", Fn((V _self150, int _argc151, V _a153, V _a154, V _a155, V _a156, V[] _rest152) => {
-return NewObj(2).Put("timers", Get(timers_12, "length")).Put("raf", Get(raf_13, "length")).V;
+return NewObj(2).Put("timers", GetC(timers_12, "length", ref _ic[42])).Put("raf", GetC(raf_13, "length", ref _ic[43])).V;
 return default;
 }, 0, "pending", false)).V);
 return default;

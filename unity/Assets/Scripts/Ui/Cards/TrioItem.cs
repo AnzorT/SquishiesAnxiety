@@ -45,6 +45,12 @@ namespace SquishSquad.Ui.Cards
         /// from recordings, the clip that stands for this stretch ("wait", "fill", "happy", "miss") and when it began
         /// (the card's clock, ms).</summary>
         public string State = "resWait", Clip = "wait";
+        /// <summary>A move the rig plays again each time it's back at idle (the fail card's sob, over and over until the card
+        /// goes, as src/hop/Cards.js SadSquishy), or null.</summary>
+        public string Again;
+        /// <summary>The room drawn round its 0-100 box, above and at the sides / below (x the box; CreatureView's Margin):
+        /// more for a move that reaches further (the sob's arms and gushing tears).</summary>
+        public float MarginTop = 0.25f, MarginSide = 0.25f;
         public double ClipAt;
         /// <summary>The page's moves on the rig this frame (its arms, turn, feet: rive-rig's `ext`).</summary>
         public readonly Dictionary<string, double> Ext = new Dictionary<string, double>();

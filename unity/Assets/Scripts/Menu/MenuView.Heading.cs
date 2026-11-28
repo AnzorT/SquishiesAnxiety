@@ -140,14 +140,14 @@ namespace SquishSquad.Menu
             // the moon: 52 dp, right 9 %, top 8 %; a crescent (a circle masked by another) with its glow
             float m = 52 * dp, pad = 16 * dp;
             int mp = Mathf.CeilToInt(m + 2 * pad);
-            _hhMoonRt = new RenderTexture(mp, mp, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, hideFlags = HideFlags.HideAndDontSave }; _hhMoonRt.Create(); _hhMade.Add(_hhMoonRt);
+            _hhMoonRt = VectorRenderer.Plain(mp, mp, "hh moon"); _hhMade.Add(_hhMoonRt);
             string F(float v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             var moon = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + F(mp) + "\" height=\"" + F(mp) + "\" viewBox=\"" + F(-pad / m * 40) + " " + F(-pad / m * 40) + " " + F(mp / m * 40) + " " + F(mp / m * 40) + "\">"
                 + "<defs><mask id=\"m\"><rect x=\"-20\" y=\"-20\" width=\"80\" height=\"80\" fill=\"#fff\"/><circle cx=\"27\" cy=\"15\" r=\"14\" fill=\"#000\"/></mask>"
                 + "<filter id=\"g\" x=\"-60%\" y=\"-60%\" width=\"220%\" height=\"220%\"><feGaussianBlur stdDeviation=\"" + F(10 / 2f * 40 / 52f) + "\"/></filter></defs>"
                 + "<g filter=\"url(#g)\" opacity=\"0.7\"><circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"#fff6c8\" mask=\"url(#m)\"/></g>"
                 + "<circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"#fff6d8\" mask=\"url(#m)\"/></svg>";
-            using (var vr = new VectorRenderer()) vr.Render(SvgScene.Compile(SvgMarkup.Parse(moon), mp, mp, Affine.Identity, null), _hhMoonRt);
+            using (var vr = new VectorRenderer()) vr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(moon), mp, mp, Affine.Identity, null), _hhMoonRt);
             _hhMoon = RtQuad("hh moon", _world, _hhMoonRt, new Vector2(_w * 0.91f - m - pad, _h * 0.08f - pad), SceneOrder + 5);
         }
 
@@ -177,8 +177,8 @@ namespace SquishSquad.Menu
             // main-menu.js ft('Heading home', 'gold', 34), sized to its text (fitFT), centred 16 px down
             var (svg, w, h) = Lettering("Heading home", 34);
             int pw = Mathf.CeilToInt((w + 40) * k), ph = Mathf.CeilToInt((h + 20) * k);
-            _hhTitleRt = new RenderTexture(pw, ph, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, hideFlags = HideFlags.HideAndDontSave }; _hhTitleRt.Create(); _hhMade.Add(_hhTitleRt);
-            using (var vr = new VectorRenderer()) vr.Render(SvgScene.Compile(SvgMarkup.Parse(svg), w * k, h * k, Affine.Translate(20 * k, 10 * k), null), _hhTitleRt);
+            _hhTitleRt = VectorRenderer.Plain(pw, ph, "hh title"); _hhMade.Add(_hhTitleRt);
+            using (var vr = new VectorRenderer()) vr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(svg), w * k, h * k, Affine.Translate(20 * k, 10 * k), null), _hhTitleRt);
             _hhTitle = RtQuad("hh title", _root, _hhTitleRt, new Vector2(_w / 2 - w * k / 2 - 20 * k, 16 * k - 10 * k), 4000);
             _hhTipStart = _hhTipI = UnityEngine.Random.Range(0, HOME_TIPS.Length);
             ShowTip(_hhTipI);
@@ -193,8 +193,8 @@ namespace SquishSquad.Menu
                 var tx = new TextStyle { Font = "Nunito_800ExtraBold", Size = 12.5f, Color = "#fff6e2", Shadows = new[] { new Shadow("#2a1608", 0, 1.5f, 0) } };
                 float a = UiSvg.BoxWidth("Tip:", em), sp = UiSvg.BoxWidth(" ", tx), b = UiSvg.BoxWidth(HOME_TIPS[i], tx), w = a + sp + b, h = UiSvg.LineBox(tx);
                 var s = new UiSvg(w, h); s.Text("Tip:", 0, 0, em); s.Text(HOME_TIPS[i], a + sp, 0, tx);
-                rt = new RenderTexture(Mathf.CeilToInt((w + 8) * k), Mathf.CeilToInt((h + 8) * k), 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, hideFlags = HideFlags.HideAndDontSave }; rt.Create(); _hhMade.Add(rt);
-                using (var vr = new VectorRenderer()) vr.Render(SvgScene.Compile(SvgMarkup.Parse(s.Markup), w * k, h * k, Affine.Translate(4 * k, 4 * k), null), rt);
+                rt = VectorRenderer.Plain(Mathf.CeilToInt((w + 8) * k), Mathf.CeilToInt((h + 8) * k), "hh tip"); _hhMade.Add(rt);
+                using (var vr = new VectorRenderer()) vr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(s.Markup), w * k, h * k, Affine.Translate(4 * k, 4 * k), null), rt);
                 _hhTipRt[i] = rt;
             }
             if (_hhTip != null) Kill(_hhTip);

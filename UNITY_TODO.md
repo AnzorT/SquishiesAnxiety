@@ -44,7 +44,9 @@ apart from `Haptics.Android.cs`' `Handheld` (missing from that package, not from
 
 1. **The house**: ported (2026-11-26), stages 1-11 of `HOUSE_PORT_PLAN.md`. Left: seeing it in the Editor and on the
    phone (its look against the app, the beach's and the yard games' redraw cost).
-2. **Tutorial**: new players' guided first steps.
+2. ~~**Tutorial**~~: none to port: develop's app dropped its guided tutorial on 2026-11-20 (App.js). Squish Time's
+   one-time gesture hints are all that's left of it, and Unity has them (the old tutorial's x10 coins and hidden hints
+   taken out of Squish Time 2026-11-27).
 3. **The real AdMob ids** (`App/Ads.cs`, the plugin's manifest, as src/firebase/ads.js) before release.
 
 ## Testing and release
@@ -59,6 +61,17 @@ apart from `Haptics.Android.cs`' `Handheld` (missing from that package, not from
   rest the path strings it sets, the string buffers and the scene's shapes. Under ~50 KB would take the compiler
   keeping those point pairs out of the heap (escape analysis in `jsc.mjs`), the next step if the A15 shows GC
   pauses. `NativeRig.LastFrameMs` reports the rig's time in the app; its scripts start on a worker thread at launch.
+  **First step taken (2026-11-26/27):** `jsc.mjs` compiles a function that returns small arrays (`return [x, y]`) to
+  give their elements (`JsFnT` / `Tup`), and calls whose value is only read element by element (`const [a, b] = f()`,
+  `f()[0]`) take them without an array (`Rt.CallT`); arrays of up to three elements keep them inline (`JsArray` _e0-_e2,
+  no `V[]`); a string local only ever added to borrows its buffer from a pool (`JsStrBuf.Local`, given back between
+  frames and after each call into the realm). Bench, look 3, this PC (.NET 8 JIT on .NET 10): Mittens 1.81 ms / 619 KB
+  a frame → 1.60 ms / 482 KB; three creatures 5.37 ms / 2,124 KB → 4.82 ms / 1,622 KB (the tree + compile path). The
+  rest of the point pairs (stored in arrays, passed on) would need real escape analysis.
+  **Measured on the A15 (2026-11-27, `UNITY_LEFT.md` "Speed on the A15"):** the rig isn't what held the frame rate
+  back. Its step takes 3–4 ms on its own thread and reading a creature's frame ~1 ms; the 4 fps were the GPU (MSAA
+  layers, filters over whole targets) and the engine stripping's error storm. One garbage collection every ~2 s in
+  the intro, no pauses seen in the frame times.
 - **Four compiled functions are too big for the JIT to optimize** (found 2026-11-25, when the Editor's first Play
   overflowed its main thread's 1 MB stack): rive-generic.js's closures `b__1236` (~370 KB of IL, a 600 KB frame) and
   `b__68` (341 KB), creatures-v2.js's top level (213 KB) and rive-rig.js's (85 KB), as .NET's JIT prints them

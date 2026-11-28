@@ -342,6 +342,16 @@ namespace SquishSquad.Vector
             {
                 var id = UrlId(value);
                 if (id != null && Ids.TryGetValue(id, out var g) && (g.Tag == "linearGradient" || g.Tag == "radialGradient")) return Gradient(g);
+                // a pattern drawn as a texture (House/PatternTex.cs: data-tex its picture, data-tm user space -> its tile)
+                if (id != null && Ids.TryGetValue(id, out var pn) && pn.Tag == "pattern" && pn["data-tex"] != null && pn["data-tm"] != null)
+                {
+                    var t = pn["data-tm"].Split(' ');
+                    if (t.Length == 6)
+                    {
+                        double T(int i) => double.Parse(t[i], System.Globalization.CultureInfo.InvariantCulture);
+                        return new Paint { Kind = PaintKind.Image, Image = pn["data-tex"], BoundingBoxUnits = false, UserToImage = new Affine(T(0), T(1), T(2), T(3), T(4), T(5)) };
+                    }
+                }
                 // the fallback after the url, if any
                 int e = value.IndexOf(')');
                 var rest = e >= 0 ? value.Substring(e + 1).Trim() : "";

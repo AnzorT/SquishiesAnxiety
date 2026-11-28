@@ -16,6 +16,10 @@ namespace SquishSquad.Creatures
 {
     /// <summary>A rig that may not have drawn since the last frame (CreatureView then keeps its picture).</summary>
     public interface IRigDirty { bool Dirty { get; } }
+    /// <summary>A rig that knows whether it draws next frame too (read ahead only then: NativeRig.FrameEnd).</summary>
+    public interface IRigDirtyAhead { bool DirtyNext { get; } }
+    /// <summary>A rig that can skip its ticks while nothing shows it (CreatureView holds it while its view is hidden).</summary>
+    public interface IRigHold { void Hold(bool on); }
 
     public sealed class RigStage
     {
@@ -75,8 +79,12 @@ namespace SquishSquad.Creatures
             /// <summary>Its rig's 0-100 box onto the play area (dp, y down).</summary>
             public Affine Box;
             public double Opacity, Z;
-            /// <summary>Whether its rig drew this frame (sort.html lets only the moving ones draw).</summary>
+            /// <summary>Whether its rig drew in the last step (it ticked; sort.html lets only the moving ones draw).</summary>
             public bool Drew;
+            /// <summary>It only idles (no move of the page's, its rig in its plain idle): it ticks every other step.</summary>
+            public bool Idle;
+            /// <summary>Its rig was held in the last step (didn't tick: its frame is the one before), or is held in the next.</summary>
+            public bool HeldLast, HeldNext;
             public int Index;
             /// <summary>sort.html's floor shadow (.sh: a 100 x 100 round radial gradient): its box, opacity and z.</summary>
             public bool HasShadow;
@@ -86,11 +94,13 @@ namespace SquishSquad.Creatures
 
         /// <summary>Every squishy now, in the order the page added them.</summary>
         public List<Item> Read() => RigThread.Run(ReadHere);
+        /// <summary>Whether idling squishies tick every other step (stage-host.js read; PerfLab holds=0: every step).</summary>
+        public static bool IdleHolds = true;
         List<Item> ReadHere()
         {
             var o = new List<Item>();
             if (H.IsNullish) return o;
-            if (!(Rt.Invoke(H, "read", Page).O is JsArray a)) return o;
+            if (!(Rt.Invoke(H, "read", Page, IdleHolds).O is JsArray a)) return o;
             for (int i = 0; i < a.Len; i++)
             {
                 if (!(a.At(i).O is JsArray r) || r.Len < 12) continue;
@@ -98,8 +108,10 @@ namespace SquishSquad.Creatures
                 var it = new Item
                 {
                     Id = Rt.ToStr(r.At(0)), Key = Rt.ToStr(r.At(1)), Host = r.At(2),
-                    Box = new Affine(N(3), N(4), N(5), N(6), N(7), N(8)), Opacity = N(9), Z = N(10), Drew = N(11) != 0, Index = i,
+                    Box = new Affine(N(3), N(4), N(5), N(6), N(7), N(8)), Opacity = N(9), Z = N(10), Index = i,
                 };
+                int f = (int)N(11);
+                it.Drew = (f & 1) != 0; it.Idle = (f & 2) != 0; it.HeldLast = (f & 4) != 0; it.HeldNext = (f & 8) != 0;
                 if (r.Len >= 20) { it.HasShadow = true; it.ShadowBox = new Affine(N(12), N(13), N(14), N(15), N(16), N(17)); it.ShadowOpacity = N(18); it.ShadowZ = N(19); }
                 o.Add(it);
             }
@@ -107,12 +119,16 @@ namespace SquishSquad.Creatures
         }
 
         /// <summary>The board's clip (sort.html's doors shutting over the shelves): the band of x kept, dp; null: none.</summary>
-        public (double left, double right)? Clip() => RigThread.Run<(double, double)?>(() =>
+        public (double left, double right)? Clip() => RigThread.Run(ClipHere);
+        (double left, double right)? ClipHere()
         {
             if (H.IsNullish) return null;
             if (!(Rt.Invoke(H, "clip", Page).O is JsArray a) || a.Len < 2) return null;
             return (Rt.ToNum(a.At(0)), Rt.ToNum(a.At(1)));
-        });
+        }
+
+        /// <summary>Read and Clip in one go (each call into the realm is a trip to the rig's thread and back).</summary>
+        public (List<Item> items, (double left, double right)? clip) ReadWithClip() => RigThread.Run(() => (ReadHere(), ClipHere()));
 
         // ---- the arguments as JSON ----
         static void Json(StringBuilder sb, object v)
@@ -160,21 +176,22 @@ namespace SquishSquad.Creatures
     /// it to 0.45); `Dirty` as the stage says it drew.</summary>
     public sealed class StageRig
 #if UNITY_5_3_OR_NEWER
-        : IRigFrames, IRigTree, IRigDirty
+        : IRigFrames, IRigTree, IRigDirty, IRigDirtyAhead
 #else
         : IRigDirty
 #endif
     {
-        readonly V _host; readonly RigTree _tree = new RigTree();
+        readonly V _host; readonly RigTreeRing _trees = new RigTreeRing();
         readonly double _shadowOpacity;   // 0: hidden
         public bool Dirty { get; set; } = true;
+        public bool DirtyNext { get; set; } = true;
         public StageRig(V host, double shadowOpacity) { _host = host; _shadowOpacity = shadowOpacity; }
         public string FrameAt(float s) => RigThread.Run(() => { var svg = Dom.FirstSvg(_host); return svg.IsNullish ? null : Dom.Serialize(svg); });
         public SvgNode TreeAt(float s) => RigThread.Run(() =>
         {
             var svg = Dom.FirstSvg(_host);
             if (svg.IsNullish) return null;
-            var t = _tree.Build(svg);
+            var t = _trees.Next().Build(svg);
             if (t != null) Shadow(t);
             return t;
         });

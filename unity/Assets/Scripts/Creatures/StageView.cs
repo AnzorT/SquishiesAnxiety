@@ -39,9 +39,10 @@ namespace SquishSquad.Creatures
         /// `order` up; returns the next free order.</summary>
         public int Draw(Affine area, int order, bool visible = true)
         {
-            var items = visible ? _stage.Read() : new List<RigStage.Item>();
+            List<RigStage.Item> items; (double left, double right)? clip;
+            if (visible) (items, clip) = _stage.ReadWithClip();
+            else { items = new List<RigStage.Item>(); clip = null; }
             Watch(items);
-            var clip = visible ? _stage.Clip() : null;
             double cl = double.NegativeInfinity, cr = double.PositiveInfinity;
             if (clip != null) { cl = area.Apply(new Vec2(clip.Value.left, 0)).X; cr = area.Apply(new Vec2(clip.Value.right, 0)).X; }
             _seen.Clear(); _draw.Clear();
@@ -85,7 +86,12 @@ namespace SquishSquad.Creatures
                     one.Shadow.Order = order++;
                     continue;
                 }
-                one.Rig.Dirty = it.Drew || one.DrewLast;
+                // drawn when its rig drew (and the frame after, unless it was held since: a page that stops a rig drawing
+                // may do it after the rig's tick in the same step). An idling squishy ticks every other step (stage-host.js:
+                // the idle ones take turns), so it's drawn every other frame, its picture kept between; a move, every frame
+                // (2026-11-27: Squish Hop ran at 35-40 fps on the A15, two of its three squishies only standing)
+                one.Rig.Dirty = it.Drew || (one.DrewLast && !it.HeldLast);
+                one.Rig.DirtyNext = !it.HeldNext;   // (its next frame read ahead only if the next step ticks it)
                 one.DrewLast = it.Drew;
                 one.V.SetOpacity((float)it.Opacity);
                 one.V.Order = order++;
@@ -98,17 +104,24 @@ namespace SquishSquad.Creatures
         // squishy's box moves, each frame's Unity delta, the rig clock's step since the frame before and how far its feet
         // went (dp); one "[HopJump]" line in the log per move, once it has stood still for 12 frames. The box only moves
         // when the rig's clock steps, so a 0 in the middle of a move is a frame that showed the same place twice.
+        // (a frame after a garbage collection is marked "*" in the frame list: the rig allocates a lot per frame, and a
+        // collection of the Editor's big heap is the likeliest long frame)
         static readonly bool Watching = Application.isEditor || Debug.isDebugBuild;
-        sealed class Track { public Vec2 Last; public bool Has; public int Still; public readonly List<(float dt, double step, double moved, double y)> F = new List<(float, double, double, double)>(); }
+        sealed class Track { public Vec2 Last; public bool Has; public int Still; public readonly List<(float dt, double step, double moved, double y, bool gc)> F = new List<(float, double, double, double, bool)>(); }
         readonly Dictionary<string, Track> _tracks = new Dictionary<string, Track>();
         double _clock = -1;
+        int _gcs = -1;
+        bool _said;
         void Watch(List<RigStage.Item> items)
         {
             if (!Watching || items.Count == 0) return;
             double now;
-            try { now = RigThread.Run(() => Rt.ToNum(Rt.Invoke(Rt.G("performance"), "now"))); } catch (Exception) { return; }
+            try { now = RigThread.Run(() => Rt.ToNum(Rt.Invoke(Rt.G("performance"), "now"))); }
+            catch (Exception e) { if (!_said) { _said = true; Debug.LogWarning("[HopJump] can't read the rig's clock: " + e.Message); } return; }
+            if (!_said) { _said = true; Debug.Log("[HopJump] watching the stage's moves"); }
             double step = _clock < 0 ? 0 : now - _clock; _clock = now;
             float dt = Time.unscaledDeltaTime * 1000;
+            int gcs = GC.CollectionCount(0); bool gc = _gcs >= 0 && gcs != _gcs; _gcs = gcs;
             foreach (var it in items)
             {
                 if (string.IsNullOrEmpty(it.Id)) continue;
@@ -116,31 +129,32 @@ namespace SquishSquad.Creatures
                 if (!_tracks.TryGetValue(it.Id, out var t)) _tracks[it.Id] = t = new Track();
                 double moved = t.Has ? Math.Sqrt((feet.X - t.Last.X) * (feet.X - t.Last.X) + (feet.Y - t.Last.Y) * (feet.Y - t.Last.Y)) : 0;
                 t.Last = feet; t.Has = true;
-                if (moved > 0.25 && it.Opacity > 0.05) { t.Still = 0; t.F.Add((dt, step, moved, feet.Y)); }
+                if (moved > 0.25 && it.Opacity > 0.05) { t.Still = 0; t.F.Add((dt, step, moved, feet.Y, gc)); }
                 else if (t.F.Count > 0)
                 {
-                    t.F.Add((dt, step, moved, feet.Y));
+                    t.F.Add((dt, step, moved, feet.Y, gc));
                     if (++t.Still >= 12) { Report(it.Id, it.Key, t.F, t.F.Count - t.Still); t.F.Clear(); t.Still = 0; }
                 }
             }
         }
-        static void Report(string id, string key, List<(float dt, double step, double moved, double y)> f, int n)
+        static void Report(string id, string key, List<(float dt, double step, double moved, double y, bool gc)> f, int n)
         {
             if (n < 3) return;
             var dts = new List<float>(); double ms = 0, y0 = f[0].y - f[0].moved, top = 0;
             for (int i = 0; i < n; i++) { dts.Add(f[i].dt); ms += f[i].dt; top = Math.Min(top, f[i].y - y0); }
             dts.Sort(); float med = dts[n / 2];
-            int slow = 0, noStep = 0, bigStep = 0; float worst = 0;
+            int slow = 0, slowGc = 0, gcs = 0, noStep = 0, bigStep = 0; float worst = 0;
             for (int i = 0; i < n; i++)
             {
-                if (f[i].dt > med * 1.5f) slow++;
+                if (f[i].gc) gcs++;
+                if (f[i].dt > med * 1.5f) { slow++; if (f[i].gc) slowGc++; }
                 if (f[i].dt > worst) worst = f[i].dt;
                 if (i > 0 && i < n - 1 && f[i].moved <= 0.25) noStep++;
                 if (f[i].step > 1.5 * med + 2) bigStep++;
             }
             var sb = new System.Text.StringBuilder();
-            sb.Append($"[HopJump] {id} {key}: {n} frames in {ms:0} ms (median frame {med:0.0} ms, worst {worst:0}; {slow} slow frames, {noStep} frames showing the same place twice, {bigStep} rig steps over 1.5 frames); went up {-top:0} dp");
-            sb.Append(" | frame ms:"); for (int i = 0; i < n; i++) sb.Append(' ').Append(f[i].dt.ToString("0"));
+            sb.Append($"[HopJump] {id} {key}: {n} frames in {ms:0} ms (median frame {med:0.0} ms, worst {worst:0}; {slow} slow frames, {slowGc} of them with a GC, {gcs} GCs; {noStep} frames showing the same place twice, {bigStep} rig steps over 1.5 frames); went up {-top:0} dp");
+            sb.Append(" | frame ms:"); for (int i = 0; i < n; i++) { sb.Append(' ').Append(f[i].dt.ToString("0")); if (f[i].gc) sb.Append('*'); }
             sb.Append(" | rig step ms:"); for (int i = 0; i < n; i++) sb.Append(' ').Append(f[i].step.ToString("0"));
             sb.Append(" | moved dp:"); for (int i = 0; i < n; i++) sb.Append(' ').Append(f[i].moved.ToString("0.0"));
             Debug.Log(sb.ToString());

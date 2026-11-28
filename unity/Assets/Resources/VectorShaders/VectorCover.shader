@@ -13,7 +13,8 @@ Shader "Hidden/SquishSquad/VectorCover"
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" }
         Cull Off ZWrite Off ZTest Always
         Blend One [_DstBlend]
-        Stencil { Ref 0 Comp NotEqual Pass Zero }
+        // (only the winding's low 5 bits: the high 3 are the clip level, VectorStencil.shader, and stay)
+        Stencil { Ref 0 ReadMask 31 WriteMask 31 Comp NotEqual Pass Zero }
         Pass
         {
             CGPROGRAM

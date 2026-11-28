@@ -62,6 +62,7 @@ namespace SquishSquad.Games.Yard.View
             _cam.orthographic = true; _cam.orthographicSize = _h / 2f; _cam.depth = 20;
             _cam.clearFlags = CameraClearFlags.SolidColor; _cam.backgroundColor = new Color32(0x6b, 0x44, 0x26, 0xff);
             _cam.nearClipPlane = -10; _cam.farClipPlane = 10;
+            _cam.allowHDR = false; _cam.allowMSAA = false;   // (as the menu's: no float or multisampled screen to draw into and copy out)
             transform.localPosition = new Vector3(Off + _w / 2f, -_h / 2f, -5f);
             _root = new GameObject("yard world").transform; _root.SetParent(transform.parent, false); _root.localPosition = new Vector3(Off, 0, 0);
             _au = gameObject.AddComponent<AudioSource>(); _au.playOnAwake = false;
@@ -134,10 +135,10 @@ namespace SquishSquad.Games.Yard.View
         // a rig a game mounted (its host's <svg> on the stand-in), for CreatureView
         sealed class HostRig : IRigFrames, IRigTree
         {
-            readonly V _host; readonly RigTree _tree = new RigTree();
+            readonly V _host; readonly RigTreeRing _trees = new RigTreeRing();
             public HostRig(V host) { _host = host; }
             public string FrameAt(float s) => RigThread.Run(() => { var svg = Dom.FirstSvg(_host); return svg.IsNullish ? null : Dom.Serialize(svg); });
-            public SvgNode TreeAt(float s) => RigThread.Run(() => { var svg = Dom.FirstSvg(_host); return svg.IsNullish ? null : _tree.Build(svg); });
+            public SvgNode TreeAt(float s) => RigThread.Run(() => { var svg = Dom.FirstSvg(_host); return svg.IsNullish ? null : _trees.Next().Build(svg); });
             public void Play(string move) { }
         }
 

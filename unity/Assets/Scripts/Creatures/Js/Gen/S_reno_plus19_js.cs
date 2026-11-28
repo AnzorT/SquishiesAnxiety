@@ -12,6 +12,8 @@ namespace SquishSquad.Creatures.Js.Gen
         static readonly System.Text.RegularExpressions.Regex RX3 = JsRegExp.Compile("&", "g");
         static readonly System.Text.RegularExpressions.Regex RX4 = JsRegExp.Compile("stroke=\"#bdb3a0\"", "");
         static readonly System.Text.RegularExpressions.Regex RX5 = JsRegExp.Compile("fill=\"[^\"]*\"", "g");
+
+        static readonly IC[] _ic = new IC[197];
         public static void Run()
         {
 Call(Named(boot_706 => Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
@@ -128,7 +130,7 @@ i_103++;
 }
 }
 s_87.S("<rect width=\"80\" height=\"22\" fill=\"url(#lpy)\"/>");
-Invoke(Arr(((V)(0D)), ((V)(26.67)), ((V)(53.33)), ((V)(80D))), "forEach", Fn((V _arrowThis114, int _argc107, V x_113, V _a110, V _a111, V _a112, V[] _rest108) => {
+InvokeC(Arr(((V)(0D)), ((V)(26.67)), ((V)(53.33)), ((V)(80D))), "forEach", ref _ic[0], Fn((V _arrowThis114, int _argc107, V x_113, V _a110, V _a111, V _a112, V[] _rest108) => {
 return ((V)(s_87.S(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, x_113)), " 0V56\" stroke=\"#b3a482\" stroke-width=\"0.14\" opacity=\"0.65\"/><path d=\"M", ToStr(Call(f1_19, V.Undef, Add(x_113, ((V)(0.18))))), " 0V56\" stroke=\"#ffffff\" stroke-width=\"0.12\" opacity=\"0.45\"/>")).Str));
 }, 1, "", true));
 s_87.S("<path d=\"M53.33 0V8.5L52.7 0Z\" fill=\"#000000\" opacity=\"0.18\" filter=\"url(#wb1)\"/><path d=\"M53.33 0V8Q54.3 4.6 55.6 0Z\" fill=\"#f7f0de\" stroke=\"#b3a482\" stroke-width=\"0.12\"/><path d=\"M53.6 0.6Q54.2 3.4 53.5 6.4\" stroke=\"#d8cba8\" stroke-width=\"0.14\" fill=\"none\"/>");
@@ -136,7 +138,7 @@ stain_89 = Fn((V _arrowThis125, int _argc115, V cx_121, V w_122, V h_123, V sd_1
 V Q_126 = default;
 JsStrBuf d_127 = null;
 Q_126 = Call(rng_23, V.Undef, sd_124);
-d_127 = new JsStrBuf(string.Concat("M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(cx_121) - (ToNum(w_122) / 2D)))))), " 0"));
+d_127 = JsStrBuf.Local(string.Concat("M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(cx_121) - (ToNum(w_122) / 2D)))))), " 0"));
 {
 double i_128 = 0;
 i_128 = 1D;
@@ -151,7 +153,7 @@ i_128++;
 return ((V)(string.Concat(d_127.Str, string.Concat("L", ToStr(Call(f1_19, V.Undef, Add(cx_121, ((V)((ToNum(w_122) / 2D)))))), " 0Z"))));
 return default;
 }, 4, "", true);
-Invoke(Arr(Arr(((V)(16D)), ((V)(15D)), ((V)(14D)), ((V)("st1"))), Arr(((V)(65D)), ((V)(9D)), ((V)(8D)), ((V)("st2")))), "forEach", Fn((V _arrowThis146, int _argc131, V _a133, V _a134, V _a135, V _a136, V[] _rest132) => {
+InvokeC(Arr(Arr(((V)(16D)), ((V)(15D)), ((V)(14D)), ((V)("st1"))), Arr(((V)(65D)), ((V)(9D)), ((V)(8D)), ((V)("st2")))), "forEach", ref _ic[1], Fn((V _arrowThis146, int _argc131, V _a133, V _a134, V _a135, V _a136, V[] _rest132) => {
 V d1_147 = default;
 V d2_148 = default;
 V cx_139 = default;
@@ -174,7 +176,7 @@ s_87.S(string.Concat("<path d=\"", ToStr(d1_147), "\" fill=\"#c4a670\" opacity=\
 return default;
 }, 1, "", true));
 s_87.S("<path d=\"M31.2 22.6L32.6 21.4L34.4 22L35.2 23.8L33.8 25.2L31.8 24.6Z\" fill=\"#c9c2b2\"/><path d=\"M31.2 22.6L32.6 21.4L34.4 22L35.2 23.8L33.8 25.2L31.8 24.6Z\" fill=\"none\" stroke=\"#f7f0de\" stroke-width=\"0.22\"/><path d=\"M32.2 23.6l1.2 0.3\" stroke=\"#aaa294\" stroke-width=\"0.12\"/>");
-Invoke(Arr(Arr(((V)(40.5)), ((V)(15.2))), Arr(((V)(12.2)), ((V)(30.4))), Arr(((V)(45.6)), ((V)(15.4)))), "forEach", Fn((V _arrowThis160, int _argc149, V _a151, V _a152, V _a153, V _a154, V[] _rest150) => {
+InvokeC(Arr(Arr(((V)(40.5)), ((V)(15.2))), Arr(((V)(12.2)), ((V)(30.4))), Arr(((V)(45.6)), ((V)(15.4)))), "forEach", ref _ic[2], Fn((V _arrowThis160, int _argc149, V _a151, V _a152, V _a153, V _a154, V[] _rest150) => {
 V x_157 = default;
 V y_159 = default;
 { V _t155 = ListOf(_a151);
@@ -196,7 +198,7 @@ JsStrBuf s_169 = null;
 V sup_170 = default;
 if (_self161.IsNullish) _self161 = GlobalV;
 R_168 = Call(rng_23, V.Undef, ((V)("sg19")));
-s_169 = new JsStrBuf(JsStrBuf.Begin().S("<rect width=\"80\" height=\"56\" fill=\"#9caf8b\"/>").V(Call(blot_30, V.Undef, ((V)("sg19")), ((V)(30D)), Arr(((V)("#a7b996")), ((V)("#90a381")), ((V)("#a1b391"))), ((V)(0.32)), ((V)(3.4)))).End());
+s_169 = JsStrBuf.Local(JsStrBuf.Begin().S("<rect width=\"80\" height=\"56\" fill=\"#9caf8b\"/>").V(Call(blot_30, V.Undef, ((V)("sg19")), ((V)(30D)), Arr(((V)("#a7b996")), ((V)("#90a381")), ((V)("#a1b391"))), ((V)(0.32)), ((V)(3.4)))).End());
 {
 double i_171 = 0;
 i_171 = 0D;
@@ -230,7 +232,7 @@ CR_182 = 31.2;
 y0_183 = (CR_182 + 2.8);
 y1_184 = (ToNum(BB_32) - 2.2);
 sup_185 = ((V)(JsStrBuf.Begin().S(string.Concat("<rect width=\"80\" height=\"56\" fill=\"", ToStr(UP_180), "\"/>")).V(Call(blot_30, V.Undef, ((V)("wn19")), ((V)(26D)), Arr(((V)("#f4ead2")), ((V)("#e5d8b8")), ((V)("#ebdfc2"))), ((V)(0.3)), ((V)(3D)))).End()));
-s_186 = new JsStrBuf(JsStrBuf.Begin().V(sup_185).S(string.Concat("<rect y=\"", NumStr(CR_182), "\" width=\"80\" height=\"", NumStr((56D - CR_182)), "\" fill=\"", ToStr(PN_181), "\"/>")).End());
+s_186 = JsStrBuf.Local(JsStrBuf.Begin().V(sup_185).S(string.Concat("<rect y=\"", NumStr(CR_182), "\" width=\"80\" height=\"", NumStr((56D - CR_182)), "\" fill=\"", ToStr(PN_181), "\"/>")).End());
 {
 double i_187 = 0;
 i_187 = 0D;
@@ -262,10 +264,10 @@ V Q_205 = default;
 if (_self192.IsNullish) _self192 = GlobalV;
 R_199 = Call(rng_23, V.Undef, ((V)("hb19")));
 PC_200 = Arr(((V)("#b98a58")), ((V)("#a87a4a")), ((V)("#c69866")), ((V)("#9c6f42")), ((V)("#b48252")), ((V)("#cfa574")));
-ds_201 = Invoke(PC_200, "map", Fn((V _arrowThis212, int _argc206, V _a208, V _a209, V _a210, V _a211, V[] _rest207) => {
+ds_201 = InvokeC(PC_200, "map", ref _ic[3], Fn((V _arrowThis212, int _argc206, V _a208, V _a209, V _a210, V _a211, V[] _rest207) => {
 return ((V)(""));
 }, 0, "", true));
-gr_202 = new JsStrBuf("");
+gr_202 = JsStrBuf.Local("");
 {
 double c_213 = 0;
 c_213 = 0D;
@@ -291,14 +293,14 @@ r_215++;
 c_213++;
 }
 }
-s_203 = ((V)(JsStrBuf.Begin().S("<rect width=\"80\" height=\"56\" fill=\"#3a2414\"/>").V(Invoke(Invoke(ds_201, "map", Fn((V _arrowThis228, int _argc220, V d_226, V i_227, V _a224, V _a225, V[] _rest221) => {
+s_203 = ((V)(JsStrBuf.Begin().S("<rect width=\"80\" height=\"56\" fill=\"#3a2414\"/>").V(InvokeC(InvokeC(ds_201, "map", ref _ic[4], Fn((V _arrowThis228, int _argc220, V d_226, V i_227, V _a224, V _a225, V[] _rest221) => {
 return ((V)(string.Concat("<path d=\"", ToStr(d_226), "\" fill=\"", ToStr(GetK(PC_200, i_227)), "\" stroke=\"#4a2c16\" stroke-width=\"0.16\" stroke-opacity=\"0.75\"/>")));
-}, 2, "", true)), "join", ((V)("")))).S(string.Concat("<path d=\"", gr_202.Str, "\" stroke=\"#6a4224\" stroke-width=\"0.12\" opacity=\"0.32\" fill=\"none\"/>")).V(Invoke(Call(rep_21, V.Undef, ((V)(10D)), Fn((V _arrowThis236, int _argc229, V c_235, V _a232, V _a233, V _a234, V[] _rest230) => {
+}, 2, "", true)), "join", ref _ic[5], ((V)("")))).S(string.Concat("<path d=\"", gr_202.Str, "\" stroke=\"#6a4224\" stroke-width=\"0.12\" opacity=\"0.32\" fill=\"none\"/>")).V(InvokeC(Call(rep_21, V.Undef, ((V)(10D)), Fn((V _arrowThis236, int _argc229, V c_235, V _a232, V _a233, V _a234, V[] _rest230) => {
 return ((V)(string.Concat("<path d=\"M", NumStr(((ToNum(c_235) * 8D) + 4D)), " 0V56\" stroke=\"#2a1608\" stroke-width=\"0.14\" opacity=\"0.35\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S("<rect width=\"80\" height=\"56\" fill=\"url(#hbg)\"/>").V(Call(blot_30, V.Undef, ((V)("hb19")), ((V)(18D)), Arr(((V)("#ffe0b0")), ((V)("#5a3418"))), ((V)(0.12)), ((V)(5D)))).End()));
-m_204 = new JsStrBuf(JsStrBuf.Begin().S("<rect width=\"80\" height=\"56\" fill=\"#dcd3c3\"/>").V(Call(blot_30, V.Undef, ((V)("lw19")), ((V)(26D)), Arr(((V)("#e9e2d6")), ((V)("#cbc0ad")), ((V)("#d6ccbb")), ((V)("#ece6db"))), ((V)(0.55)), ((V)(6D)))).End());
+}, 1, "", true)), "join", ref _ic[6], ((V)("")))).S("<rect width=\"80\" height=\"56\" fill=\"url(#hbg)\"/>").V(Call(blot_30, V.Undef, ((V)("hb19")), ((V)(18D)), Arr(((V)("#ffe0b0")), ((V)("#5a3418"))), ((V)(0.12)), ((V)(5D)))).End()));
+m_204 = JsStrBuf.Local(JsStrBuf.Begin().S("<rect width=\"80\" height=\"56\" fill=\"#dcd3c3\"/>").V(Call(blot_30, V.Undef, ((V)("lw19")), ((V)(26D)), Arr(((V)("#e9e2d6")), ((V)("#cbc0ad")), ((V)("#d6ccbb")), ((V)("#ece6db"))), ((V)(0.55)), ((V)(6D)))).End());
 Q_205 = Call(rng_23, V.Undef, ((V)("lwb")));
-m_204.S("<g filter=\"url(#wb1)\">").V(Invoke(Call(rep_21, V.Undef, ((V)(26D)), Fn((V _arrowThis243, int _argc237, V _a239, V _a240, V _a241, V _a242, V[] _rest238) => {
+m_204.S("<g filter=\"url(#wb1)\">").V(InvokeC(Call(rep_21, V.Undef, ((V)(26D)), Fn((V _arrowThis243, int _argc237, V _a239, V _a240, V _a241, V _a242, V[] _rest238) => {
 double x_244 = 0;
 double y_245 = 0;
 double l_246 = 0;
@@ -309,7 +311,7 @@ l_246 = (4D + (ToNum(Call(Q_205, V.Undef)) * 8D));
 b_247 = ((ToNum(Call(Q_205, V.Undef)) - 0.5) * 4D);
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)(x_244)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(y_245)))), "q", ToStr(Call(f1_19, V.Undef, ((V)((l_246 / 2D))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(b_247)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(l_246)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(((ToNum(Call(Q_205, V.Undef)) - 0.5) * 2D))))), "\" stroke=\"", (LtN(Call(Q_205, V.Undef), 0.5) ? "#f2ede4" : "#c2b6a2"), "\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.8 + (ToNum(Call(Q_205, V.Undef)) * 1.2)))))), "\" stroke-linecap=\"round\" fill=\"none\" opacity=\"0.4\"/>")));
 return default;
-}, 0, "", true)), "join", ((V)("")))).S("</g>");
+}, 0, "", true)), "join", ref _ic[7], ((V)("")))).S("</g>");
 return NewObj(5).Put("mat", s_203).Put("smat", ((V)(m_204.Str))).Put("defs", ((V)("<linearGradient id=\"hbg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.1\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#000000\" stop-opacity=\"0.1\"/></linearGradient>"))).Put("board", ((V)("#3d2a1c"))).Put("ro", NewObj(3).Put("top", ((V)(0.05))).Put("ao", ((V)(0.12))).Put("board", ((V)(string.Concat("<rect y=\"", ToStr(BB_32), "\" width=\"80\" height=\"0.35\" fill=\"#1a110a\"/>")))).V).V;
 return default;
 }, 0, "sHerr", false);
@@ -329,23 +331,23 @@ V p3_273 = default;
 p2_271 = (_argc261 > 4 ? _rest262[0] : V.Undef);
 c_272 = (_argc261 > 5 ? _rest262[1] : V.Undef);
 p3_273 = (_argc261 > 6 ? _rest262[2] : V.Undef);
-return ((V)(JsStrBuf.Begin().S("M").V(Invoke(Call(rep_21, V.Undef, ((V)(30D)), Fn((V _arrowThis282, int _argc275, V j_281, V _a278, V _a279, V _a280, V[] _rest276) => {
+return ((V)(JsStrBuf.Begin().S("M").V(InvokeC(Call(rep_21, V.Undef, ((V)(30D)), Fn((V _arrowThis282, int _argc275, V j_281, V _a278, V _a279, V _a280, V[] _rest276) => {
 double y_283 = 0;
 y_283 = ((-2D) + (ToNum(j_281) * 2D));
 return ((V)(JsStrBuf.Begin().V(Call(f1_19, V.Undef, Add(Add(Add(x0_267, ((V)((ToNum(a_268) * FdLibm.Sin(ToNum(Add(((V)((((2D * PI_14) * y_283) / 56D))), p1_269))))))), ((V)((ToNum(b_270) * FdLibm.Sin(ToNum(Add(((V)((((4D * PI_14) * y_283) / 56D))), p2_271))))))), ((V)((ToNum(c_272) * FdLibm.Sin(ToNum(Add(((V)((((6D * PI_14) * y_283) / 56D))), p3_273))))))))).S(" ").N(y_283).End()));
 return default;
-}, 1, "", true)), "join", ((V)("L")))).End()));
+}, 1, "", true)), "join", ref _ic[8], ((V)("L")))).End()));
 }, 7, "", true);
-v_257 = new JsStrBuf(JsStrBuf.Begin().S("<g filter=\"url(#wb2)\">").V(Invoke(Invoke(Arr(Arr(((V)(12D)), ((V)(6D)), ((V)(0.4)), ((V)(3D)), ((V)(1.2)), ((V)(1D)), ((V)(2D))), Arr(((V)(28D)), ((V)(5D)), ((V)(2.4)), ((V)(2D)), ((V)(0.3)), ((V)(1.2)), ((V)(1D)))), "map", Fn((V _arrowThis291, int _argc284, V p_290, V _a287, V _a288, V _a289, V[] _rest285) => {
+v_257 = JsStrBuf.Local(JsStrBuf.Begin().S("<g filter=\"url(#wb2)\">").V(InvokeC(InvokeC(Arr(Arr(((V)(12D)), ((V)(6D)), ((V)(0.4)), ((V)(3D)), ((V)(1.2)), ((V)(1D)), ((V)(2D))), Arr(((V)(28D)), ((V)(5D)), ((V)(2.4)), ((V)(2D)), ((V)(0.3)), ((V)(1.2)), ((V)(1D)))), "map", ref _ic[9], Fn((V _arrowThis291, int _argc284, V p_290, V _a287, V _a288, V _a289, V[] _rest285) => {
 return ((V)(string.Concat("<path d=\"", ToStr(CallSpread(wav_256, V.Undef, new ArrBuilder().Spread(p_290).V)), "\" stroke=\"#c9c4bc\" stroke-width=\"3.4\" fill=\"none\" opacity=\"0.18\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S("</g>").End());
+}, 1, "", true)), "join", ref _ic[10], ((V)("")))).S("</g>").End());
 main_258 = Arr(Arr(((V)(10D)), ((V)(7D)), ((V)(0.3)), ((V)(3D)), ((V)(1.1)), ((V)(1.2)), ((V)(2.2))), Arr(((V)(24D)), ((V)(6D)), ((V)(2.2)), ((V)(2.4)), ((V)(0.4)), ((V)(1.4)), ((V)(1D))), Arr(((V)(33D)), ((V)(3D)), ((V)(4D)), ((V)(1.6)), ((V)(2D)), ((V)(0.8)), ((V)(0.2))));
-v_257.S("<g filter=\"url(#wb1)\">").V(Invoke(Invoke(main_258, "map", Fn((V _arrowThis299, int _argc292, V p_298, V _a295, V _a296, V _a297, V[] _rest293) => {
+v_257.S("<g filter=\"url(#wb1)\">").V(InvokeC(InvokeC(main_258, "map", ref _ic[11], Fn((V _arrowThis299, int _argc292, V p_298, V _a295, V _a296, V _a297, V[] _rest293) => {
 return ((V)(string.Concat("<path d=\"", ToStr(CallSpread(wav_256, V.Undef, new ArrBuilder().Spread(p_298).V)), "\" stroke=\"#b4aea4\" stroke-width=\"1\" fill=\"none\" opacity=\"0.28\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S("</g>").V(Invoke(Invoke(main_258, "map", Fn((V _arrowThis307, int _argc300, V p_306, V _a303, V _a304, V _a305, V[] _rest301) => {
+}, 1, "", true)), "join", ref _ic[12], ((V)("")))).S("</g>").V(InvokeC(InvokeC(main_258, "map", ref _ic[13], Fn((V _arrowThis307, int _argc300, V p_306, V _a303, V _a304, V _a305, V[] _rest301) => {
 return ((V)(string.Concat("<path d=\"", ToStr(CallSpread(wav_256, V.Undef, new ArrBuilder().Spread(p_306).V)), "\" stroke=\"#9a948a\" stroke-width=\"0.3\" fill=\"none\" opacity=\"0.6\"/>")));
-}, 1, "", true)), "join", ((V)(""))));
-v_257.V(Invoke(Call(rep_21, V.Undef, ((V)(7D)), Fn((V _arrowThis314, int _argc308, V _a310, V _a311, V _a312, V _a313, V[] _rest309) => {
+}, 1, "", true)), "join", ref _ic[14], ((V)(""))));
+v_257.V(InvokeC(Call(rep_21, V.Undef, ((V)(7D)), Fn((V _arrowThis314, int _argc308, V _a310, V _a311, V _a312, V _a313, V[] _rest309) => {
 double x_315 = 0;
 double y_316 = 0;
 double l_317 = 0;
@@ -356,16 +358,16 @@ l_317 = (3D + (ToNum(Call(R_255, V.Undef)) * 6D));
 a_318 = ((ToNum(Call(R_255, V.Undef)) - 0.5) * 2.4);
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)(x_315)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(y_316)))), "q", ToStr(Call(f1_19, V.Undef, ((V)((l_317 * 0.4))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((l_317 * 0.5))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((l_317 * FdLibm.Sin(a_318)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(l_317)))), "\" stroke=\"#a8a297\" stroke-width=\"0.18\" fill=\"none\" opacity=\"0.6\"/>")));
 return default;
-}, 0, "", true)), "join", ((V)(""))));
-v_257.V(Invoke(Call(rep_21, V.Undef, ((V)(4D)), Fn((V _arrowThis325, int _argc319, V _a321, V _a322, V _a323, V _a324, V[] _rest320) => {
+}, 0, "", true)), "join", ref _ic[15], ((V)(""))));
+v_257.V(InvokeC(Call(rep_21, V.Undef, ((V)(4D)), Fn((V _arrowThis325, int _argc319, V _a321, V _a322, V _a323, V _a324, V[] _rest320) => {
 return ((V)(string.Concat("<path d=\"", ToStr(Call(wav_256, V.Undef, ((V)((4D + (ToNum(Call(R_255, V.Undef)) * 32D)))), ((V)((2D + (ToNum(Call(R_255, V.Undef)) * 4D)))), ((V)((ToNum(Call(R_255, V.Undef)) * 6D))), Add(((V)(1D)), Call(R_255, V.Undef)), ((V)((ToNum(Call(R_255, V.Undef)) * 6D))), ((V)(0.5)), ((V)((ToNum(Call(R_255, V.Undef)) * 6D))))), "\" stroke=\"#d8cfa8\" stroke-width=\"0.12\" fill=\"none\" opacity=\"0.7\"/>")));
-}, 0, "", true)), "join", ((V)(""))));
+}, 0, "", true)), "join", ref _ic[16], ((V)(""))));
 slab_259 = ((V)(string.Concat("<g clip-path=\"url(#mvc)\">", v_257.Str, "</g>")));
-s_260 = new JsStrBuf(JsStrBuf.Begin().S("<rect width=\"80\" height=\"56\" fill=\"#f2f0ec\"/>").V(Call(blot_30, V.Undef, ((V)("mv19")), ((V)(26D)), Arr(((V)("#f7f5f1")), ((V)("#e6e2dc")), ((V)("#eeebe6"))), ((V)(0.35)), ((V)(4D)))).End());
+s_260 = JsStrBuf.Local(JsStrBuf.Begin().S("<rect width=\"80\" height=\"56\" fill=\"#f2f0ec\"/>").V(Call(blot_30, V.Undef, ((V)("mv19")), ((V)(26D)), Arr(((V)("#f7f5f1")), ((V)("#e6e2dc")), ((V)("#eeebe6"))), ((V)(0.35)), ((V)(4D)))).End());
 s_260.S("<rect x=\"0\" width=\"80\" height=\"56\" fill=\"url(#mvr)\"/>");
-s_260.V(Invoke(Invoke(Arr(((V)(0D)), ((V)(40D)), ((V)(80D))), "map", Fn((V _arrowThis333, int _argc326, V x_332, V _a329, V _a330, V _a331, V[] _rest327) => {
+s_260.V(InvokeC(InvokeC(Arr(((V)(0D)), ((V)(40D)), ((V)(80D))), "map", ref _ic[17], Fn((V _arrowThis333, int _argc326, V x_332, V _a329, V _a330, V _a331, V[] _rest327) => {
 return ((V)(string.Concat("<rect x=\"", NumStr((ToNum(x_332) - 0.38)), "\" width=\"0.76\" height=\"56\" fill=\"url(#mvb)\"/><rect x=\"", NumStr((ToNum(x_332) - 0.12)), "\" width=\"0.18\" height=\"56\" fill=\"#fff6d0\" opacity=\"0.8\"/>")));
-}, 1, "", true)), "join", ((V)(""))));
+}, 1, "", true)), "join", ref _ic[18], ((V)(""))));
 return NewObj(4).Put("mat", ((V)(s_260.Str))).Put("defs", ((V)(string.Concat("<clipPath id=\"mvc\"><rect width=\"40\" height=\"56\"/></clipPath><linearGradient id=\"mvb\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#8a6420\"/><stop offset=\"0.5\" stop-color=\"#f2d58a\"/><stop offset=\"1\" stop-color=\"#9a7228\"/></linearGradient>", "<linearGradient id=\"mvr\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0.2\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.3\" stop-color=\"#ffffff\" stop-opacity=\"0.16\"/><stop offset=\"0.36\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.7\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.76\" stop-color=\"#ffffff\" stop-opacity=\"0.12\"/><stop offset=\"0.8\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient>", "<linearGradient id=\"mvs\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.38\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient>")))).Put("board", ((V)("#b48a42"))).Put("ro", NewObj(3).Put("top", ((V)(0.05))).Put("ao", ((V)(0.1))).Put("board", ((V)(string.Concat("<rect y=\"", ToStr(BB_32), "\" width=\"80\" height=\"0.5\" fill=\"#f2d58a\"/><rect y=\"", ToStr(Call(f1_19, V.Undef, Add(BB_32, ((V)(0.9))))), "\" width=\"80\" height=\"0.25\" fill=\"#fff0b8\" opacity=\"0.6\"/>")))).V).V;
 return default;
 }, 0, "sMarb", false);
@@ -378,25 +380,25 @@ JsStrBuf bl_345 = null;
 if (_self334.IsNullish) _self334 = GlobalV;
 FC_341 = ((V)("#e7ddc6"));
 R_342 = Call(rng_23, V.Undef, ((V)("w12")));
-s_343 = new JsStrBuf(string.Concat("<defs>", ToStr(WDEF_60), "<linearGradient id=\"k\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#aebfca\"/><stop offset=\"1\" stop-color=\"#e3e8e2\"/></linearGradient><clipPath id=\"gc\"><rect x=\"-34.5\" y=\"9.5\" width=\"69\" height=\"51\"/></clipPath></defs>"));
+s_343 = JsStrBuf.Local(string.Concat("<defs>", ToStr(WDEF_60), "<linearGradient id=\"k\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#aebfca\"/><stop offset=\"1\" stop-color=\"#e3e8e2\"/></linearGradient><clipPath id=\"gc\"><rect x=\"-34.5\" y=\"9.5\" width=\"69\" height=\"51\"/></clipPath></defs>"));
 s_343.S("<rect x=\"-43\" y=\"3\" width=\"88\" height=\"67\" fill=\"#000000\" opacity=\"0.2\" filter=\"url(#b2)\"/>").V(Call(ring_62, V.Undef, ((V)((-44D))), ((V)(1D)), ((V)(44D)), ((V)(66D)), ((V)(5D)), FC_341, ((V)(1.2)))).V(Call(reveal_63, V.Undef, ((V)((-39D))), ((V)(6D)), ((V)(39D)), ((V)(66D)), ((V)(2D)), ((V)("#cfc5ae"))));
-sc_344 = new JsStrBuf(JsStrBuf.Begin().S("<rect x=\"-35\" y=\"8\" width=\"70\" height=\"54\" fill=\"url(#k)\"/>").V(Call(drift_66, V.Undef, Add(Call(cloud_65, V.Undef, ((V)((-20D))), ((V)(18D)), ((V)(1.2)), ((V)("#eef1f2"))), Call(cloud_65, V.Undef, ((V)(14D)), ((V)(14D)), ((V)(0.9)), ((V)("#e6eaec")))), ((V)(70D)), ((V)(46D)))).End());
-sc_344.S("<path d=\"M-35 44L-26 38L-17 44V40H-8V44L2 36L12 44V39H20V44H35V62H-35Z\" fill=\"#8e99a5\"/><path d=\"M-35 50L-22 46L-12 50L0 47L14 51L35 48V62H-35Z\" fill=\"#7a8592\"/>").V(Invoke(Call(rep_21, V.Undef, ((V)(6D)), Fn((V _arrowThis353, int _argc346, V i_352, V _a349, V _a350, V _a351, V[] _rest347) => {
+sc_344 = JsStrBuf.Local(JsStrBuf.Begin().S("<rect x=\"-35\" y=\"8\" width=\"70\" height=\"54\" fill=\"url(#k)\"/>").V(Call(drift_66, V.Undef, Add(Call(cloud_65, V.Undef, ((V)((-20D))), ((V)(18D)), ((V)(1.2)), ((V)("#eef1f2"))), Call(cloud_65, V.Undef, ((V)(14D)), ((V)(14D)), ((V)(0.9)), ((V)("#e6eaec")))), ((V)(70D)), ((V)(46D)))).End());
+sc_344.S("<path d=\"M-35 44L-26 38L-17 44V40H-8V44L2 36L12 44V39H20V44H35V62H-35Z\" fill=\"#8e99a5\"/><path d=\"M-35 50L-22 46L-12 50L0 47L14 51L35 48V62H-35Z\" fill=\"#7a8592\"/>").V(InvokeC(Call(rep_21, V.Undef, ((V)(6D)), Fn((V _arrowThis353, int _argc346, V i_352, V _a349, V _a350, V _a351, V[] _rest347) => {
 return ((V)(string.Concat("<rect x=\"", NumStr(((-31D) + (ToNum(i_352) * 11D))), "\" y=\"52\" width=\"2.2\" height=\"2.6\" fill=\"#f2d48a\" opacity=\"", NumStr((NumTruthy((ToNum(i_352) % 2D)) ? 0.8 : 0.3)), "\"/>")));
-}, 1, "", true)), "join", ((V)(""))));
+}, 1, "", true)), "join", ref _ic[19], ((V)(""))));
 sc_344.S("<rect x=\"21\" y=\"18\" width=\"1.4\" height=\"44\" fill=\"#6a5a4a\"/><path d=\"M17 22H27\" stroke=\"#6a5a4a\" stroke-width=\"1\"/><path d=\"M-35 25Q-8 32 22 22Q30 20 35 23M-35 29Q-6 36 22 25\" stroke=\"#3a3a3e\" stroke-width=\"0.3\" fill=\"none\"/>");
 sc_344.S(string.Concat("<g transform=\"translate(-6 30.2)\"><g>", ToStr(Call(at_17, V.Undef, ((V)("translate")), ((V)("0 0;0 -0.6;0 0;0 0")), ((V)(1.6)), ((V)(0D)), ((V)(" keyTimes=\"0;0.1;0.2;1\"")))), "<ellipse rx=\"1.4\" ry=\"1\" fill=\"#3a3330\"/><circle cx=\"1\" cy=\"-0.8\" r=\"0.7\" fill=\"#3a3330\"/><path d=\"M1.6 -0.8l0.8 0.2l-0.8 0.2Z\" fill=\"#e8a040\"/></g></g>"));
 s_343.S(string.Concat("<g clip-path=\"url(#gc)\">", sc_344.Str, "<rect x=\"-35\" y=\"8\" width=\"70\" height=\"54\" fill=\"#d8cdb0\" opacity=\"0.12\"/>")).V(Call(glassRef_68, V.Undef, ((V)((-35D))), ((V)(8D)), ((V)(70D)), ((V)(54D)))).S("<path d=\"M-29 58L-21 50L-23 44L-15 36M-21 50L-11 52L-5 47M-23 44L-31 40M-15 36L-9 30\" stroke=\"#ffffff\" stroke-width=\"0.45\" fill=\"none\" opacity=\"0.85\"/><path d=\"M-28.6 58.4L-20.6 50.4L-22.6 44.4L-14.6 36.4\" stroke=\"#5a6470\" stroke-width=\"0.2\" fill=\"none\" opacity=\"0.5\"/>").S("<g transform=\"translate(-19 46) rotate(-42)\"><rect x=\"-9\" y=\"-1.8\" width=\"18\" height=\"3.6\" fill=\"#a7adb3\" opacity=\"0.92\"/><path d=\"M-9 -1.8V1.8M9 -1.8V1.8\" stroke=\"#7d848c\" stroke-width=\"0.3\" stroke-dasharray=\"0.4 0.4\"/><rect x=\"-8\" y=\"-1.2\" width=\"14\" height=\"0.6\" fill=\"#ffffff\" opacity=\"0.35\"/></g></g>");
 s_343.V(Call(ring_62, V.Undef, ((V)((-37D))), ((V)(7.5)), ((V)(37D)), ((V)(62.5)), ((V)(2.6)), FC_341, ((V)(0.8))));
-s_343.V(Invoke(Call(rep_21, V.Undef, ((V)(14D)), Fn((V _arrowThis360, int _argc354, V _a356, V _a357, V _a358, V _a359, V[] _rest355) => {
+s_343.V(InvokeC(Call(rep_21, V.Undef, ((V)(14D)), Fn((V _arrowThis360, int _argc354, V _a356, V _a357, V _a358, V _a359, V[] _rest355) => {
 double x_361 = 0;
 double y_362 = 0;
 x_361 = ((-43D) + (ToNum(Call(R_342, V.Undef)) * 86D));
 y_362 = (LtN(Call(R_342, V.Undef), 0.5) ? (2D + (ToNum(Call(R_342, V.Undef)) * 3.5)) : (61.5 + (ToNum(Call(R_342, V.Undef)) * 3.5)));
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)(x_361)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(y_362)))), "l", ToStr(Call(f1_19, V.Undef, Add(((V)(0.6)), Call(R_342, V.Undef)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(0.2)))), "l-0.2 ", ToStr(Call(f1_19, V.Undef, ((V)((0.7 + (ToNum(Call(R_342, V.Undef)) * 0.5)))))), "l", ToStr(Call(f1_19, V.Undef, ((V)(((-0.8) - ToNum(Call(R_342, V.Undef))))))), " -0.2Z\" fill=\"#a98a5e\" opacity=\"0.8\"/>")));
 return default;
-}, 0, "", true)), "join", ((V)(""))));
-bl_345 = new JsStrBuf("<path d=\"M-24 10V48M0 10V48M24 10V48\" stroke=\"#d6cdb8\" stroke-width=\"0.3\"/>");
+}, 0, "", true)), "join", ref _ic[20], ((V)(""))));
+bl_345 = JsStrBuf.Local("<path d=\"M-24 10V48M0 10V48M24 10V48\" stroke=\"#d6cdb8\" stroke-width=\"0.3\"/>");
 {
 double i_363 = 0;
 i_363 = 0D;
@@ -429,19 +431,19 @@ if (_self367.IsNullish) _self367 = GlobalV;
 FC_374 = ((V)("#f6f2ea"));
 s_375 = new JsStrBuf(string.Concat(string.Concat("<defs>", ToStr(WDEF_60), "<linearGradient id=\"k\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7fbbe8\"/><stop offset=\"1\" stop-color=\"#d6eefa\"/></linearGradient><radialGradient id=\"sun\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff8d0\"/><stop offset=\"0.35\" stop-color=\"#fff0a0\" stop-opacity=\"0.7\"/><stop offset=\"1\" stop-color=\"#fff0a0\" stop-opacity=\"0\"/></radialGradient>"), "<linearGradient id=\"fd\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f6eedd\"/><stop offset=\"0.7\" stop-color=\"#e6dbc4\"/><stop offset=\"1\" stop-color=\"#c9bb9e\"/></linearGradient><pattern id=\"ln\" width=\"2\" height=\"0.7\" patternUnits=\"userSpaceOnUse\"><rect width=\"2\" height=\"0.18\" fill=\"#8a7a5a\" fill-opacity=\"0.12\"/></pattern><clipPath id=\"gc\"><rect x=\"-36.6\" y=\"-4.6\" width=\"73.2\" height=\"76.6\"/></clipPath></defs>"));
 s_375.S("<rect x=\"-42\" y=\"-11\" width=\"88\" height=\"90\" fill=\"#000000\" opacity=\"0.18\" filter=\"url(#b2)\"/>").V(Call(ring_62, V.Undef, ((V)((-43D))), ((V)((-11D))), ((V)(43D)), ((V)(74D)), ((V)(5D)), FC_374, ((V)(1.2)))).V(Call(bev_61, V.Undef, ((V)((-46D))), ((V)((-15D))), ((V)(92D)), ((V)(4.6)), FC_374, ((V)(0.8)))).S("<rect x=\"-43\" y=\"-10.4\" width=\"86\" height=\"0.8\" fill=\"#000000\" opacity=\"0.15\"/>").V(Call(reveal_63, V.Undef, ((V)((-38D))), ((V)((-6D))), ((V)(38D)), ((V)(74D)), ((V)(1.4)), ((V)("#e3ddd0"))));
-sc_376 = new JsStrBuf(JsStrBuf.Begin().S("<rect x=\"-37\" y=\"-5\" width=\"74\" height=\"78\" fill=\"url(#k)\"/><circle cx=\"24\" cy=\"2\" r=\"16\" fill=\"url(#sun)\"/><circle cx=\"24\" cy=\"2\" r=\"4.2\" fill=\"#fff6c8\"/>").V(Call(drift_66, V.Undef, Add(Call(cloud_65, V.Undef, ((V)((-18D))), ((V)(10D)), ((V)(1D)), ((V)("#ffffff"))), Call(cloud_65, V.Undef, ((V)(16D)), ((V)(20D)), ((V)(0.8)), ((V)("#ffffff")))), ((V)(74D)), ((V)(52D)))).End());
+sc_376 = JsStrBuf.Local(JsStrBuf.Begin().S("<rect x=\"-37\" y=\"-5\" width=\"74\" height=\"78\" fill=\"url(#k)\"/><circle cx=\"24\" cy=\"2\" r=\"16\" fill=\"url(#sun)\"/><circle cx=\"24\" cy=\"2\" r=\"4.2\" fill=\"#fff6c8\"/>").V(Call(drift_66, V.Undef, Add(Call(cloud_65, V.Undef, ((V)((-18D))), ((V)(10D)), ((V)(1D)), ((V)("#ffffff"))), Call(cloud_65, V.Undef, ((V)(16D)), ((V)(20D)), ((V)(0.8)), ((V)("#ffffff")))), ((V)(74D)), ((V)(52D)))).End());
 sc_376.S("<path d=\"M-37 46Q-18 38 0 44T37 40V73H-37Z\" fill=\"#9cc79e\"/><path d=\"M-37 54Q-10 48 12 54T37 52V73H-37Z\" fill=\"#7fb07a\"/>").V(Call(tree_67, V.Undef, ((V)((-24D))), ((V)(60D)), ((V)(1.6)), ((V)("#5f9a4e")), ((V)(0D)))).V(Call(tree_67, V.Undef, ((V)(26D)), ((V)(56D)), ((V)(1.1)), ((V)("#6fa85a")), ((V)(1.3))));
-sc_376.V(Invoke(Call(rep_21, V.Undef, ((V)(9D)), Fn((V _arrowThis385, int _argc378, V i_384, V _a381, V _a382, V _a383, V[] _rest379) => {
+sc_376.V(InvokeC(Call(rep_21, V.Undef, ((V)(9D)), Fn((V _arrowThis385, int _argc378, V i_384, V _a381, V _a382, V _a383, V[] _rest379) => {
 return ((V)(string.Concat("<rect x=\"", NumStr(((-36D) + (ToNum(i_384) * 8.6))), "\" y=\"60\" width=\"2.4\" height=\"13\" fill=\"#ffffff\"/><path d=\"M", NumStr(((-36D) + (ToNum(i_384) * 8.6))), " 60l1.2 -1.6l1.2 1.6\" fill=\"#ffffff\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S("<rect x=\"-37\" y=\"63\" width=\"74\" height=\"1.4\" fill=\"#f2f2f2\"/><rect x=\"-37\" y=\"68\" width=\"74\" height=\"1.4\" fill=\"#f2f2f2\"/>");
+}, 1, "", true)), "join", ref _ic[21], ((V)("")))).S("<rect x=\"-37\" y=\"63\" width=\"74\" height=\"1.4\" fill=\"#f2f2f2\"/><rect x=\"-37\" y=\"68\" width=\"74\" height=\"1.4\" fill=\"#f2f2f2\"/>");
 s_375.S(string.Concat("<g clip-path=\"url(#gc)\">", sc_376.Str, ToStr(Call(glassRef_68, V.Undef, ((V)((-37D))), ((V)((-5D))), ((V)(74D)), ((V)(78D)))), "</g>"));
 s_375.V(Add(Add(Add(Add(Call(ring_62, V.Undef, ((V)((-36.6))), ((V)((-4.6))), ((V)(36.6)), ((V)(34D)), ((V)(2.8)), FC_374, ((V)(0.7))), Call(bev_61, V.Undef, ((V)((-1D))), ((V)((-1.8))), ((V)(2D)), ((V)(33D)), FC_374, ((V)(0.4)))), Call(ring_62, V.Undef, ((V)((-36.6))), ((V)(31D)), ((V)(36.6)), ((V)(72D)), ((V)(2.8)), FC_374, ((V)(0.7)))), Call(bev_61, V.Undef, ((V)((-1D))), ((V)(33.8)), ((V)(2D)), ((V)(35.4)), FC_374, ((V)(0.4)))), Call(bev_61, V.Undef, ((V)((-36.6))), ((V)(30.8)), ((V)(73.2)), ((V)(3.4)), Call(shade_11, V.Undef, FC_374, ((V)(0.98))), ((V)(0.6)))));
 s_375.S("<g transform=\"translate(0 32.4)\"><ellipse rx=\"3\" ry=\"1.1\" fill=\"#b8892e\"/><path d=\"M-2.2 -0.4Q0 -2.4 2.6 -1\" stroke=\"#e8c062\" stroke-width=\"0.8\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"2.6\" cy=\"-1\" r=\"0.7\" fill=\"#f2d07a\"/></g>");
-Invoke(Arr(((V)((-20D))), ((V)(20D))), "forEach", Fn((V _arrowThis393, int _argc386, V x_392, V _a389, V _a390, V _a391, V[] _rest387) => {
+InvokeC(Arr(((V)((-20D))), ((V)(20D))), "forEach", ref _ic[22], Fn((V _arrowThis393, int _argc386, V x_392, V _a389, V _a390, V _a391, V[] _rest387) => {
 return ((V)(s_375.S(string.Concat("<path d=\"M", NumStr((ToNum(x_392) - 2.4)), " 70.4Q", ToStr(x_392), " 73.4 ", ToStr(Add(x_392, ((V)(2.4)))), " 70.4\" stroke=\"#c99a3e\" stroke-width=\"0.7\" fill=\"none\"/>")).Str));
 }, 1, "", true));
 sh_377 = new JsStrBuf("<rect x=\"-36.6\" y=\"-4.6\" width=\"73.2\" height=\"6\" fill=\"url(#fd)\"/>");
-Invoke(Arr(Arr(((V)(1.4)), ((V)(6.8))), Arr(((V)(6.8)), ((V)(12.2))), Arr(((V)(12.2)), ((V)(17.6)))), "forEach", Fn((V _arrowThis405, int _argc394, V _a396, V _a397, V _a398, V _a399, V[] _rest395) => {
+InvokeC(Arr(Arr(((V)(1.4)), ((V)(6.8))), Arr(((V)(6.8)), ((V)(12.2))), Arr(((V)(12.2)), ((V)(17.6)))), "forEach", ref _ic[23], Fn((V _arrowThis405, int _argc394, V _a396, V _a397, V _a398, V _a399, V[] _rest395) => {
 V a_402 = default;
 V b_404 = default;
 { V _t400 = ListOf(_a396);
@@ -477,13 +479,13 @@ O_414 = Arr(((V)((-82D))), ((V)((-40D))), ((V)(82D)), ((V)(98D)));
 cpX_415 = 44D;
 cpT_416 = (-30D);
 cpB_417 = 86D;
-L_418 = Fn((V _arrowThis432, int _argc424, V u_430, V v_431, V _a428, V _a429, V[] _rest425) => {
-return Arr(((V)(((-82D) + (38D * ToNum(u_430))))), ((V)((((-40D) + (10D * ToNum(u_430))) + (ToNum(v_431) * ((98D - (12D * ToNum(u_430))) - ((-40D) + (10D * ToNum(u_430)))))))));
+L_418 = FnTup((V _arrowThis432, int _argc424, V u_430, V v_431, V _a428, V _a429, V[] _rest425) => {
+return new Tup(((V)(((-82D) + (38D * ToNum(u_430))))), ((V)((((-40D) + (10D * ToNum(u_430))) + (ToNum(v_431) * ((98D - (12D * ToNum(u_430))) - ((-40D) + (10D * ToNum(u_430)))))))));
 }, 2, "", true);
-Rr_419 = Fn((V _arrowThis441, int _argc433, V u_439, V v_440, V _a437, V _a438, V[] _rest434) => {
-V p_442 = default;
-p_442 = Call(L_418, V.Undef, u_439, v_440);
-return Arr(((V)((-ToNum(GetIdx(p_442, 0D))))), GetIdx(p_442, 1D));
+Rr_419 = FnTup((V _arrowThis441, int _argc433, V u_439, V v_440, V _a437, V _a438, V[] _rest434) => {
+Tup p_442 = default;
+p_442 = CallT(L_418, V.Undef, u_439, v_440);
+return new Tup(((V)((-ToNum(p_442.Get(0))))), p_442.Get(1));
 return default;
 }, 2, "", true);
 quad_420 = Fn((V _arrowThis456, int _argc443, V F_449, V u0_450, V u1_451, V v0_452, V[] _rest444) => {
@@ -497,23 +499,23 @@ return ((V)(string.Concat("<path d=\"M", ToStr(Call(P2_22, V.Undef, Call(F_449, 
 }, 7, "", true);
 s_421 = new JsStrBuf(string.Concat(string.Concat("<defs>", ToStr(WDEF_60), "<linearGradient id=\"k\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#6fb2e6\"/><stop offset=\"0.6\" stop-color=\"#bfe2f6\"/><stop offset=\"1\" stop-color=\"#e8f5fa\"/></linearGradient><radialGradient id=\"sun\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff8d0\"/><stop offset=\"0.35\" stop-color=\"#fff0a0\" stop-opacity=\"0.7\"/><stop offset=\"1\" stop-color=\"#fff0a0\" stop-opacity=\"0\"/></radialGradient>"), "<linearGradient id=\"dr\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#d9cfbc\"/><stop offset=\"0.5\" stop-color=\"#f4ede0\"/><stop offset=\"1\" stop-color=\"#cfc4ae\"/></linearGradient><linearGradient id=\"cl\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#d6cfc0\"/><stop offset=\"1\" stop-color=\"#ece6da\"/></linearGradient></defs>"));
 s_421.S("<rect x=\"-84\" y=\"-42\" width=\"170\" height=\"142\" fill=\"#000000\" opacity=\"0.14\" filter=\"url(#b2)\"/>");
-sc_422 = new JsStrBuf(JsStrBuf.Begin().S("<rect x=\"-82\" y=\"-40\" width=\"164\" height=\"138\" fill=\"url(#k)\"/><circle cx=\"54\" cy=\"-20\" r=\"26\" fill=\"url(#sun)\"/><circle cx=\"54\" cy=\"-20\" r=\"5.4\" fill=\"#fff6c8\"/>").V(Call(drift_66, V.Undef, Add(Add(Call(cloud_65, V.Undef, ((V)((-50D))), ((V)((-18D))), ((V)(1.3)), ((V)("#ffffff"))), Call(cloud_65, V.Undef, ((V)(4D)), ((V)((-26D))), ((V)(1D)), ((V)("#ffffff")))), Call(cloud_65, V.Undef, ((V)(40D)), ((V)(0D)), ((V)(0.8)), ((V)("#ffffff")))), ((V)(164D)), ((V)(70D)))).End());
-sc_422.S("<path d=\"M-82 34Q-60 22 -36 30T10 26T50 30T82 24V98H-82Z\" fill=\"#8fbf8a\"/>").V(Invoke(Call(rep_21, V.Undef, ((V)(12D)), Fn((V _arrowThis464, int _argc457, V i_463, V _a460, V _a461, V _a462, V[] _rest458) => {
+sc_422 = JsStrBuf.Local(JsStrBuf.Begin().S("<rect x=\"-82\" y=\"-40\" width=\"164\" height=\"138\" fill=\"url(#k)\"/><circle cx=\"54\" cy=\"-20\" r=\"26\" fill=\"url(#sun)\"/><circle cx=\"54\" cy=\"-20\" r=\"5.4\" fill=\"#fff6c8\"/>").V(Call(drift_66, V.Undef, Add(Add(Call(cloud_65, V.Undef, ((V)((-50D))), ((V)((-18D))), ((V)(1.3)), ((V)("#ffffff"))), Call(cloud_65, V.Undef, ((V)(4D)), ((V)((-26D))), ((V)(1D)), ((V)("#ffffff")))), Call(cloud_65, V.Undef, ((V)(40D)), ((V)(0D)), ((V)(0.8)), ((V)("#ffffff")))), ((V)(164D)), ((V)(70D)))).End());
+sc_422.S("<path d=\"M-82 34Q-60 22 -36 30T10 26T50 30T82 24V98H-82Z\" fill=\"#8fbf8a\"/>").V(InvokeC(Call(rep_21, V.Undef, ((V)(12D)), Fn((V _arrowThis464, int _argc457, V i_463, V _a460, V _a461, V _a462, V[] _rest458) => {
 return Call(tree_67, V.Undef, ((V)(((-80D) + (ToNum(i_463) * 14.5)))), ((V)((34D - (ToNum(i_463) % 3D)))), ((V)((0.9 + ((ToNum(i_463) % 2D) * 0.25)))), GetIdx(Arr(((V)("#5f9a4e")), ((V)("#6aa65a")), ((V)("#548c46"))), (ToNum(i_463) % 3D)), ((V)((ToNum(i_463) * 0.4))));
-}, 1, "", true)), "join", ((V)(""))));
-sc_422.S("<path d=\"M-82 44Q0 38 82 44V98H-82Z\" fill=\"#9fd17e\"/>").V(Invoke(Call(rep_21, V.Undef, ((V)(8D)), Fn((V _arrowThis472, int _argc465, V i_471, V _a468, V _a469, V _a470, V[] _rest466) => {
+}, 1, "", true)), "join", ref _ic[24], ((V)(""))));
+sc_422.S("<path d=\"M-82 44Q0 38 82 44V98H-82Z\" fill=\"#9fd17e\"/>").V(InvokeC(Call(rep_21, V.Undef, ((V)(8D)), Fn((V _arrowThis472, int _argc465, V i_471, V _a468, V _a469, V _a470, V[] _rest466) => {
 return ((V)(string.Concat("<path d=\"M", NumStr(((-82D) + (ToNum(i_471) * 22D))), " 98L", NumStr(((-60D) + (ToNum(i_471) * 22D))), " 44H", NumStr(((-49D) + (ToNum(i_471) * 22D))), "L", NumStr(((-71D) + (ToNum(i_471) * 22D))), " 98Z\" fill=\"#ffffff\" opacity=\"0.06\"/>")));
-}, 1, "", true)), "join", ((V)("")))).V(Call(tree_67, V.Undef, ((V)(58D)), ((V)(70D)), ((V)(2.6)), ((V)("#5a9448")), ((V)(0.8))));
-sc_422.V(Invoke(Call(rep_21, V.Undef, ((V)(16D)), Fn((V _arrowThis480, int _argc473, V i_479, V _a476, V _a477, V _a478, V[] _rest474) => {
+}, 1, "", true)), "join", ref _ic[25], ((V)("")))).V(Call(tree_67, V.Undef, ((V)(58D)), ((V)(70D)), ((V)(2.6)), ((V)("#5a9448")), ((V)(0.8))));
+sc_422.V(InvokeC(Call(rep_21, V.Undef, ((V)(16D)), Fn((V _arrowThis480, int _argc473, V i_479, V _a476, V _a477, V _a478, V[] _rest474) => {
 return ((V)(string.Concat("<circle cx=\"", NumStr(((-64D) + (ToNum(i_479) * 8D))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((76D + ((ToNum(i_479) % 3D) * 1.6)))))), "\" r=\"1.5\" fill=\"", ToStr(GetIdx(Arr(((V)("#ef8f7f")), ((V)("#f2c94c")), ((V)("#ffffff")), ((V)("#b9a6e0"))), (ToNum(i_479) % 4D))), "\"/><circle cx=\"", NumStr(((-64D) + (ToNum(i_479) * 8D))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((78.4 + ((ToNum(i_479) % 3D) * 1.6)))))), "\" r=\"1.2\" fill=\"#4f8a3e\"/>")));
-}, 1, "", true)), "join", ((V)(""))));
+}, 1, "", true)), "join", ref _ic[26], ((V)(""))));
 s_421.S(sc_422.Str).V(Call(glassRef_68, V.Undef, ((V)((-82D))), ((V)((-40D))), ((V)(164D)), ((V)(138D))));
 s_421.S("<path d=\"M-82 -40H82L44 -30H-44Z\" fill=\"url(#cl)\"/><path d=\"M-44 -30H44\" stroke=\"#bdb4a2\" stroke-width=\"0.4\"/>");
-s_421.S("<path d=\"M-82 98H82L44 86H-44Z\" fill=\"#c4976a\"/>").V(Invoke(Call(rep_21, V.Undef, ((V)(9D)), Fn((V _arrowThis488, int _argc481, V i_487, V _a484, V _a485, V _a486, V[] _rest482) => {
+s_421.S("<path d=\"M-82 98H82L44 86H-44Z\" fill=\"#c4976a\"/>").V(InvokeC(Call(rep_21, V.Undef, ((V)(9D)), Fn((V _arrowThis488, int _argc481, V i_487, V _a484, V _a485, V _a486, V[] _rest482) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)(((-82D) + (ToNum(i_487) * 20.5)))))), " 98L", ToStr(Call(f1_19, V.Undef, ((V)(((-44D) + (ToNum(i_487) * 11D)))))), " 86\" stroke=\"#9a7048\" stroke-width=\"0.3\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S("<path d=\"M-44 86H44\" stroke=\"#8a6440\" stroke-width=\"0.5\"/>");
+}, 1, "", true)), "join", ref _ic[27], ((V)("")))).S("<path d=\"M-44 86H44\" stroke=\"#8a6440\" stroke-width=\"0.5\"/>");
 s_421.S(string.Concat("<g>", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0.5;0.75;0.5")), ((V)(6D)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), "<path d=\"M-20 97L-8 87H14L4 97Z\" fill=\"#fff4cc\" opacity=\"0.5\"/><path d=\"M14 97L22 87H36L32 97Z\" fill=\"#fff4cc\" opacity=\"0.4\"/></g>"));
-Invoke(Arr(Arr(L_418, ((V)(0.9))), Arr(Rr_419, ((V)(1.06)))), "forEach", Fn((V _arrowThis500, int _argc489, V _a491, V _a492, V _a493, V _a494, V[] _rest490) => {
+InvokeC(Arr(Arr(L_418, ((V)(0.9))), Arr(Rr_419, ((V)(1.06)))), "forEach", ref _ic[28], Fn((V _arrowThis500, int _argc489, V _a491, V _a492, V _a493, V _a494, V[] _rest490) => {
 V c_501 = default;
 V F_497 = default;
 V k_499 = default;
@@ -528,7 +530,7 @@ s_421.V(Add(Add(Add(Add(Add(Add(Call(quad_420, V.Undef, F_497, ((V)(0D)), ((V)(1
 return default;
 }, 1, "", true));
 s_421.V(Add(Add(Call(ring_62, V.Undef, ((V)((-cpX_415))), ((V)(cpT_416)), ((V)(cpX_415)), ((V)(cpB_417)), ((V)(2.4)), FC_413, ((V)(0.5))), Call(bev_61, V.Undef, ((V)((-1.2))), ((V)((cpT_416 + 2.4))), ((V)(2.4)), ((V)(((cpB_417 - cpT_416) - 4.8))), FC_413, ((V)(0.4)))), Call(bev_61, V.Undef, ((V)(((-cpX_415) + 2.4))), ((V)((-6D))), ((V)(((2D * cpX_415) - 4.8))), ((V)(1.8)), FC_413, ((V)(0.4)))));
-Invoke(Arr(((V)((-6D))), ((V)(6D))), "forEach", Fn((V _arrowThis509, int _argc502, V x_508, V _a505, V _a506, V _a507, V[] _rest503) => {
+InvokeC(Arr(((V)((-6D))), ((V)(6D))), "forEach", ref _ic[29], Fn((V _arrowThis509, int _argc502, V x_508, V _a505, V _a506, V _a507, V[] _rest503) => {
 return ((V)(s_421.S(string.Concat("<rect x=\"", NumStr((ToNum(x_508) - 0.5)), "\" y=\"40\" width=\"1\" height=\"5\" rx=\"0.4\" fill=\"#c99a3e\"/>")).Str));
 }, 1, "", true));
 s_421.V(Call(ring_62, V.Undef, ((V)((-86D))), ((V)((-44D))), ((V)(86D)), ((V)(102D)), ((V)(4D)), FC_413, ((V)(1D)))).S("<rect x=\"-86\" y=\"98\" width=\"172\" height=\"4\" fill=\"#efe9dc\"/>");
@@ -537,7 +539,7 @@ drape_423 = Fn((V _arrowThis519, int _argc510, V x0_516, V w_517, V sg_518, V _a
 double pl_520 = 0;
 JsStrBuf d_521 = null;
 pl_520 = 6D;
-d_521 = new JsStrBuf(string.Concat("<g>", ToStr(Call(at_17, V.Undef, ((V)("rotate")), ((V)(string.Concat("0 ", ToStr(Add(x0_516, ((V)((ToNum(w_517) / 2D))))), " -46;", NumStr((ToNum(sg_518) * 0.9)), " ", ToStr(Add(x0_516, ((V)((ToNum(w_517) / 2D))))), " -46;0 ", ToStr(Add(x0_516, ((V)((ToNum(w_517) / 2D))))), " -46"))), ((V)(7D)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), "<path d=\"M", ToStr(x0_516), " -46H", ToStr(Add(x0_516, w_517)), "V100H", NumStr((ToNum(x0_516) - (ToNum(sg_518) * 1.6))), "Z\" fill=\"#000000\" opacity=\"0.15\" transform=\"translate(", NumStr((ToNum(sg_518) * 1.4)), " 1)\" filter=\"url(#b1)\"/><path d=\"M", ToStr(x0_516), " -46H", ToStr(Add(x0_516, w_517)), "L", ToStr(Add(Add(x0_516, w_517), ((V)((ToNum(sg_518) * 0.6))))), " 100H", NumStr((ToNum(x0_516) - (ToNum(sg_518) * 1.2))), "Z\" fill=\"#ede5d6\"/>"));
+d_521 = JsStrBuf.Local(string.Concat("<g>", ToStr(Call(at_17, V.Undef, ((V)("rotate")), ((V)(string.Concat("0 ", ToStr(Add(x0_516, ((V)((ToNum(w_517) / 2D))))), " -46;", NumStr((ToNum(sg_518) * 0.9)), " ", ToStr(Add(x0_516, ((V)((ToNum(w_517) / 2D))))), " -46;0 ", ToStr(Add(x0_516, ((V)((ToNum(w_517) / 2D))))), " -46"))), ((V)(7D)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), "<path d=\"M", ToStr(x0_516), " -46H", ToStr(Add(x0_516, w_517)), "V100H", NumStr((ToNum(x0_516) - (ToNum(sg_518) * 1.6))), "Z\" fill=\"#000000\" opacity=\"0.15\" transform=\"translate(", NumStr((ToNum(sg_518) * 1.4)), " 1)\" filter=\"url(#b1)\"/><path d=\"M", ToStr(x0_516), " -46H", ToStr(Add(x0_516, w_517)), "L", ToStr(Add(Add(x0_516, w_517), ((V)((ToNum(sg_518) * 0.6))))), " 100H", NumStr((ToNum(x0_516) - (ToNum(sg_518) * 1.2))), "Z\" fill=\"#ede5d6\"/>"));
 {
 double i_522 = 0;
 i_522 = 0D;
@@ -551,9 +553,9 @@ d_521.S(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, a_524)), " -46H"
 i_522++;
 }
 }
-d_521.V(Invoke(Call(rep_21, V.Undef, ((V)((pl_520 + 1D))), Fn((V _arrowThis533, int _argc526, V i_532, V _a529, V _a530, V _a531, V[] _rest527) => {
+d_521.V(InvokeC(Call(rep_21, V.Undef, ((V)((pl_520 + 1D))), Fn((V _arrowThis533, int _argc526, V i_532, V _a529, V _a530, V _a531, V[] _rest527) => {
 return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, Add(x0_516, ((V)(((ToNum(i_532) * ToNum(w_517)) / pl_520)))))), "\" cy=\"-47\" r=\"1.2\" fill=\"none\" stroke=\"#b38432\" stroke-width=\"0.5\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S(string.Concat("<rect x=\"", NumStr((ToNum(x0_516) - 1D)), "\" y=\"96.6\" width=\"", ToStr(Add(w_517, ((V)(2D)))), "\" height=\"1.2\" fill=\"#d6ccb8\" opacity=\"0.8\"/></g>"));
+}, 1, "", true)), "join", ref _ic[30], ((V)("")))).S(string.Concat("<rect x=\"", NumStr((ToNum(x0_516) - 1D)), "\" y=\"96.6\" width=\"", ToStr(Add(w_517, ((V)(2D)))), "\" height=\"1.2\" fill=\"#d6ccb8\" opacity=\"0.8\"/></g>"));
 return ((V)(d_521.Str));
 return default;
 }, 3, "", true);
@@ -568,37 +570,37 @@ JsStrBuf sc_543 = null;
 V R_544 = default;
 if (_self534.IsNullish) _self534 = GlobalV;
 FC_541 = ((V)("#2a2c31"));
-s_542 = new JsStrBuf(string.Concat(string.Concat("<defs>", ToStr(WDEF_60), "<linearGradient id=\"k\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7cbbe8\"/><stop offset=\"0.65\" stop-color=\"#cfe6f2\"/><stop offset=\"1\" stop-color=\"#fbe2c0\"/></linearGradient><radialGradient id=\"sun\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff8d0\"/><stop offset=\"0.35\" stop-color=\"#ffe7a0\" stop-opacity=\"0.7\"/><stop offset=\"1\" stop-color=\"#ffe7a0\" stop-opacity=\"0\"/></radialGradient>"), "<linearGradient id=\"tn\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1c2840\" stop-opacity=\"0.78\"/><stop offset=\"0.9\" stop-color=\"#2a3a58\" stop-opacity=\"0.62\"/><stop offset=\"1\" stop-color=\"#7fb8ff\" stop-opacity=\"0.5\"/></linearGradient><clipPath id=\"gc\"><rect x=\"-118\" y=\"-38\" width=\"236\" height=\"124\"/></clipPath></defs>"));
+s_542 = JsStrBuf.Local(string.Concat(string.Concat("<defs>", ToStr(WDEF_60), "<linearGradient id=\"k\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7cbbe8\"/><stop offset=\"0.65\" stop-color=\"#cfe6f2\"/><stop offset=\"1\" stop-color=\"#fbe2c0\"/></linearGradient><radialGradient id=\"sun\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff8d0\"/><stop offset=\"0.35\" stop-color=\"#ffe7a0\" stop-opacity=\"0.7\"/><stop offset=\"1\" stop-color=\"#ffe7a0\" stop-opacity=\"0\"/></radialGradient>"), "<linearGradient id=\"tn\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1c2840\" stop-opacity=\"0.78\"/><stop offset=\"0.9\" stop-color=\"#2a3a58\" stop-opacity=\"0.62\"/><stop offset=\"1\" stop-color=\"#7fb8ff\" stop-opacity=\"0.5\"/></linearGradient><clipPath id=\"gc\"><rect x=\"-118\" y=\"-38\" width=\"236\" height=\"124\"/></clipPath></defs>"));
 s_542.S("<rect x=\"-120\" y=\"-40\" width=\"244\" height=\"132\" fill=\"#000000\" opacity=\"0.16\" filter=\"url(#b2)\"/>").V(Call(reveal_63, V.Undef, ((V)((-121D))), ((V)((-41D))), ((V)(121D)), ((V)(87D)), ((V)(3D)), ((V)("#e8e4dc"))));
-sc_543 = new JsStrBuf(JsStrBuf.Begin().S("<rect x=\"-118\" y=\"-38\" width=\"236\" height=\"124\" fill=\"url(#k)\"/><circle cx=\"80\" cy=\"-6\" r=\"30\" fill=\"url(#sun)\"/><circle cx=\"80\" cy=\"-6\" r=\"6\" fill=\"#fff4c8\"/>").V(Call(drift_66, V.Undef, Add(Add(Call(cloud_65, V.Undef, ((V)((-90D))), ((V)((-24D))), ((V)(1.3)), ((V)("#ffffff"))), Call(cloud_65, V.Undef, ((V)((-20D))), ((V)((-30D))), ((V)(1D)), ((V)("#ffffff")))), Call(cloud_65, V.Undef, ((V)(50D)), ((V)((-18D))), ((V)(0.9)), ((V)("#ffffff")))), ((V)(236D)), ((V)(90D)))).End());
+sc_543 = JsStrBuf.Local(JsStrBuf.Begin().S("<rect x=\"-118\" y=\"-38\" width=\"236\" height=\"124\" fill=\"url(#k)\"/><circle cx=\"80\" cy=\"-6\" r=\"30\" fill=\"url(#sun)\"/><circle cx=\"80\" cy=\"-6\" r=\"6\" fill=\"#fff4c8\"/>").V(Call(drift_66, V.Undef, Add(Add(Call(cloud_65, V.Undef, ((V)((-90D))), ((V)((-24D))), ((V)(1.3)), ((V)("#ffffff"))), Call(cloud_65, V.Undef, ((V)((-20D))), ((V)((-30D))), ((V)(1D)), ((V)("#ffffff")))), Call(cloud_65, V.Undef, ((V)(50D)), ((V)((-18D))), ((V)(0.9)), ((V)("#ffffff")))), ((V)(236D)), ((V)(90D)))).End());
 sc_543.S("<path d=\"M-118 26L-90 8L-66 20L-40 2L-12 18L14 6L42 22L70 4L96 18L118 8V60H-118Z\" fill=\"#9db8d4\"/><path d=\"M-118 34L-80 22L-50 32L-20 20L20 32L60 22L118 32V60H-118Z\" fill=\"#82a2c2\"/>");
 R_544 = Call(rng_23, V.Undef, ((V)("w72")));
-sc_543.V(Invoke(Call(rep_21, V.Undef, ((V)(30D)), Fn((V _arrowThis552, int _argc545, V i_551, V _a548, V _a549, V _a550, V[] _rest546) => {
+sc_543.V(InvokeC(Call(rep_21, V.Undef, ((V)(30D)), Fn((V _arrowThis552, int _argc545, V i_551, V _a548, V _a549, V _a550, V[] _rest546) => {
 double x_553 = 0;
 double h_554 = 0;
 double w_555 = 0;
 x_553 = ((-116D) + (ToNum(i_551) * 7.9));
 h_554 = (8D + (ToNum(Call(R_544, V.Undef)) * 22D));
 w_555 = (4D + (ToNum(Call(R_544, V.Undef)) * 3.4));
-return ((V)(JsStrBuf.Begin().S(string.Concat("<rect x=\"", ToStr(Call(f1_19, V.Undef, ((V)(x_553)))), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)((52D - h_554))))), "\" width=\"", ToStr(Call(f1_19, V.Undef, ((V)(w_555)))), "\" height=\"", ToStr(Call(f1_19, V.Undef, ((V)((h_554 + 10D))))), "\" fill=\"", ToStr(GetIdx(Arr(((V)("#6f86a2")), ((V)("#7d93ae")), ((V)("#61789a"))), (ToNum(i_551) % 3D))), "\"/>")).V(Invoke(Call(rep_21, V.Undef, ((V)(System.Math.Floor((h_554 / 3D)))), Fn((V _arrowThis563, int _argc556, V j_562, V _a559, V _a560, V _a561, V[] _rest557) => {
+return ((V)(JsStrBuf.Begin().S(string.Concat("<rect x=\"", ToStr(Call(f1_19, V.Undef, ((V)(x_553)))), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)((52D - h_554))))), "\" width=\"", ToStr(Call(f1_19, V.Undef, ((V)(w_555)))), "\" height=\"", ToStr(Call(f1_19, V.Undef, ((V)((h_554 + 10D))))), "\" fill=\"", ToStr(GetIdx(Arr(((V)("#6f86a2")), ((V)("#7d93ae")), ((V)("#61789a"))), (ToNum(i_551) % 3D))), "\"/>")).V(InvokeC(Call(rep_21, V.Undef, ((V)(System.Math.Floor((h_554 / 3D)))), Fn((V _arrowThis563, int _argc556, V j_562, V _a559, V _a560, V _a561, V[] _rest557) => {
 return ((V)(string.Concat("<rect x=\"", ToStr(Call(f1_19, V.Undef, ((V)((x_553 + 0.9))))), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)(((54D - h_554) + (ToNum(j_562) * 3D)))))), "\" width=\"", ToStr(Call(f1_19, V.Undef, ((V)((w_555 - 1.8))))), "\" height=\"0.8\" fill=\"#dfe9f2\" opacity=\"0.4\"/>")));
-}, 1, "", true)), "join", ((V)("")))).End()));
+}, 1, "", true)), "join", ref _ic[31], ((V)("")))).End()));
 return default;
-}, 1, "", true)), "join", ((V)(""))));
-sc_543.S("<path d=\"M-118 60Q-60 50 0 58T118 54V86H-118Z\" fill=\"#7fae6e\"/>").V(Invoke(Call(rep_21, V.Undef, ((V)(14D)), Fn((V _arrowThis571, int _argc564, V i_570, V _a567, V _a568, V _a569, V[] _rest565) => {
+}, 1, "", true)), "join", ref _ic[32], ((V)(""))));
+sc_543.S("<path d=\"M-118 60Q-60 50 0 58T118 54V86H-118Z\" fill=\"#7fae6e\"/>").V(InvokeC(Call(rep_21, V.Undef, ((V)(14D)), Fn((V _arrowThis571, int _argc564, V i_570, V _a567, V _a568, V _a569, V[] _rest565) => {
 return Call(tree_67, V.Undef, ((V)(((-114D) + (ToNum(i_570) * 17.4)))), ((V)((72D + ((ToNum(i_570) % 2D) * 4D)))), ((V)((1.1 + ((ToNum(i_570) % 3D) * 0.2)))), GetIdx(Arr(((V)("#4f8a42")), ((V)("#5c9a4c")), ((V)("#477e3a"))), (ToNum(i_570) % 3D)), ((V)((ToNum(i_570) * 0.5))));
-}, 1, "", true)), "join", ((V)(""))));
-sc_543.V(Invoke(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis579, int _argc572, V i_578, V _a575, V _a576, V _a577, V[] _rest573) => {
+}, 1, "", true)), "join", ref _ic[33], ((V)(""))));
+sc_543.V(InvokeC(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis579, int _argc572, V i_578, V _a575, V _a576, V _a577, V[] _rest573) => {
 return ((V)(string.Concat("<g><animateMotion dur=\"", NumStr((14D + (ToNum(i_578) * 3D))), "s\" begin=\"", NumStr(((-ToNum(i_578)) * 5D)), "s\" repeatCount=\"indefinite\" path=\"M-130 ", NumStr(((-10D) + (ToNum(i_578) * 8D))), "Q0 ", NumStr(((-26D) + (ToNum(i_578) * 6D))), " 130 ", NumStr(((-6D) + (ToNum(i_578) * 4D))), "\"/><path d=\"M-1.6 0Q-0.8 -1 0 0Q0.8 -1 1.6 0\" stroke=\"#3a3e48\" stroke-width=\"0.4\" fill=\"none\"/></g>")));
-}, 1, "", true)), "join", ((V)(""))));
+}, 1, "", true)), "join", ref _ic[34], ((V)(""))));
 sc_543.S(string.Concat("<rect x=\"-118\" y=\"-38\" width=\"236\" height=\"0\" fill=\"url(#tn)\">", ToStr(Call(an_16, V.Undef, ((V)("height")), ((V)("0;124;124;0;0")), ((V)(18D)), ((V)(0D)), ((V)(" keyTimes=\"0;0.3;0.55;0.85;1\"")))), "</rect><rect x=\"-118\" y=\"-38\" width=\"236\" height=\"1\" fill=\"#bfe4ff\" opacity=\"0.8\">", ToStr(Call(an_16, V.Undef, ((V)("y")), ((V)("-38;86;86;-38;-38")), ((V)(18D)), ((V)(0D)), ((V)(" keyTimes=\"0;0.3;0.55;0.85;1\"")))), "</rect>"));
 s_542.S(string.Concat("<g clip-path=\"url(#gc)\">", sc_543.Str, ToStr(Call(glassRef_68, V.Undef, ((V)((-118D))), ((V)((-38D))), ((V)(236D)), ((V)(124D)))), "</g>"));
-s_542.V(Add(Add(Call(ring_62, V.Undef, ((V)((-119D))), ((V)((-39D))), ((V)(119D)), ((V)(87D)), ((V)(2.2)), FC_541, ((V)(0.4))), Invoke(Invoke(Arr(((V)((-59D))), ((V)(0D)), ((V)(59D))), "map", Fn((V _arrowThis587, int _argc580, V x_586, V _a583, V _a584, V _a585, V[] _rest581) => {
+s_542.V(Add(Add(Call(ring_62, V.Undef, ((V)((-119D))), ((V)((-39D))), ((V)(119D)), ((V)(87D)), ((V)(2.2)), FC_541, ((V)(0.4))), InvokeC(InvokeC(Arr(((V)((-59D))), ((V)(0D)), ((V)(59D))), "map", ref _ic[35], Fn((V _arrowThis587, int _argc580, V x_586, V _a583, V _a584, V _a585, V[] _rest581) => {
 return Call(bev_61, V.Undef, ((V)((ToNum(x_586) - 1D))), ((V)((-37D))), ((V)(2D)), ((V)(122D)), FC_541, ((V)(0.3)));
-}, 1, "", true)), "join", ((V)("")))), Call(bev_61, V.Undef, ((V)((-117D))), ((V)(58D)), ((V)(234D)), ((V)(1.8)), FC_541, ((V)(0.3)))));
-s_542.V(Invoke(Invoke(Arr(((V)((-30D))), ((V)(30D)), ((V)(88D)), ((V)((-88D)))), "map", Fn((V _arrowThis595, int _argc588, V x_594, V _a591, V _a592, V _a593, V[] _rest589) => {
+}, 1, "", true)), "join", ref _ic[36], ((V)("")))), Call(bev_61, V.Undef, ((V)((-117D))), ((V)(58D)), ((V)(234D)), ((V)(1.8)), FC_541, ((V)(0.3)))));
+s_542.V(InvokeC(InvokeC(Arr(((V)((-30D))), ((V)(30D)), ((V)(88D)), ((V)((-88D)))), "map", ref _ic[37], Fn((V _arrowThis595, int _argc588, V x_594, V _a591, V _a592, V _a593, V[] _rest589) => {
 return ((V)(string.Concat("<rect x=\"", NumStr((ToNum(x_594) - 0.4)), "\" y=\"66\" width=\"0.8\" height=\"7\" rx=\"0.3\" fill=\"#8a8f96\"/>")));
-}, 1, "", true)), "join", ((V)(""))));
+}, 1, "", true)), "join", ref _ic[38], ((V)(""))));
 s_542.V(Call(sill_64, V.Undef, ((V)((-123D))), ((V)(123D)), ((V)(88D)), ((V)("#d9d5cc")), ((V)(2.4))));
 s_542.S(string.Concat("<rect x=\"102\" y=\"64\" width=\"12\" height=\"7\" rx=\"1\" fill=\"#14161b\" stroke=\"#3a3e46\" stroke-width=\"0.3\"/><text x=\"108\" y=\"66.6\" text-anchor=\"middle\" font-family=\"Arial,Helvetica,sans-serif\" font-weight=\"700\" font-size=\"1.6\" fill=\"#9fdcff\">TINT</text><rect x=\"103.6\" y=\"68\" width=\"8.8\" height=\"1.4\" rx=\"0.7\" fill=\"#2a2e36\"/><rect x=\"103.6\" y=\"68\" width=\"1\" height=\"1.4\" rx=\"0.7\" fill=\"#5fd0ff\">", ToStr(Call(an_16, V.Undef, ((V)("width")), ((V)("1;8.8;8.8;1;1")), ((V)(18D)), ((V)(0D)), ((V)(" keyTimes=\"0;0.3;0.55;0.85;1\"")))), "</rect>"));
 return NewObj(2).Put("vb", Arr(((V)((-124D))), ((V)((-44D))), ((V)(248D)), ((V)(137D)))).Put("s", ((V)(s_542.Str))).V;
@@ -633,14 +635,14 @@ h_609 = 132D;
 R_610 = Call(rng_23, V.Undef, ((V)("w92")));
 s_611 = new JsStrBuf(string.Concat(string.Concat("<defs>", ToStr(WDEF_60), "<linearGradient id=\"s0\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#5fb0f0\"/><stop offset=\"1\" stop-color=\"#d4f0ff\"/></linearGradient><linearGradient id=\"s1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4f5c6c\"/><stop offset=\"1\" stop-color=\"#93a2b0\"/></linearGradient><linearGradient id=\"s2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#070b26\"/><stop offset=\"1\" stop-color=\"#2c2664\"/></linearGradient><linearGradient id=\"s3\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9fb0c2\"/><stop offset=\"1\" stop-color=\"#e6edf3\"/></linearGradient>"), "<radialGradient id=\"sun\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff8d0\"/><stop offset=\"0.35\" stop-color=\"#ffe7a0\" stop-opacity=\"0.7\"/><stop offset=\"1\" stop-color=\"#ffe7a0\" stop-opacity=\"0\"/></radialGradient><pattern id=\"scn\" width=\"4\" height=\"1.4\" patternUnits=\"userSpaceOnUse\"><rect width=\"4\" height=\"0.45\" fill=\"#9ff8ff\" fill-opacity=\"0.07\"/></pattern>", string.Concat("<linearGradient id=\"shm\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#9ff8ff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#dffcff\" stop-opacity=\"0.32\"/><stop offset=\"1\" stop-color=\"#9ff8ff\" stop-opacity=\"0\"/></linearGradient><clipPath id=\"gc\"><rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" rx=\"5\"/></clipPath></defs>")));
 s_611.S(string.Concat("<rect x=\"", NumStr((x0_606 - 6D)), "\" y=\"", NumStr((y0_607 - 6D)), "\" width=\"", NumStr((w_608 + 12D)), "\" height=\"", NumStr((h_609 + 12D)), "\" rx=\"12\" fill=\"#3fd0ff\" opacity=\"0.3\" filter=\"url(#b2)\">", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0.22;0.38;0.22")), ((V)(4D)))), "</rect><rect x=\"", NumStr((x0_606 - 2D)), "\" y=\"", NumStr((y0_607 - 1D)), "\" width=\"", NumStr((w_608 + 6D)), "\" height=\"", NumStr((h_609 + 5D)), "\" rx=\"6\" fill=\"#000000\" opacity=\"0.2\" filter=\"url(#b2)\"/>"));
-sc_612 = new JsStrBuf(string.Concat("<g>", ToStr(Call(cyc_605, V.Undef, ((V)(0D)))), "<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" fill=\"url(#s0)\"/><circle cx=\"70\" cy=\"-14\" r=\"26\" fill=\"url(#sun)\"/><circle cx=\"70\" cy=\"-14\" r=\"6\" fill=\"#fff6c8\"/>", ToStr(Call(drift_66, V.Undef, Add(Call(cloud_65, V.Undef, ((V)((-90D))), ((V)((-20D))), ((V)(1.2)), ((V)("#ffffff"))), Call(cloud_65, V.Undef, ((V)(0D)), ((V)((-28D))), ((V)(1D)), ((V)("#ffffff")))), ((V)(w_608)), ((V)(80D)))), "</g>"));
+sc_612 = JsStrBuf.Local(string.Concat("<g>", ToStr(Call(cyc_605, V.Undef, ((V)(0D)))), "<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" fill=\"url(#s0)\"/><circle cx=\"70\" cy=\"-14\" r=\"26\" fill=\"url(#sun)\"/><circle cx=\"70\" cy=\"-14\" r=\"6\" fill=\"#fff6c8\"/>", ToStr(Call(drift_66, V.Undef, Add(Call(cloud_65, V.Undef, ((V)((-90D))), ((V)((-20D))), ((V)(1.2)), ((V)("#ffffff"))), Call(cloud_65, V.Undef, ((V)(0D)), ((V)((-28D))), ((V)(1D)), ((V)("#ffffff")))), ((V)(w_608)), ((V)(80D)))), "</g>"));
 sc_612.S(string.Concat("<g opacity=\"0\">", ToStr(Call(cyc_605, V.Undef, ((V)(1D)))), "<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" fill=\"url(#s1)\"/>", ToStr(Call(drift_66, V.Undef, Add(Add(Call(cloud_65, V.Undef, ((V)((-100D))), ((V)((-26D))), ((V)(2D)), ((V)("#7a8696"))), Call(cloud_65, V.Undef, ((V)((-30D))), ((V)((-30D))), ((V)(2.4)), ((V)("#6e7a8a")))), Call(cloud_65, V.Undef, ((V)(50D)), ((V)((-24D))), ((V)(2D)), ((V)("#7a8696")))), ((V)(w_608)), ((V)(60D)))), "</g>"));
-sc_612.S(string.Concat("<g opacity=\"0\">", ToStr(Call(cyc_605, V.Undef, ((V)(2D)))), "<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" fill=\"url(#s2)\"/>", ToStr(Invoke(Call(rep_21, V.Undef, ((V)(60D)), Fn((V _arrowThis633, int _argc626, V i_632, V _a629, V _a630, V _a631, V[] _rest627) => {
+sc_612.S(string.Concat("<g opacity=\"0\">", ToStr(Call(cyc_605, V.Undef, ((V)(2D)))), "<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" fill=\"url(#s2)\"/>", ToStr(InvokeC(Call(rep_21, V.Undef, ((V)(60D)), Fn((V _arrowThis633, int _argc626, V i_632, V _a629, V _a630, V _a631, V[] _rest627) => {
 return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((x0_606 + (ToNum(Call(R_610, V.Undef)) * w_608)))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((y0_607 + (ToNum(Call(R_610, V.Undef)) * 70D)))))), "\" r=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.25 + (ToNum(Call(R_610, V.Undef)) * 0.45)))))), "\" fill=\"#ffffff\">", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0.3;1;0.3")), ((V)((1.5 + (ToNum(Call(R_610, V.Undef)) * 3D)))), ((V)(((-ToNum(Call(R_610, V.Undef))) * 3D))))), "</circle>")));
-}, 1, "", true)), "join", ((V)("")))), "<circle cx=\"-70\" cy=\"-20\" r=\"8\" fill=\"#fff4d6\"/><circle cx=\"-66\" cy=\"-23\" r=\"7\" fill=\"#11163a\"/></g>"));
+}, 1, "", true)), "join", ref _ic[39], ((V)("")))), "<circle cx=\"-70\" cy=\"-20\" r=\"8\" fill=\"#fff4d6\"/><circle cx=\"-66\" cy=\"-23\" r=\"7\" fill=\"#11163a\"/></g>"));
 sc_612.S(string.Concat("<g opacity=\"0\">", ToStr(Call(cyc_605, V.Undef, ((V)(3D)))), "<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" fill=\"url(#s3)\"/></g>"));
-sky_613 = new JsStrBuf("");
-lit_614 = new JsStrBuf("");
+sky_613 = JsStrBuf.Local("");
+lit_614 = JsStrBuf.Local("");
 {
 double i_634 = 0;
 i_634 = 0D;
@@ -689,21 +691,21 @@ i_634++;
 }
 }
 sc_612.S(sky_613.Str).S(string.Concat("<g opacity=\"0\">", ToStr(Call(cyc_605, V.Undef, ((V)(2D)))), "<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" fill=\"#0b1030\" opacity=\"0.35\"/>", lit_614.Str, "</g>"));
-rain_615 = Invoke(Call(rep_21, V.Undef, ((V)(70D)), Fn((V _arrowThis652, int _argc646, V _a648, V _a649, V _a650, V _a651, V[] _rest647) => {
+rain_615 = InvokeC(Call(rep_21, V.Undef, ((V)(70D)), Fn((V _arrowThis652, int _argc646, V _a648, V _a649, V _a650, V _a651, V[] _rest647) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((x0_606 + (ToNum(Call(R_610, V.Undef)) * w_608)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((y0_607 + (ToNum(Call(R_610, V.Undef)) * h_609)))))), "l-1.2 4\" stroke=\"#cfe0f0\" stroke-width=\"0.35\" opacity=\"0.7\"/>")));
-}, 0, "", true)), "join", ((V)("")));
+}, 0, "", true)), "join", ref _ic[40], ((V)("")));
 sc_612.S(string.Concat("<g opacity=\"0\">", ToStr(Call(cyc_605, V.Undef, ((V)(1D)))), "<g>", ToStr(Call(at_17, V.Undef, ((V)("translate")), ((V)(string.Concat("0 0;-6 ", NumStr(h_609)))), ((V)(0.9)))), ToStr(rain_615), "<g transform=\"translate(6 ", NumStr((-h_609)), ")\">", ToStr(rain_615), "</g></g></g>"));
-snow_616 = Invoke(Call(rep_21, V.Undef, ((V)(60D)), Fn((V _arrowThis659, int _argc653, V _a655, V _a656, V _a657, V _a658, V[] _rest654) => {
+snow_616 = InvokeC(Call(rep_21, V.Undef, ((V)(60D)), Fn((V _arrowThis659, int _argc653, V _a655, V _a656, V _a657, V _a658, V[] _rest654) => {
 return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((x0_606 + (ToNum(Call(R_610, V.Undef)) * w_608)))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((y0_607 + (ToNum(Call(R_610, V.Undef)) * h_609)))))), "\" r=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.4 + (ToNum(Call(R_610, V.Undef)) * 0.6)))))), "\" fill=\"#ffffff\"/>")));
-}, 0, "", true)), "join", ((V)("")));
+}, 0, "", true)), "join", ref _ic[41], ((V)("")));
 sc_612.S(string.Concat("<g opacity=\"0\">", ToStr(Call(cyc_605, V.Undef, ((V)(3D)))), "<g>", ToStr(Call(at_17, V.Undef, ((V)("translate")), ((V)(string.Concat("0 0;8 ", NumStr(h_609)))), ((V)(9D)))), ToStr(snow_616), "<g transform=\"translate(-8 ", NumStr((-h_609)), ")\">", ToStr(snow_616), "</g></g><rect x=\"", NumStr(x0_606), "\" y=\"86\" width=\"", NumStr(w_608), "\" height=\"4\" fill=\"#ffffff\" opacity=\"0.9\"/></g>"));
-sc_612.V(Invoke(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis667, int _argc660, V i_666, V _a663, V _a664, V _a665, V[] _rest661) => {
+sc_612.V(InvokeC(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis667, int _argc660, V i_666, V _a663, V _a664, V _a665, V[] _rest661) => {
 return ((V)(string.Concat("<g><animateMotion dur=\"", NumStr((9D + (ToNum(i_666) * 4D))), "s\" begin=\"", NumStr(((-ToNum(i_666)) * 3D)), "s\" repeatCount=\"indefinite\" path=\"M", NumStr((x0_606 - 10D)), " ", NumStr(((-4D) + (ToNum(i_666) * 12D))), "Q0 ", NumStr(((-14D) + (ToNum(i_666) * 10D))), " ", NumStr(((x0_606 + w_608) + 10D)), " ", NumStr((2D + (ToNum(i_666) * 10D))), "\"/><rect x=\"-2.6\" y=\"-0.9\" width=\"5.2\" height=\"1.8\" rx=\"0.9\" fill=\"#d8e4f0\"/><circle cx=\"2.4\" r=\"0.6\" fill=\"#ffe680\"/><circle cx=\"-2.4\" r=\"0.5\" fill=\"#ff5a6a\"/></g>")));
-}, 1, "", true)), "join", ((V)(""))));
+}, 1, "", true)), "join", ref _ic[42], ((V)(""))));
 sc_612.S(string.Concat("<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" fill=\"url(#scn)\"/><rect x=\"", NumStr((x0_606 - 60D)), "\" y=\"", NumStr(y0_607), "\" width=\"40\" height=\"", NumStr(h_609), "\" fill=\"url(#shm)\" transform=\"skewX(-14)\">", ToStr(Call(at_17, V.Undef, ((V)("translate")), ((V)(string.Concat("0 0;0 0;", NumStr((w_608 + 120D)), " 0"))), ((V)(7D)), ((V)(0D)), ((V)(" keyTimes=\"0;0.4;1\" additive=\"sum\"")))), "</rect>"));
 s_611.S(string.Concat("<g clip-path=\"url(#gc)\">", sc_612.Str, ToStr(Call(glassRef_68, V.Undef, ((V)(x0_606)), ((V)(y0_607)), ((V)(w_608)), ((V)(h_609)))), "</g>"));
 s_611.S(string.Concat("<rect x=\"", NumStr(x0_606), "\" y=\"", NumStr(y0_607), "\" width=\"", NumStr(w_608), "\" height=\"", NumStr(h_609), "\" rx=\"5\" fill=\"none\" stroke=\"#12141a\" stroke-width=\"2.4\"/><rect x=\"", NumStr((x0_606 + 1.4)), "\" y=\"", NumStr((y0_607 + 1.4)), "\" width=\"", NumStr((w_608 - 2.8)), "\" height=\"", NumStr((h_609 - 2.8)), "\" rx=\"4\" fill=\"none\" stroke=\"#5ff0ff\" stroke-width=\"0.6\">", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0.5;1;0.5")), ((V)(2.6)))), "</rect>"));
-Invoke(Arr(Arr(((V)(x0_606)), ((V)(y0_607))), Arr(((V)((x0_606 + w_608))), ((V)(y0_607))), Arr(((V)(x0_606)), ((V)((y0_607 + h_609)))), Arr(((V)((x0_606 + w_608))), ((V)((y0_607 + h_609))))), "forEach", Fn((V _arrowThis679, int _argc668, V _a670, V _a671, V _a672, V _a673, V[] _rest669) => {
+InvokeC(Arr(Arr(((V)(x0_606)), ((V)(y0_607))), Arr(((V)((x0_606 + w_608))), ((V)(y0_607))), Arr(((V)(x0_606)), ((V)((y0_607 + h_609)))), Arr(((V)((x0_606 + w_608))), ((V)((y0_607 + h_609))))), "forEach", ref _ic[43], Fn((V _arrowThis679, int _argc668, V _a670, V _a671, V _a672, V _a673, V[] _rest669) => {
 V x_676 = default;
 V y_678 = default;
 { V _t674 = ListOf(_a670);
@@ -714,28 +716,28 @@ y_678 = _t677; }
 }
 return ((V)(s_611.S(string.Concat("<circle cx=\"", ToStr(x_676), "\" cy=\"", ToStr(y_678), "\" r=\"1.6\" fill=\"#1a1d24\" stroke=\"#5ff0ff\" stroke-width=\"0.4\"/>")).Str));
 }, 1, "", true));
-icons_617 = Arr(((V)(JsStrBuf.Begin().S("<circle r=\"2.6\" fill=\"#ffd34a\"/>").V(Invoke(Call(rep_21, V.Undef, ((V)(8D)), Fn((V _arrowThis687, int _argc680, V i_686, V _a683, V _a684, V _a685, V[] _rest681) => {
+icons_617 = Arr(((V)(JsStrBuf.Begin().S("<circle r=\"2.6\" fill=\"#ffd34a\"/>").V(InvokeC(Call(rep_21, V.Undef, ((V)(8D)), Fn((V _arrowThis687, int _argc680, V i_686, V _a683, V _a684, V _a685, V[] _rest681) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((3.4 * FdLibm.Cos(((ToNum(i_686) * PI_14) / 4D))))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((3.4 * FdLibm.Sin(((ToNum(i_686) * PI_14) / 4D))))))), "l", ToStr(Call(f1_19, V.Undef, ((V)((1.2 * FdLibm.Cos(((ToNum(i_686) * PI_14) / 4D))))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((1.2 * FdLibm.Sin(((ToNum(i_686) * PI_14) / 4D))))))), "\" stroke=\"#ffd34a\" stroke-width=\"0.6\"/>")));
-}, 1, "", true)), "join", ((V)("")))).End())), ((V)("<ellipse cy=\"-0.6\" rx=\"3.8\" ry=\"2\" fill=\"#cfd8e2\"/><path d=\"M-2 2l-0.6 2M0 2l-0.6 2M2 2l-0.6 2\" stroke=\"#8fd0ff\" stroke-width=\"0.5\"/>")), ((V)("<circle r=\"3\" fill=\"#fff4d6\"/><circle cx=\"1.4\" cy=\"-1\" r=\"2.6\" fill=\"#0b1a2a\"/>")), ((V)("<path d=\"M0 -3.4V3.4M-3 -1.7L3 1.7M-3 1.7L3 -1.7\" stroke=\"#ffffff\" stroke-width=\"0.6\"/>")));
-s_611.S(string.Concat("<g transform=\"translate(", NumStr((x0_606 + 6D)), " ", NumStr((y0_607 + 6D)), ")\"><rect width=\"38\" height=\"12\" rx=\"3\" fill=\"#0b1a2a\" opacity=\"0.6\" stroke=\"#5ff0ff\" stroke-width=\"0.35\"/>")).V(Invoke(Invoke(icons_617, "map", Fn((V _arrowThis696, int _argc688, V ic_694, V i_695, V _a692, V _a693, V[] _rest689) => {
+}, 1, "", true)), "join", ref _ic[44], ((V)("")))).End())), ((V)("<ellipse cy=\"-0.6\" rx=\"3.8\" ry=\"2\" fill=\"#cfd8e2\"/><path d=\"M-2 2l-0.6 2M0 2l-0.6 2M2 2l-0.6 2\" stroke=\"#8fd0ff\" stroke-width=\"0.5\"/>")), ((V)("<circle r=\"3\" fill=\"#fff4d6\"/><circle cx=\"1.4\" cy=\"-1\" r=\"2.6\" fill=\"#0b1a2a\"/>")), ((V)("<path d=\"M0 -3.4V3.4M-3 -1.7L3 1.7M-3 1.7L3 -1.7\" stroke=\"#ffffff\" stroke-width=\"0.6\"/>")));
+s_611.S(string.Concat("<g transform=\"translate(", NumStr((x0_606 + 6D)), " ", NumStr((y0_607 + 6D)), ")\"><rect width=\"38\" height=\"12\" rx=\"3\" fill=\"#0b1a2a\" opacity=\"0.6\" stroke=\"#5ff0ff\" stroke-width=\"0.35\"/>")).V(InvokeC(InvokeC(icons_617, "map", ref _ic[45], Fn((V _arrowThis696, int _argc688, V ic_694, V i_695, V _a692, V _a693, V[] _rest689) => {
 return ((V)(string.Concat("<g opacity=\"", NumStr((Truthy(i_695) ? 0D : 1D)), "\">", ToStr(Call(cyc_605, V.Undef, i_695)), "<g transform=\"translate(6.4 6)\">", ToStr(ic_694), "</g><text x=\"14\" y=\"7.6\" font-family=\"Arial,Helvetica,sans-serif\" font-weight=\"700\" font-size=\"4.2\" fill=\"#e8feff\">", ToStr(GetK(Arr(((V)("24\u00b0")), ((V)("17\u00b0")), ((V)("9\u00b0")), ((V)("-2\u00b0"))), i_695)), "</text></g>")));
-}, 2, "", true)), "join", ((V)("")))).S("<text x=\"35\" y=\"4.6\" text-anchor=\"end\" font-family=\"Arial,Helvetica,sans-serif\" font-weight=\"700\" font-size=\"1.8\" fill=\"#5ff0ff\">LIVE SKY</text></g>");
+}, 2, "", true)), "join", ref _ic[46], ((V)("")))).S("<text x=\"35\" y=\"4.6\" text-anchor=\"end\" font-family=\"Arial,Helvetica,sans-serif\" font-weight=\"700\" font-size=\"1.8\" fill=\"#5ff0ff\">LIVE SKY</text></g>");
 return NewObj(2).Put("vb", Arr(((V)((-136D))), ((V)((-50D))), ((V)(272D)), ((V)(148D)))).Put("s", ((V)(s_611.Str))).V;
 return default;
 }, 0, "w92", false);
-RD_8 = Get(G("window"), "RenoDraw");
-X_9 = Get(G("window"), "House3D");
-if (!(Truthy((((((((((RD_8 is var _t697 && !Truthy(_t697) ? _t697 : Get(RD_8, "PLUS18")) is var _t698 && !Truthy(_t698) ? _t698 : Get(RD_8, "H12")) is var _t699 && !Truthy(_t699) ? _t699 : Get(Get(RD_8, "H12"), "tile")) is var _t700 && !Truthy(_t700) ? _t700 : Get(RD_8, "H15")) is var _t701 && !Truthy(_t701) ? _t701 : Get(RD_8, "H11")) is var _t702 && !Truthy(_t702) ? _t702 : Get(RD_8, "H10")) is var _t703 && !Truthy(_t703) ? _t703 : X_9) is var _t704 && !Truthy(_t704) ? _t704 : Get(X_9, "K")) is var _t705 && !Truthy(_t705) ? _t705 : Get(X_9, "SPEC"))))) {
+RD_8 = GetC(G("window"), "RenoDraw", ref _ic[47]);
+X_9 = GetC(G("window"), "House3D", ref _ic[48]);
+if (!(Truthy((((((((((RD_8 is var _t697 && !Truthy(_t697) ? _t697 : GetC(RD_8, "PLUS18", ref _ic[49])) is var _t698 && !Truthy(_t698) ? _t698 : GetC(RD_8, "H12", ref _ic[50])) is var _t699 && !Truthy(_t699) ? _t699 : GetC(GetC(RD_8, "H12", ref _ic[51]), "tile", ref _ic[52])) is var _t700 && !Truthy(_t700) ? _t700 : GetC(RD_8, "H15", ref _ic[53])) is var _t701 && !Truthy(_t701) ? _t701 : GetC(RD_8, "H11", ref _ic[54])) is var _t702 && !Truthy(_t702) ? _t702 : GetC(RD_8, "H10", ref _ic[55])) is var _t703 && !Truthy(_t703) ? _t703 : X_9) is var _t704 && !Truthy(_t704) ? _t704 : GetC(X_9, "K", ref _ic[56])) is var _t705 && !Truthy(_t705) ? _t705 : GetC(X_9, "SPEC", ref _ic[57]))))) {
 Call(G("setTimeout"), V.Undef, boot_706.v, ((V)(30D)));
 return default;
 }
-if (Truthy(Get(RD_8, "PLUS19"))) {
+if (Truthy(GetC(RD_8, "PLUS19", ref _ic[58]))) {
 return default;
 }
-K_10 = Get(X_9, "K");
-shade_11 = Get(K_10, "shade");
-N_12 = Get(RD_8, "N");
-H_13 = Get(RD_8, "H10");
+K_10 = GetC(X_9, "K", ref _ic[59]);
+shade_11 = GetC(K_10, "shade", ref _ic[60]);
+N_12 = GetC(RD_8, "N", ref _ic[61]);
+H_13 = GetC(RD_8, "H10", ref _ic[62]);
 PI_14 = System.Math.PI;
 { V _t707 = H_13;
 if (_t707.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t707));
@@ -757,11 +759,11 @@ rep_21 = _t714; }
 P2_22 = _t715; }
 { V _t716 = Get(_t707, "rng");
 rng_23 = _t716; } }
-{ V _t717 = Get(RD_8, "H11");
+{ V _t717 = GetC(RD_8, "H11", ref _ic[63]);
 if (_t717.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t717));
 { V _t718 = Get(_t717, "ext");
 ext_24 = _t718; } }
-{ V _t719 = Get(RD_8, "H12");
+{ V _t719 = GetC(RD_8, "H12", ref _ic[64]);
 if (_t719.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t719));
 { V _t720 = Get(_t719, "DEF12");
 DEF12_25 = _t720; }
@@ -781,7 +783,7 @@ outlet_31 = _t726; }
 BB_32 = _t727; }
 { V _t728 = Get(_t719, "SURF12");
 SURF12_33 = _t728; } }
-{ V _t729 = Get(RD_8, "H15");
+{ V _t729 = GetC(RD_8, "H15", ref _ic[65]);
 if (_t729.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t729));
 { V _t730 = Get(_t729, "box3");
 box3_34 = _t730; }
@@ -791,8 +793,8 @@ sph_36 = Fn((V _arrowThis743, int _argc732, V C_738, V q_739, V r_740, V col_741
 V c_744 = default;
 V o_742 = default;
 o_742 = (_argc732 > 4 ? _rest733[0] : V.Undef);
-c_744 = Invoke(C_738, "P", q_739);
-return ((V)(JsStrBuf.Begin().V(Invoke(H_13, "sph", C_738, q_739, r_740, col_741, o_742)).S(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, GetIdx(c_744, 0D))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, GetIdx(c_744, 1D))), "\" r=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(r_740) * ToNum(Get(C_738, "k"))))))), "\" fill=\"none\" stroke=\"", ToStr(Call(shade_11, V.Undef, col_741, ((V)(0.35)))), "\" stroke-width=\"0.5\"/>")).End()));
+c_744 = InvokeC(C_738, "P", ref _ic[66], q_739);
+return ((V)(JsStrBuf.Begin().V(Invoke(H_13, "sph", C_738, q_739, r_740, col_741, o_742)).S(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, GetIdx(c_744, 0D))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, GetIdx(c_744, 1D))), "\" r=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(r_740) * ToNum(GetC(C_738, "k", ref _ic[67]))))))), "\" fill=\"none\" stroke=\"", ToStr(Call(shade_11, V.Undef, col_741, ((V)(0.35)))), "\" stroke-width=\"0.5\"/>")).End()));
 return default;
 }, 5, "", true);
 pane_37 = Fn((V _arrowThis758, int _argc745, V C_751, V O_752, V U_753, V V_754, V[] _rest746) => {
@@ -802,10 +804,10 @@ V o_757 = default;
 w_755 = (_argc745 > 4 ? _rest746[0] : V.Undef);
 h_756 = (_argc745 > 5 ? _rest746[1] : V.Undef);
 o_757 = (_argc745 > 6 ? _rest746[2] : V.Undef);
-return Invoke(Get(RD_8, "H11"), "pane", C_751, O_752, U_753, V_754, w_755, h_756, Object_assign(NewObj(0).V, o_757, NewObj(3).Put("g", ((V)(0.3))).Put("e", ((V)(0.12))).Put("t", ((V)(0.03))).V));
+return Invoke(GetC(RD_8, "H11", ref _ic[68]), "pane", C_751, O_752, U_753, V_754, w_755, h_756, Object_assign(NewObj(0).V, o_757, NewObj(3).Put("g", ((V)(0.3))).Put("e", ((V)(0.12))).Put("t", ((V)(0.03))).V));
 }, 7, "", true);
 xe_38 = Fn((V _arrowThis766, int _argc759, V s_765, V _a762, V _a763, V _a764, V[] _rest760) => {
-return Invoke(Invoke(Invoke(Invoke(((V)(ToStrS(s_765))), "replace", NewRegExp(RX3, "&", "g"), ((V)("&amp;"))), "replace", NewRegExp(RX2, "<", "g"), ((V)("&lt;"))), "replace", NewRegExp(RX1, ">", "g"), ((V)("&gt;"))), "replace", NewRegExp(RX0, "\"", "g"), ((V)("&quot;")));
+return InvokeC(InvokeC(InvokeC(InvokeC(((V)(ToStrS(s_765))), "replace", ref _ic[69], NewRegExp(RX3, "&", "g"), ((V)("&amp;"))), "replace", ref _ic[70], NewRegExp(RX2, "<", "g"), ((V)("&lt;"))), "replace", ref _ic[71], NewRegExp(RX1, ">", "g"), ((V)("&gt;"))), "replace", ref _ic[72], NewRegExp(RX0, "\"", "g"), ((V)("&quot;")));
 }, 1, "", true);
 T_39 = Fn((V _arrowThis779, int _argc767, V x_773, V y_774, V sz_775, V col_776, V[] _rest768) => {
 V txt_777 = default;
@@ -830,9 +832,9 @@ return ((V)(string.Concat("<rect x=\"", ToStr(Call(f1_19, V.Undef, Add(x_796, ((
 scuffs_46 = Fn((V _arrowThis810, int _argc800, V seed_806, V n_807, V a_808, V b_809, V[] _rest801) => {
 V R_811 = default;
 R_811 = Call(rng_23, V.Undef, seed_806);
-return Invoke(Call(rep_21, V.Undef, n_807, Fn((V _arrowThis818, int _argc812, V _a814, V _a815, V _a816, V _a817, V[] _rest813) => {
+return InvokeC(Call(rep_21, V.Undef, n_807, Fn((V _arrowThis818, int _argc812, V _a814, V _a815, V _a816, V _a817, V[] _rest813) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_811, V.Undef)) * 78D))))), " ", ToStr(Call(f1_19, V.Undef, Add(Add(BB_32, ((V)(0.5))), ((V)((ToNum(Call(R_811, V.Undef)) * 1.6)))))), "h", ToStr(Call(f1_19, V.Undef, ((V)((0.6 + (ToNum(Call(R_811, V.Undef)) * 1.6)))))), "\" stroke=\"", ToStr((LtN(Call(R_811, V.Undef), 0.5) ? a_808 : b_809)), "\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.12 + (ToNum(Call(R_811, V.Undef)) * 0.16)))))), "\" stroke-linecap=\"round\" opacity=\"0.6\"/>")));
-}, 0, "", true)), "join", ((V)("")));
+}, 0, "", true)), "join", ref _ic[73], ((V)("")));
 return default;
 }, 4, "", true);
 Object_assign(SURF12_33, NewObj(5).Put("lpaper", sPaper_47).Put("lsage", sSage_48).Put("lwain", sWain_49).Put("lherr", sHerr_50).Put("lmarb", sMarb_51).V);
@@ -867,7 +869,7 @@ R_838 = Call(rng_23, V.Undef, ((V)(JsStrBuf.Begin().S("pz").V(p_825).End())));
 pep_839 = Fn((V _arrowThis865, int _argc856, V x_862, V y_863, V k_864, V _a861, V[] _rest857) => {
 return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, x_862)), "\" cy=\"", ToStr(Call(f1_19, V.Undef, y_863)), "\" r=\"", ToStr(Call(f1_19, V.Undef, ((V)(((r_831 * 0.13) * ToNum(k_864)))))), "\" fill=\"#b8352a\"/><circle cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(x_862) - (r_831 * 0.03)))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(y_863) - (r_831 * 0.03)))))), "\" r=\"", ToStr(Call(f1_19, V.Undef, ((V)(((r_831 * 0.05) * ToNum(k_864)))))), "\" fill=\"#e2675a\" opacity=\"0.7\"/>")));
 }, 3, "", true);
-return ((V)(JsStrBuf.Begin().S(string.Concat("<defs><pattern id=\"", ToStr(p_825), "t\" width=\"3\" height=\"3\" patternUnits=\"userSpaceOnUse\"><rect width=\"3\" height=\"3\" fill=\"#f4eee4\"/><rect width=\"1.5\" height=\"1.5\" fill=\"#d9483b\"/><rect x=\"1.5\" y=\"1.5\" width=\"1.5\" height=\"1.5\" fill=\"#d9483b\"/></pattern><radialGradient id=\"", ToStr(p_825), "c\" cx=\"45%\" cy=\"40%\" r=\"62%\"><stop offset=\"0\" stop-color=\"#ffe58a\"/><stop offset=\"1\" stop-color=\"#eab348\"/></radialGradient><clipPath id=\"", ToStr(p_825), "k\"><rect width=\"", ToStr(Call(f1_19, V.Undef, w_826)), "\" height=\"", ToStr(Call(f1_19, V.Undef, h_827)), "\"/></clipPath></defs>")).S(string.Concat("<g clip-path=\"url(#", ToStr(p_825), "k)\"><rect width=\"", ToStr(Call(f1_19, V.Undef, w_826)), "\" height=\"", ToStr(Call(f1_19, V.Undef, h_827)), "\" fill=\"url(#", ToStr(p_825), "t)\"/><ellipse cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((cx_829 + 1D))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((cy_830 + 1.4))))), "\" rx=\"", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 1.02))))), "\" ry=\"", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 0.98))))), "\" fill=\"#000000\" opacity=\"0.2\"/>")).S(string.Concat("<path d=\"", ToStr(Call(wedge_834, V.Undef, ((V)(r_831)))), "\" fill=\"#d9974c\"/><path d=\"", ToStr(Call(wedge_834, V.Undef, ((V)((r_831 * 0.88))))), "\" fill=\"#c8452e\"/><path d=\"", ToStr(Call(wedge_834, V.Undef, ((V)((r_831 * 0.82))))), "\" fill=\"url(#", ToStr(p_825), "c)\"/>")).V(Invoke(Invoke(Arr(Arr(((V)((-0.5))), ((V)((-0.4)))), Arr(((V)(0.2)), ((V)((-0.62)))), Arr(((V)((-0.6))), ((V)(0.3))), Arr(((V)((-0.05))), ((V)(0.08))), Arr(((V)(0.15)), ((V)(0.6))), Arr(((V)((-0.35))), ((V)(0.68)))), "map", Fn((V _arrowThis877, int _argc866, V _a868, V _a869, V _a870, V _a871, V[] _rest867) => {
+return ((V)(JsStrBuf.Begin().S(string.Concat("<defs><pattern id=\"", ToStr(p_825), "t\" width=\"3\" height=\"3\" patternUnits=\"userSpaceOnUse\"><rect width=\"3\" height=\"3\" fill=\"#f4eee4\"/><rect width=\"1.5\" height=\"1.5\" fill=\"#d9483b\"/><rect x=\"1.5\" y=\"1.5\" width=\"1.5\" height=\"1.5\" fill=\"#d9483b\"/></pattern><radialGradient id=\"", ToStr(p_825), "c\" cx=\"45%\" cy=\"40%\" r=\"62%\"><stop offset=\"0\" stop-color=\"#ffe58a\"/><stop offset=\"1\" stop-color=\"#eab348\"/></radialGradient><clipPath id=\"", ToStr(p_825), "k\"><rect width=\"", ToStr(Call(f1_19, V.Undef, w_826)), "\" height=\"", ToStr(Call(f1_19, V.Undef, h_827)), "\"/></clipPath></defs>")).S(string.Concat("<g clip-path=\"url(#", ToStr(p_825), "k)\"><rect width=\"", ToStr(Call(f1_19, V.Undef, w_826)), "\" height=\"", ToStr(Call(f1_19, V.Undef, h_827)), "\" fill=\"url(#", ToStr(p_825), "t)\"/><ellipse cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((cx_829 + 1D))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((cy_830 + 1.4))))), "\" rx=\"", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 1.02))))), "\" ry=\"", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 0.98))))), "\" fill=\"#000000\" opacity=\"0.2\"/>")).S(string.Concat("<path d=\"", ToStr(Call(wedge_834, V.Undef, ((V)(r_831)))), "\" fill=\"#d9974c\"/><path d=\"", ToStr(Call(wedge_834, V.Undef, ((V)((r_831 * 0.88))))), "\" fill=\"#c8452e\"/><path d=\"", ToStr(Call(wedge_834, V.Undef, ((V)((r_831 * 0.82))))), "\" fill=\"url(#", ToStr(p_825), "c)\"/>")).V(InvokeC(InvokeC(Arr(Arr(((V)((-0.5))), ((V)((-0.4)))), Arr(((V)(0.2)), ((V)((-0.62)))), Arr(((V)((-0.6))), ((V)(0.3))), Arr(((V)((-0.05))), ((V)(0.08))), Arr(((V)(0.15)), ((V)(0.6))), Arr(((V)((-0.35))), ((V)(0.68)))), "map", ref _ic[74], Fn((V _arrowThis877, int _argc866, V _a868, V _a869, V _a870, V _a871, V[] _rest867) => {
 V a_874 = default;
 V b_876 = default;
 { V _t872 = ListOf(_a868);
@@ -877,13 +879,13 @@ a_874 = _t873; }
 b_876 = _t875; }
 }
 return Call(pep_839, V.Undef, ((V)((cx_829 + (ToNum(a_874) * r_831)))), ((V)((cy_830 + (ToNum(b_876) * r_831)))), ((V)(1D)));
-}, 1, "", true)), "join", ((V)("")))).V(Invoke(Call(rep_21, V.Undef, ((V)(5D)), Fn((V _arrowThis885, int _argc878, V i_884, V _a881, V _a882, V _a883, V[] _rest879) => {
+}, 1, "", true)), "join", ref _ic[75], ((V)("")))).V(InvokeC(Call(rep_21, V.Undef, ((V)(5D)), Fn((V _arrowThis885, int _argc878, V i_884, V _a881, V _a882, V _a883, V[] _rest879) => {
 return ((V)(string.Concat("<ellipse cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((cx_829 + ((ToNum(Call(R_838, V.Undef)) - 0.6) * r_831)))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((cy_830 + ((ToNum(Call(R_838, V.Undef)) - 0.5) * r_831)))))), "\" rx=\"", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 0.08))))), "\" ry=\"", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 0.04))))), "\" fill=\"#3f8a3a\" transform=\"rotate(", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_838, V.Undef)) * 180D))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(cx_829)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(cy_830)))), ")\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S(string.Concat("<g transform=\"translate(", ToStr(Call(f1_19, V.Undef, ((V)((sx_836 + (r_831 * 0.3)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((sy_837 - (r_831 * 0.08)))))), ") rotate(-8)\"><path d=\"", ToStr(Call(sl_835, V.Undef, ((V)(r_831)))), "\" fill=\"#d9974c\"/><path d=\"", ToStr(Call(sl_835, V.Undef, ((V)((r_831 * 0.88))))), "\" fill=\"#c8452e\"/><path d=\"", ToStr(Call(sl_835, V.Undef, ((V)((r_831 * 0.82))))), "\" fill=\"url(#", ToStr(p_825), "c)\"/>", ToStr(Call(pep_839, V.Undef, ((V)((r_831 * 0.5))), ((V)(((-r_831) * 0.04))), ((V)(0.9)))), "</g>")).V(Invoke(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis893, int _argc886, V i_892, V _a889, V _a890, V _a891, V[] _rest887) => {
+}, 1, "", true)), "join", ref _ic[76], ((V)("")))).S(string.Concat("<g transform=\"translate(", ToStr(Call(f1_19, V.Undef, ((V)((sx_836 + (r_831 * 0.3)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((sy_837 - (r_831 * 0.08)))))), ") rotate(-8)\"><path d=\"", ToStr(Call(sl_835, V.Undef, ((V)(r_831)))), "\" fill=\"#d9974c\"/><path d=\"", ToStr(Call(sl_835, V.Undef, ((V)((r_831 * 0.88))))), "\" fill=\"#c8452e\"/><path d=\"", ToStr(Call(sl_835, V.Undef, ((V)((r_831 * 0.82))))), "\" fill=\"url(#", ToStr(p_825), "c)\"/>", ToStr(Call(pep_839, V.Undef, ((V)((r_831 * 0.5))), ((V)(((-r_831) * 0.04))), ((V)(0.9)))), "</g>")).V(InvokeC(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis893, int _argc886, V i_892, V _a889, V _a890, V _a891, V[] _rest887) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((cx_829 + (r_831 * 0.8)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((cy_830 - (r_831 * (0.2 - (ToNum(i_892) * 0.14)))))))), "q", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 0.12))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 0.05))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 0.3))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(((-r_831) * 0.04))))), "\" stroke=\"#ffe58a\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((r_831 * 0.05))))), "\" fill=\"none\" stroke-linecap=\"round\"/>")));
-}, 1, "", true)), "join", ((V)("")))).V(Invoke(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis901, int _argc894, V i_900, V _a897, V _a898, V _a899, V[] _rest895) => {
+}, 1, "", true)), "join", ref _ic[77], ((V)("")))).V(InvokeC(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis901, int _argc894, V i_900, V _a897, V _a898, V _a899, V[] _rest895) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)(((cx_829 - (r_831 * 0.3)) + ((ToNum(i_900) * r_831) * 0.3)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((cy_830 - (r_831 * 1.08)))))), "q", ToStr(Call(f1_19, V.Undef, ((V)(((-r_831) * 0.12))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(((-r_831) * 0.15))))), " 0 ", ToStr(Call(f1_19, V.Undef, ((V)(((-r_831) * 0.3))))), "t0 ", ToStr(Call(f1_19, V.Undef, ((V)(((-r_831) * 0.3))))), "\" stroke=\"#ffffff\" stroke-width=\"0.3\" fill=\"none\" opacity=\"0.7\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S(string.Concat("<rect width=\"", ToStr(Call(f1_19, V.Undef, w_826)), "\" height=\"", ToStr(Call(f1_19, V.Undef, h_827)), "\" fill=\"#ffe9b0\" opacity=\"0.16\"/></g><rect width=\"", ToStr(Call(f1_19, V.Undef, w_826)), "\" height=\"", ToStr(Call(f1_19, V.Undef, h_827)), "\" fill=\"none\" stroke=\"#cbbd9c\" stroke-width=\"0.3\"/>")).End()));
+}, 1, "", true)), "join", ref _ic[78], ((V)("")))).S(string.Concat("<rect width=\"", ToStr(Call(f1_19, V.Undef, w_826)), "\" height=\"", ToStr(Call(f1_19, V.Undef, h_827)), "\" fill=\"#ffe9b0\" opacity=\"0.16\"/></g><rect width=\"", ToStr(Call(f1_19, V.Undef, w_826)), "\" height=\"", ToStr(Call(f1_19, V.Undef, h_827)), "\" fill=\"none\" stroke=\"#cbbd9c\" stroke-width=\"0.3\"/>")).End()));
 return default;
 }, 3, "", true);
 Set(N_12, "cal19", Fn((V _arrowThis909, int _argc902, V S_908, V _a905, V _a906, V _a907, V[] _rest903) => {
@@ -931,13 +933,13 @@ V s_955 = default;
 V pv_956 = default;
 C_932 = Call(cam_15, V.Undef, ctx_930);
 d_933 = New(G("Date"));
-Yr_934 = Invoke(d_933, "getFullYear");
-Mo_935 = Invoke(d_933, "getMonth");
-td_936 = Invoke(d_933, "getDate");
-f0_937 = Invoke(New(G("Date"), Yr_934, Mo_935, ((V)(1D))), "getDay");
-nd_938 = Invoke(New(G("Date"), Yr_934, Add(Mo_935, ((V)(1D))), ((V)(0D))), "getDate");
-mk_939 = New(G("Set"), Invoke(Invoke(Invoke(((V)(ToStrS((Get(S_908, "ex") is var _t957 && Truthy(_t957) ? _t957 : ((V)("")))))), "split", ((V)(","))), "filter", G("Boolean")), "map", G("Number")));
-p_940 = Invoke(C_932, "u", ((V)("cl")));
+Yr_934 = InvokeC(d_933, "getFullYear", ref _ic[79]);
+Mo_935 = InvokeC(d_933, "getMonth", ref _ic[80]);
+td_936 = InvokeC(d_933, "getDate", ref _ic[81]);
+f0_937 = InvokeC(New(G("Date"), Yr_934, Mo_935, ((V)(1D))), "getDay", ref _ic[82]);
+nd_938 = InvokeC(New(G("Date"), Yr_934, Add(Mo_935, ((V)(1D))), ((V)(0D))), "getDate", ref _ic[83]);
+mk_939 = New(G("Set"), InvokeC(InvokeC(InvokeC(((V)(ToStrS((GetC(S_908, "ex", ref _ic[84]) is var _t957 && Truthy(_t957) ? _t957 : ((V)("")))))), "split", ref _ic[85], ((V)(","))), "filter", ref _ic[86], G("Boolean")), "map", ref _ic[87], G("Number")));
+p_940 = InvokeC(C_932, "u", ref _ic[88], ((V)("cl")));
 gy_941 = (PH_912 + 1D);
 pg_942 = ((V)(string.Concat("M0 ", NumStr(gy_941), "H", NumStr(W_910), "V", NumStr((Hh_911 - 6.5)), "L", NumStr((W_910 - 6.5)), " ", NumStr(Hh_911), "H0Z")));
 g_943 = new JsStrBuf(JsStrBuf.Begin().S(string.Concat("<rect x=\"0.8\" y=\"", NumStr((gy_941 + 0.5)), "\" width=\"", NumStr((W_910 - 0.3)), "\" height=\"", NumStr((Hh_911 - gy_941)), "\" fill=\"#d6c9ab\"/><rect x=\"0.4\" y=\"", NumStr((gy_941 + 0.25)), "\" width=\"", NumStr((W_910 - 0.1)), "\" height=\"", NumStr((Hh_911 - gy_941)), "\" fill=\"#e8ddc3\"/>")).S(string.Concat("<rect width=\"", NumStr(W_910), "\" height=\"", NumStr(PH_912), "\" fill=\"#f8f1de\"/><g transform=\"translate(2.2 2.2)\">", ToStr(Call(pizzaPhoto_54, V.Undef, p_940, ((V)((W_910 - 4.4))), ((V)((PH_912 - 8.4))))), "</g>")).V(Call(T_39, V.Undef, ((V)((W_910 / 2D))), ((V)((PH_912 - 3.3))), ((V)(3.2)), ((V)("#c8342a")), ((V)("SQUISH PIZZA")), ((V)("letter-spacing=\"0.2\"")))).V(Call(T_39, V.Undef, ((V)((W_910 / 2D))), ((V)((PH_912 - 1D))), ((V)(1.4)), ((V)("#6b5a48")), ((V)("FREE DELIVERY \u00b7 CALL 555-0199")))).S(string.Concat("<circle cx=\"", NumStr((W_910 / 2D)), "\" cy=\"1.8\" r=\"0.95\" fill=\"#4a3a28\" opacity=\"0.7\"/><rect width=\"", NumStr(W_910), "\" height=\"", NumStr(PH_912), "\" fill=\"#e8cf8a\" opacity=\"0.12\"/>")).S(string.Concat("<path d=\"", ToStr(pg_942), "\" fill=\"#fbf6e7\"/><rect x=\"1.4\" y=\"", NumStr((gy_941 + 1.4)), "\" width=\"", NumStr((W_910 - 2.8)), "\" height=\"4.8\" fill=\"#d9483b\"/>")).V(Call(T_39, V.Undef, ((V)((W_910 / 2D))), ((V)((gy_941 + 4.9))), ((V)(2.9)), ((V)("#ffffff")), ((V)(JsStrBuf.Begin().V(GetK(MONTHS_52, Mo_935)).S(" ").V(Yr_934).End())), ((V)("letter-spacing=\"0.25\"")))).End());
@@ -946,7 +948,7 @@ cx_945 = Fn((V _arrowThis965, int _argc958, V i_964, V _a961, V _a962, V _a963, 
 return ((V)((2D + (cw_944 * ToNum(Add(i_964, ((V)(0.5))))))));
 }, 1, "", true);
 rows_946 = System.Math.Ceiling((ToNum(Add(f0_937, nd_938)) / 7D));
-Invoke(Invoke(((V)("SMTWTFS")), "split", ((V)(""))), "forEach", Fn((V _arrowThis974, int _argc966, V w_972, V i_973, V _a970, V _a971, V[] _rest967) => {
+InvokeC(InvokeC(((V)("SMTWTFS")), "split", ref _ic[89], ((V)(""))), "forEach", ref _ic[90], Fn((V _arrowThis974, int _argc966, V w_972, V i_973, V _a970, V _a971, V[] _rest967) => {
 return ((V)(g_943.V(Call(T_39, V.Undef, Call(cx_945, V.Undef, i_973), ((V)((gy_941 + 9.4))), ((V)(1.9)), ((V)((Truthy(i_973) ? "#6b4426" : "#d9483b"))), w_972)).Str));
 }, 2, "", true));
 {
@@ -978,20 +980,20 @@ g_943.V(Call(T_39, V.Undef, x_980, ((V)(y_981)), ((V)(2.3)), ((V)((SEqN(td_936, 
 if (Lt(((V)(day_982)), td_936)) {
 g_943.S(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(x_980) - 1.5))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((y_981 - 2.4))))), "L", ToStr(Call(f1_19, V.Undef, Add(x_980, ((V)(1.5))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((y_981 + 0.5))))), "M", ToStr(Call(f1_19, V.Undef, Add(x_980, ((V)(1.4))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((y_981 - 2.5))))), "L", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(x_980) - 1.4))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((y_981 + 0.6))))), "\" stroke=\"#d9483b\" stroke-width=\"0.32\" stroke-linecap=\"round\" opacity=\"0.6\"/>"));
 }
-if (Truthy(Invoke(mk_939, "has", ((V)(day_982))))) {
+if (Truthy(InvokeC(mk_939, "has", ref _ic[91], ((V)(day_982))))) {
 g_943.S(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, Add(x_980, ((V)(1.9))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((y_981 - 2.6))))), "\" r=\"0.95\" fill=\"#3f9a5a\" stroke=\"#ffffff\" stroke-width=\"0.25\"/>"));
 }
 i_977++;
 }
 }
-g_943.V(Call(T_39, V.Undef, ((V)(((W_910 / 2D) - 3D))), ((V)((Hh_911 - 1.2))), ((V)(1.6)), ((V)("#8a5a34")), ((V)(JsStrBuf.Begin().S("Today \u00b7 ").V(GetK(DAYS_53, Invoke(d_933, "getDay"))).S(" ").V(td_936).End()))));
+g_943.V(Call(T_39, V.Undef, ((V)(((W_910 / 2D) - 3D))), ((V)((Hh_911 - 1.2))), ((V)(1.6)), ((V)("#8a5a34")), ((V)(JsStrBuf.Begin().S("Today \u00b7 ").V(GetK(DAYS_53, InvokeC(d_933, "getDay", ref _ic[92]))).S(" ").V(td_936).End()))));
 g_943.S(string.Concat("<circle cx=\"", NumStr((W_910 * 0.72)), "\" cy=\"", NumStr((gy_941 + 23D)), "\" r=\"4\" fill=\"none\" stroke=\"#a0703c\" stroke-width=\"0.45\" opacity=\"0.22\" stroke-dasharray=\"16 2 5 1.5\"/>"));
-g_943.V(Invoke(Call(rep_21, V.Undef, ((V)(12D)), Fn((V _arrowThis990, int _argc983, V i_989, V _a986, V _a987, V _a988, V[] _rest984) => {
+g_943.V(InvokeC(Call(rep_21, V.Undef, ((V)(12D)), Fn((V _arrowThis990, int _argc983, V i_989, V _a986, V _a987, V _a988, V[] _rest984) => {
 double x_991 = 0;
 x_991 = (3D + (ToNum(i_989) * 3.45));
 return ((V)(string.Concat("<ellipse cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((x_991 + 0.4))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((PH_912 - 1D))))), "\" rx=\"0.45\" ry=\"0.32\" fill=\"#4a3a28\"/><ellipse cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((x_991 + 0.4))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((gy_941 + 1.1))))), "\" rx=\"0.45\" ry=\"0.32\" fill=\"#4a3a28\"/><path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((x_991 + 0.4))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((gy_941 + 1.1))))), "C", ToStr(Call(f1_19, V.Undef, ((V)((x_991 - 1D))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((gy_941 + 0.5))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((x_991 - 1D))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((PH_912 - 0.4))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((x_991 + 0.4))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((PH_912 - 1D))))), "\" stroke=\"#6d747c\" stroke-width=\"0.55\" fill=\"none\"/><path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((x_991 + 0.1))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((gy_941 + 0.7))))), "C", ToStr(Call(f1_19, V.Undef, ((V)((x_991 - 0.6))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((gy_941 + 0.3))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((x_991 - 0.6))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((PH_912 - 0.1))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((x_991 + 0.1))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((PH_912 - 0.6))))), "\" stroke=\"#e6eaee\" stroke-width=\"0.16\" fill=\"none\"/>")));
 return default;
-}, 1, "", true)), "join", ((V)(""))));
+}, 1, "", true)), "join", ref _ic[93], ((V)(""))));
 c1_947 = Arr(((V)((W_910 - 6.5))), ((V)(Hh_911)));
 c2_948 = Arr(((V)(W_910)), ((V)((Hh_911 - 6.5))));
 fl_949 = Fn((V _arrowThis1001, int _argc992, V t_998, V q1_999, V q2_1000, V _a997, V[] _rest993) => {
@@ -1005,13 +1007,13 @@ nx_952 = (W_910 / 2D);
 ny_953 = (-1.4);
 pen_954 = ((V)(string.Concat("<path d=\"M", NumStr(nx_952), " ", NumStr(ny_953), "Q", NumStr((W_910 + 2.4)), " 8 ", NumStr((W_910 + 3.2)), " 24\" stroke=\"#bdb3a0\" stroke-width=\"0.24\" fill=\"none\"/><g transform=\"translate(", NumStr((W_910 + 2.4)), " 24)\"><rect width=\"1.6\" height=\"1.6\" rx=\"0.4\" fill=\"#ef8f9c\"/><rect y=\"1.5\" width=\"1.6\" height=\"1.2\" fill=\"#c9ccd0\"/><path d=\"M0 2.1H1.6\" stroke=\"#8a8f96\" stroke-width=\"0.15\"/><rect y=\"2.7\" width=\"1.6\" height=\"10.6\" fill=\"#f2c230\"/><rect x=\"0.55\" y=\"2.7\" width=\"0.5\" height=\"10.6\" fill=\"#ffdd6a\"/><rect x=\"1.2\" y=\"2.7\" width=\"0.4\" height=\"10.6\" fill=\"#d4a21a\"/><path d=\"M0 13.3H1.6L0.8 15.6Z\" fill=\"#ecc38a\"/><path d=\"M0.5 14.7H1.1L0.8 15.6Z\" fill=\"#3a3a3a\"/></g>")));
 s_955 = Call(wsh_27, V.Undef, C_932, ((V)(X0_915)), ((V)(YT_914)), ((V)(W_910)), ((V)(Hh_911)), NewObj(3).Put("dx", ((V)(1.2))).Put("dy", ((V)(2.2))).Put("op", ((V)(0.36))).V);
-s_955 = Add(s_955, Call(WD_26, V.Undef, C_932, ((V)(X0_915)), ((V)(YT_914)), ((V)(0.06)), ((V)(string.Concat("<g opacity=\"0.22\" filter=\"url(#m12b1)\" transform=\"translate(1 1.6)\">", ToStr(Invoke(Invoke(pen_954, "replace", NewRegExp(RX5, "fill=\"[^\"]*\"", "g"), ((V)("fill=\"#000000\""))), "replace", NewRegExp(RX4, "stroke=\"#bdb3a0\"", ""), ((V)("stroke=\"#000000\"")))), "</g>")))));
+s_955 = Add(s_955, Call(WD_26, V.Undef, C_932, ((V)(X0_915)), ((V)(YT_914)), ((V)(0.06)), ((V)(string.Concat("<g opacity=\"0.22\" filter=\"url(#m12b1)\" transform=\"translate(1 1.6)\">", ToStr(InvokeC(InvokeC(pen_954, "replace", ref _ic[94], NewRegExp(RX5, "fill=\"[^\"]*\"", "g"), ((V)("fill=\"#000000\""))), "replace", ref _ic[95], NewRegExp(RX4, "stroke=\"#bdb3a0\"", ""), ((V)("stroke=\"#000000\"")))), "</g>")))));
 s_955 = Add(s_955, Call(WD_26, V.Undef, C_932, ((V)(X0_915)), ((V)(YT_914)), ((V)(0.7)), ((V)(g_943.Str)), ((V)(W_910)), ((V)(Hh_911))));
 pv_956 = ((V)(string.Concat(ToStr(Call(f1_19, V.Undef, ((V)(nx_952)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(ny_953)))))));
 s_955 = Add(s_955, Call(WD_26, V.Undef, C_932, ((V)(X0_915)), ((V)(YT_914)), ((V)(1.1)), ((V)(string.Concat("<g>", ToStr(Call(at_17, V.Undef, ((V)("rotate")), ((V)(string.Concat("-3 ", ToStr(pv_956), ";4 ", ToStr(pv_956), ";-3 ", ToStr(pv_956)))), ((V)(4.6)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), ToStr(pen_954), "</g>")))));
 Call(ext_24, V.Undef, C_932, Arr(Arr(((V)(((X0_915 + W_910) + 5D))), ((V)((YT_914 - 42D))), ((V)(1.1)))));
 s_955 = Add(s_955, Add(Call(cyl3_35, V.Undef, C_932, Arr(((V)(0D)), ((V)((YT_914 + 1.4))), ((V)(0D))), Arr(((V)(0D)), ((V)((YT_914 + 1.4))), ((V)(1.8))), ((V)(0.35)), ((V)("#8a8f96"))), Call(sph_36, V.Undef, C_932, Arr(((V)(0D)), ((V)((YT_914 + 1.4))), ((V)(1.9))), ((V)(0.85)), ((V)("#9aa0a8")))));
-return NewObj(3).Put("defs", DEF19_43).Put("front", s_955).Put("bb", Invoke(C_932, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", DEF19_43).Put("front", s_955).Put("bb", InvokeC(C_932, "bb", ref _ic[96], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_916;
@@ -1039,7 +1041,7 @@ double top_1033 = 0;
 V strap_1034 = default;
 V s_1035 = default;
 C_1031 = Call(cam_15, V.Undef, ctx_1029);
-id_1032 = Invoke(C_1031, "u", ((V)("rm")));
+id_1032 = InvokeC(C_1031, "u", ref _ic[97], ((V)("rm")));
 top_1033 = (-((CY_1011 + R0_1010) - 4.5));
 strap_1034 = ((V)(string.Concat("M-10.5 ", ToStr(Call(f1_19, V.Undef, ((V)(top_1033)))), "L0 ", NumStr((-PY_1014)), "L10.5 ", ToStr(Call(f1_19, V.Undef, ((V)(top_1033)))))));
 s_1035 = Call(WD_26, V.Undef, C_1031, ((V)(0D)), ((V)(0D)), ((V)(0.06)), ((V)(string.Concat("<circle cx=\"1.6\" cy=\"", NumStr(((-CY_1011) + 2.6)), "\" r=\"", NumStr(R0_1010), "\" fill=\"#000000\" opacity=\"0.38\" filter=\"url(#m10b3)\"/><path d=\"", ToStr(strap_1034), "\" transform=\"translate(0.8 1.6)\" stroke=\"#000000\" stroke-width=\"3\" fill=\"none\" opacity=\"0.22\" stroke-linejoin=\"round\" filter=\"url(#m12b1)\"/>"))));
@@ -1052,7 +1054,7 @@ rg_1044 = (ToNum(cr_1042) * 0.84);
 return ((V)(JsStrBuf.Begin().S(string.Concat("<defs><radialGradient id=\"", ToStr(id_1032), "r\" cx=\"35%\" cy=\"28%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#fff2c4\"/><stop offset=\"0.45\" stop-color=\"#dcaa4c\"/><stop offset=\"1\" stop-color=\"#8a6420\"/></radialGradient><linearGradient id=\"", ToStr(id_1032), "g\" x1=\"0\" y1=\"0\" x2=\"0.35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#eef3f4\"/><stop offset=\"0.5\" stop-color=\"#c3cfd4\"/><stop offset=\"1\" stop-color=\"#93a3aa\"/></linearGradient><linearGradient id=\"", ToStr(id_1032), "s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.55\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient><clipPath id=\"", ToStr(id_1032), "c\"><circle r=\"", ToStr(Call(f1_19, V.Undef, ((V)(rg_1044)))), "\"/></clipPath></defs>")).S(string.Concat("<circle r=\"", ToStr(Call(f1_19, V.Undef, cr_1042)), "\" fill=\"url(#", ToStr(id_1032), "r)\"/><circle r=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(cr_1042) * 0.955))))), "\" fill=\"none\" stroke=\"#fff3c8\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(cr_1042) * 0.02))))), "\" opacity=\"0.75\"/><circle r=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(cr_1042) * 0.885))))), "\" fill=\"none\" stroke=\"#7a5418\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(cr_1042) * 0.035))))), "\"/>")).S(string.Concat("<g clip-path=\"url(#", ToStr(id_1032), "c)\"><circle r=\"", ToStr(Call(f1_19, V.Undef, ((V)(rg_1044)))), "\" fill=\"url(#", ToStr(id_1032), "g)\"/><rect x=\"", ToStr(Call(f1_19, V.Undef, ((V)((-rg_1044))))), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)((-rg_1044))))), "\" width=\"", ToStr(Call(f1_19, V.Undef, ((V)((2D * rg_1044))))), "\" height=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 1.15))))), "\" fill=\"#e9dcc0\" opacity=\"0.4\"/><rect x=\"", ToStr(Call(f1_19, V.Undef, ((V)((-rg_1044))))), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.18))))), "\" width=\"", ToStr(Call(f1_19, V.Undef, ((V)((2D * rg_1044))))), "\" height=\"", ToStr(Call(f1_19, V.Undef, ((V)(rg_1044)))), "\" fill=\"#b98a58\" opacity=\"0.4\"/>")).S(string.Concat("<rect x=\"", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.72))))), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.82))))), "\" width=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.5))))), "\" height=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.72))))), "\" fill=\"#ffffff\" opacity=\"0.6\"/><path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.47))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.82))))), "V", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.1))))), "M", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.72))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.46))))), "H", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.22))))), "\" stroke=\"#d9cdb4\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.04))))), "\"/>")).S(string.Concat("<ellipse cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.4))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.35))))), "\" rx=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.32))))), "\" ry=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.2))))), "\" fill=\"#7f9a6e\" opacity=\"0.4\"/><g transform=\"rotate(28)\"><rect x=\"", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 2D))))), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 1.4))))), "\" width=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.4))))), "\" height=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 2.8))))), "\" fill=\"url(#", ToStr(id_1032), "s)\">", ToStr(Call(at_17, V.Undef, ((V)("translate")), ((V)(string.Concat("0 0;0 0;", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 3.6))))), " 0"))), ((V)(7.5)), ((V)(0D)), ((V)(" keyTimes=\"0;0.5;1\"")))), "</rect></g>")).S(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.75))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.2))))), "A", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.78))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.78))))), " 0 0 1 ", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.2))))), " ", ToStr(Call(f1_19, V.Undef, ((V)(((-rg_1044) * 0.75))))), "\" stroke=\"#ffffff\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.05))))), "\" fill=\"none\" opacity=\"0.55\" stroke-linecap=\"round\"/></g>")).S(string.Concat("<circle r=\"", ToStr(Call(f1_19, V.Undef, ((V)(rg_1044)))), "\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.04))))), "\" opacity=\"0.6\"/><circle r=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.97))))), "\" fill=\"none\" stroke=\"#5a6a70\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((rg_1044 * 0.015))))), "\" opacity=\"0.5\"/>")).End()));
 return default;
 }, 1, "cap", true)).V));
-return NewObj(3).Put("defs", DEF19_43).Put("front", s_1035).Put("bb", Invoke(C_1031, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", DEF19_43).Put("front", s_1035).Put("bb", InvokeC(C_1031, "bb", ref _ic[98], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1015;
@@ -1075,7 +1077,7 @@ d_1069 = ((V)(string.Concat("M", ToStr(Call(f1_19, V.Undef, x_1061)), " ", ToStr
 return ((V)(string.Concat("<path d=\"", ToStr(d_1069), "\" stroke=\"#000000\" stroke-opacity=\"0.2\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\" transform=\"translate(0.3 0.35)\"/><path d=\"", ToStr(d_1069), "\" stroke=\"", ToStr(col_1065), "\" stroke-width=\"1.35\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"", ToStr(d_1069), "\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"0.4\" fill=\"none\" stroke-linecap=\"round\" transform=\"translate(-0.25 -0.3)\"/>")));
 return default;
 }, 5, "", true);
-s_1054 = new JsStrBuf(JsStrBuf.Begin().S("<rect width=\"100\" height=\"44\" fill=\"#efe5d1\"/>").V(Invoke(Call(rep_21, V.Undef, ((V)(46D)), Fn((V _arrowThis1076, int _argc1070, V _a1072, V _a1073, V _a1074, V _a1075, V[] _rest1071) => {
+s_1054 = JsStrBuf.Local(JsStrBuf.Begin().S("<rect width=\"100\" height=\"44\" fill=\"#efe5d1\"/>").V(InvokeC(Call(rep_21, V.Undef, ((V)(46D)), Fn((V _arrowThis1076, int _argc1070, V _a1072, V _a1073, V _a1074, V _a1075, V[] _rest1071) => {
 double x_1077 = 0;
 double y_1078 = 0;
 double l_1079 = 0;
@@ -1086,7 +1088,7 @@ l_1079 = (3D + (ToNum(Call(R_1052, V.Undef)) * 6D));
 a_1080 = ((ToNum(Call(R_1052, V.Undef)) - 0.5) * 0.6);
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)(x_1077)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(y_1078)))), "l", ToStr(Call(f1_19, V.Undef, ((V)((l_1079 * FdLibm.Cos(a_1080)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((l_1079 * FdLibm.Sin(a_1080)))))), "\" stroke=\"", (LtN(Call(R_1052, V.Undef), 0.5) ? "#f8f0e1" : "#dfd2b8"), "\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.6 + (ToNum(Call(R_1052, V.Undef)) * 0.9)))))), "\" stroke-linecap=\"round\" opacity=\"0.75\"/>")));
 return default;
-}, 0, "", true)), "join", ((V)("")))).End());
+}, 0, "", true)), "join", ref _ic[99], ((V)("")))).End());
 s_1054.S("<rect x=\"64\" y=\"21\" width=\"32\" height=\"23\" fill=\"#d6a03c\"/><path d=\"M5 44A25 25 0 0 1 55 44Z\" fill=\"#c25f3b\"/><path d=\"M14 44A16 16 0 0 1 46 44\" fill=\"none\" stroke=\"#e48f69\" stroke-width=\"3\"/><circle cx=\"58\" cy=\"15\" r=\"10\" fill=\"#8ca584\"/><circle cx=\"84\" cy=\"11\" r=\"4.4\" fill=\"#e7b39e\"/><path d=\"M76 34H100\" stroke=\"#efe5d1\" stroke-width=\"1.2\"/>");
 {
 double i_1081 = 0;
@@ -1124,11 +1126,11 @@ i_1089++;
 }
 }
 s_1054.S("<path d=\"M3 11C30 2 50 31 97 15\" fill=\"none\" stroke=\"#2c3b5a\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><path d=\"M3 11C30 2 50 31 97 15\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.3\" stroke-opacity=\"0.35\" transform=\"translate(-0.2 -0.3)\"/>");
-s_1054.V(Add(Invoke(Call(rep_21, V.Undef, ((V)(9D)), Fn((V _arrowThis1097, int _argc1091, V _a1093, V _a1094, V _a1095, V _a1096, V[] _rest1092) => {
+s_1054.V(Add(InvokeC(Call(rep_21, V.Undef, ((V)(9D)), Fn((V _arrowThis1097, int _argc1091, V _a1093, V _a1094, V _a1095, V _a1096, V[] _rest1092) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1052, V.Undef)) * 100D))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1052, V.Undef)) * 44D))))), "l0.9 -0.4l0.5 0.8l-0.8 0.5Z\" fill=\"#e8c35a\"/>")));
-}, 0, "", true)), "join", ((V)(""))), Invoke(Call(rep_21, V.Undef, ((V)(12D)), Fn((V _arrowThis1104, int _argc1098, V _a1100, V _a1101, V _a1102, V _a1103, V[] _rest1099) => {
+}, 0, "", true)), "join", ref _ic[100], ((V)(""))), InvokeC(Call(rep_21, V.Undef, ((V)(12D)), Fn((V _arrowThis1104, int _argc1098, V _a1100, V _a1101, V _a1102, V _a1103, V[] _rest1099) => {
 return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1052, V.Undef)) * 100D))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1052, V.Undef)) * 44D))))), "\" r=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.25 + (ToNum(Call(R_1052, V.Undef)) * 0.35)))))), "\" fill=\"#2c3b5a\" opacity=\"0.8\"/>")));
-}, 0, "", true)), "join", ((V)("")))));
+}, 0, "", true)), "join", ref _ic[101], ((V)("")))));
 return ((V)(string.Concat(s_1054.Str, "<rect width=\"100\" height=\"44\" fill=\"url(#tw19)\"/>")));
 return default;
 }, 0, "", true);
@@ -1154,11 +1156,11 @@ V art_1136 = default;
 JsStrBuf s_1137 = null;
 JsStrBuf defs_1138 = null;
 C_1134 = Call(cam_15, V.Undef, ctx_1132);
-aid_1135 = Invoke(C_1134, "u", ((V)("ta")));
+aid_1135 = InvokeC(C_1134, "u", ref _ic[102], ((V)("ta")));
 art_1136 = ((V)(string.Concat("<use href=\"#", ToStr(aid_1135), "\"/>")));
 s_1137 = new JsStrBuf("");
 defs_1138 = new JsStrBuf(string.Concat("<g id=\"", ToStr(aid_1135), "\">", ToStr(Call(triArt_55, V.Undef)), "</g>"));
-Invoke(FS_1113, "forEach", Fn((V _arrowThis1147, int _argc1139, V x_1145, V i_1146, V _a1143, V _a1144, V[] _rest1140) => {
+InvokeC(FS_1113, "forEach", ref _ic[104], Fn((V _arrowThis1147, int _argc1139, V x_1145, V i_1146, V _a1143, V _a1144, V[] _rest1140) => {
 double ox_1148 = 0;
 V p_1149 = default;
 V sideCol_1150 = default;
@@ -1167,7 +1169,7 @@ V sideR_1152 = default;
 V sideL_1153 = default;
 V topF_1154 = default;
 ox_1148 = (ToNum(i_1146) * 35D);
-p_1149 = Invoke(C_1134, "u", ((V)("tc")));
+p_1149 = InvokeC(C_1134, "u", ref _ic[103], ((V)("tc")));
 sideCol_1150 = ((V)("#000000"));
 defs_1138.S(string.Concat("<clipPath id=\"", ToStr(p_1149), "\"><rect width=\"", NumStr(CW_1114), "\" height=\"", NumStr(Hh_1115), "\"/></clipPath><clipPath id=\"", ToStr(p_1149), "s\"><rect width=\"", NumStr(DP_1117), "\" height=\"", NumStr(Hh_1115), "\"/></clipPath><clipPath id=\"", ToStr(p_1149), "t\"><rect width=\"", NumStr(CW_1114), "\" height=\"", NumStr(DP_1117), "\"/></clipPath>"));
 face_1151 = ((V)(string.Concat("<g clip-path=\"url(#", ToStr(p_1149), ")\"><g transform=\"translate(", NumStr((-ox_1148)), " 0)\">", ToStr(art_1136), "</g></g><rect width=\"", NumStr(CW_1114), "\" height=\"", NumStr(Hh_1115), "\" fill=\"url(#m12gl)\" opacity=\"0.35\"/>")));
@@ -1178,7 +1180,7 @@ s_1137.V(Call(wsh_27, V.Undef, C_1134, ((V)((ToNum(x_1145) - (CW_1114 / 2D)))), 
 s_1137.V(Call(box3_34, V.Undef, C_1134, NewObj(7).Put("c", Arr(x_1145, ((V)(Y0_1116)), ((V)((DP_1117 / 2D))))).Put("w", ((V)(CW_1114))).Put("h", ((V)(Hh_1115))).Put("d", ((V)(DP_1117))).Put("r", ((V)(0.2))).Put("col", ((V)("#e7dcc6"))).Put("dec", NewObj(4).Put("f", face_1151).Put("r", sideR_1152).Put("l", sideL_1153).Put("t", topF_1154).V).V));
 return default;
 }, 2, "", true));
-return NewObj(3).Put("defs", ((V)(JsStrBuf.Begin().V(DEF19_43).S(string.Concat("<defs>", defs_1138.Str, "</defs>")).End()))).Put("front", ((V)(s_1137.Str))).Put("bb", Invoke(C_1134, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", ((V)(JsStrBuf.Begin().V(DEF19_43).S(string.Concat("<defs>", defs_1138.Str, "</defs>")).End()))).Put("front", ((V)(s_1137.Str))).Put("bb", InvokeC(C_1134, "bb", ref _ic[105], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1118;
@@ -1195,18 +1197,18 @@ r_1167 = (ToNum(w_1163) / 2D);
 L_1168 = (ToNum(h_1164) - r_1167);
 A_1169 = (PI_14 * r_1167);
 tot_1170 = ((2D * L_1168) + A_1169);
-return Call(rep_21, V.Undef, Add(n_1165, ((V)(1D))), Fn((V _arrowThis1178, int _argc1171, V i_1177, V _a1174, V _a1175, V _a1176, V[] _rest1172) => {
+return Call(rep_21, V.Undef, Add(n_1165, ((V)(1D))), FnTup((V _arrowThis1178, int _argc1171, V i_1177, V _a1174, V _a1175, V _a1176, V[] _rest1172) => {
 double s_1179 = 0;
 s_1179 = ((tot_1170 * ToNum(i_1177)) / ToNum(n_1165));
 if ((s_1179 <= L_1168)) {
-return Arr(x0_1161, ((V)((ToNum(Add(y0_1162, h_1164)) - s_1179))));
+return new Tup(x0_1161, ((V)((ToNum(Add(y0_1162, h_1164)) - s_1179))));
 }
 if ((s_1179 <= (L_1168 + A_1169))) {
 double a_1180 = 0;
 a_1180 = (PI_14 - ((s_1179 - L_1168) / r_1167));
-return Arr(Add(Add(x0_1161, ((V)(r_1167))), ((V)((r_1167 * FdLibm.Cos(a_1180))))), ((V)((ToNum(Add(y0_1162, ((V)(r_1167)))) - (r_1167 * FdLibm.Sin(a_1180))))));
+return new Tup(Add(Add(x0_1161, ((V)(r_1167))), ((V)((r_1167 * FdLibm.Cos(a_1180))))), ((V)((ToNum(Add(y0_1162, ((V)(r_1167)))) - (r_1167 * FdLibm.Sin(a_1180))))));
 }
-return Arr(Add(x0_1161, w_1163), Add(Add(y0_1162, ((V)(r_1167))), ((V)(((s_1179 - L_1168) - A_1169)))));
+return new Tup(Add(x0_1161, w_1163), Add(Add(y0_1162, ((V)(r_1167))), ((V)(((s_1179 - L_1168) - A_1169)))));
 return default;
 }, 1, "", true));
 return default;
@@ -1249,7 +1251,7 @@ V txt_1235 = default;
 V heart_1236 = default;
 V FLK_1237 = default;
 C_1222 = Call(cam_15, V.Undef, ctx_1220);
-id_1223 = Invoke(C_1222, "u", ((V)("vn")));
+id_1223 = InvokeC(C_1222, "u", ref _ic[106], ((V)("vn")));
 oD_1224 = Call(archD_57, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(W_1200)), ((V)(Hh_1201)));
 iD_1225 = Call(archD_57, V.Undef, ((V)(BW_1203)), ((V)(BW_1203)), ((V)((W_1200 - (2D * BW_1203)))), ((V)((Hh_1201 - (2D * BW_1203)))));
 n_1226 = 22D;
@@ -1257,10 +1259,10 @@ Po_1227 = Call(archPts_56, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(W_1200)), ((V)(Hh
 Pi_1228 = Call(archPts_56, V.Undef, ((V)(BW_1203)), ((V)(BW_1203)), ((V)((W_1200 - (2D * BW_1203)))), ((V)((Hh_1201 - (2D * BW_1203)))), ((V)(n_1226)));
 s_1229 = Call(WD_26, V.Undef, C_1222, ((V)((X0_1204 - 12D))), ((V)((YT_1205 + 12D))), ((V)(0.05)), ((V)(string.Concat("<rect width=\"", NumStr((W_1200 + 24D)), "\" height=\"", NumStr((Hh_1201 + 24D)), "\" rx=\"26\" fill=\"#ff4fa0\" opacity=\"0.32\" filter=\"url(#m11b8)\">", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0.24;0.38;0.26;0.36;0.24")), ((V)(3.4)))), "</rect>"))));
 s_1229 = Add(s_1229, Call(WD_26, V.Undef, C_1222, ((V)(X0_1204)), ((V)(YT_1205)), ((V)(0.06)), ((V)(string.Concat("<path d=\"", ToStr(oD_1224), "\" fill=\"#000000\" opacity=\"0.4\" transform=\"translate(1.4 2.2)\" filter=\"url(#m12b1)\"/>")))));
-Invoke(Arr(((V)(0.3)), ((V)(0.7))), "forEach", Fn((V _arrowThis1246, int _argc1238, V z_1244, V i_1245, V _a1242, V _a1243, V[] _rest1239) => {
+InvokeC(Arr(((V)(0.3)), ((V)(0.7))), "forEach", ref _ic[107], Fn((V _arrowThis1246, int _argc1238, V z_1244, V i_1245, V _a1242, V _a1243, V[] _rest1239) => {
 return (s_1229 = Add(s_1229, Call(WD_26, V.Undef, C_1222, ((V)(X0_1204)), ((V)(YT_1205)), z_1244, ((V)(string.Concat("<path d=\"", ToStr(oD_1224), "\" fill=\"", (Truthy(i_1245) ? "#5f666c" : "#3c4146"), "\"/>"))))));
 }, 2, "", true));
-seg_1230 = new JsStrBuf(string.Concat(string.Concat("<defs><linearGradient id=\"", ToStr(id_1223), "a\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f4f8fa\"/><stop offset=\"0.5\" stop-color=\"#b9c6cc\"/><stop offset=\"1\" stop-color=\"#e3eaee\"/></linearGradient><linearGradient id=\"", ToStr(id_1223), "b\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#d8e2e6\"/><stop offset=\"0.5\" stop-color=\"#93a4ac\"/><stop offset=\"1\" stop-color=\"#c6d2d7\"/></linearGradient>"), string.Concat("<linearGradient id=\"", ToStr(id_1223), "m\" x1=\"0\" y1=\"0\" x2=\"0.4\" y2=\"1\"><stop offset=\"0\" stop-color=\"#e6edf0\"/><stop offset=\"0.55\" stop-color=\"#b6c4cb\"/><stop offset=\"1\" stop-color=\"#8f9fa7\"/></linearGradient><radialGradient id=\"", ToStr(id_1223), "p\" cx=\"50%\" cy=\"55%\" r=\"60%\"><stop offset=\"0\" stop-color=\"#ff7fbf\" stop-opacity=\"0.55\"/><stop offset=\"1\" stop-color=\"#ff7fbf\" stop-opacity=\"0\"/></radialGradient>"), string.Concat("<linearGradient id=\"", ToStr(id_1223), "s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient><clipPath id=\"", ToStr(id_1223), "c\"><path d=\"", ToStr(iD_1225), "\"/></clipPath></defs>")));
+seg_1230 = JsStrBuf.Local(string.Concat(string.Concat("<defs><linearGradient id=\"", ToStr(id_1223), "a\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f4f8fa\"/><stop offset=\"0.5\" stop-color=\"#b9c6cc\"/><stop offset=\"1\" stop-color=\"#e3eaee\"/></linearGradient><linearGradient id=\"", ToStr(id_1223), "b\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#d8e2e6\"/><stop offset=\"0.5\" stop-color=\"#93a4ac\"/><stop offset=\"1\" stop-color=\"#c6d2d7\"/></linearGradient>"), string.Concat("<linearGradient id=\"", ToStr(id_1223), "m\" x1=\"0\" y1=\"0\" x2=\"0.4\" y2=\"1\"><stop offset=\"0\" stop-color=\"#e6edf0\"/><stop offset=\"0.55\" stop-color=\"#b6c4cb\"/><stop offset=\"1\" stop-color=\"#8f9fa7\"/></linearGradient><radialGradient id=\"", ToStr(id_1223), "p\" cx=\"50%\" cy=\"55%\" r=\"60%\"><stop offset=\"0\" stop-color=\"#ff7fbf\" stop-opacity=\"0.55\"/><stop offset=\"1\" stop-color=\"#ff7fbf\" stop-opacity=\"0\"/></radialGradient>"), string.Concat("<linearGradient id=\"", ToStr(id_1223), "s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient><clipPath id=\"", ToStr(id_1223), "c\"><path d=\"", ToStr(iD_1225), "\"/></clipPath></defs>")));
 {
 double i_1247 = 0;
 i_1247 = 0D;
@@ -1285,12 +1287,12 @@ s_1229 = Add(s_1229, Call(WD_26, V.Undef, C_1222, ((V)(X0_1204)), ((V)(YT_1205))
 crest_1231 = ((V)(string.Concat("M", NumStr(((W_1200 / 2D) - 9D)), " 3Q", NumStr(((W_1200 / 2D) - 8D)), " -3 ", NumStr(((W_1200 / 2D) - 4D)), " -2Q", NumStr(((W_1200 / 2D) - 3D)), " -7 ", NumStr((W_1200 / 2D)), " -7.6Q", NumStr(((W_1200 / 2D) + 3D)), " -7 ", NumStr(((W_1200 / 2D) + 4D)), " -2Q", NumStr(((W_1200 / 2D) + 8D)), " -3 ", NumStr(((W_1200 / 2D) + 9D)), " 3Z")));
 s_1229 = Add(s_1229, Call(WD_26, V.Undef, C_1222, ((V)(X0_1204)), ((V)(YT_1205)), ((V)(1.3)), ((V)(string.Concat("<path d=\"", ToStr(crest_1231), "\" fill=\"url(#", ToStr(id_1223), "a)\" stroke=\"#6f7c84\" stroke-width=\"0.25\"/><path d=\"M", NumStr(((W_1200 / 2D) - 4D)), " -2Q", NumStr((W_1200 / 2D)), " 0 ", NumStr(((W_1200 / 2D) + 4D)), " -2M", NumStr((W_1200 / 2D)), " -6.4V-1\" stroke=\"#ffffff\" stroke-width=\"0.3\" fill=\"none\" opacity=\"0.8\"/>")))));
 Call(ext_24, V.Undef, C_1222, Arr(Arr(((V)(0D)), ((V)((YT_1205 + 8D))), ((V)(1.3)))));
-Invoke(Invoke(Po_1227, "filter", Fn((V _arrowThis1270, int _argc1262, V q_1268, V i_1269, V _a1266, V _a1267, V[] _rest1263) => {
+InvokeC(InvokeC(Po_1227, "filter", ref _ic[108], Fn((V _arrowThis1270, int _argc1262, V q_1268, V i_1269, V _a1266, V _a1267, V[] _rest1263) => {
 return (((ToNum(i_1269) % 2D) == 0D) ? V.True : V.False);
-}, 2, "", true)), "forEach", Fn((V _arrowThis1261, int _argc1254, V q_1260, V _a1257, V _a1258, V _a1259, V[] _rest1255) => {
+}, 2, "", true)), "forEach", ref _ic[109], Fn((V _arrowThis1261, int _argc1254, V q_1260, V _a1257, V _a1258, V _a1259, V[] _rest1255) => {
 return (s_1229 = Add(s_1229, Call(sph_36, V.Undef, C_1222, Arr(Add(((V)(X0_1204)), GetIdx(q_1260, 0D)), ((V)((YT_1205 - ToNum(GetIdx(q_1260, 1D))))), ((V)(1.5))), ((V)(0.8)), ((V)("#dfe8ec")))));
 }, 1, "", true));
-Invoke(Arr(Arr(((V)((-12D))), ((V)(30D))), Arr(((V)(12D)), ((V)(30D))), Arr(((V)((-12D))), ((V)(58D))), Arr(((V)(12D)), ((V)(58D)))), "forEach", Fn((V _arrowThis1282, int _argc1271, V _a1273, V _a1274, V _a1275, V _a1276, V[] _rest1272) => {
+InvokeC(Arr(Arr(((V)((-12D))), ((V)(30D))), Arr(((V)(12D)), ((V)(30D))), Arr(((V)((-12D))), ((V)(58D))), Arr(((V)(12D)), ((V)(58D)))), "forEach", ref _ic[110], Fn((V _arrowThis1282, int _argc1271, V _a1273, V _a1274, V _a1275, V _a1276, V[] _rest1272) => {
 V x_1279 = default;
 V y_1281 = default;
 { V _t1277 = ListOf(_a1273);
@@ -1310,7 +1312,7 @@ return ((V)(string.Concat("<text x=\"", NumStr((W_1200 / 2D)), "\" y=\"", ToStr(
 heart_1236 = ((V)(string.Concat("M", NumStr((W_1200 / 2D)), " ", ToStr(Call(f1_19, V.Undef, ((V)((ty_1234 + 9.6))))), "C", NumStr(((W_1200 / 2D) - 3.6)), " ", ToStr(Call(f1_19, V.Undef, ((V)((ty_1234 + 6.8))))), " ", NumStr(((W_1200 / 2D) - 3D)), " ", ToStr(Call(f1_19, V.Undef, ((V)((ty_1234 + 3.4))))), " ", NumStr((W_1200 / 2D)), " ", ToStr(Call(f1_19, V.Undef, ((V)((ty_1234 + 5D))))), "C", NumStr(((W_1200 / 2D) + 3D)), " ", ToStr(Call(f1_19, V.Undef, ((V)((ty_1234 + 3.4))))), " ", NumStr(((W_1200 / 2D) + 3.6)), " ", ToStr(Call(f1_19, V.Undef, ((V)((ty_1234 + 6.8))))), " ", NumStr((W_1200 / 2D)), " ", ToStr(Call(f1_19, V.Undef, ((V)((ty_1234 + 9.6))))), "Z")));
 FLK_1237 = Call(an_16, V.Undef, ((V)("opacity")), ((V)("1;1;0.3;1;0.5;1;1")), ((V)(7D)), ((V)(0D)), ((V)(" keyTimes=\"0;0.78;0.79;0.81;0.82;0.84;1\"")));
 s_1229 = Add(s_1229, Call(WD_26, V.Undef, C_1222, ((V)(X0_1204)), ((V)(YT_1205)), ((V)(3.4)), ((V)(JsStrBuf.Begin().S(string.Concat("<g filter=\"url(#m12b2)\" opacity=\"0.65\">", ToStr(Call(txt_1235, V.Undef, ((V)("fill=\"none\" stroke=\"#ff4fa0\" stroke-width=\"2.4\"")))), "<path d=\"", ToStr(heart_1236), "\" fill=\"none\" stroke=\"#5ff0ff\" stroke-width=\"2.2\"/></g>")).V(Call(txt_1235, V.Undef, ((V)("fill=\"#ff6fb4\" stroke=\"#ff4fa0\" stroke-width=\"0.5\"")))).V(Call(txt_1235, V.Undef, ((V)("fill=\"#ffe2f1\" opacity=\"0.7\"")))).S(string.Concat("<g>", ToStr(FLK_1237), "<path d=\"", ToStr(heart_1236), "\" fill=\"none\" stroke=\"#5ff0ff\" stroke-width=\"0.9\"/><path d=\"", ToStr(heart_1236), "\" fill=\"none\" stroke=\"#e8feff\" stroke-width=\"0.3\"/></g>")).End()))));
-return NewObj(3).Put("defs", DEF19_43).Put("front", s_1229).Put("bb", Invoke(C_1222, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", DEF19_43).Put("front", s_1229).Put("bb", InvokeC(C_1222, "bb", ref _ic[111], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1206;
@@ -1346,7 +1348,7 @@ o_1324.S(string.Concat("<rect x=\"2.4\" y=\"2.4\" width=\"", NumStr((FW_1301 - 4
 beads_1325 = Fn((V _arrowThis1339, int _argc1328, V x0_1334, V y0_1335, V x1_1336, V y1_1337, V[] _rest1329) => {
 V n_1338 = default;
 n_1338 = (_argc1328 > 4 ? _rest1329[0] : V.Undef);
-return Invoke(Call(rep_21, V.Undef, n_1338, Fn((V _arrowThis1347, int _argc1340, V i_1346, V _a1343, V _a1344, V _a1345, V[] _rest1341) => {
+return InvokeC(Call(rep_21, V.Undef, n_1338, Fn((V _arrowThis1347, int _argc1340, V i_1346, V _a1343, V _a1344, V _a1345, V[] _rest1341) => {
 double t_1348 = 0;
 V x_1349 = default;
 V y_1350 = default;
@@ -1355,7 +1357,7 @@ x_1349 = Add(x0_1334, ((V)(((ToNum(x1_1336) - ToNum(x0_1334)) * t_1348))));
 y_1350 = Add(y0_1335, ((V)(((ToNum(y1_1337) - ToNum(y0_1335)) * t_1348))));
 return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, x_1349)), "\" cy=\"", ToStr(Call(f1_19, V.Undef, y_1350)), "\" r=\"0.65\" fill=\"#f6dc8a\" stroke=\"#8a6420\" stroke-width=\"0.18\"/>")));
 return default;
-}, 1, "", true)), "join", ((V)("")));
+}, 1, "", true)), "join", ref _ic[112], ((V)("")));
 }, 5, "", true);
 bi_1326 = (HL_1303 - 1.3);
 o_1324.V(Add(Add(Add(Call(beads_1325, V.Undef, ((V)(bi_1326)), ((V)((HT_1304 - 1.3))), ((V)((FW_1301 - bi_1326))), ((V)((HT_1304 - 1.3))), ((V)(46D))), Call(beads_1325, V.Undef, ((V)(bi_1326)), ((V)(((FH_1302 - HB_1305) + 1.3))), ((V)((FW_1301 - bi_1326))), ((V)(((FH_1302 - HB_1305) + 1.3))), ((V)(46D)))), Call(beads_1325, V.Undef, ((V)(bi_1326)), ((V)((HT_1304 - 1.3))), ((V)(bi_1326)), ((V)(((FH_1302 - HB_1305) + 1.3))), ((V)(36D)))), Call(beads_1325, V.Undef, ((V)((FW_1301 - bi_1326))), ((V)((HT_1304 - 1.3))), ((V)((FW_1301 - bi_1326))), ((V)(((FH_1302 - HB_1305) + 1.3))), ((V)(36D)))));
@@ -1380,7 +1382,7 @@ o_1324.V(Add(Call(leaf_1327, V.Undef, ((V)(5.2)), ((V)(y_1363)), ((V)(270D))), C
 y_1363 = (y_1363 + 5.4);
 }
 }
-Invoke(Arr(Arr(((V)(6D)), ((V)(6D))), Arr(((V)((FW_1301 - 6D))), ((V)(6D))), Arr(((V)(6D)), ((V)((FH_1302 - 6D)))), Arr(((V)((FW_1301 - 6D))), ((V)((FH_1302 - 6D))))), "forEach", Fn((V _arrowThis1376, int _argc1365, V _a1367, V _a1368, V _a1369, V _a1370, V[] _rest1366) => {
+InvokeC(Arr(Arr(((V)(6D)), ((V)(6D))), Arr(((V)((FW_1301 - 6D))), ((V)(6D))), Arr(((V)(6D)), ((V)((FH_1302 - 6D)))), Arr(((V)((FW_1301 - 6D))), ((V)((FH_1302 - 6D))))), "forEach", ref _ic[114], Fn((V _arrowThis1376, int _argc1365, V _a1367, V _a1368, V _a1369, V _a1370, V[] _rest1366) => {
 V x_1373 = default;
 V y_1375 = default;
 { V _t1371 = ListOf(_a1367);
@@ -1389,12 +1391,12 @@ x_1373 = _t1372; }
 { V _t1374 = GetIdx(_t1371, 1D);
 y_1375 = _t1374; }
 }
-return ((V)(o_1324.S(string.Concat("<circle cx=\"", ToStr(x_1373), "\" cy=\"", ToStr(y_1375), "\" r=\"4.4\" fill=\"#e8c062\" stroke=\"#8a6420\" stroke-width=\"0.3\"/>")).V(Invoke(Call(rep_21, V.Undef, ((V)(8D)), Fn((V _arrowThis1384, int _argc1377, V i_1383, V _a1380, V _a1381, V _a1382, V[] _rest1378) => {
+return ((V)(o_1324.S(string.Concat("<circle cx=\"", ToStr(x_1373), "\" cy=\"", ToStr(y_1375), "\" r=\"4.4\" fill=\"#e8c062\" stroke=\"#8a6420\" stroke-width=\"0.3\"/>")).V(InvokeC(Call(rep_21, V.Undef, ((V)(8D)), Fn((V _arrowThis1384, int _argc1377, V i_1383, V _a1380, V _a1381, V _a1382, V[] _rest1378) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(x_1373), " ", ToStr(y_1375), "l", ToStr(Call(f1_19, V.Undef, ((V)((4D * FdLibm.Cos(((ToNum(i_1383) * PI_14) / 4D))))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((4D * FdLibm.Sin(((ToNum(i_1383) * PI_14) / 4D))))))), "\" stroke=\"#8a6420\" stroke-width=\"0.25\"/>")));
-}, 1, "", true)), "join", ((V)("")))).S(string.Concat("<circle cx=\"", ToStr(x_1373), "\" cy=\"", ToStr(y_1375), "\" r=\"1.6\" fill=\"#fff1b0\" stroke=\"#8a6420\" stroke-width=\"0.25\"/>")).Str));
+}, 1, "", true)), "join", ref _ic[113], ((V)("")))).S(string.Concat("<circle cx=\"", ToStr(x_1373), "\" cy=\"", ToStr(y_1375), "\" r=\"1.6\" fill=\"#fff1b0\" stroke=\"#8a6420\" stroke-width=\"0.25\"/>")).Str));
 }, 1, "", true));
 o_1324.S(string.Concat("<path d=\"M", NumStr(((FW_1301 / 2D) - 12D)), " 2.6Q", NumStr(((FW_1301 / 2D) - 6D)), " -1 ", NumStr((FW_1301 / 2D)), " 1.4Q", NumStr(((FW_1301 / 2D) + 6D)), " -1 ", NumStr(((FW_1301 / 2D) + 12D)), " 2.6Q", NumStr(((FW_1301 / 2D) + 6D)), " 6 ", NumStr((FW_1301 / 2D)), " 9Q", NumStr(((FW_1301 / 2D) - 6D)), " 6 ", NumStr(((FW_1301 / 2D) - 12D)), " 2.6Z\" fill=\"#f2d07a\" stroke=\"#8a6420\" stroke-width=\"0.3\"/><circle cx=\"", NumStr((FW_1301 / 2D)), "\" cy=\"4.6\" r=\"1.8\" fill=\"#fff1b0\" stroke=\"#8a6420\" stroke-width=\"0.25\"/>"));
-o_1324.S(string.Concat("<rect x=\"", NumStr(((FW_1301 / 2D) - 15D)), "\" y=\"", NumStr((FH_1302 - 9.4)), "\" width=\"30\" height=\"5\" rx=\"0.6\" fill=\"url(#br19)\" stroke=\"#7a5418\" stroke-width=\"0.2\"/>")).V(Call(T_39, V.Undef, ((V)((FW_1301 / 2D))), ((V)((FH_1302 - 6D))), ((V)(2.4)), ((V)("#4a3410")), Invoke((Get(S_1299, "st") is var _t1385 && Truthy(_t1385) ? _t1385 : ((V)("Sunset Sea"))), "toUpperCase"), ((V)("letter-spacing=\"0.2\""))));
+o_1324.S(string.Concat("<rect x=\"", NumStr(((FW_1301 / 2D) - 15D)), "\" y=\"", NumStr((FH_1302 - 9.4)), "\" width=\"30\" height=\"5\" rx=\"0.6\" fill=\"url(#br19)\" stroke=\"#7a5418\" stroke-width=\"0.2\"/>")).V(Call(T_39, V.Undef, ((V)((FW_1301 / 2D))), ((V)((FH_1302 - 6D))), ((V)(2.4)), ((V)("#4a3410")), InvokeC((GetC(S_1299, "st", ref _ic[115]) is var _t1385 && Truthy(_t1385) ? _t1385 : ((V)("Sunset Sea"))), "toUpperCase", ref _ic[116]), ((V)("letter-spacing=\"0.2\""))));
 return ((V)(o_1324.Str));
 return default;
 }, 0, "", true);
@@ -1404,33 +1406,33 @@ V F0_1395 = default;
 JsStrBuf s_1396 = null;
 V lq_1397 = default;
 C_1394 = Call(cam_15, V.Undef, ctx_1392);
-F0_1395 = (Invoke(Invoke(N_12, "masterpiece", S_1299), "fx", ctx_1392) is var _t1398 && Truthy(_t1398) ? _t1398 : NewObj(0).V);
+F0_1395 = (InvokeC(InvokeC(N_12, "masterpiece", ref _ic[117], S_1299), "fx", ref _ic[118], ctx_1392) is var _t1398 && Truthy(_t1398) ? _t1398 : NewObj(0).V);
 s_1396 = new JsStrBuf("");
 s_1396.V(Call(WD_26, V.Undef, C_1394, ((V)((((-FW_1301) / 2D) - 6D))), ((V)((FH_1302 + 14D))), ((V)(0.05)), ((V)(string.Concat("<path d=\"M", NumStr(((FW_1301 / 2D) - 14D)), " 0H", NumStr(((FW_1301 / 2D) + 32D)), "L", NumStr((FW_1301 + 12D)), " ", NumStr((FH_1302 * 0.75)), "H0Z\" fill=\"#fff0c8\" opacity=\"0.16\" filter=\"url(#m12b2)\">", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0.12;0.2;0.12")), ((V)(5D)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), "</path>")))));
 s_1396.V(Call(wsh_27, V.Undef, C_1394, ((V)(((-FW_1301) / 2D))), ((V)(FH_1302)), ((V)(FW_1301)), ((V)(FH_1302)), NewObj(3).Put("dx", ((V)(2.8))).Put("dy", ((V)(3.6))).Put("op", ((V)(0.5))).V));
 s_1396.V(Call(WD_26, V.Undef, C_1394, ((V)((-54D))), ((V)(91D)), ((V)(2.6)), ((V)("<rect width=\"108\" height=\"82\" fill=\"#2a2440\"/>"))));
-s_1396.V((Get(F0_1395, "front") is var _t1399 && Truthy(_t1399) ? _t1399 : ((V)(""))));
+s_1396.V((GetC(F0_1395, "front", ref _ic[119]) is var _t1399 && Truthy(_t1399) ? _t1399 : ((V)(""))));
 s_1396.V(Call(innerW_28, V.Undef, C_1394, ((V)((((-FW_1301) / 2D) + HL_1303))), ((V)(((FW_1301 / 2D) - HL_1303))), ((V)(HB_1305)), ((V)((FH_1302 - HT_1304))), ((V)(2.9)), ((V)(Dp_1306)), ((V)("#b88a30")), ((V)(0.9))));
 s_1396.V(Call(box3_34, V.Undef, C_1394, NewObj(8).Put("c", Arr(((V)(0D)), ((V)(0D)), ((V)((Dp_1306 / 2D))))).Put("w", ((V)(FW_1301))).Put("h", ((V)(FH_1302))).Put("d", ((V)(Dp_1306))).Put("r", ((V)(0.6))).Put("col", GOLD_1307).Put("hole", NewObj(1).Put("f", Arr(((V)(HL_1303)), ((V)(HT_1304)), ((V)(HL_1303)), ((V)(HB_1305)))).V).Put("dec", NewObj(1).Put("f", Call(orn_1309, V.Undef)).V).V));
 s_1396.V(Call(pane_37, V.Undef, C_1394, Arr(((V)((((-FW_1301) / 2D) + HL_1303))), ((V)((FH_1302 - HT_1304))), ((V)((Dp_1306 - 0.6)))), Arr(((V)(1D)), ((V)(0D)), ((V)(0D))), Arr(((V)(0D)), ((V)((-1D))), ((V)(0D))), ((V)((FW_1301 - (2D * HL_1303)))), ((V)(((FH_1302 - HT_1304) - HB_1305))), NewObj(3).Put("t", ((V)(0.03))).Put("g", ((V)(0.7))).Put("e", ((V)(0.2))).V));
-Invoke(Arr(((V)((-22D))), ((V)(22D))), "forEach", Fn((V _arrowThis1407, int _argc1400, V x_1406, V _a1403, V _a1404, V _a1405, V[] _rest1401) => {
+InvokeC(Arr(((V)((-22D))), ((V)(22D))), "forEach", ref _ic[120], Fn((V _arrowThis1407, int _argc1400, V x_1406, V _a1403, V _a1404, V _a1405, V[] _rest1401) => {
 return ((V)(s_1396.V(Call(cyl3_35, V.Undef, C_1394, Arr(x_1406, ((V)((FH_1302 - 1D))), ((V)(3D))), Arr(x_1406, ((V)((FH_1302 + 5.5))), ((V)(11.5))), ((V)(0.55)), ((V)("#c99a3e")))).Str));
 }, 1, "", true));
 s_1396.V(Add(Add(Call(cyl3_35, V.Undef, C_1394, Arr(((V)((-30D))), ((V)((FH_1302 + 6.4))), ((V)(12.6))), Arr(((V)(30D)), ((V)((FH_1302 + 6.4))), ((V)(12.6))), ((V)(2.6)), ((V)("#c99a3e")), NewObj(2).Put("mat", ((V)("gloss"))).Put("n", ((V)(20D))).V), Call(sph_36, V.Undef, C_1394, Arr(((V)((-30.6))), ((V)((FH_1302 + 6.4))), ((V)(12.6))), ((V)(2.7)), ((V)("#c99a3e")))), Call(sph_36, V.Undef, C_1394, Arr(((V)(30.6)), ((V)((FH_1302 + 6.4))), ((V)(12.6))), ((V)(2.7)), ((V)("#c99a3e")))));
-lq_1397 = Invoke(C_1394, "p", ((V)(0D)), ((V)((FH_1302 + 4D))), ((V)(12.6)));
-s_1396.S(string.Concat("<ellipse cx=\"", ToStr(Call(f1_19, V.Undef, GetIdx(lq_1397, 0D))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, Add(GetIdx(lq_1397, 1D), Get(C_1394, "k")))), "\" rx=\"", ToStr(Call(f1_19, V.Undef, ((V)((28D * ToNum(Get(C_1394, "k"))))))), "\" ry=\"", ToStr(Call(f1_19, V.Undef, ((V)((1.3 * ToNum(Get(C_1394, "k"))))))), "\" fill=\"#fff4c8\" opacity=\"0.85\">", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0.7;0.95;0.7")), ((V)(5D)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), "</ellipse>"));
+lq_1397 = InvokeC(C_1394, "p", ref _ic[121], ((V)(0D)), ((V)((FH_1302 + 4D))), ((V)(12.6)));
+s_1396.S(string.Concat("<ellipse cx=\"", ToStr(Call(f1_19, V.Undef, GetIdx(lq_1397, 0D))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, Add(GetIdx(lq_1397, 1D), GetC(C_1394, "k", ref _ic[122])))), "\" rx=\"", ToStr(Call(f1_19, V.Undef, ((V)((28D * ToNum(GetC(C_1394, "k", ref _ic[123]))))))), "\" ry=\"", ToStr(Call(f1_19, V.Undef, ((V)((1.3 * ToNum(GetC(C_1394, "k", ref _ic[124]))))))), "\" fill=\"#fff4c8\" opacity=\"0.85\">", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0.7;0.95;0.7")), ((V)(5D)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), "</ellipse>"));
 s_1396.V(Call(WD_26, V.Undef, C_1394, ((V)((((-FW_1301) / 2D) + HL_1303))), ((V)((FH_1302 - HT_1304))), ((V)(3D)), ((V)(string.Concat("<defs><linearGradient id=\"mpw19\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff0c0\" stop-opacity=\"0.32\"/><stop offset=\"0.55\" stop-color=\"#fff0c0\" stop-opacity=\"0.05\"/><stop offset=\"1\" stop-color=\"#fff0c0\" stop-opacity=\"0\"/></linearGradient></defs><path d=\"M", NumStr((((FW_1301 - (2D * HL_1303)) / 2D) - 30D)), " 0H", NumStr((((FW_1301 - (2D * HL_1303)) / 2D) + 30D)), "L", NumStr((FW_1301 - (2D * HL_1303))), " ", NumStr((((FH_1302 - HT_1304) - HB_1305) * 0.8)), "H0Z\" fill=\"url(#mpw19)\"/>")))));
-return NewObj(3).Put("defs", Add(DEF19_43, (Get(F0_1395, "defs") is var _t1408 && Truthy(_t1408) ? _t1408 : ((V)(""))))).Put("front", ((V)(s_1396.Str))).Put("bb", Invoke(C_1394, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", Add(DEF19_43, (GetC(F0_1395, "defs", ref _ic[125]) is var _t1408 && Truthy(_t1408) ? _t1408 : ((V)(""))))).Put("front", ((V)(s_1396.Str))).Put("bb", InvokeC(C_1394, "bb", ref _ic[126], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1308;
 return default;
 }, 1, "", true));
 qt_58 = Fn((V _arrowThis1416, int _argc1409, V S_1415, V _a1412, V _a1413, V _a1414, V[] _rest1410) => {
-return Invoke(((Get(S_1415, "txt") is var _t1418 && Truthy(_t1418) ? _t1418 : (Get(S_1415, "row") is var _t1417 && !Truthy(_t1417) ? _t1417 : Get(Get(S_1415, "row"), "txt0"))) is var _t1419 && Truthy(_t1419) ? _t1419 : ((V)("Home Sweet Home"))), "slice", ((V)(0D)), ((V)(26D)));
+return InvokeC(((GetC(S_1415, "txt", ref _ic[127]) is var _t1418 && Truthy(_t1418) ? _t1418 : (GetC(S_1415, "row", ref _ic[128]) is var _t1417 && !Truthy(_t1417) ? _t1417 : GetC(GetC(S_1415, "row", ref _ic[129]), "txt0", ref _ic[130]))) is var _t1419 && Truthy(_t1419) ? _t1419 : ((V)("Home Sweet Home"))), "slice", ref _ic[131], ((V)(0D)), ((V)(26D)));
 }, 1, "", true);
 qw_59 = Fn((V _arrowThis1430, int _argc1420, V t_1426, V k_1427, V a_1428, V b_1429, V[] _rest1421) => {
-return ((V)(Max(ToNum(a_1428), Min(ToNum(b_1429), (24D + (ToNum(Get(t_1426, "length")) * ToNum(k_1427)))))));
+return ((V)(Max(ToNum(a_1428), Min(ToNum(b_1429), (24D + (ToNum(GetC(t_1426, "length", ref _ic[132])) * ToNum(k_1427)))))));
 }, 4, "", true);
 Set(N_12, "qPaper19", Fn((V _arrowThis1438, int _argc1431, V S_1437, V _a1434, V _a1435, V _a1436, V[] _rest1432) => {
 V t_1439 = default;
@@ -1478,24 +1480,24 @@ return ((V)(string.Concat("<path d=\"M", ToStr(x_1492), " ", ToStr(Call(f1_19, V
 hrt_1468 = Fn((V _arrowThis1507, int _argc1497, V x_1503, V y_1504, V r_1505, V c_1506, V[] _rest1498) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(x_1503), " ", ToStr(Call(f1_19, V.Undef, Add(y_1504, r_1505))), "C", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(x_1503) - (ToNum(r_1505) * 1.4)))))), " ", ToStr(Call(f1_19, V.Undef, y_1504)), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(x_1503) - ToNum(r_1505)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(y_1504) - (ToNum(r_1505) * 1.2)))))), " ", ToStr(x_1503), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(y_1504) - (ToNum(r_1505) * 0.4)))))), "C", ToStr(Call(f1_19, V.Undef, Add(x_1503, r_1505))), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(y_1504) - (ToNum(r_1505) * 1.2)))))), " ", ToStr(Call(f1_19, V.Undef, Add(x_1503, ((V)((ToNum(r_1505) * 1.4)))))), " ", ToStr(y_1504), " ", ToStr(x_1503), " ", ToStr(Call(f1_19, V.Undef, Add(y_1504, r_1505))), "Z\" fill=\"", ToStr(c_1506), "\"/>")));
 }, 4, "", true);
-b_1469 = ((V)(JsStrBuf.Begin().S(string.Concat("<path d=\"", ToStr(ban_1462), "\" fill=\"#fbf6ea\" stroke=\"#d9cdb2\" stroke-width=\"0.3\"/>")).V(Invoke(Call(rep_21, V.Undef, ((V)(6D)), Fn((V _arrowThis1515, int _argc1508, V i_1514, V _a1511, V _a1512, V _a1513, V[] _rest1509) => {
+b_1469 = ((V)(JsStrBuf.Begin().S(string.Concat("<path d=\"", ToStr(ban_1462), "\" fill=\"#fbf6ea\" stroke=\"#d9cdb2\" stroke-width=\"0.3\"/>")).V(InvokeC(Call(rep_21, V.Undef, ((V)(6D)), Fn((V _arrowThis1515, int _argc1508, V i_1514, V _a1511, V _a1512, V _a1513, V[] _rest1509) => {
 return ((V)(string.Concat("<rect x=\"", ToStr(Call(f1_19, V.Undef, ((V)((5D + ((ToNum(i_1514) * (ToNum(W_1440) - 10D)) / 6D)))))), "\" width=\"", ToStr(Call(f1_19, V.Undef, ((V)(((ToNum(W_1440) - 10D) / 12D))))), "\" height=\"", NumStr(Hh_1441), "\" fill=\"#000000\" opacity=\"0.025\"/>")));
-}, 1, "", true)), "join", ((V)("")))).V(Invoke(Invoke(Arr(((V)((ToNum(W_1440) / 3D))), ((V)(((2D * ToNum(W_1440)) / 3D)))), "map", Fn((V _arrowThis1523, int _argc1516, V x_1522, V _a1519, V _a1520, V _a1521, V[] _rest1517) => {
+}, 1, "", true)), "join", ref _ic[133], ((V)("")))).V(InvokeC(InvokeC(Arr(((V)((ToNum(W_1440) / 3D))), ((V)(((2D * ToNum(W_1440)) / 3D)))), "map", ref _ic[134], Fn((V _arrowThis1523, int _argc1516, V x_1522, V _a1519, V _a1520, V _a1521, V[] _rest1517) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, x_1522)), " 0.4V", NumStr((Hh_1441 - 0.4)), "\" stroke=\"#000000\" stroke-opacity=\"0.1\" stroke-width=\"0.35\"/><path d=\"M", ToStr(Call(f1_19, V.Undef, Add(x_1522, ((V)(0.35))))), " 0.4V", NumStr((Hh_1441 - 0.4)), "\" stroke=\"#ffffff\" stroke-width=\"0.3\"/>")));
-}, 1, "", true)), "join", ((V)("")))).V(Call(tx_1466, V.Undef, ((V)("fill=\"#ff9fb4\"")), ((V)(0.55)))).V(Call(tx_1466, V.Undef, ((V)("fill=\"#3654a8\"")))).S(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.2))))), " ", NumStr((Hh_1441 - 3D)), "q", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.05))))), " -1.4 ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0\" stroke=\"#e0533a\" stroke-width=\"0.55\" fill=\"none\" stroke-linecap=\"round\"/>")).V(Call(star_1467, V.Undef, ((V)(8.6)), ((V)(4.2)), ((V)(1.6)), ((V)("#f2b632")))).V(Call(star_1467, V.Undef, ((V)((ToNum(W_1440) - 8.6))), ((V)(4.4)), ((V)(1.4)), ((V)("#f2b632")))).V(Call(hrt_1468, V.Undef, ((V)(8.8)), ((V)((Hh_1441 - 5D))), ((V)(1.6)), ((V)("#e0533a")))).V(Call(hrt_1468, V.Undef, ((V)((ToNum(W_1440) - 8.8))), ((V)((Hh_1441 - 5D))), ((V)(1.4)), ((V)("#e0533a")))).S(string.Concat("<path d=\"", ToStr(ban_1462), "\" fill=\"url(#m12gl)\" opacity=\"0.5\"/>")).End()));
+}, 1, "", true)), "join", ref _ic[135], ((V)("")))).V(Call(tx_1466, V.Undef, ((V)("fill=\"#ff9fb4\"")), ((V)(0.55)))).V(Call(tx_1466, V.Undef, ((V)("fill=\"#3654a8\"")))).S(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.2))))), " ", NumStr((Hh_1441 - 3D)), "q", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.05))))), " -1.4 ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0t", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1440) * 0.1))))), " 0\" stroke=\"#e0533a\" stroke-width=\"0.55\" fill=\"none\" stroke-linecap=\"round\"/>")).V(Call(star_1467, V.Undef, ((V)(8.6)), ((V)(4.2)), ((V)(1.6)), ((V)("#f2b632")))).V(Call(star_1467, V.Undef, ((V)((ToNum(W_1440) - 8.6))), ((V)(4.4)), ((V)(1.4)), ((V)("#f2b632")))).V(Call(hrt_1468, V.Undef, ((V)(8.8)), ((V)((Hh_1441 - 5D))), ((V)(1.6)), ((V)("#e0533a")))).V(Call(hrt_1468, V.Undef, ((V)((ToNum(W_1440) - 8.8))), ((V)((Hh_1441 - 5D))), ((V)(1.4)), ((V)("#e0533a")))).S(string.Concat("<path d=\"", ToStr(ban_1462), "\" fill=\"url(#m12gl)\" opacity=\"0.5\"/>")).End()));
 pins_1470 = Arr(((V)((ToNum(W_1440) * 0.2))), ((V)((ToNum(W_1440) * 0.8))));
 sw_1471 = Add(Call(WD_26, V.Undef, C_1461, ((V)(X0_1444)), ((V)(YT_1443)), ((V)(1.4)), b_1469, W_1440, ((V)(Hh_1441))), Call(WD_26, V.Undef, C_1461, ((V)(X0_1444)), ((V)(YT_1443)), ((V)(1.9)), ((V)(string.Concat("<path d=\"", ToStr(tw_1463), "\" stroke=\"#a8875a\" stroke-width=\"0.55\" fill=\"none\"/><path d=\"", ToStr(tw_1463), "\" stroke=\"#e2c79a\" stroke-width=\"0.2\" stroke-dasharray=\"0.6 0.6\" fill=\"none\"/>")))));
-Invoke(pins_1470, "forEach", Fn((V _arrowThis1531, int _argc1524, V x_1530, V _a1527, V _a1528, V _a1529, V[] _rest1525) => {
+InvokeC(pins_1470, "forEach", ref _ic[136], Fn((V _arrowThis1531, int _argc1524, V x_1530, V _a1527, V _a1528, V _a1529, V[] _rest1525) => {
 return (sw_1471 = Add(sw_1471, Add(Call(box3_34, V.Undef, C_1461, NewObj(6).Put("c", Arr(Add(((V)(X0_1444)), x_1530), ((V)((YT_1443 - 3.2))), ((V)(2.1)))).Put("w", ((V)(1.9))).Put("h", ((V)(6D))).Put("d", ((V)(1.3))).Put("r", ((V)(0.3))).Put("col", ((V)("#d9b27a"))).V), Call(cyl3_35, V.Undef, C_1461, Arr(((V)((ToNum(Add(((V)(X0_1444)), x_1530)) - 1.05))), ((V)((YT_1443 + 0.6))), ((V)(2.1))), Arr(Add(Add(((V)(X0_1444)), x_1530), ((V)(1.05))), ((V)((YT_1443 + 0.6))), ((V)(2.1))), ((V)(0.35)), ((V)("#b8bcc2"))))));
 }, 1, "", true));
-pv_1472 = Invoke(C_1461, "p", ((V)(0D)), ((V)((YT_1443 + 1D))), ((V)(1.6)));
+pv_1472 = InvokeC(C_1461, "p", ref _ic[137], ((V)(0D)), ((V)((YT_1443 + 1D))), ((V)(1.6)));
 pq_1473 = Call(P2_22, V.Undef, pv_1472);
 s_1474 = Call(WD_26, V.Undef, C_1461, ((V)(X0_1444)), ((V)(YT_1443)), ((V)(0.06)), ((V)(string.Concat("<path d=\"", ToStr(ban_1462), "\" fill=\"#000000\" opacity=\"0.28\" transform=\"translate(1 2)\" filter=\"url(#m12b1)\"/><path d=\"", ToStr(tw_1463), "\" stroke=\"#000000\" stroke-width=\"0.6\" opacity=\"0.18\" fill=\"none\" transform=\"translate(0.6 1.2)\"/>"))));
-Invoke(Arr(((V)((-9D))), Add(W_1440, ((V)(9D)))), "forEach", Fn((V _arrowThis1539, int _argc1532, V x_1538, V _a1535, V _a1536, V _a1537, V[] _rest1533) => {
+InvokeC(Arr(((V)((-9D))), Add(W_1440, ((V)(9D)))), "forEach", ref _ic[138], Fn((V _arrowThis1539, int _argc1532, V x_1538, V _a1535, V _a1536, V _a1537, V[] _rest1533) => {
 return (s_1474 = Add(s_1474, Call(sph_36, V.Undef, C_1461, Arr(Add(((V)(X0_1444)), x_1538), ((V)((YT_1443 + 5D))), ((V)(0.8))), ((V)(1D)), ((V)("#d9483b")))));
 }, 1, "", true));
 s_1474 = ((V)(JsStrBuf.Begin().V(s_1474).S(string.Concat("<g>", ToStr(Call(at_17, V.Undef, ((V)("rotate")), ((V)(string.Concat("-0.7 ", ToStr(pq_1473), ";0.7 ", ToStr(pq_1473), ";-0.7 ", ToStr(pq_1473)))), ((V)(4.4)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), ToStr(sw_1471), "</g>")).End()));
-return NewObj(3).Put("defs", DEF19_43).Put("front", s_1474).Put("bb", Invoke(C_1461, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", DEF19_43).Put("front", s_1474).Put("bb", InvokeC(C_1461, "bb", ref _ic[139], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1445;
@@ -1539,57 +1541,57 @@ V pq_1584 = default;
 V s_1585 = default;
 C_1572 = Call(cam_15, V.Undef, ctx_1570);
 R_1573 = Call(rng_23, V.Undef, ((V)(JsStrBuf.Begin().S("dw").V(W_1549).End())));
-id_1574 = Invoke(C_1572, "u", ((V)("dw")));
-gr_1575 = Invoke(Call(rep_21, V.Undef, ((V)(9D)), Fn((V _arrowThis1593, int _argc1586, V i_1592, V _a1589, V _a1590, V _a1591, V[] _rest1587) => {
+id_1574 = InvokeC(C_1572, "u", ref _ic[140], ((V)("dw")));
+gr_1575 = InvokeC(Call(rep_21, V.Undef, ((V)(9D)), Fn((V _arrowThis1593, int _argc1586, V i_1592, V _a1589, V _a1590, V _a1591, V[] _rest1587) => {
 double y_1594 = 0;
 y_1594 = ((2D + (ToNum(i_1592) * 2D)) + (ToNum(Call(R_1573, V.Undef)) - 0.5));
 return ((V)(string.Concat("<path d=\"M0 ", ToStr(Call(f1_19, V.Undef, ((V)(y_1594)))), "C", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1549) * 0.25))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((y_1594 + ((ToNum(Call(R_1573, V.Undef)) - 0.5) * 2.4)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1549) * 0.6))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((y_1594 + ((ToNum(Call(R_1573, V.Undef)) - 0.5) * 2.4)))))), " ", ToStr(W_1549), " ", ToStr(Call(f1_19, V.Undef, ((V)((y_1594 + (ToNum(Call(R_1573, V.Undef)) - 0.5)))))), "\" stroke=\"", ToStr(Call(shade_11, V.Undef, WC_1555, ((V)(0.72)))), "\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.2 + (ToNum(Call(R_1573, V.Undef)) * 0.25)))))), "\" fill=\"none\" opacity=\"0.6\"/>")));
 return default;
-}, 1, "", true)), "join", ((V)("")));
-gr_1575 = Add(gr_1575, Invoke(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis1601, int _argc1595, V _a1597, V _a1598, V _a1599, V _a1600, V[] _rest1596) => {
+}, 1, "", true)), "join", ref _ic[141], ((V)("")));
+gr_1575 = Add(gr_1575, InvokeC(Call(rep_21, V.Undef, ((V)(3D)), Fn((V _arrowThis1601, int _argc1595, V _a1597, V _a1598, V _a1599, V _a1600, V[] _rest1596) => {
 double x_1602 = 0;
 double y_1603 = 0;
 x_1602 = (6D + (ToNum(Call(R_1573, V.Undef)) * (ToNum(W_1549) - 12D)));
 y_1603 = (4D + (ToNum(Call(R_1573, V.Undef)) * 12D));
 return ((V)(string.Concat("<ellipse cx=\"", ToStr(Call(f1_19, V.Undef, ((V)(x_1602)))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)(y_1603)))), "\" rx=\"", ToStr(Call(f1_19, V.Undef, Add(((V)(1.6)), Call(R_1573, V.Undef)))), "\" ry=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.8 + (ToNum(Call(R_1573, V.Undef)) * 0.4)))))), "\" fill=\"", ToStr(Call(shade_11, V.Undef, WC_1555, ((V)(0.7)))), "\"/><ellipse cx=\"", ToStr(Call(f1_19, V.Undef, ((V)(x_1602)))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)(y_1603)))), "\" rx=\"", ToStr(Call(f1_19, V.Undef, Add(((V)(2.8)), Call(R_1573, V.Undef)))), "\" ry=\"", ToStr(Call(f1_19, V.Undef, ((V)(1.5)))), "\" fill=\"none\" stroke=\"", ToStr(Call(shade_11, V.Undef, WC_1555, ((V)(0.78)))), "\" stroke-width=\"0.25\"/>")));
 return default;
-}, 0, "", true)), "join", ((V)(""))));
-gr_1575 = Add(gr_1575, Invoke(Call(rep_21, V.Undef, ((V)(14D)), Fn((V _arrowThis1610, int _argc1604, V _a1606, V _a1607, V _a1608, V _a1609, V[] _rest1605) => {
+}, 0, "", true)), "join", ref _ic[142], ((V)(""))));
+gr_1575 = Add(gr_1575, InvokeC(Call(rep_21, V.Undef, ((V)(14D)), Fn((V _arrowThis1610, int _argc1604, V _a1606, V _a1607, V _a1608, V _a1609, V[] _rest1605) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1573, V.Undef)) * ToNum(W_1549)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1573, V.Undef)) * Hh_1550))))), "h", ToStr(Call(f1_19, V.Undef, ((V)((2D + (ToNum(Call(R_1573, V.Undef)) * 5D)))))), "\" stroke=\"#ffffff\" stroke-width=\"0.35\" opacity=\"0.25\"/>")));
-}, 0, "", true)), "join", ((V)(""))));
+}, 0, "", true)), "join", ref _ic[143], ((V)(""))));
 fs_1576 = 9.6;
-txt_1577 = ((V)(string.Concat("<defs><mask id=\"", ToStr(id_1574), "m\"><rect width=\"", ToStr(W_1549), "\" height=\"", NumStr(Hh_1550), "\" fill=\"#ffffff\"/>", ToStr(Invoke(Call(rep_21, V.Undef, ((V)(60D)), Fn((V _arrowThis1617, int _argc1611, V _a1613, V _a1614, V _a1615, V _a1616, V[] _rest1612) => {
+txt_1577 = ((V)(string.Concat("<defs><mask id=\"", ToStr(id_1574), "m\"><rect width=\"", ToStr(W_1549), "\" height=\"", NumStr(Hh_1550), "\" fill=\"#ffffff\"/>", ToStr(InvokeC(Call(rep_21, V.Undef, ((V)(60D)), Fn((V _arrowThis1617, int _argc1611, V _a1613, V _a1614, V _a1615, V _a1616, V[] _rest1612) => {
 return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1573, V.Undef)) * ToNum(W_1549)))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1573, V.Undef)) * Hh_1550))))), "\" r=\"", ToStr(Call(f1_19, V.Undef, ((V)((0.2 + (ToNum(Call(R_1573, V.Undef)) * 0.5)))))), "\" fill=\"#000000\"/>")));
-}, 0, "", true)), "join", ((V)("")))), "</mask></defs><g mask=\"url(#", ToStr(id_1574), "m)\"><text x=\"", NumStr((ToNum(W_1549) / 2D)), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)(((Hh_1550 / 2D) + 3.3))))), "\" text-anchor=\"middle\" font-family=\"", ToStr(SERIF_42), "\" font-style=\"italic\" font-weight=\"700\" font-size=\"", NumStr(fs_1576), "\" textLength=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1549) - 18D))))), "\" lengthAdjust=\"spacingAndGlyphs\" fill=\"#fbf8f0\">", ToStr(Call(xe_38, V.Undef, t_1548)), "</text></g>")));
-starF_1578 = ((V)(string.Concat("<g transform=\"translate(", NumStr((ToNum(W_1549) - 6.5)), " ", NumStr((Hh_1550 - 5.2)), ") rotate(12)\"><path d=\"", ToStr(Invoke(Call(rep_21, V.Undef, ((V)(10D)), Fn((V _arrowThis1625, int _argc1618, V i_1624, V _a1621, V _a1622, V _a1623, V[] _rest1619) => {
+}, 0, "", true)), "join", ref _ic[144], ((V)("")))), "</mask></defs><g mask=\"url(#", ToStr(id_1574), "m)\"><text x=\"", NumStr((ToNum(W_1549) / 2D)), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)(((Hh_1550 / 2D) + 3.3))))), "\" text-anchor=\"middle\" font-family=\"", ToStr(SERIF_42), "\" font-style=\"italic\" font-weight=\"700\" font-size=\"", NumStr(fs_1576), "\" textLength=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1549) - 18D))))), "\" lengthAdjust=\"spacingAndGlyphs\" fill=\"#fbf8f0\">", ToStr(Call(xe_38, V.Undef, t_1548)), "</text></g>")));
+starF_1578 = ((V)(string.Concat("<g transform=\"translate(", NumStr((ToNum(W_1549) - 6.5)), " ", NumStr((Hh_1550 - 5.2)), ") rotate(12)\"><path d=\"", ToStr(InvokeC(Call(rep_21, V.Undef, ((V)(10D)), Fn((V _arrowThis1625, int _argc1618, V i_1624, V _a1621, V _a1622, V _a1623, V[] _rest1619) => {
 double a_1626 = 0;
 double r_1627 = 0;
 a_1626 = (((-PI_14) / 2D) + ((ToNum(i_1624) * PI_14) / 5D));
 r_1627 = (NumTruthy((ToNum(i_1624) % 2D)) ? 1.2 : 3D);
 return ((V)(JsStrBuf.Begin().S((Truthy(i_1624) ? "L" : "M")).V(Call(f1_19, V.Undef, ((V)((r_1627 * FdLibm.Cos(a_1626)))))).S(" ").V(Call(f1_19, V.Undef, ((V)((r_1627 * FdLibm.Sin(a_1626)))))).End()));
 return default;
-}, 1, "", true)), "join", ((V)("")))), "Z\" fill=\"#e88a4a\" stroke=\"#a8552a\" stroke-width=\"0.25\" stroke-linejoin=\"round\"/>", ToStr(Invoke(Call(rep_21, V.Undef, ((V)(5D)), Fn((V _arrowThis1635, int _argc1628, V i_1634, V _a1631, V _a1632, V _a1633, V[] _rest1629) => {
+}, 1, "", true)), "join", ref _ic[145], ((V)("")))), "Z\" fill=\"#e88a4a\" stroke=\"#a8552a\" stroke-width=\"0.25\" stroke-linejoin=\"round\"/>", ToStr(InvokeC(Call(rep_21, V.Undef, ((V)(5D)), Fn((V _arrowThis1635, int _argc1628, V i_1634, V _a1631, V _a1632, V _a1633, V[] _rest1629) => {
 double a_1636 = 0;
 a_1636 = (((-PI_14) / 2D) + (((ToNum(i_1634) * 2D) * PI_14) / 5D));
 return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_19, V.Undef, ((V)((1.6 * FdLibm.Cos(a_1636)))))), "\" cy=\"", ToStr(Call(f1_19, V.Undef, ((V)((1.6 * FdLibm.Sin(a_1636)))))), "\" r=\"0.3\" fill=\"#ffd2a8\"/>")));
 return default;
-}, 1, "", true)), "join", ((V)("")))), "</g>")));
+}, 1, "", true)), "join", ref _ic[146], ((V)("")))), "</g>")));
 ex_1579 = ((ToNum(W_1549) / 2D) - 7D);
 rope_1580 = ((V)(string.Concat("M", NumStr((-ex_1579)), " ", NumStr((YT_1552 - 0.6)), "L0 ", NumStr(NY_1553), "L", NumStr(ex_1579), " ", NumStr((YT_1552 - 0.6)))));
-ropeL_1581 = Invoke(Arr(Arr(((V)((-ex_1579))), ((V)((YT_1552 - 0.6))), ((V)(2.4))), Arr(((V)(0D)), ((V)(NY_1553)), ((V)(2.4))), Arr(((V)(ex_1579)), ((V)((YT_1552 - 0.6))), ((V)(2.4)))), "map", Get(C_1572, "P"));
-sw_1582 = Call(box3_34, V.Undef, C_1572, NewObj(7).Put("c", Arr(((V)(0D)), ((V)(Y0_1551)), ((V)((DP_1554 / 2D))))).Put("w", W_1549).Put("h", ((V)(Hh_1550))).Put("d", ((V)(DP_1554))).Put("r", ((V)(1.6))).Put("col", WC_1555).Put("dec", NewObj(2).Put("f", Add(Add(gr_1575, txt_1577), starF_1578)).Put("t", Invoke(Call(rep_21, V.Undef, ((V)(5D)), Fn((V _arrowThis1643, int _argc1637, V _a1639, V _a1640, V _a1641, V _a1642, V[] _rest1638) => {
+ropeL_1581 = InvokeC(Arr(Arr(((V)((-ex_1579))), ((V)((YT_1552 - 0.6))), ((V)(2.4))), Arr(((V)(0D)), ((V)(NY_1553)), ((V)(2.4))), Arr(((V)(ex_1579)), ((V)((YT_1552 - 0.6))), ((V)(2.4)))), "map", ref _ic[148], GetC(C_1572, "P", ref _ic[147]));
+sw_1582 = Call(box3_34, V.Undef, C_1572, NewObj(7).Put("c", Arr(((V)(0D)), ((V)(Y0_1551)), ((V)((DP_1554 / 2D))))).Put("w", W_1549).Put("h", ((V)(Hh_1550))).Put("d", ((V)(DP_1554))).Put("r", ((V)(1.6))).Put("col", WC_1555).Put("dec", NewObj(2).Put("f", Add(Add(gr_1575, txt_1577), starF_1578)).Put("t", InvokeC(Call(rep_21, V.Undef, ((V)(5D)), Fn((V _arrowThis1643, int _argc1637, V _a1639, V _a1640, V _a1641, V _a1642, V[] _rest1638) => {
 return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1573, V.Undef)) * ToNum(W_1549)))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Call(R_1573, V.Undef)) * DP_1554))))), "h", ToStr(Call(f1_19, V.Undef, ((V)((3D + (ToNum(Call(R_1573, V.Undef)) * 6D)))))), "\" stroke=\"", ToStr(Call(shade_11, V.Undef, WC_1555, ((V)(0.7)))), "\" stroke-width=\"0.25\"/>")));
-}, 0, "", true)), "join", ((V)("")))).V).V);
+}, 0, "", true)), "join", ref _ic[149], ((V)("")))).V).V);
 rp_1583 = ((V)(string.Concat("M", ToStr(Call(P2_22, V.Undef, GetIdx(ropeL_1581, 0D))), "L", ToStr(Call(P2_22, V.Undef, GetIdx(ropeL_1581, 1D))), "L", ToStr(Call(P2_22, V.Undef, GetIdx(ropeL_1581, 2D))))));
-sw_1582 = ((V)(JsStrBuf.Begin().V(sw_1582).S(string.Concat("<path d=\"", ToStr(rp_1583), "\" stroke=\"#8a6a3e\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Get(C_1572, "k")) * 0.9))))), "\" fill=\"none\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"", ToStr(rp_1583), "\" stroke=\"#d8b884\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Get(C_1572, "k")) * 0.5))))), "\" stroke-dasharray=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Get(C_1572, "k")) * 0.5))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(Get(C_1572, "k")) * 0.5))))), "\" fill=\"none\"/>")).End()));
-Invoke(Arr(((V)((-ex_1579))), ((V)(ex_1579))), "forEach", Fn((V _arrowThis1651, int _argc1644, V x_1650, V _a1647, V _a1648, V _a1649, V[] _rest1645) => {
+sw_1582 = ((V)(JsStrBuf.Begin().V(sw_1582).S(string.Concat("<path d=\"", ToStr(rp_1583), "\" stroke=\"#8a6a3e\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(GetC(C_1572, "k", ref _ic[150])) * 0.9))))), "\" fill=\"none\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"", ToStr(rp_1583), "\" stroke=\"#d8b884\" stroke-width=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(GetC(C_1572, "k", ref _ic[151])) * 0.5))))), "\" stroke-dasharray=\"", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(GetC(C_1572, "k", ref _ic[152])) * 0.5))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(GetC(C_1572, "k", ref _ic[153])) * 0.5))))), "\" fill=\"none\"/>")).End()));
+InvokeC(Arr(((V)((-ex_1579))), ((V)(ex_1579))), "forEach", ref _ic[154], Fn((V _arrowThis1651, int _argc1644, V x_1650, V _a1647, V _a1648, V _a1649, V[] _rest1645) => {
 return (sw_1582 = Add(sw_1582, Call(sph_36, V.Undef, C_1572, Arr(x_1650, ((V)((YT_1552 - 0.4))), ((V)(2.4))), ((V)(0.9)), ((V)("#9aa0a8")))));
 }, 1, "", true));
-pq_1584 = Call(P2_22, V.Undef, Invoke(C_1572, "p", ((V)(0D)), ((V)(NY_1553)), ((V)(1.6))));
+pq_1584 = Call(P2_22, V.Undef, InvokeC(C_1572, "p", ref _ic[155], ((V)(0D)), ((V)(NY_1553)), ((V)(1.6))));
 s_1585 = Add(Call(WD_26, V.Undef, C_1572, ((V)(((-ToNum(W_1549)) / 2D))), ((V)(YT_1552)), ((V)(0.06)), ((V)(string.Concat("<rect x=\"1.8\" y=\"2.8\" width=\"", ToStr(W_1549), "\" height=\"", NumStr(Hh_1550), "\" rx=\"2\" fill=\"#000000\" opacity=\"0.38\" filter=\"url(#m10b3)\"/>")))), Call(WD_26, V.Undef, C_1572, ((V)(0D)), ((V)(0D)), ((V)(0.06)), ((V)(string.Concat("<path d=\"M", NumStr((-ex_1579)), " ", NumStr((-YT_1552)), "L0 ", NumStr((-NY_1553)), "L", NumStr(ex_1579), " ", NumStr((-YT_1552)), "\" transform=\"translate(1 2)\" stroke=\"#000000\" stroke-width=\"0.8\" opacity=\"0.2\" fill=\"none\"/>")))));
 s_1585 = ((V)(JsStrBuf.Begin().V(s_1585).S(string.Concat("<g>", ToStr(Call(at_17, V.Undef, ((V)("rotate")), ((V)(string.Concat("-1.1 ", ToStr(pq_1584), ";1.1 ", ToStr(pq_1584), ";-1.1 ", ToStr(pq_1584)))), ((V)(5.2)), ((V)(0D)), Call(SPL_18, V.Undef, ((V)(2D))))), ToStr(sw_1582), "</g>")).End()));
 s_1585 = Add(s_1585, Add(Call(cyl3_35, V.Undef, C_1572, Arr(((V)(0D)), ((V)(NY_1553)), ((V)(0D))), Arr(((V)(0D)), ((V)(NY_1553)), ((V)(3D))), ((V)(0.4)), ((V)("#7d838b"))), Call(sph_36, V.Undef, C_1572, Arr(((V)(0D)), ((V)(NY_1553)), ((V)(3.1))), ((V)(1D)), ((V)("#8a8f96")))));
-return NewObj(3).Put("defs", DEF19_43).Put("front", s_1585).Put("bb", Invoke(C_1572, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", DEF19_43).Put("front", s_1585).Put("bb", InvokeC(C_1572, "bb", ref _ic[156], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1556;
@@ -1623,7 +1625,7 @@ V body_1689 = default;
 JsStrBuf g_1690 = null;
 V s_1691 = default;
 C_1681 = Call(cam_15, V.Undef, ctx_1679);
-id_1682 = Invoke(C_1681, "u", ((V)("vy")));
+id_1682 = InvokeC(C_1681, "u", ref _ic[157], ((V)("vy")));
 fs_1683 = 15D;
 tl_1684 = (ToNum(W_1661) - 10D);
 tx_1685 = Fn((V _arrowThis1699, int _argc1692, V st_1698, V _a1695, V _a1696, V _a1697, V[] _rest1693) => {
@@ -1635,11 +1637,11 @@ return ((V)(string.Concat("<ellipse cx=\"", ToStr(Call(f1_19, V.Undef, x_1706)),
 }, 3, "", true);
 sprig_1688 = ((V)(JsStrBuf.Begin().S(string.Concat("<path d=\"M", ToStr(Call(f1_19, V.Undef, ((V)((ToNum(W_1661) * 0.84))))), " ", ToStr(Call(f1_19, V.Undef, ((V)((Hh_1662 * 0.76))))), "q2.6 -1.4 5 -4.6\" stroke=\"#2f2a28\" stroke-width=\"0.5\" fill=\"none\"/>")).V(Call(leaf_1687, V.Undef, ((V)(((ToNum(W_1661) * 0.84) + 2.6))), ((V)(((Hh_1662 * 0.76) - 2.2))), ((V)((-40D))))).V(Call(leaf_1687, V.Undef, ((V)(((ToNum(W_1661) * 0.84) + 4.4))), ((V)(((Hh_1662 * 0.76) - 4.6))), ((V)((-70D))))).V(Call(leaf_1687, V.Undef, ((V)(((ToNum(W_1661) * 0.84) + 1.2))), ((V)(((Hh_1662 * 0.76) - 1.4))), ((V)(20D)))).End()));
 body_1689 = ((V)(JsStrBuf.Begin().V(Call(tx_1685, V.Undef, ((V)("")))).S(string.Concat("<path d=\"", ToStr(fl_1686), "\" stroke-width=\"0.8\" fill=\"none\" stroke-linecap=\"round\"/>")).V(sprig_1688).End()));
-g_1690 = new JsStrBuf(string.Concat("<defs><linearGradient id=\"", ToStr(id_1682), "g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3d3532\"/><stop offset=\"1\" stop-color=\"#1f1a19\"/></linearGradient><linearGradient id=\"", ToStr(id_1682), "s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.35\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient><clipPath id=\"", ToStr(id_1682), "c\">", ToStr(Call(tx_1685, V.Undef, ((V)("")))), "</clipPath></defs>"));
+g_1690 = JsStrBuf.Local(string.Concat("<defs><linearGradient id=\"", ToStr(id_1682), "g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3d3532\"/><stop offset=\"1\" stop-color=\"#1f1a19\"/></linearGradient><linearGradient id=\"", ToStr(id_1682), "s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.35\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient><clipPath id=\"", ToStr(id_1682), "c\">", ToStr(Call(tx_1685, V.Undef, ((V)("")))), "</clipPath></defs>"));
 g_1690.S(string.Concat("<g fill=\"#000000\" stroke=\"#000000\" opacity=\"0.22\" transform=\"translate(0.16 0.26)\">", ToStr(body_1689), "</g><g fill=\"url(#", ToStr(id_1682), "g)\" stroke=\"#2f2a28\">", ToStr(body_1689), "</g>"));
 g_1690.S(string.Concat("<g clip-path=\"url(#", ToStr(id_1682), "c)\"><rect x=\"-20\" y=\"0\" width=\"14\" height=\"", NumStr(Hh_1662), "\" fill=\"url(#", ToStr(id_1682), "s)\" transform=\"skewX(-20)\">", ToStr(Call(at_17, V.Undef, ((V)("translate")), ((V)(string.Concat("0 0;0 0;", ToStr(Call(f1_19, V.Undef, Add(W_1661, ((V)(40D))))), " 0"))), ((V)(9D)), ((V)(0D)), ((V)(" keyTimes=\"0;0.6;1\" additive=\"sum\"")))), "</rect></g>"));
 s_1691 = Call(WD_26, V.Undef, C_1681, ((V)(((-ToNum(W_1661)) / 2D))), ((V)(YT_1664)), ((V)(0.08)), ((V)(g_1690.Str)), W_1661, ((V)(Hh_1662)));
-return NewObj(3).Put("defs", DEF19_43).Put("front", s_1691).Put("bb", Invoke(C_1681, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", DEF19_43).Put("front", s_1691).Put("bb", InvokeC(C_1681, "bb", ref _ic[158], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1665;
@@ -1674,7 +1676,7 @@ tx_1742 = Fn((V _arrowThis1752, int _argc1745, V st_1751, V _a1748, V _a1749, V 
 return ((V)(string.Concat("<text x=\"", NumStr((ToNum(W_1719) / 2D)), "\" y=\"", ToStr(Call(f1_19, V.Undef, ((V)((Hh_1720 * 0.62))))), "\" text-anchor=\"middle\" font-family=\"", ToStr(SCRIPT_40), "\" font-size=\"", NumStr(fs_1740), "\" textLength=\"", ToStr(Call(f1_19, V.Undef, ((V)(tl_1741)))), "\" lengthAdjust=\"spacingAndGlyphs\" ", ToStr(st_1751), ">", ToStr(Call(xe_38, V.Undef, t_1718)), "</text>")));
 }, 1, "", true);
 s_1743 = Call(WD_26, V.Undef, C_1739, ((V)(((-ToNum(W_1719)) / 2D))), ((V)(YT_1722)), ((V)(0.06)), ((V)(string.Concat("<g filter=\"url(#m12b1)\" opacity=\"0.4\" transform=\"translate(0.9 1.5)\">", ToStr(Call(tx_1742, V.Undef, ((V)("fill=\"#000000\"")))), "</g>"))), W_1719, ((V)(Hh_1720)));
-Invoke(Arr(Arr(((V)(0.4)), ((V)("#6a4a18"))), Arr(((V)(0.8)), ((V)("#8a6424"))), Arr(((V)(1.2)), ((V)("#a07a30")))), "forEach", Fn((V _arrowThis1764, int _argc1753, V _a1755, V _a1756, V _a1757, V _a1758, V[] _rest1754) => {
+InvokeC(Arr(Arr(((V)(0.4)), ((V)("#6a4a18"))), Arr(((V)(0.8)), ((V)("#8a6424"))), Arr(((V)(1.2)), ((V)("#a07a30")))), "forEach", ref _ic[159], Fn((V _arrowThis1764, int _argc1753, V _a1755, V _a1756, V _a1757, V _a1758, V[] _rest1754) => {
 V z_1761 = default;
 V c_1763 = default;
 { V _t1759 = ListOf(_a1755);
@@ -1685,19 +1687,19 @@ c_1763 = _t1762; }
 }
 return (s_1743 = Add(s_1743, Call(WD_26, V.Undef, C_1739, ((V)(((-ToNum(W_1719)) / 2D))), ((V)(YT_1722)), z_1761, Call(tx_1742, V.Undef, ((V)(string.Concat("fill=\"", ToStr(c_1763), "\"")))))));
 }, 1, "", true));
-gl_1744 = Invoke(Call(rep_21, V.Undef, ((V)(4D)), Fn((V _arrowThis1772, int _argc1765, V i_1771, V _a1768, V _a1769, V _a1770, V[] _rest1766) => {
+gl_1744 = InvokeC(Call(rep_21, V.Undef, ((V)(4D)), Fn((V _arrowThis1772, int _argc1765, V i_1771, V _a1768, V _a1769, V _a1770, V[] _rest1766) => {
 double x_1773 = 0;
 double y_1774 = 0;
 x_1773 = (ToNum(W_1719) * (0.16 + (ToNum(i_1771) * 0.22)));
 y_1774 = (Hh_1720 * (0.36 + ((ToNum(i_1771) % 2D) * 0.16)));
 return ((V)(string.Concat("<g transform=\"translate(", ToStr(Call(f1_19, V.Undef, ((V)(x_1773)))), " ", ToStr(Call(f1_19, V.Undef, ((V)(y_1774)))), ")\" opacity=\"0\">", ToStr(Call(an_16, V.Undef, ((V)("opacity")), ((V)("0;0;1;0;0")), ((V)(4.8)), ((V)(((-ToNum(i_1771)) * 1.2))), ((V)(" keyTimes=\"0;0.6;0.68;0.76;1\"")))), "<path d=\"M0 -2.2L0.35 -0.35L2.2 0L0.35 0.35L0 2.2L-0.35 0.35L-2.2 0L-0.35 -0.35Z\" fill=\"#ffffff\"/><circle r=\"0.6\" fill=\"#fff6d0\"/></g>")));
 return default;
-}, 1, "", true)), "join", ((V)("")));
+}, 1, "", true)), "join", ref _ic[160], ((V)("")));
 s_1743 = Add(s_1743, Call(WD_26, V.Undef, C_1739, ((V)(((-ToNum(W_1719)) / 2D))), ((V)(YT_1722)), ((V)(1.6)), Add(Add(Call(tx_1742, V.Undef, ((V)("fill=\"url(#br19)\" stroke=\"#7a5418\" stroke-width=\"0.22\""))), Call(tx_1742, V.Undef, ((V)("fill=\"none\" stroke=\"#fff4c8\" stroke-width=\"0.18\" opacity=\"0.6\" transform=\"translate(-0.15 -0.2)\"")))), gl_1744)));
-Invoke(Arr(((V)((((-ToNum(W_1719)) / 2D) + 3D))), ((V)(((ToNum(W_1719) / 2D) - 3D)))), "forEach", Fn((V _arrowThis1782, int _argc1775, V x_1781, V _a1778, V _a1779, V _a1780, V[] _rest1776) => {
+InvokeC(Arr(((V)((((-ToNum(W_1719)) / 2D) + 3D))), ((V)(((ToNum(W_1719) / 2D) - 3D)))), "forEach", ref _ic[161], Fn((V _arrowThis1782, int _argc1775, V x_1781, V _a1778, V _a1779, V _a1780, V[] _rest1776) => {
 return (s_1743 = Add(s_1743, Call(sph_36, V.Undef, C_1739, Arr(x_1781, ((V)((Y0_1721 + (Hh_1720 * 0.45)))), ((V)(1.2))), ((V)(0.5)), ((V)("#d9b25a")))));
 }, 1, "", true));
-return NewObj(3).Put("defs", DEF19_43).Put("front", s_1743).Put("bb", Invoke(C_1739, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", DEF19_43).Put("front", s_1743).Put("bb", InvokeC(C_1739, "bb", ref _ic[162], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1723;
@@ -1740,7 +1742,7 @@ s_1819 = Call(WD_26, V.Undef, C_1813, ((V)((((-ToNum(W_1792)) / 2D) - 14D))), ((
 s_1819 = Add(s_1819, Call(WD_26, V.Undef, C_1813, ((V)(((-ToNum(W_1792)) / 2D))), ((V)(YT_1795)), ((V)(0.06)), ((V)(string.Concat("<rect x=\"1\" y=\"1.6\" width=\"", ToStr(W_1792), "\" height=\"", NumStr(Hh_1793), "\" rx=\"3\" fill=\"#000000\" opacity=\"0.12\" filter=\"url(#m12b1)\"/><path d=\"M", NumStr((ToNum(W_1792) - 6D)), " ", NumStr(Hh_1793), "Q", NumStr((ToNum(W_1792) - 4D)), " ", NumStr((Hh_1793 + 6D)), " ", NumStr((ToNum(W_1792) - 7D)), " ", NumStr((Hh_1793 + 12D)), "\" stroke=\"#2a2a2e\" stroke-width=\"0.6\" fill=\"none\"/>")))));
 Call(ext_24, V.Undef, C_1813, Arr(Arr(((V)(((ToNum(W_1792) / 2D) - 9D))), ((V)((Y0_1794 - 13D))), ((V)(0D)))));
 s_1819 = Add(s_1819, Call(WD_26, V.Undef, C_1813, ((V)((((-ToNum(W_1792)) / 2D) + 0.5))), ((V)((Y0_1794 - 11D))), ((V)(0.4)), ((V)("<rect width=\"6\" height=\"3.4\" rx=\"0.6\" fill=\"#24252a\"/><circle cx=\"4.6\" cy=\"1.7\" r=\"0.45\" fill=\"#7fffb0\"/>"))));
-Invoke(Arr(Arr(((V)((((-ToNum(W_1792)) / 2D) + 4D))), ((V)((Y0_1794 + 4D)))), Arr(((V)(((ToNum(W_1792) / 2D) - 4D))), ((V)((Y0_1794 + 4D)))), Arr(((V)((((-ToNum(W_1792)) / 2D) + 4D))), ((V)((YT_1795 - 4D)))), Arr(((V)(((ToNum(W_1792) / 2D) - 4D))), ((V)((YT_1795 - 4D))))), "forEach", Fn((V _arrowThis1839, int _argc1828, V _a1830, V _a1831, V _a1832, V _a1833, V[] _rest1829) => {
+InvokeC(Arr(Arr(((V)((((-ToNum(W_1792)) / 2D) + 4D))), ((V)((Y0_1794 + 4D)))), Arr(((V)(((ToNum(W_1792) / 2D) - 4D))), ((V)((Y0_1794 + 4D)))), Arr(((V)((((-ToNum(W_1792)) / 2D) + 4D))), ((V)((YT_1795 - 4D)))), Arr(((V)(((ToNum(W_1792) / 2D) - 4D))), ((V)((YT_1795 - 4D))))), "forEach", ref _ic[163], Fn((V _arrowThis1839, int _argc1828, V _a1830, V _a1831, V _a1832, V _a1833, V[] _rest1829) => {
 V x_1836 = default;
 V y_1838 = default;
 { V _t1834 = ListOf(_a1830);
@@ -1751,8 +1753,8 @@ y_1838 = _t1837; }
 }
 return (s_1819 = Add(s_1819, Call(cyl3_35, V.Undef, C_1813, Arr(x_1836, y_1838, ((V)(0D))), Arr(x_1836, y_1838, ((V)(2.4))), ((V)(0.9)), ((V)("#d9dce0")))));
 }, 1, "", true));
-s_1819 = Add(s_1819, Invoke(H_13, "box3", C_1813, NewObj(11).Put("c", Arr(((V)(0D)), ((V)(Y0_1794)), ((V)(2D)))).Put("w", W_1792).Put("h", ((V)(Hh_1793))).Put("d", ((V)(0.9))).Put("r", ((V)(3D))).Put("col", ((V)("#e2f3ff"))).Put("op", ((V)(0.28))).Put("olc", ((V)("#a9c4d4"))).Put("olw", ((V)(0.5))).Put("olo", ((V)(0.8))).Put("edge", ((V)(0.6))).V));
-Invoke(Arr(Arr(((V)((((-ToNum(W_1792)) / 2D) + 4D))), ((V)((Y0_1794 + 4D)))), Arr(((V)(((ToNum(W_1792) / 2D) - 4D))), ((V)((Y0_1794 + 4D)))), Arr(((V)((((-ToNum(W_1792)) / 2D) + 4D))), ((V)((YT_1795 - 4D)))), Arr(((V)(((ToNum(W_1792) / 2D) - 4D))), ((V)((YT_1795 - 4D))))), "forEach", Fn((V _arrowThis1851, int _argc1840, V _a1842, V _a1843, V _a1844, V _a1845, V[] _rest1841) => {
+s_1819 = Add(s_1819, InvokeC(H_13, "box3", ref _ic[164], C_1813, NewObj(11).Put("c", Arr(((V)(0D)), ((V)(Y0_1794)), ((V)(2D)))).Put("w", W_1792).Put("h", ((V)(Hh_1793))).Put("d", ((V)(0.9))).Put("r", ((V)(3D))).Put("col", ((V)("#e2f3ff"))).Put("op", ((V)(0.28))).Put("olc", ((V)("#a9c4d4"))).Put("olw", ((V)(0.5))).Put("olo", ((V)(0.8))).Put("edge", ((V)(0.6))).V));
+InvokeC(Arr(Arr(((V)((((-ToNum(W_1792)) / 2D) + 4D))), ((V)((Y0_1794 + 4D)))), Arr(((V)(((ToNum(W_1792) / 2D) - 4D))), ((V)((Y0_1794 + 4D)))), Arr(((V)((((-ToNum(W_1792)) / 2D) + 4D))), ((V)((YT_1795 - 4D)))), Arr(((V)(((ToNum(W_1792) / 2D) - 4D))), ((V)((YT_1795 - 4D))))), "forEach", ref _ic[165], Fn((V _arrowThis1851, int _argc1840, V _a1842, V _a1843, V _a1844, V _a1845, V[] _rest1841) => {
 V x_1848 = default;
 V y_1850 = default;
 { V _t1846 = ListOf(_a1842);
@@ -1764,7 +1766,7 @@ y_1850 = _t1849; }
 return (s_1819 = Add(s_1819, Call(sph_36, V.Undef, C_1813, Arr(x_1848, y_1850, ((V)(3.1))), ((V)(1.1)), ((V)("#e6e8ec")))));
 }, 1, "", true));
 s_1819 = Add(s_1819, Call(WD_26, V.Undef, C_1813, ((V)(((-ToNum(W_1792)) / 2D))), ((V)(YT_1795)), ((V)(3.3)), ((V)(string.Concat(string.Concat("<g>", ToStr(FLK_1818), "<g filter=\"url(#m12b2)\" opacity=\"0.7\">", ToStr(Call(tx_1816, V.Undef, ((V)(string.Concat("fill=\"none\" stroke=\"", ToStr(COL_1796), "\" stroke-width=\"2.6\""))))), "<path d=\"", ToStr(und_1817), "\" stroke=\"#5ff0ff\" stroke-width=\"2.4\" fill=\"none\"/></g>", ToStr(Call(tx_1816, V.Undef, ((V)(string.Concat("fill=\"", ToStr(COL_1796), "\" stroke=\"", ToStr(COL_1796), "\" stroke-width=\"0.6\""))))), ToStr(Call(tx_1816, V.Undef, ((V)("fill=\"#ffe6f3\" opacity=\"0.75\"")))), "</g>"), string.Concat("<path d=\"", ToStr(und_1817), "\" stroke=\"#5ff0ff\" stroke-width=\"1\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"", ToStr(und_1817), "\" stroke=\"#eaffff\" stroke-width=\"0.3\" fill=\"none\" stroke-linecap=\"round\"/>")))), W_1792, ((V)(Hh_1793))));
-return NewObj(3).Put("defs", DEF19_43).Put("front", s_1819).Put("bb", Invoke(C_1813, "bb", ((V)(4D)))).V;
+return NewObj(3).Put("defs", DEF19_43).Put("front", s_1819).Put("bb", InvokeC(C_1813, "bb", ref _ic[166], ((V)(4D)))).V;
 return default;
 }, 1, "", true));
 return D_1797;
@@ -1819,47 +1821,47 @@ winArt_76 = Fn((V _arrowThis1957, int _argc1950, V k_1956, V _a1953, V _a1954, V
 return (GetK(WMEMO_75, k_1956) is var _t1966 && Truthy(_t1966) ? _t1966 : SetK(WMEMO_75, k_1956, Call(Fn((V _arrowThis1964, int _argc1958, V _a1960, V _a1961, V _a1962, V _a1963, V[] _rest1959) => {
 V o_1965 = default;
 o_1965 = InvokeK(WIN19_74, k_1956);
-return NewObj(2).Put("vb", Get(o_1965, "vb")).Put("svg", Invoke(RD_8, "svgDoc", Invoke(Get(o_1965, "vb"), "join", ((V)(" "))), Arr(), Get(o_1965, "s"))).V;
+return NewObj(2).Put("vb", GetC(o_1965, "vb", ref _ic[167])).Put("svg", InvokeC(RD_8, "svgDoc", ref _ic[171], InvokeC(GetC(o_1965, "vb", ref _ic[168]), "join", ref _ic[169], ((V)(" "))), Arr(), GetC(o_1965, "s", ref _ic[170]))).V;
 return default;
 }, 0, "", true), V.Undef)));
 }, 1, "", true);
-draw18_77 = Get(RD_8, "draw");
+draw18_77 = GetC(RD_8, "draw", ref _ic[172]);
 Set(RD_8, "draw", Fn((V _arrowThis1975, int _argc1967, V r_1973, V o_1974, V _a1971, V _a1972, V[] _rest1968) => {
 V res_1976 = default;
 res_1976 = Call(draw18_77, V.Undef, r_1973, o_1974);
-if (Truthy(((!(Truthy(res_1976)) ? V.True : V.False) is var _t1977 && Truthy(_t1977) ? _t1977 : Get(res_1976, "_p19")))) {
+if (Truthy(((!(Truthy(res_1976)) ? V.True : V.False) is var _t1977 && Truthy(_t1977) ? _t1977 : GetC(res_1976, "_p19", ref _ic[173])))) {
 return res_1976;
 }
 try {
-if (Truthy(((Get(r_1973, "w19") is var _t1978 && !Truthy(_t1978) ? _t1978 : GetK(WIN19_74, Get(r_1973, "w19"))) is var _t1979 && !Truthy(_t1979) ? _t1979 : Get(res_1976, "surf")))) {
+if (Truthy(((GetC(r_1973, "w19", ref _ic[174]) is var _t1978 && !Truthy(_t1978) ? _t1978 : GetK(WIN19_74, GetC(r_1973, "w19", ref _ic[175]))) is var _t1979 && !Truthy(_t1979) ? _t1979 : GetC(res_1976, "surf", ref _ic[176])))) {
 V A_1980 = default;
-A_1980 = Call(winArt_76, V.Undef, Get(r_1973, "w19"));
+A_1980 = Call(winArt_76, V.Undef, GetC(r_1973, "w19", ref _ic[177]));
 Set(res_1976, "_p19", ((V)(1D)));
-Set(res_1976, "svg", Get(A_1980, "svg"));
-Set(res_1976, "src", ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(G("encodeURIComponent"), V.Undef, Get(A_1980, "svg"))).End())));
-Set(res_1976, "vb", Invoke(Get(A_1980, "vb"), "join", ((V)(" "))));
-Set(res_1976, "win19", Get(A_1980, "vb"));
+Set(res_1976, "svg", GetC(A_1980, "svg", ref _ic[178]));
+Set(res_1976, "src", ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(G("encodeURIComponent"), V.Undef, GetC(A_1980, "svg", ref _ic[180]))).End())));
+Set(res_1976, "vb", InvokeC(GetC(A_1980, "vb", ref _ic[181]), "join", ref _ic[182], ((V)(" "))));
+Set(res_1976, "win19", GetC(A_1980, "vb", ref _ic[183]));
 }
 } catch (System.Exception _ex1981) {
 V e_1982 = default;
 e_1982 = Caught(_ex1981);
-Invoke(G("console"), "warn", ((V)("reno plus19")), Get(r_1973, "id"), e_1982);
+InvokeC(G("console"), "warn", ref _ic[185], ((V)("reno plus19")), GetC(r_1973, "id", ref _ic[184]), e_1982);
 }
-if (Truthy((Get(r_1973, "w19") is var _t1983 && !Truthy(_t1983) ? _t1983 : Get(res_1976, "win19")))) {
+if (Truthy((GetC(r_1973, "w19", ref _ic[186]) is var _t1983 && !Truthy(_t1983) ? _t1983 : GetC(res_1976, "win19", ref _ic[187])))) {
 V sp_1984 = default;
-sp_1984 = GetK(Get(X_9, "SPEC"), ((V)(JsStrBuf.Begin().S("rv_").V(Get(r_1973, "id")).End())));
+sp_1984 = GetK(GetC(X_9, "SPEC", ref _ic[188]), ((V)(JsStrBuf.Begin().S("rv_").V(GetC(r_1973, "id", ref _ic[189])).End())));
 if (Truthy(sp_1984)) {
-Set(sp_1984, "ir", Get(res_1976, "win19"));
+Set(sp_1984, "ir", GetC(res_1976, "win19", ref _ic[190]));
 }
 }
 return res_1976;
 return default;
 }, 2, "", true));
 Set(RD_8, "SET19", NewObj(20).Put("LIV-001", NewObj(2).Put("s12", ((V)("lpaper"))).Put("note", ((V)("Old off-white rental wallpaper with faded stripes and tiny rose sprigs. One seam has started to lift, there are brown water stains from a ceiling leak, a few old nail holes and a little torn spot."))).V).Put("LIV-021", NewObj(2).Put("s12", ((V)("lsage"))).Put("note", ((V)("Walls rolled in a soft sage matte paint (you can see the roller texture), with a crisp white skirting board, a light switch and a little round thermostat."))).V).Put("LIV-041", NewObj(2).Put("s12", ((V)("lwain"))).Put("note", ((V)("Cream plaster on top and white shaker panels below a chair rail, every panel a real recessed square with soft shadows."))).V).Put("LIV-061", NewObj(2).Put("s12", ((V)("lherr"))).Put("note", ((V)("A herringbone oak feature wall in mixed honey and walnut planks on the back wall, and chalky limewash plaster on the side walls."))).V).Put("LIV-081", NewObj(2).Put("s12", ((V)("lmarb"))).Put("note", ((V)("Bookmatched smooth white marble with thin brass inlay strips."))).V).Put("LIV-004", NewObj(2).Put("spec", ((V)("cal19"))).Put("note", ((V)("A free calendar from Squish Pizza hanging on a nail. It always shows today, past days get crossed off, and you can tap days to mark them. A pencil on a string swings next to it."))).V).Put("LIV-024", NewObj(3).Put("spec", ((V)("rmir19"))).Put("live", ((V)("Glinting glass"))).Put("note", ((V)("A round mirror with a thick brass rim hanging from a stitched leather strap on a brass peg. A soft glint slides across the glass."))).V).Put("LIV-044", NewObj(2).Put("spec", ((V)("trip19"))).Put("note", ((V)("Three deep gallery-wrapped canvases that make one abstract painting together, with thick raised brush strokes, the paint wrapping round their sides."))).V).Put("LIV-064", NewObj(3).Put("spec", ((V)("venet19"))).Put("live", ((V)("Glowing neon"))).Put("note", ((V)("An arched Venetian mirror made of bevelled, etched glass pieces with little glass rosettes, and a pink \"hey cutie\" neon script glowing on it."))).V).Put("LIV-084", NewObj(2).Put("spec", ((V)("master19"))).Put("note", ((V)("A living painting in a carved gilt frame with a brass picture light. It moves on its own. Tap it to repaint."))).V).Put("LIV-101", NewObj(3).Put("spec", ((V)("qPaper19"))).Put("live", ((V)("Swaying banner"))).Put("note", ((V)("A hand-lettered paper banner clipped to a twine with two wooden clothespins, with marker doodles. Write any words you like."))).V).Put("LIV-102", NewObj(3).Put("spec", ((V)("qDrift19"))).Put("live", ((V)("Swinging sign"))).Put("note", ((V)("A weathered driftwood plank with distressed white painted letters and a little starfish, hanging from a jute rope. Write any words you like."))).V).Put("LIV-103", NewObj(2).Put("spec", ((V)("qVinyl19"))).Put("note", ((V)("A matte script vinyl decal with a flourish and a leaf sprig, stuck straight onto the wall. Write any words you like."))).V).Put("LIV-104", NewObj(3).Put("spec", ((V)("qBrass19"))).Put("live", ((V)("Sparkling brass"))).Put("note", ((V)("Thick cut-brass script letters standing off the wall, with little sparkles running along them. Write any words you like."))).V).Put("LIV-105", NewObj(3).Put("spec", ((V)("qNeon19"))).Put("live", ((V)("Glowing neon"))).Put("note", ((V)("Pink neon script on a clear acrylic panel with chrome standoffs. It lights up the wall and flickers now and then. Write any words you like."))).V).Put("LIV-012", NewObj(3).Put("w19", ((V)("crack"))).Put("live", ((V)("Drifting clouds"))).Put("note", ((V)("A cracked single-pane window with chipped paint and a taped crack. The bent plastic blinds are missing a slat and the bottom rail hangs crooked."))).V).Put("LIV-032", NewObj(3).Put("w19", ((V)("hung"))).Put("live", ((V)("Swaying trees"))).Put("note", ((V)("A white double-hung window with a brass sash lock and a cotton roman shade, looking out on a sunny garden."))).V).Put("LIV-052", NewObj(3).Put("w19", ((V)("bay"))).Put("live", ((V)("Swaying drapes"))).Put("note", ((V)("A floor-to-ceiling bay window with three glass walls, a sunny wood floor and long linen drapes on a brass rod."))).V).Put("LIV-072", NewObj(3).Put("w19", ((V)("tint"))).Put("live", ((V)("Smart tint"))).Put("note", ((V)("A panoramic black-steel window wall over the hills and the city. The smart tint slowly rolls down the glass and back up."))).V).Put("LIV-092", NewObj(3).Put("w19", ((V)("holo"))).Put("live", ((V)("Changing weather"))).Put("note", ((V)("A frameless holographic panorama of a future skyline that changes weather on its own: sunshine, rain, a starry night and snow."))).V).V);
-edit18_78 = Get(RD_8, "edit");
+edit18_78 = GetC(RD_8, "edit", ref _ic[191]);
 Set(RD_8, "edit", Fn((V _arrowThis1992, int _argc1985, V rows_1991, V _a1988, V _a1989, V _a1990, V[] _rest1986) => {
-return Invoke(Call(edit18_78, V.Undef, rows_1991), "map", Fn((V _arrowThis2000, int _argc1993, V r_1999, V _a1996, V _a1997, V _a1998, V[] _rest1994) => {
-return (Truthy(GetK(Get(RD_8, "SET19"), Get(r_1999, "id"))) ? Object_assign(NewObj(0).V, r_1999, GetK(Get(RD_8, "SET19"), Get(r_1999, "id"))) : r_1999);
+return InvokeC(Call(edit18_78, V.Undef, rows_1991), "map", ref _ic[196], Fn((V _arrowThis2000, int _argc1993, V r_1999, V _a1996, V _a1997, V _a1998, V[] _rest1994) => {
+return (Truthy(GetK(GetC(RD_8, "SET19", ref _ic[194]), GetC(r_1999, "id", ref _ic[195]))) ? Object_assign(NewObj(0).V, r_1999, GetK(GetC(RD_8, "SET19", ref _ic[192]), GetC(r_1999, "id", ref _ic[193]))) : r_1999);
 }, 1, "", true));
 }, 1, "", true));
 Set(RD_8, "H19", NewObj(3).Put("DEF19", DEF19_43).Put("WIN19", WIN19_74).Put("winArt", winArt_76).V);

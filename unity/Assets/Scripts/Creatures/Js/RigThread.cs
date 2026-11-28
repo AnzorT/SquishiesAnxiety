@@ -82,10 +82,15 @@ namespace SquishSquad.Creatures.Js
             _job = a;
             Go.Release();
         }
+        /// <summary>Stopwatch ticks callers have spent waiting for posted calls, in all (the [Perf] line's "waiting for
+        /// the step": NativeRig, wherever the frame's first call into the realm came).</summary>
+        public static long WaitedTicks;
         static void Finish()
         {
             if (!_pending) return;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             Done.Wait();
+            WaitedTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             _pending = false;
             var e = _error; _error = null; _job = null;
             if (e != null) PostError?.Invoke(e.SourceException);
@@ -108,6 +113,9 @@ namespace SquishSquad.Creatures.Js
                 Go.Wait();
                 try { _job(); }
                 catch (Exception e) { _error = ExceptionDispatchInfo.Capture(e); }
+                // (no compiled function is running now: the string locals' lent buffers go back, JsStrBuf.Local, as
+                // they do at each frame; screens that call in without the clock stepping, the house's drawings, too)
+                JsStrBuf.ReleaseLocals();
                 Done.Release();
             }
         }

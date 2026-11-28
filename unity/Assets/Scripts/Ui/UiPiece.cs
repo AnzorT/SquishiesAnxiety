@@ -40,6 +40,9 @@ namespace SquishSquad.Ui
         /// <summary>Piece-local dp (its box's top-left is 0, 0) to screen dp.</summary>
         public Affine Transform = Affine.Identity;
         public float Opacity = 1;
+        /// <summary>Its texture has mipmaps (set before the first SetSvg): for a piece scaled well below the size it's
+        /// drawn at (the intro's ring waves).</summary>
+        public bool Mipmapped;
         public float Width => _w;
         public float Height => _h;
 
@@ -54,12 +57,72 @@ namespace SquishSquad.Ui
             p._mr = go.AddComponent<MeshRenderer>();
             if (_show == null) _show = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { hideFlags = HideFlags.HideAndDontSave };
             p._mr.sharedMaterial = _show;
-            p._mr.sortingOrder = order;
+            p._mr.sortingOrder = SafeOrder(order, name);
             p._props = new MaterialPropertyBlock();
             return p;
         }
 
-        public int Order { get => _mr.sortingOrder; set => _mr.sortingOrder = value; }
+        public int Order { get => _mr.sortingOrder; set => _mr.sortingOrder = SafeOrder(value, name); }
+
+        /// <summary>A renderer's sortingOrder is 16 bits (-32768..32767): a bigger one wraps round to a negative and the
+        /// piece is drawn under everything (2026-11-27: the house map at 33000 came out at -32536, under the room, so
+        /// the map opened and nothing showed; the house's toast and veil too). Kept in range, and said once.</summary>
+        public static int SafeOrder(int order, string who)
+        {
+            if (order >= short.MinValue && order <= short.MaxValue) return order;
+            if (!_orderSaid) { _orderSaid = true; Debug.LogError("[UiPiece] sorting order " + order + " of '" + who + "' is past 16 bits (-32768..32767): kept at the edge"); }
+            return order > 0 ? short.MaxValue : short.MinValue;
+        }
+        static bool _orderSaid;
+
+        // one 1 x 1 texture per colour (straight alpha) for the solid pieces
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> Solids = new System.Collections.Generic.Dictionary<string, Texture2D>();
+
+        /// <summary>A rectangle of one CSS colour, w x h dp: a 1 x 1 texture stretched over the quad, nothing drawn. (A
+        /// whole-screen dim drawn as an SVG went through a 4x MSAA target the screen's size: ~70 ms of the A15's GPU and
+        /// a 12 MB texture, for one colour.)</summary>
+        public void SetColor(string css, float w, float h)
+        {
+            if (!Solids.TryGetValue(css, out var t) || t == null)
+            {
+                Colors.TryParse(css, out var c);
+                t = new Texture2D(1, 1, TextureFormat.RGBA32, false) { name = "solid " + css, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
+                t.SetPixel(0, 0, new Color(c.R, c.G, c.B, c.A));
+                t.Apply(false, true);
+                Solids[css] = t;
+            }
+            if (_rt != null) { _rt.Release(); Kill(_rt); _rt = null; }
+            SetPicture(t, w, h);
+        }
+
+        /// <summary>A top-to-bottom CSS linear-gradient over w x h dp (colours at `stops` 0..1, mixed in sRGB as CSS
+        /// does): a 1 x 256 texture stretched over the quad (the house map's sea, a whole screen).</summary>
+        public void SetVGradient(string[] colors, float[] stops, float w, float h)
+        {
+            string key = string.Join(",", colors) + "|" + string.Join(",", stops);
+            if (!Solids.TryGetValue(key, out var t) || t == null)
+            {
+                var cs = new RGBA[colors.Length];
+                for (int i = 0; i < colors.Length; i++) Colors.TryParse(colors[i], out cs[i]);
+                const int N = 256;
+                var px = new Color[N];
+                for (int y = 0; y < N; y++)
+                {
+                    float v = 1 - (y + 0.5f) / N;   // (row 0 is the texture's bottom: the gradient's end)
+                    int j = 0; while (j < stops.Length - 1 && v > stops[j + 1]) j++;
+                    int k = Mathf.Min(j + 1, stops.Length - 1);
+                    float span = stops[k] - stops[j], f = span > 0 ? Mathf.Clamp01((v - stops[j]) / span) : 0;
+                    var a = cs[j]; var b = cs[k];
+                    px[y] = new Color(a.R + (b.R - a.R) * f, a.G + (b.G - a.G) * f, a.B + (b.B - a.B) * f, a.A + (b.A - a.A) * f);
+                }
+                t = new Texture2D(1, N, TextureFormat.RGBA32, false) { name = "gradient", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+                t.SetPixels(px);
+                t.Apply(false, true);
+                Solids[key] = t;
+            }
+            if (_rt != null) { _rt.Release(); Kill(_rt); _rt = null; }
+            SetPicture(t, w, h);
+        }
         public bool Visible { get => _mr.enabled; set => _mr.enabled = value; }
 
         /// <summary>Draws `markup` (an SVG w x h dp) into the piece's texture; nothing happens if it's unchanged.</summary>
@@ -72,8 +135,7 @@ namespace SquishSquad.Ui
             if (_rt == null || _rt.width != pw || _rt.height != ph)
             {
                 if (_rt != null) { _rt.Release(); Kill(_rt); }
-                _rt = new RenderTexture(pw, ph, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = name, hideFlags = HideFlags.HideAndDontSave };
-                _rt.Create();
+                _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped);   // (drawn with 4x MSAA, kept resolved: RenderBaked)
             }
             if (markup == null)
             {
@@ -95,7 +157,7 @@ namespace SquishSquad.Ui
             if (!HasViewBox(root)) outer = outer * Affine.ScaleBy(PxPerDp, PxPerDp);
             var scene = SvgScene.Compile(root, w * PxPerDp, h * PxPerDp, outer, Size);
             foreach (var href in Hrefs(root)) if (!_renderer.Images.ContainsKey(href)) { var t = Picture(href); if (t != null) _renderer.Images[href] = (t, Vector2.one); }
-            _renderer.Render(scene, _rt);
+            _renderer.RenderBaked(scene, _rt);
             _tex = _rt;
             Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
             SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup?.Length ?? 0);
@@ -135,6 +197,11 @@ namespace SquishSquad.Ui
 
         void LateUpdate() => Apply();
 
+        // (PerfLab applycache=1, off by default: a piece applied once was never drawn on the A15, 2026-11-28) what the last
+        // Apply sent: the same again sends nothing (2026-11-27: every piece was applied twice a frame, its
+        // owner's and its own LateUpdate, moved or not: a mesh upload and a material block each time)
+        Affine _aM; float _aO = -1, _aK, _aqx, _aqy, _aqw, _aqh; Texture _aTex; bool _aStraight, _aDone;
+
         /// <summary>Puts the quad where Transform says (every frame; CI screenshots call it directly). Its four corners
         /// are moved, so any 2D transform works, skews included (a squash around a wiggle).</summary>
         public void Apply()
@@ -143,11 +210,14 @@ namespace SquishSquad.Ui
             if (mesh == null) return;
             var m = Transform;
             float k = PxPerDp;
+            transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; transform.localScale = Vector3.one;
+            if (_aDone && SquishSquad.App.PerfLab.ApplyCache && m.A == _aM.A && m.B == _aM.B && m.C == _aM.C && m.D == _aM.D && m.E == _aM.E && m.F == _aM.F && Opacity == _aO && k == _aK
+                && _tex == _aTex && _straight == _aStraight && _qx == _aqx && _qy == _aqy && _qw == _aqw && _qh == _aqh) return;
+            _aDone = true; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh;
             Vector3 Map(float x, float y) => new Vector3((float)(m.A * x + m.C * y + m.E) * k, -(float)(m.B * x + m.D * y + m.F) * k, 0);
             _verts[0] = Map(_qx, _qy); _verts[1] = Map(_qx + _qw, _qy); _verts[2] = Map(_qx + _qw, _qy + _qh); _verts[3] = Map(_qx, _qy + _qh);
             mesh.SetVertices(_verts);
             mesh.RecalculateBounds();
-            transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; transform.localScale = Vector3.one;
             _props.SetTexture("_MainTex", _tex != null ? _tex : Texture2D.blackTexture);
             _props.SetFloat("_Opacity", Mathf.Clamp01(Opacity));
             _props.SetFloat("_Straight", _straight ? 1 : 0);
@@ -166,9 +236,26 @@ namespace SquishSquad.Ui
         static Texture2D Picture(string href)
         {
             if (Pictures.TryGetValue(href, out var t)) return t;
-            t = LoadPicture(href);
+            t = href.StartsWith("data:", System.StringComparison.Ordinal) ? DataPicture(href) : LoadPicture(href);
             Pictures[href] = t;
             return t;
+        }
+
+        /// <summary>An &lt;image&gt; whose href is the picture itself (data:image/png;base64,...): the exported pieces
+        /// write their text that way, one small picture a letter (tools/unity/house/export-*.mjs: the house's drawer
+        /// RENOVATE / CATALOG, the map button's room name, Renovate's labels, the Catalog's headings). Resources.Load
+        /// was asked for them and found nothing, so every such text was blank (2026-11-27).</summary>
+        static Texture2D DataPicture(string href)
+        {
+            int comma = href.IndexOf(',');
+            if (comma < 0 || href.LastIndexOf(";base64", comma, System.StringComparison.Ordinal) < 0) return null;
+            byte[] bytes;
+            try { bytes = System.Convert.FromBase64String(href.Substring(comma + 1)); }
+            catch (System.FormatException) { return null; }
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "data picture", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            if (t.LoadImage(bytes, true)) return t;
+            Kill(t);
+            return null;
         }
 
         static System.Collections.Generic.IEnumerable<string> Hrefs(SvgNode n)

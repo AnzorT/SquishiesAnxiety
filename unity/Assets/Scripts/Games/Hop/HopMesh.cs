@@ -111,10 +111,19 @@ namespace SquishSquad.Games.Hop
 
         void LateUpdate() => Apply();
 
+        // (PerfLab applycache=1, off by default: a piece applied once was never drawn on the A15, 2026-11-28) what the last
+        // Apply sent: the same again sends nothing (it ran twice a frame, the game's and LateUpdate's, the
+        // whole grid uploaded each time; Set makes the next one send)
+        Affine _aM; float _aO = -1, _aK; Texture _aTex; object _aLocal;
+
         public void Apply()
         {
             var mesh = _mf != null ? _mf.sharedMesh : null;
             if (mesh == null || _local == null) return;
+            var m = Transform; float k = SquishSquad.Ui.UiPiece.PxPerDp;
+            if (SquishSquad.App.PerfLab.ApplyCache && ReferenceEquals(_aLocal, _local) && m.A == _aM.A && m.B == _aM.B && m.C == _aM.C && m.D == _aM.D && m.E == _aM.E && m.F == _aM.F
+                && Opacity == _aO && k == _aK && _tex == _aTex) return;
+            _aLocal = _local; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex;
             Place();
             mesh.vertices = _verts;
             mesh.RecalculateBounds();

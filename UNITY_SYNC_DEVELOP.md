@@ -104,7 +104,8 @@ left there is anti-aliasing along the floor tiles and furniture edges, and the b
 |---|---|
 | ✅ | **Catalog BUY does nothing**: the house gets the profile's coins once when it opens; offline ("Dev: menu offline") that's 0, so every buy is refused with "Not enough coins" (`Menu/MenuScreen.cs` OpenHouse) |
 | ✅ | **Coins won don't add up**: offline the games save nothing on purpose; signed in, check the menu's pill follows the profile after a game |
-| ❓ | **The app: Android back over the house's Catalog leaves the house** (`webgame/app/bridge.js` clicks `.mm-hback`, which is only hidden there since 2026-11-20, not gone). Unity closes the detail, then the Catalog, then Renovate first; to decide which is meant |
+| ✅ | **The app: Android back over the house's Catalog leaves the house** (`webgame/app/bridge.js` clicks `.mm-hback`, which is only hidden there since 2026-11-20, not gone). Decided 2026-11-27 (the user): match the app. Unity's back now goes from the house map to the room, and from anywhere else in the house (the Catalog and its detail, Renovate, a focused friend, a piece's menu) out of the house at once, saved (`House/View/HouseScreen.cs` UpdateHere) |
+| ✅ | **A new player's living room has no starter furniture** (app and Unity alike: initH's tvFix / win31 migrations make the living room's list, with its window, before unlockRooms' rnStart, which seeds only a room with no list). Decided 2026-11-27 (the user): Unity seeds them. A room opening for the first time with no floor piece gets its starters (`HouseSave.SeedStarters`, on in the app; the couch, centre table and TV in the living room); `house-test starters` checks it, and the page-exact checks load with it off |
 
 ## How each screen is brought over
 

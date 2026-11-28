@@ -72,7 +72,10 @@ async function pixels(a, b) {
   if (!browser) {
     browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });
     page = await browser.newPage({ viewport: { width: 475, height: 475 } });
-    await page.goto(pathToFileURL(path.join(WORK, '__unity_canvas.html')).href);
+    // (the blank page export-menu.mjs writes; webgame/build.mjs wipes the folder, so make it when it's missing)
+    const canvas = path.join(WORK, '__unity_canvas.html');
+    if (!fs.existsSync(canvas)) fs.writeFileSync(canvas, '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}</style><body></body>');
+    await page.goto(pathToFileURL(canvas).href);
   }
   const { PNG } = require('pngjs');
   const shot = async (h) => { await page.evaluate((x) => { document.body.innerHTML = '<div style="position:absolute;left:0;top:0;width:475px;height:475px;background:#fff">' + x + '</div>'; }, h); return PNG.sync.read(await page.screenshot()); };

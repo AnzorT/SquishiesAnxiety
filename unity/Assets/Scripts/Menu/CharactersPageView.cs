@@ -51,6 +51,7 @@ namespace SquishSquad.Menu
         {
             if (_disposed) return;
             _used = 0;
+            _stamp++;
             Texture tex = root.Layer != null ? Layer(root) : Picture(root.Res, root.Jpeg);
             EnsureQuad();
             var m = root.M;
@@ -188,18 +189,48 @@ namespace SquishSquad.Menu
         // a drawn SVG (a text with the app's fonts): rendered once into its own texture (premultiplied)
         RenderTexture Svg(PageDraw d)
         {
-            string key = d.Svg + "|" + d.W + "|" + d.H;
-            if (_svgs.TryGetValue(key, out var rt)) return rt;
-            if (_svgs.Count > 64) { foreach (var o in _svgs.Values) { o.Release(); Kill(o); } _svgs.Clear(); }
-            rt = new RenderTexture(Mathf.Max(1, d.W), Mathf.Max(1, d.H), 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "text", hideFlags = HideFlags.HideAndDontSave };
-            rt.Create();
+            // (keyed by the draw's key when it says its markup never changes: SvgKeyed, the MOVES chips; else by the markup)
+            string key = d.Key != null && d.Key.StartsWith(SvgKeyed, StringComparison.Ordinal) ? d.Key : d.Svg + "|" + d.W + "|" + d.H;
+            if (_svgs.TryGetValue(key, out var rt)) { _svgUse[key] = _stamp; return rt; }
+            if (_svgs.Count >= SvgCap) Evict();
+            rt = VectorRenderer.Plain(d.W, d.H, "text");   // (drawn with 4x MSAA, kept resolved: RenderBaked)
             _vr ??= new VectorRenderer();
             var root = SvgMarkup.Parse(d.Svg);
             var svg = FindSvg(root);
             double sw = double.Parse(svg["width"], System.Globalization.CultureInfo.InvariantCulture), sh = double.Parse(svg["height"], System.Globalization.CultureInfo.InvariantCulture);
-            _vr.Render(SvgScene.Compile(root, sw * d.SvgScale, sh * d.SvgScale, Affine.Identity, null), rt);
+            _vr.RenderBaked(SvgScene.Compile(root, sw * d.SvgScale, sh * d.SvgScale, Affine.Identity, null), rt);
             _svgs[key] = rt;
+            _svgUse[key] = _stamp;
             return rt;
+        }
+
+        public const string SvgKeyed = PageDraw.Keyed;
+        /// <summary>How many drawn SVGs are kept: past it the ones not drawn for longest go (they were all thrown away at
+        /// 64 before 2026-11-27: the MOVES row, scrolled, would draw every chip again each time).</summary>
+        public int SvgCap = 64;
+        readonly Dictionary<string, int> _svgUse = new Dictionary<string, int>();
+        int _stamp;
+
+        void Evict()
+        {
+            var keys = new List<string>(_svgs.Keys);
+            keys.Sort((a, b) => _svgUse[a].CompareTo(_svgUse[b]));
+            int target = SvgCap * 3 / 4;
+            foreach (var k in keys)
+            {
+                if (_svgs.Count <= target || _svgUse[k] == _stamp) break;   // (never one drawn this frame)
+                var o = _svgs[k]; if (o != null) { o.Release(); Kill(o); }
+                _svgs.Remove(k); _svgUse.Remove(k);
+            }
+        }
+
+        /// <summary>Frees the drawn SVGs whose key starts with `prefix` (the MOVES chips, when MOVES closes).</summary>
+        public void DropSvgs(string prefix)
+        {
+            List<string> gone = null;
+            foreach (var k in _svgs.Keys) if (k.StartsWith(prefix, StringComparison.Ordinal)) (gone ??= new List<string>()).Add(k);
+            if (gone == null) return;
+            foreach (var k in gone) { var o = _svgs[k]; if (o != null) { o.Release(); Kill(o); } _svgs.Remove(k); _svgUse.Remove(k); }
         }
 
         static SvgNode FindSvg(SvgNode n) { if (n.Tag == "svg") return n; foreach (var c in n.Children) { var r = FindSvg(c); if (r != null) return r; } return null; }
@@ -218,6 +249,7 @@ namespace SquishSquad.Menu
             _pics.Clear();
             foreach (var r in _svgs.Values) if (r != null) { r.Release(); Kill(r); }
             _svgs.Clear();
+            _svgUse.Clear();
             foreach (var r in _layers.Values) if (r != null) { r.Release(); Kill(r); }
             _layers.Clear();
             foreach (var m in _meshes) Kill(m);

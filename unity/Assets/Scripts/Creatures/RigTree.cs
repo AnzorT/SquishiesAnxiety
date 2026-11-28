@@ -12,6 +12,16 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Creatures
 {
+    /// <summary>A rig's trees, three in turn: a tree is refilled by its next Build, and with PerfLab overlap the next
+    /// frame's is built on the rig's thread while the shape threads still read this frame's (2026-11-27: a refilled
+    /// tree under them threw "Collection was modified" and the view fell back to its still).</summary>
+    public sealed class RigTreeRing
+    {
+        readonly RigTree[] _t = { new RigTree(), new RigTree(), new RigTree() };
+        int _i;
+        public RigTree Next() { _i = (_i + 1) % 3; return _t[_i]; }
+    }
+
     public sealed class RigTree
     {
         readonly List<SvgNode> _pool = new List<SvgNode>(256);

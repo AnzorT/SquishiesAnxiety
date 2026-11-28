@@ -1,0 +1,189 @@
+G	Idle
+M	idle	Idle
+M	idle_look	Look left and right
+M	idle_quirk	Face wash
+M	idle_yawn	Yawn
+M	idle_waveL	Wave, left paw
+M	idle_waveR	Wave, right paw
+G	Dance
+M	dance	Signature dance
+G	Poke
+M	poke	Every spot in turn
+M	poke_head	Top of head
+M	poke_earL	Left ear
+M	poke_earR	Right ear
+M	poke_nose	Nose
+M	poke_eyeL	Left eye
+M	poke_eyeR	Right eye
+M	poke_cheekL	Left cheek
+M	poke_cheekR	Right cheek
+M	poke_belly	Belly
+M	poke_sideL	Left side
+M	poke_sideR	Right side
+M	poke_footL	Left foot
+M	poke_footR	Right foot
+M	poke_tail	Tail
+G	Eating
+M	eat_apple	Apple
+M	eat_banana	Banana
+M	eat_carrot	Carrot
+M	eat_cookie	Cookie
+M	eat_donut	Donut
+M	eat_pizza	Pizza slice
+M	eat_icecream	Ice cream
+M	eat_burger	Burger
+M	eat_sushi	Sushi
+M	eat_watermelon	Watermelon
+M	eat_strawberry	Strawberry
+M	eat_cupcake	Cupcake
+M	eat_noodles	Noodles
+M	eat_corn	Corn on the cob
+M	eat_lollipop	Lollipop
+M	eat_fish	Fish
+M	eat_pepper	Hot pepper
+M	eat_lemon	Lemon
+M	eat_juice	Juice box
+M	eat_popsicle	Popsicle
+G	Bathing
+M	bath_belly	Scrub the belly
+M	bath_shampoo	Shampoo
+M	bath_face	Wash the face
+M	bath_back	Scrub the back
+M	bath_splash	Splash around
+M	bath_duck	Rubber duck
+M	bath_bubbles	Blow bubbles
+M	bath_shake	Shake dry
+M	bath_ears	Clean the ears
+M	bath_soak	Relax and soak
+M	bath_mask	Face mask
+M	bath_sauna	Sauna
+G	Feelings
+M	cry	Sad: quiet crying
+M	sob	Sad: heavy crying
+M	stinky	Stinky
+M	happy	Happy
+M	surprised	Surprised
+M	sleep	Sleepy and asleep
+G	Moves
+M	look	Look around
+M	squish	Squish
+M	spin	Spin around
+M	hop	Hop
+G	House · Sitting
+M	sitdown	Sit down
+M	sit	Sit
+M	standup	Stand up
+M	sitdown_lounge	Sit down to lounge
+M	lounge	Lounge
+M	sitdown_watch	Sit down for TV
+M	watch	Watch TV
+M	snuggleL	Snuggle (left seat)
+M	snuggleR	Snuggle (right seat)
+M	poufin	Pouf: hop on
+M	pouf	Pouf: bounce
+M	poufout	Pouf: hop off
+G	House · Bedtime
+M	bedin	Bed: climb in
+M	bed	Bed: sleep
+M	bedwake	Bed: wake up
+M	bedout	Bed: climb out
+M	liein	Lie down
+M	lie	Lie and sleep
+M	liewake	Lie: wake up
+M	lieout	Lie: get up
+M	beanin	Beanbag: sink in
+M	bean	Beanbag nap
+M	beanwake	Beanbag: wake up
+M	beanout	Beanbag: get out
+G	House · Bathroom & water
+M	tubin	Tub: climb in
+M	tub	Bathe
+M	tubout	Tub: climb out
+M	showerin	Shower: step in
+M	shower	Shower
+M	showerout	Shower: step out
+M	shake	Shake dry
+M	sinkwash	Wash at sink
+M	brush	Brush teeth
+M	swimin	Swim: wade in
+M	swim	Swim
+M	swimout	Swim: climb out
+M	splashin	Kiddie pool: in
+M	splash	Pool splash
+M	splashout	Kiddie pool: out
+M	surf	Surf
+M	fishing	Fish
+M	sunin	Sunbathe: lie down
+M	sun	Sunbathe
+M	sunout	Sunbathe: get up
+M	shellpick	Pick up shell
+G	House · Kitchen
+M	fridge	Fridge rummage
+M	cookin	Cook: step up
+M	cook	Cook
+M	bowl	Eat from bowl
+M	dinein	Table: sit down
+M	dine	Eat at table
+M	dineout	Table: get up
+M	dishes	Wash dishes
+M	toastwait	Toaster: wait
+M	toast	Toaster: catch toast
+M	grill	Grill
+M	roastin	Bonfire: sit down
+M	roast	Roast marshmallow
+M	roastout	Bonfire: get up
+G	House · Play
+M	swingin	Swing: get on
+M	swing	Swing
+M	swingout	Swing: hop off
+M	ridein	Rocking horse: get on
+M	ride	Rocking horse
+M	rideout	Rocking horse: get off
+M	slide	Slide
+M	bouncein	Trampoline: climb on
+M	bounce	Trampoline
+M	bounceout	Trampoline: get off
+M	digin	Sand: sit down
+M	dig	Dig / build sand
+M	digout	Sand: get up
+M	blocksin	Blocks: sit down
+M	blocks	Stack blocks
+M	blocksout	Blocks: get up
+M	water	Water plants
+M	kick	Kick ball
+G	House · Games
+M	g_goal	Soccer goal
+M	g_keep	Goalkeeper
+M	g_hoop	Basketball hoop
+M	g_golf	Putting green
+M	g_dome	Climbing dome
+M	g_agility	Agility course
+M	g_bocce	Bocce / ping-pong
+M	g_pong	Pong
+M	g_tether	Tetherball
+M	g_villa	Pet villa
+M	g_cornhole	Cornhole
+M	g_hop	Hopscotch
+M	g_shoe	Horseshoes
+M	g_tunnel	Tunnel
+M	g_frisbee	Frisbee
+M	g_cheer	Cheering spectator
+M	pinball	Pinball
+M	dancecab	Dance cabinet
+M	hockey	Air hockey
+M	billiards	Billiards
+G	House · Stage & club
+M	perform	Stage: sing
+M	dj	DJ booth
+G	House · Walk & run
+M	~w90	Walk (side)
+M	~w0	Walk (toward you)
+M	~w180	Walk (away)
+M	~w45	Walk (three-quarter)
+M	~r90	Run (side)
+M	~r0	Run (toward you)
+G	House · Stand-idle fidgets
+M	hf1	Fidget 1
+M	hf2	Fidget 2
+M	hf3	Fidget 3
+M	hf4	Fidget 4

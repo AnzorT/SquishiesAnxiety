@@ -18,9 +18,11 @@ namespace SquishSquad.Creatures
         MeshRenderer _mr;
         Material _show;
         string _last;
-        readonly Vec2Pool _pool = new Vec2Pool();
+        Vec2Pool _pool = new Vec2Pool();
         float _t0;
         int _size, _rtW, _rtH, _padTop;
+        float _rs = 1;   // the texture's pixels per creature unit (PerfLab.Scale; 1 as shipped)
+        Affine Outer(int pad, int top) => _rs == 1 ? Affine.Translate(pad, top) : Affine.ScaleBy(_rs, _rs) * Affine.Translate(pad, top);
         float _scaleK = 1;
         const float Margin = 0.25f;
 
@@ -30,18 +32,78 @@ namespace SquishSquad.Creatures
         // the views on screen, for NativeRig.FrameBegin: their frames are read before the clock's step, which then runs
         // on the rig thread while they're drawn (LateUpdate draws the frame read)
         internal static readonly System.Collections.Generic.List<CreatureView> Live = new System.Collections.Generic.List<CreatureView>();
-        void OnEnable() { if (!Live.Contains(this)) Live.Add(this); }
-        void OnDisable() => Live.Remove(this);
+        // (a hidden view's rig holds still: 2026-11-27, the menu's Mittens, the Game Park's and the Characters page's
+        // creatures kept ticking on the rig's thread under a game, each ~1-1.5 ms of the A15's 13 ms step in Squish Hop)
+        void OnEnable() { if (!Live.Contains(this)) Live.Add(this); (_rig as IRigHold)?.Hold(false); }
+        void OnDisable()
+        {
+            // (a step still running may be reading this view's next frame into its second set: PerfLab overlap. Unity
+            // disables destroyed objects at the end of the frame, after LateUpdate posted the step)
+            Js.RigThread.Wait();
+            Live.Remove(this);
+            (_rig as IRigHold)?.Hold(true);
+            // a frame read for a draw that won't come (it would be drawn, old, when the view is back)
+            _hasPre = false; _pre = null;
+            if (_shapes.Out) { try { _shapes.Wait(); } catch (System.Exception) { } _pool.Recycle(); }
+            _nHas = false; _nPre = null;
+            if (_nShapes != null && _nShapes.Out) { try { _nShapes.Wait(); } catch (System.Exception) { } _nPool.Recycle(); }
+        }
+
+        // PerfLab overlap=1 (NativeRig.FrameBegin): the next frame's tree, read on the rig's thread right after its step
+        // while this frame draws, and its shapes, in a second set (its own shape job and point pool); taken as this
+        // frame's when the next frame begins
+        SvgNode _nPre;
+        bool _nHas;
+        ShapeJob _nShapes;
+        Vec2Pool _nPool;
+
+        /// <summary>(The main thread, before the step is posted) whether the view reads its next frame on the rig's
+        /// thread after the step, and for what time.</summary>
+        internal bool WantsNext(out float t)
+        {
+            t = 0;
+            _nHas = false; _nPre = null;
+            if (_rig == null || _failed || !TreePath || !isActiveAndEnabled) return false;
+            bool draws = _rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty;
+            if (!draws && _drawn) return false;
+            _nShapes ??= new ShapeJob(); _nPool ??= new Vec2Pool();
+            t = FixedTime ?? (Time.realtimeSinceStartup - _t0);
+            return true;
+        }
+
+        /// <summary>(The rig's thread, after its step) reads the next frame and starts its shapes: nothing of Unity's.</summary>
+        internal void ReadNext(float t)
+        {
+            try { _nPre = ((IRigTree)_rig).TreeAt(t); _nHas = _nPre != null; }
+            catch (System.Exception) { _nPre = null; }
+            if (_nPre == null) return;
+            var tree = _nPre; int size = _size; var outer = Outer(_pad, _padTop); var pool = _nPool;
+            _nShapes.Start(() => { using (Vec2Pool.Lend(pool)) return SvgScene.Compile(tree, size, size, outer); });
+        }
+
+        /// <summary>(The main thread, the step done) the frame read ahead becomes the one this frame draws.</summary>
+        internal void TakeNext()
+        {
+            if (!_nHas) return;
+            if (_shapes.Out) { try { _shapes.Wait(); } catch (System.Exception) { } _pool.Recycle(); }   // (read, never drawn)
+            _pre = _nPre; _hasPre = true; _nPre = null; _nHas = false;
+            var s = _shapes; _shapes = _nShapes; _nShapes = s;
+            var p = _pool; _pool = _nPool; _nPool = p;
+        }
         SvgNode _pre;
         bool _hasPre;
+        /// <summary>This view's next frame is read (NativeRig.FrameEnd reads them for the next frame).</summary>
+        internal bool Prefetched => _hasPre;
         bool TreePath => _rig is IRigTree && !(_rig is ResultRig rr && !rr.Trees);
 
-        /// <summary>Reads this frame's tree now, if LateUpdate is going to draw one (NativeRig.FrameBegin).</summary>
-        internal void Prefetch()
+        /// <summary>Reads the frame's tree now, if LateUpdate is going to draw one: this frame's (NativeRig.FrameBegin), or
+        /// `ahead`, the next frame's (NativeRig.FrameEnd).</summary>
+        internal void Prefetch(bool ahead = false)
         {
             _hasPre = false; _pre = null;
             if (_rig == null || _failed || !TreePath || !isActiveAndEnabled) return;
-            if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn) return;
+            bool draws = ahead && _rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty;
+            if (!draws && _drawn) return;
             try { _pre = ((IRigTree)_rig).TreeAt(FixedTime ?? (Time.realtimeSinceStartup - _t0)); _hasPre = true; }
             catch (System.Exception) { /* RenderAt asks again, and reports it */ }
             if (_pre != null) Shapes(_pre);
@@ -49,34 +111,39 @@ namespace SquishSquad.Creatures
 
         // the frame's shapes, made on the shape threads (Vector/ShapeWorkers: plain C#, the tree is the view's own copy, its
         // point lists from the view's pool) while the rig steps and the other views make theirs; RenderAt waits for them
-        readonly ShapeJob _shapes = new ShapeJob();
+        ShapeJob _shapes = new ShapeJob();
         void Shapes(SvgNode tree)
         {
-            int pad = _pad, top = _padTop, size = _size;
+            int size = _size;
+            var outer = Outer(_pad, _padTop);
             var pool = _pool;
-            _shapes.Start(() => { using (Vec2Pool.Lend(pool)) return SvgScene.Compile(tree, size, size, Affine.Translate(pad, top)); });
+            _shapes.Start(() => { using (Vec2Pool.Lend(pool)) return SvgScene.Compile(tree, size, size, outer); });
         }
 
-        /// <summary>`marginTop`: the room above the box (x its size; the sides and the bottom keep Margin).</summary>
-        public static CreatureView Create(Transform parent, IRigFrames rig, Rect boxPx, int sortingOrder, float marginTop = Margin)
+        /// <summary>`marginTop`: the room above the box, `marginSide` at its sides and below (x its size; Margin both, as
+        /// most need: a move that reaches further out, the sob's gushing tears, is cut off at the texture's edge).</summary>
+        public static CreatureView Create(Transform parent, IRigFrames rig, Rect boxPx, int sortingOrder, float marginTop = Margin, float marginSide = Margin)
         {
             var go = new GameObject("creature (live)");
             go.transform.SetParent(parent, false);
             var v = go.AddComponent<CreatureView>();
-            v.Init(rig, boxPx, sortingOrder, marginTop);
+            v.Init(rig, boxPx, sortingOrder, marginTop, marginSide);
             return v;
         }
 
-        void Init(IRigFrames rig, Rect boxPx, int order, float marginTop)
+        void Init(IRigFrames rig, Rect boxPx, int order, float marginTop, float marginSide)
         {
             _rig = rig;
             _renderer = new VectorRenderer();
             var tile = Resources.Load<Texture2D>("Creatures/grain-tile");
             if (tile != null) _renderer.Images["grain"] = (tile, new Vector2(8, 8));   // a 128 px tile over the 1024 px pattern
             _size = Mathf.Max(16, Mathf.RoundToInt(boxPx.width));
-            int pad = Mathf.RoundToInt(_size * Margin), padTop = Mathf.RoundToInt(_size * Mathf.Max(0, marginTop));
+            int pad = Mathf.RoundToInt(_size * Mathf.Max(0, marginSide)), padTop = Mathf.RoundToInt(_size * Mathf.Max(0, marginTop));
             _rtW = _size + 2 * pad; _rtH = _size + padTop + pad; _padTop = padTop;
-            _rt = new RenderTexture(_rtW, _rtH, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "creature", hideFlags = HideFlags.HideAndDontSave };
+            // (App/PerfLog.cs PerfLab: the texture's resolution and samples, to measure on a phone; 1 and 2 as shipped)
+            int rw = Mathf.Max(8, Mathf.RoundToInt(_rtW * SquishSquad.App.PerfLab.Scale)), rh = Mathf.Max(8, Mathf.RoundToInt(_rtH * SquishSquad.App.PerfLab.Scale));
+            _rs = rw / (float)_rtW;
+            _rt = new RenderTexture(rw, rh, 24, RenderTextureFormat.ARGB32) { antiAliasing = SquishSquad.App.PerfLab.Msaa, name = "creature", hideFlags = HideFlags.HideAndDontSave };
             _rt.Create();
             float k = boxPx.width / _size;   // screen px per texture px (1 on the reference screen)
             _scaleK = k;
@@ -200,6 +267,7 @@ namespace SquishSquad.Creatures
         public void RenderAt(float t)
         {
             if (_failed) return;
+            if (!SquishSquad.App.PerfLab.Creatures) { if (_mr != null) _mr.enabled = false; return; }
             // (a rig stage's squishy that didn't draw since: the picture stays)
             if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn) return;
             try
@@ -228,7 +296,7 @@ namespace SquishSquad.Creatures
                 else if (tree != null)
                 {
                     long t1 = SquishSquad.App.PerfLog.Mark();
-                    using (Vec2Pool.Lend(_pool)) { scene = SvgScene.Compile(tree, _size, _size, Affine.Translate(pad, top)); _renderer.Render(scene, _rt); }
+                    using (Vec2Pool.Lend(_pool)) { scene = SvgScene.Compile(tree, _size, _size, Outer(pad, top)); _renderer.Render(scene, _rt); }
                     _pool.Recycle();
                     SquishSquad.App.PerfLog.Add("creature draw", t1);
                     _drawn = true;
@@ -238,7 +306,7 @@ namespace SquishSquad.Creatures
                     var markup = _rig.FrameAt(t);
                     if (markup == _last) return;
                     _last = markup;
-                    scene = SvgScene.Compile(SvgMarkup.Parse(markup), _size, _size, Affine.Translate(pad, top));
+                    scene = SvgScene.Compile(SvgMarkup.Parse(markup), _size, _size, Outer(pad, top));
                     _renderer.Render(scene, _rt);
                 }
                 if (!_reported)

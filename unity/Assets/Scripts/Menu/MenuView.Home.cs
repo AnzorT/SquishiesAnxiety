@@ -128,7 +128,7 @@ namespace SquishSquad.Menu
             if (_door == null)
             {
                 int pw = Mathf.Max(8, Mathf.CeilToInt(w * k)), ph = Mathf.Max(8, Mathf.CeilToInt(h * k));
-                _doorRt = new RenderTexture(pw, ph, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "door", hideFlags = HideFlags.HideAndDontSave }; _doorRt.Create(); _made.Add(_doorRt);
+                _doorRt = VectorRenderer.Plain(pw, ph, "door"); _made.Add(_doorRt);
                 _door = new GameObject("door"); _door.transform.SetParent(_world, false); _made.Add(_door);
                 _door.transform.localPosition = World(new Vector2(_ox + x0 * k, _oy + y0 * k));
                 _doorMesh = new Mesh { name = "door quad", hideFlags = HideFlags.HideAndDontSave }; _made.Add(_doorMesh);
@@ -156,7 +156,7 @@ namespace SquishSquad.Menu
                 + "<path d=\"" + arch + "\" fill=\"" + door + "\" stroke=\"" + OL + "\" stroke-width=\"1.1\"/><path d=\"M494 298 V262 M500 298 V256 M506 298 V262\" stroke=\"" + seam + "\" stroke-width=\"0.8\"/>"
                 + "<circle cx=\"500\" cy=\"263\" r=\"4.2\" fill=\"#fff4d0\" stroke=\"" + OL + "\" stroke-width=\"0.9\"/><circle cx=\"507\" cy=\"281\" r=\"1.6\" fill=\"#ffd66b\" stroke=\"#8a6a1a\" stroke-width=\"0.5\"/></g>"
                 + DoorFront(OL) + "</svg>";
-            using (var vr = new VectorRenderer()) vr.Render(SvgScene.Compile(SvgMarkup.Parse(svg), _doorRt.width, _doorRt.height, Affine.Identity, null), _doorRt);
+            using (var vr = new VectorRenderer()) vr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(svg), _doorRt.width, _doorRt.height, Affine.Identity, null), _doorRt);
         }
 
         // what main-menu-scene.js draws after the door, over its foot: the two steps and the house's foundation strip

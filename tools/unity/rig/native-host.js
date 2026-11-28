@@ -14,7 +14,7 @@
   };
   function hostEl(id) { return els[id] || null; }
   var unmount = G.__live.unmount;
-  G.__live.unmount = function (id) { delete ctl[id]; delete ext[id]; delete walk[id]; delete park[id]; delete els[id]; return unmount(id); };
+  G.__live.unmount = function (id) { delete ctl[id]; delete ext[id]; delete walk[id]; delete park[id]; delete els[id]; delete mv[id]; return unmount(id); };
   function I(id) { var c = ctl[id]; return c && c._I; }
   G.__native = {
     ctl: function (id) { return ctl[id] || null; },
@@ -114,7 +114,108 @@
       i.lookM = Math.max(0, Math.min(4, n | 0));
       if (c.light) c.light(i.sceneL || null);
     },
+    // the Characters page's MOVES (Menu/CharactersMoves.cs): the moves list and the player, below
+    moves: function (key) { return movesOf(key); },
+    playMove: function (id, key, k) { playMove(id, key, k); },
+    moveNow: function (id) { var m = mv[id], i = I(id); if (!m || !i) return 'idle'; return m.walk ? m.act : (i.cur && i.cur.name) || 'idle'; },
   };
+
+  // ---- the moves list (2026-11-27, the user: an option on the Characters screen to play the animations of the zip
+  // "ASMR Creature Squash Game-project-1-of-2", All Creatures Animations.dc.html) ----
+  // That page's own lists, as it builds them: RiveRig.GROUPS (only the moves this creature has, by its own names from
+  // RiveRig.DESC), then the Squad House's moves this creature has (RiveRig.HS), its walks and runs on the spot and its
+  // standing fidgets. Here also without the moves config/roster switches off (SquishConfig.allowed: the rig would play
+  // another one instead). As text, one line each: 'G<tab><group name>', then its moves 'M<tab><move><tab><its name>'.
+  var HG = [
+    ['House · Sitting', [['sitdown', 'Sit down'], ['sit', 'Sit'], ['standup', 'Stand up'], ['sitdown_lounge', 'Sit down to lounge'], ['lounge', 'Lounge'], ['sitdown_watch', 'Sit down for TV'], ['watch', 'Watch TV'], ['snuggleL', 'Snuggle (left seat)'], ['snuggleR', 'Snuggle (right seat)'], ['poufin', 'Pouf: hop on'], ['pouf', 'Pouf: bounce'], ['poufout', 'Pouf: hop off']]],
+    ['House · Bedtime', [['bedin', 'Bed: climb in'], ['bed', 'Bed: sleep'], ['bedwake', 'Bed: wake up'], ['bedout', 'Bed: climb out'], ['liein', 'Lie down'], ['lie', 'Lie and sleep'], ['liewake', 'Lie: wake up'], ['lieout', 'Lie: get up'], ['beanin', 'Beanbag: sink in'], ['bean', 'Beanbag nap'], ['beanwake', 'Beanbag: wake up'], ['beanout', 'Beanbag: get out']]],
+    ['House · Bathroom & water', [['tubin', 'Tub: climb in'], ['tub', 'Bathe'], ['tubout', 'Tub: climb out'], ['showerin', 'Shower: step in'], ['shower', 'Shower'], ['showerout', 'Shower: step out'], ['shake', 'Shake dry'], ['sinkwash', 'Wash at sink'], ['brush', 'Brush teeth'], ['swimin', 'Swim: wade in'], ['swim', 'Swim'], ['swimout', 'Swim: climb out'], ['splashin', 'Kiddie pool: in'], ['splash', 'Pool splash'], ['splashout', 'Kiddie pool: out'], ['surf', 'Surf'], ['fishing', 'Fish'], ['sunin', 'Sunbathe: lie down'], ['sun', 'Sunbathe'], ['sunout', 'Sunbathe: get up'], ['shellpick', 'Pick up shell']]],
+    ['House · Kitchen', [['fridge', 'Fridge rummage'], ['cookin', 'Cook: step up'], ['cook', 'Cook'], ['bowl', 'Eat from bowl'], ['dinein', 'Table: sit down'], ['dine', 'Eat at table'], ['dineout', 'Table: get up'], ['dishes', 'Wash dishes'], ['toastwait', 'Toaster: wait'], ['toast', 'Toaster: catch toast'], ['grill', 'Grill'], ['roastin', 'Bonfire: sit down'], ['roast', 'Roast marshmallow'], ['roastout', 'Bonfire: get up']]],
+    ['House · Play', [['swingin', 'Swing: get on'], ['swing', 'Swing'], ['swingout', 'Swing: hop off'], ['ridein', 'Rocking horse: get on'], ['ride', 'Rocking horse'], ['rideout', 'Rocking horse: get off'], ['slide', 'Slide'], ['bouncein', 'Trampoline: climb on'], ['bounce', 'Trampoline'], ['bounceout', 'Trampoline: get off'], ['digin', 'Sand: sit down'], ['dig', 'Dig / build sand'], ['digout', 'Sand: get up'], ['blocksin', 'Blocks: sit down'], ['blocks', 'Stack blocks'], ['blocksout', 'Blocks: get up'], ['water', 'Water plants'], ['kick', 'Kick ball']]],
+    ['House · Games', [['g_goal', 'Soccer goal'], ['g_keep', 'Goalkeeper'], ['g_hoop', 'Basketball hoop'], ['g_golf', 'Putting green'], ['g_dome', 'Climbing dome'], ['g_agility', 'Agility course'], ['g_bocce', 'Bocce / ping-pong'], ['g_pong', 'Pong'], ['g_tether', 'Tetherball'], ['g_villa', 'Pet villa'], ['g_cornhole', 'Cornhole'], ['g_hop', 'Hopscotch'], ['g_shoe', 'Horseshoes'], ['g_tunnel', 'Tunnel'], ['g_frisbee', 'Frisbee'], ['g_cheer', 'Cheering spectator'], ['pinball', 'Pinball'], ['dancecab', 'Dance cabinet'], ['hockey', 'Air hockey'], ['billiards', 'Billiards']]],
+    ['House · Stage & club', [['perform', 'Stage: sing'], ['dj', 'DJ booth']]],
+    ['House · Walk & run', [['~w90', 'Walk (side)'], ['~w0', 'Walk (toward you)'], ['~w180', 'Walk (away)'], ['~w45', 'Walk (three-quarter)'], ['~r90', 'Run (side)'], ['~r0', 'Run (toward you)']]],
+  ];
+  var HNEXT = { sitdown: 'sit', sitdown_lounge: 'lounge', sitdown_watch: 'watch', poufin: 'pouf', bedin: 'bed', bedwake: 'bedout', liein: 'lie', liewake: 'lieout', beanin: 'bean', beanwake: 'beanout', tubin: 'tub', showerin: 'shower', swimin: 'swim', splashin: 'splash', sunin: 'sun', cookin: 'cook', dinein: 'dine', toastwait: 'toast', roastin: 'roast', swingin: 'swing', ridein: 'ride', bouncein: 'bounce', digin: 'dig', blocksin: 'blocks' };
+  var movesMemo = {};
+  function movesOf(key) {
+    if (movesMemo[key]) return movesMemo[key];
+    var RS = G.RiveRig; if (!RS || !RS.GROUPS || !RS.STATES) return '';
+    var ck = (G.SQ_ALIAS || {})[key] || key, HS = RS.HS || {}, DK = (RS.DESC && RS.DESC[ck]) || {}, C = G.SquishConfig;
+    var on = function (k) { return !C || !C.allowed || C.allowed(key, k); };
+    var has = function (k) { return !!(RS.STATES[k + '@' + ck] || (RS.STATES[k] && k !== 'idle_quirk')) && on(k); };
+    var out = [], gi, j;
+    for (gi = 0; gi < RS.GROUPS.length; gi++) {
+      var g = RS.GROUPS[gi], it = [];
+      if (g.only && g.only.indexOf(ck) < 0) continue;
+      for (j = 0; j < g.items.length; j++) {
+        var x = g.items[j]; if (!has(x[0])) continue;
+        it.push([x[0], DK[x[0]] ? DK[x[0]][0] : x[1]]);
+      }
+      if (it.length) out.push([g.name, it]);
+    }
+    for (gi = 0; gi < HG.length; gi++) {
+      var h = HG[gi], hi = [];
+      for (j = 0; j < h[1].length; j++) {
+        var y = h[1][j], k = y[0];
+        if (k.charAt(0) !== '~' && !((HS[k + '@' + ck] || HS[k]) && on(k))) continue;
+        hi.push([k, y[1]]);
+      }
+      if (hi.length) out.push([h[0], hi]);
+    }
+    var fk = ((RS.FIDK && RS.FIDK[ck]) || []).filter(function (n) { return /^hf/.test(n); });
+    if (fk.length) out.push(['House · Stand-idle fidgets', fk.map(function (n, i) { return [n, 'Fidget ' + (i + 1)]; })]);
+    var txt = [], clean = function (t) { return String(t).replace(/[\t\n]/g, ' '); };
+    for (gi = 0; gi < out.length; gi++) {
+      txt.push('G\t' + clean(out[gi][0]));
+      for (j = 0; j < out[gi][1].length; j++) txt.push('M\t' + out[gi][1][j][0] + '\t' + clean(out[gi][1][j][1]));
+    }
+    return (movesMemo[key] = txt.join('\n'));
+  }
+
+  // ---- the player: a move played, as that page plays it ----
+  // A House move that leads into another (HNEXT: sit down -> sit) goes on into it when it's back to idle; a walk or a
+  // run is the Squad House's gait (HouseWalk.step) on the spot, added to the rig's ext channels each frame, the way it
+  // faces in ext.spin. Both run on the realm's own animation frame (one loop per creature, only while it walks or a
+  // chain waits), so Unity calls nothing each frame.
+  var mv = {};
+  function playMove(id, key, k) {
+    var c = ctl[id], i = I(id); if (!c || !i || !k) return;
+    var m = mv[id] || (mv[id] = { E: {}, act: 'idle', last: null, walk: null, loop: false, key: key });
+    if (m.walk) { for (var q in m.E) m.E[q] = 0; if (i.ext === m.E) i.ext = m.prev; m.walk = null; }
+    if (k.charAt(0) === '~') {
+      c.play('idle');
+      m.prev = i.ext; m.E = {}; i.ext = m.E;
+      m.walk = { st: {}, w: 0, run: k.charAt(1) === 'r', spin: +k.slice(2), t: G.performance.now() };
+      m.act = k; m.last = null;
+    } else { m.last = k; m.act = k; m.seen = false; c.play(k); }
+    loop(id);
+  }
+  function loop(id) {
+    var m = mv[id]; if (!m || m.loop) return;
+    if (!m.walk && !HNEXT[m.last]) return;
+    m.loop = true;
+    var tick = function () {
+      var c = ctl[id], i = I(id);
+      if (mv[id] !== m) return;
+      if (!c || !i) { delete mv[id]; return; }
+      var W = m.walk;
+      if (W) {
+        var now = G.performance.now(), dt = Math.min(0.05, (now - W.t) / 1000); W.t = now;
+        var E = m.E; for (var q in E) E[q] = 0;
+        W.w = Math.min(1, W.w + dt * 4); W.st.run = W.run ? 1 : 0;
+        if (G.HouseWalk) try { G.HouseWalk.step(m.key, W.st, E, W.w, dt, 1, W.spin); } catch (e) { /* no gait for this one */ }
+        E.spin = W.spin;
+      } else if (HNEXT[m.last] && i.cur) {
+        // (once the move has started and come back to idle: the page's onState 'idle' after it)
+        if (i.cur.name !== 'idle') m.seen = true;
+        else if (m.seen) { var nx = HNEXT[m.last]; m.last = nx; m.act = nx; m.seen = false; c.play(nx); }
+      }
+      if (!m.walk && !HNEXT[m.last]) { m.loop = false; return; }
+      G.requestAnimationFrame(tick);
+    };
+    G.requestAnimationFrame(tick);
+  }
 
   // ---- the creatures' border looks (2026-11-26, the user: "i want all of them to have the number 3") ----
   // Firestore config/roster's `look` (everyone) and `looks` ({ creature id or key: n }), as src/squad/looks.js reads

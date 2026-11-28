@@ -98,6 +98,7 @@ namespace SquishSquad.Screens
         public SpinView(string name, int bonusLeft, bool adsFree, float w, float h, Ticker ticker, Func<DateTime> now = null)
         {
             Name = name; BonusLeft = bonusLeft; AdsFree = adsFree; W = w; H = h; _t = ticker;
+            if (!adsFree) Ui.AdHook.Ready();   // (the ads start loading now, as DailySpinScreen.js's useRewardedAd: App/Ads.cs)
             _t0 = _t.Now;
             var day = (now ?? (() => DateTime.Now))().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
             var hot = ShopData.Lineup(day, ShopData.Hidden);

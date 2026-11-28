@@ -6,6 +6,8 @@
 //       from the Unity code on the same clock: the same taps at the same moments, frames 16 ms apart; at each moment
 //       shot, its pieces drawn with the reference rasteriser (tools/unity/vector-test) and compared with Chrome's
 //       screenshot: the share of pixels that differ visibly (any channel > 24), outside the shot's masks.
+//   dotnet run -c Release --project tools/unity/screens-test -- render <dir> <preview> <ms> [ms:x:y ...]
+//       one screen drawn to a PNG with no app screenshot to compare (Render.cs)
 //   dotnet run --project tools/unity/screens-test -- emu
 //       the screens' writes (the daily claims, the chest, the nickname, feedback, spinWheel) through the Unity Backend
 //       client against the Firebase Local Emulator Suite (tools/unity/backend/start-emulators.sh; 127.0.0.1 only).
@@ -35,6 +37,7 @@ static partial class Program
         Roster.ReadText = n => File.Exists(Res(n + ".json")) ? File.ReadAllText(Res(n + ".json")) : File.Exists(Res(n + ".xml")) ? File.ReadAllText(Res(n + ".xml")) : null;
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "emu") return await Emu.Run();
+        if (mode == "render") return Render(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1000, args.Skip(4).ToArray());
         return Shots(args.Length > 1 ? args[1] : "screens-shots", args.Skip(2).ToArray());
     }
 

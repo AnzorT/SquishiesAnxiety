@@ -29,6 +29,17 @@
     yaw: function (id, deg) { var h = hosts[id], I = h && h.ctl && h.ctl._I; if (I) I.spinOff = deg; },
     fidgets: function (id, on) { var h = hosts[id], I = h && h.ctl && h.ctl._I; if (I) { I.fidgets = !!on; I.hfid = 1; } },
     fidg: function (id) { var h = hosts[id], I = h && h.ctl && h.ctl._I; return !!(I && I.cur && /^(hf\d|idle_)/.test(I.cur.name)); },
+    // Unity: a creature whose view is hidden (the menu's, under a game or the house) skips its ticks, as the app's menu
+    // holds its own (rive-rig's sqHold); it goes on from where it was once shown again
+    hold: function (id, on) { var h = hosts[id], I = h && h.ctl && h.ctl._I; if (I) I.sqHold = !!on; },
+    // Unity, once the scripts have run: app/perf.js's frame-rate guard off. A WebView's guard (under ~55 fps for 2 s,
+    // every rig ticks every other frame, for the session), it judged the realm's clock, which moves with Unity's
+    // frames: a slow screen halved every creature's motion (Squish Hop's jumps at ~22 fps on the A15, 2026-11-27).
+    // Unity holds rigs itself (hold above, and the stage pages' idle ones: stage-host.js).
+    unguard: function () {
+      var P = G.SquishPerf; if (!P) return;
+      try { Object.defineProperty(P, 'step', { get: function () { return 1; }, set: function () { }, configurable: true }); } catch (e) { P.step = 1; }
+    },
     frame: function (ms) { G.__clock.frame(ms); },
     now: function () { return G.__clock.now; },
     svg: function (id) {

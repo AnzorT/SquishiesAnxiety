@@ -40,6 +40,9 @@ namespace SquishSquad.Menu
     /// opacity). Clip: only inside CX0..CX1 x CY0..CY1 of the parent (a scroll box's overflow).</summary>
     public struct PageDraw
     {
+        /// <summary>A drawn SVG whose Key starts with this is kept by its key, not its markup (its markup made once and
+        /// never changed: the MOVES chips, CharactersMoves): CharactersPageView.</summary>
+        public const string Keyed = "#";
         public string Key, Res, Svg;
         public bool Jpeg;
         public double SvgScale;

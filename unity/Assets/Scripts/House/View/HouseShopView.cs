@@ -45,12 +45,44 @@ namespace SquishSquad.House.View
             p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); _used.Add(id);
             return p;
         }
-        UiPiece Drawn(string id, string key, Func<UiSvg> draw, double x, double y, int order, Affine? around = null)
+        UiPiece Drawn(string id, string key, Func<UiSvg> draw, double x, double y, int order, Affine? around = null, string card = null)
+        {
+            if (!_p.TryGetValue(id, out var p)) { p = UiPiece.Create(_parent, "shop " + id, order); p.Visible = false; _p[id] = p; }
+            bool stale = !_drawn.TryGetValue(id, out var k0) || k0 != key;
+            if (card != null && stale && _cardDrawn)
+            {
+                // a card waits for a frame of its own: the same card in another state (BUY -> OWNED, held) keeps its last
+                // picture meanwhile; another card (a new page, the Catalog opening) isn't shown until it's drawn
+                if (!_cardOf.TryGetValue(id, out var was) || was != card || !p.Visible) return null;
+                stale = false;
+            }
+            if (stale)
+            {
+                var s = draw(); p.SetSvg(s.Markup, s.W, s.H, 18); _drawn[id] = key;
+                if (card != null) { _cardDrawn = true; if (!_cardOf.TryGetValue(id, out var was) || was != card || !p.Visible) _inAt[id] = _now; _cardOf[id] = card; }
+            }
+            p.Visible = true; p.Order = order; p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); _used.Add(id);
+            // (a card coming in fades in over 140 ms, ease-out)
+            double fade = card != null && _inAt.TryGetValue(id, out var t0) ? Math.Min(1, (_now - t0) / 140) : 1;
+            p.Opacity = (float)(1 - (1 - fade) * (1 - fade));
+            return p;
+        }
+
+        // ---- opening at once (2026-11-27: the Catalog's first frame drew the book and all 12 cards, each card its
+        // furniture's whole drawing (50-150 ms of the A15's CPU each), and the house froze for 2 s before it showed).
+        // Now the book, header, tabs and paging come the frame it opens, then one card a frame, each fading in.
+        bool _cardDrawn, _wasOn; double _now;
+        readonly Dictionary<string, string> _cardOf = new Dictionary<string, string>();
+        readonly Dictionary<string, double> _inAt = new Dictionary<string, double>();
+
+        // a dim over the whole frame: one colour on a 1 x 1 texture (as an SVG it went through a whole-screen 4x MSAA
+        // target: ~70 ms of the A15's GPU as the Catalog opened)
+        void Dim(string id, string css, int order)
         {
             if (!_p.TryGetValue(id, out var p)) { p = UiPiece.Create(_parent, "shop " + id, order); _p[id] = p; }
-            if (!_drawn.TryGetValue(id, out var k0) || k0 != key) { var s = draw(); p.SetSvg(s.Markup, s.W, s.H, 18); _drawn[id] = key; }
-            p.Visible = true; p.Opacity = 1; p.Order = order; p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); _used.Add(id);
-            return p;
+            float w = (float)(852 + 2 * HouseFrame.MX), h = (float)(393 + 2 * HouseFrame.MY); string key = css + w + "x" + h;
+            if (!_drawn.TryGetValue(id, out var k0) || k0 != key) { p.SetColor(css, w, h); _drawn[id] = key; }
+            p.Visible = true; p.Opacity = 1; p.Order = order; p.Transform = Frame * Affine.Translate(-HouseFrame.MX, -HouseFrame.MY); _used.Add(id);
         }
 
         static string N(double v) => HouseGeo.N(Math.Round(v * 1000) / 1000);
@@ -132,9 +164,11 @@ namespace SquishSquad.House.View
         public void Update(double now)
         {
             _used.Clear(); _hits.Clear();
-            if (!_sim.Shop) { foreach (var p in _p.Values) p.Visible = false; return; }
+            if (!_sim.Shop) { foreach (var p in _p.Values) p.Visible = false; _wasOn = false; return; }
+            // (the frame the Catalog opens draws no card: the book shows at once; the cards follow, one a frame)
+            _now = now; _cardDrawn = !_wasOn; _wasOn = true;
             var S = _sim.S; var v = _sim.Rc(); string rm = _sim.CRm ?? "LIV";
-            Drawn("dim", "dim" + HouseFrame.MX + HouseFrame.MY, () => new UiSvg((float)(852 + 2 * HouseFrame.MX), (float)(393 + 2 * HouseFrame.MY)).Box(0, 0, (float)(852 + 2 * HouseFrame.MX), (float)(393 + 2 * HouseFrame.MY), new BoxStyle { Background = "rgba(40,22,10,0.55)" }), -HouseFrame.MX, -HouseFrame.MY, O);   // (its dimmed backdrop fills the frame: patches.mjs)
+            Dim("dim", "rgba(40,22,10,0.55)", O);   // (its dimmed backdrop fills the frame: patches.mjs)
             var bk = R("book"); Fixed("book", bk[0], bk[1], O + 1);
             string lk = v.open ? "" : "-lock";
             var rt = R("room-" + rm + lk) != null ? "room-" + rm + lk : "room-" + rm; var rr = R(rt); if (rr != null) Fixed(rt, rr[0], rr[1], O + 1);
@@ -212,7 +246,7 @@ namespace SquishSquad.House.View
                 s.Text(c.BTxt, (float)bx + 10, (float)(rowTop + (20 - UiSvg.LineBox(bst)) / 2), bst);
                 if (btnHeld) s.Close();
                 return s;
-            }, x, y, O + 3, Press("card-img|det:" + c.Id, x, y, w, h));
+            }, x, y, O + 3, Press("card-img|det:" + c.Id, x, y, w, h), c.Id);
             _hits.Add(("card-img", x + 8, y + 16, iw, ih, "det:" + c.Id));
             _hits.Add(("card-btn", x + bx, y + rowTop, bw, 20, "act:" + c.Id));
         }
@@ -248,7 +282,7 @@ namespace SquishSquad.House.View
         void Detail()
         {
             var d = _sim.Rd(); if (d == null) return;
-            Drawn("ddim", "d" + HouseFrame.MX + HouseFrame.MY, () => new UiSvg((float)(852 + 2 * HouseFrame.MX), (float)(393 + 2 * HouseFrame.MY)).Box(0, 0, (float)(852 + 2 * HouseFrame.MX), (float)(393 + 2 * HouseFrame.MY), new BoxStyle { Background = "rgba(40,22,10,0.4)" }), -HouseFrame.MX, -HouseFrame.MY, O + 10);
+            Dim("ddim", "rgba(40,22,10,0.4)", O + 10);
             var r = R("det"); double x0 = r[0], y0 = r[1], W = r[2], Hh = r[3];
             var around = Affine.Translate(x0 + W / 2, y0 + Hh / 2) * Affine.Rotate(-0.6) * Affine.Translate(-(x0 + W / 2), -(y0 + Hh / 2));
             Fixed("det", x0, y0, O + 11, around);

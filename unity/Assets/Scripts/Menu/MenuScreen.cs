@@ -707,12 +707,25 @@ namespace SquishSquad.Menu
         Rect PanelRect => new Rect(_w * 0.3f, _h * 0.12f, _w * 0.4f, _h * 0.52f);
         bool InPanel(Vector2 page) => FpsRect.Contains(page) || (_panel && PanelRect.Contains(page));
 
+        // (OnGUI runs a few times every frame: its styles and the pill's text are made once, not each time)
+        GUIStyle _guiLabel;
+        float _guiU;
+        int _fpsShown = -1;
+        string _fpsText;
+
         void OnGUI()
         {
             float u = _h / 384f;   // one dp
-            var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(11 * u), alignment = TextAnchor.MiddleCenter };
-            label.normal.textColor = Color.white;
-            if (GUI.Button(FpsRect, $"{_fps:0} fps", label)) _panel = !_panel;
+            if (_guiLabel == null || u != _guiU)
+            {
+                _guiU = u;
+                _guiLabel = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(11 * u), alignment = TextAnchor.MiddleCenter };
+                _guiLabel.normal.textColor = Color.white;
+            }
+            var label = _guiLabel;
+            int f = Mathf.RoundToInt(_fps);
+            if (f != _fpsShown) { _fpsShown = f; _fpsText = f + " fps"; }
+            if (GUI.Button(FpsRect, _fpsText, label)) _panel = !_panel;
 
             if (_panel)
             {

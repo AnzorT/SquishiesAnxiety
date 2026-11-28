@@ -55,9 +55,12 @@ namespace SquishSquad.Games.Hop
         public IReadOnlyList<HopLayer> Layers => BoardHidden ? _layers.FindAll(l => l.Order < O_RUG || l.Order >= O_CHIPS + 50) : _layers;
 
         const double PLAYER_W = 0.86, FRIEND_W = 0.72;
-        // one hop's leg: onto the cell it lands on, and on over each bubble it boings off (Game.js: 190 / 170; a little
-        // longer since 2026-11-26, the user: smoother, more frames for the arc)
-        public const double LEG_MS = 220, BOING_LEG_MS = 195;
+        // one hop's leg: onto the cell it lands on, and on over each bubble it boings off. The wind-up on the cushion,
+        // then the flight (tools/rig/hop.html leg); a boing off a bubble has no wind-up. (Game.js: 190 / 170; 220 / 195
+        // since 2026-11-26; 340 / 230 since 2026-11-27, the user: "I expect to see him get ready for the jump and
+        // jumping": the crouch was over in 3 frames)
+        public const double LEG_MS = 340, BOING_LEG_MS = 230;
+        const double HOP_H = 0.6;      // the first leg's arc, in tiles (a boing's: 0.8)
         const double LAND_MS = 360;    // the landing's squash and wobble
         const double NO_MS = 560;      // a bump's shake of the head
         const double HAP_MS = 760;     // a friend's happy hop and flight to the goal card
@@ -390,7 +393,7 @@ namespace SquishSquad.Games.Hop
                 int c = m.Cells[k];
                 bool last = k == m.Cells.Length - 1;
                 if (k > 0) Snd.Play("st_lift", rate: 1.5);
-                MoveTo(_player, _pw, _ph, c, last ? LEG_MS : BOING_LEG_MS, last ? nxt.Life[c] : 1, k > 0 ? 0.8 : 0.5, () =>
+                MoveTo(_player, _pw, _ph, c, last ? LEG_MS : BOING_LEG_MS, last ? nxt.Life[c] : 1, k > 0 ? 0.8 : HOP_H, () =>
                 {
                     if (!_alive || G.St != nxt) return;
                     if (!last) SetCell(c, nxt.Life[c]);
@@ -656,6 +659,9 @@ namespace SquishSquad.Games.Hop
             };
             Later(1300, () => SetResult(res));
         }
+
+        /// <summary>(tests: PerfLab hopstuck=N) stuck now, as if no hop were left: the sad look, then the STUCK card.</summary>
+        public void ForceStuck() { if (!G.Over) GoStuck(); }
 
         void GoStuck()
         {

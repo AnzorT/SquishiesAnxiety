@@ -2,6 +2,8 @@
 //   save     every fixture's save loaded by the C# port (HouseSave) vs the page's save after load (exact JSON)
 //   markup   every fixture x open room x day / night: the C# room's markup (items in order, boxes, scales, z, pictures,
 //            the shell's svg) vs the page's DOM
+//   starters Unity's starter seeding (HouseSave.SeedStarters): a new player's living room gets its couch, table and TV;
+//            the page-exact checks above load with it off
 //   emu      house6 load / save (UserData.LoadHouse / SaveHouse) against the Firebase emulators
 //            (tools/unity/backend/start-emulators.sh; demo-squish; requests to 127.0.0.1 only)
 //   pixels   the same rooms drawn from the C# room (RoomSvg, pictures from Resources/House/pics) by the reference
@@ -12,6 +14,7 @@
 //   vacframes <dir>   the robot vacuum cleaning and a kicked toy rolling, frame by frame, for a video (Vac.cs)
 // The page's answers: node tools/unity/house/fixtures.mjs && node tools/unity/house/export-house.mjs
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SquishSquad.House;
@@ -39,6 +42,7 @@ static partial class Program
         {
             case "save": return Save(only);
             case "markup": return Markup(only);
+            case "starters": return Starters();
             case "emu": return Emu.Run().GetAwaiter().GetResult();
             case "chrome": return Chrome.Run();
             case "camera": return CameraLayers.Run(args[1], args[2]);
@@ -65,9 +69,44 @@ static partial class Program
     {
         var meta = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Cap, fx, "meta.json")));
         var owned = meta.Arr("owned").Select(o => (int)(double)o).ToList();
-        var hs = new HouseSave(d);
+        // (the page's load exactly: Unity's starter seeding off, the page's answers are compared with these)
+        var hs = new HouseSave(d) { SeedStarters = false };
         hs.Load(meta["input"] as string, (int)meta.Num("level"), owned, meta.Str("startRoom"));
         return hs;
+    }
+
+    // starters: Unity's one change to the page's load (HouseSave.SeedStarters, the user's ruling 2026-11-27). A new
+    // player's living room gets its couch, centre table and TV; nothing else changes, and a saved house loads back as it
+    // was (no second set).
+    static int Starters()
+    {
+        var d = Data(); int bad = 0;
+        void Check(bool ok, string what) { if (!ok) bad++; Console.WriteLine((ok ? "  ok  " : "  BAD ") + what); }
+        List<string> Kinds(HouseSave h, string rk) => h.H.Obj("rooms")[rk] is List<object> L ? L.OfType<JObj>().Select(j => j.Str("t")).ToList() : new List<string>();
+        bool Floor(string t) => t.StartsWith("R:") && d.Pieces.Obj(t) is JObj A && A.Str("rL") == "floor";
+        foreach (var name in new[] { "fresh-lv1", "lv12" })
+        {
+            var fx = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Repo, "tools/unity/house/fixtures", name + ".json")));
+            int level = (int)fx.Obj("profile").Num("level"); var owned = new List<int> { 0 };
+            var page = new HouseSave(d) { SeedStarters = false }; page.Load(fx["house"] as string, level, owned, "living");
+            var unity = new HouseSave(d); unity.Load(fx["house"] as string, level, owned, "living");
+            var pl = Kinds(page, "living"); var ul = Kinds(unity, "living");
+            Console.WriteLine($"{name}: the page's living room {string.Join(", ", pl)}; Unity's {string.Join(", ", ul)}");
+            Check(!pl.Any(Floor), $"{name}: the page's living room has no floor piece (the bug, as the app has it)");
+            var names = ul.Where(Floor).Select(t => d.ById.TryGetValue(t.Substring(2), out var row) ? row.Str("slotName") : t).ToList();
+            Check(names.Contains("Primary Couch") && names.Contains("Center Table") && names.Contains("Media Center"), $"{name}: Unity's living room has its starters ({string.Join(", ", names)})");
+            Check(pl.All(ul.Contains), $"{name}: the page's pieces are all still there");
+            foreach (var t in ul.Where(Floor)) Check(unity.H.Obj("owned").Num(t) >= 1, $"{name}: {t} owned");
+            foreach (var rk in unity.H.Obj("rooms").Keys.Where(k => k != "living"))
+                Check(string.Join(",", Kinds(unity, rk)) == string.Join(",", Kinds(page, rk)), $"{name}: {rk} as the page's");
+            // (the rooms and what's owned: the page itself drops its one-shot migration flags on the next load, so the
+            // whole save isn't the same text the second time, seeded or not)
+            var again = new HouseSave(d); again.Load(unity.ToJson(), level, owned, "living");
+            string Kept(HouseSave h) => HouseJson.Stringify(h.H["rooms"]) + HouseJson.Stringify(h.H["owned"]);
+            Check(Kept(again) == Kept(unity), $"{name}: the seeded house saved and loaded back: the same rooms and owned pieces, no second set");
+        }
+        Console.WriteLine(bad == 0 ? "starters: all ok" : $"starters: {bad} failed");
+        return bad;
     }
 
     static int Save(string only)

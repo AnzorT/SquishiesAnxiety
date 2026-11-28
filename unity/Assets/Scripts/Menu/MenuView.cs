@@ -340,7 +340,7 @@ namespace SquishSquad.Menu
             // the drawing reaches past its viewBox (-60..1060, -20..480): room around the screen-sized box for that
             int padX = Mathf.CeilToInt(Mathf.Max(0, -(_ox - 60 * _k))), padY = Mathf.CeilToInt(20 * _k);
             int tw = Mathf.CeilToInt(_w) + 2 * padX, th = Mathf.CeilToInt(_h) + 2 * padY;
-            var msaa = new RenderTexture(tw, th, 24, RenderTextureFormat.ARGB32) { antiAliasing = 8 };
+            var msaa = new RenderTexture(tw, th, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };   // (8x was a ~200 MB moment on the A15)
             msaa.Create();
             using (var vr = new VectorRenderer())
                 vr.Render(SvgScene.Compile(SvgMarkup.Parse(svg), _w, _h, Affine.Translate(padX, padY)), msaa);

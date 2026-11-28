@@ -8,6 +8,8 @@ android {
     // application ID")
     sourceSets { main { manifest.srcFile 'AndroidManifest.xml' } }
     compileSdkVersion 35
+    // (the build-tools Unity 6000.3 ships in its own SDK: without this, Gradle wants 35.0.0, which isn't there)
+    buildToolsVersion '36.0.0'
     defaultConfig { minSdkVersion 23 }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11

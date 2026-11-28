@@ -228,10 +228,17 @@ namespace SquishSquad.House.View
                     var st = new TextStyle { Font = "Fredoka_600SemiBold", Size = 12.5f, Color = "#8a6a4a" };
                     s.Text(empty, 16, (float)(8 + (wh - 8 - UiSvg.LineBox(st)) / 2), st);
                 }
-                for (int i = 0; i < _tray.Count; i++) Card(s, _tray[i], 10 + i * 87 - _scroll, 8, ((i * 37) % 5 - 2) * 0.7, i, _tray[i].id == held ? Shrink : 1);
+                // (only the cards the well shows: each is its furniture's whole drawing, and the ones scrolled past its
+                // clip were drawn too, on opening Renovate and again on every step of a drag, 2026-11-27)
+                for (int i = 0; i < _tray.Count; i++)
+                {
+                    double cx = 10 + i * 87 - _scroll;
+                    if (cx + 78 + 4 < 0 || cx - 4 > ww) continue;
+                    Card(s, _tray[i], cx, 8, ((i * 37) % 5 - 2) * 0.7, i, _tray[i].id == held ? Shrink : 1);
+                }
                 s.Close();
                 return s;
-            }, wx, wy, O + 1);
+            }, wx, wy, O + 2);   // (over the well: both at O + 1 tied, and the A15 drew the opaque well over the cards, an empty-looking tray, 2026-11-27)
         }
 
         static string N(double v) => HouseGeo.N(Math.Round(v * 1000) / 1000);

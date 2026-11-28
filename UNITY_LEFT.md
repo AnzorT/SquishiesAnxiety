@@ -1,4 +1,4 @@
-# Unity port: what's left (as of 2026-11-26)
+# Unity port: what's left (as of 2026-11-27)
 
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
@@ -26,7 +26,189 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
-## Where it stopped (2026-11-25, second session): continue from here
+## Where it stopped (2026-11-27): continue from here
+
+- **Characters: MOVES (2026-11-27, the user's request; uncommitted, not yet seen in the Editor or on the A15).** A MOVES
+  button left of the platform (CHOOSE's box mirrored; DONE on gold while open) swaps the card row for the creature's
+  animations as the zip "ASMR Creature Squash Game-project-1-of-2"'s All Creatures Animations page lists them (its
+  `RiveRig.GROUPS` filtered to what the creature has and config/roster allows, its own names from `RiveRig.DESC`, the
+  Squad House's moves from `RiveRig.HS`, walks and runs on the spot, the standing fidgets): 168-173 moves in 15-16
+  groups per creature (all 118 checked in Node). Chips in two packed lines, dragged sideways, sticky group labels,
+  the arrows jump a group; a tap plays it on the live rig, the playing one lit gold; "Sit down" goes on into "Sit" as
+  on that page. Code: `Menu/CharactersMoves.cs` (plain C#; `tools/unity/pages-test -- shape 2340 1080` draws it open:
+  `shape-chmv*.png`), `CharactersModel` / `CharactersPage`, `NativeRig.MoveList / PlayMove / MoveNow`,
+  `tools/unity/rig/native-host.js` (`moves`, `playMove`, `moveNow`; only `Gen/S_native_host_js.cs` changed when
+  regenerated). Speed: the chain and the walk step run on the realm's own animation frame (no per-frame call from C#);
+  `MoveNow` is asked every 200 ms; every chip is one SVG made and drawn once, kept by its key
+  (`PageDraw.Keyed`), and `CharactersPageView` now drops the least recently drawn past 64 instead of all of them;
+  the chips are freed when MOVES closes. Seen working on the A15 (build 17, release, run by the Hop
+  session): MOVES opens, chips play, the playing one lit, the drag reaches the House groups. **A15 numbers** (lab.sh,
+  no error lines): Characters with MOVES closed 59-60 fps, p95 16.7 ms, GPU work 3.0 ms, 0.90 GB; MOVES open with a
+  dance playing 59 fps, p95 16.7, GPU 3.9 ms, 0.92 GB; MOVES dragged (4 swipes) 59-60 fps, p95 16.7-16.8, GPU 4.0 ms,
+  0.87 GB. Main thread's work 8-12 ms in all three. Not yet looked at in the Editor.
+
+- **MY HOUSE: the map, the missing labels, Renovate / Catalog opening slowly (2026-11-27, the user: "the crib is not
+  good, I don't see the map, the text for the renovation and store are missing, and they take plenty of time to
+  load"; uncommitted).** Found on the A15 (release APK of 08:36):
+  - **The map opened invisibly**: `HouseMapView` drew at sortingOrder 33000+, and Unity's sortingOrder is 16 bits:
+    it wrapped to −32536 (PerfLab `rlist`), under the room. The map button and back orb hid, the house froze, nothing
+    showed. The house's toast (34000) and veil (34500) had the same bug. Now map 32100–32150 (its button 31000), toast
+    32600, veil 32700; `UiPiece.SafeOrder` keeps any order in range and logs once.
+  - **Blank labels**: the exported pieces write text as one `<image href="data:image/png;base64,…">` a letter (107
+    files: the drawer's RENOVATE / CATALOG, the map button's room name, Renovate's labels and tabs, the Catalog's
+    headings), and `UiPiece` asked Resources.Load for them. It decodes `data:` hrefs now (`DataPicture`).
+  - **Slow to open** (adb tap → app touch-up → the frame it shows; `[Perf]` worst frame, `vlog`): the Catalog froze
+    1984 ms in one frame (book 374 ms of GPU: three blurs of 22–42 px over a whole-screen piece; 12 cards, each its
+    furniture's whole SVG, ~1.3 s of CPU; a whole-screen dim 69 ms); Renovate 517 ms; the map's first open 1050 ms;
+    MY HOUSE itself 1150 + 400 ms. Changes: blurs of 8 px or more at a quarter of the resolution in pictures drawn once
+    (`VectorRenderer`; live creatures stay at half; PerfLab `bigblur=0` = before); whole-screen dims / veil / the map's
+    sea as 1 x 1 / 1 x 256 textures (`UiPiece.SetColor` / `SetVGradient`); the Catalog draws its book, header, tabs and
+    paging the frame it opens, then one card a frame, each fading in over 140 ms (`HouseShopView.Drawn(..., card)`);
+    Renovate's tray puts only the cards in view in its markup (it drew every owned item's card, also on every step of
+    a drag).
+  - **Renovate's tray looked empty** (older than this work): the tray and the opaque well were both at order 31011,
+    and the A15 drew the well over the cards (`hide=edit rv-well` showed them). The tray is at O + 2 now.
+  - **Measured on the A15** (release APKs; the house touch / the button's touch-up → the `[Perf]` windows' worst
+    frame; seen on screen in each run, no error lines):
+
+    | | before (APK of 08:36) | after (APK 2, 16:36–16:44) |
+    |---|---|---|
+    | map | 1050 ms, then nothing shown | one 200 ms frame, the map shown (sea, rooms, labels, faces) |
+    | Catalog opening | one 1984 ms frame | worst 150 ms (p95 117), the book at once, the cards over ~1.4 s |
+    | Renovate opening | 517 ms | 183–250 ms (three runs) |
+    | Renovate's tray | the owned pieces hidden under the well | shown (APK 3, 17:02) |
+    | labels, toast | blank, hidden | drawn |
+    | MY HOUSE opening | 983–1817 ms + ~200–400 ms | 950–1349 ms + ~220 ms (unchanged: not the blurs) |
+    | MY HOUSE idling | 58–60 fps | 53–58 fps (the Hop session's guard off: the house's rigs at full rate) |
+
+    APK 2 is on the Desktop (`SquishSquad-unity-2026-11-27-house.apk`; the working tree incl. the Hop session's rig
+    changes); APK 3 adds the tray order. **Left**: MY HOUSE's ~1 s opening frame (look with `vlog` from the house
+    tap); the Catalog's cards still cost ~60 ms of CPU each besides their drawing (`PicInBox`: the furniture's SVG
+    from Resources and, for pieces the export didn't have, `HouseDraw.Variant` in the realm), now one a frame; off
+    the main thread needs the text / font caches made thread-safe first. The A15 went "offline" in adb at ~15:29 and
+    needed a replug by the user.
+
+- **The Editor Play-through (step 1 below) is still to do:** the user skipped it on 2026-11-27 (it's theirs, with the
+  A15 check, item 7). The Editor opened on the 2026-11-27 code and compiled with no errors (32 s).
+- **Item 6 decided and done** (the user, 2026-11-27): Android back in the house matches the app (out of the house at
+  once; the map back to the room), a new house's living room gets its starter couch, table and TV
+  (`HouseSave.SeedStarters`, `house-test starters`), and there's no tutorial to port (what was left of the old one in
+  Squish Time is gone: its x10 coins and the hints it hid). See item 6.
+- **The rig makes less garbage** (the work started 2026-11-26 after ff356065, finished and committed): small-array
+  returns as tuples, small arrays inline, pooled string locals (`UNITY_TODO.md`, the bench there). `Gen/` regenerated
+  (72 of 114 files). Rig parity (`tools/unity/rig-test`, `--all`) got through 850 of its 1652 frames before it was
+  stopped (the user asked to stop the checks, 2026-11-27): no new differences; Twinkle and Seaturtle differ as
+  before (the same with the old compiler: known failures). The other 802 frames weren't run.
+- **The androidlibs pin build-tools 36.0.0** (`buildToolsVersion`, next to d59dcf40's manifest fix): Unity 6000.3's own
+  Android SDK has only 36.0.0, and without the pin Gradle asked for 35.0.0 and stopped (the first local APK, 2026-11-26).
+- **Speed on the A15 (2026-11-27).** The user's first look at the APK: 4 fps from the first tap in the intro, every
+  screen, while the React Native app ran ~60. Measured on the phone (release IL2CPP build, Vulkan) and fixed, one cause
+  at a time:
+
+  | | before | now |
+  |---|---|---|
+  | intro, "Tap the box!" | 45 fps (the 90 Hz screen), GPU busy | 59–60 fps, p95 16.7 ms, ~0.8 GB |
+  | intro, after the first tap | 4 fps, Android closed the app for memory (1.4 GB) | 58–60 fps, p95 16.7 ms, ~0.95 GB |
+  | menu / park / Characters | (not measured: the intro never got there) | 57–59 fps, p95 16.7 ms, 0.8–0.97 GB |
+  | MY HOUSE | opening froze 8–30 s, ~2 GB (closed by Android once) | opens in ~0.5 s; 51–57 fps, p95 33 ms, ~1 GB |
+
+  Measured with `PerfLab` `log=1` (below), the final build of the night (Desktop
+  `SquishSquad-unity-2026-11-27-60fps.apk`).
+
+  - **The creatures' vector drawing** (`Vector/Gpu/VectorRenderer.cs`): every clip-path was a whole-target 4x MSAA
+    layer (Mittens: 31 a frame; on a tiled GPU each switch moves the whole target through memory). Clips are now drawn
+    in place with stencil levels (one stencil material per level; with PassFront/PassBack Unity ignores plain `Comp`:
+    spell CompFront/CompBack). A single fill under a group opacity takes the opacity itself.
+  - **4x MSAA was the GPU's cost**: the live creature now draws with 2x (`PerfLab.Msaa`; 46 → 13.6 ms of GPU a
+    frame, 1x would save little more). Pictures drawn once (`UiPiece`, the door, the headings, the Characters texts,
+    Sort's doors) are drawn with 4x into a pooled scratch target and kept resolved (`VectorRenderer.RenderBaked`):
+    the intro alone held 476 MB of 4x targets. The intro's sparks layer is cut to the sparks' box; its nine house
+    lighting pictures are freed when it ends; a picture faded to 0 isn't drawn.
+  - **MY HOUSE's patterns** (`House/PatternTex.cs`): PatternExpand copied each `<pattern>`'s content into every tile
+    over every shape, so a room's base layer was 22,149 shapes, 203 layers and 107 blurs (a blurred highlight in every
+    wallpaper tile), one render of 15.9 s on the A15's GPU (`vlog`, below). Each pattern's tile is now drawn once into
+    a small repeating texture and the shapes sample it (an image paint, `SvgScene`): 145 shapes, 5 layers, 3 blurs,
+    0.3 s. It also draws the floors PatternExpand gave up on (past its 6,000 tiles: the bare gold floor). Only
+    userSpaceOnUse patterns (all the house's); others are still expanded. `patterns=0` brings back the old way.
+  - **Filters** (the house's shadows, the creatures' grain): every primitive was a pass over the whole target in a
+    float texture (a room: 2758 x 1275) and the blur ran 97 taps whatever its size. Each filter now works in textures
+    the size of its SVG filter region, in a few shared sizes (`VectorFilter.shader` `_MainMap`, `_Valid`;
+    `VectorRenderer.Bucket`: one size per region made the house's temporary textures pile up, 2.1 GB, closed by
+    Android), the blur only over its own radius, and a blur of 2 px or more at half resolution (`halfblur=0`: full).
+  - **The intro's ring** ("Tap the box!"): its two waves are each one circle drawn once and scaled and faded, not the
+    whole ring drawn again every frame (hiding it saved ~3 ms of GPU work a frame; with the filter changes, the
+    intro after the first tap went from 12.7 to 7.1 ms of GPU work a frame at its top clock).
+  - **60 Hz**: the A15's screen runs at 90 Hz and a 60 fps game there gets 45 (two vsyncs a frame). `App/Display60.cs`
+    asks Android for 60 Hz as the React Native app's MainActivity does (Unity's own frame pacing asked and wasn't
+    heard). `Boot.cs` asks 60 fps (it was 120).
+  - **Display rotation**: the game is sideways on a portrait screen, so Android turned every frame on the GPU
+    (SurfaceFlinger "CLIENT ROT_90"). Player setting `vulkanEnablePreTransform` on: Unity draws it turned.
+  - **Strip Engine Code off**: it stripped MonoScript (class 115), so every `AddComponent` of a script logged an error
+    with a stack trace (1590 in the first 12 s) and IMGUI's default skin failed to load, so every `OnGUI` threw, ~125
+    errors a second on the menu (the FPS pill and the toasts never showed on the phone). The app makes its objects in
+    code, so no scene told the build it needs scripts.
+  - **CPU**: a creature's next frame is read at the end of the frame (`NativeRig.FrameEnd`), so its shapes are made
+    on the shape threads while Unity draws (the main thread waited 6.6 ms for them); the gradient table is kept and
+    sent only when it changes (it was 256 KB of garbage a frame); the frame's mesh goes up in one call; ads start on
+    first use (`Ads.cs`), not at launch.
+  - **Measuring** (`App/PerfLog.cs` `PerfLab`): a `perflab.txt` in the app's files folder switches things on a phone
+    without a build: `log=1` (a `[Perf]` line every 2 s: fps, p50/p95, CPU main/render, GPU, memory, where the main
+    thread's time went), `texdump=N`, `rlist=N` (every renderer drawn and how much of the screen), `hide=a,b`,
+    `vlog=N` (from N s after start, every vector render but the live creatures', timed to the GPU's end, with its
+    shapes, layers and filters; `vfilters=1` each filter too), `msaa=`, `scale=`, `filters=0`, `masks=0`,
+    `creatures=0`, `halfblur=0`, `patterns=0`, `fps=`. Delete the file to run as shipped. Unity's GPU ms isn't the
+    work: the A15's GPU clock follows the load. Busy share × clock (`/sys/kernel/gpu/gpu_busy`, `gpu_clock`) is.
+  - **Left**:
+    - **MY HOUSE's CPU**: 51–57 fps, the main thread waiting for the rig's step (12–23 ms a frame on its thread: the
+      room's three creatures, the house's scripts, and most likely the menu's Mittens, still mounted under the house:
+      his step is ~3.5 ms a frame on the menu; not checked in the house). Next: unmount the menu's creature while a screen covers the menu (or a pause in the live host),
+      then profile the house scripts' step.
+    - The live creature is still about half of the intro's GPU work (80 shapes, stencil then cover); the house pictures
+      are decoded JPEGs (uncompressed; compressed textures would save memory and bandwidth).
+    - Not yet measured on the phone: the games (Squishdoku, Stack, Sort, Hop, Squish Time) and the yard.
+- **Squish Hop's animations (2026-11-27, the user: the jump has no "physics", and the STUCK card shows "just an image
+  of him crying").**
+  - **The jump** (`tools/rig/hop.html` leg / land, compiled into `Gen/S_hop_stage_js.cs`): a wind-up on the cushion
+    (crouching low, arms back, leaning away), the launch (springing up tall, arms up), a ballistic flight (the stretch
+    easing off toward the top), a heavier landing; a boing off a bubble has no wind-up. `HopLevel.LEG_MS` 340 /
+    `BOING_LEG_MS` 230 (were 220 / 195: the crouch was over in 3 frames), the first leg's arc 0.6 of a tile (0.5).
+    Checked frame by frame in Chromium (the page Unity runs, a fake clock): Mittens, Bao, a boing. Every character
+    plays it (the pose goes through the rig's own squash, arms and lean). The Android app's copy of hop.html
+    (android/app/src/main/assets/rig) wasn't updated (it was already behind tools/rig).
+  - **The STUCK card** (`Ui/Cards/SadBodyItem.cs`, every game's fail card): the live rig now cries as the app's:
+    the design's quiet `cry` for 2.2 s, then its heavy `sob`, again each time it ends (`CardCreature.Again`), with
+    room round it for the arms and gushing tears (`MarginTop` / `MarginSide`, CreatureView's new `marginSide`).
+    Before, it played the result card's sigh and held a sad pose: a still crying face. Seen on the A15 (Bao).
+    `PerfLab` `hopstuck=N` brings the card up N s into a board, to check it.
+  - **Squish Hop's frame rate on the A15**: 35–42 fps while hopping (three live characters: their frames read,
+    shapes and draws ~19 ms of the main thread) → 43–48: an idling character is drawn every other frame
+    (`StageView`, the stage host's `drawn` 2), unchanged pieces aren't re-sent (`UiPiece` / `HopMesh` Apply), the
+    page's messages polled every 4th frame, its boxes and clip read in one call. **Left**: the rig's step (the
+    characters' JS) takes ~13 ms a frame on its thread and the main thread waits ~7 ms for it; the next step is the
+    rig itself (an idling rig stepped every other frame too, in rive-rig), then 60.
+  - **Toward 60 (2026-11-27, the user: "keep going on hop fps until 60")**, measured on the A15 (APK 20, same build,
+    PerfLab A/B):
+    - `app/perf.js`'s WebView frame-rate guard ran inside Unity's realm and judged its clock (Unity's frames): under
+      ~55 fps it made every rig tick every other frame for the session, so Hop's jumps drew at ~22 fps. Off in Unity
+      (`live-host.js unguard`, `RigHost.Unguard`; `guard=1` brings it back).
+    - A hidden view's rig holds still (`IRigHold`: `CreatureView` OnDisable / OnEnable → `NativeRig.Hold` →
+      `live-host.js hold`, rive-rig's `sqHold`): the menu's Mittens ticked under every game and under MY HOUSE.
+    - Hop's / Sort's idling characters take turns ticking every other step (`stage-host.js read`'s flags: 1 drew,
+      2 idles, 4 held in the last step, 8 held in the next; a call to the page lets them all tick; each one its own
+      turn), and `StageView` draws a character only when its rig drew. Desktop: 3 idling 3.0 → 1.5 ms a step.
+    - Result: standing 46–48 → **53–54 fps**, hopping 36–46 → **40–43** (the hopper now at the full rate; before, at
+      the guard's half). The step: ~11 ms standing, ~15 ms hopping: **~7 ms per character tick on the A15, ~7x the PC**;
+      the rig makes ~620 KB of garbage a frame (61 % JS arrays: point lists built every frame).
+    - Tried and dropped: the step posted at the end of the frame (`pipe=1`): worse (28–48 fps); below 60 there's no
+      vsync wait to fill and it lost the overlap with the draws.
+    - **Open** (build 23, waiting for the A15: it went offline in adb at 15:29 and needs a replug): `overlap=1` (the
+      step and the next frame's tree reads on the rig's thread from LateUpdate to the next Update: CreatureView's
+      second frame set), `bigcore=1` (the rig's thread on the big cores, `App/Cores.cs`; "[Perf] cores" says where it
+      ran), `gcslice=N`, and a profiling build (`JSC_PROF=1` Gen + `jsprof=1`: the JS functions' own time on the phone).
+      jsc's number-helper inlining (clamp, r2, SM, lerp... as static C# methods; parity 3360/3360) is written, not yet
+      in a build: rive-generic gets its helpers from rive-rig at run time, so it isn't inlined there yet.
+
+## Where it stopped (2026-11-25, second session)
 
 - **Done and pushed** (branch `ccr-5d87b564-vqdyo7`, on top of `develop` at af7a904; merge it into `develop`):
   - items 1–4 below (first session: 6a1d8b3, 7705f86, c265b47, a73b319, 5301a53)
@@ -134,10 +316,12 @@ in Unity yet, so check:
      the phone (each tap's crack and thump, the bounces, the upgrade's rise and poof, the burst; the unlock's bells,
      whoosh, chord, rush, BAM and the creature's landing): how soon a tap's sound comes. Watch for: the rigs' timing, Sort's doors clipping the rigs, the frame rate with many rigs on the
      screen. Fix what's off.
-  2. **Item 6:** ask the user to decide (Android back over the Catalog, a new player's starter furniture, the tutorial). **Item 7** is the user's (the A15 test, deploying `functions/`, the release
-     setup).
+  2. ~~**Item 6:** ask the user to decide~~ (done 2026-11-27). **Item 7** is the user's (the A15 test, deploying
+     `functions/`, the release setup).
 - **Known failures that are older than this work:** Bunbun's park walks differ at 0.000 % (item 4, "Found on the
-  way"). `rig-test --all`'s stack overflow about 110 runs in had the same cause as the Editor's freeze; the tests now
+  way"). Twinkle's `moves` differs in one frame (#41, one path, 0.017 % of pixels), but only after the 19 creatures
+  before it in one process (alone: 43/43 equal); the committed compiler of 2026-11-26 does the same (checked
+  2026-11-27), so some state carried from run to run, not the compiler's tuples. `rig-test --all`'s stack overflow about 110 runs in had the same cause as the Editor's freeze; the tests now
   run on the rig thread, and it got past 550 of 1,652 runs with no overflow (that run was then stopped from outside;
   a whole run is still to do).
 - **.NET:** the tests target .NET 8 (`apt-get install dotnet-sdk-8.0` on Ubuntu). Where only .NET 10 is installed,
@@ -334,25 +518,35 @@ in Unity yet, so check:
   house sounds (`sound-test`) within 0.5 dB of movie-night.js's own in Chrome. Not seen in the Editor or on the phone
   yet (the Movie Room's look, the faces in the labels, the robot and the ball, the beach's and yard games' redraw cost).
 
-## 6. Decide
+## 6. Decide ✅ decided 2026-11-27
 
-- [ ] **Android back over the house's Catalog:** the app leaves the house at once (`webgame/app/bridge.js` clicks
-  `.mm-hback`). Unity closes the detail, then the Catalog, then Renovate, one step at a time. Pick one; it's the ❓ row
-  in `UNITY_SYNC_DEVELOP.md`.
-- [ ] **A new player's living room has no starter furniture** (checked 2026-11-25, app and Unity the same:
+- [x] **Android back over the house's Catalog:** the app leaves the house at once (`webgame/app/bridge.js` clicks
+  `.mm-hback`). The user: match the app. `House/View/HouseScreen.cs`: back on the house map returns to the room (the
+  app's map Back); anywhere else in the house (the Catalog and its detail, Renovate, a focused friend, a piece's menu)
+  it leaves the house at once, saved, as the app's back orb does. The yard games keep their own back.
+- [x] **A new player's living room has no starter furniture** (checked 2026-11-25, app and Unity the same:
   `house-test roompics <dir> fresh-lv1` vs the app's page on a fresh profile): the page's RSTART (a couch, a centre
-  table, the TV) never lands, because the save's window migration (WSTART: LIV-012) fills `rooms.living` before
-  unlockRooms runs `rnStart`, which only seeds an empty room. Keep it as the app has it, or seed the starters in Unity
-  (a small change in `HouseSave.RnStart` / the order in Load).
-- [ ] **The new-player tutorial** (`UNITY_TODO.md`): check whether develop's app still has one (Settings has no
-  "Replay tutorial" now); if it does, port it.
+  table, the TV) never lands, because initH's migrations make `rooms.living` first (tvFix an empty list, win31 its
+  window, LIV-012) and unlockRooms' `rnStart` only seeds a room with no list. The user: seed them in Unity.
+  `HouseSave.SeedStarters` (on in the app): a room opening for the first time with no floor piece gets its starters
+  (`StartFloor`, rnStart's floor half), so a new house's living room has LIV-006 / LIV-016 / LIV-011 by its window.
+  Only new houses: a saved house has `open.living` already. `house-test starters`: fresh-lv1 and lv12 get the three,
+  every other room as the page's, saved and loaded back with no second set. The page-exact checks (`house-test save`,
+  `markup`, `pixels`, `chrome`) load with it off (`LoadFixture`); `roompics` draws Unity's (with it). The app's own
+  page still has the bug (the same save is read by both: a house Unity made shows the starters in the app too).
+- [x] **The new-player tutorial:** gone from develop's app (App.js, 2026-11-20: "the guided tutorial ... gone; a new
+  player goes straight to the menu"); nothing to port. What was left of it in Unity's Squish Time is gone too (2026-11-27):
+  coins were x10 when `profile.tut` was 'goal', and the gesture and settings hints were hidden while `profile.tut` was
+  set and not 'done' (an old player's leftover step hid them for good). Now the multiplier is the streak's alone and
+  the hints show on every visit until the first touch, as SquishScreen.js (`SquishRules.CoinMultiplier`,
+  `SquishTime.Init`). Squish Time's one-time gesture hints are the app's only tutorial, and Unity has them.
 
 ## 7. Outside the code
 
 - [ ] **Test in the Unity editor and on the Galaxy A15:** frame rate (the creature rig: `NativeRig.LastFrameMs`; the
   result card has three at once), start-up time on Android, build size of the generated rig code under IL2CPP. If it
-  stutters, the next performance steps are in `UNITY_TODO.md` (the rig still allocates about 586 KB per creature per
-  frame; the biggest part is small `[x, y]` point arrays).
+  stutters, the next performance steps are in `UNITY_TODO.md` (the rig still allocates about 480 KB per creature per
+  frame in look 3, 2026-11-27; the biggest part is still small `[x, y]` point arrays kept or passed on).
 - [ ] **Deploy the server functions for `develop`** (`functions/`). Until then the daily spin pays 150 coins and
   chests roll the old way.
 - [ ] **Release setup** (`UNITY_TODO.md`): the real AdMob ids (`App/Ads.cs` has Google's test ids), the Unity license

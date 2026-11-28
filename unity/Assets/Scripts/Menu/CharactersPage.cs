@@ -90,6 +90,11 @@ namespace SquishSquad.Menu
         void TickLive(double now)
         {
             if (!_mounted || _m.Pick != _liveKey) Mount(_m.Pick, now);
+            _m.CanMove = _live != null && _liveRig != null && _m.LiveKey == _liveKey && !_m.Loading(now);
+            if (!_m.CanMove && _m.Moves != null) CloseMoves();
+            // the move playing, for the lit chip: asked a few times a second, not every frame (a call into the rig's realm
+            // waits for its step: OPTIMIZATION.md)
+            if (_m.Moves != null && now - _nowAskedAt >= 200) { _nowAskedAt = now; _m.Moves.Now = _liveRig.MoveNow(); }
             if (_live == null) return;
             var (sc, ty, op) = _m.PopAt(now);
             // sqPop: scaled about the box's middle after a move ty pu down (world y up)
@@ -111,9 +116,29 @@ namespace SquishSquad.Menu
             }
         }
 
+        double _nowAskedAt = double.NegativeInfinity;
+
+        // ---- MOVES ----
+        void OpenMoves(double now)
+        {
+            var list = _liveRig?.MoveList();
+            if (string.IsNullOrEmpty(list)) { MenuScreen.Instance?.ShowToast("No moves for this one yet", 2f); return; }
+            _m.OpenMoves(list, _liveRig.MoveNow(), now);
+            _nowAskedAt = now;
+        }
+
+        void CloseMoves()
+        {
+            _m.CloseMoves();
+            // (its chips' pictures freed: ~170 of them once scrolled through)
+            _view.DropSvgs(CharactersPageView.SvgKeyed + "mv");
+            _view.DropSvgs(CharactersPageView.SvgKeyed + "mg");
+        }
+
         void Mount(string key, double now)
         {
             _mounted = true;
+            if (_m.Moves != null) CloseMoves();
             _touch.Drop();
             if (_live != null) { Kill(_live.gameObject); _live = null; }   // (its rig leaves with it: CreatureView.OnDestroy)
             _liveRig = null;
@@ -144,10 +169,11 @@ namespace SquishSquad.Menu
         public void Input(bool down, bool held, bool up, Vector2 px, float nowMs, bool back, float wheel)
         {
             if (Closed) return;
-            if (back) { Closed = true; return; }
+            if (back) { if (_m.Moves != null) CloseMoves(); else Closed = true; return; }
             double pu = _m.G.Pu;
             bool rowY = px.y / pu >= 284;
-            if (wheel != 0 && rowY) _m.Row.Wheel(-wheel * 100);
+            var row = _m.Moves?.Row ?? _m.Row;   // (the row under the creature: the cards, or MOVES while it's open)
+            if (wheel != 0 && rowY) row.Wheel(-wheel * 100);
             // a finger on the creature is its rig's until it lifts (a poke, a squeeze, a turn)
             if (_touch.Active)
             {
@@ -166,22 +192,28 @@ namespace SquishSquad.Menu
                 _pressing = true;
                 _downHit = _m.HitTest(px.x, px.y, out _downKey);
                 _inRow = rowY && !_m.Loading(nowMs);
-                if (_inRow) _m.Row.Down(px.x / pu, nowMs);
+                if (_inRow) row.Down(px.x / pu, nowMs);
                 if (_downHit == CharactersModel.HitKind.Card) _m.Press(_downKey, nowMs);
             }
-            // a button (not a card: those have their own press) shrinks while the finger stays on it
-            if (_pressing && (down || held) && _downHit != CharactersModel.HitKind.Card && _downHit != CharactersModel.HitKind.None)
-                _m.Held = _m.HitTest(px.x, px.y, out _) == _downHit && !(_inRow && _m.Row.Moved) ? _downHit : CharactersModel.HitKind.None;
+            bool inRowHit = _downHit == CharactersModel.HitKind.Card || _downHit == CharactersModel.HitKind.Move;
+            // a button (not a card or a move: those are in the row, dragged with it) shrinks while the finger stays on it
+            if (_pressing && (down || held) && !inRowHit && _downHit != CharactersModel.HitKind.None)
+                _m.Held = _m.HitTest(px.x, px.y, out _) == _downHit && !(_inRow && row.Moved) ? _downHit : CharactersModel.HitKind.None;
             else if (held && _pressing && _inRow)
             {
-                _m.Row.Move(px.x / pu, nowMs);
-                if (_m.Row.Moved) _m.Release(nowMs);
+                row.Move(px.x / pu, nowMs);
+                if (row.Moved) _m.Release(nowMs);
             }
+            // a move's chip shrinks while the finger stays on it, until the row is dragged
+            if (_m.Moves != null)
+                _m.Moves.Held = _pressing && (down || held) && _downHit == CharactersModel.HitKind.Move && !row.Moved
+                    && _m.HitTest(px.x, px.y, out string hk) == CharactersModel.HitKind.Move && hk == _downKey ? _downKey : null;
             if (!up || !_pressing) return;
             _pressing = false;
             _m.Held = CharactersModel.HitKind.None;
+            if (_m.Moves != null) _m.Moves.Held = null;
             _m.Release(nowMs);
-            if (_inRow && _m.Row.Up(nowMs)) return;   // (a drag isn't a tap)
+            if (_inRow && row.Up(nowMs)) return;   // (a drag isn't a tap)
             var hit = _m.HitTest(px.x, px.y, out string key);
             if (hit != _downHit || key != _downKey) return;
             switch (hit)
@@ -191,6 +223,13 @@ namespace SquishSquad.Menu
                 case CharactersModel.HitKind.Next: _m.Jump(1, nowMs); break;
                 case CharactersModel.HitKind.Act: _m.Act(nowMs); break;
                 case CharactersModel.HitKind.Card: _m.Choose(key, nowMs); break;
+                case CharactersModel.HitKind.Moves: if (_m.Moves != null) CloseMoves(); else OpenMoves(nowMs); break;
+                case CharactersModel.HitKind.Move:
+                    if (_m.Moves == null || _liveRig == null) break;
+                    _touch.Drop();
+                    _liveRig.PlayMove(key);
+                    _m.Moves.Tapped = key; _m.Moves.Now = key; _nowAskedAt = nowMs;   // (lit at once; the rig is asked again in 200 ms)
+                    break;
             }
         }
 

@@ -7,6 +7,8 @@ namespace SquishSquad.Creatures.Js.Gen
     public static class S_house_walk_c_js
     {
 
+
+        static readonly IC[] _ic = new IC[5];
         public static void Run()
         {
 Call(Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
@@ -15,7 +17,7 @@ if (_self1.IsNullish) _self1 = GlobalV;
 add_8 = Fn((V _arrowThis16, int _argc9, V W_15, V _a12, V _a13, V _a14, V[] _rest10) => {
 V d_17 = default;
 d_17 = Fn((V _arrowThis26, int _argc18, V k_24, V P_25, V _a22, V _a23, V[] _rest19) => {
-return Invoke(W_15, "def", k_24, P_25);
+return InvokeC(W_15, "def", ref _ic[0], k_24, P_25);
 }, 2, "", true);
 Call(d_17, V.Undef, ((V)("mittens")), NewObj(2).Put("g", ((V)("trot"))).Put("x", NewObj(1).Put("wag", Arr(((V)(10D)), ((V)(2D)))).V).V);
 Call(d_17, V.Undef, ((V)("biscuit")), NewObj(5).Put("g", ((V)("trot"))).Put("a", ((V)(1.15))).Put("r", ((V)(1.1))).Put("x", NewObj(1).Put("wag", Arr(((V)(24D)), ((V)(2D)))).V).Put("c", NewObj(4).Put("hap", ((V)(0.5))).Put("smile", ((V)(1D))).Put("open", ((V)(0.3))).Put("tongue", ((V)(0.4))).V).V);
@@ -101,10 +103,10 @@ Call(d_17, V.Undef, ((V)("hocus")), NewObj(2).Put("g", ((V)("glide"))).Put("fx",
 Call(d_17, V.Undef, ((V)("countsquishula")), NewObj(2).Put("g", ((V)("glide"))).Put("c", NewObj(1).Put("pitch", ((V)((-0.03)))).V).V);
 return default;
 }, 1, "", true);
-if (Truthy(Get(G("window"), "HouseWalk"))) {
-Call(add_8, V.Undef, Get(G("window"), "HouseWalk"));
+if (Truthy(GetC(G("window"), "HouseWalk", ref _ic[1]))) {
+Call(add_8, V.Undef, GetC(G("window"), "HouseWalk", ref _ic[2]));
 } else {
-Invoke(Set(G("window"), "HouseWalkC", (Get(G("window"), "HouseWalkC") is var _t27 && Truthy(_t27) ? _t27 : Arr())), "push", add_8);
+InvokeC(Set(G("window"), "HouseWalkC", (GetC(G("window"), "HouseWalkC", ref _ic[3]) is var _t27 && Truthy(_t27) ? _t27 : Arr())), "push", ref _ic[4], add_8);
 }
 return default;
 }, 0, "", false), V.Undef);

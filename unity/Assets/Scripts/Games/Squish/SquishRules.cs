@@ -1,6 +1,6 @@
 // Squish Time's rules, ported from the app: what a squish pays and counts (src/screens/SquishScreen.js: coins for
 // moving the finger, the abuse guard, Speed Tapper), the multiplier on it (App.js coinMultiplier: src/progression.js
-// streakMultiplier x TUTORIAL_BOOST in the tutorial's goal step), the creature's growth stage (src/squad/data.js
+// streakMultiplier), the creature's growth stage (src/squad/data.js
 // stageOf), and the daily challenges a squish or its coins move (src/progression.js bumpDaily, written as
 // src/firebase/firestore.js bumpDaily does, with the squishes' XP: src/playerXp.js). Plain C#, no Unity.
 using System;
@@ -32,7 +32,6 @@ namespace SquishSquad.Games.Squish
         // src/progression.js
         public const double StreakBonus = 0.05;
         public const int StreakDays = 10;
-        public const double TutorialBoost = 10;
         // config/levels xp defaults (functions/squad.js DEFAULT_LEVELS): 1 XP every squishEvery squishes, up to
         // squishDay a day; the curve's xpPerLevel
         public static double SquishEvery = 5, SquishDay = 200, XpPerLevel = 100;
@@ -135,12 +134,10 @@ namespace SquishSquad.Games.Squish
         public static double StreakMultiplier(IDictionary<string, object> profile, DateTime localNow) =>
             1 + StreakBonus * Math.Min(StreakDays, StreakOf(profile, localNow));
 
-        /// <summary>App.js: coinMultiplier = streakMultiplier x (×10 in the tutorial's goal step).</summary>
+        /// <summary>App.js: coinMultiplier = streakMultiplier(profile). (The guided tutorial is gone from the app since
+        /// 2026-11-20, and with it the ×10 in its goal step; an old profile's `tut` changes nothing.)</summary>
         public static double CoinMultiplier(IDictionary<string, object> profile, DateTime localNow) =>
-            StreakMultiplier(profile, localNow) * ((Get(profile, "tut") as string) == "goal" ? TutorialBoost : 1);
-
-        /// <summary>The tutorial is on (its coach marks replace the stage's hints): profile.tut set and not 'done'.</summary>
-        public static bool TutorialOn(IDictionary<string, object> profile) => Get(profile, "tut") is string t && t != "done";
+            StreakMultiplier(profile, localNow);
 
         /// <summary>stageOf(profile, id): the creature's growth stage (0 Baby, 1, 2 Best Friend).</summary>
         public static int StageOf(IDictionary<string, object> profile, string id)

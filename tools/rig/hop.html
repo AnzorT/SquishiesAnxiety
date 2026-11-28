@@ -206,24 +206,33 @@
   // dp → the rig's own units (0-100 box) at the character's current size
   const toU = (c, dp) => (c.kNow ? dp / c.kNow : 0);
 
-  // one leg of a hop: a crouch (no travel yet), up and over in an arc stretched tall, leaning into it and turned
-  // toward where it's going; `boing` springs off a bubble instead of crouching. (2026-11-26, smoother: the squash into
-  // the stretch over a few more frames, every curve starting where the last leg's ended and ending where the landing
-  // starts, so nothing jumps between them.)
-  const CROUCH = 0.24, SPRING = 0.18, END_SQ = -0.1, END_ARMS = 18;
+  // one leg of a hop: the wind-up on the cushion (crouching low, arms back, leaning away from where it goes), the
+  // launch (springing up tall, arms flung up), the flight (a ballistic arc: the stretch easing off toward the top, a
+  // little again on the way down) and, after the last leg, the landing (land); `boing` springs off a bubble at once,
+  // no wind-up. `go`: the share of the leg spent on the cushion, nothing travels or rises before it.
+  // (2026-11-27, the user: "when the character is jumping I expect to see him get ready for the jump and jumping",
+  // every character. Before, the crouch was over in ~50 ms of a 220 ms leg, 3 frames: no wind-up to see, and the
+  // body stayed stretched the whole flight. The game's legs are now 340 ms: ~120 of wind-up, ~220 of flight.)
+  // Every curve starts where the last leg's ended and ends where the landing starts, so nothing jumps between them.
+  const WIND = 0.36, SPRING = 0.12, END_SQ = -0.14, END_ARMS = 22;
   function leg(c, L, from, dir, onDone) {
-    const D = L.ms, hold = L.boing ? SPRING : CROUCH, H = L.h; // H: the arc's height in dp
+    const D = L.ms, go = L.boing ? SPRING : WIND, H = L.h, g = D * go; // H: the arc's height in dp
     const dx = DIRS[dir] ? DIRS[dir][0] : 0, dy = DIRS[dir] ? DIRS[dir][1] : 0;
-    const ease = u => (u <= hold * 0.8 ? 0 : SM((u - hold * 0.8) / (1 - hold * 0.8)));
+    // across: steady through the flight (a jump keeps its speed), eased a little at both ends
+    const ease = u => { const f = clamp((u - go) / (1 - go), 0, 1); return lerp(f, SM(f), 0.35); };
     const crouch = L.boing
-      ? [[0, END_SQ], [D * 0.1, 0.42, 'o'], [D * SPRING, 0.36, 'io'], [D * (SPRING + 0.14), -0.38, 'o'], [D * 0.48, -0.16, 'io'], [D * 0.62, 0.1, 'io'], [D * 0.76, -0.1, 'io'], [D * 0.9, 0.04, 'io'], [D, END_SQ, 'io']]
-      : [[0, 0], [D * 0.22, 0.24, 'io'], [D * 0.4, -0.28, 'o'], [D * 0.58, -0.08, 'io'], [D * 0.86, -0.18, 'io'], [D, END_SQ, 'io']];
-    const arms = L.boing ? [[0, END_ARMS], [D * 0.1, -6, 'io'], [D * 0.3, 46, 'o'], [D * 0.8, 30, 'io'], [D, END_ARMS, 'io']] : [[0, 0], [D * 0.22, -14, 'io'], [D * 0.4, 40, 'o'], [D * 0.75, 28, 'io'], [D, END_ARMS, 'io']];
-    const lean = [[0, 0], [D * 0.22, -0.4, 'io'], [D * 0.4, 1, 'o'], [D * 0.7, 0.55, 'io'], [D, 0, 'io']];
+      ? [[0, END_SQ], [g * 0.5, 0.3, 'o'], [g, 0.24, 'io'], [g + D * 0.08, -0.34, 'o'], [D * 0.56, -0.05, 'io'], [D * 0.86, -0.16, 'io'], [D, END_SQ, 'io']]
+      : [[0, 0], [g * 0.65, 0.32, 'io'], [g, 0.29, 'io'], [g + D * 0.07, -0.34, 'o'], [D * 0.62, -0.05, 'io'], [D * 0.88, -0.16, 'io'], [D, END_SQ, 'io']];
+    const arms = L.boing
+      ? [[0, END_ARMS], [g * 0.5, -12, 'o'], [g + D * 0.08, 50, 'o'], [D * 0.75, 30, 'io'], [D, END_ARMS, 'io']]
+      : [[0, 0], [g * 0.65, -24, 'io'], [g, -22, 'io'], [g + D * 0.08, 52, 'o'], [D * 0.72, 30, 'io'], [D, END_ARMS, 'io']];
+    const lean = L.boing
+      ? [[0, 0.3], [g, 0.6, 'io'], [g + D * 0.1, 1, 'o'], [D * 0.7, 0.45, 'io'], [D, 0, 'io']]
+      : [[0, 0], [g * 0.65, -0.6, 'io'], [g, -0.5, 'io'], [g + D * 0.1, 1, 'o'], [D * 0.7, 0.45, 'io'], [D, 0, 'io']];
     return start(c, { kind: 'hop', dur: D, run(c, t) {
       const u = clamp(t / D, 0, 1), e = ease(u);
       c.x = lerp(from.x, L.x, e); c.y = lerp(from.y, L.y, e); c.s = lerp(from.s, L.s, e);
-      const air = parab((u - hold) / (1 - hold)) * (L.boing ? 1.2 : 1);
+      const air = parab((u - go) / (1 - go)) * (L.boing ? 1.15 : 1);
       const ln = kv(lean, t);
       return { z: Math.max(from.z, L.z), up: H * air, ext: {
         sq: kv(crouch, t), armL: kv(arms, t), armR: kv(arms, t),
@@ -234,9 +243,9 @@
   // the landing: squashed flat, springing back up with a wobble (the rig's springs add the jiggle); from the stretch
   // and the arms it touches down with (a leg's, or the win's last jump's)
   function land(c, sq0 = END_SQ, arms0 = END_ARMS) {
-    const D = 420;
-    const sq = [[0, sq0], [55, 0.3, 'o'], [160, -0.13, 'io'], [260, 0.06, 'io'], [350, -0.02, 'io'], [D, 0, 'io']];
-    const arms = [[0, arms0], [70, -18, 'o'], [210, 10, 'io'], [D, 0, 'io']];
+    const D = 460;   // (heavier since 2026-11-27: squashed further, a spring more in the settle)
+    const sq = [[0, sq0], [50, 0.34, 'o'], [150, -0.14, 'io'], [250, 0.07, 'io'], [340, -0.03, 'io'], [D, 0, 'io']];
+    const arms = [[0, arms0], [60, -22, 'o'], [200, 10, 'io'], [D, 0, 'io']];
     stopMoves(c, 'land');
     if (c.I && c.bb) burst(c, 'hopDust', 'feet'); // a puff of dust off the cushion, round its feet
     start(c, { kind: 'land', dur: D, run(c, t) { return { ext: { sq: kv(sq, t), armL: kv(arms, t), armR: kv(arms, t) } }; } });

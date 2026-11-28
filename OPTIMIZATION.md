@@ -1,0 +1,228 @@
+# Optimization: keep the Unity app at 60 fps on the Galaxy A15
+
+**Run this for every new feature, screen or effect in `unity/`, before calling it done.** Read section 1 before writing
+the code, measure with section 2 after it builds, use section 3 if a number is off, and report with section 4.
+
+On 2026-11-27 the APK ran at 4 fps and Android closed it for memory; the React Native app ran at ~60. Every rule
+below is one of the causes found that night, measured on the phone (`UNITY_LEFT.md`, "Speed on the A15"). The test
+phone is the Galaxy A15: Mali-G57 MC2 GPU, 90 Hz screen (the app asks 60 Hz), 3.6 GB RAM.
+
+## The budget
+
+| | must stay under | why |
+|---|---|---|
+| frame time | p95 16.7 ms, ~60 fps | a frame that misses 16.7 ms shows for 33 ms: a stutter |
+| main thread's work (`[Perf]` "main thread's work") | ~12 ms | the rest of the frame is Unity's own and the vsync wait |
+| GPU work (lab.sh "gpu work … at top clock") | ~10 ms | the GPU clock rises to cover more, then it can't |
+| app memory (lab.sh "TOTAL PSS") | ~1.0 GB | Android closed the app at 1.4–2.1 GB, in the foreground |
+| one-off hitch (opening a screen) | ~0.5 s | MY HOUSE once froze 15–30 s |
+| errors in the log while measuring | 0 | each one costs ms: Android writes its stack trace |
+
+Where every screen stood on 2026-11-27 (compare a new feature's screen with its row):
+
+| screen | fps | p95 | GPU work | memory |
+|---|---|---|---|---|
+| intro, "Tap the box!" | 59–60 | 16.7 ms | ~4 ms | ~0.82 GB |
+| intro, after the first tap | 58–60 | 16.7 ms | ~7 ms | ~0.95 GB |
+| menu | 59–60 | 16.7 ms | 3–6 ms | ~0.75–0.8 GB |
+| park | 57–59 | 16.7 ms | ~9 ms | ~0.8 GB |
+| Characters | 59–60 | 16.7 ms | ~3 ms | ~0.90 GB (build 17, 2026-11-27) |
+| Characters, MOVES open / scrolled | 59–60 | 16.7 ms | ~4 ms | ~0.87–0.92 GB |
+| MY HOUSE | 51–57 | 33 ms | ~3 ms | ~1.0 GB (CPU-bound: the rig's step; open issue) |
+| MY HOUSE, opening its Catalog / Renovate / map (one-off, worst frame) | 150 / 183–250 / 200 ms (were 1984 / 517 / 1050) | | | MY HOUSE's own opening: ~1 s, open issue |
+| Squish Hop, playing (3 characters) | 43–48 (was 35–42) | 33 ms | — | CPU-bound: the rig's step, 13 ms on its thread; open issue |
+| other games, yard | not measured yet | | | |
+
+## 1. While writing the feature
+
+### Vector drawing (`Vector/Gpu/VectorRenderer.cs`, `Ui/UiPiece.cs`)
+The A15's GPU draws in tiles: every switch of render target moves that whole target through memory. Most of the 4 fps
+came from that.
+
+- [ ] **A picture drawn once is kept resolved, never as an MSAA target.** Use `UiPiece.SetSvg`, or
+  `VectorRenderer.Plain(...)` + `RenderBaked(scene, rt)` for your own texture. Never keep a `RenderTexture` with
+  `antiAliasing > 1` alive. Check: `grep -rn "antiAliasing = [248]" unity/Assets/Scripts` should list only a temporary
+  that's released at once, and the live creatures (`PerfLab.Msaa`).
+- [ ] **Something that only moves, turns, scales or fades is drawn once** and moved with `UiPiece.Transform` /
+  `Opacity` (the intro's ring, drawn again every frame: ~3 ms of the GPU's work a frame, and a picture redraw on the
+  CPU every frame). Set `UiPiece.Mipmapped` if it's shown
+  much smaller than drawn. Only content that really changes is redrawn, and only when its markup changes (`SetSvg`
+  skips unchanged markup).
+- [ ] **A picture redrawn every frame is as small as its content**, not a whole-screen piece (the intro's sparks were a
+  2813 x 1294 texture redrawn every frame; now cut to the sparks' box, on a grid so the texture isn't remade each frame).
+- [ ] **Live creatures**: their texture is the size shown on screen (`CreatureView` logs "drawing live: texture … quad
+  size …": they should match), 2x MSAA (`PerfLab.Msaa`), no more.
+- [ ] **Layers cost a target each.** A `mask`, a `filter`, `opacity` on a group of several shapes, or `plus-lighter`
+  forces a layer: a target of its own, and a reload of the target it's put back on. A `clip-path` alone doesn't (drawn
+  in place with the stencil). Keep layers out of anything repeated or drawn every frame. `vlog` (section 3) counts them.
+- [ ] **Filters** (blur, shadows, colour matrix) work over their SVG filter region: keep it tight (the default is the
+  element's box -10 % / 120 %). Never put a filter inside something repeated (a pattern tile, a list).
+- [ ] **SVG `<pattern>` fills** go through `House/PatternTex.cs` (each tile drawn once into a repeating texture), not
+  `PatternExpand`, which copies the content into every tile: a house room came to 22,149 shapes and 107 blurs, one
+  render of 15.9 s. A new screen that renders markup with patterns calls `PatternTex.Prepare` before compiling (as
+  `HouseRoomView.RenderNew` does) and gives `Used` to the renderer's `Images`.
+- [ ] **Many small drawn pieces on a page (chips, list rows) are made once and kept by a key**, not by their markup:
+  build the SVG once, give the `PageDraw` a key starting with `PageDraw.Keyed`, and move it each frame by its `M`
+  (Characters' MOVES, `Menu/CharactersMoves.cs`). `CharactersPageView` keeps 64 and drops the least recently drawn;
+  free a group of them when its part closes (`DropSvgs`).
+- [ ] **Temporary textures come in repeating sizes.** `RenderTexture.GetTemporary` / `GetTemporaryRT` with a new size
+  each time (a region, a box) makes a new texture each time, and they pile up within the frame (2.1 GB in the house:
+  Android closed the app). Round sizes up as `VectorRenderer.Bucket` does.
+- [ ] A big vector render (a whole room at 4x) is fine **once**, when the screen opens, never per frame. Time it with
+  `vlog` if the screen opens slowly.
+- [ ] **A screen that opens with many drawn pieces doesn't draw them all in one frame.** Draw what frames it first and
+  the rest one a frame, fading in (`HouseShopView`: the book, header and tabs the frame the Catalog opens, then a card a
+  frame). Before, the Catalog drew its book and 12 cards (each card its furniture's whole SVG, 50–150 ms of the A15's
+  CPU) in one frame: a 2 s freeze. Only what's in view goes into a scrolled strip's markup (Renovate's tray).
+- [ ] **A whole-screen solid or top-to-bottom gradient** (a dim, a veil, the map's sea) is `UiPiece.SetColor` /
+  `SetVGradient` (a 1 x 1 / 1 x 256 texture stretched), not an SVG: as an SVG it goes through a 4x MSAA target the
+  screen's size (~70 ms of the A15's GPU, a 12 MB texture) for one colour.
+- [ ] **Big blurs**: `VectorRenderer` draws a blur of 8 px or more at a quarter of the resolution in pictures drawn
+  once (half for the live creatures). Each pass costs (region / div)² × 6σ / div taps: the Catalog's book (three blurs
+  of 22–42 px over a whole-screen piece) was 374 ms of GPU at half. `bigblur=0` brings back half.
+
+### Correctness traps that look like speed or "missing" bugs
+- [ ] **`sortingOrder` is 16 bits** (−32768..32767): 33000 wraps to −32536 and the piece is drawn *under* everything
+  (the house map opened invisibly, its toast and veil too, 2026-11-27). `UiPiece` keeps orders in range and logs
+  `[UiPiece] sorting order … past 16 bits` once. Check: `grep -rnE "\b(3[3-9]|[4-9][0-9])[0-9]{3}\b" unity/Assets/Scripts | grep -i order`.
+- [ ] **Exported text can be pictures**: the export scripts write each letter as `<image href="data:image/png;base64,…">`.
+  `UiPiece` decodes `data:` hrefs since 2026-11-27 (before, every such label was blank: RENOVATE / CATALOG, the map
+  button's room name, Renovate's labels, the Catalog's headings). No offline test drew these pieces through `UiPiece`,
+  so nothing caught it: look at the screen on the phone.
+
+### Pictures and memory
+- [ ] **Free big pictures when their part is over** (the intro's nine 2630 x 1174 house pictures stayed for the
+  session: ~110 MB). JPEGs decoded with `LoadImage` are uncompressed on the GPU: ~12 MB each at screen size. Load only
+  what's shown.
+- [ ] **A picture faded to 0 is switched off** (`forceRenderingOff`, or `Visible = false`): Unity still draws a sprite at
+  alpha 0 (the intro's second house picture was a whole-screen blend every frame).
+- [ ] **New cameras**: `allowHDR = false; allowMSAA = false;` (as `MenuScreen`, `HouseScreen`, `YardScreen`): otherwise
+  a float or multisampled screen is drawn into and copied out.
+- [ ] **SDKs start when first used**, not at launch (`App/Ads.cs`: a loaded ad keeps Chrome's renderer process
+  running beside the app).
+
+### CPU and garbage
+- [ ] **Nothing allocated every frame** in `Update` / `LateUpdate` / `OnGUI`: no `new` arrays, lists or
+  dictionaries, no strings built each frame (cache them; rebuild only when the value changes, as `MenuScreen.OnGUI`'s
+  fps text), no LINQ, no `new GUIStyle` in `OnGUI`. A buffer used every frame is a field, reused (the renderer's
+  gradient table was 256 KB of garbage a frame).
+- [ ] **Heavy work off the main thread, ahead of time.** A creature's shapes are made on the shape threads
+  (`Vector/ShapeWorkers.cs`), started at the end of the frame before (`NativeRig.FrameEnd` → `CreatureView.Prefetch`),
+  so the main thread doesn't wait for them. Do the same for any new per-frame computation.
+- [ ] **Calls into the rig's realm** (`RigThread.Run`: anything on `NativeRig`, `RigHost`, a stage) wait for the rig's
+  step while it runs. Keep them out of per-frame loops where possible.
+- [ ] **The rig's step overlaps the frame** (`NativeRig.FrameBegin` posts it at the start of LateUpdate with the next
+  frame's tree reads; `RigFrameStart`, before every Update, waits for it): it runs while the creatures draw, Unity
+  renders and the vsync is waited for. A view keeps two frame sets (`CreatureView` ReadNext / TakeNext) and a rig three
+  trees (`RigTreeRing`: a tree is refilled by its next build; one refilled under the shape threads threw "Collection was
+  modified" and the view fell back to its still). Anything new that reads a rig's tree off the main thread needs the
+  same. A15, Squish Hop: the main thread's work 17 → 8 ms a frame. (`overlap=0`: waited for at the end of LateUpdate.
+  Posting the step only at the end of the frame was worse: 28–48 fps.)
+- [ ] **The garbage collector's slice is 1 ms a frame** (`Boot`; Unity's default 3). The rig makes ~600 KB of garbage
+  a frame and a collection is nearly always under way; 3 ms slices were on the main thread every frame.
+- [ ] **A hidden creature holds still.** A mounted rig ticks every step on the rig's thread, shown or not, unless it's
+  held (rive-rig's `sqHold`). `CreatureView` holds its rig while the view is disabled (`IRigHold`: `NativeRig`,
+  `ResultRig`), so hide a screen's creatures by deactivating their GameObjects (the menu's root, a hub), not by
+  covering them. A rig that's drawn some other way must be held by its owner. (Until 2026-11-27 the menu's Mittens
+  ticked under every game and under MY HOUSE.)
+- [ ] **No frame-rate guard on the rigs.** `app/perf.js`'s SquishPerf guard (a WebView's: below ~55 fps every rig
+  ticks every other frame, for the rest of the session) is switched off in Unity (`live-host.js unguard`): it judged
+  the realm's clock, which moves with Unity's frames, so one slow screen halved every creature's motion (Squish Hop's
+  jumps drew at ~22 fps on the A15). Don't turn it back on; cut the cost instead (PerfLab `guard=1` measures the old way).
+- [ ] **Find a rig cost with the profiler, not by guessing.** `JSC_PROF=1 node tools/unity/rig/jsc.mjs --out <dir>`
+  compiles the rig with each JS function timed (`Gen.Prof`: calls, own time and inclusive time; names in
+  `<dir>/prof-sites.json`). Build a desktop harness on that Gen (as `tools/unity/stage-test`) and print the top
+  functions, or put it in a phone build (`jsprof=1`, below): the PC is ~7x faster than the A15 and the ranking does
+  NOT always hold (the A15's sort was 20 % of the step, the PC's 9 %). Measure on the phone.
+- [ ] **A rig function that costs a lot on the phone can be done natively** (`tools/unity/rig/jsc.mjs` NATIVE →
+  `Creatures/Js/Natives.cs`): rive-rig's `hull` (a sort with a JS comparator, ~5,000 comparator calls a frame) now
+  gives the same points from C#. It must give exactly what the JS gives (the same sort, the same arithmetic); check with
+  `node tools/unity/rig-test/run.mjs` (markup for markup against the JS). jsc also calls tiny number helpers (clamp,
+  r2, SM, lerp) as static methods and caches each `o.name` read's slot (`Rt.GetC`); both checked the same way.
+- [ ] **Nothing sent again that didn't change.** A piece placed every frame re-sends only what moved (`UiPiece.Apply`
+  and `HopMesh.Apply` skip an unchanged placement: they re-uploaded their mesh and material block twice a frame).
+- [ ] **Few trips to the rig's realm a frame.** Each `RigThread.Run` is a hand-off to the rig's thread and back: read
+  what you need in one call (`RigStage.ReadWithClip`), poll rare things (a page's messages) every few frames.
+- [ ] **A stage character that only idles ticks every other step** (`stage-host.js read`: the idle ones take turns,
+  so a step ticks about half of them; a call to the page lets them all tick in the next step) and is drawn only when
+  its rig drew (`StageView`: its picture stays between). Any move, every step. Squish Hop's two friends standing
+  about cost as much as the hopper; desktop, 3 idling characters: 3.0 → 1.5 ms a step.
+- [ ] **No log lines per frame in a release build** (`Debug.Log` writes a stack trace on Android). Measuring logs go
+  behind `PerfLab` switches (`PerfLab.Log`, `VLog`).
+
+### Settings that must stay (ProjectSetup.cs enforces them; don't undo them)
+- `stripEngineCode: 0`. The app makes its objects in code, so engine stripping removed MonoScript: an error with a
+  stack trace for every `AddComponent`, and IMGUI's skin failed, so every `OnGUI` threw (~125 errors a second).
+- `vulkanEnablePreTransform: 1` (else Android turns every frame on the GPU: the game is sideways), and
+  `enableFrameTimingStats: 1` (PerfLog's CPU / GPU times).
+- `Boot.cs`: `targetFrameRate` 60; `App/Display60.cs` asks Android for 60 Hz (else 45 fps on the A15's 90 Hz screen).
+
+## 2. Measure on the phone (every feature)
+
+Never judge speed in the Editor, on a PC, or from a debug build: build the release APK (memory
+`reference_unity_apk_build`: build from a copy of the project, ~8 min), install it, and measure on the A15.
+
+```bash
+adb install -r <the APK>
+bash tools/unity/perf/lab.sh base menu                     # the screen you changed, or the one that opens it
+bash tools/unity/perf/lab.sh park "menu:339,942"           # a screen opened from the menu (taps in screen px)
+bash tools/unity/perf/house.sh new                         # MY HOUSE: also times its vector renders
+```
+
+`lab.sh` / `house.sh` restart the app with `PerfLab` switches, reach the screen, and print:
+- `[Perf] N fps: frame … (p50, p95, worst)`: p95 must be 16.7 ms; a worst of 33 now and then is a missed frame
+- `main thread's work` (the CPU's real work in the frame), `render thread`
+- the main thread's time by part (`creature shapes wait`, `waiting for the step`, `picture redraw`, `vector: record`
+  …), the garbage collections and the heap
+- `gpu work N ms/frame at top clock` (busy share x clock: **Unity's "gpu ms" is not the work**: the GPU's clock goes
+  down until it's ~90 % busy, so it always looks nearly full)
+- `TOTAL PSS` (the app's memory) and `GL mtrack` (the GPU's)
+- any error lines written while measuring (should be none)
+
+Measure the feature's screen, and the screens around it (opening it, coming back). Run twice: one window can be noise.
+A/B a suspicion with a switch on the same APK (the second argument onwards: `msaa=1`, `filters=0`, `hide=intro ring`
+…) rather than a new build.
+
+**The `PerfLab` switches** (`App/PerfLog.cs`; the scripts write them to
+`/sdcard/Android/data/com.plushcrush.unity/files/perflab.txt` and delete it after; with no file, the app runs as shipped):
+
+| key | what it does |
+|---|---|
+| `log=1` | the `[Perf]` line every 2 s in any build |
+| `texdump=N` | N s after start: every texture in memory by size ("[PerfLab] tex") |
+| `rlist=N` | N s after start: every renderer drawn, its order, shader and share of the screen ("[PerfLab] draw") |
+| `vlog=N` | from N s: every vector render but the live creatures', timed to the GPU's end, with its shapes, layers, filters |
+| `vfilters=1` | with vlog: each filter's region and blur too |
+| `hide=a,b` | renderers whose GameObject name starts with these aren't drawn: what each one costs |
+| `msaa=1\|2\|4`, `scale=0.5..1` | the live creatures' samples and resolution |
+| `filters=0`, `masks=0`, `inplace=0`, `creatures=0` | leave those out of the vector drawing / every clip a layer again / no live creatures |
+| `halfblur=0`, `patterns=0` | full-resolution blurs / the house's patterns copied into tiles again (the old way) |
+| `hopstuck=N` | N s after a Squish Hop board's characters are up: stuck, the STUCK card (its crying hopper) |
+| `holds=0`, `guard=1` | hidden views' rigs and idle stage characters tick every step / app/perf.js's frame-rate guard on (the old ways); with `log=1`, each hold is logged ("[Perf] rig … held") |
+| `bigcore=1` | the rig's thread kept on the CPU's big cores (`App/Cores.cs`); with `log=1`, "[Perf] cores" counts the frames the main thread and the rig's step ran on each core (the A15: both already on cpu 6 and 7, its two big cores) |
+| `overlap=0`, `gcslice=N` | the rig's step waited for at the end of LateUpdate (the old way) / the garbage collector's slice a frame, ms (default 1) |
+| `jsprof=1` | with a rig compiled with `JSC_PROF=1` (a measuring build: copy that Gen into the build copy only, with a `link.xml` keeping `Gen.Prof`): the compiled JS functions that took the rig's time, with each `[Perf]` line ("[Perf] js") |
+| `fps=N` | another frame-rate target (and the display left alone) |
+
+## 3. When a number is off
+
+| what you see | look at | it was, last time |
+|---|---|---|
+| frames stuck at 22.2 ms (45 fps) with time to spare | `adb shell dumpsys SurfaceFlinger \| grep activeMode` | the screen at 90 Hz: Display60 not applied |
+| GPU at its top clock, the CPU idle, low fps | lab.sh with `msaa=`, `filters=0`, `masks=0`, `creatures=0`, `hide=` | 4x MSAA layers, a filter over a whole target, a picture redrawn every frame |
+| a screen freezes for seconds as it opens | house.sh / `vlog=N`: the render timed in seconds | one render with thousands of shapes and hundreds of layers (patterns tiled out) |
+| p95 33 ms, `main thread's work` over ~14 ms | the `[Perf]` parts | waiting for the creatures' shapes or the rig's step, garbage collections, a per-frame redraw |
+| "main thread's work" high, no part explains it | `adb logcat -s Unity:*` | errors written every frame (engine stripping, an `OnGUI` throwing) |
+| the app disappears | `adb logcat -d \| grep lowmemorykiller`, then `texdump=N` | MSAA targets kept, big pictures not freed, temporary textures of every size |
+| SurfaceFlinger shows the app's layer as `CLIENT` with `ROT_90` | `dumpsys SurfaceFlinger` | pre-rotation off |
+
+Fix the biggest measured cost first, then measure again: tonight's causes were found one at a time, each one hiding the
+next.
+
+## 4. Report
+
+- Give the user the before / after numbers for the screens the feature touches (fps, p95, GPU work, memory), measured
+  on the A15, not estimated. Never promise a frame rate without measuring it.
+- Update the speed table in `UNITY_LEFT.md` ("Speed on the A15") and this file's baseline if a screen's numbers moved,
+  and add a rule to section 1 for any new cause found.
+- Leave the phone as found: no `perflab.txt` (the scripts delete it), the screen's stay-awake setting back off.

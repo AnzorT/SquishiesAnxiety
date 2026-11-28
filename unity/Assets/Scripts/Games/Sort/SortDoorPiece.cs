@@ -53,12 +53,11 @@ namespace SquishSquad.Games.Sort
             if (_rt == null || _rt.width != pw || _rt.height != ph)
             {
                 if (_rt != null) { _rt.Release(); Kill(_rt); }
-                _rt = new RenderTexture(pw, ph, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = name, hideFlags = HideFlags.HideAndDontSave };
-                _rt.Create();
+                _rt = VectorRenderer.Plain(pw, ph, name);   // (drawn with 4x MSAA, kept resolved: RenderBaked)
             }
             _renderer ??= new VectorRenderer();
             var scene = SvgScene.Compile(SvgMarkup.Parse(markup), w * k, h * k, Affine.Translate(margin * k, margin * k), _ => null);
-            _renderer.Render(scene, _rt);
+            _renderer.RenderBaked(scene, _rt);
             BuildMesh();
         }
 
