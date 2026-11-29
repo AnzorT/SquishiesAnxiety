@@ -5,9 +5,9 @@
 //                  SQUISH SQUAD on one line across the top, ten squishies standing across the whole width (the outer
 //                  ones turned to the middle), bobbing; a tip at the bottom, a new one every 3 s.
 //   ShopLoading    going into the Shop: a storefront drawn from the game's own art (the wood front, a striped awning
-//                  under a gold SHOP sign, windows with the real chests (Pet Shop, Fruit, Snack Shack) on their shelves and three squishies
-//                  sitting among them, a door with a
-//                  swinging OPEN sign and warm light, flower boxes, the pavement), twinkles on the glass, and a tip.
+//                  under a gold SHOP sign, two windows, a door with a swinging OPEN sign and warm light, flower boxes,
+//                  the pavement); the windows start empty and the real chests (Pet Shop, Fruit, Snack Shack; bigger the
+//                  rarer) pop onto their shelves one by one; twinkles on the glass, and a tip.
 //
 // Each piece is drawn once; the motion is only their transforms and opacities (OPTIMIZATION.md: nothing redrawn per
 // frame). Pieces(ms): the screen at `ms` after it came up, w x h dp. No UnityEngine: tools/unity/loading-test draws them.
@@ -178,22 +178,19 @@ namespace SquishSquad.Ui.Screens
 
     public sealed class ShopLoading
     {
-        // what the windows show (the user, 2026-11-29): mostly chests, only Pet Shop's, Fruit's and Snack Shack's (480 x
-        // 400), every rarity; and just three squishies of those groups sitting, looking different ways (Resources/Shop/
-        // img/sit: the rig's 'sit' move turned left / right / to the front, posed off Unity by tools/unity/loading-test
-        // sit.mjs; 240 tall, these widths): Peachy in the left window looking right and Boba in the right one looking
-        // left, both towards the door, Mittens facing you
-        static readonly string[] Chests =
+        // what the windows show (the user, 2026-11-29): only chests (no squishies for now), only Pet Shop's, Fruit's and
+        // Snack Shack's (480 x 400), every rarity; per window, per shelf, left to right (null: none, the top shelf's middle,
+        // behind the window's bar). They start out empty and pop in one by one (Pop).
+        static readonly string[][][] Shelves =
         {
-            "pet-common", "fruit-rare", "snack-epic", "pet-legendary", "fruit-epic",
-            "snack-common", "pet-rare", "fruit-legendary", "snack-rare", "pet-epic",
-            "fruit-common", "snack-legendary",
+            new[] { new[] { "pet-common", "fruit-legendary", null, "snack-rare", "pet-epic" }, new[] { "fruit-common", "snack-epic", "pet-legendary", "fruit-rare", "snack-common" } },
+            new[] { new[] { "pet-rare", "snack-legendary", null, "fruit-epic", "snack-common" }, new[] { "fruit-common", "pet-epic", "fruit-legendary", "snack-rare", "pet-common" } },
         };
-        // (window: 0 left, 1 right; shelf: 0 top, 1 bottom; slot: from the left, -1 the last)
-        static readonly (int win, int shelf, int slot, string pic, float w)[] Sitters =
-        {
-            (0, 0, -1, "peachy-right", 277), (1, 0, 0, "boba-left", 227), (1, 1, 2, "mittens-front", 240),
-        };
+        // a common chest at its own size (as it was), the others bigger by rarity
+        static float SizeOf(string chest) => chest.EndsWith("legendary") ? 1.4f : chest.EndsWith("epic") ? 1.26f : chest.EndsWith("rare") ? 1.13f : 1;
+        // the pop: the first at FirstPop, then one every PopEvery, each growing from a speck over PopMs with a little
+        // overshoot (easeOutBack)
+        public const double FirstPop = 250, PopEvery = 110, PopMs = 420;
         static readonly string[] Twinkles = { "Shop/img/twinkle-0", "Shop/img/twinkle-1", "Shop/img/twinkle-2" };
         public const string Shade = "#3a2210";
 
@@ -203,7 +200,66 @@ namespace SquishSquad.Ui.Screens
 
         readonly float _w, _h;
         readonly int _tipStart;
-        string _front, _open, _glow;
+        string _front, _open, _glow, _glass;
+        List<Chest> _chests;
+        sealed class Chest { public string Id, Svg; public float X, Bottom, W, H; public double At; }
+
+        static double EaseOutBack(double t) { const double c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.Pow(t - 1, 3) + c1 * Math.Pow(t - 1, 2); }
+
+        // where each chest stands (centre x, its bottom on the shelf, its size) and when it pops in: the windows' slots in
+        // a mixed order (left and right taking turns, never two neighbours one after the other)
+        static List<Chest> Layout(float w)
+        {
+            var list = new List<Chest>();
+            var (lx, rx, ww) = Windows(w);
+            foreach (var (x, side) in new[] { (lx, 0), (rx, 1) })
+            {
+                var (gx, gy, gw, gh, shelf1, shelf2) = Glass(x, ww);
+                int slots = Math.Max(3, Math.Min(5, (int)(gw / 50)));
+                float step = gw / slots, baseW = Math.Min(step * 0.96f, 52);
+                foreach (var (sy, row) in new[] { (shelf1, 0), (shelf2, 1) })
+                    for (int i = 0; i < slots; i++)
+                    {
+                        string name = Shelves[side][row][slots == 5 ? i : (int)Math.Round(i * 4.0 / (slots - 1))];
+                        if (name == null) continue;
+                        float cw = baseW * SizeOf(name), ch = cw * 400 / 480;
+                        var sv = new UiSvg(cw, ch);
+                        sv.Image("Shop/img/gc/" + name + "-grow", 0, 0, cw, ch, "xMidYMid meet");
+                        list.Add(new Chest { Id = $"shop-load-chest{side}{row}{i}", Svg = sv.Markup, X = gx + step * (i + 0.5f), Bottom = sy + 4, W = cw, H = ch });
+                    }
+            }
+            // the order: a fixed shuffle, so no two neighbours come one after the other
+            var order = new List<int>();
+            for (int i = 0; i < list.Count; i++) order.Add(i);
+            order.Sort((a, b) => ((a * 7 + 3) % 11).CompareTo((b * 7 + 3) % 11) != 0 ? ((a * 7 + 3) % 11).CompareTo((b * 7 + 3) % 11) : a.CompareTo(b));
+            for (int k = 0; k < order.Count; k++) list[order[k]].At = FirstPop + k * PopEvery;
+            return list;
+        }
+
+        // a window's glass (inside its frame) and its two shelves' tops
+        static (float gx, float gy, float gw, float gh, float shelf1, float shelf2) Glass(float x, float ww)
+        {
+            const float f = 9;
+            float gx = x + f, gy = WinTop + f, gw = ww - 2 * f, gh = WinBottom - WinTop - 2 * f;
+            return (gx, gy, gw, gh, gy + gh * 0.5f, gy + gh - 4);
+        }
+
+        // the glass's shine, over the chests
+        static string Shine(float w, float h)
+        {
+            var s = new UiSvg(w, h);
+            var (lx, rx, ww) = Windows(w);
+            foreach (var x in new[] { lx, rx })
+            {
+                var (gx, gy, gw, gh, _, _) = Glass(x, ww);
+                var c = s.NewId("wg");
+                s.Def($"<clipPath id=\"{c}\"><rect x=\"{F(gx)}\" y=\"{F(gy)}\" width=\"{F(gw)}\" height=\"{F(gh)}\"/></clipPath>");
+                s.Open($"clip-path=\"url(#{c})\"");
+                s.Raw($"<path fill=\"#ffffff\" fill-opacity=\"0.28\" d=\"M{F(gx + gw * 0.1)} {F(gy)}h26l-{F(gh * 0.6)} {F(gh)}h-26zM{F(gx + gw * 0.1 + 40)} {F(gy)}h10l-{F(gh * 0.6)} {F(gh)}h-10z\"/>");
+                s.Close();
+            }
+            return s.Markup;
+        }
         readonly string[] _tw = new string[3];
         readonly Dictionary<int, (string, float, float)> _tips = new Dictionary<int, (string, float, float)>();
 
@@ -237,6 +293,18 @@ namespace SquishSquad.Ui.Screens
             }
             double swing = 6 * Math.Sin(2 * Math.PI * ms / 2600);
             list.Add(new ScreenPiece { Id = "shop-load-open", Svg = _open, W = OW, H = OH, Margin = 2, Transform = Affine.Translate(cx, DoorTop + 66) * Affine.Rotate(swing) * Affine.Translate(-OW / 2, -2.5) });
+
+            // the chests popping in, then the glass's shine over them
+            _chests ??= Layout(_w);
+            foreach (var c in _chests)
+            {
+                double t = (ms - c.At) / PopMs;
+                if (t <= 0) continue;
+                double k = t >= 1 ? 1 : Math.Max(0.01, EaseOutBack(t));
+                list.Add(new ScreenPiece { Id = c.Id, Svg = c.Svg, W = c.W, H = c.H, Margin = 2, Opacity = (float)Math.Min(1, t * 5), Transform = Affine.Translate(c.X, c.Bottom) * Affine.ScaleBy(k, k) * Affine.Translate(-c.W / 2, -c.H) });
+            }
+            _glass ??= Shine(_w, _h);
+            list.Add(new ScreenPiece { Id = "shop-load-glass", Svg = _glass, W = _w, H = _h, Margin = 0 });
 
             // twinkles on the windows' glass, one after another
             var (lx, rx, ww) = Windows(_w);
@@ -349,7 +417,7 @@ namespace SquishSquad.Ui.Screens
             return svg.Substring(a, b - a);
         }
 
-        // one window: a dark frame, the glass, two shelves of chests (and a sitting squishy or two), the shine, a flower box
+        // one window: a dark frame, the glass, two shelves, the bar, a flower box under it
         static void Window(UiSvg s, float x, float w, int side)
         {
             float y = WinTop, h = WinBottom - WinTop, f = 9;
@@ -357,37 +425,11 @@ namespace SquishSquad.Ui.Screens
             s.Box(x, y, w, h, new BoxStyle { Background = "#5b3418", Radius = 9 });
             float gx = x + f, gy = y + f, gw = w - 2 * f, gh = h - 2 * f;
             s.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { "#fff4dc", "#ffe2b0" }, GradientStops = new[] { 0f, 1 }, Radius = 3 });
-            // the shelves, and what's on them (chests and squishies taking turns)
+            // the shelves (the chests are pieces of their own: they pop in), the bar across the top half
             float shelf1 = gy + gh * 0.5f, shelf2 = gy + gh - 4;
-            int slots = Math.Max(3, (int)(gw / 54));
-            float step = gw / slots;
-            int ci = side * 7;
-            foreach (var (sy, row) in new[] { (shelf1, 0), (shelf2, 1) })
-            {
-                for (int i = 0; i < slots; i++)
-                {
-                    float cx = gx + step * (i + 0.5f);
-                    var sitter = Array.Find(Sitters, q => q.win == side && q.shelf == row && (q.slot < 0 ? slots + q.slot : q.slot) == i);
-                    if (sitter.pic != null)
-                    {
-                        float ih = Math.Min(gh * 0.42f, 50), iw = ih * sitter.w / 240;
-                        s.Image("Shop/img/sit/" + sitter.pic, cx - iw / 2, sy - ih + 2, iw, ih, "xMidYMid meet");
-                    }
-                    else
-                    {
-                        float iw = Math.Min(step * 0.96f, 60), ih = iw * 400 / 480;
-                        s.Image("Shop/img/gc/" + Chests[ci++ % Chests.Length] + "-grow", cx - iw / 2, sy - ih + 4, iw, ih, "xMidYMid meet");
-                    }
-                }
+            foreach (var sy in new[] { shelf1, shelf2 })
                 s.Box(gx - 2, sy, gw + 4, 7, new BoxStyle { Background = "#9a5e2c", BorderColor = "#5b3418", BorderWidth = 1.5f, Radius = 2 });
-            }
-            // the bars across the glass, and its shine
             s.Box(gx + gw / 2 - 2, gy, 4, shelf1 - gy, new BoxStyle { Background = "#5b3418" });
-            var c = s.NewId("wg");
-            s.Def($"<clipPath id=\"{c}\"><rect x=\"{F(gx)}\" y=\"{F(gy)}\" width=\"{F(gw)}\" height=\"{F(gh)}\"/></clipPath>");
-            s.Open($"clip-path=\"url(#{c})\"");
-            s.Raw($"<path fill=\"#ffffff\" fill-opacity=\"0.28\" d=\"M{F(gx + gw * 0.1)} {F(gy)}h26l-{F(gh * 0.6)} {F(gh)}h-26zM{F(gx + gw * 0.1 + 40)} {F(gy)}h10l-{F(gh * 0.6)} {F(gh)}h-10z\"/>");
-            s.Close();
             // the flower box
             float by = WinBottom + 4, bh = 18;
             var flowers = new[] { "#ff6fa3", "#ffd24a", "#ffffff", "#b07cff", "#ff8a5c" };
