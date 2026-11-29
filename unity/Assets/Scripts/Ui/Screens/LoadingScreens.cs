@@ -5,7 +5,7 @@
 //                  vector (the glow, the rays, the dots carry on past the picture), breathing a little; a tip at the
 //                  bottom, a new one every 3 s.
 //   ShopLoading    going into the Shop: a storefront drawn from the game's own art (the wood front, a striped awning
-//                  under a gold SHOP sign, windows with the real chests and squishies on their shelves, a door with a
+//                  under a gold SHOP sign, windows with the real chests (Pet Shop, Fruit, Snack Shack) and squishies sitting on their shelves, a door with a
 //                  swinging OPEN sign and warm light, flower boxes, the pavement), twinkles on the glass, and a tip.
 //
 // Each piece is drawn once; the motion is only their transforms and opacities (OPTIMIZATION.md: nothing redrawn per
@@ -142,9 +142,20 @@ namespace SquishSquad.Ui.Screens
 
     public sealed class ShopLoading
     {
-        // what the windows show: the game's own chests (480 x 400) and squishies (Stack/art)
-        static readonly string[] Chests = { "forest-legendary", "bakery-epic", "ocean-rare", "pet-legendary", "fruit-epic", "sky-rare", "dream-legendary", "snack-epic" };
-        static readonly string[] Pals = { "mittens", "mochi", "boba", "peachy", "teddy", "kiwi", "bunbun", "octo", "cuppy", "berri" };
+        // what the windows show (the user, 2026-11-29): only Pet Shop's, Fruit's and Snack Shack's chests (480 x 400),
+        // every rarity, and squishies of those groups sitting (Resources/Shop/img/sit: the rig's 'sit' move, posed
+        // off Unity by tools/unity/loading-test/sit.mjs; 240 tall, these widths)
+        static readonly string[] Chests =
+        {
+            "pet-common", "fruit-rare", "snack-epic", "pet-legendary",
+            "fruit-common", "snack-rare", "pet-epic", "fruit-legendary",
+            "snack-common", "pet-rare", "fruit-epic", "snack-legendary",
+        };
+        static readonly (string key, float w)[] Sitters =
+        {
+            ("mittens", 240), ("peachy", 278), ("boba", 231), ("biscuit", 271), ("kiwi", 292),
+            ("frybo", 242), ("poppy", 293), ("berri", 272), ("scoop", 190),
+        };
         static readonly string[] Twinkles = { "Shop/img/twinkle-0", "Shop/img/twinkle-1", "Shop/img/twinkle-2" };
         public const string Shade = "#3a2210";
 
@@ -300,7 +311,7 @@ namespace SquishSquad.Ui.Screens
             return svg.Substring(a, b - a);
         }
 
-        // one window: a dark frame, the glass, two shelves of chests and squishies, the shine, a flower box under it
+        // one window: a dark frame, the glass, two shelves of chests and sitting squishies, the shine, a flower box
         static void Window(UiSvg s, float x, float w, int side)
         {
             float y = WinTop, h = WinBottom - WinTop, f = 9;
@@ -312,7 +323,7 @@ namespace SquishSquad.Ui.Screens
             float shelf1 = gy + gh * 0.5f, shelf2 = gy + gh - 4;
             int slots = Math.Max(2, (int)(gw / 64));
             float step = gw / slots;
-            int ci = side * 4, pi = side * 5;
+            int ci = side * slots, pi = side * slots;
             foreach (var (sy, row) in new[] { (shelf1, 0), (shelf2, 1) })
             {
                 for (int i = 0; i < slots; i++)
@@ -325,8 +336,9 @@ namespace SquishSquad.Ui.Screens
                     }
                     else
                     {
-                        float ih = Math.Min(gh * 0.42f, 50), iw = ih * 336 / 387;
-                        s.Image("Stack/art/" + Pals[pi++ % Pals.Length], cx - iw / 2, sy - ih, iw, ih, "xMidYMid meet");
+                        var (key, kw) = Sitters[pi++ % Sitters.Length];
+                        float ih = Math.Min(gh * 0.4f, 48), iw = ih * kw / 240;
+                        s.Image("Shop/img/sit/" + key, cx - iw / 2, sy - ih + 2, iw, ih, "xMidYMid meet");
                     }
                 }
                 s.Box(gx - 2, sy, gw + 4, 7, new BoxStyle { Background = "#9a5e2c", BorderColor = "#5b3418", BorderWidth = 1.5f, Radius = 2 });
