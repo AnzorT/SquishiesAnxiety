@@ -81,7 +81,7 @@ namespace SquishSquad.Ui.Screens
                 Submitting = true;
                 try
                 {
-                    fb.SetKeepSignedIn(Keep);
+                    fb.SetKeepSignedIn(true);   // (the box is the log in tab's only: a new account stays signed in)
                     string uid = await fb.Register(email, Password);
                     await fb.CreateUserProfile(uid, email, age, Nickname);
                     // the link that proves the address is real (the verify screen waits for it); a failed send can be

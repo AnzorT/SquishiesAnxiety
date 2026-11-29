@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Keyboard, LayoutAnimation, Platform, StyleSheet, Text, UIManager, View } from 'react-native';
+import { Animated, Easing, Keyboard, LayoutAnimation, Platform, StyleSheet, Text, UIManager, View } from 'react-native';
 import { loginWithEmail, registerWithEmail, sendVerification, setKeepSignedIn } from '../firebase/auth';
 import { SKIP_EMAIL_VERIFY } from '../webDebug';
 import { startSocial } from '../firebase/social';
@@ -63,6 +63,19 @@ export default function AuthScreen() {
   const [btnW, setBtnW] = useState(0);
 
   const isRegister = mode === 'register';
+  // "Keep me signed in" is the log in tab's only (2026-11-29, the user): to register it shrinks and fades away, its row
+  // left in place so nothing under it moves, and comes back with the switch's own springy pop. A new account always
+  // stays signed in.
+  const keepShow = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.timing(keepShow, isRegister
+      ? { toValue: 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }
+      : { toValue: 1, duration: 350, easing: Easing.bezier(0.3, 1.3, 0.5, 1), useNativeDriver: true }).start();
+  }, [isRegister, keepShow]);
+  const keepStyle = {
+    opacity: keepShow.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
+    transform: [{ scale: keepShow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+  };
   const buttonLabel = isRegister ? 'CREATE MY SQUAD' : 'LOG IN';
   const labelStyle = useFadeUp(buttonLabel);
 
@@ -111,7 +124,7 @@ export default function AuthScreen() {
       setError('');
       setSubmitting(true);
       try {
-        await setKeepSignedIn(keep);
+        await setKeepSignedIn(true);   // (the box is the log in tab's only: a new account stays signed in)
         const user = await registerWithEmail(trimmedEmail, password);
         await createUserProfile(user.uid, {
           email: trimmedEmail,
@@ -236,7 +249,9 @@ export default function AuthScreen() {
                     )}
                   </Btn>
                 </View>
-                <CheckRow on={keep} onToggle={() => setKeep((v) => !v)} label="Keep me signed in" />
+                <Animated.View style={keepStyle} pointerEvents={isRegister ? 'none' : 'auto'}>
+                  <CheckRow on={keep} onToggle={() => setKeep((v) => !v)} label="Keep me signed in" />
+                </Animated.View>
                 <OrRow error={error} />
                 <Socials height={z.social} onPick={startSocial} />
               </>

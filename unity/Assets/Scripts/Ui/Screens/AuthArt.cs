@@ -22,6 +22,7 @@ namespace SquishSquad.Ui.Screens
         public string Focus;            // "nick", "age", "email", "pass" or null
         public bool CaretOn = true;
         public double PillX;            // ModeSwitch's x: 0 log in, 1 register (overshoots on its bezier)
+        public double KeepShow = 1;     // "Keep me signed in": 1 shown (log in), 0 gone (register); overshoots coming back
         public double LabelT = 1;       // useFadeUp: 0..1
         public string Pressed;          // the button held down ("submit", "google", ...)
         public double DotsMs;           // the waiting dots' clock while submitting
@@ -290,8 +291,14 @@ namespace SquishSquad.Ui.Screens
             bool keepHeld = ui.Pressed == "keep";
             // (the box and its words shrink as one, about their middle)
             float kcx = (kb.X + kt.X + kt.W) / 2, kcy = (Math.Min(kb.Y, kt.Y) + Math.Max(kb.Y + kb.H, kt.Y + kt.H)) / 2;
-            Add("keep-box", KeepBox(m.Keep), kb, 1, Shrink(keepHeld, kb, kcx, kcy));
-            Add("keep-t", new UiSvg(kt.W, kt.H).Text("Keep me signed in", 0, 0, KeepStyle), kt, 1, Shrink(keepHeld, kt, kcx, kcy));
+            // (2026-11-29, the user: the log in tab's only) to register it shrinks and fades about its middle; its row stays
+            if (ui.KeepShow > 0.001)
+            {
+                double ks = 0.6 + 0.4 * ui.KeepShow;
+                float ko = (float)Math.Min(1, ui.KeepShow);
+                Add("keep-box", KeepBox(m.Keep), kb, ko, ScaleAbout(ks, kb, kcx, kcy) * Shrink(keepHeld, kb, kcx, kcy));
+                Add("keep-t", new UiSvg(kt.W, kt.H).Text("Keep me signed in", 0, 0, KeepStyle), kt, ko, ScaleAbout(ks, kt, kcx, kcy) * Shrink(keepHeld, kt, kcx, kcy));
+            }
             // OR, or the error in its place
             if (Has("error"))
             {
@@ -457,6 +464,14 @@ namespace SquishSquad.Ui.Screens
         // to 92 % about its middle (cx, cy: screen dp), as the menu's Level crest does: the extra transform for one of its
         // pieces drawn at `at` (Add puts a piece at its frame's snapped top-left)
         const double PRESS = 0.92;
+        /// <summary>A piece scaled by `k` about the point (cx, cy) dp (piece-local, as Shrink).</summary>
+        static Affine ScaleAbout(double k, Frame at, float cx, float cy)
+        {
+            if (k == 1) return Affine.Identity;
+            double lx = cx - Screens.Pieces.Snap(at.X), ly = cy - Screens.Pieces.Snap(at.Y);
+            return Affine.Translate(lx, ly) * Affine.ScaleBy(k, k) * Affine.Translate(-lx, -ly);
+        }
+
         static Affine Shrink(bool held, Frame at, float cx, float cy)
         {
             if (!held) return Affine.Identity;
@@ -473,7 +488,7 @@ namespace SquishSquad.Ui.Screens
             if (In("tab-login")) return "tab-login";
             if (In("tab-register")) return "tab-register";
             if (In("submit-ring")) return "submit";
-            if (In("keep", 6)) return "keep";
+            if (ui.KeepShow > 0.5 && In("keep", 6)) return "keep";
             foreach (var (id, _, _) in Socials) if (In("s-" + id)) return id;
             return null;
         }
