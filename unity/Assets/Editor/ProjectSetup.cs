@@ -52,6 +52,11 @@ namespace SquishSquad.EditorTools
             // the CPU / GPU frame times PerfLog's "[Perf]" line reports (App/PerfLog.cs)
             if (!PlayerSettings.enableFrameTimingStats) PlayerSettings.enableFrameTimingStats = true;
 
+            // (2026-11-29) no "Made with Unity" screen at launch: the app opens straight on its own splash (App/SplashView),
+            // as the React Native app does. Unity 6 lets every plan, Personal included, turn it off.
+            if (PlayerSettings.SplashScreen.show) PlayerSettings.SplashScreen.show = false;
+            if (PlayerSettings.SplashScreen.showUnityLogo) PlayerSettings.SplashScreen.showUnityLogo = false;
+
             // the menu reads touches through UnityEngine.Input (the Input Manager); takes effect after an editor restart
             SetProjectSetting("activeInputHandler", 0);
 
