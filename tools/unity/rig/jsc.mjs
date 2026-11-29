@@ -1311,6 +1311,8 @@ const NATIVE = {
   'dom-shim.js': { serialize: 'Dom.SerializeFn' },
   // 2026-11-27 (the A15's rig profile): the convex hull of a part's points, ~3 ms of a 15 ms step through the JS sort
   'rive-rig.js': { hull: 'Natives.HullFn' },
+  // 2026-11-28 (a snack's mount, PC profile): its outline's point-in-polygon and distance, ~6,000 calls a mount
+  'snack-3d.js': { inside: 'Natives.InsideFn', segDist: 'Natives.SegDistFn' },
 };
 
 // Number helpers one script hands another as values (rive-rig.js passes rive-generic.js its own: `build(I, svg, key,

@@ -24,8 +24,11 @@ namespace SquishSquad.Menu
             UiFont.ReadJson ??= n => Resources.Load<TextAsset>("Fonts/" + n)?.text;
             UiFont.ParseJson ??= j => JsonUtility.FromJson<UiFontData>(j);
             // only the creatures that are out (config/roster, Screens/RosterConfig), as the app's page shows them
-            var l = LevelPassPage.Roster?.Only(c => SquishSquad.Screens.RosterConfig.IdOut(c.id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            return l == null ? null : new CharactersPage(l, parent, w, h, nowMs, order);
+            CharactersLayout l;
+            using (SquishSquad.App.PerfLog.Span("chars: roster"))
+                l = LevelPassPage.Roster?.Only(c => SquishSquad.Screens.RosterConfig.IdOut(c.id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            using (SquishSquad.App.PerfLog.Span("chars: page made"))
+                return l == null ? null : new CharactersPage(l, parent, w, h, nowMs, order);
         }
 
         CharactersPage(CharactersLayout l, Transform parent, float w, float h, float nowMs, int order)
@@ -52,6 +55,7 @@ namespace SquishSquad.Menu
         }
 
         readonly Queue<string> _warm;
+        int _frames;
 
         public void Tick(float nowMs)
         {
@@ -63,15 +67,25 @@ namespace SquishSquad.Menu
                 var (owned, inUse) = CharactersPageLink.Squad(_m.L.roster, _m.L.demo, pl);
                 _m.SetOwned(owned, inUse);
             }
+            // (while the loading screen covers the page: the live creature mounted from its second frame, and the page's
+            // pictures decoded a few a frame, not all in its first, the row's cards warmed with what's left; the loading
+            // screen's own at once. Its first frame was ~370 ms on the A15: 300 decoding pictures, 57 mounting the rig;
+            // 2026-11-28)
+            bool covered = _m.LoaderOpacity(nowMs) >= 1;
+            using (SquishSquad.App.PerfLog.Span("chars: live"))
+                if (_frames++ > 0 || !covered) TickLive(nowMs);
+            _view.DecodeBudget = covered ? 4 : -1;
+            using (SquishSquad.App.PerfLog.Span("chars: show"))
+                _view.Show(_m.Draw(nowMs));
             // a few pictures a frame, before they're scrolled to
-            for (int i = 0; i < 3 && _warm.Count > 0; i++)
-            {
-                var k = _warm.Dequeue();
-                var set = Array.Find(_m.L.cards, x => x.key == k);
-                if (set != null) { _view.Picture(_m.Owns(k) ? set.card.res : set.locked.res); }
-            }
-            TickLive(nowMs);
-            _view.Show(_m.Draw(nowMs));
+            using (SquishSquad.App.PerfLog.Span("chars: cards warmed"))
+                for (int i = 0; i < 3 && _warm.Count > 0 && _view.DecodeBudget != 0; i++)
+                {
+                    var k = _warm.Dequeue();
+                    var set = Array.Find(_m.L.cards, x => x.key == k);
+                    if (set != null) { _view.Picture(_m.Owns(k) ? set.card.res : set.locked.res); }
+                }
+            _view.DecodeBudget = -1;
         }
 
         // ---- the creature on the platform, live (menu.js showRig: the app mounts its rig there, a new one for each
@@ -145,7 +159,9 @@ namespace SquishSquad.Menu
             _liveKey = key;
             _m.LiveKey = null;
             if (key == null) return;
-            var rig = NativeRig.Create(key);
+            NativeRig rig;
+            using (SquishSquad.App.PerfLog.Span("chars: rig mounted"))
+                rig = NativeRig.Create(key);
             if (rig == null) return;   // (the rig can't run: the still, as before)
             double pu = _m.G.Pu; var b = _m.RigBox;
             _live = CreatureView.Create(_parent, rig, new Rect((float)(b[0] * pu), (float)(b[1] * pu), (float)(b[2] * pu), (float)(b[3] * pu)), _order + 1);

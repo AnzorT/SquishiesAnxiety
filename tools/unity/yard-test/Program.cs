@@ -1,4 +1,4 @@
-﻿// The yard games off Unity (Games/Yard/YardJs.cs on the compiled realm, tools/unity/rig/jsc.mjs):
+// The yard games off Unity (Games/Yard/YardJs.cs on the compiled realm, tools/unity/rig/jsc.mjs):
 //   dotnet run -c Release --project tools/unity/yard-test -- smoke [game] [ms]      a game opened, played `ms`, what Unity
 //                                                                                   reads back printed
 //   dotnet run -c Release --project tools/unity/yard-test -- shots <capture dir>    (capture.mjs's states) drawn as Unity
@@ -38,7 +38,27 @@ static partial class Program
     }
 
     // on the rig thread, as Unity calls the realm (Creatures/Js/RigThread: the compiled functions' frames need its stack)
-    static int Main(string[] args) => SquishSquad.Creatures.Js.RigThread.Run(() => MainHere(args));
+    static int Main(string[] args)
+    {
+        if (args.Length > 0 && args[0] == "bootheap") return BootHeap();
+        if (args.Length > 0 && args[0] == "time2") return Time2(args.Length > 1 ? args[1] : "hoop");
+        return SquishSquad.Creatures.Js.RigThread.Run(() => MainHere(args));
+    }
+    // as on the phone: this thread is Unity's main one, the realm on the rig thread (YardJs hands its calls over)
+    static int Time2(string game)
+    {
+        if (!SquishSquad.Creatures.Js.RigThread.Run(() => Boot())) return 2;
+        if (!YardJs.Open(game, "mittens")) return 1;
+        SquishSquad.Creatures.Js.RigThread.Run(() => { for (int i = 0; i < 60; i++) RigHost.Frame(16); });
+        YardJs.Click("play");
+        SquishSquad.Creatures.Js.RigThread.Run(() => { for (int i = 0; i < 120; i++) RigHost.Frame(16); });
+        void T(string what, Action a) { a(); var sw = Stopwatch.StartNew(); for (int i = 0; i < 200; i++) a(); Console.WriteLine($"  {what}: {sw.Elapsed.TotalMilliseconds / 200:0.000} ms"); }
+        T("ui from the main thread", () => YardJs.Ui());
+        T("ui JS call only", () => YardJs.UiJson());
+        T("sfx + closed", () => { YardJs.Sfx(); var c = YardJs.Closed; });
+        T("layers' markup", () => { foreach (var el in YardJs.Stage()) if (YardJs.Tag(el) == "svg") YardJs.Markup(el); });
+        return 0;
+    }
 
     static int MainHere(string[] args)
     {
@@ -48,10 +68,71 @@ static partial class Program
         {
             "smoke" => Smoke(args.Length > 1 ? args[1] : "hoop", args.Length > 2 ? double.Parse(args[2]) : 2000),
             "shots" => Shots(args[1], args.Length > 2 ? args[2] : "hoop"),
+            "time" => Time(args.Length > 1 ? args[1] : "hoop"),
+            "layerdiff" => LayerDiff(args.Length > 1 ? args[1] : "slide"),
+            "defs" => DefsCheck(args.Length > 1 ? args[1] : "hoop"),
+            "kids" => Kids(args.Length > 1 ? args[1] : "slide"),
+            "openparts" => OpenParts(args.Length > 1 ? args[1] : "soccer", args.Length > 2 ? int.Parse(args[2]) : 4),
+            "open" => OpenTime(args.Length > 1 ? args[1..] : new[] { "hoop", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
+            "rafprof" => RafProf(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
+            "crshapes" => CrShapes(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 2.6),
+            "heap" => Heap(args.Length > 1 ? args[1] : "pong"),
+            "alloc" => AllocProf(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
+            "jsprof" => JsProfMode(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
+            "mount" => MountTime(args.Length > 1 ? args[1..] : new[] { "mittens", "poppy", "bao" }),
             _ => 1,
         };
         foreach (var e in HostErrors) Console.Error.WriteLine("[host error] " + e);
         return rc;
+    }
+
+    // `time [game]`: what Unity's per-frame calls cost (YardScreen.DrawGame): the ui state (the JS call and the parse),
+    // the stage's layers' markup, the creatures' boxes; 200 rounds each, in play
+    static int Time(string game)
+    {
+        if (!YardJs.Open(game, "mittens")) { Console.Error.WriteLine("no game " + game); return 1; }
+        for (int i = 0; i < 60; i++) RigHost.Frame(16);
+        YardJs.Click("play");
+        for (int i = 0; i < 120; i++) RigHost.Frame(16);
+        void T(string what, Action a) { a(); var sw = Stopwatch.StartNew(); for (int i = 0; i < 200; i++) a(); Console.WriteLine($"  {what}: {sw.Elapsed.TotalMilliseconds / 200:0.000} ms"); }
+        T("ui (JS call + parse)", () => YardJs.Ui());
+        T("ui JS call only", () => YardJs.UiJson());
+        T("stage", () => YardJs.Stage());
+        T("layers' markup", () => { foreach (var el in YardJs.Stage()) if (YardJs.Tag(el) == "svg") YardJs.Markup(el); });
+        T("one frame", () => RigHost.Frame(16));
+        foreach (var el in YardJs.Stage())
+            if (YardJs.Has(el, "yg-crl")) foreach (var h in YardJs.Children(el))
+            {
+                var I = Rt.Get(h, "__I"); if (I.IsNullish) { Console.WriteLine("  creature: no instance"); continue; }
+                var cur = Rt.Get(I, "cur"); string nm = cur.IsNullish ? "-" : Rt.ToStr(Rt.Get(cur, "name"));
+                var ext = Rt.Get(I, "ext"); string ex = ""; if (ext.O is JsObject eo) foreach (var k in eo.OwnKeys(true)) { var v = eo.Get(k, ext); if (Rt.Truthy(v)) ex += k + "=" + Rt.ToStr(v) + " "; }
+                Console.WriteLine($"  creature: cur {nm}, prev {(Rt.Truthy(Rt.Get(I, "prev")) ? "yes" : "no")}, press {Rt.Truthy(Rt.Get(I, "press"))}, down {Rt.Truthy(Rt.Get(I, "down"))}, ext [{ex}], hold {Rt.Truthy(Rt.Get(I, "sqHold"))}");
+            }
+        T("stage + one frame (turns on)", () => { YardJs.Stage(); RigHost.Frame(16); });
+        Rt.GSet("__yardTurns", (V)false);
+        T("stage + one frame (turns off)", () => { YardJs.Stage(); RigHost.Frame(16); });
+        return 0;
+    }
+
+    // `layerdiff [game]`: in play, each SVG layer's markup two frames apart: how much of it changed (where Unity redraws it)
+    static int LayerDiff(string game)
+    {
+        if (!YardJs.Open(game, "mittens")) return 1;
+        for (int i = 0; i < 60; i++) RigHost.Frame(16);
+        YardJs.Click("play");
+        for (int i = 0; i < 150; i++) RigHost.Frame(16);
+        string[] Snap() { var o = new List<string>(); foreach (var el in YardJs.Stage()) if (YardJs.Tag(el) == "svg") o.Add(YardJs.Markup(el)); return o.ToArray(); }
+        var a = Snap(); RigHost.Frame(16); var b = Snap();
+        for (int i = 0; i < Math.Min(a.Length, b.Length); i++)
+        {
+            if (a[i] == b[i]) { Console.WriteLine($"  layer {i}: {a[i].Length} chars, same"); continue; }
+            var ta = System.Text.RegularExpressions.Regex.Split(a[i], "(?=<)"); var tb = System.Text.RegularExpressions.Regex.Split(b[i], "(?=<)");
+            int diff = 0; var ex = new List<string>();
+            for (int k = 0; k < Math.Min(ta.Length, tb.Length); k++) if (ta[k] != tb[k]) { diff++; if (ex.Count < 4) ex.Add(ta[k].Substring(0, Math.Min(140, ta[k].Length)) + "  ->  " + tb[k].Substring(0, Math.Min(140, tb[k].Length))); }
+            Console.WriteLine($"  layer {i}: {a[i].Length} chars, {ta.Length} tags, {diff} tags differ{(ta.Length != tb.Length ? $" (count {ta.Length} -> {tb.Length})" : "")}");
+            foreach (var e in ex) Console.WriteLine("      " + e);
+        }
+        return 0;
     }
 
     static int Smoke(string game, double ms)

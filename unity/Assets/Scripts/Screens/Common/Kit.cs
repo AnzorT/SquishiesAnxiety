@@ -411,7 +411,11 @@ namespace SquishSquad.Screens
 
         /// <summary>Pieces laid out in the Stage's units, as they land on the screen: each drawn at the screen's scale (a
         /// group scaled by k in a box k times its size), its transform's moves scaled by k.</summary>
-        public static List<ScreenPiece> Staged(List<ScreenPiece> pieces, float k)
+        public static List<ScreenPiece> Staged(List<ScreenPiece> pieces, float k) => Staged(pieces, k, null);
+
+        /// <summary>Staged, with each piece's scaled markup kept in `cache` by its id and made again only when its
+        /// markup changes (a screen whose pieces mostly stay the same: no string work per frame for them).</summary>
+        public static List<ScreenPiece> Staged(List<ScreenPiece> pieces, float k, Dictionary<string, (string src, string svg)> cache)
         {
             if (k == 1) return pieces;
             var sk = Affine.ScaleBy(k, k);
@@ -421,9 +425,15 @@ namespace SquishSquad.Screens
                 p.Transform = sk * p.Transform * si;
                 if (p.Slot) { p.W *= k; p.H *= k; continue; }
                 if (string.IsNullOrEmpty(p.Svg)) continue;
-                int a = p.Svg.IndexOf('>') + 1, b = p.Svg.LastIndexOf("</svg>", StringComparison.Ordinal);
                 float w = p.W * k, h = p.H * k;
-                p.Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" overflow=\"visible\"><g transform=\"scale({F(k)})\">{p.Svg.Substring(a, b - a)}</g></svg>";
+                if (cache != null && cache.TryGetValue(p.Id, out var c) && (ReferenceEquals(c.src, p.Svg) || c.src == p.Svg)) p.Svg = c.svg;
+                else
+                {
+                    int a = p.Svg.IndexOf('>') + 1, b = p.Svg.LastIndexOf("</svg>", StringComparison.Ordinal);
+                    var src = p.Svg;
+                    p.Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" overflow=\"visible\"><g transform=\"scale({F(k)})\">{p.Svg.Substring(a, b - a)}</g></svg>";
+                    if (cache != null) cache[p.Id] = (src, p.Svg);
+                }
                 p.W = w; p.H = h; p.Margin *= k;
             }
             return pieces;

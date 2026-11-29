@@ -1,0 +1,15 @@
+# MY HOUSE's Dance Room only: the house, the map, the Dance Room (the A15's taps, as house.txt)
+start
+wait 18
+tap 2197 82
+wait 6
+step house open=7
+tap 216 82
+wait 11
+step map open=3
+tap 165 100
+wait 5
+step dance open=4
+tap 1080 174
+wait 9
+shot dance

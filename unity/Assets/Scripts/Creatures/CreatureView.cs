@@ -270,6 +270,8 @@ namespace SquishSquad.Creatures
             if (!SquishSquad.App.PerfLab.Creatures) { if (_mr != null) _mr.enabled = false; return; }
             // (a rig stage's squishy that didn't draw since: the picture stays)
             if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn) return;
+            // (a long call on the rig's thread, a game's first cast: the picture stays till it's done, RigThread.PostLong)
+            if (Js.RigThread.Busy && !_hasPre && !_shapes.Out && (TreePath || _rig is NativeRig)) return;
             try
             {
                 int pad = _pad, top = _padTop;
@@ -287,6 +289,7 @@ namespace SquishSquad.Creatures
                     scene = _shapes.Wait();
                     SquishSquad.App.PerfLog.Add("creature shapes wait", t1);
                     SquishSquad.App.PerfLog.AddMs("creature shapes (workers)", _shapes.Ms);
+                    SquishSquad.App.PerfLog.AddMs("creature shapes cpu (workers)", _shapes.CpuMs);
                     long t2 = SquishSquad.App.PerfLog.Mark();
                     _renderer.Render(scene, _rt);
                     _pool.Recycle();

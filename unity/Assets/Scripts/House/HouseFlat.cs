@@ -98,8 +98,10 @@ namespace SquishSquad.House
             s.X0 = Math.Max(0, Math.Floor(x0)); s.Y0 = Math.Max(0, Math.Floor(y0)); s.X1 = Math.Min(pw, Math.Ceiling(x1)); s.Y1 = Math.Min(ph, Math.Ceiling(y1));
         }
 
-        sealed class Mip { public int W, H; public float[] Px; }
-        static List<Mip> Pyramid(int w, int h, float[] rgba)
+        /// <summary>A mip level of a tile (premultiplied RGBA 0..1, rows from the top).</summary>
+        public sealed class Mip { public int W, H; public float[] Px; }
+        /// <summary>A tile's mip levels down to 1 x 1, premultiplied (the GPU version, Resources/VectorShaders/HouseFlat.shader, reads the same).</summary>
+        public static List<Mip> Pyramid(int w, int h, float[] rgba)
         {
             // premultiplied, so a level's average of a transparent edge doesn't darken
             var p0 = new float[rgba.Length]; for (int i = 0; i < rgba.Length; i += 4) { float al = rgba[i + 3]; p0[i] = rgba[i] * al; p0[i + 1] = rgba[i + 1] * al; p0[i + 2] = rgba[i + 2] * al; p0[i + 3] = al; }
@@ -131,7 +133,7 @@ namespace SquishSquad.House
             }
         }
 
-        static (float r, float g, float b) Hex(string c)
+        public static (float r, float g, float b) Hex(string c)
         {
             c = (c ?? "#000").Trim();
             if (c.StartsWith("#") && c.Length == 7) return (int.Parse(c.Substring(1, 2), NumberStyles.HexNumber) / 255f, int.Parse(c.Substring(3, 2), NumberStyles.HexNumber) / 255f, int.Parse(c.Substring(5, 2), NumberStyles.HexNumber) / 255f);

@@ -58,7 +58,10 @@ namespace SquishSquad.House.View
             }
             if (stale)
             {
-                var s = draw(); p.SetSvg(s.Markup, s.W, s.H, 18); _drawn[id] = key;
+                long pd = SquishSquad.App.PerfLog.Mark();
+                var s = draw();
+                SquishSquad.App.PerfLog.Add("shop: piece markup", pd);
+                p.SetSvg(s.Markup, s.W, s.H, 18); _drawn[id] = key;
                 if (card != null) { _cardDrawn = true; if (!_cardOf.TryGetValue(id, out var was) || was != card || !p.Visible) _inAt[id] = _now; _cardOf[id] = card; }
             }
             p.Visible = true; p.Order = order; p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); _used.Add(id);
@@ -111,7 +114,14 @@ namespace SquishSquad.House.View
         static int _picN;
         string PicInBox(string rowId, double x, double y, double w, double h, string par)
         {
+            long perf = SquishSquad.App.PerfLog.Mark();
+            try { return PicInBoxHere(rowId, x, y, w, h, par); } finally { SquishSquad.App.PerfLog.Add("shop: card picture markup", perf); }
+        }
+        string PicInBoxHere(string rowId, double x, double y, double w, double h, string par)
+        {
+            long pv = SquishSquad.App.PerfLog.Mark();
             var S = _sim.S; var v = S.D.Variants.Obj(rowId + "|||-30") ?? HouseDraw.Variant(rowId, null, "", null, S.Cur);
+            SquishSquad.App.PerfLog.Add("shop: card variant", pv);
             var name = v?.Str("whole"); var svg = string.IsNullOrEmpty(name) ? null : Pic?.Invoke(name);
             if (svg == null) return "";
             svg = new RoomCompose().InlineImages(svg, 0);

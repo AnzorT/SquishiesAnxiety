@@ -54,6 +54,15 @@ namespace SquishSquad.Vector
             }
         }
 
+        /// <summary>The lattice (514 indices) as floats, for the GPU version (Resources/VectorShaders/VectorNoise.shader).</summary>
+        public float[] LatticeTable() { var o = new float[BSize + BSize + 2]; for (int i = 0; i < o.Length; i++) o[i] = _lattice[i]; return o; }
+        /// <summary>The gradients as 4 rows (a channel each) of 514 (x, y) pairs, for the GPU version.</summary>
+        public float[] GradientTable()
+        {
+            int n = BSize + BSize + 2; var o = new float[4 * n * 2];
+            for (int k = 0; k < 4; k++) for (int i = 0; i < n; i++) { o[(k * n + i) * 2] = (float)_gradient[k, i, 0]; o[(k * n + i) * 2 + 1] = (float)_gradient[k, i, 1]; }
+            return o;
+        }
         static double SCurve(double t) => t * t * (3.0 - 2.0 * t);
         static double Lerp(double t, double a, double b) => a + t * (b - a);
 

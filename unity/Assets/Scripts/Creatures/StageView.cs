@@ -25,6 +25,8 @@ namespace SquishSquad.Creatures
         readonly Dictionary<string, One> _ones = new Dictionary<string, One>();
         readonly HashSet<string> _seen = new HashSet<string>();
         readonly List<(double z, int dom, One one, RigStage.Item it, bool shadow)> _draw = new List<(double, int, One, RigStage.Item, bool)>();
+        List<RigStage.Item> _lastItems = new List<RigStage.Item>();
+        (double left, double right)? _lastClip;
 
         /// <summary>`rigShadow`: the page's CSS on the rig's own floor shadow (0: hidden, as sort.html and hop.html do: they
         /// draw their own, .sh).</summary>
@@ -40,9 +42,13 @@ namespace SquishSquad.Creatures
         public int Draw(Affine area, int order, bool visible = true)
         {
             List<RigStage.Item> items; (double left, double right)? clip;
-            if (visible) (items, clip) = _stage.ReadWithClip();
-            else { items = new List<RigStage.Item>(); clip = null; }
-            Watch(items);
+            // (a long call on the rig's thread, a cast: the page as it was last read, nothing redrawn, RigThread.PostLong)
+            bool busy = RigThread.Busy;
+            if (!visible) { items = new List<RigStage.Item>(); clip = null; }
+            else if (busy) { items = _lastItems; clip = _lastClip; }
+            else (items, clip) = _stage.ReadWithClip();
+            _lastItems = items; _lastClip = clip;
+            if (!busy) Watch(items);
             double cl = double.NegativeInfinity, cr = double.PositiveInfinity;
             if (clip != null) { cl = area.Apply(new Vec2(clip.Value.left, 0)).X; cr = area.Apply(new Vec2(clip.Value.right, 0)).X; }
             _seen.Clear(); _draw.Clear();
@@ -90,9 +96,9 @@ namespace SquishSquad.Creatures
                 // may do it after the rig's tick in the same step). An idling squishy ticks every other step (stage-host.js:
                 // the idle ones take turns), so it's drawn every other frame, its picture kept between; a move, every frame
                 // (2026-11-27: Squish Hop ran at 35-40 fps on the A15, two of its three squishies only standing)
-                one.Rig.Dirty = it.Drew || (one.DrewLast && !it.HeldLast);
-                one.Rig.DirtyNext = !it.HeldNext;   // (its next frame read ahead only if the next step ticks it)
-                one.DrewLast = it.Drew;
+                one.Rig.Dirty = !busy && (it.Drew || (one.DrewLast && !it.HeldLast));
+                one.Rig.DirtyNext = !busy && !it.HeldNext;   // (its next frame read ahead only if the next step ticks it)
+                if (!busy) one.DrewLast = it.Drew;
                 one.V.SetOpacity((float)it.Opacity);
                 one.V.Order = order++;
                 one.V.Place(area * it.Box * Affine.ScaleBy(100.0 / one.Size, 100.0 / one.Size), k, cl, cr);

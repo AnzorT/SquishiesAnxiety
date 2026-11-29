@@ -37,7 +37,9 @@ namespace SquishSquad.Games.Squish
         public Action OnExit;
 
         // the squish screen's settings (App.js keeps them for the session, not on the profile)
-        public static bool SquishSoundOn = true, CoinSoundOn = true, ReleaseSoundOn = true, VibrationOn = true, ShowFps;
+        public static bool SquishSoundOn = true, CoinSoundOn = true, ReleaseSoundOn = true, VibrationOn = true;
+        /// <summary>The settings card's FPS switch: the app's FPS counter (App/FpsCounter, the same as Settings').</summary>
+        public static bool ShowFps { get => SquishSquad.App.FpsCounter.On; set => SquishSquad.App.FpsCounter.On = value; }
         public static int PokeStrength = 3;
         public static bool PokeOutward;
 
@@ -54,6 +56,7 @@ namespace SquishSquad.Games.Squish
         SquishLayout _L;
         string _creatureId;
         SquishSounds _snd;      // the creature's squish loop, the coin ding, the release pop (SquishScreen.js)
+        IEnumerator<bool> _build;   // the HUD's steps still to draw (BuildHud), null once it's all up
         SquishLoading _load;    // the loading beat over the screen while it opens (null once it has faded)
         SquishSquad.App.ScreenHost _loadHost;
         SquishHaptics _hap;
@@ -98,7 +101,7 @@ namespace SquishSquad.Games.Squish
             return s;
         }
 
-        void Start() => Init(Time.unscaledTimeAsDouble * 1000);
+        void Start() { using (SquishSquad.App.PerfLog.Span("open: Squish Time start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
         static string Text(string path) => Resources.Load<TextAsset>(path)?.text ?? throw new InvalidOperationException("Resources/" + path + " is missing: run node tools/unity/export-squish.mjs");
 
@@ -107,6 +110,7 @@ namespace SquishSquad.Games.Squish
         {
             if (_started) return;
             _started = true;
+            SquishStage.Probe();   // (its GPU read-back while little is queued: before the HUD's pictures)
             UiFont.ReadJson ??= name => Resources.Load<TextAsset>("Fonts/" + name)?.text;
             UiFont.ParseJson ??= json => JsonUtility.FromJson<UiFontData>(json);
             SquishHudArt.Xml = n => Text("Squish/hud/" + n);
@@ -116,22 +120,28 @@ namespace SquishSquad.Games.Squish
             _w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp;
             _h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
             _L = new SquishLayout(_w, _h, (IDictionary<string, object>)Json.Parse(Text("Squish/hud")));
+            long lap = SquishSquad.App.PerfLog.Mark();
 
             // the creature: its card data, its growth stage, its atlas
             var data = (IDictionary<string, object>)Json.Parse(Text("Squish/squish"));
             var roster = ((IList<object>)data["roster"]).Cast<IDictionary<string, object>>().ToList();
             var me = roster.FirstOrDefault(c => (string)c["key"] == _key);
             _creatureId = me != null ? (string)me["id"] : "1";
+            SquishSquad.App.PerfLog.Add("squish: card data", lap); lap = SquishSquad.App.PerfLog.Mark();
             _snd = SquishSounds.Open(_creatureId, me != null && me.TryGetValue("audio", out var au) ? au as string : null);
+            SquishSquad.App.PerfLog.Add("squish: sounds", lap); lap = SquishSquad.App.PerfLog.Mark();
             if (UnityAudio.Instance != null) _hap = new SquishHaptics(UnityAudio.Instance.Timers);
             var moves = SquishCard.ParseMoves((IDictionary<string, object>)data["moves"]);
             int stage = SquishRules.StageOf(_profile, _creatureId);
             var atlas = LoadAtlas(_key) ?? LoadCached(_creatureId);
+            SquishSquad.App.PerfLog.Add("squish: card picture", lap); lap = SquishSquad.App.PerfLog.Mark();
             bool fetch = atlas == null;   // not shipped (the app's six are): its card from Storage, as the app's card.url
             atlas ??= LoadAtlas("mittens");
+            SquishSquad.App.PerfLog.Add("squish: stand-in card picture", lap); lap = SquishSquad.App.PerfLog.Mark();
             var crownBytes = Resources.Load<TextAsset>("Squish/crown.png");
             Texture2D crown = null;
             if (crownBytes != null) { crown = new Texture2D(2, 2, TextureFormat.RGBA32, true, true); crown.LoadImage(crownBytes.bytes); crown.wrapMode = TextureWrapMode.Clamp; }
+            SquishSquad.App.PerfLog.Add("squish: crown", lap); lap = SquishSquad.App.PerfLog.Mark();
             _toy = SquishToy.MakeCard(moves.TryGetValue(_creatureId, out var cd) ? cd : null, stage, UnityEngine.Random.value * 10000, UnityEngine.Random.value * 10);
             _toy.Random = () => UnityEngine.Random.value;
             _toy.SetPoke(SquishRules.PokeStrengthScales[Mathf.Clamp(PokeStrength, 1, 5) - 1], PokeOutward);
@@ -140,12 +150,18 @@ namespace SquishSquad.Games.Squish
             _showHints = _showSetHint = true;
             _setHintGone = false;
 
-            BuildHud(atlas, crown);
+            SquishSquad.App.PerfLog.Add("squish: toy", lap); lap = SquishSquad.App.PerfLog.Mark();
+            _stage = new SquishStage(transform, atlas, crown, -50);
+            _build = BuildHud(atlas, crown).GetEnumerator();
+            if (!SquishSquad.App.PerfLab.StagedOpen) BuildSome(true);
+            SquishSquad.App.PerfLog.Add("squish: hud", lap); lap = SquishSquad.App.PerfLog.Mark();
             // the loading beat: quick when the card is here, the dots while it's fetched
             _load = new SquishLoading(_key, _w, _h, !fetch, nowMs) { OnReady = () => Snd.Play("ready") };
             _loadHost = new SquishSquad.App.ScreenHost(transform, "Loading") { BaseOrder = 400 };
             if (fetch) FetchCard(_creatureId);
+            SquishSquad.App.PerfLog.Add("squish: loading", lap); lap = SquishSquad.App.PerfLog.Mark();
             Advance(nowMs);
+            SquishSquad.App.PerfLog.Add("squish: first advance", lap);
         }
 
         static Texture2D LoadAtlas(string key)
@@ -221,17 +237,25 @@ namespace SquishSquad.Games.Squish
         string X(string name) => Text("Squish/hud/" + name);
         HudBox A(string name) => _L.A15[name];
 
-        void BuildHud(Texture2D atlas, Texture2D crown)
+        // the HUD, a step per picture (Advance draws a few a frame behind the loading beat, which covers the screen until
+        // it fades: PerfLab stagedopen); its loops start first, as when it was built in one go
+        IEnumerable<bool> BuildHud(Texture2D atlas, Texture2D crown)
         {
+            // the loops (useLoopAnim: 0 -> 1 -> 0, inOut(ease), forever)
+            _squishAnim = Loop(1700); _rotateAnim = Loop(1700); _touchAnim = Loop(1700);
+            _bobAnim = Loop(650); _pulseAnim = Loop(900);
+            _hintOpacity = new AnimatedValue(1);
+            _setHintOpacity = new AnimatedValue(1);
+            _wheel = new AnimatedValue(0);
+            _punT = new AnimatedValue(0);
             // the sky (SkyBackground), stretched to the screen
-            _sky = Piece("sky", -100, SquishSky.Svg(_w, _h), new HudBox(0, 0, _w, _h), 0);
-            _stage = new SquishStage(transform, atlas, crown, -50);
+            _sky = Piece("sky", -100, SquishSky.Svg(_w, _h), new HudBox(0, 0, _w, _h), 0); yield return true;
             // the stage's hints (the hands with their pulsing rings, the captions)
             for (int i = 0; i < 2; i++)
             {
-                _hands[i] = Piece("hand", -40, X("hand-" + (i + 1)), _L.HintHands[i]);
-                _rings[i] = Piece("touch ring", -39, SquishHudArt.Ring(26, 2.5f, "#ff6fbd"), new HudBox(0, 0, 26, 26));
-                _labels[i] = Piece("hint", -40, X("hint-" + (i + 1)), _L.HintLabels[i], 10);
+                _hands[i] = Piece("hand", -40, X("hand-" + (i + 1)), _L.HintHands[i]); yield return true;
+                _rings[i] = Piece("touch ring", -39, SquishHudArt.Ring(26, 2.5f, "#ff6fbd"), new HudBox(0, 0, 26, 26)); yield return true;
+                _labels[i] = Piece("hint", -40, X("hint-" + (i + 1)), _L.HintLabels[i], 10); yield return true;
             }
             // the touch ripples and the floating coins (pooled, as StageEffects)
             for (int i = 0; i < 3; i++)
@@ -240,39 +264,31 @@ namespace SquishSquad.Games.Squish
                 r.Opacity = 0; _ripples.Add(r); _rippleT[i] = new AnimatedValue(1);
                 var c = Piece("coin", -20, X("float-coin"), new HudBox(0, 0, 30, 30), 14);
                 c.Opacity = 0; _coins.Add(c); _coinT[i] = new AnimatedValue(1);
-                var st = UiPiece.Create(transform, "+N", -20); st.Opacity = 0; _stickers.Add(st);
+                var st = UiPiece.Create(transform, "+N", -20); st.Opacity = 0; _stickers.Add(st); yield return true;
             }
             // the top left, the gear, its hint, the boosts' panel
-            _back = Piece("back", 10, X("back"), _L.Back);
+            _back = Piece("back", 10, X("back"), _L.Back); yield return true;
             _pill = UiPiece.Create(transform, "earned", 10);
-            SetPill(0);
-            _gear = Piece("gear", 10, X("gear"), _L.Gear);
-            _gearGlyph = Piece("gear glyph", 11, X("gear-glyph"), _L.GearGlyph);
-            _halo = Piece("gear halo", 12, SquishHudArt.Ring(52, 3, "#ff8a3d"), _L.GearHalo);
-            _setHand = Piece("settings hand", 12, X("hand-0"), _L.SettingsHand);
-            _setHint = Piece("settings hint", 12, X("hint-0"), _L.SettingsHint, 10);
-            _boosts = Piece("boosts", 10, X("boosts"), _L.Boosts, 14);
+            SetPill(0); yield return true;
+            _gear = Piece("gear", 10, X("gear"), _L.Gear); yield return true;
+            _gearGlyph = Piece("gear glyph", 11, X("gear-glyph"), _L.GearGlyph); yield return true;
+            _halo = Piece("gear halo", 12, SquishHudArt.Ring(52, 3, "#ff8a3d"), _L.GearHalo); yield return true;
+            _setHand = Piece("settings hand", 12, X("hand-0"), _L.SettingsHand); yield return true;
+            _setHint = Piece("settings hint", 12, X("hint-0"), _L.SettingsHint, 10); yield return true;
+            _boosts = Piece("boosts", 10, X("boosts"), _L.Boosts, 14); yield return true;
             // the settings card (hidden) with its switches and choices
-            _setCard = Piece("settings", 100, X("settings"), _L.Settings, 24);
+            _setCard = Piece("settings", 100, X("settings"), _L.Settings, 24); yield return true;
             for (int i = 0; i < 5; i++) _toggles[i] = UiPiece.Create(transform, "toggle " + i, 101);
             _strength = UiPiece.Create(transform, "poke strength", 101);
             _direction = UiPiece.Create(transform, "poke direction", 101);
             // the punishment (hidden)
-            _punDim = Piece("punish dim", 200, SquishHudArt.Dim(_w, _h, "rgba(50,24,6,0.55)"), new HudBox(0, 0, _w, _h), 0);
-            _punCard = Piece("punish", 201, X("punish"), _L.Punish, 24);
+            _punDim = Piece("punish dim", 200, SquishHudArt.Dim(_w, _h, "rgba(50,24,6,0.55)"), new HudBox(0, 0, _w, _h), 0); yield return true;
+            _punCard = Piece("punish", 201, X("punish"), _L.Punish, 24); yield return true;
             var title = SquishHudArt.PunishTitle();
-            _punTitle = Piece("punish title", 202, title.Markup(), new HudBox(0, 0, title.W, title.H), 8);
-            _closeHeld = Piece("close held", 102, Shade(_L.CloseX.W, _L.CloseX.H), _L.CloseX, 2);
-            _acceptHeld = Piece("accept held", 203, Shade(_L.PunishButton.W, _L.PunishButton.H), new HudBox(0, 0, _L.PunishButton.W, _L.PunishButton.H), 2);
+            _punTitle = Piece("punish title", 202, title.Markup(), new HudBox(0, 0, title.W, title.H), 8); yield return true;
+            _closeHeld = Piece("close held", 102, Shade(_L.CloseX.W, _L.CloseX.H), _L.CloseX, 2); yield return true;
+            _acceptHeld = Piece("accept held", 203, Shade(_L.PunishButton.W, _L.PunishButton.H), new HudBox(0, 0, _L.PunishButton.W, _L.PunishButton.H), 2); yield return true;
             _closeHeld.Visible = _acceptHeld.Visible = false;
-
-            // the loops (useLoopAnim: 0 -> 1 -> 0, inOut(ease), forever)
-            _squishAnim = Loop(1700); _rotateAnim = Loop(1700); _touchAnim = Loop(1700);
-            _bobAnim = Loop(650); _pulseAnim = Loop(900);
-            _hintOpacity = new AnimatedValue(1);
-            _setHintOpacity = new AnimatedValue(1);
-            _wheel = new AnimatedValue(0);
-            _punT = new AnimatedValue(0);
         }
 
         static AnimatedValue Loop(double duration)
@@ -319,16 +335,46 @@ namespace SquishSquad.Games.Squish
             _tk.Tick(nowMs);
             double delta = Math.Max(0, (nowMs - _last) / 1000);
             _last = nowMs;
+            if (_build != null && !BuildSome(false))
+            {
+                // (the HUD still being drawn: the toy keeps its clock, only the loading beat shows, over the whole screen)
+                _toy.Tick(delta, nowMs);
+                _load.Tick(nowMs);
+                _loadHost.Show(_load.Pieces());
+                return;
+            }
+            long al = SquishSquad.App.PerfLog.Mark();
             _toy.Tick(delta, nowMs);
+            SquishSquad.App.PerfLog.Add("squish: advance toy", al); al = SquishSquad.App.PerfLog.Mark();
             _stage.Draw(_toy, _L.Stage, UiPiece.PxPerDp);
+            SquishSquad.App.PerfLog.Add("squish: advance stage", al); al = SquishSquad.App.PerfLog.Mark();
             PlaceHud();
+            SquishSquad.App.PerfLog.Add("squish: advance hud", al); al = SquishSquad.App.PerfLog.Mark();
             foreach (var p in GetComponentsInChildren<UiPiece>(true)) p.Apply();
+            SquishSquad.App.PerfLog.Add("squish: advance apply", al); al = SquishSquad.App.PerfLog.Mark();
             if (_load != null)
             {
                 _load.Tick(nowMs);
                 if (_load.Done) { _loadHost.Dispose(); _loadHost = null; _load = null; }
                 else _loadHost.Show(_load.Pieces());
             }
+            SquishSquad.App.PerfLog.Add("squish: advance loading", al);
+        }
+
+        const double BuildBudgetMs = 14;
+        /// <summary>BuildHud's next steps for up to BuildBudgetMs (all of them when `all`, or once the loading beat starts
+        /// fading); true once the HUD is all up.</summary>
+        bool BuildSome(bool all)
+        {
+            all |= _load == null || _load.Opacity < 1;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            using (SquishSquad.App.PerfLog.Span("squish: hud (a few a frame)"))
+                while (_build != null)
+                {
+                    if (!_build.MoveNext()) { _build = null; break; }
+                    if (!all && (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency >= BuildBudgetMs) break;
+                }
+            return _build == null;
         }
 
         void PlaceHud()

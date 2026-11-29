@@ -17,6 +17,8 @@ namespace SquishSquad.Vector
         internal readonly ManualResetEventSlim Done = new ManualResetEventSlim(false);
         /// <summary>The time the shapes took on their thread (ms).</summary>
         public double Ms { get; internal set; }
+        /// <summary>The CPU time of it (ms; ShapeWorkers.CpuMs: 0 where it's not known): Ms less the time it waited for a core.</summary>
+        public double CpuMs { get; internal set; }
         /// <summary>A job is out (started and not yet waited for).</summary>
         public bool Out { get; private set; }
 
@@ -46,6 +48,13 @@ namespace SquishSquad.Vector
         static readonly SemaphoreSlim Ready = new SemaphoreSlim(0);
         static readonly object Gate = new object();
         static Thread[] _threads;
+        /// <summary>(Set by the app before the first job) run once on each shape thread as it starts: PerfLab shapecores
+        /// keeps them on some cores (App/Cores.cs).</summary>
+        public static Action OnThreadStart;
+        /// <summary>(Set by the app) the calling thread's CPU time so far (ms), for ShapeJob.CpuMs; null: not known.</summary>
+        public static Func<double> ThreadCpuMs;
+        /// <summary>(Set by the app) run on the shape thread after each job (PerfLab log: which core it ended on).</summary>
+        public static Action OnJobDone;
 
         /// <summary>How many threads (the cores less the main, the render and the rig thread; 1 to 3).</summary>
         public static int Count => Math.Max(1, Math.Min(3, Environment.ProcessorCount - 3));
@@ -64,14 +73,19 @@ namespace SquishSquad.Vector
 
         static void Loop()
         {
+            try { OnThreadStart?.Invoke(); } catch (Exception) { /* (a log line's worth: the threads run anyway) */ }
+            var cpu = ThreadCpuMs;
             while (true)
             {
                 Ready.Wait();
                 if (!Jobs.TryDequeue(out var j)) continue;
                 long a = System.Diagnostics.Stopwatch.GetTimestamp();
+                double c0 = cpu != null ? cpu() : 0;
                 try { j.Result = j.Work(); }
                 catch (Exception e) { j.Error = e; }
                 j.Ms = (System.Diagnostics.Stopwatch.GetTimestamp() - a) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                j.CpuMs = cpu != null ? cpu() - c0 : 0;
+                try { OnJobDone?.Invoke(); } catch (Exception) { }
                 j.Done.Set();
             }
         }

@@ -24,6 +24,8 @@ export const SHOTS = [
   { name: 'daily-done', preview: 'scr-daily-done', player: 'done', at: [1000] },
   // scrolled to its end with the mouse wheel (the panel's content is 16 dp taller than the panel)
   { name: 'daily-scrolled', preview: 'scr-daily', player: 'mid', wheel: [[800, 416, 200, 100]], at: [1500] },
+  // (2026-11-28: the Unity Settings was redesigned (one cream sheet of rows on the wood) and no longer matches
+  // Preview.js's: these differ by design; look at it with `render` (Render.cs) instead)
   // Settings: as it opens; Music switched off (the knob springing across, then settled); a tester's (FPS counter,
   // Test wallet)
   { name: 'settings', preview: 'scr-settings', at: [1000] },

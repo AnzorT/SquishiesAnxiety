@@ -62,6 +62,72 @@ namespace SquishSquad.Creatures.Js
             return new JsArray(o).V;
         }
 
+        // snack-3d.js (2026-11-28, a snack's mount: nori ~100 ms of the PC's JS, ~6,000 calls of these two walking its
+        // outline through the JS's boxed values; Ping-Pong's sheet with a snack opponent took ~3 s on the A15):
+        //   const inside = (O, x, y) => { let c = false; for (let i = 0, j = O.length - 1; i < O.length; j = i++) { const a = O[i],
+        //     b = O[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+        //   const segDist = (O, x, y) => { let m = 1e9; for (let i = 0; i < O.length; i++) { const a = O[i], b = O[(i + 1) % O.length],
+        //     vx = b[0] - a[0], vy = b[1] - a[1], L = vx * vx + vy * vy || 1, t = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / L, 0, 1),
+        //     dx = a[0] + vx * t - x, dy = a[1] + vy * t - y, d = dx * dx + dy * dy; if (d < m) m = d; } return Math.sqrt(m); };
+        //   (its clamp: v < a ? a : v > b ? b : v)
+        // The points' x and y read once each, the same double arithmetic in the same order (NaN goes the same way).
+        public static readonly JsFn InsideFn = (s, n, a, b, c, d, r) => Inside(a, Rt.ToNum(b), Rt.ToNum(c)) ? V.True : V.False;
+        public static readonly JsFn SegDistFn = (s, n, a, b, c, d, r) => (V)SegDist(a, Rt.ToNum(b), Rt.ToNum(c));
+
+        // (the last outline's points kept: sdist asks inside and then segDist of the same one, thousands of times a mount,
+        // and snack-3d.js never changes an outline array once it's made: its outlines come from resample / offset /
+        // S.outline, each a new array of new points)
+        [ThreadStatic] static double[] _px, _py;
+        [ThreadStatic] static JsArray _lastO;
+        [ThreadStatic] static int _lastN;
+        static int Points(V ov, out double[] px, out double[] py)
+        {
+            if (!(ov.O is JsArray O)) throw Rt.TypeErr("Cannot read properties of undefined (reading 'length')");
+            int n = O.Len;
+            if (ReferenceEquals(O, _lastO) && n == _lastN) { px = _px; py = _py; return n; }
+            _lastO = null;
+            if (_px == null || _px.Length < n) { _px = new double[Math.Max(128, n * 2)]; _py = new double[_px.Length]; }
+            px = _px; py = _py;
+            for (int i = 0; i < n; i++)
+            {
+                var p = O.At(i);
+                if (p.IsNullish || p.IsHole) throw Rt.TypeErr("Cannot read properties of undefined (reading '1')");
+                px[i] = Rt.ToNum(Rt.GetIdx(p, 0)); py[i] = Rt.ToNum(Rt.GetIdx(p, 1));
+            }
+            _lastO = O; _lastN = n;
+            return n;
+        }
+
+        static bool Inside(V ov, double x, double y)
+        {
+            int n = Points(ov, out var px, out var py);
+            bool c = false;
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                double a0 = px[i], a1 = py[i], b0 = px[j], b1 = py[j];
+                if ((a1 > y) != (b1 > y) && x < (b0 - a0) * (y - a1) / (b1 - a1) + a0) c = !c;
+            }
+            return c;
+        }
+
+        static double SegDist(V ov, double x, double y)
+        {
+            int n = Points(ov, out var px, out var py);
+            double m = 1e9;
+            for (int i = 0; i < n; i++)
+            {
+                int k = (i + 1) % n;
+                double a0 = px[i], a1 = py[i], b0 = px[k], b1 = py[k];
+                double vx = b0 - a0, vy = b1 - a1, L = vx * vx + vy * vy;
+                if (L == 0 || double.IsNaN(L)) L = 1;
+                double t = ((x - a0) * vx + (y - a1) * vy) / L;
+                t = t < 0 ? 0 : t > 1 ? 1 : t;
+                double dx = a0 + vx * t - x, dy = a1 + vy * t - y, d = dx * dx + dy * dy;
+                if (d < m) m = d;
+            }
+            return Math.Sqrt(m);
+        }
+
         static double Cr(int o, int a, int b, double[] x, double[] y) => (x[a] - x[o]) * (y[b] - y[o]) - (y[a] - y[o]) * (x[b] - x[o]);
 
         // the comparator `a[0] - b[0] || a[1] - b[1]` as the sort reads it (Rt.Builtins SortArray: NaN is 0)

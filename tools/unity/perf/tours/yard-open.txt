@@ -1,0 +1,15 @@
+# To the yard games' page (yardall=1 opens every game), for finding the cards (the A15's taps)
+start yardall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+step yardpage open=3
+tap 2085 87
+wait 5
+shot yard1

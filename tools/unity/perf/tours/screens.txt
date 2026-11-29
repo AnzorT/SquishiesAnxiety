@@ -1,0 +1,38 @@
+# The intro, the menu, Characters, Game Park (the A15's taps)
+start
+wait 18
+step box open=0
+wait 8
+shot box
+step intro open=3
+tap 1170 878
+wait 4
+shot intro
+taps 1.5 1170,700 1170,700 1170,700
+wait 4
+step menu open=3
+tap 2197 82
+wait 5
+shot menu
+taps 1.2 1170,800 1170,800 1170,800
+wait 3
+step characters open=3
+tap 591 82
+wait 5
+shot characters
+swipe 1600 860 700 860 400
+wait 2
+swipe 700 860 1600 860 400
+wait 3
+step menu-back open=3
+tap 84 90
+wait 5
+step park open=3
+tap 339 942
+wait 5
+shot park
+taps 1.5 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615 2250,615
+wait 2
+step menu-back2 open=3
+tap 84 90
+wait 5

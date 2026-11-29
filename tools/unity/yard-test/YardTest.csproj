@@ -22,7 +22,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Creatures/RigTree.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs;../../../unity/Assets/Scripts/Ui/UiSvg.cs;../../../unity/Assets/Scripts/Ui/SvgText.cs" />
-    <Compile Include="../../../unity/Assets/Scripts/Games/Yard/YardJs.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../../../unity/Assets/Scripts/Games/Yard/YardDefs.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs" Condition="Exists('../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs')" />
     <Compile Include="../vector-test/ReferenceRaster.cs;../vector-test/Png.cs" />
     <Compile Include="*.cs" />

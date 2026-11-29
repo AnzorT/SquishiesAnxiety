@@ -55,7 +55,7 @@ namespace SquishSquad.Games.Shared
             return s;
         }
 
-        void Start() => Init(Time.unscaledTimeAsDouble * 1000);
+        void Start() { using (SquishSquad.App.PerfLog.Span("open: game hub start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
         static string Text(string path) => Resources.Load<TextAsset>(path)?.text ?? throw new InvalidOperationException("Resources/" + path + " is missing: run node tools/unity/export-maps.mjs");
 
@@ -130,7 +130,7 @@ namespace SquishSquad.Games.Shared
         {
             if (_game != null) Kill(_game.gameObject);
             _slot.localPosition = Vector3.zero;
-            _game = MakeLevel(_slot, lv, theme, LevelExited);
+            using (SquishSquad.App.PerfLog.Span("open: level made")) _game = MakeLevel(_slot, lv, theme, LevelExited);
             Ticker.Default = _tk;
         }
 

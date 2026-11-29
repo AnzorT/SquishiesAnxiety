@@ -139,8 +139,8 @@ static class Emu
         await Task.Delay(800);
         p = await data.GetProfile(uid);
         Check(Prof.Str(Prof.Get(p, "nickname")) == "Captain Sq" && st.Toast == "Nickname updated!", $"nickname saved: {Prof.Get(p, "nickname")}, toast \"{st.Toast}\"");
-        // Send feedback: the box opens, the text, SEND
-        st.Down(666, 137); st.Up(666, 137);
+        // Send feedback (its row in PROFILE, 2026-11-28 layout): the box opens, the text, SEND
+        st.Down(600, 257); st.Up(600, 257);
         Check(st.Feedback == "", "Send feedback opens the box");
         st.SetText("feedback", "Unity port test: the wheel feels great!");
         string sendErr = null;

@@ -52,7 +52,7 @@ namespace SquishSquad.Games.Squishdoku
             return g;
         }
 
-        void Start() => Init(Time.unscaledTimeAsDouble * 1000);
+        void Start() { using (SquishSquad.App.PerfLog.Span("open: Squishdoku start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
         /// <summary>Builds the screen with the clock at `nowMs`.</summary>
         public void Init(double nowMs)

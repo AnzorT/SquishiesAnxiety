@@ -19,17 +19,24 @@ Shader "Hidden/SquishSquad/VectorComposite"
             #include "UnityCG.cginc"
             float4x4 _PxToClip;
             float4 _Size, _MaskRect;
+            float4 _MapMain, _MapClip;   // where the layer's texture and its clip / mask textures are: (x0, y0, w, h) in px
             sampler2D _MainTex, _Clip, _Mask;
             float _Opacity, _UseClip, _UseMask;
-            struct v2f { float4 pos : SV_POSITION; float2 px : TEXCOORD0; float2 uv : TEXCOORD1; };
-            v2f vert (float3 px : POSITION) { v2f o; o.pos = mul(_PxToClip, float4(px.xy, 0, 1)); o.px = px.xy; o.uv = float2(px.x / _Size.x, 1 - px.y / _Size.y); return o; }
+            struct v2f { float4 pos : SV_POSITION; float2 px : TEXCOORD0; float2 uv : TEXCOORD1; float2 uc : TEXCOORD2; };
+            v2f vert (float3 px : POSITION)
+            {
+                v2f o; o.pos = mul(_PxToClip, float4(px.xy, 0, 1)); o.px = px.xy;
+                o.uv = float2((px.x - _MapMain.x) / _MapMain.z, 1 - (px.y - _MapMain.y) / _MapMain.w);
+                o.uc = float2((px.x - _MapClip.x) / _MapClip.z, 1 - (px.y - _MapClip.y) / _MapClip.w);
+                return o;
+            }
             fixed4 frag (v2f i) : SV_Target
             {
                 float4 c = tex2D(_MainTex, i.uv) * _Opacity;
-                if (_UseClip > 0.5) c *= tex2D(_Clip, i.uv).a;
+                if (_UseClip > 0.5) c *= tex2D(_Clip, i.uc).a;
                 if (_UseMask > 0.5)
                 {
-                    float4 m = tex2D(_Mask, i.uv);
+                    float4 m = tex2D(_Mask, i.uc);
                     float inside = step(_MaskRect.x, i.px.x) * step(i.px.x, _MaskRect.z) * step(_MaskRect.y, i.px.y) * step(i.px.y, _MaskRect.w);
                     c *= dot(m.rgb, float3(0.2125, 0.7154, 0.0721)) * inside;
                 }

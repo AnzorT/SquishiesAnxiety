@@ -27,6 +27,8 @@ Where every screen stood on 2026-11-27 (compare a new feature's screen with its 
 | menu | 59–60 | 16.7 ms | 3–6 ms | ~0.75–0.8 GB |
 | park | 57–59 | 16.7 ms | ~9 ms | ~0.8 GB |
 | Characters | 59–60 | 16.7 ms | ~3 ms | ~0.90 GB (build 17, 2026-11-27) |
+| Settings (2026-11-28 redesign) | 60 | 16.7 ms | ~2 ms | ~0.76–0.82 GB; 0 GCs in 2 s (was 5, +29 MB of garbage in 2 s) |
+| Settings, release (DEVELOPER hidden; 2026-11-28 evening build, ub0c 18:55) | 59–60 | 16.7 ms | 3.3–3.5 ms (the 09:03 build: 2.1–2.3 on the same day; same pieces less the FPS switch's 4, same fill: the change came with the working tree's VectorShow / renderer changes, not Settings) | 0.75–0.77 GB; 0–1 GCs in 2 s |
 | Characters, MOVES open / scrolled | 59–60 | 16.7 ms | ~4 ms | ~0.87–0.92 GB |
 | MY HOUSE | 51–57 | 33 ms | ~3 ms | ~1.0 GB (CPU-bound: the rig's step; open issue) |
 | MY HOUSE, opening its Catalog / Renovate / map (one-off, worst frame) | 150 / 183–250 / 200 ms (were 1984 / 517 / 1050) | | | MY HOUSE's own opening: ~1 s, open issue |
@@ -96,8 +98,29 @@ came from that.
   what's shown.
 - [ ] **A picture faded to 0 is switched off** (`forceRenderingOff`, or `Visible = false`): Unity still draws a sprite at
   alpha 0 (the intro's second house picture was a whole-screen blend every frame).
+- [ ] **One camera draws a screen.** The menu's camera draws every screen at the menu's place (the games have none of
+  their own). A screen with its own camera there switches the menu's off while it's up (`HouseScreen`: both drew all
+  of MY HOUSE every frame, and the menu's drew the room under the yard games too). `rlist=N` lists every renderer
+  with its share of the screen: a hidden screen still in it costs.
 - [ ] **New cameras**: `allowHDR = false; allowMSAA = false;` (as `MenuScreen`, `HouseScreen`, `YardScreen`): otherwise
   a float or multisampled screen is drawn into and copied out.
+- [ ] **Keep pictures' px sizes to a few values, and their count bounded.** `RenderBaked` draws into a pooled
+  temporary target per size (4x MSAA colour + depth: ~30 bytes a px, 100+ MB at screen size). Pictures sized from a
+  moving camera's view, a new size each frame, plus 64 pictures a layer, each kept 120 frames after use, took the
+  A15 to 2.1 GB on Slide & Splash's sheet, and the low-memory killer closed the app (2026-11-28, APK 12).
+  `YardSprites` now rounds sizes up to 128 px, keeps at most 16 pictures a layer, and frees unused ones after 8
+  frames.
+- [ ] **Sounds a screen loads when it opens: `loadInBackground: 1`** in the clip's `.meta`. A Vorbis clip set to
+  decompress on load is decoded on the main thread: Squish Time's squish loop (`slime.wav`) cost 128 ms of its
+  opening frame. (Not enough on its own, 2026-11-28: `LoadAudioData` still took ~135 ms of Squish Time's opening
+  with it on, and with the clips compressed in memory too: open, not fixed. `audio: clip data` in the slow frames.)
+- [ ] **Solid convex fills in a row are one draw** (`VectorRenderer.Batch`, the cover shader's pass 2: each fill's
+  colour and opacity on its vertices, flat). A picture made of thousands of small circles and rects (the Dance Room's
+  wall stipple: ~7,500) was a draw call each. Keep runs of them together: a gradient, a clip, a layer or an
+  additive fill between them ends the run. (`batch=0`: a draw each, for an A/B.)
+- [ ] **A picture drawn in one pass gets a memoryless scratch target** (`RenderBaked`: no layer on a target of its
+  own, `OnePass`): its 4x samples and stencil stay in the Mali's tile memory, not 32 bytes a px of RAM. Keep new
+  pictures one-pass where you can (clips in place, no group opacity over several shapes, no filters, no masks).
 - [ ] **SDKs start when first used**, not at launch (`App/Ads.cs`: a loaded ad keeps Chrome's renderer process
   running beside the app).
 
@@ -106,6 +129,14 @@ came from that.
   dictionaries, no strings built each frame (cache them; rebuild only when the value changes, as `MenuScreen.OnGUI`'s
   fps text), no LINQ, no `new GUIStyle` in `OnGUI`. A buffer used every frame is a field, reused (the renderer's
   gradient table was 256 KB of garbage a frame).
+- [ ] **A screen view's `Pieces()` runs every frame** (`ScreenViewHost` → `ScreenHost.Show`): keep each piece's
+  markup in a field and remake it only when what it shows changes, and stage with `Kit.Staged(list, k, cache)` (the
+  plain `Staged` copies every piece's markup again each frame). The old Settings built all its SVG every frame:
+  ~15 MB of garbage a second, 5 collections in 2 s on the A15; `SettingsView` now: 0. Most `Screens/` views still do
+  it (Stats, Achievements, the streak, the daily sheet...).
+- [ ] **The FPS counter** (`App/FpsCounter`; its switch is in Settings → DEVELOPER, debug builds only, and on Squish
+  Time's settings card) is one IMGUI box and label at Repaint, disabled when off. Measure a new screen with it off, as
+  shipped (its PlayerPrefs key survives `adb install -r`, and a release build's Settings has no switch for it).
 - [ ] **Heavy work off the main thread, ahead of time.** A creature's shapes are made on the shape threads
   (`Vector/ShapeWorkers.cs`), started at the end of the frame before (`NativeRig.FrameEnd` → `CreatureView.Prefetch`),
   so the main thread doesn't wait for them. Do the same for any new per-frame computation.
@@ -147,8 +178,45 @@ came from that.
   so a step ticks about half of them; a call to the page lets them all tick in the next step) and is drawn only when
   its rig drew (`StageView`: its picture stays between). Any move, every step. Squish Hop's two friends standing
   about cost as much as the hopper; desktop, 3 idling characters: 3.0 → 1.5 ms a step.
+- [ ] **The A15 has 2 big cores (6, 7) and 6 little ones.** The main thread, the rig's thread and the creatures'
+  shape threads all run on the big ones (`log=1`: "[Perf] cores"). Pinning the shapes to the little cores
+  (`shapecores=1`) slows them ~2.5x (Hop waits for them: worse). Lowering their priority (`shapenice=10`, the rig
+  `rignice=-8`) looked like Ping-Pong 21-25 → 33-41 fps in one run, but alternated back to back with the defaults on
+  the warm phone both gave 21-27: no measured gain, so the defaults stay. **A/B on the A15 back to back, alternating,
+  and note `dumpsys thermalservice`'s status: a warm phone (status 1) is ~1.5x slower** (the rig step's CPU time 15 →
+  23 ms) and once capped the whole app at 30 fps for a tour.
+- [ ] **A screen's loading beat starts its clock on its first frame**, not when the screen was made (`SquishLoading`):
+  Squish Time's opening frame (~0.4 s) ate its whole 450 ms "ready" hold, so the HUD staged behind it was built in one
+  170 ms frame as it faded.
+- [ ] **A page with a loading cover decodes its pictures a few a frame under it** (`CharactersPageView.DecodeBudget`:
+  the cover's own pictures at once, the page's 4 a frame while the cover is opaque; one not decoded isn't drawn).
+  Characters' first frame decoded every picture in view: ~300 ms on the A15. Mount a live creature on the second
+  frame, not the first (57 ms).
+- [ ] **Never read a texture back from the GPU while a screen opens** (`ReadPixels`, `GetPixels` of a render
+  texture): it waits for everything queued before it. The Dance Room's floor tiles waited ~0.9 s behind the room's
+  base layer (157-1479 ms a tile). A texture whose pixels code needs is imported readable (`isReadable: 1`: the 24
+  floor tiles) and read with `GetPixels32`.
+- [ ] **Work that gives the same result every time is kept, across sessions if it's slow** (`Creatures/HouseDrawCache`:
+  the house's JS drawings, per build, keyed by the call and its room; the Dance Room's walls took ~0.7 s of JS).
+  Only for calls that depend on nothing but their arguments.
+- [ ] **A rig helper that walks a whole outline per point, thousands of times a mount, is done natively**
+  (`Natives.InsideFn` / `SegDistFn` for snack-3d.js, the last outline's points kept: a snack's mount nori 101 → 58
+  ms on the PC) or memoized when its arguments repeat (snack-3d.js `halfW` per outline and height, a
+  `webgame/patches.mjs` patch: 7 of the rig's 35 ms a frame with a snack on screen). Check with `node
+  tools/unity/rig-test/run.mjs <keys> --scn idle,moves` (markup for markup).
+- [ ] **A game that picks a random creature measures differently each run** (Ping-Pong's opponent: a snack costs far
+  more than a pet). Profile with `jsprof=1` and look at which creature is on screen before comparing runs.
 - [ ] **No log lines per frame in a release build** (`Debug.Log` writes a stack trace on Android). Measuring logs go
   behind `PerfLab` switches (`PerfLab.Log`, `VLog`).
+
+- [ ] **Opening work goes behind a cover, a few pictures a frame.** When a screen opens under a full-screen opaque
+  loading view, build its pieces over the frames that view is shown (Squish Time: `BuildHud` is an iterator,
+  `BuildSome` runs ~14 ms of it a frame and finishes the rest when the cover starts fading). Never stage pieces
+  that are already on screen: they would pop in.
+- [ ] **A rig call Unity shouldn't wait for** (a cast that mounts new rigs: 0.6-0.9 s for Squish Sort's deal):
+  `RigStage.CallLong` / `RigThread.PostLong`. While it runs, the frames go on with the rigs' last pictures, and
+  the step after it is long once too. Only that one step: a step that marked the next step long again kept Sort at
+  30 fps (APK 12). `NativeRig` tells its own step from a game's call by `RigThread.LongSeq`.
 
 ### Settings that must stay (ProjectSetup.cs enforces them; don't undo them)
 - `stripEngineCode: 0`. The app makes its objects in code, so engine stripping removed MonoScript: an error with a
@@ -161,6 +229,11 @@ came from that.
 
 Never judge speed in the Editor, on a PC, or from a debug build: build the release APK (memory
 `reference_unity_apk_build`: build from a copy of the project, ~8 min), install it, and measure on the A15.
+**Start adb from Unity's own copy before a build** (`"<Unity>/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/
+platform-tools/adb.exe" start-server`, after `adb kill-server`): the build's Android extension kills an adb server run
+from another SDK ("Multiple ADB server instances found"), and the A15 then stayed "offline" until it was replugged.
+Both are adb 36.0.0, so the SDK's `adb` talks to Unity's server. (The build still stops its server when it exits: the
+next `adb` call starts one again; a tour running then loses its log stream and reads the phone's buffer.)
 
 ```bash
 adb install -r <the APK>
@@ -177,6 +250,8 @@ bash tools/unity/perf/house.sh new                         # MY HOUSE: also time
 - `gpu work N ms/frame at top clock` (busy share x clock: **Unity's "gpu ms" is not the work**: the GPU's clock goes
   down until it's ~90 % busy, so it always looks nearly full)
 - `TOTAL PSS` (the app's memory) and `GL mtrack` (the GPU's)
+- `[Perf] slow frame N ms: …` (a frame over 50 ms, its timed parts) and `[Perf] slow frame (Unity's timing …)`: a frame
+  whose render thread, GPU or present wait was long (a slow frame with no timed part over 1 ms is usually one of these)
 - any error lines written while measuring (should be none)
 
 Measure the feature's screen, and the screens around it (opening it, coming back). Run twice: one window can be noise.
@@ -202,6 +277,9 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `bigcore=1` | the rig's thread kept on the CPU's big cores (`App/Cores.cs`); with `log=1`, "[Perf] cores" counts the frames the main thread and the rig's step ran on each core (the A15: both already on cpu 6 and 7, its two big cores) |
 | `overlap=0`, `gcslice=N` | the rig's step waited for at the end of LateUpdate (the old way) / the garbage collector's slice a frame, ms (default 1) |
 | `jsprof=1` | with a rig compiled with `JSC_PROF=1` (a measuring build: copy that Gen into the build copy only, with a `link.xml` keeping `Gen.Prof`): the compiled JS functions that took the rig's time, with each `[Perf]` line ("[Perf] js") |
+| `shapenice=N`, `rignice=N`, `shapecores=1\|2` | the shape threads' / the rig's thread's nice (default 0: as made) / the shape threads kept on the little / big cores; with `log=1`, "[Perf] cores" also counts the shape threads' cores, and the `[Perf]` line has `rig step cpu` and `creature shapes cpu` (CPU time: the wall time less waiting for a core) |
+| `batch=0` | every solid convex fill its own draw again (default: runs of them one draw) |
+| `memoryless=0` | every `RenderBaked` scratch target in memory again (default: one-pass pictures' memoryless) |
 | `fps=N` | another frame-rate target (and the display left alone) |
 
 ## 3. When a number is off

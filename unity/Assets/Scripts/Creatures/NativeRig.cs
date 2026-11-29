@@ -49,7 +49,22 @@ namespace SquishSquad.Creatures
         {
             // the house's runtime drawings (House/HouseDraw.cs): the house's scripts are in the same compiled realm; the
             // first call waits for the boot
-            SquishSquad.House.HouseDraw.Eval ??= js => Boot() ? RigHost.HouseEval(js) : null;
+            // (timed: the house's drawings made by the rig's realm, and how much of that was waiting for the rig's thread;
+            //  its drawings kept on the device: HouseDrawCache)
+            SquishSquad.House.HouseDraw.Eval ??= js =>
+            {
+                if (HouseDrawCache.TryGet(js, out var kept)) return kept;
+                if (!Boot()) return null;
+                long t0 = SquishSquad.App.PerfLog.Mark(), w0 = RigThread.WaitedTicks;
+                string r = null;
+                try { return r = RigHost.HouseEval(js); }
+                finally
+                {
+                    HouseDrawCache.Put(js, r);
+                    SquishSquad.App.PerfLog.Add("house: js drawing", t0);
+                    SquishSquad.App.PerfLog.AddMs("house: js drawing waiting for the rig", (RigThread.WaitedTicks - w0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+                }
+            };
             RigHost.HouseError ??= (n, e) => Debug.LogWarning("[HouseDraw] " + n + ": " + (e is JsThrow ? e.Message : e.ToString()));
             if (_boot != null || RigHost.Booted) return;
             LoadFiles();
@@ -81,6 +96,7 @@ namespace SquishSquad.Creatures
                 RigStage.IdleHolds = SquishSquad.App.PerfLab.Holds;
                 if (SquishSquad.App.PerfLab.JsProf) SquishSquad.App.PerfLab.JsProfOn();
                 if (SquishSquad.App.PerfLab.BigCore) Debug.Log("[Perf] the rig's thread: " + RigThread.Run<string>(SquishSquad.App.Cores.PinToBig));
+                if (SquishSquad.App.PerfLab.RigNice != 0) Debug.Log("[Perf] the rig's thread: " + RigThread.Run<string>(() => SquishSquad.App.Cores.Nice(SquishSquad.App.PerfLab.RigNice)));
                 FrameDrivers();
             }
             return RigHost.Booted;
@@ -168,13 +184,16 @@ namespace SquishSquad.Creatures
         static int _nextN;
         static double _jobStep;
         static long _readTicks;
+        static double _stepCpu;   // (the step's CPU time on the rig's thread, ms: its wall time less the time it waited for a core)
         static Action _job;
+        static bool _afterLong;
+        static int _stepSeq = -1;   // (RigThread.LongSeq of the step posted long: the long call running is that step)
 
         /// <summary>The frame's start (RigFrameStart, PerfLab overlap): the step and reads posted last frame are done, so
         /// the frame's calls into the realm and its views find them so.</summary>
         internal static void FrameStart()
         {
-            if (!RigThread.Pending) return;
+            if (!RigThread.Pending || RigThread.Busy) return;   // (a long call: not waited for, RigThread.PostLong)
             RigThread.Wait();
             Waited();
         }
@@ -189,6 +208,7 @@ namespace SquishSquad.Creatures
             if (_stepTimed) return;
             _stepTimed = true;
             SquishSquad.App.PerfLog.AddMs("rig step (its thread)", _stepTicks * k);
+            SquishSquad.App.PerfLog.AddMs("rig step cpu (its thread)", _stepCpu);
             SquishSquad.App.PerfLog.AddMs("creature frames read (its thread)", _readTicks * k);
         }
 
@@ -202,6 +222,7 @@ namespace SquishSquad.Creatures
         public static void AfterStep(Action a)
         {
             if (!SquishSquad.App.PerfLab.LateWait || !SquishSquad.App.PerfLab.Overlap || _frames == null) { a(); return; }
+            if (RigThread.Busy && _afterStep.Contains(a)) return;   // (a long call runs: a game's read asked again each frame, once)
             _afterStep.Add(a);
         }
         static void RunAfterStep()
@@ -209,9 +230,11 @@ namespace SquishSquad.Creatures
             if (_afterStep.Count == 0) return;
             _running.AddRange(_afterStep); _afterStep.Clear();
             long t0 = SquishSquad.App.PerfLog.Mark();
-            foreach (var a in _running)
+            for (int i = 0; i < _running.Count; i++)
             {
-                try { a(); }
+                // (one of them handed over a long call, a game's cast: the rest wait for it, in order)
+                if (RigThread.Busy) { _afterStep.InsertRange(0, _running.GetRange(i, _running.Count - i)); break; }
+                try { _running[i](); }
                 catch (Exception e) { Debug.LogWarning("[NativeRig] after the step: " + e); }
             }
             _running.Clear();
@@ -220,9 +243,13 @@ namespace SquishSquad.Creatures
 
         internal static void FrameBegin()
         {
+            // a long call runs on the rig's thread (RigThread.PostLong: a game's first cast): no step, no reads till it's
+            // done, the creatures on screen keep their pictures (the clock's time meanwhile is dropped, as when behind)
+            if (RigThread.Busy) { _afterLong |= RigThread.LongSeq != _stepSeq; Advance(); return; }
             bool overlap = SquishSquad.App.PerfLab.Overlap;
             if (overlap) { FrameStart(); Waited(); }   // (the step's times also when the frame's first call waited for it)
             RunAfterStep();
+            if (RigThread.Busy) { _afterLong |= RigThread.LongSeq != _stepSeq; Advance(); return; }
             if (_failed || !RigHost.Booted) return;
             if (overlap)
             {
@@ -250,13 +277,17 @@ namespace SquishSquad.Creatures
                 _job ??= () =>
                 {
                     long a = System.Diagnostics.Stopwatch.GetTimestamp();
+                    double c0 = SquishSquad.App.Cores.ThreadCpuMs();
                     RigHost.Frame(_jobStep);
+                    _stepCpu = SquishSquad.App.Cores.ThreadCpuMs() - c0;
                     long b = System.Diagnostics.Stopwatch.GetTimestamp();
                     for (int i = 0; i < _nextN; i++) { _next[i].v.ReadNext(_next[i].t); _next[i] = default; }
                     _stepTicks = b - a; _readTicks = System.Diagnostics.Stopwatch.GetTimestamp() - b;
                     if (SquishSquad.App.PerfLab.Log) { int core = SquishSquad.App.Cores.Now(); if (core >= 0 && core < 16) SquishSquad.App.PerfLab.RigCores[core]++; }
                 };
-                RigThread.Post(_job);
+                // (the step right after a long call, the new rigs' first frames: 0.2 s for Squish Sort's deal, is one too)
+                // (only that one: while it runs the frames go on, and the step after it is an ordinary one again)
+                if (_afterLong) { _afterLong = false; RigThread.PostLong(_job); _stepSeq = RigThread.LongSeq; } else RigThread.Post(_job);
                 _stepTimed = false;
                 return;
             }
@@ -271,7 +302,7 @@ namespace SquishSquad.Creatures
 
         internal static void FrameEnd()
         {
-            if (SquishSquad.App.PerfLab.Overlap) return;   // (waited for when the next frame starts)
+            if (SquishSquad.App.PerfLab.Overlap || RigThread.Busy) return;   // (waited for when the next frame starts)
             if (RigThread.Pending)
             {
                 long t0 = SquishSquad.App.PerfLog.Mark();

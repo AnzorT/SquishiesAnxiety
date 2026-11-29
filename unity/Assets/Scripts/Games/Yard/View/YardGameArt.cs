@@ -77,11 +77,21 @@ namespace SquishSquad.Games.Yard.View
         static float Lh(TextStyle t) => t.LineHeight > 0 ? t.LineHeight : UiSvg.LineBox(t);
 
         // an SVG W x H pu at (x, y) pu on the page
+        // (2026-11-28) a piece's markup kept by its key (which carries everything its drawing shows) and its size: the
+        // HUD built every piece's markup again each frame (boxes, shadows, text laid out into glyphs), ~11 ms of the A15's
+        // main thread a frame, for UiPiece to find it unchanged
+        readonly Dictionary<string, string> _svgs = new Dictionary<string, string>();
         YardDraw Svg(string key, double x, double y, double w, double h, Func<UiSvg, UiSvg> draw, double margin = 8, double opacity = 1, Affine? around = null)
         {
-            var s = draw(new UiSvg((float)w, (float)h));
             double K = G.K;
-            var svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w * K)}\" height=\"{F(h * K)}\" viewBox=\"0 0 {F(w)} {F(h)}\" overflow=\"visible\">{Inner(s.Markup)}</svg>";
+            string ck = key + "|" + F(w) + "|" + F(h) + "|" + F(K);
+            if (!_svgs.TryGetValue(ck, out var svg))
+            {
+                var s = draw(new UiSvg((float)w, (float)h));
+                svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w * K)}\" height=\"{F(h * K)}\" viewBox=\"0 0 {F(w)} {F(h)}\" overflow=\"visible\">{Inner(s.Markup)}</svg>";
+                if (_svgs.Count >= 256) _svgs.Clear();
+                _svgs[ck] = svg;
+            }
             return new YardDraw { Key = key, Svg = svg, W = w, H = h, Margin = margin, Opacity = opacity, M = G.Page * (around ?? Affine.Identity) * Affine.Translate(x, y) * Affine.ScaleBy(1 / K, 1 / K) };
         }
         static string Inner(string svg) { int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal); return svg.Substring(a, b - a); }
@@ -185,7 +195,19 @@ namespace SquishSquad.Games.Yard.View
             o.Add(Svg("hint|" + u.Hint, x, y, w, h, s => { for (int i = 0; i < lines.Count; i++) s.Text(lines[i], 0, (float)(i * lh), t, (float)w, 1); return s; }, 10));
         }
 
+        // (2026-11-28) the lines kept by text, font, size, spacing and width: the intro's sheet wrapped its rules again every
+        // frame, measuring each word: ~14 % of the A15's main thread while the sheet was up
+        static readonly Dictionary<string, List<string>> _wraps = new Dictionary<string, List<string>>();
         static List<string> Wrap(string text, TextStyle t, double maxW)
+        {
+            string key = t.Font + "|" + t.Size.ToString("R", CultureInfo.InvariantCulture) + "|" + t.LetterSpacing.ToString("R", CultureInfo.InvariantCulture) + "|" + maxW.ToString("R", CultureInfo.InvariantCulture) + "|" + text;
+            if (_wraps.TryGetValue(key, out var had)) return new List<string>(had);
+            var made = WrapNew(text, t, maxW);
+            if (_wraps.Count >= 256) _wraps.Clear();
+            _wraps[key] = made;
+            return new List<string>(made);
+        }
+        static List<string> WrapNew(string text, TextStyle t, double maxW)
         {
             var lines = new List<string>(); string cur = "";
             foreach (var w in (text ?? "").Split(' '))
@@ -250,7 +272,7 @@ namespace SquishSquad.Games.Yard.View
                 {
                     var b = bar.List[i]; double x = x0 + i * (each + gap); string id = "btn:" + i;
                     double ic = bh * 0.46, lineH = fs, gapV = bh * 0.04, total = ic + gapV + lineH, top = (bh - total) / 2;
-                    o.Add(Svg("btn" + i + "|" + b.Label + b.Color, x, y0, each, bh, s =>
+                    o.Add(Svg("btn" + i + "|" + b.Label + b.Color + "|" + b.Icon, x, y0, each, bh, s =>
                     {
                         s.Box(0, 0, (float)each, (float)bh, new BoxStyle { Background = "#ffffff", Radius = (float)(Math.Min(each, bh) * 0.22), Radii = new[] { (float)(each * 0.22), (float)(each * 0.22), (float)(each * 0.22), (float)(each * 0.22) }, Shadows = new[] { new Shadow(b.Color, 0, (float)(1.2 * cqw), 0) } });
                         if (!string.IsNullOrEmpty(b.Icon)) s.Raw(Icon(b.Icon.Replace("currentColor", b.Color), (each - ic) / 2, top, ic, ic));

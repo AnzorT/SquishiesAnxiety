@@ -16,7 +16,20 @@ namespace SquishSquad.Vector
         public readonly List<List<Vec2>> Polygons = new List<List<Vec2>>();   // output px
         public FillRule Rule;
         public bool IsEmpty => Polygons.Count == 0;
-        public Box Bounds { get { var b = Box.Empty; foreach (var p in Polygons) foreach (var v in p) b.Add(v); return b; } }
+        // (kept once read: the renderer asks it for every fill, and a layer's box (VectorRenderer.ContentBox) for all of
+        //  its shapes again; the polygons are only added while the shape is made)
+        public Box Bounds
+        {
+            get
+            {
+                if (_bn == Polygons.Count && _bn > 0) return _b;
+                var b = Box.Empty;
+                for (int i = 0; i < Polygons.Count; i++) { var p = Polygons[i]; for (int j = 0; j < p.Count; j++) b.Add(p[j]); }
+                _b = b; _bn = Polygons.Count;
+                return b;
+            }
+        }
+        Box _b; int _bn;
         public int PointCount { get { int n = 0; foreach (var p in Polygons) n += p.Count; return n; } }
     }
 

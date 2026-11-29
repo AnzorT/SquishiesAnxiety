@@ -13,10 +13,16 @@ namespace SquishSquad.App
 #if UNITY_ANDROID && !UNITY_EDITOR
         [DllImport("libc", SetLastError = true)] static extern int sched_setaffinity(int pid, IntPtr size, ref ulong mask);
         [DllImport("libc")] static extern int gettid();
+        [DllImport("libc")] static extern int clock_gettime(int clock, out Timespec ts);
+        [DllImport("libc", SetLastError = true)] static extern int setpriority(int which, int who, int prio);
+        [DllImport("libc", SetLastError = true)] static extern int getpriority(int which, int who);
         static bool Android => true;
 #else
         static int sched_setaffinity(int pid, IntPtr size, ref ulong mask) => -1;
         static int gettid() => 0;
+        static int clock_gettime(int clock, out Timespec ts) { ts = default; return -1; }
+        static int setpriority(int which, int who, int prio) => -1;
+        static int getpriority(int which, int who) => 0;
         static bool Android => false;
 #endif
         static ulong _big;
@@ -62,5 +68,38 @@ namespace SquishSquad.App
 
         /// <summary>The calling thread's id (for the log).</summary>
         public static int Tid() => gettid();
+
+        // (bionic, 64-bit: time_t and long are 8 bytes)
+        struct Timespec { public long Sec, Nsec; }
+        /// <summary>The CPU time the calling thread has run (ms; CLOCK_THREAD_CPUTIME_ID), 0 where unknown: a job's own
+        /// work, without the time it waited for a core (its wall time less this).</summary>
+        public static double ThreadCpuMs() => Android && clock_gettime(3, out var t) == 0 ? t.Sec * 1000.0 + t.Nsec / 1e6 : 0;
+
+        /// <summary>The cores that aren't the big ones (BigMask), as a mask; 0 when it can't tell.</summary>
+        public static ulong LittleMask()
+        {
+            ulong big = BigMask(); if (big == 0) return 0;
+            int n = Math.Min(16, Environment.ProcessorCount);
+            ulong all = n >= 64 ? ulong.MaxValue : (1UL << n) - 1;
+            return all & ~big;
+        }
+
+        /// <summary>The calling thread's nice value set to `nice` (Linux: -20 first .. 19 last; a busy thread at +10 gets
+        /// about a tenth of a core another at 0 also wants, and all of one nobody else wants). A line for the log.</summary>
+        public static string Nice(int nice)
+        {
+            if (!Android) return "no nice here";
+            int tid = gettid();
+            int r = setpriority(0 /* PRIO_PROCESS: a thread's own id */, tid, nice);
+            return r == 0 ? $"nice {getpriority(0, tid)}" : $"setpriority({nice}) failed ({Marshal.GetLastWin32Error()})";
+        }
+
+        /// <summary>Keeps the calling thread on the cores in `mask`. A line for the log.</summary>
+        public static string PinTo(ulong mask)
+        {
+            if (mask == 0 || !Android) return "no cores to pin to";
+            int r = sched_setaffinity(0, (IntPtr)8, ref mask);
+            return r == 0 ? $"pinned to cores 0x{mask:x}" : $"sched_setaffinity failed ({Marshal.GetLastWin32Error()})";
+        }
     }
 }

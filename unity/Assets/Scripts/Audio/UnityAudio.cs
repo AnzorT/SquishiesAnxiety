@@ -90,10 +90,14 @@ namespace SquishSquad.Audio
 
         public int Create(string file, SoundInit init)
         {
-            var clip = Clip(file);
+            AudioClip clip;
+            using (SquishSquad.App.PerfLog.Span("audio: clip"))
+                clip = Clip(file);
             if (clip == null) return 0;
-            if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
-            return CreateWith(clip, file, init);
+            using (SquishSquad.App.PerfLog.Span("audio: clip data"))
+                if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            using (SquishSquad.App.PerfLog.Span("audio: player"))
+                return CreateWith(clip, file, init);
         }
 
         /// <summary>A player for a clip made at run time (a downloaded sound).</summary>

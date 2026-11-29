@@ -61,6 +61,28 @@ namespace SquishSquad.Creatures.Js
             }
         }
 
+        /// <summary>Hands over a long call that Unity shouldn't wait for (2026-11-28: a mini-game's first cast, its rigs'
+        /// mounts: Squish Sort's 0.6-0.9 s, one frame on the A15): until it's done, Busy is true, and the frame's own calls
+        /// into the realm that can wait their turn (the clock's step, the creatures' reads, the stage's reads and calls:
+        /// NativeRig, CreatureView, StageView, the games) skip it, so Unity draws on with what it has. A call that can't
+        /// wait (Run) still waits for it.</summary>
+        public static void PostLong(Action a)
+        {
+            if (_onRig) { a(); return; }
+            lock (Gate)
+            {
+                Finish();
+                Begin(a);
+                _pending = true; _long = true; LongSeq++;
+            }
+        }
+        static volatile bool _long;
+
+        /// <summary>A long call (PostLong) is still running.</summary>
+        public static bool Busy => _long && Done.CurrentCount == 0;
+        /// <summary>How many long calls were posted (which one runs: NativeRig's step or a game's).</summary>
+        public static int LongSeq;
+
         /// <summary>Waits for a posted call to be done.</summary>
         public static void Wait()
         {
@@ -91,7 +113,7 @@ namespace SquishSquad.Creatures.Js
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             Done.Wait();
             WaitedTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
-            _pending = false;
+            _pending = false; _long = false;
             var e = _error; _error = null; _job = null;
             if (e != null) PostError?.Invoke(e.SourceException);
         }

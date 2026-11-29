@@ -16,6 +16,7 @@ using System;
 using System.Collections.Generic;
 using SquishSquad.Anim;
 using SquishSquad.Creatures;
+using SquishSquad.Creatures.Js;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Vector;
@@ -75,14 +76,16 @@ namespace SquishSquad.Games.Sort
         /// <summary>Blitz: called with the level made, before it starts (to set Run's hooks).</summary>
         public Action<SortLevel> OnBlitzMade;
 
-        void Start() => Init(Time.unscaledTimeAsDouble * 1000);
+        void Start() { using (SquishSquad.App.PerfLog.Span("open: Sort start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
         /// <summary>Builds the screen with the clock at `nowMs` (Unity calls it; CI screenshots call it outside play mode).</summary>
         public void Init(double nowMs)
         {
             if (_started) return;
             _started = true;
+            long lap = SquishSquad.App.PerfLog.Mark();
             _data ??= LoadData();
+            SquishSquad.App.PerfLog.Add("sort: data", lap); lap = SquishSquad.App.PerfLog.Mark();
             _anim = new Ticker(nowMs);
             Ticker.Default = _anim;
             float W = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp;
@@ -93,6 +96,7 @@ namespace SquishSquad.Games.Sort
             _cardPieces = new CardPieces(transform, 1000);
             if (_blitz) { _level = SortLevel.Blitz(W, H, _data, Profile); OnBlitzMade?.Invoke(_level); }
             else _level = new SortLevel(_theme, _startLv, W, H, _data, Profile);
+            SquishSquad.App.PerfLog.Add("sort: bg + level", lap); lap = SquishSquad.App.PerfLog.Mark();
             _level.OnExit = Leave;
             _level.OnLevel = lv => OnLevel?.Invoke(lv);
             // the rig page (its squishies over the play area): the level's calls go to it; what it posted before is old
@@ -101,11 +105,16 @@ namespace SquishSquad.Games.Sort
                 _stage = new RigStage("sort");
                 _stage.Messages();
                 _stage.Size(_level.StageW, _level.StageH);
-                _level.Rig = (fn, args) => { try { _stage.Call(fn, args); } catch (Exception e) { Debug.LogWarning("[SortGame] rig " + fn + ": " + e.Message); } };
+                // (a cast goes without Unity waiting for its rigs to mount, RigStage.CallLong: the first deal's took 0.6-0.9
+                // s, one frame on the A15; the calls after it wait their turn, in order: SendRig)
+                _level.Rig = (fn, args) => { if (RigThread.Busy || _rigQueue.Count > 0) _rigQueue.Add((fn, args)); else SendRig(fn, args); };
                 _stageView = new StageView(transform, _stage, 0);
             }
+            SquishSquad.App.PerfLog.Add("sort: stage", lap); lap = SquishSquad.App.PerfLog.Mark();
             _level.Start();
+            SquishSquad.App.PerfLog.Add("sort: start", lap); lap = SquishSquad.App.PerfLog.Mark();
             Draw();
+            SquishSquad.App.PerfLog.Add("sort: first draw", lap);
         }
 
         static string Text(string name) => Resources.Load<TextAsset>(name)?.text ?? throw new InvalidOperationException("Resources/" + name + " is missing: run node tools/unity/export-sort.mjs");
@@ -155,6 +164,7 @@ namespace SquishSquad.Games.Sort
         void UpdateHere()
         {
             if (!_started) return;
+            while (_rigQueue.Count > 0 && !RigThread.Busy) { var (fn, args) = _rigQueue[0]; _rigQueue.RemoveAt(0); SendRig(fn, args); }
             Ticker.Default = _anim;
             _anim.Tick(Time.unscaledTimeAsDouble * 1000);
             HandleInput();
@@ -163,9 +173,17 @@ namespace SquishSquad.Games.Sort
         }
 
         // the rig page's clock (held while paused) and what it says: it's up (this deal's squishies go), it has drawn them
+        readonly List<(string fn, object[] args)> _rigQueue = new List<(string, object[])>();
+        void SendRig(string fn, object[] args)
+        {
+            try { if (fn == "cast") _stage.CallLong(fn, args); else _stage.Call(fn, args); }
+            catch (Exception e) { Debug.LogWarning("[SortGame] rig " + fn + ": " + e.Message); }
+        }
+
         void Stage()
         {
             if (_stage == null || _level == null) return;
+            if (RigThread.Busy) return;   // (the cast's rigs still mounting: its messages after)
             if (!_level.Paused && !NativeRig.Tick()) return;
             try
             {

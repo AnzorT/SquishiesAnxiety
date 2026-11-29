@@ -41,7 +41,7 @@ namespace SquishSquad.Games.Squishdoku
             return s;
         }
 
-        void Start() => Init(Time.unscaledTimeAsDouble * 1000);
+        void Start() { using (SquishSquad.App.PerfLog.Span("open: Squishdoku hub start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
         /// <summary>Builds the screen (the hub) with the clock at `nowMs`.</summary>
         public void Init(double nowMs)

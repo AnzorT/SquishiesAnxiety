@@ -17,8 +17,9 @@ static partial class Program
             case "scr-streak-intro": case "scr-streak-done": return new StreakView(profile, "Mittens", true, W, H, t, now);
             case "scr-daily": case "scr-daily-ready": case "scr-daily-done": return new DailySheetView(profile, W, H, t, now) { ShowBackground = true };
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
-            case "scr-settings": return new SettingsView("Mia", false, W, H, t);
-            case "scr-settings-tester": return new SettingsView("Mia", true, W, H, t) { Wallet = new TestWalletView(t, 2450, 85, 4) };
+            case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
+            // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
+            case "scr-settings-tester": case "scr-settings-dev": return new SettingsView("Mia", true, W, H, t) { Version = "1.0", Wallet = new TestWalletView(t, 2450, 85, 4) };
             case "scr-spin":
             {
                 // Preview.js's "server": answers 800 ms after the tap (window.__spinAnswer, by default 500 coins, slice 6)

@@ -42,6 +42,16 @@ namespace SquishSquad.House.View
         /// <summary>The trip in (app/menu.js houseDrawn, fillEnd): the creatures' boxes fade with the furniture layer
         /// (.sq-items), and only the first Mounted creatures have their rig up (the page mounts one every 0.22 s).</summary>
         public float Fade = 1; public int Mounted = int.MaxValue;
+        /// <summary>The house standing still under its Catalog or map (the page's sq-hfz: creatures included): each rig held
+        /// (CreatureView disabled: IRigHold), its last frame left on screen. Before, they stepped and drew every frame under
+        /// the book (the A15: ~7 ms of the rig's step, ~7 ms of shape work and ~2 ms of draws a frame).</summary>
+        public void Freeze(bool on)
+        {
+            if (on == _frozen) return;
+            _frozen = on;
+            foreach (var o in _all.Values) if (o.Rig != null) o.Rig.enabled = !on;
+        }
+        bool _frozen;
 
         public HouseSquadView(Transform parent, HouseCreatures sim, float screenK)
         {
@@ -73,6 +83,7 @@ namespace SquishSquad.House.View
             {
                 o.Rig = CreatureView.Create(o.Root.transform, rig, new Rect(-60 * o.K0, -108 * o.K0, 120 * o.K0, 120 * o.K0), 0);
                 o.Live = rig as IHouseRig;
+                if (_frozen) o.Rig.enabled = false;
             }
             else
             {

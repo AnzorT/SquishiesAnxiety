@@ -43,6 +43,16 @@ namespace SquishSquad.Ui
         /// <summary>Its texture has mipmaps (set before the first SetSvg): for a piece scaled well below the size it's
         /// drawn at (the intro's ring waves).</summary>
         public bool Mipmapped;
+        /// <summary>(2026-11-28) Draw only the box the markup's content covers, when that's well under the whole piece: its
+        /// texture that box's size (the shared Bucket sizes), its quad there. For a picture redrawn every frame that's mostly
+        /// empty (a yard game's moving parts over the whole stage: a whole-stage 4x target a frame on the A15).</summary>
+        public bool Crop;
+        /// <summary>After a cropped draw: whether the content went past the piece's box (it was cut there).</summary>
+        public bool CropCut { get; private set; }
+        /// <summary>ClipRadius >= 0: the quad cut to the rounded rectangle ClipRect (world px: x0, y0, x1, y1) with corners
+        /// ClipRadius px round (VectorShow): a yard game's moving pictures, cut to its frame (Games/Yard/View/YardSprites).</summary>
+        public Vector4 ClipRect;
+        public float ClipRadius = -1;
         public float Width => _w;
         public float Height => _h;
 
@@ -130,9 +140,10 @@ namespace SquishSquad.Ui
         {
             if (markup == _markup && w == _w && h == _h && _rt != null) return;
             long perf = SquishSquad.App.PerfLog.Mark();
-            _markup = markup; _w = w; _h = h; _margin = margin; _straight = false;
+            _markup = markup; _w = w; _h = h; _margin = margin; _straight = false; CropCut = false;
             int pw = Mathf.Max(1, Mathf.CeilToInt((w + 2 * margin) * PxPerDp)), ph = Mathf.Max(1, Mathf.CeilToInt((h + 2 * margin) * PxPerDp));
-            if (_rt == null || _rt.width != pw || _rt.height != ph)
+            bool crop = Crop && !Mipmapped && markup != null && SquishSquad.App.PerfLab.Crop;
+            if (!crop && (_rt == null || _rt.width != pw || _rt.height != ph))
             {
                 if (_rt != null) { _rt.Release(); Kill(_rt); }
                 _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped);   // (drawn with 4x MSAA, kept resolved: RenderBaked)
@@ -157,6 +168,31 @@ namespace SquishSquad.Ui
             if (!HasViewBox(root)) outer = outer * Affine.ScaleBy(PxPerDp, PxPerDp);
             var scene = SvgScene.Compile(root, w * PxPerDp, h * PxPerDp, outer, Size);
             foreach (var href in Hrefs(root)) if (!_renderer.Images.ContainsKey(href)) { var t = Picture(href); if (t != null) _renderer.Images[href] = (t, Vector2.one); }
+            if (crop)
+            {
+                // the content's box (its shapes, filters' regions) in the texture's px, 2 px of margin
+                var cb = Box.Empty;
+                if (VectorRenderer.ContentBox(scene.Root.Children, ref cb))
+                {
+                    CropCut = !cb.IsEmpty && (cb.X0 - 2 < 0 || cb.Y0 - 2 < 0 || cb.X1 + 2 > pw || cb.Y1 + 2 > ph);
+                    int x0 = cb.IsEmpty ? 0 : Mathf.Clamp(Mathf.FloorToInt((float)cb.X0) - 2, 0, pw), y0 = cb.IsEmpty ? 0 : Mathf.Clamp(Mathf.FloorToInt((float)cb.Y0) - 2, 0, ph);
+                    int x1 = cb.IsEmpty ? 1 : Mathf.Clamp(Mathf.CeilToInt((float)cb.X1) + 2, x0 + 1, pw), y1 = cb.IsEmpty ? 1 : Mathf.Clamp(Mathf.CeilToInt((float)cb.Y1) + 2, y0 + 1, ph);
+                    int cw = Mathf.Min(VectorRenderer.Bucket(x1 - x0, pw), 4096), ch = Mathf.Min(VectorRenderer.Bucket(y1 - y0, ph), 4096);
+                    if (x1 - x0 > cw || y1 - y0 > ch) CropCut = true;   // (past the biggest texture: cut)
+                    if ((double)cw * ch < 0.5 * pw * ph)
+                    {
+                        if (_rt == null || _rt.width != cw || _rt.height != ch) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(cw, ch, name); }
+                        _renderer.RenderBaked(scene, _rt, 4, x0, y0);
+                        _tex = _rt;
+                        // (the whole texture's dp per px, as the uncropped quad maps it)
+                        float sx = (w + 2 * margin) / pw, sy = (h + 2 * margin) / ph;
+                        Quad(-margin + x0 * sx, -margin + y0 * sy, cw * sx, ch * sy);
+                        SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup.Length);
+                        return;
+                    }
+                }
+            }
+            if (_rt == null || _rt.width != pw || _rt.height != ph) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped); }
             _renderer.RenderBaked(scene, _rt);
             _tex = _rt;
             Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
@@ -200,7 +236,7 @@ namespace SquishSquad.Ui
         // (PerfLab applycache=1, off by default: a piece applied once was never drawn on the A15, 2026-11-28) what the last
         // Apply sent: the same again sends nothing (2026-11-27: every piece was applied twice a frame, its
         // owner's and its own LateUpdate, moved or not: a mesh upload and a material block each time)
-        Affine _aM; float _aO = -1, _aK, _aqx, _aqy, _aqw, _aqh; Texture _aTex; bool _aStraight, _aDone;
+        Affine _aM; float _aO = -1, _aK, _aqx, _aqy, _aqw, _aqh, _aClipR = -1; Vector4 _aClip; Texture _aTex; bool _aStraight, _aDone;
 
         /// <summary>Puts the quad where Transform says (every frame; CI screenshots call it directly). Its four corners
         /// are moved, so any 2D transform works, skews included (a squash around a wiggle).</summary>
@@ -212,8 +248,8 @@ namespace SquishSquad.Ui
             float k = PxPerDp;
             transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; transform.localScale = Vector3.one;
             if (_aDone && SquishSquad.App.PerfLab.ApplyCache && m.A == _aM.A && m.B == _aM.B && m.C == _aM.C && m.D == _aM.D && m.E == _aM.E && m.F == _aM.F && Opacity == _aO && k == _aK
-                && _tex == _aTex && _straight == _aStraight && _qx == _aqx && _qy == _aqy && _qw == _aqw && _qh == _aqh) return;
-            _aDone = true; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh;
+                && _tex == _aTex && _straight == _aStraight && _qx == _aqx && _qy == _aqy && _qw == _aqw && _qh == _aqh && ClipRadius == _aClipR && ClipRect == _aClip) return;
+            _aDone = true; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh; _aClipR = ClipRadius; _aClip = ClipRect;
             Vector3 Map(float x, float y) => new Vector3((float)(m.A * x + m.C * y + m.E) * k, -(float)(m.B * x + m.D * y + m.F) * k, 0);
             _verts[0] = Map(_qx, _qy); _verts[1] = Map(_qx + _qw, _qy); _verts[2] = Map(_qx + _qw, _qy + _qh); _verts[3] = Map(_qx, _qy + _qh);
             mesh.SetVertices(_verts);
@@ -221,6 +257,8 @@ namespace SquishSquad.Ui
             _props.SetTexture("_MainTex", _tex != null ? _tex : Texture2D.blackTexture);
             _props.SetFloat("_Opacity", Mathf.Clamp01(Opacity));
             _props.SetFloat("_Straight", _straight ? 1 : 0);
+            _props.SetFloat("_ClipR", ClipRadius);
+            if (ClipRadius >= 0) _props.SetVector("_Clip", ClipRect);
             _mr.SetPropertyBlock(_props);
             _mr.forceRenderingOff = Opacity <= 0;
         }

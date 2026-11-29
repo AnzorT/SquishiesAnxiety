@@ -1,0 +1,100 @@
+# The park's five games, each played a little (the A15's taps)
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615
+step squishtime open=4
+tap 1935 894
+wait 6
+shot squishtime
+hold 870 690 1500
+wait 1
+hold 870 690 1500
+swipe 700 690 1100 690 800
+hold 870 690 1500
+wait 3
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615
+step doku-hub open=3
+tap 1935 894
+wait 5
+step doku-road open=3
+tap 615 450
+wait 5
+step doku open=4
+tap 1170 855
+wait 6
+shot doku
+tap 2046 855
+wait 1
+taps 1 891,351 1020,351 1149,351 1281,351 1410,351 1536,351 864,474 993,474 1122,474
+wait 3
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615
+step sort-hub open=3
+tap 1935 894
+wait 5
+step sort-road open=3
+tap 615 480
+wait 5
+step sort open=4
+tap 1170 855
+wait 14
+shot sort
+swipe 2193 300 1590 330 600
+wait 1.5
+swipe 2193 450 1290 330 600
+wait 1.5
+swipe 2193 600 1450 520 600
+wait 3
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615
+step stack-hub open=3
+tap 1935 894
+wait 5
+step stack-road open=3
+tap 615 480
+wait 5
+step stack open=4
+tap 1170 690
+wait 6
+shot stack
+taps 1.3 765,960 1575,960 1170,960 765,960 1575,960 1170,960 765,960 1575,960
+wait 3
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615 2250,615
+step hop-hub open=3
+tap 1935 894
+wait 5
+step hop-road open=3
+tap 614 515
+wait 5
+step hop open=4
+tap 1170 796
+wait 8
+shot hop
+taps 0.7 365,866 232,755 99,866 232,977 365,866 232,755 99,866 232,977 365,866 365,866 232,755 99,866
+wait 3

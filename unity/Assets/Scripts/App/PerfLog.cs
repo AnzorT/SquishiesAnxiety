@@ -11,6 +11,7 @@ using Debug = UnityEngine.Debug;
 
 namespace SquishSquad.App
 {
+    [DefaultExecutionOrder(-10000)]
     public sealed class PerfLog : MonoBehaviour
     {
         const float Window = 2f, SlowFps = 50f;
@@ -19,6 +20,9 @@ namespace SquishSquad.App
         // who in a part took the time (a picture's name), and how big it was last (its markup's length)
         static readonly Dictionary<string, (double ms, int n, int size)> Who = new Dictionary<string, (double, int, int)>();
         static bool _on;
+        // (log=1) the frame's own parts, for the slow-frame line: a frame over PerfLab.SlowMs names what took its time
+        static readonly Dictionary<string, double> FrameParts = new Dictionary<string, double>();
+        static void FrameAdd(string what, double ms) { if (PerfLab.Log) FrameParts[what] = FrameParts.TryGetValue(what, out var f) ? f + ms : ms; }
         int _frames, _gc0;
         double _frameMs, _worst, _rigMs;
         long _heap0;
@@ -37,6 +41,14 @@ namespace SquishSquad.App
 #endif
         }
 
+        /// <summary>`using (PerfLog.Span("open: x")) { ... }`: the block's time added to the part (a struct: no garbage).</summary>
+        public static Scope Span(string what) => new Scope(what, Mark());
+        public readonly struct Scope : System.IDisposable
+        {
+            readonly string _what; readonly long _t0;
+            public Scope(string what, long t0) { _what = what; _t0 = t0; }
+            public void Dispose() => Add(_what, _t0);
+        }
         /// <summary>A timestamp to time a part from (cheap; 0 when the log is off).</summary>
         public static long Mark() => _on ? Stopwatch.GetTimestamp() : 0;
         /// <summary>Adds the time since `t0` (Mark) to the part `what`.</summary>
@@ -46,6 +58,7 @@ namespace SquishSquad.App
             double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
+            FrameAdd(what, ms);
         }
         /// <summary>Adds `ms` to the part `what` (a time taken elsewhere: the rig thread's step).</summary>
         public static void AddMs(string what, double ms)
@@ -53,6 +66,7 @@ namespace SquishSquad.App
             if (!_on) return;
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
+            FrameAdd(what, ms);
         }
         /// <summary>The same, naming who took it (the line lists the three that took the most) and its size.</summary>
         public static void Add(string what, long t0, string who, int size)
@@ -64,6 +78,23 @@ namespace SquishSquad.App
             string k = what + "|" + who;
             Who.TryGetValue(k, out var w);
             Who[k] = (w.ms + ms, w.n + 1, size);
+            if (PerfLab.Log) FrameAdd(what + " (" + who + ")", ms);
+        }
+
+        // "[Perf] slow frame N ms: part ms, ..." (the last frame's timed parts over 1 ms, the biggest first)
+        static readonly List<KeyValuePair<string, double>> _slow = new List<KeyValuePair<string, double>>();
+        static int _slowGc;
+        static string SlowLine(double dt)
+        {
+            _slow.Clear(); _slow.AddRange(FrameParts); _slow.Sort((x, y) => y.Value.CompareTo(x.Value));
+            var sb = new StringBuilder($"[Perf] slow frame {dt:0} ms:");
+            int n = 0;
+            foreach (var kv in _slow) { if (kv.Value < 1 || n++ >= 12) break; sb.Append(n == 1 ? " " : ", ").Append(kv.Key).Append(' ').Append(kv.Value.ToString("0")); }
+            if (n == 0) sb.Append(" (no timed part over 1 ms)");
+            // (a collection since the last frame: the collector stops every thread, Unity's too, wherever it was asked)
+            int gc = System.GC.CollectionCount(0);
+            if (gc != _slowGc) sb.Append("; ").Append(gc - _slowGc).Append(" GC");
+            return sb.ToString();
         }
 
         void Start() { _t0 = Time.unscaledTime; _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); }
@@ -72,11 +103,18 @@ namespace SquishSquad.App
         //  Timing Stats" on; 0 where the device doesn't report them)
         readonly FrameTiming[] _ft = new FrameTiming[1];
         double _cpuMs, _gpuMs, _mainMs, _renderMs; int _timed;
+        ulong _ftSeen;
         readonly List<double> _dts = new List<double>(256);
 
         void Update()
         {
             double dt = Time.unscaledDeltaTime * 1000;
+            if (PerfLab.Log)
+            {
+                if (dt > PerfLab.SlowMs && Time.frameCount > 2) Debug.Log(SlowLine(dt));
+                FrameParts.Clear();
+                _slowGc = System.GC.CollectionCount(0);
+            }
             _frames++; _frameMs += dt; if (dt > _worst) _worst = dt;
             _dts.Add(dt);
             _rigMs += SquishSquad.Creatures.NativeRig.LastFrameMs;
@@ -84,7 +122,17 @@ namespace SquishSquad.App
             {
                 int core = Cores.Now(); if (core >= 0 && core < 16) PerfLab.MainCores[core]++;
                 FrameTimingManager.CaptureFrameTimings();
-                if (FrameTimingManager.GetLatestTimings(1, _ft) > 0) { _cpuMs += _ft[0].cpuFrameTime; _gpuMs += _ft[0].gpuFrameTime; _mainMs += _ft[0].cpuMainThreadFrameTime - _ft[0].cpuMainThreadPresentWaitTime; _renderMs += _ft[0].cpuRenderThreadFrameTime; _timed++; }
+                if (FrameTimingManager.GetLatestTimings(1, _ft) > 0)
+                {
+                    _cpuMs += _ft[0].cpuFrameTime; _gpuMs += _ft[0].gpuFrameTime; _mainMs += _ft[0].cpuMainThreadFrameTime - _ft[0].cpuMainThreadPresentWaitTime; _renderMs += _ft[0].cpuRenderThreadFrameTime; _timed++;
+                    // (a frame whose render thread or GPU took long: what a main-thread slow frame with no timed part waited
+                    //  for, e.g. a pipeline made the first time a shader / blend / stencil state is drawn; reported a few
+                    //  frames late, once each)
+                    var f = _ft[0];
+                    if (f.frameStartTimestamp != _ftSeen && (f.cpuRenderThreadFrameTime > PerfLab.SlowMs || f.gpuFrameTime > PerfLab.SlowMs || f.cpuMainThreadPresentWaitTime > PerfLab.SlowMs))
+                        Debug.Log($"[Perf] slow frame (Unity's timing, a few frames back): cpu {f.cpuFrameTime:0} ms, main {f.cpuMainThreadFrameTime:0} (waiting to present {f.cpuMainThreadPresentWaitTime:0}), render thread {f.cpuRenderThreadFrameTime:0}, gpu {f.gpuFrameTime:0}");
+                    _ftSeen = f.frameStartTimestamp;
+                }
             }
             if (PerfLab.TexDumpAt > 0 && Time.unscaledTime > PerfLab.TexDumpAt) { PerfLab.TexDumpAt = 0; PerfLab.DumpTextures(); }
             if (PerfLab.ListAt > 0 && Time.unscaledTime > PerfLab.ListAt) { PerfLab.ListAt = 0; PerfLab.ListRenderers(); }
@@ -118,7 +166,7 @@ namespace SquishSquad.App
                 // pictures are drawn inside the screens' updates, so not counted twice), and
                 // the garbage collections in the window (the rig allocates a lot: UNITY_TODO.md)
                 double parts = _rigMs;
-                foreach (var k in Order) if (!k.Contains("(its thread)") && !k.Contains("(workers)") && k != "creature tree" && k != "creature frames read" && k != "picture redraw" && !k.StartsWith("vector:") && !k.StartsWith("Hop:")) parts += Parts[k].ms;
+                foreach (var k in Order) if (!k.Contains("(its thread)") && !k.Contains("(workers)") && k != "creature tree" && k != "creature frames read" && k != "picture redraw" && !(k.Contains(": ") && !k.StartsWith("open:"))) parts += Parts[k].ms;   // ("x: part": inside its owner's time)
                 int gcs = System.GC.CollectionCount(0) - _gc0;
                 if (UnityEngine.Scripting.GarbageCollector.GCMode == UnityEngine.Scripting.GarbageCollector.Mode.Disabled) sb.Append("; GC OFF");
                 long heap = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
@@ -194,6 +242,35 @@ namespace SquishSquad.App
         /// room, its HUD, its buttons until pressed) wasn't drawn at all, only the board and the squishies, which move;
         /// every Apply sends them again, as before that commit.</summary>
         public static bool ApplyCache;
+        /// <summary>slowms=N (with log=1): a frame longer than N ms (default 50) logs "[Perf] slow frame": the timed parts
+        /// that took its time.</summary>
+        public static float SlowMs = 50;
+        /// <summary>flatgpu=0: the Dance Room's 3D floor drawn on the CPU (HouseFlat.Render), as before 2026-11-28.</summary>
+        public static bool FlatGpu = true;
+        /// <summary>convex=0: every fill by stencil-then-cover again (VectorRenderer.Shape; default: a convex fill at clip
+        /// level 0 drawn straight, one pass).</summary>
+        public static bool Convex = System.Environment.GetEnvironmentVariable("SQ_CONVEX") != "0";   // (the env: CiBuild.CaptureMenu A/B on a PC)
+        /// <summary>usetex=0: a picture drawn by several &lt;use&gt;s in a house room drawn as vectors each time again
+        /// (default: once, as a texture: House/PatternTex.cs PrepareUses).</summary>
+        public static bool UseTex = true;
+        /// <summary>gpunoise=0: feTurbulence computed on the CPU (VectorRenderer.Noise), as before 2026-11-28.</summary>
+        public static bool GpuNoise = System.Environment.GetEnvironmentVariable("SQ_GPUNOISE") != "0";   // (the env: CiBuild.CaptureMenu A/B on a PC)
+        /// <summary>regions=0: every vector layer a whole-target texture again (VectorRenderer.LayerTargets; default: its
+        /// content's box when that's well under the whole target).</summary>
+        public static bool Regions = System.Environment.GetEnvironmentVariable("SQ_REGIONS") != "0";   // (the env: CiBuild.CaptureMenu A/B)
+        /// <summary>crop=0: a UiPiece marked Crop drawn whole again (UiPiece.SetSvg).</summary>
+        public static bool Crop = true;
+        /// <summary>yardruns=0: a yard game's layer drawn as one picture again, not split into runs of what changes
+        /// (Games/Yard/View/YardScreen.cs).</summary>
+        public static bool YardRuns = true;
+        /// <summary>yardsprites=0: a yard game's layers in LayerRuns' runs, not as pictures that move (Games/Yard/View/YardSprites).</summary>
+        public static bool YardSprites = true;
+        /// <summary>stagedopen=0: Squish Time builds its HUD in its first frame, not a few pictures a frame behind the loading beat.</summary>
+        public static bool StagedOpen = true;
+        /// <summary>roomdump=1: each MY HOUSE room's base layer markup written to the app's files folder (room-&lt;room&gt;.svg).</summary>
+        public static bool RoomDump;
+        /// <summary>yardall=1: every yard game open on the yard games' page (none locked), to measure them all.</summary>
+        public static bool YardAll;
         /// <summary>gcslice=N: the incremental collector's slice a frame, ms (Boot: 1).</summary>
         public static float GcSlice;
         /// <summary>gcoff=N: N s after start, the collector off (GarbageCollector.GCMode Disabled) for 25 s, then on
@@ -201,15 +278,32 @@ namespace SquishSquad.App
         public static float GcOffAt;
         /// <summary>(log=1) how many of the window's frames each thread was on each core at: the main thread's here, the
         /// rig's at the end of each step (NativeRig).</summary>
-        public static readonly int[] MainCores = new int[16], RigCores = new int[16];
+        public static readonly int[] MainCores = new int[16], RigCores = new int[16], ShapeCores = new int[16];
+        /// <summary>shapecores=1: the creatures' shape threads (Vector/ShapeWorkers) kept on the little cores, =2 on the big
+        /// ones; 0 (the default): where the scheduler puts them. (The A15 has 2 big cores for the main thread, the rig's
+        /// and the shapes' 3, 2026-11-28.)</summary>
+        public static int ShapeCoresMode;
+        /// <summary>shapenice=N: the shape threads' nice value (Linux, -20..19; 0, the default: as made): above 0 the main
+        /// and the rig's thread go first on a core they share with one. rignice=N: the rig's thread's. (2026-11-28: one
+        /// run gave Ping-Pong 33-41 fps with 10 / -8, but alternated back to back with 0 / 0 on the warm phone both gave
+        /// 21-27: not a measured gain, so not the default.)</summary>
+        public static int ShapeNice, RigNice;
+        /// <summary>memoryless=0: RenderBaked's scratch targets all in memory, as before 2026-11-28 (default: a picture drawn
+        /// in one pass gets a memoryless one, its samples in the GPU's tile memory: Vector/Gpu/VectorRenderer.RenderBaked).</summary>
+        public static bool Memoryless = true;
+        /// <summary>batch=0: every solid convex fill its own draw again (default: a run of them in one draw,
+        /// Vector/Gpu/VectorRenderer.Batch).</summary>
+        public static bool Batch = true;
         public static string CoresLine()
         {
             var sb = new StringBuilder("[Perf] cores (frames on cpu0..): main");
             for (int c = 0; c < 16; c++) if (MainCores[c] > 0) sb.Append(' ').Append(c).Append(':').Append(MainCores[c]);
             sb.Append("; rig step");
             for (int c = 0; c < 16; c++) if (RigCores[c] > 0) sb.Append(' ').Append(c).Append(':').Append(RigCores[c]);
+            sb.Append("; shapes");
+            for (int c = 0; c < 16; c++) if (ShapeCores[c] > 0) sb.Append(' ').Append(c).Append(':').Append(ShapeCores[c]);
             sb.Append($"; big cores 0x{Cores.BigMask():x}");
-            System.Array.Clear(MainCores, 0, 16); System.Array.Clear(RigCores, 0, 16);
+            System.Array.Clear(MainCores, 0, 16); System.Array.Clear(RigCores, 0, 16); System.Array.Clear(ShapeCores, 0, 16);
             return sb.ToString();
         }
         static System.Reflection.MethodInfo _jsDump;
@@ -304,13 +398,28 @@ namespace SquishSquad.App
             Debug.Log(sb.ToString());
         }
 
+        // the shape threads' hooks (Vector/ShapeWorkers is Unity-free): their CPU time, and with log=1 their cores; with
+        // shapecores, the cores they keep to
+        static void ShapeHooks()
+        {
+            SquishSquad.Vector.ShapeWorkers.ThreadCpuMs = Cores.ThreadCpuMs;
+            if (Log) SquishSquad.Vector.ShapeWorkers.OnJobDone = () => { int c = Cores.Now(); if (c >= 0 && c < 16) System.Threading.Interlocked.Increment(ref ShapeCores[c]); };
+            if (ShapeCoresMode == 1 || ShapeCoresMode == 2 || ShapeNice != 0)
+                SquishSquad.Vector.ShapeWorkers.OnThreadStart = () =>
+                {
+                    string pin = ShapeCoresMode == 1 || ShapeCoresMode == 2 ? Cores.PinTo(ShapeCoresMode == 1 ? Cores.LittleMask() : Cores.BigMask()) : "any core";
+                    string nice = ShapeNice != 0 ? Cores.Nice(ShapeNice) : "nice 0";
+                    Debug.Log("[Perf] a shape thread: " + pin + ", " + nice);
+                };
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Load()
         {
             try
             {
                 var f = System.IO.Path.Combine(Application.persistentDataPath, "perflab.txt");
-                if (!System.IO.File.Exists(f)) return;
+                if (!System.IO.File.Exists(f)) { ShapeHooks(); return; }
                 foreach (var raw in System.IO.File.ReadAllLines(f))
                 {
                     var kv = raw.Split('=');
@@ -344,9 +453,27 @@ namespace SquishSquad.App
                         case "applycache": ApplyCache = x != 0; break;
                         case "gcslice": GcSlice = x; break;
                         case "gcoff": GcOffAt = x; break;
+                        case "slowms": SlowMs = x; break;
+                        case "yardall": YardAll = x != 0; break;
+                        case "roomdump": RoomDump = x != 0; break;
+                        case "convex": Convex = x != 0; break;
+                        case "usetex": UseTex = x != 0; break;
+                        case "crop": Crop = x != 0; break;
+                        case "yardruns": YardRuns = x != 0; break;
+                        case "yardsprites": YardSprites = x != 0; break;
+                        case "stagedopen": StagedOpen = x != 0; break;
+                        case "gpunoise": GpuNoise = x != 0; break;
+                        case "regions": Regions = x != 0; break;
+                        case "flatgpu": FlatGpu = x != 0; break;
+                        case "shapecores": ShapeCoresMode = (int)x; break;
+                        case "shapenice": ShapeNice = (int)x; break;
+                        case "rignice": RigNice = (int)x; break;
+                        case "memoryless": Memoryless = x != 0; break;
+                        case "batch": Batch = x != 0; break;
                         case "hide": Hide = v.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries); for (int i = 0; i < Hide.Length; i++) Hide[i] = Hide[i].Trim(); break;
                     }
                 }
+                ShapeHooks();
                 Debug.Log($"[PerfLab] filters {Filters}, masks {Masks}, in place {InPlace}, creatures {Creatures}, scale {Scale}, msaa {Msaa}, log {Log}, fps {Fps}, hide {string.Join(",", Hide)}");
             }
             catch (System.Exception e) { Debug.LogWarning("[PerfLab] " + e.Message); }

@@ -122,6 +122,123 @@ namespace SquishSquad.House
             Set(pat, "data-tm", N(m.A) + " " + N(m.B) + " " + N(m.C) + " " + N(m.D) + " " + N(m.E) + " " + N(m.F));
         }
 
+        // ---- pictures drawn by several <use>s, as textures --------------------------------------------------------------
+        /// <summary>The keys in Used that hold premultiplied pictures (PrepareUses'): give them to the renderer's
+        /// Premultiplied. (The pattern tiles stay as they were drawn.)</summary>
+        public readonly HashSet<string> Premultiplied = new HashSet<string>();
+        public const int MinUseNodes = 300, MaxUse = 2048;
+
+        /// <summary>(2026-11-28) A group drawn by two or more &lt;use&gt;s whose content is one nested &lt;svg&gt; (a picture
+        /// with its own viewport, clipped to it) of MinUseNodes nodes or more: drawn once into a texture at the largest scale
+        /// a use shows it, and each use becomes an &lt;image&gt; of it. The Dance Room's curved back wall drew its renovated
+        /// art (2,100 nodes, 11 blurs) 16 times, once per sheared slice clipped to a 57 px strip: 18,659 fills and 183
+        /// filters in one render, 4-8 s of the A15's GPU, and Android closed the app for memory. Call after Prepare,
+        /// before PatternExpand.</summary>
+        public void PrepareUses(SvgNode root, double pxPerUnit, Func<string, Texture2D> load)
+        {
+            Premultiplied.Clear();
+            var ids = new Dictionary<string, SvgNode>();
+            Index(root, ids);
+            var uses = new List<(SvgNode use, SvgNode g)>();
+            var scales = new Dictionary<SvgNode, double>();
+            ScanUses(root, Affine.Identity, pxPerUnit, ids, uses, scales, true);
+            foreach (var kv in scales)
+            {
+                var g = kv.Key;
+                int n = 0; foreach (var u in uses) if (u.g == g) n++;
+                if (n < 2) continue;
+                try { MakeUse(g, kv.Value, ids, load, uses); }
+                catch (Exception e) { Debug.LogWarning("[PatternTex] use " + (g["id"] ?? "?") + ": " + e.Message); }
+            }
+        }
+
+        static void ScanUses(SvgNode n, Affine m, double k, Dictionary<string, SvgNode> ids, List<(SvgNode, SvgNode)> uses, Dictionary<SvgNode, double> scales, bool top)
+        {
+            var tf = n["transform"];
+            if (tf != null) m = m * Affine.Parse(tf);
+            if (n.Tag == "svg" && !top && n["viewBox"] != null)
+            {
+                // (a nested viewport's map, for the scale only: uniform, its alignment left out)
+                var v = n["viewBox"].Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+                double w = Num(n["width"], 0), h = Num(n["height"], 0);
+                if (v.Length == 4 && w > 0 && h > 0) { double vw = Num(v[2], 1), vh = Num(v[3], 1); double sc = Math.Min(w / vw, h / vh); m = m * Affine.ScaleBy(sc, sc); }
+            }
+            if (n.Tag == "svg") top = false;
+            if (n.Tag == "use")
+            {
+                var h = n["href"] ?? n["xlink:href"];
+                if (h != null && h.StartsWith("#") && ids.TryGetValue(h.Substring(1), out var g) && g.Tag == "g")
+                {
+                    uses.Add((n, g));
+                    double s = k * Math.Max(Math.Sqrt(m.A * m.A + m.B * m.B), Math.Sqrt(m.C * m.C + m.D * m.D));
+                    if (!scales.TryGetValue(g, out var had) || s > had) scales[g] = s;
+                }
+                return;
+            }
+            if (n.Tag == "pattern" || n.Tag == "defs" || n.Tag == "clipPath" || n.Tag == "mask" || n.Tag == "symbol") return;
+            foreach (var c in n.Children) ScanUses(c, m, k, ids, uses, scales, top);
+        }
+
+        static int Nodes(SvgNode n) { int c = 1; foreach (var x in n.Children) c += Nodes(x); return c; }
+
+        void MakeUse(SvgNode g, double scale, Dictionary<string, SvgNode> ids, Func<string, Texture2D> load, List<(SvgNode use, SvgNode g)> uses)
+        {
+            // only a plain group around one nested <svg> with a viewport in numbers: what it draws is that viewport, clipped
+            foreach (var a in g.Attrs) if (a.Key != "id") return;
+            if (g.Children.Count != 1 || g.Children[0].Tag != "svg") return;
+            var svg = g.Children[0];
+            if (Nodes(svg) < MinUseNodes) return;
+            string sw = svg["width"], sh = svg["height"];
+            if (sw == null || sh == null || sw.Contains("%") || sh.Contains("%")) return;
+            double x = Num(svg["x"]), y = Num(svg["y"]), w = Num(sw), h = Num(sh);
+            if (!(w > 0 && h > 0)) return;
+            foreach (var u in uses) if (u.g == g && (u.use["x"] != null || u.use["y"] != null || u.use["width"] != null || u.use["height"] != null)) return;
+            int tw = Math.Max(2, Math.Min(MaxUse, (int)Math.Ceiling(w * scale))), th = Math.Max(2, Math.Min(MaxUse, (int)Math.Ceiling(h * scale)));
+            // the picture as a document of its own: its viewport as the whole, with the defs it uses from outside it
+            var tile = El("svg");
+            tile.Attrs.Add(new KeyValuePair<string, string>("width", N(w)));
+            tile.Attrs.Add(new KeyValuePair<string, string>("height", N(h)));
+            tile.Attrs.Add(new KeyValuePair<string, string>("viewBox", N(x) + " " + N(y) + " " + N(w) + " " + N(h)));
+            tile.Attrs.Add(new KeyValuePair<string, string>("preserveAspectRatio", "none"));   // (the viewport onto the whole texture, as the image maps it back)
+            var defs = new HashSet<SvgNode>();
+            Refs(svg, ids, defs);
+            if (defs.Count > 0) { var d = El("defs"); foreach (var def in defs) if (!Inside(def, svg)) Add(d, Clone(def)); if (d.Children.Count > 0) Add(tile, d); }
+            Add(tile, Clone(svg));
+            var sb = new StringBuilder();
+            Ser(tile, sb);
+            string key = "utex:" + tw + "x" + th + ":" + Hash(sb.ToString());
+            if (!_cache.TryGetValue(key, out var rt) || rt == null)
+            {
+                var doc = El("root"); Add(doc, tile);
+                PatternExpand.Expand(doc);
+                var images = new Dictionary<string, Texture2D>();
+                (int, int)? Size(string href)
+                {
+                    if (!images.TryGetValue(href, out var t)) { t = load?.Invoke(href); images[href] = t; }
+                    return t == null ? ((int, int)?)null : (t.width, t.height);
+                }
+                var scene = SvgScene.Compile(doc, tw, th, Affine.Identity, Size);
+                rt = VectorRenderer.Plain(tw, th, "use " + (g["id"] ?? ""));
+                using (var vr = new VectorRenderer())
+                {
+                    foreach (var kv in images) if (kv.Value != null) vr.Images[kv.Key] = (kv.Value, Vector2.one);
+                    vr.RenderBaked(scene, rt);
+                }
+                _cache[key] = rt;
+            }
+            Used[key] = rt;
+            Premultiplied.Add(key);
+            // each use: the picture's viewport as an image of the texture, under the use's own attributes
+            foreach (var u in uses)
+            {
+                if (u.g != g) continue;
+                var n = u.use;
+                n.Tag = "image";
+                for (int i = n.Attrs.Count - 1; i >= 0; i--) if (n.Attrs[i].Key == "href" || n.Attrs[i].Key == "xlink:href") n.Attrs.RemoveAt(i);
+                Set(n, "href", key); Set(n, "x", N(x)); Set(n, "y", N(y)); Set(n, "width", N(w)); Set(n, "height", N(h)); Set(n, "preserveAspectRatio", "none");
+            }
+        }
+
         public void Dispose()
         {
             foreach (var rt in _cache.Values) if (rt != null) { rt.Release(); if (Application.isPlaying) UnityEngine.Object.Destroy(rt); else UnityEngine.Object.DestroyImmediate(rt); }

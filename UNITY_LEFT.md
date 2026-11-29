@@ -110,6 +110,7 @@ in Unity yet, so check:
   | intro, "Tap the box!" | 45 fps (the 90 Hz screen), GPU busy | 59–60 fps, p95 16.7 ms, ~0.8 GB |
   | intro, after the first tap | 4 fps, Android closed the app for memory (1.4 GB) | 58–60 fps, p95 16.7 ms, ~0.95 GB |
   | menu / park / Characters | (not measured: the intro never got there) | 57–59 fps, p95 16.7 ms, 0.8–0.97 GB |
+  | Settings (redesigned 2026-11-28: the wood, one sheet of rows; FPS counter + Test wallet in DEVELOPER, debug builds only) | 59–60 fps, 5 GCs in 2 s (+29 MB), 0.83–0.86 GB | 60 fps, p95 16.7 ms, 0 GCs in 2 s (+2 MB), 0.76–0.82 GB; with DEVELOPER hidden (release, evening build): 59–60 fps, p95 16.7 ms, 0–1 GCs, 0.75–0.77 GB, GPU work 3.3 ms (2.2 in the 09:03 build: the working tree's VectorShow / renderer changes, not Settings: 18 pieces drawn vs 22, same fill) |
   | MY HOUSE | opening froze 8–30 s, ~2 GB (closed by Android once) | opens in ~0.5 s; 51–57 fps, p95 33 ms, ~1 GB |
 
   Measured with `PerfLab` `log=1` (below), the final build of the night (Desktop

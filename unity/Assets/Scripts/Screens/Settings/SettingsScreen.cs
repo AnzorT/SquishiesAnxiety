@@ -1,8 +1,10 @@
 // Settings in Unity (SettingsView on screen): the menu's gear opens it. Nickname → UserData.UpdateNickname, Send
 // feedback → UserData.SubmitFeedback, Replay tutorial → the tutorial step 'start', Stats → StatsScreen over it (its
-// back returns here, as App.js openFromSettings), a tester's Test wallet → testWallet. LOG OUT calls OnLogout (the
-// app's sign-out: the host's). Music / Sound effects are Sfx's switches (soundSettings.json, as the app); the
-// FPS counter calls OnToggleFps. Typing goes through App/TextEntry (the phone's keyboard).
+// back returns here, as App.js openFromSettings). LOG OUT calls OnLogout (the app's sign-out: the host's). Music /
+// Sound effects are Sfx's switches (soundSettings.json, as the app). In debug builds only (the Editor and Development
+// Builds: Dev), the DEVELOPER section: the FPS counter (App/FpsCounter, kept for the next launch; the host hears
+// OnToggleFps) and the Test wallet → testWallet (the function refuses accounts without the tester claim: "Not a tester
+// account"). Typing goes through App/TextEntry (the phone's keyboard).
 using System;
 using System.Collections.Generic;
 using SquishSquad.App;
@@ -14,19 +16,19 @@ namespace SquishSquad.Screens
     public sealed class SettingsScreen : ScreenViewHost
     {
         public Action OnLogout, OnToggleFps;
-        public bool FpsOn;
         IDictionary<string, object> _profile;
         FirebaseClient _fb;
         string _uid;
-        bool _tester;
         readonly TextEntry _entry = new TextEntry();
         StatsScreen _stats;
 
-        /// <summary>`tester`: the account's tester claim (the Test wallet and the FPS switch).</summary>
-        public static SettingsScreen Create(Transform parent, IDictionary<string, object> profile, FirebaseClient fb, string uid, bool tester = false, float screenW = 0, float screenH = 0)
+        /// <summary>A debug build (the Editor, or a Development Build): Settings' DEVELOPER section shows.</summary>
+        public static bool Dev => Application.isEditor || Debug.isDebugBuild;
+
+        public static SettingsScreen Create(Transform parent, IDictionary<string, object> profile, FirebaseClient fb, string uid, float screenW = 0, float screenH = 0)
         {
             var s = Make<SettingsScreen>(parent, "Settings", screenW, screenH);
-            s._profile = profile; s._fb = fb; s._uid = uid; s._tester = tester;
+            s._profile = profile; s._fb = fb; s._uid = uid;
             s.Follow(fb?.Data.Feed);
             return s;
         }
@@ -36,11 +38,14 @@ namespace SquishSquad.Screens
         protected override IScreenView Build(float w, float h)
         {
             string nick = Prof.Str(Prof.Get(_profile, "nickname")) ?? "Squisher";
-            var v = new SettingsView(nick, _tester, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsOn)
+            SettingsView v = null;
+            bool dev = Dev;
+            v = new SettingsView(nick, dev, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsCounter.On)
             {
+                Version = Application.version,
                 OnBack = Exit,
                 OnLogout = () => OnLogout?.Invoke(),
-                OnToggleFps = () => { FpsOn = !FpsOn; OnToggleFps?.Invoke(); },
+                OnToggleFps = () => { FpsCounter.On = v.Fps; OnToggleFps?.Invoke(); },
                 // (Sfx keeps them in soundSettings.json and mirrors them to PlayerPrefs squishsquad.sound.*)
                 OnSound = (m, e) => { SquishSquad.Audio.Sfx.SetMusicOn(m); SquishSquad.Audio.Sfx.SetEffectsOn(e); },
                 OnSaveNickname = n => { if (_fb != null && _uid != null) _ = _fb.Data.UpdateNickname(_uid, n); },
@@ -48,13 +53,13 @@ namespace SquishSquad.Screens
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
                 OnOpenStats = OpenStats,
             };
-            if (_tester)
+            if (dev)
             {
                 var lv = Progression.Level(_profile);
                 v.Wallet = new TestWalletView(Clock, Prof.Num(Prof.Get(_profile, "coins")), Prof.Num(Prof.Get(_profile, "gems"), 30), lv)
                 {
-                    FpsOn = () => FpsOn,
-                    OnToggleFps = () => { FpsOn = !FpsOn; OnToggleFps?.Invoke(); },
+                    FpsOn = () => FpsCounter.On,
+                    OnToggleFps = () => { FpsCounter.On = !FpsCounter.On; v.SetFps(FpsCounter.On); OnToggleFps?.Invoke(); },
                     OnSet = w => _fb != null ? ScreenWrites.TestWallet(_fb.Functions, w, DateTime.Now) : System.Threading.Tasks.Task.CompletedTask,
                 };
             }

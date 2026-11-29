@@ -901,6 +901,12 @@ export const PATCHES = [
     find: '<path d="M-174 270 A600 300 0 0 1 1026 270" fill="none" stroke="#2a1608" stroke-opacity="0.25" stroke-width="12" filter="url(#hsBlur2)"></path>',
     replace: softStroke('M-174 270 A600 300 0 0 1 1026 270', '#2a1608', 0.25, 12, ''),
   },
+  {
+    file: 'snack-3d.js',
+    why: "a snack's half-width at a height (2026-11-28, Unity on the Galaxy A15): every snack's draw asks its outline's width at the same heights hundreds of times a frame (rT(y) for its rings, stripes, rims), each a walk round the whole outline: 7 ms of the rig's 35 ms a frame when Ping-Pong's opponent was a snack. The outlines never change after setup, so each (outline, height) is worked out once and kept: the same numbers",
+    find: '  const halfW = (O, y) => {',
+    replace: '  const HWC = new Map(), halfW = (O, y) => { let m = HWC.get(O); if (!m) { if (HWC.size > 64) HWC.clear(); m = new Map(); HWC.set(O, m); } let v = m.get(y); if (v === undefined) { v = halfW0(O, y); if (m.size < 4096) m.set(y, v); } return v; };\n  const halfW0 = (O, y) => {',
+  },
 ];
 
 // A stroke under a small Gaussian blur (stdDeviation ~1.6), drawn instead as five see-through strokes of growing width

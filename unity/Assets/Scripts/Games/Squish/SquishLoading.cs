@@ -31,7 +31,8 @@ namespace SquishSquad.Games.Squish
         readonly string _key, _pic;
         readonly float _w, _h;
         readonly bool _quick;
-        readonly double _t0;
+        double _t0;
+        bool _ticked;
         readonly int _hash;
         double _now, _readyAt = -1, _fadeAt = -1, _doneAt = -1, _modelAt = -1;
 
@@ -57,6 +58,10 @@ namespace SquishSquad.Games.Squish
 
         public void Tick(double nowMs)
         {
+            // (its clock starts at its first frame on screen, not when it was made: the screen's opening frame (Squish
+            // Time's Init, ~0.4 s on the A15) went by before it was seen, and its 450 ms "ready" was gone, the HUD then
+            // built in one 170 ms frame as it faded; 2026-11-28)
+            if (!_ticked) { _ticked = true; _t0 = nowMs; }
             _now = nowMs;
             double t = nowMs - _t0;
             if (_readyAt < 0)

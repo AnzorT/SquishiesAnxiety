@@ -1,0 +1,218 @@
+# The seven yard games (yardall=1: all open), each from a fresh start: its how-to sheet, then played (the A15's taps)
+start yardall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+shot hoop-card
+step yard-hoop open=4
+tap 504 861
+wait 5
+shot hoop-intro
+step hoop open=3
+tap 1780 788
+wait 3
+swipe 1170 600 870 900 500
+wait 3
+swipe 1170 600 900 920 500
+wait 3
+swipe 1170 600 840 880 500
+wait 3
+swipe 1170 600 880 900 500
+wait 3
+shot hoop-end
+start yardall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+shot soccer-card
+step yard-soccer open=4
+tap 1422 861
+wait 5
+shot soccer-intro
+step soccer open=3
+tap 1780 788
+wait 3
+swipe 1170 600 900 900 500
+wait 4
+swipe 1170 600 1350 900 500
+wait 4
+swipe 1170 600 1000 950 500
+wait 4
+shot soccer-end
+start yardall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+drag 2000 600 158 600
+wait 2
+shot hopscotch-card
+step yard-hopscotch open=4
+tap 504 861
+wait 5
+shot hopscotch-intro
+step hopscotch open=3
+tap 1780 740
+wait 3
+shot hopscotch-play
+taps 0.6 700,950 1170,950 1640,950 700,950 1170,950 1640,950 700,950 1170,950 1640,950 1170,950 700,950 1640,950
+wait 3
+shot hopscotch-end
+start yardall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+drag 2000 600 158 600
+wait 1
+drag 1081 600 160 600
+wait 2
+shot tramp-card
+step yard-tramp open=4
+tap 504 861
+wait 5
+shot tramp-intro
+step tramp open=3
+tap 1780 776
+wait 3
+taps 0.7 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600
+wait 3
+shot tramp-end
+start yardall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+drag 2000 600 158 600
+wait 1
+drag 2000 600 158 600
+wait 2
+shot slide-card
+step yard-slide open=4
+tap 504 861
+wait 5
+shot slide-intro
+step slide open=3
+tap 1780 860
+wait 3
+swipe 1170 750 1170 450 250
+wait 1.5
+swipe 1170 450 1170 750 250
+wait 1.5
+swipe 1170 750 1170 450 250
+wait 1.5
+swipe 1170 450 1170 750 250
+wait 1.5
+swipe 1170 750 1170 450 250
+wait 4
+shot slide-end
+start yardall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+drag 2000 600 158 600
+wait 1
+drag 2000 600 158 600
+wait 1
+drag 1079 600 158 600
+wait 2
+shot corn-card
+step yard-corn open=4
+tap 504 861
+wait 5
+shot corn-intro
+step corn open=3
+tap 1780 740
+wait 3
+swipe 1170 600 900 900 500
+wait 3.5
+swipe 1170 600 1300 950 500
+wait 3.5
+swipe 1170 600 1000 900 500
+wait 3.5
+swipe 1170 600 1100 950 500
+wait 3.5
+shot corn-end
+start yardall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+drag 2000 600 158 600
+wait 1
+drag 2000 600 158 600
+wait 1
+drag 2000 600 158 600
+wait 2
+shot pong-card
+# (the last card: its PLAY found from the shot above if this misses)
+step yard-pong open=4
+tap 1422 861
+wait 5
+shot pong-intro
+step pong open=3
+tap 1780 728
+wait 3
+drag 1170 800 700 800
+wait 1
+drag 700 800 1600 800
+wait 1
+drag 1600 800 900 800
+wait 1
+drag 900 800 1400 800
+wait 1
+drag 1400 800 1000 800
+wait 3
+shot pong-end

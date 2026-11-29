@@ -77,11 +77,18 @@ namespace SquishSquad.House.View
         /// unzoomed and frame-sized as in the page, the night overlay (a sibling of the box, not inside it).</summary>
         public void Draw(float width, float height)
         {
+            long perf = SquishSquad.App.PerfLog.Mark();
+            try { DrawHere(width, height); } finally { SquishSquad.App.PerfLog.Add("house: room draw", perf, Save?.Cur ?? "?", 0); }
+        }
+        void DrawHere(float width, float height)
+        {
             Clear();
             _tpl ??= new HouseTemplate(Res("room-template"));
             var model = new RoomModel(Save);
             if (Sim != null) { model.StateOf = Sim.RStOf; model.VarOf = Sim.VarOf; model.EditOn = Sim.Edit; model.ESel = Sim.ESel; model.Season = Sim.SeasonNow(); }
+            long tq = SquishSquad.App.PerfLog.Mark();
             var vals = model.Build(Save.Cur);
+            SquishSquad.App.PerfLog.Add("house: room model", tq);
             Notes.Clear(); Notes.AddRange(model.Missing);
             if (vals == null) return;
             RoomK = vals["camK"] is double ck ? ck : 1;
@@ -89,10 +96,15 @@ namespace SquishSquad.House.View
             Fronts.Clear();
             foreach (var o in vals.Arr("items") ?? new List<object>()) if (o is JObj f && f.Str("id") != null) Fronts[f.Str("id")] = HouseJson.Truthy(f["hasFront"]);
             vals["camK"] = 1.0;   // (the camera is the quad's: SetCamera)
-            var L = RoomLayers.Split(_tpl.Render(vals), View, () => new RoomCompose { PicSvg = n => HouseDraw.Pics.TryGetValue(n, out var rt) ? rt : Res("pics/" + n), PicPng = n => Resources.Load<Texture2D>("House/pics/" + n) != null ? n : null });
+            tq = SquishSquad.App.PerfLog.Mark();
+            var roomDom = _tpl.Render(vals);
+            SquishSquad.App.PerfLog.Add("house: room template", tq); tq = SquishSquad.App.PerfLog.Mark();
+            var L = RoomLayers.Split(roomDom, View, () => new RoomCompose { PicSvg = n => HouseDraw.Pics.TryGetValue(n, out var rt) ? rt : Res("pics/" + n), PicPng = n => Resources.Load<Texture2D>("House/pics/" + n) != null ? n : null });
+            SquishSquad.App.PerfLog.Add("house: room layers", tq);
             float k = width / 852f;
             _k = k;
             Notes.AddRange(L.Notes);
+            if (SquishSquad.App.PerfLab.RoomDump) Dump("room-" + Save.Cur + ".svg", L.Base);
             _quad = Quad("room", Render(L.Base, View, k), 852 * k, 393 * k, SortingOrder);
             for (int idx = 0; idx < L.Pieces.Count; idx++)
             {
@@ -112,6 +124,13 @@ namespace SquishSquad.House.View
                 nq.SetVertices(new[] { new Vector3(x0, y0, 0), new Vector3(x1, y0, 0), new Vector3(x1, y1, 0), new Vector3(x0, y1, 0) }); nq.RecalculateBounds();
             }
             DropUnused();
+        }
+
+        // PerfLab roomdump=1: a room's base layer markup into the app's files folder (adb pull it to look at its cost offline)
+        static void Dump(string name, string svg)
+        {
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, name), svg); Debug.Log("[PerfLab] wrote " + name + " (" + svg.Length / 1024 + " KB)"); }
+            catch (Exception e) { Debug.LogWarning("[PerfLab] " + name + ": " + e.Message); }
         }
 
         /// <summary>The furniture layer's opacity (.sq-items: the pieces, toys and props over the bare room; the trip in fades
@@ -150,17 +169,26 @@ namespace SquishSquad.House.View
 
         RenderTexture RenderNew(string svg, double[] view, float k)
         {
+            long perf = SquishSquad.App.PerfLog.Mark();
+            try { return RenderNewHere(svg, view, k); } finally { SquishSquad.App.PerfLog.Add("house: layer render", perf, "layer", svg.Length); }
+        }
+        RenderTexture RenderNewHere(string svg, double[] view, float k)
+        {
             var root = SvgMarkup.Parse(svg);
             float vw = (float)view[2], vh = (float)view[3];
             int tw = Mathf.CeilToInt(vw * k), th = Mathf.CeilToInt(vh * k);
-            var images = new Dictionary<string, Texture2D>(); var made = new HashSet<Texture2D>();
+            var images = new Dictionary<string, Texture>(); var made = new HashSet<Texture>();
             // the patterns as textures (House/PatternTex.cs), what's left of them copied into their tiles (PatternExpand)
             if (Patterns) _patterns.Prepare(root, k, href => href.StartsWith("flat:") ? null : Resources.Load<Texture2D>("House/pics/" + href));
             else _patterns.Used.Clear();
+            // a picture drawn by several <use>s (the Dance Room's curved wall art) drawn once as a texture (PatternTex)
+            if (Patterns && SquishSquad.App.PerfLab.UseTex) _patterns.PrepareUses(root, k, href => href.StartsWith("flat:") ? null : Resources.Load<Texture2D>("House/pics/" + href));
+            else _patterns.Premultiplied.Clear();
             PatternExpand.Expand(root);
             (int, int)? Size(string href)
             {
-                if (!images.TryGetValue(href, out var t))
+                if (href.StartsWith("utex:")) return _patterns.Used.TryGetValue(href, out var ut) && ut != null ? (ut.width, ut.height) : ((int, int)?)null;
+                if (!images.TryGetValue(href, out Texture t))
                 {
                     // the dance room's 3D floor: its picture drawn by HouseFlat from the floor's tile (RoomCompose)
                     if (href.StartsWith("flat:")) { t = FlatPicture(href); if (t != null) made.Add(t); }
@@ -170,49 +198,148 @@ namespace SquishSquad.House.View
                 return t == null ? ((int, int)?)null : (t.width, t.height);
             }
             var scene = SvgScene.Compile(root, vw * k, vh * k, Affine.Identity, Size);
-            var msaa = new RenderTexture(tw, th, 24, RenderTextureFormat.ARGB32) { antiAliasing = Msaa };
-            msaa.Create();
+            if (scene.Root.Children.Count == 0)
+            {
+                // nothing drawn (the night overlay by day): a clear texture, no multisampled target (a whole-frame 4x target
+                // made, cleared and resolved for nothing: 107 ms of the A15's GPU)
+                var empty = new RenderTexture(tw, th, 0, RenderTextureFormat.ARGB32) { name = "house layer" };
+                empty.Create();
+                var was = RenderTexture.active; RenderTexture.active = empty; GL.Clear(true, true, Color.clear); RenderTexture.active = was;
+                foreach (var t in images.Values) if (t != null && !made.Contains(t)) Resources.UnloadAsset(t);
+                return empty;
+            }
+            var tex = new RenderTexture(tw, th, 0, RenderTextureFormat.ARGB32) { name = "house layer" };
+            tex.Create();
             using (var vr = new VectorRenderer())
             {
                 foreach (var kv in images) if (kv.Value != null) vr.Images[kv.Key] = (kv.Value, Vector2.one);
                 foreach (var kv in _patterns.Used) vr.Images[kv.Key] = (kv.Value, Vector2.one);
-                vr.Render(scene, msaa);
+                foreach (var key in _patterns.Premultiplied) vr.Premultiplied.Add(key);
+                // (drawn into a pooled multisampled target and resolved into tex: before 2026-11-28 a new 4x target with
+                //  depth was made for every layer, ~70 MB for the room's base)
+                vr.RenderBaked(scene, tex, Msaa);
             }
-            var tex = new RenderTexture(tw, th, 0, RenderTextureFormat.ARGB32) { name = "house layer" };
-            tex.Create();
-            Graphics.Blit(msaa, tex);
-            msaa.Release(); Destroy(msaa);
             foreach (var t in images.Values) if (t != null && !made.Contains(t)) Resources.UnloadAsset(t);
             return tex;
         }
 
-        // HouseFlat's picture of a 3D floor as a texture; its tiles read back from the GPU (they aren't imported readable)
-        // (kept: the room is drawn again on every change of a piece, the floor's picture takes a moment to make)
-        // (by href: a light-up floor has one per moment)
-        static readonly Dictionary<string, Texture2D> _flats = new Dictionary<string, Texture2D>();
-        static Texture2D FlatPicture(string href)
+        // HouseFlat's picture of a 3D floor as a texture (kept: the room is drawn again on every change of a piece; by href:
+        // a light-up floor has one per moment). Drawn by the GPU (Resources/VectorShaders/HouseFlat.shader, the same
+        // arithmetic as HouseFlat.Render); PerfLab flatgpu=0: on the CPU, as before (seconds on the A15 and ~35 MB of
+        // garbage a picture: the Dance Room's opening froze 3 s and its light-up moments pushed the app out of memory).
+        static readonly Dictionary<string, Texture> _flats = new Dictionary<string, Texture>();
+        static Texture FlatPicture(string href)
         {
             if (_flats.TryGetValue(href, out var have) && have != null) return have;
+            long perf = SquishSquad.App.PerfLog.Mark();
+            try { return FlatPictureNew(href); } finally { SquishSquad.App.PerfLog.Add("house: flat floor", perf, "flat", 0); }
+        }
+        static Texture FlatPictureNew(string href)
+        {
             if (!HouseFlat.Specs.TryGetValue(href, out var spec)) return null;
-            if (_flats.Count >= 8) { foreach (var t in _flats.Values) if (t != null) Destroy(t); _flats.Clear(); }
-            var (w, h, rgba) = HouseFlat.Render(spec, url =>
+            if (_flats.Count >= 8) { foreach (var t in _flats.Values) if (t != null) Destroy(t); _flats.Clear(); DropFlatTiles(); }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Texture o = SquishSquad.App.PerfLab.FlatGpu ? FlatGpu(spec) : null;
+            bool gpu = o != null;
+            if (o == null) o = FlatCpu(spec);
+            _flats[href] = o;
+            if (SquishSquad.App.PerfLab.Log)
+                Debug.Log($"[Perf] flat floor {(gpu ? "gpu" : "CPU")}: {spec.Layers.Count} layers, {o.width}x{o.height}, {sw.Elapsed.TotalMilliseconds:0} ms ({_flatTiles.Count} tiles kept; {href.Substring(0, Math.Min(80, href.Length))})");
+            return o;
+        }
+
+        // a floor tile's pixels (straight RGBA 0..1, rows from the top), read back from the GPU (they aren't imported readable)
+        static (int w, int h, float[] rgba) Tile(string url)
+        {
+            var t = Resources.Load<Texture2D>("House/pics/" + url); if (t == null) return (0, 0, null);
+            // (the floors' tiles are imported readable, 2026-11-28: their pixels from the CPU's copy; read back from the GPU,
+            //  each waited for everything queued before it, the Dance Room's base layer too: a tile took 0.15-1.5 s)
+            Color32[] px; Texture2D r = null;
+            if (t.isReadable) px = t.GetPixels32();
+            else
             {
-                var t = Resources.Load<Texture2D>("House/pics/" + url); if (t == null) return (0, 0, null);
                 var rt = RenderTexture.GetTemporary(t.width, t.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 Graphics.Blit(t, rt); var prev = RenderTexture.active; RenderTexture.active = rt;
-                var r = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false); r.ReadPixels(new Rect(0, 0, t.width, t.height), 0, 0); r.Apply();
+                r = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false); r.ReadPixels(new Rect(0, 0, t.width, t.height), 0, 0); r.Apply();
                 RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
-                var px = r.GetPixels32(); int tw = t.width, th = t.height; var f = new float[tw * th * 4];
-                for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++) { var c = px[(th - 1 - y) * tw + x]; int i = (y * tw + x) * 4; f[i] = c.r / 255f; f[i + 1] = c.g / 255f; f[i + 2] = c.b / 255f; f[i + 3] = c.a / 255f; }
-                Destroy(r); Resources.UnloadAsset(t);
-                return (tw, th, f);
-            });
+                px = r.GetPixels32();
+            }
+            int tw = t.width, th = t.height; var f = new float[tw * th * 4];
+            for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++) { var c = px[(th - 1 - y) * tw + x]; int i = (y * tw + x) * 4; f[i] = c.r / 255f; f[i + 1] = c.g / 255f; f[i + 2] = c.b / 255f; f[i + 3] = c.a / 255f; }
+            if (r != null) Destroy(r); Resources.UnloadAsset(t);
+            return (tw, th, f);
+        }
+
+        static Texture2D FlatCpu(HouseFlat.Spec spec)
+        {
+            var (w, h, rgba) = HouseFlat.Render(spec, Tile);
             var o = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "flat floor", wrapMode = TextureWrapMode.Clamp };
             var cs = new Color32[w * h];
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int i = (y * w + x) * 4; cs[(h - 1 - y) * w + x] = new Color32((byte)(rgba[i] * 255 + 0.5f), (byte)(rgba[i + 1] * 255 + 0.5f), (byte)(rgba[i + 2] * 255 + 0.5f), (byte)(rgba[i + 3] * 255 + 0.5f)); }
             o.SetPixels32(cs); o.Apply(false, true);
-            _flats[href] = o;
             return o;
+        }
+
+        // a floor tile's pyramid as a texture (FlatGpu), by its url: made once, not for every picture of the floor (a
+        // light-up floor has one a moment, each read its tiles back from the GPU and built their pyramids on the CPU
+        // again: the Dance Room's opening had frames of 1.3 s and 0.4 s, 2026-11-28)
+        static readonly Dictionary<string, (Texture2D tex, Vector4 info)> _flatTiles = new Dictionary<string, (Texture2D, Vector4)>();
+        static void DropFlatTiles() { foreach (var t in _flatTiles.Values) if (t.tex != null) Destroy(t.tex); _flatTiles.Clear(); }
+        static (Texture2D tex, Vector4 info) FlatTile(string url, bool rep)
+        {
+            if (_flatTiles.TryGetValue(url, out var have) && have.tex != null) return (have.tex, new Vector4(have.info.x, have.info.y, have.info.z, rep ? 1 : 0));
+            var tsw = System.Diagnostics.Stopwatch.StartNew();
+            var t = Tile(url);
+            if (t.rgba == null) return (null, Vector4.zero);   // (Render: a layer with no picture is left out)
+            // the tile's pyramid (HouseFlat's own, premultiplied) as the texture's mip levels, read exactly (Load)
+            var pyr = HouseFlat.Pyramid(t.w, t.h, t.rgba);
+            var tex = new Texture2D(t.w, t.h, TextureFormat.RGBAFloat, pyr.Count, true) { name = "flat tile", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int m = 0; m < pyr.Count; m++) tex.SetPixelData(pyr[m].Px, m);
+            tex.Apply(false, true);
+            var info = new Vector4(t.w, t.h, pyr.Count, 0);
+            _flatTiles[url] = (tex, info);
+            if (SquishSquad.App.PerfLab.Log) Debug.Log($"[Perf] flat tile {url}: {t.w}x{t.h}, {pyr.Count} levels, {tsw.Elapsed.TotalMilliseconds:0} ms");
+            return (tex, new Vector4(info.x, info.y, info.z, rep ? 1 : 0));
+        }
+
+        static Material _flatMat;
+        static Texture2D _flatNone;
+        static readonly Vector4[] _flatBox = new Vector4[4], _flatInfo = new Vector4[4];
+        static Texture FlatGpu(HouseFlat.Spec s)
+        {
+            if (s.Layers.Count > 4 || !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat)) return null;
+            if (_flatMat == null)
+            {
+                var sh = Resources.Load<Shader>("VectorShaders/HouseFlat");
+                if (sh == null || !sh.isSupported) return null;
+                _flatMat = new Material(sh);
+                _flatNone = new Texture2D(1, 1, TextureFormat.RGBAFloat, false, true);
+            }
+            int W = Math.Max(1, (int)Math.Ceiling((s.X1 - s.X0) * HouseFlat.K)), H = Math.Max(1, (int)Math.Ceiling((s.Y1 - s.Y0) * HouseFlat.K));
+            for (int i = 0; i < 4; i++)
+            {
+                _flatBox[i] = new Vector4(0, 0, 1, 1); _flatInfo[i] = Vector4.zero;
+                _flatMat.SetTexture("_T" + i, _flatNone);
+                if (i >= s.Layers.Count) continue;
+                var l = s.Layers[i];
+                _flatBox[i] = new Vector4((float)l.X, (float)l.Y, (float)l.W, (float)l.H);
+                var (tex, info) = FlatTile(l.Url, l.Rep);
+                if (tex == null) continue;   // (Render: a layer with no picture is left out)
+                _flatMat.SetTexture("_T" + i, tex);
+                _flatInfo[i] = info;
+            }
+            var bg = HouseFlat.Hex(s.Bg);
+            _flatMat.SetVector("_Plane", new Vector4((float)s.L, (float)s.T, (float)s.W, (float)s.H));
+            _flatMat.SetVector("_Orig", new Vector4((float)s.Ox, (float)s.Oy, (float)s.Px, (float)s.Py));
+            _flatMat.SetVector("_Cam", new Vector4((float)(s.Angle * Math.PI / 180), (float)s.D, (float)HouseFlat.K, s.Layers.Count));
+            _flatMat.SetVector("_Box", new Vector4((float)s.X0, (float)s.Y0, W, H));
+            _flatMat.SetVector("_Bg", new Vector4(bg.r, bg.g, bg.b, 1));
+            _flatMat.SetVectorArray("_LBox", _flatBox);
+            _flatMat.SetVectorArray("_LInfo", _flatInfo);
+            var rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32) { name = "flat floor", wrapMode = TextureWrapMode.Clamp };
+            rt.Create();
+            Graphics.Blit(Texture2D.whiteTexture, rt, _flatMat);
+            return rt;
         }
 
         // a quad covering the frame on screen (fw x fh px from the top-left, y down), showing `tex`

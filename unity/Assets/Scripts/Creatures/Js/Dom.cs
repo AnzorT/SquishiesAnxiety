@@ -21,7 +21,16 @@ namespace SquishSquad.Creatures.Js
             return s;
         }
 
-        static void Write(StringBuilder sb, V n)
+        /// <summary>An element's start tag only ("&lt;g transform=\"..\"&gt;"), as Serialize writes it.</summary>
+        public static string StartTag(V node)
+        {
+            var sb = new StringBuilder(128);
+            Write(sb, node, false);
+            return sb.ToString();
+        }
+
+        static void Write(StringBuilder sb, V n) => Write(sb, n, true);
+        static void Write(StringBuilder sb, V n, bool all)
         {
             var o = n.O as JsObject;
             double type = Rt.ToNum(Rt.Get(n, "nodeType"));
@@ -54,6 +63,7 @@ namespace SquishSquad.Creatures.Js
                 if (css != null) { sb.Append(" style=\""); Esc(sb, css.ToString(), true); sb.Append('"'); }
             }
             sb.Append('>');
+            if (!all) return;
             if (kids != null) for (int i = 0; i < kids.Len; i++) Write(sb, kids.At(i));
             sb.Append("</").Append(tag).Append('>');
         }

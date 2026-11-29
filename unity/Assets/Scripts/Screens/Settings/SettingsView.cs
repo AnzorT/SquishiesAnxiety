@@ -1,15 +1,22 @@
-// src/screens/royal/SettingsRoyal.js (REDESIGN_V7 step 3, landscape), as pure C#: the header (back orb, "Settings",
-// "Playing as <name>"); three columns of wood panels: Sound (Music, Sound effects, and a tester's FPS counter), Nickname
-// (its field) and Your squad (Stats), More (Send feedback, a tester's Test wallet, LOG OUT; develop: no Replay tutorial, the guided tutorial was removed); SAVE in
-// the middle at the bottom with its pulsing glow; the toast; the feedback box (a modal: CANCEL / SEND); a tester's Test
+// Settings (src/screens/royal/SettingsRoyal.js's content), redesigned for Unity on 2026-11-28 at the user's ask ("it
+// looks strange that everything is just in blocks", "change the background to the wooden background"): the wood page
+// (WoodBg) and the header (back orb, "Settings", "Playing as <name>"); one cream sheet (a pearl plaque) holding two
+// columns side by side: SOUND (Music, Sound effects) and, in debug builds only (`dev`: the Editor and Development
+// Builds, the user's ask of 2026-11-28), DEVELOPER under it (FPS counter: App/FpsCounter; Test wallet: the testWallet
+// function, which still checks the account's tester claim); PROFILE (Nickname: its field and SAVE; Stats; Send
+// feedback; Log out). A row: a round candy badge with its icon, the name, then its switch or a chevron; thin lines
+// between rows. A whole row is the button: held, it shrinks to 92 % about its middle over a soft highlight (the menu's
+// Level crest); a switch row's knob squashes instead. The toast; the feedback box (a modal: CANCEL / SEND); the Test
 // wallet (TestWalletView) over it all. In the design's 393-tall units (royal Stage).
 // The switches are candy/ToggleSwitch: the knob springs across (friction 6, tension 140), the colours cross-fade, the
 // knob squashes while held. Text goes in through the host (Focused / SetText: App/TextEntry on the phone's keyboard).
-// Music / Sound effects: OnSound (the host sets Sfx's switches).
+// Music / Sound effects: OnSound (the host sets Sfx's switches); FPS counter: OnToggleFps (the host sets FpsCounter.On
+// from Fps).
+// Speed (OPTIMIZATION.md): every piece's markup is made once and kept (the wood, the header, the sheet, the rows, the
+// switches' parts, SAVE and its glow); the name field is made again only when its text, focus or caret changes, and the
+// stage-scaled markup is cached by piece (Kit.Staged with a cache). A press or a switch only moves and fades pieces.
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using Facebook.Yoga;
 using SquishSquad.Anim;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
@@ -21,14 +28,17 @@ namespace SquishSquad.Screens
     public sealed class SettingsView : IScreenView, IWheel
     {
         public readonly float ScreenW, ScreenH, K, SW, SH = 393;
-        public readonly bool Tester;
+        /// <summary>A debug build's: the DEVELOPER section (FPS counter, Test wallet) shows.</summary>
+        public readonly bool Dev;
         public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps;
         public Action<string> OnSaveNickname;
         /// <summary>Sends the feedback; a failed task shows "Could not send. Try again!".</summary>
         public Func<string, System.Threading.Tasks.Task> OnSubmitFeedback;
         /// <summary>Music / effects switched (the setting to keep).</summary>
         public Action<bool, bool> OnSound;
-        public TestWalletView Wallet;   // a tester's Test wallet (null: not a tester)
+        public TestWalletView Wallet;   // the Test wallet (null: none; the host makes one in debug builds)
+        /// <summary>The app's version (Application.version), shown small under the first list; null: none.</summary>
+        public string Version;
 
         public string Nickname;
         public string Nick { get; private set; }
@@ -48,15 +58,65 @@ namespace SquishSquad.Screens
 
         sealed class Toggle { public AnimatedValue Pos, Press; }
 
-        public SettingsView(string nickname, bool tester, float screenW, float screenH, Ticker ticker, bool music = true, bool effects = true, bool fps = false)
+        // ---- the rows and the sections' headings ---------------------------------------------------------------------
+        enum Kind { Toggle, Link, Name, Logout }
+        sealed class Row
         {
-            _t = ticker; Tester = tester; Nickname = nickname; Music = music; Effects = effects; Fps = fps;
+            public string Id, Hit, Label, Caption, Icon;
+            public string[] Fill;
+            public Kind Kind;
+            public int Col;
+            public float Y;       // its top, from the sheet's (LayoutOnce)
+            public bool Last;     // the last of its section (no line under it)
+            public string Svg;   // a Link / Logout row's own piece (made once)
+        }
+        sealed class Heading { public string Text, Note; public int Col; public float Y; }
+        readonly List<Row> _rows = new List<Row>();
+        readonly List<Heading> _heads = new List<Heading>();
+        // each column's headings and rows, top to bottom (one of the two set)
+        readonly List<(int col, Heading h, Row r)> _order = new List<(int, Heading, Row)>();
+
+        public SettingsView(string nickname, bool dev, float screenW, float screenH, Ticker ticker, bool music = true, bool effects = true, bool fps = false)
+        {
+            _t = ticker; Dev = dev; Nickname = nickname; Music = music; Effects = effects; Fps = fps;
             Audio.Snd.Play("popOpen");
             ScreenW = screenW; ScreenH = screenH; K = StageK(screenW, screenH); SW = Math.Max(screenW, screenH) / K;
             Nick = Cut(nickname);
             foreach (var k in new[] { "music", "effects", "fps" }) _toggles[k] = new Toggle { Pos = new AnimatedValue(On(k) ? 1 : 0), Press = new AnimatedValue(0) };
             // Glow: usePingPong(2400, 0.35 → 1): one linear phase read through eased keyframes
             Motion.Phase(_glow, 2400).Start();
+
+            var prev = new Row[2];   // each column's row above (null: a heading)
+            void Head(int col, string text, string note = null)
+            {
+                var h = new Heading { Text = text, Note = note, Col = col };
+                _heads.Add(h);
+                _order.Add((col, h, null));
+                prev[col] = null;
+            }
+            void Add(int col, string id, Kind kind, string label, string icon, string[] fill, string caption = null)
+            {
+                string hit = kind == Kind.Toggle ? "toggle-" + id : kind == Kind.Link ? "link-" + id : kind == Kind.Logout ? "logout" : "input";
+                var r = new Row { Id = id, Hit = hit, Kind = kind, Label = label, Caption = caption, Icon = icon, Fill = fill, Col = col, Last = true };
+                if (prev[col] != null) prev[col].Last = false;
+                prev[col] = r;
+                _rows.Add(r);
+                _order.Add((col, null, r));
+            }
+            Head(0, "SOUND");
+            Add(0, "music", Kind.Toggle, "Music", MUSIC_D, PINK);
+            Add(0, "effects", Kind.Toggle, "Sound effects", SPEAKER_D, ORANGE);
+            if (dev)
+            {
+                Head(0, "DEVELOPER", "Debug builds only");
+                Add(0, "fps", Kind.Toggle, "FPS counter", GAUGE_D, PURPLE, "Top right corner");
+                Add(0, "wallet", Kind.Link, "Test wallet", WALLET_D, GOLD, "Tester accounts only");
+            }
+            Head(1, "PROFILE");
+            Add(1, "nick", Kind.Name, "Nickname", USER_D, BLUE);
+            Add(1, "stats", Kind.Link, "Stats", STATS_D, GREEN);
+            Add(1, "feedback", Kind.Link, "Send feedback", FEEDBACK_D, TEAL);
+            Add(1, "logout", Kind.Logout, "Log out", LOGOUT_D, RED);
         }
 
         static string Cut(string s) { s ??= ""; return s.Length > 10 ? s.Substring(0, 10) : s; }
@@ -108,7 +168,17 @@ namespace SquishSquad.Screens
         {
             if (k == "music") Music = !Music; else if (k == "effects") Effects = !Effects; else { Fps = !Fps; OnToggleFps?.Invoke(); }
             if (k != "fps") OnSound?.Invoke(Music, Effects);
-            Animated.Spring(_toggles[k].Pos, new SpringConfig { ToValue = On(k) ? 1 : 0, Friction = 6, Tension = 140, UseNativeDriver = true }).Start();
+            Spring(k);
+        }
+
+        void Spring(string k) => Animated.Spring(_toggles[k].Pos, new SpringConfig { ToValue = On(k) ? 1 : 0, Friction = 6, Tension = 140, UseNativeDriver = true }).Start();
+
+        /// <summary>The FPS counter switched elsewhere (the Test wallet's switch): the row's switch follows.</summary>
+        public void SetFps(bool on)
+        {
+            if (on == Fps) return;
+            Fps = on;
+            Spring("fps");
         }
 
         /// <summary>Android's back: the feedback box, then the wallet, then the screen.</summary>
@@ -119,58 +189,78 @@ namespace SquishSquad.Screens
             else OnBack?.Invoke();
         }
 
-        // ---- layout ----------------------------------------------------------------------------------------------------
-        Dictionary<string, Frame> _f;
-        static readonly TextStyle InkT = Ink(15);
-        static readonly TextStyle InputT = T(Heavy, 15, "#ffffff");
-        static readonly TextStyle Placeholder = T(Heavy, 15, "#e8c9a0");
-        static readonly TextStyle ToastT = T(Kit.Display, 14, INK);
-        static readonly (string id, string label, string d)[] More =
-        {
-            ("feedback", "Send feedback", "M4 5h16v11H8l-4 4Z"),
-            ("wallet", "Test wallet", "M4 7h16v12H4Z M4 7l3-3h10l3 3 M15 13h2"),
-        };
+        // ---- layout (the design's units) --------------------------------------------------------------------------------
+        static readonly string[] PINK = { "#ffc4dc", "#ff7aac", "#e2477f" }, ORANGE = { "#ffe0a8", "#ffaa44", "#e57812" },
+            PURPLE = { "#e2d0ff", "#a982ff", "#7650e0" }, BLUE = { "#c2f0ff", "#4cc6f6", "#1a8cd0" },
+            GREEN = { "#d6f8b0", "#80d850", "#44a422" }, TEAL = { "#c4fff2", "#40dac2", "#12a690" },
+            GOLD = { "#fff3b0", "#ffd24a", "#f2a01e" }, RED = { "#ffcabc", "#ff7d62", "#d8452e" };
+        const string MUSIC_D = "M9 17V5.5l11-2V15 M3 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z M14 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z";
+        const string SPEAKER_D = "M3.5 9.5h4l5-4v13l-5-4h-4Z M16 9a4.2 4.2 0 0 1 0 6 M19 6a8.5 8.5 0 0 1 0 12";
+        const string GAUGE_D = "M3.6 17.5a9 9 0 1 1 16.8 0 M12 16l4-5.5 M12 16h.01";
+        const string USER_D = "M12 11.5a4 4 0 1 0 0-8a4 4 0 0 0 0 8Z M4.5 20.5a7.5 7.5 0 0 1 15 0";
         const string STATS_D = "M5 20V11 M12 20V5 M19 20v-6";
+        const string FEEDBACK_D = "M4 5h16v11H8l-4 4Z";
+        const string WALLET_D = "M4 7h16v12H4Z M4 7l3-3h10l3 3 M15 13h2";
+        const string LOGOUT_D = "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M15.5 16l4-4-4-4 M19.5 12H9";
+        const string CHEVRON_D = "M9 6l6 6-6 6";
 
-        Dictionary<string, Frame> Layout()
+        static readonly TextStyle LabelT = T(Display, 17, INK);
+        static readonly TextStyle LogoutT = T(Display, 17, "#c8432c");
+        static readonly TextStyle CaptionT = T(Body, 11, "#a97b4f");
+        static readonly TextStyle VersionT = T(Body, 11, "#c9a47c");
+        static readonly TextStyle HeadT = T(Display, 12.5f, "#b8844e", 1.6f);
+        static readonly TextStyle NoteT = T(Heavy, 13, CREAM, 0, 0, Outline3(INK, 1.6f));
+        static readonly TextStyle InputT = T(Heavy, 15, INK);
+        static readonly TextStyle Placeholder = T(Heavy, 15, "#c4a27c");
+        static readonly TextStyle ToastT = T(Kit.Display, 14, INK);
+
+        const float PAD = 26, GAP = 44, PAD_TOP = 18, PAD_BOTTOM = 10, HEAD_H = 18, SECTION_GAP = 10, BADGE = 36, LABEL_X = 50, SAVE_W = 84, FIELD_H = 36;
+        float _sx, _sy, _sw, _sh, _colW, _rowH;
+        readonly float[] _colBottom = new float[2];
+        bool _laidOut;
+
+        void LayoutOnce()
         {
-            if (_f != null) return _f;
-            var cols = new FlexNode("cols").Row().Gap(18);
-            FlexNode Col() => cols.Add(new FlexNode("col" + cols.Children.Count).Flex(1).Gap(14));
-            FlexNode Panel(FlexNode col, string id, string title)
-            {
-                var p = col.Add(new FlexNode(id).AlignItems(YGAlign.Stretch).PadH(16).Padding(YGEdge.Top, 10).Padding(YGEdge.Bottom, 14).Gap(10));
-                var (lw, lh) = LetteringSize(title, 19);
-                p.Add(new FlexNode(id + "-titleBox").AlignItems(YGAlign.Center)).Add(FlexX.Box(id + "-title", lw, lh));
-                return p;
-            }
-            var c0 = Col();
-            var sound = Panel(c0, "sound", Tester ? "Options" : "Sound");
-            foreach (var (k, label) in new[] { ("music", "Music"), ("effects", "Sound effects"), ("fps", "FPS counter") })
-            {
-                if (k == "fps" && !Tester) continue;
-                var row = sound.Add(new FlexNode("row-" + k).Row().AlignItems(YGAlign.Center).Justify(YGJustify.SpaceBetween).Gap(10));
-                row.Add(FlexX.Txt("label-" + k, label, InkT));
-                row.Add(FlexX.Box("toggle-" + k, 58, 33));
-            }
-            var c1 = Col();
-            var nick = Panel(c1, "nickPanel", "Nickname");
-            nick.Add(new FlexNode("input").AlignSelf(YGAlign.Stretch).Height(38));
-            var squad = Panel(c1, "squad", "Your squad");
-            squad.Add(new FlexNode("link-stats").Height(42));
-            var c2 = Col();
-            var more = Panel(c2, "more", "More");
-            foreach (var (id, _, _) in More) if (id != "wallet" || Tester) more.Add(new FlexNode("link-" + id).Height(42));
-            more.Add(new FlexNode("logout").Height(40).Margin(YGEdge.Top, 4));
-            cols.Layout(SW - 44, SH - 142);
-            var f = new Dictionary<string, Frame>();
-            cols.Offset(22, 70);
-            cols.Walk(n => f[n.Name] = n.Frame);
-            return _f = f;
+            if (_laidOut) return;
+            _laidOut = true;
+            _sw = Math.Min(SW - 44, 780);
+            _sx = (SW - _sw) / 2;
+            _colW = (_sw - 2 * PAD - GAP) / 2;
+            // centred under the header (its row ends at 58), a little higher than the middle; rows 56 tall, or 50 if
+            // the taller column wouldn't fit
+            float top = 66, room = SH - 14 - top;
+            _rowH = 56;
+            if (Measure(_rowH) + PAD_BOTTOM > room) _rowH = 50;
+            _sh = Measure(_rowH) + PAD_BOTTOM;
+            _sy = top + Math.Max(0, (room - _sh) * 0.45f);
         }
 
-        Frame SaveBox => new Frame((SW - 190) / 2, SH - 16 - 44, 190, 44);
-        Frame ToastBox => new Frame(SW * 0.35f, SH - 72 - 34, SW * 0.3f, 34);
+        // puts each heading and row at its y (from the sheet's top) for rows rowH tall; the taller column's bottom
+        float Measure(float rowH)
+        {
+            _colBottom[0] = _colBottom[1] = PAD_TOP;
+            bool[] any = { false, false };
+            foreach (var (col, h, r) in _order)
+            {
+                if (h != null)
+                {
+                    if (any[col]) _colBottom[col] += SECTION_GAP;
+                    h.Y = _colBottom[col];
+                    _colBottom[col] += HEAD_H + 4;
+                }
+                else { r.Y = _colBottom[col]; _colBottom[col] += rowH; }
+                any[col] = true;
+            }
+            return Math.Max(_colBottom[0], _colBottom[1]);
+        }
+
+        float ColX(int col) => _sx + PAD + col * (_colW + GAP);
+        Frame RowBox(Row r) => new Frame(ColX(r.Col), _sy + r.Y, _colW, _rowH);
+        Row RowOf(string id) { foreach (var r in _rows) if (r.Id == id) return r; return null; }
+        Frame SwitchBox(Row r) { var b = RowBox(r); return new Frame(b.Right - TW, b.Y + (b.H - TH - 3) / 2, TW, TH + 3); }
+        Frame FieldBox { get { var b = RowBox(RowOf("nick")); return new Frame(b.X + LABEL_X, b.Y + (b.H - FIELD_H) / 2 - 1.5f, b.W - LABEL_X - 10 - SAVE_W, FIELD_H); } }
+        Frame SaveBox { get { var b = RowBox(RowOf("nick")); return new Frame(b.Right - SAVE_W, b.Y + (b.H - FIELD_H) / 2 - 1.5f, SAVE_W, FIELD_H); } }
+        Frame ToastBox => new Frame(SW * 0.33f, SH - 54, SW * 0.34f, 34);
         Frame FbBox
         {
             get
@@ -261,7 +351,7 @@ namespace SquishSquad.Screens
                 if (In(input)) return "fb-input";
                 return "fb";
             }
-            if (WallOpen && Tester)
+            if (WallOpen && Wallet != null)
             {
                 var wf = WallBox;
                 if (In(new Frame(SW / 2 + 196, 18, 34, 34), 8)) return "wall-close";
@@ -269,11 +359,14 @@ namespace SquishSquad.Screens
                 return "wall";
             }
             if (In(new Frame(16, 15, 40, 40), 8)) return "back";
-            if (In(SaveBox)) return "save";
-            var f = Layout();
-            foreach (var k in f.Keys)
-                if ((k.StartsWith("toggle-") || k.StartsWith("link-") || k == "logout" || k == "input") && In(f[k], k.StartsWith("toggle-") ? 8 : 0))
-                    return k;
+            LayoutOnce();
+            if (In(SaveBox, 4)) return "save";
+            foreach (var r in _rows)
+            {
+                if (!In(RowBox(r))) continue;
+                if (r.Kind == Kind.Name) return In(FieldBox, 6) ? "input" : null;
+                return r.Hit;
+            }
             return null;
         }
 
@@ -289,89 +382,214 @@ namespace SquishSquad.Screens
         }
 
         // ---- the pieces --------------------------------------------------------------------------------------------------
+        string _wood, _title, _note, _noteFor, _sheet, _hl, _save, _saveGlow, _toast, _toastFor, _field;
+        float _titleW, _titleH, _noteW, _noteH;
+        string _fieldNick; bool _fieldFocus, _fieldCaret;
+        readonly Dictionary<string, (string src, string svg)> _staged = new Dictionary<string, (string, string)>();
+
         public List<ScreenPiece> Pieces()
         {
-            var f = Layout();
-            var list = new List<ScreenPiece>();
-            list.Add(Piece("bg", PageBg(SW, SH), SW, SH, 0, 0, 1, null, 0));
-            StatsView.Header(list, "Settings", string.IsNullOrEmpty(Nickname) ? null : $"Playing as {Nickname}", _pressed == "back");
-            foreach (var (id, title) in new[] { ("sound", Tester ? "Options" : "Sound"), ("nickPanel", "Nickname"), ("squad", "Your squad"), ("more", "More") })
+            LayoutOnce();
+            var list = new List<ScreenPiece>(40);
+            _wood ??= WoodBg(SW, SH);
+            list.Add(Piece("bg", _wood, SW, SH, 0, 0, 1, null, 0));
+            Header(list);
+            _sheet ??= SheetSvg();
+            list.Add(Piece("sheet", _sheet, _sw, _sh, _sx, _sy, 1, null, 8));
+            foreach (var r in _rows)
             {
-                var pf = f[id];
-                var s = new UiSvg(pf.W, pf.H);
-                Plaque(s, 0, 0, pf.W, pf.H, "vel", 22, 3.5f, 2, 4);
-                var tf = f[id + "-title"];
-                Lettering(s, title, "gold", 19, tf.X - pf.X, tf.Y - pf.Y);
-                list.Add(Piece("panel-" + id, s, pf.X, pf.Y, 1, null, 8));
+                var b = RowBox(r);
+                bool held = _pressed == r.Hit && r.Kind != Kind.Name;
+                if (held)
+                {
+                    // the soft highlight under the held row (shrinking with it)
+                    _hl ??= new UiSvg(_colW + 16, _rowH - 6).Box(0, 0, _colW + 16, _rowH - 6, new BoxStyle { Radius = 16, Background = "rgba(196,136,74,0.16)" }).Markup;
+                    list.Add(Piece("row-hl", _hl, _colW + 16, _rowH - 6, b.X - 8, b.Y + 3, 1, Shrink(true, (_colW + 16) / 2, (_rowH - 6) / 2), 2));
+                }
+                if (r.Kind == Kind.Link || r.Kind == Kind.Logout)
+                {
+                    r.Svg ??= RowSvg(r, true);
+                    list.Add(Piece("row-" + r.Id, r.Svg, b.W, b.H, b.X, b.Y, 1, Shrink(held, b.W / 2, b.H / 2), 4));
+                }
+                else if (r.Kind == Kind.Toggle) ToggleSwitch(list, r.Id, SwitchBox(r));
             }
-            foreach (var k in new[] { "music", "effects", "fps" })
-            {
-                if (!f.TryGetValue("label-" + k, out var lf)) continue;
-                string label = k == "music" ? "Music" : k == "effects" ? "Sound effects" : "FPS counter";
-                list.Add(Piece("label-" + k, TextBox(label, InkT), lf.X, lf.Y));
-                ToggleSwitch(list, k, f["toggle-" + k]);
-            }
-            Input(list, f["input"]);
-            Link(list, "link-stats", "Stats", STATS_D, f["link-stats"]);
-            foreach (var (id, label, d) in More) if (f.TryGetValue("link-" + id, out var lf)) Link(list, "link-" + id, label, d, lf);
-            Btn(list, "logout", "LOG OUT", "vel", 16, f["logout"], 14, false);
-            Btn(list, "save", "SAVE", "gold", 18, SaveBox, 15, true);
-            if (WallOpen && Tester) WallPieces(list);
+            Field(list, FieldBox);
+            SaveBtn(list, SaveBox);
+            if (WallOpen && Wallet != null) WallPieces(list);
             if (Toast != null)
             {
                 var tb = ToastBox;
-                var s = new UiSvg(tb.W, tb.H);
-                Plaque(s, 0, 0, tb.W, tb.H, "gold");
-                s.Text(Toast, 0, (tb.H - LH(ToastT)) / 2, ToastT, tb.W, 0.5f);
-                list.Add(Piece("toast", s, tb.X, tb.Y));
+                if (_toastFor != Toast)
+                {
+                    _toastFor = Toast;
+                    var s = new UiSvg(tb.W, tb.H);
+                    Plaque(s, 0, 0, tb.W, tb.H, "gold");
+                    s.Text(Toast, 0, (tb.H - LH(ToastT)) / 2, ToastT, tb.W, 0.5f);
+                    _toast = s.Markup;
+                }
+                list.Add(Piece("toast", _toast, tb.W, tb.H, tb.X, tb.Y));
             }
-            Staged(list, K);
+            Staged(list, K, _staged);
             if (Feedback != null) FeedbackPieces(list);
             return list;
         }
 
-        void Link(List<ScreenPiece> list, string id, string label, string d, Frame at)
-        {
-            var s = new UiSvg(at.W, at.H);
-            Plaque(s, 0, 0, at.W, at.H, "vel", 14);
-            float lw = W(label, InkT), lh = LH(InkT);
-            Icon(s, d, 14, (at.H - 18) / 2, 18, "#ffffff", 2.3f);
-            s.Text(label, 14 + 18 + 10, (at.H - lh) / 2, InkT);
-            list.Add(Piece(id, s, at.X, at.Y, 1, Shrink(_pressed == id, at.W / 2, (at.H + 3) / 2), 8));
-        }
-
-        /// <summary>A held button shrinks to 92 % about its middle (cx, cy in the piece's own units: a plaque's 3 dp lip
-        /// in), as the menu's Level crest does.</summary>
+        /// <summary>A held button shrinks to 92 % about its middle (cx, cy in the piece's own units), as the menu's Level
+        /// crest does.</summary>
         static Affine Shrink(bool held, double cx, double cy) =>
             held ? Affine.Translate(cx, cy) * Affine.ScaleBy(0.92, 0.92) * Affine.Translate(-cx, -cy) : Affine.Identity;
 
-        void Btn(List<ScreenPiece> list, string id, string label, string variant, float size, Frame at, float radius, bool glow)
+        // the back orb, "Settings" and "Playing as <name>" (StatsView.Header's places, made once; the note outlined in
+        // ink to read on the wood)
+        void Header(List<ScreenPiece> list)
         {
-            bool held = _pressed == id;
-            if (glow)
+            list.Add(Piece("orb-back", Xml("orb-back"), 40, 40, 16, 15, 1, _pressed == "back" ? About(40, 40, Affine.ScaleBy(0.92, 0.92)) : (Affine?)null));
+            if (_title == null)
             {
-                // (the glow round it shrinks with it)
-                double ph = _glow.GetValue();
-                float op = (float)(0.35 + 0.65 * Motion.UpDown(ph));
-                list.Add(Piece(id + "-glow", Glow(at.W, at.H, Math.Min(radius, 40), 10), at.W + 20, at.H + 20, at.X - 10, at.Y - 10, op, Shrink(held, 10 + at.W / 2, 10 + (at.H + 3) / 2), 0));
+                (_titleW, _titleH) = LetteringSize("Settings", 30);
+                var s = new UiSvg(_titleW, _titleH);
+                Lettering(s, "Settings", "gold", 30, 0, 0);
+                _title = s.Markup;
             }
+            list.Add(Piece("title", _title, _titleW, _titleH, 16 + 40 + 12, 12 + (46 - _titleH) / 2));
+            if (string.IsNullOrEmpty(Nickname)) return;
+            if (_noteFor != Nickname)
+            {
+                _noteFor = Nickname;
+                var tb = TextBox("Playing as " + Nickname, NoteT);
+                _note = tb.Markup; _noteW = tb.W; _noteH = tb.H;
+            }
+            list.Add(Piece("note", _note, _noteW, _noteH, 16 + 40 + 12 + _titleW + 12, 12 + (46 - _noteH) / 2 + 1, 1, null, 4));
+        }
+
+        // the cream sheet: the plaque, the sections' headings, the line between the columns, the lines between rows, and
+        // the rows that don't move (the switches' badges and names, the nickname's badge), the version under the shorter
+        // column
+        string SheetSvg()
+        {
+            var s = new UiSvg(_sw, _sh);
+            // (a pearl plaque's ink ring, lip and tan rim, with a clean cream face: no shade at its foot)
+            const float R = 26, RING = 2, LIP = 5, RIM = 4;
+            s.Box(-RING, -RING + LIP, _sw + 2 * RING, _sh + 2 * RING, new BoxStyle { Radius = R + RING, Background = INK });
+            s.Box(-RING, -RING, _sw + 2 * RING, _sh + 2 * RING, new BoxStyle { Radius = R + RING, Background = INK });
+            s.Box(0, 0, _sw, _sh, new BoxStyle { Radius = R, Gradient = new[] { "#ffeccb", "#e2ab6c", "#b9783c" }, GradientStops = new[] { 0f, 0.5f, 1 } });
+            s.Box(RIM, RIM, _sw - 2 * RIM, _sh - 2 * RIM, new BoxStyle { Radius = R - RIM, Gradient = new[] { "#fffdf6", "#fff5e2", "#fbe8c8" }, GradientStops = new[] { 0f, 0.55f, 1 } });
+            foreach (var h in _heads)
+            {
+                float hx = PAD + h.Col * (_colW + GAP) + 2;
+                s.Text(h.Text, hx, h.Y, HeadT);
+                if (h.Note != null) s.Text(h.Note, hx + W(h.Text, HeadT) + 10, h.Y + (LH(HeadT) - LH(CaptionT)) / 2 + 0.5f, CaptionT);
+            }
+            float lineX = PAD + _colW + GAP / 2 - 1;
+            s.Box(lineX, PAD_TOP + 2, 2, _sh - PAD_TOP - 2 - 18, new BoxStyle { Radius = 1, Background = "rgba(170,112,56,0.16)" });
+            foreach (var r in _rows)
+            {
+                float x = PAD + r.Col * (_colW + GAP), y = r.Y;
+                if (!r.Last) s.Box(x + LABEL_X, y + _rowH - 1, _colW - LABEL_X, 1.5f, new BoxStyle { Background = "rgba(170,112,56,0.2)" });
+                if (r.Kind == Kind.Toggle || r.Kind == Kind.Name)
+                {
+                    s.Open($"transform=\"translate({F(x)} {F(y)})\"");
+                    RowContent(s, r, false);
+                    s.Close();
+                }
+            }
+            if (!string.IsNullOrEmpty(Version))
+            {
+                var vt = "Version " + Version;
+                int col = _colBottom[0] <= _colBottom[1] ? 0 : 1;
+                float bottom = _colBottom[col], vh = LH(VersionT), vy = _sh - PAD_BOTTOM - 10 - vh;
+                if (vy < bottom + 2) vy = bottom + (_sh - PAD_BOTTOM - bottom - vh) / 2;
+                s.Text(vt, PAD + col * (_colW + GAP), vy, VersionT, _colW, 0.5f);
+            }
+            return s.Markup;
+        }
+
+        string RowSvg(Row r, bool chevron)
+        {
+            var s = new UiSvg(_colW, _rowH);
+            RowContent(s, r, chevron && r.Kind == Kind.Link);
+            return s.Markup;
+        }
+
+        // a row's badge, name (and caption) and, for a link, its chevron, in the row's own box (colW x rowH)
+        void RowContent(UiSvg s, Row r, bool chevron)
+        {
+            Badge(s, 0, (_rowH - BADGE) / 2 - 1, r.Fill, r.Icon);
+            if (r.Kind == Kind.Name) return;
+            var lt = r.Kind == Kind.Logout ? LogoutT : LabelT;
+            float lh = LH(lt);
+            if (r.Caption != null)
+            {
+                float ch = LH(CaptionT), top = (_rowH - lh - ch + 3) / 2 - 1;
+                s.Text(r.Label, LABEL_X, top, lt);
+                s.Text(r.Caption, LABEL_X + 1, top + lh - 3, CaptionT);
+            }
+            else s.Text(r.Label, LABEL_X, (_rowH - lh) / 2 - 1, lt);
+            if (chevron) Icon(s, CHEVRON_D, _colW - 20, (_rowH - 20) / 2 - 1, 20, "#c9955c", 2.8f, false);
+        }
+
+        /// <summary>A round candy badge (BADGE across) with a white stroke icon: the ink ring and lip, a white rim, the
+        /// colour's gradient, a shine.</summary>
+        static void Badge(UiSvg s, float x, float y, string[] fill, string d)
+        {
+            float r = BADGE / 2;
+            s.Box(x, y + 2.5f, BADGE, BADGE, new BoxStyle { Radius = r, Background = INK });
+            s.Box(x, y, BADGE, BADGE, new BoxStyle { Radius = r, Background = INK });
+            s.Box(x + 1.6f, y + 1.6f, BADGE - 3.2f, BADGE - 3.2f, new BoxStyle { Radius = r - 1.6f, Background = "#ffffff" });
+            s.Box(x + 3.4f, y + 3.4f, BADGE - 6.8f, BADGE - 6.8f, new BoxStyle { Radius = r - 3.4f, Gradient = fill, GradientStops = new[] { 0f, 0.5f, 1 } });
+            s.Box(x + 9, y + 5.5f, BADGE - 18, 7, new BoxStyle { Radius = 999, Background = "rgba(255,255,255,0.5)" });
+            Icon(s, d, x + 8, y + 8, 20, "#ffffff", 2.5f);
+        }
+
+        // the name field (made again only when its text, focus or caret change)
+        void Field(List<ScreenPiece> list, Frame at)
+        {
+            bool focus = Focused == "nick", caret = focus && CaretOn;
+            if (_field == null || _fieldNick != Nick || _fieldFocus != focus || _fieldCaret != caret)
+            {
+                _fieldNick = Nick; _fieldFocus = focus; _fieldCaret = caret;
+                var s = new UiSvg(at.W, at.H);
+                float bw = Bw(focus ? 2.5f : 1.5f);
+                s.Box(0, 0, at.W, at.H, new BoxStyle { Radius = 12, Background = "#f6e4c6", BorderWidth = bw, BorderColor = focus ? "#f2a01e" : "#d8b486" });
+                s.Box(bw, bw, at.W - 2 * bw, 4, new BoxStyle { Radius = 2, Background = "rgba(150,96,44,0.12)" });
+                float lh = LH(InputT), ty = (at.H - lh) / 2;
+                if (string.IsNullOrEmpty(Nick)) s.Text("Your name", 12 + bw, ty, Placeholder);
+                else s.Text(Nick, 12 + bw, ty, InputT);
+                if (caret) s.Box(12 + bw + W(Nick ?? "", InputT), ty, 1.5f, lh, new BoxStyle { Background = INK });
+                _field = s.Markup;
+            }
+            list.Add(Piece("input", _field, at.W, at.H, at.X, at.Y, 1, null, 4));
+        }
+
+        // SAVE (gold): its glow pulses while the name differs from the saved one
+        void SaveBtn(List<ScreenPiece> list, Frame at)
+        {
+            bool held = _pressed == "save";
+            var nick = Nick?.Trim();
+            if (!string.IsNullOrEmpty(nick) && nick != Nickname)
+            {
+                _saveGlow ??= Glow(at.W, at.H, 12, 9);
+                float op = (float)(0.35 + 0.65 * Motion.UpDown(_glow.GetValue()));
+                list.Add(Piece("save-glow", _saveGlow, at.W + 18, at.H + 18, at.X - 9, at.Y - 9, op, Shrink(held, 9 + at.W / 2, 9 + (at.H + 3) / 2), 0));
+            }
+            if (_save == null)
+            {
+                var s = new UiSvg(at.W, at.H);
+                Plaque(s, 0, 0, at.W, at.H, "gold", 12);
+                var (lw, lh) = LetteringSize("SAVE", 15);
+                Lettering(s, "SAVE", "whiteB", 15, (at.W - lw) / 2, (at.H - lh) / 2);
+                _save = s.Markup;
+            }
+            list.Add(Piece("save", _save, at.W, at.H, at.X, at.Y, 1, Shrink(held, at.W / 2, (at.H + 3) / 2), 8));
+        }
+
+        void Btn(List<ScreenPiece> list, string id, string label, string variant, float size, Frame at, float radius)
+        {
             var s = new UiSvg(at.W, at.H);
             Plaque(s, 0, 0, at.W, at.H, variant, radius);
             var (lw, lh) = LetteringSize(label, size);
             Lettering(s, label, variant == "gold" ? "whiteB" : "white", size, (at.W - lw) / 2, (at.H - lh) / 2);
-            list.Add(Piece(id, s, at.X, at.Y, 1, Shrink(held, at.W / 2, (at.H + 3) / 2), 8));
-        }
-
-        void Input(List<ScreenPiece> list, Frame at)
-        {
-            var s = new UiSvg(at.W, at.H);
-            s.Box(0, 0, at.W, at.H, new BoxStyle { Radius = 12, Background = "rgba(60,30,10,0.4)", BorderWidth = Bw(1.5f), BorderColor = "rgba(255,236,170,0.55)" });
-            float lh = LH(InputT), ty = (at.H - lh) / 2;
-            float bw = Bw(1.5f);
-            if (string.IsNullOrEmpty(Nick)) s.Text("Your name", 12 + bw, ty, Placeholder);
-            else s.Text(Nick, 12 + bw, ty, InputT);
-            if (Focused == "nick" && CaretOn) s.Box(12 + bw + W(Nick ?? "", InputT), ty, 1.5f, lh, new BoxStyle { Background = "#ffffff" });
-            list.Add(Piece("input", s, at.X, at.Y));
+            list.Add(Piece(id, s, at.X, at.Y, 1, Shrink(_pressed == id, at.W / 2, (at.H + 3) / 2), 8));
         }
 
         // candy/ToggleSwitch.js: 58 x 30 (+ 3 lip), the ring crossfading OFF → ON, the face's two gradients and captions
@@ -451,8 +669,8 @@ namespace SquishSquad.Screens
             else new Ui.Screens.TextFlow(Feedback, ft).Draw(s, ix + 12 + bw, iy + 12 + bw, input.W - 24 - 2 * bw);
             list.Add(Piece("fb", s, b.X, b.Y, op, null, 8));
             int n = list.Count;
-            Btn(list, "fb-cancel", "CANCEL", "vel", 15, cancel, 12, false);
-            Btn(list, "fb-send", "SEND", "gold", 15, send, 12, false);
+            Btn(list, "fb-cancel", "CANCEL", "vel", 15, cancel, 12);
+            Btn(list, "fb-send", "SEND", "gold", 15, send, 12);
             for (int i = n; i < list.Count; i++) list[i].Opacity *= op;
         }
 

@@ -703,9 +703,12 @@ namespace SquishSquad.Menu
         }
 
         // ---- dev panel (IMGUI): frame rate; tap it for level / season ----------------------------------------------
+        // Editor and development builds only (2026-11-28): the player's frame rate is Settings' FPS counter
+        // (App/FpsCounter, top right); while that's on, this pill just says "dev".
+        static bool DevTools => Application.isEditor || Debug.isDebugBuild;
         Rect FpsRect => new Rect(_w * 0.42f, 4f, _w * 0.16f, _h * 0.05f);
         Rect PanelRect => new Rect(_w * 0.3f, _h * 0.12f, _w * 0.4f, _h * 0.52f);
-        bool InPanel(Vector2 page) => FpsRect.Contains(page) || (_panel && PanelRect.Contains(page));
+        bool InPanel(Vector2 page) => DevTools && (FpsRect.Contains(page) || (_panel && PanelRect.Contains(page)));
 
         // (OnGUI runs a few times every frame: its styles and the pill's text are made once, not each time)
         GUIStyle _guiLabel;
@@ -723,11 +726,14 @@ namespace SquishSquad.Menu
                 _guiLabel.normal.textColor = Color.white;
             }
             var label = _guiLabel;
-            int f = Mathf.RoundToInt(_fps);
-            if (f != _fpsShown) { _fpsShown = f; _fpsText = f + " fps"; }
-            if (GUI.Button(FpsRect, _fpsText, label)) _panel = !_panel;
+            if (DevTools)
+            {
+                int f = SquishSquad.App.FpsCounter.On ? -2 : Mathf.RoundToInt(_fps);
+                if (f != _fpsShown) { _fpsShown = f; _fpsText = f == -2 ? "dev" : f + " fps"; }
+                if (GUI.Button(FpsRect, _fpsText, label)) _panel = !_panel;
+            }
 
-            if (_panel)
+            if (_panel && DevTools)
             {
                 var btn = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(12 * u) };
                 GUILayout.BeginArea(PanelRect, GUI.skin.box);

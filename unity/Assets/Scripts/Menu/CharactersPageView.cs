@@ -97,7 +97,8 @@ namespace SquishSquad.Menu
             for (int i = 0; i < layer.Layer.Count; i++)
             {
                 var d = layer.Layer[i];
-                texs[i] = d.Layer != null ? Layer(d) : d.Svg != null ? Svg(d) : Picture(d.Res, d.Jpeg);
+                if (d.Layer != null && d.Key == "loader") { bool was = _inLoader; _inLoader = true; try { texs[i] = Layer(d); } finally { _inLoader = was; } }
+                else texs[i] = d.Layer != null ? Layer(d) : d.Svg != null ? Svg(d) : Picture(d.Res, d.Jpeg);
             }
             int w = Mathf.Max(1, layer.W), h = Mathf.Max(1, layer.H);
             if (!_layers.TryGetValue(layer.Key, out var rt) || rt.width != w || rt.height != h)
@@ -171,11 +172,19 @@ namespace SquishSquad.Menu
             mesh.RecalculateBounds();
         }
 
+        /// <summary>How many pictures this frame's Show may still decode (the page's, not its loading screen's: those at
+        /// once); -1, the default: all it draws. CharactersPage sets it while the loading screen covers the page (its first
+        /// frame decoded every picture in view: ~300 ms on the A15, 2026-11-28); one not decoded yet isn't drawn.</summary>
+        public int DecodeBudget = -1;
+        bool _inLoader;
+
         /// <summary>An exported picture (decoded from its bytes the first time).</summary>
         public Texture2D Picture(string res, bool jpeg = false)
         {
             if (string.IsNullOrEmpty(res)) return null;
             if (_pics.TryGetValue(res, out var t)) return t;
+            if (!_inLoader && DecodeBudget == 0) return null;
+            if (!_inLoader && DecodeBudget > 0) DecodeBudget--;
             string path = ResolveRes?.Invoke(res) ?? _root + res;
             var bytes = Resources.Load<TextAsset>(path + (jpeg ? ".jpg" : ".png"));
             if (bytes == null) { Debug.LogWarning("[Page] missing picture Resources/" + path + (jpeg ? ".jpg" : ".png") + ".bytes"); _pics[res] = null; return null; }
@@ -193,6 +202,7 @@ namespace SquishSquad.Menu
             string key = d.Key != null && d.Key.StartsWith(SvgKeyed, StringComparison.Ordinal) ? d.Key : d.Svg + "|" + d.W + "|" + d.H;
             if (_svgs.TryGetValue(key, out var rt)) { _svgUse[key] = _stamp; return rt; }
             if (_svgs.Count >= SvgCap) Evict();
+            long perf = SquishSquad.App.PerfLog.Mark();
             rt = VectorRenderer.Plain(d.W, d.H, "text");   // (drawn with 4x MSAA, kept resolved: RenderBaked)
             _vr ??= new VectorRenderer();
             var root = SvgMarkup.Parse(d.Svg);
@@ -201,6 +211,7 @@ namespace SquishSquad.Menu
             _vr.RenderBaked(SvgScene.Compile(root, sw * d.SvgScale, sh * d.SvgScale, Affine.Identity, null), rt);
             _svgs[key] = rt;
             _svgUse[key] = _stamp;
+            SquishSquad.App.PerfLog.Add("page: svg render", perf, "page svg", d.Svg.Length);
             return rt;
         }
 

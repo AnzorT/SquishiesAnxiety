@@ -2,8 +2,8 @@
 // (a new or redesigned screen, before Preview.js has one):
 //
 //   dotnet run -c Release --project tools/unity/screens-test -- render <dir> <preview> <ms> [ms:x:y ...]
-//       the view (Make's "scr-…" names) on the virtual clock, the taps (dp on the 832 x 384 screen) at their moments,
-//       drawn at `ms` into <dir>/<preview>-<ms>.png (2x: 1664 x 768).
+//       the view (Make's "scr-…" names) on the virtual clock, the taps (dp on the 832 x 384 screen) at their moments
+//       ("ms:x:y:hold": pressed and still held), drawn at `ms` into <dir>/<preview>-<ms>.png (2x: 1664 x 768).
 using System;
 using System.Globalization;
 using System.IO;
@@ -20,12 +20,12 @@ static partial class Program
         Ticker.Default = t;
         var view = Make(preview, null, t);
         if (view == null) { Console.WriteLine($"no Unity view for {preview}"); return 1; }
-        var events = taps.Select(s => s.Split(':').Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray()).OrderBy(a => a[0]).ToList();
+        var events = taps.Select(s => s.Split(':').Select(v => v == "hold" ? 1 : double.Parse(v, CultureInfo.InvariantCulture)).ToArray()).OrderBy(a => a[0]).ToList();
         foreach (var a in events)
         {
             while (t.Now < a[0]) t.Tick(Math.Min(t.Now + 16, a[0]));
             view.Down((float)a[1], (float)a[2]);
-            view.Up((float)a[1], (float)a[2]);
+            if (a.Length < 4) view.Up((float)a[1], (float)a[2]);
         }
         while (t.Now < at) t.Tick(Math.Min(t.Now + 16, at));
         var svg = Pieces.Compose(view.Pieces(), W, H);

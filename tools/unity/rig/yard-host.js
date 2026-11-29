@@ -21,7 +21,21 @@
   var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0;
   var f0 = function () {};
   function Y() { return G.YardGames; }
-  function q(sel) { return root ? root.querySelector(sel) : null; }
+  // (2026-11-28) an element found by a single class is kept and given again while it's still under the root and still has
+  // that class (the HUD's: the overlay, title, score, time, hint, HUD, toasts are each one element for the game's
+  // life). ui() asks for them every frame, and each querySelector walked the whole stage: the game's SVG layers, a few
+  // thousand elements, ~7 walks a frame: 60 ms of the A15's main thread a frame (the yard games ran at 6-14 fps).
+  // Any other selector, or a class not found (it may come later), is looked for as before.
+  var qc = {};
+  function under(e) { for (var p = e; p; p = p.parentNode) if (p === root) return true; return false; }
+  function q(sel) {
+    if (!root) return null;
+    var one = /^\.[\w-]+$/.test(sel), e = one ? qc[sel] : null;
+    if (e && under(e) && e.classList.contains(sel.slice(1))) return e;
+    e = root.querySelector(sel);
+    if (one) qc[sel] = e;
+    return e;
+  }
   function ev(type, x, y) { return { type: type, clientX: x || 0, clientY: y || 0, pointerId: 1, button: 0, preventDefault: f0, stopPropagation: f0 }; }
   function txt(el) { return el ? el.textContent : ''; }
   function cls(el, c) { return !!(el && el.classList && el.classList.contains(c)); }
@@ -60,7 +74,9 @@
     ui: function () {
       var y = Y(), o = { W: y.W, H: y.H };
       var ov = q('.yg-ov'), oc = ov ? ov.className : '';
-      o.phase = /yg-show/.test(oc) ? (/yg-intro/.test(oc) ? 'intro' : q('.yg-res') ? 'result' : 'card') : 'play';
+      // (the cards' parts are looked for inside the overlay / the sheet / the result card that hold them, not over the
+      // whole stage: the same elements, without walking the game's SVG layers each frame)
+      o.phase = /yg-show/.test(oc) ? (/yg-intro/.test(oc) ? 'intro' : ov.querySelector('.yg-res') ? 'result' : 'card') : 'play';
       var tm = q('.yg-time');
       o.ttl = txt(q('.yg-ttl')); o.score = txt(q('.yg-score')); o.time = tm && tm.style.display !== 'none' ? txt(tm) : ''; o.hurry = cls(tm, 'yg-hurry');
       o.hint = txt(q('.yg-hint'));
@@ -87,12 +103,12 @@
         o.toasts.push({ id: te.__tid, text: te.textContent, x: pc(te.style.left), y: pc(te.style.top), col: te.style.color || '#ffffff', big: cls(te, 'yg-big') });
       }
       if (o.phase === 'intro') {
-        var how = [], li = root.querySelectorAll('.yg-isheet .yg-how li'), opts = [], ob = root.querySelectorAll('.yg-isheet .yg-opt');
+        var sh = q('.yg-isheet'), how = [], li = sh ? sh.querySelectorAll('.yg-how li') : [], opts = [], ob = sh ? sh.querySelectorAll('.yg-opt') : [];
         for (var k = 0; k < li.length; k++) how.push(li[k].textContent);
         for (var p = 0; p < ob.length; p++) opts.push({ label: ob[p].textContent, on: cls(ob[p], 'on') });
-        o.intro = { how: how, opts: opts, best: txt(q('.yg-isheet .yg-best')), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
+        o.intro = { how: how, opts: opts, best: txt(sh ? sh.querySelector('.yg-best') : null), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
       } else if (o.phase === 'result') {
-        var st = root.querySelectorAll('.yg-res .yg-star.on').length, bt = root.querySelectorAll('.yg-res .yg-btn'), labels = [];
+        var rc = q('.yg-res'), st = rc ? rc.querySelectorAll('.yg-star.on').length : 0, bt = rc ? rc.querySelectorAll('.yg-btn') : [], labels = [];
         for (var r = 0; r < bt.length; r++) labels.push(bt[r].textContent);
         // (the title: its text, before or after the app's lettering took it over)
         var te2 = q('.yg-res-t'), svgT = te2 && te2.querySelector('svg');
@@ -102,11 +118,11 @@
     },
     // the elements Unity's buttons stand for, by what they are
     el: function (what, i) {
-      if (what === 'play') return q('.yg-isheet .yg-go');
+      if (what === 'play') { var sh = q('.yg-isheet'); return sh ? sh.querySelector('.yg-go') : null; }
       if (what === 'iback') return q('.yg-iback');
       if (what === 'back') return q('.yg-back');
-      if (what === 'opt') return (root ? root.querySelectorAll('.yg-isheet .yg-opt') : [])[i] || null;
-      if (what === 'res') return (root ? root.querySelectorAll('.yg-res .yg-btn') : [])[i] || null;
+      if (what === 'opt') { var s2 = q('.yg-isheet'); return (s2 ? s2.querySelectorAll('.yg-opt') : [])[i] || null; }
+      if (what === 'res') { var r2 = q('.yg-res'); return (r2 ? r2.querySelectorAll('.yg-btn') : [])[i] || null; }
       if (what === 'btn') { var hud = q('.yg-hud'), all = hud ? hud.querySelectorAll('button') : []; return all[i] || null; }
       if (what === 'art') return q('.yg-iart');
       return null;

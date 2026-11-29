@@ -81,7 +81,7 @@ namespace SquishSquad.Games.Stack
         bool _started;
         double _t0;
 
-        void Start() => Init(Time.unscaledTimeAsDouble * 1000);
+        void Start() { using (SquishSquad.App.PerfLog.Span("open: Stack start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
         /// <summary>Builds the screen with the clock at `nowMs` (Unity calls it; CI screenshots call it outside play mode).</summary>
         public void Init(double nowMs)

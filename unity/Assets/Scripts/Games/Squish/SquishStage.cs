@@ -141,9 +141,31 @@ namespace SquishSquad.Games.Squish
         }
 
         // three's front face (counter-clockwise in NDC, y up) drawn with Cull Back: kept -> Cull Back, else Cull Front
+        // (2026-11-28) the winding probe's answer is the platform's: found once a run, and early (Probe, from SquishTime's Init
+        // before it builds its HUD). Its read-back waits for every GPU job queued before it: on the stage's first draw that
+        // was all of the HUD's new pictures, ~500 ms of the A15's opening frame.
+        static float? _cull;
+        /// <summary>Runs the face-winding probe now if it hasn't run yet (its read-back waits for the GPU: call it while
+        /// little is queued).</summary>
+        public static void Probe()
+        {
+            if (_cull.HasValue) return;
+            var sh = Resources.Load<Shader>("SquishShaders/SquishCard");
+            if (sh == null) return;
+            var m = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+            _cull = RunProbe(m);
+            Object.Destroy(m);
+        }
+
         void Calibrate()
         {
             _calibrated = true;
+            if (!_cull.HasValue) _cull = RunProbe(_card);
+            _card.SetFloat("_SqCull", _cull.Value);
+        }
+
+        static float RunProbe(Material card)
+        {
             var rt = RenderTexture.GetTemporary(4, 4, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
             var tri = new Mesh { hideFlags = HideFlags.HideAndDontSave };
             tri.SetVertices(new[] { new Vector3(-1, -1, 0), new Vector3(3, -1, 0), new Vector3(-1, 3, 0) });   // CCW
@@ -151,7 +173,7 @@ namespace SquishSquad.Games.Squish
             tri.SetNormals(new[] { Vector3.forward, Vector3.forward, Vector3.forward });
             tri.SetTriangles(new[] { 0, 1, 2 }, 0);
             tri.bounds = new Bounds(Vector3.zero, Vector3.one * 100);
-            var probe = new Material(_card) { hideFlags = HideFlags.HideAndDontSave };
+            var probe = new Material(card) { hideFlags = HideFlags.HideAndDontSave };
             probe.SetFloat("_SqCull", (float)CullMode.Back);
             probe.SetTexture("_MainTex", Texture2D.whiteTexture);
             var p = new MaterialPropertyBlock();
@@ -173,10 +195,10 @@ namespace SquishSquad.Games.Squish
             read.Apply();
             RenderTexture.active = prev;
             bool kept = read.GetPixel(1, 1).a > 0.5f;
-            _card.SetFloat("_SqCull", (float)(kept ? CullMode.Back : CullMode.Front));
             Object.Destroy(read); Object.Destroy(probe); Object.Destroy(tri);
             cb.Release();
             RenderTexture.ReleaseTemporary(rt);
+            return (float)(kept ? CullMode.Back : CullMode.Front);
         }
 
         /// <summary>Draws the toy's frame and places the stage's quad on `stage` (dp, y down, from the screen's top-left).</summary>

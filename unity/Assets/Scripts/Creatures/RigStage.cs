@@ -49,6 +49,21 @@ namespace SquishSquad.Creatures
             });
         }
 
+        /// <summary>A call Unity doesn't wait for (RigThread.PostLong): a cast, whose new rigs mount (Squish Sort's first
+        /// deal: 0.6-0.9 s on the A15). The page says when it has drawn them (its "cast" message), as it always did.</summary>
+        public void CallLong(string fn, params object[] args)
+        {
+            var json = new StringBuilder();
+            Json(json, args);
+            var text = json.ToString();
+            RigThread.PostLong(() =>
+            {
+                if (H.IsNullish) return;
+                Rt.Invoke(H, "call", Page, fn, text);
+                Rt.RunMicrotasks();
+            });
+        }
+
         /// <summary>What the page posted since the last call: ("ready" | "cast" | "error", the message's fields).</summary>
         public List<Dictionary<string, object>> Messages() => RigThread.Run(MessagesHere);
         List<Dictionary<string, object>> MessagesHere()

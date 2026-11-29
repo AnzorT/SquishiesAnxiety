@@ -1,0 +1,19 @@
+# Squish Sort's level opening, cold (a fresh start: the deal's rigs mount for the first time), then played a little
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615
+tap 1935 894
+wait 5
+tap 615 480
+wait 5
+step sort open=4
+tap 1170 855
+wait 8
+swipe 2193 300 1590 330 600
+wait 1.5
+swipe 2193 450 1290 330 600
+wait 3

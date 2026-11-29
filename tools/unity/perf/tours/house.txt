@@ -1,0 +1,81 @@
+# MY HOUSE: the living room, the map, every room, Renovate, the Catalog (the A15's taps)
+start
+wait 18
+tap 2197 82
+wait 6
+step house open=7
+tap 216 82
+wait 11
+shot house
+step map open=3
+tap 165 100
+wait 5
+step bedroom open=4
+tap 696 351
+wait 7
+step map2 open=3
+tap 165 100
+wait 4
+step dance open=4
+tap 1080 174
+wait 7
+step map3 open=3
+tap 165 100
+wait 4
+step bathroom open=4
+tap 1401 393
+wait 7
+step map4 open=3
+tap 165 100
+wait 4
+step kitchen open=4
+tap 660 804
+wait 7
+step map5 open=3
+tap 165 100
+wait 4
+step movie open=4
+tap 1440 774
+wait 7
+shot movie
+step map6 open=3
+tap 165 100
+wait 4
+step livingroom open=4
+tap 1041 825
+wait 7
+step map7 open=3
+tap 165 100
+wait 4
+step backyard open=4
+tap 1749 894
+wait 7
+step drawer open=2
+tap 1170 1050
+wait 3
+step catalog open=3
+tap 1269 945
+wait 5
+shot catalog
+taps 2 930,1008 2151,1008 2151,1008 160,1008
+wait 3
+step catalog-close open=2
+tap 2199 42
+wait 3
+tap 1170 1050
+wait 2
+step renovate open=3
+tap 1080 945
+wait 4
+shot renovate
+tap 1074 1047
+wait 3
+shot renovate-tray
+swipe 1500 900 700 900 500
+wait 3
+step renovate-done open=2
+tap 2220 966
+wait 4
+step menu-back open=3
+tap 93 981
+wait 6

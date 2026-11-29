@@ -56,7 +56,7 @@ namespace SquishSquad.Games.Hop
             return g;
         }
 
-        void Start() => Init(Time.unscaledTimeAsDouble * 1000);
+        void Start() { using (SquishSquad.App.PerfLog.Span("open: Hop start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
         /// <summary>Builds the screen with the clock at `nowMs` (Unity calls it; CI screenshots call it outside play mode).</summary>
         public void Init(double nowMs)
@@ -64,7 +64,9 @@ namespace SquishSquad.Games.Hop
             if (_started) return;
             _started = true;
             HopLevel.LoadXml ??= name => Resources.Load<TextAsset>("Hop/" + name)?.text ?? throw new InvalidOperationException("Resources/Hop/" + name + ".xml is missing: run node tools/unity/export-hop.mjs");
+            long lap = SquishSquad.App.PerfLog.Mark();
             _cast ??= LoadCast();
+            SquishSquad.App.PerfLog.Add("hop: cast", lap); lap = SquishSquad.App.PerfLog.Mark();
             _anim = new Ticker(nowMs);
             HopLevel.PixelSnap = UiPiece.PxPerDp;
             float w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp, h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
@@ -86,11 +88,15 @@ namespace SquishSquad.Games.Hop
                 rig = (fn, args) => NativeRig.AfterStep(() =>
                 {
                     if (this == null || _stage == null) return;
-                    try { _stage.Call(fn, args); } catch (Exception e) { Debug.LogWarning("[HopGame] rig " + fn + ": " + e.Message); }
+                    // (a cast goes without Unity waiting for its rigs to mount: RigStage.CallLong; the calls after it wait for it)
+                    try { if (fn == "cast") _stage.CallLong(fn, args); else _stage.Call(fn, args); } catch (Exception e) { Debug.LogWarning("[HopGame] rig " + fn + ": " + e.Message); }
                 });
             }
+            SquishSquad.App.PerfLog.Add("hop: stage", lap); lap = SquishSquad.App.PerfLog.Mark();
             _level = new HopLevel(w, h, _startLv, cast.Count >= 8 ? cast : _cast, Profile, _anim, _blitz, null, rig) { OnExit = Leave };
+            SquishSquad.App.PerfLog.Add("hop: level", lap); lap = SquishSquad.App.PerfLog.Mark();
             Draw();
+            SquishSquad.App.PerfLog.Add("hop: first draw", lap);
         }
 
         /// <summary>Runs the clock to `nowMs` and places everything (CI screenshots step the game with it).</summary>

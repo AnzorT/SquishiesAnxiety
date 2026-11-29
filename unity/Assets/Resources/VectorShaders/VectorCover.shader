@@ -13,13 +13,7 @@ Shader "Hidden/SquishSquad/VectorCover"
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" }
         Cull Off ZWrite Off ZTest Always
         Blend One [_DstBlend]
-        // (only the winding's low 5 bits: the high 3 are the clip level, VectorStencil.shader, and stay)
-        Stencil { Ref 0 ReadMask 31 WriteMask 31 Comp NotEqual Pass Zero }
-        Pass
-        {
-            CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
+        CGINCLUDE
             #include "UnityCG.cginc"
             float4x4 _PxToClip;
             sampler2D _Ramp, _Img;
@@ -36,6 +30,8 @@ Shader "Hidden/SquishSquad/VectorCover"
             fixed4 frag (v2f i) : SV_Target
             {
                 float4 c = _Color;
+                // a premultiplied picture (a texture VectorRenderer drew: House/PatternTex.cs PrepareUses), as it is
+                if (_Kind > 3.5) return tex2D(_Img, float2(dot(_G0.xy, i.px) + _G0.z, dot(_G1.xy, i.px) + _G1.z)) * _Opacity;
                 if (_Kind > 2.5)
                 {
                     // a picture (straight alpha), _G0/_G1: px -> its uv
@@ -67,6 +63,44 @@ Shader "Hidden/SquishSquad/VectorCover"
                     c = tex2Dlod(_Ramp, float4((spread(t) * 255 + 0.5) / 256, _RampV, 0, 0));
                 }
                 c.a *= _Opacity;
+                c.rgb *= c.a;
+                return c;
+            }
+        ENDCG
+        // pass 0: the cover quad over the shape's box, where the winding (the stencil's low 5 bits; the high 3 are the
+        // clip level, VectorStencil.shader, and stay) isn't 0; it clears it
+        Pass
+        {
+            Stencil { Ref 0 ReadMask 31 WriteMask 31 Comp NotEqual Pass Zero }
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            ENDCG
+        }
+        // pass 1 (2026-11-28): a convex fill's own fan drawn straight, no stencil (VectorRenderer.Shape, only at clip level
+        // 0, where the stencil is all 0): each sample inside it once, as the stencil-then-cover pair gives, in one pass
+        // over the shape instead of two (the second over its whole box)
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            ENDCG
+        }
+        // pass 2 (2026-11-28): a run of solid convex fills in one draw (VectorRenderer.Batch), each fill's colour and
+        // opacity on its vertices, flat (as given, not interpolated); the same arithmetic as frag's solid paint
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vertB
+            #pragma fragment fragB
+            struct appB { float3 px : POSITION; float4 col : COLOR; float op : TEXCOORD0; };
+            struct v2fB { float4 pos : SV_POSITION; nointerpolation float4 col : TEXCOORD1; nointerpolation float op : TEXCOORD2; };
+            v2fB vertB (appB v) { v2fB o; o.pos = mul(_PxToClip, float4(v.px.xy, 0, 1)); o.col = v.col; o.op = v.op; return o; }
+            fixed4 fragB (v2fB i) : SV_Target
+            {
+                float4 c = i.col;
+                c.a *= i.op;
                 c.rgb *= c.a;
                 return c;
             }

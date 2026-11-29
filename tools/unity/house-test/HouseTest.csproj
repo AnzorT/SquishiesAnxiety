@@ -11,7 +11,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../unity/Assets/Scripts/House/**/*.cs" Exclude="../../../unity/Assets/Scripts/House/View/**" />
+    <Compile Include="../../../unity/Assets/Scripts/House/**/*.cs" Exclude="../../../unity/Assets/Scripts/House/View/**;../../../unity/Assets/Scripts/House/PatternTex.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/JsNumber.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/Easing.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/JsMath.cs" />
