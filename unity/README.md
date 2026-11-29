@@ -141,11 +141,27 @@ secret). With a **Personal** license:
 
 | Secret | Value |
 |---|---|
-| `UNITY_LICENSE` | the whole contents of `Unity_lic.ulf`. On Windows it's `C:\ProgramData\Unity\Unity_lic.ulf` (open it in Notepad, copy everything). It exists once Unity Hub has activated your license. |
+| `UNITY_LICENSE` | the whole contents of `C:\ProgramData\Unity\Unity_lic.ulf` |
 | `UNITY_EMAIL` | your Unity account email |
-| `UNITY_PASSWORD` | your Unity account password |
+| `UNITY_PASSWORD` | your Unity account password (an account that signs in with Google needs a password set at id.unity.com first) |
 
 (A Plus/Pro seat: `UNITY_SERIAL` instead of `UNITY_LICENSE`.) Without them the workflow stops at its first step with a note.
+
+Today's Unity Hub keeps its license as `%LOCALAPPDATA%\Unity\licenses\UnityEntitlementLicense.xml` and makes no
+`Unity_lic.ulf`. The Hub's licensing client makes one, and `gh` sets all three secrets (PowerShell, from the repo):
+
+```powershell
+$email = Read-Host "Unity account email"
+$pw = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host "Unity password" -AsSecureString)))
+& "C:\Program Files\Unity Hub\UnityLicensingClient_V1\Unity.Licensing.Client.exe" --activate-ulf --username $email --password $pw
+Get-Content -Raw C:\ProgramData\Unity\Unity_lic.ulf | gh secret set UNITY_LICENSE
+gh secret set UNITY_EMAIL --body $email
+gh secret set UNITY_PASSWORD --body $pw
+Remove-Variable pw
+```
+
+CI doesn't use the `.ulf` as it is (it's bound to the PC that made it): both jobs take the serial out of it and activate
+it with the email and password, then return it.
 
 What each run does:
 

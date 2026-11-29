@@ -1,6 +1,6 @@
 # The Unity version of the app (unity/): screenshots of each ported screen compared with the current app, and an APK.
 # Needs a Unity license as repository secrets (Settings > Secrets and variables > Actions), see unity/README.md:
-#   Personal: UNITY_LICENSE (the contents of Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD
+#   Personal: UNITY_LICENSE (the contents of Unity_lic.ulf; unity/README.md has the commands that make it), UNITY_EMAIL, UNITY_PASSWORD
 #   Plus/Pro: UNITY_SERIAL, UNITY_EMAIL, UNITY_PASSWORD
 # Without them every job stops at its first step with a note.
 name: Unity
