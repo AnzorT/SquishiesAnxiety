@@ -24,7 +24,7 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Sort
 {
-    public sealed class SortGame : MonoBehaviour
+    public sealed class SortGame : MonoBehaviour, SquishSquad.Games.Shared.ICoversScreen
     {
         public Action OnExit;
         /// <summary>The level playing now (NEXT moves it on): for the menu to remember.</summary>
@@ -88,8 +88,9 @@ namespace SquishSquad.Games.Sort
             SquishSquad.App.PerfLog.Add("sort: data", lap); lap = SquishSquad.App.PerfLog.Mark();
             _anim = new Ticker(nowMs);
             Ticker.Default = _anim;
-            float W = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp;
-            float H = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
+            float W = _w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp;
+            float H = _h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
+            Squishdoku.SdArt.BarPx = UiPiece.PxPerDp;   // (2026-11-29: its clock's bar redrawn a device pixel at a time)
             _bg = UiPiece.Create(transform, "bg", 0);
             _bg.SetSvg(Text("Sort/bg"), 832, 384, 0);
             _bg.Transform = Affine.ScaleBy(W / 832, H / 384);   // the page stretched over the screen (a gradient and rays)
@@ -118,6 +119,25 @@ namespace SquishSquad.Games.Sort
         }
 
         static string Text(string name) => Resources.Load<TextAsset>(name)?.text ?? throw new InvalidOperationException("Resources/" + name + " is missing: run node tools/unity/export-sort.mjs");
+
+        // (2026-11-29) The kitchen (the level's first layer, a room over the whole screen from its first frame: its colour
+        // under its pictures) covers the page, which isn't drawn then; and the host's page isn't drawn under either.
+        float _w, _h;
+        bool _roomCovers;
+        public bool CoversScreen => _started && (_roomCovers
+            || (_bg != null && _bg.Visible && SquishSquad.Games.Shared.GameScreenHost.WholePx(832) && SquishSquad.Games.Shared.GameScreenHost.WholePx(384)));
+
+        bool RoomCovers()
+        {
+            var ls = _level.Layers;
+            if (ls.Count == 0) return false;
+            var l = ls[0];
+            var m = l.Transform;
+            return l.Name == "room" && l.Markup != null && l.Picture == null && l.Door == null && !l.RigsHere && l.Visible && l.Opacity >= 1
+                && m.A == 1 && m.B == 0 && m.C == 0 && m.D == 1 && m.E == 0 && m.F == 0 && l.Margin == 0 && l.W >= _w && l.H >= _h
+                && SquishSquad.Games.Shared.GameScreenHost.WholePx(l.W) && SquishSquad.Games.Shared.GameScreenHost.WholePx(l.H)
+                && _pieces.TryGetValue(l, out var p) && p != null && p.Visible;
+        }
 
         [Serializable] sealed class PropsJson { public string[] fridge, cupboard; }
         [Serializable] sealed class PoolJson { public PoolItem[] fridge, cupboard; }
@@ -258,6 +278,8 @@ namespace SquishSquad.Games.Sort
                 if (_doors.TryGetValue(l, out var d)) { Kill(d.gameObject); _doors.Remove(l); }
                 _versions.Remove(l);
             }
+            _roomCovers = RoomCovers();
+            _bg.Visible = !_roomCovers;
             _cardPieces.Sync(_level.Cards);
         }
 

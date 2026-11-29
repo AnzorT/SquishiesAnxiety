@@ -233,6 +233,18 @@ namespace SquishSquad.Games.Squishdoku
         public static string Glow() =>
             new UiSvg(192, 40).Box(0, 0, 192, 40, new BoxStyle { Gradient = new[] { "rgba(255,226,92,0)", "rgba(255,226,92,0.85)", "rgba(255,226,92,0)" }, GradientAngle = 90, Radius = 999 }).Markup;
 
+        /// <summary>(2026-11-29) Device pixels per dp the timer bars are shown at (each Unity host sets it; 0, the tests:
+        /// the fill in 1900 steps, as before).</summary>
+        public static float BarPx;
+
+        /// <summary>(2026-11-29) How many steps a `w` wide bar's fill is drawn in: 1900 (a step moved the fill's edge a
+        /// quarter of a device pixel, and each was a redraw: 10-30 a second), or with BarPx one a device pixel of the
+        /// fill's width (never more than 1900): the edge within half a pixel of the 1900 steps' place, one pixel a step.</summary>
+        public static double BarSteps(float w = BarW) => BarPx > 0 ? Math.Min(1900, Math.Max(1, Math.Round((w - 6) * BarPx))) : 1900;
+        /// <summary>The step `frac` is drawn at (Bar's frac is the step / BarSteps): a bar is drawn again only when it or the
+        /// warning's 1/50 step changes.</summary>
+        public static long BarStep(double frac, float w = BarW) => (long)Math.Round(frac * BarSteps(w));
+
         /// <summary>Hud.js TimerBar under its label and markers: the track with the fill `frac` of the way, yellow then red as
         /// it runs down, and the last seconds' red wash (`warn` its opacity). `w` (196) x 34.</summary>
         public static string Bar(double frac, double warn, float w = BarW)

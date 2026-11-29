@@ -383,8 +383,8 @@ namespace SquishSquad.Screens
             {
                 double a = (i * 22.5 + 11.25 + rot) * D2R, t = PingPong(900, i % 2 == 1 ? 450 : 0);
                 float cx = S / 2 + (float)(LIGHTS_R * Math.Sin(a)), cy = S / 2 - (float)(LIGHTS_R * Math.Cos(a));
-                Add(Piece("stud" + i, StudSvg(), 29, 29, cx - 14.5f, cy - 14.5f, 1, null, 2));
-                Add(Piece("bulb" + i, BulbSvg(), 29, 29, cx - 14.5f, cy - 14.5f, (float)(1 - 0.85 * t), null, 0));
+                Add(Piece(STUD[i], StudSvg(), 29, 29, cx - 14.5f, cy - 14.5f, 1, null, 2));
+                Add(Piece(BULB[i], BulbSvg(), 29, 29, cx - 14.5f, cy - 14.5f, (float)(1 - 0.85 * t), null, 0));
             }
             Add(Piece("disc", DiscSvg(), DISC, DISC, (S - DISC) / 2, (S - DISC) / 2, 1, About(DISC, DISC, Affine.Rotate(rot)), 4));
             // each prize fixed in its slice, standing out from the middle (84 x 76, about the disc's middle)
@@ -392,7 +392,7 @@ namespace SquishSquad.Screens
             {
                 double ang = i * SLICE + SLICE / 2 + rot;
                 var m = Affine.Translate(S / 2, S / 2) * Affine.Rotate(ang) * Affine.Translate(0, -LABEL_R) * Affine.Translate(-42, -38);
-                Add(new ScreenPiece { Id = "label" + i, Svg = LabelSvg(i, Group), W = 84, H = 76, Margin = 28, Transform = m });
+                Add(new ScreenPiece { Id = LABEL[i], Svg = LabelSvg(i, Group), W = 84, H = 76, Margin = 28, Transform = m });
             }
             // the flapper, turned about its pivot
             const float FW = 44, FH = 2 * (FLAP_L + 16), FP = FH / 2;
@@ -406,19 +406,26 @@ namespace SquishSquad.Screens
             return list;
         }
 
+        // the side's, the card's and the buttons' markup, kept by what they show (2026-11-29: made again every frame
+        // before, OPTIMIZATION.md); the wheel's drawings are made once (below)
+        readonly Kept _kept = new Kept();
+
+        /// <summary>A button (a ButtonLook; its face drawn over by `content`, which is the same for an id and a look).</summary>
         void Button(List<ScreenPiece> list, string id, CardArt.ButtonLook b, float x, float y, Action<UiSvg> content = null)
         {
             bool down = _pressed == id;
             const float L = CardArt.ButtonLook.Lip;
-            list.Add(Piece(id + "-lip", b.LipMarkup(), b.RingW, b.RingH, x, y + L, 1, Shrink(down, b.RingW / 2, (b.RingH - L) / 2), 2));
-            var face = b.FaceMarkup();
-            if (content != null)
+            string key = b.Kind + "|" + b.Label;
+            list.Add(Piece(id + "-lip", _kept.Markup(id + "-lip", key, b.LipMarkup), b.RingW, b.RingH, x, y + L, 1, Shrink(down, b.RingW / 2, (b.RingH - L) / 2), 2));
+            var face = _kept.Markup(id, key, () =>
             {
+                var m = b.FaceMarkup();
+                if (content == null) return m;
                 var s = new UiSvg(b.RingW, b.RingH);
-                s.Raw(Inner(face));
+                s.Raw(Inner(m));
                 content(s);
-                face = s.Markup;
-            }
+                return s.Markup;
+            });
             list.Add(Piece(id, face, b.RingW, b.RingH, x, y, 1, Shrink(down, b.RingW / 2, (b.RingH + L) / 2), 2));
         }
 
@@ -430,20 +437,26 @@ namespace SquishSquad.Screens
         void SidePieces(List<ScreenPiece> list)
         {
             var f = Side();
-            string hi = $"HI {(Name ?? "friend").ToUpperInvariant()}!";
-            list.Add(Piece("hi", TextBox(hi, HiT), f["hi"].X, f["hi"].Y));
+            list.Add(_kept.Piece("hi", "", () => TextBox($"HI {(Name ?? "friend").ToUpperInvariant()}!", HiT), f["hi"].X, f["hi"].Y));
             var tf = f["title"];
-            var ts = new UiSvg(tf.W, tf.H);
-            Lettering(ts, "Daily Spin", "gold", 38, 0, 0);
-            list.Add(Piece("title", ts, tf.X, tf.Y));
-            list.Add(Piece("sub", TextBox("One free spin every day", SubT), f["sub"].X, f["sub"].Y));
-            if (f.TryGetValue("tap", out var tp)) list.Add(Piece("tap", TextBox("Tap SPIN in the middle of the wheel!", SubT), tp.X, tp.Y + 14));
-            if (f.TryGetValue("unlocked", out var uf)) list.Add(Piece("unlocked", TextBox("Spin unlocked! Tap SPIN.", UnlockedT), uf.X, uf.Y + 4));
+            list.Add(_kept.Piece("title", "", () =>
+            {
+                var ts = new UiSvg(tf.W, tf.H);
+                Lettering(ts, "Daily Spin", "gold", 38, 0, 0);
+                return ts;
+            }, tf.X, tf.Y));
+            list.Add(_kept.Piece("sub", "", () => TextBox("One free spin every day", SubT), f["sub"].X, f["sub"].Y));
+            if (f.TryGetValue("tap", out var tp)) list.Add(_kept.Piece("tap", "", () => TextBox("Tap SPIN in the middle of the wheel!", SubT), tp.X, tp.Y + 14));
+            if (f.TryGetValue("unlocked", out var uf)) list.Add(_kept.Piece("unlocked", "", () => TextBox("Spin unlocked! Tap SPIN.", UnlockedT), uf.X, uf.Y + 4));
             if (f.TryGetValue("note", out var nf))
             {
-                var ns = new UiSvg(nf.W, nf.H);
-                new TextFlow(Phase == "error" ? ErrorNote : DoneNote, NoteT, 0.5f).Draw(ns, 0, 0, nf.W);
-                list.Add(Piece("note", ns, nf.X, nf.Y));
+                string note = Phase == "error" ? ErrorNote : DoneNote;
+                list.Add(_kept.Piece("note", note, () =>
+                {
+                    var ns = new UiSvg(nf.W, nf.H);
+                    new TextFlow(note, NoteT, 0.5f).Draw(ns, 0, 0, nf.W);
+                    return ns;
+                }, nf.X, nf.Y));
             }
             if (f.TryGetValue("ad", out var af))
             {
@@ -465,8 +478,32 @@ namespace SquishSquad.Screens
 
         void Card(List<ScreenPiece> list)
         {
-            list.Add(Piece("scrim", new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = "rgba(50,24,6,0.55)" }), 0, 0, 1, null, 0));
+            list.Add(_kept.Piece("scrim", "", () => new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = "rgba(50,24,6,0.55)" }), 0, 0, 1, null, 0));
             var cb = CardBox(out float fh);
+            // (the card is made from the result: kept while it's the same)
+            string group = Prof.Str(Prof.Get(Result.Chest, "group")) ?? Group;
+            var card = _kept.Markup("card", $"{Result.Kind}|{Result.Amount}|{Result.Size}|{group}|{cb.W}|{cb.H}|{fh}", () => CardSvg(cb, fh, group));
+            float y = 3 + 20;   // (the collect button's top: as CardSvg adds it up)
+            y += LH(CardTitle) + 12;
+            y += RowH + 12 + 2;
+            double pop = _pop.GetValue();
+            double sc = Motion.Lerp(pop, new[] { 0, 0.6, 1 }, new[] { 0.7, 1.06, 1 });
+            var about = About(cb.W, cb.H, Affine.ScaleBy(sc, sc));
+            list.Add(Piece("card", card, cb.W, cb.H, cb.X, cb.Y, (float)pop, about, 8));
+            // Collect / Open, scaling with the card (its place in the card's box)
+            var b = CollectBtn;
+            bool down = _pressed == "collect";
+            var lip = Piece("collect-lip", _kept.Markup("collect-lip", b.Label, b.LipMarkup), b.RingW, b.RingH, 0, 0, (float)pop, null, 2);
+            const float L = CardArt.ButtonLook.Lip;
+            lip.Transform = Affine.Translate(cb.X, cb.Y) * about * Affine.Translate(23, y + L) * Shrink(down, b.RingW / 2, (b.RingH - L) / 2);
+            list.Add(lip);
+            var face = Piece("collect", _kept.Markup("collect", b.Label, b.FaceMarkup), b.RingW, b.RingH, 0, 0, (float)pop, null, 2);
+            face.Transform = Affine.Translate(cb.X, cb.Y) * about * Affine.Translate(23, y) * Shrink(down, b.RingW / 2, (b.RingH + L) / 2);
+            list.Add(face);
+        }
+
+        string CardSvg(Frame cb, float fh, string group)
+        {
             var s = new UiSvg(cb.W, cb.H);
             s.Box(0, 0, cb.W, cb.H, new BoxStyle { Radius = 30, Background = "#b8641c" });
             s.Box(0, 0, cb.W, fh, new BoxStyle { Radius = 30, Background = "#ffffff" });
@@ -492,29 +529,18 @@ namespace SquishSquad.Screens
             string amount = "+" + Prof.Fmt(Result.Amount), what = chest ? "MYSTERY BOX" : Result.Kind.ToUpperInvariant();
             float colW = Math.Max(W(amount, CardAmt), W(what, CardWhat)), rowW = art + 12 + colW, x0 = rx + (rw - rowW) / 2;
             var prize = new Dictionary<string, object> { ["k"] = Result.Kind, ["t"] = Result.Size ?? "common" };
-            string group = Prof.Str(Prof.Get(Result.Chest, "group")) ?? Group;
             RoadView.PrizeArt(s, prize, group, 0, x0, y + (rh - art) / 2, art, false);
             float colH = 38 + LH(CardWhat), cy = y + (rh - colH) / 2;
             s.Text(amount, x0 + art + 12, cy, CardAmt);
             s.Text(what, x0 + art + 12, cy + 38, CardWhat);
-            y += rh + 12 + 2;
-            double pop = _pop.GetValue();
-            double sc = Motion.Lerp(pop, new[] { 0, 0.6, 1 }, new[] { 0.7, 1.06, 1 });
-            var about = About(cb.W, cb.H, Affine.ScaleBy(sc, sc));
-            list.Add(Piece("card", s, cb.X, cb.Y, (float)pop, about, 8));
-            // Collect / Open, scaling with the card (its place in the card's box)
-            var b = CollectBtn;
-            bool down = _pressed == "collect";
-            var lip = Piece("collect-lip", b.LipMarkup(), b.RingW, b.RingH, 0, 0, (float)pop, null, 2);
-            const float L = CardArt.ButtonLook.Lip;
-            lip.Transform = Affine.Translate(cb.X, cb.Y) * about * Affine.Translate(23, y + L) * Shrink(down, b.RingW / 2, (b.RingH - L) / 2);
-            list.Add(lip);
-            var face = Piece("collect", b.FaceMarkup(), b.RingW, b.RingH, 0, 0, (float)pop, null, 2);
-            face.Transform = Affine.Translate(cb.X, cb.Y) * about * Affine.Translate(23, y) * Shrink(down, b.RingW / 2, (b.RingH + L) / 2);
-            list.Add(face);
+            return s.Markup;
         }
 
         static string Inner(string svg) { int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal); return svg.Substring(a, b - a); }
+
+        // (the pieces' ids, made once)
+        static readonly string[] STUD = Ids("stud", 16), BULB = Ids("bulb", 16), LABEL = Ids("label", 8);
+        static string[] Ids(string pre, int n) { var a = new string[n]; for (int i = 0; i < n; i++) a[i] = pre + i; return a; }
 
         // ---- the wheel's drawings ------------------------------------------------------------------------------------------
         static string _glow, _frame, _stud, _bulb, _disc, _flapSvg;

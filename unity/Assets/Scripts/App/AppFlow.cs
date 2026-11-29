@@ -48,6 +48,7 @@ namespace SquishSquad.App
                     : new SquishSquad.Menu.CharactersPageLink.Player { Profile = _profile, Uid = _user.Uid, Fb = _fb };
             Instance = this;
             _cam = MenuScreen.CreateCamera(transform);
+            useGUILayout = false;   // (OnGUI: GUI.*, no GUILayout, so no layout pass)
         }
 
         void Start()
@@ -182,20 +183,25 @@ namespace SquishSquad.App
             return DevRect.Contains(new Vector2(dp.x * k, dp.y * k));
         }
 
+        // (2026-11-29) OnGUI runs a few times every frame, in release builds too (for the toast): nothing is done while
+        // nothing shows, and its styles are made once (they were new each call)
+        GUIStyle _devStyle, _toastStyle;
+        float _guiU;
+
         void OnGUI()
         {
+            bool dev = DevTools && _stage != "menu" && _stage != "splash", toast = _toast != null && Time.unscaledTime < _toastUntil;
+            if (!dev && !toast) return;
             float u = Screen.height / 384f;
-            if (DevTools && _stage != "menu" && _stage != "splash")
+            if (_devStyle == null || u != _guiU)
             {
-                var st = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(10 * u) };
-                if (GUI.Button(DevRect, "Dev: menu offline", st)) _offline = true;
+                _guiU = u;
+                _devStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(10 * u) };
+                _toastStyle = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(13 * u), alignment = TextAnchor.MiddleCenter };
+                _toastStyle.normal.textColor = Color.white;
             }
-            if (_toast != null && Time.unscaledTime < _toastUntil)
-            {
-                var box = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(13 * u), alignment = TextAnchor.MiddleCenter };
-                box.normal.textColor = Color.white;
-                GUI.Box(new Rect(Screen.width * 0.25f, Screen.height * 0.44f, Screen.width * 0.5f, Screen.height * 0.1f), _toast, box);
-            }
+            if (dev && GUI.Button(DevRect, "Dev: menu offline", _devStyle)) _offline = true;
+            if (toast) GUI.Box(new Rect(Screen.width * 0.25f, Screen.height * 0.44f, Screen.width * 0.5f, Screen.height * 0.1f), _toast, _toastStyle);
         }
     }
 }

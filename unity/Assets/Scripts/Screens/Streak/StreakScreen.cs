@@ -50,6 +50,12 @@ namespace SquishSquad.Screens
         StreakView Make(IDictionary<string, object> p, float w, float h) =>
             new StreakView(p, _mascot, _intro, w, h, Clock, () => DateTime.Now) { OnClose = Exit, OnOpenDaily = () => OnOpenDaily?.Invoke() };
 
-        protected override void ProfileChanged(IDictionary<string, object> profile) { _profile = profile; View = Make(profile, Wdp, Hdp); }
+        protected override void ProfileChanged(IDictionary<string, object> profile)
+        {
+            _profile = profile;
+            // (the old view's loops stopped: they ran on, unseen, for as long as the screen was up; 2026-11-29)
+            (View as StreakView)?.Stop();
+            View = Make(profile, Wdp, Hdp);
+        }
     }
 }

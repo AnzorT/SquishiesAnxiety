@@ -475,6 +475,7 @@ namespace SquishSquad.Games.Squishdoku
         // ---- the HUD (RegularGame.js's columns, Hud.js) -------------------------------------------------------------------------
         StageInfo Stage => Levels.StageOf(_lv);
         SdLayer _room, _leftL, _cribLip, _cribFace, _glowL, _barL, _barText, _rightL, _buddyL, _bubbleL, _bannerL;
+        long _barQ = long.MinValue; double _barWq = double.NaN;
         readonly SdLayer[] _ghost = new SdLayer[3], _headL = new SdLayer[3], _markerL = new SdLayer[2];
         readonly SdLayer[] _toolLip = new SdLayer[2], _toolFace = new SdLayer[2];
         SdLayer[] _heartE = new SdLayer[0], _heartF = new SdLayer[0];
@@ -769,7 +770,9 @@ namespace SquishSquad.Games.Squishdoku
                 if (_heartF[i].Opacity > 0) o.Add(_heartF[i]);
             }
             double warn = _warnPulse?.Value ?? 0, frac = _frac.GetValue();
-            _barL.Set(SdArt.Bar(Math.Round(frac * 1900) / 1900, Math.Round(warn * 50) / 50), SdArt.BarW, SdArt.BarH, 2);
+            // (2026-11-29: its markup made only when its step changes: it was made every frame, then found unchanged)
+            long bq = SdArt.BarStep(frac); double wq = Math.Round(warn * 50);
+            if (bq != _barQ || wq != _barWq || _barL.Markup == null) { _barQ = bq; _barWq = wq; _barL.Set(SdArt.Bar(bq / SdArt.BarSteps(), wq / 50), SdArt.BarW, SdArt.BarH, 2); }
             var bar = Affine.Translate(SdArt.BarX, SdArt.BarY(_perfect)) * About(SdArt.BarW, SdArt.BarH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
             _barL.Transform = bar;
             o.Add(_barL);

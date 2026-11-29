@@ -15,13 +15,21 @@ namespace SquishSquad.Vector.Gpu
         readonly Material _stencil, _cover, _composite, _filter, _coverAdd, _compositeAdd;
         readonly CommandBuffer _cb = new CommandBuffer { name = "SquishSquad.Vector" };
         readonly Mesh _mesh;
-        readonly List<Vector3> _verts = new List<Vector3>(8192);
+        // (2026-11-29) the frame's buffers grow to what the renderer's pictures need, from nothing: they were made at a
+        // creature's size (~380 KB: these, _bverts, _allIdx, _ballIdx) for every renderer, kept for its life by every
+        // UiPiece, and thrown away each frame by the ones made per draw (the menu's door)
+        readonly List<Vector3> _verts = new List<Vector3>();
         readonly List<List<int>> _subs = new List<List<int>>();
         int _usedSubs;
-        Texture2D _ramp;
+        Ramp _ramp;
         readonly List<Paint> _rampPaints = new List<Paint>();
         readonly Dictionary<Paint, int> _rampRow = new Dictionary<Paint, int>();
-        readonly Dictionary<string, Texture> _noise = new Dictionary<string, Texture>();
+        readonly Dictionary<string, Texture> _ownNoise = new Dictionary<string, Texture>();
+        Dictionary<string, Texture> _noise;
+        /// <summary>(2026-11-29) Where the feTurbulence textures are kept (null: the renderer's own, freed by Dispose): a
+        /// renderer shared by many pictures (UiPiece's) is handed each picture's own, which the picture frees, so they
+        /// live as long as it does, as when each picture had a renderer.</summary>
+        public Dictionary<string, Texture> NoiseStore { get => _noise; set => _noise = value ?? _ownNoise; }
         int _tempSeq;
         float _w, _h;
         int _ox, _oy;   // the target's top-left in the scene's px (Render's part)
@@ -73,24 +81,40 @@ namespace SquishSquad.Vector.Gpu
             _mesh.MarkDynamic();
             _bmesh = new Mesh { name = "VectorSolids", indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.HideAndDontSave };
             _bmesh.MarkDynamic();
-            _ramp = NewRamp(8);
+            _noise = _ownNoise;
         }
 
-        static Texture2D NewRamp(int rows) => new Texture2D(256, rows, TextureFormat.RGBA32, false, true) { name = "gradient ramps", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+        /// <summary>(2026-11-29) Whether it can still draw: not disposed, and its materials and meshes not destroyed (a
+        /// renderer kept in a static, UiPiece's shared one, across the Editor's play mode).</summary>
+        public bool Alive => !_disposed && _cover != null && _mesh != null && _bmesh != null;
 
         // The ramp has a row for each gradient fill the scene has, rounded up to a power of two (8 at least, RampRows at
-        // most), grown as a bigger scene comes: it was RampRows (256 KB) for every renderer, made and sent whole on its
-        // first draw however few gradients it had (a screen's first frame draws ~30 pictures: Squish Hop's level
-        // spent 86 ms on them).
+        // most): it was RampRows (256 KB) for every renderer, made and sent whole on its first draw however few gradients
+        // it had (a screen's first frame draws ~30 pictures: Squish Hop's level spent 86 ms on them).
+        // (2026-11-29) One texture for each of those sizes, made when a scene first needs it, each with its own rows' cache
+        // (UploadRamp): one renderer draws many pictures (UiPiece's shared one), and a picture with few gradients after a
+        // big one would otherwise send the big one's whole texture again.
+        sealed class Ramp
+        {
+            public readonly Texture2D Tex;
+            public readonly Color32[] Px;
+            public readonly Paint[] Was;
+            public Ramp(int rows)
+            {
+                Tex = new Texture2D(256, rows, TextureFormat.RGBA32, false, true) { name = "gradient ramps", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+                Px = new Color32[256 * rows];
+                Was = new Paint[rows];
+            }
+        }
+        readonly Ramp[] _ramps = new Ramp[6];   // 8, 16, ... RampRows rows
+
         void FitRamp(SvgScene scene)
         {
-            int n = Gradients(scene.Root.Children), rows = _ramp.height;
-            while (rows < n && rows < RampRows) rows *= 2;
-            if (rows == _ramp.height) return;
-            Kill(_ramp);
-            _ramp = NewRamp(rows);
-            _rampPx = null;
-            Array.Clear(_rampWas, 0, _rampWas.Length);
+            int n = Gradients(scene.Root.Children), rows = 8, i = 0;
+            while (rows < n && rows < RampRows) { rows *= 2; i++; }
+            var r = _ramps[i];
+            if (r == null || r.Tex == null) _ramps[i] = r = new Ramp(rows);
+            _ramp = r;
         }
         static int Gradients(List<RenderNode> nodes)
         {
@@ -111,9 +135,10 @@ namespace SquishSquad.Vector.Gpu
             _disposed = true;
             _cb.Release();
             for (int lv = 1; lv <= MaxClipLevel; lv++) Kill(_stencilAt[lv]);
-            Kill(_mesh); Kill(_bmesh); Kill(_stencil); Kill(_cover); Kill(_composite); Kill(_filter); Kill(_coverAdd); Kill(_compositeAdd); Kill(_ramp);
-            foreach (var t in _noise.Values) Kill(t);
-            _noise.Clear();
+            Kill(_mesh); Kill(_bmesh); Kill(_stencil); Kill(_cover); Kill(_composite); Kill(_filter); Kill(_coverAdd); Kill(_compositeAdd);
+            foreach (var r in _ramps) if (r != null) Kill(r.Tex);
+            foreach (var t in _ownNoise.Values) Kill(t);
+            _ownNoise.Clear();
         }
 
         static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
@@ -127,7 +152,7 @@ namespace SquishSquad.Vector.Gpu
         {
             if (_disposed) return;
             _w = target.width; _h = target.height; _ox = ox; _oy = oy;
-            _verts.Clear(); _usedSubs = 0; _tempSeq = 0; _propsUsed = 0; _level = 0; _opacityIn = 1;
+            _verts.Clear(); _usedSubs = 0; _tempSeq = 0; _propsUsed = 0; _level = 0; _opacityIn = 1; _tempsUsed = 0;
             _bverts.Clear(); _bUsed = 0; _bopen = null;
             _rampPaints.Clear(); _rampRow.Clear();
             FitRamp(scene);
@@ -144,11 +169,14 @@ namespace SquishSquad.Vector.Gpu
             _fullProj = proj; _proj = proj;
             _cb.SetGlobalMatrix(PxToClip, proj);
             _cb.SetGlobalVector(Size, new Vector4(_w, _h, 0, 0));
-            _cb.SetGlobalTexture(RampTex, _ramp);   // filled below, before the buffer runs
+            _cb.SetGlobalTexture(RampTex, _ramp.Tex);   // filled below, before the buffer runs
             _cb.SetRenderTarget(target);
             _cb.ClearRenderTarget(true, true, Color.clear);
             // (vlog: the renders other than the live creatures', each timed to the GPU's end below)
-            _live = target.name == "creature";   // (a live creature's frame: its blurs keep half resolution)
+            // (a live creature's frame: its blurs keep half resolution) (2026-11-29: the name read once a target, not each
+            //  render: reading it makes a string)
+            if (!ReferenceEquals(target, _namedTarget)) { _namedTarget = target; _namedLive = target.name == "creature"; }
+            _live = _namedLive;
             _vlogThis = SquishSquad.App.PerfLab.VLog && !_live;
             int vFills = 0, vLayers = 0, vFilters = 0;
             if (_vlogThis) CountNodes(scene.Root.Children, ref vFills, ref vLayers, ref vFilters);
@@ -169,7 +197,7 @@ namespace SquishSquad.Vector.Gpu
             if (_vlogThis)
             {
                 // (a readback queued after the buffer: done when the GPU is)
-                AsyncGPUReadback.Request(_ramp).WaitForCompletion();
+                AsyncGPUReadback.Request(_ramp.Tex).WaitForCompletion();
                 SquishSquad.App.PerfLab.VLogLine($"render {target.width}x{target.height} aa{target.antiAliasing} '{target.name}': {vFills} fills, {vLayers} layers, {vFilters} filters: {vWatch.Elapsed.TotalMilliseconds:0} ms to the GPU's end");
             }
         }
@@ -207,7 +235,8 @@ namespace SquishSquad.Vector.Gpu
             return rt;
         }
 
-        bool _vlogThis, _live;
+        bool _vlogThis, _live, _namedLive;
+        RenderTexture _namedTarget;
         static void CountNodes(List<RenderNode> nodes, ref int fills, ref int layers, ref int filters)
         {
             foreach (var n in nodes)
@@ -259,11 +288,11 @@ namespace SquishSquad.Vector.Gpu
             new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 1),
         };
         Mesh _bmesh;
-        readonly List<BVert> _bverts = new List<BVert>(4096);
+        readonly List<BVert> _bverts = new List<BVert>();
         readonly List<List<int>> _bsubs = new List<List<int>>();
         int _bUsed, _bvCap, _biCap;
         List<int> _bopen;
-        readonly List<int> _ballIdx = new List<int>(16384);
+        readonly List<int> _ballIdx = new List<int>();
         readonly List<SubMeshDescriptor> _bdescs = new List<SubMeshDescriptor>(64);
 
         bool Batch(FillNode f)
@@ -448,17 +477,32 @@ namespace SquishSquad.Vector.Gpu
             return sign != 0 && xFlips <= 2 && yFlips <= 2;
         }
 
+        // the temporaries' property ids, "_SquishVecTmp<n>", made once each (2026-11-29: a string and its id for every
+        // temporary of every render)
+        static int[] _tmpIds = Array.Empty<int>();
+        static int TempId(int n)
+        {
+            if (n >= _tmpIds.Length)
+            {
+                var a = new int[Math.Max(32, n * 2)];
+                Array.Copy(_tmpIds, a, _tmpIds.Length);
+                for (int i = _tmpIds.Length; i < a.Length; i++) a[i] = Shader.PropertyToID("_SquishVecTmp" + i);
+                _tmpIds = a;
+            }
+            return _tmpIds[n];
+        }
+
         // a layer's multisampled texture its box's size (LayerTargets)
         int TempSized(int w, int h)
         {
-            int id = Shader.PropertyToID("_SquishVecTmp" + (_tempSeq++));
+            int id = TempId(_tempSeq++);
             _cb.GetTemporaryRT(id, Math.Max(1, w), Math.Max(1, h), 24, FilterMode.Bilinear, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, SquishSquad.App.PerfLab.Msaa);
             return id;
         }
 
         int Temp(bool msaa, RenderTextureFormat fmt)
         {
-            int id = Shader.PropertyToID("_SquishVecTmp" + (_tempSeq++));
+            int id = TempId(_tempSeq++);
             _cb.GetTemporaryRT(id, (int)_w, (int)_h, msaa ? 24 : 0, FilterMode.Bilinear, fmt, RenderTextureReadWrite.Default, msaa ? SquishSquad.App.PerfLab.Msaa : 1);
             return id;
         }
@@ -532,7 +576,10 @@ namespace SquishSquad.Vector.Gpu
             if (region) { _proj = regionProj; _cb.SetGlobalMatrix(PxToClip, regionProj); }
             else { _proj = _fullProj; _cb.SetGlobalMatrix(PxToClip, _fullProj); }
             Draw(l.Children, layer);
-            var temps = new List<int> { layer };
+            // (2026-11-29) the layer's temporaries' list, one a nesting depth, kept (was a new list a layer, every render)
+            if (_tempsUsed == _tempLists.Count) _tempLists.Add(new List<int>(8));
+            var temps = _tempLists[_tempsUsed++];
+            temps.Clear(); temps.Add(layer);   // (given back at both returns below; Render starts the count again)
             RenderTargetIdentifier result = layer;
             int over = region ? Quad(new Box { X0 = bx0, Y0 = by0, X1 = bx1, Y1 = by1 }) : _fullQuad;   // what the layer is put back over: its box, the whole target, or a filter's region
             bool filtered = false;
@@ -540,7 +587,7 @@ namespace SquishSquad.Vector.Gpu
             {
                 _srcMap = map;
                 result = Filter(l, layer, temps, out over);
-                if (over < 0) { foreach (var t in temps) _cb.ReleaseTemporaryRT(t); _proj = outerProj; _cb.SetGlobalMatrix(PxToClip, outerProj); return; }   // (its region is off the target)
+                if (over < 0) { foreach (var t in temps) _cb.ReleaseTemporaryRT(t); _tempsUsed--; _proj = outerProj; _cb.SetGlobalMatrix(PxToClip, outerProj); return; }   // (its region is off the target)
                 filtered = true;
                 _cb.SetGlobalMatrix(PxToClip, region ? regionProj : _fullProj);   // (the clip and mask below: in the layer's box)
             }
@@ -579,7 +626,10 @@ namespace SquishSquad.Vector.Gpu
             if (mask >= 0) _cb.SetGlobalTexture(MaskTex, mask);
             _cb.DrawMesh(_mesh, Matrix4x4.identity, l.Additive ? _compositeAdd : _composite, over, 0, p);
             foreach (var t in temps) _cb.ReleaseTemporaryRT(t);
+            _tempsUsed--;
         }
+        readonly List<List<int>> _tempLists = new List<List<int>>();
+        int _tempsUsed;
 
         // ---- filters: the <filter>'s primitives in order, each one pass (or a cached noise texture) ------------------
         // Every pass covers only the filter's region (SVG's filter region: the box -10 % / 120 % by default), into
@@ -604,7 +654,7 @@ namespace SquishSquad.Vector.Gpu
 
         int TempRegion(RenderTextureFormat fmt, int div = 1)
         {
-            int id = Shader.PropertyToID("_SquishVecTmp" + (_tempSeq++));
+            int id = TempId(_tempSeq++);
             _cb.GetTemporaryRT(id, Math.Max(1, _rw / div), Math.Max(1, _rh / div), 0, FilterMode.Bilinear, fmt, RenderTextureReadWrite.Default, 1);
             return id;
         }
@@ -636,14 +686,17 @@ namespace SquishSquad.Vector.Gpu
             _cb.SetGlobalVector(ValidId, new Vector4((float)x0, (float)y0, (float)x1, (float)y1));
             _cb.SetGlobalMatrix(PxToClip, GL.GetGPUProjectionMatrix(Matrix4x4.Ortho((float)x0, (float)(x0 + _rw), (float)(y0 + _rh), (float)y0, -1, 1), true));
 
-            var results = new Dictionary<string, RenderTargetIdentifier>();
+            // (2026-11-29: the results' dictionary kept, not one a filter every render; a filter never draws another layer,
+            //  so one is enough)
+            var results = _results;
+            results.Clear();
             int src = TempRegion(FilterFormat); temps.Add(src);
             Pass(0, src, source, null, null, true);
             results["SourceGraphic"] = src;
             RenderTargetIdentifier last = src;
             var inv = l.UserToPx.Inverse();
             double scale = l.UserToPx.Scale;
-            RenderTargetIdentifier In(string name) => name != null && results.TryGetValue(name, out var r) ? r : last;
+            RenderTargetIdentifier In(string name) => name != null && results.TryGetValue(name, out var r) ? r : last;   // (a local function called directly: no closure on the heap)
             foreach (var prim in f.Children)
             {
                 RenderTargetIdentifier outp;
@@ -677,7 +730,7 @@ namespace SquishSquad.Vector.Gpu
                     }
                     case "feColorMatrix":
                     {
-                        var m = ColorMatrix(prim);
+                        var m = ColorMatrixOf(prim);
                         mp.SetVector("_M0", new Vector4(m[0], m[1], m[2], m[3])); mp.SetVector("_M1", new Vector4(m[5], m[6], m[7], m[8]));
                         mp.SetVector("_M2", new Vector4(m[10], m[11], m[12], m[13])); mp.SetVector("_M3", new Vector4(m[15], m[16], m[17], m[18]));
                         mp.SetVector("_M4", new Vector4(m[4], m[9], m[14], m[19]));
@@ -715,8 +768,8 @@ namespace SquishSquad.Vector.Gpu
                     }
                     case "feGaussianBlur":
                     {
-                        var sd = (prim["stdDeviation"] ?? "0").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
-                        float sx = (float)((sd.Length > 0 ? SvgNum.Parse(sd[0]) : 0) * scale), sy = (float)((sd.Length > 1 ? SvgNum.Parse(sd[1]) : (sd.Length > 0 ? SvgNum.Parse(sd[0]) : 0)) * scale);
+                        var (sd0, sd1) = StdDeviation(prim["stdDeviation"]);
+                        float sx = (float)(sd0 * scale), sy = (float)(sd1 * scale);
                         // a blur of 2 px or more at half resolution, 2 px a tap (the way games blur: a soft blur looks the
                         // same, for a quarter of the pixels and half the taps; the passes map px to the region, so a
                         // half-size texture of it just works)
@@ -780,6 +833,30 @@ namespace SquishSquad.Vector.Gpu
             over = _regionQuad;
             return back;
         }
+        readonly Dictionary<string, RenderTargetIdentifier> _results = new Dictionary<string, RenderTargetIdentifier>();
+
+        // (2026-11-29) a blur's stdDeviation and a colour matrix as parsed from their attributes, by the attributes' text: a
+        // creature's frame parsed them again every frame (a split, its strings, a new matrix). Main thread only, as every
+        // render; emptied past a few hundred (a value animated frame by frame).
+        static readonly Dictionary<string, (double x, double y)> _sdParsed = new Dictionary<string, (double, double)>();
+        static readonly Dictionary<(string type, string values), float[]> _cmParsed = new Dictionary<(string, string), float[]>();
+        static (double x, double y) StdDeviation(string attr)
+        {
+            attr ??= "0";
+            if (_sdParsed.TryGetValue(attr, out var v)) return v;
+            var sd = attr.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            double x = sd.Length > 0 ? SvgNum.Parse(sd[0]) : 0, y = sd.Length > 1 ? SvgNum.Parse(sd[1]) : x;
+            if (_sdParsed.Count >= 256) _sdParsed.Clear();
+            return _sdParsed[attr] = (x, y);
+        }
+        // (the matrix is only read: one array shared by every filter with the same attributes)
+        static float[] ColorMatrixOf(SvgNode p)
+        {
+            var key = (p["type"], p["values"]);
+            if (_cmParsed.TryGetValue(key, out var m)) return m;
+            if (_cmParsed.Count >= 256) _cmParsed.Clear();
+            return _cmParsed[key] = ColorMatrix(p);
+        }
 
         static Box Region(LayerNode l, SvgNode f)
         {
@@ -793,7 +870,8 @@ namespace SquishSquad.Vector.Gpu
                 r = new Box { X0 = b.X0 + fx * b.W, Y0 = b.Y0 + fy * b.H, X1 = b.X0 + (fx + fw) * b.W, Y1 = b.Y0 + (fy + fh) * b.H };
             }
             var px = Box.Empty;
-            foreach (var p in new[] { new Vec2(r.X0, r.Y0), new Vec2(r.X1, r.Y0), new Vec2(r.X0, r.Y1), new Vec2(r.X1, r.Y1) }) px.Add(l.UserToPx.Apply(p));
+            var m = l.UserToPx;   // (its four corners: 2026-11-29, not a new array of them each time)
+            px.Add(m.Apply(new Vec2(r.X0, r.Y0))); px.Add(m.Apply(new Vec2(r.X1, r.Y0))); px.Add(m.Apply(new Vec2(r.X0, r.Y1))); px.Add(m.Apply(new Vec2(r.X1, r.Y1)));
             return px;
         }
 
@@ -830,15 +908,30 @@ namespace SquishSquad.Vector.Gpu
             PassTex(pass, into, tex, p);
         }
 
+        // (2026-11-29) the last few noise keys made, by what they were made from (the primitive's attributes as given, the
+        // target, the placement): a frame drawing the same noise again finds its key without parsing and formatting it
+        struct NoiseAsk { public string Bf, Oct, Seed, Type; public float W, H; public int Ox, Oy; public double A, D, E, F; public string Key; }
+        readonly NoiseAsk[] _noiseAsks = new NoiseAsk[4];
+        int _noiseAskNext;
+
         // feTurbulence over the whole target, in the filtered element's user space: computed once per settings and
         // placement (the creature's frame doesn't move), premultiplied linearRGB like the other filter results
         Texture Noise(SvgNode prim, Affine userToPx)
         {
-            var bf = (prim["baseFrequency"] ?? "0").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            string aBf = prim["baseFrequency"], aOct = prim["numOctaves"], aSeed = prim["seed"], aType = prim["type"];
+            for (int i = 0; i < _noiseAsks.Length; i++)
+            {
+                ref var q = ref _noiseAsks[i];
+                if (q.Key != null && q.Bf == aBf && q.Oct == aOct && q.Seed == aSeed && q.Type == aType && q.W == _w && q.H == _h && q.Ox == _ox && q.Oy == _oy
+                    && q.A == userToPx.A && q.D == userToPx.D && q.E == userToPx.E && q.F == userToPx.F && _noise.TryGetValue(q.Key, out var hit) && hit != null) return hit;
+            }
+            var bf = (aBf ?? "0").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
             double fx = bf.Length > 0 ? SvgNum.Parse(bf[0]) : 0, fy = bf.Length > 1 ? SvgNum.Parse(bf[1]) : fx;
             int oct = (int)prim.Num("numOctaves", 1); long seed = (long)Math.Round(prim.Num("seed", 0));
-            bool fractal = prim["type"] == "fractalNoise";
+            bool fractal = aType == "fractalNoise";
             string key = $"{fx},{fy},{oct},{seed},{fractal},{_w}x{_h}@{_ox},{_oy},{userToPx.A:0.####},{userToPx.D:0.####},{userToPx.E:0.##},{userToPx.F:0.##}";
+            _noiseAsks[_noiseAskNext] = new NoiseAsk { Bf = aBf, Oct = aOct, Seed = aSeed, Type = aType, W = _w, H = _h, Ox = _ox, Oy = _oy, A = userToPx.A, D = userToPx.D, E = userToPx.E, F = userToPx.F, Key = key };
+            _noiseAskNext = (_noiseAskNext + 1) % _noiseAsks.Length;
             if (_noise.TryGetValue(key, out var had) && had != null) return had;
             int w = (int)_w, h = (int)_h;
             if (SquishSquad.App.PerfLab.GpuNoise)
@@ -969,7 +1062,7 @@ namespace SquishSquad.Vector.Gpu
             p.SetVector(FocId, new Vector4((float)paint.Fx, (float)paint.Fy, 0, 0));
             p.SetFloat(SpreadId, paint.Spread);
             p.SetFloat(OpacityId, opacity);
-            int rows = _ramp.height;
+            int rows = _ramp.Tex.height;
             if (!_rampRow.TryGetValue(paint, out int row)) { row = Math.Min(_rampPaints.Count, rows - 1); if (_rampPaints.Count < rows) _rampPaints.Add(paint); _rampRow[paint] = row; }
             // (a property block is copied into the command buffer as the draw is recorded: the row is final here)
             p.SetFloat("_RampV", (row + 0.5f) / rows);
@@ -983,8 +1076,6 @@ namespace SquishSquad.Vector.Gpu
         // after frame), into one buffer kept between frames, and the texture is sent only if a row changed. Before
         // (2026-11-27), every frame made a new 256 x 256 buffer (256 KB of garbage: ~15 MB a second at 60 fps, the
         // collections the A15's frames waited for), filled every row and sent all of it.
-        Color32[] _rampPx;
-        readonly Paint[] _rampWas = new Paint[RampRows];
 
         static bool SameRamp(Paint a, Paint b)
         {
@@ -1000,14 +1091,14 @@ namespace SquishSquad.Vector.Gpu
 
         void UploadRamp()
         {
-            _rampPx ??= new Color32[256 * _ramp.height];
-            var px = _rampPx;
+            var px = _ramp.Px;
+            var was = _ramp.Was;
             bool changed = false;
             for (int r = 0; r < _rampPaints.Count; r++)
             {
                 var paint = _rampPaints[r];
-                if (SameRamp(_rampWas[r], paint)) continue;
-                _rampWas[r] = paint;
+                if (SameRamp(was[r], paint)) continue;
+                was[r] = paint;
                 changed = true;
                 for (int i = 0; i < 256; i++)
                 {
@@ -1016,8 +1107,8 @@ namespace SquishSquad.Vector.Gpu
                 }
             }
             if (!changed) return;
-            _ramp.SetPixels32(px);
-            _ramp.Apply(false, false);
+            _ramp.Tex.SetPixels32(px);
+            _ramp.Tex.Apply(false, false);
         }
 
         // ---- geometry: one mesh per frame, a submesh per fan set and per quad ----------------------------------------
@@ -1080,8 +1171,8 @@ namespace SquishSquad.Vector.Gpu
         // out again every time.
         static readonly VertexAttributeDescriptor[] Layout = { new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3) };
         const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
-        readonly List<int> _allIdx = new List<int>(16384);
-        readonly List<SubMeshDescriptor> _subDescs = new List<SubMeshDescriptor>(512);
+        readonly List<int> _allIdx = new List<int>();
+        readonly List<SubMeshDescriptor> _subDescs = new List<SubMeshDescriptor>();
         int _vCap, _iCap;
 
         static int Pow2(int n) { int c = 1024; while (c < n) c <<= 1; return c; }

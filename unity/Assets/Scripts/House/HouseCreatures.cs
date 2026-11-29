@@ -303,7 +303,7 @@ namespace SquishSquad.House
                 if (c.Moving && !standing) c.Ph += dt * 11 * spd;
                 c.Lift += ((kp != null ? kp.Lift : c.LiftTo) - c.Lift) * Math.Min(1, dt * 9);
                 double w = c.Wk;
-                foreach (var k in new List<string>(c.Ext.Keys)) c.Ext[k] = 0;
+                _extKeys.Clear(); _extKeys.AddRange(c.Ext.Keys); foreach (var k in _extKeys) c.Ext[k] = 0;
                 c.Gs.Run = c.Run && c.Moving;
                 var g = _walk.Step(c.Key, c.Gs, c.Ext, w, dt, c.Moving && !standing ? spd : 0, c.Spin);
                 c.Ext["spin"] = c.Spin; c.Gv = 1 + (g.V - 1) * w;
@@ -322,9 +322,15 @@ namespace SquishSquad.House
             PieceTick(now);   // (the page: rnTick every 0.5 s and the rolling toy, after the squad)
             if (Party && now > PartyEnd) EndParty(now);
             double rate = NeedRate * dt;
-            foreach (var c in Cs) foreach (var k in new[] { "h", "c", "e", "f" }) c.N[k] = Math.Max(0, (c.N.TryGetValue(k, out var v) ? v : 0) - DECAY[k] * rate);
-            Particles.RemoveAll(p => now - p.Born >= p.Ms);
+            foreach (var c in Cs) foreach (var k in NeedKeys) c.N[k] = Math.Max(0, (c.N.TryGetValue(k, out var v) ? v : 0) - DECAY[k] * rate);
+            // (the spent particles out, in order: RemoveAll's lambda was a new closure every frame)
+            int keep = 0;
+            for (int i = 0; i < Particles.Count; i++) { var p = Particles[i]; if (now - p.Born >= p.Ms) continue; Particles[keep++] = p; }
+            if (keep < Particles.Count) Particles.RemoveRange(keep, Particles.Count - keep);
         }
+        // (2026-11-29) kept for the tick, not made again for every creature every frame
+        static readonly string[] NeedKeys = { "h", "c", "e", "f" };
+        readonly List<string> _extKeys = new List<string>();
 
         /// <summary>His box (120 x 120 room px) as the page places it: translate, rotate, scale about (60, 108); z-index.</summary>
         public (double tx, double ty, double rot, double s, int z) Transform(HouseCreature c)

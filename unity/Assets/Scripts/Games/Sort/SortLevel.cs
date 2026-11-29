@@ -1129,8 +1129,11 @@ namespace SquishSquad.Games.Sort
             l.Set(e.markup, w, h, margin);
         }
         int _deal;
+        long _barQ = long.MinValue; double _barWq = double.NaN; string _barLabel; bool _barWarn;
         SortLayer L(string name) { if (!_byName.TryGetValue(name, out var l)) _byName[name] = l = new SortLayer(name); _layers.Add(l); return l; }
 
+        // (2026-11-29) the curves' points (constant), made once: they were new arrays every frame
+        static readonly double[] K0 = { 0, 1, 1.6 }, K1 = { 0.4, 1, 1.35 }, K2 = { 0, 0.3, 1.6 }, K3 = { 0.0, 1, 1 }, K4 = { -1.0, 0, 1 }, K5 = { -10.0, 10 }, K6 = { 0.95, 1, 1.09 }, K7 = { 1.07, 1, 0.9 }, K8 = { 0.0, 1 }, K9 = { 0.6, 1 }, K10 = { 1.0, 1, 0, 0 }, K11 = { 0.0, 0.2, 1, 2 }, K12 = { 0.0, 1, 1, 0 }, K13 = { 0.0, 1, 2 }, K14 = { 0.3, 1, 1.25 }, K15 = { -12.0, -3, 0 }, K16 = { 0, 0.35 }, K17 = { 0, 1.35 }, K18 = { 1, 1.16 }, K19 = { 0.0, -11 }, K20 = { 1, 0.7 }, K21 = { 1, 0.5 }, K22 = { 0, 0.12, 0.7, 1 };
         static double Lerp(double v, double[] input, double[] output, bool clamp = false)
         {
             if (clamp) v = Math.Max(input[0], Math.Min(input[input.Length - 1], v));
@@ -1184,8 +1187,8 @@ namespace SquishSquad.Games.Sort
                 var e = L("heart empty " + i); SetM(e, "", () => SortArt.HeartEmpty(26, "rgba(255,255,255,0.28)"), 26, 26, 3); e.Transform = Affine.Translate(hx, hy);
                 var f = L("heart " + i); SetM(f, "", () => SortArt.HeartFull(26), 26, 26, 3);
                 double t = _hearts[i].GetValue();
-                double sc = Lerp(t, new[] { 0, 1, 1.6 }, new[] { 0.4, 1, 1.35 }, true);
-                f.Opacity = (float)Lerp(t, new[] { 0, 0.3, 1.6 }, new[] { 0.0, 1, 1 }, true);
+                double sc = Lerp(t, K0, K1, true);
+                f.Opacity = (float)Lerp(t, K2, K3, true);
                 f.Transform = Affine.Translate(hx, hy) * About(26, 26, Affine.ScaleBy(sc, sc));
             }
             // the TimerBar (squishdoku/Hud.js, 186 wide), its last ten seconds throbbing
@@ -1193,9 +1196,14 @@ namespace SquishSquad.Games.Sort
             else if (!warn && _warnLoop != null) { _warnLoop.Unmount(); _warnLoop = null; }
             double wv = _warnLoop?.Value ?? 0;
             var bar = Affine.Translate(hl.barX, hl.barY) * About(SortArt.BarW, Squishdoku.SdArt.BarH, Affine.ScaleBy(1 + 0.04 * wv, 1 + 0.04 * wv));
-            var bl = L("bar"); double bf = Math.Round(Math.Max(0, Math.Min(1, frac)) * 1900) / 1900, wr = Math.Round(wv * 50) / 50;
-            SetM(bl, $"{bf}|{wr}", () => Squishdoku.SdArt.Bar(bf, wr, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); bl.Transform = bar;
-            var bt = L("bar label"); SetM(bt, $"{barLabel}|{warn}", () => Squishdoku.SdArt.BarText(barLabel, warn, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); bt.Transform = bar;
+            // (2026-11-29: the bar and its label made only when their steps change, with no key text made every frame; the
+            // bar a device pixel a step in Unity: SdArt.BarStep)
+            var bl = L("bar"); long bq = Squishdoku.SdArt.BarStep(Math.Max(0, Math.Min(1, frac)), SortArt.BarW); double wq = Math.Round(wv * 50);
+            if (bq != _barQ || wq != _barWq || bl.Markup == null) { _barQ = bq; _barWq = wq; bl.Set(Squishdoku.SdArt.Bar(bq / Squishdoku.SdArt.BarSteps(SortArt.BarW), wq / 50, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
+            bl.Transform = bar;
+            var bt = L("bar label");
+            if (barLabel != _barLabel || warn != _barWarn || bt.Markup == null) { _barLabel = barLabel; _barWarn = warn; bt.Set(Squishdoku.SdArt.BarText(barLabel, warn, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
+            bt.Transform = bar;
             // the back button (Blitz while sorting: the pause icon): held, the whole of it, lip and top (48 x 52), shrinks to
             // 0.92 about its centre
             float backY = SortArt.BackY(_blitz);
@@ -1212,10 +1220,10 @@ namespace SquishSquad.Games.Sort
             double sq = _sq.GetValue();
             double wrapW = _g.BodyW, wrapH = _g.BodyH + _g.Feet;
             var wrapM = Affine.Translate(_tx.GetValue(), _ty.GetValue())
-                * Affine.Translate(0, Lerp(sq, new[] { -1.0, 0, 1 }, new[] { -_g.BodyH * 0.035, 0, _g.BodyH * 0.05 }))
-                * Affine.Rotate(Lerp(_rot.GetValue(), new[] { -10.0, 10 }, new[] { -10.0, 10 }))
-                * Affine.ScaleBy(Lerp(sq, new[] { -1.0, 0, 1 }, new[] { 0.95, 1, 1.09 }), Lerp(sq, new[] { -1.0, 0, 1 }, new[] { 1.07, 1, 0.9 }));
-            double pop = Lerp(_pop.GetValue(), new[] { 0.0, 1 }, new[] { 0.6, 1 });
+                * Affine.Translate(0, Lerp(sq, K4, new[] { -_g.BodyH * 0.035, 0, _g.BodyH * 0.05 }))
+                * Affine.Rotate(Lerp(_rot.GetValue(), K5, K5))
+                * Affine.ScaleBy(Lerp(sq, K4, K6), Lerp(sq, K4, K7));
+            double pop = Lerp(_pop.GetValue(), K8, K9);
             wrapM = wrapM * Affine.ScaleBy(pop, pop);
             var wrap = area * Affine.Translate(_g.Bx, _g.By) * About(wrapW, wrapH, wrapM);
             // (develop's realistic fridge: the shelves are part of the inside, under the lamp's glow and the clutter)
@@ -1248,7 +1256,7 @@ namespace SquishSquad.Games.Sort
                 var (dx, dy, dw, dh, hinge) = SortArt.DoorBox(_m, _g, i);
                 double sign = hinge == "left" ? -1 : 1;
                 double fcut = Math.Min(0.998, 90 / _g.Deg);
-                double frontOp = Math.Max(0, Math.Min(1, Lerp(door, new[] { 0, fcut, fcut + 0.001, 1 }, new[] { 1.0, 1, 0, 0 })));
+                double frontOp = Math.Max(0, Math.Min(1, Lerp(door, new[] { 0, fcut, fcut + 0.001, 1 }, K10)));
                 var view = new DoorView { W = dw, H = dh, Sign = (float)sign, Persp = _g.Persp, Deg = door * sign * _g.Deg, Post = wrap * Affine.Translate(dx, dy) };
                 var fr = L("door front " + i); int di = i; SetM(fr, _deal.ToString(), () => SortArt.DoorFront(_m, di, hinge, dw, dh), dw, dh, 2); fr.Door = view; fr.Opacity = (float)frontOp; fr.Visible = frontOp > 0;
                 var bk = L("door back " + i); SetM(bk, _deal.ToString(), () => SortArt.DoorBack(_m, dw, dh), dw, dh, 2); bk.Door = view; bk.Opacity = (float)(1 - frontOp); bk.Visible = frontOp < 1;
@@ -1279,8 +1287,8 @@ namespace SquishSquad.Games.Sort
             {
                 double t = _bannerT.GetValue();
                 var bn = L("banner"); bn.Set(_bannerMarkup, AreaW, _bannerH, 12);
-                bn.Opacity = (float)Lerp(t, new[] { 0.0, 0.2, 1, 2 }, new[] { 0.0, 1, 1, 0 });
-                double bs = Lerp(t, new[] { 0.0, 1, 2 }, new[] { 0.3, 1, 1.25 }), br = Lerp(t, new[] { 0.0, 1, 2 }, new[] { -12.0, -3, 0 });
+                bn.Opacity = (float)Lerp(t, K11, K12);
+                double bs = Lerp(t, K13, K14), br = Lerp(t, K13, K15);
                 bn.Transform = area * Affine.Translate(0, Math.Max(0, _g.By - 34)) * About(AreaW, _bannerH, Affine.ScaleBy(bs, bs) * Affine.Rotate(br));
             }
             DrawFx(area);
@@ -1329,13 +1337,13 @@ namespace SquishSquad.Games.Sort
             bool still = part == "all";
             bool mixed = MixedAt(k);
             bool selected = _selected == k, locked = _play.Locked.Contains(k);
-            double lift = A.Lift.GetValue() + Lerp(A.Pulse.Value, new[] { 0.0, 1 }, new[] { 0, 0.35 });
+            double lift = A.Lift.GetValue() + Lerp(A.Pulse.Value, K8, K16);
             double rot = A.Wob.Value * 9 + A.Wig.Value * 7 + A.Sway.Value * 3 + A.Tilt.GetValue();
-            double s = A.S.GetValue() * Lerp(lift, new[] { 0, 1.35 }, new[] { 1, 1.16 });
+            double s = A.S.GetValue() * Lerp(lift, K17, K18);
             double q = A.Sq.GetValue();
             // squashed, stretched and tilted about its feet, then spun about its middle (Game.js Piece)
             var feet = Affine.Translate(0, _P / 2) * Affine.Rotate(rot) * Affine.ScaleBy(Lerp(q, SQ_IN, SQ_X), Lerp(q, SQ_IN, SQ_Y)) * Affine.Translate(0, -_P / 2) * Affine.Rotate(A.Spin.GetValue());
-            var m = area * Affine.Translate(A.X.GetValue() + A.Shake.GetValue(), A.Y.GetValue() + A.Hop.GetValue() + Lerp(lift, new[] { 0, 1.35 }, new[] { 0.0, -11 }))
+            var m = area * Affine.Translate(A.X.GetValue() + A.Shake.GetValue(), A.Y.GetValue() + A.Hop.GetValue() + Lerp(lift, K17, K19))
                     * About(_P, _P, Affine.ScaleBy(s, s) * feet);
             float op = (float)A.O.GetValue();
             if (!still)
@@ -1347,8 +1355,8 @@ namespace SquishSquad.Games.Sort
             // a soft floor shadow, smaller while lifted
             float sw = _P * 0.74f, sh = _P * 0.14f;
             var sd = L("shadow " + k); SetM(sd, _P.ToString(), () => SortArt.PieceShadow(sw, sh), sw, sh, 1);
-            sd.Transform = m * Affine.Translate((_P - sw) / 2, _P - sh) * About(sw, sh, Affine.ScaleBy(Lerp(lift, new[] { 0, 1.35 }, new[] { 1, 0.7 }), 1));
-            sd.Opacity = op * (float)Lerp(lift, new[] { 0, 1.35 }, new[] { 1, 0.5 });
+            sd.Transform = m * Affine.Translate((_P - sw) / 2, _P - sh) * About(sw, sh, Affine.ScaleBy(Lerp(lift, K17, K20), 1));
+            sd.Opacity = op * (float)Lerp(lift, K17, K21);
             if (selected) { var r = L("selected " + k); SetM(r, _P.ToString(), () => SortArt.SelRing(_P), _P, _P, 2); r.Transform = m; r.Opacity = op; }
             var img = L("squishy " + k); img.SetPicture(pc.Uri, _P, _P); img.Transform = m; img.Opacity = op; img.Visible = pc.Uri != null;
             // a sweat drop running down the side of its head (a square round but for one corner, turned so that corner
@@ -1359,7 +1367,7 @@ namespace SquishSquad.Games.Sort
                 float d = _P * 0.16f;
                 var dr = L("sweat " + k); SetM(dr, _P.ToString(), () => SortArt.SweatDrop(d), d, d, 2);
                 dr.Transform = m * Affine.Translate(_P - _P * 0.1f - d, _P * 0.06f + sw8 * _P * 0.3) * About(d, d, Affine.Rotate(45));
-                dr.Opacity = op * (float)Lerp(sw8, new[] { 0, 0.12, 0.7, 1 }, new[] { 0.0, 1, 1, 0 });
+                dr.Opacity = op * (float)Lerp(sw8, K22, K12);
             }
             Marks(k, m, op, mixed, locked);
         }

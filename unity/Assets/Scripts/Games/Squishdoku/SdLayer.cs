@@ -28,10 +28,23 @@ namespace SquishSquad.Games.Squishdoku
 
         public SdLayer(string name) { Name = name; }
 
+        /// <summary>(2026-11-29) One CSS colour over the box (a card's dim: CardLayer.Solid), Markup its SVG all the same (the
+        /// tests draw that): Unity shows it as a stretched 1 x 1 texture (UiPiece.SetColor).</summary>
+        public string Solid { get; private set; }
+
         public SdLayer Set(string markup, float w, float h, float margin = 6)
         {
-            if (markup == Markup && Picture == null && w == W && h == H && margin == Margin) return this;
-            Markup = markup; Picture = null; W = w; H = h; Margin = margin;
+            if (markup == Markup && Picture == null && Solid == null && w == W && h == H && margin == Margin) return this;
+            Markup = markup; Picture = null; Solid = null; W = w; H = h; Margin = margin;
+            Version++;
+            return this;
+        }
+
+        /// <summary>(2026-11-29) A w x h box of the colour `css`, `markup` its SVG (no margin).</summary>
+        public SdLayer SetSolid(string css, string markup, float w, float h)
+        {
+            if (css == Solid && markup == Markup && Picture == null && w == W && h == H && Margin == 0) return this;
+            Solid = css; Markup = markup; Picture = null; W = w; H = h; Margin = 0;
             Version++;
             return this;
         }
@@ -39,7 +52,7 @@ namespace SquishSquad.Games.Squishdoku
         public SdLayer SetPicture(string href, float w, float h)
         {
             if (href == Picture && w == W && h == H) return this;
-            Picture = href; Markup = null; W = w; H = h; Margin = 0;
+            Picture = href; Markup = null; Solid = null; W = w; H = h; Margin = 0;
             Version++;
             return this;
         }
@@ -48,7 +61,7 @@ namespace SquishSquad.Games.Squishdoku
         public static SdLayer Mirror(CardLayer c, System.Collections.Generic.Dictionary<CardLayer, SdLayer> cache)
         {
             if (!cache.TryGetValue(c, out var l)) cache[c] = l = new SdLayer(c.Name);
-            l.Set(c.Markup, c.W, c.H, c.Margin);
+            if (c.Solid != null) l.SetSolid(c.Solid, c.Markup, c.W, c.H); else l.Set(c.Markup, c.W, c.H, c.Margin);
             l.Transform = c.Transform; l.Opacity = c.Opacity; l.Visible = c.Visible;
             l.Creature = c.Creature;
             return l;

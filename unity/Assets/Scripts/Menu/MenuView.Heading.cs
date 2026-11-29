@@ -33,6 +33,10 @@ namespace SquishSquad.Menu
         GameObject _hhMoon, _hhTitle, _hhTip; RenderTexture _hhMoonRt, _hhTitleRt; readonly Dictionary<int, RenderTexture> _hhTipRt = new Dictionary<int, RenderTexture>();
         int _hhTipI, _hhTipStart;
         readonly List<UnityEngine.Object> _hhMade = new List<UnityEngine.Object>();
+        // one renderer for the heading's pictures (the moon, the title, each tip), freed with them (2026-11-29: one was
+        // made and thrown away for each: 13 materials and 2 meshes each time)
+        VectorRenderer _hhVr;
+        VectorRenderer Vr() => _hhVr ??= new VectorRenderer();
 
         /// <summary>The house has loaded (its save is in): the flight in may start once the screen has had its 2 s.</summary>
         public void HomeLoaded() { if (_hhReadyAt < 0) _hhReadyAt = _hhLast; _hhLoaded = true; }
@@ -147,7 +151,7 @@ namespace SquishSquad.Menu
                 + "<filter id=\"g\" x=\"-60%\" y=\"-60%\" width=\"220%\" height=\"220%\"><feGaussianBlur stdDeviation=\"" + F(10 / 2f * 40 / 52f) + "\"/></filter></defs>"
                 + "<g filter=\"url(#g)\" opacity=\"0.7\"><circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"#fff6c8\" mask=\"url(#m)\"/></g>"
                 + "<circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"#fff6d8\" mask=\"url(#m)\"/></svg>";
-            using (var vr = new VectorRenderer()) vr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(moon), mp, mp, Affine.Identity, null), _hhMoonRt);
+            Vr().RenderBaked(SvgScene.Compile(SvgMarkup.Parse(moon), mp, mp, Affine.Identity, null), _hhMoonRt);
             _hhMoon = RtQuad("hh moon", _world, _hhMoonRt, new Vector2(_w * 0.91f - m - pad, _h * 0.08f - pad), SceneOrder + 5);
         }
 
@@ -178,7 +182,7 @@ namespace SquishSquad.Menu
             var (svg, w, h) = Lettering("Heading home", 34);
             int pw = Mathf.CeilToInt((w + 40) * k), ph = Mathf.CeilToInt((h + 20) * k);
             _hhTitleRt = VectorRenderer.Plain(pw, ph, "hh title"); _hhMade.Add(_hhTitleRt);
-            using (var vr = new VectorRenderer()) vr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(svg), w * k, h * k, Affine.Translate(20 * k, 10 * k), null), _hhTitleRt);
+            Vr().RenderBaked(SvgScene.Compile(SvgMarkup.Parse(svg), w * k, h * k, Affine.Translate(20 * k, 10 * k), null), _hhTitleRt);
             _hhTitle = RtQuad("hh title", _root, _hhTitleRt, new Vector2(_w / 2 - w * k / 2 - 20 * k, 16 * k - 10 * k), 4000);
             _hhTipStart = _hhTipI = UnityEngine.Random.Range(0, HOME_TIPS.Length);
             ShowTip(_hhTipI);
@@ -194,7 +198,7 @@ namespace SquishSquad.Menu
                 float a = UiSvg.BoxWidth("Tip:", em), sp = UiSvg.BoxWidth(" ", tx), b = UiSvg.BoxWidth(HOME_TIPS[i], tx), w = a + sp + b, h = UiSvg.LineBox(tx);
                 var s = new UiSvg(w, h); s.Text("Tip:", 0, 0, em); s.Text(HOME_TIPS[i], a + sp, 0, tx);
                 rt = VectorRenderer.Plain(Mathf.CeilToInt((w + 8) * k), Mathf.CeilToInt((h + 8) * k), "hh tip"); _hhMade.Add(rt);
-                using (var vr = new VectorRenderer()) vr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(s.Markup), w * k, h * k, Affine.Translate(4 * k, 4 * k), null), rt);
+                Vr().RenderBaked(SvgScene.Compile(SvgMarkup.Parse(s.Markup), w * k, h * k, Affine.Translate(4 * k, 4 * k), null), rt);
                 _hhTipRt[i] = rt;
             }
             if (_hhTip != null) Kill(_hhTip);
@@ -310,6 +314,7 @@ namespace SquishSquad.Menu
         {
             foreach (var o in _hhMade) if (o != null) { if (o is RenderTexture r) r.Release(); Kill(o); }
             _hhMade.Clear(); _hhStars.Clear(); _hhTipRt.Clear();
+            _hhVr?.Dispose(); _hhVr = null;
             _hhNight = null; _hhMoon = null; _hhTitle = null; _hhTip = null; _lights = null; _hhWork = null; _hhT0 = -1;
         }
 

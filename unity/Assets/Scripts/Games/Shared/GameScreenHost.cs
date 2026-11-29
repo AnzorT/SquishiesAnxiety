@@ -40,6 +40,9 @@ namespace SquishSquad.Games.Shared
         readonly Dictionary<ScreenLayer, (Ui.Cards.CardPieces.ILive live, int seen)> _live = new Dictionary<ScreenLayer, (Ui.Cards.CardPieces.ILive, int)>();
         string _toast;
         float _toastUntil;
+        // (2026-11-29) the frame's lists, kept (they were made every frame)
+        readonly List<KeyValuePair<ScreenLayer, (Ui.Cards.CardPieces.ILive live, int seen)>> _liveList = new List<KeyValuePair<ScreenLayer, (Ui.Cards.CardPieces.ILive, int)>>();
+        readonly List<ScreenLayer> _gone = new List<ScreenLayer>();
 
         protected abstract GameDef MakeDef(IDictionary<string, object> profile);
         protected abstract IDictionary<string, object> Profile { get; }
@@ -125,6 +128,27 @@ namespace SquishSquad.Games.Shared
             if (this != null && Screen != null) Draw();
         }
 
+        // (2026-11-29) The page isn't drawn while a level paints the whole screen over it: played, its slide and fade done
+        // (the level at its place, fully opaque) and its own page / room up (ICoversScreen). Decided here, after every
+        // Update: a level handing control back in its Update shows the page again in that same frame, as before.
+        void LateUpdate()
+        {
+            if (!_started || _bg == null || Screen == null) return;
+            var st = Screen.SlotTransform;
+            bool covered = Screen.View == "game" && _game != null && _game is ICoversScreen c && c.CoversScreen
+                && Screen.SlotOpacity >= 1 && st.E == 0 && st.F == 0;
+            _bg.Visible = !covered;
+        }
+
+        /// <summary>(2026-11-29) Whether a picture `dp` long, drawn into its own texture (ceil of its px), ends on (or just
+        /// short of) a whole device pixel: then its last texel is covered and the piece is opaque to its edge. (A size a
+        /// little past a whole pixel adds a nearly empty texel at the edge, through which what's under it shows.)</summary>
+        public static bool WholePx(float dp)
+        {
+            float px = dp * UiPiece.PxPerDp;
+            return Mathf.CeilToInt(px) - px < 0.01f;
+        }
+
         // ---- the level ---------------------------------------------------------------------------------------------
         void OpenLevel(int lv, string theme)
         {
@@ -155,8 +179,9 @@ namespace SquishSquad.Games.Shared
             if (Textures.TryGetValue(path, out var t)) return t;
             if (path.EndsWith(".jpg"))
             {
-                var bytes = Resources.Load<TextAsset>(path)?.bytes;
-                if (bytes != null) { t = new Texture2D(2, 2, TextureFormat.RGB24, false) { name = path }; t.LoadImage(bytes); }
+                // (2026-11-29: decoded without a readable copy, nothing reads its pixels; its bytes let go once decoded)
+                var asset = Resources.Load<TextAsset>(path);
+                if (asset != null) { t = new Texture2D(2, 2, TextureFormat.RGB24, false) { name = path }; t.LoadImage(asset.bytes, true); Resources.UnloadAsset(asset); }
             }
             else t = UiPiece.LoadPicture(path);
             return Textures[path] = t;
@@ -214,15 +239,20 @@ namespace SquishSquad.Games.Shared
                 p.Visible = l.Visible;
                 p.Order = order;
             }
-            // live characters not drawn this frame hide; long gone ones go
-            foreach (var kv in new List<KeyValuePair<ScreenLayer, (Ui.Cards.CardPieces.ILive live, int seen)>>(_live))
+            // live characters not drawn this frame hide (2026-11-29: once, the frame they go: a hidden view draws nothing and
+            // holds its rig, and each Sync was trips to the rig's realm, its turn and gait); kept while their layer is the
+            // screen's (the forest walker scrolled off, or under a level: back on screen it goes on, not made again, a hitch
+            // each time), let go once its view has dropped it
+            _liveList.Clear();
+            _liveList.AddRange(_live);
+            foreach (var kv in _liveList)
             {
                 if (kv.Value.seen == _frame || kv.Value.live == null) continue;
-                kv.Value.live.Sync(kv.Key.Transform, 0, 0);
-                if (_frame - kv.Value.seen > 300) { kv.Value.live.Destroy(); _live.Remove(kv.Key); }
+                if (!Screen.Frame.Has(kv.Key)) { kv.Value.live.Destroy(); _live.Remove(kv.Key); continue; }
+                if (kv.Value.seen == _frame - 1) kv.Value.live.Sync(kv.Key.Transform, 0, 0);
             }
             // pieces whose layers aren't drawn this frame hide; long gone ones are destroyed
-            var gone = new List<ScreenLayer>();
+            _gone.Clear();
             foreach (var kv in _pieces)
             {
                 if (kv.Value.Seen == _frame) continue;
@@ -230,9 +260,9 @@ namespace SquishSquad.Games.Shared
                 {
                     if (kv.Value.Piece is UiPiece u) u.Visible = false; else ((SortDoorPiece)kv.Value.Piece).Visible = false;
                 }
-                if (_frame - kv.Value.Seen > 300) gone.Add(kv.Key);
+                if (_frame - kv.Value.Seen > 300) _gone.Add(kv.Key);
             }
-            foreach (var l in gone) { if (_pieces[l].Piece != null) Kill(_pieces[l].Piece.gameObject); _pieces.Remove(l); }
+            foreach (var l in _gone) { if (_pieces[l].Piece != null) Kill(_pieces[l].Piece.gameObject); _pieces.Remove(l); }
             _cards.Sync(Screen.Cards);
             // the level slides and fades with its view
             var st = Screen.SlotTransform;
@@ -280,6 +310,10 @@ namespace SquishSquad.Games.Shared
 
         static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
     }
+
+    /// <summary>(2026-11-29) A level that paints the whole screen opaque right now (its own page or room, at full
+    /// opacity, opaque to its edges): the host's page under it isn't drawn meanwhile.</summary>
+    public interface ICoversScreen { bool CoversScreen { get; } }
 
     /// <summary>Fades everything under its GameObject (the level in its sliding view) by Opacity: after every piece has
     /// set its own opacity this frame (they all do in LateUpdate), each renderer's is multiplied. (The app fades the view

@@ -1020,6 +1020,8 @@ namespace SquishSquad.Games.Hop
             O_HUD = 6000, O_BUTTONS = 6100, O_FLASH = 9000;
         public const int CardOrder = 7000;
 
+        /// <summary>(2026-11-29) The room's colour, under everything (the whole screen, opaque): HopGame's page check.</summary>
+        public HopLayer RoomColour => _bg;
         HopLayer _bg, _base, _under_, _over, _tint, _rug, _underBoard, _glowLayer, _banner, _starLayer, _hud, _goal, _backLip, _backTop, _flashGlow, _flashDots;
         HopLayer[] _copies = new HopLayer[0], _tiles0, _tiles1, _bubbles, _fShadow, _fPic, _chips, _slots;
         HopLayer _pShadow, _pPic, _sweat, _beat;
@@ -1139,7 +1141,8 @@ namespace SquishSquad.Games.Hop
             // the room (src/hop/Room.js): its colour, the floor again and again below, the room's things down to the floor
             // line, the tint for the time of day
             float iw = (float)g.W, ih = (float)g.H, t0 = (float)g.top;
-            _bg = Add("room colour", O_ROOM).Svg(new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = _room.Bg }).Markup, W, H, 0);
+            // (2026-11-29: the colour and the tint are one colour over the whole screen each: shown as such, HopLayer.Color)
+            _bg = Add("room colour", O_ROOM).Color(_room.Bg, new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = _room.Bg }).Markup, W, H);
             _bg.Transform = Affine.Identity;
             double step = ih * (1 - _room.Floor) - ih * 0.06;
             var copies = new List<double>();
@@ -1154,7 +1157,7 @@ namespace SquishSquad.Games.Hop
             var over = Phases(_room.Key, "over");
             _over = over.Contains(_spec.Phase) ? Snapped(Add("room over", o++), pic("over-" + _spec.Phase), iw, ih, t0, ih * (_room.Floor + 0.012)) : null;
             string tint = _spec.Phase == "morning" ? "rgba(255,170,140,0.05)" : _spec.Phase == "evening" ? "rgba(90,20,120,0.1)" : _spec.Phase == "night" ? "rgba(20,24,70,0.22)" : null;
-            _tint = tint != null ? Add("tint", o++).Svg(new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = tint }).Markup, W, H, 0) : null;
+            _tint = tint != null ? Add("tint", o++).Color(tint, new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = tint }).Markup, W, H) : null;
 
             // the Living Room's rug, laid on the floor under the board: its picture's corners on the plane
             if (_room.Rug)
@@ -1185,6 +1188,12 @@ namespace SquishSquad.Games.Hop
                 if (_board.Life[i] == 2) _tiles1[i] = Add("pile " + i, O_TILES + n++);
             }
             _tileLit = new bool?[_board.Life.Length];
+            // (2026-11-29) each cushion's box (the board's, for this board), and the puff it was last placed at: a settled
+            // cushion (most of them, most of the time) isn't worked out again every frame
+            _tileBox = new CellBox[_board.Life.Length];
+            foreach (int i in _cells) _tileBox[i] = HopArt.TileBox(B, i, _looks[i].Off.Pile);
+            _puff0 = new double[_board.Life.Length]; _puff1 = new double[_board.Life.Length];
+            for (int i = 0; i < _puff0.Length; i++) _puff0[i] = _puff1[i] = double.NaN;
 
             _bubbles = new HopLayer[_board.Life.Length];
             _bubbleBob = new KeyLoop[_board.Life.Length];
@@ -1280,6 +1289,9 @@ namespace SquishSquad.Games.Hop
 
         // ---- every frame ------------------------------------------------------------------------------------------------
         bool?[] _tileLit;
+        CellBox[] _tileBox;
+        double[] _puff0, _puff1;
+        float _puffLeft = float.NaN;
         int _starLeft = -1;
         string _hudKey;
         string[] _slotKey;
@@ -1299,19 +1311,22 @@ namespace SquishSquad.Games.Hop
             var area = Affine.Translate(LeftW, 0);
 
             // the cushions (Pieces.js Tile + puff)
+            if (LeftW != _puffLeft) { _puffLeft = LeftW; for (int i = 0; i < _puff0.Length; i++) _puff0[i] = _puff1[i] = double.NaN; }
             foreach (int i in _cells)
             {
                 bool lit = _board.Beat[i] >= 0 && _board.Beat[i] == nextBeat;
                 var look = lit ? _looks[i].On : _looks[i].Off;
-                var box = HopArt.TileBox(B, i, look.Pile);
+                var box = _tileBox[i];
                 if (_tileLit[i] != lit)
                 {
                     _tileLit[i] = lit;
                     _tiles0[i].Svg(HopArt.TileBottom(B, i, look, box), box.Width, box.Height, 4);
                     _tiles1[i]?.Svg(HopArt.TileTop(B, i, look, box), box.Width, box.Height, 4);
                 }
-                Puff(_tiles0[i], _cellA[i].A0.GetValue(), box, area);
-                if (_tiles1[i] != null) Puff(_tiles1[i], _cellA[i].A1.GetValue(), box, area);
+                // (placed again only when its puff moved: the same puff gives the same place)
+                double a0 = _cellA[i].A0.GetValue();
+                if (a0 != _puff0[i]) { _puff0[i] = a0; Puff(_tiles0[i], a0, box, area); }
+                if (_tiles1[i] != null) { double a1 = _cellA[i].A1.GetValue(); if (a1 != _puff1[i]) { _puff1[i] = a1; Puff(_tiles1[i], a1, box, area); } }
             }
             // the hint's glow, pulsing
             if (_glow >= 0)
@@ -1365,8 +1380,8 @@ namespace SquishSquad.Games.Hop
 
             // the banner: over the area's top, scaled and turned about its centre
             double bt = _bannerT.GetValue();
-            _banner.Opacity = (float)Piecewise(bt, new[] { 0.0, 0.2, 1, 2 }, new[] { 0.0, 1, 1, 0 });
-            double bs = Piecewise(bt, new[] { 0.0, 1, 2 }, new[] { 0.3, 1, 1.25 }), br = Piecewise(bt, new[] { 0.0, 1, 2 }, new[] { -12.0, -3, 0 });
+            _banner.Opacity = (float)Piecewise(bt, BANNER_OP_IN, BANNER_OP);
+            double bs = Piecewise(bt, BANNER_IN, BANNER_S), br = Piecewise(bt, BANNER_IN, BANNER_R);
             _banner.Transform = area * Affine.Translate(0, 4) * About(_bannerW, _bannerH, Affine.ScaleBy(bs, bs) * Affine.Rotate(br));
             _banner.Visible = _bannerW > 0;
 
@@ -1399,9 +1414,9 @@ namespace SquishSquad.Games.Hop
                 _hud.Svg(HopHud.Column(hud, LeftW, H, out _beatAt), HopHud.SvgW(LeftW), H, 4);
                 _goal.Svg(HopHud.GoalCard(hud, goalW), goalW, HopHud.GoalH, 4);
             }
-            double shakeX = Piecewise(_shake.GetValue(), new[] { 0, 0.25, 0.5, 0.75, 1 }, new[] { 0.0, -6, 6, -3, 0 });
+            double shakeX = Piecewise(_shake.GetValue(), SHAKE_IN, SHAKE_X);
             // (the BEAT pill's own shake moves the whole column's drawing: Unity draws the pill into it)
-            double beatX = Piecewise(_beatShake.GetValue(), new[] { 0, 0.25, 0.5, 0.75, 1 }, new[] { 0.0, -6, 6, -3, 0 });
+            double beatX = Piecewise(_beatShake.GetValue(), SHAKE_IN, SHAKE_X);
             _goal.Transform = Affine.Translate(HopHud.GoalX + shakeX, goalY);
             float ssz = HopHud.SlotSize(_board.Friends.Length);
             double cheer = _slotCheer.GetValue();
@@ -1471,10 +1486,16 @@ namespace SquishSquad.Games.Hop
         }
 
         // Pieces.js puff: going, it squashes flat and shrinks away; coming back it does that backwards
+        // (2026-11-29) the curves' points, made once (they were new arrays every frame: six a cushion)
+        static readonly double[] PUFF_OP_IN = { 0, 0.35, 1 }, PUFF_OP = { 0.0, 1, 1 }, PUFF_IN = { 0, 0.7, 1 }, PUFF_SX = { 0.25, 1.16, 1 }, PUFF_SY = { 0.25, 0.62, 1 };
+        static readonly double[] BANNER_OP_IN = { 0.0, 0.2, 1, 2 }, BANNER_OP = { 0.0, 1, 1, 0 }, BANNER_IN = { 0.0, 1, 2 }, BANNER_S = { 0.3, 1, 1.25 }, BANNER_R = { -12.0, -3, 0 };
+        static readonly double[] SHAKE_IN = { 0, 0.25, 0.5, 0.75, 1 }, SHAKE_X = { 0.0, -6, 6, -3, 0 };
+        static readonly double[] SWEAT_IN = { 0, 0.12, 1 }, SWEAT_S = { 0.2, 1, 0.8 }, SWEAT_OP_IN = { 0, 0.08, 0.72, 1 }, SWEAT_OP = { 0.0, 1, 1, 0 };
+
         static void Puff(HopLayer l, double a, CellBox box, Affine area)
         {
-            double op = Piecewise(a, new[] { 0, 0.35, 1 }, new[] { 0.0, 1, 1 });
-            double sx = Piecewise(a, new[] { 0, 0.7, 1 }, new[] { 0.25, 1.16, 1 }), sy = Piecewise(a, new[] { 0, 0.7, 1 }, new[] { 0.25, 0.62, 1 });
+            double op = Piecewise(a, PUFF_OP_IN, PUFF_OP);
+            double sx = Piecewise(a, PUFF_IN, PUFF_SX), sy = Piecewise(a, PUFF_IN, PUFF_SY);
             l.Transform = area * Affine.Translate(box.Left, box.Top) * About(box.Width, box.Height, Affine.ScaleBy(sx, sy));
             l.Opacity = (float)op;
         }
@@ -1512,9 +1533,9 @@ namespace SquishSquad.Games.Hop
             {
                 // SweatDrop: left 0.82 w, top 0.08 h, again and again (1400 ms)
                 double p = _sweatLoop.Value, s = Math.Max(10, w * 0.2);
-                double dy = Piecewise(p, new[] { 0, 0.16, 1 }, new[] { 0, 0, h * 0.3 }), sc = Piecewise(p, new[] { 0, 0.12, 1 }, new[] { 0.2, 1, 0.8 });
+                double dy = Piecewise(p, new[] { 0, 0.16, 1 }, new[] { 0, 0, h * 0.3 }), sc = Piecewise(p, SWEAT_IN, SWEAT_S);
                 sweat.Transform = outer * lift * squash * Affine.Translate(w * 0.82, h * 0.08) * About(s, s * 1.25, Affine.Translate(0, dy) * Affine.ScaleBy(sc, sc));
-                sweat.Opacity = o * (float)Piecewise(p, new[] { 0, 0.08, 0.72, 1 }, new[] { 0.0, 1, 1, 0 });
+                sweat.Opacity = o * (float)Piecewise(p, SWEAT_OP_IN, SWEAT_OP);
                 sweat.Order = pic.Order + 1;
             }
         }

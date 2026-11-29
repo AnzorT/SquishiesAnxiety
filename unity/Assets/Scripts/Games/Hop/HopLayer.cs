@@ -27,6 +27,10 @@ namespace SquishSquad.Games.Hop
         public double[] Grid { get; private set; }      // x, y pairs, screen dp (Transform is not applied)
         public int GridN { get; private set; }
 
+        /// <summary>(2026-11-29) A box of this one CSS colour (Markup is its SVG all the same, for the tests): Unity shows it
+        /// as a stretched 1 x 1 texture (UiPiece.SetColor), not an SVG drawn into a texture the screen's size.</summary>
+        public string Solid { get; private set; }
+
         public Affine Transform = Affine.Identity;
         public float Opacity = 1;
         public bool Visible = true;
@@ -36,8 +40,17 @@ namespace SquishSquad.Games.Hop
 
         public HopLayer Svg(string markup, float w, float h, float margin = 6)
         {
-            if (markup == Markup && w == W && h == H && margin == Margin && Picture == null) return this;
-            Markup = markup; W = w; H = h; Margin = margin; Picture = null; Grid = null;
+            if (markup == Markup && w == W && h == H && margin == Margin && Picture == null && Solid == null) return this;
+            Markup = markup; W = w; H = h; Margin = margin; Picture = null; Grid = null; Solid = null;
+            Version++;
+            return this;
+        }
+
+        /// <summary>(2026-11-29) A w x h box of the CSS colour `css`, `markup` its SVG (no margin).</summary>
+        public HopLayer Color(string css, string markup, float w, float h)
+        {
+            if (css == Solid && markup == Markup && w == W && h == H && Margin == 0 && Picture == null) return this;
+            Markup = markup; W = w; H = h; Margin = 0; Picture = null; Grid = null; Solid = css;
             Version++;
             return this;
         }
@@ -45,14 +58,14 @@ namespace SquishSquad.Games.Hop
         public HopLayer Pic(string picture, float w, float h, float[] clip = null, float tileW = 0, float tileH = 0)
         {
             if (picture == Picture && w == W && h == H && Same(clip, Clip) && tileW == TileW && tileH == TileH && Grid == null) return this;
-            Picture = picture; W = w; H = h; Clip = clip; TileW = tileW; TileH = tileH; Markup = null; Grid = null;
+            Picture = picture; W = w; H = h; Clip = clip; TileW = tileW; TileH = tileH; Markup = null; Grid = null; Solid = null;
             Version++;
             return this;
         }
 
         public HopLayer Plane(string picture, double[] grid, int n)
         {
-            Picture = picture; Grid = grid; GridN = n; Markup = null; Clip = null; W = H = 0;
+            Picture = picture; Grid = grid; GridN = n; Markup = null; Clip = null; W = H = 0; Solid = null;
             Version++;
             return this;
         }

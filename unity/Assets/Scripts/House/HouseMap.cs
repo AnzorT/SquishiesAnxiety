@@ -24,7 +24,7 @@ namespace SquishSquad.House
         public void OpenMap(double now)
         {
             Carry = SelC; Map = true; MapGo = null; MapHov = null; MapIn = false; Edit = false; ESel = null; Shop = false;
-            _mapInAt = now + 40; _mapGoAt = -1; Bump();
+            _mapInAt = now + 40; _mapGoAt = -1; _mapOpen = null; _mapB0 = null; Bump();
         }
         public void CloseMap() { Carry = null; Map = false; Bump(); }
 
@@ -65,16 +65,23 @@ namespace SquishSquad.House
 
         public string MapHint => Carry != null ? Carry.Name + " is coming with you" : "Tap a place to go there";
 
-        string _mapKey; JObj _mapVals;
+        string _mapKey; JObj _mapVals; List<object> _mapOpen; JObj _mapB0;
         /// <summary>mapVals, from the draw host (null: no engine).</summary>
         public JObj MapVals()
         {
             var st = new JObj { ["lvl"] = (double)S.Level, ["cur"] = S.Cur, ["season"] = SeasonNow(), ["mapHov"] = MapHov, ["mapGo"] = MapGo, ["mapIn"] = MapIn };
-            var open = new List<object>(); var b0 = new JObj(); var rm = new RoomModel(S);
-            foreach (var rk in S.D.RKeys) if (S.IsOpen(rk)) { open.Add(rk); var sh = rm.ShellOf(rk); b0[rk] = sh?.Obj("P")?["b0"]; }
+            // (2026-11-29) the open rooms and their walls' colours read once while the map is up (each room's shell key
+            // made every frame before): nothing can open a room or renovate one under the map, the house stands still
+            var open = Map ? _mapOpen : null; var b0 = Map ? _mapB0 : null;
+            if (open == null || b0 == null)
+            {
+                open = new List<object>(); b0 = new JObj(); var rm = new RoomModel(S);
+                foreach (var rk in S.D.RKeys) if (S.IsOpen(rk)) { open.Add(rk); var sh = rm.ShellOf(rk); b0[rk] = sh?.Obj("P")?["b0"]; }
+                if (Map) { _mapOpen = open; _mapB0 = b0; }
+            }
             st["open"] = open; st["b0"] = b0;
             var cs = new List<object>();
-            foreach (var c in Cs) { var N = new JObj(); foreach (var k in new[] { "h", "c", "e", "f" }) N[k] = c.N.TryGetValue(k, out var v) ? v : 0; cs.Add(new JObj { ["key"] = c.Key, ["name"] = c.Name, ["room"] = c.Room, ["N"] = N, ["id"] = (double)c.Id }); }
+            foreach (var c in Cs) { var N = new JObj(); foreach (var k in NeedKeys) N[k] = c.N.TryGetValue(k, out var v) ? v : 0; cs.Add(new JObj { ["key"] = c.Key, ["name"] = c.Name, ["room"] = c.Room, ["N"] = N, ["id"] = (double)c.Id }); }
             st["cs"] = cs;
             var key = HouseJson.Stringify(st); if (key == _mapKey) return _mapVals;
             _mapKey = key;

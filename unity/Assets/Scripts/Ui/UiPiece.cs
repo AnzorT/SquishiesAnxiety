@@ -29,7 +29,7 @@ namespace SquishSquad.Ui
 
         float _w, _h, _margin;      // the piece's box and the room drawn around it (shadows, overhangs), dp
         RenderTexture _rt;
-        VectorRenderer _renderer;
+        System.Collections.Generic.Dictionary<string, Texture> _noise;   // (its feTurbulence textures: Renderer)
         MeshRenderer _mr;
         MeshFilter _mf;
         MaterialPropertyBlock _props;
@@ -133,7 +133,12 @@ namespace SquishSquad.Ui
             if (_rt != null) { _rt.Release(); Kill(_rt); _rt = null; }
             SetPicture(t, w, h);
         }
-        public bool Visible { get => _mr.enabled; set => _mr.enabled = value; }
+        public bool Visible
+        {
+            get => _mr.enabled;
+            // (shown again: its quad and material sent now, as they stand: a hidden piece sends nothing, Apply)
+            set { if (value == _mr.enabled) return; _mr.enabled = value; if (value) { _aDone = false; Apply(); } }
+        }
 
         /// <summary>Draws `markup` (an SVG w x h dp) into the piece's texture; nothing happens if it's unchanged.</summary>
         public void SetSvg(string markup, float w, float h, float margin = 6)
@@ -159,7 +164,6 @@ namespace SquishSquad.Ui
                 Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
                 return;
             }
-            _renderer ??= new VectorRenderer();
             var root = SvgMarkup.Parse(markup);
             // an <svg> with no viewBox is in the piece's own units (dp), as if its viewBox were its box; without this its
             // units were the texture's px, so it came out PxPerDp times too small in the top-left corner (the intro's
@@ -167,7 +171,10 @@ namespace SquishSquad.Ui
             var outer = Affine.Translate(margin * PxPerDp, margin * PxPerDp);
             if (!HasViewBox(root)) outer = outer * Affine.ScaleBy(PxPerDp, PxPerDp);
             var scene = SvgScene.Compile(root, w * PxPerDp, h * PxPerDp, outer, Size);
-            foreach (var href in Hrefs(root)) if (!_renderer.Images.ContainsKey(href)) { var t = Picture(href); if (t != null) _renderer.Images[href] = (t, Vector2.one); }
+            var renderer = Renderer();
+            _hrefs.Clear(); Hrefs(root, _hrefs);
+            foreach (var href in _hrefs) { var t = Picture(href); if (t != null) renderer.Images[href] = (t, Vector2.one); }
+            _hrefs.Clear();
             if (crop)
             {
                 // the content's box (its shapes, filters' regions) in the texture's px, 2 px of margin
@@ -182,21 +189,36 @@ namespace SquishSquad.Ui
                     if ((double)cw * ch < 0.5 * pw * ph)
                     {
                         if (_rt == null || _rt.width != cw || _rt.height != ch) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(cw, ch, name); }
-                        _renderer.RenderBaked(scene, _rt, 4, x0, y0);
+                        renderer.RenderBaked(scene, _rt, 4, x0, y0);
                         _tex = _rt;
                         // (the whole texture's dp per px, as the uncropped quad maps it)
                         float sx = (w + 2 * margin) / pw, sy = (h + 2 * margin) / ph;
                         Quad(-margin + x0 * sx, -margin + y0 * sy, cw * sx, ch * sy);
-                        SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup.Length);
+                        if (perf != 0) SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup.Length);   // (`name` makes a string: only for the log)
                         return;
                     }
                 }
             }
             if (_rt == null || _rt.width != pw || _rt.height != ph) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped); }
-            _renderer.RenderBaked(scene, _rt);
+            renderer.RenderBaked(scene, _rt);
             _tex = _rt;
             Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
-            SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup?.Length ?? 0);
+            if (perf != 0) SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup?.Length ?? 0);
+        }
+
+        // (2026-11-29) One renderer draws every piece's picture: a picture is drawn there and then, on the main thread
+        // (RenderBaked: its commands sent before it returns), so nothing of one draw is left for the next but caches.
+        // Each piece had its own for its life before (its lists, ~380 KB at first, 13 materials, two meshes, a ramp
+        // texture), most of them drawn once. What was a piece's own: the pictures its markup names (Images: given anew
+        // for each draw, from the shared Picture cache, as the piece's own found them) and its noise textures (kept
+        // with the piece, NoiseStore, freed when it goes, as its renderer's were).
+        static VectorRenderer _shared;
+        VectorRenderer Renderer()
+        {
+            if (_shared == null || !_shared.Alive) _shared = new VectorRenderer();
+            _shared.Images.Clear();
+            _shared.NoiseStore = _noise ??= new System.Collections.Generic.Dictionary<string, Texture>();
+            return _shared;
         }
 
         static bool HasViewBox(SvgNode root)
@@ -236,7 +258,12 @@ namespace SquishSquad.Ui
         // (PerfLab applycache=1, off by default: a piece applied once was never drawn on the A15, 2026-11-28) what the last
         // Apply sent: the same again sends nothing (2026-11-27: every piece was applied twice a frame, its
         // owner's and its own LateUpdate, moved or not: a mesh upload and a material block each time)
+        // (2026-11-29, with the cache off as shipped) still sent once a frame, as the A15 needs, but:
+        //   - the same values again in the same frame (the owner's Apply, then this LateUpdate's) send nothing;
+        //   - a hidden piece (Visible false) or one at opacity 0 sends nothing: it isn't drawn (made visible again, or
+        //     its opacity back above 0, it sends all of it on its next Apply)
         Affine _aM; float _aO = -1, _aK, _aqx, _aqy, _aqw, _aqh, _aClipR = -1; Vector4 _aClip; Texture _aTex; bool _aStraight, _aDone;
+        int _aFrame = -1;
 
         /// <summary>Puts the quad where Transform says (every frame; CI screenshots call it directly). Its four corners
         /// are moved, so any 2D transform works, skews included (a squash around a wiggle).</summary>
@@ -244,12 +271,15 @@ namespace SquishSquad.Ui
         {
             var mesh = _mf != null ? _mf.sharedMesh : null;
             if (mesh == null) return;
+            if (!_mr.enabled) return;
+            if (Opacity <= 0) { _mr.forceRenderingOff = true; _aDone = false; return; }
             var m = Transform;
             float k = PxPerDp;
+            int frame = Time.frameCount;
             transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; transform.localScale = Vector3.one;
-            if (_aDone && SquishSquad.App.PerfLab.ApplyCache && m.A == _aM.A && m.B == _aM.B && m.C == _aM.C && m.D == _aM.D && m.E == _aM.E && m.F == _aM.F && Opacity == _aO && k == _aK
+            if (_aDone && (SquishSquad.App.PerfLab.ApplyCache || frame == _aFrame) && m.A == _aM.A && m.B == _aM.B && m.C == _aM.C && m.D == _aM.D && m.E == _aM.E && m.F == _aM.F && Opacity == _aO && k == _aK
                 && _tex == _aTex && _straight == _aStraight && _qx == _aqx && _qy == _aqy && _qw == _aqw && _qh == _aqh && ClipRadius == _aClipR && ClipRect == _aClip) return;
-            _aDone = true; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh; _aClipR = ClipRadius; _aClip = ClipRect;
+            _aDone = true; _aFrame = frame; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh; _aClipR = ClipRadius; _aClip = ClipRect;
             Vector3 Map(float x, float y) => new Vector3((float)(m.A * x + m.C * y + m.E) * k, -(float)(m.B * x + m.D * y + m.F) * k, 0);
             _verts[0] = Map(_qx, _qy); _verts[1] = Map(_qx + _qw, _qy); _verts[2] = Map(_qx + _qw, _qy + _qh); _verts[3] = Map(_qx, _qy + _qh);
             mesh.SetVertices(_verts);
@@ -273,10 +303,28 @@ namespace SquishSquad.Ui
 
         static Texture2D Picture(string href)
         {
-            if (Pictures.TryGetValue(href, out var t)) return t;
-            t = href.StartsWith("data:", System.StringComparison.Ordinal) ? DataPicture(href) : LoadPicture(href);
-            Pictures[href] = t;
+            // (2026-11-29) a data: picture is kept by a hash of its text, not the text: the base64 (twice the bytes, as
+            // UTF-16) of every letter ever drawn was kept for the session as its key, besides the decoded texture
+            bool data = href.StartsWith("data:", System.StringComparison.Ordinal);
+            string key = data ? DataKey(href) : href;
+            if (Pictures.TryGetValue(key, out var t))
+            {
+                // (a picture destroyed since, a screen's own freed: loaded again; a missing one stays missing, null)
+                if (ReferenceEquals(t, null) || t != null) return t;
+                Pictures.Remove(key);
+            }
+            t = data ? DataPicture(href) : LoadPicture(href);
+            Pictures[key] = t;
             return t;
+        }
+
+        // the text's length and a 64-bit FNV-1a hash of it (two different letters with the same key: ~1 in 10^13 for a
+        // few thousand of them)
+        static string DataKey(string href)
+        {
+            ulong h = 14695981039346656037UL;
+            for (int i = 0; i < href.Length; i++) { h ^= href[i]; h *= 1099511628211UL; }
+            return "data#" + href.Length + "#" + h.ToString("x16");
         }
 
         /// <summary>An &lt;image&gt; whose href is the picture itself (data:image/png;base64,...): the exported pieces
@@ -296,15 +344,17 @@ namespace SquishSquad.Ui
             return null;
         }
 
-        static System.Collections.Generic.IEnumerable<string> Hrefs(SvgNode n)
+        // (2026-11-29: into a list, not an iterator a node: one object per node of the markup, each draw)
+        static readonly System.Collections.Generic.List<string> _hrefs = new System.Collections.Generic.List<string>();
+        static void Hrefs(SvgNode n, System.Collections.Generic.List<string> into)
         {
-            if (n.Tag == "image") { var h = n["href"] ?? n["xlink:href"]; if (h != null) yield return h; }
-            foreach (var c in n.Children) foreach (var h in Hrefs(c)) yield return h;
+            if (n.Tag == "image") { var h = n["href"] ?? n["xlink:href"]; if (h != null) into.Add(h); }
+            foreach (var c in n.Children) Hrefs(c, into);
         }
 
         void OnDestroy()
         {
-            _renderer?.Dispose();
+            if (_noise != null) { foreach (var t in _noise.Values) Kill(t); _noise.Clear(); }
             if (_rt != null) { _rt.Release(); Kill(_rt); }
             if (_mf != null) Kill(_mf.sharedMesh);
         }

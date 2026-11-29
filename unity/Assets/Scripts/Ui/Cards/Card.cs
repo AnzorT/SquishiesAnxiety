@@ -160,7 +160,7 @@ namespace SquishSquad.Ui.Cards
             if (fx != 0 || fy != 0) s.Close();
             if (!_empty) foreach (var i in Items) if (i.IsStatic) i.DrawStatic(s);
             _frame.Set(s.Markup, CardW, CardH, 4);
-            _scrim.Set(new UiSvg(_sw, _sh).Box(0, 0, _sw, _sh, new BoxStyle { Background = Tint }).Markup, _sw, _sh, 0);
+            _scrim.SetSolid(Tint, new UiSvg(_sw, _sh).Box(0, 0, _sw, _sh, new BoxStyle { Background = Tint }).Markup, _sw, _sh);
         }
 
         const float Gap = 6, ColumnGap = 3;

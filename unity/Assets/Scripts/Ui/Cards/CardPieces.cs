@@ -66,7 +66,9 @@ namespace SquishSquad.Ui.Cards
                     if (!_pieces.TryGetValue(l, out var e)) e = (UiPiece.Create(_parent, "card " + l.Name, 0), -1);
                     if (e.version != l.Version)
                     {
-                        e.piece.SetSvg(l.Markup, l.W, l.H, l.Margin);
+                        // (a one-colour layer, a card's dim: a solid piece, 2026-11-29; it was an SVG the screen's size)
+                        if (l.Solid != null) e.piece.SetColor(l.Solid, l.W, l.H);
+                        else e.piece.SetSvg(l.Markup, l.W, l.H, l.Margin);
                         e.version = l.Version;
                     }
                     _pieces[l] = e;

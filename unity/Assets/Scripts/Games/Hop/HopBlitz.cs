@@ -471,10 +471,10 @@ namespace SquishSquad.Games.Hop
                 _barTextL = Add("blitz bar label", O_HUD + 4);
             }
             double warn = _warnLoop?.Value ?? 0, frac = _clk.Frac.GetValue();
-            string bk = $"{Math.Round(frac * 1900)}|{Math.Round(warn * 50)}";
-            if (bk != _barKey) { _barKey = bk; _barL.Svg(SdArt.Bar(Math.Round(frac * 1900) / 1900, Math.Round(warn * 50) / 50, BAR_W), BAR_W, SdArt.BarH, 2); }
-            string tk = _label + _warn;
-            if (tk != _barTextKey) { _barTextKey = tk; _barTextL.Svg(SdArt.BarText(_label, _warn, BAR_W), BAR_W, SdArt.BarH, 2); }
+            // (2026-11-29: keyed by the steps themselves, no key text made every frame; a device pixel a step in Unity)
+            long bq = SdArt.BarStep(frac, BAR_W); double wq = Math.Round(warn * 50);
+            if (bq != _barQ || wq != _barWq) { _barQ = bq; _barWq = wq; _barL.Svg(SdArt.Bar(bq / SdArt.BarSteps(BAR_W), wq / 50, BAR_W), BAR_W, SdArt.BarH, 2); }
+            if (_label != _barTextKey || _warn != _barTextWarn || _barTextL.Markup == null) { _barTextKey = _label; _barTextWarn = _warn; _barTextL.Svg(SdArt.BarText(_label, _warn, BAR_W), BAR_W, SdArt.BarH, 2); }
             var bar = Affine.Translate(_barX, _barY) * About(BAR_W, SdArt.BarH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
             _barL.Transform = _barTextL.Transform = bar;
             // the countdown, over the board's area
@@ -493,6 +493,7 @@ namespace SquishSquad.Games.Hop
             foreach (var l in new List<CardLayer>(_cdLayers.Keys)) if (!seen.Contains(l)) { Remove(_cdLayers[l].layer); _cdLayers.Remove(l); }
         }
         float _barX, _barY;
-        string _barKey, _barTextKey;
+        long _barQ = long.MinValue; double _barWq = double.NaN;
+        string _barTextKey; bool _barTextWarn;
     }
 }

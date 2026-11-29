@@ -159,12 +159,23 @@ namespace SquishSquad.House
         {
             if (_drag == null) return; var it = FindItem(_drag.Id); if (it == null) return;
             var Df = Cat(it); double sy = py - _drag.Dy, raw = px - _drag.Dx, ox = it.Num("x"), oy = it.Num("y");
+            for (int i = 0; i < DragKeys.Length; i++) { _dragHad[i] = it.Has(DragKeys[i]); _dragWas[i] = it[DragKeys[i]]; }
             if (Df.Truthy("mount")) DragWall(it, Df, raw, sy); else if (Df.Truthy("small")) DragSmall(it, Df, raw, sy); else DragFloor(it, Df, raw, Math.Max(112, Math.Min(342, sy)));
             if (S.CanSize(it)) SzFit(it);
             double dx = it.Num("x") - ox, dy = it.Num("y") - oy;
             if (dx != 0 || dy != 0) foreach (var k in RoomItems()) if (k["on"] is string on && on == it.Str("id")) { k["x"] = k.Num("x") + dx; k["y"] = k.Num("y") + dy; }
-            Bump();
+            // (2026-11-29) the room redraws only when the piece changed: a finger resting on it redrew the whole room every
+            // frame (rebuild, layers, every quad) for the same picture. What a drag can change: DragFloor / DragWall /
+            // DragSmall / SzFit write x, y, w, r, r0, e and on; what's on it moves with x / y
+            bool changed = false;
+            for (int i = 0; i < DragKeys.Length && !changed; i++) changed = it.Has(DragKeys[i]) != _dragHad[i] || !Same(it[DragKeys[i]], _dragWas[i]);
+            if (changed) Bump();
         }
+        // (doubles by their bits: a -0 for a 0 is a change too, as the page's markup could show it)
+        static bool Same(object a, object b) => a is double x && b is double y ? BitConverter.DoubleToInt64Bits(x) == BitConverter.DoubleToInt64Bits(y) : Equals(a, b);
+        static readonly string[] DragKeys = { "x", "y", "w", "r", "r0", "e", "on" };
+        readonly bool[] _dragHad = new bool[7];
+        readonly object[] _dragWas = new object[7];
 
         void DragFloor(JObj it, JObj Df, double raw, double y)
         {

@@ -161,6 +161,11 @@ namespace SquishSquad.Games.Yard.View
             SyncSave();
             foreach (var c in _crs.Values) if (c.Root != null) Destroy(c.Root);
             _crs.Clear(); _layerMarkup.Clear(); _sprites?.Clear();
+            // (2026-11-29) the game's pieces go with it (the layers' runs, the poster, the frame, the HUD and cards): they
+            // stayed hidden with their textures, some as big as the frame (~30-60 MB), until the screen closed; the next
+            // game makes its own (P)
+            foreach (var p in _p.Values) if (p != null) Destroy(p.gameObject);
+            _p.Clear(); _runs.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null;
             _game = null; _gm = null;
             _down = false; _press = null;
         }
@@ -174,26 +179,79 @@ namespace SquishSquad.Games.Yard.View
             // the page's wood behind the frame, the frame and its ring
             Backdrop();
             Show("frame", _gm.Frame(u.Phase == "intro" ? "#24103e" : "#eaf7ff"), O - 5);
-            // the game's layers bottom to top: its <svg>s (each cut to the frame, every layer's shared defs in each) and
-            // its creature layers (each creature by its depth)
+            // the intro's poster (its creature a still in it: posterRig)
+            var poster = V.Null;
+            if (u.Phase == "intro") { var art = YardJs.Art(); poster = art.IsNullish ? V.Null : YardJs.FirstSvg(art); }
+            int order = O;
+            // (2026-11-29) while the poster is up it covers the stage: every poster's own sky reaches far past the frame (and
+            // .yg-ov.yg-intro is opaque under it), and the creatures stand inside the frame. The layers and creatures under it
+            // were walked, serialised and drawn every frame unseen; now the layers aren't, and the creatures are switched off
+            // (a CreatureView draws nothing while off). The game's own loop runs on as before (NativeRig.Tick).
+            if (!poster.IsNullish)
+            {
+                foreach (var c in _crs.Values) if (c.Root != null) c.Root.SetActive(false);
+                _sprites?.EndFrame();
+            }
+            else DrawStage(g, ref order);
+            if (!poster.IsNullish)
+            {
+                // (2026-11-29) serialised again only while a slot's creature is still being posed: once posterRig has kept its
+                // stills nothing changes the poster (it was ~60 KB of markup made and compared every frame of the intro)
+                if (!ReferenceEquals(poster.O, _posterEl) || !_posterStill)
+                {
+                    _posterStill = !YardJs.PosterRigsRunning();
+                    _posterInner = Inner(YardJs.Markup(poster)); _posterEl = poster.O;
+                }
+                var inner = _posterInner;
+                var p = P("poster", order++);
+                if (!_layerMarkup.TryGetValue("poster", out var last) || !ReferenceEquals(last, inner) && last != inner)
+                {
+                    _layerMarkup["poster"] = inner;
+                    // (the rig's fabric tile: left out, as the poster's still is drawn here as one picture)
+                    p.SetSvg(StageSvg("", Grain.Replace(inner, "data-grain=\"")), (float)(780 * g.Su * g.K), (float)(360 * g.Su * g.K), 2);
+                }
+                p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
+            }
+            // what Unity draws itself: the top bar, the hint, the games' own pills and buttons, the toasts, the cards
+            _gm.Held = Held();
+            int n = 0;
+            long p3 = SquishSquad.App.PerfLog.Mark();
+            foreach (var d in _gm.Draw(u, now)) Show(Head(d.Key), d, O + 1000 + n++);
+            SquishSquad.App.PerfLog.Add("yard: hud", p3);
+            // (the bests kept as soon as the results are up)
+            if (u.Phase == "result" && _lastPhase != "result") SyncSave();
+            _lastPhase = u.Phase;
+        }
+        object _posterEl; string _posterInner; bool _posterStill;
+
+        // the game's layers bottom to top: its <svg>s (each cut to the frame, every layer's shared defs in each) and its
+        // creature layers (each creature by its depth)
+        readonly List<(string markup, string inner)> _defsSeen = new List<(string, string)>(), _defsNow = new List<(string, string)>();
+        string _defsAll;
+        readonly List<string> _wholeInner = new List<string>();
+        readonly Dictionary<int, string[]> _kidsOf = new Dictionary<int, string[]>();
+        readonly Dictionary<int, List<V>> _spriteKids = new Dictionary<int, List<V>>();
+        readonly HashSet<object> _seen = new HashSet<object>();
+        readonly List<object> _gone = new List<object>();
+        void DrawStage(YardGeom g, ref int order)
+        {
             long p1 = SquishSquad.App.PerfLog.Mark();
             var stage = YardJs.Stage();
-            var defs = new System.Text.StringBuilder();
-            var svgs = new List<(int i, string inner, string[] kids)>();
             // (pictures that move only where the world moves under a camera: Bounce Up, Slide & Splash; the other games
             // change in place, and walking their layers cost more than it saved)
             bool runs = SquishSquad.App.PerfLab.YardRuns, sprites = runs && SquishSquad.App.PerfLab.YardSprites && (_game == "tramp" || _game == "slide");
-            var spriteKids = sprites ? new Dictionary<int, List<V>>() : null;
+            _kidsOf.Clear(); _spriteKids.Clear(); _defsNow.Clear();
+            var whole = new Dictionary<int, string>();
             for (int i = 0; i < stage.Count; i++)
             {
                 if (YardJs.Tag(stage[i]) != "svg") continue;
                 if (sprites)
                 {
-                    // (the layer's elements, walked by YardSprites; their defs from the <defs> ones)
+                    // (the layer's elements, walked by YardSprites; their defs from the <defs> ones, serialised once: the
+                    // walk takes the same markup)
                     var cs = YardJs.Children(stage[i]);
-                    foreach (var c in cs) if (YardJs.Tag(c) == "defs") foreach (System.Text.RegularExpressions.Match m in Defs.Matches(YardJs.Markup(c))) defs.Append(m.Groups[1].Value);
-                    spriteKids[i] = cs;
-                    svgs.Add((i, null, null));
+                    foreach (var c in cs) if (YardJs.Tag(c) == "defs") { var m = YardJs.Markup(c); (_sprites ??= new YardSprites(_root)).Given(c.O, m); AddDefs(m); }
+                    _spriteKids[i] = cs;
                     continue;
                 }
                 if (runs)
@@ -203,27 +261,36 @@ namespace SquishSquad.Games.Yard.View
                     for (int k = 0; k < cs.Count; k++)
                     {
                         kids[k] = YardJs.Markup(cs[k]);
-                        if (kids[k].StartsWith("<defs", StringComparison.Ordinal)) foreach (System.Text.RegularExpressions.Match m in Defs.Matches(kids[k])) defs.Append(m.Groups[1].Value);
+                        if (kids[k].StartsWith("<defs", StringComparison.Ordinal)) AddDefs(kids[k]);
                     }
-                    svgs.Add((i, null, kids));
+                    _kidsOf[i] = kids;
                     continue;
                 }
-                var inner = Inner(YardJs.Markup(stage[i])); svgs.Add((i, inner, null)); foreach (System.Text.RegularExpressions.Match m in Defs.Matches(inner)) defs.Append(m.Groups[1].Value);
+                var inner = Inner(YardJs.Markup(stage[i])); whole[i] = inner; foreach (System.Text.RegularExpressions.Match m in Defs.Matches(inner)) _defsNow.Add((null, m.Groups[1].Value));
             }
-            string defsAll = defs.ToString();
+            // (2026-11-29) every layer's defs as one string, made again only when one of them changed: the same string as last
+            // frame lets YardDefs and YardSprites see it unchanged by reference instead of comparing it each time
+            bool same = _defsAll != null && _defsNow.Count == _defsSeen.Count;
+            for (int k = 0; same && k < _defsNow.Count; k++) same = ReferenceEquals(_defsNow[k].inner, _defsSeen[k].inner);
+            if (!same)
+            {
+                var defs = new System.Text.StringBuilder();
+                foreach (var d in _defsNow) defs.Append(d.inner);
+                _defsAll = defs.ToString();
+            }
+            _defsSeen.Clear(); _defsSeen.AddRange(_defsNow);
+            string defsAll = _defsAll;
             SquishSquad.App.PerfLog.Add("yard: layers' markup", p1);
-            var seen = new HashSet<object>();
-            int order = O;
+            _seen.Clear();
             long p2 = SquishSquad.App.PerfLog.Mark();
             for (int i = 0; i < stage.Count; i++)
             {
                 var el = stage[i];
                 if (YardJs.Tag(el) == "svg")
                 {
-                    var lay = svgs.Find(x => x.i == i);
-                    if (spriteKids != null && spriteKids.TryGetValue(i, out var sk)) { SpriteLayer(i, sk, defsAll, ref order, g); continue; }
-                    if (lay.kids != null) { LayerRuns(i, lay.kids, defsAll, ref order, g); continue; }
-                    var inner = lay.inner;
+                    if (_spriteKids.TryGetValue(i, out var sk)) { SpriteLayer(i, sk, defsAll, ref order, g); continue; }
+                    if (_kidsOf.TryGetValue(i, out var kids)) { LayerRuns(i, kids, defsAll, ref order, g); continue; }
+                    if (!whole.TryGetValue(i, out var inner)) continue;
                     string id = "layer" + i, key = inner;
                     var p = P(id, order++);
                     if (!_layerMarkup.TryGetValue(id, out var last) || last != key)
@@ -242,39 +309,25 @@ namespace SquishSquad.Games.Yard.View
                 byZ.Sort((a, b) => a.z != b.z ? a.z.CompareTo(b.z) : a.k.CompareTo(b.k));
                 SquishSquad.App.PerfLog.Add("yard: creature boxes", pb);
                 long pp = SquishSquad.App.PerfLog.Mark();
-                foreach (var (_, k, box) in byZ) { seen.Add(hosts[k].O); PlaceCr(hosts[k], box, order++); }
+                foreach (var (_, k, box) in byZ) { _seen.Add(hosts[k].O); PlaceCr(hosts[k], box, order++); }
                 SquishSquad.App.PerfLog.Add("yard: creatures placed", pp);
             }
             SquishSquad.App.PerfLog.Add("yard: layers + creatures", p2);
             _sprites?.EndFrame();
-            foreach (var key in new List<object>(_crs.Keys)) if (!seen.Contains(key)) { if (_crs[key].Root != null) Destroy(_crs[key].Root); _crs.Remove(key); }
-            // the intro's poster (its creature a still in it: posterRig)
-            if (u.Phase == "intro")
-            {
-                var art = YardJs.Art();
-                var svg = art.IsNullish ? V.Null : YardJs.FirstSvg(art);
-                if (!svg.IsNullish)
-                {
-                    var inner = Inner(YardJs.Markup(svg));
-                    var p = P("poster", order++);
-                    if (!_layerMarkup.TryGetValue("poster", out var last) || last != inner)
-                    {
-                        _layerMarkup["poster"] = inner;
-                        // (the rig's fabric tile: left out, as the poster's still is drawn here as one picture)
-                        p.SetSvg(StageSvg("", Grain.Replace(inner, "data-grain=\"")), (float)(780 * g.Su * g.K), (float)(360 * g.Su * g.K), 2);
-                    }
-                    p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
-                }
-            }
-            // what Unity draws itself: the top bar, the hint, the games' own pills and buttons, the toasts, the cards
-            _gm.Held = Held();
-            int n = 0;
-            long p3 = SquishSquad.App.PerfLog.Mark();
-            foreach (var d in _gm.Draw(u, now)) Show(Head(d.Key), d, O + 1000 + n++);
-            SquishSquad.App.PerfLog.Add("yard: hud", p3);
-            // (the bests kept as soon as the results are up)
-            if (u.Phase == "result" && _lastPhase != "result") SyncSave();
-            _lastPhase = u.Phase;
+            _gone.Clear();
+            foreach (var key in _crs.Keys) if (!_seen.Contains(key)) _gone.Add(key);
+            foreach (var key in _gone) { if (_crs[key].Root != null) Destroy(_crs[key].Root); _crs.Remove(key); }
+        }
+
+        // a <defs> child's own defs (its inside): taken again only when its markup changed from the one seen at its place
+        // last frame
+        void AddDefs(string markup)
+        {
+            int at = _defsNow.Count;
+            if (at < _defsSeen.Count && _defsSeen[at].markup != null && string.Equals(_defsSeen[at].markup, markup, StringComparison.Ordinal)) { _defsNow.Add((markup, _defsSeen[at].inner)); return; }
+            var sb = new System.Text.StringBuilder();
+            foreach (System.Text.RegularExpressions.Match m in Defs.Matches(markup)) sb.Append(m.Groups[1].Value);
+            _defsNow.Add((markup, sb.ToString()));
         }
 
         static readonly System.Text.RegularExpressions.Regex Defs = new System.Text.RegularExpressions.Regex("<defs>(.*?)</defs>", System.Text.RegularExpressions.RegexOptions.Singleline);
@@ -295,20 +348,32 @@ namespace SquishSquad.Games.Yard.View
         // its own over the stage cut to what it draws (UiPiece.Crop), in the layer's order: the still runs are drawn once,
         // a moving run only where its content is. A new list of children (one added, one gone): the whole layer one
         // piece until it settles. PerfLab yardruns=0: one piece a layer, as before.
-        sealed class Runs { public string[] Prev; public int[] Changed; public readonly List<(int a, int b, bool moving, string markup)> Last = new List<(int, int, bool, string)>(); }
+        // (2026-11-29) a run's piece follows its children, not its place in the list: the pieces were named by position
+        // (layer i, run j), so a run starting or stopping (a throw) moved every later, unchanged run onto its neighbour's
+        // piece and redrew it. Now a run keeps the piece that showed the same children last frame (unchanged: its markup as
+        // it was, not built again); the others take the pieces left over (a new one past them): as many pieces as before.
+        sealed class Runs { public string[] Prev; public int[] Changed; public bool[] Now; public readonly List<RunPiece> Pieces = new List<RunPiece>(); }
+        sealed class RunPiece { public string Id, Markup; public int A = -1, B = -1, Frame = -1, Was = -1; }
         readonly Dictionary<int, Runs> _runs = new Dictionary<int, Runs>();
         const int Settle = 45, MaxRuns = 9;
+        readonly List<(int a, int b, bool moving)> _runList = new List<(int, int, bool)>();
+        readonly List<RunPiece> _runPiece = new List<RunPiece>();
         void LayerRuns(int i, string[] kids, string defs, ref int order, YardGeom g)
         {
             int now = Time.frameCount;
             if (!_runs.TryGetValue(i, out var r)) _runs[i] = r = new Runs();
             bool fresh = r.Prev == null || r.Prev.Length != kids.Length;
-            bool[] changed = new bool[kids.Length];
-            if (fresh) { r.Changed = new int[kids.Length]; for (int k = 0; k < kids.Length; k++) r.Changed[k] = int.MinValue / 2; }
+            if (r.Now == null || r.Now.Length < kids.Length) r.Now = new bool[kids.Length];
+            var changed = r.Now; Array.Clear(changed, 0, kids.Length);
+            if (fresh)
+            {
+                r.Changed = new int[kids.Length]; for (int k = 0; k < kids.Length; k++) r.Changed[k] = int.MinValue / 2;
+                foreach (var q in r.Pieces) q.A = q.B = -1;   // (other children at those places now)
+            }
             else for (int k = 0; k < kids.Length; k++) if (!string.Equals(kids[k], r.Prev[k], StringComparison.Ordinal)) { r.Changed[k] = now; changed[k] = true; }
             r.Prev = kids;
             // the runs: consecutive children all moving or all still (too many: one run)
-            var runs = new List<(int a, int b, bool moving)>();
+            var runs = _runList; runs.Clear();
             for (int k = 0; k < kids.Length; k++)
             {
                 bool mv = now - r.Changed[k] < Settle;
@@ -316,31 +381,47 @@ namespace SquishSquad.Games.Yard.View
                 else runs.Add((k, k, mv));
             }
             if (runs.Count > MaxRuns || fresh) { bool any = false; foreach (var x in runs) any |= x.moving; runs.Clear(); runs.Add((0, kids.Length - 1, any)); }
-            float W = (float)(780 * g.Su * g.K), H = (float)(360 * g.Su * g.K);
-            var next = new List<(int a, int b, bool moving, string markup)>();
+            // each run's piece: the one that had its children, else one left over
+            _runPiece.Clear();
+            foreach (var (a, b, _) in runs)
+            {
+                RunPiece got = null;
+                foreach (var q in r.Pieces) if (q.A == a && q.B == b && q.Frame != now) { got = q; break; }
+                if (got != null) { got.Was = got.Frame; got.Frame = now; }
+                _runPiece.Add(got);
+            }
             for (int j = 0; j < runs.Count; j++)
             {
-                var (a, b, mv) = runs[j];
+                if (_runPiece[j] != null) continue;
+                RunPiece got = null;
+                foreach (var q in r.Pieces) if (q.Frame != now) { got = q; break; }
+                if (got == null) { got = new RunPiece { Id = "layer" + i + "." + r.Pieces.Count }; r.Pieces.Add(got); }
+                got.Was = got.Frame; got.Frame = now; got.A = got.B = -2;   // (its children change: built below)
+                _runPiece[j] = got;
+            }
+            float W = (float)(780 * g.Su * g.K), H = (float)(360 * g.Su * g.K);
+            for (int j = 0; j < runs.Count; j++)
+            {
+                var (a, b, _) = runs[j];
+                var q = _runPiece[j];
                 // (the same children as last frame and none changed: its markup as it was)
                 string markup = null;
-                if (j < r.Last.Count && r.Last[j].a == a && r.Last[j].b == b)
+                if (q.A == a && q.B == b && q.Was == now - 1 && q.Markup != null)
                 {
                     bool any = false; for (int k = a; k <= b; k++) any |= changed[k];
-                    if (!any) markup = r.Last[j].markup;
+                    if (!any) markup = q.Markup;
                 }
                 if (markup == null) { var sb = new System.Text.StringBuilder(); for (int k = a; k <= b; k++) sb.Append(kids[k]); markup = sb.ToString(); }
-                next.Add((a, b, mv, markup));
-                string id = "layer" + i + "." + j;
-                var p = P(id, order++);
+                q.A = a; q.B = b;
+                var p = P(q.Id, order++);
                 p.Crop = true;
-                if (!_layerMarkup.TryGetValue(id, out var last) || !ReferenceEquals(last, markup) && last != markup)
+                if (!ReferenceEquals(q.Markup, markup) && q.Markup != markup)
                 {
-                    _layerMarkup[id] = markup;
+                    q.Markup = markup;
                     p.SetSvg(StageSvg(DefsFor(defs, markup), markup), W, H, 2);
                 }
                 p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
             }
-            r.Last.Clear(); r.Last.AddRange(next);
         }
 
         // ---- a layer as pictures that move (YardSprites, 2026-11-28): Slide & Splash's world under its camera, Bounce Up's

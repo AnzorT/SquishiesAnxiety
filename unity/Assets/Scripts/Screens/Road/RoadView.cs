@@ -171,6 +171,9 @@ namespace SquishSquad.Screens
         static readonly TextStyle BarText = T(Kit.Display, 12, "#ffffff", 0, 0, new[] { new Shadow("#3f2412", 0, 1, 3) });
         static readonly TextStyle Hint = T(Heavy, 11, CREAM), Prize = T(Kit.Display, 15, "#5b3418", 0, 18), LockT = T(Black, 11, "#8a7560"), Foot = T(Heavy, 12, "#5b3418");
         float RoadY;
+        // each piece's markup kept by what it shows, made again only when that changes (2026-11-29: made again every frame
+        // before, OPTIMIZATION.md)
+        readonly Kept _kept = new Kept();
 
         public List<ScreenPiece> Pieces()
         {
@@ -196,9 +199,12 @@ namespace SquishSquad.Screens
             list.Add(Piece("orb-back", Xml("orb-back"), 40, 40, x, cy - 20, 1, Shrink(_pressed == "back", 40, 40)));
             _hits.Add("back", x, cy - 20, 40, 40, 8);
             x += 40 + 12;
-            var ts = new UiSvg(tw, th);
-            Lettering(ts, "Level Road", "gold", 26, 0, 0);
-            list.Add(Piece("title", ts, x, cy - th / 2));
+            list.Add(_kept.Piece("title", "", () =>
+            {
+                var ts = new UiSvg(tw, th);
+                Lettering(ts, "Level Road", "gold", 26, 0, 0);
+                return ts;
+            }, x, cy - th / 2));
             x += tw + 12;
             float ringW = Math.Min(300, W - 16 - pursesW - 12 - x);
             LevelRing(list, x, cy - ringH / 2, ringW, ringH, innerH, view);
@@ -221,32 +227,44 @@ namespace SquishSquad.Screens
             float fx = 16 + nodes.Count * COL - _scroll;
             if (fx < W)
             {
-                var ff = new TextFlow($"The road ends at level {nodes.Count}. Every level after it still counts toward your trophies.", Foot);
-                float fw = 220 - 32, fh = ff.Measure(fw).h;
-                var fs = new UiSvg(fw, fh);
-                ff.Draw(fs, 0, 0, fw);
-                list.Add(Piece("foot", fs, fx + 16, ry, 1, null, 2));
+                list.Add(_kept.Piece("foot", nodes.Count.ToString(), () =>
+                {
+                    var ff = new TextFlow($"The road ends at level {nodes.Count}. Every level after it still counts toward your trophies.", Foot);
+                    float fw = 220 - 32, fh = ff.Measure(fw).h;
+                    var fs = new UiSvg(fw, fh);
+                    ff.Draw(fs, 0, 0, fw);
+                    return fs;
+                }, fx + 16, ry, 1, null, 2));
             }
             if (allBtn != null)
             {
                 float bx = (W - allBtn.W) / 2, by = ry + colH + 12;
-                list.Add(Piece("all", allBtn.Svg(), allBtn.W, allBtn.H, bx, by, 1, Shrink(_pressed == "all", allBtn.W, allBtn.H), 8));
+                list.Add(Piece("all", _kept.Markup("all", allBtn.Label + allBtn.Kind, allBtn.Svg), allBtn.W, allBtn.H, bx, by, 1, Shrink(_pressed == "all", allBtn.W, allBtn.H), 8));
                 if (!_busy) _hits.Add("all", bx, by, allBtn.W, allBtn.H);
             }
             if (_toast != null)
             {
-                var tt = T(Body, 12.5f, "#5b3418");
-                float tw2 = W(_toast, tt) + 40 + 3, th2 = LH(tt) + 20 + 3;
-                var s = new UiSvg(tw2, th2);
-                s.Box(0, 0, tw2, th2, new BoxStyle { Radius = 999, Background = "#ffffff", BorderWidth = Bw(1.5f), BorderColor = "#7a4a24" });
-                s.Text(_toast, 20 + Bw(1.5f), 10 + Bw(1.5f), tt);
+                var (tsvg, tw2, th2) = _kept.Get("toast", _toast, () =>
+                {
+                    var tt = T(Body, 12.5f, "#5b3418");
+                    float w2 = W(_toast, tt) + 40 + 3, h2 = LH(tt) + 20 + 3;
+                    var s = new UiSvg(w2, h2);
+                    s.Box(0, 0, w2, h2, new BoxStyle { Radius = 999, Background = "#ffffff", BorderWidth = Bw(1.5f), BorderColor = "#7a4a24" });
+                    s.Text(_toast, 20 + Bw(1.5f), 10 + Bw(1.5f), tt);
+                    return s;
+                });
                 double v = _toastV.GetValue();
-                list.Add(Piece("toast", s, (W - tw2) / 2, H - 8 - 24 - th2 + (float)(10 * (1 - v)), (float)v, null, 4));
+                list.Add(Piece("toast", tsvg, tw2, th2, (W - tw2) / 2, H - 8 - 24 - th2 + (float)(10 * (1 - v)), (float)v, null, 4));
             }
             return list;
         }
 
         void LevelRing(List<ScreenPiece> list, float x, float y, float w, float h, float innerH, PlayerLevelInfo view)
+        {
+            list.Add(_kept.Piece("level", $"{view.Level}|{view.Into}|{view.Need}|{w}|{h}|{innerH}", () => LevelRingSvg(w, h, innerH, view), x, y, 1, null, 4));
+        }
+
+        UiSvg LevelRingSvg(float w, float h, float innerH, PlayerLevelInfo view)
         {
             var s = new UiSvg(w, h);
             ShopView.CandyRingedPublic(s, 0, 0, w, innerH, "#6b4426", WOOD, 4, 2.5f, 3, false, 18);
@@ -269,21 +287,54 @@ namespace SquishSquad.Screens
             string bt = $"{Prof.Fmt(view.Into)} / {Prof.Fmt(view.Need)} XP";
             TxtC(s, bt, cx + cw / 2, cy + (22 - LH(BarText)) / 2, BarText);
             s.Text(Ellipsize("Mini-games, challenges and squishing give XP", Hint, cw), cx, cy + 22 + 5, Hint);
-            list.Add(Piece("level", s, x, y, 1, null, 4));
+            return s;
         }
 
         void Purse(List<ScreenPiece> list, string id, float x, float y, float w, float h, string text, TextStyle t, string img, float size, float ml, float mv)
         {
-            var s = new UiSvg(w, h);
-            float faceH = h - 4 - 3;
-            ShopView.CandyRingedPublic(s, 0, 0, w, faceH, "#6b4426", new[] { "#ffffff", "#ffffff" }, 3, 2, 2.5f, false);
-            float ix = 2 + Bw(2.5f) + 7, cy = 2 + faceH / 2;
-            s.Image(img, ix - ml, cy - size / 2, size, size);
-            s.Text(text, ix - ml + size + 5, cy - LH(t) / 2, t);
-            list.Add(Piece("purse-" + id, s, x, y, 1, null, 4));
+            // (id, t, img, size, ml are the same for a purse; w and h follow from the text)
+            list.Add(_kept.Piece("purse-" + id, text, () =>
+            {
+                var s = new UiSvg(w, h);
+                float faceH = h - 4 - 3;
+                ShopView.CandyRingedPublic(s, 0, 0, w, faceH, "#6b4426", new[] { "#ffffff", "#ffffff" }, 3, 2, 2.5f, false);
+                float ix = 2 + Bw(2.5f) + 7, cy = 2 + faceH / 2;
+                s.Image(img, ix - ml, cy - size / 2, size, size);
+                s.Text(text, ix - ml + size + 5, cy - LH(t) / 2, t);
+                return s;
+            }, x, y, 1, null, 4));
         }
 
         void Column(List<ScreenPiece> list, Node n, float x, float y, bool last, bool current, string group, double toGo, int count)
+        {
+            // (its prize: config/levels' entry for the level, the same while the road is)
+            string k = Prof.Str(Prof.Get(n.R, "k"));
+            string key = $"{n.Reached}{n.Got}{n.Claimable}{last}{current}|{group}{k == "chest" && ShopData.GroupOut(group, ShopData.Hidden)}|{toGo}|{k}|{Prof.Num(Prof.Get(n.R, "n"))}|{Prof.Str(Prof.Get(n.R, "t"))}";
+            var (svg, cw0, ch0) = _kept.Get("col-" + n.Lv, key, () => ColumnSvg(n, last, current, group, toGo));
+            list.Add(Piece("col-" + n.Lv, svg, cw0, ch0, x, y, 1, null, 8));
+            if (n.Claimable)
+            {
+                float ay = ColumnActionY(n, current);
+                var b = new CandyBtnArt("CLAIM", _busy ? "grey" : "gold", 5, 12, 4, 14);
+                float bx = x + COL / 2 - b.W / 2;
+                list.Add(Piece("claim-" + n.Lv, _kept.Markup("claim-" + n.Lv, b.Kind, b.Svg), b.W, b.H, bx, y + ay, 1, Shrink(_pressed == "claim:" + n.Lv, b.W, b.H), 8));
+                if (!_busy) _hits.Add("claim:" + n.Lv, bx, y + ay, b.W, b.H);
+            }
+        }
+
+        /// <summary>Where a column's check / CLAIM / lock goes (its top, in the column).</summary>
+        float ColumnActionY(Node n, bool current)
+        {
+            float d = current ? 42 : 38, cy = 4 + d + 8, cw = COL - 12;
+            var pt = T(Kit.Display, 15, n.Got ? "#a88d70" : !n.Reached ? "#8a7560" : "#5b3418", 0, 18);
+            var flow = new TextFlow(PrizeLabel(n.R), pt, 0.5f);
+            float iw = cw - 4 - 2 * Bw(2.5f) - 12, fh = Math.Max(36, Math.Min(36, flow.Measure(iw).h));
+            float artY = cy + 2 + Bw(2.5f) + 10;
+            float ly = artY + 56 + 6;
+            return ly + fh + 6;
+        }
+
+        UiSvg ColumnSvg(Node n, bool last, bool current, string group, double toGo)
         {
             var s = new UiSvg(COL, 4 + 42 + 8 + 168 + 7);
             // the rail through the disc's middle
@@ -322,14 +373,7 @@ namespace SquishSquad.Screens
                 s.Box(lx + 9 + (12 - 9.2f) / 2, lky + 0.6f + 5.2f, 9.2f, 6.5f, new BoxStyle { Radius = 1.8f, Background = "#a88d70" });
                 s.Text(lt, lx + 9 + 12 + 4, ay + 5, LockT);
             }
-            list.Add(Piece("col-" + n.Lv, s, x, y, 1, null, 8));
-            if (n.Claimable)
-            {
-                var b = new CandyBtnArt("CLAIM", _busy ? "grey" : "gold", 5, 12, 4, 14);
-                float bx = x + COL / 2 - b.W / 2;
-                list.Add(Piece("claim-" + n.Lv, b.Svg(), b.W, b.H, bx, y + ay, 1, Shrink(_pressed == "claim:" + n.Lv, b.W, b.H), 8));
-                if (!_busy) _hits.Add("claim:" + n.Lv, bx, y + ay, b.W, b.H);
-            }
+            return s;
         }
 
         /// <summary>A held button shrinks to 92 % about the middle of its w x h box (lip and all), as the menu's Level

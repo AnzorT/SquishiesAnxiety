@@ -30,6 +30,8 @@ namespace SquishSquad.Screens
             // the app recomputes the list (the carousel keeps its place)
             int index = ((AchievementsView)View).Index;
             _profile = profile;
+            // (the old view's loops stopped: they ran on, unseen, for as long as the screen was up; 2026-11-29)
+            ((AchievementsView)View).Stop();
             View = new AchievementsView(_creatures, profile, Wdp, Hdp, Clock, _custom, index) { OnBack = Exit };
         }
     }

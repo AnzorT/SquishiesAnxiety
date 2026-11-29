@@ -30,7 +30,7 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Stack
 {
-    public sealed partial class StackGame : MonoBehaviour
+    public sealed partial class StackGame : MonoBehaviour, SquishSquad.Games.Shared.ICoversScreen
     {
         // ---- setup --------------------------------------------------------------------------------------------------
         public Action OnExit;
@@ -126,6 +126,11 @@ namespace SquishSquad.Games.Stack
         }
 
         UiPiece Piece(string name, int order) => UiPiece.Create(transform, name, order);
+
+        /// <summary>(2026-11-29) Its page covers the whole screen, opaque to its edges (the host's page under it isn't
+        /// drawn then: the same picture).</summary>
+        public bool CoversScreen => _started && _bg != null && _bg.Visible && _bg.Opacity >= 1
+            && SquishSquad.Games.Shared.GameScreenHost.WholePx(832) && SquishSquad.Games.Shared.GameScreenHost.WholePx(384);
         static string Xml(string name) => Resources.Load<TextAsset>("Stack/" + name)?.text ?? throw new InvalidOperationException("Resources/Stack/" + name + ".xml is missing: run node tools/unity/export-stack.mjs");
 
         // ---- geometry (Game.js geometry, spotsOf) ---------------------------------------------------------------------
@@ -945,6 +950,7 @@ namespace SquishSquad.Games.Stack
             _rug.Transform = Affine.Translate(ax, ay + _g.H - rugH);
             _colGlow.SetSvg(new UiSvg(_g.ColW - 8, _g.H).Box(0, 0, _g.ColW - 8, _g.H, new BoxStyle { Background = "rgba(255,255,255,0.16)", Radius = 26 }).Markup, _g.ColW - 8, _g.H);
             _seats = new UiPiece[_spec.K]; _halos = new UiPiece[_spec.K]; _badges = new UiPiece[_spec.K];
+            System.Array.Clear(_haloKey, 0, _haloKey.Length);   // (new halo pieces: nothing drawn in them yet)
             for (int p = 0; p < _spec.K; p++)
             {
                 float w = _g.CushW, h = _g.CushH;
@@ -1104,7 +1110,12 @@ namespace SquishSquad.Games.Stack
 
         // ---- the effects (squishdoku/fx.js FxLayer over the board: dust, sparks, angry puffs, confetti) -------------------
         readonly List<Burst> _fx = new List<Burst>();
-        readonly List<UiPiece> _fxPool = new List<UiPiece>();
+        // (2026-11-29) each particle keeps its piece for its whole life, and a burst's go back to the pool when it's over:
+        // they were handed out by running index, so when one burst ended every later particle moved to another piece and
+        // was drawn again (30-100 small renders in a frame at a win)
+        readonly Dictionary<CardLayer, UiPiece> _fxOf = new Dictionary<CardLayer, UiPiece>();
+        readonly List<UiPiece> _fxFree = new List<UiPiece>();
+        int _fxMade;
         void Spray(string kind, double x, double y, double scale = 1)
         {
             var b = new Burst(kind, x, y, scale);
@@ -1113,24 +1124,38 @@ namespace SquishSquad.Games.Stack
         }
         void DrawFx(float ax)
         {
+            foreach (var b in _fx)
+            {
+                if (!b.Done) continue;
+                foreach (var c in b.Layers) if (_fxOf.TryGetValue(c, out var p)) { p.Visible = false; _fxOf.Remove(c); _fxFree.Add(p); }
+            }
             _fx.RemoveAll(b => b.Done);
-            int n = 0;
             var at = Affine.Translate(ax, _areaY);
             foreach (var b in _fx)
             {
                 b.Place(at, 1);
                 foreach (var c in b.Layers)
                 {
-                    if (n == _fxPool.Count) _fxPool.Add(Piece("fx " + n, 190));   // (over the squishies, under the banner)
-                    var p = _fxPool[n++];
+                    if (!_fxOf.TryGetValue(c, out var p))
+                    {
+                        if (_fxFree.Count > 0) { p = _fxFree[_fxFree.Count - 1]; _fxFree.RemoveAt(_fxFree.Count - 1); }
+                        else p = Piece("fx " + _fxMade++, 190);   // (over the squishies, under the banner)
+                        _fxOf[c] = p;
+                    }
                     p.Visible = c.Visible;
                     p.SetSvg(c.Markup, c.W, c.H, c.Margin);
                     p.Transform = c.Transform;
                     p.Opacity = c.Opacity;
                 }
             }
-            for (int i = n; i < _fxPool.Count; i++) _fxPool[i].Visible = false;
         }
+
+        // (2026-11-29) kept between frames: each squishy's z on its cushion (-1: none), the halos' markup by what they show
+        int[] _zOf = new int[0];
+        readonly string[] _haloKey = new string[4];
+        readonly float[] _haloW = new float[4], _haloH = new float[4];
+        static readonly double[] BUMP_IN = { -1.0, 0, 1 }, BUMP_SX = { 0.97, 1, 1.07 }, BUMP_SY = { 1.06, 1, 0.8 };
+        static readonly double[] BANNER_OP_IN = { 0.0, 0.2, 1, 2 }, BANNER_OP = { 0.0, 1, 1, 0 }, BANNER_IN = { 0.0, 1, 2 }, BANNER_S = { 0.3, 1, 1.25 }, BANNER_R = { -12.0, -3, 0 };
 
         void Draw()
         {
@@ -1139,8 +1164,10 @@ namespace SquishSquad.Games.Stack
             DrawFx(ax);
             // the squishies (Game.js Piece): placed (x, y), squished by the ones on them from their feet, their own squash /
             // hop / wiggle on top; each view's transform about its centre
-            var zOf = new Dictionary<int, int>();
-            for (int p = 0; p < _spec.K; p++) { var st = Engine.StackOf(_pos, p); for (int j = 0; j < st.Length; j++) zOf[st[j]] = 10 + j; }
+            // (Engine.StackOf's order, bottom first: the highest index on a cushion is at its bottom)
+            if (_zOf.Length != _pos.Length) _zOf = new int[_pos.Length];
+            for (int r = 0; r < _zOf.Length; r++) _zOf[r] = -1;
+            for (int p = 0; p < _spec.K; p++) { int j = 0; for (int r = _pos.Length - 1; r >= 0; r--) if (_pos[r] == p) _zOf[r] = 10 + j++; }
             for (int r = 0; r < _spec.N; r++)
             {
                 var A = _anims[r];
@@ -1156,7 +1183,7 @@ namespace SquishSquad.Games.Stack
                         * c * Affine.Translate(0, -h / 2.0) * Affine.Rotate(A.RotTop) * Affine.Translate(0, h / 2.0) * ci;
                 _pieces[r].Transform = m;
                 _pieces[r].Opacity = (float)A.O.GetValue();
-                _pieces[r].Order = 40 + (r == _top ? 99 : zOf.TryGetValue(r, out var z) ? z : 10);
+                _pieces[r].Order = 40 + (r == _top ? 99 : r < _zOf.Length && _zOf[r] >= 0 ? _zOf[r] : 10);
             }
             // the cushions bump when something lands; the hint's and the first level's glow pulses (each cushion's own loop,
             // from when its glow comes on: idleLoop.js usePingPong(960, { on }))
@@ -1166,7 +1193,7 @@ namespace SquishSquad.Games.Stack
                 float w = _g.CushW, h = _g.CushH, x = ax + Cx(p) - w / 2, top = ay + _g.Surface - h * 0.4f;
                 double b = _bumps[p].GetValue();
                 double ty = Piecewise(b, new[] { -1.0, 0, 1 }, new[] { -h * 0.04, 0, h * 0.09 });
-                double bsx = Piecewise(b, new[] { -1.0, 0, 1 }, new[] { 0.97, 1, 1.07 }), bsy = Piecewise(b, new[] { -1.0, 0, 1 }, new[] { 1.06, 1, 0.8 });
+                double bsx = Piecewise(b, BUMP_IN, BUMP_SX), bsy = Piecewise(b, BUMP_IN, BUMP_SY);
                 var c = Affine.Translate(w / 2.0, (h + 5) / 2.0); var ci = Affine.Translate(-w / 2.0, -(h + 5) / 2.0);
                 _seats[p].Transform = Affine.Translate(x, top) * c * Affine.Translate(0, ty) * Affine.ScaleBy(bsx, bsy) * ci;
                 _badges[p].Visible = _puzzle.Star == p;
@@ -1177,7 +1204,12 @@ namespace SquishSquad.Games.Stack
                 _halos[p].Visible = glow != null;
                 if (glow != null)
                 {
-                    _halos[p].SetSvg(new UiSvg(w + 20, h + 20).Box(0, 0, w + 20, h + 20, new BoxStyle { Background = glow == "gold" ? "rgba(255,224,69,0.85)" : "rgba(255,255,255,0.8)", Radius = h }).Markup, w + 20, h + 20);
+                    // (its markup made again only when its colour or size changes)
+                    if (glow != _haloKey[p] || w != _haloW[p] || h != _haloH[p])
+                    {
+                        _haloKey[p] = glow; _haloW[p] = w; _haloH[p] = h;
+                        _halos[p].SetSvg(new UiSvg(w + 20, h + 20).Box(0, 0, w + 20, h + 20, new BoxStyle { Background = glow == "gold" ? "rgba(255,224,69,0.85)" : "rgba(255,255,255,0.8)", Radius = h }).Markup, w + 20, h + 20);
+                    }
                     float hw = w + 20, hh = h + 20;
                     double k = 0.94 + 0.14 * pulse;
                     var hc = Affine.Translate(hw / 2.0, hh / 2.0); var hci = Affine.Translate(-hw / 2.0, -hh / 2.0);
@@ -1191,8 +1223,8 @@ namespace SquishSquad.Games.Stack
             if (_dragCol >= 0) _colGlow.Transform = Affine.Translate(ax + _g.ColW * _dragCol + 4, ay);
             // the banner: over the area's top, scaled and turned about its centre
             double t = _bannerT.GetValue();
-            _bannerPiece.Opacity = (float)Piecewise(t, new[] { 0.0, 0.2, 1, 2 }, new[] { 0.0, 1, 1, 0 });
-            double bs = Piecewise(t, new[] { 0.0, 1, 2 }, new[] { 0.3, 1, 1.25 }), br = Piecewise(t, new[] { 0.0, 1, 2 }, new[] { -12.0, -3, 0 });
+            _bannerPiece.Opacity = (float)Piecewise(t, BANNER_OP_IN, BANNER_OP);
+            double bs = Piecewise(t, BANNER_IN, BANNER_S), br = Piecewise(t, BANNER_IN, BANNER_R);
             var bc = Affine.Translate(_bannerW / 2.0, _bannerH / 2.0); var bci = Affine.Translate(-_bannerW / 2.0, -_bannerH / 2.0);
             _bannerPiece.Transform = Affine.Translate(ax, ay + 4) * bc * Affine.ScaleBy(bs, bs) * Affine.Rotate(br) * bci;
             _back.Transform = Affine.Translate(_layout.back[0], _layout.back[1]) * Fx.Pressed(40, 40, _backDown ? 1 : 0);   // (held: it shrinks to 0.92)

@@ -76,6 +76,10 @@ namespace SquishSquad.Screens
             OnDone?.Invoke();
         }
 
+        /// <summary>This frame's pieces cover the whole screen, opaque: the smash is up (its room, the whole screen at
+        /// opacity 1, comes first in its pieces) or the vault is, whole (not fading in or out).</summary>
+        public bool Covers => !Finished && (_shown || (_vault != null && _vault.Opaque));
+
         public List<ScreenPiece> Pieces()
         {
             var list = new List<ScreenPiece>();
@@ -99,6 +103,9 @@ namespace SquishSquad.Screens
         public List<ScreenPiece> Pieces()
         {
             if (Opening != null && Opening.Finished) Opening = null;
+            // (under an opening that covers the screen, the screen under it isn't built or drawn: 2026-11-29; its pieces
+            // are hidden meanwhile and come back as they were)
+            if (Opening != null && Opening.Covers) return Opening.Pieces();
             var l = Under.Pieces();
             if (Opening != null) l.AddRange(Opening.Pieces());
             return l;

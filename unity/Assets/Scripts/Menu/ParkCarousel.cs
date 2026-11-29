@@ -68,8 +68,10 @@ namespace SquishSquad.Menu
         {
             if (_disposed) return;
             var draws = Model.Draws(now);
-            var used = new HashSet<string>();
-            var usedClips = new HashSet<int>();
+            // (the sets and lists below are kept and cleared, not made every frame; 2026-11-29)
+            var used = _used; used.Clear();
+            var usedClips = _usedClips; usedClips.Clear();
+            _layerBlocks = 0;
             for (int i = 0; i < draws.Count; i++)
             {
                 var d = draws[i];
@@ -82,13 +84,22 @@ namespace SquishSquad.Menu
             }
             foreach (var kv in _quads) if (!used.Contains(kv.Key)) kv.Value.Hide();
             // (a card off the middle is invisible at rest: its layer goes until it's drawn again)
-            var idle = new List<string>();
+            var idle = _idle; idle.Clear();
             foreach (var kv in _layers) if (!used.Contains(kv.Key)) idle.Add(kv.Key);
             foreach (var k in idle) { _layers[k].Release(); Kill(_layers[k]); _layers.Remove(k); }
-            var stale = new List<int>();
+            var stale = _stale; stale.Clear();
             foreach (var kv in _clips) if (!usedClips.Contains(kv.Key)) stale.Add(kv.Key);
             foreach (var i in stale) { _clips[i].Dispose(); _clips.Remove(i); }
         }
+
+        readonly HashSet<string> _used = new HashSet<string>();
+        readonly HashSet<int> _usedClips = new HashSet<int>();
+        readonly List<string> _idle = new List<string>();
+        readonly List<int> _stale = new List<int>();
+        // the layers' property blocks, one per drawn child this frame (each layer's buffer runs before the next is
+        // recorded; Props sets every property of a block)
+        readonly List<MaterialPropertyBlock> _blocks = new List<MaterialPropertyBlock>();
+        int _layerBlocks;
 
         // a card's layer: its pieces drawn into its own picture (its px: y down, top-left 0, 0)
         RenderTexture Layer(ParkModel.Draw g, HashSet<int> usedClips)
@@ -119,7 +130,8 @@ namespace SquishSquad.Menu
                 if (tex == null) continue;
                 var mesh = LayerMesh(c.Key);
                 Fill(mesh, c, false);
-                var p = new MaterialPropertyBlock();
+                if (_layerBlocks == _blocks.Count) _blocks.Add(new MaterialPropertyBlock());
+                var p = _blocks[_layerBlocks++];
                 Props(p, c, tex, straight, opaque, c.Mask != null ? Picture(c.Mask) : null, true);
                 _cb.DrawMesh(mesh, Matrix4x4.identity, _mat, 0, 0, p);
             }

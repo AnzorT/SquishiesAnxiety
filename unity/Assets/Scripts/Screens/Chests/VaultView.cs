@@ -115,6 +115,14 @@ namespace SquishSquad.Screens
         public void Move(float x, float y) { }
         public void Up(float x, float y) { }
 
+        // What's made once (2026-11-29, OPTIMIZATION.md): the table, the candle's glow, the title, the coin (a piece of its
+        // own, moved along the trail: it was drawn into the map, which was drawn again every frame for it) and its path;
+        // the tip when it changes. The map is drawn again only while its trail grows or its glow comes up.
+        string _table, _candle, _title, _coin, _tipSvg;
+        float _tw, _th, _tipW, _tipH;
+        int _tipFor = -1;
+        double[] _coinX, _coinY;
+
         public List<ScreenPiece> Pieces()
         {
             float s = Math.Min(W / FW, H / FH), ox = (W - FW * s) / 2, oy = (H - FH * s) / 2;
@@ -123,13 +131,18 @@ namespace SquishSquad.Screens
             double prog = _prog.GetValue(), zoom = _zoom.GetValue(), op = _out.GetValue(), hop = _hop.GetValue(), flick = _flick.GetValue();
             // the whole screen fades as one (an Animated.View's opacity): drawn as one picture when it isn't whole
             var list = new List<ScreenPiece>();
-            var bg = new UiSvg(W, H);
-            bg.Box(0, 0, W, H, new BoxStyle { Background = "#8a5a32" });
-            bg.Image("Chests/vault-table", 0, 0, W, H, "xMidYMid slice");
-            list.Add(Piece("table", bg, 0, 0, 1, null, 0));
-            var glow = new UiSvg(68 * s, 68 * s);
-            glow.Image("Chests/vault-glow", 0, 0, 68 * s, 68 * s);
-            list.Add(Piece("candle", glow, Fx(48) - 34 * s, Fy(22) - 34 * s, (float)(0.28 + 0.22 * flick), null, 0));
+            if (_table == null)
+            {
+                var bg = new UiSvg(W, H);
+                bg.Box(0, 0, W, H, new BoxStyle { Background = "#8a5a32" });
+                bg.Image("Chests/vault-table", 0, 0, W, H, "xMidYMid slice");
+                _table = bg.Markup;
+                var glow = new UiSvg(68 * s, 68 * s);
+                glow.Image("Chests/vault-glow", 0, 0, 68 * s, 68 * s);
+                _candle = glow.Markup;
+            }
+            list.Add(Piece("table", _table, W, H, 0, 0, 1, null, 0));
+            list.Add(Piece("candle", _candle, 68 * s, 68 * s, Fx(48) - 34 * s, Fy(22) - 34 * s, (float)(0.28 + 0.22 * flick), null, 0));
             // the map, its trail, the glow at the X and the coin, zooming as one about the X
             float mw = (MW + PAD * 2) * s, mh = (MH + PAD * 2) * s;
             float Mx(float u) => (PAD + u) * s;
@@ -147,26 +160,47 @@ namespace SquishSquad.Screens
             if (glowOp > 0) map.Image("Chests/vault-glow", xX - gs / 2, xY - gs / 2, gs, gs, "none", (float)glowOp);
             // the coin along the trail, hopping
             float cs = COIN * s;
-            double tx = Motion.Lerp(prog, AT, TRAIL.Select(p => (double)(Mx(p[0]) - cs / 2)).ToArray());
-            double ty = Motion.Lerp(prog, AT, TRAIL.Select(p => (double)(Mx(p[1]) - cs * 0.62f)).ToArray()) - 5 * s * hop;
-            Coin(map, (float)tx, (float)ty, cs);
+            if (_coinX == null)
+            {
+                _coinX = new double[TRAIL.Length]; _coinY = new double[TRAIL.Length];
+                for (int i = 0; i < TRAIL.Length; i++) { _coinX[i] = Mx(TRAIL[i][0]) - cs / 2; _coinY[i] = Mx(TRAIL[i][1]) - cs * 0.62f; }
+            }
+            double tx = Motion.Lerp(prog, AT, _coinX);
+            double ty = Motion.Lerp(prog, AT, _coinY) - 5 * s * hop;
             float z = (float)(1 + (ZOOM - 1) * zoom);
-            list.Add(new ScreenPiece { Id = "map", Svg = map.Markup, W = mw, H = mh, Margin = 8, Transform = Affine.Translate(Fx(MX - PAD), Fy(MY - PAD)) });
+            var mapAt = Affine.Translate(Fx(MX - PAD), Fy(MY - PAD));
+            list.Add(new ScreenPiece { Id = "map", Svg = map.Markup, W = mw, H = mh, Margin = 8, Transform = mapAt });
+            if (_coin == null)
+            {
+                var c = new UiSvg(cs, cs);
+                Coin(c, 0, 0, cs);
+                _coin = c.Markup;
+            }
+            list.Add(new ScreenPiece { Id = "coin", Svg = _coin, W = cs, H = cs, Margin = 8, Transform = mapAt * Affine.Translate((float)tx, (float)ty) });
             // the title
-            float ls = (float)Math.Round(25 * s);
-            var (lw, lh) = LetteringSize("To the treasure vault", ls);
-            var title = new UiSvg(lw, lh);
-            Lettering(title, "To the treasure vault", "gold", ls, 0, 0);
-            list.Add(Piece("title", title, (W - lw) / 2, Fy(10)));
+            if (_title == null)
+            {
+                float ls = (float)Math.Round(25 * s);
+                (_tw, _th) = LetteringSize("To the treasure vault", ls);
+                var title = new UiSvg(_tw, _th);
+                Lettering(title, "To the treasure vault", "gold", ls, 0, 0);
+                _title = title.Markup;
+            }
+            list.Add(Piece("title", _title, _tw, _th, (W - _tw) / 2, Fy(10)));
             // the tip, in the gap under the map (no progress bar since 2026-11-16: "remove the progress bars")
-            var tipT = T(Heavy, 9.6f * s, CREAM, 0, 0, new[] { new Shadow("#3a1e08", 0, 1, 1) });
-            var headT = T(Heavy, 9.6f * s, "#ffd56b", 0, 0, new[] { new Shadow("#3a1e08", 0, 1, 1) });
-            string tip = TIPS[_tip];
-            float hw = W("Tip: ", headT), tw = hw + W(tip, tipT);
-            var tsv = new UiSvg(tw, LH(tipT));
-            tsv.Text("Tip: ", 0, 0, headT);
-            tsv.Text(tip, hw, 0, tipT);
-            list.Add(Piece("tip", tsv, (W - tw) / 2, Fy(262), (float)_tipFade.GetValue(), null, 4));
+            if (_tipFor != _tip)
+            {
+                _tipFor = _tip;
+                var tipT = T(Heavy, 9.6f * s, CREAM, 0, 0, new[] { new Shadow("#3a1e08", 0, 1, 1) });
+                var headT = T(Heavy, 9.6f * s, "#ffd56b", 0, 0, new[] { new Shadow("#3a1e08", 0, 1, 1) });
+                string tip = TIPS[_tip];
+                float hw = W("Tip: ", headT), tw = hw + W(tip, tipT);
+                var tsv = new UiSvg(tw, LH(tipT));
+                tsv.Text("Tip: ", 0, 0, headT);
+                tsv.Text(tip, hw, 0, tipT);
+                _tipSvg = tsv.Markup; _tipW = tsv.W; _tipH = tsv.H;
+            }
+            list.Add(Piece("tip", _tipSvg, _tipW, _tipH, (W - _tipW) / 2, Fy(262), (float)_tipFade.GetValue(), null, 4));
             // the way out zooms the whole screen into the X, as a camera would (2026-11-17): a scale about the screen's
             // middle, moved back so the X stays where it is
             if (zoom > 0)
@@ -179,7 +213,12 @@ namespace SquishSquad.Screens
             return new List<ScreenPiece> { Piece("vault", Pieces2(list), W, H, 0, 0, (float)op, null, 0) };
         }
 
+        /// <summary>Whole and opaque this frame: its table covers the screen (the opening needn't draw what's under it).</summary>
+        public bool Opaque => _out.GetValue() >= 0.999;
+
         string Pieces2(List<ScreenPiece> l) => SquishSquad.Ui.Screens.Pieces.Compose(l, W, H);
+
+        static IDictionary<string, object> _paw;
 
         /// <summary>The squishy in its gold coin (VaultLoader.js Coin): the gold ring (9 % padding), the cream face with
         /// the picture (96 %) or a paw.</summary>
@@ -199,7 +238,7 @@ namespace SquishSquad.Screens
             else
             {
                 // 🐾 as Chrome draws it (Resources/Chests/paw.png at 48 px, its box in paw.json), its box centred
-                var pj = Prof.Map(Json.Parse(Roster.ReadText?.Invoke("Chests/paw") ?? "{}"));
+                var pj = _paw ??= Prof.Map(Json.Parse(Roster.ReadText?.Invoke("Chests/paw") ?? "{}"));
                 float k = size * 0.42f / 48f, bw = (float)Prof.Num(Prof.Get(pj, "w")) * k, bh = (float)Prof.Num(Prof.Get(pj, "h")) * k;
                 float px = (float)Prof.Num(Prof.Get(pj, "px")) * k, py = (float)Prof.Num(Prof.Get(pj, "py")) * k, pw = (float)Prof.Num(Prof.Get(pj, "pw")) * k, ph = (float)Prof.Num(Prof.Get(pj, "ph")) * k;
                 s.Image("Chests/paw", x + size / 2 - bw / 2 + px, y + size / 2 - bh / 2 + py, pw, ph);
