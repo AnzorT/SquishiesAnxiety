@@ -53,6 +53,7 @@ namespace SquishSquad.Games.Squishdoku
             Card.LoadXml ??= name => Resources.Load<TextAsset>("Cards/" + name)?.text ?? throw new InvalidOperationException("Resources/Cards/" + name + ".xml is missing: run node tools/unity/export-cards.mjs");
             CardPieces.Init();   // (the cards' live characters: Squishdoku draws its cards itself, not through CardPieces)
             float w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp, h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
+            SdArt.BarPx = SdScreen.PxPerDp = UiPiece.PxPerDp;   // (2026-11-29: the clocks' bars redrawn a device pixel at a time; the wood's cover)
             SeedProfile();
             var art = SdArtList.Load();
             // (src/squishdoku/roster.js rosterOf: out (config/roster), never the Masked or Elemental Heroes; else, should
@@ -173,6 +174,7 @@ namespace SquishSquad.Games.Squishdoku
                 if (e.version != l.Version)
                 {
                     if (l.Picture != null) e.piece.SetPicture(UiPiece.LoadPicture(l.Picture), l.W, l.H);
+                    else if (l.Solid != null) e.piece.SetColor(l.Solid, l.W, l.H);   // (2026-11-29: a card's dim, one colour)
                     else e.piece.SetSvg(l.Markup, l.W, l.H, l.Margin);
                     e.version = l.Version;
                 }

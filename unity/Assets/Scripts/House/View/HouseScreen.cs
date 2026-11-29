@@ -153,7 +153,7 @@ namespace SquishSquad.House.View
             // 16 bits, the 34000 it had wrapped to a negative and put it under the room, 2026-11-27)
             _toast = UiPiece.Create(world, "toast", 32600);
             _toast.Opacity = 0;
-            _sim.YardNew = id => { var a = YardNewList(); if (!a.Contains(id)) a.Add(id); PlayerPrefs.SetString(YardNewKey, HouseJson.Stringify(a.ConvertAll(x => (object)x))); };
+            _sim.YardNew = id => { var a = YardNewList(); if (!a.Contains(id)) a.Add(id); PlayerPrefs.SetString(YardNewKey, HouseJson.Stringify(a.ConvertAll(x => (object)x))); _yardNewN = -1; };
             _fillT0 = Now;   // (the trip in: the bare room first, the furniture, then the creatures one by one)
         }
 
@@ -195,7 +195,7 @@ namespace SquishSquad.House.View
                 _yardNew = UiPiece.Create(_room.transform, "yard games new", 30991);
                 _yardNew.SetSvg(HouseRoomView.Res("hud/yard-new"), (float)y.BadgeSnap[2], (float)y.BadgeSnap[3], 8);
             }
-            var b = YardBox(); int n = YardBtnOn ? YardNewList().Count : 0;
+            var b = YardBox(); int n = YardBtnOn ? YardNewCount() : 0;
             _yardBtn.Visible = YardBtnOn;
             var yardPress = HeldShrink("yardbtn", b[0] + b[2] / 2, b[1] + b[3] / 2);   // (held: the button and its badge shrink about its centre)
             _yardBtn.Transform = Frame * yardPress * Affine.Translate(b[0] + y.Snap[0], b[1] + y.Snap[1]);
@@ -225,6 +225,10 @@ namespace SquishSquad.House.View
             }
         }
         string _yardNewTxt;
+        // (2026-11-29) the NEW badge's count read from PlayerPrefs (and parsed) once, then again only after this screen
+        // writes it (YardNew, OpenYard: nothing else does), not every frame in the backyard
+        int _yardNewN = -1;
+        int YardNewCount() => _yardNewN >= 0 ? _yardNewN : (_yardNewN = YardNewList().Count);
         static readonly Func<double, double> Ease = SquishSquad.Anim.Easing.Bezier(0.42, 0, 0.58, 1);
 
         // the menu's back orb over the house (Main Menu.dc.html .mm-hback: left 12, bottom 12 of the screen, 44 x 44 in the
@@ -283,7 +287,7 @@ namespace SquishSquad.House.View
         {
             if (_yard != null) return;
             Save();
-            PlayerPrefs.DeleteKey(YardNewKey);   // (games.js yardSeen: the NEW badge goes once the games are seen)
+            PlayerPrefs.DeleteKey(YardNewKey); _yardNewN = -1;   // (games.js yardSeen: the NEW badge goes once the games are seen)
             _camera.enabled = false; if (_yardBtn != null) _yardBtn.Visible = false; if (_yardNew != null) _yardNew.Visible = false;
             // (2026-11-28) the room's creatures hold still under the yard games, as under the Catalog: they stepped and drew
             // every frame behind the page (2 of the 3 creatures drawn in a yard game on the A15), unseen
@@ -389,7 +393,7 @@ namespace SquishSquad.House.View
 
         List<HouseRoomView.Piece> _hit;
 
-        // the rolling toy (rollStep): its layer follows the roll and its depth (the spin of its inner part isn't drawn)
+        // the rolling toy (rollStep): its layer follows the roll and its depth, the toy (not its shadow) turned by its spin
         void MoveToy(double now)
         {
             if (_sim.Rolling == null) { foreach (var p in _room.Pieces) if (p.Kind == "toy" || p.Kind == "toyshadow") { p.Dx = 0; p.Dy = 0; p.Rot = 0; p.Lift = 0; p.Sx = p.Sy = 1; } return; }
@@ -403,7 +407,8 @@ namespace SquishSquad.House.View
                 var G = _sim.S.Geo; double s0 = G.SAt(_sim.Rolling.Y0), rel = s0 > 0 ? G.SAt(y) / s0 : 1;
                 p.Dx = x - _sim.Rolling.X0; p.Dy = y - _sim.Rolling.Y0 - hop;
                 p.Sx = p.Sy = rel;
-                p.Lift = 16.2 * ((p.Box ?? p.Region)[3] / 40);   // (the box's own scale: its 40 px as drawn) p.Rot = p.Kind == "toy" ? spin : 0;
+                p.Lift = 16.2 * ((p.Box ?? p.Region)[3] / 40);   // (the box's own scale: its 40 px as drawn)
+                p.Rot = p.Kind == "toy" ? spin : 0;   // (UI fix 2026-11-29: this was inside the comment above, so the toy never spun)
                 if (p.Renderer != null) p.Renderer.sortingOrder = HouseRoomView.OrderOf(Math.Round(y), p.Kind == "toy" ? 1 : 0);
             }
         }

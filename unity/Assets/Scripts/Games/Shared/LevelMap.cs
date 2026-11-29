@@ -296,17 +296,24 @@ namespace SquishSquad.Games.Shared
             double sx = Scroll.X;
             bool OnScreen(float x0, float x1) => x1 - sx > -40 && x0 - sx < _width + 40;
             if (_forest != null) DrawForest(f, content, opacity, OnScreen);
-            // the dots
+            // the dots (2026-11-29: each pair's made once a colour, and kept; they were made every frame, then found unchanged)
+            _names ??= new string[4, _n];
+            if (_forest == null) _dots ??= new Dots[_n];
             for (int i = 0; _forest == null && i < _n - 1; i++)
             {
                 if (!Built(i) || !Built(i + 1) || _points[i + 1].Sign != null) continue;
                 var a = _points[i]; var b = _points[i + 1];
                 if (!OnScreen(a.X, b.X)) continue;
                 string color = i + 1 < _cur ? "#ffd23a" : "rgba(255,255,255,0.75)";
-                var d = MapArt.Dots(a.X, a.Y, b.X, b.Y, color);
-                var l = f.L("map dots " + i);
-                l.Set(color, () => d.markup, d.w, d.h, 1);
-                l.Transform = content * Affine.Translate(d.x0, d.y0);
+                var d = _dots[i];
+                if (d == null || d.Color != color)
+                {
+                    var m = MapArt.Dots(a.X, a.Y, b.X, b.Y, color);
+                    _dots[i] = d = new Dots { Color = color, Markup = m.markup, X0 = m.x0, Y0 = m.y0, W = m.w, H = m.h };
+                }
+                var l = f.L(Name(0, i, "map dots "));
+                l.Set(d.Markup, d.W, d.H, 1);
+                l.Transform = content * Affine.Translate(d.X0, d.Y0);
                 l.Opacity = opacity;
             }
             // the signs: a picture over the banner, the two centred on the row's middle line (H x rowAt - 10)
@@ -316,7 +323,15 @@ namespace SquishSquad.Games.Shared
                 float sw = _hasIcon[i] ? SIGN_W : SIGN_W_TEXT, x = _points[i].Sign.Value;
                 if (!OnScreen(x, x + sw)) continue;
                 var text = _bannerOf(i);
-                var (lines, bw, bh) = MapArt.BannerBox(text, sw);
+                // (2026-11-29: measured and drawn once a text: they were measured every frame)
+                _banners ??= new Banner[_n];
+                var bn = _banners[i];
+                if (bn == null || bn.Text != text || bn.SignW != sw)
+                {
+                    var (lines, bw0, bh0) = MapArt.BannerBox(text, sw);
+                    _banners[i] = bn = new Banner { Text = text, SignW = sw, W = bw0, H = bh0, Markup = MapArt.Banner(lines, bw0, bh0) };
+                }
+                float bw = bn.W, bh = bn.H;
                 var icon = _hasIcon[i] ? _iconOf(i) : null;
                 float total = (icon != null ? icon.H + 8 : 0) + bh;
                 float y = _H * _rowAt - 10 - total / 2;
@@ -324,15 +339,15 @@ namespace SquishSquad.Games.Shared
                 {
                     if (Built(i))
                     {
-                        var il = f.L("map icon " + i);
+                        var il = f.L(Name(1, i, "map icon "));
                         il.Set(icon.Key, () => icon.Markup, icon.W, icon.H, icon.Margin);
                         il.Transform = content * Affine.Translate(x + (sw - icon.W) / 2, y);
                         il.Opacity = opacity;
                     }
                     y += icon.H + 8;
                 }
-                var bl = f.L("map banner " + i);
-                bl.Set(text, () => MapArt.Banner(lines, bw, bh), bw, bh, 2);
+                var bl = f.L(Name(2, i, "map banner "));
+                bl.Set(bn.Markup, bw, bh, 2);
                 bl.Transform = content * Affine.Translate(x + (sw - bw) / 2, y);
                 bl.Opacity = opacity;
             }
@@ -352,8 +367,12 @@ namespace SquishSquad.Games.Shared
                 double s = t * PulseScale.Evaluate(A.Pulse != null ? A.Pulse.Value : 0) * (i == _heldNode ? 0.92 : 1);   // (held: it shrinks to 0.92, as every button does)
                 var m = content * Affine.Translate(p.X - NODE / 2, p.Y - NODE / 2) * Fx.About(NODE, h, Affine.ScaleBy(s, s) * Affine.Translate(ShakeX.Evaluate(sh), 0) * Affine.Rotate(ShakeDeg.Evaluate(sh)));
                 float op = opacity * (float)Math.Max(0, Math.Min(1, t));
-                var l = f.L("map node " + lv);
-                l.Set($"{state}|{stars}", () => MapArt.Node(lv, state, stars, TIER_COLORS[Math.Max(0, Math.Min(3, _list[i].Tier))]), NODE, h, 8);
+                var l = f.L(Name(3, i, "map node ", lv));
+                // (2026-11-29: its key made only when its state or stars change, the markup as before only then)
+                _nodeKeys ??= new NodeKey[_n];
+                var nk = _nodeKeys[i];
+                if (nk == null || nk.State != state || nk.Stars != stars) _nodeKeys[i] = nk = new NodeKey { State = state, Stars = stars, Key = $"{state}|{stars}" };
+                if (nk.Key != l.Key || l.Markup == null || l.W != NODE || l.H != h || l.Margin != 8) SetNode(l, nk.Key, lv, state, stars, i, h);
                 l.Transform = m; l.Opacity = op;
                 if (state == "current" && mascot != null)
                 {
@@ -367,6 +386,21 @@ namespace SquishSquad.Games.Shared
             }
             if (_forest != null && _forest.Walker != null) DrawWalker(f, content, opacity, OnScreen);
         }
+
+        // (2026-11-29) what the map's layers show, kept between frames: their names, each pair's dots, each sign's banner,
+        // each node's key
+        sealed class Dots { public string Color, Markup; public float X0, Y0, W, H; }
+        sealed class Banner { public string Text, Markup; public float SignW, W, H; }
+        sealed class NodeKey { public string State, Key; public int Stars; }
+        string[,] _names;
+        Dots[] _dots;
+        Banner[] _banners;
+        NodeKey[] _nodeKeys;
+
+        string Name(int kind, int i, string prefix, int n = -1) => _names[kind, i] ??= prefix + (n < 0 ? i : n);
+
+        void SetNode(ScreenLayer l, string key, int lv, string state, int stars, int i, float h) =>
+            l.Set(key, () => MapArt.Node(lv, state, stars, TIER_COLORS[Math.Max(0, Math.Min(3, _list[i].Tier))]), NODE, h, 8);
 
         // ---- the walker (ForestMap.js) ----------------------------------------------------------------------------------
         // The player's selected character stands on the next level to play and, back on the map after beating it, walks

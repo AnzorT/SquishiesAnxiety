@@ -46,8 +46,19 @@ namespace SquishSquad.Screens
             Animated.Loop(Motion.Timing(_shine, 1, 2600, Easing.Bezier(0.42, 0, 0.58, 1))).Start();
         }
 
+        /// <summary>Stops the view's motions (its loops keep running on the clock otherwise): the screen made a new view
+        /// for a new profile (2026-11-29).</summary>
+        public void Stop()
+        {
+            foreach (var v in new[] { _enter, _fire, _pulse, _tilePulse, _shine }) v.StopAnimation();
+        }
+
         /// <summary>The clock is read again every 30 s (the time left today).</summary>
-        void Refresh() { V = Progression.View(_profile, _now()); _clockAt = _t.Now; _layout = null; }
+        void Refresh() { V = Progression.View(_profile, _now()); _clockAt = _t.Now; _layout = null; _kept.Clear(); }
+
+        // every piece's markup is made from V (and the layout, made from V) and kept until it's read again (2026-11-29:
+        // made again every frame before, OPTIMIZATION.md); what moves only moves and fades its piece
+        readonly Kept _kept = new Kept();
 
         // ---- the pointer ---------------------------------------------------------------------------------------------
         string _pressed;
@@ -182,9 +193,12 @@ namespace SquishSquad.Screens
             if (!Intro) list.Add(Piece("orb", Xml("orb-back"), 40, 40, f["orb"].X, f["orb"].Y, 1, Shrink(_pressed == "back", 40, 40)));
             {
                 var tf = f["title"];
-                var s = new UiSvg(tf.W, tf.H);
-                Lettering(s, "Daily Streak", "gold", 26, 0, 0);
-                list.Add(Piece("title", s, tf.X, tf.Y));
+                list.Add(_kept.Piece("title", "", () =>
+                {
+                    var s = new UiSvg(tf.W, tf.H);
+                    Lettering(s, "Daily Streak", "gold", 26, 0, 0);
+                    return s;
+                }, tf.X, tf.Y));
             }
             Fire(list, f);
             Hero(list, f);
@@ -202,17 +216,20 @@ namespace SquishSquad.Screens
             double t = _fire.GetValue();
             // [translateY h/2, rotate, scaleX, scaleY, translateY -h/2] about the centre: a flicker from its base
             var m = About(w, h, Affine.Translate(0, h / 2) * Affine.Rotate(-1.5 + 3 * t) * Affine.ScaleBy(1 - 0.03 * t, 1 + 0.06 * t) * Affine.Translate(0, -h / 2));
-            var s = new UiSvg(w, h);
-            s.Drawing(BigFlame(cold), 0, 0, w, h, "0 0 105 121");
-            list.Add(Piece("fire", s, ff.X, ff.Y, 1, m));
+            list.Add(_kept.Piece("fire", "", () =>
+            {
+                var s = new UiSvg(w, h);
+                s.Drawing(BigFlame(cold), 0, 0, w, h, "0 0 105 121");
+                return s;
+            }, ff.X, ff.Y, 1, m));
             // the number on it: bottom 10 %, centred (34 dp: the flame is under 110 wide)
             float size = V.Streak >= 100 ? 26 : 34;
             var nt = T(Kit.Display, size, "#ffffff", 0, 0, Outline3(cold ? "#1d4f9a" : "#8a1d0c", 3));
             string n = V.Streak.ToString();
             float nw = W(n, nt), nh = LH(nt);
-            list.Add(Piece("fireNumber", TextBox(n, nt), ff.X + (w - nw) / 2, ff.Bottom - h * 0.1f - nh));
+            list.Add(_kept.Piece("fireNumber", "", () => TextBox(n, nt), ff.X + (w - nw) / 2, ff.Bottom - h * 0.1f - nh));
             var lf = f["fireLabel"];
-            list.Add(Piece("fireLabel", TextBox("DAY STREAK", FireLabel), lf.X, lf.Y));
+            list.Add(_kept.Piece("fireLabel", "", () => TextBox("DAY STREAK", FireLabel), lf.X, lf.Y));
         }
 
         static string BigFlame(bool cold)
@@ -232,22 +249,34 @@ namespace SquishSquad.Screens
         void Hero(List<ScreenPiece> list, Dictionary<string, Frame> f)
         {
             var bf = f["bubble"];
-            var s = new UiSvg(bf.W, bf.H);
-            s.Box(0, 0, bf.W, bf.H, new BoxStyle { Radius = 16, Background = "#ffffff", BorderWidth = Bw(2.5f), BorderColor = CARD_RING });
-            var bt = f["bubbleText"];
-            new TextFlow(Line, BubbleText, 0.5f).Draw(s, bt.X - bf.X, bt.Y - bf.Y, bt.W);
-            list.Add(Piece("bubble", s, bf.X, bf.Y));
+            list.Add(_kept.Piece("bubble", "", () =>
+            {
+                var s = new UiSvg(bf.W, bf.H);
+                s.Box(0, 0, bf.W, bf.H, new BoxStyle { Radius = 16, Background = "#ffffff", BorderWidth = Bw(2.5f), BorderColor = CARD_RING });
+                var bt = f["bubbleText"];
+                new TextFlow(Line, BubbleText, 0.5f).Draw(s, bt.X - bf.X, bt.Y - bf.Y, bt.W);
+                return s;
+            }, bf.X, bf.Y));
             var pf = f["bonus"];
-            var p = new UiSvg(pf.W, pf.H);
-            p.Box(0, 0, pf.W, pf.H, new BoxStyle { Radius = 999, Background = "#fff6d6", BorderWidth = Bw(2.5f), BorderColor = "#a04a00" });
-            var fl = f["flame"];
-            p.Drawing(FLAME, fl.X - pf.X, fl.Y - pf.Y, fl.W, fl.H, "0 0 14 16");
-            var tf = f["bonusText"];
-            new TextFlow(Bonus, BonusText).Draw(p, tf.X - pf.X, tf.Y - pf.Y, tf.W);
-            list.Add(Piece("bonus", p, pf.X, pf.Y));
+            list.Add(_kept.Piece("bonus", "", () =>
+            {
+                var p = new UiSvg(pf.W, pf.H);
+                p.Box(0, 0, pf.W, pf.H, new BoxStyle { Radius = 999, Background = "#fff6d6", BorderWidth = Bw(2.5f), BorderColor = "#a04a00" });
+                var fl = f["flame"];
+                p.Drawing(FLAME, fl.X - pf.X, fl.Y - pf.Y, fl.W, fl.H, "0 0 14 16");
+                var tf = f["bonusText"];
+                new TextFlow(Bonus, BonusText).Draw(p, tf.X - pf.X, tf.Y - pf.Y, tf.W);
+                return p;
+            }, pf.X, pf.Y));
         }
 
         void Today(List<ScreenPiece> list, Dictionary<string, Frame> f)
+        {
+            var rf = f["cardRing"];
+            list.Add(_kept.Piece("today", "", () => TodaySvg(f), rf.X, rf.Y));
+        }
+
+        UiSvg TodaySvg(Dictionary<string, Frame> f)
         {
             var rf = f["cardRing"];
             var s = new UiSvg(rf.W, rf.H);
@@ -278,7 +307,7 @@ namespace SquishSquad.Screens
                 string label = $"{V.ClaimedN}/{V.Total}";
                 s.Text(label, tx.X - ox, tx.Y - oy, ProgText, tx.W, 1);
             }
-            list.Add(Piece("today", s, rf.X, rf.Y));
+            return s;
         }
 
         void Foot(List<ScreenPiece> list, Dictionary<string, Frame> f)
@@ -292,13 +321,13 @@ namespace SquishSquad.Screens
                 // pressed: the whole button (its lip, face and caption) shrinks to 92 % about its middle, as the menu's
                 // Level crest does
                 var press = Shrink(_pressed == "main", b.FaceW, b.H);
-                list.Add(Piece("btn-lip", b.LipSvg(), b.FaceW, b.H, bf.X, bf.Y, 1, pulse * press));
-                list.Add(Piece("btn-face", b.FaceSvg(), b.FaceW, b.FaceH, bf.X, bf.Y, 1, pulse * press, 16));
+                list.Add(Piece("btn-lip", _kept.Markup("btn-lip", "", b.LipSvg), b.FaceW, b.H, bf.X, bf.Y, 1, pulse * press));
+                list.Add(Piece("btn-face", _kept.Markup("btn-face", "", () => b.FaceSvg()), b.FaceW, b.FaceH, bf.X, bf.Y, 1, pulse * press, 16));
             }
             if (f.TryGetValue("laterText", out var lt) && Intro && !V.ChestDone)
             {
-                var ls = TextBox("Later", LaterText);
-                list.Add(Piece("later", ls, lt.X, lt.Y, _pressed == "later" ? 0.6f : 1, Shrink(_pressed == "later", ls.W, ls.H)));
+                var (lsvg, lw, lh) = _kept.Get("later", "", () => TextBox("Later", LaterText));
+                list.Add(Piece("later", lsvg, lw, lh, lt.X, lt.Y, _pressed == "later" ? 0.6f : 1, Shrink(_pressed == "later", lw, lh)));
             }
         }
 
@@ -314,8 +343,8 @@ namespace SquishSquad.Screens
 
         void Prizes(List<ScreenPiece> list, Dictionary<string, Frame> f)
         {
-            var st = f["sectionTitle"]; list.Add(Piece("sectionTitle", TextBox("THE DAILY PRIZES", SectionTitle), st.X, st.Y));
-            var sn = f["sectionNote"]; list.Add(Piece("sectionNote", TextBox($"Every chest: {Prof.JsStr(Progression.CHEST_COINS)} coins + 1 token + the day’s prize", SectionNote), sn.X, sn.Y));
+            var st = f["sectionTitle"]; list.Add(_kept.Piece("sectionTitle", "", () => TextBox("THE DAILY PRIZES", SectionTitle), st.X, st.Y));
+            var sn = f["sectionNote"]; list.Add(_kept.Piece("sectionNote", "", () => TextBox($"Every chest: {Prof.JsStr(Progression.CHEST_COINS)} coins + 1 token + the day’s prize", SectionNote), sn.X, sn.Y));
             double enter = _enter.GetValue();
             for (int i = 0; i < Progression.STREAK_DAYS; i++)
             {
@@ -328,7 +357,7 @@ namespace SquishSquad.Screens
                 bool jack = i == Progression.STREAK_DAYS - 1;
                 // (the row is as tall as its tallest tile: today's has a wider ring; each tile is its own height at the top)
                 float th0 = TileHOf(i);
-                var tile = jack ? JackTile(day, tf.W, th0) : DayTile(day, tf.W, th0);
+                var tile = _kept.Markup("tile" + i, "", () => jack ? JackTile(day, tf.W, th0) : DayTile(day, tf.W, th0));
                 var pulse = day.Today && !jack ? About(tf.W, th0, Affine.ScaleBy(1 + 0.05 * _tilePulse.GetValue(), 1 + 0.05 * _tilePulse.GetValue())) : Affine.Identity;
                 list.Add(Piece("tile" + i, tile, tf.W, th0, tf.X, tf.Y, op, slot * pulse, day.Today ? 16 : 6));
                 if (jack)
@@ -338,15 +367,19 @@ namespace SquishSquad.Screens
                     float fw = tf.W - 5 - 2 * Bw(2.5f), fh = TileH - 5 - 2 * Bw(2.5f);
                     double x = Motion.Lerp(_shine.GetValue(), new[] { 0, 0.55, 1 }, new[] { -0.7 * fw, 1.4 * fw, 1.4 * fw });
                     float inset = 2.5f + Bw(2.5f);
-                    list.Add(new ScreenPiece { Id = "shine", Svg = ShineSvg(fw * 0.4f, fh), W = fw * 0.4f, H = fh, Margin = 0, Opacity = op * (day.Done ? 0.75f : 1), Transform = Affine.Translate(tf.X, tf.Y) * slot * Affine.Translate(inset + x, inset) });
+                    list.Add(new ScreenPiece { Id = "shine", Svg = _kept.Markup("shine", "", () => ShineSvg(fw * 0.4f, fh)), W = fw * 0.4f, H = fh, Margin = 0, Opacity = op * (day.Done ? 0.75f : 1), Transform = Affine.Translate(tf.X, tf.Y) * slot * Affine.Translate(inset + x, inset) });
                 }
                 if (day.Today)
                 {
                     float tw = W("TODAY", TagText) + 16 + 4, th = LH(TagText) + 4 + 4;
-                    var s = new UiSvg(tw, th);
-                    s.Box(0, 0, tw, th, new BoxStyle { Radius = 999, Background = "#e8681c", BorderWidth = 2, BorderColor = "#ffffff" });
-                    s.Text("TODAY", 10, 4, TagText);
-                    list.Add(new ScreenPiece { Id = "tag", Svg = s.Markup, W = tw, H = th, Opacity = op, Transform = Affine.Translate(tf.X, tf.Y) * slot * Affine.Translate((tf.W - tw) / 2, -9) });
+                    var tag = _kept.Markup("tag", "", () =>
+                    {
+                        var s = new UiSvg(tw, th);
+                        s.Box(0, 0, tw, th, new BoxStyle { Radius = 999, Background = "#e8681c", BorderWidth = 2, BorderColor = "#ffffff" });
+                        s.Text("TODAY", 10, 4, TagText);
+                        return s.Markup;
+                    });
+                    list.Add(new ScreenPiece { Id = "tag", Svg = tag, W = tw, H = th, Opacity = op, Transform = Affine.Translate(tf.X, tf.Y) * slot * Affine.Translate((tf.W - tw) / 2, -9) });
                 }
             }
         }

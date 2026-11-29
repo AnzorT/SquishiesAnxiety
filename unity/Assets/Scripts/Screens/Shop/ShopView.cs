@@ -337,11 +337,16 @@ namespace SquishSquad.Screens
                 else if (Tab == "gems") Gems(list);
             }
             SheetPieces(list);
-            var staged = Staged(list, K);
+            var staged = Staged(list, K, _staged);
             if (_toast != null) ToastPiece(staged);
             _dirty = false;
             return staged;
         }
+
+        // each piece's markup kept by what it shows (Kit.Kept) and the stage-scaled markup by piece (2026-11-29: the whole
+        // Shop was made again every frame, OPTIMIZATION.md); what bobs, slides or glows only moves and fades its piece
+        readonly Kept _kept = new Kept();
+        readonly Dictionary<string, (string src, string svg)> _staged = new Dictionary<string, (string, string)>();
 
         static readonly TextStyle PurseT = Ink(13.5f);
 
@@ -357,22 +362,29 @@ namespace SquishSquad.Screens
             list.Add(Piece("orb-back", Xml("orb-back"), 40, 40, 16, 15, 1, Shrink(_pressed == "back", 20, 20)));
             _hits.Add("back", 16, 15, 40, 40, 8);
             var (lw, lh) = LetteringSize("Shop", 30);
-            var s = new UiSvg(lw, lh);
-            Lettering(s, "Shop", "gold", 30, 0, 0);
-            list.Add(Piece("title", s, 16 + 40 + 12, 12 + (46 - lh) / 2));
+            list.Add(_kept.Piece("title", "", () =>
+            {
+                var s = new UiSvg(lw, lh);
+                Lettering(s, "Shop", "gold", 30, 0, 0);
+                return s;
+            }, 16 + 40 + 12, 12 + (46 - lh) / 2));
             // the pills, right to left
             var w = Wallet;
             float x = SW - 16;
             foreach (var (cur, n) in new[] { ("gems", w.gems), ("coins", w.coins) })
             {
                 string text = Prof.Fmt(n);
-                float pw = 32 + W(text, PurseT) + 14;
+                var (psvg, pw, ph) = _kept.Get("pill-" + cur, text, () =>
+                {
+                    float w0 = 32 + W(text, PurseT) + 14;
+                    var p = new UiSvg(w0, 32);
+                    Plaque(p, 0, 0, w0, 32, "vel");
+                    Contain(p, cur == "gems" ? Gem(0) : Coin(0), -15, -6, 44, 44);
+                    p.Text(text, 32, (32 - LH(PurseT)) / 2, PurseT);
+                    return p;
+                });
                 x -= pw;
-                var p = new UiSvg(pw, 32);
-                Plaque(p, 0, 0, pw, 32, "vel");
-                Contain(p, cur == "gems" ? Gem(0) : Coin(0), -15, -6, 44, 44);
-                p.Text(text, 32, (32 - LH(PurseT)) / 2, PurseT);
-                list.Add(Piece("pill-" + cur, p, x, 19, 1, Shrink(_pressed == "pill-" + cur, pw / 2, (32 + 3) / 2f), 20));
+                list.Add(Piece("pill-" + cur, psvg, pw, ph, x, 19, 1, Shrink(_pressed == "pill-" + cur, pw / 2, (32 + 3) / 2f), 20));
                 _hits.Add("pill-" + cur, x, 19, pw, 32);
                 x -= 14 + 9;
             }
@@ -403,19 +415,25 @@ namespace SquishSquad.Screens
                 var (k, label, d) = R_TABS[i];
                 float tw = widths[i];
                 bool on = k == Tab;
-                var s = new UiSvg(tw, 36);
-                Plaque(s, 0, 0, tw, 36, on ? "gold" : "vel", 16);
-                var lt = on ? TabOn : TabOff;
-                float lw = W(label, lt), cw = 18 + 7 + lw, cx = (tw - cw) / 2;
-                Icon(s, d, cx, 9, 18, on ? INK : CREAM, 2.4f, !on);
-                s.Text(label, cx + 25, (36 - LH(lt)) / 2, lt);
-                if (badges[k] != "")
+                string badge = badges[k];
+                // (its width follows from `on`)
+                var (tsvg, _, _) = _kept.Get("tab-" + k, (on ? "on|" : "off|") + badge, () =>
                 {
-                    float bw = Math.Max(20, W(badges[k], BadgeT) + 14);
-                    s.Box(tw + 8 - bw, -8, bw, 20, new BoxStyle { Radius = 10, Background = "#ff5a2a", BorderWidth = 2, BorderColor = "#ffffff" });
-                    s.Text(badges[k], tw + 8 - bw / 2 - W(badges[k], BadgeT) / 2, -8 + (20 - LH(BadgeT)) / 2, BadgeT);
-                }
-                list.Add(Piece("tab-" + k, s, x, 62, 1, Shrink(_pressed == "tab-" + k, tw / 2, (36 + 3) / 2f), 12));
+                    var s = new UiSvg(tw, 36);
+                    Plaque(s, 0, 0, tw, 36, on ? "gold" : "vel", 16);
+                    var lt = on ? TabOn : TabOff;
+                    float lw = W(label, lt), cw = 18 + 7 + lw, cx = (tw - cw) / 2;
+                    Icon(s, d, cx, 9, 18, on ? INK : CREAM, 2.4f, !on);
+                    s.Text(label, cx + 25, (36 - LH(lt)) / 2, lt);
+                    if (badge != "")
+                    {
+                        float bw = Math.Max(20, W(badge, BadgeT) + 14);
+                        s.Box(tw + 8 - bw, -8, bw, 20, new BoxStyle { Radius = 10, Background = "#ff5a2a", BorderWidth = 2, BorderColor = "#ffffff" });
+                        s.Text(badge, tw + 8 - bw / 2 - W(badge, BadgeT) / 2, -8 + (20 - LH(BadgeT)) / 2, BadgeT);
+                    }
+                    return s;
+                });
+                list.Add(Piece("tab-" + k, tsvg, tw, 36, x, 62, 1, Shrink(_pressed == "tab-" + k, tw / 2, (36 + 3) / 2f), 12));
                 _hits.Add("tab-" + k, x, 62, tw, 36);
                 x += tw + 12;
             }
@@ -425,15 +443,19 @@ namespace SquishSquad.Screens
         {
             double t = _toastT.GetValue();
             float op = (float)Motion.Lerp(t, new[] { 0.0, 1, 2 }, new[] { 0.0, 1, 0 }), dy = (float)Motion.Lerp(t, new[] { 0.0, 1, 2 }, new[] { 12.0, 0, -6 });
-            var tt = T(Kit.Display, 14, "#8a3a0e");
-            float tw = W(_toast, tt), th = LH(tt);
-            float iw = tw + 32, ih = th + 16, ow = iw + 5, oh = ih + 5 + 4;
-            var s = new UiSvg(ow, oh);
-            s.Box(0, 0, ow, oh, new BoxStyle { Radius = 999, Background = "#8a3a0e" });
-            s.Box(2.5f, 2.5f, iw, ih, new BoxStyle { Radius = 999, Background = "#ffffff" });
-            s.Text(_toast, 2.5f + 16, 2.5f + 8, tt);
+            var (tsvg, ow, oh) = _kept.Get("toast", _toast, () =>
+            {
+                var tt = T(Kit.Display, 14, "#8a3a0e");
+                float tw = W(_toast, tt), th = LH(tt);
+                float iw = tw + 32, ih = th + 16, w0 = iw + 5, h0 = ih + 5 + 4;
+                var s = new UiSvg(w0, h0);
+                s.Box(0, 0, w0, h0, new BoxStyle { Radius = 999, Background = "#8a3a0e" });
+                s.Box(2.5f, 2.5f, iw, ih, new BoxStyle { Radius = 999, Background = "#ffffff" });
+                s.Text(_toast, 2.5f + 16, 2.5f + 8, tt);
+                return s;
+            });
             // (bottom: the window's height - 70, so its bottom edge is 70 dp from the top)
-            list.Add(Piece("toast", s, (W - ow) / 2, 70 - oh + dy, op, null, 4));
+            list.Add(Piece("toast", tsvg, ow, oh, (W - ow) / 2, 70 - oh + dy, op, null, 4));
         }
 
         // ---- Daily ----------------------------------------------------------------------------------------------------------
@@ -460,6 +482,12 @@ namespace SquishSquad.Screens
             float rw = W(right, rightT), rh = LH(rightT);
             float chipW = chip ? rw + 18 : rw, chipH = chip ? rh + 4 : rh;
             float total = (tag != null ? tagW + 10 : 0) + lw + 10 + chipW, x = (SW - total) / 2;
+            // (id, tagBg, rightT and chip are the same for a head; the rest is in the key)
+            list.Add(_kept.Piece(id, tag + "|" + title + "|" + right, () => PageHeadSvg(tag, tagBg, title, right, rightT, chip, tagT, tagW, tagH, lw, lh, rw, rh, chipW, chipH, total), x, y, 1, null, 8));
+        }
+
+        static UiSvg PageHeadSvg(string tag, string[] tagBg, string title, string right, TextStyle rightT, bool chip, TextStyle tagT, float tagW, float tagH, float lw, float lh, float rw, float rh, float chipW, float chipH, float total)
+        {
             var s = new UiSvg(total, 32);
             float cx = 0;
             if (tag != null)
@@ -472,7 +500,7 @@ namespace SquishSquad.Screens
             cx += lw + 10;
             if (chip) s.Box(cx, (32 - chipH) / 2, chipW, chipH, new BoxStyle { Radius = 999, Background = "rgba(107,68,38,0.55)" });
             s.Text(right, cx + (chip ? 9 : 0), (32 - rh) / 2, rightT);
-            list.Add(Piece(id, s, x, y, 1, null, 8));
+            return s;
         }
 
         void Daily(List<ScreenPiece> list)
@@ -505,20 +533,27 @@ namespace SquishSquad.Screens
 
         void Tile(List<ScreenPiece> list, string id, float x, float y, string title, string sub, string art, Loop bob)
         {
-            var s = new UiSvg(156, CARD_H);
-            Plaque(s, 0, 0, 156, CARD_H, "vel", 18, 3, 2, 4);
             var ys = Between(0, CARD_H, 10, 10, TILE_LETTER, NoteH(11), 112, 38);
-            var (lw, _) = LetteringSize(title, 17);
-            Lettering(s, title, "white", 17, (156 - lw) / 2, ys[0]);
-            TxtC(s, sub, 78, ys[1], Note(11));
-            list.Add(Piece("tile-" + id, s, x, y, 1, null, 8));
-            var a = new UiSvg(112, 112);
-            Contain(a, art, 0, 0, 112, 112);
-            list.Add(Piece("tile-art-" + id, a, x + 22, y + ys[2] + bob.PingPong(0, -6), 1, null, 0));
+            list.Add(_kept.Piece("tile-" + id, title + "|" + sub, () =>
+            {
+                var s = new UiSvg(156, CARD_H);
+                Plaque(s, 0, 0, 156, CARD_H, "vel", 18, 3, 2, 4);
+                var (lw, _) = LetteringSize(title, 17);
+                Lettering(s, title, "white", 17, (156 - lw) / 2, ys[0]);
+                TxtC(s, sub, 78, ys[1], Note(11));
+                return s;
+            }, x, y, 1, null, 8));
+            list.Add(_kept.Piece("tile-art-" + id, art, () =>
+            {
+                var a = new UiSvg(112, 112);
+                Contain(a, art, 0, 0, 112, 112);
+                return a;
+            }, x + 22, y + ys[2] + bob.PingPong(0, -6), 1, null, 0));
         }
 
         /// <summary>The royal Btn with a Lettering label (or `content` drawn into its face).</summary>
-        void GoldBtn(List<ScreenPiece> list, string id, string label, float x, float y, float w, float h, float size, bool glow, string variant = "gold", float opacity = 1, float radius = 14, Action<UiSvg> content = null)
+        /// <summary>`key`: what `content` draws with (its markup is kept while that, the label and the look stay the same).</summary>
+        void GoldBtn(List<ScreenPiece> list, string id, string label, float x, float y, float w, float h, float size, bool glow, string variant = "gold", float opacity = 1, float radius = 14, Action<UiSvg> content = null, string key = null)
         {
             // held: the button (its 3 dp lip in) and the glow round it shrink to 92 % about its middle
             bool down = _pressed == id && opacity >= 1;
@@ -528,27 +563,34 @@ namespace SquishSquad.Screens
                 var g = list[list.Count - 1];
                 g.Transform = g.Transform * Shrink(down, 10 + w / 2, 10 + (h + 3) / 2);
             }
-            var s = new UiSvg(w, h);
-            Plaque(s, 0, 0, w, h, variant, radius);
-            if (content != null) content(s);
-            else
+            list.Add(_kept.Piece("btn-" + id, $"{label}|{variant}|{w}|{h}|{size}|{radius}|{key}", () =>
             {
-                var (lw, lh) = LetteringSize(label, size);
-                Lettering(s, label, variant == "gold" ? "whiteB" : "white", size, (w - lw) / 2, (h - lh) / 2);
-            }
-            list.Add(Piece("btn-" + id, s, x, y, opacity, Shrink(down, w / 2, (h + 3) / 2), 8));
+                var s = new UiSvg(w, h);
+                Plaque(s, 0, 0, w, h, variant, radius);
+                if (content != null) content(s);
+                else
+                {
+                    var (lw, lh) = LetteringSize(label, size);
+                    Lettering(s, label, variant == "gold" ? "whiteB" : "white", size, (w - lw) / 2, (h - lh) / 2);
+                }
+                return s;
+            }, x, y, opacity, Shrink(down, w / 2, (h + 3) / 2), 8));
             if (opacity >= 1) _hits.Add(id, x, y, w, h);
         }
 
         /// <summary>A wood plaque with an InkText line (the countdowns, "Bought!"), centred on cx.</summary>
         void WaitPlaque(List<ScreenPiece> list, string id, string text, float size, float cx, float y)
         {
-            var it = Ink(size);
-            float w = W(text, it) + 24;
-            var s = new UiSvg(w, 34);
-            Plaque(s, 0, 0, w, 34, "vel", 14);
-            s.Text(text, 12, (34 - LH(it)) / 2, it);
-            list.Add(Piece(id, s, cx - w / 2, y, 1, null, 8));
+            var (svg, w, h) = _kept.Get(id, text + "|" + size, () =>
+            {
+                var it = Ink(size);
+                float w0 = W(text, it) + 24;
+                var s = new UiSvg(w0, 34);
+                Plaque(s, 0, 0, w0, 34, "vel", 14);
+                s.Text(text, 12, (34 - LH(it)) / 2, it);
+                return s;
+            });
+            list.Add(Piece(id, svg, w, h, cx - w / 2, y, 1, null, 8));
         }
 
         void Deal(List<ScreenPiece> list, string gk, bool done, float x, float y, DateTime now)
@@ -560,30 +602,36 @@ namespace SquishSquad.Screens
             var noteT = Note(11, "#ffffff");
             float topH = Math.Max(20, LH(timerT)), rowH = Math.Max(16, LH(noteT)), bh = done ? 34 : 38;
             var ys = Between(0, CARD_H, 9, 9, topH, 96, nh, rowH, bh);
-            var s = new UiSvg(200, CARD_H);
-            Plaque(s, 0, 0, 200, CARD_H, "vel", 18, 3, 2, 4);
             string timer = $"Ends in {ShopData.Hms(ShopData.UntilMidnight(now))}";
-            float chipW = W("DAILY DEAL", chipT) + 14, tw = chipW + 6 + W(timer, timerT), tx = (200 - tw) / 2;
-            float cy = ys[0] + (topH - 20) / 2;
-            Plaque(s, tx, cy, chipW, 20, "gold", 8);
-            s.Text("DAILY DEAL", tx + 7, cy + (20 - LH(chipT)) / 2, chipT);
-            s.Text(timer, tx + chipW + 6, ys[0] + (topH - LH(timerT)) / 2, timerT);
-            Lettering(s, name, "gold", 14, (200 - nw) / 2, ys[2]);
-            string line = $"+{Prof.Fmt(ShopData.DealCoins)} · {(ShopData.GROUP_LABEL.TryGetValue(gk, out var gl) ? gl : "")}";
-            float rw = 16 + 4 + W(line, noteT), rx = (200 - rw) / 2;
-            Contain(s, Coin(1), rx, ys[3] + (rowH - 16) / 2, 16, 16);
-            s.Text(line, rx + 20, ys[3] + (rowH - LH(noteT)) / 2, noteT);
-            list.Add(Piece("deal", s, x, y, 1, null, 8));
+            list.Add(_kept.Piece("deal", $"{gk}|{timer}|{done}|{ShopData.DealCoins}", () =>
+            {
+                var s = new UiSvg(200, CARD_H);
+                Plaque(s, 0, 0, 200, CARD_H, "vel", 18, 3, 2, 4);
+                float chipW = W("DAILY DEAL", chipT) + 14, tw = chipW + 6 + W(timer, timerT), tx = (200 - tw) / 2;
+                float cy = ys[0] + (topH - 20) / 2;
+                Plaque(s, tx, cy, chipW, 20, "gold", 8);
+                s.Text("DAILY DEAL", tx + 7, cy + (20 - LH(chipT)) / 2, chipT);
+                s.Text(timer, tx + chipW + 6, ys[0] + (topH - LH(timerT)) / 2, timerT);
+                Lettering(s, name, "gold", 14, (200 - nw) / 2, ys[2]);
+                string line = $"+{Prof.Fmt(ShopData.DealCoins)} · {(ShopData.GROUP_LABEL.TryGetValue(gk, out var gl) ? gl : "")}";
+                float rw = 16 + 4 + W(line, noteT), rx = (200 - rw) / 2;
+                Contain(s, Coin(1), rx, ys[3] + (rowH - 16) / 2, 16, 16);
+                s.Text(line, rx + 20, ys[3] + (rowH - LH(noteT)) / 2, noteT);
+                return s;
+            }, x, y, 1, null, 8));
             // the art and its -50% badge, bobbing
-            var a = new UiSvg(130, 96);
-            Contain(a, Chest(gk, "legendary-deal"), 0, 0, 130, 96);
-            var badgeT = T(Kit.Display, 13, "#a3001f");
-            float bw = W("-50%", badgeT) + 14 + 4, bhh = LH(badgeT) + 6 + 4;
-            a.Open($"transform=\"translate({F(130 + 6 - bw / 2)} {F(4 + bhh / 2)}) rotate(12) translate({F(-bw / 2)} {F(-bhh / 2)})\"");
-            a.Box(0, 0, bw, bhh, new BoxStyle { Radius = 10, Gradient = new[] { "#fff3b0", "#ffd83a", "#ffb000" }, BorderWidth = 2, BorderColor = INK });
-            a.Text("-50%", 9, 5, badgeT);
-            a.Close();
-            list.Add(Piece("deal-art", a, x + 35, y + ys[1] + _dealBob.PingPong(0, -7), 1, null, 24));
+            list.Add(_kept.Piece("deal-art", gk, () =>
+            {
+                var a = new UiSvg(130, 96);
+                Contain(a, Chest(gk, "legendary-deal"), 0, 0, 130, 96);
+                var badgeT = T(Kit.Display, 13, "#a3001f");
+                float bw = W("-50%", badgeT) + 14 + 4, bhh = LH(badgeT) + 6 + 4;
+                a.Open($"transform=\"translate({F(130 + 6 - bw / 2)} {F(4 + bhh / 2)}) rotate(12) translate({F(-bw / 2)} {F(-bhh / 2)})\"");
+                a.Box(0, 0, bw, bhh, new BoxStyle { Radius = 10, Gradient = new[] { "#fff3b0", "#ffd83a", "#ffb000" }, BorderWidth = 2, BorderColor = INK });
+                a.Text("-50%", 9, 5, badgeT);
+                a.Close();
+                return a;
+            }, x + 35, y + ys[1] + _dealBob.PingPong(0, -7), 1, null, 24));
             if (done) WaitPlaque(list, "deal-wait", "Bought! New deal tomorrow", 12, x + 100, y + ys[4]);
             else
                 GoldBtn(list, "deal", null, x + 12, y + ys[4], 176, 38, 0, true, "gold", 1, 14, b =>
@@ -596,7 +644,7 @@ namespace SquishSquad.Screens
                     x0 += W(was, wasT) + 2 + 5;
                     Contain(b, Gem(0), x0, 7, 24, 24);
                     Lettering(b, price, "whiteB", 19, x0 + 29, (38 - ph) / 2);
-                });
+                }, $"{ShopData.DealWas}|{ShopData.DealGems}");
         }
 
         // ---- Chests: a page per group ----------------------------------------------------------------------------------------
@@ -694,38 +742,47 @@ namespace SquishSquad.Screens
             var oddsT = Note(10);
             float bh = 38;
             var ys = Between(0, CARD_H, 8, 10, 112, nh, LH(oddsT), bh);
-            var s = new UiSvg(160, CARD_H);
-            Plaque(s, 0, 0, 160, CARD_H, "vel", 18, 3, 2, 4);
             // held, the window (the app's Pressable: its backdrop and gold border, the art and the chip over it) shrinks
             // to 92 % about its middle, as the buttons do
             bool held = _pressed == $"art:{gk}:{size}";
             float wcx = 8 + 144 / 2f, wcy = ys[0] + 112 / 2f;   // the window's middle (in the card)
-            if (held) s.Open(ShrinkAttr(wcx, wcy));
-            // the backdrop (cover, inside the gold border)
-            var clip = s.NewId("ct");
-            s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(10, ys[0] + 2, 140, 108, new[] { 10f, 10, 10, 10 })}\"/></clipPath>");
-            s.Open($"clip-path=\"url(#{clip})\"");
-            Cover(s, Backdrop(gk), 10, ys[0] + 2, 140, 108);
-            s.Close();
-            s.Box(8, ys[0], 144, 112, new BoxStyle { Radius = 12, BorderWidth = 2, BorderColor = "#ffd76a" });
-            if (held) s.Close();
-            Lettering(s, C.Name, "white", 13, (160 - nw) / 2, ys[1]);
-            string odds = Ellipsize(C.Odds, oddsT, 144);
-            TxtC(s, odds, 80, ys[2], oddsT);
-            list.Add(Piece($"card-{gk}-{size}", s, x, y, 1, null, 8));
+            list.Add(_kept.Piece($"card-{gk}-{size}", $"{held}|{C.Name}|{C.Odds}", () =>
+            {
+                var s = new UiSvg(160, CARD_H);
+                Plaque(s, 0, 0, 160, CARD_H, "vel", 18, 3, 2, 4);
+                if (held) s.Open(ShrinkAttr(wcx, wcy));
+                // the backdrop (cover, inside the gold border)
+                var clip = s.NewId("ct");
+                s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(10, ys[0] + 2, 140, 108, new[] { 10f, 10, 10, 10 })}\"/></clipPath>");
+                s.Open($"clip-path=\"url(#{clip})\"");
+                Cover(s, Backdrop(gk), 10, ys[0] + 2, 140, 108);
+                s.Close();
+                s.Box(8, ys[0], 144, 112, new BoxStyle { Radius = 12, BorderWidth = 2, BorderColor = "#ffd76a" });
+                if (held) s.Close();
+                Lettering(s, C.Name, "white", 13, (160 - nw) / 2, ys[1]);
+                string odds = Ellipsize(C.Odds, oddsT, 144);
+                TxtC(s, odds, 80, ys[2], oddsT);
+                return s;
+            }, x, y, 1, null, 8));
             _hits.Add($"art:{gk}:{size}", x + 8, y + ys[0], 144, 112);
             // the art, bobbing, and the size chip over it
-            var a = new UiSvg(116, 100);
-            Contain(a, Chest(gk, size + "-grow"), 0, 0, 116, 100);
             float bob = _bob[ti].PingPong(0, -7);
-            list.Add(Piece($"art-{gk}-{size}", a, x + 22, y + ys[0] + 6 + bob, 1, Shrink(held, wcx - 22, wcy - ys[0] - 6 - bob), 0));
-            var chipT = T(Black, 9, SIZE_INK[ti], 0.8f);
-            string chip = ShopData.SIZE_NAME[ti].ToUpperInvariant();
-            float cw = W(chip, chipT) + 14 + 2 * Bw(1.5f), ch = LH(chipT) + 4 + 2 * Bw(1.5f);
-            var cs = new UiSvg(cw, ch);
-            cs.Box(0, 0, cw, ch, new BoxStyle { Radius = 999, Gradient = SIZE_DOT[ti], GradientAngle = 135, BorderWidth = Bw(1.5f), BorderColor = "#ffffff" });
-            cs.Text(chip, 7 + Bw(1.5f), 2 + Bw(1.5f), chipT);
-            list.Add(Piece($"chip-{gk}-{size}", cs, x + 8 + 2 + 5, y + ys[0] + 2 + 5, 1, Shrink(held, wcx - (8 + 2 + 5), wcy - ys[0] - (2 + 5)), 2));
+            list.Add(_kept.Piece($"art-{gk}-{size}", "", () =>
+            {
+                var a = new UiSvg(116, 100);
+                Contain(a, Chest(gk, size + "-grow"), 0, 0, 116, 100);
+                return a;
+            }, x + 22, y + ys[0] + 6 + bob, 1, Shrink(held, wcx - 22, wcy - ys[0] - 6 - bob), 0));
+            list.Add(_kept.Piece($"chip-{gk}-{size}", "", () =>
+            {
+                var chipT = T(Black, 9, SIZE_INK[ti], 0.8f);
+                string chip = ShopData.SIZE_NAME[ti].ToUpperInvariant();
+                float cw = W(chip, chipT) + 14 + 2 * Bw(1.5f), ch = LH(chipT) + 4 + 2 * Bw(1.5f);
+                var cs = new UiSvg(cw, ch);
+                cs.Box(0, 0, cw, ch, new BoxStyle { Radius = 999, Gradient = SIZE_DOT[ti], GradientAngle = 135, BorderWidth = Bw(1.5f), BorderColor = "#ffffff" });
+                cs.Text(chip, 7 + Bw(1.5f), 2 + Bw(1.5f), chipT);
+                return cs;
+            }, x + 8 + 2 + 5, y + ys[0] + 2 + 5, 1, Shrink(held, wcx - (8 + 2 + 5), wcy - ys[0] - (2 + 5)), 2));
             // OPEN · price
             bool gems = C.T.Cur == "gems";
             string price = Prof.Fmt(C.T.Price);
@@ -737,7 +794,7 @@ namespace SquishSquad.Screens
                 Lettering(b, "OPEN", "whiteB", 15, x0, (38 - oh) / 2);
                 Contain(b, gems ? Gem(0) : Coin(0), x0 + ow + 5, 8, 22, 22);
                 Lettering(b, price, "whiteB", 15, x0 + ow + 32, (38 - ph) / 2);
-            });
+            }, price + "|" + gems);
         }
 
         void RainbowLine(List<ScreenPiece> list, string gk, float ox)
@@ -755,11 +812,15 @@ namespace SquishSquad.Screens
             var nt = Note(11);
             int left = Math.Max(0, rb.Need - rb.Have);
             string text = rb.Opened ? $"{rb.Reward.Name}, this group's Rainbow, is in your squad." : $"Unlock {left} more {(ShopData.GROUP_LABEL.TryGetValue(gk, out var gl) ? gl : "group")} {(left == 1 ? "pal" : "pals")} to earn the Rainbow chest with {rb.Reward.Name} inside · {rb.Have} / {rb.Need}";
-            float tw = 14 + 7 + W(text, nt);
-            var s = new UiSvg(tw, 26);
-            s.Box(0, 6, 14, 14, new BoxStyle { Radius = 7, Gradient = SIZE_DOT[4], GradientAngle = 90, BorderWidth = Bw(1.5f), BorderColor = "#ffffff" });
-            s.Text(text, 21, (26 - LH(nt)) / 2, nt);
-            list.Add(Piece("rb-" + gk, s, (SW - tw) / 2 + ox, y, 1, null, 4));
+            var (svg, tw, th) = _kept.Get("rb-" + gk, text, () =>
+            {
+                float w0 = 14 + 7 + W(text, nt);
+                var s = new UiSvg(w0, 26);
+                s.Box(0, 6, 14, 14, new BoxStyle { Radius = 7, Gradient = SIZE_DOT[4], GradientAngle = 90, BorderWidth = Bw(1.5f), BorderColor = "#ffffff" });
+                s.Text(text, 21, (26 - LH(nt)) / 2, nt);
+                return s;
+            });
+            list.Add(Piece("rb-" + gk, svg, tw, th, (SW - tw) / 2 + ox, y, 1, null, 4));
         }
     }
 }

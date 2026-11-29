@@ -517,6 +517,7 @@ namespace SquishSquad.Games.Squishdoku
         // =====================================================================================================================
         // ---- the HUD: the left column (the top bar, the glass), the right (the buddy on its glass) -------------------------
         readonly SdLayer _room, _cribLip, _cribFace, _glass, _barL, _barText, _right;
+        long _barQ = long.MinValue; double _barWq = double.NaN; string _barLabel; bool _barWarn;
         readonly SdBuddy _buddy;
         readonly Countdown _countdown = new Countdown();
         string _glassKey, _icon;
@@ -603,10 +604,13 @@ namespace SquishSquad.Games.Squishdoku
             double frac = _clk.Frac.GetValue();
             _warnPulse(_warn);
             double warn = _warnLoop?.Value ?? 0;
-            _barL.Set(SdArt.Bar(Math.Round(frac * 1900) / 1900, Math.Round(warn * 50) / 50), SdArt.BarW, SdArt.BarH, 2);
+            // (2026-11-29: its markup and the label's made only when they change: they were made every frame, then found
+            // unchanged)
+            long bq = SdArt.BarStep(frac); double wq = Math.Round(warn * 50);
+            if (bq != _barQ || wq != _barWq || _barL.Markup == null) { _barQ = bq; _barWq = wq; _barL.Set(SdArt.Bar(bq / SdArt.BarSteps(), wq / 50), SdArt.BarW, SdArt.BarH, 2); }
             var bar = Affine.Translate(BarX, BarY) * Fx.About(SdArt.BarW, SdArt.BarH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
             _barL.Transform = bar; o.Add(_barL);
-            _barText.Set(SdArt.BarText(_label, _warn), SdArt.BarW, SdArt.BarH, 2);
+            if (_label != _barLabel || _warn != _barWarn || _barText.Markup == null) { _barLabel = _label; _barWarn = _warn; _barText.Set(SdArt.BarText(_label, _warn), SdArt.BarW, SdArt.BarH, 2); }
             _barText.Transform = bar; o.Add(_barText);
             // the board (hidden while paused, and during the countdown until GO drops it in)
             bool hidden = Phase == "paused" || (Phase == "countdown" && Count != "GO!");

@@ -77,14 +77,31 @@ namespace SquishSquad.Screens
         static readonly TextStyle RankTime = T(Heavy, 11, "#ffe9a8");
         static readonly TextStyle TileLabel = T(Black, 9.5f, CREAM, 1);
 
+        // Everything here is made from the profile the view was made with: each piece's markup is made once (the first
+        // frame) and kept, and the stage-scaled markup too; only the back orb's press changes (2026-11-29: the whole
+        // screen was made again every frame, OPTIMIZATION.md)
+        List<ScreenPiece> _made;
+        readonly Dictionary<string, (string src, string svg)> _staged = new Dictionary<string, (string, string)>();
+
         public List<ScreenPiece> Pieces()
         {
-            var list = new List<ScreenPiece>();
-            list.Add(Piece("bg", PageBg(SW, SH), SW, SH, 0, 0, 1, null, 0));
-            Header(list, "Your Stats", null, _backDown);
-            Left(list);
-            Grid(list);
-            return Staged(list, K);
+            if (_made == null)
+            {
+                _made = new List<ScreenPiece>();
+                _made.Add(Piece("bg", PageBg(SW, SH), SW, SH, 0, 0, 1, null, 0));
+                Header(_made, "Your Stats", null, false);
+                Left(_made);
+                Grid(_made);
+            }
+            var list = new List<ScreenPiece>(_made.Count);
+            foreach (var p in _made)
+            {
+                var c = Copy(p);
+                // (held: the orb shrinks to 92 % about its middle, as the menu's Level crest does)
+                if (_backDown && p.Id == "orb-back") c.Transform = c.Transform * About(40, 40, Affine.ScaleBy(0.92, 0.92));
+                list.Add(c);
+            }
+            return Staged(list, K, _staged);
         }
 
         /// <summary>royal/parts.js PageHeader: the back orb, the gold title, a note.</summary>

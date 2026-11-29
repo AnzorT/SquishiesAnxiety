@@ -29,6 +29,9 @@ namespace SquishSquad.Games.Squishdoku
         public Action<Action> ShowAd = back => AdHook.Show(back);
         /// <summary>A Blitz board's puzzle (tests hand in the app's); null: the engine's.</summary>
         public Func<int, int, Puzzle> PuzzleSource;
+        /// <summary>(2026-11-29) The device pixels per dp the screen is shown at (the Unity host's; 0: the tests, drawn as one
+        /// picture): a layer drawn into its own texture is opaque to its edges when its size is on whole pixels.</summary>
+        public static float PxPerDp;
         /// <summary>HEAD START flipped (saved by the host: the profile's sdk.head).</summary>
         public Action<bool> OnHeadChanged;
 
@@ -341,12 +344,28 @@ namespace SquishSquad.Games.Squishdoku
         SdLayer Proxy(SdLayer src, Affine view, float op)
         {
             if (!_proxies.TryGetValue(src, out var p)) _proxies[src] = p = new SdLayer(src.Name);
-            if (src.Picture != null) p.SetPicture(src.Picture, src.W, src.H); else p.Set(src.Markup, src.W, src.H, src.Margin);
+            if (src.Picture != null) p.SetPicture(src.Picture, src.W, src.H);
+            else if (src.Solid != null) p.SetSolid(src.Solid, src.Markup, src.W, src.H);
+            else p.Set(src.Markup, src.W, src.H, src.Margin);
             p.Transform = view * src.Transform;
             p.Opacity = src.Opacity * op;
             p.Visible = src.Visible;
             p.Creature = src.Creature;
             return p;
+        }
+
+        bool Covers(SdLayer l)
+        {
+            var m = l.Transform;
+            return l.Name == "room" && l.Markup != null && l.Picture == null && l.Creature == null && l.Visible && l.Opacity >= 1 && l.Margin == 0
+                && m.A == 1 && m.B == 0 && m.C == 0 && m.D == 1 && m.E == 0 && m.F == 0 && l.W >= W && l.H >= H && WholePx(l.W) && WholePx(l.H);
+        }
+
+        static bool WholePx(float dp)
+        {
+            if (PxPerDp <= 0) return true;
+            float px = dp * PxPerDp;
+            return Math.Ceiling(px) - px < 0.01f;
         }
 
         /// <summary>Everything on screen now, bottom first (call after the Ticker's tick).</summary>
@@ -396,13 +415,17 @@ namespace SquishSquad.Games.Squishdoku
             }
             // the view, sliding in
             float content = _bonesUp ? (float)_reveal.GetValue() : 1;
+            int viewAt = -1;
             if (_ready)
             {
                 if (View == "hub" && _hub != null) _hub.Layers(rec, view, viewOp * content, o);
                 else if (View == "map" && _map != null) MapLayers(o, f => _map.Draw(f, view, viewOp * content));
-                else if (View == "play" && _level != null) foreach (var l in _level.Layers()) o.Add(Proxy(l, view, viewOp * content));
-                else if (View == "blitz" && _blitz != null) foreach (var l in _blitz.Layers()) o.Add(Proxy(l, view, viewOp * content));
+                else if (View == "play" && _level != null) { viewAt = o.Count; foreach (var l in _level.Layers()) o.Add(Proxy(l, view, viewOp * content)); }
+                else if (View == "blitz" && _blitz != null) { viewAt = o.Count; foreach (var l in _blitz.Layers()) o.Add(Proxy(l, view, viewOp * content)); }
             }
+            // (2026-11-29) the wood isn't drawn while a level's or a run's room covers the whole screen over it: in its place,
+            // fully opaque (the slide and the fade done)
+            _wood.Visible = !(viewAt >= 0 && viewAt < o.Count && Covers(o[viewAt]));
             if (_bonesUp)
             {
                 _bonesL.Set(BonesSvg(_bonesKind, full ? 0 : SdHub.Top), W, H, 0);

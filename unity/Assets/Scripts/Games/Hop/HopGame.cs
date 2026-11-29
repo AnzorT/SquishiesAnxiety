@@ -16,7 +16,7 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Hop
 {
-    public sealed class HopGame : MonoBehaviour
+    public sealed class HopGame : MonoBehaviour, SquishSquad.Games.Shared.ICoversScreen
     {
         public Action OnExit;
         /// <summary>The player's profile until Firebase (step 3): Preview.js's made-up player (owns Mittens).</summary>
@@ -69,6 +69,7 @@ namespace SquishSquad.Games.Hop
             SquishSquad.App.PerfLog.Add("hop: cast", lap); lap = SquishSquad.App.PerfLog.Mark();
             _anim = new Ticker(nowMs);
             HopLevel.PixelSnap = UiPiece.PxPerDp;
+            SquishSquad.Games.Squishdoku.SdArt.BarPx = UiPiece.PxPerDp;   // (2026-11-29: Blitz's clock bar redrawn a device pixel at a time)
             float w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp, h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
             _cardPieces = new CardPieces(transform, HopLevel.CardOrder);
             // (src/stack/roster.js castOf, which Hop uses: out (config/roster), no Heroes, no season-pass creature)
@@ -195,7 +196,8 @@ namespace SquishSquad.Games.Hop
                     e.piece ??= l.Markup != null || (l.Grid == null && l.Clip == null && l.TileW == 0) ? (Component)UiPiece.Create(transform, l.Name, l.Order) : HopMesh.Create(transform, l.Name, l.Order);
                     if (e.piece is UiPiece up)
                     {
-                        if (l.Markup != null) up.SetSvg(l.Markup, l.W, l.H, l.Margin);
+                        if (l.Solid != null) up.SetColor(l.Solid, l.W, l.H);   // (2026-11-29: one colour, a 1 x 1 texture)
+                        else if (l.Markup != null) up.SetSvg(l.Markup, l.W, l.H, l.Margin);
                         else up.SetPicture(Picture(l.Picture), l.W, l.H);
                     }
                     else ((HopMesh)e.piece).Set(l, Picture(l.Picture));
@@ -233,6 +235,24 @@ namespace SquishSquad.Games.Hop
             if (this == null || _stageView == null) return;
             _stageView.Draw(Affine.Identity, _stageOrder, _stageShown);
         }
+
+        /// <summary>(2026-11-29) The room's colour is up over the whole screen, opaque (the host's page under it isn't drawn
+        /// then).</summary>
+        public bool CoversScreen
+        {
+            get
+            {
+                var r = _level?.RoomColour;
+                if (r == null || r.Solid == null || !r.Visible || r.Opacity < 1 || r.W < _level.W || r.H < _level.H) return false;
+                var m = r.Transform;
+                if (m.A != 1 || m.B != 0 || m.C != 0 || m.D != 1 || m.E != 0 || m.F != 0) return false;
+                if (!ReferenceEquals(r.Solid, _solidSeen)) { _solidSeen = r.Solid; _solidOpaque = SquishSquad.Vector.Colors.TryParse(r.Solid, out var c) && c.A >= 1; }
+                if (!_solidOpaque) return false;
+                return _pieces.TryGetValue(r, out var e) && e.piece is UiPiece p && p != null && p.Visible && e.version == r.Version;
+            }
+        }
+
+        string _solidSeen; bool _solidOpaque;
 
         static bool Fits(Component c, HopLayer l) => c is UiPiece ? l.Markup != null || (l.Grid == null && l.Clip == null && l.TileW == 0) : l.Markup == null && (l.Grid != null || l.Clip != null || l.TileW > 0);
 

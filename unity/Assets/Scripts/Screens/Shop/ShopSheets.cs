@@ -63,7 +63,7 @@ namespace SquishSquad.Screens
         {
             if (_sheet == null) return;
             double up = _up.GetValue();
-            list.Add(Piece("scrim", new UiSvg(SW, SH).Box(0, 0, SW, SH, new BoxStyle { Background = "rgba(30,0,60,0.55)" }), 0, 0, 1, null, 0));
+            list.Add(_kept.Piece("scrim", "", () => new UiSvg(SW, SH).Box(0, 0, SW, SH, new BoxStyle { Background = "rgba(30,0,60,0.55)" }), 0, 0, 1, null, 0));
             _hits.Add("scrim", 0, 0, SW, SH);
             bool wide = _sheet.Type == "gchest";
             float pw = wide ? 700 : 540, maxH = wide ? 352 : 340, vw = pw - 36;
@@ -74,9 +74,12 @@ namespace SquishSquad.Screens
             var m = Affine.Translate(px, py) * About(pw, ph, Affine.ScaleBy(0.92 + 0.08 * up, 0.92 + 0.08 * up));
             // (the panel, its content and the orb fade as one: an Animated.View's opacity is the group's)
             var group = new List<ScreenPiece>();
-            var s = new UiSvg(pw, ph);
-            Plaque(s, 0, 0, pw, ph, "pearl", 24, 3.5f, 2, 4);
-            group.Add(Piece("sheet", s, 0, 0, 1, m, 10));
+            group.Add(_kept.Piece("sheet", $"{pw}|{ph}", () =>
+            {
+                var s = new UiSvg(pw, ph);
+                Plaque(s, 0, 0, pw, ph, "pearl", 24, 3.5f, 2, 4);
+                return s;
+            }, 0, 0, 1, m, 10));
             // the content, clipped to the scroll view and scrolled
             if (_sheetSvg == null)
             {

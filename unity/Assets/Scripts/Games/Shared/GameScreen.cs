@@ -111,6 +111,9 @@ namespace SquishSquad.Games.Shared
         Frame _back, _help, _titleBox, _plaque, _title, _sub, _pill, _pillText;
         float _headerH;
         string _headerFor;
+        // (2026-11-29) what the header was laid out for, and its pieces' keys: compared as they are, not joined into a key
+        // text twice a frame
+        bool _hTitled; string _hTitle, _hSub, _hStars, _titleKey, _pillKey;
 
         bool Playing => Sw.View == "game";
         bool Titled => Sw.View == "map" || !Def.HasHub;
@@ -118,9 +121,12 @@ namespace SquishSquad.Games.Shared
         /// <summary>The header laid out for the view (StackScreen.js styles.header).</summary>
         float LayoutHeader()
         {
-            string key = Titled + "|" + Def.Title + "|" + Def.Sub + "|" + Def.Stars;
-            if (key == _headerFor) return _headerH;
-            _headerFor = key;
+            bool titled = Titled;
+            string t = Def.Title, su = Def.Sub, st = Def.Stars;
+            if (_headerFor != null && titled == _hTitled && t == _hTitle && su == _hSub && st == _hStars) return _headerH;
+            _headerFor = "laid out";
+            _hTitled = titled; _hTitle = t; _hSub = su; _hStars = st;
+            _titleKey = t + "|" + su; _pillKey = "★ " + st;
             var root = new FlexNode("header").Row().AlignItems(YGAlign.Center).Gap(10).PadH(14).Padding(YGEdge.Top, 6).Padding(YGEdge.Bottom, 2);
             var back = root.Add(new FlexNode("back").Size(40, 40));
             FlexNode box = null, plaque = null, title = null, sub = null, help = null, pill = null, pillText = null;
@@ -328,7 +334,7 @@ namespace SquishSquad.Games.Shared
             back.Transform = Affine.Translate(_back.X, _back.Y) * Fx.Pressed(40, 40, _backDown ? 1 : 0);
             if (!Titled) return;
             var tl = Frame.L("header title");
-            string key = Def.Title + "|" + Def.Sub;
+            string key = _titleKey;
             var b = _titleBox;
             tl.Set(key, () =>
             {
@@ -347,7 +353,7 @@ namespace SquishSquad.Games.Shared
             }
             var pl = Frame.L("header pill");
             var p = _pill; var pt = _pillText;
-            pl.Set("★ " + Def.Stars, () =>
+            pl.Set(_pillKey, () =>
             {
                 var s = new UiSvg(p.W, p.H);
                 s.Box(0, 0, p.W, p.H, new BoxStyle { Background = "#ffffff", Radius = 999, BorderWidth = FlexNode.Bw(2.5f), BorderColor = "#ffd23a" });

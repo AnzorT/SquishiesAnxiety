@@ -27,7 +27,12 @@ namespace SquishSquad.House.View
 
         /// <summary>The part of the frame (x, y, w, h frame px) the room texture covers: the frame at camK 0.85 (with its
         /// margins past the 852 x 393 room on a taller or wider screen: HouseFrame.MX / MY).</summary>
-        public static double[] View => Region(0.85);
+        public static double[] View
+        {
+            // (2026-11-29) kept while the frame's margins stay: it was made again on every read, several a frame
+            get { if (_view == null || _viewMx != HouseFrame.MX || _viewMy != HouseFrame.MY) { _viewMx = HouseFrame.MX; _viewMy = HouseFrame.MY; _view = Region(0.85); } return _view; }
+        }
+        static double[] _view; static double _viewMx, _viewMy;
         static double[] Region(double k)
         {
             var a = HouseCamera.ToBox(-HouseFrame.MX, -HouseFrame.MY, k); var b = HouseCamera.ToBox(852 + HouseFrame.MX, 393 + HouseFrame.MY, k);
@@ -64,7 +69,9 @@ namespace SquishSquad.House.View
         public sealed class Piece { public Mesh Quad; public double[] Region, Box; public double Z; public int Index, Toy; public string Kind, Id; public MeshRenderer Renderer; public double Bx, By, Rot, Sx = 1, Sy = 1; public double Dx, Dy;
             /// <summary>With Lift: Rot turns it about the point Lift px over its bottom centre (a rolling toy's spin), and
             /// Sx scales it about its bottom centre after (the page's outer scale about 50 % 100 %).</summary>
-            public double Lift; }
+            public double Lift;
+            /// <summary>What its quad was last placed with (SetCamera skips it while they're the same).</summary>
+            internal readonly double[] Placed = new double[8]; internal bool IsPlaced; }
         /// <summary>The squad (stage 4-5): the pieces' states its pictures show (rStOf, vars), front parts, drawing data.</summary>
         public HouseCreatures Sim;
         public readonly List<Piece> Pieces = new List<Piece>();
@@ -119,12 +126,21 @@ namespace SquishSquad.House.View
             // (the night is the frame's: inset 0, a gradient over the whole frame, so stretched to it)
             if (L.Night != null)
             {
-                var nq = Quad("night", Render(L.Night, new double[] { 0, 0, 852, 393 }, k), 852 * k, 393 * k, 30000);
+                // (2026-11-29) a night of one colour (every room's but one with a nightstand, whose light is a gradient): the
+                // same rect drawn 4 x 4, not a whole-frame 4x target and a ~10 MB texture for one colour; its fill and opacity
+                // as written, so the renderer makes the same colour, and the quad stretches it over the frame as before
+                var solid = NightSolid.Match(L.Night);
+                var nq = solid.Success
+                    ? Quad("night", Render("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\"><g transform=\"translate(0 0)\"><rect x=\"0\" y=\"0\" width=\"4\" height=\"4\" " + solid.Groups[1].Value + "/></g></svg>", new double[] { 0, 0, 4, 4 }, 1), 852 * k, 393 * k, 30000)
+                    : Quad("night", Render(L.Night, new double[] { 0, 0, 852, 393 }, k), 852 * k, 393 * k, 30000);
                 float x0 = (float)(-HouseFrame.MX * k), y0 = (float)(HouseFrame.MY * k), x1 = (float)((852 + HouseFrame.MX) * k), y1 = (float)(-(393 + HouseFrame.MY) * k);
                 nq.SetVertices(new[] { new Vector3(x0, y0, 0), new Vector3(x1, y0, 0), new Vector3(x1, y1, 0), new Vector3(x0, y1, 0) }); nq.RecalculateBounds();
             }
             DropUnused();
         }
+
+        // a night of one colour as RoomCompose writes it (a rect over the frame, a plain fill and its opacity)
+        static readonly System.Text.RegularExpressions.Regex NightSolid = new System.Text.RegularExpressions.Regex("^<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 852 393\"><g transform=\"translate\\(0 0\\)\"><rect x=\"0\" y=\"0\" width=\"852\" height=\"393\" (fill=\"(?!url)[^\"]*\"(?: fill-opacity=\"[^\"]*\")?)/></g></svg>$");
 
         // PerfLab roomdump=1: a room's base layer markup into the app's files folder (adb pull it to look at its cost offline)
         static void Dump(string name, string svg)
@@ -373,24 +389,36 @@ namespace SquishSquad.House.View
         {
             CamK = k;
             if (_quad == null) return;
+            // (2026-11-29) only what moved is placed again: it ran every frame (30-60 mesh uploads) though the camera moves
+            // for 450 ms after a room change and a piece only while it bobs, bounces or rolls. All is placed again when
+            // the camera, the scale or the frame's margins change, or the room's quad is new; a piece when its own moves do
+            bool all = _quad != _placedQuad || !Bits(k, _placedK) || _k != _placedScale || !Bits(HouseFrame.MX, _placedMx) || !Bits(HouseFrame.MY, _placedMy);
+            if (all) { _placedQuad = _quad; _placedK = k; _placedScale = _k; _placedMx = HouseFrame.MX; _placedMy = HouseFrame.MY; }
+            var vw = View;
             // a frame corner -> the box at k -> the same point of the unzoomed frame (the texture's) -> its uv
             Vector2 Uv(double fx, double fy)
             {
                 var b = HouseCamera.ToBox(fx, fy, k);
                 double gx = b.x, gy = b.y + HouseFrame.BoxTop;
-                return new Vector2((float)((gx - View[0]) / View[2]), (float)(1 - (gy - View[1]) / View[3]));
+                return new Vector2((float)((gx - vw[0]) / vw[2]), (float)(1 - (gy - vw[1]) / vw[3]));
             }
             // (the whole frame: the room's picture reaches past the 852 x 393 room, more floor and ceiling show)
             double fx0 = -HouseFrame.MX, fy0 = -HouseFrame.MY, fx1 = 852 + HouseFrame.MX, fy1 = 393 + HouseFrame.MY;
             Vector3 F(double fx, double fy) => new Vector3((float)(fx * _k), (float)(-fy * _k), 0);
-            _quad.SetVertices(new[] { F(fx0, fy0), F(fx1, fy0), F(fx1, fy1), F(fx0, fy1) }); _quad.RecalculateBounds();
-            _quad.SetUVs(0, new[] { Uv(fx0, fy0), Uv(fx1, fy0), Uv(fx1, fy1), Uv(fx0, fy1) });
+            if (all)
+            {
+                _quad.SetVertices(new[] { F(fx0, fy0), F(fx1, fy0), F(fx1, fy1), F(fx0, fy1) }); _quad.RecalculateBounds();
+                _quad.SetUVs(0, new[] { Uv(fx0, fy0), Uv(fx1, fy0), Uv(fx1, fy1), Uv(fx0, fy1) });
+            }
             // a piece's quad: its corners (frame px at camK 1) scaled by k about (426, 393), the box's (426, 343)
             Vector3 V(double gx, double gy) { double fx = 426 + k * (gx - 426), fy = 393 + k * (gy - 393); return new Vector3((float)(fx * _k), (float)(-fy * _k), 0); }
-            foreach (var d in _disco) { var r = d.Region; d.Quad.SetVertices(new[] { V(r[0], r[1]), V(r[0] + r[2], r[1]), V(r[0] + r[2], r[1] + r[3]), V(r[0], r[1] + r[3]) }); d.Quad.RecalculateBounds(); }
+            foreach (var d in _disco) { if (!all && d.Placed) continue; d.Placed = true; var r = d.Region; d.Quad.SetVertices(new[] { V(r[0], r[1]), V(r[0] + r[2], r[1]), V(r[0] + r[2], r[1] + r[3]), V(r[0], r[1] + r[3]) }); d.Quad.RecalculateBounds(); }
             foreach (var p in Pieces)
             {
                 if (p.Quad == null) continue;
+                var pl = p.Placed;
+                if (!all && p.IsPlaced && Bits(pl[0], p.Dx) && Bits(pl[1], p.Dy) && Bits(pl[2], p.Rot) && Bits(pl[3], p.Sx) && Bits(pl[4], p.Sy) && Bits(pl[5], p.Bx) && Bits(pl[6], p.By) && Bits(pl[7], p.Lift)) continue;
+                p.IsPlaced = true; pl[0] = p.Dx; pl[1] = p.Dy; pl[2] = p.Rot; pl[3] = p.Sx; pl[4] = p.Sy; pl[5] = p.Bx; pl[6] = p.By; pl[7] = p.Lift;
                 double x = p.Region[0] + p.Dx, y = p.Region[1] + p.Dy, w = p.Region[2], h = p.Region[3];
                 if (p.Lift != 0)
                 {
@@ -412,6 +440,8 @@ namespace SquishSquad.House.View
                 p.Quad.RecalculateBounds();
             }
         }
+        Mesh _placedQuad; double _placedK, _placedMx, _placedMy; float _placedScale;
+        static bool Bits(double a, double b) => BitConverter.DoubleToInt64Bits(a) == BitConverter.DoubleToInt64Bits(b);
 
         // ---- the light-up dance floors (app/menu.js SquishDisco, patches.mjs rt.flatFx, 2026-11-21) ----
         // Over the floor, a copy of the room's picture where the floor is (the room's SVG with the plane's tile at moment
@@ -419,7 +449,7 @@ namespace SquishSquad.House.View
         // 1..3, shown during its slot of the loop (D / 4 s each, no fade: step-end); moment 0 is the room's own. Made one a
         // frame once the room is drawn (each plane's picture takes a moment); the time stands still while the house does
         // (sq-hfz: under the Catalog, the map).
-        sealed class Disco { public Mesh Quad; public MeshRenderer R; public double[] Region; public int K; }
+        sealed class Disco { public Mesh Quad; public MeshRenderer R; public double[] Region; public int K; public bool Placed; }
         readonly List<Disco> _disco = new List<Disco>();
         string _discoSvg, _discoHref; double[] _discoRegion; int _discoNext; double _discoMs, _discoLoop;
         static bool _discoRead;
@@ -469,6 +499,15 @@ namespace SquishSquad.House.View
             _texNow.Clear();
         }
 
-        void OnDestroy() { Clear(); DropUnused(); _patterns.Dispose(); }
+        void OnDestroy()
+        {
+            Clear(); DropUnused(); _patterns.Dispose();
+            // (2026-11-29) the dance floors' pictures and their tiles' pyramids go with the house (static: they stayed for the
+            // session, float textures of a few MB each); opening the house again makes the ones it needs
+            foreach (var t in _flats.Values) if (t != null) { if (t is RenderTexture rt) rt.Release(); Destroy(t); }
+            _flats.Clear(); DropFlatTiles();
+            if (_flatMat != null) Destroy(_flatMat); _flatMat = null;
+            if (_flatNone != null) Destroy(_flatNone); _flatNone = null;
+        }
     }
 }

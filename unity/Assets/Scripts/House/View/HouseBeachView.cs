@@ -30,7 +30,7 @@ namespace SquishSquad.House.View
         const float AnimRes = 0.6f;
         const int Order = 11;   // (over the room's base, under the pieces)
 
-        sealed class Run { public bool Anim; public readonly List<Smil.Node> Nodes = new List<Smil.Node>(); public Mesh Mesh; public RenderTexture Tex; public Material Mat; public double Next; public GameObject Go; }
+        sealed class Run { public bool Anim; public readonly List<Smil.Node> Nodes = new List<Smil.Node>(); public Mesh Mesh; public RenderTexture Tex; public Material Mat; public double Next; public GameObject Go; public double PlacedK = double.NaN; public double[] PlacedView; }
         sealed class Prop { public string Id, Kind; public JObj Shell; public double L, T, W, H, Z; public UiPiece P; }
 
         public HouseBeachView(HouseRoomView room, HouseCreatures sim, float screenK) { _room = room; _sim = sim; _k = screenK; }
@@ -105,21 +105,26 @@ namespace SquishSquad.House.View
                 var mr = r.Go.AddComponent<MeshRenderer>(); r.Mat = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { mainTexture = r.Tex }; _made.Add(r.Mat);
                 mr.sharedMaterial = r.Mat; mr.sortingOrder = Order + _runs.IndexOf(r);
             }
-            var msaa = RenderTexture.GetTemporary(new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4 });
             var root = SvgMarkup.Parse(sb.ToString());
             PatternExpand.Expand(root);
             var scene = SvgScene.Compile(root, tw, th, Affine.Identity, null);
-            using (var vr = new VectorRenderer()) vr.Render(scene, msaa);
-            Graphics.Blit(msaa, r.Tex);
-            RenderTexture.ReleaseTemporary(msaa);
+            // (2026-11-29) RenderBaked: the same 4x scratch target resolved into the layer, but memoryless when the scene is
+            // one pass (its samples and depth stay in the Mali's tile memory, not ~32 bytes a px of RAM 12 times a second),
+            // and one renderer kept for the beach's layers, not a new one (its lists, materials, meshes) for every draw
+            _vr ??= new VectorRenderer();
+            _vr.RenderBaked(scene, r.Tex, 4);
         }
+        VectorRenderer _vr;
         static string F(double v) => HouseGeo.N(Math.Round(v * 1000) / 1000);
 
         // a layer's quad: its corners (g space at camK 1) scaled by k about (426, 393) as the room's pieces
         void Place(Run r, double k)
         {
             if (r.Mesh == null) return;
-            var v = View; Vector3 V(double gx, double gy) { double fx = 426 + k * (gx - 426), fy = 393 + k * (gy - 393); return new Vector3((float)(fx * _k), (float)(-fy * _k), 0); }
+            // ((2026-11-29) placed again only when the camera or the frame moved: the camera stands still but for a room change)
+            var v = View; if (r.PlacedView == v && BitConverter.DoubleToInt64Bits(r.PlacedK) == BitConverter.DoubleToInt64Bits(k)) return;
+            r.PlacedView = v; r.PlacedK = k;
+            Vector3 V(double gx, double gy) { double fx = 426 + k * (gx - 426), fy = 393 + k * (gy - 393); return new Vector3((float)(fx * _k), (float)(-fy * _k), 0); }
             r.Mesh.SetVertices(new[] { V(v[0], v[1]), V(v[0] + v[2], v[1]), V(v[0] + v[2], v[1] + v[3]), V(v[0], v[1] + v[3]) });
             r.Mesh.RecalculateBounds();
         }
@@ -178,6 +183,7 @@ namespace SquishSquad.House.View
         public void Clear()
         {
             _key = null; _runs.Clear();
+            _vr?.Dispose(); _vr = null;
             foreach (var p in _props) if (p.P != null) Object.Destroy(p.P.gameObject); _props.Clear();
             foreach (var o in _made) if (o != null) { if (o is RenderTexture rt) rt.Release(); Object.Destroy(o); }
             _made.Clear();

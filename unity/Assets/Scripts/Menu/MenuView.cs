@@ -272,7 +272,8 @@ namespace SquishSquad.Menu
 
         void TickTrip(float ms)
         {
-            if (_vignette != null) { var c = _vignette.color; c.a = VignetteAt(ms); _vignette.color = c; }
+            // (the vignette faded right out in the park isn't drawn either, as SetAlpha; 2026-11-29)
+            if (_vignette != null) { var c = _vignette.color; float va = VignetteAt(ms); if (c.a != va) { c.a = va; _vignette.color = c; _vignette.forceRenderingOff = va <= 0; } }
             float a = CurrentFade(ms);
             foreach (var p in _pieces) if (p.Data.id != "creature") p.SetAlpha(a);
             _hudAlpha = a;
@@ -482,6 +483,10 @@ namespace SquishSquad.Menu
             if (_root != null) Kill(_root.gameObject);
             foreach (var o in _made) Kill(o);
             _made.Clear();
+            _doorVr?.Dispose();
+            _doorVr = null;
+            _hhVr?.Dispose();
+            _hhVr = null;
             foreach (var t in _textures) if (t != null) Resources.UnloadAsset(t);
             _textures.Clear();
         }
@@ -534,12 +539,17 @@ namespace SquishSquad.Menu
                 _art.transform.localScale = new Vector3(k, k, 1f);
             }
 
-            // the HUD's fade (menu.js x.fade): every picture of the piece at this opacity
+            // the HUD's fade (menu.js x.fade): every picture of the piece at this opacity; faded right out, not drawn at
+            // all (Unity draws a sprite at alpha 0: the park's nine HUD pictures, ~22 % of the screen blended every frame),
+            // and only set when it changes (TickTrip sets it every frame; 2026-11-29)
+            float _alpha = float.NaN;
             public void SetAlpha(float a)
             {
+                if (a == _alpha) return;
+                _alpha = a;
                 var c = new Color(1, 1, 1, a);
-                if (_art != null) _art.color = c;
-                if (_fl != null) _fl.color = c;
+                if (_art != null) { _art.color = c; _art.forceRenderingOff = a <= 0; }
+                if (_fl != null) { _fl.color = c; _fl.forceRenderingOff = a <= 0; }
             }
 
             public PieceView(MenuView v, MenuLayout.Piece p, int order)

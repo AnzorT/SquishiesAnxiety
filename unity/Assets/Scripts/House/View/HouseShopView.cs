@@ -171,13 +171,20 @@ namespace SquishSquad.House.View
         /// <summary>Released or cancelled (a drag): nothing is held.</summary>
         public void PressUp() { _held = null; _heldOn = false; }
 
+        (List<ShopCard> cards, int pi, int np, List<(string id, string label, bool on, bool any)> cats, string tierTxt, bool open, string prevC, string nextC) _rc;
+        bool _rcOk; int _rcBumps, _rcPg, _rcLv; string _rcRm, _rcCt;
         public void Update(double now)
         {
             _used.Clear(); _hits.Clear();
-            if (!_sim.Shop) { foreach (var p in _p.Values) p.Visible = false; _wasOn = false; return; }
+            if (!_sim.Shop) { foreach (var p in _p.Values) p.Visible = false; _wasOn = false; _rcOk = false; return; }
             // (the frame the Catalog opens draws no card: the book shows at once; the cards follow, one a frame)
             _now = now; _cardDrawn = !_wasOn; _wasOn = true;
-            var S = _sim.S; var v = _sim.Rc(); string rm = _sim.CRm ?? "LIV";
+            // (2026-11-29) the cards' model (the room's rows found, sorted, each card's texts) made again only after a change
+            // (Bump: a buy, a category, a page) or for another room, category, page or level, not every frame
+            var S = _sim.S; string rm = _sim.CRm ?? "LIV";
+            if (!_rcOk || _rcBumps != _sim.Bumps || _rcRm != _sim.CRm || _rcCt != _sim.CCt || _rcPg != _sim.CPg || _rcLv != S.Level)
+            { _rc = _sim.Rc(); _rcOk = true; _rcBumps = _sim.Bumps; _rcRm = _sim.CRm; _rcCt = _sim.CCt; _rcPg = _sim.CPg; _rcLv = S.Level; }
+            var v = _rc;
             Dim("dim", "rgba(40,22,10,0.55)", O);   // (its dimmed backdrop fills the frame: patches.mjs)
             var bk = R("book"); Fixed("book", bk[0], bk[1], O + 1);
             string lk = v.open ? "" : "-lock";

@@ -82,7 +82,9 @@ namespace SquishSquad.House
                 else if (role == "spk") { th.HasSpk = true; th.Spk.Add(it.Str("id")); }
             }
             th.Synced = th.HasScreen && th.HasPlayer && th.HasSpk && th.ScM != null; th.Edit = Edit;
-            th.Crew = Vis.FindAll(c => c.SeatItem != null && !c.Moving).Count; int need = Math.Min(4, Vis.Count);
+            // ((2026-11-29) counted, not a new list a frame: this runs every frame in the living room and the movie room)
+            int crew = 0; foreach (var c in Vis) if (c.SeatItem != null && !c.Moving) crew++;
+            th.Crew = crew; int need = Math.Min(4, Vis.Count);
             th.Ready = th.Synced && ((need > 0 && th.Crew >= need) || Show != null);
             return th;
         }

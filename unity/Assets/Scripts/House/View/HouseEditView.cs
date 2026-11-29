@@ -165,7 +165,7 @@ namespace SquishSquad.House.View
         }
 
         // ---- per frame ----
-        Tb _tb;
+        Tb _tb; int _tbBumps; string _tbSel, _tbRoom;
         double _tbTop;     // the toolbar box's top (frame px) now
         public void Update(double now)
         {
@@ -173,7 +173,9 @@ namespace SquishSquad.House.View
             var S = _sim.S; string cur = S.Cur;
             if (!_sim.Edit) { Hide(); return; }
             bool open = _sim.ROpen != false;
-            _tb = Toolbar();
+            // ((2026-11-29) the toolbar's layout worked out again only after a change (Bump: a turn, a size, the light) or
+            // for another selection or room, not every frame while Renovate is open)
+            if (_tb == null || _tbBumps != _sim.Bumps || _tbSel != _sim.ESel || _tbRoom != cur) { _tb = Toolbar(); _tbBumps = _sim.Bumps; _tbSel = _sim.ESel; _tbRoom = cur; }
             bool tOpen = _tb.On && _sim.ROpen == false && _sim.TbC != _sim.ESel;
             double tbShift = tOpen ? Math.Max(0, Math.Min(330, 14 + _tb.W + 12 - 356)) : 0;
             _rvTy.Set(open ? 0 : 134, now); _rvTab.Set(_tb.On ? tbShift : 0, now); _rvRot.Set(open ? 180 : 0, now);
@@ -207,14 +209,22 @@ namespace SquishSquad.House.View
 
         // ---- the tray: cards 78 x 72, gap 9, from 10 px in, 8 px down; scrolled; clipped to the well ----
         List<(string id, string name, string n, bool hasN, bool on, bool isPiece)> _tray;
+        int _trayBumps; string _trayRoom, _trayTab, _trayKey;
         void DrawTray(double wx, double wy, double ww, double wh)
         {
-            _tray = _sim.Tray();
+            // (2026-11-29) the tray's cards (the owned pieces counted against the rooms', sorted) and their part of the key
+            // made again only after a change (Bump: a piece out or away, a surface up, a tab) or in another room or tab,
+            // not every frame while Renovate is open
+            string tabNow = _sim.CurTab();
+            if (_tray == null || _trayBumps != _sim.Bumps || _trayRoom != _sim.S.Cur || _trayTab != tabNow)
+            {
+                _tray = _sim.Tray(); _trayBumps = _sim.Bumps; _trayRoom = _sim.S.Cur; _trayTab = tabNow;
+                var sb = new StringBuilder(); foreach (var c in _tray) sb.Append(c.id).Append(c.n).Append(c.on).Append('|'); _trayKey = sb.ToString();
+            }
             _scrollMax = Math.Max(0, 10 + _tray.Count * 87 - 9 + 10 - ww);
             _scroll = Math.Max(0, Math.Min(_scrollMax, _scroll));
-            var sb = new StringBuilder(); foreach (var c in _tray) sb.Append(c.id).Append(c.n).Append(c.on).Append('|');
             string held = _held != null && _held.StartsWith("card:") ? _held.Substring(5) : null;   // (the held card is drawn shrunk)
-            string key = sb + "@" + Math.Round(_scroll) + "#" + _sim.CurTab() + "^" + held;
+            string key = _trayKey + "@" + Math.Round(_scroll) + "#" + tabNow + "^" + held;
             Drawn("tray", key, () =>
             {
                 var s = new UiSvg((float)ww, (float)wh);
@@ -367,8 +377,9 @@ namespace SquishSquad.House.View
         public void SetCamera(double k) => _camK = k;
         void DrawLightHandle()
         {
+            if (_sim.ESel != "__light") return;   // ((2026-11-29) asked first: the handle was worked out every frame for nothing)
             var lh = new RoomModel(_sim.S).LightHandle(_sim.S.Cur, _sim.Edit);
-            if (!lh.on || _sim.ESel != "__light") return;
+            if (!lh.on) return;
             double w = lh.w, hh = lh.h;
             var p = Drawn("lh", N(w) + "|" + N(hh), () => { var s = new UiSvg((float)w, (float)hh); s.Box(0, 0, (float)w, (float)hh, new BoxStyle { Radius = 24, BorderWidth = 2.5f, BorderColor = "#fffaf1", Dashed = true }); return s; }, 0, 0, 2000 + 880 * 4);
             var f = HouseCamera.ToFrame(lh.x - w / 2, -6, _camK);

@@ -72,6 +72,9 @@ namespace SquishSquad.Games.Shared
             return l;
         }
 
+        /// <summary>(2026-11-29) Whether `l` is still this frame's layer of its name (not forgotten by Drop).</summary>
+        public bool Has(ScreenLayer l) => l != null && _all.TryGetValue(l.Name, out var x) && x == l;
+
         /// <summary>Forgets the layers whose names start with `prefix` (a view that went).</summary>
         public void Drop(string prefix)
         {

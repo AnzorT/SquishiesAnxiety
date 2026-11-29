@@ -24,6 +24,13 @@ namespace SquishSquad.House.View
             public UiPiece Still, Floor, Tag, Say, Board, Rod, Ring;
             public string TagFor, SayFor;
             public float K0, StillW, StillH;
+            // (2026-11-29) kept, not looked up or built again every frame: the rig's renderer, the tag's and bubble's
+            // sizes by their text, the floor's picture by the selection, what was last sent to the rig
+            public MeshRenderer RigMr;
+            public string TagText, SayText; public float TagW, SayW;
+            public int FloorSel = -1;
+            public int FidgetsSent = -1;
+            public readonly Dictionary<string, double> ExtSent = new Dictionary<string, double>(); public bool ExtAny;
         }
 
         const string RingSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"76\" height=\"16\" viewBox=\"0 0 76 16\"><defs><radialGradient id=\"bw\"><stop offset=\"0\" stop-color=\"rgb(150,225,245)\" stop-opacity=\"0.6\"/><stop offset=\"1\" stop-color=\"rgb(150,225,245)\" stop-opacity=\"0.12\"/></radialGradient></defs><ellipse cx=\"38\" cy=\"8\" rx=\"36.75\" ry=\"6.75\" fill=\"url(#bw)\" stroke=\"rgba(255,255,255,0.9)\" stroke-width=\"2.5\"/></svg>";
@@ -82,6 +89,7 @@ namespace SquishSquad.House.View
             if (rig != null)
             {
                 o.Rig = CreatureView.Create(o.Root.transform, rig, new Rect(-60 * o.K0, -108 * o.K0, 120 * o.K0, 120 * o.K0), 0);
+                o.RigMr = o.Rig.GetComponent<MeshRenderer>();
                 o.Live = rig as IHouseRig;
                 if (_frozen) o.Rig.enabled = false;
             }
@@ -107,7 +115,8 @@ namespace SquishSquad.House.View
             if (o.Root != null) Object.Destroy(o.Root);
         }
 
-        // the page's two shadows under him and, selected, the gold ring (the 120 x 120 box's own px)
+        // the page's two shadows under him and, selected, the gold ring (the 120 x 120 box's own px); made once each
+        static readonly string FloorOff = FloorSvg(false), FloorOn = FloorSvg(true);
         static string FloorSvg(bool sel)
         {
             var s = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"120\" viewBox=\"0 0 120 120\" overflow=\"visible\"><defs>" +
@@ -149,7 +158,7 @@ namespace SquishSquad.House.View
                 Affine Box(double sub = 1) => Affine.ScaleBy(1 / pk, 1 / pk) * Affine.Translate(fx * _k, fy * _k) * Affine.ScaleBy(_k * scale, _k * scale) * Affine.Rotate(rot) * Affine.Translate(-60, -108);
                 int order = HouseRoomView.OrderOf(z);
                 bool sel = _sim.SelC == c;
-                o.Floor.SetSvg(FloorSvg(sel), 120, 120, 30);
+                if (o.FloorSel != (sel ? 1 : 0)) { o.FloorSel = sel ? 1 : 0; o.Floor.SetSvg(sel ? FloorOn : FloorOff, 120, 120, 30); }
                 o.Floor.Transform = Box(); o.Floor.Order = order + 1;
                 // the beach (bWet, bGear): wading cuts him off at the water line (20 + 18 x depth px of his box) with a
                 // ring of water there and no shadow; the board under him, the rod in front
@@ -157,7 +166,7 @@ namespace SquishSquad.House.View
                 o.Rig?.ClipBottom(wet ? (float)((120 - ins) / 120) : -1);
                 o.Floor.Opacity = (wet ? 0 : 1) * Fade;
                 bool up = i < Mounted;
-                if (o.Rig != null) o.Rig.GetComponent<MeshRenderer>().enabled = up;
+                if (o.Rig != null) o.RigMr.enabled = up;
                 if (o.Still != null) o.Still.Visible = up;
                 if (wet)
                 {
@@ -176,10 +185,13 @@ namespace SquishSquad.House.View
                     t.localRotation = Quaternion.Euler(0, 0, (float)-rot);
                     float sc = (float)(_k * scale / o.K0);
                     t.localScale = new Vector3(sc, sc, 1);
-                    o.Rig.GetComponent<MeshRenderer>().sortingOrder = order + 2;
-                    o.Live?.Ext(c.Ext);
+                    o.RigMr.sortingOrder = order + 2;
+                    // (2026-11-29) each of these waits for the rig's thread: the ext channels and the fidgets go only when
+                    // they changed (the rig keeps both: native-host.js ext, live-host.js fidgets), the events every frame
+                    if (o.Live != null && ExtChanged(o, c.Ext)) o.Live.Ext(c.Ext);
                     if (o.Live != null) foreach (var n in o.Live.Events()) _sim.OnRig(c, n, now);
-                    o.Live?.Fidgets(!c.Moving && c.Mode == "free");
+                    int fid = !c.Moving && c.Mode == "free" ? 1 : 0;
+                    if (o.Live != null && fid != o.FidgetsSent) { o.FidgetsSent = fid; o.Live.Fidgets(fid == 1); }
                 }
                 else if (o.Still != null)
                 {
@@ -192,28 +204,46 @@ namespace SquishSquad.House.View
                 if (sel)
                 {
                     o.Tag ??= UiPiece.Create(o.Root.transform, "tag", 0);
-                    var b = Bubble(c.Name ?? c.Key, TagStyle, 10, 1, 6, false);
-                    if (o.TagFor != c.Name) { o.Tag.SetSvg(b.svg, b.w, b.h, 8); o.TagFor = c.Name; }
-                    o.Tag.Transform = Above(tagT, b.w); o.Tag.Order = order + 3; o.Tag.Opacity = Fade;
+                    string tt = c.Name ?? c.Key;
+                    if (o.TagFor != c.Name || o.TagText != tt)
+                    {
+                        var b = Bubble(tt, TagStyle, 10, 1, 6, false); o.TagText = tt; o.TagW = b.w;
+                        if (o.TagFor != c.Name) { o.Tag.SetSvg(b.svg, b.w, b.h, 8); o.TagFor = c.Name; }
+                    }
+                    o.Tag.Transform = Above(tagT, o.TagW); o.Tag.Order = order + 3; o.Tag.Opacity = Fade;
                 }
                 else if (o.Tag != null) o.Tag.Opacity = 0;
                 double since = now - c.SayAt;
                 if (c.SayText != null && since < HouseCreatures.SayMs + 250)
                 {
                     o.Say ??= UiPiece.Create(o.Root.transform, "say", 0);
-                    var b = Bubble(c.SayText, SayStyle, 12, 3, 12, true);
-                    if (o.SayFor != c.SayText) { o.Say.SetSvg(b.svg, b.w, b.h, 14); o.SayFor = c.SayText; }
+                    if (o.SayFor != c.SayText || o.SayText != c.SayText)
+                    {
+                        var b = Bubble(c.SayText, SayStyle, 12, 3, 12, true); o.SayText = c.SayText; o.SayW = b.w;
+                        if (o.SayFor != c.SayText) { o.Say.SetSvg(b.svg, b.w, b.h, 14); o.SayFor = c.SayText; }
+                    }
                     // opacity / translateY ease in over 0.25 s, out 0.25 s after 1.6 s (CSS transitions)
                     double inT = Math.Min(1, since / 250), outT = since > HouseCreatures.SayMs ? Math.Min(1, (since - HouseCreatures.SayMs) / 250) : 0;
                     double op = Ease(inT) * (1 - Ease(outT)), dy = -8 * op;
-                    o.Say.Transform = Above(sayT + dy, b.w); o.Say.Order = order + 3; o.Say.Opacity = (float)op * Fade;
+                    o.Say.Transform = Above(sayT + dy, o.SayW); o.Say.Order = order + 3; o.Say.Opacity = (float)op * Fade;
                 }
                 else if (o.Say != null) o.Say.Opacity = 0;
             }
             DrawFx(camK, now);
         }
 
-        static double Ease(double t) => SquishSquad.Anim.Easing.Bezier(0.25, 0.1, 0.25, 1)(Math.Max(0, Math.Min(1, t)));
+        static double Ease(double t) => SayEase(Math.Max(0, Math.Min(1, t)));
+        static readonly Func<double, double> SayEase = SquishSquad.Anim.Easing.Bezier(0.25, 0.1, 0.25, 1), FxEase = SquishSquad.Anim.Easing.Bezier(0, 0, 0.58, 1);
+
+        // the ext channels differ from the ones last sent (and keeps these)
+        static bool ExtChanged(One o, Dictionary<string, double> e)
+        {
+            bool same = o.ExtAny && o.ExtSent.Count == e.Count;
+            if (same) foreach (var kv in e) if (!o.ExtSent.TryGetValue(kv.Key, out var v) || BitConverter.DoubleToInt64Bits(v) != BitConverter.DoubleToInt64Bits(kv.Value)) { same = false; break; }
+            if (same) return false;
+            o.ExtSent.Clear(); foreach (var kv in e) o.ExtSent[kv.Key] = kv.Value; o.ExtAny = true;
+            return true;
+        }
 
         // ---- the particles: spawn's elements and their Web Animations keyframes ----
         static readonly Dictionary<string, string> FxSvg = new Dictionary<string, string>();
@@ -244,38 +274,45 @@ namespace SquishSquad.House.View
             }
         }
 
-        // spawn's keyframes: (offset, tx, ty, scale, rot, opacity); bubble / steam / note / spark ease-out, drop / sand linear
+        // spawn's keyframes: (offset, tx, ty, scale, rot, opacity); bubble / steam / note / spark ease-out, drop / sand linear.
+        // (2026-11-29) the tables made once: tx is its sx factor (sx itself where the page has sx; NaN: a plain 0, not sx x 0)
+        static readonly (double o, double tx, double ty, double sc, double rot, double op)[]
+            KBubble = { (0.0, double.NaN, 0.0, 0.3, 0.0, 0.0), (0.2, 0.4, -16.0, 1.0, 0.0, 1.0), (1.0, 1, -66.0, 1.1, 0.0, 0.0) },
+            KSteam = { (0.0, double.NaN, 0.0, 0.6, 0.0, 0.0), (0.2, 0.3, -14.0, 1.0, 0.0, 0.9), (1.0, 0.8, -60.0, 2.2, 0.0, 0.0) },
+            KNote = { (0.0, double.NaN, 0.0, 0.5, -10.0, 0.0), (0.25, 0.3, -14.0, 1.0, 6.0, 1.0), (1.0, 1, -56.0, 1.0, -8.0, 0.0) },
+            KDrop = { (0.0, double.NaN, 0.0, 1.0, 0.0, 1.0), (0.45, 0.5, -34.0, 1.0, 0.0, 1.0), (1.0, 1, 12.0, 1.0, 0.0, 0.0) },
+            KSand = { (0.0, double.NaN, 0.0, 1.0, 0.0, 1.0), (0.45, 0.6, -26.0, 1.0, 0.0, 1.0), (1.0, 1.2, 8.0, 1.0, 0.0, 0.0) },
+            KSpark = { (0.0, double.NaN, 0.0, 0.2, 0.0, 0.0), (0.4, double.NaN, 0.0, 1.3, 45.0, 1.0), (1.0, double.NaN, -24.0, 0.4, 90.0, 0.0) };
         static (double tx, double ty, double sc, double rot, double op) Key(HouseParticle p, double t)
         {
             double sx = p.Sx;
-            (double o, double tx, double ty, double sc, double rot, double op)[] k = p.Type switch
-            {
-                "bubble" => new[] { (0.0, 0.0, 0.0, 0.3, 0.0, 0.0), (0.2, sx * 0.4, -16.0, 1.0, 0.0, 1.0), (1.0, sx, -66.0, 1.1, 0.0, 0.0) },
-                "steam" => new[] { (0.0, 0.0, 0.0, 0.6, 0.0, 0.0), (0.2, sx * 0.3, -14.0, 1.0, 0.0, 0.9), (1.0, sx * 0.8, -60.0, 2.2, 0.0, 0.0) },
-                "note" => new[] { (0.0, 0.0, 0.0, 0.5, -10.0, 0.0), (0.25, sx * 0.3, -14.0, 1.0, 6.0, 1.0), (1.0, sx, -56.0, 1.0, -8.0, 0.0) },
-                "drop" => new[] { (0.0, 0.0, 0.0, 1.0, 0.0, 1.0), (0.45, sx * 0.5, -34.0, 1.0, 0.0, 1.0), (1.0, sx, 12.0, 1.0, 0.0, 0.0) },
-                "sand" => new[] { (0.0, 0.0, 0.0, 1.0, 0.0, 1.0), (0.45, sx * 0.6, -26.0, 1.0, 0.0, 1.0), (1.0, sx * 1.2, 8.0, 1.0, 0.0, 0.0) },
-                _ => new[] { (0.0, 0.0, 0.0, 0.2, 0.0, 0.0), (0.4, 0.0, 0.0, 1.3, 45.0, 1.0), (1.0, 0.0, -24.0, 0.4, 90.0, 0.0) },
-            };
+            var k = p.Type switch { "bubble" => KBubble, "steam" => KSteam, "note" => KNote, "drop" => KDrop, "sand" => KSand, _ => KSpark };
             bool lin = p.Type == "drop" || p.Type == "sand";
-            double e = lin ? t : SquishSquad.Anim.Easing.Bezier(0, 0, 0.58, 1)(t);   // (the easing is over the whole animation)
+            double e = lin ? t : FxEase(t);   // (the easing is over the whole animation)
             int i = e < k[1].o ? 0 : 1;
             double u = (e - k[i].o) / (k[i + 1].o - k[i].o);
+            // (sx x 1 is sx exactly, as the page's plain sx)
+            double Tx(double f) => double.IsNaN(f) ? 0.0 : f == 1 ? sx : sx * f;
             double L(double a, double b) => a + (b - a) * u;
-            return (L(k[i].tx, k[i + 1].tx), L(k[i].ty, k[i + 1].ty), L(k[i].sc, k[i + 1].sc), L(k[i].rot, k[i + 1].rot), L(k[i].op, k[i + 1].op));
+            return (L(Tx(k[i].tx), Tx(k[i + 1].tx)), L(k[i].ty, k[i + 1].ty), L(k[i].sc, k[i + 1].sc), L(k[i].rot, k[i + 1].rot), L(k[i].op, k[i + 1].op));
         }
 
+        // (2026-11-29) each slot's particle and its picture's size: its markup is made when the slot gets another particle
+        // (a particle's look is fixed at its spawn), not every frame
+        readonly List<(HouseParticle p, float w, float h)> _fxFor = new List<(HouseParticle, float, float)>();
         void DrawFx(double camK, double now)
         {
             float pk = UiPiece.PxPerDp;
             var list = _sim.Particles;
             while (_fx.Count < list.Count) _fx.Add(UiPiece.Create(_parent, "fx", HouseRoomView.OrderOf(820)));
+            while (_fxFor.Count < _fx.Count) _fxFor.Add((null, 0, 0));
             for (int i = 0; i < _fx.Count; i++)
             {
                 if (i >= list.Count) { _fx[i].Opacity = 0; continue; }
                 var p = list[i];
-                string svg = ParticleSvg(p, out float w, out float h);
-                _fx[i].SetSvg(svg, w, h, 6);
+                float w, h;
+                if (_fxFor[i].p == p) { w = _fxFor[i].w; h = _fxFor[i].h; }
+                else { string svg = ParticleSvg(p, out w, out h); _fx[i].SetSvg(svg, w, h, 6); _fxFor[i] = (p, w, h); }
                 var (tx, ty, sc, rot, op) = Key(p, Math.Min(1, (now - p.Born) / p.Ms));
                 double fx = 426 + camK * (p.X - 426), fy = 393 + camK * (p.Y + HouseFrame.BoxTop - 393);
                 _fx[i].Transform = Affine.ScaleBy(1 / pk, 1 / pk) * Affine.Translate(fx * _k, fy * _k) * Affine.ScaleBy(_k * camK, _k * camK) * Affine.Translate(tx, ty) * Affine.Rotate(rot) * Affine.ScaleBy(sc, sc) * Affine.Translate(-w / 2, -h / 2);
@@ -305,7 +342,7 @@ namespace SquishSquad.House.View
             foreach (var o in _all.Values) Kill(o);
             _all.Clear();
             foreach (var f in _fx) if (f != null) Object.Destroy(f.gameObject);
-            _fx.Clear();
+            _fx.Clear(); _fxFor.Clear();
         }
     }
 }

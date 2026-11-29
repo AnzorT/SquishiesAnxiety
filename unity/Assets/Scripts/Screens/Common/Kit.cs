@@ -42,7 +42,6 @@ namespace SquishSquad.Screens
 
         // ---- exported pieces ----------------------------------------------------------------------------------------
         static readonly Dictionary<string, string> Xmls = new Dictionary<string, string>();
-        static int _embeds;
         /// <summary>Resources/Screens/&lt;name&gt;.xml (export-screens.mjs).</summary>
         public static string Xml(string name)
         {
@@ -53,7 +52,7 @@ namespace SquishSquad.Screens
 
         static readonly Regex Size = new Regex("width=\"([\\d.]+)\" height=\"([\\d.]+)\"");
         /// <summary>An exported piece (its own box w0 x h0) drawn into the box x, y, w, h (null: its own size); its ids
-        /// made unique.</summary>
+        /// made unique in `s`.</summary>
         public static void Embed(UiSvg s, string name, float x, float y, float w = -1, float h = -1)
         {
             var svg = Xml(name);
@@ -61,7 +60,9 @@ namespace SquishSquad.Screens
             float w0 = float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), h0 = float.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
             if (w < 0) { w = w0; h = h0; }
             int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal);
-            var pre = "x" + (_embeds++) + "-";
+            // (the prefix is from the SVG's own counter, 2026-11-29: a static one made every piece's markup new each frame,
+            // and the streak's prize tiles were drawn again every frame)
+            var pre = s.NewId("x") + "-";
             var inner = svg.Substring(a, b - a).Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
             s.Raw($"<svg x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w0)} {F(h0)}\" overflow=\"visible\" preserveAspectRatio=\"none\">{inner}</svg>");
         }
@@ -221,15 +222,18 @@ namespace SquishSquad.Screens
         }
 
         /// <summary>Plaque.js Glow: the pulsing gold glow behind a button (its box; drawn `spread` round it).</summary>
+        static readonly Dictionary<(float, float, float, float), string> Glows = new Dictionary<(float, float, float, float), string>();
         public static string Glow(float w, float h, float radius = 16, float spread = 10)
         {
+            // (kept by its size: the buttons' glows are asked for every frame; 2026-11-29)
+            if (Glows.TryGetValue((w, h, radius, spread), out var kept)) return kept;
             float gw = w + 2 * spread, gh = h + 2 * spread;
             var s = new UiSvg(gw, gh);
             var id = s.NewId("gl");
             s.Def($"<radialGradient id=\"{id}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0.55\" stop-color=\"#ffd66e\" stop-opacity=\"0.9\"/><stop offset=\"1\" stop-color=\"#ffd66e\" stop-opacity=\"0\"/></radialGradient>");
             float rx = radius + spread;
             s.Raw($"<rect x=\"0\" y=\"0\" width=\"{F(gw)}\" height=\"{F(gh)}\" rx=\"{F(rx)}\" fill=\"url(#{id})\"/>");
-            return s.Markup;
+            return Glows[(w, h, radius, spread)] = s.Markup;
         }
 
         /// <summary>royal/parts.js Icon: a 24 x 24 stroke icon with the ink drop under it, `size` across at (x, y).</summary>
@@ -242,18 +246,22 @@ namespace SquishSquad.Screens
 
         // ---- backgrounds --------------------------------------------------------------------------------------------
         /// <summary>royal/parts.js PageBg: the amber gradient and the rays picture stretched over the screen.</summary>
+        // (both kept by their size, 2026-11-29: most screens ask for them every frame)
+        static readonly Dictionary<(float, float, float, float), string> Bgs = new Dictionary<(float, float, float, float), string>();
         public static string PageBg(float w, float h)
         {
+            if (Bgs.TryGetValue((w, h, float.NaN, 0), out var kept)) return kept;
             var s = new UiSvg(w, h);
             s.Box(0, 0, w, h, new BoxStyle { Background = "#d27c3e" });
             s.Box(0, 0, w, h, new BoxStyle { Gradient = new[] { "#ffd98e", "#f3a95c", "#d27c3e", "#a95a2a" }, GradientStops = new[] { 0f, 0.4f, 0.8f, 1 } });
             s.Image("Screens/img/rays", 0, 0, w, h, "none");
-            return s.Markup;
+            return Bgs[(w, h, float.NaN, 0)] = s.Markup;
         }
 
         /// <summary>royal/parts.js WoodBg: the planks picture covering the screen.</summary>
         public static string WoodBg(float w, float h, float clipY = 0, float clipH = -1)
         {
+            if (Bgs.TryGetValue((w, h, clipY, clipH), out var kept)) return kept;
             var s = new UiSvg(w, clipH < 0 ? h : clipH);
             if (clipH >= 0)
             {
@@ -266,7 +274,7 @@ namespace SquishSquad.Screens
             s.Image("Screens/img/wood-bg", 0, 0, w, h, "xMidYMid slice");
             if (clipY != 0) s.Close();
             if (clipH >= 0) s.Close();
-            return s.Markup;
+            return Bgs[(w, h, clipY, clipH)] = s.Markup;
         }
 
         // ---- candy/CandyButton.js -----------------------------------------------------------------------------------
@@ -438,6 +446,45 @@ namespace SquishSquad.Screens
             }
             return pieces;
         }
+
+        /// <summary>Pieces' markup kept by piece id with the key it was made for, made again only when the key changes (a
+        /// screen view's Pieces() runs every frame: OPTIMIZATION.md, 2026-11-29). The key must hold everything the
+        /// markup is made from that can change.</summary>
+        public sealed class Kept
+        {
+            readonly Dictionary<string, (string key, string svg, float w, float h)> _m = new Dictionary<string, (string, string, float, float)>();
+
+            public (string svg, float w, float h) Get(string id, string key, Func<UiSvg> make)
+            {
+                if (_m.TryGetValue(id, out var e) && e.key == key) return (e.svg, e.w, e.h);
+                var s = make();
+                var m = s.Markup;
+                _m[id] = (key, m, s.W, s.H);
+                return (m, s.W, s.H);
+            }
+
+            /// <summary>Kept markup made as a string (w, h: 0).</summary>
+            public string Markup(string id, string key, Func<string> make)
+            {
+                if (_m.TryGetValue(id, out var e) && e.key == key) return e.svg;
+                var m = make();
+                _m[id] = (key, m, 0, 0);
+                return m;
+            }
+
+            /// <summary>Kit.Piece with the kept markup.</summary>
+            public ScreenPiece Piece(string id, string key, Func<UiSvg> make, float x, float y, float opacity = 1, Affine? extra = null, float margin = 6)
+            {
+                var (svg, w, h) = Get(id, key, make);
+                return Kit.Piece(id, svg, w, h, x, y, opacity, extra, margin);
+            }
+
+            public void Clear() => _m.Clear();
+        }
+
+        /// <summary>A copy of a kept piece for this frame's list (Staged changes the pieces it's given).</summary>
+        public static ScreenPiece Copy(ScreenPiece p) =>
+            new ScreenPiece { Id = p.Id, Svg = p.Svg, W = p.W, H = p.H, Margin = p.Margin, Transform = p.Transform, Opacity = p.Opacity, Slot = p.Slot, Live = p.Live };
 
         /// <summary>A piece: `svg` (a UiSvg) at (x, y) moved by `extra` (piece-local, about its own top-left).</summary>
         public static ScreenPiece Piece(string id, UiSvg svg, float x, float y, float opacity = 1, Affine? extra = null, float margin = 6) =>

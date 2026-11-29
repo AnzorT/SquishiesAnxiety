@@ -91,6 +91,7 @@ namespace SquishSquad.House.View
         public void PressUp() => _downId = Held = null;
         public bool OnRoomButton(double fx, double fy) { var r = R("btn-" + _sim.S.Cur); return r != null && fx >= r[0] && fx <= r[0] + r[2] && fy >= r[1] && fy <= r[1] + r[3]; }
 
+        JObj _picFor; string _picSeason, _picKey;
         JObj _vals; List<(string rk, double x0, double y0, double x1, double y1)> _tiles = new List<(string, double, double, double, double)>();
 
         public void Update(double now, bool roomButton)
@@ -119,7 +120,10 @@ namespace SquishSquad.House.View
             var bg = Piece("sea", O);
             if (!_drawn.TryGetValue("sea", out var sk) || sk != seaKey) { bg.SetVGradient(new[] { s0, s0, s1, s1 }, new[] { 0f, (float)(HouseFrame.MY / FH), (float)((393 + HouseFrame.MY) / FH), 1f }, FW, FH); _drawn["sea"] = seaKey; }
             bg.Transform = Frame * Affine.Translate(FX0, FY0);
-            string svg = null; string key = HouseJson.Stringify(_vals.Arr("mapTiles")?.ConvertAll(t => (object)((t as JObj)?.Num("glow") ?? 0))) + mx.Str("grass") + mx.Str("label") + _sim.SeasonNow();
+            // ((2026-11-29) the picture's key made again only for new values or another season, not every frame)
+            string season = _sim.SeasonNow();
+            if (_picFor != _vals || _picSeason != season) { _picFor = _vals; _picSeason = season; _picKey = HouseJson.Stringify(_vals.Arr("mapTiles")?.ConvertAll(t => (object)((t as JObj)?.Num("glow") ?? 0))) + mx.Str("grass") + mx.Str("label") + season; }
+            string svg = null; string key = _picKey;
             var pic = Drawn("pic", key, () => { svg ??= HouseCreatures.MapSvg(_tpl, _vals); return (svg, 852, 393); }, O + 1, 0);
             pic.Transform = Frame * zoom; pic.Opacity = o;
             Labels(zoom, o);
@@ -171,66 +175,84 @@ namespace SquishSquad.House.View
         {
             _tiles.Clear();
             var tiles = _vals.Arr("mapTiles"); if (tiles == null) return;
-            var nst = new TextStyle { Font = "Fredoka_700Bold", Size = 13, Color = "#5b3418", LineHeight = 18 };
+            // (2026-11-29) each label's layout (its texts measured, its key, its silhouette's box) kept for the map's values:
+            // a tile's values are the same object until the values change, and the label is drawn again only then
+            if (_labsFor != _vals) { _labs.Clear(); _labsFor = _vals; }
             for (int i = 0; i < tiles.Count; i++)
             {
                 var m = (JObj)tiles[i]; string rk = m.Str("id");
-                bool lockIc = m.Truthy("lockIc"), chip = m.Truthy("chip"), here = m.Truthy("here");
-                string name = m.Str("name") ?? "", lockTxt = m.Str("lockTxt") ?? "", chipTxt = m.Str("chipTxt") ?? "";
-                var faces = m.Arr("faces") ?? new List<object>(); bool more = m.Truthy("more");
-                var ltS = new TextStyle { Font = "Fredoka_700Bold", Size = 11.5f, Color = "#b23a2e", LineHeight = 18 }; var chS = new TextStyle { Font = "Fredoka_700Bold", Size = 11, Color = m.Str("chipCol") ?? "#5b3418", LineHeight = 16 };
-                var nS = new TextStyle { Font = nst.Font, Size = nst.Size, Color = m.Str("nameCol") ?? "#5b3418", LineHeight = 18 };
-                double pillW = 2 * 10 + (lockIc ? 12 + 5 : 0) + UiSvg.BoxWidth(name, nS) + (lockIc ? 5 + UiSvg.BoxWidth(lockTxt, ltS) : 0) + (chip ? 5 + UiSvg.BoxWidth(chipTxt, chS) + 14 : 0), pillH = 22;
-                var moS = new TextStyle { Font = "Fredoka_700Bold", Size = 11, Color = "#5b3418" }; double moreW = more ? Math.Max(24, UiSvg.BoxWidth(m.Str("moreN") ?? "", moS) + 8) : 0;
-                double rowW = pillW + faces.Count * (24 + 4) + (more ? 4 + moreW : 0), rowH = Math.Max(pillH, faces.Count > 0 || more ? 24 : 0);
-                var hereS = new TextStyle { Font = "Fredoka_700Bold", Size = 10.5f, Color = "#b23a2e", LineHeight = 16 }; double hereW = here ? 20 + 3 + UiSvg.BoxWidth("You're here", hereS) + 12 : 0, hereH = here ? 27 : 0;
-                // the column's layout height (the pin's row has margin-top -30: it sits up over the label) and where the
-                // canvas (4 px margin round what's drawn) starts in the column's box
-                double W = Math.Max(rowW, hereW), Hl = here ? hereH - 30 + 2 + rowH : rowH, canvasTop = here ? -30 - 4 : -4;
-                string key = HouseJson.Stringify(m.Obj("faces") ?? (object)faces) + name + lockTxt + chipTxt + here + m.Str("sbg") + m.Str("nameCol");
-                float cw = (float)W + 8, ch = (float)(rowH + (here ? hereH : 0)) + 8;
-                var p = Drawn("lab" + i, key, () =>
-                {
-                    var u = new UiSvg(cw, ch); double y = 4;
-                    if (here)
-                    {
-                        double hx = 4 + (W - hereW) / 2;
-                        u.Raw($"<g transform=\"translate({N(hx)} {N(y)})\">" + Regex.Replace((string)_bits[0], "^<svg[^>]*>|</svg>$", m2 => m2.Value.StartsWith("<svg") ? "<svg width=\"20\" height=\"27\" viewBox=\"0 0 22 30\">" : m2.Value) + "</g>");
-                        float tw = UiSvg.BoxWidth("You're here", hereS) + 12;
-                        u.Box((float)(hx + 23), (float)(y + 27 - 5 - 16), tw, 16, new BoxStyle { Background = "#fff6e2", Radius = 4, Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 1.5f) } });
-                        u.Text("You're here", (float)(hx + 23 + 6), (float)(y + 27 - 5 - 16), hereS);
-                        y = 4 + hereH + 2;   // (the label row below the pin's)
-                    }
-                    double x = 4 + (W - rowW) / 2;
-                    u.Box((float)x, (float)y, (float)pillW, (float)pillH, new BoxStyle { Background = m.Str("sbg") ?? "#fff6e2", Radius = 7, Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 2), new Shadow("rgba(74,46,26,0.35)", 0, 3, 0, 2) } });
-                    double tx = x + 10;
-                    if (lockIc) { u.Raw($"<g transform=\"translate({N(tx)} {N(y + 5)})\">" + Regex.Replace((string)_bits[1], "^<svg[^>]*>|</svg>$", m2 => m2.Value.StartsWith("<svg") ? "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#b23a2e\" stroke-width=\"3\" stroke-linecap=\"round\">" : m2.Value) + "</g>"); tx += 12 + 5; }
-                    u.Text(name, (float)tx, (float)y + 2, nS); tx += UiSvg.BoxWidth(name, nS);
-                    if (lockIc) { tx += 5; u.Text(lockTxt, (float)tx, (float)y + 2, ltS); tx += UiSvg.BoxWidth(lockTxt, ltS); }
-                    if (chip) { tx += 5; float cw2 = UiSvg.BoxWidth(chipTxt, chS) + 14; u.Box((float)tx, (float)y + 3, cw2, 16, new BoxStyle { Background = m.Str("chipBg") ?? "#fff6e2", Radius = 8 }); u.Text(chipTxt, (float)tx + 7, (float)y + 3, chS); }
-                    double fx = x + pillW + 4, fy = y + (pillH - 24) / 2;
-                    foreach (JObj f in faces)
-                    {
-                        u.Box((float)fx, (float)fy, 24, 24, new BoxStyle { Background = "#fff6e2", Radius = 12, BorderWidth = 2, BorderColor = "#fff6e2", Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 1.5f), new Shadow("rgba(74,46,26,0.3)", 0, 2, 0, 1.5f) } });
-                        // its face: the creature's picture as the page crops it (SquishSquad.src at 140 %, 50 % 20 %), inside the
-                        // 2 px border (Resources/House/faces, tools/unity/house/export-faces.mjs; none: the cream circle)
-                        if (HasFace(f.Str("id"))) u.Raw("<image href=\"House/faces/" + f.Str("id") + "\" x=\"" + (fx + 2).ToString(CultureInfo.InvariantCulture) + "\" y=\"" + (fy + 2).ToString(CultureInfo.InvariantCulture) + "\" width=\"20\" height=\"20\" preserveAspectRatio=\"none\"/>");
-                        if (f.Truthy("low")) u.Box((float)fx + 16, (float)fy + 16, 10, 10, new BoxStyle { Background = f.Str("lc") ?? "#f28a1e", Radius = 5, BorderWidth = 1.5f, BorderColor = "#4a2e1a" });
-                        fx += 28;
-                    }
-                    if (more) { u.Box((float)fx, (float)fy, (float)moreW, 24, new BoxStyle { Background = "#fff6e2", Radius = 12, Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 1.5f) } }); u.Text(m.Str("moreN"), (float)(fx + (moreW - UiSvg.BoxWidth(m.Str("moreN"), moS)) / 2), (float)(fy + (24 - UiSvg.LineBox(moS)) / 2), moS); }
-                    return (u.Markup, cw, ch);
-                }, O + 5);
-                double lx = m.Num("lx"), ly = m.Num("ly"), sc = m.Num("sc", 1), ps = Held == "room:" + rk ? 0.92 : 1;   // (held: 92 % about the label's centre)
+                while (_labIds.Count <= i) _labIds.Add("lab" + _labIds.Count);
+                string lid = _labIds[i]; UiPiece p;
+                if (_labs.TryGetValue(m, out var L) && _drawn.TryGetValue(lid, out var lk) && lk == L.Key) p = Piece(lid, O + 5);
+                else { L = Lab(lid, m, rk); _labs[m] = L; p = _p[lid]; }
+                float cw = L.Cw, ch = L.Ch; double Hl = L.Hl, canvasTop = L.Top;
+                double lx = m.Num("lx"), ly = m.Num("ly"), sc = m.Num("sc", 1), ps = Held == L.HeldId ? 0.92 : 1;   // (held: 92 % about the label's centre)
                 p.Transform = Frame * zoom * Affine.Translate(lx, ly) * Affine.ScaleBy(sc * ps, sc * ps) * Affine.Translate(-cw / 2, -Hl / 2 + canvasTop);
                 p.Opacity = op;
                 // where a tap picks this room: its label, and its silhouette's box
                 _tiles.Add((rk, lx - cw / 2 * sc, ly + (-Hl / 2 + canvasTop) * sc, lx + cw / 2 * sc, ly + (-Hl / 2 + canvasTop + ch) * sc));
-                var nums = Regex.Matches(m.Str("sil") ?? "", "-?[\\d.]+"); double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-                for (int k = 0; k + 1 < nums.Count; k += 2) { double a = double.Parse(nums[k].Value, CultureInfo.InvariantCulture), b = double.Parse(nums[k + 1].Value, CultureInfo.InvariantCulture); x0 = Math.Min(x0, a); y0 = Math.Min(y0, b); x1 = Math.Max(x1, a); y1 = Math.Max(y1, b); }
-                if (x0 < x1) _tiles.Add((rk, x0, y0, x1, y1));
+                if (L.Sil) _tiles.Add((rk, L.X0, L.Y0, L.X1, L.Y1));
             }
         }
+        sealed class LabAt { public string Key, HeldId; public float Cw, Ch; public double Hl, Top, X0, Y0, X1, Y1; public bool Sil; }
+        readonly Dictionary<JObj, LabAt> _labs = new Dictionary<JObj, LabAt>(); JObj _labsFor;
+        readonly List<string> _labIds = new List<string>();
+
+        // a room's label laid out and drawn (when its key changed)
+        LabAt Lab(string lid, JObj m, string rk)
+        {
+            var nst = new TextStyle { Font = "Fredoka_700Bold", Size = 13, Color = "#5b3418", LineHeight = 18 };
+            bool lockIc = m.Truthy("lockIc"), chip = m.Truthy("chip"), here = m.Truthy("here");
+            string name = m.Str("name") ?? "", lockTxt = m.Str("lockTxt") ?? "", chipTxt = m.Str("chipTxt") ?? "";
+            var faces = m.Arr("faces") ?? new List<object>(); bool more = m.Truthy("more");
+            var ltS = new TextStyle { Font = "Fredoka_700Bold", Size = 11.5f, Color = "#b23a2e", LineHeight = 18 }; var chS = new TextStyle { Font = "Fredoka_700Bold", Size = 11, Color = m.Str("chipCol") ?? "#5b3418", LineHeight = 16 };
+            var nS = new TextStyle { Font = nst.Font, Size = nst.Size, Color = m.Str("nameCol") ?? "#5b3418", LineHeight = 18 };
+            double pillW = 2 * 10 + (lockIc ? 12 + 5 : 0) + UiSvg.BoxWidth(name, nS) + (lockIc ? 5 + UiSvg.BoxWidth(lockTxt, ltS) : 0) + (chip ? 5 + UiSvg.BoxWidth(chipTxt, chS) + 14 : 0), pillH = 22;
+            var moS = new TextStyle { Font = "Fredoka_700Bold", Size = 11, Color = "#5b3418" }; double moreW = more ? Math.Max(24, UiSvg.BoxWidth(m.Str("moreN") ?? "", moS) + 8) : 0;
+            double rowW = pillW + faces.Count * (24 + 4) + (more ? 4 + moreW : 0), rowH = Math.Max(pillH, faces.Count > 0 || more ? 24 : 0);
+            var hereS = new TextStyle { Font = "Fredoka_700Bold", Size = 10.5f, Color = "#b23a2e", LineHeight = 16 }; double hereW = here ? 20 + 3 + UiSvg.BoxWidth("You're here", hereS) + 12 : 0, hereH = here ? 27 : 0;
+            // the column's layout height (the pin's row has margin-top -30: it sits up over the label) and where the
+            // canvas (4 px margin round what's drawn) starts in the column's box
+            double W = Math.Max(rowW, hereW), Hl = here ? hereH - 30 + 2 + rowH : rowH, canvasTop = here ? -30 - 4 : -4;
+            string key = HouseJson.Stringify(m.Obj("faces") ?? (object)faces) + name + lockTxt + chipTxt + here + m.Str("sbg") + m.Str("nameCol");
+            float cw = (float)W + 8, ch = (float)(rowH + (here ? hereH : 0)) + 8;
+            Drawn(lid, key, () =>
+            {
+                var u = new UiSvg(cw, ch); double y = 4;
+                if (here)
+                {
+                    double hx = 4 + (W - hereW) / 2;
+                    u.Raw($"<g transform=\"translate({N(hx)} {N(y)})\">" + Regex.Replace((string)_bits[0], "^<svg[^>]*>|</svg>$", m2 => m2.Value.StartsWith("<svg") ? "<svg width=\"20\" height=\"27\" viewBox=\"0 0 22 30\">" : m2.Value) + "</g>");
+                    float tw = UiSvg.BoxWidth("You're here", hereS) + 12;
+                    u.Box((float)(hx + 23), (float)(y + 27 - 5 - 16), tw, 16, new BoxStyle { Background = "#fff6e2", Radius = 4, Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 1.5f) } });
+                    u.Text("You're here", (float)(hx + 23 + 6), (float)(y + 27 - 5 - 16), hereS);
+                    y = 4 + hereH + 2;   // (the label row below the pin's)
+                }
+                double x = 4 + (W - rowW) / 2;
+                u.Box((float)x, (float)y, (float)pillW, (float)pillH, new BoxStyle { Background = m.Str("sbg") ?? "#fff6e2", Radius = 7, Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 2), new Shadow("rgba(74,46,26,0.35)", 0, 3, 0, 2) } });
+                double tx = x + 10;
+                if (lockIc) { u.Raw($"<g transform=\"translate({N(tx)} {N(y + 5)})\">" + Regex.Replace((string)_bits[1], "^<svg[^>]*>|</svg>$", m2 => m2.Value.StartsWith("<svg") ? "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#b23a2e\" stroke-width=\"3\" stroke-linecap=\"round\">" : m2.Value) + "</g>"); tx += 12 + 5; }
+                u.Text(name, (float)tx, (float)y + 2, nS); tx += UiSvg.BoxWidth(name, nS);
+                if (lockIc) { tx += 5; u.Text(lockTxt, (float)tx, (float)y + 2, ltS); tx += UiSvg.BoxWidth(lockTxt, ltS); }
+                if (chip) { tx += 5; float cw2 = UiSvg.BoxWidth(chipTxt, chS) + 14; u.Box((float)tx, (float)y + 3, cw2, 16, new BoxStyle { Background = m.Str("chipBg") ?? "#fff6e2", Radius = 8 }); u.Text(chipTxt, (float)tx + 7, (float)y + 3, chS); }
+                double fx = x + pillW + 4, fy = y + (pillH - 24) / 2;
+                foreach (JObj f in faces)
+                {
+                    u.Box((float)fx, (float)fy, 24, 24, new BoxStyle { Background = "#fff6e2", Radius = 12, BorderWidth = 2, BorderColor = "#fff6e2", Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 1.5f), new Shadow("rgba(74,46,26,0.3)", 0, 2, 0, 1.5f) } });
+                    // its face: the creature's picture as the page crops it (SquishSquad.src at 140 %, 50 % 20 %), inside the
+                    // 2 px border (Resources/House/faces, tools/unity/house/export-faces.mjs; none: the cream circle)
+                    if (HasFace(f.Str("id"))) u.Raw("<image href=\"House/faces/" + f.Str("id") + "\" x=\"" + (fx + 2).ToString(CultureInfo.InvariantCulture) + "\" y=\"" + (fy + 2).ToString(CultureInfo.InvariantCulture) + "\" width=\"20\" height=\"20\" preserveAspectRatio=\"none\"/>");
+                    if (f.Truthy("low")) u.Box((float)fx + 16, (float)fy + 16, 10, 10, new BoxStyle { Background = f.Str("lc") ?? "#f28a1e", Radius = 5, BorderWidth = 1.5f, BorderColor = "#4a2e1a" });
+                    fx += 28;
+                }
+                if (more) { u.Box((float)fx, (float)fy, (float)moreW, 24, new BoxStyle { Background = "#fff6e2", Radius = 12, Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 1.5f) } }); u.Text(m.Str("moreN"), (float)(fx + (moreW - UiSvg.BoxWidth(m.Str("moreN"), moS)) / 2), (float)(fy + (24 - UiSvg.LineBox(moS)) / 2), moS); }
+                return (u.Markup, cw, ch);
+            }, O + 5);
+            var nums = Regex.Matches(m.Str("sil") ?? "", "-?[\\d.]+"); double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            for (int k = 0; k + 1 < nums.Count; k += 2) { double a = double.Parse(nums[k].Value, CultureInfo.InvariantCulture), b = double.Parse(nums[k + 1].Value, CultureInfo.InvariantCulture); x0 = Math.Min(x0, a); y0 = Math.Min(y0, b); x1 = Math.Max(x1, a); y1 = Math.Max(y1, b); }
+            return new LabAt { Key = key, HeldId = "room:" + rk, Cw = cw, Ch = ch, Hl = Hl, Top = canvasTop, Sil = x0 < x1, X0 = x0, Y0 = y0, X1 = x1, Y1 = y1 };
+        }
+
 
         /// <summary>A tap while the map is open (it takes every tap).</summary>
         public void Tap(double fx, double fy, double now)

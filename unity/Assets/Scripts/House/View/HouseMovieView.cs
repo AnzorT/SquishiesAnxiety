@@ -65,9 +65,10 @@ namespace SquishSquad.House.View
             _groove ??= Src("groove", "groove");
             if (jam && !_groove.isPlaying) _groove.Play(); else if (!jam && _groove.isPlaying) _groove.Stop();
             // tvSound: every TV in the room on a channel plays it (each its own loop), while speakers are in the room
-            var want = new Dictionary<string, int>();
+            // ((2026-11-29) the lists kept, not made every frame in every room)
+            var want = _want; want.Clear();
             if (sound && _sim.SpkIn()) foreach (var kv in _sim.Rst) if (kv.Value.Ch > 0 && RoleOf(kv.Key) == "tv") want[kv.Key] = (int)kv.Value.Ch;
-            foreach (var id in new List<string>(_tvs.Keys)) if (!want.ContainsKey(id)) { var t = _tvs[id]; t.src.Stop(); Object.Destroy(t.src.gameObject); _tvs.Remove(id); }
+            if (_tvs.Count > 0) { _tvIds.Clear(); _tvIds.AddRange(_tvs.Keys); foreach (var id in _tvIds) if (!want.ContainsKey(id)) { var t = _tvs[id]; t.src.Stop(); Object.Destroy(t.src.gameObject); _tvs.Remove(id); } }
             foreach (var kv in want)
             {
                 if (_tvs.TryGetValue(kv.Key, out var t) && t.ch == kv.Value) continue;
@@ -81,6 +82,11 @@ namespace SquishSquad.House.View
             Bursts(now);
             Show(now, sound);
         }
+        readonly Dictionary<string, int> _want = new Dictionary<string, int>();
+        readonly List<string> _tvIds = new List<string>();
+        // (2026-11-29) the textures, meshes and materials made here, destroyed with the view (they stayed for the session)
+        readonly List<Object> _made = new List<Object>();
+        T Made<T>(T o) where T : Object { _made.Add(o); return o; }
 
         JObj Item(string id) { foreach (var it in _sim.S.H.Obj("rooms")?[_sim.S.Cur] as List<object> ?? new List<object>()) if (it is JObj j && j.Str("id") == id) return j; return null; }
         string RoleOf(string id) { var j = Item(id); var r = j == null ? null : _sim.S.RowOf(_sim.S.D.CatOf(j.Str("t"))); return r == null ? "" : HouseSave.RoleOf(r); }
@@ -92,7 +98,7 @@ namespace SquishSquad.House.View
             foreach (var p in _room.Pieces)
             {
                 bool spk = p.Id != null && p.Kind != "toy" && p.Kind != "toyshadow" && b != null && (_sim.Show != null || _sim.Jams.Contains("it:" + p.Id)) && RoleOf(p.Id) == "spk";
-                if (!spk) { p.Bx = p.By = p.Rot = 0; p.Sx = p.Sy = 1; if (p.Id != null) _lastBeat.Remove(p.Id + "|" + p.Kind); continue; }
+                if (!spk) { p.Bx = p.By = p.Rot = 0; p.Sx = p.Sy = 1; if (p.Id != null && _lastBeat.Count > 0) _lastBeat.Remove(p.Id + "|" + p.Kind); continue; }   // (the key made only when there's one to take out)
                 var (n, ph, amp) = b.Value;
                 // a new beat: a ring and a note from it (spawn; once per speaker, not per layer: its front part is the same)
                 if (p.Kind == "item" && (!_lastBeat.TryGetValue(p.Id + "|" + p.Kind, out var lb) || lb != n)) { _lastBeat[p.Id + "|" + p.Kind] = n; Spawn(p.Box ?? p.Region, n, now); } double hop = Math.Sin(Math.PI * ph), sq = Math.Exp(-ph * 9), big = n % 4 == 0 ? 1.6 : 1, H = (p.Box ?? p.Region)[3];
@@ -138,6 +144,7 @@ namespace SquishSquad.House.View
 
         void Pops(double now)
         {
+            if (_pops.Count == 0) return;
             double k = _room.CamK;
             // (g space -> frame px: the camera about (426, 393))
             var cam = Frame * Affine.Translate(426, 393) * Affine.ScaleBy(k, k) * Affine.Translate(-426, -393);
@@ -261,7 +268,7 @@ namespace SquishSquad.House.View
             }
             // the sparks and the confetti: quads of one mesh (solid bits; soft dots for the sparks' glow)
             if (_parts.Count == 0) { if (_partsR != null) _partsR.enabled = false; return; }
-            if (_partsMesh == null) { _soft ??= SoftTex(); _partsMesh = MeshOf("movie bursts", _soft, out _partsR); }
+            if (_partsMesh == null) { _soft ??= Made(SoftTex()); _partsMesh = MeshOf("movie bursts", _soft, out _partsR); }
             var Vv = new List<Vector3>(); var UV = new List<Vector2>(); var Cc = new List<Color>(); var T = new List<int>();
             for (int i = _parts.Count - 1; i >= 0; i--)
             {
@@ -298,8 +305,8 @@ namespace SquishSquad.House.View
         }
         Mesh MeshOf(string name, Texture tex, out MeshRenderer mr)
         {
-            var go = new GameObject(name); go.transform.SetParent(_room.transform, false); var m = new Mesh { name = name }; m.MarkDynamic();
-            go.AddComponent<MeshFilter>().sharedMesh = m; mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = tex }; return m;
+            var go = new GameObject(name); go.transform.SetParent(_room.transform, false); var m = Made(new Mesh { name = name }); m.MarkDynamic();
+            go.AddComponent<MeshFilter>().sharedMesh = m; mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = Made(new Material(Shader.Find("Sprites/Default")) { mainTexture = tex }); return m;
         }
 
         // ---- geometry: the film's box in the frame (the screen's quad, or zoomed to the full view) ----
@@ -316,21 +323,23 @@ namespace SquishSquad.House.View
             if (SH == null || th == null || th.ScM == null)
             {
                 if (_vp != null && _vp.isPlaying) _vp.Stop(); _loaded = null;
-                foreach (var r in new Renderer[] { _mr, _fxR, _grainR, _beamR }) if (r != null) r.enabled = false;
-                foreach (var u in new[] { _dark, _spill, _look, _bar, _menu, _back, _xb }) if (u != null) u.Visible = false;
+                // ((2026-11-29) one by one: the two arrays were made every frame in every room)
+                if (_mr != null) _mr.enabled = false; if (_fxR != null) _fxR.enabled = false; if (_grainR != null) _grainR.enabled = false; if (_beamR != null) _beamR.enabled = false;
+                if (_dark != null) _dark.Visible = false; if (_spill != null) _spill.Visible = false; if (_look != null) _look.Visible = false; if (_bar != null) _bar.Visible = false;
+                if (_menu != null) _menu.Visible = false; if (_back != null) _back.Visible = false; if (_xb != null) _xb.Visible = false;
                 return;
             }
             var look = _sim.ShowLook(); int tier = (int)th.Tier;
             if (_go == null)
             {
                 _go = new GameObject("movie"); _go.transform.SetParent(_room.transform, false);
-                _rt = new RenderTexture(480, 270, 0); _vp = _go.AddComponent<VideoPlayer>(); _vp.playOnAwake = false; _vp.isLooping = false;
+                _rt = Made(new RenderTexture(480, 270, 0)); _vp = _go.AddComponent<VideoPlayer>(); _vp.playOnAwake = false; _vp.isLooping = false;
                 _vp.renderMode = VideoRenderMode.RenderTexture; _vp.targetTexture = _rt; _vp.audioOutputMode = VideoAudioOutputMode.Direct;
-                _mesh = new Mesh { name = "movie quad" }; _go.AddComponent<MeshFilter>().sharedMesh = _mesh; _mr = _go.AddComponent<MeshRenderer>();
+                _mesh = Made(new Mesh { name = "movie quad" }); _go.AddComponent<MeshFilter>().sharedMesh = _mesh; _mr = _go.AddComponent<MeshRenderer>();
                 // (the film with its tier's CSS filter: HouseShaders/MovieFilm)
                 var film = Resources.Load<Shader>("HouseShaders/MovieFilm"); if (film == null) film = Shader.Find("Sprites/Default");
-                _mat = new Material(film) { mainTexture = _rt }; _mr.sharedMaterial = _mat;
-                _soft = SoftTex(); _noise = new Texture2D(96, 54, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; _noisePx = new Color32[96 * 54];
+                _mat = Made(new Material(film) { mainTexture = _rt }); _mr.sharedMaterial = _mat;
+                _soft = Made(SoftTex()); _noise = Made(new Texture2D(96, 54, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }); _noisePx = new Color32[96 * 54];
                 _fx = MeshOf("movie look", _soft, out _fxR); _grain = MeshOf("movie grain", _noise, out _grainR); _beam = MeshOf("projector beam", _soft, out _beamR);
                 _dark = UiPiece.Create(_room.transform, "movie dim", Order); _spill = UiPiece.Create(_room.transform, "movie light", Order + 1);
             }
@@ -674,6 +683,8 @@ namespace SquishSquad.House.View
             foreach (var u in _freeRings) if (u != null) Object.Destroy(u.gameObject); _freeRings.Clear(); foreach (var u in _freeNotes) if (u != null) Object.Destroy(u.gameObject); _freeNotes.Clear();
             foreach (var L in _leaps) { if (L.P != null) Object.Destroy(L.P.gameObject); foreach (var R in L.Rings) if (R != null) Object.Destroy(R.gameObject); } _leaps.Clear(); _parts.Clear();
             if (_partsR != null) Object.Destroy(_partsR.gameObject);
+            foreach (var o in _made) if (o != null) { if (o is RenderTexture rt) rt.Release(); Object.Destroy(o); }
+            _made.Clear();
         }
     }
 }

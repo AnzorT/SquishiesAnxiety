@@ -26,6 +26,7 @@ namespace SquishSquad.Menu
         const float TurnMs = 430, WalkMs = 1250, ZoomInMs = 900, ZoomOutMs = 850, WalkBackMs = 1100, DoorX = 500, DoorY = 282, PadY = 421, PathY = 300;
         float _homeT = -1; Action _onHome; SpriteRenderer _veil; Texture2D _veilTex;
         GameObject _door; RenderTexture _doorRt; Mesh _doorMesh; float _doorDrawn = -1;
+        VectorRenderer _doorVr;
         static float EaseInOutCss(float x)   // CSS ease-in-out (cubic-bezier(.42,0,.58,1)): mmBob's timing
         {
             if (x <= 0 || x >= 1) return x;
@@ -123,7 +124,7 @@ namespace SquishSquad.Menu
         void Door(float t)
         {
             t = Mathf.Round(t * 60) / 60;
-            if (t <= 0) { if (_door != null) _door.SetActive(false); _doorDrawn = 0; return; }
+            if (t <= 0) { if (_door != null) _door.SetActive(false); _doorDrawn = 0; _doorVr?.Dispose(); _doorVr = null; return; }
             float x0 = 480, y0 = 244, w = 40, h = 60, k = _k;
             if (_door == null)
             {
@@ -156,7 +157,9 @@ namespace SquishSquad.Menu
                 + "<path d=\"" + arch + "\" fill=\"" + door + "\" stroke=\"" + OL + "\" stroke-width=\"1.1\"/><path d=\"M494 298 V262 M500 298 V256 M506 298 V262\" stroke=\"" + seam + "\" stroke-width=\"0.8\"/>"
                 + "<circle cx=\"500\" cy=\"263\" r=\"4.2\" fill=\"#fff4d0\" stroke=\"" + OL + "\" stroke-width=\"0.9\"/><circle cx=\"507\" cy=\"281\" r=\"1.6\" fill=\"#ffd66b\" stroke=\"#8a6a1a\" stroke-width=\"0.5\"/></g>"
                 + DoorFront(OL) + "</svg>";
-            using (var vr = new VectorRenderer()) vr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(svg), _doorRt.width, _doorRt.height, Affine.Identity, null), _doorRt);
+            // (one renderer kept for the door's frames, 2026-11-29: one was made and thrown away each frame it turned)
+            _doorVr ??= new VectorRenderer();
+            _doorVr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(svg), _doorRt.width, _doorRt.height, Affine.Identity, null), _doorRt);
         }
 
         // what main-menu-scene.js draws after the door, over its foot: the two steps and the house's foundation strip

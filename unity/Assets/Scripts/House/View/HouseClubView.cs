@@ -37,7 +37,9 @@ namespace SquishSquad.House.View
         readonly List<P> _ps = new List<P>();
         readonly Dictionary<string, Job> _jobs = new Dictionary<string, Job>();
         readonly System.Random _r = new System.Random();
-        Mesh _mesh, _discoMesh; Material _mat; MeshRenderer _mr, _dmr; GameObject _go, _dgo;
+        Mesh _mesh, _discoMesh; Material _mat; MeshRenderer _mr, _dmr; GameObject _go, _dgo; Texture2D _tex;
+        readonly List<Job> _jobList = new List<Job>();
+        bool _drawnEmpty;
         const int Order = 2000 + 880 * 4 - 1, DiscoOrder = 2000 + 830 * 4;
 
         public HouseClubView(HouseRoomView room, HouseCreatures sim) { _room = room; _sim = sim; }
@@ -63,7 +65,7 @@ namespace SquishSquad.House.View
         void Ensure()
         {
             if (_go != null) return;
-            var tex = SoftTex();
+            var tex = _tex = SoftTex();
             _go = new GameObject("club fx"); _go.transform.SetParent(_room.transform, false);
             _mesh = new Mesh { name = "club fx" }; _mesh.MarkDynamic(); _go.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _mr = _go.AddComponent<MeshRenderer>(); _mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = tex }; _mr.sharedMaterial = _mat; _mr.sortingOrder = Order;
@@ -79,8 +81,11 @@ namespace SquishSquad.House.View
             // so the Dance Club plays the speakers' groove like every room: HouseMovieView)
             // the jobs: one per fog machine switched on (the room's)
             foreach (var key in _sim.Fogs) if (!_jobs.ContainsKey(key)) Start(key, now);
-            foreach (var kv in new List<KeyValuePair<string, Job>>(_jobs)) if (kv.Value.Off < 0 && !_sim.Fogs.Contains(kv.Key)) kv.Value.Off = now;
-            foreach (var j in new List<Job>(_jobs.Values))
+            // ((2026-11-29) the jobs' copy kept, not two new lists every frame in every room; the first pass changes no
+            // entry, so it reads the jobs themselves)
+            foreach (var kv in _jobs) if (kv.Value.Off < 0 && !_sim.Fogs.Contains(kv.Key)) kv.Value.Off = now;
+            _jobList.Clear(); _jobList.AddRange(_jobs.Values);
+            foreach (var j in _jobList)
             {
                 if (j.Off >= 0) { if (now - j.Off > j.T.Linger * 1000 + 100) _jobs.Remove(j.Key); continue; }
                 var A = _sim.FogAnchor(j.Key.Substring(3)); if (A == null) { _jobs.Remove(j.Key); continue; }
@@ -154,6 +159,8 @@ namespace SquishSquad.House.View
 
         void Draw(double now)
         {
+            // ((2026-11-29) no machine, no puff: the mesh stays empty, as it was last frame, and not uploaded again)
+            if (_jobs.Count == 0 && _ps.Count == 0 && _drawnEmpty) return;
             _v.Clear(); _uv.Clear(); _c.Clear(); _tri.Clear();
             // the dim and the bank of each machine (faded in over 1.6 s / 3 s, out over its linger)
             foreach (var j in _jobs.Values)
@@ -179,7 +186,7 @@ namespace SquishSquad.House.View
                 Quad(cx - w / 2, cy - h / 2, w, h, c, p.Size <= 1);
             }
             _mesh.Clear(); _mesh.SetVertices(_v); _mesh.SetUVs(0, _uv); _mesh.SetColors(_c); _mesh.SetTriangles(_tri, 0); _mesh.RecalculateBounds();
-            _mr.enabled = _v.Count > 0;
+            _mr.enabled = _v.Count > 0; _drawnEmpty = _v.Count == 0;
         }
 
         // the party's disco spots (DISCO: 22 neon spots, sliding left to right; the layer starts 50 px above the box)
@@ -198,6 +205,11 @@ namespace SquishSquad.House.View
             _discoMesh.Clear(); _discoMesh.SetVertices(_v); _discoMesh.SetUVs(0, _uv); _discoMesh.SetColors(_c); _discoMesh.SetTriangles(_tri, 0); _discoMesh.RecalculateBounds();
         }
 
-        public void Destroy() { if (_go != null) Object.Destroy(_go); if (_dgo != null) Object.Destroy(_dgo); if (_mat != null) Object.Destroy(_mat); }
+        public void Destroy()
+        {
+            if (_go != null) Object.Destroy(_go); if (_dgo != null) Object.Destroy(_dgo); if (_mat != null) Object.Destroy(_mat);
+            // ((2026-11-29) its meshes and texture too: they stayed for the session, a set per visit)
+            if (_mesh != null) Object.Destroy(_mesh); if (_discoMesh != null) Object.Destroy(_discoMesh); if (_tex != null) Object.Destroy(_tex);
+        }
     }
 }

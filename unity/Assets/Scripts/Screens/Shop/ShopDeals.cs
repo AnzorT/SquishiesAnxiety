@@ -69,6 +69,22 @@ namespace SquishSquad.Screens
 
         void ScrollDeals(float x) { _scrollX = Math.Max(0, Math.Min(_scrollMax, x)); }
 
+        // the cards' Yoga layouts, kept by what they're laid out from (2026-11-29: laid out again every frame before)
+        readonly Dictionary<string, (string key, Dictionary<string, Frame> f)> _flex = new Dictionary<string, (string, Dictionary<string, Frame>)>();
+        Dictionary<string, Frame> Flex(string id, string key, Func<Dictionary<string, Frame>> layout)
+        {
+            if (_flex.TryGetValue(id, out var e) && e.key == key) return e.f;
+            var f = layout();
+            _flex[id] = (key, f);
+            return f;
+        }
+        static Dictionary<string, Frame> Frames(FlexNode root)
+        {
+            var f = new Dictionary<string, Frame>();
+            root.Walk(n => f[n.Name] = n.Frame);
+            return f;
+        }
+
         static float Pseudo(float w, float h, float sx, float sy, float ex, float ey) => (float)(90 + Math.Atan2((ey - sy) * h, (ex - sx) * w) * 180 / Math.PI);
 
         // ---- shared pieces ------------------------------------------------------------------------------------------------
@@ -78,6 +94,13 @@ namespace SquishSquad.Screens
             s.Box(x, y, w, h, new BoxStyle { Radius = 28, Background = ring });
             float fx = x + 2.5f, fy = y + 2.5f, fw = w - 5, fh = h - 2.5f - 8;
             s.Box(fx, fy, fw, fh, new BoxStyle { Radius = 25.5f, Gradient = colors, GradientStops = stops, GradientAngle = Pseudo(fw, fh, sx, sy, ex, ey), BorderWidth = 3, BorderColor = "#ffffff" });
+            return new Frame(fx + 3, fy + 3, fw - 6, fh - 6);
+        }
+
+        /// <summary>The padding box Card returns, without drawing it.</summary>
+        static Frame CardPad(float x, float y, float w, float h)
+        {
+            float fx = x + 2.5f, fy = y + 2.5f, fw = w - 5, fh = h - 2.5f - 8;
             return new Frame(fx + 3, fy + 3, fw - 6, fh - 6);
         }
 
@@ -131,12 +154,16 @@ namespace SquishSquad.Screens
         }
 
         /// <summary>The royal Btn (a plaque, gold or wood) of ShopDeals' RoyalShop: `content` draws its face.</summary>
-        void DealBtn(List<ScreenPiece> list, string id, Frame at, float radius, bool wood, Action<UiSvg, float, float> content)
+        /// <summary>`key`: what `content` draws with (the face is kept while it and the button's size stay the same).</summary>
+        void DealBtn(List<ScreenPiece> list, string id, Frame at, float radius, bool wood, Action<UiSvg, float, float> content, string key)
         {
-            var s = new UiSvg(at.W, at.H);
-            Plaque(s, 0, 0, at.W, at.H, wood ? "vel" : "gold", radius);
-            content(s, at.W, at.H);
-            list.Add(Piece("btn-" + id, s, at.X, at.Y, 1, Shrink(_pressed == id, at.W / 2, (at.H + 3) / 2), 8));   // (held: 92 %, its 3 dp lip in)
+            list.Add(_kept.Piece("btn-" + id, $"{at.W}|{at.H}|{radius}|{wood}|{key}", () =>
+            {
+                var s = new UiSvg(at.W, at.H);
+                Plaque(s, 0, 0, at.W, at.H, wood ? "vel" : "gold", radius);
+                content(s, at.W, at.H);
+                return s;
+            }, at.X, at.Y, 1, Shrink(_pressed == id, at.W / 2, (at.H + 3) / 2), 8));   // (held: 92 %, its 3 dp lip in)
             _hits.Add(id, at.X, at.Y, at.W, at.H);
         }
 
@@ -151,10 +178,14 @@ namespace SquishSquad.Screens
             var lp = L(id, durS * 1000, delayS * 1000);
             double t = Motion.UpDown(lp.Phase);
             float op = (float)(0.2 + 0.8 * t), sc = (float)(0.6 + 0.5 * t), rot = (float)(20 * t);
-            var s = new UiSvg(tw.Value.w, tw.Value.h);
-            s.Image(tw.Value.href, tw.Value.px, tw.Value.py, tw.Value.pw, tw.Value.ph);
+            var svg = _kept.Markup(id, tw.Value.href, () =>
+            {
+                var s = new UiSvg(tw.Value.w, tw.Value.h);
+                s.Image(tw.Value.href, tw.Value.px, tw.Value.py, tw.Value.pw, tw.Value.ph);
+                return s.Markup;
+            });
             var m = Affine.Translate(x + ox, y + oy) * About(tw.Value.w, tw.Value.h, Affine.Rotate(rot) * Affine.ScaleBy(sc, sc));
-            list.Add(new ScreenPiece { Id = id, Svg = s.Markup, W = tw.Value.w, H = tw.Value.h, Opacity = op, Margin = 0, Transform = m });
+            list.Add(new ScreenPiece { Id = id, Svg = svg, W = tw.Value.w, H = tw.Value.h, Opacity = op, Margin = 0, Transform = m });
         }
 
         // ---- Deals / Special offers ------------------------------------------------------------------------------------------
@@ -246,13 +277,17 @@ namespace SquishSquad.Screens
         /// page under the tabs (gap 4).</summary>
         void SpecialNone(List<ScreenPiece> list)
         {
-            var t = T(Kit.Display, 18, CREAM, 0, 0, new[] { new Shadow("rgba(107,68,38,0.8)", 0, 1.5f, 1) });
-            string a = "No special offers right now.", b = "Check back soon!";
-            float h = LH(t) * 2 + 4, w = Math.Max(W(a, t), W(b, t));
-            var s = new UiSvg(w, h);
-            TxtC(s, a, w / 2, 0, t);
-            TxtC(s, b, w / 2, LH(t) + 4, t);
-            list.Add(Piece("special-none", s, (SW - w) / 2, 108 + (SH - 108 - h) / 2, 1, null, 4));
+            var (svg, w, h) = _kept.Get("special-none", "", () =>
+            {
+                var t = T(Kit.Display, 18, CREAM, 0, 0, new[] { new Shadow("rgba(107,68,38,0.8)", 0, 1.5f, 1) });
+                string a = "No special offers right now.", b = "Check back soon!";
+                float h0 = LH(t) * 2 + 4, w0 = Math.Max(W(a, t), W(b, t));
+                var s = new UiSvg(w0, h0);
+                TxtC(s, a, w0 / 2, 0, t);
+                TxtC(s, b, w0 / 2, LH(t) + 4, t);
+                return s;
+            });
+            list.Add(Piece("special-none", svg, w, h, (SW - w) / 2, 108 + (SH - 108 - h) / 2, 1, null, 4));
         }
 
         static readonly TextStyle PerkT = T(Black, 12, "#ffffff", 0, 0, new[] { new Shadow("rgba(110,0,40,0.55)", 0, 1, 1) });
@@ -265,42 +300,48 @@ namespace SquishSquad.Screens
             title.Shadows = Outline3("#1d4f9a", 2.5f);
             string[] perks = { "No banner or pop-up ads", "Ad chests open with no video", "Boosts and revives, video-free" };
             // the layout: the row (the TV, the text column), the button
-            var root = new FlexNode("card").Width(COL_W - 5 - 6).Height(COL_H - 10.5f - 6).Padding(10).Gap(6).Justify(YGJustify.SpaceBetween);
-            var row = root.Add(new FlexNode("row").Row().AlignItems(YGAlign.Center).Gap(12).Padding(YGEdge.Top, 4));
-            row.Add(FlexX.Box("tv", 96, 96));
-            var col = row.Add(new FlexNode("text").Flex(1).Gap(5).Padding(YGEdge.Right, 24));
-            col.Add(new FlexNode("titleBox").Padding(YGEdge.Right, 34)).Add(FlexX.Para("title", new TextFlow("NO MORE ADS", title)));
-            for (int i = 0; i < 3; i++)
+            var f = Flex("noads", "", () =>
             {
-                var pr = col.Add(new FlexNode("perk" + i).Row().AlignItems(YGAlign.Center).Gap(6));
-                pr.Add(FlexX.Box("check" + i, 16, 16));
-                pr.Add(FlexX.Para("perkText" + i, new TextFlow(perks[i], PerkT)).Flex(1));
-            }
-            root.Add(new FlexNode("btn").Height(50));
-            root.Layout(COL_W - 11, COL_H - 16.5f);
-            var f = new Dictionary<string, Frame>();
-            root.Walk(n => f[n.Name] = n.Frame);
-            var s = new UiSvg(COL_W, COL_H);
-            var pad = Card(s, 0, 0, COL_W, COL_H, "#1d4f9a", new[] { "#d6ecff", "#5aa8ff", "#2f6fd6" }, new[] { 0f, 0.5f, 1 }, 0.2f, 0, 0.8f, 1);
+                var root = new FlexNode("card").Width(COL_W - 5 - 6).Height(COL_H - 10.5f - 6).Padding(10).Gap(6).Justify(YGJustify.SpaceBetween);
+                var row = root.Add(new FlexNode("row").Row().AlignItems(YGAlign.Center).Gap(12).Padding(YGEdge.Top, 4));
+                row.Add(FlexX.Box("tv", 96, 96));
+                var col = row.Add(new FlexNode("text").Flex(1).Gap(5).Padding(YGEdge.Right, 24));
+                col.Add(new FlexNode("titleBox").Padding(YGEdge.Right, 34)).Add(FlexX.Para("title", new TextFlow("NO MORE ADS", title)));
+                for (int i = 0; i < 3; i++)
+                {
+                    var pr = col.Add(new FlexNode("perk" + i).Row().AlignItems(YGAlign.Center).Gap(6));
+                    pr.Add(FlexX.Box("check" + i, 16, 16));
+                    pr.Add(FlexX.Para("perkText" + i, new TextFlow(perks[i], PerkT)).Flex(1));
+                }
+                root.Add(new FlexNode("btn").Height(50));
+                root.Layout(COL_W - 11, COL_H - 16.5f);
+                return Frames(root);
+            });
+            string tag = Prof.Str(Prof.Get(o, "tag"));
+            var pad = CardPad(0, 0, COL_W, COL_H);
             float ox = pad.X, oy = pad.Y;
-            new TextFlow("NO MORE ADS", title).Draw(s, ox + f["title"].X, oy + f["title"].Y, f["title"].W);
-            for (int i = 0; i < 3; i++)
+            list.Add(_kept.Piece("noads", tag, () =>
             {
-                Check(s, ox + f["check" + i].X, oy + f["check" + i].Y, 16, "#2f6fd6");
-                new TextFlow(perks[i], PerkT).Draw(s, ox + f["perkText" + i].X, oy + f["perkText" + i].Y, f["perkText" + i].W);
-            }
-            if (Prof.Str(Prof.Get(o, "tag")) is string tag) Ribbon(s, pad, tag, new[] { "#ff6f91", "#e0123f" }, "#8e0a2a");
-            list.Add(Piece("noads", s, x, y, 1, null, 8));
+                var s = new UiSvg(COL_W, COL_H);
+                Card(s, 0, 0, COL_W, COL_H, "#1d4f9a", new[] { "#d6ecff", "#5aa8ff", "#2f6fd6" }, new[] { 0f, 0.5f, 1 }, 0.2f, 0, 0.8f, 1);
+                new TextFlow("NO MORE ADS", title).Draw(s, ox + f["title"].X, oy + f["title"].Y, f["title"].W);
+                for (int i = 0; i < 3; i++)
+                {
+                    Check(s, ox + f["check" + i].X, oy + f["check" + i].Y, 16, "#2f6fd6");
+                    new TextFlow(perks[i], PerkT).Draw(s, ox + f["perkText" + i].X, oy + f["perkText" + i].Y, f["perkText" + i].W);
+                }
+                if (tag != null) Ribbon(s, pad, tag, new[] { "#ff6f91", "#e0123f" }, "#8e0a2a");
+                return s;
+            }, x, y, 1, null, 8));
             // what moves: the rays and the shine (clipped to the card), the twinkles, the TV
             Fx(list, "noads", x, y, pad, 22000, 0.28f, "#ffffff", 3200, 0, 0.45f);
             Twinkle(list, "noads-tw1", x + pad.X + 104, y + pad.Y + 14, 14, "#fff3a0", 1.8, 0, 0, 0);
             Twinkle(list, "noads-tw2", x + pad.X + 14, y + pad.Y + pad.H - 86, 10, "#ffffff", 2.4, 0.7, 0, -1);
             double tv = Swing("noads-tv", 700, 700);
-            var art = new UiSvg(96, 96);
-            NoAdsArt(art);
+            var art = _kept.Markup("noads-tv", "", () => { var a = new UiSvg(96, 96); NoAdsArt(a); return a.Markup; });
             var tvf = f["tv"];
             float rot = (float)(-6 + 12 * tv), ty = (float)Motion.Lerp(tv, new[] { 0.0, 0.5, 1 }, new[] { 0.0, -4, 0 });
-            list.Add(new ScreenPiece { Id = "noads-tv", Svg = art.Markup, W = 96, H = 96, Margin = 8, Transform = Affine.Translate(x + ox + tvf.X, y + oy + tvf.Y) * About(96, 96, Affine.Rotate(rot) * Affine.Translate(0, ty)) });
+            list.Add(new ScreenPiece { Id = "noads-tv", Svg = art, W = 96, H = 96, Margin = 8, Transform = Affine.Translate(x + ox + tvf.X, y + oy + tvf.Y) * About(96, 96, Affine.Rotate(rot) * Affine.Translate(0, ty)) });
             var bf = f["btn"];
             string price = PriceLabel("removeAds");
             DealBtn(list, "noads", new Frame(x + ox + bf.X, y + oy + bf.Y, bf.W, bf.H), 20, false, (b, w, h) =>
@@ -309,7 +350,7 @@ namespace SquishSquad.Screens
                 float th = LH(lt) + LH(OneTime) - 1, ty0 = (h - th) / 2;
                 TxtC(b, price, w / 2, ty0, lt);
                 TxtC(b, "ONE-TIME PURCHASE", w / 2, ty0 + LH(lt) - 1, OneTime);
-            });
+            }, price);
         }
 
         static void NoAdsArt(UiSvg s)
@@ -370,47 +411,56 @@ namespace SquishSquad.Screens
             var hot = ShopData.Lineup(_day, _hidden);
             string[] perks = { "A free gift every day", $"Day {streak.Count}: {RewardLong(streak[streak.Count - 1])}" };
             var title = T(Kit.Display, 21, "#ffffff", 0, 25, Outline3("#9a2a06", 2.5f));
-            var root = new FlexNode("card").Padding(10).Gap(6).Justify(YGJustify.SpaceBetween);
-            var top = root.Add(new FlexNode("top").Row().AlignItems(YGAlign.Center).Gap(12).Padding(YGEdge.Top, 4).Padding(YGEdge.Left, 4));
-            top.Add(FlexX.Box("flame", 62, 62 * 1.15f));
-            var col = top.Add(new FlexNode("text").Flex(1).Gap(5).Padding(YGEdge.Right, 24));
-            col.Add(new FlexNode("titleBox").Padding(YGEdge.Right, 34)).Add(FlexX.Para("title", new TextFlow("DAILY STREAK", title)));
-            for (int i = 0; i < 2; i++)
-            {
-                var pr = col.Add(new FlexNode("perk" + i).Row().AlignItems(YGAlign.Center).Gap(6));
-                pr.Add(FlexX.Box("check" + i, 16, 16));
-                pr.Add(FlexX.Para("perkText" + i, new TextFlow(perks[i], StreakPerkT)).Flex(1));
-            }
-            var grid = root.Add(new FlexNode("grid").Row().Gap(4).MinH(84));
             var labelT = T(Black, 8.5f, "#000", 0.3f);
             var amtT = T(Kit.Display, 11.5f, "#000");
-            for (int i = 0; i < streak.Count; i++)
+            // (the layout: from the days' prizes, the perks and whether today's is claimed)
+            var sb = new System.Text.StringBuilder().Append(doneToday).Append('|').Append(perks[1]);
+            foreach (var r in streak) sb.Append('|').Append(Prof.Str(r["k"]));
+            var f = Flex("streak", sb.ToString(), () =>
             {
-                bool last = i == streak.Count - 1;
-                var slot = grid.Add(new FlexNode("slot" + i).Flex(last ? 1.35f : 1).MinW(0));
-                slot.Add(new FlexNode("ring" + i).Flex(1).Padding(2).Padding(YGEdge.Bottom, 4))
-                    .Add(new FlexNode("face" + i).Flex(1).MinH(60).AlignItems(YGAlign.Center).Justify(YGJustify.Center).Gap(2).PadV(3).PadH(2).Border(2))
-                    .With(FlexX.Txt("label" + i, "DAY 7", labelT), FlexX.Box("art" + i, 1, 1), FlexX.Txt("amt" + i, "x", amtT));
-            }
-            if (doneToday) root.Add(new FlexNode("wait").Height(52));
-            else root.Add(new FlexNode("btn").Height(44));
-            float iw = COL_W - 11, ih = COL_H - 16.5f;
-            root.Width(iw).Height(ih);
-            // the days' art sizes into the measure
-            for (int i = 0; i < streak.Count; i++)
-            {
-                bool last = i == streak.Count - 1, chest = Prof.Str(streak[i]["k"]) == "chest";
-                var a = root.Find("art" + i);
-                if (chest) a.Size(last ? 48 : 34, last ? 40 : 28); else a.Size(last ? 32 : 26, last ? 32 : 26);
-            }
-            root.Layout(iw, ih);
-            var f = new Dictionary<string, Frame>();
-            root.Walk(n => f[n.Name] = n.Frame);
-            var s = new UiSvg(COL_W, COL_H);
-            var pad = Card(s, 0, 0, COL_W, COL_H, "#9a2a06", new[] { "#ffe27a", "#ff9a3d", "#ec4a22" }, new[] { 0f, 0.5f, 1 }, 0.2f, 0, 0.8f, 1);
+                var root = new FlexNode("card").Padding(10).Gap(6).Justify(YGJustify.SpaceBetween);
+                var top = root.Add(new FlexNode("top").Row().AlignItems(YGAlign.Center).Gap(12).Padding(YGEdge.Top, 4).Padding(YGEdge.Left, 4));
+                top.Add(FlexX.Box("flame", 62, 62 * 1.15f));
+                var col = top.Add(new FlexNode("text").Flex(1).Gap(5).Padding(YGEdge.Right, 24));
+                col.Add(new FlexNode("titleBox").Padding(YGEdge.Right, 34)).Add(FlexX.Para("title", new TextFlow("DAILY STREAK", title)));
+                for (int i = 0; i < 2; i++)
+                {
+                    var pr = col.Add(new FlexNode("perk" + i).Row().AlignItems(YGAlign.Center).Gap(6));
+                    pr.Add(FlexX.Box("check" + i, 16, 16));
+                    pr.Add(FlexX.Para("perkText" + i, new TextFlow(perks[i], StreakPerkT)).Flex(1));
+                }
+                var grid = root.Add(new FlexNode("grid").Row().Gap(4).MinH(84));
+                for (int i = 0; i < streak.Count; i++)
+                {
+                    bool last = i == streak.Count - 1;
+                    var slot = grid.Add(new FlexNode("slot" + i).Flex(last ? 1.35f : 1).MinW(0));
+                    slot.Add(new FlexNode("ring" + i).Flex(1).Padding(2).Padding(YGEdge.Bottom, 4))
+                        .Add(new FlexNode("face" + i).Flex(1).MinH(60).AlignItems(YGAlign.Center).Justify(YGJustify.Center).Gap(2).PadV(3).PadH(2).Border(2))
+                        .With(FlexX.Txt("label" + i, "DAY 7", labelT), FlexX.Box("art" + i, 1, 1), FlexX.Txt("amt" + i, "x", amtT));
+                }
+                if (doneToday) root.Add(new FlexNode("wait").Height(52));
+                else root.Add(new FlexNode("btn").Height(44));
+                float iw = COL_W - 11, ih = COL_H - 16.5f;
+                root.Width(iw).Height(ih);
+                // the days' art sizes into the measure
+                for (int i = 0; i < streak.Count; i++)
+                {
+                    bool last = i == streak.Count - 1, chest = Prof.Str(streak[i]["k"]) == "chest";
+                    var a = root.Find("art" + i);
+                    if (chest) a.Size(last ? 48 : 34, last ? 40 : 28); else a.Size(last ? 32 : 26, last ? 32 : 26);
+                }
+                root.Layout(iw, ih);
+                return Frames(root);
+            });
+            var pad = CardPad(0, 0, COL_W, COL_H);
             float ox = pad.X, oy = pad.Y;
             // (the rays and the shine go under the content: a piece between)
-            list.Add(Piece("streak", s, x, y, 1, null, 8));
+            list.Add(_kept.Piece("streak", "", () =>
+            {
+                var cs = new UiSvg(COL_W, COL_H);
+                Card(cs, 0, 0, COL_W, COL_H, "#9a2a06", new[] { "#ffe27a", "#ff9a3d", "#ec4a22" }, new[] { 0f, 0.5f, 1 }, 0.2f, 0, 0.8f, 1);
+                return cs;
+            }, x, y, 1, null, 8));
             Fx(list, "streak", x, y, pad, 22000, 0.28f, "#ffffff", 3400, 900, 0.4f);
             var c = new UiSvg(COL_W, COL_H);
             new TextFlow("DAILY STREAK", title).Draw(c, ox + f["title"].X, oy + f["title"].Y, f["title"].W);
@@ -481,7 +531,7 @@ namespace SquishSquad.Screens
                     float th = LH(lt) + LH(st) - 1, ty = (h - th) / 2;
                     TxtC(b, $"CLAIM DAY {idx + 1}", w / 2, ty, lt);
                     TxtC(b, $"FREE · {RewardLong(streak[idx]).ToUpperInvariant()}", w / 2, ty + LH(lt) - 1, st);
-                });
+                }, $"{idx}|{RewardLong(streak[idx])}");
             }
         }
 
@@ -505,21 +555,32 @@ namespace SquishSquad.Screens
         void Flame(List<ScreenPiece> list, float x, float y, int count)
         {
             const float FW = 62, FH = 62 * 1.15f;
-            var g = new UiSvg(130, 130);
-            var gid = g.NewId("fg");
-            g.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff6c4\" stop-opacity=\"0.95\"/><stop offset=\"0.55\" stop-color=\"#fff6c4\" stop-opacity=\"0.38\"/><stop offset=\"1\" stop-color=\"#fff6c4\" stop-opacity=\"0\"/></radialGradient>");
-            g.Raw($"<circle cx=\"65\" cy=\"65\" r=\"65\" fill=\"url(#{gid})\"/>");
-            list.Add(Piece("flame-glow", g, x + (FW - 130) / 2, y + (FH - 130) / 2, 1, null, 0));
+            var glow = _kept.Markup("flame-glow", "", () =>
+            {
+                var g = new UiSvg(130, 130);
+                var gid = g.NewId("fg");
+                g.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff6c4\" stop-opacity=\"0.95\"/><stop offset=\"0.55\" stop-color=\"#fff6c4\" stop-opacity=\"0.38\"/><stop offset=\"1\" stop-color=\"#fff6c4\" stop-opacity=\"0\"/></radialGradient>");
+                g.Raw($"<circle cx=\"65\" cy=\"65\" r=\"65\" fill=\"url(#{gid})\"/>");
+                return g.Markup;
+            });
+            list.Add(Piece("flame-glow", glow, 130, 130, x + (FW - 130) / 2, y + (FH - 130) / 2, 1, null, 0));
             double t = Swing("flame", 520, 640);
-            var fl = new UiSvg(FW, FH);
-            BigFlame(fl, 0, 0, FW, count == 0);
+            var fl = _kept.Markup("flame", (count == 0).ToString(), () =>
+            {
+                var f0 = new UiSvg(FW, FH);
+                BigFlame(f0, 0, 0, FW, count == 0);
+                return f0.Markup;
+            });
             var m = Affine.Translate(x, y) * About(FW, FH, Affine.Translate(0, FH / 2) * Affine.Rotate(-2 + 4 * t) * Affine.ScaleBy(1 - 0.04 * t, 1 + 0.07 * t) * Affine.Translate(0, -FH / 2));
-            list.Add(new ScreenPiece { Id = "flame", Svg = fl.Markup, W = FW, H = FH, Margin = 6, Transform = m });
+            list.Add(new ScreenPiece { Id = "flame", Svg = fl, W = FW, H = FH, Margin = 6, Transform = m });
             var nt = T(Kit.Display, count >= 100 ? 22 : 30, "#ffffff", 0, 0, Outline3(count > 0 ? "#8a1d0c" : "#45189a", 2.5f));
-            string n = count.ToString();
-            var s = new UiSvg(FW, LH(nt));
-            s.Text(n, (FW - W(n, nt)) / 2, 0, nt);
-            list.Add(Piece("flame-num", s, x, y + FH - FH * 0.09f - LH(nt), 1, null, 6));
+            list.Add(_kept.Piece("flame-num", count.ToString(), () =>
+            {
+                string n = count.ToString();
+                var s = new UiSvg(FW, LH(nt));
+                s.Text(n, (FW - W(n, nt)) / 2, 0, nt);
+                return s;
+            }, x, y + FH - FH * 0.09f - LH(nt), 1, null, 6));
         }
 
         // ---- the gem jar -------------------------------------------------------------------------------------------------------
@@ -532,67 +593,74 @@ namespace SquishSquad.Screens
             var noteT = T(Heavy, 11.5f, "#45107a", 0, 15);
             string name = Prof.Str(Prof.Get(o, "name")) ?? "Gem jar";
             string note = "Fills with gems as you earn coins. Break it to keep them all!";
-            var root = new FlexNode("card").Padding(10).Gap(6).Justify(YGJustify.SpaceBetween).Row().AlignItems(YGAlign.Center);
-            root.Add(FlexX.Box("jar", 84 + 5, 104 + 2.5f + 7));
-            var col = root.Add(new FlexNode("text").Flex(1).MinW(0).Gap(7));
-            var head = col.Add(new FlexNode("head").Row().AlignItems(YGAlign.Center).Gap(6));
-            head.Add(FlexX.Txt("title", name, titleT));
             var fullT = T(Black, 10, "#ffffff");
-            if (full) head.Add(new FlexNode("full").PadH(7).PadV(1).Border(2)).Add(FlexX.Txt("fullText", "FULL!", fullT));
-            col.Add(FlexX.Para("note", new TextFlow(note, noteT)));
-            col.Add(new FlexNode("meter").Height(20));
-            col.Add(new FlexNode("btn").Height(38));
-            float iw = COL_W - 11, ih = COL_H - 16.5f;
-            root.Width(iw).Height(ih);
-            root.Layout(iw, ih);
-            var f = new Dictionary<string, Frame>();
-            root.Walk(n => f[n.Name] = n.Frame);
-            var s = new UiSvg(COL_W, COL_H);
-            var pad = Card(s, 0, 0, COL_W, COL_H, "#14917e", new[] { "#effffb", "#bff2e8", "#6fd6c4" }, new[] { 0f, 0.6f, 1 }, 0, 0, 1, 1);
+            string oid = Prof.Str(o["id"]);
+            var f = Flex("jar:" + oid, name + "|" + full, () =>
+            {
+                var root = new FlexNode("card").Padding(10).Gap(6).Justify(YGJustify.SpaceBetween).Row().AlignItems(YGAlign.Center);
+                root.Add(FlexX.Box("jar", 84 + 5, 104 + 2.5f + 7));
+                var col = root.Add(new FlexNode("text").Flex(1).MinW(0).Gap(7));
+                var head = col.Add(new FlexNode("head").Row().AlignItems(YGAlign.Center).Gap(6));
+                head.Add(FlexX.Txt("title", name, titleT));
+                if (full) head.Add(new FlexNode("full").PadH(7).PadV(1).Border(2)).Add(FlexX.Txt("fullText", "FULL!", fullT));
+                col.Add(FlexX.Para("note", new TextFlow(note, noteT)));
+                col.Add(new FlexNode("meter").Height(20));
+                col.Add(new FlexNode("btn").Height(38));
+                float iw = COL_W - 11, ih = COL_H - 16.5f;
+                root.Width(iw).Height(ih);
+                root.Layout(iw, ih);
+                return Frames(root);
+            });
+            var pad = CardPad(0, 0, COL_W, COL_H);
             float ox = pad.X, oy = pad.Y;
-            // the jar: its ring, the glass, the fill, two gems, the lid, the shine
             var jf = f["jar"];
             float jx = ox + jf.X, jy = oy + jf.Y;
-            s.Box(jx, jy, 89, 113.5f, new BoxStyle { Radii = new[] { 34f, 34, 28, 28 }, Background = "#45189a" });
-            float gx = jx + 2.5f, gy = jy + 2.5f;
-            s.Box(gx, gy, 84, 104, new BoxStyle { Radii = new[] { 32f, 32, 26, 26 }, Background = "rgba(255,255,255,0.85)" });
-            var jc = s.NewId("jc");
-            s.Def($"<clipPath id=\"{jc}\"><path d=\"{UiSvg.RRect(gx + 3, gy + 3, 78, 98, new[] { 29f, 29, 23, 23 })}\"/></clipPath>");
-            s.Open($"clip-path=\"url(#{jc})\"");
-            float fh = 98 * pct / 100f;
-            if (fh > 0) s.Box(gx + 3, gy + 3 + 98 - fh, 78, fh, new BoxStyle { Gradient = new[] { "#b9e6ff", "#8a5cff", "#6a22d6" } });
-            s.Open($"transform=\"translate({F(gx + 3 + 8 + 21)} {F(gy + 3 + 98 - 8 - 21)}) rotate(-12) translate(-21 -21)\"");
-            s.Image(Gem(1), 0, 0, 42, 42);
-            s.Close();
-            s.Open($"transform=\"translate({F(gx + 3 + 78 - 6 - 17)} {F(gy + 3 + 98 - 22 - 17)}) rotate(14) translate(-17 -17)\"");
-            s.Image(Gem(5), 0, 0, 34, 34);
-            s.Close();
-            s.Box(gx + 3 + 78 / 2f - 17, gy + 3 + 7, 34, 6, new BoxStyle { Radius = 3, Background = "#c9a8ef" });
-            s.Box(gx + 3 + 9, gy + 3 + 18, 9, 42, new BoxStyle { Radius = 5, Background = "rgba(255,255,255,0.8)" });
-            s.Close();
-            s.Box(gx, gy, 84, 104, new BoxStyle { Radii = new[] { 32f, 32, 26, 26 }, BorderWidth = 3, BorderColor = "#ffffff" });
-            s.Text(name, ox + f["title"].X, oy + f["title"].Y, titleT);
-            if (full)
+            list.Add(_kept.Piece("jar", $"{oid}|{name}|{full}|{pct}|{gems}|{max}", () =>
             {
-                var ff = f["full"];
-                s.Box(ox + ff.X, oy + ff.Y, ff.W, ff.H, new BoxStyle { Radius = 999, Background = "#e01e4a", BorderWidth = 2, BorderColor = "#ffffff" });
-                s.Text("FULL!", ox + f["fullText"].X, oy + f["fullText"].Y, fullT);
-            }
-            new TextFlow(note, noteT).Draw(s, ox + f["note"].X, oy + f["note"].Y, f["note"].W);
-            var mf = f["meter"];
-            float mx = ox + mf.X, my = oy + mf.Y;
-            s.Box(mx, my, mf.W, 20, new BoxStyle { Radius = 10, Background = "rgba(69,24,154,0.22)" });
-            var mc = s.NewId("mt");
-            s.Def($"<clipPath id=\"{mc}\"><path d=\"{UiSvg.RRect(mx + 2, my + 2, mf.W - 4, 16, new[] { 8f, 8, 8, 8 })}\"/></clipPath>");
-            s.Open($"clip-path=\"url(#{mc})\"");
-            float fw = (mf.W - 4) * Math.Max(4, pct) / 100f;
-            s.Box(mx + 2, my + 2, fw, 16, new BoxStyle { Radius = 10, Gradient = new[] { "#b9e6ff", "#8a5cff" }, GradientAngle = 90 });
-            s.Close();
-            s.Box(mx, my, mf.W, 20, new BoxStyle { Radius = 10, BorderWidth = 2, BorderColor = "#ffffff" });
-            var mt = T(Kit.Display, 11.5f, "#ffffff", 0, 0, new[] { new Shadow("#45189a", 0, 1.2f, 1) });
-            string mtext = $"{Prof.Fmt(gems)} / {Prof.Fmt(max)}";
-            TxtC(s, mtext, mx + mf.W / 2, my + (20 - LH(mt)) / 2, mt);
-            list.Add(Piece("jar", s, x, y, 1, null, 8));
+                var s = new UiSvg(COL_W, COL_H);
+                Card(s, 0, 0, COL_W, COL_H, "#14917e", new[] { "#effffb", "#bff2e8", "#6fd6c4" }, new[] { 0f, 0.6f, 1 }, 0, 0, 1, 1);
+                // the jar: its ring, the glass, the fill, two gems, the lid, the shine
+                s.Box(jx, jy, 89, 113.5f, new BoxStyle { Radii = new[] { 34f, 34, 28, 28 }, Background = "#45189a" });
+                float gx = jx + 2.5f, gy = jy + 2.5f;
+                s.Box(gx, gy, 84, 104, new BoxStyle { Radii = new[] { 32f, 32, 26, 26 }, Background = "rgba(255,255,255,0.85)" });
+                var jc = s.NewId("jc");
+                s.Def($"<clipPath id=\"{jc}\"><path d=\"{UiSvg.RRect(gx + 3, gy + 3, 78, 98, new[] { 29f, 29, 23, 23 })}\"/></clipPath>");
+                s.Open($"clip-path=\"url(#{jc})\"");
+                float fh = 98 * pct / 100f;
+                if (fh > 0) s.Box(gx + 3, gy + 3 + 98 - fh, 78, fh, new BoxStyle { Gradient = new[] { "#b9e6ff", "#8a5cff", "#6a22d6" } });
+                s.Open($"transform=\"translate({F(gx + 3 + 8 + 21)} {F(gy + 3 + 98 - 8 - 21)}) rotate(-12) translate(-21 -21)\"");
+                s.Image(Gem(1), 0, 0, 42, 42);
+                s.Close();
+                s.Open($"transform=\"translate({F(gx + 3 + 78 - 6 - 17)} {F(gy + 3 + 98 - 22 - 17)}) rotate(14) translate(-17 -17)\"");
+                s.Image(Gem(5), 0, 0, 34, 34);
+                s.Close();
+                s.Box(gx + 3 + 78 / 2f - 17, gy + 3 + 7, 34, 6, new BoxStyle { Radius = 3, Background = "#c9a8ef" });
+                s.Box(gx + 3 + 9, gy + 3 + 18, 9, 42, new BoxStyle { Radius = 5, Background = "rgba(255,255,255,0.8)" });
+                s.Close();
+                s.Box(gx, gy, 84, 104, new BoxStyle { Radii = new[] { 32f, 32, 26, 26 }, BorderWidth = 3, BorderColor = "#ffffff" });
+                s.Text(name, ox + f["title"].X, oy + f["title"].Y, titleT);
+                if (full)
+                {
+                    var ff = f["full"];
+                    s.Box(ox + ff.X, oy + ff.Y, ff.W, ff.H, new BoxStyle { Radius = 999, Background = "#e01e4a", BorderWidth = 2, BorderColor = "#ffffff" });
+                    s.Text("FULL!", ox + f["fullText"].X, oy + f["fullText"].Y, fullT);
+                }
+                new TextFlow(note, noteT).Draw(s, ox + f["note"].X, oy + f["note"].Y, f["note"].W);
+                var mf = f["meter"];
+                float mx = ox + mf.X, my = oy + mf.Y;
+                s.Box(mx, my, mf.W, 20, new BoxStyle { Radius = 10, Background = "rgba(69,24,154,0.22)" });
+                var mc = s.NewId("mt");
+                s.Def($"<clipPath id=\"{mc}\"><path d=\"{UiSvg.RRect(mx + 2, my + 2, mf.W - 4, 16, new[] { 8f, 8, 8, 8 })}\"/></clipPath>");
+                s.Open($"clip-path=\"url(#{mc})\"");
+                float fw = (mf.W - 4) * Math.Max(4, pct) / 100f;
+                s.Box(mx + 2, my + 2, fw, 16, new BoxStyle { Radius = 10, Gradient = new[] { "#b9e6ff", "#8a5cff" }, GradientAngle = 90 });
+                s.Close();
+                s.Box(mx, my, mf.W, 20, new BoxStyle { Radius = 10, BorderWidth = 2, BorderColor = "#ffffff" });
+                var mt = T(Kit.Display, 11.5f, "#ffffff", 0, 0, new[] { new Shadow("#45189a", 0, 1.2f, 1) });
+                string mtext = $"{Prof.Fmt(gems)} / {Prof.Fmt(max)}";
+                TxtC(s, mtext, mx + mf.W / 2, my + (20 - LH(mt)) / 2, mt);
+                return s;
+            }, x, y, 1, null, 8));
             Twinkle(list, "jar-tw", x + jx + 89 + 4 - 0, y + jy + 12, 12, "#ffffff", 1.6, 0, -TwinkleW(12, "#ffffff"), 0);
             var bf = f["btn"];
             string price = PriceLabel("offer:" + Prof.Str(o["id"]));
@@ -600,7 +668,7 @@ namespace SquishSquad.Screens
             {
                 var lt = BtnLabel(PINK_RIM, 16);
                 TxtC(b, $"BREAK IT · {price}", w / 2, (h - LH(lt)) / 2, lt);
-            });
+            }, price);
         }
 
         static float TwinkleW(float size, string color) => TwinkleArt.Of(size, color)?.w ?? size;
@@ -629,14 +697,6 @@ namespace SquishSquad.Screens
             var plusT = T(Kit.Display, 20, "#ffffff", 0, 0, new[] { new Shadow("rgba(40,0,70,0.45)", 0, 1.5f, 1) });
             string name = Prof.Str(Prof.Get(o, "name")) ?? "";
             string timerText = timer > 0 ? "One time only · " + ShopData.Hms(timer - CountdownNow) : null;
-            // the card's natural height (not stretched to the column)
-            var root = new FlexNode("card").Width(COL_W - 11).Padding(14).Gap(12);
-            if (tag != null) root.Padding(YGEdge.Top, 20);
-            var headN = root.Add(new FlexNode("head").Row().AlignItems(YGAlign.FlexStart).Padding(YGEdge.Right, 64).MinH(30));
-            var hc = headN.Add(new FlexNode("headCol").Flex(1).MinW(0));
-            hc.Add(FlexX.Txt("name", name, nameT));
-            if (timerText != null) hc.Add(new FlexNode("timer").Row().AlignItems(YGAlign.Center).Gap(4).Margin(YGEdge.Top, 4).PadH(8).PadV(2).AlignSelf(YGAlign.FlexStart)).With(FlexX.Box("clock", 12, 12), FlexX.Txt("timerText", timerText, timerT));
-            var pods = root.Add(new FlexNode("pods").Row().AlignItems(YGAlign.Center).Gap(2));
             // the gems and the coins as mountains (`rows`; 2026-11-16, the user: "add mountains of golds and gems" to the special
             // offers), the chest as its picture
             var podList = new List<(string id, string img, float iw, float ih, string amt, string ink, bool wide, int rows, int start, string twinkle)>();
@@ -647,63 +707,85 @@ namespace SquishSquad.Screens
                 string sz = ShopData.ShownSize(chests[0]);
                 podList.Add(("chest", Chest(hot[0], sz + "-grow"), 76, 62, $"{(chests.Count > 1 ? $"{chests.Count}× " : "")}{ShopData.SIZE_NAME[ShopData.SizeI(sz)]} chest{(chests.Count > 1 ? "s" : "")}", "#45107a", true, 0, 0, null));
             }
-            for (int i = 0; i < podList.Count; i++)
+            // the card's natural height (not stretched to the column); its layout and drawing kept while what they're
+            // made from (the offer, its place, its countdown, today's group) stays the same
+            string oid = Prof.Str(o["id"]);
+            string bkey = $"{oid}|{index}|{timerText}|{hot[0]}";
+            var f = Flex("bundle-" + index, bkey, () =>
             {
-                if (i > 0) pods.Add(FlexX.Txt("plus" + i, "+", plusT));
-                var p = podList[i];
-                var pn = pods.Add(new FlexNode("pod-" + p.id).Flex(p.wide ? 1.35f : 1).MinW(0).AlignItems(YGAlign.Center).Gap(2).Padding(YGEdge.Top, 6).Padding(YGEdge.Bottom, 7).PadH(3).Border(2));
-                // (podArtTall: a mountain's as tall as the chest pod's picture and two-line name, so the row doesn't grow)
-                pn.Add(new FlexNode("podArt-" + p.id).Height(p.rows > 0 ? 70 : 56).AlignSelf(YGAlign.Stretch));
-                pn.Add(FlexX.Para("podAmt-" + p.id, new TextFlow(p.amt, T(Kit.Display, 15, p.ink), 0.5f)));
-            }
-            root.Add(new FlexNode("btn").Height(50));
-            root.Layout(COL_W - 11, float.NaN);
-            var f = new Dictionary<string, Frame>();
-            root.Walk(n => f[n.Name] = n.Frame);
+                var root = new FlexNode("card").Width(COL_W - 11).Padding(14).Gap(12);
+                if (tag != null) root.Padding(YGEdge.Top, 20);
+                var headN = root.Add(new FlexNode("head").Row().AlignItems(YGAlign.FlexStart).Padding(YGEdge.Right, 64).MinH(30));
+                var hc = headN.Add(new FlexNode("headCol").Flex(1).MinW(0));
+                hc.Add(FlexX.Txt("name", name, nameT));
+                if (timerText != null) hc.Add(new FlexNode("timer").Row().AlignItems(YGAlign.Center).Gap(4).Margin(YGEdge.Top, 4).PadH(8).PadV(2).AlignSelf(YGAlign.FlexStart)).With(FlexX.Box("clock", 12, 12), FlexX.Txt("timerText", timerText, timerT));
+                var pods = root.Add(new FlexNode("pods").Row().AlignItems(YGAlign.Center).Gap(2));
+                for (int i = 0; i < podList.Count; i++)
+                {
+                    if (i > 0) pods.Add(FlexX.Txt("plus" + i, "+", plusT));
+                    var p = podList[i];
+                    var pn = pods.Add(new FlexNode("pod-" + p.id).Flex(p.wide ? 1.35f : 1).MinW(0).AlignItems(YGAlign.Center).Gap(2).Padding(YGEdge.Top, 6).Padding(YGEdge.Bottom, 7).PadH(3).Border(2));
+                    // (podArtTall: a mountain's as tall as the chest pod's picture and two-line name, so the row doesn't grow)
+                    pn.Add(new FlexNode("podArt-" + p.id).Height(p.rows > 0 ? 70 : 56).AlignSelf(YGAlign.Stretch));
+                    pn.Add(FlexX.Para("podAmt-" + p.id, new TextFlow(p.amt, T(Kit.Display, 15, p.ink), 0.5f)));
+                }
+                root.Add(new FlexNode("btn").Height(50));
+                root.Layout(COL_W - 11, float.NaN);
+                return Frames(root);
+            });
             float cardH = f["card"].H + 6 + 10.5f;
-            var s = new UiSvg(COL_W, cardH);
-            var pad = Card(s, 0, 0, COL_W, cardH, look.rim, look.bg, new[] { 0f, 0.5f, 1 }, 0.1f, 0, 0.9f, 1);
+            var pad = CardPad(0, 0, COL_W, cardH);
             float ox = pad.X, oy = pad.Y;
             var mountains = new List<(string id, bool gems, int rows, int start, string twinkle, float cx, float bottom)>();
-            var clip = ClipTo(s, pad);
-            s.Open($"clip-path=\"url(#{clip})\"");
-            s.Box(pad.Right + 60 - 220, pad.Y - 80, 220, 220, new BoxStyle { Radius = 110, Background = "rgba(255,255,255,0.14)" });
-            s.Box(pad.X - 40, pad.Bottom + 70 - 160, 160, 160, new BoxStyle { Radius = 80, Background = "rgba(255,255,255,0.1)" });
-            s.Close();
-            s.Text(name, ox + f["name"].X, oy + f["name"].Y, nameT);
-            if (timerText != null)
+            foreach (var p in podList)
             {
-                var tf = f["timer"];
-                s.Box(ox + tf.X, oy + tf.Y, tf.W, tf.H, new BoxStyle { Radius = 999, Background = "#ffffff" });
-                var cf = f["clock"];
-                s.Drawing($"<circle cx=\"12\" cy=\"13\" r=\"9\" fill=\"none\" stroke=\"{look.rim}\" stroke-width=\"3\"/><path d=\"M12 8 V13 L15 15\" stroke=\"{look.rim}\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", ox + cf.X, oy + cf.Y, 12, 12, "0 0 24 24");
-                s.Text(timerText, ox + f["timerText"].X, oy + f["timerText"].Y, timerT);
-            }
-            for (int i = 0; i < podList.Count; i++)
-            {
-                var p = podList[i];
-                if (i > 0) s.Text("+", ox + f["plus" + i].X, oy + f["plus" + i].Y, plusT);
-                var pf = f["pod-" + p.id];
-                s.Box(ox + pf.X, oy + pf.Y, pf.W, pf.H, new BoxStyle { Radius = 18, Background = "rgba(255,255,255,0.92)", BorderWidth = 2, BorderColor = "#ffffff" });
+                if (p.rows <= 0) continue;
                 var af = f["podArt-" + p.id];
-                // the glow (a mountain's 90, its top 10 over the art's: centred on the 70 tall art all the same)
-                float gs = p.rows > 0 ? 90 : p.wide ? 96 : 70, acx = ox + af.X + af.W / 2, acy = oy + af.Y + af.H / 2;
-                var gid = s.NewId("pg");
-                s.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff6c4\" stop-opacity=\"0.9\"/><stop offset=\"0.55\" stop-color=\"#fff6c4\" stop-opacity=\"0.36\"/><stop offset=\"1\" stop-color=\"#fff6c4\" stop-opacity=\"0\"/></radialGradient>");
-                s.Raw($"<circle cx=\"{F(acx)}\" cy=\"{F(acy)}\" r=\"{F(gs / 2)}\" fill=\"url(#{gid})\"/>");
-                if (p.rows > 0) mountains.Add((p.id, p.id == "gems", p.rows, p.start, p.twinkle, acx, oy + af.Y + af.H));
-                else Contain(s, p.img, acx - p.iw / 2, acy - p.ih / 2, p.iw, p.ih);
-                var at = f["podAmt-" + p.id];
-                new TextFlow(p.amt, T(Kit.Display, 15, p.ink), 0.5f).Draw(s, ox + at.X, oy + at.Y, at.W);
-            }
-            // the mountains, at the foot of their art, centred
-            foreach (var m in mountains)
-            {
-                var (mw, mh) = MountainSize(m.rows);
-                Mountain(s, m.gems, m.rows, m.start, m.cx - mw / 2, m.bottom - mh);
+                mountains.Add((p.id, p.id == "gems", p.rows, p.start, p.twinkle, ox + af.X + af.W / 2, oy + af.Y + af.H));
             }
             float ty = 0;   // (the tag sits over the card's top edge)
-            list.Add(Piece("bundle-" + index, s, x, y + ty, 1, null, 8));
+            list.Add(_kept.Piece("bundle-" + index, bkey, () =>
+            {
+                var s = new UiSvg(COL_W, cardH);
+                Card(s, 0, 0, COL_W, cardH, look.rim, look.bg, new[] { 0f, 0.5f, 1 }, 0.1f, 0, 0.9f, 1);
+                var clip = ClipTo(s, pad);
+                s.Open($"clip-path=\"url(#{clip})\"");
+                s.Box(pad.Right + 60 - 220, pad.Y - 80, 220, 220, new BoxStyle { Radius = 110, Background = "rgba(255,255,255,0.14)" });
+                s.Box(pad.X - 40, pad.Bottom + 70 - 160, 160, 160, new BoxStyle { Radius = 80, Background = "rgba(255,255,255,0.1)" });
+                s.Close();
+                s.Text(name, ox + f["name"].X, oy + f["name"].Y, nameT);
+                if (timerText != null)
+                {
+                    var tf = f["timer"];
+                    s.Box(ox + tf.X, oy + tf.Y, tf.W, tf.H, new BoxStyle { Radius = 999, Background = "#ffffff" });
+                    var cf = f["clock"];
+                    s.Drawing($"<circle cx=\"12\" cy=\"13\" r=\"9\" fill=\"none\" stroke=\"{look.rim}\" stroke-width=\"3\"/><path d=\"M12 8 V13 L15 15\" stroke=\"{look.rim}\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", ox + cf.X, oy + cf.Y, 12, 12, "0 0 24 24");
+                    s.Text(timerText, ox + f["timerText"].X, oy + f["timerText"].Y, timerT);
+                }
+                for (int i = 0; i < podList.Count; i++)
+                {
+                    var p = podList[i];
+                    if (i > 0) s.Text("+", ox + f["plus" + i].X, oy + f["plus" + i].Y, plusT);
+                    var pf = f["pod-" + p.id];
+                    s.Box(ox + pf.X, oy + pf.Y, pf.W, pf.H, new BoxStyle { Radius = 18, Background = "rgba(255,255,255,0.92)", BorderWidth = 2, BorderColor = "#ffffff" });
+                    var af = f["podArt-" + p.id];
+                    // the glow (a mountain's 90, its top 10 over the art's: centred on the 70 tall art all the same)
+                    float gs = p.rows > 0 ? 90 : p.wide ? 96 : 70, acx = ox + af.X + af.W / 2, acy = oy + af.Y + af.H / 2;
+                    var gid = s.NewId("pg");
+                    s.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff6c4\" stop-opacity=\"0.9\"/><stop offset=\"0.55\" stop-color=\"#fff6c4\" stop-opacity=\"0.36\"/><stop offset=\"1\" stop-color=\"#fff6c4\" stop-opacity=\"0\"/></radialGradient>");
+                    s.Raw($"<circle cx=\"{F(acx)}\" cy=\"{F(acy)}\" r=\"{F(gs / 2)}\" fill=\"url(#{gid})\"/>");
+                    if (p.rows <= 0) Contain(s, p.img, acx - p.iw / 2, acy - p.ih / 2, p.iw, p.ih);
+                    var at = f["podAmt-" + p.id];
+                    new TextFlow(p.amt, T(Kit.Display, 15, p.ink), 0.5f).Draw(s, ox + at.X, oy + at.Y, at.W);
+                }
+                // the mountains, at the foot of their art, centred
+                foreach (var m in mountains)
+                {
+                    var (mw, mh) = MountainSize(m.rows);
+                    Mountain(s, m.gems, m.rows, m.start, m.cx - mw / 2, m.bottom - mh);
+                }
+                return s;
+            }, x, y + ty, 1, null, 8));
             foreach (var m in mountains)
             {
                 var (mw, mh) = MountainSize(m.rows);
@@ -723,16 +805,19 @@ namespace SquishSquad.Screens
                 float rw = (was != null ? W(was, wt) + 8 : 0) + W(price, lt), bx = (w - rw) / 2;
                 if (was != null) { Strike(b, was, bx, (h - LH(wt)) / 2, wt); bx += W(was, wt) + 8; }
                 b.Text(price, bx, (h - LH(lt)) / 2, lt);
-            });
+            }, was + "|" + price);
             if (tag != null)
             {
                 var tt = T(Black, 11, "#7a3d00", 0.8f);
                 string text = $"★ {tag} ★";
                 float tw = W(text, tt) + 24 + 2 * Bw(2.5f), th = LH(tt) + 6 + 2 * Bw(2.5f);
-                var tg = new UiSvg(tw, th);
-                tg.Box(0, 0, tw, th, new BoxStyle { Radius = 999, Gradient = new[] { "#ffe14d", "#ffb000" }, BorderWidth = Bw(2.5f), BorderColor = "#ffffff" });
-                tg.Text(text, 12 + Bw(2.5f), 3 + Bw(2.5f), tt);
-                list.Add(Piece("tag-" + index, tg, x + (COL_W - tw) / 2, y + ty - 12, 1, null, 4));
+                list.Add(_kept.Piece("tag-" + index, text, () =>
+                {
+                    var tg = new UiSvg(tw, th);
+                    tg.Box(0, 0, tw, th, new BoxStyle { Radius = 999, Gradient = new[] { "#ffe14d", "#ffb000" }, BorderWidth = Bw(2.5f), BorderColor = "#ffffff" });
+                    tg.Text(text, 12 + Bw(2.5f), 3 + Bw(2.5f), tt);
+                    return tg;
+                }, x + (COL_W - tw) / 2, y + ty - 12, 1, null, 4));
             }
             if (off.Length > 0 && off[0] != "") Burst(list, "burst-" + index, x + COL_W + 8 - 74, y + ty - 14, 74, off[0], off.Length > 1 ? off[1] : null, new[] { "#fff36b", "#ffb000" }, "#a3001f");
         }
@@ -767,6 +852,14 @@ namespace SquishSquad.Screens
 
         void Burst(List<ScreenPiece> list, string id, float x, float y, float size, string top, string bottom, string[] colors, string ink)
         {
+            var svg = _kept.Markup(id, $"{size}|{top}|{bottom}|{colors[0]}|{colors[1]}|{ink}", () => BurstSvg(size, top, bottom, colors, ink));
+            double t = Swing(id, 1100, 1100);
+            var m = Affine.Translate(x, y) * About(size, size, Affine.Rotate(-10 + 18 * t) * Affine.ScaleBy(1 + 0.06 * t, 1 + 0.06 * t));
+            list.Add(new ScreenPiece { Id = id, Svg = svg, W = size, H = size, Margin = 6, Transform = m });
+        }
+
+        static string BurstSvg(float size, string top, string bottom, string[] colors, string ink)
+        {
             var pts = new List<string>();
             for (int i = 0; i < 28; i++)
             {
@@ -782,23 +875,24 @@ namespace SquishSquad.Screens
             float fs = top != null && top.Length > 3 ? 23 : 28;
             s.Glyphs(top, 50 * k - W(top, T(Black, fs * k, ink)) / 2, (bottom != null ? 50 : 60) * k, Black, fs * k, 0, ink);
             if (bottom != null) s.Glyphs(bottom, 50 * k - W(bottom, T(Black, 16 * k, ink)) / 2, 70 * k, Black, 16 * k, 0, ink);
-            double t = Swing(id, 1100, 1100);
-            var m = Affine.Translate(x, y) * About(size, size, Affine.Rotate(-10 + 18 * t) * Affine.ScaleBy(1 + 0.06 * t, 1 + 0.06 * t));
-            list.Add(new ScreenPiece { Id = id, Svg = s.Markup, W = size, H = size, Margin = 6, Transform = m });
+            return s.Markup;
         }
 
         void NoAdsOwned(List<ScreenPiece> list, float x, float y)
         {
-            var t1 = T(Kit.Display, 16, "#17803a"); var t2 = T(Body, 11.5f, "#6a4a9a");
-            // (owned: padding 12 and a 2 border round the row; at the top of its column, as every card)
-            float h = Math.Max(26, LH(t1) + LH(t2)) + 28;
-            var s = new UiSvg(COL_W, h);
-            s.Box(0, 0, COL_W, h, new BoxStyle { Radius = 20, Background = "rgba(255,255,255,0.88)", BorderWidth = 2, BorderColor = "#ffffff" });
-            Check(s, 14, (h - 26) / 2, 26);
-            float ty = (h - LH(t1) - LH(t2)) / 2;
-            s.Text("Ads are off", 14 + 26 + 10, ty, t1);
-            s.Text("Thanks for supporting the squad!", 14 + 26 + 10, ty + LH(t1), t2);
-            list.Add(Piece("noads-owned", s, x, y, 1, null, 4));
+            list.Add(_kept.Piece("noads-owned", "", () =>
+            {
+                var t1 = T(Kit.Display, 16, "#17803a"); var t2 = T(Body, 11.5f, "#6a4a9a");
+                // (owned: padding 12 and a 2 border round the row; at the top of its column, as every card)
+                float h = Math.Max(26, LH(t1) + LH(t2)) + 28;
+                var s = new UiSvg(COL_W, h);
+                s.Box(0, 0, COL_W, h, new BoxStyle { Radius = 20, Background = "rgba(255,255,255,0.88)", BorderWidth = 2, BorderColor = "#ffffff" });
+                Check(s, 14, (h - 26) / 2, 26);
+                float ty = (h - LH(t1) - LH(t2)) / 2;
+                s.Text("Ads are off", 14 + 26 + 10, ty, t1);
+                s.Text("Thanks for supporting the squad!", 14 + 26 + 10, ty + LH(t1), t2);
+                return s;
+            }, x, y, 1, null, 4));
         }
 
         void PassCard(List<ScreenPiece> list, IDictionary<string, object> pass, float x, float y, double now, double ends)
@@ -862,27 +956,31 @@ namespace SquishSquad.Screens
             float y = 108 + 2;
             if (anyDouble)
             {
-                var a = T(Kit.Display, 15, "#e0123f"); var b = T(Black, 11.5f, "#7a3a00");
-                string t2 = "FIRST BUY BONUS · every pack gives double gems the first time you buy it";
-                float rw = 14 + W("2X", a) + 8 + W(t2, b) + 14 + 4;
-                var s = new UiSvg(rw, 26);
-                s.Box(0, 0, rw, 26, new BoxStyle { Radius = 999, Gradient = new[] { "#fffbe0", "#ffe27a", "#ffb000" }, GradientAngle = 90, BorderWidth = 2, BorderColor = "#a04a00" });
-                s.Text("2X", 16, (26 - LH(a)) / 2, a);
-                s.Text(t2, 16 + W("2X", a) + 8, (26 - LH(b)) / 2, b);
-                list.Add(Piece("gem-ribbon", s, (SW - rw) / 2, y, 1, null, 4));
+                var (rsvg, rw, rh) = _kept.Get("gem-ribbon", "", () =>
+                {
+                    var a = T(Kit.Display, 15, "#e0123f"); var b = T(Black, 11.5f, "#7a3a00");
+                    string t2 = "FIRST BUY BONUS · every pack gives double gems the first time you buy it";
+                    float w0 = 14 + W("2X", a) + 8 + W(t2, b) + 14 + 4;
+                    var s = new UiSvg(w0, 26);
+                    s.Box(0, 0, w0, 26, new BoxStyle { Radius = 999, Gradient = new[] { "#fffbe0", "#ffe27a", "#ffb000" }, GradientAngle = 90, BorderWidth = 2, BorderColor = "#a04a00" });
+                    s.Text("2X", 16, (26 - LH(a)) / 2, a);
+                    s.Text(t2, 16 + W("2X", a) + 8, (26 - LH(b)) / 2, b);
+                    return s;
+                });
+                list.Add(Piece("gem-ribbon", rsvg, rw, rh, (SW - rw) / 2, y, 1, null, 4));
                 y += 26 + 10;
             }
             // the packs: a row (paddingTop 10), bottoms aligned (alignItems flex-end)
             var packH = new List<float>();
-            var packSvgs = new List<UiSvg>();
-            for (int pi = 0; pi < Math.Min(packsShown, packs.Count); pi++) { var (s, h) = Pack(packs[pi], pi, !Prof.Truthy(Prof.Get(first, Prof.Str(packs[pi]["product"])))); packSvgs.Add(s); packH.Add(h); }
+            var packSvgs = new List<string>();
+            for (int pi = 0; pi < Math.Min(packsShown, packs.Count); pi++) { var (s, h) = PackKept(packs[pi], pi, !Prof.Truthy(Prof.Get(first, Prof.Str(packs[pi]["product"])))); packSvgs.Add(s); packH.Add(h); }
             int n = packs.Count;
             float rowW = n * 120 + (n - 1) * 10, x0 = (SW - rowW) / 2, rowH = packH.Count > 0 ? packH.Max() : 0;
             float py = y + 10;
             for (int pi = 0; pi < packSvgs.Count; pi++)
             {
                 float px = x0 + pi * 130, ty = py + rowH - packH[pi];
-                list.Add(Piece("pack-" + pi, packSvgs[pi], px, ty, 1, Shrink(_pressed == "pack:" + pi, 120 / 2f, packH[pi] / 2), 16));
+                list.Add(Piece("pack-" + pi, packSvgs[pi], 120, packH[pi], px, ty, 1, Shrink(_pressed == "pack:" + pi, 120 / 2f, packH[pi] / 2), 16));
                 var p = packs[pi];
                 _hits.Add("pack:" + pi, px, ty, 120, packH[pi]);
             }
@@ -897,32 +995,49 @@ namespace SquishSquad.Screens
             var chips = ShopData.Swaps.Select((w, i) => (w, i, cw: 8 + 22 + 5 + W(Prof.Fmt(w.coins), cT) + 5 + (8 + 18 + 2 + W(Prof.Fmt(w.gems), gT) + 8 + 2 * pb) + 4 + 4)).ToList();
             float total = W("Swap gems for coins", lab) + chips.Sum(c => c.cw + 10);
             float sx = (SW - total) / 2;
-            var ls = new UiSvg(W("Swap gems for coins", lab), LH(lab));
-            ls.Text("Swap gems for coins", 0, 0, lab);
-            list.Add(Piece("swaps-label", ls, sx, sy + (36 - LH(lab)) / 2, 1, null, 4));
+            list.Add(_kept.Piece("swaps-label", "", () =>
+            {
+                var ls = new UiSvg(W("Swap gems for coins", lab), LH(lab));
+                ls.Text("Swap gems for coins", 0, 0, lab);
+                return ls;
+            }, sx, sy + (36 - LH(lab)) / 2, 1, null, 4));
             sx += W("Swap gems for coins", lab) + 10;
             foreach (var (w, i, cw) in chips)
             {
-                var s = new UiSvg(cw, 36);
-                s.Box(0, 0, cw, 36, new BoxStyle { Radius = 999, Background = "#fff6e2", Borders = new[] { 2f, 2, 4, 2 }, BorderColor = "#6b4426" });
-                float cx = 2 + 8;
-                s.Image(Coin(i + 1), cx, 2 + (30 - 22) / 2, 22, 22); cx += 22 + 5;
-                s.Text(Prof.Fmt(w.coins), cx, 2 + (30 - LH(cT)) / 2, cT); cx += W(Prof.Fmt(w.coins), cT) + 5;
-                float pw = 8 + 18 + 2 + W(Prof.Fmt(w.gems), gT) + 8 + 2 * pb;
-                s.Box(cx, 2 + (30 - 26) / 2, pw, 26, new BoxStyle { Radius = 999, Background = "#ffd24a", BorderWidth = Bw(1.5f), BorderColor = "#9c4d06" });
-                s.Image(Gem(0), cx + 1 + 8, 2 + (30 - 18) / 2, 18, 18);
-                s.Text(Prof.Fmt(w.gems), cx + 1 + 8 + 18 + 2, 2 + (30 - LH(gT)) / 2, gT);
-                if (SWAP_TAGS[i] != "")
+                var chip = _kept.Markup("swap-" + i, $"{w.coins}|{w.gems}", () =>
                 {
-                    float tw = W(SWAP_TAGS[i], tagT) + 8;
-                    // (right -6, top -9: from the padding box, inside the chip's 2 border)
-                    s.Box(cw + 4 - tw, -7, tw, LH(tagT), new BoxStyle { Radius = 999, Background = "#26a94e" });
-                    s.Text(SWAP_TAGS[i], cw + 4 - tw + 4, -7, tagT);
-                }
-                list.Add(Piece("swap-" + i, s, sx, sy, 1, Shrink(_pressed == "swap:" + i, cw / 2, 36 / 2f), 12));
+                    var s = new UiSvg(cw, 36);
+                    s.Box(0, 0, cw, 36, new BoxStyle { Radius = 999, Background = "#fff6e2", Borders = new[] { 2f, 2, 4, 2 }, BorderColor = "#6b4426" });
+                    float cx = 2 + 8;
+                    s.Image(Coin(i + 1), cx, 2 + (30 - 22) / 2, 22, 22); cx += 22 + 5;
+                    s.Text(Prof.Fmt(w.coins), cx, 2 + (30 - LH(cT)) / 2, cT); cx += W(Prof.Fmt(w.coins), cT) + 5;
+                    float pw = 8 + 18 + 2 + W(Prof.Fmt(w.gems), gT) + 8 + 2 * pb;
+                    s.Box(cx, 2 + (30 - 26) / 2, pw, 26, new BoxStyle { Radius = 999, Background = "#ffd24a", BorderWidth = Bw(1.5f), BorderColor = "#9c4d06" });
+                    s.Image(Gem(0), cx + 1 + 8, 2 + (30 - 18) / 2, 18, 18);
+                    s.Text(Prof.Fmt(w.gems), cx + 1 + 8 + 18 + 2, 2 + (30 - LH(gT)) / 2, gT);
+                    if (SWAP_TAGS[i] != "")
+                    {
+                        float tw = W(SWAP_TAGS[i], tagT) + 8;
+                        // (right -6, top -9: from the padding box, inside the chip's 2 border)
+                        s.Box(cw + 4 - tw, -7, tw, LH(tagT), new BoxStyle { Radius = 999, Background = "#26a94e" });
+                        s.Text(SWAP_TAGS[i], cw + 4 - tw + 4, -7, tagT);
+                    }
+                    return s.Markup;
+                });
+                list.Add(Piece("swap-" + i, chip, cw, 36, sx, sy, 1, Shrink(_pressed == "swap:" + i, cw / 2, 36 / 2f), 12));
                 _hits.Add("swap:" + i, sx, sy, cw, 36);
                 sx += cw + 10;
             }
+        }
+
+        /// <summary>A pack's markup and height: kept while its double and its price stay the same, unless it turns its rays
+        /// (a tagged pack: drawn every frame).</summary>
+        (string, float) PackKept(IDictionary<string, object> p, int pi, bool dbl)
+        {
+            if (Prof.Truthy(Prof.Get(p, "tag"))) { var (s, h) = Pack(p, pi, dbl); return (s.Markup, h); }
+            string key = ShopData.ProductKey(Prof.Str(p["product"]));
+            var (svg, _, hh) = _kept.Get("pack-" + pi, $"{dbl}|{(key != null ? PriceLabel(key) : "")}", () => Pack(p, pi, dbl).Item1);
+            return (svg, hh);
         }
 
         (UiSvg, float) Pack(IDictionary<string, object> p, int pi, bool dbl)

@@ -40,13 +40,15 @@ namespace SquishSquad.Games.Yard.View
                                         // with every move of the camera left a new one in the pool each frame (2 GB on
                                         // Slide & Splash's sheet: the A15 killed the app)
 
-        sealed class Node { public int Id; public string Full; public int Gt; public int StartAt, ContentAt, Seen; public bool Down; }
+        sealed class Node { public int Id; public string Full; public int Gt; public int StartAt, ContentAt, Seen; public bool Down; public string St, Rest; public Affine T; public bool SplitOk; }
         sealed class RefEq : IEqualityComparer<object> { public new bool Equals(object a, object b) => ReferenceEquals(a, b); public int GetHashCode(object o) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o); }
         readonly Dictionary<object, Node> _nodes = new Dictionary<object, Node>(new RefEq());
         int _ids;
 
-        struct Seg { public string Key, Markup; public Affine M; public double Opacity; }
-        sealed class Pic { public UiPiece P; public string Markup, Defs, DefsAll; public double S0; public double Vx, Vy, Vw, Vh; public int Used; public bool Cut; }
+        struct Seg { public string Key, Markup, Open, Close; public long Sig; public Affine M; public double Opacity; }
+        // (Src, Open, Close, Sig: the run as last drawn, before any squash's wrapping: its markup, what was round it, its
+        // elements' ids in order)
+        sealed class Pic { public UiPiece P; public string Markup, Defs, DefsAll, Src, Open, Close; public long Sig; public double S0; public double Vx, Vy, Vw, Vh; public int Used; public bool Cut; }
         readonly Dictionary<string, Pic> _pics = new Dictionary<string, Pic>();
         readonly Transform _root;
         readonly List<Seg> _segs = new List<Seg>();
@@ -60,14 +62,28 @@ namespace SquishSquad.Games.Yard.View
             int now = Time.frameCount;
             _segs.Clear(); _nested.Clear();
             Walk(kids, Affine.Identity, "", "", 0, 1, now, "L" + i);
-            if (_nested.Length > 0) defs += _nested.ToString();
+            if (_nested.Length > 0)
+            {
+                // (2026-11-29) the same defs and nested defs as last time: the same string, seen unchanged by reference
+                string nested = _nested.ToString();
+                if (!ReferenceEquals(defs, _defsIn) || !string.Equals(nested, _nestedIn, StringComparison.Ordinal)) { _defsIn = defs; _nestedIn = nested; _defsOut = defs + nested; }
+                defs = _defsOut;
+            }
             foreach (var s in _segs) Draw(s, defs, defsFor, ref order, layer, suk, clip, clipR, now);
         }
+
+        string _defsIn, _nestedIn, _defsOut;
+
+        /// <summary>An element's markup the caller already has this frame (YardScreen's &lt;defs&gt;): the walk takes it
+        /// instead of serialising it again (2026-11-29).</summary>
+        public void Given(object el, string markup) => _given[el] = markup;
+        readonly Dictionary<object, string> _given = new Dictionary<object, string>(new RefEq());
 
         /// <summary>After every layer this frame: pictures not drawn are hidden, and let go after a few frames.</summary>
         public void EndFrame()
         {
             int now = Time.frameCount;
+            _given.Clear();
             List<string> gone = null;
             foreach (var kv in _pics)
             {
@@ -87,20 +103,34 @@ namespace SquishSquad.Games.Yard.View
         public void Clear()
         {
             foreach (var p in _pics.Values) if (p.P != null) UnityEngine.Object.Destroy(p.P.gameObject);
-            _pics.Clear(); _nodes.Clear();
+            _pics.Clear(); _nodes.Clear(); _given.Clear();
+            _defsIn = _nestedIn = _defsOut = null;
         }
 
         // ---- the walk: the layer cut into pictures ----
         readonly StringBuilder _run = new StringBuilder();
         readonly StringBuilder _nested = new StringBuilder();   // <defs> inside the groups walked into, this frame
+        // (2026-11-29) a run's elements' markup, kept until its end: a run of the same elements as last frame, none of them
+        // changed and the same tags round them, takes its markup as it was drawn instead of being built again (each still
+        // run, the whole world of Slide & Splash, was copied twice a frame to be found unchanged)
+        readonly List<string> _runParts = new List<string>();
         void Walk(List<V> kids, Affine M, string open, string close, int depth, double opacity, int now, string path)
         {
-            int runA = -1, runB = -1; bool runMoving = false; _run.Clear();
+            int runA = -1, runB = -1; bool runMoving = false, runDirty = false; long sig = 17;
+            _runParts.Clear();
             void Flush()
             {
                 if (runA < 0) return;
-                _segs.Add(new Seg { Key = path + (runMoving ? "m" : "s") + runA + "-" + runB, Markup = open + _run + close, M = M, Opacity = opacity });
-                runA = -1; _run.Clear();
+                string key = path + (runMoving ? "m" : "s") + runA + "-" + runB, markup = null;
+                if (!runDirty && _pics.TryGetValue(key, out var was) && was.Used == now - 1 && was.Src != null && was.Sig == sig
+                    && string.Equals(was.Open, open, StringComparison.Ordinal) && string.Equals(was.Close, close, StringComparison.Ordinal)) markup = was.Src;
+                if (markup == null)
+                {
+                    _run.Clear(); _run.Append(open); foreach (var x in _runParts) _run.Append(x); _run.Append(close);
+                    markup = _run.ToString();
+                }
+                _segs.Add(new Seg { Key = key, Markup = markup, Open = open, Close = close, Sig = sig, M = M, Opacity = opacity });
+                runA = -1; runDirty = false; sig = 17; _runParts.Clear();
             }
             for (int k = 0; k < kids.Count; k++)
             {
@@ -110,16 +140,19 @@ namespace SquishSquad.Games.Yard.View
                 {
                     string st = Dom.StartTag(el);
                     dn.Seen = now;
-                    if (Split(st, st.Length - 1, out var T0, out var rest0, out _, false))
+                    // (its start tag split as last frame's when it's the same tag)
+                    if (!string.Equals(st, dn.St, StringComparison.Ordinal)) { dn.St = st; dn.SplitOk = Split(st, st.Length - 1, out dn.T, out dn.Rest, out _, false); }
+                    if (dn.SplitOk)
                     {
                         Flush();
-                        Walk(Children(el), M * T0, open + "<g" + rest0 + ">", "</g>" + close, depth + 1, opacity, now, path + "." + dn.Id + ":");
+                        Walk(Children(el), M * dn.T, open + "<g" + dn.Rest + ">", "</g>" + close, depth + 1, opacity, now, path + "." + dn.Id + ":");
                         continue;
                     }
                     dn.Down = false;
                 }
-                string full = Dom.Serialize(el);
+                if (!_given.TryGetValue(el.O, out var full)) full = Dom.Serialize(el);
                 int gt = full.IndexOf('>');
+                bool dirty = true;
                 if (!_nodes.TryGetValue(el.O, out var n)) _nodes[el.O] = n = new Node { Id = ++_ids, StartAt = now, ContentAt = now, Full = full, Gt = gt };
                 else
                 {
@@ -128,6 +161,7 @@ namespace SquishSquad.Games.Yard.View
                     bool contentSame = cl == n.Full.Length - n.Gt && string.CompareOrdinal(full, gt, n.Full, n.Gt, cl) == 0;
                     if (!startSame) n.StartAt = now;
                     if (!contentSame) n.ContentAt = now;
+                    dirty = !startSame || !contentSame || n.Seen != now - 1;
                     n.Full = full; n.Gt = gt;
                 }
                 n.Seen = now;
@@ -154,7 +188,7 @@ namespace SquishSquad.Games.Yard.View
                 if (runA >= 0 && moving != runMoving) Flush();
                 if (runA < 0) { runA = n.Id; runMoving = moving; }
                 runB = n.Id;
-                _run.Append(full);
+                _runParts.Add(full); runDirty |= dirty; sig = sig * 1000003 + n.Id;
             }
             Flush();
         }
@@ -224,6 +258,7 @@ namespace SquishSquad.Games.Yard.View
                 _pics[s.Key] = pic;
             }
             pic.Used = now;
+            pic.Src = s.Markup; pic.Open = s.Open; pic.Close = s.Close; pic.Sig = s.Sig;
             var M = s.M;
             double sc = M.Scale;
             if (sc < 1e-6) { pic.P.Visible = false; return; }

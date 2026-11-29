@@ -51,7 +51,10 @@ namespace SquishSquad.House
 
         PieceState RS(JObj it) { var id = it.Str("id"); if (!Rst.TryGetValue(id, out var R)) Rst[id] = R = new PieceState(); return R; }
         JObj Row(JObj it) => S.RowOf(Cat(it));
-        void Bump() => RoomChanged?.Invoke();
+        void Bump() { Bumps++; RoomChanged?.Invoke(); }
+        /// <summary>How many changes the page has redrawn for (Bump): a view keeps what it made from the house's state
+        /// (the Catalog's cards, Renovate's tray) until this moves (2026-11-29).</summary>
+        public int Bumps { get; private set; }
         void RnSet(JObj it, Action<PieceState> f) { f(RS(it)); Bump(); }
 
         public bool SpkIn() => RoomItems().Exists(it => { var r = Row(it); return r != null && HouseSave.RoleOf(r) == "tvspk"; });

@@ -103,7 +103,17 @@ namespace SquishSquad.Games.Squish
 
         void Start() { using (SquishSquad.App.PerfLog.Span("open: Squish Time start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
-        static string Text(string path) => Resources.Load<TextAsset>(path)?.text ?? throw new InvalidOperationException("Resources/" + path + " is missing: run node tools/unity/export-squish.mjs");
+        // (2026-11-29) kept once read: TextAsset.text makes a new string each call, and PlaceHud asked for the settings'
+        // seven pictures every frame while the card was open (~82 KB of garbage a frame); the same string again also lets
+        // UiPiece.SetSvg see it unchanged by reference. Let go when the screen closes.
+        static readonly Dictionary<string, string> _texts = new Dictionary<string, string>();
+        static string Text(string path)
+        {
+            if (_texts.TryGetValue(path, out var t)) return t;
+            t = Resources.Load<TextAsset>(path)?.text ?? throw new InvalidOperationException("Resources/" + path + " is missing: run node tools/unity/export-squish.mjs");
+            _texts[path] = t;
+            return t;
+        }
 
         /// <summary>Builds the screen with the clock at `nowMs`.</summary>
         public void Init(double nowMs)
@@ -350,7 +360,9 @@ namespace SquishSquad.Games.Squish
             SquishSquad.App.PerfLog.Add("squish: advance stage", al); al = SquishSquad.App.PerfLog.Mark();
             PlaceHud();
             SquishSquad.App.PerfLog.Add("squish: advance hud", al); al = SquishSquad.App.PerfLog.Mark();
-            foreach (var p in GetComponentsInChildren<UiPiece>(true)) p.Apply();
+            GetComponentsInChildren(true, _applyList);   // (2026-11-29: into a kept list, not a new array each frame)
+            foreach (var p in _applyList) p.Apply();
+            _applyList.Clear();
             SquishSquad.App.PerfLog.Add("squish: advance apply", al); al = SquishSquad.App.PerfLog.Mark();
             if (_load != null)
             {
@@ -360,6 +372,8 @@ namespace SquishSquad.Games.Squish
             }
             SquishSquad.App.PerfLog.Add("squish: advance loading", al);
         }
+
+        readonly List<UiPiece> _applyList = new List<UiPiece>();
 
         const double BuildBudgetMs = 14;
         /// <summary>BuildHud's next steps for up to BuildBudgetMs (all of them when `all`, or once the loading beat starts
@@ -760,7 +774,7 @@ namespace SquishSquad.Games.Squish
             if (Application.isPlaying) Destroy(gameObject); else DestroyImmediate(gameObject);
         }
 
-        void OnDestroy() { _stage?.Dispose(); _stage = null; _snd?.Close(); _snd = null; }
+        void OnDestroy() { _stage?.Dispose(); _stage = null; _snd?.Close(); _snd = null; _texts.Clear(); }
 
         // ---- the profile (App.js's handlers) --------------------------------------------------------------------------------
         bool Online => _fb != null && !string.IsNullOrEmpty(_uid);

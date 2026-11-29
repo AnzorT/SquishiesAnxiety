@@ -54,6 +54,13 @@ namespace SquishSquad.Screens
             Motion.Timing(_detail, 1, 320, Motion.OutQuad).Start();
         }
 
+        /// <summary>Stops the view's motions (its loops keep running on the clock otherwise): the screen made a new view
+        /// for a new profile (2026-11-29).</summary>
+        public void Stop()
+        {
+            foreach (var v in new[] { _move, _fade, _detail, _halo, _rays }) v.StopAnimation();
+        }
+
         // ---- the design's curves --------------------------------------------------------------------------------------
         static double XOf(int d) => d == 0 ? 0 : Math.Sign(d) * (150 + (Math.Abs(d) - 1) * 118);
         static double YOf(int d) => d == 0 ? -6 : 16 + (Math.Abs(d) - 1) * 6;
@@ -239,8 +246,13 @@ namespace SquishSquad.Screens
 
             Header(list);
             Details(list);
-            return Staged(list, K);
+            return Staged(list, K, _staged);
         }
+
+        // the header's and the details' markup, made again only when what they show changes, and the stage-scaled markup
+        // (2026-11-29: made again every frame before, OPTIMIZATION.md)
+        readonly Kept _kept = new Kept();
+        readonly Dictionary<string, (string src, string svg)> _staged = new Dictionary<string, (string, string)>();
 
         // (held: the orb shrinks to 92 % about its middle, as the menu's Level crest does)
         ScreenPiece Orb(string icon, (float x, float y) at, float opacity = 1) =>
@@ -249,28 +261,49 @@ namespace SquishSquad.Screens
         void Header(List<ScreenPiece> list)
         {
             list.Add(Orb("back", BackAt));
-            var (lw, lh) = LetteringSize("Achievements", 30);
-            var ls = new UiSvg(lw, lh);
-            Lettering(ls, "Achievements", "gold", 30, 0, 0);
-            float x = 16 + 40 + 12;
-            list.Add(Piece("title", ls, x, 12 + (46 - lh) / 2));
-            x += lw + 12;
-            string count = $"{DoneCount} / {Entries.Count}";
-            float cw = W(count, CountText);
-            // wTotal: flex 1, marginLeft 12, maxWidth 300
-            float barW = Math.Max(0, Math.Min(300, (SW - 16) - x - 12 - 12 - cw));
-            var bar = new UiSvg(barW, 12);
-            Bar(bar, 0, 0, barW, 12, Math.Max(3, (float)DoneCount / Math.Max(1, Entries.Count) * 100), "rgba(107,68,38,0.45)", 1.5f, INK, 6, BarFill, null, 5);
-            list.Add(Piece("total", bar, x + 12, 12 + 17));
-            float ch = LH(CountText);
-            list.Add(Piece("count", TextBox(count, CountText), x + 12 + barW + 12, 12 + (46 - ch) / 2));
+            // (made from the entries, which a view keeps: made once)
+            if (_title == null)
+            {
+                var (lw, lh) = LetteringSize("Achievements", 30);
+                var ls = new UiSvg(lw, lh);
+                Lettering(ls, "Achievements", "gold", 30, 0, 0);
+                _title = Piece("title", ls, 16 + 40 + 12, 12 + (46 - lh) / 2);
+                float x = 16 + 40 + 12 + lw + 12;
+                string count = $"{DoneCount} / {Entries.Count}";
+                float cw = W(count, CountText);
+                // wTotal: flex 1, marginLeft 12, maxWidth 300
+                float barW = Math.Max(0, Math.Min(300, (SW - 16) - x - 12 - 12 - cw));
+                var bar = new UiSvg(barW, 12);
+                Bar(bar, 0, 0, barW, 12, Math.Max(3, (float)DoneCount / Math.Max(1, Entries.Count) * 100), "rgba(107,68,38,0.45)", 1.5f, INK, 6, BarFill, null, 5);
+                _total = Piece("total", bar, x + 12, 12 + 17);
+                float ch = LH(CountText);
+                _count = Piece("count", TextBox(count, CountText), x + 12 + barW + 12, 12 + (46 - ch) / 2);
+            }
+            list.Add(Copy(_title)); list.Add(Copy(_total)); list.Add(Copy(_count));
         }
+        ScreenPiece _title, _total, _count;
 
         void Details(List<ScreenPiece> list)
         {
             if (Entries.Count == 0) return;
             var e = Entries[Index];
             float px = 24, py = SH - 24 - 76, pw = SW - 48;
+            double t = _detail.GetValue();
+            // (the entry's details are the same while it's the current one: kept by its key)
+            var (dsvg, dw, dh) = _kept.Get("details", e.Key, () => DetailsSvg(e, pw));
+            list.Add(Piece("details-" + e.Key, dsvg, dw, dh, px, py, (float)t, Affine.Translate(0, 10 * (1 - t))));
+            var (psvg, pw2, ph2) = _kept.Get("pos", Index.ToString(), () =>
+            {
+                string posT = $"{Index + 1} OF {Entries.Count}";
+                var pos = new UiSvg(SW, LH(PosText));
+                pos.Text(posT, 0, 0, PosText, SW, 0.5f);
+                return pos;
+            });
+            list.Add(Piece("pos", psvg, pw2, ph2, 0, SH - 7 - LH(PosText)));
+        }
+
+        UiSvg DetailsSvg(Achievement e, float pw)
+        {
             float iw = pw - 36;
             var (lw, lh) = LetteringSize(e.Title, 22);
             float descH = 19;
@@ -292,13 +325,7 @@ namespace SquishSquad.Screens
                 Bar(s, rx, ry + (progH - 10) / 2, 170, 10, (float)Math.Max(3, Math.Min(100, e.ProgCur / e.ProgMax * 100)), "rgba(107,68,38,0.45)", 1.5f, INK, 6, BarFill, null, 5);
                 s.Text(label, rx + 178, ry + (progH - LH(ProgText)) / 2, ProgText);
             }
-            double t = _detail.GetValue();
-            list.Add(Piece("details-" + e.Key, s, px, py, (float)t, Affine.Translate(0, 10 * (1 - t))));
-            string posT = $"{Index + 1} OF {Entries.Count}";
-            float ph = LH(PosText);
-            var pos = new UiSvg(SW, ph);
-            pos.Text(posT, 0, 0, PosText, SW, 0.5f);
-            list.Add(Piece("pos", pos, 0, SH - 7 - ph));
+            return s;
         }
 
         // ---- the drawings -------------------------------------------------------------------------------------------

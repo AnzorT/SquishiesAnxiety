@@ -32,6 +32,11 @@ namespace SquishSquad.Games.Squish
         bool _calibrated;
         readonly SquishShade.LightSet _lights;
         readonly Vector4[] _press = new Vector4[SquishToy.MaxPresses];
+        // (2026-11-29) what doesn't change from frame to frame, made once: the lights (set on _props once, as it's no longer
+        // cleared), the glow's and the crown's blocks, the quad's corners as last placed
+        readonly MaterialPropertyBlock _glowProps = new MaterialPropertyBlock(), _crownProps = new MaterialPropertyBlock();
+        readonly Vector3[] _quadV = new Vector3[4];
+        float _qx = float.NaN, _qy, _qpx;
 
         /// <summary>The card's atlas changed (it downloaded): the same card, its own art.</summary>
         public void SetAtlas(Texture2D atlas) { if (atlas != null) _card.SetTexture("_MainTex", atlas); }
@@ -51,6 +56,12 @@ namespace SquishSquad.Games.Squish
             _crown = Plane((float)SquishCard.CrownW, (float)SquishCard.CrownH);
             if (crown != null) { _crownMat.SetTexture("_MainTex", crown); _crownMat.SetFloat("_Decode", 1); _crownMat.SetFloat("_AlphaTest", 0.1f); }
             _lights = SquishShade.Lights(new StageCamera());
+            _props.SetVectorArray("_SqLightDir", new[] { V(_lights.DirDirection[0]), V(_lights.DirDirection[1]), V(_lights.DirDirection[2]) });
+            _props.SetVectorArray("_SqLightCol", new[] { V(_lights.DirColor[0]), V(_lights.DirColor[1]), V(_lights.DirColor[2]) });
+            _props.SetVector("_SqHemiDir", V(_lights.HemiDirection));
+            _props.SetVector("_SqHemiSky", V(_lights.HemiSky));
+            _props.SetVector("_SqHemiGround", V(_lights.HemiGround));
+            _props.SetVector("_SqAmbient", V(_lights.Ambient));
 
             _quad = new GameObject("squish stage");
             _quad.transform.SetParent(parent, false);
@@ -131,9 +142,14 @@ namespace SquishSquad.Games.Squish
             if (_rt != null && _px == stagePx) return;
             if (_rt != null) { _rt.Release(); Object.Destroy(_rt); }
             _px = stagePx;
+            // (2026-11-29) its depth is needed (the card's own folds, the glow behind it) but only while the frame is drawn: one
+            // pass (Draw's command buffer: clear, card, glow, crown), and the resolve reads the colour only. Memoryless, it
+            // stays in the Mali's tile memory instead of ~18 MB of RAM written back every frame (Vulkan; GLES ignores it).
+            // PerfLab memoryless=0: kept in memory, as before.
             _rt = new RenderTexture(T, T, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
             {
                 name = "squish stage x2", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, antiAliasing = 1, useMipMap = false, hideFlags = HideFlags.HideAndDontSave,
+                memorylessMode = SquishSquad.App.PerfLab.Memoryless ? RenderTextureMemoryless.Depth : RenderTextureMemoryless.None,
             };
             _rt.Create();
             _resolve.SetTexture("_MainTex", _rt);
@@ -212,7 +228,7 @@ namespace SquishSquad.Games.Squish
             var view = cam.MatrixWorldInverse;
             var mv = M4.Multiply(view, toy.MatrixWorld);
             var gpuProj = GL.GetGPUProjectionMatrix(M(cam.Projection), true);
-            _props.Clear();
+            // (every other value is set again below each frame: nothing to clear)
             _props.SetMatrix("_SqMV", M(mv));
             _props.SetMatrix("_SqClip", gpuProj * M(mv));
             _props.SetMatrix("_SqNrm", M3(M4.NormalMatrix(mv)));
@@ -223,12 +239,6 @@ namespace SquishSquad.Games.Squish
             _props.SetVector("_SqDir", new Vector4(toy.UniformDir[0], toy.UniformDir[1], toy.UniformDir[2], 0));
             _props.SetVector("_SqDent", toy.Uploaded ? new Vector4(toy.UniformDent[0], toy.UniformDent[1], toy.UniformDent[2], 0)
                 : new Vector4((float)toy.DentRadiusC, (float)toy.DentTipC, (float)(toy.DentDepthC * 1.5), 0));
-            _props.SetVectorArray("_SqLightDir", new[] { V(_lights.DirDirection[0]), V(_lights.DirDirection[1]), V(_lights.DirDirection[2]) });
-            _props.SetVectorArray("_SqLightCol", new[] { V(_lights.DirColor[0]), V(_lights.DirColor[1]), V(_lights.DirColor[2]) });
-            _props.SetVector("_SqHemiDir", V(_lights.HemiDirection));
-            _props.SetVector("_SqHemiSky", V(_lights.HemiSky));
-            _props.SetVector("_SqHemiGround", V(_lights.HemiGround));
-            _props.SetVector("_SqAmbient", V(_lights.Ambient));
             _props.SetVector("_SqLook", new Vector4((float)SquishShade.CardLit, (float)(SquishShade.CardSelf / SquishShade.Headroom), (float)SquishShade.Roughness, (float)SquishShade.AlphaTest));
 
             _cb.Clear();
@@ -239,13 +249,13 @@ namespace SquishSquad.Games.Squish
             {
                 // the glow (behind the card, depth-tested) then the crown, as three sorts its transparent objects
                 var glowM = M4.Multiply(toy.MatrixWorld, M4.Compose(new V3(0, 0, SquishCard.GlowZ), new Quat(0, 0, 0, 1), new V3(1, 1, 1)));
-                var gp = new MaterialPropertyBlock();
+                var gp = _glowProps;
                 gp.SetMatrix("_SqClip", gpuProj * M(M4.Multiply(view, glowM)));
                 var gc = SquishShade.HexLinear(0xffd24a);
                 gp.SetVector("_Color", new Vector4((float)gc[0], (float)gc[1], (float)gc[2], (float)toy.GlowOpacity));
                 _cb.DrawMesh(_glow, Matrix4x4.identity, _glowMat, 0, 0, gp);
                 var crownM = M4.Multiply(toy.MatrixWorld, M4.Compose(SquishCard.CrownPosition(toy.Head), Quat.FromEulerXYZ(0, 0, SquishCard.CrownRotZ), new V3(1, 1, 1)));
-                var cp = new MaterialPropertyBlock();
+                var cp = _crownProps;
                 cp.SetMatrix("_SqClip", gpuProj * M(M4.Multiply(view, crownM)));
                 cp.SetVector("_Color", Vector4.one);
                 _cb.DrawMesh(_crown, Matrix4x4.identity, _crownMat, 0, 0, cp);
@@ -254,8 +264,11 @@ namespace SquishSquad.Games.Squish
 
             // the quad: world units are screen pixels, y up, the screen's top-left at the parent's origin
             float k = pxPerDp, x0 = Mathf.Round(stage.X * k), y0 = Mathf.Round(stage.Y * k);
+            if (x0 == _qx && y0 == _qy && px == _qpx) return;   // (where it was: the mesh as it is)
+            _qx = x0; _qy = y0; _qpx = px;
             var q = _quadMf.sharedMesh;
-            q.SetVertices(new[] { new Vector3(x0, -y0, 0), new Vector3(x0 + px, -y0, 0), new Vector3(x0 + px, -(y0 + px), 0), new Vector3(x0, -(y0 + px), 0) });
+            _quadV[0] = new Vector3(x0, -y0, 0); _quadV[1] = new Vector3(x0 + px, -y0, 0); _quadV[2] = new Vector3(x0 + px, -(y0 + px), 0); _quadV[3] = new Vector3(x0, -(y0 + px), 0);
+            q.SetVertices(_quadV);
             q.RecalculateBounds();
         }
 

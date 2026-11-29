@@ -430,7 +430,11 @@ namespace SquishSquad.House
         {
             var o = Snapshot();
             if (Loaded == null) return HouseJson.Stringify(o);
-            var copy = (JObj)HouseJson.Parse(HouseJson.Stringify(o));
+            // (2026-11-29) a shallow copy of the save's own keys, not a deep one through its text (stringify, parse,
+            // stringify again: the whole house three times every 5 s). The same text: what's written is only read here,
+            // and a key the page leaves out (undefined) is left for the loaded save's, as the parsed copy didn't have it
+            var copy = new JObj();
+            foreach (var k in o.Keys) { var v = o[k]; if (v != HouseJson.Undefined) copy[k] = v; }
             foreach (var k in Loaded.Keys) if (!copy.Has(k)) copy[k] = Loaded[k];
             return HouseJson.Stringify(copy);
         }

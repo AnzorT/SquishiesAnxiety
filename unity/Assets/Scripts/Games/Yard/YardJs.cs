@@ -81,6 +81,23 @@ namespace SquishSquad.Games.Yard
         /// <summary>The intro poster's element (.yg-iart: the poster's &lt;svg&gt;, the creatures in it as stills).</summary>
         public static V Art() => Call("el", "art");
 
+        /// <summary>Whether a poster's creature is still being posed (yg-intros.js posterRig: each slot's rig runs in a host
+        /// of its own, fixed at left -5000px in the body, until its still is kept and the host goes; after that nothing
+        /// changes the poster). Read only.</summary>
+        public static bool PosterRigsRunning() => RigThread.Run(() =>
+        {
+            var body = Rt.Get(Rt.G("document"), "body");
+            if (!(Rt.Get(body, "childNodes").O is JsArray a)) return false;
+            for (int i = 0; i < a.Len; i++)
+            {
+                var c = a.At(i);
+                if (!(c.O is JsObject) || Rt.ToNum(Rt.Get(c, "nodeType")) != 1) continue;
+                var st = Rt.Get(c, "style");
+                if (st.O is JsObject && Rt.ToStr(Rt.Get(st, "left")) == "-5000px") return true;
+            }
+            return false;
+        });
+
         /// <summary>A finger on the stage, in stage units ("pointerdown" | "pointermove" | "pointerup").</summary>
         public static void Pointer(string type, double x, double y) => Call("pointer", type, x, y);
         /// <summary>A card's button: "play", "iback", "back", ("opt", i), ("res", i).</summary>

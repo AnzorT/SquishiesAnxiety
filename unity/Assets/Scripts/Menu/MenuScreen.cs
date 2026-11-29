@@ -91,6 +91,8 @@ namespace SquishSquad.Menu
         void Awake()
         {
             Instance = this;
+            // (a release build's OnGUI has only the toast, drawn with GUI.*: no layout pass; 2026-11-29)
+            if (!DevTools) useGUILayout = false;
             _cam = CreateCamera(transform);
             _layout = MenuLayout.Load();
             SquishSquad.Backend.OfflineWallet.Start = HudValues.Baked.Coins;
@@ -716,8 +718,14 @@ namespace SquishSquad.Menu
         int _fpsShown = -1;
         string _fpsText;
 
+        GUIStyle _guiToast, _guiBtn;
+        float _guiToastU, _guiBtnU;
+
         void OnGUI()
         {
+            // (a release build draws only the toast: nothing to do without one; 2026-11-29)
+            bool toast = _toast != null && Time.unscaledTime < _toastUntil;
+            if (!DevTools && !toast) return;
             float u = _h / 384f;   // one dp
             if (_guiLabel == null || u != _guiU)
             {
@@ -735,7 +743,8 @@ namespace SquishSquad.Menu
 
             if (_panel && DevTools)
             {
-                var btn = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(12 * u) };
+                if (_guiBtn == null || u != _guiBtnU) { _guiBtnU = u; _guiBtn = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(12 * u) }; }
+                var btn = _guiBtn;
                 GUILayout.BeginArea(PanelRect, GUI.skin.box);
                 GUILayout.Label(_player != null ? $"Level {_playerLevel} (the player's) · {MenuState.Season} ({MenuState.SeasonSetting})" : $"Level {MenuState.Level} · {MenuState.Season} ({MenuState.SeasonSetting})", label);
                 GUILayout.BeginHorizontal();
@@ -751,11 +760,15 @@ namespace SquishSquad.Menu
                 GUILayout.EndArea();
             }
 
-            if (_toast != null && Time.unscaledTime < _toastUntil)
+            if (toast)
             {
-                var box = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(13 * u), alignment = TextAnchor.MiddleCenter };
-                box.normal.textColor = Color.white;
-                GUI.Box(new Rect(_w * 0.25f, _h * 0.44f, _w * 0.5f, _h * 0.1f), _toast, box);
+                if (_guiToast == null || u != _guiToastU)
+                {
+                    _guiToastU = u;
+                    _guiToast = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(13 * u), alignment = TextAnchor.MiddleCenter };
+                    _guiToast.normal.textColor = Color.white;
+                }
+                GUI.Box(new Rect(_w * 0.25f, _h * 0.44f, _w * 0.5f, _h * 0.1f), _toast, _guiToast);
             }
         }
     }

@@ -16,6 +16,7 @@ namespace SquishSquad.Menu
         PieceView _coinsIcon, _gemsIcon, _crest;
         float _hudAlpha = 1;
         string _coinsShown, _gemsShown, _crestShown;
+        int _crestLevel; bool _crestHasXp; double _crestRing;
         Vector2 _coinsAt, _gemsAt;   // the pills' boxes, dp (they shrink with their pictures' press)
         float _ringFrom = -1;   // ms the ring's sweep started (-1: none)
         static bool _ringShown; // M.crest's ringShown: the sweep plays once per run
@@ -102,7 +103,10 @@ namespace SquishSquad.Menu
             double f = _hud.Need > 0 ? System.Math.Min(1, _hud.Into / _hud.Need) : 0;
             double shown = HudArt.RingAt(f, _ringFrom < 0 ? 0 : ms - _ringFrom, _ringFrom >= 0);
             if (_ringFrom >= 0 && ms - _ringFrom > 1700) _ringFrom = -1;
-            string key = _hud.Level + "|" + _hud.HasXp + "|" + shown.ToString("0.000");
+            // (the key's string made only when something in it may have changed: not every frame; 2026-11-29)
+            bool same = _crestShown != null && _hud.Level == _crestLevel && _hud.HasXp == _crestHasXp && shown == _crestRing;
+            string key = same ? _crestShown : _hud.Level + "|" + _hud.HasXp + "|" + shown.ToString("0.000");
+            _crestLevel = _hud.Level; _crestHasXp = _hud.HasXp; _crestRing = shown;
             if (key != _crestShown)
             {
                 var svg = HudArt.CrestText(_hud.Level, _hud.HasXp, shown, s * _f / ppd);
