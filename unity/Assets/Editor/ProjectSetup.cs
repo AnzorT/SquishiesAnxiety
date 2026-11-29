@@ -66,7 +66,45 @@ namespace SquishSquad.EditorTools
             // becomes 1; "Stop Playing And Recompile" (2), if chosen in Preferences, stays.
             if (EditorPrefs.GetInt("ScriptCompilationDuringPlay", 0) == 0) EditorPrefs.SetInt("ScriptCompilationDuringPlay", 1);
 
+            AppIcons();
             EnsureMainScene();
+        }
+
+        // The app's icon (2026-11-29): the Squish Squad art (Assets/Icons, made from the user's picture). Android 8+ draws
+        // the adaptive one: AppIconBack is the art at 80 of its 108 dp, so the 72 dp a launcher shows (a circle or a
+        // squircle) holds the title and the squad; AppIconFore is clear. Older phones get the round or the square one.
+        public const string IconDir = "Assets/Icons/";
+
+        static void AppIcons()
+        {
+            var back = AssetDatabase.LoadAssetAtPath<Texture2D>(IconDir + "AppIconBack.png");
+            var fore = AssetDatabase.LoadAssetAtPath<Texture2D>(IconDir + "AppIconFore.png");
+            var round = AssetDatabase.LoadAssetAtPath<Texture2D>(IconDir + "AppIconRound.png");
+            var square = AssetDatabase.LoadAssetAtPath<Texture2D>(IconDir + "AppIcon.png");
+            if (back == null || fore == null || round == null || square == null) return;   // (not imported yet: the next Apply)
+            // (the kinds by name, AndroidPlatformIconKind's Adaptive / Round / Legacy: no reference to the Android module,
+            // so the project still compiles where Android support isn't installed)
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
+            {
+                var name = kind.ToString();
+                if (name.IndexOf("Adaptive", System.StringComparison.OrdinalIgnoreCase) >= 0) Icons(kind, back, fore);   // (background, foreground)
+                else if (name.IndexOf("Round", System.StringComparison.OrdinalIgnoreCase) >= 0) Icons(kind, round);
+                else if (name.IndexOf("Legacy", System.StringComparison.OrdinalIgnoreCase) >= 0) Icons(kind, square);
+            }
+        }
+
+        static void Icons(PlatformIconKind kind, params Texture2D[] layers)
+        {
+            var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+            bool changed = false;
+            foreach (var icon in icons)
+            {
+                var now = icon.GetTextures();
+                if (now != null && now.SequenceEqual(layers)) continue;
+                icon.SetTextures(layers);
+                changed = true;
+            }
+            if (changed) PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
         }
 
         static void SetProjectSetting(string name, int value)
@@ -120,6 +158,14 @@ namespace SquishSquad.EditorTools
         void OnPreprocessTexture()
         {
             var ti = (TextureImporter)assetImporter;
+            if (assetPath.StartsWith(ProjectSetup.IconDir))
+            {
+                // the app's icon: kept exact (Unity makes each launcher size from it), never resized to a power of two
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
             if (assetPath.StartsWith("Assets/Resources/Creatures/"))
             {
                 // the rigs' fabric-grain tile: exact pixels, repeated over the creature

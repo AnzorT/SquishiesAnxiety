@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 13+ asks the player first (App/Reminders.cs asks once, after the first daily chest) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <application>
+        <!-- the reminders (data messages) are shown by this service, whether the app is open or not -->
+        <service android:name="com.plushcrush.unity.push.SquishMessaging" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- how the SDK shows a Firebase console message that came while the app was in the background -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/squish_notify" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/squish_notify" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="reminders" />
+    </application>
+</manifest>

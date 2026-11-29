@@ -358,6 +358,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { FieldValue } = require('firebase-admin/firestore');
 const { rollWheel, isChest, dayKey, spinOutcome, spinAllowed } = require('./dailySpin');
+const reminders = require('./reminders');
 const { withStart, hiddenOf, outIds, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
 
 exports.spinWheel = onCall(async (request) => {
@@ -693,4 +694,69 @@ exports.testWallet = onCall(async (request) => {
   // the plain values only (a FieldValue.delete() can't go back as JSON)
   const { coins, gems, level, pxp } = update;
   return { ok: true, coins, gems, level, pxp };
+});
+
+// --- the push reminders (2026-11-29) -------------------------------------------
+// Every hour on the hour: the players whose phone said it's 7 pm (push.hour)
+// or noon (push.noon) where they are, and those whose free chest became ready
+// in the last hour, get at most one reminder each through FCM (the rules and
+// the caps: reminders.js). Only the Unity app saves phones (Backend/PushFields.cs).
+// The marks (push.day / n / sent / ...) are written after; a token FCM says is
+// gone is removed.
+exports.pushReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC' }, async () => {
+  const now = Date.now();
+  const h = reminders.runHour(now);
+  const db = admin.firestore();
+  const users = db.collection('users');
+  const [eve, noon, chest] = await Promise.all([
+    users.where('push.hour', '==', h).get(),
+    users.where('push.noon', '==', h).get(),
+    users.where('freeAt', '>', now - 36e5).where('freeAt', '<=', now).get(),
+  ]);
+  const who = new Map();
+  const add = (snap, slot) => snap.forEach((doc) => {
+    const w = who.get(doc.id) || { ref: doc.ref, data: doc.data(), slots: [] };
+    w.slots.push(slot);
+    who.set(doc.id, w);
+  });
+  add(eve, 'evening');
+  add(noon, 'noon');
+  add(chest, 'chest');
+  const due = [];
+  const quiet = [];
+  for (const w of who.values()) {
+    const r = reminders.plan(w.data, now, w.slots, squad.SEASON);
+    if (!r) continue;
+    if (r.message) due.push({ ref: w.ref, ...r });
+    else quiet.push({ ref: w.ref, ...r });
+  }
+  const marks = (mark) => Object.fromEntries(Object.entries(mark).map(([k, v]) => ['push.' + k, v]));
+  let sent = 0;
+  let dead = 0;
+  for (let i = 0; i < due.length; i += 500) {
+    const chunk = due.slice(i, i + 500);
+    const res = await admin.messaging().sendEach(chunk.map((d) => d.message));
+    const batch = db.batch();
+    res.responses.forEach((r, k) => {
+      const d = chunk[k];
+      if (r.success) {
+        sent++;
+        batch.update(d.ref, marks(d.mark));
+      } else if (reminders.isDeadToken(r.error && r.error.code)) {
+        dead++;
+        batch.update(d.ref, { push: FieldValue.delete() });
+      } else {
+        logger.warn('pushReminders: send failed', { kind: d.message.data.kind, code: r.error && r.error.code, message: r.error && r.error.message });
+      }
+    });
+    await batch.commit();
+  }
+  for (let i = 0; i < quiet.length; i += 500) {
+    const batch = db.batch();
+    quiet.slice(i, i + 500).forEach((q) => batch.update(q.ref, marks(q.mark)));
+    await batch.commit();
+  }
+  const kinds = {};
+  due.forEach((d) => { kinds[d.message.data.kind] = (kinds[d.message.data.kind] || 0) + 1; });
+  logger.info(`pushReminders: hour ${h}: ${eve.size} evening, ${noon.size} noon, ${chest.size} free chests; ${due.length} due ${JSON.stringify(kinds)}, ${sent} sent, ${dead} dead tokens removed`);
 });

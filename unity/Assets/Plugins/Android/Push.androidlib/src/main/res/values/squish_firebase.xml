@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The values the google-services Gradle plugin would make from android/app/google-services.json (the Unity build
+     doesn't run that plugin): Firebase starts from them with the app's process, so a notification can arrive while the
+     app is closed. The app id is the React Native app's (com.plushcrush.app) until com.plushcrush.unity is registered in
+     the Firebase console: then put its mobilesdk_app_id in google_app_id (and its key, as Backend/FirebaseConfig.cs). -->
+<resources>
+    <string name="google_app_id" translatable="false">1:652963382648:android:0b4c0c0a6eb634c3e4b48d</string>
+    <string name="gcm_defaultSenderId" translatable="false">652963382648</string>
+    <string name="google_api_key" translatable="false">AIzaSyA2bjX5Ny3IEinzowxFs-_eD6CNFM10p4E</string>
+    <string name="project_id" translatable="false">squishy-app-61445</string>
+    <string name="google_storage_bucket" translatable="false">squishy-app-61445.firebasestorage.app</string>
+    <!-- the notification's accent (the streak flame's orange) -->
+    <color name="squish_notify">#FF7A1A</color>
+</resources>
