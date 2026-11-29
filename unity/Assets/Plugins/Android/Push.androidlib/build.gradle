@@ -1,5 +1,5 @@
-// Firebase Cloud Messaging for the Unity app (App/Reminders.cs, 2026-11-29): the phone's token for the evening streak
-// reminder (functions/reminders.js). Notifications sent while the app is in the background are shown by the SDK itself.
+// Firebase Cloud Messaging for the Unity app (App/Reminders.cs, 2026-11-29): the phone's token for the push reminders
+// (functions/reminders.js), and SquishMessaging, which shows them with the game's picture.
 apply plugin: 'com.android.library'
 
 android {

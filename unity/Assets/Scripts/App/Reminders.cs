@@ -1,16 +1,20 @@
-// The evening streak reminder's phone side (2026-11-29; Unity only, the React Native app has none): the signed-in
-// player's Firebase Cloud Messaging token goes on users/{uid} (Backend/PushFields.cs), and the hourly
-// `streakReminders` function (functions/reminders.js) sends "Your N-day streak ends at midnight!" at 7 pm their time.
-// The token comes from Assets/Plugins/Android/Push.androidlib; notifications are shown by the Firebase SDK, also while
-// the app is closed.
+// The push reminders' phone side (2026-11-29; Unity only, the React Native app has none): the signed-in player's
+// Firebase Cloud Messaging token goes on users/{uid} (Backend/PushFields.cs), and the hourly `pushReminders` function
+// (functions/reminders.js) sends at most one at a time: at 7 pm their time a streak about to end (the daily one, the
+// Deals one) or a daily chest still closed; at noon a come-back after 3 days away, a new season, or the Daily Spin; and
+// the free chest when it's ready. The token and the notifications themselves: Assets/Plugins/Android/Push.androidlib
+// (shown with the game's picture, not while the game is on screen).
 //
 //   Follow(fb, user)  AppFlow, every auth state: signed in, the token is written (only when the account, the token or
-//                     the time zone changed since the last write: PlayerPrefs "push.saved"); signed out, the token is
-//                     deleted, so this phone stops getting that account's reminders (the server drops a dead token).
+//                     the time zone changed since the last write: PlayerPrefs "push.saved"), and push.open; signed out,
+//                     the token is deleted, so this phone stops getting that account's reminders (the server drops a
+//                     dead token).
+//   Resumed()         AppFlow, the app back in front: push.open again (at most every 30 minutes), so the server knows
+//                     who played today and who's been away.
 //   ChestOpened()     the daily chest was opened: when the Daily Challenges sheet closes (Asked()), Android 13+ asks
 //                     the player once whether the app may show notifications. Only once, ever: a "no" is kept.
 //
-// Nothing runs per frame: only on sign-in / sign-out and once after a chest (OPTIMIZATION.md).
+// Nothing runs per frame: only on sign-in / sign-out, coming back to the app, and once after a chest (OPTIMIZATION.md).
 using System;
 using SquishSquad.Backend;
 using UnityEngine;
@@ -48,6 +52,8 @@ namespace SquishSquad.App
         static FirebaseClient _fb;
         static string _uid;   // the account signed in now (null: none)
         static bool _started, _forgetting;
+        static float _openedAt = -1e9f;   // (Time.realtimeSinceStartup of the last push.open write)
+        const float OpenEvery = 30 * 60;
 
         sealed class Callback : AndroidJavaProxy
         {
@@ -73,6 +79,13 @@ namespace SquishSquad.App
             catch (Exception e) { done(null, e.Message); }   // (no plugin: the same as a failed call)
         }
 #endif
+
+        public static void Resumed()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (_uid != null && _fb != null && PlayerPrefs.GetString(SavedKey, "") != "") Opened(_uid);
+#endif
+        }
 
         public static void Follow(FirebaseClient fb, AuthUser user)
         {
@@ -122,14 +135,24 @@ namespace SquishSquad.App
                 var now = DateTime.Now;
                 double tz = PushFields.TzOffsetMinutes(now);
                 var key = PushFields.Key(uid, token, tz);
-                if (key == PlayerPrefs.GetString(SavedKey, "")) return;
-                double atMs = Math.Floor((DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds);
-                _fb.Data.UpdateProfile(uid, PushFields.For(token, tz, atMs)).ContinueWith(t => MainThread.Run(() =>
+                if (key == PlayerPrefs.GetString(SavedKey, "")) { Opened(uid); return; }
+                _openedAt = Time.realtimeSinceStartup;
+                _fb.Data.UpdateProfile(uid, PushFields.For(token, tz, PushFields.NowMs())).ContinueWith(t => MainThread.Run(() =>
                 {
                     if (t.IsFaulted) { Debug.LogWarning("[Reminders] save: " + t.Exception?.GetBaseException().Message); return; }
                     PlayerPrefs.SetString(SavedKey, key);
                     PlayerPrefs.Save();
                 }));
+            });
+        }
+
+        static void Opened(string uid)
+        {
+            if (Time.realtimeSinceStartup - _openedAt < OpenEvery) return;
+            _openedAt = Time.realtimeSinceStartup;
+            _fb.Data.UpdateProfile(uid, PushFields.Opened(PushFields.NowMs())).ContinueWith(t =>
+            {
+                if (t.IsFaulted) Debug.LogWarning("[Reminders] open: " + t.Exception?.GetBaseException().Message);
             });
         }
 #endif

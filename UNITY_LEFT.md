@@ -26,27 +26,43 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
-## The evening streak reminder: Unity only (2026-11-29, branch `unity-notifications`)
+## Push reminders and the app icon: Unity only (2026-11-29, branch `unity-notifications`)
 
-A push notification at 7 pm the player's time, "Your N-day streak ends at midnight! 🔥", when the streak is alive and
-today's daily chest isn't open yet. At most one a day. The React Native app has none of this.
+**The reminders** (the React Native app has none). At most one at a time and two a day (the 7 pm one can always go):
 
-- **Phone:** `Assets/Plugins/Android/Push.androidlib` (Firebase Cloud Messaging 24.1.0: the token, the "Reminders"
-  channel, the flame icon `squish_notify`; Firebase starts from `res/values/squish_firebase.xml`, since the Unity build
-  doesn't run the google-services plugin) and `App/Reminders.cs`. Signed in, the token, time zone and UTC hour of 7 pm
-  go on `users/{uid}.push` (`Backend/PushFields.cs`); signed out, the token is deleted. After the first daily chest,
-  closing the Daily Challenges sheet asks for notifications once (Android 13+).
-- **Server:** `streakReminders` in `functions/index.js` (every hour on the hour; the rules in `functions/reminders.js`,
-  tested by `node reminders.test.js`). It marks `push.sent` and removes tokens FCM says are gone.
-- [ ] **Deploy** the functions (`firebase deploy --only functions:streakReminders`).
+| when (player's time) | what | the rule (`functions/reminders.js`) |
+|---|---|---|
+| 7 pm | "Your 5-day streak ends at midnight! 🔥" | the daily streak is alive, today's chest not open |
+| 7 pm | "Day 4 of your Deals streak is waiting! 🔥" | else: the Shop's 7-day streak, today's reward not claimed |
+| 7 pm | "Today's daily chest is still closed 🎁" | else: challenges started today, the chest not open |
+| noon | "Your squad misses you! 🧸" | 3 days without opening the app (once per time away) |
+| noon | "New season: Spooky Squish! ✨" | else: `SEASON` in `functions/squad.js` changed since the phone last heard |
+| noon | "Your free Daily Spin is waiting! 🎡" | else: not spun and the app not opened today |
+| 9:00–21:59 | "Your free chest is ready! 🎁" | the free chest's 4-hour timer ran out in the last hour, app not opened since (one a day) |
+
+Firebase console messages (Messaging) reach every phone too (announcements, no code).
+
+- **Phone:** `Assets/Plugins/Android/Push.androidlib` (Firebase Cloud Messaging 24.1.0; Firebase starts from
+  `res/values/squish_firebase.xml`, since the Unity build doesn't run the google-services plugin). The reminders are
+  data messages, shown by `SquishMessaging` with the game's picture (`drawable-nodpi/squish_large.png`), the white cat
+  (`squish_notify`) or the flame for streaks (`squish_notify_streak`), and not while the game is on screen.
+  `App/Reminders.cs` writes `users/{uid}.push` (`Backend/PushFields.cs`: the token, time zone, the UTC hours of 7 pm
+  and noon, and `open`, the last time the app was opened, at most every 30 minutes); signing out deletes the token.
+  After the first daily chest, closing the Daily Challenges sheet asks for notifications once (Android 13+).
+- **Server:** `pushReminders` in `functions/index.js`, every hour on the hour (three queries: `push.hour`,
+  `push.noon`, `freeAt` in the last hour). Tests: `cd functions && node reminders.test.js`.
+- **The app icon:** `Assets/Icons` (from the user's Squish Squad picture), set by `Editor/ProjectSetup.cs` AppIcons:
+  the adaptive icon (the art on the background layer, a clear foreground), round and square.
+- [ ] **Deploy** the functions (`firebase deploy --only functions:pushReminders`).
 - [ ] **Register `com.plushcrush.unity` in the Firebase console** and put its `mobilesdk_app_id` in
   `squish_firebase.xml` (`google_app_id`). Until then the plugin uses the React Native app's id; FCM should still give
   a token, but if the API key is restricted to Android apps it won't.
-- [ ] **Try it on the phone:** sign in, check `users/{uid}.push` in Firestore, then send a test message to the token
-  from the Firebase console (Messaging), with the app closed. Then the A15 numbers (`OPTIMIZATION.md`; nothing runs per
-  frame, only a start-up and a sign-in cost).
-- [ ] **Not covered:** a sign-out while offline leaves the token on the old account until the next start; there's no
-  switch in Settings (Android's own app settings turn it off).
+- [ ] **Try it on the phone:** open the project once (ProjectSetup sets the icon; check Player Settings > Icons),
+  build, sign in, check `users/{uid}.push` in Firestore, then a test message from the Firebase console with the app
+  closed. Then the A15 numbers (`OPTIMIZATION.md`; nothing runs per frame).
+- [ ] **Not covered:** a season's end (there's no end date to read); a switch in Settings (Android's own app settings
+  turn them off); a sign-out while offline leaves the token on the old account until the next start; a console message
+  sent while the app is in the background shows without the big picture (add an image in the console for that).
 
 ## Where it stopped (2026-11-27): continue from here
 
