@@ -358,6 +358,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { FieldValue } = require('firebase-admin/firestore');
 const { rollWheel, isChest, dayKey, spinOutcome, spinAllowed } = require('./dailySpin');
+const reminders = require('./reminders');
 const { withStart, hiddenOf, outIds, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
 
 exports.spinWheel = onCall(async (request) => {
@@ -693,4 +694,42 @@ exports.testWallet = onCall(async (request) => {
   // the plain values only (a FieldValue.delete() can't go back as JSON)
   const { coins, gems, level, pxp } = update;
   return { ok: true, coins, gems, level, pxp };
+});
+
+// --- the evening streak reminder (2026-11-29) ---------------------------------
+// Every hour on the hour: the players whose phone saved push.hour == this UTC
+// hour (7 pm where they are, reminders.js) get "Your N-day streak ends at
+// midnight!" through FCM when their streak is alive and today's daily chest
+// isn't open yet. Only the Unity app saves phones (Backend/PushFields.cs).
+// push.sent marks the day it went out; a token FCM says is gone is removed.
+exports.streakReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC' }, async () => {
+  const now = Date.now();
+  const db = admin.firestore();
+  const snap = await db.collection('users').where('push.hour', '==', reminders.runHour(now)).get();
+  const due = [];
+  snap.forEach((doc) => {
+    const r = reminders.streakReminder(doc.data(), now);
+    if (r) due.push({ ref: doc.ref, ...r });
+  });
+  let sent = 0;
+  let dead = 0;
+  for (let i = 0; i < due.length; i += 500) {
+    const chunk = due.slice(i, i + 500);
+    const res = await admin.messaging().sendEach(chunk.map((d) => d.message));
+    const batch = db.batch();
+    res.responses.forEach((r, k) => {
+      const d = chunk[k];
+      if (r.success) {
+        sent++;
+        batch.update(d.ref, { 'push.sent': d.day });
+      } else if (reminders.isDeadToken(r.error && r.error.code)) {
+        dead++;
+        batch.update(d.ref, { push: FieldValue.delete() });
+      } else {
+        logger.warn('streakReminders: send failed', { code: r.error && r.error.code, message: r.error && r.error.message });
+      }
+    });
+    await batch.commit();
+  }
+  logger.info(`streakReminders: ${snap.size} phones at this hour, ${due.length} due, ${sent} sent, ${dead} dead tokens removed`);
 });

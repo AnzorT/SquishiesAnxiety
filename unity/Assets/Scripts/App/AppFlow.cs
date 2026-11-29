@@ -82,6 +82,7 @@ namespace SquishSquad.App
             if (u?.Uid != _user?.Uid) _verifiedNow = false;   // a different account starts unconfirmed again
             _user = u;
             _authChecked = true;
+            Reminders.Follow(_fb, u);   // the evening streak reminder's token (2026-11-29)
             if (u == null)
             {
                 _feed?.Dispose();

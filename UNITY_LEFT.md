@@ -26,6 +26,28 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## The evening streak reminder: Unity only (2026-11-29, branch `unity-notifications`)
+
+A push notification at 7 pm the player's time, "Your N-day streak ends at midnight! 🔥", when the streak is alive and
+today's daily chest isn't open yet. At most one a day. The React Native app has none of this.
+
+- **Phone:** `Assets/Plugins/Android/Push.androidlib` (Firebase Cloud Messaging 24.1.0: the token, the "Reminders"
+  channel, the flame icon `squish_notify`; Firebase starts from `res/values/squish_firebase.xml`, since the Unity build
+  doesn't run the google-services plugin) and `App/Reminders.cs`. Signed in, the token, time zone and UTC hour of 7 pm
+  go on `users/{uid}.push` (`Backend/PushFields.cs`); signed out, the token is deleted. After the first daily chest,
+  closing the Daily Challenges sheet asks for notifications once (Android 13+).
+- **Server:** `streakReminders` in `functions/index.js` (every hour on the hour; the rules in `functions/reminders.js`,
+  tested by `node reminders.test.js`). It marks `push.sent` and removes tokens FCM says are gone.
+- [ ] **Deploy** the functions (`firebase deploy --only functions:streakReminders`).
+- [ ] **Register `com.plushcrush.unity` in the Firebase console** and put its `mobilesdk_app_id` in
+  `squish_firebase.xml` (`google_app_id`). Until then the plugin uses the React Native app's id; FCM should still give
+  a token, but if the API key is restricted to Android apps it won't.
+- [ ] **Try it on the phone:** sign in, check `users/{uid}.push` in Firestore, then send a test message to the token
+  from the Firebase console (Messaging), with the app closed. Then the A15 numbers (`OPTIMIZATION.md`; nothing runs per
+  frame, only a start-up and a sign-in cost).
+- [ ] **Not covered:** a sign-out while offline leaves the token on the old account until the next start; there's no
+  switch in Settings (Android's own app settings turn it off).
+
 ## Where it stopped (2026-11-27): continue from here
 
 - **Characters: MOVES (2026-11-27, the user's request; uncommitted, not yet seen in the Editor or on the A15).** A MOVES

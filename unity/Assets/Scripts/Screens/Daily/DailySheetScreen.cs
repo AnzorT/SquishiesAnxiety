@@ -38,11 +38,18 @@ namespace SquishSquad.Screens
             v.OnClaimChest = async () =>
             {
                 if (_fb == null || _uid == null) return;
-                try { var t = await ScreenWrites.ClaimDailyChest(_fb.Data, _fb.Functions, _uid, _profile, DateTime.Now); if (t != null) OnToast?.Invoke(t); }
+                try
+                {
+                    var t = await ScreenWrites.ClaimDailyChest(_fb.Data, _fb.Functions, _uid, _profile, DateTime.Now);
+                    if (t != null) { OnToast?.Invoke(t); App.Reminders.ChestOpened(); }
+                }
                 catch (Exception e) { Debug.LogWarning("claimDailyChest failed: " + e.Message); }
             };
             return v;
         }
+
+        // after the first daily chest, closing the sheet asks for notifications (the streak reminder; Android 13+, once)
+        void OnDisable() => App.Reminders.Asked();
 
         protected override void ProfileChanged(IDictionary<string, object> profile) { _profile = profile; ((DailySheetView)View).SetProfile(profile); }
     }
