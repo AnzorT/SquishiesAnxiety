@@ -277,9 +277,10 @@ namespace SquishSquad.Creatures
                 _job ??= () =>
                 {
                     long a = System.Diagnostics.Stopwatch.GetTimestamp();
-                    double c0 = SquishSquad.App.Cores.ThreadCpuMs();
+                    bool timed = SquishSquad.App.PerfLog.On;   // (its CPU time only for the log: two clock calls)
+                    double c0 = timed ? SquishSquad.App.Cores.ThreadCpuMs() : 0;
                     RigHost.Frame(_jobStep);
-                    _stepCpu = SquishSquad.App.Cores.ThreadCpuMs() - c0;
+                    _stepCpu = timed ? SquishSquad.App.Cores.ThreadCpuMs() - c0 : 0;
                     long b = System.Diagnostics.Stopwatch.GetTimestamp();
                     for (int i = 0; i < _nextN; i++) { _next[i].v.ReadNext(_next[i].t); _next[i] = default; }
                     _stepTicks = b - a; _readTicks = System.Diagnostics.Stopwatch.GetTimestamp() - b;
@@ -327,7 +328,9 @@ namespace SquishSquad.Creatures
             if (Time.frameCount == _lastFrame) return;
             _lastFrame = Time.frameCount;
             LastFrameMs = _spent; _spent = 0;
-            var sw = System.Diagnostics.Stopwatch.StartNew();
+            // (2026-11-29: timed only for PerfLog, LastFrameMs's only reader; a Stopwatch object was made here and in
+            //  each creature's frame read, every frame, in release builds too)
+            long sw = SquishSquad.App.PerfLog.Mark();
             double now = Time.unscaledTimeAsDouble * 1000;
             if (_t0 < 0) _t0 = now;
             double target = now - _t0, dt = target - _clockMs;
@@ -342,7 +345,7 @@ namespace SquishSquad.Creatures
                 }
                 _clockMs = step < dt ? target : _clockMs + step;   // (behind: no catching up)
             }
-            _spent += sw.Elapsed.TotalMilliseconds;
+            Spent(sw);
         }
 
         public string FrameAt(float seconds)
@@ -351,9 +354,9 @@ namespace SquishSquad.Creatures
             try
             {
                 Advance();
-                var sw = System.Diagnostics.Stopwatch.StartNew();
+                long sw = SquishSquad.App.PerfLog.Mark();
                 var svg = RigHost.Svg(_id);
-                _spent += sw.Elapsed.TotalMilliseconds;
+                Spent(sw);
                 if (svg != null) _last = svg;
             }
             catch (Exception e) { Debug.LogWarning("[NativeRig] frame: " + e.Message); }
@@ -367,15 +370,16 @@ namespace SquishSquad.Creatures
             try
             {
                 if (!RigThread.On) Advance();   // (the rig's thread: the step's reads ahead, PerfLab overlap; Advance is Unity's)
-                var sw = System.Diagnostics.Stopwatch.StartNew();
+                long sw = SquishSquad.App.PerfLog.Mark();
                 var tree = (_trees ??= new RigTreeRing()).Next();
                 var t = RigThread.Run(() => tree.Build(RigHost.SvgElement(_id)));
-                _spent += sw.Elapsed.TotalMilliseconds;
+                Spent(sw);
                 return t;
             }
             catch (Exception e) { Debug.LogWarning("[NativeRig] frame: " + e.Message); return null; }
         }
         RigTreeRing _trees;
+        static void Spent(long t0) { if (t0 != 0) _spent += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; }
 
         public void Play(string move)
         {

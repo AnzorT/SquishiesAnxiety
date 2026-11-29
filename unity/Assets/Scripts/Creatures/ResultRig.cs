@@ -194,6 +194,16 @@ namespace SquishSquad.Creatures
         }
         readonly bool _walk;
         float _lastT = -1, _againAsk;
+        // what was last handed to the rig (Sync)
+        readonly Dictionary<string, double> _extSent = new Dictionary<string, double>();
+        bool _hasExt, _yawSent, _gaitSent;
+        double _yaw, _gaitW;
+        bool SameExt(Dictionary<string, double> e)
+        {
+            if (!_hasExt || e.Count != _extSent.Count) return false;
+            foreach (var kv in e) if (!_extSent.TryGetValue(kv.Key, out var v) || !v.Equals(kv.Value)) return false;
+            return true;
+        }
 
         public void Sync(Affine transform, float opacity, int order)
         {
@@ -218,17 +228,26 @@ namespace SquishSquad.Creatures
                 _againAsk = Time.realtimeSinceStartup + 0.1f;
                 if (Array.IndexOf(_rig.Events(), "idle") >= 0) _rig.State(cc.Again);
             }
+            // (2026-11-29) each of these is a trip to the rig's thread, made every frame: now only when it changes something.
+            // The turn (spinOff) is only set by it, and the ext channels only read by the rig (rive-rig.js tick), so the
+            // same values again do nothing. A gait at weight 0 only zeroes the walk's channels (native-host.js walkStep),
+            // so after one, more do nothing; walking, every frame's goes (its dt moves the walk on).
             if (_walk)
             {
                 float now = Time.realtimeSinceStartup, dt = _lastT < 0 ? 0.016f : Mathf.Min(0.05f, now - _lastT);
                 _lastT = now;
-                _rig.Yaw(cc.Yaw);
-                _rig.Gait(cc.Walk, dt, cc.WalkSpin);
+                if (!_yawSent || cc.Yaw != _yaw) { _yawSent = true; _yaw = cc.Yaw; _rig.Yaw(cc.Yaw); }
+                if (!_gaitSent || cc.Walk > 0 || _gaitW > 0) { _gaitSent = true; _gaitW = cc.Walk; _rig.Gait(cc.Walk, dt, cc.WalkSpin); }
             }
             else
             {
                 if (cc.Clip != _clip || cc.ClipAt != _clipAt) { _clip = cc.Clip; _clipAt = cc.ClipAt; _rig.Clip(cc.Clip); }
-                _rig.Ext(cc.Ext);
+                if (!SameExt(cc.Ext))
+                {
+                    _extSent.Clear(); foreach (var kv in cc.Ext) _extSent[kv.Key] = kv.Value;
+                    _hasExt = true;
+                    _rig.Ext(cc.Ext);
+                }
             }
             foreach (var b in cc.Bursts) _rig.Emit(b.kind, b.at, b.x, b.y, b.n);
             cc.Bursts.Clear();

@@ -136,12 +136,33 @@ namespace SquishSquad.App
             sb.Append('|').Append(Model.Age).Append('|').Append(Model.Nickname).Append('|').Append(Model.Email).Append('|').Append(Model.Password).Append('|').Append(Model.Keep)
               .Append('|').Append(_ui.Focus).Append(_ui.CaretOn).Append('|').Append(_ui.Pressed).Append('|').Append(_ui.ScrollY.ToString("0.00"))
               .Append('|').Append(_ui.PillX.ToString("0.0000")).Append('|').Append(_ui.LabelT.ToString("0.0000")).Append('|').Append(_ui.DotsMs.ToString("0"))
-              .Append('|').Append(_animStart).Append('|').Append(Math.Floor(_ui.GlintMs / 16)).Append(_ui.CreatureShown);
+              .Append('|').Append(_animStart).Append('|').Append(_ui.CreatureShown);
             var key = sb.ToString();
-            if (key == _shownKey && _animStart < 0) return;
-            _shownKey = key;
-            _host.Show(_art.Pieces(Model, _ui, _layout));
+            double glint = Math.Floor(_ui.GlintMs / 16);
+            if (key == _shownKey && glint == _shownGlint && _animStart < 0) return;
+            // (2026-11-29) only the button's light moved since the pieces were made (the same key, the same layout, and
+            // the same values exactly, the ones the key rounds too): that piece alone is made again, the others are as a
+            // rebuild would make them. Every piece was made again every frame for the glint's clock.
+            if (key == _shownKey && _animStart < 0 && _shown != null && _glintAt >= 0 && ReferenceEquals(_layout, _shownLayout)
+                && _ui.PillX == _sPill && _ui.LabelT == _sLabel && _ui.DotsMs == _sDots && _ui.ScrollY == _sScroll)
+            {
+                _shownGlint = glint;
+                var g = _shown[_glintAt];
+                var m = AuthArt.GlintSvg(g.W, g.H, _ui.GlintMs).Markup;
+                if (m != g.Svg) { g.Svg = m; _host.Show(_shown); }
+                return;
+            }
+            _shownKey = key; _shownGlint = glint; _shownLayout = _layout;
+            _sPill = _ui.PillX; _sLabel = _ui.LabelT; _sDots = _ui.DotsMs; _sScroll = _ui.ScrollY;
+            _shown = _art.Pieces(Model, _ui, _layout);
+            _glintAt = _shown.FindIndex(p => p.Id == "glint");
+            _host.Show(_shown);
         }
+        List<ScreenPiece> _shown;
+        Dictionary<string, Frame> _shownLayout;
+        int _glintAt = -1;
+        double _shownGlint, _sPill, _sLabel, _sDots;
+        float _sScroll;
 
         // ---- typing ---------------------------------------------------------------------------------------------------
         static readonly string[] Order = { "nick", "age", "email", "pass" };
@@ -224,7 +245,8 @@ namespace SquishSquad.App
                 case "submit": Submit(); break;
                 case "google": case "facebook": case "tiktok":
                     // social.js's web sign-in isn't ported
-                    _toast?.Invoke(char.ToUpperInvariant(hit[0]) + hit.Substring(1).Replace("Tiktok", "TikTok") + " sign-in isn't in the Unity version yet");
+                    // (2026-11-29: the brand capitalised on the whole name; on the tail only it never matched: "Tiktok")
+                    _toast?.Invoke((char.ToUpperInvariant(hit[0]) + hit.Substring(1)).Replace("Tiktok", "TikTok") + " sign-in isn't in the Unity version yet");
                     break;
                 default:
                     if (Array.IndexOf(AuthArt.FieldIds, hit) >= 0) Focus(hit);

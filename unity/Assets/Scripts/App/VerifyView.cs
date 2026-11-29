@@ -2,6 +2,7 @@
 // (the hopping dots while it does), "Send it again" resends the link, "Log out" is the way back. The gold button moves
 // down 3 dp while held.
 using System;
+using System.Collections.Generic;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 using UnityEngine;
@@ -48,7 +49,13 @@ namespace SquishSquad.App
             double now = Time.unscaledTimeAsDouble * 1000;
             float w = Screen.width / UiPiece.PxPerDp;
             if (_art == null || _art.W != w) { UiPiece.PxPerDp = Screen.height / 384f; _art = new VerifyArt(Screen.width / UiPiece.PxPerDp, 384); }
-            var f = _art.Layout(Model);
+            // (2026-11-29) laid out (Yoga) again only when what's laid out changes: the card's email, note and busy state
+            if (_f == null || _fArt != _art || _fEmail != Model.Email || _fNote != Model.Note || _fBusy != Model.Busy)
+            {
+                _f = _art.Layout(Model);
+                _fArt = _art; _fEmail = Model.Email; _fNote = Model.Note; _fBusy = Model.Busy;
+            }
+            var f = _f;
             var p = ScreenHost.Read();
             if (p.Down && !AppFlow.InDevPanel(p.Dp)) _down = _art.HitTest(f, p.Dp.x, p.Dp.y) ?? "";
             if (_down != null && p.Held) _ui.Pressed = _down != "" && !(_down == "check" && Model.Busy) && _art.HitTest(f, p.Dp.x, p.Dp.y) == _down ? _down : null;
@@ -66,11 +73,33 @@ namespace SquishSquad.App
             if (Model.Note != _noteSeen) { _noteSeen = Model.Note; _noteAt = now; }
             double nt = Math.Min(1, (now - _noteAt) / 260);
             _ui.NoteT = 1 - (1 - nt) * (1 - nt);
-            var key = $"{w}|{Model.Busy}|{Model.Note}|{_ui.Pressed}|{_ui.DotsMs:0}|{Math.Floor(_ui.GlintMs / 16)}|{_ui.CreatureShown}|{_ui.NoteT:0.000}";
-            if (key == _shownKey) return;
-            _shownKey = key;
-            _host.Show(_art.Pieces(Model, _ui, f));
+            var key = $"{w}|{Model.Busy}|{Model.Note}|{_ui.Pressed}|{_ui.DotsMs:0}|{_ui.CreatureShown}|{_ui.NoteT:0.000}";
+            double glint = Math.Floor(_ui.GlintMs / 16);
+            if (key == _shownKey && glint == _shownGlint) return;
+            // (2026-11-29) only the button's light moved since the pieces were made (the same key, and the same values
+            // exactly, the ones the key rounds too): that piece alone is made again, the others are as a rebuild would
+            // make them. Every piece was made again every frame for the glint's clock.
+            if (key == _shownKey && _shown != null && _glintAt >= 0 && f == _shownF && _ui.DotsMs == _shownDots && _ui.NoteT == _shownNoteT)
+            {
+                _shownGlint = glint;
+                var g = _shown[_glintAt];
+                var m = AuthArt.GlintSvg(g.W, g.H, _ui.GlintMs).Markup;
+                if (m != g.Svg) { g.Svg = m; _host.Show(_shown); }
+                return;
+            }
+            _shownKey = key; _shownGlint = glint; _shownF = f; _shownDots = _ui.DotsMs; _shownNoteT = _ui.NoteT;
+            _shown = _art.Pieces(Model, _ui, f);
+            _glintAt = _shown.FindIndex(p => p.Id == "glint");
+            _host.Show(_shown);
         }
+
+        Dictionary<string, Frame> _f, _shownF;
+        VerifyArt _fArt;
+        string _fEmail, _fNote;
+        bool _fBusy;
+        List<ScreenPiece> _shown;
+        int _glintAt = -1;
+        double _shownGlint, _shownDots, _shownNoteT;
 
         async void Tap(string hit)
         {

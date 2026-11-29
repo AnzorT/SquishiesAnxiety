@@ -26,10 +26,23 @@ namespace SquishSquad.Ui.Cards
 
         public CardLayer(string name) { Name = name; }
 
+        /// <summary>(2026-11-29) Not null: the layer is all this one CSS colour, its box w x h (a card's dim over the
+        /// screen). Markup is still its SVG (for the tests and the copies that draw markup); Unity shows it as a solid
+        /// piece (UiPiece.SetColor: a 1 x 1 texture stretched, nothing drawn), not a screen-size SVG through a 4x target.</summary>
+        public string Solid { get; private set; }
+
         public void Set(string markup, float w, float h, float margin = 6)
         {
-            if (markup == Markup && w == W && h == H && margin == Margin) return;
-            Markup = markup; W = w; H = h; Margin = margin;
+            if (markup == Markup && w == W && h == H && margin == Margin && Solid == null) return;
+            Markup = markup; W = w; H = h; Margin = margin; Solid = null;
+            Version++;
+        }
+
+        /// <summary>The layer as one colour over w x h (Solid), with `markup` its SVG.</summary>
+        public void SetSolid(string css, string markup, float w, float h)
+        {
+            if (css == Solid && markup == Markup && w == W && h == H && Margin == 0) return;
+            Solid = css; Markup = markup; W = w; H = h; Margin = 0;
             Version++;
         }
     }

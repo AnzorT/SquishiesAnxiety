@@ -28,10 +28,15 @@ namespace SquishSquad.App
         long _heap0;
         float _t0;
 
+        /// <summary>Whether the log runs (the Editor, development builds, PerfLab log=1): what's timed only for it is timed
+        /// only then (2026-11-29: release builds timed the rig's calls and the shape threads' CPU for nobody).</summary>
+        public static bool On => _on;
+        internal static bool Wanted => Application.isEditor || Debug.isDebugBuild || PerfLab.Log;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
-            if (!Application.isEditor && !Debug.isDebugBuild && !PerfLab.Log) return;
+            if (!Wanted) return;
             var go = new GameObject("PerfLog");
             DontDestroyOnLoad(go);
             go.AddComponent<PerfLog>();
@@ -399,10 +404,11 @@ namespace SquishSquad.App
         }
 
         // the shape threads' hooks (Vector/ShapeWorkers is Unity-free): their CPU time, and with log=1 their cores; with
-        // shapecores, the cores they keep to
+        // shapecores, the cores they keep to. (2026-11-29: their CPU time only when PerfLog runs, its only reader: two
+        // clock calls a job, every creature's every frame, in release builds too)
         static void ShapeHooks()
         {
-            SquishSquad.Vector.ShapeWorkers.ThreadCpuMs = Cores.ThreadCpuMs;
+            SquishSquad.Vector.ShapeWorkers.ThreadCpuMs = PerfLog.Wanted ? Cores.ThreadCpuMs : (System.Func<double>)null;
             if (Log) SquishSquad.Vector.ShapeWorkers.OnJobDone = () => { int c = Cores.Now(); if (c >= 0 && c < 16) System.Threading.Interlocked.Increment(ref ShapeCores[c]); };
             if (ShapeCoresMode == 1 || ShapeCoresMode == 2 || ShapeNice != 0)
                 SquishSquad.Vector.ShapeWorkers.OnThreadStart = () =>

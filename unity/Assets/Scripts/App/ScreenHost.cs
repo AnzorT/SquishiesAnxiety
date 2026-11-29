@@ -31,9 +31,15 @@ namespace SquishSquad.App
         /// <summary>Added to every piece's sorting order (a screen shown over another's pieces: Squish Time's loading beat).</summary>
         public int BaseOrder;
 
+        // the ids shown by the last Show (2026-11-29: kept, not a new set every Show, every frame on most screens)
+        // (A piece whose id stops coming is hidden, not freed: the hosts are kept across uses, the games' loading
+        // beat's and stand-in's, and one freed would be drawn again as it comes back, a hitch where there was none.)
+        readonly HashSet<string> _used = new HashSet<string>();
+
         public void Show(List<ScreenPiece> list)
         {
-            var used = new HashSet<string>();
+            var used = _used;
+            used.Clear();
             for (int i = 0; i < list.Count; i++)
             {
                 var p = list[i];
