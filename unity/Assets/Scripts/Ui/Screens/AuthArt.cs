@@ -82,7 +82,9 @@ namespace SquishSquad.Ui.Screens
 
         public const string BlockedTitle = "Ask a grown-up!";
         public const string BlockedText = "This game needs a parent or guardian to help set up an account. Ask them to continue!";
-        static readonly (string id, string label, string logo)[] Socials = { ("google", "Google", GoogleLogo), ("facebook", "Facebook", FacebookLogo), ("tiktok", "TikTok", TikTokLogo) };
+        // (2026-11-29, the user: Facebook and TikTok hidden for now, Google the row's whole width; as auth/Socials.js. Put
+        // them back in this list to show them again: their logos and the taps are all still here.)
+        static readonly (string id, string label, string logo)[] Socials = { ("google", "Google", GoogleLogo) };
 
         public static readonly string[] FieldIds = { "nick", "age", "email", "pass" };
 
