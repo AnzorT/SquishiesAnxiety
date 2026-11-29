@@ -4,8 +4,9 @@
 //                  (Resources/Launch/squad.png, the user's art, its edges soft) on its own purple, drawn here as a
 //                  vector (the glow, the rays, the dots carry on past the picture), breathing a little; a tip at the
 //                  bottom, a new one every 3 s.
-//   ShopLoading    going into the Shop: the wood, a warm glow, the Legendary chest bobbing with coins, a gem and
-//                  twinkles floating round it, the gold "Opening the Shop" with three hopping dots, and a tip.
+//   ShopLoading    going into the Shop: a storefront drawn from the game's own art (the wood front, a striped awning
+//                  under a gold SHOP sign, windows with the real chests and squishies on their shelves, a door with a
+//                  swinging OPEN sign and warm light, flower boxes, the pavement), twinkles on the glass, and a tip.
 //
 // Each piece is drawn once; the motion is only their transforms and opacities (OPTIMIZATION.md: nothing redrawn per
 // frame). Pieces(ms): the screen at `ms` after it came up, w x h dp. No UnityEngine: tools/unity/loading-test draws them.
@@ -141,19 +142,68 @@ namespace SquishSquad.Ui.Screens
 
     public sealed class ShopLoading
     {
-        public const string Chest = "Shop/img/gc/forest-legendary-grow";   // 480 x 400
-        const string Coin = "Shop/img/coin-0", Gem = "Shop/img/gem-0";      // 160 x 160
+        // what the windows show: the game's own chests (480 x 400) and squishies (Stack/art)
+        static readonly string[] Chests = { "forest-legendary", "bakery-epic", "ocean-rare", "pet-legendary", "fruit-epic", "sky-rare", "dream-legendary", "snack-epic" };
+        static readonly string[] Pals = { "mittens", "mochi", "boba", "peachy", "teddy", "kiwi", "bunbun", "octo", "cuppy", "berri" };
         static readonly string[] Twinkles = { "Shop/img/twinkle-0", "Shop/img/twinkle-1", "Shop/img/twinkle-2" };
         public const string Shade = "#3a2210";
 
+        // the storefront's lines (dp; the screen's width varies, its height is 384)
+        const float SkyH = 56, BeamH = 12, AwnTop = SkyH + BeamH, AwnH = 46, Scallop = 16, Ground = 334;
+        const float DoorW = 118, DoorTop = 156, WinTop = 154, WinBottom = 300;
+
         readonly float _w, _h;
         readonly int _tipStart;
-        string _wood, _glow, _chest, _coin, _gem, _title, _dot;
+        string _front, _open, _glow;
         readonly string[] _tw = new string[3];
-        float _titleW, _titleH;
         readonly Dictionary<int, (string, float, float)> _tips = new Dictionary<int, (string, float, float)>();
 
         public ShopLoading(float w, float h, int tipStart) { _w = w; _h = h; _tipStart = tipStart; }
+
+        static string F(double v) => UiSvg.F(v);
+
+        public List<ScreenPiece> Pieces(double ms)
+        {
+            var list = new List<ScreenPiece>();
+            _front ??= Front(_w, _h);
+            list.Add(new ScreenPiece { Id = "shop-load-front", Svg = _front, W = _w, H = _h, Margin = 0 });
+
+            // the warm light through the door's window, breathing
+            float cx = _w / 2;
+            const float GW = 150, GH = 110;
+            _glow ??= $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{GW}\" height=\"{GH}\"><defs><radialGradient id=\"dg\"><stop offset=\"0\" stop-color=\"#fff3c4\" stop-opacity=\"0.85\"/><stop offset=\"0.5\" stop-color=\"#ffd66e\" stop-opacity=\"0.35\"/><stop offset=\"1\" stop-color=\"#ffd66e\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"{GW / 2}\" cy=\"{GH / 2}\" rx=\"{GW / 2}\" ry=\"{GH / 2}\" fill=\"url(#dg)\"/></svg>";
+            list.Add(new ScreenPiece { Id = "shop-load-glow", Svg = _glow, W = GW, H = GH, Margin = 0, Opacity = (float)(0.75 + 0.25 * Math.Sin(2 * Math.PI * ms / 2200)) }.At(cx - GW / 2, DoorTop + 30 - GH / 2));
+
+            // the OPEN sign on the door, swinging on its nail
+            const float OW = 70, OH = 44;
+            if (_open == null)
+            {
+                var s = new UiSvg(OW, OH);
+                s.Raw($"<path d=\"M{F(OW / 2)} 2L10 16M{F(OW / 2)} 2L{F(OW - 10)} 16\" stroke=\"#5b3418\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>");
+                s.Raw($"<circle cx=\"{F(OW / 2)}\" cy=\"2.5\" r=\"2.5\" fill=\"#ffd24a\" stroke=\"#5b3418\" stroke-width=\"1\"/>");
+                s.Box(3, 14, OW - 6, OH - 17, new BoxStyle { Background = "#fff6e2", BorderColor = "#5b3418", BorderWidth = 2.5f, Radius = 7 });
+                var t = new TextStyle { Font = "Fredoka_700Bold", Size = 15, Color = "#2f9a4a", LetterSpacing = 1 };
+                s.Text("OPEN", 0, 14 + (OH - 17) / 2 - UiSvg.LineBox(t) / 2 + 1, t, OW, 0.5f);
+                _open = s.Markup;
+            }
+            double swing = 6 * Math.Sin(2 * Math.PI * ms / 2600);
+            list.Add(new ScreenPiece { Id = "shop-load-open", Svg = _open, W = OW, H = OH, Margin = 2, Transform = Affine.Translate(cx, DoorTop + 66) * Affine.Rotate(swing) * Affine.Translate(-OW / 2, -2.5) });
+
+            // twinkles on the windows' glass, one after another
+            var (lx, rx, ww) = Windows(_w);
+            var spots = new[] { (lx + ww * 0.78f, WinTop + 22f), (rx + ww * 0.2f, WinTop + 40f), (rx + ww * 0.85f, WinTop + 96f) };
+            for (int i = 0; i < 3; i++)
+            {
+                _tw[i] ??= Pic(Twinkles[i], 24, 26);
+                double p = ((ms + i * 520) % 1560) / 1560, k = Math.Sin(Math.PI * p);
+                if (k <= 0.01) continue;
+                var (tx, ty) = spots[i];
+                list.Add(new ScreenPiece { Id = "shop-load-tw" + i, Svg = _tw[i], W = 24, H = 26, Margin = 2, Opacity = (float)k, Transform = Affine.Translate(tx, ty) * Affine.ScaleBy(0.5 + 0.6 * k, 0.5 + 0.6 * k) * Affine.Translate(-12, -13) });
+            }
+
+            LoadingTips.Add(list, LoadingTips.Shop, _tipStart, ms, _w, _h, Shade, _tips, "shop-load-tip");
+            return list;
+        }
 
         static string Pic(string href, float w, float h)
         {
@@ -162,71 +212,142 @@ namespace SquishSquad.Ui.Screens
             return s.Markup;
         }
 
-        public List<ScreenPiece> Pieces(double ms)
+        // the two windows' left edges and their width
+        static (float l, float r, float w) Windows(float w)
         {
-            var list = new List<ScreenPiece>();
-            _wood ??= Kit.WoodBg(_w, _h);
-            list.Add(new ScreenPiece { Id = "shop-load-wood", Svg = _wood, W = _w, H = _h, Margin = 0 });
+            float side = Math.Max(20, w * 0.045f), gap = 30;
+            float ww = w / 2 - DoorW / 2 - gap - side;
+            return (side, w / 2 + DoorW / 2 + gap, ww);
+        }
 
-            // the column: the title, the chest, the dots; centred, a little above the middle
-            if (_title == null) (_title, _titleW, _titleH) = RoyalLettering.Draw("Opening the Shop", 30, "gold");
-            const float CW = 216, CH = 180, DOTS = 20, GAP = 6;
-            float colH = _titleH + GAP + CH + GAP + DOTS, top = (_h - 30 - colH) / 2;
-            float cx = _w / 2, chestY = top + _titleH + GAP, chestMid = chestY + CH / 2;
+        // everything that doesn't move, drawn once: the sky, the wood front, the beam, the sign, the awning, the windows
+        // with their shelves, the door, the flower boxes, the pavement
+        static string Front(float w, float h)
+        {
+            var s = new UiSvg(w, h);
+            // the sky
+            s.Box(0, 0, w, SkyH + 4, new BoxStyle { Gradient = new[] { "#8fd3ff", "#d6f1ff" }, GradientStops = new[] { 0f, 1 } });
+            foreach (var (x, y, cr) in new[] { (w * 0.12f, 26f, 13f), (w * 0.16f, 22f, 16f), (w * 0.2f, 28f, 11f), (w * 0.8f, 20f, 12f), (w * 0.84f, 16f, 15f), (w * 0.88f, 22f, 11f) })
+                s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"{F(cr)}\" fill=\"#ffffff\" fill-opacity=\"0.9\"/>");
+            // the front: the game's wood
+            var c = s.NewId("fc");
+            s.Def($"<clipPath id=\"{c}\"><rect x=\"0\" y=\"{F(SkyH)}\" width=\"{F(w)}\" height=\"{F(Ground - SkyH)}\"/></clipPath>");
+            s.Open($"clip-path=\"url(#{c})\"");
+            s.Box(0, SkyH, w, Ground - SkyH, new BoxStyle { Background = "#cf955a" });
+            s.Image("Screens/img/wood-bg", 0, SkyH, w, Ground - SkyH, "xMidYMid slice");
+            s.Close();
+            // the beam under the roof
+            s.Box(0, SkyH, w, BeamH, new BoxStyle { Background = "#5b3418" });
+            s.Box(0, SkyH, w, 3, new BoxStyle { Background = "#8a5a32" });
 
-            // the warm glow behind the chest
-            const float G = 320;
-            _glow ??= $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{G}\" height=\"{G}\"><defs><radialGradient id=\"sg\"><stop offset=\"0\" stop-color=\"#fff3c4\" stop-opacity=\"0.75\"/><stop offset=\"0.45\" stop-color=\"#ffd66e\" stop-opacity=\"0.35\"/><stop offset=\"1\" stop-color=\"#ffd66e\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"{G / 2}\" cy=\"{G / 2}\" r=\"{G / 2}\" fill=\"url(#sg)\"/></svg>";
-            double glowK = 1 + 0.04 * Math.Sin(2 * Math.PI * ms / 2400);
-            list.Add(new ScreenPiece { Id = "shop-load-glow", Svg = _glow, W = G, H = G, Margin = 0, Transform = Affine.Translate(cx, chestMid) * Affine.ScaleBy(glowK, glowK) * Affine.Translate(-G / 2, -G / 2) });
-
-            // coins, a gem and twinkles round it, floating (each on its own beat)
-            _coin ??= Pic(Coin, 44, 44);
-            _gem ??= Pic(Gem, 46, 46);
-            void Float(string id, string svg, float size, float x, float y, double period, double phase, double turn)
+            // the awning: pink and cream stripes, scalloped, its shadow on the wall
+            s.Box(0, AwnTop + AwnH, w, 26, new BoxStyle { Gradient = new[] { "rgba(60,30,10,0.35)", "rgba(60,30,10,0)" }, GradientStops = new[] { 0f, 1 } });
+            const float stripe = 32;
+            int n = (int)Math.Ceiling(w / stripe) + 1;
+            float x0 = w / 2 - n * stripe / 2;
+            var aw = new System.Text.StringBuilder();
+            for (int i = 0; i < n; i++)
             {
-                double p = 2 * Math.PI * (ms / period + phase);
-                var m = Affine.Translate(x, y + 6 * Math.Sin(p)) * Affine.Rotate(turn * Math.Sin(p * 0.5)) * Affine.Translate(-size / 2, -size / 2);
-                list.Add(new ScreenPiece { Id = id, Svg = svg, W = size, H = size, Margin = 2, Transform = m });
+                float x = x0 + i * stripe;
+                string col = i % 2 == 0 ? "#ff6fa3" : "#fff3f7";
+                aw.Append($"<path fill=\"{col}\" stroke=\"#b8436f\" stroke-width=\"1.5\" d=\"M{F(x)} {F(AwnTop)}H{F(x + stripe)}V{F(AwnTop + AwnH)}A{F(stripe / 2)} {F(Scallop)} 0 0 1 {F(x)} {F(AwnTop + AwnH)}Z\"/>");
             }
-            Float("shop-load-coin0", _coin, 44, cx - 150, chestMid - 34, 1900, 0, 10);
-            Float("shop-load-coin1", _coin, 44, cx + 152, chestMid + 30, 2100, 0.35, -10);
-            Float("shop-load-coin2", _coin, 34, cx - 128, chestMid + 52, 1700, 0.6, 8);
-            Float("shop-load-gem", _gem, 46, cx + 136, chestMid - 46, 2300, 0.15, -8);
+            s.Raw(aw.ToString());
+            // its fold: a darker band at the top, a shine under it
+            s.Box(0, AwnTop, w, 7, new BoxStyle { Background = "rgba(120,30,60,0.25)" });
+            s.Box(0, AwnTop + 7, w, 3, new BoxStyle { Background = "rgba(255,255,255,0.35)" });
 
-            // the chest: a slow bob, and a little squash at the bottom of it
-            _chest ??= Pic(Chest, CW, CH);
-            double bob = Math.Sin(2 * Math.PI * ms / 1600);
-            double sq = 1 - 0.025 * Math.Max(0, -bob);
-            var cm = Affine.Translate(cx, chestY + CH - 4 * bob) * Affine.ScaleBy(1 / Math.Sqrt(sq), sq) * Affine.Translate(-CW / 2, -CH);
-            list.Add(new ScreenPiece { Id = "shop-load-chest", Svg = _chest, W = CW, H = CH, Margin = 2, Transform = cm });
+            // the windows
+            var (lx, rx, ww) = Windows(w);
+            Window(s, lx, ww, 0);
+            Window(s, rx, ww, 1);
 
-            // twinkles: grow and fade, one after another
-            var spots = new[] { (cx - 92, chestY + 18), (cx + 98, chestY + 6), (cx + 64, chestY + CH - 24) };
-            for (int i = 0; i < 3; i++)
+            // the door: an arch in a dark frame, planks, the warm window at the top, a gold knob, a step
+            float dx = w / 2 - DoorW / 2, r = DoorW / 2, bottom = Ground - 8;
+            s.Raw($"<path fill=\"#5b3418\" d=\"M{F(dx - 9)} {F(bottom)}V{F(DoorTop + r)}A{F(r + 9)} {F(r + 9)} 0 0 1 {F(dx + DoorW + 9)} {F(DoorTop + r)}V{F(bottom)}Z\"/>");
+            s.Raw($"<path fill=\"#9a5e2c\" d=\"M{F(dx)} {F(bottom)}V{F(DoorTop + r)}A{F(r)} {F(r)} 0 0 1 {F(dx + DoorW)} {F(DoorTop + r)}V{F(bottom)}Z\"/>");
+            for (int i = 1; i < 4; i++) s.Box(dx + DoorW * i / 4 - 1, DoorTop + r, 2, bottom - DoorTop - r, new BoxStyle { Background = "rgba(60,30,10,0.35)" });
+            s.Raw($"<path fill=\"#ffe39a\" stroke=\"#5b3418\" stroke-width=\"4\" d=\"M{F(dx + 14)} {F(DoorTop + r + 4)}A{F(r - 14)} {F(r - 14)} 0 0 1 {F(dx + DoorW - 14)} {F(DoorTop + r + 4)}Z\"/>");
+            s.Raw($"<path fill=\"none\" stroke=\"#5b3418\" stroke-width=\"3\" d=\"M{F(w / 2)} {F(DoorTop + 14)}V{F(DoorTop + r + 4)}M{F(dx + 26)} {F(DoorTop + 34)}L{F(w / 2)} {F(DoorTop + r + 4)}L{F(dx + DoorW - 26)} {F(DoorTop + 34)}\"/>");
+            s.Raw($"<circle cx=\"{F(dx + DoorW - 18)}\" cy=\"{F(DoorTop + r + 70)}\" r=\"5.5\" fill=\"#ffd24a\" stroke=\"#8a5a1e\" stroke-width=\"1.5\"/>");
+            s.Box(w / 2 - 78, bottom, 156, Ground - bottom + 2, new BoxStyle { Background = "#a5754a", Radius = 2 });
+            s.Box(w / 2 - 78, bottom, 156, 2.5f, new BoxStyle { Background = "#c99a6a" });
+
+            // the pavement
+            s.Box(0, Ground, w, h - Ground, new BoxStyle { Background = "#b48a62" });
+            s.Box(0, Ground, w, 4, new BoxStyle { Background = "#7d5634" });
+            var pv = new System.Text.StringBuilder("<path stroke=\"#9c7550\" stroke-width=\"1.5\" fill=\"none\" d=\"");
+            for (float y = Ground + 18; y < h; y += 16) pv.Append($"M0 {F(y)}H{F(w)}");
+            for (int row = 0; Ground + 4 + row * 16 < h; row++)
+                for (float x = (row % 2) * 24; x < w; x += 48) pv.Append($"M{F(x)} {F(Ground + 4 + row * 16)}v{F(14 - (row == 0 ? 0 : 2))}");
+            s.Raw(pv.Append("\"/>").ToString());
+
+            // the SHOP sign: a wooden plank on the beam, the game's gold lettering on it
+            var (lt, ltw, lth) = RoyalLettering.Draw("SHOP", 34, "gold");
+            float pw = ltw + 56, ph = 52, px = w / 2 - pw / 2, py = 6;
+            s.Box(px + 2, py + 4, pw, ph, new BoxStyle { Background = "rgba(40,20,5,0.35)", Radius = 12 });
+            s.Box(px, py, pw, ph, new BoxStyle { Gradient = new[] { "#c58a4e", "#8a5a32" }, GradientStops = new[] { 0f, 1 }, BorderColor = "#5b3418", BorderWidth = 3, Radius = 12 });
+            s.Box(px + 6, py + 5, pw - 12, 3, new BoxStyle { Background = "rgba(255,240,210,0.35)", Radius = 2 });
+            foreach (var nx in new[] { px + 12, px + pw - 12 }) s.Raw($"<circle cx=\"{F(nx)}\" cy=\"{F(py + ph / 2)}\" r=\"3\" fill=\"#ffd24a\" stroke=\"#5b3418\" stroke-width=\"1\"/>");
+            s.Drawing(Inner(lt), w / 2 - ltw / 2, py + ph / 2 - lth / 2 + 1, ltw, lth, $"0 0 {F(ltw)} {F(lth)}");
+            return s.Markup;
+        }
+
+        // an <svg>'s inside, to draw it into another
+        static string Inner(string svg)
+        {
+            int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>");
+            return svg.Substring(a, b - a);
+        }
+
+        // one window: a dark frame, the glass, two shelves of chests and squishies, the shine, a flower box under it
+        static void Window(UiSvg s, float x, float w, int side)
+        {
+            float y = WinTop, h = WinBottom - WinTop, f = 9;
+            s.Box(x - 2, y - 2, w + 4, h + 4, new BoxStyle { Background = "rgba(40,20,5,0.3)", Radius = 10 });
+            s.Box(x, y, w, h, new BoxStyle { Background = "#5b3418", Radius = 9 });
+            float gx = x + f, gy = y + f, gw = w - 2 * f, gh = h - 2 * f;
+            s.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { "#fff4dc", "#ffe2b0" }, GradientStops = new[] { 0f, 1 }, Radius = 3 });
+            // the shelves, and what's on them (chests and squishies taking turns)
+            float shelf1 = gy + gh * 0.5f, shelf2 = gy + gh - 4;
+            int slots = Math.Max(2, (int)(gw / 64));
+            float step = gw / slots;
+            int ci = side * 4, pi = side * 5;
+            foreach (var (sy, row) in new[] { (shelf1, 0), (shelf2, 1) })
             {
-                _tw[i] ??= Pic(Twinkles[i], 24, 26);
-                double p = ((ms + i * 466) % 1400) / 1400;
-                double k = Math.Sin(Math.PI * p);
-                if (k <= 0.01) continue;
-                var (tx, ty) = spots[i];
-                list.Add(new ScreenPiece { Id = "shop-load-tw" + i, Svg = _tw[i], W = 24, H = 26, Margin = 2, Opacity = (float)k, Transform = Affine.Translate(tx, ty) * Affine.ScaleBy(0.5 + 0.6 * k, 0.5 + 0.6 * k) * Affine.Translate(-12, -13) });
+                for (int i = 0; i < slots; i++)
+                {
+                    float cx = gx + step * (i + 0.5f);
+                    if ((i + row + side) % 2 == 0)
+                    {
+                        float iw = Math.Min(step * 0.98f, 64), ih = iw * 400 / 480;
+                        s.Image("Shop/img/gc/" + Chests[ci++ % Chests.Length] + "-grow", cx - iw / 2, sy - ih + 4, iw, ih, "xMidYMid meet");
+                    }
+                    else
+                    {
+                        float ih = Math.Min(gh * 0.42f, 50), iw = ih * 336 / 387;
+                        s.Image("Stack/art/" + Pals[pi++ % Pals.Length], cx - iw / 2, sy - ih, iw, ih, "xMidYMid meet");
+                    }
+                }
+                s.Box(gx - 2, sy, gw + 4, 7, new BoxStyle { Background = "#9a5e2c", BorderColor = "#5b3418", BorderWidth = 1.5f, Radius = 2 });
             }
-
-            list.Add(new ScreenPiece { Id = "shop-load-title", Svg = _title, W = _titleW, H = _titleH }.At((float)Math.Round(cx - _titleW / 2), top));
-
-            // the dots, as Squish Time's "Getting ready"
-            _dot ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><circle cx=\"5\" cy=\"5\" r=\"5\" fill=\"#6b4426\"/><circle cx=\"5\" cy=\"5\" r=\"3\" fill=\"#ffd24a\"/></svg>";
-            float dy = chestY + CH + GAP + 10, dx = cx - (3 * 10 + 2 * 6) / 2f;
-            for (int i = 0; i < 3; i++)
+            // the bars across the glass, and its shine
+            s.Box(gx + gw / 2 - 2, gy, 4, shelf1 - gy, new BoxStyle { Background = "#5b3418" });
+            var c = s.NewId("wg");
+            s.Def($"<clipPath id=\"{c}\"><rect x=\"{F(gx)}\" y=\"{F(gy)}\" width=\"{F(gw)}\" height=\"{F(gh)}\"/></clipPath>");
+            s.Open($"clip-path=\"url(#{c})\"");
+            s.Raw($"<path fill=\"#ffffff\" fill-opacity=\"0.28\" d=\"M{F(gx + gw * 0.1)} {F(gy)}h26l-{F(gh * 0.6)} {F(gh)}h-26zM{F(gx + gw * 0.1 + 40)} {F(gy)}h10l-{F(gh * 0.6)} {F(gh)}h-10z\"/>");
+            s.Close();
+            // the flower box
+            float by = WinBottom + 4, bh = 18;
+            var flowers = new[] { "#ff6fa3", "#ffd24a", "#ffffff", "#b07cff", "#ff8a5c" };
+            int nf = (int)(w / 22);
+            for (int i = 0; i < nf; i++)
             {
-                double d = ms - i * 160, y = 0;
-                if (d > 0) { double p = d % 640 / 640; y = -7 * (1 - Math.Cos(2 * Math.PI * p)) / 2; }
-                list.Add(new ScreenPiece { Id = "shop-load-dot" + i, Svg = _dot, W = 10, H = 10, Margin = 1 }.At(dx + i * 16, dy + (float)y));
+                float fx = x + 10 + (w - 20) * (i + 0.5f) / nf, fy = by - 4 - (i % 2) * 4;
+                s.Raw($"<circle cx=\"{F(fx)}\" cy=\"{F(fy + 6)}\" r=\"7\" fill=\"#4caf50\"/><circle cx=\"{F(fx)}\" cy=\"{F(fy)}\" r=\"6\" fill=\"{flowers[(i + side) % flowers.Length]}\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"/><circle cx=\"{F(fx)}\" cy=\"{F(fy)}\" r=\"2.2\" fill=\"#ffe082\"/>");
             }
-
-            LoadingTips.Add(list, LoadingTips.Shop, _tipStart, ms, _w, _h, Shade, _tips, "shop-load-tip");
-            return list;
+            s.Box(x - 4, by, w + 8, bh, new BoxStyle { Gradient = new[] { "#a5683a", "#7a4a26" }, GradientStops = new[] { 0f, 1 }, BorderColor = "#5b3418", BorderWidth = 2, Radius = 4 });
         }
     }
 }
