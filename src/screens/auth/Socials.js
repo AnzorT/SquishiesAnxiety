@@ -30,10 +30,12 @@ const TikTokLogo = ({ s }) => (
     <Path d={TT} fill="#ffffff" />
   </Svg>
 );
+// (2026-11-29) Facebook and TikTok are hidden for now: their sign-in isn't set up at the providers yet. Google, alone,
+// takes the row's whole width (each button is flex: 1). Add them back here to show them again.
 const SOCIALS = [
   ['google', 'Google', GoogleLogo],
-  ['facebook', 'Facebook', FacebookLogo],
-  ['tiktok', 'TikTok', TikTokLogo],
+  // ['facebook', 'Facebook', FacebookLogo],
+  // ['tiktok', 'TikTok', TikTokLogo],
 ];
 
 export default function Socials({ height, onPick }) {

@@ -25,7 +25,8 @@ namespace SquishSquad.App
         AuthArt _art;
         ScreenHost _host;
         Ticker _ticker;
-        readonly AnimatedValue _pill = new AnimatedValue(0), _label = new AnimatedValue(1);
+        readonly AnimatedValue _pill = new AnimatedValue(0), _label = new AnimatedValue(1), _keep = new AnimatedValue(1);
+        bool _keepReg;
         readonly TextEntry _entry = new TextEntry();
         Dictionary<string, Frame> _layout;
         float _scrollMax;
@@ -83,7 +84,17 @@ namespace SquishSquad.App
             Relayout(now);
 
             // what moves
+            // "Keep me signed in" is the log in tab's only (2026-11-29, the user): it shrinks and fades away when the screen
+            // goes to register, however it got there, and pops back with the switch's springy bezier
+            if (Model.Register != _keepReg)
+            {
+                _keepReg = Model.Register;
+                Run(() => Animated.Timing(_keep, _keepReg
+                    ? new TimingConfig { ToValue = 0, Duration = 200, Easing = Easing.Out(Easing.Quad) }
+                    : new TimingConfig { ToValue = 1, Duration = 350, Easing = Easing.Bezier(0.3, 1.3, 0.5, 1) }).Start());
+            }
             _ui.PillX = _pill.GetValue();
+            _ui.KeepShow = _keep.GetValue();
             _ui.LabelT = _label.GetValue();
             _ui.Focus = _entry.Field;
             _ui.CaretOn = _entry.CaretOn;
@@ -135,7 +146,7 @@ namespace SquishSquad.App
             var sb = new StringBuilder(_layoutKey);
             sb.Append('|').Append(Model.Age).Append('|').Append(Model.Nickname).Append('|').Append(Model.Email).Append('|').Append(Model.Password).Append('|').Append(Model.Keep)
               .Append('|').Append(_ui.Focus).Append(_ui.CaretOn).Append('|').Append(_ui.Pressed).Append('|').Append(_ui.ScrollY.ToString("0.00"))
-              .Append('|').Append(_ui.PillX.ToString("0.0000")).Append('|').Append(_ui.LabelT.ToString("0.0000")).Append('|').Append(_ui.DotsMs.ToString("0"))
+              .Append('|').Append(_ui.PillX.ToString("0.0000")).Append('|').Append(_ui.KeepShow.ToString("0.0000")).Append('|').Append(_ui.LabelT.ToString("0.0000")).Append('|').Append(_ui.DotsMs.ToString("0"))
               .Append('|').Append(_animStart).Append('|').Append(Math.Floor(_ui.GlintMs / 16)).Append(_ui.CreatureShown);
             var key = sb.ToString();
             if (key == _shownKey && _animStart < 0) return;

@@ -82,7 +82,7 @@ static partial class Program
     {
         var m = new AuthModel();
         set(m);
-        var ui = new AuthUi { PillX = m.Register ? 1 : 0, CaretOn = false };
+        var ui = new AuthUi { PillX = m.Register ? 1 : 0, KeepShow = m.Register ? 0 : 1, CaretOn = false };   // (settled: the switch and Keep me signed in, AuthView's animations done)
         // Chrome paints a ScrollView's content (a composited scroller) about a device pixel lower than its layout box
         // says; SCROLL_SNAP_PX shifts the card column the same way to see what's left once that's accounted for
         if (Environment.GetEnvironmentVariable("SCROLL_SNAP_PX") is string snap) ui.ScrollY = -float.Parse(snap, System.Globalization.CultureInfo.InvariantCulture) / 2.8125f;
