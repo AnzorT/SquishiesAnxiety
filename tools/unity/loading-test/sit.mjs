@@ -20,7 +20,9 @@ for (const [name, code] of scripts) {
 for (const extra of ['native-host.js']) { try { run(fs.readFileSync(REPO + '/tools/unity/rig/' + extra, 'utf8'), extra); } catch (e) { errors.push(extra + ': ' + e.message); } }
 let scn = fs.readFileSync(REPO + '/tools/unity/rig-test/scenarios.js', 'utf8');
 const MOVE = process.argv[3] || 'sit', FRAMES = +(process.argv[4] || 150), EVERY = +(process.argv[5] || 10);
-scn = scn.replace('var S = {', `var S = { pose: { frames: ${FRAMES}, every: ${EVERY}, setup: function (c) { c.ctl.play(${JSON.stringify(MOVE)}); } },`);
+// (TURN: the rig's turn in degrees, c.I.spinOff as MY HOUSE's turn uses it: - left, + right, 0 front)
+const TURN = +(process.env.TURN || 0);
+scn = scn.replace('var S = {', `var S = { pose: { frames: ${FRAMES}, every: ${EVERY}, setup: function (c) { c.ctl.play(${JSON.stringify(MOVE)}); c.I.spinOff = ${TURN}; }, step: function (c) { c.I.spinOff = ${TURN}; } },`);
 run(scn, 'scenarios.js');
 if (errors.length) console.error('script errors:', errors.slice(0, 8).join(' | '));
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -32,7 +34,7 @@ for (const k of keys) {
     for (let i = 0; i < 5; i++) await settle();
     const frames = run('__scn.run()', 'run');
     run('__scn.stop()', 'stop');
-    frames.forEach((f, i) => fs.writeFileSync(`out/${k}-${MOVE}-${String(i).padStart(2, '0')}.svg`, f));
+    frames.forEach((f, i) => fs.writeFileSync(`out/${k}-${MOVE}${TURN ? '-t' + TURN : ''}-${String(i).padStart(2, '0')}.svg`, f));
     console.log(k, frames.length, 'frames', frames[0] ? frames[0].length : 0, 'chars');
   } catch (e) { console.log(k, 'error', e.message); try { run('__scn.stop()', 'stop'); } catch {} }
 }

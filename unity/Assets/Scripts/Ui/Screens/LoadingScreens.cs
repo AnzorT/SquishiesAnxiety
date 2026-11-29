@@ -1,11 +1,12 @@
 // Two loading screens of the Unity app's own (2026-11-29, the user's request; the React Native app has neither):
 //
-//   LaunchLoading  the start-up, instead of the plain launch colour (App/SplashView): the Squish Squad picture
-//                  (Resources/Launch/squad.png, the user's art, its edges soft) on its own purple, drawn here as a
-//                  vector (the glow, the rays, the dots carry on past the picture), breathing a little; a tip at the
-//                  bottom, a new one every 3 s.
+//   LaunchLoading  the start-up, instead of the plain launch colour (App/SplashView): the user's Squish Squad picture
+//                  laid out across the screen: its purple glow as a wide oval with rays, dots and twinkling sparkles,
+//                  SQUISH SQUAD on one line across the top, ten squishies standing across the whole width (the outer
+//                  ones turned to the middle), bobbing; a tip at the bottom, a new one every 3 s.
 //   ShopLoading    going into the Shop: a storefront drawn from the game's own art (the wood front, a striped awning
-//                  under a gold SHOP sign, windows with the real chests (Pet Shop, Fruit, Snack Shack) and squishies sitting on their shelves, a door with a
+//                  under a gold SHOP sign, windows with the real chests (Pet Shop, Fruit, Snack Shack) on their shelves and three squishies
+//                  sitting among them, a door with a
 //                  swinging OPEN sign and warm light, flower boxes, the pavement), twinkles on the glass, and a tip.
 //
 // Each piece is drawn once; the motion is only their transforms and opacities (OPTIMIZATION.md: nothing redrawn per
@@ -61,7 +62,9 @@ namespace SquishSquad.Ui.Screens
             double into = ms - n * Every;
             for (int k = n; k >= Math.Max(0, n - 1); k--)
             {
-                double op = k == n ? (n == 0 ? 1 : Math.Min(1, into / Fade)) : 1 - Math.Min(1, into / Fade);
+                // (the old one fades out first, then the new one in: never both at once)
+                double half = Fade / 2;
+                double op = k == n ? (n == 0 ? 1 : Math.Max(0, Math.Min(1, (into - half) / half))) : 1 - Math.Min(1, into / half);
                 if (op <= 0) continue;
                 int i = (start + k) % tips.Length;
                 if (!cache.TryGetValue(i, out var t)) cache[i] = t = Draw(tips[i], shade);
@@ -73,68 +76,101 @@ namespace SquishSquad.Ui.Screens
 
     public sealed class LaunchLoading
     {
-        public const string Picture = "Launch/squad";
-        // the picture's own background, by distance (picture px) from its middle (512, 480): sampled from its edges,
-        // carried on darker past them
-        static readonly (float r, string c)[] Glow = { (0, "#f68ed9"), (360, "#ed73d0"), (480, "#d256d4"), (560, "#c84ad8"), (620, "#a531c6"), (700, "#7c32b1"), (1000, "#561c8c"), (1500, "#3a1066") };
+        // the user's Squish Squad picture's own pieces, laid out across the screen (2026-11-29, the user: the squad all
+        // the way across, the name across, the glow across):
+        //   Launch/title  SQUISH SQUAD on one line, cut out of the picture (tools/unity/loading-test/title.py), 1298 x 180
+        //   Launch/squad/<key>  ten squishies standing, the outer ones turned to the middle (the rig's idle, posed off
+        //                       Unity by loading-test sit.mjs + sit-cut.cjs), 400 tall, these widths; left to right
+        public const string Title = "Launch/title";
+        const float TitleW = 1298, TitleH = 180;
+        static readonly (string key, float w, bool mid)[] Squad =
+        {
+            ("boba", 313, false), ("scoop", 271, false), ("frybo", 359, false), ("peachy", 410, false), ("mittens", 339, true),
+            ("berri", 403, true), ("biscuit", 403, false), ("kiwi", 432, false), ("pina", 277, false), ("mochi", 406, false),
+        };
+        // the glow: the picture's own background, by distance from the middle, as a wide oval over the whole screen
+        static readonly (float at, string c)[] Glow = { (0, "#f68ed9"), (0.24f, "#ed73d0"), (0.42f, "#d256d4"), (0.56f, "#c84ad8"), (0.68f, "#a531c6"), (0.82f, "#7c32b1"), (1, "#4a1580") };
         public const string Shade = "#3a0d5a";
 
         readonly float _w, _h;
         readonly int _tipStart;
-        string _bg, _squad;
+        string _bg, _title, _spark;
+        readonly string[] _pics = new string[10];
         readonly Dictionary<int, (string, float, float)> _tips = new Dictionary<int, (string, float, float)>();
 
         public LaunchLoading(float w, float h, int tipStart) { _w = w; _h = h; _tipStart = tipStart; }
 
-        float Size => (float)Math.Round(_h * 0.84f);
-        float Top => (float)Math.Round(_h * 0.02f);
+        static string F(double v) => UiSvg.F(v);
 
         public List<ScreenPiece> Pieces(double ms)
         {
-            float a = Size, x0 = (float)Math.Round(_w / 2 - a / 2), y0 = Top, k = a / 1024f;
-            float cx = x0 + 512 * k, cy = y0 + 480 * k;
             var list = new List<ScreenPiece>();
-            _bg ??= Background(_w, _h, cx, cy, k);
+            _bg ??= Background(_w, _h);
             list.Add(new ScreenPiece { Id = "launch-bg", Svg = _bg, W = _w, H = _h, Margin = 0 });
-            if (_squad == null)
+
+            // sparkles (the picture's four-pointed stars), each twinkling on its own beat
+            _spark ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><path fill=\"#fffbe8\" d=\"M10 0Q11.2 8.8 20 10Q11.2 11.2 10 20Q8.8 11.2 0 10Q8.8 8.8 10 0Z\"/></svg>";
+            var sparks = new[] { (0.06f, 0.1f, 1.1f), (0.94f, 0.12f, 1.2f), (0.17f, 0.42f, 0.7f), (0.83f, 0.4f, 0.8f), (0.03f, 0.5f, 0.6f), (0.97f, 0.55f, 0.65f), (0.5f, 0.03f, 0.6f) };
+            for (int i = 0; i < sparks.Length; i++)
             {
-                var s = new UiSvg(a, a);
-                s.Image(Picture, 0, 0, a, a);
-                _squad = s.Markup;
+                var (fx, fy, k) = sparks[i];
+                double p = ((ms + i * 370) % 1800) / 1800, tw = 0.55 + 0.45 * Math.Sin(2 * Math.PI * p);
+                list.Add(new ScreenPiece { Id = "launch-spark" + i, Svg = _spark, W = 20, H = 20, Margin = 1, Opacity = (float)(0.5 + 0.5 * tw), Transform = Affine.Translate(_w * fx, _h * fy) * Affine.ScaleBy(k * tw, k * tw) * Affine.Translate(-10, -10) });
             }
-            // breathing: 1 -> 1.015 -> 1 every 3.2 s, about the picture's middle
-            double b = 1 + 0.0075 * (1 - Math.Cos(2 * Math.PI * ms / 3200));
-            var m = Affine.Translate(x0 + a / 2, y0 + a / 2) * Affine.ScaleBy(b, b) * Affine.Translate(-a / 2, -a / 2);
-            list.Add(new ScreenPiece { Id = "launch-squad", Svg = _squad, W = a, H = a, Margin = 2, Transform = m });
+
+            // the name across the screen, breathing a little
+            // (the name and the squad centred together over the tip)
+            float margin = 14, slot = (_w - 2 * margin) / Squad.Length;
+            float baseH = Math.Min(150, slot * 1.8f), gap = Math.Max(18, _h * 0.07f);
+            float tw0 = Math.Min(_w * 0.86f, (_h * 0.3f) * TitleW / TitleH), th = tw0 * TitleH / TitleW;
+            float group = th + gap + baseH * 1.08f, ty = Math.Max(10, (_h - 34 - group) / 2);
+            if (_title == null) { var s = new UiSvg(tw0, th); s.Image(Title, 0, 0, tw0, th); _title = s.Markup; }
+            double b = 1 + 0.008 * (1 - Math.Cos(2 * Math.PI * ms / 3200));
+            list.Add(new ScreenPiece { Id = "launch-title", Svg = _title, W = tw0, H = th, Margin = 2, Transform = Affine.Translate(_w / 2, ty + th / 2) * Affine.ScaleBy(b, b) * Affine.Translate(-tw0 / 2, -th / 2) });
+
+            // the squad across the screen, feet on one line; the outer ones first, the middle two on top and a little bigger;
+            // each bobbing on its own beat
+            float feet = ty + group;
+            var order = new[] { 0, 9, 1, 8, 2, 7, 3, 6, 4, 5 };
+            foreach (int i in order)
+            {
+                var (key, pw, mid) = Squad[i];
+                float ph = mid ? baseH * 1.08f : baseH, pwd = ph * pw / 400;
+                if (_pics[i] == null) { var s = new UiSvg(pwd, ph); s.Image("Launch/squad/" + key, 0, 0, pwd, ph); _pics[i] = s.Markup; }
+                float x = margin + slot * (i + 0.5f);
+                double t = 2 * Math.PI * (ms / 1400 + i * 0.137);
+                double hop = Math.Max(0, Math.Sin(t)) * 5, squash = 1 - 0.03 * Math.Max(0, -Math.Sin(t));
+                var m = Affine.Translate(x, feet - hop) * Affine.ScaleBy(1 / Math.Sqrt(squash), squash) * Affine.Translate(-pwd / 2, -ph);
+                list.Add(new ScreenPiece { Id = "launch-sq-" + key, Svg = _pics[i], W = pwd, H = ph, Margin = 2, Transform = m });
+            }
+
             LoadingTips.Add(list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, "launch-tip");
             return list;
         }
 
-        // the glow (a radial gradient from the picture's middle), faint rays from it, and the dot grid
-        static string Background(float w, float h, float cx, float cy, float k)
+        // the glow (an oval radial gradient over the whole screen: objectBoundingBox units stretch it with the box),
+        // faint rays from its middle, the dot grid
+        static string Background(float w, float h)
         {
-            string F(double v) => UiSvg.F(v);
             var s = new UiSvg(w, h);
-            float R = Glow[Glow.Length - 1].r;
-            var g = new System.Text.StringBuilder($"<radialGradient id=\"lg\" gradientUnits=\"userSpaceOnUse\" cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(R * k)}\">");
-            foreach (var (r, c) in Glow) g.Append($"<stop offset=\"{F(r / R)}\" stop-color=\"{c}\"/>");
+            float cx = w / 2, cy = h * 0.46f;
+            var g = new System.Text.StringBuilder("<radialGradient id=\"lg\" cx=\"50%\" cy=\"46%\" r=\"62%\">");
+            foreach (var (at, c) in Glow) g.Append($"<stop offset=\"{F(at)}\" stop-color=\"{c}\"/>");
             s.Def(g.Append("</radialGradient>").ToString());
             s.Raw($"<rect x=\"0\" y=\"0\" width=\"{F(w)}\" height=\"{F(h)}\" fill=\"url(#lg)\"/>");
-            // 28 rays, every other one a little lighter
             double L = Math.Sqrt(w * w + h * h);
             var rays = new System.Text.StringBuilder("<path fill=\"#ffffff\" fill-opacity=\"0.05\" d=\"");
-            for (int i = 0; i < 28; i += 2)
+            for (int i = 0; i < 32; i += 2)
             {
-                double a0 = 2 * Math.PI * i / 28, a1 = 2 * Math.PI * (i + 1) / 28;
+                double a0 = 2 * Math.PI * i / 32, a1 = 2 * Math.PI * (i + 1) / 32;
                 rays.Append($"M{F(cx)} {F(cy)}L{F(cx + L * Math.Cos(a0))} {F(cy + L * Math.Sin(a0))}L{F(cx + L * Math.Cos(a1))} {F(cy + L * Math.Sin(a1))}Z");
             }
             s.Raw(rays.Append("\"/>").ToString());
-            // the dots: every 40 picture px, as the picture's
-            float step = 40 * k, r0 = 2.2f * k * 2;
-            var dots = new System.Text.StringBuilder("<g fill=\"#ffffff\" fill-opacity=\"0.13\">");
-            for (float y = cy % step; y < h; y += step)
-                for (float x = cx % step; x < w; x += step)
-                    dots.Append($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"{F(r0)}\"/>");
+            float step = 13;
+            var dots = new System.Text.StringBuilder("<g fill=\"#ffffff\" fill-opacity=\"0.12\">");
+            for (float y = step / 2; y < h; y += step)
+                for (float x = step / 2; x < w; x += step)
+                    dots.Append($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"1.4\"/>");
             s.Raw(dots.Append("</g>").ToString());
             return s.Markup;
         }
@@ -142,19 +178,21 @@ namespace SquishSquad.Ui.Screens
 
     public sealed class ShopLoading
     {
-        // what the windows show (the user, 2026-11-29): only Pet Shop's, Fruit's and Snack Shack's chests (480 x 400),
-        // every rarity, and squishies of those groups sitting (Resources/Shop/img/sit: the rig's 'sit' move, posed
-        // off Unity by tools/unity/loading-test/sit.mjs; 240 tall, these widths)
+        // what the windows show (the user, 2026-11-29): mostly chests, only Pet Shop's, Fruit's and Snack Shack's (480 x
+        // 400), every rarity; and just three squishies of those groups sitting, looking different ways (Resources/Shop/
+        // img/sit: the rig's 'sit' move turned left / right / to the front, posed off Unity by tools/unity/loading-test
+        // sit.mjs; 240 tall, these widths): Peachy in the left window looking right and Boba in the right one looking
+        // left, both towards the door, Mittens facing you
         static readonly string[] Chests =
         {
-            "pet-common", "fruit-rare", "snack-epic", "pet-legendary",
-            "fruit-common", "snack-rare", "pet-epic", "fruit-legendary",
-            "snack-common", "pet-rare", "fruit-epic", "snack-legendary",
+            "pet-common", "fruit-rare", "snack-epic", "pet-legendary", "fruit-epic",
+            "snack-common", "pet-rare", "fruit-legendary", "snack-rare", "pet-epic",
+            "fruit-common", "snack-legendary",
         };
-        static readonly (string key, float w)[] Sitters =
+        // (window: 0 left, 1 right; shelf: 0 top, 1 bottom; slot: from the left, -1 the last)
+        static readonly (int win, int shelf, int slot, string pic, float w)[] Sitters =
         {
-            ("mittens", 240), ("peachy", 278), ("boba", 231), ("biscuit", 271), ("kiwi", 292),
-            ("frybo", 242), ("poppy", 293), ("berri", 272), ("scoop", 190),
+            (0, 0, -1, "peachy-right", 277), (1, 0, 0, "boba-left", 227), (1, 1, 2, "mittens-front", 240),
         };
         static readonly string[] Twinkles = { "Shop/img/twinkle-0", "Shop/img/twinkle-1", "Shop/img/twinkle-2" };
         public const string Shade = "#3a2210";
@@ -311,7 +349,7 @@ namespace SquishSquad.Ui.Screens
             return svg.Substring(a, b - a);
         }
 
-        // one window: a dark frame, the glass, two shelves of chests and sitting squishies, the shine, a flower box
+        // one window: a dark frame, the glass, two shelves of chests (and a sitting squishy or two), the shine, a flower box
         static void Window(UiSvg s, float x, float w, int side)
         {
             float y = WinTop, h = WinBottom - WinTop, f = 9;
@@ -321,24 +359,24 @@ namespace SquishSquad.Ui.Screens
             s.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { "#fff4dc", "#ffe2b0" }, GradientStops = new[] { 0f, 1 }, Radius = 3 });
             // the shelves, and what's on them (chests and squishies taking turns)
             float shelf1 = gy + gh * 0.5f, shelf2 = gy + gh - 4;
-            int slots = Math.Max(2, (int)(gw / 64));
+            int slots = Math.Max(3, (int)(gw / 54));
             float step = gw / slots;
-            int ci = side * slots, pi = side * slots;
+            int ci = side * 7;
             foreach (var (sy, row) in new[] { (shelf1, 0), (shelf2, 1) })
             {
                 for (int i = 0; i < slots; i++)
                 {
                     float cx = gx + step * (i + 0.5f);
-                    if ((i + row + side) % 2 == 0)
+                    var sitter = Array.Find(Sitters, q => q.win == side && q.shelf == row && (q.slot < 0 ? slots + q.slot : q.slot) == i);
+                    if (sitter.pic != null)
                     {
-                        float iw = Math.Min(step * 0.98f, 64), ih = iw * 400 / 480;
-                        s.Image("Shop/img/gc/" + Chests[ci++ % Chests.Length] + "-grow", cx - iw / 2, sy - ih + 4, iw, ih, "xMidYMid meet");
+                        float ih = Math.Min(gh * 0.42f, 50), iw = ih * sitter.w / 240;
+                        s.Image("Shop/img/sit/" + sitter.pic, cx - iw / 2, sy - ih + 2, iw, ih, "xMidYMid meet");
                     }
                     else
                     {
-                        var (key, kw) = Sitters[pi++ % Sitters.Length];
-                        float ih = Math.Min(gh * 0.4f, 48), iw = ih * kw / 240;
-                        s.Image("Shop/img/sit/" + key, cx - iw / 2, sy - ih + 2, iw, ih, "xMidYMid meet");
+                        float iw = Math.Min(step * 0.96f, 60), ih = iw * 400 / 480;
+                        s.Image("Shop/img/gc/" + Chests[ci++ % Chests.Length] + "-grow", cx - iw / 2, sy - ih + 4, iw, ih, "xMidYMid meet");
                     }
                 }
                 s.Box(gx - 2, sy, gw + 4, 7, new BoxStyle { Background = "#9a5e2c", BorderColor = "#5b3418", BorderWidth = 1.5f, Radius = 2 });
