@@ -9,6 +9,11 @@
 //   dotnet run -c Release --project tools/unity/loading-test -- frames <dir> [fps] [key]
 //       the beat as Unity plays it, frame by frame (prep: the card comes at 900 ms; then the screen it fades to, the
 //       sky): <dir>/frame-NNNN.png, for a video.
+//   dotnet run -c Release --project tools/unity/loading-test -- screens <dir>
+//       the start-up and Shop loading screens (Ui/Screens/LoadingScreens.cs) at a few moments, on the A15's screen
+//       (2340 x 1080) and a 4:3 tablet's: <dir>/launch-*.png, shop-*.png
+//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|shop> <dir> [ms] [fps]
+//       one of them frame by frame at half the A15's size (1170 x 540): <dir>/frame-NNNN.png, for a video
 //   dotnet run -c Release --project tools/unity/loading-test -- bones <dir>
 //       the stand-in a game opens under (Games/Shared/ScreenBones.cs on Kit.PageBg / WoodBg, as Menu/MenuScreen.cs shows
 //       it) against the app's ScreenBones.js (<dir>/bones-hub-page.png, bones-hub-wood.png); also writes the two
@@ -38,6 +43,8 @@ static class Program
         Roster.ReadText = n => File.Exists(Res(n + ".json")) ? File.ReadAllText(Res(n + ".json")) : null;
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "bones") return BonesShots(args[1]);
+        if (mode == "screens") return LoadingScreenShots(args[1]);
+        if (mode == "video") return LoadingScreenFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3]) : 7000, args.Length > 4 ? int.Parse(args[4]) : 25);
         if (mode == "frames") return Frames(args[1], args.Length > 2 ? int.Parse(args[2]) : 30, args.Length > 3 ? args[3] : "mittens");
         return Shots(args.Length > 1 ? args[1] : "loading-shots");
     }
@@ -73,6 +80,42 @@ static class Program
             sum += pct; n++;
         }
         Console.WriteLine($"mean {sum / Math.Max(1, n):0.00} % over {n} shots");
+        return 0;
+    }
+
+    static int LoadingScreenShots(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        foreach (var (name, pw, ph) in new[] { ("a15", 2340, 1080), ("tablet", 2048, 1536) })
+        {
+            float h = 384, w = h * pw / ph;
+            foreach (var ms in new[] { 0.0, 1200, 3150 })
+            {
+                var launch = new LaunchLoading(w, h, 0);
+                Png.Write(Path.Combine(dir, $"launch-{name}-{ms:0}.png"), pw, ph, Draw(Pieces.Compose(launch.Pieces(ms), w, h), pw, ph));
+                var shop = new ShopLoading(w, h, 0);
+                Png.Write(Path.Combine(dir, $"shop-{name}-{ms:0}.png"), pw, ph, Draw(Pieces.Compose(shop.Pieces(ms), w, h), pw, ph));
+                Console.WriteLine($"{name} {ms} ms");
+            }
+        }
+        return 0;
+    }
+
+    static int LoadingScreenFrames(string which, string dir, double ms, int fps)
+    {
+        Directory.CreateDirectory(dir);
+        const int pw = 1170, ph = 540;
+        float h = 384, w = h * pw / ph;
+        var launch = new LaunchLoading(w, h, 0);
+        var shop = new ShopLoading(w, h, 0);
+        int n = (int)(ms / 1000 * fps);
+        for (int i = 0; i < n; i++)
+        {
+            double t = i * 1000.0 / fps;
+            var pieces = which == "shop" ? shop.Pieces(t) : launch.Pieces(t);
+            Png.Write(Path.Combine(dir, $"frame-{i:0000}.png"), pw, ph, Draw(Pieces.Compose(pieces, w, h), pw, ph));
+        }
+        Console.WriteLine($"{which}: {n} frames");
         return 0;
     }
 
