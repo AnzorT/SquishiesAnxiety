@@ -15,6 +15,7 @@
 //     sent     the day an evening reminder went out
 //     chest    the day a free-chest one went out
 //     back     the `open` a come-back one went out for (once per time away)
+//     lost     the `lastFull` of the streak a "streak ended" one went out for
 //     season   the season the player was told about (set quietly the first time)
 //
 // What goes out, at most one a run and MAX_A_DAY a day (the evening's always
@@ -22,8 +23,9 @@
 //   7 pm  the daily streak ends at midnight (today's chest not open yet), or
 //         else the Deals streak does (today's reward not claimed), or else
 //         today's challenges were started but the daily chest is still closed
-//   noon  back after AWAY_DAYS away, or else a new season is out, or else the
-//         Daily Spin hasn't been spun and the app not opened today
+//   noon  back after AWAY_DAYS away, or else the daily streak (LOST_MIN days or
+//         more) ended at the last midnight, or else a new season is out, or else
+//         the Daily Spin hasn't been spun and the app not opened today
 //   any   the free chest's timer ran out in the last hour (FREE_HOURS of the
 //         day only, not if the app was opened since)
 // Each is data only: the app's own service (Push.androidlib SquishMessaging)
@@ -35,6 +37,7 @@ const EVENING = 19 * 60; // 7 pm, the player's time (minutes after midnight)
 const NOON = 12 * 60;
 const MAX_A_DAY = 2;
 const AWAY_DAYS = 3;
+const LOST_MIN = 2; // the "streak ended" note only for a streak of 2 days or more
 const FREE_HOURS = [9, 21]; // the free-chest note only from 9:00 to 21:59 there
 const DAY_MS = 864e5;
 
@@ -89,12 +92,18 @@ function noon(p, push, nowMs, today, season) {
     return { mark: { back: open }, msg: message(push.token, 'back', 'Your squad misses you! 🧸',
       'Come back and squish: your free Daily Spin is waiting.', 6 * 36e5) };
   }
+  const tz = num(push.tz);
+  const openedToday = open > 0 && dayKey(open, tz) === today;
+  // the chest was last opened the day before yesterday: yesterday was missed, the streak ended at midnight
+  const streak = Math.floor(num(p.streak));
+  if (!openedToday && streak >= LOST_MIN && p.lastFull === dayKey(nowMs - 2 * DAY_MS, tz) && push.lost !== p.lastFull) {
+    return { mark: { lost: p.lastFull }, msg: message(push.token, 'lost', `Your ${streak}-day streak ended 💔`,
+      "Open today's daily chest to start a new one!", 6 * 36e5) };
+  }
   if (season && push.season && push.season !== season.key) {
     return { mark: { season: season.key }, msg: message(push.token, 'season', `New season: ${season.name}! ✨`,
       'New squishies to collect. Open the Shop to see them.', 6 * 36e5) };
   }
-  const tz = num(push.tz);
-  const openedToday = open > 0 && dayKey(open, tz) === today;
   if (!openedToday && (!p.lastSpinDay || p.lastSpinDay < today)) {
     return { mark: {}, msg: message(push.token, 'spin', 'Your free Daily Spin is waiting! 🎡',
       'Spin the wheel for coins, gems or a chest.', 6 * 36e5) };
@@ -143,4 +152,4 @@ function plan(p, nowMs, slots, season) {
 const DEAD_TOKEN = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
 const isDeadToken = (code) => DEAD_TOKEN.includes(code);
 
-module.exports = { EVENING, NOON, MAX_A_DAY, AWAY_DAYS, slotHour, reminderHour, runHour, plan, isDeadToken };
+module.exports = { EVENING, NOON, MAX_A_DAY, AWAY_DAYS, LOST_MIN, slotHour, reminderHour, runHour, plan, isDeadToken };

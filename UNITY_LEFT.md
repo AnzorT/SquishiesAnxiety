@@ -36,6 +36,7 @@ in Unity yet, so check:
 | 7 pm | "Day 4 of your Deals streak is waiting! 🔥" | else: the Shop's 7-day streak, today's reward not claimed |
 | 7 pm | "Today's daily chest is still closed 🎁" | else: challenges started today, the chest not open |
 | noon | "Your squad misses you! 🧸" | 3 days without opening the app (once per time away) |
+| noon | "Your 6-day streak ended 💔" | else: the daily streak (2+ days) ended at the last midnight, app not opened today (once per streak) |
 | noon | "New season: Spooky Squish! ✨" | else: `SEASON` in `functions/squad.js` changed since the phone last heard |
 | noon | "Your free Daily Spin is waiting! 🎡" | else: not spun and the app not opened today |
 | 9:00–21:59 | "Your free chest is ready! 🎁" | the free chest's 4-hour timer ran out in the last hour, app not opened since (one a day) |

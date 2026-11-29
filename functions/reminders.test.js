@@ -96,6 +96,22 @@ assert.strictEqual(r.mark.back, NOON - 3 * 24 * H);
 assert.strictEqual(kind({ ...away, push: { ...away.push, back: away.push.open } }, NOON, ['noon']), 'spin'); // told already: the spin's
 assert.strictEqual(kind({ ...spinner, push: { ...push, open: NOON - 2 * 24 * H } }, NOON, ['noon']), 'spin'); // 2 days: not yet
 
+// the streak ended at the last midnight (yesterday missed): once, only from 2 days
+const lost = { ...spinner, streak: 6, lastFull: '2026-11-27' };
+r = plan(lost, NOON, ['noon']);
+assert.deepStrictEqual(r.message.data, {
+  kind: 'lost', icon: 'cat',
+  title: 'Your 6-day streak ended 💔',
+  body: "Open today's daily chest to start a new one!",
+});
+assert.strictEqual(r.mark.lost, '2026-11-27');
+assert.strictEqual(kind({ ...lost, push: { ...push, lost: '2026-11-27' } }, NOON, ['noon']), 'spin'); // told already
+assert.strictEqual(kind({ ...lost, streak: 1 }, NOON, ['noon']), 'spin'); // a 1-day streak: not worth it
+assert.strictEqual(kind({ ...lost, lastFull: '2026-11-28' }, NOON, ['noon']), 'spin'); // still alive (the evening's job)
+assert.strictEqual(kind({ ...lost, lastFull: '2026-11-26' }, NOON, ['noon']), 'spin'); // ended a day earlier
+assert.strictEqual(kind({ ...lost, push: { ...push, open: at('2026-11-29T05:00:00Z') } }, NOON, ['noon']), null); // opened the app today
+assert.strictEqual(kind({ ...lost, push: { ...push, open: NOON - 3 * 24 * H } }, NOON, ['noon']), 'back'); // away 3 days: the come-back one first
+
 // a new season
 const old = { ...base, push: { ...push, season: 'summer' } };
 r = plan(old, NOON, ['noon']);

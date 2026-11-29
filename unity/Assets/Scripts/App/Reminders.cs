@@ -1,9 +1,9 @@
 // The push reminders' phone side (2026-11-29; Unity only, the React Native app has none): the signed-in player's
 // Firebase Cloud Messaging token goes on users/{uid} (Backend/PushFields.cs), and the hourly `pushReminders` function
 // (functions/reminders.js) sends at most one at a time: at 7 pm their time a streak about to end (the daily one, the
-// Deals one) or a daily chest still closed; at noon a come-back after 3 days away, a new season, or the Daily Spin; and
-// the free chest when it's ready. The token and the notifications themselves: Assets/Plugins/Android/Push.androidlib
-// (shown with the game's picture, not while the game is on screen).
+// Deals one) or a daily chest still closed; at noon a come-back after 3 days away, a streak that ended at midnight, a
+// new season, or the Daily Spin; and the free chest when it's ready. The token and the notifications themselves:
+// Assets/Plugins/Android/Push.androidlib (shown with the game's picture, not while the game is on screen).
 //
 //   Follow(fb, user)  AppFlow, every auth state: signed in, the token is written (only when the account, the token or
 //                     the time zone changed since the last write: PlayerPrefs "push.saved"), and push.open; signed out,
