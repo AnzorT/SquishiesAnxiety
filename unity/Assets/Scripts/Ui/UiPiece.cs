@@ -133,7 +133,12 @@ namespace SquishSquad.Ui
             if (_rt != null) { _rt.Release(); Kill(_rt); _rt = null; }
             SetPicture(t, w, h);
         }
-        public bool Visible { get => _mr.enabled; set => _mr.enabled = value; }
+        public bool Visible
+        {
+            get => _mr.enabled;
+            // (shown again: its quad and material sent now, as they stand: a hidden piece sends nothing, Apply)
+            set { if (value == _mr.enabled) return; _mr.enabled = value; if (value) { _aDone = false; Apply(); } }
+        }
 
         /// <summary>Draws `markup` (an SVG w x h dp) into the piece's texture; nothing happens if it's unchanged.</summary>
         public void SetSvg(string markup, float w, float h, float margin = 6)
@@ -236,7 +241,12 @@ namespace SquishSquad.Ui
         // (PerfLab applycache=1, off by default: a piece applied once was never drawn on the A15, 2026-11-28) what the last
         // Apply sent: the same again sends nothing (2026-11-27: every piece was applied twice a frame, its
         // owner's and its own LateUpdate, moved or not: a mesh upload and a material block each time)
+        // (2026-11-29, with the cache off as shipped) still sent once a frame, as the A15 needs, but:
+        //   - the same values again in the same frame (the owner's Apply, then this LateUpdate's) send nothing;
+        //   - a hidden piece (Visible false) or one at opacity 0 sends nothing: it isn't drawn (made visible again, or
+        //     its opacity back above 0, it sends all of it on its next Apply)
         Affine _aM; float _aO = -1, _aK, _aqx, _aqy, _aqw, _aqh, _aClipR = -1; Vector4 _aClip; Texture _aTex; bool _aStraight, _aDone;
+        int _aFrame = -1;
 
         /// <summary>Puts the quad where Transform says (every frame; CI screenshots call it directly). Its four corners
         /// are moved, so any 2D transform works, skews included (a squash around a wiggle).</summary>
@@ -244,12 +254,15 @@ namespace SquishSquad.Ui
         {
             var mesh = _mf != null ? _mf.sharedMesh : null;
             if (mesh == null) return;
+            if (!_mr.enabled) return;
+            if (Opacity <= 0) { _mr.forceRenderingOff = true; _aDone = false; return; }
             var m = Transform;
             float k = PxPerDp;
+            int frame = Time.frameCount;
             transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; transform.localScale = Vector3.one;
-            if (_aDone && SquishSquad.App.PerfLab.ApplyCache && m.A == _aM.A && m.B == _aM.B && m.C == _aM.C && m.D == _aM.D && m.E == _aM.E && m.F == _aM.F && Opacity == _aO && k == _aK
+            if (_aDone && (SquishSquad.App.PerfLab.ApplyCache || frame == _aFrame) && m.A == _aM.A && m.B == _aM.B && m.C == _aM.C && m.D == _aM.D && m.E == _aM.E && m.F == _aM.F && Opacity == _aO && k == _aK
                 && _tex == _aTex && _straight == _aStraight && _qx == _aqx && _qy == _aqy && _qw == _aqw && _qh == _aqh && ClipRadius == _aClipR && ClipRect == _aClip) return;
-            _aDone = true; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh; _aClipR = ClipRadius; _aClip = ClipRect;
+            _aDone = true; _aFrame = frame; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh; _aClipR = ClipRadius; _aClip = ClipRect;
             Vector3 Map(float x, float y) => new Vector3((float)(m.A * x + m.C * y + m.E) * k, -(float)(m.B * x + m.D * y + m.F) * k, 0);
             _verts[0] = Map(_qx, _qy); _verts[1] = Map(_qx + _qw, _qy); _verts[2] = Map(_qx + _qw, _qy + _qh); _verts[3] = Map(_qx, _qy + _qh);
             mesh.SetVertices(_verts);

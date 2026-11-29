@@ -34,7 +34,14 @@ namespace SquishSquad.Creatures
         internal static readonly System.Collections.Generic.List<CreatureView> Live = new System.Collections.Generic.List<CreatureView>();
         // (a hidden view's rig holds still: 2026-11-27, the menu's Mittens, the Game Park's and the Characters page's
         // creatures kept ticking on the rig's thread under a game, each ~1-1.5 ms of the A15's 13 ms step in Squish Hop)
-        void OnEnable() { if (!Live.Contains(this)) Live.Add(this); (_rig as IRigHold)?.Hold(false); }
+        void OnEnable() { if (!Live.Contains(this)) Live.Add(this); (_rig as IRigHold)?.Hold(HoldsWhenHidden && Hidden); }
+
+        // (2026-11-29) a view at opacity 0 (a card's layer not up yet, a game's walker gone, the Characters page under its
+        // loading cover) read its tree, made its shapes and drew its texture every frame for a quad that isn't drawn; its
+        // rig ticked too. Hidden, it does none of that and its rig holds, as a disabled view's does. A rig stage's rigs
+        // (IRigDirty: Sort, Hop, Squishdoku, Stack's squishies) keep ticking: their page decides when they hold.
+        bool Hidden => _opacity <= 0;
+        bool HoldsWhenHidden => !(_rig is IRigDirty);
         void OnDisable()
         {
             // (a step still running may be reading this view's next frame into its second set: PerfLab overlap. Unity
@@ -63,7 +70,7 @@ namespace SquishSquad.Creatures
         {
             t = 0;
             _nHas = false; _nPre = null;
-            if (_rig == null || _failed || !TreePath || !isActiveAndEnabled) return false;
+            if (_rig == null || _failed || !TreePath || !isActiveAndEnabled || Hidden) return false;
             bool draws = _rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty;
             if (!draws && _drawn) return false;
             _nShapes ??= new ShapeJob(); _nPool ??= new Vec2Pool();
@@ -101,7 +108,7 @@ namespace SquishSquad.Creatures
         internal void Prefetch(bool ahead = false)
         {
             _hasPre = false; _pre = null;
-            if (_rig == null || _failed || !TreePath || !isActiveAndEnabled) return;
+            if (_rig == null || _failed || !TreePath || !isActiveAndEnabled || Hidden) return;
             bool draws = ahead && _rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty;
             if (!draws && _drawn) return;
             try { _pre = ((IRigTree)_rig).TreeAt(FixedTime ?? (Time.realtimeSinceStartup - _t0)); _hasPre = true; }
@@ -173,7 +180,16 @@ namespace SquishSquad.Creatures
         }
 
         /// <summary>The whole picture's opacity.</summary>
-        public void SetOpacity(float o) { _opacity = o; if (_show != null) _show.SetFloat("_Opacity", Mathf.Clamp01(o)); if (_mr != null) _mr.forceRenderingOff = o <= 0; }
+        public void SetOpacity(float o)
+        {
+            bool was = Hidden;
+            _opacity = o;
+            if (_show != null) _show.SetFloat("_Opacity", Mathf.Clamp01(o));
+            if (_mr != null) _mr.forceRenderingOff = o <= 0;
+            if (Hidden == was) return;
+            if (Hidden) _drawn = false;   // (shown again: drawn afresh, not the picture from before it hid)
+            if (HoldsWhenHidden && isActiveAndEnabled) (_rig as IRigHold)?.Hold(Hidden);
+        }
 
         /// <summary>Grey above a line `frac` of the box down from its top (2: all grey, negative: none): the result card's
         /// characters filling with colour from their feet up (tools/rig/result.html setFill).</summary>
@@ -268,6 +284,13 @@ namespace SquishSquad.Creatures
         {
             if (_failed) return;
             if (!SquishSquad.App.PerfLab.Creatures) { if (_mr != null) _mr.enabled = false; return; }
+            if (Hidden)
+            {
+                // nothing drawn while it can't be seen; a frame already read or being made for it is let go
+                _hasPre = false; _pre = null;
+                if (_shapes.Out) { try { _shapes.Wait(); } catch (System.Exception) { } _pool.Recycle(); }
+                return;
+            }
             // (a rig stage's squishy that didn't draw since: the picture stays)
             if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn) return;
             // (a long call on the rig's thread, a game's first cast: the picture stays till it's done, RigThread.PostLong)
@@ -312,9 +335,10 @@ namespace SquishSquad.Creatures
                     scene = SvgScene.Compile(SvgMarkup.Parse(markup), _size, _size, Outer(pad, top));
                     _renderer.Render(scene, _rt);
                 }
-                if (!_reported)
+                if (!_reported && (Debug.isDebugBuild || SquishSquad.App.PerfLab.Log))
                 {
-                    // one line to find this creature by, and to see what it drew
+                    // one line to find this creature by, and to see what it drew (debug builds or PerfLab log=1: a log
+                    // line on Android writes a stack trace, and Shader.Find and the count cost on the frame it mounts)
                     _reported = true;
                     Debug.Log($"[CreatureView] drawing live: texture {_rtW}x{_rtH} (MSAA {_rt.antiAliasing}), quad at {transform.position} size {_rtW * _scaleK:0}x{_rtH * _scaleK:0}, " +
                               $"{Count(scene.Root)} shapes/layers in frame 1, shaders ok: {Shader.Find("Hidden/SquishSquad/VectorCover") != null}");
