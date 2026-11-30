@@ -8,7 +8,9 @@
 // like, we need to make them eat it") and every meal ends smoothly by the level (the user: "should be smooth"): a
 // favourite's joy, a pleased smile, a "meh", a "yuck"; a hot pepper's "fire fire" or a lemon's shiver only for those who
 // don't like it (those who do: red and beaming / one pucker, then a smile). The rig picks the ending (feed-moves.js),
-// at the end of the meal. Let go anywhere else: back to the plate.
+// at the end of the meal. Let go anywhere else: back to the plate. Each meal moves the creature's meter (the user: in
+// place of the "Feed <name>" title): by the food's level, more for a higher one, the lowest takes a little off (Gain);
+// kept per creature by the host (MeterLoad / MeterSave).
 //
 // Pure C# (tools/unity/feed-test drives it on the compiled rig and draws its frames): the pieces are kept objects in a
 // reused list, their markup made once (the plates, the foods, the buttons) or when a name changes (the title); each
@@ -50,6 +52,22 @@ namespace SquishSquad.Games.Feed
         public Action OnBack;
         /// <summary>The creature's rig (set by the host once it's mounted; null: nothing to drive yet).</summary>
         public IFeedRig Rig;
+        /// <summary>A creature's meter as kept (0..100; null: none yet), and keeping it after a meal.</summary>
+        public Func<string, double?> MeterLoad;
+        public Action<string, double> MeterSave;
+        /// <summary>What a meal does to the meter, by the food's level (1..5): the user's "higher level gives more to the
+        /// bar, the lowest one either adds very few or even deducts some".</summary>
+        public static readonly int[] Gain = { 0, -5, 3, 8, 14, 22 };
+        public const double MeterStart = 25, GainDelayMs = 1600, MeterMs = 700, DeltaMs = 1000;
+        const float MeterW = 250, MeterH = 34;
+        readonly string[] _meterSvg = new string[101];   // (each whole percent's drawing, made once when first shown)
+        readonly string[] _deltaSvg = new string[6]; readonly float[] _deltaW = new float[6];
+        string _meterFor; double _meter, _mFrom, _mTo, _mT0 = -1; int _mShown = -1;
+        int _gainLv; double _gainAt = -1;
+        readonly ScreenPiece _delta; int _deltaLv; double _deltaT0 = -1;
+        /// <summary>The meter's value now (0..100) and as shown (it fills over MeterMs).</summary>
+        public double Meter => _meter;
+        public int MeterShown => _mShown;
 
         readonly float _w, _h;
         readonly Func<double> _now;
@@ -108,7 +126,15 @@ namespace SquishSquad.Games.Feed
             _back = new ScreenPiece { Id = "feed back", Svg = readText?.Invoke("House/hud/back"), W = 44, H = 44, Transform = Affine.Translate(14, 12) };
             _prev = Button("feed prev", Arrow(false), 34, 34);
             _next = Button("feed next", Arrow(true), 34, 34);
-            _title = new ScreenPiece { Id = "feed title", Margin = 8 };
+            _title = new ScreenPiece { Id = "feed meter", Margin = 8, W = MeterW, H = MeterH };
+            _delta = new ScreenPiece { Id = "feed meter delta", Margin = 6 };
+            for (int lv = 1; lv <= 5; lv++)
+            {
+                int g = Gain[lv]; string t = (g > 0 ? "+" : g < 0 ? "-" : "") + Math.Abs(g);   // (a plain "-": the font has no minus sign)
+                var st = new TextStyle { Font = "Fredoka_700Bold", Size = 18, Color = g >= 0 ? "#2f9e4f" : "#e0485a", LineHeight = 22, Shadows = new[] { new Shadow("#ffffff", 0, 0, 2), new Shadow("#ffffff", 0, 0, 2) } };
+                float w = UiSvg.BoxWidth(t, st) + 8; _deltaW[lv] = w;
+                _deltaSvg[lv] = new UiSvg(w, 24).Text(t, 0, 1, st, w, 0.5f).Markup;
+            }
             _hint = new ScreenPiece { Id = "feed hint", Margin = 8 };
             Retitle();
         }
@@ -125,20 +151,12 @@ namespace SquishSquad.Games.Feed
             return new UiSvg(34, 34).Box(0, 0, 34, 34, Gold).Raw("<path d=\"" + d + "\" fill=\"none\" stroke=\"#6b3b12\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>").Markup;
         }
 
-        // the title (the creature's name) and the hint, made again when the creature changes
+        // the hint (its name), made again when the creature changes; its meter read again (Pieces)
         void Retitle()
         {
             string name = _nameOf(Key);
             if (_titleFor == name) return;
             _titleFor = name;
-            var ts = new TextStyle { Font = "Fredoka_700Bold", Size = 19, Color = "#5b3a29", LineHeight = 22, LetterSpacing = 0.3f };
-            string t = "Feed " + name;
-            float tw = Math.Max(120, UiSvg.BoxWidth(t, ts) + 36);
-            _title.Svg = new UiSvg(tw, 38).Box(0, 0, tw, 38, new BoxStyle
-            {
-                Gradient = new[] { "#fffaf0", "#ffeccc" }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#c99b6d", Shadows = new[] { new Shadow("rgba(91,58,41,0.3)", 0, 3, 4) },
-            }).Text(t, 0, 8, ts, tw, 0.5f).Markup;
-            _title.W = tw; _title.H = 38;
             var hs = new TextStyle { Font = "Fredoka_700Bold", Size = 14, Color = "#ffffff", LineHeight = 17, LetterSpacing = 0.3f };
             string h = "Drag a food to " + name + "!";
             float hw = UiSvg.BoxWidth(h, hs) + 30;
@@ -200,12 +218,30 @@ namespace SquishSquad.Games.Feed
             _list.Add(_creature);
             // the top bar
             _list.Add(_back);
+            if (_meterFor != Key) { _meterFor = Key; _meter = Clamp(MeterLoad?.Invoke(Key) ?? MeterStart); _mT0 = -1; }
+            double shown = _mT0 < 0 ? _meter : _mFrom + (_mTo - _mFrom) * Out(Math.Min(1, (now - _mT0) / MeterMs));
+            if (_mT0 >= 0 && now - _mT0 >= MeterMs) _mT0 = -1;
+            int pc = (int)Math.Round(shown);
+            if (pc != _mShown) { _mShown = pc; _title.Svg = _meterSvg[pc] ??= MeterSvg(pc); }
             double tx = _w / 2 - _title.W / 2;
-            _title.Transform = Affine.Translate(tx, 15);
+            _title.Transform = Affine.Translate(tx, 17);
             _prev.Transform = Press("prev", tx - 8 - 34, 17, 34, 34); _next.Transform = Press("next", tx + _title.W + 8, 17, 34, 34);
             bool canSwitch = _squad.Count > 1 && !Busy && Held < 0;
             _prev.Opacity = _next.Opacity = canSwitch ? 1 : 0.5f;
             _list.Add(_title);
+            // the meal's gain floating up from the meter's end
+            if (_deltaT0 >= 0)
+            {
+                double u = (now - _deltaT0) / DeltaMs;
+                if (u >= 1) _deltaT0 = -1;
+                else
+                {
+                    _delta.Svg = _deltaSvg[_deltaLv]; _delta.W = _deltaW[_deltaLv]; _delta.H = 24;
+                    _delta.Opacity = (float)(u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3);
+                    _delta.Transform = Affine.Translate(tx + MeterW - _delta.W / 2 - 18, 17 + MeterH - 2 + 16 * (1 - Out(Math.Min(1, u * 1.6))));
+                    _list.Add(_delta);
+                }
+            }
             if (_squad.Count > 1) { _list.Add(_prev); _list.Add(_next); }
             // the hint, until the first meal (then it fades)
             double ho = !_hintOff ? 1 : _hintOffT0 < 0 ? 0 : Math.Max(0, 1 - (now - _hintOffT0) / 300);
@@ -246,6 +282,7 @@ namespace SquishSquad.Games.Feed
         // the meal over: the rig back in its idle (polled, not each frame)
         void Step(double now)
         {
+            if (_gainAt >= 0 && (now >= _gainAt || !Busy)) ApplyGain(now);
             if (_busyMove == null || Rig == null || now < _pollAt) return;
             _pollAt = now + PollMs;
             string m = Rig.MoveNow();
@@ -316,6 +353,8 @@ namespace SquishSquad.Games.Feed
             // favourite's joy, a pleased smile, a "meh", a "yuck"; a hot pepper or lemon's drama only for those who don't
             // like it; feed-moves.js)
             Rig?.Mark(lv); _marked = Rig != null;
+            if (_gainAt >= 0) ApplyGain(now);   // (one still waiting: now)
+            _gainLv = lv; _gainAt = now + GainDelayMs;   // (the meter moves once the food is in)
             _busyMove = EatMove[f];
             _eating = f;   // (in its paws now: the eat_ move draws it)
             Rig?.Play(_busyMove);
@@ -340,6 +379,36 @@ namespace SquishSquad.Games.Feed
 
         /// <summary>A plate's centre (dp), for the tests.</summary>
         public (double x, double y) SlotAt(int s) => (_sx[s], _sy[s]);
+
+        // ---- the meter ----
+        void ApplyGain(double now)
+        {
+            int lv = _gainLv; _gainAt = -1;
+            if (lv < 1 || lv > 5) return;
+            double shown = _mT0 < 0 ? _meter : _mFrom + (_mTo - _mFrom) * Out(Math.Min(1, (now - _mT0) / MeterMs));
+            _mFrom = shown; _mTo = _meter = Clamp(_meter + Gain[lv]); _mT0 = now;
+            _deltaLv = lv; _deltaT0 = now;
+            MeterSave?.Invoke(Key, _meter);
+        }
+        static double Clamp(double v) => v < 0 ? 0 : v > 100 ? 100 : v;
+        static double Out(double u) => 1 - (1 - u) * (1 - u) * (1 - u);
+
+        // the meter at pc %: a heart, the track, the fill (pink, its ends round); one drawing per whole percent
+        static string MeterSvg(int pc)
+        {
+            var u = new UiSvg(MeterW, MeterH).Box(0, 0, MeterW, MeterH, new BoxStyle
+            {
+                Gradient = new[] { "#fffaf0", "#ffeccc" }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#c99b6d", Shadows = new[] { new Shadow("rgba(91,58,41,0.3)", 0, 3, 4) },
+            });
+            u.Raw("<path d=\"M19 28 C10 21.5 6 17.5 6 12.6 C6 9.1 8.7 6.6 11.9 6.6 C14.4 6.6 16.6 8 19 10.6 C21.4 8 23.6 6.6 26.1 6.6 C29.3 6.6 32 9.1 32 12.6 C32 17.5 28 21.5 19 28 Z\" fill=\"#ff5c8a\" stroke=\"#b3264f\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>"
+                + "<ellipse cx=\"13.5\" cy=\"11.5\" rx=\"2.6\" ry=\"1.7\" fill=\"#ffffff\" opacity=\"0.7\"/>");
+            float x = 40, y = 9.5f, w = MeterW - x - 12, h = MeterH - 19;
+            u.Box(x, y, w, h, new BoxStyle { Background = "#f1e1cb", Radius = 999, BorderWidth = 1.5f, BorderColor = "#d6b994" });
+            float fw = w * pc / 100f;
+            if (fw >= 1) u.Box(x, y, fw, h, new BoxStyle { Gradient = new[] { "#ffc2da", "#ff6b9d", "#ff4f8a" }, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = Math.Min(h / 2, fw / 2) });
+            if (fw >= 8) u.Box(x + 3, y + 2.2f, fw - 6, 3.2f, new BoxStyle { Background = "rgba(255,255,255,0.55)", Radius = 999 });
+            return u.Markup;
+        }
 
         // ---- helpers ----
         static bool In(double x, double y, double bx, double by, double bw, double bh) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;

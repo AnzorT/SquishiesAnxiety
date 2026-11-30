@@ -18,6 +18,7 @@ namespace SquishSquad.Games.Feed
     public sealed class FeedScreen : ScreenViewHost, IFeedRig
     {
         const float Off = 30000;   // (its world, apart from the house's and the menu's)
+        const string MeterKey = "feed.meter.";
         IList<string> _squad; string _first; Func<string, string> _nameOf;
         GameObject _holder;
         FeedView _view;
@@ -45,7 +46,13 @@ namespace SquishSquad.Games.Feed
 
         protected override IScreenView Build(float wDp, float hDp)
         {
-            _view = new FeedView(wDp, hDp, _squad, _first, _nameOf, Roster.ReadText, () => Clock.Now) { Rig = this, OnBack = Exit, Sfx = Sfx };
+            _view = new FeedView(wDp, hDp, _squad, _first, _nameOf, Roster.ReadText, () => Clock.Now)
+            {
+                Rig = this, OnBack = Exit, Sfx = Sfx,
+                // each creature's meter, kept on the device (read when it's shown, written after a meal)
+                MeterLoad = k => PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : (double?)null,
+                MeterSave = (k, v) => { PlayerPrefs.SetFloat(MeterKey + k, (float)v); PlayerPrefs.Save(); },
+            };
             return _view;
         }
 
@@ -58,8 +65,8 @@ namespace SquishSquad.Games.Feed
         public string MoveNow() => Rig?.MoveNow() ?? "idle";
         // a meal's mark: its food's level (feed-moves.js ends it by the level, smoothly), a disliked one's reluctant
         // face too (ext adds to the pose); both end with the meal; {} clears them (native-host ext zeroes the last ones first). Once a meal: no per-frame cost.
-        static readonly Dictionary<string, double> Meh = new Dictionary<string, double> { ["feedAfter"] = 2, ["frown"] = 0.3, ["smile"] = -0.45, ["hap"] = -0.35, ["close"] = 0.25 };
-        static readonly Dictionary<string, double> Yuck = new Dictionary<string, double> { ["feedAfter"] = 1, ["frown"] = 0.75, ["smile"] = -0.8, ["hap"] = -0.6, ["sqz"] = 0.3, ["green"] = 0.12 };
+        static readonly Dictionary<string, double> Meh = new Dictionary<string, double> { ["feedAfter"] = 2, ["frown"] = 0.3, ["smile"] = -0.45, ["hap"] = -0.35 };   // (the eyes left as they are: their whites stay)
+        static readonly Dictionary<string, double> Yuck = new Dictionary<string, double> { ["feedAfter"] = 1, ["frown"] = 0.75, ["smile"] = -0.8, ["hap"] = -0.6, ["green"] = 0.12 };
         static readonly Dictionary<string, double>[] Liked =
         {
             new Dictionary<string, double> { ["feedAfter"] = 3 }, new Dictionary<string, double> { ["feedAfter"] = 4 }, new Dictionary<string, double> { ["feedAfter"] = 5 },

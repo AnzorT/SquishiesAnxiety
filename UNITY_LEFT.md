@@ -40,7 +40,7 @@ doesn't want it: the rig's new `feed_want5..1`, `tools/unity/rig/feed-moves.js`)
 be smooth"; a hook at the meal's `done` hands over between two rig ticks, blended from the pose drawn): `feed_joy` (5),
 `feed_content` (4, 3), `feed_meh` (2), `feed_yuck` (1); a hot pepper's "fire fire" / a lemon's shiver only for those who
 don't like it (then `feed_settle`), those who do turn red and beam (`feed_hot`) / pucker once and smile (`feed_tart`).
-`tools/unity/feed-test video` writes the move at each frame (moves.txt) to check the handovers. No food meter (the user).
+`tools/unity/feed-test video` writes the move at each frame (moves.txt) to check the handovers. A meter in place of the title (the user, later the same day): each meal moves it by the food's level (`FeedView.Gain`: +22, +14, +8, +3, -5), the bar filling over 0.7 s with the gain floating under it; kept per creature on the device (PlayerPrefs `feed.meter.<key>`, 25 to start), 0..100. The disliked endings and the reluctant face leave the eyes open (their whites back after the grimace: the user).
 - The lists (the user, 2026-11-30: 2 favourites, then 4 / 5 / 5 / 4; nobody eats its own kind) are the admin's in the
   Firebase console: `gameCreatures/{key}.foods` (seeded by `tools/firebase/seed-game-config.mjs`, keeping edits),
   folded into `config/foods` by the existing `rebuildGameConfig` (`functions/foods.js`, its test `foods.test.js`), read

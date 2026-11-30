@@ -89,7 +89,7 @@
     // a food it isn't keen on (2), eaten: a flat, slow chew with half-shut eyes, a small swallow, a shrug and a sigh
     feed_meh: once(2300, {
       puff: [[0, 0.45], [250, 0.15, 'io'], [500, 0.45, 'io'], [750, 0.15, 'io'], [1000, 0.4, 'io'], [1200, 0, 'io']],
-      mw: [[0, 0.6], [1900, 0.6], [2200, 1, 'io']], close: [[0, 0.4], [1900, 0.45], [2200, 0, 'io']],
+      mw: [[0, 0.6], [1900, 0.6], [2200, 1, 'io']], close: [[0, 0.4], [1000, 0.4], [1250, 0, 'io']],   // (eyes open after the chew)
       sq: [[0, 0.02], [1150, 0.02], [1250, 0.08, 'o'], [1400, 0, 'io'], [1700, 0.05, 'io'], [2000, 0, 'io']],
       pitch: [[0, -0.05], [1250, -0.12, 'io'], [1500, 0.05, 'io'], [2000, 0, 'io']],
       armL: [[1300, 0], [1550, 30, 'o'], [1850, 30], [2100, 0, 'io']], armR: [[1300, 0], [1550, 30, 'o'], [1850, 30], [2100, 0, 'io']],
@@ -100,7 +100,7 @@
     // a food it doesn't want (1), eaten anyway: a grimacing chew, a hard gulp, a shudder, "bleh", fanning its tongue
     feed_yuck: once(3100, {
       puff: [[0, 0.5], [200, 0.2, 'io'], [400, 0.55, 'io'], [600, 0.2, 'io'], [800, 0.5, 'io'], [950, 0, 'io']],
-      sqz: [[0, 0.8], [950, 0.8], [1150, 0.2, 'io'], [2700, 0.2], [3000, 0, 'io']],
+      sqz: [[0, 0.8], [900, 0.8], [1100, 0, 'io']],   // (the eyes open again at the gulp: the user wanted their whites back)
       frown: [[0, 0.9], [2600, 0.8], [3000, 0, 'io']], green: [[0, 0.25], [1100, 0.45, 'io'], [2400, 0.35], [3000, 0, 'io']],
       sq: [[0, 0.04], [950, 0.04], [1050, 0.14, 'o'], [1200, -0.06, 'io'], [1400, 0, 'io']],
       wide: [[950, 0], [1050, 0.9, 'o'], [1300, 0.3, 'io'], [2800, 0, 'io']],
@@ -146,7 +146,7 @@
     // after a disliked hot pepper's "fire fire" or lemon's shiver: it calms down, the frown fading
     feed_settle: once(1100, {
       sq: [[0, 0.05], [450, -0.05, 'io'], [900, 0, 'io']], pitch: [[0, 0], [450, 0.08, 'io'], [950, 0, 'io']],
-      frown: [[0, 0.55], [1000, 0, 'io']], close: [[0, 0.45], [500, 0.35], [1000, 0, 'io']],
+      frown: [[0, 0.55], [1000, 0, 'io']], close: [[0, 0.4], [350, 0, 'io']],
       earL: [[0, -8], [1000, 0, 'io']], earR: [[0, -8], [1000, 0, 'io']],
     }, { blend: 420 }),
   };

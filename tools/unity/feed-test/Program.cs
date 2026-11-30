@@ -90,7 +90,9 @@ static class Program
         double now = 0; var rig = new Fake();
         var v = new FeedView(832, 384, new[] { "mittens", "mochi" }, "mittens", null, ReadText, () => now) { Rig = rig };
         var sfx = new List<string>(); v.Sfx = s => sfx.Add(s);
+        var kept = new Dictionary<string, double> { ["mochi"] = 99 }; v.MeterLoad = k => kept.TryGetValue(k, out var m) ? m : (double?)null; v.MeterSave = (k, m) => kept[k] = m;
         v.Pieces();
+        Ok(v.Meter == FeedView.MeterStart && !v.Pieces().Any(p => p.Id == "feed title"), "the meter in place of the title, at its start");
         Ok(v.Key == "mittens", "starts with the first creature");
         Ok(v.BoxS > 200 && v.BoxY > 0 && v.BoxY + v.BoxS <= 384 + 1, "the creature's box on screen: " + v.BoxX + ", " + v.BoxY + ", " + v.BoxS);
         for (int s = 0; s < FeedView.Slots; s++)
@@ -124,6 +126,8 @@ static class Program
         int before = rig.Played.Count; var (sx3, sy3) = v.SlotAt(3); v.Down((float)sx3, (float)sy3);
         Ok(v.Held < 0 && rig.Played.Count == before, "no new food while it eats");
         Finish("eat_sushi");
+        now += 16; v.Pieces(); now += 1000; v.Pieces();   // (the gain on the next frame, then the fill)
+        Ok(v.Meter == FeedView.MeterStart + 22 && kept["mittens"] == v.Meter && v.MeterShown == (int)v.Meter, "a favourite: +22, kept, shown (" + v.Meter + ", shown " + v.MeterShown + ")");
         Ok(!v.Busy, "the meal over once the rig is back in its idle");
         // likes it, then let go away from the creature: back to its plate, the rig to idle
         var (sx5, sy5) = v.SlotAt(5);
@@ -144,6 +148,8 @@ static class Program
         Ok(!rig.Played.Any(m => m.StartsWith("feed_no")), "nothing turned down");
         Ok(sfx.Contains("no") && sfx.Contains("love") && sfx.Contains("give") && sfx.Contains("back"), "the sounds: " + string.Join(",", sfx.Distinct()));
         Finish("eat_carrot");
+        now += 16; v.Pieces(); now += 1000; v.Pieces();
+        Ok(v.Meter == FeedView.MeterStart + 22 + 8 + 3 - 5, "cookie +8, apple +3, carrot -5 (" + v.Meter + ")");
         Ok(rig.Marks.SequenceEqual(new[] { 5, 0, 3, 0, 2, 0, 1, 0 }), "each meal marked with its level, cleared after: " + string.Join(",", rig.Marks));
         // a food on the right: strawberry (plate 10); the next creature
         var (sx0, sy0) = v.SlotAt(10); v.Down((float)sx0, (float)sy0);
@@ -153,6 +159,11 @@ static class Program
         v.Down(nx, 34); v.Up(nx, 34);
         Ok(v.Key == "mochi", "the next creature: mochi");
         Ok(v.Pieces().Any(p => p.Slot && p.SlotKey == "mochi"), "the slot mounts mochi");
+        Ok(v.Meter == 99, "mochi's own meter (" + v.Meter + ")");
+        // the meter stays within 0..100
+        var (ms, my) = v.SlotAt(Array.IndexOf(FoodLists.Foods, FoodLists.Level("mochi", "icecream") == 5 ? "icecream" : "juice"));
+        v.Down((float)ms, (float)my); v.Up((float)cx, (float)cy); now += 2000; v.Pieces(); now += 1000; v.Pieces();
+        Ok(v.Meter == 100, "full at 100 (" + v.Meter + ")");
         bool back = false; v.OnBack = () => back = true; v.Down(30, 30); v.Up(30, 30);
         Ok(back, "the back button");
         // every piece has something to draw
@@ -190,8 +201,8 @@ static class Program
         {
             if (Id < 0) return;
             var e = new Dictionary<string, double>();
-            if (level == 2) { e["feedAfter"] = 2; e["frown"] = 0.3; e["smile"] = -0.45; e["hap"] = -0.35; e["close"] = 0.25; }
-            if (level == 1) { e["feedAfter"] = 1; e["frown"] = 0.75; e["smile"] = -0.8; e["hap"] = -0.6; e["sqz"] = 0.3; e["green"] = 0.12; }
+            if (level == 2) { e["feedAfter"] = 2; e["frown"] = 0.3; e["smile"] = -0.45; e["hap"] = -0.35; }
+            if (level == 1) { e["feedAfter"] = 1; e["frown"] = 0.75; e["smile"] = -0.8; e["hap"] = -0.6; e["green"] = 0.12; }
             if (level >= 3) e["feedAfter"] = level;
             RigHost.Ext(Id, e);
         }
