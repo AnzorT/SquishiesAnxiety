@@ -38,6 +38,10 @@ of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it 
   to CLOSED, and it fades onto the menu (`ShopLoading(leaving: true)`, `ScreenViewHost.MakeExitCover`, played on by
   `App/CoverRunner` after the Shop is gone; the menu takes no touches meanwhile). ~2.4 s in all, set times (nothing to
   load on the way out). The way in's pieces are kept hidden for it (~10 MB while in the Shop), so nothing is drawn again.
+- **Sounds** (2026-11-30): each chest popping in plays `fs_pop` (Squish Sort's deal pop) a little higher each time
+  (rate 0.9 to 1.5); each shrinking away plays `popClose`, a little lower each time (1.3 to 0.75). Preloaded when the
+  cover is made; Settings' "Sound effects" switch turns them off. Listen on the phone: one voice each, so a pop restarts
+  the one before when they come closer than its length (fs_pop 90 ms, popClose 125 ms).
 - The covers' sorting order is 24000 (it was 100000: past a sortingOrder's 16 bits, every piece of the cover was put at
   32767, in no order among themselves).
 - Checked against `OPTIMIZATION.md` (2026-11-30): no garbage a frame (`loading-test alloc`: 0 bytes), the Shop's

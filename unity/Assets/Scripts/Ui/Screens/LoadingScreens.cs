@@ -263,7 +263,15 @@ namespace SquishSquad.Ui.Screens
             _list.Add(p);
             return p;
         }
-        sealed class Chest { public string Id, Svg; public float X, Bottom, W, H; public double At; public int Rank; }
+        sealed class Chest { public string Id, Svg; public float X, Bottom, W, H; public double At; public int Rank; public bool In, Out; }
+
+        // ---- the sounds (the user, 2026-11-30): each chest popping in plays Squish Sort's deal pop (fs_pop), a little
+        // higher each time, as Sort's deal does (SfxRates.SortDeal); each shrinking away the game's closing pop
+        // (popClose), a little lower each time. Loaded when the cover is made, so the first doesn't wait for its file.
+        public const string PopIn = "fs_pop", PopOut = "popClose";
+        static readonly string[] Sounds = { PopIn, PopOut };
+        public static double PopInRate(int k, int n) => 0.9 + 0.6 * k / Math.Max(1, n - 1);     // 0.9 .. 1.5
+        public static double PopOutRate(int k, int n) => 1.3 - 0.55 * k / Math.Max(1, n - 1);   // 1.3 .. 0.75
 
         public void Progress(double done, double ms)
         {
@@ -354,7 +362,11 @@ namespace SquishSquad.Ui.Screens
         readonly string[] _tw = new string[3];
         readonly Dictionary<int, (string, float, float)> _tips = new Dictionary<int, (string, float, float)>();
 
-        public ShopLoading(float w, float h, int tipStart, bool leaving = false) { _w = w; _h = h; _tipStart = tipStart; _leaving = leaving; }
+        public ShopLoading(float w, float h, int tipStart, bool leaving = false)
+        {
+            _w = w; _h = h; _tipStart = tipStart; _leaving = leaving;
+            SquishSquad.Audio.Snd.Preload(Sounds);
+        }
 
         // ---- leaving the Shop (the user, 2026-11-30): the storefront fades in over the Shop with every chest on its
         // shelf (InMs; the Shop closes under it then); the chests shrink away one by one, the last to come in the first to
@@ -419,6 +431,7 @@ namespace SquishSquad.Ui.Screens
                 {
                     // (the last in, the first out)
                     double u = (ms - ShrinkFrom - (_byRank.Length - 1 - i) * ShrinkEvery) / ShrinkMs;
+                    if (u > 0 && !c.Out) { c.Out = true; SquishSquad.Audio.Snd.Play(PopOut, 0, PopOutRate(_byRank.Length - 1 - i, _byRank.Length)); }
                     if (u >= 1) continue;
                     double sk = u <= 0 ? 1 : Math.Max(0.01, 1 - EaseInBack(u));
                     Put(c.Id, c.Svg, c.W, c.H, 2, 1, Affine.Translate(c.X, c.Bottom) * Affine.ScaleBy(sk, sk) * Affine.Translate(-c.W / 2, -c.H));
@@ -430,6 +443,7 @@ namespace SquishSquad.Ui.Screens
                     if (i < _frame * PreDraw) Put(c.Id, c.Svg, c.W, c.H, 2, 0, Affine.Translate(c.X - c.W / 2, c.Bottom - c.H));
                     continue;
                 }
+                if (!c.In) { c.In = true; SquishSquad.Audio.Snd.Play(PopIn, 0, PopInRate(i, _byRank.Length)); }
                 double k = t >= 1 ? 1 : Math.Max(0.01, EaseOutBack(t));
                 Put(c.Id, c.Svg, c.W, c.H, 2, (float)Math.Min(1, t * 5), Affine.Translate(c.X, c.Bottom) * Affine.ScaleBy(k, k) * Affine.Translate(-c.W / 2, -c.H));
             }

@@ -6,7 +6,8 @@
 // ~2.7 ms a picture), the cover told the share drawn, the chests popping in; it fades onto the Shop. 1.6 s in the Shop,
 // back: the storefront fades in over it, the Shop closes under it, the chests shrink away, OPEN flips to CLOSED, it fades
 // onto the menu. <dir>/cover-NNNN.png (the cover drawn whole), shop-NNNN.png (the Shop, where it shows), journey.txt:
-// frame, phase, the cover's opacity, what's under it (shop | menu | none), the share of the Shop drawn, chests in.
+// frame, phase, the cover's opacity, what's under it (shop | menu | none), the share of the Shop drawn, chests in;
+// sounds.txt: each sound the screens played (Snd.Play): its time in the video (ms), name, rate, for the soundtrack.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -23,7 +24,9 @@ static partial class Program
         const int PW = 1170, PH = 540;
         const double Dt = 40;   // 25 fps
         var log = new List<string>();
+        var sounds = new List<string>();
         int frame = 0;
+        SquishSquad.Audio.Snd.PlayFn = (name, delay, rate) => sounds.Add($"{frame * Dt + delay:0} {name} {(rate ?? 1):0.000}");
         void Cover(List<SquishSquad.Ui.Screens.ScreenPiece> pieces) => Png.Write(Path.Combine(dir, $"cover-{frame:0000}.png"), PW, PH, Draw(Pieces.Compose(pieces, W, H), PW, PH));
         void Shop(IScreenView v) => Png.Write(Path.Combine(dir, $"shop-{frame:0000}.png"), PW, PH, Draw(Pieces.Compose(v.Pieces(), W, H), PW, PH));
         void Log(string phase, double alpha, string under, double done, int chests) { log.Add($"{frame} {phase} {alpha:0.000} {under} {done:0.000} {chests}"); frame++; }
@@ -70,6 +73,8 @@ static partial class Program
         }
         for (int i = 0; i < 25; i++) Log("menu", 0, "menu", 0, 0);
         File.WriteAllLines(Path.Combine(dir, "journey.txt"), log);
+        File.WriteAllLines(Path.Combine(dir, "sounds.txt"), sounds);
+        SquishSquad.Audio.Snd.PlayFn = null;
         Console.WriteLine($"{frame} frames");
         return 0;
     }
