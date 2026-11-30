@@ -52,6 +52,11 @@ namespace SquishSquad.EditorTools
             // the CPU / GPU frame times PerfLog's "[Perf]" line reports (App/PerfLog.cs)
             if (!PlayerSettings.enableFrameTimingStats) PlayerSettings.enableFrameTimingStats = true;
 
+            // (2026-11-30, measured on the A15: Squish Hop's rig step 16.7 -> 15.0 ms) Unity compiles Android's IL2CPP code for
+            // size (-Os, with stack canaries): for speed instead. Android only: the other platforms' compilers differ.
+            var il2cpp = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android ? "--compiler-flags=-O3 --compiler-flags=-fno-stack-protector --compiler-flags=-mno-outline-atomics" : "";
+            if ((PlayerSettings.GetAdditionalIl2CppArgs() ?? "") != il2cpp) PlayerSettings.SetAdditionalIl2CppArgs(il2cpp);
+
             // (2026-11-29) no "Made with Unity" screen at launch: the app opens straight on its own splash (App/SplashView),
             // as the React Native app does. Unity 6 lets every plan, Personal included, turn it off.
             if (PlayerSettings.SplashScreen.show) PlayerSettings.SplashScreen.show = false;

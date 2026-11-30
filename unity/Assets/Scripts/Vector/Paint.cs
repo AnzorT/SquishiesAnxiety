@@ -97,7 +97,19 @@ namespace SquishSquad.Vector
             { "lightgray", 0xd3d3d3 }, { "darkgray", 0xa9a9a9 }, { "whitesmoke", 0xf5f5f5 }, { "snow", 0xfffafa }, { "lavender", 0xe6e6fa },
         };
 
+        // (2026-11-30: each text read once a thread: a drawing has a few dozen colours, thousands of times)
+        [ThreadStatic] static Dictionary<string, (bool ok, RGBA c)> _seen;
         public static bool TryParse(string s, out RGBA c)
+        {
+            if (string.IsNullOrEmpty(s)) { c = RGBA.Transparent; return false; }
+            var seen = _seen ??= new Dictionary<string, (bool ok, RGBA c)>(StringComparer.Ordinal);
+            if (seen.TryGetValue(s, out var e)) { c = e.c; return e.ok; }
+            bool ok = Read(s, out c);
+            if (seen.Count >= 1024) seen.Clear();
+            seen[s] = (ok, c);
+            return ok;
+        }
+        static bool Read(string s, out RGBA c)
         {
             c = RGBA.Transparent;
             if (string.IsNullOrEmpty(s)) return false;

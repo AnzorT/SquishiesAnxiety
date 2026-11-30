@@ -14,11 +14,13 @@ namespace SquishSquad.App
             // 120 had the A15 drawing at its screen's 90 Hz, a third less GPU time per frame than 60 gives, and every
             // frame that missed showed; PerfLab fps=N to try others)
             Application.targetFrameRate = PerfLab.Fps > 0 ? PerfLab.Fps : 60;
-            QualitySettings.vSyncCount = 0;
+            QualitySettings.vSyncCount = PerfLab.VSync;
             // the incremental garbage collector's work a frame: 1 ms (Unity's default 3; 2026-11-27, Squish Hop on the A15:
             // the rig makes ~600 KB of garbage a frame and a collection was nearly always under way, its 3 ms slices on
             // the main thread every frame; 1 ms: +1-2 fps, the heap no bigger. PerfLab gcslice=N to try others)
             UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds = (ulong)((PerfLab.GcSlice > 0 ? PerfLab.GcSlice : 1) * 1000000);
+            if (PerfLab.MainNice != 0) { var nl = Cores.Nice(PerfLab.MainNice); if (PerfLab.Log) Debug.Log("[Perf] the main thread: " + nl); }
+            MainPriority.Install();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 #if UNITY_EDITOR
             // keep playing while another window has focus (else the Game view freezes on the last frame)
@@ -36,6 +38,29 @@ namespace SquishSquad.App
                 Object.DontDestroyOnLoad(ears);
             }
             if (Object.FindAnyObjectByType<MenuScreen>() == null && Object.FindAnyObjectByType<AppFlow>() == null) new GameObject("App").AddComponent<AppFlow>();
+        }
+    }
+
+    /// <summary>Keeps the main thread at PerfLab.MainNice (2026-11-30): set at the start, it's found back at 0 a little later
+    /// (on the A15, after the app's window first has the focus), and the frames waited behind other threads again. Looked
+    /// at once a second: two system calls.</summary>
+    sealed class MainPriority : MonoBehaviour
+    {
+        internal static void Install()
+        {
+            if (PerfLab.MainNice == 0 || Cores.NiceNow() == int.MinValue) return;
+            var go = new GameObject("MainPriority") { hideFlags = HideFlags.HideInHierarchy };
+            Object.DontDestroyOnLoad(go);
+            go.AddComponent<MainPriority>();
+        }
+        int _n; bool _said;
+        void Update()
+        {
+            if (++_n % 60 != 0) return;
+            int now = Cores.NiceNow();
+            if (now == PerfLab.MainNice) return;
+            var line = Cores.Nice(PerfLab.MainNice);
+            if (PerfLab.Log && !_said) { _said = true; Debug.Log("[Perf] the main thread was at nice " + now + ": " + line); }
         }
     }
 }

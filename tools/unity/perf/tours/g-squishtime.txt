@@ -1,0 +1,17 @@
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615
+step squishtime open=4
+tap 1935 894
+wait 6
+shot squishtime
+hold 870 690 1500
+wait 1
+hold 870 690 1500
+swipe 700 690 1100 690 800
+hold 870 690 1500
+wait 3

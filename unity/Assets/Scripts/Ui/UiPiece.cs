@@ -3,6 +3,7 @@
 // the way React Native moves a view with its transform and opacity styles.
 //   Units: dp, y down, (0, 0) the screen's top-left. UiPiece.PxPerDp maps them to the screen's pixels (world units are
 //   pixels, y up: MenuScreen's camera).
+using System;
 using System.Collections.Generic;
 using SquishSquad.Vector;
 using SquishSquad.Vector.Gpu;
@@ -54,10 +55,20 @@ namespace SquishSquad.Ui
         /// ClipRadius px round (VectorShow): a yard game's moving pictures, cut to its frame (Games/Yard/View/YardSprites).</summary>
         public Vector4 ClipRect;
         public float ClipRadius = -1;
+        /// <summary>Cut to a rounded box in the dp its Transform maps to (its parent's: x, y, w, h, the corners' radius).</summary>
+        public void ClipDp(float x, float y, float w, float h, float r)
+        {
+            var par = transform.parent; float k = PxPerDp;
+            Vector3 a = new Vector3(x * k, -y * k, 0), b = new Vector3((x + w) * k, -(y + h) * k, 0);
+            if (par != null) { a = par.TransformPoint(a); b = par.TransformPoint(b); }
+            ClipRect = new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+            ClipRadius = w > 0 ? r * Mathf.Abs(b.x - a.x) / w : 0;
+        }
         public float Width => _w;
         public float Height => _h;
 
-        static Material _show;
+        static Material _show, _showClip;
+        bool _clipMat;
 
         public static UiPiece Create(Transform parent, string name, int order)
         {
@@ -141,18 +152,274 @@ namespace SquishSquad.Ui
             set { if (value == _mr.enabled) return; _mr.enabled = value; if (value) { _aDone = false; Apply(); } }
         }
 
+        /// <summary>Whether SetSvg with these would draw nothing (it shows that already).</summary>
+        public bool Has(string markup, float w, float h) => markup == _markup && w == _w && h == _h && _rt != null;
+
+        // (2026-11-30) pictures put off to later in the frame (Games/Yard/View: a game's are read and set before the rig's next
+        // step is posted, and what they draw needs nothing of it: the step has the time), their shapes made meanwhile on the
+        // shape threads (Vector/ShapeWorkers), as the creatures' are: 4-6 ms of the A15's main thread a frame of Slide & Splash
+        sealed class Later
+        {
+            public UiPiece P; public string Markup; public float W, H, Margin, Px;
+            public readonly ShapeJob Job = new ShapeJob();
+            public SvgNode Root; public bool Started, HasHrefs;
+            readonly List<string> _h = new List<string>();
+            public readonly Func<SvgScene> Make;
+            public Later()
+            {
+                Make = () =>
+                {
+                    Root = null; HasHrefs = false;
+                    var root = SvgMarkup.Parse(Markup);
+                    _h.Clear(); Hrefs(root, _h);
+                    Root = root;
+                    if (_h.Count > 0) { HasHrefs = true; return null; }   // (its pictures' sizes: the main thread's)
+                    return SvgScene.Compile(root, W * Px, H * Px, Outer(root, Margin, Px), null);
+                };
+            }
+        }
+        static bool _laterOn;
+        static readonly List<Later> _laterList = new List<Later>(), _laterPool = new List<Later>();
+        /// <summary>Pictures set from here on are drawn at FlushLater (the last one set for each piece).</summary>
+        public static void BeginLater() => _laterOn = true;
+        public static void EndLater() => _laterOn = false;
+        public static void FlushLater()
+        {
+            _laterOn = false;
+            for (int i = 0; i < _laterList.Count; i++)
+            {
+                var l = _laterList[i]; var p = l.P;
+                SvgScene scene = null;
+                if (l.Started) { try { scene = l.Job.Wait(); } catch (Exception) { scene = null; } }
+                if (p != null && ReferenceEquals(p._laterMarkup, l.Markup))
+                {
+                    p._laterMarkup = null;
+                    if (scene != null && p.Staging(l.Markup) == null) { p._wait?.Drop(); p._wait = null; p.SetNow(l.Markup, l.W, l.H, l.Margin, l.Root, scene); }
+                    else p.SetSvg(l.Markup, l.W, l.H, l.Margin);
+                    p._aDone = false; p.Apply();   // (its LateUpdate was before this: a new texture, a new quad)
+                }
+                l.P = null; l.Markup = null; l.Root = null; l.Started = false;
+                _laterPool.Add(l);
+            }
+            _laterList.Clear();
+        }
+        PieceStage Staging(string markup) => PieceStage.Any && !NeverStaged && markup != null ? PieceStage.Of(this) : null;
+        string _laterMarkup;
+
         /// <summary>Draws `markup` (an SVG w x h dp) into the piece's texture; nothing happens if it's unchanged.</summary>
         public void SetSvg(string markup, float w, float h, float margin = 6)
+        {
+            if (_laterOn && markup != null && !Mipmapped)
+            {
+                if (_laterMarkup == null && Has(markup, w, h)) return;
+                Later l;
+                if (_laterPool.Count > 0) { l = _laterPool[_laterPool.Count - 1]; _laterPool.RemoveAt(_laterPool.Count - 1); } else l = new Later();
+                l.P = this; l.Markup = _laterMarkup = markup; l.W = w; l.H = h; l.Margin = margin; l.Px = PxPerDp;
+                // (a picture that waits its turn makes its own: PieceStage)
+                // (a small one is made as it's drawn: the threads are the creatures' first)
+                l.Started = markup.Length >= 2500 && Staging(markup) == null;
+                if (l.Started) l.Job.Start(l.Make);
+                _laterList.Add(l);
+                return;
+            }
+            if (PieceStage.Any && !NeverStaged && markup != null)
+            {
+                if (_wait != null && _wait.Is(markup, w, h)) return;
+                if (_wait == null && Has(markup, w, h)) return;
+                var stage = PieceStage.Of(this);
+                if (stage != null)
+                {
+                    bool had = _wait != null;
+                    _wait?.Drop();
+                    _wait = new Wait(this, markup, w, h, margin);
+                    if (!had) stage.Put(this);
+                    return;
+                }
+            }
+            _wait?.Drop(); _wait = null;
+            SetNow(markup, w, h, margin);
+        }
+        /// <summary>Draws `markup` over some frames on `stage`; what it shows till then (nothing, if it's new) stays.</summary>
+        public void SetSvgSoon(string markup, float w, float h, float margin, PieceStage stage)
+        {
+            if (_wait != null && _wait.Is(markup, w, h)) return;
+            if (_wait == null && Has(markup, w, h)) return;
+            bool had = _wait != null;
+            _wait?.Drop();
+            _wait = new Wait(this, markup, w, h, margin);
+            if (!had) stage.Put(this);
+        }
+        // ---- a picture that waits its turn (PieceStage): its markup parsed and compiled on another thread (SceneWorkers),
+        // its <image>s' pictures loaded here in between, then drawn, a few tiles a frame when it's a big one (BakeJob)
+        sealed class Wait
+        {
+            readonly string _markup; readonly float _w, _h, _margin, _px; readonly bool _crop;
+            CropBox _box;
+            SvgNode _root; List<string> _hrefs; readonly Dictionary<string, (int, int)> _sizes = new Dictionary<string, (int, int)>();
+            SvgScene _scene; BakePlan _plan;
+            volatile int _state;   // 0 parsing, 1 parsed, 2 compiling, 3 ready, 4 failed
+            public BakeJob Job; RenderTexture _into; Action<RenderTexture> _show;
+            public Wait(UiPiece p, string markup, float w, float h, float margin)
+            {
+                _markup = markup; _w = w; _h = h; _margin = margin; _px = PxPerDp; _crop = p.Crop && !p.Mipmapped && SquishSquad.App.PerfLab.Crop;
+                SceneWorkers.Run(() =>
+                {
+                    try
+                    {
+                        var root = SvgMarkup.Parse(_markup);
+                        var hrefs = new List<string>(); UiPiece.Hrefs(root, hrefs);
+                        _root = root; _hrefs = hrefs;
+                        if (hrefs.Count == 0) Compile(); else _state = 1;
+                    }
+                    catch (Exception) { _state = 4; }
+                });
+            }
+            void Compile()
+            {
+                try
+                {
+                    var outer = Outer(_root, _margin, _px);
+                    _scene = SvgScene.Compile(_root, _w * _px, _h * _px, outer, href => _sizes.TryGetValue(href, out var z) ? z : ((int, int)?)null);
+                    int pw = Px(_w, _margin, _px), ph = Px(_h, _margin, _px);
+                    if (_crop) _box = CropBox.Of(_scene, pw, ph);
+                    _plan = _box.Cut ? BakePlan.Of(_scene, _box.W, _box.H, _box.X, _box.Y) : BakePlan.Of(_scene, pw, ph);
+                    _state = 3;
+                }
+                catch (Exception) { _state = 4; }
+            }
+            public bool Is(string markup, float w, float h) => markup == _markup && w == _w && h == _h;
+            public void Drop() { Job?.Drop(); Job = null; if (_into != null) { _into.Release(); Kill(_into); _into = null; } }
+
+            /// <summary>The next part of it, if there's one to do now: the work it was (-1: none). Done: shown.</summary>
+            public double Step(UiPiece p, double left, bool notFirst, out bool done)
+            {
+                done = false;
+                if (Job != null)
+                {
+                    if (notFirst) return -1;   // (its tiles: a frame's whole work)
+                    var r = p.Renderer(); foreach (var href in _hrefs) { var t = Picture(href); if (t != null) r.Images[href] = (t, Vector2.one); }
+                    long perf = SquishSquad.App.PerfLog.Mark();
+                    bool end = Job.Step(r, left);
+                    if (perf != 0) SquishSquad.App.PerfLog.Add("picture tiles", perf, p.name, Job.Tiles);
+                    if (end)
+                    {
+                        Job = null; var rt = _into; _into = null; p.Show(rt, _markup, _w, _h, _margin); done = true;
+                        if (_crop) p.ShowCrop(_scene, _box, _w, _h, _margin);
+                    }
+                    return SquishSquad.App.PerfLab.SliceWork;
+                }
+                if (_state == 0 || _state == 2) return -1;
+                if (_state == 1)
+                {
+                    foreach (var href in _hrefs) { var t = Picture(href); if (t != null) _sizes[href] = (t.width, t.height); }
+                    _state = 2;
+                    SceneWorkers.Run(Compile);
+                    return 0;
+                }
+                if (_state == 3 && _plan.Tiles != null && !p.Mipmapped)
+                {
+                    if (notFirst) return -1;
+                    _into = _box.Cut ? VectorRenderer.Plain(_box.W, _box.H, p.name) : VectorRenderer.Plain(Px(_w, _margin, _px), Px(_h, _margin, _px), p.name);
+                    Job = new BakeJob(_scene, _plan, _into);
+                    return Step(p, left, notFirst, out done);
+                }
+                double work = _state == 3 ? _plan.Work : 0;
+                if (work > left && notFirst) return -1;
+                p.SetNow(_markup, _w, _h, _margin, _state == 3 ? _root : null, _state == 3 ? _scene : null);
+                done = true;
+                return Math.Max(work, 200000);
+            }
+            /// <summary>Drawn now, whatever it was waiting for.</summary>
+            public void Now(UiPiece p)
+            {
+                if (Job != null) { while (!Step0(p)) { } return; }
+                p.SetNow(_markup, _w, _h, _margin, _state == 3 ? _root : null, _state == 3 ? _scene : null);
+            }
+            bool Step0(UiPiece p) { Step(p, double.MaxValue, false, out var done); return done; }
+        }
+        Wait _wait;
+        internal bool Waiting => _wait != null;
+        /// <summary>A picture set isn't drawn yet (staged, or put off to later in the frame).</summary>
+        /// <summary>A picture given isn't drawn yet.</summary>
+        public bool Busy => _wait != null;
+        /// <summary>... it is now.</summary>
+        public void Finish() => DrawWaiting();
+        internal bool ToCome => _wait != null || _laterMarkup != null;
+        /// <summary>Drawn at once, whatever stage its screen is in (the cover's own pieces).</summary>
+        public bool NeverStaged;
+        internal double StepWaiting(double left, bool notFirst)
+        {
+            var w = _wait; if (w == null) return 0;
+            double did = w.Step(this, left, notFirst, out var done);
+            if (done && ReferenceEquals(_wait, w)) _wait = null;
+            return did;
+        }
+        internal void DropWaiting() { _wait?.Drop(); _wait = null; }
+        internal void DrawWaiting() { var w = _wait; _wait = null; w?.Now(this); }
+
+        static int Px(float v, float margin, float pxPerDp) => Mathf.Max(1, Mathf.CeilToInt((v + 2 * margin) * pxPerDp));
+        static Affine Outer(SvgNode root, float margin, float pxPerDp)
+        {
+            // an <svg> with no viewBox is in the piece's own units (dp), as if its viewBox were its box; without this its
+            // units were the texture's px, so it came out PxPerDp times too small in the top-left corner (the intro's
+            // box, shadow, ring, sparks and peeking squad)
+            var outer = Affine.Translate(margin * pxPerDp, margin * pxPerDp);
+            return HasViewBox(root) ? outer : outer * Affine.ScaleBy(pxPerDp, pxPerDp);
+        }
+        // a Crop picture's part that holds anything (its content's box, in the texture's px, 2 px of margin), as SetNow cuts it
+        struct CropBox
+        {
+            public bool Cut, PastEdge; public int X, Y, W, H;
+            public static CropBox Of(SvgScene scene, int pw, int ph)
+            {
+                var r = new CropBox();
+                var cb = Box.Empty;
+                if (!VectorRenderer.ContentBox(scene.Root.Children, ref cb)) return r;
+                r.PastEdge = !cb.IsEmpty && (cb.X0 - 2 < 0 || cb.Y0 - 2 < 0 || cb.X1 + 2 > pw || cb.Y1 + 2 > ph);
+                int x0 = cb.IsEmpty ? 0 : Mathf.Clamp(Mathf.FloorToInt((float)cb.X0) - 2, 0, pw), y0 = cb.IsEmpty ? 0 : Mathf.Clamp(Mathf.FloorToInt((float)cb.Y0) - 2, 0, ph);
+                int x1 = cb.IsEmpty ? 1 : Mathf.Clamp(Mathf.CeilToInt((float)cb.X1) + 2, x0 + 1, pw), y1 = cb.IsEmpty ? 1 : Mathf.Clamp(Mathf.CeilToInt((float)cb.Y1) + 2, y0 + 1, ph);
+                int cw = Mathf.Min(VectorRenderer.Bucket(x1 - x0, pw), 4096), ch = Mathf.Min(VectorRenderer.Bucket(y1 - y0, ph), 4096);
+                if (x1 - x0 > cw || y1 - y0 > ch) r.PastEdge = true;   // (past the biggest texture: cut)
+                if ((double)cw * ch < 0.5 * pw * ph) { r.Cut = true; r.X = x0; r.Y = y0; r.W = cw; r.H = ch; }
+                return r;
+            }
+        }
+        void ShowCrop(SvgScene scene, CropBox b, float w, float h, float margin)
+        {
+            int pw = Px(w, margin, PxPerDp), ph = Px(h, margin, PxPerDp);
+            CropCut = b.PastEdge;
+            if (!b.Cut) { _tiles = Tiles(scene.Root.Children, 0, 0, pw, ph); Quad(-margin, -margin, w + 2 * margin, h + 2 * margin); return; }
+            _tiles = Tiles(scene.Root.Children, b.X, b.Y, b.W, b.H);
+            float sx = (w + 2 * margin) / pw, sy = (h + 2 * margin) / ph;
+            Quad(-margin + b.X * sx, -margin + b.Y * sy, b.W * sx, b.H * sy);
+        }
+        // a picture drawn elsewhere (Wait's slices): shown as SetNow would
+        void Show(RenderTexture rt, string markup, float w, float h, float margin)
+        {
+            _markup = markup; _w = w; _h = h; _margin = margin; _straight = false; CropCut = false; _tiles = null;
+            if (_rt != null) { _rt.Release(); Kill(_rt); }
+            _rt = rt; _direct = false; _tex = rt; _lastDraw = Time.frameCount;
+            Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
+        }
+
+        void SetNow(string markup, float w, float h, float margin, SvgNode readyRoot = null, SvgScene readyScene = null)
         {
             if (markup == _markup && w == _w && h == _h && _rt != null) return;
             long perf = SquishSquad.App.PerfLog.Mark();
             _markup = markup; _w = w; _h = h; _margin = margin; _straight = false; CropCut = false; _tiles = null;
-            int pw = Mathf.Max(1, Mathf.CeilToInt((w + 2 * margin) * PxPerDp)), ph = Mathf.Max(1, Mathf.CeilToInt((h + 2 * margin) * PxPerDp));
+            int pw = Px(w, margin, PxPerDp), ph = Px(h, margin, PxPerDp);
             bool crop = Crop && !Mipmapped && markup != null && SquishSquad.App.PerfLab.Crop;
-            if (!crop && (_rt == null || _rt.width != pw || _rt.height != ph))
+            // (2026-11-30) a picture drawn again frame after frame (a yard game's changing run, a moving bar) is drawn straight
+            // into a multisampled target in tile memory, once it has been drawn a few times in a row: the ordinary way draws
+            // into a scratch target, resolves it and copies it into the picture's own, two more passes over its area.
+            int frameNow = Time.frameCount;
+            _runDraws = frameNow - _lastDraw <= 3 ? _runDraws + 1 : 0;
+            _lastDraw = frameNow;
+            bool direct = _runDraws >= 4 && !Mipmapped && markup != null;
+            if (!crop && !direct && (_rt == null || _rt.width != pw || _rt.height != ph || _direct))
             {
                 if (_rt != null) { _rt.Release(); Kill(_rt); }
-                _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped);   // (drawn with 4x MSAA, kept resolved: RenderBaked)
+                _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped); _direct = false;   // (drawn with 4x MSAA, kept resolved: RenderBaked)
             }
             if (markup == null)
             {
@@ -165,13 +432,9 @@ namespace SquishSquad.Ui
                 Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
                 return;
             }
-            var root = SvgMarkup.Parse(markup);
-            // an <svg> with no viewBox is in the piece's own units (dp), as if its viewBox were its box; without this its
-            // units were the texture's px, so it came out PxPerDp times too small in the top-left corner (the intro's
-            // box, shadow, ring, sparks and peeking squad)
-            var outer = Affine.Translate(margin * PxPerDp, margin * PxPerDp);
-            if (!HasViewBox(root)) outer = outer * Affine.ScaleBy(PxPerDp, PxPerDp);
-            var scene = SvgScene.Compile(root, w * PxPerDp, h * PxPerDp, outer, Size);
+            var root = readyScene != null ? readyRoot : SvgMarkup.Parse(markup);
+            var scene = readyScene ?? SvgScene.Compile(root, w * PxPerDp, h * PxPerDp, Outer(root, margin, PxPerDp), Size);
+            if (direct && !VectorRenderer.CanDirect(scene)) direct = false;
             var renderer = Renderer();
             _hrefs.Clear(); Hrefs(root, _hrefs);
             foreach (var href in _hrefs) { var t = Picture(href); if (t != null) renderer.Images[href] = (t, Vector2.one); }
@@ -189,8 +452,8 @@ namespace SquishSquad.Ui
                     if (x1 - x0 > cw || y1 - y0 > ch) CropCut = true;   // (past the biggest texture: cut)
                     if ((double)cw * ch < 0.5 * pw * ph)
                     {
-                        if (_rt == null || _rt.width != cw || _rt.height != ch) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(cw, ch, name); }
-                        renderer.RenderBaked(scene, _rt, 4, x0, y0);
+                        Target(cw, ch, direct);
+                        if (_direct) renderer.Render(scene, _rt, x0, y0); else renderer.RenderBaked(scene, _rt, 4, x0, y0);
                         _tex = _rt;
                         _tiles = Tiles(scene.Root.Children, x0, y0, cw, ch);
                         // (the whole texture's dp per px, as the uncropped quad maps it)
@@ -201,12 +464,22 @@ namespace SquishSquad.Ui
                     }
                 }
             }
-            if (_rt == null || _rt.width != pw || _rt.height != ph) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped); }
-            renderer.RenderBaked(scene, _rt);
+            Target(pw, ph, direct);
+            if (_direct) renderer.Render(scene, _rt); else renderer.RenderBaked(scene, _rt);
             _tex = _rt;
             if (crop) _tiles = Tiles(scene.Root.Children, 0, 0, pw, ph);
             Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
             if (perf != 0) SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup?.Length ?? 0);
+        }
+
+        int _runDraws, _lastDraw = -100;
+        bool _direct;
+        void Target(int w, int h, bool direct)
+        {
+            if (_rt != null && _rt.width == w && _rt.height == h && _direct == direct) return;
+            if (_rt != null) { _rt.Release(); Kill(_rt); }
+            _rt = direct ? VectorRenderer.Direct(w, h, name) : VectorRenderer.Plain(w, h, name, Mipmapped);
+            _direct = direct;
         }
 
         // (2026-11-29) One renderer draws every piece's picture: a picture is drawn there and then, on the main thread
@@ -233,6 +506,7 @@ namespace SquishSquad.Ui
         /// <summary>Shows a picture (straight alpha) filling the box w x h dp.</summary>
         public void SetPicture(Texture tex, float w, float h)
         {
+            _wait?.Drop(); _wait = null;
             _markup = null; _w = w; _h = h; _margin = 0; _straight = true; _tex = tex; _tiles = null;
             Quad(0, 0, w, h);
         }
@@ -386,8 +660,14 @@ namespace SquishSquad.Ui
             _props.SetTexture("_MainTex", _tex != null ? _tex : Texture2D.blackTexture);
             _props.SetFloat("_Opacity", Mathf.Clamp01(Opacity));
             _props.SetFloat("_Straight", _straight ? 1 : 0);
-            _props.SetFloat("_ClipR", ClipRadius);
-            if (ClipRadius >= 0) _props.SetVector("_Clip", ClipRect);
+            bool clipped = ClipRadius >= 0;
+            if (clipped != _clipMat)
+            {
+                _clipMat = clipped;
+                if (clipped && _showClip == null) { _showClip = new Material(_show) { hideFlags = HideFlags.HideAndDontSave }; _showClip.EnableKeyword("SHOW_CLIP"); }
+                _mr.sharedMaterial = clipped ? _showClip : _show;
+            }
+            if (clipped) { _props.SetFloat("_ClipR", ClipRadius); _props.SetVector("_Clip", ClipRect); }
             _mr.SetPropertyBlock(_props);
             _mr.forceRenderingOff = Opacity <= 0;
         }
@@ -458,6 +738,6 @@ namespace SquishSquad.Ui
             if (_mf != null) Kill(_mf.sharedMesh);
         }
 
-        static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+        static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
     }
 }

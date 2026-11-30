@@ -1,4 +1,4 @@
-# Unity port: what's left (as of 2026-11-27)
+# Unity port: what's left (as of 2026-12-01)
 
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
@@ -64,6 +64,74 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
 - [ ] **Not covered:** a season's end (there's no end date to read); a switch in Settings (Android's own app settings
   turn them off); a sign-out while offline leaves the token on the old account until the next start; a console message
   sent while the app is in the background shows without the big picture (add an image in the console for that).
+
+## Speed on the phone, round 3: paused here (2026-12-01)
+
+The goal: every screen, room and game at 60 fps on the Galaxy A15, no 2 s window under 58 fps, p95 16.7 ms or less, no
+frame over 33 ms in use, none over 100 ms on opening. **Close, not met; paused by the user** ("this actually looks good").
+
+**Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
+`unity-a15-performance-round-3`, on top of round 2 (548ca074, pushed, not merged). **Nothing of round 3 is committed, and
+`develop` has none of it.** Before removing the worktree, take out its junctions with `rmdir` (`node_modules`,
+`webgame/test/out/unity-webgame`, `webgame/test/out/unity-house`): they point into the main tree.
+The rules and switches that go with it are in the worktree's `OPTIMIZATION.md`.
+
+Measured with `tools/unity/perf/tour.sh` (release APK, build 49; one run a screen, Slide / Ping-Pong / Squishdoku
+re-run) against APK 29. "–": not measured then. The phone says SM-A165F: it's a Galaxy A16, with the A15's chip.
+
+| Screen | fps before | fps now | p95 before | p95 now | worst before | worst now | opening before | opening now |
+|---|---|---|---|---|---|---|---|---|
+| Intro | – | 60 | – | 16.8 | – | 17 | – | 33 |
+| Menu | – | 60 | – | 16.8 | – | 17 | – | 50 |
+| Game Park (first open) | – | 60 | – | 16.8 | – | 17 | 367 (build 41) | 17 |
+| Characters | 55–60 | 60 | 16.8 | 16.7 | 117 | 17 | 233 | 67 |
+| Squish Time | 60 | 59–60 | – | 16.8 | – | 33 | 367 | 83 |
+| Squishdoku | 58–60 | 58–60 | 16.8 | 16.8 | 50 | 50 | 183 | 100 (250 once) |
+| Sort | 41–60 | 58–60 | 50 | 16.8 | 117 | 33 | 167 | 83 |
+| Stack | 60 | 60 | – | 16.8 | – | 17 | 133 | 83 (road), 67 (level) |
+| Hop | 34–49 | 57–60 | 66.7 | 16.8 | 83 | 50 | 167 | 83 |
+| Yard games page | – | 59–60 | – | 16.8 | – | 50 | 550 (build 45) | 67 |
+| Yard games' sheets | – | – | – | – | – | – | 533–934 | 33–67 |
+| Hoop Shot | 50–53 | 59–60 | 33.4 | 16.7 | 50 | 33 | 383 | 50 |
+| Penalty Kick | 37–45 | 58–60 | 50 | 16.8 | 50 | 67 | 183 | 67 |
+| Hopscotch | 54–59 | 58–60 | 33.3 | 16.8 | 67 | 50 | 167 | 33 |
+| Bounce Up | 36–47 | 59–60 | 50 | 16.8 | 67 | 33 | 150 | 50 |
+| Slide & Splash | 15–18 | 54–59 | 100 | 33.3 | 100 | 50 | 217 | 33 |
+| Cornhole | 49–58 | 59–60 | 33.4 | 16.8 | 83 | 33 | 167 | 33 |
+| Ping-Pong | 40–46 | 59–60 | 33.4 | 16.8 | 83 | 33 | 333 | 50 |
+| MY HOUSE opening | – | 60 | – | 16.7 | – | 17 | 883 | 167 (first after an install; 67 on build 45) |
+| House map (first open) | – | – | – | – | – | – | 883 | 17 |
+| Bedroom / Dance / Bathroom | – | 60 | – | 16.7–16.8 | – | 17 | 517 / 617 / 417 | 17 / 83 / 33 |
+| Living room / Backyard | – | 60 | – | 16.7 | – | 17 | – / 133 | 17 / 17 |
+| Beach | – | 59–60 | – | 16.7 | – | 33 | – | 33 |
+| Kitchen / Movie Room | – | 60 | – | 16.8 | – | 17 | 150 / 200 | 50 / 50 |
+| Catalog | 51–60 | 58–60 | 33.3 | 16.7 | 233 | 67 | 217 | 50 |
+| Renovate | – | 60 | – | 16.8 | – | 17 | – | 33 |
+
+**Left for the goal:**
+- **The garbage collector's pauses** are most of the remaining single 50–67 ms frames (Slide, Hop, Penalty Kick, Hopscotch,
+  Squishdoku, the Catalog). With it off (`gcoff=62`) Slide holds 59–60 fps, p95 16.7, worst 33 in nearly every window; it
+  makes ~0.9 MB of garbage a frame. What helps is less garbage: the pictures redrawn each frame (parse + compile),
+  DomKeep's markup of moved elements, the rig's small arrays (`Rt.Arr` under `JsFunction.Boxed`). Tried, no gain: slices of
+  2 and 3 ms; more tries before the pause (`GC_set_max_prior_attempts`, worse: each stop is ~10 ms); fewer (noise).
+- **p95 16.8 where the bar is 16.7**: on screens whose worst frame is 17. Unity's own frame times wobble about the
+  vsync (Swappy is off); `tools/unity/perf/present.sh` (new, not run yet) reads the times the frames were really shown.
+- **Hop** 57–60 fps. **MY HOUSE's first opening after an install** 167 ms. **Squishdoku's level** once 250 ms (a collection).
+- **The app's launch** (splash → menu): frames of 50–130 ms behind the splash; it was two of ~450 ms.
+- **Memory**: yard games 1.1–1.2 GB, Slide 1.39 GB (the budget is ~1.0; as before this round).
+
+**Not checked yet:** APK 51 (on the phone) is build 49 plus a tweak added and removed again, and wasn't measured itself. Seen
+on the phone and the same as before: the yard games page, the menu; the living room, Catalog and Renovate to the pixel on
+build 37, before the later tile changes. Still to compare by eye: the other rooms, the map, the beach, the yard games in
+play, the bones' shine, Characters, Squish Time, Squishdoku, Sort. Done: the PNG / JPEG decoders against PIL (196 of 196
+the same), the SVG parser against the old one (352 files the same), the rig against the JS for mittens / kiko / chester
+(not `--all`), Squishdoku's `flow` and `blitzflow` tests (before the bones changed).
+
+**For the user to know:** live creatures have no anti-aliasing on this GPU (it has no 2x MSAA; 4x would cost GPU time). The house
+map's taps on Kitchen and Movie Room open the Living Room and the Bathroom (older than this: the label boxes in
+`HouseMapView`). The yard page's poster creatures aren't posed as the app poses them (older too). In a tour, name the
+phone when an emulator is attached too (`SERIAL=RF8Y80NPS1B`), and after midnight spin the daily wheel first: it covers
+the menu and the taps miss. Samsung's software-update prompt can open over the game and switch the screen to 90 Hz.
 
 ## Where it stopped (2026-11-27): continue from here
 

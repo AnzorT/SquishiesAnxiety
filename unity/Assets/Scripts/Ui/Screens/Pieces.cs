@@ -18,6 +18,8 @@ namespace SquishSquad.Ui.Screens
         public float Margin = 6;    // dp drawn round the box (shadows, outlines that reach out)
         public Affine Transform = Affine.Identity;   // piece dp -> screen dp
         public float Opacity = 1;
+        /// <summary>Cut to a rounded box (screen dp: x, y, w, h, its corners' radius); null: not.</summary>
+        public float[] Clip;
         /// <summary>Not an SVG: a slot the host fills (the live creature), at Transform, W x H.</summary>
         public bool Slot;
         /// <summary>A live creature the host draws on its rig (with Slot): the chest unlock's hero.</summary>

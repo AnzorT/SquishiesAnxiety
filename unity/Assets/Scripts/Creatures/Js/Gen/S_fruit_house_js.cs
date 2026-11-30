@@ -8,15 +8,201 @@ namespace SquishSquad.Creatures.Js.Gen
     {
 
 
-        static readonly IC[] _ic = new IC[169];
+        static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
+_ic = NewIC(103);
+_mc = NewMC(94);
+_sh = new Shape[177];
+_ln = new string[][] {
+new string[] { "dn", "up" },
+new string[] { "armL", "armR", "hLx", "hRx", "hLy", "hRy" },
+new string[] { "pose", "lpose" },
+new string[] { "cv" },
+new string[] { "cv" },
+new string[] { "cv" },
+new string[] { "stw", "lf" },
+new string[] { "stw" },
+new string[] { "stw", "lf" },
+new string[] { "pol" },
+new string[] { "pol" },
+new string[] { "stw", "lf" },
+new string[] { "stw" },
+new string[] { "stw", "lf" },
+new string[] { "stw", "lf" },
+new string[] { "stw" },
+new string[] { "stw", "lf" },
+new string[] { "lf" },
+new string[] { "lf" },
+new string[] { "rl", "x" },
+new string[] { "rl", "x" },
+new string[] { "rl", "x" },
+new string[] { "fz" },
+new string[] { "fz" },
+new string[] { "tilt" },
+new string[] { "tilt" },
+new string[] { "tilt" },
+new string[] { "tilt" },
+new string[] { "stw", "crf" },
+new string[] { "stw" },
+new string[] { "stw", "crf" },
+new string[] { "lf", "close", "blush", "smile" },
+new string[] { "jig" },
+new string[] { "jig" },
+new string[] { "nana", "bing", "plummy", "clemmy", "appy", "blueby", "coco", "perry", "grana", "mangie", "razzy" },
+new string[] { "cv", "close" },
+new string[] { "lf", "close" },
+new string[] { "lf", "close" },
+new string[] { "lf", "close" },
+new string[] { "lf", "close" },
+new string[] { "rl", "close" },
+new string[] { "fz", "close" },
+new string[] { "tilt", "close" },
+new string[] { "crf", "close" },
+new string[] { "lf", "close", "blush" },
+new string[] { "jig", "close" },
+new string[] { "nana", "bing", "plummy", "clemmy", "appy", "blueby", "coco", "perry", "grana", "mangie", "razzy" },
+new string[] { "f", "lf" },
+new string[] { "f", "lf" },
+new string[] { "perry", "coco" },
+new string[] { "f", "lf" },
+new string[] { "f", "lf" },
+new string[] { "f", "lf" },
+new string[] { "f", "lf" },
+new string[] { "rl", "x" },
+new string[] { "rl", "x" },
+new string[] { "rl", "x" },
+new string[] { "f", "lf" },
+new string[] { "f", "lf" },
+new string[] { "f", "lf" },
+new string[] { "f", "lf" },
+new string[] { "f", "lf" },
+new string[] { "nana", "bing", "plummy", "clemmy", "appy", "blueby", "coco", "perry", "grana", "mangie", "razzy" },
+new string[] { "cv" },
+new string[] { "stw", "lf" },
+new string[] { "lf", "stw" },
+new string[] { "lf" },
+new string[] { "lf" },
+new string[] { "crf" },
+new string[] { "fz" },
+new string[] { "lf" },
+new string[] { "crf" },
+new string[] { "lf" },
+new string[] { "jig" },
+new string[] { "nana", "bing", "plummy", "clemmy", "appy", "blueby", "coco", "perry", "grana", "mangie", "razzy" },
+new string[] { "dr", "wk", "s" },
+new string[] { "nana", "bing", "plummy", "clemmy", "appy", "blueby", "coco", "perry", "grana", "mangie", "razzy" },
+new string[] { "a", "b", "f" },
+new string[] { "sw", "k", "s" },
+new string[] { "nana", "bing", "plummy", "clemmy", "appy", "blueby", "coco", "perry", "grana", "mangie", "razzy" },
+new string[] { "cv" },
+new string[] { "cheer" },
+new string[] { "lf", "stw" },
+new string[] { "cheer" },
+new string[] { "lf", "stw" },
+new string[] { "cheer", "cheerFx" },
+new string[] { "lf" },
+new string[] { "cheer", "cheerFx" },
+new string[] { "lf" },
+new string[] { "cheer", "cheerFx" },
+new string[] { "crf" },
+new string[] { "cheer" },
+new string[] { "fz" },
+new string[] { "cheer", "cheerFx" },
+new string[] { "lf" },
+new string[] { "cheer" },
+new string[] { "crf" },
+new string[] { "cheer", "cheerFx" },
+new string[] { "lf" },
+new string[] { "cheer", "cheerFx" },
+new string[] { "jig" },
+new string[] { "cheer", "cheerFx" },
+new string[] { "nana", "bing", "plummy", "clemmy", "appy", "blueby", "coco", "perry", "grana", "mangie", "razzy" },
+new string[] { "armL", "armR", "hLy", "hRy", "hLx", "hRx" },
+new string[] { "sn", "p", "sp" },
+new string[] { "swingOrd" },
+new string[] { "nana", "bing", "plummy", "clemmy", "appy", "blueby", "coco", "perry", "grana", "mangie", "razzy" },
+new string[] { "fc", "tk", "tb", "sn" },
+new string[] { "ks", "pc", "hc", "mc" },
+new string[] { "lf" },
+new string[] { "jig" },
+new string[] { "lf" },
+new string[] { "lf" },
+new string[] { "cv" },
+new string[] { "plummy", "razzy", "bing", "clemmy", "nana" },
+new string[] { "cv" },
+new string[] { "g", "a", "x" },
+new string[] { "lf" },
+new string[] { "g", "a", "x" },
+new string[] { "lf" },
+new string[] { "g", "a", "x" },
+new string[] { "lf" },
+new string[] { "g", "a", "x" },
+new string[] { "lf" },
+new string[] { "g", "a", "x" },
+new string[] { "g", "a" },
+new string[] { "g", "a" },
+new string[] { "lf" },
+new string[] { "g", "a", "x" },
+new string[] { "g", "a" },
+new string[] { "lf" },
+new string[] { "g", "a", "x" },
+new string[] { "jig" },
+new string[] { "g", "a", "x" },
+new string[] { "cv", "x" },
+new string[] { "cv", "x" },
+new string[] { "cv", "x" },
+new string[] { "cv", "lift", "armL", "armR" },
+new string[] { "stw", "lf" },
+new string[] { "stw" },
+new string[] { "stw", "lf" },
+new string[] { "lift", "sq", "armL", "armR", "lf" },
+new string[] { "spin" },
+new string[] { "spin", "lf" },
+new string[] { "lift", "sq", "armL", "armR" },
+new string[] { "pol" },
+new string[] { "pol" },
+new string[] { "stw", "lf" },
+new string[] { "stw" },
+new string[] { "stw", "lf" },
+new string[] { "lf" },
+new string[] { "lf" },
+new string[] { "rl", "x" },
+new string[] { "rl", "x" },
+new string[] { "rl", "x" },
+new string[] { "stw", "crf" },
+new string[] { "stw" },
+new string[] { "stw", "crf" },
+new string[] { "fz" },
+new string[] { "fz" },
+new string[] { "rl" },
+new string[] { "rl", "x" },
+new string[] { "rl" },
+new string[] { "rl", "x" },
+new string[] { "tilt" },
+new string[] { "tilt" },
+new string[] { "tilt" },
+new string[] { "tilt" },
+new string[] { "tilt", "turn" },
+new string[] { "tilt", "turn" },
+new string[] { "tilt", "turn" },
+new string[] { "stw", "crf" },
+new string[] { "stw" },
+new string[] { "stw", "crf" },
+new string[] { "lf", "close", "blush", "smile" },
+new string[] { "jig" },
+new string[] { "jig" }
+};
 Call(Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
+MC[] _mc353 = _mc;
+IC[] _ic351 = _ic;
 V K_8 = default;
 V walks_9 = default;
 if (_self1.IsNullish) _self1 = GlobalV;
 K_8 = Arr(((V)("nana")), ((V)("bing")), ((V)("plummy")), ((V)("clemmy")), ((V)("appy")), ((V)("blueby")), ((V)("coco")), ((V)("perry")), ((V)("grana")), ((V)("mangie")), ((V)("razzy")));
-InvokeC(Set(G("window"), "HouseCreatures", (GetC(G("window"), "HouseCreatures", ref _ic[97]) is var _t330 && Truthy(_t330) ? _t330 : Arr())), "push", ref _ic[98], Fn((V _self10, int _argc11, V H_17, V _a14, V _a15, V _a16, V[] _rest12) => {
+PushC(SetC(GV("window", ref _ic351[55]), "HouseCreatures", (GetC(GV("window", ref _ic351[53]), "HouseCreatures", ref _ic351[54]) is var _t352 && Truthy(_t352) ? _t352 : Arr()), ref _ic351[56]), ref _mc353[46], Fn((V _self10, int _argc11, V H_17, V _a14, V _a15, V _a16, V[] _rest12) => {
+MC[] _mc314 = _mc;
+IC[] _ic292 = _ic;
 V build_18 = default;
 V bedBuild_19 = default;
 V waterBuild_20 = default;
@@ -54,269 +240,309 @@ bBuild_22 = _t44; }
 { V _t45 = Get(_t39, "o");
 o_23 = _t45; } }
 sp_24 = Fn((V _arrowThis56, int _argc46, V t_52, V v_53, V d_54, V hold_55, V[] _rest47) => {
+MC[] _mc67 = _mc;
 V b_57 = default;
 b_57 = NewObj(0).V;
-InvokeC(Object_keys(v_53), "forEach", ref _ic[2], Fn((V _arrowThis65, int _argc58, V k_64, V _a61, V _a62, V _a63, V[] _rest59) => {
-return SetK(b_57, k_64, (!GetK(GetC(t_52, "B", ref _ic[1]), k_64).IsNullish ? GetK(GetC(t_52, "B", ref _ic[0]), k_64) : ((V)(0D))));
+InvokeC(Object_keys(v_53), "forEach", ref _mc67[0], Fn((V _arrowThis65, int _argc58, V k_64, V _a61, V _a62, V _a63, V[] _rest59) => {
+IC[] _ic66 = _ic;
+return SetK(b_57, k_64, (!GetK(GetC(t_52, "B", ref _ic66[1]), k_64).IsNullish ? GetK(GetC(t_52, "B", ref _ic66[0]), k_64) : ((V)(0D))));
 }, 1, "", true));
-InvokeC(InvokeC(InvokeC(t_52, "to", ref _ic[3], ((V)((ToNum((d_54 is var _t68 && Truthy(_t68) ? _t68 : ((V)(700D)))) * 0.4))), v_53, ((V)("o"))), "wait", ref _ic[4], (hold_55 is var _t67 && Truthy(_t67) ? _t67 : ((V)(300D)))), "to", ref _ic[5], ((V)((ToNum((d_54 is var _t66 && Truthy(_t66) ? _t66 : ((V)(700D)))) * 0.6))), b_57, ((V)("io")));
+InvokeC(InvokeC(InvokeC(t_52, "to", ref _mc67[1], ((V)((ToNum((d_54 is var _t70 && Truthy(_t70) ? _t70 : ((V)(700D)))) * 0.4))), v_53, ((V)("o"))), "wait", ref _mc67[2], (hold_55 is var _t69 && Truthy(_t69) ? _t69 : ((V)(300D)))), "to", ref _mc67[3], ((V)((ToNum((d_54 is var _t68 && Truthy(_t68) ? _t68 : ((V)(700D)))) * 0.6))), b_57, ((V)("io")));
 return t_52;
 return default;
 }, 4, "", true);
-bk_25 = Fn((V _arrowThis77, int _argc69, V t_75, V d_76, V _a73, V _a74, V[] _rest70) => {
-return InvokeC(t_75, "back", ref _ic[6], (d_76 is var _t78 && Truthy(_t78) ? _t78 : ((V)(420D))));
+bk_25 = Fn((V _arrowThis79, int _argc71, V t_77, V d_78, V _a75, V _a76, V[] _rest72) => {
+MC[] _mc81 = _mc;
+return InvokeC(t_77, "back", ref _mc81[4], (d_78 is var _t80 && Truthy(_t80) ? _t80 : ((V)(420D))));
 }, 2, "", true);
-hop_26 = NewObj(2).Put("dn", ((V)("hop"))).Put("up", ((V)("hop"))).V;
-RL_27 = NewObj(6).Put("armL", ((V)(12D))).Put("armR", ((V)(12D))).Put("hLx", ((V)(3D))).Put("hRx", ((V)((-3D)))).Put("hLy", ((V)(3D))).Put("hRy", ((V)(3D))).V;
-mk_28 = Fn((V _arrowThis88, int _argc79, V key_85, V @base_86, V P_87, V _a84, V[] _rest80) => {
-return Call(build_18, V.Undef, key_85, Call(o_23, V.Undef, @base_86, P_87, NewObj(2).Put("pose", Call(o_23, V.Undef, (GetC(@base_86, "pose", ref _ic[7]) is var _t89 && Truthy(_t89) ? _t89 : NewObj(0).V), (GetC(P_87, "pose", ref _ic[8]) is var _t90 && Truthy(_t90) ? _t90 : NewObj(0).V))).Put("lpose", Call(o_23, V.Undef, (GetC(@base_86, "lpose", ref _ic[9]) is var _t91 && Truthy(_t91) ? _t91 : NewObj(0).V), RL_27, (GetC(P_87, "lpose", ref _ic[10]) is var _t92 && Truthy(_t92) ? _t92 : NewObj(0).V))).V));
+hop_26 = Lit(ref _sh[0], _ln[0], ((V)("hop")), ((V)("hop")));
+RL_27 = Lit(ref _sh[1], _ln[1], ((V)(12D)), ((V)(12D)), ((V)(3D)), ((V)((-3D))), ((V)(3D)), ((V)(3D)));
+mk_28 = Fn((V _arrowThis91, int _argc82, V key_88, V @base_89, V P_90, V _a87, V[] _rest83) => {
+IC[] _ic92 = _ic;
+return Call(build_18, V.Undef, key_88, Call(o_23, V.Undef, @base_89, P_90, Lit(ref _sh[2], _ln[2], Call(o_23, V.Undef, (GetC(@base_89, "pose", ref _ic92[2]) is var _t93 && Truthy(_t93) ? _t93 : NewObj(0).V), (GetC(P_90, "pose", ref _ic92[3]) is var _t94 && Truthy(_t94) ? _t94 : NewObj(0).V)), Call(o_23, V.Undef, (GetC(@base_89, "lpose", ref _ic92[4]) is var _t95 && Truthy(_t95) ? _t95 : NewObj(0).V), RL_27, (GetC(P_90, "lpose", ref _ic92[5]) is var _t96 && Truthy(_t96) ? _t96 : NewObj(0).V)))));
 }, 3, "", true);
-SIG_29 = NewObj(11).Put("nana", Fn((V _arrowThis100, int _argc93, V t_99, V _a96, V _a97, V _a98, V[] _rest94) => {
-InvokeC(Invoke(t_99, "osc", ((V)(1200D)), ((V)(3D)), NewObj(1).Put("cv", ((V)(0.6))).V, NewObj(1).Put("cv", ((V)((-0.4)))).V, ((V)("io"))), "to", ref _ic[11], ((V)(200D)), NewObj(1).Put("cv", ((V)(0D))).V);
-return Call(bk_25, V.Undef, t_99);
+SIG_29 = Lit(ref _sh[34], _ln[34], Fn((V _arrowThis104, int _argc97, V t_103, V _a100, V _a101, V _a102, V[] _rest98) => {
+MC[] _mc105 = _mc;
+InvokeC(Invoke(t_103, "osc", ((V)(1200D)), ((V)(3D)), Lit(ref _sh[4], _ln[4], ((V)(0.6))), Lit(ref _sh[5], _ln[5], ((V)((-0.4)))), ((V)("io"))), "to", ref _mc105[5], ((V)(200D)), Lit(ref _sh[3], _ln[3], ((V)(0D))));
+return Call(bk_25, V.Undef, t_103);
 return default;
-}, 1, "nana", true)).Put("bing", Fn((V _arrowThis108, int _argc101, V t_107, V _a104, V _a105, V _a106, V[] _rest102) => {
-InvokeC(InvokeC(InvokeC(t_107, "to", ref _ic[12], ((V)(700D)), NewObj(2).Put("stw", ((V)(1D))).Put("lf", ((V)(1D))).V, ((V)("io"))), "to", ref _ic[13], ((V)(1D)), NewObj(1).Put("stw", ((V)((-1D)))).V, ((V)("l"))), "to", ref _ic[14], ((V)(500D)), NewObj(2).Put("stw", ((V)(0D))).Put("lf", ((V)(0D))).V, ((V)("io")));
-return Call(bk_25, V.Undef, t_107);
+}, 1, "nana", true), Fn((V _arrowThis113, int _argc106, V t_112, V _a109, V _a110, V _a111, V[] _rest107) => {
+MC[] _mc114 = _mc;
+InvokeC(InvokeC(InvokeC(t_112, "to", ref _mc114[6], ((V)(700D)), Lit(ref _sh[8], _ln[8], ((V)(1D)), ((V)(1D))), ((V)("io"))), "to", ref _mc114[7], ((V)(1D)), Lit(ref _sh[7], _ln[7], ((V)((-1D)))), ((V)("l"))), "to", ref _mc114[8], ((V)(500D)), Lit(ref _sh[6], _ln[6], ((V)(0D)), ((V)(0D))), ((V)("io")));
+return Call(bk_25, V.Undef, t_112);
 return default;
-}, 1, "bing", true)).Put("plummy", Fn((V _arrowThis116, int _argc109, V t_115, V _a112, V _a113, V _a114, V[] _rest110) => {
-InvokeC(InvokeC(InvokeC(InvokeC(InvokeC(InvokeC(t_115, "to", ref _ic[15], ((V)(700D)), NewObj(2).Put("stw", ((V)(1D))).Put("lf", ((V)(1D))).V, ((V)("io"))), "to", ref _ic[16], ((V)(1D)), NewObj(1).Put("stw", ((V)((-1D)))).V, ((V)("l"))), "to", ref _ic[17], ((V)(500D)), NewObj(2).Put("stw", ((V)(0D))).Put("lf", ((V)(0D))).V, ((V)("io"))), "to", ref _ic[18], ((V)(300D)), NewObj(1).Put("pol", ((V)(1D))).V, ((V)("io"))), "fx", ref _ic[19], ((V)("spark")), ((V)("head")), ((V)(2D))), "to", ref _ic[20], ((V)(1000D)), NewObj(1).Put("pol", ((V)(0D))).V, ((V)("io")));
-return Call(bk_25, V.Undef, t_115);
+}, 1, "bing", true), Fn((V _arrowThis122, int _argc115, V t_121, V _a118, V _a119, V _a120, V[] _rest116) => {
+MC[] _mc123 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(InvokeC(InvokeC(t_121, "to", ref _mc123[9], ((V)(700D)), Lit(ref _sh[13], _ln[13], ((V)(1D)), ((V)(1D))), ((V)("io"))), "to", ref _mc123[10], ((V)(1D)), Lit(ref _sh[12], _ln[12], ((V)((-1D)))), ((V)("l"))), "to", ref _mc123[11], ((V)(500D)), Lit(ref _sh[11], _ln[11], ((V)(0D)), ((V)(0D))), ((V)("io"))), "to", ref _mc123[12], ((V)(300D)), Lit(ref _sh[10], _ln[10], ((V)(1D))), ((V)("io"))), "fx", ref _mc123[13], ((V)("spark")), ((V)("head")), ((V)(2D))), "to", ref _mc123[14], ((V)(1000D)), Lit(ref _sh[9], _ln[9], ((V)(0D))), ((V)("io")));
+return Call(bk_25, V.Undef, t_121);
 return default;
-}, 1, "plummy", true)).Put("clemmy", Fn((V _arrowThis124, int _argc117, V t_123, V _a120, V _a121, V _a122, V[] _rest118) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_123, "to", ref _ic[21], ((V)(800D)), NewObj(2).Put("stw", ((V)(1D))).Put("lf", ((V)(1D))).V, ((V)("io"))), "to", ref _ic[22], ((V)(1D)), NewObj(1).Put("stw", ((V)((-1D)))).V, ((V)("l"))), "to", ref _ic[23], ((V)(400D)), NewObj(2).Put("stw", ((V)(0D))).Put("lf", ((V)(0D))).V, ((V)("io"))), "fx", ref _ic[24], ((V)("zest")), ((V)("head")), ((V)(3D)));
-return Call(bk_25, V.Undef, t_123);
+}, 1, "plummy", true), Fn((V _arrowThis131, int _argc124, V t_130, V _a127, V _a128, V _a129, V[] _rest125) => {
+MC[] _mc132 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(t_130, "to", ref _mc132[15], ((V)(800D)), Lit(ref _sh[16], _ln[16], ((V)(1D)), ((V)(1D))), ((V)("io"))), "to", ref _mc132[16], ((V)(1D)), Lit(ref _sh[15], _ln[15], ((V)((-1D)))), ((V)("l"))), "to", ref _mc132[17], ((V)(400D)), Lit(ref _sh[14], _ln[14], ((V)(0D)), ((V)(0D))), ((V)("io"))), "fx", ref _mc132[18], ((V)("zest")), ((V)("head")), ((V)(3D)));
+return Call(bk_25, V.Undef, t_130);
 return default;
-}, 1, "clemmy", true)).Put("appy", Fn((V _arrowThis132, int _argc125, V t_131, V _a128, V _a129, V _a130, V[] _rest126) => {
-InvokeC(InvokeC(InvokeC(t_131, "to", ref _ic[25], ((V)(200D)), NewObj(1).Put("lf", ((V)(1D))).V, ((V)("o"))), "to", ref _ic[26], ((V)(300D)), NewObj(1).Put("lf", ((V)(0D))).V, ((V)("io"))), "fx", ref _ic[27], ((V)("spark")), ((V)("head")), ((V)(2D)));
-return Call(bk_25, V.Undef, t_131);
-return default;
-}, 1, "appy", true)).Put("blueby", Fn((V _arrowThis140, int _argc133, V t_139, V _a136, V _a137, V _a138, V[] _rest134) => {
-InvokeC(Invoke(t_139, "osc", ((V)(1200D)), ((V)(2D)), NewObj(2).Put("rl", ((V)(16D))).Put("x", Add((GetC(GetC(t_139, "B", ref _ic[30]), "x", ref _ic[31]) is var _t142 && Truthy(_t142) ? _t142 : ((V)(0D))), ((V)(2D)))).V, NewObj(2).Put("rl", ((V)((-16D)))).Put("x", ((V)((ToNum((GetC(GetC(t_139, "B", ref _ic[32]), "x", ref _ic[33]) is var _t143 && Truthy(_t143) ? _t143 : ((V)(0D)))) - 2D)))).V, ((V)("io"))), "to", ref _ic[34], ((V)(300D)), NewObj(2).Put("rl", ((V)(0D))).Put("x", (GetC(GetC(t_139, "B", ref _ic[28]), "x", ref _ic[29]) is var _t141 && Truthy(_t141) ? _t141 : ((V)(0D)))).V, ((V)("io")));
+}, 1, "clemmy", true), Fn((V _arrowThis140, int _argc133, V t_139, V _a136, V _a137, V _a138, V[] _rest134) => {
+MC[] _mc141 = _mc;
+InvokeC(InvokeC(InvokeC(t_139, "to", ref _mc141[19], ((V)(200D)), Lit(ref _sh[18], _ln[18], ((V)(1D))), ((V)("o"))), "to", ref _mc141[20], ((V)(300D)), Lit(ref _sh[17], _ln[17], ((V)(0D))), ((V)("io"))), "fx", ref _mc141[21], ((V)("spark")), ((V)("head")), ((V)(2D)));
 return Call(bk_25, V.Undef, t_139);
 return default;
-}, 1, "blueby", true)).Put("coco", Fn((V _arrowThis151, int _argc144, V t_150, V _a147, V _a148, V _a149, V[] _rest145) => {
-InvokeC(InvokeC(InvokeC(t_150, "to", ref _ic[35], ((V)(150D)), NewObj(1).Put("fz", ((V)(0.9))).V, ((V)("o"))), "fx", ref _ic[36], ((V)("knock")), ((V)("head")), ((V)(1D))), "to", ref _ic[37], ((V)(500D)), NewObj(1).Put("fz", ((V)(0D))).V, ((V)("io")));
-return Call(bk_25, V.Undef, t_150);
+}, 1, "appy", true), Fn((V _arrowThis149, int _argc142, V t_148, V _a145, V _a146, V _a147, V[] _rest143) => {
+MC[] _mc154 = _mc;
+IC[] _ic150 = _ic;
+InvokeC(Invoke(t_148, "osc", ((V)(1200D)), ((V)(2D)), Lit(ref _sh[20], _ln[20], ((V)(16D)), Add((GetC(GetC(t_148, "B", ref _ic150[8]), "x", ref _ic150[9]) is var _t152 && Truthy(_t152) ? _t152 : ((V)(0D))), ((V)(2D)))), Lit(ref _sh[21], _ln[21], ((V)((-16D))), ((V)((ToNum((GetC(GetC(t_148, "B", ref _ic150[10]), "x", ref _ic150[11]) is var _t153 && Truthy(_t153) ? _t153 : ((V)(0D)))) - 2D)))), ((V)("io"))), "to", ref _mc154[22], ((V)(300D)), Lit(ref _sh[19], _ln[19], ((V)(0D)), (GetC(GetC(t_148, "B", ref _ic150[6]), "x", ref _ic150[7]) is var _t151 && Truthy(_t151) ? _t151 : ((V)(0D)))), ((V)("io")));
+return Call(bk_25, V.Undef, t_148);
 return default;
-}, 1, "coco", true)).Put("perry", Fn((V _arrowThis159, int _argc152, V t_158, V _a155, V _a156, V _a157, V[] _rest153) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_158, "to", ref _ic[46], ((V)(300D)), NewObj(1).Put("tilt", Add((GetC(GetC(t_158, "B", ref _ic[44]), "tilt", ref _ic[45]) is var _t163 && Truthy(_t163) ? _t163 : ((V)(0D))), ((V)(8D)))).V, ((V)("o"))), "to", ref _ic[47], ((V)(300D)), NewObj(1).Put("tilt", ((V)((ToNum((GetC(GetC(t_158, "B", ref _ic[42]), "tilt", ref _ic[43]) is var _t162 && Truthy(_t162) ? _t162 : ((V)(0D)))) - 5D)))).V, ((V)("io"))), "to", ref _ic[48], ((V)(300D)), NewObj(1).Put("tilt", Add((GetC(GetC(t_158, "B", ref _ic[40]), "tilt", ref _ic[41]) is var _t161 && Truthy(_t161) ? _t161 : ((V)(0D))), ((V)(2D)))).V, ((V)("io"))), "to", ref _ic[49], ((V)(300D)), NewObj(1).Put("tilt", (GetC(GetC(t_158, "B", ref _ic[38]), "tilt", ref _ic[39]) is var _t160 && Truthy(_t160) ? _t160 : ((V)(0D)))).V, ((V)("io")));
-return Call(bk_25, V.Undef, t_158);
+}, 1, "blueby", true), Fn((V _arrowThis162, int _argc155, V t_161, V _a158, V _a159, V _a160, V[] _rest156) => {
+MC[] _mc163 = _mc;
+InvokeC(InvokeC(InvokeC(t_161, "to", ref _mc163[23], ((V)(150D)), Lit(ref _sh[23], _ln[23], ((V)(0.9))), ((V)("o"))), "fx", ref _mc163[24], ((V)("knock")), ((V)("head")), ((V)(1D))), "to", ref _mc163[25], ((V)(500D)), Lit(ref _sh[22], _ln[22], ((V)(0D))), ((V)("io")));
+return Call(bk_25, V.Undef, t_161);
 return default;
-}, 1, "perry", true)).Put("grana", Fn((V _arrowThis171, int _argc164, V t_170, V _a167, V _a168, V _a169, V[] _rest165) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_170, "to", ref _ic[50], ((V)(900D)), NewObj(2).Put("stw", ((V)(1D))).Put("crf", ((V)(0.6))).V, ((V)("io"))), "to", ref _ic[51], ((V)(1D)), NewObj(1).Put("stw", ((V)((-1D)))).V, ((V)("l"))), "to", ref _ic[52], ((V)(400D)), NewObj(2).Put("stw", ((V)(0D))).Put("crf", ((V)(0D))).V, ((V)("io"))), "fx", ref _ic[53], ((V)("arils")), ((V)("head")), ((V)(3D)));
+}, 1, "coco", true), Fn((V _arrowThis171, int _argc164, V t_170, V _a167, V _a168, V _a169, V[] _rest165) => {
+MC[] _mc177 = _mc;
+IC[] _ic172 = _ic;
+InvokeC(InvokeC(InvokeC(InvokeC(t_170, "to", ref _mc177[26], ((V)(300D)), Lit(ref _sh[27], _ln[27], Add((GetC(GetC(t_170, "B", ref _ic172[18]), "tilt", ref _ic172[19]) is var _t176 && Truthy(_t176) ? _t176 : ((V)(0D))), ((V)(8D)))), ((V)("o"))), "to", ref _mc177[27], ((V)(300D)), Lit(ref _sh[26], _ln[26], ((V)((ToNum((GetC(GetC(t_170, "B", ref _ic172[16]), "tilt", ref _ic172[17]) is var _t175 && Truthy(_t175) ? _t175 : ((V)(0D)))) - 5D)))), ((V)("io"))), "to", ref _mc177[28], ((V)(300D)), Lit(ref _sh[25], _ln[25], Add((GetC(GetC(t_170, "B", ref _ic172[14]), "tilt", ref _ic172[15]) is var _t174 && Truthy(_t174) ? _t174 : ((V)(0D))), ((V)(2D)))), ((V)("io"))), "to", ref _mc177[29], ((V)(300D)), Lit(ref _sh[24], _ln[24], (GetC(GetC(t_170, "B", ref _ic172[12]), "tilt", ref _ic172[13]) is var _t173 && Truthy(_t173) ? _t173 : ((V)(0D)))), ((V)("io")));
 return Call(bk_25, V.Undef, t_170);
 return default;
-}, 1, "grana", true)).Put("mangie", Fn((V _arrowThis179, int _argc172, V t_178, V _a175, V _a176, V _a177, V[] _rest173) => {
-return Call(sp_24, V.Undef, t_178, NewObj(4).Put("lf", ((V)(1D))).Put("close", ((V)(0.6))).Put("blush", ((V)(0.6))).Put("smile", ((V)(1D))).V, ((V)(1200D)), ((V)(800D)));
-}, 1, "mangie", true)).Put("razzy", Fn((V _arrowThis187, int _argc180, V t_186, V _a183, V _a184, V _a185, V[] _rest181) => {
-InvokeC(InvokeC(InvokeC(t_186, "to", ref _ic[54], ((V)(200D)), NewObj(1).Put("jig", ((V)(1.3))).V, ((V)("o"))), "fx", ref _ic[55], ((V)("spark")), ((V)("head")), ((V)(2D))), "to", ref _ic[56], ((V)(700D)), NewObj(1).Put("jig", ((V)(0D))).V, ((V)("io")));
-return Call(bk_25, V.Undef, t_186);
+}, 1, "perry", true), Fn((V _arrowThis185, int _argc178, V t_184, V _a181, V _a182, V _a183, V[] _rest179) => {
+MC[] _mc186 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(t_184, "to", ref _mc186[30], ((V)(900D)), Lit(ref _sh[30], _ln[30], ((V)(1D)), ((V)(0.6))), ((V)("io"))), "to", ref _mc186[31], ((V)(1D)), Lit(ref _sh[29], _ln[29], ((V)((-1D)))), ((V)("l"))), "to", ref _mc186[32], ((V)(400D)), Lit(ref _sh[28], _ln[28], ((V)(0D)), ((V)(0D))), ((V)("io"))), "fx", ref _mc186[33], ((V)("arils")), ((V)("head")), ((V)(3D)));
+return Call(bk_25, V.Undef, t_184);
 return default;
-}, 1, "razzy", true)).V;
-SLEEPY_30 = NewObj(11).Put("nana", Fn((V _arrowThis195, int _argc188, V t_194, V _a191, V _a192, V _a193, V[] _rest189) => {
-return Call(sp_24, V.Undef, t_194, NewObj(2).Put("cv", ((V)(0.8))).Put("close", ((V)(1D))).V, ((V)(1800D)), ((V)(1600D)));
-}, 1, "nana", true)).Put("bing", Fn((V _arrowThis203, int _argc196, V t_202, V _a199, V _a200, V _a201, V[] _rest197) => {
-return Call(sp_24, V.Undef, t_202, NewObj(2).Put("lf", ((V)(0.4))).Put("close", ((V)(1D))).V, ((V)(1600D)), ((V)(1400D)));
-}, 1, "bing", true)).Put("plummy", Fn((V _arrowThis211, int _argc204, V t_210, V _a207, V _a208, V _a209, V[] _rest205) => {
-return Call(sp_24, V.Undef, t_210, NewObj(2).Put("lf", ((V)(0.4))).Put("close", ((V)(1D))).V, ((V)(1600D)), ((V)(1400D)));
-}, 1, "plummy", true)).Put("clemmy", Fn((V _arrowThis219, int _argc212, V t_218, V _a215, V _a216, V _a217, V[] _rest213) => {
-return Call(sp_24, V.Undef, t_218, NewObj(2).Put("lf", ((V)(0.4))).Put("close", ((V)(0.9))).V, ((V)(1400D)), ((V)(1200D)));
-}, 1, "clemmy", true)).Put("appy", Fn((V _arrowThis227, int _argc220, V t_226, V _a223, V _a224, V _a225, V[] _rest221) => {
-return Call(sp_24, V.Undef, t_226, NewObj(2).Put("lf", ((V)(0.3))).Put("close", ((V)(1D))).V, ((V)(1600D)), ((V)(1400D)));
-}, 1, "appy", true)).Put("blueby", Fn((V _arrowThis235, int _argc228, V t_234, V _a231, V _a232, V _a233, V[] _rest229) => {
-return Call(sp_24, V.Undef, t_234, NewObj(2).Put("rl", ((V)(12D))).Put("close", ((V)(1D))).V, ((V)(1800D)), ((V)(1600D)));
-}, 1, "blueby", true)).Put("coco", Fn((V _arrowThis243, int _argc236, V t_242, V _a239, V _a240, V _a241, V[] _rest237) => {
-return Call(sp_24, V.Undef, t_242, NewObj(2).Put("fz", ((V)(0.3))).Put("close", ((V)(1D))).V, ((V)(1600D)), ((V)(1600D)));
-}, 1, "coco", true)).Put("perry", Fn((V _arrowThis251, int _argc244, V t_250, V _a247, V _a248, V _a249, V[] _rest245) => {
-return Call(sp_24, V.Undef, t_250, NewObj(2).Put("tilt", ((V)(6D))).Put("close", ((V)(1D))).V, ((V)(1800D)), ((V)(1600D)));
-}, 1, "perry", true)).Put("grana", Fn((V _arrowThis259, int _argc252, V t_258, V _a255, V _a256, V _a257, V[] _rest253) => {
-return Call(sp_24, V.Undef, t_258, NewObj(2).Put("crf", ((V)((-0.3)))).Put("close", ((V)(0.9))).V, ((V)(1600D)), ((V)(1400D)));
-}, 1, "grana", true)).Put("mangie", Fn((V _arrowThis267, int _argc260, V t_266, V _a263, V _a264, V _a265, V[] _rest261) => {
-return Call(sp_24, V.Undef, t_266, NewObj(3).Put("lf", ((V)(0.5))).Put("close", ((V)(1D))).Put("blush", ((V)(0.4))).V, ((V)(1600D)), ((V)(1400D)));
-}, 1, "mangie", true)).Put("razzy", Fn((V _arrowThis275, int _argc268, V t_274, V _a271, V _a272, V _a273, V[] _rest269) => {
-return Call(sp_24, V.Undef, t_274, NewObj(2).Put("jig", ((V)(0.3))).Put("close", ((V)(1D))).V, ((V)(1600D)), ((V)(1400D)));
-}, 1, "razzy", true)).V;
-Call(mk_28, V.Undef, ((V)("nana")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "nana", ref _ic[57]), ((V)("swing")), ((V)("hum")))).Put("lf", Arr(((V)("sigh")), GetC(SLEEPY_30, "nana", ref _ic[58]), ((V)("doze")), ((V)("stretch")))).V);
-Call(mk_28, V.Undef, ((V)("bing")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "bing", ref _ic[59]), ((V)("swing")), ((V)("kick")))).Put("lf", Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "bing", ref _ic[60]), ((V)("belly")))).V);
-NOLEG_31 = NewObj(2).Put("perry", ((V)(1D))).Put("coco", ((V)(1D))).V;
-Call(mk_28, V.Undef, ((V)("plummy")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "plummy", ref _ic[61]), ((V)("swing")), ((V)("kick")))).Put("lf", Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "plummy", ref _ic[62]), ((V)("stretch")))).V);
-Call(mk_28, V.Undef, ((V)("clemmy")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "clemmy", ref _ic[63]), ((V)("kick")), ((V)("swing")))).Put("lf", Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "clemmy", ref _ic[64]), ((V)("stretch")))).V);
-Call(mk_28, V.Undef, ((V)("appy")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "appy", ref _ic[65]), ((V)("swing")), ((V)("hum")))).Put("lf", Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "appy", ref _ic[66]), ((V)("stretch")))).V);
-Call(mk_28, V.Undef, ((V)("blueby")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "blueby", ref _ic[67]), ((V)("swing")), ((V)("giggle")))).Put("lf", Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "blueby", ref _ic[68]), ((V)("belly")))).V);
-Call(mk_28, V.Undef, ((V)("coco")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "coco", ref _ic[69]), ((V)("pat")), Fn((V _arrowThis283, int _argc276, V t_282, V _a279, V _a280, V _a281, V[] _rest277) => {
-InvokeC(InvokeC(InvokeC(t_282, "to", ref _ic[76], ((V)(500D)), NewObj(2).Put("rl", ((V)(18D))).Put("x", Add((GetC(GetC(t_282, "B", ref _ic[74]), "x", ref _ic[75]) is var _t286 && Truthy(_t286) ? _t286 : ((V)(0D))), ((V)(2D)))).V, ((V)("io"))), "to", ref _ic[77], ((V)(500D)), NewObj(2).Put("rl", ((V)((-10D)))).Put("x", ((V)((ToNum((GetC(GetC(t_282, "B", ref _ic[72]), "x", ref _ic[73]) is var _t285 && Truthy(_t285) ? _t285 : ((V)(0D)))) - 1D)))).V, ((V)("io"))), "to", ref _ic[78], ((V)(400D)), NewObj(2).Put("rl", ((V)(0D))).Put("x", (GetC(GetC(t_282, "B", ref _ic[70]), "x", ref _ic[71]) is var _t284 && Truthy(_t284) ? _t284 : ((V)(0D)))).V, ((V)("io")));
-return Call(bk_25, V.Undef, t_282);
+}, 1, "grana", true), Fn((V _arrowThis194, int _argc187, V t_193, V _a190, V _a191, V _a192, V[] _rest188) => {
+return Call(sp_24, V.Undef, t_193, Lit(ref _sh[31], _ln[31], ((V)(1D)), ((V)(0.6)), ((V)(0.6)), ((V)(1D))), ((V)(1200D)), ((V)(800D)));
+}, 1, "mangie", true), Fn((V _arrowThis202, int _argc195, V t_201, V _a198, V _a199, V _a200, V[] _rest196) => {
+MC[] _mc203 = _mc;
+InvokeC(InvokeC(InvokeC(t_201, "to", ref _mc203[34], ((V)(200D)), Lit(ref _sh[33], _ln[33], ((V)(1.3))), ((V)("o"))), "fx", ref _mc203[35], ((V)("spark")), ((V)("head")), ((V)(2D))), "to", ref _mc203[36], ((V)(700D)), Lit(ref _sh[32], _ln[32], ((V)(0D))), ((V)("io")));
+return Call(bk_25, V.Undef, t_201);
 return default;
-}, 1, "", true))).Put("lf", Arr(((V)("sigh")), GetC(SLEEPY_30, "coco", ref _ic[79]), ((V)("doze")), ((V)("belly")))).V);
-Call(mk_28, V.Undef, ((V)("perry")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "perry", ref _ic[80]), ((V)("hum")), ((V)("pat")))).Put("lf", Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "perry", ref _ic[81]), ((V)("belly")))).V);
-Call(mk_28, V.Undef, ((V)("grana")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "grana", ref _ic[82]), ((V)("swing")), ((V)("hum")))).Put("lf", Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "grana", ref _ic[83]), ((V)("stretch")))).V);
-Call(mk_28, V.Undef, ((V)("mangie")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "mangie", ref _ic[84]), ((V)("swing")), ((V)("hum")))).Put("lf", Arr(((V)("sigh")), GetC(SLEEPY_30, "mangie", ref _ic[85]), ((V)("doze")), ((V)("stretch")))).V);
-Call(mk_28, V.Undef, ((V)("razzy")), hop_26, NewObj(2).Put("f", Arr(((V)("look")), GetC(SIG_29, "razzy", ref _ic[86]), ((V)("swing")), ((V)("giggle")))).Put("lf", Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "razzy", ref _ic[87]), ((V)("belly")))).V);
-DR_32 = NewObj(11).Put("nana", ((V)("sun"))).Put("bing", ((V)("cherry"))).Put("plummy", ((V)("star"))).Put("clemmy", ((V)("sun"))).Put("appy", ((V)("apple"))).Put("blueby", ((V)("berry"))).Put("coco", ((V)("shell"))).Put("perry", ((V)("leaf"))).Put("grana", ((V)("crown"))).Put("mangie", ((V)("sun"))).Put("razzy", ((V)("star"))).V;
-WK_33 = NewObj(11).Put("nana", NewObj(1).Put("cv", ((V)((-0.8)))).V).Put("bing", NewObj(2).Put("stw", ((V)(0.6))).Put("lf", ((V)(1D))).V).Put("plummy", NewObj(2).Put("lf", ((V)(1D))).Put("stw", ((V)(0.4))).V).Put("clemmy", NewObj(1).Put("lf", ((V)(1D))).V).Put("appy", NewObj(1).Put("lf", ((V)(1D))).V).Put("blueby", NewObj(1).Put("crf", ((V)(0.8))).V).Put("coco", NewObj(1).Put("fz", ((V)(1D))).V).Put("perry", NewObj(1).Put("lf", ((V)(1D))).V).Put("grana", NewObj(1).Put("crf", ((V)(1D))).V).Put("mangie", NewObj(1).Put("lf", ((V)(1D))).V).Put("razzy", NewObj(1).Put("jig", ((V)(1D))).V).V;
-InvokeC(K_8, "forEach", ref _ic[88], Fn((V _arrowThis294, int _argc287, V k_293, V _a290, V _a291, V _a292, V[] _rest288) => {
-return Call(bedBuild_19, V.Undef, k_293, NewObj(3).Put("dr", GetK(DR_32, k_293)).Put("wk", GetK(WK_33, k_293)).Put("s", GetK(SLEEPY_30, k_293)).V);
+}, 1, "razzy", true));
+SLEEPY_30 = Lit(ref _sh[46], _ln[46], Fn((V _arrowThis211, int _argc204, V t_210, V _a207, V _a208, V _a209, V[] _rest205) => {
+return Call(sp_24, V.Undef, t_210, Lit(ref _sh[35], _ln[35], ((V)(0.8)), ((V)(1D))), ((V)(1800D)), ((V)(1600D)));
+}, 1, "nana", true), Fn((V _arrowThis219, int _argc212, V t_218, V _a215, V _a216, V _a217, V[] _rest213) => {
+return Call(sp_24, V.Undef, t_218, Lit(ref _sh[36], _ln[36], ((V)(0.4)), ((V)(1D))), ((V)(1600D)), ((V)(1400D)));
+}, 1, "bing", true), Fn((V _arrowThis227, int _argc220, V t_226, V _a223, V _a224, V _a225, V[] _rest221) => {
+return Call(sp_24, V.Undef, t_226, Lit(ref _sh[37], _ln[37], ((V)(0.4)), ((V)(1D))), ((V)(1600D)), ((V)(1400D)));
+}, 1, "plummy", true), Fn((V _arrowThis235, int _argc228, V t_234, V _a231, V _a232, V _a233, V[] _rest229) => {
+return Call(sp_24, V.Undef, t_234, Lit(ref _sh[38], _ln[38], ((V)(0.4)), ((V)(0.9))), ((V)(1400D)), ((V)(1200D)));
+}, 1, "clemmy", true), Fn((V _arrowThis243, int _argc236, V t_242, V _a239, V _a240, V _a241, V[] _rest237) => {
+return Call(sp_24, V.Undef, t_242, Lit(ref _sh[39], _ln[39], ((V)(0.3)), ((V)(1D))), ((V)(1600D)), ((V)(1400D)));
+}, 1, "appy", true), Fn((V _arrowThis251, int _argc244, V t_250, V _a247, V _a248, V _a249, V[] _rest245) => {
+return Call(sp_24, V.Undef, t_250, Lit(ref _sh[40], _ln[40], ((V)(12D)), ((V)(1D))), ((V)(1800D)), ((V)(1600D)));
+}, 1, "blueby", true), Fn((V _arrowThis259, int _argc252, V t_258, V _a255, V _a256, V _a257, V[] _rest253) => {
+return Call(sp_24, V.Undef, t_258, Lit(ref _sh[41], _ln[41], ((V)(0.3)), ((V)(1D))), ((V)(1600D)), ((V)(1600D)));
+}, 1, "coco", true), Fn((V _arrowThis267, int _argc260, V t_266, V _a263, V _a264, V _a265, V[] _rest261) => {
+return Call(sp_24, V.Undef, t_266, Lit(ref _sh[42], _ln[42], ((V)(6D)), ((V)(1D))), ((V)(1800D)), ((V)(1600D)));
+}, 1, "perry", true), Fn((V _arrowThis275, int _argc268, V t_274, V _a271, V _a272, V _a273, V[] _rest269) => {
+return Call(sp_24, V.Undef, t_274, Lit(ref _sh[43], _ln[43], ((V)((-0.3))), ((V)(0.9))), ((V)(1600D)), ((V)(1400D)));
+}, 1, "grana", true), Fn((V _arrowThis283, int _argc276, V t_282, V _a279, V _a280, V _a281, V[] _rest277) => {
+return Call(sp_24, V.Undef, t_282, Lit(ref _sh[44], _ln[44], ((V)(0.5)), ((V)(1D)), ((V)(0.4))), ((V)(1600D)), ((V)(1400D)));
+}, 1, "mangie", true), Fn((V _arrowThis291, int _argc284, V t_290, V _a287, V _a288, V _a289, V[] _rest285) => {
+return Call(sp_24, V.Undef, t_290, Lit(ref _sh[45], _ln[45], ((V)(0.3)), ((V)(1D))), ((V)(1600D)), ((V)(1400D)));
+}, 1, "razzy", true));
+Call(mk_28, V.Undef, ((V)("nana")), hop_26, Lit(ref _sh[47], _ln[47], Arr(((V)("look")), GetC(SIG_29, "nana", ref _ic292[20]), ((V)("swing")), ((V)("hum"))), Arr(((V)("sigh")), GetC(SLEEPY_30, "nana", ref _ic292[21]), ((V)("doze")), ((V)("stretch")))));
+Call(mk_28, V.Undef, ((V)("bing")), hop_26, Lit(ref _sh[48], _ln[48], Arr(((V)("look")), GetC(SIG_29, "bing", ref _ic292[22]), ((V)("swing")), ((V)("kick"))), Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "bing", ref _ic292[23]), ((V)("belly")))));
+NOLEG_31 = Lit(ref _sh[49], _ln[49], ((V)(1D)), ((V)(1D)));
+Call(mk_28, V.Undef, ((V)("plummy")), hop_26, Lit(ref _sh[50], _ln[50], Arr(((V)("look")), GetC(SIG_29, "plummy", ref _ic292[24]), ((V)("swing")), ((V)("kick"))), Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "plummy", ref _ic292[25]), ((V)("stretch")))));
+Call(mk_28, V.Undef, ((V)("clemmy")), hop_26, Lit(ref _sh[51], _ln[51], Arr(((V)("look")), GetC(SIG_29, "clemmy", ref _ic292[26]), ((V)("kick")), ((V)("swing"))), Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "clemmy", ref _ic292[27]), ((V)("stretch")))));
+Call(mk_28, V.Undef, ((V)("appy")), hop_26, Lit(ref _sh[52], _ln[52], Arr(((V)("look")), GetC(SIG_29, "appy", ref _ic292[28]), ((V)("swing")), ((V)("hum"))), Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "appy", ref _ic292[29]), ((V)("stretch")))));
+Call(mk_28, V.Undef, ((V)("blueby")), hop_26, Lit(ref _sh[53], _ln[53], Arr(((V)("look")), GetC(SIG_29, "blueby", ref _ic292[30]), ((V)("swing")), ((V)("giggle"))), Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "blueby", ref _ic292[31]), ((V)("belly")))));
+Call(mk_28, V.Undef, ((V)("coco")), hop_26, Lit(ref _sh[57], _ln[57], Arr(((V)("look")), GetC(SIG_29, "coco", ref _ic292[32]), ((V)("pat")), Fn((V _arrowThis300, int _argc293, V t_299, V _a296, V _a297, V _a298, V[] _rest294) => {
+MC[] _mc305 = _mc;
+IC[] _ic301 = _ic;
+InvokeC(InvokeC(InvokeC(t_299, "to", ref _mc305[37], ((V)(500D)), Lit(ref _sh[56], _ln[56], ((V)(18D)), Add((GetC(GetC(t_299, "B", ref _ic301[37]), "x", ref _ic301[38]) is var _t304 && Truthy(_t304) ? _t304 : ((V)(0D))), ((V)(2D)))), ((V)("io"))), "to", ref _mc305[38], ((V)(500D)), Lit(ref _sh[55], _ln[55], ((V)((-10D))), ((V)((ToNum((GetC(GetC(t_299, "B", ref _ic301[35]), "x", ref _ic301[36]) is var _t303 && Truthy(_t303) ? _t303 : ((V)(0D)))) - 1D)))), ((V)("io"))), "to", ref _mc305[39], ((V)(400D)), Lit(ref _sh[54], _ln[54], ((V)(0D)), (GetC(GetC(t_299, "B", ref _ic301[33]), "x", ref _ic301[34]) is var _t302 && Truthy(_t302) ? _t302 : ((V)(0D)))), ((V)("io")));
+return Call(bk_25, V.Undef, t_299);
+return default;
+}, 1, "", true)), Arr(((V)("sigh")), GetC(SLEEPY_30, "coco", ref _ic292[39]), ((V)("doze")), ((V)("belly")))));
+Call(mk_28, V.Undef, ((V)("perry")), hop_26, Lit(ref _sh[58], _ln[58], Arr(((V)("look")), GetC(SIG_29, "perry", ref _ic292[40]), ((V)("hum")), ((V)("pat"))), Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "perry", ref _ic292[41]), ((V)("belly")))));
+Call(mk_28, V.Undef, ((V)("grana")), hop_26, Lit(ref _sh[59], _ln[59], Arr(((V)("look")), GetC(SIG_29, "grana", ref _ic292[42]), ((V)("swing")), ((V)("hum"))), Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "grana", ref _ic292[43]), ((V)("stretch")))));
+Call(mk_28, V.Undef, ((V)("mangie")), hop_26, Lit(ref _sh[60], _ln[60], Arr(((V)("look")), GetC(SIG_29, "mangie", ref _ic292[44]), ((V)("swing")), ((V)("hum"))), Arr(((V)("sigh")), GetC(SLEEPY_30, "mangie", ref _ic292[45]), ((V)("doze")), ((V)("stretch")))));
+Call(mk_28, V.Undef, ((V)("razzy")), hop_26, Lit(ref _sh[61], _ln[61], Arr(((V)("look")), GetC(SIG_29, "razzy", ref _ic292[46]), ((V)("swing")), ((V)("giggle"))), Arr(((V)("sigh")), ((V)("doze")), GetC(SLEEPY_30, "razzy", ref _ic292[47]), ((V)("belly")))));
+DR_32 = Lit(ref _sh[62], _ln[62], ((V)("sun")), ((V)("cherry")), ((V)("star")), ((V)("sun")), ((V)("apple")), ((V)("berry")), ((V)("shell")), ((V)("leaf")), ((V)("crown")), ((V)("sun")), ((V)("star")));
+WK_33 = Lit(ref _sh[74], _ln[74], Lit(ref _sh[63], _ln[63], ((V)((-0.8)))), Lit(ref _sh[64], _ln[64], ((V)(0.6)), ((V)(1D))), Lit(ref _sh[65], _ln[65], ((V)(1D)), ((V)(0.4))), Lit(ref _sh[66], _ln[66], ((V)(1D))), Lit(ref _sh[67], _ln[67], ((V)(1D))), Lit(ref _sh[68], _ln[68], ((V)(0.8))), Lit(ref _sh[69], _ln[69], ((V)(1D))), Lit(ref _sh[70], _ln[70], ((V)(1D))), Lit(ref _sh[71], _ln[71], ((V)(1D))), Lit(ref _sh[72], _ln[72], ((V)(1D))), Lit(ref _sh[73], _ln[73], ((V)(1D))));
+InvokeC(K_8, "forEach", ref _mc314[40], Fn((V _arrowThis313, int _argc306, V k_312, V _a309, V _a310, V _a311, V[] _rest307) => {
+return Call(bedBuild_19, V.Undef, k_312, Lit(ref _sh[75], _ln[75], GetK(DR_32, k_312), GetK(WK_33, k_312), GetK(SLEEPY_30, k_312)));
 }, 1, "", true));
-SW_34 = NewObj(11).Put("nana", ((V)("float"))).Put("bing", ((V)("bob"))).Put("plummy", ((V)("bob"))).Put("clemmy", ((V)("bob"))).Put("appy", ((V)("bob"))).Put("blueby", ((V)("bob"))).Put("coco", ((V)("float"))).Put("perry", ((V)("bob"))).Put("grana", ((V)("bob"))).Put("mangie", ((V)("float"))).Put("razzy", ((V)("bob"))).V;
-InvokeC(K_8, "forEach", ref _ic[89], Fn((V _arrowThis302, int _argc295, V k_301, V _a298, V _a299, V _a300, V[] _rest296) => {
-return Call(waterBuild_20, V.Undef, k_301, NewObj(3).Put("sw", GetK(SW_34, k_301)).Put("k", NewObj(3).Put("a", GetK(WK_33, k_301)).Put("b", NewObj(0).V).Put("f", GetK(WK_33, k_301)).V).Put("s", GetK(SIG_29, k_301)).V);
+SW_34 = Lit(ref _sh[76], _ln[76], ((V)("float")), ((V)("bob")), ((V)("bob")), ((V)("bob")), ((V)("bob")), ((V)("bob")), ((V)("float")), ((V)("bob")), ((V)("bob")), ((V)("float")), ((V)("bob")));
+InvokeC(K_8, "forEach", ref _mc314[41], Fn((V _arrowThis322, int _argc315, V k_321, V _a318, V _a319, V _a320, V[] _rest316) => {
+return Call(waterBuild_20, V.Undef, k_321, Lit(ref _sh[78], _ln[78], GetK(SW_34, k_321), Lit(ref _sh[77], _ln[77], GetK(WK_33, k_321), NewObj(0).V, GetK(WK_33, k_321)), GetK(SIG_29, k_321)));
 }, 1, "", true));
-SN_35 = NewObj(11).Put("nana", ((V)("honey"))).Put("bing", ((V)("cherry"))).Put("plummy", ((V)("candy"))).Put("clemmy", ((V)("drop"))).Put("appy", ((V)("apple"))).Put("blueby", ((V)("berry"))).Put("coco", ((V)("cup"))).Put("perry", ((V)("honey"))).Put("grana", ((V)("cake"))).Put("mangie", ((V)("drop"))).Put("razzy", ((V)("candy"))).V;
-CHEER_36 = NewObj(11).Put("nana", NewObj(1).Put("cheer", NewObj(1).Put("cv", ((V)((-0.8)))).V).V).Put("bing", NewObj(1).Put("cheer", NewObj(2).Put("lf", ((V)(1D))).Put("stw", ((V)(0.6))).V).V).Put("plummy", NewObj(2).Put("cheer", NewObj(2).Put("lf", ((V)(1D))).Put("stw", ((V)(0.6))).V).Put("cheerFx", Arr(((V)("pljuice")), ((V)("head")))).V).Put("clemmy", NewObj(2).Put("cheer", NewObj(1).Put("lf", ((V)(1D))).V).Put("cheerFx", Arr(((V)("zest")), ((V)("head")))).V).Put("appy", NewObj(2).Put("cheer", NewObj(1).Put("lf", ((V)(1D))).V).Put("cheerFx", Arr(((V)("spark")), ((V)("head")))).V).Put("blueby", NewObj(1).Put("cheer", NewObj(1).Put("crf", ((V)(1D))).V).V).Put("coco", NewObj(2).Put("cheer", NewObj(1).Put("fz", ((V)(1D))).V).Put("cheerFx", Arr(((V)("knock")), ((V)("head")))).V).Put("perry", NewObj(1).Put("cheer", NewObj(1).Put("lf", ((V)(1D))).V).V).Put("grana", NewObj(2).Put("cheer", NewObj(1).Put("crf", ((V)(1D))).V).Put("cheerFx", Arr(((V)("arils")), ((V)("head")))).V).Put("mangie", NewObj(2).Put("cheer", NewObj(1).Put("lf", ((V)(1D))).V).Put("cheerFx", Arr(((V)("mjuice")), ((V)("head")))).V).Put("razzy", NewObj(2).Put("cheer", NewObj(1).Put("jig", ((V)(1.3))).V).Put("cheerFx", Arr(((V)("spark")), ((V)("head")))).V).V;
-InvokeC(K_8, "forEach", ref _ic[90], Fn((V _arrowThis310, int _argc303, V k_309, V _a306, V _a307, V _a308, V[] _rest304) => {
-return Call(playBuild_21, V.Undef, k_309, Call(o_23, V.Undef, GetK(CHEER_36, k_309), NewObj(3).Put("sn", GetK(SN_35, k_309)).Put("p", GetK(SIG_29, k_309)).Put("sp", NewObj(6).Put("armL", ((V)(42D))).Put("armR", ((V)(42D))).Put("hLy", ((V)((-7D)))).Put("hRy", ((V)((-7D)))).Put("hLx", ((V)(1D))).Put("hRx", ((V)((-1D)))).V).V, (Truthy(GetK(NOLEG_31, k_309)) ? NewObj(1).Put("swingOrd", Arr(((V)("wheee")), ((V)("peek")), ((V)("sig")), ((V)("breeze")), ((V)("onehand")), ((V)("higher")), ((V)("giggle")))).V : NewObj(0).V)));
+SN_35 = Lit(ref _sh[79], _ln[79], ((V)("honey")), ((V)("cherry")), ((V)("candy")), ((V)("drop")), ((V)("apple")), ((V)("berry")), ((V)("cup")), ((V)("honey")), ((V)("cake")), ((V)("drop")), ((V)("candy")));
+CHEER_36 = Lit(ref _sh[102], _ln[102], Lit(ref _sh[81], _ln[81], Lit(ref _sh[80], _ln[80], ((V)((-0.8))))), Lit(ref _sh[83], _ln[83], Lit(ref _sh[82], _ln[82], ((V)(1D)), ((V)(0.6)))), Lit(ref _sh[85], _ln[85], Lit(ref _sh[84], _ln[84], ((V)(1D)), ((V)(0.6))), Arr(((V)("pljuice")), ((V)("head")))), Lit(ref _sh[87], _ln[87], Lit(ref _sh[86], _ln[86], ((V)(1D))), Arr(((V)("zest")), ((V)("head")))), Lit(ref _sh[89], _ln[89], Lit(ref _sh[88], _ln[88], ((V)(1D))), Arr(((V)("spark")), ((V)("head")))), Lit(ref _sh[91], _ln[91], Lit(ref _sh[90], _ln[90], ((V)(1D)))), Lit(ref _sh[93], _ln[93], Lit(ref _sh[92], _ln[92], ((V)(1D))), Arr(((V)("knock")), ((V)("head")))), Lit(ref _sh[95], _ln[95], Lit(ref _sh[94], _ln[94], ((V)(1D)))), Lit(ref _sh[97], _ln[97], Lit(ref _sh[96], _ln[96], ((V)(1D))), Arr(((V)("arils")), ((V)("head")))), Lit(ref _sh[99], _ln[99], Lit(ref _sh[98], _ln[98], ((V)(1D))), Arr(((V)("mjuice")), ((V)("head")))), Lit(ref _sh[101], _ln[101], Lit(ref _sh[100], _ln[100], ((V)(1.3))), Arr(((V)("spark")), ((V)("head")))));
+InvokeC(K_8, "forEach", ref _mc314[42], Fn((V _arrowThis330, int _argc323, V k_329, V _a326, V _a327, V _a328, V[] _rest324) => {
+return Call(playBuild_21, V.Undef, k_329, Call(o_23, V.Undef, GetK(CHEER_36, k_329), Lit(ref _sh[104], _ln[104], GetK(SN_35, k_329), GetK(SIG_29, k_329), Lit(ref _sh[103], _ln[103], ((V)(42D)), ((V)(42D)), ((V)((-7D))), ((V)((-7D))), ((V)(1D)), ((V)((-1D))))), (Truthy(GetK(NOLEG_31, k_329)) ? Lit(ref _sh[105], _ln[105], Arr(((V)("wheee")), ((V)("peek")), ((V)("sig")), ((V)("breeze")), ((V)("onehand")), ((V)("higher")), ((V)("giggle")))) : NewObj(0).V)));
 }, 1, "", true));
-FC_37 = NewObj(11).Put("nana", ((V)("leaf"))).Put("bing", ((V)("cherry"))).Put("plummy", ((V)("star"))).Put("clemmy", ((V)("leaf"))).Put("appy", ((V)("apple"))).Put("blueby", ((V)("pearl"))).Put("coco", ((V)("shell"))).Put("perry", ((V)("leaf"))).Put("grana", ((V)("crown"))).Put("mangie", ((V)("flower"))).Put("razzy", ((V)("star"))).V;
+FC_37 = Lit(ref _sh[106], _ln[106], ((V)("leaf")), ((V)("cherry")), ((V)("star")), ((V)("leaf")), ((V)("apple")), ((V)("pearl")), ((V)("shell")), ((V)("leaf")), ((V)("crown")), ((V)("flower")), ((V)("star")));
 TBC_38 = Arr(((V)("#5fb8e8")), ((V)("#7cc35a")), ((V)("#ff8fa8")), ((V)("#ffcc3a")), ((V)("#b98ae8")), ((V)("#ff8a4a")));
-InvokeC(K_8, "forEach", ref _ic[92], Fn((V _arrowThis319, int _argc311, V k_317, V i_318, V _a315, V _a316, V[] _rest312) => {
-return Call(bBuild_22, V.Undef, k_317, Call(o_23, V.Undef, GetK(CHEER_36, k_317), NewObj(4).Put("fc", GetK(FC_37, k_317)).Put("tk", Call(o_23, V.Undef, GetK(WK_33, k_317))).Put("tb", GetIdx(TBC_38, (ToNum(i_318) % ToNum(GetC(TBC_38, "length", ref _ic[91]))))).Put("sn", GetK(SN_35, k_317)).V));
+InvokeC(K_8, "forEach", ref _mc314[43], Fn((V _arrowThis339, int _argc331, V k_337, V i_338, V _a335, V _a336, V[] _rest332) => {
+return Call(bBuild_22, V.Undef, k_337, Call(o_23, V.Undef, GetK(CHEER_36, k_337), Lit(ref _sh[107], _ln[107], GetK(FC_37, k_337), Call(o_23, V.Undef, GetK(WK_33, k_337)), GetIdx(TBC_38, (ToNum(i_338) % ToNum(GetLen(TBC_38)))), GetK(SN_35, k_337))));
 }, 2, "", true));
-if (Truthy(GetC(H_17, "cBuild", ref _ic[93]))) {
-InvokeC(K_8, "forEach", ref _ic[95], Fn((V _arrowThis327, int _argc320, V k_326, V _a323, V _a324, V _a325, V[] _rest321) => {
-return InvokeC(H_17, "cBuild", ref _ic[94], k_326, NewObj(4).Put("ks", ((V)((Truthy(((SEqS(k_326, "blueby") ? V.True : V.False) is var _t328 && Truthy(_t328) ? _t328 : GetK(NOLEG_31, k_326))) ? "body" : "foot")))).Put("pc", ((V)("#7cc35a"))).Put("hc", ((V)("#7cc35a"))).Put("mc", ((V)("#3b3b4a"))).V);
+if (Truthy(GetC(H_17, "cBuild", ref _ic292[48]))) {
+InvokeC(K_8, "forEach", ref _mc314[45], Fn((V _arrowThis347, int _argc340, V k_346, V _a343, V _a344, V _a345, V[] _rest341) => {
+MC[] _mc349 = _mc;
+return InvokeC(H_17, "cBuild", ref _mc349[44], k_346, Lit(ref _sh[108], _ln[108], ((V)((Truthy(((SEqS(k_346, "blueby") ? V.True : V.False) is var _t348 && Truthy(_t348) ? _t348 : GetK(NOLEG_31, k_346))) ? "body" : "foot"))), ((V)("#7cc35a")), ((V)("#7cc35a")), ((V)("#3b3b4a"))));
 }, 1, "", true));
 }
-Set(G("window"), "HouseWalkRUN", Object_assign((GetC(G("window"), "HouseWalkRUN", ref _ic[96]) is var _t329 && Truthy(_t329) ? _t329 : NewObj(0).V), NewObj(5).Put("plummy", NewObj(1).Put("lf", ((V)(0.6))).V).Put("razzy", NewObj(1).Put("jig", ((V)(0.6))).V).Put("bing", NewObj(1).Put("lf", ((V)(0.6))).V).Put("clemmy", NewObj(1).Put("lf", ((V)(0.6))).V).Put("nana", NewObj(1).Put("cv", ((V)(0.3))).V).V));
+SetC(GV("window", ref _ic292[51]), "HouseWalkRUN", Object_assign((GetC(GV("window", ref _ic292[49]), "HouseWalkRUN", ref _ic292[50]) is var _t350 && Truthy(_t350) ? _t350 : NewObj(0).V), Lit(ref _sh[114], _ln[114], Lit(ref _sh[109], _ln[109], ((V)(0.6))), Lit(ref _sh[110], _ln[110], ((V)(0.6))), Lit(ref _sh[111], _ln[111], ((V)(0.6))), Lit(ref _sh[112], _ln[112], ((V)(0.6))), Lit(ref _sh[113], _ln[113], ((V)(0.3))))), ref _ic292[52]);
 return default;
 }, 1, "", false));
-walks_9 = Fn((V _arrowThis338, int _argc331, V W_337, V _a334, V _a335, V _a336, V[] _rest332) => {
-V d_339 = default;
-d_339 = Fn((V _arrowThis348, int _argc340, V k_346, V P_347, V _a344, V _a345, V[] _rest341) => {
-return InvokeC(W_337, "def", ref _ic[99], k_346, P_347);
+walks_9 = Fn((V _arrowThis361, int _argc354, V W_360, V _a357, V _a358, V _a359, V[] _rest355) => {
+IC[] _ic373 = _ic;
+V d_362 = default;
+d_362 = Fn((V _arrowThis371, int _argc363, V k_369, V P_370, V _a367, V _a368, V[] _rest364) => {
+MC[] _mc372 = _mc;
+return InvokeC(W_360, "def", ref _mc372[47], k_369, P_370);
 }, 2, "", true);
-Call(d_339, V.Undef, ((V)("nana")), NewObj(3).Put("g", ((V)("waddle"))).Put("a", ((V)(0.85))).Put("x", NewObj(1).Put("cv", Arr(((V)(0.35)), ((V)(1D)), ((V)(0D)), ((V)(0D)))).V).V);
-Call(d_339, V.Undef, ((V)("bing")), NewObj(3).Put("g", ((V)("bounce"))).Put("a", ((V)(0.9))).Put("x", NewObj(1).Put("lf", Arr(((V)(0.5)), ((V)(2D)), ((V)(0D)), ((V)(1D)))).V).V);
-Call(d_339, V.Undef, ((V)("plummy")), NewObj(3).Put("g", ((V)("prance"))).Put("a", ((V)(0.85))).Put("x", NewObj(1).Put("lf", Arr(((V)(0.5)), ((V)(2D)), ((V)(0D)), ((V)(1D)))).V).V);
-Call(d_339, V.Undef, ((V)("clemmy")), NewObj(3).Put("g", ((V)("bounce"))).Put("a", ((V)(0.95))).Put("x", NewObj(1).Put("lf", Arr(((V)(0.4)), ((V)(2D)), ((V)(0D)), ((V)(1D)))).V).V);
-Call(d_339, V.Undef, ((V)("appy")), NewObj(3).Put("g", ((V)("shuffle"))).Put("a", ((V)(0.85))).Put("x", NewObj(1).Put("lf", Arr(((V)(0.3)), ((V)(1D)), ((V)(0D)), ((V)(0D)))).V).V);
-Call(d_339, V.Undef, ((V)("blueby")), NewObj(2).Put("g", ((V)("eggroll"))).Put("a", ((V)(0.8))).V);
-Call(d_339, V.Undef, ((V)("coco")), NewObj(2).Put("g", ((V)("eggroll"))).Put("a", ((V)(0.8))).V);
-Call(d_339, V.Undef, ((V)("perry")), NewObj(3).Put("g", ((V)("roll"))).Put("a", ((V)(0.9))).Put("x", NewObj(1).Put("lf", Arr(((V)(0.3)), ((V)(1D)), ((V)(0D)), ((V)(0D)))).V).V);
-Call(d_339, V.Undef, ((V)("grana")), NewObj(2).Put("g", ((V)("prance"))).Put("a", ((V)(0.75))).V);
-Call(d_339, V.Undef, ((V)("mangie")), NewObj(3).Put("g", ((V)("prance"))).Put("a", ((V)(0.9))).Put("x", NewObj(1).Put("lf", Arr(((V)(0.4)), ((V)(1D)), ((V)(0D)), ((V)(0D)))).V).V);
-Call(d_339, V.Undef, ((V)("razzy")), NewObj(3).Put("g", ((V)("bounce"))).Put("a", ((V)(0.9))).Put("x", NewObj(1).Put("jig", Arr(((V)(0.6)), ((V)(2D)), ((V)(0D)), ((V)(1D)))).V).V);
-Set(GetC(W_337, "G", ref _ic[102]), "eggroll", (GetC(GetC(W_337, "G", ref _ic[100]), "eggroll", ref _ic[101]) is var _t359 && Truthy(_t359) ? _t359 : NewObj(3).Put("r", ((V)(0.9))).Put("dl", ((V)(0D))).Put("f", Fn((V _self349, int _argc350, V p_356, V A_357, V o_358, V _a355, V[] _rest351) => {
-if (_self349.IsNullish) _self349 = GlobalV;
-Set(o_358, "armL", ((V)((24D + ((7D * ToNum(A_357)) * FdLibm.Sin(ToNum(p_356)))))));
-Set(o_358, "armR", ((V)((24D - ((7D * ToNum(A_357)) * FdLibm.Sin(ToNum(p_356)))))));
-Set(o_358, "sq", ((V)(((0.02 * ToNum(A_357)) * FdLibm.Sin((2D * ToNum(p_356)))))));
+Call(d_362, V.Undef, ((V)("nana")), Lit(ref _sh[116], _ln[116], ((V)("waddle")), ((V)(0.85)), Lit(ref _sh[115], _ln[115], Arr(((V)(0.35)), ((V)(1D)), ((V)(0D)), ((V)(0D))))));
+Call(d_362, V.Undef, ((V)("bing")), Lit(ref _sh[118], _ln[118], ((V)("bounce")), ((V)(0.9)), Lit(ref _sh[117], _ln[117], Arr(((V)(0.5)), ((V)(2D)), ((V)(0D)), ((V)(1D))))));
+Call(d_362, V.Undef, ((V)("plummy")), Lit(ref _sh[120], _ln[120], ((V)("prance")), ((V)(0.85)), Lit(ref _sh[119], _ln[119], Arr(((V)(0.5)), ((V)(2D)), ((V)(0D)), ((V)(1D))))));
+Call(d_362, V.Undef, ((V)("clemmy")), Lit(ref _sh[122], _ln[122], ((V)("bounce")), ((V)(0.95)), Lit(ref _sh[121], _ln[121], Arr(((V)(0.4)), ((V)(2D)), ((V)(0D)), ((V)(1D))))));
+Call(d_362, V.Undef, ((V)("appy")), Lit(ref _sh[124], _ln[124], ((V)("shuffle")), ((V)(0.85)), Lit(ref _sh[123], _ln[123], Arr(((V)(0.3)), ((V)(1D)), ((V)(0D)), ((V)(0D))))));
+Call(d_362, V.Undef, ((V)("blueby")), Lit(ref _sh[125], _ln[125], ((V)("eggroll")), ((V)(0.8))));
+Call(d_362, V.Undef, ((V)("coco")), Lit(ref _sh[126], _ln[126], ((V)("eggroll")), ((V)(0.8))));
+Call(d_362, V.Undef, ((V)("perry")), Lit(ref _sh[128], _ln[128], ((V)("roll")), ((V)(0.9)), Lit(ref _sh[127], _ln[127], Arr(((V)(0.3)), ((V)(1D)), ((V)(0D)), ((V)(0D))))));
+Call(d_362, V.Undef, ((V)("grana")), Lit(ref _sh[129], _ln[129], ((V)("prance")), ((V)(0.75))));
+Call(d_362, V.Undef, ((V)("mangie")), Lit(ref _sh[131], _ln[131], ((V)("prance")), ((V)(0.9)), Lit(ref _sh[130], _ln[130], Arr(((V)(0.4)), ((V)(1D)), ((V)(0D)), ((V)(0D))))));
+Call(d_362, V.Undef, ((V)("razzy")), Lit(ref _sh[133], _ln[133], ((V)("bounce")), ((V)(0.9)), Lit(ref _sh[132], _ln[132], Arr(((V)(0.6)), ((V)(2D)), ((V)(0D)), ((V)(1D))))));
+SetC(GetC(W_360, "G", ref _ic373[62]), "eggroll", (GetC(GetC(W_360, "G", ref _ic373[57]), "eggroll", ref _ic373[58]) is var _t385 && Truthy(_t385) ? _t385 : NewObj(3).Put("r", ((V)(0.9))).Put("dl", ((V)(0D))).Put("f", Fn((V _self374, int _argc375, V p_381, V A_382, V o_383, V _a380, V[] _rest376) => {
+IC[] _ic384 = _ic;
+if (_self374.IsNullish) _self374 = GlobalV;
+SetC(o_383, "armL", ((V)((24D + ((7D * ToNum(A_382)) * FdLibm.Sin(ToNum(p_381)))))), ref _ic384[59]);
+SetC(o_383, "armR", ((V)((24D - ((7D * ToNum(A_382)) * FdLibm.Sin(ToNum(p_381)))))), ref _ic384[60]);
+SetC(o_383, "sq", ((V)(((0.02 * ToNum(A_382)) * FdLibm.Sin((2D * ToNum(p_381)))))), ref _ic384[61]);
 return default;
-}, 3, "f", false)).V));
-if (!(Truthy(GetC(W_337, "__frRoll", ref _ic[103])))) {
-V st0_360 = default;
-Set(W_337, "__frRoll", ((V)(1D)));
-st0_360 = GetC(W_337, "step", ref _ic[104]);
-Set(W_337, "step", Fn((V _self361, int _argc362, V key_368, V st_369, V E_370, V w_371, V[] _rest363) => {
-V r_376 = default;
-double dir_377 = 0;
-V mv_378 = default;
-V dt_372 = default;
-V spd_373 = default;
-V spin_374 = default;
-if (_self361.IsNullish) _self361 = GlobalV;
-dt_372 = (_argc362 > 4 ? _rest363[0] : V.Undef);
-spd_373 = (_argc362 > 5 ? _rest363[1] : V.Undef);
-spin_374 = (_argc362 > 6 ? _rest363[2] : V.Undef);
-V _arguments375 = Arguments(_argc362, key_368, st_369, E_370, w_371, _rest363);
-r_376 = InvokeC(st0_360, "apply", ref _ic[105], _self361, _arguments375);
-if ((!SEqS(key_368, "blueby") && !SEqS(key_368, "coco"))) {
-return r_376;
+}, 3, "f", false)).V), ref _ic373[63]);
+if (!(Truthy(GetC(W_360, "__frRoll", ref _ic373[64])))) {
+V st0_386 = default;
+SetC(W_360, "__frRoll", ((V)(1D)), ref _ic373[65]);
+st0_386 = GetC(W_360, "step", ref _ic373[66]);
+SetC(W_360, "step", Fn((V _self387, int _argc388, V key_394, V st_395, V E_396, V w_397, V[] _rest389) => {
+MC[] _mc405 = _mc;
+IC[] _ic408 = _ic;
+V r_402 = default;
+double dir_403 = 0;
+V mv_404 = default;
+V dt_398 = default;
+V spd_399 = default;
+V spin_400 = default;
+if (_self387.IsNullish) _self387 = GlobalV;
+dt_398 = (_argc388 > 4 ? _rest389[0] : V.Undef);
+spd_399 = (_argc388 > 5 ? _rest389[1] : V.Undef);
+spin_400 = (_argc388 > 6 ? _rest389[2] : V.Undef);
+V _arguments401 = Arguments(_argc388, key_394, st_395, E_396, w_397, _rest389);
+r_402 = InvokeC(st0_386, "apply", ref _mc405[48], _self387, _arguments401);
+if ((!SEqS(key_394, "blueby") && !SEqS(key_394, "coco"))) {
+return r_402;
 }
-dir_377 = FdLibm.Sin(((ToNum((spin_374 is var _t379 && Truthy(_t379) ? _t379 : ((V)(0D)))) * System.Math.PI) / 180D));
-mv_378 = ((GtN((spd_373 is var _t380 && Truthy(_t380) ? _t380 : ((V)(0D))), 0D) && GtN(w_371, 0.3)) ? V.True : V.False);
-Set(st_369, "ra", (GetC(st_369, "ra", ref _ic[106]) is var _t381 && Truthy(_t381) ? _t381 : ((V)(0D))));
-Set(st_369, "rv", (GetC(st_369, "rv", ref _ic[107]) is var _t382 && Truthy(_t382) ? _t382 : ((V)(0D))));
-if (Truthy(mv_378)) {
-double tv_383 = 0;
-tv_383 = (((300D * ToNum(spd_373)) * (Truthy(GetC(st_369, "run", ref _ic[108])) ? 1.6 : 1D)) * ((System.Math.Abs(dir_377) < 0.3) ? ((dir_377 < 0D) ? (-0.3) : 0.3) : dir_377));
-OpSet(st_369, "rv", 0, ((V)(((tv_383 - ToNum(GetC(st_369, "rv", ref _ic[109]))) * Min(1D, (ToNum(dt_372) * 6D))))));
-OpSet(st_369, "ra", 0, ((V)((ToNum(GetC(st_369, "rv", ref _ic[110])) * ToNum(dt_372)))));
+dir_403 = FdLibm.Sin(((ToNum((spin_400 is var _t406 && Truthy(_t406) ? _t406 : ((V)(0D)))) * System.Math.PI) / 180D));
+mv_404 = ((GtN((spd_399 is var _t407 && Truthy(_t407) ? _t407 : ((V)(0D))), 0D) && GtN(w_397, 0.3)) ? V.True : V.False);
+SetC(st_395, "ra", (GetC(st_395, "ra", ref _ic408[67]) is var _t409 && Truthy(_t409) ? _t409 : ((V)(0D))), ref _ic408[68]);
+SetC(st_395, "rv", (GetC(st_395, "rv", ref _ic408[69]) is var _t410 && Truthy(_t410) ? _t410 : ((V)(0D))), ref _ic408[70]);
+if (Truthy(mv_404)) {
+double tv_411 = 0;
+tv_411 = (((300D * ToNum(spd_399)) * (Truthy(GetC(st_395, "run", ref _ic408[71])) ? 1.6 : 1D)) * ((System.Math.Abs(dir_403) < 0.3) ? ((dir_403 < 0D) ? (-0.3) : 0.3) : dir_403));
+OpSetC(st_395, "rv", 0, ((V)(((tv_411 - ToNum(GetC(st_395, "rv", ref _ic408[72]))) * Min(1D, (ToNum(dt_398) * 6D))))), ref _ic408[73]);
+OpSetC(st_395, "ra", 0, ((V)((ToNum(GetC(st_395, "rv", ref _ic408[74])) * ToNum(dt_398)))), ref _ic408[75]);
 } else {
-double tg_384 = 0;
-tg_384 = (Round((ToNum(GetC(st_369, "ra", ref _ic[111])) / 360D)) * 360D);
-OpSet(st_369, "rv", 0, ((V)(((((tg_384 - ToNum(GetC(st_369, "ra", ref _ic[112]))) * 60D) - (ToNum(GetC(st_369, "rv", ref _ic[113])) * 7D)) * Min(ToNum(dt_372), 0.05)))));
-OpSet(st_369, "ra", 0, ((V)((ToNum(GetC(st_369, "rv", ref _ic[114])) * Min(ToNum(dt_372), 0.05)))));
-if (((System.Math.Abs((tg_384 - ToNum(GetC(st_369, "ra", ref _ic[115])))) < 0.3) && (System.Math.Abs(ToNum(GetC(st_369, "rv", ref _ic[116]))) < 2D))) {
-Set(st_369, "ra", ((V)(0D)));
-Set(st_369, "rv", ((V)(0D)));
+double tg_412 = 0;
+tg_412 = (Round((ToNum(GetC(st_395, "ra", ref _ic408[76])) / 360D)) * 360D);
+OpSetC(st_395, "rv", 0, ((V)(((((tg_412 - ToNum(GetC(st_395, "ra", ref _ic408[77]))) * 60D) - (ToNum(GetC(st_395, "rv", ref _ic408[78])) * 7D)) * Min(ToNum(dt_398), 0.05)))), ref _ic408[79]);
+OpSetC(st_395, "ra", 0, ((V)((ToNum(GetC(st_395, "rv", ref _ic408[80])) * Min(ToNum(dt_398), 0.05)))), ref _ic408[81]);
+if (((System.Math.Abs((tg_412 - ToNum(GetC(st_395, "ra", ref _ic408[82])))) < 0.3) && (System.Math.Abs(ToNum(GetC(st_395, "rv", ref _ic408[83]))) < 2D))) {
+SetC(st_395, "ra", ((V)(0D)), ref _ic408[84]);
+SetC(st_395, "rv", ((V)(0D)), ref _ic408[85]);
 }
 }
-Set(E_370, "rl", ((V)((ToNum(Add((GetC(E_370, "rl", ref _ic[117]) is var _t385 && Truthy(_t385) ? _t385 : ((V)(0D))), ((V)((((ToNum(GetC(st_369, "ra", ref _ic[118])) % 360D) + 540D) % 360D))))) - 180D))));
-return r_376;
+SetC(E_396, "rl", ((V)((ToNum(Add((GetC(E_396, "rl", ref _ic408[86]) is var _t413 && Truthy(_t413) ? _t413 : ((V)(0D))), ((V)((((ToNum(GetC(st_395, "ra", ref _ic408[87])) % 360D) + 540D) % 360D))))) - 180D))), ref _ic408[88]);
+return r_402;
 return default;
-}, 7, "", false));
+}, 7, "", false), ref _ic373[89]);
 }
 return default;
 }, 1, "", true);
-if (Truthy(GetC(G("window"), "HouseWalk", ref _ic[119]))) {
-Call(walks_9, V.Undef, GetC(G("window"), "HouseWalk", ref _ic[120]));
+if (Truthy(GetC(GV("window", ref _ic351[90]), "HouseWalk", ref _ic351[91]))) {
+Call(walks_9, V.Undef, GetC(GV("window", ref _ic351[92]), "HouseWalk", ref _ic351[93]));
 } else {
-InvokeC(Set(G("window"), "HouseWalkC", (GetC(G("window"), "HouseWalkC", ref _ic[121]) is var _t386 && Truthy(_t386) ? _t386 : Arr())), "push", ref _ic[122], walks_9);
+PushC(SetC(GV("window", ref _ic351[96]), "HouseWalkC", (GetC(GV("window", ref _ic351[94]), "HouseWalkC", ref _ic351[95]) is var _t414 && Truthy(_t414) ? _t414 : Arr()), ref _ic351[97]), ref _mc353[49], walks_9);
 }
-InvokeC(Set(G("window"), "HouseIdleC", (GetC(G("window"), "HouseIdleC", ref _ic[167]) is var _t534 && Truthy(_t534) ? _t534 : Arr())), "push", ref _ic[168], Fn((V _self387, int _argc388, V W_394, V _a391, V _a392, V _a393, V[] _rest389) => {
-V sp_395 = default;
-V d_396 = default;
-if (_self387.IsNullish) _self387 = GlobalV;
-sp_395 = GetC(W_394, "sp", ref _ic[123]);
-d_396 = Fn((V _arrowThis405, int _argc397, V k_403, V L_404, V _a401, V _a402, V[] _rest398) => {
-return InvokeC(W_394, "build", ref _ic[124], k_403, L_404);
+PushC(SetC(GV("window", ref _ic351[101]), "HouseIdleC", (GetC(GV("window", ref _ic351[99]), "HouseIdleC", ref _ic351[100]) is var _t578 && Truthy(_t578) ? _t578 : Arr()), ref _ic351[102]), ref _mc353[93], Fn((V _self415, int _argc416, V W_422, V _a419, V _a420, V _a421, V[] _rest417) => {
+IC[] _ic425 = _ic;
+V sp_423 = default;
+V d_424 = default;
+if (_self415.IsNullish) _self415 = GlobalV;
+sp_423 = GetC(W_422, "sp", ref _ic425[98]);
+d_424 = Fn((V _arrowThis434, int _argc426, V k_432, V L_433, V _a430, V _a431, V[] _rest427) => {
+MC[] _mc435 = _mc;
+return InvokeC(W_422, "build", ref _mc435[50], k_432, L_433);
 }, 2, "", true);
-Call(d_396, V.Undef, ((V)("nana")), Arr(Fn((V _arrowThis413, int _argc406, V t_412, V _a409, V _a410, V _a411, V[] _rest407) => {
-InvokeC(Invoke(t_412, "osc", ((V)(1400D)), ((V)(3D)), NewObj(2).Put("cv", ((V)(0.6))).Put("x", ((V)(1D))).V, NewObj(2).Put("cv", ((V)((-0.4)))).Put("x", ((V)((-1D)))).V, ((V)("io"))), "to", ref _ic[125], ((V)(300D)), NewObj(2).Put("cv", ((V)(0D))).Put("x", ((V)(0D))).V, ((V)("io")));
+Call(d_424, V.Undef, ((V)("nana")), Arr(Fn((V _arrowThis443, int _argc436, V t_442, V _a439, V _a440, V _a441, V[] _rest437) => {
+MC[] _mc444 = _mc;
+InvokeC(Invoke(t_442, "osc", ((V)(1400D)), ((V)(3D)), Lit(ref _sh[135], _ln[135], ((V)(0.6)), ((V)(1D))), Lit(ref _sh[136], _ln[136], ((V)((-0.4))), ((V)((-1D)))), ((V)("io"))), "to", ref _mc444[51], ((V)(300D)), Lit(ref _sh[134], _ln[134], ((V)(0D)), ((V)(0D))), ((V)("io")));
 return default;
-}, 1, "", true), Fn((V _arrowThis421, int _argc414, V t_420, V _a417, V _a418, V _a419, V[] _rest415) => {
-return Call(sp_395, V.Undef, t_420, NewObj(4).Put("cv", ((V)((-0.9)))).Put("lift", ((V)(2D))).Put("armL", ((V)(150D))).Put("armR", ((V)(150D))).V, ((V)(1400D)), ((V)(500D)));
+}, 1, "", true), Fn((V _arrowThis452, int _argc445, V t_451, V _a448, V _a449, V _a450, V[] _rest446) => {
+return Call(sp_423, V.Undef, t_451, Lit(ref _sh[137], _ln[137], ((V)((-0.9))), ((V)(2D)), ((V)(150D)), ((V)(150D))), ((V)(1400D)), ((V)(500D)));
 }, 1, "", true), ((V)("hum"))));
-Call(d_396, V.Undef, ((V)("bing")), Arr(Fn((V _arrowThis429, int _argc422, V t_428, V _a425, V _a426, V _a427, V[] _rest423) => {
-InvokeC(InvokeC(InvokeC(t_428, "to", ref _ic[126], ((V)(700D)), NewObj(2).Put("stw", ((V)(1D))).Put("lf", ((V)(1D))).V, ((V)("io"))), "to", ref _ic[127], ((V)(1D)), NewObj(1).Put("stw", ((V)((-1D)))).V, ((V)("l"))), "to", ref _ic[128], ((V)(500D)), NewObj(2).Put("stw", ((V)(0D))).Put("lf", ((V)(0D))).V, ((V)("io")));
+Call(d_424, V.Undef, ((V)("bing")), Arr(Fn((V _arrowThis460, int _argc453, V t_459, V _a456, V _a457, V _a458, V[] _rest454) => {
+MC[] _mc461 = _mc;
+InvokeC(InvokeC(InvokeC(t_459, "to", ref _mc461[52], ((V)(700D)), Lit(ref _sh[140], _ln[140], ((V)(1D)), ((V)(1D))), ((V)("io"))), "to", ref _mc461[53], ((V)(1D)), Lit(ref _sh[139], _ln[139], ((V)((-1D)))), ((V)("l"))), "to", ref _mc461[54], ((V)(500D)), Lit(ref _sh[138], _ln[138], ((V)(0D)), ((V)(0D))), ((V)("io")));
 return default;
 }, 1, "", true), ((V)("bounce")), ((V)("giggle"))));
-Call(d_396, V.Undef, ((V)("plummy")), Arr(Fn((V _arrowThis437, int _argc430, V t_436, V _a433, V _a434, V _a435, V[] _rest431) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_436, "to", ref _ic[129], ((V)(260D)), NewObj(4).Put("lift", ((V)(1.5))).Put("sq", ((V)((-0.04)))).Put("armL", ((V)(150D))).Put("armR", ((V)(150D))).V, ((V)("io"))), "to", ref _ic[130], ((V)(800D)), NewObj(2).Put("spin", ((V)(360D))).Put("lf", ((V)(1D))).V, ((V)("io"))), "to", ref _ic[131], ((V)(1D)), NewObj(1).Put("spin", ((V)(0D))).V, ((V)("l"))), "to", ref _ic[132], ((V)(260D)), NewObj(5).Put("lift", ((V)(0D))).Put("sq", ((V)(0D))).Put("armL", ((V)(0D))).Put("armR", ((V)(0D))).Put("lf", ((V)(0D))).V, ((V)("io")));
+Call(d_424, V.Undef, ((V)("plummy")), Arr(Fn((V _arrowThis469, int _argc462, V t_468, V _a465, V _a466, V _a467, V[] _rest463) => {
+MC[] _mc470 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(t_468, "to", ref _mc470[55], ((V)(260D)), Lit(ref _sh[144], _ln[144], ((V)(1.5)), ((V)((-0.04))), ((V)(150D)), ((V)(150D))), ((V)("io"))), "to", ref _mc470[56], ((V)(800D)), Lit(ref _sh[143], _ln[143], ((V)(360D)), ((V)(1D))), ((V)("io"))), "to", ref _mc470[57], ((V)(1D)), Lit(ref _sh[142], _ln[142], ((V)(0D))), ((V)("l"))), "to", ref _mc470[58], ((V)(260D)), Lit(ref _sh[141], _ln[141], ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D))), ((V)("io")));
 return default;
-}, 1, "", true), Fn((V _arrowThis445, int _argc438, V t_444, V _a441, V _a442, V _a443, V[] _rest439) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_444, "to", ref _ic[133], ((V)(320D)), NewObj(1).Put("pol", ((V)(1D))).V, ((V)("io"))), "fx", ref _ic[134], ((V)("spark")), ((V)("head")), ((V)(2D))), "wait", ref _ic[135], ((V)(400D))), "to", ref _ic[136], ((V)(1200D)), NewObj(1).Put("pol", ((V)(0D))).V, ((V)("io")));
+}, 1, "", true), Fn((V _arrowThis478, int _argc471, V t_477, V _a474, V _a475, V _a476, V[] _rest472) => {
+MC[] _mc479 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(t_477, "to", ref _mc479[59], ((V)(320D)), Lit(ref _sh[146], _ln[146], ((V)(1D))), ((V)("io"))), "fx", ref _mc479[60], ((V)("spark")), ((V)("head")), ((V)(2D))), "wait", ref _mc479[61], ((V)(400D))), "to", ref _mc479[62], ((V)(1200D)), Lit(ref _sh[145], _ln[145], ((V)(0D))), ((V)("io")));
 return default;
 }, 1, "", true), ((V)("curtsy"))));
-Call(d_396, V.Undef, ((V)("clemmy")), Arr(Fn((V _arrowThis453, int _argc446, V t_452, V _a449, V _a450, V _a451, V[] _rest447) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_452, "to", ref _ic[137], ((V)(800D)), NewObj(2).Put("stw", ((V)(1D))).Put("lf", ((V)(1D))).V, ((V)("io"))), "to", ref _ic[138], ((V)(1D)), NewObj(1).Put("stw", ((V)((-1D)))).V, ((V)("l"))), "to", ref _ic[139], ((V)(400D)), NewObj(2).Put("stw", ((V)(0D))).Put("lf", ((V)(0D))).V, ((V)("io"))), "fx", ref _ic[140], ((V)("zest")), ((V)("head")), ((V)(3D)));
+Call(d_424, V.Undef, ((V)("clemmy")), Arr(Fn((V _arrowThis487, int _argc480, V t_486, V _a483, V _a484, V _a485, V[] _rest481) => {
+MC[] _mc488 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(t_486, "to", ref _mc488[63], ((V)(800D)), Lit(ref _sh[149], _ln[149], ((V)(1D)), ((V)(1D))), ((V)("io"))), "to", ref _mc488[64], ((V)(1D)), Lit(ref _sh[148], _ln[148], ((V)((-1D)))), ((V)("l"))), "to", ref _mc488[65], ((V)(400D)), Lit(ref _sh[147], _ln[147], ((V)(0D)), ((V)(0D))), ((V)("io"))), "fx", ref _mc488[66], ((V)("zest")), ((V)("head")), ((V)(3D)));
 return default;
 }, 1, "", true), Arr(((V)("twirl")), ((V)(1D))), ((V)("bounce"))));
-Call(d_396, V.Undef, ((V)("appy")), Arr(Fn((V _arrowThis461, int _argc454, V t_460, V _a457, V _a458, V _a459, V[] _rest455) => {
-InvokeC(InvokeC(InvokeC(t_460, "to", ref _ic[141], ((V)(200D)), NewObj(1).Put("lf", ((V)(1D))).V, ((V)("o"))), "to", ref _ic[142], ((V)(300D)), NewObj(1).Put("lf", ((V)(0D))).V, ((V)("io"))), "fx", ref _ic[143], ((V)("spark")), ((V)("head")), ((V)(2D)));
+Call(d_424, V.Undef, ((V)("appy")), Arr(Fn((V _arrowThis496, int _argc489, V t_495, V _a492, V _a493, V _a494, V[] _rest490) => {
+MC[] _mc497 = _mc;
+InvokeC(InvokeC(InvokeC(t_495, "to", ref _mc497[67], ((V)(200D)), Lit(ref _sh[151], _ln[151], ((V)(1D))), ((V)("o"))), "to", ref _mc497[68], ((V)(300D)), Lit(ref _sh[150], _ln[150], ((V)(0D))), ((V)("io"))), "fx", ref _mc497[69], ((V)("spark")), ((V)("head")), ((V)(2D)));
 return default;
 }, 1, "", true), ((V)("clap")), ((V)("hum"))));
-Call(d_396, V.Undef, ((V)("blueby")), Arr(Fn((V _arrowThis469, int _argc462, V t_468, V _a465, V _a466, V _a467, V[] _rest463) => {
-InvokeC(Invoke(t_468, "osc", ((V)(1400D)), ((V)(3D)), NewObj(2).Put("rl", ((V)(16D))).Put("x", ((V)(3D))).V, NewObj(2).Put("rl", ((V)((-16D)))).Put("x", ((V)((-3D)))).V, ((V)("io"))), "to", ref _ic[144], ((V)(300D)), NewObj(2).Put("rl", ((V)(0D))).Put("x", ((V)(0D))).V, ((V)("io")));
+Call(d_424, V.Undef, ((V)("blueby")), Arr(Fn((V _arrowThis505, int _argc498, V t_504, V _a501, V _a502, V _a503, V[] _rest499) => {
+MC[] _mc506 = _mc;
+InvokeC(Invoke(t_504, "osc", ((V)(1400D)), ((V)(3D)), Lit(ref _sh[153], _ln[153], ((V)(16D)), ((V)(3D))), Lit(ref _sh[154], _ln[154], ((V)((-16D))), ((V)((-3D)))), ((V)("io"))), "to", ref _mc506[70], ((V)(300D)), Lit(ref _sh[152], _ln[152], ((V)(0D)), ((V)(0D))), ((V)("io")));
 return default;
-}, 1, "", true), Fn((V _arrowThis477, int _argc470, V t_476, V _a473, V _a474, V _a475, V[] _rest471) => {
-InvokeC(InvokeC(InvokeC(t_476, "to", ref _ic[145], ((V)(600D)), NewObj(2).Put("stw", ((V)(1D))).Put("crf", ((V)(0.6))).V, ((V)("io"))), "to", ref _ic[146], ((V)(1D)), NewObj(1).Put("stw", ((V)((-1D)))).V, ((V)("l"))), "to", ref _ic[147], ((V)(400D)), NewObj(2).Put("stw", ((V)(0D))).Put("crf", ((V)(0D))).V, ((V)("io")));
+}, 1, "", true), Fn((V _arrowThis514, int _argc507, V t_513, V _a510, V _a511, V _a512, V[] _rest508) => {
+MC[] _mc515 = _mc;
+InvokeC(InvokeC(InvokeC(t_513, "to", ref _mc515[71], ((V)(600D)), Lit(ref _sh[157], _ln[157], ((V)(1D)), ((V)(0.6))), ((V)("io"))), "to", ref _mc515[72], ((V)(1D)), Lit(ref _sh[156], _ln[156], ((V)((-1D)))), ((V)("l"))), "to", ref _mc515[73], ((V)(400D)), Lit(ref _sh[155], _ln[155], ((V)(0D)), ((V)(0D))), ((V)("io")));
 return default;
 }, 1, "", true), ((V)("curtsy"))));
-Call(d_396, V.Undef, ((V)("coco")), Arr(Fn((V _arrowThis485, int _argc478, V t_484, V _a481, V _a482, V _a483, V[] _rest479) => {
-InvokeC(InvokeC(InvokeC(t_484, "to", ref _ic[148], ((V)(150D)), NewObj(1).Put("fz", ((V)(0.9))).V, ((V)("o"))), "fx", ref _ic[149], ((V)("knock")), ((V)("head")), ((V)(1D))), "to", ref _ic[150], ((V)(500D)), NewObj(1).Put("fz", ((V)(0D))).V, ((V)("io")));
+Call(d_424, V.Undef, ((V)("coco")), Arr(Fn((V _arrowThis523, int _argc516, V t_522, V _a519, V _a520, V _a521, V[] _rest517) => {
+MC[] _mc524 = _mc;
+InvokeC(InvokeC(InvokeC(t_522, "to", ref _mc524[74], ((V)(150D)), Lit(ref _sh[159], _ln[159], ((V)(0.9))), ((V)("o"))), "fx", ref _mc524[75], ((V)("knock")), ((V)("head")), ((V)(1D))), "to", ref _mc524[76], ((V)(500D)), Lit(ref _sh[158], _ln[158], ((V)(0D))), ((V)("io")));
 return default;
-}, 1, "", true), Fn((V _arrowThis493, int _argc486, V t_492, V _a489, V _a490, V _a491, V[] _rest487) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_492, "to", ref _ic[151], ((V)(700D)), NewObj(2).Put("rl", ((V)(360D))).Put("x", ((V)(6D))).V, ((V)("io"))), "to", ref _ic[152], ((V)(1D)), NewObj(1).Put("rl", ((V)(0D))).V, ((V)("l"))), "to", ref _ic[153], ((V)(700D)), NewObj(2).Put("rl", ((V)((-360D)))).Put("x", ((V)(0D))).V, ((V)("io"))), "to", ref _ic[154], ((V)(1D)), NewObj(1).Put("rl", ((V)(0D))).V, ((V)("l")));
+}, 1, "", true), Fn((V _arrowThis532, int _argc525, V t_531, V _a528, V _a529, V _a530, V[] _rest526) => {
+MC[] _mc533 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(t_531, "to", ref _mc533[77], ((V)(700D)), Lit(ref _sh[163], _ln[163], ((V)(360D)), ((V)(6D))), ((V)("io"))), "to", ref _mc533[78], ((V)(1D)), Lit(ref _sh[162], _ln[162], ((V)(0D))), ((V)("l"))), "to", ref _mc533[79], ((V)(700D)), Lit(ref _sh[161], _ln[161], ((V)((-360D))), ((V)(0D))), ((V)("io"))), "to", ref _mc533[80], ((V)(1D)), Lit(ref _sh[160], _ln[160], ((V)(0D))), ((V)("l")));
 return default;
 }, 1, "", true), ((V)("nod"))));
-Call(d_396, V.Undef, ((V)("perry")), Arr(Fn((V _arrowThis501, int _argc494, V t_500, V _a497, V _a498, V _a499, V[] _rest495) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_500, "to", ref _ic[155], ((V)(400D)), NewObj(1).Put("tilt", ((V)(10D))).V, ((V)("o"))), "to", ref _ic[156], ((V)(380D)), NewObj(1).Put("tilt", ((V)((-6D)))).V, ((V)("io"))), "to", ref _ic[157], ((V)(360D)), NewObj(1).Put("tilt", ((V)(3D))).V, ((V)("io"))), "to", ref _ic[158], ((V)(340D)), NewObj(1).Put("tilt", ((V)(0D))).V, ((V)("io")));
+Call(d_424, V.Undef, ((V)("perry")), Arr(Fn((V _arrowThis541, int _argc534, V t_540, V _a537, V _a538, V _a539, V[] _rest535) => {
+MC[] _mc542 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(t_540, "to", ref _mc542[81], ((V)(400D)), Lit(ref _sh[167], _ln[167], ((V)(10D))), ((V)("o"))), "to", ref _mc542[82], ((V)(380D)), Lit(ref _sh[166], _ln[166], ((V)((-6D)))), ((V)("io"))), "to", ref _mc542[83], ((V)(360D)), Lit(ref _sh[165], _ln[165], ((V)(3D))), ((V)("io"))), "to", ref _mc542[84], ((V)(340D)), Lit(ref _sh[164], _ln[164], ((V)(0D))), ((V)("io")));
 return default;
-}, 1, "", true), Fn((V _arrowThis509, int _argc502, V t_508, V _a505, V _a506, V _a507, V[] _rest503) => {
-InvokeC(Invoke(t_508, "osc", ((V)(1600D)), ((V)(4D)), NewObj(2).Put("tilt", ((V)(6D))).Put("turn", ((V)(0.12))).V, NewObj(2).Put("tilt", ((V)((-6D)))).Put("turn", ((V)((-0.12)))).V, ((V)("io"))), "to", ref _ic[159], ((V)(300D)), NewObj(2).Put("tilt", ((V)(0D))).Put("turn", ((V)(0D))).V, ((V)("io")));
+}, 1, "", true), Fn((V _arrowThis550, int _argc543, V t_549, V _a546, V _a547, V _a548, V[] _rest544) => {
+MC[] _mc551 = _mc;
+InvokeC(Invoke(t_549, "osc", ((V)(1600D)), ((V)(4D)), Lit(ref _sh[169], _ln[169], ((V)(6D)), ((V)(0.12))), Lit(ref _sh[170], _ln[170], ((V)((-6D))), ((V)((-0.12)))), ((V)("io"))), "to", ref _mc551[85], ((V)(300D)), Lit(ref _sh[168], _ln[168], ((V)(0D)), ((V)(0D))), ((V)("io")));
 return default;
 }, 1, "", true), ((V)("hum"))));
-Call(d_396, V.Undef, ((V)("grana")), Arr(Fn((V _arrowThis517, int _argc510, V t_516, V _a513, V _a514, V _a515, V[] _rest511) => {
-InvokeC(InvokeC(InvokeC(InvokeC(t_516, "to", ref _ic[160], ((V)(900D)), NewObj(2).Put("stw", ((V)(1D))).Put("crf", ((V)(0.6))).V, ((V)("io"))), "to", ref _ic[161], ((V)(1D)), NewObj(1).Put("stw", ((V)((-1D)))).V, ((V)("l"))), "to", ref _ic[162], ((V)(400D)), NewObj(2).Put("stw", ((V)(0D))).Put("crf", ((V)(0D))).V, ((V)("io"))), "fx", ref _ic[163], ((V)("arils")), ((V)("head")), ((V)(3D)));
+Call(d_424, V.Undef, ((V)("grana")), Arr(Fn((V _arrowThis559, int _argc552, V t_558, V _a555, V _a556, V _a557, V[] _rest553) => {
+MC[] _mc560 = _mc;
+InvokeC(InvokeC(InvokeC(InvokeC(t_558, "to", ref _mc560[86], ((V)(900D)), Lit(ref _sh[173], _ln[173], ((V)(1D)), ((V)(0.6))), ((V)("io"))), "to", ref _mc560[87], ((V)(1D)), Lit(ref _sh[172], _ln[172], ((V)((-1D)))), ((V)("l"))), "to", ref _mc560[88], ((V)(400D)), Lit(ref _sh[171], _ln[171], ((V)(0D)), ((V)(0D))), ((V)("io"))), "fx", ref _mc560[89], ((V)("arils")), ((V)("head")), ((V)(3D)));
 return default;
 }, 1, "", true), ((V)("bow")), ((V)("nod"))));
-Call(d_396, V.Undef, ((V)("mangie")), Arr(Fn((V _arrowThis525, int _argc518, V t_524, V _a521, V _a522, V _a523, V[] _rest519) => {
-return Call(sp_395, V.Undef, t_524, NewObj(4).Put("lf", ((V)(1D))).Put("close", ((V)(0.6))).Put("blush", ((V)(0.6))).Put("smile", ((V)(1D))).V, ((V)(1200D)), ((V)(800D)));
+Call(d_424, V.Undef, ((V)("mangie")), Arr(Fn((V _arrowThis568, int _argc561, V t_567, V _a564, V _a565, V _a566, V[] _rest562) => {
+return Call(sp_423, V.Undef, t_567, Lit(ref _sh[174], _ln[174], ((V)(1D)), ((V)(0.6)), ((V)(0.6)), ((V)(1D))), ((V)(1200D)), ((V)(800D)));
 }, 1, "", true), Arr(((V)("twirl")), ((V)(1D))), ((V)("curtsy"))));
-Call(d_396, V.Undef, ((V)("razzy")), Arr(Fn((V _arrowThis533, int _argc526, V t_532, V _a529, V _a530, V _a531, V[] _rest527) => {
-InvokeC(InvokeC(InvokeC(t_532, "to", ref _ic[164], ((V)(200D)), NewObj(1).Put("jig", ((V)(1.3))).V, ((V)("o"))), "fx", ref _ic[165], ((V)("spark")), ((V)("head")), ((V)(2D))), "to", ref _ic[166], ((V)(700D)), NewObj(1).Put("jig", ((V)(0D))).V, ((V)("io")));
+Call(d_424, V.Undef, ((V)("razzy")), Arr(Fn((V _arrowThis576, int _argc569, V t_575, V _a572, V _a573, V _a574, V[] _rest570) => {
+MC[] _mc577 = _mc;
+InvokeC(InvokeC(InvokeC(t_575, "to", ref _mc577[90], ((V)(200D)), Lit(ref _sh[176], _ln[176], ((V)(1.3))), ((V)("o"))), "fx", ref _mc577[91], ((V)("spark")), ((V)("head")), ((V)(2D))), "to", ref _mc577[92], ((V)(700D)), Lit(ref _sh[175], _ln[175], ((V)(0D))), ((V)("io")));
 return default;
 }, 1, "", true), Arr(((V)("twirl")), ((V)(1D))), ((V)("giggle"))));
 return default;

@@ -16,7 +16,13 @@ namespace SquishSquad.Creatures.Js
         //     up.pop(); lo.pop(); return lo.concat(up); };
         // Each point's x and y read once (they're numbers), the same stable merge sort as Array.prototype.sort here
         // (Rt.Builtins MergeSort: the same order whatever the comparator says), the same double arithmetic.
-        public static readonly JsFn HullFn = (s, n, a, b, c, d, r) => Hull(a);
+        public static JsFn HullFn, InsideFn, SegDistFn;
+        internal static void Boot()
+        {
+            HullFn = (s, n, a, b, c, d, r) => Hull(a);
+            InsideFn = (s, n, a, b, c, d, r) => Inside(a, Rt.ToNum(b), Rt.ToNum(c)) ? V.True : V.False;
+            SegDistFn = (s, n, a, b, c, d, r) => (V)SegDist(a, Rt.ToNum(b), Rt.ToNum(c));
+        }
 
         [ThreadStatic] static double[] _x, _y;
         [ThreadStatic] static int[] _ord, _tmp, _lo, _up;
@@ -37,7 +43,7 @@ namespace SquishSquad.Creatures.Js
                 // a TypeError, as the JS)
                 if (p.IsNullish || p.IsHole) throw Rt.TypeErr("Cannot read properties of undefined (reading '0')");
                 pts[i] = p;
-                x[i] = Rt.ToNum(Rt.GetIdx(p, 0)); y[i] = Rt.ToNum(Rt.GetIdx(p, 1));
+                x[i] = Rt.ToNum(Rt.GetI(p, 0)); y[i] = Rt.ToNum(Rt.GetI(p, 1));
                 ord[i] = i;
             }
             MergeSort(ord, _tmp, 0, n, x, y);
@@ -71,8 +77,6 @@ namespace SquishSquad.Creatures.Js
         //     dx = a[0] + vx * t - x, dy = a[1] + vy * t - y, d = dx * dx + dy * dy; if (d < m) m = d; } return Math.sqrt(m); };
         //   (its clamp: v < a ? a : v > b ? b : v)
         // The points' x and y read once each, the same double arithmetic in the same order (NaN goes the same way).
-        public static readonly JsFn InsideFn = (s, n, a, b, c, d, r) => Inside(a, Rt.ToNum(b), Rt.ToNum(c)) ? V.True : V.False;
-        public static readonly JsFn SegDistFn = (s, n, a, b, c, d, r) => (V)SegDist(a, Rt.ToNum(b), Rt.ToNum(c));
 
         // (the last outline's points kept: sdist asks inside and then segDist of the same one, thousands of times a mount,
         // and snack-3d.js never changes an outline array once it's made: its outlines come from resample / offset /
@@ -92,7 +96,7 @@ namespace SquishSquad.Creatures.Js
             {
                 var p = O.At(i);
                 if (p.IsNullish || p.IsHole) throw Rt.TypeErr("Cannot read properties of undefined (reading '1')");
-                px[i] = Rt.ToNum(Rt.GetIdx(p, 0)); py[i] = Rt.ToNum(Rt.GetIdx(p, 1));
+                px[i] = Rt.ToNum(Rt.GetI(p, 0)); py[i] = Rt.ToNum(Rt.GetI(p, 1));
             }
             _lastO = O; _lastN = n;
             return n;

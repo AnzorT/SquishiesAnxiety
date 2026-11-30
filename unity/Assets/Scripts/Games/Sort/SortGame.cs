@@ -107,8 +107,10 @@ namespace SquishSquad.Games.Sort
                 _stage.Messages();
                 _stage.Size(_level.StageW, _level.StageH);
                 // (a cast goes without Unity waiting for its rigs to mount, RigStage.CallLong: the first deal's took 0.6-0.9
-                // s, one frame on the A15; the calls after it wait their turn, in order: SendRig)
-                _level.Rig = (fn, args) => { if (RigThread.Busy || _rigQueue.Count > 0) _rigQueue.Add((fn, args)); else SendRig(fn, args); };
+                // s, one frame on the A15. 2026-11-30: the calls, the messages and the stage's read run once the rig's step is done,
+                // in order, NativeRig.AfterStep, as Squish Hop's: asked in Update, each waited for the step, 20-50 ms while a deal's
+                // squishies hop in)
+                _level.Rig = (fn, args) => NativeRig.AfterStep(() => { if (this != null && _stage != null) SendRig(fn, args); });
                 _stageView = new StageView(transform, _stage, 0);
             }
             SquishSquad.App.PerfLog.Add("sort: stage", lap); lap = SquishSquad.App.PerfLog.Mark();
@@ -184,7 +186,6 @@ namespace SquishSquad.Games.Sort
         void UpdateHere()
         {
             if (!_started) return;
-            while (_rigQueue.Count > 0 && !RigThread.Busy) { var (fn, args) = _rigQueue[0]; _rigQueue.RemoveAt(0); SendRig(fn, args); }
             Ticker.Default = _anim;
             _anim.Tick(Time.unscaledTimeAsDouble * 1000);
             HandleInput();
@@ -193,7 +194,6 @@ namespace SquishSquad.Games.Sort
         }
 
         // the rig page's clock (held while paused) and what it says: it's up (this deal's squishies go), it has drawn them
-        readonly List<(string fn, object[] args)> _rigQueue = new List<(string, object[])>();
         void SendRig(string fn, object[] args)
         {
             try { if (fn == "cast") _stage.CallLong(fn, args); else _stage.Call(fn, args); }
@@ -203,8 +203,22 @@ namespace SquishSquad.Games.Sort
         void Stage()
         {
             if (_stage == null || _level == null) return;
-            if (RigThread.Busy) return;   // (the cast's rigs still mounting: its messages after)
             if (!_level.Paused && !NativeRig.Tick()) return;
+            if (++_msgFrame % 3 != 0) return;   // (each ask is a trip to the rig's thread)
+            NativeRig.AfterStep(_readMessages ??= ReadMessages);
+        }
+        int _msgFrame;
+        Action _readMessages, _drawStage;
+        int _stageOrder;
+        void DrawStage()
+        {
+            if (this == null || _stageView == null || _level == null) return;
+            _stageView.Draw(Affine.Translate(SortLevel.AreaX, 0), _stageOrder);
+        }
+        const int StageOrders = 160;   // (the squishies' and their shadows' orders, between the level's layers)
+        void ReadMessages()
+        {
+            if (this == null || _stage == null || _level == null) return;
             try
             {
                 foreach (var m in _stage.Messages())
@@ -241,7 +255,7 @@ namespace SquishSquad.Games.Sort
                 if (l.RigsHere)
                 {
                     // the rig page's squishies, over the play area (its dp onto the screen's), stacked as the page stacks them
-                    if (_stageView != null) order = _stageView.Draw(Affine.Translate(SortLevel.AreaX, 0), order);
+                    if (_stageView != null) { _stageOrder = order; order += StageOrders; NativeRig.AfterStep(_drawStage ??= DrawStage); }
                     continue;
                 }
                 bool changed = !_versions.TryGetValue(l, out var v) || v != l.Version;

@@ -23,7 +23,7 @@ namespace SquishSquad.Games.Hop
         {
             var g = HopGame.Create(parent, lv, ScreenW, ScreenH);
             g.OnExit = () => { if (g.Level != null) OnLevel?.Invoke(g.Level.Lv); onExit(); };
-            g.Init(Time.unscaledTimeAsDouble * 1000);
+            if (Application.isPlaying && SquishSquad.App.PerfLab.StagedOpen) g.InitStaged(); else g.Init(Time.unscaledTimeAsDouble * 1000);
             return g;
         }
     }

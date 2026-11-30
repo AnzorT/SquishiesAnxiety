@@ -22,6 +22,8 @@ namespace SquishSquad.Games.Squishdoku
         public Affine Transform = Affine.Identity;
         public float Opacity = 1;
         public bool Visible = true;
+        /// <summary>Cut to a rounded box (screen dp: x, y, w, h, its corners' radius): a bone's shine. Null: not.</summary>
+        public float[] Clip;
         /// <summary>A card's live character (the result card's three, the fail card's sad one: CardLayer.Creature): the host
         /// draws the creature (Transform maps its rig's 0-100 box to the screen) instead of the markup.</summary>
         public CardCreature Creature;

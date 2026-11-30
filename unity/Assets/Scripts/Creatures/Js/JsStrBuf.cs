@@ -73,8 +73,8 @@ namespace SquishSquad.Creatures.Js
         public JsStrBuf V(V v)
         {
             _s = null;
-            if (v.O == Tag.Num) JsNumber.Write(this, v.D);
-            else if (v.O is string s) Append(s);
+            if (v.IsNum) JsNumber.Write(this, v.D);
+            else if (v.IsStr) Append(v.AsStr);
             else Append(Rt.ToStr(v));
             return this;
         }
@@ -123,7 +123,7 @@ namespace SquishSquad.Creatures.Js
         int _i;
         public JsIter(V v)
         {
-            _a = v.O as JsArray; _i = -1;
+            _a = v.IsArr ? v.AsArr : null; _i = -1;
             _e = _a == null ? Rt.Iterate(v).GetEnumerator() : null;
         }
         public JsIter GetEnumerator() => this;

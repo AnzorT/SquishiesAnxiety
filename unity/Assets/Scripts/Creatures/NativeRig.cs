@@ -38,6 +38,8 @@ namespace SquishSquad.Creatures
 
         /// <summary>Whether the rig runs (its scripts run once: waits for them if they're still running).</summary>
         public static bool Ready() => Boot();
+        /// <summary>The rig's scripts are still running on their thread (Ready would wait for them).</summary>
+        public static bool Booting { get { if (_boot == null && !_failed && !RigHost.Booted) Prewarm(); return _boot != null && _boot.IsAlive; } }
 
         // the scripts run once, on a worker thread as the app starts (they take a moment: the house and the menu need
         // the rig at once); Boot waits for it. Nothing else touches the rig until it's done.
@@ -51,6 +53,7 @@ namespace SquishSquad.Creatures
             // first call waits for the boot
             // (timed: the house's drawings made by the rig's realm, and how much of that was waiting for the rig's thread;
             //  its drawings kept on the device: HouseDrawCache)
+            HouseDrawCache.Init();
             SquishSquad.House.HouseDraw.Eval ??= js =>
             {
                 if (HouseDrawCache.TryGet(js, out var kept)) return kept;
@@ -96,7 +99,7 @@ namespace SquishSquad.Creatures
                 RigStage.IdleHolds = SquishSquad.App.PerfLab.Holds;
                 if (SquishSquad.App.PerfLab.JsProf) SquishSquad.App.PerfLab.JsProfOn();
                 if (SquishSquad.App.PerfLab.BigCore) Debug.Log("[Perf] the rig's thread: " + RigThread.Run<string>(SquishSquad.App.Cores.PinToBig));
-                if (SquishSquad.App.PerfLab.RigNice != 0) Debug.Log("[Perf] the rig's thread: " + RigThread.Run<string>(() => SquishSquad.App.Cores.Nice(SquishSquad.App.PerfLab.RigNice)));
+                if (SquishSquad.App.PerfLab.RigNice != 0) { var nl = RigThread.Run<string>(() => SquishSquad.App.Cores.Nice(SquishSquad.App.PerfLab.RigNice)); if (SquishSquad.App.PerfLab.Log) Debug.Log("[Perf] the rig's thread: " + nl); }
                 FrameDrivers();
             }
             return RigHost.Booted;
@@ -138,6 +141,65 @@ namespace SquishSquad.Creatures
             LoadFiles();
             try { return new NativeRig(RigHost.Mount(key), key); }
             catch (Exception e) { Debug.LogWarning("[NativeRig] mount " + key + ": " + e.Message); return null; }
+        }
+
+        // ---- rigs mounted while the frames go on (2026-11-30) ----
+        // a mount is 20-60 ms of the rig's thread on the A15 (the house's squad, a room's: 100-240 ms in one frame): handed
+        // over as a long call (RigThread.PostLong), one at a time, its rig given once it's there (FrameBegin)
+        sealed class Later { public string Key; public Action<NativeRig> Done; public int Id; public Exception Error; public volatile bool Ready; public bool Out; public Action<int> Pose; public Action<string> Still; public string Svg; }
+        static readonly List<Later> _later = new List<Later>();
+        /// <summary>The creature mounted on the rig's thread, the frames going on; `done` gets it (null: the rig can't run)
+        /// at a frame's LateUpdate, the creatures in the order they were asked.</summary>
+        public static void CreateLater(string key, Action<NativeRig> done)
+        {
+            if (string.IsNullOrEmpty(key) || !Boot() || _frames == null || !Application.isPlaying) { done(Create(key)); return; }
+            LoadFiles();
+            _later.Add(new Later { Key = key, Done = done });
+        }
+        /// <summary>A creature's still, made on the rig's thread while the frames go on (a games page's posters): mounted,
+        /// posed (`pose`, on the rig's thread, given its id), drawn and let go; `done` gets its svg (null: it can't) at a
+        /// frame's LateUpdate.</summary>
+        public static void StillLater(string key, Action<int> pose, Action<string> done)
+        {
+            if (string.IsNullOrEmpty(key) || !Boot() || _frames == null) { done(null); return; }
+            LoadFiles();
+            _later.Add(new Later { Key = key, Pose = pose, Still = done });
+        }
+        static void StepLater()
+        {
+            while (_later.Count > 0)
+            {
+                var l = _later[0];
+                if (!l.Out)
+                {
+                    if (RigThread.Busy) return;
+                    l.Out = true;
+                    RigThread.PostLong(() =>
+                    {
+                        try
+                        {
+                            l.Id = RigHost.Mount(l.Key);
+                            if (l.Still != null) try { l.Pose(l.Id); l.Svg = RigHost.Svg(l.Id); } finally { RigHost.Unmount(l.Id); }
+                        }
+                        catch (Exception e) { l.Error = e; }
+                        finally { l.Ready = true; }
+                    });
+                    return;
+                }
+                if (!l.Ready) return;
+                _later.RemoveAt(0);
+                if (l.Still != null)
+                {
+                    if (l.Error != null) Debug.LogWarning("[NativeRig] still " + l.Key + ": " + l.Error.Message);
+                    try { l.Still(l.Svg); } catch (Exception e) { Debug.LogWarning("[NativeRig] " + e); }
+                    return;
+                }
+                NativeRig rig = null;
+                if (l.Error != null) Debug.LogWarning("[NativeRig] mount " + l.Key + ": " + l.Error.Message);
+                else try { rig = new NativeRig(l.Id, l.Key); } catch (Exception e) { Debug.LogWarning("[NativeRig] mount " + l.Key + ": " + e.Message); }
+                try { l.Done(rig); } catch (Exception e) { Debug.LogWarning("[NativeRig] " + e); }
+                return;   // (its picture made this frame: the next mount at the next)
+            }
         }
 
         /// <summary>Moves the one clock to now (at most once a Unity frame): what runs on it without a creature on screen
@@ -191,7 +253,19 @@ namespace SquishSquad.Creatures
 
         /// <summary>The frame's start (RigFrameStart, PerfLab overlap): the step and reads posted last frame are done, so
         /// the frame's calls into the realm and its views find them so.</summary>
-        internal static void FrameStart()
+        static long _frameT0, _beginT; static double _rest = 4;
+        // how long this frame can wait for the step: what's left of it after what the rest of it took lately and Unity's own
+        // rendering
+        internal static double MayWait()
+        {
+            if (_frameT0 == 0) return 0;
+            double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - _frameT0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            return Math.Max(0, Math.Min(8, 16.7 - 4 - ms - _rest));
+        }
+        /// <summary>(Before every Update) the frame begins.</summary>
+        internal static void FrameMark() => _frameT0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        internal static void FrameStart() => Waits();
+        static void Waits()
         {
             if (!RigThread.Pending || RigThread.Busy) return;   // (a long call: not waited for, RigThread.PostLong)
             RigThread.Wait();
@@ -222,13 +296,15 @@ namespace SquishSquad.Creatures
         public static void AfterStep(Action a)
         {
             if (!SquishSquad.App.PerfLab.LateWait || !SquishSquad.App.PerfLab.Overlap || _frames == null) { a(); return; }
-            if (RigThread.Busy && _afterStep.Contains(a)) return;   // (a long call runs: a game's read asked again each frame, once)
+            if (_afterStep.Count > 0 && _afterStep.Contains(a)) return;   // (the step runs on past this frame: a game's read asked again each frame, once)
             _afterStep.Add(a);
         }
+        static bool _runningAfter;
         static void RunAfterStep()
         {
             if (_afterStep.Count == 0) return;
             _running.AddRange(_afterStep); _afterStep.Clear();
+            _runningAfter = true;
             long t0 = SquishSquad.App.PerfLog.Mark();
             for (int i = 0; i < _running.Count; i++)
             {
@@ -238,17 +314,41 @@ namespace SquishSquad.Creatures
                 catch (Exception e) { Debug.LogWarning("[NativeRig] after the step: " + e); }
             }
             _running.Clear();
+            _runningAfter = false;
             SquishSquad.App.PerfLog.Add("after the step (games' stage reads, calls)", t0);
         }
 
+        /// <summary>This frame draws on with the creatures' last pictures: the step posted the frame before is still running
+        /// (2026-11-30: a frame waited for it, so one late step was a missed vsync for the whole screen; now the creatures
+        /// alone show the same picture once more, and the step after it covers both frames' time).</summary>
+        public static bool Skipping { get; private set; }
+        static int _skips;
+        const int MaxSkips = 3;   // (then it's waited for: something is wrong, or a game's calls must get through)
+
+        /// <summary>The step (which reads the views' next frames) may be running on the rig's thread now: not another long call.</summary>
+        internal static bool StepRunning => RigThread.Pending && (!RigThread.Busy || RigThread.LongSeq == _stepSeq);
+
         internal static void FrameBegin()
         {
+            Skipping = false;
             // a long call runs on the rig's thread (RigThread.PostLong: a game's first cast): no step, no reads till it's
             // done, the creatures on screen keep their pictures (the clock's time meanwhile is dropped, as when behind)
             if (RigThread.Busy) { _afterLong |= RigThread.LongSeq != _stepSeq; Advance(); return; }
             bool overlap = SquishSquad.App.PerfLab.Overlap;
-            if (overlap) { FrameStart(); Waited(); }   // (the step's times also when the frame's first call waited for it)
+            // (2026-11-30: waited for while the frame has the time: a step that needs 1-3 ms more is this frame's motion, 60 times a
+            //  second; not waited for, the creatures and a yard game's world moved 36 times a second under a 60 fps counter)
+            if (overlap && SquishSquad.App.PerfLab.SkipLate && SquishSquad.App.PerfLab.LateWait && RigThread.Running && _skips < MaxSkips && !RigThread.WaitFor(MayWait()))
+            {
+                _skips++; Skipping = true;
+                SquishSquad.App.PerfLog.AddMs("frames whose step was late", 1);
+                Advance();
+                return;
+            }
+            _skips = 0;
+            if (overlap) { Waits(); Waited(); }   // (the step's times also when the frame's first call waited for it)
+            _beginT = System.Diagnostics.Stopwatch.GetTimestamp();
             RunAfterStep();
+            if (!RigThread.Busy) StepLater();
             if (RigThread.Busy) { _afterLong |= RigThread.LongSeq != _stepSeq; Advance(); return; }
             if (_failed || !RigHost.Booted) return;
             if (overlap)
@@ -303,6 +403,7 @@ namespace SquishSquad.Creatures
 
         internal static void FrameEnd()
         {
+            if (_beginT != 0) { double r = (System.Diagnostics.Stopwatch.GetTimestamp() - _beginT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; _rest += (r - _rest) * (r > _rest ? 0.3 : 0.05); _beginT = 0; }
             if (SquishSquad.App.PerfLab.Overlap || RigThread.Busy) return;   // (waited for when the next frame starts)
             if (RigThread.Pending)
             {
@@ -381,55 +482,74 @@ namespace SquishSquad.Creatures
         RigTreeRing _trees;
         static void Spent(long t0) { if (t0 != 0) _spent += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; }
 
-        public void Play(string move)
+        // (2026-11-30) what's only told to the rig doesn't wait for a long call running on its thread (a friend's mount, a house
+        // room's drawings: RigThread.PostLong): it's told once that's done, in order, before the next step
+        void Tell(Action a)
         {
             if (_gone) return;
-            try { RigHost.Play(_id, move); }
-            catch (Exception e) { Debug.LogWarning("[NativeRig] play " + move + ": " + e.Message); }
+            // (the running step too: ~5-40 ms when a frame's calls come while it runs; a frame later at most, in the order told)
+            if ((RigThread.Running || _afterStep.Count > 0) && !RigThread.On && _frames != null && !_runningAfter) { _afterStep.Add(() => { if (!_gone) a(); }); return; }
+            a();
         }
 
+        public void Play(string move) => Tell(() =>
+        {
+            try { RigHost.Play(_id, move); }
+            catch (Exception e) { Debug.LogWarning("[NativeRig] play " + move + ": " + e.Message); }
+        });
+
         /// <summary>The walk's / the result card's channels for this frame (rive-rig's ext, replacing the last ones).</summary>
-        public void Ext(IDictionary<string, double> e) { if (!_gone) try { RigHost.Ext(_id, e); } catch (Exception ex) { Debug.LogWarning("[NativeRig] ext: " + ex.Message); } }
+        public void Ext(IDictionary<string, double> e)
+        {
+            if (RigThread.Running && !_gone) e = new Dictionary<string, double>(e);   // (the caller's changes meanwhile)
+            Tell(() => { try { RigHost.Ext(_id, e); } catch (Exception ex) { Debug.LogWarning("[NativeRig] ext: " + ex.Message); } });
+        }
         /// <summary>Turns the creature (degrees: 0 faces you, 180 away, 90 right): the rig's spinOff.</summary>
-        public void Yaw(double deg) { if (!_gone) try { RigHost.Yaw(_id, deg); } catch (Exception) { } }
+        public void Yaw(double deg)
+        {
+            if (deg == _yaw) return;   // (the menu's walk asks every frame)
+            _yaw = deg;
+            Tell(() => { try { RigHost.Yaw(_id, deg); } catch (Exception) { } });
+        }
+        double _yaw = double.NaN;
         /// <summary>The rig's idle fidgets on (standing free in the house) or off.</summary>
-        public void Fidgets(bool on) { if (!_gone) try { RigHost.Fidgets(_id, on); } catch (Exception) { } }
+        public void Fidgets(bool on) => Tell(() => { try { RigHost.Fidgets(_id, on); } catch (Exception) { } });
         /// <summary>No ticks while nothing shows it (CreatureView: its view hidden), or ticking again.</summary>
         public void Hold(bool on)
         {
             if (_gone || on == _held || !SquishSquad.App.PerfLab.Holds) return;
             _held = on;
             if (SquishSquad.App.PerfLab.Log) Debug.Log($"[Perf] rig {_key} #{_id} {(on ? "held" : "ticking")}");
-            try { RigHost.Hold(_id, on); } catch (Exception) { }
+            Tell(() => { try { RigHost.Hold(_id, on); } catch (Exception) { } });
         }
         bool _held;
         /// <summary>Whether the rig is in one of its idle fidgets now (the house's fidg).</summary>
-        public bool InFidget() { try { return !_gone && RigHost.InFidget(_id); } catch (Exception) { return false; } }
+        public bool InFidget() { try { return !_gone && !RigThread.Busy && RigHost.InFidget(_id); } catch (Exception) { return false; } }
         /// <summary>The states the rig went into since the last call (the house's onRig).</summary>
-        public string[] Events() { try { return _gone ? Array.Empty<string>() : RigHost.Events(_id); } catch (Exception) { return Array.Empty<string>(); } }
+        public string[] Events() { try { return _gone || RigThread.Busy ? Array.Empty<string>() : RigHost.Events(_id); } catch (Exception) { return Array.Empty<string>(); } }
 
         /// <summary>tools/rig/walk.html's step: the Squad House's walk on the rig, `w` its weight, `spin` the way it goes.</summary>
-        public void WalkStep(double w, double dt, double spin) { if (!_gone) try { RigHost.Native("walkStep", _id, _key, w, dt, spin); } catch (Exception) { } }
+        public void WalkStep(double w, double dt, double spin) => Tell(() => { try { RigHost.Native("walkStep", _id, _key, w, dt, spin); } catch (Exception) { } });
         /// <summary>A particle burst (tools/rig/result.html burst()): at the rig's own spot `at` (eyeL...) or at x, y.</summary>
-        public void Emit(string kind, string at, double x, double y, int n) { if (!_gone) try { RigHost.Native("emit", _id, kind, at != null ? (V)at : V.Null, x, y, n); } catch (Exception) { } }
+        public void Emit(string kind, string at, double x, double y, int n) => Tell(() => { try { RigHost.Native("emit", _id, kind, at != null ? (V)at : V.Null, x, y, n); } catch (Exception) { } });
         /// <summary>The menu's walk to the Game Park and back (menu.js enterPark / leavePark): started, then each frame.</summary>
-        public void ParkStart(bool enter) { if (!_gone) try { RigHost.Native("parkStart", _id, _key, enter); } catch (Exception) { } }
-        public void ParkStep(double ms) { if (!_gone) try { RigHost.Native("parkStep", _id, ms); } catch (Exception) { } }
+        public void ParkStart(bool enter) => Tell(() => { try { RigHost.Native("parkStart", _id, _key, enter); } catch (Exception) { } });
+        public void ParkStep(double ms) => Tell(() => { try { RigHost.Native("parkStep", _id, ms); } catch (Exception) { } });
         /// <summary>A pointer on the creature (x, y in its 0-100 box): what the page's touch does to the rig (a poke, a squeeze).</summary>
-        public void Pointer(string type, double x, double y) { if (!_gone) try { RigHost.Native("pointer", _id, type, x, y); } catch (Exception) { } }
+        public void Pointer(string type, double x, double y) => Tell(() => { try { RigHost.Native("pointer", _id, type, x, y); } catch (Exception) { } });
         /// <summary>The intro's squish (intro.js): the rig squeezes at once, as a held press (it lets go on the pointer up).</summary>
-        public void Press() { if (!_gone) try { RigHost.Native("press", _id); } catch (Exception) { } }
+        public void Press() => Tell(() => { try { RigHost.Native("press", _id); } catch (Exception) { } });
         /// <summary>The rig's light (rive-rig ctl.light: the scene's, as JSON; null for its own).</summary>
-        public void Light(string json) { if (!_gone) try { RigHost.Native("light", _id, json != null ? (V)json : V.Null); } catch (Exception) { } }
+        public void Light(string json) => Tell(() => { try { RigHost.Native("light", _id, json != null ? (V)json : V.Null); } catch (Exception) { } });
         /// <summary>The creature's moves, as the zip's All Creatures Animations page lists them (native-host.js moves):
         /// one line each, "G\t&lt;group&gt;" then its "M\t&lt;move&gt;\t&lt;name&gt;". Empty when the rig can't say.</summary>
         public string MoveList() { if (_gone) return ""; try { var v = RigHost.Native("moves", _key); return v.O as string ?? ""; } catch (Exception e) { Debug.LogWarning("[NativeRig] moves: " + e.Message); return ""; } }
         /// <summary>Plays one of MoveList's moves (a House move goes on into the next, a walk walks on the spot).</summary>
-        public void PlayMove(string move) { if (!_gone && move != null) try { RigHost.Native("playMove", _id, _key, move); } catch (Exception e) { Debug.LogWarning("[NativeRig] play " + move + ": " + e.Message); } }
+        public void PlayMove(string move) { if (move != null) Tell(() => { try { RigHost.Native("playMove", _id, _key, move); } catch (Exception e) { Debug.LogWarning("[NativeRig] play " + move + ": " + e.Message); } }); }
         /// <summary>The move it's in now (a walk's own key while it walks; the rig's state otherwise).</summary>
         public string MoveNow() { if (_gone) return null; try { return RigHost.Native("moveNow", _id).O as string; } catch (Exception) { return null; } }
         /// <summary>A border look of its own (0-4) whatever config/roster says (RigLooks): the yard posters' 3.</summary>
-        public void Look(int n) { if (!_gone) try { RigHost.Native("look", _id, n); } catch (Exception) { } }
+        public void Look(int n) => Tell(() => { try { RigHost.Native("look", _id, n); } catch (Exception) { } });
 
         internal int Id => _id;
 

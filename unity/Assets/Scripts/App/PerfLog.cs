@@ -40,6 +40,7 @@ namespace SquishSquad.App
             var go = new GameObject("PerfLog");
             DontDestroyOnLoad(go);
             go.AddComponent<PerfLog>();
+            TakeAside();
             _on = true;
 #if UNITY_EDITOR
             Debug.Log("[Perf] the Editor's code optimization: " + UnityEditor.Compilation.CompilationPipeline.codeOptimization);
@@ -54,6 +55,21 @@ namespace SquishSquad.App
             public Scope(string what, long t0) { _what = what; _t0 = t0; }
             public void Dispose() => Add(_what, _t0);
         }
+        // a part timed on another thread (2026-11-30): added at the next frame
+        static readonly List<(string what, double ms)> _aside = new List<(string, double)>();
+        static bool Elsewhere(string what, double ms)
+        {
+            if (System.Threading.Thread.CurrentThread.ManagedThreadId == MainId) return false;
+            lock (_aside) _aside.Add((what, ms));
+            return true;
+        }
+        static int MainId;
+        static void TakeAside()
+        {
+            MainId = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            lock (_aside) { for (int i = 0; i < _aside.Count; i++) { var a = _aside[i]; AddMs(a.what, a.ms); } _aside.Clear(); }
+        }
+
         /// <summary>A timestamp to time a part from (cheap; 0 when the log is off).</summary>
         public static long Mark() => _on ? Stopwatch.GetTimestamp() : 0;
         /// <summary>Adds the time since `t0` (Mark) to the part `what`.</summary>
@@ -61,6 +77,7 @@ namespace SquishSquad.App
         {
             if (!_on || t0 == 0) return;
             double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            if (Elsewhere(what, ms)) return;
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
             FrameAdd(what, ms);
@@ -69,6 +86,7 @@ namespace SquishSquad.App
         public static void AddMs(string what, double ms)
         {
             if (!_on) return;
+            if (Elsewhere(what, ms)) return;
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
             FrameAdd(what, ms);
@@ -78,6 +96,7 @@ namespace SquishSquad.App
         {
             if (!_on || t0 == 0) return;
             double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            if (Elsewhere(what, ms)) return;
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
             string k = what + "|" + who;
@@ -114,6 +133,7 @@ namespace SquishSquad.App
         void Update()
         {
             double dt = Time.unscaledDeltaTime * 1000;
+            TakeAside();
             if (PerfLab.Log)
             {
                 if (dt > PerfLab.SlowMs && Time.frameCount > 2) Debug.Log(SlowLine(dt));
@@ -242,6 +262,10 @@ namespace SquishSquad.App
         /// <summary>(with overlap) the step waited for at the next frame's LateUpdate, not before its Updates
         /// (NativeRig.AfterStep); latewait=0: at the frame's start, as before.</summary>
         public static bool LateWait = true;
+        /// <summary>(with overlap) a frame whose step from the frame before is still running doesn't wait for it: the creatures
+        /// keep their last pictures that frame and the step gets the next one too (NativeRig.FrameBegin; 2026-11-30);
+        /// skiplate=0: it waits, as before.</summary>
+        public static bool SkipLate = true;
         /// <summary>applycache=1: UiPiece / HopMesh send their quad and material only when something changed (commit
         /// 3406c289). Off (the default) since 2026-11-28: on the A15 a piece placed once and never again (Squish Hop's
         /// room, its HUD, its buttons until pressed) wasn't drawn at all, only the board and the squishies, which move;
@@ -270,6 +294,11 @@ namespace SquishSquad.App
         public static bool YardRuns = true;
         /// <summary>yardsprites=0: a yard game's layers in LayerRuns' runs, not as pictures that move (Games/Yard/View/YardSprites).</summary>
         public static bool YardSprites = true;
+        /// <summary>hoist=0: a picture's layers drawn where they come in it again, its target stored and loaded round each
+        /// (Vector/Gpu/VectorRenderer.Render; default: the layers first, then the picture in one pass).</summary>
+        public static bool Hoist = true;
+        /// <summary>worldtiles=0: a scrolling yard game's world as pictures of the view again (Games/Yard/View/YardWorldPic).</summary>
+        public static bool WorldTiles = true;
         /// <summary>stagedopen=0: Squish Time builds its HUD in its first frame, not a few pictures a frame behind the loading beat.</summary>
         public static bool StagedOpen = true;
         /// <summary>roomdump=1: each MY HOUSE room's base layer markup written to the app's files folder (room-&lt;room&gt;.svg).</summary>
@@ -300,7 +329,20 @@ namespace SquishSquad.App
         /// and the rig's thread go first on a core they share with one. rignice=N: the rig's thread's. (2026-11-28: one
         /// run gave Ping-Pong 33-41 fps with 10 / -8, but alternated back to back with 0 / 0 on the warm phone both gave
         /// 21-27: not a measured gain, so not the default.)</summary>
-        public static int ShapeNice, RigNice;
+        /// (2026-11-30: the rig's -8 and Unity's main thread -10 by default: both run on the A15's two big cores beside the
+        /// shape threads, the render thread and the rest, and were put off in the middle of a frame; Squish Hop's p95 33.3 ->
+        /// 16.7 ms. Not a gain while the rig's step alone was over a frame, 2026-11-28.)
+        public static int ShapeNice = -6, RigNice = -8;
+        /// <summary>slicework=N: a frame's share of a picture drawn over several (Vector/Gpu/BakeJob), in millions of shaded px.</summary>
+        public static double SliceWork = 3e6;
+        /// <summary>houseroom=kitchen: MY HOUSE opens in that room (measuring one the map or the doors don't reach).</summary>
+        public static string HouseRoom;
+        /// <summary>housenice=N: the nice value of the thread that works out a house room (House/View/HouseRoomView.Job).</summary>
+        public static int HouseNice = -4;
+        /// <summary>vsync=N: QualitySettings.vSyncCount (0: the frame rate asked for, Application.targetFrameRate).</summary>
+        public static int VSync;
+        /// <summary>mainnice=N: Unity's main thread's nice value (0: as Android made it).</summary>
+        public static int MainNice = -10;
         /// <summary>memoryless=0: RenderBaked's scratch targets all in memory, as before 2026-11-28 (default: a picture drawn
         /// in one pass gets a memoryless one, its samples in the GPU's tile memory: Vector/Gpu/VectorRenderer.RenderBaked).</summary>
         public static bool Memoryless = true;
@@ -423,7 +465,7 @@ namespace SquishSquad.App
                 {
                     string pin = ShapeCoresMode == 1 || ShapeCoresMode == 2 ? Cores.PinTo(ShapeCoresMode == 1 ? Cores.LittleMask() : Cores.BigMask()) : "any core";
                     string nice = ShapeNice != 0 ? Cores.Nice(ShapeNice) : "nice 0";
-                    Debug.Log("[Perf] a shape thread: " + pin + ", " + nice);
+                    if (Log) Debug.Log("[Perf] a shape thread: " + pin + ", " + nice);
                 };
         }
 
@@ -464,6 +506,11 @@ namespace SquishSquad.App
                         case "bigcore": BigCore = x != 0; break;
                         case "overlap": Overlap = x != 0; break;
                         case "latewait": LateWait = x != 0; break;
+                        case "hoist": Hoist = x != 0; break;
+                        case "mainnice": MainNice = (int)x; break;
+                        case "vsync": VSync = (int)x; break;
+                        case "worldtiles": WorldTiles = x != 0; break;
+                        case "skiplate": SkipLate = x != 0; break;
                         case "applycache": ApplyCache = x != 0; break;
                         case "gcslice": GcSlice = x; break;
                         case "gcoff": GcOffAt = x; break;
@@ -484,9 +531,12 @@ namespace SquishSquad.App
                         case "flatgpu": FlatGpu = x != 0; break;
                         case "shapecores": ShapeCoresMode = (int)x; break;
                         case "shapenice": ShapeNice = (int)x; break;
+                        case "housenice": HouseNice = (int)x; break;
+                        case "slicework": SliceWork = System.Math.Max(0.1, x) * 1e6; break;
                         case "rignice": RigNice = (int)x; break;
                         case "memoryless": Memoryless = x != 0; break;
                         case "batch": Batch = x != 0; break;
+                        case "houseroom": HouseRoom = v.Trim(); break;
                         case "hide": Hide = v.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries); for (int i = 0; i < Hide.Length; i++) Hide[i] = Hide[i].Trim(); break;
                     }
                 }

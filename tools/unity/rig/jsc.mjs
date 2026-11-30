@@ -219,7 +219,7 @@ class Compiler {
     this.helpers = process.env.JSC_NOINLINE ? new Map() : this.inferHelpers(prog);
     this.helperDefs = [];
     this.inferKnown(prog);
-    this.icOn = !process.env.JSC_NOIC; this.icN = 0;
+    this.icOn = !process.env.JSC_NOIC; this.icN = 0; this.mcN = 0; this.lits = [];
     this.typed = process.env.JSC_UNTYPED && (process.env.JSC_UNTYPED === '*' || process.env.JSC_UNTYPED.split(',').includes(this.name)) ? new Set() : this.inferNumbers(prog);
     this.strict = (prog.node.directives || []).some((d) => d.value.value === 'use strict');
     this.tupOn = !process.env.JSC_NOTUP;
@@ -237,7 +237,12 @@ class Compiler {
     const cls = 'S_' + this.name.replace(/[^A-Za-z0-9]/g, '_');
     const known = this.knownDefs();
     if (known) this.helperDefs.push(known);
-    const re = this.regexes.map((r, i) => `        static readonly System.Text.RegularExpressions.Regex RX${i} = JsRegExp.Compile(${csStr(r.src)}, ${csStr(r.flags)});`).join('\n');
+    // (2026-11-30: the statics are set as Run starts, not by initialisers: a class with a static constructor is checked by
+    // IL2CPP at every use of its statics)
+    const re = this.regexes.map((r, i) => `        static System.Text.RegularExpressions.Regex RX${i};`).join('\n');
+    const init = [...this.regexes.map((r, i) => `RX${i} = JsRegExp.Compile(${csStr(r.src)}, ${csStr(r.flags)});`),
+      ...(this.icN ? [`_ic = NewIC(${this.icN});`] : []), ...(this.mcN ? [`_mc = NewMC(${this.mcN});`] : []),
+      ...(this.lits.length ? [`_sh = new Shape[${this.lits.length}];`, `_ln = new string[][] {\n${this.lits.map((l) => `new string[] { ${l.map(csStr).join(', ')} }`).join(',\n')}\n};`] : [])];
     return { cls, code: `// ${this.name}, compiled to C# by tools/unity/rig/jsc.mjs from the app's script. Generated: don't edit, re-run jsc.mjs.
 #pragma warning disable CS0162, CS0164, CS0168, CS0219, CS8321
 using static SquishSquad.Creatures.Js.Rt;
@@ -248,10 +253,10 @@ namespace SquishSquad.Creatures.Js.Gen
     {
 ${re}
 ${this.helperDefs.join('\n')}
-${this.icN ? `        static readonly IC[] _ic = new IC[${this.icN}];` : ''}
+${this.icN ? `        static IC[] _ic;` : ''}${this.mcN ? ` static MC[] _mc;` : ''}${this.lits.length ? ` static Shape[] _sh; static string[][] _ln;` : ''}
         public static void Run()
         {
-${body.join('\n')}
+${[...init, ...body].join('\n')}
         }
     }
 }
@@ -928,6 +933,8 @@ try {
 ${body}
 } finally { Prof.Exit(_pf${id}); }`;
     }
+    if (fr.ic) body = `IC[] ${fr.ic} = _ic;\n${body}`;
+    if (fr.mc) body = `MC[] ${fr.mc} = _mc;\n${body}`;
     this.loops = savedLoops;
     this.fnStack.pop();
     const lamc = `(V ${sig[0]}, int ${sig[1]}, V ${sig[2]}, V ${sig[3]}, V ${sig[4]}, V ${sig[5]}, V[] ${sig[6]}) => {\n${body}\n}`;
@@ -969,7 +976,7 @@ ${body}
   s(p) { return this.toS(this.expr(p)); }
   b(p) { return this.toB(this.expr(p)); }
   toV(e) { return e.t === 'v' ? e.code : e.t === 'n' ? `((V)(${e.code}))` : e.t === 's' ? `((V)(${e.code}))` : `(${e.code} ? V.True : V.False)`; }
-  toN(e) { return e.t === 'n' ? e.code : e.t === 'v' ? `ToNum(${e.code})` : e.t === 's' ? `ToNum((V)(${e.code}))` : `(${e.code} ? 1D : 0D)`; }
+  toN(e) { if (e.nCode) return e.nCode; return e.t === 'n' ? e.code : e.t === 'v' ? `ToNum(${e.code})` : e.t === 's' ? `ToNum((V)(${e.code}))` : `(${e.code} ? 1D : 0D)`; }
   toS(e) { return e.t === 's' ? e.code : e.t === 'n' ? `NumStr(${e.code})` : e.t === 'v' ? `ToStr(${e.code})` : `(${e.code} ? "true" : "false")`; }
   toB(e) { return e.t === 'b' ? e.code : e.t === 'v' ? `Truthy(${e.code})` : e.t === 'n' ? `NumTruthy(${e.code})` : `((${e.code}).Length != 0)`; }
 
@@ -1041,7 +1048,7 @@ ${body}
     if (name === 'undefined') return { code: 'V.Undef', t: 'v' };
     if (name === 'NaN') return { code: 'double.NaN', t: 'n' };
     if (name === 'Infinity') return { code: 'double.PositiveInfinity', t: 'n' };
-    return { code: `G(${csStr(name)})`, t: 'v' };
+    return { code: this.icOn && !this.fnStack[this.fnStack.length - 1].top ? `GV(${csStr(name)}, ${this.ic()})` : `G(${csStr(name)})`, t: 'v' };
   }
   isGlobal(p, name) { return p.isIdentifier({ name }) && !p.scope.getBinding(name); }
   arrayLit(p) {
@@ -1054,6 +1061,17 @@ ${body}
     return `new ArrBuilder()${els.map((e) => !e.node ? '.Add(V.Undef)' : e.isSpreadElement() ? `.Spread(${this.v(e.get('argument'))})` : `.Add(${this.v(e)})`).join('')}.V`;
   }
   objectLit(p) {
+    // plain fixed names, each once: the values as a list, the names' shape kept at the place (Rt.Lit)
+    const ps = p.get('properties');
+    if (this.icOn && !process.env.JSC_NOLIT && !COUNT && ps.length >= 1 && ps.length <= 32 && ps.every((q) => q.isObjectProperty() && !q.node.computed && (q.node.key.type === 'Identifier' || q.node.key.type === 'StringLiteral'))) {
+      const names = ps.map((q) => (q.node.key.type === 'Identifier' ? q.node.key.name : String(q.node.key.value)));
+      if (new Set(names).size === names.length && !names.includes('__proto__')) {
+        const vals = ps.map((q, i) => { const vp = q.get('value'); return (vp.isFunctionExpression() || vp.isArrowFunctionExpression()) && !vp.node.id && names[i] ? this.func(vp, names[i]) : this.v(vp); });
+        this.lits.push(names);
+        const i = this.lits.length - 1;
+        return { code: `Lit(ref _sh[${i}], _ln[${i}], ${vals.join(', ')})`, t: 'v' };
+      }
+    }
     const parts = [];
     for (const pr of p.get('properties')) {
       const n = pr.node;
@@ -1075,6 +1093,8 @@ ${body}
     }
     return { code: this.cnt(p, 'object', `NewObj(${p.node.properties.length})${parts.join('')}.V`), t: 'v' };
   }
+  ic() { const f = this.fnStack[this.fnStack.length - 1]; if (f.top) return `ref _ic[${this.icN++}]`; f.ic = f.ic || this.tmp('ic'); return `ref ${f.ic}[${this.icN++}]`; }
+  mc() { const f = this.fnStack[this.fnStack.length - 1]; if (f.top) return `ref _mc[${this.mcN++}]`; f.mc = f.mc || this.tmp('mc'); return `ref ${f.mc}[${this.mcN++}]`; }
   propName(p) {
     // a member's key: a C# string literal when it's fixed, else null
     const n = p.node;
@@ -1097,8 +1117,10 @@ ${body}
     const o = this.expr(obj);
     const k = this.propName(p);
     if (k === '"length"' && o.t === 's') return { code: `((double)(${o.code}).Length)`, t: 'n' };
-    if (k) return { code: this.icOn ? `GetC(${this.toV(o)}, ${k}, ref _ic[${this.icN++}])` : `Get(${this.toV(o)}, ${k})`, t: 'v' };
+    if (k === '"length"') return { code: `GetLen(${this.toV(o)})`, t: 'v' };
+    if (k) return { code: this.icOn ? `GetC(${this.toV(o)}, ${k}, ${this.ic()})` : `Get(${this.toV(o)}, ${k})`, t: 'v' };
     const kp = p.get('property'), ke = this.expr(kp);
+    if (kp.isNumericLiteral() && Number.isInteger(kp.node.value) && kp.node.value >= 0 && kp.node.value < 1e6) return { code: `GetI(${this.toV(o)}, ${kp.node.value})`, t: 'v' };
     if (ke.t === 'n') return { code: `GetIdx(${this.toV(o)}, ${ke.code})`, t: 'v' };
     return { code: `GetK(${this.toV(o)}, ${this.toV(ke)})`, t: 'v' };
   }
@@ -1119,7 +1141,7 @@ ${body}
       if (this.isGlobal(ob, 'Object') && ['keys', 'assign', 'entries', 'values', 'create', 'defineProperty', 'getPrototypeOf', 'freeze', 'getOwnPropertyNames', 'setPrototypeOf', 'fromEntries'].includes(m))
         return { code: `Object_${m}(${argsP.map((a) => this.v(a)).join(', ')})`, t: 'v', stmt: true };
       if (this.isGlobal(ob, 'Array') && (m === 'isArray' || m === 'from' || m === 'of')) {
-        if (m === 'isArray') return { code: `(${this.v(argsP[0])}.O is JsArray)`, t: 'b', stmt: true };
+        if (m === 'isArray') return { code: `${this.v(argsP[0])}.IsArr`, t: 'b' };
         return { code: `Array_${m}(${argsP.map((a) => this.v(a)).join(', ')})`, t: 'v', stmt: true };
       }
       if (this.isGlobal(ob, 'String') && m === 'fromCharCode') return { code: `String_fromCharCode(${argsP.map((a) => this.v(a)).join(', ')})`, t: 's', stmt: true };
@@ -1150,7 +1172,8 @@ ${body}
         // (each argument's code is in both branches: none that declares a pattern variable, which C# allows once)
         if (es.every((e) => e.t === 'n' && !/ is var /.test(e.code))) {
           const f = this.v(callee), ns = es.map((e) => e.code);
-          return { code: `(IsKnown(${f}, ${k.id}) ? (V)(S_${k.file.replace(/[^A-Za-z0-9]/g, '_')}.K_${k.name}(${ns.join(', ')})) : Call(${[f, 'V.Undef', ...ns.map((c) => `((V)(${c}))`)].join(', ')}))`, t: 'v', stmt: true };
+          const kc = `S_${k.file.replace(/[^A-Za-z0-9]/g, '_')}.K_${k.name}(${ns.join(', ')})`, cc = `Call(${[f, 'V.Undef', ...ns.map((c) => `((V)(${c}))`)].join(', ')})`;
+          return { code: `(IsKnown(${f}, ${k.id}) ? (V)(${kc}) : ${cc})`, nCode: `(IsKnown(${f}, ${k.id}) ? ${kc} : ToNum(${cc}))`, t: 'v', stmt: true };
         }
       }
     }
@@ -1160,11 +1183,12 @@ ${body}
       const k = this.propName(callee);
       if (args.spread) return { code: k ? `InvokeSpread(${o}, ${k}, ${args.spread})` : `InvokeSpreadK(${o}, ${this.v(callee.get('property'))}, ${args.spread})`, t: 'v', stmt: true };
       // (a named method, up to four arguments: with the call's own cache, Rt.MethodOfC)
-      const call = k && this.icOn && !process.env.JSC_NOMIC && args.list.length <= 4 ? `InvokeC(${[o, k, `ref _ic[${this.icN++}]`, ...args.list].join(', ')})`
+      const call = k === '"push"' && this.icOn && !process.env.JSC_NOMIC && args.list.length === 1 ? `PushC(${o}, ${this.mc()}, ${args.list[0]})` : k && this.icOn && !process.env.JSC_NOMIC && args.list.length <= 4 ? `InvokeC(${[o, k, this.mc(), ...args.list].join(', ')})`
         : k ? `Invoke(${[o, k, ...args.list].join(', ')})` : `InvokeK(${[o, this.v(callee.get('property')), ...args.list].join(', ')})`;
       return { code: k && COUNT_CALLS.has(JSON.parse(k)) ? this.cnt(p, '.' + JSON.parse(k), call) : call, t: 'v', stmt: true };
     }
     const f = this.v(callee);
+    if (args.spread && argsP.length === 1 && argsP[0].isSpreadElement()) return { code: `CallSpread1(${f}, V.Undef, ${this.v(argsP[0].get('argument'))})`, t: 'v', stmt: true };
     if (args.spread) return { code: `CallSpread(${f}, V.Undef, ${args.spread})`, t: 'v', stmt: true };
     const plain = `Call(${[f, 'V.Undef', ...args.list].join(', ')})`;
     return { code: COUNT && callee.isIdentifier() ? this.cnt(p, 'call ' + callee.node.name + ' ' + this.useOf(p), plain) : plain, t: 'v', stmt: true };
@@ -1251,7 +1275,7 @@ ${body}
   }
   setMember(p, val) {
     const n = p.node, o = this.v(p.get('object')), k = this.propName(p);
-    if (k) return `Set(${o}, ${k}, ${val})`;
+    if (k) return this.icOn ? `SetC(${o}, ${k}, ${val}, ${this.ic()})` : `Set(${o}, ${k}, ${val})`;
     const ke = this.expr(p.get('property'));
     if (ke.t === 'n') return `SetIdx(${o}, ${ke.code}, ${val})`;
     return `SetK(${o}, ${this.toV(ke)}, ${val})`;
@@ -1288,7 +1312,7 @@ ${body}
     const OPS = { '+': 0, '-': 1, '*': 2, '/': 3, '%': 4, '|': 5, '&': 6, '^': 7, '<<': 8, '>>': 9, '>>>': 10, '**': 11 };
     const o = this.v(left.get('object')), k = this.propName(left);
     const rhs = this.v(p.get('right'));
-    return { code: k ? `OpSet(${o}, ${k}, ${OPS[op]}, ${rhs})` : `OpSetK(${o}, ${this.v(left.get('property'))}, ${OPS[op]}, ${rhs})`, t: 'v', stmt: true };
+    return { code: k ? (this.icOn ? `OpSetC(${o}, ${k}, ${OPS[op]}, ${rhs}, ${this.ic()})` : `OpSet(${o}, ${k}, ${OPS[op]}, ${rhs})`) : `OpSetK(${o}, ${this.v(left.get('property'))}, ${OPS[op]}, ${rhs})`, t: 'v', stmt: true };
   }
   update(p) {
     const n = p.node, a = p.get('argument'), d = n.operator === '++' ? '1D' : '-1D';
@@ -1308,7 +1332,7 @@ ${body}
 
 // functions done natively in C# instead (the same result, run.mjs checks it): the stand-in's markup writer
 const NATIVE = {
-  'dom-shim.js': { serialize: 'Dom.SerializeFn' },
+  'dom-shim.js': { serialize: 'Dom.SerializeFn', parseInto: 'Dom.ParseIntoFn' },
   // 2026-11-27 (the A15's rig profile): the convex hull of a part's points, ~3 ms of a 15 ms step through the JS sort
   'rive-rig.js': { hull: 'Natives.HullFn' },
   // 2026-11-28 (a snack's mount, PC profile): its outline's point-in-polygon and distance, ~6,000 calls a mount

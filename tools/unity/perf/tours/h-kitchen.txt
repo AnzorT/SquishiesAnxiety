@@ -1,0 +1,12 @@
+# MY HOUSE opened in the kitchen (houseroom=), used
+start houseall=1 houseroom=kitchen
+wait 18
+tap 2197 82
+wait 6
+step k-open open=10
+tap 216 82
+wait 14
+shot kitchen
+step kitchen open=1
+tap 1200 800
+wait 6

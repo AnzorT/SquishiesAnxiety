@@ -62,7 +62,7 @@ namespace SquishSquad.House
         /// gives the room `flat:&lt;id&gt;` for the plane's background.</summary>
         public static readonly Dictionary<string, (List<Layer> layers, string bg)> Floors = new Dictionary<string, (List<Layer>, string)>();
         /// <summary>href ("flat:..") -> its plane, registered by RoomCompose as it writes the image.</summary>
-        public static readonly Dictionary<string, Spec> Specs = new Dictionary<string, Spec>();
+        public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Spec> Specs = new System.Collections.Concurrent.ConcurrentDictionary<string, Spec>();   // (a room is composed off the main thread, its floor drawn on it)
         /// <summary>Picture px per container px the plane is drawn at.</summary>
         public const double K = 2;
 

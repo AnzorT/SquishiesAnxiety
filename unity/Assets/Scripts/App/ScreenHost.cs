@@ -30,6 +30,8 @@ namespace SquishSquad.App
 
         /// <summary>Added to every piece's sorting order (a screen shown over another's pieces: Squish Time's loading beat).</summary>
         public int BaseOrder;
+        /// <summary>Its pieces are drawn as they're set, whatever stage the screen is in (PieceStage: a cover's own).</summary>
+        public bool NeverStaged;
 
         // the ids shown by the last Show (2026-11-29: kept, not a new set every Show, every frame on most screens)
         // (A piece whose id stops coming is hidden, not freed: the hosts are kept across uses, the games' loading
@@ -46,12 +48,13 @@ namespace SquishSquad.App
                 int order = BaseOrder + 1 + i * 2;
                 if (p.Slot && p.Live != null) { PlaceLive(p, order); used.Add(p.Id); continue; }
                 if (p.Slot) { PlaceCreature(p, order); used.Add(p.Id); continue; }
-                if (!_pieces.TryGetValue(p.Id, out var piece)) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
+                if (!_pieces.TryGetValue(p.Id, out var piece)) { _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order); piece.NeverStaged = NeverStaged; }
                 piece.Order = order;
                 piece.SetSvg(p.Svg, p.W, p.H, p.Margin);
                 piece.Transform = p.Transform;
                 piece.Opacity = p.Opacity;
                 piece.Visible = true;
+                if (p.Clip != null) piece.ClipDp(p.Clip[0], p.Clip[1], p.Clip[2], p.Clip[3], p.Clip[4]); else piece.ClipRadius = -1;
                 piece.Apply();
                 used.Add(p.Id);
             }

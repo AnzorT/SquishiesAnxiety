@@ -19,6 +19,8 @@ namespace SquishSquad.Vector
         public double Ms { get; internal set; }
         /// <summary>The CPU time of it (ms; ShapeWorkers.CpuMs: 0 where it's not known): Ms less the time it waited for a core.</summary>
         public double CpuMs { get; internal set; }
+        /// <summary>The job that's out is done: Wait returns at once.</summary>
+        public bool Ready => Done.IsSet;
         /// <summary>A job is out (started and not yet waited for).</summary>
         public bool Out { get; private set; }
 
@@ -29,6 +31,9 @@ namespace SquishSquad.Vector
             Work = work; Result = null; Error = null; Done.Reset(); Out = true;
             ShapeWorkers.Queue(this);
         }
+
+        /// <summary>Waits for them at most `ms`; true: they're made (Wait returns at once).</summary>
+        public bool WaitFor(double ms) => Done.IsSet || (ms >= 0.5 && Done.Wait((int)Math.Ceiling(ms)));
 
         /// <summary>The shapes (waits for them); what the work threw, thrown here.</summary>
         public SvgScene Wait()

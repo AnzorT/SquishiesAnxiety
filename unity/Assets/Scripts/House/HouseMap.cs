@@ -69,6 +69,43 @@ namespace SquishSquad.House
         /// <summary>mapVals, from the draw host (null: no engine).</summary>
         public JObj MapVals()
         {
+            var key = MapState();
+            if (key == _mapKey) return _mapVals;
+            _mapKey = key;
+            _mapVals = MapEval(key);
+            return _mapVals;
+        }
+        // ---- (2026-11-30) the map's values without waiting for them: the rooms' shells (their walls' colours, drawn by the
+        // engine the first time) and the engine's own ~30-90 ms, on another thread while the frames go on
+        /// <summary>The open rooms and their colours are read (MapRooms).</summary>
+        public bool MapRoomsKnown => !Map || (_mapOpen != null && _mapB0 != null);
+        /// <summary>Reads them: on another thread while nothing touches the save or the simulation (HouseScreen).</summary>
+        public void MapRooms()
+        {
+            var open = new List<object>(); var b0 = new JObj(); var rm = new RoomModel(S);
+            foreach (var rk in S.D.RKeys) if (S.IsOpen(rk)) { open.Add(rk); var sh = rm.ShellOf(rk); b0[rk] = sh?.Obj("P")?["b0"]; }
+            _mapOpen = open; _mapB0 = b0;
+        }
+        sealed class MapGot { public string Key; public JObj Vals; }
+        volatile MapGot _mapGot; string _mapAsked;
+        /// <summary>The newest values there are (null: none yet), the newer ones asked for `elsewhere` when they differ.</summary>
+        public JObj MapValsSoon(Action<Action> elsewhere)
+        {
+            var key = MapState();
+            var got = _mapGot;
+            if (got != null) { _mapGot = null; _mapAsked = null; _mapKey = got.Key; _mapVals = got.Vals; }
+            if (key != _mapKey && _mapAsked == null)
+            {
+                _mapAsked = key;
+                elsewhere(() => { JObj v = null; try { v = MapEval(key); } catch (Exception) { } _mapGot = new MapGot { Key = key, Vals = v }; });
+            }
+            return _mapVals;
+        }
+        /// <summary>The engine gave none for the map as it stands.</summary>
+        public bool MapFailed => _mapVals == null && _mapKey != null && _mapAsked == null && _mapGot == null;
+
+        string MapState()
+        {
             var st = new JObj { ["lvl"] = (double)S.Level, ["cur"] = S.Cur, ["season"] = SeasonNow(), ["mapHov"] = MapHov, ["mapGo"] = MapGo, ["mapIn"] = MapIn };
             // (2026-11-29) the open rooms and their walls' colours read once while the map is up (each room's shell key
             // made every frame before): nothing can open a room or renovate one under the map, the house stands still
@@ -83,15 +120,18 @@ namespace SquishSquad.House
             var cs = new List<object>();
             foreach (var c in Cs) { var N = new JObj(); foreach (var k in NeedKeys) N[k] = c.N.TryGetValue(k, out var v) ? v : 0; cs.Add(new JObj { ["key"] = c.Key, ["name"] = c.Name, ["room"] = c.Room, ["N"] = N, ["id"] = (double)c.Id }); }
             st["cs"] = cs;
-            var key = HouseJson.Stringify(st); if (key == _mapKey) return _mapVals;
-            _mapKey = key;
-            try { var s = HouseDraw.Eval?.Invoke("__house.map(" + HouseJson.Stringify(key) + ")"); _mapVals = s == null ? null : HouseJson.Parse(s) as JObj; }
-            catch (Exception) { _mapVals = null; }
+            return HouseJson.Stringify(st);
+        }
+        JObj MapEval(string key)
+        {
+            JObj vals;
+            try { var s = HouseDraw.Eval?.Invoke("__house.map(" + HouseJson.Stringify(key) + ")"); vals = s == null ? null : HouseJson.Parse(s) as JObj; }
+            catch (Exception) { vals = null; }
             // PERF 2026-11-20 (webgame/patches.mjs mapVals hv): on a touch screen a room on the map doesn't light up when
             // touched or picked (no glow, its label not grown, its pill cream); a mouse hovering still lights it
-            if (HoverNone && _mapVals?.Arr("mapTiles") is List<object> tl)
+            if (HoverNone && vals?.Arr("mapTiles") is List<object> tl)
                 foreach (var o in tl) if (o is JObj t) { t["glow"] = 0.0; t["sc"] = 1.0; t["sbg"] = "#fff6e2"; }
-            return _mapVals;
+            return vals;
         }
         /// <summary>The screen has no hover (a phone: CSS (hover: none)); set by the house screen.</summary>
         public static bool HoverNone;

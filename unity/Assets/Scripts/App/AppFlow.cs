@@ -111,6 +111,12 @@ namespace SquishSquad.App
             if (_splash != null && AppStage.SplashReady(_authChecked, _user, _profileLoaded)) _splash.SetReady();
             var stage = StageNow();
             if (stage != _stage) Go(stage);
+            if (_leaving.Count > 0 && _menu != null && _menu.Ready)
+            {
+                foreach (var g in _leaving) if (g != null) Destroy(g);
+                _leaving.Clear();
+                _cam.enabled = false;
+            }
             if (_menu != null && (_profileDirty || _menuFresh))
             {
                 _profileDirty = _menuFresh = false;
@@ -119,17 +125,23 @@ namespace SquishSquad.App
         }
 
         bool _menuFresh;
+        readonly List<GameObject> _leaving = new List<GameObject>();
 
         void Go(string stage)
         {
             var was = _stage;
             _stage = stage;
             SquishSquad.Audio.Music.Follow(SquishSquad.Audio.Music.AppStageOf(stage), false);   // App.js's music effect
-            if (was == "splash" && _splash != null) { Destroy(_splash.gameObject); _splash = null; }
-            if (_auth != null) { Destroy(_auth.gameObject); _auth = null; }
-            if (_verify != null) { Destroy(_verify.gameObject); _verify = null; }
+            // (2026-11-30: what's up stays till the menu is made behind it: MenuScreen.Ready)
+            foreach (var g in _leaving) if (g != null) Destroy(g);
+            _leaving.Clear();
+            bool keep = stage == "menu" && _menu == null && PerfLab.StagedOpen;
+            void Go(Component c) { if (c == null) return; if (keep) _leaving.Add(c.gameObject); else Destroy(c.gameObject); }
+            if (was == "splash" && _splash != null) { Go(_splash); _splash = null; }
+            if (_auth != null) { Go(_auth); _auth = null; }
+            if (_verify != null) { Go(_verify); _verify = null; }
             if (stage != "menu" && _menu != null) { MenuScreen.SignOutRequested -= SignOut; Destroy(_menu.gameObject); _menu = null; }
-            _cam.enabled = stage != "menu";
+            _cam.enabled = stage != "menu" || _leaving.Count > 0;
             switch (stage)
             {
                 case "auth":
