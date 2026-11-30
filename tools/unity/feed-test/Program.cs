@@ -120,7 +120,7 @@ static class Program
         v.Move((float)cx, (float)cy);
         Ok(Math.Abs(rig.GX - 50) < 1 && Math.Abs(rig.GY - 50) < 1, "the gaze follows the finger on the 0-100 box (" + rig.GX + ", " + rig.GY + ")");
         v.Up((float)cx, (float)cy);
-        Ok(rig.Last == "feed_love_sushi" && !rig.GazeOn && v.Busy, "given: feed_love_sushi (eat, then happy), the gaze let go");
+        Ok(rig.Last == "eat_sushi" && rig.Marked == 5 && !rig.GazeOn && v.Busy, "given: eat_sushi marked 5 (its joy after), the gaze let go");
         int before = rig.Played.Count; var (sx3, sy3) = v.SlotAt(3); v.Down((float)sx3, (float)sy3);
         Ok(v.Held < 0 && rig.Played.Count == before, "no new food while it eats");
         Finish("eat_sushi");
@@ -144,7 +144,7 @@ static class Program
         Ok(!rig.Played.Any(m => m.StartsWith("feed_no")), "nothing turned down");
         Ok(sfx.Contains("no") && sfx.Contains("love") && sfx.Contains("give") && sfx.Contains("back"), "the sounds: " + string.Join(",", sfx.Distinct()));
         Finish("eat_carrot");
-        Ok(rig.Marks.SequenceEqual(new[] { 2, 0, 1, 0 }), "marks only for the foods it doesn't like: " + string.Join(",", rig.Marks));
+        Ok(rig.Marks.SequenceEqual(new[] { 5, 0, 3, 0, 2, 0, 1, 0 }), "each meal marked with its level, cleared after: " + string.Join(",", rig.Marks));
         // a food on the right: strawberry (plate 10); the next creature
         var (sx0, sy0) = v.SlotAt(10); v.Down((float)sx0, (float)sy0);
         Ok(v.Held == Array.IndexOf(FoodLists.Foods, "strawberry"), "plate 10: strawberry");
@@ -192,6 +192,7 @@ static class Program
             var e = new Dictionary<string, double>();
             if (level == 2) { e["feedAfter"] = 2; e["frown"] = 0.3; e["smile"] = -0.45; e["hap"] = -0.35; e["close"] = 0.25; }
             if (level == 1) { e["feedAfter"] = 1; e["frown"] = 0.75; e["smile"] = -0.8; e["hap"] = -0.6; e["sqz"] = 0.3; e["green"] = 0.12; }
+            if (level >= 3) e["feedAfter"] = level;
             RigHost.Ext(Id, e);
         }
     }
@@ -245,7 +246,7 @@ static class Program
         double T = double.MaxValue, stepEnd = 0, freeAt = -1;
         string grain = "grain1024.png";   // (the rig's fabric grain: frames.mjs makes it next to the frames)
         string kitchen = new Uri(Path.Combine(Res, "Feed/kitchen.png")).AbsoluteUri;
-        int pi = 0, frame = 0;
+        int pi = 0, frame = 0; var moves = new List<string>();
         for (now = 0; now <= T; now += Dt, frame++)
         {
             // the next step once the last is done and the game is free (a pause of 800 ms after it frees up)
@@ -265,8 +266,10 @@ static class Program
             foreach (var p in pieces) if (p.Slot && rig.Id < 0) { rig.Key = p.SlotKey; rig.Id = RigHost.Mount(p.SlotKey); for (int i = 0; i < 20; i++) RigHost.Frame(16); rig.Play("idle"); }
             RigHost.Frame(Dt);
             var svg = Compose(pieces, W, H, rig.Id >= 0 ? RigHost.Svg(rig.Id) : null, kitchen, grain, fingerOn ? (fx, fy) : ((double, double)?)null);
+            moves.Add(rig.Id >= 0 ? rig.MoveNow() : "-");
             File.WriteAllText(Path.Combine(dir, $"f-{frame:0000}.svg"), svg);
         }
+        File.WriteAllLines(Path.Combine(dir, "moves.txt"), moves);   // (the rig's move at each frame)
         Console.WriteLine($"video: {frame} frames ({T / 1000:0.0} s) -> {dir}");
         return 0;
     }

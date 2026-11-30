@@ -6,16 +6,22 @@
 //                              arms, drools, hearts), 4 happy (smiles, reaches), 3 mildly interested, 2 unimpressed
 //                              (half-lidded, slumps, sighs), 1 doesn't want it (frowns, leans back, shakes "no", a paw
 //                              over its mouth)
-//   feed_meh, feed_yuck        a food it isn't keen on is still eaten (the user, 2026-11-30: "even the food they don't
-//                              like, we need to make them eat it"): its own eat_<food> with a reluctant face on top
-//                              (Unity's ext: frown, less smile), and once the food is gone (the meal's 'done' event,
-//                              every creature's every meal has one) the meal's happy ending is cut and these play
-//                              instead: 2 a flat, slow chew, a small swallow and a shrug; 1 a grimacing chew, a hard
-//                              gulp, a shudder and "bleh" (tongue out, green, fanning its tongue)
-//   feed_love_<food>           a favourite: eat_<food>, then the happy dance (a sequence: the rig's own seq)
+//   after a meal         every meal given in the game ends in one of these instead of stopping and starting the
+//                        next (the user: "should be smooth"), handed over with a long blend: feed_joy (5: hearts, two
+//                        soft bounces, arms up), feed_content (4, 3: a pleased smile, licks its lips), feed_meh (2: a
+//                        flat chew, a shrug), feed_yuck (1: a grimace, a gulp, a shudder, "bleh"), feed_settle (after a
+//                        disliked hot pepper's "fire fire" or lemon's shiver: it calms down)
+//   feed_hot, feed_tart  a hot pepper / lemon it likes (3-5): no "fire fire", no shiver (the user: those are for the
+//                        ones who don't like it): it turns red and beams / one quick pucker, then a smile
+//
+// Every food is eaten (the user: "even the food they don't like, we need to make them eat it"): Unity plays the rig's
+// own eat_<food> marked with the food's level (FeedScreen.Mark: ext.feedAfter; 1-2 with a reluctant face on top). At
+// the meal's 'done' (the food gone: every creature's every meal fires it) the hook below picks the ending: the meal's
+// own (its yum / love; a disliked pepper's or lemon's drama) kept and handed over just before its last ease to rest,
+// or cut there (a disliked food's happy ending; a liked pepper's or lemon's drama).
 //
 // Following the food: the loops turn on the rig's own gaze layer (look: eyes lead, the head follows, smoothed; rive-rig.js
-// tick), and Unity moves the pointer it looks at (NativeRig.Pointer pointermove, the food's place in the creature's
+// tick), and Unity moves the pointer it looks at (NativeRig.Gaze: a pointermove at the food's place in the creature's
 // 0-100 box; pointerleave lets go). The loops are keyframed from their own held pose
 // (not the rest pose), so the rig's blend (setState: 280 ms) eases into them and each cycle joins the next.
 // pitch: negative = head down; lift: up; sq: squash (+ flatter); arm*: arms up (degrees); h*: the paws' offsets.
@@ -90,7 +96,7 @@
       hLx: [[1300, 0], [1550, -6, 'o'], [1850, -6], [2100, 0, 'io']], hRx: [[1300, 0], [1550, -6, 'o'], [1850, -6], [2100, 0, 'io']],
       earL: [[1300, 0], [1550, 8, 'o'], [1850, 8], [2100, 0, 'io']], earR: [[1300, 0], [1550, 8, 'o'], [1850, 8], [2100, 0, 'io']],
       htilt: [[1300, 0], [1600, 5, 'io'], [2000, 0, 'io']], smile: [[0, 0], [1700, 0], [2100, 0.25, 'io']],
-    }, { blend: 160 }),
+    }, { blend: 420 }),
     // a food it doesn't want (1), eaten anyway: a grimacing chew, a hard gulp, a shudder, "bleh", fanning its tongue
     feed_yuck: once(3100, {
       puff: [[0, 0.5], [200, 0.2, 'io'], [400, 0.55, 'io'], [600, 0.2, 'io'], [800, 0.5, 'io'], [950, 0, 'io']],
@@ -104,24 +110,77 @@
       pitch: [[1650, 0], [1800, 0.2, 'o'], [2500, 0.2], [2800, 0, 'io']],
       armR: [[1700, 0], [1900, 50, 'o'], [2500, 50], [2800, 0, 'io']], hRx: [[1700, 0], [1900, 12, 'o'], [2500, 12], [2800, 0, 'io']],
       hRy: [[1700, 0], [1900, -14, 'o'], [2050, -10, 'io'], [2200, -14, 'io'], [2350, -10, 'io'], [2500, -14, 'io'], [2800, 0, 'io']],
-    }, { blend: 160, ev: [[1150, 'emit', 'stink', 'head', 1], [1900, 'emit', 'stink', 'head', 1]] }),
+    }, { blend: 420, ev: [[1150, 'emit', 'stink', 'head', 1], [1900, 'emit', 'stink', 'head', 1]] }),
+    // a favourite eaten (5): beaming, arms up, two soft bounces, hearts, the tail going
+    feed_joy: once(2100, {
+      hap: [[0, 0.6], [300, 1, 'o'], [1650, 1], [2050, 0, 'io']], smile: [[0, 0.8], [300, 1, 'io'], [1700, 1], [2050, 0.2, 'io']],
+      blush: [[0, 0], [400, 0.7, 'io'], [1700, 0.7], [2050, 0, 'io']],
+      lift: [[200, 0], [430, 5, 'o'], [650, 0, 'i'], [880, 3.5, 'o'], [1080, 0, 'i']],
+      sq: [[0, 0], [300, 0.07, 'io'], [430, -0.06, 'o'], [650, 0.1, 'i'], [770, -0.04, 'o'], [1080, 0.06, 'i'], [1320, 0, 'io']],
+      armL: [[0, 0], [380, 70, 'o'], [1350, 70], [1750, 0, 'io']], armR: [[0, 0], [380, 70, 'o'], [1350, 70], [1750, 0, 'io']],
+      hLy: [[0, 0], [380, -4, 'o'], [1350, -4], [1750, 0, 'io']], hRy: [[0, 0], [380, -4, 'o'], [1350, -4], [1750, 0, 'io']],
+      wag: [[0, 0], [250, 20, 'io'], [500, -20, 'io'], [750, 20, 'io'], [1000, -20, 'io'], [1250, 16, 'io'], [1500, -12, 'io'], [1800, 0, 'io']],
+      htilt: [[0, 0], [600, 4, 'io'], [1200, -4, 'io'], [1800, 0, 'io']],
+    }, { blend: 420, ev: [[350, 'emit', 'heart', 'head', 2], [950, 'emit', 'heart', 'head', 2]] }),
+    // a food it likes or finds fine (4, 3): a pleased smile, licks its lips, a little nod
+    feed_content: once(1500, {
+      smile: [[0, 0.6], [300, 0.9, 'io'], [1150, 0.9], [1480, 0, 'io']], hap: [[0, 0.3], [300, 0.7, 'io'], [1100, 0.7], [1480, 0, 'io']],
+      tongue: [[200, 0], [380, 0.4, 'o'], [600, 0.35], [760, 0, 'io']], open: [[200, 0], [380, 0.15, 'o'], [600, 0.12], [760, 0, 'io']],
+      pitch: [[0, 0], [700, 0], [900, -0.08, 'io'], [1100, 0.03, 'io'], [1350, 0, 'io']],
+      sq: [[0, 0.03], [400, -0.02, 'io'], [800, 0.03, 'io'], [1300, 0, 'io']], blush: [[0, 0], [400, 0.3, 'io'], [1150, 0.3], [1480, 0, 'io']],
+    }, { blend: 420 }),
+    // a hot pepper it likes: it goes red and beams (no "fire fire")
+    feed_hot: once(1900, {
+      red: [[0, 0.15], [450, 0.85, 'io'], [1250, 0.85], [1850, 0, 'io']],
+      hap: [[0, 0.3], [400, 0.9, 'io'], [1500, 0.9], [1850, 0, 'io']], smile: [[0, 0.5], [400, 1, 'io'], [1500, 1], [1850, 0.3, 'io']],
+      sq: [[0, 0.04], [450, -0.04, 'io'], [900, 0.04, 'io'], [1350, -0.02, 'io'], [1800, 0, 'io']],
+      htilt: [[0, 0], [600, 3, 'io'], [1200, -3, 'io'], [1800, 0, 'io']], earL: [[0, 0], [450, 6, 'io'], [1500, 6], [1850, 0, 'io']], earR: [[0, 0], [450, 6, 'io'], [1500, 6], [1850, 0, 'io']],
+    }, { blend: 420, ev: [[600, 'emit', 'spark', 'head', 2]] }),
+    // a lemon it likes: one quick pucker, then a smile (no shiver)
+    feed_tart: once(1500, {
+      sqz: [[0, 0.1], [140, 0.75, 'o'], [460, 0.75], [680, 0, 'io']], mw: [[0, 0.9], [140, 0.5, 'o'], [460, 0.5], [680, 1, 'io']],
+      earL: [[0, 0], [140, 10, 'o'], [460, 10], [700, 0, 'io']], earR: [[0, 0], [140, 10, 'o'], [460, 10], [700, 0, 'io']],
+      sq: [[0, 0], [140, 0.08, 'o'], [460, 0.06], [700, -0.03, 'io'], [1000, 0, 'io']],
+      hap: [[600, 0], [850, 0.9, 'io'], [1250, 0.9], [1480, 0, 'io']], smile: [[600, 0], [850, 1, 'io'], [1250, 1], [1480, 0.3, 'io']],
+    }, { blend: 420 }),
+    // after a disliked hot pepper's "fire fire" or lemon's shiver: it calms down, the frown fading
+    feed_settle: once(1100, {
+      sq: [[0, 0.05], [450, -0.05, 'io'], [900, 0, 'io']], pitch: [[0, 0], [450, 0.08, 'io'], [950, 0, 'io']],
+      frown: [[0, 0.55], [1000, 0, 'io']], close: [[0, 0.45], [500, 0.35], [1000, 0, 'io']],
+      earL: [[0, -8], [1000, 0, 'io']], earR: [[0, -8], [1000, 0, 'io']],
+    }, { blend: 420 }),
   };
-  for (const f of FOODS) ST['feed_love_' + f] = { seq: ['eat_' + f, 'happy'] };
   R.add(ST);
-  // a meal of a food it doesn't like: once the food is gone ('done'), the meal's happy ending is cut and feed_meh /
-  // feed_yuck play instead. Unity marks such a meal with ext.feedAfter (2 or 1) when it starts it, with the reluctant
-  // face (ext adds to the pose: rive-rig.js tick); the mark and the face end here. A meal without the mark (the house's
-  // snacks, a liked food) is as it was. (The rig looks up a move's event handlers on its shared name: STATES[cur].on.)
+  // the hook: at a marked meal's 'done' (the food gone), its ending (see the top). ext.feedAfter is the food's level,
+  // Unity's (a meal without it, the house's, is as it was); the reluctant face Unity puts on a disliked meal (ext) ends
+  // with the meal. (The rig looks up a move's event handlers on its shared name: STATES[cur].on.)
+  const DRAMA = { spicy: 'feed_hot', sour: 'feed_tart' }, EASE = 380;   // (EASE: the meal's last ease to rest, skipped)
+  const own = I => (I.key && R.STATES[I.cur.name + '@' + I.key]) || R.STATES[I.cur.name];
+  // the meal over: `moves` next, blended from the pose it's in. Done between two ticks (a timer): the next tick ends the
+  // meal first thing (its time past its end) and starts the next move, and with I.prev set setState blends from the last
+  // pose drawn (frozen) rather than the meal's own end (its rest pose: a one-frame jump, the user saw it). Inside a tick
+  // (an event handler) I.prev would be cleared again before the next one.
+  const cut = (I, moves, name, t0) => setTimeout(function () {
+    if (I.cur.name !== name || I.cur.t0 !== t0) return;   // (something else played meanwhile)
+    for (const k in I.ext) I.ext[k] = 0;
+    for (let i = moves.length - 1; i >= 0; i--) I.queue.unshift(moves[i]);
+    if (!I.prev && I.lastP) I.prev = { frozen: I.lastP };
+    I.cur.t0 = performance.now() - (own(I).dur || 0) - 1;
+  }, 0);
   for (const f of FOODS) {
     const st = R.STATES['eat_' + f]; if (!st) continue;
-    const on = st.on || (st.on = {}), was = on.done;
+    const on = st.on || (st.on = {}), was = on.done, drama = DRAMA[R.EATLIB.FOODS[f].react];
     on.done = function (I, e, now) {
       if (was) was(I, e, now);
-      const a = I.ext && I.ext.feedAfter; if (!a) return;
-      for (const k in I.ext) I.ext[k] = 0;
-      const sv = (I.key && R.STATES[I.cur.name + '@' + I.key]) || R.STATES[I.cur.name];
-      I.queue.unshift(a >= 2 ? 'feed_meh' : 'feed_yuck');
-      I.cur.t0 = now - (sv.dur || 0) - 1;   // (the meal ends at the next tick: the queue's next plays, blended)
+      const lv = I.ext && I.ext.feedAfter; if (!lv) return;
+      const likes = lv >= 3, after = lv >= 5 ? 'feed_joy' : likes ? 'feed_content' : lv === 2 ? 'feed_meh' : 'feed_yuck';
+      const name = I.cur.name, t0 = I.cur.t0;
+      I.ext.feedAfter = 0;   // (once)
+      if (drama && likes) { cut(I, lv >= 5 ? [drama, 'feed_joy'] : [drama], name, t0); return; }   // a liked pepper / lemon
+      if (!drama && !likes) { cut(I, [after], name, t0); return; }                                  // a disliked food
+      // its own ending kept: handed over just before its last ease to rest (the reluctant face kept till then)
+      const left = (own(I).dur || 0) - (now - t0) - EASE;
+      setTimeout(function () { cut(I, [drama ? 'feed_settle' : after], name, t0); }, Math.max(0, left));
     };
   }
   R.FEED = { FOODS, moves: Object.keys(ST) };

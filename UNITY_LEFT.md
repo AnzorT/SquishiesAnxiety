@@ -35,9 +35,12 @@ front; the user's design), all of the rig's 20 foods round it on plates (two cur
 the title to switch creature. Pick a food up and the creature reacts by the food's level in its list (5 can't wait .. 1
 doesn't want it: the rig's new `feed_want5..1`, `tools/unity/rig/feed-moves.js`), its eyes and head following the food
 (the rig's own gaze layer: `NativeRig.Gaze`, a pointer on its box); let go over it and it eats it, whatever the level
-(the user: "even the food they don't like, we need to make them eat it"): `eat_<food>`, the rig's; a favourite
-`feed_love_<food>` (the meal, then `happy`); a food it isn't keen on / doesn't want with a reluctant face on the meal and
-`feed_meh` / `feed_yuck` in place of its happy ending (`FeedScreen.Mark`: ext's feedAfter, cut at the meal's `done`). No food meter (the user).
+(the user: "even the food they don't like, we need to make them eat it"): the rig's `eat_<food>`, marked with the level
+(`FeedScreen.Mark`: ext's feedAfter; 1-2 with a reluctant face on top), and every meal ends smoothly by it (the user: "should
+be smooth"; a hook at the meal's `done` hands over between two rig ticks, blended from the pose drawn): `feed_joy` (5),
+`feed_content` (4, 3), `feed_meh` (2), `feed_yuck` (1); a hot pepper's "fire fire" / a lemon's shiver only for those who
+don't like it (then `feed_settle`), those who do turn red and beam (`feed_hot`) / pucker once and smile (`feed_tart`).
+`tools/unity/feed-test video` writes the move at each frame (moves.txt) to check the handovers. No food meter (the user).
 - The lists (the user, 2026-11-30: 2 favourites, then 4 / 5 / 5 / 4; nobody eats its own kind) are the admin's in the
   Firebase console: `gameCreatures/{key}.foods` (seeded by `tools/firebase/seed-game-config.mjs`, keeping edits),
   folded into `config/foods` by the existing `rebuildGameConfig` (`functions/foods.js`, its test `foods.test.js`), read

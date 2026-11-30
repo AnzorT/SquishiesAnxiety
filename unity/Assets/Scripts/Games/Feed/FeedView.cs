@@ -4,10 +4,11 @@
 // own (its eat_ moves). Pick one up and
 // the creature reacts by the food's level in its list (FoodLists: 5 can't wait .. 1 doesn't want it: the rig's
 // feed_want<n>), its eyes and head following the food (the rig's gaze: IFeedRig.Gaze); let go over it and it eats
-// (eat_<food>; a favourite: feed_love_<food>, the meal then its happy dance). Every food is eaten (the user: "even the
-// food they don't like, we need to make them eat it"): one it isn't keen on with a reluctant face and a "meh" after it,
-// one it doesn't want with a grimace and a "yuck" (IFeedRig.Mark: the rig's feed_meh / feed_yuck in place of the
-// meal's happy ending). Let go anywhere else: back to the plate.
+// (its own eat_<food>, marked with the level: IFeedRig.Mark). Every food is eaten (the user: "even the food they don't
+// like, we need to make them eat it") and every meal ends smoothly by the level (the user: "should be smooth"): a
+// favourite's joy, a pleased smile, a "meh", a "yuck"; a hot pepper's "fire fire" or a lemon's shiver only for those who
+// don't like it (those who do: red and beaming / one pucker, then a smile). The rig picks the ending (feed-moves.js),
+// at the end of the meal. Let go anywhere else: back to the plate.
 //
 // Pure C# (tools/unity/feed-test drives it on the compiled rig and draws its frames): the pieces are kept objects in a
 // reused list, their markup made once (the plates, the foods, the buttons) or when a name changes (the title); each
@@ -30,8 +31,8 @@ namespace SquishSquad.Games.Feed
         void Gaze(bool on, double x, double y);
         /// <summary>The move it's in now ("idle" once a move is over).</summary>
         string MoveNow();
-        /// <summary>The next meal is of a food it doesn't like (2 isn't keen, 1 doesn't want it: a reluctant face on the
-        /// meal and its "meh" / "yuck" ending; feed-moves.js), or 0: none (the mark cleared).</summary>
+        /// <summary>The next meal's food level (1..5: its ending, smooth, by the level; 1-2 with a reluctant face on the
+        /// meal; feed-moves.js), or 0: none (the mark cleared).</summary>
         void Mark(int level);
     }
 
@@ -40,8 +41,8 @@ namespace SquishSquad.Games.Feed
         public const int Slots = 20;   // (every food, each on its own plate: food i on plate i)
         const double PlateD = 52, FoodMax = 36, HeldScale = 1.35, BackMs = 320, PopMs = 260, PollMs = 150;
         static readonly string[] WantMove = { null, "feed_want1", "feed_want2", "feed_want3", "feed_want4", "feed_want5" };
-        static readonly string[] EatMove = new string[FoodLists.Foods.Length], LoveMove = new string[FoodLists.Foods.Length];
-        static FeedView() { for (int i = 0; i < FoodLists.Foods.Length; i++) { EatMove[i] = "eat_" + FoodLists.Foods[i]; LoveMove[i] = "feed_love_" + FoodLists.Foods[i]; } }
+        static readonly string[] EatMove = new string[FoodLists.Foods.Length];
+        static FeedView() { for (int i = 0; i < FoodLists.Foods.Length; i++) EatMove[i] = "eat_" + FoodLists.Foods[i]; }
 
         /// <summary>A sound to play: pick, give, love, no, back, tap.</summary>
         public Action<string> Sfx;
@@ -311,10 +312,11 @@ namespace SquishSquad.Games.Feed
         {
             int lv = FoodLists.Level(Key, FoodLists.Foods[f]);
             _eatT0 = now; _pollAt = now + PollMs; _seenMove = false;
-            // every food is eaten: a favourite, then its happy dance; one it isn't keen on (2) or doesn't want (1) with a
-            // reluctant face and its "meh" / "yuck" ending (the mark)
-            if (lv <= 2) { Rig?.Mark(lv); _marked = Rig != null; }
-            _busyMove = lv >= 5 ? LoveMove[f] : EatMove[f];
+            // every food is eaten, its own eat_ move marked with the level: the rig ends it smoothly by the level (a
+            // favourite's joy, a pleased smile, a "meh", a "yuck"; a hot pepper or lemon's drama only for those who don't
+            // like it; feed-moves.js)
+            Rig?.Mark(lv); _marked = Rig != null;
+            _busyMove = EatMove[f];
             _eating = f;   // (in its paws now: the eat_ move draws it)
             Rig?.Play(_busyMove);
             Sfx?.Invoke(lv >= 5 ? "love" : lv == 1 ? "no" : "give");
