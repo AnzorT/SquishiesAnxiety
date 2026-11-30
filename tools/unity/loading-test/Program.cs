@@ -108,7 +108,8 @@ static class Program
         const int pw = 1170, ph = 540;
         float h = 384, w = h * pw / ph;
         var launch = new LaunchLoading(w, h, 0);
-        var shop = new ShopLoading(w, h, 0);
+        // (its fade is the video maker's: the picture drawn whole, then laid over the Shop at progress.txt's 4th column)
+        var shop = new ShopLoading(w, h, 0) { FadeInPieces = which != "shop-progress" };
         // shop-progress: as over the Shop (ScreenViewHost): told how much of the Shop is drawn, a made-up load of 46
         // pictures drawn unevenly over ~1.8 s; the video ends once the cover has faded out
         var rnd = new Random(7);
@@ -122,7 +123,7 @@ static class Program
             {
                 double done = doneAt.Count(a => a <= t) / (double)doneAt.Count;
                 shop.Progress(done, t);
-                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {done:0.000} {shop.ChestsIn(t)}\n");
+                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {done:0.000} {shop.ChestsIn(t)} {shop.Shown(t):0.000}\n");
                 if (shop.Over(t)) { n = i; break; }
             }
             var pieces = which == "launch" ? launch.Pieces(t) : shop.Pieces(t);

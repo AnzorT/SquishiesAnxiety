@@ -31,7 +31,8 @@ in Unity yet, so check:
 Opening the Shop (any way: SHOP, the coin / gem pills, Characters' "Find it in chests") now shows the storefront
 (`Ui/Screens/LoadingScreens.cs` ShopLoading) while the Shop's pictures are drawn behind it, about 8 ms of drawing a
 frame (`ScreenViewHost.MakeCover`, `ScreenHost.ShowSome`). Progress = the Shop's pieces drawn / all of them; chest k
-of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it holds 250 ms and fades out over 300 ms.
+of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it holds 250 ms and fades away over
+600 ms, eased.
 - [ ] **Measure on the A15** (`OPTIMIZATION.md`): the Shop's opening with and without it (`PerfLab covers=0` opens it
   the old way, everything in the first frame). How long the storefront shows depends on how long the Shop takes to draw.
 - The start-up loading screen (LaunchLoading) is designed but not in the app yet.

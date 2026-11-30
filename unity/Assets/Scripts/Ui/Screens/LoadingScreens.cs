@@ -203,8 +203,11 @@ namespace SquishSquad.Ui.Screens
         // the pop: each chest grows from a speck over PopMs with a little overshoot (easeOutBack). Over the Shop (the user,
         // 2026-11-30): chest k of n pops in once k/n of the Shop is drawn (Progress), at least MinGap after the one
         // before it, so a fast load still shows them one by one; once all are in and the Shop is drawn, it holds for
-        // Hold, then fades out over FadeMs. Not told (loading-test's videos): FirstPop, then one every PopEvery.
-        public const double FirstPop = 250, PopEvery = 110, PopMs = 420, MinGap = 60, Hold = 250, FadeMs = 300;
+        // Hold, then fades away over FadeMs, eased (the user, 2026-11-30: a gentle fade, 0.3 s read as a flash). Not told
+        // (loading-test's videos): FirstPop, then one every PopEvery.
+        public const double FirstPop = 250, PopEvery = 110, PopMs = 420, MinGap = 60, Hold = 250, FadeMs = 600;
+        /// <summary>Whether Pieces fades its own pieces out (false: loading-test fades the whole picture itself).</summary>
+        public bool FadeInPieces = true;
         bool _driven;
         double _lastAt = double.NegativeInfinity;
         static readonly string[] Twinkles = { "Shop/img/twinkle-0", "Shop/img/twinkle-1", "Shop/img/twinkle-2" };
@@ -244,6 +247,14 @@ namespace SquishSquad.Ui.Screens
         bool AllIn => _chests != null && _chests.TrueForAll(c => !double.IsNaN(c.At));
         double FadeFrom => _lastAt + PopMs + Hold;
         public bool Over(double ms) => _driven && AllIn && ms >= FadeFrom + FadeMs;
+
+        /// <summary>How much of the cover shows at `ms`: 1 until it fades, then down to 0 (ease in and out).</summary>
+        public double Shown(double ms)
+        {
+            if (!_driven || !AllIn || ms <= FadeFrom) return 1;
+            double x = Math.Min(1, (ms - FadeFrom) / FadeMs);
+            return 1 - x * x * (3 - 2 * x);
+        }
 
         static double EaseOutBack(double t) { const double c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.Pow(t - 1, 3) + c1 * Math.Pow(t - 1, 2); }
 
@@ -362,9 +373,9 @@ namespace SquishSquad.Ui.Screens
 
             LoadingTips.Add(list, LoadingTips.Shop, _tipStart, ms, _w, _h, Shade, _tips, "shop-load-tip");
             // the fade-out, once every chest is in (over the Shop)
-            if (_driven && AllIn && ms > FadeFrom)
+            if (FadeInPieces && _driven && AllIn && ms > FadeFrom)
             {
-                float f = (float)Math.Max(0, 1 - (ms - FadeFrom) / FadeMs);
+                float f = (float)Shown(ms);
                 foreach (var p in list) p.Opacity *= f;
             }
             return list;
