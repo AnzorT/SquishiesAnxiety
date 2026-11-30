@@ -54,6 +54,7 @@ static partial class Program
             case "roomtime": return RoomTimeRun(args[1], args.Skip(2).ToArray());
             case "layerscan": return LayerScan.Run(args[1], double.Parse(args[2]), double.Parse(args[3]));
             case "compose": return ComposeOnly(args[1], args[2]);
+            case "kitchenbg": return KitchenBg(args[1], args[2]);
             case "rt": return DebugRt(args[1], args[2]);
             case "roompics": return RoomPics(args[1], args.Length > 2 ? args[2] : "fresh-lv1", args.Skip(3).ToArray());
             case "housepics": return HousePics(args.Length > 1 ? args[1] : Path.Combine(Repo, "tools/unity/house-test/out/pics"));

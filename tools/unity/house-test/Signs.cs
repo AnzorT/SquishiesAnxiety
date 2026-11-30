@@ -121,7 +121,14 @@ static partial class Program
         UiFont.ReadJson = n => File.ReadAllText(Path.Combine(Repo, "unity/Assets/Resources/Fonts", n + ".json"));
         UiFont.ParseJson = j => System.Text.Json.JsonSerializer.Deserialize<UiFontData>(j, opts);
         SvgText.Install();
-        if (!RigHost.Boot(p => { var f = Path.Combine(work, p); return File.Exists(f) ? File.ReadAllText(f) : null; })) return 2;
+        // (no web build here: the files Unity itself gives the rig, Resources/Rig/files.bytes, as Creatures/NativeRig.cs reads them)
+        System.Text.Json.Nodes.JsonObject bundle = null;
+        if (!Directory.Exists(work))
+        {
+            using var gz = new System.IO.Compression.GZipStream(File.OpenRead(Path.Combine(Repo, "unity/Assets/Resources/Rig/files.bytes")), System.IO.Compression.CompressionMode.Decompress);
+            bundle = System.Text.Json.Nodes.JsonNode.Parse(gz).AsObject();
+        }
+        if (!RigHost.Boot(p => { if (bundle != null) return bundle.TryGetPropertyValue(p, out var v) && v != null ? v.GetValue<string>() : null; var f = Path.Combine(work, p); return File.Exists(f) ? File.ReadAllText(f) : null; })) return 2;
         for (int i = 0; i < 20; i++) RigHost.Frame(40);
         HouseDraw.Eval = RigHost.HouseEval;
         RigHost.HouseError = (n, e) => Console.WriteLine("[house] " + n + ": " + e.Message);
@@ -187,7 +194,14 @@ static partial class Program
         UiFont.ParseJson = j => System.Text.Json.JsonSerializer.Deserialize<UiFontData>(j, opts);
         SvgText.Install();
         string work = Path.Combine(Repo, "webgame/test/out/unity-webgame");
-        if (!RigHost.Boot(p => { var f = Path.Combine(work, p); return File.Exists(f) ? File.ReadAllText(f) : null; })) return 2;
+        // (no web build here: the files Unity itself gives the rig, Resources/Rig/files.bytes, as Creatures/NativeRig.cs reads them)
+        System.Text.Json.Nodes.JsonObject bundle = null;
+        if (!Directory.Exists(work))
+        {
+            using var gz = new System.IO.Compression.GZipStream(File.OpenRead(Path.Combine(Repo, "unity/Assets/Resources/Rig/files.bytes")), System.IO.Compression.CompressionMode.Decompress);
+            bundle = System.Text.Json.Nodes.JsonNode.Parse(gz).AsObject();
+        }
+        if (!RigHost.Boot(p => { if (bundle != null) return bundle.TryGetPropertyValue(p, out var v) && v != null ? v.GetValue<string>() : null; var f = Path.Combine(work, p); return File.Exists(f) ? File.ReadAllText(f) : null; })) return 2;
         for (int i = 0; i < 20; i++) RigHost.Frame(40);
         HouseDraw.Eval = RigHost.HouseEval;
         ReferenceRaster.LoadImage = href => LoadPng(href);
