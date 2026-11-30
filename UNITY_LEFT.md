@@ -42,6 +42,10 @@ of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it 
   (rate 0.9 to 1.5); each shrinking away plays `popClose`, a little lower each time (1.3 to 0.75). Preloaded when the
   cover is made; Settings' "Sound effects" switch turns them off. Listen on the phone: one voice each, so a pop restarts
   the one before when they come closer than its length (fs_pop 90 ms, popClose 125 ms).
+- **The sign** (2026-11-30): CLOSED on the way in until the last chest has landed (the Shop drawn), then flipped to
+  OPEN; on the way out OPEN flipped to CLOSED. The flip: lifted a little, turned over (narrowing to its edge with a tilt,
+  the other side widening out of it, a `swoosh`), set down, then a swing on its nail that dies away
+  (`ShopLoading.SignPieces`). The way in is ~0.6 s longer for it.
 - The covers' sorting order is 24000 (it was 100000: past a sortingOrder's 16 bits, every piece of the cover was put at
   32767, in no order among themselves).
 - Checked against `OPTIMIZATION.md` (2026-11-30): no garbage a frame (`loading-test alloc`: 0 bytes), the Shop's

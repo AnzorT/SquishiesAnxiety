@@ -5,7 +5,8 @@
 //                  SQUISH SQUAD on one line across the top, ten squishies standing across the whole width (the outer
 //                  ones turned to the middle), bobbing; a tip at the bottom, a new one every 3 s.
 //   ShopLoading    going into the Shop: a storefront drawn from the game's own art (the wood front, a striped awning
-//                  under a gold SHOP sign, two windows, a door with a swinging OPEN sign and warm light, flower boxes,
+//                  under a gold SHOP sign, two windows, a door with a swinging sign (CLOSED, flipped to OPEN once the
+//                  Shop is ready) and warm light, flower boxes,
 //                  the pavement); the windows start empty and the real chests (Pet Shop, Fruit, Snack Shack; bigger the
 //                  rarer) pop onto their shelves one by one; twinkles on the glass, and a tip.
 //
@@ -269,7 +270,7 @@ namespace SquishSquad.Ui.Screens
         // higher each time, as Sort's deal does (SfxRates.SortDeal); each shrinking away the game's closing pop
         // (popClose), a little lower each time. Loaded when the cover is made, so the first doesn't wait for its file.
         public const string PopIn = "fs_pop", PopOut = "popClose";
-        static readonly string[] Sounds = { PopIn, PopOut };
+        static readonly string[] Sounds = { PopIn, PopOut, "swoosh" };
         public static double PopInRate(int k, int n) => 0.9 + 0.6 * k / Math.Max(1, n - 1);     // 0.9 .. 1.5
         public static double PopOutRate(int k, int n) => 1.3 - 0.55 * k / Math.Max(1, n - 1);   // 1.3 .. 0.75
 
@@ -296,7 +297,10 @@ namespace SquishSquad.Ui.Screens
         public int ChestsIn(double ms) { int n = 0; if (_chests != null) foreach (var c in _chests) if (!double.IsNaN(c.At) && c.At <= ms) n++; return n; }
 
         bool AllIn => _driven ? _next >= _byRank.Length : _chests != null;
-        double FadeFrom => _lastAt + PopMs + Hold;
+        // the way in: once the last chest has landed (the Shop drawn), the sign flips from CLOSED to OPEN, then the hold
+        double LastIn => _driven ? _lastAt : _byRank[_byRank.Length - 1].At;
+        double EnterFlipAt => AllIn ? LastIn + PopMs + 80 : double.NaN;
+        double FadeFrom => EnterFlipAt + FlipMs + Hold;
         public bool Over(double ms) => _driven && AllIn && ms >= FadeFrom + FadeMs;
 
         /// <summary>How much of the cover shows at `ms`: 1 until it fades, then down to 0 (ease in and out).</summary>
@@ -371,8 +375,14 @@ namespace SquishSquad.Ui.Screens
         // ---- leaving the Shop (the user, 2026-11-30): the storefront fades in over the Shop with every chest on its
         // shelf (InMs; the Shop closes under it then); the chests shrink away one by one, the last to come in the first to
         // go (from ShrinkFrom, one every ShrinkEvery, each over ShrinkMs: a little swell, then down to nothing); the OPEN
-        // sign flips over to CLOSED (FlipMs); a moment (FlipHold), and it fades away over FadeMs onto the menu.
-        public const double InMs = 250, ShrinkFrom = 320, ShrinkEvery = 45, ShrinkMs = 260, FlipMs = 380, FlipHold = 300;
+        // sign flips over to CLOSED (FlipMs, SignPieces); a moment (FlipHold), and it fades away over FadeMs onto the menu.
+        public const double InMs = 250, ShrinkFrom = 320, ShrinkEvery = 45, ShrinkMs = 260, FlipHold = 300;
+        // the sign's flip (both ways): lifted a little as if taken in a hand (FlipLift), turned over (FlipTurn: the
+        // board narrows to its edge, tilting as it turns, and the other side widens out of it; a swoosh), set back down
+        // (FlipLand), then swinging on its nail and settling (FlipSwing: a swing that dies away)
+        public const double FlipLift = 90, FlipTurn = 360, FlipLand = 110, FlipMs = FlipLift + FlipTurn + FlipLand, FlipSwing = 320;
+        public const string FlipSound = "swoosh";
+        bool _swooshed;
         readonly bool _leaving;
         string _closed;
         double FlipAt { get { Ensure(); return ShrinkFrom + (_byRank.Length - 1) * ShrinkEvery + ShrinkMs + 60; } }
@@ -407,21 +417,11 @@ namespace SquishSquad.Ui.Screens
             _glow ??= $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{GW}\" height=\"{GH}\"><defs><radialGradient id=\"dg\"><stop offset=\"0\" stop-color=\"#fff3c4\" stop-opacity=\"0.85\"/><stop offset=\"0.5\" stop-color=\"#ffd66e\" stop-opacity=\"0.35\"/><stop offset=\"1\" stop-color=\"#ffd66e\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"{GW / 2}\" cy=\"{GH / 2}\" rx=\"{GW / 2}\" ry=\"{GH / 2}\" fill=\"url(#dg)\"/></svg>";
             Put("shop-load-glow", _glow, GW, GH, 0, (float)(0.75 + 0.25 * Math.Sin(2 * Math.PI * ms / 2200)), Affine.Translate(cx - GW / 2, DoorTop + 30 - GH / 2));
 
-            // the OPEN sign on the door, swinging on its nail
+            // the sign on the door, swinging on its nail: CLOSED on the way in until the Shop is ready, then flipped to
+            // OPEN; OPEN on the way out, flipped to CLOSED (both sides drawn from the start, the hidden one at opacity 0)
             _open ??= Sign("OPEN", "#2f9a4a", 15);
-            double swing = 6 * Math.Sin(2 * Math.PI * ms / 2600);
-            var hang = Affine.Translate(cx, DoorTop + 66) * Affine.Rotate(swing);
-            if (!_leaving) Put("shop-load-open", _open, OW, OH, 2, 1, hang * Affine.Translate(-OW / 2, -2.5));
-            else
-            {
-                _closed ??= Sign("CLOSED", "#d6453b", 13.5f);
-                // flipped over on its nail: OPEN narrows to an edge, CLOSED widens from it (drawn ahead, off, till then)
-                double f = Math.Max(0, Math.Min(1, (ms - FlipAt) / FlipMs));
-                double sx = Math.Abs(Math.Cos(Math.PI * f));
-                bool closed = f >= 0.5;
-                Put("shop-load-open", _open, OW, OH, 2, closed ? 0 : 1, hang * Affine.ScaleBy(Math.Max(0.02, sx), 1) * Affine.Translate(-OW / 2, -2.5));
-                Put("shop-load-closed", _closed, OW, OH, 2, closed ? 1 : 0, hang * Affine.ScaleBy(Math.Max(0.02, sx), 1) * Affine.Translate(-OW / 2, -2.5));
-            }
+            _closed ??= Sign("CLOSED", "#d6453b", 13.5f);
+            SignPieces(ms, _leaving ? FlipAt : EnterFlipAt, _leaving, cx);
 
             // the chests: popping in; those still to come drawn ahead a few a frame, at opacity 0 (switched off)
             for (int i = 0; i < _byRank.Length; i++)
@@ -482,6 +482,32 @@ namespace SquishSquad.Ui.Screens
         }
 
         const float OW = 70, OH = 44;
+
+        static double Smooth(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
+
+        // the sign at `ms`, flipping over at `flipAt` (NaN: not yet) from OPEN (fromOpen) or from CLOSED
+        void SignPieces(double ms, double flipAt, bool fromOpen, float cx)
+        {
+            double f = double.IsNaN(flipAt) ? -1 : ms - flipAt;
+            double swing = 6 * Math.Sin(2 * Math.PI * ms / 2600);
+            if (f > FlipLift + FlipTurn)
+            {
+                // knocked into a swing by the turn, dying away
+                double a = f - FlipLift - FlipTurn;
+                swing += 14 * Math.Exp(-a / FlipSwing) * Math.Sin(2 * Math.PI * a / 420);
+            }
+            double lift = f <= 0 ? 1 : f < FlipLift ? 1 + 0.1 * Smooth(f / FlipLift) : f < FlipLift + FlipTurn ? 1.1 : 1.1 - 0.1 * Smooth((f - FlipLift - FlipTurn) / FlipLand);
+            double p = Smooth((f - FlipLift) / FlipTurn);
+            if (f >= FlipLift && !_swooshed) { _swooshed = true; SquishSquad.Audio.Snd.Play(FlipSound, 0, 1.1); }
+            // turned: its width the cosine of the turn, and a tilt (the near edge dips, the far one rises) for depth
+            double sx = Math.Max(0.02, Math.Abs(Math.Cos(Math.PI * p)));
+            double tilt = 0.16 * Math.Sin(Math.PI * p) * (p < 0.5 ? 1 : -1);
+            var m = Affine.Translate(cx, DoorTop + 66) * Affine.Rotate(swing) * Affine.ScaleBy(lift, lift) * new Affine(sx, tilt, 0, 1, 0, 0) * Affine.Translate(-OW / 2, -2.5);
+            bool turned = p >= 0.5;
+            bool openShows = fromOpen ? !turned : turned;
+            Put("shop-load-open", _open, OW, OH, 2, openShows ? 1 : 0, m);
+            Put("shop-load-closed", _closed, OW, OH, 2, openShows ? 0 : 1, m);
+        }
 
         // the door's sign: hanging on its string from a gold nail, a cream board, the word
         static string Sign(string word, string color, float size)
