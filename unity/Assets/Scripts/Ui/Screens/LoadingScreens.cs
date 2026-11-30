@@ -153,6 +153,7 @@ namespace SquishSquad.Ui.Screens
         public LaunchLoading(float w, float h, int tipStart)
         {
             _w = w; _h = h; _tipStart = tipStart;
+            SquishSquad.Audio.Snd.Preload(SoundNames);
             for (int i = 0; i < Squad.Length; i++) _ids[i] = new[] { "launch-" + Squad[i].key, null, null, "launch-" + Squad[i].key + "-shadow" };
         }
 
@@ -174,7 +175,7 @@ namespace SquishSquad.Ui.Screens
         // loading is done (Progress; the user: each its 10 %), at least Every after the one before (one at a time); once
         // all ten have landed and the loading is done, it holds for Hold and fades to black over FadeMs (Over). Not
         // driven (loading-test's stills and videos): First, then one every Every.
-        public const double Earliest = 0, Hold = 450, FadeMs = 550, FadeInMs = 300;
+        public const double Earliest = 0, Hold = 300, FadeMs = 600, FadeInMs = 300;
         readonly double[] _at = new double[10];
         bool _driven;
         int _next;
@@ -195,14 +196,21 @@ namespace SquishSquad.Ui.Screens
         }
 
         bool AllIn => _driven && _next >= PopOrder.Length;
-        double FadeFrom => _last + Done + Hold;
-        public bool Over(double ms) => AllIn && ms >= FadeFrom + FadeMs;
+        // the end (the user, 2026-11-30: not through black, the game itself under it, as the Shop's): once all ten have
+        // landed and the loading is done, and Hold after, it's time to go (ReadyToGo: the app puts the next screen up,
+        // under it); it fades away over that from LeaveAt's moment (Leave) and is Over when gone
+        double _leaveAt = double.NaN;
+        public bool ReadyToGo(double ms) => AllIn && ms >= _last + Done + Hold;
+        /// <summary>The next screen is up under it: fades away from `ms`.</summary>
+        public void LeaveAt(double ms) { if (double.IsNaN(_leaveAt)) _leaveAt = ms; }
+        double FadeFrom => double.IsNaN(_leaveAt) ? double.PositiveInfinity : _leaveAt;
+        public bool Over(double ms) => !double.IsNaN(_leaveAt) && ms >= _leaveAt + FadeMs;
         /// <summary>How much of the screen shows at `ms`: 1, then down to 0 (eased) once it's over.</summary>
         public double Shown(double ms)
         {
             // in from black over FadeInMs (the app opens on black: the user, 2026-11-30), out to it once it's over
             double a = Clamp01(ms / FadeInMs); a = a * a * (3 - 2 * a);
-            if (!AllIn || ms <= FadeFrom) return a;
+            if (ms <= FadeFrom) return a;
             double x = Clamp01((ms - FadeFrom) / FadeMs);
             return a * (1 - x * x * (3 - 2 * x));
         }
@@ -251,6 +259,7 @@ namespace SquishSquad.Ui.Screens
                     double start = StartAt(i);
                     double t = double.IsNaN(start) ? -1e9 : ms - start;
                     if (t <= 0) continue;
+                    if (pass == 1) Sounds(i, t);
                     // the jump, frame by frame (the rig's own drawings, a frame every FrameMs from its take-off: hands and face
                     // up, the fall, the squashed landing, the rebound, stood), the screen moving it as it goes, from the
                     // moment it pops up: grown out of a speck while it rises, lifted from LiftFrom to the top at LiftTop and
@@ -274,12 +283,26 @@ namespace SquishSquad.Ui.Screens
                 }
 
             LoadingTips.Add(_list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "launch-tip");
-            if (FadeInPieces && (ms < FadeInMs || (AllIn && ms > FadeFrom)))
+            if (FadeInPieces && (ms < FadeInMs || ms > FadeFrom))
             {
                 float f = (float)Shown(ms);
                 foreach (var p in _list) p.Opacity *= f;
             }
             return _list;
+        }
+
+        // ---- the sounds (the user, 2026-11-30): each squishy pops in with Squish Sort's deal pop (fs_pop), a little higher
+        // each one (SfxRates.SortDeal's steps), and lands with Squishdoku's squishy squeak (sd_squeak), its own pitch each.
+        // Loaded when the screen is made, so the first doesn't wait for its file.
+        public const string PopSound = "fs_pop", LandSound = "sd_squeak";
+        static readonly string[] SoundNames = { PopSound, LandSound };
+        readonly bool[] _popped = new bool[10], _landed = new bool[10];
+
+        void Sounds(int i, double t)
+        {
+            int rank = Array.IndexOf(PopOrder, i);
+            if (!_popped[i]) { _popped[i] = true; SquishSquad.Audio.Snd.Play(PopSound, 0, 0.9 + rank * 0.07); }
+            if (!_landed[i] && t >= LiftEnd) { _landed[i] = true; SquishSquad.Audio.Snd.Play(LandSound, 0, 0.9 + (i * 0.37) % 0.35); }
         }
 
         static readonly (float, float, float)[] Sparks = { (0.06f, 0.1f, 1.1f), (0.94f, 0.12f, 1.2f), (0.17f, 0.42f, 0.7f), (0.83f, 0.4f, 0.8f), (0.03f, 0.5f, 0.6f), (0.97f, 0.55f, 0.65f), (0.5f, 0.03f, 0.6f) };

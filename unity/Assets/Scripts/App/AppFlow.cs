@@ -126,11 +126,13 @@ namespace SquishSquad.App
             var was = _stage;
             _stage = stage;
             SquishSquad.Audio.Music.Follow(SquishSquad.Audio.Music.AppStageOf(stage), false);   // App.js's music effect
-            if (was == "splash" && _splash != null) { Destroy(_splash.gameObject); _splash = null; }
+            // the start-up screen fades away over the next screen (the user, 2026-11-30: the game itself under it)
+            SplashView leaving = null;
+            if (was == "splash" && _splash != null) { leaving = _splash; _splash = null; }
             if (_auth != null) { Destroy(_auth.gameObject); _auth = null; }
             if (_verify != null) { Destroy(_verify.gameObject); _verify = null; }
             if (stage != "menu" && _menu != null) { MenuScreen.SignOutRequested -= SignOut; Destroy(_menu.gameObject); _menu = null; }
-            _cam.enabled = stage != "menu";
+            _cam.enabled = stage != "menu" || _splashOver;
             switch (stage)
             {
                 case "auth":
@@ -151,12 +153,43 @@ namespace SquishSquad.App
                     if (_fb != null && _user != null) _ = Screens.RosterConfig.Load(_fb);   // which groups are out (config/roster)
                     break;
             }
+            if (leaving != null)
+            {
+                // (the next screen is up: the start-up screen fades away over it; over the menu, on its layer)
+                bool overMenu = stage == "menu";
+                if (overMenu) SplashOverMenu(true);
+                leaving.Leave(overMenu, () => { if (overMenu) SplashOverMenu(false); });
+            }
         }
 
         // back to the app: the reminders' "last opened" (2026-11-29)
         void OnApplicationPause(bool paused)
         {
             if (!paused) Reminders.Resumed();
+        }
+
+        // Over the menu (its own camera), the fading start-up screen is drawn by this camera alone, on its layer, after
+        // the menu's and without clearing it; after it, this camera is as it was.
+        bool _splashOver;
+        void SplashOverMenu(bool on)
+        {
+            _splashOver = on;
+            int bit = 1 << SplashView.Layer;
+            if (on)
+            {
+                _cam.enabled = true;
+                _cam.clearFlags = CameraClearFlags.Depth;
+                _cam.cullingMask = bit;
+                _cam.depth = 50;
+                foreach (var c in Camera.allCameras) if (c != _cam) c.cullingMask &= ~bit;
+            }
+            else
+            {
+                _cam.clearFlags = CameraClearFlags.SolidColor;
+                _cam.cullingMask = ~0;
+                _cam.depth = 0;
+                _cam.enabled = _stage != "menu";
+            }
         }
 
         // App.js handleLogout -> logout()

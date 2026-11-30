@@ -143,6 +143,11 @@ static class Program
         float h = 384, w = h * pw / ph;
         var launch = new LaunchLoading(w, h, 0) { FadeInPieces = which != "launch-progress" };
         double shown = 0;
+        bool under = false;
+        // (the sounds the screens play, for the video's soundtrack: sounds.txt, each one's time, name, rate)
+        var sounds = new List<string>();
+        double now = 0;
+        SquishSquad.Audio.Snd.PlayFn = (name, delay, rate) => sounds.Add($"{now + delay:0} {name} {(rate ?? 1):0.000}");
         // (its fade is the video maker's: the picture drawn whole, then laid over the Shop at progress.txt's 4th column)
         var shop = new ShopLoading(w, h, 0, leaving: which == "shop-leave") { FadeInPieces = which != "shop-progress" && which != "shop-leave" };
         // shop-progress: as over the Shop (ScreenViewHost): told how much of the Shop is drawn, a made-up load of 46
@@ -154,6 +159,7 @@ static class Program
         for (int i = 0; i < n; i++)
         {
             double t = i * 1000.0 / fps;
+            now = t;
             if (which == "launch-progress")
             {
                 // as App/SplashView drives it: sign-in known at 300 ms, the profile here at 1800 ms (made-up, typical)
@@ -161,7 +167,9 @@ static class Program
                 shown = Math.Max(shown, Math.Min(cap, t / 2200));
                 if (cap >= 1) shown = 1;
                 launch.Progress(shown, t);
-                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {shown:0.000} {launch.In(t)} {launch.Shown(t):0.000}\n");
+                // (as App/SplashView: ready to go, the next screen goes up under it and it fades away over it 80 ms on)
+                if (launch.ReadyToGo(t)) { launch.LeaveAt(t + 80); under = true; }
+                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {shown:0.000} {launch.In(t)} {launch.Shown(t):0.000} {(under ? 1 : 0)}\n");
                 if (launch.Over(t)) { n = i; break; }
             }
             if (which == "shop-leave")
@@ -180,6 +188,8 @@ static class Program
             var pieces = which.StartsWith("launch") ? launch.Pieces(t) : shop.Pieces(t);
             Png.Write(Path.Combine(dir, $"frame-{i:0000}.png"), pw, ph, Draw(Pieces.Compose(pieces, w, h), pw, ph));
         }
+        File.WriteAllLines(Path.Combine(dir, "sounds.txt"), sounds);
+        SquishSquad.Audio.Snd.PlayFn = null;
         Console.WriteLine($"{which}: {n} frames" + (which == "shop-progress" ? $" (the load ends at {doneAt[^1]:0} ms)" : ""));
         return 0;
     }

@@ -35,7 +35,11 @@ squashed landing, rebound; `tools/unity/loading-test` sit.mjs POPJUMP=1 LIFT=4 +
 as it is (`ScreenPiece.Picture`: nothing drawn), loaded in the background as the app starts and freed when it ends
 (~30 MB at ASTC 6x6; 34 MB of PNGs in the repo). Squishy k pops in at k x 10 % of the loading (at least 170 ms after the one before). The loading's progress
 grows with the time (2.2 s for all of it) but stops at 20 % until sign-in is known and at 90 % until the profile is here.
-Once all ten have landed and the app is ready it holds 450 ms and fades to black (550 ms); then the intro / log in.
+Once all ten have landed and the app is ready it holds 300 ms, the next screen goes up under it (the menu with its
+intro, or log in) and it fades away over it (600 ms; the user: as the Shop's, not through black). Over the menu, which
+has its own camera, AppFlow's camera draws it alone on layer 5 ("UI", unused otherwise) after the menu's, without
+clearing (`AppFlow.SplashOverMenu`); over log in, the same camera draws both, it on top (sorting order 30000). Sounds:
+each squishy pops in with `fs_pop` (higher each one) and lands with `sd_squeak`.
 Android 12+'s own launch screen is black (`Editor/LaunchTheme`, the user): the screen fades in from black (300 ms) and out
 to it.
 - Optimized (2026-11-30): 0 bytes of garbage a frame (`loading-test alloc`); the background (the biggest drawing: the

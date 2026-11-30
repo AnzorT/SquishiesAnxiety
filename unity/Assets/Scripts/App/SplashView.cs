@@ -1,7 +1,10 @@
 // The launch (2026-11-30, the user): the game's own start-up loading screen (Ui/Screens/LoadingScreens.cs LaunchLoading:
 // the intro's SQUISH SQUAD dropping in, ten squishies popping in, a tip) instead of the plain launch colour, until the
-// app is ready (sign-in known and, signed in, the profile here: AppFlow's Progress / SetReady), 10 s at most; then it
-// fades to black and Finished. The game intro plays on the menu after it (and after log in / the email check).
+// app is ready (sign-in known and, signed in, the profile here: AppFlow's Progress / SetReady), 10 s at most. Then
+// Finished: AppFlow puts the next screen up (the menu with its intro, or log in) and calls Leave; this fades away over it
+// (the user: the game itself under it, not through black, as the Shop's) and takes itself away when gone (Gone).
+// Over the menu, which has a camera of its own, it's drawn by AppFlow's camera on a layer of its own (Layer: only that
+// camera draws it, over the menu's); over log in, the same camera draws both, it on top (its sorting order).
 //
 // Its progress (Progress): the share of the waiting done, growing with the time (ExpectedMs for all of it) but never
 // past what's known: 20 % until sign-in is known, 90 % until the profile is here, 100 % once ready. Each of the ten
@@ -17,14 +20,20 @@ namespace SquishSquad.App
     public sealed class SplashView : MonoBehaviour
     {
         // the launch colour, before the loading screen's first frame (and Android 12+'s own launch screen's: LaunchTheme):
-        // black (the user, 2026-11-30); the loading screen fades in from it and out to it (the camera clears to black)
+        // black (the user, 2026-11-30); the loading screen fades in from it
         public const string LaunchBg = "#000000";
+        /// <summary>Its layer while it fades over the menu (the built-in "UI" layer: nothing else uses it).</summary>
+        public const int Layer = 5;
+        /// <summary>Its sorting order: over log in's pieces (the same camera draws both as it fades).</summary>
+        public const int Order = 30000;
         const float MaxSeconds = 10;
         public const double ExpectedMs = 2200;
 
         ScreenHost _host;
         float _start = -1, _w;
-        bool _ready, _done;
+        bool _ready, _done, _leaving, _onLayer;
+        Action _gone;
+        readonly System.Collections.Generic.List<Transform> _kids = new System.Collections.Generic.List<Transform>();
         double _cap = 0.2, _shown;
         LaunchLoading _screen;
         public event Action Finished;
@@ -36,6 +45,10 @@ namespace SquishSquad.App
             return go.AddComponent<SplashView>();
         }
 
+        /// <summary>The next screen is up under it: fade away over it (`onLayer`: on Layer, over the menu's camera), then
+        /// go and call `gone`.</summary>
+        public void Leave(bool onLayer, Action gone) { _leaving = true; _onLayer = onLayer; _gone = gone; }
+
         /// <summary>The app is ready (App.js launchReady): the loading is done.</summary>
         public void SetReady() => _ready = true;
 
@@ -44,7 +57,7 @@ namespace SquishSquad.App
 
         void Start()
         {
-            _host = new ScreenHost(transform, "pieces");
+            _host = new ScreenHost(transform, "pieces") { BaseOrder = Order };
             SquishSquad.Screens.ScreenViewHost.EnsureLoaders();   // (its tips are text: the fonts, whatever ran before)
             // the squishies' frames, loaded in the background from the start (each shown as it is: nothing drawn)
             ScreenHost.PreloadPictures(LaunchLoading.AllPictures());
@@ -54,6 +67,7 @@ namespace SquishSquad.App
         {
             _host?.Dispose();
             ScreenHost.ForgetPictures(LaunchLoading.Dir);   // (their part is over: ~30 MB)
+            var g = _gone; _gone = null; g?.Invoke();
         }
 
         void Update()
@@ -69,8 +83,18 @@ namespace SquishSquad.App
             _shown = Math.Max(_shown, Math.Min(cap, ms / ExpectedMs));
             if (cap >= 1) _shown = 1;
             _screen.Progress(_shown, ms);
+            // (the fade starts a frame or two after the next screen is up: its first, heaviest frames pass under it)
+            if (_leaving) _screen.LeaveAt(ms + 80);
             _host.Show(_screen.Pieces(ms));
-            if (_done || !_screen.Over(ms)) return;
+            if (_leaving && _onLayer)
+            {
+                // (its pieces on Layer, those made since too: a kept list, nothing new a frame)
+                GetComponentsInChildren(true, _kids);
+                foreach (var k in _kids) if (k.gameObject.layer != Layer) k.gameObject.layer = Layer;
+                _kids.Clear();
+            }
+            if (_leaving && _screen.Over(ms)) { Destroy(gameObject); return; }
+            if (_done || !_screen.ReadyToGo(ms)) return;
             _done = true;
             Finished?.Invoke();
         }
