@@ -46,6 +46,17 @@ static class Program
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "bones") return BonesShots(args[1]);
         if (mode == "screens") return LoadingScreenShots(args[1]);
+        if (mode == "svg") { int sw = int.Parse(args[3]), sh = int.Parse(args[4]); Png.Write(args[2], sw, sh, Draw(File.ReadAllText(args[1]), sw, sh)); return 0; }
+        if (mode == "launch-stills")
+        {
+            // the start-up screen at given moments (ms), on the A15's screen
+            Directory.CreateDirectory(args[1]);
+            const int pw = 2340, ph = 1080;
+            float lh = 384, lw = lh * pw / ph;
+            var l = new LaunchLoading(lw, lh, 0);
+            foreach (var a in args.Skip(2)) { double t = double.Parse(a); Png.Write(Path.Combine(args[1], $"launch-{t:0000}.png"), pw, ph, Draw(Pieces.Compose(l.Pieces(t), lw, lh), pw, ph)); }
+            return 0;
+        }
         if (mode == "alloc")
         {
             // the Shop's loading screen's garbage a frame (OPTIMIZATION.md: nothing new each frame), after its warm-up

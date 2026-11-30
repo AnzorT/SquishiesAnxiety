@@ -1,9 +1,8 @@
 // Two loading screens of the Unity app's own (2026-11-29, the user's request; the React Native app has neither):
 //
-//   LaunchLoading  the start-up, instead of the plain launch colour (App/SplashView): the user's Squish Squad picture
-//                  laid out across the screen: its purple glow as a wide oval with rays, dots and twinkling sparkles,
-//                  SQUISH SQUAD on one line across the top, ten squishies standing across the whole width (the outer
-//                  ones turned to the middle), bobbing; a tip at the bottom, a new one every 3 s.
+//   LaunchLoading  the start-up, instead of the plain launch colour (App/SplashView): the game's own (the background of
+//                  the user's picture, SQUISH SQUAD lettered here, ten squishies popping in with a jump and a squishy
+//                  landing: see the class); a tip at the bottom, a new one every 3 s.
 //   ShopLoading    going into the Shop: a storefront drawn from the game's own art (the wood front, a striped awning
 //                  under a gold SHOP sign, two windows, a door with a swinging sign (CLOSED, flipped to OPEN once the
 //                  Shop is ready) and warm light, flower boxes,
@@ -100,77 +99,181 @@ namespace SquishSquad.Ui.Screens
 
     public sealed class LaunchLoading
     {
-        // the user's Squish Squad picture's own pieces, laid out across the screen (2026-11-29, the user: the squad all
-        // the way across, the name across, the glow across):
-        //   Launch/title  SQUISH SQUAD on one line, cut out of the picture (tools/unity/loading-test/title.py), 1298 x 180
-        //   Launch/squad/<key>  ten squishies standing, the outer ones turned to the middle (the rig's idle, posed off
-        //                       Unity by loading-test sit.mjs + sit-cut.cjs), 400 tall, these widths; left to right
-        public const string Title = "Launch/title";
-        const float TitleW = 1298, TitleH = 180;
-        static readonly (string key, float w, bool mid)[] Squad =
+        // The start-up loading screen, the game's own (2026-11-30, the user: not a remake of the picture): its background
+        // (the picture's purple glow as a wide oval, rays, dots, twinkling sparkles), the game intro's plush SQUISH SQUAD
+        // dropping in letter by letter as it does there (PutLogo), and ten squishies popping in one by one, the middle
+        // first: each starts as a speck and jumps up out of it, hands and face up (its "up" picture), comes down, lands
+        // squashed (its "land" picture), springs back with a wobble and stands (its "stand" picture). The pictures are
+        // the rig's own poses, all facing you (Resources/Launch/squad/<key>-up|land|stand.png, tools/unity/loading-test
+        // poses.py), so
+        // nothing is animated live: only transforms. A shadow under each stays on the ground and shrinks as it rises.
+        public const string Dir = "Launch/squad/";
+        // each squishy's box (px; its three pictures share it, feet on its bottom, standing 400 px tall) and the x of its
+        // middle in the box; left to right
+        static readonly (string key, float w, float h, float mid)[] Squad =
         {
-            ("boba", 313, false), ("scoop", 271, false), ("frybo", 359, false), ("peachy", 410, false), ("mittens", 339, true),
-            ("berri", 403, true), ("biscuit", 403, false), ("kiwi", 432, false), ("pina", 277, false), ("mochi", 406, false),
+            ("boba", 404, 467, 202), ("scoop", 322, 457, 160), ("frybo", 446, 470, 223), ("peachy", 519, 476, 260), ("mittens", 425, 475, 192),
+            ("berri", 518, 467, 260), ("biscuit", 544, 487, 272), ("kiwi", 560, 469, 281), ("pina", 387, 475, 194), ("mochi", 525, 455, 262),
         };
-        // the glow: the picture's own background, by distance from the middle, as a wide oval over the whole screen
+        // the order they pop in: from the middle out, a side at a time
+        static readonly int[] PopOrder = { 4, 5, 3, 6, 2, 7, 1, 8, 0, 9 };
+        // the pop's beats (ms from its start): growing out of a speck while it jumps (Rise), coming down (Fall), landed
+        // and squashed (Land), springing back with a wobble (Settle); one starts every Every
+        public const double First = 900, Every = 170, Rise = 330, Fall = 230, Land = 130, Settle = 420;
         static readonly (float at, string c)[] Glow = { (0, "#f68ed9"), (0.24f, "#ed73d0"), (0.42f, "#d256d4"), (0.56f, "#c84ad8"), (0.68f, "#a531c6"), (0.82f, "#7c32b1"), (1, "#4a1580") };
         public const string Shade = "#3a0d5a";
 
         readonly float _w, _h;
         readonly int _tipStart;
-        string _bg, _title, _spark;
-        readonly string[] _pics = new string[10];
+        string _bg, _spark, _shadow;
+        readonly string[][] _pics = new string[10][];
+        readonly List<ScreenPiece> _list = new List<ScreenPiece>();
+        readonly Dictionary<string, ScreenPiece> _pool = new Dictionary<string, ScreenPiece>();
         readonly Dictionary<int, (string, float, float)> _tips = new Dictionary<int, (string, float, float)>();
         readonly Dictionary<int, ScreenPiece> _tipPieces = new Dictionary<int, ScreenPiece>();
+        static readonly string[] SparkIds = { "launch-spark0", "launch-spark1", "launch-spark2", "launch-spark3", "launch-spark4", "launch-spark5", "launch-spark6" };
+        static readonly string[] Poses = { "up", "land", "stand" };
+        readonly string[][] _ids = new string[10][];
 
-        public LaunchLoading(float w, float h, int tipStart) { _w = w; _h = h; _tipStart = tipStart; }
+        public LaunchLoading(float w, float h, int tipStart)
+        {
+            _w = w; _h = h; _tipStart = tipStart;
+            for (int i = 0; i < Squad.Length; i++) _ids[i] = new[] { "launch-" + Squad[i].key + "-up", "launch-" + Squad[i].key + "-land", "launch-" + Squad[i].key + "-stand", "launch-" + Squad[i].key + "-shadow" };
+        }
 
         static string F(double v) => UiSvg.F(v);
+        static double Clamp01(double x) => x < 0 ? 0 : x > 1 ? 1 : x;
+        static double EaseOut(double t) => 1 - (1 - t) * (1 - t);
+        static double EaseIn(double t) => t * t;
+        static double EaseOutBack(double t) { const double c1 = 2.2, c3 = c1 + 1; return 1 + c3 * Math.Pow(t - 1, 3) + c1 * Math.Pow(t - 1, 2); }
+
+        ScreenPiece Put(string id, string svg, float w, float h, float margin, float opacity, Affine m)
+        {
+            if (!_pool.TryGetValue(id, out var p)) _pool[id] = p = new ScreenPiece { Id = id };
+            p.Svg = svg; p.W = w; p.H = h; p.Margin = margin; p.Opacity = opacity; p.Transform = m;
+            _list.Add(p);
+            return p;
+        }
+
+        /// <summary>When squishy `i` (left to right) starts popping in.</summary>
+        public static double StartOf(int i) { for (int r = 0; r < PopOrder.Length; r++) if (PopOrder[r] == i) return First + r * Every; return First; }
 
         public List<ScreenPiece> Pieces(double ms)
         {
-            var list = new List<ScreenPiece>();
+            _list.Clear();
             _bg ??= Background(_w, _h);
-            list.Add(new ScreenPiece { Id = "launch-bg", Svg = _bg, W = _w, H = _h, Margin = 0 });
+            Put("launch-bg", _bg, _w, _h, 0, 1, Affine.Identity);
 
             // sparkles (the picture's four-pointed stars), each twinkling on its own beat
             _spark ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><path fill=\"#fffbe8\" d=\"M10 0Q11.2 8.8 20 10Q11.2 11.2 10 20Q8.8 11.2 0 10Q8.8 8.8 10 0Z\"/></svg>";
-            var sparks = new[] { (0.06f, 0.1f, 1.1f), (0.94f, 0.12f, 1.2f), (0.17f, 0.42f, 0.7f), (0.83f, 0.4f, 0.8f), (0.03f, 0.5f, 0.6f), (0.97f, 0.55f, 0.65f), (0.5f, 0.03f, 0.6f) };
-            for (int i = 0; i < sparks.Length; i++)
+            for (int i = 0; i < Sparks.Length; i++)
             {
-                var (fx, fy, k) = sparks[i];
+                var (fx, fy, k) = Sparks[i];
                 double p = ((ms + i * 370) % 1800) / 1800, tw = 0.55 + 0.45 * Math.Sin(2 * Math.PI * p);
-                list.Add(new ScreenPiece { Id = "launch-spark" + i, Svg = _spark, W = 20, H = 20, Margin = 1, Opacity = (float)(0.5 + 0.5 * tw), Transform = Affine.Translate(_w * fx, _h * fy) * Affine.ScaleBy(k * tw, k * tw) * Affine.Translate(-10, -10) });
+                Put(SparkIds[i], _spark, 20, 20, 1, (float)(0.5 + 0.5 * tw), Affine.Translate(_w * fx, _h * fy) * Affine.ScaleBy(k * tw, k * tw) * Affine.Translate(-10, -10));
             }
 
-            // the name across the screen, breathing a little
-            // (the name and the squad centred together over the tip)
-            float margin = 14, slot = (_w - 2 * margin) / Squad.Length;
-            float baseH = Math.Min(150, slot * 1.8f), gap = Math.Max(18, _h * 0.07f);
-            float tw0 = Math.Min(_w * 0.86f, (_h * 0.3f) * TitleW / TitleH), th = tw0 * TitleH / TitleW;
-            float group = th + gap + baseH * 1.08f, ty = Math.Max(10, (_h - 34 - group) / 2);
-            if (_title == null) { var s = new UiSvg(tw0, th); s.Image(Title, 0, 0, tw0, th); _title = s.Markup; }
-            double b = 1 + 0.008 * (1 - Math.Cos(2 * Math.PI * ms / 3200));
-            list.Add(new ScreenPiece { Id = "launch-title", Svg = _title, W = tw0, H = th, Margin = 2, Transform = Affine.Translate(_w / 2, ty + th / 2) * Affine.ScaleBy(b, b) * Affine.Translate(-tw0 / 2, -th / 2) });
+            // the layout: the name and the squad centred together over the tip
+            float margin = 12, slot = (_w - 2 * margin) / Squad.Length;
+            float baseH = Math.Min(136, slot * 1.7f), gap = Math.Max(30, _h * 0.12f);
+            float tk = Math.Min(_w * 0.84f / LogoW, _h * 0.27f / LogoH), tw0 = LogoW * tk, th = LogoH * tk;
+            float group = th + gap + baseH, ty = Math.Max(8, (_h - 36 - group) / 2), feet = ty + group;
+            PutLogo(ms, _w / 2 - tw0 / 2, ty, tk);
 
-            // the squad across the screen, feet on one line; the outer ones first, the middle two on top and a little bigger;
-            // each bobbing on its own beat
-            float feet = ty + group;
-            var order = new[] { 0, 9, 1, 8, 2, 7, 3, 6, 4, 5 };
-            foreach (int i in order)
+            // the squad: shadows first, then the squishies (the middle ones over their neighbours)
+            _shadow ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"20\"><defs><radialGradient id=\"sh\"><stop offset=\"0\" stop-color=\"#2a0a45\" stop-opacity=\"0.45\"/><stop offset=\"1\" stop-color=\"#2a0a45\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"50\" cy=\"10\" rx=\"50\" ry=\"10\" fill=\"url(#sh)\"/></svg>";
+            float pk = baseH / 400;
+            // (a jump that stays under the name; the pictures were posed with next to none of the rig's own lift)
+            float jump = baseH * 0.3f;
+            for (int pass = 0; pass < 2; pass++)
+                for (int o = 0; o < Squad.Length; o++)
+                {
+                    int i = pass == 0 ? o : DrawOrder[o];
+                    var (key, pw, ph, mid) = Squad[i];
+                    float x = margin + slot * (i + 0.5f), W = pw * pk, H = ph * pk, cx = mid * pk;
+                    double t = ms - StartOf(i);
+                    // (each picture drawn ahead, off, from 400 ms before it's needed: none drawn when it shows)
+                    bool soon = t > -400;
+                    if (!soon) continue;
+                    double scale = 1, lift = 0, sx = 1, sy = 1;
+                    int pose = 2;
+                    if (t <= 0) { scale = 0; pose = 0; }
+                    else if (t < Rise) { double u = t / Rise; scale = Math.Max(0.03, EaseOutBack(Math.Pow(u, 1.6))); lift = jump * EaseOut(u); pose = 0; }
+                    else if (t < Rise + Fall) { double u = (t - Rise) / Fall; lift = jump * (1 - EaseIn(u)); pose = 0; sy = 1 + 0.06 * u; sx = 1 / Math.Sqrt(sy); }
+                    else if (t < Rise + Fall + Land) { double u = (t - Rise - Fall) / Land; pose = 1; sy = 1 - 0.1 * Math.Sin(Math.PI * u); sx = 1 + 0.08 * Math.Sin(Math.PI * u); }
+                    else if (t < Rise + Fall + Land + Settle) { double u = (t - Rise - Fall - Land) / Settle; pose = 2; double wob = Math.Exp(-u * 4) * Math.Sin(u * Math.PI * 3.2); sy = 1 + 0.09 * wob; sx = 1 - 0.07 * wob; }
+                    else { pose = 2; double br = Math.Sin(2 * Math.PI * (ms / 2600 + i * 0.13)); sy = 1 + 0.012 * br; sx = 1 - 0.008 * br; }
+                    if (pass == 0)
+                    {
+                        // the shadow on the ground: smaller and fainter the higher it is
+                        if (t <= 0) continue;
+                        double hgt = jump > 0 ? lift / jump : 0, sw = W * 0.62 * (1 - 0.45 * hgt) * Math.Min(1, scale);
+                        Put(_ids[i][3], _shadow, 100, 20, 0, (float)(0.9 - 0.5 * hgt), Affine.Translate(x, feet) * Affine.ScaleBy(sw / 100, sw / 100 * 0.9) * Affine.Translate(-50, -10));
+                        continue;
+                    }
+                    _pics[i] ??= new string[3];
+                    for (int q = 0; q < 3; q++)
+                    {
+                        if (_pics[i][q] == null) { var sv = new UiSvg(W, H); sv.Image(Dir + key + "-" + Poses[q], 0, 0, W, H); _pics[i][q] = sv.Markup; }
+                        bool on = q == pose && t > 0;
+                        // (squashed and stretched about its feet; grown about its feet too)
+                        var m = Affine.Translate(x, feet - lift) * Affine.ScaleBy(scale * sx, scale * sy) * Affine.Translate(-cx, -H);
+                        Put(_ids[i][q], _pics[i][q], W, H, 2, on ? 1 : 0, m);
+                    }
+                }
+
+            LoadingTips.Add(_list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "launch-tip");
+            return _list;
+        }
+
+        static readonly (float, float, float)[] Sparks = { (0.06f, 0.1f, 1.1f), (0.94f, 0.12f, 1.2f), (0.17f, 0.42f, 0.7f), (0.83f, 0.4f, 0.8f), (0.03f, 0.5f, 0.6f), (0.97f, 0.55f, 0.65f), (0.5f, 0.03f, 0.6f) };
+        // the squishies drawn outside in, so the middle ones are on top
+        static readonly int[] DrawOrder = { 0, 9, 1, 8, 2, 7, 3, 6, 4, 5 };
+
+        // ---- SQUISH SQUAD: the game intro's plush logo (the user, 2026-11-30: its style), its letters and their drop --
+        // Resources/Intro/logo/<i>.png, placed as Resources/Intro/intro.json's "logo" has them (`at`: the top-left in
+        // the intro's overlay units, 852 x 393; `size` in px, LogoPx a unit), dropping in as the intro drops them
+        // (MenuView.Intro DrawLogo: each 80 ms after the one before, bounceOut over 720 ms from 190 units up, squashed as
+        // it lands, then bobbing and rocking a little).
+        static readonly (float x, float y, float w, float h)[] Logo =
+        {
+            (121.175f, 41.1194f, 156, 217), (167.025f, 41.1194f, 209, 217), (233.9806f, 42.2111f, 180, 214), (292.2028f, 42.2111f, 83, 212),
+            (312.9444f, 41.1194f, 156, 217), (360.25f, 42.2111f, 173, 212), (434.8472f, 41.1194f, 156, 217), (481.0611f, 41.1194f, 209, 217),
+            (548.0167f, 42.2111f, 180, 214), (604.4194f, 42.2111f, 197, 214), (665.9167f, 42.2111f, 178, 212),
+        };
+        const float LogoPx = 1080f / 393f;
+        public const double LogoAt = 150, LetterEvery = 80, LetterMs = 720;
+        static readonly string[] LetterIds = { "launch-l0", "launch-l1", "launch-l2", "launch-l3", "launch-l4", "launch-l5", "launch-l6", "launch-l7", "launch-l8", "launch-l9", "launch-l10" };
+        readonly string[] _letters = new string[11];
+        static float LogoW => Logo[Logo.Length - 1].x + Logo[Logo.Length - 1].w / LogoPx - Logo[0].x;
+        static float LogoH { get { float h = 0; foreach (var l in Logo) h = Math.Max(h, l.y - Logo[0].y + l.h / LogoPx); return h; } }
+
+        static double BounceOut(double t)
+        {
+            const double n = 7.5625, d = 2.75;
+            if (t < 1 / d) return n * t * t;
+            if (t < 2 / d) { t -= 1.5 / d; return n * t * t + 0.75; }
+            if (t < 2.5 / d) { t -= 2.25 / d; return n * t * t + 0.9375; }
+            t -= 2.625 / d; return n * t * t + 0.984375;
+        }
+
+        // the letters at `ms`: logo units * `k` dp, its top-left at (x0, y0)
+        void PutLogo(double ms, float x0, float y0, float k)
+        {
+            double now = ms - LogoAt;
+            for (int j = 0; j < Logo.Length; j++)
             {
-                var (key, pw, mid) = Squad[i];
-                float ph = mid ? baseH * 1.08f : baseH, pwd = ph * pw / 400;
-                if (_pics[i] == null) { var s = new UiSvg(pwd, ph); s.Image("Launch/squad/" + key, 0, 0, pwd, ph); _pics[i] = s.Markup; }
-                float x = margin + slot * (i + 0.5f);
-                double t = 2 * Math.PI * (ms / 1400 + i * 0.137);
-                double hop = Math.Max(0, Math.Sin(t)) * 5, squash = 1 - 0.03 * Math.Max(0, -Math.Sin(t));
-                var m = Affine.Translate(x, feet - hop) * Affine.ScaleBy(1 / Math.Sqrt(squash), squash) * Affine.Translate(-pwd / 2, -ph);
-                list.Add(new ScreenPiece { Id = "launch-sq-" + key, Svg = _pics[i], W = pwd, H = ph, Margin = 2, Transform = m });
+                var (lx, ly, pw, ph) = Logo[j];
+                float W = pw / LogoPx * k, H = ph / LogoPx * k;
+                if (_letters[j] == null) { var sv = new UiSvg(W, H); sv.Image("Intro/logo/" + j, 0, 0, W, H); _letters[j] = sv.Markup; }
+                double u = Clamp01((now - j * LetterEvery) / LetterMs);
+                double y = -190 * (1 - BounceOut(u)), land = u > 0.36 && u < 0.62 ? Math.Sin((u - 0.36) / 0.26 * Math.PI) : 0;
+                double idle = u >= 1 ? Math.Sin(now / 380 + j * 0.7) * 2.2 : 0, rot = u >= 1 ? Math.Sin(now / 520 + j) * 2 : 0;
+                // (pivoting at its bottom middle; drawn ahead from its first frame, off until its drop starts)
+                var m = Affine.Translate(x0 + (lx - Logo[0].x) * k + W / 2, y0 + (ly - Logo[0].y) * k + H + (y + idle) * k)
+                    * Affine.Rotate(rot) * Affine.ScaleBy(1 + 0.16 * land, 1 - 0.2 * land) * Affine.Translate(-W / 2, -H);
+                Put(LetterIds[j], _letters[j], W, H, 2, now - j * LetterEvery >= 0 ? 1 : 0, m);
             }
-
-            LoadingTips.Add(list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "launch-tip");
-            return list;
         }
 
         // the glow (an oval radial gradient over the whole screen: objectBoundingBox units stretch it with the box),
