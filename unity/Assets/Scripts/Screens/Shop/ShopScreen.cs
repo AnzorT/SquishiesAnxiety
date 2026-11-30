@@ -58,10 +58,13 @@ namespace SquishSquad.Screens
 
         // (2026-11-30, the user) the Shop comes up behind its storefront loading screen: the chests pop onto the shelves
         // as the Shop's pictures are drawn (Ui/Screens/LoadingScreens.cs ShopLoading)
-        protected override SquishSquad.Ui.Screens.ILoadingCover MakeCover(float w, float h) => new SquishSquad.Ui.Screens.ShopLoading(w, h, UnityEngine.Random.Range(0, SquishSquad.Ui.Screens.LoadingTips.Shop.Length));
+        protected override SquishSquad.Ui.Screens.ILoadingCover MakeCover(float w, float h) => new SquishSquad.Ui.Screens.ShopLoading(w, h, Tip);
+        // (one tip for both ways: the way out's first tip is the way in's, its picture already drawn)
+        int _tip = -1;
+        int Tip => _tip >= 0 ? _tip : (_tip = UnityEngine.Random.Range(0, SquishSquad.Ui.Screens.LoadingTips.Shop.Length));
         // ... and leaves behind it: the chests shrink away, OPEN flips to CLOSED, it fades onto the menu (the way in's
         // pieces kept for it, so nothing is drawn again)
-        protected override SquishSquad.Ui.Screens.IExitCover MakeExitCover(float w, float h) => new SquishSquad.Ui.Screens.ShopLoading(w, h, UnityEngine.Random.Range(0, SquishSquad.Ui.Screens.LoadingTips.Shop.Length), leaving: true);
+        protected override SquishSquad.Ui.Screens.IExitCover MakeExitCover(float w, float h) => new SquishSquad.Ui.Screens.ShopLoading(w, h, Tip, leaving: true);
         protected override bool MakeExitCoverKept => true;
 
         /// <summary>The player's squishy (squad/lobby.js selectedId): its picture key, for the vault's coin.</summary>
