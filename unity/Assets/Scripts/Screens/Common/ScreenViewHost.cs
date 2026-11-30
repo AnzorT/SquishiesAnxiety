@@ -30,6 +30,8 @@ namespace SquishSquad.Screens
         protected float ScreenW, ScreenH;   // px (0: Screen)
         protected float Wdp, Hdp;
         ScreenHost _host;
+        /// <summary>The screen's pieces on screen (its live creature: Host.Creature, Host.CreatureRig).</summary>
+        protected ScreenHost Host => _host;
         bool _started, _wasDown;
         IDictionary<string, object> _pendingProfile;
         IProfileFeed _feed;

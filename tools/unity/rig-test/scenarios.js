@@ -84,6 +84,14 @@
     },
     // the Squad House: standing free, its own idle fidgets
     house: { frames: 900, every: 25, setup: function (c) { G.__live.fidgets(c.id, true); } },
+    // the kitchen feeding game (tools/unity/rig/feed-moves.js, Games/Feed): each level's reaction to a held food with
+    // the gaze following it (the pointer Unity sends: NativeRig.Pointer), the two refusals, a favourite eaten (eat_ then happy)
+    feed: { frames: 900, every: 15, step: function (c, f) {
+      var P = [[0, 'feed_want5'], [110, 'feed_want4'], [220, 'feed_want3'], [330, 'feed_want2'], [440, 'feed_want1'], [550, 'feed_no2'], [660, 'feed_no1'], [790, 'feed_love_apple']];
+      for (var i = 0; i < P.length; i++) if (P[i][0] === f) c.ctl.play(P[i][1]);
+      var a = f / 40, x = Math.sin(a) * 0.8, y = Math.cos(a * 0.7) * 0.5;
+      if (f < 660) G.__native.pointer(c.id, 'pointermove', 50 + x * 42, 46 + y * 42); else if (f === 660) G.__native.pointer(c.id, 'pointerleave', 0, 0);
+    } },
   };
 
   // record.mjs --clip result's drivers: the card's ext moves and bursts on the rig, from each clip's start

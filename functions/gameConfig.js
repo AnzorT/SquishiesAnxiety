@@ -6,6 +6,7 @@
 //                         set an animation to false and that creature never plays it (it falls back to idle / plain sitting)
 //   gameItems/{itemId}    one doc per house item (788, e.g. LIV-011, BCH-004): cost, lv (unlock level), enabled
 //   config/animations     on: { dance: true, ... }  an animation set to false here is off for every creature
+//   gameCreatures/{key}.foods  the feeding game's food list, by level (foods.js); boiled down into config/foods
 //
 // What the app reads (config/game), only what differs from the design:
 //   { v: 1, animsOff: [...], creatures: { key: { on?, rar?, off?: [...], gait? } }, items: { id: { cost?, lv?, on? } }, updatedAt }
@@ -36,12 +37,17 @@ function compileGameConfig({ creatures = [], items = [], animations = null }) {
   return { v: 1, animsOff, creatures: cs, items: its };
 }
 
-// Reads every source doc and writes config/game. ~900 reads: called once per batch of edits, not per edit.
+// Reads every source doc and writes config/game, and config/foods (the feeding game's lists: foods.js) from the same
+// creature docs. ~900 reads: called once per batch of edits, not per edit.
 async function rebuildGameConfig(db, FieldValue) {
   const [cs, is, an] = await Promise.all([db.collection('gameCreatures').get(), db.collection('gameItems').get(), db.doc('config/animations').get()]);
-  const live = compileGameConfig({ creatures: cs.docs.map(d => d.data()), items: is.docs.map(d => d.data()), animations: an.exists ? an.data() : null });
+  const creatures = cs.docs.map(d => d.data());
+  const live = compileGameConfig({ creatures, items: is.docs.map(d => d.data()), animations: an.exists ? an.data() : null });
   await db.doc('config/game').set({ ...live, updatedAt: FieldValue.serverTimestamp() });
+  await db.doc('config/foods').set({ ...compileFoods(creatures), updatedAt: FieldValue.serverTimestamp() });
   return live;
 }
+
+const { compileFoods } = require('./foods');
 
 module.exports = { compileGameConfig, rebuildGameConfig };

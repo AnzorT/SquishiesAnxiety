@@ -26,6 +26,8 @@ namespace SquishSquad.Ui.Screens
         public float Opacity = 1;
         /// <summary>Not an SVG: a slot the host fills (the live creature), at Transform, W x H.</summary>
         public bool Slot;
+        /// <summary>With Slot: whose rig (null: Mittens, the slot's first use). A new key mounts that creature.</summary>
+        public string SlotKey;
         /// <summary>A live creature the host draws on its rig (with Slot): the chest unlock's hero.</summary>
         public LiveCreature Live;
 

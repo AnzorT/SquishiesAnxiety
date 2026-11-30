@@ -148,21 +148,25 @@ namespace SquishSquad.App
             if (_creatureFailed) return;
             float k = UiPiece.PxPerDp;
             var box = new Rect((float)p.Transform.E * k, (float)p.Transform.F * k, p.W * k, p.H * k);
-            if (_creature != null && (Mathf.Abs(box.x - _creatureBox.x) > 0.5f || Mathf.Abs(box.y - _creatureBox.y) > 0.5f || Mathf.Abs(box.width - _creatureBox.width) > 0.5f))
+            string key = p.SlotKey ?? "mittens";
+            if (_creature != null && (Mathf.Abs(box.x - _creatureBox.x) > 0.5f || Mathf.Abs(box.y - _creatureBox.y) > 0.5f || Mathf.Abs(box.width - _creatureBox.width) > 0.5f || key != _creatureKey))
             {
                 if (Application.isPlaying) UnityEngine.Object.Destroy(_creature.gameObject); else UnityEngine.Object.DestroyImmediate(_creature.gameObject);
-                _creature = null;
+                _creature = null; CreatureRig = null;
             }
-            if (_creature != null) return;
-            var rig = Rigs.For("mittens");
+            if (_creature != null) { if (_creature.Order != order) _creature.Order = order; return; }
+            var rig = Rigs.For(key);
             if (rig == null) { _creatureFailed = true; return; }
             _creature = CreatureView.Create(_root, rig, box, order);
             _creature.Failed = _ => { _creatureFailed = true; if (_creature != null) _creature.gameObject.SetActive(false); };
-            _creatureBox = box;
+            _creatureBox = box; _creatureKey = key; CreatureRig = rig;
         }
 
-        /// <summary>The live creature in the "mittens" slot (null until shown, or when it couldn't be made).</summary>
+        /// <summary>The live creature in the slot (null until shown, or when it couldn't be made).</summary>
         public CreatureView Creature => _creature;
+        /// <summary>Its frames (a NativeRig when the rig runs: Play, Gaze...), null without one.</summary>
+        public IRigFrames CreatureRig { get; private set; }
+        string _creatureKey;
 
         public void Dispose()
         {

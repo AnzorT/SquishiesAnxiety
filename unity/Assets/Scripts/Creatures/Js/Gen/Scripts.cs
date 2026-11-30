@@ -49,6 +49,7 @@ namespace SquishSquad.Creatures.Js.Gen
             ("app/rig-look.js", S_app_rig_look_js.Run),
             ("result-states.js", S_result_states_js.Run),
             ("native-host.js", S_native_host_js.Run),
+            ("feed-moves.js", S_feed_moves_js.Run),
             ("yard-host.js", S_yard_host_js.Run),
             ("yard-games.js", S_yard_games_js.Run),
             ("yg-intros.js", S_yg_intros_js.Run),

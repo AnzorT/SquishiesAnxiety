@@ -158,6 +158,19 @@ namespace SquishSquad.EditorTools
         void OnPreprocessTexture()
         {
             var ti = (TextureImporter)assetImporter;
+            if (assetPath.StartsWith("Assets/Resources/Feed/"))
+            {
+                // the kitchen feeding game's kitchen (2026-11-30, tools/unity/export-feed.mjs): one whole-screen picture,
+                // shown at its own size (no mipmaps, never resized to a power of two); ASTC 4x4 on Android (~2.5 MB on the
+                // GPU at 2342 x 1082), freed when the game closes (FeedScreen)
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
+                ti.alphaSource = TextureImporterAlphaSource.None; ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+                var a = ti.GetPlatformTextureSettings("Android");
+                a.overridden = true; a.maxTextureSize = 4096; a.format = TextureImporterFormat.ASTC_4x4; a.compressionQuality = 100;
+                ti.SetPlatformTextureSettings(a);
+                return;
+            }
             if (assetPath.StartsWith("Assets/Resources/Launch/"))
             {
                 // the start-up screen's squishies, frame by frame (2026-11-30): shown at about their own size, as they are

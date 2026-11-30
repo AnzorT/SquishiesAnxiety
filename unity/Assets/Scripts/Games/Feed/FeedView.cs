@@ -1,0 +1,370 @@
+// The kitchen feeding game (2026-11-30, the user's design): one of the squad stands in the middle of the kitchen (the
+// eye-level kitchen made of the catalog's pieces: Resources/Feed/kitchen.png, tools/unity/export-feed.mjs) with ten
+// foods round it on plates (the other ten behind MORE FOOD); the 20 are the rig's own (its eat_ moves). Pick one up and
+// the creature reacts by the food's level in its list (FoodLists: 5 can't wait .. 1 doesn't want it: the rig's
+// feed_want<n>), its eyes and head following the food (the rig's gaze: IFeedRig.Gaze); let go over it and it eats
+// (eat_<food>; a favourite: feed_love_<food>, the meal then its happy dance) or turns it down (feed_no2, feed_no1: the
+// food flies back to its plate). Let go anywhere else: back to the plate.
+//
+// Pure C# (tools/unity/feed-test drives it on the compiled rig and draws its frames): the pieces are kept objects in a
+// reused list, their markup made once (the plates, the foods, the buttons) or when a name changes (the title); each
+// frame only their places and opacities move (OPTIMIZATION.md: nothing allocated per frame). Sizes in dp (the screen's
+// height 384 on a phone held sideways).
+using System;
+using System.Collections.Generic;
+using SquishSquad.Screens;
+using SquishSquad.Ui;
+using SquishSquad.Ui.Screens;
+using SquishSquad.Vector;
+
+namespace SquishSquad.Games.Feed
+{
+    /// <summary>The creature's rig, as the feeding game drives it.</summary>
+    public interface IFeedRig
+    {
+        void Play(string move);
+        /// <summary>Look at x, y on the creature's 0-100 box (on), or about on its own (off).</summary>
+        void Gaze(bool on, double x, double y);
+        /// <summary>The move it's in now ("idle" once a move is over).</summary>
+        string MoveNow();
+    }
+
+    public sealed class FeedView : IScreenView
+    {
+        public const int PerPage = 10;
+        const double PlateD = 62, FoodMax = 44, HeldScale = 1.35, BackMs = 320, PopMs = 260, PollMs = 150;
+        static readonly string[] WantMove = { null, "feed_want1", "feed_want2", "feed_want3", "feed_want4", "feed_want5" };
+        static readonly string[] EatMove = new string[FoodLists.Foods.Length], LoveMove = new string[FoodLists.Foods.Length];
+        static FeedView() { for (int i = 0; i < FoodLists.Foods.Length; i++) { EatMove[i] = "eat_" + FoodLists.Foods[i]; LoveMove[i] = "feed_love_" + FoodLists.Foods[i]; } }
+
+        /// <summary>A sound to play: pick, give, love, no, back, tap.</summary>
+        public Action<string> Sfx;
+        /// <summary>Back out (the back button).</summary>
+        public Action OnBack;
+        /// <summary>The creature's rig (set by the host once it's mounted; null: nothing to drive yet).</summary>
+        public IFeedRig Rig;
+
+        readonly float _w, _h;
+        readonly Func<double> _now;
+        readonly IList<string> _squad;
+        readonly Func<string, string> _nameOf;
+        int _who;
+        public string Key => _squad[_who];
+
+        // layout (dp)
+        public double BoxX, BoxY, BoxS;     // the creature's 0-100 box on screen
+        readonly double[] _sx = new double[PerPage], _sy = new double[PerPage];
+        double _bgW, _bgH, _bgX, _bgY;
+
+        // pieces (made once)
+        readonly List<ScreenPiece> _list = new List<ScreenPiece>(40);
+        readonly ScreenPiece _bg, _creature, _back, _title, _prev, _next, _more, _hint;
+        readonly ScreenPiece[] _plate = new ScreenPiece[PerPage];
+        readonly ScreenPiece[] _food;
+        readonly double[] _fw, _fh;
+        string _titleFor;
+
+        // state
+        public int Page { get; private set; }
+        public int Held { get; private set; } = -1;    // the food in the player's hand (its index in Foods)
+        double _hx, _hy;                                // where it is (the finger, dp)
+        int _flying = -1; double _flyT0, _flyX, _flyY, _flyDelay;   // a food going back to its plate
+        int _eating = -1; double _eatT0, _pollAt; bool _seenMove; string _busyMove;
+        int _popping = -1; double _popT0;
+        bool _hintOff; double _hintOffT0 = -1;
+        string _press;                                  // a button held down
+        int _given;
+
+        public FeedView(float wDp, float hDp, IList<string> squad, string first, Func<string, string> nameOf, Func<string, string> readText, Func<double> now)
+        {
+            _w = wDp; _h = hDp; _now = now;
+            _squad = squad != null && squad.Count > 0 ? squad : new[] { "mittens" };
+            _who = Math.Max(0, IndexOf(_squad, first));
+            _nameOf = nameOf ?? (k => string.IsNullOrEmpty(k) ? k : char.ToUpperInvariant(k[0]) + k.Substring(1));
+            Layout();
+
+            _bg = new ScreenPiece { Id = "feed bg", Picture = "Feed/kitchen", W = (float)_bgW, H = (float)_bgH, Transform = Affine.Translate(_bgX, _bgY) };
+            _creature = new ScreenPiece { Id = "feed creature", Slot = true, W = (float)BoxS, H = (float)BoxS, Transform = Affine.Translate(BoxX, BoxY) };
+            var plate = new UiSvg((float)PlateD, (float)PlateD).Box(0, 0, (float)PlateD, (float)PlateD, new BoxStyle
+            {
+                Gradient = new[] { "#ffffff", "#f6efe4" }, Radius = 999, BorderWidth = 3, BorderColor = "#c99b6d",
+                Shadows = new[] { new Shadow("rgba(91,58,41,0.28)", 0, 3, 5) },
+            }).Box(9, 9, (float)PlateD - 18, (float)PlateD - 18, new BoxStyle { Radius = 999, BorderWidth = 1.5f, BorderColor = "#eadccb" }).Markup;
+            for (int i = 0; i < PerPage; i++) _plate[i] = new ScreenPiece { Id = "feed plate " + i, Svg = plate, W = (float)PlateD, H = (float)PlateD, Margin = 8 };
+            int n = FoodLists.Foods.Length;
+            _food = new ScreenPiece[n]; _fw = new double[n]; _fh = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                var (svg, w, h) = FoodSvg(readText?.Invoke("Feed/foods/" + FoodLists.Foods[i]));
+                double k = FoodMax / Math.Max(w, h); _fw[i] = w * k; _fh[i] = h * k;
+                _food[i] = new ScreenPiece { Id = "feed food " + FoodLists.Foods[i], Svg = svg != null ? Wrap(svg, (float)_fw[i], (float)_fh[i]) : null, W = (float)_fw[i], H = (float)_fh[i], Margin = 4 };
+            }
+            _back = new ScreenPiece { Id = "feed back", Svg = readText?.Invoke("House/hud/back"), W = 44, H = 44, Transform = Affine.Translate(14, 12) };
+            _prev = Button("feed prev", Arrow(false), 34, 34);
+            _next = Button("feed next", Arrow(true), 34, 34);
+            _title = new ScreenPiece { Id = "feed title", Margin = 8 };
+            var more = new UiSvg(132, 34).Box(0, 0, 132, 34, Gold).Text("MORE FOOD", 0, 8, new TextStyle { Font = "Fredoka_700Bold", Size = 15, Color = "#6b3b12", LineHeight = 18, LetterSpacing = 0.6f }, 132, 0.5f);
+            _more = new ScreenPiece { Id = "feed more", Svg = more.Markup, W = 132, H = 34, Transform = Affine.Translate(_w - 14 - 132, 17), Margin = 8 };
+            _hint = new ScreenPiece { Id = "feed hint", Margin = 8 };
+            Retitle();
+        }
+
+        static readonly BoxStyle Gold = new BoxStyle
+        {
+            Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524" }, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#8a4a06",
+            Shadows = new[] { new Shadow("rgba(91,58,41,0.35)", 0, 3, 4) },
+        };
+        static ScreenPiece Button(string id, string svg, float w, float h) => new ScreenPiece { Id = id, Svg = svg, W = w, H = h, Margin = 8 };
+        static string Arrow(bool right)
+        {
+            string d = right ? "M14 10 L21 17 L14 24" : "M20 10 L13 17 L20 24";
+            return new UiSvg(34, 34).Box(0, 0, 34, 34, Gold).Raw("<path d=\"" + d + "\" fill=\"none\" stroke=\"#6b3b12\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>").Markup;
+        }
+
+        // the title (the creature's name) and the hint, made again when the creature changes
+        void Retitle()
+        {
+            string name = _nameOf(Key);
+            if (_titleFor == name) return;
+            _titleFor = name;
+            var ts = new TextStyle { Font = "Fredoka_700Bold", Size = 19, Color = "#5b3a29", LineHeight = 22, LetterSpacing = 0.3f };
+            string t = "Feed " + name;
+            float tw = Math.Max(120, UiSvg.BoxWidth(t, ts) + 36);
+            _title.Svg = new UiSvg(tw, 38).Box(0, 0, tw, 38, new BoxStyle
+            {
+                Gradient = new[] { "#fffaf0", "#ffeccc" }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#c99b6d", Shadows = new[] { new Shadow("rgba(91,58,41,0.3)", 0, 3, 4) },
+            }).Text(t, 0, 8, ts, tw, 0.5f).Markup;
+            _title.W = tw; _title.H = 38;
+            var hs = new TextStyle { Font = "Fredoka_700Bold", Size = 14, Color = "#ffffff", LineHeight = 17, LetterSpacing = 0.3f };
+            string h = "Drag a food to " + name + "!";
+            float hw = UiSvg.BoxWidth(h, hs) + 30;
+            _hint.Svg = new UiSvg(hw, 30).Box(0, 0, hw, 30, new BoxStyle
+            {
+                Gradient = new[] { "#ff9d6e", "#ff7a4a" }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#ffffff", Shadows = new[] { new Shadow("rgba(140,60,20,0.35)", 0, 3, 4) },
+            }).Text(h, 0, 6, hs, hw, 0.5f).Markup;
+            _hint.W = hw; _hint.H = 30;
+        }
+
+        void Layout()
+        {
+            // the kitchen covers the screen, its floor at the bottom (2342 x 1082 px: 844 x 390 dp as laid out)
+            const double aspect = 844.0 / 390.0;
+            if (_w / _h > aspect) { _bgW = _w; _bgH = _w / aspect; } else { _bgH = _h; _bgW = _h * aspect; }
+            _bgX = (_w - _bgW) / 2; _bgY = _h - _bgH;
+            // the creature: its feet on the floor (the box's y 93 on the floor, ~89 % down the kitchen)
+            BoxS = Math.Round(_h * 0.62);
+            double feet = _bgY + _bgH * 0.9;
+            BoxX = _w / 2 - BoxS / 2; BoxY = feet - BoxS * 0.93;
+            // the plates on an oval round it, five a side
+            double cx = _w / 2, cy = _h * 0.565, rx = Math.Min(_w / 2 - PlateD / 2 - 24, Math.Max(BoxS * 0.78, 250)), ry = _h * 0.33;
+            double[] deg = { -62, -31, 0, 31, 62, 242, 211, 180, 149, 118 };
+            for (int i = 0; i < PerPage; i++)
+            {
+                double a = deg[i] * Math.PI / 180;
+                _sx[i] = cx + Math.Cos(a) * rx; _sy[i] = cy + Math.Sin(a) * ry;
+            }
+        }
+
+        // ---- the pieces, each frame ----
+        public List<ScreenPiece> Pieces()
+        {
+            double now = _now();
+            Step(now);
+            _list.Clear();
+            _list.Add(_bg);
+            // the plates and their foods (behind the creature: it stands in front of the counter, the plates round it)
+            for (int s = 0; s < PerPage; s++)
+            {
+                var p = _plate[s]; p.Transform = Affine.Translate(_sx[s] - PlateD / 2, _sy[s] - PlateD / 2); p.Opacity = Busy ? 0.75f : 1;
+                _list.Add(p);
+            }
+            for (int s = 0; s < PerPage; s++)
+            {
+                int f = Page * PerPage + s;
+                if (f == Held || f == _flying) continue;
+                if (f == _eating) continue;
+                var fp = _food[f];
+                double sc = 1;
+                if (f == _popping) { double u = Math.Min(1, (now - _popT0) / PopMs); sc = Back(u); if (u >= 1) _popping = -1; }
+                fp.Transform = Affine.Translate(_sx[s], _sy[s]) * Affine.ScaleBy(sc, sc) * Affine.Translate(-_fw[f] / 2, -_fh[f] / 2);
+                fp.Opacity = Busy ? 0.7f : 1;
+                _list.Add(fp);
+            }
+            _creature.SlotKey = Key;
+            _list.Add(_creature);
+            // the top bar
+            _list.Add(_back);
+            double tx = _w / 2 - _title.W / 2;
+            _title.Transform = Affine.Translate(tx, 15);
+            _prev.Transform = Press("prev", tx - 8 - 34, 17, 34, 34); _next.Transform = Press("next", tx + _title.W + 8, 17, 34, 34);
+            bool canSwitch = _squad.Count > 1 && !Busy && Held < 0;
+            _prev.Opacity = _next.Opacity = canSwitch ? 1 : 0.5f;
+            _list.Add(_title);
+            if (_squad.Count > 1) { _list.Add(_prev); _list.Add(_next); }
+            _more.Transform = Press("more", _w - 14 - 132, 17, 132, 34);
+            _list.Add(_more);
+            // the hint, until the first meal (then it fades)
+            double ho = !_hintOff ? 1 : _hintOffT0 < 0 ? 0 : Math.Max(0, 1 - (now - _hintOffT0) / 300);
+            if (ho > 0) { _hint.Opacity = (float)ho; _hint.Transform = Affine.Translate(_w / 2 - _hint.W / 2, 62); _list.Add(_hint); }
+            // the food in the hand, or flying home, on top of everything
+            if (Held >= 0)
+            {
+                var hp = _food[Held];
+                hp.Transform = Affine.Translate(_hx, _hy) * Affine.ScaleBy(HeldScale, HeldScale) * Affine.Translate(-_fw[Held] / 2, -_fh[Held] / 2);
+                hp.Opacity = 1; _list.Add(hp);
+            }
+            if (_flying >= 0)
+            {
+                int s = _flying - Page * PerPage;
+                double u = Math.Max(0, (now - _flyT0 - _flyDelay) / BackMs);
+                if (u >= 1 || s < 0 || s >= PerPage) _flying = -1;
+                else
+                {
+                    double e = 1 - Math.Pow(1 - u, 3), x = _flyX + (_sx[s] - _flyX) * e, y = _flyY + (_sy[s] - _flyY) * e - Math.Sin(u * Math.PI) * 40;
+                    double sc = HeldScale + (1 - HeldScale) * e;
+                    var fp = _food[_flying];
+                    fp.Transform = Affine.Translate(x, y) * Affine.Rotate(u * 360) * Affine.ScaleBy(sc, sc) * Affine.Translate(-_fw[_flying] / 2, -_fh[_flying] / 2);
+                    fp.Opacity = 1; _list.Add(fp);
+                }
+            }
+            return _list;
+        }
+
+        Affine Press(string id, double x, double y, double w, double h)
+        {
+            double k = _press == id ? 0.92 : 1;
+            return Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(k, k) * Affine.Translate(-w / 2, -h / 2);
+        }
+
+        /// <summary>Busy: a meal or a refusal under way (no new food until it's over).</summary>
+        public bool Busy => _eating >= 0 || _busyMove != null;
+
+        // the move given (a meal, a refusal) over: the rig back in its idle (polled, not each frame)
+        void Step(double now)
+        {
+            if (_busyMove == null || Rig == null || now < _pollAt) return;
+            _pollAt = now + PollMs;
+            string m = Rig.MoveNow();
+            if (m != null && m != "idle") { _seenMove = true; return; }
+            if (!_seenMove && now - _eatT0 < 600) return;   // (not started yet: the rig blends into it)
+            _busyMove = null;
+            if (_eating >= 0) { _popping = _eating; _popT0 = now; _eating = -1; }
+        }
+
+        // ---- touches (dp) ----
+        public void Down(float x, float y)
+        {
+            double now = _now();
+            if (In(x, y, 14, 12, 44, 44)) { _press = "back"; return; }
+            if (_squad.Count > 1 && In(x, y, _prev.Transform.E, 17, 34, 34)) { _press = "prev"; return; }
+            if (_squad.Count > 1 && In(x, y, _next.Transform.E, 17, 34, 34)) { _press = "next"; return; }
+            if (In(x, y, _w - 14 - 132, 17, 132, 34)) { _press = "more"; return; }
+            if (Busy || Held >= 0) return;
+            for (int s = 0; s < PerPage; s++)
+            {
+                double dx = x - _sx[s], dy = y - _sy[s];
+                if (dx * dx + dy * dy > (PlateD / 2 + 6) * (PlateD / 2 + 6)) continue;
+                int f = Page * PerPage + s;
+                if (f == _flying) _flying = -1;
+                Held = f; _hx = x; _hy = y;
+                int lv = FoodLists.Level(Key, FoodLists.Foods[f]);
+                Rig?.Play(WantMove[lv]);
+                Rig?.Gaze(true, BoxPointX(x), BoxPointY(y));
+                Sfx?.Invoke("pick");
+                return;
+            }
+        }
+
+        public void Move(float x, float y)
+        {
+            if (Held < 0) return;
+            _hx = x; _hy = y;
+            Rig?.Gaze(true, BoxPointX(x), BoxPointY(y));
+        }
+
+        public void Up(float x, float y)
+        {
+            double now = _now();
+            if (_press != null)
+            {
+                string p = _press; _press = null;
+                if (p == "back" && In(x, y, 14, 12, 44, 44)) { Sfx?.Invoke("tap"); OnBack?.Invoke(); }
+                else if (p == "more" && In(x, y, _w - 14 - 132, 17, 132, 34)) { if (!Busy && Held < 0) { Page = 1 - Page; Sfx?.Invoke("tap"); } }
+                else if ((p == "prev" || p == "next") && !Busy && Held < 0 && _squad.Count > 1)
+                {
+                    _who = (_who + (p == "next" ? 1 : _squad.Count - 1)) % _squad.Count; Retitle(); Sfx?.Invoke("tap");
+                }
+                return;
+            }
+            if (Held < 0) return;
+            int f = Held; Held = -1;
+            _hx = x; _hy = y;
+            Rig?.Gaze(false, 0, 0);
+            if (OverCreature(x, y)) Give(f, now);
+            else { Rig?.Play("idle"); Home(f, x, y, now, 0); Sfx?.Invoke("back"); }
+        }
+
+        void Give(int f, double now)
+        {
+            int lv = FoodLists.Level(Key, FoodLists.Foods[f]);
+            _eatT0 = now; _pollAt = now + PollMs; _seenMove = false;
+            if (lv >= 3)
+            {
+                _busyMove = lv >= 5 ? LoveMove[f] : EatMove[f];
+                _eating = f;   // (in its paws now: the eat_ move draws it)
+                Rig?.Play(_busyMove);
+                Sfx?.Invoke(lv >= 5 ? "love" : "give");
+            }
+            else
+            {
+                _busyMove = lv == 2 ? "feed_no2" : "feed_no1";
+                Rig?.Play(_busyMove);
+                Home(f, _hx, _hy, now, lv == 2 ? 520 : 300);   // (pushed away: it flies home once the paw shoves it)
+                Sfx?.Invoke("no");
+            }
+            _given++;
+            if (!_hintOff) { _hintOff = true; _hintOffT0 = now; }
+        }
+
+        void Home(int f, double x, double y, double now, double delay)
+        {
+            _flying = f; _flyT0 = now; _flyX = x; _flyY = y; _flyDelay = delay;
+        }
+
+        /// <summary>Over the creature: its body's part of the box (where a food reaches its mouth and paws).</summary>
+        public bool OverCreature(double x, double y)
+        {
+            double bx = BoxPointX(x), by = BoxPointY(y);
+            return bx >= 18 && bx <= 82 && by >= 10 && by <= 95;
+        }
+        public double BoxPointX(double x) => (x - BoxX) / BoxS * 100;
+        public double BoxPointY(double y) => (y - BoxY) / BoxS * 100;
+
+        /// <summary>A plate's centre (dp), for the tests.</summary>
+        public (double x, double y) SlotAt(int s) => (_sx[s], _sy[s]);
+
+        // ---- helpers ----
+        static bool In(double x, double y, double bx, double by, double bw, double bh) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
+        static int IndexOf(IList<string> l, string k) { if (k == null) return 0; for (int i = 0; i < l.Count; i++) if (l[i] == k) return i; return 0; }
+        // ease-out-back: a pop with a little overshoot
+        static double Back(double u) { const double c = 1.70158; double t = u - 1; return 1 + (c + 1) * t * t * t + c * t * t; }
+
+        // a food's file: <svg viewBox="x y w h" ...>inner</svg> -> its inner, its box
+        static (string inner, double w, double h) FoodSvg(string xml)
+        {
+            if (string.IsNullOrEmpty(xml)) return (null, 1, 1);
+            int a = xml.IndexOf("viewBox=\"", StringComparison.Ordinal), b = a < 0 ? -1 : xml.IndexOf('"', a + 9);
+            int open = xml.IndexOf('>'), close = xml.LastIndexOf("</svg>", StringComparison.Ordinal);
+            if (a < 0 || b < 0 || open < 0 || close < open) return (null, 1, 1);
+            var vb = xml.Substring(a + 9, b - a - 9);
+            var parts = vb.Split(' ');
+            double w = double.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture), h = double.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture);
+            return (vb + "|" + xml.Substring(open + 1, close - open - 1), w, h);
+        }
+        static string Wrap(string vbInner, float w, float h)
+        {
+            int bar = vbInner.IndexOf('|');
+            return new UiSvg(w, h).Drawing(vbInner.Substring(bar + 1), 0, 0, w, h, vbInner.Substring(0, bar)).Markup;
+        }
+    }
+}

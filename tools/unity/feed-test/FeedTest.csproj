@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The kitchen feeding game off Unity (Games/Feed): its food lists, its rules with a stand-in rig, its frames'
+       garbage, and a video of it played on the compiled rig. See Program.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS8321;CS1998;CS8632;CS0414</NoWarn>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FoodLists.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedView.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/Json.cs" />
+    <!-- the compiled rig, for the video -->
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/Gen/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/RigTree.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

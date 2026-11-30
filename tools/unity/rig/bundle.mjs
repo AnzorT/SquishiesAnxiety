@@ -25,6 +25,8 @@ const scripts = [
   ['live-host.js', fs.readFileSync(path.join(HERE, 'live-host.js'), 'utf8')],   // (then the host calls __live.install)
   ['virtual-clock.js', fs.readFileSync(path.join(HERE, 'virtual-clock.js'), 'utf8')],
   ...RIG.map(s => [s, fs.readFileSync(path.join(WORK, s), 'utf8')]),
+  // the kitchen feeding game's moves (Unity's own, as jsc.mjs compiles them)
+  ['feed-moves.js', fs.readFileSync(path.join(HERE, 'feed-moves.js'), 'utf8')],
 ];
 // the house's piece drawings (House/HouseDraw.cs): the page's scripts from house4.js on, in its order (the drawings,
 // movies, club fx, vacuum bot, TV sound, beach), then tools/unity/house/draw-host.js with the page's own methods and constants it needs copied in

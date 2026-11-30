@@ -26,6 +26,32 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## The kitchen feeding game: in the code (2026-11-30, branch `claude/jolly-goodall-tr97gn`; not on develop yet)
+
+The kitchen's FEED SQUAD button (where the backyard's Yard Games button sits; `House/View/HouseScreen` OpenFeed) opens
+`Games/Feed`: one of the squad in the middle of an eye-level kitchen made of the catalog's own pieces
+(`tools/unity/house/kitchen-front.mjs`: the house's 3D drawing code with the camera at 0 degrees, every piece facing
+front; the user's design), ten of the rig's 20 foods round it on plates (MORE FOOD: the other ten), arrows by the title
+to switch creature. Pick a food up and the creature reacts by the food's level in its list (5 can't wait .. 1 doesn't
+want it: the rig's new `feed_want5..1`, `tools/unity/rig/feed-moves.js`), its eyes and head following the food (the rig's
+own gaze layer: `NativeRig.Gaze`, a pointer on its box); let go over it and it eats (`eat_<food>`, the rig's; a favourite
+`feed_love_<food>`: the meal, then `happy`) or turns it down (`feed_no2` "no thanks", `feed_no1` "bleh"; the food flies
+back to its plate). No food meter (the user).
+- The lists (the user, 2026-11-30: 2 favourites, then 4 / 5 / 5 / 4; nobody eats its own kind) are the admin's in the
+  Firebase console: `gameCreatures/{key}.foods` (seeded by `tools/firebase/seed-game-config.mjs`, keeping edits),
+  folded into `config/foods` by the existing `rebuildGameConfig` (`functions/foods.js`, its test `foods.test.js`), read
+  once at sign-in (`Games/Feed/FoodLists`), the design's lists shipped as the fallback (`Resources/Feed/food-lists.json`).
+- The pictures: `node tools/unity/export-feed.mjs` (the kitchen, the 20 foods as the rig draws them, the lists).
+- The rig: `feed-moves.js` is compiled with the rig (`jsc.mjs`, `bundle.mjs`; `node tools/unity/rig-test/run.mjs <keys>
+  --scn feed`: markup for markup with the JS). jsc needs the web build: the design zips came back from git history
+  (9498f61b^) for it, kept out of git (`.git/info/exclude`).
+- Checked off Unity: `tools/unity/feed-test` (`check`: the lists and every level's moves; `alloc`: 0 bytes a frame
+  holding a food and idle; `video <dir>` + `frames.mjs`: a session played on the compiled rig).
+- [ ] **To do by hand:** deploy the functions (`config/foods` comes with the next `rebuildGameConfig`) and run the seed
+  once (`GOOGLE_APPLICATION_CREDENTIALS=... node tools/firebase/seed-game-config.mjs`) to put the lists on the creatures.
+- [ ] **On the phone:** not measured yet (`lab.sh`): the opening frame draws ~35 small pictures (the plates, the foods,
+  the buttons) and mounts one rig; the kitchen is a 2342 x 1082 texture (ASTC 4x4, freed on close).
+
 ## The start-up loading screen: in the app (2026-11-30, branch `startup-loading-screen`)
 
 Instead of the brown launch screen (`App/SplashView` -> `Ui/Screens/LoadingScreens.cs` LaunchLoading): the user's

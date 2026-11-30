@@ -418,6 +418,9 @@ namespace SquishSquad.Creatures
         /// <summary>A pointer on the creature (x, y in its 0-100 box): what the page's touch does to the rig (a poke, a squeeze).</summary>
         public void Pointer(string type, double x, double y) { if (!_gone) try { RigHost.Native("pointer", _id, type, x, y); } catch (Exception) { } }
         /// <summary>The intro's squish (intro.js): the rig squeezes at once, as a held press (it lets go on the pointer up).</summary>
+        /// <summary>Looks at x, y on its 0-100 box (on) or about on its own again (RigHost.Gaze: no garbage, for each frame).</summary>
+        public void Gaze(bool on, double x, double y) { if (!_gone) try { RigHost.Gaze(_id, on, x, y); } catch (Exception) { } }
+
         public void Press() { if (!_gone) try { RigHost.Native("press", _id); } catch (Exception) { } }
         /// <summary>The rig's light (rive-rig ctl.light: the scene's, as JSON; null for its own).</summary>
         public void Light(string json) { if (!_gone) try { RigHost.Native("light", _id, json != null ? (V)json : V.Null); } catch (Exception) { } }

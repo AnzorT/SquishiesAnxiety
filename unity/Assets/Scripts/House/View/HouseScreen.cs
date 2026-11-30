@@ -184,6 +184,48 @@ namespace SquishSquad.House.View
             return a;
         }
         bool YardBtnOn => _sim.S.Cur == "backyard" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
+        // the kitchen's FEED button (2026-11-30: the kitchen feeding game, Games/Feed): where the Yard Games button sits in
+        // the backyard, the same size, in the kitchen
+        SquishSquad.Games.Feed.FeedScreen _feed; UiPiece _feedBtn;
+        bool FeedBtnOn => _sim.S.Cur == "kitchen" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
+        bool OnFeedBtn(double fx, double fy) { var b = YardBox(); return FeedBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
+        void DrawFeedBtn()
+        {
+            var y = _hud.Yard; if (y == null) return;
+            if (_feedBtn == null)
+            {
+                float w = (float)y.Snap[2], h = (float)y.Snap[3];
+                var st = new TextStyle { Font = "Fredoka_700Bold", Size = 16, Color = "#6b3b12", LineHeight = 19, LetterSpacing = 0.8f };
+                var u = new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle
+                {
+                    Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#ffc84a" }, GradientStops = new[] { 0f, 0.4f, 0.76f, 1f }, Radius = 999,
+                    BorderWidth = 2.5f, BorderColor = "#8a4a06", Shadows = new[] { new Shadow("rgba(138,74,6,0.45)", 0, 3, 5) },
+                });
+                u.Text("FEED SQUAD", 0, (h - 19) / 2, st, w, 0.5f);
+                _feedBtn = UiPiece.Create(_room.transform, "feed button", 30990);
+                _feedBtn.SetSvg(u.Markup, w, h, 12);
+            }
+            var b = YardBox();
+            _feedBtn.Visible = FeedBtnOn;
+            if (!FeedBtnOn) return;
+            var press = HeldShrink("feedbtn", b[0] + b[2] / 2, b[1] + b[3] / 2);
+            _feedBtn.Transform = Frame * press * Affine.Translate(b[0] + y.Snap[0], b[1] + y.Snap[1]);
+        }
+        string NameOf(string key)
+        {
+            foreach (var r in _room.Save.D.Roster) if (r.Str("key") == key) { var n = r.Str("name"); if (!string.IsNullOrEmpty(n)) return n; }
+            return string.IsNullOrEmpty(key) ? key : char.ToUpperInvariant(key[0]) + key.Substring(1);
+        }
+        void OpenFeed()
+        {
+            if (_feed != null || _yard != null) return;
+            Save();
+            _camera.enabled = false; if (_feedBtn != null) _feedBtn.Visible = false;
+            _squad.Freeze(true);   // (the room's creatures hold still under it, as under the yard games)
+            var squad = _ownedKeys != null && _ownedKeys.Count > 0 ? _ownedKeys : new List<string> { PlayerKey ?? "mittens" };
+            _feed = SquishSquad.Games.Feed.FeedScreen.Create(transform.parent, squad, PlayerKey, NameOf);
+            _feed.OnExit = () => { _feed?.Close(); _feed = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
+        }
         double[] YardBox() { var y = _hud.Yard; return y == null ? null : new[] { 852 + HouseFrame.MX - y.Right - y.W, y.Top - HouseFrame.MY, y.W, y.H }; }
         bool OnYardBtn(double fx, double fy) { var b = YardBox(); return YardBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawYardBtn(double now)
@@ -316,7 +358,7 @@ namespace SquishSquad.House.View
         void UpdateHere()
         {
             if (_room == null) return;
-            if (_yard != null) return;   // (the yard games are up: its own Escape leaves them)
+            if (_yard != null || _feed != null) return;   // (the yard games or the feeding game are up: their own Escape leaves them)
             double now = Now;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
@@ -360,6 +402,7 @@ namespace SquishSquad.House.View
             DrawBtnShade(ty);
             _arrow.Transform = Frame * tabPress * Affine.Translate(arrow.X + arrow.W / 2, arrow.Y + ty + arrow.H / 2) * Affine.Rotate(_hud.ArrowDeg(now)) * Affine.Translate(-arrow.W / 2, -arrow.H / 2);
             DrawYardBtn(now);
+            DrawFeedBtn();
             DrawBack();
             DrawToast(now);
             DrawVeil(now);
@@ -434,6 +477,7 @@ namespace SquishSquad.House.View
                 if (_sim.Shop) { _press = "shop"; _shop.PressDown(fx, fy, now); return; }   // (the Catalog covers everything: its taps on release)
                 if (_map.OnRoomButton(fx, fy)) { _press = "mapbtn"; _map.PressDown(fx, fy, now); return; }
                 if (OnYardBtn(fx, fy)) { _press = "yardbtn"; _held = "yardbtn"; return; }
+                if (OnFeedBtn(fx, fy)) { _press = "feedbtn"; _held = "feedbtn"; return; }
                 if (OnBack(fx, fy)) { _press = "back"; _held = "back"; return; }
                 if (_sim.Edit) EditPress(fx, fy, b.x, b.y, now);
                 else _heldId = _held = HeldAt(fx, fy, now);   // (the drawer, the wheel: their taps on release)
@@ -470,6 +514,7 @@ namespace SquishSquad.House.View
                 case "theater": if (!_moved) _movie.Tap(fx, fy, now); return;
                 case "mapbtn": if (!_moved) _sim.OpenMap(now); return;
                 case "yardbtn": if (!_moved) OpenYard(); return;
+                case "feedbtn": if (!_moved) OpenFeed(); return;
                 case "back": if (!_moved) Leave(); return;
             }
             if (_moved) return;   // (a drag, not a tap)
@@ -494,6 +539,7 @@ namespace SquishSquad.House.View
                 case "shop": _shop.PressMove(fx, fy); break;
                 case "ui": case "tray": _edit.PressMove(fx, fy); break;
                 case "yardbtn": _held = OnYardBtn(fx, fy) ? "yardbtn" : null; break;
+                case "feedbtn": _held = OnFeedBtn(fx, fy) ? "feedbtn" : null; break;
                 case "back": _held = OnBack(fx, fy) ? "back" : null; break;
                 case null: if (_heldId != null) _held = HeldAt(fx, fy, now) == _heldId ? _heldId : null; break;
             }
