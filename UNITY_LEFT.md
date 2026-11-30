@@ -39,7 +39,7 @@ Once all ten have landed and the app is ready it holds 300 ms, the next screen g
 intro, or log in) and it fades away over it (600 ms; the user: as the Shop's, not through black). Over the menu, which
 has its own camera, AppFlow's camera draws it alone on layer 5 ("UI", unused otherwise) after the menu's, without
 clearing (`AppFlow.SplashOverMenu`); over log in, the same camera draws both, it on top (sorting order 30000). Sounds:
-each squishy pops in with `fs_pop` (higher each one) and lands with `sd_squeak`.
+each squishy pops in with `fs_pop` (higher each one); no landing sound (the user: the pop is enough).
 Android 12+'s own launch screen is black (`Editor/LaunchTheme`, the user): the screen fades in from black (300 ms) and out
 to it.
 - Optimized (2026-11-30): 0 bytes of garbage a frame (`loading-test alloc`); the background (the biggest drawing: the

@@ -291,18 +291,17 @@ namespace SquishSquad.Ui.Screens
             return _list;
         }
 
-        // ---- the sounds (the user, 2026-11-30): each squishy pops in with Squish Sort's deal pop (fs_pop), a little higher
-        // each one (SfxRates.SortDeal's steps), and lands with Squishdoku's squishy squeak (sd_squeak), its own pitch each.
-        // Loaded when the screen is made, so the first doesn't wait for its file.
-        public const string PopSound = "fs_pop", LandSound = "sd_squeak";
-        static readonly string[] SoundNames = { PopSound, LandSound };
-        readonly bool[] _popped = new bool[10], _landed = new bool[10];
+        // ---- the sound (the user, 2026-11-30): each squishy pops in with Squish Sort's deal pop (fs_pop), a little higher
+        // each one (SfxRates.SortDeal's steps); no sound for the landing (the user: the pop is enough). Loaded when the
+        // screen is made, so the first doesn't wait for its file.
+        public const string PopSound = "fs_pop";
+        static readonly string[] SoundNames = { PopSound };
+        readonly bool[] _popped = new bool[10];
 
         void Sounds(int i, double t)
         {
             int rank = Array.IndexOf(PopOrder, i);
             if (!_popped[i]) { _popped[i] = true; SquishSquad.Audio.Snd.Play(PopSound, 0, 0.9 + rank * 0.07); }
-            if (!_landed[i] && t >= LiftEnd) { _landed[i] = true; SquishSquad.Audio.Snd.Play(LandSound, 0, 0.9 + (i * 0.37) % 0.35); }
         }
 
         static readonly (float, float, float)[] Sparks = { (0.06f, 0.1f, 1.1f), (0.94f, 0.12f, 1.2f), (0.17f, 0.42f, 0.7f), (0.83f, 0.4f, 0.8f), (0.03f, 0.5f, 0.6f), (0.97f, 0.55f, 0.65f), (0.5f, 0.03f, 0.6f) };
