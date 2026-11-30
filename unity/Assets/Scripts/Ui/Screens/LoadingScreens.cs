@@ -130,11 +130,13 @@ namespace SquishSquad.Ui.Screens
         // the order they pop in: from the middle out, a side at a time
         static readonly int[] PopOrder = { 4, 5, 3, 6, 2, 7, 1, 8, 0, 9 };
         // the pop (ms from its start): the rig's frames, one every FrameMs (Frames of them: sit.mjs's snapshots every 3
-        // of its 16 ms steps), all done by Done; the screen's own motion on them: grown out of a speck over GrowMs, lifted
-        // from LiftFrom, the top at LiftTop, landed at LiftEnd (the rig's squash keyframe is at 760). One starts every Every.
-        public const double First = 900, Every = 170, FrameMs = 48, GrowMs = 300, LiftFrom = 200, LiftTop = 470, LiftEnd = 740;
+        // of its 16 ms steps) from its take-off (Skip: its crouch left out, the user: the jump starts as it pops up, not
+        // once it has grown), all done by Done; the screen's own motion on them, from the first moment: grown out of a
+        // speck over GrowMs while it rises, lifted from LiftFrom, the top at LiftTop, landed at LiftEnd (the rig's squash
+        // keyframe, 760 ms of its time, comes just after). One starts every Every.
+        public const double First = 900, Every = 170, FrameMs = 48, Skip = 144, GrowMs = 260, LiftFrom = 0, LiftTop = 300, LiftEnd = 600;
         public const int Frames = 28;
-        public const double Done = FrameMs * Frames;
+        public const double Done = FrameMs * Frames - Skip;
         static readonly (float at, string c)[] Glow = { (0, "#f68ed9"), (0.24f, "#ed73d0"), (0.42f, "#d256d4"), (0.56f, "#c84ad8"), (0.68f, "#a531c6"), (0.82f, "#7c32b1"), (1, "#4a1580") };
         public const string Shade = "#3a0d5a";
 
@@ -163,7 +165,7 @@ namespace SquishSquad.Ui.Screens
         ScreenPiece Put(string id, string svg, float w, float h, float margin, float opacity, Affine m)
         {
             if (!_pool.TryGetValue(id, out var p)) _pool[id] = p = new ScreenPiece { Id = id };
-            p.Svg = svg; p.W = w; p.H = h; p.Margin = margin; p.Opacity = opacity; p.Transform = m; p.Picture = null;
+            p.Svg = svg; p.W = w; p.H = h; p.Margin = margin; p.Opacity = opacity; p.Transform = m; p.Picture = null; p.Keep = false;
             _list.Add(p);
             return p;
         }
@@ -209,7 +211,8 @@ namespace SquishSquad.Ui.Screens
             _list.Clear();
             _frame++;
             _bg ??= Background(_w, _h);
-            Put("launch-bg", _bg, _w, _h, 0, 1, Affine.Identity);
+            // (the same markup every launch for a screen width: kept on the device after the first, OPTIMIZATION.md)
+            Put("launch-bg", _bg, _w, _h, 0, 1, Affine.Identity).Keep = true;
 
             // sparkles (the picture's four-pointed stars), each twinkling on its own beat
             _spark ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><path fill=\"#fffbe8\" d=\"M10 0Q11.2 8.8 20 10Q11.2 11.2 10 20Q8.8 11.2 0 10Q8.8 8.8 10 0Z\"/></svg>";
@@ -241,11 +244,11 @@ namespace SquishSquad.Ui.Screens
                     double start = StartAt(i);
                     double t = double.IsNaN(start) ? -1e9 : ms - start;
                     if (t <= 0) continue;
-                    // the jump, frame by frame (the rig's own drawings, a frame every FrameMs: crouch, take-off, hands and
-                    // face up, the fall, the squashed landing, the rebound, stood), the screen moving it as it goes: grown
-                    // out of a speck through the crouch and the take-off, lifted from LiftFrom to the top at LiftTop and
+                    // the jump, frame by frame (the rig's own drawings, a frame every FrameMs from its take-off: hands and face
+                    // up, the fall, the squashed landing, the rebound, stood), the screen moving it as it goes, from the
+                    // moment it pops up: grown out of a speck while it rises, lifted from LiftFrom to the top at LiftTop and
                     // down by LiftEnd (the rig's landing squash just after), then breathing a little once stood
-                    int fi = Math.Min(Frames - 1, (int)(t / FrameMs));
+                    int fi = Math.Min(Frames - 1, (int)((t + Skip) / FrameMs));
                     double scale = Math.Max(0.03, EaseOutBack(Math.Pow(Clamp01(t / GrowMs), 1.4)));
                     double lift = t < LiftFrom ? 0 : t < LiftTop ? jump * EaseOut((t - LiftFrom) / (LiftTop - LiftFrom)) : t < LiftEnd ? jump * (1 - EaseIn((t - LiftTop) / (LiftEnd - LiftTop))) : 0;
                     double sx = 1, sy = 1;

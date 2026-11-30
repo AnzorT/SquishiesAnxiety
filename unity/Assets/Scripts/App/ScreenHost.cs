@@ -119,6 +119,7 @@ namespace SquishSquad.App
                 ready++;
                 if (piece == null) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
                 piece.Order = order;
+                piece.KeepOnDevice = p.Keep;
                 piece.SetSvg(p.Svg, p.W, p.H, p.Margin);
                 piece.Transform = p.Transform;
                 piece.Opacity = p.Opacity;

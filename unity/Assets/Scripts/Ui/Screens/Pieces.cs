@@ -17,6 +17,9 @@ namespace SquishSquad.Ui.Screens
         /// <summary>Instead of Svg: a picture shown as it is (a Resources texture's path), W x H dp: nothing drawn, so a
         /// run of them is a frame-by-frame animation (the start-up screen's squishies, 2026-11-30).</summary>
         public string Picture;
+        /// <summary>Kept on the device after its first drawing (UiPiece.KeepOnDevice): a big picture drawn from the same
+        /// markup every time.</summary>
+        public bool Keep;
         public float W, H;
         public float Margin = 6;    // dp drawn round the box (shadows, outlines that reach out)
         public Affine Transform = Affine.Identity;   // piece dp -> screen dp

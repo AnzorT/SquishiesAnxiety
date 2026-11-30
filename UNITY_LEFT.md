@@ -37,6 +37,10 @@ as it is (`ScreenPiece.Picture`: nothing drawn), loaded in the background as the
 grows with the time (2.2 s for all of it) but stops at 20 % until sign-in is known and at 90 % until the profile is here.
 Once all ten have landed and the app is ready it holds 450 ms and fades to black (550 ms); then the intro / log in.
 Android 12+'s own launch screen is now the same purple (`Editor/LaunchTheme`).
+- Optimized (2026-11-30): 0 bytes of garbage a frame (`loading-test alloc`); the background (the biggest drawing: the
+  glow, ~1900 dots, the rays) kept on the device after the first launch (`UiPiece.KeepOnDevice` -> `App/BakedCache`); the
+  letters drawn 300 ms ahead of their drop, the frames loaded in the background, nothing drawn when a frame changes.
+- The jump starts as each squishy pops up (the rig's crouch left out); the eyes are open again once it stands.
 - [ ] **On the phone:** the start-up now lasts at least ~4.3 s (the squishies one at a time, the fade), even when the
   app is ready at once (the brown screen ended as soon as it was). The first frame draws the background (~2000 dots,
   the rays, the glow) and the first letters; measure it on the A15 (`lab.sh`).

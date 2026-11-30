@@ -21,7 +21,7 @@ const POPJUMP = `popjump: { dur: 1300, k: {
   ...AR([[0, 0], [140, -14, 'io'], [330, ${process.env.ARMS || 100}, 'o'], [600, ${process.env.ARMS || 100}], [780, -6, 'o'], [1000, 0, 'io']]),
   ...ER([[0, 0], [140, -6, 'io'], [330, 14, 'o'], [650, 6, 'io'], [780, 14, 'o'], [1000, 0, 'io']]),
   pitch: [[0, 0], [140, -0.1, 'io'], [360, ${process.env.PITCH || 0.28}, 'o'], [620, ${(process.env.PITCH || 0.28) * 0.8}], [780, -0.15, 'io'], [1050, 0, 'io']],
-  hap: [[0, 0], [200, 1, 'io'], [700, 1], [1000, 0.4, 'io']] } },`;
+  hap: [[0, 0], [160, 1, 'io'], [720, 1], [1020, 0, 'io']] } },`;   // (hap: the happy squint, gone by the end: open eyes once stood, the user 2026-11-30)
 for (const [name, code0] of scripts) {
   const code = process.env.POPJUMP && name === 'rive-rig.js' ? code0.replace('const STATES = {', 'const STATES = { ' + POPJUMP) : code0;
   try { run(code, name); } catch (e) { errors.push(name + ': ' + e.message); }

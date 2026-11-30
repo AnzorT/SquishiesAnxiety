@@ -44,6 +44,10 @@ namespace SquishSquad.Ui
         /// <summary>Its texture has mipmaps (set before the first SetSvg): for a piece scaled well below the size it's
         /// drawn at (the intro's ring waves).</summary>
         public bool Mipmapped;
+        /// <summary>A big picture drawn from the same markup every time (the start-up screen's background, 2026-11-30): kept
+        /// on the device as its pixels (App/BakedCache, OPTIMIZATION.md), so it's drawn only the first time after an
+        /// install or an update.</summary>
+        public bool KeepOnDevice;
         /// <summary>(2026-11-28) Draw only the box the markup's content covers, when that's well under the whole piece: its
         /// texture that box's size (the shared Bucket sizes), its quad there. For a picture redrawn every frame that's mostly
         /// empty (a yard game's moving parts over the whole stage: a whole-stage 4x target a frame on the A15).</summary>
@@ -153,6 +157,20 @@ namespace SquishSquad.Ui
             _markup = markup; _w = w; _h = h; _margin = margin; _straight = false; CropCut = false; _tiles = null;
             int pw = Mathf.Max(1, Mathf.CeilToInt((w + 2 * margin) * PxPerDp)), ph = Mathf.Max(1, Mathf.CeilToInt((h + 2 * margin) * PxPerDp));
             bool crop = Crop && !Mipmapped && markup != null && SquishSquad.App.PerfLab.Crop;
+            string keepKey = null;
+            if (KeepOnDevice && !crop && !Mipmapped && markup != null)
+            {
+                keepKey = SquishSquad.App.BakedCache.Key(markup, pw, ph, "piece|" + margin);
+                var kept = SquishSquad.App.BakedCache.Load(keepKey, pw, ph, name);
+                if (kept != null)
+                {
+                    if (_rt != null) { _rt.Release(); Kill(_rt); }
+                    _rt = kept; _tex = _rt;
+                    Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
+                    if (perf != 0) SquishSquad.App.PerfLog.Add("picture kept", perf, name, markup.Length);
+                    return;
+                }
+            }
             if (!crop && (_rt == null || _rt.width != pw || _rt.height != ph))
             {
                 if (_rt != null) { _rt.Release(); Kill(_rt); }
@@ -208,6 +226,7 @@ namespace SquishSquad.Ui
             if (_rt == null || _rt.width != pw || _rt.height != ph) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped); }
             renderer.RenderBaked(scene, _rt);
             _tex = _rt;
+            if (keepKey != null) SquishSquad.App.BakedCache.Save(keepKey, _rt);
             if (crop) _tiles = Tiles(scene.Root.Children, 0, 0, pw, ph);
             Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
             if (perf != 0) SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup?.Length ?? 0);

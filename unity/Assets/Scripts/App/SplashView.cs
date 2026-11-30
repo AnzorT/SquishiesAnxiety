@@ -45,6 +45,7 @@ namespace SquishSquad.App
         void Start()
         {
             _host = new ScreenHost(transform, "pieces");
+            SquishSquad.Screens.ScreenViewHost.EnsureLoaders();   // (its tips are text: the fonts, whatever ran before)
             // the squishies' frames, loaded in the background from the start (each shown as it is: nothing drawn)
             ScreenHost.PreloadPictures(LaunchLoading.AllPictures());
         }
