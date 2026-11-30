@@ -5,7 +5,9 @@
 //   it) and, outside play mode (CI screenshots), Advance(nowMs).
 // A screen may come up behind a loading screen (MakeCover, 2026-11-30: the Shop's): the first frame shows only that,
 // then the screen's pictures are drawn a few at a time (BuildBudgetMs a frame) and the cover is told how far along it
-// is, until it's done and has gone.
+// is, until it's done and has gone. And it may be left behind one (MakeExitCover: the Shop's storefront, closing): it
+// comes up over the screen, the screen closes under it once it's opaque, and it plays on over the menu (CoverRunner).
+// The two share the cover's pieces: kept (hidden) after the way in, the way out draws nothing again.
 // `parent` is the screen's top-left (dp → px by UiPiece.PxPerDp, y down), as the games' screens are placed.
 using System;
 using System.Collections.Generic;
@@ -44,8 +46,15 @@ namespace SquishSquad.Screens
         protected abstract IScreenView Build(float wDp, float hDp);
         /// <summary>A loading screen over this one while its pictures are first drawn (default: none).</summary>
         protected virtual SquishSquad.Ui.Screens.ILoadingCover MakeCover(float wDp, float hDp) => null;
+        /// <summary>A loading screen played as this one is left (default: none: it closes at once).</summary>
+        protected virtual SquishSquad.Ui.Screens.IExitCover MakeExitCover(float wDp, float hDp) => null;
         /// <summary>How long a frame may spend drawing the screen's pictures while its cover is up.</summary>
         public const double BuildBudgetMs = 8;
+        /// <summary>The covers' sorting order: over the screens' pieces and the menu's (its top: the bones' 20000), well
+        /// inside the 16 bits a sortingOrder has (UiPiece.SafeOrder: 100000, as it was, put every piece of the cover at
+        /// 32767, in no order among themselves).</summary>
+        public const int CoverOrder = 24000;
+        bool _leaving;
 
         SquishSquad.Ui.Screens.ILoadingCover _cover;
         ScreenHost _coverHost;
@@ -58,7 +67,20 @@ namespace SquishSquad.Screens
         /// <summary>Each frame before the pieces are taken (text entry, the caret...).</summary>
         protected virtual void Frame() { }
 
-        protected void Exit() => OnExit?.Invoke();
+        protected void Exit()
+        {
+            if (_leaving) return;
+            var cover = SquishSquad.App.PerfLab.Covers && _started ? MakeExitCover(Wdp, Hdp) : null;
+            if (cover == null) { OnExit?.Invoke(); return; }
+            _leaving = true;
+            // the way in's cover, if it's still there, is over; its pieces (kept, hidden) are the way out's
+            _cover = null; _building = false;
+            if (_host != null) _host.Hold = false;
+            var host = _coverHost ?? new ScreenHost(transform.parent != null ? transform.parent : transform, name + " loading") { BaseOrder = CoverOrder };
+            _coverHost = null;
+            host.Shown = true;
+            CoverRunner.Run(transform.parent != null ? transform.parent : transform, cover, host, () => OnExit?.Invoke());
+        }
         protected static DateTime Now => DateTime.Now;
 
         /// <summary>The profile feed to follow (UserData.Feed), if any: changes reach ProfileChanged on the main thread.</summary>
@@ -98,7 +120,8 @@ namespace SquishSquad.Screens
                 // the first frame: only the cover (the screen's pictures from the next one on)
                 _coverT0 = nowMs;
                 _building = true;
-                _coverHost = new ScreenHost(transform, name + " loading") { BaseOrder = 100000 };
+                // (under the screen's parent, not the screen: the way out plays on after the screen is gone)
+                _coverHost = new ScreenHost(transform.parent != null ? transform.parent : transform, name + " loading") { BaseOrder = CoverOrder };
                 _coverHost.Show(_cover.Pieces(0));
                 return;
             }
@@ -125,13 +148,13 @@ namespace SquishSquad.Screens
             lock (this) { p = _pendingProfile; _pendingProfile = null; }
             if (p != null) ProfileChanged(p);
             var ptr = ScreenHost.Read();
-            if (_cover != null) ptr = default;   // (no touches reach the screen under its loading screen)
+            if (_cover != null || _leaving) ptr = default;   // (no touches reach the screen under its loading screen)
             if (ptr.Down) View.Down(ptr.Dp.x, ptr.Dp.y);
             else if (ptr.Held && _wasDown) View.Move(ptr.Dp.x, ptr.Dp.y);
             if (ptr.Up && _wasDown) View.Up(ptr.Dp.x, ptr.Dp.y);
             _wasDown = ptr.Down || (ptr.Held && _wasDown);
             if (ptr.Up) _wasDown = false;
-            if (Input.GetKeyDown(KeyCode.Escape)) Back();
+            if (Input.GetKeyDown(KeyCode.Escape) && !_leaving) Back();
             if (this == null || !isActiveAndEnabled) return;
             Show();
         }
@@ -151,8 +174,17 @@ namespace SquishSquad.Screens
             }
             else _host.Show(View.Pieces());
             _coverHost.Show(_cover.Pieces(t));
-            if (!_building && _cover.Over(t)) { _coverHost.Dispose(); _coverHost = null; _cover = null; }
+            if (!_building && _cover.Over(t))
+            {
+                _cover = null;
+                // kept, hidden, for the way out when there is one (its pictures drawn: nothing drawn again then)
+                if (MakeExitCoverKept) _coverHost.Shown = false;
+                else { _coverHost.Dispose(); _coverHost = null; }
+            }
         }
+
+        /// <summary>Whether the way in's cover is kept for the way out (a screen that has an exit cover says so).</summary>
+        protected virtual bool MakeExitCoverKept => false;
 
         void OnDestroy()
         {

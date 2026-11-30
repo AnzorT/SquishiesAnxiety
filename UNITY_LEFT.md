@@ -33,6 +33,13 @@ Opening the Shop (any way: SHOP, the coin / gem pills, Characters' "Find it in c
 frame (`ScreenViewHost.MakeCover`, `ScreenHost.ShowSome`). Progress = the Shop's pieces drawn / all of them; chest k
 of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it holds 250 ms and fades away over
 600 ms, eased.
+- **Leaving the Shop** (back orb, Android's back): the storefront fades in over the Shop (250 ms) with every chest on
+  its shelf, the Shop closes under it, the chests shrink away one by one (the last in, the first out), the OPEN sign flips
+  to CLOSED, and it fades onto the menu (`ShopLoading(leaving: true)`, `ScreenViewHost.MakeExitCover`, played on by
+  `App/CoverRunner` after the Shop is gone; the menu takes no touches meanwhile). ~2.4 s in all, set times (nothing to
+  load on the way out). The way in's pieces are kept hidden for it (~10 MB while in the Shop), so nothing is drawn again.
+- The covers' sorting order is 24000 (it was 100000: past a sortingOrder's 16 bits, every piece of the cover was put at
+  32767, in no order among themselves).
 - Checked against `OPTIMIZATION.md` (2026-11-30): no garbage a frame (`loading-test alloc`: 0 bytes), the Shop's
   pieces switched off under the cover until drawn, the windows' shine as two window-sized pieces (not a whole-screen
   one), the chests drawn ahead two a frame (a pop never draws). Not done: the storefront kept on the device

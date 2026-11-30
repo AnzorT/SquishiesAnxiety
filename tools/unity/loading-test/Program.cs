@@ -12,7 +12,7 @@
 //   dotnet run -c Release --project tools/unity/loading-test -- screens <dir>
 //       the start-up and Shop loading screens (Ui/Screens/LoadingScreens.cs) at a few moments, on the A15's screen
 //       (2340 x 1080) and a 4:3 tablet's: <dir>/launch-*.png, shop-*.png
-//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|shop|shop-progress> <dir> [ms] [fps]
+//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|shop|shop-progress|shop-leave> <dir> [ms] [fps]
 //       one of them frame by frame at half the A15's size (1170 x 540): <dir>/frame-NNNN.png, for a video
 //   dotnet run -c Release --project tools/unity/loading-test -- alloc
 //       the Shop's loading screen's garbage a frame, after its first frames (should be 0)
@@ -54,6 +54,12 @@ static class Program
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int f = 1200; f < 1500; f++) { shop.Progress(1, f * 16.7); shop.Pieces(f * 16.7); }
             Console.WriteLine($"shop loading: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
+            // ... and leaving it (its first 20 s: every tip and the CLOSED sign made; then 300 frames)
+            var leave = new ShopLoading(832, 384, 0, leaving: true);
+            for (int f = 0; f < 1200; f++) leave.Pieces(f * 16.7);
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 1200; f < 1500; f++) { leave.Pieces(f * 16.7); leave.Covered(f * 16.7); ((IExitCover)leave).Over(f * 16.7); }
+            Console.WriteLine($"shop leaving: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
             return 0;
         }
         if (mode == "video") return LoadingScreenFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3]) : 7000, args.Length > 4 ? int.Parse(args[4]) : 25);
@@ -121,7 +127,7 @@ static class Program
         float h = 384, w = h * pw / ph;
         var launch = new LaunchLoading(w, h, 0);
         // (its fade is the video maker's: the picture drawn whole, then laid over the Shop at progress.txt's 4th column)
-        var shop = new ShopLoading(w, h, 0) { FadeInPieces = which != "shop-progress" };
+        var shop = new ShopLoading(w, h, 0, leaving: which == "shop-leave") { FadeInPieces = which != "shop-progress" && which != "shop-leave" };
         // shop-progress: as over the Shop (ScreenViewHost): told how much of the Shop is drawn, a made-up load of 46
         // pictures drawn unevenly over ~1.8 s; the video ends once the cover has faded out
         var rnd = new Random(7);
@@ -131,6 +137,12 @@ static class Program
         for (int i = 0; i < n; i++)
         {
             double t = i * 1000.0 / fps;
+            if (which == "shop-leave")
+            {
+                // (leaving: progress.txt's columns: frame, the cover's opacity, whether the Shop is still under it)
+                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {shop.LeaveShown(t):0.000} {(shop.Covered(t) ? 0 : 1)}\n");
+                if (((IExitCover)shop).Over(t)) { n = i; break; }
+            }
             if (which == "shop-progress")
             {
                 double done = doneAt.Count(a => a <= t) / (double)doneAt.Count;

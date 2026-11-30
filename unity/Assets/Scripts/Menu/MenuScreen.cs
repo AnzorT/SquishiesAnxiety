@@ -587,6 +587,7 @@ namespace SquishSquad.Menu
 
         void HandleInput()
         {
+            if (SquishSquad.App.CoverRunner.Blocking) return;   // (the Shop's storefront closing over the menu, 2026-11-30)
             bool down, held, up;
             Vector2 pos;
             if (Input.touchCount > 0)

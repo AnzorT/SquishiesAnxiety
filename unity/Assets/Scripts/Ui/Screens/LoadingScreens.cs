@@ -30,6 +30,15 @@ namespace SquishSquad.Ui.Screens
         bool Over(double ms);
     }
 
+    /// <summary>A loading screen while a screen is left (ScreenViewHost.MakeExitCover): it comes up over the screen; once
+    /// it's opaque (Covered) the screen is closed under it, and it plays on over what's under (the menu) until Over.</summary>
+    public interface IExitCover
+    {
+        List<ScreenPiece> Pieces(double ms);
+        bool Covered(double ms);
+        bool Over(double ms);
+    }
+
     public static class LoadingTips
     {
         public static readonly string[] Launch =
@@ -191,7 +200,7 @@ namespace SquishSquad.Ui.Screens
         }
     }
 
-    public sealed class ShopLoading : ILoadingCover
+    public sealed class ShopLoading : ILoadingCover, IExitCover
     {
         // what the windows show (the user, 2026-11-29): only chests (no squishies for now), only Pet Shop's, Fruit's and
         // Snack Shack's (480 x 400), every rarity; per window, per shelf, left to right (null: none, the top shelf's middle,
@@ -345,7 +354,30 @@ namespace SquishSquad.Ui.Screens
         readonly string[] _tw = new string[3];
         readonly Dictionary<int, (string, float, float)> _tips = new Dictionary<int, (string, float, float)>();
 
-        public ShopLoading(float w, float h, int tipStart) { _w = w; _h = h; _tipStart = tipStart; }
+        public ShopLoading(float w, float h, int tipStart, bool leaving = false) { _w = w; _h = h; _tipStart = tipStart; _leaving = leaving; }
+
+        // ---- leaving the Shop (the user, 2026-11-30): the storefront fades in over the Shop with every chest on its
+        // shelf (InMs; the Shop closes under it then); the chests shrink away one by one, the last to come in the first to
+        // go (from ShrinkFrom, one every ShrinkEvery, each over ShrinkMs: a little swell, then down to nothing); the OPEN
+        // sign flips over to CLOSED (FlipMs); a moment (FlipHold), and it fades away over FadeMs onto the menu.
+        public const double InMs = 250, ShrinkFrom = 320, ShrinkEvery = 45, ShrinkMs = 260, FlipMs = 380, FlipHold = 300;
+        readonly bool _leaving;
+        string _closed;
+        double FlipAt { get { Ensure(); return ShrinkFrom + (_byRank.Length - 1) * ShrinkEvery + ShrinkMs + 60; } }
+        double LeaveFade => FlipAt + FlipMs + FlipHold;
+        public bool Covered(double ms) => ms >= InMs;
+        bool IExitCover.Over(double ms) => ms >= LeaveFade + FadeMs;
+
+        static double EaseInBack(double t) { const double c1 = 1.70158, c3 = c1 + 1; return c3 * t * t * t - c1 * t * t; }
+
+        /// <summary>The leaving's opacity at `ms`: in over InMs, out (eased) from LeaveFade.</summary>
+        public double LeaveShown(double ms)
+        {
+            if (ms < InMs) { double x = Math.Max(0, ms / InMs); return x * x * (3 - 2 * x); }
+            if (ms <= LeaveFade) return 1;
+            double y = Math.Min(1, (ms - LeaveFade) / FadeMs);
+            return 1 - y * y * (3 - 2 * y);
+        }
 
         static string F(double v) => UiSvg.F(v);
 
@@ -364,24 +396,34 @@ namespace SquishSquad.Ui.Screens
             Put("shop-load-glow", _glow, GW, GH, 0, (float)(0.75 + 0.25 * Math.Sin(2 * Math.PI * ms / 2200)), Affine.Translate(cx - GW / 2, DoorTop + 30 - GH / 2));
 
             // the OPEN sign on the door, swinging on its nail
-            const float OW = 70, OH = 44;
-            if (_open == null)
-            {
-                var s = new UiSvg(OW, OH);
-                s.Raw($"<path d=\"M{F(OW / 2)} 2L10 16M{F(OW / 2)} 2L{F(OW - 10)} 16\" stroke=\"#5b3418\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>");
-                s.Raw($"<circle cx=\"{F(OW / 2)}\" cy=\"2.5\" r=\"2.5\" fill=\"#ffd24a\" stroke=\"#5b3418\" stroke-width=\"1\"/>");
-                s.Box(3, 14, OW - 6, OH - 17, new BoxStyle { Background = "#fff6e2", BorderColor = "#5b3418", BorderWidth = 2.5f, Radius = 7 });
-                var t = new TextStyle { Font = "Fredoka_700Bold", Size = 15, Color = "#2f9a4a", LetterSpacing = 1 };
-                s.Text("OPEN", 0, 14 + (OH - 17) / 2 - UiSvg.LineBox(t) / 2 + 1, t, OW, 0.5f);
-                _open = s.Markup;
-            }
+            _open ??= Sign("OPEN", "#2f9a4a", 15);
             double swing = 6 * Math.Sin(2 * Math.PI * ms / 2600);
-            Put("shop-load-open", _open, OW, OH, 2, 1, Affine.Translate(cx, DoorTop + 66) * Affine.Rotate(swing) * Affine.Translate(-OW / 2, -2.5));
+            var hang = Affine.Translate(cx, DoorTop + 66) * Affine.Rotate(swing);
+            if (!_leaving) Put("shop-load-open", _open, OW, OH, 2, 1, hang * Affine.Translate(-OW / 2, -2.5));
+            else
+            {
+                _closed ??= Sign("CLOSED", "#d6453b", 13.5f);
+                // flipped over on its nail: OPEN narrows to an edge, CLOSED widens from it (drawn ahead, off, till then)
+                double f = Math.Max(0, Math.Min(1, (ms - FlipAt) / FlipMs));
+                double sx = Math.Abs(Math.Cos(Math.PI * f));
+                bool closed = f >= 0.5;
+                Put("shop-load-open", _open, OW, OH, 2, closed ? 0 : 1, hang * Affine.ScaleBy(Math.Max(0.02, sx), 1) * Affine.Translate(-OW / 2, -2.5));
+                Put("shop-load-closed", _closed, OW, OH, 2, closed ? 1 : 0, hang * Affine.ScaleBy(Math.Max(0.02, sx), 1) * Affine.Translate(-OW / 2, -2.5));
+            }
 
             // the chests: popping in; those still to come drawn ahead a few a frame, at opacity 0 (switched off)
             for (int i = 0; i < _byRank.Length; i++)
             {
                 var c = _byRank[i];
+                if (_leaving)
+                {
+                    // (the last in, the first out)
+                    double u = (ms - ShrinkFrom - (_byRank.Length - 1 - i) * ShrinkEvery) / ShrinkMs;
+                    if (u >= 1) continue;
+                    double sk = u <= 0 ? 1 : Math.Max(0.01, 1 - EaseInBack(u));
+                    Put(c.Id, c.Svg, c.W, c.H, 2, 1, Affine.Translate(c.X, c.Bottom) * Affine.ScaleBy(sk, sk) * Affine.Translate(-c.W / 2, -c.H));
+                    continue;
+                }
                 double t = double.IsNaN(c.At) ? -1 : (ms - c.At) / PopMs;
                 if (t <= 0)
                 {
@@ -410,6 +452,12 @@ namespace SquishSquad.Ui.Screens
             }
 
             LoadingTips.Add(_list, LoadingTips.Shop, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "shop-load-tip");
+            if (_leaving)
+            {
+                float lf = FadeInPieces ? (float)LeaveShown(ms) : 1;
+                if (lf < 1) foreach (var p in _list) p.Opacity *= lf;
+                return _list;
+            }
             // the fade-out, once every chest is in (over the Shop)
             if (FadeInPieces && _driven && AllIn && ms > FadeFrom)
             {
@@ -417,6 +465,20 @@ namespace SquishSquad.Ui.Screens
                 foreach (var p in _list) p.Opacity *= f;
             }
             return _list;
+        }
+
+        const float OW = 70, OH = 44;
+
+        // the door's sign: hanging on its string from a gold nail, a cream board, the word
+        static string Sign(string word, string color, float size)
+        {
+            var s = new UiSvg(OW, OH);
+            s.Raw($"<path d=\"M{F(OW / 2)} 2L10 16M{F(OW / 2)} 2L{F(OW - 10)} 16\" stroke=\"#5b3418\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>");
+            s.Raw($"<circle cx=\"{F(OW / 2)}\" cy=\"2.5\" r=\"2.5\" fill=\"#ffd24a\" stroke=\"#5b3418\" stroke-width=\"1\"/>");
+            s.Box(3, 14, OW - 6, OH - 17, new BoxStyle { Background = "#fff6e2", BorderColor = "#5b3418", BorderWidth = 2.5f, Radius = 7 });
+            var t = new TextStyle { Font = "Fredoka_700Bold", Size = size, Color = color, LetterSpacing = 1 };
+            s.Text(word, 0, 14 + (OH - 17) / 2 - UiSvg.LineBox(t) / 2 + 1, t, OW, 0.5f);
+            return s.Markup;
         }
 
         static string Pic(string href, float w, float h)
