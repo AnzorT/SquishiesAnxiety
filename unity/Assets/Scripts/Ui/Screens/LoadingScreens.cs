@@ -13,12 +13,24 @@
 // frame). Pieces(ms): the screen at `ms` after it came up, w x h dp. No UnityEngine: tools/unity/loading-test draws them.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SquishSquad.Screens;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Vector;
 
 namespace SquishSquad.Ui.Screens
 {
+    /// <summary>A loading screen over a screen while that one's pictures are first drawn (Screens/Common/ScreenViewHost
+    /// MakeCover): told how far the drawing is, it says when it's done and gone (its own fade-out included).</summary>
+    public interface ILoadingCover
+    {
+        /// <summary>How much of the screen under it is drawn (0..1), at `ms` after it came up.</summary>
+        void Progress(double done, double ms);
+        List<ScreenPiece> Pieces(double ms);
+        /// <summary>Gone (faded out): the host takes it away.</summary>
+        bool Over(double ms);
+    }
+
     public static class LoadingTips
     {
         public static readonly string[] Launch =
@@ -176,7 +188,7 @@ namespace SquishSquad.Ui.Screens
         }
     }
 
-    public sealed class ShopLoading
+    public sealed class ShopLoading : ILoadingCover
     {
         // what the windows show (the user, 2026-11-29): only chests (no squishies for now), only Pet Shop's, Fruit's and
         // Snack Shack's (480 x 400), every rarity; per window, per shelf, left to right (null: none, the top shelf's middle,
@@ -188,9 +200,13 @@ namespace SquishSquad.Ui.Screens
         };
         // a common chest at its own size (as it was), the others bigger by rarity
         static float SizeOf(string chest) => chest.EndsWith("legendary") ? 1.4f : chest.EndsWith("epic") ? 1.26f : chest.EndsWith("rare") ? 1.13f : 1;
-        // the pop: the first at FirstPop, then one every PopEvery, each growing from a speck over PopMs with a little
-        // overshoot (easeOutBack)
-        public const double FirstPop = 250, PopEvery = 110, PopMs = 420;
+        // the pop: each chest grows from a speck over PopMs with a little overshoot (easeOutBack). Over the Shop (the user,
+        // 2026-11-30): chest k of n pops in once k/n of the Shop is drawn (Progress), at least MinGap after the one
+        // before it, so a fast load still shows them one by one; once all are in and the Shop is drawn, it holds for
+        // Hold, then fades out over FadeMs. Not told (loading-test's videos): FirstPop, then one every PopEvery.
+        public const double FirstPop = 250, PopEvery = 110, PopMs = 420, MinGap = 60, Hold = 250, FadeMs = 300;
+        bool _driven;
+        double _lastAt = double.NegativeInfinity;
         static readonly string[] Twinkles = { "Shop/img/twinkle-0", "Shop/img/twinkle-1", "Shop/img/twinkle-2" };
         public const string Shade = "#3a2210";
 
@@ -202,7 +218,32 @@ namespace SquishSquad.Ui.Screens
         readonly int _tipStart;
         string _front, _open, _glow, _glass;
         List<Chest> _chests;
-        sealed class Chest { public string Id, Svg; public float X, Bottom, W, H; public double At; }
+        sealed class Chest { public string Id, Svg; public float X, Bottom, W, H; public double At; public int Rank; }
+
+        public void Progress(double done, double ms)
+        {
+            _chests ??= Layout(_w);
+            if (!_driven)
+            {
+                _driven = true;
+                foreach (var c in _chests) c.At = double.NaN;
+            }
+            int n = _chests.Count;
+            foreach (var c in _chests.OrderBy(c => c.Rank))
+            {
+                if (!double.IsNaN(c.At)) continue;
+                if (done + 1e-9 < (c.Rank + 1.0) / n) break;
+                c.At = Math.Max(ms, _lastAt + MinGap);
+                _lastAt = c.At;
+            }
+        }
+
+        /// <summary>How many chests have started popping in by `ms` (loading-test's videos).</summary>
+        public int ChestsIn(double ms) => _chests == null ? 0 : _chests.Count(c => !double.IsNaN(c.At) && c.At <= ms);
+
+        bool AllIn => _chests != null && _chests.TrueForAll(c => !double.IsNaN(c.At));
+        double FadeFrom => _lastAt + PopMs + Hold;
+        public bool Over(double ms) => _driven && AllIn && ms >= FadeFrom + FadeMs;
 
         static double EaseOutBack(double t) { const double c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.Pow(t - 1, 3) + c1 * Math.Pow(t - 1, 2); }
 
@@ -232,7 +273,7 @@ namespace SquishSquad.Ui.Screens
             var order = new List<int>();
             for (int i = 0; i < list.Count; i++) order.Add(i);
             order.Sort((a, b) => ((a * 7 + 3) % 11).CompareTo((b * 7 + 3) % 11) != 0 ? ((a * 7 + 3) % 11).CompareTo((b * 7 + 3) % 11) : a.CompareTo(b));
-            for (int k = 0; k < order.Count; k++) list[order[k]].At = FirstPop + k * PopEvery;
+            for (int k = 0; k < order.Count; k++) { list[order[k]].Rank = k; list[order[k]].At = FirstPop + k * PopEvery; }
             return list;
         }
 
@@ -298,6 +339,7 @@ namespace SquishSquad.Ui.Screens
             _chests ??= Layout(_w);
             foreach (var c in _chests)
             {
+                if (double.IsNaN(c.At)) continue;
                 double t = (ms - c.At) / PopMs;
                 if (t <= 0) continue;
                 double k = t >= 1 ? 1 : Math.Max(0.01, EaseOutBack(t));
@@ -319,6 +361,12 @@ namespace SquishSquad.Ui.Screens
             }
 
             LoadingTips.Add(list, LoadingTips.Shop, _tipStart, ms, _w, _h, Shade, _tips, "shop-load-tip");
+            // the fade-out, once every chest is in (over the Shop)
+            if (_driven && AllIn && ms > FadeFrom)
+            {
+                float f = (float)Math.Max(0, 1 - (ms - FadeFrom) / FadeMs);
+                foreach (var p in list) p.Opacity *= f;
+            }
             return list;
         }
 

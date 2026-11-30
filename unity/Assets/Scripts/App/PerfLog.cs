@@ -272,6 +272,9 @@ namespace SquishSquad.App
         public static bool YardSprites = true;
         /// <summary>stagedopen=0: Squish Time builds its HUD in its first frame, not a few pictures a frame behind the loading beat.</summary>
         public static bool StagedOpen = true;
+        /// <summary>covers=0: a screen with a loading screen (the Shop's, ScreenViewHost.MakeCover) opens without it, all its
+        /// pictures drawn in its first frame, as before 2026-11-30 (to compare the opening's cost).</summary>
+        public static bool Covers = true;
         /// <summary>roomdump=1: each MY HOUSE room's base layer markup written to the app's files folder (room-&lt;room&gt;.svg).</summary>
         public static bool RoomDump;
         /// <summary>yardall=1: every yard game open on the yard games' page (none locked), to measure them all.</summary>
@@ -479,6 +482,7 @@ namespace SquishSquad.App
                         case "yardruns": YardRuns = x != 0; break;
                         case "yardsprites": YardSprites = x != 0; break;
                         case "stagedopen": StagedOpen = x != 0; break;
+                        case "covers": Covers = x != 0; break;
                         case "gpunoise": GpuNoise = x != 0; break;
                         case "regions": Regions = x != 0; break;
                         case "flatgpu": FlatGpu = x != 0; break;

@@ -3,6 +3,9 @@
 // player's touches handed to it in dp, Escape (Android's back) to Back(). Every screen here derives from this:
 //   var s = AchievementsScreen.Create(parent, profile, ...); s.OnExit = ...;   then Init(nowMs) (Unity's Start does
 //   it) and, outside play mode (CI screenshots), Advance(nowMs).
+// A screen may come up behind a loading screen (MakeCover, 2026-11-30: the Shop's): the first frame shows only that,
+// then the screen's pictures are drawn a few at a time (BuildBudgetMs a frame) and the cover is told how far along it
+// is, until it's done and has gone.
 // `parent` is the screen's top-left (dp → px by UiPiece.PxPerDp, y down), as the games' screens are placed.
 using System;
 using System.Collections.Generic;
@@ -39,6 +42,15 @@ namespace SquishSquad.Screens
         }
 
         protected abstract IScreenView Build(float wDp, float hDp);
+        /// <summary>A loading screen over this one while its pictures are first drawn (default: none).</summary>
+        protected virtual SquishSquad.Ui.Screens.ILoadingCover MakeCover(float wDp, float hDp) => null;
+        /// <summary>How long a frame may spend drawing the screen's pictures while its cover is up.</summary>
+        public const double BuildBudgetMs = 8;
+
+        SquishSquad.Ui.Screens.ILoadingCover _cover;
+        ScreenHost _coverHost;
+        double _coverT0, _now;
+        bool _building;
         /// <summary>The profile changed (the feed): the screen shows it (default: nothing).</summary>
         protected virtual void ProfileChanged(IDictionary<string, object> profile) { }
         /// <summary>Android's back (default: out).</summary>
@@ -79,6 +91,17 @@ namespace SquishSquad.Screens
             Hdp = (ScreenH > 0 ? ScreenH : Screen.height) / UiPiece.PxPerDp;
             _host = new ScreenHost(transform, name + " pieces");
             View = Build(Wdp, Hdp);
+            _now = nowMs;
+            _cover = SquishSquad.App.PerfLab.Covers ? MakeCover(Wdp, Hdp) : null;
+            if (_cover != null)
+            {
+                // the first frame: only the cover (the screen's pictures from the next one on)
+                _coverT0 = nowMs;
+                _building = true;
+                _coverHost = new ScreenHost(transform, name + " loading") { BaseOrder = 100000 };
+                _coverHost.Show(_cover.Pieces(0));
+                return;
+            }
             Show();
         }
 
@@ -88,6 +111,7 @@ namespace SquishSquad.Screens
             if (!_started) Init(nowMs);
             Ticker.Default = Clock;
             Clock.Tick(nowMs);
+            _now = nowMs;
             Show();
         }
 
@@ -95,11 +119,13 @@ namespace SquishSquad.Screens
         {
             if (!_started) return;
             Ticker.Default = Clock;
-            Clock.Tick(Time.unscaledTimeAsDouble * 1000);
+            _now = Time.unscaledTimeAsDouble * 1000;
+            Clock.Tick(_now);
             IDictionary<string, object> p;
             lock (this) { p = _pendingProfile; _pendingProfile = null; }
             if (p != null) ProfileChanged(p);
             var ptr = ScreenHost.Read();
+            if (_cover != null) ptr = default;   // (no touches reach the screen under its loading screen)
             if (ptr.Down) View.Down(ptr.Dp.x, ptr.Dp.y);
             else if (ptr.Held && _wasDown) View.Move(ptr.Dp.x, ptr.Dp.y);
             if (ptr.Up && _wasDown) View.Up(ptr.Dp.x, ptr.Dp.y);
@@ -113,13 +139,24 @@ namespace SquishSquad.Screens
         void Show()
         {
             Frame();
-            _host.Show(View.Pieces());
+            if (_cover == null) { _host.Show(View.Pieces()); return; }
+            double t = _now - _coverT0;
+            if (_building)
+            {
+                var (ready, total) = _host.ShowSome(View.Pieces(), BuildBudgetMs);
+                if (ready >= total) _building = false;
+                _cover.Progress(total == 0 ? 1 : (double)ready / total, t);
+            }
+            else _host.Show(View.Pieces());
+            _coverHost.Show(_cover.Pieces(t));
+            if (!_building && _cover.Over(t)) { _coverHost.Dispose(); _coverHost = null; _cover = null; }
         }
 
         void OnDestroy()
         {
             if (_feed != null) _feed.Changed -= OnFeed;
             _host?.Dispose();
+            _coverHost?.Dispose();
         }
     }
 }

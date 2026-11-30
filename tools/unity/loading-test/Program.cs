@@ -12,7 +12,7 @@
 //   dotnet run -c Release --project tools/unity/loading-test -- screens <dir>
 //       the start-up and Shop loading screens (Ui/Screens/LoadingScreens.cs) at a few moments, on the A15's screen
 //       (2340 x 1080) and a 4:3 tablet's: <dir>/launch-*.png, shop-*.png
-//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|shop> <dir> [ms] [fps]
+//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|shop|shop-progress> <dir> [ms] [fps]
 //       one of them frame by frame at half the A15's size (1170 x 540): <dir>/frame-NNNN.png, for a video
 //   dotnet run -c Release --project tools/unity/loading-test -- bones <dir>
 //       the stand-in a game opens under (Games/Shared/ScreenBones.cs on Kit.PageBg / WoodBg, as Menu/MenuScreen.cs shows
@@ -104,18 +104,31 @@ static class Program
     static int LoadingScreenFrames(string which, string dir, double ms, int fps)
     {
         Directory.CreateDirectory(dir);
+        File.Delete(Path.Combine(dir, "progress.txt"));
         const int pw = 1170, ph = 540;
         float h = 384, w = h * pw / ph;
         var launch = new LaunchLoading(w, h, 0);
         var shop = new ShopLoading(w, h, 0);
+        // shop-progress: as over the Shop (ScreenViewHost): told how much of the Shop is drawn, a made-up load of 46
+        // pictures drawn unevenly over ~1.8 s; the video ends once the cover has faded out
+        var rnd = new Random(7);
+        var doneAt = new List<double>();
+        for (double at = 120; doneAt.Count < 46; at += 10 + rnd.NextDouble() * 60) doneAt.Add(at);
         int n = (int)(ms / 1000 * fps);
         for (int i = 0; i < n; i++)
         {
             double t = i * 1000.0 / fps;
-            var pieces = which == "shop" ? shop.Pieces(t) : launch.Pieces(t);
+            if (which == "shop-progress")
+            {
+                double done = doneAt.Count(a => a <= t) / (double)doneAt.Count;
+                shop.Progress(done, t);
+                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {done:0.000} {shop.ChestsIn(t)}\n");
+                if (shop.Over(t)) { n = i; break; }
+            }
+            var pieces = which == "launch" ? launch.Pieces(t) : shop.Pieces(t);
             Png.Write(Path.Combine(dir, $"frame-{i:0000}.png"), pw, ph, Draw(Pieces.Compose(pieces, w, h), pw, ph));
         }
-        Console.WriteLine($"{which}: {n} frames");
+        Console.WriteLine($"{which}: {n} frames" + (which == "shop-progress" ? $" (the load ends at {doneAt[^1]:0} ms)" : ""));
         return 0;
     }
 

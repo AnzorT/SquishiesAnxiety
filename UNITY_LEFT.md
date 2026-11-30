@@ -26,6 +26,16 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## The Shop's loading screen: in the app (2026-11-30, branch `shop-loading-screen`)
+
+Opening the Shop (any way: SHOP, the coin / gem pills, Characters' "Find it in chests") now shows the storefront
+(`Ui/Screens/LoadingScreens.cs` ShopLoading) while the Shop's pictures are drawn behind it, about 8 ms of drawing a
+frame (`ScreenViewHost.MakeCover`, `ScreenHost.ShowSome`). Progress = the Shop's pieces drawn / all of them; chest k
+of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it holds 250 ms and fades out over 300 ms.
+- [ ] **Measure on the A15** (`OPTIMIZATION.md`): the Shop's opening with and without it (`PerfLab covers=0` opens it
+  the old way, everything in the first frame). How long the storefront shows depends on how long the Shop takes to draw.
+- The start-up loading screen (LaunchLoading) is designed but not in the app yet.
+
 ## Push reminders and the app icon: Unity only (2026-11-29, branch `unity-notifications`)
 
 **The reminders** (the React Native app has none). At most one at a time and two a day (the 7 pm one can always go):

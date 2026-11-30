@@ -36,17 +36,36 @@ namespace SquishSquad.App
         // beat's and stand-in's, and one freed would be drawn again as it comes back, a hitch where there was none.)
         readonly HashSet<string> _used = new HashSet<string>();
 
-        public void Show(List<ScreenPiece> list)
+        public void Show(List<ScreenPiece> list) => ShowSome(list, double.MaxValue);
+
+        readonly System.Diagnostics.Stopwatch _drawClock = new System.Diagnostics.Stopwatch();
+
+        /// <summary>Show, drawing new or changed pictures for at most `budgetMs` this call (at least one): the rest wait
+        /// for the next call (one not drawn yet stays hidden, one being redrawn keeps its old picture). Returns how many
+        /// of the list's pieces are drawn as the list has them, and how many there are: a loading screen's progress
+        /// while a screen is first drawn behind it (2026-11-30, the Shop's).</summary>
+        public (int ready, int total) ShowSome(List<ScreenPiece> list, double budgetMs)
         {
             var used = _used;
             used.Clear();
+            int ready = 0;
+            bool timed = budgetMs < double.MaxValue, drew = false;
+            if (timed) _drawClock.Restart();
             for (int i = 0; i < list.Count; i++)
             {
                 var p = list[i];
                 int order = BaseOrder + 1 + i * 2;
-                if (p.Slot && p.Live != null) { PlaceLive(p, order); used.Add(p.Id); continue; }
-                if (p.Slot) { PlaceCreature(p, order); used.Add(p.Id); continue; }
-                if (!_pieces.TryGetValue(p.Id, out var piece)) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
+                if (p.Slot && p.Live != null) { PlaceLive(p, order); used.Add(p.Id); ready++; continue; }
+                if (p.Slot) { PlaceCreature(p, order); used.Add(p.Id); ready++; continue; }
+                _pieces.TryGetValue(p.Id, out var piece);
+                if (timed && drew && (piece == null || piece.Needs(p.Svg, p.W, p.H)) && _drawClock.Elapsed.TotalMilliseconds > budgetMs)
+                {
+                    if (piece != null) used.Add(p.Id);   // (being redrawn: the old picture stays up meanwhile)
+                    continue;
+                }
+                if (timed && (piece == null || piece.Needs(p.Svg, p.W, p.H))) drew = true;
+                ready++;
+                if (piece == null) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
                 piece.Order = order;
                 piece.SetSvg(p.Svg, p.W, p.H, p.Margin);
                 piece.Transform = p.Transform;
@@ -58,6 +77,7 @@ namespace SquishSquad.App
             foreach (var kv in _pieces) if (!used.Contains(kv.Key)) kv.Value.Visible = false;
             if (_creature != null) _creature.gameObject.SetActive(used.Contains("mittens"));
             foreach (var kv in _live) if (!used.Contains(kv.Key)) kv.Value.Hide();
+            return (ready, list.Count);
         }
 
         // a live creature slot (the chest unlock's hero): its rig made once per creature, synced every frame
