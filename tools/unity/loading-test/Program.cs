@@ -157,7 +157,7 @@ static class Program
             if (which == "launch-progress")
             {
                 // as App/SplashView drives it: sign-in known at 300 ms, the profile here at 1800 ms (made-up, typical)
-                double cap = t < 300 ? 0.2 : t < 1800 ? 0.9 : 1;
+                double cap = t < 300 ? 0.2 : t < 1800 ? 0.9 : 1;   // (t: the frame's time)
                 shown = Math.Max(shown, Math.Min(cap, t / 2200));
                 if (cap >= 1) shown = 1;
                 launch.Progress(shown, t);

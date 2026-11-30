@@ -158,6 +158,19 @@ namespace SquishSquad.EditorTools
         void OnPreprocessTexture()
         {
             var ti = (TextureImporter)assetImporter;
+            if (assetPath.StartsWith("Assets/Resources/Launch/"))
+            {
+                // the start-up screen's squishies, frame by frame (2026-11-30): shown at about their own size, as they are
+                // (no mipmaps, never resized to a power of two); ASTC 6x6 on Android (~0.45 bytes a px: ~30 MB for the 280
+                // frames, freed when the screen ends)
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+                var a = ti.GetPlatformTextureSettings("Android");
+                a.overridden = true; a.maxTextureSize = 1024; a.format = TextureImporterFormat.ASTC_6x6; a.compressionQuality = 100;
+                ti.SetPlatformTextureSettings(a);
+                return;
+            }
             if (assetPath.StartsWith(ProjectSetup.IconDir))
             {
                 // the app's icon: kept exact (Unity makes each launcher size from it), never resized to a power of two

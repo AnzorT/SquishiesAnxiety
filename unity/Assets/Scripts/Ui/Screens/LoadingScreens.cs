@@ -101,44 +101,57 @@ namespace SquishSquad.Ui.Screens
     {
         // The start-up loading screen, the game's own (2026-11-30, the user: not a remake of the picture): its background
         // (the picture's purple glow as a wide oval, rays, dots, twinkling sparkles), the game intro's plush SQUISH SQUAD
-        // dropping in letter by letter as it does there (PutLogo), and ten squishies popping in one by one, the middle
-        // first: each starts as a speck and jumps up out of it, hands and face up (its "up" picture), comes down, lands
-        // squashed (its "land" picture), springs back with a wobble and stands (its "stand" picture). The pictures are
-        // the rig's own poses, all facing you (Resources/Launch/squad/<key>-up|land|stand.png, tools/unity/loading-test
-        // poses.py), so
-        // nothing is animated live: only transforms. A shadow under each stays on the ground and shrinks as it rises.
+        // dropping in letter by letter as it does there (PutLogo), and ten squishies, all facing you, popping in one by
+        // one, the middle first: each jumps in frame by frame, the rig's own drawings (Resources/Launch/squad/<key>/<nn>
+        // .png, a frame every 48 ms: tools/unity/loading-test sit.mjs POPJUMP=1 LIFT=4 + frames.py): the crouch, the
+        // take-off, hands and face up, the fall, the squashed landing, the rebound, stood (the user: three pictures read
+        // as pictures put together, the landing most). Each frame is shown as it is (ScreenPiece.Picture: a texture,
+        // nothing drawn); the screen moves it as it goes (grown out of a speck, lifted and landed). A shadow under each
+        // stays on the ground and shrinks as it rises.
         public const string Dir = "Launch/squad/";
-        // each squishy's box (px; its three pictures share it, feet on its bottom, standing 400 px tall) and the x of its
-        // middle in the box; left to right
+        // each squishy's box (px; its frames share it, feet on its bottom, its first frame standing StandPx tall) and the
+        // x of its middle in the box; left to right (tools/unity/loading-test frames.py prints these)
+        const float StandPx = 380;
         static readonly (string key, float w, float h, float mid)[] Squad =
         {
-            ("boba", 404, 467, 202), ("scoop", 322, 457, 160), ("frybo", 446, 470, 223), ("peachy", 519, 476, 260), ("mittens", 425, 475, 192),
-            ("berri", 518, 467, 260), ("biscuit", 544, 487, 272), ("kiwi", 560, 469, 281), ("pina", 387, 475, 194), ("mochi", 525, 455, 262),
+            ("boba", 383, 482, 192), ("scoop", 306, 440, 152), ("frybo", 424, 485, 212), ("peachy", 493, 498, 247), ("mittens", 405, 475, 183),
+            ("berri", 492, 485, 247), ("biscuit", 518, 490, 259), ("kiwi", 532, 483, 267), ("pina", 367, 479, 184), ("mochi", 499, 474, 249),
         };
+        // each frame's Resources path, made once
+        static readonly string[][] FramePath = MakePaths();
+        static string[][] MakePaths()
+        {
+            var a = new string[10][];
+            for (int i = 0; i < 10; i++) { a[i] = new string[Frames]; for (int f = 0; f < Frames; f++) a[i][f] = Dir + Squad[i].key + "/" + f.ToString("00"); }
+            return a;
+        }
+        /// <summary>Every frame's Resources path (App/SplashView loads them all in the background as it starts).</summary>
+        public static IEnumerable<string> AllPictures() { foreach (var p in FramePath) foreach (var f in p) yield return f; }
         // the order they pop in: from the middle out, a side at a time
         static readonly int[] PopOrder = { 4, 5, 3, 6, 2, 7, 1, 8, 0, 9 };
-        // the pop's beats (ms from its start): growing out of a speck while it jumps (Rise), coming down (Fall), landed
-        // and squashed (Land), springing back with a wobble (Settle); one starts every Every
-        public const double First = 900, Every = 170, Rise = 330, Fall = 230, Land = 130, Settle = 420;
+        // the pop (ms from its start): the rig's frames, one every FrameMs (Frames of them: sit.mjs's snapshots every 3
+        // of its 16 ms steps), all done by Done; the screen's own motion on them: grown out of a speck over GrowMs, lifted
+        // from LiftFrom, the top at LiftTop, landed at LiftEnd (the rig's squash keyframe is at 760). One starts every Every.
+        public const double First = 900, Every = 170, FrameMs = 48, GrowMs = 300, LiftFrom = 200, LiftTop = 470, LiftEnd = 740;
+        public const int Frames = 28;
+        public const double Done = FrameMs * Frames;
         static readonly (float at, string c)[] Glow = { (0, "#f68ed9"), (0.24f, "#ed73d0"), (0.42f, "#d256d4"), (0.56f, "#c84ad8"), (0.68f, "#a531c6"), (0.82f, "#7c32b1"), (1, "#4a1580") };
         public const string Shade = "#3a0d5a";
 
         readonly float _w, _h;
         readonly int _tipStart;
         string _bg, _spark, _shadow;
-        readonly string[][] _pics = new string[10][];
         readonly List<ScreenPiece> _list = new List<ScreenPiece>();
         readonly Dictionary<string, ScreenPiece> _pool = new Dictionary<string, ScreenPiece>();
         readonly Dictionary<int, (string, float, float)> _tips = new Dictionary<int, (string, float, float)>();
         readonly Dictionary<int, ScreenPiece> _tipPieces = new Dictionary<int, ScreenPiece>();
         static readonly string[] SparkIds = { "launch-spark0", "launch-spark1", "launch-spark2", "launch-spark3", "launch-spark4", "launch-spark5", "launch-spark6" };
-        static readonly string[] Poses = { "up", "land", "stand" };
         readonly string[][] _ids = new string[10][];
 
         public LaunchLoading(float w, float h, int tipStart)
         {
             _w = w; _h = h; _tipStart = tipStart;
-            for (int i = 0; i < Squad.Length; i++) _ids[i] = new[] { "launch-" + Squad[i].key + "-up", "launch-" + Squad[i].key + "-land", "launch-" + Squad[i].key + "-stand", "launch-" + Squad[i].key + "-shadow" };
+            for (int i = 0; i < Squad.Length; i++) _ids[i] = new[] { "launch-" + Squad[i].key, null, null, "launch-" + Squad[i].key + "-shadow" };
         }
 
         static string F(double v) => UiSvg.F(v);
@@ -150,7 +163,7 @@ namespace SquishSquad.Ui.Screens
         ScreenPiece Put(string id, string svg, float w, float h, float margin, float opacity, Affine m)
         {
             if (!_pool.TryGetValue(id, out var p)) _pool[id] = p = new ScreenPiece { Id = id };
-            p.Svg = svg; p.W = w; p.H = h; p.Margin = margin; p.Opacity = opacity; p.Transform = m;
+            p.Svg = svg; p.W = w; p.H = h; p.Margin = margin; p.Opacity = opacity; p.Transform = m; p.Picture = null;
             _list.Add(p);
             return p;
         }
@@ -180,7 +193,7 @@ namespace SquishSquad.Ui.Screens
         }
 
         bool AllIn => _driven && _next >= PopOrder.Length;
-        double FadeFrom => _last + Rise + Fall + Land + Settle + Hold;
+        double FadeFrom => _last + Done + Hold;
         public bool Over(double ms) => AllIn && ms >= FadeFrom + FadeMs;
         /// <summary>How much of the screen shows at `ms`: 1, then down to 0 (eased) once it's over.</summary>
         public double Shown(double ms) { if (!AllIn || ms <= FadeFrom) return 1; double x = Clamp01((ms - FadeFrom) / FadeMs); return 1 - x * x * (3 - 2 * x); }
@@ -216,7 +229,7 @@ namespace SquishSquad.Ui.Screens
 
             // the squad: shadows first, then the squishies (the middle ones over their neighbours)
             _shadow ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"20\"><defs><radialGradient id=\"sh\"><stop offset=\"0\" stop-color=\"#2a0a45\" stop-opacity=\"0.45\"/><stop offset=\"1\" stop-color=\"#2a0a45\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"50\" cy=\"10\" rx=\"50\" ry=\"10\" fill=\"url(#sh)\"/></svg>";
-            float pk = baseH / 400;
+            float pk = baseH / StandPx;
             // (a jump that stays under the name; the pictures were posed with next to none of the rig's own lift)
             float jump = baseH * 0.3f;
             for (int pass = 0; pass < 2; pass++)
@@ -227,35 +240,27 @@ namespace SquishSquad.Ui.Screens
                     float x = margin + slot * (i + 0.5f), W = pw * pk, H = ph * pk, cx = mid * pk;
                     double start = StartAt(i);
                     double t = double.IsNaN(start) ? -1e9 : ms - start;
-                    // (each squishy's pictures drawn ahead, off, a squishy every other frame in the order they come, from
-                    // the third frame: none drawn when it shows, and not all in the first frame)
-                    int rank = Array.IndexOf(PopOrder, i);
-                    if (_frame < 3 + rank * 2) continue;
-                    double scale = 1, lift = 0, sx = 1, sy = 1;
-                    int pose = 2;
-                    if (t <= 0) { scale = 0; pose = 0; }
-                    else if (t < Rise) { double u = t / Rise; scale = Math.Max(0.03, EaseOutBack(Math.Pow(u, 1.6))); lift = jump * EaseOut(u); pose = 0; }
-                    else if (t < Rise + Fall) { double u = (t - Rise) / Fall; lift = jump * (1 - EaseIn(u)); pose = 0; sy = 1 + 0.06 * u; sx = 1 / Math.Sqrt(sy); }
-                    else if (t < Rise + Fall + Land) { double u = (t - Rise - Fall) / Land; pose = 1; sy = 1 - 0.1 * Math.Sin(Math.PI * u); sx = 1 + 0.08 * Math.Sin(Math.PI * u); }
-                    else if (t < Rise + Fall + Land + Settle) { double u = (t - Rise - Fall - Land) / Settle; pose = 2; double wob = Math.Exp(-u * 4) * Math.Sin(u * Math.PI * 3.2); sy = 1 + 0.09 * wob; sx = 1 - 0.07 * wob; }
-                    else { pose = 2; double br = Math.Sin(2 * Math.PI * (ms / 2600 + i * 0.13)); sy = 1 + 0.012 * br; sx = 1 - 0.008 * br; }
+                    if (t <= 0) continue;
+                    // the jump, frame by frame (the rig's own drawings, a frame every FrameMs: crouch, take-off, hands and
+                    // face up, the fall, the squashed landing, the rebound, stood), the screen moving it as it goes: grown
+                    // out of a speck through the crouch and the take-off, lifted from LiftFrom to the top at LiftTop and
+                    // down by LiftEnd (the rig's landing squash just after), then breathing a little once stood
+                    int fi = Math.Min(Frames - 1, (int)(t / FrameMs));
+                    double scale = Math.Max(0.03, EaseOutBack(Math.Pow(Clamp01(t / GrowMs), 1.4)));
+                    double lift = t < LiftFrom ? 0 : t < LiftTop ? jump * EaseOut((t - LiftFrom) / (LiftTop - LiftFrom)) : t < LiftEnd ? jump * (1 - EaseIn((t - LiftTop) / (LiftEnd - LiftTop))) : 0;
+                    double sx = 1, sy = 1;
+                    if (t > Done) { double br = Math.Sin(2 * Math.PI * ((t - Done) / 2600 + i * 0.13)); sy = 1 + 0.012 * br; sx = 1 - 0.008 * br; }
                     if (pass == 0)
                     {
                         // the shadow on the ground: smaller and fainter the higher it is
-                        if (t <= 0) continue;
                         double hgt = jump > 0 ? lift / jump : 0, sw = W * 0.62 * (1 - 0.45 * hgt) * Math.Min(1, scale);
                         Put(_ids[i][3], _shadow, 100, 20, 0, (float)(0.9 - 0.5 * hgt), Affine.Translate(x, feet) * Affine.ScaleBy(sw / 100, sw / 100 * 0.9) * Affine.Translate(-50, -10));
                         continue;
                     }
-                    _pics[i] ??= new string[3];
-                    for (int q = 0; q < 3; q++)
-                    {
-                        if (_pics[i][q] == null) { var sv = new UiSvg(W, H); sv.Image(Dir + key + "-" + Poses[q], 0, 0, W, H); _pics[i][q] = sv.Markup; }
-                        bool on = q == pose && t > 0;
-                        // (squashed and stretched about its feet; grown about its feet too)
-                        var m = Affine.Translate(x, feet - lift) * Affine.ScaleBy(scale * sx, scale * sy) * Affine.Translate(-cx, -H);
-                        Put(_ids[i][q], _pics[i][q], W, H, 2, on ? 1 : 0, m);
-                    }
+                    // (a picture shown as it is: Picture, not an SVG; grown about its feet)
+                    var m = Affine.Translate(x, feet - lift) * Affine.ScaleBy(scale * sx, scale * sy) * Affine.Translate(-cx, -H);
+                    var pc = Put(_ids[i][0], null, W, H, 0, 1, m);
+                    pc.Picture = FramePath[i][fi];
                 }
 
             LoadingTips.Add(_list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "launch-tip");

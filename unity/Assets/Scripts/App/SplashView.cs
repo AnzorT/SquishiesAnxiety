@@ -42,9 +42,18 @@ namespace SquishSquad.App
         /// <summary>What's known so far: sign-in checked, and (signed in) the profile here.</summary>
         public void Progress(bool authChecked, bool signedIn, bool profileLoaded) => _cap = !authChecked ? 0.2 : !signedIn || profileLoaded ? 1 : 0.9;
 
-        void Start() => _host = new ScreenHost(transform, "pieces");
+        void Start()
+        {
+            _host = new ScreenHost(transform, "pieces");
+            // the squishies' frames, loaded in the background from the start (each shown as it is: nothing drawn)
+            ScreenHost.PreloadPictures(LaunchLoading.AllPictures());
+        }
 
-        void OnDestroy() => _host?.Dispose();
+        void OnDestroy()
+        {
+            _host?.Dispose();
+            ScreenHost.ForgetPictures(LaunchLoading.Dir);   // (their part is over: ~30 MB)
+        }
 
         void Update()
         {

@@ -14,6 +14,9 @@ namespace SquishSquad.Ui.Screens
     {
         public string Id;
         public string Svg;          // UiSvg markup, W x H dp, (0, 0) its top-left
+        /// <summary>Instead of Svg: a picture shown as it is (a Resources texture's path), W x H dp: nothing drawn, so a
+        /// run of them is a frame-by-frame animation (the start-up screen's squishies, 2026-11-30).</summary>
+        public string Picture;
         public float W, H;
         public float Margin = 6;    // dp drawn round the box (shadows, outlines that reach out)
         public Affine Transform = Affine.Identity;   // piece dp -> screen dp
@@ -53,9 +56,9 @@ namespace SquishSquad.Ui.Screens
             int n = 0;
             foreach (var p in pieces)
             {
-                if (p.Slot || string.IsNullOrEmpty(p.Svg) || p.Opacity <= 0) continue;
+                if (p.Slot || (string.IsNullOrEmpty(p.Svg) && p.Picture == null) || p.Opacity <= 0) continue;
                 var pre = "q" + (n++) + "-";
-                var svg = p.Svg;
+                var svg = p.Picture != null ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{p.Picture}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>" : p.Svg;
                 int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>");
                 var inner = svg.Substring(a, b - a).Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
                 var m = p.Transform;

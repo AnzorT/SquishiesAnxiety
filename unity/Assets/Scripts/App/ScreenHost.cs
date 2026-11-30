@@ -40,6 +40,39 @@ namespace SquishSquad.App
         // beat's and stand-in's, and one freed would be drawn again as it comes back, a hitch where there was none.)
         readonly HashSet<string> _used = new HashSet<string>();
 
+        // ---- pictures shown as they are (ScreenPiece.Picture): Resources textures, loaded once and kept here until
+        // ForgetPictures lets them go (the start-up screen's frames, freed when it ends)
+        static readonly Dictionary<string, Texture2D> Pictures = new Dictionary<string, Texture2D>();
+        readonly Dictionary<string, Texture> _shownPic = new Dictionary<string, Texture>();
+
+        static Texture2D PictureOf(string path)
+        {
+            if (Pictures.TryGetValue(path, out var t)) return t;
+            t = Resources.Load<Texture2D>(path);
+            if (t != null) Pictures[path] = t;
+            return t;
+        }
+
+        /// <summary>Loads pictures in the background (ScreenPiece.Picture's), ahead of their use.</summary>
+        public static void PreloadPictures(IEnumerable<string> paths)
+        {
+            foreach (var path in paths)
+            {
+                if (Pictures.ContainsKey(path)) continue;
+                var p = path;
+                var req = Resources.LoadAsync<Texture2D>(p);
+                req.completed += _ => { if (req.asset is Texture2D t && !Pictures.ContainsKey(p)) Pictures[p] = t; };
+            }
+        }
+
+        /// <summary>Lets go of the pictures whose paths start with `prefix` (their part is over).</summary>
+        public static void ForgetPictures(string prefix)
+        {
+            var gone = new List<string>();
+            foreach (var kv in Pictures) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) { Resources.UnloadAsset(kv.Value); gone.Add(kv.Key); }
+            foreach (var k in gone) Pictures.Remove(k);
+        }
+
         public void Show(List<ScreenPiece> list) => ShowSome(list, double.MaxValue);
 
         readonly System.Diagnostics.Stopwatch _drawClock = new System.Diagnostics.Stopwatch();
@@ -62,6 +95,21 @@ namespace SquishSquad.App
                 if (p.Slot && p.Live != null) { PlaceLive(p, order); used.Add(p.Id); ready++; continue; }
                 if (p.Slot) { PlaceCreature(p, order); used.Add(p.Id); ready++; continue; }
                 _pieces.TryGetValue(p.Id, out var piece);
+                if (p.Picture != null)
+                {
+                    // a picture shown as it is: its texture set when it changes (a frame of an animation), nothing drawn
+                    if (piece == null) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
+                    var tex = PictureOf(p.Picture);
+                    if (!_shownPic.TryGetValue(p.Id, out var was) || was != tex) { piece.SetPicture(tex, p.W, p.H); _shownPic[p.Id] = tex; }
+                    piece.Order = order;
+                    piece.Transform = p.Transform;
+                    piece.Opacity = p.Opacity;
+                    piece.Visible = !Hold && tex != null;
+                    piece.Apply();
+                    used.Add(p.Id);
+                    ready++;
+                    continue;
+                }
                 if (timed && drew && (piece == null || piece.Needs(p.Svg, p.W, p.H)) && _drawClock.Elapsed.TotalMilliseconds > budgetMs)
                 {
                     if (piece != null) used.Add(p.Id);   // (being redrawn: the old picture stays up meanwhile)

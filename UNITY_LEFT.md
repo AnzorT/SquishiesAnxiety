@@ -30,8 +30,10 @@ in Unity yet, so check:
 
 Instead of the brown launch screen (`App/SplashView` -> `Ui/Screens/LoadingScreens.cs` LaunchLoading): the user's
 picture's background, the game intro's plush SQUISH SQUAD dropping in, and ten squishies (facing front) popping in with
-a jump (hands and face up, the rig's poses: `tools/unity/loading-test` sit.mjs POPJUMP=1 LIFT=4, poses.py) and a squashy
-landing. Squishy k pops in at k x 10 % of the loading (at least 170 ms after the one before). The loading's progress
+a jump drawn frame by frame (28 of the rig's own frames, one every 48 ms: crouch, take-off, hands and face up, fall,
+squashed landing, rebound; `tools/unity/loading-test` sit.mjs POPJUMP=1 LIFT=4 + frames.py), each frame a texture shown
+as it is (`ScreenPiece.Picture`: nothing drawn), loaded in the background as the app starts and freed when it ends
+(~30 MB at ASTC 6x6; 34 MB of PNGs in the repo). Squishy k pops in at k x 10 % of the loading (at least 170 ms after the one before). The loading's progress
 grows with the time (2.2 s for all of it) but stops at 20 % until sign-in is known and at 90 % until the profile is here.
 Once all ten have landed and the app is ready it holds 450 ms and fades to black (550 ms); then the intro / log in.
 Android 12+'s own launch screen is now the same purple (`Editor/LaunchTheme`).
