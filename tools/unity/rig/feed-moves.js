@@ -1,13 +1,17 @@
 // The kitchen feeding game's moves (2026-11-30, Unity's own, like native-host.js: Games/Feed): how a creature reacts
 // to a food held out to it, by the food's level in its list (functions/foods.js: 5 favourite .. 1 doesn't want it),
-// and how it turns one down. The meal itself is the rig's own eat_<food> (mittens-moves.js and each group's *-eats.js).
+// and how it takes one it doesn't like. The meal itself is the rig's own eat_<food> (mittens-moves.js and each group's *-eats.js).
 //
 //   feed_want5 .. feed_want1   loops while the player holds the food: 5 can't wait (bounces, reaches up with both
 //                              arms, drools, hearts), 4 happy (smiles, reaches), 3 mildly interested, 2 unimpressed
 //                              (half-lidded, slumps, sighs), 1 doesn't want it (frowns, leans back, shakes "no", a paw
 //                              over its mouth)
-//   feed_no2, feed_no1         a food it doesn't want given to it: 2 a polite "no thanks" (a small head shake, pushes
-//                              it away with a paw), 1 a big "bleh" (recoils, tongue out, a shudder, pushes it away)
+//   feed_meh, feed_yuck        a food it isn't keen on is still eaten (the user, 2026-11-30: "even the food they don't
+//                              like, we need to make them eat it"): its own eat_<food> with a reluctant face on top
+//                              (Unity's ext: frown, less smile), and once the food is gone (the meal's 'done' event,
+//                              every creature's every meal has one) the meal's happy ending is cut and these play
+//                              instead: 2 a flat, slow chew, a small swallow and a shrug; 1 a grimacing chew, a hard
+//                              gulp, a shudder and "bleh" (tongue out, green, fanning its tongue)
 //   feed_love_<food>           a favourite: eat_<food>, then the happy dance (a sequence: the rig's own seq)
 //
 // Following the food: the loops turn on the rig's own gaze layer (look: eyes lead, the head follows, smoothed; rive-rig.js
@@ -76,33 +80,49 @@
       armL: [[0, 30], [1000, 40, 's']], hLx: [[0, -8], [1000, -11, 's']], hLy: flat(2000, -4),
       earL: flat(2000, -12), earR: flat(2000, -12),
     }),
-    // a food it isn't keen on, given anyway: "no thanks" (2)
-    feed_no2: once(1700, {
-      pitch: [[0, 0], [250, -0.12, 'io'], [500, 0.06, 'io']],
-      turn: [[500, 0], [700, -0.3, 'io'], [900, 0.3, 'io'], [1100, -0.2, 'io'], [1300, 0, 'io']],
-      armR: [[300, 0], [550, 55, 'o'], [1150, 55], [1450, 0, 'io']], hRx: [[300, 0], [550, 10, 'o'], [1150, 10], [1450, 0, 'io']],
-      hRy: [[300, 0], [550, -5, 'o'], [1150, -5], [1450, 0, 'io']],
-      smile: [[0, 0], [400, 0.35, 'io'], [1500, 0.2]], close: [[0, 0], [600, 0.4, 'io'], [1300, 0.4], [1600, 0, 'io']],
-      sq: [[550, 0], [700, 0.05, 'io'], [900, 0, 'io']],
-    }),
-    // a food it doesn't want at all (1): recoils, "bleh" with the tongue out, a shudder, shoves it away
-    feed_no1: once(2300, {
-      sq: [[0, 0], [140, 0.12, 'o'], [380, -0.1, 'io'], [1500, -0.04], [1800, 0, 'io']],
-      lift: [[0, 0], [160, 3, 'o'], [380, 0, 'i']],
-      pitch: [[0, 0], [160, 0.3, 'o'], [900, 0.25], [1300, -0.05, 'io'], [1800, 0, 'io']],
-      wide: [[0, 0], [140, 1, 'o'], [500, 0.4, 'io'], [1900, 0, 'io']],
-      frown: [[0, 0], [300, 1, 'io'], [1900, 0.6], [2200, 0, 'io']], green: [[0, 0], [500, 0.35, 'io'], [1600, 0.3], [2100, 0, 'io']],
-      tongue: [[0, 0], [500, 0], [650, 1, 'o'], [1250, 1], [1450, 0, 'io']], open: [[0, 0], [500, 0], [650, 0.55, 'o'], [1250, 0.5], [1450, 0, 'io']],
-      sqz: [[0, 0], [500, 0.4, 'io'], [1500, 0.4], [1800, 0, 'io']],
-      x: [[650, 0], [700, 0.9], [750, -0.9], [800, 0.9], [850, -0.9], [900, 0.9], [950, -0.9], [1000, 0.7], [1050, -0.5], [1100, 0]],
-      turn: [[1100, 0], [1300, -0.4, 'io'], [1500, 0.4, 'io'], [1700, -0.25, 'io'], [1900, 0, 'io']],
-      armL: [[0, 0], [200, 60, 'o'], [1000, 60], [1500, 0, 'io']], armR: [[0, 0], [200, 60, 'o'], [1000, 60], [1500, 0, 'io']],
-      hLx: [[0, 0], [200, 11, 'o'], [1000, 11], [1500, 0, 'io']], hRx: [[0, 0], [200, 11, 'o'], [1000, 11], [1500, 0, 'io']],
-      hLy: [[0, 0], [200, -6, 'o'], [1000, -6], [1500, 0, 'io']], hRy: [[0, 0], [200, -6, 'o'], [1000, -6], [1500, 0, 'io']],
-      earL: [[0, 0], [150, 14, 'o'], [800, -10, 'io'], [1900, 0, 'io']], earR: [[0, 0], [150, 14, 'o'], [800, -10, 'io'], [1900, 0, 'io']],
-    }, { ev: [[700, 'emit', 'stink', 'head', 1]] }),
+    // a food it isn't keen on (2), eaten: a flat, slow chew with half-shut eyes, a small swallow, a shrug and a sigh
+    feed_meh: once(2300, {
+      puff: [[0, 0.45], [250, 0.15, 'io'], [500, 0.45, 'io'], [750, 0.15, 'io'], [1000, 0.4, 'io'], [1200, 0, 'io']],
+      mw: [[0, 0.6], [1900, 0.6], [2200, 1, 'io']], close: [[0, 0.4], [1900, 0.45], [2200, 0, 'io']],
+      sq: [[0, 0.02], [1150, 0.02], [1250, 0.08, 'o'], [1400, 0, 'io'], [1700, 0.05, 'io'], [2000, 0, 'io']],
+      pitch: [[0, -0.05], [1250, -0.12, 'io'], [1500, 0.05, 'io'], [2000, 0, 'io']],
+      armL: [[1300, 0], [1550, 30, 'o'], [1850, 30], [2100, 0, 'io']], armR: [[1300, 0], [1550, 30, 'o'], [1850, 30], [2100, 0, 'io']],
+      hLx: [[1300, 0], [1550, -6, 'o'], [1850, -6], [2100, 0, 'io']], hRx: [[1300, 0], [1550, -6, 'o'], [1850, -6], [2100, 0, 'io']],
+      earL: [[1300, 0], [1550, 8, 'o'], [1850, 8], [2100, 0, 'io']], earR: [[1300, 0], [1550, 8, 'o'], [1850, 8], [2100, 0, 'io']],
+      htilt: [[1300, 0], [1600, 5, 'io'], [2000, 0, 'io']], smile: [[0, 0], [1700, 0], [2100, 0.25, 'io']],
+    }, { blend: 160 }),
+    // a food it doesn't want (1), eaten anyway: a grimacing chew, a hard gulp, a shudder, "bleh", fanning its tongue
+    feed_yuck: once(3100, {
+      puff: [[0, 0.5], [200, 0.2, 'io'], [400, 0.55, 'io'], [600, 0.2, 'io'], [800, 0.5, 'io'], [950, 0, 'io']],
+      sqz: [[0, 0.8], [950, 0.8], [1150, 0.2, 'io'], [2700, 0.2], [3000, 0, 'io']],
+      frown: [[0, 0.9], [2600, 0.8], [3000, 0, 'io']], green: [[0, 0.25], [1100, 0.45, 'io'], [2400, 0.35], [3000, 0, 'io']],
+      sq: [[0, 0.04], [950, 0.04], [1050, 0.14, 'o'], [1200, -0.06, 'io'], [1400, 0, 'io']],
+      wide: [[950, 0], [1050, 0.9, 'o'], [1300, 0.3, 'io'], [2800, 0, 'io']],
+      x: [[1250, 0], [1300, 0.8], [1350, -0.8], [1400, 0.8], [1450, -0.8], [1500, 0.7], [1550, -0.6], [1600, 0.4], [1650, 0]],
+      earL: [[0, -10], [1100, 12, 'o'], [1700, -8, 'io'], [2900, 0, 'io']], earR: [[0, -10], [1100, 12, 'o'], [1700, -8, 'io'], [2900, 0, 'io']],
+      tongue: [[1650, 0], [1800, 1, 'o'], [2500, 1], [2700, 0, 'io']], open: [[1650, 0], [1800, 0.55, 'o'], [2500, 0.5], [2700, 0, 'io']],
+      pitch: [[1650, 0], [1800, 0.2, 'o'], [2500, 0.2], [2800, 0, 'io']],
+      armR: [[1700, 0], [1900, 50, 'o'], [2500, 50], [2800, 0, 'io']], hRx: [[1700, 0], [1900, 12, 'o'], [2500, 12], [2800, 0, 'io']],
+      hRy: [[1700, 0], [1900, -14, 'o'], [2050, -10, 'io'], [2200, -14, 'io'], [2350, -10, 'io'], [2500, -14, 'io'], [2800, 0, 'io']],
+    }, { blend: 160, ev: [[1150, 'emit', 'stink', 'head', 1], [1900, 'emit', 'stink', 'head', 1]] }),
   };
   for (const f of FOODS) ST['feed_love_' + f] = { seq: ['eat_' + f, 'happy'] };
   R.add(ST);
+  // a meal of a food it doesn't like: once the food is gone ('done'), the meal's happy ending is cut and feed_meh /
+  // feed_yuck play instead. Unity marks such a meal with ext.feedAfter (2 or 1) when it starts it, with the reluctant
+  // face (ext adds to the pose: rive-rig.js tick); the mark and the face end here. A meal without the mark (the house's
+  // snacks, a liked food) is as it was. (The rig looks up a move's event handlers on its shared name: STATES[cur].on.)
+  for (const f of FOODS) {
+    const st = R.STATES['eat_' + f]; if (!st) continue;
+    const on = st.on || (st.on = {}), was = on.done;
+    on.done = function (I, e, now) {
+      if (was) was(I, e, now);
+      const a = I.ext && I.ext.feedAfter; if (!a) return;
+      for (const k in I.ext) I.ext[k] = 0;
+      const sv = (I.key && R.STATES[I.cur.name + '@' + I.key]) || R.STATES[I.cur.name];
+      I.queue.unshift(a >= 2 ? 'feed_meh' : 'feed_yuck');
+      I.cur.t0 = now - (sv.dur || 0) - 1;   // (the meal ends at the next tick: the queue's next plays, blended)
+    };
+  }
   R.FEED = { FOODS, moves: Object.keys(ST) };
 })();

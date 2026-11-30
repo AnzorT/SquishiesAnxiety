@@ -53,6 +53,8 @@ static class Program
         public void Play(string m) { Played.Add(m); Now = m; }
         public void Gaze(bool on, double x, double y) { GazeOn = on; GX = x; GY = y; Gazes++; }
         public string MoveNow() => Now;
+        public int Marked; public readonly List<int> Marks = new List<int>();
+        public void Mark(int level) { Marked = level; Marks.Add(level); }
         public string Last => Played.Count > 0 ? Played[^1] : null;
     }
 
@@ -89,9 +91,15 @@ static class Program
         var v = new FeedView(832, 384, new[] { "mittens", "mochi" }, "mittens", null, ReadText, () => now) { Rig = rig };
         var sfx = new List<string>(); v.Sfx = s => sfx.Add(s);
         v.Pieces();
-        Ok(v.Key == "mittens" && v.Page == 0, "starts with the first creature on the first page");
+        Ok(v.Key == "mittens", "starts with the first creature");
         Ok(v.BoxS > 200 && v.BoxY > 0 && v.BoxY + v.BoxS <= 384 + 1, "the creature's box on screen: " + v.BoxX + ", " + v.BoxY + ", " + v.BoxS);
-        for (int s = 0; s < FeedView.PerPage; s++) { var (x, y) = v.SlotAt(s); Ok(x > 20 && x < 812 && y > 60 && y < 370 && !v.OverCreature(x, y), "plate " + s + " on screen, off the creature: " + x + ", " + y); }
+        for (int s = 0; s < FeedView.Slots; s++)
+        {
+            var (x, y) = v.SlotAt(s);
+            Ok(x - 26 > 0 && x + 26 < 832 && y - 26 > 58 && y + 26 < 384 && !v.OverCreature(x, y), "plate " + s + " on screen, off the creature: " + x + ", " + y);
+            for (int t = 0; t < s; t++) { var (x2, y2) = v.SlotAt(t); Ok(Math.Sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2)) >= 56, "plates " + t + " and " + s + " apart"); }
+        }
+        Ok(v.Pieces().Count(p => p.Id.StartsWith("feed food ")) == 20, "all 20 foods on screen at once");
         var (cx, cy) = (v.BoxX + v.BoxS / 2, v.BoxY + v.BoxS * 0.5);
         Ok(v.OverCreature(cx, cy), "the creature's middle is over it");
 
@@ -125,19 +133,21 @@ static class Program
         Drag(3, cx, cy);
         Ok(rig.Played.Contains("feed_want3") && rig.Last == "eat_cookie", "cookie: feed_want3, then eat_cookie");
         Finish("eat_cookie");
-        // not excited: "no thanks"; doesn't want it: "bleh"
+        // not keen / doesn't want it: eaten all the same, marked (the reluctant face, then "meh" / "yuck"), the mark
+        // cleared once the meal is over
         Drag(0, cx, cy);
-        Ok(rig.Played.Contains("feed_want2") && rig.Last == "feed_no2" && v.Busy, "apple: feed_want2, then feed_no2");
-        Finish("feed_no2");
+        Ok(rig.Played.Contains("feed_want2") && rig.Last == "eat_apple" && rig.Marked == 2 && v.Busy, "apple: feed_want2, then eat_apple marked 2");
+        Finish("eat_apple");
+        Ok(rig.Marked == 0 && !v.Busy, "the mark cleared after the meal");
         Drag(2, cx, cy);
-        Ok(rig.Played.Contains("feed_want1") && rig.Last == "feed_no1", "carrot: feed_want1, then feed_no1");
+        Ok(rig.Played.Contains("feed_want1") && rig.Last == "eat_carrot" && rig.Marked == 1, "carrot: feed_want1, then eat_carrot marked 1");
+        Ok(!rig.Played.Any(m => m.StartsWith("feed_no")), "nothing turned down");
         Ok(sfx.Contains("no") && sfx.Contains("love") && sfx.Contains("give") && sfx.Contains("back"), "the sounds: " + string.Join(",", sfx.Distinct()));
-        Finish("feed_no1");
-        // MORE FOOD: the other ten; the next creature
-        v.Down(832 - 14 - 60, 30); v.Up(832 - 14 - 60, 30);
-        Ok(v.Page == 1, "MORE FOOD: the second page");
-        var (sx0, sy0) = v.SlotAt(0); v.Down((float)sx0, (float)sy0);
-        Ok(v.Held == Array.IndexOf(FoodLists.Foods, "strawberry"), "the second page's first food: strawberry");
+        Finish("eat_carrot");
+        Ok(rig.Marks.SequenceEqual(new[] { 2, 0, 1, 0 }), "marks only for the foods it doesn't like: " + string.Join(",", rig.Marks));
+        // a food on the right: strawberry (plate 10); the next creature
+        var (sx0, sy0) = v.SlotAt(10); v.Down((float)sx0, (float)sy0);
+        Ok(v.Held == Array.IndexOf(FoodLists.Foods, "strawberry"), "plate 10: strawberry");
         v.Up((float)sx0, (float)sy0); now += 400; v.Pieces();
         float nx = 0; foreach (var p in v.Pieces()) if (p.Id == "feed next") nx = (float)p.Transform.E + 17;
         v.Down(nx, 34); v.Up(nx, 34);
@@ -176,6 +186,14 @@ static class Program
         public void Play(string m) { if (Id >= 0) RigHost.Native("playMove", Id, Key, m); }
         public void Gaze(bool on, double x, double y) { if (Id >= 0) RigHost.Gaze(Id, on, x, y); }
         public string MoveNow() => Id < 0 ? "idle" : Rt.ToStr(RigHost.Native("moveNow", Id));
+        public void Mark(int level)
+        {
+            if (Id < 0) return;
+            var e = new Dictionary<string, double>();
+            if (level == 2) { e["feedAfter"] = 2; e["frown"] = 0.3; e["smile"] = -0.45; e["hap"] = -0.35; e["close"] = 0.25; }
+            if (level == 1) { e["feedAfter"] = 1; e["frown"] = 0.75; e["smile"] = -0.8; e["hap"] = -0.6; e["sqz"] = 0.3; e["green"] = 0.12; }
+            RigHost.Ext(Id, e);
+        }
     }
 
     static int Video(string dir, string key)
@@ -191,7 +209,7 @@ static class Program
         const float W = 832, H = 384; const double Dt = 33.3;
         double now = 0; var rig = new Live();
         var v = new FeedView(W, H, new[] { key }, key, null, ReadText, () => now) { Rig = rig };
-        // the script: steps, each starting once the game is free again (a meal or a refusal over) and a pause; a step is
+        // the script: steps, each starting once the game is free again (a meal over) and a pause; a step is
         // a press on a plate, a drag to a point, a sway there, a release
         double fx = -100, fy = -100; bool fingerOn = false;
         var plan = new List<(double t, Action a)>();
@@ -217,14 +235,9 @@ static class Program
         Hold(8, cx, cy, 1200);              // sushi: favourite: eaten, then the happy dance
         Hold(5, cx + 150, cy - 30, 1400);   // pizza: likes it: held, let go away: home
         Hold(3, cx, cy, 900);               // cookie: fine: eaten
-        Hold(0, cx, cy, 1300);              // apple: not excited: "no thanks"
-        Hold(2, cx, cy, 1500);              // carrot: doesn't want it: "bleh"
-        steps.Enqueue(t0 =>
-        {
-            plan.Add((t0, () => { fx = W - 14 - 66; fy = 34; fingerOn = true; v.Down((float)fx, (float)fy); }));
-            plan.Add((t0 + 150, () => { v.Up((float)fx, (float)fy); fingerOn = false; }));
-            return t0 + 1500;
-        });
+        Hold(0, cx, cy, 1300);              // apple: not excited: eaten reluctantly, "meh"
+        Hold(2, cx, cy, 1500);              // carrot: doesn't want it: eaten with a grimace, "yuck"
+        Hold(14, cx, cy, 900);              // lollipop (from the right): likes it: eaten
         double T = double.MaxValue, stepEnd = 0, freeAt = -1;
         string grain = "grain1024.png";   // (the rig's fabric grain: frames.mjs makes it next to the frames)
         string kitchen = new Uri(Path.Combine(Res, "Feed/kitchen.png")).AbsoluteUri;

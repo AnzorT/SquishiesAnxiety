@@ -85,12 +85,16 @@
     // the Squad House: standing free, its own idle fidgets
     house: { frames: 900, every: 25, setup: function (c) { G.__live.fidgets(c.id, true); } },
     // the kitchen feeding game (tools/unity/rig/feed-moves.js, Games/Feed): each level's reaction to a held food with
-    // the gaze following it (the pointer Unity sends: NativeRig.Pointer), the two refusals, a favourite eaten (eat_ then happy)
-    feed: { frames: 900, every: 15, step: function (c, f) {
-      var P = [[0, 'feed_want5'], [110, 'feed_want4'], [220, 'feed_want3'], [330, 'feed_want2'], [440, 'feed_want1'], [550, 'feed_no2'], [660, 'feed_no1'], [790, 'feed_love_apple']];
+    // the gaze following it (the pointer Unity sends: NativeRig.Gaze), a favourite eaten (eat_ then happy), a food it
+    // isn't keen on and one it doesn't want eaten with Unity's mark (FeedScreen.Mark: the reluctant face, then feed_meh /
+    // feed_yuck in place of the meal's ending)
+    feed: { frames: 1500, every: 15, step: function (c, f) {
+      var P = [[0, 'feed_want5'], [110, 'feed_want4'], [220, 'feed_want3'], [330, 'feed_want2'], [440, 'feed_want1'], [550, 'feed_love_apple']];
       for (var i = 0; i < P.length; i++) if (P[i][0] === f) c.ctl.play(P[i][1]);
+      if (f === 950) { G.__native.ext(c.id, { feedAfter: 2, frown: 0.3, smile: -0.45, hap: -0.35, close: 0.25 }); c.ctl.play('eat_cookie'); }
+      if (f === 1220) { G.__native.ext(c.id, { feedAfter: 1, frown: 0.75, smile: -0.8, hap: -0.6, sqz: 0.3, green: 0.12 }); c.ctl.play('eat_lemon'); }
       var a = f / 40, x = Math.sin(a) * 0.8, y = Math.cos(a * 0.7) * 0.5;
-      if (f < 660) G.__native.pointer(c.id, 'pointermove', 50 + x * 42, 46 + y * 42); else if (f === 660) G.__native.pointer(c.id, 'pointerleave', 0, 0);
+      if (f < 550) G.__native.pointer(c.id, 'pointermove', 50 + x * 42, 46 + y * 42); else if (f === 550) G.__native.pointer(c.id, 'pointerleave', 0, 0);
     } },
   };
 

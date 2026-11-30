@@ -56,6 +56,12 @@ namespace SquishSquad.Games.Feed
         // (PlayMove: native-host.js follows it, so MoveNow tells when it's over; a sequence's parts included)
         public void Play(string move) { var r = Rig; if (r != null) r.PlayMove(move); else Host?.Creature?.Play(move); }
         public string MoveNow() => Rig?.MoveNow() ?? "idle";
+        // a meal of a food it doesn't like: its mark and reluctant face (ext adds to the pose; feed-moves.js ends both
+        // when the food is gone); {} clears them (native-host ext zeroes the last ones first). Once a meal: no per-frame cost.
+        static readonly Dictionary<string, double> Meh = new Dictionary<string, double> { ["feedAfter"] = 2, ["frown"] = 0.3, ["smile"] = -0.45, ["hap"] = -0.35, ["close"] = 0.25 };
+        static readonly Dictionary<string, double> Yuck = new Dictionary<string, double> { ["feedAfter"] = 1, ["frown"] = 0.75, ["smile"] = -0.8, ["hap"] = -0.6, ["sqz"] = 0.3, ["green"] = 0.12 };
+        static readonly Dictionary<string, double> NoMark = new Dictionary<string, double>();
+        public void Mark(int level) => Rig?.Ext(level == 2 ? Meh : level == 1 ? Yuck : NoMark);
 
         bool _gzOn, _gzQueued; double _gzX, _gzY; NativeRig _gzRig;
         Action _gazeNow;

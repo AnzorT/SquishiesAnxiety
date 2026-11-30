@@ -31,12 +31,13 @@ in Unity yet, so check:
 The kitchen's FEED SQUAD button (where the backyard's Yard Games button sits; `House/View/HouseScreen` OpenFeed) opens
 `Games/Feed`: one of the squad in the middle of an eye-level kitchen made of the catalog's own pieces
 (`tools/unity/house/kitchen-front.mjs`: the house's 3D drawing code with the camera at 0 degrees, every piece facing
-front; the user's design), ten of the rig's 20 foods round it on plates (MORE FOOD: the other ten), arrows by the title
-to switch creature. Pick a food up and the creature reacts by the food's level in its list (5 can't wait .. 1 doesn't
-want it: the rig's new `feed_want5..1`, `tools/unity/rig/feed-moves.js`), its eyes and head following the food (the rig's
-own gaze layer: `NativeRig.Gaze`, a pointer on its box); let go over it and it eats (`eat_<food>`, the rig's; a favourite
-`feed_love_<food>`: the meal, then `happy`) or turns it down (`feed_no2` "no thanks", `feed_no1` "bleh"; the food flies
-back to its plate). No food meter (the user).
+front; the user's design), all of the rig's 20 foods round it on plates (two curved columns of five a side), arrows by
+the title to switch creature. Pick a food up and the creature reacts by the food's level in its list (5 can't wait .. 1
+doesn't want it: the rig's new `feed_want5..1`, `tools/unity/rig/feed-moves.js`), its eyes and head following the food
+(the rig's own gaze layer: `NativeRig.Gaze`, a pointer on its box); let go over it and it eats it, whatever the level
+(the user: "even the food they don't like, we need to make them eat it"): `eat_<food>`, the rig's; a favourite
+`feed_love_<food>` (the meal, then `happy`); a food it isn't keen on / doesn't want with a reluctant face on the meal and
+`feed_meh` / `feed_yuck` in place of its happy ending (`FeedScreen.Mark`: ext's feedAfter, cut at the meal's `done`). No food meter (the user).
 - The lists (the user, 2026-11-30: 2 favourites, then 4 / 5 / 5 / 4; nobody eats its own kind) are the admin's in the
   Firebase console: `gameCreatures/{key}.foods` (seeded by `tools/firebase/seed-game-config.mjs`, keeping edits),
   folded into `config/foods` by the existing `rebuildGameConfig` (`functions/foods.js`, its test `foods.test.js`), read
@@ -49,7 +50,7 @@ back to its plate). No food meter (the user).
   holding a food and idle; `video <dir>` + `frames.mjs`: a session played on the compiled rig).
 - [ ] **To do by hand:** deploy the functions (`config/foods` comes with the next `rebuildGameConfig`) and run the seed
   once (`GOOGLE_APPLICATION_CREDENTIALS=... node tools/firebase/seed-game-config.mjs`) to put the lists on the creatures.
-- [ ] **On the phone:** not measured yet (`lab.sh`): the opening frame draws ~35 small pictures (the plates, the foods,
+- [ ] **On the phone:** not measured yet (`lab.sh`): the opening frame draws ~45 small pictures (20 plates, 20 foods,
   the buttons) and mounts one rig; the kitchen is a 2342 x 1082 texture (ASTC 4x4, freed on close).
 
 ## The start-up loading screen: in the app (2026-11-30, branch `startup-loading-screen`)
