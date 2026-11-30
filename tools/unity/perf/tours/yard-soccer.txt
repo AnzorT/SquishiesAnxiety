@@ -1,5 +1,5 @@
 # Penalty Kick only (the yard tour's second game): its how-to sheet, then played
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6

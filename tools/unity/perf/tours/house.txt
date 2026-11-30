@@ -1,5 +1,5 @@
 # MY HOUSE: the living room, the map, every room, Renovate, the Catalog (the A15's taps)
-start
+start houseall=1
 wait 18
 tap 2197 82
 wait 6

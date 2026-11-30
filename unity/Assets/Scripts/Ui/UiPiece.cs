@@ -3,6 +3,7 @@
 // the way React Native moves a view with its transform and opacity styles.
 //   Units: dp, y down, (0, 0) the screen's top-left. UiPiece.PxPerDp maps them to the screen's pixels (world units are
 //   pixels, y up: MenuScreen's camera).
+using System.Collections.Generic;
 using SquishSquad.Vector;
 using SquishSquad.Vector.Gpu;
 using UnityEngine;
@@ -145,7 +146,7 @@ namespace SquishSquad.Ui
         {
             if (markup == _markup && w == _w && h == _h && _rt != null) return;
             long perf = SquishSquad.App.PerfLog.Mark();
-            _markup = markup; _w = w; _h = h; _margin = margin; _straight = false; CropCut = false;
+            _markup = markup; _w = w; _h = h; _margin = margin; _straight = false; CropCut = false; _tiles = null;
             int pw = Mathf.Max(1, Mathf.CeilToInt((w + 2 * margin) * PxPerDp)), ph = Mathf.Max(1, Mathf.CeilToInt((h + 2 * margin) * PxPerDp));
             bool crop = Crop && !Mipmapped && markup != null && SquishSquad.App.PerfLab.Crop;
             if (!crop && (_rt == null || _rt.width != pw || _rt.height != ph))
@@ -191,6 +192,7 @@ namespace SquishSquad.Ui
                         if (_rt == null || _rt.width != cw || _rt.height != ch) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(cw, ch, name); }
                         renderer.RenderBaked(scene, _rt, 4, x0, y0);
                         _tex = _rt;
+                        _tiles = Tiles(scene.Root.Children, x0, y0, cw, ch);
                         // (the whole texture's dp per px, as the uncropped quad maps it)
                         float sx = (w + 2 * margin) / pw, sy = (h + 2 * margin) / ph;
                         Quad(-margin + x0 * sx, -margin + y0 * sy, cw * sx, ch * sy);
@@ -202,6 +204,7 @@ namespace SquishSquad.Ui
             if (_rt == null || _rt.width != pw || _rt.height != ph) { if (_rt != null) { _rt.Release(); Kill(_rt); } _rt = VectorRenderer.Plain(pw, ph, name, Mipmapped); }
             renderer.RenderBaked(scene, _rt);
             _tex = _rt;
+            if (crop) _tiles = Tiles(scene.Root.Children, 0, 0, pw, ph);
             Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
             if (perf != 0) SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup?.Length ?? 0);
         }
@@ -230,25 +233,108 @@ namespace SquishSquad.Ui
         /// <summary>Shows a picture (straight alpha) filling the box w x h dp.</summary>
         public void SetPicture(Texture tex, float w, float h)
         {
-            _markup = null; _w = w; _h = h; _margin = 0; _straight = true; _tex = tex;
+            _markup = null; _w = w; _h = h; _margin = 0; _straight = true; _tex = tex; _tiles = null;
             Quad(0, 0, w, h);
         }
 
         float _qx, _qy, _qw, _qh;   // the quad, piece-local dp
         readonly Vector3[] _verts = new Vector3[4];
 
+        // ---- (2026-11-29) a Crop picture drawn as its tiles that hold anything (Slide & Splash: runs of 100-260 tufts,
+        // flowers and stones spread over the whole frame, each run a frame-sized, mostly see-through picture, ~8 screens
+        // of blending a frame on the A15). The tiles are the texture's 64 px squares that a shape's box (2 px round it),
+        // a filtered layer's region or a masked / clipped layer's children's boxes reach: outside them the picture is clear,
+        // so leaving them out draws the same. Most of it covered (70 %): the one quad, as before. ----
+        List<Vector4> _tiles;                                   // (u0, v0, u1, v1) of the texture, v down; null: all of it
+        int _meshTiles = -1;                                    // the tiles the mesh was laid out for (-1: the one quad)
+        readonly List<Vector3> _tverts = new List<Vector3>();
+        const int Tile = 64;
+
+        static List<Vector4> Tiles(List<RenderNode> nodes, int ox, int oy, int tw, int th)
+        {
+            if (!SquishSquad.App.PerfLab.Tiles) return null;
+            int nx = (tw + Tile - 1) / Tile, ny = (th + Tile - 1) / Tile;
+            if (nx * ny < 6) return null;
+            var on = new bool[nx * ny];
+            bool all = false;
+            void Mark(Box b)
+            {
+                if (b.IsEmpty) return;
+                int tx0 = Mathf.Max(0, (int)System.Math.Floor((b.X0 - 2 - ox) / Tile)), ty0 = Mathf.Max(0, (int)System.Math.Floor((b.Y0 - 2 - oy) / Tile));
+                int tx1 = Mathf.Min(nx - 1, (int)System.Math.Floor((b.X1 + 2 - ox) / Tile)), ty1 = Mathf.Min(ny - 1, (int)System.Math.Floor((b.Y1 + 2 - oy) / Tile));
+                for (int y = ty0; y <= ty1; y++) for (int x = tx0; x <= tx1; x++) on[y * nx + x] = true;
+            }
+            var one = new List<RenderNode>(1);
+            void Walk(List<RenderNode> ns)
+            {
+                foreach (var n in ns)
+                {
+                    if (all) return;
+                    if (n is FillNode f) Mark(f.Shape.Bounds);
+                    else if (n is LayerNode l)
+                    {
+                        if (l.Filter != null)
+                        {
+                            var b = Box.Empty; one.Clear(); one.Add(l);
+                            if (!VectorRenderer.ContentBox(one, ref b)) { all = true; return; }   // (a filter with no region: maybe all of it)
+                            Mark(b);
+                        }
+                        else Walk(l.Children);   // (a mask or a clip only takes away from its children)
+                    }
+                }
+            }
+            Walk(nodes);
+            if (all) return null;
+            int count = 0; foreach (var b in on) if (b) count++;
+            if (count > 0.7 * nx * ny) return null;
+            var o = new List<Vector4>();
+            for (int y = 0; y < ny; y++)
+                for (int x = 0; x < nx; x++)
+                {
+                    if (!on[y * nx + x]) continue;
+                    int x1 = x; while (x1 + 1 < nx && on[y * nx + x1 + 1]) x1++;
+                    o.Add(new Vector4(x * Tile / (float)tw, y * Tile / (float)th, Mathf.Min((x1 + 1) * Tile, tw) / (float)tw, Mathf.Min((y + 1) * Tile, th) / (float)th));
+                    x = x1;
+                }
+            return o;
+        }
+
         void Quad(float x, float y, float w, float h)
         {
             _qx = x; _qy = y; _qw = w; _qh = h;
             var mesh = _mf.sharedMesh;
+            int want = _tiles == null ? -1 : _tiles.Count;
             if (mesh == null)
             {
                 mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave };
                 mesh.MarkDynamic();
                 _mf.sharedMesh = mesh;
-                mesh.SetVertices(_verts);
-                mesh.SetUVs(0, new[] { new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0) });
-                mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+                _meshTiles = -2;
+            }
+            if (_meshTiles != want || want >= 0)
+            {
+                mesh.Clear();
+                if (_tiles == null)
+                {
+                    mesh.SetVertices(_verts);
+                    mesh.SetUVs(0, new[] { new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0) });
+                    mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+                }
+                else
+                {
+                    int n = _tiles.Count;
+                    _tverts.Clear(); var uv = new List<Vector2>(n * 4); var tri = new List<int>(n * 6);
+                    for (int i = 0; i < n; i++)
+                    {
+                        var t = _tiles[i];
+                        for (int c = 0; c < 4; c++) _tverts.Add(Vector3.zero);
+                        uv.Add(new Vector2(t.x, 1 - t.y)); uv.Add(new Vector2(t.z, 1 - t.y)); uv.Add(new Vector2(t.z, 1 - t.w)); uv.Add(new Vector2(t.x, 1 - t.w));
+                        int b = i * 4; tri.Add(b); tri.Add(b + 1); tri.Add(b + 2); tri.Add(b); tri.Add(b + 2); tri.Add(b + 3);
+                    }
+                    mesh.SetVertices(_tverts); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
+                }
+                _meshTiles = want;
+                _aDone = false;   // (the vertices are placed anew)
             }
             Apply();
         }
@@ -281,8 +367,21 @@ namespace SquishSquad.Ui
                 && _tex == _aTex && _straight == _aStraight && _qx == _aqx && _qy == _aqy && _qw == _aqw && _qh == _aqh && ClipRadius == _aClipR && ClipRect == _aClip) return;
             _aDone = true; _aFrame = frame; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh; _aClipR = ClipRadius; _aClip = ClipRect;
             Vector3 Map(float x, float y) => new Vector3((float)(m.A * x + m.C * y + m.E) * k, -(float)(m.B * x + m.D * y + m.F) * k, 0);
-            _verts[0] = Map(_qx, _qy); _verts[1] = Map(_qx + _qw, _qy); _verts[2] = Map(_qx + _qw, _qy + _qh); _verts[3] = Map(_qx, _qy + _qh);
-            mesh.SetVertices(_verts);
+            if (_tiles == null)
+            {
+                _verts[0] = Map(_qx, _qy); _verts[1] = Map(_qx + _qw, _qy); _verts[2] = Map(_qx + _qw, _qy + _qh); _verts[3] = Map(_qx, _qy + _qh);
+                mesh.SetVertices(_verts);
+            }
+            else
+            {
+                for (int i = 0; i < _tiles.Count; i++)
+                {
+                    var t = _tiles[i];
+                    float ax = _qx + t.x * _qw, bx = _qx + t.z * _qw, ay = _qy + t.y * _qh, by = _qy + t.w * _qh;
+                    _tverts[i * 4] = Map(ax, ay); _tverts[i * 4 + 1] = Map(bx, ay); _tverts[i * 4 + 2] = Map(bx, by); _tverts[i * 4 + 3] = Map(ax, by);
+                }
+                mesh.SetVertices(_tverts);
+            }
             mesh.RecalculateBounds();
             _props.SetTexture("_MainTex", _tex != null ? _tex : Texture2D.blackTexture);
             _props.SetFloat("_Opacity", Mathf.Clamp01(Opacity));

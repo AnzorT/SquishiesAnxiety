@@ -276,6 +276,14 @@ namespace SquishSquad.App
         public static bool RoomDump;
         /// <summary>yardall=1: every yard game open on the yard games' page (none locked), to measure them all.</summary>
         public static bool YardAll;
+        /// <summary>houseall=1 (measuring only): MY HOUSE treats the player as at least level 30, so every room the save
+        /// has built opens (the tours' Dance Room, Movie Room, Backyard and its yard games), whatever the account's level
+        /// is that day (2026-11-29: it read 6, the Backyard needs 8).</summary>
+        public static bool HouseAll;
+        /// <summary>tiles=0: a Crop picture drawn as one quad again (default: its tiles that hold anything, Ui/UiPiece.Tiles).</summary>
+        public static bool Tiles = true;
+        /// <summary>baked=0: big pictures drawn every session again (default: kept on the device, App/BakedCache).</summary>
+        public static bool Baked = true;
         /// <summary>gcslice=N: the incremental collector's slice a frame, ms (Boot: 1).</summary>
         public static float GcSlice;
         /// <summary>gcoff=N: N s after start, the collector off (GarbageCollector.GCMode Disabled) for 25 s, then on
@@ -461,6 +469,9 @@ namespace SquishSquad.App
                         case "gcoff": GcOffAt = x; break;
                         case "slowms": SlowMs = x; break;
                         case "yardall": YardAll = x != 0; break;
+                        case "houseall": HouseAll = x != 0; break;
+                        case "tiles": Tiles = x != 0; break;
+                        case "baked": Baked = x != 0; break;
                         case "roomdump": RoomDump = x != 0; break;
                         case "convex": Convex = x != 0; break;
                         case "usetex": UseTex = x != 0; break;

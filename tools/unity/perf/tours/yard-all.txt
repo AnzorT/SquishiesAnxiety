@@ -1,6 +1,6 @@
 # (yard.txt with Slide & Splash's PLAY at x 110: at the carousel's end its card is cut off on the left)
 # The seven yard games (yardall=1: all open), each from a fresh start: its how-to sheet, then played (the A15's taps)
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6
@@ -29,7 +29,7 @@ wait 3
 swipe 1170 600 880 900 500
 wait 3
 shot hoop-end
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6
@@ -56,7 +56,7 @@ wait 4
 swipe 1170 600 1000 950 500
 wait 4
 shot soccer-end
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6
@@ -82,7 +82,7 @@ shot hopscotch-play
 taps 0.6 700,950 1170,950 1640,950 700,950 1170,950 1640,950 700,950 1170,950 1640,950 1170,950 700,950 1640,950
 wait 3
 shot hopscotch-end
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6
@@ -109,7 +109,7 @@ wait 3
 taps 0.7 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600
 wait 3
 shot tramp-end
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6
@@ -144,7 +144,7 @@ wait 1.5
 swipe 1170 750 1170 450 250
 wait 4
 shot slide-end
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6
@@ -179,7 +179,7 @@ wait 3.5
 swipe 1170 600 1100 950 500
 wait 3.5
 shot corn-end
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6

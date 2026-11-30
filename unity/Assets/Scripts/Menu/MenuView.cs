@@ -341,14 +341,21 @@ namespace SquishSquad.Menu
             // the drawing reaches past its viewBox (-60..1060, -20..480): room around the screen-sized box for that
             int padX = Mathf.CeilToInt(Mathf.Max(0, -(_ox - 60 * _k))), padY = Mathf.CeilToInt(20 * _k);
             int tw = Mathf.CeilToInt(_w) + 2 * padX, th = Mathf.CeilToInt(_h) + 2 * padY;
-            var msaa = new RenderTexture(tw, th, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };   // (8x was a ~200 MB moment on the A15)
-            msaa.Create();
-            using (var vr = new VectorRenderer())
-                vr.Render(SvgScene.Compile(SvgMarkup.Parse(svg), _w, _h, Affine.Translate(padX, padY)), msaa);
-            _parkTex = new RenderTexture(tw, th, 0, RenderTextureFormat.ARGB32) { name = "park" };
-            _parkTex.Create();
-            Graphics.Blit(msaa, _parkTex);
-            msaa.Release(); Kill(msaa);
+            // (kept on the device from the first time: drawing it was ~0.6 s of the A15's GPU in one frame, App/BakedCache)
+            string bakedKey = SquishSquad.App.BakedCache.Key(svg, tw, th, "park|" + _w + "|" + _h + "|" + padX + "|" + padY);
+            _parkTex = SquishSquad.App.BakedCache.Load(bakedKey, tw, th, "park");
+            if (_parkTex == null)
+            {
+                var msaa = new RenderTexture(tw, th, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };   // (8x was a ~200 MB moment on the A15)
+                msaa.Create();
+                using (var vr = new VectorRenderer())
+                    vr.Render(SvgScene.Compile(SvgMarkup.Parse(svg), _w, _h, Affine.Translate(padX, padY)), msaa);
+                _parkTex = new RenderTexture(tw, th, 0, RenderTextureFormat.ARGB32) { name = "park" };
+                _parkTex.Create();
+                Graphics.Blit(msaa, _parkTex);
+                msaa.Release(); Kill(msaa);
+                SquishSquad.App.BakedCache.Save(bakedKey, _parkTex);
+            }
             _made.Add(_parkTex);
             var go = new GameObject("park");
             _parkGo = go;

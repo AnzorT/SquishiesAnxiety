@@ -190,9 +190,20 @@ namespace SquishSquad.House.View
         }
         RenderTexture RenderNewHere(string svg, double[] view, float k)
         {
-            var root = SvgMarkup.Parse(svg);
             float vw = (float)view[2], vh = (float)view[3];
             int tw = Mathf.CeilToInt(vw * k), th = Mathf.CeilToInt(vh * k);
+            // (a big layer kept on the device from the first time it's drawn: the Dance Room's base was ~1.1 s of the A15's
+            // GPU each session, App/BakedCache; its markup names its pictures and patterns, all from the app's files)
+            bool big = (long)tw * th >= 512 * 512;
+            string bakedKey = big ? SquishSquad.App.BakedCache.Key(svg, tw, th, "house|" + string.Join(",", view) + "|" + k.ToString("R") + "|" + Msaa + "|" + Patterns) : null;
+            if (big) { var kept = SquishSquad.App.BakedCache.Load(bakedKey, tw, th, "house layer"); if (kept != null) return kept; }
+            var made = RenderNewDraw(svg, view, k, vw, vh, tw, th);
+            if (big && made != null) SquishSquad.App.BakedCache.Save(bakedKey, made);
+            return made;
+        }
+        RenderTexture RenderNewDraw(string svg, double[] view, float k, float vw, float vh, int tw, int th)
+        {
+            var root = SvgMarkup.Parse(svg);
             var images = new Dictionary<string, Texture>(); var made = new HashSet<Texture>();
             // the patterns as textures (House/PatternTex.cs), what's left of them copied into their tiles (PatternExpand)
             if (Patterns) _patterns.Prepare(root, k, href => href.StartsWith("flat:") ? null : Resources.Load<Texture2D>("House/pics/" + href));

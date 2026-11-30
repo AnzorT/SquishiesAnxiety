@@ -1,5 +1,5 @@
 # (the carousel stops at its end, Cornhole in the middle: Slide is the card cut off on the left, its PLAY at x 110) The seven yard games (yardall=1: all open), each from a fresh start: its how-to sheet, then played (the A15's taps)
-start yardall=1
+start yardall=1 houseall=1
 wait 18
 tap 2197 82
 wait 6

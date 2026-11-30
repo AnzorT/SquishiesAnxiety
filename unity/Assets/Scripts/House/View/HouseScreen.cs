@@ -102,6 +102,7 @@ namespace SquishSquad.House.View
             world.SetParent(transform.parent, false);
             world.localPosition = new Vector3((float)(HouseFrame.MX * _k), (float)(-HouseFrame.MY * _k), 0);
             _room = world.gameObject.AddComponent<HouseRoomView>();
+            if (SquishSquad.App.PerfLab.HouseAll) _level = Math.Max(_level, 30);   // (measuring: every built room open)
             _room.Load(_json, _level, _owned, _start, _ownedKeys);
             Lap("house: start load");
             _hit = new List<HouseRoomView.Piece>();

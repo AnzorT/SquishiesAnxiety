@@ -98,6 +98,15 @@ came from that.
   what's shown.
 - [ ] **A picture faded to 0 is switched off** (`forceRenderingOff`, or `Visible = false`): Unity still draws a sprite at
   alpha 0 (the intro's second house picture was a whole-screen blend every frame).
+- [ ] **Big pictures drawn from the same markup every time are kept on the device** (`App/BakedCache`: the Game Park's
+  backdrop, MY HOUSE's room layers of 512 x 512 px and more; their pixels by build, markup and size). The park's first
+  visit drew a 2630 x 1174 picture with 1482 fills, 50 layers and 17 filters, ~0.6 s of GPU in one frame: kept, the
+  Park opens in 50 ms (367 before). The first time after an install or an update still draws it. `baked=0`: off.
+- [ ] **A sparse picture is drawn as its tiles that hold anything** (`UiPiece.Tiles`, Crop pieces: the yard games'):
+  Slide & Splash's runs of 100-260 tufts and flowers spread over the frame were each a frame-sized blend. `tiles=0`: one quad.
+- [ ] **A picture redrawn because the camera moved past it is a GPU spike** (Slide & Splash's world: each moving
+  picture is "what the frame shows and 20 % round it", redrawn when the view leaves it: 2600-3200 px pictures with
+  layers and blurs, 50-150 ms of GPU each). Open: a scrolling world wants fixed tiles drawn as they come into view.
 - [ ] **One camera draws a screen.** The menu's camera draws every screen at the menu's place (the games have none of
   their own). A screen with its own camera there switches the menu's off while it's up (`HouseScreen`: both drew all
   of MY HOUSE every frame, and the menu's drew the room under the yard games too). `rlist=N` lists every renderer
@@ -224,6 +233,11 @@ came from that.
 - `vulkanEnablePreTransform: 1` (else Android turns every frame on the GPU: the game is sideways), and
   `enableFrameTimingStats: 1` (PerfLog's CPU / GPU times).
 - `Boot.cs`: `targetFrameRate` 60; `App/Display60.cs` asks Android for 60 Hz (else 45 fps on the A15's 90 Hz screen).
+- `androidUseSwappy: 0` (Player settings' Optimized Frame Pacing off, 2026-11-29). With it on, Android's frame pacer
+  dropped a screen to a 2-vsync interval after a few late frames and kept it there: Stack, Squish Time, Hop, Hopscotch,
+  Cornhole and the house ran at a flat 30 fps with ~1 ms of main-thread work (A/B on the A15: Stack 30 → 60 fps, worst
+  frame 33 → 17 ms). Off, a 60 fps screen's p95 reads 16.8 ms (Unity's own pacing: the frame times wobble a few tenths
+  of a ms about the vsync), not 16.7.
 
 ## 2. Measure on the phone (every feature)
 
@@ -278,6 +292,8 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `overlap=0`, `gcslice=N` | the rig's step waited for at the end of LateUpdate (the old way) / the garbage collector's slice a frame, ms (default 1) |
 | `jsprof=1` | with a rig compiled with `JSC_PROF=1` (a measuring build: copy that Gen into the build copy only, with a `link.xml` keeping `Gen.Prof`): the compiled JS functions that took the rig's time, with each `[Perf]` line ("[Perf] js") |
 | `shapenice=N`, `rignice=N`, `shapecores=1\|2` | the shape threads' / the rig's thread's nice (default 0: as made) / the shape threads kept on the little / big cores; with `log=1`, "[Perf] cores" also counts the shape threads' cores, and the `[Perf]` line has `rig step cpu` and `creature shapes cpu` (CPU time: the wall time less waiting for a core) |
+| `houseall=1` | (measuring) MY HOUSE treats the player as level 30 or more: every room the save has built opens, whatever the account's level |
+| `tiles=0`, `baked=0` | a Crop picture as one quad / big pictures drawn every session (no device cache) |
 | `batch=0` | every solid convex fill its own draw again (default: runs of them one draw) |
 | `memoryless=0` | every `RenderBaked` scratch target in memory again (default: one-pass pictures' memoryless) |
 | `fps=N` | another frame-rate target (and the display left alone) |

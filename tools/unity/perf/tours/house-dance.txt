@@ -1,5 +1,5 @@
 # MY HOUSE's Dance Room only: the house, the map, the Dance Room (the A15's taps, as house.txt)
-start
+start houseall=1
 wait 18
 tap 2197 82
 wait 6
