@@ -3,7 +3,7 @@
 //                                                                          stand-in rig that writes down what it's told
 //   dotnet run -c Release --project tools/unity/feed-test -- alloc          the bytes a frame allocates (holding a food,
 //                                                                          moving it; OPTIMIZATION.md: 0)
-//   dotnet run -c Release --project tools/unity/feed-test -- video <dir> [key]   a played session on the compiled rig (Creatures/Js:
+//   dotnet run -c Release --project tools/unity/feed-test -- video <dir> [key] [food,food]   a played session on the compiled rig (Creatures/Js:
 //                                                                          the creature as Unity draws it): <dir>/f-NNNN.svg, a frame
 //                                                                          every 33 ms; tools/unity/feed-test/frames.mjs draws them
 using System;
@@ -36,7 +36,7 @@ static class Program
         {
             case "check": Check(); break;
             case "alloc": Alloc(); break;
-            case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens"));
+            case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3].Split(',') : null));
             default: Console.WriteLine("check | alloc | video <dir> [key]"); return 2;
         }
         Console.WriteLine(_fail == 0 ? "feed: all passed" : $"feed: {_fail} failed");
@@ -196,7 +196,7 @@ static class Program
         }
     }
 
-    static int Video(string dir, string key)
+    static int Video(string dir, string key, string[] foods)
     {
         Directory.CreateDirectory(dir);
         foreach (var f in Directory.GetFiles(dir, "f-*.svg")) File.Delete(f);
@@ -232,12 +232,16 @@ static class Program
             return tu;
         });
         double cx = v.BoxX + v.BoxS / 2, cy = v.BoxY + v.BoxS * 0.45;
+        if (foods != null)   // (only these foods, each given in turn)
+            foreach (var f in foods) { int i = Array.IndexOf(FoodLists.Foods, f); if (i >= 0) Hold(i, cx, cy, 1200); }
+        else {
         Hold(8, cx, cy, 1200);              // sushi: favourite: eaten, then the happy dance
         Hold(5, cx + 150, cy - 30, 1400);   // pizza: likes it: held, let go away: home
         Hold(3, cx, cy, 900);               // cookie: fine: eaten
         Hold(0, cx, cy, 1300);              // apple: not excited: eaten reluctantly, "meh"
         Hold(2, cx, cy, 1500);              // carrot: doesn't want it: eaten with a grimace, "yuck"
         Hold(14, cx, cy, 900);              // lollipop (from the right): likes it: eaten
+        }
         double T = double.MaxValue, stepEnd = 0, freeAt = -1;
         string grain = "grain1024.png";   // (the rig's fabric grain: frames.mjs makes it next to the frames)
         string kitchen = new Uri(Path.Combine(Res, "Feed/kitchen.png")).AbsoluteUri;
