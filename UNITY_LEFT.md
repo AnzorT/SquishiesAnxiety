@@ -51,8 +51,24 @@ don't like it (then `feed_settle`), those who do turn red and beam (`feed_hot`) 
   (9498f61b^) for it, kept out of git (`.git/info/exclude`).
 - Checked off Unity: `tools/unity/feed-test` (`check`: the lists and every level's moves; `alloc`: 0 bytes a frame
   holding a food and idle; `video <dir>` + `frames.mjs`: a session played on the compiled rig).
-- [ ] **To do by hand:** deploy the functions (`config/foods` comes with the next `rebuildGameConfig`) and run the seed
-  once (`GOOGLE_APPLICATION_CREDENTIALS=... node tools/firebase/seed-game-config.mjs`) to put the lists on the creatures.
+- [ ] **To do by hand (the user, 2026-11-30): deploy the functions and seed the food lists.** The cloud sessions have no
+  Google login or service-account key, so this is done from a computer logged in to Firebase (project
+  `squishy-app-61445`, `.firebaserc`), from the repo root on `develop`:
+  1. `git checkout develop && git pull`
+  2. `cd functions && npm install && cd ..`
+  3. `firebase deploy --only functions` — it sends everything in `functions/` on develop: `foods.js` and the
+     `rebuildGameConfig` that now also writes `config/foods`, and the push reminders (`pushReminders`) if they weren't
+     deployed yet. (`cd functions && node foods.test.js` first: the lists' rules, no Firebase needed.)
+  4. `gcloud auth application-default login` (or `GOOGLE_APPLICATION_CREDENTIALS=<service-account key.json>` on the
+     next two commands)
+  5. `node tools/firebase/seed-game-config.mjs --dry` — what it would write (`config/foods: 118 lists, e.g. mittens: ...`)
+  6. `node tools/firebase/seed-game-config.mjs` — puts each creature's `foods` on `gameCreatures/{key}` (keeping any
+     edited already; `--reset` puts the design's back) and writes `config/game` and `config/foods` at once.
+  After that the lists are edited in the Firebase console (`gameCreatures/{key}.foods`: "5" .. "1", the food names);
+  `config/foods` follows within a minute (the scheduled `rebuildGameConfig`), and the app reads it at the next sign-in.
+  Until then the app uses the lists it ships (`Resources/Feed/food-lists.json`). Doing it from a cloud session instead
+  needs the service-account key's JSON in the environment's settings as a variable (`FIREBASE_SERVICE_ACCOUNT`, read in
+  a new session; anyone using that environment can read it).
 - [ ] **On the phone:** not measured yet (`lab.sh`): the opening frame draws ~45 small pictures (20 plates, 20 foods,
   the buttons) and mounts one rig; the kitchen is a 2342 x 1082 texture (ASTC 4x4, freed on close).
 
