@@ -17,8 +17,8 @@ namespace SquishSquad.App
     public sealed class SplashView : MonoBehaviour
     {
         // the launch colour, before the loading screen's first frame (and Android 12+'s own launch screen's: LaunchTheme):
-        // the loading screen's purple
-        public const string LaunchBg = "#7c32b1";
+        // black (the user, 2026-11-30); the loading screen fades in from it and out to it (the camera clears to black)
+        public const string LaunchBg = "#000000";
         const float MaxSeconds = 10;
         public const double ExpectedMs = 2200;
 

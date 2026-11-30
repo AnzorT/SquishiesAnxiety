@@ -174,7 +174,7 @@ namespace SquishSquad.Ui.Screens
         // loading is done (Progress; the user: each its 10 %), at least Every after the one before (one at a time); once
         // all ten have landed and the loading is done, it holds for Hold and fades to black over FadeMs (Over). Not
         // driven (loading-test's stills and videos): First, then one every Every.
-        public const double Earliest = 0, Hold = 450, FadeMs = 550;
+        public const double Earliest = 0, Hold = 450, FadeMs = 550, FadeInMs = 300;
         readonly double[] _at = new double[10];
         bool _driven;
         int _next;
@@ -198,7 +198,14 @@ namespace SquishSquad.Ui.Screens
         double FadeFrom => _last + Done + Hold;
         public bool Over(double ms) => AllIn && ms >= FadeFrom + FadeMs;
         /// <summary>How much of the screen shows at `ms`: 1, then down to 0 (eased) once it's over.</summary>
-        public double Shown(double ms) { if (!AllIn || ms <= FadeFrom) return 1; double x = Clamp01((ms - FadeFrom) / FadeMs); return 1 - x * x * (3 - 2 * x); }
+        public double Shown(double ms)
+        {
+            // in from black over FadeInMs (the app opens on black: the user, 2026-11-30), out to it once it's over
+            double a = Clamp01(ms / FadeInMs); a = a * a * (3 - 2 * a);
+            if (!AllIn || ms <= FadeFrom) return a;
+            double x = Clamp01((ms - FadeFrom) / FadeMs);
+            return a * (1 - x * x * (3 - 2 * x));
+        }
         /// <summary>How many squishies have started popping in by `ms` (loading-test's videos).</summary>
         public int In(double ms) { int n = 0; for (int i = 0; i < Squad.Length; i++) if (!double.IsNaN(StartAt(i)) && StartAt(i) <= ms) n++; return n; }
 
@@ -267,7 +274,7 @@ namespace SquishSquad.Ui.Screens
                 }
 
             LoadingTips.Add(_list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "launch-tip");
-            if (FadeInPieces && AllIn && ms > FadeFrom)
+            if (FadeInPieces && (ms < FadeInMs || (AllIn && ms > FadeFrom)))
             {
                 float f = (float)Shown(ms);
                 foreach (var p in _list) p.Opacity *= f;

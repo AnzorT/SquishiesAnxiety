@@ -36,7 +36,8 @@ as it is (`ScreenPiece.Picture`: nothing drawn), loaded in the background as the
 (~30 MB at ASTC 6x6; 34 MB of PNGs in the repo). Squishy k pops in at k x 10 % of the loading (at least 170 ms after the one before). The loading's progress
 grows with the time (2.2 s for all of it) but stops at 20 % until sign-in is known and at 90 % until the profile is here.
 Once all ten have landed and the app is ready it holds 450 ms and fades to black (550 ms); then the intro / log in.
-Android 12+'s own launch screen is now the same purple (`Editor/LaunchTheme`).
+Android 12+'s own launch screen is black (`Editor/LaunchTheme`, the user): the screen fades in from black (300 ms) and out
+to it.
 - Optimized (2026-11-30): 0 bytes of garbage a frame (`loading-test alloc`); the background (the biggest drawing: the
   glow, ~1900 dots, the rays) kept on the device after the first launch (`UiPiece.KeepOnDevice` -> `App/BakedCache`); the
   letters drawn 300 ms ahead of their drop, the frames loaded in the background, nothing drawn when a frame changes.

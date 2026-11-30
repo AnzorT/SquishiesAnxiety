@@ -26,7 +26,7 @@ static class Program
             var st = Style(v31, "BaseUnityGameActivityTheme");
             Check((string)st.Attribute("parent") == "Theme.AppCompat.Light.NoActionBar", "parent kept");
             Check(Item(st, "android:windowFullscreen") == "true", "its own items kept");
-            Check(Item(st, "android:windowSplashScreenBackground") == "#2a1608", "background");
+            Check(Item(st, "android:windowSplashScreenBackground") == LaunchTheme.Background, "background");
             Check(Item(st, "android:windowSplashScreenAnimatedIcon") == "@android:color/transparent", "no icon");
             Check(Style(v31, "UnityThemeSelector") != null, "the application's theme too");
             Check(File.ReadAllText(Path.Combine(p, "unityLibrary/src/main/res/values/styles.xml")) == baseBefore, "base untouched");
@@ -43,7 +43,7 @@ static class Program
             File.WriteAllText(own, "<resources><style name=\"BaseUnityGameActivityTheme\" parent=\"Theme.AppCompat.Light.NoActionBar\"><item name=\"android:windowLayoutInDisplayCutoutMode\">shortEdges</item><item name=\"android:windowSplashScreenBackground\">#000000</item></style></resources>");
             LaunchTheme.Apply(p);
             st = Style(own, "BaseUnityGameActivityTheme");
-            Check(Item(st, "android:windowSplashScreenBackground") == "#2a1608", "replaced in place");
+            Check(Item(st, "android:windowSplashScreenBackground") == LaunchTheme.Background, "replaced in place");
             Check(Item(st, "android:windowLayoutInDisplayCutoutMode") == "shortEdges", "other items kept");
             Check(Style(Path.Combine(p, "unityLibrary/src/main/res/values-v31", LaunchTheme.FileName), "BaseUnityGameActivityTheme") == null, "no copy then");
 
