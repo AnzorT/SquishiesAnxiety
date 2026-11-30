@@ -13,7 +13,6 @@
 // frame). Pieces(ms): the screen at `ms` after it came up, w x h dp. No UnityEngine: tools/unity/loading-test draws them.
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using SquishSquad.Screens;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Vector;
@@ -68,7 +67,7 @@ namespace SquishSquad.Ui.Screens
 
         /// <summary>The tip pieces at `ms` (the one showing, and the one before it while it fades out), centred, 14 dp
         /// off the bottom; `cache` keeps each tip's markup.</summary>
-        public static void Add(List<ScreenPiece> list, string[] tips, int start, double ms, float w, float h, string shade, Dictionary<int, (string, float, float)> cache, string id)
+        public static void Add(List<ScreenPiece> list, string[] tips, int start, double ms, float w, float h, string shade, Dictionary<int, (string, float, float)> cache, Dictionary<int, ScreenPiece> pieces, string id)
         {
             int n = (int)(ms / Every);
             double into = ms - n * Every;
@@ -81,7 +80,10 @@ namespace SquishSquad.Ui.Screens
                 int i = (start + k) % tips.Length;
                 if (!cache.TryGetValue(i, out var t)) cache[i] = t = Draw(tips[i], shade);
                 var (svg, tw, th) = t;
-                list.Add(new ScreenPiece { Id = id + i, Svg = svg, W = tw, H = th, Margin = 4, Opacity = (float)op }.At((float)Math.Round(w / 2 - tw / 2), h - 14 - th));
+                // (each tip's piece made once and kept: nothing new each frame, OPTIMIZATION.md)
+                if (!pieces.TryGetValue(i, out var piece)) pieces[i] = piece = new ScreenPiece { Id = id + i, Svg = svg, W = tw, H = th, Margin = 4 };
+                piece.Opacity = (float)op;
+                list.Add(piece.At((float)Math.Round(w / 2 - tw / 2), h - 14 - th));
             }
         }
     }
@@ -109,6 +111,7 @@ namespace SquishSquad.Ui.Screens
         string _bg, _title, _spark;
         readonly string[] _pics = new string[10];
         readonly Dictionary<int, (string, float, float)> _tips = new Dictionary<int, (string, float, float)>();
+        readonly Dictionary<int, ScreenPiece> _tipPieces = new Dictionary<int, ScreenPiece>();
 
         public LaunchLoading(float w, float h, int tipStart) { _w = w; _h = h; _tipStart = tipStart; }
 
@@ -156,7 +159,7 @@ namespace SquishSquad.Ui.Screens
                 list.Add(new ScreenPiece { Id = "launch-sq-" + key, Svg = _pics[i], W = pwd, H = ph, Margin = 2, Transform = m });
             }
 
-            LoadingTips.Add(list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, "launch-tip");
+            LoadingTips.Add(list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "launch-tip");
             return list;
         }
 
@@ -219,32 +222,63 @@ namespace SquishSquad.Ui.Screens
 
         readonly float _w, _h;
         readonly int _tipStart;
-        string _front, _open, _glow, _glass;
+        string _front, _open, _glow;
+        readonly string[] _glass = new string[2];
         List<Chest> _chests;
+        Chest[] _byRank;
+        int _next, _frame;
+        float _lx, _rx, _ww;
+        (float x, float y)[] _spots;
+        // the pieces, made once and kept; the list handed out each frame, reused (OPTIMIZATION.md: nothing new a frame)
+        readonly List<ScreenPiece> _list = new List<ScreenPiece>();
+        readonly Dictionary<string, ScreenPiece> _pool = new Dictionary<string, ScreenPiece>();
+        readonly Dictionary<int, ScreenPiece> _tipPieces = new Dictionary<int, ScreenPiece>();
+        static readonly string[] TwinkleIds = { "shop-load-tw0", "shop-load-tw1", "shop-load-tw2" }, GlassIds = { "shop-load-glass0", "shop-load-glass1" };
+        // chests not popped yet are drawn ahead, PreDraw a frame (at opacity 0: switched off), so a pop never draws
+        const int PreDraw = 2;
+
+        void Ensure()
+        {
+            if (_chests != null) return;
+            _chests = Layout(_w);
+            _byRank = new Chest[_chests.Count];
+            foreach (var c in _chests) _byRank[c.Rank] = c;
+            (_lx, _rx, _ww) = Windows(_w);
+            _spots = new[] { (_lx + _ww * 0.78f, WinTop + 22f), (_rx + _ww * 0.2f, WinTop + 40f), (_rx + _ww * 0.85f, WinTop + 96f) };
+        }
+
+        ScreenPiece Put(string id, string svg, float w, float h, float margin, float opacity, Affine m)
+        {
+            if (!_pool.TryGetValue(id, out var p)) _pool[id] = p = new ScreenPiece { Id = id };
+            p.Svg = svg; p.W = w; p.H = h; p.Margin = margin; p.Opacity = opacity; p.Transform = m;
+            _list.Add(p);
+            return p;
+        }
         sealed class Chest { public string Id, Svg; public float X, Bottom, W, H; public double At; public int Rank; }
 
         public void Progress(double done, double ms)
         {
-            _chests ??= Layout(_w);
+            Ensure();
             if (!_driven)
             {
                 _driven = true;
                 foreach (var c in _chests) c.At = double.NaN;
+                _next = 0;
             }
-            int n = _chests.Count;
-            foreach (var c in _chests.OrderBy(c => c.Rank))
+            // (in pop order, the next one waiting: no sorting, nothing made, OPTIMIZATION.md)
+            int n = _byRank.Length;
+            while (_next < n && done + 1e-9 >= (_next + 1.0) / n)
             {
-                if (!double.IsNaN(c.At)) continue;
-                if (done + 1e-9 < (c.Rank + 1.0) / n) break;
+                var c = _byRank[_next++];
                 c.At = Math.Max(ms, _lastAt + MinGap);
                 _lastAt = c.At;
             }
         }
 
         /// <summary>How many chests have started popping in by `ms` (loading-test's videos).</summary>
-        public int ChestsIn(double ms) => _chests == null ? 0 : _chests.Count(c => !double.IsNaN(c.At) && c.At <= ms);
+        public int ChestsIn(double ms) { int n = 0; if (_chests != null) foreach (var c in _chests) if (!double.IsNaN(c.At) && c.At <= ms) n++; return n; }
 
-        bool AllIn => _chests != null && _chests.TrueForAll(c => !double.IsNaN(c.At));
+        bool AllIn => _driven ? _next >= _byRank.Length : _chests != null;
         double FadeFrom => _lastAt + PopMs + Hold;
         public bool Over(double ms) => _driven && AllIn && ms >= FadeFrom + FadeMs;
 
@@ -296,20 +330,16 @@ namespace SquishSquad.Ui.Screens
             return (gx, gy, gw, gh, gy + gh * 0.5f, gy + gh - 4);
         }
 
-        // the glass's shine, over the chests
-        static string Shine(float w, float h)
+        // a window's glass shine, over the chests: a piece the glass's size (not the screen's: OPTIMIZATION.md, a picture
+        // as small as its content), at (gx, gy)
+        static string Shine(float gw, float gh)
         {
-            var s = new UiSvg(w, h);
-            var (lx, rx, ww) = Windows(w);
-            foreach (var x in new[] { lx, rx })
-            {
-                var (gx, gy, gw, gh, _, _) = Glass(x, ww);
-                var c = s.NewId("wg");
-                s.Def($"<clipPath id=\"{c}\"><rect x=\"{F(gx)}\" y=\"{F(gy)}\" width=\"{F(gw)}\" height=\"{F(gh)}\"/></clipPath>");
-                s.Open($"clip-path=\"url(#{c})\"");
-                s.Raw($"<path fill=\"#ffffff\" fill-opacity=\"0.28\" d=\"M{F(gx + gw * 0.1)} {F(gy)}h26l-{F(gh * 0.6)} {F(gh)}h-26zM{F(gx + gw * 0.1 + 40)} {F(gy)}h10l-{F(gh * 0.6)} {F(gh)}h-10z\"/>");
-                s.Close();
-            }
+            var s = new UiSvg(gw, gh);
+            var c = s.NewId("wg");
+            s.Def($"<clipPath id=\"{c}\"><rect x=\"0\" y=\"0\" width=\"{F(gw)}\" height=\"{F(gh)}\"/></clipPath>");
+            s.Open($"clip-path=\"url(#{c})\"");
+            s.Raw($"<path fill=\"#ffffff\" fill-opacity=\"0.28\" d=\"M{F(gw * 0.1)} 0h26l-{F(gh * 0.6)} {F(gh)}h-26zM{F(gw * 0.1 + 40)} 0h10l-{F(gh * 0.6)} {F(gh)}h-10z\"/>");
+            s.Close();
             return s.Markup;
         }
         readonly string[] _tw = new string[3];
@@ -321,15 +351,17 @@ namespace SquishSquad.Ui.Screens
 
         public List<ScreenPiece> Pieces(double ms)
         {
-            var list = new List<ScreenPiece>();
+            Ensure();
+            _list.Clear();
+            _frame++;
             _front ??= Front(_w, _h);
-            list.Add(new ScreenPiece { Id = "shop-load-front", Svg = _front, W = _w, H = _h, Margin = 0 });
+            Put("shop-load-front", _front, _w, _h, 0, 1, Affine.Identity);
 
             // the warm light through the door's window, breathing
             float cx = _w / 2;
             const float GW = 150, GH = 110;
             _glow ??= $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{GW}\" height=\"{GH}\"><defs><radialGradient id=\"dg\"><stop offset=\"0\" stop-color=\"#fff3c4\" stop-opacity=\"0.85\"/><stop offset=\"0.5\" stop-color=\"#ffd66e\" stop-opacity=\"0.35\"/><stop offset=\"1\" stop-color=\"#ffd66e\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"{GW / 2}\" cy=\"{GH / 2}\" rx=\"{GW / 2}\" ry=\"{GH / 2}\" fill=\"url(#dg)\"/></svg>";
-            list.Add(new ScreenPiece { Id = "shop-load-glow", Svg = _glow, W = GW, H = GH, Margin = 0, Opacity = (float)(0.75 + 0.25 * Math.Sin(2 * Math.PI * ms / 2200)) }.At(cx - GW / 2, DoorTop + 30 - GH / 2));
+            Put("shop-load-glow", _glow, GW, GH, 0, (float)(0.75 + 0.25 * Math.Sin(2 * Math.PI * ms / 2200)), Affine.Translate(cx - GW / 2, DoorTop + 30 - GH / 2));
 
             // the OPEN sign on the door, swinging on its nail
             const float OW = 70, OH = 44;
@@ -344,41 +376,47 @@ namespace SquishSquad.Ui.Screens
                 _open = s.Markup;
             }
             double swing = 6 * Math.Sin(2 * Math.PI * ms / 2600);
-            list.Add(new ScreenPiece { Id = "shop-load-open", Svg = _open, W = OW, H = OH, Margin = 2, Transform = Affine.Translate(cx, DoorTop + 66) * Affine.Rotate(swing) * Affine.Translate(-OW / 2, -2.5) });
+            Put("shop-load-open", _open, OW, OH, 2, 1, Affine.Translate(cx, DoorTop + 66) * Affine.Rotate(swing) * Affine.Translate(-OW / 2, -2.5));
 
-            // the chests popping in, then the glass's shine over them
-            _chests ??= Layout(_w);
-            foreach (var c in _chests)
+            // the chests: popping in; those still to come drawn ahead a few a frame, at opacity 0 (switched off)
+            for (int i = 0; i < _byRank.Length; i++)
             {
-                if (double.IsNaN(c.At)) continue;
-                double t = (ms - c.At) / PopMs;
-                if (t <= 0) continue;
+                var c = _byRank[i];
+                double t = double.IsNaN(c.At) ? -1 : (ms - c.At) / PopMs;
+                if (t <= 0)
+                {
+                    if (i < _frame * PreDraw) Put(c.Id, c.Svg, c.W, c.H, 2, 0, Affine.Translate(c.X - c.W / 2, c.Bottom - c.H));
+                    continue;
+                }
                 double k = t >= 1 ? 1 : Math.Max(0.01, EaseOutBack(t));
-                list.Add(new ScreenPiece { Id = c.Id, Svg = c.Svg, W = c.W, H = c.H, Margin = 2, Opacity = (float)Math.Min(1, t * 5), Transform = Affine.Translate(c.X, c.Bottom) * Affine.ScaleBy(k, k) * Affine.Translate(-c.W / 2, -c.H) });
+                Put(c.Id, c.Svg, c.W, c.H, 2, (float)Math.Min(1, t * 5), Affine.Translate(c.X, c.Bottom) * Affine.ScaleBy(k, k) * Affine.Translate(-c.W / 2, -c.H));
             }
-            _glass ??= Shine(_w, _h);
-            list.Add(new ScreenPiece { Id = "shop-load-glass", Svg = _glass, W = _w, H = _h, Margin = 0 });
+            // the glass's shine over them, a piece each window
+            for (int i = 0; i < 2; i++)
+            {
+                var (gx, gy, gw, gh, _, _) = Glass(i == 0 ? _lx : _rx, _ww);
+                _glass[i] ??= Shine(gw, gh);
+                Put(GlassIds[i], _glass[i], gw, gh, 0, 1, Affine.Translate(gx, gy));
+            }
 
             // twinkles on the windows' glass, one after another
-            var (lx, rx, ww) = Windows(_w);
-            var spots = new[] { (lx + ww * 0.78f, WinTop + 22f), (rx + ww * 0.2f, WinTop + 40f), (rx + ww * 0.85f, WinTop + 96f) };
             for (int i = 0; i < 3; i++)
             {
                 _tw[i] ??= Pic(Twinkles[i], 24, 26);
                 double p = ((ms + i * 520) % 1560) / 1560, k = Math.Sin(Math.PI * p);
                 if (k <= 0.01) continue;
-                var (tx, ty) = spots[i];
-                list.Add(new ScreenPiece { Id = "shop-load-tw" + i, Svg = _tw[i], W = 24, H = 26, Margin = 2, Opacity = (float)k, Transform = Affine.Translate(tx, ty) * Affine.ScaleBy(0.5 + 0.6 * k, 0.5 + 0.6 * k) * Affine.Translate(-12, -13) });
+                var (tx, ty) = _spots[i];
+                Put(TwinkleIds[i], _tw[i], 24, 26, 2, (float)k, Affine.Translate(tx, ty) * Affine.ScaleBy(0.5 + 0.6 * k, 0.5 + 0.6 * k) * Affine.Translate(-12, -13));
             }
 
-            LoadingTips.Add(list, LoadingTips.Shop, _tipStart, ms, _w, _h, Shade, _tips, "shop-load-tip");
+            LoadingTips.Add(_list, LoadingTips.Shop, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "shop-load-tip");
             // the fade-out, once every chest is in (over the Shop)
             if (FadeInPieces && _driven && AllIn && ms > FadeFrom)
             {
                 float f = (float)Shown(ms);
-                foreach (var p in list) p.Opacity *= f;
+                foreach (var p in _list) p.Opacity *= f;
             }
-            return list;
+            return _list;
         }
 
         static string Pic(string href, float w, float h)

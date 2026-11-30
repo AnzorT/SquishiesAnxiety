@@ -221,7 +221,10 @@ came from that.
 - [ ] **Opening work goes behind a cover, a few pictures a frame.** When a screen opens under a full-screen opaque
   loading view, build its pieces over the frames that view is shown (Squish Time: `BuildHud` is an iterator,
   `BuildSome` runs ~14 ms of it a frame and finishes the rest when the cover starts fading). Never stage pieces
-  that are already on screen: they would pop in.
+  that are already on screen: they would pop in. A `Screens/` screen gets this from `ScreenViewHost.MakeCover` (the
+  Shop's storefront, 2026-11-30): ~8 ms of its pictures a frame (`ScreenHost.ShowSome`), kept switched off under the
+  cover (`ScreenHost.Hold`: drawn, not shown, so the GPU doesn't draw what can't be seen), the cover told the share
+  drawn. The cover's own pieces are kept objects in a reused list (`loading-test alloc`: 0 bytes a frame).
 - [ ] **A rig call Unity shouldn't wait for** (a cast that mounts new rigs: 0.6-0.9 s for Squish Sort's deal):
   `RigStage.CallLong` / `RigThread.PostLong`. While it runs, the frames go on with the rigs' last pictures, and
   the step after it is long once too. Only that one step: a step that marked the next step long again kept Sort at

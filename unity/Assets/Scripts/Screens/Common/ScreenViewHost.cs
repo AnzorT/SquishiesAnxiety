@@ -143,8 +143,10 @@ namespace SquishSquad.Screens
             double t = _now - _coverT0;
             if (_building)
             {
+                // (drawn, but switched off under the opaque cover until it's all drawn: the cover fades only after that)
+                _host.Hold = true;
                 var (ready, total) = _host.ShowSome(View.Pieces(), BuildBudgetMs);
-                if (ready >= total) _building = false;
+                if (ready >= total) { _building = false; _host.Hold = false; }
                 _cover.Progress(total == 0 ? 1 : (double)ready / total, t);
             }
             else _host.Show(View.Pieces());

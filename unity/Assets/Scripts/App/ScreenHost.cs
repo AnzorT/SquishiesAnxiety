@@ -31,6 +31,10 @@ namespace SquishSquad.App
         /// <summary>Added to every piece's sorting order (a screen shown over another's pieces: Squish Time's loading beat).</summary>
         public int BaseOrder;
 
+        /// <summary>Pieces drawn (their pictures made) but kept switched off: a screen being drawn under an opaque loading
+        /// screen, so the GPU doesn't draw what can't be seen (2026-11-30, the Shop's).</summary>
+        public bool Hold;
+
         // the ids shown by the last Show (2026-11-29: kept, not a new set every Show, every frame on most screens)
         // (A piece whose id stops coming is hidden, not freed: the hosts are kept across uses, the games' loading
         // beat's and stand-in's, and one freed would be drawn again as it comes back, a hitch where there was none.)
@@ -70,7 +74,7 @@ namespace SquishSquad.App
                 piece.SetSvg(p.Svg, p.W, p.H, p.Margin);
                 piece.Transform = p.Transform;
                 piece.Opacity = p.Opacity;
-                piece.Visible = true;
+                piece.Visible = !Hold;
                 piece.Apply();
                 used.Add(p.Id);
             }

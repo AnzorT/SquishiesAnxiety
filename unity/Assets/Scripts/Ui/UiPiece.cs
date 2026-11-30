@@ -141,11 +141,11 @@ namespace SquishSquad.Ui
             set { if (value == _mr.enabled) return; _mr.enabled = value; if (value) { _aDone = false; Apply(); } }
         }
 
-        /// <summary>Draws `markup` (an SVG w x h dp) into the piece's texture; nothing happens if it's unchanged.</summary>
         /// <summary>Whether SetSvg with these would draw (its markup or size changed, or nothing drawn yet): a loading
         /// screen counts what's left to draw by it (ScreenHost.ShowSome, 2026-11-30).</summary>
         public bool Needs(string markup, float w, float h) => !(markup == _markup && w == _w && h == _h && _rt != null);
 
+        /// <summary>Draws `markup` (an SVG w x h dp) into the piece's texture; nothing happens if it's unchanged.</summary>
         public void SetSvg(string markup, float w, float h, float margin = 6)
         {
             if (markup == _markup && w == _w && h == _h && _rt != null) return;

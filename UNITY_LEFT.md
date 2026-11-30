@@ -33,6 +33,10 @@ Opening the Shop (any way: SHOP, the coin / gem pills, Characters' "Find it in c
 frame (`ScreenViewHost.MakeCover`, `ScreenHost.ShowSome`). Progress = the Shop's pieces drawn / all of them; chest k
 of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it holds 250 ms and fades away over
 600 ms, eased.
+- Checked against `OPTIMIZATION.md` (2026-11-30): no garbage a frame (`loading-test alloc`: 0 bytes), the Shop's
+  pieces switched off under the cover until drawn, the windows' shine as two window-sized pieces (not a whole-screen
+  one), the chests drawn ahead two a frame (a pop never draws). Not done: the storefront kept on the device
+  (`BakedCache`): only if the A15 shows its first frame is slow.
 - [ ] **Measure on the A15** (`OPTIMIZATION.md`): the Shop's opening with and without it (`PerfLab covers=0` opens it
   the old way, everything in the first frame). How long the storefront shows depends on how long the Shop takes to draw.
 - The start-up loading screen (LaunchLoading) is designed but not in the app yet.

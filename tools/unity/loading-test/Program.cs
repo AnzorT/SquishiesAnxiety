@@ -14,6 +14,8 @@
 //       (2340 x 1080) and a 4:3 tablet's: <dir>/launch-*.png, shop-*.png
 //   dotnet run -c Release --project tools/unity/loading-test -- video <launch|shop|shop-progress> <dir> [ms] [fps]
 //       one of them frame by frame at half the A15's size (1170 x 540): <dir>/frame-NNNN.png, for a video
+//   dotnet run -c Release --project tools/unity/loading-test -- alloc
+//       the Shop's loading screen's garbage a frame, after its first frames (should be 0)
 //   dotnet run -c Release --project tools/unity/loading-test -- bones <dir>
 //       the stand-in a game opens under (Games/Shared/ScreenBones.cs on Kit.PageBg / WoodBg, as Menu/MenuScreen.cs shows
 //       it) against the app's ScreenBones.js (<dir>/bones-hub-page.png, bones-hub-wood.png); also writes the two
@@ -44,6 +46,16 @@ static class Program
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "bones") return BonesShots(args[1]);
         if (mode == "screens") return LoadingScreenShots(args[1]);
+        if (mode == "alloc")
+        {
+            // the Shop's loading screen's garbage a frame (OPTIMIZATION.md: nothing new each frame), after its warm-up
+            var shop = new ShopLoading(832, 384, 0);
+            for (int f = 0; f < 1200; f++) { shop.Progress(Math.Min(1, f / 40.0), f * 16.7); shop.Pieces(f * 16.7); }   // (20 s: every tip made once)
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 1200; f < 1500; f++) { shop.Progress(1, f * 16.7); shop.Pieces(f * 16.7); }
+            Console.WriteLine($"shop loading: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
+            return 0;
+        }
         if (mode == "video") return LoadingScreenFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3]) : 7000, args.Length > 4 ? int.Parse(args[4]) : 25);
         if (mode == "frames") return Frames(args[1], args.Length > 2 ? int.Parse(args[2]) : 30, args.Length > 3 ? args[3] : "mittens");
         return Shots(args.Length > 1 ? args[1] : "loading-shots");
