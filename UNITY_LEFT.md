@@ -26,6 +26,19 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## The start-up loading screen: in the app (2026-11-30, branch `startup-loading-screen`)
+
+Instead of the brown launch screen (`App/SplashView` -> `Ui/Screens/LoadingScreens.cs` LaunchLoading): the user's
+picture's background, the game intro's plush SQUISH SQUAD dropping in, and ten squishies (facing front) popping in with
+a jump (hands and face up, the rig's poses: `tools/unity/loading-test` sit.mjs POPJUMP=1 LIFT=4, poses.py) and a squashy
+landing. Squishy k pops in at k x 10 % of the loading (at least 170 ms after the one before). The loading's progress
+grows with the time (2.2 s for all of it) but stops at 20 % until sign-in is known and at 90 % until the profile is here.
+Once all ten have landed and the app is ready it holds 450 ms and fades to black (550 ms); then the intro / log in.
+Android 12+'s own launch screen is now the same purple (`Editor/LaunchTheme`).
+- [ ] **On the phone:** the start-up now lasts at least ~4.3 s (the squishies one at a time, the fade), even when the
+  app is ready at once (the brown screen ended as soon as it was). The first frame draws the background (~2000 dots,
+  the rays, the glow) and the first letters; measure it on the A15 (`lab.sh`).
+
 ## The Shop's loading screen: in the app (2026-11-30, branch `shop-loading-screen`)
 
 Opening the Shop (any way: SHOP, the coin / gem pills, Characters' "Find it in chests") now shows the storefront

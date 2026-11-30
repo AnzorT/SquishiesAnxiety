@@ -155,12 +155,46 @@ namespace SquishSquad.Ui.Screens
             return p;
         }
 
-        /// <summary>When squishy `i` (left to right) starts popping in.</summary>
+        // ---- driven by the loading (the user, 2026-11-30): the k-th squishy to come (PopOrder) pops in once k/10 of the
+        // loading is done (Progress; the user: each its 10 %), at least Every after the one before (one at a time); once
+        // all ten have landed and the loading is done, it holds for Hold and fades to black over FadeMs (Over). Not
+        // driven (loading-test's stills and videos): First, then one every Every.
+        public const double Earliest = 0, Hold = 450, FadeMs = 550;
+        readonly double[] _at = new double[10];
+        bool _driven;
+        int _next;
+        double _last = double.NegativeInfinity;
+        int _frame;
+        /// <summary>Whether Pieces fades its own pieces (false: loading-test lays the whole picture over black itself).</summary>
+        public bool FadeInPieces = true;
+
+        public void Progress(double done, double ms)
+        {
+            if (!_driven) { _driven = true; for (int i = 0; i < _at.Length; i++) _at[i] = double.NaN; }
+            while (_next < PopOrder.Length && done + 1e-9 >= (_next + 1.0) / PopOrder.Length)
+            {
+                double at = Math.Max(Math.Max(ms, Earliest), _last + Every);
+                _at[PopOrder[_next++]] = at;
+                _last = at;
+            }
+        }
+
+        bool AllIn => _driven && _next >= PopOrder.Length;
+        double FadeFrom => _last + Rise + Fall + Land + Settle + Hold;
+        public bool Over(double ms) => AllIn && ms >= FadeFrom + FadeMs;
+        /// <summary>How much of the screen shows at `ms`: 1, then down to 0 (eased) once it's over.</summary>
+        public double Shown(double ms) { if (!AllIn || ms <= FadeFrom) return 1; double x = Clamp01((ms - FadeFrom) / FadeMs); return 1 - x * x * (3 - 2 * x); }
+        /// <summary>How many squishies have started popping in by `ms` (loading-test's videos).</summary>
+        public int In(double ms) { int n = 0; for (int i = 0; i < Squad.Length; i++) if (!double.IsNaN(StartAt(i)) && StartAt(i) <= ms) n++; return n; }
+
+        /// <summary>When squishy `i` (left to right) starts popping in (NaN: not yet known).</summary>
+        double StartAt(int i) => _driven ? _at[i] : StartOf(i);
         public static double StartOf(int i) { for (int r = 0; r < PopOrder.Length; r++) if (PopOrder[r] == i) return First + r * Every; return First; }
 
         public List<ScreenPiece> Pieces(double ms)
         {
             _list.Clear();
+            _frame++;
             _bg ??= Background(_w, _h);
             Put("launch-bg", _bg, _w, _h, 0, 1, Affine.Identity);
 
@@ -191,10 +225,12 @@ namespace SquishSquad.Ui.Screens
                     int i = pass == 0 ? o : DrawOrder[o];
                     var (key, pw, ph, mid) = Squad[i];
                     float x = margin + slot * (i + 0.5f), W = pw * pk, H = ph * pk, cx = mid * pk;
-                    double t = ms - StartOf(i);
-                    // (each picture drawn ahead, off, from 400 ms before it's needed: none drawn when it shows)
-                    bool soon = t > -400;
-                    if (!soon) continue;
+                    double start = StartAt(i);
+                    double t = double.IsNaN(start) ? -1e9 : ms - start;
+                    // (each squishy's pictures drawn ahead, off, a squishy every other frame in the order they come, from
+                    // the third frame: none drawn when it shows, and not all in the first frame)
+                    int rank = Array.IndexOf(PopOrder, i);
+                    if (_frame < 3 + rank * 2) continue;
                     double scale = 1, lift = 0, sx = 1, sy = 1;
                     int pose = 2;
                     if (t <= 0) { scale = 0; pose = 0; }
@@ -223,6 +259,11 @@ namespace SquishSquad.Ui.Screens
                 }
 
             LoadingTips.Add(_list, LoadingTips.Launch, _tipStart, ms, _w, _h, Shade, _tips, _tipPieces, "launch-tip");
+            if (FadeInPieces && AllIn && ms > FadeFrom)
+            {
+                float f = (float)Shown(ms);
+                foreach (var p in _list) p.Opacity *= f;
+            }
             return _list;
         }
 
@@ -272,6 +313,7 @@ namespace SquishSquad.Ui.Screens
                 // (pivoting at its bottom middle; drawn ahead from its first frame, off until its drop starts)
                 var m = Affine.Translate(x0 + (lx - Logo[0].x) * k + W / 2, y0 + (ly - Logo[0].y) * k + H + (y + idle) * k)
                     * Affine.Rotate(rot) * Affine.ScaleBy(1 + 0.16 * land, 1 - 0.2 * land) * Affine.Translate(-W / 2, -H);
+                if (now - j * LetterEvery < -300) continue;   // (drawn ahead, off, from 300 ms before its drop)
                 Put(LetterIds[j], _letters[j], W, H, 2, now - j * LetterEvery >= 0 ? 1 : 0, m);
             }
         }

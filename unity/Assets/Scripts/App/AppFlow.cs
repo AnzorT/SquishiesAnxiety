@@ -108,6 +108,7 @@ namespace SquishSquad.App
         void Update()
         {
             // the splash moves on once sign-in is known and, signed in, the profile is here (App.js: and the catalog)
+            if (_splash != null) _splash.Progress(_authChecked, _user != null, _profileLoaded);
             if (_splash != null && AppStage.SplashReady(_authChecked, _user, _profileLoaded)) _splash.SetReady();
             var stage = StageNow();
             if (stage != _stage) Go(stage);

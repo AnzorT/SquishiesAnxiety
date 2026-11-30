@@ -12,7 +12,7 @@
 //   dotnet run -c Release --project tools/unity/loading-test -- screens <dir>
 //       the start-up and Shop loading screens (Ui/Screens/LoadingScreens.cs) at a few moments, on the A15's screen
 //       (2340 x 1080) and a 4:3 tablet's: <dir>/launch-*.png, shop-*.png
-//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|shop|shop-progress|shop-leave> <dir> [ms] [fps]
+//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|launch-progress|shop|shop-progress|shop-leave> <dir> [ms] [fps]
 //       one of them frame by frame at half the A15's size (1170 x 540): <dir>/frame-NNNN.png, for a video
 //   dotnet run -c Release --project tools/unity/loading-test -- alloc
 //       the Shop's loading screen's garbage a frame, after its first frames (should be 0)
@@ -71,6 +71,11 @@ static class Program
             before = GC.GetAllocatedBytesForCurrentThread();
             for (int f = 1200; f < 1500; f++) { leave.Pieces(f * 16.7); leave.Covered(f * 16.7); ((IExitCover)leave).Over(f * 16.7); }
             Console.WriteLine($"shop leaving: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
+            var start = new LaunchLoading(832, 384, 0);
+            for (int f = 0; f < 1200; f++) { start.Progress(Math.Min(1, f / 60.0), f * 16.7); start.Pieces(f * 16.7); }
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 1200; f < 1500; f++) { start.Progress(1, f * 16.7); start.Pieces(f * 16.7); }
+            Console.WriteLine($"start-up: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
             return 0;
         }
         if (mode == "video") return LoadingScreenFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3]) : 7000, args.Length > 4 ? int.Parse(args[4]) : 25);
@@ -136,7 +141,8 @@ static class Program
         File.Delete(Path.Combine(dir, "progress.txt"));
         const int pw = 1170, ph = 540;
         float h = 384, w = h * pw / ph;
-        var launch = new LaunchLoading(w, h, 0);
+        var launch = new LaunchLoading(w, h, 0) { FadeInPieces = which != "launch-progress" };
+        double shown = 0;
         // (its fade is the video maker's: the picture drawn whole, then laid over the Shop at progress.txt's 4th column)
         var shop = new ShopLoading(w, h, 0, leaving: which == "shop-leave") { FadeInPieces = which != "shop-progress" && which != "shop-leave" };
         // shop-progress: as over the Shop (ScreenViewHost): told how much of the Shop is drawn, a made-up load of 46
@@ -148,6 +154,16 @@ static class Program
         for (int i = 0; i < n; i++)
         {
             double t = i * 1000.0 / fps;
+            if (which == "launch-progress")
+            {
+                // as App/SplashView drives it: sign-in known at 300 ms, the profile here at 1800 ms (made-up, typical)
+                double cap = t < 300 ? 0.2 : t < 1800 ? 0.9 : 1;
+                shown = Math.Max(shown, Math.Min(cap, t / 2200));
+                if (cap >= 1) shown = 1;
+                launch.Progress(shown, t);
+                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {shown:0.000} {launch.In(t)} {launch.Shown(t):0.000}\n");
+                if (launch.Over(t)) { n = i; break; }
+            }
             if (which == "shop-leave")
             {
                 // (leaving: progress.txt's columns: frame, the cover's opacity, whether the Shop is still under it)
@@ -161,7 +177,7 @@ static class Program
                 File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {done:0.000} {shop.ChestsIn(t)} {shop.Shown(t):0.000}\n");
                 if (shop.Over(t)) { n = i; break; }
             }
-            var pieces = which == "launch" ? launch.Pieces(t) : shop.Pieces(t);
+            var pieces = which.StartsWith("launch") ? launch.Pieces(t) : shop.Pieces(t);
             Png.Write(Path.Combine(dir, $"frame-{i:0000}.png"), pw, ph, Draw(Pieces.Compose(pieces, w, h), pw, ph));
         }
         Console.WriteLine($"{which}: {n} frames" + (which == "shop-progress" ? $" (the load ends at {doneAt[^1]:0} ms)" : ""));
