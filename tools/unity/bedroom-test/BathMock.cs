@@ -46,7 +46,7 @@ static partial class Program
         s.Append($"<path d=\"{g}\" stroke=\"#d6bd9c\" stroke-width=\"2\" fill=\"none\"/>");
         s.Append($"<rect y=\"374\" width=\"1170\" height=\"9\" fill=\"#fffaf3\" stroke=\"{BR}\" stroke-width=\"2\"/>");
         // a round window, its light
-        s.Append($"<circle cx=\"862\" cy=\"84\" r=\"52\" fill=\"{BR}\"/><circle cx=\"862\" cy=\"84\" r=\"47\" fill=\"#fffaf0\"/><circle cx=\"862\" cy=\"84\" r=\"39\" fill=\"url(#win)\"/><path d=\"M862 45V123M823 84H901\" stroke=\"#fffaf0\" stroke-width=\"6\"/><path d=\"M833 64q10-12 22-14\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" opacity=\".8\"/>");
+        s.Append($"<circle cx=\"872\" cy=\"100\" r=\"52\" fill=\"{BR}\"/><circle cx=\"872\" cy=\"100\" r=\"47\" fill=\"#fffaf0\"/><circle cx=\"872\" cy=\"100\" r=\"39\" fill=\"url(#win)\"/><path d=\"M872 61V139M833 100H911\" stroke=\"#fffaf0\" stroke-width=\"6\"/><path d=\"M843 80q10-12 22-14\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" opacity=\".8\"/>");
         // the mirror and the sink (left)
         s.Append($"<ellipse cx=\"150\" cy=\"128\" rx=\"52\" ry=\"62\" fill=\"url(#gold)\" stroke=\"{BR}\" stroke-width=\"3\"/><ellipse cx=\"150\" cy=\"128\" rx=\"42\" ry=\"52\" fill=\"#d9f1fb\"/><path d=\"M124 104l26-20M126 126l40-32\" stroke=\"#fff\" stroke-width=\"6\" stroke-linecap=\"round\" opacity=\".75\"/>");
         s.Append($"<path d=\"M138 270h24l6 108h-36z\" fill=\"url(#enamel)\" stroke=\"{BR}\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M84 228h132q0 46-66 50q-66-4-66-50z\" fill=\"url(#enamel)\" stroke=\"{BR}\" stroke-width=\"3.4\" stroke-linejoin=\"round\"/><rect x=\"80\" y=\"220\" width=\"140\" height=\"13\" rx=\"6\" fill=\"#fff\" stroke=\"{BR}\" stroke-width=\"3\"/>");
@@ -332,6 +332,25 @@ static partial class Program
             s.Append("</svg>");
             File.WriteAllText(Path.Combine(dir, "3-duck-splash.svg"), s.ToString());
         }
+        return 0;
+    }
+}
+
+static partial class Program
+{
+    /// <summary>`bathart <dir>`: the mock-ups' tub and shower as the web prototype's layers (prototypes/bubble-scrub/src/art):
+    /// the tub's back and front, the taps, the shower; each a 1170 x 540 SVG with the shared defs. (The room itself is the
+    /// player's bathroom at its tier: house-test kitchenbg, prototypes/bubble-scrub/src/rooms.)</summary>
+    static int BathArt(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        string Doc(string body, string id) => $"<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"{id}\" viewBox=\"0 0 1170 540\" width=\"1170\" height=\"540\"><defs>{BathDefs()}</defs>{body}</svg>";
+        File.WriteAllText(Path.Combine(dir, "tub-back.svg"), Doc(TubBack(), "artTubBack"));
+        File.WriteAllText(Path.Combine(dir, "tub-front.svg"), Doc(TubFront(), "artTubFront"));
+        File.WriteAllText(Path.Combine(dir, "taps.svg"), Doc(Taps(false), "artTaps"));
+        string shower = $"<path d=\"M845 300q40-60 20-150\" stroke=\"url(#chrome)\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M845 300q40-60 20-150\" stroke=\"{BR}\" stroke-width=\"1.5\" fill=\"none\" opacity=\".5\"/><g id=\"showerHead\" transform=\"translate(866 150) rotate(-25)\"><rect x=\"-6\" y=\"-6\" width=\"12\" height=\"30\" rx=\"5\" fill=\"url(#chrome)\" stroke=\"{BR}\" stroke-width=\"2.4\"/><ellipse cx=\"0\" cy=\"-10\" rx=\"20\" ry=\"9\" fill=\"url(#chrome)\" stroke=\"{BR}\" stroke-width=\"2.6\"/></g>";
+        File.WriteAllText(Path.Combine(dir, "shower.svg"), Doc(shower, "artShower"));
+        Console.WriteLine("bath art -> " + dir);
         return 0;
     }
 }

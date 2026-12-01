@@ -43,6 +43,7 @@ static partial class Program
             case "needs": return RigThread.Run(() => NeedShots(args[1], args[2]));
             case "bathmoves": return RigThread.Run(() => BathMoves(args[1]));
             case "bathmock": return RigThread.Run(() => BathMock(args[1]));
+            case "bathart": return BathArt(args[1]);
             default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | button <room.png> <dir>"); return 2;
         }
     }

@@ -85,6 +85,18 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
 - [ ] **Open:** the user's real "hungry" animation, if it's in the newer design zip; the nights as a map like the other
   games (here a card of ten); the rewards' numbers.
 
+## The bathroom's game, Bubble Scrub: a web sketch only (2026-12-01, `prototypes/bubble-scrub`)
+
+Picked by the user from three ideas (mock-ups: `tools/unity/bedroom-test -- bathmock`). One squishy at a time in the tub:
+the right tool for each spot (sponge: mud, shampoo: a messy head, swab: ears), rub it clean, rinse the suds, next. No
+timer (the user). Regular: six baths, stars by the oopses (a wrong tool, a ticklish splash, water left cold); Blitz:
+endless, three hearts, coins. The bathroom is the player's own at its renovation tier (the user: "the bathroom needs to
+match the room's texture level"): in the sketch, five pictures drawn by the house (`house-test kitchenbg
+src/rooms/tier<n>.json`, each tier's surfaces and pieces round the tub), the tub's colours by the tier. Not in Unity yet.
+For the port: the room from the player's own save (their bathroom's `rtex` and pieces, as the kitchen game's), the
+same flow as the bedroom's (a bathroom button, unlocked by the first tub bought, squad pick with the clean meter `c`,
+REGULAR / BLITZ), a night's clean `RaiseNeed(key, "c", ...)`.
+
 ## The kitchen feeding game: in the code (2026-11-30, branch `claude/jolly-goodall-tr97gn`; not on develop yet)
 
 The kitchen's FEED SQUAD button (where the backyard's Yard Games button sits; `House/View/HouseScreen` OpenFeed) opens
