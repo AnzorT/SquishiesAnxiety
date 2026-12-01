@@ -75,7 +75,8 @@ don't like it (then `feed_settle`), those who do turn red and beam (`feed_hot`) 
 ## The start-up loading screen: in the app (2026-11-30, branch `startup-loading-screen`)
 
 Instead of the brown launch screen (`App/SplashView` -> `Ui/Screens/LoadingScreens.cs` LaunchLoading): the user's
-picture's background, the game intro's plush SQUISH SQUAD dropping in, and ten squishies (facing front) popping in with
+picture's background and ten squishies (facing front), centred (no SQUISH SQUAD over them since 2026-12-01, the user: the
+animation without the text; the intro keeps its own), popping in with
 a jump drawn frame by frame (28 of the rig's own frames, one every 48 ms: crouch, take-off, hands and face up, fall,
 squashed landing, rebound; `tools/unity/loading-test` sit.mjs POPJUMP=1 LIFT=4 + frames.py), each frame a texture shown
 as it is (`ScreenPiece.Picture`: nothing drawn), loaded in the background as the app starts and freed when it ends
@@ -90,11 +91,14 @@ Android 12+'s own launch screen is black (`Editor/LaunchTheme`, the user): the s
 to it.
 - Optimized (2026-11-30): 0 bytes of garbage a frame (`loading-test alloc`); the background (the biggest drawing: the
   glow, ~1900 dots, the rays) kept on the device after the first launch (`UiPiece.KeepOnDevice` -> `App/BakedCache`); the
-  letters drawn 300 ms ahead of their drop, the frames loaded in the background, nothing drawn when a frame changes.
+  frames loaded in the background, nothing drawn when a frame changes.
 - The jump starts as each squishy pops up (the rig's crouch left out); the eyes are open again once it stands.
 - [ ] **On the phone:** the start-up now lasts at least ~4.3 s (the squishies one at a time, the fade), even when the
   app is ready at once (the brown screen ended as soon as it was). The first frame draws the background (~2000 dots,
-  the rays, the glow) and the first letters; measure it on the A15 (`lab.sh`).
+  the rays, the glow); measure it on the A15 (`lab.sh`).
+- Without the letters (2026-12-01, the Galaxy A16, release, APK 54 and the same with this change, 10 and 13 launches): the
+  letters' slow frame in the first second (50-167 ms, in all 10) is gone; the squishies at 58-60 fps, p95 16.7-16.8 (56-60
+  before). One launch of the 13 ran at 30 fps (cause not found; none of the 12 of APK 54).
 
 ## The Shop's loading screen: in the app (2026-11-30, branch `shop-loading-screen`)
 
