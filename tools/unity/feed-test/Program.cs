@@ -1,0 +1,324 @@
+// The kitchen feeding game off Unity (Games/Feed/FoodLists.cs, FeedView.cs):
+//   dotnet run -c Release --project tools/unity/feed-test -- check          the food lists and the game's rules, on a
+//                                                                          stand-in rig that writes down what it's told
+//   dotnet run -c Release --project tools/unity/feed-test -- alloc          the bytes a frame allocates (holding a food,
+//                                                                          moving it; OPTIMIZATION.md: 0)
+//   dotnet run -c Release --project tools/unity/feed-test -- video <dir> [key] [food,food]   a played session on the compiled rig (Creatures/Js:
+//                                                                          the creature as Unity draws it): <dir>/f-NNNN.svg, a frame
+//                                                                          every 33 ms; tools/unity/feed-test/frames.mjs draws them
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using SquishSquad.Creatures.Js;
+using SquishSquad.Games.Feed;
+using SquishSquad.Ui;
+using SquishSquad.Ui.Screens;
+using SquishSquad.Vector;
+
+static class Program
+{
+    static readonly string Repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../.."));
+    static string Res => Path.Combine(Repo, "unity/Assets/Resources");
+    static int _fail;
+    static void Ok(bool c, string what) { if (!c) { _fail++; Console.WriteLine("FAIL " + what); } }
+
+    static int Main(string[] args)
+    {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture; CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        var opts = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
+        UiFont.ReadJson = n => File.ReadAllText(Path.Combine(Res, "Fonts", n + ".json"));
+        UiFont.ParseJson = j => System.Text.Json.JsonSerializer.Deserialize<UiFontData>(j, opts);
+        FoodLists.ReadDefaults = () => File.ReadAllText(Path.Combine(Res, "Feed/food-lists.json"));
+        string cmd = args.Length > 0 ? args[0] : "check";
+        switch (cmd)
+        {
+            case "check": Check(); break;
+            case "alloc": Alloc(); break;
+            case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3].Split(',') : null));
+            default: Console.WriteLine("check | alloc | video <dir> [key]"); return 2;
+        }
+        Console.WriteLine(_fail == 0 ? "feed: all passed" : $"feed: {_fail} failed");
+        return _fail == 0 ? 0 : 1;
+    }
+
+    static string ReadText(string path) { var f = Path.Combine(Res, path + ".xml"); return File.Exists(f) ? File.ReadAllText(f) : null; }
+
+    // ---- the stand-in rig: what it was told ----
+    sealed class Fake : IFeedRig
+    {
+        public readonly List<string> Played = new List<string>();
+        public string Now = "idle"; public bool GazeOn; public double GX, GY; public int Gazes;
+        public void Play(string m) { Played.Add(m); Now = m; }
+        public void Gaze(bool on, double x, double y) { GazeOn = on; GX = x; GY = y; Gazes++; }
+        public string MoveNow() => Now;
+        public int Marked; public readonly List<int> Marks = new List<int>();
+        public void Mark(int level) { Marked = level; Marks.Add(level); }
+        public string Last => Played.Count > 0 ? Played[^1] : null;
+    }
+
+    static void Check()
+    {
+        // the lists: the design's file, every creature 2 / 4 / 5 / 5 / 4
+        FoodLists.Reset();
+        var json = (IDictionary<string, object>)SquishSquad.Backend.Json.Parse(File.ReadAllText(Path.Combine(Res, "Feed/food-lists.json")));
+        Ok(json.Count == 118, "118 creatures in the design's lists (" + json.Count + ")");
+        foreach (var k in json.Keys)
+        {
+            var c = FoodLists.Clean(json[k]);
+            int[] n = new int[6]; foreach (var lv in c.Values) n[lv]++;
+            if (n[5] != 2 || n[4] != 4 || n[3] != 5 || n[2] != 5 || n[1] != 4) { Ok(false, k + " levels " + string.Join("/", n.Skip(1).Reverse())); break; }
+        }
+        Ok(File.ReadAllText(Path.Combine(Res, "Feed/food-lists.json")) == File.ReadAllText(Path.Combine(Repo, "functions/food-lists.json")), "the app's lists are the server's (node tools/unity/export-feed.mjs)");
+        Ok(FoodLists.Level("mittens", "fish") == 5 && FoodLists.Level("mittens", "lemon") == 1 && FoodLists.Level("mittens", "cookie") == 3, "mittens: fish 5, lemon 1, cookie 3");
+        Ok(FoodLists.Level("dunkie", "donut") == 1 && FoodLists.Level("finn", "fish") == 1, "nobody eats its own kind");
+        Ok(FoodLists.Level("nobody", "fish") == 3 && FoodLists.Level("mittens", "sock") == 3, "unknown: fine");
+        // config/foods over the design's; a mistyped list mended (functions/foods.js clean)
+        FoodLists.Set(new Dictionary<string, object> { ["v"] = 1.0, ["lists"] = new Dictionary<string, object>
+        {
+            ["mittens"] = new Dictionary<string, object> { ["5"] = new List<object> { "Lemon", " pepper " }, ["4"] = new List<object> { "fish", "sock" }, ["1"] = new List<object> { "lemon", "carrot" } },
+            ["nimbo"] = "oops",
+        } });
+        Ok(FoodLists.FromServer, "config/foods read");
+        Ok(FoodLists.Level("mittens", "lemon") == 5 && FoodLists.Level("mittens", "pepper") == 5, "the server's list wins, names matched loosely");
+        Ok(FoodLists.Level("mittens", "fish") == 4 && FoodLists.Level("mittens", "carrot") == 1 && FoodLists.Level("mittens", "cookie") == 3, "listed twice: the first level; missing: fine");
+        Ok(FoodLists.Level("nimbo", "popsicle") == 5, "a broken list: the design's");
+        FoodLists.Set(null); Ok(!FoodLists.FromServer && FoodLists.Level("mittens", "lemon") == 1, "no document: the design's");
+
+        // the game, on the stand-in rig (Mittens: sushi 5, pizza 4, cookie 3, apple 2, carrot 1; all on the first page)
+        double now = 0; var rig = new Fake();
+        var v = new FeedView(832, 384, new[] { "mittens", "mochi" }, "mittens", null, ReadText, () => now) { Rig = rig };
+        var sfx = new List<string>(); v.Sfx = s => sfx.Add(s);
+        var kept = new Dictionary<string, double> { ["mochi"] = 99 }; v.MeterLoad = k => kept.TryGetValue(k, out var m) ? m : (double?)null; v.MeterSave = (k, m) => kept[k] = m;
+        v.Pieces();
+        Ok(v.Meter == FeedView.MeterStart && !v.Pieces().Any(p => p.Id == "feed title"), "the meter in place of the title, at its start");
+        Ok(v.Key == "mittens", "starts with the first creature");
+        Ok(v.BoxS > 200 && v.BoxY > 0 && v.BoxY + v.BoxS <= 384 + 1, "the creature's box on screen: " + v.BoxX + ", " + v.BoxY + ", " + v.BoxS);
+        for (int s = 0; s < FeedView.Slots; s++)
+        {
+            var (x, y) = v.SlotAt(s);
+            Ok(x - 26 > 0 && x + 26 < 832 && y - 26 > 58 && y + 26 < 384 && !v.OverCreature(x, y), "plate " + s + " on screen, off the creature: " + x + ", " + y);
+            for (int t = 0; t < s; t++) { var (x2, y2) = v.SlotAt(t); Ok(Math.Sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2)) >= 56, "plates " + t + " and " + s + " apart"); }
+        }
+        Ok(v.Pieces().Count(p => p.Id.StartsWith("feed food ")) == 20, "all 20 foods on screen at once");
+        var (cx, cy) = (v.BoxX + v.BoxS / 2, v.BoxY + v.BoxS * 0.5);
+        Ok(v.OverCreature(cx, cy), "the creature's middle is over it");
+
+        void Drag(int slot, double tx, double ty)
+        {
+            var (x, y) = v.SlotAt(slot);
+            v.Down((float)x, (float)y); now += 100; v.Pieces();
+            for (int i = 1; i <= 10; i++) { now += 33; v.Move((float)(x + (tx - x) * i / 10), (float)(y + (ty - y) * i / 10)); v.Pieces(); }
+            v.Up((float)tx, (float)ty); v.Pieces();
+        }
+        void Finish(string move) { now += 200; v.Pieces(); rig.Now = move; now += 200; v.Pieces(); rig.Now = "idle"; now += 200; v.Pieces(); }
+
+        // a favourite: can't wait, follows the food, then the meal and the happy dance
+        var (sx8, sy8) = v.SlotAt(8);
+        v.Down((float)sx8, (float)sy8);
+        Ok(v.Held == Array.IndexOf(FoodLists.Foods, "sushi") && rig.Last == "feed_want5" && rig.GazeOn, "sushi picked up: feed_want5, looking at it");
+        Ok(sfx.Contains("pick"), "a pop on picking up");
+        v.Move((float)cx, (float)cy);
+        Ok(Math.Abs(rig.GX - 50) < 1 && Math.Abs(rig.GY - 50) < 1, "the gaze follows the finger on the 0-100 box (" + rig.GX + ", " + rig.GY + ")");
+        v.Up((float)cx, (float)cy);
+        Ok(rig.Last == "eat_sushi" && rig.Marked == 5 && !rig.GazeOn && v.Busy, "given: eat_sushi marked 5 (its joy after), the gaze let go");
+        int before = rig.Played.Count; var (sx3, sy3) = v.SlotAt(3); v.Down((float)sx3, (float)sy3);
+        Ok(v.Held < 0 && rig.Played.Count == before, "no new food while it eats");
+        Finish("eat_sushi");
+        now += 16; v.Pieces(); now += 1000; v.Pieces();   // (the gain on the next frame, then the fill)
+        Ok(v.Meter == FeedView.MeterStart + 22 && kept["mittens"] == v.Meter && v.MeterShown == (int)v.Meter, "a favourite: +22, kept, shown (" + v.Meter + ", shown " + v.MeterShown + ")");
+        Ok(!v.Busy, "the meal over once the rig is back in its idle");
+        // likes it, then let go away from the creature: back to its plate, the rig to idle
+        var (sx5, sy5) = v.SlotAt(5);
+        Drag(5, sx5 + 30, sy5 - 40);
+        Ok(rig.Played.Contains("feed_want4") && rig.Last == "idle" && !v.Busy && v.Held < 0, "pizza: feed_want4, dropped away: idle, home");
+        // fine: eaten
+        Drag(3, cx, cy);
+        Ok(rig.Played.Contains("feed_want3") && rig.Last == "eat_cookie", "cookie: feed_want3, then eat_cookie");
+        Finish("eat_cookie");
+        // not keen / doesn't want it: eaten all the same, marked (the reluctant face, then "meh" / "yuck"), the mark
+        // cleared once the meal is over
+        Drag(0, cx, cy);
+        Ok(rig.Played.Contains("feed_want2") && rig.Last == "eat_apple" && rig.Marked == 2 && v.Busy, "apple: feed_want2, then eat_apple marked 2");
+        Finish("eat_apple");
+        Ok(rig.Marked == 0 && !v.Busy, "the mark cleared after the meal");
+        Drag(2, cx, cy);
+        Ok(rig.Played.Contains("feed_want1") && rig.Last == "eat_carrot" && rig.Marked == 1, "carrot: feed_want1, then eat_carrot marked 1");
+        Ok(!rig.Played.Any(m => m.StartsWith("feed_no")), "nothing turned down");
+        Ok(sfx.Contains("no") && sfx.Contains("love") && sfx.Contains("give") && sfx.Contains("back"), "the sounds: " + string.Join(",", sfx.Distinct()));
+        Finish("eat_carrot");
+        now += 16; v.Pieces(); now += 1000; v.Pieces();
+        Ok(v.Meter == FeedView.MeterStart + 22 + 8 + 3 - 5, "cookie +8, apple +3, carrot -5 (" + v.Meter + ")");
+        Ok(rig.Marks.SequenceEqual(new[] { 5, 0, 3, 0, 2, 0, 1, 0 }), "each meal marked with its level, cleared after: " + string.Join(",", rig.Marks));
+        // a food on the right: strawberry (plate 10); the next creature
+        var (sx0, sy0) = v.SlotAt(10); v.Down((float)sx0, (float)sy0);
+        Ok(v.Held == Array.IndexOf(FoodLists.Foods, "strawberry"), "plate 10: strawberry");
+        v.Up((float)sx0, (float)sy0); now += 400; v.Pieces();
+        float nx = 0; foreach (var p in v.Pieces()) if (p.Id == "feed next") nx = (float)p.Transform.E + 17;
+        v.Down(nx, 34); v.Up(nx, 34);
+        Ok(v.Key == "mochi", "the next creature: mochi");
+        Ok(v.Pieces().Any(p => p.Slot && p.SlotKey == "mochi"), "the slot mounts mochi");
+        Ok(v.Meter == 99, "mochi's own meter (" + v.Meter + ")");
+        // the meter stays within 0..100
+        var (ms, my) = v.SlotAt(Array.IndexOf(FoodLists.Foods, FoodLists.Level("mochi", "icecream") == 5 ? "icecream" : "juice"));
+        v.Down((float)ms, (float)my); v.Up((float)cx, (float)cy); now += 2000; v.Pieces(); now += 1000; v.Pieces();
+        Ok(v.Meter == 100, "full at 100 (" + v.Meter + ")");
+        bool back = false; v.OnBack = () => back = true; v.Down(30, 30); v.Up(30, 30);
+        Ok(back, "the back button");
+        // every piece has something to draw
+        foreach (var p in v.Pieces()) Ok(p.Slot || p.Picture != null || !string.IsNullOrEmpty(p.Svg), "piece " + p.Id + " has a picture");
+    }
+
+    static void Alloc()
+    {
+        double now = 0; var rig = new Fake();
+        var v = new FeedView(832, 384, new[] { "mittens" }, "mittens", null, ReadText, () => now) { Rig = rig };
+        for (int i = 0; i < 50; i++) { now += 16; v.Pieces(); }
+        var (x, y) = v.SlotAt(4);
+        v.Down((float)x, (float)y);
+        for (int i = 0; i < 300; i++) { now += 16; v.Move((float)(x - i * 0.5), (float)(y - i * 0.2)); v.Pieces(); }   // (warm up)
+        long a0 = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) { now += 16; v.Move((float)(x - (i % 300) * 0.5), (float)(y - (i % 300) * 0.2)); v.Pieces(); }
+        long held = GC.GetAllocatedBytesForCurrentThread() - a0;
+        v.Up((float)x, (float)y);
+        for (int i = 0; i < 100; i++) { now += 16; v.Pieces(); }
+        a0 = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) { now += 16; v.Pieces(); }
+        long idle = GC.GetAllocatedBytesForCurrentThread() - a0;
+        Console.WriteLine($"alloc: holding a food {held / 1000.0:0.#} bytes a frame, idle {idle / 1000.0:0.#} bytes a frame");
+        Ok(held == 0 && idle == 0, "no garbage a frame");
+    }
+
+    // ---- the video: the compiled rig, the pieces composed as one SVG a frame ----
+    sealed class Live : IFeedRig
+    {
+        public int Id = -1; public string Key;
+        public void Play(string m) { if (Id >= 0) RigHost.Native("playMove", Id, Key, m); }
+        public void Gaze(bool on, double x, double y) { if (Id >= 0) RigHost.Gaze(Id, on, x, y); }
+        public string MoveNow() => Id < 0 ? "idle" : Rt.ToStr(RigHost.Native("moveNow", Id));
+        public void Mark(int level)
+        {
+            if (Id < 0) return;
+            var e = new Dictionary<string, double>();
+            if (level == 2) { e["feedAfter"] = 2; e["frown"] = 0.3; e["smile"] = -0.45; e["hap"] = -0.35; }
+            if (level == 1) { e["feedAfter"] = 1; e["frown"] = 0.75; e["smile"] = -0.8; e["hap"] = -0.6; e["green"] = 0.12; }
+            if (level >= 3) e["feedAfter"] = level;
+            RigHost.Ext(Id, e);
+        }
+    }
+
+    static int Video(string dir, string key, string[] foods)
+    {
+        Directory.CreateDirectory(dir);
+        foreach (var f in Directory.GetFiles(dir, "f-*.svg")) File.Delete(f);
+        using (var gz = new System.IO.Compression.GZipStream(File.OpenRead(Path.Combine(Res, "Rig/files.bytes")), System.IO.Compression.CompressionMode.Decompress))
+        {
+            var bundle = System.Text.Json.Nodes.JsonNode.Parse(gz).AsObject();
+            if (!RigHost.Boot(p => bundle.TryGetPropertyValue(p, out var v) && v != null ? v.GetValue<string>() : null)) { Console.WriteLine(string.Join("\n", RigHost.BootErrors)); return 2; }
+        }
+        RigHost.Unguard();
+        const float W = 832, H = 384; const double Dt = 33.3;
+        double now = 0; var rig = new Live();
+        var v = new FeedView(W, H, new[] { key }, key, null, ReadText, () => now) { Rig = rig };
+        // the script: steps, each starting once the game is free again (a meal over) and a pause; a step is
+        // a press on a plate, a drag to a point, a sway there, a release
+        double fx = -100, fy = -100; bool fingerOn = false;
+        var plan = new List<(double t, Action a)>();
+        var steps = new Queue<Func<double, double>>();   // (start time -> its end)
+        void Hold(int slot, double tx, double ty, double holdMs, double dragMs = 1100) => steps.Enqueue(t0 =>
+        {
+            var (x, y) = v.SlotAt(slot);
+            plan.Add((t0, () => { fx = x; fy = y; fingerOn = true; v.Down((float)x, (float)y); }));
+            int n = (int)(dragMs / Dt);
+            for (int i = 1; i <= n; i++)
+            {
+                double u = (double)i / n, e = u < 0.5 ? 2 * u * u : 1 - Math.Pow(-2 * u + 2, 2) / 2;
+                double px = x + (tx - x) * e, py = y + (ty - y) * e - Math.Sin(u * Math.PI) * 30;
+                plan.Add((t0 + 250 + i * Dt, () => { fx = px; fy = py; v.Move((float)px, (float)py); }));
+            }
+            int m = (int)(holdMs / Dt);   // (a little sway while it's held there)
+            for (int i = 1; i <= m; i++) { double px = tx + Math.Sin(i * 0.18) * 26, py = ty + Math.Cos(i * 0.13) * 14; plan.Add((t0 + 250 + dragMs + i * Dt, () => { fx = px; fy = py; v.Move((float)px, (float)py); })); }
+            double tu = t0 + 250 + dragMs + holdMs + 60;
+            plan.Add((tu, () => { v.Up((float)fx, (float)fy); fingerOn = false; }));
+            return tu;
+        });
+        double cx = v.BoxX + v.BoxS / 2, cy = v.BoxY + v.BoxS * 0.45;
+        if (foods != null)   // (only these foods, each given in turn)
+            foreach (var f in foods) { int i = Array.IndexOf(FoodLists.Foods, f); if (i >= 0) Hold(i, cx, cy, 1200); }
+        else {
+        Hold(8, cx, cy, 1200);              // sushi: favourite: eaten, then the happy dance
+        Hold(5, cx + 150, cy - 30, 1400);   // pizza: likes it: held, let go away: home
+        Hold(3, cx, cy, 900);               // cookie: fine: eaten
+        Hold(0, cx, cy, 1300);              // apple: not excited: eaten reluctantly, "meh"
+        Hold(2, cx, cy, 1500);              // carrot: doesn't want it: eaten with a grimace, "yuck"
+        Hold(14, cx, cy, 900);              // lollipop (from the right): likes it: eaten
+        }
+        double T = double.MaxValue, stepEnd = 0, freeAt = -1;
+        string grain = "grain1024.png";   // (the rig's fabric grain: frames.mjs makes it next to the frames)
+        string kitchen = new Uri(Path.Combine(Res, "Feed/kitchen.png")).AbsoluteUri;
+        int pi = 0, frame = 0; var moves = new List<string>();
+        for (now = 0; now <= T; now += Dt, frame++)
+        {
+            // the next step once the last is done and the game is free (a pause of 800 ms after it frees up)
+            if (now >= stepEnd && pi >= plan.Count)
+            {
+                if (v.Busy || v.Held >= 0) freeAt = -1;
+                else if (freeAt < 0) freeAt = now;
+                else if (now - freeAt >= (frame < 40 ? 1000 : 800))
+                {
+                    if (steps.Count == 0) { if (T == double.MaxValue) T = now; }
+                    else { stepEnd = steps.Dequeue()(now); plan.Sort((p1, p2) => p1.t.CompareTo(p2.t)); freeAt = -1; }
+                }
+            }
+            if (now > 120000) break;
+            while (pi < plan.Count && plan[pi].t <= now) plan[pi++].a();
+            var pieces = v.Pieces();
+            foreach (var p in pieces) if (p.Slot && rig.Id < 0) { rig.Key = p.SlotKey; rig.Id = RigHost.Mount(p.SlotKey); for (int i = 0; i < 20; i++) RigHost.Frame(16); rig.Play("idle"); }
+            RigHost.Frame(Dt);
+            var svg = Compose(pieces, W, H, rig.Id >= 0 ? RigHost.Svg(rig.Id) : null, kitchen, grain, fingerOn ? (fx, fy) : ((double, double)?)null);
+            moves.Add(rig.Id >= 0 ? rig.MoveNow() : "-");
+            File.WriteAllText(Path.Combine(dir, $"f-{frame:0000}.svg"), svg);
+        }
+        File.WriteAllLines(Path.Combine(dir, "moves.txt"), moves);   // (the rig's move at each frame)
+        Console.WriteLine($"video: {frame} frames ({T / 1000:0.0} s) -> {dir}");
+        return 0;
+    }
+
+    static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+    static string Compose(List<ScreenPiece> pieces, float w, float h, string creature, string kitchen, string grain, (double x, double y)? finger)
+    {
+        var sb = new System.Text.StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" style=\"background:#a8b896\">");
+        int n = 0;
+        foreach (var p in pieces)
+        {
+            if (p.Opacity <= 0) continue;
+            var m = p.Transform;
+            if (p.Slot)
+            {
+                if (creature == null) continue;
+                int a0 = creature.IndexOf('>') + 1, b0 = creature.LastIndexOf("</svg>", StringComparison.Ordinal);
+                var head = creature.Substring(0, a0);
+                var vbm = System.Text.RegularExpressions.Regex.Match(head, "viewBox=\"([^\"]+)\"");
+                string vb = vbm.Success ? vbm.Groups[1].Value : "0 0 100 100";
+                var inner = creature.Substring(a0, b0 - a0).Replace("href=\"grain\"", "href=\"" + grain + "\"");
+                sb.Append($"<svg x=\"{F(m.E)}\" y=\"{F(m.F)}\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg>");
+                continue;
+            }
+            string svg = p.Picture != null
+                ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{kitchen}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>"
+                : p.Svg;
+            if (string.IsNullOrEmpty(svg)) continue;
+            var pre = "q" + (n++) + "-";
+            int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal);
+            var body = svg.Substring(a, b - a).Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
+            sb.Append($"<g transform=\"matrix({F(m.A)} {F(m.B)} {F(m.C)} {F(m.D)} {F(m.E)} {F(m.F)})\"");
+            if (p.Opacity < 1) sb.Append($" opacity=\"{F(p.Opacity)}\"");
+            sb.Append('>').Append(body).Append("</g>");
+        }
+        // (the video only: where the finger is)
+        if (finger is (double fx, double fy)) sb.Append($"<circle cx=\"{F(fx)}\" cy=\"{F(fy)}\" r=\"15\" fill=\"rgba(255,255,255,0.35)\" stroke=\"rgba(60,40,30,0.55)\" stroke-width=\"2\"/>");
+        sb.Append("</svg>");
+        return sb.ToString();
+    }
+}

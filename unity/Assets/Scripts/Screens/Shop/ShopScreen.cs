@@ -2,7 +2,9 @@
 // pills (tab "gems"), Characters' "Find it in chests" (tab "chests") open it:
 //   var s = ShopScreen.Create(parent, profile, fb, uid, "daily"); s.OnExit = ...;
 // Its moves are the `squad` Cloud Function's (ShopWrites); a chest opens over it (ChestOpening: the treasure vault and
-// the smash) and its COLLECT shows the app's toast. The profile feed brings each move's result in.
+// the smash) and its COLLECT shows the app's toast. It comes up behind its loading screen (MakeCover: the storefront,
+// its chests popping in as the Shop is drawn) and leaves behind it too (MakeExitCover: the chests shrink away, the sign
+// flips to CLOSED). The profile feed brings each move's result in.
 // Real money: OnBuyProduct is the hook (a PRODUCTS key: 'removeAds', 'gems450',
 // 'offer:starter' → the grant { granted: 'bundle' | 'pass' | 'gems', chests, gems, offer }, or null; it may throw: its message is shown);
 // the menu sets it to Backend/Billing (Google Play). PriceOf gives the store's price labels (default: the set prices, economy.js).
@@ -53,6 +55,17 @@ namespace SquishSquad.Screens
             };
             return _stack;
         }
+
+        // (2026-11-30, the user) the Shop comes up behind its storefront loading screen: the chests pop onto the shelves
+        // as the Shop's pictures are drawn (Ui/Screens/LoadingScreens.cs ShopLoading)
+        protected override SquishSquad.Ui.Screens.ILoadingCover MakeCover(float w, float h) => new SquishSquad.Ui.Screens.ShopLoading(w, h, Tip);
+        // (one tip for both ways: the way out's first tip is the way in's, its picture already drawn)
+        int _tip = -1;
+        int Tip => _tip >= 0 ? _tip : (_tip = UnityEngine.Random.Range(0, SquishSquad.Ui.Screens.LoadingTips.Shop.Length));
+        // ... and leaves behind it: the chests shrink away, OPEN flips to CLOSED, it fades onto the menu (the way in's
+        // pieces kept for it, so nothing is drawn again)
+        protected override SquishSquad.Ui.Screens.IExitCover MakeExitCover(float w, float h) => new SquishSquad.Ui.Screens.ShopLoading(w, h, Tip, leaving: true);
+        protected override bool MakeExitCoverKept => true;
 
         /// <summary>The player's squishy (squad/lobby.js selectedId): its picture key, for the vault's coin.</summary>
         public static string BuddyKey(IDictionary<string, object> p)

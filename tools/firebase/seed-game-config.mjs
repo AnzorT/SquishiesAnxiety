@@ -1,4 +1,4 @@
-// Puts the design prototype's creatures, animations and house items into Firestore, where the admin controls them
+// Puts the design prototype's creatures, animations, house items and food lists into Firestore, where the admin controls them
 // (see functions/gameConfig.js for what each field does), and writes config/game, the doc the app reads.
 //
 //   node webgame/tools/dump-config.mjs     (only after a new prototype zip: refreshes webgame/data/game-config.json)
@@ -6,7 +6,7 @@
 //
 // Safe to run again: it adds new creatures, animations and items, refreshes the design values (designCost, designLv,
 // designRarity, designGait, names) and keeps everything the admin changed (cost, lv, enabled, rarity, gait, switches).
-// --reset puts every creature and item back to the design's values (all animations on, design prices).
+// --reset puts every creature and item back to the design's values (all animations on, design prices, design food lists).
 // --dry prints what it would write.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -23,6 +23,7 @@ const PROJECT_ID = 'squishy-app-61445';
 // firebase-admin is already installed for the Cloud Functions (cd functions && npm install)
 const require = createRequire(path.join(ROOT, 'functions', 'package.json'));
 const { rebuildGameConfig, compileGameConfig } = require(path.join(ROOT, 'functions', 'gameConfig.js'));
+const FOODS = require(path.join(ROOT, 'functions', 'foods.js'));
 
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'webgame/data/game-config.json'), 'utf8'));
 const RARITY = ['common', 'rare', 'epic', 'legendary', 'rainbow'];
@@ -39,6 +40,9 @@ function creatureDoc(c, old) {
     gait: keep('gait', c.gait), designGait: c.gait, gaits: data.gaits.join(' / '),
     animations,
     animationTitles: c.titles || {},
+    // the feeding game's food list (functions/foods.js): the admin's, else the design's
+    foods: RESET || !old || !FOODS.clean(old.foods) ? FOODS.DEFAULTS[c.key] || null : old.foods,
+    foodLevels: FOODS.LEVEL_NAMES,
     seededFrom: data.prototype,
   };
 }
@@ -61,6 +65,8 @@ async function main() {
     console.log('example creature:', JSON.stringify(creatureDoc(data.creatures[1], null)).slice(0, 400), '...');
     console.log('example item:', JSON.stringify(itemDoc(data.items[0], null)));
     console.log('config/game with nothing changed:', JSON.stringify(live));
+    const foods = FOODS.compileFoods(data.creatures.map(c => creatureDoc(c, null)));
+    console.log(`config/foods: ${Object.keys(foods.lists).length} lists, e.g. mittens:`, JSON.stringify(foods.lists.mittens));
     return;
   }
   const { initializeApp, applicationDefault } = require('firebase-admin/app');

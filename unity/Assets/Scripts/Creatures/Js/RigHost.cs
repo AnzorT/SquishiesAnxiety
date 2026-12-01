@@ -141,6 +141,15 @@ namespace SquishSquad.Creatures.Js
             return new[] { Rt.ToNum(b.At(0)), Rt.ToNum(b.At(1)), Rt.ToNum(b.At(2)), Rt.ToNum(b.At(3)) };
         });
 
+        /// <summary>The point a creature looks at (the kitchen feeding game's held food, Games/Feed): native-host.js
+        /// pointer, a pointermove at x, y on its 0-100 box (the rig's gaze layer: eyes first, the head after, in a move
+        /// with look on), or a pointerleave (on false: it looks about on its own again). Called each frame while a food
+        /// is held, so it makes no garbage: one cached call, its arguments in fields.</summary>
+        public static void Gaze(int id, bool on, double x, double y) { _gzId = id; _gzOn = on; _gzX = x; _gzY = y; RigThread.Run(GazeCall); }
+        static int _gzId; static bool _gzOn; static double _gzX, _gzY;
+        static readonly V GzMove = "pointermove", GzLeave = "pointerleave";
+        static readonly Action GazeCall = () => Rt.Invoke(Rt.G("__native"), "pointer", _gzId, _gzOn ? GzMove : GzLeave, _gzX, _gzY);
+
         /// <summary>Calls one of native-host.js's helpers (__native.name(args)).</summary>
         public static V Native(string name, params V[] args) => RigThread.Run(() => Rt.InvokeSpread(Rt.G("__native"), name, new JsArray(args).V));
     }

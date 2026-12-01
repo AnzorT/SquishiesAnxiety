@@ -108,14 +108,17 @@ namespace SquishSquad.App
         void Update()
         {
             // the splash moves on once sign-in is known and, signed in, the profile is here (App.js: and the catalog)
+            if (_splash != null) _splash.Progress(_authChecked, _user != null, _profileLoaded);
             if (_splash != null && AppStage.SplashReady(_authChecked, _user, _profileLoaded)) _splash.SetReady();
             var stage = StageNow();
             if (stage != _stage) Go(stage);
-            if (_leaving.Count > 0 && _menu != null && _menu.Ready)
+            if (_menuComing && _menu != null && _menu.Ready)
             {
+                _menuComing = false;
                 foreach (var g in _leaving) if (g != null) Destroy(g);
                 _leaving.Clear();
                 _cam.enabled = false;
+                if (_splashHeld != null) { var held = _splashHeld; _splashHeld = null; LeaveSplash(held, true); }
             }
             if (_menu != null && (_profileDirty || _menuFresh))
             {
@@ -126,6 +129,7 @@ namespace SquishSquad.App
 
         bool _menuFresh;
         readonly List<GameObject> _leaving = new List<GameObject>();
+        bool _menuComing;   // (made behind what's up: its camera comes when it's Ready)
 
         void Go(string stage)
         {
@@ -136,12 +140,15 @@ namespace SquishSquad.App
             foreach (var g in _leaving) if (g != null) Destroy(g);
             _leaving.Clear();
             bool keep = stage == "menu" && _menu == null && PerfLab.StagedOpen;
-            void Go(Component c) { if (c == null) return; if (keep) _leaving.Add(c.gameObject); else Destroy(c.gameObject); }
-            if (was == "splash" && _splash != null) { Go(_splash); _splash = null; }
-            if (_auth != null) { Go(_auth); _auth = null; }
-            if (_verify != null) { Go(_verify); _verify = null; }
+            void Take(Component c) { if (c == null) return; if (keep) _leaving.Add(c.gameObject); else Destroy(c.gameObject); }
+            // the start-up screen fades away over the next screen (the user, 2026-11-30: the game itself under it)
+            SplashView leaving = _splashHeld; _splashHeld = null;
+            if (was == "splash" && _splash != null) { leaving = _splash; _splash = null; }
+            if (_auth != null) { Take(_auth); _auth = null; }
+            if (_verify != null) { Take(_verify); _verify = null; }
             if (stage != "menu" && _menu != null) { MenuScreen.SignOutRequested -= SignOut; Destroy(_menu.gameObject); _menu = null; }
-            _cam.enabled = stage != "menu" || _leaving.Count > 0;
+            _cam.enabled = stage != "menu" || _splashOver || keep;
+            _menuComing = keep;
             switch (stage)
             {
                 case "auth":
@@ -160,14 +167,48 @@ namespace SquishSquad.App
                     if (_fb != null && _user != null) _ = LevelsConfig.Load(_fb);   // the XP curve (config/levels)
                     if (_fb != null && _user != null) _ = Menu.Weather.Load(_fb);   // today's weather (config/weather)
                     if (_fb != null && _user != null) _ = Screens.RosterConfig.Load(_fb);   // which groups are out (config/roster)
+                    if (_fb != null && _user != null) _ = SquishSquad.Games.Feed.FoodLists.Load(_fb);   // the feeding game's food lists (config/foods)
                     break;
             }
+            // (the menu is made behind it over some frames: it fades once the menu is up, Update)
+            if (leaving != null) { if (keep) _splashHeld = leaving; else LeaveSplash(leaving, stage == "menu"); }
+        }
+        SplashView _splashHeld;
+        // (the next screen is up: the start-up screen fades away over it; over the menu, on its layer)
+        void LeaveSplash(SplashView leaving, bool overMenu)
+        {
+            if (overMenu) SplashOverMenu(true);
+            leaving.Leave(overMenu, () => { if (overMenu) SplashOverMenu(false); });
         }
 
         // back to the app: the reminders' "last opened" (2026-11-29)
         void OnApplicationPause(bool paused)
         {
             if (!paused) Reminders.Resumed();
+        }
+
+        // Over the menu (its own camera), the fading start-up screen is drawn by this camera alone, on its layer, after
+        // the menu's and without clearing it; after it, this camera is as it was.
+        bool _splashOver;
+        void SplashOverMenu(bool on)
+        {
+            _splashOver = on;
+            int bit = 1 << SplashView.Layer;
+            if (on)
+            {
+                _cam.enabled = true;
+                _cam.clearFlags = CameraClearFlags.Depth;
+                _cam.cullingMask = bit;
+                _cam.depth = 50;
+                foreach (var c in Camera.allCameras) if (c != _cam) c.cullingMask &= ~bit;
+            }
+            else
+            {
+                _cam.clearFlags = CameraClearFlags.SolidColor;
+                _cam.cullingMask = ~0;
+                _cam.depth = 0;
+                _cam.enabled = _stage != "menu";
+            }
         }
 
         // App.js handleLogout -> logout()

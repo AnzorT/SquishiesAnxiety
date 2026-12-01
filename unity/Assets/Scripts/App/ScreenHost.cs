@@ -33,34 +33,107 @@ namespace SquishSquad.App
         /// <summary>Its pieces are drawn as they're set, whatever stage the screen is in (PieceStage: a cover's own).</summary>
         public bool NeverStaged;
 
+        /// <summary>Pieces drawn (their pictures made) but kept switched off: a screen being drawn under an opaque loading
+        /// screen, so the GPU doesn't draw what can't be seen (2026-11-30, the Shop's).</summary>
+        public bool Hold;
+
         // the ids shown by the last Show (2026-11-29: kept, not a new set every Show, every frame on most screens)
         // (A piece whose id stops coming is hidden, not freed: the hosts are kept across uses, the games' loading
         // beat's and stand-in's, and one freed would be drawn again as it comes back, a hitch where there was none.)
         readonly HashSet<string> _used = new HashSet<string>();
 
-        public void Show(List<ScreenPiece> list)
+        // ---- pictures shown as they are (ScreenPiece.Picture): Resources textures, loaded once and kept here until
+        // ForgetPictures lets them go (the start-up screen's frames, freed when it ends)
+        static readonly Dictionary<string, Texture2D> Pictures = new Dictionary<string, Texture2D>();
+        readonly Dictionary<string, Texture> _shownPic = new Dictionary<string, Texture>();
+
+        static Texture2D PictureOf(string path)
+        {
+            if (Pictures.TryGetValue(path, out var t)) return t;
+            t = Resources.Load<Texture2D>(path);
+            if (t != null) Pictures[path] = t;
+            return t;
+        }
+
+        /// <summary>Loads pictures in the background (ScreenPiece.Picture's), ahead of their use.</summary>
+        public static void PreloadPictures(IEnumerable<string> paths)
+        {
+            foreach (var path in paths)
+            {
+                if (Pictures.ContainsKey(path)) continue;
+                var p = path;
+                var req = Resources.LoadAsync<Texture2D>(p);
+                req.completed += _ => { if (req.asset is Texture2D t && !Pictures.ContainsKey(p)) Pictures[p] = t; };
+            }
+        }
+
+        /// <summary>Lets go of the pictures whose paths start with `prefix` (their part is over).</summary>
+        public static void ForgetPictures(string prefix)
+        {
+            var gone = new List<string>();
+            foreach (var kv in Pictures) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) { Resources.UnloadAsset(kv.Value); gone.Add(kv.Key); }
+            foreach (var k in gone) Pictures.Remove(k);
+        }
+
+        public void Show(List<ScreenPiece> list) => ShowSome(list, double.MaxValue);
+
+        readonly System.Diagnostics.Stopwatch _drawClock = new System.Diagnostics.Stopwatch();
+
+        /// <summary>Show, drawing new or changed pictures for at most `budgetMs` this call (at least one): the rest wait
+        /// for the next call (one not drawn yet stays hidden, one being redrawn keeps its old picture). Returns how many
+        /// of the list's pieces are drawn as the list has them, and how many there are: a loading screen's progress
+        /// while a screen is first drawn behind it (2026-11-30, the Shop's).</summary>
+        public (int ready, int total) ShowSome(List<ScreenPiece> list, double budgetMs)
         {
             var used = _used;
             used.Clear();
+            int ready = 0;
+            bool timed = budgetMs < double.MaxValue, drew = false;
+            if (timed) _drawClock.Restart();
             for (int i = 0; i < list.Count; i++)
             {
                 var p = list[i];
                 int order = BaseOrder + 1 + i * 2;
-                if (p.Slot && p.Live != null) { PlaceLive(p, order); used.Add(p.Id); continue; }
-                if (p.Slot) { PlaceCreature(p, order); used.Add(p.Id); continue; }
-                if (!_pieces.TryGetValue(p.Id, out var piece)) { _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order); piece.NeverStaged = NeverStaged; }
+                if (p.Slot && p.Live != null) { PlaceLive(p, order); used.Add(p.Id); ready++; continue; }
+                if (p.Slot) { PlaceCreature(p, order); used.Add(p.Id); ready++; continue; }
+                _pieces.TryGetValue(p.Id, out var piece);
+                if (p.Picture != null)
+                {
+                    // a picture shown as it is: its texture set when it changes (a frame of an animation), nothing drawn
+                    if (piece == null) { _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order); piece.NeverStaged = NeverStaged; }
+                    var tex = PictureOf(p.Picture);
+                    if (!_shownPic.TryGetValue(p.Id, out var was) || was != tex) { piece.SetPicture(tex, p.W, p.H); _shownPic[p.Id] = tex; }
+                    piece.Order = order;
+                    piece.Transform = p.Transform;
+                    piece.Opacity = p.Opacity;
+                    piece.Visible = !Hold && tex != null;
+                    piece.Apply();
+                    used.Add(p.Id);
+                    ready++;
+                    continue;
+                }
+                if (timed && drew && (piece == null || piece.Needs(p.Svg, p.W, p.H)) && _drawClock.Elapsed.TotalMilliseconds > budgetMs)
+                {
+                    if (piece != null) used.Add(p.Id);   // (being redrawn: the old picture stays up meanwhile)
+                    continue;
+                }
+                if (timed && (piece == null || piece.Needs(p.Svg, p.W, p.H))) drew = true;
+                ready++;
+                if (piece == null) { _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order); piece.NeverStaged = NeverStaged; }
                 piece.Order = order;
+                piece.KeepOnDevice = p.Keep;
                 piece.SetSvg(p.Svg, p.W, p.H, p.Margin);
                 piece.Transform = p.Transform;
                 piece.Opacity = p.Opacity;
-                piece.Visible = true;
+                piece.Visible = !Hold;
                 if (p.Clip != null) piece.ClipDp(p.Clip[0], p.Clip[1], p.Clip[2], p.Clip[3], p.Clip[4]); else piece.ClipRadius = -1;
                 piece.Apply();
                 used.Add(p.Id);
             }
             foreach (var kv in _pieces) if (!used.Contains(kv.Key)) kv.Value.Visible = false;
-            if (_creature != null) _creature.gameObject.SetActive(used.Contains("mittens"));
+            if (_creature != null) _creature.gameObject.SetActive(_slotId != null && used.Contains(_slotId));
             foreach (var kv in _live) if (!used.Contains(kv.Key)) kv.Value.Hide();
+            return (ready, list.Count);
         }
 
         // a live creature slot (the chest unlock's hero): its rig made once per creature, synced every frame
@@ -75,24 +148,54 @@ namespace SquishSquad.App
         // the creature in its box (dp -> page px), made again if its box changes
         void PlaceCreature(ScreenPiece p, int order)
         {
+            _slotId = p.Id;   // (the feeding game's slot isn't called "mittens": its creature was never shown, 2026-12-01)
             if (_creatureFailed) return;
             float k = UiPiece.PxPerDp;
             var box = new Rect((float)p.Transform.E * k, (float)p.Transform.F * k, p.W * k, p.H * k);
-            if (_creature != null && (Mathf.Abs(box.x - _creatureBox.x) > 0.5f || Mathf.Abs(box.y - _creatureBox.y) > 0.5f || Mathf.Abs(box.width - _creatureBox.width) > 0.5f))
+            string key = p.SlotKey ?? "mittens";
+            if (LaterCreature && Application.isPlaying && PerfLab.StagedOpen && (_creature == null || key != _creatureKey))
+            {
+                // (2026-12-01: mounted on the rig's thread while the frames go on, the one before shown till it's there: it was
+                //  100-200 ms of the A15's frame as a screen opened, or a creature was picked)
+                if (_coming == key) return;
+                _coming = key;
+                NativeRig.CreateLater(key, r =>
+                {
+                    if (_root == null || _coming != key) { r?.Dispose(); return; }
+                    _coming = null;
+                    if (r == null) { _creatureFailed = true; return; }
+                    if (_creature != null) UnityEngine.Object.Destroy(_creature.gameObject);
+                    Mount(r, key, box, order);
+                });
+                return;
+            }
+            if (_creature != null && (Mathf.Abs(box.x - _creatureBox.x) > 0.5f || Mathf.Abs(box.y - _creatureBox.y) > 0.5f || Mathf.Abs(box.width - _creatureBox.width) > 0.5f || key != _creatureKey))
             {
                 if (Application.isPlaying) UnityEngine.Object.Destroy(_creature.gameObject); else UnityEngine.Object.DestroyImmediate(_creature.gameObject);
-                _creature = null;
+                _creature = null; CreatureRig = null;
             }
-            if (_creature != null) return;
-            var rig = Rigs.For("mittens");
+            if (_creature != null) { if (_creature.Order != order) _creature.Order = order; return; }
+            var rig = Rigs.For(key);
             if (rig == null) { _creatureFailed = true; return; }
+            Mount(rig, key, box, order);
+        }
+        void Mount(IRigFrames rig, string key, Rect box, int order)
+        {
             _creature = CreatureView.Create(_root, rig, box, order);
             _creature.Failed = _ => { _creatureFailed = true; if (_creature != null) _creature.gameObject.SetActive(false); };
-            _creatureBox = box;
+            _creatureBox = box; _creatureKey = key; CreatureRig = rig;
         }
+        /// <summary>The slot's creature is mounted off the main thread (a moment later).</summary>
+        public bool LaterCreature;
+        /// <summary>It's there (or can't be).</summary>
+        public bool CreatureReady => _coming == null && (_creature != null || _creatureFailed);
+        string _coming, _slotId;
 
-        /// <summary>The live creature in the "mittens" slot (null until shown, or when it couldn't be made).</summary>
+        /// <summary>The live creature in the slot (null until shown, or when it couldn't be made).</summary>
         public CreatureView Creature => _creature;
+        /// <summary>Its frames (a NativeRig when the rig runs: Play, Gaze...), null without one.</summary>
+        public IRigFrames CreatureRig { get; private set; }
+        string _creatureKey;
 
         public void Dispose()
         {

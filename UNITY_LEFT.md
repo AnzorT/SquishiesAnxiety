@@ -26,6 +26,112 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## The kitchen feeding game: plays on the phone (2026-12-01, branch `round-3-with-develop`)
+
+The kitchen's FEED SQUAD button (where the backyard's Yard Games button sits; `House/View/HouseScreen` OpenFeed) opens
+`Games/Feed`: one of the squad in the middle of an eye-level kitchen made of the catalog's own pieces
+(`tools/unity/house/kitchen-front.mjs`: the house's 3D drawing code with the camera at 0 degrees, every piece facing
+front; the user's design), all of the rig's 20 foods round it on plates (two curved columns of five a side), arrows by
+the title to switch creature. Pick a food up and the creature reacts by the food's level in its list (5 can't wait .. 1
+doesn't want it: the rig's new `feed_want5..1`, `tools/unity/rig/feed-moves.js`), its eyes and head following the food
+(the rig's own gaze layer: `NativeRig.Gaze`, a pointer on its box); let go over it and it eats it, whatever the level
+(the user: "even the food they don't like, we need to make them eat it"): the rig's `eat_<food>`, marked with the level
+(`FeedScreen.Mark`: ext's feedAfter; 1-2 with a reluctant face on top), and every meal ends smoothly by it (the user: "should
+be smooth"; a hook at the meal's `done` hands over between two rig ticks, blended from the pose drawn): `feed_joy` (5),
+`feed_content` (4, 3), `feed_meh` (2), `feed_yuck` (1); a hot pepper's "fire fire" / a lemon's shiver only for those who
+don't like it (then `feed_settle`), those who do turn red and beam (`feed_hot`) / pucker once and smile (`feed_tart`).
+`tools/unity/feed-test video` writes the move at each frame (moves.txt) to check the handovers. A meter in place of the title (the user, later the same day): each meal moves it by the food's level (`FeedView.Gain`: +22, +14, +8, +3, -5), the bar filling over 0.7 s with the gain floating under it; kept per creature on the device (PlayerPrefs `feed.meter.<key>`, 25 to start), 0..100. The disliked endings and the reluctant face leave the eyes open (their whites back after the grimace: the user).
+- The lists (the user, 2026-11-30: 2 favourites, then 4 / 5 / 5 / 4; nobody eats its own kind) are the admin's in the
+  Firebase console: `gameCreatures/{key}.foods` (seeded by `tools/firebase/seed-game-config.mjs`, keeping edits),
+  folded into `config/foods` by the existing `rebuildGameConfig` (`functions/foods.js`, its test `foods.test.js`), read
+  once at sign-in (`Games/Feed/FoodLists`), the design's lists shipped as the fallback (`Resources/Feed/food-lists.json`).
+- The pictures: `node tools/unity/export-feed.mjs` (the kitchen, the 20 foods as the rig draws them, the lists).
+- The rig: `feed-moves.js` is compiled with the rig (`jsc.mjs`, `bundle.mjs`; `node tools/unity/rig-test/run.mjs <keys>
+  --scn feed`: markup for markup with the JS). jsc needs the web build: the design zips came back from git history
+  (9498f61b^) for it, kept out of git (`.git/info/exclude`).
+- Checked off Unity: `tools/unity/feed-test` (`check`: the lists and every level's moves; `alloc`: 0 bytes a frame
+  holding a food and idle; `video <dir>` + `frames.mjs`: a session played on the compiled rig).
+- [ ] **To do by hand (the user, 2026-11-30): deploy the functions and seed the food lists.** The cloud sessions have no
+  Google login or service-account key, so this is done from a computer logged in to Firebase (project
+  `squishy-app-61445`, `.firebaserc`), from the repo root on `develop`:
+  1. `git checkout develop && git pull`
+  2. `cd functions && npm install && cd ..`
+  3. `firebase deploy --only functions` — it sends everything in `functions/` on develop: `foods.js` and the
+     `rebuildGameConfig` that now also writes `config/foods`, and the push reminders (`pushReminders`) if they weren't
+     deployed yet. (`cd functions && node foods.test.js` first: the lists' rules, no Firebase needed.)
+  4. `gcloud auth application-default login` (or `GOOGLE_APPLICATION_CREDENTIALS=<service-account key.json>` on the
+     next two commands)
+  5. `node tools/firebase/seed-game-config.mjs --dry` — what it would write (`config/foods: 118 lists, e.g. mittens: ...`)
+  6. `node tools/firebase/seed-game-config.mjs` — puts each creature's `foods` on `gameCreatures/{key}` (keeping any
+     edited already; `--reset` puts the design's back) and writes `config/game` and `config/foods` at once.
+  After that the lists are edited in the Firebase console (`gameCreatures/{key}.foods`: "5" .. "1", the food names);
+  `config/foods` follows within a minute (the scheduled `rebuildGameConfig`), and the app reads it at the next sign-in.
+  Until then the app uses the lists it ships (`Resources/Feed/food-lists.json`). Doing it from a cloud session instead
+  needs the service-account key's JSON in the environment's settings as a variable (`FIREBASE_SERVICE_ACCOUNT`, read in
+  a new session; anyone using that environment can read it).
+- **On the phone (2026-12-01, APK 54, `tours/h-feed.txt`):** opens with a worst frame of 67 ms, 59–60 fps while feeding, p95 16.8,
+  worst 33. First run in Unity, and fixed: its kitchen came in as a cubemap and didn't show (so did the start-up screen's 280
+  frames, +64 MB in the APK: `ProjectSetup` sets `textureShape` for both now); its creature was never shown (`ScreenHost`
+  only showed the slot called "mittens"); Back left MY HOUSE too (the same press reached the room); the back orb's shadow was
+  cut to a square; the house map's Kitchen tap opened another room (`HouseMapView.RoomAt`: the labels, then the outlines'
+  shapes). It's made behind the kitchen (`FeedScreen.Up`: its pictures a few a frame, its creature mounted off the main
+  thread), and a creature picked with the arrows is too (the one before stays till it's there).
+- [ ] **To see:** the other foods and creatures in play, the arrows, the sounds.
+
+## The start-up loading screen: in the app (2026-11-30, branch `startup-loading-screen`)
+
+Instead of the brown launch screen (`App/SplashView` -> `Ui/Screens/LoadingScreens.cs` LaunchLoading): the user's
+picture's background, the game intro's plush SQUISH SQUAD dropping in, and ten squishies (facing front) popping in with
+a jump drawn frame by frame (28 of the rig's own frames, one every 48 ms: crouch, take-off, hands and face up, fall,
+squashed landing, rebound; `tools/unity/loading-test` sit.mjs POPJUMP=1 LIFT=4 + frames.py), each frame a texture shown
+as it is (`ScreenPiece.Picture`: nothing drawn), loaded in the background as the app starts and freed when it ends
+(~30 MB at ASTC 6x6; 34 MB of PNGs in the repo). Squishy k pops in at k x 10 % of the loading (at least 170 ms after the one before). The loading's progress
+grows with the time (2.2 s for all of it) but stops at 20 % until sign-in is known and at 90 % until the profile is here.
+Once all ten have landed and the app is ready it holds 300 ms, the next screen goes up under it (the menu with its
+intro, or log in) and it fades away over it (600 ms; the user: as the Shop's, not through black). Over the menu, which
+has its own camera, AppFlow's camera draws it alone on layer 5 ("UI", unused otherwise) after the menu's, without
+clearing (`AppFlow.SplashOverMenu`); over log in, the same camera draws both, it on top (sorting order 30000). Sounds:
+each squishy pops in with `fs_pop`, its pitch moving gradually (1.0 to 1.18, more towards the end); no landing sound.
+Android 12+'s own launch screen is black (`Editor/LaunchTheme`, the user): the screen fades in from black (300 ms) and out
+to it.
+- Optimized (2026-11-30): 0 bytes of garbage a frame (`loading-test alloc`); the background (the biggest drawing: the
+  glow, ~1900 dots, the rays) kept on the device after the first launch (`UiPiece.KeepOnDevice` -> `App/BakedCache`); the
+  letters drawn 300 ms ahead of their drop, the frames loaded in the background, nothing drawn when a frame changes.
+- The jump starts as each squishy pops up (the rig's crouch left out); the eyes are open again once it stands.
+- [ ] **On the phone:** the start-up now lasts at least ~4.3 s (the squishies one at a time, the fade), even when the
+  app is ready at once (the brown screen ended as soon as it was). The first frame draws the background (~2000 dots,
+  the rays, the glow) and the first letters; measure it on the A15 (`lab.sh`).
+
+## The Shop's loading screen: in the app (2026-11-30, branch `shop-loading-screen`)
+
+Opening the Shop (any way: SHOP, the coin / gem pills, Characters' "Find it in chests") now shows the storefront
+(`Ui/Screens/LoadingScreens.cs` ShopLoading) while the Shop's pictures are drawn behind it, about 8 ms of drawing a
+frame (`ScreenViewHost.MakeCover`, `ScreenHost.ShowSome`). Progress = the Shop's pieces drawn / all of them; chest k
+of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it holds 250 ms and fades away over
+600 ms, eased.
+- **Leaving the Shop** (back orb, Android's back): the storefront fades in over the Shop (250 ms) with every chest on
+  its shelf, the Shop closes under it, the chests shrink away one by one (the last in, the first out), the OPEN sign flips
+  to CLOSED, and it fades onto the menu (`ShopLoading(leaving: true)`, `ScreenViewHost.MakeExitCover`, played on by
+  `App/CoverRunner` after the Shop is gone; the menu takes no touches meanwhile). ~2.4 s in all, set times (nothing to
+  load on the way out). The way in's pieces are kept hidden for it (~10 MB while in the Shop), so nothing is drawn again.
+- **Sounds** (2026-11-30): each chest popping in plays `fs_pop` (Squish Sort's deal pop) a little higher each time
+  (rate 0.9 to 1.5); each shrinking away plays `popClose`, a little lower each time (1.3 to 0.75). Preloaded when the
+  cover is made; Settings' "Sound effects" switch turns them off. Listen on the phone: one voice each, so a pop restarts
+  the one before when they come closer than its length (fs_pop 90 ms, popClose 125 ms).
+- **The sign** (2026-11-30): CLOSED on the way in until the last chest has landed (the Shop drawn), then flipped to
+  OPEN; on the way out OPEN flipped to CLOSED. The flip: lifted a little, turned over (narrowing to its edge with a tilt,
+  the other side widening out of it, a `swoosh`), set down, then a swing on its nail that dies away
+  (`ShopLoading.SignPieces`). The way in is ~0.6 s longer for it.
+- The covers' sorting order is 24000 (it was 100000: past a sortingOrder's 16 bits, every piece of the cover was put at
+  32767, in no order among themselves).
+- Checked against `OPTIMIZATION.md` (2026-11-30): no garbage a frame (`loading-test alloc`: 0 bytes), the Shop's
+  pieces switched off under the cover until drawn, the windows' shine as two window-sized pieces (not a whole-screen
+  one), the chests drawn ahead two a frame (a pop never draws). Not done: the storefront kept on the device
+  (`BakedCache`): only if the A15 shows its first frame is slow.
+- [ ] **Measure on the A15** (`OPTIMIZATION.md`): the Shop's opening with and without it (`PerfLab covers=0` opens it
+  the old way, everything in the first frame). How long the storefront shows depends on how long the Shop takes to draw.
+- The start-up loading screen (LaunchLoading) is designed but not in the app yet.
+
 ## Push reminders and the app icon: Unity only (2026-11-29, branch `unity-notifications`)
 
 **The reminders** (the React Native app has none). At most one at a time and two a day (the 7 pm one can always go):
@@ -71,8 +177,8 @@ The goal: every screen, room and game at 60 fps on the Galaxy A15, no 2 s window
 frame over 33 ms in use, none over 100 ms on opening. **Close, not met; paused by the user** ("this actually looks good").
 
 **Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
-`unity-a15-performance-round-3`, on top of round 2 (548ca074, pushed, not merged). **Nothing of round 3 is committed, and
-`develop` has none of it.** Before removing the worktree, take out its junctions with `rmdir` (`node_modules`,
+`unity-a15-performance-round-3`, on top of round 2 (548ca074, pushed, not merged). **Committed there as 88282d1c, and merged
+with `develop` (8bdbcca4) on `round-3-with-develop`, APK 54; neither is pushed.** Before removing the worktree, take out its junctions with `rmdir` (`node_modules`,
 `webgame/test/out/unity-webgame`, `webgame/test/out/unity-house`): they point into the main tree.
 The rules and switches that go with it are in the worktree's `OPTIMIZATION.md`.
 
@@ -128,8 +234,7 @@ the same), the SVG parser against the old one (352 files the same), the rig agai
 (not `--all`), Squishdoku's `flow` and `blitzflow` tests (before the bones changed).
 
 **For the user to know:** live creatures have no anti-aliasing on this GPU (it has no 2x MSAA; 4x would cost GPU time). The house
-map's taps on Kitchen and Movie Room open the Living Room and the Bathroom (older than this: the label boxes in
-`HouseMapView`). The yard page's poster creatures aren't posed as the app poses them (older too). In a tour, name the
+map's taps opened other rooms (Kitchen the Living Room): fixed in the merge. The yard page's poster creatures aren't posed as the app poses them (older too). In a tour, name the
 phone when an emulator is attached too (`SERIAL=RF8Y80NPS1B`), and after midnight spin the daily wheel first: it covers
 the menu and the taps miss. Samsung's software-update prompt can open over the game and switch the screen to 90 Hz.
 

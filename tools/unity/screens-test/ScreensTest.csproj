@@ -18,6 +18,8 @@
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/**/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/CardArt.cs" />
+    <!-- (the loading screens, Ui/Screens/LoadingScreens.cs, letter with it) -->
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/RoyalLettering.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sort/PlayerXp.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sort/JsMath.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />

@@ -1,0 +1,5 @@
+bin/
+obj/
+out/
+cut-*.png
+grain1024.png

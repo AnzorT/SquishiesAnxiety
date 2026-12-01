@@ -45,6 +45,10 @@ namespace SquishSquad.Ui
         /// <summary>Its texture has mipmaps (set before the first SetSvg): for a piece scaled well below the size it's
         /// drawn at (the intro's ring waves).</summary>
         public bool Mipmapped;
+        /// <summary>A big picture drawn from the same markup every time (the start-up screen's background, 2026-11-30): kept
+        /// on the device as its pixels (App/BakedCache, OPTIMIZATION.md), so it's drawn only the first time after an
+        /// install or an update.</summary>
+        public bool KeepOnDevice;
         /// <summary>(2026-11-28) Draw only the box the markup's content covers, when that's well under the whole piece: its
         /// texture that box's size (the shared Bucket sizes), its quad there. For a picture redrawn every frame that's mostly
         /// empty (a yard game's moving parts over the whole stage: a whole-stage 4x target a frame on the A15).</summary>
@@ -205,6 +209,9 @@ namespace SquishSquad.Ui
         }
         PieceStage Staging(string markup) => PieceStage.Any && !NeverStaged && markup != null ? PieceStage.Of(this) : null;
         string _laterMarkup;
+        /// <summary>Whether SetSvg with these would draw (its markup or size changed, or nothing drawn yet): a loading
+        /// screen counts what's left to draw by it (ScreenHost.ShowSome, 2026-11-30).</summary>
+        public bool Needs(string markup, float w, float h) => !(markup == _markup && w == _w && h == _h && _rt != null);
 
         /// <summary>Draws `markup` (an SVG w x h dp) into the piece's texture; nothing happens if it's unchanged.</summary>
         public void SetSvg(string markup, float w, float h, float margin = 6)
@@ -409,13 +416,27 @@ namespace SquishSquad.Ui
             _markup = markup; _w = w; _h = h; _margin = margin; _straight = false; CropCut = false; _tiles = null;
             int pw = Px(w, margin, PxPerDp), ph = Px(h, margin, PxPerDp);
             bool crop = Crop && !Mipmapped && markup != null && SquishSquad.App.PerfLab.Crop;
+            string keepKey = null;
+            if (KeepOnDevice && !crop && !Mipmapped && markup != null)
+            {
+                keepKey = SquishSquad.App.BakedCache.Key(markup, pw, ph, "piece|" + margin);
+                var kept = SquishSquad.App.BakedCache.Load(keepKey, pw, ph, name);
+                if (kept != null)
+                {
+                    if (_rt != null) { _rt.Release(); Kill(_rt); }
+                    _rt = kept; _direct = false; _tex = _rt; _lastDraw = Time.frameCount;
+                    Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
+                    if (perf != 0) SquishSquad.App.PerfLog.Add("picture kept", perf, name, markup.Length);
+                    return;
+                }
+            }
             // (2026-11-30) a picture drawn again frame after frame (a yard game's changing run, a moving bar) is drawn straight
             // into a multisampled target in tile memory, once it has been drawn a few times in a row: the ordinary way draws
             // into a scratch target, resolves it and copies it into the picture's own, two more passes over its area.
             int frameNow = Time.frameCount;
             _runDraws = frameNow - _lastDraw <= 3 ? _runDraws + 1 : 0;
             _lastDraw = frameNow;
-            bool direct = _runDraws >= 4 && !Mipmapped && markup != null;
+            bool direct = _runDraws >= 4 && !Mipmapped && markup != null && keepKey == null;
             if (!crop && !direct && (_rt == null || _rt.width != pw || _rt.height != ph || _direct))
             {
                 if (_rt != null) { _rt.Release(); Kill(_rt); }
@@ -467,6 +488,7 @@ namespace SquishSquad.Ui
             Target(pw, ph, direct);
             if (_direct) renderer.Render(scene, _rt); else renderer.RenderBaked(scene, _rt);
             _tex = _rt;
+            if (keepKey != null) SquishSquad.App.BakedCache.Save(keepKey, _rt);
             if (crop) _tiles = Tiles(scene.Root.Children, 0, 0, pw, ph);
             Quad(-margin, -margin, w + 2 * margin, h + 2 * margin);
             if (perf != 0) SquishSquad.App.PerfLog.Add("picture redraw", perf, name, markup?.Length ?? 0);

@@ -61,6 +61,8 @@ export function scriptList(test) {
     ['app/rig-look.js', path.join(WORK, 'app/rig-look.js')],
     ['result-states.js', null],   // tools/rig/result.html addStates (below)
     ['native-host.js', path.join(HERE, 'native-host.js')],
+    // the kitchen feeding game's moves (Unity's own: the reactions to a held food, the refusals; Games/Feed)
+    ['feed-moves.js', path.join(HERE, 'feed-moves.js')],
     // the yard games (Games/Yard/YardJs.cs): the bridge first (it hands the saved bests over before yard-games.js
     // reads them), then the page's scripts in the menu page's order (Main Menu.dc.html: yard-games.js, yg-intros.js,
     // the games)

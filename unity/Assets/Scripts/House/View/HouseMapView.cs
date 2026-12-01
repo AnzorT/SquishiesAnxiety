@@ -83,9 +83,27 @@ namespace SquishSquad.House.View
             var b = R("back"); if (b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]) return "back";
             if (_sim.MapGo != null) return null;
             double s = Sc(now), mx = _ox + (fx - _ox) / s, my = _oy + (fy - _oy) / s;
-            foreach (var t in _tiles) if (mx >= t.x0 && mx <= t.x1 && my >= t.y0 && my <= t.y1) return "room:" + t.rk;
+            var rk = RoomAt(mx, my);
+            return rk != null ? "room:" + rk : null;
+        }
+        // the room at a point of the map, as the page's own taps: the labels lie over the rooms' outlines (the last one of each
+        // on top), and an outline is its shape. (2026-12-01: an outline was the box round all the numbers of its path, H and V
+        // read as x, y pairs, and the first room's box won over the others' labels: Kitchen opened the Living Room.)
+        string RoomAt(double x, double y)
+        {
+            for (int i = _tiles.Count - 1; i >= 0; i--) { var t = _tiles[i]; if (x >= t.x0 && x <= t.x1 && y >= t.y0 && y <= t.y1) return t.rk; }
+            for (int i = _sils.Count - 1; i >= 0; i--) if (Inside(_sils[i].shape, x, y)) return _sils[i].rk;
             return null;
         }
+        static bool Inside(Polyline shape, double x, double y)
+        {
+            bool inside = false;
+            foreach (var c in shape.Contours)
+                for (int i = 0, j = c.Count - 1; i < c.Count; j = i++)
+                    if ((c[i].Y > y) != (c[j].Y > y) && x < (c[j].X - c[i].X) * (y - c[i].Y) / (c[j].Y - c[i].Y) + c[i].X) inside = !inside;
+            return inside;
+        }
+        readonly List<(string rk, Polyline shape)> _sils = new List<(string rk, Polyline shape)>();
         /// <summary>A press began at a frame point (the map's taps, or the room's map button): what it's on is held.</summary>
         public void PressDown(double fx, double fy, double now) => _downId = Held = HitId(fx, fy, now);
         /// <summary>The finger moved: held only while it's still on what the press began on.</summary>
@@ -239,7 +257,7 @@ namespace SquishSquad.House.View
         // each room's label: translate(-50%, -50%) scale(sc) at (lx, ly), under the map's zoom
         void Labels(Affine zoom, float op)
         {
-            _tiles.Clear();
+            _tiles.Clear(); _sils.Clear();
             var tiles = _vals.Arr("mapTiles"); if (tiles == null) return;
             // (2026-11-29) each label's layout (its texts measured, its key, its silhouette's box) kept for the map's values:
             // a tile's values are the same object until the values change, and the label is drawn again only then
@@ -255,12 +273,12 @@ namespace SquishSquad.House.View
                 double lx = m.Num("lx"), ly = m.Num("ly"), sc = m.Num("sc", 1), ps = Held == L.HeldId ? 0.92 : 1;   // (held: 92 % about the label's centre)
                 p.Transform = Frame * zoom * Affine.Translate(lx, ly) * Affine.ScaleBy(sc * ps, sc * ps) * Affine.Translate(-cw / 2, -Hl / 2 + canvasTop);
                 p.Opacity = op;
-                // where a tap picks this room: its label, and its silhouette's box
+                // where a tap picks this room: its label, and its outline
                 _tiles.Add((rk, lx - cw / 2 * sc, ly + (-Hl / 2 + canvasTop) * sc, lx + cw / 2 * sc, ly + (-Hl / 2 + canvasTop + ch) * sc));
-                if (L.Sil) _tiles.Add((rk, L.X0, L.Y0, L.X1, L.Y1));
+                if (L.Sil != null) _sils.Add((rk, L.Sil));
             }
         }
-        sealed class LabAt { public string Key, HeldId; public float Cw, Ch; public double Hl, Top, X0, Y0, X1, Y1; public bool Sil; }
+        sealed class LabAt { public string Key, HeldId; public float Cw, Ch; public double Hl, Top; public Polyline Sil; }
         readonly Dictionary<JObj, LabAt> _labs = new Dictionary<JObj, LabAt>(); JObj _labsFor;
         readonly List<string> _labIds = new List<string>();
 
@@ -314,9 +332,13 @@ namespace SquishSquad.House.View
                 if (more) { u.Box((float)fx, (float)fy, (float)moreW, 24, new BoxStyle { Background = "#fff6e2", Radius = 12, Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 1.5f) } }); u.Text(m.Str("moreN"), (float)(fx + (moreW - UiSvg.BoxWidth(m.Str("moreN"), moS)) / 2), (float)(fy + (24 - UiSvg.LineBox(moS)) / 2), moS); }
                 return (u.Markup, cw, ch);
             }, O + 5);
-            var nums = Regex.Matches(m.Str("sil") ?? "", "-?[\\d.]+"); double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-            for (int k = 0; k + 1 < nums.Count; k += 2) { double a = double.Parse(nums[k].Value, CultureInfo.InvariantCulture), b = double.Parse(nums[k + 1].Value, CultureInfo.InvariantCulture); x0 = Math.Min(x0, a); y0 = Math.Min(y0, b); x1 = Math.Max(x1, a); y1 = Math.Max(y1, b); }
-            return new LabAt { Key = key, HeldId = "room:" + rk, Cw = cw, Ch = ch, Hl = Hl, Top = canvasTop, Sil = x0 < x1, X0 = x0, Y0 = y0, X1 = x1, Y1 = y1 };
+            Polyline sil = null;
+            if (!string.IsNullOrEmpty(m.Str("sil")))
+            {
+                var node = new SvgNode { Tag = "path" }; node.Attrs.Add(new KeyValuePair<string, string>("d", m.Str("sil")));
+                sil = Geometry.Flatten(node, Affine.Identity, 0.5, out _);
+            }
+            return new LabAt { Key = key, HeldId = "room:" + rk, Cw = cw, Ch = ch, Hl = Hl, Top = canvasTop, Sil = sil };
         }
 
 
@@ -327,7 +349,8 @@ namespace SquishSquad.House.View
             if (_sim.MapGo != null || !_up) return;
             // the map's point under the tap (its zoom undone)
             double s = Sc(now), mx = _ox + (fx - _ox) / s, my = _oy + (fy - _oy) / s;
-            foreach (var t in _tiles) if (mx >= t.x0 && mx <= t.x1 && my >= t.y0 && my <= t.y1) { _sim.MapPick(t.rk, now); return; }
+            var rk = RoomAt(mx, my);
+            if (rk != null) _sim.MapPick(rk, now);
         }
 
         public void Destroy() { foreach (var p in _p.Values) if (p != null) Object.Destroy(p.gameObject); _p.Clear(); }

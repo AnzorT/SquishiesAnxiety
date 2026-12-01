@@ -1,6 +1,6 @@
 // Android 12+'s own launch screen (the system draws it before the app's first frame: the app icon on a plain colour, and
 // no app can turn it off) made invisible (2026-11-29, the user's request): no icon, and the game's launch colour
-// (App/SplashView LaunchBg #2a1608), so it reads as the start of the game's own splash.
+// (App/SplashView LaunchBg: black since 2026-11-30, the user; the loading screen fades in from it and out to it).
 //
 // The colours live in the activity's theme, which Unity writes into the Gradle project it generates. Apply() is run on
 // that project by AndroidLaunchScreen (IPostGenerateGradleAndroidProject): for every theme the manifests name, its
@@ -16,7 +16,7 @@ namespace SquishSquad.EditorTools
 {
     public static class LaunchTheme
     {
-        public const string Background = "#2a1608";   // SplashView.LaunchBg
+        public const string Background = "#000000";   // SplashView.LaunchBg (black: the user, 2026-11-30)
         public const string FileName = "squish_launch.xml";
 
         static readonly XNamespace Android = "http://schemas.android.com/apk/res/android";

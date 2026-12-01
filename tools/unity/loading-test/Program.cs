@@ -12,8 +12,10 @@
 //   dotnet run -c Release --project tools/unity/loading-test -- screens <dir>
 //       the start-up and Shop loading screens (Ui/Screens/LoadingScreens.cs) at a few moments, on the A15's screen
 //       (2340 x 1080) and a 4:3 tablet's: <dir>/launch-*.png, shop-*.png
-//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|shop> <dir> [ms] [fps]
+//   dotnet run -c Release --project tools/unity/loading-test -- video <launch|launch-progress|shop|shop-progress|shop-leave> <dir> [ms] [fps]
 //       one of them frame by frame at half the A15's size (1170 x 540): <dir>/frame-NNNN.png, for a video
+//   dotnet run -c Release --project tools/unity/loading-test -- alloc
+//       the Shop's loading screen's garbage a frame, after its first frames (should be 0)
 //   dotnet run -c Release --project tools/unity/loading-test -- bones <dir>
 //       the stand-in a game opens under (Games/Shared/ScreenBones.cs on Kit.PageBg / WoodBg, as Menu/MenuScreen.cs shows
 //       it) against the app's ScreenBones.js (<dir>/bones-hub-page.png, bones-hub-wood.png); also writes the two
@@ -44,6 +46,38 @@ static class Program
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "bones") return BonesShots(args[1]);
         if (mode == "screens") return LoadingScreenShots(args[1]);
+        if (mode == "svg") { int sw = int.Parse(args[3]), sh = int.Parse(args[4]); Png.Write(args[2], sw, sh, Draw(File.ReadAllText(args[1]), sw, sh)); return 0; }
+        if (mode == "launch-stills")
+        {
+            // the start-up screen at given moments (ms), on the A15's screen
+            Directory.CreateDirectory(args[1]);
+            const int pw = 2340, ph = 1080;
+            float lh = 384, lw = lh * pw / ph;
+            var l = new LaunchLoading(lw, lh, 0);
+            foreach (var a in args.Skip(2)) { double t = double.Parse(a); Png.Write(Path.Combine(args[1], $"launch-{t:0000}.png"), pw, ph, Draw(Pieces.Compose(l.Pieces(t), lw, lh), pw, ph)); }
+            return 0;
+        }
+        if (mode == "alloc")
+        {
+            // the Shop's loading screen's garbage a frame (OPTIMIZATION.md: nothing new each frame), after its warm-up
+            var shop = new ShopLoading(832, 384, 0);
+            for (int f = 0; f < 1200; f++) { shop.Progress(Math.Min(1, f / 40.0), f * 16.7); shop.Pieces(f * 16.7); }   // (20 s: every tip made once)
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 1200; f < 1500; f++) { shop.Progress(1, f * 16.7); shop.Pieces(f * 16.7); }
+            Console.WriteLine($"shop loading: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
+            // ... and leaving it (its first 20 s: every tip and the CLOSED sign made; then 300 frames)
+            var leave = new ShopLoading(832, 384, 0, leaving: true);
+            for (int f = 0; f < 1200; f++) leave.Pieces(f * 16.7);
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 1200; f < 1500; f++) { leave.Pieces(f * 16.7); leave.Covered(f * 16.7); ((IExitCover)leave).Over(f * 16.7); }
+            Console.WriteLine($"shop leaving: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
+            var start = new LaunchLoading(832, 384, 0);
+            for (int f = 0; f < 1200; f++) { start.Progress(Math.Min(1, f / 60.0), f * 16.7); start.Pieces(f * 16.7); }
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 1200; f < 1500; f++) { start.Progress(1, f * 16.7); start.Pieces(f * 16.7); }
+            Console.WriteLine($"start-up: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
+            return 0;
+        }
         if (mode == "video") return LoadingScreenFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3]) : 7000, args.Length > 4 ? int.Parse(args[4]) : 25);
         if (mode == "frames") return Frames(args[1], args.Length > 2 ? int.Parse(args[2]) : 30, args.Length > 3 ? args[3] : "mittens");
         return Shots(args.Length > 1 ? args[1] : "loading-shots");
@@ -104,18 +138,59 @@ static class Program
     static int LoadingScreenFrames(string which, string dir, double ms, int fps)
     {
         Directory.CreateDirectory(dir);
+        File.Delete(Path.Combine(dir, "progress.txt"));
         const int pw = 1170, ph = 540;
         float h = 384, w = h * pw / ph;
-        var launch = new LaunchLoading(w, h, 0);
-        var shop = new ShopLoading(w, h, 0);
+        var launch = new LaunchLoading(w, h, 0) { FadeInPieces = which != "launch-progress" };
+        double shown = 0;
+        bool under = false;
+        // (the sounds the screens play, for the video's soundtrack: sounds.txt, each one's time, name, rate)
+        var sounds = new List<string>();
+        double now = 0;
+        SquishSquad.Audio.Snd.PlayFn = (name, delay, rate) => sounds.Add($"{now + delay:0} {name} {(rate ?? 1):0.000}");
+        // (its fade is the video maker's: the picture drawn whole, then laid over the Shop at progress.txt's 4th column)
+        var shop = new ShopLoading(w, h, 0, leaving: which == "shop-leave") { FadeInPieces = which != "shop-progress" && which != "shop-leave" };
+        // shop-progress: as over the Shop (ScreenViewHost): told how much of the Shop is drawn, a made-up load of 46
+        // pictures drawn unevenly over ~1.8 s; the video ends once the cover has faded out
+        var rnd = new Random(7);
+        var doneAt = new List<double>();
+        for (double at = 120; doneAt.Count < 46; at += 10 + rnd.NextDouble() * 60) doneAt.Add(at);
         int n = (int)(ms / 1000 * fps);
         for (int i = 0; i < n; i++)
         {
             double t = i * 1000.0 / fps;
-            var pieces = which == "shop" ? shop.Pieces(t) : launch.Pieces(t);
+            now = t;
+            if (which == "launch-progress")
+            {
+                // as App/SplashView drives it: sign-in known at 300 ms, the profile here at 1800 ms (made-up, typical)
+                double cap = t < 300 ? 0.2 : t < 1800 ? 0.9 : 1;   // (t: the frame's time)
+                shown = Math.Max(shown, Math.Min(cap, t / 2200));
+                if (cap >= 1) shown = 1;
+                launch.Progress(shown, t);
+                // (as App/SplashView: ready to go, the next screen goes up under it and it fades away over it 80 ms on)
+                if (launch.ReadyToGo(t)) { launch.LeaveAt(t + 80); under = true; }
+                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {shown:0.000} {launch.In(t)} {launch.Shown(t):0.000} {(under ? 1 : 0)}\n");
+                if (launch.Over(t)) { n = i; break; }
+            }
+            if (which == "shop-leave")
+            {
+                // (leaving: progress.txt's columns: frame, the cover's opacity, whether the Shop is still under it)
+                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {shop.LeaveShown(t):0.000} {(shop.Covered(t) ? 0 : 1)}\n");
+                if (((IExitCover)shop).Over(t)) { n = i; break; }
+            }
+            if (which == "shop-progress")
+            {
+                double done = doneAt.Count(a => a <= t) / (double)doneAt.Count;
+                shop.Progress(done, t);
+                File.AppendAllText(Path.Combine(dir, "progress.txt"), $"{i} {done:0.000} {shop.ChestsIn(t)} {shop.Shown(t):0.000}\n");
+                if (shop.Over(t)) { n = i; break; }
+            }
+            var pieces = which.StartsWith("launch") ? launch.Pieces(t) : shop.Pieces(t);
             Png.Write(Path.Combine(dir, $"frame-{i:0000}.png"), pw, ph, Draw(Pieces.Compose(pieces, w, h), pw, ph));
         }
-        Console.WriteLine($"{which}: {n} frames");
+        File.WriteAllLines(Path.Combine(dir, "sounds.txt"), sounds);
+        SquishSquad.Audio.Snd.PlayFn = null;
+        Console.WriteLine($"{which}: {n} frames" + (which == "shop-progress" ? $" (the load ends at {doneAt[^1]:0} ms)" : ""));
         return 0;
     }
 

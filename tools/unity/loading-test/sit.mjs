@@ -13,7 +13,17 @@ const files = JSON.parse(zlib.gunzipSync(fs.readFileSync(REPO + '/unity/Assets/R
 const ctx = vm.createContext({ __realSetTimeout: setTimeout, console: { log() {}, warn() {}, error() {} }, Promise, Uint8ClampedArray, Float32Array, Float64Array, Int32Array, Uint32Array, Uint8Array, Map, Set, WeakMap, JSON, Symbol, Proxy });
 const run = (code, name) => vm.runInContext(code, ctx, { filename: name });
 const errors = [];
-for (const [name, code] of scripts) {
+// (POPJUMP=1 (LIFT=4 for the start-up screen: its jump is the screen's own): a move of the loading screen's own added to the rig's STATES before it runs, for posing only: the
+// start-up screen's pop-in jump, arms right up and the face tilted up, then a squashy landing; the game's rig is untouched)
+const POPJUMP = `popjump: { dur: 1300, k: {
+  sq: [[0, 0], [140, 0.22, 'io'], [260, -0.24, 'o'], [520, -0.06, 'io'], [700, -0.12, 'i'], [760, 0.34, 'o'], [920, -0.1, 'io'], [1080, 0.05, 'io'], [1250, 0, 'io']],
+  lift: [[0, 0], [240, 0], [470, ${process.env.LIFT || 26}, 'o'], [740, 0, 'i']],
+  ...AR([[0, 0], [140, -14, 'io'], [330, ${process.env.ARMS || 100}, 'o'], [600, ${process.env.ARMS || 100}], [780, -6, 'o'], [1000, 0, 'io']]),
+  ...ER([[0, 0], [140, -6, 'io'], [330, 14, 'o'], [650, 6, 'io'], [780, 14, 'o'], [1000, 0, 'io']]),
+  pitch: [[0, 0], [140, -0.1, 'io'], [360, ${process.env.PITCH || 0.28}, 'o'], [620, ${(process.env.PITCH || 0.28) * 0.8}], [780, -0.15, 'io'], [1050, 0, 'io']],
+  hap: [[0, 0], [160, 1, 'io'], [720, 1], [1020, 0, 'io']] } },`;   // (hap: the happy squint, gone by the end: open eyes once stood, the user 2026-11-30)
+for (const [name, code0] of scripts) {
+  const code = process.env.POPJUMP && name === 'rive-rig.js' ? code0.replace('const STATES = {', 'const STATES = { ' + POPJUMP) : code0;
   try { run(code, name); } catch (e) { errors.push(name + ': ' + e.message); }
   if (name === 'live-host.js') { ctx.__rf = (p) => (p in files ? files[p] : null); run('__live.install(__rf)', 'install'); }
 }
