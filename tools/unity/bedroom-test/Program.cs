@@ -41,6 +41,8 @@ static partial class Program
                 return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bedroom")));
             case "button": return ButtonShots(args[1], args[2]);
             case "needs": return RigThread.Run(() => NeedShots(args[1], args[2]));
+            case "bathmoves": return RigThread.Run(() => BathMoves(args[1]));
+            case "bathmock": return RigThread.Run(() => BathMock(args[1]));
             default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | button <room.png> <dir>"); return 2;
         }
     }
