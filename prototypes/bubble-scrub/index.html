@@ -6963,9 +6963,30 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     let bb = null; try { bb = c.headEl && c.headEl.getBBox(); } catch (e) { /* not drawn yet */ }
     return bb && bb.width > 1 ? { x: bb.x, y: bb.y, w: bb.width, h: bb.height } : null;
   }
-  // a stage point to (u, v) on the head's box, and back
-  const loc = (c, x, y) => { const k = c.s / 100, b = c.hb; return [((x - c.ox) / k - b.x) / b.w, ((y - c.oy) / k - b.y) / b.h]; };
-  const glob = (c, u, v) => { const k = c.s / 100, b = c.hb; return [c.ox + (b.x + u * b.w) * k, c.oy + (b.y + v * b.h) * k]; };
+  // what things on the squishy ride on, each frame, as drawn (the user: the dirt didn't follow the body in the
+  // animation; in a splash the face slides across the head as it turns): 'face' from its two eyes (where they are, the
+  // way they tilt, how far apart; up and down by the head's height), 'earL' / 'earR' each ear's own shape (a floppy one
+  // swinging); each { o, ax, ay } in the rig's 0-100 units, ax and ay square to each other
+  function framesOf(c) {
+    const svg = c.el.querySelector('svg'), fr = Object.assign({}, c.fr), hb = c.hb; if (!svg) return fr;
+    if (!c.eyeEls || c.eyeEls.length < 2 || !c.eyeEls.every(e => e.isConnected)) c.eyeEls = [...svg.querySelectorAll('[fill^="url(#ey"]')];
+    if (c.eyeEls.length >= 2) {
+      const P = c.eyeEls.map(e => { const b = e.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; }).sort((a, b) => a[0] - b[0]), A = P[0], B = P[P.length - 1];
+      const ax = [B[0] - A[0], B[1] - A[1]], n = Math.hypot(ax[0], ax[1]) || 1, H = hb ? hb.h : 50;
+      if (n > 2) fr.face = { o: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], ax, ay: [-ax[1] / n * H, ax[0] / n * H] };
+    }
+    if (!fr.face && hb) fr.face = { o: [hb.x + hb.w / 2, hb.y + hb.h / 2], ax: [hb.w * 0.35, 0], ay: [0, hb.h] };
+    for (const side of ['L', 'R']) {
+      let el = c['ear' + side + 'El']; if (!el || !el.isConnected) el = c['ear' + side + 'El'] = svg.querySelector(`[id^=pgear${side}]`);
+      let b = null; try { b = el && el.getBBox(); } catch (e) { /* none */ }
+      if (b && b.width > 0.5) fr['ear' + side] = { o: [b.x + b.width / 2, b.y + b.height / 2], ax: [b.width, 0], ay: [0, b.height] };
+    }
+    return fr;
+  }
+  // a point in the rig's units to (u, v) on one of those, and a stage point; and back to the stage
+  const locB = (c, key, bx, by) => { const F = c.fr[key] || c.fr.face, x = bx - F.o[0], y = by - F.o[1]; return [(x * F.ax[0] + y * F.ax[1]) / (F.ax[0] * F.ax[0] + F.ax[1] * F.ax[1]), (x * F.ay[0] + y * F.ay[1]) / (F.ay[0] * F.ay[0] + F.ay[1] * F.ay[1])]; };
+  const loc = (c, key, x, y) => { const k = c.s / 100; return locB(c, key, (x - c.ox) / k, (y - c.oy) / k); };
+  const glob = (c, key, u, v) => { const F = c.fr[key] || c.fr.face, k = c.s / 100; return [c.ox + (F.o[0] + u * F.ax[0] + v * F.ay[0]) * k, c.oy + (F.o[1] + u * F.ax[1] + v * F.ay[1]) * k]; };
   // its body: the rig's biggest group (named once, named again if the rig ever rebuilds it)
   function bodyOf(c) {
     if (c.body && c.body.isConnected) return c.body;
@@ -7239,7 +7260,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     for (let i = GEL.length - 1; i >= 0; i--) {
       const q = GEL[i]; q.t += dt;
       if (!q.landed) { const u = clamp(q.t / q.fall, 0, 1); q.y = lerp(q.y0, q.y1, u * u); if (u >= 1) { q.landed = true; q.lt = T; } }
-      else if (q.c && q.c === sc && sc.hb) { if (q.u == null) [q.u, q.v] = loc(sc, q.x, q.y1); const [x, y] = glob(sc, q.u, q.v); q.slide = q.drip * ease(clamp((T - q.lt) / 1.8, 0, 1)); q.x = x; q.y = y + q.slide; }
+      else if (q.c && q.c === sc && sc.fr && sc.fr.face) { if (q.u == null) [q.u, q.v] = loc(sc, 'face', q.x, q.y1); const [x, y] = glob(sc, 'face', q.u, q.v); q.slide = q.drip * ease(clamp((T - q.lt) / 1.8, 0, 1)); q.x = x; q.y = y + q.slide; }
       let op = 1; if (q.gone) { const u = (T - q.gone) / 0.3; if (u >= 1) { q.el.remove(); GEL.splice(i, 1); continue; } op = 1 - u; }
       const spread = q.landed ? 0.75 + 0.25 * ease(clamp((T - q.lt) / 0.2, 0, 1)) + 0.12 * Math.max(0, 1 - (T - q.lt) / 0.25) : 1, k = (0.45 + 0.55 * q.hp / 100) * spread, sy = q.landed ? k * (1 - 0.12 * Math.min(1, q.slide / 10)) : 1.35;
       q.el.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`); if (op < 1) q.el.setAttribute('opacity', op.toFixed(2));
@@ -7501,12 +7522,17 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       if (c.mud.childNodes.length) { const [hx, hy] = pt(c, 'nose', FB.nose); c.mud.childNodes.forEach((m, i) => m.setAttribute('transform', `translate(${(hx + (i - 1) * c.s * 0.16).toFixed(1)} ${(hy - (i % 2) * c.s * 0.12).toFixed(1)})`)); }
     }
     // the spots, stuck to the squishy's own nose and ears, masked by its body
-    const sc = cur || demoC; if (sc) sc.hb = headOf(sc) || sc.hb;
+    const sc = cur || demoC; if (sc) { sc.hb = headOf(sc) || sc.hb; sc.fr = framesOf(sc); }
     { const bd = sc && bodyOf(sc); if (bd) { maskUse.setAttribute('href', '#' + bd.id); maskUse.setAttribute('transform', `translate(${sc.ox.toFixed(1)} ${sc.oy.toFixed(1)}) scale(${(sc.s / 100).toFixed(4)})`); spotG.setAttribute('mask', 'url(#bsMask)'); } else spotG.removeAttribute('mask'); }
     if (sc && sc.spots) for (const s of sc.spots) {
-      if (!s.el || !sc.hb) continue;
-      if (s.u == null) { const W = sc.rig && sc.rig._I && sc.rig._I.W, P = W && W[s.anchor] && isFinite(W[s.anchor][0]) ? W[s.anchor] : FB[s.anchor]; const bx = P[0] + s.dx, by = P[1] + (s.rel ? s.dy * (sc.D || 40) : s.dy); s.u = (bx - sc.hb.x) / sc.hb.w; s.v = (by - sc.hb.y) / sc.hb.h; }
-      [s.x, s.y] = glob(sc, s.u, s.v);
+      if (!s.el || !sc.fr || !sc.fr.face) continue;
+      if (s.u == null) {
+        // where it goes, once: earwax in the middle of the ear as drawn (a little low), the rest from the rig's rest points
+        s.fk = s.kind === 'ear' && sc.fr[s.anchor] ? s.anchor : 'face';
+        if (s.fk !== 'face') { s.u = 0; s.v = 0.12; }
+        else { const W = sc.rig && sc.rig._I && sc.rig._I.W, P = W && W[s.anchor] && isFinite(W[s.anchor][0]) ? W[s.anchor] : FB[s.anchor]; [s.u, s.v] = locB(sc, 'face', P[0] + s.dx, P[1] + (s.rel ? s.dy * (sc.D || 40) : s.dy)); }
+      }
+      [s.x, s.y] = glob(sc, s.fk, s.u, s.v);
       const a = s.hp / 100;
       s.el.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`);
       s.d.setAttribute('opacity', a.toFixed(2)); s.d.setAttribute('transform', `scale(${(0.7 + 0.3 * a).toFixed(2)})`);
@@ -7516,7 +7542,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     // the suds: they swell in, and fade when rinsed
     for (let i = foam.length - 1; i >= 0; i--) {
       const f = foam[i]; let sc2 = Math.min(1, (T - f.born) * 6 + 0.2), op = 1;
-      if (f.c && f.c === sc && sc.hb) { if (f.u == null) [f.u, f.v] = loc(sc, f.x, f.y); [f.x, f.y] = glob(sc, f.u, f.v); }   // (riding on the head)
+      if (f.c && f.c === sc && sc.fr && sc.fr.face) { if (f.u == null) [f.u, f.v] = loc(sc, 'face', f.x, f.y); [f.x, f.y] = glob(sc, 'face', f.u, f.v); }   // (riding on the face)
       if (mode !== 'play') sc2 = 1;
       if (f.gone) { const u = (T - f.gone) / 0.35; if (u >= 1) { f.el.remove(); foam.splice(i, 1); continue; } op = 1 - u; sc2 *= 1 - 0.4 * u; }
       f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${(f.y + (f.gone ? (T - f.gone) * 40 : 0)).toFixed(1)}) scale(${sc2.toFixed(2)})`); if (op < 1) f.el.setAttribute('opacity', op.toFixed(2));
@@ -7530,7 +7556,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   const boot = () => { if (!window.RiveRig || !window.RiveRig.REST) { setTimeout(boot, 30); return; } setTier(tier); home(); requestAnimationFrame(frame); };
   boot();
   window.__bs = {
-    begin, home, intro, pick, setTier, get cur() { return cur; }, get L() { return L; }, get foam() { return foam; },
+    begin, home, intro, pick, setTier, get cur() { return cur; }, get creatures() { return CR; }, get L() { return L; }, get foam() { return foam; },
     get state() { return { mode, hearts, score, cleaned, mistakes, rinseNeed, temp, tool, tier, meter: cur ? meterOf(cur) : null, queue: queue.slice(), away: away.slice(), tip: tip && tip.k, hint: hintTool(), meters: Object.assign({}, METER) }; },
     set: (x, y, d) => { if (d && !down) { touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T; } px = x; py = y; down = d; over = true; },
     meters: m => { Object.assign(METER, m); saveMeters(); picks = null; }, tips: () => { SEEN = {}; saveSeen(); },

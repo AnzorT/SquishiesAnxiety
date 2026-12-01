@@ -95,8 +95,9 @@ shampoo: a messy head, swab: ears) fills the meter to 90 %, the rinse with the s
 to full. The shampoo is squeezed from the upturned bottle (a pink stream, drops that land and drip down the fur)
 and rubbed into pink lather; the ear swab makes no suds (it goes into the ear from outside the
 head, twists, its cotton tip picks up the wax, flecks flick out). The dirt is soft smudges multiplied into the fur and masked by the squishy's own body;
-the dirt, suds and shampoo ride on the head as it's drawn each frame (its box: the rig redraws its shapes, its W
-points stay at rest), so they follow every wiggle, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
+the dirt, suds and shampoo ride on the face as it's drawn each frame (from its two eyes: where they are, their tilt,
+their spacing; the rig redraws its shapes and its W points stay at rest, and in a splash the face slides across the
+head as it turns), the earwax on each ear's own shape, so they follow every wiggle, turn, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
 moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
 cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
 arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The
