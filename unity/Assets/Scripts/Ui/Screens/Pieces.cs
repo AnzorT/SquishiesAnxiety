@@ -30,6 +30,10 @@ namespace SquishSquad.Ui.Screens
         public string SlotKey;
         /// <summary>A live creature the host draws on its rig (with Slot): the chest unlock's hero.</summary>
         public LiveCreature Live;
+        /// <summary>A live creature the screen drives itself (with Slot; Shh! Sleepover's squad and Mama Paws): any number
+        /// of them, each by its piece's Id. Transform maps its rig's 0-100 box to the screen (dp); W (dp) sizes its
+        /// texture.</summary>
+        public RigSlot Rig;
 
         public ScreenPiece At(float x, float y) { Transform = Affine.Translate(x, y); return this; }
     }
@@ -42,6 +46,21 @@ namespace SquishSquad.Ui.Screens
         public string Key;
         public double Ms;
         public float Fx, Fy, W, H, Cy;
+    }
+
+    /// <summary>A creature on its own rig that a screen drives (2026-12-01, Shh! Sleepover): which one, the move it plays
+    /// (played again whenever MoveSeq changes), its ext channels on top of the move (applied whenever ExtSeq changes:
+    /// the screen bumps the numbers, the host calls the rig only then), and a colour to multiply it by (1: as drawn).</summary>
+    public sealed class RigSlot
+    {
+        public string Key;
+        public string Move = "idle";
+        public int MoveSeq;
+        public Dictionary<string, double> Ext = new Dictionary<string, double>();
+        public int ExtSeq;
+        public float Tint = 1;
+        public void Play(string move) { Move = move; MoveSeq++; }
+        public void SetExt(Dictionary<string, double> e) { Ext = e; ExtSeq++; }
     }
 
     public static class Pieces

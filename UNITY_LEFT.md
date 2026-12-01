@@ -26,6 +26,65 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
+
+The user's request (2026-12-01): the bedroom's button top right opens a list of the bedroom's games, as the backyard's
+YARD GAMES does; picking Shh! Sleepover (the prototype on `prototype/sleepover`) asks which squishies sleep over (up to
+5, each with its sleep meter), then REGULAR MODE (the nights: they get their sleep) or BLITZ MODE (coins), as Squish
+Stack's and Squishdoku's hubs; the game opens only once a bed is bought; reminders when they're hungry or too tired;
+and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 yet: all of it is checked off Unity
+(below), and the Unity-side files compile against UnityEngine's reference assemblies (2021.3; only the existing
+`App/PerfLog.cs` FrameTiming calls differ there).
+
+- **The bedroom's button** (`House/View/HouseScreen.cs` DrawSleepBtn / OpenSleep): BEDROOM GAMES where FEED SQUAD and
+  YARD GAMES sit, as wide as its words; grey with a padlock until a bed is bought, gold after, NEW pulsing from the
+  first bed bought until the page is opened. "A bed bought" (`House/HouseBedroom.cs`): the Bedroom's Primary Beds owned
+  are more than the starter mattress the room comes with (BED-015, counted in `owned` like a bought one), so any other
+  bed or a second starter. Buying the first one toasts "Shh! Sleepover unlocked! Play it in BEDROOM GAMES" (`House/HouseShop.cs`).
+- **The screen** (`Games/Sleep/SleepScreen.cs`, Unity: its own camera over the house as the feeding game's;
+  `Games/Sleep/SleepFlowView.cs`, plain C#): BEDROOM GAMES (the yard page's wood, "Bedroom Games", one wide card: the
+  game's own pillow fight as its poster; locked: greyed with "Buy a bed in the Bedroom catalog (from N coins)") ->
+  WHO'S SLEEPING OVER (every owned squishy as a card with its picture and its energy meter, the house's `e` need; the
+  last squad, else the five sleepiest, picked; at most 5) -> the hub (`Games/Shared/ModeHub` with
+  `Resources/Sleep/mode-regular|blitz.png`) -> the nights (10, each opened by a star on the one before) / BLITZ -> the
+  night's card -> the game -> its result. Rewards (`Games/Sleep/SleepRewards.cs`, a first tuning): a night gives each
+  squishy that played 10 / 35 / 60 / 100 energy for 0-3 stars (`HouseCreatures.RaiseNeed(key, "e", ...)`); Blitz pays a
+  coin per 20 points (5..500) into the wallet (`HouseScreen.Earn`, set by `Menu/MenuScreen.cs`: `CribCoins` online,
+  `OfflineWallet` offline). The record (stars, best Blitz, the last squad) is on the device: PlayerPrefs `sleepover.v1`.
+- **The game** (`Games/Sleep/SleepEngine.cs`: engine.js's rules, line for line, checked by `tools/unity/sleep-test`;
+  `SleepPlay.cs`: the drawing; `SleepArt.cs`; `SleepSounds.cs`): the player's squad on their own rigs (any creature;
+  a tired one dives slower: dive x (1 + 0.6 x (1 - energy / 100))), the quilt as five strips that rise per squishy, the
+  door, the feet in the light under it, Mama Paws (`mamapaws`) in her nightcap with her candle, the night, the lamp and
+  the alarm clock, feathers, bursts, the HUD, the prototype's sounds on WebSynth. The pillow fight's choreography is
+  simpler than the prototype's director (hops, swings, bursts). The bedroom's pictures were cut from the prototype at
+  2x (`Resources/Sleep`, `art.json`: their boxes); `Editor/ProjectSetup.cs` imports them as the kitchen's (ASTC 4x4).
+  Several driven creatures on one screen: `ScreenPiece.Rig` (`Ui/Screens/Pieces.cs` RigSlot) -> `App/ScreenHost.cs`
+  -> `Creatures/SlotCreature.cs`. ScreenHost also shows pictures kept as bytes now (`.png.bytes` / `.jpg.bytes`).
+- **The squad's needs in real time** (`House/HouseNeeds.cs`, `HouseSave` / `HouseCreatures`): while the app is closed
+  hunger falls 7 an hour, energy 6, clean 4.5, fun 5 (from the save's `nt`, at most 3 days); in the house they still
+  fall at the page's own rates. In the crib, a squishy standing about with a need under 30 shows it at the "Hungry..."
+  line's cadence: smelly -> the rig's `stinky` loop, hungry -> `feed_want5` (no hungry / tummy move exists in the rig or
+  the moves lists in git: the closest is the feeding game's "can't wait"; replace it if the newer design zip has one),
+  sleepy -> `idle_yawn`. The kitchen feeding game's meals now feed the house's hunger too (`FeedScreen.MeterChanged` ->
+  `RaiseNeed(key, "h", ...)`).
+- **Reminders** (`App/Reminders.cs`, `Backend/PushFields.cs`, `functions/reminders.js`): the phone writes
+  `push.need = { at, kind, key, name }` (the next squishy to get hungry / smelly / sleepy, moved into 9:00-21:59);
+  `pushReminders` sends "Mittens is hungry! 🍎", "Mittens needs a bath 🛁", "Mittens is so sleepy 😴" once per need,
+  in the two-a-day budget, not if the app was opened since. Tests: `cd functions && node reminders.test.js`.
+- **Checked off Unity:** `dotnet run -c Release --project tools/unity/sleep-test -- parity` (366 runs, every event equal
+  to engine.js), `tools/unity/house-test -- needs`, and `tools/unity/bedroom-test` (`shots <dir>`: every page and
+  moments of the game, the squad on the compiled rig; `play <dir> <level> <keys> <energies>` + `node
+  tools/unity/bedroom-test/frames.mjs <dir>`: a played night as a video; `button <room.png> <dir>`, `needs <room.png>
+  <dir>`: the bedroom's button and the crib's need moves over house-test's `roompics`).
+- [ ] **In the Editor and on the A15:** the button in the bedroom (both looks, NEW after buying a bed), the page, the
+  squad's cards (their stills), the hub's plaques, a night and a Blitz run (holding, the five rigs, the door, Mama, the
+  sounds), the energy back on the squad's meters after a night, the coins after Blitz; the crib's `stinky`,
+  `feed_want5`, `idle_yawn` on every roster creature; `push.need` in Firestore; then the A15 numbers (`OPTIMIZATION.md`:
+  the game with five rigs and Mama is the screen to watch).
+- [ ] **Deploy** `firebase deploy --only functions:pushReminders` (with the feeding game's functions).
+- [ ] **Open:** the user's real "hungry" animation, if it's in the newer design zip; the nights as a map like the other
+  games (here a card of ten); the rewards' numbers.
+
 ## The kitchen feeding game: in the code (2026-11-30, branch `claude/jolly-goodall-tr97gn`; not on develop yet)
 
 The kitchen's FEED SQUAD button (where the backyard's Yard Games button sits; `House/View/HouseScreen` OpenFeed) opens

@@ -255,6 +255,9 @@ namespace SquishSquad.Games.Sleep
         public double Next;
         public double CoveredAt;
         bool _wasOut, _mustRelease;
+        /// <summary>A finger still down from before a catch: it must let go before the next fight starts (view.js "LET GO
+        /// first").</summary>
+        public bool MustRelease => _mustRelease;
         double _lampAt, _alarmAt;
         int _run;
         public readonly SleepStats St = new SleepStats();

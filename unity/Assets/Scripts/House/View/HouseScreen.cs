@@ -154,6 +154,7 @@ namespace SquishSquad.House.View
             // 16 bits, the 34000 it had wrapped to a negative and put it under the room, 2026-11-27)
             _toast = UiPiece.Create(world, "toast", 32600);
             _toast.Opacity = 0;
+            _sim.BedroomNew = () => { PlayerPrefs.SetInt(SquishSquad.House.HouseBedroom.NewKey, 1); _sleepNewOn = true; _sleepOpenAt = -1; };
             _sim.YardNew = id => { var a = YardNewList(); if (!a.Contains(id)) a.Add(id); PlayerPrefs.SetString(YardNewKey, HouseJson.Stringify(a.ConvertAll(x => (object)x))); _yardNewN = -1; };
             _fillT0 = Now;   // (the trip in: the bare room first, the furniture, then the creatures one by one)
         }
@@ -218,14 +219,82 @@ namespace SquishSquad.House.View
         }
         void OpenFeed()
         {
-            if (_feed != null || _yard != null) return;
+            if (_feed != null || _yard != null || _sleep != null) return;
             Save();
             _camera.enabled = false; if (_feedBtn != null) _feedBtn.Visible = false;
             _squad.Freeze(true);   // (the room's creatures hold still under it, as under the yard games)
             var squad = _ownedKeys != null && _ownedKeys.Count > 0 ? _ownedKeys : new List<string> { PlayerKey ?? "mittens" };
             _feed = SquishSquad.Games.Feed.FeedScreen.Create(transform.parent, squad, PlayerKey, NameOf);
+            _feed.MeterChanged = (k, d) => _sim.RaiseNeed(k, "h", d);   // (2026-12-01: a meal feeds the house's squishy too: its hunger, the crib's "Hungry...")
             _feed.OnExit = () => { _feed?.Close(); _feed = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
+        // the bedroom's BEDROOM GAMES button (2026-12-01, the user: the bedroom's button top right opens the bedroom's
+        // games, as the backyard's opens the yard games): where the Yard Games and FEED SQUAD buttons sit, as wide as its
+        // words need (its right edge kept); gold once a bed is bought (Shh! Sleepover open: HouseBedroom), grey with a
+        // padlock before (it still opens the page, whose card says what to buy); NEW (pulsing, as YARD GAMES') from the
+        // first bed bought until the page is opened. It opens Games/Sleep/SleepScreen over the house.
+        SquishSquad.Games.Sleep.SleepScreen _sleep; UiPiece _sleepBtn, _sleepNew; bool? _sleepBtnOpen, _sleepNewOn; double _sleepBtnW, _sleepOpenAt = -1; bool _sleepOpen;
+        bool SleepBtnOn => _sim.S.Cur == "bedroom" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
+        double[] SleepBox() { var y = _hud.Yard; if (y == null) return null; double w = Math.Max(y.W, _sleepBtnW); return new[] { 852 + HouseFrame.MX - y.Right - w, y.Top - HouseFrame.MY, w, y.H }; }
+        bool OnSleepBtn(double fx, double fy) { var b = SleepBox(); return SleepBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
+        void DrawSleepBtn(double now)
+        {
+            var y = _hud.Yard; if (y == null) return;
+            // (whether a bed's bought: the catalog's rows looked through at most once a second, not every frame)
+            if (now - _sleepOpenAt > 1000 || _sleepOpenAt < 0) { _sleepOpenAt = now; _sleepOpen = SquishSquad.House.HouseBedroom.SleepoverOpen(_room.Save); }
+            bool open = _sleepOpen;
+            if (_sleepBtn == null) { _sleepBtn = UiPiece.Create(_room.transform, "bedroom games button", 30990); _sleepNew = UiPiece.Create(_room.transform, "bedroom games new", 30991); _sleepNew.SetSvg(HouseRoomView.Res("hud/yard-new"), (float)y.BadgeSnap[2], (float)y.BadgeSnap[3], 8); }
+            if (_sleepBtnOpen != open)
+            {
+                _sleepBtnOpen = open;
+                float h = (float)y.Snap[3];
+                var st = new TextStyle { Font = "Fredoka_700Bold", Size = 15, Color = open ? "#6b3b12" : "#5d5560", LineHeight = 19, LetterSpacing = 0.6f };
+                float tw = UiSvg.BoxWidth(SquishSquad.House.HouseBedroom.Button, st), pad = open ? 14 : 30, w = Math.Max((float)y.Snap[2], tw + 2 * pad);
+                _sleepBtnW = w;
+                var u = new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle
+                {
+                    Gradient = open ? new[] { "#fff1b0", "#ffd650", "#f6a524", "#ffc84a" } : new[] { "#f4f1f2", "#d8d2d6", "#b9b1b6", "#cbc4c8" }, GradientStops = new[] { 0f, 0.4f, 0.76f, 1f }, Radius = 999,
+                    BorderWidth = 2.5f, BorderColor = open ? "#8a4a06" : "#6f666c", Shadows = new[] { new Shadow(open ? "rgba(138,74,6,0.45)" : "rgba(60,50,58,0.45)", 0, 3, 5) },
+                });
+                if (!open) u.Raw($"<g transform=\"translate(9 {UiSvg.F(h / 2 - 9)}) scale(.75)\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\" fill=\"#5d5560\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\" fill=\"none\" stroke=\"#5d5560\" stroke-width=\"2.6\" stroke-linecap=\"round\"/></g>");
+                u.Text(SquishSquad.House.HouseBedroom.Button, open ? 0 : 10, (h - 19) / 2, st, w, 0.5f);
+                _sleepBtn.SetSvg(u.Markup, w, h, 12);
+            }
+            var b = SleepBox();
+            _sleepBtn.Visible = SleepBtnOn;
+            if (_sleepNewOn == null) _sleepNewOn = PlayerPrefs.GetInt(SquishSquad.House.HouseBedroom.NewKey, 0) == 1;   // (read once, then kept)
+            bool isNew = SleepBtnOn && _sleepNewOn == true;
+            _sleepNew.Visible = isNew;
+            if (!SleepBtnOn) return;
+            var press = HeldShrink("sleepbtn", b[0] + b[2] / 2, b[1] + b[3] / 2);
+            _sleepBtn.Transform = Frame * press * Affine.Translate(b[0] + y.Snap[0], b[1] + y.Snap[1]);
+            if (isNew)
+            {
+                double ph = now % y.PulseMs / y.PulseMs, e = ph < 0.5 ? Ease(ph * 2) : Ease((1 - ph) * 2), sc = 1 + (y.PulseScale - 1) * e;
+                double w = y.BadgeSnap[2], cx = b[0] + b[2] + 10 - w / 2, cy = b[1] + y.Badge[1] + y.Badge[3] / 2;
+                _sleepNew.Transform = Frame * press * Affine.Translate(cx, cy) * Affine.ScaleBy(sc, sc) * Affine.Translate(-w / 2, -y.BadgeSnap[3] / 2);
+            }
+        }
+        void OpenSleep()
+        {
+            if (_sleep != null || _feed != null || _yard != null) return;
+            Save();
+            PlayerPrefs.DeleteKey(SquishSquad.House.HouseBedroom.NewKey); _sleepNewOn = false;   // (seen: the NEW badge goes)
+            _camera.enabled = false; if (_sleepBtn != null) _sleepBtn.Visible = false; if (_sleepNew != null) _sleepNew.Visible = false;
+            _squad.Freeze(true);   // (the room's creatures hold still under it, as under the yard games)
+            var squad = _ownedKeys != null && _ownedKeys.Count > 0 ? _ownedKeys : new List<string> { PlayerKey ?? "mittens" };
+            var S = _room.Save;
+            _sleep = SquishSquad.Games.Sleep.SleepScreen.Create(transform.parent, squad, NameOf);
+            _sleep.Unlocked = SquishSquad.House.HouseBedroom.SleepoverOpen(S);
+            _sleep.NeedText = SquishSquad.House.HouseBedroom.NeedText(S, _level);
+            // their sleep meters are the house's energy; a night played gives it back; Blitz pays coins into the wallet
+            _sleep.Energy = k => _sim.NeedOf(k, "e");
+            _sleep.Rested = (keys, gain) => { foreach (var k in keys) _sim.RaiseNeed(k, "e", gain); };
+            _sleep.Coins = n => Earn?.Invoke(n);
+            _sleep.OnExit = () => { _sleep?.Close(); _sleep = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
+        }
+        /// <summary>Coins won in the house's games (Shh! Sleepover's Blitz) into the app's wallet.</summary>
+        public Action<double> Earn;
         double[] YardBox() { var y = _hud.Yard; return y == null ? null : new[] { 852 + HouseFrame.MX - y.Right - y.W, y.Top - HouseFrame.MY, y.W, y.H }; }
         bool OnYardBtn(double fx, double fy) { var b = YardBox(); return YardBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawYardBtn(double now)
@@ -358,7 +427,7 @@ namespace SquishSquad.House.View
         void UpdateHere()
         {
             if (_room == null) return;
-            if (_yard != null || _feed != null) return;   // (the yard games or the feeding game are up: their own Escape leaves them)
+            if (_yard != null || _feed != null || _sleep != null) return;   // (the yard games, the feeding game or the bedroom's games are up: their own Escape leaves them)
             double now = Now;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
@@ -403,6 +472,7 @@ namespace SquishSquad.House.View
             _arrow.Transform = Frame * tabPress * Affine.Translate(arrow.X + arrow.W / 2, arrow.Y + ty + arrow.H / 2) * Affine.Rotate(_hud.ArrowDeg(now)) * Affine.Translate(-arrow.W / 2, -arrow.H / 2);
             DrawYardBtn(now);
             DrawFeedBtn();
+            DrawSleepBtn(now);
             DrawBack();
             DrawToast(now);
             DrawVeil(now);
@@ -478,6 +548,7 @@ namespace SquishSquad.House.View
                 if (_map.OnRoomButton(fx, fy)) { _press = "mapbtn"; _map.PressDown(fx, fy, now); return; }
                 if (OnYardBtn(fx, fy)) { _press = "yardbtn"; _held = "yardbtn"; return; }
                 if (OnFeedBtn(fx, fy)) { _press = "feedbtn"; _held = "feedbtn"; return; }
+                if (OnSleepBtn(fx, fy)) { _press = "sleepbtn"; _held = "sleepbtn"; return; }
                 if (OnBack(fx, fy)) { _press = "back"; _held = "back"; return; }
                 if (_sim.Edit) EditPress(fx, fy, b.x, b.y, now);
                 else _heldId = _held = HeldAt(fx, fy, now);   // (the drawer, the wheel: their taps on release)
@@ -515,6 +586,7 @@ namespace SquishSquad.House.View
                 case "mapbtn": if (!_moved) _sim.OpenMap(now); return;
                 case "yardbtn": if (!_moved) OpenYard(); return;
                 case "feedbtn": if (!_moved) OpenFeed(); return;
+                case "sleepbtn": if (!_moved) OpenSleep(); return;
                 case "back": if (!_moved) Leave(); return;
             }
             if (_moved) return;   // (a drag, not a tap)
@@ -540,6 +612,7 @@ namespace SquishSquad.House.View
                 case "ui": case "tray": _edit.PressMove(fx, fy); break;
                 case "yardbtn": _held = OnYardBtn(fx, fy) ? "yardbtn" : null; break;
                 case "feedbtn": _held = OnFeedBtn(fx, fy) ? "feedbtn" : null; break;
+                case "sleepbtn": _held = OnSleepBtn(fx, fy) ? "sleepbtn" : null; break;
                 case "back": _held = OnBack(fx, fy) ? "back" : null; break;
                 case null: if (_heldId != null) _held = HeldAt(fx, fy, now) == _heldId ? _heldId : null; break;
             }
@@ -681,6 +754,8 @@ namespace SquishSquad.House.View
         {
             if (_menuCam != null) _menuCam.enabled = true;
             if (_yard != null) Destroy(_yard.gameObject);
+            _sleep?.Close();
+            _feed?.Close();
             _squad?.Destroy();
             _wheel?.Destroy();
             _edit?.Destroy();

@@ -300,6 +300,15 @@ namespace SquishSquad.Menu
                 if (p?.Profile != null) p.Profile["coins"] = coins;
                 return true;
             };
+            // (2026-12-01) coins won in the house's games (Shh! Sleepover's Blitz): into the same wallet the Catalog spends from
+            s.Earn = n =>
+            {
+                if (n <= 0) return;
+                if (!online) { SquishSquad.Backend.OfflineWallet.Add(n, SquishSquad.Backend.OfflineWallet.Start); return; }
+                coins = Live() + n;
+                if (p?.Fb != null && p.Uid != null) _ = p.Fb.Data.CribCoins(p.Uid, n);
+                if (p?.Profile != null) p.Profile["coins"] = coins;
+            };
             string last = json;
             s.OnSave = data =>
             {

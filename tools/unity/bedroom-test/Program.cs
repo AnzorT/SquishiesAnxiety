@@ -1,0 +1,183 @@
+// Shh! Sleepover off Unity (unity/Assets/Scripts/Games/Sleep): the game and its pages drawn from the Unity code, the
+// squishies and Mama Paws on the compiled rig (Creatures/Js: as Unity draws them), each frame's pieces composed as one SVG
+// (tools/unity/feed-test's way) for Chrome to draw (frames.mjs).
+//   dotnet run -c Release --project tools/unity/bedroom-test -- play <dir> [level 0-10] [keys,comma] [energy,comma]
+//        a level played by a careful player (holds, lets go when the handle turns): <dir>/f-NNNN.svg every 33 ms
+//   dotnet run -c Release --project tools/unity/bedroom-test -- shots <dir>
+//        the flow's pages and moments of the game, one SVG each (<dir>/<name>.svg)
+//   node tools/unity/bedroom-test/frames.mjs <dir> [scale]      draws them (PNG) and, for play, makes play.mp4
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using SquishSquad.Creatures.Js;
+using SquishSquad.Games.Sleep;
+using SquishSquad.Ui;
+using SquishSquad.Ui.Screens;
+using SquishSquad.Vector;
+
+static partial class Program
+{
+    public static readonly string Repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../.."));
+    public static string Res => Path.Combine(Repo, "unity/Assets/Resources");
+    public const float W = 832, H = 384;
+
+    static int Main(string[] args)
+    {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture; CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        var opts = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
+        UiFont.ReadJson = n => File.ReadAllText(Path.Combine(Res, "Fonts", n + ".json"));
+        UiFont.ParseJson = j => System.Text.Json.JsonSerializer.Deserialize<UiFontData>(j, opts);
+        Setup();
+        string cmd = args.Length > 0 ? args[0] : "shots";
+        switch (cmd)
+        {
+            case "play":
+                return RigThread.Run(() => PlayVideo(args[1], args.Length > 2 ? int.Parse(args[2]) : 0, args.Length > 3 ? args[3].Split(',') : null, args.Length > 4 ? args[4].Split(',').Select(double.Parse).ToArray() : null));
+            case "shots":
+                return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bedroom")));
+            case "button": return ButtonShots(args[1], args[2]);
+            case "needs": return RigThread.Run(() => NeedShots(args[1], args[2]));
+            default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | button <room.png> <dir>"); return 2;
+        }
+    }
+
+    static partial void Setup();
+
+    // ---- the compiled rig ----------------------------------------------------------------------------------------------
+    static bool _booted;
+    public static void BootRig()
+    {
+        if (_booted) return;
+        using (var gz = new System.IO.Compression.GZipStream(File.OpenRead(Path.Combine(Res, "Rig/files.bytes")), System.IO.Compression.CompressionMode.Decompress))
+        {
+            var bundle = System.Text.Json.Nodes.JsonNode.Parse(gz).AsObject();
+            if (!RigHost.Boot(p => bundle.TryGetPropertyValue(p, out var v) && v != null ? v.GetValue<string>() : null)) throw new Exception(string.Join("\n", RigHost.BootErrors));
+        }
+        RigHost.Unguard();
+        _booted = true;
+    }
+
+    // the rigs the pieces ask for (by the piece's id), as ScreenHost does in Unity: mounted once, their move and ext
+    // given whenever the piece's numbers change
+    sealed class Mounted { public int Id; public string Key; public int Move = -1, Ext = -1; }
+    static readonly Dictionary<string, Mounted> Rigs = new Dictionary<string, Mounted>();
+    public static void SyncRigs(List<ScreenPiece> pieces)
+    {
+        foreach (var p in pieces)
+        {
+            if (p.Rig == null) continue;
+            if (!Rigs.TryGetValue(p.Id, out var m) || m.Key != p.Rig.Key)
+            {
+                m = new Mounted { Id = RigHost.Mount(p.Rig.Key), Key = p.Rig.Key };
+                Rigs[p.Id] = m;
+                for (int i = 0; i < 10; i++) RigHost.Frame(16);
+            }
+            if (m.Move != p.Rig.MoveSeq) { m.Move = p.Rig.MoveSeq; RigHost.Native("playMove", m.Id, m.Key, p.Rig.Move); }
+            if (m.Ext != p.Rig.ExtSeq) { m.Ext = p.Rig.ExtSeq; RigHost.Ext(m.Id, p.Rig.Ext); }
+        }
+    }
+    public static void ResetRigs() => Rigs.Clear();
+
+    // ---- one SVG a frame -----------------------------------------------------------------------------------------------
+    static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+    static string PicFile(string res)
+    {
+        foreach (var ext in new[] { ".png", ".jpg", ".png.bytes", ".jpg.bytes", ".bytes", "" })
+        {
+            var f = Path.Combine(Res, res + ext);
+            if (File.Exists(f))
+            {
+                if (f.EndsWith(".bytes"))
+                {
+                    // (Chrome needs the real extension)
+                    var tmp = Path.Combine(Path.GetTempPath(), "bedroom-test-" + res.Replace('/', '_').Replace(".png", "").Replace(".jpg", "") + (f.Contains(".jpg") ? ".jpg" : ".png"));
+                    if (!File.Exists(tmp)) File.Copy(f, tmp);
+                    return new Uri(tmp).AbsoluteUri;
+                }
+                return new Uri(f).AbsoluteUri;
+            }
+        }
+        return null;
+    }
+    static int _n;
+    public static string Compose(List<ScreenPiece> pieces, float w, float h, string bg = "#2b1a3a")
+    {
+        var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" style=\"background:{bg}\">");
+        foreach (var p in pieces)
+        {
+            if (p.Opacity <= 0) continue;
+            var m = p.Transform;
+            string mat = $"matrix({F(m.A)} {F(m.B)} {F(m.C)} {F(m.D)} {F(m.E)} {F(m.F)})";
+            if (p.Rig != null)
+            {
+                if (!Rigs.TryGetValue(p.Id, out var r)) continue;
+                var creature = RigHost.Svg(r.Id);
+                int a0 = creature.IndexOf('>') + 1, b0 = creature.LastIndexOf("</svg>", StringComparison.Ordinal);
+                var head = creature.Substring(0, a0);
+                var vbm = Regex.Match(head, "viewBox=\"([^\"]+)\"");
+                string vb = vbm.Success ? vbm.Groups[1].Value : "0 0 100 100";
+                var inner = Uniq(creature.Substring(a0, b0 - a0)).Replace("href=\"grain\"", "href=\"grain1024.png\"");
+                sb.Append($"<g transform=\"{mat}\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}><svg x=\"0\" y=\"0\" width=\"100\" height=\"100\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg></g>");
+                continue;
+            }
+            string svg = p.Picture != null
+                ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{PicFile(p.Picture)}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>"
+                : p.Svg;
+            if (string.IsNullOrEmpty(svg)) continue;
+            int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal);
+            var body = Uniq(svg.Substring(a, b - a));
+            sb.Append($"<g transform=\"{mat}\"");
+            if (p.Opacity < 1) sb.Append($" opacity=\"{F(p.Opacity)}\"");
+            sb.Append('>').Append(body).Append("</g>");
+        }
+        sb.Append("</svg>");
+        return sb.ToString();
+    }
+    static string Uniq(string body)
+    {
+        var pre = "q" + (_n++) + "-";
+        body = body.Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
+        // pictures named by their Resources path (the hub's plaques: href="Sleep/mode-regular"): their files
+        return Regex.Replace(body, "href=\"([A-Z][A-Za-z]+/[^\"#:]+)\"", m => { var f = PicFile(m.Groups[1].Value); return f != null ? "href=\"" + f + "\"" : m.Value; });
+    }
+
+    // ---- a level played -----------------------------------------------------------------------------------------------
+    /// <summary>A careful player: holds as soon as it can, lets go when Mama's at the door (her stop) or the handle turns,
+    /// taps the lamp and the clock.</summary>
+    public static bool Careful(SleepPlay g)
+    {
+        var G = g.G; var V = G.V;
+        if (G.Lamp) g.TapLamp();
+        if (G.Ring > 0) g.TapAlarm();
+        if (G.Freeze > 0) return false;
+        if (V == null) return true;
+        if (V.Kind == "mama" || V.Kind == "tease" || V.Kind == "alarm") return !(V.Ph == "handle" || V.Ph == "open" || V.Ph == "linger" || (V.Ph == "stop" && V.U > 200));
+        return true;
+    }
+
+    static int PlayVideo(string dir, int level, string[] keys, double[] energy)
+    {
+        BootRig();
+        Directory.CreateDirectory(dir);
+        foreach (var f in Directory.GetFiles(dir, "f-*.svg")) File.Delete(f);
+        var g = new SleepPlay(W, H);
+        IReadOnlyDictionary<string, double> en = null;
+        if (keys != null && energy != null) { var d = new Dictionary<string, double>(); for (int i = 0; i < keys.Length && i < energy.Length; i++) d[keys[i]] = energy[i]; en = d; }
+        g.Begin(level, keys, en, 12345);
+        double now = 1000; int frame = 0; const double Dt = 33.3;
+        for (; frame < 30 * 60 && !g.Done; frame++, now += Dt)
+        {
+            g.Hold = now > 2200 && Careful(g);
+            var pieces = g.Frame(now);
+            SyncRigs(pieces);
+            RigHost.Frame(Dt);
+            File.WriteAllText(Path.Combine(dir, $"f-{frame:0000}.svg"), Compose(pieces, W, H));
+        }
+        Console.WriteLine($"play: level {level}, {frame} frames, over: {g.G.Over}, fun {g.G.Fun:0.#}, stars {g.G.Stars()}, score {g.G.Score()}, caught {g.G.St.Caught}");
+        return 0;
+    }
+}
