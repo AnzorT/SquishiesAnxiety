@@ -1,13 +1,18 @@
 # Bubble Scrub (prototype)
 
-The bathroom's game, as a playable sketch. One squishy at a time in the tub: pick the tool each spot asks for, rub it
-clean, rinse the suds with the shower, and the next one hops in. No clock. Regular: six baths, stars by the oopses (a
-wrong tool, a ticklish splash, cold water). Blitz: endless, three hearts, coins for the score.
-Open `index.html` in a browser (one file, nothing to install). Not in the app.
+The bathroom's game, as a playable sketch. The point is each squishy's clean meter: pick who needs a bath (the dirty
+ones are picked for you), scrub each spot with the right tool (sponge: mud, shampoo: a messy head, swab: earwax), take
+the shower off its hook and rinse, and their meter fills up. How dirty each one is comes from its meter. No clock, no
+levels, no stars; each tool is taught by a tip the first time its dirt shows up. Blitz is the coin mode (it leaves the
+meters alone): dirty squishies keep arriving, three hearts, over when the line on the mat is full.
+Open `index.html` in a browser (one file, nothing to install). Not in the app. In the sketch the meters live in the
+browser; "Muddy them up" on the first card makes the squad dirty again, "Show the tips again" brings the tips back.
 
 The bathroom is the player's own at its renovation tier (in the sketch, pick Tier 1-5 on the first card): the house
 draws its walls, floor, ceiling and that tier's pieces, every piece facing front (`"r": 0` in the specs; the house's
-default turns floor pieces to 330), and the tub's look follows the tier.
+default turns floor pieces to 330), the ceiling light moved to the right (`"lx"`, so it doesn't hang by the squishy's
+head), and the tub's look follows the tier. Tier 5's marble walls are slow to draw: it's drawn as four tiles at once and
+joined.
 
 | File | What it is |
 |---|---|

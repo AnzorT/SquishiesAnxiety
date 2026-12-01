@@ -87,15 +87,22 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
 
 ## The bathroom's game, Bubble Scrub: a web sketch only (2026-12-01, `prototypes/bubble-scrub`)
 
-Picked by the user from three ideas (mock-ups: `tools/unity/bedroom-test -- bathmock`). One squishy at a time in the tub:
-the right tool for each spot (sponge: mud, shampoo: a messy head, swab: ears), rub it clean, rinse the suds, next. No
-timer (the user). Regular: six baths, stars by the oopses (a wrong tool, a ticklish splash, water left cold); Blitz:
-endless, three hearts, coins. The bathroom is the player's own at its renovation tier (the user: "the bathroom needs to
-match the room's texture level"): in the sketch, five pictures drawn by the house (`house-test kitchenbg
-src/rooms/tier<n>.json`, each tier's surfaces and pieces round the tub), the tub's colours by the tier. Not in Unity yet.
-For the port: the room from the player's own save (their bathroom's `rtex` and pieces, as the kitchen game's), the
-same flow as the bedroom's (a bathroom button, unlocked by the first tub bought, squad pick with the clean meter `c`,
-REGULAR / BLITZ), a night's clean `RaiseNeed(key, "c", ...)`.
+Picked by the user from three ideas (mock-ups: `tools/unity/bedroom-test -- bathmock`). The point is each squishy's
+clean meter (the user: "the whole point of the game is to fill up the character clean meter"), so no levels and no
+stars: pick who needs a bath (their meters shown, the dirty ones picked); how dirty each one is comes from its meter
+(mud always; earwax under 60 %; a messy head under 38 %; up to six spots); the right tool on each spot (sponge: mud,
+shampoo: a messy head, swab: ears) fills the meter to 90 %, the rinse with the shower (taken off its hook, on a hose)
+to full. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
+moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
+cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
+arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The
+bathroom is the player's own at its renovation tier (the user: "the bathroom needs to match the room's texture level"):
+in the sketch, five pictures drawn by the house (`house-test kitchenbg src/rooms/tier<n>.json`, each tier's surfaces and
+pieces, every piece facing front, the ceiling light moved off the squishy's head with `lx`), the tub's colours by the
+tier. Not in Unity yet. For the port: the room from the player's own save (their bathroom's `rtex` and pieces, as the
+kitchen game's), the same flow as the bedroom's (a bathroom button, unlocked by the first tub bought, squad pick with
+the clean meter `c`, BATH TIME / BLITZ), the bath's result `RaiseNeed(key, "c", ...)`, the "smells bad" reminder opening
+it.
 
 ## The kitchen feeding game: in the code (2026-11-30, branch `claude/jolly-goodall-tr97gn`; not on develop yet)
 
