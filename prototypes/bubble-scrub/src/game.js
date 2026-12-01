@@ -245,7 +245,7 @@
   }
   // the next one hops in from the mat
   function next() {
-    cur = null; rinseNeed = false; finishing = 0; hint = null;
+    cur = null; rinseNeed = false; finishing = 0; hint = null; swabDirt = 0;
     if (!queue.length) { if (L.blitz) { if (!away.length) return; arrive(); } else return end('clean'); }
     const k = queue.shift(), c = creature(k), r = run; c.mud.innerHTML = '';
     queue.forEach((q, j) => hop(CR[q], MAT(j), 380, null));
@@ -360,16 +360,18 @@
       if (T > tickleAt) { tickleAt = T + 1.6; oops('tickle'); snd.giggle(); setTimeout(() => snd.splash(), 120); play(c, 'bath_splash'); splash(c.x, 320, 16); hit.hp = Math.min(100, hit.hp + 25); pop('Ticklish! Slower…', hit.x, hit.y - 46, 24, '#ffd6e4'); setTimeout(() => cur === c && play(c, 'idle'), 1400); }
       return;
     }
-    rubbed += d; addFoam(px, py, d, tool === 'shampoo');
+    rubbed += d; if (tool !== 'swab') addFoam(px, py, d, tool === 'shampoo');   // (the swab isn't soap: no suds)
     if (rubbed > 46) { rubbed = 0; Math.random() < 0.5 ? snd.squeak() : snd.scrub(); }
     if (!hit) return;
     if (hit.tickle && T > tickleAt - 1) { if (Math.random() < 0.04) snd.giggle(); wobble = Math.max(wobble, 0.12); }
     hit.hp -= d * (cold ? 0.14 : 0.36);
+    // the ear swab: its cotton tip picks up the wax, flecks of it flick out of the ear
+    if (hit.kind === 'ear') { swabDirt = Math.min(1, swabDirt + d * 0.006); if (Math.random() < Math.min(0.5, d / 30)) wax(hit.x, hit.y, Math.sign(hit.x - c.x) || 1); }
     ext(c, { frown: 0, close: 0.65, smile: 0.55, hap: 0.3 });
     if (hit.hp <= 0) {
       hit.hp = 0; spotsDone++; touchCleaned = true; combo++; bestCombo = Math.max(bestCombo, combo); score += 100 * Math.min(5, combo);
       snd.clean(); sparkle(hit.x, hit.y, 6); if (L.blitz) pop('+' + 100 * Math.min(5, combo), hit.x, hit.y - 30, 22, '#ffe27a');
-      tipDone(hit.kind); if (hit.tickle) tipDone('tickle');
+      tipDone(hit.kind); if (hit.tickle) tipDone('tickle'); if (hit.kind === 'ear') setTimeout(() => snd.giggle(), 150);
       if (c.spots.every(s => s.hp <= 0)) { rinseNeed = true; rinse0 = Math.max(1, foam.filter(f => !f.gone).length); pop('Now rinse!', c.x, 120, 32, '#9fe0f8'); tipOnce('rinse'); }
     }
   }
@@ -432,7 +434,8 @@
     }
   }
   function clearGel() { GEL.forEach(q => q.el.remove()); GEL.length = 0; }
-  const PARTS = [];
+  const PARTS = []; let swabDirt = 0;
+  function wax(x, y, dir) { for (let i = 0; i < 2; i++) PARTS.push({ kind: 'wax', x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 6, vx: dir * (50 + Math.random() * 90), vy: -70 - Math.random() * 90, t: 0, life: 0.8, r: 2.6 + Math.random() * 2 }); }
   function sparkle(x, y, n) { for (let i = 0; i < n; i++) PARTS.push({ kind: 'spark', x, y, vx: (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 200, t: 0, life: 0.7 + Math.random() * 0.4, r: 6 + Math.random() * 8 }); }
   function drop(x, y, n) { for (let i = 0; i < n; i++) PARTS.push({ kind: 'drop', x, y, vx: (Math.random() - 0.5) * 60, vy: 120 + Math.random() * 160, t: 0, life: 0.5, r: 4 }); }
   function splash(x, y, n) { for (let i = 0; i < n; i++) PARTS.push({ kind: 'drop', x: x + (Math.random() - 0.5) * 160, y, vx: (Math.random() - 0.5) * 320, vy: -220 - Math.random() * 260, t: 0, life: 1, r: 5, g: 1 }); }
@@ -442,10 +445,11 @@
     let sp = '', dp = '';
     for (let i = PARTS.length - 1; i >= 0; i--) {
       const p = PARTS[i]; p.t += dt; if (p.t > p.life) { PARTS.splice(i, 1); continue; }
-      p.vy += (p.kind === 'drop' ? (p.g ? 900 : 500) : p.kind === 'spark' ? 300 : -10) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vy += (p.kind === 'drop' ? (p.g ? 900 : 500) : p.kind === 'wax' ? 650 : p.kind === 'spark' ? 300 : -10) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       const a = clamp(1 - p.t / p.life, 0, 1).toFixed(2);
       if (p.kind === 'spark') sp += `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(p.t * 200).toFixed(0)})" opacity="${a}">${SPARK(p.r)}</g>`;
       else if (p.kind === 'drop') dp += `<path transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(p.vy, p.vx) * 180 / Math.PI - 90).toFixed(0)})" d="M0-7q6 8 0 12q-6-4 0-12z" fill="#bfe9fa" stroke="#4aa3d0" stroke-width="1.4" opacity="${a}"/>`;
+      else if (p.kind === 'wax') dp += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="#d6a034" stroke="#8a5a12" stroke-width=".9" opacity="${a}"/>`;
       else dp += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r * (1 + p.t)).toFixed(1)}" fill="#fff" opacity="${(a * 0.5).toFixed(2)}"/>`;
     }
     sparkG.innerHTML = sp; dropG.innerHTML = dp;
@@ -469,6 +473,7 @@
   const TUB = `<path d="M-11 -2h22q0 9-11 9t-11-9z" fill="#fff" stroke="${BR}" stroke-width="2"/><circle cx="-4" cy="-6" r="3" fill="#bfe9fa" stroke="${BR}" stroke-width="1.2"/><circle cx="3" cy="-7" r="2.4" fill="#bfe9fa" stroke="${BR}" stroke-width="1.2"/>`;
   const FEATHER = `<path d="M-12 12C-6-2 2-10 12-14C10-4 2 6-10 12z" fill="#ffd6e4" stroke="${BR}" stroke-width="2.2" stroke-linejoin="round"/><path d="M-12 12L6-6" stroke="${BR}" stroke-width="1.6"/>`;
   const THERMO = `<rect x="-5" y="-15" width="10" height="22" rx="5" fill="#fff6e4" stroke="${BR}" stroke-width="2.2"/><circle cy="9" r="7" fill="#5aa9ff" stroke="${BR}" stroke-width="2.2"/><rect x="-2" y="-4" width="4" height="12" fill="#5aa9ff"/>`;
+  const mixCol = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
   const wrap = (t, n) => { const out = []; let l = ''; for (const w of t.split(' ')) { if (l && (l + ' ' + w).length > n) { out.push(l); l = w; } else l = l ? l + ' ' + w : w; } if (l) out.push(l); return out; };
   let hudKey = '';
   function drawHud() {
@@ -543,6 +548,15 @@
       return;
     }
     if (tool === 'shampoo' && down && squeezing) { const q = 1 + 0.12 * Math.sin(T * 40), wv = Math.sin(T * 31) * 3; handG.innerHTML = `<path d="M${X} ${(py - 42).toFixed(1)}Q${(px + wv).toFixed(1)} ${(py - 22).toFixed(1)} ${(px - wv * 0.5).toFixed(1)} ${(py - 2).toFixed(1)}" stroke="#d94c8c" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M${X} ${(py - 42).toFixed(1)}Q${(px + wv).toFixed(1)} ${(py - 22).toFixed(1)} ${(px - wv * 0.5).toFixed(1)} ${(py - 2).toFixed(1)}" stroke="#ff7fb6" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(${X} ${(py - 70).toFixed(1)}) rotate(180) scale(${(1.6 * q).toFixed(2)} ${(1.6 / q).toFixed(2)})">${ICON.shampoo}</g>`; return; }
+    if (tool === 'swab' && down && cur) {
+      const hx = cur.x, hy = cur.y - 0.55 * cur.s, ang = Math.atan2(py - hy, px - hx) + Math.sin(T * 16) * 0.12, ca = Math.cos(ang), sa = Math.sin(ang), jig = Math.sin(T * 22) * 3;
+      const tx = px - ca * jig, ty = py - sa * jig, ex = tx + ca * 60, ey = ty + sa * 60, deg = (ang * 180 / Math.PI).toFixed(1), F = v => v.toFixed(1);
+      const tip = mixCol('#ffffff', '#c98a1e', swabDirt);
+      handG.innerHTML = `<line x1="${F(tx)}" y1="${F(ty)}" x2="${F(ex)}" y2="${F(ey)}" stroke="${BR}" stroke-width="7" stroke-linecap="round"/><line x1="${F(tx)}" y1="${F(ty)}" x2="${F(ex)}" y2="${F(ey)}" stroke="#f6f2ea" stroke-width="4" stroke-linecap="round"/>`
+        + `<ellipse cx="${F(ex)}" cy="${F(ey)}" rx="10" ry="7" transform="rotate(${deg} ${F(ex)} ${F(ey)})" fill="#fff" stroke="${BR}" stroke-width="2.2"/>`
+        + `<g transform="translate(${F(tx)} ${F(ty)}) rotate(${deg})"><ellipse rx="10.5" ry="7.5" fill="${tip}" stroke="${BR}" stroke-width="2.2"/><g transform="scale(1 ${(Math.cos(T * 20) * 0.8).toFixed(2)})"><path d="M-6 -4q3 4 0 8M0 -5q3 5 0 10M6 -4q3 4 0 8" stroke="#00000026" stroke-width="1.6" fill="none"/></g></g>`;
+      return;
+    }
     handG.innerHTML = `<g transform="translate(${X} ${Y}) rotate(${(-12 + w).toFixed(1)}) scale(1.6)">${ICON[tool]}</g>`;
   }
 

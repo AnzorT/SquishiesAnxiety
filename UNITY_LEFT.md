@@ -93,7 +93,8 @@ stars: pick who needs a bath (their meters shown, the dirty ones picked); how di
 (mud always; earwax under 60 %; a messy head under 38 %; up to six spots); the right tool on each spot (sponge: mud,
 shampoo: a messy head, swab: ears) fills the meter to 90 %, the rinse with the shower (taken off its hook, on a hose)
 to full. The shampoo is squeezed from the upturned bottle (a pink stream, drops that land and drip down the fur)
-and rubbed into pink lather. The dirt is soft smudges multiplied into the fur and masked by the squishy's own body;
+and rubbed into pink lather; the ear swab makes no suds (it goes into the ear from outside the
+head, twists, its cotton tip picks up the wax, flecks flick out). The dirt is soft smudges multiplied into the fur and masked by the squishy's own body;
 the dirt, suds and shampoo ride on the head as it's drawn each frame (its box: the rig redraws its shapes, its W
 points stay at rest), so they follow every wiggle, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
 moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
