@@ -18,7 +18,7 @@ const art = {}; for (const [k, f] of [['shower', 'shower'], ['tubBack', 'tub-bac
 const artJs = 'window.BATH_ART=' + JSON.stringify(art) + ';';
 // the bathroom at each renovation tier (src/rooms: tools/unity/house-test kitchenbg tier<n>.json): inline in the one-file
 // page, beside the hosted one
-const tiers = [1, 2, 3, 4, 5];
+const tiers = [1, 2, 3, 4, 5].filter(t => fs.existsSync(path.join(P, 'src/rooms/tier' + t + '.jpg')));   // (those drawn so far)
 const roomsInline = 'window.BATH_ROOMS={' + tiers.map(t => t + ':"data:image/jpeg;base64,' + fs.readFileSync(path.join(P, 'src/rooms/tier' + t + '.jpg')).toString('base64') + '"').join(',') + '};';
 const roomsLinked = 'window.BATH_ROOMS={' + tiers.map(t => t + ':"rooms/tier' + t + '.jpg"').join(',') + '};';
 const page = rd(path.join(P, 'src/page.html')), game = rd(path.join(P, 'src/game.js'));

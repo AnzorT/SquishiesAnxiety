@@ -58,7 +58,7 @@
   };
   let tier = 2; try { tier = +(localStorage.getItem('bubblescrub.tier') || 2) || 2; } catch (e) { /* none */ }
   function setTier(t) {
-    tier = clamp(t | 0, 1, 5); try { localStorage.setItem('bubblescrub.tier', tier); } catch (e) { /* none */ }
+    const have = Object.keys(window.BATH_ROOMS || {}).map(Number); tier = clamp(t | 0, 1, 5); if (have.length && have.indexOf(tier) < 0) tier = have[have.length - 1]; try { localStorage.setItem('bubblescrub.tier', tier); } catch (e) { /* none */ }
     roomImg.src = (window.BATH_ROOMS || {})[tier] || '';
     const T0 = TUBS[tier];
     document.querySelectorAll('#s linearGradient[id="enamel"]').forEach(gr => gr.querySelectorAll('stop').forEach((st, i) => st.setAttribute('stop-color', T0.e[Math.min(i, 2)])));
@@ -374,7 +374,7 @@
     show(`<h2>HOW TO PLAY</h2><ul class="rules"><li><i>1</i>Pick the tool each spot asks for: sponge for mud, shampoo for a messy head, the swab for ears.</li><li><i>2</i>Rub it with your finger until it sparkles. The wrong tool makes them grumpy.</li><li><i>3</i>All clean? Pick the shower and rinse the suds off. Next squishy!</li></ul>
       <div class="lvs">${LEVELS.map((l, i) => `<button class="lv" data-t="${l.tier}" data-l="${i}" aria-label="Bath ${i + 1}, ${l.name}">${i + 1}<span>${stars3(SAVE[i] || 0)}</span></button>`).join('')}</div>
       <div class="row"><button class="b" data-l="${nextLv()}">PLAY</button><button class="b hot" data-l="${LEVELS.length}">BLITZ</button></div>
-      <div class="note tiers">Your bathroom's renovation: ${[1, 2, 3, 4, 5].map(t => `<button class="tr${t === tier ? ' on' : ''}" data-tier="${t}" aria-label="Tier ${t}">Tier ${t}</button>`).join('')}</div><div class="note" style="margin-top:6px">A sketch: in the app it's your own bathroom. Best Blitz: ${(SAVE.blitz || 0).toLocaleString('en-US')}. Sound on for the squeaks.</div>`);
+      <div class="note tiers">Your bathroom's renovation: ${Object.keys(window.BATH_ROOMS || {}).map(Number).map(t => `<button class="tr${t === tier ? ' on' : ''}" data-tier="${t}" aria-label="Tier ${t}">Tier ${t}</button>`).join('')}</div><div class="note" style="margin-top:6px">A sketch: in the app it's your own bathroom. Best Blitz: ${(SAVE.blitz || 0).toLocaleString('en-US')}. Sound on for the squeaks.</div>`);
   }
   // the room at rest: the squad waiting on the mat, one in the tub mid-scrub
   function demo() {
