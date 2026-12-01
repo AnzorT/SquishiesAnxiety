@@ -4,6 +4,7 @@
 //            the shell's svg) vs the page's DOM
 //   starters Unity's starter seeding (HouseSave.SeedStarters): a new player's living room gets its couch, table and TV;
 //            the page-exact checks above load with it off
+//   needs    the squad's needs in real time (House/HouseNeeds.cs): the away rates, the save's time, the crib's moves
 //   emu      house6 load / save (UserData.LoadHouse / SaveHouse) against the Firebase emulators
 //            (tools/unity/backend/start-emulators.sh; demo-squish; requests to 127.0.0.1 only)
 //   pixels   the same rooms drawn from the C# room (RoomSvg, pictures from Resources/House/pics) by the reference
@@ -43,6 +44,7 @@ static partial class Program
             case "save": return Save(only);
             case "markup": return Markup(only);
             case "starters": return Starters();
+            case "needs": return NeedsCheck.Run();
             case "emu": return Emu.Run().GetAwaiter().GetResult();
             case "chrome": return Chrome.Run();
             case "camera": return CameraLayers.Run(args[1], args[2]);

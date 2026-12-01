@@ -23,6 +23,8 @@ namespace SquishSquad.House
         public readonly List<Creature> Cs = new List<Creature>();
         /// <summary>szBx: the boxes rnItem noted for pieces (the page keeps them between renders; sizes use them).</summary>
         public readonly Dictionary<string, double[]> SzBx = new Dictionary<string, double[]>();
+        /// <summary>The time away the needs dropped for at Load (ms; 0: none, or a save without its time).</summary>
+        public double NeedsAwayMs;
 
         public sealed class Creature { public string Key, Name, Room, Home; public int I, Id; public double[] N; }
 
@@ -72,6 +74,8 @@ namespace SquishSquad.House
             object s0 = null; try { s0 = json == null ? null : HouseJson.Parse(json); } catch (FormatException) { }
             Loaded = s0 as JObj;
             InitH(Loaded);
+            // (2026-12-01) the needs dropped for the time since the house was last saved (HouseNeeds: the away rates)
+            NeedsAwayMs = HouseNeeds.ApplyAway(H.Obj("needs"), Loaded != null && Loaded[HouseNeeds.TimeKey] is double nt ? nt : 0, HouseNeeds.NowMs());
             // init(): rnRegAll (prune), wall pieces not snapped to a side wall face the front
             RnPrune();
             foreach (var rk in H.Obj("rooms").Keys) foreach (var it in Items(rk)) { var A = D.CatOf(it.Str("t")); if (A != null && A.Has("reno") && HouseJson.Truthy(A["mount"]) && !HouseJson.Truthy(it["w"])) it["r"] = 0.0; }
@@ -429,13 +433,15 @@ namespace SquishSquad.House
         public string ToJsonKeepingUnknown()
         {
             var o = Snapshot();
-            if (Loaded == null) return HouseJson.Stringify(o);
             // (2026-11-29) a shallow copy of the save's own keys, not a deep one through its text (stringify, parse,
             // stringify again: the whole house three times every 5 s). The same text: what's written is only read here,
             // and a key the page leaves out (undefined) is left for the loaded save's, as the parsed copy didn't have it
             var copy = new JObj();
             foreach (var k in o.Keys) { var v = o[k]; if (v != HouseJson.Undefined) copy[k] = v; }
-            foreach (var k in Loaded.Keys) if (!copy.Has(k)) copy[k] = Loaded[k];
+            if (Loaded != null) foreach (var k in Loaded.Keys) if (!copy.Has(k)) copy[k] = Loaded[k];
+            // (2026-12-01) when the needs were last up to date: the next Load drops them for the time since (HouseNeeds).
+            // Only here, not in the page-exact ToJson: the page doesn't write it (it keeps it as an unknown key)
+            copy[HouseNeeds.TimeKey] = HouseNeeds.NowMs();
             return HouseJson.Stringify(copy);
         }
     }
