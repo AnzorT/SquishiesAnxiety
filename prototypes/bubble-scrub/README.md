@@ -2,7 +2,9 @@
 
 The bathroom's game, as a playable sketch. The point is each squishy's clean meter: pick who needs a bath (the dirty
 ones are picked for you), scrub each spot with the right tool (sponge: mud, shampoo: a messy head, swab: earwax), take
-the shower off its hook and rinse, and their meter fills up. How dirty each one is comes from its meter. No clock, no
+the shower off its hook and rinse, and their meter fills up. The shampoo pours from the upturned bottle, drips down
+the fur and lathers pink; the dirt sits in the fur (multiplied, masked by the squishy's body), and the dirt, suds and
+shampoo ride on the drawn head through every wiggle and shake. How dirty each one is comes from its meter. No clock, no
 levels, no stars; each tool is taught by a tip the first time its dirt shows up. Blitz is the coin mode (it leaves the
 meters alone): dirty squishies keep arriving, three hearts, over when the line on the mat is full.
 Open `index.html` in a browser (one file, nothing to install). Not in the app. In the sketch the meters live in the

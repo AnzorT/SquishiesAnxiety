@@ -92,7 +92,10 @@ clean meter (the user: "the whole point of the game is to fill up the character 
 stars: pick who needs a bath (their meters shown, the dirty ones picked); how dirty each one is comes from its meter
 (mud always; earwax under 60 %; a messy head under 38 %; up to six spots); the right tool on each spot (sponge: mud,
 shampoo: a messy head, swab: ears) fills the meter to 90 %, the rinse with the shower (taken off its hook, on a hose)
-to full. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
+to full. The shampoo is squeezed from the upturned bottle (a pink stream, drops that land and drip down the fur)
+and rubbed into pink lather. The dirt is soft smudges multiplied into the fur and masked by the squishy's own body;
+the dirt, suds and shampoo ride on the head as it's drawn each frame (its box: the rig redraws its shapes, its W
+points stay at rest), so they follow every wiggle, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
 moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
 cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
 arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The

@@ -6906,7 +6906,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   const tray = $('div', '', S); tray.id = 'tray';
   const g = (p, html) => { const e = document.createElementNS(NS, 'g'); if (html) e.innerHTML = html; p.appendChild(e); return e; };
   const sv = dirt.firstElementChild || dirt, fxs = fx.firstElementChild || fx, hs = hud.firstElementChild || hud;
-  const spotG = g(spotL), tkG = g(sv), foamG = g(sv), sparkG = g(fxs), dropG = g(fxs), popG = g(fxs), handG = g(fxs);
+  const spotG = g(spotL), tkG = g(sv), gelG = g(sv), foamG = g(sv), sparkG = g(fxs), dropG = g(fxs), popG = g(fxs), handG = g(fxs);
 
   // ---- sounds (made here; nothing loads) ------------------------------------------------------------------------------------
   const snd = (() => {
@@ -6923,6 +6923,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       on, get muted() { return muted; }, mute(m) { muted = m; if (out) out.gain.value = m ? 0 : 0.9; },
       squeak() { if (!ok()) return; const f = 1100 + Math.random() * 500; tone(f, now(), 0.07, 0.05, 'sine', f * 1.35); },
       scrub() { if (!ok()) return; puff(now(), 0.09, 0.08, 2400 + Math.random() * 1200, 'bandpass', 1.4); },
+      squirt() { if (!ok()) return; puff(now(), 0.13, 0.12, 1100, 'lowpass', 2.5, 320); tone(560, now(), 0.09, 0.04, 'sine', 240); },
       fizz() { if (!ok()) return; for (let i = 0; i < 4; i++) tone(1800 + Math.random() * 1600, now() + i * 0.03, 0.03, 0.02, 'sine'); },
       clean() { if (!ok()) return; [0, 4, 7, 12].forEach((s, i) => tone(880 * Math.pow(2, s / 12), now() + i * 0.06, 0.2, 0.09, 'triangle')); },
       grump() { if (!ok()) return; tone(180, now(), 0.22, 0.12, 'sawtooth', 120); tone(150, now() + 0.1, 0.2, 0.08, 'sawtooth', 110); },
@@ -6954,6 +6955,17 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   const play = (c, m) => { try { c.rig && c.rig.play(m); } catch (e) { /* none */ } };
   function put(c, p, parent) { c.x = p.x; c.y = p.y; c.s = p.s; if (parent && c.el.parentNode !== parent) parent.appendChild(c.el); draw(c); }
   function draw(c, dx, dy) { c.ox = c.x - c.s / 2 + (dx || 0); c.oy = c.y - 0.93 * c.s + (dy || 0); c.el.style.transform = `translate(${c.ox.toFixed(1)}px,${c.oy.toFixed(1)}px) scale(${(c.s / 100).toFixed(4)})`; }
+  // the head as it's drawn this frame (its box in the rig's own 0-100 units): the dirt, the suds and the shampoo stick to
+  // it, so they follow every wiggle, shake and squash (the rig redraws its shapes each frame; its named W points stay at
+  // rest). Bao is all head: its body.
+  function headOf(c) {
+    if (!c.headEl || !c.headEl.isConnected) { const svg = c.el.querySelector('svg'); c.headEl = svg && (svg.querySelector('[id^=pghead]') || bodyOf(c)); }
+    let bb = null; try { bb = c.headEl && c.headEl.getBBox(); } catch (e) { /* not drawn yet */ }
+    return bb && bb.width > 1 ? { x: bb.x, y: bb.y, w: bb.width, h: bb.height } : null;
+  }
+  // a stage point to (u, v) on the head's box, and back
+  const loc = (c, x, y) => { const k = c.s / 100, b = c.hb; return [((x - c.ox) / k - b.x) / b.w, ((y - c.oy) / k - b.y) / b.h]; };
+  const glob = (c, u, v) => { const k = c.s / 100, b = c.hb; return [c.ox + (b.x + u * b.w) * k, c.oy + (b.y + v * b.h) * k]; };
   // its body: the rig's biggest group (named once, named again if the rig ever rebuilds it)
   function bodyOf(c) {
     if (c.body && c.body.isConnected) return c.body;
@@ -7039,7 +7051,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     mode = 'play'; seed = 7 + (Date.now() % 100000);
     T = 0; hearts = bz ? 3 : 0; coldT = 0; temp = 82; score = 0; mistakes = 0; cleaned = 0; spotsDone = 0; combo = 0; bestCombo = 0; endAt = 0; tool = 'sponge'; hint = null; tip = null; tipQ = [];
     for (const k in CR) { CR[k].el.style.visibility = 'hidden'; CR[k].mud.innerHTML = ''; CR[k].hop = null; }
-    demoC = null; done = []; away = []; cur = null; foam.forEach(f => f.el.remove()); foam = []; spotG.innerHTML = ''; tkG.innerHTML = ''; sparkG.innerHTML = ''; popG.innerHTML = ''; before = {};
+    demoC = null; done = []; away = []; cur = null; foam.forEach(f => f.el.remove()); foam = []; clearGel(); spotG.innerHTML = ''; tkG.innerHTML = ''; sparkG.innerHTML = ''; popG.innerHTML = ''; before = {};
     if (bz) { const sh = KEYS.slice().sort(() => rnd() - 0.5); queue = sh.slice(0, 2); away = sh.slice(2); gap = 11; arriveT = 9; }
     else { queue = keys.slice().sort((a, b) => METER[a] - METER[b]); queue.forEach(k => { before[k] = METER[k]; }); }
     queue.forEach((k, j) => { const c = creature(k); c.el.style.visibility = ''; c.spots = newSpots(c); put(c, MAT(j), crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c); });
@@ -7072,7 +7084,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   }
   function buildSpots(c) {
     height(c); spotG.innerHTML = ''; tkG.innerHTML = '';
-    c.spots.forEach(s => { s.el = g(spotG, `<g class="d">${SPOT_SVG[s.kind](s.r, s.seed)}</g>`); s.d = s.el.firstChild; s.tk = s.tickle ? g(tkG, TICKLE_SVG(s.r)) : null; s.st = s.kind === 'head' ? g(tkG, STINK_SVG(s.r)) : null; });
+    c.spots.forEach(s => { s.u = s.v = null; s.el = g(spotG, `<g class="d">${SPOT_SVG[s.kind](s.r, s.seed)}</g>`); s.d = s.el.firstChild; s.tk = s.tickle ? g(tkG, TICKLE_SVG(s.r)) : null; s.st = s.kind === 'head' ? g(tkG, STINK_SVG(s.r)) : null; });
   }
   function end(how) {
     if (endAt) return; endAt = T + (how === 'clean' ? 0.9 : 0.6); endHow = how; tip = null; tipQ = [];
@@ -7116,14 +7128,14 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   }
 
   // ---- your finger ---------------------------------------------------------------------------------------------------------
-  let down = false, px = 0, py = 0, lx = 0, ly = 0, rubbed = 0, speed = 0, over = false, touchWrong = false, touchCleaned = false, wrongRub = 0, ptrType = 'mouse';
+  let down = false, px = 0, py = 0, lx = 0, ly = 0, rubbed = 0, speed = 0, over = false, touchWrong = false, touchCleaned = false, wrongRub = 0, touchT0 = 0, ptrType = 'mouse';
   const TAP = { x: 328, y: 312 }, HOOK = { x: 866, y: 150 };
   function toStage(e) { const r = S.getBoundingClientRect(), k = r.width / 1170; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
   S.addEventListener('pointerdown', e => {
     ptrType = e.pointerType || 'mouse';
     if (mode !== 'play' || e.target.closest('button,.card')) return;
     e.preventDefault(); snd.on(); try { S.setPointerCapture(e.pointerId); } catch (x) { /* none */ }
-    [px, py] = toStage(e); lx = px; ly = py; down = true; over = true; touchWrong = false; touchCleaned = false; wrongRub = 0;
+    [px, py] = toStage(e); lx = px; ly = py; down = true; over = true; touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T;
     // the hot tap (or its thermometer) warms the water
     if (L.temp && (Math.hypot(px - TAP.x, py - TAP.y) < 46 || (Math.abs(px - 268) < 24 && py > 172 && py < 340))) { temp = Math.min(100, temp + 38); snd.warm(); pop('warmer!', TAP.x, 262, 22, '#ffb08a'); steam(TAP.x, 296); down = false; tipDone('cold', 0.2); return; }
     // the shower on its hook: take it
@@ -7134,10 +7146,14 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   addEventListener('keydown', e => { const i = '1234'.indexOf(e.key); if (i >= 0 && mode === 'play') pick(TOOLS[i].id); });
 
   function rub(dt) {
-    const d = Math.hypot(px - lx, py - ly); lx = px; ly = py; speed = lerp(speed, d / Math.max(dt, 0.001), 0.3);
+    const d = Math.hypot(px - lx, py - ly); lx = px; ly = py; speed = lerp(speed, d / Math.max(dt, 0.001), 0.3); squeezing = false;
     if (!down || !cur || finishing || endAt) return;
     const c = cur, onBody = Math.hypot(px - c.x, (py - (c.y - 0.55 * c.s)) * 1.25) < c.s * 0.42;
     if (tool === 'rinse') { rinse(d); return; }
+    // the shampoo: the first moment of each touch squeezes some out; holding still keeps squeezing, slower
+    squeezing = tool === 'shampoo' && onBody && (T - touchT0 < 0.5 || d < 1.5);
+    if (squeezing && T - lastSqueeze > (T - touchT0 < 0.5 ? 0.1 : 0.3)) squeeze();
+    if (tool === 'shampoo' && d > 0) for (const q of GEL) if (q.landed && !q.gone && Math.hypot(q.x - px, q.y - py) < 18 + q.r) { q.hp -= d * 1.4; if (q.hp <= 0) { q.gone = T; for (let j = 0; j < 4; j++) addFoam(q.x, q.y, 30, true); } }
     if (!onBody || d <= 0) return;
     const cold = L.temp && temp < 35;
     // the spot under the finger: the nearest one this tool cleans (so a neighbour doesn't count as the wrong tool), else the nearest
@@ -7158,7 +7174,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       if (T > tickleAt) { tickleAt = T + 1.6; oops('tickle'); snd.giggle(); setTimeout(() => snd.splash(), 120); play(c, 'bath_splash'); splash(c.x, 320, 16); hit.hp = Math.min(100, hit.hp + 25); pop('Ticklish! Slower…', hit.x, hit.y - 46, 24, '#ffd6e4'); setTimeout(() => cur === c && play(c, 'idle'), 1400); }
       return;
     }
-    rubbed += d; addFoam(px, py, d);
+    rubbed += d; addFoam(px, py, d, tool === 'shampoo');
     if (rubbed > 46) { rubbed = 0; Math.random() < 0.5 ? snd.squeak() : snd.scrub(); }
     if (!hit) return;
     if (hit.tickle && T > tickleAt - 1) { if (Math.random() < 0.04) snd.giggle(); wobble = Math.max(wobble, 0.12); }
@@ -7176,11 +7192,12 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     if (Math.random() < 0.6) drop(px + (Math.random() - 0.5) * 30, py + 18, 1);
     if (Math.random() < 0.15) snd.rinse();
     for (const f of foam) if (!f.gone && Math.hypot(f.x - px, f.y - (py + 30)) < 62) f.gone = T;
+    for (const q of GEL) if (!q.gone && Math.hypot(q.x - px, q.y - (py + 30)) < 62) q.gone = T;
     if (cur && rinseNeed && foam.filter(f => !f.gone).length < 10 && !finishing) { tipDone('rinse', 0.2); finish(); }
   }
   function finish() {
     const c = cur, r = run; finishing = 1; rinseNeed = false; cleaned++; hint = null;
-    foam.forEach(f => { if (!f.gone) f.gone = T; });
+    foam.forEach(f => { if (!f.gone) f.gone = T; }); GEL.forEach(q => { if (!q.gone) q.gone = T; });
     play(c, 'bath_shake'); ext(c, { frown: 0, smile: 0.8, hap: 0.6 }); snd.splash(); splash(c.x, 300, 12); sparkle(c.x, c.y - 0.6 * c.s, 10);
     score += 250; pop(L.blitz ? 'SQUEAKY CLEAN! +250' : 'SQUEAKY CLEAN!', c.x, 110, 32, '#9fe0f8');
     if (!L.blitz) { METER[c.key] = 1; saveMeters(); }
@@ -7198,13 +7215,37 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   }
 
   // ---- particles: suds, sparkles, drops, words ------------------------------------------------------------------------------
-  function addFoam(x, y, d) {
+  function addFoam(x, y, d, pink) {
     if (foam.length > 170 || Math.random() > Math.min(1, d / 14)) return;
-    const r = 5 + Math.random() * 9, f = { x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, r, born: T, gone: 0 };
-    f.el = g(foamG, `<circle r="${r.toFixed(1)}" fill="#fff" stroke="#bfe3f2" stroke-width="1.6"/><circle cx="${(-r * 0.3).toFixed(1)}" cy="${(-r * 0.3).toFixed(1)}" r="${(r * 0.25).toFixed(1)}" fill="#e8f7ff"/>`);
+    const r = 5 + Math.random() * 9, f = { x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, r, born: T, gone: 0, c: cur || demoC, u: null, v: null };
+    f.el = g(foamG, `<circle r="${r.toFixed(1)}" fill="${pink ? '#ffe6f1' : '#fff'}" stroke="${pink ? '#f4a6c8' : '#bfe3f2'}" stroke-width="1.6"/><circle cx="${(-r * 0.3).toFixed(1)}" cy="${(-r * 0.3).toFixed(1)}" r="${(r * 0.25).toFixed(1)}" fill="${pink ? '#fff6fa' : '#e8f7ff'}"/>`);
     f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(0.2)`);
     foam.push(f); if (Math.random() < 0.25) snd.fizz();
   }
+  // shampoo: drops squeezed from the upturned bottle fall onto the fur, slide down a little (a drip), and lather into pink
+  // suds as you rub them in
+  const GEL = []; let lastSqueeze = -9, squeezeN = 0, squeezing = false;
+  function squeeze() {
+    if (GEL.filter(q => !q.gone).length > 16) return;
+    const r = 7 + Math.random() * 3.5, x = px + (Math.random() - 0.5) * 14;
+    const q = { x, y: py - 40, x0: x, y0: py - 40, y1: py + (Math.random() - 0.5) * 10, t: 0, fall: 0.2, r, hp: 100, landed: false, lt: 0, slide: 0, drip: 10 + Math.random() * 16, gone: 0, c: cur, u: null, v: null };
+    q.el = g(gelG, `<path d="M0 0V0" stroke="#ff7fb6" stroke-opacity=".75" stroke-width="${(r * 1.05).toFixed(1)}" stroke-linecap="round"/><g><ellipse rx="${r.toFixed(1)}" ry="${(r * 1.1).toFixed(1)}" fill="#ff7fb6" fill-opacity=".94" stroke="#d94c8c" stroke-width="1.5"/><ellipse cx="${(-r * 0.35).toFixed(1)}" cy="${(-r * 0.42).toFixed(1)}" rx="${(r * 0.32).toFixed(1)}" ry="${(r * 0.22).toFixed(1)}" fill="#fff" opacity=".85"/></g>`);
+    q.tail = q.el.firstChild; q.blob = q.el.lastChild; GEL.push(q); lastSqueeze = T;
+    if (squeezeN++ % 2 === 0) snd.squirt();
+  }
+  function stepGel(dt, sc) {
+    for (let i = GEL.length - 1; i >= 0; i--) {
+      const q = GEL[i]; q.t += dt;
+      if (!q.landed) { const u = clamp(q.t / q.fall, 0, 1); q.y = lerp(q.y0, q.y1, u * u); if (u >= 1) { q.landed = true; q.lt = T; } }
+      else if (q.c && q.c === sc && sc.hb) { if (q.u == null) [q.u, q.v] = loc(sc, q.x, q.y1); const [x, y] = glob(sc, q.u, q.v); q.slide = q.drip * ease(clamp((T - q.lt) / 1.8, 0, 1)); q.x = x; q.y = y + q.slide; }
+      let op = 1; if (q.gone) { const u = (T - q.gone) / 0.3; if (u >= 1) { q.el.remove(); GEL.splice(i, 1); continue; } op = 1 - u; }
+      const spread = q.landed ? 0.75 + 0.25 * ease(clamp((T - q.lt) / 0.2, 0, 1)) + 0.12 * Math.max(0, 1 - (T - q.lt) / 0.25) : 1, k = (0.45 + 0.55 * q.hp / 100) * spread, sy = q.landed ? k * (1 - 0.12 * Math.min(1, q.slide / 10)) : 1.35;
+      q.el.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`); if (op < 1) q.el.setAttribute('opacity', op.toFixed(2));
+      q.blob.setAttribute('transform', `scale(${(q.landed ? k : 0.8).toFixed(2)} ${sy.toFixed(2)})`);
+      q.tail.setAttribute('d', `M0 ${(-q.slide).toFixed(1)}V0`); q.tail.setAttribute('stroke-width', (q.r * 1.05 * k).toFixed(1));
+    }
+  }
+  function clearGel() { GEL.forEach(q => q.el.remove()); GEL.length = 0; }
   const PARTS = [];
   function sparkle(x, y, n) { for (let i = 0; i < n; i++) PARTS.push({ kind: 'spark', x, y, vx: (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 200, t: 0, life: 0.7 + Math.random() * 0.4, r: 6 + Math.random() * 8 }); }
   function drop(x, y, n) { for (let i = 0; i < n; i++) PARTS.push({ kind: 'drop', x, y, vx: (Math.random() - 0.5) * 60, vy: 120 + Math.random() * 160, t: 0, life: 0.5, r: 4 }); }
@@ -7315,6 +7356,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
         + `<g transform="translate(${X} ${Y}) rotate(${(-8 + w * 0.5).toFixed(1)})"><rect x="-6" y="-30" width="12" height="28" rx="5" fill="#dfe8ec" stroke="${BR}" stroke-width="2.4"/><ellipse cy="0" rx="20" ry="9" fill="#dfe8ec" stroke="${BR}" stroke-width="2.6"/><path d="M-12 10l-6 26M0 12v28M12 10l6 26" stroke="#5ab0d8" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 7" stroke-dashoffset="${(-T * 60 % 12).toFixed(1)}"/></g>`;
       return;
     }
+    if (tool === 'shampoo' && down && squeezing) { const q = 1 + 0.12 * Math.sin(T * 40), wv = Math.sin(T * 31) * 3; handG.innerHTML = `<path d="M${X} ${(py - 42).toFixed(1)}Q${(px + wv).toFixed(1)} ${(py - 22).toFixed(1)} ${(px - wv * 0.5).toFixed(1)} ${(py - 2).toFixed(1)}" stroke="#d94c8c" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M${X} ${(py - 42).toFixed(1)}Q${(px + wv).toFixed(1)} ${(py - 22).toFixed(1)} ${(px - wv * 0.5).toFixed(1)} ${(py - 2).toFixed(1)}" stroke="#ff7fb6" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(${X} ${(py - 70).toFixed(1)}) rotate(180) scale(${(1.6 * q).toFixed(2)} ${(1.6 / q).toFixed(2)})">${ICON.shampoo}</g>`; return; }
     handG.innerHTML = `<g transform="translate(${X} ${Y}) rotate(${(-12 + w).toFixed(1)}) scale(1.6)">${ICON[tool]}</g>`;
   }
 
@@ -7333,7 +7375,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // home: who needs a bath (their meters; the dirty ones picked), Bath Time or Blitz
   function home() {
     if (mode === 'play' && L && !L.blitz && cur && !finishing) { METER[cur.key] = Math.max(METER[cur.key] || 0, meterOf(cur)); saveMeters(); }   // (a bath left midway keeps what was scrubbed)
-    run++; mode = 'home'; L = null; cur = null; endAt = 0; tip = null; tipQ = []; spotG.innerHTML = ''; tkG.innerHTML = ''; foam.forEach(f => f.el.remove()); foam = []; handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
+    run++; mode = 'home'; L = null; cur = null; endAt = 0; tip = null; tipQ = []; spotG.innerHTML = ''; tkG.innerHTML = ''; foam.forEach(f => f.el.remove()); foam = []; clearGel(); handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
     if (!picks) picks = new Set(KEYS.filter(k => METER[k] < 0.6));
     for (const k of [...picks]) if (METER[k] >= 0.95) picks.delete(k);
     demo();
@@ -7445,11 +7487,12 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       if (c.mud.childNodes.length) { const [hx, hy] = pt(c, 'nose', FB.nose); c.mud.childNodes.forEach((m, i) => m.setAttribute('transform', `translate(${(hx + (i - 1) * c.s * 0.16).toFixed(1)} ${(hy - (i % 2) * c.s * 0.12).toFixed(1)})`)); }
     }
     // the spots, stuck to the squishy's own nose and ears, masked by its body
-    const sc = cur || demoC;
+    const sc = cur || demoC; if (sc) sc.hb = headOf(sc) || sc.hb;
     { const bd = sc && bodyOf(sc); if (bd) { maskUse.setAttribute('href', '#' + bd.id); maskUse.setAttribute('transform', `translate(${sc.ox.toFixed(1)} ${sc.oy.toFixed(1)}) scale(${(sc.s / 100).toFixed(4)})`); spotG.setAttribute('mask', 'url(#bsMask)'); } else spotG.removeAttribute('mask'); }
     if (sc && sc.spots) for (const s of sc.spots) {
-      if (!s.el) continue;
-      const [ax, ay] = pt(sc, s.anchor, FB[s.anchor]); s.x = ax + s.dx * sc.s / 100; s.y = ay + (s.rel ? s.dy * (sc.D || 40) : s.dy) * sc.s / 100;
+      if (!s.el || !sc.hb) continue;
+      if (s.u == null) { const W = sc.rig && sc.rig._I && sc.rig._I.W, P = W && W[s.anchor] && isFinite(W[s.anchor][0]) ? W[s.anchor] : FB[s.anchor]; const bx = P[0] + s.dx, by = P[1] + (s.rel ? s.dy * (sc.D || 40) : s.dy); s.u = (bx - sc.hb.x) / sc.hb.w; s.v = (by - sc.hb.y) / sc.hb.h; }
+      [s.x, s.y] = glob(sc, s.u, s.v);
       const a = s.hp / 100;
       s.el.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`);
       s.d.setAttribute('opacity', a.toFixed(2)); s.d.setAttribute('transform', `scale(${(0.7 + 0.3 * a).toFixed(2)})`);
@@ -7459,11 +7502,12 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     // the suds: they swell in, and fade when rinsed
     for (let i = foam.length - 1; i >= 0; i--) {
       const f = foam[i]; let sc2 = Math.min(1, (T - f.born) * 6 + 0.2), op = 1;
+      if (f.c && f.c === sc && sc.hb) { if (f.u == null) [f.u, f.v] = loc(sc, f.x, f.y); [f.x, f.y] = glob(sc, f.u, f.v); }   // (riding on the head)
       if (mode !== 'play') sc2 = 1;
       if (f.gone) { const u = (T - f.gone) / 0.35; if (u >= 1) { f.el.remove(); foam.splice(i, 1); continue; } op = 1 - u; sc2 *= 1 - 0.4 * u; }
       f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${(f.y + (f.gone ? (T - f.gone) * 40 : 0)).toFixed(1)}) scale(${sc2.toFixed(2)})`); if (op < 1) f.el.setAttribute('opacity', op.toFixed(2));
     }
-    stepParts(dt); stepPops(dt); drawHud(); drawHand();
+    stepGel(dt, sc); stepParts(dt); stepPops(dt); drawHud(); drawHand();
   }
 
   // ---- fit the window ------------------------------------------------------------------------------------------------------
@@ -7474,7 +7518,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   window.__bs = {
     begin, home, intro, pick, setTier, get cur() { return cur; }, get L() { return L; }, get foam() { return foam; },
     get state() { return { mode, hearts, score, cleaned, mistakes, rinseNeed, temp, tool, tier, meter: cur ? meterOf(cur) : null, queue: queue.slice(), away: away.slice(), tip: tip && tip.k, hint: hintTool(), meters: Object.assign({}, METER) }; },
-    set: (x, y, d) => { if (d && !down) { touchWrong = false; touchCleaned = false; wrongRub = 0; } px = x; py = y; down = d; over = true; },
+    set: (x, y, d) => { if (d && !down) { touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T; } px = x; py = y; down = d; over = true; },
     meters: m => { Object.assign(METER, m); saveMeters(); picks = null; }, tips: () => { SEEN = {}; saveSeen(); },
     setTemp: v => { temp = v; }, get oops() { return OOPS; }, get pops() { return POPS.map(p => p.text + "@" + Math.round(p.x) + "," + Math.round(p.y) + " t" + p.t.toFixed(2)); }, get popHtml() { return popG.innerHTML.length; },
   };
