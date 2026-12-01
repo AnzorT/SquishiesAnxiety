@@ -6,7 +6,8 @@ wrong tool, a ticklish splash, cold water). Blitz: endless, three hearts, coins 
 Open `index.html` in a browser (one file, nothing to install). Not in the app.
 
 The bathroom is the player's own at its renovation tier (in the sketch, pick Tier 1-5 on the first card): the house
-draws its walls, floor, ceiling and that tier's pieces, and the tub's look follows the tier.
+draws its walls, floor, ceiling and that tier's pieces, every piece facing front (`"r": 0` in the specs; the house's
+default turns floor pieces to 330), and the tub's look follows the tier.
 
 | File | What it is |
 |---|---|
