@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Shh! Sleepover's rules off Unity (unity/Assets/Scripts/Games/Sleep): played event for event against the
+       prototype's engine.js (parity), simulated players (bots), the squad's dive times (squad). See Program.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../unity/Assets/Scripts/Games/Sleep/SleepEngine.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Sleep/SleepRewards.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>
