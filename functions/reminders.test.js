@@ -144,6 +144,34 @@ assert.strictEqual(kind({ ...base, freeAt: night - 60000 }, night, ['chest']), n
 // the evening's comes first when both apply
 assert.strictEqual(kind({ ...streaky, freeAt: EVE - 60000 }, EVE, ['evening', 'chest']), 'streak');
 
+// --- the squad's needs (push.need: the house's next creature to get hungry, smelly or sleepy) ---
+const needy = (need, extra = {}) => ({ ...base, push: { ...push, need, ...extra } });
+const hungry = { at: NOW - 15 * 60000, kind: 'h', key: 'mittens', name: 'Mittens' };
+r = plan(needy(hungry), NOW, ['need']);
+assert.deepStrictEqual(r.message.data, { kind: 'hungry', title: 'Mittens is hungry! 🍎', body: 'Come feed the squad in the kitchen.', icon: 'cat' });
+assert.strictEqual(r.message.android.ttl, 3 * H);
+assert.deepStrictEqual(r.mark, { needSent: hungry.at, day: '2026-11-29', n: 1 });
+assert.strictEqual(plan(needy({ ...hungry, kind: 'c' }), NOW, ['need']).message.data.title, 'Mittens needs a bath 🛁');
+assert.strictEqual(plan(needy({ ...hungry, kind: 'e' }), NOW, ['need']).message.data.title, 'Mittens is so sleepy 😴');
+assert.strictEqual(plan(needy({ ...hungry, kind: 'e' }), NOW, ['need']).message.data.kind, 'sleepy');
+assert.strictEqual(kind(needy({ ...hungry, kind: 'f' }), NOW, ['need']), null); // bored: not reminded
+assert.strictEqual(kind(needy(hungry, { needSent: hungry.at }), NOW, ['need']), null); // once per need
+assert.strictEqual(kind(needy(hungry, { needSent: hungry.at - H }), NOW, ['need']), 'hungry'); // an older one's mark doesn't block
+assert.strictEqual(kind(needy(hungry, { open: NOW - 5 * 60000 }), NOW, ['need']), null); // opened the app since
+assert.strictEqual(kind(needy({ ...hungry, at: NOW + 60000 }), NOW, ['need']), null); // not yet
+assert.strictEqual(kind(needy({ ...hungry, at: NOW - 2 * H }), NOW, ['need']), null); // long ago (told in its own hour)
+assert.strictEqual(kind(needy(hungry, { day: '2026-11-29', n: 2 }), NOW, ['need']), null); // two today already
+assert.strictEqual(kind(needy(hungry), night, ['need']), null); // midnight there: not at night
+assert.strictEqual(kind(needy({ ...hungry, at: night - 60000 }), night, ['need']), null);
+assert.strictEqual(kind({ ...base }, NOW, ['need']), null); // no need saved
+assert.strictEqual(plan(needy({ ...hungry, name: '', key: 'bao' }), NOW, ['need']).message.data.title, 'Bao is hungry! 🍎'); // no name: its key
+assert.strictEqual(plan(needy({ ...hungry, name: undefined, key: undefined }), NOW, ['need']).message.data.title, 'Your squishy is hungry! 🍎');
+assert.strictEqual(plan(needy({ ...hungry, name: 'A\nvery long name for a squishy indeed' }), NOW, ['need']).message.data.title, 'Avery long name for a sq is hungry! 🍎');
+// the free chest first when both are due
+assert.strictEqual(kind(needy(hungry, {}), NOW, ['chest', 'need']), 'hungry'); // (no chest due here)
+assert.strictEqual(kind({ ...chesty, push: { ...push, need: hungry } }, NOW, ['chest', 'need']), 'chest');
+assert.deepStrictEqual(R.NEED_HOURS, [9, 21]);
+
 // dead tokens
 assert.ok(R.isDeadToken('messaging/registration-token-not-registered'));
 assert.ok(R.isDeadToken('messaging/invalid-registration-token'));

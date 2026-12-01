@@ -80,6 +80,39 @@ namespace SquishSquad.App
         }
 #endif
 
+        // ---- the squad's needs (2026-12-01): when the next creature gets hungry, smelly or sleepy ----
+        // MY HOUSE hands it over each time it saves (HouseCreatures.SyncSave → NeedsSaved, every ~5 s while it's open);
+        // written as push.need (PushFields.Need) only when it changed: another creature or need, the moment moved by more
+        // than 10 minutes, at most every 30 s. The hourly function sends it then (functions/reminders.js needMessage).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void WireNeeds() => SquishSquad.House.HouseCreatures.NeedsSaved = NeedsSaved;
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static string _needKind, _needKey; static double _needAt; static float _needWritten = -1e9f;
+        const float NeedEvery = 30;
+#endif
+
+        static void NeedsSaved(SquishSquad.House.HouseNeeds.Next n, string name)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (_uid == null || _fb == null || !n.Any || _forgetting) return;
+            if (PlayerPrefs.GetString(SavedKey, "") == "") return;   // (no token on the account yet: nothing to remind)
+            double tz = PushFields.TzOffsetMinutes(DateTime.Now);
+            double at = n.Now ? PushFields.NowMs() + PushFields.NeedLaterMs : n.At;
+            var fields = PushFields.Need(n.Kind, n.Key, name, at, tz);
+            double when = (double)fields["push.need.at"];
+            if (!PushFields.NeedChanged(n.Kind, n.Key, when, _needKind, _needKey, _needAt)) return;
+            if (Time.realtimeSinceStartup - _needWritten < NeedEvery && n.Kind == _needKind && n.Key == _needKey) return;
+            _needKind = n.Kind; _needKey = n.Key; _needAt = when; _needWritten = Time.realtimeSinceStartup;
+            _fb.Data.UpdateProfile(_uid, fields).ContinueWith(t =>
+            {
+                if (!t.IsFaulted) return;
+                Debug.LogWarning("[Reminders] need: " + t.Exception?.GetBaseException().Message);
+                MainThread.Run(() => { _needKind = null; _needKey = null; });   // (written again on the next save)
+            });
+#endif
+        }
+
         public static void Resumed()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -91,6 +124,7 @@ namespace SquishSquad.App
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             _fb = fb;
+            if (_uid != user?.Uid) { _needKind = null; _needKey = null; }   // (another account: its push.need written afresh)
             _uid = user?.Uid;
             if (!_started)
             {

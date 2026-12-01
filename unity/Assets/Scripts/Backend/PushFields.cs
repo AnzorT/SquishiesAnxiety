@@ -40,6 +40,39 @@ namespace SquishSquad.Backend
         // ("|2": the fields' version; a change writes them all again)
         public static string Key(string uid, string token, double tzMinutes) => uid + "|" + token + "|" + tzMinutes.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "|2";
 
+        // ---- the squad's needs (2026-12-01): push.need, the next creature to get hungry, smelly or sleepy ----
+        /// <summary>The hours a need's reminder may go out, the player's time (reminders.js NEED_HOURS): 9:00 to 21:59.</summary>
+        public const int WakeFrom = 9, WakeTo = 21;
+        /// <summary>A need already low when the house is saved: reminded this long after, if the app isn't opened again.</summary>
+        public const double NeedLaterMs = 3600e3;
+        const double DayMs = 864e5;
+
+        /// <summary>`atMs` moved into the waking hours at that offset: a need that falls low at night is reminded at 9 the
+        /// next morning (before 9: at 9 the same morning).</summary>
+        public static double WakingAt(double atMs, double tzMinutes)
+        {
+            double local = atMs + tzMinutes * 60000, day = Math.Floor(local / DayMs) * DayMs, min = (local - day) / 60000;
+            if (min < WakeFrom * 60) local = day + WakeFrom * 3600e3;
+            else if (min >= (WakeTo + 1) * 60) local = day + DayMs + WakeFrom * 3600e3;
+            return local - tzMinutes * 60000;
+        }
+
+        /// <summary>push.need's fields: when (ms, in the waking hours), which need ('h' hungry, 'c' smelly, 'e' sleepy),
+        /// whose (the creature's key and name). Dotted, so the server's push.needSent stays.</summary>
+        public static Dictionary<string, object> Need(string kind, string key, string name, double atMs, double tzMinutes) => new Dictionary<string, object>
+        {
+            ["push.need.at"] = Math.Floor(WakingAt(atMs, tzMinutes)),
+            ["push.need.kind"] = kind ?? "",
+            ["push.need.key"] = key ?? "",
+            ["push.need.name"] = string.IsNullOrEmpty(name) ? Cap(key) : name,
+        };
+        static string Cap(string k) => string.IsNullOrEmpty(k) ? "" : char.ToUpperInvariant(k[0]) + k.Substring(1);
+
+        /// <summary>Whether push.need is worth writing again: another creature or need, or its moment moved by more than
+        /// `slackMs` (the house saves every 5 s, and its needs drop faster while it's open: the moment creeps).</summary>
+        public static bool NeedChanged(string kind, string key, double atMs, string wasKind, string wasKey, double wasAt, double slackMs = 10 * 60000) =>
+            kind != wasKind || key != wasKey || Math.Abs(atMs - wasAt) > slackMs;
+
         /// <summary>The account a Key is for ("" for none).</summary>
         public static string UidOf(string key)
         {

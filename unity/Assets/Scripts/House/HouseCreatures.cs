@@ -40,6 +40,8 @@ namespace SquishSquad.House
         // watching a movie (stage 9: mvStep): a reaction under way, dozing off, the next munch
         public sealed class MvReact { public string K; public double T0, D; }
         public MvReact MvR; public bool MvDz; public double MvMn, MvZz;
+        // a need shown in the crib (HouseCreatures.NeedShow, 2026-12-01): the move playing for it, which need, until when
+        public string NeedMove, NeedKind; public double NeedEnd; public bool NeedLoop;
     }
 
     public sealed class HouseParticle { public string Type, Glyph, Color; public double X, Y, Born, Sx, Size, Ms; }
@@ -128,7 +130,7 @@ namespace SquishSquad.House
             for (int i = 0; i < Vis.Count; i++)
             {
                 var c = Vis[i];
-                c.Spin = 0; c.Face = 0; c.Wk = 0; c.Lift = 0; c.LiftTo = 0; c.Z = null; c.Mode = "free"; c.Hold = 0;
+                c.Spin = 0; c.Face = 0; c.Wk = 0; c.Lift = 0; c.LiftTo = 0; c.Z = null; c.Mode = "free"; c.Hold = 0; c.NeedMove = null;
                 if (c == carry)
                 {
                     var sp = dIn != null ? Pt(dIn.Arr("spawn")) : (426, 210); var wk = dIn != null ? Pt(dIn.Arr("walk")) : (426, 250);
@@ -194,7 +196,8 @@ namespace SquishSquad.House
 
         public void GoTo(HouseCreature c, double x, double y, Action cb, double now, bool run = false, bool sea = false)
         {
-            if (Fidg(c)) PlayIdle?.Invoke(c);
+            if (c.NeedMove != null) EndNeed(c);   // (a need's loop stops before it walks off)
+            else if (Fidg(c)) PlayIdle?.Invoke(c);
             Leave(c, false, now);
             var (tx, ty) = ClampF(x, y, null, sea);
             c.Tx = tx; c.Ty = ty; c.Moving = true; c.Arrive = cb; c.Mode = cb != null ? "busy" : "free"; c.Hold = now + 12000; c.Run = run;
@@ -311,11 +314,12 @@ namespace SquishSquad.House
                 c.Ox = 0; c.Oy = 0; c.Rot = 0;
                 if (c.TurnAt != 0 && now >= c.TurnAt) { c.TurnAt = 0; c.Face = 0; }
                 ActTick(c, now, dt, standing);
+                if (c.NeedMove != null) NeedTick(c, now);
                 if (c.Mode == "free" && !c.Moving && now > c.NeedAt)
                 {
                     c.NeedAt = now + 14000 + Rand() * 9000;
-                    string low = "h"; foreach (var k in new[] { "h", "c", "e", "f" }) if (c.N.TryGetValue(k, out var v) && v < c.N[low]) low = k;
-                    if (c.N[low] < 30) Say(c, NEEDLOW[low], now);
+                    string low = "h"; foreach (var k in NeedKeys) if (c.N.TryGetValue(k, out var v) && v < c.N[low]) low = k;
+                    if (c.N[low] < HouseNeeds.Low) { Say(c, NEEDLOW[low], now); NeedShow(c, low, now, standing); }
                 }
             }
             if (OnBeach) BTick(now);
@@ -349,6 +353,86 @@ namespace SquishSquad.House
                 e.Room = c.Room; e.Home = c.Home;
                 e.N = new[] { c.N["h"], c.N["c"], c.N["e"], c.N["f"] };
             }
+            // (2026-12-01) the phone's reminder: when the squad's next need falls low (App/Reminders: push.need)
+            var hook = NeedsSaved;
+            if (hook != null && Cs.Count > 0)
+            {
+                _needList.Clear();
+                foreach (var c in Cs) _needList.Add(new KeyValuePair<string, IDictionary<string, double>>(c.Key, c.N));
+                var next = HouseNeeds.NextLow(_needList, HouseNeeds.NowMs());
+                string name = null; if (next.Any) foreach (var c in Cs) if (c.Key == next.Key) { name = c.Name; break; }
+                try { hook(next, name); } catch (Exception) { }
+            }
+        }
+        readonly List<KeyValuePair<string, IDictionary<string, double>>> _needList = new List<KeyValuePair<string, IDictionary<string, double>>>();
+
+        // ---- the needs in the crib (2026-12-01, the user: "when the user goes to the crib, he needs to see that the
+        // characters are either hungry or they smell bad") ----
+        /// <summary>The squad's needs were saved (each SyncSave, every ~5 s while the house is open): the next of them to
+        /// fall under HouseNeeds.Low (its creature's name). App/Reminders.cs writes it for the phone's reminder.</summary>
+        public static Action<HouseNeeds.Next, string> NeedsSaved;
+        /// <summary>The needs shown with the rig's moves (off: the page's house exactly, for tools/unity/house-test's replays
+        /// of the page).</summary>
+        public bool NeedMoves = true;
+
+        // what each need shows, with the rig's own moves (the rig has no "hungry" move of its own: the feeding game's
+        // feed_want5, "can't wait": bouncing, both arms up reaching, drooling; three of its 0.9 s cycles), its looping
+        // `stinky` (stink lines, flies, a green tinge, sniffing itself, fanning the smell: one 7.7 s cycle) and the idle
+        // yawn (3.8 s, back to idle by itself)
+        static string NeedMoveOf(string kind) => kind == "h" ? "feed_want5" : kind == "c" ? "stinky" : kind == "e" ? "idle_yawn" : null;
+        static double NeedMsOf(string kind) => kind == "h" ? 2700 : kind == "c" ? 7700 : kind == "e" ? 3900 : 0;
+
+        /// <summary>A creature standing free shows its low need (at the "Hungry..." line's cadence, 14-23 s): played once
+        /// on its rig, wandering held off until it's over. Nothing for "bored" (the line only).</summary>
+        void NeedShow(HouseCreature c, string kind, double now, bool standing)
+        {
+            var move = NeedMoveOf(kind);
+            if (!NeedMoves || move == null || Edit || c.NeedMove != null || standing || c.Arrive != null || c.Keep != null) return;
+            c.NeedMove = move; c.NeedKind = kind; c.NeedLoop = kind != "e"; c.NeedEnd = now + NeedMsOf(kind);
+            c.WanderAt = Math.Max(c.WanderAt, c.NeedEnd + 800);
+            Play(c, move);
+        }
+
+        /// <summary>Each frame while a need's move plays (no rig call until it ends): over when its time is up, the need
+        /// met (a bath, a meal), or the creature taken up by something else.</summary>
+        void NeedTick(HouseCreature c, double now)
+        {
+            if (c.Mode != "free") { c.NeedMove = null; return; }   // (an action took over with its own move)
+            bool met = c.NeedKind != null && c.N.TryGetValue(c.NeedKind, out var v) && v >= HouseNeeds.Low;
+            if (c.Moving || now >= c.NeedEnd || met) EndNeed(c);
+        }
+
+        void EndNeed(HouseCreature c)
+        {
+            bool loop = c.NeedLoop;
+            c.NeedMove = null;
+            if (loop) PlayIdle?.Invoke(c);
+        }
+
+        /// <summary>A creature's need now (0..100): one of the house's squad as it is, else what the save has for it, else
+        /// HouseNeeds.Start. need: "h", "c", "e", "f".</summary>
+        public double NeedOf(string key, string need)
+        {
+            foreach (var c in Cs) if (c.Key == key) return c.N.TryGetValue(need, out var v) ? v : HouseNeeds.Start;
+            if (S.H?.Obj("needs")?[key] is JObj n && n[need] is double d && !double.IsNaN(d)) return d;
+            return HouseNeeds.Start;
+        }
+
+        /// <summary>A game raised (or lowered) a creature's need (the feeding game: "h"; the sleepover: "e"), kept in
+        /// 0..100, and the house saved. A creature that isn't in the house's squad keeps it in the save's needs.</summary>
+        public void RaiseNeed(string key, string need, double amount)
+        {
+            if (string.IsNullOrEmpty(key) || Array.IndexOf(NeedKeys, need) < 0) return;
+            var c = Cs.Find(x => x.Key == key);
+            if (c != null) HouseNeeds.Raise(c.N, need, amount);
+            else
+            {
+                var needs = S.H?.Obj("needs"); if (needs == null) return;
+                if (!(needs[key] is JObj n)) { n = new JObj(); foreach (var k in NeedKeys) n[k] = HouseNeeds.Start; needs[key] = n; }
+                double was = n[need] is double d && !double.IsNaN(d) ? d : HouseNeeds.Start;
+                n[need] = HouseNeeds.Clamp(was + amount);
+            }
+            Saved?.Invoke();
         }
     }
 }
