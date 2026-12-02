@@ -59,13 +59,20 @@ tier 2: the pair of monitors on their riser (partly past the screen's edge); tie
 from the set; tier 4: the gold horn stack; tier 5: one obsidian tower, cut from the pair. The dancers are the squad on their live rigs
 (RiveRig, from `../sleepover/index.html` as Bubble Scrub takes them), each dancing its own `dance` (the Pet Shop ones
 their own: Bao's Steamer Shuffle, Mallow's Toasty Twirl...; the others the signature dance), bounced on the beat; `hop`
-on the drop, `spin` in the wild, `idle` when the energy is low, `happy` at the end. The crowd has no live rigs: each
-member is a still of its own rig, drawn once in the page (mounted off-screen, its rest pose and its `happy` pose a moment
-in, both turned into pictures, the rig dropped) and then only moved: bobbing on the beat, the arms-up picture and a jump
-at WILD. They're about the back dancers' size in the nearest rows (smallest 84 px), packed between the speaker stacks
-and a step behind the V's back line, in their own colours with a white and neon rim light, the stage lights' pools and
-beams washing over them (the wash is drawn over the crowd, under the squad). The same stills are the pick card's
-portraits.
+on the drop, `spin` in the wild, `idle` when the energy is low, `happy` at the end. The crowd has no live rigs (the
+user: "the crowd looks like they are hovering, and they look like simple PNG pictures"): each member is drawn once in
+the page from its own rig (mounted off-screen, a sheet of 12 frames: 8 of its dance 0.14 s apart, 4 of its arms-up
+`happy`; its rest pose for the pick card's portrait; the rig dropped), and the sheet is played: back and forth through
+the dance frames, each at its own speed and offset, the `happy` frames at WILD. They stand on the floor behind the V in
+rows of one depth (a row is level on the screen, as the floor's lines of equal depth are), the front row 50 px behind
+the V's back-most dancers and filled first, the next ones 24 px further back each, as wide as the floor there between
+the speaker stacks; packed, so a row hides the legs of the one behind. Each is anchored where its own picture's feet are
+(the lowest paint in its rest frame), with a soft contact shadow; on the beat a jump that lands on the same spot (none
+when the energy is low, small in the groove, every beat when hyped, high at WILD; the shadow shrinks and fades in the
+air), squash on landing, stretch in the air, a sway. Their own colours, a little darker each row back, the stage lights'
+pools and beams washing over them (drawn over the crowd, under the squad). Drawing the 20 sheets takes ~10 s in the
+background at load (four rigs at a time, ~2 s each in real time); until its sheet is ready a member shows its rest
+pose.
 
 The sketch's roster is 40 of the house's squishies (`src/roster.json`: the other house games' squad of eight, then the
 house roster's order): the Pet Shop rigs fetch their drawings (`export/tripo/<key>/<key>-front.svg`), and the build
@@ -97,3 +104,4 @@ and ~76 coins (Sleepover's Blitz: about 80-90 for a good player).
 | `tools/build.mjs` | packs it: `index.html` (one file) and `dist/` (the hosted page, `rigs.js`, `rooms/`, `fonts/` beside it); the rigs come from `../sleepover/index.html`, the roster's drawings from the rig bundle |
 | `tools/bots.mjs` | simulated players on the real rules: `node tools/bots.mjs 300` |
 | `tools/shots.cjs`, `shots/` | the main moments at a phone's landscape size (852 x 393): the cards, the table, the V of 6 / 5 / 4 / 3 with crowds of 6 / 1 / 7 / 20 / 0, play, the drop, WILD with 20, results, Blitz: `NODE_PATH=$(npm root -g) node tools/shots.cjs`; `00-before-after.jpg`: the booth and WILD before and after the room was made bigger |
+| `tools/crowd-gif.py` | after `shots.cjs`: `shots/22-crowd-moving.gif` and `23-crowd-3-frames.jpg` (the crowd at WILD); `20`, `21` are 2x close-ups of the crowd, `19` of the dome |

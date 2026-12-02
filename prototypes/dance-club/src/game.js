@@ -285,53 +285,74 @@
   }
 
   // ---- the crowd: the player's other squishies (the user, 2026-12-02: owned and not dancing, at most 20, picked at random
-  // when there are more). Each is a still of its own rig, drawn once (its rest pose, and its "happy" pose a moment in:
-  // arms up), lit by the club and moved on the beat: no live rigs for the crowd.
+  // when there are more; then "the crowd looks like they are hovering, and they look like simple PNG pictures"). They
+  // stand on the floor behind the V in rows of one depth each (a row is level on the screen: the floor's lines of equal
+  // depth are), the front row filled first, packed so a row hides the legs of the one behind; each with a soft contact
+  // shadow. No live rigs: each is drawn from its own rig once, as a sheet of frames (8 of its dance, 4 of its arms-up
+  // "happy"), and the sheet is played, each at its own speed and offset, with a jump on the beat that lands on the same
+  // spot, squash and stretch, a sway, arms up at WILD.
   const CROWD_MAX = 20, CROWD_X = [176, 994];   // (between the speaker stacks)
-  let CROWD = [];
+  const ROW_GAP = 24, ROW_LIGHT = [1, 0.9, 0.8, 0.72];
+  let CROWD = [], crowdShadow = null;
   function setCrowd() {
-    crowdL.innerHTML = '';
+    crowdL.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540" width="1170" height="540" style="position:absolute;left:0;top:0;overflow:visible"><defs><radialGradient id="dbCs"><stop offset="0" stop-color="#05020c" stop-opacity=".72"/><stop offset=".45" stop-color="#05020c" stop-opacity=".42"/><stop offset="1" stop-color="#05020c" stop-opacity="0"/></radialGradient></defs><g></g></svg>`;
+    crowdShadow = crowdL.firstChild.lastChild;
     const dancing = new Set(DANCERS.map(c => c.key)), others = ownedKeys().filter(k => !dancing.has(k));
     for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
-    const keys = others.slice(0, CROWD_MAX), n = keys.length;
-    // where they stand: on the back of the floor in up to three rows, behind the V's back-most dancers where the V reaches
-    // (nearer at the sides past its ends), spread evenly across
-    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, cap = () => Math.min(back - 36, 296);   // (a step behind the V's back-most dancers, all across)
-    const cand = [];
-    [34, 62, 90, 118, 146].forEach((dy, r) => { for (let x = CROWD_X[0] + (r % 2) * 23; x <= CROWD_X[1]; x += 46) { const y = floorY(x) + dy; if (y <= cap(x)) cand.push({ x: x + (Math.random() - 0.5) * 12, y, r }); } });
-    cand.sort((a, b) => a.x - b.x);
-    const spots = n >= cand.length ? cand : Array.from({ length: n }, (_, i) => cand[n === 1 ? cand.length >> 1 : Math.round(i * (cand.length - 1) / (n - 1))]);
-    CROWD = keys.slice(0, spots.length).map((k, i) => {
-      const p = spots[i], s = Math.max(84, VP.s * persp(p.y)), el = $('img', 'cw', crowdL);
-      // (their own colours, the stage lights washing over them from the layer above; a rim light from behind)
-      el.alt = ''; el.style.filter = `saturate(1.12) drop-shadow(0 0 1.5px rgba(255,255,255,.7)) drop-shadow(0 0 5px ${p.r % 2 ? '#ff5fd0' : '#3fe0ff'})`;
-      const c = { key: k, x: p.x, y: p.y, s, el, pose: '', ph: Math.random() * 6.28, sp: 0.8 + Math.random() * 0.6, lag: Math.random() * 0.25 };
-      wantStill(k, true); return c;
+    const keys = others.slice(0, CROWD_MAX);
+    // the rows: the front one a step behind the V's back-most dancers (never past y 290), then back ROW_GAP at a time;
+    // each as wide as the floor is at its depth, between the stacks
+    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, y0 = Math.min(back - 50, 290), spots = [];
+    let left = keys.length;
+    for (let r = 0; left > 0 && r < 4; r++) {
+      const y = y0 - r * ROW_GAP, s = Math.max(80, VP.s * persp(y));
+      let x0 = CROWD_X[0], x1 = CROWD_X[1]; while (x0 < 585 && floorY(x0) + 12 > y) x0 += 4; while (x1 > 585 && floorY(x1) + 12 > y) x1 -= 4;
+      const room = x1 - x0, cap = Math.max(1, Math.floor(room / (0.6 * s)) + 1), m = r === 3 ? left : Math.min(left, cap);
+      const step = m > 1 ? clamp(room / (m - 1), 0.6 * s, 0.95 * s) : 0, w = step * (m - 1), off = r % 2 ? step / 2 : 0;
+      for (let i = 0; i < m; i++) { const x = clamp(585 - w / 2 + i * step + (m < cap ? off * (i % 2 ? 1 : -1) * 0.3 : 0) + (Math.random() - 0.5) * 10, x0, x1); spots.push({ x, y: y + (Math.random() - 0.5) * 5, s, r }); }
+      left -= m;
+    }
+    CROWD = keys.map((k, i) => {
+      const p = spots[i], el = $('div', 'cw', crowdL), sh = document.createElementNS(NS, 'ellipse');
+      sh.setAttribute('rx', f1(p.s * 0.37)); sh.setAttribute('ry', f1(p.s * 0.09)); sh.setAttribute('fill', 'url(#dbCs)'); crowdShadow.appendChild(sh);
+      // (lit as the scene: their own colours, a little darker each row back; the stage lights wash over them from above)
+      el.style.filter = ROW_LIGHT[p.r] < 1 ? `brightness(${ROW_LIGHT[p.r]})` : '';
+      wantStill(k, true);
+      return { key: k, x: p.x, y: p.y, s: p.s, row: p.r, el, sh, sheet: '', foot: 0, fr: -1, ph: Math.random(), sp: 0.8 + Math.random() * 0.45, lag: Math.random() * 0.22, sway: Math.random() * 6.28, hop: Math.random() < 0.5 ? 0 : 1 };
     });
     CROWD.slice().sort((a, b) => a.y - b.y).forEach(c => crowdL.appendChild(c.el));
   }
 
-  // ---- stills: each squishy's picture drawn once from its own rig (the pick card's portraits, the crowd) ------------------------
-  const STILL = {}, stillQ = [];
+  // ---- stills and sheets: each squishy drawn once from its own rig (the pick card's portraits; the crowd's frames) ---------------
+  const STILL = {}, stillQ = [], SHEET_N = 12, SHEET_DANCE = 8, FRAME = 180;
   let stillWorkers = 0;
   function wantStill(key, up) {
     const s = STILL[key] || (STILL[key] = {});
-    if (s.rest && (!up || s.up)) return;
+    if (s.rest && (!up || s.sheet)) return;
     const q = stillQ.find(j => j.key === key);
     if (q) { q.up = q.up || up; if (up) { stillQ.splice(stillQ.indexOf(q), 1); stillQ.unshift(q); } return; }
     if (s.busy) { s.wantUp = s.wantUp || up; return; }
     (up ? stillQ.unshift.bind(stillQ) : stillQ.push.bind(stillQ))({ key, up });
-    // (up to three at once; each takes its job before its first wait)
-    for (let i = 0; i < 3 && stillWorkers < 3 && stillQ.length; i++) { stillWorkers++; studio(); }
+    // (up to four at once; each takes its job before its first wait)
+    for (let i = 0; i < 4 && stillWorkers < 4 && stillQ.length; i++) { stillWorkers++; studio(); }
   }
   const frames = n => new Promise(r => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
-  async function snap(svg) {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // the rig as drawn now, into a canvas (size px; its 0-100 box with a margin: viewBox -15 -20 130 130)
+  async function snap(svg, size) {
     const c = svg.cloneNode(true); c.querySelectorAll('ellipse[fill="#6a1b9a"]').forEach(e => e.remove());
-    c.setAttribute('viewBox', '-15 -20 130 130'); c.setAttribute('width', '156'); c.setAttribute('height', '156'); c.setAttribute('xmlns', NS);
+    c.setAttribute('viewBox', '-15 -20 130 130'); c.setAttribute('width', size); c.setAttribute('height', size); c.setAttribute('xmlns', NS);
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c)); await img.decode();
-    const cv = document.createElement('canvas'); cv.width = cv.height = 156; cv.getContext('2d').drawImage(img, 0, 0, 156, 156);
-    try { return cv.toDataURL('image/png'); } catch (e) { return img.src; }
+    const cv = document.createElement('canvas'); cv.width = cv.height = size; cv.getContext('2d').drawImage(img, 0, 0, size, size);
+    return cv;
   }
+  // where its feet are (0-1 down the picture): the lowest row with paint near the middle
+  function footOf(cv) {
+    const n = cv.width, d = cv.getContext('2d').getImageData(Math.round(n * 0.25), 0, Math.round(n * 0.5), n).data, w = Math.round(n * 0.5);
+    for (let y = n - 1; y > 0; y--) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 110) return (y + 1) / n;
+    return 113 / 130;
+  }
+  const toURL = cv => new Promise(r => { try { cv.toBlob(b => r(b ? URL.createObjectURL(b) : cv.toDataURL()), 'image/png'); } catch (e) { r(cv.toDataURL()); } });
   async function studio() {
     while (stillQ.length) {
       const job = stillQ.shift(), s = STILL[job.key]; s.busy = true;
@@ -340,13 +361,24 @@
         const rig = window.RiveRig.mount(host, job.key, { fidgets: false, look: 3 });
         let svg = null; for (let i = 0; i < 90 && !(svg = host.querySelector('svg')); i++) await frames(1);
         if (svg) {
-          await frames(3); if (!s.rest) s.rest = await snap(svg);
-          if (job.up || s.wantUp) { try { rig.ext({ smile: 0.6 }); rig.play('happy'); } catch (e) { /* none */ } await new Promise(r => setTimeout(r, 380)); s.up = await snap(svg); }
+          await frames(3);
+          if (!s.rest) { const cv = await snap(svg, 156); s.foot = footOf(cv); s.rest = cv.toDataURL('image/png'); }
+          if (job.up || s.wantUp) {
+            // the sheet: 8 frames of its dance (from 0.35 s in, 0.14 s apart), then 4 of "happy" (arms up)
+            const sheet = document.createElement('canvas'); sheet.width = FRAME * SHEET_N; sheet.height = FRAME; const sx = sheet.getContext('2d');
+            try { rig.ext({ smile: 0.45 }); rig.play('dance'); } catch (e) { /* none */ }
+            await wait(350);
+            for (let i = 0; i < SHEET_DANCE; i++) { const t0 = performance.now(); sx.drawImage(await snap(svg, FRAME), i * FRAME, 0); await wait(Math.max(0, 140 - (performance.now() - t0))); }
+            try { rig.ext({ smile: 0.65 }); rig.play('happy'); } catch (e) { /* none */ }
+            await wait(160);
+            for (let i = SHEET_DANCE; i < SHEET_N; i++) { const t0 = performance.now(); sx.drawImage(await snap(svg, FRAME), i * FRAME, 0); await wait(Math.max(0, 110 - (performance.now() - t0))); }
+            s.sheet = await toURL(sheet);
+          }
         }
         try { rig.destroy(); } catch (e) { /* none */ }
       } catch (e) { console.warn('still', job.key, e); }
       host.remove(); s.busy = false;
-      if (s.wantUp && !s.up) { s.wantUp = false; stillQ.unshift({ key: job.key, up: true }); }
+      if (s.wantUp && !s.sheet) { s.wantUp = false; stillQ.unshift({ key: job.key, up: true }); }
       stillDone();
     }
     stillWorkers--;
@@ -729,14 +761,28 @@
     const nl = band === 'wild' ? 6 : band === 'hype' ? 3 : 0;
     LASERS.forEach(L => { const on = L.k < nl && !calm; L.el.style.display = on ? '' : 'none'; if (!on) return; const x = L.side ? 1150 : 20, base = L.side ? 180 - 35 : 35, a = base + (L.side ? -1 : 1) * (L.k * 9 + Math.sin(T * (1.1 + L.k * 0.3) + L.k) * 16 * (band === 'wild' ? 1.4 : 1)); const c = cols[(L.k + L.side) % 3]; L.el.setAttribute('transform', `translate(${x} 18) rotate(${f1(a)})`); L.el.setAttribute('stroke', c); L.el.setAttribute('opacity', (0.55 + 0.45 * pulse).toFixed(2)); });
     strobeT = Math.max(0, strobeT - dt * 3); strobe.setAttribute('opacity', calm ? '0' : (strobeT * 0.35 + (band === 'wild' && playing ? pulse * 0.05 : 0)).toFixed(3));
-    // the crowd (the player's other squishies): bobbing on the beat, more the wilder; arms up and jumping at WILD
-    const bob = band === 'low' ? 2 : band === 'groove' ? 5 : band === 'hype' ? 9 : 13, cheer = band === 'wild';
+    // the crowd (the player's other squishies): their sheets played (each at its own speed and offset; the arms-up frames
+    // at WILD), a jump on the beat that lands on the same spot (higher the wilder; the shadow shrinks in the air), squash
+    // on landing, stretch in the air, a sway
+    const J = band === 'low' ? 0 : band === 'groove' ? 4 : band === 'hype' ? 9 : 16, cheer = band === 'wild';
     for (const c of CROWD) {
-      const st = STILL[c.key], want = cheer && st && st.up ? 'up' : 'rest';
-      if (c.pose !== want && st && st[want]) { c.pose = want; c.el.src = st[want]; }
-      if (!c.pose) continue;
-      const p2 = ((beat + c.lag) % 1 + 1) % 1, b2 = Math.pow(Math.sin(Math.PI * p2), 2), jump = cheer && Math.floor(beat + c.ph) % 2 === 0 ? 12 * b2 : 0, sway = Math.sin(T * c.sp + c.ph) * (band === 'low' ? 1 : 3);
-      c.el.style.transform = `translate(${f1(c.x - 0.65 * c.s + sway)}px,${f1(c.y - 1.13 * c.s - (bob * b2 + jump) * c.s / 100)}px) scale(${(c.s / 100).toFixed(4)})`;
+      const st = STILL[c.key];
+      if (!st || !st.rest) continue;
+      const box = 130, k = c.s / 100;
+      if (st.sheet && c.sheet !== st.sheet) { c.sheet = st.sheet; c.el.style.backgroundImage = `url("${st.sheet}")`; c.el.style.backgroundSize = `${box * SHEET_N}px ${box}px`; c.fr = -1; }
+      else if (!st.sheet && !c.sheet && c.el.style.backgroundImage === '') { c.el.style.backgroundImage = `url("${st.rest}")`; c.el.style.backgroundSize = `${box}px ${box}px`; }
+      if (c.foot !== st.foot) { c.foot = st.foot || 113 / 130; c.el.style.transformOrigin = `65px ${f1(c.foot * box)}px`; }
+      if (c.sheet) {
+        const f = Math.floor(T * 7 * c.sp + c.ph * 50), fr = cheer ? [8, 9, 10, 11, 10, 9][f % 6] : [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1][f % 14];
+        if (fr !== c.fr) { c.fr = fr; c.el.style.backgroundPosition = `${-fr * box}px 0`; }
+      }
+      const p2 = ((beat + c.lag) % 1 + 1) % 1, jumps = J && (cheer || band === 'hype' || (Math.floor(beat) + c.hop) % 2 === 0);
+      const air = jumps && p2 < 0.55 ? Math.sin(Math.PI * p2 / 0.55) : 0, land = jumps && p2 >= 0.55 && p2 < 0.8 ? Math.sin(Math.PI * (p2 - 0.55) / 0.25) : 0;
+      const h = J * air * k * (cheer && (Math.floor(beat) + c.hop) % 2 ? 1.25 : 1), sq = 0.05 * land - 0.035 * air * (J / 16);
+      const sx = 1 + sq, sy = 1 - sq, rot = Math.sin(T * c.sp * 1.6 + c.sway) * (band === 'low' ? 1.2 : 3.2);
+      c.el.style.transform = `translate(${f1(c.x - 65)}px,${f1(c.y - c.foot * box - h)}px) rotate(${rot.toFixed(1)}deg) scale(${(k * sx).toFixed(4)},${(k * sy).toFixed(4)})`;
+      const lift = Math.min(1, h / (20 * k + 1e-6));
+      c.sh.setAttribute('transform', `translate(${f1(c.x)} ${f1(c.y + 1)}) scale(${(1 - 0.38 * lift).toFixed(3)})`); c.sh.setAttribute('opacity', (1 - 0.55 * lift).toFixed(2));
     }
     // the squad: their own dances, bouncing on the beat, bigger the wilder; a pop on a good hit, a stumble on a miss
     const big = band === 'low' ? 3 : band === 'groove' ? 6 : band === 'hype' ? 10 : 15;

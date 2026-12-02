@@ -19,6 +19,9 @@ for (const f of fs.readdirSync(OUT)) if (/\.jpg$/.test(f) && !/^00-/.test(f)) fs
   const db = (fn, arg) => p.evaluate(fn, arg);
   const waitFor = async (fn, arg, max) => { for (let i = 0; i < (max || 400); i++) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(25); } return false; };
   const stills = () => waitFor(() => __db.stillsLeft === 0, null, 800);
+  // a close crop of the crowd at 2x (the stage's x 150..1020, y 120..330), to check the grounding and the shadows
+  const crowdClip = () => p.evaluate(() => { const r = document.getElementById('s').getBoundingClientRect(), k = r.width / 1170; return { x: r.x + 150 * k, y: r.y + 120 * k, width: 870 * k, height: 210 * k }; });
+  const crop = async (name, ms) => { if (ms) await p.waitForTimeout(ms); await p.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 90, clip: await crowdClip() }); console.log('  ' + name); };
   const shot = async (name, ms) => { if (ms) await p.waitForTimeout(ms); await p.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 86 }); console.log('  ' + name + (await p.evaluate(() => __db.mode === 'booth' || __db.mode === 'play' ? '  (dancing ' + __db.dancers.length + ', crowd ' + __db.crowd.length + ')' : ''))); };
   // the squad (own N, the first n dancing) at the booth
   const squad = (own, n, tier) => db(([own, n, tier]) => { __db.own(own); __db.pickCard(); __db.picks(DROP_ROSTER.slice(0, n).map(r => r.key)); __db.setTier(tier); __db.toBooth(false); }, [own, n, tier]);
@@ -29,7 +32,7 @@ for (const f of fs.readdirSync(OUT)) if (/\.jpg$/.test(f) && !/^00-/.test(f)) fs
   await db(() => __db.diffCard()); await shot('04-how-hard', 500);
   await db(() => __db.rulesCard()); await shot('05-how-to-play', 500);
   // the DJ table before PLAY, and the V and the crowd for each count (the crowd: owned minus dancing, at most 20)
-  await squad(12, 6, 2); await stills(); await shot('06-booth-v6-own12', 1900);
+  await squad(12, 6, 2); await stills(); await shot('06-booth-v6-own12', 1900); await crop('20-crowd6-closeup');
   // the glass dome: the top of the room, closer
   await p.screenshot({ path: path.join(OUT, '19-dome.jpg'), type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: 852, height: 150 } }); console.log('  19-dome');
   await squad(7, 6, 3); await stills(); await shot('07-v6-own7-crowd1', 1200);
@@ -53,7 +56,10 @@ for (const f of fs.readdirSync(OUT)) if (/\.jpg$/.test(f) && !/^00-/.test(f)) fs
   // the crowd goes wild: twenty in the crowd, arms up (tier 5)
   await squad(40, 6, 5); await stills();
   await db(() => { __db.auto(true); const g = new window.DropBeat.Game({ track: 3, diff: 2 }), s = g.segs[0], d = s.secs.filter(x => x.name === 'drop')[1]; __db.warp({ track: 3, diff: 2, at: d.t0 + 8 * s.spb, energy: 96, score: 812 }); });
-  await stills(); await shot('15-wild-crowd20', 2600);
+  await stills(); await shot('15-wild-crowd20', 2600); await crop('21-crowd20-wild-closeup');
+  // the crowd moving at WILD: 12 frames, 0.11 s apart (tools/crowd-gif.py makes crowd-moving.gif and a 3-frame strip)
+  fs.mkdirSync(path.join(OUT, 'frames'), { recursive: true });
+  for (let i = 0; i < 12; i++) { await p.screenshot({ path: path.join(OUT, 'frames', 'f' + String(i).padStart(2, '0') + '.png'), clip: await crowdClip() }); await p.waitForTimeout(110); }
   // a set's end: the result
   await squad(12, 6, 3);
   await db(() => { const g = new window.DropBeat.Game({ track: 0, diff: 1 }); __db.warp({ track: 0, diff: 1, at: g.end - 1.2, energy: 90 }); });

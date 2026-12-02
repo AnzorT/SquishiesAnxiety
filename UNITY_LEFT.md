@@ -174,9 +174,11 @@ beams, the lasers) is laid over it. The dancers are the squad's live rigs on the
 ones' own; `hop` on the drop, `spin` when wild). The speaker stacks stand in the front corners, turned in toward the
 floor (30 / 330 degrees, 3/4 views, mirrored), ~1.4x a front dancer, each tier's Club Audio piece drawn on its own
 (the user, 2026-12-02). The crowd is owned minus dancing, at most 20, picked at random when there are more, with no live
-rigs: each is a still of its own rig drawn once (its rest pose and its `happy` pose, arms up), about the back dancers'
-size, packed behind the V, in its own colours with a rim light and the stage lights washing over it, moved on the beat
-(the arms-up still and a jump at WILD). The sketch carries 40 of the
+rigs: each is drawn once from its own rig as a sheet of 12 frames (8 of its dance, 4 of its arms-up `happy`) played
+out of sync; standing in level rows on the floor behind the V (the front row filled first, a row hiding the legs of the
+one behind), anchored at its picture's feet with a contact shadow, a beat jump that lands on the same spot, squash and
+stretch, a sway; its own colours, darker each row back, the stage lights washing over it (the user: "hovering ... simple
+PNG pictures"). The sketch carries 40 of the
 roster: the build serves the Pet Shop rigs' drawings from `Resources/Rig/files.bytes`, and "Squishies you own" on the
 first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the port:
 - **The flow and the rewards** as the bedroom's: a DANCE ROOM GAMES button where the room's game buttons sit (unlocked by
@@ -205,14 +207,20 @@ first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the po
   least 56 stage px each way (40 dp on the A15 held sideways); keep that when laying it out in Unity's units.
 - **The V**: the slots from the count (`vSlots`: odd, one at the point; even, two side by side there; each step 152 px
   across and 50 back from the point at y 424, sized by the floor's perspective), the back ones drawn first; the first picked at the point.
-- **The crowd**: the owned list minus the dancers, shuffled, the first 20 (no repeats). No live rigs: each member's still
-  drawn once when the screen opens (the creature at rest and its `happy` pose at ~380 ms, rendered by the rig's own
-  drawing into a small texture, ~128 px, the size it's shown, ASTC or kept as one atlas of up to 40 cells), then each a
-  quad moved with `Transform` (the beat's bob and the jump) and swapped between its two cells at WILD. Drawn in its own
-  colours; the rim light baked into the cells when they're drawn (a white and a neon outline), the stage lights' pools
-  and beams drawn once over the crowd as faded pieces (additive), not a filter per quad. Drawing the 40
-  cells is a one-off cost (one rig at a time, a frame each, spread over the first second, as `HouseShopView` draws its
-  cards one a frame), freed when the screen closes.
+- **The crowd**: the owned list minus the dancers, shuffled, the first 20 (no repeats). No live rigs: one atlas of
+  frames drawn when the screen opens, 12 cells a member (8 of its `dance` and 4 of `happy`, stepped by the rig's own
+  clock: no need to wait in real time as the sketch does), ~128 px each, the size shown (20 x 12 cells of 128 px: four
+  2048 x 2048 ASTC pages at most, freed when the screen closes); drawn a member a frame over the first second or two,
+  as `HouseShopView` draws its cards one a frame, each showing its first cell until its own are in. Each member is then
+  a quad: its cell switched (back and forth through the dance cells at its own speed, the `happy` cells at WILD), its
+  `Transform` the beat's jump, squash and sway about its feet (the lowest painted row of its rest cell, measured when
+  drawn). Rows level on the screen behind the V, filled front first, as the sketch's `setCrowd`. A contact shadow per
+  member as a small quad of one shared soft-ellipse texture (scaled and faded in the air). Its colours as drawn, the row's
+  darkening as the quad's vertex colour, the stage lights' pools and beams drawn once over the crowd as faded additive
+  pieces; no filters, no outlines. All 20 quads and shadows from one atlas: a draw call or two.
+  Live rigs for the nearest row instead: each costs what a dancer costs (the rig's step on the CPU, a texture redrawn
+  every frame); with six dancers already live (Squish Hop with three is CPU-bound at 43-48 fps on the A15), even three
+  more would put this screen well under 60 fps, so the sheet is the way.
 - **Speed (OPTIMIZATION.md; the A15 numbers before / after are owed when it's built):** six live rigs is the screen to
   watch (Squish Hop with three is CPU-bound at 43-48 fps): cap the live ones (four?) or step two rigs a frame. Everything
   else must not redraw per frame: the booth drawn once with its moving parts (fader knobs, the record, the knob, the
