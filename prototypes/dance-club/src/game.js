@@ -16,11 +16,17 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const f1 = v => v.toFixed(1);
-  const KR = 1170 / 852;   // the room's px (the house's 852 x 393 box) to the stage's
+  // the room picture's framing (src/rooms' "view": [x0, y0, w] of the house's 852 x 393 room box): the whole round room,
+  // from the house frame's own top (box y -50: the glass dome's ellipse with its peak) to the floor's front edge (y 400)
+  // at the DJ table's back edge (the user: "make the room bigger", "the mirror glass is not in its elliptical shape")
+  // (kitchenbg's view is in the house frame's px, where the room box sits 50 px down: HouseFrame.BoxTop, the template's
+  // top:50px; so its y0 -50 is the box's -100)
+  const RV = { x0: -177.8, y0: -100, k: 1170 / 1207.6 };
+  const RX = x => (x - RV.x0) * RV.k, RY = y => (y - RV.y0) * RV.k;
   // the round room's floor (RoomModel rs.floor: an ellipse at (426, 400), 600 x 300) on the stage
-  const FC = [426 * KR, 400 * KR], FRX = 600 * KR, FRY = 300 * KR;
+  const FC = [RX(426), RY(400)], FRX = 600 * RV.k, FRY = 300 * RV.k;
   const floorY = x => FC[1] - FRY * Math.sqrt(Math.max(0, 1 - ((x - FC[0]) / FRX) ** 2));
-  const EDGE = `M${f1(-174 * KR)} ${f1(400 * KR)} A${f1(FRX)} ${f1(FRY)} 0 0 1 ${f1(1026 * KR)} ${f1(400 * KR)}`;
+  const EDGE = `M${f1(RX(-174))} ${f1(RY(400))} A${f1(FRX)} ${f1(FRY)} 0 0 1 ${f1(RX(1026))} ${f1(RY(400))}`;
 
   // ---- the squad and their fun meters --------------------------------------------------------------------------------------
   // (in the app: the house's "f" need; here a stand-in kept in the browser)
@@ -94,7 +100,7 @@
   const fxL = svgEl(9);                          // sparks, confetti, words
   const g = (p, html, attrs) => { const e = document.createElementNS(NS, 'g'); if (html) e.innerHTML = html; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); p.appendChild(e); return e; };
   // (the round room's wall band's top, RoomModel's "M-174 270 A600 300 0 0 1 1026 270", on the stage: above it, the dome)
-  const ARC = `M${f1(-174 * KR)} ${f1(270 * KR)} A${f1(600 * KR)} ${f1(300 * KR)} 0 0 1 ${f1(1026 * KR)} ${f1(270 * KR)}`;
+  const ARC = `M${f1(RX(-174))} ${f1(RY(270))} A${f1(FRX)} ${f1(FRY)} 0 0 1 ${f1(RX(1026))} ${f1(RY(270))}`;
   dimL.innerHTML = `<defs><radialGradient id="dbVig" cx="50%" cy="42%" r="70%"><stop offset="55%" stop-color="#fff"/><stop offset="100%" stop-color="#3a2a60"/></radialGradient>
     <clipPath id="dbRoomClip"><path d="${ARC} L1420 600 L-250 600 Z"/></clipPath><clipPath id="dbDomeClip"><path d="${ARC} L1420 -120 L-250 -120 Z"/></clipPath></defs>
     <rect id="dbDim" width="1170" height="540" fill="#2a1450" clip-path="url(#dbRoomClip)"/><rect id="dbDimDome" width="1170" height="540" fill="#2a1450" clip-path="url(#dbDomeClip)"/><rect width="1170" height="540" fill="url(#dbVig)" clip-path="url(#dbRoomClip)"/>`;
@@ -259,8 +265,8 @@
   // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
   // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
   // and smaller (the floor's perspective). The first picked is the front one (or the front left), then left, right...
-  const VP = { x: 585, y: 424, dx: 152, dy: 44, s: 172 };
-  const persp = y => clamp(0.3 + 0.7 * (y - 137) / (VP.y - 137), 0.25, 1.05);   // the size at a floor y (1 at the point)
+  const VP = { x: 585, y: 424, dx: 152, dy: 36, s: 172 };
+  const persp = y => clamp(0.3 + 0.7 * (y - RY(100)) / (VP.y - RY(100)), 0.25, 1.05);   // the size at a floor y (1 at the point)
   function vSlots(n) {
     const ks = [];
     if (n % 2) { ks.push(0); for (let k = 1; k <= (n - 1) / 2; k++) ks.push(-k, k); }
@@ -291,7 +297,7 @@
   // shadow. No live rigs: each is drawn from its own rig once, as a sheet of frames (8 of its dance, 4 of its arms-up
   // "happy"), and the sheet is played, each at its own speed and offset, with a jump on the beat that lands on the same
   // spot, squash and stretch, a sway, arms up at WILD.
-  const CROWD_MAX = 20, CROWD_X = [176, 994];   // (between the speaker stacks)
+  const CROWD_MAX = 20, CROWD_X = [170, 1000];   // (between the speaker stacks)
   const ROW_GAP = 15, ROW_LIGHT = [0.66, 0.73, 0.8];   // (by row, from the back wall forward)
   let CROWD = [], crowdShadow = null;
   function setCrowd() {
@@ -300,15 +306,18 @@
     const dancing = new Set(DANCERS.map(c => c.key)), others = ownedKeys().filter(k => !dancing.has(k));
     for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
     const keys = others.slice(0, CROWD_MAX);
-    // the rows: along the floor's far edge (the round room's back wall), the back one 14 px in from it and filled first,
-    // the next ones ROW_GAP further forward; never nearer than 70 px behind the V's back-most dancers
-    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, spots = [];
+    // the rows: on the floor tiles at the back of the floor (the user: "they need to be on the floor"), following its
+    // curved back edge 30 px in front of it and more (the tiles show behind their feet), the back row filled first, the
+    // next ones ROW_GAP further forward; never nearer than 70 px behind the V's back-most dancers; a row only reaches as
+    // far to the sides as the floor is that deep
+    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, yMax = back - 70, spots = [];
     let left = keys.length;
     for (let r = 0; left > 0 && r < 3; r++) {
-      const d = 14 + r * ROW_GAP, yAt = x => Math.min(floorY(x) + d, back - 70), sAt = x => Math.max(54, VP.s * persp(yAt(x)));
-      const x0 = CROWD_X[0], x1 = CROWD_X[1], room = x1 - x0, s0 = sAt(585), cap = Math.max(1, Math.floor(room / (0.55 * s0)) + 1), m = r === 2 ? left : Math.min(left, cap);
-      const step = m > 1 ? clamp(room / (m - 1), 0.55 * s0, 0.9 * s0) : 0, w = step * (m - 1), off = r % 2 ? step / 2 : 0;
-      for (let i = 0; i < m; i++) { const x = clamp(585 - w / 2 + i * step + off * (m < cap ? 0.5 : 0) + (Math.random() - 0.5) * 8, x0, x1), y = yAt(x) + (Math.random() - 0.5) * 3; spots.push({ x, y, s: sAt(x), r }); }
+      const d = 34 + r * ROW_GAP, yAt = x => Math.min(floorY(x) + d, yMax), sAt = x => Math.max(54, VP.s * persp(yAt(x)));
+      let x0 = 585, x1 = 585; while (x0 > CROWD_X[0] && floorY(x0 - 4) + 34 <= yMax) x0 -= 4; while (x1 < CROWD_X[1] && floorY(x1 + 4) + 34 <= yMax) x1 += 4;
+      const room = x1 - x0, s0 = sAt(585), cap = Math.max(1, Math.floor(room / (0.62 * s0)) + 1), m = r === 2 ? left : Math.min(left, cap);
+      const step = m > 1 ? clamp(room / (m - 1), 0.62 * s0, 0.95 * s0) : 0, w = step * (m - 1), off = r % 2 ? step / 2 : 0;
+      for (let i = 0; i < m; i++) { const x = clamp(585 - w / 2 + i * step + off * (m < cap ? 0.5 : 0) + (Math.random() - 0.5) * 8, x0, x1), y = Math.min(yMax, yAt(x) + (Math.random() - 0.5) * 3); spots.push({ x, y, s: sAt(x), r }); }
       left -= m;
     }
     CROWD = keys.map((k, i) => {
@@ -885,7 +894,9 @@
     pickCard, hub, diffCard, blitzIntro, rulesCard, toBooth, begin, result, setTier, back, resumeTip,
     picks: ks => { picks = new Set(ks); lineUp(ks); idleDance(); },
     own: n => { owned = clamp(n | 0, 1, ROSTER.length); store('dropbeat.own', owned); picks = null; SAVE.squad = null; },
-    get crowd() { return CROWD.map(c => c.key); }, get stillsLeft() { return stillQ.length + stillWorkers; },
+    get crowd() { return CROWD.map(c => c.key); },
+    // (for the checks: each crowd member's feet, the floor's back edge above them, the V's back dancers' feet)
+    get feet() { return { crowd: CROWD.map(c => ({ key: c.key, x: +c.x.toFixed(1), y: +c.y.toFixed(1), edge: +floorY(c.x).toFixed(1) })), back: DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : null }; }, get stillsLeft() { return stillQ.length + stillWorkers; },
     // a set from `at` s with the prompts before it hit (`energy`: where the crowd is)
     warp(opts) { toBooth(!!opts.blitz); begin(opts); for (const p of G.prompts) if (p.t < (opts.at || 0)) { p.st = 'hit'; p.j = 'perfect'; G.n.perfect++; G.val++; G.cnt++; G.combo++; G.score += Math.round(7 * G.mult()); } G.best = G.combo; if (opts.energy != null) { G.energy = opts.energy; G.band = R.bandOf(G.energy); } G.t = opts.at || 0; if (opts.score != null) G.score = opts.score; },
     input(ctl, how) { G.input(ctl, nowSet(), how || null); onEvents(G.events); },

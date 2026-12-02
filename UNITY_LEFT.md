@@ -166,7 +166,8 @@ on medium and hard only), Blitz the coin mode (the mix never stops, faster and h
 (`src/engine.js`) are separate from the drawing and `tools/bots.mjs` plays them (README: how hard each difficulty is).
 The room is the house's own Dance Room (the round room: `RoomModel` `roundRoom`, the curved floor, `HouseFlat`'s
 perspective floor) at the player's renovation tier: five pictures drawn by the house (`house-test kitchenbg
-src/rooms/tier<n>.json`, the house's own framing `view [0, 0, 852]`, each tier's wall, floor and a few of its pieces
+src/rooms/tier<n>.json`, the camera pulled back to the whole round room, `view [-177.8, -50, 1207.6]` in frame px (the
+box 50 px down: box x -177.8..1029.8 from y -100, the dome's elliptical top and panes, the whole floor ellipse); each tier's wall, floor and a few of its pieces
 facing front; no ceiling, so the glass dome shows the house's sky: `gls` by weather and night, `kitchenbg`'s new
 `season` / `night` spec fields, here a clear night; a renovated ceiling covers the dome in the house too); `kitchenbg` now loads `disco.json`, so the light-up floors draw their first moment as the house's
 room view does (without it tier 2's checkerboard came out black). The club (the dark, the floor's glowing edge, the
@@ -175,8 +176,9 @@ ones' own; `hop` on the drop, `spin` when wild). The speaker stacks stand in the
 floor (30 / 330 degrees, 3/4 views, mirrored), ~1.4x a front dancer, each tier's Club Audio piece drawn on its own
 (the user, 2026-12-02). The crowd is owned minus dancing, at most 20, picked at random when there are more, with no live
 rigs: each is drawn once from its own rig as a sheet of 12 frames (8 of its dance, 4 of its arms-up `happy`) played
-out of sync; standing at the very back of the floor against the back wall, an empty stretch of floor between it and
-the V (rows along the floor's far edge, the back one filled first, a row hiding the legs of the one behind), anchored at its picture's feet with a contact shadow, a beat jump that lands on the same spot, squash and
+out of sync; standing on the floor tiles at the back of the floor, 30 px and more in front of its back edge, an empty stretch of
+floor between it and the V (rows following the floor's curved back edge, the back one filled first, a row hiding the
+legs of the one behind), anchored at its picture's feet with a contact shadow, a beat jump that lands on the same spot, squash and
 stretch, a sway; its own colours, a step darker than the squad and darker toward the wall, the stage lights washing
 over it (the user: "hovering ... simple PNG pictures", then "as far, far away from the characters as possible"). The
 club's lights are an accent, dimmer on every screen (the user: "make the lights dimmer in each screen"). The sketch carries 40 of the
@@ -193,7 +195,9 @@ first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the po
 - **The music**: the tracks on `WebSynth` (as Sleepover's sounds), but scheduled sample-accurately ahead on the audio clock
   (`AudioSettings.dspTime`), and the moves judged on that clock less the output latency, at the touch's own time.
 - **The room** from the player's own save (their Dance Room's `rtex` and pieces, as the kitchen game's), drawn once when
-  the screen opens, with the glass dome's sky (`gls`: the save's weather and the bedroom's night, as `RoomModel` does)
+  the screen opens, framed as the sketch's (the whole round room: room box x -177.8..1029.8 from y -100, at 0.969 stage
+  px a room px; mind the frame's 50 px box offset (`HouseFrame.BoxTop`) when mapping room points to the screen, as the
+  sketch's `RV` does), with the glass dome's sky (`gls`: the save's weather and the bedroom's night, as `RoomModel` does)
   and without their Club Audio pieces (drawn as the stacks below). Whether the game hides a renovated ceiling to show
   the dome, as the sketch does, is the user's call.
 - **The speaker stacks**: the player's own Club Audio piece (else the tier's) drawn once by the house's code
@@ -215,8 +219,9 @@ first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the po
   as `HouseShopView` draws its cards one a frame, each showing its first cell until its own are in. Each member is then
   a quad: its cell switched (back and forth through the dance cells at its own speed, the `happy` cells at WILD), its
   `Transform` the beat's jump, squash and sway about its feet (the lowest painted row of its rest cell, measured when
-  drawn). Rows along the floor's far edge against the back wall, filled back first, at least 70 px behind the V's back
-  dancers, as the sketch's `setCrowd`; row darkening x0.66 / 0.73 / 0.8 from the wall forward. A contact shadow per
+  drawn). Rows following the floor's back edge, 30 px and more in front of it (feet on the tiles, never on the wall),
+  filled back first, at least 70 px behind the V's back dancers, each only as wide as the floor is that deep, as the
+  sketch's `setCrowd`; row darkening x0.66 / 0.73 / 0.8 from the wall forward. A contact shadow per
   member as a small quad of one shared soft-ellipse texture (scaled and faded in the air). Its colours as drawn, the row's
   darkening as the quad's vertex colour, the stage lights' pools and beams drawn once over the crowd as faded additive
   pieces; no filters, no outlines. All 20 quads and shadows from one atlas: a draw call or two.

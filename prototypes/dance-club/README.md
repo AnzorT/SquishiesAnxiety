@@ -40,7 +40,14 @@ the record, enter the BASS knob.
 
 The room is the house's own Dance Room (`RoomModel`: `cur == "dance"`, `roundRoom`: the round wall band and the curved
 floor `M-174 400 A600 300 0 0 1 1026 400`; its renovated floor the perspective plane of `HouseFlat`), drawn by the house
-at the house's own framing (the 852 x 393 room box, camK 1: `"view": [0, 0, 852]`) at the player's renovation tier (in
+with the camera pulled back to show the whole round room (`"view": [-177.8, -50, 1207.6]` in the house frame's px, where
+the room box sits 50 px down, so the room box x -177.8..1029.8 from y -100: the glass dome's elliptical top with its
+panes, the curved wall band, the whole floor ellipse, its front edge just behind the DJ table; the user: "make the room
+bigger", "the mirror glass is not in its elliptical shape". The first framing, `[0, 0, 852]`, is the house's own (box
+y -50..343) and shows the dome's ellipse only as a thin strip at the top; and the game mapped the room to the stage
+without the frame's 50 px, so its floor edge, its floor glow and its dome / room darkening sat ~68 px too high: the
+crowd stood on the wall and the darkening cut across the dome. `shots/24-house-vs-game.jpg` sets the house's framing
+beside this one) at the player's renovation tier (in
 the sketch, Tier 1-5 on the first card): each tier's wall and floor (CLB-001/005 ... CLB-081/085) and a few of that
 tier's pieces, every piece facing front (`"r": 0`): wall art and a sign, the ceiling light, the centerpiece light (tier
 3-4's on stands, tier 5's hologram dais). No ceiling renovation: the round room's glass dome shows the sky as the house
@@ -65,10 +72,11 @@ on the drop, `spin` in the wild, `idle` when the energy is low, `happy` at the e
 user: "the crowd looks like they are hovering, and they look like simple PNG pictures"): each member is drawn once in
 the page from its own rig (mounted off-screen, a sheet of 12 frames: 8 of its dance 0.14 s apart, 4 of its arms-up
 `happy`; its rest pose for the pick card's portrait; the rig dropped), and the sheet is played: back and forth through
-the dance frames, each at its own speed and offset, the `happy` frames at WILD. They stand at the very back of the floor,
-against the back wall (the user: "as far, far away from the characters as possible"), in up to three rows that follow
-the floor's curved far edge (the back row 14 px in from it and filled first, the next ones 15 px forward each), never
-nearer than 70 px behind the V's back-most dancers, so an empty stretch of floor lies between them; packed, so a row
+the dance frames, each at its own speed and offset, the `happy` frames at WILD. They stand on the floor tiles at the back of the
+floor (the user: "as far, far away from the characters as possible", then "they need to be on the floor"): up to three
+rows following the floor's curved back edge, the back row 30 px in front of it (the tiles show behind their feet) and
+filled first, the next ones 15 px forward each, never nearer than 70 px behind the V's back-most dancers, so an empty
+stretch of floor lies between them; a row only reaches as far to the sides as the floor is that deep; packed, so a row
 hides the legs of the one behind. Each is anchored where its own picture's feet are
 (the lowest paint in its rest frame), with a soft contact shadow; on the beat a jump that lands on the same spot (none
 when the energy is low, small in the groove, every beat when hyped, high at WILD; the shadow shrinks and fades in the

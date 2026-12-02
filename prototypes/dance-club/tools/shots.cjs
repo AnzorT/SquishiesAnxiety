@@ -34,7 +34,7 @@ for (const f of fs.readdirSync(OUT)) if (/\.jpg$/.test(f) && !/^00-/.test(f)) fs
   // the DJ table before PLAY, and the V and the crowd for each count (the crowd: owned minus dancing, at most 20)
   await squad(12, 6, 2); await stills(); await shot('06-booth-v6-own12', 1900); await crop('20-crowd6-closeup');
   // the glass dome: the top of the room, closer
-  await p.screenshot({ path: path.join(OUT, '19-dome.jpg'), type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: 852, height: 150 } }); console.log('  19-dome');
+  await p.screenshot({ path: path.join(OUT, '19-dome.jpg'), type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: 852, height: 236 } }); console.log('  19-dome');
   await squad(7, 6, 3); await stills(); await shot('07-v6-own7-crowd1', 1200);
   await squad(12, 5, 3); await stills(); await shot('08-v5-own12-crowd7', 1200);
   await squad(40, 3, 1); await stills(); await shot('09-v3-own40-crowd20', 1200);
