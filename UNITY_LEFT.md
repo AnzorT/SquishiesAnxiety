@@ -142,14 +142,17 @@ it.
 ## The dance room's game, Drop the Beat: a web sketch only (2026-12-02, `prototypes/dance-club`)
 
 The user's mock-up (2026-12-02: "this needs to have exact structure of the dance room and this is basically the game as
-you see it here"): you're the DJ. A DJ table across the bottom (its top in perspective with the gear standing on it as
-boxes: the SOUNDTRACK and PLAY, the mixer: four pads, the ARP and MELODY faders, the crossfader; a turntable; the ENERGY
-meter on an upright screen; the BASS knob; its thick front edge and front panel below), up to six of the squad dancing
+you see it here"): you're the DJ. A low, slim DJ table across the bottom (a fifth of the screen; its top in perspective
+with the gear standing on it as boxes in one row: ◀ PLAY ▶ with the soundtrack's screen standing behind them, the mixer:
+the ARP fader, four pads, the MELODY fader, the crossfader; a turntable; the BASS knob with the ENERGY meter's screen
+behind it; its lip and a thin front panel below; every control 40 px or more each way on an 852 x 393 phone), up to six of the squad dancing
 on the floor above it in a V (the point at the front by the table, the sides going back-left and back-right, smaller the
 further back; tagged P1-P6, a ring and footprints under each), the crowd behind them (the player's other squishies),
 lasers and stage lights. The table, the V and the crowd are the user's second round (2026-12-02: "the disco table needs
 to look like a real table", "ordered in a triangle shape ... the 2 legs of the triangle", the crowd made of the player's
-other squishies). Pick a track, PLAY, and keep the crowd's energy up: prompts land on the beat on the booth's controls (a
+other squishies), then the room made bigger (the user: "make it bigger, and if you need, minimize the DJ booth but make
+the room bigger": the table cut from ~200 to 104 of 540 px, the house's framing kept, so the floor that was under the
+table now shows; the V and the crowd spread deeper and wider over it). Pick a track, PLAY, and keep the crowd's energy up: prompts land on the beat on the booth's controls (a
 ring closing: tap the pad, slide the fader the arrow's way, swipe the crossfader, rub the record, and on the drop turn
 the BASS knob, counted in 3-2-1); each move does something to the music (stabs and zaps, the arpeggio and the melody in
 and out, deck B's groove, the bass slammed back after the build). Good timing fills the energy (the squad bounces bigger,
@@ -184,13 +187,14 @@ first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the po
   (`AudioSettings.dspTime`), and the moves judged on that clock less the output latency, at the touch's own time.
 - **The room** from the player's own save (their Dance Room's `rtex` and pieces, as the kitchen game's), drawn once when
   the screen opens.
-- **The table**: one vector picture of the table and the gear (the plan projected as the sketch's `PJ`: the top's back
-  edge at 0.92 of its width, depth squashed to 0.78), drawn once into a resolved texture; only the moving parts are
-  pieces of their own (the fader caps, the crossfader cap, the record's label and grooves turned with `Transform`, the
-  knob's face, the pads' glow and the LED strips with `Opacity`). Hit areas are the plan's boxes projected, a little bigger
-  than drawn, as the sketch's.
-- **The V**: the slots from the count (`vSlots`: odd, one at the point; even, two side by side there; each step 148 px
-  across and 40 back, sized by the floor's perspective), the back ones drawn first; P1 at the point.
+- **The table**: one vector picture of the table and the gear (the plan, 130 deep, projected as the sketch's `PJ`: the
+  top's back edge at 0.92 of its width, depth squashed to 0.6; its back edge at 436 of 540, the room's framing the
+  house's own), drawn once into a resolved texture; only the moving parts are pieces of their own (the fader caps, the
+  crossfader cap, the record's label and grooves turned with `Transform`, the knob's face, the pads' glow with
+  `Opacity`, the two screens' contents). Hit areas are the plan's boxes at their middle depth, bigger than drawn: at
+  least 56 stage px each way (40 dp on the A15 held sideways); keep that when laying it out in Unity's units.
+- **The V**: the slots from the count (`vSlots`: odd, one at the point; even, two side by side there; each step 160 px
+  across and 50 back from the point at y 424, sized by the floor's perspective), the back ones drawn first; P1 at the point.
 - **The crowd**: the owned list minus the dancers, shuffled, the first 20 (no repeats). No live rigs: each member's still
   drawn once when the screen opens (the creature at rest and its `happy` pose at ~380 ms, rendered by the rig's own
   drawing into a small texture, ~128 px, the size it's shown, ASTC or kept as one atlas of up to 40 cells), then each a

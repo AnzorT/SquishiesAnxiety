@@ -43,25 +43,31 @@
   const save = () => store('dropbeat.v1', SAVE);
   owned = clamp(load('dropbeat.own', Math.min(12, ROSTER.length)) | 0, 1, ROSTER.length);
   let SEEN = load('dropbeat.tips', {});
-  // the DJ table (the user, 2026-12-02: "it needs to look like it's a table"): the gear is laid out on a plan (x across the
-  // stage, z from the table top's back, 0, to its front, 160) and the plan is seen in perspective: the back edge higher
-  // and narrower, things squashed in depth by TB.k; below the top's front edge, its thick lip and the front panel
-  const TB = { y0: 344, k: 0.78, back: 0.92, z1: 160, lip: 14 };
+  // the DJ table (the user, 2026-12-02: "it needs to look like it's a table", then "make the room bigger ... minimize the
+  // DJ booth"): a low, slim table across the bottom. The gear is laid out on a plan (x across the stage, z from the top's
+  // back, 0, to its front, 130) seen in perspective: the back edge higher and narrower, depth squashed by TB.k; below the
+  // top's front edge, its lip and a thin front panel. Two screens stand at its back ends (the soundtrack, the energy).
+  // Every control is hit in a box of about 56 stage px or more each way (about 40 px on a phone held sideways).
+  const TB = { y0: 436, k: 0.6, back: 0.92, z1: 130, lip: 12 };
   const SC = z => TB.back + (1 - TB.back) * z / TB.z1;
   const PJ = (x, z) => [585 + (x - 585) * SC(z), TB.y0 + z * TB.k];
   const TOPY = PJ(0, TB.z1)[1];   // the top's front edge (stage y)
-  // a plan rectangle on the stage: its box (the gear stays upright: a control is drawn and hit in this box)
-  const BX = (x, z, w, h) => { const a = PJ(x, z), b = PJ(x + w, z + h); return { x: a[0], y: a[1], w: b[0] - a[0], h: b[1] - a[1] }; };
-  // the booth's controls (stage px, from the plan) and their colours
+  // a plan rectangle on the stage: its box, as wide as it is at its middle depth (the gear stays upright: a control is
+  // drawn and hit in this box)
+  const BX = (x, z, w, h) => { const m = z + h / 2, x0 = PJ(x, m)[0], x1 = PJ(x + w, m)[0]; return { x: x0, y: PJ(0, z)[1], w: x1 - x0, h: h * TB.k }; };
+  // a screen standing at the back of a box (plan x0..x1), h px tall
+  const SCREEN = (x0, x1, h) => { const a = PJ(x0, 4), b = PJ(x1, 4); return { x: a[0], y: a[1] - h, w: b[0] - a[0], h }; };
+  // the soundtrack: its screen (the track, its stars, the difficulty: a tap changes the difficulty), the track's arrows, PLAY
+  const TRACKSCR = SCREEN(22, 324, 44), PREVBOX = BX(18, 14, 64, 104), PLAYBOX = BX(88, 14, 160, 104), NEXTBOX = BX(254, 14, 64, 104);
+  // the mixer: the ARP fader, the four pads, the MELODY fader, the crossfader
   const PADCOL = ['#ff4fa3', '#36e0ff', '#ffd23f', '#5dff8a'];
-  const PADS = [0, 1, 2, 3].map(i => Object.assign({ id: 'pad' + i, col: PADCOL[i] }, BX(362 + i * 74, 8, 62, 52)));
-  const fad = (x, col) => { const a = PJ(x, 80), b = PJ(x, 142); return { x: a[0], y0: a[1], y1: b[1], col }; };
-  const FAD = { faderL: fad(380, '#36e0ff'), faderR: fad(630, '#ff4fa3') };
-  const XF = (() => { const a = PJ(446, 134), b = PJ(564, 134); return { x0: a[0], x1: b[0], y: a[1], col: '#ffd23f' }; })();
-  const DECK = (() => { const c = PJ(802, 78); return { x: c[0], y: c[1], rx: 70 * SC(78), ry: 70 * TB.k, col: '#b06bff' }; })();
-  const KNOB = (() => { const c = PJ(1094, 100); return { x: c[0], y: c[1], rx: 27 * SC(100), ry: 27 * TB.k, side: 11, col: '#5dff8a' }; })();
-  const TRACKBOX = [0, 1, 2, 3].map(i => BX(26 + (i % 2) * 110, 32 + Math.floor(i / 2) * 61, 104, 56));
-  const PLAYBOX = BX(250, 32, 80, 117), DIFFBOX = BX(214, 8, 114, 21);
+  const PADS = [0, 1, 2, 3].map(i => Object.assign({ id: 'pad' + i, col: PADCOL[i], hit: BX(406 + i * 58, 4, 58, 122) }, BX(409 + i * 58, 16, 52, 76)));
+  const fad = (x, col) => { const a = PJ(x, 18), b = PJ(x, 108); return { x: a[0], y0: a[1], y1: b[1], col }; };
+  const FAD = { faderL: Object.assign(fad(375, '#36e0ff'), { hit: BX(346, 4, 58, 122) }), faderR: Object.assign(fad(670, '#ff4fa3'), { hit: BX(641, 4, 58, 122) }) };
+  const XF = (() => { const a = PJ(718, 66), b = PJ(790, 66); return { x0: a[0], x1: b[0], y: a[1], col: '#ffd23f', hit: BX(704, 4, 100, 122) }; })();
+  const DECK = (() => { const c = PJ(902, 66); return { x: c[0], y: c[1], rx: 60 * SC(66), ry: 60 * TB.k, col: '#b06bff' }; })();
+  const KNOB = (() => { const c = PJ(1114, 70); return { x: c[0], y: c[1], rx: 27 * SC(70), ry: 27 * TB.k, side: 9, col: '#5dff8a', hit: BX(1066, 4, 94, 122) }; })();
+  const METERSCR = SCREEN(1004, 1154, 44);
   const CTL_COL = { pad0: PADCOL[0], pad1: PADCOL[1], pad2: PADCOL[2], pad3: PADCOL[3], faderL: FAD.faderL.col, faderR: FAD.faderR.col, xf: XF.col, deck: DECK.col, bass: KNOB.col };
   const ctlAt = ctl => ctl.startsWith('pad') ? { x: PADS[+ctl[3]].x + PADS[+ctl[3]].w / 2, y: PADS[+ctl[3]].y + PADS[+ctl[3]].h / 2 } : ctl === 'faderL' || ctl === 'faderR' ? { x: FAD[ctl].x, y: lerp(FAD[ctl].y1, FAD[ctl].y0, fader[ctl]) } : ctl === 'xf' ? { x: lerp(XF.x0, XF.x1, xfPos), y: XF.y } : ctl === 'deck' ? { x: DECK.x, y: DECK.y } : { x: KNOB.x, y: KNOB.y };
   const TIP = {
@@ -115,64 +121,63 @@
   // a box standing on the table (a plan rectangle): its top in perspective, its front face h px tall, its shadow on the table
   function boxOn(x, z, w, d, h, col) {
     const q = quad(x, z, w, d), f = [q[3], q[2], [q[2][0], q[2][1] + h], [q[3][0], q[3][1] + h]];
-    const sh = [[q[0][0] + 3, q[0][1] + 5], [q[1][0] + 9, q[1][1] + 5], [q[2][0] + 9, q[2][1] + h + 6], [q[3][0] + 3, q[3][1] + h + 6]];
-    const qi = quad(x + 5, z + 5, w - 10, d - 10);
+    const sh = [[q[0][0] + 3, q[0][1] + 4], [q[1][0] + 9, q[1][1] + 4], [q[2][0] + 9, q[2][1] + h + 5], [q[3][0] + 3, q[3][1] + h + 5]];
+    const qi = quad(x + 5, z + 6, w - 10, d - 12);
     return `<polygon points="${pts(sh)}" fill="#000" opacity=".5"/><polygon points="${pts(f)}" fill="url(#dbUnitF)"/><path d="M${pts([f[0], f[1]])}" stroke="${col}" stroke-opacity=".5" stroke-width="1.5"/>` +
       `<polygon points="${pts(q)}" fill="url(#dbUnit)" stroke="#000" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round"/>` + neon('M' + pts(qi) + 'Z', col, 1.1);
   }
+  // a screen standing at a box's back (its top's thickness, its bezel)
+  const screenAt = (r, col) => `<polygon points="${pts([[r.x + 4, r.y - 5], [r.x + r.w - 4, r.y - 5], [r.x + r.w, r.y], [r.x, r.y]])}" fill="#3a2a6a"/><rect x="${f1(r.x + 6)}" y="${f1(r.y + r.h)}" width="${f1(r.w - 12)}" height="5" fill="#000" opacity=".5"/><path d="${rr(r.x, r.y, r.w, r.h, 6)}" fill="#05030c" stroke="${col}" stroke-opacity=".6" stroke-width="2"/>`;
+  const key = (b, col, fillOp) => `<path d="${rr(b.x, b.y + 4, b.w, b.h, 8)}" fill="#05030c"/><path d="${rr(b.x, b.y, b.w, b.h, 8)}" fill="${col}" fill-opacity="${fillOp}" stroke="${col}" stroke-width="2.4"/>`;
   let boothKey = '';
   function drawBooth() {
     const trim = BOOTH_TRIM[tier] || '#d9dde6';
     if (boothKey === trim) return; boothKey = trim;
     let s = `<defs><linearGradient id="dbTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1236"/><stop offset="1" stop-color="#3a2768"/></linearGradient>
       <linearGradient id="dbLip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4596"/><stop offset=".5" stop-color="#3a2a6a"/><stop offset="1" stop-color="#22184a"/></linearGradient>
-      <linearGradient id="dbApron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0820"/><stop offset=".25" stop-color="#1b1236"/><stop offset="1" stop-color="#0c0718"/></linearGradient>
+      <linearGradient id="dbApron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0820"/><stop offset="1" stop-color="#1b1236"/></linearGradient>
       <linearGradient id="dbUnit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150f2c"/><stop offset="1" stop-color="#231a44"/></linearGradient>
       <linearGradient id="dbUnitF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2152"/><stop offset="1" stop-color="#0a0716"/></linearGradient>
       <linearGradient id="dbCap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9ebf2"/><stop offset="1" stop-color="#a9adbd"/></linearGradient>
       <radialGradient id="dbVinyl"><stop offset=".3" stop-color="#2a2a33"/><stop offset=".95" stop-color="#0c0c12"/><stop offset="1" stop-color="#3a3a48"/></radialGradient>
       <radialGradient id="dbKnob" cx="40%" cy="35%"><stop offset="0" stop-color="#7d7a92"/><stop offset="1" stop-color="#1d1b2a"/></radialGradient></defs>`;
-    // the table: its top in perspective (the grain running to the back), its back edge, its thick front lip, the front panel
-    const T = [PJ(-70, -8), PJ(1240, -8), PJ(1240, TB.z1), PJ(-70, TB.z1)];
+    // the table: its top in perspective (the grain running to the back), its back edge, its lip, a thin front panel
+    const T = [PJ(-70, -6), PJ(1240, -6), PJ(1240, TB.z1), PJ(-70, TB.z1)];
     s += `<polygon points="${pts(T)}" fill="url(#dbTop)"/>`;
-    for (let i = 0; i <= 14; i++) { const x = -70 + i * 93.6, a = PJ(x, -8), b = PJ(x, TB.z1); s += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#fff" stroke-opacity=".035" stroke-width="2"/>`; }
+    for (let i = 0; i <= 14; i++) { const x = -70 + i * 93.6, a = PJ(x, -6), b = PJ(x, TB.z1); s += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#fff" stroke-opacity=".035" stroke-width="2"/>`; }
     s += `<path d="M${pts([T[0], T[1]])}" stroke="${trim}" stroke-opacity=".7" stroke-width="2"/>`;
     const ly = TOPY, ay = TOPY + TB.lip;
     s += `<rect x="-10" y="${f1(ly)}" width="1190" height="${TB.lip}" fill="url(#dbLip)"/><path d="M-10 ${f1(ly + 0.5)}H1180" stroke="${trim}" stroke-width="2.4"/>`;
-    s += `<rect x="-10" y="${f1(ay)}" width="1190" height="${f1(560 - ay)}" fill="url(#dbApron)"/>` + neon(`M-10 ${f1(ay + 1.5)}H1180`, '#ff5fd0', 2);
-    const py = ay + 9, ph = 540 - py + 12;
-    for (const [x, w] of [[16, 326], [352, 316], [678, 258], [946, 212]]) s += `<path d="${rr(x, py, w, ph, 9)}" fill="#000" fill-opacity=".28" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>`;
-    for (const x of [100, 1070]) { s += `<circle cx="${x}" cy="${f1(py + 22)}" r="19" fill="#05030c" stroke="${trim}" stroke-opacity=".45" stroke-width="2"/>`; for (let r = 4; r < 17; r += 4) s += `<circle cx="${x}" cy="${f1(py + 22)}" r="${r}" fill="none" stroke="#fff" stroke-opacity=".09"/>`; }
-    s += `<g id="dbLeds">${Array.from({ length: 26 }, (_, i) => `<rect x="${f1(392 + i * 15.2)}" y="${f1(py + 17)}" width="9" height="9" rx="2.5" fill="hsl(${290 - i * 8} 95% 62%)" opacity=".15"/>`).join('')}</g>`;
+    s += `<rect x="-10" y="${f1(ay)}" width="1190" height="${f1(560 - ay)}" fill="url(#dbApron)"/>` + neon(`M-10 ${f1(ay + 1)}H1180`, '#ff5fd0', 1.6);
+    s += `<g id="dbLeds"></g>`;
     // the gear on the table: four boxes
-    s += boxOn(18, 1, 322, 154, 9, '#3fe0ff') + boxOn(348, 1, 318, 154, 9, '#ff5fd0') + boxOn(674, 1, 262, 154, 9, '#b06bff') + boxOn(944, 1, 210, 154, 9, '#5dff8a');
-    // the soundtrack: its title; the list, the difficulty and PLAY are drawn by drawList
-    { const t = PJ(34, 23); s += `<text x="${f1(t[0])}" y="${f1(t[1])}" font-family="Fr" font-size="14" fill="#5ff0ff" letter-spacing="1.4">SOUNDTRACK</text>`; }
-    s += `<g id="dbDiff"></g><g id="dbList"></g><g id="dbPlay"></g>`;
-    // the mixer: the pads as keys (a lip below each), the EQ knobs, the faders, the crossfader
-    for (const p of PADS) s += `<g id="dbPad${p.id[3]}"><path d="${rr(p.x, p.y + 5, p.w, p.h, 9)}" fill="#05030c"/><path d="${rr(p.x, p.y, p.w, p.h, 9)}" fill="${p.col}" fill-opacity=".16" stroke="${p.col}" stroke-width="2.4"/><g transform="translate(${f1(p.x + p.w / 2)} ${f1(p.y + p.h / 2)}) scale(1 .85)" fill="${p.col}">${glyph(+p.id[3])}</g></g>`;
-    for (let i = 0; i < 3; i++) { const c = PJ(470 + i * 35, 92); s += `<g transform="translate(${f1(c[0])} ${f1(c[1])})"><ellipse cy="4" rx="11" ry="8.6" fill="#05030c"/><g transform="scale(1 ${TB.k})"><circle r="11" fill="url(#dbKnob)" stroke="#000" stroke-width="1.5"/><path class="eq" d="M0 -9V-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g><text y="21" text-anchor="middle" font-family="Nu" font-size="8.5" fill="#a99bd6">${['HI', 'MID', 'LOW'][i]}</text></g>`; }
+    s += boxOn(10, 2, 320, 126, 7, '#3fe0ff') + boxOn(340, 2, 468, 126, 7, '#ff5fd0') + boxOn(816, 2, 172, 126, 7, '#b06bff') + boxOn(996, 2, 164, 126, 7, '#5dff8a');
+    // the front panel's labels, under the controls that have none on their box
+    const lab = (x, t, c) => `<text x="${f1(x)}" y="${f1(ay + 11)}" text-anchor="middle" font-family="Fr" font-size="11" fill="${c}" letter-spacing="1.4">${t}</text>`;
+    s += lab(FAD.faderL.x, 'ARP', FAD.faderL.col) + lab(PJ(522, TB.z1)[0], 'PADS', '#ff9fd8') + lab(FAD.faderR.x, 'MELODY', FAD.faderR.col) + lab(PJ(754, TB.z1)[0], 'A ◂ ▸ B', XF.col) + lab(DECK.x, 'SCRATCH', '#c9a6ff');
+    // the soundtrack: its screen and keys (drawList draws what's on them)
+    s += screenAt(TRACKSCR, '#3fe0ff') + `<g id="dbScreen"></g><g id="dbKeys"></g>`;
+    // the mixer: the faders, the pads as keys, the crossfader
     for (const k of ['faderL', 'faderR']) {
       const F = FAD[k];
       s += `<rect x="${f1(F.x - 4)}" y="${f1(F.y0 - 4)}" width="8" height="${f1(F.y1 - F.y0 + 8)}" rx="4" fill="#05030c" stroke="${F.col}" stroke-opacity=".5"/>`;
       for (let i = 0; i <= 4; i++) s += `<path d="M${f1(F.x - 14)} ${f1(lerp(F.y0, F.y1, i / 4))}h6M${f1(F.x + 8)} ${f1(lerp(F.y0, F.y1, i / 4))}h6" stroke="#6f6496" stroke-width="1.5"/>`;
-      s += `<text x="${f1(k === 'faderL' ? F.x + 18 : F.x - 18)}" y="${f1(F.y0 + 3)}" text-anchor="${k === 'faderL' ? 'start' : 'end'}" font-family="Fr" font-size="10" fill="${F.col}">${k === 'faderL' ? 'ARP' : 'MELODY'}</text>`;
-      s += `<g id="db${k}"><rect x="-17" y="-5" width="34" height="15" rx="4" fill="#4a4d5c"/><rect x="-17" y="-9" width="34" height="15" rx="4" fill="url(#dbCap)" stroke="#111" stroke-width="1.3"/><path d="M-12 -1.5H12" stroke="${F.col}" stroke-width="3"/></g>`;
+      s += `<g id="db${k}"><rect x="-17" y="-5" width="34" height="14" rx="4" fill="#4a4d5c"/><rect x="-17" y="-9" width="34" height="14" rx="4" fill="url(#dbCap)" stroke="#111" stroke-width="1.3"/><path d="M-12 -2H12" stroke="${F.col}" stroke-width="3"/></g>`;
     }
-    s += `<rect x="${f1(XF.x0 - 4)}" y="${f1(XF.y - 4)}" width="${f1(XF.x1 - XF.x0 + 8)}" height="8" rx="4" fill="#05030c" stroke="${XF.col}" stroke-opacity=".5"/><text x="${f1(XF.x0 - 14)}" y="${f1(XF.y + 4)}" text-anchor="middle" font-family="Fr" font-size="12" fill="${XF.col}">A</text><text x="${f1(XF.x1 + 14)}" y="${f1(XF.y + 4)}" text-anchor="middle" font-family="Fr" font-size="12" fill="${XF.col}">B</text>`;
-    s += `<g id="dbxf"><rect x="-10" y="-10" width="20" height="25" rx="4" fill="#4a4d5c"/><rect x="-10" y="-14" width="20" height="25" rx="4" fill="url(#dbCap)" stroke="#111" stroke-width="1.3"/><path d="M0 -10V7" stroke="${XF.col}" stroke-width="3"/></g>`;
+    for (const p of PADS) s += `<g id="dbPad${p.id[3]}"><path d="${rr(p.x, p.y + 5, p.w, p.h, 9)}" fill="#05030c"/><path d="${rr(p.x, p.y, p.w, p.h, 9)}" fill="${p.col}" fill-opacity=".16" stroke="${p.col}" stroke-width="2.4"/><g transform="translate(${f1(p.x + p.w / 2)} ${f1(p.y + p.h / 2)}) scale(1 .85)" fill="${p.col}">${glyph(+p.id[3])}</g></g>`;
+    s += `<rect x="${f1(XF.x0 - 4)}" y="${f1(XF.y - 4)}" width="${f1(XF.x1 - XF.x0 + 8)}" height="8" rx="4" fill="#05030c" stroke="${XF.col}" stroke-opacity=".5"/>`;
+    s += `<g id="dbxf"><rect x="-10" y="-11" width="20" height="24" rx="4" fill="#4a4d5c"/><rect x="-10" y="-15" width="20" height="24" rx="4" fill="url(#dbCap)" stroke="#111" stroke-width="1.3"/><path d="M0 -11V5" stroke="${XF.col}" stroke-width="3"/></g>`;
     // the turntable: the plinth's well, the platter's edge, the record (a circle seen at the table's slant), the tonearm
-    s += `<ellipse cx="${f1(DECK.x)}" cy="${f1(DECK.y + 2)}" rx="${f1(DECK.rx + 9)}" ry="${f1(DECK.ry + 8)}" fill="#07050f" stroke="${trim}" stroke-opacity=".55" stroke-width="2"/>`;
-    s += `<ellipse cx="${f1(DECK.x)}" cy="${f1(DECK.y + 6)}" rx="${f1(DECK.rx + 2)}" ry="${f1(DECK.ry + 2)}" fill="#3a3a48"/>`;
+    s += `<ellipse cx="${f1(DECK.x)}" cy="${f1(DECK.y + 1)}" rx="${f1(DECK.rx + 8)}" ry="${f1(DECK.ry + 6)}" fill="#07050f" stroke="${trim}" stroke-opacity=".55" stroke-width="2"/>`;
+    s += `<ellipse cx="${f1(DECK.x)}" cy="${f1(DECK.y + 5)}" rx="${f1(DECK.rx + 2)}" ry="${f1(DECK.ry + 1.5)}" fill="#3a3a48"/>`;
     s += `<g transform="translate(${f1(DECK.x)} ${f1(DECK.y)}) scale(${(DECK.rx / 70).toFixed(4)} ${(DECK.ry / 70).toFixed(4)})"><g id="dbRec"><circle r="70" fill="url(#dbVinyl)"/>`;
     for (let i = 0; i < 6; i++) s += `<circle r="${62 - i * 7}" fill="none" stroke="#fff" stroke-opacity=".06"/>`;
     s += `<circle r="23" id="dbLabel" fill="#ff4fa3"/><circle r="3" fill="#ddd"/><path d="M-16 -8A18 18 0 0 1 8 -16" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/></g></g>`;
-    { const b = PJ(910, 14), e = PJ(868, 104); s += `<g><ellipse cx="${f1(b[0])}" cy="${f1(b[1] + 4)}" rx="11" ry="8" fill="#05030c"/><ellipse cx="${f1(b[0])}" cy="${f1(b[1])}" rx="10" ry="7.5" fill="url(#dbKnob)" stroke="#111"/><path d="M${f1(b[0])} ${f1(b[1])}L${f1(e[0] + 6)} ${f1(e[1] - 8)}L${f1(e[0])} ${f1(e[1])}" fill="none" stroke="#c8c8d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="${f1(e[0] - 9)}" y="${f1(e[1] - 4)}" width="18" height="11" rx="3" fill="#c8c8d6" transform="rotate(28 ${f1(e[0])} ${f1(e[1])})"/></g>`; }
-    // the energy meter: a screen standing at the back of its box (rising off the table), the bars in it
-    { const a = PJ(956, 8), b = PJ(1142, 8), top = a[1] - 50; s += `<polygon points="${pts([[a[0] + 3, top - 5], [b[0] - 3, top - 5], [b[0], top], [a[0], top]])}" fill="#3a2a6a"/><path d="${rr(a[0], top, b[0] - a[0], a[1] - top, 6)}" fill="#05030c" stroke="#5dff8a" stroke-opacity=".55" stroke-width="2"/><g id="dbMeter"></g>`;
-      BT.mx = a[0] + 9; BT.mw = (b[0] - a[0] - 18) / 16; BT.my = a[1] - 6; }
-    { const t = PJ(958, 34), u = PJ(1140, 34); s += `<text x="${f1(t[0])}" y="${f1(t[1])}" font-family="Fr" font-size="12.5" fill="#5dff8a" letter-spacing="2">ENERGY</text><text id="dbBand" x="${f1(u[0])}" y="${f1(u[1])}" text-anchor="end" font-family="Fr" font-size="12.5" fill="#fff" letter-spacing="1"></text>`; }
-    { const t = PJ(1004, 100), l = PJ(1004, 128); s += `<text x="${f1(t[0])}" y="${f1(t[1] + 6)}" text-anchor="middle" font-family="Fr" font-size="19" fill="#5dff8a" letter-spacing="2">BASS</text><ellipse id="dbDropLed" cx="${f1(l[0])}" cy="${f1(l[1])}" rx="5" ry="4" fill="#2a3a2a"/>`; }
+    { const b = PJ(976, 14), e = PJ(950, 98); s += `<g><ellipse cx="${f1(b[0])}" cy="${f1(b[1] + 3)}" rx="9" ry="6" fill="#05030c"/><ellipse cx="${f1(b[0])}" cy="${f1(b[1])}" rx="8" ry="5.5" fill="url(#dbKnob)" stroke="#111"/><path d="M${f1(b[0])} ${f1(b[1])}L${f1(e[0] + 4)} ${f1(e[1] - 8)}L${f1(e[0])} ${f1(e[1])}" fill="none" stroke="#c8c8d6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="${f1(e[0] - 7)}" y="${f1(e[1] - 3)}" width="14" height="8" rx="2.5" fill="#c8c8d6" transform="rotate(28 ${f1(e[0])} ${f1(e[1])})"/></g>`; }
+    // the energy meter: a screen standing at the back of its box, the bars and the words in it
+    { const r = METERSCR; s += screenAt(r, '#5dff8a') + `<g id="dbMeter"></g><text x="${f1(r.x + 9)}" y="${f1(r.y + 13)}" font-family="Fr" font-size="11" fill="#5dff8a" letter-spacing="1.6">ENERGY</text><text id="dbBand" x="${f1(r.x + r.w - 9)}" y="${f1(r.y + 13)}" text-anchor="end" font-family="Fr" font-size="11" fill="#fff" letter-spacing="1"></text>`;
+      BT.mx = r.x + 9; BT.mw = (r.w - 18) / 16; BT.my = r.y + r.h - 5; }
+    { const t = PJ(1040, 58), l = PJ(1040, 100); s += `<text x="${f1(t[0])}" y="${f1(t[1] + 6)}" text-anchor="middle" font-family="Fr" font-size="17" fill="#5dff8a" letter-spacing="1.5">BASS</text><ellipse id="dbDropLed" cx="${f1(l[0])}" cy="${f1(l[1])}" rx="5" ry="3.5" fill="#2a3a2a"/>`; }
     // the BASS knob: a cylinder (its side, then its face seen at the slant)
     s += `<g id="dbTicks"></g><path d="M${f1(KNOB.x - KNOB.rx)} ${f1(KNOB.y)}V${f1(KNOB.y + KNOB.side)}A${f1(KNOB.rx)} ${f1(KNOB.ry)} 0 0 0 ${f1(KNOB.x + KNOB.rx)} ${f1(KNOB.y + KNOB.side)}V${f1(KNOB.y)}Z" fill="#14121e" stroke="#000" stroke-width="1.5"/>`;
     s += `<g transform="translate(${f1(KNOB.x)} ${f1(KNOB.y)}) scale(${(KNOB.rx / 27).toFixed(4)} ${(KNOB.ry / 27).toFixed(4)})"><g id="dbKnob"><circle r="27" fill="url(#dbKnob)" stroke="#000" stroke-width="2"/>`;
@@ -181,56 +186,56 @@
     // the prompts' rings, the tips' hand
     s += `<g id="dbRings"></g><g id="dbFlash"></g>`;
     booth.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540">${s}</svg>`;
-    BT.diff = booth.querySelector('#dbDiff'); BT.list = booth.querySelector('#dbList'); BT.play = booth.querySelector('#dbPlay');
+    BT.scr = booth.querySelector('#dbScreen'); BT.keys = booth.querySelector('#dbKeys');
     BT.pads = PADS.map((p, i) => booth.querySelector('#dbPad' + i).children[1]); BT.fL = booth.querySelector('#dbfaderL'); BT.fR = booth.querySelector('#dbfaderR'); BT.xf = booth.querySelector('#dbxf');
     BT.rec = booth.querySelector('#dbRec'); BT.label = booth.querySelector('#dbLabel'); BT.meter = booth.querySelector('#dbMeter'); BT.knob = booth.querySelector('#dbKnob'); BT.ticks = booth.querySelector('#dbTicks');
-    BT.rings = booth.querySelector('#dbRings'); BT.flash = booth.querySelector('#dbFlash'); BT.led = booth.querySelector('#dbDropLed'); BT.eq = [...booth.querySelectorAll('.eq')];
+    BT.rings = booth.querySelector('#dbRings'); BT.flash = booth.querySelector('#dbFlash'); BT.led = booth.querySelector('#dbDropLed'); BT.eq = [];
     BT.leds = [...booth.querySelector('#dbLeds').children]; BT.band = booth.querySelector('#dbBand');
-    for (let i = 0; i < 16; i++) { const x = BT.mx + i * BT.mw, h = 6 + i * 1.9; BT.meter.insertAdjacentHTML('beforeend', `<rect x="${f1(x)}" y="${f1(BT.my - h)}" width="${f1(BT.mw - 2.6)}" height="${f1(h)}" rx="2" fill="hsl(${130 - i * 14} 95% 58%)" opacity=".15"/>`); }
+    for (let i = 0; i < 16; i++) { const x = BT.mx + i * BT.mw, h = 4 + i * 1.15; BT.meter.insertAdjacentHTML('beforeend', `<rect x="${f1(x)}" y="${f1(BT.my - h)}" width="${f1(BT.mw - 2.4)}" height="${f1(h)}" rx="1.5" fill="hsl(${130 - i * 14} 95% 58%)" opacity=".15"/>`); }
     BT.bars = [...BT.meter.children];
-    for (let i = 0; i < 11; i++) { const a = (-135 + i * 27) * Math.PI / 180; BT.ticks.insertAdjacentHTML('beforeend', `<ellipse cx="${f1(KNOB.x + Math.sin(a) * (KNOB.rx + 10))}" cy="${f1(KNOB.y - Math.cos(a) * (KNOB.ry + 8))}" rx="3" ry="2.4" fill="#5dff8a" opacity=".2"/>`); }
+    for (let i = 0; i < 11; i++) { const a = (-135 + i * 27) * Math.PI / 180; BT.ticks.insertAdjacentHTML('beforeend', `<ellipse cx="${f1(KNOB.x + Math.sin(a) * (KNOB.rx + 9))}" cy="${f1(KNOB.y - Math.cos(a) * (KNOB.ry + 6))}" rx="2.6" ry="2" fill="#5dff8a" opacity=".2"/>`); }
     BT.tick = [...BT.ticks.children];
     BT.k = ''; buildButtons(); drawList();
   }
   const BT = {};
-  // the soundtrack's buttons, the difficulty, PLAY: real buttons over the table
+  // the soundtrack's buttons (the arrows, PLAY, the screen: the difficulty): real buttons over the table
   const bks = {};
   function buildButtons() {
     if (bks.play) return;
     const mk = (id, r, pad, label, fn) => { const b = $('button', 'bk', booth); b.style.cssText = `left:${f1(r.x - pad)}px;top:${f1(r.y - pad)}px;width:${f1(r.w + 2 * pad)}px;height:${f1(r.h + 2 * pad)}px`; b.setAttribute('aria-label', label); b.onclick = e => { e.stopPropagation(); M.on(); fn(); }; bks[id] = b; return b; };
-    R.TRACKS.forEach((T, i) => mk('t' + i, TRACKBOX[i], 2, T.name, () => pickTrack(i)));
-    mk('play', PLAYBOX, 3, 'Play', () => playPressed());
-    mk('diff', DIFFBOX, 3, 'How hard', () => { if (mode === 'booth' && !blitz) { M.tap(); diffCard(); } });
-    // the performance controls: pointers on the table (see "your fingers"); each a little bigger than it's drawn
-    const ctlEl = (id, x, y, w, h, label) => { const d = $('div', 'ctl', booth); d.style.cssText += `left:${f1(x)}px;top:${f1(y)}px;width:${f1(w)}px;height:${f1(h)}px`; d.dataset.ctl = id; d.setAttribute('role', 'button'); d.setAttribute('aria-label', label); return d; };
-    PADS.forEach((p, i) => ctlEl(p.id, p.x - 6, p.y - 6, p.w + 12, p.h + 14, 'Pad ' + (i + 1)));
-    for (const k of ['faderL', 'faderR']) { const F = FAD[k]; ctlEl(k, F.x - 30, F.y0 - 13, 60, F.y1 - F.y0 + 26, k === 'faderL' ? 'Arpeggio fader' : 'Melody fader'); }
-    ctlEl('xf', XF.x0 - 25, XF.y - 19, XF.x1 - XF.x0 + 50, 36, 'Crossfader');
-    ctlEl('deck', DECK.x - DECK.rx - 14, DECK.y - DECK.ry - 12, 2 * DECK.rx + 28, 2 * DECK.ry + 24, 'Turntable');
-    ctlEl('bass', KNOB.x - KNOB.rx - 34, KNOB.y - KNOB.ry - 24, 2 * KNOB.rx + 62, 2 * KNOB.ry + KNOB.side + 36, 'Bass knob');
+    mk('prev', PREVBOX, 2, 'Previous track', () => pickTrack((track + 3) % 4));
+    mk('next', NEXTBOX, 2, 'Next track', () => pickTrack((track + 1) % 4));
+    mk('play', PLAYBOX, 2, 'Play', () => playPressed());
+    mk('diff', { x: TRACKSCR.x, y: TRACKSCR.y - 10, w: TRACKSCR.w, h: PREVBOX.y - 3 - (TRACKSCR.y - 10) }, 0, 'How hard', () => { if (mode === 'booth' && !blitz) { M.tap(); diffCard(); } });
+    // the performance controls: pointers on the table (see "your fingers"), each in its hit box
+    const ctlEl = (id, r, label) => { const d = $('div', 'ctl', booth); d.style.cssText += `left:${f1(r.x)}px;top:${f1(r.y)}px;width:${f1(r.w)}px;height:${f1(r.h)}px`; d.dataset.ctl = id; d.setAttribute('role', 'button'); d.setAttribute('aria-label', label); return d; };
+    PADS.forEach((p, i) => ctlEl(p.id, p.hit, 'Pad ' + (i + 1)));
+    ctlEl('faderL', FAD.faderL.hit, 'Arpeggio fader'); ctlEl('faderR', FAD.faderR.hit, 'Melody fader');
+    ctlEl('xf', XF.hit, 'Crossfader');
+    ctlEl('deck', { x: DECK.x - DECK.rx - 12, y: DECK.y - DECK.ry - 14, w: 2 * DECK.rx + 24, h: 2 * DECK.ry + 26 }, 'Turntable');
+    ctlEl('bass', KNOB.hit, 'Bass knob');
   }
-  // the soundtrack: the four tracks as keys (two by two), each with its stars on the difficulty picked; the one picked lit,
-  // the one playing bouncing; the difficulty; PLAY
+  // the soundtrack: its screen (the track and its stars, which of the four, the difficulty; in Blitz the mix's track),
+  // the arrows, PLAY (ON AIR and the set's progress once playing)
   function drawList() {
-    if (!BT.list) return;
+    if (!BT.scr) return;
     const on = blitz && G ? G.segAt(Math.max(0, gt)).track : track, playing = (mode === 'play' || mode === 'tip') && G && !G.over, k = [on, diff, blitz, playing, mode === 'booth', tier, SAVE.stars[diff].join(), G ? G.round : 0].join('|');
     if (k === BT.k) return; BT.k = k;
-    BT.list.innerHTML = R.TRACKS.map((T, i) => {
-      const b = TRACKBOX[i], sel = i === on, c = T.col[0], st = SAVE.stars[diff][i] || 0, words = T.name.toUpperCase().split(' '), cx = b.x + b.w / 2;
-      const stars = blitz ? '' : [0, 1, 2].map(j => `<path transform="translate(${f1(cx - 12 + j * 12)} ${f1(b.y + b.h - 8)}) scale(.45)" d="M0 -11L3.2 -3.6L11 -3.4L4.9 1.6L7 9.4L0 4.9L-7 9.4L-4.9 1.6L-11 -3.4L-3.2 -3.6Z" fill="${j < st ? '#ffd23f' : '#4a3d6e'}"/>`).join('');
-      return `<path d="${rr(b.x, b.y + 4, b.w, b.h, 8)}" fill="#05030c"/><path d="${rr(b.x, b.y, b.w, b.h, 8)}" fill="${sel ? c : '#1d1440'}" fill-opacity="${sel ? 0.32 : 1}" stroke="${sel ? c : '#5a4a8a'}" stroke-width="${sel ? 2.6 : 1.4}"/>
-        ${words.map((w, j) => `<text x="${f1(cx)}" y="${f1(b.y + 17 + j * 14)}" text-anchor="middle" font-family="Fr" font-size="12.5" fill="${sel ? '#fff' : '#cbbcf2'}" letter-spacing=".6">${w}</text>`).join('')}${sel && playing ? `<g transform="translate(${f1(b.x + b.w - 17)} ${f1(b.y + b.h - 4)})" fill="${c}"><rect x="0" width="3" height="8" y="-8"/><rect x="4.5" width="3" height="12" y="-12"/><rect x="9" width="3" height="6" y="-6"/></g>` : ''}${stars}`;
-    }).join('');
-    const dc = ['#4cae5c', '#e7a21a', '#e0533d'][diff], D = DIFFBOX, pill = c => `<path d="${rr(D.x, D.y, D.w, D.h, D.h / 2)}" fill="${c}"/>`;
-    BT.diff.innerHTML = blitz ? pill('#d63fb4') + `<text x="${f1(D.x + D.w / 2)}" y="${f1(D.y + D.h / 2 + 4.5)}" text-anchor="middle" font-family="Fr" font-size="12.5" fill="#fff" letter-spacing="1">BLITZ</text>`
-      : pill(dc) + `<text x="${f1(D.x + D.w / 2 - (mode === 'booth' ? 6 : 0))}" y="${f1(D.y + D.h / 2 + 4.5)}" text-anchor="middle" font-family="Fr" font-size="12.5" fill="#fff" letter-spacing="1">${R.DIFF_NAME[diff]}</text>${mode === 'booth' ? `<path d="M${f1(D.x + D.w - 18)} ${f1(D.y + D.h / 2 - 2)}l4 5 4-5" stroke="#fff" stroke-width="2" fill="none"/>` : ''}`;
-    const pc = mode === 'booth' ? '#5dff8a' : '#ff5fd0', P = PLAYBOX, cx = P.x + P.w / 2;
-    BT.play.innerHTML = `<path d="${rr(P.x, P.y + 5, P.w, P.h, 10)}" fill="#05030c"/><path d="${rr(P.x, P.y, P.w, P.h, 10)}" fill="${pc}" fill-opacity="${mode === 'booth' ? 0.22 : 0.12}" stroke="${pc}" stroke-width="2.6"/>` +
-      (mode === 'booth' ? `<path id="dbTri" d="M${f1(cx - 11)} ${f1(P.y + 26)}L${f1(cx + 17)} ${f1(P.y + 45)}L${f1(cx - 11)} ${f1(P.y + 64)}Z" fill="${pc}"/><text x="${f1(cx)}" y="${f1(P.y + P.h - 14)}" text-anchor="middle" font-family="Fr" font-size="18" fill="#fff" letter-spacing="1.5">PLAY</text>`
-        : `<text x="${f1(cx)}" y="${f1(P.y + 26)}" text-anchor="middle" font-family="Fr" font-size="13" fill="#fff" letter-spacing="1">${blitz ? 'TRACK' : 'ON AIR'}</text><text x="${f1(cx)}" y="${f1(P.y + 58)}" text-anchor="middle" font-family="Fr" font-size="${blitz ? 26 : 15}" fill="${pc}">${blitz ? (G ? G.round + 1 : 1) : '●'}</text><rect x="${f1(P.x + 9)}" y="${f1(P.y + P.h - 24)}" width="${f1(P.w - 18)}" height="8" rx="4" fill="#05030c"/><rect id="dbProg" x="${f1(P.x + 9)}" y="${f1(P.y + P.h - 24)}" width="0" height="8" rx="4" fill="${pc}"/>`);
-    for (let i = 0; i < 4; i++) { const b = bks['t' + i]; b.disabled = mode !== 'booth'; b.setAttribute('aria-pressed', String(i === on)); }
-    bks.play.disabled = mode !== 'booth'; bks.diff.disabled = mode !== 'booth' || blitz;
-    BT.label.setAttribute('fill', R.TRACKS[on].col[0]);
+    const T = R.TRACKS[on], c = T.col[0], r = TRACKSCR, st = SAVE.stars[diff][on] || 0, dc = blitz ? '#d63fb4' : ['#4cae5c', '#e7a21a', '#e0533d'][diff];
+    const star = (x, y, f) => `<path transform="translate(${f1(x)} ${f1(y)}) scale(.5)" d="M0 -11L3.2 -3.6L11 -3.4L4.9 1.6L7 9.4L0 4.9L-7 9.4L-4.9 1.6L-11 -3.4L-3.2 -3.6Z" fill="${f ? '#ffd23f' : '#4a3d6e'}"/>`;
+    const pw = blitz ? 52 : mode === 'booth' ? 78 : 66, px = r.x + r.w - pw - 6;
+    BT.scr.innerHTML = `<text x="${f1(r.x + 9)}" y="${f1(r.y + 13)}" font-family="Fr" font-size="11" fill="#5ff0ff" letter-spacing="1.6">${blitz ? 'DJ BLITZ · TRACK ' + ((G ? G.round : 0) + 1) : 'SOUNDTRACK'}</text>` +
+      `<path d="${rr(px, r.y + 4, pw, 13, 6.5)}" fill="${dc}"/><text x="${f1(px + pw / 2 - (mode === 'booth' && !blitz ? 5 : 0))}" y="${f1(r.y + 14)}" text-anchor="middle" font-family="Fr" font-size="10" fill="#fff" letter-spacing=".8">${blitz ? 'BLITZ' : R.DIFF_NAME[diff]}</text>${mode === 'booth' && !blitz ? `<path d="M${f1(px + pw - 13)} ${f1(r.y + 8.5)}l3.5 4 3.5-4" stroke="#fff" stroke-width="1.8" fill="none"/>` : ''}` +
+      `<text x="${f1(r.x + 9)}" y="${f1(r.y + 33)}" font-family="Fr" font-size="16" fill="${c}" letter-spacing=".8">${T.name.toUpperCase()}</text>` +
+      (playing ? `<g transform="translate(${f1(r.x + r.w - 52)} ${f1(r.y + 34)})" fill="${c}"><rect x="0" width="3" height="8" y="-8"/><rect x="4.5" width="3" height="12" y="-12"/><rect x="9" width="3" height="6" y="-6"/></g>` : '') +
+      (blitz ? '' : [0, 1, 2].map(j => star(r.x + r.w - 34 + j * 11, r.y + 29, j < st)).join('')) +
+      R.TRACKS.map((_, i) => `<circle cx="${f1(r.x + r.w / 2 - 15 + i * 10)}" cy="${f1(r.y + r.h - 3.5)}" r="2" fill="${i === on ? c : '#4a3d6e'}"/>`).join('');
+    const live = mode === 'booth', pc = live ? '#5dff8a' : '#ff5fd0', P = PLAYBOX, cx = P.x + P.w / 2, ak = (b, dir) => key(b, '#3fe0ff', live ? 0.18 : 0.06) + `<path d="M${f1(b.x + b.w / 2 + 7 * dir)} ${f1(b.y + b.h / 2 - 11)}L${f1(b.x + b.w / 2 - 8 * dir)} ${f1(b.y + b.h / 2)}L${f1(b.x + b.w / 2 + 7 * dir)} ${f1(b.y + b.h / 2 + 11)}Z" fill="#3fe0ff" opacity="${live ? 1 : 0.35}"/>`;
+    BT.keys.innerHTML = ak(PREVBOX, 1) + ak(NEXTBOX, -1) + key(P, pc, live ? 0.22 : 0.12) +
+      (live ? `<path id="dbTri" d="M${f1(cx - 40)} ${f1(P.y + P.h / 2 - 12)}L${f1(cx - 18)} ${f1(P.y + P.h / 2)}L${f1(cx - 40)} ${f1(P.y + P.h / 2 + 12)}Z" fill="${pc}"/><text x="${f1(cx + 12)}" y="${f1(P.y + P.h / 2 + 7)}" text-anchor="middle" font-family="Fr" font-size="21" fill="#fff" letter-spacing="1.5">PLAY</text>`
+        : `<text x="${f1(cx)}" y="${f1(P.y + 22)}" text-anchor="middle" font-family="Fr" font-size="14" fill="#fff" letter-spacing="1">${blitz ? 'TRACK ' + ((G ? G.round : 0) + 1) : 'ON AIR'}</text><rect x="${f1(P.x + 12)}" y="${f1(P.y + P.h - 18)}" width="${f1(P.w - 24)}" height="8" rx="4" fill="#05030c"/><rect id="dbProg" x="${f1(P.x + 12)}" y="${f1(P.y + P.h - 18)}" width="0" height="8" rx="4" fill="${pc}"/>`);
+    bks.prev.disabled = bks.next.disabled = bks.play.disabled = !live; bks.diff.disabled = !live || blitz;
+    BT.label.setAttribute('fill', c);
   }
 
   // ---- the squishies ---------------------------------------------------------------------------------------------------------
@@ -248,7 +253,7 @@
   // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
   // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
   // and smaller (the floor's perspective). P1 is the front one (or the front left), then left, right, left, right.
-  const VP = { x: 585, y: 330, dx: 148, dy: 40, s: 146 };
+  const VP = { x: 585, y: 424, dx: 160, dy: 50, s: 172 };
   const persp = y => clamp(0.3 + 0.7 * (y - 137) / (VP.y - 137), 0.25, 1.05);   // the size at a floor y (1 at the point)
   function vSlots(n) {
     const ks = [];
@@ -258,7 +263,7 @@
   }
   // the V's front line at x (the crowd stays behind it)
   let vReach = 0;
-  const vLineY = x => { const d = Math.abs(x - VP.x); return d <= vReach + 70 ? VP.y - d / VP.dx * VP.dy : 330; };
+  const vLineY = x => { const d = Math.abs(x - VP.x); return d <= vReach + 70 ? VP.y - d / VP.dx * VP.dy : VP.y; };
   let DANCERS = [];
   function lineUp(keys) {
     for (const k in CR) CR[k].el.style.visibility = 'hidden';
@@ -286,13 +291,13 @@
     const keys = others.slice(0, CROWD_MAX), n = keys.length;
     // where they stand: on the back of the floor in up to three rows, behind the V's back-most dancers where the V reaches
     // (nearer at the sides past its ends), spread evenly across
-    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, cap = x => (Math.abs(x - VP.x) <= vReach + 80 ? back - 16 : Math.min(300, back + 30));
+    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, cap = x => (Math.abs(x - VP.x) <= vReach + 80 ? back - 16 : Math.min(360, back + 40));
     const cand = [];
-    [20, 44, 68].forEach((dy, r) => { for (let x = 60 + r * 17; x <= 1110; x += 52) { const y = floorY(x) + dy; if (y <= cap(x)) cand.push({ x: x + (Math.random() - 0.5) * 14, y, r }); } });
+    [32, 58, 84, 110].forEach((dy, r) => { for (let x = 60 + r * 13; x <= 1110; x += 52) { const y = floorY(x) + dy; if (y <= cap(x)) cand.push({ x: x + (Math.random() - 0.5) * 14, y, r }); } });
     cand.sort((a, b) => a.x - b.x);
     const spots = n >= cand.length ? cand : Array.from({ length: n }, (_, i) => cand[n === 1 ? cand.length >> 1 : Math.round(i * (cand.length - 1) / (n - 1))]);
     CROWD = keys.slice(0, spots.length).map((k, i) => {
-      const p = spots[i], s = 150 * persp(p.y) * 0.72, el = $('img', 'cw', crowdL);
+      const p = spots[i], s = VP.s * persp(p.y) * 0.72, el = $('img', 'cw', crowdL);
       // (in the club's light: darker, with a neon rim from the lights behind them)
       el.alt = ''; el.style.filter = `brightness(.42) sepia(.3) hue-rotate(215deg) saturate(1.35) drop-shadow(0 0 2.5px ${p.r % 2 ? '#ff5fd0' : '#3fe0ff'})`;
       const c = { key: k, x: p.x, y: p.y, s, el, pose: '', ph: Math.random() * 6.28, sp: 0.8 + Math.random() * 0.6, lag: Math.random() * 0.25 };
@@ -684,7 +689,7 @@
       if (beat > beatPrev + 1 || Math.floor(beat) !== Math.floor(beatPrev)) onBeat(Math.floor(beat), band);
       beatPrev = beat;
       if (endAt && now >= endAt && mode === 'play') { endAt = 0; result(); }
-      const bar = BT.play && booth.querySelector('#dbProg'); if (bar && !blitz) bar.setAttribute('width', f1(62 * clamp(gt / G.end, 0, 1)));
+      const bar = BT.keys && booth.querySelector('#dbProg'); if (bar && !blitz) bar.setAttribute('width', f1((PLAYBOX.w - 24) * clamp(gt / G.end, 0, 1)));
     } else {
       // between sets: a slow groove for the room, lights low
       spb = 60 / 96; idleBeat += dt / spb; beat = idleBeat; E = mode === 'booth' ? 40 : 34; band = 'groove';
@@ -696,7 +701,7 @@
     // the floor's glowing edge, the pools of light
     const ec = cols[Math.floor(beat / 4) % 3];
     edgeG.setAttribute('stroke', ec); edgeG.setAttribute('opacity', (0.35 + 0.45 * lvl + 0.25 * pulse * lvl).toFixed(2));
-    POOLS.forEach((p, i) => { tint(i, cols[(i + Math.floor(beat / 8)) % 3]); const x = 585 + Math.sin(T * 0.5 + i * 1.9 + Math.floor(beat / 2) * 0.7) * 420, y = floorY(x) + 70 + Math.cos(T * 0.7 + i) * 50 + 40; p.setAttribute('transform', `translate(${f1(x)} ${f1(Math.min(330, y))})`); p.setAttribute('opacity', (0.12 + 0.35 * lvl * (0.5 + 0.5 * pulse)).toFixed(2)); });
+    POOLS.forEach((p, i) => { tint(i, cols[(i + Math.floor(beat / 8)) % 3]); const x = 585 + Math.sin(T * 0.5 + i * 1.9 + Math.floor(beat / 2) * 0.7) * 420, y = floorY(x) + 70 + Math.cos(T * 0.7 + i) * 50 + 40; p.setAttribute('transform', `translate(${f1(x)} ${f1(Math.min(410, y))})`); p.setAttribute('opacity', (0.12 + 0.35 * lvl * (0.5 + 0.5 * pulse)).toFixed(2)); });
     // the beams from the ceiling: more and faster the wilder
     const nb = band === 'low' ? 1 : band === 'groove' ? 3 : 5;
     BEAMS.forEach((b, i) => { const on = [2, 0, 4, 1, 3].indexOf(i) < nb, a = Math.sin(T * (0.5 + lvl * 1.2) + b.ph) * (18 + 14 * lvl); b.el.style.display = on ? '' : 'none'; if (!on) return; b.el.setAttribute('transform', `translate(${b.x} -12) rotate(${f1(a)})`); b.el.setAttribute('opacity', (0.22 + 0.35 * lvl).toFixed(2)); b.el.lastChild.setAttribute('fill', GSTOP[i].c || '#fff'); });
@@ -740,7 +745,7 @@
       PADS.forEach((p, i) => { const f = FLASH[p.id] || 0; BT.pads[i].setAttribute('fill-opacity', (0.16 + Math.max(0, f) * 0.7).toFixed(2)); BT.pads[i].setAttribute('stroke', f < 0 ? '#ff5f5f' : p.col); });
       for (const k in FLASH) { const v = FLASH[k]; FLASH[k] = v > 0 ? Math.max(0, v - dt * 4) : Math.min(0, v + dt * 3); if (!FLASH[k]) delete FLASH[k]; }
       pulsePlay = Math.max(0, pulsePlay - dt);
-      const tri = booth.querySelector('#dbTri'); if (tri) tri.setAttribute('transform', `translate(287 466) scale(${(1 + 0.12 * pulse).toFixed(3)}) translate(-287 -466)`);
+      const tri = booth.querySelector('#dbTri'); if (tri) { const tx = PLAYBOX.x + PLAYBOX.w / 2 - 29, ty = PLAYBOX.y + PLAYBOX.h / 2; tri.setAttribute('transform', `translate(${f1(tx)} ${f1(ty)}) scale(${(1 + 0.12 * pulse).toFixed(3)}) translate(${f1(-tx)} ${f1(-ty)})`); }
       drawRings(playing);
       if (playing) drawList();
     }
@@ -806,7 +811,7 @@
   }
 
   // ---- fit the window --------------------------------------------------------------------------------------------------------------------
-  function fit() { const w = innerWidth - 22, h = innerHeight - 22, k = Math.min(w / 1170, h / 540); BOX.style.width = 1170 * k + 'px'; BOX.style.height = 540 * k + 'px'; S.style.transform = `scale(${k})`; }
+  function fit() { const m = innerWidth < 1000 || innerHeight < 500 ? 6 : 22, w = innerWidth - m, h = innerHeight - m, k = Math.min(w / 1170, h / 540); BOX.style.width = 1170 * k + 'px'; BOX.style.height = 540 * k + 'px'; S.style.transform = `scale(${k})`; }
   addEventListener('resize', fit); fit();
   const boot = () => { if (!window.RiveRig || !window.RiveRig.REST) { setTimeout(boot, 30); return; } setTier(tier); pickCard(); requestAnimationFrame(frame); };
   boot();

@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const P = path.resolve(__dirname, '..'), OUT = path.resolve(process.argv[2] || path.join(P, 'shots'));
 fs.mkdirSync(OUT, { recursive: true });
-for (const f of fs.readdirSync(OUT)) if (/\.jpg$/.test(f)) fs.unlinkSync(path.join(OUT, f));
+for (const f of fs.readdirSync(OUT)) if (/\.jpg$/.test(f) && !/^00-/.test(f)) fs.unlinkSync(path.join(OUT, f));   // (00-before-after.jpg is kept)
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 2 });

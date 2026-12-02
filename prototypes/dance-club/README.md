@@ -1,10 +1,13 @@
 # Drop the Beat (prototype)
 
 The Dance Room's game, as a playable sketch: the user's mock-up of 2026-12-02 ("this is basically the game as you see it
-here"). You're the DJ. At the bottom, the DJ table: its top seen in perspective with the gear standing on it as boxes
-(the SOUNDTRACK and PLAY; the mixer: four pads, the ARP and MELODY faders, the crossfader; a turntable; the ENERGY meter
-on a screen standing at the back; the BASS knob), its thick front edge and front panel below (the user, 2026-12-02: "it
-needs to look like it's a table"). Above it, up to six of the squad dance on the floor in a V (the user: "a triangle
+here"). You're the DJ. At the bottom, a low, slim DJ table (the user, 2026-12-02: "it needs to look like it's a table",
+then "make it bigger, and if you need, minimize the DJ booth but make the room bigger"): its top seen in perspective with
+the gear standing on it as boxes in one row (the soundtrack: ◀ PLAY ▶, with its screen standing at the back showing the
+track, its stars and the difficulty; the mixer: the ARP fader, four pads, the MELODY fader, the crossfader; a turntable;
+the BASS knob, with the ENERGY meter's screen standing behind it), its lip and a thin front panel with the controls'
+labels below. The table is a fifth of the screen (104 of 540 px), the room the rest; every control is hit in a box of
+40 px or more each way on a phone held sideways (852 x 393). Above it, up to six of the squad dance on the floor in a V (the user: "a triangle
 shape ... the 2 legs of the triangle"): the point at the front by the table, the sides going back-left and back-right,
 smaller and higher the further back; an odd count has one at the point, an even count two side by side there; each
 tagged P1-P6 (P1 at the front) with a glowing ring and footprints. Behind them the crowd: the player's other squishies
@@ -21,8 +24,8 @@ down: the party fizzled. Each kind of move is taught by a tip the first time it 
 The point is the squad's fun meter, the house's `f` (the one need no game raised yet: the bedroom fills `e`, the
 kitchen `h`, the bathroom `c`). The flow is the house games': WHO'S DANCING (every squishy with its fun meter, the least
 fun picked, up to six) -> the hub (REGULAR MODE / BLITZ MODE plaques and HOW TO PLAY, as `Games/Shared/ModeHub`) ->
-REGULAR: HOW HARD (EASY / MEDIUM / HARD) -> the booth (pick one of the four tracks, each with its stars on that
-difficulty, PLAY) -> the result (stars, each dancer's fun meter before and after). The rewards are Shh! Sleepover's as of
+REGULAR: HOW HARD (EASY / MEDIUM / HARD) -> the booth (◀ ▶ through the four tracks, each with its stars on that
+difficulty, a tap on the screen to change the difficulty, PLAY) -> the result (stars, each dancer's fun meter before and after). The rewards are Shh! Sleepover's as of
 today (`SleepRewards.cs`, commit ee77e76), with fun for sleep: fun by stars 0-3 on easy +10 / +30 / +55 / +75, medium
 x1.15, hard x1.3; coins only on medium (0 / 10 / 15 / 20) and hard (0 / 15 / 23 / 30). Stars: a set finished is one, 70 %
 of a perfect set two, 88 % three (PERFECT 1, GREAT 0.8, OK 0.5, a miss 0; the drop counts three). BLITZ is the coin mode
@@ -79,4 +82,4 @@ and ~76 coins (Sleepover's Blitz: about 80-90 for a good player).
 | `src/rooms/tier<n>.json`, `.jpg` | the Dance Room at each tier, drawn by the house (`tools/unity/house-test -- kitchenbg src/rooms/tier<n>.json <out.png>`, ~3 min each) |
 | `tools/build.mjs` | packs it: `index.html` (one file) and `dist/` (the hosted page, `rigs.js`, `rooms/`, `fonts/` beside it); the rigs come from `../sleepover/index.html`, the roster's drawings from the rig bundle |
 | `tools/bots.mjs` | simulated players on the real rules: `node tools/bots.mjs 300` |
-| `tools/shots.cjs`, `shots/` | the main moments at a phone's landscape size (852 x 393): the cards, the table, the V of 6 / 5 / 4 / 3 with crowds of 6 / 1 / 7 / 20 / 0, play, the drop, WILD with 20, results, Blitz: `NODE_PATH=$(npm root -g) node tools/shots.cjs` |
+| `tools/shots.cjs`, `shots/` | the main moments at a phone's landscape size (852 x 393): the cards, the table, the V of 6 / 5 / 4 / 3 with crowds of 6 / 1 / 7 / 20 / 0, play, the drop, WILD with 20, results, Blitz: `NODE_PATH=$(npm root -g) node tools/shots.cjs`; `00-before-after.jpg`: the booth and WILD before and after the room was made bigger |
