@@ -83,20 +83,26 @@
   const CAM = $('div', 'layer', S); CAM.style.cssText = 'z-index:1;transition:transform .55s cubic-bezier(.3,.7,.3,1)';
   const svgEl = (z, parent, blend) => { const d = $('div', 'layer', parent || CAM); d.style.cssText = `position:absolute;left:0;top:0;z-index:${z}` + (blend ? `;mix-blend-mode:${blend}` : ''); d.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540" width="1170" height="540" style="overflow:visible">`; return d.firstChild; };
   const roomImg = $('img', 'layer', CAM); roomImg.alt = ''; roomImg.style.cssText = 'z-index:0;position:absolute;left:0;top:0;width:1170px;height:540px';
-  const dimL = svgEl(1, CAM, 'multiply');        // the club's dark, by the energy
-  const washL = svgEl(2, CAM, 'screen');         // the lights' pools and beams on the walls and the floor
+  const dimL = svgEl(1, CAM, 'multiply');        // the club's dark, by the energy (the glass dome kept light)
+  const edgeL = svgEl(2, CAM, 'screen');         // the floor's glowing back edge
   const crowdL = $('div', 'layer', CAM); crowdL.style.cssText = 'z-index:3;position:absolute;left:0;top:0';   // the crowd
-  const ringL = svgEl(4);                        // the dancers' rings and footprints
-  const crl = $('div', 'layer', CAM); crl.style.cssText = 'z-index:5;position:absolute;left:0;top:0';   // the squad
-  const laserL = svgEl(7, CAM, 'screen');        // lasers, the strobe
-  const fxL = svgEl(8);                          // sparks, confetti, words
+  const washL = svgEl(4, CAM, 'screen');         // the lights' pools and beams, over the walls, the floor and the crowd
+  const ringL = svgEl(5);                        // the dancers' rings and footprints
+  const crl = $('div', 'layer', CAM); crl.style.cssText = 'z-index:6;position:absolute;left:0;top:0';   // the squad
+  const spkL = $('div', 'layer', CAM); spkL.style.cssText = 'z-index:7;position:absolute;left:0;top:0';  // the speaker stacks
+  const laserL = svgEl(8, CAM, 'screen');        // lasers, the strobe
+  const fxL = svgEl(9);                          // sparks, confetti, words
   const g = (p, html, attrs) => { const e = document.createElementNS(NS, 'g'); if (html) e.innerHTML = html; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); p.appendChild(e); return e; };
-  dimL.innerHTML = `<defs><radialGradient id="dbVig" cx="50%" cy="42%" r="70%"><stop offset="55%" stop-color="#fff"/><stop offset="100%" stop-color="#3a2a60"/></radialGradient></defs><rect id="dbDim" width="1170" height="540" fill="#2a1450"/><rect width="1170" height="540" fill="url(#dbVig)"/>`;
-  const dimR = dimL.querySelector('#dbDim');
+  // (the round room's wall band's top, RoomModel's "M-174 270 A600 300 0 0 1 1026 270", on the stage: above it, the dome)
+  const ARC = `M${f1(-174 * KR)} ${f1(270 * KR)} A${f1(600 * KR)} ${f1(300 * KR)} 0 0 1 ${f1(1026 * KR)} ${f1(270 * KR)}`;
+  dimL.innerHTML = `<defs><radialGradient id="dbVig" cx="50%" cy="42%" r="70%"><stop offset="55%" stop-color="#fff"/><stop offset="100%" stop-color="#3a2a60"/></radialGradient>
+    <clipPath id="dbRoomClip"><path d="${ARC} L1420 600 L-250 600 Z"/></clipPath><clipPath id="dbDomeClip"><path d="${ARC} L1420 -120 L-250 -120 Z"/></clipPath></defs>
+    <rect id="dbDim" width="1170" height="540" fill="#2a1450" clip-path="url(#dbRoomClip)"/><rect id="dbDimDome" width="1170" height="540" fill="#2a1450" clip-path="url(#dbDomeClip)"/><rect width="1170" height="540" fill="url(#dbVig)" clip-path="url(#dbRoomClip)"/>`;
+  const dimR = dimL.querySelector('#dbDim'), dimDome = dimL.querySelector('#dbDimDome');
   washL.innerHTML = `<defs>${[0, 1, 2, 3, 4].map(i => `<radialGradient id="dbPool${i}"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="dbBeam${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/></linearGradient>`).join('')}</defs>`;
   const GSTOP = [0, 1, 2, 3, 4].map(i => ({ pool: [...washL.querySelectorAll(`#dbPool${i} stop`)], beam: [...washL.querySelectorAll(`#dbBeam${i} stop`)], c: '' }));
   const tint = (i, c) => { const T = GSTOP[i]; if (T.c === c) return; T.c = c; T.pool.concat(T.beam).forEach(st => st.setAttribute('stop-color', c)); };
-  const poolG = g(washL), beamG = g(washL), edgeG = g(washL);
+  const poolG = g(washL), beamG = g(washL), edgeG = g(edgeL);
   edgeG.innerHTML = `<path d="${EDGE}" fill="none" stroke-width="22" stroke-opacity=".22"/><path d="${EDGE}" fill="none" stroke-width="7" stroke-opacity=".55"/><path d="${EDGE}" fill="none" stroke-width="2.4"/>`;
   const POOLS = [0, 1, 2, 3, 4].map(i => g(poolG, `<ellipse rx="150" ry="46" fill="url(#dbPool${i})"/>`));
   const BEAMS = [130, 360, 585, 810, 1040].map((x, i) => ({ x, ph: i * 1.7, el: g(beamG, `<path d="M-14 0L14 0L190 560L-190 560Z" fill="url(#dbBeam${i})"/><circle r="11" fill="#fff" opacity=".9"/>`) }));
@@ -253,7 +259,7 @@
   // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
   // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
   // and smaller (the floor's perspective). The first picked is the front one (or the front left), then left, right...
-  const VP = { x: 585, y: 424, dx: 160, dy: 50, s: 172 };
+  const VP = { x: 585, y: 424, dx: 152, dy: 50, s: 172 };
   const persp = y => clamp(0.3 + 0.7 * (y - 137) / (VP.y - 137), 0.25, 1.05);   // the size at a floor y (1 at the point)
   function vSlots(n) {
     const ks = [];
@@ -281,7 +287,7 @@
   // ---- the crowd: the player's other squishies (the user, 2026-12-02: owned and not dancing, at most 20, picked at random
   // when there are more). Each is a still of its own rig, drawn once (its rest pose, and its "happy" pose a moment in:
   // arms up), lit by the club and moved on the beat: no live rigs for the crowd.
-  const CROWD_MAX = 20;
+  const CROWD_MAX = 20, CROWD_X = [176, 994];   // (between the speaker stacks)
   let CROWD = [];
   function setCrowd() {
     crowdL.innerHTML = '';
@@ -290,15 +296,15 @@
     const keys = others.slice(0, CROWD_MAX), n = keys.length;
     // where they stand: on the back of the floor in up to three rows, behind the V's back-most dancers where the V reaches
     // (nearer at the sides past its ends), spread evenly across
-    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, cap = x => (Math.abs(x - VP.x) <= vReach + 80 ? back - 16 : Math.min(360, back + 40));
+    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, cap = () => Math.min(back - 36, 296);   // (a step behind the V's back-most dancers, all across)
     const cand = [];
-    [32, 58, 84, 110].forEach((dy, r) => { for (let x = 60 + r * 13; x <= 1110; x += 52) { const y = floorY(x) + dy; if (y <= cap(x)) cand.push({ x: x + (Math.random() - 0.5) * 14, y, r }); } });
+    [34, 62, 90, 118, 146].forEach((dy, r) => { for (let x = CROWD_X[0] + (r % 2) * 23; x <= CROWD_X[1]; x += 46) { const y = floorY(x) + dy; if (y <= cap(x)) cand.push({ x: x + (Math.random() - 0.5) * 12, y, r }); } });
     cand.sort((a, b) => a.x - b.x);
     const spots = n >= cand.length ? cand : Array.from({ length: n }, (_, i) => cand[n === 1 ? cand.length >> 1 : Math.round(i * (cand.length - 1) / (n - 1))]);
     CROWD = keys.slice(0, spots.length).map((k, i) => {
-      const p = spots[i], s = VP.s * persp(p.y) * 0.72, el = $('img', 'cw', crowdL);
-      // (in the club's light: darker, with a neon rim from the lights behind them)
-      el.alt = ''; el.style.filter = `brightness(.42) sepia(.3) hue-rotate(215deg) saturate(1.35) drop-shadow(0 0 2.5px ${p.r % 2 ? '#ff5fd0' : '#3fe0ff'})`;
+      const p = spots[i], s = Math.max(84, VP.s * persp(p.y)), el = $('img', 'cw', crowdL);
+      // (their own colours, the stage lights washing over them from the layer above; a rim light from behind)
+      el.alt = ''; el.style.filter = `saturate(1.12) drop-shadow(0 0 1.5px rgba(255,255,255,.7)) drop-shadow(0 0 5px ${p.r % 2 ? '#ff5fd0' : '#3fe0ff'})`;
       const c = { key: k, x: p.x, y: p.y, s, el, pose: '', ph: Math.random() * 6.28, sp: 0.8 + Math.random() * 0.6, lag: Math.random() * 0.25 };
       wantStill(k, true); return c;
     });
@@ -354,9 +360,23 @@
   let G = null, t0 = 0, gt = 0, clock = null, endAt = 0, run = 0, before = {}, result0 = null, popN = 0, beatPrev = -1, hold = null, tipNow = null, xfPos = 0, wildSince = 0;
   const fader = { faderL: 0, faderR: 0 };
   tier = clamp(load('dropbeat.tier', 3) | 0, 1, 5);
+  // the speaker stacks (the user: "make the speakers bigger than the characters", each turned to its corner): their back
+  // to the corner, their front in toward the floor and the middle; 1.4x the front dancer's height; a little pulse on the
+  // beat
+  const SPK = { h: 215, base: 388, inL: 144, inR: 1026, hT: { 1: 258 } };   // (tier 1's is a PA on a tall tripod)
+  let speakers = [];
+  function setSpeakers() {
+    spkL.innerHTML = ''; const A = (window.DROP_SPEAKERS || {})[tier]; speakers = [];
+    if (!A) return;
+    for (const side of ['L', 'R']) {
+      const a = A[side], h = SPK.hT[tier] || SPK.h, w = h * a.box[2] / a.box[3], el = $('img', 'spk', spkL);
+      el.alt = ''; el.src = a.src; el.style.cssText = `position:absolute;left:${f1(side === 'L' ? SPK.inL - w : SPK.inR)}px;top:${SPK.base - h}px;width:${f1(w)}px;height:${h}px;transform-origin:50% 100%;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55))`;
+      speakers.push(el);
+    }
+  }
   function setTier(t) {
     const have = Object.keys(window.DROP_ROOMS || {}).map(Number); tier = clamp(t | 0, 1, 5); if (have.length && have.indexOf(tier) < 0) tier = have[have.length - 1];
-    store('dropbeat.tier', tier); roomImg.src = (window.DROP_ROOMS || {})[tier] || ''; drawBooth();
+    store('dropbeat.tier', tier); roomImg.src = (window.DROP_ROOMS || {})[tier] || ''; drawBooth(); setSpeakers();
   }
   // the set's clock: the music's (what's heard), else the page's
   function nowSet() {
@@ -696,7 +716,8 @@
     energyShown = lerp(energyShown, E, Math.min(1, dt * 6));
     const ph = beat - Math.floor(beat), pulse = Math.pow(1 - ph, 3), lvl = clamp(energyShown / 100, 0, 1), T = now / 1000;
     // the club's dark: lifts with the energy
-    dimR.setAttribute('opacity', (0.9 - 0.32 * lvl - (band === 'wild' ? 0.06 * pulse : 0)).toFixed(3));
+    dimR.setAttribute('opacity', (0.9 - 0.32 * lvl - (band === 'wild' ? 0.06 * pulse : 0)).toFixed(3)); dimDome.setAttribute('opacity', '0.22');
+    { const k = 1 + (playing ? 0.022 * pulse * (0.4 + lvl) : 0.008 * pulse); for (const el of speakers) el.style.transform = `scale(${k.toFixed(4)})`; }
     // the floor's glowing edge, the pools of light
     const ec = cols[Math.floor(beat / 4) % 3];
     edgeG.setAttribute('stroke', ec); edgeG.setAttribute('opacity', (0.35 + 0.45 * lvl + 0.25 * pulse * lvl).toFixed(2));

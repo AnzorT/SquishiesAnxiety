@@ -41,18 +41,31 @@ the record, enter the BASS knob.
 The room is the house's own Dance Room (`RoomModel`: `cur == "dance"`, `roundRoom`: the round wall band and the curved
 floor `M-174 400 A600 300 0 0 1 1026 400`; its renovated floor the perspective plane of `HouseFlat`), drawn by the house
 at the house's own framing (the 852 x 393 room box, camK 1: `"view": [0, 0, 852]`) at the player's renovation tier (in
-the sketch, Tier 1-5 on the first card): each tier's wall, floor and ceiling (CLB-001/005/009 ... CLB-081/085/089) and a
-few of that tier's pieces, every piece facing front (`"r": 0`): the Club Audio pair at the sides (at most 1.5x, the
-house's limit), wall art and a sign, the centerpiece light (tier 3-4's on stands, tier 5's hologram dais). The light-up
+the sketch, Tier 1-5 on the first card): each tier's wall and floor (CLB-001/005 ... CLB-081/085) and a few of that
+tier's pieces, every piece facing front (`"r": 0`): wall art and a sign, the ceiling light, the centerpiece light (tier
+3-4's on stands, tier 5's hologram dais). No ceiling renovation: the round room's glass dome shows the sky as the house
+draws it (`gls`: the weather and night, here a clear night, `"season": "sunny", "night": true` in the specs; in the
+house a renovated ceiling covers the dome, so the user's "I don't see the glass" was the specs' ceiling). The light-up
 floors show their first moment, as the house's room view does (`kitchenbg` now loads `disco.json` for that). The club is
-laid over the picture here: the dark (lifting with the energy), the floor's back edge glowing in the track's colours,
-pools of light, beams from the ceiling, lasers from the top corners. The dancers are the squad on their live rigs
+laid over the picture here: the dark (lifting with the energy; only a little over the dome), the floor's back edge
+glowing in the track's colours, pools of light, beams from the ceiling, lasers from the top corners.
+
+The speaker stacks stand in the room's front corners, each turned in toward the floor (the left one 30 degrees, the
+right one 330: a 3/4 view, the front and one side, the two mirrored), about 1.4x a front dancer's height (the user: "make
+the speakers bigger than the characters"), pulsing a little on the beat. They are each tier's own Club Audio piece drawn
+by the house's 3D drawing code (`tools/speakers.mjs` -> `src/art`): the house caps a speaker at 1.5x in a room, so they
+are pieces of their own here, not in the room picture. Tier 1: the PA on its tripod (taller, the cabinet on top);
+tier 2: the pair of monitors on their riser (partly past the screen's edge); tier 3: one line-array tower on its sub, cut
+from the set; tier 4: the gold horn stack; tier 5: one obsidian tower, cut from the pair. The dancers are the squad on their live rigs
 (RiveRig, from `../sleepover/index.html` as Bubble Scrub takes them), each dancing its own `dance` (the Pet Shop ones
 their own: Bao's Steamer Shuffle, Mallow's Toasty Twirl...; the others the signature dance), bounced on the beat; `hop`
 on the drop, `spin` in the wild, `idle` when the energy is low, `happy` at the end. The crowd has no live rigs: each
 member is a still of its own rig, drawn once in the page (mounted off-screen, its rest pose and its `happy` pose a moment
 in, both turned into pictures, the rig dropped) and then only moved: bobbing on the beat, the arms-up picture and a jump
-at WILD; darkened, tinted and rim-lit by the club. The same stills are the pick card's portraits.
+at WILD. They're about the back dancers' size in the nearest rows (smallest 84 px), packed between the speaker stacks
+and a step behind the V's back line, in their own colours with a white and neon rim light, the stage lights' pools and
+beams washing over them (the wash is drawn over the crowd, under the squad). The same stills are the pick card's
+portraits.
 
 The sketch's roster is 40 of the house's squishies (`src/roster.json`: the other house games' squad of eight, then the
 house roster's order): the Pet Shop rigs fetch their drawings (`export/tripo/<key>/<key>-front.svg`), and the build
@@ -78,6 +91,7 @@ and ~76 coins (Sleepover's Blitz: about 80-90 for a good player).
 | `src/music.js` | the four tracks and the booth's sounds (Web Audio), and what the booth does to the music |
 | `src/game.js` | the drawing (the club over the room, the crowd, the squad, the booth), the fingers, the tips and the cards |
 | `src/page.html` | the page's markup and styles (the app's fonts inlined by the build) |
+| `src/art/speaker<tier><L|R>.svg`, `speakers.json` | the speaker stacks, each tier's Club Audio piece drawn by the house's code turned in toward the floor (`node tools/speakers.mjs`) |
 | `src/roster.json` | the sketch's roster past the squad of eight (the house roster's order) |
 | `src/rooms/tier<n>.json`, `.jpg` | the Dance Room at each tier, drawn by the house (`tools/unity/house-test -- kitchenbg src/rooms/tier<n>.json <out.png>`, ~3 min each) |
 | `tools/build.mjs` | packs it: `index.html` (one file) and `dist/` (the hosted page, `rigs.js`, `rooms/`, `fonts/` beside it); the rigs come from `../sleepover/index.html`, the roster's drawings from the rig bundle |

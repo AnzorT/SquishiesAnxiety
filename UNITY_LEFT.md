@@ -166,13 +166,17 @@ on medium and hard only), Blitz the coin mode (the mix never stops, faster and h
 (`src/engine.js`) are separate from the drawing and `tools/bots.mjs` plays them (README: how hard each difficulty is).
 The room is the house's own Dance Room (the round room: `RoomModel` `roundRoom`, the curved floor, `HouseFlat`'s
 perspective floor) at the player's renovation tier: five pictures drawn by the house (`house-test kitchenbg
-src/rooms/tier<n>.json`, the house's own framing `view [0, 0, 852]`, each tier's wall, floor, ceiling and a few of its
-pieces facing front); `kitchenbg` now loads `disco.json`, so the light-up floors draw their first moment as the house's
+src/rooms/tier<n>.json`, the house's own framing `view [0, 0, 852]`, each tier's wall, floor and a few of its pieces
+facing front; no ceiling, so the glass dome shows the house's sky: `gls` by weather and night, `kitchenbg`'s new
+`season` / `night` spec fields, here a clear night; a renovated ceiling covers the dome in the house too); `kitchenbg` now loads `disco.json`, so the light-up floors draw their first moment as the house's
 room view does (without it tier 2's checkerboard came out black). The club (the dark, the floor's glowing edge, the
 beams, the lasers) is laid over it. The dancers are the squad's live rigs on their own dances (`dance`, the Pet Shop
-ones' own; `hop` on the drop, `spin` when wild). The crowd is owned minus dancing, at most 20, picked at random when
-there are more, with no live rigs: each is a still of its own rig drawn once (its rest pose and its `happy` pose, arms
-up), darkened, tinted and rim-lit, moved on the beat (the arms-up still and a jump at WILD). The sketch carries 40 of the
+ones' own; `hop` on the drop, `spin` when wild). The speaker stacks stand in the front corners, turned in toward the
+floor (30 / 330 degrees, 3/4 views, mirrored), ~1.4x a front dancer, each tier's Club Audio piece drawn on its own
+(the user, 2026-12-02). The crowd is owned minus dancing, at most 20, picked at random when there are more, with no live
+rigs: each is a still of its own rig drawn once (its rest pose and its `happy` pose, arms up), about the back dancers'
+size, packed behind the V, in its own colours with a rim light and the stage lights washing over it, moved on the beat
+(the arms-up still and a jump at WILD). The sketch carries 40 of the
 roster: the build serves the Pet Shop rigs' drawings from `Resources/Rig/files.bytes`, and "Squishies you own" on the
 first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the port:
 - **The flow and the rewards** as the bedroom's: a DANCE ROOM GAMES button where the room's game buttons sit (unlocked by
@@ -186,20 +190,27 @@ first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the po
 - **The music**: the tracks on `WebSynth` (as Sleepover's sounds), but scheduled sample-accurately ahead on the audio clock
   (`AudioSettings.dspTime`), and the moves judged on that clock less the output latency, at the touch's own time.
 - **The room** from the player's own save (their Dance Room's `rtex` and pieces, as the kitchen game's), drawn once when
-  the screen opens.
+  the screen opens, with the glass dome's sky (`gls`: the save's weather and the bedroom's night, as `RoomModel` does)
+  and without their Club Audio pieces (drawn as the stacks below). Whether the game hides a renovated ceiling to show
+  the dome, as the sketch does, is the user's call.
+- **The speaker stacks**: the player's own Club Audio piece (else the tier's) drawn once by the house's code
+  (`HouseDraw` / `__house.variant(id, st, null, 30 | 330)`, as `tools/unity/house/draw-front.mjs` does; tiers 3 and 5
+  cut to one unit as `prototypes/dance-club/tools/speakers.mjs` does) into a resolved texture each, ~1.4x a front
+  dancer's height, standing in the front corners; the beat's pulse as `UiPiece.Transform` (a scale from its base).
 - **The table**: one vector picture of the table and the gear (the plan, 130 deep, projected as the sketch's `PJ`: the
   top's back edge at 0.92 of its width, depth squashed to 0.6; its back edge at 436 of 540, the room's framing the
   house's own), drawn once into a resolved texture; only the moving parts are pieces of their own (the fader caps, the
   crossfader cap, the record's label and grooves turned with `Transform`, the knob's face, the pads' glow with
   `Opacity`, the two screens' contents). Hit areas are the plan's boxes at their middle depth, bigger than drawn: at
   least 56 stage px each way (40 dp on the A15 held sideways); keep that when laying it out in Unity's units.
-- **The V**: the slots from the count (`vSlots`: odd, one at the point; even, two side by side there; each step 160 px
+- **The V**: the slots from the count (`vSlots`: odd, one at the point; even, two side by side there; each step 152 px
   across and 50 back from the point at y 424, sized by the floor's perspective), the back ones drawn first; the first picked at the point.
 - **The crowd**: the owned list minus the dancers, shuffled, the first 20 (no repeats). No live rigs: each member's still
   drawn once when the screen opens (the creature at rest and its `happy` pose at ~380 ms, rendered by the rig's own
   drawing into a small texture, ~128 px, the size it's shown, ASTC or kept as one atlas of up to 40 cells), then each a
-  quad moved with `Transform` (the beat's bob and the jump) and swapped between its two cells at WILD. The club's light
-  as a material tint (a darker, violet multiply and a rim colour) on the atlas, not a filter per quad. Drawing the 40
+  quad moved with `Transform` (the beat's bob and the jump) and swapped between its two cells at WILD. Drawn in its own
+  colours; the rim light baked into the cells when they're drawn (a white and a neon outline), the stage lights' pools
+  and beams drawn once over the crowd as faded pieces (additive), not a filter per quad. Drawing the 40
   cells is a one-off cost (one rig at a time, a frame each, spread over the first second, as `HouseShopView` draws its
   cards one a frame), freed when the screen closes.
 - **Speed (OPTIMIZATION.md; the A15 numbers before / after are owed when it's built):** six live rigs is the screen to
