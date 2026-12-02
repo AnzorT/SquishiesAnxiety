@@ -142,10 +142,14 @@ it.
 ## The dance room's game, Drop the Beat: a web sketch only (2026-12-02, `prototypes/dance-club`)
 
 The user's mock-up (2026-12-02: "this needs to have exact structure of the dance room and this is basically the game as
-you see it here"): you're the DJ. The booth across the bottom (the SOUNDTRACK and PLAY, the mixer: four pads, the ARP
-and MELODY faders, the crossfader; a turntable; the ENERGY meter; the BASS knob), up to six of the squad dancing on the
-floor above it (tagged P1-P6, a ring and footprints under each), a crowd of squishy silhouettes behind them, lasers and
-stage lights. Pick a track, PLAY, and keep the crowd's energy up: prompts land on the beat on the booth's controls (a
+you see it here"): you're the DJ. A DJ table across the bottom (its top in perspective with the gear standing on it as
+boxes: the SOUNDTRACK and PLAY, the mixer: four pads, the ARP and MELODY faders, the crossfader; a turntable; the ENERGY
+meter on an upright screen; the BASS knob; its thick front edge and front panel below), up to six of the squad dancing
+on the floor above it in a V (the point at the front by the table, the sides going back-left and back-right, smaller the
+further back; tagged P1-P6, a ring and footprints under each), the crowd behind them (the player's other squishies),
+lasers and stage lights. The table, the V and the crowd are the user's second round (2026-12-02: "the disco table needs
+to look like a real table", "ordered in a triangle shape ... the 2 legs of the triangle", the crowd made of the player's
+other squishies). Pick a track, PLAY, and keep the crowd's energy up: prompts land on the beat on the booth's controls (a
 ring closing: tap the pad, slide the fader the arrow's way, swipe the crossfader, rub the record, and on the drop turn
 the BASS knob, counted in 3-2-1); each move does something to the music (stabs and zaps, the arpeggio and the melody in
 and out, deck B's groove, the bass slammed back after the build). Good timing fills the energy (the squad bounces bigger,
@@ -162,8 +166,12 @@ perspective floor) at the player's renovation tier: five pictures drawn by the h
 src/rooms/tier<n>.json`, the house's own framing `view [0, 0, 852]`, each tier's wall, floor, ceiling and a few of its
 pieces facing front); `kitchenbg` now loads `disco.json`, so the light-up floors draw their first moment as the house's
 room view does (without it tier 2's checkerboard came out black). The club (the dark, the floor's glowing edge, the
-beams, the lasers, the crowd) is laid over it. The dancers are the squad's live rigs on their own dances (`dance`, Bao's
-own; `hop` on the drop, `spin` when wild). Not in Unity yet. For the port:
+beams, the lasers) is laid over it. The dancers are the squad's live rigs on their own dances (`dance`, the Pet Shop
+ones' own; `hop` on the drop, `spin` when wild). The crowd is owned minus dancing, at most 20, picked at random when
+there are more, with no live rigs: each is a still of its own rig drawn once (its rest pose and its `happy` pose, arms
+up), darkened, tinted and rim-lit, moved on the beat (the arms-up still and a jump at WILD). The sketch carries 40 of the
+roster: the build serves the Pet Shop rigs' drawings from `Resources/Rig/files.bytes`, and "Squishies you own" on the
+first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the port:
 - **The flow and the rewards** as the bedroom's: a DANCE ROOM GAMES button where the room's game buttons sit (unlocked by
   what? a guess: the first DJ Booth or Turntables piece bought past the room's starters), the squad pick with `f`,
   `ModeHub` with `Resources/Dance/mode-regular|blitz`, the difficulty as Sleepover's tabs (here a card; the tracks are the
@@ -176,14 +184,30 @@ own; `hop` on the drop, `spin` when wild). Not in Unity yet. For the port:
   (`AudioSettings.dspTime`), and the moves judged on that clock less the output latency, at the touch's own time.
 - **The room** from the player's own save (their Dance Room's `rtex` and pieces, as the kitchen game's), drawn once when
   the screen opens.
+- **The table**: one vector picture of the table and the gear (the plan projected as the sketch's `PJ`: the top's back
+  edge at 0.92 of its width, depth squashed to 0.78), drawn once into a resolved texture; only the moving parts are
+  pieces of their own (the fader caps, the crossfader cap, the record's label and grooves turned with `Transform`, the
+  knob's face, the pads' glow and the LED strips with `Opacity`). Hit areas are the plan's boxes projected, a little bigger
+  than drawn, as the sketch's.
+- **The V**: the slots from the count (`vSlots`: odd, one at the point; even, two side by side there; each step 148 px
+  across and 40 back, sized by the floor's perspective), the back ones drawn first; P1 at the point.
+- **The crowd**: the owned list minus the dancers, shuffled, the first 20 (no repeats). No live rigs: each member's still
+  drawn once when the screen opens (the creature at rest and its `happy` pose at ~380 ms, rendered by the rig's own
+  drawing into a small texture, ~128 px, the size it's shown, ASTC or kept as one atlas of up to 40 cells), then each a
+  quad moved with `Transform` (the beat's bob and the jump) and swapped between its two cells at WILD. The club's light
+  as a material tint (a darker, violet multiply and a rim colour) on the atlas, not a filter per quad. Drawing the 40
+  cells is a one-off cost (one rig at a time, a frame each, spread over the first second, as `HouseShopView` draws its
+  cards one a frame), freed when the screen closes.
 - **Speed (OPTIMIZATION.md; the A15 numbers before / after are owed when it's built):** six live rigs is the screen to
   watch (Squish Hop with three is CPU-bound at 43-48 fps): cap the live ones (four?) or step two rigs a frame. Everything
   else must not redraw per frame: the booth drawn once with its moving parts (fader knobs, the record, the knob, the
   pads' glow) as pieces moved by `UiPiece.Transform` / `Opacity`; the rings, beams, lasers and the floor's glow drawn
-  once and scaled / turned / faded; the crowd as a few baked silhouettes moved as pieces; the dim as `SetColor`; no
-  blend-mode layers (the sketch's multiply / screen) and no filters on anything repeated.
-- **Open:** the unlock, the track names and number (four here, the user's to change), the crowd (silhouettes here; the
-  player's other squishies?), whether the light-up floor should flash with the beat (its four moments are there).
+  once and scaled / turned / faded; the crowd as above (up to 20 quads from one atlas: one draw call); the dim as
+  `SetColor`; no blend-mode layers (the sketch's multiply / screen) and no filters on anything repeated.
+- **Open:** the unlock, the track names and number (four here, the user's to change), whether the light-up floor should
+  flash with the beat (its four moments are there). Some rigs log errors on some moves (a NaN or negative ellipse inside
+  the rig: Kiko, Teddy, Hoot, Leo, Panko, Acorn, Fawn, Moss, Sprout; Dunkie's dance), left out of the sketch's roster;
+  the compiled rig should be checked for the same before the crowd draws them.
 
 ## The kitchen feeding game: in the code (2026-11-30, branch `claude/jolly-goodall-tr97gn`; not on develop yet)
 

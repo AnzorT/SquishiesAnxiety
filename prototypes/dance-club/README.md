@@ -1,16 +1,21 @@
 # Drop the Beat (prototype)
 
 The Dance Room's game, as a playable sketch: the user's mock-up of 2026-12-02 ("this is basically the game as you see it
-here"). You're the DJ. At the bottom, the booth: the SOUNDTRACK and PLAY, the mixer (four pads, the ARP and MELODY
-faders, the crossfader), a turntable, the ENERGY meter and the BASS knob. Above it, up to six of the squad dance on the
-floor (tagged P1-P6, a glowing ring and footprints under each), a crowd of squishy silhouettes behind them, lasers and
-stage lights over the room. Pick a track, press PLAY, and keep the crowd's energy up: prompts land on the beat on the
+here"). You're the DJ. At the bottom, the DJ table: its top seen in perspective with the gear standing on it as boxes
+(the SOUNDTRACK and PLAY; the mixer: four pads, the ARP and MELODY faders, the crossfader; a turntable; the ENERGY meter
+on a screen standing at the back; the BASS knob), its thick front edge and front panel below (the user, 2026-12-02: "it
+needs to look like it's a table"). Above it, up to six of the squad dance on the floor in a V (the user: "a triangle
+shape ... the 2 legs of the triangle"): the point at the front by the table, the sides going back-left and back-right,
+smaller and higher the further back; an odd count has one at the point, an even count two side by side there; each
+tagged P1-P6 (P1 at the front) with a glowing ring and footprints. Behind them the crowd: the player's other squishies
+(owned and not dancing, at most 20, picked at random when there are more), lit by the club; lasers and stage lights over
+the room. Pick a track, press PLAY, and keep the crowd's energy up: prompts land on the beat on the
 booth's controls, a ring closing on each (tap the pad; slide the fader the way the arrow points; swipe the crossfader;
 rub the record to scratch; on the drop, turn the BASS knob: a 3-2-1 counts it in). Every move does something to the
 music (the pads play stabs, zaps, claps and a "woo" in the track's key, the faders bring the arpeggio and the melody in
 and out, the crossfader swaps decks, the build thins the bass out and the knob slams it back). Good timing fills the
-energy: the squad bounces bigger and pops on good hits, the lights lift, at HYPED the lasers come on, at WILD the crowd's
-arms go up, the confetti falls and the squad spins; misses drain it (a dancer stumbles), and at zero the record winds
+energy: the squad bounces bigger and pops on good hits, the lights lift, the crowd bobs harder, at HYPED the lasers
+come on, at WILD the crowd jumps with its arms up, the confetti falls and the squad spins; misses drain it (a dancer stumbles), and at zero the record winds
 down: the party fizzled. Each kind of move is taught by a tip the first time it comes (the set waits on it).
 
 The point is the squad's fun meter, the house's `f` (the one need no game raised yet: the bedroom fills `e`, the
@@ -25,8 +30,9 @@ and leaves the fun meters alone: the mix never stops, each track straight to its
 time, the crowd tiring faster; it ends when the energy runs out; a coin per 20 points (5..500).
 
 Open `index.html` in a browser (one file, nothing to install; landscape on a phone). Not in the app. In the sketch the
-fun meters and the stars live in the browser; "Bore them" on the first card lowers the meters, "Tips again" brings the
-tips back. Keys: 1-4 the pads, Q / A the ARP fader up / down, P / L the MELODY fader, the arrows the crossfader, space
+fun meters and the stars live in the browser; on the first card "Squishies you own" (4 / 7 / 12 / 30 / all 40) sets how
+many the player has (the first N of the sketch's roster: so own 7 with 6 dancing leaves 1 in the crowd, own 4 none, all
+40 a crowd of 20 of the 34 others), "Bore them" lowers the meters, "Tips again" brings the tips back. Keys: 1-4 the pads, Q / A the ARP fader up / down, P / L the MELODY fader, the arrows the crossfader, space
 the record, enter the BASS knob.
 
 The room is the house's own Dance Room (`RoomModel`: `cur == "dance"`, `roundRoom`: the round wall band and the curved
@@ -37,11 +43,19 @@ few of that tier's pieces, every piece facing front (`"r": 0`): the Club Audio p
 house's limit), wall art and a sign, the centerpiece light (tier 3-4's on stands, tier 5's hologram dais). The light-up
 floors show their first moment, as the house's room view does (`kitchenbg` now loads `disco.json` for that). The club is
 laid over the picture here: the dark (lifting with the energy), the floor's back edge glowing in the track's colours,
-pools of light, beams from the ceiling, lasers from the top corners, the crowd standing on the back of the floor. The
-dancers are the squad on their live rigs (RiveRig, from `../sleepover/index.html` as Bubble Scrub takes them), each
-dancing its own `dance` (Bao his Steamer Shuffle, the others the signature dance), bounced on the beat; `hop` on the drop,
-`spin` in the wild, `idle` when the energy is low, `happy` at the end. (The squad: the other house games' five and
-Truffle, Quill and Ribbit; the Pet Shop rigs fetch their drawings from the network, so they're left out of the sketch.)
+pools of light, beams from the ceiling, lasers from the top corners. The dancers are the squad on their live rigs
+(RiveRig, from `../sleepover/index.html` as Bubble Scrub takes them), each dancing its own `dance` (the Pet Shop ones
+their own: Bao's Steamer Shuffle, Mallow's Toasty Twirl...; the others the signature dance), bounced on the beat; `hop`
+on the drop, `spin` in the wild, `idle` when the energy is low, `happy` at the end. The crowd has no live rigs: each
+member is a still of its own rig, drawn once in the page (mounted off-screen, its rest pose and its `happy` pose a moment
+in, both turned into pictures, the rig dropped) and then only moved: bobbing on the beat, the arms-up picture and a jump
+at WILD; darkened, tinted and rim-lit by the club. The same stills are the pick card's portraits.
+
+The sketch's roster is 40 of the house's squishies (`src/roster.json`: the other house games' squad of eight, then the
+house roster's order): the Pet Shop rigs fetch their drawings (`export/tripo/<key>/<key>-front.svg`), and the build
+serves those from the page, taken from the rig's own bundle (`unity/Assets/Resources/Rig/files.bytes`, all 122 drawings;
+the 32 used add ~0.4 MB). Left out: the few whose rigs log errors in the console on some moves (Kiko, Teddy, Hoot, Leo,
+Panko, Acorn, Fawn, Moss, Sprout, Dunkie: a negative or NaN ellipse inside the rig).
 
 The music is made in code (`src/music.js`: oscillators and noise, no samples, nothing loads), four original tracks:
 Bubblegum Bounce (100 bpm, happy pop, C major), Neon Paws (108, synthwave, A minor), Jelly Jam (116, disco funk, D
@@ -61,7 +75,8 @@ and ~76 coins (Sleepover's Blitz: about 80-90 for a good player).
 | `src/music.js` | the four tracks and the booth's sounds (Web Audio), and what the booth does to the music |
 | `src/game.js` | the drawing (the club over the room, the crowd, the squad, the booth), the fingers, the tips and the cards |
 | `src/page.html` | the page's markup and styles (the app's fonts inlined by the build) |
+| `src/roster.json` | the sketch's roster past the squad of eight (the house roster's order) |
 | `src/rooms/tier<n>.json`, `.jpg` | the Dance Room at each tier, drawn by the house (`tools/unity/house-test -- kitchenbg src/rooms/tier<n>.json <out.png>`, ~3 min each) |
-| `tools/build.mjs` | packs it: `index.html` (one file) and `dist/` (the hosted page, `rigs.js`, `rooms/`, `fonts/` beside it); the rigs come from `../sleepover/index.html` |
+| `tools/build.mjs` | packs it: `index.html` (one file) and `dist/` (the hosted page, `rigs.js`, `rooms/`, `fonts/` beside it); the rigs come from `../sleepover/index.html`, the roster's drawings from the rig bundle |
 | `tools/bots.mjs` | simulated players on the real rules: `node tools/bots.mjs 300` |
-| `tools/shots.cjs`, `shots/` | the main moments at a phone's landscape size (852 x 393): `NODE_PATH=$(npm root -g) node tools/shots.cjs` |
+| `tools/shots.cjs`, `shots/` | the main moments at a phone's landscape size (852 x 393): the cards, the table, the V of 6 / 5 / 4 / 3 with crowds of 6 / 1 / 7 / 20 / 0, play, the drop, WILD with 20, results, Blitz: `NODE_PATH=$(npm root -g) node tools/shots.cjs` |

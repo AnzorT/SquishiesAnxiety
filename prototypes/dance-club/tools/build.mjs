@@ -5,15 +5,28 @@
 // The rigs (RiveRig and its creatures and moves, each creature's own dance among them) are the ones
 // prototypes/sleepover/index.html carries, as Bubble Scrub takes them; the fonts are the app's (Sleepover's build).
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), P = path.resolve(HERE, '..'), REPO = path.resolve(P, '../..');
 const rd = f => fs.readFileSync(f, 'utf8'), b64 = f => fs.readFileSync(f).toString('base64'), esc = s => s.replace(/<\/script/gi, '<\\/script');
 const sleep = rd(path.join(P, '../sleepover/index.html'));
 const scripts = [...sleep.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-// the rig's scripts: Bao's drawing (fetched), RiveRig, the generic rig, the pet shop's, the moves (the first six)
+// the rig's scripts: the drawings' fetch (replaced below), RiveRig, the generic rig, the pet shop's, the moves (the first six)
 const rigs = scripts.filter(s => /window\.fetch=u=>\/bao-front|Squish Squad Rive-style rig|Generic Rive-style renderer|Pet Shop creatures|9 new Pet Shop creatures|Mittens move library/.test(s.slice(0, 400)));
 if (rigs.length !== 6) throw new Error('expected 6 rig scripts in ../sleepover/index.html, found ' + rigs.length);
+// the sketch's roster (the player's squishies, "own N" on the first card: the first N): the other house games' squad, then
+// more of the house's roster (house-cat.json, its order). The Pet Shop rigs fetch their drawings
+// (export/tripo/<key>/<key>-front.svg): those come from the rig's own file bundle (unity/Assets/Resources/Rig/files.bytes)
+// and are served from the page, in place of Sleepover's shim that only had Bao's
+const HOUSE = JSON.parse(rd(path.join(REPO, 'unity/Assets/Resources/House/house-cat.json'))).roster;
+const FILES = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(REPO, 'unity/Assets/Resources/Rig/files.bytes'))).toString());
+const SQUAD = ['mittens', 'nibbles', 'biscuit', 'duchess', 'bao', 'truffle', 'quill', 'ribbit'];
+const MORE = process.env.DB_ALL ? HOUSE.map(r => r.key).filter(k => SQUAD.indexOf(k) < 0) : JSON.parse(rd(path.join(P, 'src/roster.json')));
+const ROSTER = SQUAD.concat(MORE).map(k => ({ key: k, name: (HOUSE.find(r => r.key === k) || { name: k[0].toUpperCase() + k.slice(1) }).name }));
+const DRAW = {}; for (const r of ROSTER) { const f = FILES['export/tripo/' + r.key + '/' + r.key + '-front.svg']; if (f) DRAW[r.key] = f; }
+rigs[0] = 'window.DROP_DRAW=' + JSON.stringify(DRAW) + ';window.DROP_ROSTER=' + JSON.stringify(ROSTER) + ';\n' +
+  'window.fetch=u=>{const m=/\\/([a-z0-9]+)-front\\.svg/.exec(String(u));return m&&window.DROP_DRAW[m[1]]!=null?Promise.resolve({ok:true,status:200,text:()=>Promise.resolve(window.DROP_DRAW[m[1]])}):Promise.reject(new TypeError("no network"));};';
 const FONT = path.join(REPO, 'android/app/src/main/assets/chest/fonts');
 const fonts = { FREDOKA: 'data:font/ttf;base64,' + b64(path.join(FONT, 'Fredoka_700Bold.ttf')), NUNITO: 'data:font/ttf;base64,' + b64(path.join(FONT, 'Nunito_800ExtraBold.ttf')) };
 const fontsLinked = { FREDOKA: 'fonts/Fredoka_700Bold.ttf', NUNITO: 'fonts/Nunito_800ExtraBold.ttf' };

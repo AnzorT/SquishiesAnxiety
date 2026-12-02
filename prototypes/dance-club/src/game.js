@@ -6,8 +6,9 @@
 // engine.js's, the music music.js's; this file draws, listens and runs the cards.
 // The room is the house's own Dance Room at the player's renovation tier (the round room with the curved floor: src/rooms,
 // drawn by the house: house-test kitchenbg), every piece facing front; the club (the dimming, the lights, the lasers, the
-// crowd, the floor's glow) is laid over it here. The dancers are the squad on their live rigs (RiveRig), each on its own
-// dance.
+// floor's glow) is laid over it here. The booth is a DJ table seen in perspective, the gear standing on it. The dancers are
+// the squad on their live rigs (RiveRig), each on its own dance, in a V; the crowd behind them is the player's other
+// squishies, each a still of its own rig drawn once.
 (() => {
   const S = document.getElementById('s'), BOX = document.getElementById('box');
   const NS = 'http://www.w3.org/2000/svg', R = window.DropBeat, M = window.DropMusic;
@@ -23,10 +24,15 @@
 
   // ---- the squad and their fun meters --------------------------------------------------------------------------------------
   // (in the app: the house's "f" need; here a stand-in kept in the browser)
-  // (the squad of the other house games and three more from the house's roster; all with the rigs that draw offline)
-  const KEYS = ['mittens', 'nibbles', 'biscuit', 'duchess', 'bao', 'truffle', 'quill', 'ribbit'];
-  const NAME = { mittens: 'Mittens', nibbles: 'Nibbles', biscuit: 'Biscuit', duchess: 'Duchess', bao: 'Bao', truffle: 'Truffle', quill: 'Quill', ribbit: 'Ribbit' };
+  // the player's squishies: the sketch's roster (tools/build.mjs: the other house games' squad, then more of the house's
+  // roster, their drawings in the page) and how many of it they own ("own N" on the first card: the first N)
+  const ROSTER = window.DROP_ROSTER || [{ key: 'mittens', name: 'Mittens' }, { key: 'nibbles', name: 'Nibbles' }, { key: 'biscuit', name: 'Biscuit' }, { key: 'duchess', name: 'Duchess' }, { key: 'bao', name: 'Bao' }];
+  const NAME = {}; ROSTER.forEach(r => { NAME[r.key] = r.name; });
+  const OWN_OPTS = [4, 7, 12, 30, ROSTER.length].filter((n, i, a) => n <= ROSTER.length && a.indexOf(n) === i);
+  let owned = 0;
+  const ownedKeys = () => ROSTER.slice(0, owned).map(r => r.key);
   const FUN0 = { mittens: 34, nibbles: 71, biscuit: 18, duchess: 52, bao: 26, truffle: 88, quill: 45, ribbit: 60 };
+  ROSTER.forEach(r => { if (FUN0[r.key] == null) { let h = 7; for (const ch of r.key) h = (h * 31 + ch.charCodeAt(0)) % 9973; FUN0[r.key] = 15 + h % 76; } });
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   let FUN = Object.assign({}, FUN0, load('dropbeat.fun', {}));
@@ -35,16 +41,29 @@
   const PCOL = ['#ff5f7e', '#3fe0ff', '#ffa53d', '#5dff8a', '#d8ff4a', '#b06bff'];
   let SAVE = Object.assign({ stars: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], blitz: 0, squad: null, diff: 1, track: 0, coins: 0 }, load('dropbeat.v1', {}));
   const save = () => store('dropbeat.v1', SAVE);
+  owned = clamp(load('dropbeat.own', Math.min(12, ROSTER.length)) | 0, 1, ROSTER.length);
   let SEEN = load('dropbeat.tips', {});
-  // the booth's controls (stage px) and their colours
+  // the DJ table (the user, 2026-12-02: "it needs to look like it's a table"): the gear is laid out on a plan (x across the
+  // stage, z from the table top's back, 0, to its front, 160) and the plan is seen in perspective: the back edge higher
+  // and narrower, things squashed in depth by TB.k; below the top's front edge, its thick lip and the front panel
+  const TB = { y0: 344, k: 0.78, back: 0.92, z1: 160, lip: 14 };
+  const SC = z => TB.back + (1 - TB.back) * z / TB.z1;
+  const PJ = (x, z) => [585 + (x - 585) * SC(z), TB.y0 + z * TB.k];
+  const TOPY = PJ(0, TB.z1)[1];   // the top's front edge (stage y)
+  // a plan rectangle on the stage: its box (the gear stays upright: a control is drawn and hit in this box)
+  const BX = (x, z, w, h) => { const a = PJ(x, z), b = PJ(x + w, z + h); return { x: a[0], y: a[1], w: b[0] - a[0], h: b[1] - a[1] }; };
+  // the booth's controls (stage px, from the plan) and their colours
   const PADCOL = ['#ff4fa3', '#36e0ff', '#ffd23f', '#5dff8a'];
-  const PADS = [0, 1, 2, 3].map(i => ({ id: 'pad' + i, x: 362 + i * 74, y: 389, w: 62, h: 52, col: PADCOL[i] }));
-  const FAD = { faderL: { x: 380, y0: 458, y1: 522, col: '#36e0ff' }, faderR: { x: 630, y0: 458, y1: 522, col: '#ff4fa3' } };
-  const XF = { x0: 446, x1: 564, y: 512, col: '#ffd23f' };
-  const DECK = { x: 802, y: 457, r: 72, col: '#b06bff' };
-  const KNOB = { x: 1094, y: 496, r: 28, col: '#5dff8a' };
+  const PADS = [0, 1, 2, 3].map(i => Object.assign({ id: 'pad' + i, col: PADCOL[i] }, BX(362 + i * 74, 8, 62, 52)));
+  const fad = (x, col) => { const a = PJ(x, 80), b = PJ(x, 142); return { x: a[0], y0: a[1], y1: b[1], col }; };
+  const FAD = { faderL: fad(380, '#36e0ff'), faderR: fad(630, '#ff4fa3') };
+  const XF = (() => { const a = PJ(446, 134), b = PJ(564, 134); return { x0: a[0], x1: b[0], y: a[1], col: '#ffd23f' }; })();
+  const DECK = (() => { const c = PJ(802, 78); return { x: c[0], y: c[1], rx: 70 * SC(78), ry: 70 * TB.k, col: '#b06bff' }; })();
+  const KNOB = (() => { const c = PJ(1094, 100); return { x: c[0], y: c[1], rx: 27 * SC(100), ry: 27 * TB.k, side: 11, col: '#5dff8a' }; })();
+  const TRACKBOX = [0, 1, 2, 3].map(i => BX(26 + (i % 2) * 110, 32 + Math.floor(i / 2) * 61, 104, 56));
+  const PLAYBOX = BX(250, 32, 80, 117), DIFFBOX = BX(214, 8, 114, 21);
   const CTL_COL = { pad0: PADCOL[0], pad1: PADCOL[1], pad2: PADCOL[2], pad3: PADCOL[3], faderL: FAD.faderL.col, faderR: FAD.faderR.col, xf: XF.col, deck: DECK.col, bass: KNOB.col };
-  const ctlAt = ctl => ctl.startsWith('pad') ? { x: PADS[+ctl[3]].x + 31, y: PADS[+ctl[3]].y + 26 } : ctl === 'faderL' || ctl === 'faderR' ? { x: FAD[ctl].x, y: lerp(FAD[ctl].y1, FAD[ctl].y0, fader[ctl]) } : ctl === 'xf' ? { x: lerp(XF.x0, XF.x1, xfPos), y: XF.y } : ctl === 'deck' ? { x: DECK.x, y: DECK.y } : { x: KNOB.x, y: KNOB.y };
+  const ctlAt = ctl => ctl.startsWith('pad') ? { x: PADS[+ctl[3]].x + PADS[+ctl[3]].w / 2, y: PADS[+ctl[3]].y + PADS[+ctl[3]].h / 2 } : ctl === 'faderL' || ctl === 'faderR' ? { x: FAD[ctl].x, y: lerp(FAD[ctl].y1, FAD[ctl].y0, fader[ctl]) } : ctl === 'xf' ? { x: lerp(XF.x0, XF.x1, xfPos), y: XF.y } : ctl === 'deck' ? { x: DECK.x, y: DECK.y } : { x: KNOB.x, y: KNOB.y };
   const TIP = {
     pad: 'Tap the glowing pad when its ring closes!',
     fader: 'Slide the fader the way the arrow points!',
@@ -59,7 +78,7 @@
   const roomImg = $('img', 'layer', CAM); roomImg.alt = ''; roomImg.style.cssText = 'z-index:0;position:absolute;left:0;top:0;width:1170px;height:540px';
   const dimL = svgEl(1, CAM, 'multiply');        // the club's dark, by the energy
   const washL = svgEl(2, CAM, 'screen');         // the lights' pools and beams on the walls and the floor
-  const crowdL = svgEl(3);                       // the crowd
+  const crowdL = $('div', 'layer', CAM); crowdL.style.cssText = 'z-index:3;position:absolute;left:0;top:0';   // the crowd
   const ringL = svgEl(4);                        // the dancers' rings and footprints
   const crl = $('div', 'layer', CAM); crl.style.cssText = 'z-index:5;position:absolute;left:0;top:0';   // the squad
   const tagL = svgEl(6);                         // P1-P6
@@ -80,31 +99,7 @@
   const LASERS = []; for (let i = 0; i < 12; i++) LASERS.push({ side: i % 2, k: Math.floor(i / 2), el: g(laserG, `<line x2="1500" stroke-width="10" stroke-opacity=".22" stroke-linecap="round"/><line x2="1500" stroke-width="2.6" stroke-linecap="round"/>`) });
   const sparkG = g(fxL), wordG = g(fxL), bannerG = g(fxL);
 
-  // ---- the crowd: squishy silhouettes on the back of the floor, rim-lit ------------------------------------------------------
-  const EARS = [
-    '<path d="M26 50L20 20L44 40Z M74 50L80 20L56 40Z"/>',                                    // cat
-    '<ellipse cx="38" cy="22" rx="8" ry="22"/><ellipse cx="62" cy="22" rx="8" ry="22"/>',   // bunny
-    '<circle cx="26" cy="42" r="11"/><circle cx="74" cy="42" r="11"/>',                       // bear
-    '<path d="M50 38V14" stroke-width="4"/><circle cx="50" cy="12" r="6"/>',                 // antenna
-    '<path d="M30 46Q22 70 26 86L36 60Z M70 46Q78 70 74 86L64 60Z"/>',                       // floppy
-  ];
-  const CROWD = [];
-  {
-    const rnd = R.rngOf(9);
-    for (let row = 0; row < 2; row++) {
-      const n = row ? 13 : 16;
-      for (let i = 0; i < n; i++) {
-        const x = (i + 0.5 + (rnd() - 0.5) * 0.6) * (1170 / n) + (row ? 24 : 0), base = Math.min(330, floorY(x) + (row ? 122 : 74)), sc = (row ? 0.56 : 0.43) * (0.9 + rnd() * 0.2);
-        const col = row ? '#ff5fd0' : '#3fe0ff', ear = EARS[Math.floor(rnd() * EARS.length)];
-        const el = g(crowdL, `<g fill="#140a2a" fill-opacity=".9" stroke="${col}" stroke-width="${f1(2.2 / sc)}" stroke-linejoin="round" stroke-opacity=".7">
-            <g class="aL" transform="translate(30 104)"><rect x="-6" y="-2" width="12" height="46" rx="6"/></g><g class="aR" transform="translate(70 104)"><rect x="-6" y="-2" width="12" height="46" rx="6"/></g>
-            ${ear}<path d="M24 160C20 120 26 98 50 96C74 98 80 120 76 160Z"/><circle cx="50" cy="66" r="31"/></g>`);
-        CROWD.push({ x, base, sc, row, el, aL: el.querySelector('.aL'), aR: el.querySelector('.aR'), ph: rnd() * 6.28, sp: 0.8 + rnd() * 0.5, lag: rnd() * 0.2 });
-      }
-    }
-  }
-
-  // ---- the booth -------------------------------------------------------------------------------------------------------------
+  // ---- the booth: a DJ table ----------------------------------------------------------------------------------------------------
   const booth = $('div', '', S); booth.id = 'booth'; booth.className = 'away';
   const BOOTH_TRIM = { 1: '#9aa3b5', 2: '#d9dde6', 3: '#ff6fa8', 4: '#ffd24a', 5: '#c9a6ff' };
   const glyph = i => [
@@ -113,90 +108,126 @@
     '<path d="M-3 -10V5.5A4.5 4 0 1 1 -6 2.2V-12L8 -9V3.5A4.5 4 0 1 1 5 0.2V-6.5Z"/>',
     '<path d="M0 10C-14 1 -11 -10 -4.5 -9C-2 -8.6 -0.6 -7 0 -5.4C0.6 -7 2 -8.6 4.5 -9C11 -10 14 1 0 10Z"/>',
   ][i];
+  const pts = a => a.map(p => f1(p[0]) + ' ' + f1(p[1])).join(' ');
+  const quad = (x, z, w, d) => [PJ(x, z), PJ(x + w, z), PJ(x + w, z + d), PJ(x, z + d)];
+  const rr = (x, y, w, h, r) => `M${f1(x + r)} ${f1(y)}H${f1(x + w - r)}Q${f1(x + w)} ${f1(y)} ${f1(x + w)} ${f1(y + r)}V${f1(y + h - r)}Q${f1(x + w)} ${f1(y + h)} ${f1(x + w - r)} ${f1(y + h)}H${f1(x + r)}Q${f1(x)} ${f1(y + h)} ${f1(x)} ${f1(y + h - r)}V${f1(y + r)}Q${f1(x)} ${f1(y)} ${f1(x + r)} ${f1(y)}Z`;
+  const neon = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w * 4}" stroke-opacity=".18" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  // a box standing on the table (a plan rectangle): its top in perspective, its front face h px tall, its shadow on the table
+  function boxOn(x, z, w, d, h, col) {
+    const q = quad(x, z, w, d), f = [q[3], q[2], [q[2][0], q[2][1] + h], [q[3][0], q[3][1] + h]];
+    const sh = [[q[0][0] + 3, q[0][1] + 5], [q[1][0] + 9, q[1][1] + 5], [q[2][0] + 9, q[2][1] + h + 6], [q[3][0] + 3, q[3][1] + h + 6]];
+    const qi = quad(x + 5, z + 5, w - 10, d - 10);
+    return `<polygon points="${pts(sh)}" fill="#000" opacity=".5"/><polygon points="${pts(f)}" fill="url(#dbUnitF)"/><path d="M${pts([f[0], f[1]])}" stroke="${col}" stroke-opacity=".5" stroke-width="1.5"/>` +
+      `<polygon points="${pts(q)}" fill="url(#dbUnit)" stroke="#000" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round"/>` + neon('M' + pts(qi) + 'Z', col, 1.1);
+  }
   let boothKey = '';
   function drawBooth() {
     const trim = BOOTH_TRIM[tier] || '#d9dde6';
     if (boothKey === trim) return; boothKey = trim;
-    const neon = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w * 4}" stroke-opacity=".18"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
-    const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
-    let s = `<defs><linearGradient id="dbDesk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1d4a"/><stop offset="1" stop-color="#120b24"/></linearGradient>
-      <linearGradient id="dbPanel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1336"/><stop offset="1" stop-color="#0d0820"/></linearGradient>
+    let s = `<defs><linearGradient id="dbTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1236"/><stop offset="1" stop-color="#3a2768"/></linearGradient>
+      <linearGradient id="dbLip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4596"/><stop offset=".5" stop-color="#3a2a6a"/><stop offset="1" stop-color="#22184a"/></linearGradient>
+      <linearGradient id="dbApron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0820"/><stop offset=".25" stop-color="#1b1236"/><stop offset="1" stop-color="#0c0718"/></linearGradient>
+      <linearGradient id="dbUnit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150f2c"/><stop offset="1" stop-color="#231a44"/></linearGradient>
+      <linearGradient id="dbUnitF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2152"/><stop offset="1" stop-color="#0a0716"/></linearGradient>
+      <linearGradient id="dbCap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9ebf2"/><stop offset="1" stop-color="#a9adbd"/></linearGradient>
       <radialGradient id="dbVinyl"><stop offset=".3" stop-color="#2a2a33"/><stop offset=".95" stop-color="#0c0c12"/><stop offset="1" stop-color="#3a3a48"/></radialGradient>
-      <radialGradient id="dbKnob" cx="40%" cy="35%"><stop offset="0" stop-color="#6d6a80"/><stop offset="1" stop-color="#1d1b2a"/></radialGradient></defs>`;
-    // the desk
-    s += `<path d="M-10 376Q585 360 1180 376V560H-10Z" fill="url(#dbDesk)"/><path d="M-10 376Q585 360 1180 376" fill="none" stroke="${trim}" stroke-width="3"/>`;
-    s += neon('M-10 371Q585 355 1180 371', '#ff5fd0', 2.2);
-    // the four panels
-    for (const [x, w, c] of [[14, 322, '#3fe0ff'], [346, 318, '#ff5fd0'], [674, 260, '#b06bff'], [944, 214, '#5dff8a']]) s += `<path d="${rr(x, 380, w, 154, 14)}" fill="url(#dbPanel)" stroke="${trim}" stroke-opacity=".35" stroke-width="2"/>` + neon(rr(x + 3, 383, w - 6, 148, 12), c, 1.2);
-    // SOUNDTRACK
-    s += `<text x="30" y="403" font-family="Fr" font-size="16" fill="#5ff0ff" letter-spacing="1.5" style="paint-order:stroke" stroke="#3fe0ff" stroke-opacity=".3" stroke-width="4">SOUNDTRACK</text>`;
+      <radialGradient id="dbKnob" cx="40%" cy="35%"><stop offset="0" stop-color="#7d7a92"/><stop offset="1" stop-color="#1d1b2a"/></radialGradient></defs>`;
+    // the table: its top in perspective (the grain running to the back), its back edge, its thick front lip, the front panel
+    const T = [PJ(-70, -8), PJ(1240, -8), PJ(1240, TB.z1), PJ(-70, TB.z1)];
+    s += `<polygon points="${pts(T)}" fill="url(#dbTop)"/>`;
+    for (let i = 0; i <= 14; i++) { const x = -70 + i * 93.6, a = PJ(x, -8), b = PJ(x, TB.z1); s += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#fff" stroke-opacity=".035" stroke-width="2"/>`; }
+    s += `<path d="M${pts([T[0], T[1]])}" stroke="${trim}" stroke-opacity=".7" stroke-width="2"/>`;
+    const ly = TOPY, ay = TOPY + TB.lip;
+    s += `<rect x="-10" y="${f1(ly)}" width="1190" height="${TB.lip}" fill="url(#dbLip)"/><path d="M-10 ${f1(ly + 0.5)}H1180" stroke="${trim}" stroke-width="2.4"/>`;
+    s += `<rect x="-10" y="${f1(ay)}" width="1190" height="${f1(560 - ay)}" fill="url(#dbApron)"/>` + neon(`M-10 ${f1(ay + 1.5)}H1180`, '#ff5fd0', 2);
+    const py = ay + 9, ph = 540 - py + 12;
+    for (const [x, w] of [[16, 326], [352, 316], [678, 258], [946, 212]]) s += `<path d="${rr(x, py, w, ph, 9)}" fill="#000" fill-opacity=".28" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>`;
+    for (const x of [100, 1070]) { s += `<circle cx="${x}" cy="${f1(py + 22)}" r="19" fill="#05030c" stroke="${trim}" stroke-opacity=".45" stroke-width="2"/>`; for (let r = 4; r < 17; r += 4) s += `<circle cx="${x}" cy="${f1(py + 22)}" r="${r}" fill="none" stroke="#fff" stroke-opacity=".09"/>`; }
+    s += `<g id="dbLeds">${Array.from({ length: 26 }, (_, i) => `<rect x="${f1(392 + i * 15.2)}" y="${f1(py + 17)}" width="9" height="9" rx="2.5" fill="hsl(${290 - i * 8} 95% 62%)" opacity=".15"/>`).join('')}</g>`;
+    // the gear on the table: four boxes
+    s += boxOn(18, 1, 322, 154, 9, '#3fe0ff') + boxOn(348, 1, 318, 154, 9, '#ff5fd0') + boxOn(674, 1, 262, 154, 9, '#b06bff') + boxOn(944, 1, 210, 154, 9, '#5dff8a');
+    // the soundtrack: its title; the list, the difficulty and PLAY are drawn by drawList
+    { const t = PJ(34, 23); s += `<text x="${f1(t[0])}" y="${f1(t[1])}" font-family="Fr" font-size="14" fill="#5ff0ff" letter-spacing="1.4">SOUNDTRACK</text>`; }
     s += `<g id="dbDiff"></g><g id="dbList"></g><g id="dbPlay"></g>`;
-    // the mixer: the pads, the EQ knobs, the faders, the crossfader
-    for (const p of PADS) s += `<g id="dbPad${p.id[3]}"><path d="${rr(p.x, p.y, p.w, p.h, 10)}" fill="${p.col}" fill-opacity=".16" stroke="${p.col}" stroke-width="2.4"/><g transform="translate(${p.x + p.w / 2} ${p.y + p.h / 2})" fill="${p.col}">${glyph(+p.id[3])}</g></g>`;
-    for (let i = 0; i < 3; i++) s += `<g transform="translate(${470 + i * 35} 468)"><circle r="11" fill="url(#dbKnob)" stroke="#000" stroke-width="1.5"/><path class="eq" d="M0 -9V-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><text y="22" text-anchor="middle" font-family="Nu" font-size="8.5" fill="#a99bd6">${['HI', 'MID', 'LOW'][i]}</text></g>`;
-    for (const k of ['faderL', 'faderR']) { const F = FAD[k]; s += `<rect x="${F.x - 4}" y="${F.y0 - 4}" width="8" height="${F.y1 - F.y0 + 8}" rx="4" fill="#05030c" stroke="${F.col}" stroke-opacity=".5"/>`; for (let i = 0; i <= 4; i++) s += `<path d="M${F.x - 14} ${f1(lerp(F.y0, F.y1, i / 4))}h6M${F.x + 8} ${f1(lerp(F.y0, F.y1, i / 4))}h6" stroke="#6f6496" stroke-width="1.5"/>`; s += `<text x="${k === 'faderL' ? F.x + 18 : F.x - 18}" y="${F.y0 + 4}" text-anchor="${k === 'faderL' ? 'start' : 'end'}" font-family="Fr" font-size="10" fill="${F.col}">${k === 'faderL' ? 'ARP' : 'MELODY'}</text><g id="db${k}"><rect x="-17" y="-9" width="34" height="18" rx="5" fill="#d9dde6" stroke="#111" stroke-width="1.5"/><path d="M-12 0H12" stroke="${F.col}" stroke-width="3"/></g>`; }
-    s += `<rect x="${XF.x0 - 4}" y="${XF.y - 4}" width="${XF.x1 - XF.x0 + 8}" height="8" rx="4" fill="#05030c" stroke="${XF.col}" stroke-opacity=".5"/><text x="${XF.x0 - 14}" y="${XF.y + 4}" text-anchor="middle" font-family="Fr" font-size="12" fill="${XF.col}">A</text><text x="${XF.x1 + 14}" y="${XF.y + 4}" text-anchor="middle" font-family="Fr" font-size="12" fill="${XF.col}">B</text>`;
-    s += `<g id="dbxf"><rect x="-10" y="-15" width="20" height="30" rx="5" fill="#d9dde6" stroke="#111" stroke-width="1.5"/><path d="M0 -10V10" stroke="${XF.col}" stroke-width="3"/></g>`;
-    // the turntable
-    s += `<circle cx="${DECK.x}" cy="${DECK.y}" r="${DECK.r + 6}" fill="#0a0814" stroke="${trim}" stroke-opacity=".6" stroke-width="2"/><g id="dbRec"><circle cx="0" cy="0" r="${DECK.r}" fill="url(#dbVinyl)"/>`;
-    for (let i = 0; i < 6; i++) s += `<circle r="${DECK.r - 8 - i * 7}" fill="none" stroke="#fff" stroke-opacity=".06"/>`;
-    s += `<circle r="24" id="dbLabel" fill="#ff4fa3"/><circle r="3" fill="#ddd"/><path d="M-16 -8A18 18 0 0 1 8 -16" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/></g>`;
-    s += `<g transform="translate(905 398)"><circle r="9" fill="url(#dbKnob)" stroke="#111"/><path d="M0 0L-26 92L-36 100" fill="none" stroke="#c8c8d6" stroke-width="4" stroke-linecap="round"/><rect x="-46" y="94" width="18" height="12" rx="3" fill="#c8c8d6" transform="rotate(30 -37 100)"/></g>`;
-    // the energy meter and the BASS knob
-    s += `<path d="${rr(954, 388, 194, 54, 8)}" fill="#05030c" stroke="#5dff8a" stroke-opacity=".45" stroke-width="1.5"/><g id="dbMeter"></g><text x="960" y="460" font-family="Fr" font-size="13" fill="#5dff8a" letter-spacing="2">ENERGY</text><text id="dbBand" x="1144" y="460" text-anchor="end" font-family="Fr" font-size="13" fill="#fff" letter-spacing="1"></text>`;
-    s += `<text x="1006" y="506" text-anchor="middle" font-family="Fr" font-size="19" fill="#5dff8a" letter-spacing="2">BASS</text><circle id="dbDropLed" cx="1006" cy="522" r="5" fill="#2a3a2a"/>`;
-    s += `<g id="dbTicks"></g><g transform="translate(${KNOB.x} ${KNOB.y})"><circle r="${KNOB.r + 5}" fill="#05030c"/><g id="dbKnob"><circle r="${KNOB.r}" fill="url(#dbKnob)" stroke="#000" stroke-width="2"/>`;
-    for (let i = 0; i < 12; i++) s += `<path d="M0 ${-KNOB.r + 2}V${-KNOB.r + 7}" stroke="#000" stroke-opacity=".5" stroke-width="2" transform="rotate(${i * 30})"/>`;
-    s += `<path d="M0 -6V${-KNOB.r + 6}" stroke="#5dff8a" stroke-width="4" stroke-linecap="round"/></g></g>`;
-    // the prompts' rings, the hands' marks
+    // the mixer: the pads as keys (a lip below each), the EQ knobs, the faders, the crossfader
+    for (const p of PADS) s += `<g id="dbPad${p.id[3]}"><path d="${rr(p.x, p.y + 5, p.w, p.h, 9)}" fill="#05030c"/><path d="${rr(p.x, p.y, p.w, p.h, 9)}" fill="${p.col}" fill-opacity=".16" stroke="${p.col}" stroke-width="2.4"/><g transform="translate(${f1(p.x + p.w / 2)} ${f1(p.y + p.h / 2)}) scale(1 .85)" fill="${p.col}">${glyph(+p.id[3])}</g></g>`;
+    for (let i = 0; i < 3; i++) { const c = PJ(470 + i * 35, 92); s += `<g transform="translate(${f1(c[0])} ${f1(c[1])})"><ellipse cy="4" rx="11" ry="8.6" fill="#05030c"/><g transform="scale(1 ${TB.k})"><circle r="11" fill="url(#dbKnob)" stroke="#000" stroke-width="1.5"/><path class="eq" d="M0 -9V-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g><text y="21" text-anchor="middle" font-family="Nu" font-size="8.5" fill="#a99bd6">${['HI', 'MID', 'LOW'][i]}</text></g>`; }
+    for (const k of ['faderL', 'faderR']) {
+      const F = FAD[k];
+      s += `<rect x="${f1(F.x - 4)}" y="${f1(F.y0 - 4)}" width="8" height="${f1(F.y1 - F.y0 + 8)}" rx="4" fill="#05030c" stroke="${F.col}" stroke-opacity=".5"/>`;
+      for (let i = 0; i <= 4; i++) s += `<path d="M${f1(F.x - 14)} ${f1(lerp(F.y0, F.y1, i / 4))}h6M${f1(F.x + 8)} ${f1(lerp(F.y0, F.y1, i / 4))}h6" stroke="#6f6496" stroke-width="1.5"/>`;
+      s += `<text x="${f1(k === 'faderL' ? F.x + 18 : F.x - 18)}" y="${f1(F.y0 + 3)}" text-anchor="${k === 'faderL' ? 'start' : 'end'}" font-family="Fr" font-size="10" fill="${F.col}">${k === 'faderL' ? 'ARP' : 'MELODY'}</text>`;
+      s += `<g id="db${k}"><rect x="-17" y="-5" width="34" height="15" rx="4" fill="#4a4d5c"/><rect x="-17" y="-9" width="34" height="15" rx="4" fill="url(#dbCap)" stroke="#111" stroke-width="1.3"/><path d="M-12 -1.5H12" stroke="${F.col}" stroke-width="3"/></g>`;
+    }
+    s += `<rect x="${f1(XF.x0 - 4)}" y="${f1(XF.y - 4)}" width="${f1(XF.x1 - XF.x0 + 8)}" height="8" rx="4" fill="#05030c" stroke="${XF.col}" stroke-opacity=".5"/><text x="${f1(XF.x0 - 14)}" y="${f1(XF.y + 4)}" text-anchor="middle" font-family="Fr" font-size="12" fill="${XF.col}">A</text><text x="${f1(XF.x1 + 14)}" y="${f1(XF.y + 4)}" text-anchor="middle" font-family="Fr" font-size="12" fill="${XF.col}">B</text>`;
+    s += `<g id="dbxf"><rect x="-10" y="-10" width="20" height="25" rx="4" fill="#4a4d5c"/><rect x="-10" y="-14" width="20" height="25" rx="4" fill="url(#dbCap)" stroke="#111" stroke-width="1.3"/><path d="M0 -10V7" stroke="${XF.col}" stroke-width="3"/></g>`;
+    // the turntable: the plinth's well, the platter's edge, the record (a circle seen at the table's slant), the tonearm
+    s += `<ellipse cx="${f1(DECK.x)}" cy="${f1(DECK.y + 2)}" rx="${f1(DECK.rx + 9)}" ry="${f1(DECK.ry + 8)}" fill="#07050f" stroke="${trim}" stroke-opacity=".55" stroke-width="2"/>`;
+    s += `<ellipse cx="${f1(DECK.x)}" cy="${f1(DECK.y + 6)}" rx="${f1(DECK.rx + 2)}" ry="${f1(DECK.ry + 2)}" fill="#3a3a48"/>`;
+    s += `<g transform="translate(${f1(DECK.x)} ${f1(DECK.y)}) scale(${(DECK.rx / 70).toFixed(4)} ${(DECK.ry / 70).toFixed(4)})"><g id="dbRec"><circle r="70" fill="url(#dbVinyl)"/>`;
+    for (let i = 0; i < 6; i++) s += `<circle r="${62 - i * 7}" fill="none" stroke="#fff" stroke-opacity=".06"/>`;
+    s += `<circle r="23" id="dbLabel" fill="#ff4fa3"/><circle r="3" fill="#ddd"/><path d="M-16 -8A18 18 0 0 1 8 -16" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/></g></g>`;
+    { const b = PJ(910, 14), e = PJ(868, 104); s += `<g><ellipse cx="${f1(b[0])}" cy="${f1(b[1] + 4)}" rx="11" ry="8" fill="#05030c"/><ellipse cx="${f1(b[0])}" cy="${f1(b[1])}" rx="10" ry="7.5" fill="url(#dbKnob)" stroke="#111"/><path d="M${f1(b[0])} ${f1(b[1])}L${f1(e[0] + 6)} ${f1(e[1] - 8)}L${f1(e[0])} ${f1(e[1])}" fill="none" stroke="#c8c8d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="${f1(e[0] - 9)}" y="${f1(e[1] - 4)}" width="18" height="11" rx="3" fill="#c8c8d6" transform="rotate(28 ${f1(e[0])} ${f1(e[1])})"/></g>`; }
+    // the energy meter: a screen standing at the back of its box (rising off the table), the bars in it
+    { const a = PJ(956, 8), b = PJ(1142, 8), top = a[1] - 50; s += `<polygon points="${pts([[a[0] + 3, top - 5], [b[0] - 3, top - 5], [b[0], top], [a[0], top]])}" fill="#3a2a6a"/><path d="${rr(a[0], top, b[0] - a[0], a[1] - top, 6)}" fill="#05030c" stroke="#5dff8a" stroke-opacity=".55" stroke-width="2"/><g id="dbMeter"></g>`;
+      BT.mx = a[0] + 9; BT.mw = (b[0] - a[0] - 18) / 16; BT.my = a[1] - 6; }
+    { const t = PJ(958, 34), u = PJ(1140, 34); s += `<text x="${f1(t[0])}" y="${f1(t[1])}" font-family="Fr" font-size="12.5" fill="#5dff8a" letter-spacing="2">ENERGY</text><text id="dbBand" x="${f1(u[0])}" y="${f1(u[1])}" text-anchor="end" font-family="Fr" font-size="12.5" fill="#fff" letter-spacing="1"></text>`; }
+    { const t = PJ(1004, 100), l = PJ(1004, 128); s += `<text x="${f1(t[0])}" y="${f1(t[1] + 6)}" text-anchor="middle" font-family="Fr" font-size="19" fill="#5dff8a" letter-spacing="2">BASS</text><ellipse id="dbDropLed" cx="${f1(l[0])}" cy="${f1(l[1])}" rx="5" ry="4" fill="#2a3a2a"/>`; }
+    // the BASS knob: a cylinder (its side, then its face seen at the slant)
+    s += `<g id="dbTicks"></g><path d="M${f1(KNOB.x - KNOB.rx)} ${f1(KNOB.y)}V${f1(KNOB.y + KNOB.side)}A${f1(KNOB.rx)} ${f1(KNOB.ry)} 0 0 0 ${f1(KNOB.x + KNOB.rx)} ${f1(KNOB.y + KNOB.side)}V${f1(KNOB.y)}Z" fill="#14121e" stroke="#000" stroke-width="1.5"/>`;
+    s += `<g transform="translate(${f1(KNOB.x)} ${f1(KNOB.y)}) scale(${(KNOB.rx / 27).toFixed(4)} ${(KNOB.ry / 27).toFixed(4)})"><g id="dbKnob"><circle r="27" fill="url(#dbKnob)" stroke="#000" stroke-width="2"/>`;
+    for (let i = 0; i < 12; i++) s += `<path d="M0 -25V-20" stroke="#000" stroke-opacity=".5" stroke-width="2" transform="rotate(${i * 30})"/>`;
+    s += `<path d="M0 -6V-21" stroke="#5dff8a" stroke-width="4" stroke-linecap="round"/></g></g>`;
+    // the prompts' rings, the tips' hand
     s += `<g id="dbRings"></g><g id="dbFlash"></g>`;
     booth.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540">${s}</svg>`;
     BT.diff = booth.querySelector('#dbDiff'); BT.list = booth.querySelector('#dbList'); BT.play = booth.querySelector('#dbPlay');
-    BT.pads = PADS.map((p, i) => booth.querySelector('#dbPad' + i)); BT.fL = booth.querySelector('#dbfaderL'); BT.fR = booth.querySelector('#dbfaderR'); BT.xf = booth.querySelector('#dbxf');
+    BT.pads = PADS.map((p, i) => booth.querySelector('#dbPad' + i).children[1]); BT.fL = booth.querySelector('#dbfaderL'); BT.fR = booth.querySelector('#dbfaderR'); BT.xf = booth.querySelector('#dbxf');
     BT.rec = booth.querySelector('#dbRec'); BT.label = booth.querySelector('#dbLabel'); BT.meter = booth.querySelector('#dbMeter'); BT.knob = booth.querySelector('#dbKnob'); BT.ticks = booth.querySelector('#dbTicks');
     BT.rings = booth.querySelector('#dbRings'); BT.flash = booth.querySelector('#dbFlash'); BT.led = booth.querySelector('#dbDropLed'); BT.eq = [...booth.querySelectorAll('.eq')];
-    for (let i = 0; i < 16; i++) { const x = 962 + i * 11.6, h = 8 + i * 2; BT.meter.insertAdjacentHTML('beforeend', `<rect x="${f1(x)}" y="${f1(437 - h)}" width="8.6" height="${f1(h)}" rx="2" fill="hsl(${130 - i * 14} 95% 58%)" opacity=".15"/>`); }
-    BT.band = booth.querySelector('#dbBand');
+    BT.leds = [...booth.querySelector('#dbLeds').children]; BT.band = booth.querySelector('#dbBand');
+    for (let i = 0; i < 16; i++) { const x = BT.mx + i * BT.mw, h = 6 + i * 1.9; BT.meter.insertAdjacentHTML('beforeend', `<rect x="${f1(x)}" y="${f1(BT.my - h)}" width="${f1(BT.mw - 2.6)}" height="${f1(h)}" rx="2" fill="hsl(${130 - i * 14} 95% 58%)" opacity=".15"/>`); }
     BT.bars = [...BT.meter.children];
-    for (let i = 0; i < 11; i++) { const a = (-135 + i * 27) * Math.PI / 180; BT.ticks.insertAdjacentHTML('beforeend', `<circle cx="${f1(KNOB.x + Math.sin(a) * (KNOB.r + 11))}" cy="${f1(KNOB.y - Math.cos(a) * (KNOB.r + 11))}" r="3" fill="#5dff8a" opacity=".2"/>`); }
+    for (let i = 0; i < 11; i++) { const a = (-135 + i * 27) * Math.PI / 180; BT.ticks.insertAdjacentHTML('beforeend', `<ellipse cx="${f1(KNOB.x + Math.sin(a) * (KNOB.rx + 10))}" cy="${f1(KNOB.y - Math.cos(a) * (KNOB.ry + 8))}" rx="3" ry="2.4" fill="#5dff8a" opacity=".2"/>`); }
     BT.tick = [...BT.ticks.children];
     BT.k = ''; buildButtons(); drawList();
   }
   const BT = {};
-  // the soundtrack's buttons, the difficulty, PLAY: real buttons over the booth
+  // the soundtrack's buttons, the difficulty, PLAY: real buttons over the table
   const bks = {};
   function buildButtons() {
     if (bks.play) return;
-    const mk = (id, x, y, w, h, label, fn) => { const b = $('button', 'bk', booth); b.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; b.setAttribute('aria-label', label); b.onclick = e => { e.stopPropagation(); M.on(); fn(); }; bks[id] = b; return b; };
-    R.TRACKS.forEach((T, i) => mk('t' + i, 24, 412 + i * 29.5, 212, 27, T.name, () => pickTrack(i)));
-    mk('play', 244, 412, 84, 118, 'Play', () => playPressed());
-    mk('diff', 214, 384, 114, 24, 'How hard', () => { if (mode === 'booth' && !blitz) { M.tap(); diffCard(); } });
-    // the performance controls: pointers on the booth (see "your fingers")
-    const ctlEl = (id, x, y, w, h, label) => { const d = $('div', 'ctl', booth); d.style.cssText += `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; d.dataset.ctl = id; d.setAttribute('role', 'button'); d.setAttribute('aria-label', label); return d; };
-    PADS.forEach((p, i) => ctlEl(p.id, p.x - 5, p.y - 5, p.w + 10, p.h + 10, 'Pad ' + (i + 1)));
-    ctlEl('faderL', 350, 444, 60, 92, 'Arpeggio fader'); ctlEl('faderR', 600, 444, 60, 92, 'Melody fader');
-    ctlEl('xf', 420, 488, 172, 48, 'Crossfader');
-    ctlEl('deck', DECK.x - 84, DECK.y - 80, 168, 160, 'Turntable');
-    ctlEl('bass', KNOB.x - 60, KNOB.y - 44, 120, 90, 'Bass knob');
+    const mk = (id, r, pad, label, fn) => { const b = $('button', 'bk', booth); b.style.cssText = `left:${f1(r.x - pad)}px;top:${f1(r.y - pad)}px;width:${f1(r.w + 2 * pad)}px;height:${f1(r.h + 2 * pad)}px`; b.setAttribute('aria-label', label); b.onclick = e => { e.stopPropagation(); M.on(); fn(); }; bks[id] = b; return b; };
+    R.TRACKS.forEach((T, i) => mk('t' + i, TRACKBOX[i], 2, T.name, () => pickTrack(i)));
+    mk('play', PLAYBOX, 3, 'Play', () => playPressed());
+    mk('diff', DIFFBOX, 3, 'How hard', () => { if (mode === 'booth' && !blitz) { M.tap(); diffCard(); } });
+    // the performance controls: pointers on the table (see "your fingers"); each a little bigger than it's drawn
+    const ctlEl = (id, x, y, w, h, label) => { const d = $('div', 'ctl', booth); d.style.cssText += `left:${f1(x)}px;top:${f1(y)}px;width:${f1(w)}px;height:${f1(h)}px`; d.dataset.ctl = id; d.setAttribute('role', 'button'); d.setAttribute('aria-label', label); return d; };
+    PADS.forEach((p, i) => ctlEl(p.id, p.x - 6, p.y - 6, p.w + 12, p.h + 14, 'Pad ' + (i + 1)));
+    for (const k of ['faderL', 'faderR']) { const F = FAD[k]; ctlEl(k, F.x - 30, F.y0 - 13, 60, F.y1 - F.y0 + 26, k === 'faderL' ? 'Arpeggio fader' : 'Melody fader'); }
+    ctlEl('xf', XF.x0 - 25, XF.y - 19, XF.x1 - XF.x0 + 50, 36, 'Crossfader');
+    ctlEl('deck', DECK.x - DECK.rx - 14, DECK.y - DECK.ry - 12, 2 * DECK.rx + 28, 2 * DECK.ry + 24, 'Turntable');
+    ctlEl('bass', KNOB.x - KNOB.rx - 34, KNOB.y - KNOB.ry - 24, 2 * KNOB.rx + 62, 2 * KNOB.ry + KNOB.side + 36, 'Bass knob');
   }
-  // the list: the four tracks, each with its stars on the difficulty picked; the one picked lit, the one playing bouncing
+  // the soundtrack: the four tracks as keys (two by two), each with its stars on the difficulty picked; the one picked lit,
+  // the one playing bouncing; the difficulty; PLAY
   function drawList() {
     if (!BT.list) return;
     const on = blitz && G ? G.segAt(Math.max(0, gt)).track : track, playing = (mode === 'play' || mode === 'tip') && G && !G.over, k = [on, diff, blitz, playing, mode === 'booth', tier, SAVE.stars[diff].join(), G ? G.round : 0].join('|');
     if (k === BT.k) return; BT.k = k;
     BT.list.innerHTML = R.TRACKS.map((T, i) => {
-      const y = 412 + i * 29.5, sel = i === on, c = T.col[0], st = SAVE.stars[diff][i] || 0;
-      const stars = blitz ? '' : [0, 1, 2].map(j => `<path transform="translate(${206 + j * 11} ${y + 13.5}) scale(.42)" d="M0 -11L3.2 -3.6L11 -3.4L4.9 1.6L7 9.4L0 4.9L-7 9.4L-4.9 1.6L-11 -3.4L-3.2 -3.6Z" fill="${j < st ? '#ffd23f' : '#4a3d6e'}"/>`).join('');
-      return `<path d="M${30} ${y}H${230}Q${236} ${y} ${236} ${y + 6}V${y + 21}Q${236} ${y + 27} ${230} ${y + 27}H${30}Q${24} ${y + 27} ${24} ${y + 21}V${y + 6}Q${24} ${y} ${30} ${y}Z" fill="${sel ? c : '#1d1440'}" fill-opacity="${sel ? 0.3 : 1}" stroke="${sel ? c : '#5a4a8a'}" stroke-width="${sel ? 2.4 : 1.4}"/>
-        <text x="36" y="${y + 18.5}" font-family="Fr" font-size="13.5" fill="${sel ? '#fff' : '#cbbcf2'}" letter-spacing=".6">${T.name.toUpperCase()}</text>${sel && playing ? `<g class="eqi" transform="translate(${blitz ? 214 : 186} ${y + 19})" fill="${c}"><rect x="0" width="3" height="8" y="-8"/><rect x="4.5" width="3" height="12" y="-12"/><rect x="9" width="3" height="6" y="-6"/></g>` : ''}${stars}`;
+      const b = TRACKBOX[i], sel = i === on, c = T.col[0], st = SAVE.stars[diff][i] || 0, words = T.name.toUpperCase().split(' '), cx = b.x + b.w / 2;
+      const stars = blitz ? '' : [0, 1, 2].map(j => `<path transform="translate(${f1(cx - 12 + j * 12)} ${f1(b.y + b.h - 8)}) scale(.45)" d="M0 -11L3.2 -3.6L11 -3.4L4.9 1.6L7 9.4L0 4.9L-7 9.4L-4.9 1.6L-11 -3.4L-3.2 -3.6Z" fill="${j < st ? '#ffd23f' : '#4a3d6e'}"/>`).join('');
+      return `<path d="${rr(b.x, b.y + 4, b.w, b.h, 8)}" fill="#05030c"/><path d="${rr(b.x, b.y, b.w, b.h, 8)}" fill="${sel ? c : '#1d1440'}" fill-opacity="${sel ? 0.32 : 1}" stroke="${sel ? c : '#5a4a8a'}" stroke-width="${sel ? 2.6 : 1.4}"/>
+        ${words.map((w, j) => `<text x="${f1(cx)}" y="${f1(b.y + 17 + j * 14)}" text-anchor="middle" font-family="Fr" font-size="12.5" fill="${sel ? '#fff' : '#cbbcf2'}" letter-spacing=".6">${w}</text>`).join('')}${sel && playing ? `<g transform="translate(${f1(b.x + b.w - 17)} ${f1(b.y + b.h - 4)})" fill="${c}"><rect x="0" width="3" height="8" y="-8"/><rect x="4.5" width="3" height="12" y="-12"/><rect x="9" width="3" height="6" y="-6"/></g>` : ''}${stars}`;
     }).join('');
-    const dc = ['#4cae5c', '#e7a21a', '#e0533d'][diff];
-    BT.diff.innerHTML = blitz ? `<path d="M222 386H320Q326 386 326 392V400Q326 406 320 406H222Q216 406 216 400V392Q216 386 222 386Z" fill="#d63fb4"/><text x="271" y="401" text-anchor="middle" font-family="Fr" font-size="12.5" fill="#fff" letter-spacing="1">BLITZ</text>`
-      : `<path d="M222 386H320Q326 386 326 392V400Q326 406 320 406H222Q216 406 216 400V392Q216 386 222 386Z" fill="${dc}"/><text x="${mode === 'booth' ? 265 : 271}" y="401" text-anchor="middle" font-family="Fr" font-size="12.5" fill="#fff" letter-spacing="1">${R.DIFF_NAME[diff]}</text>${mode === 'booth' ? '<path d="M308 393l4 5 4-5" stroke="#fff" stroke-width="2" fill="none"/>' : ''}`;
-    const pc = mode === 'booth' ? '#5dff8a' : '#ff5fd0';
-    BT.play.innerHTML = `<path d="M256 412H318Q328 412 328 422V520Q328 530 318 530H256Q246 530 246 520V422Q246 412 256 412Z" fill="${pc}" fill-opacity="${mode === 'booth' ? 0.22 : 0.12}" stroke="${pc}" stroke-width="2.6"/>` +
-      (mode === 'booth' ? `<path id="dbTri" d="M276 446L306 466L276 486Z" fill="${pc}"/><text x="287" y="514" text-anchor="middle" font-family="Fr" font-size="18" fill="#fff" letter-spacing="1.5">PLAY</text>`
-        : `<text x="287" y="452" text-anchor="middle" font-family="Fr" font-size="13" fill="#fff" letter-spacing="1">${blitz ? 'TRACK' : 'ON AIR'}</text><text x="287" y="482" text-anchor="middle" font-family="Fr" font-size="${blitz ? 26 : 15}" fill="${pc}">${blitz ? (G ? G.round + 1 : 1) : '●'}</text><rect x="256" y="500" width="62" height="8" rx="4" fill="#05030c"/><rect id="dbProg" x="256" y="500" width="0" height="8" rx="4" fill="${pc}"/>`);
+    const dc = ['#4cae5c', '#e7a21a', '#e0533d'][diff], D = DIFFBOX, pill = c => `<path d="${rr(D.x, D.y, D.w, D.h, D.h / 2)}" fill="${c}"/>`;
+    BT.diff.innerHTML = blitz ? pill('#d63fb4') + `<text x="${f1(D.x + D.w / 2)}" y="${f1(D.y + D.h / 2 + 4.5)}" text-anchor="middle" font-family="Fr" font-size="12.5" fill="#fff" letter-spacing="1">BLITZ</text>`
+      : pill(dc) + `<text x="${f1(D.x + D.w / 2 - (mode === 'booth' ? 6 : 0))}" y="${f1(D.y + D.h / 2 + 4.5)}" text-anchor="middle" font-family="Fr" font-size="12.5" fill="#fff" letter-spacing="1">${R.DIFF_NAME[diff]}</text>${mode === 'booth' ? `<path d="M${f1(D.x + D.w - 18)} ${f1(D.y + D.h / 2 - 2)}l4 5 4-5" stroke="#fff" stroke-width="2" fill="none"/>` : ''}`;
+    const pc = mode === 'booth' ? '#5dff8a' : '#ff5fd0', P = PLAYBOX, cx = P.x + P.w / 2;
+    BT.play.innerHTML = `<path d="${rr(P.x, P.y + 5, P.w, P.h, 10)}" fill="#05030c"/><path d="${rr(P.x, P.y, P.w, P.h, 10)}" fill="${pc}" fill-opacity="${mode === 'booth' ? 0.22 : 0.12}" stroke="${pc}" stroke-width="2.6"/>` +
+      (mode === 'booth' ? `<path id="dbTri" d="M${f1(cx - 11)} ${f1(P.y + 26)}L${f1(cx + 17)} ${f1(P.y + 45)}L${f1(cx - 11)} ${f1(P.y + 64)}Z" fill="${pc}"/><text x="${f1(cx)}" y="${f1(P.y + P.h - 14)}" text-anchor="middle" font-family="Fr" font-size="18" fill="#fff" letter-spacing="1.5">PLAY</text>`
+        : `<text x="${f1(cx)}" y="${f1(P.y + 26)}" text-anchor="middle" font-family="Fr" font-size="13" fill="#fff" letter-spacing="1">${blitz ? 'TRACK' : 'ON AIR'}</text><text x="${f1(cx)}" y="${f1(P.y + 58)}" text-anchor="middle" font-family="Fr" font-size="${blitz ? 26 : 15}" fill="${pc}">${blitz ? (G ? G.round + 1 : 1) : '●'}</text><rect x="${f1(P.x + 9)}" y="${f1(P.y + P.h - 24)}" width="${f1(P.w - 18)}" height="8" rx="4" fill="#05030c"/><rect id="dbProg" x="${f1(P.x + 9)}" y="${f1(P.y + P.h - 24)}" width="0" height="8" rx="4" fill="${pc}"/>`);
     for (let i = 0; i < 4; i++) { const b = bks['t' + i]; b.disabled = mode !== 'booth'; b.setAttribute('aria-pressed', String(i === on)); }
     bks.play.disabled = mode !== 'booth'; bks.diff.disabled = mode !== 'booth' || blitz;
     BT.label.setAttribute('fill', R.TRACKS[on].col[0]);
@@ -206,25 +237,113 @@
   const CR = {};
   function creature(key) {
     if (CR[key]) return CR[key];
-    const el = $('div', 'cr', crl); el.innerHTML = '<div></div>'; el.style.visibility = 'hidden';
+    const el = $('div', 'cr', crl); el.innerHTML = '<div></div>'; el.style.visibility = 'hidden'; el.dataset.key = key;
     let rig = null; try { rig = window.RiveRig.mount(el.lastChild, key, { fidgets: false, look: 3 }); } catch (e) { console.warn('rig', key, e); }
     return (CR[key] = { key, el, rig, x: 0, y: 0, s: 120, st: '', pop: 0, trip: 0, until: 0, slot: 0 });
   }
   const ext = (c, o) => { try { c.rig && c.rig.ext(o); } catch (e) { /* none */ } };
   const playMove = (c, m) => { if (c.st === m) return; c.st = m; try { c.rig && c.rig.play(m); } catch (e) { /* none */ } };
   function drawC(c, dx, dy, k) { const s = c.s * (k || 1), ox = c.x - s / 2 + (dx || 0), oy = c.y - 0.93 * s + (dy || 0); c.el.style.transform = `translate(${f1(ox)}px,${f1(oy)}px) scale(${(s / 100).toFixed(4)})`; }
-  // the dancers on the floor: up to six in a gentle arc, the middle ones a step further back
+  // the dancers on the floor: a V (the user, 2026-12-02: "ordered in a triangle shape ... the 2 legs of the triangle, not
+  // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
+  // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
+  // and smaller (the floor's perspective). P1 is the front one (or the front left), then left, right, left, right.
+  const VP = { x: 585, y: 330, dx: 148, dy: 40, s: 146 };
+  const persp = y => clamp(0.3 + 0.7 * (y - 137) / (VP.y - 137), 0.25, 1.05);   // the size at a floor y (1 at the point)
+  function vSlots(n) {
+    const ks = [];
+    if (n % 2) { ks.push(0); for (let k = 1; k <= (n - 1) / 2; k++) ks.push(-k, k); }
+    else for (let k = 0.5; k < n / 2; k += 1) ks.push(-k, k);
+    return ks.map(k => { const y = VP.y - Math.abs(k) * VP.dy; return { x: VP.x + k * VP.dx, y, s: VP.s * persp(y) }; });
+  }
+  // the V's front line at x (the crowd stays behind it)
+  let vReach = 0;
+  const vLineY = x => { const d = Math.abs(x - VP.x); return d <= vReach + 70 ? VP.y - d / VP.dx * VP.dy : 330; };
   let DANCERS = [];
   function lineUp(keys) {
     for (const k in CR) CR[k].el.style.visibility = 'hidden';
-    const n = keys.length, step = n > 1 ? Math.min(150, 760 / (n - 1)) : 0, s = n <= 3 ? 150 : n <= 5 ? 138 : 126;
-    DANCERS = keys.map((k, i) => { const c = creature(k), u = n > 1 ? i / (n - 1) - 0.5 : 0; c.x = 585 + (i - (n - 1) / 2) * step; c.y = 352 - 16 * (1 - 4 * u * u); c.s = s; c.slot = i; c.el.style.visibility = ''; c.st = ''; return c; });
+    const sl = vSlots(keys.length); vReach = sl.reduce((a, p) => Math.max(a, Math.abs(p.x - VP.x)), 0);
+    DANCERS = keys.map((k, i) => { const c = creature(k); c.x = sl[i].x; c.y = sl[i].y; c.s = sl[i].s; c.slot = i; c.el.style.visibility = ''; c.st = ''; return c; });
+    // (the back ones behind the front ones)
+    DANCERS.slice().sort((a, b) => a.y - b.y).forEach(c => crl.appendChild(c.el));
     // the tags and rings
     tagL.innerHTML = DANCERS.map((c, i) => `<g data-i="${i}"><path d="M-23 -15H23Q29 -15 29 -9V7Q29 13 23 13H7L0 21L-7 13H-23Q-29 13 -29 7V-9Q-29 -15 -23 -15Z" fill="#160a2e" fill-opacity=".86" stroke="${PCOL[i]}" stroke-width="2.6"/><text y="6" text-anchor="middle" font-family="Fr" font-size="18" fill="${PCOL[i]}">P${i + 1}</text></g>`).join('');
     ringL.innerHTML = `<defs>${PCOL.map((c, i) => `<radialGradient id="dbRg${i}"><stop offset=".55" stop-color="${c}" stop-opacity="0"/><stop offset=".9" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>` +
       DANCERS.map((c, i) => `<g data-i="${i}"><ellipse rx="${f1(c.s * 0.46)}" ry="${f1(c.s * 0.13)}" fill="url(#dbRg${i})"/><ellipse class="rg" rx="${f1(c.s * 0.38)}" ry="${f1(c.s * 0.1)}" fill="none" stroke="${PCOL[i]}" stroke-width="3"/><g class="fp"></g></g>`).join('');
     DANCERS.forEach((c, i) => { c.tag = tagL.children[i]; c.ring = ringL.children[i + 1]; c.rg = c.ring.querySelector('.rg'); c.fp = c.ring.querySelector('.fp'); });
+    setCrowd();
   }
+
+  // ---- the crowd: the player's other squishies (the user, 2026-12-02: owned and not dancing, at most 20, picked at random
+  // when there are more). Each is a still of its own rig, drawn once (its rest pose, and its "happy" pose a moment in:
+  // arms up), lit by the club and moved on the beat: no live rigs for the crowd.
+  const CROWD_MAX = 20;
+  let CROWD = [];
+  function setCrowd() {
+    crowdL.innerHTML = '';
+    const dancing = new Set(DANCERS.map(c => c.key)), others = ownedKeys().filter(k => !dancing.has(k));
+    for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+    const keys = others.slice(0, CROWD_MAX), n = keys.length;
+    // where they stand: on the back of the floor in up to three rows, behind the V's back-most dancers where the V reaches
+    // (nearer at the sides past its ends), spread evenly across
+    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, cap = x => (Math.abs(x - VP.x) <= vReach + 80 ? back - 16 : Math.min(300, back + 30));
+    const cand = [];
+    [20, 44, 68].forEach((dy, r) => { for (let x = 60 + r * 17; x <= 1110; x += 52) { const y = floorY(x) + dy; if (y <= cap(x)) cand.push({ x: x + (Math.random() - 0.5) * 14, y, r }); } });
+    cand.sort((a, b) => a.x - b.x);
+    const spots = n >= cand.length ? cand : Array.from({ length: n }, (_, i) => cand[n === 1 ? cand.length >> 1 : Math.round(i * (cand.length - 1) / (n - 1))]);
+    CROWD = keys.slice(0, spots.length).map((k, i) => {
+      const p = spots[i], s = 150 * persp(p.y) * 0.72, el = $('img', 'cw', crowdL);
+      // (in the club's light: darker, with a neon rim from the lights behind them)
+      el.alt = ''; el.style.filter = `brightness(.42) sepia(.3) hue-rotate(215deg) saturate(1.35) drop-shadow(0 0 2.5px ${p.r % 2 ? '#ff5fd0' : '#3fe0ff'})`;
+      const c = { key: k, x: p.x, y: p.y, s, el, pose: '', ph: Math.random() * 6.28, sp: 0.8 + Math.random() * 0.6, lag: Math.random() * 0.25 };
+      wantStill(k, true); return c;
+    });
+    CROWD.slice().sort((a, b) => a.y - b.y).forEach(c => crowdL.appendChild(c.el));
+  }
+
+  // ---- stills: each squishy's picture drawn once from its own rig (the pick card's portraits, the crowd) ------------------------
+  const STILL = {}, stillQ = [];
+  let stillWorkers = 0;
+  function wantStill(key, up) {
+    const s = STILL[key] || (STILL[key] = {});
+    if (s.rest && (!up || s.up)) return;
+    const q = stillQ.find(j => j.key === key);
+    if (q) { q.up = q.up || up; if (up) { stillQ.splice(stillQ.indexOf(q), 1); stillQ.unshift(q); } return; }
+    if (s.busy) { s.wantUp = s.wantUp || up; return; }
+    (up ? stillQ.unshift.bind(stillQ) : stillQ.push.bind(stillQ))({ key, up });
+    // (up to three at once; each takes its job before its first wait)
+    for (let i = 0; i < 3 && stillWorkers < 3 && stillQ.length; i++) { stillWorkers++; studio(); }
+  }
+  const frames = n => new Promise(r => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+  async function snap(svg) {
+    const c = svg.cloneNode(true); c.querySelectorAll('ellipse[fill="#6a1b9a"]').forEach(e => e.remove());
+    c.setAttribute('viewBox', '-15 -20 130 130'); c.setAttribute('width', '156'); c.setAttribute('height', '156'); c.setAttribute('xmlns', NS);
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c)); await img.decode();
+    const cv = document.createElement('canvas'); cv.width = cv.height = 156; cv.getContext('2d').drawImage(img, 0, 0, 156, 156);
+    try { return cv.toDataURL('image/png'); } catch (e) { return img.src; }
+  }
+  async function studio() {
+    while (stillQ.length) {
+      const job = stillQ.shift(), s = STILL[job.key]; s.busy = true;
+      const host = $('div', '', document.body); host.style.cssText = 'position:fixed;left:-300px;top:0;width:100px;height:100px;pointer-events:none';
+      try {
+        const rig = window.RiveRig.mount(host, job.key, { fidgets: false, look: 3 });
+        let svg = null; for (let i = 0; i < 90 && !(svg = host.querySelector('svg')); i++) await frames(1);
+        if (svg) {
+          await frames(3); if (!s.rest) s.rest = await snap(svg);
+          if (job.up || s.wantUp) { try { rig.ext({ smile: 0.6 }); rig.play('happy'); } catch (e) { /* none */ } await new Promise(r => setTimeout(r, 380)); s.up = await snap(svg); }
+        }
+        try { rig.destroy(); } catch (e) { /* none */ }
+      } catch (e) { console.warn('still', job.key, e); }
+      host.remove(); s.busy = false;
+      if (s.wantUp && !s.up) { s.wantUp = false; stillQ.unshift({ key: job.key, up: true }); }
+      stillDone();
+    }
+    stillWorkers--;
+  }
+  // (the pick card shows the portraits as they come)
+  let stillRedraw = 0;
+  function stillDone() { if (mode === 'pick' && !stillRedraw) stillRedraw = setTimeout(() => { stillRedraw = 0; if (mode === 'pick') drawPick(); }, 250); }
 
   // ---- the game ------------------------------------------------------------------------------------------------------------------
   let mode = 'pick', tier = 3, picks = null, diff = clamp(SAVE.diff | 0, 0, 2), track = clamp(SAVE.track | 0, 0, 3), blitz = false;
@@ -247,7 +366,7 @@
     const A = M.on(); clock = { audio: !!A, base: performance.now() + 250, paused: null };
     if (A) { t0 = A.currentTime + 0.3 - (opts.at || 0); M.start(G, t0); } else { clock.audio = false; clock.base = performance.now() + 300 - (opts.at || 0) * 1000; }
     before = {}; for (const c of DANCERS) before[c.key] = FUN[c.key];
-    show(null); drawList();
+    setCrowd(); show(null); drawList();
     banner(blitz ? 'DJ BLITZ!' : R.TRACKS[track].name.toUpperCase(), blitz ? 'The mix never stops!' : 'Get ready...', 1.8);
   }
   function playPressed() { if (mode !== 'booth') return; M.tap(); begin({ track, diff }); }
@@ -273,7 +392,7 @@
         if (p.kind === 'fader') { fader[p.ctl] = p.dir === 'up' ? 1 : 0; M.fader(p.ctl, p.dir === 'up'); }   // (the fader goes anyway: the music doesn't stall on a miss)
         if (p.kind === 'xf') { xfPos = p.dir === 'right' ? 1 : 0; M.cross(p.dir === 'right'); }
         if (p.kind === 'drop') { M.drop(false, t0 + p.t, G.segs[p.seg].spb); banner('THE DROP FIZZLED', 'Turn the BASS knob on the drop!', 1.4); }
-        if (DANCERS.length) { const c = DANCERS[Math.floor(Math.random() * DANCERS.length)]; c.trip = 1; ext(c, { frown: 0.5, smile: -0.3 }); setTimeout(() => ext(c, { frown: 0, smile: 0.4 }), 700); }
+        if (DANCERS.length) { const c = DANCERS[Math.floor(Math.random() * DANCERS.length)]; c.trip = 1; ext(c, { frown: 0.5, smile: 0 }); setTimeout(() => ext(c, { frown: 0, smile: 0.4 }), 700); }
       } else if (e.type === 'stray') { M.stray(); }
       else if (e.type === 'band') {
         const up = ['low', 'groove', 'hype', 'wild'].indexOf(e.to) > ['low', 'groove', 'hype', 'wild'].indexOf(e.from);
@@ -281,7 +400,7 @@
         else if (up && e.to === 'hype') banner('HYPED!', '', 0.9);
         else if (!up && e.to === 'low') banner('KEEP THE ENERGY UP!', 'Hit the glowing controls on the beat', 1.4);
       } else if (e.type === 'seg') { drawList(); }
-      else if (e.type === 'fizzle') { M.windDown(); M.sad(); banner('THE PARTY FIZZLED...', blitz ? '' : 'The crowd ran out of energy', 2); endAt = performance.now() + 2200; for (const c of DANCERS) { playMove(c, 'idle'); ext(c, { frown: 0.5, smile: -0.4 }); } }
+      else if (e.type === 'fizzle') { M.windDown(); M.sad(); banner('THE PARTY FIZZLED...', blitz ? '' : 'The crowd ran out of energy', 2); endAt = performance.now() + 2200; for (const c of DANCERS) { playMove(c, 'idle'); ext(c, { frown: 0.6, smile: 0 }); } }
       else if (e.type === 'end') { M.cheer(1.6); endAt = performance.now() + 2600; banner(G.stars() === 3 ? 'WHAT A SET!' : 'NICE SET!', '', 2); for (const c of DANCERS) { c.st = ''; playMove(c, 'happy'); } }
     }
   }
@@ -359,7 +478,7 @@
   function pauseSet() { if (clock.audio) { try { M.on().suspend(); } catch (e) { /* none */ } } else clock.paused = nowSet(); }
   function resumeSet() { if (clock.audio) { try { M.on().resume(); } catch (e) { /* none */ } } else if (clock.paused != null) { clock.base = performance.now() - clock.paused * 1000; clock.paused = null; } }
   function showTip(k, p) {
-    const at = ctlAt(p.ctl), w = 330, x = clamp(at.x - w / 2, 14, 1170 - w - 14), y = (p.ctl === 'deck' ? 300 : p.ctl === 'bass' ? 330 : 318) - 118;
+    const at = ctlAt(p.ctl), w = 330, x = clamp(at.x - w / 2, 14, 1170 - w - 14), y = (p.ctl === 'deck' ? DECK.y - DECK.ry - 30 : p.ctl === 'bass' ? KNOB.y - 40 : at.y - 34) - 112;
     const hand = { pad: 'tap', fader: p.dir === 'up' ? 'up' : 'down', xf: p.dir === 'right' ? 'right' : 'left', scratch: 'rub', drop: 'twist' }[k];
     tipb.className = 'on'; tipb.style.cssText = `left:${x}px;top:${y}px;width:${w}px`;
     tipb.innerHTML = `<div style="position:relative;background:#fffaf0;border:4px solid #6e3c1b;border-radius:22px;box-shadow:inset 0 0 0 3px #fff,0 8px 0 #6e3c1b,0 0 30px ${CTL_COL[p.ctl]};padding:12px 16px 12px;text-align:center;font:800 17px/1.3 Nu,sans-serif;color:#5a3320">
@@ -384,7 +503,7 @@
   function sparks(x, y, n, col) { for (let i = 0; i < n && PARTS.length < 160; i++) PARTS.push({ kind: 'spark', x, y, vx: (Math.random() - 0.5) * 320, vy: -120 - Math.random() * 220, t: 0, life: 0.6 + Math.random() * 0.3, r: 3 + Math.random() * 4, col }); }
   function confetto() { if (PARTS.length > 220) return; const C = R.TRACKS[G ? G.segAt(Math.max(0, gt)).track : track].col; PARTS.push({ kind: 'conf', x: Math.random() * 1170, y: -20 - Math.random() * 120, vx: (Math.random() - 0.5) * 60, vy: 90 + Math.random() * 90, t: 0, life: 4, r: 5 + Math.random() * 4, rot: Math.random() * 360, vr: (Math.random() - 0.5) * 600, col: C[Math.floor(Math.random() * 3)] }); }
   function footSplash(c) { for (let i = 0; i < 6 && PARTS.length < 200; i++) { const a = Math.PI + Math.random() * Math.PI; PARTS.push({ kind: 'flame', x: c.x + Math.cos(a) * c.s * 0.3, y: c.y + 4, vx: Math.cos(a) * 60, vy: -60 - Math.random() * 80, t: 0, life: 0.5, r: 6, col: PCOL[c.slot] }); } }
-  function word(text, x, y, col, size) { const X = clamp(x, 80, 1090); for (let i = WORDS.length - 1; i >= 0; i--) if (Math.abs(WORDS[i].x - X) < 120 && Math.abs(WORDS[i].y - y) < 40) WORDS.splice(i, 1); WORDS.push({ text, x: X, y, col, size, t: 0 }); if (WORDS.length > 6) WORDS.shift(); }
+  function word(text, x, y, col, size) { const X = clamp(x, 80, 1090); for (let i = WORDS.length - 1; i >= 0; i--) if (Math.abs(WORDS[i].x - X) < 190 && Math.abs(WORDS[i].y - y) < 40) WORDS.splice(i, 1); WORDS.push({ text, x: X, y, col, size, t: 0 }); if (WORDS.length > 6) WORDS.shift(); }
   function banner(text, sub, dur) { BAN = { text, sub, t: 0, dur }; }
   const FLASH = {};
   function flashCtl(ctl, v) { FLASH[ctl] = v; }
@@ -438,21 +557,25 @@
   // who's dancing: the squad with their fun meters (the least fun picked for you, at most six)
   function pickCard() {
     if (G) stopSet(); mode = 'pick'; blitz = false;
-    if (!picks) { const last = (SAVE.squad || []).filter(k => KEYS.indexOf(k) >= 0); picks = new Set(last.length ? last : KEYS.slice().sort((a, b) => FUN[a] - FUN[b]).slice(0, 6)); }
+    const own = ownedKeys(); own.forEach(k => wantStill(k, false));
+    if (picks) for (const k of [...picks]) if (own.indexOf(k) < 0) picks.delete(k);
+    if (!picks || !picks.size) { const last = (SAVE.squad || []).filter(k => own.indexOf(k) >= 0); picks = new Set(last.length ? last : own.slice().sort((a, b) => FUN[a] - FUN[b]).slice(0, 6)); }
     lineUp([...picks].slice(0, 6)); idleDance();
     drawPick(); setTimeout(() => { if (mode === 'pick') drawPick(); }, 500);   // (again once every rig has drawn: the portraits)
   }
   function tile(k) {
-    const m = clamp(FUN[k], 0, 100), on = picks.has(k), c = creature(k), pic = c.el.lastChild ? c.el.lastChild.innerHTML : '', i = [...picks].indexOf(k);
-    return `<button class="sq${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}" aria-label="${NAME[k]}, ${Math.round(m)} percent fun"><div class="pic">${pic}</div><b>${NAME[k]}</b><div class="bar"><i style="width:${m.toFixed(0)}%;background:${meterCol(m)}"></i></div><span class="pc">${m >= 99.5 ? 'Full of fun!' : Math.round(m) + '% fun'}</span>${on ? `<span class="ck" style="background:${PCOL[i] || '#999'};color:#1a0b33">P${i + 1}</span>` : ''}</button>`;
+    const m = clamp(FUN[k], 0, 100), on = picks.has(k), st = STILL[k] || {}, i = [...picks].indexOf(k);
+    return `<button class="sq${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}" aria-label="${NAME[k]}, ${Math.round(m)} percent fun"><div class="pic">${st.rest ? `<img src="${st.rest}" alt="">` : ''}</div><b>${NAME[k]}</b><div class="bar"><i style="width:${m.toFixed(0)}%;background:${meterCol(m)}"></i></div><span class="pc">${m >= 99.5 ? 'Full of fun!' : Math.round(m) + '% fun'}</span>${on ? `<span class="ck" style="background:${PCOL[i] || '#999'};color:#1a0b33">P${i + 1}</span>` : ''}</button>`;
   }
   function drawPick() {
-    const n = picks.size;
-    show(`<h2>WHO’S DANCING?</h2><div class="sub">Up to six on the floor; the ones who need fun are picked for you.</div>
-      <div class="squad">${KEYS.map(tile).join('')}</div>
+    const n = picks.size, own = ownedKeys(), many = own.length > 8, old = card.querySelector('.squad'), top = old ? old.scrollTop : 0;
+    show(`<h2>WHO’S DANCING?</h2><div class="sub">Up to six on the floor; the ones who need fun are picked for you. The rest of your squishies are the crowd.</div>
+      <div class="squad${many ? ' many' : ''}${own.length > 12 ? ' scroll' : ''}">${own.map(tile).join('')}</div>
       <div class="row"><button class="b" data-next${n ? '' : ' disabled'}>${n ? 'LET’S DANCE' : 'PICK SOMEONE'}</button></div>
-      <div class="note tiers">Your Dance Room’s renovation: ${Object.keys(window.DROP_ROOMS || {}).map(Number).map(t => `<button class="tr${t === tier ? ' on' : ''}" data-tier="${t}" aria-label="Tier ${t}">Tier ${t}</button>`).join('')}</div>
-      <div class="note" style="margin-top:5px">A sketch: in the app, your own room and fun meters. <button class="lnk" data-bored>Bore them</button> · <button class="lnk" data-tips>Tips again</button></div>`, { title: true });
+      <div class="note tiers">Squishies you own: ${OWN_OPTS.map(o => `<button class="tr${o === owned ? ' on' : ''}" data-own="${o}" aria-label="Own ${o}">${o === ROSTER.length ? 'All ' + o : o}</button>`).join('')}</div>
+      <div class="note tiers" style="margin-top:4px">Dance Room: ${Object.keys(window.DROP_ROOMS || {}).map(Number).map(t => `<button class="tr${t === tier ? ' on' : ''}" data-tier="${t}" aria-label="Tier ${t}">Tier ${t}</button>`).join('')}</div>
+      <div class="note" style="margin-top:4px">A sketch: in the app, your own room, squad and fun meters. <button class="lnk" data-bored>Bore them</button> · <button class="lnk" data-tips>Tips again</button></div>`, { title: true });
+    const sq = card.querySelector('.squad'); if (sq) sq.scrollTop = top;
   }
   // the hub: REGULAR MODE and BLITZ MODE (Games/Shared/ModeHub)
   function hub() {
@@ -527,7 +650,8 @@
     const b = e.target.closest('button'); if (!b || b.disabled) return; M.on(); M.tap(); const D = b.dataset;
     if (D.k) { if (picks.has(D.k)) picks.delete(D.k); else if (picks.size < 6) picks.add(D.k); else return; lineUp([...picks]); idleDance(); drawPick(); return; }
     if (D.tier) { setTier(+D.tier); drawPick(); return; }
-    if (D.bored != null) { KEYS.forEach(k => { FUN[k] = Math.round(5 + Math.random() * 55); }); store('dropbeat.fun', FUN); picks = new Set(KEYS.slice().sort((a, b) => FUN[a] - FUN[b]).slice(0, 6)); SAVE.squad = null; save(); pickCard(); return; }
+    if (D.own) { owned = +D.own; store('dropbeat.own', owned); picks = null; SAVE.squad = null; save(); pickCard(); return; }
+    if (D.bored != null) { const own = ownedKeys(); own.forEach(k => { FUN[k] = Math.round(5 + Math.random() * 55); }); store('dropbeat.fun', FUN); picks = new Set(own.slice().sort((a, b) => FUN[a] - FUN[b]).slice(0, 6)); SAVE.squad = null; save(); pickCard(); return; }
     if (D.tips != null) { SEEN = {}; store('dropbeat.tips', SEEN); b.textContent = 'Tips are back'; return; }
     if (D.next != null) { SAVE.squad = [...picks]; save(); hub(); return; }
     if (D.regular != null) { diffCard(); return; }
@@ -580,13 +704,14 @@
     const nl = band === 'wild' ? 6 : band === 'hype' ? 3 : 0;
     LASERS.forEach(L => { const on = L.k < nl && !calm; L.el.style.display = on ? '' : 'none'; if (!on) return; const x = L.side ? 1150 : 20, base = L.side ? 180 - 35 : 35, a = base + (L.side ? -1 : 1) * (L.k * 9 + Math.sin(T * (1.1 + L.k * 0.3) + L.k) * 16 * (band === 'wild' ? 1.4 : 1)); const c = cols[(L.k + L.side) % 3]; L.el.setAttribute('transform', `translate(${x} 18) rotate(${f1(a)})`); L.el.setAttribute('stroke', c); L.el.setAttribute('opacity', (0.55 + 0.45 * pulse).toFixed(2)); });
     strobeT = Math.max(0, strobeT - dt * 3); strobe.setAttribute('opacity', calm ? '0' : (strobeT * 0.35 + (band === 'wild' && playing ? pulse * 0.05 : 0)).toFixed(3));
-    // the crowd: bobbing on the beat, arms up the wilder it is
-    const bob = band === 'low' ? 2 : band === 'groove' ? 5 : band === 'hype' ? 9 : 14, armsUp = band === 'low' ? 0 : band === 'groove' ? 0.25 : band === 'hype' ? 0.6 : 1;
+    // the crowd (the player's other squishies): bobbing on the beat, more the wilder; arms up and jumping at WILD
+    const bob = band === 'low' ? 2 : band === 'groove' ? 5 : band === 'hype' ? 9 : 13, cheer = band === 'wild';
     for (const c of CROWD) {
-      const p2 = ((beat + c.lag) % 1 + 1) % 1, b2 = Math.pow(Math.sin(Math.PI * p2), 2), jump = band === 'wild' && Math.floor(beat + c.ph) % 4 === 0 ? 10 * b2 : 0;
-      c.el.setAttribute('transform', `translate(${f1(c.x - 50 * c.sc)} ${f1(c.base - 160 * c.sc - bob * b2 * c.sc - jump)}) scale(${c.sc.toFixed(3)})`);
-      const up = clamp(armsUp + Math.sin(T * c.sp + c.ph) * 0.25, 0, 1), aL = lerp(18, 150, up) + Math.sin(beat * Math.PI + c.ph) * 14 * up, aR = lerp(18, 150, up) + Math.sin(beat * Math.PI + c.ph + 1) * 14 * up;
-      c.aL.setAttribute('transform', `translate(30 104) rotate(${f1(aL)})`); c.aR.setAttribute('transform', `translate(70 104) rotate(${f1(-aR)})`);
+      const st = STILL[c.key], want = cheer && st && st.up ? 'up' : 'rest';
+      if (c.pose !== want && st && st[want]) { c.pose = want; c.el.src = st[want]; }
+      if (!c.pose) continue;
+      const p2 = ((beat + c.lag) % 1 + 1) % 1, b2 = Math.pow(Math.sin(Math.PI * p2), 2), jump = cheer && Math.floor(beat + c.ph) % 2 === 0 ? 12 * b2 : 0, sway = Math.sin(T * c.sp + c.ph) * (band === 'low' ? 1 : 3);
+      c.el.style.transform = `translate(${f1(c.x - 0.65 * c.s + sway)}px,${f1(c.y - 1.13 * c.s - (bob * b2 + jump) * c.s / 100)}px) scale(${(c.s / 100).toFixed(4)})`;
     }
     // the squad: their own dances, bouncing on the beat, bigger the wilder; a pop on a good hit, a stumble on a miss
     const big = band === 'low' ? 3 : band === 'groove' ? 6 : band === 'hype' ? 10 : 15;
@@ -605,13 +730,14 @@
       for (const k of ['faderL', 'faderR']) { const F = FAD[k]; (k === 'faderL' ? BT.fL : BT.fR).setAttribute('transform', `translate(${F.x} ${f1(lerp(F.y1, F.y0, fader[k]))})`); }
       BT.xf.setAttribute('transform', `translate(${f1(lerp(XF.x0, XF.x1, xfPos))} ${XF.y})`);
       if (playing && mode === 'play' && !(TOUCH.size && [...TOUCH.values()].some(t => t.ctl === 'deck'))) recSpin += dt * 2 * Math.PI * 0.55;
-      BT.rec.setAttribute('transform', `translate(${DECK.x} ${DECK.y}) rotate(${(recSpin * 180 / Math.PI % 360).toFixed(1)})`);
+      BT.rec.setAttribute('transform', `rotate(${(recSpin * 180 / Math.PI % 360).toFixed(1)})`);
       if (!TOUCH.size || ![...TOUCH.values()].some(t => t.ctl === 'bass')) knobTurn = lerp(knobTurn, 0, Math.min(1, dt * 2.5));
       BT.knob.setAttribute('transform', `rotate(${f1(-120 + knobTurn * 100)})`);
       BT.eq.forEach((e, i) => e.setAttribute('transform', `rotate(${f1(Math.sin(T * (1.3 + i * 0.4) + i) * 40 * (playing ? 1 : 0.3))})`));
       const lit = Math.round(energyShown / 100 * 16); if (BT.band) { const w = playing ? { low: 'LOW', groove: 'GROOVY', hype: 'HYPED!', wild: 'WILD!!' }[band] : ''; if (BT.band.textContent !== w) BT.band.textContent = w; }
       BT.bars.forEach((r, i) => r.setAttribute('opacity', i < lit ? (i >= lit - 3 ? 0.6 + 0.4 * pulse : 0.95).toFixed(2) : '0.13'));
-      PADS.forEach((p, i) => { const f = FLASH[p.id] || 0; BT.pads[i].firstChild.setAttribute('fill-opacity', (0.16 + Math.max(0, f) * 0.7).toFixed(2)); BT.pads[i].firstChild.setAttribute('stroke', f < 0 ? '#ff5f5f' : p.col); });
+      { const nl = Math.round(energyShown / 100 * BT.leds.length); BT.leds.forEach((r, i) => r.setAttribute('opacity', i < nl ? (playing ? 0.55 + 0.45 * pulse : 0.6).toFixed(2) : '0.15')); }
+      PADS.forEach((p, i) => { const f = FLASH[p.id] || 0; BT.pads[i].setAttribute('fill-opacity', (0.16 + Math.max(0, f) * 0.7).toFixed(2)); BT.pads[i].setAttribute('stroke', f < 0 ? '#ff5f5f' : p.col); });
       for (const k in FLASH) { const v = FLASH[k]; FLASH[k] = v > 0 ? Math.max(0, v - dt * 4) : Math.min(0, v + dt * 3); if (!FLASH[k]) delete FLASH[k]; }
       pulsePlay = Math.max(0, pulsePlay - dt);
       const tri = booth.querySelector('#dbTri'); if (tri) tri.setAttribute('transform', `translate(287 466) scale(${(1 + 0.12 * pulse).toFixed(3)}) translate(-287 -466)`);
@@ -643,10 +769,10 @@
           const d = p.dir === 'up' ? [0, -1] : p.dir === 'down' ? [0, 1] : p.dir === 'left' ? [-1, 0] : [1, 0], wob = Math.sin(gt * 12) * 3;
           for (let j = 0; j < 2; j++) { const cx = at.x + d[0] * (26 + j * 12 + wob), cy = at.y + d[1] * (22 + j * 10 + wob), rot = Math.atan2(d[1], d[0]) * 180 / Math.PI; h += `<path d="M-6 -8L4 0L-6 8" transform="translate(${f1(cx)} ${f1(cy)}) rotate(${f1(rot)})" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`; }
         } else if (p.kind === 'scratch') {
-          const r = DECK.r * (1 + 0.7 * u) + 4; h += `<circle cx="${DECK.x}" cy="${DECK.y}" r="${f1(r)}" fill="none" stroke="${col}" stroke-width="5" opacity="${o}"/><path d="M${DECK.x - 40} ${DECK.y - 92}l-10 8 10 8M${DECK.x + 40} ${DECK.y - 92}l10 8 -10 8M${DECK.x - 48} ${DECK.y - 84}H${DECK.x + 48}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" opacity="${o}" transform="translate(${f1(Math.sin(gt * 14) * 8)} 0)"/><text x="${DECK.x}" y="${DECK.y - 98}" text-anchor="middle" font-family="Fr" font-size="15" fill="#fff" opacity="${o}">SCRATCH!</text>`;
+          const k = 1 + 0.7 * u, ty = DECK.y - DECK.ry - 22; h += `<ellipse cx="${f1(DECK.x)}" cy="${f1(DECK.y)}" rx="${f1(DECK.rx * k + 5)}" ry="${f1(DECK.ry * k + 4)}" fill="none" stroke="${col}" stroke-width="5" opacity="${o}"/><path d="M${f1(DECK.x - 40)} ${f1(ty)}l-10 8 10 8M${f1(DECK.x + 40)} ${f1(ty)}l10 8 -10 8M${f1(DECK.x - 48)} ${f1(ty + 8)}H${f1(DECK.x + 48)}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" opacity="${o}" transform="translate(${f1(Math.sin(gt * 14) * 8)} 0)"/><text x="${f1(DECK.x)}" y="${f1(ty - 6)}" text-anchor="middle" font-family="Fr" font-size="15" fill="#fff" stroke="#0b0618" stroke-width="4" paint-order="stroke" opacity="${o}">SCRATCH!</text>`;
         } else if (p.kind === 'drop') {
-          const r = KNOB.r * (1 + 1.6 * u) + 6, left = (p.t - gt) / G.segs[p.seg].spb, n = Math.ceil(left);
-          h += `<circle cx="${KNOB.x}" cy="${KNOB.y}" r="${f1(r)}" fill="${col}" fill-opacity="${(0.12 * op).toFixed(2)}" stroke="${col}" stroke-width="5" opacity="${o}"/><path d="M${KNOB.x - 40} ${KNOB.y + 6}A40 40 0 0 1 ${KNOB.x + 28} ${KNOB.y - 30}" fill="none" stroke="#fff" stroke-width="3.5" opacity="${o}"/><path d="M${KNOB.x + 20} ${KNOB.y - 38}l10 8 -12 4" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" opacity="${o}"/>`;
+          const kk = 1 + 1.6 * u, left = (p.t - gt) / G.segs[p.seg].spb, n = Math.ceil(left), X = KNOB.x, Y = KNOB.y;
+          h += `<ellipse cx="${f1(X)}" cy="${f1(Y + 3)}" rx="${f1(KNOB.rx * kk + 7)}" ry="${f1(KNOB.ry * kk + 6)}" fill="${col}" fill-opacity="${(0.12 * op).toFixed(2)}" stroke="${col}" stroke-width="5" opacity="${o}"/><path d="M${f1(X - 40)} ${f1(Y + 6)}A40 31 0 0 1 ${f1(X + 28)} ${f1(Y - 24)}" fill="none" stroke="#fff" stroke-width="3.5" opacity="${o}"/><path d="M${f1(X + 20)} ${f1(Y - 31)}l10 7 -12 4" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" opacity="${o}"/>`;
           if (left <= 4.2) { const big = n <= 0 ? 'DROP!' : n <= 3 ? String(n) : 'GET READY...', k = 1 + 0.25 * Math.pow(1 - (left - Math.floor(left)), 3); BAN = null; bannerG.innerHTML = '';
             h += `<g transform="translate(585 96) scale(${k.toFixed(3)})"><text text-anchor="middle" font-family="Fr" font-size="${n <= 3 ? 64 : 40}" fill="${n <= 0 ? '#fff' : col}" stroke="#2a1250" stroke-width="13" paint-order="stroke">${big}</text><text y="${n <= 3 ? 36 : 30}" text-anchor="middle" font-family="Nu" font-weight="800" font-size="19" fill="#fff" stroke="#2a1250" stroke-width="7" paint-order="stroke">Turn the BASS knob on the drop!</text></g>`; }
           BT.tick.forEach((t, i) => t.setAttribute('opacity', i < Math.round((1 - clamp(left / 4, 0, 1)) * 11) ? '1' : '0.2'));
@@ -654,7 +780,7 @@
         }
       }
     }
-    for (const k in FLASH) { if (k.startsWith('pad')) continue; const v = FLASH[k], at = ctlAt(k), c = v < 0 ? '#ff5f5f' : CTL_COL[k]; h += `<circle cx="${f1(at.x)}" cy="${f1(at.y)}" r="${f1((k === 'deck' ? DECK.r : k === 'bass' ? KNOB.r : 18) + 10 * (1 - Math.abs(v)))}" fill="none" stroke="${c}" stroke-width="5" opacity="${Math.abs(v).toFixed(2)}"/>`; }
+    for (const k in FLASH) { if (k.startsWith('pad')) continue; const v = FLASH[k], at = ctlAt(k), c = v < 0 ? '#ff5f5f' : CTL_COL[k]; const rx = (k === 'deck' ? DECK.rx : k === 'bass' ? KNOB.rx : 18) + 10 * (1 - Math.abs(v)), ry = k === 'deck' || k === 'bass' ? rx * TB.k : rx; h += `<ellipse cx="${f1(at.x)}" cy="${f1(at.y)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="none" stroke="${c}" stroke-width="5" opacity="${Math.abs(v).toFixed(2)}"/>`; }
     if (!(playing && G && G.live(gt).some(p => p.kind === 'drop'))) { BT.tick.forEach(t => t.setAttribute('opacity', '0.2')); BT.led.setAttribute('fill', '#2a3a2a'); }
     BT.rings.innerHTML = h;
   }
@@ -689,6 +815,8 @@
     get mode() { return mode; }, get G() { return G; }, get gt() { return gt; }, get dancers() { return DANCERS.map(c => c.key); },
     pickCard, hub, diffCard, blitzIntro, rulesCard, toBooth, begin, result, setTier, back, resumeTip,
     picks: ks => { picks = new Set(ks); lineUp(ks); idleDance(); },
+    own: n => { owned = clamp(n | 0, 1, ROSTER.length); store('dropbeat.own', owned); picks = null; SAVE.squad = null; },
+    get crowd() { return CROWD.map(c => c.key); }, get stillsLeft() { return stillQ.length + stillWorkers; },
     // a set from `at` s with the prompts before it hit (`energy`: where the crowd is)
     warp(opts) { toBooth(!!opts.blitz); begin(opts); for (const p of G.prompts) if (p.t < (opts.at || 0)) { p.st = 'hit'; p.j = 'perfect'; G.n.perfect++; G.val++; G.cnt++; G.combo++; G.score += Math.round(7 * G.mult()); } G.best = G.combo; if (opts.energy != null) { G.energy = opts.energy; G.band = R.bandOf(G.energy); } G.t = opts.at || 0; if (opts.score != null) G.score = opts.score; },
     input(ctl, how) { G.input(ctl, nowSet(), how || null); onEvents(G.events); },
