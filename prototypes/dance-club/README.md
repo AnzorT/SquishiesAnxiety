@@ -1,0 +1,67 @@
+# Drop the Beat (prototype)
+
+The Dance Room's game, as a playable sketch: the user's mock-up of 2026-12-02 ("this is basically the game as you see it
+here"). You're the DJ. At the bottom, the booth: the SOUNDTRACK and PLAY, the mixer (four pads, the ARP and MELODY
+faders, the crossfader), a turntable, the ENERGY meter and the BASS knob. Above it, up to six of the squad dance on the
+floor (tagged P1-P6, a glowing ring and footprints under each), a crowd of squishy silhouettes behind them, lasers and
+stage lights over the room. Pick a track, press PLAY, and keep the crowd's energy up: prompts land on the beat on the
+booth's controls, a ring closing on each (tap the pad; slide the fader the way the arrow points; swipe the crossfader;
+rub the record to scratch; on the drop, turn the BASS knob: a 3-2-1 counts it in). Every move does something to the
+music (the pads play stabs, zaps, claps and a "woo" in the track's key, the faders bring the arpeggio and the melody in
+and out, the crossfader swaps decks, the build thins the bass out and the knob slams it back). Good timing fills the
+energy: the squad bounces bigger and pops on good hits, the lights lift, at HYPED the lasers come on, at WILD the crowd's
+arms go up, the confetti falls and the squad spins; misses drain it (a dancer stumbles), and at zero the record winds
+down: the party fizzled. Each kind of move is taught by a tip the first time it comes (the set waits on it).
+
+The point is the squad's fun meter, the house's `f` (the one need no game raised yet: the bedroom fills `e`, the
+kitchen `h`, the bathroom `c`). The flow is the house games': WHO'S DANCING (every squishy with its fun meter, the least
+fun picked, up to six) -> the hub (REGULAR MODE / BLITZ MODE plaques and HOW TO PLAY, as `Games/Shared/ModeHub`) ->
+REGULAR: HOW HARD (EASY / MEDIUM / HARD) -> the booth (pick one of the four tracks, each with its stars on that
+difficulty, PLAY) -> the result (stars, each dancer's fun meter before and after). The rewards are Shh! Sleepover's as of
+today (`SleepRewards.cs`, commit ee77e76), with fun for sleep: fun by stars 0-3 on easy +10 / +30 / +55 / +75, medium
+x1.15, hard x1.3; coins only on medium (0 / 10 / 15 / 20) and hard (0 / 15 / 23 / 30). Stars: a set finished is one, 70 %
+of a perfect set two, 88 % three (PERFECT 1, GREAT 0.8, OK 0.5, a miss 0; the drop counts three). BLITZ is the coin mode
+and leaves the fun meters alone: the mix never stops, each track straight to its drop, a little faster and harder each
+time, the crowd tiring faster; it ends when the energy runs out; a coin per 20 points (5..500).
+
+Open `index.html` in a browser (one file, nothing to install; landscape on a phone). Not in the app. In the sketch the
+fun meters and the stars live in the browser; "Bore them" on the first card lowers the meters, "Tips again" brings the
+tips back. Keys: 1-4 the pads, Q / A the ARP fader up / down, P / L the MELODY fader, the arrows the crossfader, space
+the record, enter the BASS knob.
+
+The room is the house's own Dance Room (`RoomModel`: `cur == "dance"`, `roundRoom`: the round wall band and the curved
+floor `M-174 400 A600 300 0 0 1 1026 400`; its renovated floor the perspective plane of `HouseFlat`), drawn by the house
+at the house's own framing (the 852 x 393 room box, camK 1: `"view": [0, 0, 852]`) at the player's renovation tier (in
+the sketch, Tier 1-5 on the first card): each tier's wall, floor and ceiling (CLB-001/005/009 ... CLB-081/085/089) and a
+few of that tier's pieces, every piece facing front (`"r": 0`): the Club Audio pair at the sides (at most 1.5x, the
+house's limit), wall art and a sign, the centerpiece light (tier 3-4's on stands, tier 5's hologram dais). The light-up
+floors show their first moment, as the house's room view does (`kitchenbg` now loads `disco.json` for that). The club is
+laid over the picture here: the dark (lifting with the energy), the floor's back edge glowing in the track's colours,
+pools of light, beams from the ceiling, lasers from the top corners, the crowd standing on the back of the floor. The
+dancers are the squad on their live rigs (RiveRig, from `../sleepover/index.html` as Bubble Scrub takes them), each
+dancing its own `dance` (Bao his Steamer Shuffle, the others the signature dance), bounced on the beat; `hop` on the drop,
+`spin` in the wild, `idle` when the energy is low, `happy` at the end. (The squad: the other house games' five and
+Truffle, Quill and Ribbit; the Pet Shop rigs fetch their drawings from the network, so they're left out of the sketch.)
+
+The music is made in code (`src/music.js`: oscillators and noise, no samples, nothing loads), four original tracks:
+Bubblegum Bounce (100 bpm, happy pop, C major), Neon Paws (108, synthwave, A minor), Jelly Jam (116, disco funk, D
+dorian, swung), Laser Kitty (124, rave, F minor). A track is intro 2 bars, groove 4, build 2, drop 6, break 2, build 2,
+drop 6, outro 2: 50-62 s. The notes are scheduled ahead on the audio clock, and the moves are judged on that clock
+(what's heard: minus the output latency; a touch at its event's time stamp).
+
+How hard each is, from `node tools/bots.mjs` (simulated players with a person's timing spread, slips and finger speed;
+a sloppy kid +-85 ms, a careful player +-45 ms): EASY gives a kid 2 stars (3 for the careful); on MEDIUM a kid fizzles
+9-16 % of sets (2 stars otherwise), a careful player gets 3; on HARD a kid always fizzles, a casual player gets 2 stars
+(fizzling 5-10 %), a careful one 3 stars two times in three. BLITZ: a kid ~60 s and ~23 coins, a careful player ~100 s
+and ~76 coins (Sleepover's Blitz: about 80-90 for a good player).
+
+| File | What it is |
+|---|---|
+| `src/engine.js` | the rules: the tracks' forms and charts (by difficulty), judging, the energy, Blitz's mix, the stars and rewards (no drawing) |
+| `src/music.js` | the four tracks and the booth's sounds (Web Audio), and what the booth does to the music |
+| `src/game.js` | the drawing (the club over the room, the crowd, the squad, the booth), the fingers, the tips and the cards |
+| `src/page.html` | the page's markup and styles (the app's fonts inlined by the build) |
+| `src/rooms/tier<n>.json`, `.jpg` | the Dance Room at each tier, drawn by the house (`tools/unity/house-test -- kitchenbg src/rooms/tier<n>.json <out.png>`, ~3 min each) |
+| `tools/build.mjs` | packs it: `index.html` (one file) and `dist/` (the hosted page, `rigs.js`, `rooms/`, `fonts/` beside it); the rigs come from `../sleepover/index.html` |
+| `tools/bots.mjs` | simulated players on the real rules: `node tools/bots.mjs 300` |
+| `tools/shots.cjs`, `shots/` | the main moments at a phone's landscape size (852 x 393): `NODE_PATH=$(npm root -g) node tools/shots.cjs` |

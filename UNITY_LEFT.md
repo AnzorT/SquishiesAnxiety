@@ -139,6 +139,52 @@ kitchen game's), the same flow as the bedroom's (a bathroom button, unlocked by 
 the clean meter `c`, BATH TIME / BLITZ), the bath's result `RaiseNeed(key, "c", ...)`, the "smells bad" reminder opening
 it.
 
+## The dance room's game, Drop the Beat: a web sketch only (2026-12-02, `prototypes/dance-club`)
+
+The user's mock-up (2026-12-02: "this needs to have exact structure of the dance room and this is basically the game as
+you see it here"): you're the DJ. The booth across the bottom (the SOUNDTRACK and PLAY, the mixer: four pads, the ARP
+and MELODY faders, the crossfader; a turntable; the ENERGY meter; the BASS knob), up to six of the squad dancing on the
+floor above it (tagged P1-P6, a ring and footprints under each), a crowd of squishy silhouettes behind them, lasers and
+stage lights. Pick a track, PLAY, and keep the crowd's energy up: prompts land on the beat on the booth's controls (a
+ring closing: tap the pad, slide the fader the arrow's way, swipe the crossfader, rub the record, and on the drop turn
+the BASS knob, counted in 3-2-1); each move does something to the music (stabs and zaps, the arpeggio and the melody in
+and out, deck B's groove, the bass slammed back after the build). Good timing fills the energy (the squad bounces bigger,
+the lights lift, lasers at HYPED, arms up, confetti and spins at WILD), misses drain it, and at zero the record winds
+down. Each kind of move is taught once, the set waiting on the tip. It fills the fun need `f` (the one no game raised
+yet). The flow is the house games': WHO'S DANCING (the `f` meters, up to six, the least fun picked) -> the hub (REGULAR
+/ BLITZ plaques, HOW TO PLAY) -> HOW HARD (EASY / MEDIUM / HARD) -> the booth -> the result; the rewards are Shh!
+Sleepover's of today with fun for sleep (`SleepRewards`: +10/30/55/75 by stars on easy, x1.15 medium, x1.3 hard; coins
+on medium and hard only), Blitz the coin mode (the mix never stops, faster and harder each track; a coin per 20 points,
+5..500; the meters untouched). Four original tracks synthesized in the page (`src/music.js`), 50-62 s each; the rules
+(`src/engine.js`) are separate from the drawing and `tools/bots.mjs` plays them (README: how hard each difficulty is).
+The room is the house's own Dance Room (the round room: `RoomModel` `roundRoom`, the curved floor, `HouseFlat`'s
+perspective floor) at the player's renovation tier: five pictures drawn by the house (`house-test kitchenbg
+src/rooms/tier<n>.json`, the house's own framing `view [0, 0, 852]`, each tier's wall, floor, ceiling and a few of its
+pieces facing front); `kitchenbg` now loads `disco.json`, so the light-up floors draw their first moment as the house's
+room view does (without it tier 2's checkerboard came out black). The club (the dark, the floor's glowing edge, the
+beams, the lasers, the crowd) is laid over it. The dancers are the squad's live rigs on their own dances (`dance`, Bao's
+own; `hop` on the drop, `spin` when wild). Not in Unity yet. For the port:
+- **The flow and the rewards** as the bedroom's: a DANCE ROOM GAMES button where the room's game buttons sit (unlocked by
+  what? a guess: the first DJ Booth or Turntables piece bought past the room's starters), the squad pick with `f`,
+  `ModeHub` with `Resources/Dance/mode-regular|blitz`, the difficulty as Sleepover's tabs (here a card; the tracks are the
+  "levels", picked on the booth itself), `DanceRewards` = `SleepRewards`' numbers, the result `RaiseNeed(key, "f", ...)`
+  and Blitz's coins to `HouseScreen.Earn`; the record in PlayerPrefs (`dropbeat.v1`: stars by difficulty and track, best
+  Blitz, the last squad). `f` isn't shown in the crib nor reminded yet (`HouseNeeds.Shown`): a "bored" move and reminder
+  could open this game as the others' do.
+- **The rules**: engine.js to C# (`DanceEngine`), checked event for event against engine.js as `sleep-test parity` does.
+- **The music**: the tracks on `WebSynth` (as Sleepover's sounds), but scheduled sample-accurately ahead on the audio clock
+  (`AudioSettings.dspTime`), and the moves judged on that clock less the output latency, at the touch's own time.
+- **The room** from the player's own save (their Dance Room's `rtex` and pieces, as the kitchen game's), drawn once when
+  the screen opens.
+- **Speed (OPTIMIZATION.md; the A15 numbers before / after are owed when it's built):** six live rigs is the screen to
+  watch (Squish Hop with three is CPU-bound at 43-48 fps): cap the live ones (four?) or step two rigs a frame. Everything
+  else must not redraw per frame: the booth drawn once with its moving parts (fader knobs, the record, the knob, the
+  pads' glow) as pieces moved by `UiPiece.Transform` / `Opacity`; the rings, beams, lasers and the floor's glow drawn
+  once and scaled / turned / faded; the crowd as a few baked silhouettes moved as pieces; the dim as `SetColor`; no
+  blend-mode layers (the sketch's multiply / screen) and no filters on anything repeated.
+- **Open:** the unlock, the track names and number (four here, the user's to change), the crowd (silhouettes here; the
+  player's other squishies?), whether the light-up floor should flash with the beat (its four moments are there).
+
 ## The kitchen feeding game: in the code (2026-11-30, branch `claude/jolly-goodall-tr97gn`; not on develop yet)
 
 The kitchen's FEED SQUAD button (where the backyard's Yard Games button sits; `House/View/HouseScreen` OpenFeed) opens
