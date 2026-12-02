@@ -1,6 +1,7 @@
 // The flow's pages and the game's moments, each one SVG (<dir>/<name>.svg), as Unity draws them: the Bedroom Games
 // page (open and locked), WHO'S SLEEPING OVER with the squad's sleep meters, the hub, the nights, a night's card, the
-// game (the fight, everyone hidden with Mama at the door, caught), and the results (a night, a Blitz run).
+// game (the fight, everyone hidden with Mama at the door, caught), and the results (a night, a Blitz run); the nights on
+// easy and hard, a hard night's card and the results on hard (more sleep and coins) and easy (no coins).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -55,6 +56,10 @@ static partial class Program
         // 3. the hub, 4. the nights
         v1.TestGo(SleepFlowView.Page.Hub); Shot("4-hub", v1, 1400);
         v1.TestGo(SleepFlowView.Page.Levels); Shot("5-nights", v1);
+        // the nights on easy and hard (each its own stars), then back to medium
+        v1.TestDiff(SleepDiff.Easy); Shot("5b-nights-easy", v1);
+        v1.TestDiff(SleepDiff.Hard); Shot("5c-nights-hard", v1);
+        v1.TestDiff(SleepDiff.Medium);
         // 5. a night's card, then the game: the fight, hiding with Mama at the door
         v1.TestIntro(2); Shot("6-night-card", v1, 300);
         v1.TestPlay();
@@ -82,6 +87,14 @@ static partial class Program
         v1.TestIntro(1); v1.TestPlay(); g = v1.Game;
         for (int f = 0; f < 30 * 60 && v1.Now == SleepFlowView.Page.Play; f++) { g.Hold = Careful(g); now += 33.3; tk.Tick(now); var p = v1.Pieces(); SyncRigs(p); RigHost.Frame(33.3); }
         Shot("10-result", v1, 400);
+        // the same night on hard (more sleep, more coins) and on easy (no coins)
+        foreach (var (d, nm) in new[] { (SleepDiff.Hard, "10b-result-hard"), (SleepDiff.Easy, "10c-result-easy") })
+        {
+            v1.TestDiff(d); v1.TestIntro(1); if (d == SleepDiff.Hard) Shot("6b-night-card-hard", v1, 300); v1.TestPlay(); g = v1.Game;
+            for (int f = 0; f < 30 * 60 && v1.Now == SleepFlowView.Page.Play; f++) { g.Hold = Careful(g); now += 33.3; tk.Tick(now); var p = v1.Pieces(); SyncRigs(p); RigHost.Frame(33.3); }
+            Shot(nm, v1, 400);
+        }
+        v1.TestDiff(SleepDiff.Medium);
         v1.TestIntro(10); v1.TestPlay(); g = v1.Game;
         for (int f = 0; f < 30 * 80 && v1.Now == SleepFlowView.Page.Play; f++) { g.Hold = f < 30 * 25 ? Careful(g) : g.G.Freeze <= 0; now += 33.3; tk.Tick(now); var p = v1.Pieces(); SyncRigs(p); RigHost.Frame(33.3); }
         Shot("11-blitz-result", v1, 400);

@@ -293,7 +293,7 @@ namespace SquishSquad.House.View
             _sleep.Coins = n => Earn?.Invoke(n);
             _sleep.OnExit = () => { _sleep?.Close(); _sleep = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
-        /// <summary>Coins won in the house's games (Shh! Sleepover's Blitz) into the app's wallet.</summary>
+        /// <summary>Coins won in the house's games (Shh! Sleepover's Blitz, its medium and hard nights) into the app's wallet.</summary>
         public Action<double> Earn;
         double[] YardBox() { var y = _hud.Yard; return y == null ? null : new[] { 852 + HouseFrame.MX - y.Right - y.W, y.Top - HouseFrame.MY, y.W, y.H }; }
         bool OnYardBtn(double fx, double fy) { var b = YardBox(); return YardBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
