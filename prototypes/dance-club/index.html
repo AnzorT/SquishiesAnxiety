@@ -7418,10 +7418,10 @@ window.DropMusic = (() => {
   const poolG = g(washL), beamG = g(washL), edgeG = g(edgeL);
   edgeG.innerHTML = `<path d="${EDGE}" fill="none" stroke-width="22" stroke-opacity=".22"/><path d="${EDGE}" fill="none" stroke-width="7" stroke-opacity=".55"/><path d="${EDGE}" fill="none" stroke-width="2.4"/>`;
   const POOLS = [0, 1, 2, 3, 4].map(i => g(poolG, `<ellipse rx="150" ry="46" fill="url(#dbPool${i})"/>`));
-  const BEAMS = [130, 360, 585, 810, 1040].map((x, i) => ({ x, ph: i * 1.7, el: g(beamG, `<path d="M-14 0L14 0L190 560L-190 560Z" fill="url(#dbBeam${i})"/><circle r="11" fill="#fff" opacity=".9"/>`) }));
+  const BEAMS = [130, 360, 585, 810, 1040].map((x, i) => ({ x, ph: i * 1.7, el: g(beamG, `<path d="M-14 0L14 0L190 560L-190 560Z" fill="url(#dbBeam${i})"/><circle r="9" fill="#fff" opacity=".55"/>`) }));
   laserL.innerHTML = `<rect id="dbStrobe" width="1170" height="540" fill="#fff" opacity="0"/>`;
   const strobe = laserL.querySelector('#dbStrobe'), laserG = g(laserL);
-  const LASERS = []; for (let i = 0; i < 12; i++) LASERS.push({ side: i % 2, k: Math.floor(i / 2), el: g(laserG, `<line x2="1500" stroke-width="10" stroke-opacity=".22" stroke-linecap="round"/><line x2="1500" stroke-width="2.6" stroke-linecap="round"/>`) });
+  const LASERS = []; for (let i = 0; i < 12; i++) LASERS.push({ side: i % 2, k: Math.floor(i / 2), el: g(laserG, `<line x2="1500" stroke-width="8" stroke-opacity=".14" stroke-linecap="round"/><line x2="1500" stroke-width="2.2" stroke-linecap="round"/>`) });
   const sparkG = g(fxL), wordG = g(fxL), bannerG = g(fxL);
 
   // ---- the booth: a DJ table ----------------------------------------------------------------------------------------------------
@@ -7572,7 +7572,7 @@ window.DropMusic = (() => {
   // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
   // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
   // and smaller (the floor's perspective). The first picked is the front one (or the front left), then left, right...
-  const VP = { x: 585, y: 424, dx: 152, dy: 50, s: 172 };
+  const VP = { x: 585, y: 424, dx: 152, dy: 44, s: 172 };
   const persp = y => clamp(0.3 + 0.7 * (y - 137) / (VP.y - 137), 0.25, 1.05);   // the size at a floor y (1 at the point)
   function vSlots(n) {
     const ks = [];
@@ -7605,7 +7605,7 @@ window.DropMusic = (() => {
   // "happy"), and the sheet is played, each at its own speed and offset, with a jump on the beat that lands on the same
   // spot, squash and stretch, a sway, arms up at WILD.
   const CROWD_MAX = 20, CROWD_X = [176, 994];   // (between the speaker stacks)
-  const ROW_GAP = 24, ROW_LIGHT = [1, 0.9, 0.8, 0.72];
+  const ROW_GAP = 15, ROW_LIGHT = [0.66, 0.73, 0.8];   // (by row, from the back wall forward)
   let CROWD = [], crowdShadow = null;
   function setCrowd() {
     crowdL.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540" width="1170" height="540" style="position:absolute;left:0;top:0;overflow:visible"><defs><radialGradient id="dbCs"><stop offset="0" stop-color="#05020c" stop-opacity=".72"/><stop offset=".45" stop-color="#05020c" stop-opacity=".42"/><stop offset="1" stop-color="#05020c" stop-opacity="0"/></radialGradient></defs><g></g></svg>`;
@@ -7613,16 +7613,15 @@ window.DropMusic = (() => {
     const dancing = new Set(DANCERS.map(c => c.key)), others = ownedKeys().filter(k => !dancing.has(k));
     for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
     const keys = others.slice(0, CROWD_MAX);
-    // the rows: the front one a step behind the V's back-most dancers (never past y 290), then back ROW_GAP at a time;
-    // each as wide as the floor is at its depth, between the stacks
-    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, y0 = Math.min(back - 50, 290), spots = [];
+    // the rows: along the floor's far edge (the round room's back wall), the back one 14 px in from it and filled first,
+    // the next ones ROW_GAP further forward; never nearer than 70 px behind the V's back-most dancers
+    const back = DANCERS.length ? Math.min(...DANCERS.map(c => c.y)) : VP.y, spots = [];
     let left = keys.length;
-    for (let r = 0; left > 0 && r < 4; r++) {
-      const y = y0 - r * ROW_GAP, s = Math.max(80, VP.s * persp(y));
-      let x0 = CROWD_X[0], x1 = CROWD_X[1]; while (x0 < 585 && floorY(x0) + 12 > y) x0 += 4; while (x1 > 585 && floorY(x1) + 12 > y) x1 -= 4;
-      const room = x1 - x0, cap = Math.max(1, Math.floor(room / (0.6 * s)) + 1), m = r === 3 ? left : Math.min(left, cap);
-      const step = m > 1 ? clamp(room / (m - 1), 0.6 * s, 0.95 * s) : 0, w = step * (m - 1), off = r % 2 ? step / 2 : 0;
-      for (let i = 0; i < m; i++) { const x = clamp(585 - w / 2 + i * step + (m < cap ? off * (i % 2 ? 1 : -1) * 0.3 : 0) + (Math.random() - 0.5) * 10, x0, x1); spots.push({ x, y: y + (Math.random() - 0.5) * 5, s, r }); }
+    for (let r = 0; left > 0 && r < 3; r++) {
+      const d = 14 + r * ROW_GAP, yAt = x => Math.min(floorY(x) + d, back - 70), sAt = x => Math.max(54, VP.s * persp(yAt(x)));
+      const x0 = CROWD_X[0], x1 = CROWD_X[1], room = x1 - x0, s0 = sAt(585), cap = Math.max(1, Math.floor(room / (0.55 * s0)) + 1), m = r === 2 ? left : Math.min(left, cap);
+      const step = m > 1 ? clamp(room / (m - 1), 0.55 * s0, 0.9 * s0) : 0, w = step * (m - 1), off = r % 2 ? step / 2 : 0;
+      for (let i = 0; i < m; i++) { const x = clamp(585 - w / 2 + i * step + off * (m < cap ? 0.5 : 0) + (Math.random() - 0.5) * 8, x0, x1), y = yAt(x) + (Math.random() - 0.5) * 3; spots.push({ x, y, s: sAt(x), r }); }
       left -= m;
     }
     CROWD = keys.map((k, i) => {
@@ -7952,7 +7951,7 @@ window.DropMusic = (() => {
     const stars = SAVE.stars.reduce((a, r) => a + r.reduce((x, y) => x + y, 0), 0);
     const room = `background-image:url('${(window.DROP_ROOMS || {})[tier] || ''}')`;
     const mini = (n, col) => DANCERS.slice(0, n).map((c, i) => { const s = 64, x = 160 + (i - (n - 1) / 2) * 62; return `<svg viewBox="0 0 100 100" width="${s}" height="${s}" style="position:absolute;left:${x - s / 2}px;top:${118 - s * 0.93}px;width:${s}px;height:${s}px;overflow:visible">${(c.el.lastChild.querySelector('svg') || {}).innerHTML || ''}</svg>`; }).join('');
-    const lasers = cols => `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#1a0b33" opacity=".45"/>${[0, 1, 2, 3].map(i => `<path d="M${i % 2 ? 330 : -10} -10L${60 + i * 70} 150" stroke="${cols[i % 3]}" stroke-width="3" opacity=".8"/>`).join('')}<path d="M-10 132Q160 98 330 132" stroke="${cols[1]}" stroke-width="4" fill="none"/></svg>`;
+    const lasers = cols => `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#1a0b33" opacity=".45"/>${[0, 1, 2, 3].map(i => `<path d="M${i % 2 ? 330 : -10} -10L${60 + i * 70} 150" stroke="${cols[i % 3]}" stroke-width="2.5" opacity=".45"/>`).join('')}<path d="M-10 132Q160 98 330 132" stroke="${cols[1]}" stroke-width="4" fill="none"/></svg>`;
     show(`<div class="hub"><h2 style="font-size:40px">DROP THE BEAT!</h2>
       <div class="plqs">
         <button class="plq" data-regular aria-label="Regular mode"><b>REGULAR MODE</b><div class="win"><i style="${room}"></i>${lasers(['#ff5fd0', '#3fe0ff', '#b06bff'])}${mini(Math.min(4, DANCERS.length), 0)}</div><span class="ln">★ ${stars} / 36 stars · fills the fun meter</span></button>
@@ -8061,19 +8060,19 @@ window.DropMusic = (() => {
     energyShown = lerp(energyShown, E, Math.min(1, dt * 6));
     const ph = beat - Math.floor(beat), pulse = Math.pow(1 - ph, 3), lvl = clamp(energyShown / 100, 0, 1), T = now / 1000;
     // the club's dark: lifts with the energy
-    dimR.setAttribute('opacity', (0.9 - 0.32 * lvl - (band === 'wild' ? 0.06 * pulse : 0)).toFixed(3)); dimDome.setAttribute('opacity', '0.22');
+    dimR.setAttribute('opacity', (0.84 - 0.24 * lvl - (band === 'wild' ? 0.03 * pulse : 0)).toFixed(3)); dimDome.setAttribute('opacity', '0.22');
     { const k = 1 + (playing ? 0.022 * pulse * (0.4 + lvl) : 0.008 * pulse); for (const el of speakers) el.style.transform = `scale(${k.toFixed(4)})`; }
     // the floor's glowing edge, the pools of light
     const ec = cols[Math.floor(beat / 4) % 3];
-    edgeG.setAttribute('stroke', ec); edgeG.setAttribute('opacity', (0.35 + 0.45 * lvl + 0.25 * pulse * lvl).toFixed(2));
-    POOLS.forEach((p, i) => { tint(i, cols[(i + Math.floor(beat / 8)) % 3]); const x = 585 + Math.sin(T * 0.5 + i * 1.9 + Math.floor(beat / 2) * 0.7) * 420, y = floorY(x) + 70 + Math.cos(T * 0.7 + i) * 50 + 40; p.setAttribute('transform', `translate(${f1(x)} ${f1(Math.min(410, y))})`); p.setAttribute('opacity', (0.12 + 0.35 * lvl * (0.5 + 0.5 * pulse)).toFixed(2)); });
+    edgeG.setAttribute('stroke', ec); edgeG.setAttribute('opacity', (0.18 + 0.27 * lvl + 0.12 * pulse * lvl).toFixed(2));
+    POOLS.forEach((p, i) => { tint(i, cols[(i + Math.floor(beat / 8)) % 3]); const x = 585 + Math.sin(T * 0.5 + i * 1.9 + Math.floor(beat / 2) * 0.7) * 420, y = floorY(x) + 70 + Math.cos(T * 0.7 + i) * 50 + 40; p.setAttribute('transform', `translate(${f1(x)} ${f1(Math.min(410, y))})`); p.setAttribute('opacity', (0.06 + 0.18 * lvl * (0.5 + 0.5 * pulse)).toFixed(2)); });
     // the beams from the ceiling: more and faster the wilder
     const nb = band === 'low' ? 1 : band === 'groove' ? 3 : 5;
-    BEAMS.forEach((b, i) => { const on = [2, 0, 4, 1, 3].indexOf(i) < nb, a = Math.sin(T * (0.5 + lvl * 1.2) + b.ph) * (18 + 14 * lvl); b.el.style.display = on ? '' : 'none'; if (!on) return; b.el.setAttribute('transform', `translate(${b.x} -12) rotate(${f1(a)})`); b.el.setAttribute('opacity', (0.22 + 0.35 * lvl).toFixed(2)); b.el.lastChild.setAttribute('fill', GSTOP[i].c || '#fff'); });
+    BEAMS.forEach((b, i) => { const on = [2, 0, 4, 1, 3].indexOf(i) < nb, a = Math.sin(T * (0.5 + lvl * 1.2) + b.ph) * (18 + 14 * lvl); b.el.style.display = on ? '' : 'none'; if (!on) return; b.el.setAttribute('transform', `translate(${b.x} -12) rotate(${f1(a)})`); b.el.setAttribute('opacity', (0.1 + 0.2 * lvl).toFixed(2)); b.el.lastChild.setAttribute('fill', GSTOP[i].c || '#fff'); });
     // the lasers: from the top corners, fanning, from HYPED up
     const nl = band === 'wild' ? 6 : band === 'hype' ? 3 : 0;
-    LASERS.forEach(L => { const on = L.k < nl && !calm; L.el.style.display = on ? '' : 'none'; if (!on) return; const x = L.side ? 1150 : 20, base = L.side ? 180 - 35 : 35, a = base + (L.side ? -1 : 1) * (L.k * 9 + Math.sin(T * (1.1 + L.k * 0.3) + L.k) * 16 * (band === 'wild' ? 1.4 : 1)); const c = cols[(L.k + L.side) % 3]; L.el.setAttribute('transform', `translate(${x} 18) rotate(${f1(a)})`); L.el.setAttribute('stroke', c); L.el.setAttribute('opacity', (0.55 + 0.45 * pulse).toFixed(2)); });
-    strobeT = Math.max(0, strobeT - dt * 3); strobe.setAttribute('opacity', calm ? '0' : (strobeT * 0.35 + (band === 'wild' && playing ? pulse * 0.05 : 0)).toFixed(3));
+    LASERS.forEach(L => { const on = L.k < nl && !calm; L.el.style.display = on ? '' : 'none'; if (!on) return; const x = L.side ? 1150 : 20, base = L.side ? 180 - 35 : 35, a = base + (L.side ? -1 : 1) * (L.k * 9 + Math.sin(T * (1.1 + L.k * 0.3) + L.k) * 16 * (band === 'wild' ? 1.4 : 1)); const c = cols[(L.k + L.side) % 3]; L.el.setAttribute('transform', `translate(${x} 18) rotate(${f1(a)})`); L.el.setAttribute('stroke', c); L.el.setAttribute('opacity', ((band === 'wild' ? 0.36 : 0.28) + 0.2 * pulse).toFixed(2)); });
+    strobeT = Math.max(0, strobeT - dt * 3); strobe.setAttribute('opacity', calm ? '0' : (strobeT * 0.16 + (band === 'wild' && playing ? pulse * 0.02 : 0)).toFixed(3));
     // the crowd (the player's other squishies): their sheets played (each at its own speed and offset; the arms-up frames
     // at WILD), a jump on the beat that lands on the same spot (higher the wilder; the shadow shrinks in the air), squash
     // on landing, stretch in the air, a sway
@@ -8106,7 +8105,7 @@ window.DropMusic = (() => {
       const p2 = ((beat + i * 0.08) % 1 + 1) % 1, b2 = Math.sin(Math.PI * p2), dy = -big * b2 - 26 * Math.sin(Math.PI * clamp(1 - c.pop, 0, 1)) * (c.pop > 0 ? 1 : 0), side = band === 'hype' || band === 'wild' ? Math.sin(beat * Math.PI / 2 + i) * 6 : 0;
       const sq = 1 + (band === 'wild' ? 0.05 : 0.025) * (1 - b2) - 0.03 * c.trip, tilt = c.trip ? Math.sin(T * 30) * 3 * c.trip : 0;
       drawC(c, side + tilt, dy, sq);
-      if (c.ring) { const ringPulse = 1 + 0.12 * pulse * lvl + 0.35 * c.pop; c.ring.setAttribute('transform', `translate(${f1(c.x + side * 0.5)} ${f1(c.y + 2)})`); c.rg.setAttribute('transform', `scale(${ringPulse.toFixed(3)})`); c.ring.setAttribute('opacity', (0.45 + 0.55 * lvl).toFixed(2)); }
+      if (c.ring) { const ringPulse = 1 + 0.12 * pulse * lvl + 0.35 * c.pop; c.ring.setAttribute('transform', `translate(${f1(c.x + side * 0.5)} ${f1(c.y + 2)})`); c.rg.setAttribute('transform', `scale(${ringPulse.toFixed(3)})`); c.ring.setAttribute('opacity', (0.38 + 0.32 * lvl).toFixed(2)); }
     });
     // the booth: faders, crossfader, the record spinning, the knob, the pads, the meter, the rings
     if (BT.fL) {
@@ -8134,7 +8133,7 @@ window.DropMusic = (() => {
     for (const c of DANCERS) {
       if (band === 'low') continue;
       const side = b % 2 ? 1 : -1, x = c.x + side * c.s * 0.16, y = c.y + 3;
-      c.fp.innerHTML = `<ellipse cx="${f1(x - c.x)}" cy="${f1(y - c.y)}" rx="${f1(c.s * 0.07)}" ry="${f1(c.s * 0.03)}" fill="${PCOL[c.slot]}" opacity=".9"/>`;
+      c.fp.innerHTML = `<ellipse cx="${f1(x - c.x)}" cy="${f1(y - c.y)}" rx="${f1(c.s * 0.07)}" ry="${f1(c.s * 0.03)}" fill="${PCOL[c.slot]}" opacity=".55"/>`;
     }
     if (band === 'wild' && b % 8 === 0 && DANCERS.length && mode === 'play') { const c = DANCERS[(b / 8) % DANCERS.length | 0]; if (c && c.st === 'dance') { c.st = ''; playMove(c, 'spin'); c.st = 'spin'; c.until = performance.now() + 1300; } }
     if (band === 'wild' && b % 2 === 0) for (let i = 0; i < 4; i++) confetto();

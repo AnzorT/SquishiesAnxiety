@@ -175,10 +175,11 @@ ones' own; `hop` on the drop, `spin` when wild). The speaker stacks stand in the
 floor (30 / 330 degrees, 3/4 views, mirrored), ~1.4x a front dancer, each tier's Club Audio piece drawn on its own
 (the user, 2026-12-02). The crowd is owned minus dancing, at most 20, picked at random when there are more, with no live
 rigs: each is drawn once from its own rig as a sheet of 12 frames (8 of its dance, 4 of its arms-up `happy`) played
-out of sync; standing in level rows on the floor behind the V (the front row filled first, a row hiding the legs of the
-one behind), anchored at its picture's feet with a contact shadow, a beat jump that lands on the same spot, squash and
-stretch, a sway; its own colours, darker each row back, the stage lights washing over it (the user: "hovering ... simple
-PNG pictures"). The sketch carries 40 of the
+out of sync; standing at the very back of the floor against the back wall, an empty stretch of floor between it and
+the V (rows along the floor's far edge, the back one filled first, a row hiding the legs of the one behind), anchored at its picture's feet with a contact shadow, a beat jump that lands on the same spot, squash and
+stretch, a sway; its own colours, a step darker than the squad and darker toward the wall, the stage lights washing
+over it (the user: "hovering ... simple PNG pictures", then "as far, far away from the characters as possible"). The
+club's lights are an accent, dimmer on every screen (the user: "make the lights dimmer in each screen"). The sketch carries 40 of the
 roster: the build serves the Pet Shop rigs' drawings from `Resources/Rig/files.bytes`, and "Squishies you own" on the
 first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the port:
 - **The flow and the rewards** as the bedroom's: a DANCE ROOM GAMES button where the room's game buttons sit (unlocked by
@@ -214,7 +215,8 @@ first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the po
   as `HouseShopView` draws its cards one a frame, each showing its first cell until its own are in. Each member is then
   a quad: its cell switched (back and forth through the dance cells at its own speed, the `happy` cells at WILD), its
   `Transform` the beat's jump, squash and sway about its feet (the lowest painted row of its rest cell, measured when
-  drawn). Rows level on the screen behind the V, filled front first, as the sketch's `setCrowd`. A contact shadow per
+  drawn). Rows along the floor's far edge against the back wall, filled back first, at least 70 px behind the V's back
+  dancers, as the sketch's `setCrowd`; row darkening x0.66 / 0.73 / 0.8 from the wall forward. A contact shadow per
   member as a small quad of one shared soft-ellipse texture (scaled and faded in the air). Its colours as drawn, the row's
   darkening as the quad's vertex colour, the stage lights' pools and beams drawn once over the crowd as faded additive
   pieces; no filters, no outlines. All 20 quads and shadows from one atlas: a draw call or two.
