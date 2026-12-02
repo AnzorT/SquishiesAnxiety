@@ -37,7 +37,8 @@
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   let FUN = Object.assign({}, FUN0, load('dropbeat.fun', {}));
   const meterCol = m => (m < 30 ? '#e0533d' : m < 60 ? '#f0a020' : '#4cae5c');
-  // each dancer's tag and floor ring (P1-P6, as the mock-up)
+  // each dancer's floor ring and footprints (the colour of its pick badge on the WHO'S DANCING card; the user took the
+  // mock-up's P1-P6 tags over their heads away, 2026-12-02)
   const PCOL = ['#ff5f7e', '#3fe0ff', '#ffa53d', '#5dff8a', '#d8ff4a', '#b06bff'];
   let SAVE = Object.assign({ stars: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], blitz: 0, squad: null, diff: 1, track: 0, coins: 0 }, load('dropbeat.v1', {}));
   const save = () => store('dropbeat.v1', SAVE);
@@ -87,7 +88,6 @@
   const crowdL = $('div', 'layer', CAM); crowdL.style.cssText = 'z-index:3;position:absolute;left:0;top:0';   // the crowd
   const ringL = svgEl(4);                        // the dancers' rings and footprints
   const crl = $('div', 'layer', CAM); crl.style.cssText = 'z-index:5;position:absolute;left:0;top:0';   // the squad
-  const tagL = svgEl(6);                         // P1-P6
   const laserL = svgEl(7, CAM, 'screen');        // lasers, the strobe
   const fxL = svgEl(8);                          // sparks, confetti, words
   const g = (p, html, attrs) => { const e = document.createElementNS(NS, 'g'); if (html) e.innerHTML = html; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); p.appendChild(e); return e; };
@@ -252,7 +252,7 @@
   // the dancers on the floor: a V (the user, 2026-12-02: "ordered in a triangle shape ... the 2 legs of the triangle, not
   // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
   // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
-  // and smaller (the floor's perspective). P1 is the front one (or the front left), then left, right, left, right.
+  // and smaller (the floor's perspective). The first picked is the front one (or the front left), then left, right...
   const VP = { x: 585, y: 424, dx: 160, dy: 50, s: 172 };
   const persp = y => clamp(0.3 + 0.7 * (y - 137) / (VP.y - 137), 0.25, 1.05);   // the size at a floor y (1 at the point)
   function vSlots(n) {
@@ -271,11 +271,10 @@
     DANCERS = keys.map((k, i) => { const c = creature(k); c.x = sl[i].x; c.y = sl[i].y; c.s = sl[i].s; c.slot = i; c.el.style.visibility = ''; c.st = ''; return c; });
     // (the back ones behind the front ones)
     DANCERS.slice().sort((a, b) => a.y - b.y).forEach(c => crl.appendChild(c.el));
-    // the tags and rings
-    tagL.innerHTML = DANCERS.map((c, i) => `<g data-i="${i}"><path d="M-23 -15H23Q29 -15 29 -9V7Q29 13 23 13H7L0 21L-7 13H-23Q-29 13 -29 7V-9Q-29 -15 -23 -15Z" fill="#160a2e" fill-opacity=".86" stroke="${PCOL[i]}" stroke-width="2.6"/><text y="6" text-anchor="middle" font-family="Fr" font-size="18" fill="${PCOL[i]}">P${i + 1}</text></g>`).join('');
+    // the rings
     ringL.innerHTML = `<defs>${PCOL.map((c, i) => `<radialGradient id="dbRg${i}"><stop offset=".55" stop-color="${c}" stop-opacity="0"/><stop offset=".9" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>` +
       DANCERS.map((c, i) => `<g data-i="${i}"><ellipse rx="${f1(c.s * 0.46)}" ry="${f1(c.s * 0.13)}" fill="url(#dbRg${i})"/><ellipse class="rg" rx="${f1(c.s * 0.38)}" ry="${f1(c.s * 0.1)}" fill="none" stroke="${PCOL[i]}" stroke-width="3"/><g class="fp"></g></g>`).join('');
-    DANCERS.forEach((c, i) => { c.tag = tagL.children[i]; c.ring = ringL.children[i + 1]; c.rg = c.ring.querySelector('.rg'); c.fp = c.ring.querySelector('.fp'); });
+    DANCERS.forEach((c, i) => { c.ring = ringL.children[i + 1]; c.rg = c.ring.querySelector('.rg'); c.fp = c.ring.querySelector('.fp'); });
     setCrowd();
   }
 
@@ -727,7 +726,6 @@
       const p2 = ((beat + i * 0.08) % 1 + 1) % 1, b2 = Math.sin(Math.PI * p2), dy = -big * b2 - 26 * Math.sin(Math.PI * clamp(1 - c.pop, 0, 1)) * (c.pop > 0 ? 1 : 0), side = band === 'hype' || band === 'wild' ? Math.sin(beat * Math.PI / 2 + i) * 6 : 0;
       const sq = 1 + (band === 'wild' ? 0.05 : 0.025) * (1 - b2) - 0.03 * c.trip, tilt = c.trip ? Math.sin(T * 30) * 3 * c.trip : 0;
       drawC(c, side + tilt, dy, sq);
-      if (c.tag) c.tag.setAttribute('transform', `translate(${f1(c.x + side)} ${f1(c.y - 0.93 * c.s + dy - 12)})`);
       if (c.ring) { const ringPulse = 1 + 0.12 * pulse * lvl + 0.35 * c.pop; c.ring.setAttribute('transform', `translate(${f1(c.x + side * 0.5)} ${f1(c.y + 2)})`); c.rg.setAttribute('transform', `scale(${ringPulse.toFixed(3)})`); c.ring.setAttribute('opacity', (0.45 + 0.55 * lvl).toFixed(2)); }
     });
     // the booth: faders, crossfader, the record spinning, the knob, the pads, the meter, the rings

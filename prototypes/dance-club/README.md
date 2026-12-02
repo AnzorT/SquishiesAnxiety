@@ -10,7 +10,7 @@ labels below. The table is a fifth of the screen (104 of 540 px), the room the r
 40 px or more each way on a phone held sideways (852 x 393). Above it, up to six of the squad dance on the floor in a V (the user: "a triangle
 shape ... the 2 legs of the triangle"): the point at the front by the table, the sides going back-left and back-right,
 smaller and higher the further back; an odd count has one at the point, an even count two side by side there; each
-tagged P1-P6 (P1 at the front) with a glowing ring and footprints. Behind them the crowd: the player's other squishies
+with a glowing ring and footprints in its colour (its pick badge's on the first card; no tags over their heads). Behind them the crowd: the player's other squishies
 (owned and not dancing, at most 20, picked at random when there are more), lit by the club; lasers and stage lights over
 the room. Pick a track, press PLAY, and keep the crowd's energy up: prompts land on the beat on the
 booth's controls, a ring closing on each (tap the pad; slide the fader the way the arrow points; swipe the crossfader;

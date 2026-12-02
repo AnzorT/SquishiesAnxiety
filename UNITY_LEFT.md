@@ -147,7 +147,7 @@ with the gear standing on it as boxes in one row: ◀ PLAY ▶ with the soundtra
 the ARP fader, four pads, the MELODY fader, the crossfader; a turntable; the BASS knob with the ENERGY meter's screen
 behind it; its lip and a thin front panel below; every control 40 px or more each way on an 852 x 393 phone), up to six of the squad dancing
 on the floor above it in a V (the point at the front by the table, the sides going back-left and back-right, smaller the
-further back; tagged P1-P6, a ring and footprints under each), the crowd behind them (the player's other squishies),
+further back; a ring and footprints under each in the colour of its pick badge, no tags over their heads), the crowd behind them (the player's other squishies),
 lasers and stage lights. The table, the V and the crowd are the user's second round (2026-12-02: "the disco table needs
 to look like a real table", "ordered in a triangle shape ... the 2 legs of the triangle", the crowd made of the player's
 other squishies), then the room made bigger (the user: "make it bigger, and if you need, minimize the DJ booth but make
@@ -194,7 +194,7 @@ first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the po
   `Opacity`, the two screens' contents). Hit areas are the plan's boxes at their middle depth, bigger than drawn: at
   least 56 stage px each way (40 dp on the A15 held sideways); keep that when laying it out in Unity's units.
 - **The V**: the slots from the count (`vSlots`: odd, one at the point; even, two side by side there; each step 160 px
-  across and 50 back from the point at y 424, sized by the floor's perspective), the back ones drawn first; P1 at the point.
+  across and 50 back from the point at y 424, sized by the floor's perspective), the back ones drawn first; the first picked at the point.
 - **The crowd**: the owned list minus the dancers, shuffled, the first 20 (no repeats). No live rigs: each member's still
   drawn once when the screen opens (the creature at rest and its `happy` pose at ~380 ms, rendered by the rig's own
   drawing into a small texture, ~128 px, the size it's shown, ASTC or kept as one atlas of up to 40 cells), then each a
