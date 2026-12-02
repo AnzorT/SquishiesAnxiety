@@ -29,6 +29,9 @@ static partial class Program
         for (int i = 0; i < 20; i++) RigHost.Frame(40);
         HouseDraw.Eval = RigHost.HouseEval;
         ReferenceRaster.LoadImage = href => LoadPng(href);
+        // the dance room's light-up floors at their first moment, as HouseRoomView shows them (their tiles' pictures are
+        // the moments': without them the floor is only its colour)
+        HouseFlat.LoadDisco(File.ReadAllText(Path.Combine(Res, "disco.json")));
         var d = Data(); var tpl = Template();
         var fx = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Repo, "tools/unity/house/fixtures", spec.Str("fixture") + ".json")));
         string rk = spec.Str("room");
