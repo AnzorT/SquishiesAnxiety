@@ -85,6 +85,36 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
 - [ ] **Open:** the user's real "hungry" animation, if it's in the newer design zip; the nights as a map like the other
   games (here a card of ten); the rewards' numbers.
 
+### Shh! Sleepover's difficulties (2026-12-02, branch `develop`)
+
+The user's request (2026-12-02): regular mode in easy, medium and hard; each a little more boost to the squad's sleep
+meter than the one before; coins only on medium and hard. Not run in Unity or on the A15 yet (as the rest of the
+bedroom's games, above).
+
+- **The nights' card** (`SleepFlowView` LevelsPieces): EASY / MEDIUM / HARD tabs over the ten nights (green, gold, red);
+  each difficulty has its own stars (a star opens its next night); under the grid, what the picked one does and pays
+  (from `SleepRewards`, so it follows the numbers). The night's card, the HUD and the result show the difficulty's pill.
+  The record (`sleepover.v1`): `s` medium's stars (yesterday's record reads as medium's), `s0` easy's, `s2` hard's, `d`
+  the difficulty picked (new players: medium).
+- **How each plays** (`SleepLevels.At(night, SleepDiff)`, factors in `SleepLevels.Diffs` on each night's own numbers):
+  medium is the night as the prototype plays it (parity unchanged); easy gives more warning (Mama's steps x1.2, her stop
+  at the door x1.35, the handle x1.35), a little more quiet between visits, half the come-backs and slippers, a longer
+  alarm fuse, and 15 % more fun a second (without it easy's longer visits made its stars harder than medium's); hard
+  gives less (steps x0.93, stop x0.88, handle x0.9, quiet x0.95), 25 % more come-backs and slippers, a shorter fuse.
+  `dotnet run -c Release --project tools/unity/sleep-test -- diff` (200 games a night): a careful player (READER) is
+  never out of hearts on easy (night 10: 2 %), on medium 53 %, on hard 82 %; the quick one (EXPERT) 0 / 40 / 73 %; a
+  tired squad of five fails night 6 0 / 38 / 77 % of the time.
+- **Rewards** (`SleepRewards`): sleep by stars 0-3 on easy +10 / +30 / +55 / +75, medium x1.15 (+12 / +35 / +63 / +86),
+  hard x1.3 (+13 / +39 / +72 / +98); before the difficulties a night gave +10 / +35 / +60 / +100. Coins by stars:
+  easy none, medium 0 / 10 / 15 / 20, hard 0 / 15 / 23 / 30 (the other games' star factors 0 / 1 / 1.5 / 2), into the
+  wallet as Blitz's (`HouseScreen.Earn`). Blitz is unchanged (no difficulty; about 80-90 coins a run for a good
+  player) and stays the coin mode.
+- **Checked off Unity:** `sleep-test parity` (C# and engine.js the same), `sleep-test diff`, `bedroom-test shots`
+  (`5b-nights-easy`, `5c-nights-hard`, `6b-night-card-hard`, `10b-result-hard`, `10c-result-easy`).
+- [ ] **In the Editor and on the A15:** the tabs (tap each, the stars and the line change), a night on each, the coins
+  in the wallet after a medium / hard night and none after an easy one. The tabs are drawn into the nights' card once
+  per change (no per-frame drawing): no new cost expected, to be measured with the rest of the bedroom's games.
+
 ## The bathroom's game, Bubble Scrub: a web sketch only (2026-12-01, `prototypes/bubble-scrub`)
 
 Picked by the user from three ideas (mock-ups: `tools/unity/bedroom-test -- bathmock`). The point is each squishy's

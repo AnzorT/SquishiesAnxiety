@@ -38,6 +38,8 @@ namespace SquishSquad.Games.Sleep
         public SleepGame G { get; private set; }
         public int Level { get; private set; }   // 0..9, 10: Blitz
         public bool Blitz => Level >= SleepLevels.All.Length;
+        /// <summary>The regular night's difficulty (SleepLevels.At; Blitz has none of its own).</summary>
+        public SleepDiff Diff { get; private set; } = SleepDiff.Medium;
         /// <summary>Whether the player's finger (or the space key) is down on the room.</summary>
         public bool Hold;
         public bool Done { get; private set; }
@@ -147,11 +149,12 @@ namespace SquishSquad.Games.Sleep
         static readonly Dictionary<string, double> MamaMad = new Dictionary<string, double> { ["lx"] = -1, ["ly"] = 0.35, ["frown"] = 0.8, ["smile"] = -0.7 };
         static readonly Dictionary<string, double> None = new Dictionary<string, double>();
 
-        /// <summary>Starts a level (0..9) or Blitz (10) with the picked squad and their energies (the house's 'e').</summary>
-        public void Begin(int level, IList<string> squad, IReadOnlyDictionary<string, double> energy, double seed)
+        /// <summary>Starts a level (0..9, at a difficulty) or Blitz (10) with the picked squad and their energies (the
+        /// house's 'e').</summary>
+        public void Begin(int level, IList<string> squad, IReadOnlyDictionary<string, double> energy, double seed, SleepDiff diff = SleepDiff.Medium)
         {
-            Level = level;
-            var L = Blitz ? SleepLevels.Blitz : SleepLevels.All[level];
+            Level = level; Diff = diff;
+            var L = Blitz ? SleepLevels.Blitz : SleepLevels.At(level, diff);
             G = new SleepGame(L, seed, squad != null && squad.Count > 0 ? squad : null, energy);
             Done = false; _t0 = -1; _over = -1; _caughtBy = default; _bigUntil = 0;
             _sq.Clear();

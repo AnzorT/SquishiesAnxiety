@@ -26,7 +26,7 @@ namespace SquishSquad.Games.Sleep
         public static readonly double[] QB = { 393, 519, 601, 682, 762, 887 };
         // the pillows' colours (view.js PC)
         public static readonly string[][] PC = { new[] { "#fffaf2", "#e9def5" }, new[] { "#ffe6f1", "#f6c9de" }, new[] { "#fff3c9", "#f2dd9a" }, new[] { "#e4f4ff", "#b9dcf5" }, new[] { "#e8f7dc", "#c5e3ae" } };
-        public static readonly Dictionary<string, string> TierColor = new Dictionary<string, string> { ["EASY"] = "#4cae5c", ["MEDIUM"] = "#e59a1f", ["HARD"] = "#f0702c", ["EXPERT"] = "#d8402f", ["ENDLESS"] = "#8f63ea" };
+        public static readonly Dictionary<string, string> TierColor = new Dictionary<string, string> { ["EASY"] = "#4cae5c", ["MEDIUM"] = "#e59a1f", ["HARD"] = "#e0533d", ["EXPERT"] = "#d8402f", ["ENDLESS"] = "#8f63ea" };
 
         public static string F(double v) => UiSvg.F(v);
         static string Svg(double w, double h, string body, string defs = "") =>
@@ -245,6 +245,8 @@ namespace SquishSquad.Games.Sleep
                 case "cream": g = new[] { "#fffdf7", "#f3e3c8" }; edge = BR2; text = BR2; break;
                 case "pink": g = new[] { "#ff9ec4", "#ef5f95" }; edge = "#8f2454"; text = "#fff"; break;
                 case "purple": g = new[] { "#c9a2ff", "#8f63ea" }; edge = "#4b2a9c"; text = "#fff"; break;
+                case "green": g = new[] { "#a6e58a", "#4cae5c" }; edge = "#2b6e33"; text = "#fff"; break;
+                case "red": g = new[] { "#ffa08f", "#e0533d" }; edge = "#8a2417"; text = "#fff"; break;
                 case "off": g = new[] { "#e9e1d6", "#c9bcab" }; edge = "#8c7b68"; text = "#fff"; break;
                 default: g = new[] { "#ffe36e", "#ffb01f", "#ff9f1a" }; edge = "#a5540c"; text = "#fff"; break;
             }

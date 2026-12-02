@@ -104,9 +104,46 @@ namespace SquishSquad.Games.Sleep
         static double[] Copy(double[] a) => a == null ? null : (double[])a.Clone();
     }
 
+    /// <summary>Regular mode's difficulty (2026-12-02, the user: easy, medium and hard; the harder, the more sleep a night
+    /// gives back, and coins only on medium and hard: SleepRewards). Medium is the ten nights as the prototype plays them.</summary>
+    public enum SleepDiff { Easy = 0, Medium = 1, Hard = 2 }
+
+    /// <summary>What a difficulty does to a night: Mama's warnings longer or shorter (her steps, how long she stands at the
+    /// door, the handle), the quiet between visits, how often she comes back or wears slippers, the alarm clock's fuse,
+    /// and the fun a second (easy's longer visits leave less time to fight: without more fun its stars came harder than
+    /// medium's). Factors on the night's own numbers (1: as it is).</summary>
+    public sealed class SleepDiffSpec
+    {
+        public string Name;
+        public double Walk = 1, Stop = 1, Handle = 1, Gap = 1, Back = 1, Soft = 1, Fuse = 1, Fun = 1;
+    }
+
     /// <summary>The ten levels and Blitz (engine.js LEVELS, BLITZ).</summary>
     public static class SleepLevels
     {
+        /// <summary>The difficulties, by SleepDiff (a first tuning, checked with tools/unity/sleep-test `diff`).</summary>
+        public static readonly SleepDiffSpec[] Diffs =
+        {
+            new SleepDiffSpec { Name = "EASY", Walk = 1.2, Stop = 1.35, Handle = 1.35, Gap = 1.1, Back = 0.5, Soft = 0.5, Fuse = 1.3, Fun = 1.15 },
+            new SleepDiffSpec { Name = "MEDIUM" },
+            new SleepDiffSpec { Name = "HARD", Walk = 0.93, Stop = 0.88, Handle = 0.9, Gap = 0.95, Back = 1.25, Soft = 1.25, Fuse = 0.9 },
+        };
+
+        /// <summary>Night `i` (0..9) at a difficulty: a copy, its Tier the difficulty's name (what the cards and the HUD
+        /// show), its timings changed by the difficulty (Medium: the night as it is).</summary>
+        public static SleepLevel At(int i, SleepDiff d)
+        {
+            var L = All[i].Clone(); var k = Diffs[(int)d];
+            L.Tier = k.Name;
+            if (d == SleepDiff.Medium) return L;
+            L.Walk *= k.Walk; L.Handle *= k.Handle;
+            L.Stop[0] *= k.Stop; L.Stop[1] *= k.Stop;
+            L.Gap[0] *= k.Gap; L.Gap[1] *= k.Gap;
+            L.Back = Math.Min(0.6, L.Back * k.Back); L.Soft = Math.Min(0.85, L.Soft * k.Soft);
+            L.Fuse *= k.Fuse; L.Base *= k.Fun;
+            return L;
+        }
+
         static readonly string[] A3 = { "mittens", "nibbles", "biscuit" }, A4 = { "duchess", "mittens", "nibbles", "biscuit" }, A5 = { "duchess", "bao", "mittens", "nibbles", "biscuit" };
         static double[] R(double a, double b) => new[] { a, b };
         static SleepLevel L(string name, string tier, string[] squad, double clock, double bas, double cap, double[] gap, string[] evK, double[] evW, double[] steps, double walk, double[] stop, double handle, double[] look, string tip,

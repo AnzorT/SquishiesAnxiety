@@ -10,8 +10,10 @@
 //      REGULAR MODE (the ten levels: each one played puts the squad to bed, their energy back by the stars, the user:
 //      "you make sure that they get their sleep") and BLITZ MODE (endless, it pays coins: the user: "in blitz mode is
 //      where you get the coins"), HOW TO PLAY;
-//   4. the levels (a card of ten nights, each opening when the one before got a star), the night's card (its name, its
-//      tip, PLAY), the game (SleepPlay), its result (stars and the energy back, or the score and the coins).
+//   4. the levels (a card of ten nights, each opening when the one before got a star), with EASY / MEDIUM / HARD on top
+//      (2026-12-02, the user: regular mode in three difficulties, each a little more sleep than the one before, coins only
+//      on medium and hard; each difficulty its own stars: SleepLevels.At, SleepRewards), the night's card (its name, its
+//      tip, PLAY), the game (SleepPlay), its result (stars, the energy back and the coins, or the score and the coins).
 // Pure C# (IScreenView; SleepScreen shows it in Unity, tools/unity/bedroom-test draws it off Unity). Sizes in dp.
 using System;
 using System.Collections.Generic;
@@ -43,7 +45,7 @@ namespace SquishSquad.Games.Sleep
         public Func<string, string> StillOf = k => "Characters/still/" + k + ".png";
         /// <summary>The squad slept (a regular level): their keys and how much energy each gets back.</summary>
         public Action<IList<string>, double> Rested;
-        /// <summary>Coins won (a Blitz run).</summary>
+        /// <summary>Coins won (a Blitz run, a medium or hard night).</summary>
         public Action<int> Coins;
         /// <summary>The record as kept on the device (Record.Parse's), and keeping it.</summary>
         public Func<string> LoadRecord = () => null;
@@ -70,11 +72,19 @@ namespace SquishSquad.Games.Sleep
         public void Open(Page p) { _rec ??= Record.Parse(LoadRecord?.Invoke()); Go(p); }
 
         // ---- the record (the device's: sleepover.v1) -------------------------------------------------------------------
+        // s: medium's stars (the record from before the difficulties: its nights are medium's), s0 easy's, s2 hard's;
+        // d: the difficulty last picked; b: Blitz's best; p: the last squad
         public sealed class Record
         {
-            public readonly int[] Stars = new int[10];
+            /// <summary>The ten nights' stars by difficulty (SleepDiff).</summary>
+            public readonly int[][] StarsBy = { new int[10], new int[10], new int[10] };
+            /// <summary>The difficulty picked (a new player: medium).</summary>
+            public SleepDiff D = SleepDiff.Medium;
+            /// <summary>The picked difficulty's stars.</summary>
+            public int[] Stars => StarsBy[(int)D];
             public int Best;
             public List<string> Pick = new List<string>();
+            static readonly string[] StarKeys = { "s0", "s", "s2" };
             public static Record Parse(string s)
             {
                 var r = new Record();
@@ -83,13 +93,16 @@ namespace SquishSquad.Games.Sleep
                 {
                     int i = part.IndexOf('='); if (i < 0) continue;
                     string k = part.Substring(0, i), v = part.Substring(i + 1);
-                    if (k == "s") { var a = v.Split(','); for (int j = 0; j < a.Length && j < 10; j++) int.TryParse(a[j], NumberStyles.Integer, CultureInfo.InvariantCulture, out r.Stars[j]); }
+                    int d = Array.IndexOf(StarKeys, k);
+                    if (d >= 0) { var a = v.Split(','); for (int j = 0; j < a.Length && j < 10; j++) int.TryParse(a[j], NumberStyles.Integer, CultureInfo.InvariantCulture, out r.StarsBy[d][j]); }
+                    else if (k == "d" && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var dv) && dv >= 0 && dv <= 2) r.D = (SleepDiff)dv;
                     else if (k == "b") int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out r.Best);
                     else if (k == "p" && v.Length > 0) r.Pick = new List<string>(v.Split(','));
                 }
                 return r;
             }
-            public override string ToString() => "s=" + string.Join(",", Stars) + ";b=" + Best.ToString(CultureInfo.InvariantCulture) + ";p=" + string.Join(",", Pick);
+            public override string ToString() => "s=" + string.Join(",", StarsBy[1]) + ";s0=" + string.Join(",", StarsBy[0]) + ";s2=" + string.Join(",", StarsBy[2]) +
+                ";d=" + ((int)D).ToString(CultureInfo.InvariantCulture) + ";b=" + Best.ToString(CultureInfo.InvariantCulture) + ";p=" + string.Join(",", Pick);
             public int Done { get { int n = 0; foreach (var x in Stars) if (x > 0) n++; return n; } }
             /// <summary>The level to play next: the first without a star (the last when all have).</summary>
             public int Next { get { for (int i = 0; i < 10; i++) if (Stars[i] == 0) return i; return 9; } }
@@ -421,11 +434,25 @@ namespace SquishSquad.Games.Sleep
         SleepPlay _play; int _level;
         float CardWd => Math.Min(_w - 32, 470); float CardHd => Math.Min(_h - 24, 330);
         float CardXd => (_w - CardWd) / 2; float CardYd => (_h - CardHd) / 2;
-        // the levels' grid (5 x 2) inside the levels card
+        // the levels' grid (5 x 2) inside the levels card, under the difficulty tabs
         (float x, float y, float w, float h) LvBtn(int i)
         {
             float gw = CardWd - 48, bw = (gw - 4 * 10) / 5, bh = 56;
-            return (CardXd + 24 + (i % 5) * (bw + 10), CardYd + 70 + (i / 5) * (bh + 14), bw, bh);
+            return (CardXd + 24 + (i % 5) * (bw + 10), CardYd + 100 + (i / 5) * (bh + 14), bw, bh);
+        }
+        // EASY / MEDIUM / HARD across the card's top
+        (float x, float y, float w, float h) TabBtn(int i)
+        {
+            float tw = (CardWd - 48 - 2 * 10) / 3;
+            return (CardXd + 24 + i * (tw + 10), CardYd + 50, tw, 36);
+        }
+        static readonly string[] DiffLabel = { "EASY", "MEDIUM", "HARD" }, DiffKind = { "green", "gold", "red" };
+        // what the picked difficulty does and pays (from SleepRewards, so it follows the numbers)
+        static string DiffLine(SleepDiff d)
+        {
+            int sleep = (int)SleepRewards.EnergyGain(3, d), coins = SleepRewards.NightCoins(3, d);
+            string pays = coins > 0 ? "Up to +" + sleep + " sleep for each squishy and " + coins + " coins a night." : "Up to +" + sleep + " sleep for each squishy. No coins on Easy.";
+            return (d == SleepDiff.Easy ? "More warning before the door opens. " : d == SleepDiff.Hard ? "Less warning, and Mama Paws comes back more. " : "") + pays + " A star opens the next night.";
         }
 
         void LevelsPieces()
@@ -438,7 +465,12 @@ namespace SquishSquad.Games.Sleep
                 _lvFor = _recN;
                 var s = new UiSvg(CardWd, CardHd);
                 SleepArt.Card(s, 0, 0, CardWd, CardHd - 10);
-                SleepArt.Heading(s, "PICK A NIGHT", CardWd / 2, 16, 26);
+                SleepArt.Heading(s, "PICK A NIGHT", CardWd / 2, 12, 24);
+                for (int i = 0; i < 3; i++)
+                {
+                    var (x, y, w, h) = TabBtn(i); x -= CardXd; y -= CardYd;
+                    SleepArt.Button(s, DiffLabel[i], x, y, w, h, i == (int)Rec.D ? DiffKind[i] : "cream");
+                }
                 for (int i = 0; i < 10; i++)
                 {
                     var (x, y, w, h) = LvBtn(i); x -= CardXd; y -= CardYd;
@@ -458,7 +490,7 @@ namespace SquishSquad.Games.Sleep
                     else s.Raw($"<g transform=\"translate({UiSvg.F(x + w / 2 - 10)} {UiSvg.F(y + h / 2 - 12)})\"><rect x=\"3\" y=\"9\" width=\"14\" height=\"11\" rx=\"2.5\" fill=\"#fff\"/><path d=\"M6 9V6.5a4 4 0 0 1 8 0V9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\"/></g>");
                 }
                 var ns = new TextStyle { Font = SleepArt.Body, Size = 12, Color = "#9a6a44" };
-                SleepArt.Wrap(s, "Each night you play puts your squad to bed: the more stars, the more rested they wake up. A star opens the next night.", 28, 214, CardWd - 56, ns, 0.5f);
+                SleepArt.Wrap(s, DiffLine(Rec.D), 28, 242, CardWd - 56, ns, 0.5f);
                 _lvCard.Svg = s.Markup; _lvCard.W = CardWd; _lvCard.H = CardHd;
             }
             _lvCard.Transform = Affine.Translate(CardXd, CardYd); _list.Add(_lvCard);
@@ -470,7 +502,7 @@ namespace SquishSquad.Games.Sleep
             _level = level; _cardFor = null;
             _play = NewPlay();
             var en = new Dictionary<string, double>(); foreach (var k in _pick) en[k] = Energy(k);
-            _play.Begin(level, _pick, en, _r.Next());
+            _play.Begin(level, _pick, en, _r.Next(), Rec.D);
             _play.Paused = true; _play.ShowHud = false;
             Go(Page.Intro);
         }
@@ -491,7 +523,7 @@ namespace SquishSquad.Games.Sleep
         {
             foreach (var p in _play.Frame(_now())) _list.Add(p);
             _veil.Opacity = 0.35f; _list.Add(_veil);
-            var L = _level >= 10 ? SleepLevels.Blitz : SleepLevels.All[_level];
+            var L = _play.G.L;   // (the night at its difficulty: its tier pill is the difficulty's)
             if (_card == null) _card = Pc("card", 14);
             if (_cardFor != CardIntro)
             {
@@ -534,10 +566,14 @@ namespace SquishSquad.Games.Sleep
             }
             else
             {
-                if (stars > Rec.Stars[_level]) Rec.Stars[_level] = stars;
-                _gain = (int)SleepRewards.EnergyGain(stars);
+                var stb = Rec.StarsBy[(int)_play.Diff];
+                if (stars > stb[_level]) stb[_level] = stars;
+                _gain = (int)SleepRewards.EnergyGain(stars, _play.Diff);
                 Rested?.Invoke(new List<string>(_pick), _gain);
+                _coins = SleepRewards.NightCoins(stars, _play.Diff);
+                if (_coins > 0) Coins?.Invoke(_coins);
                 for (int i = 0; i < stars; i++) { int j = i; Snd(() => SleepSounds.Star(j)); }
+                if (_coins > 0) Snd(SleepSounds.Coins);
             }
             Rec.Pick = new List<string>(_pick); Keep();
             _cardFor = null;
@@ -556,8 +592,10 @@ namespace SquishSquad.Games.Sleep
                 _cardFor = CardResult;
                 var s = new UiSvg(CardWd, CardHd);
                 SleepArt.Card(s, 0, 0, CardWd, CardHd - 10);
-                string lv = bz ? "BLITZ" : "NIGHT " + (_level + 1);
-                SleepArt.TagPill(s, lv, (CardWd - SleepArt.TagPillW(lv, 22)) / 2, 18, "#ff8a3d", 22);
+                string lv = bz ? "BLITZ" : "NIGHT " + (_level + 1), tier = G.L.Tier;
+                float pw = SleepArt.TagPillW(lv, 22) + (bz ? 0 : 8 + SleepArt.TagPillW(tier, 22));
+                SleepArt.TagPill(s, lv, (CardWd - pw) / 2, 18, "#ff8a3d", 22);
+                if (!bz) SleepArt.TagPill(s, tier, (CardWd - pw) / 2 + SleepArt.TagPillW(lv, 22) + 8, 18, SleepArt.TierColor.TryGetValue(tier, out var tc) ? tc : "#e0533d", 22);
                 string head = bz ? G.Score().ToString(CultureInfo.InvariantCulture) + " points" : G.Over == "hearts" ? "Grounded!" : stars > 0 ? new[] { "", "Good night!", "Great night!", "Best night ever!" }[stars] : "Too quiet…";
                 var (hd, hw, hh) = SleepArt.Word(head, 34, "#fff", SleepArt.BR2, SleepArt.Display, 0.3f);
                 s.Drawing(SleepArt.Inner(hd), (CardWd - hw) / 2, 46, hw, hh);
@@ -571,7 +609,7 @@ namespace SquishSquad.Games.Sleep
                 // what it did for the squad (regular: their sleep) or the purse (Blitz: coins)
                 var rs = new TextStyle { Font = SleepArt.Display, Size = 15, Color = bz ? "#c26a0a" : "#3c9a4c" };
                 string line = bz ? (_coins > 0 ? "+" + _coins + " coins!  You lasted " + (int)(G.T / 1000) + " s" : "You lasted " + (int)(G.T / 1000) + " s") + "  ·  Best " + Rec.Best
-                    : _gain > 0 ? "Your squad slept: +" + _gain + " energy each" : "";
+                    : _gain > 0 ? "Your squad slept: +" + _gain + " energy each" + (_coins > 0 ? "  ·  +" + _coins + " coins!" : "") : "";
                 if (line.Length > 0) { s.Text(line, 0, y, rs, CardWd, 0.5f); y += 24; }
                 // the stats
                 string[] lab = { "perfect", "close", "caught", "best" };
@@ -609,7 +647,7 @@ namespace SquishSquad.Games.Sleep
                     "Hold anywhere: pillow fight! The longer you hold, the bigger your multiplier.",
                     "Let go: everyone dives under the quilt. Be hidden when Mama Paws opens the door.",
                     "Listen for her footsteps. Hide too early and you lose your multiplier; too late and you're caught.",
-                    "Sleepy squishies are slower to hide. Regular nights give them their sleep; Blitz pays coins.",
+                    "Sleepy squishies are slower to hide. Nights give them their sleep: the harder, the more (coins too on Medium and Hard). Blitz pays coins.",
                 };
                 float y = 58;
                 var ts = new TextStyle { Font = SleepArt.Body, Size = 13, Color = SleepArt.INK };
@@ -670,6 +708,7 @@ namespace SquishSquad.Games.Sleep
                 case Page.Levels:
                     if (x < 60 && y < 56) { _press = "back"; break; }
                     for (int i = 0; i < 10; i++) if (In(LvBtn(i), x, y)) _press = "lv:" + i;
+                    for (int i = 0; i < 3; i++) if (In(TabBtn(i), x, y)) _press = "tab:" + i;
                     break;
                 case Page.Intro: for (int i = 0; i < 2; i++) if (In(CardBtn(i, 2), x, y)) _press = "btn:" + i; break;
                 case Page.Result: { int n = ResultButtons; for (int i = 0; i < n; i++) if (In(CardBtn(i, n), x, y)) _press = "btn:" + i; break; }
@@ -722,6 +761,7 @@ namespace SquishSquad.Games.Sleep
                     break;
                 case Page.Levels:
                     if (pr == "back" && x < 60 && y < 56) { Snd(SleepSounds.Tap); Go(Page.Hub); }
+                    else if (pr.StartsWith("tab:")) { int i = pr[4] - '0'; if (In(TabBtn(i), x, y) && i != (int)Rec.D) { Rec.D = (SleepDiff)i; Keep(); Snd(SleepSounds.Tap); Haptic?.Invoke("selection"); } }
                     else if (pr.StartsWith("lv:")) { int i = int.Parse(pr.Substring(3)); if (!In(LvBtn(i), x, y)) break; if (!Rec.Open(i)) { Toast("Get a star on night " + i + " first"); break; } Snd(SleepSounds.Tap); _cardFor = null; Intro(i); }
                     break;
                 case Page.Intro:
@@ -764,5 +804,6 @@ namespace SquishSquad.Games.Sleep
         public void TestIntro(int level) => Intro(level);
         public void TestPlay() { _play.Paused = false; _play.ShowHud = true; _cardFor = null; Go(Page.Play); }
         public void TestGo(Page p) => Go(p);
+        public void TestDiff(SleepDiff d) { Rec.D = d; Keep(); }
     }
 }
