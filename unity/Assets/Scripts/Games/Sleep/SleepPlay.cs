@@ -148,11 +148,14 @@ namespace SquishSquad.Games.Sleep
         const double FightS = 146, BedS = 136;
         static readonly Dictionary<string, double> ArmsUp = new Dictionary<string, double> { ["armL"] = 150, ["armR"] = 150, ["smile"] = 0.4 };
         static readonly Dictionary<string, double> Asleep = new Dictionary<string, double> { ["close"] = 1, ["pitch"] = -0.35, ["htilt"] = 6, ["smile"] = 0.2 };
-        static readonly Dictionary<string, double> Scared = new Dictionary<string, double> { ["armL"] = 60, ["armR"] = 60, ["lx"] = 1, ["wide"] = 1 };
+        // feet at the door, still fighting: frozen mid-swing, eyes on the door, worried lids, mouth turned down, teary
+        // (on top of the "surprised" move, whose own mouth opens 0.7: "open" takes most of it back to a small "eek")
+        static readonly Dictionary<string, double> Scared = new Dictionary<string, double> { ["armL"] = 60, ["armR"] = 60, ["lx"] = 1, ["wide"] = 1, ["sl"] = 1, ["open"] = -0.4, ["frown"] = 1, ["teary"] = 0.8, ["sq"] = -0.06 };
+        // letting go, diving for the quilt: the same fright, arms in, stretched tall
+        static readonly Dictionary<string, double> Diving = new Dictionary<string, double> { ["armL"] = 40, ["armR"] = 40, ["lx"] = 1, ["wide"] = 1, ["sl"] = 1, ["open"] = -0.4, ["frown"] = 1, ["teary"] = 0.8, ["sq"] = -0.08 };
         static readonly Dictionary<string, double> Caught = new Dictionary<string, double> { ["armL"] = 170, ["armR"] = 170, ["wide"] = 1, ["open"] = 0.6 };
         static readonly Dictionary<string, double> MamaLook = new Dictionary<string, double> { ["lx"] = -1, ["ly"] = 0.35 };
         static readonly Dictionary<string, double> MamaMad = new Dictionary<string, double> { ["lx"] = -1, ["ly"] = 0.35, ["frown"] = 0.8, ["smile"] = -0.7 };
-        static readonly Dictionary<string, double> None = new Dictionary<string, double>();
 
         /// <summary>Starts regular mode's night at a difficulty, or Blitz's run, with the picked squad and their energies
         /// (the house's 'e'). `night`: a night of its own instead (the tools: Blitz's twist pictures).</summary>
@@ -284,10 +287,10 @@ namespace SquishSquad.Games.Sleep
                 if (mode != s.Mode)
                 {
                     if (mode == "fight") { s.Rig.Play("happy"); s.Rig.SetExt(ArmsUp); }
-                    else if (mode == "scared") s.Rig.SetExt(Scared);
+                    else if (mode == "scared") { s.Rig.Play("surprised"); s.Rig.SetExt(Scared); }
                     else if (mode == "sleep") { s.Rig.Play("idle"); s.Rig.SetExt(Asleep); }
                     else if (mode == "caught") { s.Rig.Play("surprised"); s.Rig.SetExt(Caught); }
-                    else if (mode == "dive" && s.Mode != "sleep") s.Rig.SetExt(None);
+                    else if (mode == "dive" && s.Mode != "sleep") { if (s.Mode != "scared") s.Rig.Play("surprised"); s.Rig.SetExt(Diving); }   // (back up from sleep: still drowsy)
                     s.Mode = mode;
                 }
                 s.Hit = Math.Max(0, s.Hit - dt);
@@ -335,7 +338,7 @@ namespace SquishSquad.Games.Sleep
             bool allIn = true; foreach (var s in _sq) if (CoverOf(s) < 1) allIn = false;
             if (allIn && !opening && _relief <= 0 && _t >= _zAt && _sq.Count > 0) { _zAt = _t + 0.5 + _r.NextDouble() * 1.2; var s = _sq[_r.Next(_sq.Count)]; Pop("z", s.Bx + 14 + _r.NextDouble() * 20, s.By - 0.6 * BedS, 16 + _r.NextDouble() * 12, "#ffffff", 1.4, 60, "#3a2a6a"); }
             StepFeathers(dt, fight);
-            StepPops(dt);
+            StepPops(dt, !fight || scared);
             _bigLeft = Math.Max(0, _bigLeft - dt);
         }
 
@@ -369,7 +372,7 @@ namespace SquishSquad.Games.Sleep
         }
 
         // ---- words that pop ----------------------------------------------------------------------------------------------
-        sealed class PopW { public ScreenPiece P; public double X, Y, T, Dur, Rise, Rot; public bool Burst; public float W, H; }
+        sealed class PopW { public ScreenPiece P; public double X, Y, T, Dur, Rise, Rot; public bool Burst, Hit; public float W, H; }
         readonly List<PopW> _pops = new List<PopW>(12);
         readonly Dictionary<string, (string svg, float w, float h)> _words = new Dictionary<string, (string, float, float)>();
         int _popN;
@@ -392,12 +395,20 @@ namespace SquishSquad.Games.Sleep
             if (_pops.Count >= 10) _pops.RemoveAt(0);
             _burstSvg ??= SleepArt.Scaled(SleepArt.Burst, -60, -60, 120, 120, _k).svg;
             float bs = (float)(120 * _k);
-            _pops.Add(new PopW { P = new ScreenPiece { Id = "sl pop " + (_popN++ % 12), Svg = _burstSvg, W = bs, H = bs, Margin = 4 }, X = x, Y = y, Dur = 0.45, Rise = 8, Rot = (_r.NextDouble() - 0.5) * 0.5, Burst = true, W = bs, H = bs });
-            Pop(text, x, y + 4, 17, "#c7362a", 0.45, 8, "#fff3b0");
+            _pops.Add(new PopW { P = new ScreenPiece { Id = "sl pop " + (_popN++ % 12), Svg = _burstSvg, W = bs, H = bs, Margin = 4 }, X = x, Y = y, Dur = 0.45, Rise = 8, Rot = (_r.NextDouble() - 0.5) * 0.5, Burst = true, Hit = true, W = bs, H = bs });
+            if (string.IsNullOrEmpty(text)) return;
+            Pop(text, x, y + 4, 17, "#c7362a", 0.45, 8, "#fff3b0"); _pops[_pops.Count - 1].Hit = true;
         }
-        void StepPops(double dt)
+        /// <summary>`hush`: the fight has stopped (let go, or feet at the door): what's left of its hits fades out at once
+        /// (a "BONK!" lingering by a frightened face reads wrong).</summary>
+        void StepPops(double dt, bool hush)
         {
-            for (int i = _pops.Count - 1; i >= 0; i--) { var p = _pops[i]; p.T += dt; if (p.T > p.Dur) _pops.RemoveAt(i); }
+            for (int i = _pops.Count - 1; i >= 0; i--)
+            {
+                var p = _pops[i]; p.T += dt;
+                if (hush && p.Hit && p.T < 0.75 * p.Dur) p.T = 0.75 * p.Dur;   // straight into its fade (the last quarter)
+                if (p.T > p.Dur) _pops.RemoveAt(i);
+            }
         }
 
         string _bigText, _bigCol, _bigColFor; double _bigLeft, _bigUntil;

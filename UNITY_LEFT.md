@@ -130,6 +130,13 @@ or on the A15 yet (as the rest of the bedroom's games, above).
   background while a night plays (`ScreenHost.PreloadPictures`), the last gate's three freed at the next
   (`ScreenHost.ForgetPictures`, by the set's start), all of `Sleep/` when the screen closes: at most six in memory
   (~2.4 MB).
+- **The squad's fright** (2026-12-03, the user: "in the image of \"feet? let go\" the character do not look scared";
+  `SleepPlay.Animate`): letting go used to keep the fight's happy hop with a blank face. Now feet at the door while they
+  still fight ("scared") and the dive for the quilt ("dive") both play the rig's "surprised" move with a fright on top
+  (`Scared`, `Diving`: wide eyes on the door, worried lids `sl`, teary, mouth turned down `frown`, the move's open mouth
+  taken back to a small "eek", stretched tall); back up from sleep they stay drowsy, as before. The fight's leftover
+  hit bursts ("BONK!") fade at once when the fight stops (`StepPops(dt, hush)`). All 30 twist pictures were made again
+  with the new faces. The rig is only asked on a change of mode (no per-frame work added).
 - **Numbers** (`dotnet run -c Release --project tools/unity/sleep-test -- diff`, 200 games; `-- blitz`, 200 runs):
   regular, a careful player (READER) gets 3 stars on easy 100 %, medium 27 % (2 stars 59 %), hard 14 % (2 stars 59 %);
   a tired squad of five fails hard 43 %. Blitz: READER reaches night 10 in 72 % of runs (median night 10, 9312 points,
