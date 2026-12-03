@@ -6826,6 +6826,10 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
 // app, the player's own bathroom), the tub's look by the tier too; the tub and shower are drawn here (art/*.svg,
 // tools/unity/bedroom-test bathart). The squishies are the house's own rigs (RiveRig), the dirt sticks to each one's
 // live nose (its rig's W points).
+// How it moves (2026-12-03, the user: "its animations are not good"): it sits in the water (drawWater: the far and near
+// halves of the rings, the tint and waterline over its middle, a foam ring), plays its rig's own bath moves between
+// scrubs and after the last of a kind of dirt (stepMoves), leans into the scrub (scrubPose), jumps for real (hop /
+// stepHop: crouch, stretch, tuck, splash or squash), shakes and shines when clean, and jumps out onto the towel.
 (() => {
   const S = document.getElementById('s'), BOX = document.getElementById('box');
   const NS = 'http://www.w3.org/2000/svg', BR = '#4a2a18';
@@ -6873,14 +6877,28 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // ---- the room's layers -------------------------------------------------------------------------------------------------
   const roomImg = $('img', 'layer', CAM); roomImg.alt = ''; roomImg.style.cssText = 'z-index:0;position:absolute;left:0;top:0;width:1170px;height:540px';
   const showerHead = layer(ART.shower, 1).querySelector('#showerHead'); layer(ART.tubBack, 2);
+  // the bubbles' shading, the shower's spray, the water over the squishy's middle, the shine once it's clean
+  const BUB_DEFS = '<radialGradient id="bsBub" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".62" stop-color="#f3fbff"/><stop offset="1" stop-color="#bfe3f5"/></radialGradient>'
+    + '<radialGradient id="bsBubP" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".62" stop-color="#fff0f7"/><stop offset="1" stop-color="#f5b8d4"/></radialGradient>'
+    + '<radialGradient id="bsWaist"><stop offset="0" stop-color="#6fc0e8" stop-opacity=".62"/><stop offset=".7" stop-color="#8fd2f0" stop-opacity=".45"/><stop offset="1" stop-color="#8fd2f0" stop-opacity="0"/></radialGradient>'
+    + '<linearGradient id="bsSpray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2f6ff" stop-opacity=".9"/><stop offset="1" stop-color="#9fdcf5" stop-opacity="0"/></linearGradient>'
+    + '<linearGradient id="bsGloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>';
+  // on the water behind the squishy: the far half of the rings on the water, and the hose of the shower in your hand
+  // (it hangs behind the squishy into the water, so it never crosses a face)
+  const backL = svgLayer(2, '<defs><clipPath id="bsFar"><path d="M314 338A271 16 0 0 1 856 338Z"/></clipPath></defs>');
   const crl = $('div', 'layer', CAM); crl.style.cssText = 'z-index:3;position:absolute;left:0;top:0';               // the squishies (in the tub, on the mat, done)
   const spotL = svgLayer(4);                                            // the dirt on the one in the tub, multiplied into its fur
   spotL.style.mixBlendMode = 'multiply';
-  // (its mask: the squishy's own body, drawn white, so the dirt never leaves its fur)
-  spotL.innerHTML = '<defs><filter id="bsSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter><filter id="bsWhite"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter><mask id="bsMask" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1800" height="1200"><use id="bsMaskUse" filter="url(#bsWhite)"/></mask></defs>';
-  const maskUse = spotL.querySelector('#bsMaskUse');
-  const dirt = svgLayer(4);                                             // its suds, the ticklish marks
-  const front = layer(ART.tubFront, 5); layer(ART.taps, 6);
+  // (its mask: the squishy's own body drawn white, less its paws and what it holds while they're in front of its head, so
+  // the dirt stays in its fur and never sits on a paw; under each spot its own mask: where it's been wiped)
+  spotL.innerHTML = '<defs><filter id="bsSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter><filter id="bsWipe" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter><filter id="bsWhite"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter><filter id="bsBlack"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><mask id="bsMask" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1800" height="1200"><g id="bsMaskT"><use id="bsMaskUse" filter="url(#bsWhite)"/><g filter="url(#bsBlack)"><use/><use/><use/><use/><use/><use/></g></g></mask><mask id="bsPaws" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1800" height="1200"><rect x="-300" y="-300" width="1800" height="1200" fill="#fff"/><g id="bsPawT" filter="url(#bsBlack)"><use/><use/><use/><use/><use/><use/></g></mask><g id="bsWipes"></g></defs>';
+  const maskT = spotL.querySelector('#bsMaskT'), maskUse = spotL.querySelector('#bsMaskUse'), maskCut = [...maskT.querySelectorAll(':scope > g use')], pawT = spotL.querySelector('#bsPawT'), pawCut = [...pawT.querySelectorAll('use')], wipeDefs = spotL.querySelector('#bsWipes');
+  const dirt = svgLayer(4);                                             // its suds, the ticklish marks, its shine once clean
+  const front = layer(ART.tubFront, 5);
+  // the water in front of the squishy, over the tub's water and under its near rim: the near half of the rings, the
+  // water over its middle and its waterline (a glinting lip and a ring of foam that hug it), the splashes
+  const waterL = svgLayer(5, '<defs><clipPath id="bsNear"><path d="M314 338A271 16 0 0 0 856 338Z"/></clipPath><clipPath id="bsRim"><path d="M292 330A293 30 0 0 0 878 330V0H292Z"/></clipPath>' + BUB_DEFS + '</defs>');
+  layer(ART.taps, 6);
   const matL = svgLayer(6);                                             // the bath mat the line waits on
   // the bathroom's tier: its picture, and the tub to match (1 the chipped cast-iron clawfoot ... 5 burgundy and gold)
   const TUBS = {
@@ -6906,7 +6924,11 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   const tray = $('div', '', S); tray.id = 'tray';
   const g = (p, html) => { const e = document.createElementNS(NS, 'g'); if (html) e.innerHTML = html; p.appendChild(e); return e; };
   const sv = dirt.firstElementChild || dirt, fxs = fx.firstElementChild || fx, hs = hud.firstElementChild || hud;
-  const spotG = g(spotL), tkG = g(sv), gelG = g(sv), foamG = g(sv), sparkG = g(fxs), dropG = g(fxs), popG = g(fxs), handG = g(fxs);
+  fxs.insertAdjacentHTML('afterbegin', '<defs><linearGradient id="bsSprayF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2f6ff" stop-opacity=".85"/><stop offset="1" stop-color="#9fdcf5" stop-opacity="0"/></linearGradient></defs>');
+  const spotG = g(spotL), tkG = g(sv), gelG = g(sv), foamG = g(sv), glossG = g(sv), sparkG = g(fxs), dropG = g(fxs), popG = g(fxs), handG = g(fxs);
+  const ripBG = g(backL), hoseG = g(backL), ripFG = g(waterL), waistG = g(waterL), splG = g(waterL);
+  ripBG.setAttribute('clip-path', 'url(#bsFar)'); ripFG.setAttribute('clip-path', 'url(#bsNear)'); waistG.setAttribute('clip-path', 'url(#bsRim)'); splG.setAttribute('clip-path', 'url(#bsRim)'); glossG.setAttribute('mask', 'url(#bsMask)'); for (const e of [tkG, gelG, foamG]) e.setAttribute('mask', 'url(#bsPaws)');   // (its paws in front of the suds when it rubs its head)
+  let NOW = 0;   // (seconds, always running: the squishies' own moves; T runs only while a bath plays)
 
   // ---- sounds (made here; nothing loads) ------------------------------------------------------------------------------------
   const snd = (() => {
@@ -6930,6 +6952,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       giggle() { if (!ok()) return; const b = 700 + Math.random() * 300; for (let i = 0; i < 4; i++) tone(b * (1 + i * 0.08), now() + i * 0.07, 0.06, 0.05, 'triangle', b * 1.3); },
       splash() { if (!ok()) return; puff(now(), 0.45, 0.32, 900, 'lowpass', 0.7, 300); puff(now() + 0.05, 0.25, 0.12, 3000, 'bandpass', 1); },
       rinse() { if (!ok()) return; puff(now(), 0.16, 0.05, 5000, 'highpass', 0.6); },
+      boing() { if (!ok()) return; tone(240, now(), 0.16, 0.07, 'sine', 520); },
       plop() { if (!ok()) return; tone(420, now(), 0.12, 0.12, 'sine', 160); puff(now(), 0.2, 0.15, 700, 'lowpass', 0.7, 250); },
       tap() { if (!ok()) return; tone(720, now(), 0.06, 0.1, 'triangle', 980); },
       warm() { if (!ok()) return; puff(now(), 0.8, 0.12, 600, 'lowpass', 0.6, 1200); },
@@ -6942,19 +6965,41 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
 
   // ---- the squishies ------------------------------------------------------------------------------------------------------
   // where they stand (their feet): in the tub, waiting in line on the mat (left, the front one by the tub), done (right)
-  const SEAT = { x: 585, y: 394, s: 300 }, MAT = i => ({ x: 252 - i * 50, y: 498 - (i % 2) * 6, s: 80 }), DONE = i => ({ x: 908 + (i % 5) * 36, y: 512 - (i % 2) * 6, s: 70 });
+  // (out of the tub they all stand at one size: the line on the mat, the towel they dry on, the way out on the right)
+  // (Bao, all head, sits a little higher: its mouth stays above the foam at the waterline)
+  const SEAT_UP = { bao: 18 }, SEATS = {}, seatOf = k => SEATS[k] || (SEATS[k] = { x: 585, y: 394 - (SEAT_UP[k] || 0), s: 300 });
+  const MAT = i => ({ x: 258 - i * 58, y: 500 - (i % 2) * 6, s: 100 }), TOWEL = { x: 968, y: 510, s: 116 }, OFF = { x: 1300, y: 506, s: 116 };
   const LINE = 4;   // the mat holds four
   const CR = {};
   function creature(key) {
     if (CR[key]) return CR[key];
     const el = $('div', 'cr', crl); el.innerHTML = '<div></div>';
     let rig = null; try { rig = window.RiveRig.mount(el.lastChild, key, { fidgets: false, look: 3 }); } catch (e) { console.warn('rig', key, e); }
-    return (CR[key] = { key, el, rig, x: 0, y: 0, s: 80, hop: null, mud: g(mudL) });
+    const c = CR[key] = { key, el, rig, x: 0, y: 0, s: 80, sx: 1, sy: 1, hop: null, mud: g(mudL), F: {}, B: {}, X: {}, mv: null, mvEnd: 0, keep: false, wet: false };
+    try { rig && rig.ext(c.X); } catch (e) { /* none */ }
+    return c;
   }
-  const ext = (c, o) => { try { c.rig && c.rig.ext(o); } catch (e) { /* none */ } };
-  const play = (c, m) => { try { c.rig && c.rig.play(m); } catch (e) { /* none */ } };
-  function put(c, p, parent) { c.x = p.x; c.y = p.y; c.s = p.s; if (parent && c.el.parentNode !== parent) parent.appendChild(c.el); draw(c); }
-  function draw(c, dx, dy) { c.ox = c.x - c.s / 2 + (dx || 0); c.oy = c.y - 0.93 * c.s + (dy || 0); c.el.style.transform = `translate(${c.ox.toFixed(1)}px,${c.oy.toFixed(1)}px) scale(${(c.s / 100).toFixed(4)})`; }
+  // its pose on top of the move it plays (the rig adds c.X in every frame): the face (c.F: each ext() call in place of the
+  // last) and the body (c.B, set every frame: the jump, leaning into the scrub, a landing's squash)
+  const ext = (c, o) => { c.F = Object.assign({}, o); };
+  function pose(c) { const X = c.X; for (const k in X) X[k] = 0; for (const k in c.F) X[k] = (X[k] || 0) + c.F[k]; for (const k in c.B) X[k] = (X[k] || 0) + c.B[k]; }
+  // one of its own moves (the rig's: the bath moves, a wave); one in the tub stops at a touch, unless kept (a tickled splash)
+  function play(c, m, keep) {
+    try { c.rig && c.rig.play(m); } catch (e) { /* none */ }
+    const st = window.RiveRig && window.RiveRig.STATES[m];
+    c.mv = m === 'idle' ? null : m; c.mvEnd = NOW + (st && st.dur ? st.dur / 1000 : 1e9); c.keep = !!keep;
+  }
+  // put away: hidden, no mud, no jump, no pose, dry
+  function rest(c) { c.el.style.visibility = 'hidden'; c.mud.innerHTML = ''; c.hop = null; c.B = {}; c.sx = c.sy = 1; c.wet = false; c.mv = null; c.ww = 0; }
+  function put(c, p, parent) { c.x = p.x; c.y = p.y; c.s = p.s; c.sx = c.sy = 1; if (parent && c.el.parentNode !== parent) parent.appendChild(c.el); draw(c); }
+  // drawn standing at (x, y), s px tall, squashed or stretched about its feet in a jump (sx, sy); the spots and the suds
+  // ride its plain box (ox, oy, s)
+  function draw(c, dx, dy) {
+    dx = dx || 0; dy = dy || 0; const k = c.s / 100, sx = c.sx || 1, sy = c.sy || 1;
+    c.ox = c.x - c.s / 2 + dx; c.oy = c.y - 0.93 * c.s + dy;
+    c.tf = `translate(${(c.x + dx - 50 * k * sx).toFixed(1)} ${(c.y + dy - 93 * k * sy).toFixed(1)}) scale(${(k * sx).toFixed(4)} ${(k * sy).toFixed(4)})`;
+    c.el.style.transform = `translate(${(c.x + dx - 50 * k * sx).toFixed(1)}px,${(c.y + dy - 93 * k * sy).toFixed(1)}px) scale(${(k * sx).toFixed(4)},${(k * sy).toFixed(4)})`;
+  }
   // the head as it's drawn this frame (its box in the rig's own 0-100 units): the dirt, the suds and the shampoo stick to
   // it, so they follow every wiggle, shake and squash (the rig redraws its shapes each frame; its named W points stay at
   // rest). Bao is all head: its body.
@@ -6995,7 +7040,41 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     if (best) { best.id = best.id || 'bsBody-' + c.key; c.body = best; }
     return best;
   }
-  function hop(c, to, ms, done, parent) { c.hop = { fx: c.x, fy: c.y, fs: c.s, to, t: 0, ms, done, parent }; }
+  // a jump (the user: the hops were a still picture sliding on an arc): a crouch, the take-off stretched with its arms up
+  // and its feet tucked, round at the top, stretched again coming down, and a squash on landing that springs back. Into
+  // the tub (o.water) it lands in the water: it sinks in and bobs up; out of it (o.from 'water') it drips as it goes.
+  // o.land runs at the touchdown, done once it has settled.
+  function hop(c, to, ms, done, parent, o) {
+    o = o || {}; const big = ms > 500;
+    c.hop = { fx: c.x, fy: c.y, fs: c.s, to, t: 0, cd: o.crouch != null ? o.crouch : big ? 0.17 : 0.09, air: ms / 1000, ld: o.water ? 0.8 : big ? 0.34 : 0.22,
+      h: o.h != null ? o.h : big ? 170 : 34, done, parent, water: !!o.water, from: o.from, land: o.land, up: false, landed: false };
+  }
+  function stepHop(c, dt) {
+    const h = c.hop, B = c.B; h.t += dt;
+    const t = h.t, A = h.cd, Z = h.cd + h.air;
+    if (t < A) {   // the crouch
+      const e = Math.sin(t / A * Math.PI / 2); c.sx = 1 + 0.1 * e; c.sy = 1 - 0.13 * e; B.armL = B.armR = -6 * e; B.sq = 0.07 * e; B.open = 0; B.wide = 0.2 * e;
+      return;
+    }
+    if (t < Z) {   // in the air
+      if (!h.up) { h.up = true; snd.boing(); if (h.from === 'water') { c.wet = false; splash(c.x, 334, 10); ripple(c.x, 0.9, true); snd.plop(); } }
+      const u = (t - A) / h.air, e = ease(u), st = 0.12 * Math.abs(Math.cos(Math.PI * u)) * Math.min(1, u * 5, (1 - u) * 5 + 0.3);
+      c.x = lerp(h.fx, h.to.x, e); c.y = lerp(h.fy, h.to.y, e) - Math.sin(Math.PI * u) * h.h; c.s = lerp(h.fs, h.to.s, e);
+      c.sx = 1 - 0.55 * st; c.sy = 1 + st;
+      const up = Math.sin(Math.PI * Math.min(1, u * 1.3));
+      B.armL = B.armR = 34 * up; B.footL = B.footR = 6 * Math.sin(Math.PI * u); B.sq = -0.04 * up; B.open = 0.3 * up; B.wide = 0.35 * up;
+      if (h.from === 'water' && Math.random() < 0.7) drip(c.x + (Math.random() - 0.5) * c.s * 0.5, c.y - Math.random() * 0.45 * c.s);
+      if (h.parent && u > 0.5 && c.el.parentNode !== h.parent) h.parent.appendChild(c.el);
+      return;
+    }
+    // landed: a squash that springs back (in the water: it sinks in and bobs up)
+    if (!h.landed) { h.landed = true; c.x = h.to.x; c.s = h.to.s; if (h.parent && c.el.parentNode !== h.parent) h.parent.appendChild(c.el); if (h.water) c.wet = true; if (h.land) h.land(); }
+    const u = Math.min(1, (t - Z) / h.ld), a = Math.exp(-u * 5) * Math.cos(u * 11);
+    B.armL = B.armR = 12 * (1 - u); B.footL = B.footR = 0; B.open = 0; B.wide = 0;
+    if (h.water) { c.y = h.to.y + 30 * Math.exp(-u * 3.2) * Math.cos(u * 8); c.sx = c.sy = 1; B.sq = 0.2 * a; }
+    else { c.y = h.to.y; c.sx = 1 + 0.14 * a; c.sy = 1 - 0.16 * a; B.sq = 0.08 * a; }
+    if (u >= 1) { c.hop = null; c.sx = c.sy = 1; c.y = h.to.y; for (const k of ['armL', 'armR', 'footL', 'footR', 'sq', 'open', 'wide']) B[k] = 0; if (h.done) h.done(); }
+  }
   // a point of the rig's own (its W: head, nose...) in stage px, else a fallback on its 0-100 box
   function pt(c, name, fb) {
     const W = c.rig && c.rig._I && c.rig._I.W; const p = W && W[name];
@@ -7071,8 +7150,8 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     L = bz ? { name: 'Bath Blitz', blitz: 1, temp: 1, squad: KEYS.slice() } : { name: 'Bath Time', temp: keys.length >= 3 ? 0.35 + 0.3 * (keys.length - 3) : 0, squad: keys.slice() };
     mode = 'play'; seed = 7 + (Date.now() % 100000);
     T = 0; hearts = bz ? 3 : 0; coldT = 0; temp = 82; score = 0; mistakes = 0; cleaned = 0; spotsDone = 0; combo = 0; bestCombo = 0; endAt = 0; tool = 'sponge'; hint = null; tip = null; tipQ = [];
-    for (const k in CR) { CR[k].el.style.visibility = 'hidden'; CR[k].mud.innerHTML = ''; CR[k].hop = null; }
-    demoC = null; done = []; away = []; cur = null; foam.forEach(f => f.el.remove()); foam = []; clearGel(); spotG.innerHTML = ''; tkG.innerHTML = ''; sparkG.innerHTML = ''; popG.innerHTML = ''; before = {};
+    for (const k in CR) rest(CR[k]);
+    demoC = null; done = []; away = []; cur = null; towel = null; react = null; foam.forEach(f => f.el.remove()); foam = []; clearGel(); spotG.innerHTML = ''; tkG.innerHTML = ''; wipeDefs.innerHTML = ''; sparkG.innerHTML = ''; popG.innerHTML = ''; glossG.innerHTML = ''; RIPS.length = 0; PARTS.length = 0; before = {};
     if (bz) { const sh = KEYS.slice().sort(() => rnd() - 0.5); queue = sh.slice(0, 2); away = sh.slice(2); gap = 11; arriveT = 9; }
     else { queue = keys.slice().sort((a, b) => METER[a] - METER[b]); queue.forEach(k => { before[k] = METER[k]; }); }
     queue.forEach((k, j) => { const c = creature(k); c.el.style.visibility = ''; c.spots = newSpots(c); put(c, MAT(j), crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c); });
@@ -7080,18 +7159,20 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   }
   // the next one hops in from the mat
   function next() {
-    cur = null; rinseNeed = false; finishing = 0; hint = null; swabDirt = 0;
-    if (!queue.length) { if (L.blitz) { if (!away.length) return; arrive(); } else return end('clean'); }
-    const k = queue.shift(), c = creature(k), r = run; c.mud.innerHTML = '';
-    queue.forEach((q, j) => hop(CR[q], MAT(j), 380, null));
-    hop(c, SEAT, 700, () => { if (r !== run) return; cur = c; snd.plop(); splash(585, 330, 10); ext(c, { frown: 0.3, smile: -0.25 }); buildSpots(c); tipsFor(c); }, crl);
+    cur = null; rinseNeed = false; finishing = 0; hint = null; swabDirt = 0; react = null;
+    if (!queue.length) { if (L.blitz) { if (!away.length) return; arrive(); } else return; }   // (Bath Time ends once the last one's on the towel)
+    const k = queue.shift(), c = creature(k), r = run; c.mud.innerHTML = ''; play(c, 'idle');
+    queue.forEach((q, j) => setTimeout(() => r === run && CR[q] && !CR[q].hop && hop(CR[q], MAT(j), 340, null), 140 + j * 90));
+    // the jump into the tub: up over the rim and into the water with a splash, then it bobs up and looks at you
+    hop(c, seatOf(c.key), 640, () => { if (r !== run) return; cur = c; quietAt = NOW; ext(c, { frown: 0.3, smile: -0.25 }); buildSpots(c); tipsFor(c); }, crl,
+      { water: true, h: 190, crouch: 0.2, land: () => { if (r !== run) return; snd.plop(); snd.splash(); splash(c.x, 334, 18); crown(c); ripple(c.x, 1, true); setTimeout(() => r === run && ripple(c.x, 0.7, true), 220); ext(c, { wide: 0.7, open: 0.4 }); } });
     drawMat();
   }
   // Blitz: one more dirty one arrives at the end of the line (from those away)
   function arrive() {
     const k = away.splice(Math.floor(rnd() * away.length), 1)[0], c = creature(k);
-    c.spots = newSpots(c); c.el.style.visibility = ''; c.hop = null; put(c, { x: -70, y: 500, s: 80 }, crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c);
-    queue.push(k); hop(c, MAT(queue.length - 1), 650, null); snd.plop(); drawMat();
+    c.spots = newSpots(c); c.el.style.visibility = ''; c.hop = null; put(c, { x: -70, y: 500, s: 100 }, crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c);
+    queue.push(k); hop(c, MAT(queue.length - 1), 620, null, null, { h: 70 }); snd.plop(); drawMat();
   }
   function dressMud(c) { // a little mud on the ones waiting
     c.mud.innerHTML = c.spots.slice(0, 3).map((s, i) => `<g data-i="${i}">${mudSvg(6 + (i % 2) * 2, s.seed)}</g>`).join('');
@@ -7104,8 +7185,14 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     return (c.D = clamp(ny - top, 24, 56));
   }
   function buildSpots(c) {
-    height(c); spotG.innerHTML = ''; tkG.innerHTML = '';
-    c.spots.forEach(s => { s.u = s.v = null; s.el = g(spotG, `<g class="d">${SPOT_SVG[s.kind](s.r, s.seed)}</g>`); s.d = s.el.firstChild; s.tk = s.tickle ? g(tkG, TICKLE_SVG(s.r)) : null; s.st = s.kind === 'head' ? g(tkG, STINK_SVG(s.r)) : null; });
+    height(c); spotG.innerHTML = ''; tkG.innerHTML = ''; wipeDefs.innerHTML = ''; capN = 0;
+    c.spots.forEach((s, i) => {
+      // (its mask: white, and a soft black dab wherever the tool has wiped it: the dirt comes off where you scrub)
+      const id = 'bsW' + run + '-' + i, R = Math.ceil(s.r * 2.4);
+      wipeDefs.insertAdjacentHTML('beforeend', `<mask id="${id}" maskUnits="userSpaceOnUse" x="${-R}" y="${-R}" width="${2 * R}" height="${2 * R}"><rect x="${-R}" y="${-R}" width="${2 * R}" height="${2 * R}" fill="#fff"/><g filter="url(#bsWipe)"></g></mask>`);
+      s.wipe = wipeDefs.lastElementChild.lastElementChild; s.wl = []; s.doneT = 0;
+      s.u = s.v = null; s.el = g(spotG, `<g class="d" mask="url(#${id})">${SPOT_SVG[s.kind](s.r, s.seed)}</g>`); s.d = s.el.firstChild; s.tk = s.tickle ? g(tkG, TICKLE_SVG(s.r)) : null; s.st = s.kind === 'head' ? g(tkG, STINK_SVG(s.r)) : null;
+    });
   }
   function end(how) {
     if (endAt) return; endAt = T + (how === 'clean' ? 0.9 : 0.6); endHow = how; tip = null; tipQ = [];
@@ -7166,16 +7253,22 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   const up = () => { down = false; }; S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up); S.addEventListener('pointerleave', () => { over = false; });
   addEventListener('keydown', e => { const i = '1234'.indexOf(e.key); if (i >= 0 && mode === 'play') pick(TOOLS[i].id); });
 
+  let onBody = false, strokeX = 0, strokePh = 0, scrubbing = 0, capN = 0;
   function rub(dt) {
-    const d = Math.hypot(px - lx, py - ly); lx = px; ly = py; speed = lerp(speed, d / Math.max(dt, 0.001), 0.3); squeezing = false;
+    const vx = px - lx, d = Math.hypot(px - lx, py - ly); lx = px; ly = py; speed = lerp(speed, d / Math.max(dt, 0.001), 0.3); squeezing = false;
+    strokeX = lerp(strokeX, down ? clamp(vx / Math.max(dt, 0.001) / 700, -1, 1) : 0, 0.2);
+    onBody = !!cur && Math.hypot(px - cur.x, (py - (cur.y - 0.55 * cur.s)) * 1.25) < cur.s * 0.42;
     if (!down || !cur || finishing || endAt) return;
-    const c = cur, onBody = Math.hypot(px - c.x, (py - (c.y - 0.55 * c.s)) * 1.25) < c.s * 0.42;
+    const c = cur;
     if (tool === 'rinse') { rinse(d); return; }
     // the shampoo: the first moment of each touch squeezes some out; holding still keeps squeezing, slower
     squeezing = tool === 'shampoo' && onBody && (T - touchT0 < 0.5 || d < 1.5);
     if (squeezing && T - lastSqueeze > (T - touchT0 < 0.5 ? 0.1 : 0.3)) squeeze();
-    if (tool === 'shampoo' && d > 0) for (const q of GEL) if (q.landed && !q.gone && Math.hypot(q.x - px, q.y - py) < 18 + q.r) { q.hp -= d * 1.4; if (q.hp <= 0) { q.gone = T; for (let j = 0; j < 4; j++) addFoam(q.x, q.y, 30, true); } }
+    // (rubbed in, a drop of it lathers into pink suds)
+    if (tool === 'shampoo' && d > 0) for (const q of GEL) if (q.landed && !q.gone && Math.hypot(q.x - px, q.y - py) < 28 + q.r) { q.hp -= d * 2.2; if (q.hp <= 0) lather(q); }
     if (!onBody || d <= 0) return;
+    // it leans into the scrub: the head toward your finger, swaying with your strokes, a little squish with each one
+    scrubbing = 0.18; strokePh += d * 0.07; if (T - lastRip > 0.5) { lastRip = T; ripple(c.x + (px - c.x) * 0.4, 0.45); }
     const cold = L.temp && temp < 35;
     // the spot under the finger: the nearest one this tool cleans (so a neighbour doesn't count as the wrong tool), else the nearest
     let hit = null, hd = 1e9, near = null, nd = 1e9;
@@ -7192,7 +7285,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       return;
     }
     if (hit && hit.tickle && speed > 520) {   // the ticklish spot rubbed too fast: a splash
-      if (T > tickleAt) { tickleAt = T + 1.6; oops('tickle'); snd.giggle(); setTimeout(() => snd.splash(), 120); play(c, 'bath_splash'); splash(c.x, 320, 16); hit.hp = Math.min(100, hit.hp + 25); pop('Ticklish! Slower…', hit.x, hit.y - 46, 24, '#ffd6e4'); setTimeout(() => cur === c && play(c, 'idle'), 1400); }
+      if (T > tickleAt) { tickleAt = T + 1.6; oops('tickle'); snd.giggle(); setTimeout(() => snd.splash(), 120); play(c, 'bath_splash', true); splash(c.x, 330, 16); crown(c); ripple(c.x, 1, true); hit.hp = Math.min(100, hit.hp + 25); pop('Ticklish! Slower…', hit.x, hit.y - 46, 24, '#ffd6e4'); setTimeout(() => cur === c && c.mv === 'bath_splash' && play(c, 'idle'), 1400); }
       return;
     }
     rubbed += d; if (tool !== 'swab') addFoam(px, py, d, tool === 'shampoo');   // (the swab isn't soap: no suds)
@@ -7200,6 +7293,9 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     if (!hit) return;
     if (hit.tickle && T > tickleAt - 1) { if (Math.random() < 0.04) snd.giggle(); wobble = Math.max(wobble, 0.12); }
     hit.hp -= d * (cold ? 0.14 : 0.36);
+    // the dirt comes off where the tool goes; the shampoo's lather piles up into a foam cap on the head
+    wipeAt(hit, px, py, tool === 'swab' ? 6 : tool === 'shampoo' ? 9 : 11);
+    if (hit.kind === 'head') { const want = Math.round((1 - Math.max(0, hit.hp) / 100) * 15); while (capN < want) capBubble(hit, capN++); }
     // the ear swab: its cotton tip picks up the wax, flecks of it flick out of the ear
     if (hit.kind === 'ear') { swabDirt = Math.min(1, swabDirt + d * 0.006); if (Math.random() < Math.min(0.5, d / 30)) wax(hit.x, hit.y, Math.sign(hit.x - c.x) || 1); }
     ext(c, { frown: 0, close: 0.65, smile: 0.55, hap: 0.3 });
@@ -7207,43 +7303,88 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       hit.hp = 0; spotsDone++; touchCleaned = true; combo++; bestCombo = Math.max(bestCombo, combo); score += 100 * Math.min(5, combo);
       snd.clean(); sparkle(hit.x, hit.y, 6); if (L.blitz) pop('+' + 100 * Math.min(5, combo), hit.x, hit.y - 30, 22, '#ffe27a');
       tipDone(hit.kind); if (hit.tickle) tipDone('tickle'); if (hit.kind === 'ear') setTimeout(() => snd.giggle(), 150);
+      hit.doneT = T; if (hit.kind === 'head') GEL.forEach(q => { if (!q.gone && q.landed) lather(q); });
+      // the last of a kind gone: its own move once you let go (its ears rubbed after the swab, its head after the shampoo)
+      if (!c.spots.some(s => s.kind === hit.kind && s.hp > 0)) react = REACT[hit.kind];
       if (c.spots.every(s => s.hp <= 0)) { rinseNeed = true; rinse0 = Math.max(1, foam.filter(f => !f.gone).length); pop('Now rinse!', c.x, 120, 32, '#9fe0f8'); tipOnce('rinse'); }
     }
   }
+  // the shower in your hand: its spray (a cone under the head) washes the suds it reaches down the fur; where it hits the
+  // squishy the water splashes off, where it hits the water it rings
+  const inSpray = (x, y) => { const dy = y - py; return dy > -12 && dy < 130 && Math.abs(x - px) < 22 + dy * 0.42; };
+  let lastRip = -9, lastSpray = -9;
   function rinse(d) {
-    // the shower in your hand: suds near its spray wash away
-    if (Math.random() < 0.6) drop(px + (Math.random() - 0.5) * 30, py + 18, 1);
     if (Math.random() < 0.15) snd.rinse();
-    for (const f of foam) if (!f.gone && Math.hypot(f.x - px, f.y - (py + 30)) < 62) f.gone = T;
-    for (const q of GEL) if (!q.gone && Math.hypot(q.x - px, q.y - (py + 30)) < 62) q.gone = T;
+    for (const f of foam) if (!f.gone && inSpray(f.x, f.y)) f.gone = T;
+    for (const q of GEL) if (!q.gone && inSpray(q.x, q.y)) q.gone = T;
+    if (cur && onBody && T - lastSpray > 0.05) { lastSpray = T; const hx = px + (Math.random() - 0.5) * 50, hy = py + 70 + Math.random() * 30; PARTS.push({ kind: 'drop', x: hx, y: hy, vx: (hx - px) * 4 + (Math.random() - 0.5) * 80, vy: -140 - Math.random() * 120, t: 0, life: 0.55, r: 3.5 }); }
+    if (py + 110 > 334 && Math.abs(px - 585) < 250 && T - lastRip > 0.3) { lastRip = T; ripple(px, 0.6); }
     if (cur && rinseNeed && foam.filter(f => !f.gone).length < 10 && !finishing) { tipDone('rinse', 0.2); finish(); }
   }
+  // squeaky clean: the last suds slide off, a wet-dog shake that throws the water off it, a shine across its fur; then
+  // out of the tub
+  let shakeUntil = 0, gleamAt = 0, towel = null;
   function finish() {
-    const c = cur, r = run; finishing = 1; rinseNeed = false; cleaned++; hint = null;
+    const c = cur, r = run; finishing = 1; rinseNeed = false; cleaned++; hint = null; react = null;
     foam.forEach(f => { if (!f.gone) f.gone = T; }); GEL.forEach(q => { if (!q.gone) q.gone = T; });
-    play(c, 'bath_shake'); ext(c, { frown: 0, smile: 0.8, hap: 0.6 }); snd.splash(); splash(c.x, 300, 12); sparkle(c.x, c.y - 0.6 * c.s, 10);
+    play(c, 'bath_shake', true); ext(c, { frown: 0, smile: 0.8, hap: 0.6 }); snd.splash(); shakeUntil = T + 1.5; gleamAt = T + 1.45; sparkle(c.x, c.y - 0.6 * c.s, 10);
     score += 250; pop(L.blitz ? 'SQUEAKY CLEAN! +250' : 'SQUEAKY CLEAN!', c.x, 110, 32, '#9fe0f8');
     if (!L.blitz) { METER[c.key] = 1; saveMeters(); }
     if (L.blitz && cleaned % 5 === 0 && hearts < 3) { hearts++; pop('+1 heart', 1000, 90, 22, '#ff9ec4'); }   // (every five clean: a heart back)
-    setTimeout(() => {
-      if (r !== run || cur !== c) return; play(c, 'happy'); spotG.innerHTML = ''; tkG.innerHTML = '';
-      const slot = done.length; done.push(c.key); cur = null;
-      hop(c, DONE(slot % 5), 700, () => {
-        if (r !== run) return; setTimeout(() => r === run && play(c, 'idle'), 800);
-        // Blitz: the clean ones head off (and come back dirty later)
-        if (L.blitz) setTimeout(() => { if (r !== run) return; hop(c, { x: 1260, y: 500, s: 70 }, 800, () => { if (r !== run) return; c.el.style.visibility = 'hidden'; done = done.filter(x => x !== c.key); away.push(c.key); }); }, 1500);
-      }, crl2);
-      next();
-    }, 1300);
+    setTimeout(() => { if (r === run && cur === c) leave(c); }, 2150);
+  }
+  // out of the tub (the user: it shrank to a dot by the plant): a jump out of the water, dripping, onto the towel by the
+  // tub, a wave goodbye, and off to the right; the next one jumps in meanwhile. (Blitz: it comes back dirty later.)
+  function leave(c) {
+    const r = run; spotG.innerHTML = ''; tkG.innerHTML = ''; wipeDefs.innerHTML = ''; glossG.innerHTML = ''; cur = null; done.push(c.key);
+    play(c, 'idle'); ext(c, { smile: 0.8, hap: 0.5 });
+    if (towel && towel !== c) goOff(towel);
+    towel = c;
+    hop(c, TOWEL, 700, () => {
+      if (r !== run) return; play(c, 'idle_waveR'); sparkle(c.x, c.y - 0.62 * c.s, 7);
+      if (!L.blitz && !queue.length && !cur) setTimeout(() => r === run && end('clean'), 1000);
+      setTimeout(() => { if (r === run && towel === c) goOff(c); }, 2700);
+    }, crl2, { h: 210, crouch: 0.24, from: 'water', land: () => { snd.plop(); } });
+    setTimeout(() => { if (r === run && !cur) next(); }, 520);
+  }
+  function goOff(c) {
+    const r = run; if (towel === c) towel = null; play(c, 'idle');
+    hop(c, OFF, 620, () => { if (r !== run) return; c.el.style.visibility = 'hidden'; if (L && L.blitz) { done = done.filter(x => x !== c.key); away.push(c.key); } }, crl2, { h: 80 });
   }
 
   // ---- particles: suds, sparkles, drops, words ------------------------------------------------------------------------------
+  // suds (the user: flat circles that popped in like stickers): a clump of shaded bubbles, a big one and two smaller,
+  // with a glint; each swells in with a little overshoot and wobbles; rinsed, they slide down the fur and away
+  function foamSvg(r, pink) {
+    const B = pink ? 'url(#bsBubP)' : 'url(#bsBub)', E = pink ? '#eea3c6' : '#a9d6ec', t = Math.random() * 6.28, F = v => v.toFixed(1);
+    const a = r * (0.5 + 0.18 * Math.random()), b = r * (0.38 + 0.16 * Math.random()), ax = Math.cos(t) * r * 0.8, ay = Math.sin(t) * r * 0.55, bx = Math.cos(t + 2.3) * r * 0.75, by = Math.sin(t + 2.3) * r * 0.55;
+    return `<circle cx="${F(ax)}" cy="${F(ay)}" r="${F(a)}" fill="${B}" stroke="${E}" stroke-width="1.1"/><circle cx="${F(bx)}" cy="${F(by)}" r="${F(b)}" fill="${B}" stroke="${E}" stroke-width="1.1"/>`
+      + `<circle r="${F(r)}" fill="${B}" stroke="${E}" stroke-width="1.3"/><ellipse cx="${F(-r * 0.36)}" cy="${F(-r * 0.4)}" rx="${F(r * 0.3)}" ry="${F(r * 0.19)}" fill="#fff" transform="rotate(-25 ${F(-r * 0.36)} ${F(-r * 0.4)})"/><circle cx="${F(r * 0.34)}" cy="${F(r * 0.3)}" r="${F(Math.max(0.8, r * 0.09))}" fill="#fff" opacity=".85"/>`;
+  }
+  function foamAt(x, y, r, pink) {
+    if (foam.length > 190) return null;
+    const f = { x, y, r, born: T, gone: 0, c: cur || demoC, u: null, v: null, ph: Math.random() * 6.28 };
+    f.el = g(foamG, foamSvg(r, pink)); f.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(0.1)`);
+    foam.push(f); if (Math.random() < 0.25) snd.fizz(); return f;
+  }
   function addFoam(x, y, d, pink) {
-    if (foam.length > 170 || Math.random() > Math.min(1, d / 14)) return;
-    const r = 5 + Math.random() * 9, f = { x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, r, born: T, gone: 0, c: cur || demoC, u: null, v: null };
-    f.el = g(foamG, `<circle r="${r.toFixed(1)}" fill="${pink ? '#ffe6f1' : '#fff'}" stroke="${pink ? '#f4a6c8' : '#bfe3f2'}" stroke-width="1.6"/><circle cx="${(-r * 0.3).toFixed(1)}" cy="${(-r * 0.3).toFixed(1)}" r="${(r * 0.25).toFixed(1)}" fill="${pink ? '#fff6fa' : '#e8f7ff'}"/>`);
-    f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(0.2)`);
-    foam.push(f); if (Math.random() < 0.25) snd.fizz();
+    if (Math.random() > Math.min(1, d / 14)) return;
+    foamAt(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 20, 5 + Math.random() * 8, pink);
+  }
+  // the shampoo's foam cap: pink lather piling up over the head, a row round its top, then a second on top of it
+  function capBubble(s, i) {
+    const row = i < 9 ? 0 : 1, j = row ? i - 9 : i, n = row ? 6 : 9, a = (j / (n - 1) - 0.5) * (row ? 1.7 : 2.5) + (Math.random() - 0.5) * 0.15;
+    const R = s.r * (row ? 1.15 : 0.95);
+    foamAt(s.x + Math.sin(a) * R * 1.25, s.y - Math.cos(a) * R * 0.85 - (row ? 12 : 2), (row ? 7 : 8.5) + Math.random() * 4, true);
+  }
+  // a drop of shampoo rubbed in (or left a while): pink lather where it was
+  function lather(q) { if (q.gone) return; q.gone = T; for (let j = 0; j < 4; j++) foamAt(q.x + (Math.random() - 0.5) * 18, q.y + (Math.random() - 0.5) * 12, 5 + Math.random() * 5, true); }
+  // the dirt wiped where the tool went: a soft dab in its mask (in the spot's own units, so it rides along with it)
+  function wipeAt(s, x, y, r) {
+    if (!s.wipe || s.wl.length > 70) return; const k = 0.7 + 0.3 * Math.max(0, s.hp) / 100, lx = (x - s.x) / k, ly = (y - s.y) / k;
+    if (Math.hypot(lx, ly) > s.r * 2.2) return;
+    for (const w of s.wl) if (Math.hypot(w[0] - lx, w[1] - ly) < r * 0.45) return;
+    s.wl.push([lx, ly]); s.wipe.insertAdjacentHTML('beforeend', `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${(r / k).toFixed(1)}" fill="#000"/>`);
   }
   // shampoo: drops squeezed from the upturned bottle fall onto the fur, slide down a little (a drip), and lather into pink
   // suds as you rub them in
@@ -7252,7 +7393,10 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     if (GEL.filter(q => !q.gone).length > 16) return;
     const r = 7 + Math.random() * 3.5, x = px + (Math.random() - 0.5) * 14;
     const q = { x, y: py - 40, x0: x, y0: py - 40, y1: py + (Math.random() - 0.5) * 10, t: 0, fall: 0.2, r, hp: 100, landed: false, lt: 0, slide: 0, drip: 10 + Math.random() * 16, gone: 0, c: cur, u: null, v: null };
-    q.el = g(gelG, `<path d="M0 0V0" stroke="#ff7fb6" stroke-opacity=".75" stroke-width="${(r * 1.05).toFixed(1)}" stroke-linecap="round"/><g><ellipse rx="${r.toFixed(1)}" ry="${(r * 1.1).toFixed(1)}" fill="#ff7fb6" fill-opacity=".94" stroke="#d94c8c" stroke-width="1.5"/><ellipse cx="${(-r * 0.35).toFixed(1)}" cy="${(-r * 0.42).toFixed(1)}" rx="${(r * 0.32).toFixed(1)}" ry="${(r * 0.22).toFixed(1)}" fill="#fff" opacity=".85"/></g>`);
+    // (a glossy, see-through drop of gel, not a candy: a teardrop as it falls, a soft puddle on the fur, a wet trail as it slides)
+    const F = v => v.toFixed(1);
+    q.el = g(gelG, `<path d="M0 0V0" stroke="#ff8cc0" stroke-opacity=".55" stroke-width="${F(r * 1.05)}" stroke-linecap="round"/><g><path d="M0 ${F(-r * 1.2)}C${F(r * 0.7)} ${F(-r * 0.4)} ${F(r)} ${F(r * 0.15)} ${F(r * 0.95)} ${F(r * 0.45)}C${F(r * 0.85)} ${F(r * 1.05)} ${F(-r * 0.85)} ${F(r * 1.05)} ${F(-r * 0.95)} ${F(r * 0.45)}C${F(-r)} ${F(r * 0.15)} ${F(-r * 0.7)} ${F(-r * 0.4)} 0 ${F(-r * 1.2)}Z" fill="#ff8cc0" fill-opacity=".72" stroke="#e0609c" stroke-opacity=".6" stroke-width="1.1"/>`
+      + `<path d="M${F(-r * 0.52)} ${F(r * 0.05)}q${F(r * 0.1)} ${F(-r * 0.5)} ${F(r * 0.45)} ${F(-r * 0.68)}" stroke="#fff" stroke-width="${F(r * 0.2)}" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="${F(r * 0.4)}" cy="${F(r * 0.42)}" r="${F(r * 0.11)}" fill="#fff" opacity=".75"/></g>`);
     q.tail = q.el.firstChild; q.blob = q.el.lastChild; GEL.push(q); lastSqueeze = T;
     if (squeezeN++ % 2 === 0) snd.squirt();
   }
@@ -7261,10 +7405,11 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       const q = GEL[i]; q.t += dt;
       if (!q.landed) { const u = clamp(q.t / q.fall, 0, 1); q.y = lerp(q.y0, q.y1, u * u); if (u >= 1) { q.landed = true; q.lt = T; } }
       else if (q.c && q.c === sc && sc.fr && sc.fr.face) { if (q.u == null) [q.u, q.v] = loc(sc, 'face', q.x, q.y1); const [x, y] = glob(sc, 'face', q.u, q.v); q.slide = q.drip * ease(clamp((T - q.lt) / 1.8, 0, 1)); q.x = x; q.y = y + q.slide; }
+      if (q.landed && !q.gone && T - q.lt > 4.5) lather(q);   // (left a while, it lathers by itself: no drop stays on the fur)
       let op = 1; if (q.gone) { const u = (T - q.gone) / 0.3; if (u >= 1) { q.el.remove(); GEL.splice(i, 1); continue; } op = 1 - u; }
-      const spread = q.landed ? 0.75 + 0.25 * ease(clamp((T - q.lt) / 0.2, 0, 1)) + 0.12 * Math.max(0, 1 - (T - q.lt) / 0.25) : 1, k = (0.45 + 0.55 * q.hp / 100) * spread, sy = q.landed ? k * (1 - 0.12 * Math.min(1, q.slide / 10)) : 1.35;
+      const spread = q.landed ? 0.75 + 0.25 * ease(clamp((T - q.lt) / 0.2, 0, 1)) + 0.12 * Math.max(0, 1 - (T - q.lt) / 0.25) : 1, k = (0.45 + 0.55 * q.hp / 100) * spread, sy = q.landed ? k * 0.84 * (1 - 0.12 * Math.min(1, q.slide / 10)) : 1.35;
       q.el.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`); if (op < 1) q.el.setAttribute('opacity', op.toFixed(2));
-      q.blob.setAttribute('transform', `scale(${(q.landed ? k : 0.8).toFixed(2)} ${sy.toFixed(2)})`);
+      q.blob.setAttribute('transform', `scale(${(q.landed ? k * 1.12 : 0.8).toFixed(2)} ${sy.toFixed(2)})`);
       q.tail.setAttribute('d', `M0 ${(-q.slide).toFixed(1)}V0`); q.tail.setAttribute('stroke-width', (q.r * 1.05 * k).toFixed(1));
     }
   }
@@ -7274,20 +7419,96 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   function sparkle(x, y, n) { for (let i = 0; i < n; i++) PARTS.push({ kind: 'spark', x, y, vx: (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 200, t: 0, life: 0.7 + Math.random() * 0.4, r: 6 + Math.random() * 8 }); }
   function drop(x, y, n) { for (let i = 0; i < n; i++) PARTS.push({ kind: 'drop', x, y, vx: (Math.random() - 0.5) * 60, vy: 120 + Math.random() * 160, t: 0, life: 0.5, r: 4 }); }
   function splash(x, y, n) { for (let i = 0; i < n; i++) PARTS.push({ kind: 'drop', x: x + (Math.random() - 0.5) * 160, y, vx: (Math.random() - 0.5) * 320, vy: -220 - Math.random() * 260, t: 0, life: 1, r: 5, g: 1 }); }
+  function drip(x, y) { PARTS.push({ kind: 'drop', x, y, vx: (Math.random() - 0.5) * 30, vy: 30 + Math.random() * 70, t: 0, life: 0.6, r: 2.6 + Math.random() * 1.4 }); }
+  // the shake: water thrown off it, every way, mostly out and up
+  function fling(c) { const hx = c.x, hy = c.y - 0.55 * c.s; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.9, v = 260 + Math.random() * 260; PARTS.push({ kind: 'drop', x: hx + Math.cos(a) * c.s * 0.3, y: hy + Math.sin(a) * c.s * 0.25, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 60, t: 0, life: 0.9, r: 3 + Math.random() * 2.5, g: 1 }); } }
+  // landing in the water: two sheets of water thrown up either side of it
+  function crown(c) { PARTS.push({ kind: 'crown', x: c.x, y: 0, vx: 0, vy: 0, w: waistW(c), t: 0, life: 0.6 }); }
   function steam(x, y) { for (let i = 0; i < 5; i++) PARTS.push({ kind: 'steam', x: x + (Math.random() - 0.5) * 30, y, vx: (Math.random() - 0.5) * 20, vy: -50 - Math.random() * 30, t: 0, life: 1.4, r: 14 + Math.random() * 10 }); }
   const SPARK = r => `<path d="M0 ${-r}Q${r * 0.18} ${-r * 0.18} ${r} 0Q${r * 0.18} ${r * 0.18} 0 ${r}Q${-r * 0.18} ${r * 0.18} ${-r} 0Q${-r * 0.18} ${-r * 0.18} 0 ${-r}Z" fill="#fff6b0" stroke="${BR}" stroke-width="1.4"/>`;
   function stepParts(dt) {
-    let sp = '', dp = '';
+    let sp = '', dp = '', wp = '';
     for (let i = PARTS.length - 1; i >= 0; i--) {
       const p = PARTS[i]; p.t += dt; if (p.t > p.life) { PARTS.splice(i, 1); continue; }
-      p.vy += (p.kind === 'drop' ? (p.g ? 900 : 500) : p.kind === 'wax' ? 650 : p.kind === 'spark' ? 300 : -10) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vy += (p.kind === 'drop' ? (p.g ? 900 : 500) : p.kind === 'wax' ? 650 : p.kind === 'spark' ? 300 : p.kind === 'steam' ? -10 : 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      // (a drop falling back into the bath goes into the water, not down the front of the tub)
+      if (p.kind === 'drop' && p.vy > 0 && p.y > WL - 4 && p.y < WL + 30 && p.x > 330 && p.x < 840) { PARTS.splice(i, 1); if (Math.random() < 0.15) ripple(p.x, 0.25); continue; }
       const a = clamp(1 - p.t / p.life, 0, 1).toFixed(2);
+      if (p.kind === 'crown') {
+        const u = p.t / p.life, h = 90 * Math.sin(Math.PI * Math.min(1, u * 1.15)), L0 = p.x - p.w, R0 = p.x + p.w, Y = 344, F = v => v.toFixed(1);
+        wp += `<g opacity="${a}" fill="#e2f6ff" stroke="#5ab0d8" stroke-width="2" stroke-linejoin="round"><path d="M${F(L0 + 16)} ${Y}Q${F(L0 - 8)} ${F(Y - h * 0.55)} ${F(L0 - 44)} ${F(Y - h)}Q${F(L0 - 22)} ${F(Y - h * 0.42)} ${F(L0 - 6)} ${Y + 3}Z"/><path d="M${F(R0 - 16)} ${Y}Q${F(R0 + 8)} ${F(Y - h * 0.55)} ${F(R0 + 44)} ${F(Y - h)}Q${F(R0 + 22)} ${F(Y - h * 0.42)} ${F(R0 + 6)} ${Y + 3}Z"/>`
+          + `<circle cx="${F(L0 - 44)}" cy="${F(Y - h - 8)}" r="4"/><circle cx="${F(R0 + 44)}" cy="${F(Y - h - 8)}" r="4"/></g>`;
+        continue;
+      }
+      if (p.kind === 'pop') { const u = p.t / p.life; dp += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r * (1 + 1.6 * u)).toFixed(1)}" fill="none" stroke="#a9d6ec" stroke-width="${(1.6 * (1 - u) + 0.4).toFixed(2)}" opacity="${a}"/>`; continue; }
       if (p.kind === 'spark') sp += `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(p.t * 200).toFixed(0)})" opacity="${a}">${SPARK(p.r)}</g>`;
-      else if (p.kind === 'drop') dp += `<path transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(p.vy, p.vx) * 180 / Math.PI - 90).toFixed(0)})" d="M0-7q6 8 0 12q-6-4 0-12z" fill="#bfe9fa" stroke="#4aa3d0" stroke-width="1.4" opacity="${a}"/>`;
+      else if (p.kind === 'drop') dp += `<path transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(p.vy, p.vx) * 180 / Math.PI - 90).toFixed(0)}) scale(${(p.r / 4).toFixed(2)})" d="M0-7q6 8 0 12q-6-4 0-12z" fill="#bfe9fa" stroke="#4aa3d0" stroke-width="1.4" opacity="${a}"/>`;
       else if (p.kind === 'wax') dp += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="#d6a034" stroke="#8a5a12" stroke-width=".9" opacity="${a}"/>`;
       else dp += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r * (1 + p.t)).toFixed(1)}" fill="#fff" opacity="${(a * 0.5).toFixed(2)}"/>`;
     }
-    sparkG.innerHTML = sp; dropG.innerHTML = dp;
+    sparkG.innerHTML = sp; dropG.innerHTML = dp; splG.innerHTML = wp;
+  }
+
+  // ---- the water -------------------------------------------------------------------------------------------------------------
+  // (the user: the squishy stood behind the water, not in it) rings on the water, their far half behind it and the near
+  // half in front; over its middle the water's tint and its waterline, a glinting lip and a ring of foam hugging it,
+  // which it bobs through
+  const RIPS = [];
+  function ripple(x, w, big) { RIPS.push({ x, t: 0, life: big ? 1.4 : 1.05, r0: big ? 60 : 34, r1: big ? 260 : 150, w }); if (RIPS.length > 16) RIPS.shift(); }
+  // its half width at the waterline (its body, measured on its drawing once)
+  function waistW(c) {
+    if (!c.ww) { let w = 34; try { const svg = c.el.querySelector('svg'), b = (svg.querySelector('[id^=pgbody]') || bodyOf(c)).getBBox(); if (b.width > 5) w = b.width / 2 * (svg.querySelector('[id^=pgbody]') ? 1.02 : 0.86); } catch (e) { /* not drawn yet */ } c.ww = clamp(w, 22, 46); }
+    return c.ww * c.s / 100;
+  }
+  const WL = 343;   // the water's surface across the middle of the tub (its far rim 330, its near 354)
+  function drawWater(dt) {
+    let rp = '';
+    for (let i = RIPS.length - 1; i >= 0; i--) {
+      const r = RIPS[i]; r.t += dt; const u = r.t / r.life; if (u >= 1) { RIPS.splice(i, 1); continue; }
+      const rx = lerp(r.r0, r.r1, 1 - Math.pow(1 - u, 2));
+      rp += `<ellipse cx="${r.x.toFixed(1)}" cy="${WL - 3}" rx="${rx.toFixed(1)}" ry="${(rx * 0.07 + 2).toFixed(1)}" fill="none" stroke="#fff" stroke-width="${(1 + 2.4 * (1 - u)).toFixed(2)}" opacity="${((1 - u) * r.w).toFixed(2)}"/>`;
+    }
+    ripBG.innerHTML = rp; ripFG.innerHTML = rp;
+    let w = '';
+    for (const k in CR) {
+      const c = CR[k]; if (!c.wet || c.el.style.visibility === 'hidden') continue;
+      const x = c.x, hw = waistW(c), F = v => v.toFixed(1), soap = Math.min(1, foam.filter(f => !f.gone).length / 50);
+      // the water over its middle, and the lip: a wavy glint where it meets the water
+      w += `<ellipse cx="${F(x)}" cy="${WL + 13}" rx="${F(hw * 1.22)}" ry="17" fill="url(#bsWaist)"/>`;
+      let d = `M${F(x - hw * 1.08)} ${WL}`; for (let i = 1; i <= 8; i++) { const xx = x - hw * 1.08 + i * hw * 0.27, yy = WL + 3.2 * Math.sin(i / 8 * Math.PI) + 1.3 * Math.sin(NOW * 3.2 + i * 1.7); d += `L${F(xx)} ${F(yy)}`; }
+      w += `<path d="${d}" fill="none" stroke="#e8f8ff" stroke-width="3.2" stroke-linecap="round" opacity=".9"/><path d="${d}" fill="none" stroke="#7cc8ec" stroke-width="1.4" opacity=".7" transform="translate(0 3.5)"/>`;
+      // the ring of foam round it (more of it the soapier the bath)
+      const n = 7 + Math.round(soap * 7);
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1), side = Math.abs(t - 0.5) * 2, xx = x - hw * 1.12 + t * hw * 2.24, r = (4.5 + 3.5 * side + 3 * soap) * (0.8 + 0.4 * ((i * 37 % 10) / 10)), yy = WL + 1.5 + 3 * Math.sin(t * Math.PI) - r * 0.35 + Math.sin(NOW * 2.1 + i * 2.3) * 1.1;
+        w += `<circle cx="${F(xx)}" cy="${F(yy)}" r="${F(r)}" fill="url(#bsBub)" stroke="#a9d6ec" stroke-width="1.1"/><circle cx="${F(xx - r * 0.35)}" cy="${F(yy - r * 0.38)}" r="${F(r * 0.22)}" fill="#fff"/>`;
+      }
+    }
+    waistG.innerHTML = w;
+  }
+
+  // ---- its own moves in the tub --------------------------------------------------------------------------------------------
+  // (the user: it just stood there) between your scrubs it plays with the rig's own bath moves (it soaks, splashes, blows
+  // bubbles, plays with its duck); the last of a kind of dirt gone gets its own once you let go (its ears rubbed after
+  // the swab, its head after the shampoo, its face after the mud); a touch stops one at once, unless it's kept
+  const IDLE_MOVES = ['bath_soak', 'bath_splash', 'bath_bubbles', 'bath_duck'], REACT = { ear: 'bath_ears', head: 'bath_shampoo', mud: 'bath_face' };
+  let quietAt = 0, react = null, lastIdle = '', splashRip = 0;
+  function stepMoves(c) {
+    if (c.mv && NOW >= c.mvEnd) { c.mv = null; quietAt = NOW; }
+    if (c.hop || (finishing && c === cur)) return;
+    if (down && mode === 'play') { if (c.mv && !c.keep) play(c, 'idle'); quietAt = NOW; return; }
+    if (c.mv) { if (c.mv === 'bath_splash' && NOW > splashRip) { splashRip = NOW + 0.5; ripple(c.x, 0.7); splash(c.x, 336, 4); } return; }
+    if (react && NOW - quietAt > 0.35) { play(c, react); react = null; return; }
+    if (NOW - quietAt > (mode === 'play' ? 2.6 : 1.4)) { let m; do { m = IDLE_MOVES[Math.floor(Math.random() * IDLE_MOVES.length)]; } while (m === lastIdle); lastIdle = m; play(c, m); }
+  }
+  // leaning into the scrub: the head tilts toward your finger and sways with your strokes, the body squishes a little with
+  // each one, and all of it springs back when you let go
+  function scrubPose(c, dt) {
+    const on = scrubbing > 0 && c === cur, k = 1 - Math.exp(-dt * (on ? 10 : 5)), B = c.B, side = on ? clamp((px - c.x) / (c.s * 0.3), -1, 1) : 0;
+    B.htilt = lerp(B.htilt || 0, on ? side * 6 + strokeX * 4 : 0, k);
+    B.lean = lerp(B.lean || 0, on ? strokeX * 1.6 : 0, k);
+    B.sq = lerp(B.sq || 0, on ? 0.03 + 0.04 * Math.abs(Math.sin(strokePh)) : 0, k);
+    scrubbing = Math.max(0, scrubbing - dt);
   }
   const POPS = [];
   const outText = (t, x, y, size, fill, edge) => `<text x="${x}" y="${y}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${size}" text-anchor="middle" fill="${fill}" stroke="${edge || BR}" stroke-width="${(size * 0.28).toFixed(1)}" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
@@ -7359,7 +7580,9 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   function drawMat() {
     if (mode !== 'play' || !L) { matL.innerHTML = ''; return; }
     const full = L.blitz && queue.length >= LINE - 1;
-    matL.innerHTML = `<rect x="44" y="478" width="252" height="32" rx="16" fill="${full ? '#ef8a7a' : '#7cc0e4'}" stroke="${BR}" stroke-width="3"/><rect x="54" y="485" width="232" height="18" rx="9" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 7" opacity=".8"/>`;
+    matL.innerHTML = `<rect x="44" y="478" width="252" height="32" rx="16" fill="${full ? '#ef8a7a' : '#7cc0e4'}" stroke="${BR}" stroke-width="3"/><rect x="54" y="485" width="232" height="18" rx="9" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 7" opacity=".8"/>`
+      // (and the fluffy towel by the tub, where the clean ones jump out to)
+      + `<path d="M900 500q-6-14 8-16h120q14 2 8 16q4 14-10 16h-116q-14-2-10-16z" fill="#ffd0de" stroke="${BR}" stroke-width="3" stroke-linejoin="round"/><path d="M912 491h112M912 508h112" stroke="#fff" stroke-width="3" stroke-dasharray="4 6" stroke-linecap="round" opacity=".85"/><path d="M906 486v28M1030 486v28" stroke="#f29ab8" stroke-width="4" stroke-linecap="round"/>`;
   }
   // the tools, down the right
   let trayKey = '';
@@ -7374,12 +7597,24 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   function drawHand() {
     const held = mode === 'play' && tool === 'rinse' && down;
     showerHead.style.visibility = held ? 'hidden' : '';
+    if (!held && hoseG.firstChild) hoseG.innerHTML = '';
     if (mode !== 'play' || !over || (!down && ptrType !== 'mouse')) { handG.innerHTML = ''; return; }
-    const w = down ? Math.sin(T * 30) * 8 : 0, X = px.toFixed(1), Y = py.toFixed(1);
+    const w = down ? Math.sin(T * 30) * 8 : 0, X = px.toFixed(1), Y = py.toFixed(1), F = v => v.toFixed(1);
     if (held) {
-      const hx = HOOK.x, hy = HOOK.y + 8, ex = px, ey = py - 26, mx = (hx + ex) / 2, my = Math.max(hy, ey) + 120, hose = `M${hx} ${hy}Q${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-      handG.innerHTML = `<path d="${hose}" stroke="${BR}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="${hose}" stroke="#dfe8ec" stroke-width="5" fill="none" stroke-linecap="round"/>`
-        + `<g transform="translate(${X} ${Y}) rotate(${(-8 + w * 0.5).toFixed(1)})"><rect x="-6" y="-30" width="12" height="28" rx="5" fill="#dfe8ec" stroke="${BR}" stroke-width="2.4"/><ellipse cy="0" rx="20" ry="9" fill="#dfe8ec" stroke="${BR}" stroke-width="2.6"/><path d="M-12 10l-6 26M0 12v28M12 10l6 26" stroke="#5ab0d8" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 7" stroke-dashoffset="${(-T * 60 % 12).toFixed(1)}"/></g>`;
+      // (the user: the hose cut across its face) the hose drops from the hook behind the squishy, into the water, and comes
+      // up to your hand from there; the head sprays a full cone of water, streaks running down it
+      const ex = px, ey = py - 28, hose = `M${HOOK.x} ${HOOK.y + 8}C${HOOK.x + 4} 300 ${F(ex + 70)} 410 ${F(ex + 22)} 352L${F(ex)} ${F(ey)}`;
+      hoseG.innerHTML = `<path d="${hose}" stroke="${BR}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${hose}" stroke="#dfe8ec" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      let st = ''; for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5), x0 = a * 26, x1 = a * 26 + a * 110, o = ((T * 380 + i * 37) % 60); st += `<path d="M${F(x0)} 10L${F(x1)} 128" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="10 50" stroke-dashoffset="${F(-o)}" opacity=".9"/>`; }
+      handG.innerHTML = `<g transform="translate(${X} ${Y})"><path d="M-14 8L-70 130Q0 142 70 130L14 8Z" fill="url(#bsSprayF)"/>${st}</g>`
+        + `<path d="M${F(ex)} ${F(ey)}L${F(ex)} ${F(ey + 8)}" stroke="${BR}" stroke-width="9" stroke-linecap="round"/><path d="M${F(ex)} ${F(ey)}L${F(ex)} ${F(ey + 8)}" stroke="#dfe8ec" stroke-width="5" stroke-linecap="round"/>`
+        + `<g transform="translate(${X} ${Y}) rotate(${(w * 0.3).toFixed(1)})"><rect x="-6" y="-30" width="12" height="28" rx="5" fill="#dfe8ec" stroke="${BR}" stroke-width="2.4"/><ellipse cy="0" rx="20" ry="9" fill="#dfe8ec" stroke="${BR}" stroke-width="2.6"/><ellipse cy="3" rx="14" ry="4" fill="#9fb2bc"/><circle cx="-7" cy="3" r="1.4" fill="#5ab0d8"/><circle cy="4" r="1.4" fill="#5ab0d8"/><circle cx="7" cy="3" r="1.4" fill="#5ab0d8"/></g>`;
+      return;
+    }
+    if (tool === 'sponge' && down) {
+      // the sponge squashes flat against the fur and leans into each stroke (a still sponge on the fur stays squashed)
+      const on = onBody && cur, sp = clamp(speed / 900, 0, 1), sq = on ? 0.2 + 0.18 * sp : 0, rot = -12 + strokeX * 26 + w * 0.4;
+      handG.innerHTML = `<g transform="translate(${X} ${Y}) rotate(${rot.toFixed(1)}) scale(${(1.6 * (1 + sq)).toFixed(2)} ${(1.6 * (1 - sq)).toFixed(2)})">${ICON.sponge}</g>`;
       return;
     }
     if (tool === 'shampoo' && down && squeezing) { const q = 1 + 0.12 * Math.sin(T * 40), wv = Math.sin(T * 31) * 3; handG.innerHTML = `<path d="M${X} ${(py - 42).toFixed(1)}Q${(px + wv).toFixed(1)} ${(py - 22).toFixed(1)} ${(px - wv * 0.5).toFixed(1)} ${(py - 2).toFixed(1)}" stroke="#d94c8c" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M${X} ${(py - 42).toFixed(1)}Q${(px + wv).toFixed(1)} ${(py - 22).toFixed(1)} ${(px - wv * 0.5).toFixed(1)} ${(py - 2).toFixed(1)}" stroke="#ff7fb6" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(${X} ${(py - 70).toFixed(1)}) rotate(180) scale(${(1.6 * q).toFixed(2)} ${(1.6 / q).toFixed(2)})">${ICON.shampoo}</g>`; return; }
@@ -7410,7 +7645,8 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // home: who needs a bath (their meters; the dirty ones picked), Bath Time or Blitz
   function home() {
     if (mode === 'play' && L && !L.blitz && cur && !finishing) { METER[cur.key] = Math.max(METER[cur.key] || 0, meterOf(cur)); saveMeters(); }   // (a bath left midway keeps what was scrubbed)
-    run++; mode = 'home'; L = null; cur = null; endAt = 0; tip = null; tipQ = []; spotG.innerHTML = ''; tkG.innerHTML = ''; foam.forEach(f => f.el.remove()); foam = []; clearGel(); handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
+    run++; mode = 'home'; L = null; cur = null; endAt = 0; tip = null; tipQ = []; spotG.innerHTML = ''; tkG.innerHTML = ''; wipeDefs.innerHTML = ''; glossG.innerHTML = ''; hoseG.innerHTML = ''; foam.forEach(f => f.el.remove()); foam = []; clearGel(); handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
+    towel = null; react = null; finishing = 0; shakeUntil = 0; gleamAt = 0; RIPS.length = 0; PARTS.length = 0;
     if (!picks) picks = new Set(KEYS.filter(k => METER[k] < 0.6));
     for (const k of [...picks]) if (METER[k] >= 0.95) picks.delete(k);
     demo();
@@ -7436,9 +7672,9 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // the room at rest: the dirtiest one in the tub mid-scrub
   function demo() {
     L = { name: '', squad: [] }; seed = 42;
-    for (const k in CR) { CR[k].el.style.visibility = 'hidden'; CR[k].hop = null; CR[k].mud.innerHTML = ''; }
+    for (const k in CR) rest(CR[k]);
     const k = KEYS.slice().sort((a, b) => METER[a] - METER[b])[0], c = creature(k);
-    c.el.style.visibility = ''; c.spots = newSpots(c); c.mud.innerHTML = ''; put(c, SEAT, crl); cur = null;
+    c.el.style.visibility = ''; c.spots = newSpots(c); put(c, seatOf(c.key), crl); c.wet = true; cur = null; quietAt = NOW;
     buildSpots(c); demoC = c; ext(c, { frown: 0, close: 0.65, smile: 0.55 });
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; addFoam(c.x + 40 + Math.cos(a) * 34, c.y - 0.62 * c.s + Math.sin(a) * 20, 30); }
   }
@@ -7478,10 +7714,24 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   card.addEventListener('pointerdown', e => e.stopPropagation());
 
   // ---- every frame -----------------------------------------------------------------------------------------------------------
-  let last = 0, wobble = 0;
+  let last = 0, wobble = 0, lastFling = 0, idleRip = 0;
+  const backOut = u => 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
+  // (the dirt's mask leaves out its paws and what it holds while they're in front of its head: from the rig's own
+  // drawing order, its parts and the outline drawn after each)
+  function cutParts(c) {
+    const I = c.rig && c.rig._I, ord = I && I.order, ids = [];
+    if (ord && I.pg) {
+      const h = ord.indexOf('head');
+      for (const part of ['armL', 'armR', 'prop']) {
+        const el = I.pg[part]; if (!el || !el.id || !el.isConnected || ord.indexOf(part) < h) continue; ids.push(el.id);
+        const ol = el.nextElementSibling; if (ol && !ol.id) ol.id = 'bsOl-' + c.key + '-' + part; if (ol && ol.id.indexOf('bsOl-') === 0) ids.push(ol.id);
+      }
+    }
+    for (const set of [maskCut, pawCut]) set.forEach((u, i) => { const want = ids[i] ? '#' + ids[i] : null; if (u.getAttribute('href') !== want) want ? u.setAttribute('href', want) : u.removeAttribute('href'); });
+  }
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; NOW += dt;
     if (mode === 'play') {
       T += dt;
       if (endAt && T >= endAt && mode === 'play') { result(); }
@@ -7498,32 +7748,39 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
         else if (away.length) { arrive(); gap = Math.max(4.5, 11 - 0.5 * cleaned); arriveT = T + gap; }
         else arriveT = T + 0.5;
       }
-      if (L && L.blitz && !endAt && !cur && !finishing && queue.length && !Object.values(CR).some(c => c.hop && c.hop.to === SEAT)) next();
+      if (L && L.blitz && !endAt && !cur && !finishing && queue.length && !Object.values(CR).some(c => c.hop && c.hop.to === seatOf(c.key))) next();
       heartPop = Math.max(0, heartPop - dt * 1.5);
       rub(dt); stepTip();
       if (tool + '|' + hintTool() !== trayKey) drawTray();
     }
-    // hops (an arc, growing or shrinking on the way)
-    for (const k in CR) {
-      const c = CR[k], h = c.hop; if (!h) continue;
-      h.t += dt * 1000; const u = clamp(h.t / h.ms, 0, 1), e = ease(u);
-      c.x = lerp(h.fx, h.to.x, e); c.y = lerp(h.fy, h.to.y, e) - Math.sin(Math.PI * u) * (h.ms > 500 ? 170 : 40); c.s = lerp(h.fs, h.to.s, e);
-      if (h.parent && u > 0.5 && c.el.parentNode !== h.parent) h.parent.appendChild(c.el);
-      if (u >= 1) { c.hop = null; c.x = h.to.x; c.y = h.to.y; c.s = h.to.s; if (h.done) h.done(); }
-    }
-    // the one in the tub: a little jiggle while scrubbed, shivering when cold, wobbling when cross
+    // the jumps
+    for (const k in CR) if (CR[k].hop) stepHop(CR[k], dt);
+    // the one in the tub (or at rest in the room) plays with its own bath moves between your scrubs
+    const sc = cur || demoC;
+    if (sc && !sc.hop && sc.el.style.visibility !== 'hidden') stepMoves(sc);
+    // each one drawn: bobbing in the water, leaning into your scrub, shivering when cold, wobbling when cross
     wobble = Math.max(0, wobble - dt);
     for (const k in CR) {
       const c = CR[k]; if (c.el.style.visibility === 'hidden') continue;
       let dx = 0, dy = 0;
-      if (c === cur || c === demoC) { if (down && mode === 'play') dy = Math.sin(T * 26) * 1.2; if (L && L.temp && temp < 35 && c === cur) dx = Math.sin(T * 70) * 2; if (wobble > 0 && c === cur) dx += Math.sin(T * 40) * 6 * wobble; }
-      draw(c, dx, dy);
+      if (c.wet && !c.hop) dy = Math.sin(NOW * 1.7) * 2.4;
+      if (c === sc) { scrubPose(c, dt); if (L && L.temp && temp < 35 && c === cur) dx = Math.sin(T * 70) * 2; if (wobble > 0 && c === cur) dx += Math.sin(T * 40) * 6 * wobble; }
+      pose(c); draw(c, dx, dy);
       // the mud on those waiting
       if (c.mud.childNodes.length) { const [hx, hy] = pt(c, 'nose', FB.nose); c.mud.childNodes.forEach((m, i) => m.setAttribute('transform', `translate(${(hx + (i - 1) * c.s * 0.16).toFixed(1)} ${(hy - (i % 2) * c.s * 0.12).toFixed(1)})`)); }
     }
+    // squeaky clean: the shake throws the water off it, then a shine sweeps across its fur
+    if (cur && finishing && mode === 'play') {
+      if (T < shakeUntil && T - lastFling > 0.06) { lastFling = T; fling(cur); if (Math.random() < 0.3) ripple(cur.x + (Math.random() - 0.5) * 80, 0.6); }
+      const u = (T - gleamAt) / 0.6;
+      if (u >= 0 && u <= 1) { const c = cur, x = c.x - c.s * 0.55 + u * c.s * 1.1, y0 = c.y - c.s, y1 = c.y - c.s * 0.2, F = v => v.toFixed(1); glossG.innerHTML = `<path d="M${F(x + 20)} ${F(y0)}h50l-60 ${F(y1 - y0)}h-50z" fill="url(#bsGloss)"/>`; if (u > 0.3 && u < 0.36) sparkle(x, c.y - c.s * 0.75, 3); }
+      else if (u > 1 && glossG.firstChild) glossG.innerHTML = '';
+    }
+    // little rings round the ones in the water now and then
+    if (NOW > idleRip) { idleRip = NOW + 2.6; for (const k in CR) { const c = CR[k]; if (c.wet && !c.hop && c.el.style.visibility !== 'hidden') ripple(c.x, 0.3); } }
     // the spots, stuck to the squishy's own nose and ears, masked by its body
-    const sc = cur || demoC; if (sc) { sc.hb = headOf(sc) || sc.hb; sc.fr = framesOf(sc); }
-    { const bd = sc && bodyOf(sc); if (bd) { maskUse.setAttribute('href', '#' + bd.id); maskUse.setAttribute('transform', `translate(${sc.ox.toFixed(1)} ${sc.oy.toFixed(1)}) scale(${(sc.s / 100).toFixed(4)})`); spotG.setAttribute('mask', 'url(#bsMask)'); } else spotG.removeAttribute('mask'); }
+    if (sc) { sc.hb = headOf(sc) || sc.hb; sc.fr = framesOf(sc); }
+    { const bd = sc && bodyOf(sc); if (bd) { maskUse.setAttribute('href', '#' + bd.id); maskT.setAttribute('transform', sc.tf); pawT.setAttribute('transform', sc.tf); cutParts(sc); spotG.setAttribute('mask', 'url(#bsMask)'); } else spotG.removeAttribute('mask'); }
     if (sc && sc.spots) for (const s of sc.spots) {
       if (!s.el || !sc.fr || !sc.fr.face) continue;
       if (s.u == null) {
@@ -7539,15 +7796,19 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       if (s.st) { s.st.style.display = s.hp > 0 ? '' : 'none'; s.st.setAttribute('transform', `translate(${s.x.toFixed(1)} ${(s.y - 3 * Math.sin(T * 3)).toFixed(1)})`); s.st.setAttribute('opacity', a.toFixed(2)); }
       if (s.tk) { s.tk.style.display = s.hp > 0 ? '' : 'none'; s.tk.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(Math.sin(T * 5) * 10).toFixed(1)}) scale(${(1 + 0.07 * Math.sin(T * 9)).toFixed(3)})`); }
     }
-    // the suds: they swell in, and fade when rinsed
+    // the suds: each swells in with a little overshoot and wobbles; rinsed, it slides down the fur, shrinks and pops
     for (let i = foam.length - 1; i >= 0; i--) {
-      const f = foam[i]; let sc2 = Math.min(1, (T - f.born) * 6 + 0.2), op = 1;
+      const f = foam[i]; let k = mode === 'play' ? 0.1 + 0.9 * backOut(clamp((T - f.born) / 0.22, 0, 1)) : 1, op = 1, yo = 0;
       if (f.c && f.c === sc && sc.fr && sc.fr.face) { if (f.u == null) [f.u, f.v] = loc(sc, 'face', f.x, f.y); [f.x, f.y] = glob(sc, 'face', f.u, f.v); }   // (riding on the face)
-      if (mode !== 'play') sc2 = 1;
-      if (f.gone) { const u = (T - f.gone) / 0.35; if (u >= 1) { f.el.remove(); foam.splice(i, 1); continue; } op = 1 - u; sc2 *= 1 - 0.4 * u; }
-      f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${(f.y + (f.gone ? (T - f.gone) * 40 : 0)).toFixed(1)}) scale(${sc2.toFixed(2)})`); if (op < 1) f.el.setAttribute('opacity', op.toFixed(2));
+      if (f.gone) {
+        const t = T - f.gone, u = t / 0.6; if (u >= 1) { f.el.remove(); foam.splice(i, 1); continue; }
+        if (!f.pp) { f.pp = 1; if (Math.random() < 0.35) PARTS.push({ kind: 'pop', x: f.x, y: f.y, vx: 0, vy: 0, t: 0, life: 0.3, r: f.r * 0.8 }); }
+        yo = 30 * t + 260 * t * t; op = 1 - u * u; k *= 1 - 0.5 * u;
+      }
+      const w = 0.035 * Math.sin(NOW * 4 + f.ph);
+      f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${(f.y + yo).toFixed(1)}) scale(${(k * (1 + w)).toFixed(3)} ${(k * (1 - w)).toFixed(3)})`); if (op < 1) f.el.setAttribute('opacity', op.toFixed(2));
     }
-    stepGel(dt, sc); stepParts(dt); stepPops(dt); drawHud(); drawHand();
+    stepGel(dt, sc); stepParts(dt); drawWater(dt); stepPops(dt); drawHud(); drawHand();
   }
 
   // ---- fit the window ------------------------------------------------------------------------------------------------------
