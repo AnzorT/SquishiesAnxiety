@@ -2,7 +2,9 @@
 // puts the squad to bed: each squishy that played gets energy back (the house's 'e' need) by the stars, a little more
 // the harder the difficulty (2026-12-02, the user: "each difficulty gives a little more extra boost to the sleep meter");
 // on MEDIUM and HARD the night pays coins too, by the stars (the user: only medium and hard reward coins; the stars'
-// factors are the other games': Squish Hop's and Squishdoku's 0 / 1 / 1.5 / 2). A BLITZ run pays coins by its score.
+// factors are the other games': Squish Hop's and Squishdoku's 0 / 1 / 1.5 / 2). A BLITZ run pays coins by its score
+// (2026-12-03, the run through the nights: a night's full bar is 1000 points, so about 20 coins a night passed, a
+// medium night's three stars).
 // Pure C#.
 using System;
 
@@ -19,7 +21,7 @@ namespace SquishSquad.Games.Sleep
         public static readonly int[] NightCoinBase = { 0, 10, 15 };
         public static readonly double[] CoinStarFactor = { 0, 1, 1.5, 2 };
         /// <summary>Blitz: a coin for every CoinPer points, at most CoinMax, at least CoinMin for any score over 0.</summary>
-        public const int CoinPer = 20, CoinMax = 500, CoinMin = 5;
+        public const int CoinPer = 50, CoinMax = 500, CoinMin = 5;
 
         static int Stars(int stars) => Math.Max(0, Math.Min(3, stars));
         static int Diff(SleepDiff d) => Math.Max(0, Math.Min(2, (int)d));

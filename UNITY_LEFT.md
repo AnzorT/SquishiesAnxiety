@@ -46,10 +46,10 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
   game's own pillow fight as its poster; locked: greyed with "Buy a bed in the Bedroom catalog (from N coins)") ->
   WHO'S SLEEPING OVER (every owned squishy as a card with its picture and its energy meter, the house's `e` need; the
   last squad, else the five sleepiest, picked; at most 5) -> the hub (`Games/Shared/ModeHub` with
-  `Resources/Sleep/mode-regular|blitz.png`) -> the nights (10, each opened by a star on the one before) / BLITZ -> the
-  night's card -> the game -> its result. Rewards (`Games/Sleep/SleepRewards.cs`, a first tuning): a night gives each
-  squishy that played 10 / 35 / 60 / 100 energy for 0-3 stars (`HouseCreatures.RaiseNeed(key, "e", ...)`); Blitz pays a
-  coin per 20 points (5..500) into the wallet (`HouseScreen.Earn`, set by `Menu/MenuScreen.cs`: `CribCoins` online,
+  `Resources/Sleep/mode-regular|blitz.png`) -> PICK A DIFFICULTY (regular) / BLITZ -> the night's card -> the game ->
+  its result (since 2026-12-03: three difficulties, no nights to unlock; Blitz runs through the ten nights, below). Rewards (`Games/Sleep/SleepRewards.cs`, a first tuning): a night gives each
+  squishy that played energy by its stars and difficulty (`HouseCreatures.RaiseNeed(key, "e", ...)`); Blitz pays a
+  coin per 50 points (5..500) into the wallet (`HouseScreen.Earn`, set by `Menu/MenuScreen.cs`: `CribCoins` online,
   `OfflineWallet` offline). The record (stars, best Blitz, the last squad) is on the device: PlayerPrefs `sleepover.v1`.
 - **The game** (`Games/Sleep/SleepEngine.cs`: engine.js's rules, line for line, checked by `tools/unity/sleep-test`;
   `SleepPlay.cs`: the drawing; `SleepArt.cs`; `SleepSounds.cs`): the player's squad on their own rigs (any creature;
@@ -85,35 +85,53 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
 - [ ] **Open:** the user's real "hungry" animation, if it's in the newer design zip; the nights as a map like the other
   games (here a card of ten); the rewards' numbers.
 
-### Shh! Sleepover's difficulties (2026-12-02, branch `develop`)
+### Shh! Sleepover: three difficulties, and Blitz through the ten nights (2026-12-03, branch `claude/blissful-noether-kapl0z`)
 
-The user's request (2026-12-02): regular mode in easy, medium and hard; each a little more boost to the squad's sleep
-meter than the one before; coins only on medium and hard. Not run in Unity or on the A15 yet (as the rest of the
-bedroom's games, above).
+The user's request (2026-12-02/03): ten nights on each of easy, medium and hard was too much. Regular mode is EASY /
+MEDIUM / HARD only, each one night of its own (no grid, nothing to unlock); the ten nights' twists move to Blitz as
+"gates": a night is passed when its bar is full, and before the next one a pop-up shows its new twist with a picture;
+the speed steps up too (easy for nights 1-3, medium 4-7, hard 8-10, then a little faster every night). Not run in Unity
+or on the A15 yet (as the rest of the bedroom's games, above).
 
-- **The nights' card** (`SleepFlowView` LevelsPieces): EASY / MEDIUM / HARD tabs over the ten nights (green, gold, red);
-  each difficulty has its own stars (a star opens its next night); under the grid, what the picked one does and pays
-  (from `SleepRewards`, so it follows the numbers). The night's card, the HUD and the result show the difficulty's pill.
-  The record (`sleepover.v1`): `s` medium's stars (yesterday's record reads as medium's), `s0` easy's, `s2` hard's, `d`
-  the difficulty picked (new players: medium).
-- **How each plays** (`SleepLevels.At(night, SleepDiff)`, factors in `SleepLevels.Diffs` on each night's own numbers):
-  medium is the night as the prototype plays it (parity unchanged); easy gives more warning (Mama's steps x1.2, her stop
-  at the door x1.35, the handle x1.35), a little more quiet between visits, half the come-backs and slippers, a longer
-  alarm fuse, and 15 % more fun a second (without it easy's longer visits made its stars harder than medium's); hard
-  gives less (steps x0.93, stop x0.88, handle x0.9, quiet x0.95), 25 % more come-backs and slippers, a shorter fuse.
-  `dotnet run -c Release --project tools/unity/sleep-test -- diff` (200 games a night): a careful player (READER) is
-  never out of hearts on easy (night 10: 2 %), on medium 53 %, on hard 82 %; the quick one (EXPERT) 0 / 40 / 73 %; a
-  tired squad of five fails night 6 0 / 38 / 77 % of the time.
-- **Rewards** (`SleepRewards`): sleep by stars 0-3 on easy +10 / +30 / +55 / +75, medium x1.15 (+12 / +35 / +63 / +86),
-  hard x1.3 (+13 / +39 / +72 / +98); before the difficulties a night gave +10 / +35 / +60 / +100. Coins by stars:
-  easy none, medium 0 / 10 / 15 / 20, hard 0 / 15 / 23 / 30 (the other games' star factors 0 / 1 / 1.5 / 2), into the
-  wallet as Blitz's (`HouseScreen.Earn`). Blitz is unchanged (no difficulty; about 80-90 coins a run for a good
-  player) and stays the coin mode.
-- **Checked off Unity:** `sleep-test parity` (C# and engine.js the same), `sleep-test diff`, `bedroom-test shots`
-  (`5b-nights-easy`, `5c-nights-hard`, `6b-night-card-hard`, `10b-result-hard`, `10c-result-easy`).
-- [ ] **In the Editor and on the A15:** the tabs (tap each, the stars and the line change), a night on each, the coins
-  in the wallet after a medium / hard night and none after an easy one. The tabs are drawn into the nights' card once
-  per change (no per-frame drawing): no new cost expected, to be measured with the rest of the bedroom's games.
+- **Regular** (`SleepLevels.Regular(SleepDiff)`, `SleepFlowView` section 4): PICK A DIFFICULTY, three tiles (green,
+  gold, red) with their best stars, what the night has, its sleep and coins for three stars (from `SleepRewards`). Easy
+  is Lights Out with the cat (the prototype's night 2), medium adds the walker (night 3), hard adds Mama coming back
+  (night 5); each at its difficulty's speed (`SleepLevels.Diffs`, unchanged). The night's card says what three stars
+  bring; the result has BACK / AGAIN / HARDER (with stars, below hard). Rewards unchanged (sleep +75 / +86 / +98 and
+  coins 0 / 20 / 30 for three stars). The record (`sleepover.v1`): `r` the best stars by difficulty, `d` the last one
+  played, `b` Blitz's best points, `n` its furthest night, `p` the squad; the old `s`, `s0`, `s2` are dropped (the nights
+  are gone).
+- **Blitz** (`SleepLevels.BlitzNight(n)`, `SleepGame.NextNight`, `SleepFlowView` section 5): 3 hearts for the whole run,
+  no clock; night n is the prototype's night n at easy (1-3), medium (4-7) or hard (8-10); past 10, Pillow Riot at hard
+  x0.92 a night faster (Mama's steps, the handle, the gaps, the alarm's fuse; floors keep it playable). A full bar:
+  "NIGHT n DONE!", then the gate's pop-up (the game waits, HUD hidden): BLITZ · NIGHT n · speed pills, the twist's name,
+  its picture with a tag ("Only the cat!"), what it does, the speed step when it changes, the points so far, GO!. GO
+  puts the squad back in bed, keeps hearts and points, and the next night starts; Back there ends the run and pays its
+  points so far (Back during a night still drops the run, as in regular mode). The run's first card is night 1's pop-up
+  (BACK / PLAY). Points: 10 a point of fun, banked each night (a full night is 1000). Coins: a coin per 50 points (about
+  20 a night passed, as a medium night's three stars). The HUD shows NIGHT n, the moon bar (no stars) and the points.
+  The prototype's own Blitz (engine.js blitzAt) isn't played by the app any more; `sleep-test parity` checks the ten
+  nights only.
+- **The twist pictures** (`Resources/Sleep/twist-01..10.jpg`, 600 x 429, ~50 KB each; ASTC 4x4 by `ProjectSetup`, 200 x
+  143 dp on screen): real moments of each night made by `dotnet run -c Release --project tools/unity/bedroom-test --
+  twists <dir> [nights]` (the night played until its thing shows: Mama at the door, the cat's paws, the walker's feet,
+  the sleepiest still diving, the door open again, feathers, the lamp, the alarm, slippers, the riot; cropped) then
+  `node tools/unity/bedroom-test/twists.mjs <dir>`. Memory (`OPTIMIZATION.md`): the next night's picture is loaded in
+  the background while a night plays (`ScreenHost.PreloadPictures`), the one before last is freed
+  (`ScreenHost.ForgetPictures`), all of `Sleep/` when the screen closes: at most three in memory (~0.8 MB).
+- **Numbers** (`dotnet run -c Release --project tools/unity/sleep-test -- diff`, 200 games; `-- blitz`, 200 runs):
+  regular, a careful player (READER) gets 3 stars on easy 100 %, medium 27 % (2 stars 59 %), hard 14 % (2 stars 59 %);
+  a tired squad of five fails hard 43 %. Blitz: READER reaches night 10 in 72 % of runs (median night 10, 9312 points,
+  186 coins, 7.5 minutes), the quick one (EXPERT) median night 11, the player's own rested squad night 9, a tired squad
+  night 6, a player who holds till the handle turns night 5.
+- **Checked off Unity:** `sleep-test parity` (227 runs equal to engine.js), `sleep-test diff`, `sleep-test blitz`,
+  `bedroom-test shots` (`5-difficulty`, `6-night-easy|hard|medium`, `10*-result*`, `11-blitz-night1`,
+  `12-gate-night2|4`, `13-blitz-result`), `bedroom-test twists`; the runtime assembly compiled against UnityEngine
+  2021.3's reference assemblies, with and without `UNITY_EDITOR` (only the known PerfLog / Handheld differences).
+- [ ] **In the Editor and on the A15:** PICK A DIFFICULTY (each tile starts its night), a night on each, HARDER; a
+  Blitz run through a few gates (the pop-up's picture shows at once: it was loaded ahead), past night 10; coins after.
+  The A15 numbers (`OPTIMIZATION.md`, `tools/unity/perf/lab.sh`): the game with five rigs and Mama (unchanged), and the
+  gate: the pop-up is one card, one picture and one frame, drawn once per gate; no per-frame drawing added.
 
 ## The bathroom's game, Bubble Scrub: a web sketch only (2026-12-01, `prototypes/bubble-scrub`)
 

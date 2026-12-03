@@ -1,10 +1,14 @@
 // Shh! Sleepover off Unity (unity/Assets/Scripts/Games/Sleep): the game and its pages drawn from the Unity code, the
 // squishies and Mama Paws on the compiled rig (Creatures/Js: as Unity draws them), each frame's pieces composed as one SVG
 // (tools/unity/feed-test's way) for Chrome to draw (frames.mjs).
-//   dotnet run -c Release --project tools/unity/bedroom-test -- play <dir> [level 0-10] [keys,comma] [energy,comma]
-//        a level played by a careful player (holds, lets go when the handle turns): <dir>/f-NNNN.svg every 33 ms
+//   dotnet run -c Release --project tools/unity/bedroom-test -- play <dir> [0 easy | 1 medium | 2 hard | 10 Blitz] [keys,comma] [energy,comma]
+//        a night (or a Blitz run, its gates passed at once) played by a careful player (holds, lets go when the handle
+//        turns): <dir>/f-NNNN.svg every 33 ms
 //   dotnet run -c Release --project tools/unity/bedroom-test -- shots <dir>
 //        the flow's pages and moments of the game, one SVG each (<dir>/<name>.svg)
+//   dotnet run -c Release --project tools/unity/bedroom-test -- twists <dir> [nights, comma: 1-10]
+//        Blitz's twist pictures: each night's new thing at its moment in the game, cropped (<dir>/twist-NN.svg, 600 x 429
+//        px); then `node tools/unity/bedroom-test/twists.mjs <dir>` draws them into Resources/Sleep/twist-NN.jpg
 //   node tools/unity/bedroom-test/frames.mjs <dir> [scale]      draws them (PNG) and, for play, makes play.mp4
 using System;
 using System.Collections.Generic;
@@ -39,12 +43,14 @@ static partial class Program
                 return RigThread.Run(() => PlayVideo(args[1], args.Length > 2 ? int.Parse(args[2]) : 0, args.Length > 3 ? args[3].Split(',') : null, args.Length > 4 ? args[4].Split(',').Select(double.Parse).ToArray() : null));
             case "shots":
                 return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bedroom")));
+            case "twists":
+                return RigThread.Run(() => TwistShots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bedroom-twists"), args.Length > 2 ? args[2].Split(',').Select(t => int.Parse(t) - 1).ToArray() : null));
             case "button": return ButtonShots(args[1], args[2]);
             case "needs": return RigThread.Run(() => NeedShots(args[1], args[2]));
             case "bathmoves": return RigThread.Run(() => BathMoves(args[1]));
             case "bathmock": return RigThread.Run(() => BathMock(args[1]));
             case "bathart": return BathArt(args[1]);
-            default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | button <room.png> <dir>"); return 2;
+            default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | twists <dir> | button <room.png> <dir>"); return 2;
         }
     }
 
@@ -170,7 +176,8 @@ static partial class Program
         var g = new SleepPlay(W, H);
         IReadOnlyDictionary<string, double> en = null;
         if (keys != null && energy != null) { var d = new Dictionary<string, double>(); for (int i = 0; i < keys.Length && i < energy.Length; i++) d[keys[i]] = energy[i]; en = d; }
-        g.Begin(level, keys, en, 12345);
+        g.Begin(level >= 10, (SleepDiff)Math.Max(0, Math.Min(2, level)), keys, en, 12345);
+        g.GateReached = () => g.NextNight();
         double now = 1000; int frame = 0; const double Dt = 33.3;
         for (; frame < 30 * 60 && !g.Done; frame++, now += Dt)
         {
@@ -180,7 +187,7 @@ static partial class Program
             RigHost.Frame(Dt);
             File.WriteAllText(Path.Combine(dir, $"f-{frame:0000}.svg"), Compose(pieces, W, H));
         }
-        Console.WriteLine($"play: level {level}, {frame} frames, over: {g.G.Over}, fun {g.G.Fun:0.#}, stars {g.G.Stars()}, score {g.G.Score()}, caught {g.G.St.Caught}");
+        Console.WriteLine($"play: {(g.Blitz ? "Blitz, reached night " + (g.G.Night + 1) : g.G.L.Tier)}, {frame} frames, over: {g.G.Over}, fun {g.G.Fun:0.#}, stars {g.G.Stars()}, score {g.G.Score()}, caught {g.G.St.Caught}");
         return 0;
     }
 }

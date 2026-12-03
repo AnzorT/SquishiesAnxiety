@@ -149,7 +149,8 @@ namespace SquishSquad.Games.Sleep
 
         // ---- the HUD (dp) ---------------------------------------------------------------------------------------------------
         /// <summary>The fun bar (view.js hBar) `w` dp wide, filled `f` (0..1), its three stars lit as reached (40 %, 70 %,
-        /// 100 %): one drawing (redrawn as the fill moves on by a step).</summary>
+        /// 100 %): one drawing (redrawn as the fill moves on by a step). Stars -1: Blitz's bar to the next night (a moon at
+        /// its end, gold when full).</summary>
         public static (string svg, float w, float h) FunBar(float w, double f, int stars)
         {
             float h = 30, tx = 10, tw = w - 20;
@@ -163,6 +164,13 @@ namespace SquishSquad.Games.Sleep
             {
                 s.Raw($"<rect x=\"{F(tx + 1.5)}\" y=\"8.5\" width=\"{F(Math.Max(12, fw))}\" height=\"12\" rx=\"6\" fill=\"url(#fm)\"/>");
                 if (fw > 16) s.Raw($"<rect x=\"{F(tx + 6)}\" y=\"10\" width=\"{F(fw - 12)}\" height=\"3\" rx=\"1.5\" fill=\"#fff\" opacity=\".55\"/>");
+            }
+            // (Blitz, stars -1: the bar leads to the next night: a moon at its end, no stars)
+            if (stars < 0)
+            {
+                double mx = tx + tw - 8;
+                s.Raw($"<g transform=\"translate({F(mx)} 14.5)\"><circle r=\"13\" fill=\"{BR}\"/><path d=\"M3.5-9.5a10 10 0 1 0 6 13.2A8 8 0 0 1 3.5-9.5Z\" fill=\"{(f >= 1 ? "#ffe27a" : "#cfc4ec")}\" stroke=\"{BR}\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></g>");
+                return (s.Markup, w + 8, h + 8);
             }
             double[] at = { 0.4, 0.7, 1 };
             for (int i = 0; i < 3; i++)

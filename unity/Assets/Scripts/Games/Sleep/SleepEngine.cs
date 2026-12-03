@@ -7,7 +7,11 @@
 //
 // New here (not on the page): the squad is the player's own pick (1..5 squishies, SleepGame's `squad`), each with how
 // long it needs to get under the quilt (Dive: the page's table, any other squishy a stable time from its key), and a
-// tired one (the house's energy need 'e' under 100) slower still (TiredFactor).
+// tired one (the house's energy need 'e' under 100) slower still (TiredFactor). The modes (2026-12-03, the user):
+// regular is one night at EASY, MEDIUM or HARD (SleepLevels.Regular: a difficulty changes a night's warnings,
+// SleepLevels.At); Blitz is the ten nights back to back, each passed when its bar fills (AtGate, NextNight), three
+// hearts for the run, faster again past night 10 (SleepLevels.BlitzNight). The nights themselves are still the page's,
+// number for number (parity); the page's own Blitz (engine.js blitzAt) isn't played here.
 //
 // Driving it (as the page's view.js does): each frame step it in pieces of at most 8 ms with the finger's state, then
 // read Events and clear them (Step only adds to the list; TapLamp / TapAlarm add theirs too, read with the next frame's).
@@ -53,7 +57,9 @@ namespace SquishSquad.Games.Sleep
         public const string Hold = "hold", LetGo = "letgo", Step = "step", Paw = "paw", Meow = "meow", CatIn = "catIn",
             Chime = "chime", Stop = "stop", Handle = "handle", Open = "open", Shut = "shut", Leave = "leave", Again = "again",
             Perfect = "perfect", Close = "close", Safe = "safe", Caught = "caught", Fooled = "fooled", LampOn = "lampOn",
-            LampOff = "lampOff", Alarm = "alarm", AlarmOff = "alarmOff", AlarmFail = "alarmFail", Over = "over";
+            LampOff = "lampOff", Alarm = "alarm", AlarmOff = "alarmOff", AlarmFail = "alarmFail", Over = "over",
+            // Blitz: the night's bar is full (SleepGame.AtGate)
+            Gate = "gate";
         public string Type;
         /// <summary>perfect / close / safe: how long before the door opened the last one got covered (ms).</summary>
         public double M;
@@ -105,7 +111,8 @@ namespace SquishSquad.Games.Sleep
     }
 
     /// <summary>Regular mode's difficulty (2026-12-02, the user: easy, medium and hard; the harder, the more sleep a night
-    /// gives back, and coins only on medium and hard: SleepRewards). Medium is the ten nights as the prototype plays them.</summary>
+    /// gives back, and coins only on medium and hard: SleepRewards), and Blitz's speed steps (SleepLevels.BlitzDiff). A
+    /// night at medium is the night as the prototype plays it.</summary>
     public enum SleepDiff { Easy = 0, Medium = 1, Hard = 2 }
 
     /// <summary>What a difficulty does to a night: Mama's warnings longer or shorter (her steps, how long she stands at the
@@ -118,7 +125,7 @@ namespace SquishSquad.Games.Sleep
         public double Walk = 1, Stop = 1, Handle = 1, Gap = 1, Back = 1, Soft = 1, Fuse = 1, Fun = 1;
     }
 
-    /// <summary>The ten levels and Blitz (engine.js LEVELS, BLITZ).</summary>
+    /// <summary>The ten nights (engine.js LEVELS), regular mode's three and Blitz's run made from them.</summary>
     public static class SleepLevels
     {
         /// <summary>The difficulties, by SleepDiff (a first tuning, checked with tools/unity/sleep-test `diff`).</summary>
@@ -141,6 +148,52 @@ namespace SquishSquad.Games.Sleep
             L.Gap[0] *= k.Gap; L.Gap[1] *= k.Gap;
             L.Back = Math.Min(0.6, L.Back * k.Back); L.Soft = Math.Min(0.85, L.Soft * k.Soft);
             L.Fuse *= k.Fuse; L.Base *= k.Fun;
+            return L;
+        }
+
+        // ---- regular mode (2026-12-03, the user: EASY / MEDIUM / HARD only, no nights to unlock; the ten nights' twists
+        // went to Blitz): one night each, a few of the twists and the difficulty's warnings. Easy: Mama Paws and the cat
+        // (night 2's numbers); medium: someone walking past too (night 3, as the prototype plays it); hard: she may open
+        // the door again (night 5), with less warning.
+        static readonly int[] RegularNight = { 1, 2, 4 };
+        static readonly string[] RegularName = { "Lights Out", "Walking By", "She Forgot Something" };
+        static readonly string[] RegularTip =
+        {
+            "Hide before Mama Paws opens the door. Four little shadows are only the cat: keep fighting!",
+            "Someone walks past the door too. Big feet that never stop walk right by: wait for the stop.",
+            "Less warning, and after the door shuts she may open it again. Stay hidden till she's gone!",
+        };
+        /// <summary>Regular mode's night at a difficulty (a copy: its Tier the difficulty's name).</summary>
+        public static SleepLevel Regular(SleepDiff d)
+        {
+            int i = Math.Max(0, Math.Min(2, (int)d));
+            var L = At(RegularNight[i], d);
+            L.Name = RegularName[i]; L.Tip = RegularTip[i];
+            return L;
+        }
+
+        // ---- Blitz (2026-12-03, the user: the ten nights as gates): one run through the nights, back to back. A night is
+        // passed when its bar is full (its three stars); then the next one starts with its new twist (the view shows what
+        // it is first: SleepGame.AtGate). The speed steps up: easy for nights 1-3, medium 4-7, hard 8-10; past night 10
+        // every night is Pillow Riot a little faster again (BlitzFaster each).
+        public const int BlitzHearts = 3;
+        public const double BlitzFaster = 0.92;
+        /// <summary>The difficulty of Blitz's night n (0-based).</summary>
+        public static SleepDiff BlitzDiff(int n) => n < 3 ? SleepDiff.Easy : n < 7 ? SleepDiff.Medium : SleepDiff.Hard;
+        /// <summary>Blitz's night n (0-based; 10 and on: Pillow Riot, faster each night).</summary>
+        public static SleepLevel BlitzNight(int n)
+        {
+            n = Math.Max(0, n);
+            var L = At(Math.Min(n, All.Length - 1), BlitzDiff(n));
+            L.Blitz = true; L.Clock = 0;
+            if (n >= All.Length)
+            {
+                double f = Math.Pow(BlitzFaster, n - All.Length + 1);
+                L.Walk = Math.Max(170, L.Walk * f); L.Handle = Math.Max(220, L.Handle * f);
+                L.Stop[0] = Math.Max(40, L.Stop[0] * f);
+                L.Gap[0] = Math.Max(450, L.Gap[0] * f); L.Gap[1] = Math.Max(800, L.Gap[1] * f);
+                L.Fuse = Math.Max(1200, L.Fuse * f);
+            }
             return L;
         }
 
@@ -175,30 +228,9 @@ namespace SquishSquad.Games.Sleep
                 "Everything at once.", soft: 0.4, back: 0.35, feathers: 1, lamp: R(8000, 13000), alarm: R(12000, 18000), fuse: 1900),
         };
 
-        /// <summary>Blitz: no clock, one heart, and it gets faster for as long as you last (At).</summary>
-        public static readonly SleepLevel Blitz = new SleepLevel
-        {
-            Name = "Blitz", Tier = "ENDLESS", Blitz = true, Squad = A5, Clock = 0, Base = 2, Cap = 8,
-            Tip = "One heart, no clock. Every second it gets faster.",
-        };
-
-        static double Lerp(double a, double b, double t) => a + (b - a) * t;
-        /// <summary>engine.js blitzAt(d) written into `L` (d: 0 at the start, 1 = level 10, then past it). The game
-        /// writes it every step: no new arrays (the lamp's and alarm's times are `lamp` / `alarm` when they're on).</summary>
-        public static void BlitzAt(SleepLevel L, double d, double[] lamp, double[] alarm)
-        {
-            double k = Math.Min(1, d), x = Math.Max(0, d - 1);
-            L.Gap ??= new double[2]; L.Gap[0] = Lerp(1300, 700, k); L.Gap[1] = Lerp(2400, 1300, k);
-            L.Walk = Math.Max(170, Lerp(420, 280, k) - x * 70);
-            L.Steps ??= new double[2]; L.Steps[0] = k > 0.6 ? (x > 0.5 ? 1 : 2) : 3; L.Steps[1] = x > 1 ? 3 : 4;
-            L.Stop ??= new double[2]; L.Stop[0] = Math.Max(40, Lerp(500, 180, k) - x * 130); L.Stop[1] = 900;
-            L.Handle = Math.Max(220, Lerp(780, 430, k) - x * 130);
-            L.Look ??= new double[2]; L.Look[0] = 800; L.Look[1] = Lerp(1300, 1600, k);
-            if (L.EvKind == null || L.EvKind.Length != 5) { L.EvKind = new[] { "mama", "cat", "walker", "tease", "chime" }; L.EvW = new double[5]; }
-            L.EvW[0] = 3; L.EvW[1] = 1; L.EvW[2] = k > 0.15 ? 1.4 : 0; L.EvW[3] = k > 0.35 ? 1.1 : 0; L.EvW[4] = k > 0.5 ? 0.5 : 0;
-            L.Back = k > 0.3 ? 0.3 : 0; L.Soft = k > 0.7 ? 0.45 : 0; L.Feathers = d > 0.5 ? 1 : 0;
-            L.Lamp = d > 0.65 ? lamp : null; L.Alarm = d > 0.8 ? alarm : null; L.Fuse = 2000;
-        }
+        /// <summary>Blitz as it starts (its first night: BlitzNight(0)). The prototype's own Blitz (engine.js blitzAt: one
+        /// heart, its twists coming in unseen over the first minute) isn't played in the app any more.</summary>
+        public static SleepLevel Blitz => BlitzNight(0);
     }
 
     /// <summary>One of the squad in bed: C is how covered it is (0 up and fighting, 1 under the quilt): exactly what
@@ -264,9 +296,9 @@ namespace SquishSquad.Games.Sleep
             return b * (1 + TiredFactor * (1 - e / 100));
         }
 
-        public readonly SleepLevel L;
+        /// <summary>The night as it plays (a copy; Blitz: the night the run is on, NextNight's).</summary>
+        public SleepLevel L { get; private set; }
         readonly SleepRng _rnd;
-        readonly double[] _blitzLamp = { 8000, 12000 }, _blitzAlarm = { 11000, 17000 };
         /// <summary>ms played (stands still while caught).</summary>
         public double T;
         /// <summary>ms left on the clock (Blitz: 0, no clock).</summary>
@@ -285,6 +317,13 @@ namespace SquishSquad.Games.Sleep
         public readonly List<SleepEvent> Events = new List<SleepEvent>(16);
         /// <summary>null while it plays; then "full", "time" or "hearts".</summary>
         public string Over;
+        /// <summary>Blitz: the night the run is on (0-based), the fun of the nights passed (each 100), and whether this
+        /// night's bar is full and the game waits for NextNight (the view shows the next night's twist meanwhile).</summary>
+        public int Night;
+        public double Banked;
+        public bool AtGate;
+        /// <summary>Hearts at the start (Blitz: SleepLevels.BlitzHearts for the whole run).</summary>
+        public int HeartsMax => L.Blitz ? SleepLevels.BlitzHearts : 3;
         /// <summary>CAUGHT: ms everything stands still before they're all put back to bed (0: not caught).</summary>
         public double Freeze;
         public SleepVisit V;
@@ -304,9 +343,8 @@ namespace SquishSquad.Games.Sleep
         public SleepGame(SleepLevel level, double seed, IList<string> squad = null, IReadOnlyDictionary<string, double> energy = null)
         {
             L = level.Clone();
-            if (level.Blitz) SleepLevels.BlitzAt(L, 0, _blitzLamp, _blitzAlarm);
             _rnd = new SleepRng(seed);
-            T = 0; Left = L.Clock * 1000; Fun = 0; Mult = 1; RelMult = 1; Hearts = level.Blitz ? 1 : 3;
+            T = 0; Left = L.Clock * 1000; Fun = 0; Mult = 1; RelMult = 1; Hearts = HeartsMax;
             if (squad != null && squad.Count > 0)
             {
                 int n = Math.Min(MaxSquad, squad.Count);
@@ -337,8 +375,24 @@ namespace SquishSquad.Games.Sleep
 
         /// <summary>0..3 (Blitz: 0): 40, 70, 100 fun.</summary>
         public int Stars() => L.Blitz ? 0 : Fun >= 100 ? 3 : Fun >= 70 ? 2 : Fun >= 40 ? 1 : 0;
-        /// <summary>Blitz's score.</summary>
-        public int Score() => (int)Round(Fun * 10);
+        /// <summary>Blitz's score: ten points a fun, every night's (the nights passed and this one's).</summary>
+        public int Score() => (int)Round((Banked + Fun) * 10);
+
+        /// <summary>Blitz, at a gate: on to the next night (its own numbers, BlitzNight): everyone back in bed, the door
+        /// shut, the multiplier and the feathers gone, the lamp and the alarm clock off, the hearts as they were; a finger
+        /// still down must let go before the next fight.</summary>
+        public void NextNight()
+        {
+            if (!L.Blitz || !AtGate) return;
+            AtGate = false; Banked += Fun; Fun = 0; Night++;
+            L = SleepLevels.BlitzNight(Night);
+            foreach (var q in Sq) q.C = 1;
+            Mult = 1; RelMult = 1; Feathers = 0; Lamp = false; Ring = 0; Freeze = 0; V = null; _run = 0;
+            _wasOut = false; _mustRelease = Held; Held = false;
+            Next = Between(L.Gap) + 900;
+            _lampAt = L.Lamp != null ? T + Between(L.Lamp) : double.PositiveInfinity;
+            _alarmAt = L.Alarm != null ? T + Between(L.Alarm) : double.PositiveInfinity;
+        }
 
         /// <summary>Who or what would be seen now: the one least under the quilt, else the feathers, else the lamp.</summary>
         public SleepOut Out()
@@ -478,7 +532,7 @@ namespace SquishSquad.Games.Sleep
         /// <summary>Moves the game on dt ms (at most 8 at a time, as the page does) with the finger down (`hold`) or not.</summary>
         public void Step(double dt, bool hold)
         {
-            if (Over != null) return;
+            if (Over != null || AtGate) return;
             // caught: everything stands still, then they're all put to bed
             if (Freeze != 0)
             {
@@ -493,7 +547,7 @@ namespace SquishSquad.Games.Sleep
             }
             if (_mustRelease) { if (!hold) _mustRelease = false; hold = false; }   // (a finger still down from before doesn't start the next fight)
             T += dt; double s = dt / 1000;
-            if (L.Blitz) SleepLevels.BlitzAt(L, T / 60000, _blitzLamp, _blitzAlarm); else Left -= dt;
+            if (!L.Blitz) Left -= dt;
             if (Held && !hold) { RelMult = Mult; Emit(SleepEvent.LetGo); } else if (!Held && hold) Emit(SleepEvent.Hold);
             Held = hold;
             double up = 0;
@@ -524,6 +578,7 @@ namespace SquishSquad.Games.Sleep
             if (V != null) Visit(dt); else { Next -= dt; if (Next <= 0) Spawn(); }
             if (Freeze != 0 || Over != null) return;
             if (!L.Blitz) { if (Fun >= 100) { Fun = 100; End("full"); } else if (Left <= 0) { Left = 0; End("time"); } }
+            else if (Fun >= 100) { Fun = 100; AtGate = true; Emit(SleepEvent.Gate); }
         }
 
         /// <summary>The lamp's and the alarm's next times (for a view's hints; Infinity: not coming).</summary>

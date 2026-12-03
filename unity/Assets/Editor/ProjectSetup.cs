@@ -174,9 +174,10 @@ namespace SquishSquad.EditorTools
             if (assetPath.StartsWith("Assets/Resources/Sleep/"))
             {
                 // Shh! Sleepover's bedroom (2026-12-01, cut from prototypes/sleepover at 2x): the room (2340 x 1080) and its
-                // parts (door, hall, pillows, clock, string lights' glow), the card's poster and the hub's mode pictures:
-                // shown at about their own size, as the feeding game's kitchen (no mipmaps, never resized to a power of
-                // two); ASTC 4x4 on Android; freed when the bedroom's games close (SleepScreen)
+                // parts (door, hall, pillows, clock, string lights' glow), the card's poster, the hub's mode pictures and
+                // Blitz's twist pictures (twist-01..10, 600 x 429: one loaded ahead, the one before last freed): shown at
+                // about their own size, as the feeding game's kitchen (no mipmaps, never resized to a power of two); ASTC
+                // 4x4 on Android; freed when the bedroom's games close (SleepScreen)
                 ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
                 ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
                 ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;

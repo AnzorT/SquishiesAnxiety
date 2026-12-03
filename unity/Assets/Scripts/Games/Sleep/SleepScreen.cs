@@ -64,6 +64,9 @@ namespace SquishSquad.Games.Sleep
                 Haptic = SquishSquad.Audio.Snd.Haptic,
                 Rested = (keys, gain) => Rested?.Invoke(keys, gain),
                 Coins = n => Coins?.Invoke(n),
+                // Blitz's twist pictures: the next one loaded in the background while a night plays, an old one freed
+                Preload = path => ScreenHost.PreloadPictures(new[] { path }),
+                Forget = path => ScreenHost.ForgetPictures(path),
                 LoadRecord = () => PlayerPrefs.GetString(RecordKey, ""),
                 SaveRecord = r => { PlayerPrefs.SetString(RecordKey, r); PlayerPrefs.Save(); },
             };

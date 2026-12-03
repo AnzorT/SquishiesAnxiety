@@ -10,7 +10,10 @@
 //     the lit hall and Mama Paws in her nightcap with her candle, looking round; caught, she says who;
 //   - the night (dark when they're hiding, lit while they fight), the lamp and the alarm clock (tap them), the string
 //     lights, the dark at the edges as she comes closer, the heartbeat;
-//   - the HUD: the fun bar and its three stars (Blitz: the score), the multiplier, the hearts, the clock, the hold ring.
+//   - the HUD: the fun bar and its three stars (Blitz: the night's bar to the next night, and the score), the
+//     multiplier, the hearts, the clock (not in Blitz), the hold ring.
+// Blitz (2026-12-03) is the nights back to back: when a night's bar fills the rules wait (SleepGame.AtGate), this
+// cheers for a moment and tells the host (GateReached), and the host shows the next night's twist, then NextNight.
 // The pillow fight's choreography is simpler than the prototype's (squad.js's director, its wind-ups and throws): each one
 // hops and swings at its neighbour, with the prototype's bursts, thumps and feathers.
 // Pure C# (no UnityEngine): the pieces are kept objects in reused lists, their drawings made once (or once per value:
@@ -34,11 +37,13 @@ namespace SquishSquad.Games.Sleep
         public Action Finished;
         /// <summary>Back out of the level (the back orb).</summary>
         public Action Quit;
+        /// <summary>Blitz: a night's bar is full (after a moment's cheer): show the next night's twist, then NextNight.</summary>
+        public Action GateReached;
 
         public SleepGame G { get; private set; }
-        public int Level { get; private set; }   // 0..9, 10: Blitz
-        public bool Blitz => Level >= SleepLevels.All.Length;
-        /// <summary>The regular night's difficulty (SleepLevels.At; Blitz has none of its own).</summary>
+        /// <summary>Blitz's run (else regular mode's night at Diff).</summary>
+        public bool Blitz { get; private set; }
+        /// <summary>The regular night's difficulty (SleepLevels.Regular; in Blitz each night has its own: G.L.Tier).</summary>
         public SleepDiff Diff { get; private set; } = SleepDiff.Medium;
         /// <summary>Whether the player's finger (or the space key) is down on the room.</summary>
         public bool Hold;
@@ -149,14 +154,14 @@ namespace SquishSquad.Games.Sleep
         static readonly Dictionary<string, double> MamaMad = new Dictionary<string, double> { ["lx"] = -1, ["ly"] = 0.35, ["frown"] = 0.8, ["smile"] = -0.7 };
         static readonly Dictionary<string, double> None = new Dictionary<string, double>();
 
-        /// <summary>Starts a level (0..9, at a difficulty) or Blitz (10) with the picked squad and their energies (the
-        /// house's 'e').</summary>
-        public void Begin(int level, IList<string> squad, IReadOnlyDictionary<string, double> energy, double seed, SleepDiff diff = SleepDiff.Medium)
+        /// <summary>Starts regular mode's night at a difficulty, or Blitz's run, with the picked squad and their energies
+        /// (the house's 'e'). `night`: a night of its own instead (the tools: Blitz's twist pictures).</summary>
+        public void Begin(bool blitz, SleepDiff diff, IList<string> squad, IReadOnlyDictionary<string, double> energy, double seed, SleepLevel night = null)
         {
-            Level = level; Diff = diff;
-            var L = Blitz ? SleepLevels.Blitz : SleepLevels.At(level, diff);
+            Blitz = blitz; Diff = diff;
+            var L = night ?? (blitz ? SleepLevels.Blitz : SleepLevels.Regular(diff));
             G = new SleepGame(L, seed, squad != null && squad.Count > 0 ? squad : null, energy);
-            Done = false; _t0 = -1; _over = -1; _caughtBy = default; _bigUntil = 0;
+            Done = false; _t0 = -1; _over = -1; _gateAt = -1; _caughtBy = default; _bigUntil = 0;
             _sq.Clear();
             int n = G.Sq.Length; double sp = n > 1 ? Math.Min(81, 324.0 / (n - 1)) : 0;
             for (int i = 0; i < n; i++)
@@ -175,11 +180,23 @@ namespace SquishSquad.Games.Sleep
             _pops.Clear();
             _nightA = 1; _doorA = 0; _doorV = 0; _hallA = 0; _underA = 0; _mamaA = 0; _vigA = 0; _relief = 0; _shake = 0; _lastMult = 1; _ringAt = 0;
             _titleFor = _barFor = _multFor = _heartsFor = _clockFor = _ringFor = _featFor = _scoreFor = -1;
-            Big(Blitz ? "BLITZ!" : "LIGHTS OUT", 1.3, "#ffffff");
+            Big(Blitz ? "NIGHT 1" : "LIGHTS OUT", 1.3, "#ffffff");
+        }
+
+        /// <summary>Blitz: on to the next night (after its twist was shown): the rules' NextNight, everyone back in bed,
+        /// the HUD drawn for the new night.</summary>
+        public void NextNight()
+        {
+            if (!Blitz || !G.AtGate) return;
+            G.NextNight(); _gateAt = -1; _caughtBy = default; Hold = false;
+            for (int i = 0; i < _fe.Length; i++) _fe[i].On = false;
+            _pops.Clear(); _relief = 0; _shake = 0; _lastMult = 1; _ringAt = 0;
+            _titleFor = _barFor = _multFor = _ringFor = _featFor = _scoreFor = -1;
+            Big("NIGHT " + (G.Night + 1), 1.3, "#ffffff");
         }
 
         // ---- every frame -------------------------------------------------------------------------------------------------
-        double _nightA = 1, _doorA, _doorV, _hallA, _underA, _mamaA, _vigA, _relief, _shake, _shakeX, _beat, _ringAt, _hitAt, _over = -1, _zAt;
+        double _nightA = 1, _doorA, _doorV, _hallA, _underA, _mamaA, _vigA, _relief, _shake, _shakeX, _beat, _ringAt, _hitAt, _over = -1, _gateAt = -1, _zAt;
         int _lastMult = 1, _lastHearts, _lastStars;
         SleepEvent _caughtBy;
         readonly List<SleepEvent> _ev = new List<SleepEvent>(16);
@@ -198,6 +215,7 @@ namespace SquishSquad.Games.Sleep
             _ev.Clear(); _ev.AddRange(G.Events); G.Events.Clear();
             foreach (var e in _ev) Handle(e);
             if (_over > 0 && _t >= _over && !Done) { Done = true; Finished?.Invoke(); }
+            if (_gateAt > 0 && _t >= _gateAt) { _gateAt = -1; GateReached?.Invoke(); }
             Animate(Paused ? 0 : dt);
             return Compose();
         }
@@ -232,6 +250,12 @@ namespace SquishSquad.Games.Sleep
                     _ringAt = 0; Play(SleepSounds.Bad); Haptic?.Invoke("error"); _caughtBy = e; _shake = 0.35;
                     foreach (var s in _sq) s.Culprit = e.Why == "up" && CoverOf(s) < 1;
                     Big("CAUGHT!", 1.9, "#ff8a7a"); break;
+                case SleepEvent.Gate:
+                    Hold = false; _ringAt = 0;
+                    Play(() => SleepSounds.Good(4)); Haptic?.Invoke("success");
+                    Big("NIGHT " + (G.Night + 1) + " DONE!", 1.6, "#ffe27a"); Feathers(640, 200, 14, 0);
+                    _gateAt = _t + 1.3;
+                    break;
                 case SleepEvent.Over:
                     Hold = false; _ringAt = 0;
                     if (e.How == "full") { Play(() => SleepSounds.Good(4)); Big("ALL THE FUN!", 1.4, "#ffe27a"); Feathers(640, 200, 14, 0); }
@@ -557,40 +581,43 @@ namespace SquishSquad.Games.Sleep
             double kh = _kh;
             // the back orb and the level's name
             _back.Transform = Hud(19, 17) * S(kh); L.Add(_back);
-            if (_titleFor != Level)
+            // (its name; Blitz: NIGHT n and the night's speed, regular: the difficulty)
+            int tk = Blitz ? 100 + G.Night : (int)Diff;
+            if (_titleFor != tk)
             {
-                _titleFor = Level;
-                var (wd, ww, wh) = SleepArt.Word(Blitz ? "Sleepover Blitz" : G.L.Name, 28, "#fff0c4", SleepArt.BR, SleepArt.Display, 0.3f);
-                string lv = Blitz ? "BLITZ" : "LEVEL " + (Level + 1), tier = G.L.Tier;
-                float w = Math.Max(ww, SleepArt.TagPillW(lv) + SleepArt.TagPillW(tier) + 8), h = wh + 26;
+                _titleFor = tk;
+                var (wd, ww, wh) = SleepArt.Word(G.L.Name, 28, "#fff0c4", SleepArt.BR, SleepArt.Display, 0.3f);
+                string lv = Blitz ? "NIGHT " + (G.Night + 1) : null, tier = G.L.Tier;
+                float pw = (lv != null ? SleepArt.TagPillW(lv) + 6 : 0) + SleepArt.TagPillW(tier);
+                float w = Math.Max(ww, pw + 2), h = wh + 26;
                 var s = new UiSvg(w, h);
                 s.Drawing(SleepArt.Inner(wd), 0, 0, ww, wh);
-                SleepArt.TagPill(s, lv, 2, wh + 2, "#ff8a3d");
-                SleepArt.TagPill(s, tier, 2 + SleepArt.TagPillW(lv) + 6, wh + 2, SleepArt.TierColor.TryGetValue(tier, out var tc) ? tc : "#e0533d");
+                if (lv != null) SleepArt.TagPill(s, lv, 2, wh + 2, "#ff8a3d");
+                SleepArt.TagPill(s, tier, 2 + (lv != null ? SleepArt.TagPillW(lv) + 6 : 0), wh + 2, SleepArt.TierColor.TryGetValue(tier, out var tc) ? tc : "#e0533d");
                 _title.Svg = s.Markup; _title.W = w; _title.H = h;
             }
             _title.Transform = Hud(92, 20) * S(kh); L.Add(_title);
-            // the fun bar (its fill by steps of 2 %) and its stars, or Blitz's score
-            if (!Blitz)
+            // the fun bar (its fill by steps of 2 %) and its stars (Blitz: to the next night, the moon at its end)
             {
-                int step = (int)Math.Round(Clamp(G.Fun, 0, 100) / 2), stars = G.Stars();
-                int key = step * 4 + stars;
+                int step = (int)Math.Round(Clamp(G.Fun, 0, 100) / 2), stars = Blitz ? -1 : G.Stars();
+                int key = step * 4 + stars + 1;
                 if (_barFor != key) { _barFor = key; var (b, bw, bh) = SleepArt.FunBar(380, step / 50.0, stars); _bar.Svg = b; _bar.W = bw; _bar.H = bh; }
                 _bar.Transform = Hud(400, 20, true) * S(kh); L.Add(_bar);
             }
-            else
+            // Blitz's score, where a night's clock is
+            if (Blitz)
             {
                 if (_scoreFor < 0 || _t - _scoreAt > 0.15) { int sc = G.Score(); if (sc != _scoreFor) { _scoreFor = sc; var (p, pw, ph) = SleepArt.Pill(sc.ToString(), SleepArt.StarIcon, SleepArt.INK, 130); _score.Svg = p; _score.W = pw; _score.H = ph; } _scoreAt = _t; }
-                _score.Transform = Hud(585 - 65, 22, true) * S(kh); L.Add(_score);
+                _score.Transform = Hud(1152 - _score.W, 488) * S(kh); L.Add(_score);
             }
             int m = (int)Math.Floor(G.Mult);
             if (m > _lastMult && G.Held) { int mm = m; Play(() => SleepSounds.Tick(mm)); }
             _lastMult = m;
             int mk = m * 2 + (G.Held ? 1 : 0);
             if (_multFor != mk) { _multFor = mk; var (b, bw, bh) = SleepArt.MultBadge(m, G.Held); _mult.Svg = b; _mult.W = bw; _mult.H = bh; }
-            _mult.Transform = Hud(Blitz ? 680 : 800, 12, true) * S(kh) * Affine.Translate(30, 30) * Affine.Rotate(G.Held ? Math.Sin(_t * 10) * 4 : -6) * Affine.Translate(-30, -30); L.Add(_mult);
+            _mult.Transform = Hud(800, 12, true) * S(kh) * Affine.Translate(30, 30) * Affine.Rotate(G.Held ? Math.Sin(_t * 10) * 4 : -6) * Affine.Translate(-30, -30); L.Add(_mult);
             // the hearts
-            int max = Blitz ? 1 : 3;
+            int max = G.HeartsMax;
             int hk = G.Hearts * 4 + max;
             if (_heartsFor != hk) { _heartsFor = hk; var (b, bw, bh) = SleepArt.Hearts(Math.Max(0, G.Hearts), max); _hearts.Svg = b; _hearts.W = bw; _hearts.H = bh; }
             _hearts.Transform = Hud(1152 - _hearts.W, 16) * S(kh); L.Add(_hearts);
@@ -636,18 +663,18 @@ namespace SquishSquad.Games.Sleep
             }
         }
 
-        // view.js: the first level talks you through it
+        // view.js: the first level talks you through it (here: easy, and Blitz's first night)
         string Tip()
         {
             var V = G.V; string ph = V?.Ph ?? "";
             if (G.Freeze > 0 || G.Over != null) return null;
-            if (Level == 0 && G.St.Checks < 2)
+            if ((Blitz ? G.Night == 0 : Diff == SleepDiff.Easy) && G.St.Checks < 2)
                 return V == null && !G.Held ? "Hold anywhere to start the pillow fight"
                     : ph == "walk" && G.Held ? "Footsteps… keep going"
                     : ph == "stop" && G.Held ? "She’s at the door… wait for the handle"
                     : ph == "handle" && G.Held ? "NOW! Let go!"
                     : ph == "handle" || ph == "open" ? "Shh… don’t move" : null;
-            if (ph == "linger") return Level == 4 ? "She’s still there…" : null;
+            if (ph == "linger") return G.L.Back > 0 ? "She’s still there…" : null;
             return null;
         }
 
@@ -658,8 +685,8 @@ namespace SquishSquad.Games.Sleep
             var b = Hud(19, 17); double kh = _kh;
             if (x >= b.E && x <= b.E + 62 * kh && y >= b.F && y <= b.F + 66 * kh) return "back";
             double sx = (x - _ox) / _k, sy = (y - _oy) / _k;
-            if ((G.L.Lamp != null || Blitz) && sx >= 284 && sx <= 336 && sy >= 208 && sy <= 290) return "lamp";
-            if ((G.L.Alarm != null || Blitz) && sx >= 326 && sx <= 378 && sy >= 246 && sy <= 296) return "clock";
+            if ((G.L.Lamp != null || G.Lamp) && sx >= 284 && sx <= 336 && sy >= 208 && sy <= 290) return "lamp";
+            if ((G.L.Alarm != null || G.Ring > 0) && sx >= 326 && sx <= 378 && sy >= 246 && sy <= 296) return "clock";
             return null;
         }
         public bool TapLamp() => G.TapLamp();
