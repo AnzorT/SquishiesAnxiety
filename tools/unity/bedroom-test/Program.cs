@@ -7,8 +7,9 @@
 //   dotnet run -c Release --project tools/unity/bedroom-test -- shots <dir>
 //        the flow's pages and moments of the game, one SVG each (<dir>/<name>.svg)
 //   dotnet run -c Release --project tools/unity/bedroom-test -- twists <dir> [nights, comma: 1-10]
-//        Blitz's twist pictures: each night's new thing at its moment in the game, cropped (<dir>/twist-NN.svg, 600 x 429
-//        px); then `node tools/unity/bedroom-test/twists.mjs <dir>` draws them into Resources/Sleep/twist-NN.jpg
+//        Blitz's twist pictures, three a night: its new thing at its moments in the game, cropped, with signs
+//        (<dir>/twist-NN-a|b|c.svg, 704 x 563 px); then `node tools/unity/bedroom-test/twists.mjs <dir>` draws them into
+//        Resources/Sleep/twist-NN-a|b|c.jpg
 //   node tools/unity/bedroom-test/frames.mjs <dir> [scale]      draws them (PNG) and, for play, makes play.mp4
 using System;
 using System.Collections.Generic;

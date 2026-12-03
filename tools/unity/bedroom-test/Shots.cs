@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using SquishSquad.Anim;
 using SquishSquad.Creatures.Js;
@@ -62,6 +63,7 @@ static partial class Program
         v1.TestGo(SleepFlowView.Page.Pick); Shot("3-pick", v1);
         // 3. the hub, 4. the difficulties
         v1.TestGo(SleepFlowView.Page.Hub); Shot("4-hub", v1, 1400);
+        v1.TestGo(SleepFlowView.Page.Rules); Shot("4b-how-to-play", v1);
         v1.TestGo(SleepFlowView.Page.Levels); Shot("5-difficulty", v1);
         // 5. the night's card on easy and hard, then on medium the game: the fight, hiding with Mama at the door
         v1.TestRegular(SleepDiff.Easy); Shot("6-night-easy", v1, 300);
@@ -200,83 +202,157 @@ static partial class Program
 
 static partial class Program
 {
-    /// <summary>`twists <dir>`: Blitz's twist pictures (SleepFlowView.TwistPic, the gates' pop-ups): night n played until
-    /// its new thing shows (the cat's paws under the door, the walker's feet, the lamp on...), then cropped to it:
-    /// <dir>/twist-NN.svg at 600 x 429 px (the pop-up's 200 x 143 dp window at the phone's ~2.8 px a dp).</summary>
+    // ---- Blitz's twist pictures --------------------------------------------------------------------------------------
+    // the pictures' signs, in stage px (a finger's tip, a badge's middle at x, y)
+    const string HandPath = "<path d=\"M22 10Q22 0 30 0Q38 0 38 10L38 48Q38 42 46 42Q54 42 54 50L54 54Q54 48 62 48Q70 48 70 56L70 60Q70 54 77 54Q84 54 84 62L84 84Q84 112 58 113L44 113Q30 113 22 101L5 74Q1 66 9 63Q16 60 21 68L22 72Z\" fill=\"#fff\" stroke=\"#4a2a18\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/>";
+    static string Sign(string kind, double x, double y, double k = 1)
+    {
+        string inner = kind switch
+        {
+            // hold: the finger down, its press rings
+            "hold" => "<circle r=\"34\" fill=\"none\" stroke=\"#ff6f91\" stroke-width=\"5\" opacity=\".6\"/><circle r=\"20\" fill=\"#ff6f91\" fill-opacity=\".35\" stroke=\"#ff6f91\" stroke-width=\"5\"/><g transform=\"translate(-30 2)\">" + HandPath + "</g>",
+            // let go: the finger up off its place, an arrow up
+            "up" => "<circle r=\"20\" fill=\"none\" stroke=\"#fff\" stroke-width=\"4\" stroke-dasharray=\"7 6\"/><g transform=\"translate(-22 28)\">" + HandPath + "</g><path d=\"M-44 30l18-24l18 24h-11v22h-14v-22z\" fill=\"#8fd0f2\" stroke=\"#4a2a18\" stroke-width=\"4\" stroke-linejoin=\"round\"/>",
+            // tap: the finger on it, a burst
+            "tap" => "<path d=\"M-30-30l-12-12M0-38v-16M30-30l12-12M-38 0h-16M38 0h16\" stroke=\"#4a2a18\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M-30-30l-12-12M0-38v-16M30-30l12-12M-38 0h-16M38 0h16\" stroke=\"#ffe066\" stroke-width=\"5\" stroke-linecap=\"round\"/><g transform=\"translate(-30 2)\">" + HandPath + "</g>",
+            "yes" => "<circle r=\"34\" fill=\"#4cc36b\" stroke=\"#fff\" stroke-width=\"6\"/><path d=\"M-16 1l11 11l21-22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+            "no" => "<circle r=\"34\" fill=\"#ff6b6b\" stroke=\"#fff\" stroke-width=\"6\"/><path d=\"M-13-13l26 26M13-13l-26 26\" stroke=\"#fff\" stroke-width=\"9\" stroke-linecap=\"round\"/>",
+            "zz" => "<circle r=\"30\" fill=\"#5a62b8\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M-18-11h15l-15 17h15M3-2h12l-12 13h12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+            "mute" => "<circle r=\"34\" fill=\"#5a62b8\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M-20-8h9l12-11v38l-12-11h-9z\" fill=\"#fff\" stroke=\"#fff\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M8-9l14 18M22-9l-14 18\" stroke=\"#ff8fa0\" stroke-width=\"5\" stroke-linecap=\"round\"/>",
+            "eye" => "<circle r=\"34\" fill=\"#5a62b8\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M-22 0Q0-22 22 0Q0 22-22 0Z\" fill=\"#fff\" stroke=\"#fff\" stroke-width=\"2\"/><circle r=\"8\" fill=\"#2b1a3a\"/><circle cx=\"3\" cy=\"-3\" r=\"2.5\" fill=\"#fff\"/>",
+            _ => throw new ArgumentException(kind),
+        };
+        return $"<g transform=\"translate({F(x)} {F(y)}) scale({F(k)})\">{inner}</g>";
+    }
+
+    /// <summary>One of a night's three pictures: the night, how the player plays it, the moment, its crop (stage px:
+    /// x, y, width; the height: width / 1.25) and its signs (Zz: over that squishy).</summary>
+    sealed class Shot3
+    {
+        public int Night; public string Play = "careful"; public Func<SleepGame, TwistCtx, bool> At;
+        public double X, Y, W; public (string kind, double x, double y)[] Signs = Array.Empty<(string, double, double)>();
+        public string Zz;
+        /// <summary>The moment is a catch (taken while the game stands still).</summary>
+        public bool Caught;
+        /// <summary>Staged: a squad of its own (rested), and the air full of feathers whenever they fight (a long fight's).</summary>
+        public string[] Squad; public bool FullFeathers;
+    }
+    sealed class TwistCtx { public int LampOn, Ringing; public bool Tapped; }
+
+    /// <summary>`twists <dir> [nights]`: Blitz's twist pictures (SleepFlowView.TwistPic, the pop-ups' three pictures a
+    /// night, also regular mode's cards and How to Play): each night played until its moment shows (Mama at the door, the
+    /// cat's paws, the walker's feet, the lamp on, ...), cropped to it, with a sign or two (a finger holding, letting go,
+    /// tapping; right or wrong; Zz; no sound; watch): <dir>/twist-NN-a|b|c.svg at 704 x 563 px (shown ~250 dp wide, the
+    /// A15's ~2.8 px a dp).</summary>
     static int TwistShots(string dir, int[] only = null)
     {
         BootRig();
         Directory.CreateDirectory(dir);
-        const double SW = SleepArt.StageW, SH = SleepArt.StageH, Aspect = 200.0 / 143;
+        const double SW = SleepArt.StageW, SH = SleepArt.StageH, Aspect = 1.25;
+        const int PW = 704, PH = 563;
         string[] squad = { "mittens", "biscuit", "bao", "mallow", "duchess" };
         // rested (night 4: Bao worn out, the sleepiest by far)
         var rested = new Dictionary<string, double> { ["mittens"] = 88, ["biscuit"] = 80, ["bao"] = 90, ["mallow"] = 90, ["duchess"] = 95 };
         var tired = new Dictionary<string, double>(rested) { ["bao"] = 4 };
         static SleepSquishy Sleepiest(SleepGame G) { SleepSquishy w = null; foreach (var q in G.Sq) if (w == null || q.Dive > w.Dive) w = q; return w; }
-        static bool Visiting(SleepGame G, string kind, string ph) => G.V != null && G.V.Kind == kind && (ph == null || G.V.Ph == ph);
-        // each night: when to take it, and its crop in stage px (x, y, width; the height: width / Aspect)
-        var nights = new (Func<SleepGame, int, bool> at, double x, double y, double w)[]
+        static bool Is(SleepGame G, string kind, string ph) => G.V != null && G.V.Kind == kind && (ph == null || G.V.Ph == ph);
+        static double K(SleepGame G) => G.V == null ? 0 : G.V.U / G.V.Dur;
+        static bool AllHidden(SleepGame G, double c = 0.97) { foreach (var q in G.Sq) if (q.C < c) return false; return true; }
+        static double MeanC(SleepGame G) { double s = 0; foreach (var q in G.Sq) s += q.C; return s / G.Sq.Length; }
+        // the crops: the bed, the door, the two, the lamp, the clock, wide
+        (double, double, double) Bed = (380, 40, 560), Door = (850, 90, 320), DoorBed = (540, 30, 630), Open = (520, 20, 650), Wide = (495, 0, 675), DoorNear = (700, 30, 470);
+        Shot3 P(int night, Func<SleepGame, TwistCtx, bool> at, (double x, double y, double w) crop, string play = "careful", params (string, double, double)[] signs) =>
+            new Shot3 { Night = night, At = at, X = crop.x, Y = crop.y, W = crop.w, Play = play, Signs = signs };
+        var shots = new[]
         {
-            // 1 Lights Out: everybody under the quilt, Mama Paws at the door
-            ((G, _) => Visiting(G, "mama", "open") && G.V.U > 320 && G.Freeze <= 0, 400, 4, 754),
-            // 2 Just the Cat: four little paws under the door
-            ((G, _) => Visiting(G, "cat", "walk") && G.V.U > G.V.Dur * 0.42, 822, 82, 348),
-            // 3 Walking By: the big feet going past
-            ((G, _) => Visiting(G, "walker", "walk") && G.V.U > G.V.Dur * 0.46, 822, 82, 348),
-            // 4 The Sleepy One: the others hidden, the sleepiest still diving
-            ((G, _) =>
-            {
-                if (G.Held || G.V == null || G.Freeze > 0) return false;
-                var s = Sleepiest(G); if (s.C < 0.55 || s.C > 0.8) return false;
-                foreach (var q in G.Sq) if (q != s && q.C < 1) return false;
-                return true;
-            }, 386, 150, 530),
-            // 5 She Forgot Something: the door open again
-            ((G, _) => G.V != null && G.V.Again && G.V.Ph == "open" && G.V.U > 240 && G.Freeze <= 0, 772, 40, 398),
-            // 6 Feathers: a long fight, the air full of them
-            ((G, _) => G.Held && G.Feathers > 2.2, 380, 10, 600),
-            // 7 The Lamp: knocked on
-            ((G, f) => G.Lamp && f > 12, 150, 92, 440),
-            // 8 Alarm Clock: ringing
-            ((G, _) => G.Ring > 0 && G.Ring < G.L.Fuse - 450, 170, 120, 400),
-            // 9 Slippers: no steps, only the light under the door
-            ((G, _) => G.V != null && G.V.Soft && G.V.Ph == "stop" && G.V.U > 60, 772, 40, 398),
-            // 10 Pillow Riot: the fight, feathers and the lamp all at once
-            ((G, f) => G.Held && G.Feathers > 1.5 && G.Lamp && f > 12, 260, 0, 754),
+            // 1 Lights Out: hold to fight; feet at the door: let go; hidden in time
+            P(0, (G, c) => G.Held && G.Mult >= 2 && G.V == null, Bed, "careful", ("hold", 840, 330)),
+            P(0, (G, c) => G.V != null && G.V.Kind == "mama" && (G.V.Ph == "stop" || G.V.Ph == "handle") && !G.Held && MeanC(G) > 0.35 && MeanC(G) < 0.85, DoorBed, "early", ("up", 700, 330)),
+            P(0, (G, c) => Is(G, "mama", "open") && G.V.U > 300, Open, "perfect", ("yes", 665, 90)),
+            // 2 Just the Cat: little paws; hiding for it (no); fighting on (yes)
+            P(1, (G, c) => Is(G, "cat", "walk") && K(G) > 0.42, Door),
+            P(1, (G, c) => Is(G, "cat", "walk") && K(G) > 0.5 && AllHidden(G), Wide, "hideAll", ("no", 635, 70)),
+            P(1, (G, c) => Is(G, "cat", "walk") && K(G) > 0.45 && G.Held && G.Mult >= 2, Wide, "careful", ("yes", 635, 70)),
+            // 3 Walking By: big feet; walking by, fight on; they stop: hide
+            P(2, (G, c) => Is(G, "walker", "walk") && K(G) > 0.25 && K(G) < 0.45, Door),
+            P(2, (G, c) => Is(G, "walker", "walk") && K(G) > 0.55 && G.Held, Wide, "careful", ("yes", 635, 70)),
+            P(2, (G, c) => Is(G, "mama", "stop") && G.V.U > 80 && !G.Held && MeanC(G) < 0.9, DoorBed, "early", ("up", 700, 330)),
+            // 4 The Sleepy One: the sleepy one; still diving; let go early, all hidden
+            new Shot3 { Night = 3, At = (G, c) => G.Held && G.Mult >= 2 && G.V == null, X = 386, Y = 116, W = 530, Zz = "bao" },
+            new Shot3 { Night = 3, At = (G, c) => { if (G.Held || G.V == null) return false; var s = Sleepiest(G); if (s.C < 0.55 || s.C > 0.8) return false; foreach (var q in G.Sq) if (q != s && q.C < 1) return false; return true; }, X = 386, Y = 116, W = 530, Zz = "bao" },
+            P(3, (G, c) => Is(G, "mama", "open") && G.V.U > 200 && AllHidden(G, 1), Open, "early", ("yes", 665, 90)),
+            // 5 She Forgot Something: she looks; the door shuts (she's still there); she looks again
+            P(4, (G, c) => Is(G, "mama", "open") && !G.V.Again && G.V.Back && G.V.U > 300, DoorNear),
+            P(4, (G, c) => Is(G, "mama", "linger") && G.V.U > 150, DoorNear),
+            P(4, (G, c) => Is(G, "mama", "open") && G.V.Again && G.V.U > 200, DoorNear, "careful", ("yes", 835, 85)),
+            // 6 Feathers: they fly; still in the air when she looks: caught; landed before she looks
+            P(5, (G, c) => G.Held && G.Feathers > 2.2, (380, 10, 600), "careful", ("hold", 880, 330)),
+            new Shot3 { Night = 5, Play = "late", Caught = true, Squad = new[] { "mittens", "nibbles", "biscuit", "duchess" }, FullFeathers = true, At = (G, c) => G.Freeze > 0 && G.Freeze < 1900 && G.Feathers > 0.3 && AllHidden(G, 1) && G.V != null && G.V.Ph == "open", X = 520, Y = 20, W = 650, Signs = new[] { ("no", 665.0, 90.0) } },
+            P(5, (G, c) => Is(G, "mama", "open") && G.V.U > 200 && G.Feathers == 0, Open, "careful", ("yes", 665, 90)),
+            // 7 The Lamp: on; tap it off; hidden with it off
+            P(6, (G, c) => G.Lamp && c.LampOn >= 8 && c.LampOn <= 14, (150, 92, 440)),
+            P(6, (G, c) => G.Lamp && c.LampOn == 14, (150, 92, 440), "tapLamp", ("tap", 310, 236)),
+            P(6, (G, c) => c.Tapped && Is(G, "mama", "open") && G.V.U > 200 && !G.Lamp, (220, 0, 675), "tapLamp", ("yes", 360, 65)),
+            // 8 Alarm Clock: ringing; tap it quiet; or Mama comes running
+            P(7, (G, c) => G.Ring > 0 && c.Ringing >= 8 && c.Ringing <= 14, (170, 120, 400)),
+            P(7, (G, c) => G.Ring > 0 && c.Ringing == 14, (170, 120, 400), "tapClock", ("tap", 352, 268)),
+            P(7, (G, c) => Is(G, "alarm", "open") && G.V.U > 150, DoorNear, "careful", ("no", 835, 85)),
+            // 9 Slippers: no sound; watch the door; hidden
+            P(8, (G, c) => G.V != null && G.V.Soft && G.V.Ph == "walk" && K(G) > 0.5, Door, "careful", ("mute", 1120, 140)),
+            P(8, (G, c) => G.V != null && G.V.Soft && G.V.Ph == "stop" && G.V.U > 60, Door, "careful", ("eye", 1120, 140)),
+            P(8, (G, c) => G.V != null && G.V.Soft && G.V.Ph == "open" && G.V.U > 200, Open, "careful", ("yes", 665, 90)),
+            // 10 Pillow Riot: everything at once
+            P(9, (G, c) => G.Held && G.Feathers > 1.5 && G.Lamp && c.LampOn > 12, (260, 0, 675)),
+            P(9, (G, c) => G.Ring > 0 && c.Ringing > 10 && G.Lamp, (150, 60, 560)),
+            P(9, (G, c) => Is(G, "mama", "open") && G.V.U > 200, Open, "tapBoth", ("yes", 665, 90)),
         };
-        // night n with this seed, the rigs moving from frame `rigsFrom` on: the frame its moment comes (-1: never);
+        // shot i with this seed, the rigs moving from frame `rigsFrom` on: the frame its moment comes (-1: never);
         // `shoot`: that frame's crop written
-        int Run(int n, int seed, int rigsFrom, bool shoot)
+        int Run(int i, int seed, int rigsFrom, bool shoot)
         {
-            var (at, cx, cy, cw) = nights[n];
+            var sh = shots[i]; int n = sh.Night;
             ResetRigs();
             var g = new SleepPlay((float)SW, (float)SH) { ShowHud = false };
-            g.Begin(false, SleepDiff.Medium, squad, n == 3 ? tired : rested, 777 + 31 * seed, SleepLevels.At(n, SleepDiff.Medium));
-            double now = 1000; int lampOn = 0;
+            g.Begin(false, SleepDiff.Medium, sh.Squad ?? squad, sh.Squad != null ? null : n == 3 ? tired : rested, 777 + 31 * seed, SleepLevels.At(n, SleepDiff.Medium));
+            double now = 1000; var c = new TwistCtx();
             for (int f = 0; f < 30 * 90; f++, now += 33.3)
             {
                 var G = g.G;
                 G.Hearts = 3; G.Left = Math.Max(G.Left, 30000); G.Fun = Math.Min(G.Fun, 70);   // (the night never ends)
-                lampOn = G.Lamp ? lampOn + 1 : 0;
+                if (sh.FullFeathers && G.Held) G.Feathers = 5;
+                c.LampOn = G.Lamp ? c.LampOn + 1 : 0; c.Ringing = G.Ring > 0 ? c.Ringing + 1 : 0;
                 var V = G.V;
-                // the player: fights, lets go when the door's about to open; leaves the lamp and the clock alone
-                bool hide = V != null && (V.Kind == "mama" || V.Kind == "tease" || V.Kind == "alarm") && (V.Ph == "handle" || V.Ph == "open" || V.Ph == "linger" || (V.Ph == "stop" && V.U > 200));
-                // (night 1's: hidden just in time, PERFECT)
-                if (n == 0 && V != null && V.Ph == "stop") hide = false;
-                if (n == 0 && V != null && V.Ph == "handle") hide = V.U > 120;
-                g.Hold = now > 2200 && G.Freeze <= 0 && !hide;
+                // the player: fights, hides from Mama (careful: once she's stopped a moment; early: as she stops;
+                // perfect: just before the door opens; late: as the handle turns; hideAll: from anything at the door),
+                // taps if it's told to
+                bool mama = V != null && (V.Kind == "mama" || V.Kind == "tease" || V.Kind == "alarm"), hide = sh.Play switch
+                {
+                    "early" => mama && V.Ph != "walk" && V.Ph != "leave",
+                    "perfect" => mama && (V.Ph == "open" || V.Ph == "linger" || (V.Ph == "handle" && V.U > 120)),
+                    "late" => mama && (V.Ph == "open" || V.Ph == "linger" || V.Ph == "handle"),
+                    "hideAll" => V != null && V.Ph != "leave",
+                    _ => mama && (V.Ph == "handle" || V.Ph == "open" || V.Ph == "linger" || (V.Ph == "stop" && V.U > 200)),
+                };
+                if ((sh.Play == "tapLamp" || sh.Play == "tapBoth") && c.LampOn >= 15 && g.TapLamp()) c.Tapped = true;
+                if ((sh.Play == "tapClock" || sh.Play == "tapBoth") && c.Ringing >= 15 && g.TapAlarm()) c.Tapped = true;
+                g.Hold = now > 2200 && G.Freeze <= 0 && !hide && !G.MustRelease;
                 var pieces = g.Frame(now);
                 if (f >= rigsFrom) { SyncRigs(pieces); RigHost.Frame(33.3); }
-                if (now > 3000 && at(G, lampOn))
+                if (now > 3000 && (sh.Caught || G.Freeze <= 0) && sh.At(G, c))
                 {
                     if (!shoot) return f;
-                    double ch = cw / Aspect;
-                    double x = Math.Max(0, Math.Min(SW - cw, cx)), y = Math.Max(0, Math.Min(SH - ch, cy));
+                    double ch = sh.W / Aspect, x = Math.Max(0, Math.Min(SW - sh.W, sh.X)), y = Math.Max(0, Math.Min(SH - ch, sh.Y));
+                    var signs = new StringBuilder();
+                    foreach (var (kind, sx, sy) in sh.Signs) signs.Append(Sign(kind, sx, sy));
+                    if (sh.Zz != null)
+                        foreach (var pc in pieces)
+                            if (pc.Rig != null && pc.Rig.Key == sh.Zz) { var m = pc.Transform; signs.Append(Sign("zz", m.A * 80 + m.C * 4 + m.E, m.B * 80 + m.D * 4 + m.F, 0.85)); break; }
                     var svg = Compose(pieces, (float)SW, (float)SH);
+                    svg = svg.Substring(0, svg.Length - "</svg>".Length) + signs + "</svg>";
                     string head = $"width=\"{F(SW)}\" height=\"{F(SH)}\" viewBox=\"0 0 {F(SW)} {F(SH)}\"";
                     if (!svg.Contains(head)) throw new Exception("compose's head changed");
-                    svg = svg.Replace(head, $"width=\"600\" height=\"429\" viewBox=\"{F(x)} {F(y)} {F(cw)} {F(ch)}\" preserveAspectRatio=\"xMidYMid slice\"");
-                    string name = "twist-" + (n + 1).ToString("00");
+                    svg = svg.Replace(head, $"width=\"{PW}\" height=\"{PH}\" viewBox=\"{F(x)} {F(y)} {F(sh.W)} {F(ch)}\" preserveAspectRatio=\"xMidYMid slice\"");
+                    string name = TwistName(i);
                     File.WriteAllText(Path.Combine(dir, name + ".svg"), svg);
                     Console.WriteLine($"{name}: {G.L.Name}, seed {seed}, {G.T / 1000:0.0} s in");
                     return f;
@@ -284,14 +360,16 @@ static partial class Program
             }
             return -1;
         }
-        foreach (int n in only ?? new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 })
+        for (int i = 0; i < shots.Length; i++)
         {
+            if (only != null && Array.IndexOf(only, shots[i].Night) < 0) continue;
             // found with the rules alone (quick), then played again with the rigs for its last two seconds
             int seed = 1, hit = -1;
-            for (; seed <= 40 && hit < 0; seed++) hit = Run(n, seed, int.MaxValue, false);
-            if (hit < 0) { Console.WriteLine("twist-" + (n + 1).ToString("00") + ": its moment never came"); return 1; }
-            Run(n, seed - 1, Math.Max(0, hit - 60), true);
+            for (; seed <= 60 && hit < 0; seed++) hit = Run(i, seed, int.MaxValue, false);
+            if (hit < 0) { Console.WriteLine(TwistName(i) + ": its moment never came"); return 1; }
+            Run(i, seed - 1, Math.Max(0, hit - 60), true);
         }
         return 0;
     }
+    static string TwistName(int i) => "twist-" + (i / 3 + 1).ToString("00") + "-" + (char)('a' + i % 3);
 }

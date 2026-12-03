@@ -241,6 +241,9 @@ namespace SquishSquad.Games.Sleep
             s.Box(x, y, w, h, new BoxStyle { Background = bg, Radius = h / 2, BorderWidth = 2.5f, BorderColor = "#fff" });
             s.Text(text, x, y + (h - UiSvg.LineBox(st)) / 2, st, w, 0.5f);
         }
+        /// <summary>The picture pop-ups' arrow between two pictures (SleepFlowView: 1 › 2 › 3).</summary>
+        public static (string svg, float w, float h) StripArrow() => (StripArrowSvg, 20, 30);
+        const string StripArrowSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"30\" viewBox=\"0 0 20 30\"><path d=\"M5 4l11 11l-11 11\" fill=\"none\" stroke=\"#4a2a18\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M5 4l11 11l-11 11\" fill=\"none\" stroke=\"#ffd76a\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
         public static float TagPillW(string text, float h = 20) => UiSvg.BoxWidth(text, new TextStyle { Font = Display, Size = h * 0.62f, LetterSpacing = 0.8f }) + h * 1.1f;
 
         // ---- buttons and cards (dp) ------------------------------------------------------------------------------------------
