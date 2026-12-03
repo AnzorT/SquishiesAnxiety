@@ -138,20 +138,25 @@ namespace SquishSquad.Games.Sleep
         // ---- the squad ---------------------------------------------------------------------------------------------------
         sealed class Sq
         {
-            public string Key; public int Slot; public ScreenPiece P, Pillow; public RigSlot Rig;
+            public string Key; public int Slot; public ScreenPiece P, Pillow, Shake; public RigSlot Rig;
             public double Fx, Fy, Bx, By, Ph;       // where it fights (feet), where it sleeps (feet), its own phase
             public double Swing, Hit;               // the pillow's swing, a hit's jolt (s left)
+            public string Hug;                      // its pillow hugged to the mouth (RigHost.Hug's markup, made once)
             public string Mode;                     // "fight", "dive", "sleep", "caught", "scared"
             public bool Culprit;
         }
         readonly List<Sq> _sq = new List<Sq>(5);
-        const double FightS = 146, BedS = 136;
+        const double FightS = 146, BedS = 136, TrembleW = 0.36 * FightS;
         static readonly Dictionary<string, double> ArmsUp = new Dictionary<string, double> { ["armL"] = 150, ["armR"] = 150, ["smile"] = 0.4 };
         static readonly Dictionary<string, double> Asleep = new Dictionary<string, double> { ["close"] = 1, ["pitch"] = -0.35, ["htilt"] = 6, ["smile"] = 0.2 };
-        // feet at the door, still fighting: frozen mid-swing, eyes on the door, worried lids, mouth turned down, teary
-        // (on top of the "surprised" move, whose own mouth opens 0.7: "open" takes most of it back to a small "eek")
-        static readonly Dictionary<string, double> Scared = new Dictionary<string, double> { ["armL"] = 60, ["armR"] = 60, ["lx"] = 1, ["wide"] = 1, ["sl"] = 1, ["open"] = -0.4, ["frown"] = 1, ["teary"] = 0.8, ["sq"] = -0.06 };
-        // letting go, diving for the quilt: the same fright, arms in, stretched tall
+        // feet at the door while they still fight (the prototype's idlePose, scared: "hiding behind it, stiff, when
+        // somebody's at the door"; the user, 2026-12-03: "they hold the pillow close to their mouths"): paws up at the
+        // mouth hugging the pillow (Hug: the rig draws it there), eyes wide on the door, mouth small, ears up; a little
+        // more than the prototype so it reads as scared in a picture: worried lids, teary; shivering and its marks
+        // (PlaceSq, PlaceShake)
+        static readonly Dictionary<string, double> Scared = new Dictionary<string, double> { ["wide"] = 1, ["open"] = 0.2, ["mw"] = -0.35, ["lx"] = 1, ["turn"] = 0.3, ["earL"] = 10, ["earR"] = 10, ["sl"] = 0.7, ["teary"] = 0.5, ["sq"] = -0.05, ["hLx"] = 9, ["hLy"] = -14, ["hRx"] = -9, ["hRy"] = -14, ["hLz"] = 14, ["hRz"] = 14 };
+        // letting go, diving for the quilt (on the "surprised" move, whose own mouth opens 0.7: "open" takes most of it
+        // back): wide eyes on the door, worried lids, teary, mouth turned down, arms in, stretched tall
         static readonly Dictionary<string, double> Diving = new Dictionary<string, double> { ["armL"] = 40, ["armR"] = 40, ["lx"] = 1, ["wide"] = 1, ["sl"] = 1, ["open"] = -0.4, ["frown"] = 1, ["teary"] = 0.8, ["sq"] = -0.08 };
         static readonly Dictionary<string, double> Caught = new Dictionary<string, double> { ["armL"] = 170, ["armR"] = 170, ["wide"] = 1, ["open"] = 0.6 };
         static readonly Dictionary<string, double> MamaLook = new Dictionary<string, double> { ["lx"] = -1, ["ly"] = 0.35 };
@@ -176,6 +181,9 @@ namespace SquishSquad.Games.Sleep
                 s.P = new ScreenPiece { Id = "sl cr " + i + " " + s.Key, Slot = true, Rig = s.Rig, W = (float)(FightS * _k), H = (float)(FightS * _k) };
                 var (pil, pw, ph) = SleepArt.Scaled(SleepArt.Pillow(i), -30, -20, 60, 40, _k);
                 s.Pillow = new ScreenPiece { Id = "sl pillow " + i, Svg = pil, W = pw, H = ph, Margin = 3 };
+                s.Hug = SleepArt.HugPillow(i);
+                var (tr, tw, th) = SleepArt.Scaled(SleepArt.Tremble(TrembleW), -TrembleW - 16, -18, 2 * TrembleW + 32, 36, _k);
+                s.Shake = new ScreenPiece { Id = "sl shake " + i, Svg = tr, W = tw, H = th, Margin = 3 };
                 _sq.Add(s);
             }
             _mamaRig.Play("idle"); _mamaRig.SetExt(MamaLook);
@@ -287,10 +295,11 @@ namespace SquishSquad.Games.Sleep
                 if (mode != s.Mode)
                 {
                     if (mode == "fight") { s.Rig.Play("happy"); s.Rig.SetExt(ArmsUp); }
-                    else if (mode == "scared") { s.Rig.Play("surprised"); s.Rig.SetExt(Scared); }
+                    else if (mode == "scared") { s.Rig.Play("idle"); s.Rig.SetExt(Scared); }
                     else if (mode == "sleep") { s.Rig.Play("idle"); s.Rig.SetExt(Asleep); }
                     else if (mode == "caught") { s.Rig.Play("surprised"); s.Rig.SetExt(Caught); }
-                    else if (mode == "dive" && s.Mode != "sleep") { if (s.Mode != "scared") s.Rig.Play("surprised"); s.Rig.SetExt(Diving); }   // (back up from sleep: still drowsy)
+                    else if (mode == "dive" && s.Mode != "sleep") { s.Rig.Play("surprised"); s.Rig.SetExt(Diving); }   // (back up from sleep: still drowsy)
+                    s.Rig.SetHug(mode == "scared" ? s.Hug : null);
                     s.Mode = mode;
                 }
                 s.Hit = Math.Max(0, s.Hit - dt);
@@ -439,7 +448,7 @@ namespace SquishSquad.Games.Sleep
                 L.Add(_strip[i]);
             }
             Place(_front, 330, 414); L.Add(_front);
-            foreach (var s in _sq) if (CoverOf(s) < 0.5) { PlaceSq(s); L.Add(s.P); if (s.Mode == "fight" || s.Mode == "scared" || s.Mode == "caught") { PlacePillow(s); L.Add(s.Pillow); } }
+            foreach (var s in _sq) if (CoverOf(s) < 0.5) { PlaceSq(s); L.Add(s.P); if (s.Mode == "fight" || s.Mode == "caught") { PlacePillow(s); L.Add(s.Pillow); } else if (s.Mode == "scared") { PlaceShake(s); L.Add(s.Shake); } }
             foreach (var f in _fe) if (f.On && f.Y < 400) { AddFeather(f); L.Add(f.P); }
             // the night (a multiply in the prototype; here a deep blue over the room)
             if (_nightA > 0.01) { _veil.Transform = Affine.ScaleBy(_w / 8.0, _h / 8.0); _veil.Opacity = (float)(0.5 * _nightA); L.Add(_veil); }
@@ -508,11 +517,20 @@ namespace SquishSquad.Games.Sleep
                 y -= Math.Abs(Math.Sin(_t * 7.5 * sp + s.Ph)) * 14; x += Math.Sin(_t * 2.3 + s.Ph) * 8;
                 rot = Math.Sin(_t * 5 * sp + s.Ph) * 5 + (s.Hit > 0 ? -12 * s.Hit / 0.25 : 0);
             }
+            else if (s.Mode == "scared") x += Math.Sin(_t * 52 + s.Ph) * 0.9;   // (the prototype's shiver)
             else if (s.Mode == "caught") y -= 10 + 4 * Math.Sin(_t * 30);
             else if (s.Mode == "sleep") y += 1.2 * Math.Sin(_t * 1.6 + s.Ph);
             double bx = x - size / 2, by = y - 0.93 * size;
             s.P.Transform = At(x, y) * Affine.Rotate(rot) * Affine.Translate((bx - x) * _k, (by - y) * _k) * Affine.ScaleBy(size * _k / 100, size * _k / 100);
             s.P.Opacity = 1;
+        }
+
+        // the trembling marks at its head's height, jittering with it
+        void PlaceShake(Sq s)
+        {
+            double j = Math.Sin(_t * 40 + s.Ph);
+            s.Shake.Transform = At(s.Fx + Math.Sin(_t * 52 + s.Ph) * 0.9 + 1.5 * j, s.Fy - 0.6 * FightS) * Affine.Translate((-TrembleW - 16) * _k, -18 * _k);
+            s.Shake.Opacity = (float)(0.75 + 0.25 * j);
         }
 
         void PlacePillow(Sq s)

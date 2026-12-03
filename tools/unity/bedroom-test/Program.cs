@@ -71,9 +71,9 @@ static partial class Program
         _booted = true;
     }
 
-    // the rigs the pieces ask for (by the piece's id), as ScreenHost does in Unity: mounted once, their move and ext
-    // given whenever the piece's numbers change
-    sealed class Mounted { public int Id; public string Key; public int Move = -1, Ext = -1; }
+    // the rigs the pieces ask for (by the piece's id), as ScreenHost does in Unity: mounted once, their move, ext and
+    // hugged pillow given whenever the piece's numbers change
+    sealed class Mounted { public int Id; public string Key; public int Move = -1, Ext = -1, Hug; }
     static readonly Dictionary<string, Mounted> Rigs = new Dictionary<string, Mounted>();
     public static void SyncRigs(List<ScreenPiece> pieces)
     {
@@ -88,6 +88,7 @@ static partial class Program
             }
             if (m.Move != p.Rig.MoveSeq) { m.Move = p.Rig.MoveSeq; RigHost.Native("playMove", m.Id, m.Key, p.Rig.Move); }
             if (m.Ext != p.Rig.ExtSeq) { m.Ext = p.Rig.ExtSeq; RigHost.Ext(m.Id, p.Rig.Ext); }
+            if (m.Hug != p.Rig.HugSeq) { m.Hug = p.Rig.HugSeq; RigHost.Hug(m.Id, p.Rig.Hug); }
         }
     }
     public static void ResetRigs() => Rigs.Clear();

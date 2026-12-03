@@ -130,13 +130,23 @@ or on the A15 yet (as the rest of the bedroom's games, above).
   background while a night plays (`ScreenHost.PreloadPictures`), the last gate's three freed at the next
   (`ScreenHost.ForgetPictures`, by the set's start), all of `Sleep/` when the screen closes: at most six in memory
   (~2.4 MB).
-- **The squad's fright** (2026-12-03, the user: "in the image of \"feet? let go\" the character do not look scared";
-  `SleepPlay.Animate`): letting go used to keep the fight's happy hop with a blank face. Now feet at the door while they
-  still fight ("scared") and the dive for the quilt ("dive") both play the rig's "surprised" move with a fright on top
-  (`Scared`, `Diving`: wide eyes on the door, worried lids `sl`, teary, mouth turned down `frown`, the move's open mouth
-  taken back to a small "eek", stretched tall); back up from sleep they stay drowsy, as before. The fight's leftover
-  hit bursts ("BONK!") fade at once when the fight stops (`StepPops(dt, hush)`). All 30 twist pictures were made again
-  with the new faces. The rig is only asked on a change of mode (no per-frame work added).
+- **The squad's fright** (2026-12-03, the user: "in the image of \"feet? let go\" the character do not look scared",
+  then "remember in the game itself? when the door is about to open they hold the pillow close to their mouths";
+  `SleepPlay.Animate`): feet at the door while they still fight ("scared") is now the prototype's own pose
+  (squad.js idlePose, scared): paws up at the mouth hugging the pillow, eyes wide on the door, ears up, shivering, and
+  a little more so it reads in a picture (worried lids `sl`, teary; trembling marks each side, `SleepArt.Tremble`,
+  drawn once). The pillow is drawn by the rig itself, as the prototype's: `RigSlot.SetHug` → `NativeRig.Hug` /
+  `RigHost.Hug` gives rive-rig an `I.propFn` that puts `SleepArt.HugPillow` (the prototype's floppy pillow) at the
+  paws every frame, from the rig's own `W.pawL / pawR` (any creature: all 117 checked to have them), its top kept
+  under the eyes, in the prop part under the front paw (`propArm`, `propK` -1.5), and snaps the upper arms fully on
+  or off (a half-faded one smudged the pillow). Letting go ("dive") plays "surprised" with a fright on top (`Diving`:
+  wide eyes, worried lids, teary, mouth turned down); back up from sleep they stay drowsy. The fight's leftover hit
+  bursts fade at once when the fight stops (`StepPops(dt, hush)`). Twist pictures 01-b ("Feet? Let go!") and 03-c
+  ("Feet stop? Hide!") now show that moment (feet stopped, the squad still up hugging their pillows, the let-go
+  finger); all 30 made again (06-a "Feathers fly" and 10-a now wait for nobody at the door, Shots.cs `Calm`, so they
+  show the fight they name, not the fright). Cost to check on the A15: while they're scared each rig re-parses its pillow's markup
+  every frame (5 small paths; the rig re-parses its effects layer every frame anyway); the rig is told only on a
+  change of mode.
 - **Numbers** (`dotnet run -c Release --project tools/unity/sleep-test -- diff`, 200 games; `-- blitz`, 200 runs):
   regular, a careful player (READER) gets 3 stars on easy 100 %, medium 27 % (2 stars 59 %), hard 14 % (2 stars 59 %);
   a tired squad of five fails hard 43 %. Blitz: READER reaches night 10 in 72 % of runs (median night 10, 9312 points,

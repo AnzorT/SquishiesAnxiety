@@ -90,6 +90,42 @@ namespace SquishSquad.Games.Sleep
                 + $"<path d=\"M{F(-a + w * .07)} {F(b - h * .11)} Q0 {F(b)} {F(a - w * .07)} {F(b - h * .11)} Q{F(a)} 2 {F(a - w * .05)} {F(-b + h * .15)} Q{F(a - w * .08)} {F(b / 2)} {F(-a + w * .07)} {F(b - h * .11)}\" fill=\"{c1}\" opacity=\".9\"/>";
         }
 
+        /// <summary>A pillow hugged to the mouth (2026-12-03): the prototype's own floppy pillow (squad.js pillow, at rest:
+        /// puffed sides, its corners' tips, two seams, a shine), 43 x 27 in a creature's 0-100 box, centred on 0, 0 and
+        /// lying along x, for RigHost.Hug (the rig draws it in its paws).</summary>
+        public static string HugPillow(int c)
+        {
+            string c0 = PC[c % PC.Length][0], c1 = PC[c % PC.Length][1];
+            const double L = 43, w = 27 / 2.0;
+            double X(double u, double side) => side * w * (0.86 + 0.2 * Math.Sin(Math.PI * u));
+            double Y(double u) => L / 2 - L * u;
+            string P(double u, double side) => F(X(u, side)) + " " + F(Y(u));
+            double tLx = X(1, -0.98), tRx = X(1, 0.98), tY = Y(1);
+            string d0 = $"M{P(0, -0.96)} C{P(0.35, -1.22)} {P(0.7, -1.22)} {F(tLx - 1)} {F(tY)} Q0 {F(tY - 4.5)} {F(tRx + 1)} {F(tY)} C{P(0.7, 1.22)} {P(0.35, 1.22)} {P(0, 0.96)} Q0 {F(Y(0) + 4)} {P(0, -0.96)}Z";
+            string d1 = $"M{P(0.04, 0.2)} Q{P(0.5, 0.62)} {P(0.96, 0.34)} L{F(tRx - 2)} {F(tY + 3)} Q{P(0.5, 1.16)} {P(0.04, 0.82)}Z";
+            string d2 = $"M{P(0.16, -0.86)} Q{F(X(0.18, 0))} {F(Y(0.16) + 3)} {P(0.16, 0.86)}";
+            string d3 = $"M{P(0.84, -0.86)} Q{F(X(0.82, 0))} {F(Y(0.84) - 3)} {P(0.84, 0.86)}";
+            string d4 = $"M{P(0.4, -0.66)} Q{P(0.62, -0.78)} {P(0.84, -0.62)}";
+            return $"<g transform=\"rotate(90)\"><path d=\"{d0}\" fill=\"{c0}\" stroke=\"{BR}\" stroke-width=\"1.9\" stroke-linejoin=\"round\"/>"
+                + $"<path d=\"{d1}\" fill=\"{c1}\" opacity=\".95\"/>"
+                + $"<path d=\"{d2}\" fill=\"none\" stroke=\"{c1}\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"
+                + $"<path d=\"{d3}\" fill=\"none\" stroke=\"{c1}\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"
+                + $"<path d=\"{d4}\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".9\"/></g>";
+        }
+
+        /// <summary>Trembling marks (2026-12-03): two short arcs each side of a scared squishy, `hw` out from its middle;
+        /// box (-hw - 16, -18, 2 hw + 32, 36).</summary>
+        public static string Tremble(double hw)
+        {
+            var sb = new StringBuilder();
+            foreach (int sd in new[] { -1, 1 })
+            {
+                double a = sd * hw, b = sd * (hw + 8);
+                sb.Append($"<path d=\"M{F(a)} -14Q{F(a + sd * 5)} 0 {F(a)} 14M{F(b)} -9Q{F(b + sd * 4)} 0 {F(b)} 9\" fill=\"none\" stroke=\"{BR}\" stroke-width=\"2.6\" stroke-linecap=\"round\" opacity=\".7\"/>");
+            }
+            return sb.ToString();
+        }
+
         public const string Feather = "<path d=\"M0 14C-9 6-8-9 0-16C8-9 9 6 0 14Z\" fill=\"#fff\" stroke=\"#b9a6c9\" stroke-width=\"1.6\"/><path d=\"M0 18V-10M0 4l-4-4M0 0l4-4M0-4l-3-3\" stroke=\"#b9a6c9\" stroke-width=\"1.3\" fill=\"none\" stroke-linecap=\"round\"/>";
 
         // ---- the door's light and what walks in it ------------------------------------------------------------------------

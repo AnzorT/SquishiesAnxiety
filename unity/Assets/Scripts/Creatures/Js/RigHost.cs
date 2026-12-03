@@ -152,5 +152,58 @@ namespace SquishSquad.Creatures.Js
 
         /// <summary>Calls one of native-host.js's helpers (__native.name(args)).</summary>
         public static V Native(string name, params V[] args) => RigThread.Run(() => Rt.InvokeSpread(Rt.G("__native"), name, new JsArray(args).V));
+
+        /// <summary>Something hugged in the creature's paws (2026-12-03, Shh! Sleepover's pillow held to the mouth when
+        /// somebody's at the door, as the prototype's squad.js does it: rigProp / pillows). `body`: its markup in the
+        /// creature's own 0-100 box, centred on 0, 0, lying along x; the rig draws it in its prop part every frame
+        /// (rive-rig's I.propFn) where the paws are in that very frame: at their middle, 6 below (its top kept under the
+        /// eyes), tilted with them, as long as they're apart (x 0.9-1.75), over the body and the face and under the
+        /// front paw (propArm, propK -1.5).
+        /// Any creature: the rig's own W.pawL / pawR. null: put away.</summary>
+        public static void Hug(int id, string body) => RigThread.Run(() =>
+        {
+            var c = Rt.Invoke(Rt.G("__native"), "ctl", id); if (c.IsNullish) return;
+            var I = Rt.Get(c, "_I"); if (I.IsNullish) return;
+            if (body == null) { Rt.Set(I, "propFn", V.Null); Rt.Set(I, "propArm", V.Null); return; }
+            var sb = new System.Text.StringBuilder(body.Length + 96);
+            Rt.Set(I, "propK", -1.5); Rt.Set(I, "propArm", "armL");
+            Rt.Set(I, "propFn", Rt.Fn((self, argc, a0, a1, a2, a3, rest) => HugAt(a0, body, sb), 2, "hug", false));
+        });
+
+        static V HugAt(V I, string body, System.Text.StringBuilder sb)
+        {
+            var W = Rt.Get(I, "W"); if (W.IsNullish) return "";
+            V pl = Rt.Get(W, "pawL"), pr = Rt.Get(W, "pawR"); if (pl.IsNullish || pr.IsNullish) return "";
+            double ax = Rt.ToNum(Rt.GetIdx(pl, 0)), ay = Rt.ToNum(Rt.GetIdx(pl, 1)), bx = Rt.ToNum(Rt.GetIdx(pr, 0)), by = Rt.ToNum(Rt.GetIdx(pr, 1));
+            if (double.IsNaN(ax + ay + bx + by)) return "";
+            // under the front paw: the arm drawn first of those over the head (the prototype's propArm getter; the
+            // rig's order is last frame's, so a swap shows a frame late)
+            string o = Rt.ToStr(Rt.Get(I, "order"));
+            int l = o.IndexOf("armL", StringComparison.Ordinal), r = o.IndexOf("armR", StringComparison.Ordinal), h = o.IndexOf("head", StringComparison.Ordinal);
+            bool nl = l > h, nr = r > h;
+            Rt.Set(I, "propArm", nl == nr ? (l < r ? "armL" : "armR") : nl ? "armL" : "armR");
+            // an upper arm is there or it isn't (the rig fades it in as the paw moves off the body: half faded, it
+            // left a see-through smudge across the pillow; the prototype's pillows() does the same)
+            var E = Rt.Get(I, "E"); var arms = E.IsNullish ? default : Rt.Get(E, "armT");
+            if (arms.O is JsArray at)
+                for (int i = 0; i < at.Count; i++)
+                {
+                    var e = at.At(i); if (e.IsNullish) continue;
+                    string on = Rt.ToNum(Rt.Invoke(e, "getAttribute", "opacity")) > 0.4 ? "1" : "0";
+                    Rt.Invoke(e, "setAttribute", "opacity", on);
+                    if (Rt.Get(I, "olTubes").O is JsArray tl)
+                        for (int j = 0; j < tl.Count; j++) { var t = tl.At(j); if (ReferenceEquals(Rt.Get(t, "e").O, e.O)) { var tp = Rt.Get(t, "p"); if (!tp.IsNullish) Rt.Invoke(tp, "setAttribute", "opacity", on); } }
+                }
+            double dx = bx - ax, dy = by - ay; if (dx < 0) { dx = -dx; dy = -dy; }
+            double mx = (ax + bx) / 2, my = (ay + by) / 2 + 6, len = Math.Max(0.9, Math.Min(1.75, (dx + 12) / 43));
+            // its top just under the eyes (a short creature's paws are level with them: it peeks over, not hides)
+            V el = Rt.Get(W, "eyeL"), er = Rt.Get(W, "eyeR");
+            if (!el.IsNullish && !er.IsNullish) { double ey = Math.Max(Rt.ToNum(Rt.GetIdx(el, 1)), Rt.ToNum(Rt.GetIdx(er, 1))); if (!double.IsNaN(ey)) my = Math.Max(my, ey + 17); }
+            double ang = Math.Max(-25, Math.Min(25, Math.Atan2(dy, Math.Max(1, dx)) * 180 / Math.PI));
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            sb.Clear().Append("<g transform=\"translate(").Append(mx.ToString("0.##", ci)).Append(' ').Append(my.ToString("0.##", ci))
+                .Append(") rotate(").Append(ang.ToString("0.#", ci)).Append(") scale(").Append(len.ToString("0.###", ci)).Append(" 1)\">").Append(body).Append("</g>");
+            return sb.ToString();
+        }
     }
 }

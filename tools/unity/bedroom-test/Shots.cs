@@ -257,26 +257,28 @@ static partial class Program
         static SleepSquishy Sleepiest(SleepGame G) { SleepSquishy w = null; foreach (var q in G.Sq) if (w == null || q.Dive > w.Dive) w = q; return w; }
         static bool Is(SleepGame G, string kind, string ph) => G.V != null && G.V.Kind == kind && (ph == null || G.V.Ph == ph);
         static double K(SleepGame G) => G.V == null ? 0 : G.V.U / G.V.Dur;
+        // nobody stopped at the door: they fight, not hug their pillows scared (SleepPlay.Animate's "scared")
+        static bool Calm(SleepGame G) => G.V == null || !(G.V.Ph == "handle" || G.V.Ph == "stop" && (G.V.Kind == "mama" || G.V.Kind == "tease"));
         static bool AllHidden(SleepGame G, double c = 0.97) { foreach (var q in G.Sq) if (q.C < c) return false; return true; }
         static double MeanC(SleepGame G) { double s = 0; foreach (var q in G.Sq) s += q.C; return s / G.Sq.Length; }
         // the crops: the bed, the door, the two, the lamp, the clock, wide
-        (double, double, double) Bed = (380, 40, 560), Door = (850, 90, 320), DoorBed = (540, 30, 630), Open = (520, 20, 650), Wide = (495, 0, 675), DoorNear = (700, 30, 470);
+        (double, double, double) Bed = (380, 40, 560), Door = (850, 90, 320), DoorBed = (540, 30, 630), Open = (520, 20, 650), Wide = (495, 0, 675), DoorNear = (700, 30, 470), Scared = (400, 0, 675);
         Shot3 P(int night, Func<SleepGame, TwistCtx, bool> at, (double x, double y, double w) crop, string play = "careful", params (string, double, double)[] signs) =>
             new Shot3 { Night = night, At = at, X = crop.x, Y = crop.y, W = crop.w, Play = play, Signs = signs };
         var shots = new[]
         {
-            // 1 Lights Out: hold to fight; feet at the door: let go; hidden in time
+            // 1 Lights Out: hold to fight; feet at the door (they hug their pillows, scared): let go; hidden in time
             P(0, (G, c) => G.Held && G.Mult >= 2 && G.V == null, Bed, "careful", ("hold", 840, 330)),
-            P(0, (G, c) => G.V != null && G.V.Kind == "mama" && (G.V.Ph == "stop" || G.V.Ph == "handle") && !G.Held && MeanC(G) > 0.35 && MeanC(G) < 0.85, DoorBed, "early", ("up", 700, 330)),
+            P(0, (G, c) => Is(G, "mama", "stop") && G.Held && G.V.U > 450, Scared, "late", ("up", 960, 375)),
             P(0, (G, c) => Is(G, "mama", "open") && G.V.U > 300, Open, "perfect", ("yes", 665, 90)),
             // 2 Just the Cat: little paws; hiding for it (no); fighting on (yes)
             P(1, (G, c) => Is(G, "cat", "walk") && K(G) > 0.42, Door),
             P(1, (G, c) => Is(G, "cat", "walk") && K(G) > 0.5 && AllHidden(G), Wide, "hideAll", ("no", 635, 70)),
             P(1, (G, c) => Is(G, "cat", "walk") && K(G) > 0.45 && G.Held && G.Mult >= 2, Wide, "careful", ("yes", 635, 70)),
-            // 3 Walking By: big feet; walking by, fight on; they stop: hide
+            // 3 Walking By: big feet; walking by, fight on; they stop (scared): hide
             P(2, (G, c) => Is(G, "walker", "walk") && K(G) > 0.25 && K(G) < 0.45, Door),
             P(2, (G, c) => Is(G, "walker", "walk") && K(G) > 0.55 && G.Held, Wide, "careful", ("yes", 635, 70)),
-            P(2, (G, c) => Is(G, "mama", "stop") && G.V.U > 80 && !G.Held && MeanC(G) < 0.9, DoorBed, "early", ("up", 700, 330)),
+            P(2, (G, c) => Is(G, "mama", "stop") && G.Held && G.V.U > 450, Scared, "late", ("up", 960, 375)),
             // 4 The Sleepy One: the sleepy one; still diving; let go early, all hidden
             new Shot3 { Night = 3, At = (G, c) => G.Held && G.Mult >= 2 && G.V == null, X = 386, Y = 116, W = 530, Zz = "bao" },
             new Shot3 { Night = 3, At = (G, c) => { if (G.Held || G.V == null) return false; var s = Sleepiest(G); if (s.C < 0.55 || s.C > 0.8) return false; foreach (var q in G.Sq) if (q != s && q.C < 1) return false; return true; }, X = 386, Y = 116, W = 530, Zz = "bao" },
@@ -286,7 +288,7 @@ static partial class Program
             P(4, (G, c) => Is(G, "mama", "linger") && G.V.U > 150, DoorNear),
             P(4, (G, c) => Is(G, "mama", "open") && G.V.Again && G.V.U > 200, DoorNear, "careful", ("yes", 835, 85)),
             // 6 Feathers: they fly; still in the air when she looks: caught; landed before she looks
-            P(5, (G, c) => G.Held && G.Feathers > 2.2, (380, 10, 600), "careful", ("hold", 880, 330)),
+            P(5, (G, c) => G.Held && G.Feathers > 2.2 && Calm(G), (380, 10, 600), "careful", ("hold", 880, 330)),
             new Shot3 { Night = 5, Play = "late", Caught = true, Squad = new[] { "mittens", "nibbles", "biscuit", "duchess" }, FullFeathers = true, At = (G, c) => G.Freeze > 0 && G.Freeze < 1900 && G.Feathers > 0.3 && AllHidden(G, 1) && G.V != null && G.V.Ph == "open", X = 520, Y = 20, W = 650, Signs = new[] { ("no", 665.0, 90.0) } },
             P(5, (G, c) => Is(G, "mama", "open") && G.V.U > 200 && G.Feathers == 0, Open, "careful", ("yes", 665, 90)),
             // 7 The Lamp: on; tap it off; hidden with it off
@@ -302,7 +304,7 @@ static partial class Program
             P(8, (G, c) => G.V != null && G.V.Soft && G.V.Ph == "stop" && G.V.U > 60, Door, "careful", ("eye", 1120, 140)),
             P(8, (G, c) => G.V != null && G.V.Soft && G.V.Ph == "open" && G.V.U > 200, Open, "careful", ("yes", 665, 90)),
             // 10 Pillow Riot: everything at once
-            P(9, (G, c) => G.Held && G.Feathers > 1.5 && G.Lamp && c.LampOn > 12, (260, 0, 675)),
+            P(9, (G, c) => G.Held && G.Feathers > 1.5 && G.Lamp && c.LampOn > 12 && Calm(G), (260, 0, 675)),
             P(9, (G, c) => G.Ring > 0 && c.Ringing > 10 && G.Lamp, (150, 60, 560)),
             P(9, (G, c) => Is(G, "mama", "open") && G.V.U > 200, Open, "tapBoth", ("yes", 665, 90)),
         };

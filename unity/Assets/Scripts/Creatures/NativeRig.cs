@@ -392,6 +392,9 @@ namespace SquishSquad.Creatures
         public void Ext(IDictionary<string, double> e) { if (!_gone) try { RigHost.Ext(_id, e); } catch (Exception ex) { Debug.LogWarning("[NativeRig] ext: " + ex.Message); } }
         /// <summary>Turns the creature (degrees: 0 faces you, 180 away, 90 right): the rig's spinOff.</summary>
         public void Yaw(double deg) { if (!_gone) try { RigHost.Yaw(_id, deg); } catch (Exception) { } }
+
+        /// <summary>Something hugged in its paws, drawn by the rig where they are (RigHost.Hug; null: put away).</summary>
+        public void Hug(string body) { if (!_gone) try { RigHost.Hug(_id, body); } catch (Exception ex) { Debug.LogWarning("[NativeRig] hug: " + ex.Message); } }
         /// <summary>The rig's idle fidgets on (standing free in the house) or off.</summary>
         public void Fidgets(bool on) { if (!_gone) try { RigHost.Fidgets(_id, on); } catch (Exception) { } }
         /// <summary>No ticks while nothing shows it (CreatureView: its view hidden), or ticking again.</summary>
