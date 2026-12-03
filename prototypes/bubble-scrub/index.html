@@ -7243,7 +7243,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     ptrType = e.pointerType || 'mouse';
     if (mode !== 'play' || e.target.closest('button,.card')) return;
     e.preventDefault(); snd.on(); try { S.setPointerCapture(e.pointerId); } catch (x) { /* none */ }
-    [px, py] = toStage(e); lx = px; ly = py; down = true; over = true; touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T;
+    [px, py] = toStage(e); lx = px; ly = py; speed = 0; down = true; over = true; touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T;
     // the hot tap (or its thermometer) warms the water
     if (L.temp && (Math.hypot(px - TAP.x, py - TAP.y) < 46 || (Math.abs(px - 268) < 24 && py > 172 && py < 340))) { temp = Math.min(100, temp + 38); snd.warm(); pop('warmer!', TAP.x, 262, 22, '#ffb08a'); steam(TAP.x, 296); down = false; tipDone('cold', 0.2); return; }
     // the shower on its hook: take it
@@ -7342,7 +7342,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     towel = c;
     hop(c, TOWEL, 700, () => {
       if (r !== run) return; play(c, 'idle_waveR'); sparkle(c.x, c.y - 0.62 * c.s, 7);
-      if (!L.blitz && !queue.length && !cur) setTimeout(() => r === run && end('clean'), 1000);
+      if (!L.blitz && done.length >= L.squad.length) setTimeout(() => r === run && end('clean'), 1000);   // (all of them bathed: not just an empty tub, the next one may be mid-jump)
       setTimeout(() => { if (r === run && towel === c) goOff(c); }, 2700);
     }, crl2, { h: 210, crouch: 0.24, from: 'water', land: () => { snd.plop(); } });
     setTimeout(() => { if (r === run && !cur) next(); }, 520);
@@ -7819,7 +7819,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   window.__bs = {
     begin, home, intro, pick, setTier, get cur() { return cur; }, get creatures() { return CR; }, get L() { return L; }, get foam() { return foam; },
     get state() { return { mode, hearts, score, cleaned, mistakes, rinseNeed, temp, tool, tier, meter: cur ? meterOf(cur) : null, queue: queue.slice(), away: away.slice(), tip: tip && tip.k, hint: hintTool(), meters: Object.assign({}, METER) }; },
-    set: (x, y, d) => { if (d && !down) { touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T; } px = x; py = y; down = d; over = true; },
+    set: (x, y, d) => { if (d && !down) { touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T; speed = 0; lx = x; ly = y; } px = x; py = y; down = d; over = true; },
     meters: m => { Object.assign(METER, m); saveMeters(); picks = null; }, tips: () => { SEEN = {}; saveSeen(); },
     setTemp: v => { temp = v; }, get oops() { return OOPS; }, get pops() { return POPS.map(p => p.text + "@" + Math.round(p.x) + "," + Math.round(p.y) + " t" + p.t.toFixed(2)); }, get popHtml() { return popG.innerHTML.length; },
   };
