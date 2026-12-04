@@ -454,7 +454,21 @@ namespace SquishSquad.Ui
                 return;
             }
             var root = readyScene != null ? readyRoot : SvgMarkup.Parse(markup);
-            var scene = readyScene ?? SvgScene.Compile(root, w * PxPerDp, h * PxPerDp, Outer(root, margin, PxPerDp), Size);
+            // (2026-12-04) a picture drawn again frame after frame (a moving bar, a game's piece) makes its scene in its own
+            // pool, taken back once it's drawn below (Vec2Pool: a scene's objects made again in place, not new each frame)
+            // (lent only while the scene is made: what runs while it's drawn, a picture's image loading, makes its own as before)
+            var pool = readyScene == null && _runDraws >= 2 && SquishSquad.App.PerfLab.PicPool ? (_scenePool ??= new Vec2Pool()) : null;
+            SvgScene scene;
+            if (readyScene != null) scene = readyScene;
+            else if (pool != null) { using (Vec2Pool.Lend(pool)) scene = SvgScene.Compile(root, w * PxPerDp, h * PxPerDp, Outer(root, margin, PxPerDp), Size); }
+            else { using (Vec2Pool.Lend(null)) scene = SvgScene.Compile(root, w * PxPerDp, h * PxPerDp, Outer(root, margin, PxPerDp), Size); }
+            try { SetNowDraw(markup, w, h, margin, root, scene, pw, ph, crop, keepKey, direct, perf); }
+            finally { pool?.Recycle(); }
+        }
+        Vec2Pool _scenePool;
+
+        void SetNowDraw(string markup, float w, float h, float margin, SvgNode root, SvgScene scene, int pw, int ph, bool crop, string keepKey, bool direct, long perf)
+        {
             if (direct && !VectorRenderer.CanDirect(scene)) direct = false;
             var renderer = Renderer();
             _hrefs.Clear(); Hrefs(root, _hrefs);

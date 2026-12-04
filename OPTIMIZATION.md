@@ -248,6 +248,27 @@ came from that.
 - [ ] **The collector's final pause is 25–50 ms on this heap and comes from the garbage a frame** (measured with `gcoff=N`:
   Slide & Splash at 0.9 MB a frame drops frames with it on and none with it off). Tried without gain: bigger slices, more or
   fewer stop-the-world tries (`GC_set_max_prior_attempts`). Make less garbage.
+- [ ] **Nothing a scene is made of is new each frame** (2026-12-04). A live creature's frame lends its view's `Vec2Pool`
+  (`Vector/Geometry.cs`) while `SvgScene.Compile` runs: the scene, its layers, fills, shapes, outlines, gradients and point
+  lists come from the pool and are made again in place after `pool.Recycle()` (each `Vec2Pool.NewX` sets every field it
+  hands out). A creature's frame was ~140 KB of garbage (PC, Mittens dancing), now ~0. A `UiPiece` picture redrawn frame
+  after frame lends its own (`SetNow`, `_runDraws >= 2`), only around the compile. Styles are the thread's own while the
+  scene is made; a colour's solid paint, `url(#id)` and `#id` are worked out once a thread; `Affine.Parse` makes no list or
+  substring. Anything that keeps a scene past its draw must not get it from a lent pool (`Vec2Pool.Lend(null)`), and
+  anything that compares paints between frames keeps a copy (`VectorRenderer` UploadRamp: `Paint.CopyRamp`), never the
+  object. Check: `dotnet run -c Release --project tools/unity/rig-test -- scenecheck` (pooled scenes vs fresh ones, point
+  for point, 7 creatures x 300 frames).
+- [ ] **The rig's garbage depends on the creature on screen: measure it, and cut it at the source** (2026-12-04, PC, with
+  the patches below): median ~270 KB a frame, Mittens ~107, Lumi ~92, but ~30 creatures over 0.5 MB (Maki ~2.2 MB: its
+  rice grains, Jinni, Noodle, Nori, the snacks): `dotnet run -c Release --project tools/unity/rig-test -- allocall dance`
+  ranks them all; `jsalloc dance <key>` (a `JSC_PROF=1` Gen: `-p:GEN=<dir>`) names the functions, `cntalloc` (a
+  `JSC_COUNT=1` Gen) the allocation sites. A rig function that builds arrays only to write them out at once can reuse
+  kept ones (a `webgame/patches.mjs` patch, then `node tools/unity/rig/jsc.mjs`): `toD(ellS1(...))` / `ellAx1` (an
+  ellipse: ~75 KB a creature a frame), the ears' points (`e.__pt` / `q.__pt`, ~60 KB), snack-3d's yaw, rive-generic's
+  `yawH` / `yawB` pair. **Prove a patch changes nothing:** compile the rig with `--test` before and after, run both
+  (`RigTest.dll run <list.json> -`, the scenario list `run.mjs` writes) and compare the outputs byte for byte (2026-12-04:
+  the ellipse and ear patches 8 creatures x 15 scenarios, the snack patch 16 creatures x 15, identical; the yaw patch not
+  checked yet). One `run` process grows to ~10 GB over hundreds of scenarios: give it ~40 at a time.
 - [ ] **The main thread's priority is asked again** (`App/Boot` MainPriority): Android puts nice −10 back to 0 a few seconds in.
 - [ ] **The house's values, drawings and layers are made on its own thread** (`HouseRoomView.Job`, "house room"): nothing there may
   touch Unity; the room is put up whole (`Put`) when all of it is drawn.
@@ -296,6 +317,12 @@ bash tools/unity/perf/lab.sh park "menu:339,942"           # a screen opened fro
 bash tools/unity/perf/house.sh new                         # MY HOUSE: also times its vector renders
 ```
 
+**Frames really shown (2026-12-04):** `tour.sh` also samples SurfaceFlinger's present times of the app's layer on the phone
+(`sfpresent.sh`, every ~1.7 s, its last ~127 frames; `PRESENT=0` to leave it out) and `tour.mjs` adds "shown" columns per
+step: frames, p95 and worst interval, intervals over 25 ms ("missed"), the worst opening one. Unity's own `[Perf]` p95 reads
+16.8 on a screen that never misses a vsync (its clock wobbles a tenth of a ms; the menu: 461 frames shown, 0 missed, worst
+17.0); judge "no frame missed" by the shown columns.
+
 `lab.sh` / `house.sh` restart the app with `PerfLab` switches, reach the screen, and print:
 - `[Perf] N fps: frame … (p50, p95, worst)`: p95 must be 16.7 ms; a worst of 33 now and then is a missed frame
 - `main thread's work` (the CPU's real work in the frame), `render thread`
@@ -341,6 +368,9 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `slicework=N`, `housenice=N` | a frame's share of a big picture's drawing, in millions (3) / the house thread's nice (−4) |
 | `houseroom=name`, `yardall=1` | the house opens in that room / every yard game open, to measure |
 | `gcoff=N` | N s after the start the collector is off for 25 s: what its pauses cost |
+| `gcdiv=N` | Boehm's free space divisor (`App/Boot` GcTune; its default 3): a collection starts after the app allocates ~1/N of its live heap; 1–2 collect less often on a bigger heap |
+| `scenepool=0`, `picpool=0` | (2026-12-04) every scene's objects made new each time, the creatures' too / a picture redrawn every frame makes a new scene each time (the ways before; see "Nothing a scene is made of is new each frame") |
+| `sleepopen=1` | (measuring) the bedroom's Shh! Sleepover plays as if a bed were bought (the save isn't changed) |
 
 ## 3. When a number is off
 

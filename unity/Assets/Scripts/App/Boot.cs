@@ -19,6 +19,10 @@ namespace SquishSquad.App
             // the rig makes ~600 KB of garbage a frame and a collection was nearly always under way, its 3 ms slices on
             // the main thread every frame; 1 ms: +1-2 fps, the heap no bigger. PerfLab gcslice=N to try others)
             UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds = (ulong)((PerfLab.GcSlice > 0 ? PerfLab.GcSlice : 1) * 1000000);
+            // (measuring, 2026-12-04) PerfLab gcdiv=N: the collector starts its next collection after the app allocates ~1/N of
+            // its live heap (Boehm's free space divisor, its default 3: on the A15 a collection every ~2 s at ~0.9 MB of
+            // garbage a frame); 1 or 2 collect less often on a bigger heap
+            if (PerfLab.GcDiv > 0) { GcTune.FreeSpaceDivisor((int)PerfLab.GcDiv); if (PerfLab.Log) Debug.Log("[Perf] gc free space divisor " + PerfLab.GcDiv); }
             if (PerfLab.MainNice != 0) { var nl = Cores.Nice(PerfLab.MainNice); if (PerfLab.Log) Debug.Log("[Perf] the main thread: " + nl); }
             MainPriority.Install();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -62,5 +66,21 @@ namespace SquishSquad.App
             var line = Cores.Nice(PerfLab.MainNice);
             if (PerfLab.Log && !_said) { _said = true; Debug.Log("[Perf] the main thread was at nice " + now + ": " + line); }
         }
+    }
+
+    /// <summary>The IL2CPP collector's own settings (bdwgc, linked into the player: called directly, "__Internal").</summary>
+    public static class GcTune
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void GC_set_free_space_divisor(System.UIntPtr value);
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern System.UIntPtr GC_get_total_bytes();
+        public static void FreeSpaceDivisor(int n) { if (n > 0) GC_set_free_space_divisor((System.UIntPtr)n); }
+        /// <summary>Every byte the managed heap ever handed out, all threads (never goes down; to a few KB a thread): what a
+        /// window allocated is the difference (PerfLog's "[Perf] gc:" line). -1: not known here.</summary>
+        public static long TotalAllocated() => (long)(ulong)GC_get_total_bytes();
+#else
+        public static void FreeSpaceDivisor(int n) { }
+        public static long TotalAllocated() => -1;
+#endif
     }
 }

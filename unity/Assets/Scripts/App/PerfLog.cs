@@ -25,7 +25,7 @@ namespace SquishSquad.App
         static void FrameAdd(string what, double ms) { if (PerfLab.Log) FrameParts[what] = FrameParts.TryGetValue(what, out var f) ? f + ms : ms; }
         int _frames, _gc0;
         double _frameMs, _worst, _rigMs;
-        long _heap0;
+        long _heap0, _alloc0 = -1;
         float _t0;
 
         /// <summary>Whether the log runs (the Editor, development builds, PerfLab log=1): what's timed only for it is timed
@@ -121,7 +121,7 @@ namespace SquishSquad.App
             return sb.ToString();
         }
 
-        void Start() { _t0 = Time.unscaledTime; _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); }
+        void Start() { _t0 = Time.unscaledTime; _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); _alloc0 = GcTune.TotalAllocated(); }
 
         // (PerfLab.Log: the frame's CPU and GPU time as Unity measures them, FrameTimingManager: Player settings' "Frame
         //  Timing Stats" on; 0 where the device doesn't report them)
@@ -204,12 +204,16 @@ namespace SquishSquad.App
                     sb.Append(i == 0 ? " | most: " : "; ").Append($"{w.Key.Substring(bar + 1)} ({w.Key.Substring(0, bar)}) {w.Value.ms / _frames:0.0} ms, {(double)w.Value.n / _frames:0.#}x, {w.Value.size / 1024.0:0.#} KB");
                 }
                 Debug.Log(sb.ToString());
+                // (2026-12-04) the same window's collections and heap on a short line of their own: logcat cuts a line past
+                // ~4 KB, and on a busy screen the long line above lost its end (garbage.mjs reads this one)
+                long alloc = GcTune.TotalAllocated(), allocd = _alloc0 >= 0 && alloc >= 0 ? alloc - _alloc0 : -1;
+                Debug.Log($"[Perf] gc: {_frames} frames, {gcs} GC in {span:0.0} s, heap {heap / 1048576.0:0} MB ({(heap - _heap0) / 1048576.0:+0;-0} MB){(UnityEngine.Scripting.GarbageCollector.GCMode == UnityEngine.Scripting.GarbageCollector.Mode.Disabled ? ", GC OFF" : "")}{(allocd >= 0 ? $", allocated {allocd / 1024.0 / System.Math.Max(1, _frames):0} KB a frame" : "")}");
                 if (PerfLab.JsProf) { var js = PerfLab.JsDump(30, _frames); if (js != null) Debug.Log("[Perf] js " + js); }
                 if (PerfLab.Log) Debug.Log(PerfLab.CoresLine());
             }
             _frames = 0; _frameMs = _worst = _rigMs = 0; _t0 = Time.unscaledTime;
             _cpuMs = _gpuMs = _mainMs = _renderMs = 0; _timed = 0; _dts.Clear();
-            _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+            _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); _alloc0 = GcTune.TotalAllocated();
             foreach (var k in Order) Parts[k] = (0, 0);
             Who.Clear();
         }
@@ -312,12 +316,21 @@ namespace SquishSquad.App
         /// has built opens (the tours' Dance Room, Movie Room, Backyard and its yard games), whatever the account's level
         /// is that day (2026-11-29: it read 6, the Backyard needs 8).</summary>
         public static bool HouseAll;
+        /// <summary>sleepopen=1 (measuring only, 2026-12-04): the bedroom's Shh! Sleepover plays as if a bed were bought (the
+        /// save isn't changed), so a tour can measure the game on an account without one.</summary>
+        public static bool SleepOpen;
+        /// <summary>picpool=0 (measuring, 2026-12-04): a picture redrawn frame after frame makes a new scene each time, as
+        /// before (Ui/UiPiece SetNow: its own Vector/Vec2Pool). scenepool=0: no scene's objects are pooled (Vec2Pool.Objects),
+        /// the live creatures' too; only their point lists, as before.</summary>
+        public static bool PicPool = true;
         /// <summary>tiles=0: a Crop picture drawn as one quad again (default: its tiles that hold anything, Ui/UiPiece.Tiles).</summary>
         public static bool Tiles = true;
         /// <summary>baked=0: big pictures drawn every session again (default: kept on the device, App/BakedCache).</summary>
         public static bool Baked = true;
         /// <summary>gcslice=N: the incremental collector's slice a frame, ms (Boot: 1).</summary>
         public static float GcSlice;
+        /// <summary>gcdiv=N (measuring, 2026-12-04): Boehm's free space divisor (App/Boot GcTune; its default 3).</summary>
+        public static float GcDiv;
         /// <summary>gcoff=N: N s after start, the collector off (GarbageCollector.GCMode Disabled) for 25 s, then on
         /// again: what the garbage costs (the heap grows meanwhile).</summary>
         public static float GcOffAt;
@@ -516,10 +529,14 @@ namespace SquishSquad.App
                         case "skiplate": SkipLate = x != 0; break;
                         case "applycache": ApplyCache = x != 0; break;
                         case "gcslice": GcSlice = x; break;
+                        case "gcdiv": GcDiv = x; break;
                         case "gcoff": GcOffAt = x; break;
                         case "slowms": SlowMs = x; break;
                         case "yardall": YardAll = x != 0; break;
                         case "houseall": HouseAll = x != 0; break;
+                        case "sleepopen": SleepOpen = x != 0; break;
+                        case "picpool": PicPool = x != 0; break;
+                        case "scenepool": SquishSquad.Vector.Vec2Pool.Objects = x != 0; break;
                         case "tiles": Tiles = x != 0; break;
                         case "baked": Baked = x != 0; break;
                         case "roomdump": RoomDump = x != 0; break;

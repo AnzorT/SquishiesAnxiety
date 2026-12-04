@@ -1339,7 +1339,7 @@ namespace SquishSquad.Vector.Gpu
             {
                 var paint = _rampPaints[r];
                 if (SameRamp(was[r], paint)) continue;
-                was[r] = paint;
+                (was[r] ??= new Paint()).CopyRamp(paint);   // (a copy: a creature's paints are made again in place each frame, Vec2Pool)
                 changed = true;
                 for (int i = 0; i < 256; i++)
                 {

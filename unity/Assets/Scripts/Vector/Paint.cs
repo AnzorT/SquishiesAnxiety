@@ -34,6 +34,17 @@ namespace SquishSquad.Vector
         public static readonly Paint None = new Paint { Kind = PaintKind.None };
         public static Paint Solid(RGBA c) => new Paint { Kind = PaintKind.Solid, Color = c };
 
+        /// <summary>(Vec2Pool's: one made again) as a new Paint is.</summary>
+        internal void Reset()
+        {
+            Kind = PaintKind.None; Color = default; BoundingBoxUnits = true; GradientTransform = Affine.Identity;
+            X1 = 0; Y1 = 0; X2 = 1; Y2 = 0; Cx = 0.5; Cy = 0.5; R = 0.5; Fx = 0.5; Fy = 0.5; Spread = 0; Stops.Clear();
+            Image = null; UserToImage = Affine.Identity; _gti = default; _gtiReady = false;
+        }
+        /// <summary>(The renderer's gradient rows) what `from`'s ramp is made of, copied: a pooled paint is made again in place
+        /// next frame, so the row can't keep the object itself to compare with.</summary>
+        internal void CopyRamp(Paint from) { Kind = from.Kind; Spread = from.Spread; Stops.Clear(); Stops.AddRange(from.Stops); }
+
         // the colour at a gradient parameter t
         public RGBA At(double t)
         {

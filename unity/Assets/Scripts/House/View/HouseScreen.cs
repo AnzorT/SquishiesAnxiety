@@ -379,7 +379,7 @@ namespace SquishSquad.House.View
         {
             var y = _hud.Yard; if (y == null) return;
             // (whether a bed's bought: the catalog's rows looked through at most once a second, not every frame)
-            if (now - _sleepOpenAt > 1000 || _sleepOpenAt < 0) { _sleepOpenAt = now; _sleepOpen = SquishSquad.House.HouseBedroom.SleepoverOpen(_room.Save); }
+            if (now - _sleepOpenAt > 1000 || _sleepOpenAt < 0) { _sleepOpenAt = now; _sleepOpen = SquishSquad.House.HouseBedroom.SleepoverOpen(_room.Save) || SquishSquad.App.PerfLab.SleepOpen; }
             bool open = _sleepOpen;
             if (_sleepBtn == null) { _sleepBtn = UiPiece.Create(_room.transform, "bedroom games button", 30990); _sleepNew = UiPiece.Create(_room.transform, "bedroom games new", 30991); _sleepNew.SetSvg(HouseRoomView.Res("hud/yard-new"), (float)y.BadgeSnap[2], (float)y.BadgeSnap[3], 8); }
             if (_sleepBtnOpen != open)
@@ -423,7 +423,7 @@ namespace SquishSquad.House.View
             var squad = _ownedKeys != null && _ownedKeys.Count > 0 ? _ownedKeys : new List<string> { PlayerKey ?? "mittens" };
             var S = _room.Save;
             _sleep = SquishSquad.Games.Sleep.SleepScreen.Create(transform.parent, squad, NameOf);
-            _sleep.Unlocked = SquishSquad.House.HouseBedroom.SleepoverOpen(S);
+            _sleep.Unlocked = SquishSquad.House.HouseBedroom.SleepoverOpen(S) || SquishSquad.App.PerfLab.SleepOpen;   // (sleepopen=1: measuring)
             _sleep.NeedText = SquishSquad.House.HouseBedroom.NeedText(S, _level);
             // their sleep meters are the house's energy; a night played gives it back; Blitz pays coins into the wallet
             _sleep.Energy = k => _sim.NeedOf(k, "e");

@@ -190,10 +190,12 @@ namespace SquishSquad.Vector
         }
 
         // one number at i (skipping spaces and commas before it); i moves past it
-        public static bool TryRead(string s, ref int i, out float v)
+        public static bool TryRead(string s, ref int i, out float v) => TryRead(s, ref i, s.Length, out v);
+        /// <summary>The same in s[..end) (a transform's numbers before its ")", no substring).</summary>
+        public static bool TryRead(string s, ref int i, int end, out float v)
         {
             v = 0;
-            int n = s.Length;
+            int n = end;
             while (i < n && (char.IsWhiteSpace(s[i]) || s[i] == ',')) i++;
             if (i >= n) return false;
             int start = i;

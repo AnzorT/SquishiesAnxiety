@@ -254,6 +254,57 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   turn them off); a sign-out while offline leaves the token on the old account until the next start; a console message
   sent while the app is in the background shows without the big picture (add an image in the console for that).
 
+## Speed on the phone, round 4: stopped here (2026-12-04)
+
+The same goal as round 3 (below). **Stopped by the user before anything was measured on the phone: no before / after
+numbers yet.** The round goes after the garbage collector's pauses, the cause of most of round 3's remaining 50–67 ms frames.
+
+**Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
+`unity-a15-performance-round-4` (not pushed): 86c23044 = round 3 merged with `develop` 1ad32fe4 (Shh! Sleepover, the
+house's needs, Bubble Scrub's sketch), then one commit with this round's work. The worktree's `webgame/test/out/unity-webgame`
+is a real folder now (its junction removed), so the rig patches don't touch the main tree's build.
+
+**What's in it** (rules and switches: this worktree's `OPTIMIZATION.md`):
+- **Scenes from a pool.** `SvgScene.Compile`, path flattening and outlines take their objects from the frame's `Vec2Pool`
+  (polylines, path builders, shapes, fills, layers, paints, shape lists, scenes; styles kept per thread), freed after the
+  draw. `UiPiece` pictures redrawn every frame lend their own pool. `Affine.Parse` allocates nothing. `VectorRenderer`
+  keeps a copy of a ramp's paint, not the pooled object. Checked on the PC: `rig-test -- scenecheck` (pooled vs fresh
+  scenes, 7 creatures x 300 frames): 0 differ.
+- **The rig's garbage cut where it's made** (`webgame/patches.mjs`, then `node tools/unity/rig/jsc.mjs`): ellipses
+  (`ellS1` / `ellAx1`), the ears' points (rive-rig and rive-generic), snack-3d's yaw, rive-generic's `yawH` / `yawB`
+  pair; `Natives` Hull reuses its points. Garbage a creature frame on the PC (`rig-test -- allocall dance`): Mittens
+  245 → 104 KB, Lumi 217 → 92, Poppy 228 → 93, median ~270; ~30 creatures still 0.5–2 MB (Maki 2144 KB, Jinni 1924,
+  Noodle 1479, Nori 1382: path text built each frame). **Proven the same to the byte:** the ellipse and ear patches
+  (8 creatures x 15 scenarios), the snack patch (the 16 snack / heaviest creatures x 15). **Not proven yet: the yaw
+  patch** (the last one; it is in the committed `Gen`). The whole-roster check (118 creatures x moves / idle / touch /
+  feed) was stopped half way and never compared: one `RigTest.dll run` process grows to ~10 GB over hundreds of
+  scenarios and crawled for 11 hours. Run it in chunks of ~40 scenarios a process, unpatched `--test` Gen vs patched.
+- **Measuring:** PerfLab switches `gcdiv=N` (Boehm's free-space divisor), `picpool=0`, `scenepool=0`, `sleepopen=1`
+  (Shh! Sleepover playable without a bed). A `[Perf] gc:` log line a window (collections, heap, KB allocated a frame
+  from Boehm's `GC_get_total_bytes`; the long `[Perf]` line gets cut past logcat's ~4 KB) and `tools/unity/perf/garbage.mjs`
+  to sum it per tour step. `tour.sh` samples SurfaceFlinger's present times (`PRESENT=1`, `sfpresent.sh`) and `tour.mjs`
+  adds "shown" columns (frames really shown, p95, worst, missed). Found with it: **p95 16.8 is Unity's clock, not
+  dropped frames** (the menu: 461 frames shown, 0 missed, worst 17.0). `tools/unity/perf/alltours.sh <prefix>` runs every
+  screen's tour.
+
+**Where it stopped:** APK 60 (this round's base, 86c23044, none of the changes) is on the phone. Its baseline tours
+(`alltours.sh a60`) were stopped on the 2nd tour. APKs 61–65 were built (65 = everything except the yaw patch, which was
+added to `Gen` after it) in my scratchpad, which may be gone: build the branch again.
+
+**Next:**
+1. **Before a Unity build with the phone plugged in:** start adb from Unity's own SDK
+   (`"C:\Program Files\Unity\Hub\Editor\6000.3.0f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe" kill-server`,
+   then `start-server`). A batch build kills any adb server started from another SDK ("Multiple ADB server instances
+   found … terminated", at its start) and the A15 then stays "offline" until it's replugged. Both are adb 36.0.0, so the
+   usual `adb` keeps working with Unity's server.
+2. Build the branch, then the baseline tours on APK 60 and the same on the new APK (`SERIAL=RF8Y80NPS1B bash
+   tools/unity/perf/alltours.sh <prefix>`): the table with fps, p95, worst, frames shown, opening.
+3. A/B on one APK: `scenepool=0 picpool=0`, `gcdiv=1` / `2`, `gcoff` on Slide, Hop, a house room, the menu; `garbage.mjs`
+   per screen.
+4. New tours: Shh! Sleepover (`sleepopen=1`; its button is where the yard's is, in the Bedroom: ~2085 87) and the feeding
+   game (`h-feed.txt` exists, not run yet).
+5. Finish the roster check (above). Then the long tail: the creatures over 0.5 MB a frame.
+
 ## Speed on the phone, round 3: paused here (2026-12-01)
 
 The goal: every screen, room and game at 60 fps on the Galaxy A15, no 2 s window under 58 fps, p95 16.7 ms or less, no

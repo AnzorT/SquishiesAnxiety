@@ -26,16 +26,17 @@ namespace SquishSquad.Creatures.Js
 
         [ThreadStatic] static double[] _x, _y;
         [ThreadStatic] static int[] _ord, _tmp, _lo, _up;
+        [ThreadStatic] static V[] _pts;   // (2026-12-04: the points, kept between calls: a new V[n] a call was garbage)
 
         static V Hull(V pv)
         {
             if (!(pv.O is JsArray P)) throw Rt.TypeErr("P.slice is not a function");
             int n = P.Len;
-            if (_x == null || _x.Length < n) { int m = Math.Max(64, n * 2); _x = new double[m]; _y = new double[m]; _ord = new int[m]; _tmp = new int[m]; _lo = new int[m]; _up = new int[m]; }
+            if (_x == null || _x.Length < n) { int m = Math.Max(64, n * 2); _x = new double[m]; _y = new double[m]; _ord = new int[m]; _tmp = new int[m]; _lo = new int[m]; _up = new int[m]; _pts = new V[m]; }
             // (the thread's arrays read once: each [ThreadStatic] read is a call into IL2CPP's thread data, and the sort's
             // comparator and the walk's cross product read them thousands of times a frame: 2026-11-27, simpleperf)
             double[] x = _x, y = _y; int[] ord = _ord, lo = _lo, up = _up;
-            var pts = new V[n];
+            var pts = _pts;
             for (int i = 0; i < n; i++)
             {
                 var p = P.At(i);
