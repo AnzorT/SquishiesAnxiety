@@ -24,6 +24,9 @@ namespace SquishSquad.Games.Feed
         FeedView _view;
         AudioSource _au; readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
 
+        /// <summary>A meal moved a creature's meter by this much (2026-12-01: the house feeds its hunger with it).</summary>
+        public Action<string, double> MeterChanged;
+
         public static FeedScreen Create(Transform parent, IList<string> squad, string first, Func<string, string> nameOf)
         {
             float w = Screen.width, h = Screen.height;
@@ -55,7 +58,12 @@ namespace SquishSquad.Games.Feed
                 Rig = this, OnBack = Exit, Sfx = Sfx,
                 // each creature's meter, kept on the device (read when it's shown, written after a meal)
                 MeterLoad = k => PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : (double?)null,
-                MeterSave = (k, v) => { PlayerPrefs.SetFloat(MeterKey + k, (float)v); PlayerPrefs.Save(); },
+                MeterSave = (k, v) =>
+                {
+                    double was = PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : FeedView.MeterStart;
+                    PlayerPrefs.SetFloat(MeterKey + k, (float)v); PlayerPrefs.Save();
+                    MeterChanged?.Invoke(k, v - was);
+                },
             };
             return _view;
         }

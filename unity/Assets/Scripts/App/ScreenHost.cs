@@ -1,8 +1,9 @@
 // Puts a ported screen's pieces (Ui/Screens: a list of ScreenPiece, rebuilt whenever something changes) on screen:
 // one UiPiece per piece id, redrawn only when its SVG changes (a piece that only moves or fades costs nothing), in list
 // order; a "mittens" slot becomes the live creature (CreatureView with the native rig's idle, as on the menu), a slot
-// with a LiveCreature its creature on the native rig (the chest unlock's hero: Creatures/HeroCreature.cs). Also the
-// screen's pointer in dp (y down), shared by the start-up screens.
+// with a LiveCreature its creature on the native rig (the chest unlock's hero: Creatures/HeroCreature.cs), a slot with
+// a RigSlot a creature the screen drives itself, any number of them (Shh! Sleepover's squad: Creatures/SlotCreature.cs).
+// Also the screen's pointer in dp (y down), shared by the start-up screens.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Creatures;
@@ -51,9 +52,20 @@ namespace SquishSquad.App
         {
             if (Pictures.TryGetValue(path, out var t)) return t;
             t = Resources.Load<Texture2D>(path);
+            // (2026-12-01) or a picture kept as bytes (a .png.bytes / .jpg.bytes TextAsset: the pages' cut pictures, the
+            // characters' stills): decoded once, kept like the others
+            if (t == null && Resources.Load<TextAsset>(path) is TextAsset b)
+            {
+                t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = path, hideFlags = HideFlags.HideAndDontSave };
+                if (!t.LoadImage(b.bytes, true)) { UnityEngine.Object.Destroy(t); t = null; }
+                Resources.UnloadAsset(b);
+                if (t != null) Made.Add(t);
+            }
             if (t != null) Pictures[path] = t;
             return t;
         }
+        // the ones decoded here (not Resources' own: destroyed, not unloaded, when let go)
+        static readonly HashSet<Texture2D> Made = new HashSet<Texture2D>();
 
         /// <summary>Loads pictures in the background (ScreenPiece.Picture's), ahead of their use.</summary>
         public static void PreloadPictures(IEnumerable<string> paths)
@@ -71,7 +83,7 @@ namespace SquishSquad.App
         public static void ForgetPictures(string prefix)
         {
             var gone = new List<string>();
-            foreach (var kv in Pictures) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) { Resources.UnloadAsset(kv.Value); gone.Add(kv.Key); }
+            foreach (var kv in Pictures) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) { if (Made.Remove(kv.Value)) UnityEngine.Object.Destroy(kv.Value); else Resources.UnloadAsset(kv.Value); gone.Add(kv.Key); }
             foreach (var k in gone) Pictures.Remove(k);
         }
 
@@ -94,6 +106,7 @@ namespace SquishSquad.App
             {
                 var p = list[i];
                 int order = BaseOrder + 1 + i * 2;
+                if (p.Slot && p.Rig != null) { PlaceRig(p, order); used.Add(p.Id); ready++; continue; }
                 if (p.Slot && p.Live != null) { PlaceLive(p, order); used.Add(p.Id); ready++; continue; }
                 if (p.Slot) { PlaceCreature(p, order); used.Add(p.Id); ready++; continue; }
                 _pieces.TryGetValue(p.Id, out var piece);
@@ -133,7 +146,17 @@ namespace SquishSquad.App
             foreach (var kv in _pieces) if (!used.Contains(kv.Key)) kv.Value.Visible = false;
             if (_creature != null) _creature.gameObject.SetActive(_slotId != null && used.Contains(_slotId));
             foreach (var kv in _live) if (!used.Contains(kv.Key)) kv.Value.Hide();
+            foreach (var kv in _rigs) if (!used.Contains(kv.Key)) kv.Value.Hide();
             return (ready, list.Count);
+        }
+
+        // the creatures a screen drives (RigSlot): one each by the piece's id, made again if its creature changes
+        readonly Dictionary<string, SlotCreature> _rigs = new Dictionary<string, SlotCreature>();
+        void PlaceRig(ScreenPiece p, int order)
+        {
+            if (_rigs.TryGetValue(p.Id, out var c) && c.Key != p.Rig.Key) { c.Destroy(); _rigs.Remove(p.Id); c = null; }
+            if (c == null) _rigs[p.Id] = c = new SlotCreature(_root, p.Rig.Key, p.W);
+            c.Sync(p.Rig, p.Transform, p.Opacity, order, Hold);
         }
 
         // a live creature slot (the chest unlock's hero): its rig made once per creature, synced every frame
@@ -201,6 +224,8 @@ namespace SquishSquad.App
         {
             foreach (var h in _live.Values) h.Destroy();
             _live.Clear();
+            foreach (var c in _rigs.Values) c.Destroy();
+            _rigs.Clear();
             if (_root != null)
             {
                 if (Application.isPlaying) UnityEngine.Object.Destroy(_root.gameObject);

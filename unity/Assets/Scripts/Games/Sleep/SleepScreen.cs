@@ -1,0 +1,100 @@
+// The bedroom's games in Unity (2026-12-01; SleepFlowView.cs: the pages and the game, pure C#): opened from the
+// bedroom's BEDROOM GAMES button (House/View/HouseScreen OpenSleep), a screen of its own over MY HOUSE with its own
+// camera (the house's switched off under it, as under the feeding game and the yard games), its pieces through
+// ScreenHost (the squad and Mama Paws each a SlotCreature on the native rig), its sounds made as the prototype makes
+// them (SleepSounds on Snd.Synth: the effects switch included).
+//   var s = SleepScreen.Create(parent, ownedKeys, nameOf);  s.Energy = ...; s.Rested = ...; s.Coins = ...; s.OnExit = ...;
+using System;
+using System.Collections.Generic;
+using SquishSquad.App;
+using SquishSquad.Screens;
+using SquishSquad.Ui;
+using UnityEngine;
+
+namespace SquishSquad.Games.Sleep
+{
+    public sealed class SleepScreen : ScreenViewHost
+    {
+        const float Off = 32000;   // (its world, apart from the house's, the menu's and the feeding game's)
+        const string RecordKey = "sleepover.v1";
+        IList<string> _owned; Func<string, string> _nameOf;
+        GameObject _holder;
+        SleepFlowView _view;
+
+        /// <summary>A squishy's energy (the house's 'e'), the squad slept (their keys, the energy each gets back), coins won.</summary>
+        public Func<string, double> Energy = _ => 70;
+        public Action<IList<string>, double> Rested;
+        public Action<int> Coins;
+        /// <summary>Is Shh! Sleepover open (a bed bought), and what its card says to buy when it isn't.</summary>
+        public bool Unlocked = true;
+        public string NeedText;
+
+        public static SleepScreen Create(Transform parent, IList<string> owned, Func<string, string> nameOf)
+        {
+            float w = Screen.width, h = Screen.height;
+            var holder = new GameObject("sleepover");
+            holder.transform.SetParent(parent, false);
+            holder.transform.localPosition = new Vector3(Off, 0, 0);
+            var camGo = new GameObject("sleepover camera");
+            camGo.transform.SetParent(holder.transform, false);
+            camGo.transform.localPosition = new Vector3(w / 2f, -h / 2f, -5f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true; cam.orthographicSize = h / 2f; cam.depth = 20;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color32(0x2b, 0x1a, 0x3a, 0xff);
+            cam.nearClipPlane = -10; cam.farClipPlane = 10;
+            cam.allowHDR = false; cam.allowMSAA = false;   // (as the menu's and the yard games': no float or multisampled screen)
+            var s = Make<SleepScreen>(holder.transform, "sleepover screen", w, h);
+            s._holder = holder; s._owned = owned; s._nameOf = nameOf;
+            return s;
+        }
+
+        protected override IScreenView Build(float wDp, float hDp)
+        {
+            SquishSquad.Games.Shared.HubsData.LoadXml ??= path => Resources.Load<TextAsset>(path)?.text;
+            SquishSquad.Ui.Cards.Card.LoadXml ??= n => Resources.Load<TextAsset>("Cards/" + n)?.text;
+            if (SquishSquad.Games.Shared.HubsData.Current == null)
+            {
+                var t = Resources.Load<TextAsset>("Hubs/hubs");
+                if (t != null) SquishSquad.Games.Shared.HubsData.Current = JsonUtility.FromJson<SquishSquad.Games.Shared.HubsData>(t.text);
+            }
+            _view = new SleepFlowView(wDp, hDp, _owned, () => Clock.Now)
+            {
+                OnBack = Exit, NameOf = _nameOf ?? (k => k), Energy = Energy, Unlocked = Unlocked,
+                Sound = render => SquishSquad.Audio.Snd.Synth(render),
+                Haptic = SquishSquad.Audio.Snd.Haptic,
+                Rested = (keys, gain) => Rested?.Invoke(keys, gain),
+                Coins = n => Coins?.Invoke(n),
+                LoadRecord = () => PlayerPrefs.GetString(RecordKey, ""),
+                SaveRecord = r => { PlayerPrefs.SetString(RecordKey, r); PlayerPrefs.Save(); },
+            };
+            if (!string.IsNullOrEmpty(NeedText)) _view.NeedText = NeedText;
+            _view.Open(SleepFlowView.Page.Games);
+            return _view;
+        }
+
+        protected override void Back() => _view?.Back();
+
+        // the space key holds too (the Editor, a keyboard)
+        protected override void Frame()
+        {
+            if (_view?.Now == SleepFlowView.Page.Play && _view.Game != null)
+            {
+                if (Input.GetKeyDown(KeyCode.Space)) _view.Game.Hold = true;
+                if (Input.GetKeyUp(KeyCode.Space)) _view.Game.Hold = false;
+            }
+        }
+
+        void OnApplicationPause(bool paused) { if (paused && _view?.Game != null) _view.Game.Hold = false; }
+
+        void OnDisable()
+        {
+            // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
+            ScreenHost.ForgetPictures("Sleep/");
+            ScreenHost.ForgetPictures("Characters/still/");
+            ScreenHost.ForgetPictures("Yard/page/bg");
+        }
+
+        /// <summary>Removes the screen and its camera (the host calls it from OnExit).</summary>
+        public void Close() { if (_holder != null) Destroy(_holder); }
+    }
+}

@@ -708,10 +708,12 @@ exports.pushReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC' 
   const h = reminders.runHour(now);
   const db = admin.firestore();
   const users = db.collection('users');
-  const [eve, noon, chest] = await Promise.all([
+  const [eve, noon, chest, need] = await Promise.all([
     users.where('push.hour', '==', h).get(),
     users.where('push.noon', '==', h).get(),
     users.where('freeAt', '>', now - 36e5).where('freeAt', '<=', now).get(),
+    // (2026-12-01) a creature got hungry, smelly or sleepy in the last hour (push.need: the house's next need)
+    users.where('push.need.at', '>', now - 36e5).where('push.need.at', '<=', now).get(),
   ]);
   const who = new Map();
   const add = (snap, slot) => snap.forEach((doc) => {
@@ -722,6 +724,7 @@ exports.pushReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC' 
   add(eve, 'evening');
   add(noon, 'noon');
   add(chest, 'chest');
+  add(need, 'need');
   const due = [];
   const quiet = [];
   for (const w of who.values()) {
@@ -758,5 +761,5 @@ exports.pushReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC' 
   }
   const kinds = {};
   due.forEach((d) => { kinds[d.message.data.kind] = (kinds[d.message.data.kind] || 0) + 1; });
-  logger.info(`pushReminders: hour ${h}: ${eve.size} evening, ${noon.size} noon, ${chest.size} free chests; ${due.length} due ${JSON.stringify(kinds)}, ${sent} sent, ${dead} dead tokens removed`);
+  logger.info(`pushReminders: hour ${h}: ${eve.size} evening, ${noon.size} noon, ${chest.size} free chests, ${need.size} needs; ${due.length} due ${JSON.stringify(kinds)}, ${sent} sent, ${dead} dead tokens removed`);
 });

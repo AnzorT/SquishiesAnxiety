@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Shh! Sleepover</title>
+<style>
+/* VOICE: playful, a bedtime whisper. IDEA: the Squad House bedroom itself, seen at lights-out. PICTURE: the live room with
+   the game's own rigs. COLOUR: the app's lavender wall, candy pink, wood brown, gold; night navy. TYPE: Fredoka + Nunito.
+   LAYOUT: one 1170 x 540 stage (the phone, landscape), fitted to the window; cards in the app's cream and gold. */
+@font-face{font-family:Fr;src:url(%%FREDOKA%%) format('truetype')}
+@font-face{font-family:Nu;src:url(%%NUNITO%%) format('truetype')}
+:root{color-scheme:dark;--br:#4a2a18;--br2:#6e3c1b;--cream:#fff6e4;--ink:#5a3320}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b1a3a;overscroll-behavior:none}
+body{font:800 16px/1.4 Nu,Nunito,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#fit{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#4a3268,#21132f 75%)}
+#box{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 4px #ffd27a,0 0 0 9px #6e3c1b,0 18px 60px #0009}
+#s{position:absolute;left:0;top:0;width:1170px;height:540px;transform-origin:0 0;overflow:hidden;isolation:isolate;touch-action:none;background:#b9a8d6;cursor:pointer}
+#s>*{position:absolute;left:0;top:0}
+.cam{width:1170px;height:540px;z-index:0;isolation:isolate;pointer-events:none;transform-origin:0 0}
+.cam>*{position:absolute;left:0;top:0}
+#s>svg,.cam>svg,.cam>canvas,.cam>.full{width:1170px;height:540px;pointer-events:none}
+.cr{position:absolute;left:0;top:0;width:100px;height:100px;transform-origin:0 0;pointer-events:none;will-change:transform}
+.cr>*{position:absolute;inset:0;width:100px;height:100px;overflow:visible}
+.cr svg{overflow:visible!important}
+.cr ellipse[fill="#6a1b9a"]{display:none}
+.hit{border:0;background:none;padding:0;border-radius:24px;cursor:pointer;z-index:45}
+.hit:focus-visible,.b:focus-visible,.lv:focus-visible,.orb:focus-visible{outline:4px solid #fff;outline-offset:3px}
+/* cards */
+.veil{width:1170px;height:540px;z-index:49;background:linear-gradient(90deg,#1b103000 40%,#3a2252 62%,#2b1840);pointer-events:none}
+.card{z-index:50;left:574px!important;top:24px!important;width:572px;height:492px;border-radius:40px;background:linear-gradient(#fffaf0,#f8e6c9);border:5px solid var(--br2);box-shadow:inset 0 0 0 5px #fff,0 14px 0 var(--br2),0 26px 40px #0007;padding:26px 34px 22px;display:flex;flex-direction:column;cursor:default}
+.card[hidden],.veil[hidden]{display:none}
+h1,h2{margin:0;font:400 34px/1.05 Fr,Fredoka,sans-serif}
+.card h2{text-align:center;color:#ffc531;-webkit-text-stroke:9px var(--br2);paint-order:stroke fill;font-size:32px;letter-spacing:.5px}
+.rules{list-style:none;margin:12px 0 10px;padding:0;display:grid;gap:8px}
+.rules li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;font-size:16px;line-height:1.28}
+.rules i{width:32px;height:32px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 0 2.5px #fff,0 0 0 5px #ff8a3d;color:#fff;font:400 17px/32px Fr,sans-serif;text-align:center}
+.lvs{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:4px 0 12px}
+.lv{height:62px;border:0;border-radius:18px;background:linear-gradient(#c9a2ff,#8f63ea);box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #4b2a9c,0 5px 0 #4b2a9c;color:#fff;font:400 23px/1 Fr,sans-serif;cursor:pointer;transition:transform .09s;padding:5px 0 0;-webkit-text-stroke:0}
+.lv[data-t=HARD]{background:linear-gradient(#ffb072,#f47c2c);box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #9a4a12,0 5px 0 #9a4a12}
+.lv[data-t=EXPERT]{background:linear-gradient(#ff9a8f,#e0533d);box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #8a2417,0 5px 0 #8a2417}
+.lv span{display:block;font-size:13px;letter-spacing:2px;margin-top:4px;color:#fff;opacity:.95}
+.lv:active,.b:active,.orb:active{transform:scale(.92)}
+.row{display:flex;gap:14px;margin-top:auto}
+.b{flex:1;height:64px;border:0;border-radius:34px;background:linear-gradient(#ffe36e,#ffb01f 60%,#ff9f1a);box-shadow:inset 0 0 0 4px #fff,0 0 0 4px #a5540c,0 8px 0 4px #a5540c;color:#fff;font:400 26px/1 Fr,sans-serif;letter-spacing:1px;-webkit-text-stroke:6px #a5540c;paint-order:stroke fill;cursor:pointer;transition:transform .09s}
+.b.alt{background:linear-gradient(#fffdf7,#f3e3c8);box-shadow:inset 0 0 0 4px #fff,0 0 0 4px var(--br2),0 8px 0 4px var(--br2);color:var(--br2);-webkit-text-stroke:0;font-size:21px}
+.b.hot{background:linear-gradient(#ff9ec4,#ef5f95);box-shadow:inset 0 0 0 4px #fff,0 0 0 4px #8f2454,0 8px 0 4px #8f2454;-webkit-text-stroke-color:#8f2454}
+.pill{display:inline-block;padding:3px 14px 4px;border-radius:14px;background:#ff8a3d;color:#fff;font:400 14px/1.2 Fr,sans-serif;letter-spacing:.8px;box-shadow:0 0 0 2.5px #fff}
+.pill.r{background:#e0533d}.mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+.big{font:400 44px/1.04 Fr,sans-serif;color:#fff;-webkit-text-stroke:11px var(--br2);paint-order:stroke fill}
+.tip{font-size:20px;line-height:1.35;max-width:430px;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
+.stats div{background:#fff;border-radius:16px;padding:9px 4px 8px;box-shadow:inset 0 0 0 2.5px #ecd3a8;font-size:13px;line-height:1.2}
+.stats b{display:block;font:400 25px/1.1 Fr,sans-serif;color:#e0702a}
+.note{text-align:center;font-size:13px;color:#9a6a44;margin-top:13px}
+#ttl{z-index:51;left:40px!important;top:34px!important;width:540px;pointer-events:none;font:400 62px/.95 Fr,sans-serif;color:#fff0c4;-webkit-text-stroke:17px var(--br);paint-order:stroke fill;transform:rotate(-3deg);letter-spacing:1px}
+#ttl em{font-style:normal;color:#ffb3d1}
+#ttl small{display:block;font:800 18px/1.3 Nu,sans-serif;-webkit-text-stroke:8px var(--br);margin-top:10px;color:#fff;max-width:440px;letter-spacing:0}
+#ttl[hidden]{display:none}
+.orb{z-index:52;border:0;border-radius:50%;width:62px;height:66px;background:none;padding:0;cursor:pointer;transition:transform .09s}
+.orb svg{display:block}
+#turn{position:fixed;left:0;right:0;bottom:22px;text-align:center;color:#e9d9ff;font:800 16px/1.4 Nu,sans-serif;padding:0 20px;display:none}
+@media (orientation:portrait) and (max-width:700px){#turn{display:block}}
+</style></head><body>
+<div id="fit"><div id="box"><div id="s"></div></div></div><div id="turn">Turn your phone sideways for a bigger bedroom.</div>
+%%RIGS%%
+<script>%%ENGINE%%</script>
+<script>window.BG='%%BG%%';</script>
+<script>%%VIEW%%</script>
+</body></html>

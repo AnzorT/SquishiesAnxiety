@@ -10,6 +10,9 @@
 //     hour   the UTC hour at which it's EVENING there, noon: NOON there (rounded
 //            up), so each hourly run only reads the players whose slot it is
 //     at     when the token was saved (ms); open: when the app was last opened (ms)
+//     need   { at, kind, key, name }: when the house's next creature gets hungry
+//            ('h'), smelly ('c') or sleepy ('e'), already moved into 9:00-21:59
+//            there (2026-12-01; HouseCreatures.SyncSave -> App/Reminders.cs)
 //   and this file writes back (marks):
 //     day, n   the player's local day of the last send, and how many that day
 //     sent     the day an evening reminder went out
@@ -17,6 +20,7 @@
 //     back     the `open` a come-back one went out for (once per time away)
 //     lost     the `lastFull` of the streak a "streak ended" one went out for
 //     season   the season the player was told about (set quietly the first time)
+//     needSent the need.at a need reminder went out for (once per need)
 //
 // What goes out, at most one a run and MAX_A_DAY a day (the evening's always
 // can, it's the one that saves a streak):
@@ -28,6 +32,8 @@
 //         the Daily Spin hasn't been spun and the app not opened today
 //   any   the free chest's timer ran out in the last hour (FREE_HOURS of the
 //         day only, not if the app was opened since)
+//   any   a creature got hungry, smelly or sleepy in the last hour (push.need;
+//         NEED_HOURS only, not if the app was opened since, once per need)
 // Each is data only: the app's own service (Push.androidlib SquishMessaging)
 // shows it with the game's picture, and not while the game is open.
 
@@ -39,6 +45,7 @@ const MAX_A_DAY = 2;
 const AWAY_DAYS = 3;
 const LOST_MIN = 2; // the "streak ended" note only for a streak of 2 days or more
 const FREE_HOURS = [9, 21]; // the free-chest note only from 9:00 to 21:59 there
+const NEED_HOURS = [9, 21]; // a need's note too (the app moves a night one to 9:00)
 const DAY_MS = 864e5;
 
 // push.hour / push.noon for an offset: the UTC hour of `at` there, rounded up
@@ -111,8 +118,26 @@ function noon(p, push, nowMs, today, season) {
   return null;
 }
 
+// A creature's need (push.need), or null for one it doesn't know. The name is
+// the player's own creature's (kept short and plain: it goes in a title).
+const NEEDS = {
+  h: { kind: 'hungry', title: (n) => `${n} is hungry! 🍎`, body: 'Come feed the squad in the kitchen.' },
+  c: { kind: 'smelly', title: (n) => `${n} needs a bath 🛁`, body: 'Pop into the bathroom for a scrub.' },
+  e: { kind: 'sleepy', title: (n) => `${n} is so sleepy 😴`, body: 'Time for a sleepover in the bedroom?' },
+};
+function needName(need) {
+  const raw = typeof need.name === 'string' && need.name.trim() ? need.name : typeof need.key === 'string' ? need.key : '';
+  const name = raw.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24);
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : 'Your squishy';
+}
+function needMessage(token, need) {
+  const n = NEEDS[need && need.kind];
+  if (!n) return null;
+  return message(token, n.kind, n.title(needName(need)), n.body, 3 * 36e5);
+}
+
 // What to send one player in a run at `nowMs`, and the push.* fields to write.
-// `slots`: which of 'evening' / 'noon' / 'chest' brought them into this run.
+// `slots`: which of 'evening' / 'noon' / 'chest' / 'need' brought them into this run.
 // Returns { message, mark } (message null: nothing to send, mark: still
 // written when not empty), or null.
 function plan(p, nowMs, slots, season) {
@@ -143,6 +168,14 @@ function plan(p, nowMs, slots, season) {
       return sent(message(push.token, 'chest', 'Your free chest is ready! 🎁', 'Open it in the Shop for a new squishy.', 3 * 36e5), { chest: today });
     }
   }
+  if (sentToday < MAX_A_DAY && slots.includes('need') && hour >= NEED_HOURS[0] && hour <= NEED_HOURS[1]) {
+    const need = push.need || {};
+    const at = num(need.at);
+    if (at > 0 && at <= nowMs && nowMs - at <= 36e5 && num(push.needSent) !== at && num(push.open) < at) {
+      const msg = needMessage(push.token, need);
+      if (msg) return sent(msg, { ...quiet, needSent: at });
+    }
+  }
   return Object.keys(quiet).length ? { message: null, mark: quiet } : null;
 }
 
@@ -152,4 +185,4 @@ function plan(p, nowMs, slots, season) {
 const DEAD_TOKEN = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
 const isDeadToken = (code) => DEAD_TOKEN.includes(code);
 
-module.exports = { EVENING, NOON, MAX_A_DAY, AWAY_DAYS, LOST_MIN, slotHour, reminderHour, runHour, plan, isDeadToken };
+module.exports = { EVENING, NOON, MAX_A_DAY, AWAY_DAYS, LOST_MIN, NEED_HOURS, slotHour, reminderHour, runHour, plan, isDeadToken };

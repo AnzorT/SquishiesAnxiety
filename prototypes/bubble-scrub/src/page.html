@@ -1,0 +1,91 @@
+<title>Bubble Scrub</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, bath time. IDEA: the Squad House bathroom at eye level, a squishy in the clawfoot tub.
+   PICTURE: the live bathroom with the game's own rigs. COLOUR: mint tiles, enamel white, sponge yellow, bubble blue,
+   the app's wood brown and gold. TYPE: Fredoka + Nunito. LAYOUT: one 1170 x 540 stage (the phone, landscape) fitted to
+   the window; the tools down the right (the thumb that scrubs), the line on a mat at the left; cards in the app's cream
+   and gold over the right of the room. */
+:root{color-scheme:light;--br:#4a2a18;--br2:#6e3c1b;--ink:#5a3320}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#173b3a;overscroll-behavior:none}
+body{font:800 16px/1.4 Nunito,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#fit{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2e6b66,#123130 75%)}
+#box{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 4px #ffd27a,0 0 0 9px #6e3c1b,0 18px 60px #0009}
+#s{position:absolute;left:0;top:0;width:1170px;height:540px;transform-origin:0 0;overflow:hidden;isolation:isolate;touch-action:none;background:#cfeee8}
+#s>*{position:absolute;left:0;top:0}
+#s>svg{width:1170px;height:540px;pointer-events:none}
+.cr{position:absolute;left:0;top:0;width:100px;height:100px;transform-origin:0 0;pointer-events:none;will-change:transform}
+.cr>*{position:absolute;inset:0;width:100px;height:100px;overflow:visible}
+.cr svg{overflow:visible!important}
+.cr ellipse[fill="#6a1b9a"]{display:none}
+.layer{width:1170px;height:540px;pointer-events:none}
+/* the tools, down the right */
+#tray{left:1072px!important;top:100px!important;width:64px;height:350px;z-index:30;pointer-events:none}
+.tool{position:absolute;left:0;width:64px;height:64px;border:0;border-radius:50%;padding:0;background:none;cursor:pointer;pointer-events:auto;transition:transform .09s}
+.tool:active{transform:scale(.92)}
+.tool.pulse{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.13)}}
+.tool:focus-visible,.b:focus-visible,.sq:focus-visible,.orb:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.tool svg{display:block;overflow:visible}
+/* cards */
+.veil{width:1170px;height:540px;z-index:49;background:linear-gradient(90deg,#10302e00 38%,#1d4a46cc 60%,#163a37);pointer-events:none}
+.card{z-index:50;left:574px!important;top:24px!important;width:572px;height:492px;border-radius:40px;background:linear-gradient(#fffaf0,#f8e6c9);border:5px solid var(--br2);box-shadow:inset 0 0 0 5px #fff,0 14px 0 var(--br2),0 26px 40px #0007;padding:24px 34px 22px;display:flex;flex-direction:column;cursor:default}
+.card[hidden],.veil[hidden]{display:none}
+h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
+.card h2{text-align:center;color:#ffc531;-webkit-text-stroke:9px var(--br2);paint-order:stroke fill;font-size:32px;letter-spacing:.5px}
+.sub{text-align:center;font-size:14px;line-height:1.3;margin:8px 10px 0;color:#7a4a2a}
+/* who needs a bath: the squad, each with its clean meter */
+.squad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 14px}
+.sq{position:relative;border:0;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2.5px #ecd3a8;padding:6px 3px 8px;cursor:pointer;font:700 14px/1.1 Fredoka,sans-serif;color:#6e3c1b;transition:transform .09s;text-align:center}
+.sq.on{background:#fff4cc;box-shadow:inset 0 0 0 3px #ffb01f,0 0 0 3px #a5540c}
+.sq[disabled]{opacity:.6;cursor:default}
+.sq .pic{position:relative;width:80px;height:80px;margin:0 auto 4px}
+.sq .pic>svg{position:absolute;left:0;top:0;width:80px;height:80px;overflow:visible}
+.sq ellipse[fill="#6a1b9a"]{display:none}
+.sq .pic>svg.dirt{mix-blend-mode:multiply}
+.sq .bar{height:9px;border-radius:5px;background:#e9d9bf;margin:6px 8px 3px;overflow:hidden}
+.sq .bar i{display:block;height:100%;border-radius:5px}
+.sq .pc{font:800 11.5px/1.2 Nunito,sans-serif;color:#9a6a44}
+.sq .ck{position:absolute;right:5px;top:5px;width:24px;height:24px;border-radius:50%;background:#4cae5c;color:#fff;box-shadow:0 0 0 2.5px #fff;font:700 15px/24px Fredoka,sans-serif}
+.lnk{border:0;background:none;padding:0;color:#2f8fc4;font:inherit;text-decoration:underline;cursor:pointer}
+.b[disabled]{filter:grayscale(.7);opacity:.65;cursor:default}
+/* after the bath: each one's meter, where it was and where it is */
+.afts{width:100%;display:grid;gap:9px}
+.aft{display:grid;grid-template-columns:92px 1fr 58px;align-items:center;gap:12px;font:700 18px/1 Fredoka,sans-serif;color:#6e3c1b;text-align:left}
+.aft span{color:#3c9a4c;text-align:right}
+.bar2{position:relative;height:18px;border-radius:9px;background:#e9d9bf;overflow:hidden;box-shadow:inset 0 0 0 2px #d9bf96}
+.bar2 i{position:absolute;left:0;top:0;bottom:0;width:var(--b);border-radius:9px;animation:fill 1.1s .3s ease-out backwards}
+.bar2 u{position:absolute;left:0;top:0;bottom:0;background:#0000001f;border-radius:9px 0 0 9px}
+@keyframes fill{from{width:var(--a)}}
+.sq:active,.b:active,.orb:active{transform:scale(.92)}
+.row{display:flex;gap:14px;margin-top:auto}
+.b{flex:1;height:64px;border:0;border-radius:34px;background:linear-gradient(#ffe36e,#ffb01f 60%,#ff9f1a);box-shadow:inset 0 0 0 4px #fff,0 0 0 4px #a5540c,0 8px 0 4px #a5540c;color:#fff;font:700 26px/1 Fredoka,sans-serif;letter-spacing:1px;-webkit-text-stroke:6px #a5540c;paint-order:stroke fill;cursor:pointer;transition:transform .09s}
+.b.alt{background:linear-gradient(#fffdf7,#f3e3c8);box-shadow:inset 0 0 0 4px #fff,0 0 0 4px var(--br2),0 8px 0 4px var(--br2);color:var(--br2);-webkit-text-stroke:0;font-size:21px}
+.b.hot{background:linear-gradient(#9fe0f8,#3fa9dc);box-shadow:inset 0 0 0 4px #fff,0 0 0 4px #1f6f99,0 8px 0 4px #1f6f99;-webkit-text-stroke-color:#1f6f99}
+.pill{display:inline-block;padding:3px 14px 4px;border-radius:14px;background:#ff8a3d;color:#fff;font:700 14px/1.2 Fredoka,sans-serif;letter-spacing:.8px;box-shadow:0 0 0 2.5px #fff}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+.big{font:700 44px/1.04 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:11px var(--br2);paint-order:stroke fill}
+.tip{font-size:19px;line-height:1.35;max-width:440px;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
+.stats div{background:#fff;border-radius:16px;padding:9px 4px 8px;box-shadow:inset 0 0 0 2.5px #ecd3a8;font-size:13px;line-height:1.2}
+.stats b{display:block;font:700 25px/1.1 Fredoka,sans-serif;color:#2f8fc4}
+.note{text-align:center;font-size:13px;color:#9a6a44;margin-top:12px}
+.tiers{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.tr{border:0;border-radius:12px;padding:4px 9px;background:#f3e3c8;box-shadow:inset 0 0 0 2px #d9b98c;color:#6e3c1b;font:700 12.5px/1.2 Fredoka,sans-serif;cursor:pointer}
+.tr.on{background:#3fa9dc;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1f6f99;color:#fff}
+#ttl{z-index:51;left:40px!important;top:30px!important;width:520px;pointer-events:none;font:700 64px/.95 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:17px var(--br);paint-order:stroke fill;transform:rotate(-3deg);letter-spacing:1px}
+#ttl em{font-style:normal;color:#9fe0f8}
+#ttl small{display:block;font:800 18px/1.3 Nunito,sans-serif;-webkit-text-stroke:8px var(--br);margin-top:10px;color:#fff;max-width:420px;letter-spacing:0}
+#ttl[hidden]{display:none}
+.orb{z-index:52;border:0;border-radius:50%;width:62px;height:66px;background:none;padding:0;cursor:pointer;transition:transform .09s}
+.orb svg{display:block}
+.hit{border:0;background:none;padding:0;border-radius:24px;cursor:pointer;z-index:45}
+#turn{position:fixed;left:0;right:0;bottom:22px;text-align:center;color:#d9fff7;font:800 16px/1.4 Nunito,sans-serif;padding:0 20px;display:none}
+@media (orientation:portrait) and (max-width:700px){#turn{display:block}}
+@media (prefers-reduced-motion:reduce){.tool,.b,.sq,.orb{transition:none}.tool.pulse,.bar2 i{animation:none}}
+</style>
+<div id="fit"><div id="box"><div id="s"></div></div></div><div id="turn">Turn your phone sideways for a bigger bathroom.</div>

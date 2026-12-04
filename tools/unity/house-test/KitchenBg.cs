@@ -2,7 +2,7 @@
 // (floor pieces against the back wall: HouseSave.BackY; wall pieces at their catalog elev; ceiling ones at CeilE; a
 // piece with "on": on that host's top), drawn as RoomPics draws a fixture's room. For a mini game's background made of
 // the catalog's own pieces (the kitchen's feeding game, 2026-11-30).
-//   spec: { fixture, room, w, h, view?: [x, y, w], rtex: { wall, floor, ceil }, items: [ { t: "KIT-055", x, r?, e?, dy?, on? (index) } ] }
+//   spec: { fixture, room, w, h, view?: [x, y, w], rtex: { wall, floor, ceil }, lx?, items: [ { t: "KIT-055", x, r?, e?, dy?, on? (index) } ] }
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -40,6 +40,8 @@ static partial class Program
         Console.WriteLine($"VW {G.VW} edge(101) {G.Edge(101):0.#} SAt(101) {G.SAt(101):0.###} FS*CA {G.FS * G.CA:0.###}");
         var rtex = spec.Obj("rtex");
         if (rtex != null) { var R = hs.H.Ensure("rtex"); R[rk] = rtex; var own = hs.H.Ensure("rOwn"); foreach (var k in rtex.Keys) own[(string)rtex[k]] = 1.0; }
+        // "lx": the ceiling light's x (room px), as the player drags it in Renovate (state.lx)
+        if (spec["lx"] is double lxv) hs.H.Ensure("lx")[rk] = lxv;
         var list = new List<object>(); var owned = hs.H.Ensure("owned");
         int n = 0;
         foreach (var o in spec.Arr("items"))
