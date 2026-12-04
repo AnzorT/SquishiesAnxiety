@@ -18,6 +18,9 @@ goes off to the right. The sponge squashes against the fur and wipes the dirt of
 see-through gel that lathers by itself if you leave it, piling a pink foam cap on the head. The shower's hose hangs
 behind the squishy, its head sprays a full cone, and the suds slide down the fur as it rinses them. The suds are
 shaded clumps that swell in and wobble. The dirt and suds stay behind its paws when it rubs its head.
+Both its paws rest on the rim in front of the foam. The towel and the mat lie flat on the floor. The sponge comes back
+to your hand when the next one jumps in. With three or more in the bath the water cools slowly, and cold water slows
+the scrub a little, not a lot (2026-12-04).
 Open `index.html` in a browser (one file, nothing to install). Not in the app. In the sketch the meters live in the
 browser; "Muddy them up" on the first card makes the squad dirty again, "Show the tips again" brings the tips back.
 
