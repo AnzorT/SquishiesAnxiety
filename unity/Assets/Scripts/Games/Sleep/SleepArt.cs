@@ -26,7 +26,7 @@ namespace SquishSquad.Games.Sleep
         public static readonly double[] QB = { 393, 519, 601, 682, 762, 887 };
         // the pillows' colours (view.js PC)
         public static readonly string[][] PC = { new[] { "#fffaf2", "#e9def5" }, new[] { "#ffe6f1", "#f6c9de" }, new[] { "#fff3c9", "#f2dd9a" }, new[] { "#e4f4ff", "#b9dcf5" }, new[] { "#e8f7dc", "#c5e3ae" } };
-        public static readonly Dictionary<string, string> TierColor = new Dictionary<string, string> { ["EASY"] = "#4cae5c", ["MEDIUM"] = "#e59a1f", ["HARD"] = "#f0702c", ["EXPERT"] = "#d8402f", ["ENDLESS"] = "#8f63ea" };
+        public static readonly Dictionary<string, string> TierColor = new Dictionary<string, string> { ["EASY"] = "#4cae5c", ["MEDIUM"] = "#e59a1f", ["HARD"] = "#e0533d", ["EXPERT"] = "#d8402f", ["ENDLESS"] = "#8f63ea" };
 
         public static string F(double v) => UiSvg.F(v);
         static string Svg(double w, double h, string body, string defs = "") =>
@@ -90,6 +90,42 @@ namespace SquishSquad.Games.Sleep
                 + $"<path d=\"M{F(-a + w * .07)} {F(b - h * .11)} Q0 {F(b)} {F(a - w * .07)} {F(b - h * .11)} Q{F(a)} 2 {F(a - w * .05)} {F(-b + h * .15)} Q{F(a - w * .08)} {F(b / 2)} {F(-a + w * .07)} {F(b - h * .11)}\" fill=\"{c1}\" opacity=\".9\"/>";
         }
 
+        /// <summary>A pillow hugged to the mouth (2026-12-03): the prototype's own floppy pillow (squad.js pillow, at rest:
+        /// puffed sides, its corners' tips, two seams, a shine), 43 x 27 in a creature's 0-100 box, centred on 0, 0 and
+        /// lying along x, for RigHost.Hug (the rig draws it in its paws).</summary>
+        public static string HugPillow(int c)
+        {
+            string c0 = PC[c % PC.Length][0], c1 = PC[c % PC.Length][1];
+            const double L = 43, w = 27 / 2.0;
+            double X(double u, double side) => side * w * (0.86 + 0.2 * Math.Sin(Math.PI * u));
+            double Y(double u) => L / 2 - L * u;
+            string P(double u, double side) => F(X(u, side)) + " " + F(Y(u));
+            double tLx = X(1, -0.98), tRx = X(1, 0.98), tY = Y(1);
+            string d0 = $"M{P(0, -0.96)} C{P(0.35, -1.22)} {P(0.7, -1.22)} {F(tLx - 1)} {F(tY)} Q0 {F(tY - 4.5)} {F(tRx + 1)} {F(tY)} C{P(0.7, 1.22)} {P(0.35, 1.22)} {P(0, 0.96)} Q0 {F(Y(0) + 4)} {P(0, -0.96)}Z";
+            string d1 = $"M{P(0.04, 0.2)} Q{P(0.5, 0.62)} {P(0.96, 0.34)} L{F(tRx - 2)} {F(tY + 3)} Q{P(0.5, 1.16)} {P(0.04, 0.82)}Z";
+            string d2 = $"M{P(0.16, -0.86)} Q{F(X(0.18, 0))} {F(Y(0.16) + 3)} {P(0.16, 0.86)}";
+            string d3 = $"M{P(0.84, -0.86)} Q{F(X(0.82, 0))} {F(Y(0.84) - 3)} {P(0.84, 0.86)}";
+            string d4 = $"M{P(0.4, -0.66)} Q{P(0.62, -0.78)} {P(0.84, -0.62)}";
+            return $"<g transform=\"rotate(90)\"><path d=\"{d0}\" fill=\"{c0}\" stroke=\"{BR}\" stroke-width=\"1.9\" stroke-linejoin=\"round\"/>"
+                + $"<path d=\"{d1}\" fill=\"{c1}\" opacity=\".95\"/>"
+                + $"<path d=\"{d2}\" fill=\"none\" stroke=\"{c1}\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"
+                + $"<path d=\"{d3}\" fill=\"none\" stroke=\"{c1}\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"
+                + $"<path d=\"{d4}\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".9\"/></g>";
+        }
+
+        /// <summary>Trembling marks (2026-12-03): two short arcs each side of a scared squishy, `hw` out from its middle;
+        /// box (-hw - 16, -18, 2 hw + 32, 36).</summary>
+        public static string Tremble(double hw)
+        {
+            var sb = new StringBuilder();
+            foreach (int sd in new[] { -1, 1 })
+            {
+                double a = sd * hw, b = sd * (hw + 8);
+                sb.Append($"<path d=\"M{F(a)} -14Q{F(a + sd * 5)} 0 {F(a)} 14M{F(b)} -9Q{F(b + sd * 4)} 0 {F(b)} 9\" fill=\"none\" stroke=\"{BR}\" stroke-width=\"2.6\" stroke-linecap=\"round\" opacity=\".7\"/>");
+            }
+            return sb.ToString();
+        }
+
         public const string Feather = "<path d=\"M0 14C-9 6-8-9 0-16C8-9 9 6 0 14Z\" fill=\"#fff\" stroke=\"#b9a6c9\" stroke-width=\"1.6\"/><path d=\"M0 18V-10M0 4l-4-4M0 0l4-4M0-4l-3-3\" stroke=\"#b9a6c9\" stroke-width=\"1.3\" fill=\"none\" stroke-linecap=\"round\"/>";
 
         // ---- the door's light and what walks in it ------------------------------------------------------------------------
@@ -149,7 +185,8 @@ namespace SquishSquad.Games.Sleep
 
         // ---- the HUD (dp) ---------------------------------------------------------------------------------------------------
         /// <summary>The fun bar (view.js hBar) `w` dp wide, filled `f` (0..1), its three stars lit as reached (40 %, 70 %,
-        /// 100 %): one drawing (redrawn as the fill moves on by a step).</summary>
+        /// 100 %): one drawing (redrawn as the fill moves on by a step). Stars -1: Blitz's bar to the next night (a moon at
+        /// its end, gold when full).</summary>
         public static (string svg, float w, float h) FunBar(float w, double f, int stars)
         {
             float h = 30, tx = 10, tw = w - 20;
@@ -163,6 +200,13 @@ namespace SquishSquad.Games.Sleep
             {
                 s.Raw($"<rect x=\"{F(tx + 1.5)}\" y=\"8.5\" width=\"{F(Math.Max(12, fw))}\" height=\"12\" rx=\"6\" fill=\"url(#fm)\"/>");
                 if (fw > 16) s.Raw($"<rect x=\"{F(tx + 6)}\" y=\"10\" width=\"{F(fw - 12)}\" height=\"3\" rx=\"1.5\" fill=\"#fff\" opacity=\".55\"/>");
+            }
+            // (Blitz, stars -1: the bar leads to the next night: a moon at its end, no stars)
+            if (stars < 0)
+            {
+                double mx = tx + tw - 8;
+                s.Raw($"<g transform=\"translate({F(mx)} 14.5)\"><circle r=\"13\" fill=\"{BR}\"/><path d=\"M3.5-9.5a10 10 0 1 0 6 13.2A8 8 0 0 1 3.5-9.5Z\" fill=\"{(f >= 1 ? "#ffe27a" : "#cfc4ec")}\" stroke=\"{BR}\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></g>");
+                return (s.Markup, w + 8, h + 8);
             }
             double[] at = { 0.4, 0.7, 1 };
             for (int i = 0; i < 3; i++)
@@ -233,6 +277,9 @@ namespace SquishSquad.Games.Sleep
             s.Box(x, y, w, h, new BoxStyle { Background = bg, Radius = h / 2, BorderWidth = 2.5f, BorderColor = "#fff" });
             s.Text(text, x, y + (h - UiSvg.LineBox(st)) / 2, st, w, 0.5f);
         }
+        /// <summary>The picture pop-ups' arrow between two pictures (SleepFlowView: 1 › 2 › 3).</summary>
+        public static (string svg, float w, float h) StripArrow() => (StripArrowSvg, 20, 30);
+        const string StripArrowSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"30\" viewBox=\"0 0 20 30\"><path d=\"M5 4l11 11l-11 11\" fill=\"none\" stroke=\"#4a2a18\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M5 4l11 11l-11 11\" fill=\"none\" stroke=\"#ffd76a\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
         public static float TagPillW(string text, float h = 20) => UiSvg.BoxWidth(text, new TextStyle { Font = Display, Size = h * 0.62f, LetterSpacing = 0.8f }) + h * 1.1f;
 
         // ---- buttons and cards (dp) ------------------------------------------------------------------------------------------
@@ -245,6 +292,8 @@ namespace SquishSquad.Games.Sleep
                 case "cream": g = new[] { "#fffdf7", "#f3e3c8" }; edge = BR2; text = BR2; break;
                 case "pink": g = new[] { "#ff9ec4", "#ef5f95" }; edge = "#8f2454"; text = "#fff"; break;
                 case "purple": g = new[] { "#c9a2ff", "#8f63ea" }; edge = "#4b2a9c"; text = "#fff"; break;
+                case "green": g = new[] { "#a6e58a", "#4cae5c" }; edge = "#2b6e33"; text = "#fff"; break;
+                case "red": g = new[] { "#ffa08f", "#e0533d" }; edge = "#8a2417"; text = "#fff"; break;
                 case "off": g = new[] { "#e9e1d6", "#c9bcab" }; edge = "#8c7b68"; text = "#fff"; break;
                 default: g = new[] { "#ffe36e", "#ffb01f", "#ff9f1a" }; edge = "#a5540c"; text = "#fff"; break;
             }

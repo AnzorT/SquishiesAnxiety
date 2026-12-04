@@ -61,6 +61,10 @@ namespace SquishSquad.Ui.Screens
         public float Tint = 1;
         public void Play(string move) { Move = move; MoveSeq++; }
         public void SetExt(Dictionary<string, double> e) { Ext = e; ExtSeq++; }
+        /// <summary>Something hugged in its paws (RigHost.Hug: markup in its own box, centred, along x; null: none).</summary>
+        public string Hug;
+        public int HugSeq;
+        public void SetHug(string body) { if (body == Hug) return; Hug = body; HugSeq++; }
     }
 
     public static class Pieces

@@ -46,10 +46,10 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
   game's own pillow fight as its poster; locked: greyed with "Buy a bed in the Bedroom catalog (from N coins)") ->
   WHO'S SLEEPING OVER (every owned squishy as a card with its picture and its energy meter, the house's `e` need; the
   last squad, else the five sleepiest, picked; at most 5) -> the hub (`Games/Shared/ModeHub` with
-  `Resources/Sleep/mode-regular|blitz.png`) -> the nights (10, each opened by a star on the one before) / BLITZ -> the
-  night's card -> the game -> its result. Rewards (`Games/Sleep/SleepRewards.cs`, a first tuning): a night gives each
-  squishy that played 10 / 35 / 60 / 100 energy for 0-3 stars (`HouseCreatures.RaiseNeed(key, "e", ...)`); Blitz pays a
-  coin per 20 points (5..500) into the wallet (`HouseScreen.Earn`, set by `Menu/MenuScreen.cs`: `CribCoins` online,
+  `Resources/Sleep/mode-regular|blitz.png`) -> PICK A DIFFICULTY (regular) / BLITZ -> the night's card -> the game ->
+  its result (since 2026-12-03: three difficulties, no nights to unlock; Blitz runs through the ten nights, below). Rewards (`Games/Sleep/SleepRewards.cs`, a first tuning): a night gives each
+  squishy that played energy by its stars and difficulty (`HouseCreatures.RaiseNeed(key, "e", ...)`); Blitz pays a
+  coin per 50 points (5..500) into the wallet (`HouseScreen.Earn`, set by `Menu/MenuScreen.cs`: `CribCoins` online,
   `OfflineWallet` offline). The record (stars, best Blitz, the last squad) is on the device: PlayerPrefs `sleepover.v1`.
 - **The game** (`Games/Sleep/SleepEngine.cs`: engine.js's rules, line for line, checked by `tools/unity/sleep-test`;
   `SleepPlay.cs`: the drawing; `SleepArt.cs`; `SleepSounds.cs`): the player's squad on their own rigs (any creature;
@@ -85,6 +85,83 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
 - [ ] **Open:** the user's real "hungry" animation, if it's in the newer design zip; the nights as a map like the other
   games (here a card of ten); the rewards' numbers.
 
+### Shh! Sleepover: three difficulties, and Blitz through the ten nights (2026-12-03, branch `claude/blissful-noether-kapl0z`)
+
+The user's request (2026-12-02/03): ten nights on each of easy, medium and hard was too much. Regular mode is EASY /
+MEDIUM / HARD only, each one night of its own (no grid, nothing to unlock); the ten nights' twists move to Blitz as
+"gates": a night is passed when its bar is full, and before the next one a pop-up shows its new twist with a picture;
+the speed steps up too (easy for nights 1-3, medium 4-7, hard 8-10, then a little faster every night). Not run in Unity
+or on the A15 yet (as the rest of the bedroom's games, above).
+
+- **Regular** (`SleepLevels.Regular(SleepDiff)`, `SleepFlowView` section 4): PICK A DIFFICULTY, three tiles (green,
+  gold, red) with their best stars, what the night has, its sleep and coins for three stars (from `SleepRewards`). Easy
+  is Lights Out with the cat (the prototype's night 2), medium adds the walker (night 3), hard adds Mama coming back
+  (night 5); each at its difficulty's speed (`SleepLevels.Diffs`, unchanged). The night's card is a picture pop-up
+  (below: easy the basics, medium the walker, hard the come-back) with what three stars bring as two chips; the result
+  has BACK / AGAIN / HARDER (with stars, below hard). Rewards unchanged (sleep +75 / +86 / +98 and
+  coins 0 / 20 / 30 for three stars). The record (`sleepover.v1`): `r` the best stars by difficulty, `d` the last one
+  played, `b` Blitz's best points, `n` its furthest night, `p` the squad; the old `s`, `s0`, `s2` are dropped (the nights
+  are gone).
+- **Blitz** (`SleepLevels.BlitzNight(n)`, `SleepGame.NextNight`, `SleepFlowView` section 5): 3 hearts for the whole run,
+  no clock; night n is the prototype's night n at easy (1-3), medium (4-7) or hard (8-10); past 10, Pillow Riot at hard
+  x0.92 a night faster (Mama's steps, the handle, the gaps, the alarm's fuse; floors keep it playable). A full bar:
+  "NIGHT n DONE!", then the gate's pop-up (the game waits, HUD hidden; below), its chips the points so far and the speed
+  step when it changes ("MEDIUM now"), GO!. GO
+  puts the squad back in bed, keeps hearts and points, and the next night starts; Back there ends the run and pays its
+  points so far (Back during a night still drops the run, as in regular mode). The run's first card is night 1's pop-up
+  (BACK / PLAY). Points: 10 a point of fun, banked each night (a full night is 1000). Coins: a coin per 50 points (about
+  20 a night passed, as a medium night's three stars). The HUD shows NIGHT n, the moon bar (no stars) and the points.
+  The prototype's own Blitz (engine.js blitzAt) isn't played by the app any more; `sleep-test parity` checks the ten
+  nights only.
+- **The picture pop-ups** (2026-12-03, the user: "very minimum text and more images, i think 3 images will be enough
+  ... this popup can go on the whole screen"; `SleepFlowView` section 5, StripPieces): Blitz's start and gates,
+  regular mode's night and How to Play are the whole screen over the darkened room: small pills, the title, three
+  numbered pictures in a row (1 › 2 › 3, as big as the screen lets them, 5 : 4) with two or three words under each
+  ("Little paws?" / "Don't hide…" / "…keep fighting!"), the buttons, at most two chips. Pieces: the title, three pictures,
+  three frames of one size (the number, the words), two arrows, the buttons' row; drawn once per pop-up
+  (OPTIMIZATION.md: no per-frame drawing, few picture sizes; the backdrop is the flat veil). How to Play is night 1's
+  three (hold to fight, feet: let go, hidden in time).
+- **The twist pictures** (`Resources/Sleep/twist-01..10-a|b|c.jpg`, three a night, 704 x 563, ~75 KB each; ASTC 4x4 by
+  `ProjectSetup`, ~250 x 200 dp on the A15): real moments of each night, with a sign or two (a finger holding, letting
+  go, tapping; ✓ / ✗; Zz over the sleepy one; no sound; watch), made by `dotnet run -c Release --project
+  tools/unity/bedroom-test -- twists <dir> [nights]` (the night played by a scripted player until each moment shows,
+  then cropped; night 6's catch is staged: a long fight's feathers and a quick squad, so only the feathers give them
+  away) then `node tools/unity/bedroom-test/twists.mjs <dir>`. Memory: the next night's three are loaded in the
+  background while a night plays (`ScreenHost.PreloadPictures`), the last gate's three freed at the next
+  (`ScreenHost.ForgetPictures`, by the set's start), all of `Sleep/` when the screen closes: at most six in memory
+  (~2.4 MB).
+- **The squad's fright** (2026-12-03, the user: "in the image of \"feet? let go\" the character do not look scared",
+  then "remember in the game itself? when the door is about to open they hold the pillow close to their mouths";
+  `SleepPlay.Animate`): feet at the door while they still fight ("scared") is now the prototype's own pose
+  (squad.js idlePose, scared): paws up at the mouth hugging the pillow, eyes wide on the door, ears up, shivering, and
+  a little more so it reads in a picture (worried lids `sl`, teary; trembling marks each side, `SleepArt.Tremble`,
+  drawn once). The pillow is drawn by the rig itself, as the prototype's: `RigSlot.SetHug` → `NativeRig.Hug` /
+  `RigHost.Hug` gives rive-rig an `I.propFn` that puts `SleepArt.HugPillow` (the prototype's floppy pillow) at the
+  paws every frame, from the rig's own `W.pawL / pawR` (any creature: all 117 checked to have them), its top kept
+  under the eyes, in the prop part under the front paw (`propArm`, `propK` -1.5), and snaps the upper arms fully on
+  or off (a half-faded one smudged the pillow). Letting go ("dive") plays "surprised" with a fright on top (`Diving`:
+  wide eyes, worried lids, teary, mouth turned down); back up from sleep they stay drowsy. The fight's leftover hit
+  bursts fade at once when the fight stops (`StepPops(dt, hush)`). Twist pictures 01-b ("Feet? Let go!") and 03-c
+  ("Feet stop? Hide!") now show that moment (feet stopped, the squad still up hugging their pillows, the let-go
+  finger); all 30 made again (06-a "Feathers fly" and 10-a now wait for nobody at the door, Shots.cs `Calm`, so they
+  show the fight they name, not the fright). Cost to check on the A15: while they're scared each rig re-parses its pillow's markup
+  every frame (5 small paths; the rig re-parses its effects layer every frame anyway); the rig is told only on a
+  change of mode.
+- **Numbers** (`dotnet run -c Release --project tools/unity/sleep-test -- diff`, 200 games; `-- blitz`, 200 runs):
+  regular, a careful player (READER) gets 3 stars on easy 100 %, medium 27 % (2 stars 59 %), hard 14 % (2 stars 59 %);
+  a tired squad of five fails hard 43 %. Blitz: READER reaches night 10 in 72 % of runs (median night 10, 9312 points,
+  186 coins, 7.5 minutes), the quick one (EXPERT) median night 11, the player's own rested squad night 9, a tired squad
+  night 6, a player who holds till the handle turns night 5.
+- **Checked off Unity:** `sleep-test parity` (227 runs equal to engine.js), `sleep-test diff`, `sleep-test blitz`,
+  `bedroom-test shots` (`4b-how-to-play`, `5-difficulty`, `6-night-easy|hard|medium`, `10*-result*`,
+  `11-blitz-night1`, `12-gate-night2|4`, `13-blitz-result`, `13b-blitz-stopped`), `bedroom-test twists`; the runtime assembly compiled against UnityEngine
+  2021.3's reference assemblies, with and without `UNITY_EDITOR` (only the known PerfLog / Handheld differences).
+- [ ] **In the Editor and on the A15:** PICK A DIFFICULTY (each tile starts its night), a night on each, HARDER; a
+  Blitz run through a few gates (the pop-up's pictures show at once: they were loaded ahead), past night 10; coins after;
+  How to Play; the pop-ups on a narrower and a wider phone (the row shrinks to fit). The A15 numbers (`OPTIMIZATION.md`,
+  `tools/unity/perf/lab.sh`): the game with five rigs and Mama (unchanged), and a gate opening: three pictures, three
+  frames, the title and the buttons, drawn once per gate; no per-frame drawing added.
+
 ## The bathroom's game, Bubble Scrub: a web sketch only (2026-12-01, `prototypes/bubble-scrub`)
 
 Picked by the user from three ideas (mock-ups: `tools/unity/bedroom-test -- bathmock`). The point is each squishy's
@@ -97,10 +174,11 @@ and rubbed into pink lather; the ear swab makes no suds (it goes into the ear fr
 head, twists, its cotton tip picks up the wax, flecks flick out). The dirt is soft gradient smudges multiplied into the fur, kept on the face and off the eyes;
 the dirt, suds and shampoo ride on the face as it's drawn each frame (from its two eyes: where they are, their tilt,
 their spacing; the rig redraws its shapes and its W points stay at rest, and in a splash the face slides across the
-head as it turns), the earwax on each ear's own shape, so they follow every wiggle, turn, shake and squash. For speed (the sketch on a phone: 10 fps scrubbing at a mid phone's CPU,
-now 33): those out of sight don't animate, those waiting animate every other frame, and the face's things are drawn once
-in the face's units on two layers the GPU moves onto the face each frame (no per-frame mask or blur). For the port: the
-same idea, the face's things as children of a transform that follows the face, not re-placed one by one. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
+head as it turns), the earwax on each ear's own shape, so they follow every wiggle, turn, shake and squash. For speed (the sketch on a phone: about 9 fps scrubbing at a mid phone's
+CPU, now about 17; sitting still 36 fps at full speed, now 60): those out of sight don't animate, those out of the tub
+animate every other frame, the face's things are drawn once in the face's units on two layers the GPU moves onto the
+face each frame, the paws are cut out of them only while raised over the face, and no blur. For the port: the same
+idea, the face's things as children of a transform that follows the face, not re-placed one by one. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
 moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
 cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
 arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The
