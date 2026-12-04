@@ -21,6 +21,8 @@ shaded clumps that swell in and wobble. The dirt and suds stay behind its paws w
 Both its paws rest on the rim in front of the foam. The towel and the mat lie flat on the floor. The sponge comes back
 to your hand when the next one jumps in. With three or more in the bath the water cools slowly, and cold water slows
 the scrub a little, not a lot (2026-12-04).
+The squad's cards keep their faces after a bath (each card is a copy of the squishy's drawing, now with ids of its
+own), and a squishy is dirty from the moment it splashes into the tub, not a second later.
 Open `index.html` in a browser (one file, nothing to install). Not in the app. In the sketch the meters live in the
 browser; "Muddy them up" on the first card makes the squad dirty again, "Show the tips again" brings the tips back.
 
