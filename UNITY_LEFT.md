@@ -94,10 +94,13 @@ stars: pick who needs a bath (their meters shown, the dirty ones picked); how di
 shampoo: a messy head, swab: ears) fills the meter to 90 %, the rinse with the shower (taken off its hook, on a hose)
 to full. The shampoo is squeezed from the upturned bottle (a pink stream, drops that land and drip down the fur)
 and rubbed into pink lather; the ear swab makes no suds (it goes into the ear from outside the
-head, twists, its cotton tip picks up the wax, flecks flick out). The dirt is soft smudges multiplied into the fur and masked by the squishy's own body;
+head, twists, its cotton tip picks up the wax, flecks flick out). The dirt is soft gradient smudges multiplied into the fur, kept on the face and off the eyes;
 the dirt, suds and shampoo ride on the face as it's drawn each frame (from its two eyes: where they are, their tilt,
 their spacing; the rig redraws its shapes and its W points stay at rest, and in a splash the face slides across the
-head as it turns), the earwax on each ear's own shape, so they follow every wiggle, turn, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
+head as it turns), the earwax on each ear's own shape, so they follow every wiggle, turn, shake and squash. For speed (the sketch on a phone: 10 fps scrubbing at a mid phone's CPU,
+now 33): those out of sight don't animate, those waiting animate every other frame, and the face's things are drawn once
+in the face's units on two layers the GPU moves onto the face each frame (no per-frame mask or blur). For the port: the
+same idea, the face's things as children of a transform that follows the face, not re-placed one by one. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
 moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
 cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
 arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The

@@ -6874,12 +6874,15 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   const roomImg = $('img', 'layer', CAM); roomImg.alt = ''; roomImg.style.cssText = 'z-index:0;position:absolute;left:0;top:0;width:1170px;height:540px';
   const showerHead = layer(ART.shower, 1).querySelector('#showerHead'); layer(ART.tubBack, 2);
   const crl = $('div', 'layer', CAM); crl.style.cssText = 'z-index:3;position:absolute;left:0;top:0';               // the squishies (in the tub, on the mat, done)
-  const spotL = svgLayer(4);                                            // the dirt on the one in the tub, multiplied into its fur
-  spotL.style.mixBlendMode = 'multiply';
-  // (its mask: the squishy's own body, drawn white, so the dirt never leaves its fur)
-  spotL.innerHTML = '<defs><filter id="bsSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter><filter id="bsWhite"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter><mask id="bsMask" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1800" height="1200"><use id="bsMaskUse" filter="url(#bsWhite)"/></mask></defs>';
-  const maskUse = spotL.querySelector('#bsMaskUse');
-  const dirt = svgLayer(4);                                             // its suds, the ticklish marks
+  // the dirt's soft edges: gradients (a blur filter on every smudge, redrawn every frame, was too slow for a phone)
+  const SOFT = ['#9a6a3c', '#6e4422', '#d08a1a', '#8a5410', '#8a6440'];
+  const spotL = svgLayer(4); spotL.style.mixBlendMode = 'multiply';    // the earwax, riding each ear (the room's units)
+  spotL.innerHTML = '<defs>' + SOFT.map(c => `<radialGradient id="bsS${c.slice(1)}"><stop offset="0" stop-color="${c}"/><stop offset=".5" stop-color="${c}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('') + '</defs>';
+  // the face's own layers (the user's phone: the dirt, suds and shampoo were redrawn every frame, about 10 fps on a mid
+  // phone): everything on the face is drawn once, in the face's units (100 = the space between its eyes, from their
+  // middle), and each layer is moved as a whole every frame by a CSS matrix, which the GPU does without redrawing it
+  const faceLayer = blend => { const d = $('div', '', CAM); d.style.cssText = `position:absolute;left:0;top:0;width:1px;height:1px;z-index:4;transform-origin:0 0;will-change:transform;pointer-events:none;${blend ? 'mix-blend-mode:multiply;' : ''}`; d.innerHTML = `<svg xmlns="${NS}" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"></svg>`; return d; };
+  const faceDirtL = faceLayer(true), faceTopL = faceLayer(false);   // the dirt (multiplied into the fur); the shampoo, suds and marks
   const front = layer(ART.tubFront, 5); layer(ART.taps, 6);
   const matL = svgLayer(6);                                             // the bath mat the line waits on
   // the bathroom's tier: its picture, and the tub to match (1 the chipped cast-iron clawfoot ... 5 burgundy and gold)
@@ -6905,8 +6908,8 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   const hud = svgLayer(40, '', true);
   const tray = $('div', '', S); tray.id = 'tray';
   const g = (p, html) => { const e = document.createElementNS(NS, 'g'); if (html) e.innerHTML = html; p.appendChild(e); return e; };
-  const sv = dirt.firstElementChild || dirt, fxs = fx.firstElementChild || fx, hs = hud.firstElementChild || hud;
-  const spotG = g(spotL), tkG = g(sv), gelG = g(sv), foamG = g(sv), sparkG = g(fxs), dropG = g(fxs), popG = g(fxs), handG = g(fxs);
+  const fxs = fx.firstElementChild || fx, hs = hud.firstElementChild || hud, ft = faceTopL.firstChild;
+  const spotG = g(faceDirtL.firstChild), earG = g(spotL), gelG = g(ft), foamG = g(ft), tkG = g(ft), sparkG = g(fxs), dropG = g(fxs), popG = g(fxs), handG = g(fxs);
 
   // ---- sounds (made here; nothing loads) ------------------------------------------------------------------------------------
   const snd = (() => {
@@ -6968,15 +6971,15 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // way they tilt, how far apart; up and down by the head's height), 'earL' / 'earR' each ear's own shape (a floppy one
   // swinging); each { o, ax, ay } in the rig's 0-100 units, ax and ay square to each other
   function framesOf(c) {
-    const svg = c.el.querySelector('svg'), fr = Object.assign({}, c.fr), hb = c.hb; if (!svg) return fr;
+    const svg = c.el.querySelector('svg'), fr = Object.assign({}, c.fr); if (!svg) return fr;
     if (!c.eyeEls || c.eyeEls.length < 2 || !c.eyeEls.every(e => e.isConnected)) c.eyeEls = [...svg.querySelectorAll('[fill^="url(#ey"]')];
     if (c.eyeEls.length >= 2) {
       const P = c.eyeEls.map(e => { const b = e.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; }).sort((a, b) => a[0] - b[0]), A = P[0], B = P[P.length - 1];
-      const ax = [B[0] - A[0], B[1] - A[1]], n = Math.hypot(ax[0], ax[1]) || 1, H = hb ? hb.h : 50;
-      if (n > 2) fr.face = { o: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], ax, ay: [-ax[1] / n * H, ax[0] / n * H] };
+      const ax = [B[0] - A[0], B[1] - A[1]], n = Math.hypot(ax[0], ax[1]);
+      if (n > 2) fr.face = { o: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], ax, ay: [-ax[1], ax[0]] };
     }
-    if (!fr.face && hb) fr.face = { o: [hb.x + hb.w / 2, hb.y + hb.h / 2], ax: [hb.w * 0.35, 0], ay: [0, hb.h] };
-    for (const side of ['L', 'R']) {
+    if (!fr.face) { const hb = headOf(c); if (hb) fr.face = { o: [hb.x + hb.w / 2, hb.y + hb.h * 0.55], ax: [hb.w * 0.35, 0], ay: [0, hb.w * 0.35] }; }
+    if (c.spots && c.spots.some(s => s.kind === 'ear' && s.hp > 0)) for (const side of ['L', 'R']) {
       let el = c['ear' + side + 'El']; if (!el || !el.isConnected) el = c['ear' + side + 'El'] = svg.querySelector(`[id^=pgear${side}]`);
       let b = null; try { b = el && el.getBBox(); } catch (e) { /* none */ }
       if (b && b.width > 0.5) fr['ear' + side] = { o: [b.x + b.width / 2, b.y + b.height / 2], ax: [b.width, 0], ay: [0, b.height] };
@@ -6987,6 +6990,16 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   const locB = (c, key, bx, by) => { const F = c.fr[key] || c.fr.face, x = bx - F.o[0], y = by - F.o[1]; return [(x * F.ax[0] + y * F.ax[1]) / (F.ax[0] * F.ax[0] + F.ax[1] * F.ax[1]), (x * F.ay[0] + y * F.ay[1]) / (F.ay[0] * F.ay[0] + F.ay[1] * F.ay[1])]; };
   const loc = (c, key, x, y) => { const k = c.s / 100; return locB(c, key, (x - c.ox) / k, (y - c.oy) / k); };
   const glob = (c, key, u, v) => { const F = c.fr[key] || c.fr.face, k = c.s / 100; return [c.ox + (F.o[0] + u * F.ax[0] + v * F.ay[0]) * k, c.oy + (F.o[1] + u * F.ax[1] + v * F.ay[1]) * k]; };
+  // the face's units (X, Y) to the stage and back; the stage px in one face unit
+  const toFace = (c, x, y) => { const [u, v] = loc(c, 'face', x, y); return [u * 100, v * 100]; };
+  const fromFace = (c, X, Y) => glob(c, 'face', X / 100, Y / 100);
+  const faceScale = c => Math.hypot(c.fr.face.ax[0], c.fr.face.ax[1]) * c.s / 10000;
+  // the face's layers onto the face as drawn this frame (one matrix for both; the GPU moves them)
+  function placeFace(c) {
+    const F = c.fr && c.fr.face; if (!F) return; const k = c.s / 10000;
+    const m = `matrix(${(F.ax[0] * k).toFixed(4)},${(F.ax[1] * k).toFixed(4)},${(F.ay[0] * k).toFixed(4)},${(F.ay[1] * k).toFixed(4)},${(c.ox + F.o[0] * c.s / 100).toFixed(1)},${(c.oy + F.o[1] * c.s / 100).toFixed(1)})`;
+    if (m !== placeFace.m) faceDirtL.style.transform = faceTopL.style.transform = placeFace.m = m;
+  }
   // its body: the rig's biggest group (named once, named again if the rig ever rebuilds it)
   function bodyOf(c) {
     if (c.body && c.body.isConnected) return c.body;
@@ -7016,21 +7029,21 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // smudges with no outline, drawn multiplied onto the squishy (its own fur colour shows through, darker), flecks round
   // the edge; earwax a waxy smear in the ear; a messy head a patch of matted, clumped fur (and the stink over it)
   const rng = seed => { let a = seed; return () => (a = (a * 16807) % 2147483647) / 2147483647; };
-  const blobs = (r, rn, col, n, op) => { let p = ''; for (let i = 0; i < n; i++) { const t = rn() * 6.283, d = r * 0.45 * Math.sqrt(rn()), cx = Math.cos(t) * d, cy = Math.sin(t) * d * 0.8, rx = r * (0.42 + 0.32 * rn()), ry = rx * (0.5 + 0.4 * rn()); p += `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${(rn() * 180).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="${col}" opacity="${(op * (0.7 + 0.3 * rn())).toFixed(2)}"/>`; } return p; };
+  const blobs = (r, rn, col, n, op) => { let p = ''; for (let i = 0; i < n; i++) { const t = rn() * 6.283, d = r * 0.45 * Math.sqrt(rn()), cx = Math.cos(t) * d, cy = Math.sin(t) * d * 0.8, rx = r * (0.55 + 0.4 * rn()), ry = rx * (0.55 + 0.4 * rn()); p += `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${(rn() * 180).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="url(#bsS${col.slice(1)})" opacity="${(op * (0.75 + 0.3 * rn())).toFixed(2)}"/>`; } return p; };
   const flecks = (r, rn, col, n) => { let p = ''; for (let i = 0; i < n; i++) { const t = rn() * 6.283, d = r * (0.8 + 0.55 * rn()); p += `<circle cx="${(Math.cos(t) * d).toFixed(1)}" cy="${(Math.sin(t) * d * 0.85).toFixed(1)}" r="${(r * (0.05 + 0.07 * rn())).toFixed(2)}" fill="${col}" opacity="${(0.45 + 0.35 * rn()).toFixed(2)}"/>`; } return p; };
-  const mudSvg = (r, seed) => { const rn = rng(seed); return `<g filter="url(#bsSoft)">${blobs(r, rn, '#9a6a3c', 6, 0.6)}${blobs(r * 0.55, rn, '#6e4422', 3, 0.55)}</g>${flecks(r, rn, '#7a4c26', 7)}`; };
+  const mudSvg = (r, seed) => { const rn = rng(seed); return `<g>${blobs(r, rn, '#9a6a3c', 6, 0.6)}${blobs(r * 0.55, rn, '#6e4422', 3, 0.55)}</g>${flecks(r, rn, '#7a4c26', 7)}`; };
   const SPOT_SVG = {
     mud: (r, s) => mudSvg(r, s),
-    ear: (r, s) => { const rn = rng(s); return `<g filter="url(#bsSoft)">${blobs(r, rn, '#d08a1a', 5, 0.9)}${blobs(r * 0.55, rn, '#8a5410', 3, 0.75)}</g>${flecks(r * 0.9, rn, '#a8701c', 4)}`; },
+    ear: (r, s) => { const rn = rng(s); return `<g>${blobs(r, rn, '#d08a1a', 5, 0.9)}${blobs(r * 0.55, rn, '#8a5410', 3, 0.75)}</g>${flecks(r * 0.9, rn, '#a8701c', 4)}`; },
     head: (r, s) => {
       // matted fur: a grubby patch, tufts of it clumped and sticking up every which way, and the stink over it
       const rn = rng(s); let p = '';
       for (let i = 0; i < 6; i++) { const x = (i / 5 - 0.5) * r * 1.5 + (rn() - 0.5) * r * 0.2, y = -r * 0.1 + Math.abs(i / 5 - 0.5) * r * 0.5, k = r * (0.42 + 0.22 * rn()), w = r * (0.13 + 0.05 * rn()), bend = (i / 5 - 0.5) * r * 0.9 + (rn() - 0.5) * r * 0.3;
         p += `<path d="M${(x - w).toFixed(1)} ${y.toFixed(1)}Q${(x + bend * 0.3).toFixed(1)} ${(y - k * 0.6).toFixed(1)} ${(x + bend).toFixed(1)} ${(y - k).toFixed(1)}Q${(x + bend * 0.2 + w).toFixed(1)} ${(y - k * 0.45).toFixed(1)} ${(x + w).toFixed(1)} ${y.toFixed(1)}Z" fill="#6e4a2a" opacity="${(0.5 + 0.2 * rn()).toFixed(2)}"/>`; }
-      return `<g filter="url(#bsSoft)">${blobs(r * 1.05, rn, '#8a6440', 6, 0.55)}</g>${p}${flecks(r, rn, '#6b4320', 6)}`;
+      return `<g>${blobs(r * 1.05, rn, '#8a6440', 6, 0.55)}</g>${p}${flecks(r, rn, '#6b4320', 6)}`;
     },
   };
-  // the stink over a messy head (in the air above it, so not inside the fur's mask)
+  // the stink over a messy head (in the air above it; not multiplied into the fur)
   const STINK_SVG = r => `<path d="M${-r * 0.35} ${-r * 1.3}q-5-7 0-14q5-7 0-14M${r * 0.3} ${-r * 1.4}q-5-7 0-14q5-7 0-14" stroke="#7fae3c" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/>`;
   // Duchess's ticklish spot: pink wiggles round it
   const TICKLE_SVG = r => `<g><circle r="${r + 10}" fill="none" stroke="#ff7eb3" stroke-width="3" stroke-dasharray="5 6"/><path d="M${-r - 24} ${-r}q4-7 8 0t8 0M${r + 8} ${-r - 8}q4-7 8 0t8 0M${r + 6} ${r + 12}q4-7 8 0t8 0" stroke="#ff5ea0" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
@@ -7072,7 +7085,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     mode = 'play'; seed = 7 + (Date.now() % 100000);
     T = 0; hearts = bz ? 3 : 0; coldT = 0; temp = 82; score = 0; mistakes = 0; cleaned = 0; spotsDone = 0; combo = 0; bestCombo = 0; endAt = 0; tool = 'sponge'; hint = null; tip = null; tipQ = [];
     for (const k in CR) { CR[k].el.style.visibility = 'hidden'; CR[k].mud.innerHTML = ''; CR[k].hop = null; }
-    demoC = null; done = []; away = []; cur = null; foam.forEach(f => f.el.remove()); foam = []; clearGel(); spotG.innerHTML = ''; tkG.innerHTML = ''; sparkG.innerHTML = ''; popG.innerHTML = ''; before = {};
+    demoC = null; done = []; away = []; cur = null; foam.forEach(f => f.el.remove()); foam = []; clearGel(); clearSpots(); sparkG.innerHTML = ''; popG.innerHTML = ''; before = {};
     if (bz) { const sh = KEYS.slice().sort(() => rnd() - 0.5); queue = sh.slice(0, 2); away = sh.slice(2); gap = 11; arriveT = 9; }
     else { queue = keys.slice().sort((a, b) => METER[a] - METER[b]); queue.forEach(k => { before[k] = METER[k]; }); }
     queue.forEach((k, j) => { const c = creature(k); c.el.style.visibility = ''; c.spots = newSpots(c); put(c, MAT(j), crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c); });
@@ -7104,8 +7117,10 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     return (c.D = clamp(ny - top, 24, 56));
   }
   function buildSpots(c) {
-    height(c); spotG.innerHTML = ''; tkG.innerHTML = '';
-    c.spots.forEach(s => { s.u = s.v = null; s.el = g(spotG, `<g class="d">${SPOT_SVG[s.kind](s.r, s.seed)}</g>`); s.d = s.el.firstChild; s.tk = s.tickle ? g(tkG, TICKLE_SVG(s.r)) : null; s.st = s.kind === 'head' ? g(tkG, STINK_SVG(s.r)) : null; });
+    height(c); clearSpots();
+    c.spots.forEach(s => { s.placed = false; s.el = g(s.kind === 'ear' ? earG : spotG, `<g class="d">${SPOT_SVG[s.kind](s.r, s.seed)}</g>`); s.el.setAttribute('transform', 'scale(0)'); s.d = s.el.firstChild; s.tk = s.tickle ? g(tkG, TICKLE_SVG(s.r)) : null; s.st = s.kind === 'head' ? g(tkG, STINK_SVG(s.r)) : null; });
+  }
+  function clearSpots() { spotG.innerHTML = ''; earG.innerHTML = ''; tkG.innerHTML = '';
   }
   function end(how) {
     if (endAt) return; endAt = T + (how === 'clean' ? 0.9 : 0.6); endHow = how; tip = null; tipQ = [];
@@ -7174,7 +7189,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     // the shampoo: the first moment of each touch squeezes some out; holding still keeps squeezing, slower
     squeezing = tool === 'shampoo' && onBody && (T - touchT0 < 0.5 || d < 1.5);
     if (squeezing && T - lastSqueeze > (T - touchT0 < 0.5 ? 0.1 : 0.3)) squeeze();
-    if (tool === 'shampoo' && d > 0) for (const q of GEL) if (q.landed && !q.gone && Math.hypot(q.x - px, q.y - py) < 18 + q.r) { q.hp -= d * 1.4; if (q.hp <= 0) { q.gone = T; for (let j = 0; j < 4; j++) addFoam(q.x, q.y, 30, true); } }
+    if (tool === 'shampoo' && d > 0) for (const q of GEL) if (q.landed && !q.gone && (([gx, gy]) => Math.hypot(gx - px, gy - py))(gelPos(q)) < 18 + q.r) { q.hp -= d * 1.4; if (q.hp <= 0) { q.gone = T; for (let j = 0; j < 4; j++) addFoam(q.x, q.y, 30, true); } }
     if (!onBody || d <= 0) return;
     const cold = L.temp && temp < 35;
     // the spot under the finger: the nearest one this tool cleans (so a neighbour doesn't count as the wrong tool), else the nearest
@@ -7214,19 +7229,19 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     // the shower in your hand: suds near its spray wash away
     if (Math.random() < 0.6) drop(px + (Math.random() - 0.5) * 30, py + 18, 1);
     if (Math.random() < 0.15) snd.rinse();
-    for (const f of foam) if (!f.gone && Math.hypot(f.x - px, f.y - (py + 30)) < 62) f.gone = T;
-    for (const q of GEL) if (!q.gone && Math.hypot(q.x - px, q.y - (py + 30)) < 62) q.gone = T;
+    for (const f of foam) if (!f.gone && f.X != null) { const [x, y] = fromFace(cur, f.X, f.Y); if (Math.hypot(x - px, y - (py + 30)) < 62) f.gone = T; }
+    for (const q of GEL) if (!q.gone) { const [x, y] = gelPos(q); if (Math.hypot(x - px, y - (py + 30)) < 62) q.gone = T; }
     if (cur && rinseNeed && foam.filter(f => !f.gone).length < 10 && !finishing) { tipDone('rinse', 0.2); finish(); }
   }
   function finish() {
     const c = cur, r = run; finishing = 1; rinseNeed = false; cleaned++; hint = null;
-    foam.forEach(f => { if (!f.gone) f.gone = T; }); GEL.forEach(q => { if (!q.gone) q.gone = T; });
+    foam.forEach(f => { if (!f.gone) { f.gone = T; f.still = false; } }); GEL.forEach(q => { if (!q.gone) q.gone = T; });
     play(c, 'bath_shake'); ext(c, { frown: 0, smile: 0.8, hap: 0.6 }); snd.splash(); splash(c.x, 300, 12); sparkle(c.x, c.y - 0.6 * c.s, 10);
     score += 250; pop(L.blitz ? 'SQUEAKY CLEAN! +250' : 'SQUEAKY CLEAN!', c.x, 110, 32, '#9fe0f8');
     if (!L.blitz) { METER[c.key] = 1; saveMeters(); }
     if (L.blitz && cleaned % 5 === 0 && hearts < 3) { hearts++; pop('+1 heart', 1000, 90, 22, '#ff9ec4'); }   // (every five clean: a heart back)
     setTimeout(() => {
-      if (r !== run || cur !== c) return; play(c, 'happy'); spotG.innerHTML = ''; tkG.innerHTML = '';
+      if (r !== run || cur !== c) return; play(c, 'happy'); clearSpots();
       const slot = done.length; done.push(c.key); cur = null;
       hop(c, DONE(slot % 5), 700, () => {
         if (r !== run) return; setTimeout(() => r === run && play(c, 'idle'), 800);
@@ -7240,9 +7255,9 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // ---- particles: suds, sparkles, drops, words ------------------------------------------------------------------------------
   function addFoam(x, y, d, pink) {
     if (foam.length > 170 || Math.random() > Math.min(1, d / 14)) return;
-    const r = 5 + Math.random() * 9, f = { x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, r, born: T, gone: 0, c: cur || demoC, u: null, v: null };
+    const r = 5 + Math.random() * 9, f = { x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, r, born: T, gone: 0, c: cur || demoC, X: null, Y: null, s0: 1, still: false };
     f.el = g(foamG, `<circle r="${r.toFixed(1)}" fill="${pink ? '#ffe6f1' : '#fff'}" stroke="${pink ? '#f4a6c8' : '#bfe3f2'}" stroke-width="1.6"/><circle cx="${(-r * 0.3).toFixed(1)}" cy="${(-r * 0.3).toFixed(1)}" r="${(r * 0.25).toFixed(1)}" fill="${pink ? '#fff6fa' : '#e8f7ff'}"/>`);
-    f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(0.2)`);
+    f.el.setAttribute('transform', 'scale(0)');   // (onto the face on the next frame)
     foam.push(f); if (Math.random() < 0.25) snd.fizz();
   }
   // shampoo: drops squeezed from the upturned bottle fall onto the fur, slide down a little (a drip), and lather into pink
@@ -7251,19 +7266,24 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   function squeeze() {
     if (GEL.filter(q => !q.gone).length > 16) return;
     const r = 7 + Math.random() * 3.5, x = px + (Math.random() - 0.5) * 14;
-    const q = { x, y: py - 40, x0: x, y0: py - 40, y1: py + (Math.random() - 0.5) * 10, t: 0, fall: 0.2, r, hp: 100, landed: false, lt: 0, slide: 0, drip: 10 + Math.random() * 16, gone: 0, c: cur, u: null, v: null };
+    const q = { x, y: py - 40, x0: x, y0: py - 40, y1: py + (Math.random() - 0.5) * 10, t: 0, fall: 0.2, r, hp: 100, landed: false, lt: 0, slide: 0, drip: 10 + Math.random() * 16, gone: 0, c: cur, X: null, Y: null, s0: 1, lastHp: -1 };
     q.el = g(gelG, `<path d="M0 0V0" stroke="#ff7fb6" stroke-opacity=".75" stroke-width="${(r * 1.05).toFixed(1)}" stroke-linecap="round"/><g><ellipse rx="${r.toFixed(1)}" ry="${(r * 1.1).toFixed(1)}" fill="#ff7fb6" fill-opacity=".94" stroke="#d94c8c" stroke-width="1.5"/><ellipse cx="${(-r * 0.35).toFixed(1)}" cy="${(-r * 0.42).toFixed(1)}" rx="${(r * 0.32).toFixed(1)}" ry="${(r * 0.22).toFixed(1)}" fill="#fff" opacity=".85"/></g>`);
     q.tail = q.el.firstChild; q.blob = q.el.lastChild; GEL.push(q); lastSqueeze = T;
     if (squeezeN++ % 2 === 0) snd.squirt();
   }
+  const gelPos = q => (q.X == null || !cur || !cur.fr ? [q.x, q.y] : fromFace(cur, q.X, q.Y + q.slide / q.s0));
   function stepGel(dt, sc) {
+    const ok = sc && sc.fr && sc.fr.face;
     for (let i = GEL.length - 1; i >= 0; i--) {
       const q = GEL[i]; q.t += dt;
-      if (!q.landed) { const u = clamp(q.t / q.fall, 0, 1); q.y = lerp(q.y0, q.y1, u * u); if (u >= 1) { q.landed = true; q.lt = T; } }
-      else if (q.c && q.c === sc && sc.fr && sc.fr.face) { if (q.u == null) [q.u, q.v] = loc(sc, 'face', q.x, q.y1); const [x, y] = glob(sc, 'face', q.u, q.v); q.slide = q.drip * ease(clamp((T - q.lt) / 1.8, 0, 1)); q.x = x; q.y = y + q.slide; }
+      if (q.c !== sc) { q.el.remove(); GEL.splice(i, 1); continue; }
+      if (!ok) continue;
+      let X, Y, s0;
+      if (!q.landed) { const u = clamp(q.t / q.fall, 0, 1); q.y = lerp(q.y0, q.y1, u * u); [X, Y] = toFace(sc, q.x, q.y); s0 = faceScale(sc); if (u >= 1) { q.landed = true; q.lt = T; q.X = X; q.Y = Y; q.s0 = s0; } }
+      else { if (T - q.lt > 1.9 && !q.gone && q.hp === q.lastHp) continue; q.lastHp = q.hp; q.slide = q.drip * ease(clamp((T - q.lt) / 1.8, 0, 1)); X = q.X; Y = q.Y + q.slide / q.s0; s0 = q.s0; }   // (still once it has dripped, till it's rubbed)
       let op = 1; if (q.gone) { const u = (T - q.gone) / 0.3; if (u >= 1) { q.el.remove(); GEL.splice(i, 1); continue; } op = 1 - u; }
       const spread = q.landed ? 0.75 + 0.25 * ease(clamp((T - q.lt) / 0.2, 0, 1)) + 0.12 * Math.max(0, 1 - (T - q.lt) / 0.25) : 1, k = (0.45 + 0.55 * q.hp / 100) * spread, sy = q.landed ? k * (1 - 0.12 * Math.min(1, q.slide / 10)) : 1.35;
-      q.el.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`); if (op < 1) q.el.setAttribute('opacity', op.toFixed(2));
+      q.el.setAttribute('transform', `translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${(1 / s0).toFixed(4)})`); if (op < 1) q.el.setAttribute('opacity', op.toFixed(2));
       q.blob.setAttribute('transform', `scale(${(q.landed ? k : 0.8).toFixed(2)} ${sy.toFixed(2)})`);
       q.tail.setAttribute('d', `M0 ${(-q.slide).toFixed(1)}V0`); q.tail.setAttribute('stroke-width', (q.r * 1.05 * k).toFixed(1));
     }
@@ -7287,7 +7307,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       else if (p.kind === 'wax') dp += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="#d6a034" stroke="#8a5a12" stroke-width=".9" opacity="${a}"/>`;
       else dp += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r * (1 + p.t)).toFixed(1)}" fill="#fff" opacity="${(a * 0.5).toFixed(2)}"/>`;
     }
-    sparkG.innerHTML = sp; dropG.innerHTML = dp;
+    if (sp !== stepParts.sp) sparkG.innerHTML = stepParts.sp = sp; if (dp !== stepParts.dp) dropG.innerHTML = stepParts.dp = dp;   // (nothing written when nothing changed)
   }
   const POPS = [];
   const outText = (t, x, y, size, fill, edge) => `<text x="${x}" y="${y}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${size}" text-anchor="middle" fill="${fill}" stroke="${edge || BR}" stroke-width="${(size * 0.28).toFixed(1)}" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
@@ -7298,7 +7318,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     let h = '';
     for (let i = POPS.length - 1; i >= 0; i--) { const p = POPS[i]; p.t += dt; if (p.t > p.dur) { POPS.splice(i, 1); continue; } const k = p.t / p.dur, sc = p.t < 0.1 ? lerp(0.4, 1.15, p.t / 0.1) : p.t < 0.18 ? lerp(1.15, 1, (p.t - 0.1) / 0.08) : 1; h += `<g transform="translate(${p.x.toFixed(1)} ${(p.y - 30 * k).toFixed(1)}) scale(${sc.toFixed(3)})" opacity="${(k > 0.75 ? (1 - k) * 4 : 1).toFixed(2)}">${outText(p.text, 0, 0, p.size, p.col)}</g>`; }
     if (bigT > 0) { bigT -= dt; h += `<g opacity="${clamp(bigT * 4, 0, 1).toFixed(2)}">${outText(bigText, 585, 112, 50, bigCol)}</g>`; }
-    popG.innerHTML = h;
+    if (h !== stepPops.h) popG.innerHTML = stepPops.h = h;
   }
 
   // ---- the HUD -----------------------------------------------------------------------------------------------------------
@@ -7410,7 +7430,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // home: who needs a bath (their meters; the dirty ones picked), Bath Time or Blitz
   function home() {
     if (mode === 'play' && L && !L.blitz && cur && !finishing) { METER[cur.key] = Math.max(METER[cur.key] || 0, meterOf(cur)); saveMeters(); }   // (a bath left midway keeps what was scrubbed)
-    run++; mode = 'home'; L = null; cur = null; endAt = 0; tip = null; tipQ = []; spotG.innerHTML = ''; tkG.innerHTML = ''; foam.forEach(f => f.el.remove()); foam = []; clearGel(); handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
+    run++; mode = 'home'; L = null; cur = null; endAt = 0; tip = null; tipQ = []; clearSpots(); foam.forEach(f => f.el.remove()); foam = []; clearGel(); handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
     if (!picks) picks = new Set(KEYS.filter(k => METER[k] < 0.6));
     for (const k of [...picks]) if (METER[k] >= 0.95) picks.delete(k);
     demo();
@@ -7478,7 +7498,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   card.addEventListener('pointerdown', e => e.stopPropagation());
 
   // ---- every frame -----------------------------------------------------------------------------------------------------------
-  let last = 0, wobble = 0;
+  let last = 0, wobble = 0, frameNo = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
@@ -7519,35 +7539,50 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       if (c === cur || c === demoC) { if (down && mode === 'play') dy = Math.sin(T * 26) * 1.2; if (L && L.temp && temp < 35 && c === cur) dx = Math.sin(T * 70) * 2; if (wobble > 0 && c === cur) dx += Math.sin(T * 40) * 6 * wobble; }
       draw(c, dx, dy);
       // the mud on those waiting
-      if (c.mud.childNodes.length) { const [hx, hy] = pt(c, 'nose', FB.nose); c.mud.childNodes.forEach((m, i) => m.setAttribute('transform', `translate(${(hx + (i - 1) * c.s * 0.16).toFixed(1)} ${(hy - (i % 2) * c.s * 0.12).toFixed(1)})`)); }
+      if (c.mud.childNodes.length) { const [hx, hy] = pt(c, 'nose', FB.nose), key = hx.toFixed(1) + hy.toFixed(1) + c.s; if (key !== c.mudKey) { c.mudKey = key; c.mud.childNodes.forEach((m, i) => m.setAttribute('transform', `translate(${(hx + (i - 1) * c.s * 0.16).toFixed(1)} ${(hy - (i % 2) * c.s * 0.12).toFixed(1)})`)); } }
     }
-    // the spots, stuck to the squishy's own nose and ears, masked by its body
-    const sc = cur || demoC; if (sc) { sc.hb = headOf(sc) || sc.hb; sc.fr = framesOf(sc); }
-    { const bd = sc && bodyOf(sc); if (bd) { maskUse.setAttribute('href', '#' + bd.id); maskUse.setAttribute('transform', `translate(${sc.ox.toFixed(1)} ${sc.oy.toFixed(1)}) scale(${(sc.s / 100).toFixed(4)})`); spotG.setAttribute('mask', 'url(#bsMask)'); } else spotG.removeAttribute('mask'); }
-    if (sc && sc.spots) for (const s of sc.spots) {
-      if (!s.el || !sc.fr || !sc.fr.face) continue;
-      if (s.u == null) {
-        // where it goes, once: earwax in the middle of the ear as drawn (a little low), the rest from the rig's rest points
-        s.fk = s.kind === 'ear' && sc.fr[s.anchor] ? s.anchor : 'face';
-        if (s.fk !== 'face') { s.u = 0; s.v = 0.12; }
-        else { const W = sc.rig && sc.rig._I && sc.rig._I.W, P = W && W[s.anchor] && isFinite(W[s.anchor][0]) ? W[s.anchor] : FB[s.anchor]; [s.u, s.v] = locB(sc, 'face', P[0] + s.dx, P[1] + (s.rel ? s.dy * (sc.D || 40) : s.dy)); }
+    // the one in the tub (or on the home card): its face as drawn this frame, the face's layers moved onto it
+    const sc = cur || demoC; if (sc) { sc.fr = framesOf(sc); placeFace(sc); }
+    if (sc && sc.spots && sc.fr && sc.fr.face) for (const s of sc.spots) {
+      if (!s.el) continue;
+      if (!s.placed) {
+        // where it goes, once: earwax in the middle of the ear as drawn (a little low); the rest on the face, from the rig's
+        // rest points, drawn in the face's layer at its size in px now
+        s.placed = true; s.la = -1; s.fk = s.kind === 'ear' && sc.fr[s.anchor] ? s.anchor : 'face';
+        if (s.fk === 'face') {
+          const W = sc.rig && sc.rig._I && sc.rig._I.W, P = W && W[s.anchor] && isFinite(W[s.anchor][0]) ? W[s.anchor] : FB[s.anchor];
+          const [u, v] = locB(sc, 'face', P[0] + s.dx, P[1] + (s.rel ? s.dy * (sc.D || 40) : s.dy)), at = `translate(${(u * 100).toFixed(1)} ${(v * 100).toFixed(1)}) scale(${(1 / faceScale(sc)).toFixed(4)})`;
+          s.X = u * 100; s.Y = v * 100; if (s.el.parentNode !== spotG) spotG.appendChild(s.el);
+          s.el.setAttribute('transform', at); if (s.st) s.st.setAttribute('transform', at); if (s.tk) s.tk.setAttribute('transform', at);
+        }
       }
-      [s.x, s.y] = glob(sc, s.fk, s.u, s.v);
+      if (s.fk === 'face') [s.x, s.y] = fromFace(sc, s.X, s.Y);
+      else { [s.x, s.y] = glob(sc, s.fk, 0, 0.12); if (s.hp > 0) s.el.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`); }
       const a = s.hp / 100;
-      s.el.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`);
-      s.d.setAttribute('opacity', a.toFixed(2)); s.d.setAttribute('transform', `scale(${(0.7 + 0.3 * a).toFixed(2)})`);
-      if (s.st) { s.st.style.display = s.hp > 0 ? '' : 'none'; s.st.setAttribute('transform', `translate(${s.x.toFixed(1)} ${(s.y - 3 * Math.sin(T * 3)).toFixed(1)})`); s.st.setAttribute('opacity', a.toFixed(2)); }
-      if (s.tk) { s.tk.style.display = s.hp > 0 ? '' : 'none'; s.tk.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(Math.sin(T * 5) * 10).toFixed(1)}) scale(${(1 + 0.07 * Math.sin(T * 9)).toFixed(3)})`); }
+      if (a !== s.la) {   // (only when it's being scrubbed)
+        s.la = a; s.d.setAttribute('opacity', a.toFixed(2)); s.d.setAttribute('transform', `scale(${(0.7 + 0.3 * a).toFixed(2)})`);
+        if (s.st) { s.st.style.display = s.hp > 0 ? '' : 'none'; s.st.setAttribute('opacity', a.toFixed(2)); }
+        if (s.tk && s.hp <= 0) s.tk.style.display = 'none';
+      }
+      if (s.tk && s.hp > 0) s.tk.firstChild.setAttribute('transform', `rotate(${(Math.sin(T * 5) * 10).toFixed(1)}) scale(${(1 + 0.07 * Math.sin(T * 9)).toFixed(3)})`);
     }
     // the suds: they swell in, and fade when rinsed
+    const fc = sc && sc.fr && sc.fr.face ? sc : null;
     for (let i = foam.length - 1; i >= 0; i--) {
-      const f = foam[i]; let sc2 = Math.min(1, (T - f.born) * 6 + 0.2), op = 1;
-      if (f.c && f.c === sc && sc.fr && sc.fr.face) { if (f.u == null) [f.u, f.v] = loc(sc, 'face', f.x, f.y); [f.x, f.y] = glob(sc, 'face', f.u, f.v); }   // (riding on the face)
-      if (mode !== 'play') sc2 = 1;
-      if (f.gone) { const u = (T - f.gone) / 0.35; if (u >= 1) { f.el.remove(); foam.splice(i, 1); continue; } op = 1 - u; sc2 *= 1 - 0.4 * u; }
-      f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${(f.y + (f.gone ? (T - f.gone) * 40 : 0)).toFixed(1)}) scale(${sc2.toFixed(2)})`); if (op < 1) f.el.setAttribute('opacity', op.toFixed(2));
+      const f = foam[i];
+      if (f.c !== sc) { f.el.remove(); foam.splice(i, 1); continue; }   // (its squishy's gone)
+      if (f.X == null) { if (!fc) continue; [f.X, f.Y] = toFace(fc, f.x, f.y); f.s0 = faceScale(fc); }
+      let sc2 = mode !== 'play' ? 1 : Math.min(1, (T - f.born) * 6 + 0.2), op = 1, dy = 0;
+      if (f.gone) { const u = (T - f.gone) / 0.35; if (u >= 1) { f.el.remove(); foam.splice(i, 1); continue; } op = 1 - u; sc2 *= 1 - 0.4 * u; dy = (T - f.gone) * 40 / f.s0; }
+      else if (f.still) continue;   // (drawn and riding with the face's layer: nothing to do until it's rinsed)
+      f.el.setAttribute('transform', `translate(${f.X.toFixed(1)} ${(f.Y + dy).toFixed(1)}) scale(${(sc2 / f.s0).toFixed(3)})`); if (op < 1) f.el.setAttribute('opacity', op.toFixed(2));
+      if (!f.gone && sc2 >= 1) f.still = true;
     }
     stepGel(dt, sc); stepParts(dt); stepPops(dt); drawHud(); drawHand();
+    // the rigs' cost (a phone's speed): those out of sight don't animate; in a bath, those waiting in line every other frame
+    // (their clocks keep the right time); the one in the tub every frame
+    frameNo++;
+    for (const k in CR) { const c = CR[k], I = c.rig && c.rig._I; if (!I) continue; I.sqHold = mode === 'play' && (c.el.style.visibility === 'hidden' || (c !== cur && !c.hop && (frameNo & 1) === 1)); }
   }
 
   // ---- fit the window ------------------------------------------------------------------------------------------------------
