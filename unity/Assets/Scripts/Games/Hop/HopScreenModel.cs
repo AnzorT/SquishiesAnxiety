@@ -14,6 +14,7 @@ namespace SquishSquad.Games.Hop
         public HopDef(IDictionary<string, object> profile) { _profile = profile; }
         HopRecord Rec => Levels.Record(_profile);
         public override string Id => "hop";
+        public override SquishSquad.Ui.Cards.HowToStep[][] HowTo => HopHowTo.Pages();
         public override string Title => "SQUISH HOP";
         // (the title on a plaque over the room behind the map)
         public override bool Plaque => true;

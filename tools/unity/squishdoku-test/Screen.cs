@@ -32,7 +32,7 @@ static class ScreenTest
         if (s.Blitz != null) foreach (var c in s.Blitz.Cards) all.AddRange(c.Buttons);
         foreach (var b in s.RulesButtons()) all.Add(b);
         foreach (var b in all)
-            if (b.Look.Label.StartsWith(label))
+            if (b.Look != null && b.Look.Label.StartsWith(label))   // (HOW TO PLAY's arrows: drawings, no label)
             {
                 var p = b.Face.Transform.Apply(new Vec2(b.W / 2, b.H / 2));
                 s.Tap((float)p.X, (float)p.Y);

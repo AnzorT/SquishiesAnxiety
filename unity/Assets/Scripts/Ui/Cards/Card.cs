@@ -35,6 +35,14 @@ namespace SquishSquad.Ui.Cards
         /// one column, maxWidth 440, the fill 16 dp in at the sides and 8 at the top and bottom, 3 dp between items; Left
         /// then Right, stacked (the &lt;Split /&gt; is ignored); its items drawn Compact.</summary>
         public bool Column;
+        /// <summary>One column as wide as a two-column card (maxWidth 660, the fill 20 dp in at the sides, 12 at the top and
+        /// bottom, 6 dp between items): HOW TO PLAY's pictures (HowToCard). Left then Right, stacked.</summary>
+        public bool Wide;
+        /// <summary>A Wide card's room kept at each side, past the overlay's padding (HowToCard: half its arrows).</summary>
+        public float WideSides;
+        /// <summary>A sideways swipe on the open card (more than 36 dp, more sideways than down): +1 for a swipe to the
+        /// left (the next page), -1 to the right. Null: swipes do nothing.</summary>
+        public Action<int> OnSwipe;
 
         readonly float _sw, _sh;
         readonly CardLayer _scrim = new CardLayer("scrim"), _frame = new CardLayer("card");
@@ -137,6 +145,16 @@ namespace SquishSquad.Ui.Cards
                 fillH = inner + 16;
                 Place(all, 22, 14, colW, ColumnGap);
             }
+            else if (Wide)
+            {
+                // (WideSides dp kept clear each side for what straddles its edges: HOW TO PLAY's arrows)
+                CardW = Math.Min(avail - 2 * WideSides, 660);
+                float colW = CardW - 12 - 40;
+                var all = new List<CardItem>(Left); all.AddRange(Right);
+                float inner = Measure(all, colW);
+                fillH = inner + 24;
+                Place(all, 26, 18, colW);
+            }
             else
             {
                 // two columns: maxWidth 660, the fill 20 dp in at the sides, 22 dp between the columns
@@ -163,7 +181,7 @@ namespace SquishSquad.Ui.Cards
             _scrim.SetSolid(Tint, new UiSvg(_sw, _sh).Box(0, 0, _sw, _sh, new BoxStyle { Background = Tint }).Markup, _sw, _sh);
         }
 
-        const float Gap = 6, ColumnGap = 3;
+        public const float Gap = 6, ColumnGap = 3;
 
         static float Measure(List<CardItem> col, float colW, float gap = Gap)
         {
@@ -214,23 +232,35 @@ namespace SquishSquad.Ui.Cards
         // ---- taps (screen dp) -----------------------------------------------------------------------------------------
         public IEnumerable<CardButton> Buttons { get { foreach (var i in Items) foreach (var b in i.Buttons) yield return b; } }
 
+        bool _down;
+        float _downX, _downY;
+
         /// <summary>A finger down: true when the card takes it (it's open: nothing under it gets taps).</summary>
         public bool Down(float x, float y)
         {
             if (!Visible) return false;
+            _down = true; _downX = x; _downY = y;
             foreach (var b in Buttons)
                 if (b.Enabled && b.Hit(x, y)) { _pressed = b; b.Press.Down(); break; }
             return true;
         }
 
-        /// <summary>The finger up: a pressed button that it's still over is pressed.</summary>
+        /// <summary>The finger up: a pressed button that it's still over is pressed; a sideways swipe goes to OnSwipe.</summary>
         public bool Up(float x, float y)
         {
-            if (_pressed == null) return Visible;
+            float dx = x - _downX, dy = y - _downY;
+            bool swipe = _down && Visible && OnSwipe != null && Math.Abs(dx) > 36 && Math.Abs(dx) > Math.Abs(dy);
+            _down = false;
+            if (_pressed == null)
+            {
+                if (swipe) OnSwipe(dx < 0 ? 1 : -1);
+                return Visible;
+            }
             var b = _pressed;
             _pressed = null;
             b.Press.Up();
             if (b.Hit(x, y)) b.OnPress?.Invoke();
+            else if (swipe) OnSwipe(dx < 0 ? 1 : -1);
             return true;
         }
     }
@@ -676,14 +706,28 @@ namespace SquishSquad.Ui.Cards
         public readonly CardLayer Lip = new CardLayer("lip"), Face = new CardLayer("face");
         public float X, Y;   // in its row / column
         Affine _at = Affine.Identity;
-        public bool Enabled => !Look.Disabled;
-        public float W => Look.W;
-        public float H => Look.H;
+        // a button drawn from its own markup (HOW TO PLAY's round arrows): its face and lip, w x h (the lip Lip dp lower)
+        readonly string _faceSvg, _lipSvg;
+        readonly float _w, _h;
+        /// <summary>Switched off for now (the first page's ‹): taps go past it.</summary>
+        public bool Off;
+        public bool Enabled => !Off && (Look == null || !Look.Disabled);
+        public float W => Look?.W ?? _w;
+        public float H => Look?.H ?? _h + CardArt.ButtonLook.Lip;
 
         public CardButton(CardArt.ButtonLook look, Action onPress) { Look = look; OnPress = onPress; }
 
+        /// <summary>A button of its own drawing: `face` and `lip` are w x h SVGs (the lip shown Lip dp below the face).</summary>
+        public CardButton(string face, string lip, float w, float h, Action onPress) { _faceSvg = face; _lipSvg = lip; _w = w; _h = h; OnPress = onPress; }
+
         public void Build()
         {
+            if (Look == null)
+            {
+                Lip.Set(_lipSvg, _w, _h, 2);
+                Face.Set(_faceSvg, _w, _h, 2);
+                return;
+            }
             Lip.Set(Look.LipMarkup(), Look.RingW, Look.RingH, 2);
             Face.Set(Look.FaceMarkup(), Look.RingW, Look.RingH, 2);
         }
