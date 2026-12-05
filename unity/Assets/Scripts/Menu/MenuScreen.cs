@@ -362,10 +362,11 @@ namespace SquishSquad.Menu
             if (p?.Profile == null) return;
             _dailyChecked = true;
             var now = System.DateTime.Now;
-            if (SquishSquad.Screens.ScreenWrites.SpinDue(p.Profile, now))
+            bool measuring = SquishSquad.App.PerfLab.Spin >= 0;   // (PerfLab spin=N: the wheel offline, every start)
+            if (measuring || SquishSquad.Screens.ScreenWrites.SpinDue(p.Profile, now))
             {
                 BeforeGame();
-                var s = SquishSquad.Screens.SpinScreen.Create(transform, p.Profile, p.Fb);
+                var s = SquishSquad.Screens.SpinScreen.Create(transform, p.Profile, measuring ? null : p.Fb);
                 s.OnExit = () => { CloseScreen(s); StreakIntro(p); };
                 _game = s;
             }

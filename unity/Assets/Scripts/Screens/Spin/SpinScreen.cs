@@ -27,7 +27,9 @@ namespace SquishSquad.Screens
         protected override IScreenView Build(float w, float h)
         {
             var now = DateTime.Now;
-            var v = new SpinView(Prof.Str(Prof.Get(_profile, "nickname")), ScreenWrites.AdSpinsLeft(_profile, now), Prof.Truthy(Prof.Get(_profile, "adsFree")), w, h, Clock) { OnDone = Exit };
+            // (the wallet before the spin: a collected prize's counter counts up from it)
+            var (coins, gems) = ShopData.Wallet(_profile);
+            var v = new SpinView(Prof.Str(Prof.Get(_profile, "nickname")), ScreenWrites.AdSpinsLeft(_profile, now), Prof.Truthy(Prof.Get(_profile, "adsFree")), w, h, Clock) { OnDone = Exit, Coins = coins, Gems = gems, Fly = SquishSquad.App.PerfLab.SpinFly };
             _stack = new WithChests(v);
             v.OnOpenChest = chest => _stack.Opening = new ChestOpening(new ChestRequest { Group = Prof.Str(Prof.Get(chest, "group")), Size = Prof.Str(Prof.Get(chest, "size")), Rolled = new List<IDictionary<string, object>> { chest } }, w, h, Clock, ShopScreen.BuddyKey(_profile));
             v.OnSpin = async bonus =>
@@ -35,7 +37,7 @@ namespace SquishSquad.Screens
                 if (_fb == null)
                 {
                     var tcs = new TaskCompletionSource<SpinResult>();
-                    int i = UnityEngine.Random.Range(0, 8);
+                    int i = SquishSquad.App.PerfLab.Spin >= 0 ? SquishSquad.App.PerfLab.Spin : UnityEngine.Random.Range(0, 8);   // (PerfLab spin=N: slice N)
                     Clock.SetTimeout(() => tcs.SetResult(new SpinResult { Index = i, Kind = SpinView.WHEEL[i].kind, Amount = SpinView.WHEEL[i].amount, Jackpot = i == 7 }), 800);
                     return await tcs.Task;
                 }

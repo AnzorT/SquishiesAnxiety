@@ -21,14 +21,18 @@ static partial class Program
             // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
             case "scr-settings-tester": case "scr-settings-dev": return new SettingsView("Mia", true, W, H, t) { Version = "1.0", Wallet = new TestWalletView(t, 2450, 85, 4) };
             case "scr-spin":
+            case "scr-spin-gems":   // (render only: the 50 gems jackpot, for Collect's gems flying into their counter)
             {
                 // Preview.js's "server": answers 800 ms after the tap (window.__spinAnswer, by default 500 coins, slice 6)
-                var v = new SpinView("Mia", 1, true, W, H, t, now);
+                var v = new SpinView("Mia", 1, true, W, H, t, now) { Coins = 1250, Gems = 85 };
+                bool gems = preview == "scr-spin-gems";
                 v.OnSpin = bonus =>
                 {
                     var tcs = new System.Threading.Tasks.TaskCompletionSource<SpinResult>();
                     var answer = SpinAnswer;
-                    t.SetTimeout(() => tcs.SetResult(answer != null ? SpinResult.From(answer) : new SpinResult { Index = 6, Kind = "coins", Amount = 500 }), 800);
+                    t.SetTimeout(() => tcs.SetResult(answer != null ? SpinResult.From(answer)
+                        : gems ? new SpinResult { Index = 7, Kind = "gems", Amount = 50, Jackpot = true }
+                        : new SpinResult { Index = 6, Kind = "coins", Amount = 500 }), 800);
                     return tcs.Task;
                 };
                 return v;
