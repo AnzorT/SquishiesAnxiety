@@ -251,6 +251,11 @@ namespace SquishSquad.App
         public static bool Patterns = true;
         /// <summary>hopstuck=N: N s after a Squish Hop board's characters are up, stuck (the STUCK card, its crying hopper).</summary>
         public static float HopStuckAt;
+        /// <summary>spin=N (0-7): the Daily Spin opens on the menu whether it's due or not, its wheel offline (nothing sent
+        /// to the server) landing on slice N (6: 500 coins, 7: 50 gems); spinfly=0: its Collect as before 2026-12-04 (the
+        /// card just goes: no counter, no coins flying).</summary>
+        public static int Spin = -1;
+        public static bool SpinFly = true;
         /// <summary>holds=0: a hidden view's rig keeps ticking and a stage's idling squishies tick every step (as before
         /// 2026-11-27); guard=1: app/perf.js's frame-rate guard on (every rig every other frame under ~55 fps).</summary>
         public static bool Holds = true, Guard;
@@ -516,6 +521,8 @@ namespace SquishSquad.App
                         case "bigblur": BigBlur = x != 0; break;
                         case "patterns": Patterns = x != 0; break;
                         case "hopstuck": HopStuckAt = x; break;
+                        case "spin": Spin = Mathf.Clamp((int)x, 0, 7); break;
+                        case "spinfly": SpinFly = x != 0; break;
                         case "holds": Holds = x != 0; break;
                         case "guard": Guard = x != 0; break;
                         case "jsprof": JsProf = x != 0; break;

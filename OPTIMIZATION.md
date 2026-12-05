@@ -31,6 +31,7 @@ stood on 2026-11-27, with GPU work and memory:
 | Settings (2026-11-28 redesign) | 60 | 16.7 ms | ~2 ms | ~0.76–0.82 GB; 0 GCs in 2 s (was 5, +29 MB of garbage in 2 s) |
 | Settings, release (DEVELOPER hidden; 2026-11-28 evening build, ub0c 18:55) | 59–60 | 16.7 ms | 3.3–3.5 ms (the 09:03 build: 2.1–2.3 on the same day; same pieces less the FPS switch's 4, same fill: the change came with the working tree's VectorShow / renderer changes, not Settings) | 0.75–0.77 GB; 0–1 GCs in 2 s |
 | Characters, MOVES open / scrolled | 59–60 | 16.7 ms | ~4 ms | ~0.87–0.92 GB |
+| Daily Spin, Collect (the coins flying into their counter; 2026-12-04, `spin=6`) | 60 | 16.7–16.8 ms | ~5 ms, at most 7.5 (gems 8.1) | ~1.02–1.08 GB (the same with `spinfly=0`) |
 | MY HOUSE | 51–57 | 33 ms | ~3 ms | ~1.0 GB (CPU-bound: the rig's step; open issue) |
 | MY HOUSE, opening its Catalog / Renovate / map (one-off, worst frame) | 150 / 183–250 / 200 ms (were 1984 / 517 / 1050) | | | MY HOUSE's own opening: ~1 s, open issue |
 | Squish Hop, playing (3 characters) | 43–48 (was 35–42) | 33 ms | — | CPU-bound: the rig's step, 13 ms on its thread; open issue |
@@ -360,6 +361,7 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `filters=0`, `masks=0`, `inplace=0`, `creatures=0` | leave those out of the vector drawing / every clip a layer again / no live creatures |
 | `halfblur=0`, `patterns=0` | full-resolution blurs / the house's patterns copied into tiles again (the old way) |
 | `hopstuck=N` | N s after a Squish Hop board's characters are up: stuck, the STUCK card (its crying hopper) |
+| `spin=N`, `spinfly=0` | the Daily Spin opens on the menu at every start, its wheel offline (nothing sent to the server) landing on slice N (6: 500 coins, 7: 50 gems) / its Collect as before 2026-12-04 (the card just goes: no counter, no coins flying) |
 | `holds=0`, `guard=1` | hidden views' rigs and idle stage characters tick every step / app/perf.js's frame-rate guard on (the old ways); with `log=1`, each hold is logged ("[Perf] rig … held") |
 | `bigcore=1` | the rig's thread kept on the CPU's big cores (`App/Cores.cs`); with `log=1`, "[Perf] cores" counts the frames the main thread and the rig's step ran on each core (the A15: both already on cpu 6 and 7, its two big cores) |
 | `overlap=0`, `gcslice=N` | the rig's step waited for at the end of LateUpdate (the old way) / the garbage collector's slice a frame, ms (default 1) |

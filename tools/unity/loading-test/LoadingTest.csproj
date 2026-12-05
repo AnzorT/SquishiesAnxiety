@@ -20,6 +20,8 @@
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" Exclude="../../../unity/Assets/Scripts/Ui/Cards/CardPieces.cs;../../../unity/Assets/Scripts/Ui/Cards/CardArt.cs;../../../unity/Assets/Scripts/Ui/Cards/RoyalLettering.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
+    <!-- (the Daily Spin's counter is the menu's coin / gem pill) -->
+    <Compile Include="../../../unity/Assets/Scripts/Menu/HudArt.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/**/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/CardArt.cs" />

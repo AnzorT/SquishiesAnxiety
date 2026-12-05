@@ -98,6 +98,31 @@ there should be more gems inside it".
   (new: the Shop from the Unity code alone, to PNGs). Not yet on the A15 (unplugged 2026-12-05): measure the Gems tab
   (the tagged packs, Pouch and Treasure, are redrawn every frame for their rays; Treasure now has 4 gems, was 3) and
   the Deals tab.
+## The Daily Spin's Collect: the coins fly into their counter (2026-12-04, branch `spin-collect-fly`; Unity only)
+
+The user's ask: Collect on a coins or gems prize closes the card, and the prize flies from where the button was into
+a counter at the top right (`Screens/Spin/SpinView.cs`, "Collect: the prize flies into its counter"). The card shrinks
+and fades (180 ms), the counter drops in from above (the menu's wood pill, `HudArt.PillBody` / `PillDigits`, with the
+menu's coin or gem picture, starting at the wallet before the prize: the host's profile), 5 to 10 coins or gems burst
+out round the button, hover, and fly into it one after another on a curve; each landing counts the number up and bumps
+the pill (the last one more), `coinShower` (gems: `sparkle`) as the first lands, `coin` as the last does; "+500" rises
+under it; then (the user's second ask) it holds 0.9 s and goes back up off the screen. ~2.6 s in all. The Mystery Box
+is as before (Open: the chest smash).
+- Speed (`OPTIMIZATION.md`): the coins and the pill's coin are pictures shown as they are (`ScreenPiece.Picture`:
+  nothing drawn); the pill and its number are drawn ahead, hidden, one a frame while the card is up; while counting,
+  only the number is drawn again (once a landing); the sounds load 600 ms after the card's pop-in, not in its frame. No
+  strings or markup made per frame.
+- Measuring: PerfLab `spin=N` opens the Daily Spin at every start (offline, the wheel lands on slice N: 6 = 500
+  coins, 7 = 50 gems); `spinfly=0` collects the old way, for an A/B on the same APK.
+- Offline check: `dotnet run -c Release --project tools/unity/screens-test -- render <dir> scr-spin <ms> 1000:216:189
+  7400:416:258` (Collect at 7.4 s; `scr-spin-gems` for the 50 gems).
+- A15 (release APK, 2026-12-04 03:25; same APK, `spinfly=0` = before, run alternately, thermal status 0): the 4.3 s
+  from Collect: 60 fps, p95 16.7-16.8 ms, worst 17 ms, before and after (gems the same); GPU work 4.9-5.0 ms a frame
+  both, at most 7.0-7.5 after vs 6.8-7.0 before (gems 8.1); memory 1.02-1.08 GB after vs 1.03-1.05 before (noise). The
+  card's pop-in has one 33 ms frame before and after (not this). The first build loaded the sounds in that frame
+  (12 ms of a 50 ms frame): now 600 ms later.
+- [ ] **The user to see it on the phone** (`Desktop/SquishSquad-unity-spin-collect.apk`; with PerfLab `spin=6` in
+  perflab.txt the Daily Spin shows at every start). Not merged into `develop`.
 
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 
