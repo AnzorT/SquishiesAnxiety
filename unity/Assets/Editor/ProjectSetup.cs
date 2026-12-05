@@ -226,6 +226,28 @@ namespace SquishSquad.EditorTools
                 PhoneArt(ti);
                 return;
             }
+            if (assetPath.StartsWith("Assets/Resources/Shop/") || assetPath.StartsWith("Assets/Resources/Chests/") || assetPath.StartsWith("Assets/Resources/Screens/"))
+            {
+                // (2026-12-04, the user: the chests looked "as if it's medium settings") The Shop's pictures (the group chests,
+                // coins, gems), the chests' (the vault rooms, the reveal's creature stills, card backgrounds and names) and the
+                // Screens/ ones (the wood backdrop of every Screens/ screen, the streak's chest) came in with Unity's
+                // defaults: resized to a power of two (a 480 x 400 chest to 512 x 512, a 600 x 384 tile squeezed to
+                // 512 x 512, the 2340 x 1080 vault rooms and wood to 2048 x 1024, past the 2048 cap), ASTC 6x6 on Android
+                // at half quality, and no edge colour under the clear pixels. Now as Stack/art's: kept their own size,
+                // mipmapped (trilinear) for the ones drawn smaller than they are, ASTC 4x4 on Android, exact elsewhere.
+                // The screen-sized ones (the rooms, the wood, the rays) are drawn at about their size: no mipmaps.
+                // (The .meta files say the same, so a change here wants them rewritten too, or only new pictures get it.)
+                string p = assetPath;
+                bool screenSized = p.StartsWith("Assets/Resources/Chests/vault/") || p.StartsWith("Assets/Resources/Chests/vault-table")
+                    || p.StartsWith("Assets/Resources/Screens/img/wood-bg") || p.StartsWith("Assets/Resources/Screens/img/rays");
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None;
+                ti.mipmapEnabled = !screenSized; ti.filterMode = screenSized ? FilterMode.Bilinear : FilterMode.Trilinear; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.maxTextureSize = 4096;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                PhoneArt(ti);
+                return;
+            }
             // (Resources/Park: the Game Park's carousel, tools/unity/export-park.mjs; the games' pieces and rooms)
             string[] exact = { "Assets/Resources/Menu/", "Assets/Resources/Park/", "Assets/Resources/Stack/", "Assets/Resources/Sort/", "Assets/Resources/Hop/", "Assets/Resources/Squishdoku/", "Assets/Resources/Cards/", "Assets/Resources/Squish/" };
             bool ours = false;

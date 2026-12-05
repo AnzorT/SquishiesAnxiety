@@ -120,8 +120,9 @@ namespace SquishSquad.Screens
         // the chest 50% bigger than what it is now"). Portrait keeps the engine's own sizing (from y `top` down to
         // `ground` of the height). Sideways the chest stands FOOT over the screen's bottom (just over the hint, on the
         // room's rug) and its tallest model (a Rainbow, ~TALL units) would reach the HUD's bottom (`hud`, +4); that fit
-        // times BIG, so the tallest chests reach up behind the name plate and the HP bar.
-        const double TALL = 225, FOOT = 50, BIG = 1.5;
+        // times BIG, so the tallest chests reach up behind the name plate and the HP bar. (2026-12-04, the user: "decrease
+        // the size of the chests in the chest vault by 15%": 1.5 x 0.85; then "make it smaller by 8% more": x 0.92.)
+        const double TALL = 225, FOOT = 50, BIG = 1.5 * 0.85 * 0.92;
         public void Resize(double w, double h, double hud = 0, double insetBottom = 0)
         {
             Wc = w; Hc = h;

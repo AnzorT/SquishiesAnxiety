@@ -52,6 +52,53 @@ pill was baked into the Unity cards from a new player's record anyway ("Level 1 
 - Found: on develop the menu's weather is snowy on the A15 (December's rule), though config/weather says sunny only;
   the chest-art build of 2026-12-04 02:03 (other unmerged work in it) showed sunny. Not looked into.
 
+## The chests' and the Shop's pictures at full quality (2026-12-04, branch `chest-art-quality`)
+
+The user: the chests looked "as if it's medium settings". `Resources/Shop/`, `Resources/Chests/` and `Resources/Screens/`
+(395 pictures) had no import rule, so Unity resized them to powers of two (chest art squeezed or stretched: the Shop
+drew the chest tiles 1.56x and the chest cards 1.2x too tall), capped the 2340 x 1080 vault rooms and the wood
+backdrop at 2048 x 1024, and stored them as ETC on Android. Now they're imported as Stack/art is (own size, mipmapped
+but the screen-sized ones, ASTC 4x4 on Android): `Editor/ProjectSetup.cs` and the 395 `.meta` files.
+
+A15, the same code with and without it (round 3 + the start-up change, APK 54's), two runs each:
+
+| | before | after |
+|---|---|---|
+| Shop storefront | 59 fps, p95 16.7, GPU work 1.2 ms, 867 MB (GL 261) | 59 fps, p95 16.7, 1.3 ms, 867 MB (GL 263) |
+| Chests tab / a chest's sheet | 60 / 60 fps | 60 / 60 fps |
+| the smash screen opening (worst frame) | 367, 417 ms | 416, 417 ms |
+| pictures in memory (`texdump`, Shop) | 36 MB | 48 MB |
+| APK | 341 MB | 398 MB |
+
+**The smashed chest is smaller** (the user, same day: "decrease the size of the chests in the chest vault by 15%", then
+"make it smaller by 8% more"): `ChestEngine.BIG` 1.5 → 1.5 × 0.85 × 0.92 = 1.173, still standing on the rug. On the
+A15 it changed nothing measurable (the smash below is just as slow and as hungry at 1.5, 1.275 and 1.173).
+
+**Found on the way, not fixed (both builds): the chest smash runs at 4-11 fps and its memory runs away.** Each hit
+adds dents, cracks and holes to the chest's vector picture, redrawn every frame: `picture redraw (chest)` grows from
+~7 ms to 40-90 ms a frame, the reveal plays at 3-6 fps, and the app's memory climbs from ~0.9 GB to 1.75-2.0 GB (GL
+mtrack ~1 GB: render targets) over one Common chest. Android's low-memory killer closed the app in the foreground
+once at the reveal (`am_proc_died ... fg TOP`). Tour: Shop → Chests → Paper Snack Bag → Open · 300 → 25 taps.
+
+**The gems and the gem jar (2026-12-05, same branch).** The user, on a build without this branch: the Daily tab's chests
+looked "stretched" taller and blurry (the power-of-two import above: this branch is the fix); the Gems tab's bigger
+packs had their side gems cut off by the card; the gems' creatures must be only Pet Shop's and Snack Shack's, with
+Jinni (the lamp) allowed only as an Easter egg in the $99.99 pack; the gem jar "doesn't look like a jar at all, and
+there should be more gems inside it".
+- Gems: `tools/unity/export-gems.mjs` (the v6 design's `gem()` from `squish-currency.js`, copied in since
+  `tools/design-v6` is git-ignored) made `Shop/img/gem-1..7` (Dunkie, Prickle, Frybo, Waffles, Boba, Biscuit, Scoop;
+  gem-0 stays Mittens, the currency's own picture) and `gem-jinni`. `ShopArt.Gem` cycles eight; `export-shop.mjs` no
+  longer writes gems (it would bring back Jelli, Twinkle, Pip, Boo and Jinni).
+- Packs (`ShopDeals.Pack`): a heap inside the card (`HEAP`: up to 3 in front, 2 over them, 1 on top; a pack shows
+  max(`icons`, its place + 1) gems: 1-6), the gems chosen per place (`HEAP_GEMS`: Dunkie, a ring when half hidden, only
+  in front), Jinni peeking from behind the top gem of the last pack.
+- Jar (`ShopDeals.JarArt`): a gold screw lid with ridges, the glass lip, shoulders, a round glass body, shine; up to
+  24 gems in staggered rows, as many as the jar is full. Drawn once with its card (clip paths only, no layers).
+- Seen on the PC: `dotnet run -c Release --project tools/unity/shop-test -- render <dir> gems jar-100 jar-40 daily`
+  (new: the Shop from the Unity code alone, to PNGs). Not yet on the A15 (unplugged 2026-12-05): measure the Gems tab
+  (the tagged packs, Pouch and Treasure, are redrawn every frame for their rays; Treasure now has 4 gems, was 3) and
+  the Deals tab.
+
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 
 Every house item in `HOUSE_PORT_PLAN.md` is ported, or confirmed not shown in the shipped app (the swings' sway,

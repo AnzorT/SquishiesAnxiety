@@ -93,6 +93,12 @@ came from that.
   so nothing caught it: look at the screen on the phone.
 
 ### Pictures and memory
+- [ ] **A new folder of pictures under `Resources/` gets an import rule** in `Editor/ProjectSetup.cs` (`MenuArtImport`),
+  and its `.meta` files say the same. Without one Unity's defaults apply: resized to a power of two (a 600 x 384
+  chest tile became 512 x 512, and the Shop, fitting pictures by the texture's size, drew it 1.56x too tall), capped at
+  2048 (the 2340 x 1080 vault rooms and wood backdrop came out 2048 x 1024) and ETC on Android: the Shop's and the
+  chests' art looked "medium settings" until 2026-12-04. Check on the phone with `texdump=N`: a picture should show
+  its own size and `ASTC4X4` (or what its rule says), not a power of two and `ETC`.
 - [ ] **Free big pictures when their part is over** (the intro's nine 2630 x 1174 house pictures stayed for the
   session: ~110 MB). JPEGs decoded with `LoadImage` are uncompressed on the GPU: ~12 MB each at screen size. Load only
   what's shown.

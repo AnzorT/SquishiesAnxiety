@@ -4,7 +4,7 @@
 //   it covers the screen from the bottom middle), the twinkles popping on its treasure (#vault .tw, vTw; the spots in
 //   vault/spots.json). No lanterns, no banners (2026-11-21, the user: "take out the 2 lamps and the two flags").
 // - The chest (ChestEngine: its drawing and motion, the page's engine ported; fitStage: 1.5x bigger sideways, BIG
-//   2026-11-21; rarityHp: 15 / 20 / 30 / 40 / 50 HP by rarity, 2026-11-17).
+//   2026-11-21, then 15 % and 8 % more smaller, 1.173x, 2026-12-04; rarityHp: 15 / 20 / 30 / 40 / 50 HP by rarity, 2026-11-17).
 // - The HUD in the app's look: the cream tier chip, the chest's name in the gold lettering, the HP meter as the vault
 //   lock's wood plate (a brass padlock on its left end that shakes when hit and opens when the chest bursts, five gold
 //   bars draining); the banners slamming in (RARE!, OPENED!); the hint pill ("Tap to smash…", "Keep tapping!",
