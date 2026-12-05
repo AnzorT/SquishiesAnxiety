@@ -2,8 +2,10 @@
 // user: Hop's popups for all the mini games): a 150 x 128 box, the character's whole body 84 dp wide standing 6 dp above
 // its bottom, centred. Its cut-out first; once its rig has drawn (the host: Ui/Cards/CardPieces, Squishdoku's screen,
 // Creatures/ResultRig), the live character in its place, crying as the app's: the design's quiet `cry` (drooping ears,
-// tears, wiping an eye) for 2.2 s, then its heavy `sob` (wailing, tears gushing, the body shaking), again each time it
-// ends, until the card goes. (Before 2026-11-27 it played the result card's sigh and sad hold, resMiss → resSad: a
+// tears, wiping an eye) for 2.2 s, then its heavy `sob` (wailing, tears gushing, the body shaking), again and again
+// until the card goes: tools/rig/result.html's resSob, the sob without its ease back to the plain face, played straight
+// on (2026-12-05: played once round, the face went back to the idle smile between sobs; the user: "the happy face
+// should not be there at all"). (Before 2026-11-27 it played the result card's sigh and sad hold, resMiss → resSad: a
 // still crying face, the user said, "just an image of him crying".) The cut-out stays when the rig can't run; a
 // recorded rig plays its "miss" clip.
 using System;
@@ -81,10 +83,10 @@ namespace SquishSquad.Ui.Cards
             _cut.Opacity = b != null ? 0 : o;
             if (_rig == null) return;
             if (b == null || b.Bw <= 0 || b.Bh <= 0) { _rig.Opacity = 0; return; }
-            // crying from the moment it shows, sobbing 2.2 s on (and again each time a sob ends: CardCreature.Again)
+            // crying from the moment it shows, sobbing 2.2 s on (resSob: on and on, never back to idle)
             double now = Ticker.Default.Now;
             if (_drawnAt < 0) _drawnAt = now;
-            if (_c.State == "cry" && now - _drawnAt >= CRY_MS) { _c.State = "sob"; _c.Again = "sob"; }
+            if (_c.State == "cry" && now - _drawnAt >= CRY_MS) _c.State = "resSob";
             // as big as the cut-out's body (84 dp wide), no taller than the box; its feet where the cut-out's stand
             double k = Math.Min(BodyW / b.Bw, (H - Feet - 4) / b.Bh);
             _c.Unit = (float)k;
