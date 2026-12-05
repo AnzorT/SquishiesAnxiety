@@ -397,18 +397,24 @@ namespace SquishSquad.Ui.Screens
             new[] { new[] { "pet-common", "fruit-legendary", null, "snack-rare", "pet-epic" }, new[] { "fruit-common", "snack-epic", "pet-legendary", "fruit-rare", "snack-common" } },
             new[] { new[] { "pet-rare", "snack-legendary", null, "fruit-epic", "snack-common" }, new[] { "fruit-common", "pet-epic", "fruit-legendary", "snack-rare", "pet-common" } },
         };
-        // a common chest at its own size (as it was), the others bigger by rarity
-        static float SizeOf(string chest) => chest.EndsWith("legendary") ? 1.4f : chest.EndsWith("epic") ? 1.26f : chest.EndsWith("rare") ? 1.13f : 1;
-        // the pop: each chest grows from a speck over PopMs with a little overshoot (easeOutBack). Over the Shop (the user,
-        // 2026-11-30): chest k of n pops in once k/n of the Shop is drawn (Progress), at least MinGap after the one
-        // before it, so a fast load still shows them one by one; once all are in and the Shop is drawn, it holds for
-        // Hold, then fades away over FadeMs, eased (the user, 2026-11-30: a gentle fade, 0.3 s read as a flash). Not told
-        // (loading-test's videos): FirstPop, then one every PopEvery.
-        public const double FirstPop = 250, PopEvery = 110, PopMs = 420, MinGap = 60, Hold = 250, FadeMs = 600;
+        // a common chest at its own size (as it was) times Bigger (the user, 2026-12-05: "increase the chests sizes by
+        // 7%"), the others bigger by rarity. (Their pictures are imported at their own size, trilinear, RGBA32 / ASTC 4x4,
+        // as the chest-art-quality branch imports the Shop's: on Unity's defaults, squeezed to 512 x 512 and compressed,
+        // they looked low in detail, the user, 2026-12-05.)
+        const float Bigger = 1.07f;
+        static float SizeOf(string chest) => Bigger * (chest.EndsWith("legendary") ? 1.4f : chest.EndsWith("epic") ? 1.26f : chest.EndsWith("rare") ? 1.13f : 1);
+        // the pop: each chest grows from a speck over PopMs with a little overshoot (easeOutBack). Not told (loading-test's
+        // videos): FirstPop, then one every PopEvery. Over the Shop (the user, 2026-11-30): chest k of n pops in once k/n
+        // of the Shop is drawn (Progress), and (the user, 2026-12-05, as the treasure vault's coin: a fast load plays the
+        // regular animation as it is, and the last ones never rush in) no sooner than FirstPop nor PopEvery after the one
+        // before it (it was 60 ms after: a Shop drawn fast, or a slow start then a fast end, sent the rest in at twice the
+        // pace); once all are in and the Shop is drawn, it holds for Hold, then fades away over FadeMs, eased (the user,
+        // 2026-11-30: a gentle fade, 0.3 s read as a flash).
+        public const double FirstPop = 250, PopEvery = 110, PopMs = 420, Hold = 250, FadeMs = 600;
         /// <summary>Whether Pieces fades its own pieces out (false: loading-test fades the whole picture itself).</summary>
         public bool FadeInPieces = true;
         bool _driven;
-        double _lastAt = double.NegativeInfinity;
+        double _lastAt = FirstPop - PopEvery;
         static readonly string[] Twinkles = { "Shop/img/twinkle-0", "Shop/img/twinkle-1", "Shop/img/twinkle-2" };
         public const string Shade = "#3a2210";
 
@@ -474,7 +480,7 @@ namespace SquishSquad.Ui.Screens
             while (_next < n && done + 1e-9 >= (_next + 1.0) / n)
             {
                 var c = _byRank[_next++];
-                c.At = Math.Max(ms, _lastAt + MinGap);
+                c.At = Math.Max(ms, _lastAt + PopEvery);
                 _lastAt = c.At;
             }
         }

@@ -49,4 +49,13 @@ static partial class Program
             yield return Scene(name, s.GetProperty("file").GetString(), (s.TryGetProperty("plate", out var pl1) ? pl1.GetString() : doc.GetProperty("shots").GetProperty("plate").GetString()), "Characters", m.Draw(now));
         }
     }
+
+    // the loading screen's deal, frame by frame (-- deal [every]): the demo player, the page ready at once
+    static IEnumerable<object> DealFrames(double every)
+    {
+        var L = JsonSerializer.Deserialize<CharactersLayout>(File.ReadAllText(Res("Characters/characters.json")), Opts);
+        double W = L.reference.px[0], H = L.reference.px[1];
+        for (double ms = 0; ms <= 3000; ms += every)
+            yield return Scene($"deal-{ms:0000}", null, null, "Characters", new CharactersModel(L, W, H, L.demo.owned, L.demo.sel, 0).Draw(ms), new[] { W, H });
+    }
 }
