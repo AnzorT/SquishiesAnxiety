@@ -1,0 +1,233 @@
+{
+ "design": "Squish Squad creature cards - style B Shiny Collector (creature-cards.js v3b, Dec 4 2026)",
+ "units": "canvas px at 1x. Every layer is the same 680 x 982 canvas (PNG @2x = 1360 x 1964), so layers stack at (0,0) with no offsets. The generator works in card units: canvas = card + (40, 44).",
+ "canvas": {
+  "w": 680,
+  "h": 982,
+  "svgViewBox": "-40 -44 680 982"
+ },
+ "cardBody": {
+  "x": 40,
+  "y": 44,
+  "w": 600,
+  "h": 894,
+  "radius": 40,
+  "mask": "layers/masks/card_mask"
+ },
+ "artWindow": {
+  "x": 74,
+  "y": 78,
+  "w": 532,
+  "h": 826,
+  "radius": 26,
+  "mask": "layers/masks/window_mask",
+  "note": "the scene shows above y 716; the dark name panel covers the window from y 716 down"
+ },
+ "creatureArt": {
+  "x": 80,
+  "y": 142,
+  "w": 520,
+  "h": 558,
+  "fit": "contain (keep aspect)",
+  "align": "bottom-center",
+  "source": "art/<slug>.svg|png (square art, the creature stands near the bottom edge)"
+ },
+ "name": {
+  "centerX": 340,
+  "centerY": 776,
+  "font": "Fredoka",
+  "weight": 700,
+  "fill": "#ffffff",
+  "outline": {
+   "color": "#0a0418",
+   "width": 4,
+   "note": "SVG draws an 8 px stroke under the fill (paint-order: stroke) = a 4 px outline outside the letters"
+  },
+  "letterSpacing": 0.5,
+  "case": "as written (title case)",
+  "fontSize": "min(64, 440 / (max(4, name.length) * 0.56))"
+ },
+ "number": {
+  "x": 98,
+  "centerY": 882,
+  "anchor": "left",
+  "text": "No. + 3-digit card number (roster.json no)",
+  "font": "Fredoka",
+  "weight": 600,
+  "size": 17,
+  "fill": "#ffffff",
+  "opacity": 0.7
+ },
+ "stack": [
+  {
+   "order": 1,
+   "layer": "back",
+   "file": "layers/png@2x/back_<rarity>.png",
+   "exists": "epic, legendary, rainbow",
+   "what": "soft aura behind the card (it reaches past the card edge)"
+  },
+  {
+   "order": 2,
+   "layer": "bg",
+   "file": "layers/png@2x/bg_<group>_<rarity>.png",
+   "exists": "all 15",
+   "what": "the full-art scene inside the window (stops under the name panel)"
+  },
+  {
+   "order": 3,
+   "layer": "creature",
+   "file": "art/<slug>",
+   "what": "the creature, drawn into creatureArt"
+  },
+  {
+   "order": 4,
+   "layer": "fg",
+   "file": "layers/png@2x/fg_<group>_<rarity>.png",
+   "exists": "all 15",
+   "what": "foil frame + ornaments, name panel, stars, rarity + group labels, group medallion, rarity sash; the window is transparent"
+  },
+  {
+   "order": 5,
+   "layer": "text",
+   "what": "the name + No. (draw with the font specs above)"
+  },
+  {
+   "order": 6,
+   "layer": "fx",
+   "file": "layers/png@2x/fx_<rarity>.png",
+   "exists": "epic, legendary, rainbow",
+   "what": "the sparkle stars; pulse its alpha (or each sparkle) to twinkle"
+  },
+  {
+   "order": 7,
+   "layer": "shine",
+   "what": "animated light sweep, drawn in-engine (see animation.shine), clipped to card_mask"
+  }
+ ],
+ "rarities": [
+  {
+   "index": 0,
+   "key": "common",
+   "foil": "Pearl Foil",
+   "edge": "#9a7c5e",
+   "ink": "#4e3622",
+   "panel": [
+    "#7a6050",
+    "#2a1c14"
+   ],
+   "starsLit": 1,
+   "ornaments": "pearl studs in the corners"
+  },
+  {
+   "index": 1,
+   "key": "rare",
+   "foil": "Sapphire Foil",
+   "edge": "#173f8a",
+   "ink": "#0e2a66",
+   "panel": [
+    "#2458b0",
+    "#081a44"
+   ],
+   "starsLit": 2,
+   "ornaments": "silver filigree curls, silver bezels with blue gems, side + top diamonds, streak texture"
+  },
+  {
+   "index": 2,
+   "key": "epic",
+   "foil": "Amethyst Foil",
+   "edge": "#3a1078",
+   "ink": "#2a0a5a",
+   "panel": [
+    "#5e22ae",
+    "#170632"
+   ],
+   "starsLit": 3,
+   "ornaments": "gold filigree curls, gold bezels with purple gems, gold star jewel, star engraving + glitter, thin inner foil line round the art"
+  },
+  {
+   "index": 3,
+   "key": "legendary",
+   "foil": "Gold Foil",
+   "edge": "#7a4204",
+   "ink": "#5a2e02",
+   "panel": [
+    "#8c4c08",
+    "#2a1402"
+   ],
+   "starsLit": 4,
+   "ornaments": "big gold filigree curls at every corner, ruby/sapphire bezels, heart jewel with curls, streaks + sunburst engraving, glitter, inner foil line"
+  },
+  {
+   "index": 4,
+   "key": "rainbow",
+   "foil": "Rainbow Holo",
+   "edge": "#7a3ac8",
+   "ink": "#4a1a8a",
+   "panel": [
+    "#6a34c0",
+    "#1a0838"
+   ],
+   "starsLit": 5,
+   "ornaments": "drifting holo foil with prism engraving, pastel curls, pearl bezels with rainbow gems, crystals on the sides, rainbow star jewel, bubbles, inner foil line"
+  }
+ ],
+ "groups": [
+  {
+   "key": "pet",
+   "name": "Pet Shop",
+   "vibe": "Furry best friends",
+   "medallion": "pink paw",
+   "scene": "cozy room: striped wallpaper with paws, round window with curtains, framed heart, perspective wood floor, pink rug, yarn ball + food bowl"
+  },
+  {
+   "key": "snack",
+   "name": "Snack Shack",
+   "vibe": "Street-food buddies",
+   "medallion": "fries cup",
+   "scene": "diner: sprinkles, neon star + sign, mint tiles with a red rail, perspective red/white checker floor, soda + wrapped candies"
+  },
+  {
+   "key": "fruit",
+   "name": "Fruit Patch",
+   "vibe": "Juicy and bright",
+   "medallion": "strawberry",
+   "scene": "orchard: sun, clouds, hills, two fruit trees, flowers, butterflies"
+  }
+ ],
+ "lighting": [
+  "common: day",
+  "rare: cool day",
+  "epic: twilight with stars",
+  "legendary: golden hour with rays",
+  "rainbow: pastel dream with a rainbow + holo"
+ ],
+ "animation": {
+  "shine": {
+   "rarities": "rare+",
+   "shape": "vertical band, skewX(-18deg), white gradient 0 -> 60% -> 0 across its width",
+   "width": "90 px (rare, epic) / 120 px (legendary, rainbow)",
+   "path": "x from -200 to +860 px across the card in the first half of the cycle, then waits",
+   "cycle": "4.4 s (rare, epic) / 3.2 s (legendary, rainbow)",
+   "blend": "screen",
+   "opacity": "0.35 rare / 0.5 epic+",
+   "clip": "card_mask"
+  },
+  "sparkles": {
+   "rarities": "epic+",
+   "what": "4-point stars in fx_<rarity>",
+   "twinkle": "opacity 0.15 -> 1 -> 0.15, 2.0-3.2 s, staggered 0.45 s"
+  },
+  "rays": {
+   "rarities": "legendary, rainbow",
+   "what": "sunburst behind the creature inside bg",
+   "motion": "slow rotation, 360 deg per 80 s (optional; the PNG is a still)"
+  },
+  "holo": {
+   "rarities": "rainbow",
+   "what": "pastel holo foil + holo tint on the scene",
+   "motion": "gradient drifts diagonally, 9 s loop (optional: hue-shift shader)"
+  },
+  "extras": "snack neon flickers (2.4 s), fruit butterflies bob (2.6 s) - nice to have"
+ },
+ "creatures": "roster.json (59 creatures: id, slug, name, group, rarity, no, art)"
+}

@@ -98,6 +98,7 @@ there should be more gems inside it".
   (new: the Shop from the Unity code alone, to PNGs). Not yet on the A15 (unplugged 2026-12-05): measure the Gems tab
   (the tagged packs, Pouch and Treasure, are redrawn every frame for their rays; Treasure now has 4 gems, was 3) and
   the Deals tab.
+
 ## The Daily Spin's Collect: the coins fly into their counter (2026-12-04, branch `spin-collect-fly`; Unity only)
 
 The user's ask: Collect on a coins or gems prize closes the card, and the prize flies from where the button was into
@@ -123,6 +124,36 @@ is as before (Open: the chest smash).
   (12 ms of a 50 ms frame): now 600 ms later.
 - [ ] **The user to see it on the phone** (`Desktop/SquishSquad-unity-spin-collect.apk`; with PerfLab `spin=6` in
   perflab.txt the Daily Spin shows at every start). Not merged into `develop`.
+
+## The creature cards: the designer's "Shiny Collector" cards (2026-12-04, branch `creature-cards-v3`)
+
+The user: "use this for the new card designs, replace the current ones ... delete the old ones entirely". The hand-off
+(`squish-squad-creature-cards.zip`) is in `tools/cards` (`README.md` there): the designer's generator, spec, fonts and
+art. The old cards v6 (`cards4`) are gone from Unity: `Resources/Chests/card/` (frames, backgrounds, names) and
+`cards4.json` deleted, the Characters row's, its locked look's and its loading deal's pictures redrawn.
+- **Where:** the Characters row (owned and locked), "Gathering your squad"'s dealt cards, Chest Smash's reveal card and
+  the unlock's ring of copies. `node tools/unity/export-creature-cards.mjs` makes every picture (PNG bytes, 256 colours);
+  `export-pages.mjs` calls it for the Characters page; `export-chest.mjs` makes only the looks now (`Chests/looks.json`).
+- **Not the designer's:** the 8 groups the hand-off didn't draw (Ocean, Forest, Sky, Dreamland, Bakery, Spooky and the
+  two hero groups) got a scene and a medallion in the same style (`creature-cards.js` v3c: `sceneMore` / `emblemMore`);
+  the locked card's padlock moved to the silhouette (the old corner is the new ribbon).
+- **The reveal** is pieces drawn once and only moved: the card's picture, its sparkles' layer pulsing, the light band
+  sliding under a rounded-rect clip (`ScreenPiece.Clip`, new). The old one redrew the whole card every frame (its
+  creature's bob, which is gone: the creature is in the picture).
+- **A15, release APKs built from develop 1ad32fe4 with and without this (2026-12-04):**
+  - The APK is 428 → 415 MB.
+  - Characters: 59–60 → 60 fps, p95 16.7–16.8 both, GPU work 5.6 → 5.5 ms/frame, PSS 1.10 → 1.01 GB.
+  - Chest Smash: the same in both. Smashing runs at 3–16 fps, and memory climbs 0.9–1.0 → 1.8–2.2 GB while smashing
+    (GL mtrack to 1.0–1.3 GB). Android killed the app as the reveal opened in 3 of 5 runs: the baseline's Common chest,
+    and a Rare and an Epic chest with the new cards.
+  - A Common reveal with the new card ran at 4 fps. Over its 11 s, vlog showed 39 whole-screen renders (2340 x 1080,
+    1,357 fills, 63 layers, ~155 ms each): the chest scene behind it, drawn again every frame. The card itself is one
+    725 x 996 render (its glow, 55 ms) at the start, and nothing after. **The chest smash's per-frame redraw and its
+    memory are the next fix** (see the chest-art-quality notes); until then rare and better reveals rarely show on the
+    A15.
+- **Still on the old cards:** the React Native app's own pages (`webgame/app/menu.js` Characters, the chest page
+  `tools/chest/host.html` / `android/.../chest/host.html`), so `pages-test` / `shop-test` comparisons now differ in the
+  cards. The deck's gold card back is unchanged.
 
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 

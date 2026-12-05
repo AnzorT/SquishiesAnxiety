@@ -101,6 +101,7 @@ namespace SquishSquad.Screens
             UiFont.ReadJson ??= name => Resources.Load<TextAsset>("Fonts/" + name)?.text;
             UiFont.ParseJson ??= json => JsonUtility.FromJson<UiFontData>(json);
             Roster.ReadText ??= path => Resources.Load<TextAsset>(path)?.text;
+            ChestSmashView.Forget ??= ScreenHost.ForgetPictures;
         }
 
         void Start() => Init(Time.unscaledTimeAsDouble * 1000);

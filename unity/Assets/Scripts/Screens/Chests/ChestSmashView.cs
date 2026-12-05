@@ -10,9 +10,9 @@
 //   bars draining); the banners slamming in (RARE!, OPENED!); the hint pill ("Tap to smash…", "Keep tapping!",
 //   "Bursting open…", "Opened!").
 // - 1.7 s after the knock-out the reveal (2026-11-17, the user: "display them with the new card designs + the +1 copy,
-//   the progress bar and the collect need their designs updated"): the cards v6 card in the middle (the rarity's frame,
-//   the group's background, the creature's still, its name in its rarity's lettering), its rarity chip and concept line
-//   under it; on the left UPGRADED TO …, +1 COPY / NEW SQUISHY! / UNLOCKED! in gold lettering on a wood plaque, the
+//   the progress bar and the collect need their designs updated"): the creature's card in the middle (since
+//   2026-12-04 the designer's "Shiny Collector" card, a picture made from tools/cards: RevealCard), its rarity chip and
+//   concept line under it; on the left UPGRADED TO …, +1 COPY / NEW SQUISHY! / UNLOCKED! in gold lettering on a wood plaque, the
 //   copies bar (the lock's wood plate, the creature's head, a gold fill), the coins, the Lucky meter's note; on the
 //   right COLLECT, the app's gold button (OnCollect).
 // - THE UNLOCK (2026-11-17, the user: "after we reach the number of cards we need to receive the character i [want]
@@ -112,6 +112,7 @@ namespace SquishSquad.Screens
         /// <summary>chestHost.start: a chest on screen (`result` null: the server's answer is on its way, Fill brings it).</summary>
         public void Start(string group, string size, IDictionary<string, object> result)
         {
+            ForgetCards();   // (the last chest's card, if a bundle opens another)
             _gk = GROUPS.ContainsKey(group ?? "") ? group : "ocean";
             _start = TI.TryGetValue(size ?? "", out var s0) ? s0 : 0;
             _final = Math.Max(_start, result != null && TI.TryGetValue(Prof.Str(Prof.Get(result, "final")) ?? "", out var f) ? f : _start);
@@ -613,78 +614,48 @@ namespace SquishSquad.Screens
             return ((float)Math.Max(0, Math.Min(1, op)), About(w, h, Affine.ScaleBy(sc, sc) * Affine.Rotate(rot)));
         }
 
-        // ---- the cards v6 card (the Characters screen's: webgame export/cards4, SQ_CARD4.of) -------------------------------
-        sealed class Cards4 { public Dictionary<string, float[][]> L = new Dictionary<string, float[][]>(); public Dictionary<string, string> Ink = new Dictionary<string, string>(); public Dictionary<string, (int rar, float ar)> Names = new Dictionary<string, (int, float)>(); public HashSet<string> Looks = new HashSet<string>(); public string[] Fr; }
-        static Cards4 _c4;
-        static Cards4 C4
-        {
-            get
-            {
-                if (_c4 != null) return _c4;
-                var j = Prof.Map(Json.Parse(Roster.ReadText?.Invoke("Chests/cards4") ?? throw new InvalidOperationException("Resources/Chests/cards4.json is missing: run node tools/unity/export-chest.mjs")));
-                var c = new Cards4 { Fr = Prof.List(j["fr"]).Select(x => (string)x).ToArray() };
-                foreach (var kv in Prof.Map(j["L"])) { var m = Prof.Map(kv.Value); c.L[kv.Key] = new[] { "bg", "art", "nm" }.Select(n => Prof.List(m[n]).Select(v => (float)Prof.D(v)).ToArray()).ToArray(); }
-                foreach (var kv in Prof.Map(j["ink"])) c.Ink[kv.Key] = (string)kv.Value;
-                foreach (var kv in Prof.Map(j["names"])) { var a = Prof.List(kv.Value); c.Names[kv.Key] = ((int)Prof.D(a[0]), (float)(Prof.D(a[1]) / Prof.D(a[2]))); }
-                foreach (var k in Prof.List(j["looks"])) c.Looks.Add((string)k);
-                return _c4 = c;
-            }
-        }
         /// <summary>The creature's still: its look picture (Chests/look), else the Stack cut-out in its square.</summary>
         static void Still(UiSvg s, string key, float x, float y, float w, float h, bool shadow)
         {
             if (key == null) return;
             float d = Math.Min(w, h), sx = x + (w - d) / 2, sy = y + h - d;
-            if (C4.Looks.Contains(key)) { if (shadow) DropImage(s, "Chests/look/" + key, sx, sy, d, d); else s.Image("Chests/look/" + key, sx, sy, d, d); }
+            if (Roster.HasLook(key)) { if (shadow) DropImage(s, "Chests/look/" + key, sx, sy, d, d); else s.Image("Chests/look/" + key, sx, sy, d, d); }
             else ShopView.CreaturePicPublic(s, key, sx, sy, d);
         }
-        // a layer's box ([x0, y0, x1, y1] % of the card) in a card cw x ch at (x, y)
-        static (float x, float y, float w, float h) Box(float[] b, float x, float y, float cw, float ch) => (x + b[0] / 100 * cw, y + b[1] / 100 * ch, (b[2] - b[0]) / 100 * cw, (b[3] - b[1]) / 100 * ch);
-        static float CardH(float cw) => cw * 2528 / 1696;
 
-        /// <summary>The card's layers in cw at (x, y): the group's background (cover, its bottom), the creature (contain,
-        /// its feet at the bottom, `bob` up, its shadow under it on the big card), the shine (`shine`: its transform, null
-        /// none), the frame, the name (its picture for its rarity, else its text in the rarity's ink).</summary>
-        static void CardLayers(UiSvg s, Reward rw, string gk, float x, float y, float cw, double bob, Affine? shine, bool big)
+        // ---- the creature's card (2026-12-04: the designer's "Shiny Collector" cards, tools/cards; the old cards v6 are
+        // gone, the user: "delete the old ones entirely"). Each card is a picture made by tools/unity/export-creature-cards.mjs
+        // from the design's own generator, shown as it is (nothing drawn): the card's 600 x 894 body at (40, 44) of a
+        // 680 x 982 canvas with its aura round it (tools/cards/card-spec.json). Unity adds what moves: the sparkles
+        // twinkling (epic and up) and the light sweeping across it (rare and up). ----------------------------------------
+        /// <summary>Where the card pictures are (Resources/CreatureCards: reveal/&lt;key&gt;, fx/&lt;rarity&gt;).</summary>
+        public const string CardDir = "CreatureCards/";
+        /// <summary>Lets go of the decoded pictures under a Resources path (ScreenHost.ForgetPictures; the Unity host sets
+        /// it): a chest's card is freed when the next chest starts and when the opening ends.</summary>
+        public static Action<string> Forget;
+        /// <summary>Frees the cards' decoded pictures (the reveal's ~2.7 MB, the unlock's small ones, the sparkles).</summary>
+        public static void ForgetCards() { Forget?.Invoke(CardDir); Forget?.Invoke("Characters/card/"); }
+        const float CARD_W = 600, CARD_H = 894, CANVAS_W = 680, CANVAS_H = 982, CARD_X = 40, CARD_Y = 44, CARD_R = 40;
+        static readonly string[] FR = { "common", "rare", "epic", "legendary", "rainbow" };
+        static float CardH(float cw) => cw * CARD_H / CARD_W;
+        // (the pictures are PNG bytes, <name>.png.bytes: ScreenPiece.Picture names them <name>.png, as Resources does)
+        /// <summary>The reveal's picture of a creature's card (null: none).</summary>
+        static string RevealPic(string key) => key == null ? null : CardDir + "reveal/" + key + ".png";
+        /// <summary>The Characters row's picture of its card (Resources/Characters/card, 56 pu wide): the unlock's small
+        /// copies, about the size it was made at.</summary>
+        static string SmallPic(string key) => key == null ? null : "Characters/card/" + key + ".png";
+        /// <summary>A card picture (its canvas) for a card body cw wide whose top-left is at (x, y): the piece, its box
+        /// placed by `m` (the body's own transform: piece-local dp, the body's top-left at 0, 0).</summary>
+        static ScreenPiece CardPic(string id, string pic, float cw, Affine m, float opacity)
         {
-            float ch = CardH(cw);
-            string rk = C4.Fr[Math.Max(0, Math.Min(4, rw.Rar))];
-            var L = C4.L[rk];
-            var (bx, by, bw, bh) = Box(L[0], x, y, cw, ch);
-            var clip = s.NewId("cb");
-            s.Def($"<clipPath id=\"{clip}\"><rect x=\"{F(bx)}\" y=\"{F(by)}\" width=\"{F(bw)}\" height=\"{F(bh)}\"/></clipPath>");
-            float k = Math.Max(bw, bh);
-            s.Open($"clip-path=\"url(#{clip})\"");
-            s.Image("Chests/card/bg-" + (rw.Set ?? gk), bx + (bw - k) / 2, by + bh - k, k, k);
-            s.Close();
-            var (ax, ay, aw, ah) = Box(L[1], x, y, cw, ch);
-            Still(s, rw.Key, ax, ay + (float)bob, aw, ah, big);
-            if (shine != null)
-            {
-                var g = s.NewId("sg");
-                s.Def($"<linearGradient id=\"{g}\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.55\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient>");
-                var m = Affine.Translate(bx, by) * shine.Value;
-                s.Raw($"<g clip-path=\"url(#{clip})\"><g transform=\"matrix({F(m.A)} {F(m.B)} {F(m.C)} {F(m.D)} {F(m.E)} {F(m.F)})\"><rect x=\"0\" y=\"0\" width=\"{F(bw * 0.4f)}\" height=\"{F(bh)}\" fill=\"url(#{g})\"/></g></g>");
-            }
-            s.Image("Chests/card/frame-" + rk, x, y, cw, ch);
-            var (nx, ny, nw, nh) = Box(L[2], x, y, cw, ch);
-            if (rw.Key != null && C4.Names.TryGetValue(rw.Key, out var nm) && nm.rar == rw.Rar)
-            {
-                float iw = Math.Min(nw, nh * nm.ar), ih = iw / nm.ar;
-                s.Image("Chests/card/name/" + rw.Key, nx + (nw - iw) / 2, ny + (nh - ih) / 2, iw, ih);
-            }
-            else
-            {
-                var t = T(Display, 0.09f * cw, C4.Ink[rk], 0, 0.09f * cw);
-                string n = rw.Name != "" ? rw.Name : "Loot!";
-                s.Text(n, nx + (nw - Kit.W(n, t)) / 2, ny + (nh - 0.09f * cw) / 2, t);
-            }
+            float k = cw / CARD_W;
+            return new ScreenPiece { Id = id, Picture = pic, W = CANVAS_W * k, H = CANVAS_H * k, Opacity = opacity, Transform = m * Affine.Translate(-CARD_X * k, -CARD_Y * k) };
         }
 
         // ---- the reveal's layout (sideways: three columns, the card in the middle) ------------------------------------------
         // #reveal.on: a grid (minmax(0, 1fr) auto minmax(0, 1fr)), 12 / 20 dp padding, 22 dp between the columns, its
         // one row as tall as the screen, each column's content in its middle
-        float CW => Math.Min(300, H - 74) * 1696 / 2528;
+        float CW => Math.Min(300, H - 74) * CARD_W / CARD_H;
         float SideW => (W - 40 - 44 - CW) / 2;
 
         sealed class Item { public string Id; public float H, W; public Action<UiSvg, float> Draw; public Func<double, (float op, Affine m)> Anim; }
@@ -876,24 +847,61 @@ namespace SquishSquad.Screens
             return Affine.Translate(sw / 2, h / 2) * Affine.Translate(tx, 0) * skew * Affine.Translate(-sw / 2, -h / 2);
         }
 
-        // the reveal's card: its glow, its layers, popping in (c2Card 0.6 s: scale .2 → 1.08 → 1, turning -14° → 3° → 0),
-        // the creature bobbing (c2Bob 2.4 s), the shine sweeping its window (c2Shine 2.6 s after 0.6 s)
+        // the reveal's card, popping in (c2Card 0.6 s: scale .2 → 1.08 → 1, turning -14° → 3° → 0), as pieces drawn once
+        // and only moved (2026-12-04; the old card was one picture of all its layers, drawn again every frame for its
+        // creature's bob and its shine): the warm glow round it, the card's picture, its sparkles twinkling (epic and up:
+        // their layer 1 → 0.15 → 1 every 2.4 s, card-spec.json animation.sparkles), and after the pop the light sweeping
+        // across it (rare and up: animation.shine, a white band skewed -18°, -200 → 860 card px in the first half of each
+        // 4.4 s, 3.2 s for legendary and rainbow, 35 % / 50 %), cut to the card's rounded body by its quad's clip.
         void RevealCard(List<ScreenPiece> list, Reward rw, float x, float y, float cw, double ms, float fade, Affine shake)
         {
-            float ch = CardH(cw), gx = cw * 0.14f, gy = ch * 0.09f;
+            float ch = CardH(cw), gx = cw * 0.14f, gy = ch * 0.09f, k = cw / CARD_W;
             var cat = new[] { 0, 0.55, 1 };
             double sc = Kf(ms, 600, 0, cat, new[] { 0.2, 1.08, 1 }, Pop), rot = Kf(ms, 600, 0, cat, new[] { -14.0, 3, 0 }, Pop), op = Kf(ms, 600, 0, cat, new[] { 0.0, 1, 1 }, Pop);
-            var s = new UiSvg(cw + 2 * gx, ch + 2 * gy);
-            var gg = s.NewId("cg");
-            s.Def($"<radialGradient id=\"{gg}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(255,226,130,0.7)\"/><stop offset=\"0.6\" stop-color=\"rgba(255,226,130,0.25)\"/><stop offset=\"1\" stop-color=\"rgba(255,226,130,0)\"/></radialGradient>");
-            s.Raw($"<ellipse cx=\"{F(cw / 2 + gx)}\" cy=\"{F(ch / 2 + gy)}\" rx=\"{F(cw / 2 + gx)}\" ry=\"{F(ch / 2 + gy)}\" fill=\"url(#{gg})\"/>");
-            double bob = Kf(ms, 2400, 0, new[] { 0, 0.5, 1 }, new[] { 0.0, -5, 0 }, EaseInOut, true);
-            var L = C4.L[C4.Fr[Math.Max(0, Math.Min(4, rw.Rar))]][0];
-            var shine = ShineAt(ms, 2600, 600, (L[2] - L[0]) / 100 * cw * 0.4f, (L[3] - L[1]) / 100 * ch);
-            CardLayers(s, rw, _gk, gx, gy, cw, bob, shine, true);
-            var m = shake * Affine.Translate(x - gx, y - gy) * About(cw + 2 * gx, ch + 2 * gy, Affine.ScaleBy(sc, sc) * Affine.Rotate(rot));
-            list.Add(new ScreenPiece { Id = "card", Svg = s.Markup, W = s.W, H = s.H, Opacity = (float)Math.Max(0, Math.Min(1, op)) * fade, Margin = 10, Transform = m });
+            float o = (float)Math.Max(0, Math.Min(1, op)) * fade;
+            var body = shake * Affine.Translate(x, y) * About(cw, ch, Affine.ScaleBy(sc, sc) * Affine.Rotate(rot));
+            if (_cardGlow == null || _cardGlowW != cw)
+            {
+                var s = new UiSvg(cw + 2 * gx, ch + 2 * gy);
+                var gg = s.NewId("cg");
+                s.Def($"<radialGradient id=\"{gg}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(255,226,130,0.7)\"/><stop offset=\"0.6\" stop-color=\"rgba(255,226,130,0.25)\"/><stop offset=\"1\" stop-color=\"rgba(255,226,130,0)\"/></radialGradient>");
+                s.Raw($"<ellipse cx=\"{F(cw / 2 + gx)}\" cy=\"{F(ch / 2 + gy)}\" rx=\"{F(cw / 2 + gx)}\" ry=\"{F(ch / 2 + gy)}\" fill=\"url(#{gg})\"/>");
+                _cardGlow = s.Markup; _cardGlowW = cw;
+            }
+            list.Add(Piece("card-glow", _cardGlow, cw + 2 * gx, ch + 2 * gy, 0, 0, o, body * Affine.Translate(-gx, -gy), 0));
+            var pic = RevealPic(rw.Key);
+            if (pic == null) return;
+            list.Add(CardPic("card", pic, cw, body, o));
+            int r = Math.Max(0, Math.Min(4, rw.Rar));
+            if (r >= 2) list.Add(CardPic("card-fx", CardDir + "fx/" + FR[r] + ".png", cw, body, o * (float)(0.575 + 0.425 * Math.Cos(ms / 2400 * 2 * Math.PI))));
+            if (r >= 1 && ms >= 600)
+            {
+                double cycle = r >= 3 ? 3200 : 4400, t = (ms - 600) % cycle / cycle;
+                if (t < 0.5)
+                {
+                    float bw = (r >= 3 ? 120 : 90) * k, lean = (float)Math.Tan(18 * Math.PI / 180) * ch;
+                    if (_shine == null || _shineW != bw || _shineH != ch)
+                    {
+                        // the band (its own picture, drawn once): the gradient across it, skewed with it as the design's rect
+                        var s = new UiSvg(bw + lean, ch);
+                        var g = s.NewId("sw");
+                        s.Def($"<linearGradient id=\"{g}\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.6\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient>");
+                        s.Raw($"<g transform=\"skewX(-18)\"><rect x=\"{F(lean)}\" y=\"0\" width=\"{F(bw)}\" height=\"{F(ch)}\" fill=\"url(#{g})\"/></g>");
+                        _shine = s.Markup; _shineW = bw; _shineH = ch;
+                    }
+                    // its top edge's left at card x -140 + (-200 → 860): the picture's left is `lean` before it
+                    double bx = (-140 - 200 + 1060 * (t / 0.5)) * k - lean;
+                    var at = shake * Affine.Translate(x, y);
+                    list.Add(new ScreenPiece
+                    {
+                        Id = "card-shine", Svg = _shine, W = bw + lean, H = ch, Margin = 0, Opacity = fade * (r == 1 ? 0.35f : 0.5f), Transform = at * Affine.Translate(bx, 0),
+                        Clip = new[] { (float)at.E, (float)at.F, cw, ch, CARD_R * k },   // (x, y, w, h, corners: ScreenPiece.Clip)
+                    });
+                }
+            }
         }
+        string _cardGlow, _shine;
+        float _cardGlowW, _shineW, _shineH;
 
         // the copies bar: the lock plate's wood, the creature's head in a cream disc where the lock has its padlock, a gold
         // fill in a dark groove (growing to the new count 0.9 s after it comes in: 0.8 s cubic-bezier(0.2, 0.9, 0.3, 1.2)),
@@ -999,7 +1007,7 @@ namespace SquishSquad.Screens
             }
             var (hx, hy, hw, hh) = HeroBox();
             mg.Cx = hx + hw / 2; mg.Cy = hy + hh * 0.45;
-            mg.Mw = Math.Round(Clamp(Math.Min(W, H) * 0.155, 40, 64)); mg.Mh = mg.Mw * 2528 / 1696;
+            mg.Mw = Math.Round(Clamp(Math.Min(W, H) * 0.155, 40, 64)); mg.Mh = mg.Mw * CARD_H / CARD_W;
             mg.Rx = Clamp(Math.Min(Math.Min(mg.Cx - mg.Mw / 2 - 8, W - mg.Cx - mg.Mw / 2 - 8), W * 0.36), 60, 250);
             mg.Ry = Clamp(Math.Min(mg.Cy - mg.Mh / 2 - 6, H - mg.Cy - mg.Mh / 2 - 6), 50, 150);
             _mg = mg;
@@ -1251,8 +1259,13 @@ namespace SquishSquad.Screens
                 foreach (var c in M.Cards)
                 {
                     if (c.Op <= 0) continue;
+                    // the copy: its card's picture (the Characters row's, about this size), then what glows on it (drawn
+                    // only while it does: the heat before the BAM, the new copy's ring)
+                    var m = Affine.Translate(c.X, c.Y) * About(mw, mh, Affine.Rotate(c.Rot) * Affine.ScaleBy(c.Sc, c.Sc));
+                    var pic = SmallPic(M.Rw.Key);
+                    if (pic != null) list.Add(CardPic("mc" + c.J, pic, mw, m, (float)c.Op * fade));
+                    if (c.Hot <= 0 && !c.IsNew) continue;
                     var s = new UiSvg(mw, mh);
-                    CardLayers(s, M.Rw, _gk, 0, 0, mw, 0, null, false);
                     if (c.Hot > 0)
                     {
                         float hx = mw * 0.03f, hy = mh * 0.02f, hw = mw * 0.94f, hh = mh * 0.96f;
@@ -1278,8 +1291,7 @@ namespace SquishSquad.Screens
                         s.Def($"<clipPath id=\"{oc}\"><path clip-rule=\"evenodd\" d=\"M{F(ox - 60)} {F(oy - 60)} h{F(ow + 120)} v{F(oh + 120)} h{F(-(ow + 120))} Z M{F(ox + rx)} {F(oy)} H{F(ox + ow - rx)} A{F(rx)} {F(ry)} 0 0 1 {F(ox + ow)} {F(oy + ry)} V{F(oy + oh - ry)} A{F(rx)} {F(ry)} 0 0 1 {F(ox + ow - rx)} {F(oy + oh)} H{F(ox + rx)} A{F(rx)} {F(ry)} 0 0 1 {F(ox)} {F(oy + oh - ry)} V{F(oy + ry)} A{F(rx)} {F(ry)} 0 0 1 {F(ox + rx)} {F(oy)} Z\"/></clipPath>");
                         s.Raw($"<g clip-path=\"url(#{oc})\"><g filter=\"url(#{gf})\"><rect {Rr(7)} fill=\"{Bc(255, 214, 90, 0.85)}\"/></g><rect {Rr(3)} fill=\"{Bc(255, 226, 122, 1)}\"/></g>");
                     }
-                    var m = Affine.Translate(c.X, c.Y) * About(mw, mh, Affine.Rotate(c.Rot) * Affine.ScaleBy(c.Sc, c.Sc));
-                    list.Add(Piece("mc" + c.J, s, 0, 0, (float)c.Op * fade, m, 30));
+                    list.Add(Piece("mch" + c.J, s, 0, 0, (float)c.Op * fade, m, 30));
                 }
                 // the count: gold lettering on a wood plaque, popping as each copy lands (mgPop 0.3 s), its gold ring when full
                 if (M.CountOp > 0 && M.Count > 0)
