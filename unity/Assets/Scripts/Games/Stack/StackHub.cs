@@ -19,6 +19,7 @@ namespace SquishSquad.Games.Stack
         public StackDef(IDictionary<string, object> profile) { _profile = profile; }
         StackRecord Rec => Levels.Record(_profile);
         public override string Id => "stack";
+        public override HowToStep[][] HowTo => StackHowTo.Pages();
         public override string Title => "SQUISH STACK";
         public override string Sub => $"{(int)Levels.DoneOf(Rec)} / {Levels.LEVELS} levels";
         public override string Stars => ((int)Levels.StarsOf(Rec)).ToString();

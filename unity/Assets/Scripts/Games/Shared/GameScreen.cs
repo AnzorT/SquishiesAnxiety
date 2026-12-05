@@ -58,6 +58,9 @@ namespace SquishSquad.Games.Shared
         public virtual Hub NewHub(GameScreen screen) => null;
         /// <summary>The theme a level is played in (Sort), or null.</summary>
         public virtual string Theme => null;
+        /// <summary>HOW TO PLAY as pages of pictures (Ui/Cards/HowToCard; the user, 2026-12-05), or null for the app's
+        /// exported text card (RulesCard).</summary>
+        public virtual HowToStep[][] HowTo => null;
     }
 
     public sealed class GameScreen
@@ -248,7 +251,7 @@ namespace SquishSquad.Games.Shared
         {
             if (on)
             {
-                _rules ??= RulesCard.Build(Def.Id, W, H, () => ShowRules(false));
+                _rules ??= Def.HowTo is { } pages ? HowToCard.Build(W, H, pages, () => ShowRules(false)) : RulesCard.Build(Def.Id, W, H, () => ShowRules(false));
                 if (!Cards.Contains(_rules)) Cards.Add(_rules);
                 _rules.Show();
             }
