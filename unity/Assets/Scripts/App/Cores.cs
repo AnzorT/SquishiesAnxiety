@@ -94,6 +94,9 @@ namespace SquishSquad.App
             return r == 0 ? $"nice {getpriority(0, tid)}" : $"setpriority({nice}) failed ({Marshal.GetLastWin32Error()})";
         }
 
+        /// <summary>The calling thread's nice value now (int.MinValue: not known here).</summary>
+        public static int NiceNow() => Android ? getpriority(0, gettid()) : int.MinValue;
+
         /// <summary>Keeps the calling thread on the cores in `mask`. A line for the log.</summary>
         public static string PinTo(ulong mask)
         {

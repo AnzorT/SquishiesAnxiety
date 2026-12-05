@@ -23,20 +23,32 @@ namespace SquishSquad.Creatures
         static bool Kept(string js) => js.StartsWith("__house.variant(", StringComparison.Ordinal) || js.StartsWith("__house.shell(", StringComparison.Ordinal)
             || js.StartsWith("__house.tex(", StringComparison.Ordinal) || js.StartsWith("__house.render(", StringComparison.Ordinal) || js.StartsWith("__house.vac(", StringComparison.Ordinal);
 
+        static string _dir, _build;
+        /// <summary>(The main thread, once) where the file is: the calls may come from another thread (a room drawn off the
+        /// main thread, House/View/HouseRoomView).</summary>
+        public static void Init() { _dir = Application.persistentDataPath; _build = Application.buildGUID; }
+
+        static readonly object Gate = new object();
         static void Load()
         {
+            lock (Gate) LoadHere();
+        }
+        static void LoadHere()
+        {
             if (_kept != null) return;
-            _kept = new Dictionary<string, string>();
+            var kept = new Dictionary<string, string>();
             try
             {
-                _file = Path.Combine(Application.persistentDataPath, "house-draw-" + Application.buildGUID + ".cache");
-                foreach (var old in Directory.GetFiles(Application.persistentDataPath, "house-draw-*.cache")) if (old != _file) File.Delete(old);
-                if (!File.Exists(_file)) return;
+                if (_dir == null) Init();
+                _file = Path.Combine(_dir, "house-draw-" + _build + ".cache");
+                foreach (var old in Directory.GetFiles(_dir, "house-draw-*.cache")) if (old != _file) File.Delete(old);
+                if (!File.Exists(_file)) { _kept = kept; return; }
                 using var r = new BinaryReader(File.OpenRead(_file));
                 int n = r.ReadInt32();
-                for (int i = 0; i < n; i++) { string k = r.ReadString(), v = r.ReadString(); _kept[k] = v; _chars += k.Length + v.Length; }
+                for (int i = 0; i < n; i++) { string k = r.ReadString(), v = r.ReadString(); kept[k] = v; _chars += k.Length + v.Length; }
             }
-            catch (Exception e) { Debug.LogWarning("[HouseDrawCache] " + e.Message); _kept.Clear(); _chars = 0; }
+            catch (Exception e) { Debug.LogWarning("[HouseDrawCache] " + e.Message); kept.Clear(); _chars = 0; }
+            _kept = kept;
         }
 
         /// <summary>The kept result of `js` (null when it isn't one kept); a geo call is noted (the room the next are in).</summary>

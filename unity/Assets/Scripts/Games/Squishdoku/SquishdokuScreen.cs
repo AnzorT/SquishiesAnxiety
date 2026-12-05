@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Squishdoku
 {
-    public sealed class SquishdokuScreen : MonoBehaviour
+    public sealed class SquishdokuScreen : MonoBehaviour, SquishSquad.Games.Shared.IStagedScreen
     {
         public Action OnExit;
         /// <summary>Remove Ads (Blitz's save is free).</summary>
@@ -72,14 +72,20 @@ namespace SquishSquad.Games.Squishdoku
             art.TryGetValue(SquishdokuGame.BuddyKey, out var buddy);
             _screen = new SdScreen(w, h, cast.ToArray(), buddy, Xml, HeadOf, _tk) { AdsFree = AdsFree, Save = true };
             _screen.OnExit = Leave;
+            _screen.Staged = Stage;
+            _screen.ViewReady = () => _stage == null;
             _screen.OnHeadChanged = on =>
             {
                 SquishdokuGame.HeadStart = on;
                 Sdk()["head"] = on;
                 SdSave.Record(new Dictionary<string, object> { { "sdk.head", on } });   // (signed in: SquishdokuScreen.js toggleHead)
             };
+            Stage();   // (the hub's pictures a few a frame, the menu's stand-in up meanwhile: Staging)
             Sync();
+            // (the level book, 600 boards, is made the first time it's read: ~60 ms of the A15)
+            SquishSquad.Vector.SceneWorkers.Run(() => Levels.SpecOf(1));
         }
+        public bool Staging => !_started || _stage != null;
 
         // the profile's sdk record from what's kept on the phone until Firebase (the level reached, HEAD START)
         static IDictionary<string, object> Sdk()
@@ -144,7 +150,25 @@ namespace SquishSquad.Games.Squishdoku
             Ticker.Default = _tk;
             _tk.Tick(Time.unscaledTimeAsDouble * 1000);
             HandleInput();
-            if (_screen != null) Sync();
+            if (_screen != null) { Sync(); StageStep(); }
+        }
+
+        // ---- a view's pictures over a few frames under its placeholders (2026-11-30: PieceStage; GameScreenHost's)
+        PieceStage _stage;
+        int _stageIdle, _stageFrames;
+        bool _syncLeft;
+        void Stage()
+        {
+            if (!Application.isPlaying || !SquishSquad.App.PerfLab.StagedOpen) return;
+            _stage?.Close();
+            _stage = new PieceStage(transform); _stageIdle = _stageFrames = 0;
+        }
+        void StageStep()
+        {
+            if (_stage == null) return;
+            _stageFrames++;
+            if (_stage.Step() && !_syncLeft) _stageIdle++; else _stageIdle = 0;
+            if (_stageIdle >= 2 || _stageFrames > 120) { _stage.Close(); _stage = null; }
         }
 
         void OnApplicationPause(bool paused)
@@ -160,6 +184,9 @@ namespace SquishSquad.Games.Squishdoku
         {
             _seen.Clear();
             int order = 0;
+            // (a view being staged: its pictures asked for some a frame, each is a markup made and handed to the workers)
+            float until = _stage != null ? Time.realtimeSinceStartup + 0.006f : float.MaxValue;
+            _syncLeft = false;
             foreach (var l in _screen.Layers())
             {
                 if (!_seen.Add(l)) continue;
@@ -170,7 +197,8 @@ namespace SquishSquad.Games.Squishdoku
                     order++;
                     continue;
                 }
-                if (!_pieces.TryGetValue(l, out var e)) e = (UiPiece.Create(transform, l.Name, 0), -1);
+                if (!_pieces.TryGetValue(l, out var e)) { e = (UiPiece.Create(transform, l.Name, 0), -1); e.piece.NeverStaged = l.Name.StartsWith("bones", StringComparison.Ordinal); }
+                if (e.version < 0 && !e.piece.NeverStaged && Time.realtimeSinceStartup > until) { _syncLeft = true; _pieces[l] = e; e.piece.Visible = false; order++; continue; }
                 if (e.version != l.Version)
                 {
                     if (l.Picture != null) e.piece.SetPicture(UiPiece.LoadPicture(l.Picture), l.W, l.H);
@@ -183,6 +211,7 @@ namespace SquishSquad.Games.Squishdoku
                 e.piece.Opacity = l.Opacity;
                 e.piece.Visible = l.Visible && l.Opacity > 0;
                 e.piece.Order = order++;
+                if (l.Clip != null) e.piece.ClipDp(l.Clip[0], l.Clip[1], l.Clip[2], l.Clip[3], l.Clip[4]); else e.piece.ClipRadius = -1;
                 e.piece.Apply();
             }
             _gone.Clear();

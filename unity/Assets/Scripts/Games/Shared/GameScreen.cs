@@ -214,9 +214,10 @@ namespace SquishSquad.Games.Shared
 
         void Built(string view)
         {
-            if (view == "hub") { MountHub(); _hubReveal.SetReady(); }
-            if (view == "map" && !_mapKept) { _mapReveal.SetReady(); MountMap(); _mapKept = true; }
-            if (view == "game") { _gameReveal.SetReady(); OpenLevel?.Invoke(_playLv, Def.Theme); }
+            // (2026-11-30: shown once its pictures are drawn, ViewReady; the bones stay up till then)
+            if (view == "hub") { MountHub(); Staged?.Invoke(view); Wait(_hubReveal); }
+            if (view == "map" && !_mapKept) { MountMap(); _mapKept = true; Staged?.Invoke(view); Wait(_mapReveal); }
+            if (view == "game") { OpenLevel?.Invoke(_playLv, Def.Theme); Wait(_gameReveal); }
         }
 
         void Play(int lv)
@@ -260,11 +261,17 @@ namespace SquishSquad.Games.Shared
         }
 
         // ---- every frame ---------------------------------------------------------------------------------------------
+        /// <summary>(The host) a view is built: its pictures are drawn from here on; whether they are all drawn (null: at once).</summary>
+        public Action<string> Staged;
+        public Func<bool> ViewReady;
+        Reveal _waiting;
+        void Wait(Reveal r) { if (r == null) return; if (ViewReady == null) r.SetReady(); else _waiting = r; }
         public float SlotOpacity { get; private set; }
         public Affine SlotTransform { get; private set; } = Affine.Identity;
 
         public void Update()
         {
+            if (_waiting != null && (ViewReady == null || ViewReady())) { var w = _waiting; _waiting = null; w.SetReady(); }
             Frame.Begin();
             float vop = Sw.Opacity;
             var view = Sw.Transform;
@@ -289,7 +296,7 @@ namespace SquishSquad.Games.Shared
             }
             if (Sw.View == "hub" && _hubReveal != null)
             {
-                if (_hub != null && _hubReveal.Ready) _hub.Draw(Frame, view, vop * _hubReveal.ContentOpacity);
+                if (_hub != null && (_hubReveal.Ready || _waiting == _hubReveal)) _hub.Draw(Frame, view, vop * _hubReveal.ContentOpacity);
                 if (_hubReveal.Bones) DrawBones("hub", view, top, vop * _hubReveal.BonesOpacity);
             }
             SlotOpacity = 0;
@@ -309,10 +316,26 @@ namespace SquishSquad.Games.Shared
         {
             var l = Frame.L("bones " + kind);
             float h = H - top;
-            l.Set(Bones.Key(kind, W), () => Bones.Markup(kind, W, h, W), W, h, 1);
             l.Transform = view * Affine.Translate(0, top);
             l.Opacity = opacity;
+            if (!Bones.Live) { l.Set(Bones.Key(kind, W), () => Bones.Markup(kind, W, h, W), W, h, 1); return; }
+            if (!_boneBoxes.TryGetValue(kind, out var boxes)) _boneBoxes[kind] = boxes = Bones.Layout(kind, W, h);
+            l.Set("boxes|" + kind, () => Bones.Boxes(boxes, W, h), W, h, 1);
+            _shines.Clear();
+            Bones.Shines(boxes, h, W, _shines);
+            for (int i = 0; i < _shines.Count; i++)
+            {
+                var sh = _shines[i];
+                var s = Frame.L("bones shine " + i);
+                s.Set("band|" + sh.H, () => sh.Svg, sh.W, sh.H, 0);
+                s.Transform = l.Transform * Affine.Translate(sh.X, sh.Y);
+                s.Opacity = opacity;
+                var a = l.Transform.Apply(new Vec2(sh.Box.X, sh.Box.Y)); var b = l.Transform.Apply(new Vec2(sh.Box.X + sh.Box.W, sh.Box.Y + sh.Box.H));
+                s.Clip = new[] { (float)a.X, (float)a.Y, (float)(b.X - a.X), (float)(b.Y - a.Y), (float)(sh.Box.R * l.Transform.Scale) };
+            }
         }
+        readonly Dictionary<string, List<Bones.Box>> _boneBoxes = new Dictionary<string, List<Bones.Box>>();
+        readonly List<Bones.Shine> _shines = new List<Bones.Shine>();
 
         void SyncBones()
         {

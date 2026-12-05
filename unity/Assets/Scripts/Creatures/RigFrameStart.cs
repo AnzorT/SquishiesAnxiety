@@ -9,6 +9,6 @@ namespace SquishSquad.Creatures
     [DefaultExecutionOrder(-30000)]
     public sealed class RigFrameStart : MonoBehaviour
     {
-        void Update() { if (SquishSquad.App.PerfLab.Overlap && !SquishSquad.App.PerfLab.LateWait) NativeRig.FrameStart(); }
+        void Update() { NativeRig.FrameMark(); if (SquishSquad.App.PerfLab.Overlap && !SquishSquad.App.PerfLab.LateWait) NativeRig.FrameStart(); }
     }
 }

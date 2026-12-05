@@ -1,0 +1,13 @@
+# the Beach, from the map
+start houseall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 12
+tap 165 100
+wait 5
+step beach open=4
+tap 1960 145
+wait 12
+shot beach

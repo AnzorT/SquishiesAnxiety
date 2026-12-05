@@ -64,6 +64,8 @@ namespace SquishSquad.Screens
         bool _building;
         /// <summary>The profile changed (the feed): the screen shows it (default: nothing).</summary>
         protected virtual void ProfileChanged(IDictionary<string, object> profile) { }
+        /// <summary>Touches reach the screen (not while it's made behind what was up).</summary>
+        protected virtual bool TakesTouches => true;
         /// <summary>Android's back (default: out).</summary>
         protected virtual void Back() => Exit();
         /// <summary>Each frame before the pieces are taken (text entry, the caret...).</summary>
@@ -150,7 +152,7 @@ namespace SquishSquad.Screens
             lock (this) { p = _pendingProfile; _pendingProfile = null; }
             if (p != null) ProfileChanged(p);
             var ptr = ScreenHost.Read();
-            if (_cover != null || _leaving) ptr = default;   // (no touches reach the screen under its loading screen)
+            if (_cover != null || _leaving || !TakesTouches) ptr = default;   // (no touches reach the screen under its loading screen)
             if (ptr.Down) View.Down(ptr.Dp.x, ptr.Dp.y);
             else if (ptr.Held && _wasDown) View.Move(ptr.Dp.x, ptr.Dp.y);
             if (ptr.Up && _wasDown) View.Up(ptr.Dp.x, ptr.Dp.y);

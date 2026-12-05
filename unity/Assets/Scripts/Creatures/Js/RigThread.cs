@@ -78,6 +78,23 @@ namespace SquishSquad.Creatures.Js
         }
         static volatile bool _long;
 
+        /// <summary>A long call made from another thread than Unity's (2026-11-30: a house room's drawings, made off the main
+        /// thread) and waited for there: as PostLong, so Unity's frames go on meanwhile.</summary>
+        public static T RunLong<T>(Func<T> f)
+        {
+            if (_onRig) return f();
+            T r = default; Exception err = null;
+            using (var done = new ManualResetEventSlim(false))
+            {
+                PostLong(() => { try { r = f(); } catch (Exception e) { err = e; } finally { done.Set(); } });
+                done.Wait();
+            }
+            if (err != null) ExceptionDispatchInfo.Capture(err).Throw();
+            return r;
+        }
+        /// <summary>(Set on a thread that isn't Unity's, for its life) its calls into the realm go as RunLong's.</summary>
+        [ThreadStatic] public static bool Aside;
+
         /// <summary>A long call (PostLong) is still running.</summary>
         public static bool Busy => _long && Done.CurrentCount == 0;
         /// <summary>How many long calls were posted (which one runs: NativeRig's step or a game's).</summary>
@@ -90,8 +107,47 @@ namespace SquishSquad.Creatures.Js
             lock (Gate) Finish();
         }
 
+        /// <summary>Waits for a posted call for at most `ms`; true: it's done (and its wait over, as Wait's).</summary>
+        public static bool WaitFor(double ms)
+        {
+            if (_onRig) return true;
+            lock (Gate)
+            {
+                if (!_pending) return true;
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                bool done = Done.CurrentCount > 0;
+                // (a few ms: looked at again and again, the thread giving its core up between; a timed wait's is 1 ms at best)
+                while (!done && (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency < ms)
+                {
+                    done = Done.Wait(1);
+                    if (done) { Done.Release(); break; }
+                }
+                if (!done) { WaitedTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0; return false; }
+                Finish();
+                return true;
+            }
+        }
+
         /// <summary>Whether a posted call may still be running.</summary>
         public static bool Pending => _pending;
+        /// <summary>Whether a posted call is running now.</summary>
+        public static bool Running => _pending && Done.CurrentCount == 0;
+
+        /// <summary>A small read of the realm made on the caller's own thread (2026-11-30: a yard game's frame made ten, each
+        /// a hand-off to the rig's thread and back): the posted call is waited for, and the rig's thread has nothing to run
+        /// meanwhile, so the realm is still on one thread at a time. Not for the compiled scripts' big functions (the
+        /// stack: the top of this file).</summary>
+        public static T Here<T>(Func<T> f)
+        {
+            if (_onRig) return f();
+            lock (Gate)
+            {
+                Finish();
+                _onRig = true;
+                try { return f(); }
+                finally { _onRig = false; JsStrBuf.ReleaseLocals(); }
+            }
+        }
 
         // (under Gate)
         static void Begin(Action a)
@@ -122,6 +178,7 @@ namespace SquishSquad.Creatures.Js
         public static T Run<T>(Func<T> f)
         {
             if (_onRig) return f();
+            if (Aside) return RunLong(f);
             T r = default;
             Run(() => { r = f(); });
             return r;

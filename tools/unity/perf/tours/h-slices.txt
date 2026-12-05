@@ -1,0 +1,14 @@
+# MY HOUSE's big pictures drawn (baked=0), each render timed on the GPU (vlog)
+start houseall=1 baked=0 vlog=20
+wait 18
+tap 2197 82
+wait 6
+step house open=7
+tap 216 82
+wait 14
+step map open=3
+tap 165 100
+wait 6
+step dance open=4
+tap 1080 174
+wait 9

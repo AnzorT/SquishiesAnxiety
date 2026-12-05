@@ -31,8 +31,12 @@ namespace SquishSquad.House.View
 
         public HouseShopView(Transform parent, HouseCreatures sim, float screenK, string shopJson)
         {
-            _parent = parent; _sim = sim; _k = screenK; _E = (JObj)HouseJson.Parse(shopJson);
+            var go = new GameObject("house catalog"); go.transform.SetParent(parent, false);
+            _parent = go.transform; _sim = sim; _k = screenK; _E = (JObj)HouseJson.Parse(shopJson);
         }
+
+        /// <summary>Its fixed pictures' texts (HouseRoomView.Res names).</summary>
+        public IEnumerable<string> Texts() { var P = _E.Obj("pieces"); foreach (var id in P.Keys) yield return "shop/" + id; }
 
         Affine Frame => Affine.ScaleBy(_k / UiPiece.PxPerDp, _k / UiPiece.PxPerDp);
         double[] R(string id) { var a = _E.Obj("pieces").Arr(id); return a == null ? null : new[] { (double)a[0], (double)a[1], (double)a[2], (double)a[3] }; }
@@ -49,6 +53,18 @@ namespace SquishSquad.House.View
         {
             if (!_p.TryGetValue(id, out var p)) { p = UiPiece.Create(_parent, "shop " + id, order); p.Visible = false; _p[id] = p; }
             bool stale = !_drawn.TryGetValue(id, out var k0) || k0 != key;
+            // (2026-11-30) staged: the picture waits its turn (PieceStage), a card shows once it's drawn; one waiting already for
+            // this key is let be
+            if (_stage != null && p.Waiting && _waitKey.TryGetValue(id, out var wk) && wk == key)
+            {
+                if (card != null && (!_cardOf.TryGetValue(id, out var of) || of != card || !p.Visible)) return null;
+                stale = false;
+            }
+            else if (_stage != null && !p.Waiting && _waitKey.Remove(id, out wk) && wk == key)
+            {
+                _drawn[id] = key; stale = false;
+                if (card != null) { if (!_cardOf.TryGetValue(id, out var of) || of != card || !p.Visible) _inAt[id] = _now; _cardOf[id] = card; }
+            }
             if (card != null && stale && _cardDrawn)
             {
                 // a card waits for a frame of its own: the same card in another state (BUY -> OWNED, held) keeps its last
@@ -61,6 +77,16 @@ namespace SquishSquad.House.View
                 long pd = SquishSquad.App.PerfLog.Mark();
                 var s = draw();
                 SquishSquad.App.PerfLog.Add("shop: piece markup", pd);
+                if (_stage != null)
+                {
+                    p.SetSvg(s.Markup, s.W, s.H, 18);
+                    _waitKey[id] = key;
+                    if (card != null) _cardDrawn = true;
+                    if (card != null && (!_cardOf.TryGetValue(id, out var of) || of != card || !p.Visible)) return null;
+                    if (card == null && !_drawn.ContainsKey(id)) { p.Visible = false; p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); p.Order = order; _used.Add(id); return p; }
+                    p.Visible = true; p.Order = order; p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); _used.Add(id);
+                    return p;
+                }
                 p.SetSvg(s.Markup, s.W, s.H, 18); _drawn[id] = key;
                 if (card != null) { _cardDrawn = true; if (!_cardOf.TryGetValue(id, out var was) || was != card || !p.Visible) _inAt[id] = _now; _cardOf[id] = card; }
             }
@@ -71,12 +97,69 @@ namespace SquishSquad.House.View
             return p;
         }
 
+        // ---- (2026-11-30) the Catalog's pictures over a few frames: the book comes up once its own are drawn (it was one frame of
+        // ~170 ms of the A15), and a card's furniture is drawn and made ready on another thread (20-180 ms each), its card's
+        // picture after it
+        PieceStage _stage; bool _up;
+        readonly Dictionary<string, string> _waitKey = new Dictionary<string, string>();
+        static bool Ahead => Application.isPlaying && SquishSquad.App.PerfLab.StagedOpen;
+        sealed class Ready { public volatile bool Done; public string Svg, ViewBox; }
+        readonly Dictionary<string, Ready> _pics = new Dictionary<string, Ready>(); string _picsRoom;
+        // a row's drawing ready to go into a card (asked for here when it isn't)
+        bool PicReady(string rowId)
+        {
+            if (!Ahead) return true;
+            if (_picsRoom != _sim.S.Cur) { _picsRoom = _sim.S.Cur; _pics.Clear(); }   // (drawn at the room's scale)
+            if (_pics.TryGetValue(rowId, out var r)) return r.Done;
+            if (_pics.Count > 60) { var old = new List<string>(); foreach (var kv in _pics) if (kv.Value.Done) old.Add(kv.Key); foreach (var k in old) _pics.Remove(k); }
+            _pics[rowId] = r = new Ready();
+            var S = _sim.S; var v = S.D.Variants.Obj(rowId + "|||-30"); string cur = S.Cur;
+            var name = v?.Str("whole"); string text = string.IsNullOrEmpty(name) ? null : Pic?.Invoke(name);
+            HouseRoomView.Work(() =>
+            {
+                try
+                {
+                    if (v == null)
+                    {
+                        v = HouseDraw.Variant(rowId, null, "", null, cur);
+                        var n = v?.Str("whole");
+                        if (!string.IsNullOrEmpty(n)) HouseDraw.Pics.TryGetValue(n, out text);
+                    }
+                    if (text != null) r.Svg = Inlined(text, out r.ViewBox);
+                }
+                catch (Exception) { }
+                r.Done = true;
+            });
+            return false;
+        }
+        // a drawing as a part of another picture: its ids its own, its <svg>'s inside
+        static string Inlined(string svg, out string viewBox)
+        {
+            viewBox = "";
+            svg = new RoomCompose().InlineImages(svg, 0);
+            var pre = "s" + System.Threading.Interlocked.Increment(ref _picN) + "_";
+            svg = Regex.Replace(svg, "\\bid=\"([^\"]+)\"", m => "id=\"" + pre + m.Groups[1].Value + "\"").Replace("url(#", "url(#" + pre).Replace("href=\"#", "href=\"#" + pre);
+            var m0 = Regex.Match(svg, "<svg\\b[^>]*>"); if (!m0.Success) return null;
+            viewBox = Regex.Match(m0.Value, "viewBox=\"([^\"]+)\"").Groups[1].Value;
+            return svg.Substring(m0.Index + m0.Length);
+        }
+
         // ---- opening at once (2026-11-27: the Catalog's first frame drew the book and all 12 cards, each card its
         // furniture's whole drawing (50-150 ms of the A15's CPU each), and the house froze for 2 s before it showed).
         // Now the book, header, tabs and paging come the frame it opens, then one card a frame, each fading in.
         bool _cardDrawn, _wasOn; double _now;
         readonly Dictionary<string, string> _cardOf = new Dictionary<string, string>();
         readonly Dictionary<string, double> _inAt = new Dictionary<string, double>();
+
+        // closed with pictures still to draw: those pieces are made again the next time
+        void LetGo()
+        {
+            List<string> gone = null;
+            foreach (var kv in _p) if (kv.Value != null && kv.Value.Waiting) (gone ??= new List<string>()).Add(kv.Key);
+            _stage.Drop();
+            if (gone == null) return;
+            foreach (var id in gone) { UnityEngine.Object.Destroy(_p[id].gameObject); _p.Remove(id); _drawn.Remove(id); _drawn.Remove(id + "+"); }
+        }
 
         // a dim over the whole frame: one colour on a 1 x 1 texture (as an SVG it went through a whole-screen 4x MSAA
         // target: ~70 ms of the A15's GPU as the Catalog opened)
@@ -119,17 +202,19 @@ namespace SquishSquad.House.View
         }
         string PicInBoxHere(string rowId, double x, double y, double w, double h, string par)
         {
-            long pv = SquishSquad.App.PerfLog.Mark();
-            var S = _sim.S; var v = S.D.Variants.Obj(rowId + "|||-30") ?? HouseDraw.Variant(rowId, null, "", null, S.Cur);
-            SquishSquad.App.PerfLog.Add("shop: card variant", pv);
-            var name = v?.Str("whole"); var svg = string.IsNullOrEmpty(name) ? null : Pic?.Invoke(name);
-            if (svg == null) return "";
-            svg = new RoomCompose().InlineImages(svg, 0);
-            var pre = "s" + (_picN++) + "_";
-            svg = Regex.Replace(svg, "\\bid=\"([^\"]+)\"", m => "id=\"" + pre + m.Groups[1].Value + "\"").Replace("url(#", "url(#" + pre).Replace("href=\"#", "href=\"#" + pre);
-            var m0 = Regex.Match(svg, "<svg\\b[^>]*>"); if (!m0.Success) return "";
-            var vb = Regex.Match(m0.Value, "viewBox=\"([^\"]+)\"").Groups[1].Value;
-            return $"<svg x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(w)}\" height=\"{N(h)}\" viewBox=\"{vb}\" preserveAspectRatio=\"{par}\">" + svg.Substring(m0.Index + m0.Length);
+            string inner, vb;
+            if (_pics.TryGetValue(rowId, out var r) && r.Done) { inner = r.Svg; vb = r.ViewBox; if (inner == null) return ""; }
+            else
+            {
+                long pv = SquishSquad.App.PerfLog.Mark();
+                var S = _sim.S; var v = S.D.Variants.Obj(rowId + "|||-30") ?? HouseDraw.Variant(rowId, null, "", null, S.Cur);
+                SquishSquad.App.PerfLog.Add("shop: card variant", pv);
+                var name = v?.Str("whole"); var svg = string.IsNullOrEmpty(name) ? null : Pic?.Invoke(name);
+                if (svg == null) return "";
+                inner = Inlined(svg, out vb);
+                if (inner == null) return "";
+            }
+            return $"<svg x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(w)}\" height=\"{N(h)}\" viewBox=\"{vb}\" preserveAspectRatio=\"{par}\">" + inner;
         }
 
         // ---- per frame ----
@@ -176,7 +261,14 @@ namespace SquishSquad.House.View
         public void Update(double now)
         {
             _used.Clear(); _hits.Clear();
-            if (!_sim.Shop) { foreach (var p in _p.Values) p.Visible = false; _wasOn = false; _rcOk = false; return; }
+            if (!_sim.Shop)
+            {
+                foreach (var p in _p.Values) p.Visible = false;
+                _wasOn = false; _rcOk = false; _up = false;
+                if (_stage != null) { LetGo(); _stage = null; _waitKey.Clear(); }
+                return;
+            }
+            if (_stage == null && Ahead) _stage = new PieceStage(_parent);
             // (the frame the Catalog opens draws no card: the book shows at once; the cards follow, one a frame)
             _now = now; _cardDrawn = !_wasOn; _wasOn = true;
             // (2026-11-29) the cards' model (the room's rows found, sorted, each card's texts) made again only after a change
@@ -197,7 +289,7 @@ namespace SquishSquad.House.View
             // the cards: two 3 x 2 grids, 368 x 282, gap 7
             for (int i = 0; i < 12; i++)
             {
-                if (i >= v.cards.Count) continue;
+                if (i >= v.cards.Count || (_stage != null && !_up)) continue;
                 double gx = 16 + (i < 6 ? 19 : 413), gy = 29 + 38, cw = (368 - 14) / 3.0, ch = (282 - 7) / 2.0;
                 int j = i % 6; double x = gx + (j % 3) * (cw + 7), y = gy + (j / 3) * (ch + 7);
                 Card(i, v.cards[i], x, y, cw, ch);
@@ -212,6 +304,13 @@ namespace SquishSquad.House.View
             }
             Detail();
             foreach (var kv in _p) if (!_used.Contains(kv.Key)) kv.Value.Visible = false;
+            if (_stage == null) { _up = true; return; }
+            bool drawn = _stage.Step();
+            if (_up) return;
+            // (coming up: the book, its header, tabs and paging first, all at once)
+            if (drawn) { _up = true; return; }
+            foreach (var p in _p.Values) p.Visible = false;
+            _hits.Clear();
         }
 
         // the header's right group (right 38, top 1, height 28, gap 6): House level, the coins, close
@@ -242,7 +341,14 @@ namespace SquishSquad.House.View
             // held: the picture shrinks the whole card, the button is redrawn shrunk about its centre
             bool btnHeld = Held("card-btn|act:" + c.Id);
             string key = c.Id + c.BTxt + c.Cnt + c.HasCnt + c.Look + c.NoPrice + (btnHeld ? "|held" : "");
-            Drawn("card" + i, key, () =>
+            // (its furniture's drawing first: till then the card there was, if it's the same one)
+            string cid = "card" + i;
+            if (!PicReady(c.Id) && !(_drawn.TryGetValue(cid, out var dk) && dk == key))
+            {
+                if (_cardOf.TryGetValue(cid, out var ck) && ck == c.Id && _p.TryGetValue(cid, out var cp) && cp.Visible) _used.Add(cid);
+                return;
+            }
+            Drawn(cid, key, () =>
             {
                 var s = new UiSvg((float)w, (float)h);
                 s.Box(0, 0, (float)w, (float)h, new BoxStyle { Gradient = new[] { "#fbefd2", "#f4e2bc" }, Radius = 9, BorderWidth = 2, BorderColor = "#d4b685", Shadows = new[] { new Shadow("rgba(107,68,38,0.18)", 0, 2, 0) } });

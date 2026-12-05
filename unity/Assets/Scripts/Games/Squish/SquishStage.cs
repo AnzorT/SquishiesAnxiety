@@ -173,6 +173,30 @@ namespace SquishSquad.Games.Squish
             Object.Destroy(m);
         }
 
+        // (2026-11-30) the same without waiting for the GPU (~115 ms of the A15's opening): asked, answered a frame or three later
+        static bool _probing;
+        /// <summary>Whether the probe has its answer; asks for it the first time.</summary>
+        public static bool Probed()
+        {
+            if (_cull.HasValue) return true;
+            if (_probing) return false;
+            var sh = Resources.Load<Shader>("SquishShaders/SquishCard");
+            if (sh == null) return true;
+            if (!SystemInfo.supportsAsyncGPUReadback) { Probe(); return true; }
+            _probing = true;
+            var m = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+            var rt = DrawProbe(m);
+            Object.Destroy(m);
+            AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, r =>
+            {
+                _probing = false;
+                if (!r.hasError) _cull = (float)(r.GetData<Color32>()[5].a > 127 ? CullMode.Back : CullMode.Front);
+                RenderTexture.ReleaseTemporary(rt);
+                if (r.hasError) Probe();
+            });
+            return false;
+        }
+
         void Calibrate()
         {
             _calibrated = true;
@@ -180,7 +204,9 @@ namespace SquishSquad.Games.Squish
             _card.SetFloat("_SqCull", _cull.Value);
         }
 
-        static float RunProbe(Material card)
+        // the probe's picture: a triangle seen from its front, drawn with its back faces culled (a temporary target: the
+        // caller's to release)
+        static RenderTexture DrawProbe(Material card)
         {
             var rt = RenderTexture.GetTemporary(4, 4, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
             var tri = new Mesh { hideFlags = HideFlags.HideAndDontSave };
@@ -204,6 +230,13 @@ namespace SquishSquad.Games.Squish
             cb.ClearRenderTarget(true, true, Color.clear);
             cb.DrawMesh(tri, Matrix4x4.identity, probe, 0, 0, p);
             Graphics.ExecuteCommandBuffer(cb);
+            Object.Destroy(probe); Object.Destroy(tri);
+            cb.Release();
+            return rt;
+        }
+        static float RunProbe(Material card)
+        {
+            var rt = DrawProbe(card);
             var prev = RenderTexture.active;
             RenderTexture.active = rt;
             var read = new Texture2D(4, 4, TextureFormat.RGBA32, false);
@@ -211,8 +244,7 @@ namespace SquishSquad.Games.Squish
             read.Apply();
             RenderTexture.active = prev;
             bool kept = read.GetPixel(1, 1).a > 0.5f;
-            Object.Destroy(read); Object.Destroy(probe); Object.Destroy(tri);
-            cb.Release();
+            Object.Destroy(read);
             RenderTexture.ReleaseTemporary(rt);
             return (float)(kept ? CullMode.Back : CullMode.Front);
         }

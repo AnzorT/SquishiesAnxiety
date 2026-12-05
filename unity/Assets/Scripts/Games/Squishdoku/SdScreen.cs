@@ -127,11 +127,12 @@ namespace SquishSquad.Games.Squishdoku
             // back to the kept map: it's up at once
             if (next == "map" && _mapKept && _map != null)
             {
-                _ready = true; _built = "map"; _bonesUp = false; _reveal.SetValue(1);
+                _ready = true; _waiting = false; _built = "map"; _bonesUp = false; _reveal.SetValue(1);
                 RefreshMap(Levels.Record(SdLevel.Profile));
                 return;
             }
             _ready = false;
+            _waiting = false;
             _built = null;
             _bonesUp = true;
             _bonesKind = next == "map" ? "map" : next == "hub" ? "hub" : "game";
@@ -153,9 +154,22 @@ namespace SquishSquad.Games.Squishdoku
                     NodePops();
                     break;
                 case "play":
+                    if (ViewReady != null)
+                    {
+                        _making = new SdLevel(W, H, _playLv, _head, _cast, _buddy, _xml, _tk, later: true);
+                        int gen = _goGen;
+                        _tk.RequestAnimationFrame(() =>
+                        {
+                            if (gen != _goGen || _making == null) return;
+                            _level = _making; _making = null;
+                            _level.Begin();
+                            LevelMade();
+                            Made();
+                        });
+                        return;
+                    }
                     _level = new SdLevel(W, H, _playLv, _head, _cast, _buddy, _xml, _tk);
-                    _level.OnExit = unlocked => AsInput(() => LeaveLevel(unlocked));
-                    Effect(() => _underTimer = _tk.SetTimeout(() => _roomUnder = false, 900));
+                    LevelMade();
                     break;
                 case "blitz":
                     _blitz = new SdBlitz(W, H, _cast, _buddy, _xml, _tk) { AdsFree = AdsFree, AdReady = AdReady, ShowAd = ShowAd, Save = Save };
@@ -163,9 +177,32 @@ namespace SquishSquad.Games.Squishdoku
                     _blitz.OnExit = () => AsInput(() => { Snd.Play("sd_boardOut"); Go("hub"); });
                     break;
             }
+            Made();
+        }
+        SdLevel _making;
+        void LevelMade()
+        {
+            _level.OnExit = unlocked => AsInput(() => LeaveLevel(unlocked));
+            Effect(() => _underTimer = _tk.SetTimeout(() => _roomUnder = false, 900));
+        }
+        void Made()
+        {
             _built = View;
             _ready = true;
-            // the content fades in over its placeholders
+            // the content fades in over its placeholders (2026-11-30: once its pictures are drawn, a few a frame: ViewReady)
+            Staged?.Invoke();
+            _waiting = true;
+            RevealWhenReady();
+        }
+        /// <summary>(The screen's host) a view is built: its pictures are drawn from here on; whether they are all drawn (null:
+        /// at once).</summary>
+        public Action Staged;
+        public Func<bool> ViewReady;
+        bool _waiting;
+        void RevealWhenReady()
+        {
+            if (!_waiting || (ViewReady != null && !ViewReady())) return;
+            _waiting = false;
             Animated.Timing(_reveal, Fx.Timing(1, 160, Easing.Out(Easing.Quad))).Start(r => { if (r.Finished) { _bonesUp = false; BonesUnmount(); } });
         }
 
@@ -290,13 +327,20 @@ namespace SquishSquad.Games.Squishdoku
             return o;
         }
 
-        string BonesSvg(string kind, float top)
+        (string key, List<SquishSquad.Games.Shared.Bones.Box> boxes, string svg) _bonesBoxes;
+        readonly List<SquishSquad.Games.Shared.Bones.Shine> _shines = new List<SquishSquad.Games.Shared.Bones.Shine>();
+        readonly List<SdLayer> _shineL = new List<SdLayer>();
+        // the band's x in a bone now
+        double SweepX()
         {
-            double p = _sweep.GetValue(), at = 0;
+            double p = _sweep.GetValue();
             // (the sweep's keyframes: 0 → 0.7 eased across, then resting)
             double k = Math.Min(1, p / 0.7), e = k < 0.5 ? 2 * k * k : 1 - Math.Pow(-2 * k + 2, 2) / 2;
-            at = -90 + (W + 90) * e;
-            at = Math.Round(at * 4) / 4;
+            return Math.Round((-90 + (W + 90) * e) * 4) / 4;
+        }
+        string BonesSvg(string kind, float top)
+        {
+            double at = SweepX();
             var s = new UiSvg(W, H);
             foreach (var b in Bones(kind, top, H))
             {
@@ -415,6 +459,7 @@ namespace SquishSquad.Games.Squishdoku
                 }
             }
             // the view, sliding in
+            RevealWhenReady();
             float content = _bonesUp ? (float)_reveal.GetValue() : 1;
             int viewAt = -1;
             if (_ready)
@@ -429,10 +474,34 @@ namespace SquishSquad.Games.Squishdoku
             _wood.Visible = !(viewAt >= 0 && viewAt < o.Count && Covers(o[viewAt]));
             if (_bonesUp)
             {
-                _bonesL.Set(BonesSvg(_bonesKind, full ? 0 : SdHub.Top), W, H, 0);
+                float bonesTop = full ? 0 : SdHub.Top, bonesOp = viewOp * (1 - (_ready ? (float)_reveal.GetValue() : 0));
+                bool live = SquishSquad.Games.Shared.Bones.Live;
+                if (live && _bonesBoxes.key != _bonesKind + bonesTop)
+                {
+                    var boxes = new List<SquishSquad.Games.Shared.Bones.Box>();
+                    foreach (var b in Bones(_bonesKind, bonesTop, H)) boxes.Add(new SquishSquad.Games.Shared.Bones.Box(b.x, b.y, b.w, b.h, b.r));
+                    _bonesBoxes = (_bonesKind + bonesTop, boxes, SquishSquad.Games.Shared.Bones.Boxes(boxes, W, H));
+                }
+                _bonesL.Set(live ? _bonesBoxes.svg : BonesSvg(_bonesKind, bonesTop), W, H, 0);
                 _bonesL.Transform = view;
-                _bonesL.Opacity = viewOp * (1 - (_ready ? (float)_reveal.GetValue() : 0));
+                _bonesL.Opacity = bonesOp;
                 o.Add(_bonesL);
+                if (live)
+                {
+                    _shines.Clear();
+                    SquishSquad.Games.Shared.Bones.Shines(_bonesBoxes.boxes, H, W, _shines, SweepX());
+                    for (int i = 0; i < _shines.Count; i++)
+                    {
+                        if (i == _shineL.Count) _shineL.Add(new SdLayer("bones shine " + i));
+                        var sh = _shines[i]; var shl = _shineL[i];
+                        shl.Set(sh.Svg, sh.W, sh.H, 0);
+                        shl.Transform = view * Affine.Translate(sh.X, sh.Y);
+                        shl.Opacity = bonesOp;
+                        var a = view.Apply(new Vec2(sh.Box.X, sh.Box.Y)); var b = view.Apply(new Vec2(sh.Box.X + sh.Box.W, sh.Box.Y + sh.Box.H));
+                        shl.Clip = new[] { (float)a.X, (float)a.Y, (float)(b.X - a.X), (float)(b.Y - a.Y), (float)(sh.Box.R * view.Scale) };
+                        o.Add(shl);
+                    }
+                }
             }
             if (_rules != null)
             {
