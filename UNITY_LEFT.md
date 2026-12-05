@@ -3,6 +3,37 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Loading screens: the last card turns last, the vault's coin walks with the loading (2026-12-05, branch `loaders-flip-and-walk`)
+
+The user (2026-12-05), on the PC build:
+- **Characters ("Gathering your squad")**: "the last card (the card that stays in the middle) flips before the other
+  cards finish to go left right and flip". The middle card turned over at 860 ms, before the two on its right. Now
+  it's the deck's last card: dealt after the four outer ones, at once and whole, since it's the deck's top card in the same
+  box. It turns over once the last outer card has finished turning (1510 to 1960 ms after the deal starts). The cards
+  then rest 190 ms face up, as before, and fly off at 2150 ms (was 1900). `CharactersModel.Deal`.
+- **The treasure vault ("To the treasure vault")**: the coin's progress should follow the screen's loading, play the
+  regular animation when the loading is fast, and not "jump really fast to the end" for its last half. It used to
+  creep toward 90 % over 5.2 s, ease out, so by the 1.6 s the smash was ready at the earliest it was ~60 % of the
+  way, then ran the last 40 % in 260 ms. Now it walks Home to the X in 1860 ms when the smash is ready in time. It
+  speeds up over the first 15 %, keeps an even pace, and slows over the last 15 %. Meanwhile it may only go as far as
+  the loading allows: half the way with nothing in, ~80 % with the smash drawn but no server answer yet, creeping a
+  little while it waits. It slows smoothly into that point and walks on at its own pace once ready. "Ready" is now
+  the smash drawn under the vault AND the server's answer in (`ChestOpening.Loaded`; it was the smash's `OnShown`,
+  two frames after it was made). An answer later than 10 s isn't waited for (the smash holds the first tap, as
+  before). The coin moves on the frames, at most a 34 ms step a frame, so a slow frame doesn't jump it. The map is
+  drawn again only when a trail dot appears, not every frame of the walk. `shop-test vaultwalk` checks it.
+- **The Shop's loading screen**: "the same thing", the chests' pictures "not highly detailed", and the chests 7 %
+  bigger. A chest now pops no sooner than 110 ms after the one before (the regular pace; it was 60 ms), so a fast
+  Shop plays the regular animation and the last ones never rush in. Chests are `Bigger` = 1.07x. Their 12
+  pictures (`Shop/img/gc/{pet,fruit,snack}-*-grow`) get the `chest-art-quality` branch's import settings: their own
+  size, trilinear, RGBA32 on PC, ASTC 4x4 on Android. Those `.meta` files are byte for byte the ones on that branch,
+  so the two merge cleanly. Its `ProjectSetup` rule covers the rest of `Resources/Shop/`.
+- Checked off Unity: `pages-test deal` (the deal frame by frame), `shop-test vaultwalk` (ready fast: at the X at 1888
+  ms, done at 2560; answer at 3.2 s: waits at ~75 %, at the X at 3824; a 300 ms frame: a 34 ms step; never ready:
+  ~81 % at 8 s), `loading-test screens` (the bigger chests fit their shelves), `loading-test alloc` (0 bytes a frame).
+- [ ] **Measure on the A15** (`OPTIMIZATION.md`): the A15 wasn't connected on 2026-12-05. Shop opening, a chest
+  opening (the vault), Characters' opening; expected no change (the vault does less a frame now).
+
 ## The Game Park's cards: only the poster, the whole card is the button (2026-12-04, branch `park-card-posters`)
 
 The user (2026-12-04): no level and no white text on the park's cards; PLAY at the bottom right looked out of place, so
@@ -283,8 +314,8 @@ to it.
 Opening the Shop (any way: SHOP, the coin / gem pills, Characters' "Find it in chests") now shows the storefront
 (`Ui/Screens/LoadingScreens.cs` ShopLoading) while the Shop's pictures are drawn behind it, about 8 ms of drawing a
 frame (`ScreenViewHost.MakeCover`, `ScreenHost.ShowSome`). Progress = the Shop's pieces drawn / all of them; chest k
-of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it holds 250 ms and fades away over
-600 ms, eased.
+of 18 pops in at k/18 (at least 110 ms after the one before, the first at 250 ms at the earliest: the regular pace
+since 2026-12-05, it was 60 ms); once all are in it holds 250 ms and fades away over 600 ms, eased.
 - **Leaving the Shop** (back orb, Android's back): the storefront fades in over the Shop (250 ms) with every chest on
   its shelf, the Shop closes under it, the chests shrink away one by one (the last in, the first out), the OPEN sign flips
   to CLOSED, and it fades onto the menu (`ShopLoading(leaving: true)`, `ScreenViewHost.MakeExitCover`, played on by
