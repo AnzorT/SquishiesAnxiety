@@ -24,6 +24,11 @@ namespace SquishSquad.Ui.Screens
         public float Margin = 6;    // dp drawn round the box (shadows, outlines that reach out)
         public Affine Transform = Affine.Identity;   // piece dp -> screen dp
         public float Opacity = 1;
+        /// <summary>The piece cut to this rounded rectangle on the screen (dp: x0, y0, x1, y1; null: not cut), its
+        /// corners ClipRadius dp round (UiPiece.ClipRect, done as it's shown: a piece that moves under a still frame,
+        /// the chest reveal's light sweeping across its card, 2026-12-04).</summary>
+        public float[] Clip;
+        public float ClipRadius;
         /// <summary>Not an SVG: a slot the host fills (the live creature), at Transform, W x H.</summary>
         public bool Slot;
         /// <summary>With Slot: whose rig (null: Mittens, the slot's first use). A new key mounts that creature.</summary>

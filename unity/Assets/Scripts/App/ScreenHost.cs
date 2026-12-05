@@ -117,6 +117,7 @@ namespace SquishSquad.App
                     piece.Order = order;
                     piece.Transform = p.Transform;
                     piece.Opacity = p.Opacity;
+                    ClipOf(piece, p);
                     piece.Visible = !Hold && tex != null;
                     piece.Apply();
                     used.Add(p.Id);
@@ -136,6 +137,7 @@ namespace SquishSquad.App
                 piece.SetSvg(p.Svg, p.W, p.H, p.Margin);
                 piece.Transform = p.Transform;
                 piece.Opacity = p.Opacity;
+                ClipOf(piece, p);
                 piece.Visible = !Hold;
                 piece.Apply();
                 used.Add(p.Id);
@@ -145,6 +147,18 @@ namespace SquishSquad.App
             foreach (var kv in _live) if (!used.Contains(kv.Key)) kv.Value.Hide();
             foreach (var kv in _rigs) if (!used.Contains(kv.Key)) kv.Value.Hide();
             return (ready, list.Count);
+        }
+
+        // a piece's clip (ScreenPiece.Clip, screen dp) as its quad's (UiPiece.ClipRect: world px, through this host's root,
+        // as Games/Yard/View/YardScreen does), or none
+        void ClipOf(UiPiece piece, ScreenPiece p)
+        {
+            if (p.Clip == null || p.Clip.Length < 4) { piece.ClipRadius = -1; return; }
+            float k = UiPiece.PxPerDp;
+            Vector3 a = _root.TransformPoint(new Vector3(p.Clip[0] * k, -p.Clip[1] * k, 0)), b = _root.TransformPoint(new Vector3(p.Clip[2] * k, -p.Clip[3] * k, 0));
+            Vector3 r = _root.TransformPoint(new Vector3((p.Clip[0] + p.ClipRadius) * k, -p.Clip[1] * k, 0));
+            piece.ClipRect = new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+            piece.ClipRadius = Mathf.Abs(r.x - a.x);
         }
 
         // the creatures a screen drives (RigSlot): one each by the piece's id, made again if its creature changes

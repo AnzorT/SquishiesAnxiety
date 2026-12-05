@@ -102,7 +102,9 @@ namespace SquishSquad.Screens
         public WithChests(IScreenView under) { Under = under; }
         public List<ScreenPiece> Pieces()
         {
-            if (Opening != null && Opening.Finished) Opening = null;
+            // (a finished opening's pieces leave this frame's list, so its cards' pictures can go now; one opened as a
+            // screen of its own keeps its last card till the next chest starts: ChestSmashView.Start)
+            if (Opening != null && Opening.Finished) { Opening = null; ChestSmashView.ForgetCards(); }
             // (under an opening that covers the screen, the screen under it isn't built or drawn: 2026-11-29; its pieces
             // are hidden meanwhile and come back as they were)
             if (Opening != null && Opening.Covers) return Opening.Pieces();
