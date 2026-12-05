@@ -14,7 +14,13 @@ namespace SquishSquad.Screens
     public static class ShopArt
     {
         public static string Coin(int i) => "Shop/img/coin-" + ((i % 6) + 6) % 6;
-        public static string Gem(int i) => "Shop/img/gem-" + ((i % 6) + 6) % 6;
+        /// <summary>The gems' creatures (tools/unity/export-gems.mjs GEMS): 2026-12-05, the user: only Pet Shop's and Snack
+        /// Shack's (Mittens, Dunkie, Prickle, Frybo, Waffles, Boba, Biscuit, Scoop). Gem(0), Mittens, is the currency's own
+        /// picture.</summary>
+        public const int GEMS = 8;
+        public static string Gem(int i) => "Shop/img/gem-" + ((i % GEMS) + GEMS) % GEMS;
+        /// <summary>Jinni with the lamp (Dreamland): only the $99.99 pack's Easter egg (the user, 2026-12-05).</summary>
+        public const string GemEgg = "Shop/img/gem-jinni";
         /// <summary>A group chest's picture: '&lt;size&gt;-grow', 'common-tile', 'rare-tile', 'legendary-deal'.</summary>
         public static string Chest(string gk, string look) => $"Shop/img/gc/{gk}-{look}";
         public static string Backdrop(string gk) => $"Shop/img/gc/bg-{gk}";
