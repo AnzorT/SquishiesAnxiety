@@ -3,6 +3,24 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The Game Park's cards: only the poster, the whole card is the button (2026-12-04, branch `park-card-posters`)
+
+The user (2026-12-04): no level and no white text on the park's cards; PLAY at the bottom right looked out of place, so
+the whole card is clickable. `webgame/app/menu.js` showGames: the `.info` row (description, level pill) and the PLAY
+button are gone; a card is its framed window (286 tall, was 318; the same middle), a tap anywhere on the middle card
+plays it, and held it shrinks to .92 (`:active`, every button's press). Squish Time keeps its title row (its name). The
+pill was baked into the Unity cards from a new player's record anyway ("Level 1 / 600" for everyone).
+- Unity: `ParkModel` (no PLAY pieces; `HitTest` is the whole card; the card's press eased in .1s, out on its own .6s
+  curve; `CardH` / `CardMt`), `MenuScreen.HandlePark` (a drag of 12 pu lets the press go: a swipe), art re-exported.
+- `park-test`: Squish Time 0.002 % of pixels at rest, the four posters 0.21-0.25 % (was <0.005 %): Chrome's full-page
+  screenshot draws the slid-in card ~0.1-0.2 px lower than Chrome's own cut of it, which Unity matches exactly (it
+  depends on the card's height and place, not on Unity). `bridge.mjs`: 49/49.
+- A15, release APKs from the same copy, develop vs this, back to back (park, Squishdoku in the middle): 59-60 fps both,
+  p95 16.7-16.8 ms both, GPU work 8.9-9.9 vs 9.1-9.2 ms, PSS 0.89-0.95 vs 0.94-0.98 GB (run-to-run spread), GL
+  mtrack 338-346 vs 348-349 MB. Hold + release on the phone: the card shrinks, the game's hub opens.
+- Found: on develop the menu's weather is snowy on the A15 (December's rule), though config/weather says sunny only;
+  the chest-art build of 2026-12-04 02:03 (other unmerged work in it) showed sunny. Not looked into.
+
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 
 Every house item in `HOUSE_PORT_PLAN.md` is ported, or confirmed not shown in the shipped app (the swings' sway,
