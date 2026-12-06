@@ -235,14 +235,21 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   After the first daily chest, closing the Daily Challenges sheet asks for notifications once (Android 13+).
 - **Server:** `pushReminders` in `functions/index.js`, every hour on the hour (three queries: `push.hour`,
   `push.noon`, `freeAt` in the last hour). Tests: `cd functions && node reminders.test.js`.
-- **The app icon:** `Assets/Icons` (from the user's Squish Squad picture), set by `Editor/ProjectSetup.cs` AppIcons:
-  the adaptive icon (the art on the background layer, a clear foreground), round and square.
+- **The app icon:** the user's Squish Squad picture. Set only through Player Settings (`Editor/ProjectSetup.cs`
+  AppIcons, `Assets/Icons`), the user's build still showed Unity's own icon (2026-12-06). So now it's plain Android
+  resources, `Assets/Plugins/Android/AppIcon.androidlib` (`mipmap-*/squish_icon`, `squish_icon_round`: the adaptive
+  icon, the art at 80 of the layer's 108 dp, and the square / round ones before Android 8, each density cut from the
+  1024 px picture), and `Editor/LauncherIcon.cs` (run by `AndroidLaunchScreen` on every Android build) names them as
+  the app's icon in the generated launcher manifest. The build log says `[LauncherIcon] ... -> @mipmap/squish_icon`.
+  Checked off Unity: `dotnet run -c Release --project tools/unity/launch-test`, and a Gradle project shaped like
+  Unity's (AGP 8.5, the library under unityLibrary) built an APK whose icon is `mipmap-anydpi-v26/squish_icon.xml`
+  (`aapt dump badging`). AppIcons stays (Player Settings shows the picture), but the phone doesn't use its copy.
 - [ ] **Deploy** the functions (`firebase deploy --only functions:pushReminders`).
 - [ ] **Register `com.plushcrush.unity` in the Firebase console** and put its `mobilesdk_app_id` in
   `squish_firebase.xml` (`google_app_id`). Until then the plugin uses the React Native app's id; FCM should still give
   a token, but if the API key is restricted to Android apps it won't.
-- [ ] **Try it on the phone:** open the project once (ProjectSetup sets the icon; check Player Settings > Icons),
-  build, sign in, check `users/{uid}.push` in Firestore, then a test message from the Firebase console with the app
+- [ ] **Try it on the phone:** build (the icon: the Squish Squad picture on the home screen and in the app list; the
+  build log's `[LauncherIcon]` lines), sign in, check `users/{uid}.push` in Firestore, then a test message from the Firebase console with the app
   closed. Then the A15 numbers (`OPTIMIZATION.md`; nothing runs per frame).
 - [ ] **Not covered:** a season's end (there's no end date to read); a switch in Settings (Android's own app settings
   turn them off); a sign-out while offline leaves the token on the old account until the next start; a console message

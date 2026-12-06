@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8+: the picture is the whole icon (squish_icon_back: the art at 80 of the layer's 108 dp, so the shape a
+     launcher cuts, a circle or a squircle of 72 dp, holds the title and the squad); nothing in front of it. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/squish_icon_back" />
+    <foreground android:drawable="@android:color/transparent" />
+</adaptive-icon>

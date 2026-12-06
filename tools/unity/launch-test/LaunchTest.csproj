@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- unity/Assets/Editor/LaunchTheme.cs (Android 12+'s launch screen without the icon) on sample Gradle projects shaped
-       like the ones Unity generates. See Program.cs. -->
+  <!-- unity/Assets/Editor/LaunchTheme.cs (Android 12+'s launch screen without the icon) and LauncherIcon.cs (the app's
+       icon) on sample Gradle projects shaped like the ones Unity generates. See Program.cs. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Editor/LaunchTheme.cs" />
+    <Compile Include="../../../unity/Assets/Editor/LauncherIcon.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

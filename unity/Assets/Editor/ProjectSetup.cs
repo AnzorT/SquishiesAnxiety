@@ -70,9 +70,11 @@ namespace SquishSquad.EditorTools
             EnsureMainScene();
         }
 
-        // The app's icon (2026-11-29): the Squish Squad art (Assets/Icons, made from the user's picture). Android 8+ draws
-        // the adaptive one: AppIconBack is the art at 80 of its 108 dp, so the 72 dp a launcher shows (a circle or a
-        // squircle) holds the title and the squad; AppIconFore is clear. Older phones get the round or the square one.
+        // The app's icon in Player Settings (2026-11-29): the Squish Squad art (Assets/Icons, made from the user's picture).
+        // Android 8+ draws the adaptive one: AppIconBack is the art at 80 of its 108 dp, so the 72 dp a launcher shows (a
+        // circle or a squircle) holds the title and the squad; AppIconFore is clear. Older phones get the round or the
+        // square one. (2026-12-06) The phone's icon no longer comes from here: the user's build still showed Unity's own,
+        // so Plugins/Android/AppIcon.androidlib holds it and LauncherIcon names it in the build; this copy is the Editor's.
         public const string IconDir = "Assets/Icons/";
 
         static void AppIcons()

@@ -1,5 +1,5 @@
-// LaunchTheme (unity/Assets/Editor/LaunchTheme.cs) on sample Gradle projects shaped like Unity's (unityLibrary with
-// the activity and its theme, launcher with the application):
+// LaunchTheme and LauncherIcon (unity/Assets/Editor) on sample Gradle projects shaped like Unity's (unityLibrary with
+// the activity and its theme, launcher with the application), and AppIcon.androidlib's pictures:
 //   dotnet run -c Release --project tools/unity/launch-test
 // Prints "launch-test: all passed" or the first check that failed.
 using System;
@@ -61,6 +61,57 @@ static class Program
             log = LaunchTheme.Apply(p);
             Check(log.Any(l => l.Contains("Theme.SomeLibrary") && l.Contains("left as it is")), "library theme logged: " + string.Join(" | ", log));
 
+            // 5. the icon: the launcher's application names AppIcon.androidlib's, an activity's own icon follows; again: no change
+            p = Project(tmp, "five", launcherIcon: true, iconLib: "unityLibrary/" + LauncherIcon.Library, activityIcon: true);
+            var launcherManifest = Path.Combine(p, "launcher/src/main/AndroidManifest.xml");
+            log = LauncherIcon.Apply(p);
+            var app = XDocument.Load(launcherManifest).Root.Element("application");
+            Check((string)app.Attribute(XName.Get("icon", A)) == LauncherIcon.Icon, "launcher icon: " + string.Join(" | ", log));
+            Check((string)app.Attribute(XName.Get("roundIcon", A)) == LauncherIcon.RoundIcon, "launcher round icon");
+            Check((string)app.Attribute(XName.Get("label", A)) == "@string/app_name", "its other attributes kept");
+            Check(File.ReadAllText(launcherManifest).Contains("android:icon=\"@mipmap/squish_icon\""), "written with the android: prefix");
+            Check(File.ReadAllBytes(launcherManifest)[0] == (byte)'<', "no byte order mark");
+            var act = XDocument.Load(Path.Combine(p, "unityLibrary/src/main/AndroidManifest.xml")).Descendants("activity").Single();
+            Check((string)act.Attribute(XName.Get("icon", A)) == LauncherIcon.Icon, "the activity's own icon replaced");
+            Check(act.Attribute(XName.Get("roundIcon", A)) == null, "no round icon added to the activity");
+            var before = File.ReadAllText(launcherManifest);
+            log = LauncherIcon.Apply(p);
+            Check(log.Count == 0 && File.ReadAllText(launcherManifest) == before, "idempotent: " + string.Join(" | ", log));
+
+            // 6. the library as its own module at the project's root: found too; an activity without an icon gets none
+            p = Project(tmp, "six", launcherIcon: false, iconLib: LauncherIcon.Library);
+            LauncherIcon.Apply(p);
+            app = XDocument.Load(Path.Combine(p, "launcher/src/main/AndroidManifest.xml")).Root.Element("application");
+            Check((string)app.Attribute(XName.Get("icon", A)) == LauncherIcon.Icon, "icon added where Unity named none");
+            Check(XDocument.Load(Path.Combine(p, "unityLibrary/src/main/AndroidManifest.xml")).Descendants("activity").Single().Attribute(XName.Get("icon", A)) == null, "activity left without one");
+
+            // 7. no AppIcon.androidlib in the project: nothing changes (an icon that isn't there would stop Gradle), logged
+            p = Project(tmp, "seven", launcherIcon: true);
+            before = File.ReadAllText(Path.Combine(p, "launcher/src/main/AndroidManifest.xml"));
+            log = LauncherIcon.Apply(p);
+            Check(File.ReadAllText(Path.Combine(p, "launcher/src/main/AndroidManifest.xml")) == before, "untouched without the library");
+            Check(log.Any(l => l.Contains(LauncherIcon.Library)), "logged: " + string.Join(" | ", log));
+
+            // 8. the real AppIcon.androidlib: what the manifest names is there, at every density's size
+            var lib = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../unity/Assets/Plugins/Android", LauncherIcon.Library));
+            var res = Path.Combine(lib, "src/main/res");
+            Check(File.Exists(Path.Combine(lib, "AndroidManifest.xml")) && File.Exists(Path.Combine(lib, "build.gradle")), "the library at " + lib);
+            foreach (var n in new[] { "squish_icon", "squish_icon_round" })
+            {
+                var x = XDocument.Load(Path.Combine(res, "mipmap-anydpi-v26", n + ".xml")).Root;
+                Check(x.Name.LocalName == "adaptive-icon", n + ": adaptive");
+                Check((string)x.Element("background").Attribute(XName.Get("drawable", A)) == "@mipmap/squish_icon_back", n + ": its picture");
+            }
+            foreach (var (dpi, k) in new[] { ("mdpi", 1.0), ("hdpi", 1.5), ("xhdpi", 2.0), ("xxhdpi", 3.0), ("xxxhdpi", 4.0) })
+                foreach (var (n, dp) in new[] { ("squish_icon_back", 108), ("squish_icon", 48), ("squish_icon_round", 48) })
+                {
+                    var f = Path.Combine(res, "mipmap-" + dpi, n + ".png");
+                    Check(File.Exists(f), f);
+                    var px = (int)Math.Round(dp * k);
+                    var (w, h) = PngSize(f);
+                    Check(w == px && h == px, $"{dpi}/{n}.png: {w}x{h}, not {px}x{px}");
+                }
+
             Console.WriteLine("launch-test: all passed");
             return 0;
         }
@@ -72,13 +123,14 @@ static class Program
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
 
-    static string Project(string tmp, string name, string activityTheme = "@style/BaseUnityGameActivityTheme")
+    static string Project(string tmp, string name, string activityTheme = "@style/BaseUnityGameActivityTheme",
+        bool launcherIcon = false, string iconLib = null, bool activityIcon = false)
     {
         var root = Path.Combine(tmp, name);
         var lib = Path.Combine(root, "unityLibrary/src/main");
         Directory.CreateDirectory(Path.Combine(lib, "res/values"));
         File.WriteAllText(Path.Combine(lib, "AndroidManifest.xml"),
-            $"<manifest xmlns:android=\"{A}\"><application><activity android:name=\"com.unity3d.player.UnityPlayerGameActivity\" android:theme=\"{activityTheme}\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/></intent-filter></activity></application></manifest>");
+            $"<manifest xmlns:android=\"{A}\"><application><activity android:name=\"com.unity3d.player.UnityPlayerGameActivity\" android:theme=\"{activityTheme}\"{(activityIcon ? " android:icon=\"@mipmap/app_icon\"" : "")}><intent-filter><action android:name=\"android.intent.action.MAIN\"/></intent-filter></activity></application></manifest>");
         File.WriteAllText(Path.Combine(lib, "res/values/styles.xml"),
             "<?xml version=\"1.0\" encoding=\"utf-8\"?><resources xmlns:tools=\"http://schemas.android.com/tools\">"
             + "<style name=\"UnityThemeSelector\" parent=\"BaseUnityTheme\"><item name=\"android:windowBackground\">@android:color/black</item></style>"
@@ -88,7 +140,13 @@ static class Program
         var launcher = Path.Combine(root, "launcher/src/main");
         Directory.CreateDirectory(launcher);
         File.WriteAllText(Path.Combine(launcher, "AndroidManifest.xml"),
-            $"<manifest xmlns:android=\"{A}\"><application android:theme=\"@style/UnityThemeSelector\" android:label=\"@string/app_name\"/></manifest>");
+            $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"{A}\">\n  <application android:theme=\"@style/UnityThemeSelector\" android:label=\"@string/app_name\"{(launcherIcon ? " android:icon=\"@mipmap/app_icon\"" : "")}/>\n</manifest>\n");
+        if (iconLib != null)
+        {
+            var adaptive = Path.Combine(root, iconLib, "src/main/res/mipmap-anydpi-v26");
+            Directory.CreateDirectory(adaptive);
+            File.WriteAllText(Path.Combine(adaptive, "squish_icon.xml"), "<adaptive-icon/>");
+        }
         return root;
     }
 
@@ -96,6 +154,14 @@ static class Program
         File.Exists(file) ? XDocument.Load(file).Root.Elements("style").FirstOrDefault(s => (string)s.Attribute("name") == name) : null;
 
     static string Item(XElement style, string name) => style?.Elements("item").FirstOrDefault(i => (string)i.Attribute("name") == name)?.Value;
+
+    // a PNG's width and height (its IHDR chunk, big-endian, from byte 16)
+    static (int w, int h) PngSize(string file)
+    {
+        var b = File.ReadAllBytes(file);
+        int Int(int o) => (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3];
+        return (Int(16), Int(20));
+    }
 
     static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
 }
