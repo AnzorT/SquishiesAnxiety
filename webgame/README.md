@@ -126,7 +126,8 @@ there carries the user's words. Too large for `patches.mjs` (84 KB → 141 KB), 
 - **No arm tubes on any creature in this game**: each paw is kept within reach of its shoulder (`notube-fn.js`), the
   upper-arm tube hidden. Birds flap their wings out instead of raising them over their face.
 - **In Unity:** the game's falling layer is a `.yg-crl` layer (Unity draws only `<svg>` and `.yg-crl` stage children),
-  and with no WebAudio its synth beeps play the named clips instead (the dive's whoosh, the friends' pop / boing).
+  and with no WebAudio its synth beeps play the named clips instead (the dive's whoosh, the friends' pop / boing). The
+  two lane arrows are drawn by Unity (`YardGameArt.Pad`, from yard-host.js `ui().pad`).
   Check it off Unity: `dotnet run -c Release --project tools/unity/yard-test -- slideend 105 [dir]`.
 - **SHOP** (and the coin / gem pills) opens Home's Shop tab, as before; its squish tab comes back to the Menu.
 - **The settings gear** opens the Lobby (Squad, level road, trophies, settings…) with a MAIN MENU pill back.

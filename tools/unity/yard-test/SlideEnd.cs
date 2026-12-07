@@ -52,6 +52,17 @@ static partial class Program
         Console.WriteLine($"ride frame: avg {ravg:0.00} ms, p95 {ride[(int)(ride.Count * 0.95)]:0.00} ms, max {ride[ride.Count - 1]:0.00} ms");
         var inst = Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst");
         string Phase(V s) => Rt.ToStr(Rt.Get(s, "phase"));
+        // the lane arrows (Unity draws them, YardGameArt.Pad): there while you ride, each press a lane toward its edge
+        {
+            double Lane() => Rt.ToNum(Rt.Get(Rt.Invoke(inst, "_state"), "l"));
+            var pu = YardJs.Ui(); var sides = new List<string>(); foreach (var (right, icon) in pu.Pad) sides.Add((right ? "right" : "left") + (icon.Contains("<path") ? " (arrow)" : " (no arrow)"));
+            double l0 = Lane(); YardJs.PadPress(1); for (int i = 0; i < 30; i++) { RigHost.Frame(16); now += 16; }
+            double l1 = Lane(); YardJs.PadPress(0); for (int i = 0; i < 30; i++) { RigHost.Frame(16); now += 16; }
+            double l2 = Lane(); YardJs.PadPress(0); for (int i = 0; i < 30; i++) { RigHost.Frame(16); now += 16; }
+            double l3 = Lane();
+            Console.WriteLine($"lane arrows: {pu.Pad.Count} [{string.Join(", ", sides)}]; lane {l0} -> right arrow {l1} -> left {l2} -> left {l3}");
+            if (model != null) { model.Draw(YardJs.Ui(), now); Shot(dir, $"slide{kmh}-ride", model, now); }
+        }
         var st = Rt.Invoke(inst, "_state");
         for (int k = 0; k < 6000; k++)
         {

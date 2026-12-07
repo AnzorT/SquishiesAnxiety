@@ -857,7 +857,7 @@ namespace SquishSquad.Games.Yard.View
         string Held()
         {
             if (!_down || _press == null || _press == "game") return null;
-            if (_press.StartsWith("btn:", StringComparison.Ordinal)) return _press;   // (a game's own button fired on the press: held while the finger stays)
+            if (_press.StartsWith("btn:", StringComparison.Ordinal) || _press.StartsWith("pad:", StringComparison.Ordinal)) return _press;   // (a game's own button fired on the press: held while the finger stays)
             return !_moved && _gm.Hit(_lx, _ly) == _press ? _press : null;
         }
         void GameInput()
@@ -872,6 +872,7 @@ namespace SquishSquad.Games.Yard.View
                 _down = true; _moved = false; _downAt = pos; _lx = xdp; _ly = ydp;
                 _press = _gm.Hit(xdp, ydp);
                 if (_press != null && _press.StartsWith("btn:")) { { int bi = int.Parse(_press.Substring(4)); Tell(() => YardJs.Press(bi)); } return; }
+                if (_press != null && _press.StartsWith("pad:")) { { int pi = int.Parse(_press.Substring(4)); Tell(() => YardJs.PadPress(pi)); } return; }
                 if (_press == null) { _press = "game"; Tell(() => YardJs.Pointer("pointerdown", sx, sy)); }
                 return;
             }
@@ -882,7 +883,7 @@ namespace SquishSquad.Games.Yard.View
             _down = false;
             var pr = _press; _press = null;
             if (pr == "game") { Tell(() => YardJs.Pointer("pointerup", sx, sy)); return; }
-            if (pr == null || pr.StartsWith("btn:") || _moved || _gm.Hit(xdp, ydp) != pr) return;
+            if (pr == null || pr.StartsWith("btn:") || pr.StartsWith("pad:") || _moved || _gm.Hit(xdp, ydp) != pr) return;
             if (pr == "back") Tell(() => YardJs.Click("back"));
             else if (pr == "iback") Tell(() => YardJs.Click("iback"));
             else if (pr == "play") Tell(() => YardJs.Click("play"));

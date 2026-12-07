@@ -25,6 +25,8 @@ namespace SquishSquad.Games.Yard
         public Buttons Bar;
         public sealed class Toast { public int Id; public string Text, Color; public double X, Y; public bool Big; }
         public readonly List<Toast> Toasts = new List<Toast>();
+        /// <summary>Slide & Splash's two lane arrows while you ride (yg-slide.js .ygs-btn): on the right edge or the left, the arrow's SVG.</summary>
+        public readonly List<(bool right, string icon)> Pad = new List<(bool, string)>();
         public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on)> Opts = new List<(string, bool)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
         public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
@@ -117,6 +119,8 @@ namespace SquishSquad.Games.Yard
         public static void Click(string what, int i = 0) { var el = Call("el", what, i); if (!el.IsNullish) Call("click", el); }
         /// <summary>One of a game's own buttons (Hopscotch's), pressed.</summary>
         public static void Press(int i) { var el = Call("el", "btn", i); if (!el.IsNullish) Call("press", el); }
+        /// <summary>One of Slide & Splash's lane arrows, pressed (it moves you a lane on pointerdown).</summary>
+        public static void PadPress(int i) { var el = Call("el", "pad", i); if (!el.IsNullish) Call("press", el); }
         /// <summary>(measuring only, PerfLab slidekmh) the game's speed held at `v` while it rides (its `_setV` test hook;
         /// Slide & Splash's): a tour reaches the landing at a set speed.</summary>
         public static void HoldSpeed(double v) => RigThread.Run(() =>
@@ -160,6 +164,7 @@ namespace SquishSquad.Games.Yard
                     u.Bar = b;
                 }
             }
+            foreach (var p in Each(o, "pad")) u.Pad.Add((Rt.Truthy(Rt.Get(p, "right")), S(p, "icon")));
             foreach (var t in Each(o, "toasts"))
                 u.Toasts.Add(new YardUi.Toast { Id = (int)N(t, "id"), Text = S(t, "text"), Color = S(t, "col"), X = N(t, "x"), Y = N(t, "y"), Big = Rt.Truthy(Rt.Get(t, "big")) });
             var i = Rt.Get(o, "intro");
