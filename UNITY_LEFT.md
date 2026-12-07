@@ -26,6 +26,23 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## The basketball yard games: in the code (2026-12-07, branch `claude/beautiful-noether-yjfrey`)
+
+The Basketball Hoop opens three yard games (webgame/README.md "The basketball yard games"): Hoop Shot v4 (6 spots, a
+walk to the next one every 3 baskets), Bounce Dunk and Hoop Climb (coins, no stars). In Unity:
+- the two new games are compiled with the others (`jsc.mjs` YARD_SCRIPTS: `S_yg_dunk_js.cs`, `S_yg_climb_js.cs`), and
+  drawn as moving pictures (YardSprites) like Bounce Up and Slide & Splash: their world slides under a camera;
+- `HouseYard`: the hoop opens hoop, dunk and climb (`Sibs`), the toast names all three, all three get NEW;
+- the Yard Games page has nine cards (`export-yardpage.mjs` re-run: Resources/Yard/page);
+- the results card leaves the stars row out when the game has none (yard-host.js `stars: -1`, YardGameArt);
+- a stage layer's own CSS transform and opacity are applied (yard-host.js `layer`, YardScreen `LayerPic`): Hoop Shot's
+  walk slides and fades its two courts, each drawn half its width past both sides at half the px while it moves
+  (yg-hoop.js draws that far for it), then at full size again; layers are named by their element, so a court put in or
+  taken out doesn't redraw the others, and a court gone takes its pieces with it.
+Checked here: the scripts compile against Unity's reference assemblies (no new errors), `yard-test smoke` and `shots`
+for hoop / dunk / climb. **Not measured on the A15 yet** (no phone here): build the release APK and run
+`tools/unity/perf/lab.sh` on Bounce Dunk, Hoop Climb and a Hoop Shot walk; and look at them in the Editor.
+
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 
 The user's request (2026-12-01): the bedroom's button top right opens a list of the bedroom's games, as the backyard's

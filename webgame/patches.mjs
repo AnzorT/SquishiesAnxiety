@@ -328,47 +328,31 @@ export const PATCHES = [
     find: 'setScore(n) { score = n; scP.textContent = score; }, timer(txt) {',
     replace: "setScore(n) { score = n; scP.textContent = score; }, addTime(s) { if (G.dur && playing) { left += s; tmP.classList.remove('yg-hurry'); } }, timer(txt) {",
   },
+  // (2026-12-07) Hoop Shot's own patches (you stand at the arc, the ball between the paws, +10 s a basket, the how-to)
+  // are in the app's own yg-hoop.js now (webgame/app/yg-hoop.js, which replaces the zip's): Hoop Shot v4 changes spot
+  // every 3 baskets round the arc in a 3D backyard (the user: "the original basketball game i want it to behave like
+  // the horse game, the only thing i want to take from the horse game is the changing of positions").
+  // ---- 2026-12-07, the user: "we will take the current game i have, hoop climb and bounce dunk as the games for the
+  // basketball yard games; bounce and dunk need to match the texture and resolutions and characters of the original
+  // game": Bounce Dunk and Hoop Climb on the yard games' engine (webgame/app/yg-dunk.js, yg-climb.js), three cards all
+  // opened by the Basketball Hoop ----
   {
-    file: 'yg-hoop.js',
-    why: 'you stand at the three-point arc (FZ m forward: feet at z 1.2, the arc at ~1.4), so you\'re higher on the screen, and right in front of the hoop (PX 0, was 0.5 m to its left; the user: "mittens is not in the middle / front of the hoop"); a full pull is 95 (was 150), so the scoring pulls (about half) end well inside the screen',
-    find: 'const PX = -0.5, TH = 62 * Math.PI / 180, HOLD = [PX, 1.0, 0.36], REL = [PX, 1.34, 0.44], THROW = 120, PULL = 150, DT = 1 / 240, LIFE = 3.2;',
-    replace: 'const FZ = 0.95, PX = 0, TH = 62 * Math.PI / 180, HOLD = [PX, 1.0, 0.36 + FZ], REL = [PX, 1.34, 0.44 + FZ], THROW = 120, PULL = 95, DT = 1 / 240, LIFE = 3.2;',
+    file: 'Main Menu.dc.html',
+    why: 'the two new basketball games load after the seven (each registers itself with YardGames.add)',
+    find: '<script src="yg-pong.js?v=1"></script>',
+    replace: '<script src="yg-pong.js?v=1"></script>\n<script src="yg-dunk.js?v=1"></script>\n<script src="yg-climb.js?v=1"></script>',
   },
   {
-    file: 'yg-hoop.js',
-    why: '(the creature stands there, facing the hoop: its turn is the design\'s own, straight on now that PX is 0)',
-    find: 'const me = ctx.creature(ctx.playerKey, { yaw: 180 }); const f0 = P(PX, 0, 0.25); me.set(f0[0], f0[1], 1.12 * f0[2]);',
-    replace: 'const me = ctx.creature(ctx.playerKey, { yaw: 180 }); const f0 = P(PX, 0, 0.25 + FZ); me.set(f0[0], f0[1], 1.12 * f0[2]);',
+    file: 'yard-games.js',
+    why: 'a game without stars (the coin games: every hoop is 2 coins, the user: "instead of stars") has no star row on its results card',
+    find: "const sr = D('div', { cls: 'yg-stars' }, card); for (let i = 0; i < 3; i++) D('span', { cls: 'yg-star' + (i < st ? ' on' : ''), style: 'animation-delay:' + (i * 0.15 + 0.1) + 's' }, sr, '★');",
+    replace: "if (G.stars) { const sr = D('div', { cls: 'yg-stars' }, card); for (let i = 0; i < 3; i++) D('span', { cls: 'yg-star' + (i < st ? ' on' : ''), style: 'animation-delay:' + (i * 0.15 + 0.1) + 's' }, sr, '★'); }",
   },
   {
-    file: 'yg-hoop.js',
-    why: '(its shadow, sized to it)',
-    find: 'const meSh = YG.shadow(shG, f0[0] + 10, f0[1] - 2, 46, 0.2);',
-    replace: 'const meSh = YG.shadow(shG, f0[0] + 10 * f0[2] / 101.4, f0[1] - 2, 46 * f0[2] / 101.4, 0.2);',
-  },
-  {
-    file: 'yg-hoop.js',
-    why: 'the held ball sits between its two paws, in the middle (it follows them through the wind-up); seen from behind the body hides most of it (the user: "its ok if we dont see it too much"), and the throw lifts it into view over the head',
-    find: 'else { const kk = held.kk || 0; held.x = HOLD[0]; held.y = HOLD[1] - 0.22 * kk + Math.sin(t / 400) * 0.012 * (1 - kk); held.z = HOLD[2] - 0.05 * kk; held.fire = fire > 0 ? 1 : 0; } }',
-    replace: 'else { const kk = held.kk || 0, pw = pawsAt(); if (pw) { held.x = pw[0]; held.y = pw[1]; held.z = pw[2]; } else { held.x = HOLD[0]; held.y = HOLD[1] - 0.22 * kk + Math.sin(t / 400) * 0.012 * (1 - kk); held.z = HOLD[2] - 0.05 * kk; } held.fire = fire > 0 ? 1 : 0; } }',
-  },
-  {
-    file: 'yg-hoop.js',
-    why: '(between the paws: rig units -> the stage -> the world at the ball\'s depth)',
-    find: '      // ---------- input + loop ----------',
-    replace: "      // (app, 2026-11-18) the held ball: half way between the creature's paws, a touch up (they hold it from below)\n      function pawsAt() { const I = me.I, L = I && I.W && I.W.pawL, R = I && I.W && I.W.pawR; if (!L || !R || !isFinite(L[0] + L[1] + R[0] + R[1])) return null; const sz = me.size, sx = me.x - sz / 2 + (L[0] + R[0]) / 200 * sz, sy = me.y - sz * 0.93 + (L[1] + R[1]) / 200 * sz, z = HOLD[2], p0 = P(0, 0, z);\n        return [(sx - p0[0]) / p0[2], (p0[1] - sy) / p0[2] + BR * 0.3, z]; }\n      // ---------- input + loop ----------",
-  },
-  {
-    file: 'yg-hoop.js',
-    why: 'every basket adds 10 seconds to the clock',
-    find: "ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80); }",
-    replace: "ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80);\n        if (ctx.addTime && ctx.playing) { ctx.addTime(10); ctx.toast('+10s', W - 64, 78, '#9dffb0'); } }",
-  },
-  {
-    file: 'yg-hoop.js',
-    why: '(and the how-to says so)',
-    find: "'Swish 3, rim or bank 2. Three in a row = on fire! At 20 points the hoop starts to move.'",
-    replace: "'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire. At 20 points the hoop starts to move.'",
+    file: 'yg-intros.js',
+    why: 'the posters\' helpers are shared (YardGames.POSTER_KIT), so a game can bring its own poster in its own file',
+    find: 'YG.POSTER = { hoop, soccer, hop, tramp, slide, corn, pong };',
+    replace: 'YG.POSTER = Object.assign(YG.POSTER || {}, { hoop, soccer, hop, tramp, slide, corn, pong }); YG.POSTER_KIT = { TAU, f, esc, lg, rg, rays, spark, cloud, speed, logo, stk, wrapL, badge, backdrop };',
   },
   // ---- REDESIGN_V8 (2026-11-14): the wood look; the lettering's purple outline and lavender white turn brown and cream ----
   {
@@ -638,13 +622,13 @@ export const PATCHES = [
     file: 'Squad House v6.dc.html',
     why: 'a yard game\'s toy is bought once, and any one of its toys (three slides, two trampolines) unlocks the game, so the others are not for sale after it (the catalog, buyR)',
     find: 'const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;',
-    replace: "const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;\n    const YGb = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf('R:' + id, r); if (YGb && YGb.open) { this.toast(YGb.name + ' is already unlocked: play it in YARD GAMES'); return false; }",
+    replace: "const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;\n    const YGb = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf('R:' + id, r); if (YGb && YGb.open) { this.toast(YGb.name + (YGb.many ? ' are already unlocked: play them' : ' is already unlocked: play it') + ' in YARD GAMES'); return false; }",
   },
   {
     file: 'Squad House v6.dc.html',
     why: 'buying it unlocks its game: says so, and the YARD GAMES button gets its NEW badge',
     find: "this.save(); this.setState({ coins: this.coinCount() }); this.toast(SN(r) + ' is yours!'); return true;",
-    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGb) { this.toast(YGb.name + ' unlocked! Play it in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGb.id); } else this.toast(SN(r) + ' is yours!'); return true;",
+    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGb) { this.toast(YGb.name + ' unlocked! Play ' + (YGb.many ? 'them' : 'it') + ' in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGb.id); } else this.toast(SN(r) + ' is yours!'); return true;",
   },
   {
     file: 'Squad House v6.dc.html',
@@ -717,13 +701,13 @@ export const PATCHES = [
     file: 'Squad House v6.dc.html',
     why: '(the house\'s other catalog, the same rules: bought once, never placed)',
     find: 'if (M.surf && this.H.sOwn[id]) return;',
-    replace: "if (M.surf && this.H.sOwn[id]) return; const YGa = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf(id, M); if (YGa && YGa.open) { this.toast(YGa.name + ' is already unlocked: play it in YARD GAMES'); return; }",
+    replace: "if (M.surf && this.H.sOwn[id]) return; const YGa = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf(id, M); if (YGa && YGa.open) { this.toast(YGa.name + (YGa.many ? ' are already unlocked: play them' : ' is already unlocked: play it') + ' in YARD GAMES'); return; }",
   },
   {
     file: 'Squad House v6.dc.html',
     why: '(its buying says so too)',
     find: "this.save(); this.setState({ coins: this.coinCount() }); this.toast(M.n + ' is yours!');",
-    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGa) { this.toast(YGa.name + ' unlocked! Play it in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGa.id); } else this.toast(M.n + ' is yours!');",
+    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGa) { this.toast(YGa.name + ' unlocked! Play ' + (YGa.many ? 'them' : 'it') + ' in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGa.id); } else this.toast(M.n + ' is yours!');",
   },
   {
     file: 'Squad House v6.dc.html',

@@ -2,7 +2,7 @@
 // patches it, with webgame/app/games.js yardCard / yardPage; 2026-11-18, the user: "in the menu of the yard games I want
 // it to be in horizontal and put the images of the games on them (on all of them) and make the list of the games
 // scrollable, I want the game to be unlocked only when the game got purchased"): the menu's wood page over the house,
-// the back orb and "Yard Games" lettering, "n of 7 ready · your creature plays every game", and the seven games as wide
+// the back orb and "Yard Games" lettering, "n of 9 ready · your creature plays every game", and the nine games as wide
 // cards in a row dragged sideways (a drag glides on and never counts as a tap): each card the game's intro poster
 // (yg-intros.js) with your creature posed in it, its name and ★ best / New! / Locked, its toy, and PLAY, or, while
 // none of its toys is bought in the Backyard's catalog, the poster greyed (saturate .3, brightness .78), a padlock

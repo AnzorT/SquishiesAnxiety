@@ -1,5 +1,5 @@
 // The Yard Games (develop: the menu's games page in yard mode, opened from the backyard's YARD GAMES button): the page
-// of the seven games (YardPageModel.cs: wide poster cards dragged sideways, a game locked until one of its toys is
+// of the nine games (YardPageModel.cs: wide poster cards dragged sideways, a game locked until one of its toys is
 // bought in the Backyard's catalog) and a game across the page as the app plays it. The games are the app's own
 // (yard-games.js v6, yg-intros.js, yg-*.js, landscape, compiled with the rig: YardJs), on the rig's one clock: their
 // own layers and creatures are drawn straight from them; the top bar, the hint, their pills and buttons, the toasts,
@@ -26,7 +26,7 @@ namespace SquishSquad.Games.Yard.View
         static float pk => UiPiece.PxPerDp;
         static readonly Dictionary<string, string> NAMES = new Dictionary<string, string>
         {
-            ["hoop"] = "Hoop Shot", ["soccer"] = "Penalty Kick", ["hop"] = "Hopscotch", ["tramp"] = "Bounce Up", ["slide"] = "Slide & Splash", ["corn"] = "Cornhole", ["pong"] = "Ping-Pong",
+            ["hoop"] = "Hoop Shot", ["dunk"] = "Bounce Dunk", ["climb"] = "Hoop Climb", ["soccer"] = "Penalty Kick", ["hop"] = "Hopscotch", ["tramp"] = "Bounce Up", ["slide"] = "Slide & Splash", ["corn"] = "Cornhole", ["pong"] = "Ping-Pong",
         };
 
         Camera _cam; Transform _root;
@@ -165,7 +165,7 @@ namespace SquishSquad.Games.Yard.View
             // stayed hidden with their textures, some as big as the frame (~30-60 MB), until the screen closed; the next
             // game makes its own (P)
             foreach (var p in _p.Values) if (p != null) Destroy(p.gameObject);
-            _p.Clear(); _runs.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null;
+            _p.Clear(); _runs.Clear(); _layerId.Clear(); _layerSeen.Clear(); _wide.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null;
             _game = null; _gm = null;
             _down = false; _press = null;
         }
@@ -237,9 +237,10 @@ namespace SquishSquad.Games.Yard.View
         {
             long p1 = SquishSquad.App.PerfLog.Mark();
             var stage = YardJs.Stage();
-            // (pictures that move only where the world moves under a camera: Bounce Up, Slide & Splash; the other games
-            // change in place, and walking their layers cost more than it saved)
-            bool runs = SquishSquad.App.PerfLab.YardRuns, sprites = runs && SquishSquad.App.PerfLab.YardSprites && (_game == "tramp" || _game == "slide");
+            // (pictures that move only where the world moves under a camera: Bounce Up, Slide & Splash, Bounce Dunk's
+            // court and yard sliding by, Hoop Climb's going down; the other games change in place, and walking their
+            // layers cost more than it saved)
+            bool runs = SquishSquad.App.PerfLab.YardRuns, sprites = runs && SquishSquad.App.PerfLab.YardSprites && (_game == "tramp" || _game == "slide" || _game == "dunk" || _game == "climb");
             _kidsOf.Clear(); _spriteKids.Clear(); _defsNow.Clear();
             var whole = new Dictionary<int, string>();
             for (int i = 0; i < stage.Count; i++)
@@ -288,17 +289,15 @@ namespace SquishSquad.Games.Yard.View
                 var el = stage[i];
                 if (YardJs.Tag(el) == "svg")
                 {
-                    if (_spriteKids.TryGetValue(i, out var sk)) { SpriteLayer(i, sk, defsAll, ref order, g); continue; }
-                    if (_kidsOf.TryGetValue(i, out var kids)) { LayerRuns(i, kids, defsAll, ref order, g); continue; }
+                    int lid = LayerId(el); var fx = LayerFx(el, g);
+                    if (_spriteKids.TryGetValue(i, out var sk)) { SpriteLayer(lid, sk, defsAll, ref order, g); continue; }
+                    if (_kidsOf.TryGetValue(i, out var kids)) { LayerRuns(lid, kids, defsAll, ref order, g, fx); continue; }
                     if (!whole.TryGetValue(i, out var inner)) continue;
-                    string id = "layer" + i, key = inner;
+                    string id = "layer" + lid;
                     var p = P(id, order++);
-                    if (!_layerMarkup.TryGetValue(id, out var last) || last != key)
-                    {
-                        _layerMarkup[id] = key;
-                        p.SetSvg(StageSvg(defsAll, inner), (float)(780 * g.Su * g.K), (float)(360 * g.Su * g.K), 2);
-                    }
-                    p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
+                    bool changed = !_layerMarkup.TryGetValue(id, out var last) || last != inner;
+                    _layerMarkup[id] = inner;
+                    LayerPic(p, id, inner, changed, defsAll, fx, g);
                     continue;
                 }
                 if (!YardJs.Has(el, "yg-crl")) continue;
@@ -314,6 +313,14 @@ namespace SquishSquad.Games.Yard.View
             }
             SquishSquad.App.PerfLog.Add("yard: layers + creatures", p2);
             _sprites?.EndFrame();
+            // the layers gone (Hoop Shot's old court once the walk is over): their pieces with them
+            if (_layerId.Count > _layerSeen.Count)
+            {
+                _layerGone.Clear();
+                foreach (var kv in _layerId) if (!_layerSeen.Contains(kv.Value)) _layerGone.Add(kv.Key);
+                foreach (var o in _layerGone) { DropLayer(_layerId[o]); _layerId.Remove(o); }
+            }
+            _layerSeen.Clear();
             _gone.Clear();
             foreach (var key in _crs.Keys) if (!_seen.Contains(key)) _gone.Add(key);
             foreach (var key in _gone) { if (_crs[key].Root != null) Destroy(_crs[key].Root); _crs.Remove(key); }
@@ -358,7 +365,7 @@ namespace SquishSquad.Games.Yard.View
         const int Settle = 45, MaxRuns = 9;
         readonly List<(int a, int b, bool moving)> _runList = new List<(int, int, bool)>();
         readonly List<RunPiece> _runPiece = new List<RunPiece>();
-        void LayerRuns(int i, string[] kids, string defs, ref int order, YardGeom g)
+        void LayerRuns(int i, string[] kids, string defs, ref int order, YardGeom g, LayerStyle fx)
         {
             int now = Time.frameCount;
             if (!_runs.TryGetValue(i, out var r)) _runs[i] = r = new Runs();
@@ -415,13 +422,77 @@ namespace SquishSquad.Games.Yard.View
                 q.A = a; q.B = b;
                 var p = P(q.Id, order++);
                 p.Crop = true;
-                if (!ReferenceEquals(q.Markup, markup) && q.Markup != markup)
-                {
-                    q.Markup = markup;
-                    p.SetSvg(StageSvg(DefsFor(defs, markup), markup), W, H, 2);
-                }
-                p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
+                bool redraw = !ReferenceEquals(q.Markup, markup) && q.Markup != markup;
+                q.Markup = markup;
+                LayerPic(p, q.Id, markup, redraw, defs, fx, g);
             }
+        }
+
+        // ---- a layer's own place and fade (2026-12-07): Hoop Shot v4 walks to a new spot with two courts on the stage,
+        // the old one sliding off and fading out as the new one slides in (the CSS transform and opacity on each court's
+        // <svg>: translateX %, scale about its origin; yard-host.js layer). Its court is drawn half its width past each
+        // side for this (yg-hoop.js drawCourt XM), so while a layer is moved it is drawn that wide, at half the px (the
+        // same px as the stage: it fades as it goes), and cut to the frame on screen; once it stops, at the stage's size
+        // again. A layer is named by its element, not its place in the stage's list: the new court put in before the
+        // others, or the old one taken out, no longer moves every later layer onto its neighbour's pieces (each drawn
+        // again); a layer gone takes its pieces with it. ----
+        struct LayerStyle { public bool On, Wide; public Affine M; public float A; }
+        sealed class RefEq : IEqualityComparer<object> { public new bool Equals(object a, object b) => ReferenceEquals(a, b); public int GetHashCode(object o) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o); }
+        readonly Dictionary<object, int> _layerId = new Dictionary<object, int>(new RefEq());
+        readonly HashSet<int> _layerSeen = new HashSet<int>();
+        readonly List<object> _layerGone = new List<object>();
+        readonly HashSet<string> _wide = new HashSet<string>();
+        int _layerNext;
+        int LayerId(V el)
+        {
+            if (!_layerId.TryGetValue(el.O, out var id)) _layerId[el.O] = id = _layerNext++;
+            _layerSeen.Add(id); return id;
+        }
+        LayerStyle LayerFx(V el, YardGeom g)
+        {
+            var s = YardJs.Layer(el); if (s == null) return default;
+            double W = 780 * g.Su * g.K, H = 360 * g.Su * g.K, ox = W * s[3] / 100, oy = H * s[4] / 100;
+            bool wide = s[0] != 0 || s[1] != 0 || s[2] != 1;
+            var m = Affine.Translate(ox + W * s[0] / 100, oy + H * s[1] / 100) * Affine.ScaleBy(s[2], s[2]) * Affine.Translate(-ox, -oy);
+            return new LayerStyle { On = true, Wide = wide, M = m, A = (float)s[5] };
+        }
+        // a layer's piece: `markup` drawn again when it (or how wide it's drawn) changed, then placed
+        void LayerPic(UiPiece p, string id, string markup, bool changed, string defs, LayerStyle fx, YardGeom g)
+        {
+            float W = (float)(780 * g.Su * g.K), H = (float)(360 * g.Su * g.K);
+            if (changed || _wide.Contains(id) != fx.Wide)
+            {
+                if (fx.Wide) { _wide.Add(id); p.SetSvg(StageSvgWide(DefsFor(defs, markup), markup), W, H / 2, 2); }
+                else { _wide.Remove(id); p.SetSvg(StageSvg(DefsFor(defs, markup), markup), W, H, 2); }
+            }
+            var at = g.Page * Affine.Translate(g.FX, g.FY);
+            if (fx.On) p.Opacity = fx.A;
+            if (!fx.Wide) { p.Transform = at; p.ClipRadius = -1; return; }
+            // (its own px: -390..1170 stage units across at half size)
+            p.Transform = at * fx.M * Affine.Translate(-W / 2, 0) * Affine.ScaleBy(2, 2);
+            var (clip, r) = FrameClip(g); p.ClipRect = clip; p.ClipRadius = r;
+        }
+        string StageSvgWide(string defs, string inner)
+        {
+            var g = _gm.G;
+            return $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{UiSvg.F(780 * g.Su * g.K)}\" height=\"{UiSvg.F(180 * g.Su * g.K)}\" viewBox=\"-390 0 1560 360\" preserveAspectRatio=\"none\"><defs>{defs}</defs>{inner}</svg>";
+        }
+        void DropLayer(int lid)
+        {
+            if (_runs.TryGetValue(lid, out var r)) { foreach (var q in r.Pieces) DropPiece(q.Id); _runs.Remove(lid); }
+            DropPiece("layer" + lid); _layerMarkup.Remove("layer" + lid);
+        }
+        void DropPiece(string id) { if (_p.TryGetValue(id, out var p)) { if (p != null) Destroy(p.gameObject); _p.Remove(id); } _wide.Remove(id); }
+        // the frame (the stage's 780 x 360, its corners 26 page px round) in world px, and its corners' radius
+        (Vector4 clip, float r) FrameClip(YardGeom g)
+        {
+            double suk = 780 * g.Su * g.K / 780;
+            var layer = g.Page * Affine.Translate(g.FX, g.FY);
+            float k = UiPiece.PxPerDp;
+            Vector3 Wp(Vec2 p) => _root.TransformPoint(new Vector3((float)p.X * k, -(float)p.Y * k, 0));
+            var a = Wp(layer.Apply(new Vec2(0, 0))); var b = Wp(layer.Apply(new Vec2(780 * suk, 360 * suk)));
+            var r = Wp(layer.Apply(new Vec2(26 / g.Su * suk, 0)));
+            return (new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)), Mathf.Abs(r.x - a.x));
         }
 
         // ---- a layer as pictures that move (YardSprites, 2026-11-28): Slide & Splash's world under its camera, Bounce Up's
@@ -432,13 +503,8 @@ namespace SquishSquad.Games.Yard.View
             _sprites ??= new YardSprites(_root);
             double suk = 780 * g.Su * g.K / 780;
             var layer = g.Page * Affine.Translate(g.FX, g.FY);
-            // the frame (the stage's 780 x 360, its corners 26 page px round) in world px
-            float k = UiPiece.PxPerDp;
-            Vector3 W(Vec2 p) => _root.TransformPoint(new Vector3((float)p.X * k, -(float)p.Y * k, 0));
-            var a = W(layer.Apply(new Vec2(0, 0))); var b = W(layer.Apply(new Vec2(780 * suk, 360 * suk)));
-            var r = W(layer.Apply(new Vec2(26 / g.Su * suk, 0)));
-            var clip = new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
-            _sprites.Layer(i, kids, defs, DefsFor, ref order, layer, suk, clip, Mathf.Abs(r.x - a.x));
+            var (clip, r) = FrameClip(g);
+            _sprites.Layer(i, kids, defs, DefsFor, ref order, layer, suk, clip, r);
         }
 
         readonly SquishSquad.Games.Yard.YardDefs _defsCut = new SquishSquad.Games.Yard.YardDefs();

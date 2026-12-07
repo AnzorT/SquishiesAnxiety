@@ -9,7 +9,7 @@ namespace SquishSquad.Creatures.Js.Gen
         static readonly System.Text.RegularExpressions.Regex RX0 = JsRegExp.Compile("[&<>\"]", "g");
         // f (yg-intros.js:27), called directly
         static double H74(double v_75) { return (Round((v_75 * 10D)) / 10D); }
-        static readonly IC[] _ic = new IC[162];
+        static readonly IC[] _ic = new IC[163];
         public static void Run()
         {
 Call(Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
@@ -1221,7 +1221,8 @@ return ((V)(JsStrBuf.Begin().S("<svg viewBox=\"-40 16 780 360\" preserveAspectRa
 wrapL_32 = Fn((V _arrowThis1029, int _argc1020, V u_1026, V defs_1027, V body_1028, V _a1025, V[] _rest1021) => {
 return ((V)(JsStrBuf.Begin().S("<svg viewBox=\"0 0 780 360\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs>").V(Call(STK_29, V.Undef, u_1026)).V(Call(rg_21, V.Undef, ((V)(JsStrBuf.Begin().V(u_1026).S("vig").End())), ((V)("40%")), ((V)("45%")), ((V)("80%")), Arr(Arr(((V)(0.6)), ((V)("#000000")), ((V)(0D))), Arr(((V)(1D)), ((V)("#1a0830")), ((V)(0.26)))))).V(defs_1027).S("</defs>").V(body_1028).S("<rect width=\"780\" height=\"360\" fill=\"url(#").V(u_1026).S("vig)\" pointer-events=\"none\"/></svg>").End()));
 }, 3, "", true);
-Set(YG_16, "POSTER", NewObj(7).Put("hoop", hoop_34).Put("soccer", soccer_35).Put("hop", hop_36).Put("tramp", tramp_37).Put("slide", slide_38).Put("corn", corn_39).Put("pong", pong_40).V);
+Set(YG_16, "POSTER", Object_assign((GetC(YG_16, "POSTER", ref _ic[162]) is var _t1030 && Truthy(_t1030) ? _t1030 : NewObj(0).V), NewObj(7).Put("hoop", hoop_34).Put("soccer", soccer_35).Put("hop", hop_36).Put("tramp", tramp_37).Put("slide", slide_38).Put("corn", corn_39).Put("pong", pong_40).V));
+Set(YG_16, "POSTER_KIT", NewObj(14).Put("TAU", ((V)(TAU_17))).Put("f", f_18).Put("esc", esc_19).Put("lg", lg_20).Put("rg", rg_21).Put("rays", rays_22).Put("spark", spark_23).Put("cloud", cloud_24).Put("speed", speed_25).Put("logo", logo_26).Put("stk", stk_27).Put("wrapL", wrapL_32).Put("badge", badge_30).Put("backdrop", backdrop_33).V);
 return default;
 }, 0, "", true);
 Call(go_8, V.Undef);

@@ -14,9 +14,31 @@ pixel for pixel. Nothing is redrawn in React Native.
     which is why `src/crib` stays).
   The list and the progress lines come from `src/game/player.js` (`menuGames`); the card pictures are drawn in
   `webgame/app/games.js` in the style of the design's own game icons.
-- **The 7 yard games** (Hoop Shot … Ping-Pong) are only in the house: a YARD GAMES button (the menu's gold tab style)
-  in the backyard opens the same page with them, over the house. They're no longer on the Mini Games page.
-  Since 2026-11-18 they're the designer's Nov 17 versions (see "The yard games' zip" below).
+- **The 9 yard games** (Hoop Shot, Bounce Dunk, Hoop Climb … Ping-Pong) are only in the house: a YARD GAMES button
+  (the menu's gold tab style) in the backyard opens the same page with them, over the house. They're no longer on the
+  Mini Games page. Since 2026-11-18 they're the designer's Nov 17 versions (see "The yard games' zip" below); the
+  basketball three are this repo's own (below).
+
+## The basketball yard games (2026-12-07)
+
+The user: "we will take the current game i have, hoop climb and bounce dunk as the games for the basketball yard games;
+bounce and dunk need to match the texture and resolutions and characters of the original game in squish squad asmr;
+next, the original basketball game i want it to behave like the horse game, the only thing i want to take from the
+horse game is the changing of positions". The Basketball Hoop (YRD-102) opens three cards, side by side after Hoop Shot:
+
+- **Hoop Shot** (`app/yg-hoop.js`, v4; it replaces the zip's file, and the old yg-hoop.js patches are gone): every 3
+  baskets you walk round the hoop to the next of 6 spots (left, right, far back...), the camera coming round behind you.
+  The yard is drawn once per spot; during the 1.1 s walk the old drawing slides and fades out and the new one in (CSS
+  transform and opacity on the two court layers; Unity's YardScreen does the same, `LayerPic`).
+- **Bounce Dunk** (`app/yg-dunk.js`, from the Bounce Dunk prototype): tap to bounce the ball, drop it down through each
+  hoop; 2 coins a hoop, 4 after three smooth ones. On the yard games' engine: the same stage, creature, HUD, intro
+  poster and results card as the others.
+- **Hoop Climb** (`app/yg-climb.js`, from the Hoop Climb prototype): a target sweeps at the next hoop's height, tap to
+  stop it, the ball goes where it stopped; 2 coins a hoop; the hoops slide from 10.
+- Bounce Dunk and Hoop Climb pay coins, not stars: their results card has no stars row (yard-games.js only draws it
+  when the game has `stars`, patched).
+- Buying the hoop says "Hoop Shot, Bounce Dunk & Hoop Climb unlocked! Play them in YARD GAMES" and marks all three NEW
+  (`app/games.js` `yardGameOf` `many`, `yardNew`).
 
 ## The yard games' zip (2026-11-18)
 

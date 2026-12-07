@@ -46,7 +46,7 @@ const WORK = path.join(REPO, 'webgame/test/out/unity-webgame');
 const OUT = path.join(REPO, 'unity/Assets/Scripts/Creatures/Js/Gen');
 const RIG = eval(fs.readFileSync(path.join(HERE, 'parity.mjs'), 'utf8').match(/export const RIG_SCRIPTS = (\[[\s\S]*?\]);/)[1]);
 
-export const YARD_SCRIPTS = ['yard-games.js', 'yg-intros.js', 'yg-hoop.js', 'yg-soccer.js', 'yg-hop.js', 'yg-tramp.js', 'yg-slide.js', 'yg-corn.js', 'yg-pong.js'];
+export const YARD_SCRIPTS = ['yard-games.js', 'yg-intros.js', 'yg-hoop.js', 'yg-dunk.js', 'yg-climb.js', 'yg-soccer.js', 'yg-hop.js', 'yg-tramp.js', 'yg-slide.js', 'yg-corn.js', 'yg-pong.js'];
 
 // ---------------------------------------------------------------------------------------------------------------
 // the scripts, in the order the host runs them

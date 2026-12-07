@@ -27,7 +27,8 @@ namespace SquishSquad.Games.Yard
         public readonly List<Toast> Toasts = new List<Toast>();
         public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on)> Opts = new List<(string, bool)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
-        public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars; public List<string> Buttons = new List<string>(); }
+        public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
+        public List<string> Buttons = new List<string>(); }
         public Result Res;
     }
 
@@ -43,7 +44,7 @@ namespace SquishSquad.Games.Yard
         /// <summary>Whether the realm has the yard games (yard-host.js and the games compiled in).</summary>
         public static bool Available => !Rt.G("__yard").IsNullish && !Rt.G("YardGames").IsNullish;
 
-        /// <summary>Opens the game `id` (yard-games.js's id: hoop, soccer, hop, tramp, slide, corn, pong) with the creature
+        /// <summary>Opens the game `id` (yard-games.js's id: hoop, dunk, climb, soccer, hop, tramp, slide, corn, pong) with the creature
         /// `key` playing (as the app's menu picks it on the strip: one of the yard's sets, else the yard's own choice).</summary>
         public static bool Open(string id, string key) => Rt.Truthy(Call("open", id, key ?? ""));
         /// <summary>Back to the hub (the game stops, its creatures leave).</summary>
@@ -73,6 +74,14 @@ namespace SquishSquad.Games.Yard
         {
             var a = Call("box", host).O as JsArray; var o = new double[10];
             if (a != null) for (int i = 0; i < Math.Min(10, a.Len); i++) o[i] = Rt.ToNum(a.At(i));
+            return o;
+        }
+        /// <summary>A stage layer's own CSS transform and opacity (yard-host.js layer): [translateX %, translateY %, scale,
+        /// origin x %, origin y %, opacity], or null when it has none.</summary>
+        public static double[] Layer(V el)
+        {
+            if (!(Call("layer", el).O is JsArray a)) return null;
+            var o = new double[6]; for (int i = 0; i < Math.Min(6, a.Len); i++) o[i] = Rt.ToNum(a.At(i));
             return o;
         }
         public static V FirstSvg(V el) => Dom.FirstSvg(el);
