@@ -34,6 +34,8 @@ horse game is the changing of positions". The Basketball Hoop (YRD-102) opens th
   moves the yard's `<svg>` has the class `yg-cam`; in Unity (`YardGames.camLite`, set by yard-host.js) it's a lighter
   yard meanwhile (`drawCourt(sv, lo)`: no mowing stripes, grain, cracks, leaves, fence boards, siding or tile lines),
   drawn at half the px each frame (YardScreen `CamLayer`), the whole yard again once the camera stops.
+  Once the hoop moves (from 20 points), a ring shows where it will be when the ball gets there, in the path's colour
+  (the user: "when the hoop starts moving ... the marking when aiming is kind of hard"): line the path up with the ring.
 - **Bounce Dunk** (`app/yg-dunk.js`, from the Bounce Dunk prototype): tap to bounce the ball, drop it down through each
   hoop; 2 coins a hoop, 4 after three smooth ones. On the yard games' engine: the same stage, creature, HUD, intro
   poster and results card as the others. Its picture (card and intro) shows your creature's paws up without the upper

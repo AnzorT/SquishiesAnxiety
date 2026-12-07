@@ -24,6 +24,8 @@
 //  yard's <svg> has the class yg-cam (Unity draws such a layer whole, every frame, at half the px), and where YG.camLite is set (Unity:
 //  yard-host.js) it is drawn without its small details (drawCourt lo: mowing stripes, the concrete's grain, cracks, leaves, fence boards,
 //  siding and tile lines, door panels, the window box's and pots' flowers); the whole yard again once the camera stops.
+// v5.1 (Dec 7, the user: 'when the hoop starts moving ... the marking when aiming is kind of hard'): once the hoop moves, a ring shows
+//  where it will be when the ball gets there (in the path's colour, red or green), so you line the path up with it, not with the hoop.
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add || !YG.cam) return setTimeout(go, 30); const { S, cl, lerp, r2, SFX } = YG;
   const ICON = '<svg viewBox="0 0 120 84" aria-hidden="true"><rect width="120" height="84" fill="#cfeaff"/><rect y="58" width="120" height="26" fill="#9fdc6e"/><path d="M14 84L36 58H84L106 84Z" fill="#d9d4cc"/>' +
@@ -32,7 +34,7 @@
     '<circle cx="34" cy="40" r="9" fill="#f07a2e"/><path d="M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5" stroke="#7a3410" stroke-width="1.2" fill="none"/></svg>';
   YG.add({ id: 'hoop', land: true, name: 'Hoop Shot', item: 'Basketball Hoop', color: '#ff9a4a', icon: ICON, dur: 45, stars: [30, 60, 100], coinK: 0.35,
     hint: 'Pull back to aim · green = it goes in · let go to throw',
-    how: ['Pull back from anywhere, like a slingshot. Farther = harder; to the side = aim the other way.', 'GREEN path = it goes in, RED = it misses. Let go to throw!', 'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.', 'Every 3 baskets you move to a new spot round the arc. At 20 points the hoop starts to move.'],
+    how: ['Pull back from anywhere, like a slingshot. Farther = harder; to the side = aim the other way.', 'GREEN path = it goes in, RED = it misses. Let go to throw!', 'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves: aim for the ring.'],
     make(ctx) {
       const { bg, fg, W, H } = ctx, P0 = YG.cam(2.4, 1.9, 166, 112), G = 9.8, BR = 0.12, RR = 0.23, RT = 0.018, RY = 3.05, RZ = 5.0, BZ = 5.38, PZ = 5.72, GZ = 7.6, DW = 4.2;
       // v4: the camera stands behind you and looks at the hoop from whichever spot round it you shoot from. toC turns a world point (x, z) into the
@@ -253,10 +255,15 @@
         const g0 = P(o.x, 0, o.z), hgt = cl(1 - o.y / 4, 0.25, 1); o.sh.setAttribute('cx', r2(g0[0] + o.y * 3)); o.sh.setAttribute('cy', r2(g0[1])); o.sh.setAttribute('rx', r2(BR * g0[2] * 1.1 * hgt)); o.sh.setAttribute('ry', r2(BR * g0[2] * 0.3 * hgt)); o.sh.setAttribute('opacity', r2(0.2 * hgt)); }
       // ---------- aiming: the pull, the band, the simulated path ----------
       function pullOf(d) { const len = Math.hypot(d.x, d.y); if (d.y < 6 || len < 16) return null; return { k: cl((len - 16) / PULL, 0, 1), a: cl(-d.x / Math.max(60, d.y) * 0.9, -1.2, 1.2) }; }
+      // when the ball gets to the hoop: as it goes in, else as it comes down through the rim's height (or, never that high, at its top)
+      function arriveT(S1) { if (S1.scored) return S1.tScore; const ps = S1.pos; let top = 0; for (let i = 1; i < ps.length; i++) { if (ps[i][1] > ps[top][1]) top = i; if (ps[i - 1][1] >= RY && ps[i][1] < RY) return i * DT; } return top * DT; }
       function drawPath(S1) { pathG.innerHTML = ''; bandG.innerHTML = ''; if (!S1 || !aim) return; const ok = S1.scored, col = ok ? '#38d96a' : '#ff4d5e', end = ok ? S1.tScore + 0.14 : Math.min(1.7, S1.tGround > 0 ? S1.tGround : 1.7, (S1.ev.find(e => e[1] === 'rim' || e[1] === 'board') || [9])[0] + 0.35);
         for (let t = 0.03, i = 0; t <= end; t += 1 / 30, i++) { const p = posAt(S1, t), s = P(p[0], p[1], p[2]), r = cl(2.9 * s[2] / 170, 1.4, 3.2);
           S('circle', { cx: r2(s[0]), cy: r2(s[1]), r: r2(r + 1.1), fill: '#1e1430', opacity: 0.32 }, pathG); S('circle', { cx: r2(s[0]), cy: r2(s[1]), r: r2(r), fill: col }, pathG); }
-        const c = P(hxAt(S1.tL + S1.tScore * 1000), RY, RZ); if (ok) S('ellipse', { cx: r2(c[0]), cy: r2(c[1]), rx: r2(RR * c[2] + 4), ry: r2(RR * c[2] * 0.3 + 3), fill: 'none', stroke: col, 'stroke-width': 2.4, opacity: 0.9 }, pathG);
+        // the rim where the ball gets to it: green, it goes in; v5.1: while the hoop moves, red too - where the hoop will be by then (aim for it)
+        const tA = arriveT(S1), tH = S1.tL + tA * 1000, moving = !api._still && tH > M.t1, c = P(hxAt(tH), RY, RZ), rx = r2(RR * c[2] + 4), ry = r2(RR * c[2] * 0.3 + 3);
+        if (ok || moving) { if (moving) S('ellipse', { cx: r2(c[0]), cy: r2(c[1]), rx, ry, fill: col, 'fill-opacity': 0.2, stroke: '#1e1430', 'stroke-width': 5, 'stroke-opacity': 0.3 }, pathG);
+          S('ellipse', { cx: r2(c[0]), cy: r2(c[1]), rx, ry, fill: 'none', stroke: col, 'stroke-width': moving ? 3 : 2.4, opacity: 0.9 }, pathG); }
         // the slingshot band: from where you pressed to your finger
         S('path', { d: 'M' + r2(aim.x0) + ' ' + r2(aim.y0) + 'L' + r2(aim.x) + ' ' + r2(aim.y), stroke: '#ffffff', 'stroke-width': 3, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round', opacity: 0.8 }, bandG);
         S('circle', { cx: r2(aim.x0), cy: r2(aim.y0), r: 6, fill: 'none', stroke: '#ffffff', 'stroke-width': 2.4, opacity: 0.85 }, bandG); S('circle', { cx: r2(aim.x), cy: r2(aim.y), r: 9, fill: col, stroke: '#ffffff', 'stroke-width': 2.4, opacity: 0.95 }, bandG); }
@@ -271,7 +278,7 @@
       function missed() { missT = tNow; if (streak) { streak = 0; if (fire) { fire = 0; ctx.toast('Fire out', W / 2, H * 0.34, '#ffffff'); } } }
       // the hoop starts sliding at 20 points, speeds up at 50 - only once nothing is in the air (a green path stays true)
       function schedule() { const busyTo = Math.max(tNow, ...balls.map(b => b.tl + 2400), thr ? thr.tL + 2400 : 0, aim ? tNow + THROW + 2400 : 0) + 300;   // incl. a throw you may be aiming now
-        if (ctx.score >= 20 && M.t1 === Infinity && !api._still) { M.t1 = busyTo; setTimeout(() => { if (ctx.playing) ctx.toast('The hoop moves!', W / 2, H * 0.34, '#ffe36e'); }, Math.max(0, M.t1 - tNow)); }
+        if (ctx.score >= 20 && M.t1 === Infinity && !api._still) { M.t1 = busyTo; setTimeout(() => { if (ctx.playing) ctx.toast('The hoop moves! Aim for the ring', W / 2, H * 0.34, '#ffe36e'); }, Math.max(0, M.t1 - tNow)); }
         if (ctx.score >= 50 && M.t1 < Infinity && M.t2 === Infinity) M.t2 = Math.max(busyTo, M.t1 + 1500); }
       // ---------- v4: the spots. Every 3 baskets you walk round to the next spot; the camera comes round behind you ----------
       // v5: one camera move, like a film's: the camera's angle and distance go from the spot to the next, eased in and out, over mv.ms (longer
