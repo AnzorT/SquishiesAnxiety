@@ -73,7 +73,7 @@
     // then the eyes catch something up on the left and the head follows it in an arc across the air in front (left to right, rising a touch in the middle -
     // tipped up only 0.12, so the eyes stay dark), the chest follows a beat behind (twist only: no body turn / lean / lift, feet planted), the tail
     // counter-swings; a glance down at the ground in front, a head tilt the other way with a little smile (eyes open - hap squinted them
-    // half shut, it read as sleepy), back to the middle. (Other groups: their own looks.)
+    // half shut, it read as sleepy), back to the middle. (v1207c: the body + paws follow the head too, and every creature plays it - below.)
     const around = () => { const t = TL();
       // eyes (lx / ly) + blinks
       t.to(160, { lx: -0.85 }, 'o').wait(260).to(160, { lx: 0.85 }, 'o').wait(300).to(200, { lx: 0 }, 'io').e('blink')   // 0 -> 1080 dart left, right, back
@@ -88,10 +88,23 @@
         .wait(250).to(450, { hyaw: 0, pitch: -0.2, earL: 3, earR: 3 }, 'io')                                // 4050 -> 4500 down in front
         .wait(450).to(400, { pitch: 0, htilt: -8, earL: 4, earR: -6, smile: 0.6 }, 'io').e('blink')   // 4950 -> 5350 tilt the other way
         .wait(500).to(420, { htilt: 0, earL: 0, earR: 0 }, 'io');                                           // 5850 -> 6270
-      // the chest a beat behind the head (twist only), the tail counter-swings
-      t.at(2000).to(500, { twist: -0.14, wag: 10 }, 'io').to(1500, { twist: 0.14, wag: -10 }, 'io').to(600, { twist: 0, wag: 0 }, 'io');   // 2000 -> 4600
+      // Dec 7 v1207c (user, Look around on Mittens: 'look at the body and the hands' - the body and paws were too still next to Look left and right): the
+      // body and paws follow the head a beat behind, the way they do in Look left and right. The chest turns with it (twist 0.22) and the body a little
+      // (turn 0.2 - a fifth of the old full turn, so nothing tips over); the weight shifts onto that side (bend 3.3, and 1.5 with each head tilt). The paw
+      // on the side he looks to goes back round the body (hand depth -12) and the other comes a touch forward; the arms trail the turn (6 deg) and
+      // cross over as the head sweeps across. A small bow (sq) as he looks at the ground. The tail counter-swings.
+      t.at(2000).to(500, { twist: -0.22, turn: -0.2, wag: 10 }, 'io').to(1500, { twist: 0.22, turn: 0.2, wag: -10 }, 'io').to(600, { twist: 0, turn: 0, wag: 0 }, 'io');   // 2000 -> 4600
+      t.at(1150).to(400, { bend: 1.5 }, 'io').wait(400).to(550, { bend: -3.3 }, 'io').to(1500, { bend: 3.3 }, 'io').to(600, { bend: 0 }, 'io')                         // 1150 -> 4600
+        .wait(400).to(450, { bend: -1.5 }, 'io').wait(500).to(400, { bend: 0 }, 'io');                                                                                  // 5000 -> 6350
+      t.at(2080).to(480, { hLz: -12, hRz: 2 }, 'io').to(1500, { hLz: 2, hRz: -12 }, 'io').to(600, { hLz: 0, hRz: 0 }, 'io');                                           // 2080 -> 4660 paws round the body
+      t.at(2060).to(440, { armL: -6, armR: 6 }, 'io').to(1500, { armL: 6, armR: -6 }, 'io').to(600, { armL: 0, armR: 0 }, 'io');                                      // 2060 -> 4600 the arms trail
+      t.at(4100).to(450, { sq: 0.025 }, 'io').wait(450).to(400, { sq: 0 }, 'io');                                                                                     // 4100 -> 5400 a little bow
       return t.at(6270).rest(320).done({ soft: 0.4, stretch: 0 }); };
-    ['mittens', 'biscuit', 'prickle', 'nibbles', 'quill', 'poppy', 'duchess', 'mamapaws', 'waffles', 'truffle', 'ribbit'].forEach(key => { ST['look@' + key] = around(); }); }
+    ['mittens', 'biscuit', 'prickle', 'nibbles', 'quill', 'poppy', 'duchess', 'mamapaws', 'waffles', 'truffle', 'ribbit'].forEach(key => { ST['look@' + key] = around(); });
+    // Dec 7 v1207c (user: 'the look around updated animation, I see that it was not updated for all the characters'): every other creature's Look around
+    // too - this replaces rive-rig's shared STATES.look (its copy there is the same timeline, for pages without this file), and pet-anims.js flavor()
+    // retimes / scales it per card for the creatures it makes copies for. rive-generic.js turns the head less on Marina / Sugarplum / Pixie (LOOKYAW).
+    ST.look = around(); }
   // Dec 6 v1206g (user: 'in the yawn animation the hands go all the way up, have them not go all the way up'): the stretch peaks at 100 (arms out and a
   // little up, paws below the head) instead of 150 (paws by / over the head); the hand lift is scaled the same way (-4 -> -2.7). Also the plain idle_quirk.
   ST.idle_yawn = TL().to(300, { sq: 0.04, pitch: -0.1, close: 0.3 }, 'io')
@@ -437,6 +450,6 @@
     { name: 'Eating', where: '20 foods', items: F.map(k => ['eat_' + k, FOODS[k].label, FOODS[k].d]) },
     { name: 'Bathing', where: '12 kinds, no tub drawn', items: Object.keys(B).map(k => ['bath_' + k, B[k][0], B[k][1]]) },
     { name: 'Feelings', where: 'Game, Crib, reveal', items: [['cry', 'Sad: quiet crying', 'Ears droop, teary eyes, lip wobbles, a few tears, wipes an eye.'], ['sob', 'Sad: heavy crying', 'Wails with tears gushing, sobs shake her body, rubs both eyes.'], ['stinky', 'Stinky', 'Needs a bath: stink lines, flies, sniffs herself, fans the smell. Loops.'], ['happy', 'Happy', 'Double bounce, arms up, tail wagging.'], ['surprised', 'Surprised', 'Jumps back wide-eyed, glances around.'], ['sleep', 'Sleepy and asleep', 'Yawns, nods off, breathes, wakes up.']] },
-    { name: 'Moves', where: 'Crib and game', items: [['look', 'Look around', 'A curious look round: eyes dart left and right, a puppy head tilt, follows something across the air in front with his head, a glance at the ground, a tilt the other way.'], ['squish', 'Squish', 'Pressed flat, springs back.'], ['spin', 'Spin around', 'Full 360° turn.'], ['hop', 'Hop', 'Crouch, jump, squash landing.']] },
+    { name: 'Moves', where: 'Crib and game', items: [['look', 'Look around', 'A curious look round: eyes dart left and right, a puppy head tilt, follows something across the air in front - his body and paws turn with his head - a glance at the ground, a tilt the other way.'], ['squish', 'Squish', 'Pressed flat, springs back.'], ['spin', 'Spin around', 'Full 360° turn.'], ['hop', 'Hop', 'Crouch, jump, squash landing.']] },
   ];
 })();

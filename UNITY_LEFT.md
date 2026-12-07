@@ -11,7 +11,7 @@ and the Characters screen, on top of round 4, the user builds and measures on th
 
 - **The rig.** Unity's compiled rig came from the Nov 13 prototype zip with the yard zip's rig (rive-rig v1117b) over it;
   none of the design's work since Nov 17 was in it. `webgame/design-rig/` (README there) holds the 7 rig files the design
-  project has changed since (rive-rig v1207a, rive-generic v1207a, mittens-moves v1207b, pet-anims, pet-defs, pet2-defs,
+  project has changed since (rive-rig v1207c, rive-generic v1207c, mittens-moves v1207c, pet-anims, pet-defs, pet2-defs,
   whip-spin; every other rig file and all the creatures' art compared byte for byte: the same); `webgame/build.mjs` lays it
   over both zips (`lib/prototype.mjs` `DESIGN_RIG`). One `webgame/patches.mjs` patch moved: the ellipse patch's
   `toD(ellAx(` count 7 -> 8 (the paw fade draws a paw's shine the same way); the other 24 rig patches still match. Then
@@ -19,10 +19,17 @@ and the Characters screen, on top of round 4, the user builds and measures on th
   files.bytes the same). What it brings: the Pet Shop paws fading through the body edge, ears sliding out from behind the
   head, tails fading, feet under the body, the outline fixes, every creature's paws 2 closer, the arm extensions 3 further
   from the shoulder and shown only in the pokes / baths (not Rubber duck, Blow bubbles, Sauna) / house stand fidgets (not
-  the 3rd), the yawn's arms out and a little up, the Pet Shop creatures' new Look around, Dunkie's bite staying open.
+  the 3rd), the yawn's arms out and a little up, every creature's new Look around (below), Dunkie's bite staying open.
 - **The Characters screen** (`tools/unity/rig/native-host.js` `movesOf`, compiled into Gen): V7's tabs: Bathing with the
   house bathroom's moves (21), the beach / water moves in their own Beach tab (12), no House Kitchen / Play / Games / Stage
   & club tabs (those moves still play in MY HOUSE). Mittens: 124 moves in 13 groups.
+- **Look around for every creature (2026-12-07, the design's v1207c):** the user: 'the look around updated animation, I see
+  that it was not updated for all the characters', then on Mittens 'look at the body and the hands' (too still next to Look
+  left and right). Only the 11 Pet Shop creatures had the new one; the other 107 played the old full-body turn. Now everyone
+  plays the same curious look round (mittens-moves.js `around()`, registered as the shared `look`; rive-rig.js's copy is the
+  same timeline), the body and paws following the head (chest twist 0.22, body turn 0.2, a bend, the look-side paw round the
+  body, the arms trailing). Marina / Sugarplum / Pixie turn the head less (rive-generic.js `LOOKYAW`: their face art shows a
+  hard edge when the head turns). New parity scenario `look` (the whole move). Parity and the PC costs: being checked.
 - **Checked off the phone (2026-12-07):** `node tools/unity/rig-test/run.mjs` on every roster creature (118) x moves,
   touch, idle: 12,742 / 12,744 snapshots the same markup as the JS; the other two are outline points on a straight edge
   (seaturtle, toco: 0.015 / 0.017 % of the pixels), none over the 0.5 % line. Mittens, Duchess, Biscuit, Frybo, Dunkie,
