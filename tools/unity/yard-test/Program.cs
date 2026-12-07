@@ -69,13 +69,14 @@ static partial class Program
         int rc = mode switch
         {
             "smoke" => Smoke(args.Length > 1 ? args[1] : "hoop", args.Length > 2 ? double.Parse(args[2]) : 2000),
+            "walk" => Walk(),
             "shots" => Shots(args[1], args.Length > 2 ? args[2] : "hoop"),
             "time" => Time(args.Length > 1 ? args[1] : "hoop"),
             "layerdiff" => LayerDiff(args.Length > 1 ? args[1] : "slide"),
             "defs" => DefsCheck(args.Length > 1 ? args[1] : "hoop"),
             "kids" => Kids(args.Length > 1 ? args[1] : "slide"),
             "openparts" => OpenParts(args.Length > 1 ? args[1] : "soccer", args.Length > 2 ? int.Parse(args[2]) : 4),
-            "open" => OpenTime(args.Length > 1 ? args[1..] : new[] { "hoop", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
+            "open" => OpenTime(args.Length > 1 ? args[1..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             "rafprof" => RafProf(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
             "crshapes" => CrShapes(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 2.6),
             "heap" => Heap(args.Length > 1 ? args[1] : "pong"),
@@ -134,6 +135,33 @@ static partial class Program
             for (int k = 0; k < Math.Min(ta.Length, tb.Length); k++) if (ta[k] != tb[k]) { diff++; if (ex.Count < 4) ex.Add(ta[k].Substring(0, Math.Min(140, ta[k].Length)) + "  ->  " + tb[k].Substring(0, Math.Min(140, tb[k].Length))); }
             Console.WriteLine($"  layer {i}: {a[i].Length} chars, {ta.Length} tags, {diff} tags differ{(ta.Length != tb.Length ? $" (count {ta.Length} -> {tb.Length})" : "")}");
             foreach (var e in ex) Console.WriteLine("      " + e);
+        }
+        return 0;
+    }
+
+    // Hoop Shot's walk to the next spot (yg-hoop.js _walk): each court layer's own CSS place and fade as Unity reads them
+    // (YardJs.Layer: translateX %, translateY %, scale, origin x %, origin y %, opacity), every 100 ms
+    static int Walk()
+    {
+        if (!YardJs.Open("hoop", "mittens")) return 1;
+        for (int i = 0; i < 60; i++) RigHost.Frame(16);
+        YardJs.Click("play");
+        for (int i = 0; i < 60; i++) RigHost.Frame(16);
+        Rt.Invoke(Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst"), "_walk");
+        for (int f = 0; f <= 84; f++)
+        {
+            if (f % 6 == 0)
+            {
+                var row = new List<string>();
+                foreach (var el in YardJs.Stage())
+                {
+                    if (YardJs.Tag(el) != "svg") continue;
+                    var s = YardJs.Layer(el);
+                    row.Add(s == null ? "-" : "[" + string.Join(" ", Array.ConvertAll(s, v => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))) + "]");
+                }
+                Console.WriteLine($"{f * 16,5} ms  " + string.Join("  ", row));
+            }
+            RigHost.Frame(16);
         }
         return 0;
     }

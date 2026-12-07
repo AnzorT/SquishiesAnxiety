@@ -145,13 +145,13 @@ namespace SquishSquad.House
             if (r.Num("lv") > Lvl) { Toast("Reach level " + HouseJson.JsString(r["lv"]) + " to buy this"); return false; }
             bool surf = IsSurf(r); if (surf && HouseJson.Truthy(H.Obj("rOwn")?[id])) return true;
             // (patches.mjs: a yard game's toy is bought once; any one of its toys unlocks the game, the others aren't sold after it)
-            var YGb = Yard(r); if (YGb != null && YGb.Open) { Toast(YGb.Name + " is already unlocked: play it in YARD GAMES"); return false; }
+            var YGb = Yard(r); if (YGb != null && YGb.Open) { Toast(YGb.Name + (YGb.Many ? " are already unlocked: play them" : " is already unlocked: play it") + " in YARD GAMES"); return false; }
             bool bedWasOpen = HouseBedroom.IsBed(r) && HouseBedroom.SleepoverOpen(S);
             if (!FreeShop && r.Num("cost") > 0) { bool ok = false; try { ok = Spend(r.Num("cost")); } catch (Exception) { } if (!ok) { Toast("Not enough coins"); return false; } }
             if (surf) H.Ensure("rOwn")[id] = 1.0;
             else { if (S.RnReg(id) == null) { Toast("That piece is not ready yet"); return false; } var o = H.Ensure("owned"); o["R:" + id] = o.Num("R:" + id) + 1; }
             SaveNow(); CoinsChanged?.Invoke(); Bump();
-            if (YGb != null) { Toast(YGb.Name + " unlocked! Play it in YARD GAMES"); YardNew?.Invoke(YGb.Id); }
+            if (YGb != null) { Toast(YGb.Name + " unlocked! Play " + (YGb.Many ? "them" : "it") + " in YARD GAMES"); foreach (var k in HouseYard.Sibs(YGb.Id)) YardNew?.Invoke(k); }
             else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S)) { Toast(HouseBedroom.GameName + " unlocked! Play it in " + HouseBedroom.Button); BedroomNew?.Invoke(); }
             else Toast(S.D.ShortName(r) + " is yours!");
             return true;

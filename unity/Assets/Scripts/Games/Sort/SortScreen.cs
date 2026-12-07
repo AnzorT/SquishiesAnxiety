@@ -18,7 +18,11 @@ namespace SquishSquad.Games.Sort
         public Action<string, int> OnLevel;
 
         protected override IDictionary<string, object> Profile => SortGame.Profile;
-        protected override GameDef MakeDef(IDictionary<string, object> profile) => new SortDef(profile);
+        protected override GameDef MakeDef(IDictionary<string, object> profile)
+        {
+            SortHowTo.LoadProps ??= SortGame.FridgeProps;
+            return new SortDef(profile);
+        }
 
         protected override MonoBehaviour MakeLevel(Transform parent, int lv, string theme, Action onExit)
         {

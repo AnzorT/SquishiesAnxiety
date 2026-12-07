@@ -1,7 +1,8 @@
 // A creature a screen drives itself (2026-12-01, ScreenPiece.Rig: Shh! Sleepover's squad and Mama Paws): its native rig
 // mounted once, drawn by a CreatureView (as the chest unlock's hero, HeroCreature), placed every frame by the piece's
-// transform (its rig's 0-100 box to the screen), and told a new move or new ext channels only when the screen's numbers
-// for them change (OPTIMIZATION.md: few trips to the rig's realm). Its standing fidgets are off: the screen decides.
+// transform (its rig's 0-100 box to the screen), and told a new move, new ext channels or something to hug only when
+// the screen's numbers for them change (OPTIMIZATION.md: few trips to the rig's realm). Its standing fidgets are off:
+// the screen decides.
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
@@ -17,7 +18,7 @@ namespace SquishSquad.Creatures
         NativeRig _rig;
         GameObject _holder;
         CreatureView _view;
-        int _move = -1, _ext = -1;
+        int _move = -1, _ext = -1, _hug = 0;
         float _tint = -1;
 
         /// <summary>`wDp`: the creature's box on screen at its biggest (its texture's size).</summary>
@@ -43,6 +44,7 @@ namespace SquishSquad.Creatures
             }
             if (_move != s.MoveSeq) { _move = s.MoveSeq; _rig.PlayMove(s.Move); }
             if (_ext != s.ExtSeq) { _ext = s.ExtSeq; _rig.Ext(s.Ext); }
+            if (_hug != s.HugSeq) { _hug = s.HugSeq; _rig.Hug(s.Hug); }
             if (_tint != s.Tint) { _tint = s.Tint; _view.SetTint(new Color(s.Tint, s.Tint, s.Tint, 1), 1); }
             if (_view.Order != order) _view.Order = order;
             _view.SetOpacity(opacity);

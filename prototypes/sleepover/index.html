@@ -6588,7 +6588,7 @@ h1,h2{margin:0;font:400 34px/1.05 Fr,Fredoka,sans-serif}
   const WAND = '<path d="M0 0 L0 9" stroke="#ff5cc6" stroke-width="1" stroke-linecap="round"/><circle cx="0" cy="-2.4" r="2.6" fill="rgba(220,245,255,0.45)" stroke="#ff5cc6" stroke-width="0.9"/>';
   const FOAM = [[-12, 4, 5], [-4, -1, 6], [5, 0, 5.5], [13, 5, 4.5], [0, 6, 5], [-8, 8, 4], [9, 9, 4], [-15, 10, 3.4], [16, 11, 3.2]];
   const foamFx = (t0, t1) => (I, t) => { if (t < t0) return ''; const n = Math.min(FOAM.length, Math.floor((t - t0) / 260) + 1), fade = 1 - SM((t - t1) / 500); if (fade <= 0) return ''; const [x, y] = I.W.head || [50, 17]; let h = '<g opacity="' + r2(fade) + '">';
-    for (let i = 0; i < n; i++) { const f = FOAM[i], g = SM((t - t0 - i * 260) / 300), w = Math.sin(t / 300 + i) * 0.4; h += '<circle cx="' + r2(x + f[0]) + '" cy="' + r2(y + f[1] - 2) + '" r="' + r2(f[2] * g + w) + '" fill="#ffffff" stroke="#d6f2fc" stroke-width="0.6"/>'; } return h + '</g>'; };
+    for (let i = 0; i < n; i++) { const f = FOAM[i], g = SM((t - t0 - i * 260) / 300), w = Math.sin(t / 300 + i) * 0.4; h += '<circle cx="' + r2(x + f[0]) + '" cy="' + r2(y + f[1] - 2) + '" r="' + r2(g * (f[2] + w)) + '" fill="#ffffff" stroke="#d6f2fc" stroke-width="0.6"/>'; } return h + '</g>'; };
   const B = {};
   B.belly = ['Scrub the belly', 'Sponge circles on her tummy, bubbles.', (() => { const t = TL(); t.to(350, o(hand(1, 9, 0), { pitch: -0.4, ly: 0.7, smile: 0.5 }), 'io');
     const a = t.t; t.em(2600, 200, 'bubble', 'belly', 1).osc(2600, 6, { hRx: -13, hRy: 3, lean: 0.8, htilt: 2 }, { hRx: -6, hRy: -3, lean: -0.8, htilt: -2 }, 's'); const b = t.t; t.at(a).osc(2600, 3, { sq: 0.04, hap: 0.7 }, { sq: 0, hap: 0.3 }, 's').at(b);

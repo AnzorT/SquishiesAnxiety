@@ -94,8 +94,9 @@ namespace SquishSquad.Audio
             using (SquishSquad.App.PerfLog.Span("audio: clip"))
                 clip = Clip(file);
             if (clip == null) return 0;
-            using (SquishSquad.App.PerfLog.Span("audio: clip data"))
-                if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            long t0 = SquishSquad.App.PerfLog.Mark();
+            if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            SquishSquad.App.PerfLog.Add("audio: clip data", t0, file, 0);
             using (SquishSquad.App.PerfLog.Span("audio: player"))
                 return CreateWith(clip, file, init);
         }

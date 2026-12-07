@@ -51,7 +51,7 @@ const js = calls.map((c) => { try { return String(vm.runInContext(c, ctx)); } ca
 // ---- the C# side
 const proj = path.join(HERE, 'RigTest.csproj');
 if (!process.argv.includes('--no-build')) execFileSync('dotnet', ['build', '-c', 'Release', proj, '-v', 'q', '-nologo'], { stdio: 'inherit' });
-const dll = path.join(HERE, 'bin/Release/net8.0/RigTest.dll');
+const dll = path.join(process.env.RIG_TEST_BIN || path.join(HERE, 'bin/Release/net8.0'), 'RigTest.dll');
 execFileSync('dotnet', [dll, 'house', path.join(OUT, 'house-calls.json'), path.join(OUT, 'house-cs.json')], { stdio: 'inherit', env: { ...process.env, DOTNET_ROLL_FORWARD: 'Major' }, maxBuffer: 1 << 30 });
 const cs = JSON.parse(fs.readFileSync(path.join(OUT, 'house-cs.json'), 'utf8'));
 

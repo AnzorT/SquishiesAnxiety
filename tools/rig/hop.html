@@ -125,8 +125,9 @@
         tilt: [[0, 0], [120, -6, 'io'], [260, 6, 'io'], [400, -3, 'io'], [520, 0, 'io']], ...AR([[0, 0], [100, 30, 'o'], [400, 24], [620, 0, 'io']]) } },
       // a bump: eyes wide, a frown, ears back (the squish and the head shake are added on top)
       hopOops: { dur: 560, blend: 60, k: { wide: [[0, 0], [60, 1, 'o'], [380, 1], [560, 0, 'io']], frown: [[0, 0], [60, 0.8, 'o'], [400, 0.8], [560, 0, 'io']], ...ER([[0, 0], [60, -16, 'o'], [420, -10], [560, 0, 'io']]) } },
-      // happy face for a win, a pickup or a cheer
-      hopJoy: { dur: 1300, blend: 80, k: { hap: [[0, 1]], smile: [[0, 1]], open: [[0, 0.6]], blush: [[0, 0.6]], wag: [[0, 0], [200, 18, 'io'], [400, -18, 'io'], [600, 18, 'io'], [800, -18, 'io'], [1000, 12, 'io'], [1300, 0, 'io']] },
+      // happy face for a win, a pickup or a cheer (as long as the win's jumps since they're slower, 2026-12-05: it went
+      // back to the plain face during the last jump)
+      hopJoy: { dur: 2000, blend: 80, k: { hap: [[0, 1]], smile: [[0, 1]], open: [[0, 0.6]], blush: [[0, 0.6]], wag: [[0, 0], [250, 18, 'io'], [500, -18, 'io'], [750, 18, 'io'], [1000, -18, 'io'], [1250, 18, 'io'], [1500, -18, 'io'], [1750, 12, 'io'], [2000, 0, 'io']] },
         },
     });
   }
@@ -212,11 +213,13 @@
   // no wind-up. `go`: the share of the leg spent on the cushion, nothing travels or rises before it.
   // (2026-11-27, the user: "when the character is jumping I expect to see him get ready for the jump and jumping",
   // every character. Before, the crouch was over in ~50 ms of a 220 ms leg, 3 frames: no wind-up to see, and the
-  // body stayed stretched the whole flight. The game's legs are now 340 ms: ~120 of wind-up, ~220 of flight.)
+  // body stayed stretched the whole flight. The game's legs were then 340 ms: ~120 of wind-up, ~220 of flight.)
+  // (2026-12-05, the user: "the jumping animation isn't fast enough", the next cushion tapped before the hop was
+  // over: 270 ms, ~90 of wind-up; a hop tapped ahead 200 with ~30, the game's `go` = HopLevel.WIND / QUICK_WIND.)
   // Every curve starts where the last leg's ended and ends where the landing starts, so nothing jumps between them.
-  const WIND = 0.36, SPRING = 0.12, END_SQ = -0.14, END_ARMS = 22;
+  const WIND = 0.33, SPRING = 0.12, END_SQ = -0.14, END_ARMS = 22;
   function leg(c, L, from, dir, onDone) {
-    const D = L.ms, go = L.boing ? SPRING : WIND, H = L.h, g = D * go; // H: the arc's height in dp
+    const D = L.ms, go = L.go != null ? L.go : L.boing ? SPRING : WIND, H = L.h, g = D * go; // H: the arc's height in dp
     const dx = DIRS[dir] ? DIRS[dir][0] : 0, dy = DIRS[dir] ? DIRS[dir][1] : 0;
     // across: steady through the flight (a jump keeps its speed), eased a little at both ends
     const ease = u => { const f = clamp((u - go) / (1 - go), 0, 1); return lerp(f, SM(f), 0.35); };
@@ -292,7 +295,8 @@
         return { o: clamp(t / 120, 0, 1), up: 90 * c.s * fall, ext: { sq: kv([[0, -0.2], [D * 0.62, -0.25, 'i'], [D * 0.7, 0.4, 'o'], [D * 0.85, -0.1, 'io'], [D, 0, 'io']], t), armL: kv([[0, 40], [D * 0.62, 40], [D * 0.75, -14, 'o'], [D, 0, 'io']], t), armR: kv([[0, 40], [D * 0.62, 40], [D * 0.75, -14, 'o'], [D, 0, 'io']], t) } };
       } });
     },
-    // a hop: legs [{ x, y, s, z, ms, h, boing }] one after another (a bubble boings it on), toward `dir` (-1: none, an UNDO)
+    // a hop: legs [{ x, y, s, z, ms, h, boing, go }] one after another (a bubble boings it on), toward `dir` (-1: none,
+    // an UNDO); `go`: the share of the leg spent winding up (none: WIND, or SPRING off a bubble)
     hop(id, legs, dir) {
       const c = C.get(id); if (!c) return;
       // the last hop still in the air here (this page's clock runs a frame or two behind the game's, which sends the
@@ -357,10 +361,11 @@
       start(c, { kind: 'enter', dur: D, run(c, t) { return { k: 0.3 + 0.7 * kv([[0, 0], [D * 0.7, 1.12, 'o'], [D, 1, 'io']], t) }; } });
     },
     // the win: three happy jumps on the ★ (tilting right, then left), the last one higher with a spin round, sparkles
+    // (1800 ms since 2026-12-05, the user: 1150 was "running really fast")
     win(id, ms) {
       const c = C.get(id); if (!c) return;
       if (c.ctrl) c.ctrl.play('hopJoy');
-      const D = ms || 1150;
+      const D = ms || 1800;
       faceTo(c, 2);
       const lift = [[0, 0], [D * 0.05, 0], [D * 0.145, 34, 'o'], [D * 0.24, 0, 'i'], [D * 0.34, 0], [D * 0.45, 40, 'o'], [D * 0.56, 0, 'i'], [D * 0.64, 0], [D * 0.8, 62, 'o'], [D * 0.95, 0, 'i'], [D, 0]];
       const sq = [[0, 0], [D * 0.04, 0.22, 'io'], [D * 0.08, -0.3, 'o'], [D * 0.2, -0.08, 'io'], [D * 0.25, 0.26, 'o'], [D * 0.31, 0.2, 'io'], [D * 0.37, -0.3, 'o'], [D * 0.5, -0.08, 'io'], [D * 0.56, 0.26, 'o'], [D * 0.62, 0.24, 'io'], [D * 0.68, -0.36, 'o'], [D * 0.86, -0.1, 'io'], [D * 0.95, 0.28, 'o'], [D, 0.06, 'io']];
@@ -372,7 +377,7 @@
       }, done() { land(c, 0.06, 10); } });
       [0.26, 0.56, 0.96].forEach(f => setTimeout(() => { if (c.I && c.bb) burst(c, 'hopSpark', 'feet', 4); }, D * f));
       setTimeout(() => { if (c.I && c.bb) burst(c, 'hopSpark', 'head', 7); }, D * 0.8);
-      hearts(c, 4, 260);
+      hearts(c, 4, D * 0.23);
     },
     // stuck: the sad look round, then the slow sad sway, until unstuck
     stuck(id) {

@@ -473,7 +473,9 @@ namespace SquishSquad.Games.Yard.View
             // the parts: the title (8.4cqh lettering, 1.42 high), the stars (11cqh, gap 2cqh; margin 2 / 1cqh), the score
             // (12cqh / 1), the sub (3.6cqh / 1.3, margin-top 1cqh), the coins (4.6cqh, the coin 6.6cqh; margin 2.4 / 3.6cqh),
             // the buttons (5cqh, padding 2.6 / 6cqh, gap 3cqh)
-            double titleH = 8.4 * 1.42 * Cq, starsH = 11 * Cq, scoreH = 12 * Cq;
+            // (no stars row on a game that pays coins only: Bounce Dunk, Hoop Climb; the score right under the title)
+            bool stars = R.Stars >= 0;
+            double titleH = 8.4 * 1.42 * Cq, starsH = 11 * Cq, scoreH = 12 * Cq, starsRow = stars ? 2 * Cq + starsH + 1 * Cq : 0;
             var sub = T(Nun8, 3.6, "#9a6a3a", 1.3); var ct = T(Fred, 4.6, "#b86200", 1);
             double coinS = 6.6 * Cq, coinsW = coinS + 1.4 * Cq + UiSvg.BoxWidth(R.Coins, ct), coinsH = coinS;
             var labels = R.Buttons.Count > 0 ? R.Buttons : new List<string> { "Yard games", "Play again" };
@@ -481,15 +483,15 @@ namespace SquishSquad.Games.Yard.View
             foreach (var l in labels) { double bw = BtnW(l, 5, 6); bws.Add(bw); rowW += bw + 3 * Cq; }
             double ovW = G.FW - 8 * Cq, contentW = Math.Max(rowW, Math.Max(UiSvg.BoxWidth(R.Sub, sub), coinsW));
             double w = Math.Min(ovW * 0.60, Math.Max(ovW * 0.46, contentW + 2 * padX + 2 * b)), cw = w - 2 * padX - 2 * b;
-            double h = 2 * b + padT + titleH + 2 * Cq + starsH + 1 * Cq + scoreH + 1 * Cq + Lh(sub) + 2.4 * Cq + coinsH + 3.6 * Cq + bh + padB;
+            double h = 2 * b + padT + titleH + starsRow + scoreH + 1 * Cq + Lh(sub) + 2.4 * Cq + coinsH + 3.6 * Cq + bh + padB;
             double x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2;
-            double yStars = b + padT + titleH + 2 * Cq, yScore = yStars + starsH + 1 * Cq, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + 3.6 * Cq;
+            double yStars = b + padT + titleH + 2 * Cq, yScore = b + padT + titleH + starsRow, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + 3.6 * Cq;
             double rx = b + padX + (cw - rowW) / 2;
             var hitX = new List<double>(); { double xx = rx; foreach (var bw in bws) { hitX.Add(xx); xx += bw + 3 * Cq; } }
             for (int i = 0; i < labels.Count; i++) Hits.Add(("res:" + i, x + hitX[i], y + yRow, bws[i], bh));
             var (k, op_) = PopAt(now);
             // the stars pop in one by one (.45s, delays 0.1 / 0.25 / 0.4 s): the card is drawn again until they're in
-            double since = (now - _cardAt) / 1000; int phase = since < 0.1 ? 0 : (int)Math.Min(20, Math.Floor((since - 0.1) / 0.04)) + 1;
+            double since = (now - _cardAt) / 1000; int phase = !stars || since < 0.1 ? 0 : (int)Math.Min(20, Math.Floor((since - 0.1) / 0.04)) + 1;   // (none: drawn once)
             string held = Held != null && Held.StartsWith("res:") ? Held : "";
             string fill = R.Stars >= 3 ? "gold" : "orange";
             o.Add(Svg("res|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + "|" + phase + held, x, y, w, h, s =>
@@ -499,7 +501,7 @@ namespace SquishSquad.Games.Yard.View
                 // the stars: ★ (11cqh), gold with a brown edge when won, pale with a sandy one when not
                 var st = T(Fred, 11, "#eadbc6", 1);
                 double sw = UiSvg.BoxWidth("★", st), sx = b + padX + (cw - (3 * sw + 4 * Cq)) / 2;
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < (stars ? 3 : 0); i++)
                 {
                     double cx = sx + i * (sw + 2 * Cq);
                     bool on = i < R.Stars;

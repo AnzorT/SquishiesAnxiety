@@ -14,22 +14,67 @@ namespace SquishSquad.House
         /// "item", "front" (an item's front part), "toy" (Index: the room's toys in order; its shadow "toyshadow", the
         /// layer before it), "prop"), the piece's id, and
         /// the piece's own box without the margin (Box: where a tap on it counts).</summary>
-        public sealed class Layer { public string Svg, Kind, Id; public double[] Region, Box; public double Z; public int Index; }
-        public string Base, Night;
+        public sealed class Layer { public string Svg, Kind, Id, Key; public double[] Region, Box; public double Z; public int Index; }
+        public string Base, Night, BaseKey, NightKey;
         public readonly List<Layer> Pieces = new List<Layer>();
         public readonly List<string> Notes = new List<string>();
 
+        /// <summary>The layers' markup kept from one drawing of the room to the next (2026-11-30), by what it was composed from:
+        /// a room is drawn again whenever a friend sits down or a lamp goes on, and composing every layer again was 25-60 ms
+        /// of the A15 (the Dance Room's ~200), for one that changed. What a drawing doesn't use is dropped with the next one
+        /// (Begin); a layer with a picture missing isn't kept (Keep).</summary>
+        public sealed class Cache
+        {
+            internal sealed class Kept { public string Svg; public List<string> Notes; }
+            internal Dictionary<string, Kept> Now = new Dictionary<string, Kept>(), Was = new Dictionary<string, Kept>();
+            /// <summary>Whether the layer just composed may be kept.</summary>
+            public Func<bool> Keep;
+            public void Begin() { Was = Now; Now = new Dictionary<string, Kept>(); }
+            /// <summary>Begin again, the last drawing's kept ones still there (it's composed once more).</summary>
+            public void Again() { foreach (var kv in Was) if (!Now.ContainsKey(kv.Key)) Now[kv.Key] = kv.Value; Was = Now; Now = new Dictionary<string, Kept>(); }
+        }
+
+        // what a layer is composed from, as a key: its nodes' tags, texts and attributes in order, two 64-bit hashes of them
+        static string KeyOf(List<Dom> dom, double[] view, bool bg)
+        {
+            ulong a = 14695981039346656037UL, b = 0x9E3779B97F4A7C15UL; int n = 0;
+            void Str(string s)
+            {
+                if (s != null) for (int i = 0; i < s.Length; i++) { char c = s[i]; a = (a ^ c) * 1099511628211UL; b = (b + c) * 0xD6E8FEB86659FD93UL; b ^= b >> 29; }
+                a = (a ^ 0xFFFF) * 1099511628211UL; b = (b + 0xFFFF) * 0xD6E8FEB86659FD93UL; n += s?.Length ?? 0;
+            }
+            void Walk(Dom d)
+            {
+                Str(d.Tag); Str(d.Text);
+                for (int i = 0; i < d.Attrs.Count; i++) { Str(d.Attrs[i].Key); Str(d.Attrs[i].Value); }
+                Str("{"); for (int i = 0; i < d.Children.Count; i++) Walk(d.Children[i]); Str("}");
+            }
+            foreach (var d in dom) Walk(d);
+            return a.ToString("x16") + b.ToString("x16") + "-" + n + (bg ? "b" : "") + (view == null ? "" : "|" + string.Join(",", Array.ConvertAll(view, v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture))));
+        }
+
         /// <summary>`dom`: the template's output (camK 1); `view`: the base layer's region (frame px).</summary>
-        public static RoomLayers Split(List<Dom> dom, double[] view, Func<RoomCompose> composer)
+        public static RoomLayers Split(List<Dom> dom, double[] view, Func<RoomCompose> composer, Cache cache = null)
         {
             var L = new RoomLayers();
             var night = dom.FindAll(n => n.Tag == "div" && (n["style"] ?? "").Contains("z-index:860"));
             var room = dom.FindAll(n => !night.Contains(n));
             var path = PathTo(room, n => n.Tag == "div" && (n["style"] ?? "").Contains("inset:0; z-index:3;"));
             var kids = path != null ? new List<Dom>(path[path.Count - 1].Children) : new List<Dom>();
-            string Compose(List<Dom> d, double[] v, bool bg) { var c = composer(); var s = c.Compose(d, null, v, bg); L.Notes.AddRange(c.Notes); return s; }
+            string key = null;   // (the layer just composed)
+            string Compose(List<Dom> d, double[] v, bool bg)
+            {
+                if (cache != null)
+                {
+                    key = KeyOf(d, v, bg);
+                    if (cache.Now.TryGetValue(key, out var k) || cache.Was.TryGetValue(key, out k)) { cache.Now[key] = k; L.Notes.AddRange(k.Notes); return k.Svg; }
+                }
+                var c = composer(); var s = c.Compose(d, null, v, bg); L.Notes.AddRange(c.Notes);
+                if (cache != null && (cache.Keep == null || cache.Keep())) cache.Now[key] = new Cache.Kept { Svg = s, Notes = new List<string>(c.Notes) };
+                return s;
+            }
             if (path != null) path[path.Count - 1].Children.Clear();
-            L.Base = Compose(room, view, true);
+            L.Base = Compose(room, view, true); L.BaseKey = key;
             if (path != null)
             {
                 var box = path[path.Count - 1];
@@ -53,18 +98,18 @@ namespace SquishSquad.House
                         if (shade != null)
                         {
                             kid.Children.Clear(); kid.Children.Add(shade);
-                            L.Pieces.Add(new Layer { Svg = Compose(new List<Dom> { path[0] }, region, false), Region = region, Z = ZOf(kid), Kind = "toyshadow", Index = ti, Box = bx });
+                            L.Pieces.Add(new Layer { Svg = Compose(new List<Dom> { path[0] }, region, false), Key = key, Region = region, Z = ZOf(kid), Kind = "toyshadow", Index = ti, Box = bx });
                             kid.Children.Clear(); kid.Children.AddRange(all.FindAll(c => c != shade));
                         }
-                        L.Pieces.Add(new Layer { Svg = Compose(new List<Dom> { path[0] }, region, false), Region = region, Z = ZOf(kid), Kind = "toy", Index = ti, Box = bx });
+                        L.Pieces.Add(new Layer { Svg = Compose(new List<Dom> { path[0] }, region, false), Key = key, Region = region, Z = ZOf(kid), Kind = "toy", Index = ti, Box = bx });
                         kid.Children.Clear(); kid.Children.AddRange(all);
                     }
-                    else L.Pieces.Add(new Layer { Svg = Compose(new List<Dom> { path[0] }, region, false), Region = region, Z = ZOf(kid), Kind = kind, Id = kid["data-u"] ?? kid["data-uf"], Index = -1, Box = bx });
+                    else L.Pieces.Add(new Layer { Svg = Compose(new List<Dom> { path[0] }, region, false), Key = key, Region = region, Z = ZOf(kid), Kind = kind, Id = kid["data-u"] ?? kid["data-uf"], Index = -1, Box = bx });
                     for (int i = 0; i < path.Count - 1; i++) { path[i].Children.Clear(); path[i].Children.AddRange(saved[i]); }
                 }
                 box.Children.Clear(); box.Children.AddRange(kids);
             }
-            if (night.Count > 0) L.Night = Compose(night, null, false);
+            if (night.Count > 0) { L.Night = Compose(night, null, false); L.NightKey = key; }
             return L;
         }
 

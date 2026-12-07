@@ -11,7 +11,7 @@ namespace SquishSquad.Menu
 {
     public sealed class CharactersPage : IMenuPage
     {
-        readonly CharactersModel _m;
+        CharactersModel _m;
         readonly CharactersPageView _view;
         object _profileSeen;
         readonly float _openedReal;
@@ -37,15 +37,9 @@ namespace SquishSquad.Menu
             var pl = CharactersPageLink.Get();
             _profileSeen = pl?.Profile;
             var (owned, inUse) = CharactersPageLink.Squad(l.roster, l.demo, pl);
-            int tips = l.gs?.tips?.Length ?? 1;
-            _m = new CharactersModel(l, w, h, owned, inUse, nowMs, UnityEngine.Random.Range(0, Math.Max(1, tips)));
-            _m.OnChoose = key => { var c = Array.Find(l.roster, x => x.key == key); if (c != null) CharactersPageLink.Select(c); };
-            _m.OnShop = () =>
-            {
-                // the app closes the page and opens the Shop (not in the Unity version yet)
-                Closed = true;
-                MenuScreen.Instance?.ShowToast("The Shop isn't in the Unity version yet", 2f);
-            };
+            int tips = l.gs?.tips?.Length ?? 1, tip = UnityEngine.Random.Range(0, Math.Max(1, tips));
+            _make = now => MakeModel(l, w, h, now, tip);
+            MakeModel(l, w, h, nowMs, tip);
             _view = new CharactersPageView(CharactersLayout.Root, parent, order);
             _parent = parent;
             _order = order;
@@ -54,12 +48,50 @@ namespace SquishSquad.Menu
             foreach (var g in l.groups) foreach (var id in g.ids) { var c = Array.Find(l.roster, x => x.id == id); if (c != null) _warm.Enqueue(c.key); }
         }
 
+        void MakeModel(CharactersLayout l, float w, float h, float nowMs, int tip)
+        {
+            var (owned, inUse) = CharactersPageLink.Squad(l.roster, l.demo, CharactersPageLink.Get());
+            _m = new CharactersModel(l, w, h, owned, inUse, nowMs, tip);
+            _m.OnChoose = key => { var c = Array.Find(l.roster, x => x.key == key); if (c != null) CharactersPageLink.Select(c); };
+            _m.OnShop = () =>
+            {
+                // the app closes the page and opens the Shop (not in the Unity version yet)
+                Closed = true;
+                MenuScreen.Instance?.ShowToast("The Shop isn't in the Unity version yet", 2f);
+            };
+        }
+        Action<float> _make;
+
+        // (2026-11-30) the loading screen's own pictures are decoded off the main thread before the page comes up (its first
+        // frame was ~235 ms of the A15's, the menu standing still): the menu stays meanwhile, then the page opens as it does
+        bool _up;
+        List<string> _first;
+        bool Opens(float nowMs)
+        {
+            if (_up) return true;
+            if (_first == null)
+            {
+                _first = new List<string>();
+                var root = _m.Draw(nowMs);
+                var need = new List<(string res, bool jpeg)>(); CharactersPageView.Pictures(root, true, need);
+                var rest = new List<(string res, bool jpeg)>(); CharactersPageView.Pictures(root, false, rest);
+                foreach (var r in need) { _first.Add(r.res); _view.Ahead(r.res, r.jpeg); }
+                foreach (var r in rest) _view.Ahead(r.res, r.jpeg);   // (the page's, after)
+            }
+            if (!_view.TakeAhead(_first, 2)) return false;
+            _view.WarmFrame();
+            if (!_view.WarmOne(_m.Draw(nowMs), true)) return false;
+            _up = true;
+            _make(nowMs); _make = null;
+            return true;
+        }
+
         readonly Queue<string> _warm;
         int _frames;
 
         public void Tick(float nowMs)
         {
-            if (Closed) return;
+            if (Closed || !Opens(nowMs)) return;
             var pl = CharactersPageLink.Get();
             if (pl?.Profile != null && !ReferenceEquals(pl.Profile, _profileSeen))
             {
@@ -83,10 +115,12 @@ namespace SquishSquad.Menu
                 {
                     var k = _warm.Dequeue();
                     var set = Array.Find(_m.L.cards, x => x.key == k);
-                    if (set != null) { _view.Picture(_m.Owns(k) ? set.card.res : set.locked.res); }
+                    if (set != null) { var res = _m.Owns(k) ? set.card.res : set.locked.res; if (_view.Ahead(res)) _warming.Add(res); }
                 }
+            if (_warming.Count > 0) { _view.TakeAhead(_warming, 2); _warming.RemoveAll(_view.Has); }
             _view.DecodeBudget = -1;
         }
+        readonly List<string> _warming = new List<string>();
 
         // ---- the creature on the platform, live (menu.js showRig: the app mounts its rig there, a new one for each
         // creature picked, popping in; greyed when not owned) and reacting to touches (CreatureTouch) ----
@@ -103,6 +137,7 @@ namespace SquishSquad.Menu
 
         void TickLive(double now)
         {
+            _nowMs = now;
             if (!_mounted || _m.Pick != _liveKey) Mount(_m.Pick, now);
             _m.CanMove = _live != null && _liveRig != null && _m.LiveKey == _liveKey && !_m.Loading(now);
             if (!_m.CanMove && _m.Moves != null) CloseMoves();
@@ -149,9 +184,12 @@ namespace SquishSquad.Menu
             _view.DropSvgs(CharactersPageView.SvgKeyed + "mg");
         }
 
+        // (2026-11-30: the rig mounted while the frames go on, NativeRig.CreateLater: 40-60 ms of the A15)
+        int _mounts;
         void Mount(string key, double now)
         {
             _mounted = true;
+            int n = ++_mounts;
             if (_m.Moves != null) CloseMoves();
             _touch.Drop();
             if (_live != null) { Kill(_live.gameObject); _live = null; }   // (its rig leaves with it: CreatureView.OnDestroy)
@@ -159,19 +197,23 @@ namespace SquishSquad.Menu
             _liveKey = key;
             _m.LiveKey = null;
             if (key == null) return;
-            NativeRig rig;
-            using (SquishSquad.App.PerfLog.Span("chars: rig mounted"))
-                rig = NativeRig.Create(key);
+            NativeRig.CreateLater(key, rig => { if (n != _mounts || _gone) { rig?.Dispose(); return; } Mounted(key, rig); });
+        }
+        bool _gone;
+        void Mounted(string key, NativeRig rig)
+        {
             if (rig == null) return;   // (the rig can't run: the still, as before)
             double pu = _m.G.Pu; var b = _m.RigBox;
             _live = CreatureView.Create(_parent, rig, new Rect((float)(b[0] * pu), (float)(b[1] * pu), (float)(b[2] * pu), (float)(b[3] * pu)), _order + 1);
             _liveHome = _live.transform.localPosition;
             _live.Failed = _ => { _m.LiveKey = null; };   // (its still instead)
+            _live.SetOpacity(0);   // (placed at the next Tick)
             _liveRig = rig;
             _m.LiveKey = key;
-            _liveAt = now;
+            _liveAt = _nowMs;
             _greeted = false;
         }
+        double _nowMs;
 
         // a page px (y down) on the creature's 0-100 box
         Vector2 LiveBox(Vector2 px) => _live.BoxPoint(_parent.TransformPoint(new Vector3(px.x, -px.y, 0)));
@@ -185,6 +227,7 @@ namespace SquishSquad.Menu
         public void Input(bool down, bool held, bool up, Vector2 px, float nowMs, bool back, float wheel)
         {
             if (Closed) return;
+            if (!_up) { if (back) Closed = true; return; }
             if (back) { if (_m.Moves != null) CloseMoves(); else Closed = true; return; }
             double pu = _m.G.Pu;
             bool rowY = px.y / pu >= 284;
@@ -251,6 +294,7 @@ namespace SquishSquad.Menu
 
         public void Dispose()
         {
+            _gone = true;
             _touch.Drop();
             if (_live != null) { Kill(_live.gameObject); _live = null; }
             _view.Dispose();

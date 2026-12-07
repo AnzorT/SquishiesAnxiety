@@ -31,6 +31,8 @@ namespace SquishSquad.App
 
         /// <summary>Added to every piece's sorting order (a screen shown over another's pieces: Squish Time's loading beat).</summary>
         public int BaseOrder;
+        /// <summary>Its pieces are drawn as they're set, whatever stage the screen is in (PieceStage: a cover's own).</summary>
+        public bool NeverStaged;
 
         /// <summary>Pieces drawn (their pictures made) but kept switched off: a screen being drawn under an opaque loading
         /// screen, so the GPU doesn't draw what can't be seen (2026-11-30, the Shop's).</summary>
@@ -111,12 +113,13 @@ namespace SquishSquad.App
                 if (p.Picture != null)
                 {
                     // a picture shown as it is: its texture set when it changes (a frame of an animation), nothing drawn
-                    if (piece == null) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
+                    if (piece == null) { _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order); piece.NeverStaged = NeverStaged; }
                     var tex = PictureOf(p.Picture);
                     if (!_shownPic.TryGetValue(p.Id, out var was) || was != tex) { piece.SetPicture(tex, p.W, p.H); _shownPic[p.Id] = tex; }
                     piece.Order = order;
                     piece.Transform = p.Transform;
                     piece.Opacity = p.Opacity;
+                    if (p.Clip != null) piece.ClipDp(p.Clip[0], p.Clip[1], p.Clip[2], p.Clip[3], p.Clip[4]); else piece.ClipRadius = -1;
                     piece.Visible = !Hold && tex != null;
                     piece.Apply();
                     used.Add(p.Id);
@@ -130,18 +133,19 @@ namespace SquishSquad.App
                 }
                 if (timed && (piece == null || piece.Needs(p.Svg, p.W, p.H))) drew = true;
                 ready++;
-                if (piece == null) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
+                if (piece == null) { _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order); piece.NeverStaged = NeverStaged; }
                 piece.Order = order;
                 piece.KeepOnDevice = p.Keep;
                 piece.SetSvg(p.Svg, p.W, p.H, p.Margin);
                 piece.Transform = p.Transform;
                 piece.Opacity = p.Opacity;
                 piece.Visible = !Hold;
+                if (p.Clip != null) piece.ClipDp(p.Clip[0], p.Clip[1], p.Clip[2], p.Clip[3], p.Clip[4]); else piece.ClipRadius = -1;
                 piece.Apply();
                 used.Add(p.Id);
             }
             foreach (var kv in _pieces) if (!used.Contains(kv.Key)) kv.Value.Visible = false;
-            if (_creature != null) _creature.gameObject.SetActive(used.Contains("mittens"));
+            if (_creature != null) _creature.gameObject.SetActive(_slotId != null && used.Contains(_slotId));
             foreach (var kv in _live) if (!used.Contains(kv.Key)) kv.Value.Hide();
             foreach (var kv in _rigs) if (!used.Contains(kv.Key)) kv.Value.Hide();
             return (ready, list.Count);
@@ -168,10 +172,27 @@ namespace SquishSquad.App
         // the creature in its box (dp -> page px), made again if its box changes
         void PlaceCreature(ScreenPiece p, int order)
         {
+            _slotId = p.Id;   // (the feeding game's slot isn't called "mittens": its creature was never shown, 2026-12-01)
             if (_creatureFailed) return;
             float k = UiPiece.PxPerDp;
             var box = new Rect((float)p.Transform.E * k, (float)p.Transform.F * k, p.W * k, p.H * k);
             string key = p.SlotKey ?? "mittens";
+            if (LaterCreature && Application.isPlaying && PerfLab.StagedOpen && (_creature == null || key != _creatureKey))
+            {
+                // (2026-12-01: mounted on the rig's thread while the frames go on, the one before shown till it's there: it was
+                //  100-200 ms of the A15's frame as a screen opened, or a creature was picked)
+                if (_coming == key) return;
+                _coming = key;
+                NativeRig.CreateLater(key, r =>
+                {
+                    if (_root == null || _coming != key) { r?.Dispose(); return; }
+                    _coming = null;
+                    if (r == null) { _creatureFailed = true; return; }
+                    if (_creature != null) UnityEngine.Object.Destroy(_creature.gameObject);
+                    Mount(r, key, box, order);
+                });
+                return;
+            }
             if (_creature != null && (Mathf.Abs(box.x - _creatureBox.x) > 0.5f || Mathf.Abs(box.y - _creatureBox.y) > 0.5f || Mathf.Abs(box.width - _creatureBox.width) > 0.5f || key != _creatureKey))
             {
                 if (Application.isPlaying) UnityEngine.Object.Destroy(_creature.gameObject); else UnityEngine.Object.DestroyImmediate(_creature.gameObject);
@@ -180,10 +201,19 @@ namespace SquishSquad.App
             if (_creature != null) { if (_creature.Order != order) _creature.Order = order; return; }
             var rig = Rigs.For(key);
             if (rig == null) { _creatureFailed = true; return; }
+            Mount(rig, key, box, order);
+        }
+        void Mount(IRigFrames rig, string key, Rect box, int order)
+        {
             _creature = CreatureView.Create(_root, rig, box, order);
             _creature.Failed = _ => { _creatureFailed = true; if (_creature != null) _creature.gameObject.SetActive(false); };
             _creatureBox = box; _creatureKey = key; CreatureRig = rig;
         }
+        /// <summary>The slot's creature is mounted off the main thread (a moment later).</summary>
+        public bool LaterCreature;
+        /// <summary>It's there (or can't be).</summary>
+        public bool CreatureReady => _coming == null && (_creature != null || _creatureFailed);
+        string _coming, _slotId;
 
         /// <summary>The live creature in the slot (null until shown, or when it couldn't be made).</summary>
         public CreatureView Creature => _creature;

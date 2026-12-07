@@ -135,8 +135,10 @@
   // A yard game opens once one of its toys is bought in the house's Backyard (the house catalog's YRD rows; bought =
   // the house's owned['R:<id>'] > 0). The ids are the catalog's today; rows whose name matches are counted too, so a
   // new hoop or slide in the catalog opens its game as well.
-  var YARD_ITEMS = { hoop: ['YRD-102'], soccer: ['YRD-104'], hop: ['YRD-101'], tramp: ['YRD-120', 'YRD-121'], slide: ['YRD-123', 'YRD-124', 'YRD-125'], corn: ['YRD-037'], pong: ['YRD-057'] };
-  var YARD_RE = { hoop: /basketball hoop/i, soccer: /soccer goal/i, hop: /hopscotch/i, tramp: /trampoline/i, slide: /\bslide\b/i, corn: /cornhole/i, pong: /ping-?pong|table tennis/i };
+  // The Basketball Hoop opens three games (2026-12-07, the user: "we will take the current game i have, hoop climb and
+  // bounce dunk as the games for the basketball yard games"): Hoop Shot, Bounce Dunk and Hoop Climb, three cards.
+  var YARD_ITEMS = { hoop: ['YRD-102'], dunk: ['YRD-102'], climb: ['YRD-102'], soccer: ['YRD-104'], hop: ['YRD-101'], tramp: ['YRD-120', 'YRD-121'], slide: ['YRD-123', 'YRD-124', 'YRD-125'], corn: ['YRD-037'], pong: ['YRD-057'] };
+  var YARD_RE = { hoop: /basketball hoop/i, dunk: /basketball hoop/i, climb: /basketball hoop/i, soccer: /soccer goal/i, hop: /hopscotch/i, tramp: /trampoline/i, slide: /\bslide\b/i, corn: /cornhole/i, pong: /ping-?pong|table tennis/i };
   var idCache = {};   // (per game, for the catalog rows it was worked out from: the catalog asks on every draw)
   function yardIds(id) {
     var sh = window.__sh, rows = sh && sh.rows, re = YARD_RE[id], c = idCache[id];
@@ -175,9 +177,15 @@
   // ---- the toys are bought, never placed (2026-11-18, the user: "in the yard, the games, they will not be placable,
   // they will be purchasable and each game that is purchased will unlock in the yard games icon on the top right
   // corner"). The house asks these (patches.mjs, Squad House v6): ----
-  var GAME_NAMES = { hoop: 'Hoop Shot', soccer: 'Penalty Kick', hop: 'Hopscotch', tramp: 'Bounce Up', slide: 'Slide & Splash', corn: 'Cornhole', pong: 'Ping-Pong' };
+  var GAME_NAMES = { hoop: 'Hoop Shot', dunk: 'Bounce Dunk', climb: 'Hoop Climb', soccer: 'Penalty Kick', hop: 'Hopscotch', tramp: 'Bounce Up', slide: 'Slide & Splash', corn: 'Cornhole', pong: 'Ping-Pong' };
   var ITEM_GAME = {};
-  Object.keys(YARD_ITEMS).forEach(function (g) { YARD_ITEMS[g].forEach(function (i) { ITEM_GAME[i] = g; }); });
+  Object.keys(YARD_ITEMS).forEach(function (g) { YARD_ITEMS[g].forEach(function (i) { if (!ITEM_GAME[i]) ITEM_GAME[i] = g; }); });   // (a toy's first game: the hoop's is Hoop Shot)
+  // the games a game's toy opens with it (the hoop's three), itself first
+  function sibs(g) {
+    var mine = YARD_ITEMS[g] || [], out = [g];
+    Object.keys(YARD_ITEMS).forEach(function (k) { if (k !== g && YARD_ITEMS[k].some(function (i) { return mine.indexOf(i) >= 0; })) out.push(k); });
+    return out;
+  }
   function gameKey(id, row) {
     var g = ITEM_GAME[String(id || '').replace(/^R:/, '')];
     if (!g && row && (row.room === 'YRD' || row.room === 'backyard')) {
@@ -186,14 +194,17 @@
     }
     return g || null;
   }
-  // the yard game a house item opens, or null: { id, name, open } (open: the game is unlocked already, by this toy or
-  // another of its toys). id: the house's item id ('R:YRD-102' or 'YRD-102'); row (optional): its catalog row, so a new
-  // hoop or slide in the catalog counts by its name
+  // the yard game a house item opens, or null: { id, name, open, many } (open: the game is unlocked already, by this toy
+  // or another of its toys; many: the toy opens several games (the hoop's three), and name says them all: "Hoop Shot,
+  // Bounce Dunk & Hoop Climb"). id: the house's item id ('R:YRD-102' or 'YRD-102'); row (optional): its catalog row, so
+  // a new hoop or slide in the catalog counts by its name
   App.yardGameOf = function (id, row) {
     var g = gameKey(id, row);
     if (!g) return null;
-    var G = window.YardGames && window.YardGames.GAMES && window.YardGames.GAMES.filter(function (x) { return x.id === g; })[0];
-    return { id: g, name: (G && G.name) || GAME_NAMES[g], open: !App.yardLocked(g) };
+    var GG = (window.YardGames && window.YardGames.GAMES) || [];
+    var nm = function (k) { var G = GG.filter(function (x) { return x.id === k; })[0]; return (G && G.name) || GAME_NAMES[k]; };
+    var all = sibs(g).map(nm), name = all.length > 1 ? all.slice(0, -1).join(', ') + ' & ' + all[all.length - 1] : all[0];
+    return { id: g, name: name, open: !App.yardLocked(g), many: all.length > 1 };
   };
   // the house's rooms without the yard games' toys (one placed before this rule is taken out; it stays bought)
   App.yardStrip = function (rooms) {
@@ -209,7 +220,7 @@
   function newList() { try { var a = JSON.parse(localStorage.getItem(NEWK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   App.yardNew = function (id) {
     var a = newList();
-    if (a.indexOf(id) < 0) a.push(id);
+    sibs(id).forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); });   // (the hoop: its three games)
     try { localStorage.setItem(NEWK, JSON.stringify(a)); } catch (e) { /* full */ }
     tick();
   };
@@ -344,7 +355,7 @@
     var s = c && Q && Q.src ? Q.src(c.id) : '', src = T[s] || s;
     var wins = [].slice.call(p.querySelectorAll('.sq-ygc .win[data-poster]'));
     // PERF 2026-11-20: the page is on screen first (its cards, their frames), the posters go in right after its first
-    // frame, one per slice (app/perf.js SquishPerf.slices), as its fade-in starts: the tap no longer waits for all seven
+    // frame, one per slice (app/perf.js SquishPerf.slices), as its fade-in starts: the tap no longer waits for all nine
     // posters to be drawn
     var poster = function (win, i) {
       if (!win.isConnected) return false;

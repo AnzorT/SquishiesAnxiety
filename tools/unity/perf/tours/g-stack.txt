@@ -1,0 +1,19 @@
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615
+step stack-hub open=3
+tap 1935 894
+wait 5
+step stack-road open=3
+tap 615 480
+wait 5
+step stack open=4
+tap 1170 690
+wait 6
+shot stack
+taps 1.3 765,960 1575,960 1170,960 765,960 1575,960 1170,960 765,960 1575,960
+wait 3

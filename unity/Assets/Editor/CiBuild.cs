@@ -196,6 +196,9 @@ namespace SquishSquad.EditorTools
                 PlayerSettings.SetIl2CppCompilerConfiguration(UnityEditor.Build.NamedBuildTarget.Android, (Il2CppCompilerConfiguration)Enum.Parse(typeof(Il2CppCompilerConfiguration), il2cppConfig));
                 Debug.Log("[CiBuild] IL2CPP C++ configuration: " + il2cppConfig);
             }
+            // (speed experiments) IL2CPP_ARGS: more arguments for il2cpp for this build (e.g. --compiler-flags=-O3)
+            var il2cppArgs = Environment.GetEnvironmentVariable("IL2CPP_ARGS");
+            if (!string.IsNullOrEmpty(il2cppArgs)) { PlayerSettings.SetAdditionalIl2CppArgs(il2cppArgs); Debug.Log("[CiBuild] IL2CPP arguments: " + il2cppArgs); }
             // (speed experiments) PROFILEABLE=1: the app profileable from adb's shell (<profileable android:shell="true"/>),
             // so simpleperf can sample its native code (the IL2CPP C++) on a phone; a library made for this build only
             string prof = Environment.GetEnvironmentVariable("PROFILEABLE") == "1" ? "Assets/Plugins/Android/Profileable.androidlib" : null;

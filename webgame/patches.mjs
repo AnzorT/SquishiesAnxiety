@@ -328,47 +328,31 @@ export const PATCHES = [
     find: 'setScore(n) { score = n; scP.textContent = score; }, timer(txt) {',
     replace: "setScore(n) { score = n; scP.textContent = score; }, addTime(s) { if (G.dur && playing) { left += s; tmP.classList.remove('yg-hurry'); } }, timer(txt) {",
   },
+  // (2026-12-07) Hoop Shot's own patches (you stand at the arc, the ball between the paws, +10 s a basket, the how-to)
+  // are in the app's own yg-hoop.js now (webgame/app/yg-hoop.js, which replaces the zip's): Hoop Shot v4 changes spot
+  // every 3 baskets round the arc in a 3D backyard (the user: "the original basketball game i want it to behave like
+  // the horse game, the only thing i want to take from the horse game is the changing of positions").
+  // ---- 2026-12-07, the user: "we will take the current game i have, hoop climb and bounce dunk as the games for the
+  // basketball yard games; bounce and dunk need to match the texture and resolutions and characters of the original
+  // game": Bounce Dunk and Hoop Climb on the yard games' engine (webgame/app/yg-dunk.js, yg-climb.js), three cards all
+  // opened by the Basketball Hoop ----
   {
-    file: 'yg-hoop.js',
-    why: 'you stand at the three-point arc (FZ m forward: feet at z 1.2, the arc at ~1.4), so you\'re higher on the screen, and right in front of the hoop (PX 0, was 0.5 m to its left; the user: "mittens is not in the middle / front of the hoop"); a full pull is 95 (was 150), so the scoring pulls (about half) end well inside the screen',
-    find: 'const PX = -0.5, TH = 62 * Math.PI / 180, HOLD = [PX, 1.0, 0.36], REL = [PX, 1.34, 0.44], THROW = 120, PULL = 150, DT = 1 / 240, LIFE = 3.2;',
-    replace: 'const FZ = 0.95, PX = 0, TH = 62 * Math.PI / 180, HOLD = [PX, 1.0, 0.36 + FZ], REL = [PX, 1.34, 0.44 + FZ], THROW = 120, PULL = 95, DT = 1 / 240, LIFE = 3.2;',
+    file: 'Main Menu.dc.html',
+    why: 'the two new basketball games load after the seven (each registers itself with YardGames.add)',
+    find: '<script src="yg-pong.js?v=1"></script>',
+    replace: '<script src="yg-pong.js?v=1"></script>\n<script src="yg-dunk.js?v=1"></script>\n<script src="yg-climb.js?v=1"></script>',
   },
   {
-    file: 'yg-hoop.js',
-    why: '(the creature stands there, facing the hoop: its turn is the design\'s own, straight on now that PX is 0)',
-    find: 'const me = ctx.creature(ctx.playerKey, { yaw: 180 }); const f0 = P(PX, 0, 0.25); me.set(f0[0], f0[1], 1.12 * f0[2]);',
-    replace: 'const me = ctx.creature(ctx.playerKey, { yaw: 180 }); const f0 = P(PX, 0, 0.25 + FZ); me.set(f0[0], f0[1], 1.12 * f0[2]);',
+    file: 'yard-games.js',
+    why: 'a game without stars (the coin games: every hoop is 2 coins, the user: "instead of stars") has no star row on its results card',
+    find: "const sr = D('div', { cls: 'yg-stars' }, card); for (let i = 0; i < 3; i++) D('span', { cls: 'yg-star' + (i < st ? ' on' : ''), style: 'animation-delay:' + (i * 0.15 + 0.1) + 's' }, sr, '★');",
+    replace: "if (G.stars) { const sr = D('div', { cls: 'yg-stars' }, card); for (let i = 0; i < 3; i++) D('span', { cls: 'yg-star' + (i < st ? ' on' : ''), style: 'animation-delay:' + (i * 0.15 + 0.1) + 's' }, sr, '★'); }",
   },
   {
-    file: 'yg-hoop.js',
-    why: '(its shadow, sized to it)',
-    find: 'const meSh = YG.shadow(shG, f0[0] + 10, f0[1] - 2, 46, 0.2);',
-    replace: 'const meSh = YG.shadow(shG, f0[0] + 10 * f0[2] / 101.4, f0[1] - 2, 46 * f0[2] / 101.4, 0.2);',
-  },
-  {
-    file: 'yg-hoop.js',
-    why: 'the held ball sits between its two paws, in the middle (it follows them through the wind-up); seen from behind the body hides most of it (the user: "its ok if we dont see it too much"), and the throw lifts it into view over the head',
-    find: 'else { const kk = held.kk || 0; held.x = HOLD[0]; held.y = HOLD[1] - 0.22 * kk + Math.sin(t / 400) * 0.012 * (1 - kk); held.z = HOLD[2] - 0.05 * kk; held.fire = fire > 0 ? 1 : 0; } }',
-    replace: 'else { const kk = held.kk || 0, pw = pawsAt(); if (pw) { held.x = pw[0]; held.y = pw[1]; held.z = pw[2]; } else { held.x = HOLD[0]; held.y = HOLD[1] - 0.22 * kk + Math.sin(t / 400) * 0.012 * (1 - kk); held.z = HOLD[2] - 0.05 * kk; } held.fire = fire > 0 ? 1 : 0; } }',
-  },
-  {
-    file: 'yg-hoop.js',
-    why: '(between the paws: rig units -> the stage -> the world at the ball\'s depth)',
-    find: '      // ---------- input + loop ----------',
-    replace: "      // (app, 2026-11-18) the held ball: half way between the creature's paws, a touch up (they hold it from below)\n      function pawsAt() { const I = me.I, L = I && I.W && I.W.pawL, R = I && I.W && I.W.pawR; if (!L || !R || !isFinite(L[0] + L[1] + R[0] + R[1])) return null; const sz = me.size, sx = me.x - sz / 2 + (L[0] + R[0]) / 200 * sz, sy = me.y - sz * 0.93 + (L[1] + R[1]) / 200 * sz, z = HOLD[2], p0 = P(0, 0, z);\n        return [(sx - p0[0]) / p0[2], (p0[1] - sy) / p0[2] + BR * 0.3, z]; }\n      // ---------- input + loop ----------",
-  },
-  {
-    file: 'yg-hoop.js',
-    why: 'every basket adds 10 seconds to the clock',
-    find: "ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80); }",
-    replace: "ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80);\n        if (ctx.addTime && ctx.playing) { ctx.addTime(10); ctx.toast('+10s', W - 64, 78, '#9dffb0'); } }",
-  },
-  {
-    file: 'yg-hoop.js',
-    why: '(and the how-to says so)',
-    find: "'Swish 3, rim or bank 2. Three in a row = on fire! At 20 points the hoop starts to move.'",
-    replace: "'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire. At 20 points the hoop starts to move.'",
+    file: 'yg-intros.js',
+    why: 'the posters\' helpers are shared (YardGames.POSTER_KIT), so a game can bring its own poster in its own file',
+    find: 'YG.POSTER = { hoop, soccer, hop, tramp, slide, corn, pong };',
+    replace: 'YG.POSTER = Object.assign(YG.POSTER || {}, { hoop, soccer, hop, tramp, slide, corn, pong }); YG.POSTER_KIT = { TAU, f, esc, lg, rg, rays, spark, cloud, speed, logo, stk, wrapL, badge, backdrop };',
   },
   // ---- REDESIGN_V8 (2026-11-14): the wood look; the lettering's purple outline and lavender white turn brown and cream ----
   {
@@ -638,13 +622,13 @@ export const PATCHES = [
     file: 'Squad House v6.dc.html',
     why: 'a yard game\'s toy is bought once, and any one of its toys (three slides, two trampolines) unlocks the game, so the others are not for sale after it (the catalog, buyR)',
     find: 'const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;',
-    replace: "const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;\n    const YGb = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf('R:' + id, r); if (YGb && YGb.open) { this.toast(YGb.name + ' is already unlocked: play it in YARD GAMES'); return false; }",
+    replace: "const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;\n    const YGb = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf('R:' + id, r); if (YGb && YGb.open) { this.toast(YGb.name + (YGb.many ? ' are already unlocked: play them' : ' is already unlocked: play it') + ' in YARD GAMES'); return false; }",
   },
   {
     file: 'Squad House v6.dc.html',
     why: 'buying it unlocks its game: says so, and the YARD GAMES button gets its NEW badge',
     find: "this.save(); this.setState({ coins: this.coinCount() }); this.toast(SN(r) + ' is yours!'); return true;",
-    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGb) { this.toast(YGb.name + ' unlocked! Play it in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGb.id); } else this.toast(SN(r) + ' is yours!'); return true;",
+    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGb) { this.toast(YGb.name + ' unlocked! Play ' + (YGb.many ? 'them' : 'it') + ' in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGb.id); } else this.toast(SN(r) + ' is yours!'); return true;",
   },
   {
     file: 'Squad House v6.dc.html',
@@ -717,13 +701,13 @@ export const PATCHES = [
     file: 'Squad House v6.dc.html',
     why: '(the house\'s other catalog, the same rules: bought once, never placed)',
     find: 'if (M.surf && this.H.sOwn[id]) return;',
-    replace: "if (M.surf && this.H.sOwn[id]) return; const YGa = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf(id, M); if (YGa && YGa.open) { this.toast(YGa.name + ' is already unlocked: play it in YARD GAMES'); return; }",
+    replace: "if (M.surf && this.H.sOwn[id]) return; const YGa = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf(id, M); if (YGa && YGa.open) { this.toast(YGa.name + (YGa.many ? ' are already unlocked: play them' : ' is already unlocked: play it') + ' in YARD GAMES'); return; }",
   },
   {
     file: 'Squad House v6.dc.html',
     why: '(its buying says so too)',
     find: "this.save(); this.setState({ coins: this.coinCount() }); this.toast(M.n + ' is yours!');",
-    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGa) { this.toast(YGa.name + ' unlocked! Play it in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGa.id); } else this.toast(M.n + ' is yours!');",
+    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGa) { this.toast(YGa.name + ' unlocked! Play ' + (YGa.many ? 'them' : 'it') + ' in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGa.id); } else this.toast(M.n + ' is yours!');",
   },
   {
     file: 'Squad House v6.dc.html',
@@ -906,6 +890,106 @@ export const PATCHES = [
     why: "a snack's half-width at a height (2026-11-28, Unity on the Galaxy A15): every snack's draw asks its outline's width at the same heights hundreds of times a frame (rT(y) for its rings, stripes, rims), each a walk round the whole outline: 7 ms of the rig's 35 ms a frame when Ping-Pong's opponent was a snack. The outlines never change after setup, so each (outline, height) is worked out once and kept: the same numbers",
     find: '  const halfW = (O, y) => {',
     replace: '  const HWC = new Map(), halfW = (O, y) => { let m = HWC.get(O); if (!m) { if (HWC.size > 64) HWC.clear(); m = new Map(); HWC.set(O, m); } let v = m.get(y); if (v === undefined) { v = halfW0(O, y); if (m.size < 4096) m.set(y, v); } return v; };\n  const halfW0 = (O, y) => {',
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (ellS1)",
+    find: "    out.push({ c: 'Z' }); return out; };\n",
+    replace: "    out.push({ c: 'Z' }); return out; };\n  const ELB = [], ellS1 = (cx, cy, rx, ry, rot, n) => { n = n || 8; let B = ELB[n]; if (!B) { B = [{ c: 'M', p: [[0, 0]] }]; for (let i = 0; i < n; i++) B.push({ c: 'C', p: [[0, 0], [0, 0], [0, 0]] }); B.push({ c: 'Z' }); ELB[n] = B; }\n    const k = 4 / 3 * Math.tan(Math.PI / (2 * n)), c = Math.cos((rot || 0) * D2R), s = Math.sin((rot || 0) * D2R), y0 = 0; let q = B[0].p[0]; q[0] = cx + rx * c - y0 * s; q[1] = cy + rx * s + y0 * c;\n    for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1), p = B[i + 1].p;\n      const x1 = rx * (c0 - k * s0), y1 = ry * (s0 + k * c0), x2 = rx * (c1 + k * s1), y2 = ry * (s1 - k * c1), x3 = rx * c1, y3 = ry * s1;\n      q = p[0]; q[0] = cx + x1 * c - y1 * s; q[1] = cy + x1 * s + y1 * c; q = p[1]; q[0] = cx + x2 * c - y2 * s; q[1] = cy + x2 * s + y2 * c; q = p[2]; q[0] = cx + x3 * c - y3 * s; q[1] = cy + x3 * s + y3 * c; }\n    return B; };\n",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (ellAx1)",
+    find: "    return ellS(cx, cy, Math.sqrt(tr + df), Math.sqrt(Math.max(0.01, tr - df)), 0.5 * Math.atan2(2 * b, a - c) / D2R, 8); };\n",
+    replace: "    return ellS(cx, cy, Math.sqrt(tr + df), Math.sqrt(Math.max(0.01, tr - df)), 0.5 * Math.atan2(2 * b, a - c) / D2R, 8); };\n  const ellAx1 = (cx, cy, A) => { let a = 0, b = 0, c = 0; for (let i = 0; i < A.length; i++) { const v = A[i]; a += v[0] * v[0]; b += v[0] * v[1]; c += v[1] * v[1]; } const tr = (a + c) / 2, df = Math.sqrt(Math.max(0, (a - c) * (a - c) / 4 + b * b));\n    return ellS1(cx, cy, Math.sqrt(tr + df), Math.sqrt(Math.max(0.01, tr - df)), 0.5 * Math.atan2(2 * b, a - c) / D2R, 8); };\n",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (handed to the generic rigs)",
+    find: "window.RiveGeneric.build(I, svg, key, { mk, ellS, toD, parsePath, ellAx, ",
+    replace: "window.RiveGeneric.build(I, svg, key, { mk, ellS, ellS1, ellAx1, toD, parsePath, ellAx, ",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(ellS(",
+    replace: "toD(ellS1(",
+    count: 12,
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(ellAx(",
+    replace: "toD(ellAx1(",
+    count: 10,
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (the generic rigs' draw)",
+    find: "    const { toD, ellS, parsePath, ellAx, SM, clamp, lerp, r2, D2R, TAU } = H, g = I.geo,",
+    replace: "    const { toD, ellS, ellS1, ellAx1, parsePath, ellAx, SM, clamp, lerp, r2, D2R, TAU } = H, g = I.geo,",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(ellS(",
+    replace: "toD(ellS1(",
+    count: 21,
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(ellAx(",
+    replace: "toD(ellAx1(",
+    count: 7,
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(T.sea ? ellS(36, 50.5, 6.5, 2.3, -24, 12) : ellS(37, 42, 6.5, 2.6, -30, 12), glob)",
+    replace: "toD(T.sea ? ellS1(36, 50.5, 6.5, 2.3, -24, 12) : ellS1(37, 42, 6.5, 2.6, -30, 12), glob)",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a standing or flop ear's outline is the hull of ~200 points on its sections, each point a new [x, y] array every frame (~30 KB of garbage an ear, 60 KB a creature a frame). The points now go into arrays the ear keeps (e.__pt, e.__pp: made again in place each frame); hull and closedD read them at once, so the outline is the same. (the ear's lists)",
+    find: "S = e.S, pts = [], lim = SR * SR * 0.81;",
+    replace: "S = e.S, pts = e.__pt ? (e.__pt.length = 0, e.__pt) : (e.__pt = []), EP = e.__pp || (e.__pp = []), lim = SR * SR * 0.81;",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a standing or flop ear's outline is the hull of ~200 points on its sections, each point a new [x, y] array every frame (~30 KB of garbage an ear, 60 KB a creature a frame). The points now go into arrays the ear keeps (e.__pt, e.__pp: made again in place each frame); hull and closedD read them at once, so the outline is the same. (its points)",
+    find: "pts.push(sph(X, Y, Z)); } }",
+    replace: "{ const [sx, sy] = sph(X, Y, Z), j = pts.length; let q = EP[j]; if (!q) EP[j] = q = [0, 0]; q[0] = sx; q[1] = sy; pts.push(q); } } }",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a generic rig's ear (earP / earF) is the hull of ~140 points on its sections, each a new [x, y] array every frame (~290 arrays a frame for two ears). The points now go into arrays the part keeps (q.__pt, q.__pp: made again in place each frame); hull and closedD read them at once, so the outline is the same. (the ear's lists)",
+    find: "S2 = q.S, out = [], lim = SR * SR * 0.81;",
+    replace: "S2 = q.S, out = q.__pt ? (q.__pt.length = 0, q.__pt) : (q.__pt = []), EP = q.__pp || (q.__pp = []), lim = SR * SR * 0.81;",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a generic rig's ear (earP / earF) is the hull of ~140 points on its sections, each a new [x, y] array every frame (~290 arrays a frame for two ears). The points now go into arrays the part keeps (q.__pt, q.__pp: made again in place each frame); hull and closedD read them at once, so the outline is the same. (its points)",
+    find: "if (fl || dx * dx + dy * dy + Z * Z >= lim) out.push(sph(X, Y, Z)); } }",
+    replace: "if (fl || dx * dx + dy * dy + Z * Z >= lim) { const [ex_, ey_] = sph(X, Y, Z), j_ = out.length; let p_ = EP[j_]; if (!p_) EP[j_] = p_ = [0, 0]; p_[0] = ex_; p_[1] = ey_; out.push(p_); } } }",
+  },
+  {
+    file: "snack-3d.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a snack's 3D point (tiltW's R: every outline, grain and seed of a snack, ~3,300 a frame for Maki) made a new [cos, sin] array for the head's yaw each time it was asked (~330 KB of garbage a frame). The two numbers are read straight into locals now (D.yawH's array, or cyh / syh): the same arithmetic, the same points.",
+    find: "const R = (x, y, z) => { const cs = D.yawH ? D.yawH(y) : [cyh, syh], dx = x - HX, x1 = dx * cs[0] + z * cs[1], z1 = -dx * cs[1] + z * cs[0], u = y - yc, w = z1 - zc;",
+    replace: "const R = (x, y, z) => { let c0 = cyh, c1 = syh; if (D.yawH) { const cs = D.yawH(y); c0 = cs[0]; c1 = cs[1]; } const dx = x - HX, x1 = dx * c0 + z * c1, z1 = -dx * c1 + z * c0, u = y - yc, w = z1 - zc;",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): yawH / yawB (the head's and body's turn at a height, as [cos, sin]) made a new array every call: every 3D point of a generic rig and of a snack (snack-3d tiltW's R through D.yawH, ~3,300 a frame for Maki: ~330 KB of garbage a frame). Each now fills one pair kept for the frame (every caller reads [0] and [1] at once and keeps neither): the same numbers.",
+    find: "const yawH = TWon ? y => { const a = yh + TWS * twU(y); return [Math.cos(a), Math.sin(a)]; } : () => [cyh, syh], yawB = TWon ? y => { const a = yb + TWS * twU(y); return [Math.cos(a), Math.sin(a)]; } : () => [cyb, syb];",
+    replace: "const YH0 = [cyh, syh], YB0 = [cyb, syb], YHt = [0, 0], YBt = [0, 0];\n    const yawH = TWon ? y => { const a = yh + TWS * twU(y); YHt[0] = Math.cos(a); YHt[1] = Math.sin(a); return YHt; } : () => YH0, yawB = TWon ? y => { const a = yb + TWS * twU(y); YBt[0] = Math.cos(a); YBt[1] = Math.sin(a); return YBt; } : () => YB0;",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): yawH / yawB (the head's and body's turn at a height, as [cos, sin]) made a new array every call: every 3D point of a generic rig and of a snack (snack-3d tiltW's R through D.yawH, ~3,300 a frame for Maki: ~330 KB of garbage a frame). Each now fills one pair kept for the frame (every caller reads [0] and [1] at once and keeps neither): the same numbers. (bywZ)",
+    find: "const cs = y == null ? [cyb, syb] : yawB(y);",
+    replace: "const cs = y == null ? YB0 : yawB(y);",
   },
 ];
 

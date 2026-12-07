@@ -88,6 +88,8 @@ namespace SquishSquad.Games.Shared
                 Season = SquishSquad.Menu.MenuState.Season,
                 OnExit = Exit,
                 OpenLevel = OpenLevel,
+                Staged = view => Stage(transform),
+                ViewReady = () => _stage == null,
                 OnBlitz = theme => { if (OpenBlitz != null) OpenBlitz(theme); else ShowToast("BLITZ isn't in the Unity version yet"); },
             };
             Screen.Start();
@@ -125,7 +127,7 @@ namespace SquishSquad.Games.Shared
             Ticker.Default = _tk;
             _tk.Tick(Time.unscaledTimeAsDouble * 1000);
             HandleInput();
-            if (this != null && Screen != null) Draw();
+            if (this != null && Screen != null) { Draw(); StageStep(); }
         }
 
         // (2026-11-29) The page isn't drawn while a level paints the whole screen over it: played, its slide and fade done
@@ -150,10 +152,31 @@ namespace SquishSquad.Games.Shared
         }
 
         // ---- the level ---------------------------------------------------------------------------------------------
+        // ---- a view's pictures over a few frames under its bones (2026-11-30: PieceStage): the road was 83-133 ms and a
+        // level 150-220 ms in one frame on the A15
+        PieceStage _stage;
+        int _stageIdle, _stageFrames;
+        bool _drawLeft;
+        void Stage(Transform root)
+        {
+            if (!Application.isPlaying || !SquishSquad.App.PerfLab.StagedOpen) return;
+            _stage?.Close();
+            _stage = new PieceStage(root); _stageIdle = _stageFrames = 0;
+        }
+        void StageStep()
+        {
+            if (_stage == null) return;
+            _stageFrames++;
+            // (done: nothing left to draw two frames running, what the view's next frames made included)
+            if (_stage.Step() && !_drawLeft && !(_game is IStagedLevel made && !made.Ready)) _stageIdle++; else _stageIdle = 0;
+            if (_stageIdle >= 2 || _stageFrames > 120) { _stage.Close(); _stage = null; }
+        }
+
         void OpenLevel(int lv, string theme)
         {
             if (_game != null) Kill(_game.gameObject);
             _slot.localPosition = Vector3.zero;
+            Stage(_slot);
             using (SquishSquad.App.PerfLog.Span("open: level made")) _game = MakeLevel(_slot, lv, theme, LevelExited);
             Ticker.Default = _tk;
         }
@@ -193,6 +216,9 @@ namespace SquishSquad.Games.Shared
             _frame++;
             bool playing = Screen.View == "game";
             int order = playing ? 9000 : 10;
+            // (a view being staged: its pictures asked for some a frame, each is a markup made and handed to the workers)
+            float until = _stage != null ? Time.realtimeSinceStartup + 0.006f : float.MaxValue;
+            _drawLeft = false;
             foreach (var l in Screen.Frame.List)
             {
                 order++;
@@ -211,8 +237,15 @@ namespace SquishSquad.Games.Shared
                 if (e.Piece != null && (e.Piece is SortDoorPiece) != door) { Kill(e.Piece.gameObject); e.Piece = null; e.Version = -1; }
                 if (e.Piece == null)
                 {
-                    if (!l.Visible || l.Opacity <= 0) continue;   // (made when it first shows)
+                    if ((!l.Visible || l.Opacity <= 0) && _stage == null) continue;   // (made when it first shows; a view being staged: now)
                     e.Piece = door ? (Component)SortDoorPiece.Create(transform, l.Name, order) : UiPiece.Create(transform, l.Name, order);
+                    if (e.Piece is UiPiece np && (l.Name.StartsWith("bones", StringComparison.Ordinal) || l.Name.StartsWith("header", StringComparison.Ordinal))) np.NeverStaged = true;
+                }
+                if (e.Version < 0 && Time.realtimeSinceStartup > until && !(e.Piece is UiPiece ns && ns.NeverStaged))
+                {
+                    _drawLeft = true;
+                    if (e.Piece is UiPiece hu) hu.Visible = false; else ((SortDoorPiece)e.Piece).Visible = false;
+                    continue;
                 }
                 if (door)
                 {
@@ -238,6 +271,7 @@ namespace SquishSquad.Games.Shared
                 p.Opacity = l.Opacity;
                 p.Visible = l.Visible;
                 p.Order = order;
+                if (l.Clip != null) p.ClipDp(l.Clip[0], l.Clip[1], l.Clip[2], l.Clip[3], l.Clip[4]); else p.ClipRadius = -1;
             }
             // live characters not drawn this frame hide (2026-11-29: once, the frame they go: a hidden view draws nothing and
             // holds its rig, and each Sync was trips to the rig's realm, its turn and gait); kept while their layer is the
@@ -310,6 +344,12 @@ namespace SquishSquad.Games.Shared
 
         static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
     }
+
+    /// <summary>(2026-11-30) A screen whose first view's pictures are drawn over a few frames.</summary>
+    public interface IStagedScreen { bool Staging { get; } }
+
+    /// <summary>(2026-11-30) A level made over a few frames under its bones.</summary>
+    public interface IStagedLevel { bool Ready { get; } }
 
     /// <summary>(2026-11-29) A level that paints the whole screen opaque right now (its own page or room, at full
     /// opacity, opaque to its edges): the host's page under it isn't drawn meanwhile.</summary>
