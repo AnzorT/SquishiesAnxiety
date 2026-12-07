@@ -370,6 +370,149 @@ export const PATCHES = [
     find: "'Swish 3, rim or bank 2. Three in a row = on fire! At 20 points the hoop starts to move.'",
     replace: "'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire. At 20 points the hoop starts to move.'",
   },
+  // ---- 2026-12-07, the user on Ping-Pong: fix the shots you can't reach, the opponent you can't beat, the balls that
+  // go out scored the wrong way and the dust on the table; "it's really hard to hit the ball"; "the paddle doesn't look
+  // like it's in his hand, it looks like it's behind him". Measured with a bot over 200 matches before: a bot that
+  // always knew where the ball would cross lost 38 % of its points, every one a ball 0.8-1.1 m out to the side (you
+  // stopped at 0.64); none of your 10,955 shots got past the opponent (every point you won was its random miss) ----
+  {
+    file: 'yg-pong.js',
+    why: 'you can run out past the side of the table (to 1.0 m from the middle, was 0.64), the paddle meets a ball 0.18 m either side of it (was 0.13) and your creature leans up to 0.12 m toward the ball by itself; the opponent can run as far, and its shots cross your line within 0.95 m',
+    find: 'KP = P(0, TY, ZP)[2], PXM = TW + 0.04;',
+    replace: 'KP = P(0, TY, ZP)[2], PXM = 1.0, REACH = 0.18, ASSIST = 0.12, OXM = 1.0, XCM = 0.95;',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'your paddle sticks out to the side of your paw (turned 75° out, was straight up over your back) and is held by the middle of its handle; MEFX: how far its face is right of your paw, ready, in rig units',
+    find: "offN: 0, rot: -25, pad: PADDLE('#e8483c', '#7a1c18'), k: 2.9 }, OP = { paw: 'pawR', arm: 'armR', side: -1, ws: {}, off: [24, -38], offN: 0, rot: 20, pad: PADDLE('#2f6fe0', '#14306e'), k: 2.3 };",
+    replace: "offN: 0, rot: 50, rot0: 50, grip: 2.5, pk: -0.05, pad: PADDLE('#e8483c', '#7a1c18'), k: 2.9 }, OP = { paw: 'pawR', arm: 'armR', side: -1, ws: {}, off: [24, -38], offN: 0, rot: 20, rot0: 20, pad: PADDLE('#2f6fe0', '#14306e'), k: 2.3 },\n        MEFX = ME.k * (ME.grip + 3.2) * Math.sin((ME.rot0 + 10) * Math.PI / 180);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(drawn just behind the arm (propK -0.05, was in front of it), so the paw closes over the handle)',
+    find: `I.propArm = Q.arm; I.propFn = I2 => { const p = I2.W && I2.W[Q.paw]; return p ? '<g transform="translate(' + r2(p[0]) + ' ' + r2(p[1]) + ') rotate(' + r2(Q.rot) + ') scale(' + Q.k + ')">' + Q.pad + '</g>' : ''; }; });`,
+    replace: `I.propArm = Q.arm; if (Q.pk != null) I.propK = Q.pk; I.propFn = I2 => { const p = I2.W && I2.W[Q.paw]; return p ? '<g transform="translate(' + r2(p[0]) + ' ' + r2(p[1]) + ') rotate(' + r2(Q.rot) + ') scale(' + Q.k + ')' + (Q.grip ? ' translate(0 ' + -Q.grip + ')' : '') + '">' + Q.pad + '</g>' : ''; }; });`,
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(the swing turns the paddle from where it rests)',
+    find: 'Q.rot = (Q.side > 0 ? -25 : 20) + p.rot * Q.side; }',
+    replace: 'Q.rot = Q.rot0 + p.rot * Q.side; }',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(you stand so the paddle\'s face, not your paw, is on the ball\'s line)',
+    find: '{ const g = P(px, TY + 0.11, ZP), k = MESZ / 100; me.set(g[0] - ME.off[0] * k, g[1] - ME.off[1] * k, MESZ); }',
+    replace: '{ const g = P(px, TY + 0.11, ZP), k = MESZ / 100; me.set(g[0] - (ME.off[0] + MEFX) * k, g[1] - ME.off[1] * k, MESZ); }',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(and so the ball you serve is on the paddle\'s face)',
+    find: 'b = { x: who ? ox : px + 0.04, y: TY + 0.3,',
+    replace: 'b = { x: who ? ox : px, y: TY + 0.3,',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(the same on the serve\'s bounce)',
+    find: 'if (b && phase === \'serve\' && serve === 0) { b.x = px + 0.04;',
+    replace: 'if (b && phase === \'serve\' && serve === 0) { b.x = px;',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(and the serve\'s hit)',
+    find: "phase = 'play'; ctx.hint(''); b.x = px + 0.04; hitByMe(); }",
+    replace: "phase = 'play'; ctx.hint(''); b.x = px; hitByMe(); }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(the tests\' perfect aim)',
+    find: 'pxT = cl(b.x + b.vx * tz - 0.04, -PXM, PXM); } },',
+    replace: 'pxT = cl(b.x + b.vx * tz, -PXM, PXM); } },',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'a shot that would clip the net is sent higher and slower to the same spot (the old fix only lifted it, so it flew long: some of their shots went out past your end); the fastest flight is 0.40 s (was 0.34)',
+    find: 'function send(from, lx, lz) { const T = Math.max(0.34, 0.6 - rally * 0.012) * (from ? 1.05 : 1); b.vx = (lx - b.x) / T; b.vz = (lz - b.z) / T; b.vy = (TY + BR - b.y + 0.5 * G * T * T) / T;',
+    replace: 'function send(from, lx, lz) { let T = Math.max(0.40, 0.62 - rally * 0.01) * (from ? 1.05 : 1);\n        for (let i = 0; i < 12; i++) { b.vx = (lx - b.x) / T; b.vz = (lz - b.z) / T; b.vy = (TY + BR - b.y + 0.5 * G * T * T) / T; const tn = (ZN - b.z) / b.vz; if (!(tn > 0 && tn < T) || b.y + b.vy * tn - 0.5 * G * tn * tn >= TY + NH + BR + 0.03) break; T *= 1.1; }',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(the old lift)',
+    find: 'const tn = (ZN - b.z) / b.vz; if (tn > 0 && tn < T) { const yn = b.y + b.vy * tn - 0.5 * G * tn * tn; if (yn < TY + NH + BR + 0.03) b.vy += (TY + NH + BR + 0.05 - yn) / tn; }',
+    replace: '',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'where the ball meets your paddle (your finger left or right of it) and how fast you\'re moving angle your shot more (it was always reached: an angle never won a point); the opponent waits a moment after your hit before it runs',
+    find: 'function hitByMe() { const off = (b.x - px) / 0.11, lx = cl(b.x + off * 0.35 + pv * 0.18 + (Math.random() - 0.5) * 0.06, -TW + 0.06, TW - 0.06), lz = 2.25 + Math.random() * 0.5;\n        send(0, lx, lz); rally++;',
+    replace: 'function hitByMe() { const off = cl((b.x - pxT) / (REACH + ASSIST), -1, 1), lx = cl(b.x + off * 0.45 + cl(pv, -3, 3) * 0.18 + (Math.random() - 0.5) * 0.06, -TW + 0.06, TW - 0.06), lz = 2.25 + Math.random() * 0.5;\n        send(0, lx, lz); rally++; myHitAt = tNow;',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(when you last hit it)',
+    find: 'let px = 0, pxT = 0, pv = 0,',
+    replace: 'let myHitAt = -9, px = 0, pxT = 0, pv = 0,',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'they play away from you more (as often as their skill, 40-85 %, was 24-51 %): you can reach every ball now',
+    find: 'aim = Math.random() < skill * 0.6 ? away * (0.3 + Math.random() * 0.25)',
+    replace: 'aim = Math.random() < skill ? away * (0.3 + Math.random() * 0.25)',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'their angled shots cross your line no further out than 0.95 m (a ball keeps going sideways after it bounces: aimed 0.55 m out at a short spot, it crossed your line 1.1 m out)',
+    find: 'send(1, cl(aim, -TW + 0.08, TW - 0.08), 0.8 + Math.random() * 0.55); rally++;',
+    replace: 'const lz = 0.8 + Math.random() * 0.55, kx = (b.z - ZP) / (b.z - lz); let lx = cl(aim, -TW + 0.08, TW - 0.08); const xc = b.x + (lx - b.x) * kx; if (Math.abs(xc) > XCM) lx = b.x + (Math.sign(xc) * XCM - b.x) / kx;\n        send(1, cl(lx, -TW + 0.08, TW - 0.08), lz); rally++;',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'a ball of theirs that reaches you without landing on your side is out: your point (you lost it, or returned it); you reach it 0.18 m either side of the paddle',
+    find: 'if (b.vz < 0 && pz >= ZP && b.z < ZP && b.y < TY + 0.75) { if (Math.abs(b.x - px) < 0.13) { if (b.bounces === 1 || b.side === 1 && b.bounces >= 1) hitByMe(); else if (b.bounces === 0) { hitByMe(); } } }',
+    replace: "if (b.vz < 0 && pz >= ZP && b.z < ZP) { if (b.bounces === 0) point(true, 'Out!'); else if (b.y < TY + 0.75 && Math.abs(b.x - px) < REACH) hitByMe(); }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'and yours that reaches them without landing is out: their point (they returned it, or you won it); they miss less at random (1-5 %, was 3-32 %) and more when they have to stretch for it (up to +15 % at the paddle\'s edge), so the points you win are mostly ones you made',
+    find: 'if (b.vz > 0 && pz <= ZO && b.z > ZO && b.y < TY + 0.75) { const pMiss = cl(0.05 + rally * 0.012 - (skill - 0.5) * 0.12, 0.03, 0.32); if (Math.abs(b.x - ox) < 0.13 && Math.random() > pMiss) hitByOpp(); else if (Math.abs(b.x - ox) < 0.2) { swingO = tNow; } }',
+    replace: "if (b.vz > 0 && pz <= ZO && b.z > ZO) { if (b.bounces === 0) point(false, 'Out'); else if (b.y < TY + 0.75) { const pMiss = cl(0.01 + rally * 0.002 + Math.abs(b.x - ox) / 0.13 * 0.15 - (skill - 0.5) * 0.08, 0.01, 0.4); if (Math.abs(b.x - ox) < 0.13 && Math.random() > pMiss) hitByOpp(); else if (Math.abs(b.x - ox) < 0.2) { swingO = tNow; } } }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'your creature leans toward the ball by itself, up to ASSIST, while it comes to you (the how-to: "your creature runs to the ball")',
+    find: 'update(dt, t) { tNow = t; const px0 = px; px += (pxT - px) * (1 - Math.exp(-dt * 12));',
+    replace: 'update(dt, t) { tNow = t; const px0 = px; let tgt = pxT; if (b && phase === \'play\' && b.vz < 0 && b.z > ZP) { const tz = (ZP - b.z) / b.vz; tgt = cl(pxT + cl(b.x + b.vx * tz - pxT, -ASSIST, ASSIST), -PXM, PXM); } px += (tgt - px) * (1 - Math.exp(-dt * 12));',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'the opponent starts after your hit (0.12-0.16 s, less as it gets better), runs slower (1.1-1.5 m/s, was 1.5-2.1) and as far out as you can',
+    find: 'if (b && phase === \'play\' && b.vz > 0) { const tz = (ZO - b.z) / b.vz, gx = b.x + b.vx * tz, err = (1 - skill) * 0.16 * Math.sin(t / 300 + rally); oxT = cl(gx + err, -TW, TW); }',
+    replace: 'if (b && phase === \'play\' && b.vz > 0) { if (t - myHitAt > (0.2 - skill * 0.1) * 1000) { const tz = (ZO - b.z) / b.vz, gx = b.x + b.vx * tz, err = (1 - skill) * 0.16 * Math.sin(t / 300 + rally); oxT = cl(gx + err, -OXM, OXM); } }',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(its speed)',
+    find: 'const sp = 0.9 + skill * 1.4, ox0 = ox;',
+    replace: 'const sp = 0.8 + skill * 0.8, ox0 = ox;',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(your swing starts when the ball will be within reach)',
+    find: 'if (tz < 0.075 && Math.abs(gx - px) < 0.2) swingP = t + tz * 1000 - 60;',
+    replace: 'if (tz < 0.075 && Math.abs(gx - px) < REACH + 0.08) swingP = t + tz * 1000 - 60;',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'no dust puffs: they were for your feet, which are below the screen since the game went landscape, so they were pushed up onto the table',
+    find: "if (Math.abs(pv - pvPrev) > 9 * dt * 60 * 0.05 && Math.abs(pv) > 1.2 && t > dustAt) { dustAt = t + 260; const f = P(px - 0.2, 0, 0.2); ctx.burst(f[0], Math.min(H - 40, f[1]), 'dust', 4, { v: 50, life: 0.5, layer: fg }); } pvPrev = pv;",
+    replace: 'pvPrev = pv;',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(the paddle\'s layer is let go with the game)',
+    find: '[me, opp].forEach(c => { if (c.I) { c.I.propFn = null; c.I.propArm = null; } });',
+    replace: '[me, opp].forEach(c => { if (c.I) { c.I.propFn = null; c.I.propArm = null; c.I.propK = null; } });',
+  },
   // ---- REDESIGN_V8 (2026-11-14): the wood look; the lettering's purple outline and lavender white turn brown and cream ----
   {
     file: 'main-menu.js',

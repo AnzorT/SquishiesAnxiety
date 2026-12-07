@@ -62,6 +62,21 @@ replaces the prototype's file of the same name. What that changes:
     between its two paws (`pawsAt`), so from behind the body hides most of it (the user: fine). The throw lifts it into
     view over the head.
   - Every basket adds 10 seconds ("+10s" under the clock).
+- **Ping-Pong** (patches on `yg-pong.js`, 2026-12-07; the user: wide shots you can't reach, an opponent you can't beat,
+  out balls scored wrong, dust on the table, "really hard to hit the ball", "the paddle looks behind him, not in his hand"):
+  - You can run out past the side of the table (to 1.0 m from the middle, was 0.64): every one of their shots crosses
+    your line within 0.95 m, so all of them can be reached (before, ~1 in 12 couldn't).
+  - Easier to hit: the paddle meets the ball 0.18 m either side (was 0.13), your creature leans up to 0.12 m toward the
+    ball by itself, and the fastest ball takes 0.40 s to land (was 0.34).
+  - A beatable opponent: it starts running a moment after your hit and runs slower, and it misses at random only
+    1-5 % of the time (was 3-32 %), more when it has to stretch. Where the ball meets your paddle and how fast you move
+    angle your shot, and a well-angled shot can now get past it.
+  - Out is out: a ball that reaches a player without landing on their side is the hitter's lost point ("Out!"); it
+    can't be returned. A shot that would clip the net is sent higher and slower to the same spot (it used to fly long).
+  - No dust puffs (your feet are below the screen, so they were drawn on the table).
+  - Your paddle is held by the middle of its handle, turned out to the side, just behind the arm: the paw closes over
+    the handle and the paddle sticks out past the body. You stand so the paddle's face is on the ball's line.
+  - Checked with bots over 200 matches (a person-like player's match wins: 105 → 196; a sloppy one's: 8 → 129).
 - **The games' toys are bought, never placed** (the user; `app/games.js` `yardGameOf` / `yardStrip` / `yardNew`, patches
   on `Squad House v6.dc.html`):
   - The catalog's Games tab in the Yard sells them. Buying one unlocks its game behind the backyard's YARD GAMES
@@ -81,7 +96,9 @@ replaces the prototype's file of the same name. What that changes:
   - The stars have a gold-and-brown edge, and the coin row has the menu's coin.
   - The back buttons (the intro's and the game's top bar) are the app's orange orb.
 
-A newer yard zip: replace the file (same name) and run the build and tests. A file the zip has that the prototype
+A newer yard zip: replace the file (same name) and run the build and tests. (Both zips were taken out of the repo on
+2026-11-28, commit 9498f61; the build needs them at the repo root: `git show "9498f61^:yard-mini-games.zip" >
+yard-mini-games.zip`, the same for `Squish Squad Prototype Nov13.zip`. Don't commit them back.) A file the zip has that the prototype
 doesn't is only shipped if a page loads it (add its `<script>` with a patch, like `yg-intros.js`).
 - **SHOP** (and the coin / gem pills) opens Home's Shop tab, as before; its squish tab comes back to the Menu.
 - **The settings gear** opens the Lobby (Squad, level road, trophies, settings…) with a MAIN MENU pill back.
