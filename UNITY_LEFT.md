@@ -17,7 +17,8 @@ Unity it is `Creatures/Js/Gen/S_yg_slide_js.cs` (jsc.mjs; the only generated fil
 Checked off Unity (`dotnet run -c Release --project tools/unity/yard-test -- slideend <km/h> [dir]`): at 60, 72, 85,
 95 and 105 km/h the ending plays to its results card with no host errors. The free fall comes at 95 and 105, TIDAL WAVE
 at 105. Up to 5 creatures on the stage (you and 4 friends), 2-3 SVG layers, nothing on the stage that Unity skips but
-the HUD's own divs. The realm's work per frame on a PC (warm, against the game before): ride avg 2.0 ms / p95 3.6 ms
+the HUD's own divs. Drawn as Unity draws it (`slideend` with a dir), the 105 free fall shows the creature among the
+clouds, paws up by the face, as in the browser. The realm's work per frame on a PC (warm, against the game before): ride avg 2.0 ms / p95 3.6 ms
 (before 2.3 / 3.6), landing at 105 avg 8.3 / p95 8.8 ms (before 6.5 / 8.2; a longer, busier landing). The ride's
 layers hold about twice the markup (195K + 75K chars, before 89K + 37K: the sky, the clouds, the wider chute), with
 3 + 13 tags changing a frame (before 2 + 31).
@@ -25,7 +26,8 @@ layers hold about twice the markup (195K + 75K chars, before 89K + 37K: the sky,
 **Left: the A15 numbers (CLAUDE.md).** No phone was reachable from the session. Build the release APK, then:
 `bash tools/unity/perf/tour.sh tours/yard-slide.txt slide-after` (the ride, against the last APK's `slide-before`) and
 `tour.sh tours/yard-slide-end.txt s105 slidekmh=105`, `s85 slidekmh=85`, `s72 slidekmh=72` (the landings); plus
-`lab.sh` for the GPU work and memory. Watch the 105 landing (the wave, the 4 friends, the drops on the screen) and the
+`lab.sh` for the GPU work and memory. Watch the 105 landing (the wave, the 4 friends, the two pool friends drawn up to 430 of the stage's 360 units tall as
+they hit the screen, the drops on the screen) and the
 first seconds of the ride (the sky): fix whatever goes past the budget in OPTIMIZATION.md.
 
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
