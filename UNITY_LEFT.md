@@ -29,7 +29,16 @@ and the Characters screen, on top of round 4, the user builds and measures on th
   plays the same curious look round (mittens-moves.js `around()`, registered as the shared `look`; rive-rig.js's copy is the
   same timeline), the body and paws following the head (chest twist 0.22, body turn 0.2, a bend, the look-side paw round the
   body, the arms trailing). Marina / Sugarplum / Pixie turn the head less (rive-generic.js `LOOKYAW`: their face art shows a
-  hard edge when the head turns). New parity scenario `look` (the whole move). Parity and the PC costs: being checked.
+  hard edge when the head turns). New parity scenario `look` (the whole move).
+  - parity: all 118 x look, intro, moves: 13,920 / 13,924 snapshots the same markup as the JS; the other 4 are the known
+    outline points (seaturtle, toco; worst 0.017 % of the pixels). Run it in chunks of ~30 creatures on an 8 GB box: a
+    whole-roster run's C# side was stopped twice around the 50th run (no error printed; the box near its memory - stop the
+    idle compiler server first: `dotnet build-server shutdown`).
+  - PC costs, Look around, every creature, before (the Pet Shop's head-only one, the old full turn for the rest) -> after
+    (look 3): **layers a frame 8.34 -> 8.40** on average, no creature's worst frame higher (Leo 12.5 -> 13.5 on average,
+    the paw tucked behind the body edge fades through it for longer; Chilla / Clover / Mimi ~1 fewer); **garbage a frame
+    median 247 -> 248 KB** (`allocall look`; Pitaya 1,184 -> 1,267, Corny 833 -> 875, Maki 2,172 -> 2,122, the rest
+    within a few KB). So nothing for the A15 to watch beyond the to-do below.
 - **Checked off the phone (2026-12-07):** `node tools/unity/rig-test/run.mjs` on every roster creature (118) x moves,
   touch, idle: 12,742 / 12,744 snapshots the same markup as the JS; the other two are outline points on a straight edge
   (seaturtle, toco: 0.015 / 0.017 % of the pixels), none over the 0.5 % line. Mittens, Duchess, Biscuit, Frybo, Dunkie,
