@@ -59,6 +59,9 @@ came from that.
 - [ ] **Layers cost a target each.** A `mask`, a `filter`, `opacity` on a group of several shapes, or `plus-lighter`
   forces a layer: a target of its own, and a reload of the target it's put back on. A `clip-path` alone doesn't (drawn
   in place with the stencil). Keep layers out of anything repeated or drawn every frame. `vlog` (section 3) counts them.
+  A new design drop of the creature rig: count its layers a frame off the phone first, old rig against new
+  (`dotnet run -c Release --project tools/unity/rig-test -- layers dance <keys>`, a build on each Gen with `-p:GEN=<dir>`;
+  `LAYERS_AT=N` names each layer and why). 2026-12-07, V7's rig: the Pet Shop creatures' ear masks (`earSlide`) +4 a frame.
 - [ ] **Filters** (blur, shadows, colour matrix) work over their SVG filter region: keep it tight (the default is the
   element's box -10 % / 120 %). Never put a filter inside something repeated (a pattern tile, a list).
 - [ ] **SVG `<pattern>` fills** go through `House/PatternTex.cs` (each tile drawn once into a repeating texture), not
@@ -157,6 +160,18 @@ came from that.
 - [ ] **A picture drawn in one pass gets a memoryless scratch target** (`RenderBaked`: no layer on a target of its
   own, `OnePass`): its 4x samples and stencil stay in the Mali's tile memory, not 32 bytes a px of RAM. Keep new
   pictures one-pass where you can (clips in place, no group opacity over several shapes, no filters, no masks).
+- [ ] **A shape's opacity is no layer when its fill and stroke are one opaque colour** (`SvgScene.Folded`, 2026-12-05). A
+  layer is a target of its own: each one costs a target switch and a pooled scratch target of its size. MY HOUSE's plaid
+  couch (LIV-006: ~2,200 tartan threads, each `fill` = `stroke` with `opacity`) was 2,192 layers in one 618 x 558 picture:
+  1.6 s of the A15's GPU and ~380 MB more GL memory the first time it was drawn (the phone down to ~200 MB free), so MY
+  HOUSE's opening stood still 1.5 s. Now each such shape is one Union fill (the stroke's pieces + the fill's convex
+  contours) painted once at the opacity: 35 layers, the opening's worst frame 67–83 ms, GL ~290 MB. The same pixels
+  (`dotnet run -c Release --project tools/unity/house-test -- foldcheck all`, 2 min: every house picture the fold changes drawn both ways by the
+  reference rasteriser, 6 of 94 on 2026-12-05, all 0 px off; `rig-test -- foldrig`: the creatures have no such shape). Check new art's layers with `vlog=N`
+  ("…, N layers, …" per render): a picture with hundreds of layers is a GPU and a memory spike. `opfold=0`: layers again.
+- [ ] **A big picture kept on the device is drawn again when its markup changes**, not only after an install: a house room's
+  markup differs by day and by night (`house-test markup` checks both), so its first opening by day and its first by night
+  each draw its big layers (`BakedCache` keys by markup). What a first draw costs is what a player sees now and then.
 - [ ] **SDKs start when first used**, not at launch (`App/Ads.cs`: a loaded ad keeps Chrome's renderer process
   running beside the app).
 
@@ -371,6 +386,7 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `tiles=0`, `baked=0` | a Crop picture as one quad / big pictures drawn every session (no device cache) |
 | `batch=0` | every solid convex fill its own draw again (default: runs of them one draw) |
 | `memoryless=0` | every `RenderBaked` scratch target in memory again (default: one-pass pictures' memoryless) |
+| `opfold=0` | (2026-12-05) a shape at opacity < 1 with its fill and stroke one opaque colour drawn as a layer again (default: one Union fill, `SvgScene.Folded`) |
 | `fps=N` | another frame-rate target (and the display left alone) |
 | `stagedopen=0` | every screen built and drawn in the frame it opens (the way before 2026-11-30) |
 | `slicework=N`, `housenice=N` | a frame's share of a big picture's drawing, in millions (3) / the house thread's nice (−4) |

@@ -7,7 +7,7 @@ cd "$(dirname "$0")" || exit 1
 export SERIAL=${SERIAL:-RF8Y80NPS1B}
 mkdir -p out; : > out/$P-all.txt
 for t in $T; do
-  echo "--- $t $(date +%T) battery $(adb -s $SERIAL shell dumpsys battery | grep level | tr -d ' \r') thermal $(adb -s $SERIAL shell dumpsys thermalservice | grep -m1 'Thermal Status' | tr -d '\r')"
+  echo "--- $t $(date +%T) battery $(adb -s $SERIAL shell dumpsys battery | grep -m1 '  level' | tr -d ' \r') thermal $(adb -s $SERIAL shell dumpsys thermalservice | grep -m1 'Thermal Status' | tr -d '\r')"
   bash tour.sh tours/$t.txt $P-$t > /dev/null 2>&1
   cat out/tour-$P-$t.txt >> out/$P-all.txt
 done

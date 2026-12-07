@@ -49,8 +49,10 @@ static partial class Program
         if (args.Length > 0 && args[0] == "jsalloc") return JsAlloc(args);
         if (args.Length > 0 && args[0] == "shapealloc") return ShapeAlloc(args);
         if (args.Length > 0 && args[0] == "scenecheck") return SceneCheck(args);
+        if (args.Length > 0 && args[0] == "foldrig") return FoldRig(args);
         if (args.Length > 0 && args[0] == "cntalloc") return CntAlloc(args);
         if (args.Length > 0 && args[0] == "allocall") return AllocAll(args);
+        if (args.Length > 0 && args[0] == "layers") return LayerCount(args);
         int rc = args.Length > 0 && args[0] == "bench" ? Bench(args) : Run(args[1], args[2]);
         foreach (var e in hostErrors) Console.Error.WriteLine("[host error] " + e);
         if (TreeChecks > 0) Console.Error.WriteLine($"direct trees: {TreeChecks - TreeBad}/{TreeChecks} the same as the parsed markup");
