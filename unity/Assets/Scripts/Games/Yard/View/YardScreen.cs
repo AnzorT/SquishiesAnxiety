@@ -180,6 +180,7 @@ namespace SquishSquad.Games.Yard.View
             if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); OpenPage(); return; }
             _opening = id; _opened = 0;
             var key = PlayerKey;
+            YardJs.CamLite = SquishSquad.App.PerfLab.CamLite;
             RigThread.PostLong(() =>
             {
                 bool done = false;
@@ -216,7 +217,7 @@ namespace SquishSquad.Games.Yard.View
             // game makes its own (P)
             foreach (var p in _p.Values) if (p != null) Destroy(p.gameObject);
             _liveStage?.Drop(); _liveStage = null;
-            _p.Clear(); _runs.Clear(); _keep.Clear(); _layerId.Clear(); _layerSeen.Clear(); _wide.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null; _posterSvg = null;
+            _p.Clear(); _runs.Clear(); _keep.Clear(); _layerId.Clear(); _layerSeen.Clear(); _wide.Clear(); _camFade.Clear(); _camK.Clear(); _camNow.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null; _posterSvg = null;
             _game = null; _gm = null;
             _down = false; _press = null;
         }
@@ -342,11 +343,19 @@ namespace SquishSquad.Games.Yard.View
             // court and yard sliding by, Hoop Climb's going down; the other games change in place, and walking their
             // layers cost more than it saved)
             bool runs = SquishSquad.App.PerfLab.YardRuns, sprites = runs && SquishSquad.App.PerfLab.YardSprites && (_game == "tramp" || _game == "slide" || _game == "dunk" || _game == "climb");
-            _kidsOf.Clear(); _spriteKids.Clear(); _defsNow.Clear();
+            _kidsOf.Clear(); _spriteKids.Clear(); _defsNow.Clear(); _camNow.Clear();
             var whole = new Dictionary<int, string>();
             for (int i = 0; i < stage.Count; i++)
             {
                 if (YardJs.Tag(stage[i]) != "svg") continue;
+                if (YardJs.Has(stage[i], "yg-cam"))
+                {
+                    // (its picture changes every frame: read whole, not child by child, nor kept)
+                    var cm = Inner(YardJs.Markup(stage[i])); whole[i] = cm; _camNow.Add(i);
+                    int d0 = cm.IndexOf("<defs", StringComparison.Ordinal), d1 = d0 < 0 ? -1 : cm.IndexOf("</defs>", d0, StringComparison.Ordinal);
+                    if (d1 > 0) AddDefs(cm.Substring(d0, d1 + 7 - d0));
+                    continue;
+                }
                 if (sprites)
                 {
                     // (the layer's elements, walked by YardSprites; their defs from the <defs> ones, serialised once: the
@@ -392,8 +401,9 @@ namespace SquishSquad.Games.Yard.View
                 if (YardJs.Tag(el) == "svg")
                 {
                     int lid = LayerId(el); var fx = LayerFx(el, g);
+                    if (_camNow.Contains(i)) { CamLayer(lid, whole[i], defsAll, ref order, g, fx); continue; }
                     if (_spriteKids.TryGetValue(i, out var sk)) { SpriteLayer(lid, sk, defsAll, ref order, g); continue; }
-                    if (_kidsOf.TryGetValue(i, out var kids)) { LayerRuns(lid, kids.kids, kids.ids, defsAll, ref order, g, fx); continue; }
+                    if (_kidsOf.TryGetValue(i, out var kids)) { LayerRuns(lid, kids.kids, kids.ids, defsAll, ref order, g, fx); CamAfter(lid, ref order, g, fx); continue; }
                     if (!whole.TryGetValue(i, out var inner)) continue;
                     string id = "layer" + lid, key = inner;
                     var p = P(id, order++);
@@ -404,6 +414,7 @@ namespace SquishSquad.Games.Yard.View
                         if (_pending) _layerMarkup.Remove(id);
                     }
                     LayerPlace(p, fx, _wide.Contains(id), g);
+                    CamAfter(lid, ref order, g, fx);
                     continue;
                 }
                 if (!YardJs.Has(el, "yg-crl")) continue;
@@ -685,10 +696,63 @@ namespace SquishSquad.Games.Yard.View
             var g = _gm.G;
             return $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{UiSvg.F(780 * g.Su * g.K)}\" height=\"{UiSvg.F(180 * g.Su * g.K)}\" viewBox=\"-390 0 1560 360\" preserveAspectRatio=\"none\"><defs>{defs}</defs>{inner}</svg>";
         }
+
+        // ---- a layer whose whole picture changes every frame (2026-12-07, class yg-cam): Hoop Shot v5's walk to a new spot, its
+        // yard drawn again from the camera every frame as it comes round (the user: 'the map just fades away ... it needs to be
+        // seamless like a movie scene'). Its runs would all be new each frame, each a big run waiting its turn on the live
+        // stage (dropped and begun again each frame: never shown), so it's one piece of its own ("cam" + layer), given the
+        // frame's markup each frame (Draw: made on another thread, drawn at DrawLater) at half the px (PerfLab camlite=0:
+        // the stage's), and the game draws its lighter yard meanwhile (YardJs.CamLite). The runs it had (the spot it left)
+        // go when it starts. When it stops, the layer is drawn as before (its runs, a big one in tiles over some frames):
+        // till they're all there the camera's last picture stays, then it fades out over them in CamFade frames. ----
+        readonly HashSet<int> _camNow = new HashSet<int>();
+        readonly Dictionary<int, int> _camFade = new Dictionary<int, int>();
+        readonly Dictionary<int, float> _camK = new Dictionary<int, float>();   // (the px its picture was drawn at: 0.5, or 1)
+        const int CamFade = 8;
+        void CamLayer(int lid, string inner, string defs, ref int order, YardGeom g, LayerStyle fx)
+        {
+            if (_runs.TryGetValue(lid, out var r)) { foreach (var q in r.Pieces) DropPiece(q.Id); _runs.Remove(lid); }
+            _layerMarkup.Remove("layer" + lid);
+            _camFade.Remove(lid);
+            float W = (float)(780 * g.Su * g.K), H = (float)(360 * g.Su * g.K), k = SquishSquad.App.PerfLab.CamLite ? 0.5f : 1f;
+            var p = P("cam" + lid, order++);
+            _camK[lid] = k;
+            Draw(p, CamSvg(DefsFor(defs, inner), inner, k), W * k, H * k, 2);
+            CamPlace(p, fx, k, g);
+        }
+        // (after the walk: the camera's last picture over the layer till the layer's own pieces are drawn, then fading out)
+        void CamAfter(int lid, ref int order, YardGeom g, LayerStyle fx)
+        {
+            if (!_camK.TryGetValue(lid, out var k)) return;   // (no camera picture: most layers, every frame - nothing made)
+            string id = "cam" + lid;
+            if (!_p.ContainsKey(id)) { _camK.Remove(lid); return; }
+            bool drawn = !_runs.TryGetValue(lid, out var r) || r.Shown.Count > 0;
+            int n = 0;
+            if (drawn) { _camFade.TryGetValue(lid, out n); _camFade[lid] = ++n; }
+            if (n > CamFade) { DropPiece(id); _camFade.Remove(lid); _camK.Remove(lid); return; }
+            var p = P(id, order++);
+            CamPlace(p, fx, k, g);
+            p.Opacity *= 1f - (float)n / (CamFade + 1);
+        }
+        string CamSvg(string defs, string inner, float k)
+        {
+            var g = _gm.G;
+            return $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{UiSvg.F(780 * g.Su * g.K * k)}\" height=\"{UiSvg.F(360 * g.Su * g.K * k)}\" viewBox=\"0 0 780 360\" preserveAspectRatio=\"none\" overflow=\"visible\"><defs>{defs}{_gm.ClipPath("ygFrameClip")}</defs><g clip-path=\"url(#ygFrameClip)\">{inner}</g></svg>";
+        }
+        void CamPlace(UiPiece p, LayerStyle fx, float k, YardGeom g)
+        {
+            var at = g.Page * Affine.Translate(g.FX, g.FY);
+            if (fx.On) { at = at * fx.M; p.Opacity = fx.A; }
+            if (k != 1f) at = at * Affine.ScaleBy(1 / k, 1 / k);
+            p.Transform = at;
+            p.ClipRadius = -1;
+        }
+
         void DropLayer(int lid)
         {
             if (_runs.TryGetValue(lid, out var r)) { foreach (var q in r.Pieces) DropPiece(q.Id); _runs.Remove(lid); }
             DropPiece("layer" + lid); _layerMarkup.Remove("layer" + lid);
+            DropPiece("cam" + lid); _camFade.Remove(lid); _camK.Remove(lid);
         }
         void DropPiece(string id) { if (_p.TryGetValue(id, out var p)) { if (p != null) Destroy(p.gameObject); _p.Remove(id); } _wide.Remove(id); }
         // the frame (the stage's 780 x 360, its corners 26 page px round) in world px, and its corners' radius

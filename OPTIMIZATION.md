@@ -100,6 +100,11 @@ came from that.
 - [ ] **A yard game's layer: its children are followed as elements and cuts between runs stay** (`YardScreen.LayerRuns`): one child
   coming or going made the whole layer one picture again (~115 ms of GPU each time). A big run is drawn in tiles on a piece of its
   own, the layer as it was shown till then (`UiPiece.SetSvgSoon`). Many small moved things are each a picture (`YardSprites.Smalls`).
+- [ ] **A yard layer whose whole picture changes every frame** (a camera moving round a drawn world: Hoop Shot's walk) has the class
+  `yg-cam` while it does: YardScreen draws it as one piece each frame at half the px (`CamLayer`), and the game draws a lighter world
+  meanwhile (`YardGames.camLite`). No layers in it (no group opacity: one path at that opacity, or `stroke-opacity` on lines that
+  don't cross; a shape with a stroke and a fill, black by default, at an opacity is a layer). Not for something that only moves:
+  that's drawn once and moved.
 
 ### Correctness traps that look like speed or "missing" bugs
 - [ ] **`sortingOrder` is 16 bits** (−32768..32767): 33000 wraps to −32536 and the piece is drawn *under* everything

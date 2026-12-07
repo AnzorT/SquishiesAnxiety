@@ -50,7 +50,10 @@ namespace SquishSquad.Games.Yard
 
         /// <summary>Opens the game `id` (yard-games.js's id: hoop, dunk, climb, soccer, hop, tramp, slide, corn, pong) with the creature
         /// `key` playing (as the app's menu picks it on the strip: one of the yard's sets, else the yard's own choice).</summary>
-        public static bool Open(string id, string key) => Rt.Truthy(Call("open", id, key ?? ""));
+        public static bool Open(string id, string key) => Rt.Truthy(Call("open", id, key ?? "", CamLite));
+        /// <summary>(2026-12-07) Hoop Shot's walk: its yard, drawn again every frame while the camera moves, is the lighter one
+        /// (yg-hoop.js drawCourt lo: YardGames.camLite, set by yard-host.js open). PerfLab camlite=0: the whole yard.</summary>
+        public static bool CamLite = true;
         /// <summary>Back to the hub (the game stops, its creatures leave).</summary>
         public static void Close() => Call("close");
         /// <summary>Whether the game went back to the hub itself (its back orb, YARD GAMES on the results).</summary>

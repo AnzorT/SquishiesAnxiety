@@ -18,7 +18,12 @@
 //  the changing of positions ... that will require a sort of 3d environment' + 'every 3 baskets'): every 3 baskets you walk round to the next of 6 spots
 //  (round the arc: middle, right wing, right side, deep, left side, left wing); the camera comes round behind you, looking at the hoop. The yard is now seen in 3D from any spot: the house has
 //  a side wall and a roof slope, fences run down the sides of the yard, more trees, the concrete is a half court (DW 4.2) with the whole three-point line.
-//  The yard is still drawn once per spot (never every frame); the walk between spots slides / fades the old drawing out and the new one in.
+// v5 (Dec 7, the user: 'in the hoop shoot when changing position it doesn't look good, the map just fades away which is weird, it needs to be
+//  seamless like a movie scene'): the walk is one camera move. The camera comes round to the next spot (its angle and distance eased in and out,
+//  a bigger turn taking longer) and the yard is drawn again from it every frame: one drawing, nothing fades or slides. While it moves, the
+//  yard's <svg> has the class yg-cam (Unity draws such a layer whole, every frame, at half the px), and where YG.camLite is set (Unity:
+//  yard-host.js) it is drawn without its small details (drawCourt lo: mowing stripes, the concrete's grain, cracks, leaves, fence boards,
+//  siding and tile lines, door panels, the window box's and pots' flowers); the whole yard again once the camera stops.
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add || !YG.cam) return setTimeout(go, 30); const { S, cl, lerp, r2, SFX } = YG;
   const ICON = '<svg viewBox="0 0 120 84" aria-hidden="true"><rect width="120" height="84" fill="#cfeaff"/><rect y="58" width="120" height="26" fill="#9fdc6e"/><path d="M14 84L36 58H84L106 84Z" fill="#d9d4cc"/>' +
@@ -53,11 +58,12 @@
       const AMP = 0.75, W1 = 0.9, W2 = 1.35, M = { t1: Infinity, t2: Infinity };
       const hxAt = t => { if (api._still || t <= M.t1) return 0; const a = AMP * Math.min(1, (t - M.t1) / 1500), ph = t <= M.t2 ? (t - M.t1) / 1000 * W1 : (M.t2 - M.t1) / 1000 * W1 + (t - M.t2) / 1000 * W2; return Math.sin(ph) * a; };
       // ---------- the static scene (its own svg, under the game's bg layer) ----------
-      let courtN = 0, court = S('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'yg-layer', preserveAspectRatio: 'none', style: 'overflow:visible' }); bg.parentNode.insertBefore(court, bg); drawCourt(court);
-      function drawCourt(sv) {
+      let court = S('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'yg-layer', preserveAspectRatio: 'none', style: 'overflow:visible' }); bg.parentNode.insertBefore(court, bg); drawCourt(court);
+      function drawCourt(sv, lo) {
         // v4 (spots): the yard is seen from the spot's camera. Every point goes through toC (the spot's camera space) and P0; polygons and lines are
         // clipped at the camera's near plane; the upright things (fences, the house, trees, hedges, pots, the rack) are drawn far to near after the
         // ground. The far scenery (sky, tree lines, roofs, clouds) turns with the view: it shifts by tan(angle) x the camera's focal length.
+        // v5: lo = the walk's lighter yard (Unity, YG.camLite): the same big shapes, none of the small details.
         const NEAR = 0.3 - 2.4, cpt = ([x, z, y]) => { const c = toC(x, z); return [c[0], y || 0, c[1]]; }, spt = c => { const s = P0(c[0], c[1], c[2]); return r2(s[0]) + ' ' + r2(s[1]); };
         const clipP = ps => { const o = []; for (let i = 0; i < ps.length; i++) { const A = ps[i], B = ps[(i + 1) % ps.length], ia = A[2] > NEAR, ib = B[2] > NEAR; if (ia) o.push(A); if (ia !== ib) { const u = (NEAR - A[2]) / (B[2] - A[2]); o.push([A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, NEAR]); } } return o; };
         const clipL = ps => { const out = []; let cur = []; ps.forEach((A, i) => { const ia = A[2] > NEAR; if (i > 0) { const B = ps[i - 1], ib = B[2] > NEAR; if (ia !== ib) { const u = (NEAR - B[2]) / (A[2] - B[2]); cur.push([B[0] + (A[0] - B[0]) * u, B[1] + (A[1] - B[1]) * u, NEAR]); if (!ia) { out.push(cur); cur = []; } } } if (ia) cur.push(A); }); if (cur.length > 1) out.push(cur); return out.filter(c => c.length > 1); };
@@ -66,9 +72,10 @@
         const wp = (x, y) => P(x, y, GZ), wr = (x0, y0, x1, y1, a, p) => q([[x0, GZ, y0], [x1, GZ, y0], [x1, GZ, y1], [x0, GZ, y1]], a, p);   // a point / a rect on the house wall
         const k0 = P(0, 0, GZ)[2];   // px per metre on the wall
         const kAt = (x, z) => { const c = toC(x, z); return c[1] > NEAR ? P0(c[0], 0, c[1])[2] : 300; };
+        const circ = (x, y, r) => 'M' + r2(x - r) + ' ' + r2(y) + 'a' + r2(r) + ' ' + r2(r) + ' 0 1 0 ' + r2(2 * r) + ' 0a' + r2(r) + ' ' + r2(r) + ' 0 1 0 ' + r2(-2 * r) + ' 0Z';   // a circle as a subpath (several in one path)
         const props = [], prop = (x, z, f) => { const d = toC(x, z)[1]; if (d > NEAR + 0.6) props.push([d, f]); };   // an upright thing standing at (x, z)
-        const cam = fromC(0, -2.4), off = Math.tan(V.a) * 2.4 * 112, XM = W / 2, wrap = v => ((v + XM) % (W + 2 * XM) + W + 2 * XM) % (W + 2 * XM) - XM;   // XM: drawn this far past each side (the walk slides the drawing)
-        const pad = clipP([[-DW, -1], [DW, -1], [DW, GZ], [-DW, GZ]].map(([x, z]) => cpt([x, z, 0]))), clipId = 'hcDrive' + (++courtN);
+        const cam = fromC(0, -2.4), off = Math.tan(V.a) * 2.4 * 112, XM = W / 2, wrap = v => ((v + XM) % (W + 2 * XM) + W + 2 * XM) % (W + 2 * XM) - XM;   // XM: drawn this far past each side (v4 slid the drawing; v5 redraws it, so only the clouds wrap round it)
+        const pad = clipP([[-DW, -1], [DW, -1], [DW, GZ], [-DW, GZ]].map(([x, z]) => cpt([x, z, 0]))), clipId = 'hcDrive';   // (one yard drawing at a time since v5)
         S('defs', {}, sv).innerHTML =
           '<linearGradient id="hcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fbaf2"/><stop offset="0.6" stop-color="#b6e0fb"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient>' +
           '<radialGradient id="hcSun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fffbe6" stop-opacity="0.95"/><stop offset="0.35" stop-color="#fff2b8" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>' +
@@ -82,34 +89,37 @@
           '<radialGradient id="hcBall" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffb070"/><stop offset="0.55" stop-color="#f07a2e"/><stop offset="1" stop-color="#b44a14"/></radialGradient>' +
           '<filter id="hcGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="11"/><feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.32  0 0 0 0 0.3  0 0 0 0.55 -0.12"/><feComposite in2="SourceGraphic" operator="in"/></filter>' +
           '<filter id="hcBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>' +
-          '<clipPath id="' + clipId + '"><path d="M' + pad.map(spt).join('L') + 'Z"/></clipPath>';
+          (lo ? '' : '<clipPath id="' + clipId + '"><path d="M' + pad.map(spt).join('L') + 'Z"/></clipPath>');   // (lo: no grain, and the defs the same each frame)
         // sky, the sun up left, soft clouds (v3 landscape: the backdrop is placed from the camera, P0, so it fits the wide stage; v4: it turns with the view)
         const yAt = z => P0(0, 0, z)[1], yF = yAt(26), yT = yAt(14);
         S('rect', { x: -XM, y: -20, width: W + 2 * XM, height: yT + 40, fill: 'url(#hcSky)' }, sv); S('circle', { cx: 90, cy: 40, r: 130, fill: 'url(#hcSun)' }, sv);
-        [[110, 52, 0.8], [300, 34, 0.6], [560, 50, 0.75], [700, 24, 0.5], [450, 92, 0.42], [190, 104, 0.4]].forEach(([x, y, k]) => { const g = S('g', { transform: 'translate(' + r2(wrap(x + off)) + ' ' + y + ') scale(' + k + ')', opacity: 0.9 }, sv);
-          [[-28, 6, 17], [-6, -6, 24], [20, 0, 20], [38, 8, 13], [4, 10, 18], [-18, 12, 14]].forEach(([a, b, r]) => S('circle', { cx: a, cy: b, r, fill: '#ffffff' }, g)); S('path', { d: 'M-44 18H52', stroke: '#dcefff', 'stroke-width': 6, 'stroke-linecap': 'round' }, g); });
+        // (v5: each cloud one outline, its puffs as one path at 0.9, its base line opaque in the colour it had over the sky: no group opacity,
+        //  so no layer for Unity to draw it in - the yard is drawn every frame of the walk)
+        const puffs = [[-28, 6, 17], [-6, -6, 24], [20, 0, 20], [38, 8, 13], [4, 10, 18], [-18, 12, 14]].map(([a, b, r]) => 'M' + (a - r) + ' ' + b + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z').join('');
+        [[110, 52, 0.8], [300, 34, 0.6], [560, 50, 0.75], [700, 24, 0.5], [450, 92, 0.42], [190, 104, 0.4]].forEach(([x, y, k]) => { const g = S('g', { transform: 'translate(' + r2(wrap(x + off)) + ' ' + y + ') scale(' + k + ')' }, sv);
+          S('path', { d: puffs, fill: '#ffffff', opacity: 0.9 }, g); S('path', { d: 'M-44 18H52', stroke: '#d6ecfe', 'stroke-width': 6, 'stroke-linecap': 'round' }, g); });
         // far: hazy tree line + neighbours' roofs, then a nearer darker tree line (a bumpy line hashed on its world position, so it turns with the view)
         const hills = (yb, y1, y2, st, m1, d1, m2, d2, yEnd, a) => { const o = ((off % st) + st) % st, x0 = -XM - st + o; let d = 'M' + r2(x0) + ' ' + r2(yb);
           for (let x = x0; x <= W + XM; x += st) { const u = Math.round(x - off); d += 'Q' + r2(x + st / 2) + ' ' + r2(y1 - ((u * m1) % d1)) + ' ' + r2(x + st) + ' ' + r2(y2 - ((u * m2) % d2)); }
           S('path', Object.assign({ d: d + 'V' + r2(yEnd) + 'H' + r2(x0) + 'Z' }, a), sv); };
         hills(yF + 6, yF - 22, yF - 12, 14, 37, 23, 53, 11, yT + 10, { fill: '#8fbf9a', opacity: 0.75 });
         [[40, 1], [150, 0.8], [640, 1.1], [745, 0.85]].forEach(([x0, k]) => { const x = r2(wrap(x0 + off)), y = yF + 4; S('path', { d: 'M' + (x - 34 * k) + ' ' + r2(y - 22 * k) + 'L' + x + ' ' + r2(y - 44 * k) + 'L' + (x + 34 * k) + ' ' + r2(y - 22 * k) + 'V' + r2(y) + 'H' + (x - 34 * k) + 'Z', fill: '#c9a596', opacity: 0.8 }, sv);
-          S('path', { d: 'M' + (x - 40 * k) + ' ' + r2(y - 18 * k) + 'L' + x + ' ' + r2(y - 48 * k) + 'L' + (x + 40 * k) + ' ' + r2(y - 18 * k), fill: 'none', stroke: '#a87a6a', 'stroke-width': 3, opacity: 0.8 }, sv); });
+          S('path', { d: 'M' + (x - 40 * k) + ' ' + r2(y - 18 * k) + 'L' + x + ' ' + r2(y - 48 * k) + 'L' + (x + 40 * k) + ' ' + r2(y - 18 * k), fill: 'none', stroke: '#a87a6a', 'stroke-width': 3, 'stroke-opacity': 0.8 }, sv); });
         hills(yT + 8, yT - 18, yT - 6, 18, 29, 19, 41, 9, yT + 26, { fill: '#5f9e5a' });
         // the lawn (mowing stripes run towards the house)
         S('rect', { x: -XM, y: r2(yT), width: W + 2 * XM, height: H, fill: 'url(#hcLawn)' }, sv);
-        for (let i = -30; i <= 30; i++) { const x0 = i * 0.9; q([[x0, -9], [x0 + 0.45, -9], [x0 + 0.45, GZ], [x0, GZ]], { fill: '#ffffff', opacity: 0.06 }); }
+        if (!lo) for (let i = -30; i <= 30; i++) { const x0 = i * 0.9; q([[x0, -9], [x0 + 0.45, -9], [x0 + 0.45, GZ], [x0, GZ]], { fill: '#ffffff', opacity: 0.06 }); }
         // ---- the ground first: the wall's foot in shade, the concrete pad (v4: a half court, DW wide, so every spot is on it) ----
         q([[-7, GZ], [3.5, GZ], [3.5, GZ - 0.5], [-7, GZ - 0.5]], { fill: 'url(#hcAO)' });
         // ---- the pad: concrete, grain, edges, joints, cracks, an oil stain, leaves ----
         q([[-DW, -1], [DW, -1], [DW, GZ], [-DW, GZ]], { fill: 'url(#hcCon)' });
-        { const y0 = Math.min(...pad.map(c => P0(c[0], c[1], c[2])[1])) - 6; S('rect', { x: -XM, y: r2(y0), width: W + 2 * XM, height: r2(H - y0), fill: '#ffffff', filter: 'url(#hcGrain)', 'clip-path': 'url(#' + clipId + ')', opacity: 0.9 }, sv); }
+        if (!lo) { const y0 = Math.min(...pad.map(c => P0(c[0], c[1], c[2])[1])) - 6; S('rect', { x: -XM, y: r2(y0), width: W + 2 * XM, height: r2(H - y0), fill: '#ffffff', filter: 'url(#hcGrain)', 'clip-path': 'url(#' + clipId + ')', opacity: 0.9 }, sv); }
         q([[-DW, -1], [-DW + 0.06, -1], [-DW + 0.06, GZ], [-DW, GZ]], { fill: '#b8b0a2' }); q([[DW - 0.06, -1], [DW, -1], [DW, GZ], [DW - 0.06, GZ]], { fill: '#b8b0a2' });
-        [1.4, 3.0, 4.6, 6.2].forEach(z => { ln([[-DW, z], [DW, z]], { stroke: '#a89e90', 'stroke-width': r2(cl(1.6 * kAt(0, z) / 100, 0.5, 3)) }); ln([[-DW, z + 0.03], [DW, z + 0.03]], { stroke: '#f4f0ea', 'stroke-width': r2(cl(1.2 * kAt(0, z) / 100, 0.4, 2.4)), opacity: 0.8 }); });
-        ln([[0, -1], [0, GZ]], { stroke: '#b5ab9c', 'stroke-width': 1, opacity: 0.6 });
-        ln([[-1.5, 2.3], [-1.28, 2.55], [-1.36, 2.8], [-1.1, 3.0]], { stroke: '#8f8578', 'stroke-width': 1.1, opacity: 0.7 }); ln([[1.2, 5.1], [1.36, 5.4], [1.25, 5.7]], { stroke: '#8f8578', 'stroke-width': 0.9, opacity: 0.6 });
-        { const p = P(0.7, 0, 6.9), k = p[2]; S('ellipse', { cx: r2(p[0]), cy: r2(p[1]), rx: r2(0.45 * k), ry: r2(0.12 * k), fill: '#5a5450', opacity: 0.22, filter: 'url(#hcBlur)' }, sv); }
-        [[-1.2, 1.9, '#d9883a', 20], [1.5, 2.4, '#c8642e', -30], [-0.4, 4.0, '#e0a040', 60], [1.1, 0.8, '#c8642e', 10], [-1.6, 5.6, '#d9883a', -50]].forEach(([x, z, c, r]) => { if (toC(x, z)[1] < NEAR + 0.4) return; const p = P(x, 0, z), k = p[2] / 100;
+        [1.4, 3.0, 4.6, 6.2].forEach(z => { ln([[-DW, z], [DW, z]], { stroke: '#a89e90', 'stroke-width': r2(cl(1.6 * kAt(0, z) / 100, 0.5, 3)) }); if (!lo) ln([[-DW, z + 0.03], [DW, z + 0.03]], { stroke: '#f4f0ea', 'stroke-width': r2(cl(1.2 * kAt(0, z) / 100, 0.4, 2.4)), opacity: 0.8 }); });
+        if (!lo) ln([[0, -1], [0, GZ]], { stroke: '#b5ab9c', 'stroke-width': 1, opacity: 0.6 });
+        if (!lo) { ln([[-1.5, 2.3], [-1.28, 2.55], [-1.36, 2.8], [-1.1, 3.0]], { stroke: '#8f8578', 'stroke-width': 1.1, opacity: 0.7 }); ln([[1.2, 5.1], [1.36, 5.4], [1.25, 5.7]], { stroke: '#8f8578', 'stroke-width': 0.9, opacity: 0.6 }); }
+        if (!lo) { const p = P(0.7, 0, 6.9), k = p[2]; S('ellipse', { cx: r2(p[0]), cy: r2(p[1]), rx: r2(0.45 * k), ry: r2(0.12 * k), fill: '#5a5450', opacity: 0.22, filter: 'url(#hcBlur)' }, sv); }
+        if (!lo) [[-1.2, 1.9, '#d9883a', 20], [1.5, 2.4, '#c8642e', -30], [-0.4, 4.0, '#e0a040', 60], [1.1, 0.8, '#c8642e', 10], [-1.6, 5.6, '#d9883a', -50]].forEach(([x, z, c, r]) => { if (toC(x, z)[1] < NEAR + 0.4) return; const p = P(x, 0, z), k = p[2] / 100;
           S('path', { d: 'M0 -6Q5 -2 0 6Q-5 -2 0 -6Z', fill: c, opacity: 0.85, transform: 'translate(' + r2(p[0]) + ' ' + r2(p[1]) + ') rotate(' + r + ') scale(' + r2(k * 1.4) + ' ' + r2(k * 0.7) + ')' }, sv); });
         // painted court (worn white): the key, the free-throw circle, the arc
         const pa = { stroke: '#ffffff', 'stroke-width': 2.4, opacity: 0.82, 'stroke-linejoin': 'round' };
@@ -121,7 +131,7 @@
         const fence = (x0, z0, x1, z1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 2));
           for (let i = 0; i < n; i++) { const ax = x0 + (x1 - x0) * i / n, az = z0 + (z1 - z0) * i / n, bx = x0 + (x1 - x0) * (i + 1) / n, bz = z0 + (z1 - z0) * (i + 1) / n;
             prop((ax + bx) / 2, (az + bz) / 2, () => { q([[ax, az, 0], [bx, bz, 0], [bx, bz, 1.7], [ax, az, 1.7]], { fill: '#e9d8bd' });
-              const m = Math.round(Math.hypot(bx - ax, bz - az) / 0.36), g = S('g', { stroke: '#cdb796', 'stroke-width': 1 }, sv); for (let j = 0; j <= m; j++) { const x = ax + (bx - ax) * j / m, z = az + (bz - az) * j / m; ln([[x, z, 0], [x, z, 1.72]], {}, g); }
+              const m = lo ? -1 : Math.round(Math.hypot(bx - ax, bz - az) / 0.36), g = lo ? null : S('g', { stroke: '#cdb796', 'stroke-width': 1 }, sv); for (let j = 0; j <= m; j++) { const x = ax + (bx - ax) * j / m, z = az + (bz - az) * j / m; ln([[x, z, 0], [x, z, 1.72]], {}, g); }
               ln([[ax, az, 1.3], [bx, bz, 1.3]], { stroke: '#cdb796', 'stroke-width': 1.6 }); ln([[ax, az, 1.7], [bx, bz, 1.7]], { stroke: '#fff4e0', 'stroke-width': 2 }); }); } };
         fence(-16, GZ + 0.4, -7, GZ + 0.4); fence(3.5, GZ + 0.4, 16, GZ + 0.4); fence(-16, -9, -16, GZ + 0.4); fence(16, -9, 16, GZ + 0.4);
         [[-11.5, GZ + 2.2, 1.15], [-7.8, GZ + 3.4, 0.9], [7.2, GZ + 2.6, 1.2], [11.8, GZ + 1.6, 0.95]].forEach(([x, z, kk]) => prop(x, z, () => { const p = P(x, 0, z), k = p[2] * kk; S('rect', { x: r2(p[0] - 0.12 * k), y: r2(p[1] - 2.2 * k), width: r2(0.24 * k), height: r2(2.2 * k), fill: '#7a5034' }, sv);
@@ -129,44 +139,47 @@
         // ---- the house (v4: with depth: the side wall facing the camera and a real roof slope), garage door, side door, window + flower box, lamps ----
         prop(-1.75, GZ, () => {
         [[3.5, 1], [-7, -1]].forEach(([x, sd]) => { if ((cam[0] - x) * sd <= 0.05) return; q([[x, GZ, 0], [x, GZ + 6.4, 0], [x, GZ + 6.4, 2.75], [x, GZ + 3.2, 4.1], [x, GZ, 2.75]], { fill: '#eadcc4' });
-          const g = S('g', { stroke: '#d6c6aa', 'stroke-width': 0.8, opacity: 0.9 }, sv); for (let y = 0.25; y < 2.7; y += 0.24) ln([[x, GZ, y], [x, GZ + 6.4, y]], {}, g); q([[x, GZ, 0], [x, GZ + 6.4, 0], [x, GZ + 6.4, 0.16], [x, GZ, 0.16]], { fill: '#b5ab9e' }); });
+          const g = lo ? null : S('g', { stroke: '#d6c6aa', 'stroke-width': 0.8, 'stroke-opacity': 0.9 }, sv); if (g) for (let y = 0.25; y < 2.7; y += 0.24) ln([[x, GZ, y], [x, GZ + 6.4, y]], {}, g); q([[x, GZ, 0], [x, GZ + 6.4, 0], [x, GZ + 6.4, 0.16], [x, GZ, 0.16]], { fill: '#b5ab9e' }); });
         q([[-7, GZ, 0], [3.5, GZ, 0], [3.5, GZ, 2.75], [-7, GZ, 2.75]], { fill: 'url(#hcWall)' });
-        { const g = S('g', { stroke: '#dccdb3', 'stroke-width': 0.8, opacity: 0.9 }, sv); for (let y = 0.25; y < 2.7; y += 0.24) ln([[-7, GZ, y], [3.5, GZ, y]], {}, g); }
+        if (!lo) { const g = S('g', { stroke: '#dccdb3', 'stroke-width': 0.8, 'stroke-opacity': 0.9 }, sv); for (let y = 0.25; y < 2.7; y += 0.24) ln([[-7, GZ, y], [3.5, GZ, y]], {}, g); }
         q([[-7, GZ, 0], [3.5, GZ, 0], [3.5, GZ, 0.16], [-7, GZ, 0.16]], { fill: '#bdb3a6' });
         // the roof: one slope from the eave (over the wall) up to the ridge, rows of tiles; the gutter; then the gable over the garage in front of it
         q([[-7.2, GZ - 0.15, 2.72], [3.7, GZ - 0.15, 2.72], [3.7, GZ + 3.2, 4.1], [-7.2, GZ + 3.2, 4.1]], { fill: 'url(#hcRoof)' });
-        { const g = S('g', { stroke: '#8a4434', 'stroke-width': 0.9, opacity: 0.55 }, sv); for (let f = 0.14; f < 1; f += 0.16) ln([[-7.1, GZ - 0.15 + 3.35 * f, 2.72 + 1.38 * f], [3.6, GZ - 0.15 + 3.35 * f, 2.72 + 1.38 * f]], {}, g); }
+        if (!lo) { const g = S('g', { stroke: '#8a4434', 'stroke-width': 0.9, 'stroke-opacity': 0.55 }, sv); for (let f = 0.14; f < 1; f += 0.16) ln([[-7.1, GZ - 0.15 + 3.35 * f, 2.72 + 1.38 * f], [3.6, GZ - 0.15 + 3.35 * f, 2.72 + 1.38 * f]], {}, g); }
         ln([[-7.2, GZ + 3.2, 4.1], [3.7, GZ + 3.2, 4.1]], { stroke: '#8a4434', 'stroke-width': 2.2 }); ln([[3.7, GZ - 0.15, 2.72], [3.7, GZ + 3.2, 4.1]], { stroke: '#8a4434', 'stroke-width': 1.6 }); ln([[-7.2, GZ - 0.15, 2.72], [-7.2, GZ + 3.2, 4.1]], { stroke: '#8a4434', 'stroke-width': 1.6 });
         q([[-7.2, GZ, 2.68], [3.7, GZ, 2.68], [3.7, GZ, 2.76], [-7.2, GZ, 2.76]], { fill: '#e7e2d8' }); wr(-7, 2.5, 3.5, 2.68, { fill: '#3a2a3a', opacity: 0.08 });
         q([[-1.9, GZ, 2.7], [1.9, GZ, 2.7], [0, GZ, 4.05]], { fill: '#f6eedf', stroke: '#dccdb3', 'stroke-width': 1 });
         { const a = wp(-2.05, 2.62), b = wp(0, 4.2), c = wp(2.05, 2.62); S('path', { d: 'M' + r2(a[0]) + ' ' + r2(a[1]) + 'L' + r2(b[0]) + ' ' + r2(b[1]) + 'L' + r2(c[0]) + ' ' + r2(c[1]), fill: 'none', stroke: '#9a4e3e', 'stroke-width': 4.5, 'stroke-linejoin': 'round' }, sv); }
-        { const v = wp(0, 3.35); S('circle', { cx: r2(v[0]), cy: r2(v[1]), r: r2(0.22 * k0), fill: '#e4d6bf', stroke: '#c9b89c', 'stroke-width': 1 }, sv); S('path', { d: 'M' + r2(v[0] - 0.16 * k0) + ' ' + r2(v[1]) + 'H' + r2(v[0] + 0.16 * k0) + 'M' + r2(v[0]) + ' ' + r2(v[1] - 0.16 * k0) + 'V' + r2(v[1] + 0.16 * k0), stroke: '#c9b89c', 'stroke-width': 1 }, sv); }
+        if (!lo) { const v = wp(0, 3.35); S('circle', { cx: r2(v[0]), cy: r2(v[1]), r: r2(0.22 * k0), fill: '#e4d6bf', stroke: '#c9b89c', 'stroke-width': 1 }, sv); S('path', { d: 'M' + r2(v[0] - 0.16 * k0) + ' ' + r2(v[1]) + 'H' + r2(v[0] + 0.16 * k0) + 'M' + r2(v[0]) + ' ' + r2(v[1] - 0.16 * k0) + 'V' + r2(v[1] + 0.16 * k0), stroke: '#c9b89c', 'stroke-width': 1 }, sv); }
         wr(3.18, 0.1, 3.3, 2.7, { fill: '#e2ddd2', stroke: '#c9c2b4', 'stroke-width': 0.6 });
         // garage door: trim, 4 rows of raised panels, a row of windows on top, a handle
         wr(-1.35, 0, 1.35, 2.22, { fill: '#e6dccb' }); wr(-1.25, 0, 1.25, 2.12, { fill: 'url(#hcDoor)' });
-        for (let r = 0; r < 4; r++) { const y0 = r * 0.53, y1 = y0 + 0.53; ln([[-1.25, GZ, y1], [1.25, GZ, y1]], { stroke: '#d3c8b4', 'stroke-width': 1.2 });
+        for (let r = 0; r < 4; r++) { const y0 = r * 0.53, y1 = y0 + 0.53; if (lo && r < 3) continue; if (!lo) ln([[-1.25, GZ, y1], [1.25, GZ, y1]], { stroke: '#d3c8b4', 'stroke-width': 1.2 });
           for (let c = 0; c < 4; c++) { const x0 = -1.18 + c * 0.6; if (r === 3) wr(x0 + 0.05, y0 + 0.14, x0 + 0.5, y0 + 0.42, { fill: 'url(#hcGlass)', stroke: '#cfc4b0', 'stroke-width': 1 }); else wr(x0 + 0.05, y0 + 0.1, x0 + 0.5, y0 + 0.42, { fill: 'none', stroke: '#d8cdb9', 'stroke-width': 1 }); } }
-        wr(-0.16, 0.5, 0.16, 0.55, { fill: '#9a9488', rx: 1 });
+        if (!lo) wr(-0.16, 0.5, 0.16, 0.55, { fill: '#9a9488', rx: 1 });
         // side door (left), window with shutters + flower box (left), wall lamps by the garage
         wr(-2.45, 0, -1.75, 2.08, { fill: '#7fa3c4' }); wr(-2.4, 0, -1.8, 2.03, { fill: '#8fb2d2' }); wr(-2.3, 1.3, -1.9, 1.9, { fill: 'url(#hcGlass)' }); { const k = wp(-1.88, 1.0); S('circle', { cx: r2(k[0]), cy: r2(k[1]), r: 1.6, fill: '#e6c060' }, sv); }
         wr(-4.9, 0.95, -3.5, 2.05, { fill: '#ffffff' }); wr(-4.83, 1.02, -3.57, 1.98, { fill: 'url(#hcGlass)' }); ln([[-4.2, GZ, 1.02], [-4.2, GZ, 1.98]], { stroke: '#ffffff', 'stroke-width': 1.6 }); ln([[-4.83, GZ, 1.5], [-3.57, GZ, 1.5]], { stroke: '#ffffff', 'stroke-width': 1.6 });
         wr(-5.25, 0.95, -4.95, 2.05, { fill: '#6f8fb0' }); wr(-3.45, 0.95, -3.15, 2.05, { fill: '#6f8fb0' }); wr(-4.95, 0.8, -3.45, 0.95, { fill: '#a8764a' });
-        [[-4.8, '#ff6f91'], [-4.55, '#ffd84a'], [-4.3, '#ff9fd0'], [-4.05, '#ffffff'], [-3.8, '#ff6f91'], [-3.6, '#ffd84a']].forEach(([x, col]) => { const p = wp(x, 1.0); S('circle', { cx: r2(p[0]), cy: r2(p[1]), r: 2.4, fill: '#5fa84c' }, sv); S('circle', { cx: r2(p[0]), cy: r2(p[1] - 1.5), r: 1.7, fill: col }, sv); });
+        if (!lo) [[-4.8, '#ff6f91'], [-4.55, '#ffd84a'], [-4.3, '#ff9fd0'], [-4.05, '#ffffff'], [-3.8, '#ff6f91'], [-3.6, '#ffd84a']].forEach(([x, col]) => { const p = wp(x, 1.0); S('circle', { cx: r2(p[0]), cy: r2(p[1]), r: 2.4, fill: '#5fa84c' }, sv); S('circle', { cx: r2(p[0]), cy: r2(p[1] - 1.5), r: 1.7, fill: col }, sv); });
         [-1.6, 1.6].forEach(x => { const p = wp(x, 1.95); S('rect', { x: r2(p[0] - 2.2), y: r2(p[1] - 4), width: 4.4, height: 7, rx: 1.4, fill: '#3a3a44' }, sv); S('rect', { x: r2(p[0] - 1.4), y: r2(p[1] - 3), width: 2.8, height: 4.6, rx: 0.8, fill: '#fff2c4' }, sv); });
         });
         // flower pots by the door; hedges in front of the wall and the fence
         [-1.6, 1.6].forEach(x => prop(x, GZ - 0.25, () => { const p = P(x, 0, GZ - 0.25), k = p[2]; S('path', { d: 'M' + r2(p[0] - 0.16 * k) + ' ' + r2(p[1] - 0.3 * k) + 'L' + r2(p[0] + 0.16 * k) + ' ' + r2(p[1] - 0.3 * k) + 'L' + r2(p[0] + 0.12 * k) + ' ' + r2(p[1]) + 'L' + r2(p[0] - 0.12 * k) + ' ' + r2(p[1]) + 'Z', fill: '#c96a44' }, sv);
-          [[-0.1, -0.42, 0.14], [0.08, -0.46, 0.15], [0, -0.55, 0.13]].forEach(([a, b, r]) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: '#58a64a' }, sv)); [[-0.08, -0.5], [0.07, -0.56], [0.02, -0.44]].forEach(([a, b], i) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(0.05 * k), fill: ['#ff6f91', '#ffd84a', '#ffffff'][i] }, sv)); }));
+          [[-0.1, -0.42, 0.14], [0.08, -0.46, 0.15], [0, -0.55, 0.13]].forEach(([a, b, r]) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: '#58a64a' }, sv)); if (!lo) [[-0.08, -0.5], [0.07, -0.56], [0.02, -0.44]].forEach(([a, b], i) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(0.05 * k), fill: ['#ff6f91', '#ffd84a', '#ffffff'][i] }, sv)); }));
         [[-4.5, -16], [4.5, 16]].forEach(([x0, x1]) => { for (let x = Math.min(x0, x1); x < Math.max(x0, x1); x += 0.42) { const x2 = x + 0.2; prop(x2, GZ - 0.35, () => { const p = P(x2, 0, GZ - 0.35), k = p[2], g = S('g', {}, sv);
-          [[-0.24, -0.34, 0.3], [0.04, -0.46, 0.34], [0.26, -0.32, 0.28]].forEach(([a, b, r], i) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: i === 1 ? '#5aa24c' : '#4c9140' }, g)); S('circle', { cx: r2(p[0] - 0.05 * k), cy: r2(p[1] - 0.6 * k), r: r2(0.12 * k), fill: '#7cc46a', opacity: 0.7 }, g); }); } });
+          [[-0.24, -0.34, 0.3], [0.04, -0.46, 0.34], [0.26, -0.32, 0.28]].forEach(([a, b, r], i) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: i === 1 ? '#5aa24c' : '#4c9140' }, g)); if (!lo) S('circle', { cx: r2(p[0] - 0.05 * k), cy: r2(p[1] - 0.6 * k), r: r2(0.12 * k), fill: '#7cc46a', opacity: 0.7 }, g); }); } });
         // trees on the lawn (right + left, off the pad) and (v4) down the sides of the yard, seen from the side spots
         [[5.6, 6.5], [-5.8, 5.6], [-12.4, 2.2], [12.6, 0.6], [-10.6, -4.4], [11.2, -5.4], [-13.4, -1.4], [13.2, 4.6]].forEach(([tx, tz]) => prop(tx, tz, () => { const p = P(tx, 0, tz), k = p[2]; S('ellipse', { cx: r2(p[0] - 0.4 * k), cy: r2(p[1] + 0.05 * k), rx: r2(1.1 * k), ry: r2(0.25 * k), fill: '#2a4a20', opacity: 0.25 }, sv); S('path', { d: 'M' + r2(p[0] - 0.1 * k) + ' ' + r2(p[1]) + 'L' + r2(p[0] - 0.06 * k) + ' ' + r2(p[1] - 2.0 * k) + 'L' + r2(p[0] + 0.06 * k) + ' ' + r2(p[1] - 2.0 * k) + 'L' + r2(p[0] + 0.12 * k) + ' ' + r2(p[1]) + 'Z', fill: '#7a5034' }, sv);
           [[-0.6, -2.2, 0.62, '#4f9a3e'], [0.55, -2.3, 0.66, '#4f9a3e'], [0, -2.9, 0.75, '#5aa84a'], [-0.3, -3.3, 0.5, '#66b456'], [0.35, -3.2, 0.48, '#66b456'], [0.1, -2.5, 0.6, '#5aa84a']].forEach(([a, b, r, c]) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: c }, sv)); }));
         // flower beds + bushes on the side lawns
         [[-5.4, 1.6], [5.2, 1.2], [-6.8, 3.4], [6.4, 3.6], [-9.5, 0.2], [9.8, -1.2]].forEach(([x, z], i) => prop(x, z, () => { const p = P(x, 0, z), k = p[2]; S('ellipse', { cx: r2(p[0]), cy: r2(p[1]), rx: r2(0.7 * k), ry: r2(0.16 * k), fill: '#8a5a34', opacity: 0.85 }, sv);
-          for (let j = 0; j < 7; j++) { const a = -0.55 + j * 0.18, c = ['#ff6f91', '#ffd84a', '#ffffff', '#ff9fd0'][(i + j) % 4]; S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] - 0.12 * k - Math.abs(Math.sin(j * 1.7)) * 0.1 * k), r: r2(0.07 * k), fill: '#58a64a' }, sv); S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] - 0.2 * k - Math.abs(Math.sin(j * 1.7)) * 0.1 * k), r: r2(0.055 * k), fill: c }, sv); } }));
+          // (v5: the 7 stems as one path, the flowers one path a colour - none of them overlap, so it looks the same - 5 shapes, not 14: kept in the lighter yard too)
+          const st = [], fl = {}; for (let j = 0; j < 7; j++) { const a = -0.55 + j * 0.18, c = ['#ff6f91', '#ffd84a', '#ffffff', '#ff9fd0'][(i + j) % 4], h = Math.abs(Math.sin(j * 1.7)) * 0.1 * k;
+            st.push(circ(p[0] + a * k, p[1] - 0.12 * k - h, 0.07 * k)); (fl[c] = fl[c] || []).push(circ(p[0] + a * k, p[1] - 0.2 * k - h, 0.055 * k)); }
+          S('path', { d: st.join(''), fill: '#58a64a' }, sv); for (const c in fl) S('path', { d: fl[c].join(''), fill: c }, sv); }));
         // the ball rack (right, off the pad) with two spare balls, a water bottle + towel (left)
-        prop(4.9, 4.6, () => { const p = P(4.9, 0, 4.6), k = p[2], b = (dx, dy) => { const cx = p[0] + dx * k, cy = p[1] + dy * k, r = 0.12 * k; S('circle', { cx: r2(cx), cy: r2(cy), r: r2(r), fill: 'url(#hcBall)' }, sv); S('path', { d: 'M' + r2(cx - r) + ' ' + r2(cy) + 'H' + r2(cx + r) + 'M' + r2(cx) + ' ' + r2(cy - r) + 'V' + r2(cy + r), stroke: '#7a3410', 'stroke-width': 0.7, opacity: 0.8 }, sv); };
+        prop(4.9, 4.6, () => { const p = P(4.9, 0, 4.6), k = p[2], b = (dx, dy) => { const cx = p[0] + dx * k, cy = p[1] + dy * k, r = 0.12 * k; S('circle', { cx: r2(cx), cy: r2(cy), r: r2(r), fill: 'url(#hcBall)' }, sv); S('path', { d: 'M' + r2(cx - r) + ' ' + r2(cy) + 'H' + r2(cx + r) + 'M' + r2(cx) + ' ' + r2(cy - r) + 'V' + r2(cy + r), fill: 'none', stroke: '#7a3410', 'stroke-width': 0.7, opacity: 0.8 }, sv); };   // (fill none: a fill (black, of no area) and a stroke at 0.8 were a layer each in Unity)
           S('ellipse', { cx: r2(p[0] - 0.1 * k), cy: r2(p[1]), rx: r2(0.4 * k), ry: r2(0.07 * k), fill: '#2a4a20', opacity: 0.25 }, sv); S('path', { d: 'M' + r2(p[0] - 0.3 * k) + ' ' + r2(p[1]) + 'V' + r2(p[1] - 0.55 * k) + 'M' + r2(p[0] + 0.3 * k) + ' ' + r2(p[1]) + 'V' + r2(p[1] - 0.55 * k) + 'M' + r2(p[0] - 0.32 * k) + ' ' + r2(p[1] - 0.3 * k) + 'H' + r2(p[0] + 0.32 * k) + 'M' + r2(p[0] - 0.32 * k) + ' ' + r2(p[1] - 0.55 * k) + 'H' + r2(p[0] + 0.32 * k), stroke: '#4a4a56', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, sv);
           b(-0.14, -0.43); b(0.14, -0.43); b(0.02, -0.15); });
         prop(-5.0, 5.2, () => { const p = P(-5.0, 0, 5.2), k = p[2]; S('ellipse', { cx: r2(p[0]), cy: r2(p[1]), rx: r2(0.3 * k), ry: r2(0.06 * k), fill: '#2a4a20', opacity: 0.22 }, sv);
@@ -261,23 +274,24 @@
         if (ctx.score >= 20 && M.t1 === Infinity && !api._still) { M.t1 = busyTo; setTimeout(() => { if (ctx.playing) ctx.toast('The hoop moves!', W / 2, H * 0.34, '#ffe36e'); }, Math.max(0, M.t1 - tNow)); }
         if (ctx.score >= 50 && M.t1 < Infinity && M.t2 === Infinity) M.t2 = Math.max(busyTo, M.t1 + 1500); }
       // ---------- v4: the spots. Every 3 baskets you walk round to the next spot; the camera comes round behind you ----------
-      // The yard is drawn once per spot (a big drawing, never every frame): during the walk the old drawing slides and fades out and the new one in,
-      // shifted as far scenery turns (tan of the angle x the focal length) / scaled as it backs off; the hoop, the ball and you follow the turn every frame.
-      const SPOTS = [[0, D0], [32, D0], [52, D0 - 0.1], [0, D0 + 0.8], [-52, D0 - 0.1], [-32, D0]].map(([a, d]) => [a * Math.PI / 180, d]), MOVE = 1100;
+      // v5: one camera move, like a film's: the camera's angle and distance go from the spot to the next, eased in and out, over mv.ms (longer
+      // for a bigger turn), and the yard is drawn again from the camera every frame (drawCourt), as the hoop, the ball and you are. One drawing:
+      // nothing fades or slides. The yard's <svg> has the class yg-cam while it moves (Unity: a picture that changes every frame, drawn whole at
+      // half the px each frame), and with YG.camLite (Unity) it's the lighter yard (drawCourt lo) till the camera stops: then the whole one.
+      const SPOTS = [[0, D0], [32, D0], [52, D0 - 0.1], [0, D0 + 0.8], [-52, D0 - 0.1], [-32, D0]].map(([a, d]) => [a * Math.PI / 180, d]);
+      const moveMs = (a0, a1) => Math.round(700 + 14 * Math.abs(a1 - a0) * 180 / Math.PI);   // 20 deg: ~1 s, 32: ~1.15 s, 52: ~1.43 s
       let spot = 0, atSpot = 0, wantMove = false, mv = null;
-      const offA = a => Math.tan(a) * 2.4 * 112, scD = d => 1 / (2.4 + GZ + d - D0);
-      function place(el, a, d) { el.style.transformOrigin = '50% ' + r2(166 / H * 100) + '%'; el.style.transform = 'translateX(' + r2((offA(V.a) - offA(a)) / W * 100) + '%) scale(' + r2(scD(V.d) / scD(d)) + ')'; }
+      function redraw(lo) { court.innerHTML = ''; drawCourt(court, lo); }
       function startMove(t) { const to = (spot + 1) % SPOTS.length, [a1, d1] = SPOTS[to];
         balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = [];
-        mv = { t0: t, a0: V.a, d0: V.d, a1, d1, dir: Math.sign(a1 - V.a), old: court, lt: 0 }; spot = to; atSpot = 0; wantMove = false;
-        const sa = V.a, sd = V.d; setView(a1, d1); court = S('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'yg-layer', preserveAspectRatio: 'none', style: 'overflow:visible' }); bg.parentNode.insertBefore(court, bg); drawCourt(court); setView(sa, sd);
-        court.style.opacity = 0; if (ctx.addTime && ctx.playing) ctx.addTime(MOVE / 1000); ctx.toast('New spot!', W / 2, H * 0.6, '#ffe36e'); }
-      function stepMove(t) { if (!mv) return; const u = cl((t - mv.t0) / MOVE, 0, 1), e = SM(u), f = SM(cl((u - 0.15) / 0.6, 0, 1));
+        mv = { t0: t, a0: V.a, d0: V.d, a1, d1, dir: Math.sign(a1 - V.a), ms: moveMs(V.a, a1), lt: 0 }; spot = to; atSpot = 0; wantMove = false;
+        court.classList.add('yg-cam');
+        if (ctx.addTime && ctx.playing) ctx.addTime(mv.ms / 1000); ctx.toast('New spot!', W / 2, H * 0.6, '#ffe36e'); }
+      function stepMove(t) { if (!mv) return; const u = cl((t - mv.t0) / mv.ms, 0, 1), e = SM(u);
         setView(lerp(mv.a0, mv.a1, e), lerp(mv.d0, mv.d1, e)); lastHx = null;
-        place(mv.old, mv.a0, mv.d0); mv.old.style.opacity = r2(1 - f); place(court, mv.a1, mv.d1); court.style.opacity = r2(f);
-        if (u >= 1) { mv.old.remove(); court.style.transform = ''; court.style.opacity = ''; mv = null; } }
-      function goSpot(i) { if (mv) { mv.old.remove(); mv = null; } spot = i % SPOTS.length; atSpot = 0; wantMove = false; const [a, d] = SPOTS[spot]; if (a === V.a && d === V.d) return;
-        setView(a, d); lastHx = null; court.innerHTML = ''; court.style.transform = ''; court.style.opacity = ''; drawCourt(court); }
+        if (u >= 1) { mv = null; court.classList.remove('yg-cam'); redraw(false); } else redraw(!!YG.camLite); }
+      function goSpot(i) { if (mv) { mv = null; court.classList.remove('yg-cam'); } spot = i % SPOTS.length; atSpot = 0; wantMove = false; const [a, d] = SPOTS[spot]; if (a === V.a && d === V.d && court.firstChild) return;
+        setView(a, d); lastHx = null; redraw(false); }
       // ---------- the creature's pose: hold, wind up with the pull, push + jump, follow through, land, reach for the next ball ----------
       function poseMe(t) { let E = { armL: 40, armR: 40, lift: 0, sq: 0, tilt: 0, lean: 0 };
         if (thr) { const u = cl((t - thr.t0) / Math.max(1, thr.tL - thr.t0), 0, 1), k = thr.k, w = { armL: 128 - 34 * k, armR: 128 - 34 * k, lift: -1.6 * k, sq: 0.12 * k };
@@ -289,7 +303,7 @@
         const tc = t - cheerT; if (tc < 700) { const u = tc / 700, s = Math.sin(u * Math.PI); E.lift += s * 9; E.armL = lerp(E.armL, 150 + 20 * Math.sin(tc / 60), s); E.armR = lerp(E.armR, 150 - 20 * Math.sin(tc / 60), s); E.smile = s; }
         const tm = t - missT; if (tm < 600 && tc > 700) { const s = Math.sin(tm / 600 * Math.PI); E.sq += 0.05 * s; E.armL -= 14 * s; E.armR -= 14 * s; }
         me.pose(E); let yw = 180 - (PH0 + V.a) * 57.3 * 0.8 + Math.sin(t / 900) * 4 + E.tilt * 0.6;
-        if (mv) { const u = cl((t - mv.t0) / MOVE, 0, 1), w = Math.sin(Math.PI * u); yw -= mv.dir * 72 * w; me.walk(t - (mv.lt || t), 0.4 + 0.6 * w, 0); mv.lt = t; }   // walking round to the next spot
+        if (mv) { const u = cl((t - mv.t0) / mv.ms, 0, 1), w = Math.sin(Math.PI * u); yw -= mv.dir * 72 * w; me.walk(t - (mv.lt || t), 0.4 + 0.6 * w, 0); mv.lt = t; }   // walking round to the next spot
         me.yaw(yw); }   // turned a touch towards the hoop
       // (app, 2026-11-18) the held ball: half way between the creature's paws, a touch up (they hold it from below)
       function pawsAt() { const I = me.I, L = I && I.W && I.W.pawL, R = I && I.W && I.W.pawR; if (!L || !R || !isFinite(L[0] + L[1] + R[0] + R[1])) return null; const sz = me.size, sx = me.x - sz / 2 + (L[0] + R[0]) / 200 * sz, sy = me.y - sz * 0.93 + (L[1] + R[1]) / 200 * sz, zc = toC(HOLD[0], HOLD[2])[1], p0 = P0(0, 0, zc), w = fromC((sx - p0[0]) / p0[2], zc);
@@ -306,8 +320,8 @@
         _balls: () => balls.map(b => [b.S.scored, b.fired]), _M: M, _still: false, _ready: () => !!held && !thr && !aim,
         timeUp() { aim = null; drawPath(null); ctx.finish({ sub: made + ' basket' + (made === 1 ? '' : 's') }); },
         celebrate(st) { if (st >= 2) cheerT = tNow; },
-        destroy() { court.remove(); if (mv) mv.old.remove(); },
-        _spot: () => ({ spot, atSpot, a: V.a, d: V.d, moving: !!mv }), _goSpot: i => goSpot(i), _walk: () => { if (!mv) startMove(tNow); }, _now: () => tNow,
+        destroy() { court.remove(); },
+        _spot: () => ({ spot, atSpot, a: V.a, d: V.d, moving: !!mv, ms: mv ? mv.ms : 0 }), _goSpot: i => goSpot(i), _walk: () => { if (!mv) { startMove(tNow); stepMove(tNow); } }, _now: () => tNow,
         update(dt, t) { tNow = t; hx = hxAt(t); schedule();
           if (wantMove && !mv && !thr && !aim && ctx.playing && balls.every(b => b.S.scored ? (t - b.tl) / 1000 > b.S.tScore + 0.45 : b.missed)) startMove(t);
           stepMove(t);

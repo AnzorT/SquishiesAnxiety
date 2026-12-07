@@ -28,8 +28,12 @@ horse game is the changing of positions". The Basketball Hoop (YRD-102) opens th
 
 - **Hoop Shot** (`app/yg-hoop.js`, v4; it replaces the zip's file, and the old yg-hoop.js patches are gone): every 3
   baskets you walk round the hoop to the next of 6 spots (left, right, far back...), the camera coming round behind you.
-  The yard is drawn once per spot; during the 1.1 s walk the old drawing slides and fades out and the new one in (CSS
-  transform and opacity on the two court layers; Unity's YardScreen does the same, `LayerPic`).
+  The walk is one camera move, like a film's (v5, the user: "the map just fades away which is weird, it needs to be
+  seamless like a movie scene"): the camera's angle and distance ease from spot to spot over ~1-1.4 s (longer for a
+  bigger turn) and the yard is drawn again from the camera every frame; one drawing, nothing fades or slides. While it
+  moves the yard's `<svg>` has the class `yg-cam`; in Unity (`YardGames.camLite`, set by yard-host.js) it's a lighter
+  yard meanwhile (`drawCourt(sv, lo)`: no mowing stripes, grain, cracks, leaves, fence boards, siding or tile lines),
+  drawn at half the px each frame (YardScreen `CamLayer`), the whole yard again once the camera stops.
 - **Bounce Dunk** (`app/yg-dunk.js`, from the Bounce Dunk prototype): tap to bounce the ball, drop it down through each
   hoop; 2 coins a hoop, 4 after three smooth ones. On the yard games' engine: the same stage, creature, HUD, intro
   poster and results card as the others. Its picture (card and intro) shows your creature's paws up without the upper

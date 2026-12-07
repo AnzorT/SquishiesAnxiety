@@ -303,6 +303,9 @@ namespace SquishSquad.App
         public static bool YardRuns = true;
         /// <summary>yardsprites=0: a yard game's layers in LayerRuns' runs, not as pictures that move (Games/Yard/View/YardSprites).</summary>
         public static bool YardSprites = true;
+        /// <summary>camlite=0: Hoop Shot's walk draws its whole yard every frame at the stage's px, not the lighter yard at half
+        /// the px (YardScreen.CamLayer, yg-hoop.js drawCourt lo; 2026-12-07).</summary>
+        public static bool CamLite = true;
         /// <summary>hoist=0: a picture's layers drawn where they come in it again, its target stored and loaded round each
         /// (Vector/Gpu/VectorRenderer.Render; default: the layers first, then the picture in one pass).</summary>
         public static bool Hoist = true;
@@ -552,6 +555,7 @@ namespace SquishSquad.App
                         case "crop": Crop = x != 0; break;
                         case "yardruns": YardRuns = x != 0; break;
                         case "yardsprites": YardSprites = x != 0; break;
+                        case "camlite": CamLite = x != 0; break;
                         case "stagedopen": StagedOpen = x != 0; break;
                         case "covers": Covers = x != 0; break;
                         case "gpunoise": GpuNoise = x != 0; break;

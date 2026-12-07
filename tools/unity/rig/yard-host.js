@@ -3,7 +3,9 @@
 // stand-in: Games/Yard/YardJs.cs calls __yard, Games/Yard/View/YardScreen.cs draws what it reads back. A game is opened
 // as the app's menu page opens one (main-menu.js playGame: YardGames.mount, the menu's creature picked on the strip,
 // app.play), and runs on the one virtual clock (requestAnimationFrame) with the creatures.
-//   open(id, key)      the game with the creature `key` (when it's one the yard games take); false if there's no such game
+//   open(id, key, lite) the game with the creature `key` (when it's one the yard games take); false if there's no such game.
+//                      lite (default true): YardGames.camLite, a game's world drawn again every frame while its camera moves
+//                      is its lighter one (Hoop Shot's walk to a new spot, yg-hoop.js drawCourt lo)
 //   stage()            the stage's layers bottom to top (the <svg>s, the creature layers, the HUD, the cards: elements)
 //   ui()               the words and states Unity draws itself, as JSON: the top bar, the hint, the games' own pills and
 //                      buttons, the toasts (each with an id of its own), the intro's sheet, the results card
@@ -48,9 +50,10 @@
   function pc(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
 
   G.__yard = {
-    open: function (id, key) {
+    open: function (id, key, lite) {
       hook();
       var y = Y(); if (!y || !y.mount) return false;
+      y.camLite = lite !== false;
       var g = y.GAMES.filter(function (x) { return x.id === id; })[0]; if (!g) return false;
       if (!root) { root = document.createElement('div'); root.className = 'sq-yard-host'; document.body.appendChild(root); }
       sfx = [];
@@ -71,8 +74,9 @@
       var s = h.style, m = /rotate\(([-\d.e]+)deg\)/.exec(s.transform || ''), o = (s.transformOrigin || '50% 93%').split(' ');
       return [pc(s.left), pc(s.top), pc(s.width), pc(s.height), m ? +m[1] : 0, pc(o[0]), pc(o[1]), +s.zIndex || 0, s.visibility === 'hidden' ? 1 : 0, s.display === 'none' ? 1 : 0];
     },
-    // a stage layer's own CSS transform and opacity (Hoop Shot's walk to a new spot: the old court slides and fades
-    // out, the new one in): [translateX %, translateY %, scale, origin x %, origin y %, opacity], or 0 when it has none
+    // a stage layer's own CSS transform and opacity (Hoop Shot v4's walk slid and faded two courts; since v5 a layer whose
+    // whole picture changes every frame has the class yg-cam instead): [translateX %, translateY %, scale, origin x %,
+    // origin y %, opacity], or 0 when it has none
     layer: function (el) {
       var s = el.style, t = s.transform || '', op = s.opacity, no = op === '' || op == null;
       if (!t && no) return 0;
