@@ -58,6 +58,9 @@ came from that.
 - [ ] **Layers cost a target each.** A `mask`, a `filter`, `opacity` on a group of several shapes, or `plus-lighter`
   forces a layer: a target of its own, and a reload of the target it's put back on. A `clip-path` alone doesn't (drawn
   in place with the stencil). Keep layers out of anything repeated or drawn every frame. `vlog` (section 3) counts them.
+  A new design drop of the creature rig: count its layers a frame off the phone first, old rig against new
+  (`dotnet run -c Release --project tools/unity/rig-test -- layers dance <keys>`, a build on each Gen with `-p:GEN=<dir>`;
+  `LAYERS_AT=N` names each layer and why). 2026-12-07, V7's rig: the Pet Shop creatures' ear masks (`earSlide`) +4 a frame.
 - [ ] **Filters** (blur, shadows, colour matrix) work over their SVG filter region: keep it tight (the default is the
   element's box -10 % / 120 %). Never put a filter inside something repeated (a pattern tile, a list).
 - [ ] **SVG `<pattern>` fills** go through `House/PatternTex.cs` (each tile drawn once into a repeating texture), not

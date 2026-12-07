@@ -3,6 +3,51 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The creatures as the design's Characters & Animations V7 has them: in the code, not measured on the phone yet (2026-12-07, branch `unity-v7-characters`)
+
+The user (2026-12-07): "take all the characters and animations v7 and put them into the game repository" (picked: the rig
+and the Characters screen, on top of round 4, the user builds and measures on the A15). Branch `unity-v7-characters`, from
+`unity-a15-performance-round-4` (15ba5fca).
+
+- **The rig.** Unity's compiled rig came from the Nov 13 prototype zip with the yard zip's rig (rive-rig v1117b) over it;
+  none of the design's work since Nov 17 was in it. `webgame/design-rig/` (README there) holds the 7 rig files the design
+  project has changed since (rive-rig v1207a, rive-generic v1207a, mittens-moves v1207b, pet-anims, pet-defs, pet2-defs,
+  whip-spin; every other rig file and all the creatures' art compared byte for byte: the same); `webgame/build.mjs` lays it
+  over both zips (`lib/prototype.mjs` `DESIGN_RIG`). One `webgame/patches.mjs` patch moved: the ellipse patch's
+  `toD(ellAx(` count 7 -> 8 (the paw fade draws a paw's shine the same way); the other 24 rig patches still match. Then
+  `jsc.mjs` (Gen: the 7 scripts + the host changed, the other 106 byte for byte the same) and `bundle.mjs` (scripts.bytes;
+  files.bytes the same). What it brings: the Pet Shop paws fading through the body edge, ears sliding out from behind the
+  head, tails fading, feet under the body, the outline fixes, every creature's paws 2 closer, the arm extensions 3 further
+  from the shoulder and shown only in the pokes / baths (not Rubber duck, Blow bubbles, Sauna) / house stand fidgets (not
+  the 3rd), the yawn's arms out and a little up, the Pet Shop creatures' new Look around, Dunkie's bite staying open.
+- **The Characters screen** (`tools/unity/rig/native-host.js` `movesOf`, compiled into Gen): V7's tabs: Bathing with the
+  house bathroom's moves (21), the beach / water moves in their own Beach tab (12), no House Kitchen / Play / Games / Stage
+  & club tabs (those moves still play in MY HOUSE). Mittens: 124 moves in 13 groups.
+- **Checked off the phone (2026-12-07):** `node tools/unity/rig-test/run.mjs` on every roster creature (118) x moves,
+  touch, idle: 12,742 / 12,744 snapshots the same markup as the JS; the other two are outline points on a straight edge
+  (seaturtle, toco: 0.015 / 0.017 % of the pixels), none over the 0.5 % line. Mittens, Duchess, Biscuit, Frybo, Dunkie,
+  Lumi x all 15 scenarios: 4,320 / 4,320 the same. (.NET 8 came from Ubuntu's apt here; nuget.org is off in the cloud
+  sessions, so restore with an empty local source.)
+- **What it costs, PC (this cloud box, look 3, 1 run each; the A15 is ~7x slower):**
+  - garbage a frame, dance (`rig-test -- allocall`): the roster's median 272 -> 288 KB; only **Dunkie 210 -> 453 KB** and
+    **Frybo 162 -> 365 KB** grew (both now mid-roster; Maki is 2.1 MB). `jsalloc` (a JSC_PROF=1 Gen): Frybo's round fries
+    (rive-generic.js `ring` in the fries' draw, line ~4737 of the web build: ~85 points a fry a frame for its hull, 214 KB),
+    Dunkie's bite (lines ~4327-4347: its edge points, hulls and occluders, ~240 KB).
+  - the rig's step alone: Frybo 0.62 -> 1.30 ms, Dunkie 0.95 -> 1.56 ms; Mittens, Duchess, Bao, Maki within the noise.
+  - **layers a frame** (new: `rig-test -- layers [move] [keys]`, `LAYERS_AT=N` lists why each one is a layer): the Pet Shop
+    creatures with standing ears +4 (Mittens 14.4 -> 18.4, Duchess 13.9 -> 17.9, Poppy 9.1 -> 13.3, Truffle 17.1 -> 21.9 in
+    Look around): each ear and its shading group are masked by the head shape (`earSlide`), every frame; Dunkie +3 (his
+    bite's mask and two clip groups); the generic rigs +0.1 (a paw fading through the body edge, a few frames). The rest
+    the same.
+- [ ] **To do (the user, on the PC with the A15): build the release APK from this branch and measure** (OPTIMIZATION.md
+  section 2): `bash tools/unity/perf/alltours.sh v7 screens house` (Characters with MOVES, the menu, MY HOUSE), plus the
+  Characters screen on Mittens, Dunkie and Frybo, then `node tools/unity/perf/compare.mjs --before out/tour-<APK 71's
+  runs>.log --after out/tour-v7-*.log`. Watch: GPU work on Characters / the menu (the ear masks), the main thread's
+  "waiting for the step" and the GC count with Dunkie or Frybo on screen. If a number is off: the ear masks could be
+  left off while an ear's root is fully clear of the head (a rig patch, checked pixel for pixel), Frybo's fries could
+  reuse their points (a patch, checked byte for byte with `--test` Gens).
+- Also not looked at in the Unity Editor.
+
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 
 Every house item in `HOUSE_PORT_PLAN.md` is ported, or confirmed not shown in the shipped app (the swings' sway,

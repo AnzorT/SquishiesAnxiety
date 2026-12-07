@@ -15,6 +15,12 @@ export const PROTOTYPE_ZIP = path.join(REPO, 'Squish Squad Prototype Nov13.zip')
 // posters, and the creature system they were tested with (rive-rig v1117b, creature art and defs to Nov 16). Its app/
 // folder is laid over the prototype: a file in both comes from here. Null = no overlay.
 export const YARD_ZIP = path.join(REPO, 'yard-mini-games.zip');
+// The creature rig as the design has it now (2026-12-07, the user: "take all the characters and animations v7 and put them
+// into the game repository"): the files of the design project's rig that changed since the two zips above (rive-rig v1207a,
+// rive-generic v1207a, mittens-moves v1207b, pet-anims, pet-defs, pet2-defs, whip-spin - the Characters & Animations V7 page's
+// rig, design project version 457). Laid over both: a file here wins. Every other rig file (the creatures' art, the house,
+// snack, fruit, ocean and second-pet moves) was byte for byte the same in the design. webgame/design-rig/README.md lists them.
+export const DESIGN_RIG = path.join(WEBGAME, 'design-rig');
 
 // the yard zip's app/ folder (unpacked like the prototype), or null when there's no yard zip
 export async function extractYard(zipPath = YARD_ZIP) {

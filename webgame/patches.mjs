@@ -957,7 +957,9 @@ export const PATCHES = [
     why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
     find: "toD(ellAx(",
     replace: "toD(ellAx1(",
-    count: 7,
+    // 2026-12-07 (the design's rig v1207a, webgame/design-rig): 7 -> 8. Its paw-fade branch (Dec 6: `else if (I.occA && a.gl)`)
+    // draws a paw's shine the same way as the branch before it: an ellipse handed straight to toD.
+    count: 8,
   },
   {
     file: "rive-generic.js",
