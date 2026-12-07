@@ -1,7 +1,17 @@
-# Unity port: what's left (as of 2026-12-01)
+# Unity port: what's left (as of 2026-12-05)
 
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
+
+## Squish Hop: quick hops when tapped ahead, a slower win joy, the fail card keeps crying (2026-12-05, branch `hop-jump-timing`)
+
+Merged into `develop` 2026-12-05. A hop tapped ahead (queued, or within 120 ms of the last landing) takes 200 ms with a
+short wind-up (`HopLevel` QUICK_LEG_MS / QUICK_WIND); single hops 270 ms, the boing 195. The win's joy runs 1800 ms (was
+1150). The fail card's crier no longer goes back to a plain face between sobs: `tools/rig/result.html` makes `resSob`
+(the sob without its closing rest), played by `SadBodyItem`. Checked off-Unity only (a 30 s cry: plain face 1.1-1.5 s a
+loop -> 0; 28 hops tapped every 150 ms: 10.0 -> 6.1 s); the generated `S_hop_stage_js.cs` / `S_result_states_js.cs` were
+made again with round 4's `jsc.mjs` at the merge.
+- [ ] **Seen on the phone, and A15 numbers** (`OPTIMIZATION.md`): not yet.
 
 ## Loading screens: the last card turns last, the vault's coin walks with the loading (2026-12-05, branch `loaders-flip-and-walk`)
 
@@ -123,9 +133,12 @@ is as before (Open: the chest smash).
   card's pop-in has one 33 ms frame before and after (not this). The first build loaded the sounds in that frame
   (12 ms of a 50 ms frame): now 600 ms later.
 - [ ] **The user to see it on the phone** (`Desktop/SquishSquad-unity-spin-collect.apk`; with PerfLab `spin=6` in
-  perflab.txt the Daily Spin shows at every start). Not merged into `develop`.
+  perflab.txt the Daily Spin shows at every start). Merged into `develop` 2026-12-05.
 
 ## The creature cards: the designer's "Shiny Collector" cards (2026-12-04, branch `creature-cards-v3`)
+
+Merged into `develop` 2026-12-05. On the way `ScreenPiece.Clip` became round 3's (x, y, w, h, corner radius): the
+cards' (x0, y0, x1, y1) + `ClipRadius` went, and the reveal's shine band passes (x, y, w, h, r).
 
 The user: "use this for the new card designs, replace the current ones ... delete the old ones entirely". The hand-off
 (`squish-squad-creature-cards.zip`) is in `tools/cards` (`README.md` there): the designer's generator, spec, fonts and
@@ -497,7 +510,7 @@ The same goal as round 3 (below). **Stopped by the user before anything was meas
 numbers yet.** The round goes after the garbage collector's pauses, the cause of most of round 3's remaining 50–67 ms frames.
 
 **Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
-`unity-a15-performance-round-4` (not pushed): 86c23044 = round 3 merged with `develop` 1ad32fe4 (Shh! Sleepover, the
+`unity-a15-performance-round-4` (pushed and merged into `develop` 2026-12-05; the round's phone numbers and the MY HOUSE opacity fold came after it: 15ba5fca, on the branch only, not in `develop`): 86c23044 = round 3 merged with `develop` 1ad32fe4 (Shh! Sleepover, the
 house's needs, Bubble Scrub's sketch), then one commit with this round's work. The worktree's `webgame/test/out/unity-webgame`
 is a real folder now (its junction removed), so the rig patches don't touch the main tree's build.
 
@@ -549,7 +562,7 @@ frame over 33 ms in use, none over 100 ms on opening. **Close, not met; paused b
 
 **Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
 `unity-a15-performance-round-3`, on top of round 2 (548ca074, pushed, not merged). **Committed there as 88282d1c, and merged
-with `develop` (8bdbcca4) on `round-3-with-develop`, APK 54; neither is pushed.** Before removing the worktree, take out its junctions with `rmdir` (`node_modules`,
+with `develop` (8bdbcca4) on `round-3-with-develop`, APK 54; both are in round 4's branch, merged into `develop` 2026-12-05.** Before removing the worktree, take out its junctions with `rmdir` (`node_modules`,
 `webgame/test/out/unity-webgame`, `webgame/test/out/unity-house`): they point into the main tree.
 The rules and switches that go with it are in the worktree's `OPTIMIZATION.md`.
 
