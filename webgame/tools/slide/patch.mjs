@@ -754,5 +754,20 @@ rep("        function boom(t) {", String.raw`        // ---- 90+ km/h (user, Dec
                 b.g.setAttribute('opacity', r2(Math.min(1, a / 0.08))); b.g.setAttribute('transform', 'translate(' + r2(b.x) + ' ' + r2(b.y - 4 * Math.sin(a * 4 + j)) + ') scale(' + r2(sc) + ')'); }); } }; }
         function boom(t) {`);
 // ==== REACT END ====
+// ---- the edges (the user, Dec 7: "make the slide a bit wider and raise its sides: right now you see the things at the sides
+//      'above' the slide, especially the log and the sandbox"): measured before, a thing in an edge lane stood 36 px from the
+//      wall (a sandbox reached over the far wall's rail), the near wall was drawn under the things ahead of you (so a bucket or a
+//      sandbox in the near lane sat on top of it), and the log and the plank ran out over both walls (95% of the width + their
+//      round ends). Now: the chute 15% wider (HW 108 -> 124) with the lanes at 0.6 instead of 0.667 of it (74 px apart, was 72),
+//      so the extra width goes to the edges (50 px to each wall); the walls 40 high instead of 30; the near wall drawn over
+//      everything on the chute (it is the nearest thing to you); the log and the plank 86% / 88% of the width, inside the walls.
+rep(", HW = 108;", ", HW = 124;");
+rep("const LANES = [-0.667, 0, 0.667];", "const LANES = [-0.6, 0, 0.6];");
+rep("LMAX = 0.667,", "LMAX = 0.6,");
+rep("for (const lb of [-1 / 3, 1 / 3])", "for (const lb of [-0.3, 0.3])");
+rep("RH = 40, SH = 56, WH = 30,", "RH = 40, SH = 56, WH = 40,");
+rep("gNear = S('g', {}, wF), gEndF = S('g', {}, wF), gFront = S('g', {}, wF),", "gFront = S('g', {}, wF), gNear = S('g', {}, wF), gEndF = S('g', {}, wF),");
+rep("const a = G3(0, -HW * 0.95, 9), b = G3(0, HW * 0.95, 9);", "const a = G3(0, -HW * 0.86, 9), b = G3(0, HW * 0.86, 9);");
+rep("ramp: () => { const w = 0.95 * HW,", "ramp: () => { const w = 0.88 * HW,");
 fs.writeFileSync(to, t);
 console.log('the start in the sky, supports only at the tower, the chute in the air');

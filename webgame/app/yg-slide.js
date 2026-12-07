@@ -24,7 +24,7 @@
 // Hooks: _state, _bot(skill), _ff(sec), _setV(v), _items.
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add) return setTimeout(go, 30); const { S, cl, lerp, r2, SFX, TAU } = YG;
-  const rad = d => d * Math.PI / 180, FA = rad(17), LA = rad(-40), F = [Math.cos(FA), Math.sin(FA)], LV = [Math.cos(LA), Math.sin(LA)], HW = 108;
+  const rad = d => d * Math.PI / 180, FA = rad(17), LA = rad(-40), F = [Math.cos(FA), Math.sin(FA)], LV = [Math.cos(LA), Math.sin(LA)], HW = 124;
   const Wp = (s, l, h) => [s * F[0] + l * HW * LV[0], s * F[1] + l * HW * LV[1] - (h || 0)], P2 = p => r2(p[0]) + ' ' + r2(p[1]);
   const G3 = (ds, lp, h) => [ds * F[0] + lp * LV[0], ds * F[1] + lp * LV[1] - (h || 0)];   // local: ds along, lp across (px), h up
   const poly = pts => 'M' + pts.map(P2).join('L') + 'Z', quad = (s0, s1, l0, l1, h0, h1) => poly([Wp(s0, l0, h0), Wp(s1, l0, h1 == null ? h0 : h1), Wp(s1, l1, h1 == null ? h0 : h1), Wp(s0, l1, h0)]);
@@ -36,7 +36,7 @@
     let d = 'M' + P2(pts[0]); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; d += 'Q' + P2(a) + ' ' + P2(m); } return d + 'Z'; };
   const rnd = sd => () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
   // ---------- tuning ----------
-  let VB = 40; const LANES = [-0.667, 0, 0.667]; const KV = 10, VMAX = 135, DEC = 5, LMAX = 0.667, RW = 0.2 * 80 / HW, CS = 480, LEN = 22800, RS = LEN - 370, RH = 40, SH = 56, WH = 30, GA = 900, GF = 560, K = 80;
+  let VB = 40; const LANES = [-0.6, 0, 0.6]; const KV = 10, VMAX = 135, DEC = 5, LMAX = 0.6, RW = 0.2 * 80 / HW, CS = 480, LEN = 22800, RS = LEN - 370, RH = 40, SH = 56, WH = 40, GA = 900, GF = 560, K = 80;
   const T0 = -150, SD0 = -40, ST0 = -96;   // the tower's deck (T0..SD0) and where you sit on it
   const SECT = [[0, 'meadow'], [4560, 'garden'], [9690, 'farm'], [14820, 'sprinkle'], [19660, 'final']], secAt = s => { let n = 'meadow'; for (const [a, b] of SECT) if (s >= a) n = b; return n; };
   const HT = 700, DS1 = 8840, HS = s => s > RS ? SH + RH * Math.pow(cl((s - RS) / (LEN - RS), 0, 1), 2) : s <= SD0 ? HT : s >= DS1 ? SH : SH + (HT - SH) * (0.5 + 0.5 * Math.cos(Math.PI * (s - SD0) / (DS1 - SD0)));   // the chute's height: one level all the way, the lip curves up
@@ -59,7 +59,7 @@
       + '<path d="M-9 -26C-13 -16 -6 -7 0 -6C6 -7 13 -16 9 -26Z" fill="#ffffff" stroke="#d8d2c6" stroke-width="1.4"/><ellipse cy="-28" rx="8" ry="6.2" fill="#ffd2b0"/><circle cy="-25.5" r="2.8" fill="#ff9a8a"/><path d="M-4.5 -29h2.4M2.1 -29h2.4" stroke="#4a3a2e" stroke-width="1.5" stroke-linecap="round"/><path d="M-10.5 -31C-9 -39 -4 -49 2 -51C3 -44 8 -37 10.5 -31Z" fill="#ff5e6c" stroke="#b8304a" stroke-width="1.6" stroke-linejoin="round"/><path d="M-10 -31.5H10.5" stroke="#b8304a" stroke-width="2" stroke-linecap="round"/></g>',
     hay: () => gEl(4, 2, 28, 'fill="#2d4a22" opacity="0.22"') + '<g class="ygs-pop"><path d="M-24 -26L-12 -34L36 -34L24 -26Z" fill="#fae39a" stroke="#b88a2a" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 -26L36 -34L36 -8L24 0Z" fill="#dcb24e" stroke="#b88a2a" stroke-width="1.6" stroke-linejoin="round"/><rect x="-24" y="-26" width="48" height="26" rx="4" fill="#f2cf6a" stroke="#b88a2a" stroke-width="1.8"/>'
       + '<path d="M-20 -20h12M-4 -18h14M-18 -9h9M2 -7h16M14 -21h7" stroke="#c99a36" stroke-width="1.6" stroke-linecap="round"/><path d="M-9 -26V0M9 -26V0M-3 -34L9 -26M15 -34L27 -26" stroke="#b0453a" stroke-width="2.2"/></g>',
-    log: () => { const a = G3(0, -HW * 0.95, 9), b = G3(0, HW * 0.95, 9); return gEl(0, 3, 30, 'fill="#2d4a22" opacity="0.2"') + '<path d="M' + P2(a) + 'L' + P2(b) + '" stroke="#7a4a26" stroke-width="20" stroke-linecap="round"/><path d="M' + P2(a) + 'L' + P2(b) + '" stroke="#a46c3a" stroke-width="15" stroke-linecap="round"/>'
+    log: () => { const a = G3(0, -HW * 0.86, 9), b = G3(0, HW * 0.86, 9); return gEl(0, 3, 30, 'fill="#2d4a22" opacity="0.2"') + '<path d="M' + P2(a) + 'L' + P2(b) + '" stroke="#7a4a26" stroke-width="20" stroke-linecap="round"/><path d="M' + P2(a) + 'L' + P2(b) + '" stroke="#a46c3a" stroke-width="15" stroke-linecap="round"/>'
       + '<path d="M' + P2([a[0] + 8, a[1] - 7]) + 'L' + P2([b[0] - 4, b[1] - 6]) + '" stroke="#c48a52" stroke-width="2.4" stroke-linecap="round"/><path d="M' + P2([a[0] + 12, a[1] + 1]) + 'L' + P2([b[0] - 10, b[1] + 3]) + '" stroke="#7a4a26" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>'
       + '<ellipse cx="' + r2(a[0]) + '" cy="' + r2(a[1]) + '" rx="7" ry="9.5" transform="rotate(-24 ' + P2(a).replace(' ', ' ') + ')" fill="#f0c98e" stroke="#7a4a26" stroke-width="2"/><ellipse cx="' + r2(a[0]) + '" cy="' + r2(a[1]) + '" rx="3.4" ry="5" transform="rotate(-24 ' + P2(a) + ')" fill="none" stroke="#c49058" stroke-width="1.4"/>'
       + '<path d="M' + P2([b[0] - 14, b[1] - 9]) + 'q3 -9 9 -8" stroke="#6fbf55" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="' + r2(b[0] - 5) + '" cy="' + r2(b[1] - 17) + '" rx="4" ry="2.4" fill="#7fd06a"/>'; },
@@ -73,7 +73,7 @@
       + '<path class="ygs-tw" d="M0 -9C0.9 -3 3 -1 9 0C3 1 0.9 3 0 9C-0.9 3 -3 1 -9 0C-3 -1 -0.9 -3 0 -9Z" fill="#ffffff" transform="translate(' + P2(G3(8, 2, 6)) + ')"/>',
     gold: () => { let s = '<path class="ygs-glow" d="' + poly([G3(-34, -24), G3(34, -24), G3(34, 24), G3(-34, 24)]) + '" fill="#ffe36e" stroke="#d79a22" stroke-width="2.5" stroke-linejoin="round"/>';
       [-18, 0, 18].forEach(d => { s += '<path d="' + poly([G3(d - 9, -14), G3(d + 5, 0), G3(d - 9, 14), G3(d - 3, 14), G3(d + 11, 0), G3(d - 3, -14)]) + '" fill="#ff8a3d" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>'; }); return s; },
-    ramp: () => { const w = 0.95 * HW, top = [G3(-30, -w, 0), G3(30, -w, 18), G3(30, w, 18), G3(-30, w, 0)]; let s = '<path d="' + poly([G3(-30, -w, 0), G3(30, -w, 0), G3(30, -w, 18)]) + '" fill="#9a6232" stroke="#6b4426" stroke-width="1.6" stroke-linejoin="round"/>'
+    ramp: () => { const w = 0.88 * HW, top = [G3(-30, -w, 0), G3(30, -w, 18), G3(30, w, 18), G3(-30, w, 0)]; let s = '<path d="' + poly([G3(-30, -w, 0), G3(30, -w, 0), G3(30, -w, 18)]) + '" fill="#9a6232" stroke="#6b4426" stroke-width="1.6" stroke-linejoin="round"/>'
       + '<path d="' + poly([G3(30, -w, 0), G3(30, w, 0), G3(30, w, 18), G3(30, -w, 18)]) + '" fill="#b47740" stroke="#6b4426" stroke-width="1.6" stroke-linejoin="round"/><path d="' + poly(top) + '" fill="#e2ad74" stroke="#6b4426" stroke-width="1.8" stroke-linejoin="round"/>';
       for (let i = 1; i < 4; i++) { const ds = -30 + i * 15; s += '<path d="M' + P2(G3(ds, -w, (ds + 30) * 0.3)) + 'L' + P2(G3(ds, w, (ds + 30) * 0.3)) + '" stroke="#b47740" stroke-width="1.4"/>'; }
       return s + '<path d="' + poly([G3(-8, -10, 6.6), G3(8, 0, 11.4), G3(-8, 10, 6.6)]) + '" fill="#ffd84a" stroke="#ffffff" stroke-width="1.2"/>'; } };
@@ -132,7 +132,7 @@
       const skyR = S('rect', { x: -20, y: -20, width: W + 40, height: H + 40, fill: 'url(#ygsSky)' }, bg);
       const wB = S('g', {}, bg), gCloud = S('g', {}, wB), gStart = S('g', {}, wB), gGround = S('g', {}, wB), gEnd = S('g', {}, wB), gDecal = S('g', {}, wB), gShadow = S('g', {}, wB), gBack = S('g', {}, wB);
       const scB = S('g', { style: 'display:none' }, bg);
-      const wF = S('g', {}, fg), gStartF = S('g', {}, wF), gNear = S('g', {}, wF), gEndF = S('g', {}, wF), gFront = S('g', {}, wF), gLawnNear = S('g', {}, wF), gCloudF = S('g', {}, wF);
+      const wF = S('g', {}, fg), gStartF = S('g', {}, wF), gFront = S('g', {}, wF), gNear = S('g', {}, wF), gEndF = S('g', {}, wF), gLawnNear = S('g', {}, wF), gCloudF = S('g', {}, wF);
       const scF = S('g', { style: 'display:none' }, fg), speedL = S('g', {}, fg), hud = S('g', {}, fg);
       const meSh = S('ellipse', { rx: r2(20 * EL.kx), ry: r2(20 * EL.ky), fill: '#2a3a20', opacity: 0.22 }, gShadow);
       // ---------- standing things: depth sorted round the creature ----------
@@ -151,7 +151,7 @@
         if (L.bands) { const n = L.bands.length; L.bands.forEach((c, i) => { d += '<path d="' + qh(a, b, -1 + 2 * i / n, -1 + 2 * (i + 1) / n, 0) + '" fill="' + c + '" stroke="' + c + '" stroke-width="0.7"/>'; }); }
         else for (let s = Math.floor(a / 36) * 36; s < b; s += 36) { const x0 = Math.max(s, a), x1 = Math.min(s + 36, b); d += '<path d="' + quad(x0, x1, -1, 1, HS(x0), HS(x1)) + '" fill="' + L.planks[Math.round(s / 36) & 1] + '" stroke="' + L.seam + '" stroke-width="1"/>'; }
         // the lanes: white dashed dividers + arrows down each lane (they also show the speed)
-        for (const lb of [-1 / 3, 1 / 3]) for (let s = Math.floor(a / 70) * 70; s < b; s += 70) { const x0 = Math.max(s, a), x1 = Math.min(s + 42, b); if (x1 > x0) d += '<path d="' + quad(x0, x1, lb - 0.04, lb + 0.04, HS(x0), HS(x1)) + '" fill="#ffffff" opacity="' + (L.lane || 1) + '"/>'; }
+        for (const lb of [-0.3, 0.3]) for (let s = Math.floor(a / 70) * 70; s < b; s += 70) { const x0 = Math.max(s, a), x1 = Math.min(s + 42, b); if (x1 > x0) d += '<path d="' + quad(x0, x1, lb - 0.04, lb + 0.04, HS(x0), HS(x1)) + '" fill="#ffffff" opacity="' + (L.lane || 1) + '"/>'; }
         for (const lc of LANES) for (let s = Math.ceil(a / 210) * 210 + 100; s + 30 < b; s += 210) d += '<path d="' + poly([Wp(s, lc - 0.22, HS(s)), Wp(s + 22, lc, HS(s + 22)), Wp(s, lc + 0.22, HS(s)), Wp(s - 12, lc + 0.22, HS(s - 12)), Wp(s + 10, lc, HS(s + 10)), Wp(s - 12, lc - 0.22, HS(s - 12))]) + '" fill="#ffffff" opacity="' + (L.arrow || 0.55) + '"/>';
         // ripples every 50 + a seam every 150: what you see rush past
         for (let s = Math.ceil(a / 50) * 50; s < b; s += 50) { const seam = s % 150 === 0; d += '<path d="M' + P2(Wp(s, -1, HS(s))) + 'L' + P2(Wp(s, 1, HS(s))) + '" stroke="' + L.seam + '" stroke-width="' + (seam ? 2.6 : 1.3) + '" opacity="' + (seam ? 0.75 : 0.45) + '"/>'; }

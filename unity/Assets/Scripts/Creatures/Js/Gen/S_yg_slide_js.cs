@@ -326,7 +326,7 @@ FA_24 = H110(17D);
 LA_25 = H110((-40D));
 F_26 = new Tup(((V)(FdLibm.Cos(FA_24))), ((V)(FdLibm.Sin(FA_24))));
 LV_27 = new Tup(((V)(FdLibm.Cos(LA_25))), ((V)(FdLibm.Sin(LA_25))));
-HW_28 = 108D;
+HW_28 = 124D;
 Wp_29 = FnTup((V _arrowThis120, int _argc111, V s_117, V l_118, V h_119, V _a116, V[] _rest112) => {
 return new Tup(((V)(((ToNum(s_117) * ToNum(F_26.Get(0))) + ((ToNum(l_118) * HW_28) * ToNum(LV_27.Get(0)))))), ((V)((((ToNum(s_117) * ToNum(F_26.Get(1))) + ((ToNum(l_118) * HW_28) * ToNum(LV_27.Get(1)))) - ToNum((h_119 is var _t121 && Truthy(_t121) ? _t121 : ((V)(0D))))))));
 }, 3, "", true);
@@ -408,18 +408,18 @@ return ((V)((ToNum((sd_217 = ((V)((((ToNum(sd_217) * 9301D) + 49297D) % 233280D)
 }, 0, "", true);
 }, 1, "", true);
 VB_38 = 40D;
-LANES_39 = Arr(((V)((-0.667))), ((V)(0D)), ((V)(0.667)));
+LANES_39 = Arr(((V)((-0.6))), ((V)(0D)), ((V)(0.6)));
 KV_40 = 10D;
 VMAX_41 = 135D;
 DEC_42 = 5D;
-LMAX_43 = 0.667;
+LMAX_43 = 0.6;
 RW_44 = ((0.2 * 80D) / HW_28);
 CS_45 = 480D;
 LEN_46 = 22800D;
 RS_47 = (LEN_46 - 370D);
 RH_48 = 40D;
 SH_49 = 56D;
-WH_50 = 30D;
+WH_50 = 40D;
 GA_51 = 900D;
 GF_52 = 560D;
 K_53 = 80D;
@@ -492,8 +492,8 @@ return ((V)(JsStrBuf.Begin().V(Call(gEl_35, V.Undef, ((V)(4D)), ((V)(2D)), ((V)(
 MC[] _mc292 = _mc;
 V a_290 = default;
 V b_291 = default;
-a_290 = Call(G3_31, V.Undef, ((V)(0D)), ((V)(((-HW_28) * 0.95))), ((V)(9D)));
-b_291 = Call(G3_31, V.Undef, ((V)(0D)), ((V)((HW_28 * 0.95))), ((V)(9D)));
+a_290 = Call(G3_31, V.Undef, ((V)(0D)), ((V)(((-HW_28) * 0.86))), ((V)(9D)));
+b_291 = Call(G3_31, V.Undef, ((V)(0D)), ((V)((HW_28 * 0.86))), ((V)(9D)));
 return ((V)(JsStrBuf.Begin().V(Call(gEl_35, V.Undef, ((V)(0D)), ((V)(3D)), ((V)(30D)), ((V)("fill=\"#2d4a22\" opacity=\"0.2\"")))).S("<path d=\"M").V(Call(P2_30, V.Undef, a_290)).S("L").V(Call(P2_30, V.Undef, b_291)).S("\" stroke=\"#7a4a26\" stroke-width=\"20\" stroke-linecap=\"round\"/><path d=\"M").V(Call(P2_30, V.Undef, a_290)).S("L").V(Call(P2_30, V.Undef, b_291)).S("\" stroke=\"#a46c3a\" stroke-width=\"15\" stroke-linecap=\"round\"/>").S("<path d=\"M").V(Call(P2_30, V.Undef, Arr(Add(GetI(a_290, 0), ((V)(8D))), ((V)((ToNum(GetI(a_290, 1)) - 7D)))))).S("L").V(Call(P2_30, V.Undef, Arr(((V)((ToNum(GetI(b_291, 0)) - 4D))), ((V)((ToNum(GetI(b_291, 1)) - 6D)))))).S("\" stroke=\"#c48a52\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><path d=\"M").V(Call(P2_30, V.Undef, Arr(Add(GetI(a_290, 0), ((V)(12D))), Add(GetI(a_290, 1), ((V)(1D)))))).S("L").V(Call(P2_30, V.Undef, Arr(((V)((ToNum(GetI(b_291, 0)) - 10D))), Add(GetI(b_291, 1), ((V)(3D)))))).S("\" stroke=\"#7a4a26\" stroke-width=\"1.8\" stroke-linecap=\"round\" opacity=\"0.7\"/>").S("<ellipse cx=\"").V(Call(r2_20, V.Undef, GetI(a_290, 0))).S("\" cy=\"").V(Call(r2_20, V.Undef, GetI(a_290, 1))).S("\" rx=\"7\" ry=\"9.5\" transform=\"rotate(-24 ").V(InvokeC(Call(P2_30, V.Undef, a_290), "replace", ref _mc292[6], ((V)(" ")), ((V)(" ")))).S(")\" fill=\"#f0c98e\" stroke=\"#7a4a26\" stroke-width=\"2\"/><ellipse cx=\"").V(Call(r2_20, V.Undef, GetI(a_290, 0))).S("\" cy=\"").V(Call(r2_20, V.Undef, GetI(a_290, 1))).S("\" rx=\"3.4\" ry=\"5\" transform=\"rotate(-24 ").V(Call(P2_30, V.Undef, a_290)).S(")\" fill=\"none\" stroke=\"#c49058\" stroke-width=\"1.4\"/>").S("<path d=\"M").V(Call(P2_30, V.Undef, Arr(((V)((ToNum(GetI(b_291, 0)) - 14D))), ((V)((ToNum(GetI(b_291, 1)) - 9D)))))).S("q3 -9 9 -8\" stroke=\"#6fbf55\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"").V(Call(r2_20, V.Undef, ((V)((ToNum(GetI(b_291, 0)) - 5D))))).S("\" cy=\"").V(Call(r2_20, V.Undef, ((V)((ToNum(GetI(b_291, 1)) - 17D))))).S("\" rx=\"4\" ry=\"2.4\" fill=\"#7fd06a\"/>").End()));
 return default;
 }, 0, "log", true), Fn((V _arrowThis299, int _argc293, V _a295, V _a296, V _a297, V _a298, V[] _rest294) => {
@@ -544,7 +544,7 @@ return default;
 double w_374 = 0;
 V top_375 = default;
 JsStrBuf s_376 = null;
-w_374 = (0.95 * HW_28);
+w_374 = (0.88 * HW_28);
 top_375 = Arr(Call(G3_31, V.Undef, ((V)((-30D))), ((V)((-w_374))), ((V)(0D))), Call(G3_31, V.Undef, ((V)(30D)), ((V)((-w_374))), ((V)(18D))), Call(G3_31, V.Undef, ((V)(30D)), ((V)(w_374)), ((V)(18D))), Call(G3_31, V.Undef, ((V)((-30D))), ((V)(w_374)), ((V)(0D))));
 s_376 = JsStrBuf.Local(JsStrBuf.Begin().S("<path d=\"").V(Call(poly_32, V.Undef, Arr(Call(G3_31, V.Undef, ((V)((-30D))), ((V)((-w_374))), ((V)(0D))), Call(G3_31, V.Undef, ((V)(30D)), ((V)((-w_374))), ((V)(0D))), Call(G3_31, V.Undef, ((V)(30D)), ((V)((-w_374))), ((V)(18D)))))).S("\" fill=\"#9a6232\" stroke=\"#6b4426\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>").S("<path d=\"").V(Call(poly_32, V.Undef, Arr(Call(G3_31, V.Undef, ((V)(30D)), ((V)((-w_374))), ((V)(0D))), Call(G3_31, V.Undef, ((V)(30D)), ((V)(w_374)), ((V)(0D))), Call(G3_31, V.Undef, ((V)(30D)), ((V)(w_374)), ((V)(18D))), Call(G3_31, V.Undef, ((V)(30D)), ((V)((-w_374))), ((V)(18D)))))).S("\" fill=\"#b47740\" stroke=\"#6b4426\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"").V(Call(poly_32, V.Undef, top_375)).S("\" fill=\"#e2ad74\" stroke=\"#6b4426\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>").End());
 {
@@ -731,9 +731,9 @@ V gBack_601 = default;
 V scB_602 = default;
 V wF_603 = default;
 V gStartF_604 = default;
-V gNear_605 = default;
-V gEndF_606 = default;
-V gFront_607 = default;
+V gFront_605 = default;
+V gNear_606 = default;
+V gEndF_607 = default;
 V gLawnNear_608 = default;
 V gCloudF_609 = default;
 V scF_610 = default;
@@ -816,7 +816,7 @@ IC[] _ic695 = _ic;
 V par_692 = default;
 V @ref_693 = default;
 if (_self683.IsNullish) _self683 = GlobalV;
-par_692 = (Truthy(fr_691) ? gFront_607 : gBack_601);
+par_692 = (Truthy(fr_691) ? gFront_605 : gBack_601);
 @ref_693 = V.Null;
 {
 V c_694 = default;
@@ -896,7 +896,7 @@ s_749 = (s_749 + 36D);
 }
 }
 {
-foreach (V _k753 in new JsIter(Arr(((V)(((-1D) / 3D))), ((V)((1D / 3D)))))) {
+foreach (V _k753 in new JsIter(Arr(((V)((-0.3))), ((V)(0.3))))) {
 V lb_754 = default;
 lb_754 = _k753;
 {
@@ -1122,7 +1122,7 @@ dn_804.V(Call(nearSide_630, V.Undef, ((V)(a_849)), ((V)(b_850))));
 }
 g_809 = Call(ins_632, V.Undef, gGround_597, Call(S_17, V.Undef, ((V)("g")), NewObj(0).V), i_798);
 SetC(g_809, "innerHTML", ((V)(d_803.Str)), ref _ic848[58]);
-gn_810 = Call(ins_632, V.Undef, gNear_605, Call(S_17, V.Undef, ((V)("g")), NewObj(0).V), i_798);
+gn_810 = Call(ins_632, V.Undef, gNear_606, Call(S_17, V.Undef, ((V)("g")), NewObj(0).V), i_798);
 SetC(gn_810, "innerHTML", ((V)(dn_804.Str)), ref _ic848[59]);
 {
 double k_851 = 0;
@@ -1380,7 +1380,7 @@ lipF_918.S("<path d=\"").V(Call(poly_32, V.Undef, InvokeC(Call(edge_915, V.Undef
 lipF_918.S("<path d=\"").V(Call(poly_32, V.Undef, Arr(Call(Wp_29, V.Undef, ((V)(LEN_46)), ((V)((-1.12))), ((V)((ToNum(Call(HS_61, V.Undef, ((V)(LEN_46)))) - 9D)))), Call(Wp_29, V.Undef, ((V)(LEN_46)), ((V)(1.12)), ((V)((ToNum(Call(HS_61, V.Undef, ((V)(LEN_46)))) - 9D)))), Call(Wp_29, V.Undef, ((V)(LEN_46)), ((V)(1.12)), Add(Call(HS_61, V.Undef, ((V)(LEN_46))), ((V)(WH_50)))), Call(Wp_29, V.Undef, ((V)(LEN_46)), ((V)((-1.12))), Add(Call(HS_61, V.Undef, ((V)(LEN_46))), ((V)(WH_50))))))).S("\" fill=\"").V(GetC(L_902, "side", ref _ic933[92])).S("\" stroke=\"#000\" stroke-opacity=\"0.12\" stroke-width=\"1.4\"/><path d=\"M").V(Call(P2_30, V.Undef, Call(Wp_29, V.Undef, ((V)(LEN_46)), ((V)((-1D))), Add(Call(HS_61, V.Undef, ((V)(LEN_46))), ((V)(1D)))))).S("L").V(Call(P2_30, V.Undef, Call(Wp_29, V.Undef, ((V)(LEN_46)), ((V)(1D)), Add(Call(HS_61, V.Undef, ((V)(LEN_46))), ((V)(1D)))))).S("\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\"/>");
 SetC(gStart_596, "innerHTML", ((V)(b_903.Str)), ref _ic933[93]);
 SetC(gEnd_598, "innerHTML", lipB_917, ref _ic933[94]);
-SetC(gEndF_606, "innerHTML", ((V)(lipF_918.Str)), ref _ic933[95]);
+SetC(gEndF_607, "innerHTML", ((V)(lipF_918.Str)), ref _ic933[95]);
 f_904.V(Add(Call(post_621, V.Undef, L_902, ((V)(a_905)), ((V)(lN_907)), ((V)(0D)), ((V)(RT_909)), ((V)(7D))), Call(post_621, V.Undef, L_902, ((V)(z_906)), ((V)(lN_907)), ((V)(0D)), ((V)(RT_909)), ((V)(7D)))));
 lad_919 = FnTup((V _arrowThis1003, int _argc996, V s_1002, V _a999, V _a1000, V _a1001, V[] _rest997) => {
 return new Tup(Call(Wp_29, V.Undef, s_1002, ((V)((lN_907 - 1D))), ((V)(0D))), Call(Wp_29, V.Undef, s_1002, ((V)(lN_907)), ((V)((HT_59 + 18D)))));
@@ -4966,9 +4966,9 @@ gBack_601 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wB_594);
 scB_602 = Call(S_17, V.Undef, ((V)("g")), Lit(ref _sh[170], _ln[170], ((V)("display:none"))), bg_583);
 wF_603 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, fg_584);
 gStartF_604 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
-gNear_605 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
-gEndF_606 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
-gFront_607 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
+gFront_605 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
+gNear_606 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
+gEndF_607 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
 gLawnNear_608 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
 gCloudF_609 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, wF_603);
 scF_610 = Call(S_17, V.Undef, ((V)("g")), Lit(ref _sh[171], _ln[171], ((V)("display:none"))), fg_584);
