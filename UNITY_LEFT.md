@@ -11,7 +11,7 @@ and the Characters screen, on top of round 4, the user builds and measures on th
 
 - **The rig.** Unity's compiled rig came from the Nov 13 prototype zip with the yard zip's rig (rive-rig v1117b) over it;
   none of the design's work since Nov 17 was in it. `webgame/design-rig/` (README there) holds the 7 rig files the design
-  project has changed since (rive-rig v1207c, rive-generic v1207c, mittens-moves v1207c, pet-anims, pet-defs, pet2-defs,
+  project has changed since (rive-rig v1207d, rive-generic v1207d, mittens-moves v1207d, snack-anims v1207d, pet-anims, pet-defs, pet2-defs,
   whip-spin; every other rig file and all the creatures' art compared byte for byte: the same); `webgame/build.mjs` lays it
   over both zips (`lib/prototype.mjs` `DESIGN_RIG`). One `webgame/patches.mjs` patch moved: the ellipse patch's
   `toD(ellAx(` count 7 -> 8 (the paw fade draws a paw's shine the same way); the other 24 rig patches still match. Then
@@ -39,6 +39,13 @@ and the Characters screen, on top of round 4, the user builds and measures on th
     the paw tucked behind the body edge fades through it for longer; Chilla / Clover / Mimi ~1 fewer); **garbage a frame
     median 247 -> 248 KB** (`allocall look`; Pitaya 1,184 -> 1,267, Corny 833 -> 875, Maki 2,172 -> 2,122, the rest
     within a few KB). So nothing for the A15 to watch beyond the to-do below.
+- **The paws stay at the body's sides in the look moves (2026-12-07, the design's v1207d):** the user: 'look at the fruits,
+  these characters' hands are not working in the looking left right animation and look around'. On the generic rigs the
+  paw on the turning side went round behind the body (gone, or a faded copy over it) for ~60 % of Look left and right and
+  ~20 % of Look around (fruits, snacks, the spooky / Squad Select ones). Now a state flag `pawF` (the shared look and
+  idle_look, snack-anims.js `natF`) makes rive-generic slide such a paw round the body to the edge you see (same distance
+  from the body's middle), eased in / out. `webgame/design-rig/` gains snack-anims.js. New parity scenario `looklr`
+  (idle_look). Parity and the PC costs: being checked.
 - **Checked off the phone (2026-12-07):** `node tools/unity/rig-test/run.mjs` on every roster creature (118) x moves,
   touch, idle: 12,742 / 12,744 snapshots the same markup as the JS; the other two are outline points on a straight edge
   (seaturtle, toco: 0.015 / 0.017 % of the pixels), none over the 0.5 % line. Mittens, Duchess, Biscuit, Frybo, Dunkie,

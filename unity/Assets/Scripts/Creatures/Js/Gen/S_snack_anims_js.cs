@@ -25,7 +25,7 @@ new string[] { "bend", "armL", "armR" },
 new string[] { "bend", "armL", "armR" },
 new string[] { "lean" },
 new string[] { "lx", "hyaw" },
-new string[] { "soft", "stretch" },
+new string[] { "soft", "stretch", "pawF" },
 new string[] { "T", "b", "s" },
 new string[] { "T", "b", "s" },
 new string[] { "T", "b", "s" },
@@ -593,7 +593,7 @@ e_72 = Call(turn_71, V.Undef, ((V)(250D)), ((V)(0D)), ((V)(((-0.6) * ToNum(k_64)
 e_72 = Call(turn_71, V.Undef, Add(e_72, ((V)(900D))), ((V)(((-0.6) * ToNum(k_64)))), ((V)((0.6 * ToNum(k_64)))), ((V)(210D)), ((V)(250D)));
 e_72 = Call(turn_71, V.Undef, Add(e_72, ((V)(900D))), ((V)((0.6 * ToNum(k_64)))), ((V)(0D)), ((V)(170D)), ((V)(210D)));
 InvokeC(InvokeC(t_67, "at", ref _mc95[15], Add(e_72, ((V)(200D)))), "to", ref _mc95[16], ((V)(300D)), Lit(ref _sh[9], _ln[9], ((V)(0D)), ((V)(0D))), ((V)("io")));
-return InvokeC(InvokeC(t_67, "rest", ref _mc95[17], ((V)(300D))), "done", ref _mc95[18], Lit(ref _sh[10], _ln[10], ((V)(0.6)), ((V)(0D))));
+return InvokeC(InvokeC(t_67, "rest", ref _mc95[17], ((V)(300D))), "done", ref _mc95[18], Lit(ref _sh[10], _ln[10], ((V)(0.6)), ((V)(0D)), ((V)(1D))));
 return default;
 }, 2, "", true);
 CARDS_24 = Lit(ref _sh[20], _ln[20], Lit(ref _sh[11], _ln[11], ((V)(1.15)), ((V)(1.4)), ((V)(1.1))), Lit(ref _sh[12], _ln[12], ((V)(1D)), ((V)(1.25)), ((V)(1D))), Lit(ref _sh[13], _ln[13], ((V)(0.92)), ((V)(1.1)), ((V)(1.25))), Lit(ref _sh[14], _ln[14], ((V)(0.85)), ((V)(1D)), ((V)(1D)), ((V)(1.3))), Lit(ref _sh[15], _ln[15], ((V)(0.95)), ((V)(1.15)), ((V)(1.05))), Lit(ref _sh[16], _ln[16], ((V)(1D)), ((V)(0.85)), ((V)(0.9))), Lit(ref _sh[17], _ln[17], ((V)(1.05)), ((V)(1.15)), ((V)(1.1))), Lit(ref _sh[18], _ln[18], ((V)(0.95)), ((V)(1.05)), ((V)(1D))), Lit(ref _sh[19], _ln[19], ((V)(1D)), ((V)(1.1)), ((V)(1D))));

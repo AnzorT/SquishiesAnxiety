@@ -32,7 +32,7 @@
     .to(520, { spin: -34, turn: -0.4, lean: -1.4, x: -1.2, footL: 2.2, htilt: -2, wag: 10 }, 'io').to(160, { footL: 0, sq: 0.035 }, 'io').to(220, { sq: 0 }, 'io')
     .wait(800).e('blink').to(240, { lx: 0.9 }, 'o')
     .to(700, { spin: 34, turn: 0.4, lean: 1.4, x: 1.2, footR: 2.2, htilt: 2, wag: -10 }, 'io').to(160, { footR: 0, sq: 0.035 }, 'io').to(220, { sq: 0 }, 'io')
-    .wait(800).to(220, { lx: 0 }, 'o').to(560, { spin: 0, turn: 0, lean: 0, x: 0, htilt: 0, footL: 1.6, wag: 0 }, 'io').to(160, { footL: 0, sq: 0.03 }).rest(320).done();
+    .wait(800).to(220, { lx: 0 }, 'o').to(560, { spin: 0, turn: 0, lean: 0, x: 0, htilt: 0, footL: 1.6, wag: 0 }, 'io').to(160, { footL: 0, sq: 0.03 }).rest(320).done({ pawF: 1 });   // v1207d pawF: see rive-generic
   // ---------- Mittens look left and right, natural (Nov 8: the snappy smear warped the head + the bend tipped him over; user: yes, build the natural one) ----------
   // classic head turn: the eyes go first, the head turns along an ARC (dips a little mid-turn, rises a touch past level, settles) with a blink during
   // the turn, a small overshoot + settle; the chest follows a beat later (twist: paws + head round a few degrees, feet planted: body turn only 0.07),
@@ -99,7 +99,7 @@
       t.at(2080).to(480, { hLz: -12, hRz: 2 }, 'io').to(1500, { hLz: 2, hRz: -12 }, 'io').to(600, { hLz: 0, hRz: 0 }, 'io');                                           // 2080 -> 4660 paws round the body
       t.at(2060).to(440, { armL: -6, armR: 6 }, 'io').to(1500, { armL: 6, armR: -6 }, 'io').to(600, { armL: 0, armR: 0 }, 'io');                                      // 2060 -> 4600 the arms trail
       t.at(4100).to(450, { sq: 0.025 }, 'io').wait(450).to(400, { sq: 0 }, 'io');                                                                                     // 4100 -> 5400 a little bow
-      return t.at(6270).rest(320).done({ soft: 0.4, stretch: 0 }); };
+      return t.at(6270).rest(320).done({ soft: 0.4, stretch: 0, pawF: 1 }); };   // v1207d pawF: rive-generic keeps the paws round the front (the Pet Shop rig doesn't read it)
     ['mittens', 'biscuit', 'prickle', 'nibbles', 'quill', 'poppy', 'duchess', 'mamapaws', 'waffles', 'truffle', 'ribbit'].forEach(key => { ST['look@' + key] = around(); });
     // Dec 7 v1207c (user: 'the look around updated animation, I see that it was not updated for all the characters'): every other creature's Look around
     // too - this replaces rive-rig's shared STATES.look (its copy there is the same timeline, for pages without this file), and pet-anims.js flavor()
