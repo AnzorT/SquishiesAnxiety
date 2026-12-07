@@ -1,7 +1,7 @@
 # The design's creature rig, as of 2026-12-07
 
 The user (2026-12-07): "take all the characters and animations v7 and put them into the game repository". These are the
-files of the design project's creature rig (its Characters & Animations V7 page; the design project's version 463) that
+files of the design project's creature rig (its Characters & Animations V7 page; the design project's version 464) that
 differ from what the game was built from until now: the prototype zip (`Squish Squad Prototype Nov13.zip`) with the yard
 games' zip (`yard-mini-games.zip`, rive-rig v1117b) laid over it. `webgame/build.mjs` lays this folder over both (a file
 here wins; `webgame/lib/prototype.mjs` `DESIGN_RIG`).
@@ -9,7 +9,7 @@ here wins; `webgame/lib/prototype.mjs` `DESIGN_RIG`).
 | file | was (yard zip / prototype) | now |
 |---|---|---|
 | rive-rig.js | 221,226 bytes (v1117b) | 245,772 bytes (v1207c) |
-| rive-generic.js | 847,106 | 885,108 (v1207g) |
+| rive-generic.js | 847,106 | 886,212 (v1207h) |
 | mittens-moves.js | 65,809 | 74,589 (v1207c) |
 | pet-anims.js | 68,125 | 79,492 |
 | pet-defs.js | 22,952 | 27,844 (v1206e) |

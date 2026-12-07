@@ -4852,7 +4852,11 @@
       // D.armGap). Added after the arm's length and turn are worked out, so it never shows a tube; it closes as a hand move brings the paw in (eating,
       // face, tummy - gone by 8 in) and while the paw reaches the mouth (mReach), so those end exactly where they did.
       cx += a.side * (I.armGap != null ? I.armGap : -1) * (1 - SM(Math.max(0, ox) / 8)) * (1 - mk2);
-      const ya_ = yawB(cy), cyA = ya_[0], syA = ya_[1], c0 = Math.cos(r0), s0 = Math.sin(r0), ax = [[a.rx * c0, a.rx * s0, 0], [-a.ry * s0, a.ry * c0, 0], [0, 0, a.rx * 1.05]].map(([x, y, zz]) => [x * cyA + zz * syA, y]);
+      // Dec 7 v1207h (user: 'in the look around animation avo's hands are literally not moving at all'): her paws turned only with her body - in Look
+      // around that's ~11 deg here (turn 0.2 + twist 0.22, and on this rig twist turns the body just 12 deg a unit), so they moved ~3 px in 100, where
+      // Mittens' turn with his upper body (twist = 40 deg a unit on his rig) and move ~12. Avo's paws now turn with the twist the way his do (40 deg a
+      // unit), on top of her body's turn. Only Avo; Look left and right (no twist) is unchanged.
+      const yb0 = yawB(cy), yxA = I.av ? (P.twist || 0) * 28 * D2R : 0, ya0 = yxA ? Math.atan2(yb0[1], yb0[0]) + yxA : 0, ya_ = yxA ? [Math.cos(ya0), Math.sin(ya0)] : yb0, cyA = ya_[0], syA = ya_[1], c0 = Math.cos(r0), s0 = Math.sin(r0), ax = [[a.rx * c0, a.rx * s0, 0], [-a.ry * s0, a.ry * c0, 0], [0, 0, a.rx * 1.05]].map(([x, y, zz]) => [x * cyA + zz * syA, y]);
       // Dec 7 v1207f (user, on Avo's Look left and right / Look around: 'far paw slides onto her skin'): her paws ride on the front of her body (17 in
       // front of its middle; the other fruits' sit at their sides), so as she turned, the far paw swung in over her skin by ~9 and the near one slid out
       // to her edge, both staying in front. v1207f held the far paw still - 'now her arms are not moving at all, compare her to Mittens'. v1207g: the
@@ -4860,8 +4864,11 @@
       // shows, like his tucked paw; from a ~5 deg turn, fully behind by ~9, so Look around's smaller turn tucks it too and her idle sway doesn't), the far paw comes round in front but only
       // 40 % as far in (it stays by her side instead of landing on her skin). Turns
       // up to ~35 deg; the full 3D turn by ~60 (her spins). Only Avo.
-      const avS = I.av ? (cx - 50) * syA : 0, avW = avS ? 1 - SM((Math.abs(syA) - 0.57) / 0.3) : 0, avF = avS < 0 ? 0.6 * avW : 0, avB = avS > 0 ? 30 * SM((Math.abs(syA) - 0.09) / 0.07) * avW : 0;
-      const PX = 50 + (cx - 50) * cyA + (z - ZC) * syA + avF * ((cx - 50) * (1 - cyA) - (z - ZC) * syA), Pw = glob(PX, cy), zv = bywZ(cx, z, cy) - avB, zH = I.ash || I.ck || I.fnB || I.pn || I.av || I.br || I.bk || I.lm || I.kw || I.pe || I.pt || I.tu || I.hn || I.gb || I.px || I.mo ? -1e9 : -3; set(a.e, 'd', toD(ellAx(PX, cy, ax), glob)); set(a.e, 'opacity', zv < zH && !I.occA ? 0 : 1); a._zv = zv; if (I.bk && I.bk.limb) I.bk.limb(a, 'arm', [PX, cy], ax, [[c0 * cyA, s0, -c0 * syA], [-s0 * cyA, c0, s0 * syA], [syA, 0, cyA]], [a.rx, a.ry, a.rx * 1.05], glob); if (a.hnd) { const hk = 0.84, hr = a.hR || 3.4; set(a.hnd, 'd', toD(ellAx(PX + ax[1][0] * hk, cy + ax[1][1] * hk, [[hr, 0], [0, hr]]), glob)); set(a.hnd, 'opacity', zv < zH && !I.occA ? 0 : 1); }
+      // v1207h: the far paw's sideways move as she turns is eased to at most ~8 (8 tanh(d / 8)) instead of cut to 40 %: Look around's smaller turn moves it
+      // ~5 (it was ~2 - 'not moving at all'), Look left and right's ~7 (v1207g ~5, v1207c's full ~13 put it on her skin).
+      const avS = I.av ? (cx - 50) * syA : 0, avW = avS ? 1 - SM((Math.abs(syA) - 0.57) / 0.3) : 0, avB = avS > 0 ? 30 * SM((Math.abs(syA) - 0.09) / 0.07) * avW : 0;
+      const avD = avS < 0 ? (cx - 50) * (cyA - 1) + (z - ZC) * syA : 0, avF = avS < 0 ? avW * (Math.sign(avD) * 8 * Math.tanh(Math.abs(avD) / 8) - avD) : 0;
+      const PX = 50 + (cx - 50) * cyA + (z - ZC) * syA + avF, Pw = glob(PX, cy), zv = (yxA ? -(cx - 50) * syA + (z - ZC) * cyA : bywZ(cx, z, cy)) - avB, zH = I.ash || I.ck || I.fnB || I.pn || I.av || I.br || I.bk || I.lm || I.kw || I.pe || I.pt || I.tu || I.hn || I.gb || I.px || I.mo ? -1e9 : -3; set(a.e, 'd', toD(ellAx(PX, cy, ax), glob)); set(a.e, 'opacity', zv < zH && !I.occA ? 0 : 1); a._zv = zv; if (I.bk && I.bk.limb) I.bk.limb(a, 'arm', [PX, cy], ax, [[c0 * cyA, s0, -c0 * syA], [-s0 * cyA, c0, s0 * syA], [syA, 0, cyA]], [a.rx, a.ry, a.rx * 1.05], glob); if (a.hnd) { const hk = 0.84, hr = a.hR || 3.4; set(a.hnd, 'd', toD(ellAx(PX + ax[1][0] * hk, cy + ax[1][1] * hk, [[hr, 0], [0, hr]]), glob)); set(a.hnd, 'opacity', zv < zH && !I.occA ? 0 : 1); }
       const tb = I.tubes[Lf ? 0 : 1];
       if (I.occA) occArm(a, zv, tb);
       // Choco: a paw that swings round the back stays visible beside the bar, drawn behind it
