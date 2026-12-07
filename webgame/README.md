@@ -66,8 +66,9 @@ replaces the prototype's file of the same name. What that changes:
   out balls scored wrong, dust on the table, "really hard to hit the ball", "the paddle looks behind him, not in his hand"):
   - You can run out past the side of the table (to 1.0 m from the middle, was 0.64): every one of their shots crosses
     your line within 0.95 m, so all of them can be reached (before, ~1 in 12 couldn't).
-  - Easier to hit: the paddle meets the ball 0.18 m either side (was 0.13), your creature leans up to 0.12 m toward the
-    ball by itself, and the fastest ball takes 0.40 s to land (was 0.34).
+  - Easier to hit: you reach a ball from just past the middle of your body (0.15 m) out to just past your paddle (0.14 m
+    beyond its face, ~0.4 m from your middle; it was the paddle only, 0.13 m either side), your creature leans up to
+    0.12 m by itself so the paddle meets it, and the fastest ball takes 0.40 s to land (was 0.34).
   - A beatable opponent: it starts running a moment after your hit and runs slower, and it misses at random only
     1-5 % of the time (was 3-32 %), more when it has to stretch. Where the ball meets your paddle and how fast you move
     angle your shot, and a well-angled shot can now get past it.
@@ -76,10 +77,14 @@ replaces the prototype's file of the same name. What that changes:
   - No dust puffs (your feet are below the screen, so they were drawn on the table).
   - Your paddle is held by the middle of its handle, turned out to the side, just behind the arm: the paw closes over
     the handle and the paddle sticks out past the body. You stand so the paddle's face is on the ball's line.
-  - The paddle hand follows the side, for both players (the user): more than 0.1 m left of the middle, the creature
-    holds it in the other paw, out to the left, and turns that way; more than 0.1 m right, back to the right. It
-    doesn't change hands mid-swing, and the turn eases in (~0.15 s).
-  - Checked with bots over 200 matches (a person-like player's match wins: 105 → 196; a sloppy one's: 8 → 129).
+  - The paddle goes to the side you move to, for both players (the user: "the moment the character walks left, even
+    1 step", "with a transition instead of just jumping"): held out to the left in the other paw, the body turned that
+    way, or out to the right. Your finger puts the middle of your body, so the creature never jumps: the paddle is
+    handed across (0.28 s) while the body turns. As the ball comes (its last 0.45 s), the paddle goes to the side the
+    ball will reach you on; never during a swing. The opponent takes the ball in the paw on the ball's side, runs so
+    that paddle meets it, and runs a little slower to make up for it (1.0-1.3 m/s).
+  - Checked with bots over 200 matches (a person-like player's match wins: 105 → 196, 194 with the paddle following
+    your moves; a sloppy one's: 8 → 129, 121).
 - **The games' toys are bought, never placed** (the user; `app/games.js` `yardGameOf` / `yardStrip` / `yardNew`, patches
   on `Squad House v6.dc.html`):
   - The catalog's Games tab in the Yard sells them. Buying one unlocks its game behind the backyard's YARD GAMES
