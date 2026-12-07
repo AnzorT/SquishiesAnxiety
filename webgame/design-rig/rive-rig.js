@@ -248,7 +248,7 @@
     // made the body look like it was falling and the head's shine slide over the eyes. Creatures without a hand-made Look around play this one (or
     // pet-anims.js flavor()'s copy of it, retimed and scaled to their card).
     // Dec 7 v1207c (user, on Mittens: 'look at the body and the hands'): the body and paws follow the head now (twist, a little turn, bend, the paws go round the body and the arms trail) - mittens-moves.js around(), which re-registers this same timeline as everyone's look; keep the two the same.
-    look: { dur: 6590, soft: 0.4, stretch: 0, pawF: 1, ev: [[1080, 'blink'], [3740, 'blink'], [5350, 'blink']], k: {
+    look: { dur: 6590, soft: 0.4, stretch: 0, ev: [[1080, 'blink'], [3740, 'blink'], [5350, 'blink']], k: {
       lx: [[0, 0], [160, -0.85, 'o'], [420, -0.85, 'l'], [580, 0.85, 'o'], [880, 0.85, 'l'], [1080, 0, 'io'], [1780, 0, 'l'], [1940, -0.8, 'o'], [2240, -0.8, 'l'], [3740, 0.8, 'io'], [3990, 0.8, 'l'], [4190, 0, 'io'], [6270, 0, 'l'], [6590, 0, 'io']],
       ly: [[0, 0], [1780, 0, 'l'], [1940, -0.6, 'o'], [2240, -0.6, 'l'], [3740, -0.55, 'io'], [3990, -0.55, 'l'], [4190, 0.8, 'io'], [4890, 0.8, 'l'], [5090, 0, 'io'], [6270, 0, 'l'], [6590, 0, 'io']],
       htilt: [[0, 0], [1080, 0, 'l'], [1460, 9, 'io'], [1880, 9, 'l'], [2300, 0, 'io'], [4950, 0, 'l'], [5350, -8, 'io'], [5850, -8, 'l'], [6270, 0, 'io'], [6590, 0, 'io']],

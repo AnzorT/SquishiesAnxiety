@@ -4804,14 +4804,6 @@
     if (headD) { set(I.headClip, 'd', headD); I.items.forEach(q => { if (q.role === 'headDup') set(q.e, 'd', headD); }); }
     // paws: reach anywhere (offsets remapped from Mittens' proportions), stay round, linked to the shoulder by a soft tube
     const arms = I.items.filter(q => q.role === 'arm'); const ed = I.ed || 0;
-    // Dec 7 v1207d (user: 'look at the fruits, these characters' hands are not working in the looking left right animation and look around'): as the
-    // body turned, the paw on that side went round the back - behind the body (gone, or a faded copy over it) for ~60 % of Look left and right and ~20 %
-    // of Look around, on the fruits and most of the other rigs here. A move flagged pawF (the look moves) keeps the paws at the body's SIDE: a paw that
-    // would go round behind the body's middle (zv < 0) slides round the body (same distance from its middle) to the edge you see, so it stays on the
-    // body's side as it turns, solid. (Pushing it forward instead moved it out past the body on a big turn.) Eased in and out (I.pawF) so leaving the
-    // move mid-turn doesn't pop.
-    { const RR = window.RiveRig, cn = (I.cur && I.cur.name) || '', cs = cn && RR ? (RR.STATES[cn + '@' + I.key] || RR.STATES[cn]) : null, tg = cs && cs.pawF ? 1 : 0;
-      I.pawF = (I.pawF || 0) + (tg - (I.pawF || 0)) * Math.min(1, dtS * 10); if (Math.abs(I.pawF - tg) < 0.002) I.pawF = tg; }
     // Dec 6 occArm (I.occA: the Snack Shack + Fruit Patch rigs in OCCA - the Mittens / Duchess paw fix, rive-rig armOcc): a paw going round the body used to
     // change layer in ONE frame - the rigs with a back layer moved it behind the body as its centre passed the body's middle (zv < 0), the others hid it
     // outright past zv -3 (Frybo, Mallow, Bao...: the paw vanished at ~170 deg and popped back at ~190). Now vis = SM((zv + 2r) / 2r) (r = the paw's radius):
@@ -4860,8 +4852,6 @@
       // D.armGap). Added after the arm's length and turn are worked out, so it never shows a tube; it closes as a hand move brings the paw in (eating,
       // face, tummy - gone by 8 in) and while the paw reaches the mouth (mReach), so those end exactly where they did.
       cx += a.side * (I.armGap != null ? I.armGap : -1) * (1 - SM(Math.max(0, ox) / 8)) * (1 - mk2);
-      if (I.pawF > 0) { const yw = yawB(cy), cA = yw[0], sA = yw[1], u = cx - 50, w = z - ZC, X = u * cA + w * sA, Zv = -u * sA + w * cA;   // v1207d: the look moves keep the paw at the body's side (above)
-        if (Zv < 0) { const Z2 = Zv * (1 - I.pawF), X2 = (X < 0 ? -1 : 1) * Math.sqrt(X * X + Zv * Zv - Z2 * Z2); cx = 50 + X2 * cA - Z2 * sA; z = ZC + X2 * sA + Z2 * cA; } }
       const ya_ = yawB(cy), cyA = ya_[0], syA = ya_[1], c0 = Math.cos(r0), s0 = Math.sin(r0), ax = [[a.rx * c0, a.rx * s0, 0], [-a.ry * s0, a.ry * c0, 0], [0, 0, a.rx * 1.05]].map(([x, y, zz]) => [x * cyA + zz * syA, y]);
       const PX = 50 + (cx - 50) * cyA + (z - ZC) * syA, Pw = glob(PX, cy), zv = bywZ(cx, z, cy), zH = I.ash || I.ck || I.fnB || I.pn || I.av || I.br || I.bk || I.lm || I.kw || I.pe || I.pt || I.tu || I.hn || I.gb || I.px || I.mo ? -1e9 : -3; set(a.e, 'd', toD(ellAx(PX, cy, ax), glob)); set(a.e, 'opacity', zv < zH && !I.occA ? 0 : 1); a._zv = zv; if (I.bk && I.bk.limb) I.bk.limb(a, 'arm', [PX, cy], ax, [[c0 * cyA, s0, -c0 * syA], [-s0 * cyA, c0, s0 * syA], [syA, 0, cyA]], [a.rx, a.ry, a.rx * 1.05], glob); if (a.hnd) { const hk = 0.84, hr = a.hR || 3.4; set(a.hnd, 'd', toD(ellAx(PX + ax[1][0] * hk, cy + ax[1][1] * hk, [[hr, 0], [0, hr]]), glob)); set(a.hnd, 'opacity', zv < zH && !I.occA ? 0 : 1); }
       const tb = I.tubes[Lf ? 0 : 1];
@@ -4891,12 +4881,10 @@
       W[Lf ? 'pawL' : 'pawR'] = sph(...V(R0, d, L * 0.9)); };
     const mmR = I.mm ? 1 - (I.mm.pw == null ? 1 : I.mm.pw) : 0; // Marina: arms cup the pearl only in idle; otherwise they rest down at her sides like regular arms
     arms.forEach(a => { if (I.nwF) return nwArm(a); if (I.armStr) return mitArm(a); const Lf = a.side < 0, ang = ((Lf ? P.armL : -P.armR) + mmR * (Lf ? 72 : -72)) * D2R, c = Math.cos(ang), s = Math.sin(ang), px = a.hx, py = a.hy, [ox, oy] = I.mapHand(Lf ? P.hLx : -P.hRx, Lf ? P.hLy : P.hRy), hz = Lf ? P.hLz : P.hRz;
-      const vx = a.ox - px, vy = a.oy - py; let z = 9 + hz + Math.max(0, -oy) * 0.25; let cx = px + vx * c - vy * s + (Lf ? ox : -ox) + ed * 0.35, cy = py + vx * s + vy * c + oy, ddx = cx - px, ddy = cy - py, len = Math.hypot(ddx, ddy);
+      const vx = a.ox - px, vy = a.oy - py, z = 9 + hz + Math.max(0, -oy) * 0.25; let cx = px + vx * c - vy * s + (Lf ? ox : -ox) + ed * 0.35, cy = py + vx * s + vy * c + oy, ddx = cx - px, ddy = cy - py, len = Math.hypot(ddx, ddy);
       { const lim = Math.max(7.5, Math.hypot(vx, vy)); if (I.noStr > 0.001 && len > lim) { const f = (len + (lim - len) * I.noStr) / len; ddx *= f; ddy *= f; len *= f; cx = px + ddx; cy = py + ddy; } }   // v1206a: Yawn / Waves - no stretch tube (it shows past 7.5)
       let r0 = (a.rot || 0) * D2R + ang; if (len > 9) { const want = Math.atan2(ddy, ddx) - Math.PI / 2; let df = want - r0; df = ((df % TAU) + TAU * 1.5) % TAU - Math.PI; r0 += df * SM((len - 9) / 8); }
       cx += a.side * (I.armGap != null ? I.armGap : -1) * (1 - SM(Math.max(0, ox) / 8));   // Dec 7 v1207a: each paw 1 in (see mitArm)
-      if (I.pawF > 0) { const yw = yawB(cy), cA = yw[0], sA = yw[1], u = cx - 50, w = z - ZC, X = u * cA + w * sA, Zv = -u * sA + w * cA;   // v1207d: the look moves keep the paw at the body's side (above)
-        if (Zv < 0) { const Z2 = Zv * (1 - I.pawF), X2 = (X < 0 ? -1 : 1) * Math.sqrt(X * X + Zv * Zv - Z2 * Z2); cx = 50 + X2 * cA - Z2 * sA; z = ZC + X2 * sA + Z2 * cA; } }
       const ya_ = yawB(cy), cyA = ya_[0], syA = ya_[1], c0 = Math.cos(r0), s0 = Math.sin(r0), ax = [[a.rx * c0, a.rx * s0, 0], [-a.ry * s0, a.ry * c0, 0], [0, 0, a.rx * 1.05]].map(([x, y, zz]) => [x * cyA + zz * syA, y]);
       const PX = 50 + (cx - 50) * cyA + (z - ZC) * syA, Pw = glob(PX, cy), zv = bywZ(cx, z, cy); set(a.e, 'd', toD(ellAx(PX, cy, ax), glob)); set(a.e, 'opacity', zv < -3 ? 0 : 1); a._zv = zv;
       I.items.forEach(hq => { if (hq.role === 'hand' && hq.owner === a) { const hvx = hq.ox - px, hvy = hq.oy - py, hx = px + hvx * c - hvy * s + (cx - (px + vx * c - vy * s)), hy2 = py + hvx * s + hvy * c + (cy - (py + vx * s + vy * c)); set(hq.e, 'd', toD(ellAx(50 + (hx - 50) * cyA + z * syA, hy2, [[hq.rx, 0], [0, hq.ry]]), glob)); set(hq.e, 'opacity', zv < -3 ? 0 : 1); } });
