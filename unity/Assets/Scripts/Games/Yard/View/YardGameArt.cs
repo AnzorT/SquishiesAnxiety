@@ -125,7 +125,7 @@ namespace SquishSquad.Games.Yard.View
             if (u.Score != _score) { if (_score != null && u.Phase == "play") _bumpAt = now; _score = u.Score; }
             // (the intro's poster covers the HUD and the toasts: .yg-ov sits over both)
             bool intro = u.Phase == "intro";
-            if (!intro) { TopBar(o, u, now); Hint(o, u); Extras(o, u); Toasts(o, u, now); }
+            if (!intro) { TopBar(o, u, now); Hint(o, u); Extras(o, u); Pad(o, u); Toasts(o, u, now); }
             if (intro) Sheet(o, u, now);
             else if (u.Phase == "result") Result(o, u, now);
             return o;
@@ -281,6 +281,30 @@ namespace SquishSquad.Games.Yard.View
                     }, 8, 1, Press(id, x + each / 2, y0 + bh / 2)));
                     Hits.Add((id, x, y0, each, bh));
                 }
+            }
+        }
+
+        // Slide & Splash's lane arrows (yg-slide.js .ygs-btn): 18cqh rounds 3.5 % in from the stage's left and right edges,
+        // halfway up (top calc(50% - 9cqh)); white at 82 %, a 0.9cqh #4a1a73 ring and the same lip under it, the arrow 62 %
+        // of the round in the middle; pressed (held) at 0.92 as the web's own press does
+        void Pad(List<YardDraw> o, YardUi u)
+        {
+            double d = 18 * Cq, ring = Bw(0.9 * Cq), ic = (d - 2 * ring) * 0.62;
+            for (int i = 0; i < u.Pad.Count; i++)
+            {
+                var (right, icon) = u.Pad[i]; string id = "pad:" + i;
+                double x = right ? G.FX + G.FW * (1 - 0.035) - d : G.FX + G.FW * 0.035, y = G.FY + G.FH * 0.5 - 9 * Cq;
+                o.Add(Svg("pad" + i + "|" + icon, x, y, d, d, s =>
+                {
+                    s.Box(0, 0, (float)d, (float)d, new BoxStyle
+                    {
+                        Background = "rgba(255,255,255,0.82)", Radius = 999, BorderWidth = (float)ring, BorderColor = "#4a1a73",
+                        Shadows = new[] { new Shadow("#4a1a73", 0, (float)(0.9 * Cq), 0) },
+                    });
+                    if (!string.IsNullOrEmpty(icon)) s.Raw(Icon(icon, (d - ic) / 2, (d - ic) / 2, ic, ic));
+                    return s;
+                }, 8, 1, Press(id, x + d / 2, y + d / 2)));
+                Hits.Add((id, x, y, d, d));
             }
         }
 

@@ -105,6 +105,30 @@ replaces the prototype's file of the same name. What that changes:
 
 A newer yard zip: replace the file (same name) and run the build and tests. A file the zip has that the prototype
 doesn't is only shipped if a page loads it (add its `<script>` with a patch, like `yg-intros.js`).
+
+**Slide & Splash, the user's version (2026-12-06/07):** `webgame/app/yg-slide.js` replaces the zip's. It is made by
+`webgame/tools/slide/patch.mjs` from the zip's `app/yg-slide.js` (the header names the original's hash); every edit
+there carries the user's words. Too large for `patches.mjs` (84 KB → 141 KB), so a new designer drop is redone with:
+`node webgame/tools/slide/patch.mjs webgame/.cache/yard-mini-games-*/yard-mini-games/app/yg-slide.js webgame/app/yg-slide.js`
+(it stops at the first edit that no longer matches). Then `node tools/unity/rig/jsc.mjs` for Unity. What it changes:
+- **The ride:** 3 lanes on a wider chute (one swipe, arrow key or round arrow button at the screen's middle edges moves
+  you one lane, in one smooth glide); faster, with big boosts that wear off; the start high in the sky (only the tower
+  and its stairs, the ground coming into view as you come down); the Squish Squad look (orange slide, yellow deck,
+  backyard lawn, taller side walls). No rocks, gnomes or hay bales on the slide, no wind lines, at least a set gap
+  between rows of things; no speed meter or progress map.
+- **The landing, by the speed shown** (rounded: 99.6 shows 100 and counts as 100):
+  - under 80: the splash stays in the pool (its column and crown grow with speed, biggest at 70-79), friends calm;
+  - 80-89: that splash plus big drops landing on the screen (no wave), friends stressed;
+  - 90+: a free fall from the sky (hands up, legs kicking, no spin), the whole wave at the screen, the two friends on
+    the grass knocked flat ("Again!" / "Yay!");
+  - 100+: the friends freak out, and the two friends in the pool (a 4th friend sits there now) fly out at the screen,
+    splat and climb back ("YAY!" / "Woohoo!"). You stay in the pool.
+- **No arm tubes on any creature in this game**: each paw is kept within reach of its shoulder (`notube-fn.js`), the
+  upper-arm tube hidden. Birds flap their wings out instead of raising them over their face.
+- **In Unity:** the game's falling layer is a `.yg-crl` layer (Unity draws only `<svg>` and `.yg-crl` stage children),
+  and with no WebAudio its synth beeps play the named clips instead (the dive's whoosh, the friends' pop / boing). The
+  two lane arrows are drawn by Unity (`YardGameArt.Pad`, from yard-host.js `ui().pad`).
+  Check it off Unity: `dotnet run -c Release --project tools/unity/yard-test -- slideend 105 [dir]`.
 - **SHOP** (and the coin / gem pills) opens Home's Shop tab, as before; its squish tab comes back to the Menu.
 - **The settings gear** opens the Lobby (Squad, level road, trophies, settings…) with a MAIN MENU pill back.
 - Players in the guided tutorial stay on the Lobby and the old Crib until it's done: the tutorial points at them
