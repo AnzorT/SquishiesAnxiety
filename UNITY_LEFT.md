@@ -206,6 +206,9 @@ walk to the next one every 3 baskets), Bounce Dunk and Hoop Climb (coins, no sta
   taken out doesn't redraw the others, and a court gone takes its pieces with it.
   With develop's staged drawing (merged 2026-12-07): a moved layer's runs go through the same `Draw` / live stage
   (`PieceStage.Put1` for a big run), drawn wide when the layer is moved (`RunPiece.Wide`), placed by `LayerPlace`.
+- the Bounce Dunk picture (its card and intro) without the upper arms joining the raised paws to the body (the user,
+  2026-12-07): a pose channel `noArm` in the rig (webgame/patches.mjs, rive-rig.js: `E.armT` not drawn), set in the
+  poster's pose (yg-dunk.js) and so in yardpage.json's slot, which Unity's poster creature gets as an Ext channel.
 Checked here: the scripts compile against Unity's reference assemblies (no new errors), `yard-test smoke` and `shots`
 for hoop / dunk / climb. **Not measured on the A15 yet** (no phone here): build the release APK and run
 `tools/unity/perf/lab.sh` on Bounce Dunk, Hoop Climb and a Hoop Shot walk; and look at them in the Editor.

@@ -32,7 +32,9 @@ horse game is the changing of positions". The Basketball Hoop (YRD-102) opens th
   transform and opacity on the two court layers; Unity's YardScreen does the same, `LayerPic`).
 - **Bounce Dunk** (`app/yg-dunk.js`, from the Bounce Dunk prototype): tap to bounce the ball, drop it down through each
   hoop; 2 coins a hoop, 4 after three smooth ones. On the yard games' engine: the same stage, creature, HUD, intro
-  poster and results card as the others.
+  poster and results card as the others. Its picture (card and intro) shows your creature's paws up without the upper
+  arms joining them to its body (the user: "take away the arm extensions"): `noArm: 1` in the poster's pose, a rig pose
+  channel added by a patch (rive-rig.js: the raised arm's tube `E.armT` faded out by it).
 - **Hoop Climb** (`app/yg-climb.js`, from the Hoop Climb prototype): a target sweeps at the next hoop's height, tap to
   stop it, the ball goes where it stopped; 2 coins a hoop; the hoops slide from 10.
 - Bounce Dunk and Hoop Climb pay coins, not stars: their results card has no stars row (yard-games.js only draws it

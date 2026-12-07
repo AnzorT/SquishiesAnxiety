@@ -30,6 +30,18 @@ export const PATCHES = [
     replace: "(RS.em || []).forEach(m => emit(I, m[0], m[1], m[2])); } /* own let-go reaction (pet-anims.js) */ else {",
   },
   {
+    file: 'rive-rig.js',
+    why: 'a pose channel that takes away the raised arm\'s upper arm (2026-12-07, the user: "from the bounce dunk image take away the arm extensions, the thing that connects the hands to the body"): noArm 1 in a pose (a poster\'s data-pose, Unity\'s Ext) and the tube from shoulder to paw (E.armT) is not drawn; its outline follows its fade. 0 (every other pose) changes nothing',
+    find: "dbb: 0, dbh: 0, dbs: 0, wsk: 0 };",
+    replace: "dbb: 0, dbh: 0, dbs: 0, wsk: 0, noArm: 0 };",
+  },
+  {
+    file: 'rive-rig.js',
+    why: 'noArm (above): the upper arm\'s fade times what noArm leaves',
+    find: "set(E.armT[i], 'opacity', r2(SM((len - 7.5) / 5)));",
+    replace: "set(E.armT[i], 'opacity', r2(SM((len - 7.5) / 5) * (1 - clamp(P.noArm || 0, 0, 1))));",
+  },
+  {
     file: 'rig-shuffle.js',
     why: 'menu / picker showcase: pick only switched-on moves',
     find: 'if (!ctrl) return; let k; do { k = LIST[Math.floor(Math.random() * LIST.length)]; } while (k === last);',
