@@ -41,6 +41,9 @@ horse game is the changing of positions". The Basketball Hoop (YRD-102) opens th
   channel added by a patch (rive-rig.js: the raised arm's tube `E.armT` faded out by it).
 - **Hoop Climb** (`app/yg-climb.js`, from the Hoop Climb prototype): a target sweeps at the next hoop's height, tap to
   stop it, the ball goes where it stopped; 2 coins a hoop; the hoops slide from 10.
+- Hoop Shot's and Hoop Climb's pictures (card and intro) leave out the upper arms too, as Bounce Dunk's (the user:
+  "remove the arm extensions from hoop shoot and hoop climb images as well"): `noArm: 1` in their poster poses
+  (Hoop Shot's in yg-intros.js, by a patch; Hoop Climb's in `app/yg-climb.js`).
 - Bounce Dunk and Hoop Climb pay coins, not stars: their results card has no stars row (yard-games.js only draws it
   when the game has `stars`, patched).
 - Buying the hoop says "Hoop Shot, Bounce Dunk & Hoop Climb unlocked! Play them in YARD GAMES" and marks all three NEW

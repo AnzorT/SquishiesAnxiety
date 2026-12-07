@@ -19,7 +19,7 @@ _sh = new Shape[23];
 _ln = new string[][] {
 new string[] { "defs", "body" },
 new string[] { "size", "top", "bot", "hi", "ink", "shade", "rot" },
-new string[] { "armL", "armR", "lift", "footL", "footR", "sq", "ly", "lx", "open", "smile" },
+new string[] { "armL", "armR", "lift", "footL", "footR", "sq", "ly", "lx", "open", "smile", "noArm" },
 new string[] { "size", "top", "bot", "hi", "ink", "shade", "rot" },
 new string[] { "armL", "armR", "hLx", "hLy", "teary", "open", "footR", "lx", "ly", "sq" },
 new string[] { "footR", "lean", "armL", "armR", "smile", "open", "hap", "tilt", "sq" },
@@ -209,7 +209,7 @@ k_148++;
 b_138.S("<path d=\"").S(net_139.Str).S("\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\"0.95\"/>");
 b_138.S("<path d=\"M216 214A44 12 0 0 0 304 214\" fill=\"none\" stroke=\"#f27a2c\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M222 217A40 9 0 0 0 298 217\" fill=\"none\" stroke=\"#ffc28a\" stroke-width=\"2\" opacity=\"0.8\"/>");
 b_138.V(Call(badge_30, V.Undef, ((V)(66D)), ((V)(168D)), ((V)(32D)), ((V)("SWISH!")), ((V)((-10D))), ((V)("#46c0ff")), ((V)("#1e3a7a")), ((V)(19D))));
-b_138.S("<ellipse cx=\"94\" cy=\"334\" rx=\"64\" ry=\"12\" fill=\"#3a2a55\" opacity=\"0.22\"/>").V(Call(stk_27, V.Undef, u_134, GetC(c_135, "src", ref _ic140[15]), ((V)(94D)), ((V)(338D)), ((V)(160D)), ((V)((-4D))), (false ? V.True : V.False), Lit(ref _sh[2], _ln[2], ((V)(125D)), ((V)(150D)), ((V)(8D)), ((V)(1.4)), ((V)(1.4)), ((V)((-0.08))), ((V)((-0.7))), ((V)(0.5)), ((V)(0.5)), ((V)(0.3)))));
+b_138.S("<ellipse cx=\"94\" cy=\"334\" rx=\"64\" ry=\"12\" fill=\"#3a2a55\" opacity=\"0.22\"/>").V(Call(stk_27, V.Undef, u_134, GetC(c_135, "src", ref _ic140[15]), ((V)(94D)), ((V)(338D)), ((V)(160D)), ((V)((-4D))), (false ? V.True : V.False), Lit(ref _sh[2], _ln[2], ((V)(125D)), ((V)(150D)), ((V)(8D)), ((V)(1.4)), ((V)(1.4)), ((V)((-0.08))), ((V)((-0.7))), ((V)(0.5)), ((V)(0.5)), ((V)(0.3)), ((V)(1D)))));
 b_138.V(Add(Add(Call(spark_23, V.Undef, ((V)(308D)), ((V)(240D)), ((V)(8D)), ((V)("#fff6c8"))), Call(spark_23, V.Undef, ((V)(326D)), ((V)(212D)), ((V)(5D)), ((V)("#ffffff")))), Call(spark_23, V.Undef, ((V)(204D)), ((V)(252D)), ((V)(6D)), ((V)("#fff6c8")))));
 return Call(wrap_31, V.Undef, u_134, defs_137, ((V)(JsStrBuf.Begin().S(b_138.Str).V(GetC(L_136, "body", ref _ic140[16])).End())));
 return default;

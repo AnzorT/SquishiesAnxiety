@@ -226,6 +226,9 @@ walk to the next one every 3 baskets), Bounce Dunk and Hoop Climb (coins, no sta
 - the Bounce Dunk picture (its card and intro) without the upper arms joining the raised paws to the body (the user,
   2026-12-07): a pose channel `noArm` in the rig (webgame/patches.mjs, rive-rig.js: `E.armT` not drawn), set in the
   poster's pose (yg-dunk.js) and so in yardpage.json's slot, which Unity's poster creature gets as an Ext channel.
+  The same for Hoop Shot's and Hoop Climb's pictures (the user, later that day: "remove the arm extensions from hoop
+  shoot and hoop climb images as well"): `noArm: 1` in Hoop Shot's poster pose (yg-intros.js, by a patch) and Hoop
+  Climb's (yg-climb.js); yardpage.json re-exported (only those two slots changed).
 Checked here: the scripts compile against Unity's reference assemblies (no new errors), `yard-test smoke` and `shots`
 for hoop / dunk / climb. **Not measured on the A15 yet** (no phone here): build the release APK and run
 `tools/unity/perf/lab.sh` on Bounce Dunk, Hoop Climb and a Hoop Shot walk; and look at them in the Editor.

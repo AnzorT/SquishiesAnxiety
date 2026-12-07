@@ -42,6 +42,12 @@ export const PATCHES = [
     replace: "set(E.armT[i], 'opacity', r2(SM((len - 7.5) / 5) * (1 - clamp(P.noArm || 0, 0, 1))));",
   },
   {
+    file: 'yg-intros.js',
+    why: 'Hoop Shot\'s picture (its card and intro) without the upper arms joining the raised paws to the body, as Bounce Dunk\'s (noArm, above; the user 2026-12-07: "remove the arm extensions from hoop shoot and hoop climb images as well")',
+    find: "{ armL: 125, armR: 150, lift: 8, footL: 1.4, footR: 1.4, sq: -0.08, ly: -0.7, lx: 0.5, open: 0.5, smile: 0.3 });",
+    replace: "{ armL: 125, armR: 150, lift: 8, footL: 1.4, footR: 1.4, sq: -0.08, ly: -0.7, lx: 0.5, open: 0.5, smile: 0.3, noArm: 1 });",
+  },
+  {
     file: 'rig-shuffle.js',
     why: 'menu / picker showcase: pick only switched-on moves',
     find: 'if (!ctrl) return; let k; do { k = LIST[Math.floor(Math.random() * LIST.length)]; } while (k === last);',
