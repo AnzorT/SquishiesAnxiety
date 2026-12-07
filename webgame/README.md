@@ -76,6 +76,9 @@ replaces the prototype's file of the same name. What that changes:
   - No dust puffs (your feet are below the screen, so they were drawn on the table).
   - Your paddle is held by the middle of its handle, turned out to the side, just behind the arm: the paw closes over
     the handle and the paddle sticks out past the body. You stand so the paddle's face is on the ball's line.
+  - The paddle hand follows the side, for both players (the user): more than 0.1 m left of the middle, the creature
+    holds it in the other paw, out to the left, and turns that way; more than 0.1 m right, back to the right. It
+    doesn't change hands mid-swing, and the turn eases in (~0.15 s).
   - Checked with bots over 200 matches (a person-like player's match wins: 105 → 196; a sloppy one's: 8 → 129).
 - **The games' toys are bought, never placed** (the user; `app/games.js` `yardGameOf` / `yardStrip` / `yardNew`, patches
   on `Squad House v6.dc.html`):

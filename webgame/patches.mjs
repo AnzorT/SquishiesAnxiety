@@ -385,13 +385,13 @@ export const PATCHES = [
     file: 'yg-pong.js',
     why: 'your paddle sticks out to the side of your paw (turned 75° out, was straight up over your back) and is held by the middle of its handle; MEFX: how far its face is right of your paw, ready, in rig units',
     find: "offN: 0, rot: -25, pad: PADDLE('#e8483c', '#7a1c18'), k: 2.9 }, OP = { paw: 'pawR', arm: 'armR', side: -1, ws: {}, off: [24, -38], offN: 0, rot: 20, pad: PADDLE('#2f6fe0', '#14306e'), k: 2.3 };",
-    replace: "offN: 0, rot: 50, rot0: 50, grip: 2.5, pk: -0.05, pad: PADDLE('#e8483c', '#7a1c18'), k: 2.9 }, OP = { paw: 'pawR', arm: 'armR', side: -1, ws: {}, off: [24, -38], offN: 0, rot: 20, rot0: 20, pad: PADDLE('#2f6fe0', '#14306e'), k: 2.3 },\n        MEFX = ME.k * (ME.grip + 3.2) * Math.sin((ME.rot0 + 10) * Math.PI / 180);",
+    replace: "offN: 0, rot: 50, rot0: 50, grip: 2.5, pk: -0.05, yaw0: 150, sx: 1, pad: PADDLE('#e8483c', '#7a1c18'), k: 2.9 }, OP = { paw: 'pawR', arm: 'armR', side: -1, ws: {}, off: [24, -38], offN: 0, rot: 20, rot0: 20, yaw0: 8, sx: 1, pad: PADDLE('#2f6fe0', '#14306e'), k: 2.3 },\n        MEFX = ME.k * (ME.grip + 3.2) * Math.sin((ME.rot0 + 10) * Math.PI / 180),\n        MEL = Object.assign({}, ME, { paw: 'pawR', arm: 'armR', side: -1, off: [-ME.off[0], ME.off[1]], rot: -ME.rot0, rot0: -ME.rot0, yaw0: 360 - ME.yaw0, sx: -1 }),\n        OPL = Object.assign({}, OP, { paw: 'pawL', arm: 'armL', side: 1, off: [-OP.off[0], OP.off[1]], rot: -OP.rot0, rot0: -OP.rot0, yaw0: -OP.yaw0, sx: -1 });\n      let meQ = ME, opQ = OP, meYaw = ME.yaw0, opYaw = OP.yaw0, meOx = ME.off[0] + MEFX, meOy = ME.off[1], opOx = OP.off[0], opOy = OP.off[1];",
   },
   {
     file: 'yg-pong.js',
     why: '(drawn just behind the arm (propK -0.05, was in front of it), so the paw closes over the handle)',
     find: `I.propArm = Q.arm; I.propFn = I2 => { const p = I2.W && I2.W[Q.paw]; return p ? '<g transform="translate(' + r2(p[0]) + ' ' + r2(p[1]) + ') rotate(' + r2(Q.rot) + ') scale(' + Q.k + ')">' + Q.pad + '</g>' : ''; }; });`,
-    replace: `I.propArm = Q.arm; if (Q.pk != null) I.propK = Q.pk; I.propFn = I2 => { const p = I2.W && I2.W[Q.paw]; return p ? '<g transform="translate(' + r2(p[0]) + ' ' + r2(p[1]) + ') rotate(' + r2(Q.rot) + ') scale(' + Q.k + ')' + (Q.grip ? ' translate(0 ' + -Q.grip + ')' : '') + '">' + Q.pad + '</g>' : ''; }; });`,
+    replace: `I.propArm = Q.arm; if (Q.pk != null) I.propK = Q.pk; I.propFn = I2 => { const Q = c === me ? meQ : opQ, p = I2.W && I2.W[Q.paw]; return p ? '<g transform="translate(' + r2(p[0]) + ' ' + r2(p[1]) + ') rotate(' + r2(Q.rot) + ') scale(' + Q.k + ')' + (Q.grip ? ' translate(0 ' + -Q.grip + ')' : '') + '">' + Q.pad + '</g>' : ''; }; });`,
   },
   {
     file: 'yg-pong.js',
@@ -403,7 +403,7 @@ export const PATCHES = [
     file: 'yg-pong.js',
     why: '(you stand so the paddle\'s face, not your paw, is on the ball\'s line)',
     find: '{ const g = P(px, TY + 0.11, ZP), k = MESZ / 100; me.set(g[0] - ME.off[0] * k, g[1] - ME.off[1] * k, MESZ); }',
-    replace: '{ const g = P(px, TY + 0.11, ZP), k = MESZ / 100; me.set(g[0] - (ME.off[0] + MEFX) * k, g[1] - ME.off[1] * k, MESZ); }',
+    replace: '{ const g = P(px, TY + 0.11, ZP), k = MESZ / 100, ez = 1 - Math.exp(-dt * 16); meOx += (meQ.off[0] + meQ.sx * MEFX - meOx) * ez; meOy += (meQ.off[1] - meOy) * ez; me.set(g[0] - meOx * k, g[1] - meOy * k, MESZ); }',
   },
   {
     file: 'yg-pong.js',
@@ -506,6 +506,30 @@ export const PATCHES = [
     why: 'no dust puffs: they were for your feet, which are below the screen since the game went landscape, so they were pushed up onto the table',
     find: "if (Math.abs(pv - pvPrev) > 9 * dt * 60 * 0.05 && Math.abs(pv) > 1.2 && t > dustAt) { dustAt = t + 260; const f = P(px - 0.2, 0, 0.2); ctx.burst(f[0], Math.min(H - 40, f[1]), 'dust', 4, { v: 50, life: 0.5, layer: fg }); } pvPrev = pv;",
     replace: 'pvPrev = pv;',
+  },
+  {
+    file: 'yg-pong.js',
+    why: 'the paddle\'s hand follows the side (the user, 2026-12-07: "if we take the character to the left, the bat and the character are towards the left, to the right towards the right, ours and the other team\'s"): past 0.1 m left of the middle it\'s held in the other paw, out to the left, the body turned that way (yaw 210, the mirror of 150; them -8, the mirror of 8); past 0.1 m right it goes back. Not during a swing. The turn eases (~0.15 s)',
+    find: "if (!api._done) poseCreature(me, ME, swingPose(windMe, t - swingP), runMe, dt, 180, 150 + cl(pv * 6, -14, 14), { tilt: cl(pv * 5, -7, 7), smile: phase === 'point' ? 0 : 0.2 });\n          poseCreature(opp, OP, swingPose(windOp, t - swingO), runOp, dt, 0, cl(-ov * 6, -16, 16) + 8, { tilt: cl(-ov * 5, -7, 7) });",
+    replace: "{ const busyMe = t - swingP > -200 && t - swingP < 600, busyOp = t - swingO > -200 && t - swingO < 600, nm = px < -0.1 ? MEL : px > 0.1 ? ME : meQ, no = ox < -0.1 ? OPL : ox > 0.1 ? OP : opQ;\n            if (nm !== meQ && !busyMe && !api._done) { meQ = nm; if (me.I) me.I.propArm = meQ.arm; } if (no !== opQ && !busyOp) { opQ = no; if (opp.I) opp.I.propArm = opQ.arm; }\n            const ez = 1 - Math.exp(-dt * 14); meYaw += (meQ.yaw0 - meYaw) * ez; opYaw += (opQ.yaw0 - opYaw) * ez; }\n          if (!api._done) poseCreature(me, meQ, swingPose(windMe, t - swingP), runMe, dt, 180, meYaw + cl(pv * 6, -14, 14), { tilt: cl(pv * 5, -7, 7), smile: phase === 'point' ? 0 : 0.2 });\n          poseCreature(opp, opQ, swingPose(windOp, t - swingO), runOp, dt, 0, cl(-ov * 6, -16, 16) + opYaw, { tilt: cl(-ov * 5, -7, 7) });",
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(each hand\'s paw is measured on its own, once the turn has settled)',
+    find: 'if (t > 600 && ME.offN < 6 && windMe < 0.05 && t - swingP > 700 && runMe < 0.05) learn(me, ME); if (t > 600 && OP.offN < 6 && windOp < 0.05 && t - swingO > 700 && runOp < 0.05) learn(opp, OP);',
+    replace: 'if (t > 600 && meQ.offN < 6 && windMe < 0.05 && t - swingP > 700 && runMe < 0.05 && Math.abs(meYaw - meQ.yaw0) < 3) learn(me, meQ); if (t > 600 && opQ.offN < 6 && windOp < 0.05 && t - swingO > 700 && runOp < 0.05 && Math.abs(opYaw - opQ.yaw0) < 3) learn(opp, opQ);',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(them placed the same way, eased)',
+    find: '{ const g = P(ox, TY + 0.12, ZO), k = OPSZ / 100; opp.set(g[0] - OP.off[0] * k, g[1] - OP.off[1] * k, OPSZ); }',
+    replace: '{ const g = P(ox, TY + 0.12, ZO), k = OPSZ / 100, ez = 1 - Math.exp(-dt * 16); opOx += (opQ.off[0] - opOx) * ez; opOy += (opQ.off[1] - opOy) * ez; opp.set(g[0] - opOx * k, g[1] - opOy * k, OPSZ); }',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(the tests\' state: the paws in use)',
+    find: 'off: ME.off.map(v => +v.toFixed(1)), offO: OP.off.map(v => +v.toFixed(1))',
+    replace: 'off: meQ.off.map(v => +v.toFixed(1)), offO: opQ.off.map(v => +v.toFixed(1)), hand: meQ === ME ? \'right\' : \'left\', handO: opQ === OP ? \'right\' : \'left\'',
   },
   {
     file: 'yg-pong.js',
