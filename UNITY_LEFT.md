@@ -43,8 +43,11 @@ and the Characters screen, on top of round 4, the user builds and measures on th
   'only avocado had the issue' - 'far paw slides onto her skin' (a paws-at-the-sides change for every generic rig was
   tried and reverted the same day: 'the before was better'). Avo's paws ride on the front of her body (zv 22, the others'
   5), so on a turn the far one swung in over her skin; rive-generic mitArm now keeps that paw's unturned place for turns up
-  to ~35 deg, the full turn by ~60. Only Avo (`I.av`). Parity scenario `looklr` (idle_look) added. Parity and Avo's costs:
-  being checked.
+  to ~35 deg, the full turn by ~60. Only Avo (`I.av`). Parity scenario `looklr` (idle_look) added.
+  - parity: all 118 x look, looklr, moves: 12,979 / 12,980 the same markup (Pixie: one outline point on a straight edge,
+    0.000 % of the pixels); Avo x all 16 scenarios: 755 / 755.
+  - Avo's costs, before -> after (PC, look 3): Look left and right 4.93 -> 4.93 layers a frame, 375.0 -> 375.0 KB garbage;
+    Look around 4.94 -> 4.94, 376.6 -> 376.6 KB; dance 3.34 -> 3.34, 415.5 -> 415.5 KB (it only moves a paw).
 - **Checked off the phone (2026-12-07):** `node tools/unity/rig-test/run.mjs` on every roster creature (118) x moves,
   touch, idle: 12,742 / 12,744 snapshots the same markup as the JS; the other two are outline points on a straight edge
   (seaturtle, toco: 0.015 / 0.017 % of the pixels), none over the 0.5 % line. Mittens, Duchess, Biscuit, Frybo, Dunkie,
