@@ -512,6 +512,8 @@ namespace SquishSquad.Creatures
             Tell(() => { try { RigHost.Yaw(_id, deg); } catch (Exception) { } });
         }
         double _yaw = double.NaN;
+        /// <summary>Something hugged in its paws, drawn by the rig where they are (RigHost.Hug; null: put away).</summary>
+        public void Hug(string body) => Tell(() => { try { RigHost.Hug(_id, body); } catch (Exception ex) { Debug.LogWarning("[NativeRig] hug: " + ex.Message); } });
         /// <summary>The rig's idle fidgets on (standing free in the house) or off.</summary>
         public void Fidgets(bool on) => Tell(() => { try { RigHost.Fidgets(_id, on); } catch (Exception) { } });
         /// <summary>No ticks while nothing shows it (CreatureView: its view hidden), or ticking again.</summary>

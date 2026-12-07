@@ -13,9 +13,9 @@ namespace SquishSquad.Creatures.Js.Gen
         public static void Run()
         {
 RX0 = JsRegExp.Compile("[&<>\"]", "g");
-_ic = NewIC(116);
+_ic = NewIC(118);
 _mc = NewMC(74);
-_sh = new Shape[22];
+_sh = new Shape[23];
 _ln = new string[][] {
 new string[] { "defs", "body" },
 new string[] { "size", "top", "bot", "hi", "ink", "shade", "rot" },
@@ -38,7 +38,8 @@ new string[] { "armR", "hRy", "lift", "sq", "tilt" },
 new string[] { "at", "svg" },
 new string[] { "&", "<", ">", "\"" },
 new string[] { "fidgets", "look" },
-new string[] { "hoop", "soccer", "hop", "tramp", "slide", "corn", "pong" }
+new string[] { "hoop", "soccer", "hop", "tramp", "slide", "corn", "pong" },
+new string[] { "TAU", "f", "esc", "lg", "rg", "rays", "spark", "cloud", "speed", "logo", "stk", "wrapL", "badge", "backdrop" }
 };
 Call(Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
 V go_8 = default;
@@ -1296,7 +1297,8 @@ return ((V)(JsStrBuf.Begin().S("<svg viewBox=\"-40 16 780 360\" preserveAspectRa
 wrapL_32 = Fn((V _arrowThis1076, int _argc1067, V u_1073, V defs_1074, V body_1075, V _a1072, V[] _rest1068) => {
 return ((V)(JsStrBuf.Begin().S("<svg viewBox=\"0 0 780 360\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs>").V(Call(STK_29, V.Undef, u_1073)).V(Call(rg_21, V.Undef, ((V)(JsStrBuf.Begin().V(u_1073).S("vig").End())), ((V)("40%")), ((V)("45%")), ((V)("80%")), Arr(Arr(((V)(0.6)), ((V)("#000000")), ((V)(0D))), Arr(((V)(1D)), ((V)("#1a0830")), ((V)(0.26)))))).V(defs_1074).S("</defs>").V(body_1075).S("<rect width=\"780\" height=\"360\" fill=\"url(#").V(u_1073).S("vig)\" pointer-events=\"none\"/></svg>").End()));
 }, 3, "", true);
-SetC(YG_16, "POSTER", Lit(ref _sh[21], _ln[21], hoop_34, soccer_35, hop_36, tramp_37, slide_38, corn_39, pong_40), ref _ic739[115]);
+SetC(YG_16, "POSTER", Object_assign((GetC(YG_16, "POSTER", ref _ic739[115]) is var _t1077 && Truthy(_t1077) ? _t1077 : NewObj(0).V), Lit(ref _sh[21], _ln[21], hoop_34, soccer_35, hop_36, tramp_37, slide_38, corn_39, pong_40)), ref _ic739[116]);
+SetC(YG_16, "POSTER_KIT", Lit(ref _sh[22], _ln[22], ((V)(TAU_17)), f_18, esc_19, lg_20, rg_21, rays_22, spark_23, cloud_24, speed_25, logo_26, stk_27, wrapL_32, badge_30, backdrop_33), ref _ic739[117]);
 return default;
 }, 0, "", true);
 Call(go_8, V.Undef);

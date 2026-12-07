@@ -14,9 +14,31 @@ pixel for pixel. Nothing is redrawn in React Native.
     which is why `src/crib` stays).
   The list and the progress lines come from `src/game/player.js` (`menuGames`); the card pictures are drawn in
   `webgame/app/games.js` in the style of the design's own game icons.
-- **The 7 yard games** (Hoop Shot … Ping-Pong) are only in the house: a YARD GAMES button (the menu's gold tab style)
-  in the backyard opens the same page with them, over the house. They're no longer on the Mini Games page.
-  Since 2026-11-18 they're the designer's Nov 17 versions (see "The yard games' zip" below).
+- **The 9 yard games** (Hoop Shot, Bounce Dunk, Hoop Climb … Ping-Pong) are only in the house: a YARD GAMES button
+  (the menu's gold tab style) in the backyard opens the same page with them, over the house. They're no longer on the
+  Mini Games page. Since 2026-11-18 they're the designer's Nov 17 versions (see "The yard games' zip" below); the
+  basketball three are this repo's own (below).
+
+## The basketball yard games (2026-12-07)
+
+The user: "we will take the current game i have, hoop climb and bounce dunk as the games for the basketball yard games;
+bounce and dunk need to match the texture and resolutions and characters of the original game in squish squad asmr;
+next, the original basketball game i want it to behave like the horse game, the only thing i want to take from the
+horse game is the changing of positions". The Basketball Hoop (YRD-102) opens three cards, side by side after Hoop Shot:
+
+- **Hoop Shot** (`app/yg-hoop.js`, v4; it replaces the zip's file, and the old yg-hoop.js patches are gone): every 3
+  baskets you walk round the hoop to the next of 6 spots (left, right, far back...), the camera coming round behind you.
+  The yard is drawn once per spot; during the 1.1 s walk the old drawing slides and fades out and the new one in (CSS
+  transform and opacity on the two court layers; Unity's YardScreen does the same, `LayerPic`).
+- **Bounce Dunk** (`app/yg-dunk.js`, from the Bounce Dunk prototype): tap to bounce the ball, drop it down through each
+  hoop; 2 coins a hoop, 4 after three smooth ones. On the yard games' engine: the same stage, creature, HUD, intro
+  poster and results card as the others.
+- **Hoop Climb** (`app/yg-climb.js`, from the Hoop Climb prototype): a target sweeps at the next hoop's height, tap to
+  stop it, the ball goes where it stopped; 2 coins a hoop; the hoops slide from 10.
+- Bounce Dunk and Hoop Climb pay coins, not stars: their results card has no stars row (yard-games.js only draws it
+  when the game has `stars`, patched).
+- Buying the hoop says "Hoop Shot, Bounce Dunk & Hoop Climb unlocked! Play them in YARD GAMES" and marks all three NEW
+  (`app/games.js` `yardGameOf` `many`, `yardNew`).
 
 ## The yard games' zip (2026-11-18)
 
@@ -83,6 +105,30 @@ replaces the prototype's file of the same name. What that changes:
 
 A newer yard zip: replace the file (same name) and run the build and tests. A file the zip has that the prototype
 doesn't is only shipped if a page loads it (add its `<script>` with a patch, like `yg-intros.js`).
+
+**Slide & Splash, the user's version (2026-12-06/07):** `webgame/app/yg-slide.js` replaces the zip's. It is made by
+`webgame/tools/slide/patch.mjs` from the zip's `app/yg-slide.js` (the header names the original's hash); every edit
+there carries the user's words. Too large for `patches.mjs` (84 KB → 141 KB), so a new designer drop is redone with:
+`node webgame/tools/slide/patch.mjs webgame/.cache/yard-mini-games-*/yard-mini-games/app/yg-slide.js webgame/app/yg-slide.js`
+(it stops at the first edit that no longer matches). Then `node tools/unity/rig/jsc.mjs` for Unity. What it changes:
+- **The ride:** 3 lanes on a wider chute (one swipe, arrow key or round arrow button at the screen's middle edges moves
+  you one lane, in one smooth glide); faster, with big boosts that wear off; the start high in the sky (only the tower
+  and its stairs, the ground coming into view as you come down); the Squish Squad look (orange slide, yellow deck,
+  backyard lawn, taller side walls). No rocks, gnomes or hay bales on the slide, no wind lines, at least a set gap
+  between rows of things; no speed meter or progress map.
+- **The landing, by the speed shown** (rounded: 99.6 shows 100 and counts as 100):
+  - under 80: the splash stays in the pool (its column and crown grow with speed, biggest at 70-79), friends calm;
+  - 80-89: that splash plus big drops landing on the screen (no wave), friends stressed;
+  - 90+: a free fall from the sky (hands up, legs kicking, no spin), the whole wave at the screen, the two friends on
+    the grass knocked flat ("Again!" / "Yay!");
+  - 100+: the friends freak out, and the two friends in the pool (a 4th friend sits there now) fly out at the screen,
+    splat and climb back ("YAY!" / "Woohoo!"). You stay in the pool.
+- **No arm tubes on any creature in this game**: each paw is kept within reach of its shoulder (`notube-fn.js`), the
+  upper-arm tube hidden. Birds flap their wings out instead of raising them over their face.
+- **In Unity:** the game's falling layer is a `.yg-crl` layer (Unity draws only `<svg>` and `.yg-crl` stage children),
+  and with no WebAudio its synth beeps play the named clips instead (the dive's whoosh, the friends' pop / boing). The
+  two lane arrows are drawn by Unity (`YardGameArt.Pad`, from yard-host.js `ui().pad`).
+  Check it off Unity: `dotnet run -c Release --project tools/unity/yard-test -- slideend 105 [dir]`.
 - **SHOP** (and the coin / gem pills) opens Home's Shop tab, as before; its squish tab comes back to the Menu.
 - **The settings gear** opens the Lobby (Squad, level road, trophies, settings…) with a MAIN MENU pill back.
 - Players in the guided tutorial stay on the Lobby and the old Crib until it's done: the tutorial points at them

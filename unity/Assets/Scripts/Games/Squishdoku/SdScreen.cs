@@ -290,7 +290,8 @@ namespace SquishSquad.Games.Squishdoku
             if (on)
             {
                 if (RulesOpen) return;
-                _rules = SdRules.Card(W, H, _cast, _headOf, () => SetRules(false));
+                // (pages of pictures, the user 2026-12-05: was SdRules' text)
+                _rules = HowToCard.Build(W, H, SdHowTo.Pages(), () => SetRules(false));
                 var c = _rules;
                 Effect(() => c.Show());
             }
@@ -573,7 +574,7 @@ namespace SquishSquad.Games.Squishdoku
             if (_level != null) foreach (var c in _level.Cards) if (c.Visible) all.AddRange(c.Buttons);
             if (_blitz != null) foreach (var c in _blitz.Cards) if (c.Visible) all.AddRange(c.Buttons);
             foreach (var b in all)
-                if (b.Look.Label.StartsWith(label))
+                if (b.Look != null && b.Look.Label.StartsWith(label))   // (HOW TO PLAY's arrows are drawings, no label)
                 {
                     var p = b.Face.Transform.Apply(new Vec2(b.W / 2, b.H / 2));
                     Tap((float)p.X, (float)p.Y);

@@ -119,6 +119,7 @@ namespace SquishSquad.App
                     piece.Order = order;
                     piece.Transform = p.Transform;
                     piece.Opacity = p.Opacity;
+                    if (p.Clip != null) piece.ClipDp(p.Clip[0], p.Clip[1], p.Clip[2], p.Clip[3], p.Clip[4]); else piece.ClipRadius = -1;
                     piece.Visible = !Hold && tex != null;
                     piece.Apply();
                     used.Add(p.Id);

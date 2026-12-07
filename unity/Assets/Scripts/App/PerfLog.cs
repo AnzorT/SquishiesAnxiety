@@ -251,6 +251,11 @@ namespace SquishSquad.App
         public static bool Patterns = true;
         /// <summary>hopstuck=N: N s after a Squish Hop board's characters are up, stuck (the STUCK card, its crying hopper).</summary>
         public static float HopStuckAt;
+        /// <summary>spin=N (0-7): the Daily Spin opens on the menu whether it's due or not, its wheel offline (nothing sent
+        /// to the server) landing on slice N (6: 500 coins, 7: 50 gems); spinfly=0: its Collect as before 2026-12-04 (the
+        /// card just goes: no counter, no coins flying).</summary>
+        public static int Spin = -1;
+        public static bool SpinFly = true;
         /// <summary>holds=0: a hidden view's rig keeps ticking and a stage's idling squishies tick every step (as before
         /// 2026-11-27); guard=1: app/perf.js's frame-rate guard on (every rig every other frame under ~55 fps).</summary>
         public static bool Holds = true, Guard;
@@ -312,6 +317,10 @@ namespace SquishSquad.App
         public static bool RoomDump;
         /// <summary>yardall=1: every yard game open on the yard games' page (none locked), to measure them all.</summary>
         public static bool YardAll;
+        /// <summary>slidekmh=N (measuring only): Slide & Splash's ride held at N km/h (the game's `_setV` hook,
+        /// Games/Yard/YardJs.HoldSpeed), so a tour lands at a set speed: 72 (the splash in the pool), 85 (drops on the screen),
+        /// 105 (the free fall, the wave, the pool friends thrown at the screen). tours/yard-slide-end.txt.</summary>
+        public static float SlideKmh;
         /// <summary>houseall=1 (measuring only): MY HOUSE treats the player as at least level 30, so every room the save
         /// has built opens (the tours' Dance Room, Movie Room, Backyard and its yard games), whatever the account's level
         /// is that day (2026-11-29: it read 6, the Backyard needs 8).</summary>
@@ -516,6 +525,8 @@ namespace SquishSquad.App
                         case "bigblur": BigBlur = x != 0; break;
                         case "patterns": Patterns = x != 0; break;
                         case "hopstuck": HopStuckAt = x; break;
+                        case "spin": Spin = Mathf.Clamp((int)x, 0, 7); break;
+                        case "spinfly": SpinFly = x != 0; break;
                         case "holds": Holds = x != 0; break;
                         case "guard": Guard = x != 0; break;
                         case "jsprof": JsProf = x != 0; break;
@@ -534,6 +545,7 @@ namespace SquishSquad.App
                         case "slowms": SlowMs = x; break;
                         case "yardall": YardAll = x != 0; break;
                         case "houseall": HouseAll = x != 0; break;
+                        case "slidekmh": SlideKmh = x; break;
                         case "sleepopen": SleepOpen = x != 0; break;
                         case "picpool": PicPool = x != 0; break;
                         case "scenepool": SquishSquad.Vector.Vec2Pool.Objects = x != 0; break;

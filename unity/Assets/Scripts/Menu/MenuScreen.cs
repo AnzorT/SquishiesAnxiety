@@ -449,10 +449,11 @@ namespace SquishSquad.Menu
             if (p?.Profile == null) return;
             _dailyChecked = true;
             var now = System.DateTime.Now;
-            if (SquishSquad.Screens.ScreenWrites.SpinDue(p.Profile, now))
+            bool measuring = SquishSquad.App.PerfLab.Spin >= 0;   // (PerfLab spin=N: the wheel offline, every start)
+            if (measuring || SquishSquad.Screens.ScreenWrites.SpinDue(p.Profile, now))
             {
                 BeforeGame();
-                var s = SquishSquad.Screens.SpinScreen.Create(transform, p.Profile, p.Fb);
+                var s = SquishSquad.Screens.SpinScreen.Create(transform, p.Profile, measuring ? null : p.Fb);
                 s.OnExit = () => { CloseScreen(s); StreakIntro(p); };
                 _game = s;
             }
@@ -587,7 +588,7 @@ namespace SquishSquad.Menu
         List<SquishSquad.Ui.Screens.ScreenPiece> BonePieces() => _bones.Pieces(NowMs).ConvertAll(p =>
             new SquishSquad.Ui.Screens.ScreenPiece { Id = p.Id, Svg = p.Svg, W = p.W, H = p.H, Margin = 0, Opacity = p.Opacity, Transform = p.Transform, Clip = p.Clip });
 
-        // PLAY on a card, 420 ms after the tap (menu.js playAt -> x.playGame)
+        // a tap on the middle card, 420 ms after it (menu.js playAt -> x.playGame)
         void PlayGame(int i)
         {
             var c = _view.Carousel;
@@ -602,8 +603,8 @@ namespace SquishSquad.Menu
             ShowToast(g.name + " isn't in the Unity version yet");
         }
 
-        // the carousel's taps and swipes (menu.js showGames: the back orb, the arrows, the dots, PLAY and the window on
-        // the middle card, a swipe over the carousel of more than 36 pu sideways)
+        // the carousel's taps and swipes (menu.js showGames: the back orb, the arrows, the dots, the middle card (the
+        // whole card is its game's button since 2026-12-04), a swipe over the carousel of more than 36 pu sideways)
         Vector2 _parkDown;
         ParkModel.Hit _parkHit;
         int _parkDot;
@@ -623,11 +624,13 @@ namespace SquishSquad.Menu
                 _parkDown = page;
                 _parkHit = m.HitTest(page.x, page.y, out _parkDot);
             }
-            // what's held shrinks while the finger stays on it (the card's window counts as PLAY)
+            // what's held shrinks while the finger stays on it (the middle card: until the finger moves 12 pu sideways,
+            // the start of a swipe)
             if (_parkPress && held)
             {
                 var on = m.HitTest(page.x, page.y, out int dotOn);
-                bool still = on == _parkHit && (on != ParkModel.Hit.Dot || dotOn == _parkDot) && on != ParkModel.Hit.Card && on != ParkModel.Hit.None;
+                bool still = on == _parkHit && (on != ParkModel.Hit.Dot || dotOn == _parkDot) && on != ParkModel.Hit.None
+                    && (on != ParkModel.Hit.Play || Mathf.Abs(page.x - _parkDown.x) <= 12 * m.Pu);
                 m.Pressed = still ? on : ParkModel.Hit.None;
                 m.PressedDot = still ? dotOn : -1;
             }

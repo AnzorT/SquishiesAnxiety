@@ -11,10 +11,15 @@
 // spin a day, MAX_AD_SPINS; the server counts it too) and "Continue to my squad", in the games' gold and white.
 // No ads in Unity yet: the bonus spin is offered only with Remove Ads (`adsFree`, where the app skips the video); for
 // other players only Continue shows (the app plays a rewarded video first).
+// Collect on coins or gems (Unity only, the user's ask of 2026-12-04): the card goes, the prize's counter (the menu's
+// wood pill with its coin or gem, HudArt) drops in at the top right, and the coins burst out of where the button was,
+// hover a moment and fly into it one after another, its number counting up as each lands, then "+500" under it, and
+// then it goes back up off the screen (the user, the same day). It starts from the wallet the host gives (Coins / Gems).
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using SquishSquad.Anim;
+using SquishSquad.Menu;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Ui.Screens;
@@ -84,6 +89,11 @@ namespace SquishSquad.Screens
         public Action OnDone;
         /// <summary>The Mystery Box's Open: the host smashes the chest the server opened (under the treasure vault).</summary>
         public Action<IDictionary<string, object>> OnOpenChest;
+        /// <summary>The player's coins and gems before this screen's prizes (the host's profile): a collected prize's
+        /// counter counts up from them, and they grow with each one.</summary>
+        public double Coins, Gems;
+        /// <summary>false: Collect just closes the card, as before (PerfLab spinfly=0, for an A/B on the phone).</summary>
+        public bool Fly = true;
 
         /// <summary>'idle' | 'spinning' | 'prize' | 'done' | 'adReady' | 'error'</summary>
         public string Phase { get; private set; } = "idle";
@@ -120,6 +130,7 @@ namespace SquishSquad.Screens
         {
             if (_busy) return;
             _busy = true;
+            _closing = false;
             Phase = "spinning";
             _whirl = Audio.Snd.Loop("whirlLoop");
             // whirl straight away (ramping up) while the server decides
@@ -158,6 +169,9 @@ namespace SquishSquad.Screens
                     Result = res;
                     Phase = "prize";
                     Audio.Snd.Play(res.Jackpot ? "jackpot" : "win");
+                    // (the counting's sounds loaded while the card's up, not as the first coin lands; after its pop-in,
+                    // not in the frame it starts: the A15's first measuring run, 12 ms of loading in that 50 ms frame)
+                    if (Fly && IsPurse(res)) _t.SetTimeout(() => Audio.Snd.Preload(new[] { LandSound(res.Kind), "coin" }), 600);
                     _pop.SetValue(0);
                     Motion.Timing(_pop, 1, 450, Motion.OutQuad).Start();
                 });
@@ -167,6 +181,7 @@ namespace SquishSquad.Screens
         void Collect()
         {
             if (Result != null && Result.Kind == "chest" && Result.Chest != null) OnOpenChest?.Invoke(Result.Chest);
+            else if (Fly && IsPurse(Result)) StartFly();
             Phase = "done";
         }
         void WatchAd() { if (AdsFree) Phase = "adReady"; else Ui.AdHook.Show(() => Phase = "adReady"); }
@@ -402,7 +417,9 @@ namespace SquishSquad.Screens
             float B = HUB + 8;
             Add(Piece("hub", HubSvg(hub, live), B, B + 5, S / 2 - B / 2, S / 2 - B / 2, 1, _pressed == "hub" && live ? About(B, B + 5, Affine.ScaleBy(0.92, 0.92)) : (Affine?)null, 4));
             SidePieces(list);
-            if (Phase == "prize" && Result != null) Card(list);
+            if (Result != null && (Phase == "prize" || (_closing && _pop.GetValue() > 0.001))) Card(list);
+            Purse(list);
+            Stage(list);
             return list;
         }
 
@@ -478,7 +495,9 @@ namespace SquishSquad.Screens
 
         void Card(List<ScreenPiece> list)
         {
-            list.Add(_kept.Piece("scrim", "", () => new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = "rgba(50,24,6,0.55)" }), 0, 0, 1, null, 0));
+            double pop = _pop.GetValue();
+            // (collected: the scrim fades with the card as it goes)
+            list.Add(_kept.Piece("scrim", "", () => new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = "rgba(50,24,6,0.55)" }), 0, 0, _closing ? (float)pop : 1, null, 0));
             var cb = CardBox(out float fh);
             // (the card is made from the result: kept while it's the same)
             string group = Prof.Str(Prof.Get(Result.Chest, "group")) ?? Group;
@@ -486,8 +505,8 @@ namespace SquishSquad.Screens
             float y = 3 + 20;   // (the collect button's top: as CardSvg adds it up)
             y += LH(CardTitle) + 12;
             y += RowH + 12 + 2;
-            double pop = _pop.GetValue();
-            double sc = Motion.Lerp(pop, new[] { 0, 0.6, 1 }, new[] { 0.7, 1.06, 1 });
+            // popping in (a little past full size, then back), or shrinking away as it fades once collected
+            double sc = _closing ? 0.85 + 0.15 * pop : Motion.Lerp(pop, new[] { 0, 0.6, 1 }, new[] { 0.7, 1.06, 1 });
             var about = About(cb.W, cb.H, Affine.ScaleBy(sc, sc));
             list.Add(Piece("card", card, cb.W, cb.H, cb.X, cb.Y, (float)pop, about, 8));
             // Collect / Open, scaling with the card (its place in the card's box)
@@ -537,6 +556,215 @@ namespace SquishSquad.Screens
         }
 
         static string Inner(string svg) { int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal); return svg.Substring(a, b - a); }
+
+        // ---- Collect: the prize flies into its counter ----------------------------------------------------------------
+        // ms from Collect: the card fades (CARD_OUT); the counter drops in (PURSE_IN); coin i bursts out at i x OUT_STEP
+        // (OUT_MS), hovers, leaves for the counter at GO_AT + i x GO_STEP and lands GO_MS (+ a little) later; each landing
+        // bumps the counter (BUMP_MS), the last one more, and "+500" rises under it (PLUS_MS); LEAVE_AT after the last
+        // landing the counter goes back up off the screen (LEAVE_MS, the user's ask of 2026-12-04), "+500" with it.
+        const double CARD_OUT = 180, PURSE_IN = 380, OUT_MS = 300, OUT_STEP = 14, GO_AT = 430, GO_STEP = 50, GO_MS = 440, BUMP_MS = 190, PLUS_MS = 1100,
+            LEAVE_AT = 900, LEAVE_MS = 360;
+        const int MAX_FLY = 10;
+        // the counter: the menu's pill (HudArt, its HUD px x K = dp) as high as the menu's (9 + (40 - 32) / 2), 24 in from
+        // the right; its coin / gem picture where the menu's export puts it from the pill (dp: Resources/Menu/menu.json)
+        const float PURSE_TOP = 13 * HudArt.K, PURSE_RIGHT = 24;
+        static readonly string CoinPic = ShopArt.Coin(0), GemPic = ShopArt.Gem(0);
+        static readonly string[] FLY = Ids("fly", MAX_FLY);
+        static readonly Func<double, double> OutCubic = Easing.Out(Easing.Cubic), OutBack = Easing.Out(Easing.Back(1.7)), Drop = Easing.Out(Easing.Back(1.2)), Rise = Easing.In(Easing.Back(1.2));
+
+        sealed class Coin { public double Out, Go, Land; public float Sx, Sy, Bx, By, Bend; }
+        readonly Coin[] _coins = new Coin[MAX_FLY];
+        int _flyN, _flyCount, _heard;
+        double _flyAt, _flyEnd;
+        bool _closing;
+        /// <summary>The counter up at the top right: "coins" or "gems" (null: none yet).</summary>
+        string _purse;
+        double _purseFrom, _purseTo;
+        float _purseHudW;
+        int _staged;
+        double _digitsOf = double.NaN;
+        string _digits;
+        // (the strings and markup the counter shows, made when they change: Pieces() runs every frame)
+        sealed class Drawn { public string Text; public float W = -1; public string Svg; }
+        readonly Drawn _coinsDigits = new Drawn(), _gemsDigits = new Drawn();
+        readonly Dictionary<float, string> _bodies = new Dictionary<float, string>();
+        SpinResult _plusFor, _stageFor;
+        string _plus, _stageFrom;
+        float _stageW;
+
+        static bool IsPurse(SpinResult r) => r != null && (r.Kind == "coins" || r.Kind == "gems") && r.Amount > 0;
+        static string LandSound(string kind) => kind == "gems" ? "sparkle" : "coinShower";
+        static (string body, string digits, string icon) PurseIds(string kind) => kind == "gems" ? ("gems-body", "gems-digits", "gems-icon") : ("coins-body", "coins-digits", "coins-icon");
+        static float PurseHudW(double from, double to) => Math.Max(HudArt.PillWidth(HudValues.Fmt(from)), HudArt.PillWidth(HudValues.Fmt(to)));
+        Frame PurseBox(float hudW) { float w = hudW * HudArt.K, h = HudArt.PillH * HudArt.K; return new Frame(W - PURSE_RIGHT - w, PURSE_TOP, w, h); }
+        static Frame IconBox(string kind) => kind == "gems" ? new Frame(-11.16f, -5.24f, 41.24f, 46.22f) : new Frame(-16.09f, -8.08f, 50.49f, 50.84f);
+        string PlusOf(SpinResult r) { if (r != _plusFor) { _plusFor = r; _plus = "+" + HudValues.Fmt(r.Amount); } return _plus; }
+        static readonly TextStyle PlusT = Ink(21);
+
+        void StartFly()
+        {
+            // where the button was (its middle, as Hit finds it)
+            var cb = CardBox(out float fh);
+            var b = CollectBtn;
+            float fx = cb.X + 23 + b.W / 2, fy = cb.Y + fh - 3 - 18 - b.H / 2;
+            string kind = Result.Kind;
+            _purse = kind;
+            _purseFrom = kind == "gems" ? Gems : Coins;
+            _purseTo = _purseFrom + Result.Amount;
+            if (kind == "gems") Gems = _purseTo; else Coins = _purseTo;
+            _purseHudW = PurseHudW(_purseFrom, _purseTo);
+            _flyAt = _t.Now;
+            _flyEnd = 0;
+            _heard = 0;
+            _closing = true;
+            _pop.StopAnimation();
+            Motion.Timing(_pop, 0, CARD_OUT, Motion.OutQuad).Start();
+            // 5 coins for the smallest prizes, 10 for 500 coins or 50 gems
+            _flyN = Math.Max(5, Math.Min(MAX_FLY, (int)Math.Round(2 + 1.4 * Math.Log(Result.Amount / (kind == "gems" ? 1.0 : 10.0), 2))));
+            // out round the button in a ring, the first one on the counter's side, then into the counter in turn
+            var q = Target();
+            var rnd = new Random(7 + 31 * _flyCount++);
+            double a0 = Math.Atan2(q.y - fy, q.x - fx);
+            for (int i = 0; i < _flyN; i++)
+            {
+                var c = _coins[i] ??= new Coin();
+                double a = a0 + 2 * Math.PI * (i + 0.4 * (rnd.NextDouble() - 0.5)) / _flyN, r = 46 + 38 * rnd.NextDouble();
+                c.Sx = fx + (float)((rnd.NextDouble() - 0.5) * 24);
+                c.Sy = fy + (float)((rnd.NextDouble() - 0.5) * 10);
+                c.Bx = fx + (float)(Math.Cos(a) * r * 1.25);
+                c.By = fy + (float)(Math.Sin(a) * r * 0.8);
+                c.Out = i * OUT_STEP;
+                c.Go = GO_AT + i * GO_STEP + 20 * rnd.NextDouble();
+                c.Land = c.Go + GO_MS + 70 * rnd.NextDouble();
+                c.Bend = (float)(-0.04 - 0.2 * rnd.NextDouble());
+                if (c.Land > _flyEnd) _flyEnd = c.Land;
+            }
+        }
+
+        /// <summary>Whether the counter is on screen (not yet gone back up after its count).</summary>
+        bool PurseUp() => _purse != null && _t.Now - _flyAt - _flyEnd - LEAVE_AT < LEAVE_MS;
+
+        // where the coins land: the middle of the counter's coin / gem picture, the counter at rest
+        (float x, float y) Target()
+        {
+            var p = PurseBox(_purseHudW);
+            var ic = IconBox(_purse);
+            return (p.X + ic.X + ic.W / 2, p.Y + ic.Y + ic.H / 2 - 1);
+        }
+
+        // coin c at t ms from Collect: its middle (dp), its size and opacity
+        static (float x, float y, float s, float o) CoinAt(Coin c, double t, float qx, float qy)
+        {
+            double u = (t - c.Out) / OUT_MS;
+            if (u < 1)
+            {
+                double e = OutCubic(u);
+                return ((float)(c.Sx + (c.Bx - c.Sx) * e), (float)(c.Sy + (c.By - c.Sy) * e), (float)(0.3 + 0.7 * OutBack(u)), (float)Math.Min(1, u * 5));
+            }
+            // hovering where it burst to, bobbing gently
+            double hx = c.Bx, hy = c.By - 2.5 * Math.Sin(2 * Math.PI * (Math.Min(t, c.Go) - c.Out - OUT_MS) / 900);
+            if (t < c.Go) return ((float)hx, (float)hy, 1, 1);
+            // then along a curve bowed up and back (Bend: of its length, sideways), speeding up into the counter
+            double v = Math.Min(1, (t - c.Go) / (c.Land - c.Go)), f = v * v;
+            double dx = qx - hx, dy = qy - hy, mx = hx + dx / 2 - dy * c.Bend, my = hy + dy / 2 + dx * c.Bend;
+            double k0 = (1 - f) * (1 - f), k1 = 2 * (1 - f) * f, k2 = f * f;
+            return ((float)(k0 * hx + k1 * mx + k2 * qx), (float)(k0 * hy + k1 * my + k2 * qy), (float)(1 - 0.25 * f), 1);
+        }
+
+        ScreenPiece BodyPiece(string kind, float hudW, Frame p, float opacity, Affine m)
+        {
+            // (the same wood pill for coins and gems; a piece each, so one can be drawn ahead while the other's up)
+            if (!_bodies.TryGetValue(hudW, out var svg)) _bodies[hudW] = svg = HudArt.PillBody(hudW).Markup;
+            return new ScreenPiece { Id = PurseIds(kind).body, Svg = svg, W = p.W, H = p.H, Margin = 20, Opacity = opacity, Transform = m * Affine.Translate(p.X, p.Y) };   // (its soft shadow reaches 18 below)
+        }
+
+        ScreenPiece DigitsPiece(string kind, string text, float hudW, Frame p, float opacity, Affine m)
+        {
+            var d = kind == "gems" ? _gemsDigits : _coinsDigits;
+            if (d.Svg == null || d.Text != text || d.W != hudW) { d.Text = text; d.W = hudW; d.Svg = HudArt.PillDigits(text, hudW).Markup; }
+            return new ScreenPiece { Id = PurseIds(kind).digits, Svg = d.Svg, W = p.W, H = p.H, Opacity = opacity, Transform = m * Affine.Translate(p.X, p.Y) };
+        }
+
+        ScreenPiece PlusPiece(string text, Frame p, float opacity, float dy)
+        {
+            var (svg, w, h) = _kept.Get("plus", text, () => TextBox(text, PlusT));
+            return Piece("plus", svg, w, h, p.X + p.W / 2 - w / 2, p.Bottom + 2 + dy, opacity);
+        }
+
+        // the counter (once a prize was collected) and the coins on their way into it
+        void Purse(List<ScreenPiece> list)
+        {
+            if (_purse == null) return;
+            double t = _t.Now - _flyAt;
+            var p = PurseBox(_purseHudW);
+            // landed so far: the number shown, and the bump of the last one (and a sound for the first and the last)
+            int landed = 0;
+            double last = -1, end = 0;
+            for (int i = 0; i < _flyN; i++)
+            {
+                double l = _coins[i].Land;
+                if (l > end) end = l;
+                if (l <= t) { landed++; if (l > last) last = l; }
+            }
+            if (landed > _heard)
+            {
+                if (_heard == 0) Audio.Snd.Play(LandSound(_purse));
+                if (landed == _flyN) Audio.Snd.Play("coin");
+                _heard = landed;
+            }
+            // gone back up once the count's done: nothing left to draw
+            double leave = t - end - LEAVE_AT;
+            if (leave >= LEAVE_MS) return;
+            double shown = landed >= _flyN ? _purseTo : _purseFrom + Math.Round((_purseTo - _purseFrom) * landed / _flyN);
+            if (shown != _digitsOf) { _digitsOf = shown; _digits = HudValues.Fmt(shown); }
+            // dropping in from above the screen, a little past its place and back, and at the end rising back up off it
+            // (a little dip first); bumped about its middle
+            float drop = t < PURSE_IN ? (float)(-(p.Bottom + 12) * (1 - Drop(t / PURSE_IN))) : 0;
+            if (leave > 0) drop = (float)(-(p.Bottom + 12) * Rise(leave / LEAVE_MS));
+            double s = last >= 0 && t - last < BUMP_MS ? 1 + (landed >= _flyN ? 0.16 : 0.07) * Math.Sin(Math.PI * (t - last) / BUMP_MS) : 1;
+            float cx = p.X + p.W / 2, cy = p.Y + p.H / 2;
+            var m = Affine.Translate(cx, cy + drop) * Affine.ScaleBy(s, s) * Affine.Translate(-cx, -cy);
+            list.Add(BodyPiece(_purse, _purseHudW, p, 1, m));
+            list.Add(DigitsPiece(_purse, _digits, _purseHudW, p, 1, m));
+            var ic = IconBox(_purse);
+            list.Add(new ScreenPiece { Id = PurseIds(_purse).icon, Picture = _purse == "gems" ? "Menu/hud/pill-gems" : "Menu/hud/pill-coins", W = ic.W, H = ic.H, Transform = m * Affine.Translate(p.X + ic.X, p.Y + ic.Y) });
+            // "+500" rising under it once the last one's in (and going up with it as it leaves)
+            double pt = (t - end) / PLUS_MS;
+            if (pt >= 0 && pt < 1)
+                list.Add(PlusPiece(PlusOf(Result), p, (float)(pt < 0.12 ? pt / 0.12 : pt > 0.7 ? (1 - pt) / 0.3 : 1), (float)(8 * (1 - OutCubic(Math.Min(1, pt * 3)))) + (leave > 0 ? drop : 0)));
+            if (t >= end) return;
+            var (qx, qy) = Target();
+            string pic = _purse == "gems" ? GemPic : CoinPic;
+            float size = _purse == "gems" ? 36 : 34;
+            for (int i = 0; i < _flyN; i++)
+            {
+                var c = _coins[i];
+                if (t < c.Out || t >= c.Land) continue;
+                var (x, y, k, o) = CoinAt(c, t, qx, qy);
+                list.Add(new ScreenPiece { Id = FLY[i], Picture = pic, W = size, H = size, Opacity = o, Transform = Affine.Translate(x, y) * Affine.ScaleBy(k, k) * Affine.Translate(-size / 2, -size / 2) });
+            }
+        }
+
+        // while the card's up: the counter's drawings it will need (its pill, its number, the "+500"), drawn hidden one a
+        // frame (OPTIMIZATION.md: not all in one frame), so Collect draws nothing new; the coins are pictures as they are
+        void Stage(List<ScreenPiece> list)
+        {
+            if (Phase != "prize" || !IsPurse(Result) || _pop.GetValue() < 0.999) { _staged = 0; return; }
+            if (_staged < 3) _staged++;
+            string kind = Result.Kind;
+            if (_stageFor != Result)
+            {
+                double from = kind == "gems" ? Gems : Coins;
+                _stageFor = Result; _stageFrom = HudValues.Fmt(from); _stageW = PurseHudW(from, from + Result.Amount);
+            }
+            var p = PurseBox(_stageW);
+            if (_purse != kind || !PurseUp())   // (the same counter still up: drawn as it is, Purse)
+            {
+                list.Add(BodyPiece(kind, _stageW, p, 0, Affine.Identity));
+                if (_staged >= 2) list.Add(DigitsPiece(kind, _stageFrom, _stageW, p, 0, Affine.Identity));
+            }
+            if (_staged >= 3) list.Add(PlusPiece(PlusOf(Result), p, 0, 0));
+        }
 
         // (the pieces' ids, made once)
         static readonly string[] STUD = Ids("stud", 16), BULB = Ids("bulb", 16), LABEL = Ids("label", 8);

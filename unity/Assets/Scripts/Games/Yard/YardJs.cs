@@ -25,9 +25,12 @@ namespace SquishSquad.Games.Yard
         public Buttons Bar;
         public sealed class Toast { public int Id; public string Text, Color; public double X, Y; public bool Big; }
         public readonly List<Toast> Toasts = new List<Toast>();
+        /// <summary>Slide & Splash's two lane arrows while you ride (yg-slide.js .ygs-btn): on the right edge or the left, the arrow's SVG.</summary>
+        public readonly List<(bool right, string icon)> Pad = new List<(bool, string)>();
         public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on)> Opts = new List<(string, bool)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
-        public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars; public List<string> Buttons = new List<string>(); }
+        public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
+        public List<string> Buttons = new List<string>(); }
         public Result Res;
     }
 
@@ -47,7 +50,7 @@ namespace SquishSquad.Games.Yard
         /// <summary>Whether the realm has the yard games (yard-host.js and the games compiled in).</summary>
         public static bool Available => !Rt.G("__yard").IsNullish && !Rt.G("YardGames").IsNullish;
 
-        /// <summary>Opens the game `id` (yard-games.js's id: hoop, soccer, hop, tramp, slide, corn, pong) with the creature
+        /// <summary>Opens the game `id` (yard-games.js's id: hoop, dunk, climb, soccer, hop, tramp, slide, corn, pong) with the creature
         /// `key` playing (as the app's menu picks it on the strip: one of the yard's sets, else the yard's own choice).</summary>
         public static bool Open(string id, string key) => Rt.Truthy(Call("open", id, key ?? ""));
         /// <summary>Back to the hub (the game stops, its creatures leave).</summary>
@@ -79,6 +82,14 @@ namespace SquishSquad.Games.Yard
             if (a != null) for (int i = 0; i < Math.Min(10, a.Len); i++) o[i] = Rt.ToNum(a.At(i));
             return o;
         }
+        /// <summary>A stage layer's own CSS transform and opacity (yard-host.js layer): [translateX %, translateY %, scale,
+        /// origin x %, origin y %, opacity], or null when it has none.</summary>
+        public static double[] Layer(V el)
+        {
+            if (!(Call("layer", el).O is JsArray a)) return null;
+            var o = new double[6]; for (int i = 0; i < Math.Min(6, a.Len); i++) o[i] = Rt.ToNum(a.At(i));
+            return o;
+        }
         public static V FirstSvg(V el) => Dom.FirstSvg(el);
         public static string Markup(V el) => Dom.Serialize(el);
 
@@ -108,6 +119,17 @@ namespace SquishSquad.Games.Yard
         public static void Click(string what, int i = 0) { var el = Call("el", what, i); if (!el.IsNullish) Call("click", el); }
         /// <summary>One of a game's own buttons (Hopscotch's), pressed.</summary>
         public static void Press(int i) { var el = Call("el", "btn", i); if (!el.IsNullish) Call("press", el); }
+        /// <summary>One of Slide & Splash's lane arrows, pressed (it moves you a lane on pointerdown).</summary>
+        public static void PadPress(int i) { var el = Call("el", "pad", i); if (!el.IsNullish) Call("press", el); }
+        /// <summary>(measuring only, PerfLab slidekmh) the game's speed held at `v` while it rides (its `_setV` test hook;
+        /// Slide & Splash's): a tour reaches the landing at a set speed.</summary>
+        public static void HoldSpeed(double v) => RigThread.Run(() =>
+        {
+            var cur = Rt.Get(Rt.G("YardGames"), "_cur"); if (cur.IsNullish) return;
+            var inst = Rt.Get(cur, "inst"); if (inst.IsNullish || Rt.Get(inst, "_setV").IsNullish) return;
+            string ph = Rt.ToStr(Rt.Get(Rt.Invoke(inst, "_state"), "phase"));
+            if (ph == "ride" || ph == "ramp") Rt.Invoke(inst, "_setV", v);
+        });
         /// <summary>The synth sounds asked for since the last call (YardGames.SFX's names).</summary>
         public static string[] Sfx()
         {
@@ -142,6 +164,7 @@ namespace SquishSquad.Games.Yard
                     u.Bar = b;
                 }
             }
+            foreach (var p in Each(o, "pad")) u.Pad.Add((Rt.Truthy(Rt.Get(p, "right")), S(p, "icon")));
             foreach (var t in Each(o, "toasts"))
                 u.Toasts.Add(new YardUi.Toast { Id = (int)N(t, "id"), Text = S(t, "text"), Color = S(t, "col"), X = N(t, "x"), Y = N(t, "y"), Big = Rt.Truthy(Rt.Get(t, "big")) });
             var i = Rt.Get(o, "intro");

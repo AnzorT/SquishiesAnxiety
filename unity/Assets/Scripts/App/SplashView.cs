@@ -1,5 +1,5 @@
 // The launch (2026-11-30, the user): the game's own start-up loading screen (Ui/Screens/LoadingScreens.cs LaunchLoading:
-// the intro's SQUISH SQUAD dropping in, ten squishies popping in, a tip) instead of the plain launch colour, until the
+// ten squishies popping in, a tip) instead of the plain launch colour, until the
 // app is ready (sign-in known and, signed in, the profile here: AppFlow's Progress / SetReady), 10 s at most. Then
 // Finished: AppFlow puts the next screen up (the menu with its intro, or log in) and calls Leave; this fades away over it
 // (the user: the game itself under it, not through black, as the Shop's) and takes itself away when gone (Gone).

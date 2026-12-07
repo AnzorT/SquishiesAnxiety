@@ -145,6 +145,9 @@ namespace SquishSquad.Games.Sort
         [Serializable] sealed class PoolJson { public PoolItem[] fridge, cupboard; }
         [Serializable] sealed class PoolItem { public string id, file; }
 
+        /// <summary>The food on the fridge's shelves (HOW TO PLAY's pictures draw it too).</summary>
+        public static IList<string> FridgeProps() => (_data ??= LoadData()).Props["fridge"];
+
         static SortData LoadData()
         {
             var d = new SortData { BackXml = Text("Sort/back"), BackLipXml = Text("Hop/back-lip"), BackTopXml = Text("Hop/back-top"), PauseTopXml = Text("Hop/pause-top") };

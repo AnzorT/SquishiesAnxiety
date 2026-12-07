@@ -1,4 +1,4 @@
-# Unity port: what's left (as of 2026-12-01)
+# Unity port: what's left (as of 2026-12-05)
 
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
@@ -81,6 +81,204 @@ and the Characters screen, on top of round 4, the user builds and measures on th
   reuse their points (a patch, checked byte for byte with `--test` Gens).
 - Also not looked at in the Unity Editor.
 
+## Slide & Splash, the user's version: in the code (2026-12-07, branch `claude/clever-johnson-caz58a`, merged into develop)
+
+The game the user shaped in a play-test copy (lanes, the start in the sky, the landing by speed: the splash in the pool
+under 80, drops on the screen at 80-89, the free fall and the wave at 90+, the two pool friends thrown at 100+; no arm
+tubes on any creature). What it is and how it's made: `webgame/README.md`, "Slide & Splash, the user's version". In
+Unity it is `Creatures/Js/Gen/S_yg_slide_js.cs` (jsc.mjs; the only generated file that changed), plus:
+- its falling layer is a `.yg-crl` layer, so `YardScreen.DrawStage` draws it; with no WebAudio its beeps play the named
+  clips (whoosh, pop, boing);
+- its two lane arrows (a `.ygs-pad` on the stage, which Unity doesn't draw) are read by yard-host.js (`ui().pad`, found
+  among the stage's own children, not with a per-frame search) and drawn by `YardGameArt.Pad` at the stage's left and
+  right edges, halfway up; a press is `pad:i` in `YardScreen.GameInput` (`YardJs.PadPress`, the button's pointerdown).
+  `Gen/S_yard_host_js.cs` regenerated with them;
+- PerfLab `slidekmh=N` (measuring only): the ride held at N km/h (`YardJs.HoldSpeed`), and
+  `tools/unity/perf/tours/yard-slide-end.txt` rides to the landing.
+
+Checked off Unity (`dotnet run -c Release --project tools/unity/yard-test -- slideend <km/h> [dir]`): at 60, 72, 85,
+95 and 105 km/h the ending plays to its results card with no host errors. The free fall comes at 95 and 105, TIDAL WAVE
+at 105. Up to 5 creatures on the stage (you and 4 friends), 2-3 SVG layers, nothing on the stage that Unity skips but
+the HUD's own divs and the arrows' pad (drawn by Unity itself). The arrows: 2 while you ride, right then left then
+left moves the rider 0 -> 0.66 -> 0 -> -0.66; drawn as Unity draws them at the edges. The Unity scripts touched compile
+against Unity 2021.3's reference assemblies (only the known PerfLog / Handheld / BakedCache errors). Drawn as Unity draws it (`slideend` with a dir), the 105 free fall shows the creature among the
+clouds, paws up by the face, as in the browser. The realm's work per frame on a PC (warm, against the game before): ride avg 2.0 ms / p95 3.6 ms
+(before 2.3 / 3.6), landing at 105 avg 8.3 / p95 8.8 ms (before 6.5 / 8.2; a longer, busier landing). The ride's
+layers hold about twice the markup (195K + 75K chars, before 89K + 37K: the sky, the clouds, the wider chute), with
+3 + 13 tags changing a frame (before 2 + 31).
+
+**Left: the A15 numbers (CLAUDE.md).** No phone was reachable from the session. Build the release APK, then:
+`bash tools/unity/perf/tour.sh tours/y-slide.txt slide-after` (the ride, against the last APK's `slide-before`) and
+`tour.sh tours/yard-slide-end.txt s105 slidekmh=105`, `s85 slidekmh=85`, `s72 slidekmh=72` (the landings); plus
+`lab.sh` for the GPU work and memory. Watch the 105 landing (the wave, the 4 friends, the two
+pool friends drawn up to 430 of the stage's 360 units tall as they hit the screen, the drops on the screen) and the
+first seconds of the ride (the sky): fix whatever goes past the budget in OPTIMIZATION.md.
+
+## Squish Hop: quick hops when tapped ahead, a slower win joy, the fail card keeps crying (2026-12-05, branch `hop-jump-timing`)
+
+Merged into `develop` 2026-12-05. A hop tapped ahead (queued, or within 120 ms of the last landing) takes 200 ms with a
+short wind-up (`HopLevel` QUICK_LEG_MS / QUICK_WIND); single hops 270 ms, the boing 195. The win's joy runs 1800 ms (was
+1150). The fail card's crier no longer goes back to a plain face between sobs: `tools/rig/result.html` makes `resSob`
+(the sob without its closing rest), played by `SadBodyItem`. Checked off-Unity only (a 30 s cry: plain face 1.1-1.5 s a
+loop -> 0; 28 hops tapped every 150 ms: 10.0 -> 6.1 s); the generated `S_hop_stage_js.cs` / `S_result_states_js.cs` were
+made again with round 4's `jsc.mjs` at the merge.
+- [ ] **Seen on the phone, and A15 numbers** (`OPTIMIZATION.md`): not yet.
+
+## Loading screens: the last card turns last, the vault's coin walks with the loading (2026-12-05, branch `loaders-flip-and-walk`)
+
+The user (2026-12-05), on the PC build:
+- **Characters ("Gathering your squad")**: "the last card (the card that stays in the middle) flips before the other
+  cards finish to go left right and flip". The middle card turned over at 860 ms, before the two on its right. Now
+  it's the deck's last card: dealt after the four outer ones, at once and whole, since it's the deck's top card in the same
+  box. It turns over once the last outer card has finished turning (1510 to 1960 ms after the deal starts). The cards
+  then rest 190 ms face up, as before, and fly off at 2150 ms (was 1900). `CharactersModel.Deal`.
+- **The treasure vault ("To the treasure vault")**: the coin's progress should follow the screen's loading, play the
+  regular animation when the loading is fast, and not "jump really fast to the end" for its last half. It used to
+  creep toward 90 % over 5.2 s, ease out, so by the 1.6 s the smash was ready at the earliest it was ~60 % of the
+  way, then ran the last 40 % in 260 ms. Now it walks Home to the X in 1860 ms when the smash is ready in time. It
+  speeds up over the first 15 %, keeps an even pace, and slows over the last 15 %. Meanwhile it may only go as far as
+  the loading allows: half the way with nothing in, ~80 % with the smash drawn but no server answer yet, creeping a
+  little while it waits. It slows smoothly into that point and walks on at its own pace once ready. "Ready" is now
+  the smash drawn under the vault AND the server's answer in (`ChestOpening.Loaded`; it was the smash's `OnShown`,
+  two frames after it was made). An answer later than 10 s isn't waited for (the smash holds the first tap, as
+  before). The coin moves on the frames, at most a 34 ms step a frame, so a slow frame doesn't jump it. The map is
+  drawn again only when a trail dot appears, not every frame of the walk. `shop-test vaultwalk` checks it.
+- **The Shop's loading screen**: "the same thing", the chests' pictures "not highly detailed", and the chests 7 %
+  bigger. A chest now pops no sooner than 110 ms after the one before (the regular pace; it was 60 ms), so a fast
+  Shop plays the regular animation and the last ones never rush in. Chests are `Bigger` = 1.07x. Their 12
+  pictures (`Shop/img/gc/{pet,fruit,snack}-*-grow`) get the `chest-art-quality` branch's import settings: their own
+  size, trilinear, RGBA32 on PC, ASTC 4x4 on Android. Those `.meta` files are byte for byte the ones on that branch,
+  so the two merge cleanly. Its `ProjectSetup` rule covers the rest of `Resources/Shop/`.
+- Checked off Unity: `pages-test deal` (the deal frame by frame), `shop-test vaultwalk` (ready fast: at the X at 1888
+  ms, done at 2560; answer at 3.2 s: waits at ~75 %, at the X at 3824; a 300 ms frame: a 34 ms step; never ready:
+  ~81 % at 8 s), `loading-test screens` (the bigger chests fit their shelves), `loading-test alloc` (0 bytes a frame).
+- [ ] **Measure on the A15** (`OPTIMIZATION.md`): the A15 wasn't connected on 2026-12-05. Shop opening, a chest
+  opening (the vault), Characters' opening; expected no change (the vault does less a frame now).
+
+## The Game Park's cards: only the poster, the whole card is the button (2026-12-04, branch `park-card-posters`)
+
+The user (2026-12-04): no level and no white text on the park's cards; PLAY at the bottom right looked out of place, so
+the whole card is clickable. `webgame/app/menu.js` showGames: the `.info` row (description, level pill) and the PLAY
+button are gone; a card is its framed window (286 tall, was 318; the same middle), a tap anywhere on the middle card
+plays it, and held it shrinks to .92 (`:active`, every button's press). Squish Time keeps its title row (its name). The
+pill was baked into the Unity cards from a new player's record anyway ("Level 1 / 600" for everyone).
+- Unity: `ParkModel` (no PLAY pieces; `HitTest` is the whole card; the card's press eased in .1s, out on its own .6s
+  curve; `CardH` / `CardMt`), `MenuScreen.HandlePark` (a drag of 12 pu lets the press go: a swipe), art re-exported.
+- `park-test`: Squish Time 0.002 % of pixels at rest, the four posters 0.21-0.25 % (was <0.005 %): Chrome's full-page
+  screenshot draws the slid-in card ~0.1-0.2 px lower than Chrome's own cut of it, which Unity matches exactly (it
+  depends on the card's height and place, not on Unity). `bridge.mjs`: 49/49.
+- A15, release APKs from the same copy, develop vs this, back to back (park, Squishdoku in the middle): 59-60 fps both,
+  p95 16.7-16.8 ms both, GPU work 8.9-9.9 vs 9.1-9.2 ms, PSS 0.89-0.95 vs 0.94-0.98 GB (run-to-run spread), GL
+  mtrack 338-346 vs 348-349 MB. Hold + release on the phone: the card shrinks, the game's hub opens.
+- Found: on develop the menu's weather is snowy on the A15 (December's rule), though config/weather says sunny only;
+  the chest-art build of 2026-12-04 02:03 (other unmerged work in it) showed sunny. Not looked into.
+
+## The chests' and the Shop's pictures at full quality (2026-12-04, branch `chest-art-quality`)
+
+The user: the chests looked "as if it's medium settings". `Resources/Shop/`, `Resources/Chests/` and `Resources/Screens/`
+(395 pictures) had no import rule, so Unity resized them to powers of two (chest art squeezed or stretched: the Shop
+drew the chest tiles 1.56x and the chest cards 1.2x too tall), capped the 2340 x 1080 vault rooms and the wood
+backdrop at 2048 x 1024, and stored them as ETC on Android. Now they're imported as Stack/art is (own size, mipmapped
+but the screen-sized ones, ASTC 4x4 on Android): `Editor/ProjectSetup.cs` and the 395 `.meta` files.
+
+A15, the same code with and without it (round 3 + the start-up change, APK 54's), two runs each:
+
+| | before | after |
+|---|---|---|
+| Shop storefront | 59 fps, p95 16.7, GPU work 1.2 ms, 867 MB (GL 261) | 59 fps, p95 16.7, 1.3 ms, 867 MB (GL 263) |
+| Chests tab / a chest's sheet | 60 / 60 fps | 60 / 60 fps |
+| the smash screen opening (worst frame) | 367, 417 ms | 416, 417 ms |
+| pictures in memory (`texdump`, Shop) | 36 MB | 48 MB |
+| APK | 341 MB | 398 MB |
+
+**The smashed chest is smaller** (the user, same day: "decrease the size of the chests in the chest vault by 15%", then
+"make it smaller by 8% more"): `ChestEngine.BIG` 1.5 → 1.5 × 0.85 × 0.92 = 1.173, still standing on the rug. On the
+A15 it changed nothing measurable (the smash below is just as slow and as hungry at 1.5, 1.275 and 1.173).
+
+**Found on the way, not fixed (both builds): the chest smash runs at 4-11 fps and its memory runs away.** Each hit
+adds dents, cracks and holes to the chest's vector picture, redrawn every frame: `picture redraw (chest)` grows from
+~7 ms to 40-90 ms a frame, the reveal plays at 3-6 fps, and the app's memory climbs from ~0.9 GB to 1.75-2.0 GB (GL
+mtrack ~1 GB: render targets) over one Common chest. Android's low-memory killer closed the app in the foreground
+once at the reveal (`am_proc_died ... fg TOP`). Tour: Shop → Chests → Paper Snack Bag → Open · 300 → 25 taps.
+
+**The gems and the gem jar (2026-12-05, same branch).** The user, on a build without this branch: the Daily tab's chests
+looked "stretched" taller and blurry (the power-of-two import above: this branch is the fix); the Gems tab's bigger
+packs had their side gems cut off by the card; the gems' creatures must be only Pet Shop's and Snack Shack's, with
+Jinni (the lamp) allowed only as an Easter egg in the $99.99 pack; the gem jar "doesn't look like a jar at all, and
+there should be more gems inside it".
+- Gems: `tools/unity/export-gems.mjs` (the v6 design's `gem()` from `squish-currency.js`, copied in since
+  `tools/design-v6` is git-ignored) made `Shop/img/gem-1..7` (Dunkie, Prickle, Frybo, Waffles, Boba, Biscuit, Scoop;
+  gem-0 stays Mittens, the currency's own picture) and `gem-jinni`. `ShopArt.Gem` cycles eight; `export-shop.mjs` no
+  longer writes gems (it would bring back Jelli, Twinkle, Pip, Boo and Jinni).
+- Packs (`ShopDeals.Pack`): a heap inside the card (`HEAP`: up to 3 in front, 2 over them, 1 on top; a pack shows
+  max(`icons`, its place + 1) gems: 1-6), the gems chosen per place (`HEAP_GEMS`: Dunkie, a ring when half hidden, only
+  in front), Jinni peeking from behind the top gem of the last pack.
+- Jar (`ShopDeals.JarArt`): a gold screw lid with ridges, the glass lip, shoulders, a round glass body, shine; up to
+  24 gems in staggered rows, as many as the jar is full. Drawn once with its card (clip paths only, no layers).
+- Seen on the PC: `dotnet run -c Release --project tools/unity/shop-test -- render <dir> gems jar-100 jar-40 daily`
+  (new: the Shop from the Unity code alone, to PNGs). Not yet on the A15 (unplugged 2026-12-05): measure the Gems tab
+  (the tagged packs, Pouch and Treasure, are redrawn every frame for their rays; Treasure now has 4 gems, was 3) and
+  the Deals tab.
+
+## The Daily Spin's Collect: the coins fly into their counter (2026-12-04, branch `spin-collect-fly`; Unity only)
+
+The user's ask: Collect on a coins or gems prize closes the card, and the prize flies from where the button was into
+a counter at the top right (`Screens/Spin/SpinView.cs`, "Collect: the prize flies into its counter"). The card shrinks
+and fades (180 ms), the counter drops in from above (the menu's wood pill, `HudArt.PillBody` / `PillDigits`, with the
+menu's coin or gem picture, starting at the wallet before the prize: the host's profile), 5 to 10 coins or gems burst
+out round the button, hover, and fly into it one after another on a curve; each landing counts the number up and bumps
+the pill (the last one more), `coinShower` (gems: `sparkle`) as the first lands, `coin` as the last does; "+500" rises
+under it; then (the user's second ask) it holds 0.9 s and goes back up off the screen. ~2.6 s in all. The Mystery Box
+is as before (Open: the chest smash).
+- Speed (`OPTIMIZATION.md`): the coins and the pill's coin are pictures shown as they are (`ScreenPiece.Picture`:
+  nothing drawn); the pill and its number are drawn ahead, hidden, one a frame while the card is up; while counting,
+  only the number is drawn again (once a landing); the sounds load 600 ms after the card's pop-in, not in its frame. No
+  strings or markup made per frame.
+- Measuring: PerfLab `spin=N` opens the Daily Spin at every start (offline, the wheel lands on slice N: 6 = 500
+  coins, 7 = 50 gems); `spinfly=0` collects the old way, for an A/B on the same APK.
+- Offline check: `dotnet run -c Release --project tools/unity/screens-test -- render <dir> scr-spin <ms> 1000:216:189
+  7400:416:258` (Collect at 7.4 s; `scr-spin-gems` for the 50 gems).
+- A15 (release APK, 2026-12-04 03:25; same APK, `spinfly=0` = before, run alternately, thermal status 0): the 4.3 s
+  from Collect: 60 fps, p95 16.7-16.8 ms, worst 17 ms, before and after (gems the same); GPU work 4.9-5.0 ms a frame
+  both, at most 7.0-7.5 after vs 6.8-7.0 before (gems 8.1); memory 1.02-1.08 GB after vs 1.03-1.05 before (noise). The
+  card's pop-in has one 33 ms frame before and after (not this). The first build loaded the sounds in that frame
+  (12 ms of a 50 ms frame): now 600 ms later.
+- [ ] **The user to see it on the phone** (`Desktop/SquishSquad-unity-spin-collect.apk`; with PerfLab `spin=6` in
+  perflab.txt the Daily Spin shows at every start). Merged into `develop` 2026-12-05.
+
+## The creature cards: the designer's "Shiny Collector" cards (2026-12-04, branch `creature-cards-v3`)
+
+Merged into `develop` 2026-12-05. On the way `ScreenPiece.Clip` became round 3's (x, y, w, h, corner radius): the
+cards' (x0, y0, x1, y1) + `ClipRadius` went, and the reveal's shine band passes (x, y, w, h, r).
+
+The user: "use this for the new card designs, replace the current ones ... delete the old ones entirely". The hand-off
+(`squish-squad-creature-cards.zip`) is in `tools/cards` (`README.md` there): the designer's generator, spec, fonts and
+art. The old cards v6 (`cards4`) are gone from Unity: `Resources/Chests/card/` (frames, backgrounds, names) and
+`cards4.json` deleted, the Characters row's, its locked look's and its loading deal's pictures redrawn.
+- **Where:** the Characters row (owned and locked), "Gathering your squad"'s dealt cards, Chest Smash's reveal card and
+  the unlock's ring of copies. `node tools/unity/export-creature-cards.mjs` makes every picture (PNG bytes, 256 colours);
+  `export-pages.mjs` calls it for the Characters page; `export-chest.mjs` makes only the looks now (`Chests/looks.json`).
+- **Not the designer's:** the 8 groups the hand-off didn't draw (Ocean, Forest, Sky, Dreamland, Bakery, Spooky and the
+  two hero groups) got a scene and a medallion in the same style (`creature-cards.js` v3c: `sceneMore` / `emblemMore`);
+  the locked card's padlock moved to the silhouette (the old corner is the new ribbon).
+- **The reveal** is pieces drawn once and only moved: the card's picture, its sparkles' layer pulsing, the light band
+  sliding under a rounded-rect clip (`ScreenPiece.Clip`, new). The old one redrew the whole card every frame (its
+  creature's bob, which is gone: the creature is in the picture).
+- **A15, release APKs built from develop 1ad32fe4 with and without this (2026-12-04):**
+  - The APK is 428 → 415 MB.
+  - Characters: 59–60 → 60 fps, p95 16.7–16.8 both, GPU work 5.6 → 5.5 ms/frame, PSS 1.10 → 1.01 GB.
+  - Chest Smash: the same in both. Smashing runs at 3–16 fps, and memory climbs 0.9–1.0 → 1.8–2.2 GB while smashing
+    (GL mtrack to 1.0–1.3 GB). Android killed the app as the reveal opened in 3 of 5 runs: the baseline's Common chest,
+    and a Rare and an Epic chest with the new cards.
+  - A Common reveal with the new card ran at 4 fps. Over its 11 s, vlog showed 39 whole-screen renders (2340 x 1080,
+    1,357 fills, 63 layers, ~155 ms each): the chest scene behind it, drawn again every frame. The card itself is one
+    725 x 996 render (its glow, 55 ms) at the start, and nothing after. **The chest smash's per-frame redraw and its
+    memory are the next fix** (see the chest-art-quality notes); until then rare and better reveals rarely show on the
+    A15.
+- **Still on the old cards:** the React Native app's own pages (`webgame/app/menu.js` Characters, the chest page
+  `tools/chest/host.html` / `android/.../chest/host.html`), so `pages-test` / `shop-test` comparisons now differ in the
+  cards. The deck's gold card back is unchanged.
+
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 
 Every house item in `HOUSE_PORT_PLAN.md` is ported, or confirmed not shown in the shipped app (the swings' sway,
@@ -104,6 +302,25 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## The basketball yard games: in the code (2026-12-07, branch `claude/beautiful-noether-yjfrey`, merged into develop)
+
+The Basketball Hoop opens three yard games (webgame/README.md "The basketball yard games"): Hoop Shot v4 (6 spots, a
+walk to the next one every 3 baskets), Bounce Dunk and Hoop Climb (coins, no stars). In Unity:
+- the two new games are compiled with the others (`jsc.mjs` YARD_SCRIPTS: `S_yg_dunk_js.cs`, `S_yg_climb_js.cs`), and
+  drawn as moving pictures (YardSprites) like Bounce Up and Slide & Splash: their world slides under a camera;
+- `HouseYard`: the hoop opens hoop, dunk and climb (`Sibs`), the toast names all three, all three get NEW;
+- the Yard Games page has nine cards (`export-yardpage.mjs` re-run: Resources/Yard/page);
+- the results card leaves the stars row out when the game has none (yard-host.js `stars: -1`, YardGameArt);
+- a stage layer's own CSS transform and opacity are applied (yard-host.js `layer`, YardScreen `LayerFx` / `LayerPlace`): Hoop Shot's
+  walk slides and fades its two courts, each drawn half its width past both sides at half the px while it moves
+  (yg-hoop.js draws that far for it), then at full size again; layers are named by their element, so a court put in or
+  taken out doesn't redraw the others, and a court gone takes its pieces with it.
+  With develop's staged drawing (merged 2026-12-07): a moved layer's runs go through the same `Draw` / live stage
+  (`PieceStage.Put1` for a big run), drawn wide when the layer is moved (`RunPiece.Wide`), placed by `LayerPlace`.
+Checked here: the scripts compile against Unity's reference assemblies (no new errors), `yard-test smoke` and `shots`
+for hoop / dunk / climb. **Not measured on the A15 yet** (no phone here): build the release APK and run
+`tools/unity/perf/lab.sh` on Bounce Dunk, Hoop Climb and a Hoop Shot walk; and look at them in the Editor.
+
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 
 The user's request (2026-12-01): the bedroom's button top right opens a list of the bedroom's games, as the backyard's
@@ -124,10 +341,10 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
   game's own pillow fight as its poster; locked: greyed with "Buy a bed in the Bedroom catalog (from N coins)") ->
   WHO'S SLEEPING OVER (every owned squishy as a card with its picture and its energy meter, the house's `e` need; the
   last squad, else the five sleepiest, picked; at most 5) -> the hub (`Games/Shared/ModeHub` with
-  `Resources/Sleep/mode-regular|blitz.png`) -> the nights (10, each opened by a star on the one before) / BLITZ -> the
-  night's card -> the game -> its result. Rewards (`Games/Sleep/SleepRewards.cs`, a first tuning): a night gives each
-  squishy that played 10 / 35 / 60 / 100 energy for 0-3 stars (`HouseCreatures.RaiseNeed(key, "e", ...)`); Blitz pays a
-  coin per 20 points (5..500) into the wallet (`HouseScreen.Earn`, set by `Menu/MenuScreen.cs`: `CribCoins` online,
+  `Resources/Sleep/mode-regular|blitz.png`) -> PICK A DIFFICULTY (regular) / BLITZ -> the night's card -> the game ->
+  its result (since 2026-12-03: three difficulties, no nights to unlock; Blitz runs through the ten nights, below). Rewards (`Games/Sleep/SleepRewards.cs`, a first tuning): a night gives each
+  squishy that played energy by its stars and difficulty (`HouseCreatures.RaiseNeed(key, "e", ...)`); Blitz pays a
+  coin per 50 points (5..500) into the wallet (`HouseScreen.Earn`, set by `Menu/MenuScreen.cs`: `CribCoins` online,
   `OfflineWallet` offline). The record (stars, best Blitz, the last squad) is on the device: PlayerPrefs `sleepover.v1`.
 - **The game** (`Games/Sleep/SleepEngine.cs`: engine.js's rules, line for line, checked by `tools/unity/sleep-test`;
   `SleepPlay.cs`: the drawing; `SleepArt.cs`; `SleepSounds.cs`): the player's squad on their own rigs (any creature;
@@ -163,6 +380,83 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
 - [ ] **Open:** the user's real "hungry" animation, if it's in the newer design zip; the nights as a map like the other
   games (here a card of ten); the rewards' numbers.
 
+### Shh! Sleepover: three difficulties, and Blitz through the ten nights (2026-12-03, branch `claude/blissful-noether-kapl0z`)
+
+The user's request (2026-12-02/03): ten nights on each of easy, medium and hard was too much. Regular mode is EASY /
+MEDIUM / HARD only, each one night of its own (no grid, nothing to unlock); the ten nights' twists move to Blitz as
+"gates": a night is passed when its bar is full, and before the next one a pop-up shows its new twist with a picture;
+the speed steps up too (easy for nights 1-3, medium 4-7, hard 8-10, then a little faster every night). Not run in Unity
+or on the A15 yet (as the rest of the bedroom's games, above).
+
+- **Regular** (`SleepLevels.Regular(SleepDiff)`, `SleepFlowView` section 4): PICK A DIFFICULTY, three tiles (green,
+  gold, red) with their best stars, what the night has, its sleep and coins for three stars (from `SleepRewards`). Easy
+  is Lights Out with the cat (the prototype's night 2), medium adds the walker (night 3), hard adds Mama coming back
+  (night 5); each at its difficulty's speed (`SleepLevels.Diffs`, unchanged). The night's card is a picture pop-up
+  (below: easy the basics, medium the walker, hard the come-back) with what three stars bring as two chips; the result
+  has BACK / AGAIN / HARDER (with stars, below hard). Rewards unchanged (sleep +75 / +86 / +98 and
+  coins 0 / 20 / 30 for three stars). The record (`sleepover.v1`): `r` the best stars by difficulty, `d` the last one
+  played, `b` Blitz's best points, `n` its furthest night, `p` the squad; the old `s`, `s0`, `s2` are dropped (the nights
+  are gone).
+- **Blitz** (`SleepLevels.BlitzNight(n)`, `SleepGame.NextNight`, `SleepFlowView` section 5): 3 hearts for the whole run,
+  no clock; night n is the prototype's night n at easy (1-3), medium (4-7) or hard (8-10); past 10, Pillow Riot at hard
+  x0.92 a night faster (Mama's steps, the handle, the gaps, the alarm's fuse; floors keep it playable). A full bar:
+  "NIGHT n DONE!", then the gate's pop-up (the game waits, HUD hidden; below), its chips the points so far and the speed
+  step when it changes ("MEDIUM now"), GO!. GO
+  puts the squad back in bed, keeps hearts and points, and the next night starts; Back there ends the run and pays its
+  points so far (Back during a night still drops the run, as in regular mode). The run's first card is night 1's pop-up
+  (BACK / PLAY). Points: 10 a point of fun, banked each night (a full night is 1000). Coins: a coin per 50 points (about
+  20 a night passed, as a medium night's three stars). The HUD shows NIGHT n, the moon bar (no stars) and the points.
+  The prototype's own Blitz (engine.js blitzAt) isn't played by the app any more; `sleep-test parity` checks the ten
+  nights only.
+- **The picture pop-ups** (2026-12-03, the user: "very minimum text and more images, i think 3 images will be enough
+  ... this popup can go on the whole screen"; `SleepFlowView` section 5, StripPieces): Blitz's start and gates,
+  regular mode's night and How to Play are the whole screen over the darkened room: small pills, the title, three
+  numbered pictures in a row (1 › 2 › 3, as big as the screen lets them, 5 : 4) with two or three words under each
+  ("Little paws?" / "Don't hide…" / "…keep fighting!"), the buttons, at most two chips. Pieces: the title, three pictures,
+  three frames of one size (the number, the words), two arrows, the buttons' row; drawn once per pop-up
+  (OPTIMIZATION.md: no per-frame drawing, few picture sizes; the backdrop is the flat veil). How to Play is night 1's
+  three (hold to fight, feet: let go, hidden in time).
+- **The twist pictures** (`Resources/Sleep/twist-01..10-a|b|c.jpg`, three a night, 704 x 563, ~75 KB each; ASTC 4x4 by
+  `ProjectSetup`, ~250 x 200 dp on the A15): real moments of each night, with a sign or two (a finger holding, letting
+  go, tapping; ✓ / ✗; Zz over the sleepy one; no sound; watch), made by `dotnet run -c Release --project
+  tools/unity/bedroom-test -- twists <dir> [nights]` (the night played by a scripted player until each moment shows,
+  then cropped; night 6's catch is staged: a long fight's feathers and a quick squad, so only the feathers give them
+  away) then `node tools/unity/bedroom-test/twists.mjs <dir>`. Memory: the next night's three are loaded in the
+  background while a night plays (`ScreenHost.PreloadPictures`), the last gate's three freed at the next
+  (`ScreenHost.ForgetPictures`, by the set's start), all of `Sleep/` when the screen closes: at most six in memory
+  (~2.4 MB).
+- **The squad's fright** (2026-12-03, the user: "in the image of \"feet? let go\" the character do not look scared",
+  then "remember in the game itself? when the door is about to open they hold the pillow close to their mouths";
+  `SleepPlay.Animate`): feet at the door while they still fight ("scared") is now the prototype's own pose
+  (squad.js idlePose, scared): paws up at the mouth hugging the pillow, eyes wide on the door, ears up, shivering, and
+  a little more so it reads in a picture (worried lids `sl`, teary; trembling marks each side, `SleepArt.Tremble`,
+  drawn once). The pillow is drawn by the rig itself, as the prototype's: `RigSlot.SetHug` → `NativeRig.Hug` /
+  `RigHost.Hug` gives rive-rig an `I.propFn` that puts `SleepArt.HugPillow` (the prototype's floppy pillow) at the
+  paws every frame, from the rig's own `W.pawL / pawR` (any creature: all 117 checked to have them), its top kept
+  under the eyes, in the prop part under the front paw (`propArm`, `propK` -1.5), and snaps the upper arms fully on
+  or off (a half-faded one smudged the pillow). Letting go ("dive") plays "surprised" with a fright on top (`Diving`:
+  wide eyes, worried lids, teary, mouth turned down); back up from sleep they stay drowsy. The fight's leftover hit
+  bursts fade at once when the fight stops (`StepPops(dt, hush)`). Twist pictures 01-b ("Feet? Let go!") and 03-c
+  ("Feet stop? Hide!") now show that moment (feet stopped, the squad still up hugging their pillows, the let-go
+  finger); all 30 made again (06-a "Feathers fly" and 10-a now wait for nobody at the door, Shots.cs `Calm`, so they
+  show the fight they name, not the fright). Cost to check on the A15: while they're scared each rig re-parses its pillow's markup
+  every frame (5 small paths; the rig re-parses its effects layer every frame anyway); the rig is told only on a
+  change of mode.
+- **Numbers** (`dotnet run -c Release --project tools/unity/sleep-test -- diff`, 200 games; `-- blitz`, 200 runs):
+  regular, a careful player (READER) gets 3 stars on easy 100 %, medium 27 % (2 stars 59 %), hard 14 % (2 stars 59 %);
+  a tired squad of five fails hard 43 %. Blitz: READER reaches night 10 in 72 % of runs (median night 10, 9312 points,
+  186 coins, 7.5 minutes), the quick one (EXPERT) median night 11, the player's own rested squad night 9, a tired squad
+  night 6, a player who holds till the handle turns night 5.
+- **Checked off Unity:** `sleep-test parity` (227 runs equal to engine.js), `sleep-test diff`, `sleep-test blitz`,
+  `bedroom-test shots` (`4b-how-to-play`, `5-difficulty`, `6-night-easy|hard|medium`, `10*-result*`,
+  `11-blitz-night1`, `12-gate-night2|4`, `13-blitz-result`, `13b-blitz-stopped`), `bedroom-test twists`; the runtime assembly compiled against UnityEngine
+  2021.3's reference assemblies, with and without `UNITY_EDITOR` (only the known PerfLog / Handheld differences).
+- [ ] **In the Editor and on the A15:** PICK A DIFFICULTY (each tile starts its night), a night on each, HARDER; a
+  Blitz run through a few gates (the pop-up's pictures show at once: they were loaded ahead), past night 10; coins after;
+  How to Play; the pop-ups on a narrower and a wider phone (the row shrinks to fit). The A15 numbers (`OPTIMIZATION.md`,
+  `tools/unity/perf/lab.sh`): the game with five rigs and Mama (unchanged), and a gate opening: three pictures, three
+  frames, the title and the buttons, drawn once per gate; no per-frame drawing added.
+
 ## The bathroom's game, Bubble Scrub: a web sketch only (2026-12-01, `prototypes/bubble-scrub`)
 
 Picked by the user from three ideas (mock-ups: `tools/unity/bedroom-test -- bathmock`). The point is each squishy's
@@ -172,10 +466,14 @@ stars: pick who needs a bath (their meters shown, the dirty ones picked); how di
 shampoo: a messy head, swab: ears) fills the meter to 90 %, the rinse with the shower (taken off its hook, on a hose)
 to full. The shampoo is squeezed from the upturned bottle (a pink stream, drops that land and drip down the fur)
 and rubbed into pink lather; the ear swab makes no suds (it goes into the ear from outside the
-head, twists, its cotton tip picks up the wax, flecks flick out). The dirt is soft smudges multiplied into the fur and masked by the squishy's own body;
+head, twists, its cotton tip picks up the wax, flecks flick out). The dirt is soft gradient smudges multiplied into the fur, kept on the face and off the eyes;
 the dirt, suds and shampoo ride on the face as it's drawn each frame (from its two eyes: where they are, their tilt,
 their spacing; the rig redraws its shapes and its W points stay at rest, and in a splash the face slides across the
-head as it turns), the earwax on each ear's own shape, so they follow every wiggle, turn, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
+head as it turns), the earwax on each ear's own shape, so they follow every wiggle, turn, shake and squash. For speed (the sketch on a phone: about 9 fps scrubbing at a mid phone's
+CPU, now about 17; sitting still 36 fps at full speed, now 60): those out of sight don't animate, those out of the tub
+animate every other frame, the face's things are drawn once in the face's units on two layers the GPU moves onto the
+face each frame, the paws are cut out of them only while raised over the face, and no blur. For the port: the same
+idea, the face's things as children of a transform that follows the face, not re-placed one by one. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
 moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
 cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
 arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The
@@ -242,7 +540,8 @@ don't like it (then `feed_settle`), those who do turn red and beam (`feed_hot`) 
 ## The start-up loading screen: in the app (2026-11-30, branch `startup-loading-screen`)
 
 Instead of the brown launch screen (`App/SplashView` -> `Ui/Screens/LoadingScreens.cs` LaunchLoading): the user's
-picture's background, the game intro's plush SQUISH SQUAD dropping in, and ten squishies (facing front) popping in with
+picture's background and ten squishies (facing front), centred (no SQUISH SQUAD over them since 2026-12-01, the user: the
+animation without the text; the intro keeps its own), popping in with
 a jump drawn frame by frame (28 of the rig's own frames, one every 48 ms: crouch, take-off, hands and face up, fall,
 squashed landing, rebound; `tools/unity/loading-test` sit.mjs POPJUMP=1 LIFT=4 + frames.py), each frame a texture shown
 as it is (`ScreenPiece.Picture`: nothing drawn), loaded in the background as the app starts and freed when it ends
@@ -257,19 +556,22 @@ Android 12+'s own launch screen is black (`Editor/LaunchTheme`, the user): the s
 to it.
 - Optimized (2026-11-30): 0 bytes of garbage a frame (`loading-test alloc`); the background (the biggest drawing: the
   glow, ~1900 dots, the rays) kept on the device after the first launch (`UiPiece.KeepOnDevice` -> `App/BakedCache`); the
-  letters drawn 300 ms ahead of their drop, the frames loaded in the background, nothing drawn when a frame changes.
+  frames loaded in the background, nothing drawn when a frame changes.
 - The jump starts as each squishy pops up (the rig's crouch left out); the eyes are open again once it stands.
 - [ ] **On the phone:** the start-up now lasts at least ~4.3 s (the squishies one at a time, the fade), even when the
   app is ready at once (the brown screen ended as soon as it was). The first frame draws the background (~2000 dots,
-  the rays, the glow) and the first letters; measure it on the A15 (`lab.sh`).
+  the rays, the glow); measure it on the A15 (`lab.sh`).
+- Without the letters (2026-12-01, the Galaxy A16, release, APK 54 and the same with this change, 10 and 13 launches): the
+  letters' slow frame in the first second (50-167 ms, in all 10) is gone; the squishies at 58-60 fps, p95 16.7-16.8 (56-60
+  before). One launch of the 13 ran at 30 fps (cause not found; none of the 12 of APK 54).
 
 ## The Shop's loading screen: in the app (2026-11-30, branch `shop-loading-screen`)
 
 Opening the Shop (any way: SHOP, the coin / gem pills, Characters' "Find it in chests") now shows the storefront
 (`Ui/Screens/LoadingScreens.cs` ShopLoading) while the Shop's pictures are drawn behind it, about 8 ms of drawing a
 frame (`ScreenViewHost.MakeCover`, `ScreenHost.ShowSome`). Progress = the Shop's pieces drawn / all of them; chest k
-of 18 pops in at k/18 (at least 60 ms after the one before); once all are in it holds 250 ms and fades away over
-600 ms, eased.
+of 18 pops in at k/18 (at least 110 ms after the one before, the first at 250 ms at the earliest: the regular pace
+since 2026-12-05, it was 60 ms); once all are in it holds 250 ms and fades away over 600 ms, eased.
 - **Leaving the Shop** (back orb, Android's back): the storefront fades in over the Shop (250 ms) with every chest on
   its shelf, the Shop closes under it, the chests shrink away one by one (the last in, the first out), the OPEN sign flips
   to CLOSED, and it fades onto the menu (`ShopLoading(leaving: true)`, `ScreenViewHost.MakeExitCover`, played on by
@@ -397,7 +699,7 @@ out: those under 34 ms on opening with no frame missed in all three.
 The round goes after the garbage collector's pauses, the cause of most of round 3's remaining 50–67 ms frames.
 
 **Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
-`unity-a15-performance-round-4` (not pushed): 86c23044 = round 3 merged with `develop` 1ad32fe4 (Shh! Sleepover, the
+`unity-a15-performance-round-4` (pushed and merged into `develop` 2026-12-05; the round's phone numbers and the MY HOUSE opacity fold came after it: 15ba5fca, on the branch only, not in `develop`): 86c23044 = round 3 merged with `develop` 1ad32fe4 (Shh! Sleepover, the
 house's needs, Bubble Scrub's sketch), then one commit with this round's work. The worktree's `webgame/test/out/unity-webgame`
 is a real folder now (its junction removed), so the rig patches don't touch the main tree's build.
 
@@ -449,7 +751,7 @@ frame over 33 ms in use, none over 100 ms on opening. **Close, not met; paused b
 
 **Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
 `unity-a15-performance-round-3`, on top of round 2 (548ca074, pushed, not merged). **Committed there as 88282d1c, and merged
-with `develop` (8bdbcca4) on `round-3-with-develop`, APK 54; neither is pushed.** Before removing the worktree, take out its junctions with `rmdir` (`node_modules`,
+with `develop` (8bdbcca4) on `round-3-with-develop`, APK 54; both are in round 4's branch, merged into `develop` 2026-12-05.** Before removing the worktree, take out its junctions with `rmdir` (`node_modules`,
 `webgame/test/out/unity-webgame`, `webgame/test/out/unity-house`): they point into the main tree.
 The rules and switches that go with it are in the worktree's `OPTIMIZATION.md`.
 
