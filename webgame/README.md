@@ -75,6 +75,10 @@ replaces the prototype's file of the same name. What that changes:
   - Out is out: a ball that reaches a player without landing on their side is the hitter's lost point ("Out!"); it
     can't be returned. A shot that would clip the net is sent higher and slower to the same spot (it used to fly long).
   - No dust puffs (your feet are below the screen, so they were drawn on the table).
+  - Point reactions (the user): on every point both turn to face you, the winner plays its happy animation and jumps
+    three times, the loser cries (the rig's `cry`, with tears); the paddle is held behind the body meanwhile, so it
+    doesn't cover the face. They stand still for 2 s (the match's last point: until the end), then turn back; the next
+    serve comes 2.4 s after the point (was 1.2).
   - A bigger ball (the user: "way too small"): drawn 1.4x (radius 6.6 stage px near you, was 4.7; 3.4 at their end,
     was 2.4), its trail a little wider. Only the drawing: the bounces and the net are as before.
   - Your paddle is held by the middle of its handle, turned out to the side, just behind the arm: the paw closes over
