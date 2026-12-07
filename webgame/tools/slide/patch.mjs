@@ -769,5 +769,17 @@ rep("RH = 40, SH = 56, WH = 30,", "RH = 40, SH = 56, WH = 40,");
 rep("gNear = S('g', {}, wF), gEndF = S('g', {}, wF), gFront = S('g', {}, wF),", "gFront = S('g', {}, wF), gNear = S('g', {}, wF), gEndF = S('g', {}, wF),");
 rep("const a = G3(0, -HW * 0.95, 9), b = G3(0, HW * 0.95, 9);", "const a = G3(0, -HW * 0.86, 9), b = G3(0, HW * 0.86, 9);");
 rep("ramp: () => { const w = 0.95 * HW,", "ramp: () => { const w = 0.88 * HW,");
+// ---- the camera holds still across the lanes (the user, Dec 7: "when we move lanes the camera moves, I don't want that"):
+//      it followed 60% of the lane you were in, so every lane change slid the whole view sideways; now it stays on the chute's
+//      middle line and only the rider moves. (It still goes down the chute with you, up over a log and out for the drop.)
+rep("st.lc = fly ? st.lc : 0.6 * st.l;", "st.lc = 0;");
+//      With the view still, the rider crosses 2.5 times as much of the screen between the edge lanes (74 px of chute, was 30
+//      on the screen), so the ride is framed a little to the right and lower (RIDE0 / RIDE1, by 38-48 px and 15 px): measured on
+//      a 844 x 390 phone, the rider in the near lane stood over the left arrow and in the far lane under the title; now 30+ px
+//      clear of the arrow, and right of the title. Mostly to the right because the chute runs out at the bottom-right corner:
+//      down costs 2.7 times as much of the view ahead. The flight off the lip keeps C0 / C1 (the landing is framed for them).
+rep("const C0 = [165, 135], C1 = [140, 132], Z0 = 0.9;", "const C0 = [165, 135], C1 = [140, 132], RIDE0 = [203, 150], RIDE1 = [188, 147], Z0 = 0.9;");
+rep("cx: C0[0], cy: C0[1],", "cx: RIDE0[0], cy: RIDE0[1],");
+rep("const ct = [lerp(C0[0], C1[0], fk), lerp(C0[1], C1[1], fk)];", "const A = fly ? C0 : RIDE0, B = fly ? C1 : RIDE1, ct = [lerp(A[0], B[0], fk), lerp(A[1], B[1], fk)];");
 fs.writeFileSync(to, t);
 console.log('the start in the sky, supports only at the tower, the chute in the air');

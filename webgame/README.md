@@ -112,7 +112,7 @@ there carries the user's words. Too large for `patches.mjs` (84 KB → 141 KB), 
 `node webgame/tools/slide/patch.mjs webgame/.cache/yard-mini-games-*/yard-mini-games/app/yg-slide.js webgame/app/yg-slide.js`
 (it stops at the first edit that no longer matches). Then `node tools/unity/rig/jsc.mjs` for Unity. What it changes:
 - **The ride:** 3 lanes on a wider chute (one swipe, arrow key or round arrow button at the screen's middle edges moves
-  you one lane, in one smooth glide); faster, with big boosts that wear off; the start high in the sky (only the tower
+  you one lane, in one smooth glide, the camera holding still: only the rider moves across); faster, with big boosts that wear off; the start high in the sky (only the tower
   and its stairs, the ground coming into view as you come down); the Squish Squad look (orange slide, yellow deck,
   backyard lawn, taller side walls). No rocks, gnomes or hay bales on the slide, no wind lines, at least a set gap
   between rows of things; no speed meter or progress map.

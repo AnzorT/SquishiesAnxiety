@@ -28,6 +28,8 @@ clouds, paws up by the face, as in the browser. The realm's work per frame on a 
 (before 2.3 / 3.6), landing at 105 avg 8.3 / p95 8.8 ms (before 6.5 / 8.2; a longer, busier landing). The ride's
 layers hold about twice the markup (195K + 75K chars, before 89K + 37K: the sky, the clouds, the wider chute), with
 3 + 13 tags changing a frame (before 2 + 31).
+Since: the chute wider with taller walls; the camera no longer slides sideways with the lane you're in (the ride framed
+a little right and lower so the rider clears the left arrow and the title in the edge lanes): `S_yg_slide_js.cs` again.
 
 **Left: the A15 numbers (CLAUDE.md).** No phone was reachable from the session. Build the release APK, then:
 `bash tools/unity/perf/tour.sh tours/y-slide.txt slide-after` (the ride, against the last APK's `slide-before`) and

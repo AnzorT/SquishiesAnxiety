@@ -255,8 +255,8 @@
       function windOff() { if (!AU) return; const a = AU; AU = null; try { a.g.gain.setTargetAtTime(0, a.c.currentTime, 0.1); setTimeout(() => { try { a.src.stop(); a.c.close(); } catch (e) {} }, 500); } catch (e) {} }
       // ---------- your creature ----------
       const me = ctx.creature(ctx.playerKey, { yaw: 58 }); me.depth(0);   // depth 0: stays under the fg layer (the chute's near wall, the pool's front + its water hide your bottom)
-      const C0 = [165, 135], C1 = [140, 132], Z0 = 0.9; let tNow = 0, friends = null, pool = null, dive = null; const WINGED = !!(me.I && me.I.D && me.I.D.wing), HUP = q => WINGED ? { armL: 78 + 38 * Math.sin(q * 26), armR: 78 + 38 * Math.sin(q * 26) } : { armL: 150 + 12 * Math.sin(q * 13), armR: 150 - 12 * Math.sin(q * 13 + 0.6) };
-      const st = { off: 0, phase: 'ready', s: ST0, l: 0, tgt: 0, h: HS(ST0), ha: 0, vh: 0, v: 0, top: 0, z: Z0, lc: 0, sc: ST0, cx: C0[0], cy: C0[1], stun: 0, boostT: 0, punch: 0, mud: 0, key: 0, t0: 0, yaw: 58, boosts: 0, bonks: 0, shake: 0, toldPool: 0, lipV: 0, k: 0, trail: 0, bot: 0, botT: 0, sparkT: 0 };
+      const C0 = [165, 135], C1 = [140, 132], RIDE0 = [203, 150], RIDE1 = [188, 147], Z0 = 0.9; let tNow = 0, friends = null, pool = null, dive = null; const WINGED = !!(me.I && me.I.D && me.I.D.wing), HUP = q => WINGED ? { armL: 78 + 38 * Math.sin(q * 26), armR: 78 + 38 * Math.sin(q * 26) } : { armL: 150 + 12 * Math.sin(q * 13), armR: 150 - 12 * Math.sin(q * 13 + 0.6) };
+      const st = { off: 0, phase: 'ready', s: ST0, l: 0, tgt: 0, h: HS(ST0), ha: 0, vh: 0, v: 0, top: 0, z: Z0, lc: 0, sc: ST0, cx: RIDE0[0], cy: RIDE0[1], stun: 0, boostT: 0, punch: 0, mud: 0, key: 0, t0: 0, yaw: 58, boosts: 0, bonks: 0, shake: 0, toldPool: 0, lipV: 0, k: 0, trail: 0, bot: 0, botT: 0, sparkT: 0 };
       const scr = (s, l, h) => { const p = Wp(s, l, h); return [st.tx + st.z * p[0], st.ty + st.z * p[1]]; };
       let pad = null;
       function padOn(on) { if (on && !pad) { pad = ctx.D('div', { cls: 'ygs-pad', style: 'position:absolute;inset:0;pointer-events:none;z-index:7' }, ctx.crl.parentNode);
@@ -765,9 +765,9 @@
       // ---------- camera: holds you up left (pulled further back the faster you go), shakes a little at speed, punches in on a boost ----------
       function camera(dt, t) { const fly = st.phase === 'fly', fk = cl((st.v - VB) / 70, 0, 1);
         st.z = lerp(st.z, Z0 * (1 - 0.1 * cl((st.v - 40) / 70, 0, 1)) * (1 + 0.07 * st.punch), 1 - Math.exp(-dt * 6));
-        st.lc = fly ? st.lc : 0.6 * st.l;
+        st.lc = 0;
         if (!fly) st.sc = st.s; else st.sc = lerp(st.sc, LEN + 30, 1 - Math.exp(-dt * 3));
-        const ct = [lerp(C0[0], C1[0], fk), lerp(C0[1], C1[1], fk)]; st.cx = lerp(st.cx, ct[0], 1 - Math.exp(-dt * 2.5)); st.cy = lerp(st.cy, ct[1], 1 - Math.exp(-dt * 2.5));
+        const A = fly ? C0 : RIDE0, B = fly ? C1 : RIDE1, ct = [lerp(A[0], B[0], fk), lerp(A[1], B[1], fk)]; st.cx = lerp(st.cx, ct[0], 1 - Math.exp(-dt * 2.5)); st.cy = lerp(st.cy, ct[1], 1 - Math.exp(-dt * 2.5));
         let sx = 0, sy = 0; if (st.shake > 0.2) { sx = (Math.random() - 0.5) * 2 * st.shake; sy = (Math.random() - 0.5) * 2 * st.shake; st.shake *= Math.exp(-dt * 7); }
         if ((st.phase === 'ride' || st.phase === 'ramp') && st.v > 62) { const a = (st.v - 62) / 45 * 1.4; sx += (Math.random() - 0.5) * a; sy += (Math.random() - 0.5) * a; }
         st.hc = lerp(st.hc || 0, st.phase === 'ride' ? 0.7 * st.ha : 0, 1 - Math.exp(-dt * 12)); const cam = Wp(st.sc, st.lc, HS(st.sc) - 0.15 * SH + st.hc); st.tx = st.cx + sx - st.z * cam[0]; st.ty = st.cy + sy - st.z * cam[1];
