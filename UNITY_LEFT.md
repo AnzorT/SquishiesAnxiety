@@ -11,7 +11,7 @@ and the Characters screen, on top of round 4, the user builds and measures on th
 
 - **The rig.** Unity's compiled rig came from the Nov 13 prototype zip with the yard zip's rig (rive-rig v1117b) over it;
   none of the design's work since Nov 17 was in it. `webgame/design-rig/` (README there) holds the 7 rig files the design
-  project has changed since (rive-rig v1207c, rive-generic v1207f, mittens-moves v1207c, pet-anims, pet-defs, pet2-defs,
+  project has changed since (rive-rig v1207c, rive-generic v1207g, mittens-moves v1207c, pet-anims, pet-defs, pet2-defs,
   whip-spin; every other rig file and all the creatures' art compared byte for byte: the same); `webgame/build.mjs` lays it
   over both zips (`lib/prototype.mjs` `DESIGN_RIG`). One `webgame/patches.mjs` patch moved: the ellipse patch's
   `toD(ellAx(` count 7 -> 8 (the paw fade draws a paw's shine the same way); the other 24 rig patches still match. Then
@@ -39,15 +39,17 @@ and the Characters screen, on top of round 4, the user builds and measures on th
     the paw tucked behind the body edge fades through it for longer; Chilla / Clover / Mimi ~1 fewer); **garbage a frame
     median 247 -> 248 KB** (`allocall look`; Pitaya 1,184 -> 1,267, Corny 833 -> 875, Maki 2,172 -> 2,122, the rest
     within a few KB). So nothing for the A15 to watch beyond the to-do below.
-- **Avo's far paw stays at her side when she turns (2026-12-07, the design's v1207f):** the user, on the fruits' look moves:
-  'only avocado had the issue' - 'far paw slides onto her skin' (a paws-at-the-sides change for every generic rig was
-  tried and reverted the same day: 'the before was better'). Avo's paws ride on the front of her body (zv 22, the others'
-  5), so on a turn the far one swung in over her skin; rive-generic mitArm now keeps that paw's unturned place for turns up
-  to ~35 deg, the full turn by ~60. Only Avo (`I.av`). Parity scenario `looklr` (idle_look) added.
-  - parity: all 118 x look, looklr, moves: 12,979 / 12,980 the same markup (Pixie: one outline point on a straight edge,
-    0.000 % of the pixels); Avo x all 16 scenarios: 755 / 755.
-  - Avo's costs, before -> after (PC, look 3): Look left and right 4.93 -> 4.93 layers a frame, 375.0 -> 375.0 KB garbage;
-    Look around 4.94 -> 4.94, 376.6 -> 376.6 KB; dance 3.34 -> 3.34, 415.5 -> 415.5 KB (it only moves a paw).
+- **Avo's arms turn with her like Mittens' (2026-12-07, the design's v1207g):** the user, on the fruits' look moves: 'only
+  avocado had the issue' ('far paw slides onto her skin'); v1207f held that paw still - 'now her arms are not moving at all,
+  compare her to Mittens'. (A paws-at-the-sides change for every generic rig was tried and reverted: 'the before was
+  better'.) Avo's paws ride on the front of her body (zv 22, the others' 5). rive-generic mitArm, Avo only (`I.av`): the near
+  paw's depth goes 30 back as she turns (from ~5 deg, full by ~9: drawn behind her, out at her edge like Mittens' tucked
+  paw), the far paw comes round in front 40 % as far in; the full 3D turn back by ~60 deg (spins). Parity scenario `looklr`
+  (idle_look) added.
+  - parity: all 118 x look, looklr, moves on v1207f: 12,979 / 12,980 (Pixie: one outline point, 0.000 %); v1207g: Avo x
+    all 17 scenarios 787 / 787, 10 other generic creatures x look, looklr, moves 1,100 / 1,100.
+  - Avo's costs, before (v1207c) -> after (PC, look 3): Look left and right 4.93 -> 4.94 layers a frame, Look around 4.94 ->
+    4.98, dance 3.34 -> 3.34; garbage 375.0 / 376.6 / 415.5 KB a frame, unchanged.
 - **Checked off the phone (2026-12-07):** `node tools/unity/rig-test/run.mjs` on every roster creature (118) x moves,
   touch, idle: 12,742 / 12,744 snapshots the same markup as the JS; the other two are outline points on a straight edge
   (seaturtle, toco: 0.015 / 0.017 % of the pixels), none over the 0.5 % line. Mittens, Duchess, Biscuit, Frybo, Dunkie,
