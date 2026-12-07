@@ -279,6 +279,10 @@ namespace SquishSquad.App
         public static bool RoomDump;
         /// <summary>yardall=1: every yard game open on the yard games' page (none locked), to measure them all.</summary>
         public static bool YardAll;
+        /// <summary>slidekmh=N (measuring only): Slide & Splash's ride held at N km/h (the game's `_setV` hook,
+        /// Games/Yard/YardJs.HoldSpeed), so a tour lands at a set speed: 72 (the splash in the pool), 85 (drops on the screen),
+        /// 105 (the free fall, the wave, the pool friends thrown at the screen). tours/yard-slide-end.txt.</summary>
+        public static float SlideKmh;
         /// <summary>houseall=1 (measuring only): MY HOUSE treats the player as at least level 30, so every room the save
         /// has built opens (the tours' Dance Room, Movie Room, Backyard and its yard games), whatever the account's level
         /// is that day (2026-11-29: it read 6, the Backyard needs 8).</summary>
@@ -473,6 +477,7 @@ namespace SquishSquad.App
                         case "slowms": SlowMs = x; break;
                         case "yardall": YardAll = x != 0; break;
                         case "houseall": HouseAll = x != 0; break;
+                        case "slidekmh": SlideKmh = x; break;
                         case "tiles": Tiles = x != 0; break;
                         case "baked": Baked = x != 0; break;
                         case "roomdump": RoomDump = x != 0; break;

@@ -501,6 +501,7 @@ namespace SquishSquad.Games.Yard.View
                 if (_game == null) { if (_bg != null) _bg.Visible = false; HideUnused(); DrawPage(now); return; }
             }
             else GameInput();
+            if (SquishSquad.App.PerfLab.SlideKmh > 0 && _game == "slide") YardJs.HoldSpeed(SquishSquad.App.PerfLab.SlideKmh);
             // the one clock (the game's loop and its creatures), then what it says
             long pc = SquishSquad.App.PerfLog.Mark();
             if (!NativeRig.Tick()) { EndGame(); OpenPage(); return; }

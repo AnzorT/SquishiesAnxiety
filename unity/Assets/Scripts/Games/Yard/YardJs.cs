@@ -104,6 +104,15 @@ namespace SquishSquad.Games.Yard
         public static void Click(string what, int i = 0) { var el = Call("el", what, i); if (!el.IsNullish) Call("click", el); }
         /// <summary>One of a game's own buttons (Hopscotch's), pressed.</summary>
         public static void Press(int i) { var el = Call("el", "btn", i); if (!el.IsNullish) Call("press", el); }
+        /// <summary>(measuring only, PerfLab slidekmh) the game's speed held at `v` while it rides (its `_setV` test hook;
+        /// Slide & Splash's): a tour reaches the landing at a set speed.</summary>
+        public static void HoldSpeed(double v) => RigThread.Run(() =>
+        {
+            var cur = Rt.Get(Rt.G("YardGames"), "_cur"); if (cur.IsNullish) return;
+            var inst = Rt.Get(cur, "inst"); if (inst.IsNullish || Rt.Get(inst, "_setV").IsNullish) return;
+            string ph = Rt.ToStr(Rt.Get(Rt.Invoke(inst, "_state"), "phase"));
+            if (ph == "ride" || ph == "ramp") Rt.Invoke(inst, "_setV", v);
+        });
         /// <summary>The synth sounds asked for since the last call (YardGames.SFX's names).</summary>
         public static string[] Sfx()
         {

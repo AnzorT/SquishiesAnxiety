@@ -1,0 +1,56 @@
+# Slide & Splash ridden to the end: the ride, then the landing (2026-12-07). Run it with the speed held, e.g.
+#   bash tools/unity/perf/tour.sh tours/yard-slide-end.txt s105 slidekmh=105    (the free fall, the wave, the pool friends thrown)
+#   bash tools/unity/perf/tour.sh tours/yard-slide-end.txt s85 slidekmh=85      (big drops on the screen, no wave)
+#   bash tools/unity/perf/tour.sh tours/yard-slide-end.txt s72 slidekmh=72      (the splash stays in the pool)
+# Held, the ride reaches the lip in ~22 s at 105, ~27 s at 85, ~32 s at 72; the landing then takes ~11 s to the results card.
+# Without slidekmh (an APK from before the switch) it lands at whatever speed the swipes left it.
+# The way in is tours/yard-slide.txt's (the A15's taps).
+start yardall=1 houseall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+drag 1200 600 282 600
+wait 1
+drag 1200 600 282 600
+wait 1
+drag 1200 600 282 600
+wait 1
+drag 1200 600 282 600
+wait 2
+step yard-slide open=4
+tap 110 861
+wait 5
+step slide-ride open=3
+tap 1780 860
+wait 3
+swipe 1170 750 1170 450 250
+wait 2
+swipe 1170 450 1170 750 250
+wait 2
+swipe 1170 750 1170 450 250
+wait 2
+swipe 1170 450 1170 750 250
+wait 4
+shot slide-ride
+# (the rest of the ride, then the landing: its 2 s windows from ~24 s after PLAY at 105, ~36 s at 72)
+step slide-end open=2
+wait 10
+shot slide-landing-a
+wait 5
+shot slide-landing-b
+wait 5
+shot slide-landing-c
+wait 5
+shot slide-landing-d
+wait 5
+shot slide-landing-e
+wait 5
+shot slide-result

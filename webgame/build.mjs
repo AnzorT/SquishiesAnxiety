@@ -165,7 +165,8 @@ export async function build(out = OUT) {
   // 4. the app layer and the vendored libraries
   for (const [dir, dest] of [[APP_DIR, 'app'], [VENDOR, 'vendor']]) {
     for (const rel of glob(dir, '**')) {
-      if (rel.endsWith('.dc.html') && dir === APP_DIR) continue; // pages are copied above
+      // pages, and app files that replace a design file (webgame/app/yg-slide.js), are shipped in its place above
+      if (dir === APP_DIR && (rel.endsWith('.dc.html') || files.has(rel))) continue;
       const to = path.join(out, dest, rel);
       fs.mkdirSync(path.dirname(to), { recursive: true });
       fs.copyFileSync(path.join(dir, rel), to);
