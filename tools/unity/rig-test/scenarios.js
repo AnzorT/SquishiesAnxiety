@@ -25,6 +25,8 @@
     moves: { frames: 421, every: 10, step: function (c, f) { var P = [[0, 'idle'], [90, 'dance'], [190, 'hop'], [250, 'squish'], [310, 'idle_waveL'], [370, 'happy']]; for (var i = 0; i < P.length; i++) if (P[i][0] === f) c.ctl.play(P[i][1]); } },
     // Look around (Characters screen > Moves; the design's v1207c: every creature's own, the body and paws following the head), the whole move
     look: { frames: 420, every: 12, setup: function (c) { c.ctl.play('look'); } },
+    // Look left and right (the idle fidget / the Characters screen's Idle tab)
+    looklr: { frames: 380, every: 12, setup: function (c) { c.ctl.play('idle_look'); } },
     // the menu: idle, its glances, blinks and fidgets
     idle: { frames: 760, every: 19, setup: function (c) { c.ctl.play('idle'); } },
     // a tap on the head (a poke), then a hold (a squeeze) and its let-go
