@@ -607,7 +607,7 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   draws Unity's): mostly 2–5 %; what's left is the intro poster's creature (look 3's ink line, the fabric grain on
   the still), the games' random parts (opponents, obstacles), and the ★'s fallback font on the result card.
 - **Ping-Pong fixed (2026-12-07):** every shot reachable, easier to hit, a beatable opponent, outs scored right, no dust
-  on the table, the paddle held in the paw, the paddle handed across to the side you move to (the body turning, never jumping) for both players
+  on the table, the paddle held in the paw, the paddle handed across to the side you move to (the body turning, never jumping) for both players, a bigger ball
   (`webgame/patches.mjs` on `yg-pong.js`, `S_yg_pong_js.cs` regenerated;
   what changed: `webgame/README.md` "Ping-Pong"). Desktop (`yard-test rafprof pong`): a step 2.0-2.5 ms before, 2.1
   after (1.8-2.4 with the paddle following your moves), 614-615 KB a step. Not measured on the A15 yet.

@@ -900,7 +900,7 @@ return default;
 }
 ballSh_84 = Call(S_17, V.Undef, ((V)("ellipse")), NewObj(2).Put("fill", ((V)("#10203a"))).Put("opacity", ((V)(0.3))).V, ballNear_82);
 ball_85 = Call(S_17, V.Undef, ((V)("circle")), NewObj(4).Put("r", ((V)(5D))).Put("fill", ((V)("#ffffff"))).Put("stroke", ((V)("#e6dccb"))).Put("stroke-width", ((V)(0.8))).V);
-trail_86 = Call(S_17, V.Undef, ((V)("path")), NewObj(5).Put("fill", ((V)("none"))).Put("stroke", ((V)("#ffffff"))).Put("stroke-width", ((V)(3D))).Put("stroke-linecap", ((V)("round"))).Put("opacity", ((V)(0.35))).V);
+trail_86 = Call(S_17, V.Undef, ((V)("path")), NewObj(5).Put("fill", ((V)("none"))).Put("stroke", ((V)("#ffffff"))).Put("stroke-width", ((V)(4D))).Put("stroke-linecap", ((V)("round"))).Put("opacity", ((V)(0.35))).V);
 PADDLE_87 = Fn((V _arrowThis646, int _argc638, V col_644, V edge_645, V _a642, V _a643, V[] _rest639) => {
 return ((V)(JsStrBuf.Begin().S("<rect x=\"-0.75\" y=\"0.2\" width=\"1.5\" height=\"4.6\" rx=\"0.6\" fill=\"#c98a52\" stroke=\"#6b4426\" stroke-width=\"0.35\"/><rect x=\"-0.75\" y=\"1.7\" width=\"1.5\" height=\"0.9\" fill=\"#8a5a2c\" opacity=\"0.6\"/>").S("<ellipse cx=\"0\" cy=\"-3.2\" rx=\"3.7\" ry=\"4\" fill=\"").V(col_644).S("\" stroke=\"").V(edge_645).S("\" stroke-width=\"0.5\"/><ellipse cx=\"-1.1\" cy=\"-4.5\" rx=\"1.3\" ry=\"0.8\" fill=\"#ffffff\" opacity=\"0.3\"/>").End()));
 }, 2, "", true);
@@ -1377,7 +1377,7 @@ double gy_933 = 0;
 Tup g0_934 = default;
 V hk_935 = default;
 s_929 = CallT(P_45, V.Undef, GetC(b_122, "x", ref _ic[268]), GetC(b_122, "y", ref _ic[269]), GetC(b_122, "z", ref _ic[270]));
-r_930 = Max(2.4, (BR_53 * ToNum(s_929.Get(2))));
+r_930 = Max(3.4, ((BR_53 * ToNum(s_929.Get(2))) * 1.4));
 InvokeC(ball_85, "setAttribute", ref _ic[271], ((V)("cx")), Call(r2_21, V.Undef, s_929.Get(0)));
 InvokeC(ball_85, "setAttribute", ref _ic[272], ((V)("cy")), Call(r2_21, V.Undef, s_929.Get(1)));
 InvokeC(ball_85, "setAttribute", ref _ic[273], ((V)("r")), Call(r2_21, V.Undef, ((V)(r_930))));

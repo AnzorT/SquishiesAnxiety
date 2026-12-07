@@ -561,6 +561,18 @@ export const PATCHES = [
     find: '[me, opp].forEach(c => { if (c.I) { c.I.propFn = null; c.I.propArm = null; } });',
     replace: '[me, opp].forEach(c => { if (c.I) { c.I.propFn = null; c.I.propArm = null; c.I.propK = null; } });',
   },
+  {
+    file: 'yg-pong.js',
+    why: 'a bigger ball (the user, 2026-12-07: "the ball is way too small, enlarge it a little"): drawn 1.4x its size (radius 6.6 stage px near you, was 4.7; 3.4 at their end, was 2.4); its trail a bit wider. Only the drawing: it bounces and clears the net as before',
+    find: 'r = Math.max(2.4, BR * s[2]);',
+    replace: 'r = Math.max(3.4, BR * s[2] * 1.4);',
+  },
+  {
+    file: 'yg-pong.js',
+    why: '(the trail to match)',
+    find: "trail = S('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 3,",
+    replace: "trail = S('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 4,",
+  },
   // ---- REDESIGN_V8 (2026-11-14): the wood look; the lettering's purple outline and lavender white turn brown and cream ----
   {
     file: 'main-menu.js',

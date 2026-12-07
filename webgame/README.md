@@ -75,6 +75,8 @@ replaces the prototype's file of the same name. What that changes:
   - Out is out: a ball that reaches a player without landing on their side is the hitter's lost point ("Out!"); it
     can't be returned. A shot that would clip the net is sent higher and slower to the same spot (it used to fly long).
   - No dust puffs (your feet are below the screen, so they were drawn on the table).
+  - A bigger ball (the user: "way too small"): drawn 1.4x (radius 6.6 stage px near you, was 4.7; 3.4 at their end,
+    was 2.4), its trail a little wider. Only the drawing: the bounces and the net are as before.
   - Your paddle is held by the middle of its handle, turned out to the side, just behind the arm: the paw closes over
     the handle and the paddle sticks out past the body. You stand so the paddle's face is on the ball's line.
   - The paddle goes to the side you move to, for both players (the user: "the moment the character walks left, even
