@@ -254,10 +254,69 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   turn them off); a sign-out while offline leaves the token on the old account until the next start; a console message
   sent while the app is in the background shows without the big picture (add an image in the console for that).
 
-## Speed on the phone, round 4: stopped here (2026-12-04)
+## Speed on the phone, round 4: measured (2026-12-05)
 
-The same goal as round 3 (below). **Stopped by the user before anything was measured on the phone: no before / after
-numbers yet.** The round goes after the garbage collector's pauses, the cause of most of round 3's remaining 50–67 ms frames.
+The same goal as round 3 (below). Stopped by the user on 2026-12-04 before any phone numbers; **measured on 2026-12-05** (the
+user: "re run the optimization task on the phone"), and one new fix: MY HOUSE's 1.5 s opening.
+
+**Committed 2026-12-07 on top of 1474a886, on this branch only (`develop` has round 4 up to 1474a886):** `Vector/SvgScene.cs` (`Folded`, `ConvexTurn`, `StrokeOf`: the
+opacity fold, OPTIMIZATION.md "A shape's opacity is no layer…"), `App/PerfLog.cs` (`opfold=0`), `tools/unity/house-test`
+`foldcheck`, `tools/unity/rig-test` `foldrig` (+ the reference rasteriser in RigTest.csproj), `tools/unity/perf/compare.mjs`
+(steps named `<tour>:<step>`, the "shown" columns), `alltours.sh` (the battery line).
+
+**What was measured** (release APKs on the A16, `alltours.sh`, one run a screen, thermal status 0 throughout, the phone on USB):
+APK 60 = 86c23044 (round 3 + develop, this round's base), round 4 = 1474a886 (the 2026-12-05 01:52 build; APK 70 is the same
+code), APK 71 = round 4 + the opacity fold. "Shown" = SurfaceFlinger's present times (what the screen really showed). Steps left
+out: those under 34 ms on opening with no frame missed in all three.
+
+| step | opening worst ms, shown (60 / r4 / 71) | in use: worst ms · frames missed, shown (60 / r4 / 71) |
+|---|---|---|
+| intro | 33 / 33 / 17 | 50·1 / 50·1 / 67·1 |
+| characters | 117 / 84 / 167 | 17·0 / 17·0 / 17·0 |
+| park | 17 / 17 / 17 | 33·3 / 17·0 / 34·2 |
+| **MY HOUSE (opening)** | **1684 / 1617 / 100** | 17·0 / 17·0 / 17·0 |
+| house beach (from the map) | 67 / 33 / 33 | 50·7 / 67·13 / 33·4 |
+| house catalog | 183 / 67 / 50 | 117·8 / 67·6 / 33·4 |
+| feeding game | 67 / 50 / 50 | 33·2 / 17·0 / 17·0 |
+| Squish Time | 133 / 150 / 134 | 17·0 / 34·2 / 17·0 |
+| Squishdoku (level) | 117 / 83 / 83 | 50·2 / 34·2 / 50·2 |
+| Sort (level) | 100 / 117 / 100 | 50·4 / 50·2 / 50·2 |
+| Stack (level) | 50 / 67 / 83 | 33·1 / 33·1 / 17·0 |
+| Hop (level) | 67 / 50 / 83 | 50·14 / 33·5 / 167·4 (a GC) |
+| Hoop Shot | 67 / 50 / 50 | 33·3 / 67·2 / 17·0 |
+| Penalty Kick | 67 / 67 / 50 | 67·12 / 34·9 / 33·2 |
+| Hopscotch | 50 / 67 / 83 | 67·1 / 84·3 / 67·1 |
+| Bounce Up | 50 / 50 / 67 | 34·2 / 33·1 / 17·0 |
+| Slide & Splash (sheet / play) | 83 / 100 / 133 · 50 / 50 / 100 | 50·29 / 50·24 / 33·18 |
+| Cornhole | 67 / 67 / 67 | 33·3 / 33·1 / 17·0 |
+| Ping-Pong | 67 / 50 / 33 | 33·4 / 67·7 / 34·4 |
+| **every step** | | **missed 98 / 79 / 46** |
+
+- **MY HOUSE's 1.5 s opening (found and fixed this round).** Not an install-only thing: a room's big layers are kept on the device
+  (`BakedCache`) by their markup, and a room's markup differs by day and by night, so the first opening by day (and by night) drew
+  them again. The living room's plaid couch (LIV-006) was 2,192 layers in one 618 x 558 picture: 1,629 ms of GPU (`vlog`), GL
+  memory 270 → 680 MB, the phone down to ~200 MB free. With the fold: 35 layers, no frame of 100 ms or more (worst 67–83, A/B on
+  APK 71 with `opfold=0`, uncached, 2 runs each: 1567 / 1583 ms without), GL ~290 MB, ~700 MB left free. Pixel-identical by the
+  reference rasteriser: house-test `foldcheck all` (2 min) finds 6 of the 94 house pictures changed, all of them 0 px off, worst
+  difference 0: the couch LIV-006 (src / srcF / whole: 2,192 / 228 / 2,420 layers → 35 / 5 / 40) and LIV-046 (1,358 / 109 / 1,467
+  → 57 / 0 / 57). The creatures have no such shape (rig-test `foldrig`: 118 creatures dancing, 98,023 layers either way).
+- **The yaw patch is proven** (was the open item): 118 creatures x moves / idle / touch / feed, unpatched vs patched `--test` Gen,
+  12 chunks of 40 scenarios a process: 472 of 472 identical (11 min; one process for all had crawled for 11 hours).
+- Garbage a frame now (`garbage.mjs` on round 4): Hop ~1.16 MB, Ping-Pong ~1.1, Penalty Kick ~0.9, the Dance Room ~1.5, Slide
+  ~0.46, the menu ~0.18; Hop's 167 ms frame in APK 71's run was a collection. APK 60 writes no `gc:` lines, so the round's
+  garbage before / after needs `scenepool=0 picpool=0` on one APK (not run yet).
+- p95 16.8 against the 16.7 bar on most steps is Unity's clock, as round 4 found: the shown frames are 16.7–17.1.
+
+**Next** (after the steps below, from 2026-12-04):
+- Hop / Ping-Pong / Penalty Kick garbage (1–1.2 MB a frame, two collections every 2 s): `jsalloc` on Hop's stage, the yard games'.
+- Slide & Splash (18–29 frames missed a run): the moving pictures redrawn (OPTIMIZATION.md, "A picture redrawn because the camera
+  moved past it").
+- Openings still over 100 ms in one run or more: Squish Time (~117–134, no timed part: GPU), Sort's level (100–117: "open: level
+  made" ~98 ms in one frame: sort first draw 38, start 25, bg 15, audio clip 13), Characters (84–167, noisy).
+
+### Round 4 as it stood on 2026-12-04
+
+The round goes after the garbage collector's pauses, the cause of most of round 3's remaining 50–67 ms frames.
 
 **Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
 `unity-a15-performance-round-4` (not pushed): 86c23044 = round 3 merged with `develop` 1ad32fe4 (Shh! Sleepover, the
@@ -287,7 +346,7 @@ is a real folder now (its junction removed), so the rig patches don't touch the 
   dropped frames** (the menu: 461 frames shown, 0 missed, worst 17.0). `tools/unity/perf/alltours.sh <prefix>` runs every
   screen's tour.
 
-**Where it stopped:** APK 60 (this round's base, 86c23044, none of the changes) is on the phone. Its baseline tours
+**Where it stopped (2026-12-04):** APK 60 (this round's base, 86c23044, none of the changes) was on the phone (2026-12-05: APK 71, the build copy in session 937895471169's scratchpad `ub4`). Its baseline tours
 (`alltours.sh a60`) were stopped on the 2nd tour. APKs 61–65 were built (65 = everything except the yaw patch, which was
 added to `Gen` after it) in my scratchpad, which may be gone: build the branch again.
 
@@ -297,13 +356,13 @@ added to `Gen` after it) in my scratchpad, which may be gone: build the branch a
    then `start-server`). A batch build kills any adb server started from another SDK ("Multiple ADB server instances
    found … terminated", at its start) and the A15 then stays "offline" until it's replugged. Both are adb 36.0.0, so the
    usual `adb` keeps working with Unity's server.
-2. Build the branch, then the baseline tours on APK 60 and the same on the new APK (`SERIAL=RF8Y80NPS1B bash
+2. (done 2026-12-05, the table above) Build the branch, then the baseline tours on APK 60 and the same on the new APK (`SERIAL=RF8Y80NPS1B bash
    tools/unity/perf/alltours.sh <prefix>`): the table with fps, p95, worst, frames shown, opening.
 3. A/B on one APK: `scenepool=0 picpool=0`, `gcdiv=1` / `2`, `gcoff` on Slide, Hop, a house room, the menu; `garbage.mjs`
    per screen.
 4. New tours: Shh! Sleepover (`sleepopen=1`; its button is where the yard's is, in the Bedroom: ~2085 87) and the feeding
    game (`h-feed.txt` exists, not run yet).
-5. Finish the roster check (above). Then the long tail: the creatures over 0.5 MB a frame.
+5. (the roster check: done 2026-12-05, identical) The long tail: the creatures over 0.5 MB a frame.
 
 ## Speed on the phone, round 3: paused here (2026-12-01)
 

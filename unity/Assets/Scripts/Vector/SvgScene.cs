@@ -168,6 +168,14 @@ namespace SquishSquad.Vector
             // each draw; the nodes inside a layer of its own blend normally there
             bool additive = n.Prop("mix-blend-mode") == "plus-lighter";
             int first = into.Count;
+            // a lone shape at opacity < 1 whose fill and stroke are the same opaque colour: drawn as one fill of both (see
+            // Folded), no layer of its own
+            if (layer && FoldOpacity && bothPainted && opacity < 1 && clip == null && mask == null && filter == null
+                && n.Prop("isolation") != "isolate" && st.Visibility != "hidden" && st.Visibility != "collapse" && Folded(n, m, st, opacity, into))
+            {
+                if (additive) for (int i = first; i < into.Count; i++) if (into[i] is FillNode fn) fn.Additive = true;
+                return;
+            }
             var list = into;
             LayerNode L = null;
             if (layer)
@@ -309,24 +317,100 @@ namespace SquishSquad.Vector
             if (fillNode != null && !strokeFirst) into.Add(fillNode);
             if (stroke.Kind != PaintKind.None && st.StrokeWidth > 0)
             {
-                var join = st.LineJoin == "round" ? Outline.Join.Round : st.LineJoin == "bevel" ? Outline.Join.Bevel : Outline.Join.Miter;
-                var cap = st.LineCap == "round" ? Outline.Cap.Round : st.LineCap == "square" ? Outline.Cap.Square : Outline.Cap.Butt;
-                var dashed = outline;
-                var dash = n.Prop("stroke-dasharray");
-                if (!string.IsNullOrEmpty(dash) && dash.Trim() != "none")
-                {
-                    var list = new List<double>();
-                    int i = 0;
-                    while (SvgNum.TryRead(dash, ref i, out var v)) list.Add(v * m.Scale);
-                    if (list.Count % 2 == 1) list.AddRange(list.ToArray());
-                    double off = SvgNum.Parse(n.Prop("stroke-dashoffset") ?? "0", 0) * m.Scale;
-                    dashed = Outline.Dash(outline, list, off);
-                }
-                var sh = Outline.Stroke(dashed, st.StrokeWidth * m.Scale, join, cap, st.MiterLimit, Tolerance);
+                var sh = StrokeOf(n, m, st, outline);
                 if (!sh.IsEmpty) into.Add(Vec2Pool.NewFill(sh, stroke, opacity * st.StrokeOpacity, box, m));
             }
             if (fillNode != null && strokeFirst) into.Add(fillNode);
         }
+
+        // a shape's stroke: its pieces (a Union shape), dashed if it says so
+        Shape StrokeOf(SvgNode n, Affine m, Style st, Polyline outline)
+        {
+            var join = st.LineJoin == "round" ? Outline.Join.Round : st.LineJoin == "bevel" ? Outline.Join.Bevel : Outline.Join.Miter;
+            var cap = st.LineCap == "round" ? Outline.Cap.Round : st.LineCap == "square" ? Outline.Cap.Square : Outline.Cap.Butt;
+            var dashed = outline;
+            var dash = n.Prop("stroke-dasharray");
+            if (!string.IsNullOrEmpty(dash) && dash.Trim() != "none")
+            {
+                var list = new List<double>();
+                int i = 0;
+                while (SvgNum.TryRead(dash, ref i, out var v)) list.Add(v * m.Scale);
+                if (list.Count % 2 == 1) list.AddRange(list.ToArray());
+                double off = SvgNum.Parse(n.Prop("stroke-dashoffset") ?? "0", 0) * m.Scale;
+                dashed = Outline.Dash(outline, list, off);
+            }
+            return Outline.Stroke(dashed, st.StrokeWidth * m.Scale, join, cap, st.MiterLimit, Tolerance);
+        }
+
+        /// <summary>(2026-12-05) A shape at opacity &lt; 1 with its fill and stroke the same opaque colour as one fill
+        /// instead of a layer (PerfLab opfold=0: a layer again). In a layer the stroke covers the fill in that same colour,
+        /// so the layer holds the union of the two in it, composited at the opacity: each px of the union painted once at
+        /// that opacity, which a Union shape (every fan triangle sets the stencil: VectorStencil pass 2) made of the stroke's
+        /// pieces and the fill's contours gives in one cover, sample for sample. A Union fan covers a contour exactly only
+        /// when it's convex, and the fill's rule gives the union of its contours only when they all turn the same way
+        /// (non-zero) or there's one: otherwise false and nothing added (a layer as before). The plaid couch in MY HOUSE's
+        /// living room (LIV-006) was 2,180 layers, each a target of its own: 1.6 s of the A15's GPU and ~380 MB the
+        /// first time it was drawn.</summary>
+        public static bool FoldOpacity = true;
+
+        bool Folded(SvgNode n, Affine m, Style st, float opacity, List<RenderNode> into)
+        {
+            var fill = Resolve(st.Fill, st.Color);
+            var stroke = Resolve(st.Stroke, st.Color);
+            if (fill.Kind != PaintKind.Solid || stroke.Kind != PaintKind.Solid) return false;
+            RGBA a = fill.Color, b = stroke.Color;
+            if (a.R != b.R || a.G != b.G || a.B != b.B || a.A < 1 || b.A < 1 || st.FillOpacity < 1 || st.StrokeOpacity < 1) return false;
+            var outline = Geometry.Flatten(n, m, Tolerance, out var box);
+            if (outline.IsEmpty) return true;   // (nothing drawn either way)
+            int turn = 0, contours = 0;
+            foreach (var c in outline.Contours)
+            {
+                if (c.Count < 3) continue;   // (no fill there: Outline.Fill leaves it out too)
+                int s = ConvexTurn(c);
+                if (s == 2) return false;
+                if (s == 0) continue;
+                if (turn != 0 && s != turn) return false;
+                turn = s; contours++;
+            }
+            if (contours > 1 && st.FillRule == "evenodd") return false;
+            var sh = StrokeOf(n, m, st, outline);
+            foreach (var c in outline.Contours) if (c.Count >= 3 && ConvexTurn(c) != 0) sh.Polygons.Add(c);
+            if (!sh.IsEmpty) into.Add(Vec2Pool.NewFill(sh, fill, opacity, box, m));
+            return true;
+        }
+
+        /// <summary>A closed contour's way round: +1 / -1 when it's convex (points on a line allowed), 0 when it has no area,
+        /// 2 when it isn't convex (a dent, a spike back along itself, or crossing itself: turning more than once round).</summary>
+        static int ConvexTurn(List<Vec2> c)
+        {
+            int n = c.Count, s = 0;
+            // (a closed contour may end on its start: start at a point that differs from the one before it)
+            while (s < n && Same(c[s], c[(s + n - 1) % n])) s++;
+            if (s == n) return 0;
+            Vec2 p = c[(s + n - 1) % n], q = c[s];
+            int sign = 0; double turned = 0;
+            for (int k = 1; k <= n; k++)
+            {
+                var r = c[(s + k) % n];
+                if (Same(r, q)) continue;
+                double ex = q.X - p.X, ey = q.Y - p.Y, fx = r.X - q.X, fy = r.Y - q.Y;
+                double cross = ex * fy - ey * fx, dot = ex * fx + ey * fy;
+                double eps = 1e-9 * Math.Sqrt((ex * ex + ey * ey) * (fx * fx + fy * fy));
+                if (Math.Abs(cross) > eps)
+                {
+                    int t = cross > 0 ? 1 : -1;
+                    if (sign != 0 && t != sign) return 2;
+                    sign = t;
+                }
+                else if (dot < 0) return 2;   // (back along itself)
+                turned += Math.Atan2(cross, dot);
+                p = q; q = r;
+            }
+            if (sign == 0) return 0;
+            return Math.Abs(Math.Abs(turned) - 2 * Math.PI) < 1e-6 ? sign : 2;
+        }
+
+        static bool Same(Vec2 a, Vec2 b) => a.X == b.X && a.Y == b.Y;
 
         // a picture in its viewport (x, y, width, height), placed by preserveAspectRatio: a rect filled with it, the
         // part of the picture's rect inside the viewport

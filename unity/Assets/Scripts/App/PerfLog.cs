@@ -537,6 +537,7 @@ namespace SquishSquad.App
                         case "sleepopen": SleepOpen = x != 0; break;
                         case "picpool": PicPool = x != 0; break;
                         case "scenepool": SquishSquad.Vector.Vec2Pool.Objects = x != 0; break;
+                        case "opfold": SquishSquad.Vector.SvgScene.FoldOpacity = x != 0; break;
                         case "tiles": Tiles = x != 0; break;
                         case "baked": Baked = x != 0; break;
                         case "roomdump": RoomDump = x != 0; break;

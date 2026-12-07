@@ -55,6 +55,7 @@ static partial class Program
             case "layers": return LayerCheck.Run(args[1], args[2]);
             case "roomtime": return RoomTimeRun(args[1], args.Skip(2).ToArray());
             case "layerscan": return LayerScan.Run(args[1], double.Parse(args[2]), double.Parse(args[3]));
+            case "foldcheck": return FoldCheck.Run(args);
             case "compose": return ComposeOnly(args[1], args[2]);
             case "kitchenbg": return KitchenBg(args[1], args[2]);
             case "rt": return DebugRt(args[1], args[2]);
