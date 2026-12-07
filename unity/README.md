@@ -85,11 +85,14 @@ gem pills are cut as their pictures only, the crest without its level number, an
 
 Opens the menu straight into the Game Park (as the app does when you come back from a game) with the app's games list,
 and cuts out the carousel's pieces into `Assets/Resources/Park/` (each card, its window's inner shadow and shape,
-PLAY, the dim, the header, the rays, the halo, the arrows, the dots, Squish Time's creature) with `park.json`; copies
+the dim, the header, the rays, the halo, the arrows, the dots, Squish Time's creature; since 2026-12-04 a card has no
+text, level or PLAY: the whole card is the button) with `park.json`; copies
 the game clips to `Assets/StreamingAssets/Park/`; writes the app's screenshots to `webgame/test/out/unity-park/`
 (`../Reference/park-a15.png` for CI). Run `export-menu.mjs` first (or pass `--no-build` to reuse its web build).
 `dotnet run -c Release --project tools/unity/park-test` then draws the Unity code's carousel over the app's park and
-reports the pixels that differ from the app (`-- 2048 1536` draws it on another screen shape).
+reports the pixels that differ from the app (`-- 2048 1536` draws it on another screen shape). The exporter empties
+`Assets/Resources/Park/` first, `.meta` files too: restore the tracked ones afterwards (`git checkout` them) so the
+pictures keep their GUIDs and import settings.
 
 ## The creatures' animations: `tools/unity/rig/`, `tools/unity/rig-test/`
 

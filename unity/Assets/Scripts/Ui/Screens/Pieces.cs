@@ -24,6 +24,8 @@ namespace SquishSquad.Ui.Screens
         public float Margin = 6;    // dp drawn round the box (shadows, outlines that reach out)
         public Affine Transform = Affine.Identity;   // piece dp -> screen dp
         public float Opacity = 1;
+        /// <summary>Cut to a rounded box (screen dp: x, y, w, h, its corners' radius); null: not.</summary>
+        public float[] Clip;
         /// <summary>Not an SVG: a slot the host fills (the live creature), at Transform, W x H.</summary>
         public bool Slot;
         /// <summary>With Slot: whose rig (null: Mittens, the slot's first use). A new key mounts that creature.</summary>
@@ -61,6 +63,10 @@ namespace SquishSquad.Ui.Screens
         public float Tint = 1;
         public void Play(string move) { Move = move; MoveSeq++; }
         public void SetExt(Dictionary<string, double> e) { Ext = e; ExtSeq++; }
+        /// <summary>Something hugged in its paws (RigHost.Hug: markup in its own box, centred, along x; null: none).</summary>
+        public string Hug;
+        public int HugSeq;
+        public void SetHug(string body) { if (body == Hug) return; Hug = body; HugSeq++; }
     }
 
     public static class Pieces

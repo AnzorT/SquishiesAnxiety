@@ -15,7 +15,7 @@ namespace SquishSquad.Games.Shared
     public sealed class ScreenBones
     {
         /// <summary>One piece: its SVG (W x H dp), where it goes (dp), its opacity.</summary>
-        public struct Piece { public string Id, Svg; public float W, H, Opacity; public Affine Transform; }
+        public struct Piece { public string Id, Svg; public float W, H, Opacity; public Affine Transform; public float[] Clip; }
 
         public const double FADE_MS = 160;
         const float HEADER = 64;
@@ -47,10 +47,30 @@ namespace SquishSquad.Games.Shared
             // but the hubs' title is in the middle): the back orb's 40 dp circle at (14, 6), the title's 220 x 30 bar
             // centred across the top, its middle 27 dp down
             var head = new List<Bones.Box> { new Bones.Box(14, 6, 40, 40, 20), new Bones.Box(_w / 2 - 110, 27 - 15, 220, 30, 15) };
+            if (Bones.Live)
+            {
+                Live(list, "bones-head", head, _w, HEADER, 0, op, ref _headSvg);
+                float lh = _h - HEADER;
+                Live(list, "bones-view", _view ??= Bones.Layout(_kind, _w, lh), _w, lh, HEADER, op, ref _viewSvg);
+                return list;
+            }
             list.Add(new Piece { Id = "bones-head", Svg = Bones.Markup(head, _w, HEADER, _w), W = _w, H = HEADER, Opacity = op, Transform = Affine.Identity });
             float vh = _h - HEADER;
             list.Add(new Piece { Id = "bones-view", Svg = Bones.Markup(_kind, _w, vh, _w), W = _w, H = vh, Opacity = op, Transform = Affine.Translate(0, HEADER) });
             return list;
+        }
+        string _headSvg, _viewSvg; List<Bones.Box> _view;
+        readonly List<Bones.Shine> _shines = new List<Bones.Shine>();
+        void Live(List<Piece> list, string id, List<Bones.Box> boxes, float w, float h, float top, float op, ref string svg)
+        {
+            list.Add(new Piece { Id = id, Svg = svg ??= Bones.Boxes(boxes, w, h), W = w, H = h, Opacity = op, Transform = Affine.Translate(0, top) });
+            _shines.Clear();
+            Bones.Shines(boxes, h, _w, _shines);
+            for (int i = 0; i < _shines.Count; i++)
+            {
+                var s = _shines[i];
+                list.Add(new Piece { Id = id + " shine " + i, Svg = s.Svg, W = s.W, H = s.H, Opacity = op, Transform = Affine.Translate(s.X, top + s.Y), Clip = new[] { s.Box.X, top + s.Box.Y, s.Box.W, s.Box.H, s.Box.R } });
+            }
         }
     }
 }

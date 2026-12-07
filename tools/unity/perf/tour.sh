@@ -12,7 +12,7 @@
 #       back | wait S | shot <name>
 #       taps S X,Y X,Y ...         taps S s apart
 #     taps are the phone's screen px (the A15: 2340 x 1080 sideways)
-#   env: SERIAL (adb device)
+#   env: SERIAL (adb device), PRESENT (1: also SurfaceFlinger's present times, out/tour-<name>.present; 0: not)
 #   out: out/tour-<name>.log (the app's log), out/tour-<name>.txt (the table), out/tour-<name>-<shot>.png
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")" || exit 1
@@ -27,7 +27,15 @@ if [ "$($D shell dumpsys window </dev/null | grep -c 'isKeyguardShowing=true')" 
 $D logcat -c </dev/null
 $D logcat -v epoch -s Unity:V TOUR:V > "$LOG" </dev/null &
 LP=$!
-trap 'kill $LP 2>/dev/null; $D shell rm -f $F </dev/null' EXIT
+# (PRESENT=1, the default) when the frames were really shown: SurfaceFlinger's present times sampled on the phone
+# (sfpresent.sh) into out/tour-<name>.present; tour.mjs judges each step by them too (PRESENT=0: not sampled)
+SP=""
+if [ "${PRESENT:-1}" = 1 ]; then
+  $D push sfpresent.sh /data/local/tmp/sfpresent.sh >/dev/null 2>&1 </dev/null
+  $D shell sh /data/local/tmp/sfpresent.sh > "out/tour-$name.present" </dev/null &
+  SP=$!
+fi
+trap 'kill $LP 2>/dev/null; $D shell "touch /data/local/tmp/sfp.stop; rm -f $F" </dev/null; [ -n "$SP" ] && { sleep 2; kill $SP 2>/dev/null; }' EXIT
 mark=""
 act() { # the step's marker goes into the log with its first action (one adb call: the time between them is small)
   if [ -n "$mark" ]; then $D shell "log -t TOUR '$mark'; $1" </dev/null; mark=""; else $D shell "$1" </dev/null; fi
@@ -61,4 +69,5 @@ if ! kill -0 $LP 2>/dev/null; then echo "  (the log stream stopped early: the ph
 kill $LP 2>/dev/null
 P=$($D shell pidof com.plushcrush.unity </dev/null)
 echo "== $name: pid ${P:-DEAD} | $($D shell dumpsys meminfo $P </dev/null 2>/dev/null | grep -E 'TOTAL PSS|GL mtrack' | awk '{print $1" "$2" "$3}' | tr '\n' ' ')" | tee "out/tour-$name.txt"
+$D shell touch /data/local/tmp/sfp.stop </dev/null; [ -n "$SP" ] && { sleep 2; kill $SP 2>/dev/null; SP=""; }
 node tour.mjs "$LOG" | tee -a "out/tour-$name.txt"

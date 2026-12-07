@@ -69,7 +69,8 @@ namespace SquishSquad.Games.Yard.View
         }
 
         // ---- what's shown ----
-        public PageDraw Draw(double now)
+        /// <summary>`all`: every card, in view or not (what's to be made ahead).</summary>
+        public PageDraw Draw(double now, bool all = false)
         {
             Tick(now);
             var d = new List<PageDraw>();
@@ -87,7 +88,7 @@ namespace SquishSquad.Games.Yard.View
             foreach (var g in L.games)
             {
                 double cx = g.box[0] - sc, cy = top + g.box[1];
-                if (cx > G.PgW + 40 || cx + g.box[2] < -40) continue;
+                if (!all && (cx > G.PgW + 40 || cx + g.box[2] < -40)) continue;
                 bool op = Open(g.id); string k = g.id + (op ? ":o" : ":l");
                 int c0 = d.Count;
                 d.Add(G.Pic("card:" + k, op ? g.card.open : g.card.@lock, cx, cy));
@@ -143,6 +144,7 @@ namespace SquishSquad.Games.Yard.View
             }, 6, Math.Max(0, Math.Min(1, op)));
         }
 
+        readonly Dictionary<string, (string svg, string markup)> _crMarkup = new Dictionary<string, (string svg, string markup)>();
         PageDraw? CreatureDraw(YardPageLayout.Game g, int i, double cx, double cy, bool grey)
         {
             var svg = Creature?.Invoke(g.id, i, grey);
@@ -153,10 +155,12 @@ namespace SquishSquad.Games.Yard.View
             double w = sl.w, mg = w * 0.25, size = w + 2 * mg;
             double k = Math.Sqrt(m[0] * m[0] + m[1] * m[1]) * G.Pu;      // screen px per slot unit
             int tex = (int)Math.Ceiling(size * k);
-            string markup = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + F(size) + "\" height=\"" + F(size) + "\" viewBox=\"" + F(-w / 2 - mg) + " " + F(-w * 0.93 - mg) + " " + F(size) + " " + F(size) + "\">" + svg + "</svg>";
+            // (2026-11-30: made once; it was ~60 KB of text a creature a frame, and its key as long)
+            string ck = PageDraw.Keyed + "cr:" + g.id + i + (grey ? "g" : "");
+            if (!_crMarkup.TryGetValue(ck, out var kept) || !ReferenceEquals(kept.svg, svg)) _crMarkup[ck] = kept = (svg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + F(size) + "\" height=\"" + F(size) + "\" viewBox=\"" + F(-w / 2 - mg) + " " + F(-w * 0.93 - mg) + " " + F(size) + " " + F(size) + "\">" + svg + "</svg>");
             var slot = new Affine(m[0], m[1], m[2], m[3], m[4], m[5]);
             var M = Affine.Translate(cx * G.Pu, cy * G.Pu) * Affine.ScaleBy(G.Pu, G.Pu) * slot * Affine.Translate(-w / 2 - mg, -w * 0.93 - mg) * Affine.ScaleBy(size / tex, size / tex);
-            return new PageDraw { Key = "cr:" + g.id + i + (grey ? "g" : ""), Svg = markup, SvgScale = tex / size, M = M, W = tex, H = tex, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1 };
+            return new PageDraw { Key = ck, Svg = kept.markup, SvgScale = tex / size, M = M, W = tex, H = tex, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1 };
         }
 
         // ---- taps and the drag (games.js yardPage: it follows the finger once more than 8 px from where it went down,
@@ -176,6 +180,7 @@ namespace SquishSquad.Games.Yard.View
 
         bool _down, _dragged; double _x0, _s0, _lx, _lt, _vel, _glide, _glideT = -1;
         public bool Dragged => _dragged;
+        public bool Gliding => _glideT >= 0;
         public void Down(double px, double now) { _glideT = -1; _down = true; _dragged = false; _x0 = _lx = px; _s0 = Scroll; _lt = now; _vel = 0; }
         public void Move(double px, double now)
         {

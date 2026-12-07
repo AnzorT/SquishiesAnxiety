@@ -30,6 +30,7 @@ namespace SquishSquad.House.View
             public string TagText, SayText; public float TagW, SayW;
             public int FloorSel = -1;
             public int FidgetsSent = -1;
+            public Dictionary<string, double> ExtNow; public bool Free, InFidget;
             public readonly Dictionary<string, double> ExtSent = new Dictionary<string, double>(); public bool ExtAny;
         }
 
@@ -63,7 +64,7 @@ namespace SquishSquad.House.View
         public HouseSquadView(Transform parent, HouseCreatures sim, float screenK)
         {
             _parent = parent; _sim = sim; _k = screenK;
-            sim.Fidg = c => _all.TryGetValue(c, out var o) && o.Live != null && o.Live.InFidget();
+            sim.Fidg = c => _all.TryGetValue(c, out var o) && o.InFidget;   // (as last asked: RigCalls)
             sim.PlayIdle = c => { if (_all.TryGetValue(c, out var o)) o.Rig?.Play("idle"); };
             sim.Play = (c, n) => { if (_all.TryGetValue(c, out var o)) o.Rig?.Play(n); };
         }
@@ -74,18 +75,72 @@ namespace SquishSquad.House.View
         /// <summary>The room changed: the creatures in it (Vis) get their views, the others' go.</summary>
         public void Rebuild()
         {
+            DropNext();
             foreach (var o in _all.Values) Kill(o);
             _all.Clear();
-            foreach (var c in _sim.Vis) _all[c] = Make(c);
+            foreach (var c in _sim.Vis) _all[c] = Make(c, Rigs.For(c.Key));
         }
 
-        One Make(HouseCreature c)
+        // ---- (2026-11-30) the squad made while the frames go on: a rig's mount is 20-60 ms of the A15, a room's 100-240 ms in
+        // one frame. Each is mounted as a long call on the rig's thread (NativeRig.CreateLater), one after another, its view
+        // and first picture made as it comes.
+        Dictionary<HouseCreature, One> _next;   // (a room being entered: its squad, hidden, till Put)
+        int _nextN, _seq;
+        readonly HashSet<HouseCreature> _asked = new HashSet<HouseCreature>();
+        /// <summary>Makes the views of the creatures in the room now (Vis), beside the ones on screen: Ready, then Put.</summary>
+        public void Begin()
+        {
+            DropNext();
+            var next = _next = new Dictionary<HouseCreature, One>(); _nextN = _sim.Vis.Count;
+            int seq = _seq;
+            foreach (var c0 in _sim.Vis)
+            {
+                var c = c0;
+                NativeRig.CreateLater(c.Key, rig =>
+                {
+                    if (seq != _seq || _gone) { rig?.Dispose(); return; }
+                    var o = Make(c, rig ?? (IRigFrames)RecordedRig.Load(c.Key));
+                    o.Rig?.RenderAt(0);
+                    o.Root.SetActive(false);
+                    (rig as IRigHold)?.Hold(true);
+                    next[c] = o;
+                });
+            }
+        }
+        public bool Ready => _next != null && _next.Count >= _nextN;
+        /// <summary>The views made since Begin take the place of those on screen.</summary>
+        public void Put()
+        {
+            if (!Ready) { Rebuild(); return; }
+            foreach (var o in _all.Values) Kill(o);
+            _all.Clear();
+            foreach (var kv in _next) { if (_frozen && kv.Value.Rig != null) kv.Value.Rig.enabled = false; kv.Value.Root.SetActive(true); _all[kv.Key] = kv.Value; }
+            _next = null;
+        }
+        void DropNext() { _seq++; _asked.Clear(); if (_next != null) foreach (var o in _next.Values) Kill(o); _next = null; }
+        // one who came into the room (or the trip in's: mounted one at a time): there when his rig is
+        void Ask(HouseCreature c)
+        {
+            if (!_asked.Add(c)) return;
+            int seq = _seq;
+            NativeRig.CreateLater(c.Key, rig =>
+            {
+                if (seq != _seq || _gone) { rig?.Dispose(); return; }
+                _asked.Remove(c);
+                var o = Make(c, rig ?? (IRigFrames)RecordedRig.Load(c.Key));
+                o.Rig?.RenderAt(0);
+                if (o.Rig != null) o.RigMr.enabled = false;   // (placed at the next Update)
+                _all[c] = o;
+            });
+        }
+        bool _gone;
+
+        One Make(HouseCreature c, IRigFrames rig)
         {
             var o = new One { C = c, Root = new GameObject("creature " + c.Key) };
             o.Root.transform.SetParent(_parent, false);
             // texture resolution: his biggest size on screen (front of the floor, camK 1)
             o.K0 = (float)(_k * _sim.S.Geo.SAt(_sim.S.Geo.FY1) * HouseCreatures.CRDEF);
-            var rig = Rigs.For(c.Key);
             if (rig != null)
             {
                 o.Rig = CreatureView.Create(o.Root.transform, rig, new Rect(-60 * o.K0, -108 * o.K0, 120 * o.K0, 120 * o.K0), 0);
@@ -148,7 +203,7 @@ namespace SquishSquad.House.View
             for (int i = 0; i < _sim.Vis.Count; i++)
             {
                 var c = _sim.Vis[i];
-                if (!_all.TryGetValue(c, out var o)) _all[c] = o = Make(c);
+                if (!_all.TryGetValue(c, out var o)) { Ask(c); continue; }
                 var (tx, ty, rot, s, z) = _sim.Transform(c);
                 // the box's origin point (60, 108) in the frame at the camera's k
                 double bx = tx + 60, by = ty + 108;
@@ -186,12 +241,8 @@ namespace SquishSquad.House.View
                     float sc = (float)(_k * scale / o.K0);
                     t.localScale = new Vector3(sc, sc, 1);
                     o.RigMr.sortingOrder = order + 2;
-                    // (2026-11-29) each of these waits for the rig's thread: the ext channels and the fidgets go only when
-                    // they changed (the rig keeps both: native-host.js ext, live-host.js fidgets), the events every frame
-                    if (o.Live != null && ExtChanged(o, c.Ext)) o.Live.Ext(c.Ext);
-                    if (o.Live != null) foreach (var n in o.Live.Events()) _sim.OnRig(c, n, now);
-                    int fid = !c.Moving && c.Mode == "free" ? 1 : 0;
-                    if (o.Live != null && fid != o.FidgetsSent) { o.FidgetsSent = fid; o.Live.Fidgets(fid == 1); }
+                    // (2026-11-30: the rigs' calls all together once the step running now is done: RigCalls)
+                    o.ExtNow = c.Ext; o.Free = !c.Moving && c.Mode == "free";
                 }
                 else if (o.Still != null)
                 {
@@ -230,6 +281,32 @@ namespace SquishSquad.House.View
                 else if (o.Say != null) o.Say.Opacity = 0;
             }
             DrawFx(camK, now);
+            _now = now;
+            NativeRig.AfterStep(_rigCalls ??= RigCalls);
+        }
+
+        // what's told to the rigs and asked of them this frame, once the step is done (NativeRig.AfterStep): asked in Update, each
+        // waited for it, up to 40 ms of the A15's frame in a busy room. (2026-11-29) The ext channels and the fidgets go only when
+        // they changed (the rig keeps both: native-host.js ext, live-host.js fidgets), the events every frame
+        Action _rigCalls; double _now;
+        /// <summary>The simulation must stand now (the room's values are being read on another thread): its rigs' events wait.</summary>
+        public Func<bool> Stands;
+        void RigCalls()
+        {
+            if (_gone || _frozen) return;
+            bool stands = Stands != null && Stands();
+            foreach (var kv in _all)
+            {
+                var o = kv.Value; var c = kv.Key;
+                if (o.Live == null || o.ExtNow == null) continue;
+                if (ExtChanged(o, o.ExtNow)) o.Live.Ext(o.ExtNow);
+                int fid = o.Free ? 1 : 0;
+                if (fid != o.FidgetsSent) { o.FidgetsSent = fid; o.Live.Fidgets(fid == 1); }
+                if (o.Free) o.InFidget = o.Live.InFidget(); else o.InFidget = false;
+                if (stands) continue;
+                var ev = o.Live.Events();
+                for (int i = 0; i < ev.Length; i++) _sim.OnRig(c, ev[i], _now);
+            }
         }
 
         static double Ease(double t) => SayEase(Math.Max(0, Math.Min(1, t)));
@@ -339,6 +416,7 @@ namespace SquishSquad.House.View
 
         public void Destroy()
         {
+            _gone = true; DropNext();
             foreach (var o in _all.Values) Kill(o);
             _all.Clear();
             foreach (var f in _fx) if (f != null) Object.Destroy(f.gameObject);

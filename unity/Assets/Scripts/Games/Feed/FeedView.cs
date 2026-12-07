@@ -123,7 +123,7 @@ namespace SquishSquad.Games.Feed
                 double k = FoodMax / Math.Max(w, h); _fw[i] = w * k; _fh[i] = h * k;
                 _food[i] = new ScreenPiece { Id = "feed food " + FoodLists.Foods[i], Svg = svg != null ? Wrap(svg, (float)_fw[i], (float)_fh[i]) : null, W = (float)_fw[i], H = (float)_fh[i], Margin = 4 };
             }
-            _back = new ScreenPiece { Id = "feed back", Svg = readText?.Invoke("House/hud/back"), W = 44, H = 44, Transform = Affine.Translate(14, 12) };
+            _back = new ScreenPiece { Id = "feed back", Svg = readText?.Invoke("House/hud/back"), W = 44, H = 44, Margin = 24, Transform = Affine.Translate(14, 12) };
             _prev = Button("feed prev", Arrow(false), 34, 34);
             _next = Button("feed next", Arrow(true), 34, 34);
             _title = new ScreenPiece { Id = "feed meter", Margin = 8, W = MeterW, H = MeterH };

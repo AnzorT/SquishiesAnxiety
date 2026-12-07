@@ -140,6 +140,32 @@
         ...ER([[0, 0], [600, -14, 'io']]), ...AR([[0, 0], [600, -12, 'io']]) } },
       resSad: { loop: 2600, blend: 220, noBlink: true, k: { sq: [[0, 0.1]], pitch: [[0, -0.45]], ly: [[0, 0.45]], frown: [[0, 0.8]], teary: [[0, 0.5]], smile: [[0, 0]], ...ER([[0, -14]]), ...AR([[0, -12]]) } },
     });
+    // the fail card's sobbing, again and again until the card goes (Ui/Cards/SadBodyItem.cs): the design's `sob` (each
+    // creature's own flavour of it, sob@key) without its last stretch, where it eases back to the plain face and then
+    // goes to idle; played once round, the card showed the character smiling between sobs (2026-12-05, the user: "the
+    // happy face should not be there at all"). Each go starts where the last one ended, so it plays straight on.
+    const RR = window.RiveRig, ST = RR.STATES;
+    const held = S => {
+      if (!S || !S.k || !S.dur || S.loop || S.seq) return null;
+      // the closing rest: every channel's last keyframe is its resting value at the end, the one before it where the
+      // rest starts (the same time for all of them)
+      let cut = 0;
+      for (const p in S.k) { const L = S.k[p]; if (L.length > 1) cut = Math.max(cut, L[L.length - 2][0]); }
+      if (!(cut > 0 && cut < S.dur)) return null;
+      const k = {};
+      for (const p in S.k) {
+        const L = S.k[p], end = RR.kv(L, cut), out = L.filter(q => q[0] <= cut).map(q => q.slice());
+        if (out.length && out[0][0] === 0) out[0][1] = end;
+        k[p] = out;
+      }
+      return Object.assign({}, S, { k, dur: cut, next: 'resSob',
+        ev: (S.ev || []).filter(e => e[0] < cut), emit: (S.emit || []).filter(m => m[0] < cut).map(m => [m[0], Math.min(m[1], cut)].concat(m.slice(2))) });
+    };
+    const derive = name => { const m = /^sob(@.+)?$/.exec(name); if (!m) return; const h = held(ST[name]); if (h) ST['resSob' + (m[1] || '')] = h; };
+    Object.keys(ST).forEach(derive);
+    // (a creature's flavour added later gets its own too)
+    const add = RR.add;
+    RR.add = o => { const r = add(o); if (o) Object.keys(o).forEach(derive); return r; };
   }
 
   // --- the characters ---------------------------------------------------------------------------------------------

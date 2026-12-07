@@ -1,9 +1,13 @@
 // Shh! Sleepover's rules off Unity (unity/Assets/Scripts/Games/Sleep/SleepEngine.cs):
-//   dotnet run -c Release --project tools/unity/sleep-test -- parity [seeds]   every level and Blitz, several seeds and
+//   dotnet run -c Release --project tools/unity/sleep-test -- parity [seeds]   every night, several seeds and
 //        players, played here and on the prototype's engine.js (js-run.mjs, node) with the same fingers, line for line:
 //        every event (and its fields), a snapshot every 250 steps, the end. Exit 1 on any difference.
 //   dotnet run -c Release --project tools/unity/sleep-test -- bots [games]     the prototype's simulated players
 //        (tools/bots.mjs) on the C# rules: how hard each level is; and a tired squad's
+//   dotnet run -c Release --project tools/unity/sleep-test -- diff [games]     the same players on regular mode's three
+//        nights (easy, medium, hard: SleepLevels.Regular), and what each pays (sleep, coins)
+//   dotnet run -c Release --project tools/unity/sleep-test -- blitz [runs]     Blitz's run through the nights (the gates):
+//        how far each player gets, its score and coins, how long a run lasts
 //   dotnet run -c Release --project tools/unity/sleep-test -- squad            dive times by squishy and energy, rewards
 using System;
 using System.Collections.Generic;
@@ -24,8 +28,10 @@ static class Program
         var mode = args.Length > 0 ? args[0] : "parity";
         if (mode == "parity") return Parity(args.Length > 1 ? int.Parse(args[1]) : 4);
         if (mode == "bots") return Bots(args.Length > 1 ? int.Parse(args[1]) : 200);
+        if (mode == "diff") return Diff(args.Length > 1 ? int.Parse(args[1]) : 200);
+        if (mode == "blitz") return BlitzRuns(args.Length > 1 ? int.Parse(args[1]) : 200);
         if (mode == "squad") return Squad();
-        Console.Error.WriteLine("modes: parity [seeds] | bots [games] | squad");
+        Console.Error.WriteLine("modes: parity [seeds] | bots [games] | diff [games] | blitz [runs] | squad");
         return 2;
     }
 
@@ -126,14 +132,15 @@ static class Program
     {
         var runs = new List<Run>();
         string[] pols = { "cycle", "cautious", "random", "masher", "smart" };
-        for (int lv = -1; lv < SleepLevels.All.Length; lv++)
+        // (the nights only: the app's Blitz is the nights back to back, not engine.js's blitzAt)
+        for (int lv = 0; lv < SleepLevels.All.Length; lv++)
             for (int s = 0; s < seeds; s++)
                 foreach (var p in pols) runs.Add(new Run { level = lv, seed = 1000 * (lv + 2) + 17 * s + 1, policy = p });
         // the player's own squads: other squishies (their dive from the key), tired ones (slower)
         string[][] squads = { new[] { "pip", "mittens", "sealy" }, new[] { "nimbo", "ribbit", "bao", "frybo", "poppy" }, new[] { "mallow" } };
         double[][] energies = { new double[] { 20, 100, 55 }, new double[] { 0, 35, 70, 100, 12.5 }, new double[] { 45 } };
         for (int j = 0; j < squads.Length; j++)
-            foreach (var lv in new[] { 0, 4, 9, -1 })
+            foreach (var lv in new[] { 0, 4, 9 })
                 foreach (var p in new[] { "cautious", "random", "smart" }) runs.Add(new Run { level = lv, seed = 777 + 31 * j + lv, policy = p, squad = squads[j], energy = energies[j] });
 
         var dir = Path.Combine(Path.GetTempPath(), "sleep-test"); Directory.CreateDirectory(dir);
@@ -163,7 +170,7 @@ static class Program
             while (i + 1 < n && i + 1 < cs.Count && !cs[i + 1].StartsWith("R|")) i++;
         }
         var ends = cs.Where(l => l.StartsWith("F|")).GroupBy(l => l.Split('|')[1]).Select(gp => gp.Key + " " + gp.Count());
-        Console.WriteLine($"{runs.Count} runs ({SleepLevels.All.Length} levels + Blitz x {seeds} seeds x {pols.Length} players, + {squads.Length * 12} with the player's own squads), {events} events, {snaps} snapshots: " +
+        Console.WriteLine($"{runs.Count} runs ({SleepLevels.All.Length} nights x {seeds} seeds x {pols.Length} players, + {squads.Length * 9} with the player's own squads), {events} events, {snaps} snapshots: " +
             (bad == 0 ? "C# and engine.js the same, line for line" : bad + "+ runs differ") + $" (C# played them in {csMs:0} ms; ends: {string.Join(", ", ends)}; lines in {dir})");
         return bad == 0 ? 0 : 1;
     }
@@ -185,9 +192,11 @@ static class Program
         bool hold = false, want = false; double at = double.PositiveInfinity, lampTap = double.PositiveInfinity, alarmTap = double.PositiveInfinity, slow = 0;
         void Set(bool w, double delay) { if (w != want) { want = w; at = g.T + delay; } }
         Set(true, 300);
-        for (int i = 0; i < 60 * 400 && g.Over == null; i++)
+        int steps = level.Blitz ? 60 * 1800 : 60 * 400;
+        for (int i = 0; i < steps && g.Over == null; i++)
         {
             g.Events.Clear();
+            if (g.AtGate) { g.NextNight(); want = false; hold = false; at = double.PositiveInfinity; lampTap = alarmTap = double.PositiveInfinity; }
             if (g.T >= at && hold != want) { hold = want; at = double.PositiveInfinity; }
             if (g.T >= lampTap) { g.TapLamp(); lampTap = double.PositiveInfinity; }
             if (g.T >= alarmTap) { g.TapAlarm(); alarmTap = double.PositiveInfinity; }
@@ -222,19 +231,37 @@ static class Program
     }
 
     static string Pct(double x) => ((int)Math.Round(100 * x)).ToString().PadLeft(3) + "%";
-    static void Table(string title, string policy, Pol b, int N, IList<string> squad = null, IReadOnlyDictionary<string, double> energy = null)
+    static void Table(string title, string policy, Pol b, int N, IList<string> squad = null, IReadOnlyDictionary<string, double> energy = null, SleepDiff d = SleepDiff.Medium, bool blitz = true)
     {
         Console.WriteLine(title);
+        double sleep = 0, coins0 = 0;
         for (int i = 0; i < SleepLevels.All.Length; i++)
         {
-            var L = SleepLevels.All[i]; var s = new int[4]; double fun = 0, c = 0, dead = 0;
-            for (int k = 0; k < N; k++) { var g = BotPlay(L, policy, b, 1000 * (i + 1) + k, squad, energy); int st = g.Over == "hearts" ? 0 : g.Stars(); s[st]++; fun += g.Fun; c += g.St.Caught; dead += g.Over == "hearts" ? 1 : 0; }
+            var L = SleepLevels.At(i, d); var s = new int[4]; double fun = 0, c = 0, dead = 0;
+            for (int k = 0; k < N; k++) { var g = BotPlay(L, policy, b, 1000 * (i + 1) + k, squad, energy); int st = g.Over == "hearts" ? 0 : g.Stars(); s[st]++; fun += g.Fun; c += g.St.Caught; dead += g.Over == "hearts" ? 1 : 0; sleep += SleepRewards.EnergyGain(st, d); coins0 += SleepRewards.NightCoins(st, d); }
             Console.WriteLine($"  {(i + 1).ToString().PadLeft(2)} {L.Name.PadRight(21)} fail {Pct((double)s[0] / N)}  1* {Pct((double)s[1] / N)}  2* {Pct((double)s[2] / N)}  3* {Pct((double)s[3] / N)}   fun {Math.Round(fun / N)}  caught {(c / N).ToString("0.0", IC)}  out of hearts {Pct(dead / N)}");
         }
-        var sc = new List<int>(); var coins = new List<int>();
-        for (int k = 0; k < N; k++) { var g = BotPlay(SleepLevels.Blitz, policy, b, 90000 + k, squad, energy); sc.Add(g.Score()); coins.Add(SleepRewards.Coins(g.Score())); }
-        sc.Sort(); coins.Sort();
-        Console.WriteLine($"  BLITZ median {sc[N / 2]} points ({coins[N / 2]} coins); best 10% {sc[(int)(N * 0.9)]} points ({coins[(int)(N * 0.9)]} coins)\n");
+        Console.WriteLine($"  a night on average: +{(sleep / (N * 10.0)).ToString("0", IC)} sleep each, {(coins0 / (N * 10.0)).ToString("0.0", IC)} coins");
+        if (!blitz) { Console.WriteLine(); return; }
+        BlitzLine(policy, b, N, squad, energy);
+        Console.WriteLine();
+    }
+
+    // Blitz: the run through the nights, as far as each run gets (night reached, score, coins, time)
+    static void BlitzLine(string policy, Pol b, int N, IList<string> squad = null, IReadOnlyDictionary<string, double> energy = null)
+    {
+        var sc = new List<int>(); var coins = new List<int>(); var nights = new List<int>(); var secs = new List<double>();
+        var reached = new int[16];
+        for (int k = 0; k < N; k++)
+        {
+            var g = BotPlay(SleepLevels.Blitz, policy, b, 90000 + k, squad, energy);
+            sc.Add(g.Score()); coins.Add(SleepRewards.Coins(g.Score())); nights.Add(g.Night + 1); secs.Add(g.T / 1000);
+            for (int n = 0; n <= Math.Min(15, g.Night); n++) reached[n]++;
+        }
+        sc.Sort(); coins.Sort(); nights.Sort(); secs.Sort();
+        int Q(List<int> l, double q) => l[Math.Min(l.Count - 1, (int)(l.Count * q))];
+        Console.WriteLine($"  BLITZ night reached: median {Q(nights, 0.5)}, best 10% {Q(nights, 0.9)}, best {nights[^1]}; points median {Q(sc, 0.5)} ({Q(coins, 0.5)} coins), best 10% {Q(sc, 0.9)} ({Q(coins, 0.9)} coins); a run {secs[N / 2]:0} s (median)");
+        Console.WriteLine("        got to night: " + string.Join("  ", Enumerable.Range(1, 12).Select(n => n + ":" + Pct((double)reached[n - 1] / N).Trim())));
     }
 
     static int Bots(int N)
@@ -253,6 +280,52 @@ static class Program
         return 0;
     }
 
+    // ---- difficulty: the same players on easy, medium and hard ---------------------------------------------------------
+    static int Diff(int N)
+    {
+        Console.WriteLine($"C# rules by difficulty, {N} games a night each. fail / 1 / 2 / 3 stars\n");
+        foreach (var d in new[] { SleepDiff.Easy, SleepDiff.Medium, SleepDiff.Hard })
+        {
+            var k = SleepLevels.Diffs[(int)d];
+            Console.WriteLine($"==== {k.Name}: walk x{k.Walk.ToString(IC)}, stop x{k.Stop.ToString(IC)}, handle x{k.Handle.ToString(IC)}, gap x{k.Gap.ToString(IC)}, back x{k.Back.ToString(IC)}, slippers x{k.Soft.ToString(IC)}, alarm fuse x{k.Fuse.ToString(IC)}, fun x{k.Fun.ToString(IC)}");
+            Console.WriteLine("     sleep by stars: " + string.Join(" / ", Enumerable.Range(0, 4).Select(s => "+" + SleepRewards.EnergyGain(s, d))) + "   coins by stars: " + string.Join(" / ", Enumerable.Range(0, 4).Select(s => SleepRewards.NightCoins(s, d).ToString(IC))) + "\n");
+            var L = SleepLevels.Regular(d);
+            Console.WriteLine($"     regular mode's night: {L.Name} (things at the door: {string.Join(", ", L.EvKind)}; comes back {L.Back.ToString("0.##", IC)})");
+            var tired = new[] { "pip", "mittens", "sealy", "nimbo", "ribbit" };
+            foreach (var (name, p) in Pols)
+            {
+                if (name != "handle" && name != "reader" && name != "expert") continue;
+                RegularLine(name.ToUpperInvariant(), L, name, p, N, d);
+            }
+            RegularLine("READER, own squad of 5, tired (energy 15)", L, "reader", Pols[3].p, N, d, tired, tired.ToDictionary(x => x, x => 15.0));
+            Console.WriteLine();
+        }
+        return 0;
+    }
+
+    static void RegularLine(string title, SleepLevel L, string policy, Pol b, int N, SleepDiff d, IList<string> squad = null, IReadOnlyDictionary<string, double> energy = null)
+    {
+        var s = new int[4]; double fun = 0, c = 0, dead = 0, sleep = 0, coins = 0;
+        for (int k = 0; k < N; k++)
+        {
+            var g = BotPlay(L, policy, b, 5000 + k, squad, energy); int st = g.Over == "hearts" ? 0 : g.Stars(); s[st]++;
+            fun += g.Fun; c += g.St.Caught; dead += g.Over == "hearts" ? 1 : 0; sleep += SleepRewards.EnergyGain(st, d); coins += SleepRewards.NightCoins(st, d);
+        }
+        Console.WriteLine($"  {title.PadRight(42)} fail {Pct((double)s[0] / N)}  1* {Pct((double)s[1] / N)}  2* {Pct((double)s[2] / N)}  3* {Pct((double)s[3] / N)}   caught {(c / N).ToString("0.0", IC)}  out of hearts {Pct(dead / N)}   +{(sleep / N).ToString("0", IC)} sleep, {(coins / N).ToString("0.0", IC)} coins");
+    }
+
+    // ---- Blitz: the run through the nights ---------------------------------------------------------------------------
+    static int BlitzRuns(int N)
+    {
+        Console.WriteLine($"Blitz, {N} runs a player: the ten nights back to back (easy 1-3, medium 4-7, hard 8-10, then faster), {SleepLevels.BlitzHearts} hearts; a coin per {SleepRewards.CoinPer} points\n");
+        foreach (var (name, p) in Pols) { if (name == "masher" || name == "jumpy") continue; Console.WriteLine(name.ToUpperInvariant()); BlitzLine(name, p, N); }
+        var squad = new[] { "pip", "mittens", "sealy", "nimbo", "ribbit" };
+        Console.WriteLine("READER, own squad of 5, rested"); BlitzLine("reader", Pols[3].p, N, squad);
+        Console.WriteLine("READER, own squad of 5, tired (energy 15)"); BlitzLine("reader", Pols[3].p, N, squad, squad.ToDictionary(x => x, x => 15.0));
+        Console.WriteLine("READER, one squishy (mittens)"); BlitzLine("reader", Pols[3].p, N, new[] { "mittens" });
+        return 0;
+    }
+
     // ---- squad ------------------------------------------------------------------------------------------------------
     static int Squad()
     {
@@ -260,8 +333,9 @@ static class Program
         double[] es = { 100, 75, 50, 25, 0 };
         Console.WriteLine("dive (ms) by energy: " + string.Join("  ", es.Select(e => ("e" + e).PadLeft(6))));
         foreach (var k in keys) Console.WriteLine("  " + k.PadRight(9) + string.Join("  ", es.Select(e => SleepGame.Dive(k, e).ToString("0", IC).PadLeft(6))));
-        Console.WriteLine("\nregular level, energy back by stars: " + string.Join(", ", Enumerable.Range(0, 4).Select(s => s + "* +" + SleepRewards.EnergyGain(s))) +
-            $"; e.g. energy 40 after 2 stars: {SleepRewards.EnergyAfter(40, 2)}");
+        foreach (var d in new[] { SleepDiff.Easy, SleepDiff.Medium, SleepDiff.Hard })
+            Console.WriteLine($"\nregular night, {d}: energy back by stars: " + string.Join(", ", Enumerable.Range(0, 4).Select(s => s + "* +" + SleepRewards.EnergyGain(s, d))) +
+                "; coins: " + string.Join(", ", Enumerable.Range(0, 4).Select(s => s + "* " + SleepRewards.NightCoins(s, d))) + $"; e.g. energy 40 after 2 stars: {SleepRewards.EnergyAfter(40, 2, d)}");
         Console.WriteLine("blitz coins: " + string.Join(", ", new[] { 0, 30, 100, 600, 2000, 5000, 20000 }.Select(s => $"{s} pts {SleepRewards.Coins(s)}")));
         return 0;
     }

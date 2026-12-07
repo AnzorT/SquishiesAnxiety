@@ -41,14 +41,18 @@ namespace SquishSquad.Games.Feed
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color32(0xa8, 0xb8, 0x96, 0xff);
             cam.nearClipPlane = -10; cam.farClipPlane = 10;
             cam.allowHDR = false; cam.allowMSAA = false;   // (as the menu's and the yard games': no float or multisampled screen)
+            bool staged = PerfLab.StagedOpen;
+            cam.enabled = !staged;
             var s = Make<FeedScreen>(holder.transform, "feed screen", w, h);
-            s._holder = holder; s._squad = squad; s._first = first; s._nameOf = nameOf;
+            s._holder = holder; s._cam = cam; s.Up = !staged; s._squad = squad; s._first = first; s._nameOf = nameOf;
             s._au = holder.AddComponent<AudioSource>(); s._au.playOnAwake = false;
             return s;
         }
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            if (!Up) _stage = new PieceStage(_holder.transform);
+            Host.LaterCreature = true;
             _view = new FeedView(wDp, hDp, _squad, _first, _nameOf, Roster.ReadText, () => Clock.Now)
             {
                 Rig = this, OnBack = Exit, Sfx = Sfx,
@@ -62,6 +66,24 @@ namespace SquishSquad.Games.Feed
                 },
             };
             return _view;
+        }
+
+        // ---- (2026-12-01) made behind the kitchen: its pictures (20 plates, 20 foods, the buttons) drawn a few a frame and its
+        // creature mounted off the main thread, then up whole
+        Camera _cam; PieceStage _stage; int _frames;
+        /// <summary>It's up, and the call when it is.</summary>
+        public bool Up { get; private set; }
+        public Action OnUp;
+        protected override bool TakesTouches => Up;
+        void LateUpdate()
+        {
+            if (Up || _stage == null) return;
+            bool drawn = _stage.Step();
+            if (++_frames < 3 || ((!drawn || !Host.CreatureReady) && _frames < 240)) return;
+            _stage.Close(); _stage = null;
+            Up = true;
+            if (_cam != null) _cam.enabled = true;
+            OnUp?.Invoke();
         }
 
         protected override void Back() => Exit();
@@ -109,6 +131,7 @@ namespace SquishSquad.Games.Feed
         void OnDisable()
         {
             // its kitchen picture freed with it (OPTIMIZATION.md: big pictures go when their part is over)
+            _stage?.Drop(); _stage = null;
             ScreenHost.ForgetPictures("Feed/");
         }
 

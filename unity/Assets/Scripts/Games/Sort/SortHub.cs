@@ -22,6 +22,7 @@ namespace SquishSquad.Games.Sort
         public SortDef(IDictionary<string, object> profile) { _profile = profile; }
         SortRecord Rec => Levels.Record(_profile);
         public override string Id => "sort";
+        public override HowToStep[][] HowTo => SortHowTo.Pages();
         public override string Theme => ThemeKey;
         public override string Title => "SQUISH SORT";
         // (develop: the title on a plaque over the kitchen behind the map)

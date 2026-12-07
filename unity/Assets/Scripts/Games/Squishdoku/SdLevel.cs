@@ -48,16 +48,18 @@ namespace SquishSquad.Games.Squishdoku
         readonly bool _head;
         int? _unlocked;
 
-        public SdLevel(float screenW, float screenH, int startLv, bool head, SdCreature[] cast, SdCreature buddy, Func<string, string> xml, Ticker tk)
+        public SdLevel(float screenW, float screenH, int startLv, bool head, SdCreature[] cast, SdCreature buddy, Func<string, string> xml, Ticker tk, bool later = false)
         {
             W = screenW; H = screenH; _lv = startLv; _head = head; _cast = cast; _buddy = buddy; _xml = xml; _tk = tk;
             Ticker.Default = tk;
             AreaX = SdArt.LeftW; AreaW = W - SdArt.LeftW - SdArt.RightW;
             _input = true;
             BuildFixed();
-            NewBoard();
+            if (!later) NewBoard();
             _input = false;
         }
+        /// <summary>(Made `later`) its first board: the frame after (2026-11-30, both in one were ~80 ms of the A15).</summary>
+        public void Begin() { _input = true; NewBoard(); _input = false; }
 
         // React: what a state change starts (an effect: a view mounting and its animation, an interval, a card opening)
         // runs once the change is rendered. A change made by a touch is rendered before the next frame; one made by a

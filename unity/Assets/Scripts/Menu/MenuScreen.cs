@@ -101,7 +101,65 @@ namespace SquishSquad.Menu
             SquishSquad.Backend.OfflineWallet.Changed += OfflineChanged;
         }
 
-        void Start() => Rebuild();
+        // ---- the first time (2026-11-30): made over some frames behind what was up (the splash, the sign in: AppFlow keeps it till
+        // Ready): its pictures decoded off the main thread, the rig's scripts waited for, its creature mounted, its numbers drawn a
+        // few a frame. It was two frames of ~0.45 s of the A15 each, the splash standing still.
+        IEnumerator<bool> _opening;
+        /// <summary>It's up (what was before it may go).</summary>
+        public bool Ready => _view != null && _opening == null;
+        void Start()
+        {
+            if (!SquishSquad.App.PerfLab.StagedOpen) { Rebuild(); return; }
+            _cam.enabled = false;
+            _opening = Opening();
+        }
+        IEnumerator<bool> Opening()
+        {
+            float t0 = Time.unscaledTime;
+            int level = -1; string season = null, key = null;
+            SquishSquad.Creatures.IRigFrames rig = null; bool mounted = false;
+            while (Time.unscaledTime - t0 < 10)
+            {
+                yield return true;
+                // (the pictures of the weather, the level: again when they change meanwhile; the weather's own doc waited for a little)
+                bool went = false, left = true;
+                if (season != null && (MenuState.Season != season || ViewLevel != level)) { MenuView.DropAhead(); season = null; }
+                if (season == null && (!Weather.Loading || Time.unscaledTime - t0 > 1.5f))
+                {
+                    season = MenuState.Season; level = ViewLevel;
+                    MenuView.AheadFor(_layout, season, level, !_introStarted);
+                    went = true;
+                }
+                if (season != null) went = MenuView.TakeAhead(out left) || went;
+                // the creature, once the rig's scripts have run
+                bool up = mounted;
+                if (key == null && !SquishSquad.Creatures.NativeRig.Booting)
+                {
+                    key = MenuKey(ChosenKey());
+                    if (SquishSquad.Creatures.NativeRig.Ready()) SquishSquad.Creatures.NativeRig.CreateLater(key, r => { rig = r; mounted = true; });
+                    else mounted = true;   // (no rig here: its still)
+                }
+                if (season != null && !went && !left && up) break;
+            }
+            PieceStage stage = null;
+            _stageMade = root => stage = new PieceStage(root);
+            // (the player's creature as it is now: their profile may have come meanwhile)
+            if (MenuKey(ChosenKey()) != key) { (rig as System.IDisposable)?.Dispose(); rig = null; }
+            Rebuild(rig);
+            _stageMade = null;
+            _view.SetActive(false);
+            yield return true;
+            while (stage != null && !stage.Step()) yield return true;
+            stage?.Close();
+            _view.SetActive(true);
+            _cam.enabled = true;
+            _t0 = Time.unscaledTime;
+            _view.Tick(0f);
+            // (the intro starts with this frame: what it didn't take isn't wanted)
+            StartIntro();
+            MenuView.DropAhead();
+        }
+        System.Action<Transform> _stageMade;
 
         void OnDestroy()
         {
@@ -134,7 +192,8 @@ namespace SquishSquad.Menu
             cam.transform.localPosition = new Vector3(w / 2f, -h / 2f, -5f);
         }
 
-        void Rebuild()
+        void Rebuild() => Rebuild(null);
+        void Rebuild(SquishSquad.Creatures.IRigFrames rig)
         {
             ClosePage();   // (the Characters page / Level Pass, if open)
             if (_view != null && _view.IntroOn) IntroEnded();   // (the screen turned mid-intro: it ends there)
@@ -142,7 +201,9 @@ namespace SquishSquad.Menu
             _w = Screen.width; _h = Screen.height;
             FitCamera(_cam, _w, _h);
             _creatureKey = MenuKey(ChosenKey());
-            _view = new MenuView(_layout, transform, _w, _h, ViewLevel, MenuState.Season, _creatureKey);
+            MenuView.OnRoot = _stageMade;
+            _view = new MenuView(_layout, transform, _w, _h, ViewLevel, MenuState.Season, _creatureKey, rig: rig);
+            MenuView.OnRoot = null;
             _t0 = Time.unscaledTime;
             _view.SetHud(_player ?? OfflineHud(), 0f);
             _view.Tick(0f);
@@ -259,10 +320,22 @@ namespace SquishSquad.Menu
             catch (System.Exception) { json = null; }
             _houseOpening = false;
             _houseJson = json; _houseLoaded = true;
-            if (this != null && _view != null) _view.HomeLoaded();
-            if (_showWhenLoaded && this != null) { _showWhenLoaded = false; ShowHouse(); }
+            if (this == null) return;
+            // (2026-11-30: "Heading home" is up: the house is built behind it, then the flight in may start. Before, it was
+            // built after the flight, in one frame)
+            if (_tripLoad && SquishSquad.App.PerfLab.StagedOpen && _game == null)
+            {
+                _tripLoad = false;
+                _houseBehind = MakeHouse(true);
+                _houseBehind.Prepared = () => { if (_view != null) _view.HomeLoaded(); if (_showWhenLoaded) { _showWhenLoaded = false; ShowHouse(); } };
+                return;
+            }
+            _tripLoad = false;
+            if (_view != null) _view.HomeLoaded();
+            if (_showWhenLoaded) { _showWhenLoaded = false; ShowHouse(); }
         }
-        void StartHouseLoad() { _ = LoadHouse(); }
+        bool _tripLoad; SquishSquad.House.View.HouseScreen _houseBehind;
+        void StartHouseLoad() { if (_houseBehind != null) { _view.HomeLoaded(); return; } _tripLoad = true; _ = LoadHouse(); }
         // without the trip (the view couldn't walk): load, then open
         async void OpenHouse()
         {
@@ -273,7 +346,20 @@ namespace SquishSquad.Menu
         void ShowHouse()
         {
             if (_game != null || this == null) return;
+            if (_houseBehind != null)
+            {
+                var b = _houseBehind; _houseBehind = null;
+                BeforeGame();
+                b.Reveal();
+                _game = b;
+                return;
+            }
             if (!_houseLoaded) { if (_houseOpening) _showWhenLoaded = true; else OpenHouse(); return; }
+            BeforeGame();
+            _game = MakeHouse(false);
+        }
+        SquishSquad.House.View.HouseScreen MakeHouse(bool behind)
+        {
             var p = CharactersPageLink.Get();
             string json = _houseJson; _houseLoaded = false; _houseJson = null;
             var prof = ProfileOrEmpty(p);
@@ -283,8 +369,9 @@ namespace SquishSquad.Menu
             var roster = LevelPassPage.Roster;
             var squad = roster != null ? CharactersPageLink.Squad(roster.roster, roster.demo, p) : (null, null);
             var owned = squad.Item1;
-            BeforeGame();
-            var s = SquishSquad.House.View.HouseScreen.Create(transform, json, lv, owned);
+            UiPiece.PxPerDp = _h / _layout.reference.dp[1];   // (as BeforeGame sets it)
+            var s = SquishSquad.House.View.HouseScreen.Create(transform, json, lv, owned, string.IsNullOrEmpty(SquishSquad.App.PerfLab.HouseRoom) ? "living" : SquishSquad.App.PerfLab.HouseRoom);
+            s.Behind = behind;
             s.PlayerKey = squad.Item2;   // (the yard games are played by the menu's creature)
             // (offline, the dev menu: the offline wallet's coins; before, 0, so every BUY in the Catalog was refused)
             // (signed in: the profile's coins as they are now: the feed may bring new ones while the house is open)
@@ -316,7 +403,7 @@ namespace SquishSquad.Menu
                 if (p?.Fb != null && p.Uid != null) _ = p.Fb.Data.SaveHouse(p.Uid, data); else PlayerPrefs.SetString(HouseKey, data);
             };
             s.OnExit = () => { AfterGame(); _view.BackFromHouse(NowMs); };   // (out of the door and down the path)
-            _game = s;
+            return s;
         }
         const string HouseKey = "squish.house6";
 
@@ -362,10 +449,11 @@ namespace SquishSquad.Menu
             if (p?.Profile == null) return;
             _dailyChecked = true;
             var now = System.DateTime.Now;
-            if (SquishSquad.Screens.ScreenWrites.SpinDue(p.Profile, now))
+            bool measuring = SquishSquad.App.PerfLab.Spin >= 0;   // (PerfLab spin=N: the wheel offline, every start)
+            if (measuring || SquishSquad.Screens.ScreenWrites.SpinDue(p.Profile, now))
             {
                 BeforeGame();
-                var s = SquishSquad.Screens.SpinScreen.Create(transform, p.Profile, p.Fb);
+                var s = SquishSquad.Screens.SpinScreen.Create(transform, p.Profile, measuring ? null : p.Fb);
                 s.OnExit = () => { CloseScreen(s); StreakIntro(p); };
                 _game = s;
             }
@@ -468,6 +556,7 @@ namespace SquishSquad.Menu
             float pdp = UiPiece.PxPerDp;
             float wdp = _w / pdp, hdp = _h / pdp;
             _bones = new ScreenBones(kind, bg == "wood" ? SquishSquad.Screens.Kit.WoodBg(wdp, hdp) : SquishSquad.Screens.Kit.PageBg(wdp, hdp), wdp, hdp);
+            Bones.Live = Application.isPlaying;
             Bones.Mount();
             _bonesHost ??= new SquishSquad.App.ScreenHost(transform, "Screen bones") { BaseOrder = 20000 };   // (over every game piece)
             _bonesHost.Shown = true;
@@ -482,6 +571,8 @@ namespace SquishSquad.Menu
             SeedGameProfiles();
             _game = make();
             yield return null;   // the game's Start: its build
+            // (2026-11-30: a hub whose pictures are drawn over a few frames, under the stand-in)
+            for (int i = 0; i < 120 && _game is SquishSquad.Games.Shared.IStagedScreen st && st.Staging; i++) yield return null;
             Debug.Log($"[Menu] {name} opened in {sw.ElapsedMilliseconds} ms (built under the stand-in)");
             _bones?.Reveal(NowMs);
         }
@@ -495,9 +586,9 @@ namespace SquishSquad.Menu
         }
 
         List<SquishSquad.Ui.Screens.ScreenPiece> BonePieces() => _bones.Pieces(NowMs).ConvertAll(p =>
-            new SquishSquad.Ui.Screens.ScreenPiece { Id = p.Id, Svg = p.Svg, W = p.W, H = p.H, Margin = 0, Opacity = p.Opacity, Transform = p.Transform });
+            new SquishSquad.Ui.Screens.ScreenPiece { Id = p.Id, Svg = p.Svg, W = p.W, H = p.H, Margin = 0, Opacity = p.Opacity, Transform = p.Transform, Clip = p.Clip });
 
-        // PLAY on a card, 420 ms after the tap (menu.js playAt -> x.playGame)
+        // a tap on the middle card, 420 ms after it (menu.js playAt -> x.playGame)
         void PlayGame(int i)
         {
             var c = _view.Carousel;
@@ -512,8 +603,8 @@ namespace SquishSquad.Menu
             ShowToast(g.name + " isn't in the Unity version yet");
         }
 
-        // the carousel's taps and swipes (menu.js showGames: the back orb, the arrows, the dots, PLAY and the window on
-        // the middle card, a swipe over the carousel of more than 36 pu sideways)
+        // the carousel's taps and swipes (menu.js showGames: the back orb, the arrows, the dots, the middle card (the
+        // whole card is its game's button since 2026-12-04), a swipe over the carousel of more than 36 pu sideways)
         Vector2 _parkDown;
         ParkModel.Hit _parkHit;
         int _parkDot;
@@ -533,11 +624,13 @@ namespace SquishSquad.Menu
                 _parkDown = page;
                 _parkHit = m.HitTest(page.x, page.y, out _parkDot);
             }
-            // what's held shrinks while the finger stays on it (the card's window counts as PLAY)
+            // what's held shrinks while the finger stays on it (the middle card: until the finger moves 12 pu sideways,
+            // the start of a swipe)
             if (_parkPress && held)
             {
                 var on = m.HitTest(page.x, page.y, out int dotOn);
-                bool still = on == _parkHit && (on != ParkModel.Hit.Dot || dotOn == _parkDot) && on != ParkModel.Hit.Card && on != ParkModel.Hit.None;
+                bool still = on == _parkHit && (on != ParkModel.Hit.Dot || dotOn == _parkDot) && on != ParkModel.Hit.None
+                    && (on != ParkModel.Hit.Play || Mathf.Abs(page.x - _parkDown.x) <= 12 * m.Pu);
                 m.Pressed = still ? on : ParkModel.Hit.None;
                 m.PressedDot = still ? dotOn : -1;
             }
@@ -575,6 +668,7 @@ namespace SquishSquad.Menu
 
         void UpdateHere()
         {
+            if (_opening != null) { if (_opening.MoveNext()) return; _opening = null; }
             StartIntro();
             CheckDaily();
             TickBones();

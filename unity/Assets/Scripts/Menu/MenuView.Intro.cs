@@ -123,10 +123,13 @@ namespace SquishSquad.Menu
             if (!wx.ContainsKey(weather)) weather = "sunny";
             var it = new Intro { T0 = nowMs, Weather = weather, Awake = awake, Done = done };
             var list = (IList<object>)wx[weather];
+            long lap = SquishSquad.App.PerfLog.Mark();
             it.States = new Texture2D[list.Count];
             for (int i = 0; i < list.Count; i++)
             {
                 var res = (string)((IDictionary<string, object>)list[i])["res"];
+                var taken = Taken(res);
+                if (taken != null) { _made.Add(taken); it.States[i] = taken; continue; }
                 var bytes = Resources.Load<TextAsset>(res);
                 var tex = new Texture2D(2, 2, TextureFormat.RGB24, false) { name = res, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
                 tex.LoadImage(bytes.bytes, true);
@@ -134,6 +137,7 @@ namespace SquishSquad.Menu
                 _made.Add(tex);
                 it.States[i] = tex;
             }
+            SquishSquad.App.PerfLog.Add("intro: states", lap); lap = SquishSquad.App.PerfLog.Mark();
             // the house pictures' place (the intro's are on the same canvas)
             float s = _k * _layout.scene.unitsPerPx;
             var pos = Snap(new Vector2(_ox + _layout.scene.originUnits[0] * _k, _oy + _layout.scene.originUnits[1] * _k), s);
@@ -165,6 +169,7 @@ namespace SquishSquad.Menu
                 p.SetSvg(l.Svg, l.W, l.H, 4);
                 it.Rain.Add((p, l));
             }
+            SquishSquad.App.PerfLog.Add("intro: world + rain", lap); lap = SquishSquad.App.PerfLog.Mark();
             // the overlay's pictures
             var ov = J["overlay"] as IDictionary<string, object>;
             foreach (var kv in (IDictionary<string, object>)ov["captions"]) it.Caps[kv.Key] = OverlayPic("intro cap " + kv.Key, (IDictionary<string, object>)kv.Value, 52, true);
@@ -184,6 +189,7 @@ namespace SquishSquad.Menu
             foreach (var c in it.Caps.Values) c.color = new Color(1, 1, 1, 0);
             it.Tap.color = new Color(1, 1, 1, 0);
             foreach (var l in it.Letters) l.sr.color = new Color(1, 1, 1, 0);
+            SquishSquad.App.PerfLog.Add("intro: overlay", lap);
             // its made-up tones (the peeks', the logo's thuds) rendered ahead on the sounds' worker, as its named sounds
             // were at launch (MenuSynth.Unity.cs): the first is wanted after the third squish, many seconds from now
             var tones = new List<string>();

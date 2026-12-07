@@ -8,7 +8,124 @@ namespace SquishSquad.Creatures.Js
 {
     public static class Dom
     {
-        public static readonly JsFn SerializeFn = (s, n, a, b, c, d, r) => Serialize(a);
+        public static JsFn SerializeFn, ParseIntoFn;
+        internal static void Boot()
+        {
+            SerializeFn = (s, n, a, b, c, d, r) => Serialize(a);
+            ParseIntoFn = (s, n, a, b, c, d, r) => { ParseInto(a, Rt.ToStr(b), c); return V.Undef; };
+        }
+
+        // ---- markup in (dom-shim.js parseInto) ----
+        // (2026-11-30: a rig's dust bath sets a few KB of markup as innerHTML every frame, Slide & Splash a piece of its world
+        // each time one comes near: the stand-in's own is regular expressions over each tag, ~1.4 ms a frame of the A15's and
+        // 10-20 ms a piece)
+        const string SvgNs = "http://www.w3.org/2000/svg";
+        static void ParseInto(V parent, string html, V ns)
+        {
+            var element = Rt.G("Element"); var text = Rt.G("Text");
+            var stack = new System.Collections.Generic.List<V> { parent };
+            int i = 0, n = html.Length;
+            while (i < n)
+            {
+                int lt = html.IndexOf('<', i);
+                if (lt < 0) lt = n;
+                if (lt > i)
+                {
+                    var t = html.Substring(i, lt - i);
+                    if (stack.Count > 1 || !Blank(t)) Append(stack[stack.Count - 1], Rt.New(text, Unescape(t)));
+                }
+                if (lt >= n) break;
+                if (string.CompareOrdinal(html, lt, "<!--", 0, 4) == 0) { int e = html.IndexOf("-->", System.Math.Min(n, lt + 4), System.StringComparison.Ordinal); i = e < 0 ? n : e + 3; continue; }
+                char c1 = lt + 1 < n ? html[lt + 1] : '\0';
+                if (c1 == '!' || c1 == '?') { int e = html.IndexOf('>', lt); i = e < 0 ? n : e + 1; continue; }
+                if (c1 == '/')
+                {
+                    int e = html.IndexOf('>', lt);
+                    if (e < 0) break;   // (never closed: nothing after it)
+                    int a = lt + 2, b = e; while (a < b && White(html[a])) a++; while (b > a && White(html[b - 1])) b--;
+                    for (int s = stack.Count - 1; s > 0; s--)
+                        if (Is(Rt.Get(stack[s], "localName"), html, a, b - a) || Is(Rt.Get(stack[s], "tagName"), html, a, b - a)) { stack.RemoveRange(s, stack.Count - s); break; }
+                    i = e + 1; continue;
+                }
+                // a tag's name: a letter, then letters, digits, _ : . - (the first 63 characters looked at)
+                int j = lt + 1, most = System.Math.Min(n, lt + 64);
+                if (j < most && ((html[j] >= 'a' && html[j] <= 'z') || (html[j] >= 'A' && html[j] <= 'Z'))) { j++; while (j < most && NameChar(html[j])) j++; }
+                if (j == lt + 1) { Append(stack[stack.Count - 1], Rt.New(text, "<")); i = lt + 1; continue; }
+                string tag = html.Substring(lt + 1, j - lt - 1);
+                V top = stack[stack.Count - 1], space = tag == "svg" ? (V)SvgNs : Rt.Get(top, "namespaceURI");
+                if (!Rt.Truthy(space)) space = ns;
+                var el = Rt.New(element, tag, space);
+                var attrs = Rt.Get(el, "_attrs").O as JsArray;
+                // its attributes: name, or name = "value" | 'value' | value, till > or />; anything else is passed over
+                bool self = false;
+                int p = j;
+                while (p < n)
+                {
+                    int q = p; while (q < n && White(html[q])) q++;
+                    if (q >= n) break;
+                    char c = html[q];
+                    if (c == '>') { j = q + 1; break; }
+                    if (c == '/') { if (q + 1 < n && html[q + 1] == '>') { self = true; j = q + 2; break; } p = q + 1; continue; }
+                    if (c == '"' || c == '\'' || c == '=') { p = q + 1; continue; }
+                    int k0 = q; while (q < n && !White(html[q]) && html[q] != '"' && html[q] != '\'' && html[q] != '>' && html[q] != '/' && html[q] != '=') q++;
+                    string key = html.Substring(k0, q - k0), val = "";
+                    p = q;
+                    int z = q; while (z < n && White(html[z])) z++;
+                    if (z < n && html[z] == '=')
+                    {
+                        z++; while (z < n && White(html[z])) z++;
+                        if (z < n && (html[z] == '"' || html[z] == '\''))
+                        {
+                            int e = html.IndexOf(html[z], z + 1);
+                            if (e >= 0) { val = html.Substring(z + 1, e - z - 1); p = e + 1; }
+                        }
+                        else
+                        {
+                            int v0 = z; while (z < n && !White(html[z]) && html[z] != '"' && html[z] != '\'' && html[z] != '=' && html[z] != '<' && html[z] != '>' && html[z] != '`') z++;
+                            if (z > v0) { val = html.Substring(v0, z - v0); p = z; }
+                        }
+                    }
+                    SetAttr(el, attrs, key, Unescape(val));
+                    j = p;
+                }
+                Append(top, el);
+                i = j;
+                if (!self && !(!Is(Rt.Get(el, "namespaceURI"), SvgNs, 0, SvgNs.Length) && Void(tag))) stack.Add(el);
+            }
+        }
+        static bool Is(V v, string s, int at, int len) => v.O is string x && x.Length == len && string.CompareOrdinal(x, 0, s, at, len) == 0;
+        static bool White(char c) => c == ' ' || c == '\n' || c == '\t' || c == '\r' || c == '\f' || c == '\v' || c == '\u00a0' || c == '\ufeff' || (c > 127 && char.IsWhiteSpace(c));
+        static bool Blank(string s) { foreach (char c in s) if (!White(c)) return false; return true; }
+        static bool NameChar(char c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == ':' || c == '.' || c == '-';
+        static bool Void(string tag) { switch (tag.ToLowerInvariant()) { case "br": case "img": case "input": case "hr": case "meta": case "link": return true; default: return false; } }
+        // appendChild of a node just made (no parent yet)
+        static void Append(V parent, V node)
+        {
+            if (Rt.Get(parent, "childNodes").O is JsArray kids) kids.Push(node);
+            Rt.Set(node, "parentNode", parent);
+        }
+        static void SetAttr(V el, JsArray attrs, string k, string v)
+        {
+            if (k == "style") { Rt.Set(Rt.Get(el, "style"), "cssText", v); return; }
+            for (int i = 0; i < attrs.Len; i++) if (attrs.At(i).O is JsArray kv && kv.At(0).O is string ks && ks == k) { kv.SetAt(1, v); return; }
+            attrs.Push(new JsArray((V)k, (V)v).V);
+        }
+        static readonly System.Text.RegularExpressions.Regex Ent = new System.Text.RegularExpressions.Regex("&(#x[0-9a-f]+|#\\d+|[a-z]+);", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        static string Unescape(string s)
+        {
+            if (s.IndexOf('&') < 0) return s;
+            return Ent.Replace(s, m =>
+            {
+                var e = m.Groups[1].Value;
+                if (e[0] == '#')
+                {
+                    bool hex = e[1] == 'x' || e[1] == 'X';
+                    double num = 0; foreach (char ch in hex ? e.Substring(2) : e.Substring(1)) { int dg = ch <= '9' ? ch - '0' : (ch | 32) - 'a' + 10; num = num * (hex ? 16 : 10) + dg; }
+                    return ((char)(ushort)(uint)(num % 65536)).ToString();
+                }
+                switch (e) { case "amp": return "&"; case "lt": return "<"; case "gt": return ">"; case "quot": return "\""; case "apos": return "'"; case "nbsp": return "\u00a0"; default: return m.Value; }
+            });
+        }
 
         [System.ThreadStatic] static StringBuilder _sb;
         public static string Serialize(V node)

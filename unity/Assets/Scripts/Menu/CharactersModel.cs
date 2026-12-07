@@ -14,9 +14,10 @@
 // ends jumping a group (380 ms ease-in-out). A tap on a card picks it; CHOOSE puts it in front of the house (the app's
 // toast at the bottom right for 2.4 s).
 // The loading screen over it while it opens: five of the player's creatures dealt from the deck (one every 200 ms
-// from 160 ms, each turned over 300 ms after it lands), a tip changing every 2.8 s (no progress bar since 2026-11-16, the
-// user: "remove the progress bars"); once the page is ready (Unity: at once) and 1.9 s have passed, the cards fly up
-// and fade, then the screen fades.
+// from 160 ms, each turned over 300 ms after it lands; the middle card, the one that stays on the deck, dealt last and
+// turned over last, once the others have: 2026-12-05, Deal), a tip changing every 2.8 s (no progress bar since
+// 2026-11-16, the user: "remove the progress bars"); once the page is ready (Unity: at once), 1.9 s have passed and the
+// last card has rested face up for 190 ms, the cards fly up and fade, then the screen fades.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -233,7 +234,7 @@ namespace SquishSquad.Menu
         const double MIN = 1900;
         readonly List<string> _deal;
         /// <summary>When the loading screen's cards fly off (null: from its own rule: the page ready at once, then the
-        /// first frame 1.9 s in). The tests give the app's own moment.</summary>
+        /// first frame 1.9 s in, or after the last card's turn and its rest: Away). The tests give the app's own moment.</summary>
         public double? AwayAt;
         double _lastNow;
 
@@ -253,9 +254,27 @@ namespace SquishSquad.Menu
         {
             if (AwayAt.HasValue) return AwayAt.Value;
             // the first frame at or after MIN from the deal's start (develop: sinceShown >= MIN, shownAt the steady moment;
-            // the page is ready at once)
+            // the page is ready at once), and never before the last card has turned over and rested REST ms
             double fr = 1000 / 60.0;
-            return Math.Ceiling((DealDelay + MIN) / fr) * fr;
+            int n = Math.Min(5, _deal.Count);
+            double end = n == 0 ? 0 : Deal(MidCard(n), n).upAt + 450 + REST;
+            return Math.Ceiling((DealDelay + Math.Max(MIN, end)) / fr) * fr;
+        }
+
+        // The deal (2026-12-05, the user: "the last card (the card that stays in the middle) flips before the other cards
+        // finish to go left right and flip … the last card should flip last"): the outer cards are dealt left to right, one
+        // every 200 ms from 160 ms, each turned over 300 ms after it's dealt; the middle one (n odd: the card that stays on
+        // the deck) is the deck's last card, dealt after them, and turns over once every other card has finished turning.
+        const double REST = 190;   // (the cards rest face up before they go: 1710 -> 1900 ms, as before)
+        static int MidCard(int n) => n % 2 == 1 && n > 1 ? (n - 1) / 2 : -1;
+        static (double dealtAt, double upAt) Deal(int i, int n)
+        {
+            int mid = MidCard(n);
+            if (i < 0) i = n - 1;   // (no middle card: the last one dealt)
+            int seq = mid < 0 || i < mid ? i : i == mid ? n - 1 : i - 1;
+            double dealtAt = 160 + seq * 200, upAt = dealtAt + 300;
+            if (i == mid) upAt = Math.Max(upAt, Deal(n - 1, n).upAt + 450);   // (the last outer card's turn over)
+            return (dealtAt, upAt);
         }
 
         public bool Loading(double now) => now - OpenedAt < Away() + 900;
@@ -499,8 +518,8 @@ namespace SquishSquad.Menu
             int n = Math.Min(5, _deal.Count);
             double away = Away();
             t -= DealDelay;   // (the deal starts at the loading screen's first frame)
-            int dealtNow = 0;
-            for (int i = 0; i < n; i++) if (t >= 160 + i * 200) dealtNow++;
+            int dealtNow = 0, mid = MidCard(n);
+            for (int i = 0; i < n; i++) if (t >= Deal(i, n).dealtAt) dealtNow++;
             away -= DealDelay;
             int left = n - dealtNow;
             // the deck: as thick as the cards still in it (deckHolds: back i shows while more than 2 - i are left)
@@ -513,11 +532,12 @@ namespace SquishSquad.Menu
             }
             for (int i = 0; i < n; i++)
             {
-                double dealtAt = 160 + i * 200, upAt = 460 + i * 200;
+                var (dealtAt, upAt) = Deal(i, n);
                 if (t < dealtAt) continue;
                 double k = (i - (n - 1) / 2.0);
                 double fx = Math.Round(k * 122), fy = i % 2 == 1 ? 6 : -2, fr = i % 2 == 1 ? 4 : -4;
-                double pm = DealCurve(Math.Min(1, (t - dealtAt) / 450)), po = Ease(Math.Min(1, (t - dealtAt) / 200));
+                // (the middle card is the deck's top card, the same picture in the same box: whole at once, no fade in)
+                double pm = DealCurve(Math.Min(1, (t - dealtAt) / 450)), po = i == mid ? 1 : Ease(Math.Min(1, (t - dealtAt) / 200));
                 double tx = fx * pm, ty = fy * pm, rot = fr * pm, op = po;
                 if (t >= away)
                 {

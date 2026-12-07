@@ -59,18 +59,27 @@ namespace SquishSquad.Menu
         /// <summary>The creature drawn live from its rig frames (null: its still picture is shown).</summary>
         public CreatureView Creature { get; private set; }
 
-        public MenuView(MenuLayout layout, Transform parent, float width, float height, int level, string season, string creatureKey = "mittens", bool liveCreature = true)
+        public MenuView(MenuLayout layout, Transform parent, float width, float height, int level, string season, string creatureKey = "mittens", bool liveCreature = true, IRigFrames rig = null)
         {
+            _rigGiven = rig;
             _creatureKey = liveCreature ? creatureKey : null;
             _layout = layout;
             _root = new GameObject("Menu").transform;
             _root.SetParent(parent, false);
             _world = new GameObject("world").transform;
             _world.SetParent(_root, false);
+            OnRoot?.Invoke(_root);
             Level = level;
             Season = season;
             Build(width, height);
         }
+
+        /// <summary>(MenuScreen) told of the next view's root as it's made (its pictures staged: PieceStage).</summary>
+        public static Action<Transform> OnRoot;
+        IRigFrames _rigGiven;   // (its creature mounted ahead: MenuScreen.Opening)
+        /// <summary>The menu shown or not at all (its whole tree).</summary>
+        public void SetActive(bool on) { if (_root != null) _root.gameObject.SetActive(on); }
+        public Transform Root => _root;
 
         void Build(float w, float h)
         {
@@ -86,6 +95,7 @@ namespace SquishSquad.Menu
             float dpPx = h / R.dp[1];               // this screen's px per dp, taking the reference phone's 384 dp height
             _f = dpPx / R.dpr;
 
+            long lap = SquishSquad.App.PerfLog.Mark();
             // 1. the house picture
             var st = _layout.SceneFor(Season, Level);
             if (st != null)
@@ -99,18 +109,22 @@ namespace SquishSquad.Menu
                     _vignette = Picture("vignette", _world, Load(_layout.scene.vignette), Snap(pos, s), s, SceneOrder + 2);   // (over the door as it opens: MenuView.Home.cs)
             }
 
+            SquishSquad.App.PerfLog.Add("menu: scene", lap); lap = SquishSquad.App.PerfLog.Mark();
             // 2. the creature and its name plate (they stand in the scene), 3. the weather, 4. the HUD
             // the creature: live when its rig runs, else its own still (never another creature in its place: the user,
             // 2026-11-25, no Mittens fallback); its name plate with it
-            var rig = _creatureKey != null ? Rigs.For(_creatureKey) : null;
+            var rig = _creatureKey == null ? null : _rigGiven ?? Rigs.For(_creatureKey);
+            SquishSquad.App.PerfLog.Add("menu: rig", lap); lap = SquishSquad.App.PerfLog.Mark();
             string plateKey = _creatureKey ?? "mittens";
             int order = WorldOrder;
             foreach (var p in _layout.hud) if (p.world) _pieces.Add(new PieceView(this, p.id == "name" ? PlateFor(p, plateKey) : p, order++));
             BuildWeather();
             order = HudOrder;
             foreach (var p in _layout.hud) if (!p.world) _pieces.Add(new PieceView(this, p, order++));
+            SquishSquad.App.PerfLog.Add("menu: pieces + weather", lap); lap = SquishSquad.App.PerfLog.Mark();
             BuildHud();   // the player's numbers (MenuView.Hud.cs)
 
+            SquishSquad.App.PerfLog.Add("menu: hud", lap); lap = SquishSquad.App.PerfLog.Mark();
             // the creature, animated by the app's own rig code (recorded frames for now), in place of its still
             if (_creatureKey != null)
             {
@@ -130,6 +144,7 @@ namespace SquishSquad.Menu
                     Creature.Failed = _ => piece.UseStill();
                 }
             }
+            SquishSquad.App.PerfLog.Add("menu: creature", lap);
         }
 
         void BuildWeather()
@@ -218,13 +233,21 @@ namespace SquishSquad.Menu
         public bool EnterPark(float nowMs)
         {
             if (Where != Place.Home) return false;
-            EnsurePark();
             Where = Place.ToPark;
+            _tripStart = nowMs;
+            if (!StepPark(nowMs, true)) { _parkHold = true; return true; }
+            GoPark(nowMs);
+            return true;
+        }
+
+        void GoPark(float nowMs)
+        {
+            _parkHold = false;
+            EnsurePark();
             _tripStart = nowMs;
             Fade(0, nowMs);
             Vignette(false, nowMs + 16);   // (menu.js: with the park's picture, the frame after the tap)
             Clip("park-enter");
-            return true;
         }
 
         public bool LeavePark(float nowMs)
@@ -277,6 +300,8 @@ namespace SquishSquad.Menu
             float a = CurrentFade(ms);
             foreach (var p in _pieces) if (p.Data.id != "creature") p.SetAlpha(a);
             _hudAlpha = a;
+            if (Where == Place.Home) StepPark(ms, false);
+            if (_parkHold) { if (!StepPark(ms, true)) { _tripStart = ms; return; } GoPark(ms); }
             if (Where != Place.ToPark && Where != Place.ToHome) return;
             bool enter = Where == Place.ToPark;
             float turn = enter ? 380 : 340, walk = enter ? 2300 : 2100, t = ms - _tripStart;
@@ -338,11 +363,9 @@ namespace SquishSquad.Menu
             using (var gz = new GZipStream(new MemoryStream(asset.bytes), CompressionMode.Decompress))
             using (var r = new StreamReader(gz)) svg = r.ReadToEnd();
             Resources.UnloadAsset(asset);
-            // the drawing reaches past its viewBox (-60..1060, -20..480): room around the screen-sized box for that
-            int padX = Mathf.CeilToInt(Mathf.Max(0, -(_ox - 60 * _k))), padY = Mathf.CeilToInt(20 * _k);
-            int tw = Mathf.CeilToInt(_w) + 2 * padX, th = Mathf.CeilToInt(_h) + 2 * padY;
+            ParkSize(out int padX, out int padY, out int tw, out int th);
             // (kept on the device from the first time: drawing it was ~0.6 s of the A15's GPU in one frame, App/BakedCache)
-            string bakedKey = SquishSquad.App.BakedCache.Key(svg, tw, th, "park|" + _w + "|" + _h + "|" + padX + "|" + padY);
+            string bakedKey = ParkKey(svg, tw, th, _w, _h, padX, padY);
             _parkTex = SquishSquad.App.BakedCache.Load(bakedKey, tw, th, "park");
             if (_parkTex == null)
             {
@@ -356,6 +379,11 @@ namespace SquishSquad.Menu
                 msaa.Release(); Kill(msaa);
                 SquishSquad.App.BakedCache.Save(bakedKey, _parkTex);
             }
+            MakePark(padX, padY, tw, th);
+        }
+
+        void MakePark(int padX, int padY, int tw, int th)
+        {
             _made.Add(_parkTex);
             var go = new GameObject("park");
             _parkGo = go;
@@ -422,8 +450,76 @@ namespace SquishSquad.Menu
 
         // the house pictures ship as JPEG bytes (Resources/Menu/scene/*.jpg.bytes) and are decoded here: imported as
         // textures, all 90 of them would go into the app at full size (~9 MB each)
+        // ---- big pictures decoded ahead, off the main thread (2026-11-30, Ui/PngAhead: the house's and the intro's nights were
+        // ~90 ms of the A15 each, the menu's first two frames ~0.9 s)
+        static readonly Dictionary<string, SquishSquad.Ui.PngAhead> _ahead = new Dictionary<string, SquishSquad.Ui.PngAhead>();
+        static readonly Dictionary<string, Texture2D> _taken = new Dictionary<string, Texture2D>();
+        static readonly Queue<string> _toCome = new Queue<string>();
+        /// <summary>Starts decoding a picture (a Resources path, its .bytes left off).</summary>
+        public static void Ahead(string path)
+        {
+            if (string.IsNullOrEmpty(path) || _ahead.ContainsKey(path) || _taken.ContainsKey(path) || _toCome.Contains(path)) return;
+            _toCome.Enqueue(path);
+        }
+        static void BeginAhead(string path)
+        {
+            var bytes = Resources.Load<TextAsset>(path);
+            if (bytes == null) return;
+            _ahead[path] = SquishSquad.Ui.PngAhead.Start(bytes.bytes);
+            Resources.UnloadAsset(bytes);
+        }
+        /// <summary>One decoded picture made a texture, one more file read; false: none was ready. `left`: some are still to come.</summary>
+        public static bool TakeAhead(out bool left)
+        {
+            string got = null;
+            if (_toCome.Count > 0) BeginAhead(_toCome.Dequeue());
+            foreach (var kv in _ahead) if (kv.Value.Ready) { got = kv.Key; break; }
+            if (got != null)
+            {
+                var t = _ahead[got].Make(got); _ahead.Remove(got);
+                if (t != null) { t.filterMode = FilterMode.Bilinear; t.wrapMode = TextureWrapMode.Clamp; _taken[got] = t; }
+            }
+            left = _ahead.Count > 0 || _toCome.Count > 0;
+            return got != null;
+        }
+        /// <summary>What's not taken by a view: let go.</summary>
+        public static void DropAhead()
+        {
+            _toCome.Clear();
+            foreach (var a in _ahead.Values) a.Drop();
+            _ahead.Clear();
+            foreach (var t in _taken.Values) Kill(t);
+            _taken.Clear();
+        }
+        static Texture2D Taken(string path) { if (!_taken.TryGetValue(path, out var t)) return null; _taken.Remove(path); return t; }
+        /// <summary>The house's picture for a season and a level; the intro's, in a weather.</summary>
+        public static void AheadFor(MenuLayout layout, string season, int level, bool intro)
+        {
+            var st = layout.SceneFor(season, level);
+            if (st != null) Ahead(MenuLayout.Root + st.res);
+            if (!intro) return;
+            foreach (var res in IntroStates(season)) Ahead(res);
+        }
+        public static List<string> IntroStates(string weather)
+        {
+            var o = new List<string>();
+            var data = Resources.Load<TextAsset>("Intro/intro");
+            if (data == null) return o;
+            try
+            {
+                var J = SquishSquad.Backend.Json.Parse(data.text) as IDictionary<string, object>;
+                var wx = J["weathers"] as IDictionary<string, object>;
+                if (!wx.ContainsKey(weather)) weather = "sunny";
+                foreach (var e in (IList<object>)wx[weather]) o.Add((string)((IDictionary<string, object>)e)["res"]);
+            }
+            catch (Exception) { }
+            return o;
+        }
+
         Texture2D LoadJpeg(string res)
         {
+            var taken = Taken(MenuLayout.Root + res);
+            if (taken != null) { _made.Add(taken); return taken; }
             var bytes = Resources.Load<TextAsset>(MenuLayout.Root + res);
             if (bytes == null) throw new InvalidOperationException("missing picture Resources/" + MenuLayout.Root + res + ".bytes");
             var tex = new Texture2D(2, 2, TextureFormat.RGB24, false) { name = res, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
@@ -485,6 +581,7 @@ namespace SquishSquad.Menu
         public void Dispose()
         {
             DisposeHud();
+            DropPark();
             Carousel?.Dispose();
             Carousel = null;
             if (_root != null) Kill(_root.gameObject);
