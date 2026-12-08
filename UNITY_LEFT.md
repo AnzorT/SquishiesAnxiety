@@ -3,6 +3,38 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The Kitchen catalog's Food section (2026-12-08, branch `kitchen-food-catalog`, not merged)
+
+The owner: "in the catalog of the kitchen we need to add a section of food, the food items will be there to purchase and
+each food item will be unlocked after we purchased the specific fridge for it ... and of course they cost money".
+- **A Food tab** in the Kitchen's catalog, after Electronics (Walls, Floor, Ceiling, Furniture, Electronics, Food, All),
+  only in the kitchen and hidden with Feed Squad (config/hiddenGames kitchen feed), as the yard's Games tab. The 20 foods
+  of `HouseFood` tier by tier over two pages (tiers 1-3, then 4-5); paging runs into it from Electronics and on to All.
+  Not in All, Renovate, storage or the room: a food is no catalog row (card ids `food:<key>`).
+- **A food's card**: the furniture card's frame, badge, fonts and price row; the badge says "Pack of 5", the food's own
+  picture (Resources/Feed/foods), its name, "You have N" (green; 0 in red), the price (50 / 100 / 175 / 275 / 400 by
+  tier) and BUY. **Locked** (its fridge or a bigger one not owned): the food washed out with a padlock, a grey badge,
+  "Needs the French-Door Fridge (Lv 17)" in two lines and a grey LOCKED button; its tap toasts "Buy the French-Door
+  Fridge (Lv 17) to unlock this".
+- **BUY** buys a pack at once (no detail opens): the coins the way BuyR spends them (FreeShop, Spend, "Not enough
+  coins"), +5 (`HouseFood.Add`), saved, the coins pill told, toast "+5 Apple"; the card's count is redrawn. Again and
+  again: no owned state. The picture opens a simple detail ("Pack of 5", Kitchen · Food, what it's for, which fridge
+  opens it and where, "You have N", Buy · price that stays for another pack, or the locked bar).
+- **Fixed in `HouseFood`**: a saved stock was dropped on every load (HouseSave builds H of the page's keys only), so the
+  packs bought were gone; `Stock` now takes the loaded save's `food`.
+- Files: `House/HouseShop.cs` (the tab, the cards, `FoodDet`, `BuyFood`, CardAct / BuyR / Rd / PlaceR for food ids),
+  `House/HouseShopLook.cs` (new, plain C#: the cards, the detail's body and the tabs, moved out of
+  `View/HouseShopView.cs` unchanged, plus the food card), `View/HouseShopView.cs` (uses it; a food's picture read once a
+  session; the cards' model made again when `HouseFood.Version` changes), `House/HouseFood.cs` (the load fix),
+  `tools/unity/house-test` `foodcat` (32 checks: tabs, locks, buys, coins, detail, paging, the save, Feed Squad hidden;
+  then the spread drawn to PNGs at the A15's scale: `dotnet run -c Release --project tools/unity/house-test -- foodcat
+  <dir>`, ~2 min a picture).
+- Speed (OPTIMIZATION.md): a card is drawn once and again only when its texts change (count, lock, held); a food's
+  picture is ~400 bytes; the locked wash is one shape (no layer); the fridge rows are found once per change (Bump), not per
+  card or frame; the food detail is kept between frames.
+- [ ] **A15: not measured yet** (`OPTIMIZATION.md`): MY HOUSE → the kitchen → the drawer's tab → CATALOG → Food; BUY a
+  few, page to the second page and back, open a food's detail.
+
 ## The Shop's Deals and Special offers: one tab (2026-12-08, branch `shop-deals-offers-merged`, not merged)
 
 The owner: "in the shop we have special deals and offers, maybe we should merge them together because they are the

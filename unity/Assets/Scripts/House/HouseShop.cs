@@ -14,6 +14,9 @@ namespace SquishSquad.House
     {
         public string Id, Name, Tier, Price, Cnt, BTxt, Look;   // Look: "lock", "own", "buy" (the button's colours)
         public bool HasCnt, Locked, On, NoPrice;   // NoPrice: a yard game's toy once its game is unlocked (patches.mjs pD)
+        /// <summary>The Kitchen's Food section (2026-12-08): the food's key (HouseFood; null: a catalog row), how many the
+        /// player has, and, locked, which fridge opens it ("Needs the Fridge (Lv 11)").</summary>
+        public string Food, Need; public int Have;
     }
 
     public sealed partial class HouseCreatures
@@ -62,14 +65,25 @@ namespace SquishSquad.House
             return l;
         }
 
-        string[] CatsOf(string rm) { var l = new List<string>(); foreach (var c in RCATS) if (!(rm == "YRD" && c == "Electronics")) l.Add(c); if (rm == "YRD" && !HouseGames.AllHidden("backyard")) l.Add("Games"); return l.ToArray(); }
+        // (2026-12-08) the Kitchen's Food section: HouseFood's foods, not catalog rows, so not in All, Renovate or storage
+        // (hidden with its game: config/hiddenGames kitchen feed, as the yard's Games with its games)
+        string[] CatsOf(string rm) { var l = new List<string>(); foreach (var c in RCATS) if (!(rm == "YRD" && c == "Electronics")) l.Add(c); if (rm == "YRD" && !HouseGames.AllHidden("backyard")) l.Add("Games"); if (HasFood(rm)) l.Add(FoodCat); return l.ToArray(); }
+        public const string FoodCat = "Food", FoodPre = "food:";
+        static readonly string[] FoodList = new List<string>(HouseFood.All()).ToArray();
+        static bool HasFood(string rm) => rm == "KIT" && !HouseGames.Hidden("kitchen", "feed");
+        /// <summary>A card id that's a food's ("food:apple"), and its food.</summary>
+        public static bool IsFood(string id) => id != null && id.StartsWith(FoodPre, StringComparison.Ordinal);
+        public static string FoodOf(string id) => IsFood(id) ? id.Substring(FoodPre.Length) : null;
+        // a category with anything in it (the Food section: its foods)
+        bool CatAny(string rm, List<JObj> RA, string c) => c == FoodCat ? HasFood(rm) : RA.Exists(r => HouseSave.CatOfRow(r) == c);
+        int CatCount(string rm, string c) => c == FoodCat ? (HasFood(rm) ? FoodList.Length : 0) : RcList(rm, c).Count;
 
         /// <summary>The category shown (cCt if it has rows, else the first that does, else All).</summary>
         public string CurCat()
         {
             var RA = RoomRows(Rm); var CS = CatsOf(Rm);
-            if (CCt == "All" || (Array.IndexOf(CS, CCt) >= 0 && RA.Exists(r => HouseSave.CatOfRow(r) == CCt))) return CCt;
-            foreach (var c in CS) if (RA.Exists(r => HouseSave.CatOfRow(r) == c)) return c;
+            if (CCt == "All" || (Array.IndexOf(CS, CCt) >= 0 && CatAny(Rm, RA, CCt))) return CCt;
+            foreach (var c in CS) if (CatAny(Rm, RA, c)) return c;
             return "All";
         }
 
@@ -77,16 +91,77 @@ namespace SquishSquad.House
         public (List<ShopCard> cards, int pi, int np, List<(string id, string label, bool on, bool any)> cats, string tierTxt, bool open, string prevC, string nextC) Rc()
         {
             string rm = Rm, ct = CurCat(); var RA = RoomRows(rm); var CS = CatsOf(rm);
-            var list = RcList(rm, ct); int np = Math.Max(1, (list.Count + 11) / 12), pi = Math.Max(0, Math.Min(np - 1, CPg));
-            var pg = list.GetRange(pi * 12, Math.Min(12, Math.Max(0, list.Count - pi * 12)));
-            var cards = pg.ConvertAll(Card);
+            bool food = ct == FoodCat; var list = food ? null : RcList(rm, ct); int n = food ? FoodList.Length : list.Count;
+            int np = Math.Max(1, (n + 11) / 12), pi = Math.Max(0, Math.Min(np - 1, CPg));
+            int at = pi * 12, cnt = Math.Min(12, Math.Max(0, n - at));
+            List<ShopCard> cards; string tierTxt = "";
+            if (food)
+            {
+                cards = new List<ShopCard>(cnt); for (int i = 0; i < cnt; i++) cards.Add(FoodCard(FoodList[at + i]));
+                tierTxt = "Packs of " + HouseFood.Pack + " \u00b7 a bigger fridge opens more food";
+            }
+            else
+            {
+                var pg = list.GetRange(at, cnt);
+                cards = pg.ConvertAll(Card);
+                if (pg.Count > 0) { double a = pg[0].Num("lv"), b = pg[pg.Count - 1].Num("lv"); tierTxt = a == b ? "Level " + HouseJson.JsString(a) : "Levels " + HouseJson.JsString(a) + "\u2013" + HouseJson.JsString(b); }
+            }
             var cats = new List<(string, string, bool, bool)>();
-            foreach (var c in CS) cats.Add((c, CATL(rm, c), c == ct, RA.Exists(r => HouseSave.CatOfRow(r) == c)));
+            foreach (var c in CS) cats.Add((c, CATL(rm, c), c == ct, CatAny(rm, RA, c)));
             cats.Add(("All", "All", ct == "All", RA.Count > 0));
-            string tierTxt = ""; if (pg.Count > 0) { double a = pg[0].Num("lv"), b = pg[pg.Count - 1].Num("lv"); tierTxt = a == b ? "Level " + HouseJson.JsString(a) : "Levels " + HouseJson.JsString(a) + "\u2013" + HouseJson.JsString(b); }
-            var ORD = new List<string>(); foreach (var c in CS) if (RA.Exists(r => HouseSave.CatOfRow(r) == c)) ORD.Add(c); if (RA.Count > 0) ORD.Add("All");
+            var ORD = new List<string>(); foreach (var c in CS) if (CatAny(rm, RA, c)) ORD.Add(c); if (RA.Count > 0) ORD.Add("All");
             int oi = ORD.IndexOf(ct); string prevC = oi > 0 ? ORD[oi - 1] : null, nextC = oi >= 0 && oi < ORD.Count - 1 ? ORD[oi + 1] : null;
             return (cards, pi, np, cats, tierTxt, S.IsOpen(S.D.RMap(rm)), prevC, nextC);
+        }
+
+        // ---- the Food section's cards, detail and BUY (consumables: bought again and again, a pack each time; never owned,
+        // placed or stored) ----
+        // (the biggest fridge owned and each tier's fridge row, found again only after a change (Bump: a buy, an edit): each
+        // is a walk over the catalog's rows, and the detail asks every frame)
+        int _ftBumps = -1, _ft; JObj _ftH; readonly JObj[] _frs = new JObj[HouseFood.ByTier.Length + 1];
+        int FridgeTierNow()
+        {
+            if (_ftBumps != Bumps || !ReferenceEquals(_ftH, S.H)) { _ftBumps = Bumps; _ftH = S.H; _ft = HouseFood.FridgeTier(S); Array.Clear(_frs, 0, _frs.Length); }
+            return _ft;
+        }
+        bool FoodOpen(string food) { int t = HouseFood.TierOf(food); return t > 0 && t <= FridgeTierNow(); }
+        JObj FoodFridge(string food) { int t = HouseFood.TierOf(food); FridgeTierNow(); return t > 0 && t < _frs.Length ? _frs[t] ??= HouseFood.FridgeFor(S, t) : null; }
+        string FridgeTxt(JObj fr) => fr == null ? "a bigger fridge" : "the " + S.D.ShortName(fr) + " (Lv " + HouseJson.JsString(fr["lv"]) + ")";
+        ShopCard FoodCard(string food)
+        {
+            bool open = FoodOpen(food); int have = HouseFood.Count(S, food);
+            return new ShopCard { Id = FoodPre + food, Food = food, Name = HouseFood.NameOf(food), Tier = "Pack of " + HouseFood.Pack, Price = HouseJson.JsString((double)HouseFood.Cost(food)),
+                Have = have, HasCnt = true, Cnt = "x" + have, Locked = !open, Look = open ? "buy" : "lock", BTxt = open ? "BUY" : "LOCKED", Need = open ? null : "Needs " + FridgeTxt(FoodFridge(food)) };
+        }
+        // (Rd runs every frame while the detail is up: a food's is made again only when something it shows changed)
+        ShopDet _fd; string _fdFood; int _fdBumps, _fdVer; bool _fdCan; JObj _fdH;
+        ShopDet FoodDet(string food)
+        {
+            int cost = HouseFood.Cost(food); bool can = FreeShop || Coins() >= cost;
+            if (_fd != null && _fdFood == food && _fdBumps == Bumps && _fdVer == HouseFood.Version && _fdCan == can && ReferenceEquals(_fdH, S.H)) return _fd;
+            _fdFood = food; _fdBumps = Bumps; _fdVer = HouseFood.Version; _fdCan = can; _fdH = S.H;
+            return _fd = FoodDetNew(food, cost, can);
+        }
+        ShopDet FoodDetNew(string food, int cost, bool can)
+        {
+            bool open = FoodOpen(food); int have = HouseFood.Count(S, food); var fr = FoodFridge(food);
+            string where = fr == null ? "" : ", in " + CATL("KIT", HouseSave.CatOfRow(fr));
+            return new ShopDet { Id = FoodPre + food, Name = HouseFood.NameOf(food), LvTxt = "Pack of " + HouseFood.Pack, LvLock = !open, Room = "Kitchen \u00b7 Food",
+                Desc = "A pack of " + HouseFood.Pack + " for the squad's meals: every meal in Feed Squad (the kitchen's game) uses one." + (open ? "" : " Opens with " + FridgeTxt(fr) + where + "."),
+                Own = "You have " + have, Locked = !open, LockTxt = fr == null ? "Needs a bigger fridge" : "Needs the " + S.D.ShortName(fr), CanBuy = open, Price = HouseJson.JsString((double)cost),
+                CanAfford = can, HasPlace = false, PlaceTxt = "", What = "", Sec = "" };
+        }
+        /// <summary>A food's pack bought (the card's BUY, the detail's Buy): the coins as BuyR spends them, then Pack more.</summary>
+        public bool BuyFood(string food)
+        {
+            if (HouseFood.TierOf(food) == 0) return false;
+            if (!FoodOpen(food)) { Toast("Buy " + FridgeTxt(FoodFridge(food)) + " to unlock this"); return false; }
+            double cost = HouseFood.Cost(food);
+            if (!FreeShop && cost > 0) { bool ok = false; try { ok = Spend(cost); } catch (Exception) { } if (!ok) { Toast("Not enough coins"); return false; } }
+            HouseFood.Add(S, food, HouseFood.Pack);
+            SaveNow(); CoinsChanged?.Invoke(); Bump();
+            Toast("+" + HouseFood.Pack + " " + HouseFood.NameOf(food));
+            return true;
         }
 
         ShopCard Card(JObj r)
@@ -103,6 +178,8 @@ namespace SquishSquad.House
         /// <summary>A card's button: locked says so; BUY buys and opens its detail; OWNED / IN USE open it.</summary>
         public void CardAct(string id)
         {
+            // (a food: BUY buys a pack at once, the card's count goes up; no detail opens: it can be bought again)
+            if (IsFood(id)) { BuyFood(FoodOf(id)); return; }
             var r = S.D.Row(id); if (r == null) return; var c = Card(r);
             if (c.Locked) { Toast("Reach level " + HouseJson.JsString(r["lv"]) + " to buy this"); return; }
             if (c.Look == "buy") { if (BuyR(id)) OpenDet(id); } else OpenDet(id);
@@ -116,8 +193,8 @@ namespace SquishSquad.House
 
         public void OpenDet(string id) { Det = id; DetCol = 0; Bump(); }
         public void CloseDet() { Det = null; Bump(); }
-        public void SetCat(string c) { var RA = RoomRows(Rm); if (c == "All" ? RA.Count > 0 : RA.Exists(r => HouseSave.CatOfRow(r) == c)) { CCt = c; CPg = 0; Det = null; Bump(); } }
-        public void PrevPage() { var v = Rc(); if (v.pi > 0) { CPg = v.pi - 1; Det = null; Bump(); } else if (v.prevC != null) { CCt = v.prevC; CPg = (RcList(Rm, v.prevC).Count + 11) / 12 - 1; Det = null; Bump(); } }
+        public void SetCat(string c) { var RA = RoomRows(Rm); if (c == "All" ? RA.Count > 0 : CatAny(Rm, RA, c)) { CCt = c; CPg = 0; Det = null; Bump(); } }
+        public void PrevPage() { var v = Rc(); if (v.pi > 0) { CPg = v.pi - 1; Det = null; Bump(); } else if (v.prevC != null) { CCt = v.prevC; CPg = (CatCount(Rm, v.prevC) + 11) / 12 - 1; Det = null; Bump(); } }
         public void NextPage() { var v = Rc(); if (v.pi < v.np - 1) { CPg = v.pi + 1; Det = null; Bump(); } else if (v.nextC != null) { CCt = v.nextC; CPg = 0; Det = null; Bump(); } }
 
         public sealed class ShopDet { public string Id, Name, LvTxt, Room, Desc, Own, LockTxt, Price, PlaceTxt, What, Sec; public bool Locked, CanBuy, CanAfford, HasPlace, LvLock; }
@@ -125,6 +202,7 @@ namespace SquishSquad.House
         /// <summary>rdVals: the detail card.</summary>
         public ShopDet Rd()
         {
+            if (IsFood(Det)) return HouseFood.TierOf(FoodOf(Det)) > 0 ? FoodDet(FoodOf(Det)) : null;
             var r = Det != null ? S.D.Row(Det) : null; if (r == null) return null; var H = S.H; string id = r.Str("id");
             bool surf = IsSurf(r), lk = r.Num("lv") > Lvl; string hr = S.D.RMap(r.Str("room"));
             double own = surf ? (HouseJson.Truthy(H.Obj("rOwn")?[id]) ? 1 : 0) : H.Obj("owned")?.Num("R:" + id) ?? 0;
@@ -142,6 +220,7 @@ namespace SquishSquad.House
         /// <summary>buyR: a row bought with coins (a surface once; a piece into storage).</summary>
         public bool BuyR(string id)
         {
+            if (IsFood(id)) return BuyFood(FoodOf(id));   // (the detail's Buy on a food: a pack, the detail stays)
             var r = S.D.Row(id); if (r == null) return false; var H = S.H;
             if (r.Num("lv") > Lvl) { Toast("Reach level " + HouseJson.JsString(r["lv"]) + " to buy this"); return false; }
             bool surf = IsSurf(r); if (surf && HouseJson.Truthy(H.Obj("rOwn")?[id])) return true;
@@ -170,6 +249,7 @@ namespace SquishSquad.House
         /// <summary>placeR: to its room (if it isn't this one), then out of storage in Renovate, or up on the walls.</summary>
         public void PlaceR(string id)
         {
+            if (IsFood(id)) return;   // (a food isn't placed: it waits in the fridge for Feed Squad)
             var r = S.D.Row(id); if (r == null) return; string hr = S.D.RMap(r.Str("room"));
             if (!S.IsOpen(hr)) { Toast("The " + (HouseFrame.RLAB.TryGetValue(hr ?? "", out var n) ? n : hr) + " is still boarded up"); return; }
             bool surf = IsSurf(r); int col = DetCol;
