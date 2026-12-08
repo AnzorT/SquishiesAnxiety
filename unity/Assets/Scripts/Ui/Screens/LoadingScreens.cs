@@ -107,15 +107,16 @@ namespace SquishSquad.Ui.Screens
         // take-off, hands and face up, the fall, the squashed landing, the rebound, stood (the user: three pictures read
         // as pictures put together, the landing most). Each frame is shown as it is (ScreenPiece.Picture: a texture,
         // nothing drawn); the screen moves it as it goes (grown out of a speck, lifted and landed). A shadow under each
-        // stays on the ground and shrinks as it rises.
+        // stays on the ground and shrinks as it rises. (All ten drawn again 2026-12-08 with the design's V7 rig: Frybo's
+        // round bundle of fries, the paws as close to the body as the rig keeps them now, no arm stretch in a jump.)
         public const string Dir = "Launch/squad/";
         // each squishy's box (px; its frames share it, feet on its bottom, its first frame standing StandPx tall) and the
         // x of its middle in the box; left to right (tools/unity/loading-test frames.py prints these)
         const float StandPx = 380;
         static readonly (string key, float w, float h, float mid)[] Squad =
         {
-            ("boba", 383, 482, 192), ("scoop", 306, 440, 152), ("frybo", 424, 485, 212), ("peachy", 493, 498, 247), ("mittens", 405, 475, 183),
-            ("berri", 492, 485, 247), ("biscuit", 518, 490, 259), ("kiwi", 532, 483, 267), ("pina", 367, 479, 184), ("mochi", 499, 474, 249),
+            ("boba", 373, 482, 187), ("scoop", 306, 441, 153), ("frybo", 413, 485, 207), ("peachy", 479, 501, 240), ("mittens", 415, 475, 192),
+            ("berri", 480, 484, 240), ("biscuit", 518, 490, 259), ("kiwi", 519, 483, 260), ("pina", 355, 479, 178), ("mochi", 487, 473, 243),
         };
         // each frame's Resources path, made once
         static readonly string[][] FramePath = MakePaths();

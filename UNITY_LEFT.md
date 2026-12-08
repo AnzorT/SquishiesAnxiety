@@ -58,6 +58,37 @@ too many.
 - [ ] Maybe: each level's crest in the Level Pass (its panel or its row), greyed until reached (`LevelLooks.Crest(...,
   muted: true)`).
 
+## The creatures checked against the design; Frybo's pictures from his rig (2026-12-08, branch `frybo-round-fries`, merged into develop)
+
+The user (2026-12-08): "make sure that the characters models are up to date ... frybo did not look the way I wanted him
+... make sure the animations are updated as well (all of this is on develop)".
+
+- **Checked, nothing to change: the live creatures and their moves are the design's.** The design project (artifact "ASMR
+  Creature Squash Game", version 1796646414-d3ee, its last change 2026-12-07 12:26 UTC) against develop (ee88e0e8): the 7
+  files in `webgame/design-rig` byte for byte the same as the design's; every other file the webgame build takes from the
+  two zips (804 of them: the creatures' art, the move and def scripts) the same; only 5 differ, pages the rig doesn't use
+  (Main Menu, Squad House v6, main-menu.js, yard-games.js, yg-intros.js). The build + `jsc.mjs` + `bundle.mjs` run again on
+  develop give the committed `Gen/` (116 files) and bundles exactly (the bundles' gzip header differs by its OS byte only).
+  The Characters screen's MOVES are grouped as the V7 page groups them (`native-host.js` HG, Bathing + the bathroom, Beach).
+  Unity's own drawing of Frybo turning (rig-test, the reference rasteriser) shows the round bundle from every side.
+- **What was wrong: Frybo's still pictures.** The design gave Frybo a new model on 2026-12-05 (a round bundle of 17 fries
+  with a dome, rive-generic v1205b) and drew his V7 card from his rig; his art (`export/tripo/frybo`, the thumbs, the card
+  hand-off's `frybo.svg`) still has the old 5 straight fries, and every Unity picture of him came from that art. Now drawn
+  from his live rig (`tools/unity/frybo-stills.mjs`, new; rig-test `svgdump`, new): his card's creature
+  (`tools/cards/art/frybo.png`, the card kit; the row, locked, the loading deal and the chest reveal made again), his
+  `Chests/look` still (Roster.Picture: the chest smash, achievements, stats, the house squad, Squish's loading; look 3, the
+  old one's framing), the Characters still and silhouette (the menu, the Sleepover) and his Level Pass marker picture, with
+  their places in `characters.json`. Run `frybo-stills.mjs` again after `export-chest.mjs` or `export-pages.mjs --stills`
+  (they take his old art; both say so).
+- **The start-up screen's ten squishies drawn again** (`Launch/squad`, all 280 frames; `sit.mjs` now finds the repo itself):
+  they were drawn on 2026-11-30 with the old rig. Frybo has his round bundle; in all ten the paws sit where the V7 rig puts
+  them (Mittens 5 further out, the others 2 closer), and **the "hands up" moment of the jump is lower**: the V7 rig lets no
+  arm stretch in a jump (the design's rule, as in every jump in the game). The boxes in `LoadingScreens.cs` follow.
+- **Not changed (the design keeps his old fries there too):** the mini-games' pieces drawn from his art with their own faces
+  (Squishdoku bodies / heads, Hop heads, Stack, the house map's face). Say if they should get the bundle too.
+- **Speed:** pictures only, the same sizes and count (Resources 34.95 -> 34.60 MB over 289 files), no code path changed:
+  nothing to measure on the A15 for this.
+
 ## The creatures as the design's Characters & Animations V7 has them: in the code, not measured on the phone yet (2026-12-07, branch `unity-v7-characters`)
 
 The user (2026-12-07): "take all the characters and animations v7 and put them into the game repository" (picked: the rig

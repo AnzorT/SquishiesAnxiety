@@ -46,6 +46,7 @@ static partial class Program
             return markup;
         }, 1, "svgOf", false));
         if (args.Length > 0 && args[0] == "house") return House(args[1], args[2]);
+        if (args.Length > 0 && args[0] == "svgdump") return SvgDump(args);
         if (args.Length > 0 && args[0] == "jsalloc") return JsAlloc(args);
         if (args.Length > 0 && args[0] == "shapealloc") return ShapeAlloc(args);
         if (args.Length > 0 && args[0] == "scenecheck") return SceneCheck(args);

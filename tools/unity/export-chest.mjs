@@ -9,6 +9,8 @@
 //                                    (2026-11-26: 3). The live creatures follow config/roster by themselves
 //                                    (Creatures/Js/RigLooks.cs).
 //   Chests/looks.json                `looks`: the creatures with a Chests/look still, `look`: which look they're in.
+// Frybo's still is drawn from his live rig since 2026-12-08 (his round bundle of fries; his look pictures have the old
+// straight ones): after this, run node tools/unity/frybo-stills.mjs.
 // The reveal's card is no longer made here (2026-12-04): the old cards v6 (the web game's export/cards4: the rarity's
 // frame, the group's background, the name in its rarity's lettering, Chests/card/ and cards4.json) are gone, the user:
 // "delete the old ones entirely". The cards are the designer's "Shiny Collector" ones: tools/unity/export-creature-cards.mjs.
