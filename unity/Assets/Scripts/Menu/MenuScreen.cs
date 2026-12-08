@@ -436,7 +436,7 @@ namespace SquishSquad.Menu
         bool _dailyChecked;
 
         // The game intro (webgame/app/intro.js, App.js introPending): the first time the menu shows in a launch, before
-        // the daily spin, the streak and the level-up card; the music waits for its logo to start dropping in (Music.Held),
+        // the daily spin, the streak and the level-up card; the music waits for its lights' chimes to ring out (Music.Held, MenuView.MusicAt),
         // then fades in gradually (Music.ReleaseForIntro).
         static bool _introStarted;
         bool _introRunning;

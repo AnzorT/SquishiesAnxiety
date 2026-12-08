@@ -200,6 +200,39 @@ have its own list of games that you can decide to hide or not to hide)"; and, th
   drawn the first time each squishy is picked: a tap's frame not measured yet (one blur-free picture, or one shared by
   all, if it shows).
 
+## The intro: out of the box, the whole Look around, the music after the lights (2026-12-08, branch `intro-box-jump`; Unity only)
+
+The user's asks: once the box is tapped the character jumps out of it and stands in front of it, the box behind him;
+the "look around" he did was broken: use the latest Look around; play the music only after the sound of the lights
+turning on has finished entirely.
+- **The box** stands set back from intro.js's spot (`Menu/IntroArt.cs` `SY` 402, `D` 0.86: its bottom 30 units up the
+  lawn, 86 % of its size) so he lands in front of it at his own place (feet at ~422). Tapped, it shakes and its flaps
+  burst open as before; it no longer squashes flat and fades: it stays, open, behind him till the intro fades (from his
+  leap on it's drawn under him: shadow, day back, night back, day front, night front at the creature's order − 6 ... − 2).
+  Its art is drawn for the night (intro.js's brightness .62 saturate .85), so its own colours are drawn once while he
+  looks around (`BoxBack(1, night: false)`, `BoxFront(night: false)`, 300 ms apart) and the night's fade off them over
+  the dawn (2.8 s, as the house's pictures). The "Tap the box!" ring, its hit area, the confetti and the landing puff
+  follow it (`IntroArt.Sx / Sy`).
+- **The leap** (`IntroArt.Leap`, ms after the tap): he grows up inside the box from its floor (300-560, 0.35 → 0.78 of
+  his size, his head and shoulders over its edge), crouches (the rig's `surprised` squash), leaps at 680 (its stretch)
+  in a gravity arc whose top is 52 units over the box's edge, coming forward to full size, and lands at his place at
+  1190 (its landing squash), with a puff and the box's landing thud. He's drawn between the box's back and front until
+  his feet clear its edge.
+- **Look around**: the rig's `look` is already the latest (V7 v1207c, the same in the compiled Gen); the intro cut it
+  to idle 1.5 s in (it was timed for an older, shorter look). Now it plays whole, from 1830 ms after the tap, and
+  squishing ("Squish Mittens!" and its ring) opens when the rig goes back to idle: read from its states
+  (`NativeRig.Events`, every 6th frame after its step), as its length is the creature's own (6.59 s; pet-anims.js
+  retimes it per card); 12 s at most, 6.59 s for a recording. The first squish now comes ~8.4 s after the tap (was 3.3).
+- **The music** comes in once the lights' chimes have rung out (`MenuView.MusicAt`): the third room's chime, the rest
+  of the house's three and the dawn's four notes, their lengths from `MenuSynth.Seconds` (a dry run of the synth table,
+  checked against a real render: dawn 1.84 s), + 150 ms: 3.19 s after the rest of the house starts lighting (it was
+  5.1 s, with the logo's first letter). Still the 4 s eased fade-in.
+- Offline look: `dotnet run -c Release --project tools/unity/auth-test -- leap <dir>` (frames of the leap over the
+  night and the morning, the menu's still in place of the live rig; needs Pillow). `lab.sh` taps the box at its new
+  middle (1170, 826) and has a `leap` step; `tours/screens.txt` waits for the look before squishing.
+- **Not checked yet**: on the A15 (lab.sh `box` / `leap` / `intro`, before and after) and the live rig's look in the
+  Editor or a build.
+
 ## A look for every level, and the LEVEL UP screen (2026-12-08, branch `level-art-and-level-up`, merged into develop; Unity only)
 
 The user's ask: each of the levels 1-50 its own art style; levelling up plays an animation ending on the new level,
