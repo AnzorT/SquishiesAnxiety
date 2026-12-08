@@ -103,6 +103,15 @@ came from that.
 - [ ] **A yard game's layer: its children are followed as elements and cuts between runs stay** (`YardScreen.LayerRuns`): one child
   coming or going made the whole layer one picture again (~115 ms of GPU each time). A big run is drawn in tiles on a piece of its
   own, the layer as it was shown till then (`UiPiece.SetSvgSoon`). Many small moved things are each a picture (`YardSprites.Smalls`).
+- [ ] **An effect with many moving things is pieces, not one whole-screen picture redrawn each frame** (2026-12-08, the gem jar:
+  `ChestEngine.DrawSplit`, not `Draw`). Each thing drawn once, then only moved, turned or faded; only what changed is drawn
+  again; the small particles in one cropped piece on a 48 dp grid (no `lighter` blending); piece ids reused by slot; many
+  pictures appearing at once spread over a few frames at a markup budget each. On the PC: `shop-test jarframes` prints the
+  markup drawn per frame (the jar 96 KB a frame, worst 600 KB; a Common chest's smash, one whole-screen picture, 324 KB).
+- [ ] **A thing that turns in 3D is drawn flat once, then projected** (2026-12-08, Squish Sort's thick doors: `SortDoorPiece`).
+  Each face (front, inside, free edge, bin lips, ends, the hover) is drawn once a deal into its own texture and laid on a
+  mesh grid; while the door swings only the grid's corners move, and a face is projected again only when its view changed.
+  What rides on it (squishies, clutter in the bins) is pictures moved by their transforms, not drawn into the face.
 
 ### Correctness traps that look like speed or "missing" bugs
 - [ ] **`sortingOrder` is 16 bits** (−32768..32767): 33000 wraps to −32536 and the piece is drawn *under* everything

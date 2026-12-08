@@ -99,10 +99,14 @@ namespace SquishSquad.Ui.Cards
             return o;
         }
 
+        /// <summary>The pause card's width (2026-12-08, the user: the pause card was too wide at the result card's 440; every
+        /// Game Park game's pause, Regular and Blitz, is this one card).</summary>
+        public const float PauseW = 300;
+
         /// <summary>The one pause card (every game, Regular and Blitz).</summary>
         public static Card PauseCard(float screenW, float screenH, Action onResume, Action onQuit)
         {
-            var c = new Card(screenW, screenH) { Column = true };
+            var c = new Card(screenW, screenH) { Column = true, ColumnMaxW = PauseW };
             c.Left.Add(new TitleItem(new CardArt.Title("PAUSED", 30, "gold")));
             c.Right.Add(new ButtonsItem(true, Wide("gold", "RESUME", 18, onResume), Wide("white", "QUIT", 16, onQuit)));
             return c;

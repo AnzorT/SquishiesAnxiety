@@ -26,7 +26,8 @@ namespace SquishSquad.Games.Sort
     }
 
     // levelSpec's (and blitzSpec's: Round) result. MakeBoard reads Rows,
-    // Cols, Count, Foods, Decoys, Swaps and Mixed.
+    // Cols, Count, Foods, Decoys, Swaps and Mixed, and (Unity only, since
+    // 2026-12-08) DoorSpots and DoorFoods.
     public sealed class LevelSpec
     {
         public int Lv;
@@ -48,6 +49,13 @@ namespace SquishSquad.Games.Sort
         public int ParMs;
         // blitzSpec only (1-10); null on a Regular level
         public int? Round;
+        // Unity only (2026-12-08, the user: "i also want the fridge door to be
+        // part of the game so that we will be able to put the characters there
+        // as well"): the door bins that are spots too (after the shelves'
+        // rows x cols), and the clutter they add to Foods (the JS's, for the
+        // shelves alone, kept as it was)
+        public int DoorSpots;
+        public int DoorFoods;
 
         public LevelSpec Clone() => (LevelSpec)MemberwiseClone();
     }
@@ -174,6 +182,21 @@ namespace SquishSquad.Games.Sort
             return new List<string>(TWISTS);
         }
 
+        // --- the door bins (Unity, 2026-12-08) -------------------------------------
+        // Every door's bins are spots: one bin for two shelves, up to 4 a door
+        // (a fridge door's height follows its shelves), on both doors of the
+        // two-door fridges. With the shelves that's 4, 7 | 11, 14 | 14, 18 |
+        // 23, 27 | 31, 36 | 43, 48 | 50, 56 spots by band: never fewer than
+        // the level before. The squishies, tiers, twists, peek and clock are
+        // as they were; the clutter is 4 in 10 of all the spots (the empty
+        // spots' rule over all of them too), none on the door in band 0
+        // (levels 1-2: two squishies, four spots, no clutter).
+        // (the doors of each model, as SortModels has them)
+        static readonly int[] DOORS = { 1, 1, 1, 1, 2, 2, 2 };
+        public static int DoorsOf(int model) => DOORS[Math.Max(0, Math.Min(DOORS.Length - 1, model))];
+        public static int BinsPerDoor(int rows) => Math.Max(1, Math.Min(4, (rows + 1) / 2));
+        public static int DoorSpotsOf(int model, int rows) => DoorsOf(model) * BinsPerDoor(rows);
+
         // Level `lv` (1-50; anything else is clamped, NaN or 0 is level 1) at a skill.
         public static LevelSpec LevelSpec(double lv, double skill = 0)
         {
@@ -191,6 +214,8 @@ namespace SquishSquad.Games.Sort
             int swaps = tw.Contains("swaps") ? 1 + (tier == 3 ? 1 : 0) : 0;
             int mixed = tw.Contains("mixed") ? Math.Min(count - 1, 2 + (tier == 3 ? 1 : 0) + (b.Model >= 4 ? 1 : 0)) : 0;
             int peekMs = Math.Max(3800, 5000 + Math.Max(0, count - 5) * 350 - tier * 300);
+            int doorSpots = DoorSpotsOf(b.Model, b.Rows), all = slots + doorSpots;
+            int foodsAll = Math.Max(0, Math.Min(all - count - (all <= 8 ? 1 : 3), (int)JsMath.Round(all * 0.4) + tier));
             return new LevelSpec
             {
                 Lv = L,
@@ -212,6 +237,8 @@ namespace SquishSquad.Games.Sort
                 LimitMs = (20 + 4 * count) * 1000,
                 // under this with no mistakes: 3 stars
                 ParMs = (int)JsMath.Round((5 + 2.6 * count + 1.5 * mixed + 1.5 * decoys) * 1000),
+                DoorSpots = doorSpots,
+                DoorFoods = b.Band == 0 ? 0 : Math.Max(0, foodsAll - foods),
             };
         }
 

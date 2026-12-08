@@ -70,7 +70,7 @@ namespace SquishSquad.Menu
                 var at = HudMap(id, refPos);
                 if (id == "pill-coins" ? _coinsShown != text : _gemsShown != text)
                 {
-                    var svg = HudArt.Pill(text, K);
+                    var svg = HudArt.Pill(text, K * _hs);   // (shrunk with the HUD on a narrow screen: MenuView.HudFit)
                     piece.SetSvg(svg.Markup, svg.W, svg.H, 20);   // (its soft shadow reaches 18 px below)
                     if (id == "pill-coins") _coinsShown = text; else _gemsShown = text;
                 }

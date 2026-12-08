@@ -1,8 +1,11 @@
 // A door of the fridge or cupboard on screen: like UiPiece (an SVG drawn once into its own texture at the screen's
 // density), but placed by a perspective projection, not a 2D transform: the door turns about its hinge with CSS's
 // `perspective(p) ... rotateY(θ)` (SortLevel's DoorView). UiPiece moves a quad's four corners, which can't show a
-// perspective (the two triangles would bend the picture along their diagonal), so the door is a grid of 32 x 16 cells,
-// each vertex projected: within a cell the projection is near enough straight to be drawn affine.
+// perspective (the two triangles would bend the picture along their diagonal), so the door is a grid of cells (the
+// view's GridX x GridY: 32 x 16 for a face across the door, fewer for its edge), each vertex projected: within a cell
+// the projection is near enough straight to be drawn affine. Since 2026-12-08 a door is a slab drawn as several of these
+// (its front, inside, edge, bins' lips and ends: SortLevel.Doors.cs), so the grid is projected again only when its view
+// has changed (the door turning or the container shaking), not every frame.
 // (Workaround in this folder: UiPiece could take a DoorView-like mapping and do the same, see the report.)
 using SquishSquad.Ui;
 using SquishSquad.Vector;
@@ -13,8 +16,11 @@ namespace SquishSquad.Games.Sort
 {
     public sealed class SortDoorPiece : MonoBehaviour
     {
-        const int NX = 32, NY = 16;
+        int NX = 32, NY = 16;
         float _w, _h, _margin;
+        // the view the grid was last projected with (a copy: SortLevel poses its views in place)
+        readonly DoorView _last = new DoorView();
+        bool _projected;
         RenderTexture _rt;
         VectorRenderer _renderer;
         MeshRenderer _mr;
@@ -58,15 +64,23 @@ namespace SquishSquad.Games.Sort
             _renderer ??= new VectorRenderer();
             var scene = SvgScene.Compile(SvgMarkup.Parse(markup), w * k, h * k, Affine.Translate(margin * k, margin * k), _ => null);
             _renderer.RenderBaked(scene, _rt);
+            _projected = false;
             BuildMesh();
         }
 
         void BuildMesh()
         {
+            int nx = View != null ? Mathf.Max(1, View.GridX) : 32, ny = View != null ? Mathf.Max(1, View.GridY) : 16;
             var mesh = _mf.sharedMesh;
-            if (mesh != null) return;
-            mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave };
-            mesh.MarkDynamic();
+            if (mesh != null && nx == NX && ny == NY) return;
+            NX = nx; NY = ny;
+            _projected = false;
+            if (mesh != null) mesh.Clear();
+            else
+            {
+                mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave };
+                mesh.MarkDynamic();
+            }
             _verts = new Vector3[(NX + 1) * (NY + 1)];
             var uv = new Vector2[_verts.Length];
             for (int j = 0; j <= NY; j++)
@@ -90,18 +104,25 @@ namespace SquishSquad.Games.Sort
         /// <summary>Projects every vertex of the grid (the texture's box: the door plus its margin) where View says.</summary>
         public void Apply()
         {
-            var mesh = _mf != null ? _mf.sharedMesh : null;
-            if (mesh == null || View == null) return;
-            float k = UiPiece.PxPerDp;
-            for (int j = 0; j <= NY; j++)
-                for (int i = 0; i <= NX; i++)
-                {
-                    double u = -_margin + (_w + 2 * _margin) * i / NX, v = -_margin + (_h + 2 * _margin) * j / NY;
-                    var p = View.Map(u, v);
-                    _verts[j * (NX + 1) + i] = new Vector3((float)p.X * k, -(float)p.Y * k, 0);
-                }
-            mesh.vertices = _verts;
-            mesh.RecalculateBounds();
+            if (_mf == null || View == null) return;
+            if (_mf.sharedMesh != null && (View.GridX != NX || View.GridY != NY)) BuildMesh();
+            var mesh = _mf.sharedMesh;
+            if (mesh == null) return;
+            if (_mr.enabled && !(_projected && View.Same(_last)))
+            {
+                float k = UiPiece.PxPerDp;
+                for (int j = 0; j <= NY; j++)
+                    for (int i = 0; i <= NX; i++)
+                    {
+                        double u = -_margin + (_w + 2 * _margin) * i / NX, v = -_margin + (_h + 2 * _margin) * j / NY;
+                        var p = View.Map(u, v);
+                        _verts[j * (NX + 1) + i] = new Vector3((float)p.X * k, -(float)p.Y * k, 0);
+                    }
+                mesh.vertices = _verts;
+                mesh.RecalculateBounds();
+                View.CopyTo(_last);
+                _projected = true;
+            }
             transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; transform.localScale = Vector3.one;
             _props.SetTexture("_MainTex", _rt != null ? (Texture)_rt : Texture2D.blackTexture);
             _props.SetFloat("_Opacity", Mathf.Clamp01(Opacity));

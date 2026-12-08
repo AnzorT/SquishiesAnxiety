@@ -35,6 +35,9 @@ namespace SquishSquad.Ui.Cards
         /// one column, maxWidth 440, the fill 16 dp in at the sides and 8 at the top and bottom, 3 dp between items; Left
         /// then Right, stacked (the &lt;Split /&gt; is ignored); its items drawn Compact.</summary>
         public bool Column;
+        /// <summary>A Column card's widest (440: the result, time's up and fail cards; the pause card's buttons are all it
+        /// holds, so it's narrower: GameCards.PauseW).</summary>
+        public float ColumnMaxW = 440;
         /// <summary>One column as wide as a two-column card (maxWidth 660, the fill 20 dp in at the sides, 12 at the top and
         /// bottom, 6 dp between items): HOW TO PLAY's pictures (HowToCard). Left then Right, stacked.</summary>
         public bool Wide;
@@ -137,7 +140,7 @@ namespace SquishSquad.Ui.Cards
             }
             else if (Column)
             {
-                CardW = Math.Min(avail, 440);
+                CardW = Math.Min(avail, ColumnMaxW);
                 float colW = CardW - 12 - 32;
                 var all = new List<CardItem>(Left); all.AddRange(Right);
                 foreach (var i in all) i.Compact = true;

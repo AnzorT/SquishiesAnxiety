@@ -14,6 +14,10 @@
 // but the last part, creeping on a little while it waits), slowing smoothly into it; once ready it walks on to the X at
 // its own pace. It walks on the frames (a frame's step at most 34 ms: a slow frame, as the smash's first, doesn't
 // jump it), from the screen's first frame.
+//
+// "To the gem vault" (2026-12-08, the gem jar broken in the Shop: `gems`): the same walk on the same table in the gem
+// jar's colours: a gem (the Shop's picture) hopping along a purple trail in place of the coin, the X's glow purple, a
+// lilac light over the table and gems lying on it (drawn once with it), the gem jar's tips.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,6 +36,15 @@ namespace SquishSquad.Screens
         public Action OnDone;
         readonly Ticker _t;
         readonly string _buddy;   // the squishy's picture key (Stack art), or null: the paw
+        readonly bool _gems;      // the gem vault (the gem jar's): a gem walks to the X
+        string[] TipList => _gems ? GEM_TIPS : TIPS;
+        public static readonly string[] GEM_TIPS =
+        {
+            "The gem jar fills with gems as you earn coins",
+            "Every gem in the jar is yours when it breaks",
+            "Gems buy the Shop's chest deal",
+            "Swap gems for coins in the Shop",
+        };
         public static readonly string[] TIPS =
         {
             "Each chest holds only pals of its own rarity",
@@ -60,9 +73,9 @@ namespace SquishSquad.Screens
         public bool Done { get; private set; }
 
         /// <summary>`tip`: the first tip (the app's is random: Math.floor(Math.random() * 4)).</summary>
-        public VaultView(float w, float h, Ticker ticker, string buddyKey, int tip)
+        public VaultView(float w, float h, Ticker ticker, string buddyKey, int tip, bool gems = false)
         {
-            W = w; H = h; _t = ticker; _buddy = buddyKey; _tip = tip % TIPS.Length;
+            W = w; H = h; _t = ticker; _buddy = buddyKey; _gems = gems; _tip = tip % TipList.Length;
             Load();
             Motion.Timing(_out, 1, 180, Easing.InOut(Easing.Ease)).Start();
             _frame = Frame;
@@ -73,7 +86,7 @@ namespace SquishSquad.Screens
             {
                 Motion.Timing(_tipFade, 0, 220, Easing.InOut(Easing.Ease)).Start(r =>
                 {
-                    _tip = (_tip + 1) % TIPS.Length;
+                    _tip = (_tip + 1) % TipList.Length;
                     Motion.Timing(_tipFade, 1, 260, Easing.InOut(Easing.Ease)).Start();
                 });
             }
@@ -183,6 +196,7 @@ namespace SquishSquad.Screens
                 var bg = new UiSvg(W, H);
                 bg.Box(0, 0, W, H, new BoxStyle { Background = "#8a5a32" });
                 bg.Image("Chests/vault-table", 0, 0, W, H, "xMidYMid slice");
+                if (_gems) GemTable(bg, s, Fx, Fy);
                 _table = bg.Markup;
                 var glow = new UiSvg(68 * s, 68 * s);
                 glow.Image("Chests/vault-glow", 0, 0, 68 * s, 68 * s);
@@ -205,13 +219,20 @@ namespace SquishSquad.Screens
                 var map = new UiSvg(mw, mh);
                 map.Image("Chests/vault-map", 0, 0, mw, mh);
                 for (int i = 0; i < dots; i++)
-                    map.Box(Mx(TRAIL[i][0]) - 1.8f * s, Mx(TRAIL[i][1]) - 1.8f * s, 3.6f * s, 3.6f * s, new BoxStyle { Radius = 1.8f * s, Background = "#d0402e" });
+                    map.Box(Mx(TRAIL[i][0]) - 1.8f * s, Mx(TRAIL[i][1]) - 1.8f * s, 3.6f * s, 3.6f * s, new BoxStyle { Radius = 1.8f * s, Background = _gems ? "#7a2ee0" : "#d0402e" });
                 float gs = 150 * s;
-                if (glowOp > 0) map.Image("Chests/vault-glow", xX - gs / 2, xY - gs / 2, gs, gs, "none", (float)glowOp);
+                if (glowOp > 0 && _gems)
+                {
+                    // the gem vault's X glows purple (a soft disc as the gold glow's picture is)
+                    var gg = map.NewId("xg");
+                    map.Def($"<radialGradient id=\"{gg}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(255,250,255,0.95)\"/><stop offset=\"0.3\" stop-color=\"rgba(214,179,255,0.75)\"/><stop offset=\"0.65\" stop-color=\"rgba(160,100,255,0.3)\"/><stop offset=\"1\" stop-color=\"rgba(160,100,255,0)\"/></radialGradient>");
+                    map.Raw($"<circle cx=\"{F(xX)}\" cy=\"{F(xY)}\" r=\"{F(gs / 2)}\" fill=\"url(#{gg})\" opacity=\"{F((float)glowOp)}\"/>");
+                }
+                else if (glowOp > 0) map.Image("Chests/vault-glow", xX - gs / 2, xY - gs / 2, gs, gs, "none", (float)glowOp);
                 _mapSvg = map.Markup;
             }
             // the coin along the trail, hopping
-            float cs = COIN * s;
+            float cs = (_gems ? COIN * 1.3f : COIN) * s;
             if (_coinX == null)
             {
                 _coinX = new double[TRAIL.Length]; _coinY = new double[TRAIL.Length];
@@ -225,7 +246,7 @@ namespace SquishSquad.Screens
             if (_coin == null)
             {
                 var c = new UiSvg(cs, cs);
-                Coin(c, 0, 0, cs);
+                if (_gems) GemCoin(c, cs); else Coin(c, 0, 0, cs);
                 _coin = c.Markup;
             }
             list.Add(new ScreenPiece { Id = "coin", Svg = _coin, W = cs, H = cs, Margin = 8, Transform = mapAt * Affine.Translate((float)tx, (float)ty) });
@@ -233,9 +254,10 @@ namespace SquishSquad.Screens
             if (_title == null)
             {
                 float ls = (float)Math.Round(25 * s);
-                (_tw, _th) = LetteringSize("To the treasure vault", ls);
+                string words = _gems ? "To the gem vault" : "To the treasure vault";
+                (_tw, _th) = LetteringSize(words, ls);
                 var title = new UiSvg(_tw, _th);
-                Lettering(title, "To the treasure vault", "gold", ls, 0, 0);
+                Lettering(title, words, "gold", ls, 0, 0);
                 _title = title.Markup;
             }
             list.Add(Piece("title", _title, _tw, _th, (W - _tw) / 2, Fy(10)));
@@ -245,7 +267,7 @@ namespace SquishSquad.Screens
                 _tipFor = _tip;
                 var tipT = T(Heavy, 9.6f * s, CREAM, 0, 0, new[] { new Shadow("#3a1e08", 0, 1, 1) });
                 var headT = T(Heavy, 9.6f * s, "#ffd56b", 0, 0, new[] { new Shadow("#3a1e08", 0, 1, 1) });
-                string tip = TIPS[_tip];
+                string tip = TipList[_tip];
                 float hw = W("Tip: ", headT), tw = hw + W(tip, tipT);
                 var tsv = new UiSvg(tw, LH(tipT));
                 tsv.Text("Tip: ", 0, 0, headT);
@@ -271,6 +293,31 @@ namespace SquishSquad.Screens
         string Pieces2(List<ScreenPiece> l) => SquishSquad.Ui.Screens.Pieces.Compose(l, W, H);
 
         static IDictionary<string, object> _paw;
+
+        /// <summary>The gem vault's table (drawn once, over the table's picture): a cool lilac light over the wood, brighter
+        /// in the middle, and the Shop's gems lying about it (by the candle, the coins and the compass: the frame's units).</summary>
+        void GemTable(UiSvg s, float k, Func<float, float> Fx, Func<float, float> Fy)
+        {
+            var g = s.NewId("gl");
+            s.Def($"<radialGradient id=\"{g}\" gradientUnits=\"userSpaceOnUse\" cx=\"{F(W / 2)}\" cy=\"{F(H * 0.45f)}\" r=\"{F(Math.Max(W, H) * 0.62f)}\"><stop offset=\"0\" stop-color=\"rgba(214,179,255,0.10)\"/><stop offset=\"0.6\" stop-color=\"rgba(120,70,220,0.20)\"/><stop offset=\"1\" stop-color=\"rgba(60,20,120,0.42)\"/></radialGradient>");
+            s.Raw($"<rect x=\"0\" y=\"0\" width=\"{F(W)}\" height=\"{F(H)}\" fill=\"url(#{g})\"/>");
+            // (x, y: the gem's middle in the frame; its size, turn, which)
+            foreach (var (x, y, z, r, i) in new (float, float, float, float, int)[] { (40, 252, 30, -18, 1), (66, 262, 26, 12, 4), (95, 268, 22, -6, 6), (548, 258, 28, 14, 3), (520, 270, 22, -12, 7), (604, 52, 24, 20, 5), (600, 196, 20, -8, 2) })
+            {
+                float d = z * k, cx = Fx(x), cy = Fy(y);
+                s.Raw($"<ellipse cx=\"{F(cx)}\" cy=\"{F(cy + d * 0.4f)}\" rx=\"{F(d * 0.34f)}\" ry=\"{F(d * 0.08f)}\" fill=\"rgba(40,15,5,0.35)\"/>");
+                s.Open($"transform=\"translate({F(cx)} {F(cy)}) rotate({F(r)})\"");
+                s.Image(ShopArt.Gem(i), -d / 2, -d / 2, d, d);
+                s.Close();
+            }
+        }
+
+        /// <summary>The gem walking to the X (in place of the coin): the Shop's gem picture over a soft shadow.</summary>
+        static void GemCoin(UiSvg s, float size)
+        {
+            s.Raw($"<ellipse cx=\"{F(size / 2)}\" cy=\"{F(size * 0.88f)}\" rx=\"{F(size * 0.3f)}\" ry=\"{F(size * 0.07f)}\" fill=\"rgba(58,30,8,0.4)\"/>");
+            s.Image(ShopArt.Gem(0), 0, 0, size, size);
+        }
 
         /// <summary>The squishy in its gold coin (VaultLoader.js Coin): the gold ring (9 % padding), the cream face with
         /// the picture (96 %) or a paw.</summary>

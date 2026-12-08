@@ -143,7 +143,10 @@ namespace SquishSquad.Games.Squishdoku
             return list;
         }
 
-        // Seconds per grid size: the level's limit, and the times A (3 creatures) and B (2 creatures)
+        // Seconds per grid size: the level's limit, and the times A (3 creatures) and B (2 creatures), for an effortless
+        // board; EffortTime more per point of effort up to 30, and every clock TimeScale of it (levels.js; 2026-12-08, the
+        // user: "2 minutes for the level i think is too much": halved, and 3% a point instead of 5%)
+        public const double TimeScale = 0.5, EffortTime = 0.03;
         static double[] Times(int n)
         {
             switch (n)
@@ -172,7 +175,7 @@ namespace SquishSquad.Games.Squishdoku
             double L0 = Math.Max(1, Math.Min(LevelCount, (double.IsNaN(f) || f == 0) ? 1 : f));
             int L = (int)L0;
             var d = LevelData.All[L - 1];
-            double k = (1 + 0.05 * Math.Min(30, d.E)) * (head ? HeadStartTime : 1);
+            double k = (1 + EffortTime * Math.Min(30, d.E)) * (head ? HeadStartTime : 1) * TimeScale;
             var t = Times(d.N);
             var ms = new int[3];
             for (int i = 0; i < 3; i++) ms[i] = (int)(Js.Round((t[i] * k) / 5) * 5 * 1000);

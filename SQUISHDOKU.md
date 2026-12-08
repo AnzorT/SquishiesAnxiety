@@ -310,8 +310,8 @@ The user's list, from a screenshot of the hub.
 
 **BLITZ MODE** (`src/squishdoku/BlitzGame.js`, `levels.js` blitzSpec / blitzPrize / afterBlitz)
 - One board after another, with no end. Each board has its own clock, and the clocks are short: 12 s for a 4×4, 20 for
-  5×5, 30 for 6×6, 42 for 7×7 and 56 for 8×8. Every one is under Regular's 3-creature time for that size (a test checks
-  it).
+  5×5, 30 for 6×6, 42 for 7×7 and 56 for 8×8. Every one is under half of Regular's clock for that size (a test checks
+  it; until 2026-12-08 it was "under Regular's 3-creature time", before Regular's clocks were halved).
 - The sizes climb: 4×4 twice, 5×5 three times, 6×6 four, 7×7 five, then 8×8 for good. From there the boards are harder
   (tier 1, tier 2 from board 21), and each clock is 3% shorter than the last, down to three quarters (42 s).
 - One mistake, or a board's clock running out, ends the run, unless the player saves it:
@@ -404,3 +404,42 @@ now the chapter's page long, its picture repeated side by side, and moves with t
 (`onSpans`, which replaced `onChapter`) and drives the screen's `scrollX` with the page's scroll on the UI thread
 (SQUISH_HOP.md "Scrolling with the list" has the details). Turning the chapter still fades to the next room. Web-checked
 only.
+
+## The minimal HUD, Unity only (2026-12-08)
+
+The user (Unity PC build, 2026-12-08): "the hud is too much confusing, we need to make it as minimal as possible", "the
+daytime for example is pointless", "maybe the timer and the score should be at the top of the screen and the item on the
+right", "too much text". They approved the mockup (artifact "Squishdoku HUD: minimal layout proposal"). In Unity only
+(`SdArt`'s minimal HUD section, `SdLevel`, `SdBlitz`); the React Native app keeps its columns.
+
+- Gone from a level: the room's name, the tier chip (EASY / MEDIUM…), the HEAD START chip (it stays the hub's switch),
+  the time-of-day pill, "BEAT THE CREATURES ON THE CLOCK" / "NO ✕ + NO MISTAKES = PERFECT ×3", "Tap to place /
+  long-press to mark ✕", and both brown glass panels. HOW TO PLAY still teaches all of it.
+- Top left: the pause (the crib button) and a small "LV n" tag (Blitz: "BOARD n").
+- Top centre, one glass pill over the board: the three score creatures (32 dp; each tumbles off when it's lost and its
+  dim ghost stays; gold rings and a glow during a PERFECT run), the clock (176 wide; two white ticks at the score
+  times once the PERFECT run is gone, each fading when its time passes), and from level 46 the hearts. Blitz: CLEARED |
+  BEST (NEW BEST! in gold) and the board's clock; no "1 MISTAKE = GAME OVER" chip or rule text.
+- Right edge: PLACE (a paw) and MARK (✕), two round 66 dp buttons, the picked one gold, centred down the screen.
+- The buddy (76 dp) stands on the floor bottom left with its words above it; no panel.
+- The board stays where it was.
+
+## Shorter clocks (2026-12-08)
+
+The user: "2 minutes for the level i think is too much no?" (level 30, a 6×6 EASY board, had 2:40; 2:05 with HEAD
+START). Every Regular clock is halved (`TIME_SCALE` 0.5) and a point of effort adds 3% instead of 5% (`EFFORT_TIME`,
+still up to 30: at most 1.9 × instead of 2.5 ×), in `src/squishdoku/levels.js` and Unity's `Levels.cs` alike (the
+differential test keeps them equal). The 3- and 2-creature times shrink with it (they only count once ✕ is used; a
+clean run keeps all three).
+
+| level | board | before | after |
+|---|---|---|---|
+| 1 | 4×4 | 1:00 | 0:30 |
+| 30 | 6×6 | 2:40 (2:05 HEAD START) | 1:15 (1:00) |
+| 50 | 7×7 | 3:50 | 1:50 |
+| 100 | 8×8 | 7:30 | 3:15 |
+| 300 | 9×9 | 14:40 | 5:50 |
+| 600 | 9×9 | 17:30 | 6:40 |
+
+Blitz's clocks are unchanged; its rule is now "under half of Regular's clock for that size" (it was "under Regular's
+3-creature time", which the halving put under Blitz's for 4×4 to 7×7).

@@ -3,6 +3,78 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Park UI fixes from the PC build: in the code, not measured on the phone yet (2026-12-08, branch `park-ui-fixes`)
+
+The user's 11 screenshots of the Windows build (2026-12-08). Branch `park-ui-fixes` from origin/develop ee88e0e8,
+worktree `PlushCrush-parkui`, nothing committed. **A15 numbers owed** (OPTIMIZATION.md): the phone wasn't connected.
+The branch is from ee88e0e8, one before develop's flat-picture fix (e49d6587): a build of the branch alone has no icon and
+blank Sleepover pictures (the PC build on the Desktop, `SquishSquad-PC-2026-12-08-parkui`, had the fix put in its build
+copy only). PC (Mono) builds log `InvalidProgramException: Invalid IL code in S_rive_generic_js … b__1258` from the rig
+(develop's PC build too, so not from this round; the APK is IL2CPP): not looked into.
+
+- **The character stands on the level, on every map** (images 1, 5, 6, 11: "have the character appear on the level just
+  like in squish sort"). Squish Stack's forest walker (the player's selected creature standing on the current node,
+  walking to the next after a win) now draws on every LevelMap: `LevelMap.Walker` / `WalkerAr` for any map, `NodeX` /
+  `RoadAt` (the forest's road, or a line between the wave map's node centres). The old head bubble (`Mascot`) shows only
+  when there is no walker. GameScreenHost sets `def.Walker ??= ChosenKey(profile)` (moved there from StackScreen: the
+  Characters page's selected id → its rig key, "mittens" by default); Squishdoku's SdScreen takes `Walker` the same way.
+  Check: `dotnet run -c Release --project tools/unity/maps-test -- walkers <dir>` (sort / hop / stack maps, the walk
+  after a win).
+- **One narrower pause card** (image 3: "its width should be smaller, make sure that all the mini games … share the same
+  popups"). Every game's pause (Hop, Sort, Squishdoku, Stack, both Blitz hosts) already was `GameCards.PauseCard`; it is
+  now 300 wide (`GameCards.PauseW`, `Card.ColumnMaxW`) instead of the result card's 440.
+- **Developer mode in Settings** (image 7: "set my gems, coins and my level"). The DEVELOPER section's Test wallet row is
+  "Developer mode" (Coins, gems and level; the panel's title too). The section now shows in debug builds, for an account
+  with the `tester` claim (`AuthUser.Tester`, read from the ID token: REDESIGN_V6 ruling 5, every build), and once the
+  version line is tapped 7 times (`SettingsScreen.DevMode`, PlayerPrefs `squishsquad.devmode`; the host rebuilds the
+  view: `ScreenViewHost.Rebuild`). The testWallet function still refuses accounts without the claim ("Not a tester
+  account"): `GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/tester.mjs <email>`.
+- **The menu's top row on narrower windows** (image 8: SHOP over the coin pill). The tabs are anchored left and the pills
+  and orbs right, each sized by the height, so a narrower window pushed them together. `MenuView.HudFit` scales the
+  whole top row down evenly when the tabs, a 16 px gap and the right group don't fit (1 on the A15; about 0.84 at 16:9).
+  Other screens at other widths (`SCREEN_W=683` or `512 dotnet run … screens-test -- render …`): 16:9 holds (a few
+  labels shortened: Stats' tiles, Streak's days); 4:3 breaks Settings, Stats, Daily Spin and Streak. Phones are all 18:9
+  or wider; tablets and narrow PC windows would need a minimum stage width with the stage centred (proposed, not done).
+- **The snack chests' backs** (image 9: the handle behind the red square, the back corners missing). chest-models.js:
+  Takeout's handle is drawn last (over the top-right guard), the lid's flap band replaces the front zig-zag, and
+  `corner3Back` puts red guards on the back corners (Takeout) and iron ones (Crate). models.json made again with the new
+  `node tools/unity/export-chest-models.mjs` (only the chest models, the same as export-shop.mjs's).
+- **Squishdoku's minimal HUD** (image 2; the user approved the mockup, artifact "Squishdoku HUD: minimal layout
+  proposal"): Regular levels and Blitz. The room name, tier / HEAD START chips, DAYTIME, the lines of text and the glass
+  panels are gone; the score creatures (Blitz: CLEARED | BEST), the clock and the hearts are one pill at the top centre;
+  PLACE / MARK are two round buttons on the right edge; the buddy stands on the floor bottom left. SQUISHDOKU.md "The
+  minimal HUD". squishdoku-test `flow` and `blitzflow` pass; `play` / `blitz` no longer match the app's pictures (on
+  purpose: the app keeps its columns).
+- **The gem jar opening** (image 10: "a gems vault and with a loading animation … the mini game that we did for smashing
+  the chest only that here it will be smashing a glass container"). Buying the Shop's gem jar now goes to the gem vault
+  (VaultView's gem look: "To the gem vault", a gem walking the map, gem tips), a glass jar smash in the gem vault room
+  (ChestSmashView.StartJar: 16 taps, cracks, glass slivers, KO into shards and 26 gems, SMASHED!), then a "+N GEMS" card
+  and COLLECT back to the Shop with a toast. The gems were already granted by the purchase. Drawn as pieces
+  (`ChestEngine.DrawSplit`; OPTIMIZATION.md) and checked on the PC (`shop-test jarframes <dir>`); the jar model is
+  `android/app/src/main/assets/chest/chest-jar.js` (`export-chest-models.mjs`). PerfLab `gemjar=N` opens one over the
+  menu (MenuScreen.LabIdle / OpenLab). **A15 numbers owed.** Next speed step for chests: the chest smash on DrawSplit
+  too (one whole-screen picture a frame today: 4-11 fps).
+- **Fridge doors with thickness, and door bins you play** (image 4: "the fridge's door looks like a piece of paper … i
+  also want the fridge door to be part of the game so that we will be able to put the characters there as well"). Unity
+  only (the RN app's fridge is unchanged). Every door is a slab turning about the back of its hinge edge: the inside a
+  door's depth back with its gasket, the free edge a face of its own, each bin a back, floor, clear lip and end; only the
+  faces turned to the player draw; open up to 120° (was 106°). Door bins are spots: (rows+1)/2 a door, 1 to 4 (Mini 3+1
+  spots at level 1, French-door and Restaurant 2 × 4); squishies are dealt into them, ride the door as it shuts, tumble
+  out of them and can be dropped back (drag or tap, the bin lights up). Door clutter from the second band. Squishy
+  counts, twists, clocks and coins unchanged. SQUISH_SORT.md "Door bins". Two fixes on the way: at a win with rigs on,
+  each squishy's deal picture was drawn again under its rig (a double whenever a rig hopped); the ✓ and "?" on a bin
+  squishy sit on the lip so the face shows. Code: `SortGeometry.cs` (door slab, bins, hit test), `SortLevel.Doors.cs`
+  (new), `SortDoorPiece.cs` (each face re-projected only when its view changes), `SortArt.Fridge.cs`, `Levels.cs` /
+  `Board.cs` (door spots), `SortHowTo.cs`. Checked: `sort-test doors <dir> 12 28 36` (deal to win, 0 mistakes), SortDiff
+  33,068 cases same as the JS, stage-test `sortlevel` levels 12 and 36 (every rig 0 dp from its spot; SortLevelCheck
+  now knows bin spots; a worktree needs `webgame/test/out/unity-webgame`, else the cast fails "ok False"). **Owed:** A15
+  numbers, the Editor / APK, and the bin hand-off on the phone (a rig hops in front of the lip, its picture takes over
+  behind it ~700 ms later: a small pop is possible). sort-test's `Level` / `cards` / `blitz` pictures need new captures.
+- **Shorter Squishdoku clocks** (the user: "2 minutes for the level i think is too much"): every Regular clock halved,
+  3% more a point of effort instead of 5% (`TIME_SCALE`, `EFFORT_TIME`), in levels.js and Levels.cs together; level 30
+  2:40 → 1:15, the longest 17:30 → 6:40. SQUISHDOKU.md "Shorter clocks"; levels.test.js, the differential test (82,252
+  cases) and squishdoku-test `flow` pass.
+
 ## The creatures as the design's Characters & Animations V7 has them: in the code, not measured on the phone yet (2026-12-07, branch `unity-v7-characters`)
 
 The user (2026-12-07): "take all the characters and animations v7 and put them into the game repository" (picked: the rig

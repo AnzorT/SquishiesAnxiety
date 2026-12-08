@@ -216,6 +216,9 @@ namespace SquishSquad.Games.Squishdoku
 
         void StartLevel(int lv) { _playLv = lv; _justUnlocked = null; Go("play"); }
 
+        /// <summary>The level map's walker: the player's selected character's key (null: a head beside the current level).</summary>
+        public string Walker;
+
         // ---- the level map (Hop's) ------------------------------------------------------------------------------------------
         // under the screen's top bar (48 dp)
         const float MapTop = 48;
@@ -232,6 +235,8 @@ namespace SquishSquad.Games.Squishdoku
             {
                 OnPlay = lv => AsInput(() => StartLevel(lv)),
             };
+            // (2026-12-08) the player's selected character stands on the current level, as on every game's map
+            if (Walker != null) { map.Walker = Walker; map.WalkerAr = SquishSquad.Ui.Cards.TrioItem.ArOf(Walker); }
             RefreshMap(rec, map);
             return map;
         }

@@ -70,7 +70,7 @@ namespace SquishSquad.Games.Squishdoku
             SquishSquad.Games.Shared.HubsData.LoadXml ??= path => Resources.Load<TextAsset>(path)?.text;
             SquishSquad.Games.Shared.HubsData.Current ??= JsonUtility.FromJson<SquishSquad.Games.Shared.HubsData>(Resources.Load<TextAsset>("Hubs/hubs")?.text ?? "{}");
             art.TryGetValue(SquishdokuGame.BuddyKey, out var buddy);
-            _screen = new SdScreen(w, h, cast.ToArray(), buddy, Xml, HeadOf, _tk) { AdsFree = AdsFree, Save = true };
+            _screen = new SdScreen(w, h, cast.ToArray(), buddy, Xml, HeadOf, _tk) { AdsFree = AdsFree, Save = true, Walker = SquishSquad.Games.Shared.GameScreenHost.ChosenKey(SdLevel.Profile) };
             _screen.OnExit = Leave;
             _screen.Staged = Stage;
             _screen.ViewReady = () => _stage == null;

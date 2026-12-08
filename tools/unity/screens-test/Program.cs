@@ -41,7 +41,8 @@ static partial class Program
         return Shots(args.Length > 1 ? args[1] : "screens-shots", args.Skip(2).ToArray());
     }
 
-    const float W = 832, H = 384;
+    // (SCREEN_W: another window width in dp, e.g. 683 for 16:9 or 512 for 4:3, render only; 2026-12-08)
+    static readonly float W = float.Parse(Environment.GetEnvironmentVariable("SCREEN_W") ?? "832", System.Globalization.CultureInfo.InvariantCulture), H = 384;
     /// <summary>The virtual clock's start (tools/unity/rig/virtual-clock.js T0: 2026-11-13 12:00 UTC), the page's time zone UTC.</summary>
     static readonly DateTime T0 = new DateTime(2026, 11, 13, 12, 0, 0, DateTimeKind.Unspecified);
 

@@ -4,6 +4,7 @@
 //
 // A board is
 //   Slots       rows x cols spots, numbered row by row from the top shelf
+//               (Unity, since 2026-12-08: then the door bins, DoorSpots)
 //   Pieces      the squishies of the level, then the impostors (Home null:
 //               never inside)
 //   Start       slot -> piece: what the peek shows first
@@ -58,6 +59,8 @@ namespace SquishSquad.Games.Sort
         public int Rows;
         public int Cols;
         public int Slots;
+        // (Unity) how many of the Slots are door bins: the last ones
+        public int DoorSpots;
         public List<Piece> Pieces = new List<Piece>();
         public SortedDictionary<int, int> Start = new SortedDictionary<int, int>();
         // each [a, b]; a is null only on a board with no squishies (the JS
@@ -127,7 +130,9 @@ namespace SquishSquad.Games.Sort
         public static BoardData MakeBoard(LevelSpec spec, IList<PoolEntry> pool, Func<double> random = null, int kinds = Props.Kinds)
         {
             if (random == null) random = DefaultRandom;
-            int slots = spec.Rows * spec.Cols;
+            // (Unity: the door bins are spots after the shelves', DoorSpots;
+            // with none this deals exactly as the JS)
+            int slots = spec.Rows * spec.Cols + Math.Max(0, spec.DoorSpots);
             int count = Math.Min(Math.Min(spec.Count, slots), pool.Count);
             var drawn = PickN(pool, count + spec.Decoys, random);
             var real = drawn.GetRange(0, Math.Min(count, drawn.Count));
@@ -136,7 +141,7 @@ namespace SquishSquad.Games.Sort
             var start = new SortedDictionary<int, int>();
             for (int k = 0; k < seats.Count; k++) start[seats[k]] = k;
             // the clutter, on spots no squishy has, all kinds before any repeats
-            int nFoods = Math.Max(0, Math.Min(spec.Foods, slots - count - 1));
+            int nFoods = Math.Max(0, Math.Min(spec.Foods + Math.Max(0, spec.DoorFoods), slots - count - 1));
             var foodKinds = new List<int>();
             while (foodKinds.Count < nFoods)
             {
@@ -236,6 +241,7 @@ namespace SquishSquad.Games.Sort
                 Rows = spec.Rows,
                 Cols = spec.Cols,
                 Slots = slots,
+                DoorSpots = Math.Max(0, spec.DoorSpots),
                 Pieces = pieces,
                 Start = start,
                 Swaps = swaps,

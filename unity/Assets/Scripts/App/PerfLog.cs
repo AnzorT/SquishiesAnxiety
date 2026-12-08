@@ -255,6 +255,9 @@ namespace SquishSquad.App
         /// to the server) landing on slice N (6: 500 coins, 7: 50 gems); spinfly=0: its Collect as before 2026-12-04 (the
         /// card just goes: no counter, no coins flying).</summary>
         public static int Spin = -1;
+        /// <summary>gemjar=N: the gem jar's opening (the gem vault, the glass jar smashed, +N gems) over the menu once it's up at
+        /// start (Screens/Chests/ChestScreen.cs GemJarLab), nothing sent to the server (2026-12-08). 0: off.</summary>
+        public static int GemJar;
         public static bool SpinFly = true;
         /// <summary>holds=0: a hidden view's rig keeps ticking and a stage's idling squishies tick every step (as before
         /// 2026-11-27); guard=1: app/perf.js's frame-rate guard on (every rig every other frame under ~55 fps).</summary>
@@ -526,6 +529,7 @@ namespace SquishSquad.App
                         case "patterns": Patterns = x != 0; break;
                         case "hopstuck": HopStuckAt = x; break;
                         case "spin": Spin = Mathf.Clamp((int)x, 0, 7); break;
+                        case "gemjar": GemJar = Mathf.Clamp((int)x, 0, 99999); break;
                         case "spinfly": SpinFly = x != 0; break;
                         case "holds": Holds = x != 0; break;
                         case "guard": Guard = x != 0; break;

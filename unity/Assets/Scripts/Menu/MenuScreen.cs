@@ -270,6 +270,19 @@ namespace SquishSquad.Menu
         // ---- the app's screens over the menu (Screens/): the trophy, the gear, and once a day the spin then the streak ----
         static IDictionary<string, object> ProfileOrEmpty(CharactersPageLink.Player p) => p?.Profile ?? new Dictionary<string, object>();
 
+        /// <summary>(PerfLab only: Screens/Chests GemJarLab) the menu idle, its daily screens done.</summary>
+        public bool LabIdle => Ready && _dailyChecked && _game == null;
+
+        /// <summary>(PerfLab only) a screen made by `create` under the menu, opened over it as the others are; its OnExit
+        /// closes it.</summary>
+        public void OpenLab(System.Func<Transform, SquishSquad.Screens.ScreenViewHost> create)
+        {
+            BeforeGame();
+            var s = create(transform);
+            s.OnExit = () => CloseScreen(s);
+            _game = s;
+        }
+
         // (these screens don't remove themselves when they close, as the games do)
         void CloseScreen(MonoBehaviour s)
         {

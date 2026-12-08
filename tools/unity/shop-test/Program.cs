@@ -12,6 +12,9 @@
 //       into the Shop and out again behind its loading screens, frame by frame (Journey.cs), for a video
 //   dotnet run -c Release --project tools/unity/shop-test -- vaultwalk [dir] [every ms]
 //       the treasure vault's coin walking with the smash's loading (VaultWalk.cs)
+//   dotnet run -c Release --project tools/unity/shop-test -- jarframes [dir] [gems]
+//       the gem jar broken: the gem vault, the jar cracked, its shatter, +N gems, COLLECT (Jar.cs), and what each
+//       frame draws again against a Common chest's smash
 //   dotnet run --project tools/unity/shop-test -- emu
 //       the `squad` moves these screens call, through the Unity Backend client against the Firebase Local Emulator
 //       Suite (tools/unity/backend/start-emulators.sh; 127.0.0.1 only).
@@ -45,6 +48,7 @@ static partial class Program
         if (mode == "vaultwalk") return VaultWalk(args.Length > 1 ? args[1] : null, args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 250);
         if (mode == "render") return Render(args.Length > 1 ? args[1] : "shop-render", args.Skip(2).ToArray());
         if (mode == "journey") return Journey(args[1], args.Length > 2 ? int.Parse(args[2]) : 3);
+        if (mode == "jarframes") return JarFrames(args.Length > 1 ? args[1] : "shop-jar", args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 120);
         if (mode == "unlockframes") return UnlockFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 4800, args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 10400, args.Length > 5 ? int.Parse(args[5]) : 2);
         return Shots(args.Length > 1 ? args[1] : "shop-shots", args.Skip(2).ToArray());
     }

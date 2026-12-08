@@ -102,7 +102,8 @@ namespace SquishSquad.Games.Squishdoku
             if (_bubbleL.Markup != null && bub > 0)
             {
                 double k = 0.4 + 0.6 * bub;
-                _bubbleL.Transform = Affine.Translate(x + Card.Snap((Size - _bw) / 2), y + Size - Size * 0.86 - _bh)
+                // (never off the screen's left edge: the buddy stands bottom left since 2026-12-08)
+                _bubbleL.Transform = Affine.Translate(Math.Max(6, x + Card.Snap((Size - _bw) / 2)), y + Size - Size * 0.86 - _bh)
                     * Fx.About(_bw, _bh, Affine.ScaleBy(k, k) * Affine.Rotate(_bad ? 4 : -4));
                 _bubbleL.Opacity = (float)Math.Min(1, bub) * opacity;
                 o.Add(_bubbleL);

@@ -99,7 +99,9 @@ static class SortLevelCheck
             if (!items.TryGetValue(id, out var it)) { Console.WriteLine($"  {when}: no rig for piece {k} ({id})"); continue; }
             var at = level.Play.At[k];
             (double x, double y, double s) spot;
-            if (at.IsSlot) { var c = SlotCenter(g, at.I); spot = (c.x - P / 2, c.y + g.S / 2 - P - 1, 1); }
+            // a door bin's spot: its anchor on the door's lip, at the bin's own scale (SortLevel.Doors)
+            if (at.IsSlot && g.IsDoor(at.I)) { var bin = g.Door(at.I); spot = (bin.Ax - P / 2, bin.Ay - P / 2 - bin.Scale * P / 2 + 0.02 * P * bin.Scale, bin.Scale); }
+            else if (at.IsSlot) { var c = SlotCenter(g, at.I); spot = (c.x - P / 2, c.y + g.S / 2 - P - 1, 1); }
             else { var c = TrayCenter(tg, at.I); spot = (c.x - P / 2, c.y - P / 2, trayScale); }
             double side = P * spot.s, ex = spot.x + P / 2 - side / 2 + 0.06 * side, ey = spot.y + P / 2 - side / 2 + 0.06 * side, ek = 0.88 * side / 100;
             double d = Math.Max(Math.Abs(it.Box.E - ex), Math.Max(Math.Abs(it.Box.F - ey), Math.Abs(it.Box.A - ek) * 100));

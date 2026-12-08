@@ -133,6 +133,15 @@ namespace SquishSquad.Screens
             Show();
         }
 
+        /// <summary>Makes the view again (Build) and shows it: for a change Build reads that the view can't take in place
+        /// (Settings' developer mode switched on).</summary>
+        protected void Rebuild()
+        {
+            if (!_started) return;
+            View = Build(Wdp, Hdp);
+            Show();
+        }
+
         /// <summary>Moves the clock to `nowMs` and shows that frame (CI screenshots).</summary>
         public void Advance(double nowMs)
         {
