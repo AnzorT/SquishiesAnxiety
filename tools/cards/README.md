@@ -44,3 +44,8 @@ It writes:
 
 It also updates `Characters/characters.json`. `tools/unity/export-pages.mjs` calls the same code when it exports the
 Characters page. A new creature needs its art in `art/` and a run of the tool.
+
+**Frybo's `art/frybo.png` is drawn from his live rig, not from his art** (2026-12-08). The design gave him a round bundle
+of 17 fries on 2026-12-05 and drew his V7 card from his rig the same way; his art (`export/tripo/frybo`, the hand-off's
+`frybo.svg`) still has the old 5 straight fries. `node tools/unity/frybo-stills.mjs` draws it again (and his other still
+pictures) and makes his cards.

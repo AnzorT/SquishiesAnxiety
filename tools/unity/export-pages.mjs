@@ -35,6 +35,8 @@
 //                The creatures' cards (the row's and the loading screen's) aren't cut from the page since 2026-12-04:
 //                they're the designer's "Shiny Collector" cards (tools/cards), drawn for the page's boxes by
 //                tools/unity/export-creature-cards.mjs (which can also redo just them: node tools/unity/export-creature-cards.mjs).
+//   Frybo's still, its silhouette and his Level Pass picture are drawn from his live rig since 2026-12-08 (his round
+//   bundle of fries; his art has the old straight ones): after --stills, run node tools/unity/frybo-stills.mjs.
 //   The creatures stand on the platform as their still picture: the app shows each one's live rig there, and Unity
 //   has only Mittens' recorded rig so far (the comparison shots show the still in the app too).
 import fs from 'node:fs';
