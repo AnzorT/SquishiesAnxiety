@@ -3,6 +3,19 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Every creature card drawn from its rig (2026-12-08, branch `cards-from-rigs`; Unity only)
+
+The user: "the character cards are not updated with the new designs of the characters". The cards' creatures were the
+designer's and the prototype's art, older than the rigs (V7, the model fixes): Bunbun's cheese, Cakey's icing,
+Chronoshade's cape, Phantasm's robe, Octo, Jelli, Toco and others looked different on the card than on the stage.
+- `tools/unity/rig-card-art.mjs` writes `tools/cards/art/<key>.svg` for 118 creatures from the compiled rig (rig-test
+  `svgdump`, now a list of keys in one run), then `export-creature-cards.mjs` makes the Characters row, locked, the
+  loading deal and the chest reveal again. Frybo stays with frybo-stills.mjs. The kit's art: 19 -> 5.1 MB (SVG, no PNGs).
+- **Speed:** pictures only, the same sizes and count (Characters/card 3.80 -> 3.78 MB, gs/card 3.73 -> 3.75,
+  CreatureCards 12.31 -> 12.32 over the same files), no code path changed: nothing to measure on the A15 for this.
+- Still on the old art: the other still pictures (Characters still + silhouette, Chests/look, the Level Pass marker,
+  the mini-games' pieces). Offered, not done.
+
 ## A look for every level, and the LEVEL UP screen (2026-12-08, branch `level-art-and-level-up`, merged into develop; Unity only)
 
 The user's ask: each of the levels 1-50 its own art style; levelling up plays an animation ending on the new level,

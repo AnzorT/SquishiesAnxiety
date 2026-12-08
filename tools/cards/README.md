@@ -13,7 +13,7 @@ replaced the old "cards v6" (`cards4`) cards, which were deleted from the Unity 
 | `creature-cards.js` | The generator and the source of truth: `CreatureCards.svg(group, rarity, { name, art, no, layer?, static? })`. Runs in a browser and in node. |
 | `card-spec.json` | Measurements, colours, the layer stack and the animation specs, from the designer. |
 | `fonts/` | Fredoka 600 and 700 (woff2) and the OFL licence. |
-| `art/<key>.svg\|png` | The creature in each card. |
+| `art/<key>.svg\|png` | The creature in each card: a still of its rig (see below). |
 | `HANDOFF.md` | The designer's note. |
 
 ## What isn't the designer's
@@ -44,6 +44,13 @@ It writes:
 
 It also updates `Characters/characters.json`. `tools/unity/export-pages.mjs` calls the same code when it exports the
 Characters page. A new creature needs its art in `art/` and a run of the tool.
+
+**Every creature's `art/` is drawn from its live rig** (2026-12-08, the owner: "the character cards are not updated with
+the new designs of the characters"). The designer's and the prototype's pictures were older than the rigs (the V7
+characters, the model fixes), so a card showed a creature that no longer looked like the one on the stage.
+`node tools/unity/rig-card-art.mjs` writes each one as the compiled rig's markup (at rest, facing you, no border look, no
+ground shadow, with the old art's fabric grain) and makes the cards again. Run it after a rig changes. It needs
+`webgame/test/out/unity-webgame` (the webgame build's output, which `tools/unity/rig-test` reads).
 
 **Frybo's `art/frybo.png` is drawn from his live rig, not from his art** (2026-12-08). The design gave him a round bundle
 of 17 fries on 2026-12-05 and drew his V7 card from his rig the same way; his art (`export/tripo/frybo`, the hand-off's

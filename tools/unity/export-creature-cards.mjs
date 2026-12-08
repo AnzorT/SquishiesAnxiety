@@ -16,9 +16,9 @@
 // frame, the name and No., the sparkles where it has them (the row's and the deal's).
 // The pictures are PNG bytes decoded when shown (as the pages' cut pictures: an imported texture per card would be
 // ~0.9 MB each in the APK), in 256 colours (upng-js, as the designer's own exports: looks the same, ~4x smaller).
-// The creature in each card is tools/cards/art/<key>.svg|png: the designer's for Pet Shop, Snack Shack and Fruit Patch,
-// the prototype's for the other groups (export/tripo/<key>/<key>-card.png, else <key>-front.svg: what the designer's
-// match). The card No. is the creature's place in the web game's roster + 1 (characters.json roster `id` + 1, the
+// The creature in each card is tools/cards/art/<key>.svg|png: since 2026-12-08 a still of the creature's own rig (the one
+// the app runs: tools/unity/rig-card-art.mjs, Frybo's frybo-stills.mjs), not the designer's or the prototype's art, which
+// the rigs had moved on from. The card No. is the creature's place in the web game's roster + 1 (characters.json roster `id` + 1, the
 // designer's `no`). tools/unity/export-pages.mjs uses rowCard / dealCard for the Characters page's cards.
 //
 //   npm i --no-save playwright upng-js        (or NODE_PATH to a folder that has them; CHROME=<chrome.exe> to pick one)
