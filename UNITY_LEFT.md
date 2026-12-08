@@ -3,6 +3,37 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Yard games: the HOW TO PLAY card, PLAY AGAIN and PLAY (2026-12-08, fixed on local develop, not pushed)
+
+Found playing Bounce Dunk and Hoop Climb on the A15 (release APKs, `tools/unity/perf/tour.sh`). "Lost" = the frames'
+time over 16.7 ms in a step's first 3 s, from SurfaceFlinger's present times (the tour's `.present` file).
+- **The card stayed see-through and small, and Bounce Dunk's PLAY didn't answer** (0445d4b0). `YardScreen.Prepare`
+  draws the game behind the card as if it were playing; that draw set the model's phase to play and back each frame,
+  so the card's pop started over every frame. `YardGameModel.Behind`: such a draw leaves the card's and the score's
+  clocks alone. After: the card opaque and full size, one tap on PLAY starts Bounce Dunk. For tours: PLAY is now
+  where the card draws it, which depends on the how-to text (on the A15's 2340 x 1080: Dunk and Climb y ~870,
+  Bounce Up ~777, Penalty Kick ~797; x 1785).
+- **PLAY AGAIN: ~1.4 s at 15 fps.** Its intro has no stage (Opening's is closed by then), and the poster, posed
+  again, was drawn whole each frame (~65 ms of GPU). Now its newer picture waits its turn on a stage of its own
+  (`_posterStage`), the old one shown meanwhile. Bounce Dunk: 19 slow frames, 1135 ms lost → 2, 221 ms. Hoop Climb:
+  22, 1185-1234 ms → 2, 150-240 ms.
+- **Hoop Climb's PLAY: 0.4-0.6 s frozen** (frames of 230-320 ms, ~300 ms of GPU each; `yardsprites=0` had none).
+  Two causes in YardSprites, found with a temporary `[SpriteDiag]` log in the build copy: Prepare stopped after 4
+  frames, while a new element counts as changing for `Settle` (45) frames, so every run was drawn under its
+  "changing" key (`L0m1-2` ...) and PLAY found its still runs (`L0s1-2` ...) new; and `EndFrame` let go of what
+  wasn't drawn for 8 frames, so the pictures made behind the card were gone long before PLAY. Prepare now runs
+  `Settle + 3` frames for a game with moving pictures, and while the card is up `EndFrame(keep: true)` hides what
+  it doesn't draw without letting it go. Hoop Climb's first PLAY: 451-668 ms lost (worst 417-600) → 69-134 ms
+  (worst 83-100).
+- **Checked not worse:** Bounce Dunk's PLAY 70 ms lost before and after. Bounce Up plays, PLAY 50 ms worst,
+  57-60 fps. Slide & Splash 24-49 fps and 220 frames missed before, 32-56 and 200 after: it's slow on develop either
+  way (its main thread 16-25 ms a frame walking its layers; round 3's and 4's work isn't in develop).
+- **Open:** in Hoop Climb, PLAY after PLAY AGAIN still loses 720-1150 ms (worst 350-800) in every build: nothing is
+  prepared behind the card again, and the pictures kept from the run before don't match the new start. Idea: on
+  PLAY AGAIN prepare again, with YardSprites' pieces under a child of `_root` and a `PieceStage` on it, so they're
+  drawn a few a frame behind the card. And PLAY AGAIN's first frame is 150-250 ms: the game's reset
+  (`YardJs.Click("res")`, on the main thread after the step; a first open runs `YardJs.Open` on the rig thread).
+
 ## MY HOUSE showed empty rooms: the trip in's fade never ended (2026-12-08, fixed on local develop, not pushed)
 
 On the A15 with develop's latest merges, every room opened with its walls and floor only: no furniture, no squad.
@@ -646,7 +677,8 @@ no basket, so no walk): 59-60, 1 missed, worst 83. `camlite=0` (the whole yard e
 frames up to 117 ms, one at 132 ms of GPU, 4 s at 46 fps: the lighter yard is the better of the two, but the walk
 still misses frames. **Open:** the walk's `yard: pictures` (the CamLayer drawn whole each frame) and the rig step
 landing on the same frames. Yard Games page: Hoop Shot's and Bounce Dunk's cards show the cat with no upper arms.
-Bounce Dunk and Hoop Climb not played on the phone here.
+Bounce Dunk and Hoop Climb not played on the phone here (played later that day: "Yard games: the HOW TO PLAY card,
+PLAY AGAIN and PLAY" at the top).
 
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 

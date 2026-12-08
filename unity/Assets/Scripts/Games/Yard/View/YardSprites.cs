@@ -28,7 +28,7 @@ namespace SquishSquad.Games.Yard.View
 {
     sealed class YardSprites
     {
-        const int Settle = 45;          // frames without a change before an element counts as still (LayerRuns' too)
+        internal const int Settle = 45; // frames without a change before an element counts as still (LayerRuns' too)
         const int MaxDepth = 4;         // levels walked down under a layer
         const int SpriteMin = 1200;     // chars: a moved element smaller than this is redrawn with its neighbours instead
         const int DescendMin = 2000;    // chars: a changing group smaller than this is redrawn whole
@@ -98,7 +98,10 @@ namespace SquishSquad.Games.Yard.View
         readonly Dictionary<object, string> _given = new Dictionary<object, string>(new RefEq());
 
         /// <summary>After every layer this frame: pictures not drawn are hidden, and let go after a few frames.</summary>
-        public void EndFrame()
+        /// <summary>`keep` (the intro's sheet up): what wasn't drawn this frame is hidden, not let go. (2026-12-08: the
+        /// pictures drawn behind the sheet were let go 8 frames after, so PLAY drew them all again: Hoop Climb's 8, as big as
+        /// the frame, 0.5-0.6 s of the A15's)</summary>
+        public void EndFrame(bool keep = false)
         {
             int now = Time.frameCount;
             _given.Clear();
@@ -107,7 +110,7 @@ namespace SquishSquad.Games.Yard.View
             {
                 if (kv.Value.Used == now) continue;
                 kv.Value.Hide();
-                if (now - kv.Value.Used > 8) (gone ??= new List<string>()).Add(kv.Key);
+                if (!keep && now - kv.Value.Used > 8) (gone ??= new List<string>()).Add(kv.Key);
             }
             if (gone != null) { foreach (var k in gone) { _worlds[k].Dispose(); _worlds.Remove(k); } gone = null; }
             YardWorldPic.Drawn = 0;
@@ -115,7 +118,7 @@ namespace SquishSquad.Games.Yard.View
             {
                 if (kv.Value.Used == now) continue;
                 kv.Value.P.Visible = false;
-                if (now - kv.Value.Used > 8) (gone ??= new List<string>()).Add(kv.Key);   // (soon: each holds a texture as big as the view)
+                if (!keep && now - kv.Value.Used > 8) (gone ??= new List<string>()).Add(kv.Key);   // (soon: each holds a texture as big as the view)
             }
             if (gone != null) foreach (var k in gone) { UnityEngine.Object.Destroy(_pics[k].P.gameObject); _pics.Remove(k); }
             if (now % 300 == 0 && _runMarkup.Count > 0)

@@ -217,6 +217,7 @@ namespace SquishSquad.Games.Yard.View
             // game makes its own (P)
             foreach (var p in _p.Values) if (p != null) Destroy(p.gameObject);
             _liveStage?.Drop(); _liveStage = null;
+            _posterStage?.Drop(); _posterStage = null;
             _p.Clear(); _runs.Clear(); _keep.Clear(); _layerId.Clear(); _layerSeen.Clear(); _wide.Clear(); _camFade.Clear(); _camK.Clear(); _camNow.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null; _posterSvg = null;
             _game = null; _gm = null;
             _down = false; _press = null;
@@ -245,7 +246,7 @@ namespace SquishSquad.Games.Yard.View
             if (!poster.IsNullish)
             {
                 foreach (var c in _crs.Values) if (c.Root != null) c.Root.SetActive(false);
-                _sprites?.EndFrame();
+                _sprites?.EndFrame(keep: true);   // (what's drawn behind it, kept for PLAY)
             }
             else { _preparing = false; if (_pstage != null) StageOff(); DrawStage(g, ref order); }
             if (!poster.IsNullish)
@@ -262,13 +263,21 @@ namespace SquishSquad.Games.Yard.View
                 // (2026-11-30: while its creatures come in, one after another, its picture is drawn on the stage (PieceStage), a
                 //  newer one once the last is there: each was ~20 ms of the main thread and ~65 ms of GPU in one frame)
                 bool last0 = _layerMarkup.TryGetValue("poster", out var last);
-                if ((!last0 || !ReferenceEquals(last, inner) && last != inner) && !(_pstage != null && last0 && (_staged || p.ToCome)))
+                if ((!last0 || !ReferenceEquals(last, inner) && last != inner) && !(last0 && (_pstage != null && _staged || p.ToCome)))
                 {
                     _layerMarkup["poster"] = inner;
                     // (the rig's fabric tile: left out, as the poster's still is drawn here as one picture)
                     _posterSvg = StageSvg("", Grain.Replace(inner, "data-grain=\""));
                 }
-                if (_posterSvg != null) Draw(p, _posterSvg, (float)(780 * g.Su * g.K), (float)(360 * g.Su * g.K), 2);
+                // (2026-12-08: PLAY AGAIN's intro has no stage, Opening's being closed by then, and its poster is posed again:
+                //  it was drawn whole frame after frame, ~65 ms of the A15's GPU each, 15 fps for 1.4 s. Now, when there's a
+                //  picture up already, the newer one waits its turn on the poster's own stage, the old one shown meanwhile)
+                float pw = (float)(780 * g.Su * g.K), ph = (float)(360 * g.Su * g.K);
+                if (_posterSvg != null)
+                {
+                    if (_pstage == null && last0) { (_posterStage ??= new PieceStage()).Put1(p, _posterSvg, pw, ph, 2); _posterStage.Step(); }
+                    else Draw(p, _posterSvg, pw, ph, 2);
+                }
                 p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
             }
             // what Unity draws itself: the top bar, the hint, the games' own pills and buttons, the toasts, the cards
@@ -292,6 +301,7 @@ namespace SquishSquad.Games.Yard.View
             _lastPhase = u.Phase;
         }
         object _posterEl; string _posterInner, _posterSvg; bool _posterStill;
+        PieceStage _posterStage;
 
         void Prepare(YardUi u, YardGeom g, double now)
         {
@@ -318,7 +328,11 @@ namespace SquishSquad.Games.Yard.View
                 }
                 _gm.Behind = false;
                 u.Phase = phase; u.IntroSheet = sheet;
-                if (!_pending && !YardWorldPic.Missing && !YardSprites.Pending && ++_prepared > 3) _preparing = false;   // (all of it there)
+                // (2026-12-08: with moving pictures, till its elements count as still: a new one counts as changing for
+                //  YardSprites.Settle frames, and 4 frames drew every run under its changing key, so PLAY's first frame found
+                //  none of its still runs drawn (Hoop Climb: 8 pictures as big as the frame, 0.5-0.6 s of the A15's at each PLAY))
+                int need = _sprites != null ? YardSprites.Settle + 3 : 3;
+                if (!_pending && !YardWorldPic.Missing && !YardSprites.Pending && ++_prepared > need) _preparing = false;   // (all of it there)
             }
             catch (Exception e) { Debug.LogWarning("[YardScreen] prepare: " + e); _preparing = false; }
             finally { _hold = false; YardSprites.Held = false; _gm.Behind = false; }
