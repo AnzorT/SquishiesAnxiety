@@ -582,12 +582,45 @@ walk to the next one every 3 baskets), Bounce Dunk and Hoop Climb (coins, no sta
 - `HouseYard`: the hoop opens hoop, dunk and climb (`Sibs`), the toast names all three, all three get NEW;
 - the Yard Games page has nine cards (`export-yardpage.mjs` re-run: Resources/Yard/page);
 - the results card leaves the stars row out when the game has none (yard-host.js `stars: -1`, YardGameArt);
-- a stage layer's own CSS transform and opacity are applied (yard-host.js `layer`, YardScreen `LayerFx` / `LayerPlace`): Hoop Shot's
-  walk slides and fades its two courts, each drawn half its width past both sides at half the px while it moves
-  (yg-hoop.js draws that far for it), then at full size again; layers are named by their element, so a court put in or
-  taken out doesn't redraw the others, and a court gone takes its pieces with it.
+- a stage layer's own CSS transform and opacity are applied (yard-host.js `layer`, YardScreen `LayerFx` / `LayerPlace`): Hoop Shot
+  v4's walk slid and faded its two courts this way (no game does since v5, below; it stays for any layer that has one);
+  layers are named by their element, so a layer put in or taken out doesn't redraw the others, and a layer gone takes
+  its pieces with it.
+- **Hoop Shot v5's walk is one camera move** (the user, 2026-12-07: "the map just fades away which is weird, it needs to
+  be seamless like a movie scene"): the yard is drawn again from the camera every frame of the walk (~1-1.4 s), its
+  `<svg>` with the class `yg-cam` meanwhile. A shifted / scaled picture can't stand in for it (the camera circles the
+  hoop: near things move much more than far ones; a picture made 1 deg back is 6 px of 780 off at its edges, 12 for 2
+  deg), so YardScreen draws such a layer whole each frame as one piece of its own (`CamLayer`: not in runs, which would
+  all be new each frame and wait on the live stage for ever), at half the px, and the game draws its lighter yard
+  meanwhile (`YardJs.CamLite` → yard-host.js `open(id, key, lite)` → `YardGames.camLite` → yg-hoop.js `drawCourt(sv, lo)`).
+  When the camera stops the yard is drawn as before (its runs, in tiles on the live stage); the camera's last picture
+  stays till they're all there, then fades out over them in 8 frames (`CamAfter`). PerfLab `camlite=0`: the whole yard at
+  the stage's px every frame, to compare. The yard has no layers left while it moves (each cloud one path at 0.9, the roof
+  outlines and line groups with stroke-opacity, the rack balls' seams `fill: none`), and the still one 2 (the grain and the
+  oil stain's blur) where it had 14; the flower beds 5 shapes each, not 14. Measured here (yard-test `camtime lite|full`,
+  this machine's CPU, not the phone's): a walk frame's yard is 416 fills, 0 layers, 1095 x 505 px (lite) / 727 fills, 2
+  layers, 2190 x 1011 (full); the realm's frame ~2.4 ms still, ~4-6 ms walking (the yard drawn in JS); reading the markup
+  ~0.7 ms (main thread), its parse ~0.8 ms and scene ~4-5 ms (on a worker on the phone, UiPiece's later drawing).
+  **Not measured on the A15** (no phone here): `tools/unity/perf/lab.sh` on a Hoop Shot walk, with and without
+  `camlite=0`; the walk's frames are what to look at (frame time p95, GPU work, the rig thread).
   With develop's staged drawing (merged 2026-12-07): a moved layer's runs go through the same `Draw` / live stage
   (`PieceStage.Put1` for a big run), drawn wide when the layer is moved (`RunPiece.Wide`), placed by `LayerPlace`.
+- the Bounce Dunk picture (its card and intro) without the upper arms joining the raised paws to the body (the user,
+  2026-12-07): a pose channel `noArm` in the rig (webgame/patches.mjs, rive-rig.js: `E.armT` not drawn), set in the
+  poster's pose (yg-dunk.js) and so in yardpage.json's slot, which Unity's poster creature gets as an Ext channel.
+  The same for Hoop Shot's and Hoop Climb's pictures (the user, later that day: "remove the arm extensions from hoop
+  shoot and hoop climb images as well"): `noArm: 1` in Hoop Shot's poster pose (yg-intros.js, by a patch) and Hoop
+  Climb's (yg-climb.js); yardpage.json re-exported (only those two slots changed).
+- **Hoop Shot v6: tap when the target is green, no aiming** (the user, 2026-12-08: "maybe we change it to a target moving
+  ... when it's the right place to hit to get the hoop it turns green and the hoop continues to go so you continue to do
+  shots ... instead of having to aim"). All in yg-hoop.js (`S_yg_hoop_js.cs` recompiled; no C# changed): a ring with
+  four ticks slides across the hoop at the rim's height, green while a tap's throw goes in; the slingshot band and the
+  dotted path are gone. Each frame it's within 0.5 m of the hoop's middle, the throw a tap would make is simulated till
+  its outcome is known (in, the ground or 2.4 s; the old aiming simulated the whole 3.2 s each frame of a pull), and
+  the ring's 4 shapes are drawn again (in the bg layer's moving run, with the held ball). Measured here (yard-test
+  `tgtime`, 300 frames a row, this machine's CPU, noisy, two runs): the realm's frame 0.7-1.2 ms with the target sliding
+  (its first row, still warming, 1.5-2.4), 0.7-1.3 held over the hoop (simulated every frame), 0.6-1.1 held 0.59 m off (not
+  simulated); before (v5.1) 1.1-2.2 ms idle, 1.2-1.4 with a pull held: no difference here that stands out of the noise. **Not measured on the A15** (no phone here): `tools/unity/perf/lab.sh` on Hoop Shot in play.
 Checked here: the scripts compile against Unity's reference assemblies (no new errors), `yard-test smoke` and `shots`
 for hoop / dunk / climb. **Not measured on the A15 yet** (no phone here): build the release APK and run
 `tools/unity/perf/lab.sh` on Bounce Dunk, Hoop Climb and a Hoop Shot walk; and look at them in the Editor.

@@ -112,6 +112,11 @@ came from that.
   Each face (front, inside, free edge, bin lips, ends, the hover) is drawn once a deal into its own texture and laid on a
   mesh grid; while the door swings only the grid's corners move, and a face is projected again only when its view changed.
   What rides on it (squishies, clutter in the bins) is pictures moved by their transforms, not drawn into the face.
+- [ ] **A yard layer whose whole picture changes every frame** (a camera moving round a drawn world: Hoop Shot's walk) has the class
+  `yg-cam` while it does: YardScreen draws it as one piece each frame at half the px (`CamLayer`), and the game draws a lighter world
+  meanwhile (`YardGames.camLite`). No layers in it (no group opacity: one path at that opacity, or `stroke-opacity` on lines that
+  don't cross; a shape with a stroke and a fill, black by default, at an opacity is a layer). Not for something that only moves:
+  that's drawn once and moved.
 
 ### Correctness traps that look like speed or "missing" bugs
 - [ ] **`sortingOrder` is 16 bits** (−32768..32767): 33000 wraps to −32536 and the piece is drawn *under* everything

@@ -47,8 +47,8 @@
     // coins popping out of the net
     [[196, 236, 13, -14], [236, 262, 11, 10], [300, 236, 12, 20], [178, 206, 9, -8]].forEach(([x, y, r, rot]) => { b += '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"><circle r="' + r + '" fill="#ffd84a" stroke="#e09a14" stroke-width="2.6"/><circle r="' + f(r * 0.6) + '" fill="none" stroke="#f2b42a" stroke-width="2"/><ellipse cx="' + f(-r * 0.32) + '" cy="' + f(-r * 0.36) + '" rx="' + f(r * 0.3) + '" ry="' + f(r * 0.18) + '" fill="#ffffff" opacity="0.6"/></g>'; });
     b += '<text x="336" y="262" font-family="Fredoka, Nunito, sans-serif" font-weight="700" font-size="22" text-anchor="middle" fill="#ffe36e" stroke="#5a1e3c" stroke-width="6" stroke-linejoin="round" paint-order="stroke fill" transform="rotate(8 336 262)">+2</text>';
-    // your creature, cheering the ball in
-    b += '<ellipse cx="118" cy="334" rx="58" ry="10" fill="#3a2a55" opacity="0.22"/>' + stk(u, c.src, 118, 338, 150, -3, false, { armL: 152, armR: 128, lift: 4, sq: -0.06, pitch: 1.1, ly: -0.9, lx: 0.6, open: 0.6, smile: 0.6, hap: 1 });
+    // your creature, cheering the ball in (its paws up, without the upper arms joining them to its body: noArm, the user 2026-12-07)
+    b += '<ellipse cx="118" cy="334" rx="58" ry="10" fill="#3a2a55" opacity="0.22"/>' + stk(u, c.src, 118, 338, 150, -3, false, { armL: 152, armR: 128, lift: 4, sq: -0.06, pitch: 1.1, ly: -0.9, lx: 0.6, open: 0.6, smile: 0.6, hap: 1, noArm: 1 });
     b += spark(206, 112, 8, '#fff6c8') + spark(320, 78, 6, '#ffffff') + spark(186, 160, 5, '#ffffff');
     return wrapL(u, defs, b + L.body); };
   YG.add({ id: 'dunk', land: true, name: 'Bounce Dunk', item: 'Basketball Hoop', color: '#ff7a59', icon: ICON, coinK: 1,

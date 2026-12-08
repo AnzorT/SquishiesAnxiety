@@ -39,7 +39,7 @@
     b += '<g transform="translate(374 92)"><circle r="16" fill="#e8332e" stroke="#3d1268" stroke-width="3"/><circle r="11.8" fill="#ffffff"/><circle r="7.7" fill="#e8332e"/><circle r="3.5" fill="#ffffff"/><circle r="1.6" fill="#e8332e"/></g>';
     b += '<g transform="translate(352 66) rotate(-20)"><circle r="17" fill="url(#' + u + 'bl)"/><path d="M-17 0H17M0 -17V17M-12 -12Q0 0 -12 12M12 -12Q0 0 12 12" stroke="#6e2c0c" stroke-width="2" fill="none" opacity="0.9"/><ellipse cx="-6" cy="-7" rx="6" ry="3.6" fill="#ffffff" opacity="0.35"/></g>';
     [[160, 128, 11], [186, 112, 9], [92, 120, 8]].forEach(([x, y, r]) => { b += '<g transform="translate(' + x + ' ' + y + ')"><circle r="' + r + '" fill="#ffd84a" stroke="#e09a14" stroke-width="2.4"/><circle r="' + f(r * 0.6) + '" fill="none" stroke="#f2b42a" stroke-width="1.8"/></g>'; });
-    b += '<ellipse cx="96" cy="340" rx="50" ry="9" fill="#3a2a55" opacity="0.22"/>' + stk(u, c.src, 96, 344, 136, 2, false, { armL: 150, armR: 60, pitch: 1.3, ly: -1, lx: 0.8, open: 0.5, smile: 0.5, hap: 1 });
+    b += '<ellipse cx="96" cy="340" rx="50" ry="9" fill="#3a2a55" opacity="0.22"/>' + stk(u, c.src, 96, 344, 136, 2, false, { armL: 150, armR: 60, pitch: 1.3, ly: -1, lx: 0.8, open: 0.5, smile: 0.5, hap: 1, noArm: 1 });   // (noArm: no upper arms joining the paws to the body, as Bounce Dunk's and Hoop Shot's pictures; the user 2026-12-07)
     b += spark(404, 56, 7, '#fff6c8') + spark(208, 150, 6, '#ffffff') + spark(270, 120, 5, '#ffffff');
     return wrapL(u, defs, b + L.body); };
   YG.add({ id: 'climb', land: true, name: 'Hoop Climb', item: 'Basketball Hoop', color: '#46b4ff', icon: ICON, coinK: 1,

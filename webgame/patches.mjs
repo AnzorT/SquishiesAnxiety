@@ -30,6 +30,24 @@ export const PATCHES = [
     replace: "(RS.em || []).forEach(m => emit(I, m[0], m[1], m[2])); } /* own let-go reaction (pet-anims.js) */ else {",
   },
   {
+    file: 'rive-rig.js',
+    why: 'a pose channel that takes away the raised arm\'s upper arm (2026-12-07, the user: "from the bounce dunk image take away the arm extensions, the thing that connects the hands to the body"): noArm 1 in a pose (a poster\'s data-pose, Unity\'s Ext) and the tube from shoulder to paw (E.armT) is not drawn; its outline follows its fade. 0 (every other pose) changes nothing',
+    find: "dbb: 0, dbh: 0, dbs: 0, wsk: 0 };",
+    replace: "dbb: 0, dbh: 0, dbs: 0, wsk: 0, noArm: 0 };",
+  },
+  {
+    file: 'rive-rig.js',
+    why: 'noArm (above): the upper arm\'s fade times what noArm leaves (2026-12-08: develop\'s design rig fades it over (len - 8) / 2.5, was (len - 7.5) / 5)',
+    find: "set(E.armT[i], 'opacity', r2(SM((len - 8) / 2.5)));",
+    replace: "set(E.armT[i], 'opacity', r2(SM((len - 8) / 2.5) * (1 - clamp(P.noArm || 0, 0, 1))));",
+  },
+  {
+    file: 'yg-intros.js',
+    why: 'Hoop Shot\'s picture (its card and intro) without the upper arms joining the raised paws to the body, as Bounce Dunk\'s (noArm, above; the user 2026-12-07: "remove the arm extensions from hoop shoot and hoop climb images as well")',
+    find: "{ armL: 125, armR: 150, lift: 8, footL: 1.4, footR: 1.4, sq: -0.08, ly: -0.7, lx: 0.5, open: 0.5, smile: 0.3 });",
+    replace: "{ armL: 125, armR: 150, lift: 8, footL: 1.4, footR: 1.4, sq: -0.08, ly: -0.7, lx: 0.5, open: 0.5, smile: 0.3, noArm: 1 });",
+  },
+  {
     file: 'rig-shuffle.js',
     why: 'menu / picker showcase: pick only switched-on moves',
     find: 'if (!ctrl) return; let k; do { k = LIST[Math.floor(Math.random() * LIST.length)]; } while (k === last);',
