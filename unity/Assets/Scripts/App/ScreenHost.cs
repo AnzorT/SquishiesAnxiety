@@ -51,6 +51,17 @@ namespace SquishSquad.App
         static Texture2D PictureOf(string path)
         {
             if (Pictures.TryGetValue(path, out var t)) return t;
+            // (2026-12-08) one decoded ahead (DecodeAhead): none till it's done (its piece hidden meanwhile), then made
+            // into a texture, one a frame (an upload each: the LEVEL UP screen's row of cards came done together)
+            if (Ahead.TryGetValue(path, out var a))
+            {
+                if (a == null || !a.Ready || _madeFrame == Time.frameCount) return null;
+                _madeFrame = Time.frameCount;
+                Ahead.Remove(path);
+                t = a.Make(path);
+                if (t != null) { t.hideFlags = HideFlags.HideAndDontSave; t.wrapMode = TextureWrapMode.Clamp; Made.Add(t); Pictures[path] = t; }
+                return t;
+            }
             t = Resources.Load<Texture2D>(path);
             // (2026-12-01) or a picture kept as bytes (a .png.bytes / .jpg.bytes TextAsset: the pages' cut pictures, the
             // characters' stills): decoded once, kept like the others
@@ -79,10 +90,38 @@ namespace SquishSquad.App
             }
         }
 
+        // pictures kept as bytes being decoded off the main thread (null: its bytes still being read)
+        static readonly Dictionary<string, PngAhead> Ahead = new Dictionary<string, PngAhead>();
+        static int _madeFrame = -1;
+
+        /// <summary>(2026-12-08) Pictures kept as bytes (.png.bytes) decoded off the main thread (Ui/PngAhead), ahead of
+        /// their use: LoadImage is 8-45 ms of the A15's main thread a picture. A piece showing one is hidden till it's done.</summary>
+        public static void DecodeAhead(IEnumerable<string> paths)
+        {
+            foreach (var path in paths)
+            {
+                if (path == null || Pictures.ContainsKey(path) || Ahead.ContainsKey(path)) continue;
+                var p = path;
+                Ahead[p] = null;
+                var req = Resources.LoadAsync<TextAsset>(p);
+                req.completed += _ =>
+                {
+                    var b = req.asset as TextAsset;
+                    if (!Ahead.TryGetValue(p, out var was) || was != null) { if (b != null) Resources.UnloadAsset(b); return; }   // (let go meanwhile)
+                    if (b == null) { Ahead.Remove(p); return; }   // (not bytes: a texture, PictureOf's own way)
+                    Ahead[p] = PngAhead.Start(b.bytes);
+                    Resources.UnloadAsset(b);
+                };
+            }
+        }
+
         /// <summary>Lets go of the pictures whose paths start with `prefix` (their part is over).</summary>
         public static void ForgetPictures(string prefix)
         {
             var gone = new List<string>();
+            foreach (var kv in Ahead) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) { kv.Value?.Drop(); gone.Add(kv.Key); }
+            foreach (var k in gone) Ahead.Remove(k);
+            gone.Clear();
             foreach (var kv in Pictures) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) { if (Made.Remove(kv.Value)) UnityEngine.Object.Destroy(kv.Value); else Resources.UnloadAsset(kv.Value); gone.Add(kv.Key); }
             foreach (var k in gone) Pictures.Remove(k);
         }
@@ -115,7 +154,7 @@ namespace SquishSquad.App
                     // a picture shown as it is: its texture set when it changes (a frame of an animation), nothing drawn
                     if (piece == null) { _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order); piece.NeverStaged = NeverStaged; }
                     var tex = PictureOf(p.Picture);
-                    if (!_shownPic.TryGetValue(p.Id, out var was) || was != tex) { piece.SetPicture(tex, p.W, p.H); _shownPic[p.Id] = tex; }
+                    if (tex != null && (!_shownPic.TryGetValue(p.Id, out var was) || was != tex)) { piece.SetPicture(tex, p.W, p.H); _shownPic[p.Id] = tex; }
                     piece.Order = order;
                     piece.Transform = p.Transform;
                     piece.Opacity = p.Opacity;

@@ -3,6 +3,61 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## A look for every level, and the LEVEL UP screen (2026-12-08, branch `level-art-and-level-up`, merged into develop; Unity only)
+
+The user's ask: each of the levels 1-50 its own art style; levelling up plays an animation ending on the new level,
+which then moves up the screen with what was unlocked shown under it, in a row you can scroll sideways when there are
+too many.
+- **The looks** (`Menu/LevelLooks.cs`, plain C#): 50 crests made from parts (frame shape, side pieces, topper, the orb's
+  pattern, back glow / rays, colours), each with a name: 1 Cardboard, 2 Twig, 3 Felt ... 25 Golden Wings (the old crest)
+  ... 40 Diamond ... 50 Legend; easy at first, richer as the levels go up. `Crest(level, scale, parts)` draws one in the
+  crest's 120 x 104 box, medallion at (60, 58) (the XP ring's r 27.2 and the LEVEL ribbon match `HudArt.CrestText`,
+  which still draws the number and ring over it). Contact sheet: `dotnet run -c Release --project
+  tools/unity/levelup-test -p:TargetFramework=net10.0 -- crests <out.png> [muted]`.
+- **The menu's crest** is now drawn live in the player's level's look (`MenuView.Hud.cs` `_crestArt`, drawn again only
+  when the level changes, floating with the number); the exported `hud/crest` and its 28 flourish frames aren't loaded.
+- **The LEVEL UP screen** (`Screens/LevelUp/LevelUpView.cs`, `LevelUpFlow.cs`, `LevelUpScreen.cs`): over whatever
+  screen is up (dim; its own world at x 40000 and its own camera, depth 40, not clearing: the house, the yard games,
+  the feeding game and Sleepover draw with cameras of their own), the old level's crest charges up and shakes, bursts (flash, shock
+  ring, rays, 26 stars and confetti) into the new one, LEVEL UP! and the look's name; at 2.7 s the crest rises and
+  shrinks to the top, YOU UNLOCKED and the cards pop in under it: each level's road prize and its unlocks
+  (`Menu/LevelUnlocks.cs`: the Level Pass's own card pictures), centred, or a row that scrolls with a drag and a glide,
+  with arrows at the ends with more, when they don't fit. A tap skips ahead. Sounds: sd_xpFill, sd_levelUp,
+  sd_confetti, sparkle, sd_unlock, popOpen.
+- **COLLECT** (the user, 2026-12-08: coins and gems "like in the spin wheel", chests through "the loading animation to
+  the chest room", then back "to the last screen we were"): the server pays the levels' prizes (squad `levelClaim` for
+  one level, `levelClaimAll` for more, as the Level Road's CLAIM / CLAIM ALL), the button pressed and pulsing till it
+  answers (an error: a line over it, COLLECT again); everything but the dim fades and the coins and gems fly into their
+  counters at the top right (`Screens/Common/PurseFly.cs`: the Daily Spin's Collect, moved out of `SpinView` unchanged:
+  the spin's 17 offline frames are the same to the byte), the gems a moment after the coins; then the chests it rolled
+  open over it ("To the treasure vault", the smash: `ChestOpening`, one after another); after the last one's COLLECT, or
+  with no chest, the dim fades and the screen that was up is back as it was. AWESOME! (no prize waits) and back just
+  close it. `LevelUnlocks.Prizes` (what the road shows: the counters' drawings made ahead, hidden), `TestClaim` /
+  `FakeRoll` (a test pays nothing: its chests made-up rolls).
+- **When**: on any screen (a game, the shop, the house, a page, the park), once the intro, the day's spin and streak
+  are done, if the player's level is past `max(3, profile.lvSeen)` (App.js's rule); it waits while a game is built
+  under its stand-in, a screen's closing cover plays, or the menu walks somewhere. The screen under it is switched off
+  (no touches, no back, its clock stopped, drawn as it was) and switched on again when it's gone; a park card's play
+  waits for it. `markLevelSeen` writes the level as it comes up (the first Unity caller of `UserData.MarkLevelSeen`).
+  Dev panel (over any screen, nothing claimed): "Level up!" and "Level up! (a chest)"; PerfLab `levelup=N`
+  (`levelupfrom=M`).
+- Speed (`OPTIMIZATION.md`): every piece drawn once and moved; brought in one a frame while the old crest charges; the
+  dim is a 64 x 32 picture stretched; the card pictures decoded off the main thread (`ScreenHost.DecodeAhead`, Ui/PngAhead)
+  from the screen's first frame and made into textures one a frame; nothing made per frame.
+- Offline check: `... levelup-test ... -- frames <dir> 7 8 1200 1900 4200` (the screen at those ms), `frames <dir> 1 12
+  4200 drag:4300:-500 5400` (the scrolling row).
+- **In Chrome, no Unity** (the user's ask, 2026-12-08: check it on the web): `dotnet run -c Release --project
+  tools/unity/levelup-test -p:TargetFramework=net10.0 -- serve`, then http://localhost:8090/: the screen live, run by
+  the C# above (the tool ticks the view, Chrome draws each frame's SVG, taps and drags go back to it), any from → to,
+  slow motion, the A15's / 16:9 / 21:9 shapes, Android's back, all 50 crests, and COLLECT (a test claim: the coins
+  and gems fly, the chests' vault and smash; the wallet made up); `?from=3&to=12&at=4500` (and `&drag=6000:-500`,
+  `&collect=5000`) one moment, still, for a headless screenshot.
+- [ ] A15 numbers (release APK, `levelup=8 levelupfrom=7` and `levelup=12 levelupfrom=3` vs the menu without it; the
+  phone wasn't plugged in on 2026-12-08). On the phone also: COLLECT signed in (the server's claim), a level coming in
+  a game (the screen under it paused, back as it was).
+- [ ] Maybe: each level's crest in the Level Pass (its panel or its row), greyed until reached (`LevelLooks.Crest(...,
+  muted: true)`).
+
 ## The creatures as the design's Characters & Animations V7 has them: in the code, not measured on the phone yet (2026-12-07, branch `unity-v7-characters`)
 
 The user (2026-12-07): "take all the characters and animations v7 and put them into the game repository" (picked: the rig
