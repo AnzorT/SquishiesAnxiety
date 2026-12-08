@@ -3,7 +3,85 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
-## Slide & Splash, the user's version: in the code (2026-12-07, branch `claude/clever-johnson-caz58a`, merged into develop)
+## The creatures as the design's Characters & Animations V7 has them: in the code, not measured on the phone yet (2026-12-07, branch `unity-v7-characters`)
+
+The user (2026-12-07): "take all the characters and animations v7 and put them into the game repository" (picked: the rig
+and the Characters screen, on top of round 4, the user builds and measures on the A15). Branch `unity-v7-characters`, from
+`unity-a15-performance-round-4` (15ba5fca).
+
+- **The rig.** Unity's compiled rig came from the Nov 13 prototype zip with the yard zip's rig (rive-rig v1117b) over it;
+  none of the design's work since Nov 17 was in it. `webgame/design-rig/` (README there) holds the 7 rig files the design
+  project has changed since (rive-rig v1207c, rive-generic v1207h, mittens-moves v1207c, pet-anims, pet-defs, pet2-defs,
+  whip-spin; every other rig file and all the creatures' art compared byte for byte: the same); `webgame/build.mjs` lays it
+  over both zips (`lib/prototype.mjs` `DESIGN_RIG`). One `webgame/patches.mjs` patch moved: the ellipse patch's
+  `toD(ellAx(` count 7 -> 8 (the paw fade draws a paw's shine the same way); the other 24 rig patches still match. Then
+  `jsc.mjs` (Gen: the 7 scripts + the host changed, the other 106 byte for byte the same) and `bundle.mjs` (scripts.bytes;
+  files.bytes the same). What it brings: the Pet Shop paws fading through the body edge, ears sliding out from behind the
+  head, tails fading, feet under the body, the outline fixes, every creature's paws 2 closer, the arm extensions 3 further
+  from the shoulder and shown only in the pokes / baths (not Rubber duck, Blow bubbles, Sauna) / house stand fidgets (not
+  the 3rd), the yawn's arms out and a little up, every creature's new Look around (below), Dunkie's bite staying open.
+- **The Characters screen** (`tools/unity/rig/native-host.js` `movesOf`, compiled into Gen): V7's tabs: Bathing with the
+  house bathroom's moves (21), the beach / water moves in their own Beach tab (12), no House Kitchen / Play / Games / Stage
+  & club tabs (those moves still play in MY HOUSE). Mittens: 124 moves in 13 groups.
+- **Look around for every creature (2026-12-07, the design's v1207c):** the user: 'the look around updated animation, I see
+  that it was not updated for all the characters', then on Mittens 'look at the body and the hands' (too still next to Look
+  left and right). Only the 11 Pet Shop creatures had the new one; the other 107 played the old full-body turn. Now everyone
+  plays the same curious look round (mittens-moves.js `around()`, registered as the shared `look`; rive-rig.js's copy is the
+  same timeline), the body and paws following the head (chest twist 0.22, body turn 0.2, a bend, the look-side paw round the
+  body, the arms trailing). Marina / Sugarplum / Pixie turn the head less (rive-generic.js `LOOKYAW`: their face art shows a
+  hard edge when the head turns). New parity scenario `look` (the whole move).
+  - parity: all 118 x look, intro, moves: 13,920 / 13,924 snapshots the same markup as the JS; the other 4 are the known
+    outline points (seaturtle, toco; worst 0.017 % of the pixels). Run it in chunks of ~30 creatures on an 8 GB box: a
+    whole-roster run's C# side was stopped twice around the 50th run (no error printed; the box near its memory - stop the
+    idle compiler server first: `dotnet build-server shutdown`).
+  - PC costs, Look around, every creature, before (the Pet Shop's head-only one, the old full turn for the rest) -> after
+    (look 3): **layers a frame 8.34 -> 8.40** on average, no creature's worst frame higher (Leo 12.5 -> 13.5 on average,
+    the paw tucked behind the body edge fades through it for longer; Chilla / Clover / Mimi ~1 fewer); **garbage a frame
+    median 247 -> 248 KB** (`allocall look`; Pitaya 1,184 -> 1,267, Corny 833 -> 875, Maki 2,172 -> 2,122, the rest
+    within a few KB). So nothing for the A15 to watch beyond the to-do below.
+- **Avo's arms turn with her like Mittens' (2026-12-07, the design's v1207g, then v1207h for Look around):** the user, on the fruits' look moves: 'only
+  avocado had the issue' ('far paw slides onto her skin'); v1207f held that paw still - 'now her arms are not moving at all,
+  compare her to Mittens'. (A paws-at-the-sides change for every generic rig was tried and reverted: 'the before was
+  better'.) Avo's paws ride on the front of her body (zv 22, the others' 5). rive-generic mitArm, Avo only (`I.av`): the near
+  paw's depth goes 30 back as she turns (from ~5 deg, full by ~9: drawn behind her, out at her edge like Mittens' tucked
+  paw), the far paw comes round in front 40 % as far in; the full 3D turn back by ~60 deg (spins). Parity scenario `looklr`
+  (idle_look) added.
+  - parity: all 118 x look, looklr, moves on v1207f: 12,979 / 12,980 (Pixie: one outline point, 0.000 %); v1207g: Avo x
+    all 17 scenarios 787 / 787, 10 other generic creatures x look, looklr, moves 1,100 / 1,100.
+  - Avo's costs, before (v1207c) -> after (PC, look 3): Look left and right 4.93 -> 4.94 layers a frame, Look around 4.94 ->
+    4.98, dance 3.34 -> 3.34; garbage 375.0 / 376.6 / 415.5 KB a frame, unchanged.
+  - v1207h (the user: 'in the look around animation avo's hands are literally not moving at all'): her paws moved ~6 px in
+    400 in Look around (Mittens' ~14): they turned only with her body (~11 deg; twist turns this rig's body 12 deg a unit).
+    Now they also turn with the twist at 40 deg a unit like his, and the far paw's sideways move is eased to at most ~8
+    (8 tanh(d / 8)) instead of cut to 40 %: ~25 px in both look moves. Parity: Avo x 17 scenarios 787 / 787, 10 other
+    generic creatures 1,100 / 1,100. Avo's layers a frame: Look around 4.98 -> 4.95, Look left and right 4.94, dance 3.34;
+    garbage unchanged.
+- **Checked off the phone (2026-12-07):** `node tools/unity/rig-test/run.mjs` on every roster creature (118) x moves,
+  touch, idle: 12,742 / 12,744 snapshots the same markup as the JS; the other two are outline points on a straight edge
+  (seaturtle, toco: 0.015 / 0.017 % of the pixels), none over the 0.5 % line. Mittens, Duchess, Biscuit, Frybo, Dunkie,
+  Lumi x all 15 scenarios: 4,320 / 4,320 the same. (.NET 8 came from Ubuntu's apt here; nuget.org is off in the cloud
+  sessions, so restore with an empty local source.)
+- **What it costs, PC (this cloud box, look 3, 1 run each; the A15 is ~7x slower):**
+  - garbage a frame, dance (`rig-test -- allocall`): the roster's median 272 -> 288 KB; only **Dunkie 210 -> 453 KB** and
+    **Frybo 162 -> 365 KB** grew (both now mid-roster; Maki is 2.1 MB). `jsalloc` (a JSC_PROF=1 Gen): Frybo's round fries
+    (rive-generic.js `ring` in the fries' draw, line ~4737 of the web build: ~85 points a fry a frame for its hull, 214 KB),
+    Dunkie's bite (lines ~4327-4347: its edge points, hulls and occluders, ~240 KB).
+  - the rig's step alone: Frybo 0.62 -> 1.30 ms, Dunkie 0.95 -> 1.56 ms; Mittens, Duchess, Bao, Maki within the noise.
+  - **layers a frame** (new: `rig-test -- layers [move] [keys]`, `LAYERS_AT=N` lists why each one is a layer): the Pet Shop
+    creatures with standing ears +4 (Mittens 14.4 -> 18.4, Duchess 13.9 -> 17.9, Poppy 9.1 -> 13.3, Truffle 17.1 -> 21.9 in
+    Look around): each ear and its shading group are masked by the head shape (`earSlide`), every frame; Dunkie +3 (his
+    bite's mask and two clip groups); the generic rigs +0.1 (a paw fading through the body edge, a few frames). The rest
+    the same.
+- [ ] **To do (the user, on the PC with the A15): build the release APK from this branch and measure** (OPTIMIZATION.md
+  section 2): `bash tools/unity/perf/alltours.sh v7 screens house` (Characters with MOVES, the menu, MY HOUSE), plus the
+  Characters screen on Mittens, Dunkie and Frybo, then `node tools/unity/perf/compare.mjs --before out/tour-<APK 71's
+  runs>.log --after out/tour-v7-*.log`. Watch: GPU work on Characters / the menu (the ear masks), the main thread's
+  "waiting for the step" and the GC count with Dunkie or Frybo on screen. If a number is off: the ear masks could be
+  left off while an ear's root is fully clear of the head (a rig patch, checked pixel for pixel), Frybo's fries could
+  reuse their points (a patch, checked byte for byte with `--test` Gens).
+- Also not looked at in the Unity Editor.
+
+## Slide & Splash, the user's version: in the code (2026-12-07/08, branch `claude/clever-johnson-caz58a`, merged into develop; rounds 3-5 merged 2026-12-08)
 
 The game the user shaped in a play-test copy (lanes, the start in the sky, the landing by speed: the splash in the pool
 under 80, drops on the screen at 80-89, the free fall and the wave at 90+, the two pool friends thrown at 100+; no arm
@@ -53,6 +131,11 @@ ride avg 0.9-1.4 ms in both; the landing avg at 72: 5.83-5.89 ms (before 5.86-6.
 95: 5.87-6.17 (5.82-5.98), 105: 5.64-7.19 (5.39-6.70), the slowest frames 76-105 ms in both (.NET GC pauses, which
 the phone's Unity GC doesn't share). With the rigs held off the screen the 105 pool phase allocates 1156 KB a frame
 (1469 before the hold).
+Merged with `develop` (2026-12-08: the V7 characters, Ping-Pong) and checked again on the merged tree: the web build and
+its smoke test pass; jsc.mjs and bundle.mjs give back exactly the committed files (the slide's code compiled the same with
+the V7 rig); the slide's landing in the built menu page (over http: the V7 creatures fetch their art) draws the four V7
+friends, no arm tubes, the look up-left and the run-off at 105; Unity's yard test plays 72 / 85 / 95 / 105 to their cards,
+the same allocation a frame as before the merge (72: 1684 / 1413 KB, before 1682 / 1411), the times within run-to-run noise.
 
 **Left: the A15 numbers (CLAUDE.md).** No phone was reachable from the session. Build the release APK, then:
 `bash tools/unity/perf/tour.sh tours/y-slide.txt slide-after` (the ride, against the last APK's `slide-before`) and
@@ -581,10 +664,69 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   turn them off); a sign-out while offline leaves the token on the old account until the next start; a console message
   sent while the app is in the background shows without the big picture (add an image in the console for that).
 
-## Speed on the phone, round 4: stopped here (2026-12-04)
+## Speed on the phone, round 4: measured (2026-12-05)
 
-The same goal as round 3 (below). **Stopped by the user before anything was measured on the phone: no before / after
-numbers yet.** The round goes after the garbage collector's pauses, the cause of most of round 3's remaining 50–67 ms frames.
+The same goal as round 3 (below). Stopped by the user on 2026-12-04 before any phone numbers; **measured on 2026-12-05** (the
+user: "re run the optimization task on the phone"), and one new fix: MY HOUSE's 1.5 s opening.
+
+**Committed 2026-12-07 on top of 1474a886, on this branch only (`develop` has round 4 up to 1474a886):** `Vector/SvgScene.cs` (`Folded`, `ConvexTurn`, `StrokeOf`: the
+opacity fold, OPTIMIZATION.md "A shape's opacity is no layer…"), `App/PerfLog.cs` (`opfold=0`), `tools/unity/house-test`
+`foldcheck`, `tools/unity/rig-test` `foldrig` (+ the reference rasteriser in RigTest.csproj), `tools/unity/perf/compare.mjs`
+(steps named `<tour>:<step>`, the "shown" columns), `alltours.sh` (the battery line).
+
+**What was measured** (release APKs on the A16, `alltours.sh`, one run a screen, thermal status 0 throughout, the phone on USB):
+APK 60 = 86c23044 (round 3 + develop, this round's base), round 4 = 1474a886 (the 2026-12-05 01:52 build; APK 70 is the same
+code), APK 71 = round 4 + the opacity fold. "Shown" = SurfaceFlinger's present times (what the screen really showed). Steps left
+out: those under 34 ms on opening with no frame missed in all three.
+
+| step | opening worst ms, shown (60 / r4 / 71) | in use: worst ms · frames missed, shown (60 / r4 / 71) |
+|---|---|---|
+| intro | 33 / 33 / 17 | 50·1 / 50·1 / 67·1 |
+| characters | 117 / 84 / 167 | 17·0 / 17·0 / 17·0 |
+| park | 17 / 17 / 17 | 33·3 / 17·0 / 34·2 |
+| **MY HOUSE (opening)** | **1684 / 1617 / 100** | 17·0 / 17·0 / 17·0 |
+| house beach (from the map) | 67 / 33 / 33 | 50·7 / 67·13 / 33·4 |
+| house catalog | 183 / 67 / 50 | 117·8 / 67·6 / 33·4 |
+| feeding game | 67 / 50 / 50 | 33·2 / 17·0 / 17·0 |
+| Squish Time | 133 / 150 / 134 | 17·0 / 34·2 / 17·0 |
+| Squishdoku (level) | 117 / 83 / 83 | 50·2 / 34·2 / 50·2 |
+| Sort (level) | 100 / 117 / 100 | 50·4 / 50·2 / 50·2 |
+| Stack (level) | 50 / 67 / 83 | 33·1 / 33·1 / 17·0 |
+| Hop (level) | 67 / 50 / 83 | 50·14 / 33·5 / 167·4 (a GC) |
+| Hoop Shot | 67 / 50 / 50 | 33·3 / 67·2 / 17·0 |
+| Penalty Kick | 67 / 67 / 50 | 67·12 / 34·9 / 33·2 |
+| Hopscotch | 50 / 67 / 83 | 67·1 / 84·3 / 67·1 |
+| Bounce Up | 50 / 50 / 67 | 34·2 / 33·1 / 17·0 |
+| Slide & Splash (sheet / play) | 83 / 100 / 133 · 50 / 50 / 100 | 50·29 / 50·24 / 33·18 |
+| Cornhole | 67 / 67 / 67 | 33·3 / 33·1 / 17·0 |
+| Ping-Pong | 67 / 50 / 33 | 33·4 / 67·7 / 34·4 |
+| **every step** | | **missed 98 / 79 / 46** |
+
+- **MY HOUSE's 1.5 s opening (found and fixed this round).** Not an install-only thing: a room's big layers are kept on the device
+  (`BakedCache`) by their markup, and a room's markup differs by day and by night, so the first opening by day (and by night) drew
+  them again. The living room's plaid couch (LIV-006) was 2,192 layers in one 618 x 558 picture: 1,629 ms of GPU (`vlog`), GL
+  memory 270 → 680 MB, the phone down to ~200 MB free. With the fold: 35 layers, no frame of 100 ms or more (worst 67–83, A/B on
+  APK 71 with `opfold=0`, uncached, 2 runs each: 1567 / 1583 ms without), GL ~290 MB, ~700 MB left free. Pixel-identical by the
+  reference rasteriser: house-test `foldcheck all` (2 min) finds 6 of the 94 house pictures changed, all of them 0 px off, worst
+  difference 0: the couch LIV-006 (src / srcF / whole: 2,192 / 228 / 2,420 layers → 35 / 5 / 40) and LIV-046 (1,358 / 109 / 1,467
+  → 57 / 0 / 57). The creatures have no such shape (rig-test `foldrig`: 118 creatures dancing, 98,023 layers either way).
+- **The yaw patch is proven** (was the open item): 118 creatures x moves / idle / touch / feed, unpatched vs patched `--test` Gen,
+  12 chunks of 40 scenarios a process: 472 of 472 identical (11 min; one process for all had crawled for 11 hours).
+- Garbage a frame now (`garbage.mjs` on round 4): Hop ~1.16 MB, Ping-Pong ~1.1, Penalty Kick ~0.9, the Dance Room ~1.5, Slide
+  ~0.46, the menu ~0.18; Hop's 167 ms frame in APK 71's run was a collection. APK 60 writes no `gc:` lines, so the round's
+  garbage before / after needs `scenepool=0 picpool=0` on one APK (not run yet).
+- p95 16.8 against the 16.7 bar on most steps is Unity's clock, as round 4 found: the shown frames are 16.7–17.1.
+
+**Next** (after the steps below, from 2026-12-04):
+- Hop / Ping-Pong / Penalty Kick garbage (1–1.2 MB a frame, two collections every 2 s): `jsalloc` on Hop's stage, the yard games'.
+- Slide & Splash (18–29 frames missed a run): the moving pictures redrawn (OPTIMIZATION.md, "A picture redrawn because the camera
+  moved past it").
+- Openings still over 100 ms in one run or more: Squish Time (~117–134, no timed part: GPU), Sort's level (100–117: "open: level
+  made" ~98 ms in one frame: sort first draw 38, start 25, bg 15, audio clip 13), Characters (84–167, noisy).
+
+### Round 4 as it stood on 2026-12-04
+
+The round goes after the garbage collector's pauses, the cause of most of round 3's remaining 50–67 ms frames.
 
 **Where the code is:** worktree `C:\Users\R6 Siege\AndroidStudioProjects\Vs code Projects\PlushCrush-perf3`, branch
 `unity-a15-performance-round-4` (pushed and merged into `develop` 2026-12-05; the round's phone numbers and the MY HOUSE opacity fold came after it: 15ba5fca, on the branch only, not in `develop`): 86c23044 = round 3 merged with `develop` 1ad32fe4 (Shh! Sleepover, the
@@ -614,7 +756,7 @@ is a real folder now (its junction removed), so the rig patches don't touch the 
   dropped frames** (the menu: 461 frames shown, 0 missed, worst 17.0). `tools/unity/perf/alltours.sh <prefix>` runs every
   screen's tour.
 
-**Where it stopped:** APK 60 (this round's base, 86c23044, none of the changes) is on the phone. Its baseline tours
+**Where it stopped (2026-12-04):** APK 60 (this round's base, 86c23044, none of the changes) was on the phone (2026-12-05: APK 71, the build copy in session 937895471169's scratchpad `ub4`). Its baseline tours
 (`alltours.sh a60`) were stopped on the 2nd tour. APKs 61–65 were built (65 = everything except the yaw patch, which was
 added to `Gen` after it) in my scratchpad, which may be gone: build the branch again.
 
@@ -624,13 +766,13 @@ added to `Gen` after it) in my scratchpad, which may be gone: build the branch a
    then `start-server`). A batch build kills any adb server started from another SDK ("Multiple ADB server instances
    found … terminated", at its start) and the A15 then stays "offline" until it's replugged. Both are adb 36.0.0, so the
    usual `adb` keeps working with Unity's server.
-2. Build the branch, then the baseline tours on APK 60 and the same on the new APK (`SERIAL=RF8Y80NPS1B bash
+2. (done 2026-12-05, the table above) Build the branch, then the baseline tours on APK 60 and the same on the new APK (`SERIAL=RF8Y80NPS1B bash
    tools/unity/perf/alltours.sh <prefix>`): the table with fps, p95, worst, frames shown, opening.
 3. A/B on one APK: `scenepool=0 picpool=0`, `gcdiv=1` / `2`, `gcoff` on Slide, Hop, a house room, the menu; `garbage.mjs`
    per screen.
 4. New tours: Shh! Sleepover (`sleepopen=1`; its button is where the yard's is, in the Bedroom: ~2085 87) and the feeding
    game (`h-feed.txt` exists, not run yet).
-5. Finish the roster check (above). Then the long tail: the creatures over 0.5 MB a frame.
+5. (the roster check: done 2026-12-05, identical) The long tail: the creatures over 0.5 MB a frame.
 
 ## Speed on the phone, round 3: paused here (2026-12-01)
 
@@ -1057,6 +1199,11 @@ the menu and the taps miss. Samsung's software-update prompt can open over the g
 - **Test:** `tools/unity/yard-test` (`capture.mjs` shoots the app's intro / play / result per game, `YardTest shots`
   draws Unity's): mostly 2–5 %; what's left is the intro poster's creature (look 3's ink line, the fabric grain on
   the still), the games' random parts (opponents, obstacles), and the ★'s fallback font on the result card.
+- **Ping-Pong fixed (2026-12-07):** every shot reachable, easier to hit, a beatable opponent, outs scored right, no dust
+  on the table, the paddle held in the paw, the paddle handed across to the side you move to (the body turning, never jumping) for both players, a bigger ball, point reactions (the winner jumps for joy, the loser cries)
+  (`webgame/patches.mjs` on `yg-pong.js`, `S_yg_pong_js.cs` regenerated;
+  what changed: `webgame/README.md` "Ping-Pong"). Desktop (`yard-test rafprof pong`): a step 2.0-2.5 ms before, 2.1
+  after (1.8-2.4 with the paddle following your moves), 614-615 KB a step. Not measured on the A15 yet.
 
 ## 3. House: "Heading home" and Renovate
 

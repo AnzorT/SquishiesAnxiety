@@ -129,11 +129,13 @@
   var HG = [
     ['House · Sitting', [['sitdown', 'Sit down'], ['sit', 'Sit'], ['standup', 'Stand up'], ['sitdown_lounge', 'Sit down to lounge'], ['lounge', 'Lounge'], ['sitdown_watch', 'Sit down for TV'], ['watch', 'Watch TV'], ['snuggleL', 'Snuggle (left seat)'], ['snuggleR', 'Snuggle (right seat)'], ['poufin', 'Pouf: hop on'], ['pouf', 'Pouf: bounce'], ['poufout', 'Pouf: hop off']]],
     ['House · Bedtime', [['bedin', 'Bed: climb in'], ['bed', 'Bed: sleep'], ['bedwake', 'Bed: wake up'], ['bedout', 'Bed: climb out'], ['liein', 'Lie down'], ['lie', 'Lie and sleep'], ['liewake', 'Lie: wake up'], ['lieout', 'Lie: get up'], ['beanin', 'Beanbag: sink in'], ['bean', 'Beanbag nap'], ['beanwake', 'Beanbag: wake up'], ['beanout', 'Beanbag: get out']]],
-    ['House · Bathroom & water', [['tubin', 'Tub: climb in'], ['tub', 'Bathe'], ['tubout', 'Tub: climb out'], ['showerin', 'Shower: step in'], ['shower', 'Shower'], ['showerout', 'Shower: step out'], ['shake', 'Shake dry'], ['sinkwash', 'Wash at sink'], ['brush', 'Brush teeth'], ['swimin', 'Swim: wade in'], ['swim', 'Swim'], ['swimout', 'Swim: climb out'], ['splashin', 'Kiddie pool: in'], ['splash', 'Pool splash'], ['splashout', 'Kiddie pool: out'], ['surf', 'Surf'], ['fishing', 'Fish'], ['sunin', 'Sunbathe: lie down'], ['sun', 'Sunbathe'], ['sunout', 'Sunbathe: get up'], ['shellpick', 'Pick up shell']]],
-    ['House · Kitchen', [['fridge', 'Fridge rummage'], ['cookin', 'Cook: step up'], ['cook', 'Cook'], ['bowl', 'Eat from bowl'], ['dinein', 'Table: sit down'], ['dine', 'Eat at table'], ['dineout', 'Table: get up'], ['dishes', 'Wash dishes'], ['toastwait', 'Toaster: wait'], ['toast', 'Toaster: catch toast'], ['grill', 'Grill'], ['roastin', 'Bonfire: sit down'], ['roast', 'Roast marshmallow'], ['roastout', 'Bonfire: get up']]],
-    ['House · Play', [['swingin', 'Swing: get on'], ['swing', 'Swing'], ['swingout', 'Swing: hop off'], ['ridein', 'Rocking horse: get on'], ['ride', 'Rocking horse'], ['rideout', 'Rocking horse: get off'], ['slide', 'Slide'], ['bouncein', 'Trampoline: climb on'], ['bounce', 'Trampoline'], ['bounceout', 'Trampoline: get off'], ['digin', 'Sand: sit down'], ['dig', 'Dig / build sand'], ['digout', 'Sand: get up'], ['blocksin', 'Blocks: sit down'], ['blocks', 'Stack blocks'], ['blocksout', 'Blocks: get up'], ['water', 'Water plants'], ['kick', 'Kick ball']]],
-    ['House · Games', [['g_goal', 'Soccer goal'], ['g_keep', 'Goalkeeper'], ['g_hoop', 'Basketball hoop'], ['g_golf', 'Putting green'], ['g_dome', 'Climbing dome'], ['g_agility', 'Agility course'], ['g_bocce', 'Bocce / ping-pong'], ['g_pong', 'Pong'], ['g_tether', 'Tetherball'], ['g_villa', 'Pet villa'], ['g_cornhole', 'Cornhole'], ['g_hop', 'Hopscotch'], ['g_shoe', 'Horseshoes'], ['g_tunnel', 'Tunnel'], ['g_frisbee', 'Frisbee'], ['g_cheer', 'Cheering spectator'], ['pinball', 'Pinball'], ['dancecab', 'Dance cabinet'], ['hockey', 'Air hockey'], ['billiards', 'Billiards']]],
-    ['House · Stage & club', [['perform', 'Stage: sing'], ['dj', 'DJ booth']]],
+    // 2026-12-07 (the user, on the design's Characters & Animations V7: 'put together the bathing with house bathroom and put
+    // the water animations (beach) in a separate tab' + 'get rid of the house kitchen animations, house play, house games, house
+    // stage & club'; then: put V7's characters and animations into the game): the bathroom's moves go into Bathing (below), the
+    // beach's into their own Beach tab, and the Kitchen / Play / Games / Stage & club tabs are gone, as on that page. (The
+    // moves themselves still play in MY HOUSE.)
+    ['House · Bathroom', [['tubin', 'Tub: climb in'], ['tub', 'Bathe'], ['tubout', 'Tub: climb out'], ['showerin', 'Shower: step in'], ['shower', 'Shower'], ['showerout', 'Shower: step out'], ['shake', 'Shake dry'], ['sinkwash', 'Wash at sink'], ['brush', 'Brush teeth']]],
+    ['Beach', [['swimin', 'Swim: wade in'], ['swim', 'Swim'], ['swimout', 'Swim: climb out'], ['splashin', 'Kiddie pool: in'], ['splash', 'Pool splash'], ['splashout', 'Kiddie pool: out'], ['surf', 'Surf'], ['fishing', 'Fish'], ['sunin', 'Sunbathe: lie down'], ['sun', 'Sunbathe'], ['sunout', 'Sunbathe: get up'], ['shellpick', 'Pick up shell']]],
     ['House · Walk & run', [['~w90', 'Walk (side)'], ['~w0', 'Walk (toward you)'], ['~w180', 'Walk (away)'], ['~w45', 'Walk (three-quarter)'], ['~r90', 'Run (side)'], ['~r0', 'Run (toward you)']]],
   ];
   var HNEXT = { sitdown: 'sit', sitdown_lounge: 'lounge', sitdown_watch: 'watch', poufin: 'pouf', bedin: 'bed', bedwake: 'bedout', liein: 'lie', liewake: 'lieout', beanin: 'bean', beanwake: 'beanout', tubin: 'tub', showerin: 'shower', swimin: 'swim', splashin: 'splash', sunin: 'sun', cookin: 'cook', dinein: 'dine', toastwait: 'toast', roastin: 'roast', swingin: 'swing', ridein: 'ride', bouncein: 'bounce', digin: 'dig', blocksin: 'blocks' };
@@ -163,6 +165,9 @@
       }
       if (hi.length) out.push([h[0], hi]);
     }
+    // Bathing and the house bathroom in one tab (V7, 2026-12-07): the bathroom's moves after the bath moves
+    var hbI = -1, baI = -1; for (gi = 0; gi < out.length; gi++) { if (out[gi][0] === 'House · Bathroom') hbI = gi; if (out[gi][0] === 'Bathing') baI = gi; }
+    if (hbI >= 0) { if (baI >= 0) { out[baI][1] = out[baI][1].concat(out[hbI][1]); out.splice(hbI, 1); } else out[hbI][0] = 'Bathing'; }
     var fk = ((RS.FIDK && RS.FIDK[ck]) || []).filter(function (n) { return /^hf/.test(n); });
     if (fk.length) out.push(['House · Stand-idle fidgets', fk.map(function (n, i) { return [n, 'Fidget ' + (i + 1)]; })]);
     var txt = [], clean = function (t) { return String(t).replace(/[\t\n]/g, ' '); };
