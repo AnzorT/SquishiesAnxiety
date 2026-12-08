@@ -68,6 +68,23 @@ namespace SquishSquad.House.View
         List<string> _ownedKeys;
         /// <summary>The menu's creature (the one in use): it plays the yard games.</summary>
         public string PlayerKey;
+        /// <summary>The creatures the player owns as the menu knows them now (null: the ones this screen was made with).
+        /// (2026-12-08, the user: the Sleepover listed squishies he didn't own and one that isn't out: the house is made
+        /// behind the menu, sometimes before the profile arrives, and then it kept the offline demo's 18.)</summary>
+        public Func<List<string>> OwnedNow;
+        /// <summary>Who may play the room games (the Sleepover's picker, the feeding game, the yard games): owned now,
+        /// out (config/roster) and not a tall hero (RosterConfig.InGames; an owned season-pass creature may); none: the
+        /// menu's creature.</summary>
+        List<string> GameSquad()
+        {
+            List<string> l = null;
+            try { l = OwnedNow?.Invoke(); } catch (Exception) { }
+            l ??= _ownedKeys;
+            var r = new List<string>();
+            if (l != null) foreach (var k in l) if (!string.IsNullOrEmpty(k) && !r.Contains(k) && SquishSquad.Screens.RosterConfig.InGames(k, true)) r.Add(k);
+            if (r.Count == 0) r.Add(PlayerKey ?? "mittens");
+            return r;
+        }
         const string MoviesKey = "squish.house.movies";
 
         double Now => Time.unscaledTimeAsDouble * 1000;
@@ -363,7 +380,7 @@ namespace SquishSquad.House.View
         {
             if (_feed != null || _yard != null || _sleep != null) return;
             Save();
-            var squad = _ownedKeys != null && _ownedKeys.Count > 0 ? _ownedKeys : new List<string> { PlayerKey ?? "mittens" };
+            var squad = GameSquad();
             _feed = SquishSquad.Games.Feed.FeedScreen.Create(transform.parent, squad, PlayerKey, NameOf);
             // (the kitchen stays till the game is made: its creatures hold still under it then, as under the yard games)
             void FeedUp() { _camera.enabled = false; if (_feedBtn != null) _feedBtn.Visible = false; _squad.Freeze(true); }
@@ -454,7 +471,7 @@ namespace SquishSquad.House.View
             PlayerPrefs.DeleteKey(SquishSquad.House.HouseBedroom.NewKey); _sleepNewOn = false;   // (seen: the NEW badge goes)
             _camera.enabled = false; if (_sleepBtn != null) _sleepBtn.Visible = false; if (_sleepNew != null) _sleepNew.Visible = false;
             _squad.Freeze(true);   // (the room's creatures hold still under it, as under the yard games)
-            var squad = _ownedKeys != null && _ownedKeys.Count > 0 ? _ownedKeys : new List<string> { PlayerKey ?? "mittens" };
+            var squad = GameSquad();
             var S = _room.Save;
             _sleep = SquishSquad.Games.Sleep.SleepScreen.Create(transform.parent, squad, NameOf);
             _sleep.Unlocked = SquishSquad.House.HouseBedroom.SleepoverOpen(S) || SquishSquad.App.PerfLab.SleepOpen;   // (sleepopen=1: measuring)
@@ -649,7 +666,7 @@ namespace SquishSquad.House.View
             // (the games page: a game open once a toy of it is bought here, its tap otherwise saying which; the menu's
             // creature plays: games.js yardLocked / yardNeed, main-menu.js playGame's cre())
             var S = _room.Save;
-            _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, _ownedKeys, null, PlayerKey,
+            _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, GameSquad(), null, PlayerKey,
                 g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D), g => HouseGames.Hidden("backyard", g));
             _yard.OnUp = () =>
             {

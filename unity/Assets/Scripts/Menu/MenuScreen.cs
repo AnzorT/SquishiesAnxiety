@@ -387,6 +387,8 @@ namespace SquishSquad.Menu
             var s = SquishSquad.House.View.HouseScreen.Create(transform, json, lv, owned, string.IsNullOrEmpty(SquishSquad.App.PerfLab.HouseRoom) ? "living" : SquishSquad.App.PerfLab.HouseRoom);
             s.Behind = behind;
             s.PlayerKey = squad.Item2;   // (the yard games are played by the menu's creature)
+            // (the games read the owned squad when they open: the house may be made before the profile arrives)
+            s.OwnedNow = () => { var r = LevelPassPage.Roster; return r != null ? CharactersPageLink.Squad(r.roster, r.demo, CharactersPageLink.Get()).owned : null; };
             // (offline, the dev menu: the offline wallet's coins; before, 0, so every BUY in the Catalog was refused)
             // (signed in: the profile's coins as they are now: the feed may bring new ones while the house is open)
             double Live() { var q = CharactersPageLink.Get()?.Profile; return q != null && q.TryGetValue("coins", out var v) && v != null ? System.Convert.ToDouble(v) : coins; }
