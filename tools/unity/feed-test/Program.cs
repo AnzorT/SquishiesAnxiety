@@ -37,7 +37,8 @@ static class Program
             case "check": Check(); break;
             case "alloc": Alloc(); break;
             case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3].Split(',') : null));
-            default: Console.WriteLine("check | alloc | video <dir> [key]"); return 2;
+            case "flow": Flow(args[1]); break;
+            default: Console.WriteLine("check | alloc | video <dir> [key] | flow <dir>"); return 2;
         }
         Console.WriteLine(_fail == 0 ? "feed: all passed" : $"feed: {_fail} failed");
         return _fail == 0 ? 0 : 1;
@@ -155,8 +156,9 @@ static class Program
         var (sx0, sy0) = v.SlotAt(10); v.Down((float)sx0, (float)sy0);
         Ok(v.Held == Array.IndexOf(FoodLists.Foods, "strawberry"), "plate 10: strawberry");
         v.Up((float)sx0, (float)sy0); now += 400; v.Pieces();
-        float nx = 0; foreach (var p in v.Pieces()) if (p.Id == "feed next") nx = (float)p.Transform.E + 17;
-        v.Down(nx, 34); v.Up(nx, 34);
+        // (2026-12-08: no arrows: WHO'S HUNGRY? picks the next one, FeedFlowView -> Feed)
+        Ok(!v.Pieces().Any(p => p.Id == "feed next" || p.Id == "feed prev"), "no arrows over the meter");
+        v.Feed("mochi");
         Ok(v.Key == "mochi", "the next creature: mochi");
         Ok(v.Pieces().Any(p => p.Slot && p.SlotKey == "mochi"), "the slot mounts mochi");
         Ok(v.Meter == 99, "mochi's own meter (" + v.Meter + ")");
@@ -286,6 +288,97 @@ static class Program
     }
 
     static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+    // a picture piece's Resources path -> its file (its own extension, else .png / .jpg)
+    static string PicUri(string path)
+    {
+        foreach (var f in new[] { path, path + ".png", path + ".jpg" })
+        {
+            var full = Path.Combine(Res, f);
+            if (File.Exists(full)) return new Uri(full).AbsoluteUri;
+        }
+        // (a picture kept as bytes, decoded by the app: Yard/page/bg.jpg.bytes, Characters/still/<key>.png.bytes)
+        var bytes = Path.Combine(Res, path + ".bytes");
+        if (File.Exists(bytes)) return "data:image/" + (path.EndsWith(".jpg") ? "jpeg" : "png") + ";base64," + Convert.ToBase64String(File.ReadAllBytes(bytes));
+        return null;
+    }
+
+    // ---- (2026-12-08) KITCHEN GAMES -> WHO'S HUNGRY? -> the game (FeedFlowView): its pages as SVGs, and its rules ----
+    static void Flow(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        double now = 0; var rig = new Fake();
+        var squad = new[] { "mittens", "dunkie", "frybo", "bao", "mallow", "poppy", "quill", "biscuit", "pina", "melo", "peachy" };
+        var hunger = new Dictionary<string, double>();
+        for (int i = 0; i < squad.Length; i++) hunger[squad[i]] = (i * 37) % 100;
+        var stock = new Dictionary<string, int> { ["apple"] = 5, ["banana"] = 0, ["carrot"] = 2, ["corn"] = 12, ["strawberry"] = 1, ["watermelon"] = 3, ["lemon"] = 0, ["pepper"] = 4 };
+        int ver = 0;
+        var game = new FeedView(832, 384, squad, squad[0], null, ReadText, () => now)
+        {
+            Rig = rig,
+            CountOf = f => stock.TryGetValue(f, out var n) ? n : 0,
+            OpenOf = f => Array.IndexOf(new[] { "apple", "banana", "carrot", "corn", "strawberry", "watermelon", "lemon", "pepper" }, f) >= 0,
+            Used = f => { stock[f]--; ver++; }, StockVersion = () => ver,
+            LockText = f => f + ": buy the next fridge to unlock",
+            MeterLoad = k => hunger[k], MeterSave = (k, v) => hunger[k] = v,
+        };
+        bool out_ = false;
+        var flow = new FeedFlowView(832, 384, squad, game, () => now) { Hunger = k => hunger[k], OnBack = () => out_ = true, NameOf = k => char.ToUpperInvariant(k[0]) + k.Substring(1) };
+        flow.Open(FeedFlowView.Page.Games);
+        string kitchen = new Uri(Path.Combine(Res, "Feed/kitchen.png")).AbsoluteUri;
+        void Shot(string name) { File.WriteAllText(Path.Combine(dir, name + ".svg"), Compose(flow.Pieces(), 832, 384, null, kitchen, "grain1024.png", null)); }
+        Shot("1-games");
+        Ok(flow.Pieces().Any(p => p.Picture == "Feed/poster"), "the card shows the game's poster");
+        // PLAY (the card) -> WHO'S HUNGRY?, the hungriest first
+        flow.Down(180, 260); flow.Up(180, 260);
+        Ok(flow.Now == FeedFlowView.Page.Pick, "the card opens WHO'S HUNGRY?");
+        Shot("2-pick");
+        var tiles = flow.Pieces().Where(p => p.Id.StartsWith("fdf tile ")).ToList();
+        Ok(tiles.Count >= 8, "the squad's cards (" + tiles.Count + " in view)");
+        string first = tiles.Count > 0 ? tiles[0].Id.Substring("fdf tile ".Length) : null;
+        Ok(first == squad.OrderBy(k => hunger[k]).First(), "the hungriest first: " + first);
+        Ok(!flow.Pieces().Any(p => p.Slot), "no creature on the picker");
+        // a card -> the game for that one
+        var t0 = tiles[1]; float tx = (float)t0.Transform.E + 30, ty = (float)t0.Transform.F + 30;
+        string who = t0.Id.Substring("fdf tile ".Length);
+        flow.Down(tx, ty); flow.Up(tx, ty);
+        Ok(flow.Now == FeedFlowView.Page.Play && game.Key == who, "a card feeds that one: " + game.Key);
+        Ok(flow.Pieces().Any(p => p.Slot && p.SlotKey == who), "the game's slot mounts " + who);
+        Shot("3-game");
+        // the counts: banana is out (0), lemon out, sushi locked: not picked up, said why
+        int banana = Array.IndexOf(FoodLists.Foods, "banana"), sushi = Array.IndexOf(FoodLists.Foods, "sushi"), apple = Array.IndexOf(FoodLists.Foods, "apple");
+        var (bx, by) = game.SlotAt(banana); flow.Down((float)bx, (float)by);
+        Ok(game.Held < 0 && flow.Pieces().Any(p => p.Id == "feed note"), "an empty food isn't picked up; the note says so");
+        flow.Up((float)bx, (float)by); now += 3000;
+        var (lx, ly) = game.SlotAt(sushi); flow.Down((float)lx, (float)ly);
+        Ok(game.Held < 0, "a locked food isn't picked up");
+        flow.Up((float)lx, (float)ly); now += 100;
+        Shot("4-locked-note");
+        now += 3000;
+        // an apple eaten: 5 -> 4, its badge redrawn
+        string appleWas = flow.Pieces().First(p => p.Id == "feed count " + apple).Svg;
+        var (ax, ay) = game.SlotAt(apple); flow.Down((float)ax, (float)ay);
+        Ok(game.Held == apple, "an apple picked up");
+        double cx = game.BoxX + game.BoxS / 2, cy = game.BoxY + game.BoxS * 0.45;
+        flow.Move((float)cx, (float)cy); flow.Up((float)cx, (float)cy);
+        Ok(stock["apple"] == 4, "a meal uses one apple (" + stock["apple"] + " left)");
+        Ok(flow.Pieces().Any(p => p.Id == "feed count " + apple && p.Svg != null && p.Svg != appleWas), "the apple's count drawn again");
+        // back: the picker, then the games page, then out
+        rig.Now = "idle"; now += 3000; flow.Pieces();
+        flow.Back(); Ok(flow.Now == FeedFlowView.Page.Pick, "back from the game: WHO'S HUNGRY?");
+        flow.Down(30, 30); flow.Up(30, 30); Ok(flow.Now == FeedFlowView.Page.Games, "its back orb: KITCHEN GAMES");
+        flow.Down(30, 30); flow.Up(30, 30); Ok(out_, "the games page's back: out");
+        // every piece has something to draw, on every page
+        foreach (var pg in new[] { FeedFlowView.Page.Games, FeedFlowView.Page.Pick, FeedFlowView.Page.Play })
+        {
+            flow.Open(pg);
+            foreach (var p in flow.Pieces()) Ok(p.Slot || p.Picture != null || !string.IsNullOrEmpty(p.Svg), pg + ": piece " + p.Id + " has a picture");
+        }
+        // nothing allocated a frame on the picker (OPTIMIZATION.md) once its cards are drawn
+        flow.Open(FeedFlowView.Page.Pick); for (int i = 0; i < 5; i++) flow.Pieces();
+        long b0 = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 100; i++) flow.Pieces(); long b1 = GC.GetAllocatedBytesForCurrentThread();
+        Ok((b1 - b0) / 100 < 64, "the picker allocates " + (b1 - b0) / 100 + " bytes a frame");
+        Console.WriteLine("flow: pages -> " + dir);
+    }
     static string Compose(List<ScreenPiece> pieces, float w, float h, string creature, string kitchen, string grain, (double x, double y)? finger)
     {
         var sb = new System.Text.StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" style=\"background:#a8b896\">");
@@ -305,8 +398,9 @@ static class Program
                 sb.Append($"<svg x=\"{F(m.E)}\" y=\"{F(m.F)}\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg>");
                 continue;
             }
+            string pic = p.Picture == null ? null : p.Picture == "Feed/kitchen" ? kitchen : PicUri(p.Picture);
             string svg = p.Picture != null
-                ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{kitchen}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>"
+                ? (pic == null ? null : $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{pic}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>")
                 : p.Svg;
             if (string.IsNullOrEmpty(svg)) continue;
             var pre = "q" + (n++) + "-";

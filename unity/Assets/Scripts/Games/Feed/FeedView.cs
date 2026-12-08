@@ -12,6 +12,13 @@
 // place of the "Feed <name>" title): by the food's level, more for a higher one, the lowest takes a little off (Gain);
 // kept per creature by the host (MeterLoad / MeterSave).
 //
+// (2026-12-08, the user: "when you press the option to play you should have just like in the other rooms, a page that
+// shows you the game and then once you click it you choose which characters you want to feed (and then that means you
+// need to get rid of the arrows we had at the top of the food meter)"): one creature at a time, picked before the game
+// (FeedFlowView's WHO'S HUNGRY?), Feed(key) for the next one; no arrows. And "food now need to have counters on them in
+// the food minigame so that we know how much is left": each plate's count (the kitchen's stock, House/HouseFood, through
+// CountOf / OpenOf), a meal uses one (Used); none left or its fridge not bought: the food greyed, a tap says why.
+//
 // Pure C# (tools/unity/feed-test drives it on the compiled rig and draws its frames): the pieces are kept objects in a
 // reused list, their markup made once (the plates, the foods, the buttons) or when a name changes (the title); each
 // frame only their places and opacities move (OPTIMIZATION.md: nothing allocated per frame). Sizes in dp (the screen's
@@ -71,10 +78,19 @@ namespace SquishSquad.Games.Feed
 
         readonly float _w, _h;
         readonly Func<double> _now;
-        readonly IList<string> _squad;
         readonly Func<string, string> _nameOf;
-        int _who;
-        public string Key => _squad[_who];
+        string _key;
+        /// <summary>The creature being fed.</summary>
+        public string Key => _key;
+
+        /// <summary>The kitchen's stock (House/HouseFood): how many of a food are left; null: no counts (every food free:
+        /// the tests). Is a food open (its fridge bought; null: all), one used (a meal given), what a locked food's tap
+        /// says, and the stock's version (the badges are drawn again only when it changes).</summary>
+        public Func<string, int> CountOf;
+        public Func<string, bool> OpenOf;
+        public Action<string> Used;
+        public Func<string, string> LockText;
+        public Func<int> StockVersion;
 
         // layout (dp)
         public double BoxX, BoxY, BoxS;     // the creature's 0-100 box on screen
@@ -83,7 +99,11 @@ namespace SquishSquad.Games.Feed
 
         // pieces (made once)
         readonly List<ScreenPiece> _list = new List<ScreenPiece>(40);
-        readonly ScreenPiece _bg, _creature, _back, _title, _prev, _next, _hint;
+        readonly ScreenPiece _bg, _creature, _back, _title, _hint, _note;
+        readonly ScreenPiece[] _badge = new ScreenPiece[Slots];
+        readonly int[] _badgeFor = new int[Slots];   // (the count drawn; -1 locked; int.MinValue none yet)
+        readonly bool[] _out = new bool[Slots];      // (none left or locked: greyed, not picked up)
+        int _stockV = int.MinValue; double _noteAt = -1e9;
         readonly ScreenPiece[] _plate = new ScreenPiece[Slots];
         readonly ScreenPiece[] _food;
         readonly double[] _fw, _fh;
@@ -102,8 +122,7 @@ namespace SquishSquad.Games.Feed
         public FeedView(float wDp, float hDp, IList<string> squad, string first, Func<string, string> nameOf, Func<string, string> readText, Func<double> now)
         {
             _w = wDp; _h = hDp; _now = now;
-            _squad = squad != null && squad.Count > 0 ? squad : new[] { "mittens" };
-            _who = Math.Max(0, IndexOf(_squad, first));
+            _key = !string.IsNullOrEmpty(first) ? first : squad != null && squad.Count > 0 ? squad[0] : "mittens";
             _nameOf = nameOf ?? (k => string.IsNullOrEmpty(k) ? k : char.ToUpperInvariant(k[0]) + k.Substring(1));
             Layout();
 
@@ -124,8 +143,8 @@ namespace SquishSquad.Games.Feed
                 _food[i] = new ScreenPiece { Id = "feed food " + FoodLists.Foods[i], Svg = svg != null ? Wrap(svg, (float)_fw[i], (float)_fh[i]) : null, W = (float)_fw[i], H = (float)_fh[i], Margin = 4 };
             }
             _back = new ScreenPiece { Id = "feed back", Svg = readText?.Invoke("House/hud/back"), W = 44, H = 44, Margin = 24, Transform = Affine.Translate(14, 12) };
-            _prev = Button("feed prev", Arrow(false), 34, 34);
-            _next = Button("feed next", Arrow(true), 34, 34);
+            for (int i = 0; i < Slots; i++) { _badge[i] = new ScreenPiece { Id = "feed count " + i, Margin = 4 }; _badgeFor[i] = int.MinValue; }
+            _note = new ScreenPiece { Id = "feed note", Margin = 8 };
             _title = new ScreenPiece { Id = "feed meter", Margin = 8, W = MeterW, H = MeterH };
             _delta = new ScreenPiece { Id = "feed meter delta", Margin = 6 };
             for (int lv = 1; lv <= 5; lv++)
@@ -144,12 +163,66 @@ namespace SquishSquad.Games.Feed
             Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524" }, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#8a4a06",
             Shadows = new[] { new Shadow("rgba(91,58,41,0.35)", 0, 3, 4) },
         };
-        static ScreenPiece Button(string id, string svg, float w, float h) => new ScreenPiece { Id = id, Svg = svg, W = w, H = h, Margin = 8 };
-        static string Arrow(bool right)
+        /// <summary>The next creature to feed (WHO'S HUNGRY?'s pick): a meal under way is let go, its meter's gain kept for
+        /// the one who ate it, the hint back.</summary>
+        public void Feed(string key)
         {
-            string d = right ? "M14 10 L21 17 L14 24" : "M20 10 L13 17 L20 24";
-            return new UiSvg(34, 34).Box(0, 0, 34, 34, Gold).Raw("<path d=\"" + d + "\" fill=\"none\" stroke=\"#6b3b12\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>").Markup;
+            if (string.IsNullOrEmpty(key)) return;
+            double now = _now();
+            if (_gainAt >= 0) ApplyGain(now);
+            if (_marked) { _marked = false; Rig?.Mark(0); }
+            Held = -1; _flying = -1; _eating = -1; _popping = -1; _busyMove = null; _press = null; _deltaT0 = -1;
+            _hintOff = false; _hintOffT0 = -1; _noteAt = -1e9;
+            _key = key; _meterFor = null;
+            Retitle();
         }
+
+        // ---- the counts (House/HouseFood) ----
+        void Recount()
+        {
+            int v = StockVersion?.Invoke() ?? 0;
+            if (v == _stockV) return;
+            _stockV = v;
+            for (int i = 0; i < Slots; i++)
+            {
+                string f = FoodLists.Foods[i];
+                bool open = OpenOf?.Invoke(f) ?? true;
+                int n = !open ? -1 : CountOf != null ? Math.Max(0, CountOf(f)) : int.MaxValue;
+                _out[i] = n <= 0;
+                if (n == int.MaxValue || n == _badgeFor[i]) continue;
+                _badgeFor[i] = n;
+                var b = _badge[i];
+                if (n < 0)
+                {
+                    // the padlock: its fridge not bought yet
+                    b.Svg = new UiSvg(22, 22).Box(0, 0, 22, 22, new BoxStyle { Background = "#6b4a33", Radius = 999, BorderWidth = 2, BorderColor = "#ffffff" })
+                        .Raw("<g transform=\"translate(3.5 3.2) scale(.62)\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\" fill=\"#ffe9a8\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\" fill=\"none\" stroke=\"#ffe9a8\" stroke-width=\"2.8\" stroke-linecap=\"round\"/></g>").Markup;
+                    b.W = 22; b.H = 22;
+                }
+                else
+                {
+                    string t = n > 99 ? "99+" : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    var st = new TextStyle { Font = "Fredoka_700Bold", Size = 12, Color = "#ffffff", LineHeight = 14 };
+                    float w = Math.Max(22, UiSvg.BoxWidth(t, st) + 12);
+                    b.Svg = new UiSvg(w, 20).Box(0, 0, w, 20, new BoxStyle { Background = n == 0 ? "#e0485a" : "#7a4a2a", Radius = 999, BorderWidth = 2, BorderColor = "#ffffff", Shadows = new[] { new Shadow("rgba(91,58,41,0.3)", 0, 1.5f, 2) } })
+                        .Text(t, 0, 3, st, w, 0.5f).Markup;
+                    b.W = w; b.H = 20;
+                }
+            }
+        }
+
+        // a line under the meter for a moment (a food that's out or locked: why it can't be picked up)
+        void Note(string text, double now)
+        {
+            var st = new TextStyle { Font = "Fredoka_700Bold", Size = 13, Color = "#ffffff", LineHeight = 16, LetterSpacing = 0.2f };
+            float w = UiSvg.BoxWidth(text, st) + 30;
+            _note.Svg = new UiSvg(w, 30).Box(0, 0, w, 30, new BoxStyle
+            {
+                Background = "rgba(60,30,12,0.9)", Radius = 999, BorderWidth = 2, BorderColor = "#ffd76a",
+            }).Text(text, 0, 7, st, w, 0.5f).Markup;
+            _note.W = w; _note.H = 30; _noteAt = now;
+        }
+        const double NoteMs = 2400;
 
         // the hint (its name), made again when the creature changes; its meter read again (Pieces)
         void Retitle()
@@ -195,25 +268,7 @@ namespace SquishSquad.Games.Feed
             double now = _now();
             Step(now);
             _list.Clear();
-            _list.Add(_bg);
-            // the plates and their foods (behind the creature: it stands in front of the counter, the plates round it)
-            for (int s = 0; s < Slots; s++)
-            {
-                var p = _plate[s]; p.Transform = Affine.Translate(_sx[s] - PlateD / 2, _sy[s] - PlateD / 2); p.Opacity = Busy ? 0.75f : 1;
-                _list.Add(p);
-            }
-            for (int s = 0; s < Slots; s++)
-            {
-                int f = s;
-                if (f == Held || f == _flying) continue;
-                if (f == _eating) continue;
-                var fp = _food[f];
-                double sc = 1;
-                if (f == _popping) { double u = Math.Min(1, (now - _popT0) / PopMs); sc = Back(u); if (u >= 1) _popping = -1; }
-                fp.Transform = Affine.Translate(_sx[s], _sy[s]) * Affine.ScaleBy(sc, sc) * Affine.Translate(-_fw[f] / 2, -_fh[f] / 2);
-                fp.Opacity = Busy ? 0.7f : 1;
-                _list.Add(fp);
-            }
+            AddScene(_list, now);
             _creature.SlotKey = Key;
             _list.Add(_creature);
             // the top bar
@@ -225,9 +280,6 @@ namespace SquishSquad.Games.Feed
             if (pc != _mShown) { _mShown = pc; _title.Svg = _meterSvg[pc] ??= MeterSvg(pc); }
             double tx = _w / 2 - _title.W / 2;
             _title.Transform = Affine.Translate(tx, 17);
-            _prev.Transform = Press("prev", tx - 8 - 34, 17, 34, 34); _next.Transform = Press("next", tx + _title.W + 8, 17, 34, 34);
-            bool canSwitch = _squad.Count > 1 && !Busy && Held < 0;
-            _prev.Opacity = _next.Opacity = canSwitch ? 1 : 0.5f;
             _list.Add(_title);
             // the meal's gain floating up from the meter's end
             if (_deltaT0 >= 0)
@@ -242,10 +294,14 @@ namespace SquishSquad.Games.Feed
                     _list.Add(_delta);
                 }
             }
-            if (_squad.Count > 1) { _list.Add(_prev); _list.Add(_next); }
-            // the hint, until the first meal (then it fades)
-            double ho = !_hintOff ? 1 : _hintOffT0 < 0 ? 0 : Math.Max(0, 1 - (now - _hintOffT0) / 300);
-            if (ho > 0) { _hint.Opacity = (float)ho; _hint.Transform = Affine.Translate(_w / 2 - _hint.W / 2, 62); _list.Add(_hint); }
+            // a food that's out or locked, said for a moment; else the hint, until the first meal (then it fades)
+            double nt = now - _noteAt;
+            if (nt < NoteMs) { _note.Opacity = (float)Math.Min(1, Math.Min(nt / 120, (NoteMs - nt) / 300)); _note.Transform = Affine.Translate(_w / 2 - _note.W / 2, 62); _list.Add(_note); }
+            else
+            {
+                double ho = !_hintOff ? 1 : _hintOffT0 < 0 ? 0 : Math.Max(0, 1 - (now - _hintOffT0) / 300);
+                if (ho > 0) { _hint.Opacity = (float)ho; _hint.Transform = Affine.Translate(_w / 2 - _hint.W / 2, 62); _list.Add(_hint); }
+            }
             // the food in the hand, or flying home, on top of everything
             if (Held >= 0)
             {
@@ -268,6 +324,42 @@ namespace SquishSquad.Games.Feed
                 }
             }
             return _list;
+        }
+
+
+        /// <summary>The kitchen with its plates, foods and counts, no creature and no top bar: WHO'S HUNGRY? shows it dimmed
+        /// under its cards (so they're drawn before the game opens on them).</summary>
+        public void SceneInto(List<ScreenPiece> l) => AddScene(l, _now());
+        void AddScene(List<ScreenPiece> l, double now)
+        {
+            l.Add(_bg);
+            // the plates and their foods (behind the creature: it stands in front of the counter, the plates round it)
+            for (int s = 0; s < Slots; s++)
+            {
+                var p = _plate[s]; p.Transform = Affine.Translate(_sx[s] - PlateD / 2, _sy[s] - PlateD / 2); p.Opacity = Busy ? 0.75f : 1;
+                l.Add(p);
+            }
+            Recount();
+            for (int s = 0; s < Slots; s++)
+            {
+                int f = s;
+                if (f == Held || f == _flying) continue;
+                if (f == _eating) continue;
+                var fp = _food[f];
+                double sc = 1;
+                if (f == _popping) { double u = Math.Min(1, (now - _popT0) / PopMs); sc = Back(u); if (u >= 1) _popping = -1; }
+                fp.Transform = Affine.Translate(_sx[s], _sy[s]) * Affine.ScaleBy(sc, sc) * Affine.Translate(-_fw[f] / 2, -_fh[f] / 2);
+                fp.Opacity = _out[f] ? 0.35f : Busy ? 0.7f : 1;
+                l.Add(fp);
+            }
+            // each plate's count (its bottom right)
+            for (int s = 0; s < Slots; s++)
+            {
+                if (_badgeFor[s] == int.MinValue) continue;
+                var b = _badge[s];
+                b.Transform = Affine.Translate(_sx[s] + PlateD / 2 - b.W + 4, _sy[s] + PlateD / 2 - b.H + 2);
+                l.Add(b);
+            }
         }
 
         Affine Press(string id, double x, double y, double w, double h)
@@ -298,12 +390,18 @@ namespace SquishSquad.Games.Feed
         {
             double now = _now();
             if (In(x, y, 14, 12, 44, 44)) { _press = "back"; return; }
-            if (_squad.Count > 1 && In(x, y, _prev.Transform.E, 17, 34, 34)) { _press = "prev"; return; }
-            if (_squad.Count > 1 && In(x, y, _next.Transform.E, 17, 34, 34)) { _press = "next"; return; }
             if (Busy || Held >= 0) return;
             // the nearest plate under the finger
             int best = -1; double bd = (PlateD / 2 + 6) * (PlateD / 2 + 6);
             for (int s = 0; s < Slots; s++) { double dx = x - _sx[s], dy = y - _sy[s], d = dx * dx + dy * dy; if (d <= bd) { bd = d; best = s; } }
+            if (best >= 0 && _out[best])
+            {
+                // none left, or its fridge not bought: said, not picked up
+                string food = FoodLists.Foods[best];
+                Note(_badgeFor[best] < 0 ? (LockText?.Invoke(food) ?? "Locked") : FoodName(food) + ": none left · buy more in the Kitchen catalog", now);
+                Sfx?.Invoke("no");
+                return;
+            }
             if (best >= 0)
             {
                 int f = best;
@@ -331,10 +429,6 @@ namespace SquishSquad.Games.Feed
             {
                 string p = _press; _press = null;
                 if (p == "back" && In(x, y, 14, 12, 44, 44)) { Sfx?.Invoke("tap"); OnBack?.Invoke(); }
-                else if ((p == "prev" || p == "next") && !Busy && Held < 0 && _squad.Count > 1)
-                {
-                    _who = (_who + (p == "next" ? 1 : _squad.Count - 1)) % _squad.Count; Retitle(); Sfx?.Invoke("tap");
-                }
                 return;
             }
             if (Held < 0) return;
@@ -358,6 +452,7 @@ namespace SquishSquad.Games.Feed
             _busyMove = EatMove[f];
             _eating = f;   // (in its paws now: the eat_ move draws it)
             Rig?.Play(_busyMove);
+            Used?.Invoke(FoodLists.Foods[f]);   // (one of it eaten: the kitchen's stock; its badge redrawn on the version)
             Sfx?.Invoke(lv >= 5 ? "love" : lv == 1 ? "no" : "give");
             _given++;
             if (!_hintOff) { _hintOff = true; _hintOffT0 = now; }
@@ -412,7 +507,8 @@ namespace SquishSquad.Games.Feed
 
         // ---- helpers ----
         static bool In(double x, double y, double bx, double by, double bw, double bh) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
-        static int IndexOf(IList<string> l, string k) { if (k == null) return 0; for (int i = 0; i < l.Count; i++) if (l[i] == k) return i; return 0; }
+        /// <summary>A food's name ("Pizza slice"): the host's, else its key.</summary>
+        public Func<string, string> FoodName = k => k;
         // ease-out-back: a pop with a little overshoot
         static double Back(double u) { const double c = 1.70158; double t = u - 1; return 1 + (c + 1) * t * t * t + c * t * t; }
 

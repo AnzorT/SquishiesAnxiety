@@ -1,6 +1,8 @@
 // The kitchen feeding game in Unity (FeedView.cs: the game itself, pure C#): opened from the kitchen's FEED button
 // (House/View/HouseScreen OpenFeed), a screen of its own over MY HOUSE with its own camera (the house's switched off
 // under it, as under the yard games), its pieces through ScreenHost, the creature in its slot on the native rig.
+// (2026-12-08) It opens on KITCHEN GAMES, then WHO'S HUNGRY? (FeedFlowView), then the game for the one picked; the
+// meter is the house's hunger when the house hands it over (MeterOf / MeterSet), the plates' counts its food stock.
 //   var f = FeedScreen.Create(parent, squadKeys, firstKey, nameOf);   f.OnExit = ...;   (it removes itself)
 // The rig is driven through IFeedRig: a move played, the move polled every 150 ms (FeedView), and the gaze, which
 // moves with the finger every frame, handed to the rig after its step (NativeRig.AfterStep, one cached call: no wait
@@ -21,7 +23,13 @@ namespace SquishSquad.Games.Feed
         const string MeterKey = "feed.meter.";
         IList<string> _squad; string _first; Func<string, string> _nameOf;
         GameObject _holder;
-        FeedView _view;
+        FeedView _view; FeedFlowView _flow;
+        /// <summary>A creature's food meter as the house keeps it (its hunger, 'h', 0..100) and setting it after a meal;
+        /// null: kept on the device (PlayerPrefs) as before.</summary>
+        public Func<string, double> MeterOf; public Action<string, double> MeterSet;
+        /// <summary>The kitchen's food stock (House/HouseFood), handed to the game's plates (FeedView's).</summary>
+        public Func<string, int> CountOf; public Func<string, bool> OpenOf; public Action<string> Used;
+        public Func<string, string> LockText, FoodName; public Func<int> StockVersion;
         AudioSource _au; readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
 
         /// <summary>A meal moved a creature's meter by this much (2026-12-01: the house feeds its hunger with it).</summary>
@@ -56,16 +64,33 @@ namespace SquishSquad.Games.Feed
             _view = new FeedView(wDp, hDp, _squad, _first, _nameOf, Roster.ReadText, () => Clock.Now)
             {
                 Rig = this, OnBack = Exit, Sfx = Sfx,
+                CountOf = CountOf, OpenOf = OpenOf, Used = Used, LockText = LockText, StockVersion = StockVersion,
+            };
+            if (FoodName != null) _view.FoodName = FoodName;
+            if (MeterOf != null)
+            {
+                // the house's hunger: what the needs card shows, what WHO'S HUNGRY? sorts by
+                _view.MeterLoad = k => MeterOf(k);
+                _view.MeterSave = (k, v) => MeterSet?.Invoke(k, v);
+            }
+            else
+            {
                 // each creature's meter, kept on the device (read when it's shown, written after a meal)
-                MeterLoad = k => PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : (double?)null,
-                MeterSave = (k, v) =>
+                _view.MeterLoad = k => PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : (double?)null;
+                _view.MeterSave = (k, v) =>
                 {
                     double was = PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : FeedView.MeterStart;
                     PlayerPrefs.SetFloat(MeterKey + k, (float)v); PlayerPrefs.Save();
                     MeterChanged?.Invoke(k, v - was);
-                },
+                };
+            }
+            _flow = new FeedFlowView(wDp, hDp, _squad, _view, () => Clock.Now)
+            {
+                OnBack = Exit, Sfx = Sfx, NameOf = _nameOf ?? (k => k), Warm = !Up,
+                Hunger = k => MeterOf != null ? MeterOf(k) : PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : FeedView.MeterStart,
             };
-            return _view;
+            _flow.Open(FeedFlowView.Page.Games);
+            return _flow;
         }
 
         // ---- (2026-12-01) made behind the kitchen: its pictures (20 plates, 20 foods, the buttons) drawn a few a frame and its
@@ -79,14 +104,16 @@ namespace SquishSquad.Games.Feed
         {
             if (Up || _stage == null) return;
             bool drawn = _stage.Step();
-            if (++_frames < 3 || ((!drawn || !Host.CreatureReady) && _frames < 240)) return;
+            // (the creature only once the game is on: KITCHEN GAMES has none)
+            if (++_frames < 3 || ((!drawn || (_flow?.Now == FeedFlowView.Page.Play && !Host.CreatureReady)) && _frames < 240)) return;
             _stage.Close(); _stage = null;
             Up = true;
+            if (_flow != null) _flow.Warm = false;
             if (_cam != null) _cam.enabled = true;
             OnUp?.Invoke();
         }
 
-        protected override void Back() => Exit();
+        protected override void Back() { if (_flow != null) _flow.Back(); else Exit(); }
 
         // ---- IFeedRig: the creature in the screen's slot ----
         NativeRig Rig => Host?.CreatureRig as NativeRig;
@@ -133,6 +160,8 @@ namespace SquishSquad.Games.Feed
             // its kitchen picture freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             _stage?.Drop(); _stage = null;
             ScreenHost.ForgetPictures("Feed/");
+            ScreenHost.ForgetPictures("Characters/still/");
+            ScreenHost.ForgetPictures("Yard/page/bg");
         }
 
         /// <summary>Removes the screen and its camera (the host calls it from OnExit).</summary>

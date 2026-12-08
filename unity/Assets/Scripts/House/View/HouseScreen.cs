@@ -385,8 +385,23 @@ namespace SquishSquad.House.View
             // (the kitchen stays till the game is made: its creatures hold still under it then, as under the yard games)
             void FeedUp() { _camera.enabled = false; if (_feedBtn != null) _feedBtn.Visible = false; _squad.Freeze(true); }
             if (_feed.Up) FeedUp(); else _feed.OnUp = FeedUp;
-            _feed.MeterChanged = (k, d) => _sim.RaiseNeed(k, "h", d);   // (2026-12-01: a meal feeds the house's squishy too: its hunger, the crib's "Hungry...")
-            _feed.OnExit = () => { _overGone = Time.frameCount; _feed?.Close(); _feed = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
+            // (2026-12-08) the game's meter IS the house's hunger (the needs card's Food, WHO'S HUNGRY?'s order; 2026-12-01 it
+            // was a meter of its own that also raised it), and its plates count the kitchen's food stock: a meal uses one
+            // (House/HouseFood: bought in the Kitchen catalog's Food, each fridge opening its foods)
+            _feed.MeterOf = k => _sim.NeedOf(k, "h");
+            _feed.MeterSet = (k, v) => _sim.RaiseNeed(k, "h", v - _sim.NeedOf(k, "h"));
+            var S = _room.Save;
+            _feed.CountOf = f => HouseFood.Count(S, f);
+            _feed.OpenOf = f => HouseFood.Open(S, f);
+            _feed.Used = f => HouseFood.Use(S, f);   // (written with the house's next save: every 5 s, and on the way out)
+            _feed.StockVersion = () => HouseFood.Version;
+            _feed.FoodName = HouseFood.NameOf;
+            _feed.LockText = f =>
+            {
+                var fr = HouseFood.FridgeFor(S, HouseFood.TierOf(f));
+                return HouseFood.NameOf(f) + ": buy the " + (fr != null ? S.D.ShortName(fr) : "next fridge") + (fr != null ? " (Lv " + ((int)fr.Num("lv")).ToString(System.Globalization.CultureInfo.InvariantCulture) + ")" : "") + " to unlock";
+            };
+            _feed.OnExit = () => { _overGone = Time.frameCount; _feed?.Close(); _feed = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); Save(); };   // (the food eaten kept)
         }
         // the bedroom's BEDROOM GAMES button (2026-12-01, the user: the bedroom's button top right opens the bedroom's
         // games, as the backyard's opens the yard games): where the Yard Games and FEED SQUAD buttons sit, as wide as its
