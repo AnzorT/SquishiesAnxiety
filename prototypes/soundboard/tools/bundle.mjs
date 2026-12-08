@@ -1,6 +1,6 @@
 // Makes one self-contained copy of the page: its scripts (art/items.js,
-// voices.js, art/dj-crew.js, art/club-fx.js) inlined, and every art/… and
-// ../../assets/… file (the room, the club items, the creatures, the sounds)
+// voices.js, art/dj-crew.js, art/club-fx.js) inlined, and every art/…, music/… and
+// ../../assets/… file (the room, the club items, the creatures, the sounds, the songs)
 // turned into a data: URI, so it opens anywhere with nothing beside it.
 // dj-crew.js fetches the DJ's picture itself, so the bundle answers that
 // fetch from an inlined copy. --artifact also drops the <html>/<head>/<body>
@@ -24,7 +24,7 @@ const svgText = (p) => readFileSync(resolve(root, p), 'utf8').replace(/<metadata
 let html = readFileSync(resolve(root, 'index.html'), 'utf8');
 let n = 0;
 let bytes = 0;
-html = html.replace(/(?:\.\.\/\.\.\/assets|art)\/[\w\-./]+\.(webp|png|svg|wav|ogg|mp3)/g, (p) => {
+html = html.replace(/(?:\.\.\/\.\.\/assets|art|(?<![\w/.])music)\/[\w\-./]+\.(webp|png|svg|wav|ogg|mp3)/g, (p) => {
   const data = extname(p) === '.svg' ? Buffer.from(svgText(p)) : readFileSync(resolve(root, p));
   n++;
   bytes += data.length;

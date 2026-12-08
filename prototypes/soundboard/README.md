@@ -11,7 +11,7 @@ The look is the **Squad House v6** design (the "ASMR Creature Squash Game" desig
 Nothing on the page is new art. The one exception is the drawer's turntable icon, drawn in the house's icon style.
 
 ## Open it
-`index.html` loads its sounds from the repo's `/assets`, so it has to stay in this repo. The sounds are decoded with Web Audio, which browsers don't allow from a `file://` page, so do one of these:
+`index.html` loads its sounds from the repo's `/assets`, so it has to stay in this repo. The DJ's six songs are the exception: they are in `music/` here, copies of the Crib's club tracks, which the app's one-music-track redesign removed from `assets/audio/music` (2ab10042). The sounds are decoded with Web Audio, which browsers don't allow from a `file://` page, so do one of these:
 - serve the repo root (`npx serve .`) and open `/prototypes/soundboard/`
 - make the one-file copy: `node prototypes/soundboard/tools/bundle.mjs <out.html>`
 
