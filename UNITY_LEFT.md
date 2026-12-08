@@ -38,6 +38,21 @@ and the grass friends' panic run at 100+. Unity's own code unchanged: `S_yg_slid
 The realm's work per frame on a PC (yard-test `slideend 105`, warm, 3 runs alternating with the version before): ride avg
 2.1-2.5 ms (before 2.1-2.8), the 105 landing avg 5.7-6.0 ms, max 73-96 (before 10.4-11.6, max 435-524). The A15's drawing
 of the wider chute, the new art and the nitro streaks is not measured yet (same tours as above).
+Then (2026-12-08) round 5: the ramps 20% bigger and taller (the hop over the log higher); the speed no longer pulled
+back to the slide's pace after the first stretch (a hit leaves you as slow as it made you, never under 30); every puddle /
+strip picked up (the frame's whole sweep checked, the next row at least 1150 px after a log); the end's arrows run to the
+chute's edge (no striped lip) and the lip's front no longer covers the rider; at 90+ everyone looks up-left (head tilted)
+where the rider now falls from; at 100+ the grass friends run off before the landing and come back after the water, their
+rigs held still (`sqHold`) while they're off the screen. Unity's own code unchanged: `S_yg_slide_js.cs` again.
+The yard test now warms through a landing too (the landing's .NET compiling had been a 450-600 ms frame inside the
+numbers), pins the four pool friends (`YARD_FRIENDS`; they are drawn at random as you leave the slide, after a ride that
+uses a different count of random numbers in each build, and they are most of the landing's cost), and prints the
+slowest frame's GC / compile share and each phase's time and allocation a frame.
+The realm's work per frame on a PC (yard-test `slideend`, warm, the same 4 friends, 2 runs each alternating with round 4):
+ride avg 0.9-1.4 ms in both; the landing avg at 72: 5.83-5.89 ms (before 5.86-6.28), 85: 5.65-6.03 (5.93-6.05),
+95: 5.87-6.17 (5.82-5.98), 105: 5.64-7.19 (5.39-6.70), the slowest frames 76-105 ms in both (.NET GC pauses, which
+the phone's Unity GC doesn't share). With the rigs held off the screen the 105 pool phase allocates 1156 KB a frame
+(1469 before the hold).
 
 **Left: the A15 numbers (CLAUDE.md).** No phone was reachable from the session. Build the release APK, then:
 `bash tools/unity/perf/tour.sh tours/y-slide.txt slide-after` (the ride, against the last APK's `slide-before`) and

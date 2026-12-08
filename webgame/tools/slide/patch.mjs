@@ -844,18 +844,19 @@ rep("        if (ride && st.boostT > 0) { st.sparkT -= dt;", String.raw`        
 rep("ramp: { hs: 26, hw: 0.95, hh: 18, k: 'ramp', flat: 1 } }; for (const k in DEF) if (DEF[k].hw < 0.9) DEF[k].hw *= 80 / HW;",
   "ramp: { hs: 40, hw: 0.87, hh: 30, k: 'ramp', flat: 1 } }; for (const k in DEF) if (DEF[k].hw < 0.9) DEF[k].hw *= 80 / HW;\n"
   + "  Object.assign(DEF.sand, { hs: 26, hw: 30 / HW, hh: 11 }); Object.assign(DEF.leaves, { hs: 26, hw: 30 / HW, hh: 8 }); Object.assign(DEF.bucket, { hs: 25, hw: 28 / HW, hh: 9 });\n"
-  + "  Object.assign(DEF.slick, { hw: 0.24 }); Object.assign(DEF.mud, { hw: 0.22 }); Object.assign(DEF.gold, { hs: 80, hw: 0.27 });");
+  + "  Object.assign(DEF.slick, { hw: 0.24 }); Object.assign(DEF.mud, { hw: 0.22 }); Object.assign(DEF.gold, { hs: 80, hw: 0.27 }); Object.assign(DEF.ramp, { hs: 48, hh: 36 });");
 rep("log: { hs: 12, hw: 0.95, hh: 18, k: 'hard' }", "log: { hs: 16, hw: 0.95, hh: 28, k: 'hard' }");
-// ramps: 1, 2 or 3 lanes wide (40% / 40% / 20%), 30 px high (was 18, all the width), always a big log across the whole chute
-// 160 px after; the hop off them higher (440, was 370: up to 107 px, 1 s)
+// ramps: 1, 2 or 3 lanes wide (40% / 40% / 20%), 36 px high and 96 long (was 18 high, all the width; Dec 8: 30 high, then
+// 'the ramp needs to be bigger': 20% more each way), always a big log across the whole chute 175 px after; the hop off them
+// higher (470, was 370: up to 123 px, 1.04 s)
 rep("let sw = 0; const add = (t, s, l) => { if (OUT[t]) t = SW[sw++ % 3]; out.push(Object.assign({ t, s, l, hit: 0 }, DEF[t])); }, LN = LANES;",
   "let sw = 0; const add = (t, s, l, x) => { if (OUT[t]) t = SW[sw++ % 3]; out.push(Object.assign({ t, s, l, hit: 0 }, DEF[t], x)); }, LN = LANES,\n"
-  + "          rampRow = s => { const r = R(), n = r < 0.4 ? 1 : r < 0.8 ? 2 : 3, a = Math.floor(R() * (4 - n)); add('ramp', s, (LN[a] + LN[a + n - 1]) / 2, { hw: 0.3 * n - 0.03, n }); add('log', s + 160, 0); };");
+  + "          rampRow = s => { const r = R(), n = r < 0.4 ? 1 : r < 0.8 ? 2 : 3, a = Math.floor(R() * (4 - n)); add('ramp', s, (LN[a] + LN[a + n - 1]) / 2, { hw: Math.min(0.95, 1.2 * (0.3 * n - 0.03)), n }); add('log', s + 175, 0); };");
 rep("else add('ramp', s, 0); }", "else if (s > 3000) rampRow(s); else add(soft(), s, A); }");
 { const a = "add('ramp', s, 0); add('log', s + 100, 0);", n = t.split(a).length - 1; if (n !== 2) throw new Error('ramp+log x' + n); t = t.split(a).join('rampRow(s);'); }
 rep("else if (r < 0.82) { add('slick', s, A); add('gnome', s + 190, A); } else add('gold', s, A); }", "else if (r < 0.8) { add('slick', s, A); add('gnome', s + 190, A); } else if (r < 0.9) add('gold', s, A); else rampRow(s); }");
 rep("else if (r < 0.88) add('mud', s, A); else { add('rock', s, A); add('gold', s + 170, B); } }", "else if (r < 0.82) add('mud', s, A); else if (r < 0.92) rampRow(s); else { add('rock', s, A); add('gold', s + 170, B); } }");
-rep("st.vh = 370;", "st.vh = 440;");
+rep("st.vh = 370;", "st.vh = 470;");
 rep("q.k === 'boost' ? 7 : 0) * w;", "q.k === 'boost' ? 7 : q.k === 'ramp' ? 8 : 0) * w;");
 // the art: in the chute's plane (G3: along, across, up), sized to the lane; a sand drift, a leaf pile lying flat, a striped
 // swim ring (the bucket's place), a lane-wide gold boost strip set into the chute, a tall kicker ramp, a big log
@@ -880,11 +881,11 @@ rep("q.k === 'boost' ? 7 : 0) * w;", "q.k === 'boost' ? 7 : q.k === 'ramp' ? 8 :
 `;
   const L2 = String.raw`    gold: () => { const w = 0.27 * HW, a = 80, bw = w - 11; let s = '<path d="' + pRr(a, w, 0, 12) + '" fill="#b8641c"/><path d="' + pRr(a - 3, w - 3, 0.6, 10) + '" fill="#ffc531"/><path class="ygs-glow" d="' + pRr(a - 9, w - 8, 1, 7) + '" fill="#ffe27a"/>';
       [-44, -4, 36].forEach(d => { s += pth([G3(d - 8, -bw, 1.4), G3(d + 16, 0, 1.4), G3(d - 8, bw, 1.4), G3(d - 22, bw, 1.4), G3(d + 2, 0, 1.4), G3(d - 22, -bw, 1.4)], 'fill="#ff6a1a" stroke="#fff4c2" stroke-width="1.6" stroke-linejoin="round"'); }); return s; },
-    ramp: (it) => { const w = (it.hw || 0.87) * HW, a = 40, H = 30, h = ds => (ds + a) / (2 * a) * H, ln = 'stroke="#5c3a1c" stroke-width="1.6" stroke-linejoin="round"';
+    ramp: (it) => { const w = (it.hw || 0.87) * HW, a = 48, H = 36, h = ds => (ds + a) / (2 * a) * H, ln = 'stroke="#5c3a1c" stroke-width="1.6" stroke-linejoin="round"';
       let s = pth([G3(-a, -w, 0), G3(a, -w, 0), G3(a, -w, H)], 'fill="#8a5428" ' + ln) + pth([G3(a, -w, 0), G3(a, w, 0), G3(a, w, H), G3(a, -w, H)], 'fill="#a86c38" ' + ln) + pth([G3(-a, -w, 0), G3(a, -w, H), G3(a, w, H), G3(-a, w, 0)], 'fill="#e2ad74" ' + ln);
       for (let ds = -a + 16; ds < a - 6; ds += 16) s += '<path d="M' + P2(G3(ds, -w + 1, h(ds))) + 'L' + P2(G3(ds, w - 1, h(ds))) + '" stroke="#b47740" stroke-width="1.4"/>';
-      const bw = Math.min(w - 8, 30); s += pth([G3(a - 9, -w, h(a - 9)), G3(a, -w, H), G3(a, w, H), G3(a - 9, w, h(a - 9))], 'fill="#ffd84a"')
-        + pth([G3(-14, -bw, h(-14) + 0.5), G3(14, 0, h(14) + 0.5), G3(-14, bw, h(-14) + 0.5), G3(-26, bw, h(-26) + 0.5), G3(2, 0, h(2) + 0.5), G3(-26, -bw, h(-26) + 0.5)], 'fill="#ffffff" opacity="0.9"');
+      const bw = Math.min(w - 8, 36); s += pth([G3(a - 11, -w, h(a - 11)), G3(a, -w, H), G3(a, w, H), G3(a - 11, w, h(a - 11))], 'fill="#ffd84a"')
+        + pth([G3(-17, -bw, h(-17) + 0.5), G3(17, 0, h(17) + 0.5), G3(-17, bw, h(-17) + 0.5), G3(-31, bw, h(-31) + 0.5), G3(2, 0, h(2) + 0.5), G3(-31, -bw, h(-31) + 0.5)], 'fill="#ffffff" opacity="0.9"');
       return s; } };
 `;
   t = t.slice(0, a) + L1 + t.slice(b, c) + L2 + t.slice(e); }
@@ -894,12 +895,12 @@ rep("  const ART = {", String.raw`  // the slide's own plane: a smooth oval (hal
     pRr = (a, b, h, r) => { const P = (x, y) => P2(G3(x, y, h)); return 'M' + P(-a + r, -b) + 'L' + P(a - r, -b) + 'Q' + P(a, -b) + ' ' + P(a, -b + r) + 'L' + P(a, b - r) + 'Q' + P(a, b) + ' ' + P(a - r, b) + 'L' + P(-a + r, b) + 'Q' + P(-a, b) + ' ' + P(-a, b - r) + 'L' + P(-a, -b + r) + 'Q' + P(-a, -b) + ' ' + P(-a + r, -b) + 'Z'; },
     pth = (pts, a) => '<path d="' + poly(pts) + '" ' + a + '/>';
   const ART = {`);
-// the end: a checkered band where the end starts, four huge yellow arrows across the whole chute up to the lip, the lip striped
-rep("if (L.bands) L.bands.forEach((c, i) => { const n = L.bands.length; lip += '<path d=\"' + quad(s0, s1, -1 + 2 * i / n, -1 + 2 * (i + 1) / n, h0, h1) + '\" fill=\"' + c + '\" stroke=\"' + c + '\" stroke-width=\"0.8\"/>'; });\n          else lip += '<path d=\"' + quad(s0, s1, -1, 1, h0, h1) + '\" fill=\"' + L.planks[j & 1] + '\" stroke=\"' + L.seam + '\" stroke-width=\"1\"/>';",
-  "{ const c = j & 1 ? '#ffd23f' : '#ff8f3a'; lip += '<path d=\"' + quad(s0, s1, -1, 1, h0, h1) + '\" fill=\"' + c + '\" stroke=\"' + c + '\" stroke-width=\"0.8\"/>'; }");
+// the end: a checkered band where the end starts, then huge yellow arrows across the whole chute all the way to its edge, the
+// last one on the lip (Dec 8: 'instead of these [yellow] lines resume the arrows until the end'); the lip keeps the slide's planks
 rep("        let lipB = shadow(RS, LEN + 10);", String.raw`        const endArt = () => { const P = (s, l) => Wp(s, l, HS(s) + 0.6), FZ = RS - 1080; let e = '';
           for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) e += '<path d="' + poly([P(FZ + r * 26, -1 + k / 5), P(FZ + (r + 1) * 26, -1 + k / 5), P(FZ + (r + 1) * 26, -1 + (k + 1) / 5), P(FZ + r * 26, -1 + (k + 1) / 5)]) + '" fill="' + ((r + k) & 1 ? '#4a1a73' : '#ffffff') + '"/>';
-          for (const s0 of [RS - 860, RS - 600, RS - 340, RS - 80]) e += '<path d="' + poly([P(s0, -0.92), P(s0 + 170, 0), P(s0, 0.92), P(s0 + 64, 0.92), P(s0 + 234, 0), P(s0 + 64, -0.92)]) + '" fill="#ffe14a" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>';
+          const pc = q => { const o = []; for (let j = 0; j < q.length; j++) { const A = q[j], B = q[(j + 1) % q.length]; for (let m = 0; m < 4; m++) o.push(P(lerp(A[0], B[0], m / 4), lerp(A[1], B[1], m / 4))); } return o; };   // edges cut so they follow the lip's curve
+          for (let s0 = LEN - 246; s0 > FZ + 60; s0 -= 260) e += '<path d="' + poly(pc([[s0, -0.92], [s0 + 170, 0], [s0, 0.92], [s0 + 64, 0.92], [s0 + 234, 0], [s0 + 64, -0.92]])) + '" fill="#ffe14a" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>';
           return e; };
         let lipB = shadow(RS, LEN + 10);`);
 rep("lipB += lip + '<path d=\"' + poly(edge(1, 0)", "lipB += lip + endArt() + '<path d=\"' + poly(edge(1, 0)");
@@ -935,5 +936,64 @@ rep("          return {\n            own: (fr, t) =>", String.raw`          func
           return {
             own: (fr, t) =>`);
 rep("own: (fr, t) => LAUNCH && (fr === pinL ? fly(A[0], t) : fr === pinR ? fly(A[1], t) : false),", "own: (fr, t) => LAUNCH && (fr === pinL ? fly(A[0], t) : fr === pinR ? fly(A[1], t) : !fr.in ? run(fr, t) : false),");
+// ---- round 5 (the user, Dec 8) ----
+// The end: "at the end when the character is about to leave the ramp ... part of the slide covers him": the end face was a full wall
+// (floor to the top of the walls) drawn in front of you, so you went behind it on the way out. Now the end is open: the slab under
+// the floor and the far wall's end go behind you, the near wall's end in front (as the near wall is).
+rep(`        lipF += '<path d="' + poly([Wp(LEN, -1.12, HS(LEN) - 9), Wp(LEN, 1.12, HS(LEN) - 9), Wp(LEN, 1.12, HS(LEN) + WH), Wp(LEN, -1.12, HS(LEN) + WH)]) + '" fill="' + L.side + '" stroke="#000" stroke-opacity="0.12" stroke-width="1.4"/><path d="M' + P2(Wp(LEN, -1, HS(LEN) + 1)) + 'L' + P2(Wp(LEN, 1, HS(LEN) + 1)) + '" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>';`,
+  `        { const hE = HS(LEN), cap = (l0, l1) => '<path d="' + poly([Wp(LEN, l0, hE - 9), Wp(LEN, l1, hE - 9), Wp(LEN, l1, hE + WH), Wp(LEN, l0, hE + WH)]) + '" fill="' + L.side + '" stroke="#000" stroke-opacity="0.12" stroke-width="1.4"/>';
+          lipB += '<path d="' + poly([Wp(LEN, -1.12, hE - 9), Wp(LEN, 1.12, hE - 9), Wp(LEN, 1.12, hE), Wp(LEN, -1.12, hE)]) + '" fill="' + L.side + '" stroke="#000" stroke-opacity="0.12" stroke-width="1.4"/><path d="M' + P2(Wp(LEN, -1, hE + 1)) + 'L' + P2(Wp(LEN, 1, hE + 1)) + '" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>' + cap(1, 1.12);
+          lipF += cap(-1.12, -1); }`);
+// The speed ("after the beginning if I hit anything and it makes my speed go low, even if it's 40 or below, do not fix it to 50 ...
+// of course do not let it go below 30"): past the start nothing pulls you back up to the base speed any more; bumps and mud take
+// you down to 30 at the lowest, and you stay at what you have until a boost. The bump's toast says what you really lost.
+// (the game's bot over whole runs, with round 5's pickups: never steering 30-51 at the lip, in 114-132 s; a fair bot 81-124, a good
+//  one 121-135, the best 78-122. Before: 72-85 / 99-128 / 78-129 / 102-120. Bad play now stays slow: that is what was asked for.)
+rep("const KV = 10, VMAX = 135,", "const KV = 10, VMIN = 30, VMAX = 135,");
+rep("else if (st.v < VB) st.v = Math.min(VB, st.v + 14 * dt); else st.v = Math.max(VB, st.v - DEC * dt);", "else st.v = Math.max(VMIN, st.v);");
+rep("st.v = Math.max(VB * 0.8, st.v - 24 * dt);", "st.v = Math.max(VMIN, st.v - 24 * dt);");
+rep("const hard = q.k === 'hard', dv = (hard ? 9 + 0.25 * (st.v - VB) : 5 + 0.16 * (st.v - VB)) * L.hit; st.v = Math.max(VB * (hard ? 0.7 : 0.85), st.v - dv);",
+  "const hard = q.k === 'hard', dv = (hard ? 9 + 0.25 * Math.max(0, st.v - VB) : 5 + 0.16 * Math.max(0, st.v - VB)) * L.hit, v0 = st.v; st.v = Math.max(VMIN, st.v - dv);");
+rep("ctx.toast((hard ? 'Bonk! -' : 'Oof! -') + Math.round(dv)", "ctx.toast((hard ? 'Bonk!' : 'Oof!') + (v0 - st.v >= 0.5 ? ' -' + Math.round(v0 - st.v) : '')");
+// The puddles ("sometimes it doesn't add the speed"): a boost adds to the speed you have (it no longer first jumps you up to the base,
+// which made a puddle's +6 look like nothing), and never less than 60% of its full size at speed (was 30%: +2 at 112+). Picking
+// one up is forgiving: a little wider than the puddle, also while skimming low over it, and checked along the whole step you made
+// this frame (at a low frame rate one step could jump a puddle). And the hop off a ramp no longer flies you over the next row: the
+// row after a ramp's log comes 1150 px after it (was 460).
+rep("cl(1.2 - st.v / 125, 0.3, 1); st.v = Math.max(st.v, VB) + dv;", "cl(1.2 - st.v / 125, 0.6, 1); st.v += dv;");
+rep("st.s += (st.v + ((st.nitro || 0) > 0", "st.ps = st.s; st.s += (st.v + ((st.nitro || 0) > 0");
+rep("for (const q of alive) { if (q.hit || Math.abs(q.s - st.s) > q.hs + 10 || Math.abs(q.l - st.l) > q.hw + RW) continue; if (st.ha > q.hh - 2 && q.k !== 'ramp') continue;",
+  "const sP = Math.min(st.ps || st.s, st.s); for (const q of alive) { const bo = q.k === 'boost' || q.k === 'gold'; if (q.hit || q.s < sP - q.hs - 10 || q.s > st.s + q.hs + 10 || Math.abs(q.l - st.l) > q.hw + RW + (bo ? 0.06 : 0)) continue; if (st.ha > (bo ? 12 : q.hh - 2) && q.k !== 'ramp') continue;");
+rep("const GAP = 460, res = []; let rowS = -1e9, sh = 0;", "const GAP = 460, GAPL = 1150, res = []; let rowS = -1e9, sh = 0, aft = 0;");
+rep("if (q.t === 'log') { rowS = q.s; res.push(q); return; }\n          if (g >= 40 && g < GAP) { sh += GAP - g; q.s += GAP - g; } if (g >= 40) rowS = q.s; res.push(q); });",
+  "if (q.t === 'log') { rowS = q.s; aft = 1; res.push(q); return; } const gp = aft ? GAPL : GAP;\n          if (g >= 40 && g < gp) { sh += gp - g; q.s += gp - g; } if (g >= 40) { rowS = q.s; aft = 0; } res.push(q); });");
+// The landing at 90+ ("their heads are supposed to look at the air to the left side, tilted, because that's where the character will
+// be dropping from"): you come down from the upper left (an arc into the pool, leaning into it), and from the moment they notice you
+// everyone looks up there: eyes up-left, head turned a little, tipped back and tilted; they follow you down.
+rep("hitAt = fallAt + 560, fx = { ring: [", "hitAt = fallAt + 560, FX0 = BIG ? LX - 330 : LX, meXA = t => lerp(FX0, LX, cl((t - fallAt) / (hitAt - fallAt), 0, 1)),\n          UPL = (lx, ly) => ({ lx, ly, hyaw: 0.45 * lx, pitch: 0.55 * cl(-ly, 0, 1), htilt: -14 * cl(-ly, 0, 1) }), fx = { ring: [");
+rep("me.set(LX, y, 128); me.rot(4 * Math.sin(ts * 9), 50, 62);", "me.set(lerp(FX0, LX, u), y, 128); me.rot(4 * Math.sin(ts * 9) + (BIG ? 16 * (1 - u) : 0), 50, 62);");
+rep("const lookX = cl((LX - fr.x) / 260, -1, 1), lookY = falling ? cl((meYn - (fr.y - 70)) / 220, -1, 0.3) : -1;",
+  "const lookX = cl((meXA(t) - fr.x) / 260, -1, BIG && !falling ? -0.5 : 1), lookY = falling ? cl((meYn - (fr.y - 70)) / 220, -1, 0.3) : -1, up = BIG ? UPL(lookX, lookY) : null;");
+rep("htilt: 3.5 * tr, lean: (fr.in ? 0 : 7 * sd) + 1.5 * tr };", "htilt: 3.5 * tr, lean: (fr.in ? 0 : 7 * sd) + 1.5 * tr }; if (up) { Object.assign(Er, up); Er.htilt += 3.5 * tr; }");
+rep("earL: 16 * fa, earR: -16 * fa };", "earL: 16 * fa, earR: -16 * fa }; if (up) Object.assign(Er, up, { lx: lookX + 0.12 * Math.sin(ts * 7 + ph), htilt: up.htilt + 4 * Math.sin(ts * 17 + ph) });");
+rep("x = fr.x + (fr.rdx || 0), top = fr.y - (fr.in ? 112 : 150);", "x = fr.x + (fr.rdx || 0) + (fr.rx || 0), top = fr.y - (fr.in ? 112 : 150);");
+// 100+ ("the characters outside of the pool were supposed to run away before he landed in the pool"): the two on the grass hear you
+// coming, jump and look up to the left where you'll drop from, turn and run off the screen before you land, stay away while the
+// water's on the screen, run back and laugh, then yay. Their "!!" goes with them.
+{ const A0 = '          function run(fr, t) {', E0 = 'fr.dx = x - fr.x; return true; }', a = t.indexOf(A0), b = t.indexOf(E0, a);
+  if (a < 0 || b < 0 || t.indexOf(A0, a + 1) >= 0) throw new Error('run() not found once');
+  t = t.slice(0, a) + String.raw`          function run(fr, t) { const n = (t - noticeAt) / 1000, w = (t - hitAt) / 1000 - HSTOP, c = fr.c, sd = fr.side, i = friends.indexOf(fr); if (n < 0) return false;
+            fr.wetOn = 0; if (!fr.yelp && n > 0.05) { fr.yelp = 1; beep(880 + 140 * i, 1320, 0.16, 0.04, 'triangle', 0.05 * i, 'pop'); } if (fr.hx === undefined) fr.hx = fr.x + (fr.rdx || 0);
+            const X0 = fr.hx, OUT = sd < 0 ? -90 : W + 90, R1 = 0.5, R2 = 1.3, B0 = CD + 0.15, B1 = B0 + 0.9, Y0 = sd < 0 ? 22 : -22, legs = (q, f) => ({ footL: 7 * Math.sin(q * f), footR: -7 * Math.sin(q * f) }); let x = X0, y = fr.y, E, yaw;
+            if (t >= hitAt && w >= B0) { c.hide(false);
+              if (w < B1) { const a = (w - B0) / (B1 - B0), q = w - B0; x = lerp(OUT, X0, 1 - Math.pow(1 - a, 2)); y = fr.y - 8 * Math.abs(Math.sin(q * 14)); yaw = -sd * 60;
+                E = Object.assign({ hap: 1, smile: 1, open: 0.7, armL: 150, armR: 150, lean: -sd * 8 }, legs(q, 28)); }
+              else { const q = w - B1; yaw = lerp(-sd * 60, Y0, cl(q / 0.25, 0, 1)); E = {}; laugh(fr, q, E, i); if (!fr.said) { fr.said = 1; bubble(X0, fr.y - 150, i ? 'Yay!' : 'Again!'); } } }
+            else if (n < R1) { const a = n / R1, j = cl(a / 0.6, 0, 1); y = fr.y - 34 * Math.sin(j * Math.PI); yaw = lerp(Y0, sd * 70, cl((a - 0.75) / 0.25, 0, 1));
+              E = Object.assign({ open: 1, wide: 1, close: 0, bristle: 1, armL: 175, armR: 175, sq: j < 0.12 ? 0.2 : -0.15, earL: 14, earR: -14 }, UPL(-0.9, -1)); }
+            else if (n < R2) { const a = (n - R1) / (R2 - R1), q = n - R1; x = lerp(X0, OUT, a * a * (1.4 - 0.4 * a)); y = fr.y - 9 * Math.abs(Math.sin(q * 16)); yaw = sd * 70;
+              E = Object.assign({ open: 1, wide: 1, close: 0, teary: 0.6, armL: 165 + 25 * Math.sin(q * 32), armR: 165 - 25 * Math.sin(q * 32), lean: sd * 12, lx: -sd * 0.8, ly: -0.5, sq: -0.06 }, legs(q, 32)); }
+            else { c.hide(true); if (c.I) c.I.sqHold = true; fr.rx = OUT - fr.x - (fr.rdx || 0); return true; }   // off the screen: its rig held still (OPTIMIZATION.md)
+            if (c.I && c.I.sqHold) c.I.sqHold = false; c.yaw(yaw); c.pose(E); c.rot(0, 50, 92); c.set(x, y, fr.size); fr.dx = x - fr.x; fr.rx = x - fr.x - (fr.rdx || 0); return true; }` + t.slice(b + E0.length); }
 fs.writeFileSync(to, t);
 console.log('the start in the sky, supports only at the tower, the chute in the air');

@@ -36,7 +36,7 @@
     let d = 'M' + P2(pts[0]); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; d += 'Q' + P2(a) + ' ' + P2(m); } return d + 'Z'; };
   const rnd = sd => () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
   // ---------- tuning ----------
-  let VB = 40; const LANES = [-0.6, 0, 0.6]; const KV = 10, VMAX = 135, DEC = 0, LMAX = 0.6, RW = 0.2 * 80 / HW, CS = 480, LEN = 43200, RS = LEN - 370, RH = 40, SH = 56, WH = 40, GA = 900, GF = 560, K = 80;
+  let VB = 40; const LANES = [-0.6, 0, 0.6]; const KV = 10, VMIN = 30, VMAX = 135, DEC = 0, LMAX = 0.6, RW = 0.2 * 80 / HW, CS = 480, LEN = 43200, RS = LEN - 370, RH = 40, SH = 56, WH = 40, GA = 900, GF = 560, K = 80;
   const T0 = -150, SD0 = -40, ST0 = -96;   // the tower's deck (T0..SD0) and where you sit on it
   const SECT = [[0, 'meadow'], [7400, 'garden'], [16500, 'farm'], [26000, 'sprinkle'], [35000, 'final']], secAt = s => { let n = 'meadow'; for (const [a, b] of SECT) if (s >= a) n = b; return n; };
   const HT = 700, DS1 = 8840, HS = s => s > RS ? SH + RH * Math.pow(cl((s - RS) / (LEN - RS), 0, 1), 2) : s <= SD0 ? HT : s >= DS1 ? SH : SH + (HT - SH) * (0.5 + 0.5 * Math.cos(Math.PI * (s - SD0) / (DS1 - SD0)));   // the chute's height: one level all the way, the lip curves up
@@ -46,7 +46,7 @@
     bucket: { hs: 12, hw: 0.2, hh: 22, k: 'soft' }, sand: { hs: 18, hw: 0.3, hh: 12, k: 'soft' }, leaves: { hs: 20, hw: 0.3, hh: 10, k: 'soft' },
     mud: { hs: 50, hw: 0.3, hh: 3, k: 'mud', flat: 1 }, slick: { hs: 50, hw: 0.3, hh: 3, k: 'boost', flat: 1 }, gold: { hs: 30, hw: 0.3, hh: 3, k: 'gold', flat: 1 }, ramp: { hs: 40, hw: 0.87, hh: 30, k: 'ramp', flat: 1 } }; for (const k in DEF) if (DEF[k].hw < 0.9) DEF[k].hw *= 80 / HW;
   Object.assign(DEF.sand, { hs: 26, hw: 30 / HW, hh: 11 }); Object.assign(DEF.leaves, { hs: 26, hw: 30 / HW, hh: 8 }); Object.assign(DEF.bucket, { hs: 25, hw: 28 / HW, hh: 9 });
-  Object.assign(DEF.slick, { hw: 0.24 }); Object.assign(DEF.mud, { hw: 0.22 }); Object.assign(DEF.gold, { hs: 80, hw: 0.27 });
+  Object.assign(DEF.slick, { hw: 0.24 }); Object.assign(DEF.mud, { hw: 0.22 }); Object.assign(DEF.gold, { hs: 80, hw: 0.27 }); Object.assign(DEF.ramp, { hs: 48, hh: 36 });
   const LOOK = { orange: { bands: ['#f2783f', '#fb8650', '#ff935f', '#ff9a68', '#ff935f', '#f9844d'], top: '#ffcf55', face: '#e0612f', side: '#df6232', under: '#b04e27', ol: '#8a4424', rim: '#fff2c4', seam: '#e66a35', shine: '#fff1e6', deck: '#ffc94a', post: '#d5dade', postD: '#7d8690', lane: 0.8, arrow: 0.45, boost: 1, hit: 1, steer: 1.05 },
     rainbow: { bands: ['#f59aa0', '#f8b47c', '#f6d77c', '#a0d58c', '#88c4ec', '#b5a3e6'], top: '#fffaf1', face: '#ece6f4', side: '#dad2ea', under: '#b8afd2', ol: '#7a6a9a', rim: '#ffffff', seam: '#ffffff', shine: '#ffffff', deck: '#ffc94a', post: '#f4efe6', postD: '#9a92b0', boost: 1, hit: 1, steer: 1.1 },
     gold: { bands: ['#f6c94a', '#fbd96e', '#f6c94a', '#fbd96e'], top: '#fff2c0', face: '#e8b43a', side: '#cf9a24', seam: '#fff6d0', shine: '#ffffff', deck: '#f3d27a', post: '#f4f6fb', postD: '#b9a060', boost: 1.12, hit: 1, steer: 1 },
@@ -88,11 +88,11 @@
       + '<path class="ygs-tw" d="M0 -9C0.9 -3 3 -1 9 0C3 1 0.9 3 0 9C-0.9 3 -3 1 -9 0C-3 -1 -0.9 -3 0 -9Z" fill="#ffffff" transform="translate(' + P2(G3(8, 2, 6)) + ')"/>',
     gold: () => { const w = 0.27 * HW, a = 80, bw = w - 11; let s = '<path d="' + pRr(a, w, 0, 12) + '" fill="#b8641c"/><path d="' + pRr(a - 3, w - 3, 0.6, 10) + '" fill="#ffc531"/><path class="ygs-glow" d="' + pRr(a - 9, w - 8, 1, 7) + '" fill="#ffe27a"/>';
       [-44, -4, 36].forEach(d => { s += pth([G3(d - 8, -bw, 1.4), G3(d + 16, 0, 1.4), G3(d - 8, bw, 1.4), G3(d - 22, bw, 1.4), G3(d + 2, 0, 1.4), G3(d - 22, -bw, 1.4)], 'fill="#ff6a1a" stroke="#fff4c2" stroke-width="1.6" stroke-linejoin="round"'); }); return s; },
-    ramp: (it) => { const w = (it.hw || 0.87) * HW, a = 40, H = 30, h = ds => (ds + a) / (2 * a) * H, ln = 'stroke="#5c3a1c" stroke-width="1.6" stroke-linejoin="round"';
+    ramp: (it) => { const w = (it.hw || 0.87) * HW, a = 48, H = 36, h = ds => (ds + a) / (2 * a) * H, ln = 'stroke="#5c3a1c" stroke-width="1.6" stroke-linejoin="round"';
       let s = pth([G3(-a, -w, 0), G3(a, -w, 0), G3(a, -w, H)], 'fill="#8a5428" ' + ln) + pth([G3(a, -w, 0), G3(a, w, 0), G3(a, w, H), G3(a, -w, H)], 'fill="#a86c38" ' + ln) + pth([G3(-a, -w, 0), G3(a, -w, H), G3(a, w, H), G3(-a, w, 0)], 'fill="#e2ad74" ' + ln);
       for (let ds = -a + 16; ds < a - 6; ds += 16) s += '<path d="M' + P2(G3(ds, -w + 1, h(ds))) + 'L' + P2(G3(ds, w - 1, h(ds))) + '" stroke="#b47740" stroke-width="1.4"/>';
-      const bw = Math.min(w - 8, 30); s += pth([G3(a - 9, -w, h(a - 9)), G3(a, -w, H), G3(a, w, H), G3(a - 9, w, h(a - 9))], 'fill="#ffd84a"')
-        + pth([G3(-14, -bw, h(-14) + 0.5), G3(14, 0, h(14) + 0.5), G3(-14, bw, h(-14) + 0.5), G3(-26, bw, h(-26) + 0.5), G3(2, 0, h(2) + 0.5), G3(-26, -bw, h(-26) + 0.5)], 'fill="#ffffff" opacity="0.9"');
+      const bw = Math.min(w - 8, 36); s += pth([G3(a - 11, -w, h(a - 11)), G3(a, -w, H), G3(a, w, H), G3(a - 11, w, h(a - 11))], 'fill="#ffd84a"')
+        + pth([G3(-17, -bw, h(-17) + 0.5), G3(17, 0, h(17) + 0.5), G3(-17, bw, h(-17) + 0.5), G3(-31, bw, h(-31) + 0.5), G3(2, 0, h(2) + 0.5), G3(-31, -bw, h(-31) + 0.5)], 'fill="#ffffff" opacity="0.9"');
       return s; } };
   // ---------- art: the backyard round the slide ----------
   const tree = (k, c1, c2) => gEl(0, 2, 30 * k, 'fill="#2d4a22" opacity="0.22"') + '<rect x="' + r2(-5 * k) + '" y="' + r2(-38 * k) + '" width="' + r2(10 * k) + '" height="' + r2(40 * k) + '" rx="3" fill="#8a5a34"/>'
@@ -225,18 +225,22 @@
         // the lip: the last stretch curves up (far side behind you), its near panel + end face in front
         const N = 12, sAt = j => RS + (LEN - RS) * j / N; let lip = '';
         for (let j = 0; j < N; j++) { const s0 = sAt(j), s1 = sAt(j + 1), h0 = HS(s0), h1 = HS(s1);
-          { const c = j & 1 ? '#ffd23f' : '#ff8f3a'; lip += '<path d="' + quad(s0, s1, -1, 1, h0, h1) + '" fill="' + c + '" stroke="' + c + '" stroke-width="0.8"/>'; }
+          if (L.bands) L.bands.forEach((c, i) => { const n = L.bands.length; lip += '<path d="' + quad(s0, s1, -1 + 2 * i / n, -1 + 2 * (i + 1) / n, h0, h1) + '" fill="' + c + '" stroke="' + c + '" stroke-width="0.8"/>'; });
+          else lip += '<path d="' + quad(s0, s1, -1, 1, h0, h1) + '" fill="' + L.planks[j & 1] + '" stroke="' + L.seam + '" stroke-width="1"/>';
           lip += '<path d="M' + P2(Wp(s0, -1, h0)) + 'L' + P2(Wp(s0, 1, h0)) + '" stroke="' + L.seam + '" stroke-width="1.3" opacity="0.35"/>'; }
         const edge = (l, dh) => { const o = []; for (let j = 0; j <= N; j++) o.push(Wp(sAt(j), l, HS(sAt(j)) + dh)); return o; }, rev = q => q.slice().reverse();
         const endArt = () => { const P = (s, l) => Wp(s, l, HS(s) + 0.6), FZ = RS - 1080; let e = '';
           for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) e += '<path d="' + poly([P(FZ + r * 26, -1 + k / 5), P(FZ + (r + 1) * 26, -1 + k / 5), P(FZ + (r + 1) * 26, -1 + (k + 1) / 5), P(FZ + r * 26, -1 + (k + 1) / 5)]) + '" fill="' + ((r + k) & 1 ? '#4a1a73' : '#ffffff') + '"/>';
-          for (const s0 of [RS - 860, RS - 600, RS - 340, RS - 80]) e += '<path d="' + poly([P(s0, -0.92), P(s0 + 170, 0), P(s0, 0.92), P(s0 + 64, 0.92), P(s0 + 234, 0), P(s0 + 64, -0.92)]) + '" fill="#ffe14a" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>';
+          const pc = q => { const o = []; for (let j = 0; j < q.length; j++) { const A = q[j], B = q[(j + 1) % q.length]; for (let m = 0; m < 4; m++) o.push(P(lerp(A[0], B[0], m / 4), lerp(A[1], B[1], m / 4))); } return o; };   // edges cut so they follow the lip's curve
+          for (let s0 = LEN - 246; s0 > FZ + 60; s0 -= 260) e += '<path d="' + poly(pc([[s0, -0.92], [s0 + 170, 0], [s0, 0.92], [s0 + 64, 0.92], [s0 + 234, 0], [s0 + 64, -0.92]])) + '" fill="#ffe14a" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>';
           return e; };
         let lipB = shadow(RS, LEN + 10);
         lipB += lip + endArt() + '<path d="' + poly(edge(1, 0).concat(rev(edge(1, WH)))) + '" fill="' + L.face + '"/><path d="' + poly(edge(1, WH).concat(rev(edge(1.12, WH)))) + '" fill="' + L.top + '" stroke="' + L.side + '" stroke-width="1"/>';
         let lipF = '';
         lipF += '<path d="' + poly(edge(-1.12, -9).concat(rev(edge(-1.12, WH)))) + '" fill="' + L.side + '"/><path d="' + poly(edge(-1.12, WH).concat(rev(edge(-1, WH)))) + '" fill="' + L.top + '" stroke="' + L.side + '" stroke-width="1"/>';
-        lipF += '<path d="' + poly([Wp(LEN, -1.12, HS(LEN) - 9), Wp(LEN, 1.12, HS(LEN) - 9), Wp(LEN, 1.12, HS(LEN) + WH), Wp(LEN, -1.12, HS(LEN) + WH)]) + '" fill="' + L.side + '" stroke="#000" stroke-opacity="0.12" stroke-width="1.4"/><path d="M' + P2(Wp(LEN, -1, HS(LEN) + 1)) + 'L' + P2(Wp(LEN, 1, HS(LEN) + 1)) + '" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>';
+        { const hE = HS(LEN), cap = (l0, l1) => '<path d="' + poly([Wp(LEN, l0, hE - 9), Wp(LEN, l1, hE - 9), Wp(LEN, l1, hE + WH), Wp(LEN, l0, hE + WH)]) + '" fill="' + L.side + '" stroke="#000" stroke-opacity="0.12" stroke-width="1.4"/>';
+          lipB += '<path d="' + poly([Wp(LEN, -1.12, hE - 9), Wp(LEN, 1.12, hE - 9), Wp(LEN, 1.12, hE), Wp(LEN, -1.12, hE)]) + '" fill="' + L.side + '" stroke="#000" stroke-opacity="0.12" stroke-width="1.4"/><path d="M' + P2(Wp(LEN, -1, hE + 1)) + 'L' + P2(Wp(LEN, 1, hE + 1)) + '" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>' + cap(1, 1.12);
+          lipF += cap(-1.12, -1); }
         gStart.innerHTML = b; gEnd.innerHTML = lipB; gEndF.innerHTML = lipF;
         // the ladder up the near side of the tower (in front of you)
         f += post(L, a, lN, 0, RT, 7) + post(L, z, lN, 0, RT, 7); const lad = s => [Wp(s, lN - 1.0, 0), Wp(s, lN, HT + 18)]; f += bar(lad(-128), 3.8) + bar(lad(-84), 3.8);
@@ -245,7 +249,7 @@
       // ---------- the run: what's on the slide (two halves: left / right) ----------
       let items = [], nextI = 0, alive = [];
       function gen(seed) { const R = rnd(seed), out = [], SW = ['bucket', 'sand', 'leaves'], OUT = { rock: 1, gnome: 1, hay: 1 }; let sw = 0; const add = (t, s, l, x) => { if (OUT[t]) t = SW[sw++ % 3]; out.push(Object.assign({ t, s, l, hit: 0 }, DEF[t], x)); }, LN = LANES,
-          rampRow = s => { const r = R(), n = r < 0.4 ? 1 : r < 0.8 ? 2 : 3, a = Math.floor(R() * (4 - n)); add('ramp', s, (LN[a] + LN[a + n - 1]) / 2, { hw: 0.3 * n - 0.03, n }); add('log', s + 160, 0); };
+          rampRow = s => { const r = R(), n = r < 0.4 ? 1 : r < 0.8 ? 2 : 3, a = Math.floor(R() * (4 - n)); add('ramp', s, (LN[a] + LN[a + n - 1]) / 2, { hw: Math.min(0.95, 1.2 * (0.3 * n - 0.03)), n }); add('log', s + 175, 0); };
         let s = 740;
         while (s < RS - 1150) { const sec = secAt(s), r = R(), ai = Math.floor(R() * 3), A = LN[ai], B = LN[(ai + 1 + Math.floor(R() * 2)) % 3], soft = () => ['sand', 'leaves', 'bucket'][Math.floor(R() * 3)];
           if (sec === 'meadow') { if (r < 0.34) add(soft(), s, A); else if (r < 0.6) add('slick', s, A); else if (r < 0.85) { add(soft(), s, A); add('slick', s + 20, B); } else if (s > 3000) rampRow(s); else add(soft(), s, A); }
@@ -254,9 +258,9 @@
           else if (sec === 'sprinkle') { if (r < 0.28) { add('slick', s, A); add('slick', s + 200, B); } else if (r < 0.45) { add('rock', s, A); add('slick', s, B); } else if (r < 0.62) { add('rock', s, A); add('rock', s + 210, B); } else if (r < 0.74) add('mud', s, A); else if (r < 0.86) add('gold', s, A); else { rampRow(s); } }
           else { if (r < 0.3) { add('rock', s, A); add('gnome', s + 210, B); } else if (r < 0.55) { add('slick', s, A); add('rock', s + 200, A); } else if (r < 0.75) { add('hay', s, A); add('slick', s, B); } else if (r < 0.82) add('mud', s, A); else if (r < 0.92) rampRow(s); else { add('rock', s, A); add('gold', s + 170, B); } }
           s += lerp(600, 470, s / LEN) * (0.88 + R() * 0.3); }
-        const GAP = 460, res = []; let rowS = -1e9, sh = 0;
-        out.sort((a, b) => a.s - b.s).forEach(q => { q.s += sh; const g = q.s - rowS; if (q.t === 'log') { rowS = q.s; res.push(q); return; }
-          if (g >= 40 && g < GAP) { sh += GAP - g; q.s += GAP - g; } if (g >= 40) rowS = q.s; res.push(q); });
+        const GAP = 460, GAPL = 1150, res = []; let rowS = -1e9, sh = 0, aft = 0;
+        out.sort((a, b) => a.s - b.s).forEach(q => { q.s += sh; const g = q.s - rowS; if (q.t === 'log') { rowS = q.s; aft = 1; res.push(q); return; } const gp = aft ? GAPL : GAP;
+          if (g >= 40 && g < gp) { sh += gp - g; q.s += gp - g; } if (g >= 40) { rowS = q.s; aft = 0; } res.push(q); });
         return res.filter(q => q.s < RS - 1150 && (q.t !== 'slick' || R() < 0.65)); }
       function spawn(it) { const html = ART[it.t](it);
         if (it.flat) { it.el = S('g', { transform: 'translate(' + P2(Wp(it.s, it.l, HS(it.s))) + ')' }, gDecal); it.el.innerHTML = html; }
@@ -317,9 +321,9 @@
             VB = 40 + 32 * cl(st.s / LEN, 0, 1); if (st.bot) botSteer(t); if (st.key) st.tgt = cl(st.tgt + st.key * 2.4 * dt, -LMAX, LMAX);
             const w = (st.stun > 0 ? 9 : 17) * L.steer, nn = Math.max(1, Math.ceil(dt / 0.008)), hh = dt / nn; for (let i = 0; i < nn; i++) { st.lv = (st.lv || 0) + (w * w * (st.tgt - st.l) - 2 * w * (st.lv || 0)) * hh; st.l += st.lv * hh; } st.steer = cl(st.lv / 4.2, -1, 1);
             // speed: scoot to the edge of the deck, then gravity takes you to VB + 8 at least; extra speed bleeds off slowly; mud drags
-            if (st.s < SD0) st.v = Math.min(14, st.v + 30 * dt); else if (st.v < VB + 8 && st.s < 1000) st.v = Math.min(VB + 8, st.v + 34 * dt); else if (st.v < VB) st.v = Math.min(VB, st.v + 14 * dt); else st.v = Math.max(VB, st.v - DEC * dt);
-            if (st.mud > 0) { st.v = Math.max(VB * 0.8, st.v - 24 * dt); st.mud -= dt; } st.v = Math.min(VMAX, st.v); st.top = Math.max(st.top, st.v);
-            st.s += (st.v + ((st.nitro || 0) > 0 ? 26 * (st.nk || 1) * Math.pow(st.nitro, 1.5) : 0)) * KV * dt; st.stun = Math.max(0, st.stun - dt); st.boostT = Math.max(0, st.boostT - dt); st.nitro = Math.max(0, (st.nitro || 0) - dt); st.punch = Math.max(0, st.punch - dt * 2.5);
+            if (st.s < SD0) st.v = Math.min(14, st.v + 30 * dt); else if (st.v < VB + 8 && st.s < 1000) st.v = Math.min(VB + 8, st.v + 34 * dt); else st.v = Math.max(VMIN, st.v);
+            if (st.mud > 0) { st.v = Math.max(VMIN, st.v - 24 * dt); st.mud -= dt; } st.v = Math.min(VMAX, st.v); st.top = Math.max(st.top, st.v);
+            st.ps = st.s; st.s += (st.v + ((st.nitro || 0) > 0 ? 26 * (st.nk || 1) * Math.pow(st.nitro, 1.5) : 0)) * KV * dt; st.stun = Math.max(0, st.stun - dt); st.boostT = Math.max(0, st.boostT - dt); st.nitro = Math.max(0, (st.nitro || 0) - dt); st.punch = Math.max(0, st.punch - dt * 2.5);
             // hops off the wooden bumps (ha = height over the chute)
             if (st.phase === 'ride' && (st.ha > 0 || st.vh > 0)) { st.vh -= GA * dt; st.ha += st.vh * dt; if (st.ha <= 0) { st.ha = 0; st.vh = 0; st.v += 2; ctx.burst(...scr(st.s, st.l, HS(st.s)), 'drop', 6, { col: '#ffffff', v: 70 }); SFX.tap(); } }
             if (st.s >= RS && st.phase === 'ride') { padOn(0); st.phase = 'ramp'; st.ha = 0; st.vh = 0; }
@@ -349,16 +353,16 @@
           if (sc > bs) { bs = sc; best = c; } }
         if (Math.random() < sk) { st.tgt = best; st.lane = LANES.indexOf(best); } }
       function hits() { const L = LOOK[look];
-        for (const q of alive) { if (q.hit || Math.abs(q.s - st.s) > q.hs + 10 || Math.abs(q.l - st.l) > q.hw + RW) continue; if (st.ha > q.hh - 2 && q.k !== 'ramp') continue;
+        const sP = Math.min(st.ps || st.s, st.s); for (const q of alive) { const bo = q.k === 'boost' || q.k === 'gold'; if (q.hit || q.s < sP - q.hs - 10 || q.s > st.s + q.hs + 10 || Math.abs(q.l - st.l) > q.hw + RW + (bo ? 0.06 : 0)) continue; if (st.ha > (bo ? 12 : q.hh - 2) && q.k !== 'ramp') continue;
           const p = scr(st.s, st.l, st.h);
-          if (q.k === 'ramp') { if (st.ha < 8) { q.hit = 1; st.vh = 440; st.ha = Math.max(st.ha, 1); SFX.boing(); ctx.toast('Hop!', p[0], p[1] - 70, '#ffffff'); } continue; }
+          if (q.k === 'ramp') { if (st.ha < 8) { q.hit = 1; st.vh = 470; st.ha = Math.max(st.ha, 1); SFX.boing(); ctx.toast('Hop!', p[0], p[1] - 70, '#ffffff'); } continue; }
           q.hit = 1;
-          if (q.k === 'boost' || q.k === 'gold') { const dv = (q.k === 'gold' ? 12 : 6) * L.boost * cl(1.2 - st.v / 125, 0.3, 1); st.v = Math.max(st.v, VB) + dv; st.boostT = 1; st.punch = 1; st.nitro = 1; st.nk = q.k === 'gold' ? 1 : 0.65; st.shake = Math.max(st.shake, q.k === 'gold' ? 4 : 2.5); st.boosts++; SFX.whoosh(); if (q.k === 'gold') SFX.pop();
+          if (q.k === 'boost' || q.k === 'gold') { const dv = (q.k === 'gold' ? 12 : 6) * L.boost * cl(1.2 - st.v / 125, 0.6, 1); st.v += dv; st.boostT = 1; st.punch = 1; st.nitro = 1; st.nk = q.k === 'gold' ? 1 : 0.65; st.shake = Math.max(st.shake, q.k === 'gold' ? 4 : 2.5); st.boosts++; SFX.whoosh(); if (q.k === 'gold') SFX.pop();
             ctx.toast((q.k === 'gold' ? 'Turbo! +' : 'Splash! +') + Math.round(dv), p[0] + 20, p[1] - 80, q.k === 'gold' ? '#ffe36e' : '#bfe8ff'); ctx.burst(p[0], p[1] - 10, q.k === 'gold' ? 'star' : 'drop', 14, { v: 160, spread: 2.4 }); if (q.el) q.el.style.opacity = 0.45; continue; }
           if (q.k === 'mud') { st.mud = 0.55; st.bonks++; SFX.thud(); ctx.toast('Mud!', p[0] + 20, p[1] - 80, '#e2b98a'); ctx.burst(p[0], p[1] - 6, 'dust', 10, { col: '#8a5a34', v: 90 }); continue; }
-          const hard = q.k === 'hard', dv = (hard ? 9 + 0.25 * (st.v - VB) : 5 + 0.16 * (st.v - VB)) * L.hit; st.v = Math.max(VB * (hard ? 0.7 : 0.85), st.v - dv); st.stun = hard ? 0.6 : 0.35; st.bonks++; st.shake = hard ? 7 : 3.5; st.lv = (st.lv || 0) + (st.l > q.l ? 2.4 : -2.4);
+          const hard = q.k === 'hard', dv = (hard ? 9 + 0.25 * Math.max(0, st.v - VB) : 5 + 0.16 * Math.max(0, st.v - VB)) * L.hit, v0 = st.v; st.v = Math.max(VMIN, st.v - dv); st.stun = hard ? 0.6 : 0.35; st.bonks++; st.shake = hard ? 7 : 3.5; st.lv = (st.lv || 0) + (st.l > q.l ? 2.4 : -2.4);
           if (hard) { SFX.thud(); me.play('surprised'); setTimeout(() => st.phase === 'ride' && me.play('idle'), 650); } else SFX.pop();
-          ctx.toast((hard ? 'Bonk! -' : 'Oof! -') + Math.round(dv), p[0] + 20, p[1] - 80, '#ffb0a0'); ctx.burst(p[0], p[1] - 30, hard ? 'star' : 'dust', hard ? 8 : 9, { v: 110, col: q.t === 'sand' ? '#f1d48a' : q.t === 'leaves' ? '#ff9a3a' : q.t === 'hay' ? '#f2cf6a' : undefined });
+          ctx.toast((hard ? 'Bonk!' : 'Oof!') + (v0 - st.v >= 0.5 ? ' -' + Math.round(v0 - st.v) : ''), p[0] + 20, p[1] - 80, '#ffb0a0'); ctx.burst(p[0], p[1] - 30, hard ? 'star' : 'dust', hard ? 8 : 9, { v: 110, col: q.t === 'sand' ? '#f1d48a' : q.t === 'leaves' ? '#ff9a3a' : q.t === 'hay' ? '#f2cf6a' : undefined });
           if (q.el && q.t !== 'rock' && q.t !== 'log') q.el.classList.add('ygs-hit'); } }
       // ---------- the end: off the lip, up and out of sight -> the kiddie pool scene ----------
       function launch() { st.phase = 'fly'; st.lipV = st.v; st.tf = tNow; const vs = st.v * KV; st.vs = vs * 0.45; st.vh = 360 + 0.35 * vs; st.h = HS(LEN);
@@ -453,7 +457,8 @@
         friends.forEach(fr => { fr.c.hide(false); fr.c.yaw(fr.in ? 0 : fr.side < 0 ? 22 : -22); fr.c.set(fr.x, fr.y, fr.size); fr.c.depth(0); fr.c.play('idle'); });
         me.yaw(0); me.rot(0); me.depth(0); me.hide(false); me.play('idle');
         rings[1].setAttribute('opacity', 0.85); rings[2].setAttribute('opacity', 0.85);
-        const vr = Math.round(v), LV = vr >= 100 ? 2 : vr >= 80 ? 1 : 0, BIG = vr >= 90, PLAY = 1300, T0p = tNow, noticeAt = T0p + PLAY, fallAt = noticeAt + [800, 1100, 1400][LV], hitAt = fallAt + 560, fx = { ring: [], drop: [], sheets: [], spills: [] };
+        const vr = Math.round(v), LV = vr >= 100 ? 2 : vr >= 80 ? 1 : 0, BIG = vr >= 90, PLAY = 1300, T0p = tNow, noticeAt = T0p + PLAY, fallAt = noticeAt + [800, 1100, 1400][LV], hitAt = fallAt + 560, FX0 = BIG ? LX - 330 : LX, meXA = t => lerp(FX0, LX, cl((t - fallAt) / (hitAt - fallAt), 0, 1)),
+          UPL = (lx, ly) => ({ lx, ly, hyaw: 0.45 * lx, pitch: 0.55 * cl(-ly, 0, 1), htilt: -14 * cl(-ly, 0, 1) }), fx = { ring: [], drop: [], sheets: [], spills: [] };
         const pre = preScene(LV), BIGs = BIG ? bigScene() : null;
         let hit = false;
         // ---- the splash: solid blue water, deep-blue outline, light core, white highlights ----
@@ -612,7 +617,7 @@
           const ts = (t - T0p) / 1000; pre.update(t, dt, hit); if (BIGs) BIGs.frame(t, dt);
           // you: fall from the sky (spinning if it was a cannonball), vanish under, pop up and wave
           if (!hit) { const u = cl((t - fallAt) / (hitAt - fallAt), 0, 1), y = lerp(-100, WY + 48, u * u);
-            me.set(LX, y, 128); me.rot(4 * Math.sin(ts * 9), 50, 62); me.pose({ ...HUP(ts), open: 0.9, wide: vr >= 80 ? 0.8 : 0, hap: vr >= 80 ? 0 : 1, footL: 3 + 5 * Math.sin(ts * 19), footR: 3 - 5 * Math.sin(ts * 19) }); me.hide(t < fallAt);
+            me.set(lerp(FX0, LX, u), y, 128); me.rot(4 * Math.sin(ts * 9) + (BIG ? 16 * (1 - u) : 0), 50, 62); me.pose({ ...HUP(ts), open: 0.9, wide: vr >= 80 ? 0.8 : 0, hap: vr >= 80 ? 0 : 1, footL: 3 + 5 * Math.sin(ts * 19), footR: 3 - 5 * Math.sin(ts * 19) }); me.hide(t < fallAt);
             if (t >= hitAt) { hit = true; pre.commit(); boom(t); if (BIGs) BIGs.afterBoom(); } }
           else { const u = (t - hitAt) / 1000; me.rot(0); rings[0].setAttribute('opacity', u < POP ? 0 : 0.85); if (u < HSTOP) { me.hide(false); me.set(LX, WY + 30, 128); me.pose({ sit: 1, sq: 0.22, armL: 12, armR: 12, close: 0.8, hap: 1 }); } else if (u < POP) me.hide(true); else { const q = u - POP, E = { sit: 1, wet: 1 }; me.hide(false); me.set(LX, WY + 36 + Math.sin(u * 3) * 2 + (q < 0.22 ? (0.22 - q) * 60 : 0), 128);
             if (q < 0.22) Object.assign(E, { sq: -0.22, hap: 1, open: 0.9, close: 0.6, armL: 160, armR: 160 }); else if (q < 0.34) Object.assign(E, { sq: 0.2 * (0.34 - q) / 0.12, open: 0.8 }); else if (q < 0.89) shakeOff(me.fr || (me.fr = { x: LX, in: 1 }), q - 0.34, E); else laugh({ x: LX - 1, in: 1 }, q - 0.89, E, 0);
@@ -723,7 +728,7 @@
               // your shadow on the water, growing as you come down
               const fs = hit ? 0 : Math.pow(cl((t - noticeAt) / (hitAt - noticeAt), 0, 1), 1.6); shad.setAttribute('rx', r2(3 + 46 * fs)); shad.setAttribute('ry', r2(1 + 9 * fs)); shad.setAttribute('opacity', r2(0.34 * fs));
               // "!" / "!!" over their heads, a sweat drop
-              friends.forEach((fr, i) => { const show = !hit && tn > 0.08 && LV > 0, x = fr.x + (fr.rdx || 0), top = fr.y - (fr.in ? 112 : 150);
+              friends.forEach((fr, i) => { const show = !hit && tn > 0.08 && LV > 0, x = fr.x + (fr.rdx || 0) + (fr.rx || 0), top = fr.y - (fr.in ? 112 : 150);
                 if (show) { const a = cl((tn - 0.08) / 0.14, 0, 1), sc = (a < 1 ? 0.4 + 0.9 * eo(a) : 1) * (LV === 2 ? 1 + 0.08 * Math.sin(ts * 30 + i) : 1), jx = LV === 2 ? 3 * Math.sin(ts * 41 + i * 2) : 0;
                   fr.mk.setAttribute('opacity', 1); fr.mk.setAttribute('transform', 'translate(' + r2(x + jx) + ' ' + r2(top - 6 * Math.abs(Math.sin(ts * 6 + i))) + ') scale(' + r2(sc) + ')');
                   const P = LV === 2 ? 0.42 : 0.9, ph = ((ts + i * 0.31) % P) / P, sx = (fr.in ? 26 : 34) * (i % 2 ? 1 : -1), out = LV === 2 ? 26 * ph : 4 * ph;
@@ -734,18 +739,18 @@
             friend(fr, i, t, dt) { const w = k < 0.4 ? cl((t - (hitAt - 250)) / 300, 0, 1) : cl((t - hitAt) / 180, 0, 1); if (w >= 1) return null;
               const ts = (t - T0p) / 1000, ph = i * 1.7, sd = fr.side, tn = (t - noticeAt) / 1000, nw = cl(tn / 0.25, 0, 1);
               const falling = t >= fallAt, meYn = lerp(-100, WY + 48, Math.pow(cl((t - fallAt) / (hitAt - fallAt), 0, 1), 2));
-              const lookX = cl((LX - fr.x) / 260, -1, 1), lookY = falling ? cl((meYn - (fr.y - 70)) / 220, -1, 0.3) : -1;
+              const lookX = cl((meXA(t) - fr.x) / 260, -1, BIG && !falling ? -0.5 : 1), lookY = falling ? cl((meYn - (fr.y - 70)) / 220, -1, 0.3) : -1, up = BIG ? UPL(lookX, lookY) : null;
               const bl = [cl((ball.x - fr.x) / 260, -1, 1), cl((ball.y - (fr.y - 80)) / 200, -1, 1)], holds = ball.st === 'held' && ball.by === fr, catching = ball.st === 'fly' && ball.to === fr && t - ball.t0 > 480;
               let Ep, Er, dx = 0, dy = 0, rot = 0;
               if (fr.in) Ep = { sit: 1, hap: 1, smile: 1, open: 0.6, armL: 95 + 55 * Math.sin(ts * 9 + ph), armR: 95 - 55 * Math.sin(ts * 9 + ph), lean: 5 * Math.sin(ts * 5 + ph), sq: 0.05 * Math.sin(ts * 9), lx: bl[0], ly: bl[1] };
               else { const up = holds || catching, hp = Math.abs(Math.sin(ts * 6 + ph)); Ep = { hap: 1, smile: 1, open: 0.45, lift: 5 * hp, sq: -0.04 * hp, armL: up ? 172 : 120 + 20 * Math.sin(ts * 5 + ph), armR: up ? 172 : 120 - 20 * Math.sin(ts * 5 + ph), lx: bl[0], ly: bl[1] }; }
               if (LV === 0) Er = { hap: 0.8, smile: 1, open: 0.35, blush: 0.4, lx: lookX, ly: lookY, sit: fr.in ? 1 : 0, lift: fr.in ? 0 : 6 * Math.abs(Math.sin(ts * 7 + ph)),
                 armL: holds ? 172 : 165 + 22 * Math.sin(ts * 13 + ph), armR: holds ? 172 : fr.in ? 165 - 22 * Math.sin(ts * 13 + ph) : 118 };
-              else if (LV === 1) { const tr = Math.sin(ts * 46 + ph); Er = { wide: 0.75, open: 0.55, frown: 0.7, lx: lookX, ly: lookY, sit: fr.in ? 1 : 0, armL: 150, armR: 150, sq: 0.1, htilt: 3.5 * tr, lean: (fr.in ? 0 : 7 * sd) + 1.5 * tr };
+              else if (LV === 1) { const tr = Math.sin(ts * 46 + ph); Er = { wide: 0.75, open: 0.55, frown: 0.7, lx: lookX, ly: lookY, sit: fr.in ? 1 : 0, armL: 150, armR: 150, sq: 0.1, htilt: 3.5 * tr, lean: (fr.in ? 0 : 7 * sd) + 1.5 * tr }; if (up) { Object.assign(Er, up); Er.htilt += 3.5 * tr; }
                 if (!fr.in) dx = sd * 20 * eo(cl(tn / 0.45, 0, 1)); else dy = 7 * cl(tn / 0.4, 0, 1); }
               else { const fa = Math.sin(ts * 24 + ph), jp = Math.abs(Math.sin(ts * 10.5 + ph)), go = cl(tn / 0.35, 0, 1);
                 Er = { wide: 1, open: 1, frown: 0.35, teary: 0.7, bristle: 1, lx: lookX + 0.3 * Math.sin(ts * 7 + ph), ly: lookY, sit: fr.in ? 1 : 0,
-                  armL: 165 + 50 * fa, armR: 165 - 50 * fa, lift: (fr.in ? 14 : 24) * jp, sq: jp > 0.6 ? -0.14 : 0.12 * (0.6 - jp), htilt: 9 * Math.sin(ts * 17 + ph), earL: 16 * fa, earR: -16 * fa };
+                  armL: 165 + 50 * fa, armR: 165 - 50 * fa, lift: (fr.in ? 14 : 24) * jp, sq: jp > 0.6 ? -0.14 : 0.12 * (0.6 - jp), htilt: 9 * Math.sin(ts * 17 + ph), earL: 16 * fa, earR: -16 * fa }; if (up) Object.assign(Er, up, { lx: lookX + 0.12 * Math.sin(ts * 7 + ph), htilt: up.htilt + 4 * Math.sin(ts * 17 + ph) });
                 rot = 6 * Math.sin(ts * 12 + ph) * go;
                 if (!fr.in) { dx = sd * (26 * eo(go) + 22 * Math.sin(ts * 6.5 + ph) * go); const yt = tn > 0.1 && !committed ? (Math.cos(ts * 6.5 + ph) * sd > 0 ? 55 : -55) : (sd < 0 ? 22 : -22); fr.yw += (yt - fr.yw) * (1 - Math.exp(-dt * 10)); fr.c.yaw(fr.yw); } }
               const E = tn < 0 ? Ep : (() => { const M = {}; for (const kk in Ep) M[kk] = Ep[kk] * (1 - nw); for (const kk in Er) M[kk] = (M[kk] || 0) + Er[kk] * nw; return M; })();
@@ -785,18 +790,19 @@
                 E = { wet: Math.max(0, 1 - h * 0.4), hap: 1, smile: 1, open: 0.85, blush: 0.5, sq: hp < 0.2 ? 0.1 : -0.06 * hp, armL: 162 + 18 * Math.sin(h * 12 + a.sd), armR: 162 - 18 * Math.sin(h * 12 + a.sd) }; }
               if (!a.b && e >= a.sayAt) a.b = bubble(x, yE - 236 * 0.93 - 8, a.say); }
             c.pose(E); c.rot(r, 50, 60); c.set(x, y, s); return true; }
-          function run(fr, t) { const w = (t - hitAt) / 1000 - HSTOP, c = fr.c, sd = fr.side, i = friends.indexOf(fr); if (w < 0.06) return false;
-            fr.wetOn = 0; if (!fr.yelp) { fr.yelp = 1; beep(880 + 140 * i, 1320, 0.16, 0.04, 'triangle', 0.05 * i, 'pop'); }
-            const OUT = sd < 0 ? -90 : W + 90, R1 = 0.36, R2 = 1.0, B0 = CD + 0.15, B1 = B0 + 0.9, Y0 = sd < 0 ? 22 : -22, legs = (q, f) => ({ footL: 7 * Math.sin(q * f), footR: -7 * Math.sin(q * f) }); let x = fr.x, y = fr.y, E, yaw;
-            if (w < R1) { const a = (w - 0.06) / (R1 - 0.06); y = fr.y - 30 * Math.sin(a * Math.PI); yaw = lerp(Y0, sd * 70, cl(a * 2 - 0.6, 0, 1));
-              E = { open: 1, wide: 1, close: 0, armL: 175, armR: 175, sq: a < 0.2 ? 0.2 : -0.15, ly: -0.6, lx: cl((PX - fr.x) / 260, -1, 1) }; }
-            else if (w < R2) { const a = (w - R1) / (R2 - R1), q = w - R1; x = lerp(fr.x, OUT, a * a * (1.4 - 0.4 * a)); y = fr.y - 9 * Math.abs(Math.sin(q * 16)); yaw = sd * 70;
-              E = Object.assign({ open: 1, wide: 1, close: 0, armL: 165 + 25 * Math.sin(q * 32), armR: 165 - 25 * Math.sin(q * 32), lean: sd * 12, lx: -sd * 0.8, ly: -0.2, sq: -0.06 }, legs(q, 32)); }
-            else if (w < B0) { c.hide(true); return true; }
-            else if (w < B1) { c.hide(false); const a = (w - B0) / (B1 - B0), q = w - B0; x = lerp(OUT, fr.x, 1 - Math.pow(1 - a, 2)); y = fr.y - 8 * Math.abs(Math.sin(q * 14)); yaw = -sd * 60;
-              E = Object.assign({ hap: 1, smile: 1, open: 0.7, armL: 150, armR: 150, lean: -sd * 8 }, legs(q, 28)); }
-            else { const q = w - B1; yaw = lerp(-sd * 60, Y0, cl(q / 0.25, 0, 1)); E = {}; laugh(fr, q, E, i); if (!fr.said) { fr.said = 1; bubble(fr.x, fr.y - 150, i ? 'Yay!' : 'Again!'); } }
-            c.yaw(yaw); c.pose(E); c.rot(0, 50, 92); c.set(x, y, fr.size); fr.dx = x - fr.x; return true; }
+          function run(fr, t) { const n = (t - noticeAt) / 1000, w = (t - hitAt) / 1000 - HSTOP, c = fr.c, sd = fr.side, i = friends.indexOf(fr); if (n < 0) return false;
+            fr.wetOn = 0; if (!fr.yelp && n > 0.05) { fr.yelp = 1; beep(880 + 140 * i, 1320, 0.16, 0.04, 'triangle', 0.05 * i, 'pop'); } if (fr.hx === undefined) fr.hx = fr.x + (fr.rdx || 0);
+            const X0 = fr.hx, OUT = sd < 0 ? -90 : W + 90, R1 = 0.5, R2 = 1.3, B0 = CD + 0.15, B1 = B0 + 0.9, Y0 = sd < 0 ? 22 : -22, legs = (q, f) => ({ footL: 7 * Math.sin(q * f), footR: -7 * Math.sin(q * f) }); let x = X0, y = fr.y, E, yaw;
+            if (t >= hitAt && w >= B0) { c.hide(false);
+              if (w < B1) { const a = (w - B0) / (B1 - B0), q = w - B0; x = lerp(OUT, X0, 1 - Math.pow(1 - a, 2)); y = fr.y - 8 * Math.abs(Math.sin(q * 14)); yaw = -sd * 60;
+                E = Object.assign({ hap: 1, smile: 1, open: 0.7, armL: 150, armR: 150, lean: -sd * 8 }, legs(q, 28)); }
+              else { const q = w - B1; yaw = lerp(-sd * 60, Y0, cl(q / 0.25, 0, 1)); E = {}; laugh(fr, q, E, i); if (!fr.said) { fr.said = 1; bubble(X0, fr.y - 150, i ? 'Yay!' : 'Again!'); } } }
+            else if (n < R1) { const a = n / R1, j = cl(a / 0.6, 0, 1); y = fr.y - 34 * Math.sin(j * Math.PI); yaw = lerp(Y0, sd * 70, cl((a - 0.75) / 0.25, 0, 1));
+              E = Object.assign({ open: 1, wide: 1, close: 0, bristle: 1, armL: 175, armR: 175, sq: j < 0.12 ? 0.2 : -0.15, earL: 14, earR: -14 }, UPL(-0.9, -1)); }
+            else if (n < R2) { const a = (n - R1) / (R2 - R1), q = n - R1; x = lerp(X0, OUT, a * a * (1.4 - 0.4 * a)); y = fr.y - 9 * Math.abs(Math.sin(q * 16)); yaw = sd * 70;
+              E = Object.assign({ open: 1, wide: 1, close: 0, teary: 0.6, armL: 165 + 25 * Math.sin(q * 32), armR: 165 - 25 * Math.sin(q * 32), lean: sd * 12, lx: -sd * 0.8, ly: -0.5, sq: -0.06 }, legs(q, 32)); }
+            else { c.hide(true); if (c.I) c.I.sqHold = true; fr.rx = OUT - fr.x - (fr.rdx || 0); return true; }   // off the screen: its rig held still (OPTIMIZATION.md)
+            if (c.I && c.I.sqHold) c.I.sqHold = false; c.yaw(yaw); c.pose(E); c.rot(0, 50, 92); c.set(x, y, fr.size); fr.dx = x - fr.x; fr.rx = x - fr.x - (fr.rdx || 0); return true; }
           return {
             own: (fr, t) => LAUNCH && (fr === pinL ? fly(A[0], t) : fr === pinR ? fly(A[1], t) : !fr.in ? run(fr, t) : false), afterBoom() { if (LAUNCH) { pinL.knock = 0; pinR.knock = 0; } }, say: (x, y, txt) => bubble(x, y, txt),
             frame(t, dt) { FL.style.transform = FS.style.transform = ctx.crl.style.transform;
