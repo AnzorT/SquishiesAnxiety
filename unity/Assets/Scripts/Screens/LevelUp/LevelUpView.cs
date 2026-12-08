@@ -202,7 +202,7 @@ namespace SquishSquad.Screens
             _in.Add(_scrim); _in.Add(_old);
         }
 
-        static string Star(float s, string c)
+        internal static string Star(float s, string c)
         {
             var u = new UiSvg(s, s);
             var sb = new System.Text.StringBuilder();
@@ -215,7 +215,7 @@ namespace SquishSquad.Screens
             return u.Markup;
         }
 
-        static string Spark(float s, string c)
+        internal static string Spark(float s, string c)
         {
             var u = new UiSvg(s, s);
             float m = s / 2, R = s / 2 - 0.5f, q = R * 0.18f;

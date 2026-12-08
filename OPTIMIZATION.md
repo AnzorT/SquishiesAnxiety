@@ -396,6 +396,7 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `gcdiv=N` | Boehm's free space divisor (`App/Boot` GcTune; its default 3): a collection starts after the app allocates ~1/N of its live heap; 1–2 collect less often on a bigger heap |
 | `scenepool=0`, `picpool=0` | (2026-12-04) every scene's objects made new each time, the creatures' too / a picture redrawn every frame makes a new scene each time (the ways before; see "Nothing a scene is made of is new each frame") |
 | `sleepopen=1` | (measuring) the bedroom's Shh! Sleepover plays as if a bed were bought (the save isn't changed) |
+| `unlock=game`, `unlockat=N`, `unlockrepeat=1` | (2026-12-08, measuring) "NEW GAME UNLOCKED!" (`Screens/Unlock`) over MY HOUSE N s (default 2) after its room is in, as when the item that opens `game` is bought (`sleepover`: the bed; a yard game's key, `hoop`: its toy's games, three cards); nothing bought or saved; LATER pressed by itself 3 s after the buttons are up; `unlockrepeat=1`: again 1 s after each one is gone. With `houseroom=bedroom` / `backyard`, the cards fly into that room's games button |
 
 ## 3. When a number is off
 

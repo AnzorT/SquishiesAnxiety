@@ -151,11 +151,18 @@ namespace SquishSquad.House
             if (surf) H.Ensure("rOwn")[id] = 1.0;
             else { if (S.RnReg(id) == null) { Toast("That piece is not ready yet"); return false; } var o = H.Ensure("owned"); o["R:" + id] = o.Num("R:" + id) + 1; }
             SaveNow(); CoinsChanged?.Invoke(); Bump();
-            if (YGb != null) { Toast(YGb.Name + " unlocked! Play " + (YGb.Many ? "them" : "it") + " in YARD GAMES"); foreach (var k in HouseYard.Sibs(YGb.Id)) YardNew?.Invoke(k); }
-            else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S)) { Toast(HouseBedroom.GameName + " unlocked! Play it in " + HouseBedroom.Button); BedroomNew?.Invoke(); }
+            // (2026-12-08) a game opened: "NEW GAME UNLOCKED!" over the Catalog (GameUnlocked: the screen's reveal), else
+            // the toast says so
+            GameUnlock opened = null;
+            if (YGb != null) { opened = new GameUnlock { Room = "backyard", Item = S.D.ShortName(r), Games = HouseYard.Sibs(YGb.Id) }; foreach (var k in opened.Games) YardNew?.Invoke(k); }
+            else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S)) { opened = new GameUnlock { Room = "bedroom", Item = S.D.ShortName(r), Games = { HouseBedroom.Game } }; BedroomNew?.Invoke(); }
+            if (opened != null) { if (GameUnlocked != null) GameUnlocked(opened); else Toast(HouseUnlocks.ToastOf(opened)); }
             else Toast(S.D.ShortName(r) + " is yours!");
             return true;
         }
+        /// <summary>A bought item opened games (the first bed, a yard game's toy): the screen shows "NEW GAME UNLOCKED!"
+        /// (null: a toast says it).</summary>
+        public Action<GameUnlock> GameUnlocked;
         /// <summary>The coins changed (the header's pill).</summary>
         public Action CoinsChanged;
 

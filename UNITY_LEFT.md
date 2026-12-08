@@ -3,6 +3,48 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## NEW GAME UNLOCKED!: buying what opens a game shows it (2026-12-08, branch `game-unlock-reveal`; Unity only)
+
+The user's ask: "an animation that shows that after purchasing a bed the game was unlocked ... something dynamic so
+that we can use it in the other rooms as well and not just something custom".
+- **One screen for any unlock** (`Screens/Unlock/`, plain C# but `UnlockScreen`): `UnlockInfo` is the data (cards,
+  each a name and a poster; the line over them, `Because`; the line under, `Where`; the buttons' words; where the cards
+  fly on LATER). `UnlockView` plays it: the dim; the cards come in locked (the greyed poster, a padlock), the lock
+  rattles and the card shivers, then each bursts open in turn (flash, shock ring, sparks and confetti, the shackle
+  springs, the lock tumbles off, NEW! pops on its corner), rays behind the row, "NEW GAME UNLOCKED!" (or "3 NEW GAMES
+  UNLOCKED!"), the Where line, then LATER and PLAY NOW. A tap skips ahead; back = skip, then LATER. PLAY NOW: it fades
+  and the room's games open (Sleepover's card / the yard page / the feeding game). LATER: the cards dip and fly on a
+  curve into the room's games button, shrinking, and a gold ring springs from it as the last one lands. Sounds:
+  swoosh, sd_locked, sd_unlock / popOpen per card, sd_confetti, sparkle. One to three cards (more fit: they shrink).
+- **Posters** (`UnlockPosters.For`): Sleepover's `Sleep/poster` / `poster-lock`; a yard game's from the yard page's own
+  card pictures (`yardpage.json`: the card's poster window and its title overs, the locked card's shorter window
+  stretched to the same size). No player creature on them (the yard page draws it live).
+- **The house** (`House/HouseUnlocks.cs`): the Catalog's BUY says what it opened (`GameUnlock`: room, item, games;
+  `HouseShop.GameUnlocked`) instead of the old toasts (still said when nothing shows it: `HouseUnlocks.ToastOf`). Today:
+  the first bed past the starter → Shh! Sleepover in BEDROOM GAMES; a yard toy → its games in YARD GAMES (the hoop's
+  three at once). **A new room's game**: its name in `HouseUnlocks.NameOf` / `RoomOf`, its button in `ButtonOf`, its
+  poster in `UnlockPosters.For`, and the place that opens it fills a `GameUnlock`. Anything else (a level, an event)
+  can show it with its own `UnlockInfo`: `UnlockScreen.Create(parent, info)`, `OnDone(play)`, `Remove()`.
+- Over any screen as the LEVEL UP screen: its own world (x 46000) and camera (depth 38: over the screens, under LEVEL UP
+  and the start-up screen); the house under it is still (no touches, no back) till it's gone.
+- Speed (`OPTIMIZATION.md`): every piece drawn once, then moved, scaled and faded; brought in two a frame; posters
+  decoded off the main thread as it starts and let go when it's gone; the dim a 64 x 32 picture stretched. Nothing
+  allocated a frame (`unlock-test alloc`: 0 bytes; the buttons' sizes are worked out once, since `ButtonLook` measures
+  its words on every W / H).
+- **In Chrome, no Unity**: `dotnet run -c Release --project tools/unity/unlock-test -p:TargetFramework=net10.0 --
+  serve`, then http://localhost:8091/ (bed, the hoop's three, a slide, pong, no PLAY, no target; replay, slow motion,
+  sizes, back); `?case=hoop&at=3000` (`&later=4000`, `&play=4000`) one moment, still. Offline: `-- frames <dir> bed
+  300 1500 later:3000 3400`, `-- alloc hoop`. PerfLab: `unlock=sleepover|hoop`, `unlockat=N`, `unlockrepeat=1`.
+  The tool finds pictures only as Unity's `Resources.Load` does (`<path>.png` / `.jpg` / `.bytes`) and prints
+  "MISSING picture" otherwise: it used to try `<path>.png.bytes` too, which hid that the yard posters' paths lacked the
+  ".png" the yard page adds (fixed: `UnlockPosters.Pic`).
+- Checked in Unity: the release APK builds with it (2026-12-08, no C# errors); every sound it plays and its world
+  (x 46000) checked against the app's.
+- [ ] A15 numbers: not measured (the user, 2026-12-08: "no need to wait for the phone"; checked on the web). When
+  the phone's free: `house.sh before houseroom=bedroom` vs `house.sh after houseroom=bedroom unlock=sleepover
+  unlockrepeat=1`, and the same with `backyard` / `unlock=hoop`.
+- [ ] Not wired: the hidden-games config branch (`house-room-games-and-care`, unmerged) should skip hidden games.
+
 ## A look for every level, and the LEVEL UP screen (2026-12-08, branch `level-art-and-level-up`, merged into develop; Unity only)
 
 The user's ask: each of the levels 1-50 its own art style; levelling up plays an animation ending on the new level,
