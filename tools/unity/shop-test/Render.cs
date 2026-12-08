@@ -2,7 +2,9 @@
 //   The Shop drawn from the Unity code alone (no app screenshot to compare with, no Expo page): each shot is a tab for
 //   Preview.js's "shop" player (src/web/Preview.js shopPlayer), on the virtual clock, at 2x, to <out>/<shot>.png. To look
 //   at a change to the Shop's art on the PC without a Unity build (2026-12-05: the gem packs' heaps, the gem jar).
-//   Shots: daily, chests, deals, special, gems, and jar-<0..100> (Deals with the gem jar that full).
+//   Shots: daily, chests, deals, gems, jar-<0..100> (Deals with the gem jar that full) and scroll-<dp> (the Deals row
+//   scrolled that far: past the gem jar to the bundles, Special offers' until 2026-12-08; scroll-9999 its end), owned-<dp>
+//   (the same for a player with ads off and the Starter pack bought: no Remove Ads card, the thank-you line at the end).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -28,20 +30,23 @@ static partial class Program
     static int Render(string dir, string[] only)
     {
         Directory.CreateDirectory(dir);
-        var shots = only.Length > 0 ? only : new[] { "daily", "chests", "deals", "special", "gems", "jar-0", "jar-10", "jar-40", "jar-75", "jar-100" };
+        var shots = only.Length > 0 ? only : new[] { "daily", "chests", "deals", "scroll-1050", "scroll-9999", "gems", "jar-0", "jar-10", "jar-40", "jar-75", "jar-100" };
         foreach (var name in shots)
         {
-            string tab = name.StartsWith("jar-") ? "deals" : name;
+            bool owned = name.StartsWith("owned-"), scrolled = name.StartsWith("scroll-") || owned;
+            string tab = name.StartsWith("jar-") || scrolled ? "deals" : name;
             // the jar: 25 coins a gem, 1500 gems full
             double earned = name.StartsWith("jar-") ? 1500 * 25 * double.Parse(name.Substring(4)) / 100 : 20000;
             var t = new Ticker(0);
             Ticker.Default = t;
-            var view = new ShopView(ShopPlayer(earned), null, tab, W, H, t, () => T0.AddMilliseconds(t.Now));
+            var player = ShopPlayer(earned);
+            if (owned) { player["adsFree"] = true; player["offersBought"] = new Dictionary<string, object> { ["starter"] = true }; }
+            var view = new ShopView(player, null, tab, W, H, t, () => T0.AddMilliseconds(t.Now));
             while (t.Now < 2500) { t.Tick(t.Now + 16); Frame(view); }
-            // the jar's card is the Deals row's third: scrolled to it
-            if (name.StartsWith("jar-") && view is IWheel wv)
+            // the jar's card is the Deals row's third: scrolled to it (scroll-<dp>: as far as asked)
+            if ((name.StartsWith("jar-") || scrolled) && view is IWheel wv)
             {
-                view.Pieces(); wv.Wheel(416, 250, 700);
+                view.Pieces(); wv.Wheel(416, 250, scrolled ? float.Parse(name.Substring(name.IndexOf('-') + 1), System.Globalization.CultureInfo.InvariantCulture) : 700);
                 double end = t.Now + 1000;
                 while (t.Now < end) { t.Tick(t.Now + 16); Frame(view); }
             }

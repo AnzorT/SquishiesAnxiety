@@ -8,22 +8,20 @@
 const hits = (from, n, every = 150) => Array.from({ length: n }, (_, i) => [from + i * every, 416 + [0, -16, 14, -8, 10][i % 5], 262 + [0, -10, 8, 4, -6][i % 5]]);
 const CARD_ART = [0, 1, 2, 3].map((i) => [93.56 + i * 168.06, 151.5, 140.7, 109.4]);
 export const SHOTS = [
-  // the five tabs, settled
+  // the tabs, settled (the app's Special offers too until 2026-12-08: Unity's Deals row holds its bundles now, after the
+  // gem jar, so `special` has no Unity tab to compare and `deals-scrolled` shows the bundles where the app's row ends)
   { name: 'daily', preview: 'shop-daily', player: 'shop', at: [1500] },
   { name: 'chests', preview: 'shop-chests', player: 'shop', at: [1500], mask: CARD_ART },
   { name: 'deals', preview: 'shop-deals', player: 'shop', at: [2500] },
-  { name: 'special', preview: 'shop-special', player: 'shop', at: [2500] },
   { name: 'gems', preview: 'shop-gems', player: 'shop', at: [2000] },
   // a poorer player who has used today's chests (the countdown, TOMORROW, Bought!, the streak done, no 2X left)
   { name: 'daily-poor', preview: 'shop-daily-poor', player: 'poor', at: [1500] },
   { name: 'deals-poor', preview: 'shop-deals-poor', player: 'poor', at: [2500] },
-  { name: 'special-poor', preview: 'shop-special-poor', player: 'poor', at: [2500] },
   { name: 'gems-poor', preview: 'shop-gems-poor', player: 'poor', at: [2000] },
-  // the Chests tab's next page (the right arrow), settled; the Deals and Special offers rows scrolled (`scrollTo`: its
+  // the Chests tab's next page (the right arrow), settled; the Deals row scrolled (`scrollTo`: its
   // scrollLeft set, in the Stage's units; Unity: the wheel by as much)
   { name: 'chests-next', preview: 'shop-chests', player: 'shop', taps: [[1200, 797, 229]], at: [2600], mask: CARD_ART },
   { name: 'deals-scrolled', preview: 'shop-deals', player: 'shop', scrollTo: [[2600, 1100]], at: [3600] },
-  { name: 'special-scrolled', preview: 'shop-special', player: 'shop', scrollTo: [[2600, 1100]], at: [3600] },
   // the sheets: a chest's (its art tapped), mid-spring and settled; not enough gems (Epic OPEN)
   // (the odds sheet's shot went with its "Drop odds" link, gone from the app's Daily tab)
   { name: 'sheet-chest', preview: 'shop-chests', player: 'shop', taps: [[1200, 165, 215]], at: [1300, 2400] },

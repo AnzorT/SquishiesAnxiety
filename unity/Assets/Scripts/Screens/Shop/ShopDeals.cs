@@ -1,12 +1,14 @@
-// The Shop's Deals, Special offers and Gems tabs, landscape (src/screens/ShopDeals.js DealsTab / GemsTab; the buttons
-// are the wood look's gold plaques), from config/offers (the design's defaults when it's missing: ShopData):
-//   Deals    a row that scrolls sideways (a drag or the wheel), each card in a 330 x 262 column: Remove Ads (the TV
-//            wobbling, its rays turning, the shine sweeping, the twinkles, BEST DEAL ribbon), the 7-day streak (the
-//            flame flickering with the count on it, the seven days, CLAIM DAY n or the time to the next gift), the gem
-//            jar, the season pass (until it ends); a thank-you line once ads are off
-//   Special  offers (DealsTab part 'special', 2026-11-16, the user: the bundles get a tab of their own): the same row,
-//            the bundles only (their pods: mountains of gems and coins, the chest; the burst badge, the one-time
-//            timer); "No special offers right now." once every one is bought or gone
+// The Shop's Deals and Gems tabs, landscape (src/screens/ShopDeals.js DealsTab / GemsTab; the buttons are the wood
+// look's gold plaques), from config/offers (the design's defaults when it's missing: ShopData):
+//   Deals    a row that scrolls sideways (a drag or the wheel), each card in a 330 x 262 column, in config/offers'
+//            `order` (the negative ones, then the streak, then the rest): Remove Ads (the TV wobbling, its rays turning,
+//            the shine sweeping, the twinkles, BEST DEAL ribbon), the 7-day streak (the flame flickering with the count
+//            on it, the seven days, CLAIM DAY n or the time to the next gift), the gem jar, the bundles (their pods:
+//            mountains of gems and coins, the chest; the burst badge, 60% OFF…, the one-time timer), the season pass
+//            (until it ends); a thank-you line once ads are off. The bundles had a tab of their own, Special offers
+//            (DealsTab part 'special', 2026-11-16, the user), until 2026-12-08 (the owner: "maybe we should merge them
+//            together because they are the same thing?"): one row again, as before 2026-11-16, so a one-time bundle's
+//            window (its "One time only" countdown) now starts the first time Deals shows
 //   Gems     the 2X first-buy ribbon, every pack side by side (its gem pile, 2X on its first buy, its price), the gem →
 //            coin swaps in a row under them
 // Buying with real money: OnBuyProduct is the hook (the menu sets it to Backend/Billing, Google Play; without it, a note).
@@ -38,7 +40,7 @@ namespace SquishSquad.Screens
             _loops.Clear();
             _spins.Clear();
             _shown = 1;
-            if (Tab != "deals" && Tab != "special" && Tab != "gems") return;
+            if (Tab != "deals" && Tab != "gems") return;
             // one part more a frame (useProgressive(…, 1, 1)); each part's loops start as it's built
             void Next() { _shown++; _t.RequestAnimationFrame(() => { if (_shown < 12) Next(); }); }
             _t.RequestAnimationFrame(Next);
@@ -188,9 +190,10 @@ namespace SquishSquad.Screens
             list.Add(new ScreenPiece { Id = id, Svg = svg, W = tw.Value.w, H = tw.Value.h, Opacity = op, Margin = 0, Transform = m });
         }
 
-        // ---- Deals / Special offers ------------------------------------------------------------------------------------------
-        /// <summary>DealsTab: `part` 'deals' (everything but the bundles) or 'special' (the bundles only, no streak).</summary>
-        void Deals(List<ScreenPiece> list, string part)
+        // ---- Deals ---------------------------------------------------------------------------------------------------------
+        /// <summary>DealsTab: every offer shown and the streak, in one row (with the bundles, Special offers' row until
+        /// 2026-12-08: DealsTab's two parts in one).</summary>
+        void Deals(List<ScreenPiece> list)
         {
             var offers = ShopData.OfferList(_offers);
             double now = NowMs;
@@ -203,21 +206,22 @@ namespace SquishSquad.Screens
                 .Where(o => !(Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(bought, Prof.Str(o["id"])))))
                 .Where(o => !(Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(o, "windowHours")) && Prof.Truthy(Prof.Get(seen, Prof.Str(o["id"]))) && now > Prof.Num(Prof.Get(seen, Prof.Str(o["id"]))) + Prof.Num(Prof.Get(o, "windowHours")) * 3600e3))
                 .Where(o => !(Prof.Str(o["kind"]) == "pass" && passEnds > 0 && now > passEnds))
-                .Where(o => (part == "special") == (Prof.Str(o["kind"]) == "bundle"))
                 .OrderBy(o => Prof.Num(Prof.Get(o, "order"))).ToList();
+            // (a one-time bundle's window starts here now: the first time Deals shows, as before Special offers)
             foreach (var o in shown.Where(o => Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(o, "windowHours")) && !Prof.Truthy(Prof.Get(seen, Prof.Str(o["id"])))))
                 if (_seenSent.Add(Prof.Str(o["id"]))) OnSeenOffer?.Invoke(Prof.Str(o["id"]), now);
             var first = shown.Where(o => Prof.Num(Prof.Get(o, "order")) < 0).ToList();
             var rest = shown.Where(o => Prof.Num(Prof.Get(o, "order")) >= 0).ToList();
-            int streakN = part == "special" ? 0 : 1;
-            if (part == "special" && shown.Count == 0) { SpecialNone(list); _scrollMax = 0; _scrollX = 0; return; }
-            // the row's parts, built one a frame: (kind, offer, index)
+            // the row's parts, built one a frame: (kind, offer, index). A bundle's index is its place among the bundles
+            // (0 the first), as it was in Special offers' row: its pieces' ids, its heaps' mix and its shine's delay stay
+            // what they were (by its place in the whole row they'd follow the gem jar: 1, 2, 3)
             var parts = new List<(string kind, IDictionary<string, object> o, int i)>();
-            for (int i = 0; i < first.Count; i++) parts.Add(("offer", first[i], i));
-            if (streakN > 0) parts.Add(("streak", null, 0));
-            for (int i = 0; i < rest.Count; i++) parts.Add(("offer", rest[i], i));
-            if (part != "special" && adsFree && shown.Any(o => Prof.Str(o["kind"]) == "noads")) parts.Add(("owned", null, 0));
-            int total = first.Count + streakN + rest.Count;
+            int nb = 0;
+            foreach (var o in first) parts.Add(("offer", o, Prof.Str(o["kind"]) == "bundle" ? nb++ : 0));
+            parts.Add(("streak", null, 0));
+            foreach (var o in rest) parts.Add(("offer", o, Prof.Str(o["kind"]) == "bundle" ? nb++ : 0));
+            if (adsFree && shown.Any(o => Prof.Str(o["kind"]) == "noads")) parts.Add(("owned", null, 0));
+            int total = first.Count + 1 + rest.Count;
             int builtN = Math.Min(_shown, total);
             // widths: a column 330; gap 18; padding 24 each side
             var widths = new List<float>();
@@ -273,22 +277,7 @@ namespace SquishSquad.Screens
             return (DateTime.Parse(e, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal) - new DateTime(1970, 1, 1)).TotalMilliseconds;
         }
 
-        /// <summary>specialNone: the Special offers tab with every bundle bought or gone, two lines in the middle of the
-        /// page under the tabs (gap 4).</summary>
-        void SpecialNone(List<ScreenPiece> list)
-        {
-            var (svg, w, h) = _kept.Get("special-none", "", () =>
-            {
-                var t = T(Kit.Display, 18, CREAM, 0, 0, new[] { new Shadow("rgba(107,68,38,0.8)", 0, 1.5f, 1) });
-                string a = "No special offers right now.", b = "Check back soon!";
-                float h0 = LH(t) * 2 + 4, w0 = Math.Max(W(a, t), W(b, t));
-                var s = new UiSvg(w0, h0);
-                TxtC(s, a, w0 / 2, 0, t);
-                TxtC(s, b, w0 / 2, LH(t) + 4, t);
-                return s;
-            });
-            list.Add(Piece("special-none", svg, w, h, (SW - w) / 2, 108 + (SH - 108 - h) / 2, 1, null, 4));
-        }
+        // (Special offers' "No special offers right now." went with its tab, 2026-12-08: Deals always has the streak)
 
         static readonly TextStyle PerkT = T(Black, 12, "#ffffff", 0, 0, new[] { new Shadow("rgba(110,0,40,0.55)", 0, 1, 1) });
         static readonly TextStyle StreakPerkT = T(Black, 12, "#ffffff", 0, 0, new[] { new Shadow("rgba(122,30,0,0.6)", 0, 1, 1) });

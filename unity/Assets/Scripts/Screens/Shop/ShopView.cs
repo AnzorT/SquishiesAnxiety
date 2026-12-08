@@ -1,12 +1,13 @@
 // src/screens/ShopScreen.js, its royal branch (REDESIGN_V7-V9, landscape), as pure C#: on the wood, in the Stage's
-// 393-tall units, the header (the back orb, "Shop", the coin and gem pills: tap one for Gems), the five tabs across the
-// top (Daily, Chests, Deals, Special offers, Gems; their red badges: the free / ad chests waiting, today's streak gift,
-// 2X) and the tab:
+// 393-tall units, the header (the back orb, "Shop", the coin and gem pills: tap one for Gems), the four tabs across the
+// top (Daily, Chests, Deals, Gems; their red badges: the free / ad chests waiting, today's streak gift, 2X) and the tab:
 //   Daily   (royal/ShopChestsRoyal.js ShopDailyRoyal): today's free chest (or its countdown), the Rare chest for a video
 //           (FREE with Remove Ads; Unity has no ads yet, so WATCH only says so) and the daily deal (no Lucky meter since 2026-11-16)
 //   Chests  (ShopChestsRoyal): a page per group (today's HOT ones, the season, the rest), the chests it can fill (each holds only its own rarity), OPEN for the
 //           price; the arrows, a swipe (no dots); the Rainbow line
-//   Deals, Special offers, Gems: ShopDeals.cs
+//   Deals, Gems: ShopDeals.cs. (Special offers, the bundles' own tab since 2026-11-16, is one row with Deals again since
+//           2026-12-08, the owner: "maybe we should merge them together because they are the same thing?": a tab
+//           "special" from an older caller opens Deals.)
 // and over it the sheets (ShopSheets.cs: a chest's, the odds, not enough coins / gems) and the toasts. Every move goes
 // to the server (OnSquad: the `squad` Cloud Function, ShopWrites); a chest's move hands the host the chest to open
 // (OnOpenChest: the treasure vault and the smash, Screens/Chests). The profile listener brings the result in
@@ -78,7 +79,7 @@ namespace SquishSquad.Screens
             K = StageK(w, h); SW = Math.Max(w, h) / K;
             _hidden = hidden ?? ShopData.Hidden;
             _artIds = ShopData.ArtIds(_hidden);
-            Tab = tab ?? "chests";
+            Tab = TabKey(tab ?? "chests");
             _day = Prof.DayKey(_now());
             Motion.Phase(_glow, 2400).Start();
             // the tab is built a couple of frames after the Shop opens (useAfterFirstFrame)
@@ -102,11 +103,14 @@ namespace SquishSquad.Screens
         {
             ("daily", "Daily", "M4 6h16v14H4Z M4 10h16 M8 3v4 M16 3v4 M9 15l2 2 4-4"),
             ("chests", "Chests", "M4 10h16v9H4Z M4 10l2-5h12l2 5 M12 10v4"),
+            // (the offers and the bundles in one row: Special offers, their tab of 2026-11-16, merged back in on 2026-12-08)
             ("deals", "Deals", "M3 12V4h8l10 10-8 8Z M7.5 7.5h.01"),
-            // (2026-11-16, the user: the bundles moved here out of Deals)
-            ("special", "Special offers", "M4 11h16v10H4Z M3 7h18v4H3Z M12 7v14 M12 7C10 3 6 3 6 5.5S12 7 12 7 M12 7c2-4 6-4 6-1.5S12 7 12 7"),
             ("gems", "Gems", "M6 3h12l4 6-10 12L2 9Z M2 9h20 M9 3l3 6 3-6"),
         };
+
+        /// <summary>A tab's key as the Shop has it now: "special" (the Special offers tab, gone since 2026-12-08) is
+        /// Deals, where its bundles are.</summary>
+        static string TabKey(string k) => k == "special" ? "deals" : k;
 
         // the loops of the tab's pieces (made again when the tab is: React mounts it again)
         Loop[] _bob;
@@ -127,6 +131,7 @@ namespace SquishSquad.Screens
 
         public void GoTab(string k)
         {
+            k = TabKey(k);
             if (k == Tab) { CloseSheet(); return; }
             Tab = k;
             CloseSheet();
@@ -151,7 +156,7 @@ namespace SquishSquad.Screens
             if (!_down) return;
             x /= K; y /= K;
             if (_sheet != null) return;
-            if (!_dragging && Math.Abs(x - _downX) > 8 && _downY > 108 && (Tab == "chests" || Tab == "deals" || Tab == "special")) { _dragging = true; _pressed = null; StopPaging(); }
+            if (!_dragging && Math.Abs(x - _downX) > 8 && _downY > 108 && (Tab == "chests" || Tab == "deals")) { _dragging = true; _pressed = null; StopPaging(); }
             if (!_dragging) return;
             if (Tab == "chests") _pageX = Math.Max(0, Math.Min(Pages.Count - 1, _drag0 - (x - _downX) / SW));
             else ScrollDeals(_drag0 - (x - _downX));
@@ -178,7 +183,7 @@ namespace SquishSquad.Screens
 
         public void Wheel(float x, float y, float dy)
         {
-            if ((Tab == "deals" || Tab == "special") && _sheet == null) ScrollDeals(_scrollX + dy);
+            if (Tab == "deals" && _sheet == null) ScrollDeals(_scrollX + dy);
             else if (_sheet != null) SheetWheel(dy);
         }
 
@@ -339,8 +344,7 @@ namespace SquishSquad.Screens
             {
                 if (Tab == "daily") Daily(list);
                 else if (Tab == "chests") Chests(list);
-                else if (Tab == "deals") Deals(list, "deals");
-                else if (Tab == "special") Deals(list, "special");
+                else if (Tab == "deals") Deals(list);
                 else if (Tab == "gems") Gems(list);
             }
             SheetPieces(list);
@@ -406,16 +410,16 @@ namespace SquishSquad.Screens
             bool streakWaiting = Prof.Str(Prof.Get(Prof.Map(Prof.Get(_profile, "shopStreak")), "last")) != _day;
             var first = Prof.Map(Prof.Get(_profile, "gemFirst"));
             bool doubleLeft = _offers == null || ShopData.Packs(_offers).Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(Prof.Get(p, "product")))));
-            return new Dictionary<string, string> { ["daily"] = chest > 0 ? chest.ToString() : "", ["chests"] = "", ["deals"] = streakWaiting ? "1" : "", ["special"] = "", ["gems"] = doubleLeft ? "2X" : "" };
+            return new Dictionary<string, string> { ["daily"] = chest > 0 ? chest.ToString() : "", ["chests"] = "", ["deals"] = streakWaiting ? "1" : "", ["gems"] = doubleLeft ? "2X" : "" };
         }
 
-        // rTabs / rTab: a row centred under the title, gap 12; each tab at least 112 wide, its icon and name (gap 7) in
-        // paddingHorizontal 12 (five since Special offers, 2026-11-16: a little narrower, Special offers as wide as its
-        // name, to fit a 16:9 phone)
+        // rTabs / rTab: a row centred under the title, gap 12; each tab its icon and name (gap 7) in paddingHorizontal 12,
+        // at least 124 wide: four tabs again since 2026-12-08 (Special offers merged into Deals), so the four-tab design's
+        // width of before 2026-11-16 (the five were at least 112, to fit a 16:9 phone)
         void Tabs(List<ScreenPiece> list)
         {
             var badges = Badges();
-            var widths = R_TABS.Select(t => Math.Max(112, 12 + 18 + 7 + W(t.label, t.k == Tab ? TabOn : TabOff) + 12)).ToArray();
+            var widths = R_TABS.Select(t => Math.Max(124, 12 + 18 + 7 + W(t.label, t.k == Tab ? TabOn : TabOff) + 12)).ToArray();
             float total = widths.Sum() + 12 * (widths.Length - 1), x = (SW - total) / 2;
             for (int i = 0; i < R_TABS.Length; i++)
             {
