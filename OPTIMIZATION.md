@@ -377,6 +377,7 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `halfblur=0`, `patterns=0` | full-resolution blurs / the house's patterns copied into tiles again (the old way) |
 | `hopstuck=N` | N s after a Squish Hop board's characters are up: stuck, the STUCK card (its crying hopper) |
 | `spin=N`, `spinfly=0` | the Daily Spin opens on the menu at every start, its wheel offline (nothing sent to the server) landing on slice N (6: 500 coins, 7: 50 gems) / its Collect as before 2026-12-04 (the card just goes: no counter, no coins flying) |
+| `levelup=N`, `levelupfrom=M` | the LEVEL UP screen comes up on the menu once the intro is over, at every start, as for going up to level N from M (default N − 1; `levelup=12 levelupfrom=3`: 16 cards, the row scrolls); its COLLECT a test's (the coins and gems fly, a chest prize opens a made-up roll); nothing written to the profile |
 | `holds=0`, `guard=1` | hidden views' rigs and idle stage characters tick every step / app/perf.js's frame-rate guard on (the old ways); with `log=1`, each hold is logged ("[Perf] rig … held") |
 | `bigcore=1` | the rig's thread kept on the CPU's big cores (`App/Cores.cs`); with `log=1`, "[Perf] cores" counts the frames the main thread and the rig's step ran on each core (the A15: both already on cpu 6 and 7, its two big cores) |
 | `overlap=0`, `gcslice=N` | the rig's step waited for at the end of LateUpdate (the old way) / the garbage collector's slice a frame, ms (default 1) |

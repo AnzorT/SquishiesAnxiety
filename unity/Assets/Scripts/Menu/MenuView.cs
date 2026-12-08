@@ -678,10 +678,13 @@ namespace SquishSquad.Menu
                 _pivotPos = World(pivotPx);
                 _pivot.localPosition = _pivotPos;
 
+                // (2026-12-08) the Level crest is drawn live in the player's level's own look (Menu/LevelLooks.cs, MenuView.Hud.cs):
+                // not the exported picture nor its 28 flourish frames (not even loaded)
+                bool drawn = p.id == "crest" && v.CrestDrawn;
                 var at = Snap(v.Map(p, new Vector2(p.rect[0], p.rect[1])), _scale);
-                _art = v.Picture("art", _pivot, v.Load(p.res), at - pivotPx, _scale, order);
+                if (!drawn) _art = v.Picture("art", _pivot, v.Load(p.res), at - pivotPx, _scale, order);
 
-                if (p.hasFlourish && p.flourish != null && p.flourish.frames != null && p.flourish.frames.Length > 0)
+                if (!drawn && p.hasFlourish && p.flourish != null && p.flourish.frames != null && p.flourish.frames.Length > 0)
                 {
                     var fat = Snap(v.Map(p, new Vector2(p.flourish.rect[0], p.flourish.rect[1])), _scale);
                     _frames = new Sprite[p.flourish.frames.Length];

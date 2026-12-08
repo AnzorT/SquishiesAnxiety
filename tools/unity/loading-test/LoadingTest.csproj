@@ -22,6 +22,8 @@
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
     <!-- (the Daily Spin's counter is the menu's coin / gem pill) -->
     <Compile Include="../../../unity/Assets/Scripts/Menu/HudArt.cs" />
+    <!-- (the LEVEL UP screen, Screens/LevelUp, draws the level looks) -->
+    <Compile Include="../../../unity/Assets/Scripts/Menu/LevelLooks.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/**/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/CardArt.cs" />
