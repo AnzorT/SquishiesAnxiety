@@ -1,6 +1,7 @@
 // dotnet run -c Release --project tools/unity/maps-test -- <capture dir> [scenario ...]     (capture.mjs's output; DUMP=1
 //   lists each shot's layers)
 // dotnet run -c Release --project tools/unity/maps-test -- fling     (the map's drag and fling at a few finger speeds)
+// dotnet run -c Release --project tools/unity/maps-test -- heads <out dir>   (each game's level map to a PNG, Heads.cs)
 // Plays each scenario of scenarios.json on the Unity code (Games/Shared GameScreen with StackDef / SortDef / HopDef, the
 // made-up player of src/web/Preview.js, the clock stepped 16 ms a frame as capture.mjs stepped the page's, the same
 // taps and scrolls at the same moments), draws each shot's layers as Unity shows them with the reference rasteriser,
@@ -74,6 +75,7 @@ static partial class Program
         HubsData.Current = JsonSerializer.Deserialize<HubsData>(File.ReadAllText(Res("Hubs/hubs.json")), new JsonSerializerOptions { IncludeFields = true });
         Fx.LikeWeb = true;
         if (args[0] == "fling") return Fling();
+        if (args[0] == "heads") return Heads(args[1]);
         if (args[0] == "bonesframes") return BonesFrames(args[1], args.Length > 2 ? args[2] : "game-stack", args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 500, args.Length > 4 ? double.Parse(args[4], CultureInfo.InvariantCulture) : 2500, args.Length > 5 ? int.Parse(args[5]) : 3);
         string dir = args[0];
         var only = args.Skip(1).ToHashSet();

@@ -237,8 +237,9 @@ and i want the road to be part of the background and we see our current selected
   drawing script and the map, so the levels always stand on it. `layout(list)` places the levels 128 units apart, with
   a 300-unit gap at each band for its wooden sign. Change the road → re-run the script.
 - **The map** (`src/stack/ForestMap.js`, sideways only; upright keeps Squish Sort's map) takes the whole screen; the
-  top bar lies over the sky (white title). Tiles, signs, level buttons (Squish Sort's `Node`) and the walker all scroll
-  together.
+  top bar lies over the sky (white title; in Unity since 2026-12-08 every park game's bar, `Games/Shared/MapHeader`:
+  the name and "n / 50 levels" on a cream plaque, the ★ pill). Tiles, signs, level buttons (Squish Sort's `Node`) and
+  the walker all scroll together.
 - **The walker** is the player's selected character (`lobby.sel`, as the Lobby / Menu pick it) as its live rig:
   `tools/rig/walk.html` (via `RigStage`, `page="walk"`), with the Squad House gaits (`house-walk.js`,
   `house-walk-c.js` + the fruit / pet2 / snack2 profiles, copied by `tools/rig/build.mjs` from the webgame build). It

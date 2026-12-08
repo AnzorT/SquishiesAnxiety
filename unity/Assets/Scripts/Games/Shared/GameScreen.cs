@@ -1,7 +1,8 @@
 // A game's whole screen (src/screens/StackScreen.js, SortScreen.js, HopScreen.js, landscape): the page, the header
-// (the back orb; on the map the game's title, "n / 50 levels" and the star pill; Squish Hop's "?" orb), and the views
-// sliding in over each other (ViewSwitch): the hub, the level map (in the menu's world, MapBackdrop, fading in with
-// it) and a level, each placeholders first; the map stays built under a level, so leaving the level is instant.
+// (the back orb; on the map every game's same bar, MapHeader: the name and "n / 50 levels" on a plaque, the star
+// pill), and the views sliding in over each other (ViewSwitch): the hub, the level map (in the menu's world,
+// MapBackdrop, fading in with it) and a level, each placeholders first; the map stays built under a level, so leaving
+// the level is instant.
 // The first visit opens HOW TO PLAY 700 ms in. Back (the orb, Android's back): the rules card → the map → the hub → out.
 // A level isn't drawn here: when its view is built the host opens the game (OpenLevel) and slides / fades it with
 // SlotTransform / SlotOpacity; the game hands control back through LevelExited.
@@ -35,10 +36,10 @@ namespace SquishSquad.Games.Shared
         public abstract string Id { get; }
         public virtual bool HasHub => true;
         public virtual bool HelpOrb => false;
+        // the map's top bar (MapHeader, the same in every game): the name, "n / 50 levels", the star pill's number
         public abstract string Title { get; }
-        public virtual string TitleColor => "#8a3a0e";
-        public abstract string Sub { get; }        // "n / 50 levels"
-        public abstract string Stars { get; }      // the star pill's number
+        public abstract string Sub { get; }
+        public abstract string Stars { get; }
         public abstract bool Seen { get; }
         public abstract void MarkSeen();
         /// <summary>The map of the theme being played (Sort: the fridge's or the cupboard's).</summary>
@@ -46,9 +47,6 @@ namespace SquishSquad.Games.Shared
         /// <summary>The map is the whole screen with the header over it, and draws its own background (develop: Squish
         /// Stack's forest, StackScreen.js "the map is the forest, the whole screen, with this bar over its sky").</summary>
         public virtual bool FullMap => false;
-        /// <summary>The map's title and line on a plaque, to read over the room behind the map (develop's SortScreen.js /
-        /// HopScreen.js styles.plaque).</summary>
-        public virtual bool Plaque => false;
         /// <summary>Today's season (the screen's, for the map's pictures).</summary>
         public string Season = "sunny";
         /// <summary>The player's selected character's key (the Menu's pick: Squish Stack's forest walker), or null.</summary>
@@ -100,56 +98,18 @@ namespace SquishSquad.Games.Shared
         public Hub HubView => _hub;
         public bool RulesOpen => _rulesOpen;
 
-        // ---- the header ----------------------------------------------------------------------------------------------
-        static readonly TextStyle HeadTitle = new TextStyle { Font = MapArt.Display, Size = 20, LetterSpacing = 1 };
-        static readonly TextStyle HeadSub = new TextStyle { Font = MapArt.Heavy, Size = 11.5f, Color = MapArt.INK };
-        static readonly TextStyle Pill = new TextStyle { Font = MapArt.Display, Size = 14, Color = "#b86200" };
-        // over a full-screen map's sky (StackScreen.js headerTitle / headerSub): white, with a soft brown shadow
-        TextStyle TitleStyle => Def.FullMap
-            ? new TextStyle { Font = HeadTitle.Font, Size = HeadTitle.Size, LetterSpacing = HeadTitle.LetterSpacing, Color = "#ffffff", Shadows = new[] { new Shadow("rgba(90,40,10,0.85)", 0, 2, 3) } }
-            : new TextStyle { Font = HeadTitle.Font, Size = HeadTitle.Size, LetterSpacing = HeadTitle.LetterSpacing, Color = Def.TitleColor };
-        TextStyle SubStyle => Def.FullMap
-            ? new TextStyle { Font = HeadSub.Font, Size = HeadSub.Size, Color = "#ffffff", Shadows = new[] { new Shadow("rgba(60,30,10,0.8)", 0, 1, 2) } }
-            : HeadSub;
-        Frame _back, _help, _titleBox, _plaque, _title, _sub, _pill, _pillText;
-        float _headerH;
-        string _headerFor;
-        // (2026-11-29) what the header was laid out for, and its pieces' keys: compared as they are, not joined into a key
-        // text twice a frame
-        bool _hTitled; string _hTitle, _hSub, _hStars, _titleKey, _pillKey;
+        // ---- the header: the back orb; on the map every game's same bar (MapHeader) -----------------------------------
+        // (2026-12-08) laid out once a view, not read from the record every frame: the record only changes in a level, and
+        // leaving it lays the bar out again (LevelExited); so does every view switch (Go) and the map's mounting
+        MapHeader _head;
 
         bool Playing => Sw.View == "game";
         bool Titled => Sw.View == "map" || !Def.HasHub;
 
-        /// <summary>The header laid out for the view (StackScreen.js styles.header).</summary>
-        float LayoutHeader()
-        {
-            bool titled = Titled;
-            string t = Def.Title, su = Def.Sub, st = Def.Stars;
-            if (_headerFor != null && titled == _hTitled && t == _hTitle && su == _hSub && st == _hStars) return _headerH;
-            _headerFor = "laid out";
-            _hTitled = titled; _hTitle = t; _hSub = su; _hStars = st;
-            _titleKey = t + "|" + su; _pillKey = "★ " + st;
-            var root = new FlexNode("header").Row().AlignItems(YGAlign.Center).Gap(10).PadH(14).Padding(YGEdge.Top, 6).Padding(YGEdge.Bottom, 2);
-            var back = root.Add(new FlexNode("back").Size(40, 40));
-            FlexNode box = null, plaque = null, title = null, sub = null, help = null, pill = null, pillText = null;
-            if (Titled)
-            {
-                box = root.Add(new FlexNode("titleBox").Flex(1).AlignItems(YGAlign.Center));
-                var inner = box;
-                if (Def.Plaque) inner = plaque = box.Add(new FlexNode("plaque").AlignItems(YGAlign.Center).PadH(16).Padding(YGEdge.Top, 1).Padding(YGEdge.Bottom, 3).Border(2));
-                title = inner.Add(new Para(Def.Title, TitleStyle).Leaf("title"));
-                sub = inner.Add(new Para(Def.Sub, SubStyle).Leaf("sub"));
-                if (Def.HelpOrb) help = root.Add(new FlexNode("help").Size(40, 40));
-                pill = root.Add(new FlexNode("pill").PadH(10).PadV(4).Border(2.5f));
-                pillText = pill.Add(new Para("★ " + Def.Stars, Pill).Leaf("pillText"));
-            }
-            root.Layout(W, float.NaN);
-            _back = back.Frame; _titleBox = box?.Frame ?? default; _plaque = plaque?.Frame ?? default; _title = title?.Frame ?? default; _sub = sub?.Frame ?? default;
-            _help = help?.Frame ?? default; _pill = pill?.Frame ?? default; _pillText = pillText?.Frame ?? default;
-            _headerH = root.Frame.H;
-            return _headerH;
-        }
+        /// <summary>The header laid out for the view.</summary>
+        MapHeader Head => _head ??= Titled ? new MapHeader(W, Def.Title, Def.Sub, Def.Stars, Def.HelpOrb) : new MapHeader(W);
+
+        float LayoutHeader() => Head.H;
 
         /// <summary>The views' box: under the header (hub, map), or the whole screen (a level).</summary>
         public float ViewTop => Playing ? 0 : LayoutHeader();
@@ -189,7 +149,7 @@ namespace SquishSquad.Games.Shared
 
         void MountMap()
         {
-            _headerFor = null;
+            _head = null;
             float top = Def.FullMap ? 0 : LayoutHeader();
             Def.Season = Season;
             _map = Def.NewMap(W, top, H - top);
@@ -206,7 +166,7 @@ namespace SquishSquad.Games.Shared
             if (from == "game") _gameReveal = null;
             if (view != "game" && view != "map" && _map != null) { _map.Unmount(); _map = null; _mapKept = false; _mapReveal = null; Frame.Drop("map "); }
             Sw.Go(view);
-            _headerFor = null;
+            _head = null;
             if (view == "hub") _hubReveal = new Reveal(false);
             if (view == "game") _gameReveal = new Reveal(false);
             if (view == "map" && !_mapKept) _mapReveal = new Reveal(false);
@@ -231,7 +191,7 @@ namespace SquishSquad.Games.Shared
         {
             Ticker.Default = _tk;
             if (_map != null) Def.Refresh(_map);
-            _headerFor = null;
+            _head = null;
             Snd.Play("sd_boardOut");
             Go("map");
         }
@@ -352,41 +312,27 @@ namespace SquishSquad.Games.Shared
 
         bool _backDown, _helpDown;
 
+        static readonly Func<string> BackSvg = () => HubsData.LoadXml("Hubs/back"), HelpSvg = () => HubsData.LoadXml("Hubs/help");
+
         void DrawHeader()
         {
-            LayoutHeader();
+            var hd = Head;
             var back = Frame.L("header back");
-            back.Set("back", () => HubsData.LoadXml("Hubs/back"), 40, 40, 6);
-            back.Transform = Affine.Translate(_back.X, _back.Y) * Fx.Pressed(40, 40, _backDown ? 1 : 0);
-            if (!Titled) return;
+            back.Set("back", BackSvg, MapHeader.Orb, MapHeader.Orb, 6);
+            back.Transform = Affine.Translate(hd.Back.X, hd.Back.Y) * Fx.Pressed(MapHeader.Orb, MapHeader.Orb, _backDown ? 1 : 0);
+            if (!hd.Titled) return;
             var tl = Frame.L("header title");
-            string key = _titleKey;
-            var b = _titleBox;
-            tl.Set(key, () =>
-            {
-                var s = new UiSvg(b.W, b.H);
-                if (Def.Plaque) s.Box(_plaque.X - b.X, _plaque.Y - b.Y, _plaque.W, _plaque.H, new BoxStyle { Background = "rgba(255,247,234,0.94)", Radius = 16, BorderWidth = FlexNode.Bw(2), BorderColor = "#e2b27a" });
-                new Para(Def.Title, TitleStyle).Draw(s, _title.X - b.X, _title.Y - b.Y, _title.W);
-                new Para(Def.Sub, SubStyle).Draw(s, _sub.X - b.X, _sub.Y - b.Y, _sub.W);
-                return s.Markup;
-            }, b.W, b.H, 4);
-            tl.Transform = Affine.Translate(b.X, b.Y);
+            tl.Set(hd.TitleKey, hd.TitleSvg, hd.TitleBox.W, hd.TitleBox.H, 4);
+            tl.Transform = Affine.Translate(hd.TitleBox.X, hd.TitleBox.Y);
             if (Def.HelpOrb)
             {
                 var hl = Frame.L("header help");
-                hl.Set("help", () => HubsData.LoadXml("Hubs/help"), 40, 40, 6);
-                hl.Transform = Affine.Translate(_help.X, _help.Y) * Fx.Pressed(40, 40, _helpDown ? 1 : 0);
+                hl.Set("help", HelpSvg, MapHeader.Orb, MapHeader.Orb, 6);
+                hl.Transform = Affine.Translate(hd.Help.X, hd.Help.Y) * Fx.Pressed(MapHeader.Orb, MapHeader.Orb, _helpDown ? 1 : 0);
             }
             var pl = Frame.L("header pill");
-            var p = _pill; var pt = _pillText;
-            pl.Set(_pillKey, () =>
-            {
-                var s = new UiSvg(p.W, p.H);
-                s.Box(0, 0, p.W, p.H, new BoxStyle { Background = "#ffffff", Radius = 999, BorderWidth = FlexNode.Bw(2.5f), BorderColor = "#ffd23a" });
-                new Para("★ " + Def.Stars, Pill).Draw(s, pt.X - p.X, pt.Y - p.Y, pt.W);
-                return s.Markup;
-            }, p.W, p.H, 2);
-            pl.Transform = Affine.Translate(p.X, p.Y);
+            pl.Set(hd.PillKey, hd.PillSvg, hd.Pill.W, hd.Pill.H, 2);
+            pl.Transform = Affine.Translate(hd.Pill.X, hd.Pill.Y);
         }
 
         // ---- touch (screen dp) ----------------------------------------------------------------------------------------
@@ -399,8 +345,8 @@ namespace SquishSquad.Games.Shared
         {
             if (Playing) return;
             foreach (var c in Cards) if (c.Visible) { c.Down(x, y); _cardDown = true; return; }
-            if (In(_back, x, y, 8)) { _backDown = true; return; }
-            if (Def.HelpOrb && Titled && In(_help, x, y, 8)) { _helpDown = true; return; }
+            if (In(Head.Back, x, y, 8)) { _backDown = true; return; }
+            if (Def.HelpOrb && Titled && In(Head.Help, x, y, 8)) { _helpDown = true; return; }
             if (Sw.View == "hub" && _hub != null && _hubReveal != null && _hubReveal.Ready)
             {
                 HubButton hit = null;
@@ -426,13 +372,13 @@ namespace SquishSquad.Games.Shared
             if (_backDown)
             {
                 _backDown = false;
-                if (In(_back, x, y, 8)) { Snd.Play("sd_boardOut"); if (Sw.View == "map" && Def.HasHub) Go("hub"); else Exit(); }
+                if (In(Head.Back, x, y, 8)) { Snd.Play("sd_boardOut"); if (Sw.View == "map" && Def.HasHub) Go("hub"); else Exit(); }
                 return;
             }
             if (_helpDown)
             {
                 _helpDown = false;
-                if (In(_help, x, y, 8)) ShowRules(true);
+                if (In(Head.Help, x, y, 8)) ShowRules(true);
                 return;
             }
             if (_pressed != null)

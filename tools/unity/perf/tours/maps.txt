@@ -1,0 +1,82 @@
+# The park's four level maps (the A15's taps): each game's hub, its map opening (REGULAR), the map held still, scrolled,
+# and back to the hub by the top bar's back orb (MapHeader: every game's same bar since 2026-12-08)
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615
+step doku-hub open=3
+tap 1935 894
+wait 5
+step doku-map open=3
+tap 615 450
+wait 8
+shot doku-map
+step doku-scroll open=2
+swipe 1800 700 600 700 500
+wait 4
+step doku-back open=3
+tap 96 73
+wait 5
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615
+step sort-hub open=3
+tap 1935 894
+wait 5
+step sort-map open=3
+tap 615 480
+wait 8
+shot sort-map
+step sort-scroll open=2
+swipe 1800 700 600 700 500
+wait 4
+step sort-back open=3
+tap 96 73
+wait 5
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615
+step stack-hub open=3
+tap 1935 894
+wait 5
+step stack-map open=3
+tap 615 480
+wait 8
+shot stack-map
+step stack-scroll open=2
+swipe 1800 700 600 700 500
+wait 4
+step stack-back open=3
+tap 96 73
+wait 5
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615 2250,615
+step hop-hub open=3
+tap 1935 894
+wait 5
+step hop-map open=3
+tap 614 515
+wait 8
+shot hop-map
+step hop-scroll open=2
+swipe 1800 700 600 700 500
+wait 4
+step hop-back open=3
+tap 96 73
+wait 5

@@ -3,6 +3,27 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The park games' level maps: one top bar for all four (2026-12-08, branch `park-levels-header`, merged into develop; Unity only)
+
+The user: entering a park game's levels screen, "they all show at the top something different, either they show in a
+box the name of the game and the levels, or just the name of the game or just the levels ... what is best to show at
+the top of the level screen? once decided make sure they all have the same thing". Before: Sort and Hop had the name
+over "n / N levels" on a cream plaque and the ★ pill; Stack the same two lines in white on its sky (the small line
+easily missed); Squishdoku "LEVELS" and the player's XP level ("LV 1", which read as the level being played).
+- **Decided:** every map shows Sort's and Hop's bar: the back orb, the game's name over "n / N levels" on the cream
+  plaque (the name says which game: Hop's and Squishdoku's maps stand in the same Crib rooms; the plaque reads the same
+  over sky, rooms and kitchen), and the stars won in that game in the white ★ pill (the stars under the levels).
+- **Code:** `Games/Shared/MapHeader.cs` lays the bar out and draws its two pictures; `GameScreen` (Stack, Sort, Hop) and
+  `SdScreen` (Squishdoku: SQUISHDOKU, "n / 600 levels", `Levels.DoneOf` / `StarsOf`, new) both use it. `GameDef.Plaque`
+  and `TitleColor` are gone. The back orb stays at (14, 6) on the hub and the map (it moved down 4 dp on Sort's and
+  Hop's maps). `GameScreen` lays the bar out once a view (again after a level) instead of building its texts twice a
+  frame. Squishdoku's map starts under the bar (56 dp; was 48).
+- **Checks:** pictures of the four maps before / after from the Unity code: `maps-test -- heads <dir>` (Stack, Sort,
+  Hop) and `squishdoku-test -- mapshot <dir>`; every runtime script compiled against the Editor's engine DLLs;
+  squishdoku-test `flow` / `blitzflow`, maps-test `fling` pass. hop-test `blitzflow` fails one check ("saved: the hop
+  taken back, the clock running on") on develop as well: not this change. A15 tour: `tools/unity/perf/tours/maps.txt`
+  (each game's hub, map opening, map held, scrolled, back to the hub). A15 numbers: below once measured.
+
 ## A look for every level, and the LEVEL UP screen (2026-12-08, branch `level-art-and-level-up`, merged into develop; Unity only)
 
 The user's ask: each of the levels 1-50 its own art style; levelling up plays an animation ending on the new level,
