@@ -570,7 +570,10 @@ namespace SquishSquad.House.View
         void Fill(double now)
         {
             if (_fillT0 < 0) return;
-            double t = now - _fillT0, f = t < 500 ? 0 : Math.Min(1, FillEase((t - 500) / 350));
+            // (2026-12-08: the curve is given 0..1 only. Past 1 the bezier ran off its end (-53 on the A15), so f never
+            // reached 1: the trip in never ended, and the squad's shadows, name tag, speech bubbles and picked ring stayed
+            // at that opacity, not drawn, since 2026-11-24)
+            double t = now - _fillT0, f = t < 500 ? 0 : FillEase(Math.Min(1, (t - 500) / 350));
             int mounted = t < 920 ? 0 : 1 + (int)((t - 920) / 220);
             _room.ItemsOpacity((float)f); _squad.Fade = (float)f; _squad.Mounted = mounted;
             if (f >= 1 && mounted >= _sim.Vis.Count) { _fillT0 = -1; _squad.Mounted = int.MaxValue; }
