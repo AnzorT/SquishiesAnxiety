@@ -39,6 +39,15 @@ copy only). PC (Mono) builds log `InvalidProgramException: Invalid IL code in S_
   Takeout's handle is drawn last (over the top-right guard), the lid's flap band replaces the front zig-zag, and
   `corner3Back` puts red guards on the back corners (Takeout) and iron ones (Crate). models.json made again with the new
   `node tools/unity/export-chest-models.mjs` (only the chest models, the same as export-shop.mjs's).
+  **The pictures too** (the user, after the PC build: "it still not fixed"; image 9 was the Shop's Rare tile, a picture,
+  not the smash's model): `tools/shop-art/groupchests.mjs` now draws from the app's chest folder (its v6 design folder
+  is gone), takes groups (`node tools/shop-art/groupchests.mjs snack`: only their chests, backdrops and
+  groupChestArt.js kept) and draws a chest that would stand out of its picture just small enough to fit (the Takeout's
+  handle was cut off at the Rare tile's top; the Rainbow Treasury's crown and the deal's sides a little too). The snack
+  webps (assets/squad/gchests, the RN app's too) and Unity's Resources/Shop/img/gc PNGs made again; the Level Pass's
+  Rare and Epic snack chest cards cut again (`export-pages.mjs --no-build --only lp`: needs a web build in
+  webgame/test/out/unity-webgame and node_modules; it rewrites every LevelPass AND Characters picture, a little
+  differently from the committed ones, and deletes their .meta files, so only those two cards were kept).
 - **Squishdoku's minimal HUD** (image 2; the user approved the mockup, artifact "Squishdoku HUD: minimal layout
   proposal"): Regular levels and Blitz. The room name, tier / HEAD START chips, DAYTIME, the lines of text and the glass
   panels are gone; the score creatures (Blitz: CLEARED | BEST), the clock and the hearts are one pill at the top centre;
@@ -54,6 +63,10 @@ copy only). PC (Mono) builds log `InvalidProgramException: Invalid IL code in S_
   `android/app/src/main/assets/chest/chest-jar.js` (`export-chest-models.mjs`). PerfLab `gemjar=N` opens one over the
   menu (MenuScreen.LabIdle / OpenLab). **A15 numbers owed.** Next speed step for chests: the chest smash on DrawSplit
   too (one whole-screen picture a frame today: 4-11 fps).
+  The jar holds the characters' crystal gems (the user, after the web page of the opening: "replace the gems in the jar
+  with the characters … with gems in the shape of the characters"): the Shop jar's 24 gem pictures (`Shop/img/gem-N`,
+  Mittens to Scoop) in the Shop's places and order, the same pictures that burst out. chest-jar.js gives them as `img`
+  shapes; `ChestModels.DrawShape` puts each in the layer as an `<image>` in the glass's clip (no paths drawn).
 - **Fridge doors with thickness, and door bins you play** (image 4: "the fridge's door looks like a piece of paper … i
   also want the fridge door to be part of the game so that we will be able to put the characters there as well"). Unity
   only (the RN app's fridge is unchanged). Every door is a slab turning about the back of its hinge edge: the inside a

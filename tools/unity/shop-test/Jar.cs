@@ -8,6 +8,10 @@
 // jar-<ms>-<what>.png, 1664 x 768 (2 px a dp). Then what each frame draws again (the pieces whose markup changed: how many, their markup's size,
 // their area on the screen) from the first tap to the reveal, the jar's against a Common chest's smash on the same
 // taps: the work the phone's frame does besides what's already drawn.
+//
+// For a moving picture (2026-12-08, the web page that plays the opening): JAR_EVERY=<ms> writes a frame every <ms>
+// (frame-<n>.png, JAR_PX wide, default 1664) instead of the set moments, JAR_TAP=<ms> spaces the taps (default 150), and
+// frames.json says which frame each tap, the vault's end and the reveal fall on.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -62,6 +66,11 @@ static partial class Program
         double now = 0, vaultGone = -1, firstTap = -1, lastTap = -1, revealAt = -1, collectAt = -1;
         int taps = 0;
         const int TAPS = 16;
+        double every = double.TryParse(Environment.GetEnvironmentVariable("JAR_EVERY"), out var ev) ? ev : 0;
+        double tapGap = double.TryParse(Environment.GetEnvironmentVariable("JAR_TAP"), out var tg) ? tg : 150;
+        int px = int.TryParse(Environment.GetEnvironmentVariable("JAR_PX"), out var pw) ? pw : 1664, py = (int)Math.Round(px * (double)H / W);
+        int frame = 0; double nextFrame = 0;
+        var tapFrames = new List<int>(); int vaultFrame = -1, revealFrame = -1;
         while (now < 30000 && !o.Finished)
         {
             now += 16;
@@ -95,17 +104,17 @@ static partial class Program
 
             if (vaultGone < 0 && !o.VaultUp)
             {
-                vaultGone = now;
+                vaultGone = now; vaultFrame = frame;
                 Shot(now + 300, "jar");
                 firstTap = now + 500;
             }
-            if (firstTap >= 0 && taps < TAPS && now >= firstTap + taps * 150)
+            if (firstTap >= 0 && taps < TAPS && now >= firstTap + taps * tapGap)
             {
                 // round the jar's middle (as the page's hits): its foot at (Gx, Gy), its middle ~90 model units up
                 var e = o.Smash.S;
                 float x = (float)(e.Gx + new[] { 0, -16, 14, -8, 10 }[taps % 5]), y = (float)(e.Gy - 90 * e.S + new[] { 0, -10, 8, 4, -6 }[taps % 5]);
                 o.Down(x, y); o.Up(x, y);
-                taps++;
+                taps++; tapFrames.Add(frame);
                 if (taps == 5 || taps == 10 || taps == 15) Shot(now + 64, $"crack{taps:00}");
                 if (taps == TAPS)
                 {
@@ -115,7 +124,7 @@ static partial class Program
             }
             if (revealAt < 0 && o.Smash.Revealed)
             {
-                revealAt = now;
+                revealAt = now; revealFrame = frame;
                 foreach (var d in new[] { 100, 500, 1200, 2200 }) Shot(now + d, $"reveal+{d}");
                 collectAt = now + 2600;
             }
@@ -125,7 +134,15 @@ static partial class Program
                 o.Down(b.X + b.W / 2, b.Y + b.H / 2); o.Up(b.X + b.W / 2, b.Y + b.H / 2);
                 collectAt = -1;
             }
-            if (dir != null)
+            if (dir != null && every > 0)
+            {
+                if (now >= nextFrame)
+                {
+                    Png.Write(Path.Combine(dir, $"frame-{frame:0000}.png"), px, py, Draw(Pieces.Compose(pieces, W, H), px, py));
+                    frame++; nextFrame += every;
+                }
+            }
+            else if (dir != null)
                 foreach (var s in shots.Where(s => s.at > now - 16 && s.at <= now).ToList())
                 {
                     var f = Path.Combine(dir, $"jar-{now:00000}-{s.what}.png");
@@ -133,6 +150,8 @@ static partial class Program
                     Console.WriteLine(Path.GetFullPath(f));
                 }
         }
+        if (dir != null && every > 0)
+            File.WriteAllText(Path.Combine(dir, "frames.json"), $"{{\"every\": {every}, \"frames\": {frame}, \"w\": {px}, \"h\": {py}, \"vault\": {vaultFrame}, \"taps\": [{string.Join(", ", tapFrames)}], \"reveal\": {revealFrame}}}");
         string name = isJar ? "gem jar" : "Common chest";
         Console.WriteLine($"{name}: vault done {vaultGone:0} ms, last tap {lastTap:0} ms, reveal {revealAt:0} ms ({revealAt - lastTap:0} ms after), finished {(o.Finished ? now.ToString("0") + " ms" : "no")}");
         if (vaultGone < 0 || revealAt < 0 || !o.Finished) { Console.WriteLine($"  {name}: didn't get through"); fail++; }

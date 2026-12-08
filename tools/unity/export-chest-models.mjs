@@ -24,7 +24,7 @@ for (const f of SCRIPTS) vm.runInContext(fs.readFileSync(path.join(CHEST_DIR, f)
 const CM = ctx.ChestModels;
 const shape = (s) => {
   const o = {};
-  for (const k of ['d', 'clip', 'f', 's', 'w', 'a', 'op', 'g', 'gb', 'txt', 'x', 'y', 'font', 'rot']) if (s[k] !== undefined) o[k] = s[k];
+  for (const k of ['d', 'clip', 'f', 's', 'w', 'a', 'op', 'g', 'gb', 'txt', 'x', 'y', 'font', 'rot', 'img', 'sz']) if (s[k] !== undefined) o[k] = s[k];
   if (o.d) o.d = CM.H.P_(o.d);
   if (o.clip) o.clip = CM.H.P_(o.clip);
   return o;
