@@ -8,6 +8,8 @@
 //   games    config/hiddenGames (House/HouseGames.cs): the doc's shapes, the rooms' buttons, the backyard's toys
 //   notify   the squad's needs as the phone's own reminders (House/NeedsPlan.cs): sample squads' plans, the words, what
 //            goes to Java (Needs.java) and back, the squad from the house's save hook
+//   foodcat  the Kitchen catalog's Food section (HouseShop + HouseFood): tabs, locks, BUY, detail, paging; the spread
+//            to PNGs (FoodCat.cs) [outDir]
 //   emu      house6 load / save (UserData.LoadHouse / SaveHouse) against the Firebase emulators
 //            (tools/unity/backend/start-emulators.sh; demo-squish; requests to 127.0.0.1 only)
 //   pixels   the same rooms drawn from the C# room (RoomSvg, pictures from Resources/House/pics) by the reference
@@ -49,6 +51,7 @@ static partial class Program
             case "starters": return Starters();
             case "needs": return NeedsCheck.Run();
             case "games": return GamesCheck.Run();
+            case "foodcat": return FoodCat.Run(args.Length > 1 ? args[1] : Path.Combine(Repo, "tools/unity/house-test/out/foodcat"));
             case "needscard": return NeedsCardShots(args.Length > 1 ? args[1] : Path.Combine(Repo, "tools/unity/house-test/out/needscard"));
             case "notify": return NotifyCheck.Run();
             case "emu": return Emu.Run().GetAwaiter().GetResult();

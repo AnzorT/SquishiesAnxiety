@@ -90,6 +90,14 @@ namespace SquishSquad.House
         {
             if (s?.H == null) return null;
             if (s.H.Obj(Key) is JObj o) return o;
+            // (2026-12-08) a saved stock: HouseSave.Load makes H of the page's own keys only, so `food` is still in the save as
+            // read (Loaded); without this every load started a new stock and the packs bought were gone
+            if (s.Loaded?.Obj(Key) is JObj saved)
+            {
+                var c = new JObj(); foreach (var k in saved.Keys) c[k] = saved[k];
+                s.H[Key] = c;
+                return c;
+            }
             var n = new JObj();
             foreach (var f in ByTier[0]) n[f] = (double)StarterEach;
             s.H[Key] = n;
