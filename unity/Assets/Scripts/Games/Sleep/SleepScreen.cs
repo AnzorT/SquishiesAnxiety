@@ -50,6 +50,10 @@ namespace SquishSquad.Games.Sleep
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            // the squad's channels and pillows go into the rigs' realm once a frame, when no step is running (SleepLink)
+            SleepPlay.Realm = a => SquishSquad.Creatures.NativeRig.AfterStep(a);
+            // the night's pictures read in the background now, not all in its first frame (under the night's card)
+            ScreenHost.PreloadPictures(SleepPlay.Pictures);
             SquishSquad.Games.Shared.HubsData.LoadXml ??= path => Resources.Load<TextAsset>(path)?.text;
             SquishSquad.Ui.Cards.Card.LoadXml ??= n => Resources.Load<TextAsset>("Cards/" + n)?.text;
             if (SquishSquad.Games.Shared.HubsData.Current == null)
