@@ -49,8 +49,9 @@ squad on the compiled rig, every page and moment drawn to PNG and compared with 
   rim; the tub's near rim clips the water as a rect under an ellipse; the picker's tiles are the stills (their dirt at
   about where the face is, not on the rig); the back orb sits on the picker too (the title moved right for it); no tier
   buttons, notes or sound orb (the app has its own); at most 5 picked (the sketch: any number); the tiles scroll
-  up and down when more than five are owned. `room-1..5.jpg` came from the sketch's room specs drawn by the house's
-  own drawing (`tools/unity/bath-test/rooms.mjs`).
+  up and down when more than five are owned. `room-1..4.jpg` came from the sketch's room specs drawn by the house's
+  own drawing at 2x (`tools/unity/bath-test/rooms.mjs`, about 10-20 min a tier); `room-5.jpg` is still the sketch's own
+  1x picture (its 2x render was stopped for time: `node tools/unity/bath-test/rooms.mjs <playwright node_modules> 5`).
 - **Files**: `unity/Assets/Scripts/Games/Bath/` (BathScreen, BathFlowView, BathPlay, BathArt, BathRigPoints,
   BathSounds), `unity/Assets/Resources/Bath/` (66 pictures + `art.json`), `tools/unity/bath-test/` (`probe`,
   `shots <dir> [tier]`, `shots.mjs`, `cut-art.mjs`, `rooms.mjs`), `tools/unity/perf/tours/h-bath.txt`.
