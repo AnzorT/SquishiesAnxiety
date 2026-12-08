@@ -81,7 +81,7 @@ and the Characters screen, on top of round 4, the user builds and measures on th
   reuse their points (a patch, checked byte for byte with `--test` Gens).
 - Also not looked at in the Unity Editor.
 
-## Slide & Splash, the user's version: in the code (2026-12-07, branch `claude/clever-johnson-caz58a`, merged into develop)
+## Slide & Splash, the user's version: in the code (2026-12-07/08, branch `claude/clever-johnson-caz58a`, merged into develop; rounds 3-5 merged 2026-12-08)
 
 The game the user shaped in a play-test copy (lanes, the start in the sky, the landing by speed: the splash in the pool
 under 80, drops on the screen at 80-89, the free fall and the wave at 90+, the two pool friends thrown at 100+; no arm
@@ -106,6 +106,36 @@ clouds, paws up by the face, as in the browser. The realm's work per frame on a 
 (before 2.3 / 3.6), landing at 105 avg 8.3 / p95 8.8 ms (before 6.5 / 8.2; a longer, busier landing). The ride's
 layers hold about twice the markup (195K + 75K chars, before 89K + 37K: the sky, the clouds, the wider chute), with
 3 + 13 tags changing a frame (before 2 + 31).
+Since: the chute wider with taller walls; the camera no longer slides sideways with the lane you're in (the ride framed
+a little right and lower so the rider clears the left arrow and the title in the edge lanes); the speed meter back, bottom
+left (an SVG gauge in the HUD group, redrawn only when the rounded speed changes): `S_yg_slide_js.cs` again.
+Then (2026-12-08) round 4: the chute 15% wider again, the ride 3 km (the end tour's waits doubled), new art for what's on the
+slide (all in the chute's plane), ramps 1-3 lanes + a log after each, boosts that stay + a 1 s nitro (its streaks a path in the
+front layer's speed group, only during that second), the end arrows, and in the landing the water level drop (90+ / 100+)
+and the grass friends' panic run at 100+. Unity's own code unchanged: `S_yg_slide_js.cs` again.
+The realm's work per frame on a PC (yard-test `slideend 105`, warm, 3 runs alternating with the version before): ride avg
+2.1-2.5 ms (before 2.1-2.8), the 105 landing avg 5.7-6.0 ms, max 73-96 (before 10.4-11.6, max 435-524). The A15's drawing
+of the wider chute, the new art and the nitro streaks is not measured yet (same tours as above).
+Then (2026-12-08) round 5: the ramps 20% bigger and taller (the hop over the log higher); the speed no longer pulled
+back to the slide's pace after the first stretch (a hit leaves you as slow as it made you, never under 30); every puddle /
+strip picked up (the frame's whole sweep checked, the next row at least 1150 px after a log); the end's arrows run to the
+chute's edge (no striped lip) and the lip's front no longer covers the rider; at 90+ everyone looks up-left (head tilted)
+where the rider now falls from; at 100+ the grass friends run off before the landing and come back after the water, their
+rigs held still (`sqHold`) while they're off the screen. Unity's own code unchanged: `S_yg_slide_js.cs` again.
+The yard test now warms through a landing too (the landing's .NET compiling had been a 450-600 ms frame inside the
+numbers), pins the four pool friends (`YARD_FRIENDS`; they are drawn at random as you leave the slide, after a ride that
+uses a different count of random numbers in each build, and they are most of the landing's cost), and prints the
+slowest frame's GC / compile share and each phase's time and allocation a frame.
+The realm's work per frame on a PC (yard-test `slideend`, warm, the same 4 friends, 2 runs each alternating with round 4):
+ride avg 0.9-1.4 ms in both; the landing avg at 72: 5.83-5.89 ms (before 5.86-6.28), 85: 5.65-6.03 (5.93-6.05),
+95: 5.87-6.17 (5.82-5.98), 105: 5.64-7.19 (5.39-6.70), the slowest frames 76-105 ms in both (.NET GC pauses, which
+the phone's Unity GC doesn't share). With the rigs held off the screen the 105 pool phase allocates 1156 KB a frame
+(1469 before the hold).
+Merged with `develop` (2026-12-08: the V7 characters, Ping-Pong) and checked again on the merged tree: the web build and
+its smoke test pass; jsc.mjs and bundle.mjs give back exactly the committed files (the slide's code compiled the same with
+the V7 rig); the slide's landing in the built menu page (over http: the V7 creatures fetch their art) draws the four V7
+friends, no arm tubes, the look up-left and the run-off at 105; Unity's yard test plays 72 / 85 / 95 / 105 to their cards,
+the same allocation a frame as before the merge (72: 1684 / 1413 KB, before 1682 / 1411), the times within run-to-run noise.
 
 **Left: the A15 numbers (CLAUDE.md).** No phone was reachable from the session. Build the release APK, then:
 `bash tools/unity/perf/tour.sh tours/y-slide.txt slide-after` (the ride, against the last APK's `slide-before`) and
