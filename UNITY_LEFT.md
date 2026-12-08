@@ -744,10 +744,21 @@ head as it turns), the earwax on each ear's own shape, so they follow every wigg
 CPU, now about 17; sitting still 36 fps at full speed, now 60): those out of sight don't animate, those out of the tub
 animate every other frame, the face's things are drawn once in the face's units on two layers the GPU moves onto the
 face each frame, the paws are cut out of them only while raised over the face, and no blur. For the port: the same
-idea, the face's things as children of a transform that follows the face, not re-placed one by one. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
-moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
-cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
-arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The
+idea, the face's things as children of a transform that follows the face, not re-placed one by one. What to use is
+always on screen (2026-12-08, the user: "it needs to be more clear"): the next step under the tub ("Scrub the MUD off
+with the SPONGE"), beside each tool what it cleans and how much is left ("MUD ×2", a tick when it's gone), the tool to
+use pulsing, the ones with nothing to do dimmed; the tools are SPONGE, SHAMPOO, EAR PICK and WATER. The wrong tool only
+makes them grumpy for a moment (and pulses the right one). The shower comes off its hook as soon as WATER is picked and
+follows the mouse or finger on its hose, spraying while pressed. Up to three in the tub at once (the user: "put them in
+the bath (total of 3)"), all one size (the user: "they all need to be the same size in the bath"; 220 against the
+old 300 in the middle, the spots scaled with it), clear of the taps' spout: the one being washed in the middle, two
+soaking either side (tap one to wash it now; what's
+scrubbed stays scrubbed), the rest on the mat. Never nobody to bathe (the user: "i can't play coz everyone is done, make it so i
+always have players"): back home with fewer than three below 60 %, the ones bathed longest ago come back muddy (12-50 %)
+and the card says who; in the app the `c` need's own decay should do this, but a bath with nobody dirty must not happen. Duchess is ticklish (a marked pink spot: slowly); on a bath of three or
+more the water cools (the hot tap glows), and cold water stops all washing till it's warmed up (the user). No timer, no
+Blitz, nothing to fail (the user, 2026-12-08: "blitz mode is irrelevant and there shouldn't be anything related to
+fails"). The
 bathroom is the player's own at its renovation tier (the user: "the bathroom needs to match the room's texture level"):
 in the sketch, five pictures drawn by the house (`house-test kitchenbg src/rooms/tier<n>.json`, each tier's surfaces and
 pieces, every piece facing front, the ceiling light moved off the squishy's head with `lx`), the tub's colours by the
