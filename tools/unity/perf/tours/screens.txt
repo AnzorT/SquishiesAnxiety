@@ -5,9 +5,11 @@ step box open=0
 wait 8
 shot box
 step intro open=3
-tap 1170 878
+tap 1170 826
 wait 4
 shot intro
+# (2026-12-08: squishing opens once his Look around is over, ~8.4 s after the tap)
+wait 5
 taps 1.5 1170,700 1170,700 1170,700
 wait 4
 step menu open=3
