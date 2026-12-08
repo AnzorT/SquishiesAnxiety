@@ -75,6 +75,10 @@ namespace SquishSquad.App
             if (t != null) Pictures[path] = t;
             return t;
         }
+        /// <summary>(2026-12-08) Made into a texture now if it's ready (DecodeAhead's: one a frame) or loaded: true once it's here.
+        /// A screen made behind another waits for its big pictures with it, or warms the next page's.</summary>
+        public static bool Warm(string path) => path != null && PictureOf(path) != null;
+
         // the ones decoded here (not Resources' own: destroyed, not unloaded, when let go)
         static readonly HashSet<Texture2D> Made = new HashSet<Texture2D>();
 

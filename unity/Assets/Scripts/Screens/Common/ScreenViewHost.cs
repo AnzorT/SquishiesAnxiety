@@ -176,7 +176,7 @@ namespace SquishSquad.Screens
         void Show()
         {
             Frame();
-            if (_cover == null) { _host.Show(View.Pieces()); return; }
+            if (_cover == null) { _host.ShowSome(View.Pieces(), DrawBudgetMs); return; }
             double t = _now - _coverT0;
             if (_building)
             {
@@ -196,6 +196,11 @@ namespace SquishSquad.Screens
                 else { _coverHost.Dispose(); _coverHost = null; }
             }
         }
+
+        /// <summary>(2026-12-08) the ms a frame may spend drawing new or changed pictures (no cover up): the rest next frame, a
+        /// new one hidden till it's drawn, a changed one keeping its old picture (ScreenHost.ShowSome). Unlimited unless a
+        /// screen says so for a page that would otherwise come in one long frame (Feed's WHO'S HUNGRY? tiles).</summary>
+        protected virtual double DrawBudgetMs => double.MaxValue;
 
         /// <summary>Whether the way in's cover is kept for the way out (a screen that has an exit cover says so).</summary>
         protected virtual bool MakeExitCoverKept => false;

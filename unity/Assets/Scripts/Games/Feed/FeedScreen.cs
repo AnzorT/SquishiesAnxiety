@@ -54,6 +54,12 @@ namespace SquishSquad.Games.Feed
             var s = Make<FeedScreen>(holder.transform, "feed screen", w, h);
             s._holder = holder; s._cam = cam; s.Up = !staged; s._squad = squad; s._first = first; s._nameOf = nameOf;
             s._au = holder.AddComponent<AudioSource>(); s._au.playOnAwake = false;
+            // (2026-12-08) KITCHEN GAMES' wood and WHO'S HUNGRY?'s stills decoded off the main thread while it's made behind
+            // the kitchen (LoadImage: the wood ~60 ms, each still 8-45 ms of the A15's main thread: the pages' first frames
+            // were 150 and 133 ms); the poster loaded in the background
+            s._warm.Add(BgPath);
+            foreach (var k in squad ?? new List<string>()) if (!string.IsNullOrEmpty(k)) s._warm.Add("Characters/still/" + k + ".png");
+            if (Application.isPlaying) { ScreenHost.DecodeAhead(s._warm); ScreenHost.PreloadPictures(new[] { "Feed/poster" }); }
             return s;
         }
 
@@ -96,14 +102,20 @@ namespace SquishSquad.Games.Feed
         // ---- (2026-12-01) made behind the kitchen: its pictures (20 plates, 20 foods, the buttons) drawn a few a frame and its
         // creature mounted off the main thread, then up whole
         Camera _cam; PieceStage _stage; int _frames;
+        const string BgPath = "Yard/page/bg.jpg";
+        readonly List<string> _warm = new List<string>(); int _warmAt, _warmTries;
+        // (WHO'S HUNGRY?'s tiles: a few a frame, ~3 ms each, not 11 and the title in one)
+        protected override double DrawBudgetMs => _flow != null && _flow.Now == FeedFlowView.Page.Pick ? 6 : double.MaxValue;
         /// <summary>It's up, and the call when it is.</summary>
         public bool Up { get; private set; }
         public Action OnUp;
         protected override bool TakesTouches => Up;
         void LateUpdate()
         {
+            // the pictures decoded ahead made into textures, one a frame (the wood first: it's waited for)
+            if (_warmAt < _warm.Count && (ScreenHost.Warm(_warm[_warmAt]) || ++_warmTries > 30)) { _warmAt++; _warmTries = 0; }   // (not there: on after 0.5 s)
             if (Up || _stage == null) return;
-            bool drawn = _stage.Step();
+            bool drawn = _stage.Step() && _warmAt > 0;
             // (the creature only once the game is on: KITCHEN GAMES has none)
             if (++_frames < 3 || ((!drawn || (_flow?.Now == FeedFlowView.Page.Play && !Host.CreatureReady)) && _frames < 240)) return;
             _stage.Close(); _stage = null;
