@@ -778,7 +778,7 @@ rep("st.lc = fly ? st.lc : 0.6 * st.l;", "st.lc = 0;");
 //      a 844 x 390 phone, the rider in the near lane stood over the left arrow and in the far lane under the title; now 30+ px
 //      clear of the arrow, and right of the title. Mostly to the right because the chute runs out at the bottom-right corner:
 //      down costs 2.7 times as much of the view ahead. The flight off the lip keeps C0 / C1 (the landing is framed for them).
-rep("const C0 = [165, 135], C1 = [140, 132], Z0 = 0.9;", "const C0 = [165, 135], C1 = [140, 132], RIDE0 = [203, 150], RIDE1 = [188, 147], Z0 = 0.9;");
+rep("const C0 = [165, 135], C1 = [140, 132], Z0 = 0.9;", "const C0 = [165, 135], C1 = [140, 132], RIDE0 = [213, 155], RIDE1 = [198, 152], Z0 = 0.9;");
 rep("cx: C0[0], cy: C0[1],", "cx: RIDE0[0], cy: RIDE0[1],");
 rep("const ct = [lerp(C0[0], C1[0], fk), lerp(C0[1], C1[1], fk)];", "const A = fly ? C0 : RIDE0, B = fly ? C1 : RIDE1, ct = [lerp(A[0], B[0], fk), lerp(A[1], B[1], fk)];");
 // ---- the speed meter back, below (the user, Dec 8: "please add the speed meter below"; it went on Dec 6): the game's own
@@ -801,5 +801,139 @@ rep("const ct = [lerp(C0[0], C1[0], fk), lerp(C0[1], C1[1], fk)];", "const A = f
 ` + t.slice(a); }
 rep("function hud_(dt, t) { const v = st.v; hud.style.opacity", "function hud_(dt, t) { const v = st.v; meter(v); hud.style.opacity");
 rep("[slideBg, wL, skyR, wB, wF, speedL].forEach(e => e.style.display = 'none');", "[slideBg, wL, skyR, wB, wF, speedL, hud].forEach(e => e.style.display = 'none');");
+// ---- round 4 (the user, Dec 8) ----
+//  "make the sled wider by 15% and also the columns ... the obstacles on it wide spread (they also look like they don't fit
+//  the sled's texture, weird items put on it)"; "make the ramps higher and not on all the board, right after a ramp the huge
+//  log on all the sled, the ramp can take 1-3 columns"; "make the run much longer, like 3 km"; "when we get the speed boost
+//  ... for a second a fast speed as if we picked up nitro ... the 3 arrows boost doesn't fit the sled at all, looks dropped,
+//  too short"; "the end ramp: customise it, a huge arrow that spans the entire board"; "some puddles did not really boost my
+//  speed, and the arrow boost went up but then gradually down".
+// the chute 15% wider (124 -> 143 px half width), the lanes with it (86 px apart, was 74)
+rep(", HW = 124;", ", HW = 143;");
+// 3000 m (the metres shown are 14.4 px each): 43200 px, the sections stretched with it; nothing in the last 1150 px (the end)
+rep("LEN = 22800, RS = LEN - 370", "LEN = 43200, RS = LEN - 370");
+rep("const SECT = [[0, 'meadow'], [4560, 'garden'], [9690, 'farm'], [14820, 'sprinkle'], [19660, 'final']]", "const SECT = [[0, 'meadow'], [7400, 'garden'], [16500, 'farm'], [26000, 'sprinkle'], [35000, 'final']]");
+{ const n = t.split('RS - 600').length - 1; if (n !== 2) throw new Error('RS - 600 x' + n); t = t.split('RS - 600').join('RS - 1150'); }
+// speed: what a boost gives stays (no bleeding back down to the slide's own speed), from at least that speed (a puddle after a
+// bump still lifts you above it); only things you hit take speed away
+rep("VMAX = 135, DEC = 5,", "VMAX = 135, DEC = 0,");
+// (balanced with the game's bot over whole runs: with nothing bleeding off, the old boosts took even a bot that never steers to
+//  81-106 and any good one to 135; now a puddle is +6 (gold +12) at the start, less the faster you go (a third at 112+),
+//  a third fewer puddles, a bump costs a little more at speed: no steering 72-85 at the lip, a fair bot 99-128, the best
+//  102-120: the four landings still come apart)
+rep("const dv = (q.k === 'gold' ? 26 : 15) * L.boost * (1 - st.v / 240);", "const dv = (q.k === 'gold' ? 12 : 6) * L.boost * cl(1.2 - st.v / 125, 0.3, 1);");
+rep("dv = (hard ? 9 + 0.25 * (st.v - VB) : 5 + 0.12 * (st.v - VB)) * L.hit;", "dv = (hard ? 9 + 0.25 * (st.v - VB) : 5 + 0.16 * (st.v - VB)) * L.hit;");
+rep("return res.filter(q => q.s < RS - 1150);", "return res.filter(q => q.s < RS - 1150 && (q.t !== 'slick' || R() < 0.65));");
+rep("st.v += dv; st.boostT = 0.7; st.punch = 1;", "st.v = Math.max(st.v, VB) + dv; st.boostT = 1; st.punch = 1; st.nitro = 1; st.nk = q.k === 'gold' ? 1 : 0.65; st.shake = Math.max(st.shake, q.k === 'gold' ? 4 : 2.5);");
+rep("punch: 0, mud: 0, boosts: 0", "punch: 0, nitro: 0, mud: 0, boosts: 0");
+// the nitro second: you rush ahead faster than the meter (up to +26 km/h on gold, fading over 1 s), the view pulls back,
+// streaks race past on the chute, more spray; at any speed the spray comes faster the faster you go
+rep("st.s += st.v * KV * dt;", "st.s += (st.v + ((st.nitro || 0) > 0 ? 26 * (st.nk || 1) * Math.pow(st.nitro, 1.5) : 0)) * KV * dt;");
+rep("st.boostT = Math.max(0, st.boostT - dt);", "st.boostT = Math.max(0, st.boostT - dt); st.nitro = Math.max(0, (st.nitro || 0) - dt);");
+rep("(1 + 0.07 * st.punch)", "(1 - 0.09 * (st.nk || 0) * Math.pow(st.nitro || 0, 0.7))");
+rep("st.trail = 0.07; const q = scr(st.s - 14, st.l, st.h); ctx.burst(q[0], q[1] - 4, 'drop', 2 + (st.v > 80 ? 1 : 0),", "st.trail = st.v > 85 ? 0.045 : st.v > 65 ? 0.056 : 0.07; const q = scr(st.s - 14, st.l, st.h); ctx.burst(q[0], q[1] - 4, 'drop', 2 + (st.v > 80 ? 1 : 0) + ((st.nitro || 0) > 0.3 ? 2 : 0),");
+rep("      // speed: lines streaming past", "      const nStreak = S('path', { d: 'M0 0', stroke: '#ffffff', 'stroke-width': 3.2, 'stroke-linecap': 'round', fill: 'none', opacity: 0 }, speedL);\n      // speed: lines streaming past");
+rep("        if (ride && st.boostT > 0) { st.sparkT -= dt;", String.raw`        const nI = ride ? (st.nitro || 0) * (st.nk || 0) : 0;
+        if (nI > 0.02) { if (!st.nS) st.nS = []; while (st.nS.length < 9) st.nS.push({ s: st.s + 150 + Math.random() * 650, l: (Math.random() * 2 - 1) * 0.92, n: 60 + Math.random() * 90 });
+          let d = ''; for (const q of st.nS) { q.s -= st.v * KV * 0.9 * dt; if (q.s < st.s - 260 || (Math.abs(q.l - st.l) < 0.2 && Math.abs(q.s - st.s) < 60)) { q.s = st.s + 450 + Math.random() * 450; q.l = (Math.random() * 2 - 1) * 0.92; }
+            const a = scr(q.s, q.l, HS(q.s) + 1), b = scr(q.s + q.n * (0.6 + nI), q.l, HS(q.s + q.n) + 1); d += 'M' + r2(a[0]) + ' ' + r2(a[1]) + 'L' + r2(b[0]) + ' ' + r2(b[1]); }
+          nStreak.setAttribute('d', d); nStreak.setAttribute('opacity', r2(0.85 * Math.min(1, nI * 1.6))); st.nOn = 1; }
+        else if (st.nOn) { st.nOn = 0; nStreak.setAttribute('d', 'M0 0'); nStreak.setAttribute('opacity', 0); }
+        if (ride && st.boostT > 0) { st.sparkT -= dt;`);
+// sizes: the things you hit drawn in the chute's plane, as big as they're drawn; the boosts as wide as a lane, the gold strip long
+rep("ramp: { hs: 26, hw: 0.95, hh: 18, k: 'ramp', flat: 1 } }; for (const k in DEF) if (DEF[k].hw < 0.9) DEF[k].hw *= 80 / HW;",
+  "ramp: { hs: 40, hw: 0.87, hh: 30, k: 'ramp', flat: 1 } }; for (const k in DEF) if (DEF[k].hw < 0.9) DEF[k].hw *= 80 / HW;\n"
+  + "  Object.assign(DEF.sand, { hs: 26, hw: 30 / HW, hh: 11 }); Object.assign(DEF.leaves, { hs: 26, hw: 30 / HW, hh: 8 }); Object.assign(DEF.bucket, { hs: 25, hw: 28 / HW, hh: 9 });\n"
+  + "  Object.assign(DEF.slick, { hw: 0.24 }); Object.assign(DEF.mud, { hw: 0.22 }); Object.assign(DEF.gold, { hs: 80, hw: 0.27 });");
+rep("log: { hs: 12, hw: 0.95, hh: 18, k: 'hard' }", "log: { hs: 16, hw: 0.95, hh: 28, k: 'hard' }");
+// ramps: 1, 2 or 3 lanes wide (40% / 40% / 20%), 30 px high (was 18, all the width), always a big log across the whole chute
+// 160 px after; the hop off them higher (440, was 370: up to 107 px, 1 s)
+rep("let sw = 0; const add = (t, s, l) => { if (OUT[t]) t = SW[sw++ % 3]; out.push(Object.assign({ t, s, l, hit: 0 }, DEF[t])); }, LN = LANES;",
+  "let sw = 0; const add = (t, s, l, x) => { if (OUT[t]) t = SW[sw++ % 3]; out.push(Object.assign({ t, s, l, hit: 0 }, DEF[t], x)); }, LN = LANES,\n"
+  + "          rampRow = s => { const r = R(), n = r < 0.4 ? 1 : r < 0.8 ? 2 : 3, a = Math.floor(R() * (4 - n)); add('ramp', s, (LN[a] + LN[a + n - 1]) / 2, { hw: 0.3 * n - 0.03, n }); add('log', s + 160, 0); };");
+rep("else add('ramp', s, 0); }", "else if (s > 3000) rampRow(s); else add(soft(), s, A); }");
+{ const a = "add('ramp', s, 0); add('log', s + 100, 0);", n = t.split(a).length - 1; if (n !== 2) throw new Error('ramp+log x' + n); t = t.split(a).join('rampRow(s);'); }
+rep("else if (r < 0.82) { add('slick', s, A); add('gnome', s + 190, A); } else add('gold', s, A); }", "else if (r < 0.8) { add('slick', s, A); add('gnome', s + 190, A); } else if (r < 0.9) add('gold', s, A); else rampRow(s); }");
+rep("else if (r < 0.88) add('mud', s, A); else { add('rock', s, A); add('gold', s + 170, B); } }", "else if (r < 0.82) add('mud', s, A); else if (r < 0.92) rampRow(s); else { add('rock', s, A); add('gold', s + 170, B); } }");
+rep("st.vh = 370;", "st.vh = 440;");
+rep("q.k === 'boost' ? 7 : 0) * w;", "q.k === 'boost' ? 7 : q.k === 'ramp' ? 8 : 0) * w;");
+// the art: in the chute's plane (G3: along, across, up), sized to the lane; a sand drift, a leaf pile lying flat, a striped
+// swim ring (the bucket's place), a lane-wide gold boost strip set into the chute, a tall kicker ramp, a big log
+{ const a = t.indexOf('    log: () => {'), b = t.indexOf('    mud: (it) =>'), c = t.indexOf('    gold: () =>'), e = t.indexOf('  // ---------- art: the backyard round the slide ----------');
+  if (a < 0 || b < a || c < b || e < c) throw new Error('art');
+  const L1 = String.raw`    log: () => { const x = HW * 0.86, a = G3(0, -x, 15), b = G3(0, x, 15), Ln = (p, q, c, w, o) => '<path d="M' + P2(p) + 'L' + P2(q) + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"' + (o || '') + '/>';
+      return pth([G3(-14, -x, 0), G3(18, -x, 0), G3(18, x, 0), G3(-14, x, 0)], 'fill="#2d4a22" opacity="0.18"') + Ln(a, b, '#6b3f1e', 32) + Ln(a, b, '#a46c3a', 25)
+        + Ln([a[0] + 3, a[1] - 9], [b[0] - 3, b[1] - 9], '#c48a52', 5) + Ln([a[0] + 6, a[1] + 5], [b[0] - 6, b[1] + 5], '#7a4a26', 2.2, ' opacity="0.7"')
+        + '<ellipse cx="' + r2(a[0]) + '" cy="' + r2(a[1]) + '" rx="11" ry="15.5" transform="rotate(-24 ' + P2(a) + ')" fill="#f0c98e" stroke="#6b3f1e" stroke-width="2.4"/><ellipse cx="' + r2(a[0]) + '" cy="' + r2(a[1]) + '" rx="6" ry="9" transform="rotate(-24 ' + P2(a) + ')" fill="none" stroke="#c49058" stroke-width="1.6"/>'
+        + '<path d="M' + P2([b[0] - 22, b[1] - 13]) + 'q4 -12 12 -10" stroke="#6fbf55" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="' + r2(b[0] - 9) + '" cy="' + r2(b[1] - 26) + '" rx="5" ry="3" fill="#7fd06a"/>'; },
+    bucket: () => { const R0 = 27, R1 = 11, H = 9, n = 10, A = (r, q, h) => G3(Math.cos(q) * r, Math.sin(q) * r, h);
+      let s = '<path d="' + pOv(R0 + 3, R0 + 3, 0, 4, 0) + '" fill="#2d4a22" opacity="0.15"/><path d="' + pOv(R0, R0, 0) + '" fill="#b8324a"/><path d="' + pOv(R0, R0, H * 0.55) + '" fill="#d94a5e"/>';
+      for (let i = 0; i < n; i++) { const q0 = i / n * TAU, q1 = (i + 1) / n * TAU, p = []; for (let k = 0; k <= 3; k++) p.push(A(R0 - 1, q0 + (q1 - q0) * k / 3, H)); for (let k = 3; k >= 0; k--) p.push(A(R1, q0 + (q1 - q0) * k / 3, H)); s += pth(p, 'fill="' + (i & 1 ? '#ffffff' : '#ff5a6e') + '"'); }
+      const hl = []; for (let k = 0; k <= 6; k++) hl.push(A(R0 * 0.7, 2.3 + k * 0.22, H + 0.6));
+      return s + '<path d="' + pOv(R1, R1, H) + '" fill="#000000" opacity="0.12"/><path d="M' + hl.map(P2).join('L') + '" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.75"/>'; },
+    sand: (it) => { const sd = it.s % 7; return '<path d="' + pOv(31, 32, 0, 0, 0, 0.1, sd) + '" fill="#d6ad60"/><path d="' + pOv(25, 26, 5, -1, 0, 0.12, sd + 1) + '" fill="#ecca80"/><path d="' + pOv(16, 17, 9, -3, -2, 0.15, sd + 2) + '" fill="#f6dea0"/><path d="' + pOv(7, 7, 11, -5, -4) + '" fill="#fff0c8" opacity="0.9"/>'
+      + [[12, -14, 3], [-14, 10, 2], [6, 18, 4], [-6, -20, 1], [20, 6, 1]].map(([x, y, h]) => '<path d="' + pOv(2.2, 2.2, h, x, y) + '" fill="#b98a46"/>').join(''); },
+    leaves: () => { let s = '<path d="' + pOv(31, 32, 0, 0, 0, 0.12, 2) + '" fill="#a9502a" opacity="0.9"/><path d="' + pOv(23, 24, 4, -2, 0, 0.15, 4) + '" fill="#c95f2c"/>';
+      [[-14, -12, 0.4, '#ff9a3a', 5], [8, -16, 1.9, '#ffcf3a', 6], [16, 4, 2.6, '#e8623a', 5], [-4, 14, 0.9, '#ffb84a', 6], [2, -2, 2.2, '#d9482a', 8], [-18, 6, 1.4, '#ffd84a', 4], [12, 18, 0.2, '#ff8a3a', 4], [-8, -24, 2.9, '#e8623a', 3], [20, -10, 1.1, '#ffb84a', 5]].forEach(([x, y, a, c, h]) => {
+        const u = [Math.cos(a), Math.sin(a)], P = (p, q) => P2(G3(x + u[0] * p - u[1] * q, y + u[1] * p + u[0] * q, h));
+        s += '<path d="M' + P(-10, 0) + 'Q' + P(-2, 6) + ' ' + P(10, 0) + 'Q' + P(-2, -6) + ' ' + P(-10, 0) + 'Z" fill="' + c + '" stroke="#8a3416" stroke-width="0.9"/><path d="M' + P(-9, 0) + 'L' + P(9, 0) + '" stroke="#8a3416" stroke-width="0.8" opacity="0.6"/>'; }); return s; },
+`;
+  const L2 = String.raw`    gold: () => { const w = 0.27 * HW, a = 80, bw = w - 11; let s = '<path d="' + pRr(a, w, 0, 12) + '" fill="#b8641c"/><path d="' + pRr(a - 3, w - 3, 0.6, 10) + '" fill="#ffc531"/><path class="ygs-glow" d="' + pRr(a - 9, w - 8, 1, 7) + '" fill="#ffe27a"/>';
+      [-44, -4, 36].forEach(d => { s += pth([G3(d - 8, -bw, 1.4), G3(d + 16, 0, 1.4), G3(d - 8, bw, 1.4), G3(d - 22, bw, 1.4), G3(d + 2, 0, 1.4), G3(d - 22, -bw, 1.4)], 'fill="#ff6a1a" stroke="#fff4c2" stroke-width="1.6" stroke-linejoin="round"'); }); return s; },
+    ramp: (it) => { const w = (it.hw || 0.87) * HW, a = 40, H = 30, h = ds => (ds + a) / (2 * a) * H, ln = 'stroke="#5c3a1c" stroke-width="1.6" stroke-linejoin="round"';
+      let s = pth([G3(-a, -w, 0), G3(a, -w, 0), G3(a, -w, H)], 'fill="#8a5428" ' + ln) + pth([G3(a, -w, 0), G3(a, w, 0), G3(a, w, H), G3(a, -w, H)], 'fill="#a86c38" ' + ln) + pth([G3(-a, -w, 0), G3(a, -w, H), G3(a, w, H), G3(-a, w, 0)], 'fill="#e2ad74" ' + ln);
+      for (let ds = -a + 16; ds < a - 6; ds += 16) s += '<path d="M' + P2(G3(ds, -w + 1, h(ds))) + 'L' + P2(G3(ds, w - 1, h(ds))) + '" stroke="#b47740" stroke-width="1.4"/>';
+      const bw = Math.min(w - 8, 30); s += pth([G3(a - 9, -w, h(a - 9)), G3(a, -w, H), G3(a, w, H), G3(a - 9, w, h(a - 9))], 'fill="#ffd84a"')
+        + pth([G3(-14, -bw, h(-14) + 0.5), G3(14, 0, h(14) + 0.5), G3(-14, bw, h(-14) + 0.5), G3(-26, bw, h(-26) + 0.5), G3(2, 0, h(2) + 0.5), G3(-26, -bw, h(-26) + 0.5)], 'fill="#ffffff" opacity="0.9"');
+      return s; } };
+`;
+  t = t.slice(0, a) + L1 + t.slice(b, c) + L2 + t.slice(e); }
+rep("  const ART = {", String.raw`  // the slide's own plane: a smooth oval (half lengths a along, b across, at height h, centred ds / dl, wobbly), a rounded rectangle, a path
+  const pOv = (a, b, h, ds, dl, wob, sd) => { const p = []; for (let i = 0; i < 16; i++) { const q = i / 16 * TAU, k = 1 + (wob || 0) * Math.sin(q * 3 + (sd || 0)); p.push(G3((ds || 0) + Math.cos(q) * a * k, (dl || 0) + Math.sin(q) * b * k, h)); }
+      let d = 'M' + P2([(p[15][0] + p[0][0]) / 2, (p[15][1] + p[0][1]) / 2]); for (let i = 0; i < 16; i++) { const q = p[i], n = p[(i + 1) % 16]; d += 'Q' + P2(q) + ' ' + P2([(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]); } return d + 'Z'; },
+    pRr = (a, b, h, r) => { const P = (x, y) => P2(G3(x, y, h)); return 'M' + P(-a + r, -b) + 'L' + P(a - r, -b) + 'Q' + P(a, -b) + ' ' + P(a, -b + r) + 'L' + P(a, b - r) + 'Q' + P(a, b) + ' ' + P(a - r, b) + 'L' + P(-a + r, b) + 'Q' + P(-a, b) + ' ' + P(-a, b - r) + 'L' + P(-a, -b + r) + 'Q' + P(-a, -b) + ' ' + P(-a + r, -b) + 'Z'; },
+    pth = (pts, a) => '<path d="' + poly(pts) + '" ' + a + '/>';
+  const ART = {`);
+// the end: a checkered band where the end starts, four huge yellow arrows across the whole chute up to the lip, the lip striped
+rep("if (L.bands) L.bands.forEach((c, i) => { const n = L.bands.length; lip += '<path d=\"' + quad(s0, s1, -1 + 2 * i / n, -1 + 2 * (i + 1) / n, h0, h1) + '\" fill=\"' + c + '\" stroke=\"' + c + '\" stroke-width=\"0.8\"/>'; });\n          else lip += '<path d=\"' + quad(s0, s1, -1, 1, h0, h1) + '\" fill=\"' + L.planks[j & 1] + '\" stroke=\"' + L.seam + '\" stroke-width=\"1\"/>';",
+  "{ const c = j & 1 ? '#ffd23f' : '#ff8f3a'; lip += '<path d=\"' + quad(s0, s1, -1, 1, h0, h1) + '\" fill=\"' + c + '\" stroke=\"' + c + '\" stroke-width=\"0.8\"/>'; }");
+rep("        let lipB = shadow(RS, LEN + 10);", String.raw`        const endArt = () => { const P = (s, l) => Wp(s, l, HS(s) + 0.6), FZ = RS - 1080; let e = '';
+          for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) e += '<path d="' + poly([P(FZ + r * 26, -1 + k / 5), P(FZ + (r + 1) * 26, -1 + k / 5), P(FZ + (r + 1) * 26, -1 + (k + 1) / 5), P(FZ + r * 26, -1 + (k + 1) / 5)]) + '" fill="' + ((r + k) & 1 ? '#4a1a73' : '#ffffff') + '"/>';
+          for (const s0 of [RS - 860, RS - 600, RS - 340, RS - 80]) e += '<path d="' + poly([P(s0, -0.92), P(s0 + 170, 0), P(s0, 0.92), P(s0 + 64, 0.92), P(s0 + 234, 0), P(s0 + 64, -0.92)]) + '" fill="#ffe14a" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>';
+          return e; };
+        let lipB = shadow(RS, LEN + 10);`);
+rep("lipB += lip + '<path d=\"' + poly(edge(1, 0)", "lipB += lip + endArt() + '<path d=\"' + poly(edge(1, 0)");
+// ---- the landing (the user, Dec 8): "in the 100+ pool animation the characters outside: a panic running-away animation, then
+//      they come back once the screen clears of water and continue their yay"; "in the 90+ animation decrease the water inside the
+//      pool by 30% and in 100+ by 70%". The water left in the pool drops as the splash throws it out (from just after you hit,
+//      over half a second, a little slosh after): its surface, the copy in front of whoever sits in it (so more of them shows
+//      above it), their rings, the duck and the ball go down by that share of the pool's ~41 px of water; the back water is cut to
+//      the pool's opening, so the dark inner wall shows above it.
+rep("scB.innerHTML = b; scB.appendChild(water);", "scB.innerHTML = b; const waterW = S('g', { 'clip-path': 'url(#ygpOp)' }); { const oc = S('clipPath', { id: 'ygpOp' }, scB); S('ellipse', { cx: PX, cy: PY + 2, rx: RX - IR, ry: RY - 7 }, oc); scB.appendChild(waterW); waterW.appendChild(water); }");
+rep("if (bow) scB.insertBefore(bow, water);", "if (bow) scB.insertBefore(bow, waterW);");
+rep("scB.insertBefore(fr.pud, water);", "scB.insertBefore(fr.pud, waterW);");
+rep("        return { update(dt, t) {\n", String.raw`        const DROP = 41 * (Math.round(v) >= 100 ? 0.7 : Math.round(v) >= 90 ? 0.3 : 0); let lvlY = 0;
+        return { update(dt, t) {
+          if (DROP > 0 && hit) { const w = (t - hitAt) / 1000 - HSTOP, a = cl((w - 0.08) / 0.5, 0, 1), y = r2(DROP * (1 - Math.pow(1 - a, 3)) + (a >= 1 ? 2.5 * Math.exp(-(w - 0.58) * 3) * Math.sin((w - 0.58) * 9) : 0));
+            if (y !== lvlY) { lvlY = y; const tr = 'translate(0 ' + y + ')'; water.setAttribute('transform', tr); waterF.setAttribute('transform', tr); ringG.setAttribute('transform', tr);
+              duckG.setAttribute('transform', 'translate(' + (PX - 112) + ' ' + r2(WY + 2 + y) + ')'); ballG.setAttribute('transform', 'translate(' + (PX + 122) + ' ' + r2(WY + 2 + y) + ')'); } }
+`);
+// the two on the grass at 100+: startled by the column going up (a jump, eyes wide), they turn and run off the screen looking back,
+// stay away while the water is on the screen, run back in once it has cleared (CD), turn to the pool and laugh, one says Yay!
+rep("          return {\n            own: (fr, t) =>", String.raw`          function run(fr, t) { const w = (t - hitAt) / 1000 - HSTOP, c = fr.c, sd = fr.side, i = friends.indexOf(fr); if (w < 0.06) return false;
+            fr.wetOn = 0; if (!fr.yelp) { fr.yelp = 1; beep(880 + 140 * i, 1320, 0.16, 0.04, 'triangle', 0.05 * i, 'pop'); }
+            const OUT = sd < 0 ? -90 : W + 90, R1 = 0.36, R2 = 1.0, B0 = CD + 0.15, B1 = B0 + 0.9, Y0 = sd < 0 ? 22 : -22, legs = (q, f) => ({ footL: 7 * Math.sin(q * f), footR: -7 * Math.sin(q * f) }); let x = fr.x, y = fr.y, E, yaw;
+            if (w < R1) { const a = (w - 0.06) / (R1 - 0.06); y = fr.y - 30 * Math.sin(a * Math.PI); yaw = lerp(Y0, sd * 70, cl(a * 2 - 0.6, 0, 1));
+              E = { open: 1, wide: 1, close: 0, armL: 175, armR: 175, sq: a < 0.2 ? 0.2 : -0.15, ly: -0.6, lx: cl((PX - fr.x) / 260, -1, 1) }; }
+            else if (w < R2) { const a = (w - R1) / (R2 - R1), q = w - R1; x = lerp(fr.x, OUT, a * a * (1.4 - 0.4 * a)); y = fr.y - 9 * Math.abs(Math.sin(q * 16)); yaw = sd * 70;
+              E = Object.assign({ open: 1, wide: 1, close: 0, armL: 165 + 25 * Math.sin(q * 32), armR: 165 - 25 * Math.sin(q * 32), lean: sd * 12, lx: -sd * 0.8, ly: -0.2, sq: -0.06 }, legs(q, 32)); }
+            else if (w < B0) { c.hide(true); return true; }
+            else if (w < B1) { c.hide(false); const a = (w - B0) / (B1 - B0), q = w - B0; x = lerp(OUT, fr.x, 1 - Math.pow(1 - a, 2)); y = fr.y - 8 * Math.abs(Math.sin(q * 14)); yaw = -sd * 60;
+              E = Object.assign({ hap: 1, smile: 1, open: 0.7, armL: 150, armR: 150, lean: -sd * 8 }, legs(q, 28)); }
+            else { const q = w - B1; yaw = lerp(-sd * 60, Y0, cl(q / 0.25, 0, 1)); E = {}; laugh(fr, q, E, i); if (!fr.said) { fr.said = 1; bubble(fr.x, fr.y - 150, i ? 'Yay!' : 'Again!'); } }
+            c.yaw(yaw); c.pose(E); c.rot(0, 50, 92); c.set(x, y, fr.size); fr.dx = x - fr.x; return true; }
+          return {
+            own: (fr, t) =>`);
+rep("own: (fr, t) => LAUNCH && (fr === pinL ? fly(A[0], t) : fr === pinR ? fly(A[1], t) : false),", "own: (fr, t) => LAUNCH && (fr === pinL ? fly(A[0], t) : fr === pinR ? fly(A[1], t) : !fr.in ? run(fr, t) : false),");
 fs.writeFileSync(to, t);
 console.log('the start in the sky, supports only at the tower, the chute in the air');

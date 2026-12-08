@@ -31,6 +31,10 @@ layers hold about twice the markup (195K + 75K chars, before 89K + 37K: the sky,
 Since: the chute wider with taller walls; the camera no longer slides sideways with the lane you're in (the ride framed
 a little right and lower so the rider clears the left arrow and the title in the edge lanes); the speed meter back, bottom
 left (an SVG gauge in the HUD group, redrawn only when the rounded speed changes): `S_yg_slide_js.cs` again.
+Then (2026-12-08) round 4: the chute 15% wider again, the ride 3 km (the end tour's waits doubled), new art for what's on the
+slide (all in the chute's plane), ramps 1-3 lanes + a log after each, boosts that stay + a 1 s nitro (its streaks a path in the
+front layer's speed group, only during that second), the end arrows, and in the landing the water level drop (90+ / 100+)
+and the grass friends' panic run at 100+. Unity's own code unchanged: `S_yg_slide_js.cs` again.
 
 **Left: the A15 numbers (CLAUDE.md).** No phone was reachable from the session. Build the release APK, then:
 `bash tools/unity/perf/tour.sh tours/y-slide.txt slide-after` (the ride, against the last APK's `slide-before`) and

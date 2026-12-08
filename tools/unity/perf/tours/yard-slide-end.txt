@@ -2,7 +2,8 @@
 #   bash tools/unity/perf/tour.sh tours/yard-slide-end.txt s105 slidekmh=105    (the free fall, the wave, the pool friends thrown)
 #   bash tools/unity/perf/tour.sh tours/yard-slide-end.txt s85 slidekmh=85      (big drops on the screen, no wave)
 #   bash tools/unity/perf/tour.sh tours/yard-slide-end.txt s72 slidekmh=72      (the splash stays in the pool)
-# Held, the ride reaches the lip in ~22 s at 105, ~27 s at 85, ~32 s at 72; the landing then takes ~11 s to the results card.
+# Held, the ride (3 km since 2026-12-08) reaches the lip in ~41 s at 105, ~51 s at 85, ~60 s at 72; the landing then takes
+# ~11 s to the results card.
 # Without slidekmh (an APK from before the switch) it lands at whatever speed the swipes left it.
 # The way in is tours/y-slide.txt's (the A15's taps; the carousel dragged to its end, Slide the card cut off on the left,
 # its PLAY at x 110): check it still lands there now that the page has nine cards.
@@ -37,9 +38,9 @@ wait 2
 swipe 1170 450 1170 750 250
 wait 4
 shot slide-ride
-# (the rest of the ride, then the landing: its 2 s windows from ~24 s after PLAY at 105, ~36 s at 72)
+# (the rest of the ride, then the landing: its 2 s windows from ~43 s after PLAY at 105, ~62 s at 72)
 step slide-end open=2
-wait 10
+wait 28
 shot slide-landing-a
 wait 5
 shot slide-landing-b

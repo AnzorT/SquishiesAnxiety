@@ -111,19 +111,25 @@ doesn't is only shipped if a page loads it (add its `<script>` with a patch, lik
 there carries the user's words. Too large for `patches.mjs` (84 KB → 141 KB), so a new designer drop is redone with:
 `node webgame/tools/slide/patch.mjs webgame/.cache/yard-mini-games-*/yard-mini-games/app/yg-slide.js webgame/app/yg-slide.js`
 (it stops at the first edit that no longer matches). Then `node tools/unity/rig/jsc.mjs` for Unity. What it changes:
-- **The ride:** 3 lanes on a wider chute (one swipe, arrow key or round arrow button at the screen's middle edges moves
-  you one lane, in one smooth glide, the camera holding still: only the rider moves across); faster, with big boosts that wear off; the start high in the sky (only the tower
-  and its stairs, the ground coming into view as you come down); the Squish Squad look (orange slide, yellow deck,
-  backyard lawn, taller side walls). No rocks, gnomes or hay bales on the slide, no wind lines, at least a set gap
-  between rows of things; the speed meter bottom left under the left arrow (the speed rounded, as the landing counts it,
-  and the splash it makes now), no progress map.
+- **The ride:** 3 km (43200 px; ~40-75 s) down 3 lanes on a wide chute (one swipe, arrow key or round arrow button at the
+  screen's middle edges moves you one lane, in one smooth glide, the camera holding still: only the rider moves across); the
+  start high in the sky (only the tower and its stairs, the ground coming into view as you come down); the Squish Squad look
+  (orange slide, yellow deck, backyard lawn, tall side walls). What's on it lies in the chute's own plane, sized to a lane: sand
+  drifts, leaf piles, striped swim rings, mud (slow you), blue splash puddles and long lane-wide gold arrow strips (speed you
+  up), and wooden kicker ramps 1-3 lanes wide, each with a big log across the whole chute right after it (take the ramp and
+  you hop it, miss it and you bonk). A boost's speed stays (nothing bleeds it off; only what you hit takes speed away) and
+  comes with a one-second nitro rush (you surge ahead, the view pulls back, streaks race past). The end: a checkered band,
+  four huge yellow arrows across the chute, a striped launch lip. The speed meter bottom left under the left arrow (the
+  speed rounded, as the landing counts it, and the splash it makes now), no progress map, no wind lines.
 - **The landing, by the speed shown** (rounded: 99.6 shows 100 and counts as 100):
   - under 80: the splash stays in the pool (its column and crown grow with speed, biggest at 70-79), friends calm;
   - 80-89: that splash plus big drops landing on the screen (no wave), friends stressed;
   - 90+: a free fall from the sky (hands up, legs kicking, no spin), the whole wave at the screen, the two friends on
-    the grass knocked flat ("Again!" / "Yay!");
+    the grass knocked flat ("Again!" / "Yay!"); the water left in the pool drops by 30% (its dark inner wall shows);
   - 100+: the friends freak out, and the two friends in the pool (a 4th friend sits there now) fly out at the screen,
-    splat and climb back ("YAY!" / "Woohoo!"). You stay in the pool.
+    splat and climb back ("YAY!" / "Woohoo!"); the two on the grass jump, run off the screen in a panic looking back,
+    and run back in once the screen has cleared, then laugh ("Again!" / "Yay!"); the pool's water drops by 70%. You
+    stay in the pool.
 - **No arm tubes on any creature in this game**: each paw is kept within reach of its shoulder (`notube-fn.js`), the
   upper-arm tube hidden. Birds flap their wings out instead of raising them over their face.
 - **In Unity:** the game's falling layer is a `.yg-crl` layer (Unity draws only `<svg>` and `.yg-crl` stage children),
