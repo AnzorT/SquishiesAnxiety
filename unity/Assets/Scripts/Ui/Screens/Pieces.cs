@@ -67,6 +67,12 @@ namespace SquishSquad.Ui.Screens
         public string Hug;
         public int HugSeq;
         public void SetHug(string body) { if (body == Hug) return; Hug = body; HugSeq++; }
+        /// <summary>Mounted on the rig's thread while the frames go on (NativeRig.CreateLater), not in the frame it's first
+        /// shown, and drawn once it's there (2026-12-08, Bubble Scrub: a squad mounted in one frame froze the screen).</summary>
+        public bool Later;
+        /// <summary>Its rig's id once mounted (the host sets it; -1 till then): for a screen that reads the rig's own points
+        /// (Bubble Scrub's faces: Games/Bath/BathRigPoints).</summary>
+        public int Mounted = -1;
     }
 
     public static class Pieces

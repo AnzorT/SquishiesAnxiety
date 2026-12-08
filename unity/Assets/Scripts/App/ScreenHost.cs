@@ -195,7 +195,7 @@ namespace SquishSquad.App
         void PlaceRig(ScreenPiece p, int order)
         {
             if (_rigs.TryGetValue(p.Id, out var c) && c.Key != p.Rig.Key) { c.Destroy(); _rigs.Remove(p.Id); c = null; }
-            if (c == null) _rigs[p.Id] = c = new SlotCreature(_root, p.Rig.Key, p.W);
+            if (c == null) _rigs[p.Id] = c = new SlotCreature(_root, p.Rig.Key, p.W, p.Rig.Later && Application.isPlaying);
             c.Sync(p.Rig, p.Transform, p.Opacity, order, Hold);
         }
 
