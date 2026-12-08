@@ -308,6 +308,7 @@ namespace SquishSquad.Games.Yard.View
                 var phase = u.Phase; var sheet = u.IntroSheet;
                 u.Phase = "play"; u.IntroSheet = null;
                 int n = 0;
+                _gm.Behind = true;   // (the sheet's pop and the score's bump keep their clocks)
                 foreach (var d in _gm.Draw(u, now))
                 {
                     // (not the pieces the sheet shows itself: theirs are as they are)
@@ -315,11 +316,12 @@ namespace SquishSquad.Games.Yard.View
                     if (_used.Contains(id)) continue;
                     Show(id, d, O + 1000 + n++);
                 }
+                _gm.Behind = false;
                 u.Phase = phase; u.IntroSheet = sheet;
                 if (!_pending && !YardWorldPic.Missing && !YardSprites.Pending && ++_prepared > 3) _preparing = false;   // (all of it there)
             }
             catch (Exception e) { Debug.LogWarning("[YardScreen] prepare: " + e); _preparing = false; }
-            finally { _hold = false; YardSprites.Held = false; }
+            finally { _hold = false; YardSprites.Held = false; _gm.Behind = false; }
             _pstage?.Step();
             SquishSquad.App.PerfLog.Add("yard: prepared behind the sheet", p0);
         }

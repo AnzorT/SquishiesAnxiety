@@ -58,6 +58,11 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>The tap regions drawn this frame, in page pu: (id, x, y, w, h).</summary>
         public readonly List<(string id, double x, double y, double w, double h)> Hits = new List<(string, double, double, double, double)>();
 
+        /// <summary>(YardScreen.Prepare) drawing the game behind the intro's sheet, as if it were playing: not a phase or a
+        /// score of its own, so the clocks below stay the sheet's. (2026-12-08: that draw, each frame while the game behind
+        /// was prepared, set the phase to play and back, so the sheet's pop started over every frame: it stayed see-through
+        /// and small, PLAY drawn above where its tap is, and Bounce Dunk's PLAY didn't answer a tap on it.)</summary>
+        public bool Behind;
         // the animations' clocks (ms): the score's bump, each toast, the cards' pops
         string _score, _phase;
         double _bumpAt = -1e9, _cardAt = -1e9;
@@ -121,8 +126,8 @@ namespace SquishSquad.Games.Yard.View
         {
             var o = new List<YardDraw>();
             Hits.Clear();
-            if (u.Phase != _phase) { _phase = u.Phase; _cardAt = now; }
-            if (u.Score != _score) { if (_score != null && u.Phase == "play") _bumpAt = now; _score = u.Score; }
+            if (!Behind && u.Phase != _phase) { _phase = u.Phase; _cardAt = now; }
+            if (!Behind && u.Score != _score) { if (_score != null && u.Phase == "play") _bumpAt = now; _score = u.Score; }
             // (the intro's poster covers the HUD and the toasts: .yg-ov sits over both)
             bool intro = u.Phase == "intro";
             if (!intro) { TopBar(o, u, now); Hint(o, u); Extras(o, u); Pad(o, u); Toasts(o, u, now); }
