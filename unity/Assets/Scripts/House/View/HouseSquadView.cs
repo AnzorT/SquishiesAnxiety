@@ -19,6 +19,10 @@ namespace SquishSquad.House.View
         {
             public HouseCreature C;
             public GameObject Root;
+            /// <summary>The flat pieces' parent (his cut-out, shadows and ring, name tag, speech bubble, beach gear): under Root,
+            /// holding still where Root's parent is. Their transforms are already the screen's; as Root's own children they
+            /// were moved by Root's place and size a second time, off the screen, with a live rig (2026-11-23..12-08).</summary>
+            public Transform Flat;
             public CreatureView Rig;
             public IHouseRig Live;
             public UiPiece Still, Floor, Tag, Say, Board, Rod, Ring;
@@ -29,6 +33,7 @@ namespace SquishSquad.House.View
             public MeshRenderer RigMr;
             public string TagText, SayText; public float TagW, SayW;
             public int FloorSel = -1;
+            public double SelAt = -1e9;   // (when he was picked: the ring's pop)
             public int FidgetsSent = -1;
             public Dictionary<string, double> ExtNow; public bool Free, InFidget;
             public readonly Dictionary<string, double> ExtSent = new Dictionary<string, double>(); public bool ExtAny;
@@ -39,7 +44,7 @@ namespace SquishSquad.House.View
         {
             if (!on) { if (p != null) p.Visible = false; return p; }
             var svg = HouseBeachView.Data?.Str(what); if (svg == null) return p;
-            if (p == null) { p = UiPiece.Create(o.Root.transform, what, order); p.SetSvg(svg.Replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" "), 120, 120, 30); }
+            if (p == null) { p = UiPiece.Create(o.Flat, what, order); p.SetSvg(svg.Replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" "), 120, 120, 30); }
             p.Visible = true; p.Order = order; p.Transform = box; return p;
         }
         readonly Transform _parent;
@@ -139,6 +144,7 @@ namespace SquishSquad.House.View
         {
             var o = new One { C = c, Root = new GameObject("creature " + c.Key) };
             o.Root.transform.SetParent(_parent, false);
+            o.Flat = new GameObject("flat").transform; o.Flat.SetParent(o.Root.transform, false);
             // texture resolution: his biggest size on screen (front of the floor, camK 1)
             o.K0 = (float)(_k * _sim.S.Geo.SAt(_sim.S.Geo.FY1) * HouseCreatures.CRDEF);
             if (rig != null)
@@ -154,13 +160,13 @@ namespace SquishSquad.House.View
                 var tex = Resources.Load<Texture2D>("Stack/art/" + c.Key);
                 if (tex != null)
                 {
-                    o.Still = UiPiece.Create(o.Root.transform, "still", 0);
+                    o.Still = UiPiece.Create(o.Flat, "still", 0);
                     float ar = (float)tex.width / tex.height;
                     o.StillH = ar >= 1 ? 92 / ar : 92; o.StillW = o.StillH * ar;
                     o.Still.SetPicture(tex, o.StillW, o.StillH);
                 }
             }
-            o.Floor = UiPiece.Create(o.Root.transform, "floor", 0);
+            o.Floor = UiPiece.Create(o.Flat, "floor", 0);
             return o;
         }
 
@@ -170,19 +176,35 @@ namespace SquishSquad.House.View
             if (o.Root != null) Object.Destroy(o.Root);
         }
 
-        // the page's two shadows under him and, selected, the gold ring (the 120 x 120 box's own px); made once each
+        // the page's two shadows under him and, selected, the ring round his feet (the 120 x 120 box's own px); made once
+        // each. (2026-12-08, the user: "when you press a character i want below the character to be a ring where we know
+        // that now we are with this character": the squad's care starts with the one picked. Bolder than the page's thin
+        // gold line, which was hard to see on the light floors: a soft gold glow and fill, a brown rim, the gold, a light
+        // line along its top.)
         static readonly string FloorOff = FloorSvg(false), FloorOn = FloorSvg(true);
         static string FloorSvg(bool sel)
         {
             var s = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"120\" viewBox=\"0 0 120 120\" overflow=\"visible\"><defs>" +
                     "<radialGradient id=\"s1\"><stop offset=\"0\" stop-color=\"rgb(48,26,10)\" stop-opacity=\"0.3\"/><stop offset=\"1\" stop-color=\"rgb(48,26,10)\" stop-opacity=\"0\"/></radialGradient>" +
                     "<radialGradient id=\"s2\"><stop offset=\"0\" stop-color=\"rgb(36,18,6)\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"rgb(36,18,6)\" stop-opacity=\"0\"/></radialGradient>" +
-                    (sel ? "<filter id=\"g\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"5\"/></filter>" : "") + "</defs>" +
-                    "<ellipse cx=\"60\" cy=\"108\" rx=\"38\" ry=\"10\" fill=\"url(#s1)\"/><ellipse cx=\"60\" cy=\"107.5\" rx=\"22\" ry=\"4.5\" fill=\"url(#s2)\"/>";
-            if (sel) s += "<ellipse cx=\"60\" cy=\"108\" rx=\"36\" ry=\"11\" fill=\"none\" stroke=\"rgba(255,214,107,0.9)\" stroke-width=\"6\" filter=\"url(#g)\"/>" +
-                          "<ellipse cx=\"60\" cy=\"108\" rx=\"34.5\" ry=\"9.5\" fill=\"none\" stroke=\"#ffd66b\" stroke-width=\"3\"/>";
+                    (sel ? "<filter id=\"g\" x=\"-25%\" y=\"-80%\" width=\"150%\" height=\"260%\"><feGaussianBlur stdDeviation=\"3.5\"/></filter>" : "") + "</defs>";
+            if (sel) s += "<ellipse cx=\"60\" cy=\"108\" rx=\"43\" ry=\"13.5\" fill=\"rgba(255,214,107,0.2)\"/>";
+            s += "<ellipse cx=\"60\" cy=\"108\" rx=\"38\" ry=\"10\" fill=\"url(#s1)\"/><ellipse cx=\"60\" cy=\"107.5\" rx=\"22\" ry=\"4.5\" fill=\"url(#s2)\"/>";
+            if (sel) s += "<ellipse cx=\"60\" cy=\"108\" rx=\"43\" ry=\"13.5\" fill=\"none\" stroke=\"rgba(255,196,60,0.85)\" stroke-width=\"8\" filter=\"url(#g)\"/>" +
+                          "<ellipse cx=\"60\" cy=\"108\" rx=\"43\" ry=\"13.5\" fill=\"none\" stroke=\"#8a4a06\" stroke-width=\"5.5\"/>" +
+                          "<ellipse cx=\"60\" cy=\"108\" rx=\"43\" ry=\"13.5\" fill=\"none\" stroke=\"#ffd650\" stroke-width=\"3\"/>" +
+                          "<ellipse cx=\"60\" cy=\"107.4\" rx=\"43\" ry=\"13\" fill=\"none\" stroke=\"#fff3b8\" stroke-width=\"1\" opacity=\"0.9\"/>";
             return s + "</svg>";
         }
+        // the ring's beat (frame px about his feet, the box's (60, 108)): it pops in when he's picked (0.8 -> 1, a little
+        // past, 0.26 s), then breathes 1 -> 1.04 every 1.6 s. Only the piece's transform moves: drawn once (OPTIMIZATION.md)
+        static double RingScale(double since)
+        {
+            double pop = since >= 260 ? 1 : 0.8 + 0.2 * BackOut(Math.Max(0, since) / 260);
+            double ph = since % 1600 / 1600;
+            return pop * (1 + 0.04 * (0.5 - 0.5 * Math.Cos(2 * Math.PI * ph)));
+        }
+        static double BackOut(double t) { const double c = 1.70158; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; }
 
         // a bubble / tag: cream, rounded, a brown ring (the page's box-shadow 0 0 0 2.5px #6b4426 and its drop)
         static (string svg, float w, float h) Bubble(string text, TextStyle st, float padH, float padV, float radius, bool say)
@@ -213,8 +235,10 @@ namespace SquishSquad.House.View
                 Affine Box(double sub = 1) => Affine.ScaleBy(1 / pk, 1 / pk) * Affine.Translate(fx * _k, fy * _k) * Affine.ScaleBy(_k * scale, _k * scale) * Affine.Rotate(rot) * Affine.Translate(-60, -108);
                 int order = HouseRoomView.OrderOf(z);
                 bool sel = _sim.SelC == c;
-                if (o.FloorSel != (sel ? 1 : 0)) { o.FloorSel = sel ? 1 : 0; o.Floor.SetSvg(sel ? FloorOn : FloorOff, 120, 120, 30); }
-                o.Floor.Transform = Box(); o.Floor.Order = order + 1;
+                if (o.FloorSel != (sel ? 1 : 0)) { if (sel) o.SelAt = now; o.FloorSel = sel ? 1 : 0; o.Floor.SetSvg(sel ? FloorOn : FloorOff, 120, 120, 30); }
+                if (sel) { double rs = RingScale(now - o.SelAt); o.Floor.Transform = Box() * Affine.Translate(60, 108) * Affine.ScaleBy(rs, rs) * Affine.Translate(-60, -108); }
+                else o.Floor.Transform = Box();
+                o.Floor.Order = order + 1;
                 // the beach (bWet, bGear): wading cuts him off at the water line (20 + 18 x depth px of his box) with a
                 // ring of water there and no shadow; the board under him, the rod in front
                 bool wet = c.Wet && !c.Rsw; double ins = wet ? Math.Round(20 + 18 * c.Wd) : 0;
@@ -225,7 +249,7 @@ namespace SquishSquad.House.View
                 if (o.Still != null) o.Still.Visible = up;
                 if (wet)
                 {
-                    if (o.Ring == null) { o.Ring = UiPiece.Create(o.Root.transform, "ring", 0); o.Ring.SetSvg(RingSvg, 76, 16, 4); }
+                    if (o.Ring == null) { o.Ring = UiPiece.Create(o.Flat, "ring", 0); o.Ring.SetSvg(RingSvg, 76, 16, 4); }
                     double ru = now % 2200 / 1100, re = ru > 1 ? 2 - ru : ru; re = re * re * (3 - 2 * re);
                     o.Ring.Visible = true; o.Ring.Order = order + 3;
                     o.Ring.Transform = Box() * Affine.Translate(60, 120 - ins) * Affine.ScaleBy(0.94 + 0.12 * re, 0.88 + 0.22 * re) * Affine.Translate(-38, -8);
@@ -240,6 +264,9 @@ namespace SquishSquad.House.View
                     t.localRotation = Quaternion.Euler(0, 0, (float)-rot);
                     float sc = (float)(_k * scale / o.K0);
                     t.localScale = new Vector3(sc, sc, 1);
+                    // (the flat pieces' parent undoes it: Root's parent's place again)
+                    var back = Quaternion.Inverse(t.localRotation); float inv = 1f / Mathf.Max(1e-6f, sc);
+                    o.Flat.localRotation = back; o.Flat.localScale = new Vector3(inv, inv, 1); o.Flat.localPosition = back * -t.localPosition * inv;
                     o.RigMr.sortingOrder = order + 2;
                     // (2026-11-30: the rigs' calls all together once the step running now is done: RigCalls)
                     o.ExtNow = c.Ext; o.Free = !c.Moving && c.Mode == "free";
@@ -254,7 +281,7 @@ namespace SquishSquad.House.View
                 Affine Above(double top, float w) => Affine.ScaleBy(1 / pk, 1 / pk) * Affine.Translate(fx * _k, fy * _k) * Affine.ScaleBy(_k * camK * s, _k * camK * s) * Affine.Rotate(rot) * Affine.Translate(-w / 2, top - 108);
                 if (sel)
                 {
-                    o.Tag ??= UiPiece.Create(o.Root.transform, "tag", 0);
+                    o.Tag ??= UiPiece.Create(o.Flat, "tag", 0);
                     string tt = c.Name ?? c.Key;
                     if (o.TagFor != c.Name || o.TagText != tt)
                     {
@@ -267,7 +294,7 @@ namespace SquishSquad.House.View
                 double since = now - c.SayAt;
                 if (c.SayText != null && since < HouseCreatures.SayMs + 250)
                 {
-                    o.Say ??= UiPiece.Create(o.Root.transform, "say", 0);
+                    o.Say ??= UiPiece.Create(o.Flat, "say", 0);
                     if (o.SayFor != c.SayText || o.SayText != c.SayText)
                     {
                         var b = Bubble(c.SayText, SayStyle, 12, 3, 12, true); o.SayText = c.SayText; o.SayW = b.w;

@@ -52,7 +52,8 @@ namespace SquishSquad.House
         }
         public void CloseShop() { Shop = false; Det = null; Bump(); }
 
-        List<JObj> RoomRows(string rm) => S.D.Rows.FindAll(r => r.Str("room") == rm);
+        // (2026-12-08: a yard toy whose games config/hiddenGames all hides isn't in the catalog: HouseGames)
+        List<JObj> RoomRows(string rm) => rm == "YRD" && HouseGames.AnyHidden("backyard") ? S.D.Rows.FindAll(r => r.Str("room") == rm && !HouseYard.ToyHidden(r)) : S.D.Rows.FindAll(r => r.Str("room") == rm);
 
         public List<JObj> RcList(string rm, string ct)
         {
@@ -61,7 +62,7 @@ namespace SquishSquad.House
             return l;
         }
 
-        string[] CatsOf(string rm) { var l = new List<string>(); foreach (var c in RCATS) if (!(rm == "YRD" && c == "Electronics")) l.Add(c); if (rm == "YRD") l.Add("Games"); return l.ToArray(); }
+        string[] CatsOf(string rm) { var l = new List<string>(); foreach (var c in RCATS) if (!(rm == "YRD" && c == "Electronics")) l.Add(c); if (rm == "YRD" && !HouseGames.AllHidden("backyard")) l.Add("Games"); return l.ToArray(); }
 
         /// <summary>The category shown (cCt if it has rows, else the first that does, else All).</summary>
         public string CurCat()
@@ -151,8 +152,8 @@ namespace SquishSquad.House
             if (surf) H.Ensure("rOwn")[id] = 1.0;
             else { if (S.RnReg(id) == null) { Toast("That piece is not ready yet"); return false; } var o = H.Ensure("owned"); o["R:" + id] = o.Num("R:" + id) + 1; }
             SaveNow(); CoinsChanged?.Invoke(); Bump();
-            if (YGb != null) { Toast(YGb.Name + " unlocked! Play " + (YGb.Many ? "them" : "it") + " in YARD GAMES"); foreach (var k in HouseYard.Sibs(YGb.Id)) YardNew?.Invoke(k); }
-            else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S)) { Toast(HouseBedroom.GameName + " unlocked! Play it in " + HouseBedroom.Button); BedroomNew?.Invoke(); }
+            if (YGb != null) { Toast(YGb.Name + " unlocked! Play " + (YGb.Many ? "them" : "it") + " in YARD GAMES"); foreach (var k in HouseYard.ShownSibs(YGb.Id)) YardNew?.Invoke(k); }
+            else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S) && !HouseGames.Hidden("bedroom", HouseBedroom.Game)) { Toast(HouseBedroom.GameName + " unlocked! Play it in " + HouseBedroom.Button); BedroomNew?.Invoke(); }
             else Toast(S.D.ShortName(r) + " is yours!");
             return true;
         }

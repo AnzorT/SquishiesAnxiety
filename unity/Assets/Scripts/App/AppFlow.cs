@@ -168,6 +168,7 @@ namespace SquishSquad.App
                     if (_fb != null && _user != null) _ = Menu.Weather.Load(_fb);   // today's weather (config/weather)
                     if (_fb != null && _user != null) _ = Screens.RosterConfig.Load(_fb);   // which groups are out (config/roster)
                     if (_fb != null && _user != null) _ = SquishSquad.Games.Feed.FoodLists.Load(_fb);   // the feeding game's food lists (config/foods)
+                    if (_fb != null && _user != null) _ = SquishSquad.House.HouseGames.Load(_fb);   // the games each house room hides (config/hiddenGames)
                     break;
             }
             // (the menu is made behind it over some frames: it fades once the menu is up, Update)

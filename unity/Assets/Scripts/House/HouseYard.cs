@@ -46,6 +46,17 @@ namespace SquishSquad.House
             return o;
         }
 
+        /// <summary>Sibs without the games config/hiddenGames hides (HouseGames): the ones buying the toy names and marks NEW.</summary>
+        public static List<string> ShownSibs(string game) => Sibs(game).FindAll(k => !HouseGames.Hidden("backyard", k));
+
+        /// <summary>A catalog row that's a yard game's toy whose every game is hidden (HouseGames): off the catalog.</summary>
+        public static bool ToyHidden(JObj row)
+        {
+            if (row == null || !HouseGames.AnyHidden("backyard")) return false;
+            var g = GameKey(row.Str("id"), row);
+            return g != null && ShownSibs(g).Count == 0;
+        }
+
         /// <summary>gameKey: the yard game an item id ('R:YRD-102' or 'YRD-102') opens, or null; row (optional): its catalog
         /// row, so a new toy counts by its name.</summary>
         public static string GameKey(string id, JObj row = null)
@@ -84,7 +95,7 @@ namespace SquishSquad.House
         public static Game Of(string id, JObj row, JObj owned, HouseData d)
         {
             var g = GameKey(id, row); if (g == null) return null;
-            var all = Sibs(g).ConvertAll(k => Names[k]);
+            var shown = ShownSibs(g); var all = (shown.Count > 0 ? shown : Sibs(g)).ConvertAll(k => Names[k]);   // (hidden games aren't named: HouseGames)
             var name = all.Count > 1 ? string.Join(", ", all.GetRange(0, all.Count - 1)) + " & " + all[all.Count - 1] : all[0];
             return new Game { Id = g, Name = name, Open = !Locked(g, owned, d), Many = all.Count > 1 };
         }

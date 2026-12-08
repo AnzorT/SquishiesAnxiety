@@ -335,6 +335,12 @@ namespace SquishSquad.App
         /// <summary>housesel=1 (measuring only, 2026-12-08): MY HOUSE opens with the first of the room's squad picked (as a
         /// tap on him does), so a tour measures the house with a squishy selected: its ring, its name tag.</summary>
         public static bool HouseSel;
+        /// <summary>hidegames=backyard:dunk,kitchen:feed (testing, 2026-12-08): MY HOUSE hides these games as if
+        /// config/hiddenGames said so, for this run only (House/HouseGames.Test: nothing kept on the phone).</summary>
+        public static string HideGames;
+        /// <summary>rwho=floor,tag (with rlist, 2026-12-08): renderers by these names are listed even when they aren't drawn,
+        /// with why (off, opacity 0, inactive, no mesh, off the screen: their world box).</summary>
+        public static string[] RWho;
         /// <summary>picpool=0 (measuring, 2026-12-04): a picture redrawn frame after frame makes a new scene each time, as
         /// before (Ui/UiPiece SetNow: its own Vector/Vec2Pool). scenepool=0: no scene's objects are pooled (Vec2Pool.Objects),
         /// the live creatures' too; only their point lists, as before.</summary>
@@ -460,8 +466,17 @@ namespace SquishSquad.App
             var cams = Camera.allCameras;
             var rows = new List<(int order, string what, double cover)>();
             double total = 0;
+            var who = new StringBuilder();
             foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
+                if (RWho != null && System.Array.IndexOf(RWho, r.gameObject.name) >= 0)
+                {
+                    var mf = r.GetComponent<MeshFilter>(); var b0 = r.bounds; var up = r.transform.parent;
+                    string path = up != null ? up.name + (up.parent != null ? " < " + up.parent.name : "") : "-";
+                    who.Append("\n  who '").Append(r.gameObject.name).Append("' in ").Append(path)
+                       .Append($": enabled {r.enabled} off {r.forceRenderingOff} active {r.gameObject.activeInHierarchy} order {r.sortingOrder} verts {(mf != null && mf.sharedMesh != null ? mf.sharedMesh.vertexCount : -1)} box {b0.center} {b0.size}");
+                    var up2 = r.GetComponent<SquishSquad.Ui.UiPiece>(); if (up2 != null) who.Append($" opacity {up2.Opacity} waiting {up2.Waiting} tex {up2.TexInfo} flat {(up != null ? up.lossyScale + " at " + up.position : "-")}");
+                }
                 if (!r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy) continue;
                 double cover = 0;
                 foreach (var cam in cams)
@@ -482,6 +497,11 @@ namespace SquishSquad.App
             rows.Sort((x, y) => x.order.CompareTo(y.order));
             var sb = new StringBuilder($"[PerfLab] draw: {rows.Count} renderers, {total:0.0} screens of fill");
             foreach (var row in rows) sb.Append("\n  ").Append(row.what);
+            if (who.Length > 0)
+            {
+                foreach (var cam in cams) who.Append($"\n  camera '{cam.name}' at {cam.transform.position} size {cam.orthographicSize} on {cam.isActiveAndEnabled} rt {cam.targetTexture != null}");
+                sb.Append(who);
+            }
             Debug.Log(sb.ToString());
         }
 
@@ -557,6 +577,8 @@ namespace SquishSquad.App
                         case "slidekmh": SlideKmh = x; break;
                         case "sleepopen": SleepOpen = x != 0; break;
                         case "housesel": HouseSel = x != 0; break;
+                        case "hidegames": HideGames = v.Trim(); break;
+                        case "rwho": RWho = v.Split(','); break;
                         case "picpool": PicPool = x != 0; break;
                         case "scenepool": SquishSquad.Vector.Vec2Pool.Objects = x != 0; break;
                         case "opfold": SquishSquad.Vector.SvgScene.FoldOpacity = x != 0; break;
