@@ -152,10 +152,17 @@ The user (2026-12-08): "make sure that the characters models are up to date ... 
 - **Speed:** pictures only, the same sizes and count (Resources 34.95 -> 34.60 MB over 289 files), no code path changed:
   nothing to measure on the A15 for this.
 
-## Park UI fixes from the PC build: in the code, not measured on the phone yet (2026-12-08, branch `park-ui-fixes`)
+## Park UI fixes from the PC build: on the A15, merged into develop (2026-12-08, branch `park-ui-fixes`)
 
 The user's 11 screenshots of the Windows build (2026-12-08). Branch `park-ui-fixes` from origin/develop ee88e0e8,
-worktree `PlushCrush-parkui`, nothing committed. **A15 numbers owed** (OPTIMIZATION.md): the phone wasn't connected.
+worktree `PlushCrush-parkui`; commits 75ee93f6 and e6abeff2 (the snack pictures and the jar's character gems), merged into
+develop 2026-12-08. **On the A15** (release APK of the merge, tour.sh `screens`, `maps`, `g-doku`, `g-sort`, before = the
+park-levels-header build of develop): every fix seen working (the walker on the Squishdoku / Sort / Hop maps, the minimal
+HUD with level 29's clock 2:06 -> 1:01, the door bins, the 300 dp pause card, Developer mode by 7 taps, the Rare snack
+tile's handle, the gem vault and jar; the user checked the smash). Menu, park, Characters: as before (59-60 fps, p95
+16.8). Squishdoku level: opening worst 83 -> 50 ms, missed 2 -> 1. Squish Sort level: 58-60 fps but missed frames 1 -> 6,
+worst 33 -> 67 ms (the door slabs? one run each: repeat before acting). Maps' opening worst frame: Squishdoku 33 -> 117 ms,
+Hop 33 -> 67 (the walker's rig mounting; Stack's, which had it, was 117 before): over the 100 ms one-off budget, open.
 The branch is from ee88e0e8, one before develop's flat-picture fix (e49d6587): a build of the branch alone has no icon and
 blank Sleepover pictures (the PC build on the Desktop, `SquishSquad-PC-2026-12-08-parkui`, had the fix put in its build
 copy only). PC (Mono) builds log `InvalidProgramException: Invalid IL code in S_rive_generic_js … b__1258` from the rig
