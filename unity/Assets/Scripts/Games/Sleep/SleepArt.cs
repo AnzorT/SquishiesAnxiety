@@ -1,8 +1,6 @@
 // Shh! Sleepover's drawings (2026-12-01): the pieces the game draws over its bedroom picture (Resources/Sleep, cut from
-// prototypes/sleepover at 2x), ported from the prototype's view.js / squad.js markup: the quilt as five quilted strips
-// (each rises and falls on its own, as the prototype's five soft places do, without redrawing anything: a strip is
-// moved), its front fold, the held pillows, a feather, the light under the door and the feet in it, the hall's glow,
-// the lamp's, the dark at the edges, Mama Paws' nightcap and candle, the words that pop, and the HUD and the cards in
+// prototypes/sleepover at 2x), ported from the prototype's view.js / squad.js markup: the held pillows, a feather, the
+// light under the door and the feet in it, the hall's glow, the lamp's, the dark at the edges, Mama Paws' nightcap and candle, the words that pop, and the HUD and the cards in
 // the app's look. Everything is in the prototype's stage px (1170 x 540) unless it says dp; Scaled() wraps a drawing
 // for a screen (its markup in dp, so the texture is drawn at the screen's own resolution). Pure C#.
 using System;
@@ -19,11 +17,8 @@ namespace SquishSquad.Games.Sleep
         public const string BR = "#4a2a18", BR2 = "#6e3c1b", INK = "#5a3320", Display = "Fredoka_700Bold", Body = "Nunito_800ExtraBold";
         // the door (view.js DX, DY, DW, DH) and the hinge on its right
         public const double DX = 952, DY = 86, DW = 146, DH = 209;
-        // where the quilt's five soft places are (squad.js QX), its top up (everyone in) and down (rolled to the foot)
+        // where the quilt's five soft places are (squad.js QX; the quilt itself: pictures, cut-art.mjs, placed by SleepPlay)
         public static readonly double[] QX = { 478, 560, 642, 722, 802 };
-        public const double QuiltUp = 342, QuiltDown = 406;
-        // a strip's edges: half way between two places (the outer ones the mattress's side at the quilt's top)
-        public static readonly double[] QB = { 393, 519, 601, 682, 762, 887 };
         // the pillows' colours (view.js PC)
         public static readonly string[][] PC = { new[] { "#fffaf2", "#e9def5" }, new[] { "#ffe6f1", "#f6c9de" }, new[] { "#fff3c9", "#f2dd9a" }, new[] { "#e4f4ff", "#b9dcf5" }, new[] { "#e8f7dc", "#c5e3ae" } };
         public static readonly Dictionary<string, string> TierColor = new Dictionary<string, string> { ["EASY"] = "#4cae5c", ["MEDIUM"] = "#e59a1f", ["HARD"] = "#e0533d", ["EXPERT"] = "#d8402f", ["ENDLESS"] = "#8f63ea" };
@@ -38,46 +33,6 @@ namespace SquishSquad.Games.Sleep
             float W = (float)Math.Ceiling(w * k), H = (float)Math.Ceiling(h * k);
             return (Svg(W, H, $"<g transform=\"scale({F(k)}) translate({F(-x0)} {F(-y0)})\">{inner}</g>", defs), W, H);
         }
-
-        // ---- the quilt ------------------------------------------------------------------------------------------------------
-        /// <summary>Strip i at its "up" place (top at QuiltUp): its box (x0, y0, w, h) in stage px and its drawing. Moved
-        /// down by (QuiltDown - QuiltUp) * (1 - h) as its squishy comes out of bed.</summary>
-        public static (string inner, double x0, double y0, double w, double h) QuiltStrip(int i)
-        {
-            double T = QuiltUp, xl = QB[i] - 1.5, xr = QB[i + 1] + 1.5, xc = QX[i];
-            double sl = i == 0 ? 34 : 0, sr = i == 4 ? 34 : 0, B = 84;   // (the outer strips follow the mattress's sides)
-            var s = new StringBuilder();
-            string top = $"M{F(xl)} {F(T + 9)} Q{F(xc)} {F(T - 15)} {F(xr)} {F(T + 9)}";
-            s.Append($"<path d=\"{top} L{F(xr + sr)} {F(T + B)} L{F(xl - sl)} {F(T + B)} Z\" fill=\"url(#ql)\"/>");
-            // stars on it (the prototype's, in this strip's part)
-            int[][] stars = { new[] { 0, 52 }, new[] { 30, 40 }, new[] { -28, 62 } };
-            foreach (var st in stars) s.Append($"<path transform=\"translate({F(xc + st[0] * (xr - xl) / 90)} {F(T + st[1])}) scale(.62)\" d=\"M0-11l3 7 8 .6-6 5 2 8-7-4-7 4 2-8-6-5 8-.6z\" fill=\"#ffe27a\"/>");
-            // its quilted channel (the stitching down its sides) and the puff's highlight
-            s.Append($"<path d=\"M{F(xl + 4)} {F(T + 30)} L{F(xl - sl * 0.8 + 4)} {F(T + B)} M{F(xr - 4)} {F(T + 30)} L{F(xr + sr * 0.8 - 4)} {F(T + B)}\" stroke=\"#6150b8\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".65\"/>");
-            s.Append($"<path d=\"M{F(xc - 26)} {F(T + 44)} Q{F(xc)} {F(T + 20)} {F(xc + 26)} {F(T + 44)}\" stroke=\"#c9bdfb\" stroke-width=\"4.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\".75\"/>");
-            // the sheet turned down over its top (view.js q2: cream, B = 25 deep) and its stitch line
-            s.Append($"<path d=\"{top} L{F(xr + sr * 0.27)} {F(T + 31)} Q{F(xc)} {F(T + 8)} {F(xl - sl * 0.27)} {F(T + 31)} Z\" fill=\"#fffaf2\" stroke=\"{BR}\" stroke-width=\"2.6\" stroke-linejoin=\"round\"/>");
-            s.Append($"<path d=\"M{F(xl + 6)} {F(T + 21)} Q{F(xc)} {F(T + 0)} {F(xr - 6)} {F(T + 21)}\" stroke=\"#e6d8c2\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>");
-            // its outline: the top and the outer sides only (the inner seams are the stitching)
-            s.Append($"<path d=\"{(i == 0 ? $"M{F(xl - sl)} {F(T + B)} L{F(xl)} {F(T + 9)} Q{F(xc)} {F(T - 15)} {F(xr)} {F(T + 9)}" : top)}{(i == 4 ? $" L{F(xr + sr)} {F(T + B)}" : "")}\" fill=\"none\" stroke=\"{BR}\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>");
-            double x0 = xl - sl - 4, y0 = T - 18;
-            return (s.ToString(), x0, y0, xr + sr + 4 - x0, T + B + 4 - y0);
-        }
-
-        public const string QuiltDefs = "<linearGradient id=\"ql\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#a898f4\"/><stop offset=\"1\" stop-color=\"#7a68d4\"/></linearGradient>";
-
-        /// <summary>The quilt's front, hanging over the mattress's edge (view.js q1's scalloped hem): over the strips.</summary>
-        public static (string inner, double x0, double y0, double w, double h) QuiltFront()
-        {
-            var s = new StringBuilder();
-            s.Append("<path d=\"M350 420 L930 420 L936 446 Q948 478 924 484 Q880 470 840 486 Q780 470 730 488 Q660 472 600 488 Q540 470 480 486 Q420 470 356 484 Q334 478 346 446 Z\" fill=\"url(#qf)\" stroke=\"" + BR + "\" stroke-width=\"4\" stroke-linejoin=\"round\"/>");
-            s.Append("<path d=\"M352 421 L928 421\" stroke=\"#b7a9f7\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".8\"/>");
-            foreach (var p in new[] { new[] { 820, 472 }, new[] { 400, 464 }, new[] { 580, 470 }, new[] { 740, 468 }, new[] { 890, 460 }, new[] { 660, 452 }, new[] { 480, 450 } })
-                s.Append($"<path transform=\"translate({p[0]} {p[1]}) scale(.62)\" d=\"M0-11l3 7 8 .6-6 5 2 8-7-4-7 4 2-8-6-5 8-.6z\" fill=\"#ffe27a\"/>");
-            foreach (var bx in new[] { 508, 598, 686, 780 }) s.Append($"<path d=\"M{bx} 424 Q{bx + 2} 452 {bx + 6} 476\" stroke=\"#6150b8\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".55\"/>");
-            return (s.ToString(), 330, 414, 630, 80);
-        }
-        public const string QuiltFrontDefs = "<linearGradient id=\"qf\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9586ee\"/><stop offset=\"1\" stop-color=\"#6c5ac6\"/></linearGradient>";
 
         // ---- the pillows, feathers -----------------------------------------------------------------------------------------
         /// <summary>A pillow held up (view.js pil), its middle at (0, 0), w x h: (inner, half box).</summary>
@@ -161,10 +116,15 @@ namespace SquishSquad.Games.Sleep
         public const string Nightcap = "<svg viewBox=\"-60 -60 140 100\" width=\"140\" height=\"100\" overflow=\"visible\"><g transform=\"rotate(-6) scale(.92)\"><path d=\"M-44 16 Q-34 -36 14 -46 Q62 -44 70 2 Q60 -14 42 -10 Q46 6 44 16Z\" fill=\"#8fb4f2\" stroke=\"#4a2a18\" stroke-width=\"3.2\" stroke-linejoin=\"round\"/><path d=\"M-30 -8q30-14 70-6M-12 -30q24-8 46 0\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" opacity=\".8\"/><rect x=\"-50\" y=\"8\" width=\"100\" height=\"18\" rx=\"9\" fill=\"#fffaf2\" stroke=\"#4a2a18\" stroke-width=\"3.2\"/><circle cx=\"70\" cy=\"8\" r=\"11\" fill=\"#fffaf2\" stroke=\"#4a2a18\" stroke-width=\"3\"/></g></svg>";
         /// <summary>Her candle in a holder, its flame's middle at (0, -17), 1 px = 1.92 stage px (view.js candle).</summary>
         public const string Candle = "<circle cx=\"0\" cy=\"-17\" r=\"20\" fill=\"url(#cg)\"/><path d=\"M-9 1Q0 6 9 1L7 -2H-7Z\" fill=\"#e8b23a\" stroke=\"#4a2a18\" stroke-width=\"1.3\"/><circle cx=\"10.5\" cy=\"-1\" r=\"2.6\" fill=\"none\" stroke=\"#4a2a18\" stroke-width=\"1.4\"/><rect x=\"-3\" y=\"-12\" width=\"6\" height=\"11\" rx=\"1.4\" fill=\"#fff6e4\" stroke=\"#4a2a18\" stroke-width=\"1.2\"/><path d=\"M0 -22C4 -17 3.4 -13 0 -12.6C-3.4 -13 -4 -17 0 -22Z\" fill=\"#ffb32e\" stroke=\"#d9701a\" stroke-width=\".9\"/>";
+        /// <summary>The candle in three (2026-12-08: its glow and its flame flicker on their own, view.js cgl / cf): the glow
+        /// (r 20 at 0, -17), the holder and the candle, the flame (scaled about 0, -12.6).</summary>
+        public const string CandleGlow = "<circle cx=\"0\" cy=\"-17\" r=\"20\" fill=\"url(#cg)\"/>";
+        public const string CandleBody = "<path d=\"M-9 1Q0 6 9 1L7 -2H-7Z\" fill=\"#e8b23a\" stroke=\"#4a2a18\" stroke-width=\"1.3\"/><circle cx=\"10.5\" cy=\"-1\" r=\"2.6\" fill=\"none\" stroke=\"#4a2a18\" stroke-width=\"1.4\"/><rect x=\"-3\" y=\"-12\" width=\"6\" height=\"11\" rx=\"1.4\" fill=\"#fff6e4\" stroke=\"#4a2a18\" stroke-width=\"1.2\"/>";
+        public const string CandleFlame = "<path d=\"M0 -22C4 -17 3.4 -13 0 -12.6C-3.4 -13 -4 -17 0 -22Z\" fill=\"#ffb32e\" stroke=\"#d9701a\" stroke-width=\".9\"/>";
         public const string CandleDefs = "<radialGradient id=\"cg\"><stop offset=\"0\" stop-color=\"#fff2b0\" stop-opacity=\".9\"/><stop offset=\"1\" stop-color=\"#ffd86a\" stop-opacity=\"0\"/></radialGradient>";
 
         /// <summary>A hit's burst (view.js STARP), its middle at (0, 0), about 120 px across.</summary>
-        public const string Burst = "<g transform=\"scale(.66)\"><path d=\"M0-50l12 24 24-18-4 30 32-2-24 20 26 18-32 2 6 30-24-18-14 26-12-28-26 16 6-30-32-4 26-18-24-22 32 2-4-30 24 18z\" fill=\"#ffd23d\" stroke=\"#4a2a18\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path transform=\"scale(.66)\" d=\"M0-50l12 24 24-18-4 30 32-2-24 20 26 18-32 2 6 30-24-18-14 26-12-28-26 16 6-30-32-4 26-18-24-22 32 2-4-30 24 18z\" fill=\"#fff3b0\"/></g>";
+        public const string Burst = "<g transform=\"scale(.66)\"><path d=\"M0-50l12 24 24-18-4 30 32-2-24 20 26 18-32 2 6 30-24-18-14 26-12-28-26 16 6-30-32-4 26-18-24-22 32 2-4-30 24 18z\" fill=\"#ffd23d\" stroke=\"#4a2a18\" stroke-width=\"3.4\" stroke-linejoin=\"round\"/><path transform=\"scale(.66)\" d=\"M0-50l12 24 24-18-4 30 32-2-24 20 26 18-32 2 6 30-24-18-14 26-12-28-26 16 6-30-32-4 26-18-24-22 32 2-4-30 24 18z\" fill=\"#fff3b0\"/></g>";
 
         // ---- words ----------------------------------------------------------------------------------------------------------
         /// <summary>Outlined lettering (view.js `out` / the canvas words: Fredoka, a thick dark edge under the fill), as its

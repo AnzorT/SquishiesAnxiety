@@ -46,6 +46,7 @@ static partial class Program
                 return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bedroom")));
             case "twists":
                 return RigThread.Run(() => TwistShots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bedroom-twists"), args.Length > 2 ? args[2].Split(',').Select(t => int.Parse(t) - 1).ToArray() : null));
+            case "scenes": return RigThread.Run(() => Scenes(args[1], args.Length > 2 ? args[2].Split(',') : null));
             case "button": return ButtonShots(args[1], args[2]);
             case "needs": return RigThread.Run(() => NeedShots(args[1], args[2]));
             case "bathmoves": return RigThread.Run(() => BathMoves(args[1]));
@@ -84,6 +85,7 @@ static partial class Program
             {
                 m = new Mounted { Id = RigHost.Mount(p.Rig.Key), Key = p.Rig.Key };
                 Rigs[p.Id] = m;
+                RigHost.Fidgets(m.Id, false);   // (SlotCreature's: the screen decides)
                 for (int i = 0; i < 10; i++) RigHost.Frame(16);
             }
             if (m.Move != p.Rig.MoveSeq) { m.Move = p.Rig.MoveSeq; RigHost.Native("playMove", m.Id, m.Key, p.Rig.Move); }
@@ -117,15 +119,21 @@ static partial class Program
     static int _n;
     public static string Compose(List<ScreenPiece> pieces, float w, float h, string bg = "#2b1a3a")
     {
-        var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" style=\"background:{bg}\">");
+        var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" style=\"background:{bg}\">");
         foreach (var p in pieces)
         {
             if (p.Opacity <= 0) continue;
             var m = p.Transform;
             string mat = $"matrix({F(m.A)} {F(m.B)} {F(m.C)} {F(m.D)} {F(m.E)} {F(m.F)})";
+            // its cut (ScreenPiece.Clip: screen dp), as UiPiece.ClipDp
+            if (p.Clip != null)
+            {
+                var cid = "clip" + (_n++);
+                sb.Append($"<clipPath id=\"{cid}\"><rect x=\"{F(p.Clip[0])}\" y=\"{F(p.Clip[1])}\" width=\"{F(p.Clip[2])}\" height=\"{F(p.Clip[3])}\" rx=\"{F(p.Clip[4])}\"/></clipPath><g clip-path=\"url(#{cid})\">");
+            }
             if (p.Rig != null)
             {
-                if (!Rigs.TryGetValue(p.Id, out var r)) continue;
+                if (!Rigs.TryGetValue(p.Id, out var r)) { if (p.Clip != null) sb.Append("</g>"); continue; }
                 var creature = RigHost.Svg(r.Id);
                 int a0 = creature.IndexOf('>') + 1, b0 = creature.LastIndexOf("</svg>", StringComparison.Ordinal);
                 var head = creature.Substring(0, a0);
@@ -133,17 +141,19 @@ static partial class Program
                 string vb = vbm.Success ? vbm.Groups[1].Value : "0 0 100 100";
                 var inner = Uniq(creature.Substring(a0, b0 - a0)).Replace("href=\"grain\"", "href=\"grain1024.png\"");
                 sb.Append($"<g transform=\"{mat}\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}><svg x=\"0\" y=\"0\" width=\"100\" height=\"100\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg></g>");
+                if (p.Clip != null) sb.Append("</g>");
                 continue;
             }
             string svg = p.Picture != null
                 ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{PicFile(p.Picture)}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>"
                 : p.Svg;
-            if (string.IsNullOrEmpty(svg)) continue;
+            if (string.IsNullOrEmpty(svg)) { if (p.Clip != null) sb.Append("</g>"); continue; }
             int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal);
             var body = Uniq(svg.Substring(a, b - a));
             sb.Append($"<g transform=\"{mat}\"");
             if (p.Opacity < 1) sb.Append($" opacity=\"{F(p.Opacity)}\"");
             sb.Append('>').Append(body).Append("</g>");
+            if (p.Clip != null) sb.Append("</g>");
         }
         sb.Append("</svg>");
         return sb.ToString();

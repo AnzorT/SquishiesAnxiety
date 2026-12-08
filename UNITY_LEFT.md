@@ -3,6 +3,43 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Shh! Sleepover: the pillow fight, the reactions and Mama as the prototype has them (2026-12-08, branch `sleepover-choreography`; Unity only)
+
+The owner: the fight, the squishies' reactions and Mama coming to check didn't move 100% as in the web prototype
+(`prototypes/sleepover`). Now ported line by line, `SleepEngine` untouched (a dive's progress is still the rules' cover).
+- **The squad** (`squad.js` -> new `SleepSquad.cs`, a part of `SleepPlay`): the fight's director (who's free, who swings
+  at whom, the move mix per place), the 10 moves with their wind-ups, strikes, hits and 60 ms hit-stops, the hit
+  reactions (duck, stagger, plop, reel, laugh), thrown pillows, the floppy pillow held at its end (its bend spring, in
+  the rig's own paws: `SleepRigs.cs` `SleepLink`), swooshes (pictures of a triangle, sheared), hit lines, the words
+  that pop, feathers, each squishy's own dive into bed and its sleeping quirks. Squad of 1..5: squishy i of n takes
+  the prototype's place `i + (5 - n) / 2`, each on its own rig.
+- **The quilt** (`drawQuilt`): one top line through the five places on the prototype's springs (rising, flapping over
+  somebody sliding in, rippling, the dips between places), drawn as 10 pictures sheared onto that line, the turned-down
+  sheet with them, the front under the hem fixed, the sides stretched to the mattress's corners, the puffs' highlights.
+  (It was five separate strips: steps where they met, and a flat front covering the sheet.)
+- **Mama and the door** (`view.js`): her springs, slide-in, looks round (turn, look, tilt, squint, ears, smile at
+  the end), cross when she caught somebody (stamping, steam); the door swung in perspective as 12 strips, each in two
+  halves sheared so its top and bottom edges are straight (each strip its own small picture: no strip drawn over the
+  whole door and cut, about a tenth of the old fill), darkened by the night as the prototype darkens it (black, not
+  the night's blue), its frame too; the light under the door and the feet; the camera closing in.
+- **Setup**: the rigs mount one a frame behind the night's card (not all in one frame); the night's pictures are read
+  in the background when the games' page opens (`SleepPlay.Pictures`, `SleepScreen`); the quilt is pictures now (6
+  SVG drawings fewer at a night's start).
+- Files: `unity/Assets/Scripts/Games/Sleep/` `SleepPlay.cs`, `SleepSquad.cs` (new), `SleepRigs.cs` (new), `SleepArt.cs`,
+  `SleepScreen.cs`; `unity/Assets/Resources/Sleep/` new pictures (`quilt-*`, `door-s*`, `door-nosign-s*`,
+  `door-nosign`, `door-noknob`, `knob`, `frame`, `fx-*`); `tools/unity/bedroom-test/` `cut-art.mjs` (draws them all),
+  `scenes.json` + `proto.mjs` + `Scenes.cs` (the same moments from the prototype and from Unity, for a side by side:
+  `node tools/unity/bedroom-test/proto.mjs <dir>` and `bedroom-test scenes <dir>`).
+- **Still differs from the prototype**: the quilt's top line is 10 straight stretches (a corner at a place that's up
+  while its neighbours are down; the prototype's is a smooth curve); Mama isn't cut to the doorway (a rig can't be):
+  in her first ~0.15 s she's up to 23 px left of where the prototype has her, so her ear doesn't show past the door's
+  side; the night is a blue veil, not the prototype's multiply, and the hall's glow has harder edges (both as before);
+  feathers hang in the air as long as the rules count them (the prototype's fall); the bed itself doesn't bounce (it's
+  in the room picture: the pillows and the quilt do); quilt paws only for the five prototype squishies; random picks
+  (reactions, words, blinks) differ run to run, as in the prototype.
+- **A15: not measured yet.** Risks: up to ~25 quilt pieces + 24 door halves (+2 darks) placed each frame (transforms
+  only, small quads); a rig-realm round trip per frame for the squad's channels and pillows; the pillow's bend steps.
+
 ## Today's merges checked on the A15 (2026-12-08, local develop 7499cf29, APK of 04a23db3)
 
 Release APK, `tools/unity/perf/tour.sh` (tour files in the session scratchpad: `sleep1..6`, `unlock3`, `chars3`).
