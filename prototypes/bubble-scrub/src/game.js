@@ -45,6 +45,18 @@
   let METER = Object.assign({}, METER0); try { Object.assign(METER, JSON.parse(localStorage.getItem('bubblescrub.clean') || '{}')); } catch (e) { /* none */ }
   const saveMeters = () => { try { localStorage.setItem('bubblescrub.clean', JSON.stringify(METER)); } catch (e) { /* full */ } };
   const meterCol = m => (m < 0.3 ? '#e0533d' : m < 0.6 ? '#f0a020' : '#4cae5c');
+  // never nobody to bathe (the user, 2026-12-08: "i can't play coz everyone is done, make it so i always have players"):
+  // back home with fewer than three who need a bath, the ones bathed longest ago go out to play and come back muddy
+  const DIRTY = 0.6, ALWAYS = 3;
+  let news = '';   // (who came back muddy, said on the home card)
+  let WASHED = {}; try { WASHED = JSON.parse(localStorage.getItem('bubblescrub.washed') || '{}'); } catch (e) { /* none */ }
+  const saveWashed = () => { try { localStorage.setItem('bubblescrub.washed', JSON.stringify(WASHED)); } catch (e) { /* full */ } };
+  function muddyUp() {
+    const need = ALWAYS - KEYS.filter(k => METER[k] < DIRTY).length; if (need <= 0) return [];
+    const out = KEYS.filter(k => METER[k] >= DIRTY).sort((a, b) => (WASHED[a] || 0) - (WASHED[b] || 0) || METER[a] - METER[b]).slice(0, need);
+    out.forEach(k => { METER[k] = Math.round((0.12 + Math.random() * 0.38) * 100) / 100; }); saveMeters(); return out;
+  }
+  const andList = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
   // a tip shown the first time its moment comes (what each tool is for is always on screen: GUIDE, under the tub)
   const TIP = {
     tickle: [null, 'Duchess is ticklish! Scrub her pink spot slowly.'],
@@ -597,7 +609,7 @@
     foam.forEach(f => { if (!f.gone) f.gone = T; }); GEL.forEach(q => { if (!q.gone) q.gone = T; });
     play(c, 'bath_shake', true); ext(c, { frown: 0, smile: 0.8, hap: 0.6 }); snd.splash(); shakeUntil = T + 1.5; gleamAt = T + 1.45; sparkle(c.x, c.y - 0.6 * c.s, 10);
     pop('SQUEAKY CLEAN!', c.x, 110, 32, '#9fe0f8');
-    METER[c.key] = 1; saveMeters();
+    METER[c.key] = 1; saveMeters(); WASHED[c.key] = Date.now(); saveWashed();
     setTimeout(() => { if (r === run && cur === c) leave(c); }, 2150);
   }
   // out of the tub (the user: it shrank to a dot by the plant): a jump out of the water, dripping, onto the towel by the
@@ -950,7 +962,9 @@
     if (mode === 'play' && L && cur && !finishing) { METER[cur.key] = Math.max(METER[cur.key] || 0, meterOf(cur)); saveMeters(); }   // (a bath left midway keeps what was scrubbed)
     run++; mode = 'home'; L = null; cur = null; seated = null; soak = [null, null]; queue = []; endAt = 0; tip = null; tipQ = []; spotG.innerHTML = ''; earG.innerHTML = ''; tkG.innerHTML = ''; wipeDefs.innerHTML = ''; glossG.innerHTML = ''; hoseG.innerHTML = ''; foam.forEach(f => f.el.remove()); foam = []; clearGel(); handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
     towel = null; react = null; finishing = 0; shakeUntil = 0; gleamAt = 0; RIPS.length = 0; PARTS.length = 0;
-    if (!picks) picks = new Set(KEYS.filter(k => METER[k] < 0.6));
+    const muddied = muddyUp(); if (muddied.length) picks = null;
+    news = muddied.length ? `Uh-oh! ${andList(muddied.map(k => NAME[k]))} went out to play and came back muddy!` : '';
+    if (!picks) picks = new Set(KEYS.filter(k => METER[k] < DIRTY));
     for (const k of [...picks]) if (METER[k] >= 0.95) picks.delete(k);
     demo();
     for (const k of KEYS) if (CR[k] && CR[k] !== demoC) { ext(CR[k], { frown: 0, close: 0, smile: 0.35, hap: 0 }); pose(CR[k]); }   // (posed here: a hidden one isn't posed each frame, and its portrait is its drawing)
@@ -972,7 +986,7 @@
   }
   function drawHome() {
     const n = picks.size;
-    show(`<h2>WHO NEEDS A BATH?</h2><div class="sub">The dirty ones are picked for you, three in the tub at a time. Scrub each spot with the right tool, rinse, and their clean meter fills up!</div>
+    show(`<h2>WHO NEEDS A BATH?</h2><div class="sub${news ? ' news' : ''}">${news || 'The dirty ones are picked for you, three in the tub at a time. Scrub each spot with the right tool, rinse, and their clean meter fills up!'}</div>
       <div class="squad">${KEYS.map(tile).join('')}</div>
       <div class="row"><button class="b" data-bath${n ? '' : ' disabled'}>${n ? 'BATH TIME' : 'PICK SOMEONE'}</button></div>
       <div class="note tiers">Your bathroom's renovation: ${Object.keys(window.BATH_ROOMS || {}).map(Number).map(t => `<button class="tr${t === tier ? ' on' : ''}" data-tier="${t}" aria-label="Tier ${t}">Tier ${t}</button>`).join('')}</div>

@@ -596,7 +596,9 @@ use pulsing, the ones with nothing to do dimmed; the tools are SPONGE, SHAMPOO, 
 makes them grumpy for a moment (and pulses the right one). The shower comes off its hook as soon as WATER is picked and
 follows the mouse or finger on its hose, spraying while pressed. Up to three in the tub at once (the user: "put them in
 the bath (total of 3)"): the one being washed in the middle, two soaking either side (tap one to wash it now; what's
-scrubbed stays scrubbed), the rest on the mat. Duchess is ticklish (a marked pink spot: slowly); on a bath of three or
+scrubbed stays scrubbed), the rest on the mat. Never nobody to bathe (the user: "i can't play coz everyone is done, make it so i
+always have players"): back home with fewer than three below 60 %, the ones bathed longest ago come back muddy (12-50 %)
+and the card says who; in the app the `c` need's own decay should do this, but a bath with nobody dirty must not happen. Duchess is ticklish (a marked pink spot: slowly); on a bath of three or
 more the water cools (the hot tap glows), and cold water stops all washing till it's warmed up (the user). No timer, no
 Blitz, nothing to fail (the user, 2026-12-08: "blitz mode is irrelevant and there shouldn't be anything related to
 fails"). The

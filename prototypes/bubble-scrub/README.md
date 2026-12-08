@@ -30,6 +30,9 @@ the scrub a little, not a lot (2026-12-04); since 2026-12-08 cold water stops al
 tap (the user: "do not allow us to continue bathing them until we get it heated up again").
 The squad's cards keep their faces after a bath (each card is a copy of the squishy's drawing, now with ids of its
 own), and a squishy is dirty from the moment it splashes into the tub, not a second later.
+There's always someone to bathe (2026-12-08, the user: "i can't play coz everyone is done, make it so i always have
+players"): back on the first card with fewer than three who need a bath, the ones bathed longest ago go out to play and
+come back muddy (the card says who), so there are always three for the tub.
 Open `index.html` in a browser (one file, nothing to install). Not in the app. In the sketch the meters live in the
 browser; "Muddy them up" on the first card makes the squad dirty again, "Show the tips again" brings back the one tip
 (Duchess is ticklish).
