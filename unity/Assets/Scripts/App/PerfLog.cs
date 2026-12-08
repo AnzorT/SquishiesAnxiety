@@ -335,6 +335,9 @@ namespace SquishSquad.App
         /// <summary>sleepopen=1 (measuring only, 2026-12-04): the bedroom's Shh! Sleepover plays as if a bed were bought (the
         /// save isn't changed), so a tour can measure the game on an account without one.</summary>
         public static bool SleepOpen;
+        /// <summary>housesel=1 (measuring only, 2026-12-08): MY HOUSE opens with the first of the room's squad picked (as a
+        /// tap on him does), so a tour measures the house with a squishy selected: its ring, its name tag.</summary>
+        public static bool HouseSel;
         /// <summary>picpool=0 (measuring, 2026-12-04): a picture redrawn frame after frame makes a new scene each time, as
         /// before (Ui/UiPiece SetNow: its own Vector/Vec2Pool). scenepool=0: no scene's objects are pooled (Vec2Pool.Objects),
         /// the live creatures' too; only their point lists, as before.</summary>
@@ -564,6 +567,7 @@ namespace SquishSquad.App
                         case "houseall": HouseAll = x != 0; break;
                         case "slidekmh": SlideKmh = x; break;
                         case "sleepopen": SleepOpen = x != 0; break;
+                        case "housesel": HouseSel = x != 0; break;
                         case "picpool": PicPool = x != 0; break;
                         case "scenepool": SquishSquad.Vector.Vec2Pool.Objects = x != 0; break;
                         case "opfold": SquishSquad.Vector.SvgScene.FoldOpacity = x != 0; break;

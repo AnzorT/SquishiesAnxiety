@@ -291,6 +291,7 @@ namespace SquishSquad.House.View
                 _stage.Close(); _stage = null;
             }
             _fillT0 = Now;   // (the trip in: the bare room first, the furniture, then the creatures one by one)
+            if (SquishSquad.App.PerfLab.HouseSel && _sim.Vis.Count > 0 && _sim.Sel == null) _sim.TapCreature(0, Now);   // (housesel=1: measuring)
         }
         static readonly string[] DataFiles = { "catalog", "house-cat", "house-pieces", "shells", "tex", "edit", "shop", "movies" };
         // a TextAsset's bytes as its text gives them (UTF-8, its byte order mark left out)
