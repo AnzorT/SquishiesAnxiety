@@ -153,6 +153,8 @@ namespace SquishSquad.Games.Shared
             float top = Def.FullMap ? 0 : LayoutHeader();
             Def.Season = Season;
             _map = Def.NewMap(W, top, H - top);
+            // (the player's selected character on the current level: every game's map since 2026-12-08)
+            if (_map.Walker == null && Def.Walker != null) { _map.Walker = Def.Walker; _map.WalkerAr = SquishSquad.Ui.Cards.TrioItem.ArOf(Def.Walker); }
             _map.OnPlay = Play;
             _map.Mount();
         }

@@ -4,6 +4,9 @@
 // answer later than ANSWER_MAX isn't waited for: the smash holds a tap until it lands, as before). The answer fills
 // the smash in when it lands (no answer: an error, the opening ends); COLLECT opens the next chest of a bundle or a
 // claim (Rolled) on the same page, or ends it (OnDone, with each result collected: the host's toast).
+// The gem jar (req.IsJar, 2026-12-08): "To the gem vault" (VaultView's gem look), then the jar smashed in the gem vault
+// (ChestSmashView.StartJar); nothing to wait for (its gems were granted with the purchase); COLLECT hands the purchase's
+// answer (req.Grant) to OnCollected and ends it.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Anim;
@@ -23,6 +26,8 @@ namespace SquishSquad.Screens
         public Action<IDictionary<string, object>> OnCollected;
         public Action OnDone;
         public bool Finished { get; private set; }
+        /// <summary>The vault's loading screen is still up (taps don't reach the smash).</summary>
+        public bool VaultUp => _vault != null;
 
         /// <summary>`buddyKey`: the player's squishy's picture in the vault's coin (null: a paw). `random`: the engine's
         /// generator (default: seeded from the clock).</summary>
@@ -30,11 +35,17 @@ namespace SquishSquad.Screens
         {
             _t = ticker;
             Smash = new ChestSmashView(w, h, ticker, random ?? new XorShift((uint)(Environment.TickCount | 1)).Next);
-            _vault = new VaultView(w, h, ticker, buddyKey, (int)(DateTime.Now.Ticks % VaultView.TIPS.Length));
+            _vault = new VaultView(w, h, ticker, buddyKey, (int)(DateTime.Now.Ticks % VaultView.TIPS.Length), req.IsJar);
             _vault.OnDone = () => _vault = null;
             Smash.OnShown = () => _shown = true;   // (painted: once its pieces have gone to the screen, Pieces)
             Smash.OnCollect = Collect;
-            if (req.Rolled != null && req.Rolled.Count > 0)
+            if (req.IsJar)
+            {
+                _answered = true;
+                _current = req.Grant ?? new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = req.JarGems, ["offer"] = "jar" };
+                Smash.StartJar(req.JarGems);
+            }
+            else if (req.Rolled != null && req.Rolled.Count > 0)
             {
                 _answered = true;
                 foreach (var r in req.Rolled) _queue.Enqueue(r);

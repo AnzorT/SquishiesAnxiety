@@ -30,6 +30,12 @@
 // two creatures with no look). Sounds: the
 // reveal's sparkle and the collect's coin shower (the box's own hit sounds and the unlock's, synthesized in the app's
 // page, aren't ported).
+// THE GEM JAR (2026-12-08, the user: "when we choose to break the gems jar ... the mini game that we did for smashing the
+// chest only that here it will be smashing a glass container"): StartJar puts the Shop's gem jar (chest-jar.js, group
+// 'jar') in the gem vault (Resources/Chests/vault/jar.jpg, its twinkles jar-spots.json): GEM JAR on the chip, a gem where
+// the padlock is, glass star cracks, the jar shattering and its gems bursting out (ChestEngine.Jar), SMASHED!, then the
+// reveal: the gems' card (+N gems, the server's N) in the middle, SMASHED! and the gems pill on the left, COLLECT. The
+// jar is drawn as pieces (ChestEngine.DrawSplit), not one whole-screen picture a frame as the chests are.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -109,11 +115,26 @@ namespace SquishSquad.Screens
             S.On = Ev;
         }
 
+        // ---- the gem jar ---------------------------------------------------------------------------------------------------
+        bool _jar;
+        double _jarGems;
+        /// <summary>How many tiles of the jar's HP (one tap = 1 HP, as a Common chest's 15).</summary>
+        public const double JAR_HP = 16;
+        /// <summary>The gem jar on screen (its gems already granted: `gems` is the server's count, shown on the reveal).</summary>
+        public void StartJar(double gems)
+        {
+            _jar = true; _jarGems = gems;
+            S.Jar = true; S.Split = true; S.SpillPart = "gems"; S.GlowC = "#b98cff"; S.LootN = 26;
+            S.TierHp = new[] { JAR_HP, JAR_HP, JAR_HP, JAR_HP, JAR_HP };
+            S.LootPics = Enumerable.Range(0, ShopArt.GEMS).Select(ShopArt.Gem).ToArray();
+            Start("jar", "common", new Dictionary<string, object> { ["final"] = "common" });
+        }
+
         /// <summary>chestHost.start: a chest on screen (`result` null: the server's answer is on its way, Fill brings it).</summary>
         public void Start(string group, string size, IDictionary<string, object> result)
         {
             ForgetCards();   // (the last chest's card, if a bundle opens another)
-            _gk = GROUPS.ContainsKey(group ?? "") ? group : "ocean";
+            _gk = _jar ? "jar" : GROUPS.ContainsKey(group ?? "") ? group : "ocean";
             _start = TI.TryGetValue(size ?? "", out var s0) ? s0 : 0;
             _final = Math.Max(_start, result != null && TI.TryGetValue(Prof.Str(Prof.Get(result, "final")) ?? "", out var f) ? f : _start);
             _tier = _start; _hp = 0; _max = 1; _name = ""; _phase = result == null ? "wait" : "idle"; _first = true; _reward = result != null ? Reward.Of(result) : null; _held = null;
@@ -154,7 +175,8 @@ namespace SquishSquad.Screens
             if (_fill.pending) { _fill.pending = false; _fill.at = _t.Now; }
             foreach (var w in _tw) if (w.On && w.At < 0) w.At = _t.Now;
             double dt = Math.Min(0.034, Math.Max(0, (_t.Now - _last) / 1000)); _last = _t.Now;
-            S.Tick(dt * S.Ts); _frame = S.Draw();
+            S.Tick(dt * S.Ts);
+            if (!S.Split) _frame = S.Draw();   // (drawn as pieces: in Pieces)
             if (_mg != null) MgFrame();
             TwinkleEnds();
         }
@@ -169,7 +191,7 @@ namespace SquishSquad.Screens
             else if (type == "koStart") _phase = "ko";
             else if (type == "ko")
             {
-                _phase = "open"; Banner("OPENED!", (int)N("tier"));
+                _phase = "open"; if (_jar) Banner("SMASHED!", 2); else Banner("OPENED!", (int)N("tier"));
                 int k = ++_revealKey;
                 _t.SetTimeout(() => { if (k == _revealKey) ShowReveal(); }, 1700);
             }
@@ -183,8 +205,8 @@ namespace SquishSquad.Screens
         double _hintAt, _bottomFrom = 1, _bottomTo = 1, _bottomAt;
         void Paint()
         {
-            string idle = _first && _start <= 1 ? "Tap to smash. The first tap might upgrade it!" : "Keep tapping!";
-            string h = _phase == "idle" || _phase == "wait" ? idle : _phase == "up" ? "Upgrading… tap to skip" : _phase == "ko" ? "Bursting open…" : _phase == "open" ? "Opened!" : "";
+            string idle = _jar ? (_hp >= _max ? "Tap to smash the jar!" : "Keep tapping!") : _first && _start <= 1 ? "Tap to smash. The first tap might upgrade it!" : "Keep tapping!";
+            string h = _phase == "idle" || _phase == "wait" ? idle : _phase == "up" ? "Upgrading… tap to skip" : _phase == "ko" ? (_jar ? "Shattering…" : "Bursting open…") : _phase == "open" ? (_jar ? "Smashed!" : "Opened!") : "";
             if (h != _hint) { _hint = h; _hintAt = _t.Now; }
             double to = _phase == "ko" || _phase == "open" ? 0.4 : 1;
             if (to != _bottomTo) { _bottomFrom = BottomOpacity(); _bottomTo = to; _bottomAt = _t.Now; }
@@ -280,6 +302,9 @@ namespace SquishSquad.Screens
         bool _collectDown;
         bool InCollect(float x, float y) => _reveal >= 0 && _sideAt > -2 && (_mg == null || _mg.Side) && _collectBox.Contains(x, y);
         Frame _collectBox;
+        /// <summary>(for the tests: the reveal is up; where COLLECT is)</summary>
+        public bool Revealed => _reveal >= 0;
+        public Frame CollectBox => _collectBox;
 
         void Tap(float x, float y)
         {
@@ -309,11 +334,15 @@ namespace SquishSquad.Screens
         // and y / 460 of the picture). Sixteen at a time, each popping somewhere else a moment after it's done.
         sealed class Tw { public bool On; public double At = -1, Dur; public float X, Y, Size; public string Kind = ""; }
         readonly List<Tw> _tw = new List<Tw>();
-        static IDictionary<string, object> _spots;
+        static IDictionary<string, object> _roomSpots, _jarSpots;
+        IDictionary<string, object> _spots;
         void Twinkles()
         {
             if (_tw.Count > 0) return;
-            _spots ??= Prof.Map(Json.Parse(Roster.ReadText?.Invoke("Chests/vault/spots") ?? throw new InvalidOperationException("Resources/Chests/vault/spots.json is missing: run node tools/unity/export-shop.mjs")));
+            // (the gem vault's: its gems, and its gold, tools/chest/vault-room.mjs jar -> Resources/Chests/vault/jar-spots.json)
+            _spots = _jar
+                ? _jarSpots ??= Prof.Map(Json.Parse(Roster.ReadText?.Invoke("Chests/vault/jar-spots") ?? throw new InvalidOperationException("Resources/Chests/vault/jar-spots.json is missing: node tools/chest/vault-room.mjs jar")))
+                : _roomSpots ??= Prof.Map(Json.Parse(Roster.ReadText?.Invoke("Chests/vault/spots") ?? throw new InvalidOperationException("Resources/Chests/vault/spots.json is missing: run node tools/unity/export-shop.mjs")));
             for (int i = 0; i < 16; i++)
             {
                 var w = new Tw();
@@ -324,9 +353,11 @@ namespace SquishSquad.Screens
         void Place(Tw el)
         {
             IList<object> Any(IList<object> a) => Prof.List(a[(int)Math.Floor(Rnd() * a.Count)]);
-            var boxes = Prof.List(Prof.Get(Prof.Map(_spots["chests"]), _gk)) ?? (IList<object>)new List<object>();
+            var boxes = Prof.List(Prof.Get(Prof.Map(Prof.Get(_spots, "chests")), _gk)) ?? (IList<object>)new List<object>();
             double r = Rnd(), x, y, size;
             string kind = "";
+            // (the gem vault: mostly its gems)
+            if (_jar) r = r < 0.7 ? 0.3 : 0.9;
             if (boxes.Count > 0 && r < 0.28)
             {
                 var b = Any(boxes);
@@ -399,7 +430,8 @@ namespace SquishSquad.Screens
                 float d = w.Size * vw, k = d / 40;
                 list.Add(Piece("tw" + i, TwSvg(w.Kind), 40, 40, 0, 0, (float)op, Affine.Translate(vx + w.X * vw, vy + w.Y * vh) * Affine.Rotate(rot) * Affine.ScaleBy(sc * k, sc * k) * Affine.Translate(-20, -20), 2));
             }
-            list.Add(Piece("chest", $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(W)}\" height=\"{F(H)}\" viewBox=\"0 0 {F(W)} {F(H)}\" overflow=\"visible\">{_frame}</svg>", W, H, 0, 0, 1, null, 0));
+            if (S.Split) S.DrawSplit(list);
+            else list.Add(Piece("chest", $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(W)}\" height=\"{F(H)}\" viewBox=\"0 0 {F(W)} {F(H)}\" overflow=\"visible\">{_frame}</svg>", W, H, 0, 0, 1, null, 0));
             Top(list, now);
             if (_banner != null) BannerPiece(list, now);
             Hint(list, now);
@@ -418,8 +450,8 @@ namespace SquishSquad.Screens
         {
             var T0 = TN[Math.Min(4, _tier)];
             // the chip: a cream pill in a brown rim; the name in the gold lettering
-            string label = $"{GROUPS[_gk].ToUpperInvariant()} · {T0.n.ToUpperInvariant()}";
-            var tt = T(Black, 12, T0.ink, 1.4f, 16);
+            string label = _jar ? "GEM VAULT · GEM JAR" : $"{GROUPS[_gk].ToUpperInvariant()} · {T0.n.ToUpperInvariant()}";
+            var tt = T(Black, 12, _jar ? TN[2].ink : T0.ink, 1.4f, 16);
             float tw = Kit.W(label, tt) + 26 + 4;
             var s = new UiSvg(W, TOP + 26 + 4 + NAME_LH);
             s.Box(W / 2 - tw / 2, TOP, tw, 26, new BoxStyle { Radius = 999, Background = CREAM, BorderWidth = 2, BorderColor = INK, Shadows = new[] { new Shadow(INK, 0, 2.5f, 0) } });
@@ -469,6 +501,16 @@ namespace SquishSquad.Screens
                 rot = Kf(hm, 360, 0, at, new[] { 0.0, -16, 11, -5, 0 }, EaseOut); sc = Kf(hm, 360, 0, at, new[] { 1, 1.08, 1, 1, 1 }, EaseOut);
             }
             double ok = Shackle(Math.Min(1, Math.Max(0, (now - _lockOpen.at) / 350))), u = _lockOpen.on ? ok : 1 - ok;
+            if (_jar)
+            {
+                // the jar's plate has a gem where the padlock is (the Shop's gem picture, as it is), shaking with the hits
+                // and jumping up bigger when the jar shatters
+                float g = 46;
+                double up = _lockOpen.on ? u : 0;
+                list.Add(new ScreenPiece { Id = "lockGem", Picture = ShopArt.Gem(0), W = g, H = g, Margin = 0,
+                    Transform = Affine.Translate(px + bw - 20, py + bw + 15.5f - 25 - 6 * up) * Affine.Translate(g / 2, g / 2) * Affine.Rotate(rot) * Affine.ScaleBy(sc * (1 + 0.18 * up), sc * (1 + 0.18 * up)) * Affine.Translate(-g / 2, -g / 2) });
+                return;
+            }
             list.Add(Piece("lock", LockSvg(u), 38, 44, 0, 0, 1, Affine.Translate(px + bw - 16, py + bw + 15.5f - 25) * Affine.Translate(19, 17.6) * Affine.Rotate(rot) * Affine.ScaleBy(sc, sc) * Affine.Translate(-19, -17.6), 4));
         }
 
@@ -662,6 +704,7 @@ namespace SquishSquad.Screens
 
         void Reveal(List<ScreenPiece> list, double now)
         {
+            if (_jar) { JarReveal(list, now); return; }
             var rw = _reward ?? new Reward();
             var T0 = TN[Math.Min(4, _tier)];
             double ms = now - _revealAt;
@@ -801,31 +844,144 @@ namespace SquishSquad.Screens
                 yy += it.H + 12;
             }
 
-            // the right column (#rvEnd): COLLECT, the app's gold button (c2Rise 0.4 s after 0.7 s)
-            {
-                var (o, dy) = Rise(sms, 400, 700);
-                float bw = Math.Min(230, SideW), bh = 60, bx = colE + SideW / 2 - bw / 2, by = 12 + (H - 24 - bh) / 2;
-                // held, the whole button (its lip and shadow with it) shrinks to 92 % about its middle, as the menu's
-                // Level crest does
-                bool down = _collectDown;
-                var b = new UiSvg(bw, bh);
-                b.Box(0, 0, bw, bh, new BoxStyle { Radius = 999, Gradient = new[] { "#fff7b0", "#ffd23a", "#ff9c0a" }, Shadows = new[] { new Shadow("#9c4d06", 0, 0, 0, 2.5f), new Shadow("#9c4d06", 0, 5, 0, 2.5f), new Shadow("rgba(60,30,5,0.4)", 0, 11, 18) } });
-                // its padding box: the light on its top half (::before), the shine sweeping (::after, c2Shine 2.8 s after 1.4 s)
-                float iw = bw - 6, ih = bh - 6;
-                var clip = b.NewId("cc");
-                b.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(3, 3, iw, ih, new[] { ih / 2, ih / 2, ih / 2, ih / 2 })}\"/></clipPath>");
-                b.Open($"clip-path=\"url(#{clip})\"");
-                b.Box(3 + iw * 0.08f, 3 + 2, iw * 0.84f, ih * 0.42f, new BoxStyle { Radius = 999, Background = "rgba(255,255,255,0.45)" });
-                ShineBand(b, 3, 3, iw, ih, 0.34f, ms, 2800, 1400, 0.6f);
-                b.Close();
-                b.Box(0, 0, bw, bh, new BoxStyle { Radius = 999, BorderWidth = 3, BorderColor = "#ffffff" });
-                var ct = T(Display, 26, "#ffffff", 1, 0, new[] { new Shadow("#9c4d06", 0, 2.5f, 0), new Shadow("#9c4d06", 2, 0, 0), new Shadow("#9c4d06", -2, 0, 0), new Shadow("#9c4d06", 0, -1.5f, 0) });
-                TxtC(b, "COLLECT", bw / 2, (bh - LH(ct)) / 2, ct);
-                var press = down ? About(bw, bh + 5, Affine.ScaleBy(0.92, 0.92)) : Affine.Identity;   // (its 5 dp lip in)
-                list.Add(Piece("collect", b, bx, by, o * fade, Affine.Translate(0, dy) * press, 30));
-                _collectBox = new Frame(bx, by, bw, bh);
-            }
+            // the right column (#rvEnd): COLLECT
+            CollectButton(list, colE, ms, sms, fade);
             if (mg != null) Merge(list, now, fade);
+        }
+
+        // ---- the gem jar's reveal: the chests' three columns, in the jar's purple --------------------------------------------
+        // The middle: the gems' card (a purple card in a white rim, a heap of the Shop's gem pictures, "+N" in the gold
+        // lettering and GEMS under it), popping in as the creature's card does (c2Card) in its glow; the left: SMASHED! on
+        // the wood plaque and the gems pill (+N gems); the right: COLLECT. Each piece drawn once, only moved and faded (the
+        // card's sparkle glints are pictures of their own).
+        string _jarCard, _jarGlow;
+        float _jarCardW;
+        static readonly (float x, float y, float s, float rot, int g)[] HEAP =
+        {
+            // the heap on the card (x, y: the gem's middle as a share of the card's width / height; size, a share of its width)
+            (0.22f, 0.50f, 0.30f, -14, 3), (0.78f, 0.50f, 0.30f, 12, 5), (0.36f, 0.40f, 0.32f, -6, 1), (0.64f, 0.40f, 0.32f, 8, 6),
+            (0.50f, 0.30f, 0.36f, 0, 0), (0.30f, 0.56f, 0.30f, 10, 7), (0.70f, 0.56f, 0.30f, -10, 2), (0.50f, 0.50f, 0.34f, -4, 4),
+        };
+        void JarReveal(List<ScreenPiece> list, double now)
+        {
+            double ms = now - _revealAt;
+            float fade = (float)EaseOut(Math.Min(1, ms / 300));
+            var bg = new UiSvg(W, H);
+            float cx = W / 2, cy = H * 0.42f, far = (float)Math.Sqrt(Math.Max(cx, W - cx) * Math.Max(cx, W - cx) + Math.Max(cy, H - cy) * Math.Max(cy, H - cy));
+            var g = bg.NewId("rv");
+            bg.Def($"<radialGradient id=\"{g}\" gradientUnits=\"userSpaceOnUse\" cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(far)}\"><stop offset=\"0\" stop-color=\"rgba(196,150,255,0.5)\"/><stop offset=\"0.7\" stop-color=\"rgba(26,12,44,0.92)\"/></radialGradient>");
+            bg.Raw($"<rect x=\"0\" y=\"0\" width=\"{F(W)}\" height=\"{F(H)}\" fill=\"url(#{g})\"/>");
+            list.Add(Piece("reveal-bg", bg, 0, 0, fade, null, 0));
+            if (_jarGlow == null)
+            {
+                var s = new UiSvg(GLOW * 2, GLOW * 2);
+                var id = s.NewId("rg");
+                s.Def($"<radialGradient id=\"{id}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(240,226,255,0.62)\"/><stop offset=\"0.35\" stop-color=\"rgba(196,150,255,0.38)\"/><stop offset=\"0.7\" stop-color=\"rgba(160,110,255,0.12)\"/><stop offset=\"1\" stop-color=\"rgba(160,110,255,0)\"/></radialGradient>");
+                s.Raw($"<circle cx=\"{F(GLOW)}\" cy=\"{F(GLOW)}\" r=\"{F(GLOW)}\" fill=\"url(#{id})\"/>");
+                _jarGlow = s.Markup;
+            }
+            double breath = 0.5 - 0.5 * Math.Cos(ms / 3200 * 2 * Math.PI), gs = 0.94 + 0.1 * breath;
+            list.Add(Piece("reveal-glow", _jarGlow, GLOW * 2, GLOW * 2, W / 2 - GLOW, H / 2 - GLOW, fade * (float)(0.72 + 0.28 * breath), About(GLOW * 2, GLOW * 2, Affine.ScaleBy(gs, gs)), 0));
+
+            // the middle: the gems' card, popping in (c2Card 0.6 s: scale .2 → 1.08 → 1, turning -14° → 3° → 0)
+            float cw = CW, ch = CardH(cw), colM = 20 + SideW + 22, colE = colM + cw + 22, mainY = 12 + (H - 24 - ch) / 2;
+            var cat = new[] { 0, 0.55, 1 };
+            double sc = Kf(ms, 600, 0, cat, new[] { 0.2, 1.08, 1 }, Pop), rot = Kf(ms, 600, 0, cat, new[] { -14.0, 3, 0 }, Pop), op = Kf(ms, 600, 0, cat, new[] { 0.0, 1, 1 }, Pop);
+            float o = (float)Math.Max(0, Math.Min(1, op)) * fade;
+            var body = Affine.Translate(colM, mainY) * About(cw, ch, Affine.ScaleBy(sc, sc) * Affine.Rotate(rot));
+            if (_jarCard == null || _jarCardW != cw) { _jarCard = JarCard(cw, ch); _jarCardW = cw; }
+            float m = 26;   // (the card's glow, round it)
+            list.Add(Piece("jar-card", _jarCard, cw + 2 * m, ch + 2 * m, 0, 0, o, body * Affine.Translate(-m, -m), 0));
+            // its glints: a few four-point sparkles twinkling on the heap (pictures of their own: only faded and turned)
+            for (int i = 0; i < 4; i++)
+            {
+                double t = (ms + i * 610) % 2400 / 2400, a = Math.Sin(Math.PI * Math.Min(1, t / 0.5)) * (t < 0.5 ? 1 : 0);
+                if (a <= 0.02 || ms < 600) continue;
+                var hp = HEAP[(i * 3) % HEAP.Length];
+                float d = cw * 0.16f, gx = cw * hp.x + (i % 2 == 0 ? -1 : 1) * cw * 0.07f, gy = ch * hp.y - cw * 0.08f;
+                list.Add(Piece("jar-glint" + i, TwSvg("gem"), 40, 40, 0, 0, (float)a * o, body * Affine.Translate(gx, gy) * Affine.Rotate(45 * t) * Affine.ScaleBy(d / 40 * (0.6 + 0.4 * a), d / 40 * (0.6 + 0.4 * a)) * Affine.Translate(-20, -20), 2));
+            }
+            // the left column: SMASHED! on the plaque (c2Pop after 350 ms), the gems pill (c2Rise after 500 ms)
+            string gemsText = "+" + Prof.Fmt(_jarGems);
+            {
+                const string text = "SMASHED!";
+                var gt = T(Display, 25, "#000", 0.8f, 28.75f);
+                float w = Kit.W(text, gt) + 44 + 4, h = 28.75f + 9 + 4;
+                var lt = T(Display, 18, "#5a1a9a");
+                float pw = 8 + 28 + 6 + Kit.W(gemsText + " gems", lt) + 14, ph = Math.Max(26, LH(lt)) + 12;
+                float sumH = h + 12 + ph, yy = 12 + (H - 24 - sumH) / 2, col1 = 20;
+                var s = new UiSvg(w, h);
+                Plaque(s, 0, 0, w, h, 16, new Shadow("rgba(40,20,5,0.35)", 0, 8, 14));
+                Gold(s, text, w / 2, 2 + 3, 25, 28.75f, 0.8f, 4, 11);
+                var (po, pm) = PopIn(ms, 350, w, h);
+                list.Add(Piece("rvNew", s, col1 + SideW / 2 - w / 2, yy, po * fade, pm, 30));
+                var p = new UiSvg(pw, ph);
+                p.Box(0, 0, pw, ph, new BoxStyle { Radius = 999, Background = "#ffffff", Shadows = new[] { new Shadow("#5a1a9a", 0, 0, 0, 2), new Shadow("#5a1a9a", 0, 3, 0, 2) } });
+                p.Image(ShopArt.Gem(0), 8, (ph - 30) / 2, 30, 30);
+                p.Text(gemsText + " gems", 8 + 28 + 6, (ph - LH(lt)) / 2, lt);
+                var (ro, rdy) = Rise(ms, 400, 500);
+                list.Add(Piece("jar-pill", p, col1 + SideW / 2 - pw / 2, yy + h + 12, ro * fade, Affine.Translate(0, rdy), 30));
+            }
+            CollectButton(list, colE, ms, ms, fade);
+        }
+
+        // the gems' card (cw x ch, `m` of glow round it): the purple card in its white rim and dark ring, the light at its
+        // top, GEM JAR, the heap of gem pictures, "+N" in the gold lettering and GEMS under it
+        string JarCard(float cw, float ch)
+        {
+            const float m = 26;
+            var s = new UiSvg(cw + 2 * m, ch + 2 * m);
+            var gg = s.NewId("jg");
+            s.Def($"<radialGradient id=\"{gg}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(214,179,255,0.7)\"/><stop offset=\"0.6\" stop-color=\"rgba(196,150,255,0.25)\"/><stop offset=\"1\" stop-color=\"rgba(196,150,255,0)\"/></radialGradient>");
+            s.Raw($"<ellipse cx=\"{F(cw / 2 + m)}\" cy=\"{F(ch / 2 + m)}\" rx=\"{F(cw / 2 + m)}\" ry=\"{F(ch / 2 + m)}\" fill=\"url(#{gg})\"/>");
+            float r = cw * 0.09f;
+            s.Box(m, m, cw, ch, new BoxStyle { Radius = r, Gradient = new[] { "#c9a8ff", "#8a4cf0", "#4a1aa8" }, GradientStops = new[] { 0f, 0.5f, 1 }, Shadows = new[] { new Shadow("#2a0a5a", 0, 0, 0, 3), new Shadow("rgba(20,5,40,0.45)", 0, 8, 14) } });
+            Inset(s, m + 4, m + 4, cw - 8, ch - 8, r - 4, 0, 3, 0, "rgba(255,255,255,0.45)");
+            s.Box(m + cw * 0.08f, m + 7, cw * 0.84f, ch * 0.16f, new BoxStyle { Radius = 999, Background = "rgba(255,255,255,0.16)" });
+            s.Box(m, m, cw, ch, new BoxStyle { Radius = r, BorderWidth = 4, BorderColor = "#ffffff" });
+            var tt = T(Black, 14, "#ffffff", 1.6f, 0, new[] { new Shadow("#2a0a5a", 0, 1.5f, 0) });
+            TxtC(s, "GEM JAR", m + cw / 2, m + ch * 0.07f, tt);
+            // the heap: back to front
+            foreach (var hp in HEAP)
+            {
+                float d = cw * hp.s, x = m + cw * hp.x, y = m + ch * hp.y;
+                s.Raw($"<ellipse cx=\"{F(x)}\" cy=\"{F(y + d * 0.42f)}\" rx=\"{F(d * 0.34f)}\" ry=\"{F(d * 0.07f)}\" fill=\"rgba(30,5,60,0.35)\"/>");
+                s.Open($"transform=\"translate({F(x)} {F(y)}) rotate({F(hp.rot)})\"");
+                s.Image(ShopArt.Gem(hp.g), -d / 2, -d / 2, d, d);
+                s.Close();
+            }
+            string num = "+" + Prof.Fmt(_jarGems);
+            float size = Math.Min(44, cw * 0.95f / Math.Max(1, num.Length) * 1.55f), lh = size * 1.15f;
+            Gold(s, num, m + cw / 2, m + ch * 0.66f, size, lh, 0.8f, 0, 12);
+            var gt2 = T(Display, 20, "#ffffff", 2, 0, new[] { new Shadow("#2a0a5a", 0, 2, 0), new Shadow("#2a0a5a", 1.5f, 0, 0), new Shadow("#2a0a5a", -1.5f, 0, 0), new Shadow("#2a0a5a", 0, -1, 0) });
+            TxtC(s, "GEMS", m + cw / 2, m + ch * 0.66f + lh + 2, gt2);
+            return s.Markup;
+        }
+
+        // COLLECT, the app's gold button (c2Rise 0.4 s after 0.7 s), in the middle of the right column (from colE)
+        void CollectButton(List<ScreenPiece> list, float colE, double ms, double sms, float fade)
+        {
+            var (o, dy) = Rise(sms, 400, 700);
+            float bw = Math.Min(230, SideW), bh = 60, bx = colE + SideW / 2 - bw / 2, by = 12 + (H - 24 - bh) / 2;
+            // held, the whole button (its lip and shadow with it) shrinks to 92 % about its middle, as the menu's
+            // Level crest does
+            bool down = _collectDown;
+            var b = new UiSvg(bw, bh);
+            b.Box(0, 0, bw, bh, new BoxStyle { Radius = 999, Gradient = new[] { "#fff7b0", "#ffd23a", "#ff9c0a" }, Shadows = new[] { new Shadow("#9c4d06", 0, 0, 0, 2.5f), new Shadow("#9c4d06", 0, 5, 0, 2.5f), new Shadow("rgba(60,30,5,0.4)", 0, 11, 18) } });
+            // its padding box: the light on its top half (::before), the shine sweeping (::after, c2Shine 2.8 s after 1.4 s)
+            float iw = bw - 6, ih = bh - 6;
+            var clip = b.NewId("cc");
+            b.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(3, 3, iw, ih, new[] { ih / 2, ih / 2, ih / 2, ih / 2 })}\"/></clipPath>");
+            b.Open($"clip-path=\"url(#{clip})\"");
+            b.Box(3 + iw * 0.08f, 3 + 2, iw * 0.84f, ih * 0.42f, new BoxStyle { Radius = 999, Background = "rgba(255,255,255,0.45)" });
+            ShineBand(b, 3, 3, iw, ih, 0.34f, ms, 2800, 1400, 0.6f);
+            b.Close();
+            b.Box(0, 0, bw, bh, new BoxStyle { Radius = 999, BorderWidth = 3, BorderColor = "#ffffff" });
+            var ct = T(Display, 26, "#ffffff", 1, 0, new[] { new Shadow("#9c4d06", 0, 2.5f, 0), new Shadow("#9c4d06", 2, 0, 0), new Shadow("#9c4d06", -2, 0, 0), new Shadow("#9c4d06", 0, -1.5f, 0) });
+            TxtC(b, "COLLECT", bw / 2, (bh - LH(ct)) / 2, ct);
+            var press = down ? About(bw, bh + 5, Affine.ScaleBy(0.92, 0.92)) : Affine.Identity;   // (its 5 dp lip in)
+            list.Add(Piece("collect", b, bx, by, o * fade, Affine.Translate(0, dy) * press, 30));
+            _collectBox = new Frame(bx, by, bw, bh);
         }
 
         /// <summary>c2Shine on a band `frac` of the box wide (a white sweep, `peak` at its middle): translateX -120 % →

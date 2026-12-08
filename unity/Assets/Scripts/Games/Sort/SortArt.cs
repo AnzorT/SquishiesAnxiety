@@ -56,6 +56,7 @@ namespace SquishSquad.Games.Sort
             foreach (var kv in food)
             {
                 int i = kv.Key;
+                if (i >= g.Rows * g.Cols) continue;   // (in a door bin: SortLevel stands it there)
                 int tilt = ((i * 37) % 13) - 6;
                 float dx = (((i * 53) % 9) - 4) * (S / 90f);
                 float x = (i % g.Cols) * S + (S - q) / 2 + dx, y = (i / g.Cols) * (S + SHELF) + S - q;
@@ -66,12 +67,7 @@ namespace SquishSquad.Games.Sort
         }
 
         /// <summary>Where the doors are in the body: (x, y) of door `i`, its width, the doors' height.</summary>
-        public static (float x, float y, float w, float h, string hinge) DoorBox(SortModel m, ContainerGeo g, int i)
-        {
-            float x0 = INSET, y0 = RING + BORDER + g.Top - g.Up, dh = g.H + g.Crisper + g.Up;
-            if (m.Doors == 1) return (x0, y0, g.W, dh, m.Hinge);
-            return (x0 + (i == 0 ? 0 : g.W / 2), y0, g.W / 2, dh, i == 0 ? "left" : "right");
-        }
+        public static (float x, float y, float w, float h, string hinge) DoorBox(SortModel m, ContainerGeo g, int i) => SortGeometry.DoorBox(m, g, i);
 
         // ---- the tray (landscape: a column at the right) ----------------------------------------------------------------
         /// <summary>The tray in the play area's coordinates (its own box: tw x th at tx, ty): the same glass as the HUD's

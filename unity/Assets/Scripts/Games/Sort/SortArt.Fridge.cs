@@ -702,6 +702,127 @@ namespace SquishSquad.Games.Sort
             return Dq(new UiSvg(w, h).Raw(o.ToString()).Markup);
         }
 
+        // ---- a thick door (2026-12-08, the user: "the fridge's door looks like a piece of paper") -----------------------
+        // SortLevel projects each of these with the door (DoorView): its inside at depth T, the bins' lips in front of it,
+        // the bins' far ends and the slab's free edge along its depth. All in the door's own box (u across from its left
+        // edge, v down; no mirror: the projection turns them), drawn once a deal. No masks, filters or group opacity.
+
+        /// <summary>A door's inside (dw x dh): the slab's back, the rubber gasket all round, the liner's rim and its
+        /// moulded panel sunk behind it (shaded under the rim), and each bin's back and floor with its shadow below.</summary>
+        public static string DoorInside(SortModel m, ContainerGeo g, float dw, float dh, string hinge)
+        {
+            const string id = "di";
+            var f = m.Finish; var L = m.Liner;
+            double r = DoorRadius(m), rim = DoorRim(dw), gk = rim * 0.62;
+            bool left = hinge == "left";
+            var o = new StringBuilder();
+            o.Append("<defs>")
+                .Append(Down(id + "p", Spread(new[] { L.Top, L.Front, L.Bottom })))
+                .Append(Down(id + "t", Stop(0, "#3b4a57", 0.3) + Stop(1, "#3b4a57", 0)))
+                .Append(LG(id + "s", left ? "0" : "1", "0", left ? "1" : "0", "0", Stop(0, "#3b4a57", 0.22) + Stop(1, "#3b4a57", 0)))
+                .Append(LG(id + "z", left ? "1" : "0", "0", left ? "0" : "1", "0", Stop(0, "#ffffff", 0.7) + Stop(1, "#ffffff", 0)))
+                .Append(Down(id + "b", Spread(new[] { "#cdd8e0", "#e4ebf0" })))
+                .Append(Down(id + "f", Stop(0, "#2c3a46", 0.28) + Stop(1, "#2c3a46", 0)))
+                .Append(Down(id + "g", Spread(new[] { "#d5dce2", "#aeb8c1", "#c8d0d7" })))
+                .Append("</defs>");
+            // the slab's back edge, the gasket (a soft rubber bellows: a groove down its middle, light on its lip)
+            Path(o, RR(0, 0, dw, dh, r), $"fill='{f.Edge}'");
+            Path(o, RR(1, 1, dw - 2, dh - 2, Math.Max(1, r - 1)), $"fill='url(#{id}g)'");
+            Path(o, RR(gk * 0.5, gk * 0.5, dw - gk, dh - gk, Math.Max(1, r - gk * 0.5)), "fill='none' stroke='#7f8b96' stroke-width='0.9' stroke-opacity='0.8'");
+            Path(o, RR(1.6, 1.6, dw - 3.2, dh - 3.2, Math.Max(1, r - 1.5)), "fill='none' stroke='#eef2f5' stroke-width='0.9'");
+            // the liner's rim, then its panel sunk behind it: shaded under the rim's top and along its hinge side
+            Path(o, RR(gk, gk, dw - 2 * gk, dh - 2 * gk, Math.Max(2, r - gk)), $"fill='{L.Top}' stroke='#9fadb9' stroke-width='0.8'");
+            double px = rim, py = rim, pw = dw - 2 * rim, ph = dh - 2 * rim;
+            Path(o, RR(px, py, pw, ph, 4), $"fill='url(#{id}p)' stroke='#b3c1cc' stroke-width='0.9'");
+            Rect(o, px + 1, py + 1, pw - 2, Math.Min(10, ph * 0.08), $"fill='url(#{id}t)'", 3);
+            Rect(o, left ? px + 1 : px + pw - 1 - Math.Min(7, pw * 0.08), py + 1, Math.Min(7, pw * 0.08), ph - 2, $"fill='url(#{id}s)'", 3);
+            Rect(o, left ? px + pw - 3 : px + 1, py + 2, 2, ph - 4, $"fill='url(#{id}z)'", 1);
+            // each bin's back and floor, and the shadow it throws on the liner below
+            foreach (var b in BinsOf(g, dw, dh, 0))
+            {
+                double bw = b.U1 - b.U0;
+                Rect(o, b.U0 + 2, b.Floor + 2, bw - 4, Math.Min(10, b.Pitch * 0.16), $"fill='url(#{id}f)'", 2);
+                Path(o, RR(b.U0, b.Top, bw, b.Floor - b.Top + 1.5, 4, 2), $"fill='url(#{id}b)' stroke='#9fb2c1' stroke-width='0.8'");
+                Rect(o, b.U0 + 1.5, b.Floor - 3, bw - 3, 3, "fill='#9fb1bf' opacity='0.8'", 1);
+                Rect(o, b.U0 + 2, b.Top + 1.2, bw - 4, 1.2, "fill='#ffffff' opacity='0.9'", 0.6);
+            }
+            return Dq(new UiSvg(dw, dh).Raw(o.ToString()).Markup);
+        }
+
+        /// <summary>The bins' fronts (dw x dh, nothing between them): clear tinted plastic with a bright rolled top, a
+        /// darker foot and a glint, at the depth of the bins' lips.</summary>
+        public static string DoorLips(SortModel m, ContainerGeo g, float dw, float dh)
+        {
+            const string id = "dl";
+            var o = new StringBuilder();
+            o.Append("<defs>").Append(Down(id + "a", Stop(0, "#eef8fe", 0.46) + Stop(0.6, "#cbe6f6", 0.54) + Stop(1, "#94c4e2", 0.78)))
+                .Append(Across(id + "r", Spread(new[] { "#bcd9ea", "#ffffff", "#e6f3fb", "#ffffff", "#b5d4e7" }))).Append("</defs>");
+            foreach (var b in BinsOf(g, dw, dh, 0))
+            {
+                double bw = b.U1 - b.U0, lh = b.Floor + 2 - b.LipTop;
+                Path(o, RR(b.U0, b.LipTop, bw, lh, 3), $"fill='url(#{id}a)' stroke='#6e9bb8' stroke-width='1'");
+                Path(o, $"M{N1(b.U0 + bw * 0.12)} {N1(b.LipTop + lh)}L{N1(b.U0 + bw * 0.22)} {N1(b.LipTop + 2.5)}L{N1(b.U0 + bw * 0.3)} {N1(b.LipTop + 2.5)}L{N1(b.U0 + bw * 0.2)} {N1(b.LipTop + lh)}Z", "fill='#ffffff' opacity='0.38'");
+                Rect(o, b.U0 + 1, b.LipTop + lh - 2.4, bw - 2, 1.6, "fill='#4f7f9d' opacity='0.45'", 0.8);
+                Rect(o, b.U0 - 0.5, b.LipTop - 1, bw + 1, 3.2, $"fill='url(#{id}r)' stroke='#7fa9c4' stroke-width='0.6'", 1.6);
+            }
+            return Dq(new UiSvg(dw, dh).Raw(o.ToString()).Markup);
+        }
+
+        /// <summary>The bins' far ends (Bd x dh, x going out from the door's inside): the same plastic, a little darker,
+        /// its rolled top.</summary>
+        public static string DoorBinEnds(SortModel m, ContainerGeo g, float dw, float dh)
+        {
+            const string id = "de";
+            float bd = g.Bd;
+            var o = new StringBuilder();
+            o.Append("<defs>").Append(Across(id + "a", Stop(0, "#7fb0cf", 0.92) + Stop(1, "#c3e1f3", 0.86))).Append("</defs>");
+            foreach (var b in BinsOf(g, dw, dh, 0))
+            {
+                double h = b.Floor + 2 - b.LipTop;
+                Path(o, RR(0, b.LipTop, bd, h, 0, 2.5), $"fill='url(#{id}a)' stroke='#6e9bb8' stroke-width='0.8'");
+                Rect(o, 0, b.LipTop - 1, bd + 0.5, 3, "fill='#f4fbff' stroke='#7fa9c4' stroke-width='0.5'", 1.5);
+            }
+            return Dq(new UiSvg(bd, dh).Raw(o.ToString()).Markup);
+        }
+
+        /// <summary>The slab's free edge (T x dh, x going in from its front): the finish rolled round its front corner
+        /// (dark at the corner, the light on its curve), then the gasket's rubber at the back, the ends rounded as the
+        /// door's corners are.</summary>
+        public static string DoorEdge(SortModel m, float t, float dh)
+        {
+            const string id = "dg";
+            var f = m.Finish;
+            double r = Math.Min(DoorRadius(m), t * 0.5), gs = t * 0.7;
+            var a = f.Across;
+            var o = new StringBuilder();
+            o.Append("<defs>")
+                .Append(Across(id + "a", Stop(0, f.Edge, 1) + Stop(0.1, a[0], 1) + Stop(0.3, a[2], 1) + Stop(0.5, a[3], 1) + Stop(0.8, a[a.Length - 2], 1) + Stop(1, f.Shade, 1)))
+                .Append(Down(id + "v", Stop(0, "#ffffff", f.Steel ? 0.12 : 0.25) + Stop(0.3, "#ffffff", 0) + Stop(0.75, "#000000", 0) + Stop(1, "#000000", 0.16)))
+                .Append(Across(id + "g", Spread(new[] { "#8e99a3", "#c9d1d8", "#a4aeb7", "#7c8792" })))
+                .Append("</defs>");
+            Path(o, RR(0, 0, t, dh, r), $"fill='{f.Edge}'");
+            Path(o, RR(0.4, 0.6, gs, dh - 1.2, r), $"fill='url(#{id}a)'");
+            Path(o, RR(0.4, 0.6, gs, dh - 1.2, r), $"fill='url(#{id}v)'");
+            if (f.Steel)
+                for (double x = 1.4; x < gs - 0.6; x += 1.7) Rect(o, x, 2, 0.5, dh - 4, "fill='#ffffff' opacity='0.12'");
+            Rect(o, gs * 0.42, r + 1, Math.Max(0.8, gs * 0.08), dh - 2 * r - 2, "fill='#ffffff' opacity='0.55'", 0.5);
+            Rect(o, 0.3, r, 0.9, dh - 2 * r, $"fill='{f.Edge}' opacity='0.7'");
+            // the gasket
+            Path(o, RR(gs, 1.2, t - gs, dh - 2.4, Math.Min(r, (t - gs) / 2)), $"fill='url(#{id}g)'");
+            Rect(o, gs + (t - gs) * 0.45, 3, 0.7, dh - 6, "fill='#5f6a74' opacity='0.6'");
+            return Dq(new UiSvg(t, dh).Raw(o.ToString()).Markup);
+        }
+
+        /// <summary>A bit of clutter standing in a door bin (q x q, tilted as on the shelves: `i` its spot).</summary>
+        public static string DoorFood(string prop, float q, int i)
+        {
+            int tilt = ((i * 37) % 13) - 6;
+            return new UiSvg(q, q).Raw($"<g transform=\"rotate({tilt} {F(q / 2)} {F(q / 2)})\">{Svg(0, 0, q, q, "0 0 64 64", prop)}</g>").Markup;
+        }
+
+        /// <summary>The bin under a dragged squishy, lit (w x h, laid over the bin with the door).</summary>
+        public static string BinHover(float w, float h) => new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle { Background = "rgba(255,230,120,0.32)", Radius = Math.Min(w, h) * 0.18f, BorderWidth = 3, BorderColor = "#ffd23a" }).Markup;
+
         // ---- the inside ------------------------------------------------------------------------------------------------
         // vegetables in a salad drawer: lettuce in the left one, tomatoes and carrots in the right one
         static void Veg(StringBuilder o, int k, double x, double y, double w, double h)

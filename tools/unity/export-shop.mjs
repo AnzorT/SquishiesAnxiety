@@ -116,7 +116,7 @@ ctx.window = ctx;
 let rolls = 0;
 ctx.Math.random = () => (rolls++, 0.5);
 vm.createContext(ctx);
-const SCRIPTS = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js'];
+const SCRIPTS = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js', 'chest-jar.js'];
 for (const f of SCRIPTS) vm.runInContext(fs.readFileSync(path.join(CHEST_DIR, f), 'utf8'), ctx, { filename: f });
 const CM = ctx.ChestModels;
 const shape = (s) => {

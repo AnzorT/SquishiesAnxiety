@@ -36,7 +36,8 @@ namespace SquishSquad.Menu
         // the current screen's geometry
         float _k, _ox, _oy;          // scene: px per viewBox unit and where viewBox (0, 0) lands
         float _kRef, _oxRef, _oyRef; // the same on the reference screen
-        float _f;                    // HUD pictures' scale relative to the reference (dp size kept)
+        float _f;                    // HUD pictures' scale relative to the reference (dp size kept; times _hs)
+        float _hs = 1;               // the HUD's fit to a narrow screen (HudFit: 1 on the A15)
 
         public string Season { get; private set; }
         public int Level { get; private set; }
@@ -94,6 +95,8 @@ namespace SquishSquad.Menu
             _oyRef = R.px[1] - vb[3] * _kRef;
             float dpPx = h / R.dp[1];               // this screen's px per dp, taking the reference phone's 384 dp height
             _f = dpPx / R.dpr;
+            _hs = HudFit(w, _f);
+            _f *= _hs;
 
             long lap = SquishSquad.App.PerfLog.Mark();
             // 1. the house picture
@@ -427,6 +430,35 @@ namespace SquishSquad.Menu
             return new Vector2(x, y);
         }
         float ScaleOf(MenuLayout.Piece p) => p.world ? _k / _kRef : _f;
+
+        // (2026-12-08, the user: on a narrower window "the items above started to get closer to each other": the tabs hold
+        // to the left edge and the coin / gem pills and orbs to the right one, both sized by the screen's height, so a
+        // screen narrower than the A15's shape, or a bigger number in the coin pill (it grows to the left), ran the pills
+        // into SHOP.) The whole HUD, every piece that isn't in the scene, is scaled down together when the top row
+        // wouldn't fit: the tabs, a 16 dp gap, then the pills as wide as 9,999,999 coins and 999,999 gems make them, and
+        // the orbs. On the A15 (and anything as wide or wider) it fits: 1.
+        float HudFit(float w, float f)
+        {
+            var R = _layout.reference;
+            var ht = _layout.hudText;
+            if (ht == null || ht.pills == null || _layout.hud == null) return 1;
+            float tabsRight = 0, rightLeft = R.px[0];
+            foreach (var p in _layout.hud)
+            {
+                var id = p.id ?? "";
+                if (id.StartsWith("tab-")) tabsRight = Mathf.Max(tabsRight, p.rect[0] + p.rect[2]);
+                if (id.StartsWith("orb-")) rightLeft = Mathf.Min(rightLeft, p.rect[0]);
+            }
+            var coins = System.Array.Find(ht.pills, x => x.id == "pill-coins");
+            if (coins != null && coins.iconOffset != null && coins.iconOffset.Length == 2)
+            {
+                float K = ht.k > 0 ? ht.k : HudArt.K;
+                var (cx, _, _, _, _) = HudArt.PillRow(ht.hudWidth, "9,999,999", "999,999");
+                rightLeft = Mathf.Min(rightLeft, cx * K * R.dpr + coins.iconOffset[0]);
+            }
+            float need = (tabsRight + 16 * R.dpr + (R.px[0] - rightLeft)) * f;
+            return need > w ? w / need : 1;
+        }
 
         // Which screen edges a HUD piece holds to (-1 left / top, 0 centre, 1 right / bottom). The app lays the HUD out
         // in rows (main-menu.js / app/menu.js CSS): the tabs are one row from the left, the coin and gem pills, the trophy

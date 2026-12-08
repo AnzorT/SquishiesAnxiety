@@ -1,6 +1,7 @@
 // One Regular level of Squishdoku and the ones after it, as src/squishdoku/RegularGame.js plays it, in landscape
-// (REDESIGN_V8): the Crib's room behind (hop/Room.js), the board of plush cushions lying on its floor (RoomBoard.js), the
-// top bar, the score creatures and the clock in a column on the left (Hud.js), the buddy and the tools on the right.
+// (REDESIGN_V8): the Crib's room behind (hop/Room.js), the board of plush cushions lying on its floor (RoomBoard.js). The
+// HUD is Unity's own since 2026-12-08 (the user's minimal HUD, SdArt): the pause and "LV n" top left, one pill top centre
+// with the score creatures, the clock and the hearts, PLACE / MARK round on the right edge, the buddy on the floor.
 //   intro    the cushions cascade in, LEVEL n pops; HEAD START's creature drops in; then the clock starts
 //   play     tap a cushion to place a creature (right: it pops up happy, a happy wave runs along its row, column and
 //            patch, everyone cheers; wrong: it turns sad, flashes red, shakes its head and poofs, the board shakes, the
@@ -476,7 +477,8 @@ namespace SquishSquad.Games.Squishdoku
         // =====================================================================================================================
         // ---- the HUD (RegularGame.js's columns, Hud.js) -------------------------------------------------------------------------
         StageInfo Stage => Levels.StageOf(_lv);
-        SdLayer _room, _leftL, _cribLip, _cribFace, _glowL, _barL, _barText, _rightL, _buddyL, _bubbleL, _bannerL;
+        SdLayer _room, _tagL, _pillL, _cribLip, _cribFace, _glowL, _barL, _barText, _shadowL, _buddyL, _bubbleL, _bannerL;
+        int _tagLv = -1, _pillHearts = -1, _toolsFor = -1;
         long _barQ = long.MinValue; double _barWq = double.NaN;
         readonly SdLayer[] _ghost = new SdLayer[3], _headL = new SdLayer[3], _markerL = new SdLayer[2];
         readonly SdLayer[] _toolLip = new SdLayer[2], _toolFace = new SdLayer[2];
@@ -494,17 +496,18 @@ namespace SquishSquad.Games.Squishdoku
         void BuildFixed()
         {
             _room = new SdLayer("room");
-            _leftL = new SdLayer("left column");
+            _tagL = new SdLayer("level tag");
+            _pillL = new SdLayer("top pill");
             _cribLip = new SdLayer("crib lip"); _cribFace = new SdLayer("crib face");
             _glowL = new SdLayer("glow").Set(SdArt.Glow(), 192, 40, 0);
             for (int i = 0; i < 3; i++) { _ghost[i] = new SdLayer("ghost " + i); _headL[i] = new SdLayer("head " + i); }
             for (int i = 0; i < 2; i++) _markerL[i] = new SdLayer("marker " + i);
             _barL = new SdLayer("timer bar"); _barText = new SdLayer("timer label");
-            _rightL = new SdLayer("right column");
+            _shadowL = new SdLayer("buddy shadow").Set(SdArt.BuddyShadow(), SdArt.BuddySize * 0.62f, SdArt.BuddySize * 0.1f, 0);
             _buddyL = new SdLayer("buddy");
             if (_buddy != null)
             {
-                // resizeMode contain in the 84 dp box
+                // resizeMode contain in the BuddySize box
                 float bw = SdArt.BuddySize, bh = SdArt.BuddySize;
                 if (_buddy.Ar >= 1) bw = bh / _buddy.Ar; else bh = bw * _buddy.Ar;
                 _buddyL.SetPicture(_buddy.Picture, bw, bh);
@@ -581,18 +584,15 @@ namespace SquishSquad.Games.Squishdoku
         void HudNow()
         {
             var stage = Stage;
-            var room = Rooms.Of(stage.Room);
             if (_roomKey != stage.Room + ":" + stage.Phase)
             {
                 _roomKey = stage.Room + ":" + stage.Phase;
                 _room.Set(Rooms.Svg(stage.Room, stage.Phase, W, H), W, H, 0);
             }
             SetPerfectProp(PerfectProp);
-            var leftSvg = SdArt.LeftColumn(new SdArt.Left
-            {
-                Room = room.Name, Phase = room.Dance ? null : stage.Phase, Sub = $"LEVEL {_lv} · {Spec.N}×{Spec.N}", Tier = Spec.Tier, Head = Spec.Head, Perfect = _perfect,
-            }, H, out float leftW);
-            _leftL.Set(leftSvg, leftW, H, 4);
+            // (each made only when what it shows changes: the level, the number of hearts)
+            if (_tagLv != _lv) { _tagLv = _lv; var (tag, tw, th) = SdArt.Tag("LV " + _lv); _tagL.Set(tag, tw, th, 2); }
+            if (_pillHearts != Spec.Hearts) { _pillHearts = Spec.Hearts; float pw = SdArt.PillW(Spec.Hearts); _pillL.Set(SdArt.Pill(pw), pw, SdArt.PillH, 2); }
             var icon = Phase == "play" ? "pause" : "back";
             _cribLip.Set(_xml($"crib-{icon}-lip"), 48, 48, 2);
             _cribFace.Set(_xml($"crib-{icon}-face"), 48, 52, 2);
@@ -608,12 +608,12 @@ namespace SquishSquad.Games.Squishdoku
             }
             for (int i = 0; i < 3; i++)
             {
-                float size = i == 1 ? 46 : 40;
+                float size = SdArt.TopHead;
                 var pic = _score[i]?.Picture;
                 _ghost[i].Set(SdArt.Head(size, pic, "rgba(255,255,255,0.55)", "rgba(255,255,255,0.35)", true), size, size, 1);
                 _headL[i].Set(SdArt.Head(size, pic, PerfectProp ? "#ffd23a" : "#ffffff", "#f6efff"), size, size, 1);
             }
-            // the markers ride on the bar once the PERFECT run is gone
+            // the score times' ticks show on the clock once the PERFECT run is gone (till then the creatures stay whatever the time)
             bool markers = !_perfect;
             bool[] gones = { _left < 3, _left < 2 };
             for (int i = 0; i < 2; i++)
@@ -624,22 +624,34 @@ namespace SquishSquad.Games.Squishdoku
                     _markerGone[i] = gones[i];
                     Animated.Timing(_markerV[i], T(gones[i] ? 1 : 0, gones[i] ? 600 : 200, Easing.In(Easing.Quad))).Start();
                 }
-                _markerL[i].Set(SdArt.Marker(_score[2 - i]?.Picture), 26, 34, 1);
+                _markerL[i].Set(SdArt.Tick(), 3, 14, 1);
             }
             _markersOn = markers;
             // the last seconds' pulse
             bool warnOn = _warn;
             if (warnOn && _warnPulse == null) { _warnPulse = new KeyLoop(500, KeyLoop.PHASE, TRIANGLE); _warnPulse.Mount(); }
             else if (!warnOn && _warnPulse != null) { _warnPulse.Unmount(); _warnPulse = null; }
-            _barText.Set(SdArt.BarText(_label, _warn), SdArt.BarW, SdArt.BarH, 2);
-            // the right column
-            _rightL.Set(SdArt.RightColumn(SdArt.Right(W, H, _xTool), W, H, _xTool), W, H, 0);
-            string[] tools = { $"tool-place-{(_xTool ? "off" : "on")}", $"tool-mark-{(_xTool ? "on" : "off")}" };
-            for (int i = 0; i < 2; i++)
+            _barText.Set(SdArt.BarText(_label, _warn, SdArt.TopBarW), SdArt.TopBarW, SdArt.BarH, 2);
+            // the tools: PLACE / MARK, the picked one gold (made again only when the pick changes)
+            int pick = _xTool ? 1 : 0;
+            if (_toolsFor != pick)
             {
-                _toolLip[i].Set(_xml(tools[i] + "-lip"), SdArt.ToolW, 48, 2);
-                _toolFace[i].Set(_xml(tools[i] + "-face"), SdArt.ToolW, 48, 2);
+                _toolsFor = pick;
+                for (int i = 0; i < 2; i++)
+                {
+                    bool on = i == pick;
+                    _toolLip[i].Set(ToolArt($"lip{(on ? 1 : 0)}", () => SdArt.ToolLipSvg(on)), SdArt.ToolW, SdArt.ToolH, 2);
+                    _toolFace[i].Set(ToolArt($"face{i}{(on ? 1 : 0)}", () => SdArt.ToolFace(i == 1, on)), SdArt.ToolW, SdArt.ToolH, 2);
+                }
             }
+        }
+
+        // the tools' four faces and two lips, made once for every level
+        static readonly Dictionary<string, string> _toolArt = new Dictionary<string, string>();
+        static string ToolArt(string key, Func<string> make)
+        {
+            if (!_toolArt.TryGetValue(key, out var v)) _toolArt[key] = v = make();
+            return v;
         }
 
         // ---- the banner: LEVEL n pops (PopIn from 2, twist -6), then fades up and away (FadeAway) -------------------------------
@@ -740,20 +752,25 @@ namespace SquishSquad.Games.Squishdoku
                 _bannerL.Opacity = (float)(PopOp.Evaluate(p) * f);
                 if (_bannerL.Opacity > 0) o.Add(_bannerL);
             }
-            // the left column
-            o.Add(_leftL);
-            // (held: the whole crib button, lip and face, 48 x 52, shrinks to 0.92 about its centre)
+            // the top left: the pause (the crib button) and LV n beside it
             var crib = Affine.Translate(SdArt.CribX, SdArt.CribY) * Fx.Pressed(48, 52, _cribPress ? 1 : 0);
             _cribLip.Transform = crib * Affine.Translate(0, 4);
             _cribFace.Transform = crib;
             o.Add(_cribLip); o.Add(_cribFace);
+            _tagL.Transform = Affine.Translate(SdArt.LevelTagX, Card.Snap(SdArt.CribY + 24 - _tagL.H / 2));
+            o.Add(_tagL);
+            // the top centre pill: the score creatures (the PERFECT glow behind them), the clock, the hearts
+            float px = SdArt.PillX(AreaX, AreaW, Spec?.Hearts ?? 0);
+            _pillL.Transform = Affine.Translate(px, SdArt.TopY);
+            o.Add(_pillL);
             double glow = _glowOn.GetValue() * (_glowPulse?.Value ?? 1);
-            _glowL.Transform = Affine.Translate(SdArt.RowX - 20, SdArt.RowY + 6) * About(192, 40, Affine.ScaleBy(0.9 + 0.15 * glow, 1));
+            float gcx = SdArt.TopHeadX(px, 0) + (SdArt.TopHead + 2 * SdArt.TopHeadStep) / 2, gcy = SdArt.TopHeadY + SdArt.TopHead / 2;
+            _glowL.Transform = Affine.Translate(gcx - 96, gcy - 20) * About(192, 40, Affine.ScaleBy((0.9 + 0.15 * glow) * 0.6, 0.95));
             _glowL.Opacity = (float)glow;
-            o.Add(_glowL);
+            if (glow > 0) o.Add(_glowL);
             for (int i = 0; i < 3; i++)
             {
-                float size = i == 1 ? 46 : 40, x = SdArt.SlotX(i) + 3, y = SdArt.RowY + (SdArt.RowH - size) / 2;
+                float size = SdArt.TopHead, x = SdArt.TopHeadX(px, i), y = SdArt.TopHeadY;
                 _ghost[i].Transform = Affine.Translate(x, y);
                 o.Add(_ghost[i]);
                 double v = _out[i].GetValue(), k = _pop[i].GetValue() * OutK.Evaluate(v);
@@ -763,19 +780,19 @@ namespace SquishSquad.Games.Squishdoku
             }
             for (int i = 0; i < _heartT.Length; i++)
             {
-                float x = SdArt.GlassX + SdArt.GlassW - 2 - 10 - (_heartT.Length * 18 + (_heartT.Length - 1) * 2) + i * 20, y = SdArt.GlassY + 2 + 14;
+                float x = SdArt.TopHeartX(px, i), y = SdArt.TopHeartY;
                 _heartE[i].Transform = Affine.Translate(x, y);
                 o.Add(_heartE[i]);
                 double t = _heartT[i].GetValue(), k = HeartK.Evaluate(t);
-                _heartF[i].Transform = Affine.Translate(x, y) * About(18, 18, Affine.ScaleBy(k, k));
+                _heartF[i].Transform = Affine.Translate(x, y) * About(SdArt.HeartSize, SdArt.HeartSize, Affine.ScaleBy(k, k));
                 _heartF[i].Opacity = (float)HeartOp.Evaluate(t);
                 if (_heartF[i].Opacity > 0) o.Add(_heartF[i]);
             }
             double warn = _warnPulse?.Value ?? 0, frac = _frac.GetValue();
             // (2026-11-29: its markup made only when its step changes: it was made every frame, then found unchanged)
-            long bq = SdArt.BarStep(frac); double wq = Math.Round(warn * 50);
-            if (bq != _barQ || wq != _barWq || _barL.Markup == null) { _barQ = bq; _barWq = wq; _barL.Set(SdArt.Bar(bq / SdArt.BarSteps(), wq / 50), SdArt.BarW, SdArt.BarH, 2); }
-            var bar = Affine.Translate(SdArt.BarX, SdArt.BarY(_perfect)) * About(SdArt.BarW, SdArt.BarH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
+            long bq = SdArt.BarStep(frac, SdArt.TopBarW); double wq = Math.Round(warn * 50);
+            if (bq != _barQ || wq != _barWq || _barL.Markup == null) { _barQ = bq; _barWq = wq; _barL.Set(SdArt.Bar(bq / SdArt.BarSteps(SdArt.TopBarW), wq / 50, SdArt.TopBarW), SdArt.TopBarW, SdArt.BarH, 2); }
+            var bar = Affine.Translate(SdArt.TopBarX(px), SdArt.TopBarY) * About(SdArt.TopBarW, SdArt.BarH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
             _barL.Transform = bar;
             o.Add(_barL);
             if (_markersOn)
@@ -784,37 +801,39 @@ namespace SquishSquad.Games.Squishdoku
                 for (int i = 0; i < 2; i++)
                 {
                     double v = _markerV[i].GetValue();
-                    double mx = 3 + (SdArt.BarW - 6) * at[i];
-                    _markerL[i].Transform = bar * Affine.Translate(mx - 13, -20) * About(26, 26, Affine.Translate(0, MarkY.Evaluate(v)) * Affine.Rotate(MarkRot.Evaluate(v)));
+                    double mx = 3 + (SdArt.TopBarW - 6) * at[i];
+                    _markerL[i].Transform = bar * Affine.Translate(mx - 1.5, 10);
                     _markerL[i].Opacity = (float)MarkOp.Evaluate(v);
-                    o.Add(_markerL[i]);
+                    if (_markerL[i].Opacity > 0) o.Add(_markerL[i]);
                 }
             }
             _barText.Transform = bar;
             o.Add(_barText);
-            // the right column
-            var R = SdArt.Right(W, H, _xTool);
-            o.Add(_rightL);
+            // the buddy on the floor, bottom left, and its words above it
+            float bx = SdArt.BuddyX, by = SdArt.BuddyY(H), B = SdArt.BuddySize;
             if (_buddy != null)
             {
-                double jy = -SdArt.BuddySize * 0.32 * _jump.GetValue(), sx = SdArt.BuddySize * 0.08 * _bshake.GetValue();
-                _buddyL.Transform = Affine.Translate(R.BuddyX + (SdArt.BuddySize - _buddyL.W) / 2 + sx, R.BuddyY + (SdArt.BuddySize - _buddyL.H) / 2 + jy);
+                _shadowL.Transform = Affine.Translate(bx + B * 0.19f, by + B - 2 - B * 0.1f);
+                o.Add(_shadowL);
+                double jy = -B * 0.32 * _jump.GetValue(), sx = B * 0.08 * _bshake.GetValue();
+                _buddyL.Transform = Affine.Translate(bx + (B - _buddyL.W) / 2 + sx, by + (B - _buddyL.H) + jy);
                 o.Add(_buddyL);
             }
             double bub = _bubble.GetValue();
             if (_bubbleL.Markup != null && bub > 0)
             {
                 double k = 0.4 + 0.6 * bub;
-                _bubbleL.Transform = Affine.Translate(R.BuddyX + Card.Snap((SdArt.BuddySize - _bubbleW) / 2), R.BuddyY + SdArt.BuddySize - SdArt.BuddySize * 0.86 - _bubbleH)
+                _bubbleL.Transform = Affine.Translate(Math.Max(6, bx + Card.Snap((B - _bubbleW) / 2)), by + B - B * 0.96 - _bubbleH)
                     * About(_bubbleW, _bubbleH, Affine.ScaleBy(k, k) * Affine.Rotate(_bubbleBad ? 4 : -4));
                 _bubbleL.Opacity = (float)Math.Min(1, bub);
                 o.Add(_bubbleL);
             }
+            // the tools on the right edge
             for (int i = 0; i < 2; i++)
             {
                 // (pressed: the whole tool button, lip and face, shrinks to 0.92 about its centre)
-                var whole = Affine.Translate(R.ToolX, R.ToolY + i * (SdArt.ToolH + 8)) * Fx.Pressed(SdArt.ToolW, SdArt.ToolH, _toolT[i].GetValue());
-                _toolLip[i].Transform = whole * Affine.Translate(0, 5);
+                var whole = Affine.Translate(SdArt.ToolX(W), SdArt.ToolY(H, i)) * Fx.Pressed(SdArt.ToolW, SdArt.ToolH, _toolT[i].GetValue());
+                _toolLip[i].Transform = whole * Affine.Translate(0, SdArt.ToolLip);
                 _toolFace[i].Transform = whole;
                 o.Add(_toolLip[i]); o.Add(_toolFace[i]);
             }
@@ -858,11 +877,9 @@ namespace SquishSquad.Games.Squishdoku
             }
             // the top bar's button (hitSlop 4)
             if (x >= SdArt.CribX - 4 && x <= SdArt.CribX + 52 && y >= SdArt.CribY - 4 && y <= SdArt.CribY + 56) { _cribPress = true; return; }
-            var R = SdArt.Right(W, H, _xTool);
             for (int i = 0; i < 2; i++)
             {
-                float ty = R.ToolY + i * (SdArt.ToolH + 8);
-                if (x >= R.ToolX - 6 && x <= R.ToolX + SdArt.ToolW + 6 && y >= ty - 6 && y <= ty + SdArt.ToolH + 6)
+                if (OnTool(i, x, y))
                 {
                     _toolDown = i;
                     Animated.Timing(_toolT[i], new TimingConfig { ToValue = 1, Duration = 70, UseNativeDriver = true }).Start();
@@ -871,6 +888,16 @@ namespace SquishSquad.Games.Squishdoku
             }
             if (x >= AreaX && x < AreaX + AreaW && !(Phase == "paused") && _board != null) { _onBoard = true; _board.Down(x - AreaX, y); }
         }
+
+        // a tool button, its hit area 6 dp bigger all round
+        bool OnTool(int i, float x, float y)
+        {
+            float tx = SdArt.ToolX(W), ty = SdArt.ToolY(H, i);
+            return x >= tx - 6 && x <= tx + SdArt.ToolW + 6 && y >= ty - 6 && y <= ty + SdArt.ToolH + 6;
+        }
+
+        /// <summary>A tool button's middle (tests).</summary>
+        public (float x, float y) ToolCentre(int i) => (SdArt.ToolX(W) + SdArt.ToolW / 2, SdArt.ToolY(H, i) + SdArt.ToolH / 2);
 
         void MoveNow(float x, float y)
         {
@@ -891,9 +918,7 @@ namespace SquishSquad.Games.Squishdoku
                 int i = _toolDown;
                 _toolDown = -1;
                 Animated.Spring(_toolT[i], Fx.Spring(0, 3.5, 260)).Start();
-                var R = SdArt.Right(W, H, _xTool);
-                float ty = R.ToolY + i * (SdArt.ToolH + 8);
-                if (x >= R.ToolX - 6 && x <= R.ToolX + SdArt.ToolW + 6 && y >= ty - 6 && y <= ty + SdArt.ToolH + 6)
+                if (OnTool(i, x, y))
                 {
                     if (i == 0 && _xTool) ToggleX();
                     else if (i == 1 && !_xTool) ToggleX();

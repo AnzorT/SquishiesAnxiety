@@ -1251,7 +1251,14 @@ namespace SquishSquad.Screens
                 if (chests.Count > 0) OnOpenChest?.Invoke(new ChestRequest { Group = Prof.Str(chests[0]["group"]), Size = Prof.Str(chests[0]["size"]), Rolled = chests });
             }
             else if (g == "pass") Flash("Season pass unlocked!");
-            else if (g == "gems" && Prof.Truthy(Prof.Get(r, "offer"))) Flash($"Gem jar broken: +{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!");
+            else if (g == "gems" && Prof.Truthy(Prof.Get(r, "offer")))
+            {
+                // the gem jar (2026-12-08): to the gem vault, the jar smashed there, its gems burst out (granted already:
+                // the toast when it's collected, ShopView.Collected); with no opening to show it in, the toast now
+                double n = Prof.Num(Prof.Get(r, "gems"));
+                if (OnOpenChest != null) OnOpenChest(new ChestRequest { Group = "jar", Size = "common", JarGems = n, Grant = r });
+                else Flash($"Gem jar broken: +{Prof.Fmt(n)} gems!");
+            }
         }
 
         async void Swap(int i)

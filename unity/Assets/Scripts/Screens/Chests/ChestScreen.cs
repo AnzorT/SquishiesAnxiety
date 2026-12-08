@@ -3,6 +3,8 @@
 //   var c = ChestScreen.Create(parent, new List<IDictionary<string, object>> { result.chest }, profile);
 //   c.OnCollected = r => ...toast...; c.OnExit = () => Destroy(c.gameObject);
 // or for a move still on its way: ChestScreen.Create(parent, group, size, task, profile).
+// The gem jar broken (its gems granted already): ChestScreen.CreateJar(parent, gems, grant, profile): the gem vault, the
+// glass jar smashed, +N gems. GemJarLab opens one over the menu at start for measuring (PerfLab gemjar=N).
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -34,6 +36,15 @@ namespace SquishSquad.Screens
             return s;
         }
 
+        /// <summary>The gem jar broken: `gems` the server granted, `grant` its answer (OnCollected gets it; null: one made up).</summary>
+        public static ChestScreen CreateJar(Transform parent, double gems, IDictionary<string, object> grant, IDictionary<string, object> profile, float screenW = 0, float screenH = 0)
+        {
+            var s = Make<ChestScreen>(parent, "GemJar", screenW, screenH);
+            s._req = new ChestRequest { Group = "jar", Size = "common", JarGems = gems, Grant = grant };
+            s._profile = profile;
+            return s;
+        }
+
         protected override IScreenView Build(float w, float h)
         {
             var o = new ChestOpening(_req, w, h, Clock, ShopScreen.BuddyKey(_profile))
@@ -46,5 +57,53 @@ namespace SquishSquad.Screens
 
         // (Android's back doesn't leave a chest half open, as the app's smash)
         protected override void Back() { }
+    }
+
+    /// <summary>PerfLab gemjar=N (App/PerfLog.cs): the gem jar's opening over the menu at start, N gems, nothing sent to
+    /// the server: the gem vault, the jar to smash, the reveal, COLLECT back to the menu. For measuring it on the phone
+    /// without buying a jar (tools/unity/perf/lab.sh). It waits for the menu to be up with nothing over it (the intro, the
+    /// daily spin and streak are done), then opens it as the menu opens its screens (MenuScreen's BeforeGame / _game /
+    /// CloseScreen, reached by name: this lab hook stays out of the menu's code).</summary>
+    public sealed class GemJarLab : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (App.PerfLab.GemJar <= 0) return;
+            var go = new GameObject("GemJarLab");
+            DontDestroyOnLoad(go);
+            go.AddComponent<GemJarLab>();
+        }
+
+        float _quietSince = -1;
+        bool _opened;
+
+        void Update()
+        {
+            if (_opened) return;
+            var menu = Menu.MenuScreen.Instance;
+            // (the menu idle, its daily screens done, for a second)
+            if (menu == null || !menu.LabIdle) { _quietSince = -1; return; }
+            if (_quietSince < 0) { _quietSince = Time.unscaledTime; return; }
+            if (Time.unscaledTime - _quietSince < 1f) return;
+            _opened = true;
+            Open(menu);
+            enabled = false;
+        }
+
+        static void Open(Menu.MenuScreen menu)
+        {
+            var p = Menu.CharactersPageLink.Get();
+            double n = App.PerfLab.GemJar;
+            var grant = new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = n, ["offer"] = "lab" };
+            // (MenuScreen.OpenLab: opened and closed as the menu's other screens; no reflection, IL2CPP-safe)
+            menu.OpenLab(parent =>
+            {
+                var s = ChestScreen.CreateJar(parent, n, grant, p?.Profile ?? new Dictionary<string, object>());
+                s.OnCollected = r => Debug.Log($"[GemJarLab] collected +{n} gems (nothing sent)");
+                return s;
+            });
+            Debug.Log($"[GemJarLab] gem jar opened: {n} gems");
+        }
     }
 }

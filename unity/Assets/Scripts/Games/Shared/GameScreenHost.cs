@@ -45,6 +45,25 @@ namespace SquishSquad.Games.Shared
         readonly List<ScreenLayer> _gone = new List<ScreenLayer>();
 
         protected abstract GameDef MakeDef(IDictionary<string, object> profile);
+
+        // The player's selected character's key (StackScreen.js: BY_ID[selectedId(profile)].key; the Menu's pick,
+        // src/squad/lobby.js): the signed-in player's (CharactersPageLink), else `profile`'s; Mittens when there's none.
+        // The level maps' walker (LevelMap.Walker).
+        static Dictionary<string, string> _keyOfId;
+        public static string ChosenKey(IDictionary<string, object> profile)
+        {
+            if (_keyOfId == null)
+            {
+                _keyOfId = new Dictionary<string, string>();
+                var text = Resources.Load<TextAsset>("Squish/squish")?.text;
+                if (text != null && Backend.Json.Parse(text) is IDictionary<string, object> data && data.TryGetValue("roster", out var r) && r is IList<object> roster)
+                    foreach (var c in roster)
+                        if (c is IDictionary<string, object> e && e.TryGetValue("key", out var k) && k is string ks) _keyOfId[Convert.ToString(e["id"], System.Globalization.CultureInfo.InvariantCulture)] = ks;
+            }
+            var p = SquishSquad.Menu.CharactersPageLink.Get()?.Profile ?? profile;
+            var id = p != null ? SquishSquad.Menu.CharactersPageLink.SelectedId(p) : null;
+            return id != null && _keyOfId.TryGetValue(id, out var key) ? key : "mittens";
+        }
         protected abstract IDictionary<string, object> Profile { get; }
         /// <summary>Creates the level's game under `parent`, calling `onExit` when it hands control back.</summary>
         protected abstract MonoBehaviour MakeLevel(Transform parent, int lv, string theme, Action onExit);
@@ -83,7 +102,10 @@ namespace SquishSquad.Games.Shared
             _slot = new GameObject("level").transform;
             _slot.SetParent(transform, false);
             _fade = _slot.gameObject.AddComponent<SlotFade>();
-            Screen = new GameScreen(MakeDef(Profile), _w, _h)
+            var def = MakeDef(Profile);
+            // (every game's map has the walker since 2026-12-08: the player's selected character on the current level)
+            def.Walker ??= ChosenKey(Profile);
+            Screen = new GameScreen(def, _w, _h)
             {
                 Season = SquishSquad.Menu.MenuState.Season,
                 OnExit = Exit,

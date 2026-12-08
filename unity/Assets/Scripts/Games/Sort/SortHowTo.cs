@@ -134,6 +134,9 @@ namespace SquishSquad.Games.Sort
                     float a = 0.3f + (1 - open) * 0.5f;
                     // (mirrored on the hinge's side; its far edge a little lower, swung toward us)
                     _s.Raw(HowToArt.Nest(SortArt.DoorBack(M, dw, dh), P, hx, Y + dy * K, $"matrix({F(sign * a * K)} {F(0.06 * K)} 0 {F(K)} 0 0)"));
+                    // its thickness (2026-12-08): the free edge past the inside's far end, its gasket next to the inside
+                    float t = G.T, ex = hx + sign * a * dw * K + sign * 0.85f * t * K;
+                    _s.Raw(HowToArt.Nest(SortArt.DoorEdge(M, t, dh), P, ex, Y + dy * K + 0.06f * dw * K, $"matrix({F(-sign * 0.85f * K)} 0 0 {F(K)} 0 0)"));
                 }
             }
         }

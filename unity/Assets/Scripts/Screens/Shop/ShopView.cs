@@ -32,6 +32,11 @@ namespace SquishSquad.Screens
         public Task<IDictionary<string, object>> Result;
         /// <summary>Chests already rolled (a bundle, a claim): the smash opens them one after the other.</summary>
         public List<IDictionary<string, object>> Rolled;
+        /// <summary>The gem jar broken (Group "jar", 2026-12-08): its gems the server granted (the gem vault, the glass jar
+        /// smashed, +N on the reveal), and the purchase's answer, handed to OnCollected when it's collected.</summary>
+        public double JarGems;
+        public IDictionary<string, object> Grant;
+        public bool IsJar => Group == "jar";
     }
 
     /// <summary>A rule error from the server ('not_enough_gems', 'deal_used' …): the message is its code.</summary>
@@ -290,6 +295,8 @@ namespace SquishSquad.Screens
         /// <summary>The smash's COLLECT on a chest (its server result): the toast the app shows.</summary>
         public void Collected(IDictionary<string, object> r)
         {
+            // (the gem jar's: its gems are in already, the counter shows them from the profile)
+            if (Prof.Str(Prof.Get(r, "granted")) == "gems") { Flash($"Gem jar broken: +{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!"); return; }
             var id = Prof.Get(r, "id");
             if (id == null) return;
             var c = ShopData.ById.TryGetValue(Prof.IsNum(id) ? Prof.JsStr(Prof.D(id)) : id.ToString(), out var cc) ? cc : null;
