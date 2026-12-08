@@ -3,6 +3,35 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The Shop's Deals and Special offers: one tab (2026-12-08, branch `shop-deals-offers-merged`, not merged)
+
+The owner: "in the shop we have special deals and offers, maybe we should merge them together because they are the
+same thing? (i am talking about the table where we have 60% off and the one where we see the streak and the gem jar)".
+- **Four tabs again: Daily, Chests, Deals, Gems** (each at least 124 wide, the four-tab design's width before
+  2026-11-16; the five were 112). Special offers is gone; its bundles are in the Deals row.
+- **The Deals row**, in config/offers' `order` (the negative ones, then the streak, then the rest, as the row was before
+  the bundles got their own tab on 2026-11-16): NO MORE ADS, DAILY STREAK, Gem jar, Starter pack (80% OFF), Collector
+  bundle (60% OFF), Mega bundle (66% OFF), the season pass while one runs; "Ads are off" at the end once bought. The
+  admin can reorder it in config/offers without an update. Each bundle keeps its index among the bundles (0 the first),
+  so its piece ids, heap mix and shine delay are what they were in Special offers.
+- **Kept**: buying (`OnBuyProduct`, `offer:<id>`), the streak's claim and its days, the gem jar's BREAK IT and smash, the
+  prices, the enabled / once / window / pass-ended rules, the tab's red badge (today's streak gift), Test wallet's "Next
+  day ready in Deals", the Shop loading tip and the reminder push ("Deals streak"). A tab `special` from any caller (none
+  in Unity today; the menu opens Daily, the pills Gems) opens Deals (`ShopView.TabKey`). No tutorial step points into the
+  Shop in Unity (`c_offers` is only an old tutorial value `ScreenWrites.StreakIntroDue` reads).
+- **Changed**: a one-time bundle's window (the Starter's "One time only · 48 h") now starts the first time Deals shows,
+  not Special offers. "No special offers right now." went with its tab (Deals always has the streak).
+- Files: `Screens/Shop/ShopView.cs` (the tabs, `TabKey`), `Screens/Shop/ShopDeals.cs` (`Deals(list)`: one row),
+  `ShopScreen.cs` (comment); `tools/unity/shop-test`: `render` shots `scroll-<dp>` (Deals scrolled to the bundles) and
+  `owned-<dp>` (ads off, the Starter bought), the `special*` app comparisons dropped from `shots.mjs`, and its build
+  fixed (broken since the unlock reveal: `Screens/Unlock` needs Games/Yard, now left out).
+- Checked on the PC: `dotnet run -c Release --project tools/unity/shop-test -- render <dir> deals scroll-700 scroll-1400
+  owned-0 owned-9999 jar-40`. The RN app (`src/screens/ShopDeals.js`, Preview.js) still has both tabs.
+- Garbage: `Deals()` still builds its offer lists with LINQ every frame (as both tabs did; OPTIMIZATION.md "Most
+  `Screens/` views still do it"); nothing new is drawn per frame (the bundles are Special offers' same pieces).
+- [ ] **A15: not measured yet** (`OPTIMIZATION.md`): SHOP → Deals, drag the row to its end and back (the Collector
+  bundle, 60% OFF, is the fifth card), BREAK IT and CLAIM DAY as before.
+
 ## Today's merges checked on the A15 (2026-12-08, local develop 7499cf29, APK of 04a23db3)
 
 Release APK, `tools/unity/perf/tour.sh` (tour files in the session scratchpad: `sleep1..6`, `unlock3`, `chars3`).
