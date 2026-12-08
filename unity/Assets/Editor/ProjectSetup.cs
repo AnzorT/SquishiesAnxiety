@@ -164,8 +164,10 @@ namespace SquishSquad.EditorTools
         {
             var ti = (TextureImporter)assetImporter;
             // (2026-12-01: a picture whose .meta has only its guid came in as a cubemap: Resources.Load<Texture2D> gave null, and
-            //  it was ten times its size in the APK: the feeding game's kitchen, the start-up screen's 280 frames)
-            if (assetPath.StartsWith("Assets/Resources/Feed/") || assetPath.StartsWith("Assets/Resources/Launch/")) ti.textureShape = TextureImporterShape.Texture2D;
+            //  it was ten times its size in the APK: the feeding game's kitchen, the start-up screen's 280 frames. 2026-12-08: the
+            //  same for Sleepover's 40 pictures, the app icon (ProjectSetup.AppIcons found nothing: no icon on the phone or the PC)
+            //  and the yard games' coin. So every picture the app loads or uses as its icon is flat: none is meant as a cubemap)
+            if (assetPath.StartsWith("Assets/Resources/") || assetPath.StartsWith(ProjectSetup.IconDir)) ti.textureShape = TextureImporterShape.Texture2D;
             if (assetPath.StartsWith("Assets/Resources/Feed/"))
             {
                 // the kitchen feeding game's kitchen (2026-11-30, tools/unity/export-feed.mjs): one whole-screen picture,
