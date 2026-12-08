@@ -181,6 +181,7 @@ namespace SquishSquad.App
                 if (PerfLab.Log)
                     sb.Append($"; cpu {(_timed > 0 ? _cpuMs / _timed : 0):0.0} ms (main thread's work {(_timed > 0 ? _mainMs / _timed : 0):0.0}, render thread {(_timed > 0 ? _renderMs / _timed : 0):0.0}), gpu {(_timed > 0 ? _gpuMs / _timed : 0):0.0} ms; mem: unity {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576:0} MB used / {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / 1048576:0} MB reserved, mono {UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() / 1048576:0} MB; screen {PerfLab.Where}");
                 sb.Append($"; rig clock + frames {_rigMs / _frames:0.0} ms");
+                if (PerfLab.RtLog) sb.Append("; " + PerfLab.RtMem());
                 foreach (var k in Order)
                 {
                     var p = Parts[k];
@@ -318,6 +319,18 @@ namespace SquishSquad.App
         public static bool Hoist = true;
         /// <summary>worldtiles=0: a scrolling yard game's world as pictures of the view again (Games/Yard/View/YardWorldPic).</summary>
         public static bool WorldTiles = true;
+        /// <summary>yardkeep=0: a scrolling yard game's pictures without the handover (2026-12-08, Slide & Splash's flashes:
+        /// Games/Yard/View/YardSprites), as before, to compare; "[yardgap]" lines in the log count what vanished either way.</summary>
+        public static bool YardKeep = true;
+        /// <summary>youngsmall=1: a scrolling yard game's small new elements start as moving, not still (Games/Yard/View/
+        /// YardSprites; tried 2026-12-08 for Slide's spray: fewer late tiles, but ~100 more tiles alive, so off).</summary>
+        public static bool YoungSmall = false;
+        /// <summary>stillsprites=0: a scrolling yard game's small still things grouped into its tiled world pictures, as before
+        /// 2026-12-08 (Games/Yard/View/YardSprites: Slide's trees, flowers, logs, puddles each a picture of its own now).</summary>
+        public static bool StillSprites = true;
+        /// <summary>tilekeep=N: frames a yard world picture's tile out of sight is kept (Games/Yard/View/YardWorldPic; 120
+        /// before 2026-12-08).</summary>
+        public static int TileKeep = 30;
         /// <summary>stagedopen=0: Squish Time builds its HUD in its first frame, not a few pictures a frame behind the loading beat.</summary>
         public static bool StagedOpen = true;
         /// <summary>covers=0: a screen with a loading screen (the Shop's, ScreenViewHost.MakeCover) opens without it, all its
@@ -363,6 +376,20 @@ namespace SquishSquad.App
         public static float GcSlice;
         /// <summary>gcdiv=N (measuring, 2026-12-04): Boehm's free space divisor (App/Boot GcTune; its default 3).</summary>
         public static float GcDiv;
+        /// <summary>rtlog=1 (2026-12-08): the 2 s line also counts the render textures alive (their MB, MSAA samples that
+        /// aren't memoryless counted; the biggest named): Slide & Splash's landing took the A15 from 1.5 to 1.9 GB.</summary>
+        public static bool RtLog;
+        /// <summary>movegrow=1: a yard game's changing run drawn with the 20 % room round the frame each side, as before
+        /// 2026-12-08 (Games/Yard/View/YardSprites; it's drawn again as it changes, so the room is never used).</summary>
+        public static bool MoveGrow;
+        /// <summary>movescale=x (0.5..1): a yard game's big changing run (past 1.5 Mpx) drawn at x of its px a side (1: as before
+        /// 2026-12-09). 0.5 since then: Slide & Splash's landing (the flood, the splash, the spray, ~20 frame-sized runs drawn
+        /// again every frame, each with its 4x scratch target) took the A15 to 1.94 GB and Android closed the app in every
+        /// run; at half their px it lives to the results card (peak 1.81-1.83 GB, 2 of 2 runs).</summary>
+        public static float MoveScale = 0.5f;
+        /// <summary>directmax=N: a picture drawn frame after frame goes straight into a multisampled target only up to N
+        /// Mpx (Ui/UiPiece; 0: any size, as before 2026-12-08).</summary>
+        public static float DirectMax;
         /// <summary>gcoff=N: N s after start, the collector off (GarbageCollector.GCMode Disabled) for 25 s, then on
         /// again: what the garbage costs (the heap grows meanwhile).</summary>
         public static float GcOffAt;
@@ -538,6 +565,30 @@ namespace SquishSquad.App
                 };
         }
 
+        /// <summary>(rtlog=1) the render textures alive: their count, MB (colour, plus MSAA samples and depth that aren't
+        /// memoryless), the three biggest.</summary>
+        public static string RtMem()
+        {
+            var all = Resources.FindObjectsOfTypeAll<RenderTexture>();
+            long sum = 0; int n = 0;
+            var big = new List<(long b, string s)>();
+            foreach (var r in all)
+            {
+                if (r == null || !r.IsCreated()) continue;
+                n++;
+                long px = (long)r.width * r.height; int aa = Mathf.Max(1, r.antiAliasing);
+                bool mlC = (r.memorylessMode & RenderTextureMemoryless.MSAA) != 0, mlD = (r.memorylessMode & RenderTextureMemoryless.Depth) != 0;
+                long b = px * 4 * (r.useMipMap ? 4 : 3) / 3 + (aa > 1 && !mlC ? px * 4 * aa : 0) + (r.depth > 0 && !mlD ? px * 4 * aa : 0);
+                sum += b;
+                big.Add((b, r.name + " " + r.width + "x" + r.height + (aa > 1 ? " aa" + aa + (mlC ? "ml" : "") : "")));
+            }
+            big.Sort((x, y) => y.b.CompareTo(x.b));
+            var sb = new StringBuilder();
+            sb.Append($"rt {n}: {sum / 1048576.0:0} MB");
+            for (int i = 0; i < Mathf.Min(3, big.Count); i++) sb.Append($", {big[i].s} {big[i].b / 1048576.0:0}");
+            return sb.ToString();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Load()
         {
@@ -584,10 +635,18 @@ namespace SquishSquad.App
                         case "mainnice": MainNice = (int)x; break;
                         case "vsync": VSync = (int)x; break;
                         case "worldtiles": WorldTiles = x != 0; break;
+                        case "yardkeep": YardKeep = x != 0; break;
+                        case "youngsmall": YoungSmall = x != 0; break;
+                        case "stillsprites": StillSprites = x != 0; break;
+                        case "tilekeep": TileKeep = Mathf.Max(1, (int)x); break;
                         case "skiplate": SkipLate = x != 0; break;
                         case "applycache": ApplyCache = x != 0; break;
                         case "gcslice": GcSlice = x; break;
                         case "gcdiv": GcDiv = x; break;
+                        case "rtlog": RtLog = x != 0; break;
+                        case "movegrow": MoveGrow = x != 0; break;
+                        case "movescale": MoveScale = Mathf.Clamp(x, 0.5f, 1f); break;
+                        case "directmax": DirectMax = x; break;
                         case "gcoff": GcOffAt = x; break;
                         case "slowms": SlowMs = x; break;
                         case "yardall": YardAll = x != 0; break;

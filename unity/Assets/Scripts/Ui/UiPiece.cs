@@ -438,7 +438,8 @@ namespace SquishSquad.Ui
             int frameNow = Time.frameCount;
             _runDraws = frameNow - _lastDraw <= 3 ? _runDraws + 1 : 0;
             _lastDraw = frameNow;
-            bool direct = _runDraws >= 4 && !Mipmapped && markup != null && keepKey == null;
+            bool direct = _runDraws >= 4 && !Mipmapped && markup != null && keepKey == null
+                && (SquishSquad.App.PerfLab.DirectMax <= 0 || (double)pw * ph <= SquishSquad.App.PerfLab.DirectMax * 1e6);
             if (!crop && !direct && (_rt == null || _rt.width != pw || _rt.height != ph || _direct))
             {
                 if (_rt != null) { _rt.Release(); Kill(_rt); }

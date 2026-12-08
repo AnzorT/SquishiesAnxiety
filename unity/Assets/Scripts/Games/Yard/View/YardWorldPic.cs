@@ -6,6 +6,10 @@
 //   - a tile is drawn when it comes near the view, a few a frame at most (Budget), and let go when it's far from it;
 //   - another scale (the camera zooms past 10 %) or another markup: made and drawn the same way behind the one shown,
 //     which stays, stretched, till the new one's tiles in view are all drawn.
+//   - (2026-12-08, the user: "items have flashes, they turn invisible for a second and come back; the sled sort of
+//     disappears") each set knows its elements (YardSprites' ids), so YardSprites can tell what it really shows; and while
+//     another picture has nothing yet for elements it takes over (HoldSwap), a set waits to be swapped for one that
+//     drops them, HoldMax frames at most.
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -31,11 +35,29 @@ namespace SquishSquad.Games.Yard.View
             public string Markup, Defs;
             public double S0;               // px per unit
             public SvgScene Scene; public Box Box; public bool Ready, Failed;
+            public int[] Ids;               // the elements in it (YardSprites' ids)
             public readonly Dictionary<long, Tile> Tiles = new Dictionary<long, Tile>();
         }
         sealed class Tile { public RenderTexture Rt; public MeshRenderer Mr; public bool Empty; public int Seen; }
 
         public int Used;
+        /// <summary>(YardSprites) where it was last put by its own segment: its group's place then and its own (for a
+        /// picture kept on screen after it: moved as its group moves since).</summary>
+        public string Path; public Affine PathM, M; public int KeptAt;
+        /// <summary>A set waits to be swapped while this is on (YardSprites.EndFrame: another picture is blank).</summary>
+        public static bool HoldSwap;
+        const int HoldMax = 20;
+        /// <summary>Swaps held (counted for YardSprites' "[yardgap]" line).</summary>
+        public static int HeldCount;
+        int _held;
+        bool _complete = true;
+        /// <summary>Nothing of it on screen yet, or a tile in view still to come (not if it failed: it never will).</summary>
+        public bool Blank => (_now == null && _next != null && !_next.Failed) || (_now != null && !_complete);
+        /// <summary>Whether its shown set holds element `id`.</summary>
+        public bool Shows(int id) => _now != null && _now.Ids != null && Array.IndexOf(_now.Ids, id) >= 0;
+        /// <summary>Its shown set's elements (null: none yet).</summary>
+        public int[] NowIds => _now?.Ids;
+        public bool Visible => _go != null && _go.activeSelf;
         /// <summary>(YardSprites) the markup and the layer's defs it was given last, and what it uses of them.</summary>
         public string Src, SrcDefs, DefsUsed;
         readonly Transform _root;
@@ -95,13 +117,13 @@ namespace SquishSquad.Games.Yard.View
 
         /// <summary>What it shows: `markup` (its elements, in the moved group's units) with `defs`, drawn at `s0` px a unit
         /// (± 10 %).</summary>
-        public void Show(string markup, string defs, double s0)
+        public void Show(string markup, string defs, double s0, List<int> ids = null, int idA = 0, int idN = 0)
         {
             var cur = _next ?? _now;
             if (cur != null && Math.Abs(s0 / cur.S0 - 1) <= 0.1 && (ReferenceEquals(cur.Markup, markup) || string.Equals(cur.Markup, markup, StringComparison.Ordinal))
                 && (ReferenceEquals(cur.Defs, defs) || string.Equals(cur.Defs, defs, StringComparison.Ordinal))) return;
             if (_next != null) { if (!_next.Ready) return; Free(_next); }   // (one is being made: shown first, then the newest)
-            _next = new Set { Markup = markup, Defs = defs, S0 = s0 };
+            _next = new Set { Markup = markup, Defs = defs, S0 = s0, Ids = ids != null ? ids.GetRange(idA, idN).ToArray() : null };
             Make(_next);
         }
 
@@ -116,11 +138,13 @@ namespace SquishSquad.Games.Yard.View
                 else
                 {
                     bool all = Tiles(_next, vis, _now == null);
-                    if (all || _now == null) { Free(_now); _now = _next; _next = null; _order = int.MinValue; foreach (var t in _now.Tiles.Values) if (t.Mr != null) t.Mr.enabled = true; }
+                    // (another picture still blank for elements this one would drop: the old set stays a little)
+                    if (all && _now != null && HoldSwap && ++_held <= HoldMax) { all = false; HeldCount++; }
+                    if (all || _now == null) { Free(_now); _now = _next; _next = null; _held = 0; _order = int.MinValue; foreach (var t in _now.Tiles.Values) if (t.Mr != null) t.Mr.enabled = true; }
                 }
             }
             if (_now == null) { _go.SetActive(false); if (_next != null) Missing = true; return; }
-            Tiles(_now, vis, true);
+            _complete = Tiles(_now, vis, true);
             bool show = opacity > 0;
             if (_go.activeSelf != show) _go.SetActive(show);
             if (!show) return;
@@ -140,6 +164,8 @@ namespace SquishSquad.Games.Yard.View
         }
 
         public void Hide() { if (_go != null && _go.activeSelf) _go.SetActive(false); }
+        /// <summary>(kept on screen after its segment went: YardSprites.EndFrame) put where it was, as given now.</summary>
+        public void Follow(Affine unitsToDp, Box vis) { if (_now != null) Place(unitsToDp, vis, _order, _opacity, _clip, _clipR); }
 
         void Look(Tile t)
         {
@@ -178,11 +204,12 @@ namespace SquishSquad.Games.Yard.View
                     for (int x = Floor(ax0 / In); x <= Floor(ax1 / In) && Drawn < Budget; x++)
                         Have(s, x, y, now, true);
             }
-            // (kept while near: seen in the last 2 s)
-            if ((now & 31) == 0)
+            // (kept while near: seen in the last TileKeep frames; 2026-12-08 half a second, was 2 s: Slide's ride kept ~300
+            // tiles of 1 MB alive and Android closed the app before the landing. PerfLab tilekeep=120: as before)
+            if ((now & 7) == 0)
             {
-                List<long> gone = null;
-                foreach (var kv in s.Tiles) if (now - kv.Value.Seen > 120) (gone ??= new List<long>()).Add(kv.Key);
+                List<long> gone = null; int keep = SquishSquad.App.PerfLab.TileKeep;
+                foreach (var kv in s.Tiles) if (now - kv.Value.Seen > keep) (gone ??= new List<long>()).Add(kv.Key);
                 if (gone != null) foreach (var k in gone) { FreeTile(s.Tiles[k]); s.Tiles.Remove(k); }
             }
             return all;
