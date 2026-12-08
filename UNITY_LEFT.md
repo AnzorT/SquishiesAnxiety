@@ -3,6 +3,25 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Today's merges checked on the A15 (2026-12-08, local develop 7499cf29, APK of 04a23db3)
+
+Release APK, `tools/unity/perf/tour.sh` (tour files in the session scratchpad: `sleep1..6`, `unlock3`, `chars3`).
+- **NEW GAME UNLOCKED!** bed (Shh! Sleepover) and hoop ("3 NEW GAMES UNLOCKED!", the three posters): 60 fps, 0 missed
+  frames, opens in 17 ms; LATER flies the cards into YARD GAMES. (PerfLab `unlock=` ends at the card: PLAY NOW there
+  returns before opening the games, `HouseScreen` `if (test)`; the real path is untested on the phone.)
+- **Frybo**: the round bundle on the Characters still and card, and on Shh! Sleepover's picker; Characters 60 fps.
+- **App icon**: the launcher shows "Squish Squad" with its own icon.
+- **Shh! Sleepover, first A15 numbers** (`sleepopen=1`, BEDROOM GAMES ~2085 87): Bedroom Games page opens in 133 ms,
+  WHO'S SLEEPING OVER 183 ms (one 167 ms frame: `slf pick title` 31 ms of picture redraws), the hub and PICK A
+  DIFFICULTY 33 ms. **The night's card opens in one 750 ms frame** (the game's five rigs and Mama set up behind it:
+  creature shapes 116 ms + the three how-to strips; most of it untimed). **The night plays at 50-60 fps: 108 missed
+  frames in 28 s, worst 150 ms** (rig step 15-87 ms + creature shapes 12-126 ms on several frames). Not from today's
+  merges (the game has never been measured before); open.
+- Web sketches in the A15's Chrome (empty page 88-90 fps): the four mashups play (Squeeze level 1 solved in par by its
+  Hint, Claw Run's machine 1 cleared, Wash Day, Choir), 90 fps idle; the Soundboard's PLAY was dead (its songs 404'd:
+  fixed in 7499cf29, 40/40 sounds decode, the board plays) but runs at 15-18 fps, 10 playing; Bubble Scrub 13 fps,
+  Drop the Beat 8, the Sleepover sketch 25 (opening screens).
+
 ## Yard games: the HOW TO PLAY card, PLAY AGAIN and PLAY (2026-12-08, fixed on local develop, not pushed)
 
 Found playing Bounce Dunk and Hoop Climb on the A15 (release APKs, `tools/unity/perf/tour.sh`). "Lost" = the frames'
