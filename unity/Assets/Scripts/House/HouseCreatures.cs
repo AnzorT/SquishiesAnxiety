@@ -363,6 +363,18 @@ namespace SquishSquad.House
                 string name = null; if (next.Any) foreach (var c in Cs) if (c.Key == next.Key) { name = c.Name; break; }
                 try { hook(next, name); } catch (Exception) { }
             }
+            // (2026-12-08) the whole squad's, for the phone's own reminders (App/LocalReminders: House/NeedsPlan.Capture)
+            var squad = SquadSaved;
+            if (squad != null && Cs.Count > 0) try { squad(Cs); } catch (Exception) { }
+        }
+
+        /// <summary>The app was in the background this long with the house open (HouseScreen, 2026-12-08): the squad's
+        /// needs drop at the away rates for it, as a closed house's do at its next Load (HouseNeeds.ApplyAway). Without
+        /// it they stood still (the tick counts at most 0.1 s), so a "Mittens is hungry!" tapped found him full.</summary>
+        public void Away(double ms)
+        {
+            if (!(ms > 0)) return;
+            foreach (var c in Cs) foreach (var k in NeedKeys) if (c.N.TryGetValue(k, out var v) && !double.IsNaN(v)) c.N[k] = HouseNeeds.After(v, k, ms);
         }
         readonly List<KeyValuePair<string, IDictionary<string, double>>> _needList = new List<KeyValuePair<string, IDictionary<string, double>>>();
 
@@ -371,6 +383,9 @@ namespace SquishSquad.House
         /// <summary>The squad's needs were saved (each SyncSave, every ~5 s while the house is open): the next of them to
         /// fall under HouseNeeds.Low (its creature's name). App/Reminders.cs writes it for the phone's reminder.</summary>
         public static Action<HouseNeeds.Next, string> NeedsSaved;
+        /// <summary>The same moment, the whole squad (each one's key, name and needs): App/LocalReminders.cs keeps a copy
+        /// (House/NeedsPlan.Capture) for the reminders the phone arms itself when the app goes to the background.</summary>
+        public static Action<List<HouseCreature>> SquadSaved;
         /// <summary>The needs shown with the rig's moves (off: the page's house exactly, for tools/unity/house-test's replays
         /// of the page).</summary>
         public bool NeedMoves = true;

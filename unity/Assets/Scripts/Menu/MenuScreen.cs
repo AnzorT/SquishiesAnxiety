@@ -418,7 +418,11 @@ namespace SquishSquad.Menu
                 if (data == last) return; last = data;
                 if (p?.Fb != null && p.Uid != null) _ = p.Fb.Data.SaveHouse(p.Uid, data); else PlayerPrefs.SetString(HouseKey, data);
             };
-            s.OnExit = () => { AfterGame(); _view.BackFromHouse(NowMs); };   // (out of the door and down the path)
+            s.OnExit = () =>
+            {
+                AfterGame(); _view.BackFromHouse(NowMs);   // (out of the door and down the path)
+                SquishSquad.App.Reminders.HouseLeft();   // (2026-12-08: may the squad's needs be reminded of? Android 13+, asked once ever)
+            };
             return s;
         }
         const string HouseKey = "squish.house6";

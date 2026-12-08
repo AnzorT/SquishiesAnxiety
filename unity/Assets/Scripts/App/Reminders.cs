@@ -13,6 +13,9 @@
 //                     who played today and who's been away.
 //   ChestOpened()     the daily chest was opened: when the Daily Challenges sheet closes (Asked()), Android 13+ asks
 //                     the player once whether the app may show notifications. Only once, ever: a "no" is kept.
+//   HouseLeft()       (2026-12-08) leaving MY HOUSE asks the same question, if it hasn't been asked yet: the squad's
+//                     needs are reminded of by the phone itself now (App/LocalReminders.cs), the house's push.need
+//                     marked `local` so the server doesn't send it too.
 //
 // Nothing runs per frame: only on sign-in / sign-out, coming back to the app, and once after a chest (OPTIMIZATION.md).
 using System;
@@ -28,6 +31,15 @@ namespace SquishSquad.App
         static bool _askDue;
 
         public static void ChestOpened() => _askDue = true;
+
+        /// <summary>MY HOUSE was left (2026-12-08): the squad's needs are what the phone now reminds of itself
+        /// (App/LocalReminders.cs), so this is the other moment for the same once-ever question (a player who never
+        /// opens a daily chest is asked here; one already asked, whatever they said, isn't asked again).</summary>
+        public static void HouseLeft()
+        {
+            _askDue = true;
+            Asked();
+        }
 
         /// <summary>Asks for notifications if a chest was opened since (Android 13+, once ever).</summary>
         public static void Asked()
@@ -83,7 +95,8 @@ namespace SquishSquad.App
         // ---- the squad's needs (2026-12-01): when the next creature gets hungry, smelly or sleepy ----
         // MY HOUSE hands it over each time it saves (HouseCreatures.SyncSave → NeedsSaved, every ~5 s while it's open);
         // written as push.need (PushFields.Need) only when it changed: another creature or need, the moment moved by more
-        // than 10 minutes, at most every 30 s. The hourly function sends it then (functions/reminders.js needMessage).
+        // than 10 minutes, at most every 30 s. The hourly function sends it then (functions/reminders.js needMessage),
+        // unless it's marked local: since 2026-12-08 the phone arms them itself (App/LocalReminders.cs).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void WireNeeds() => SquishSquad.House.HouseCreatures.NeedsSaved = NeedsSaved;
 
@@ -99,7 +112,9 @@ namespace SquishSquad.App
             if (PlayerPrefs.GetString(SavedKey, "") == "") return;   // (no token on the account yet: nothing to remind)
             double tz = PushFields.TzOffsetMinutes(DateTime.Now);
             double at = n.Now ? PushFields.NowMs() + PushFields.NeedLaterMs : n.At;
-            var fields = PushFields.Need(n.Kind, n.Key, name, at, tz);
+            // (2026-12-08: marked local when this phone reminds of the squad's needs itself, App/LocalReminders.cs; the
+            //  server then leaves it alone, so it's never sent twice. Still written: an older build's isn't marked)
+            var fields = PushFields.Need(n.Kind, n.Key, name, at, tz, LocalReminders.Available);
             double when = (double)fields["push.need.at"];
             if (!PushFields.NeedChanged(n.Kind, n.Key, when, _needKind, _needKey, _needAt)) return;
             if (Time.realtimeSinceStartup - _needWritten < NeedEvery && n.Kind == _needKind && n.Key == _needKey) return;

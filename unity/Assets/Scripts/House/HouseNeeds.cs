@@ -4,7 +4,8 @@
 // the slower AWAY rates here, per hour, for the time since the house was last saved (its "nt", ms since 1970: written by
 // HouseSave.ToJsonKeepingUnknown, read at HouseSave.Load; an old save without it isn't decayed). Under Low a creature
 // shows it in the crib (HouseCreatures.NeedTick: the stinky loop, a hungry drool, a yawn) and the phone is reminded
-// when the first one gets there (NextLow → App/Reminders.cs → push.need → functions/reminders.js). The games raise
+// when the first one gets there (NextLow → App/Reminders.cs → push.need → functions/reminders.js; since 2026-12-08 by
+// the phone itself, with no internet: NextLow per need → House/NeedsPlan.cs → App/LocalReminders.cs). The games raise
 // them (Raise / HouseCreatures.RaiseNeed): the kitchen's feeding game h, the bedroom's sleepover e.
 // Plain C# (tools/unity/house-test `needs` checks it).
 using System;
@@ -84,8 +85,9 @@ namespace SquishSquad.House
         }
 
         /// <summary>When the next of h, c or e falls under Low at the away rates, from values as they are at `nowMs`.
-        /// One already under Low is 'now' (the lowest of those first). Ties: hunger, then clean, then sleep.</summary>
-        public static Next NextLow(IEnumerable<KeyValuePair<string, IDictionary<string, double>>> squad, double nowMs)
+        /// One already under Low is 'now' (the lowest of those first). Ties: hunger, then clean, then sleep.
+        /// `only` (2026-12-08, House/NeedsPlan.cs: the phone's own reminders, one per need): that need alone.</summary>
+        public static Next NextLow(IEnumerable<KeyValuePair<string, IDictionary<string, double>>> squad, double nowMs, string only = null)
         {
             var best = new Next { At = double.MaxValue };
             double lowest = double.MaxValue;
@@ -94,6 +96,7 @@ namespace SquishSquad.House
                 if (kv.Value == null) continue;
                 foreach (var k in Shown)
                 {
+                    if (only != null && k != only) continue;
                     double v = kv.Value.TryGetValue(k, out var x) && !double.IsNaN(x) ? x : Start;
                     if (v < Low)
                     {

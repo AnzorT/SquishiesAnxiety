@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Android 13+ asks the player first (App/Reminders.cs asks once, after the first daily chest) -->
+    <!-- Android 13+ asks the player first (App/Reminders.cs asks once, after the first daily chest or on leaving MY HOUSE) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- the squad's needs (Needs.java, 2026-12-08): their alarms armed again after the phone restarts (NeedBoot) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application>
         <!-- the reminders (data messages) are shown by this service, whether the app is open or not -->
         <service android:name="com.plushcrush.unity.push.SquishMessaging" android:exported="false">
@@ -9,6 +11,15 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- the squad's needs as the phone's own notifications (2026-12-08, App/LocalReminders.cs): an alarm Needs.java
+             arms as the app goes to the background goes off here (shown on the "Squad needs" channel), and a restart of
+             the phone arms them again (BOOT_COMPLETED only comes from the system; NeedBoot checks the action) -->
+        <receiver android:name="com.plushcrush.unity.push.NeedAlarm" android:exported="false" />
+        <receiver android:name="com.plushcrush.unity.push.NeedBoot" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <!-- how the SDK shows a Firebase console message that came while the app was in the background -->
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/squish_notify" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/squish_notify" />
