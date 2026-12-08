@@ -243,6 +243,16 @@
       function despawn(it) { if (it.o) dropStand(it.o); else if (it.el) it.el.remove(); it.el = it.o = null; }
       function feed(sc, z) { const lo = sc - 700 / z, hi = sc + 1300 / z; while (nextI < items.length && items[nextI].s < hi) { if (items[nextI].s > lo) spawn(items[nextI]); nextI++; }
         for (let i = alive.length - 1; i >= 0; i--) if (alive[i].s < lo) { despawn(alive[i]); alive.splice(i, 1); } }
+      // ---------- HUD: the speed meter (bottom left, under the left arrow) ----------
+      const sp = S('g', { transform: 'translate(66 ' + (H - 58) + ')' }, hud); S('rect', { x: -52, y: -50, width: 104, height: 72, rx: 24, fill: '#ffffff', opacity: 0.94, stroke: '#4a1a73', 'stroke-width': 2.5 }, sp);
+      const ARC = 'M-36 4A36 36 0 0 1 36 4', arcL = Math.PI * 36; S('path', { d: ARC, fill: 'none', stroke: '#ece6fa', 'stroke-width': 9, 'stroke-linecap': 'round' }, sp);
+      const spArc = S('path', { d: ARC, fill: 'none', stroke: '#5cc87a', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-dasharray': '0 999' }, sp);
+      const spTx = S('text', { y: 0, 'text-anchor': 'middle', 'font-family': 'Fredoka, sans-serif', 'font-weight': 700, 'font-size': 25, fill: '#4a1a73' }, sp); spTx.textContent = '0';
+      S('text', { y: 15, 'text-anchor': 'middle', 'font-family': 'Nunito, sans-serif', 'font-weight': 800, 'font-size': 9.5, fill: '#8a6ab0', 'letter-spacing': 1 }, sp).textContent = 'KM/H';
+      const tierG = S('g', { transform: 'translate(0 36)' }, sp), tierR = S('rect', { x: -48, y: -10, width: 96, height: 20, rx: 10, fill: '#bfe8ff', stroke: '#4a1a73', 'stroke-width': 2 }, tierG), tierTx = S('text', { y: 4.5, 'text-anchor': 'middle', 'font-family': 'Fredoka, sans-serif', 'font-weight': 700, 'font-size': 12, fill: '#4a1a73' }, tierG);
+      let spK = -1; function meter(v) { const k = Math.round(v); if (k === spK) return; spK = k; const tr = tierOf(k);
+        spArc.setAttribute('stroke-dasharray', r2(arcL * cl(k / 110, 0, 1)) + ' 999'); spArc.setAttribute('stroke', k < 42 ? '#5cc87a' : k < 60 ? '#3fc0d8' : k < 80 ? '#ffb020' : k < 100 ? '#ff7a3a' : '#ff4d8a');
+        spTx.textContent = String(k); if (tierTx.textContent !== tr[1]) { tierTx.textContent = tr[1]; tierR.setAttribute('fill', tr[2]); } }
       // speed: lines streaming past (more, longer, brighter the faster you go) + wind dashes round you
       const NLINES = 0, lines = []; for (let i = 0; i < NLINES; i++) lines.push({ e: S('path', { stroke: '#ffffff', 'stroke-width': i % 3 ? 2.2 : 3.2, 'stroke-linecap': 'round', opacity: 0 }, speedL), x: Math.random() * W, y: Math.random() * H, n: 0.6 + Math.random() * 0.8, near: i < 6 });
       const flash = S('rect', { x: -10, y: -10, width: W + 20, height: H + 20, fill: '#ffffff', opacity: 0, 'pointer-events': 'none' }, fg);
@@ -337,7 +347,7 @@
       function transition() { st.tr = 1; const t0 = performance.now(); SFX.whoosh();
         const fade = () => { const u = (performance.now() - t0) / 160; flash.setAttribute('opacity', r2(Math.min(1, u))); if (u < 1) return requestAnimationFrame(fade);
           // swap scenes under the white
-          [slideBg, wL, skyR, wB, wF, speedL].forEach(e => e.style.display = 'none'); stands.length = 0; scB.style.display = ''; scF.style.display = '';
+          [slideBg, wL, skyR, wB, wF, speedL, hud].forEach(e => e.style.display = 'none'); stands.length = 0; scB.style.display = ''; scF.style.display = '';
           windOff(); if (Math.round(st.lipV) >= 90) { dive = diveScene(); st.phase = 'dive'; } else { pool = poolScene(); st.phase = 'pool'; }
           const t1 = performance.now(), out = () => { const v = 1 - (performance.now() - t1) / 320; flash.setAttribute('opacity', r2(Math.max(0, v))); if (v > 0) requestAnimationFrame(out); }; requestAnimationFrame(out); };
         requestAnimationFrame(fade); }
@@ -784,7 +794,7 @@
         // water spray off your bottom + a star trail while boosted
         if (ride && st.ha <= 1 && st.v > 42) { st.trail -= dt; if (st.trail <= 0) { st.trail = 0.07; const q = scr(st.s - 14, st.l, st.h); ctx.burst(q[0], q[1] - 4, 'drop', 2 + (st.v > 80 ? 1 : 0), { v: 60 + st.v * 1.4, dir: Math.atan2(-F[1], -F[0]) - 0.5, spread: 0.9, life: 0.45, g: 300, col: '#dff4ff' }); } }
         if (ride && st.boostT > 0) { st.sparkT -= dt; if (st.sparkT <= 0) { st.sparkT = 0.05; const q = scr(st.s - 10, st.l, st.h + 20); ctx.burst(q[0], q[1], 'star', 1, { v: 90, dir: Math.atan2(-F[1], -F[0]), spread: 0.8, life: 0.5, g: 0 }); } } }
-      function hud_(dt, t) { const v = st.v; hud.style.opacity = st.phase === 'ready' ? 0 : 1;
+      function hud_(dt, t) { const v = st.v; meter(v); hud.style.opacity = st.phase === 'ready' ? 0 : 1;
         if (st.phase === 'ride' || st.phase === 'ramp') ctx.timer(Math.max(0, Math.round((LEN - st.s) / 14.4)) + ' m'); else if (st.phase === 'ready' || st.phase === 'pool') ctx.timer('');
         if (st.phase === 'pool') return;
         const go = st.phase === 'ride' || st.phase === 'ramp' || st.phase === 'fly', sk = go ? cl((v - 30) / 50, 0, 1) : 0, spd = v * KV * st.z * 1.7, n = Math.round(6 + 12 * sk), me0 = scr(st.s, st.l, st.h + 30);

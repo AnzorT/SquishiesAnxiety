@@ -781,5 +781,25 @@ rep("st.lc = fly ? st.lc : 0.6 * st.l;", "st.lc = 0;");
 rep("const C0 = [165, 135], C1 = [140, 132], Z0 = 0.9;", "const C0 = [165, 135], C1 = [140, 132], RIDE0 = [203, 150], RIDE1 = [188, 147], Z0 = 0.9;");
 rep("cx: C0[0], cy: C0[1],", "cx: RIDE0[0], cy: RIDE0[1],");
 rep("const ct = [lerp(C0[0], C1[0], fk), lerp(C0[1], C1[1], fk)];", "const A = fly ? C0 : RIDE0, B = fly ? C1 : RIDE1, ct = [lerp(A[0], B[0], fk), lerp(A[1], B[1], fk)];");
+// ---- the speed meter back, below (the user, Dec 8: "please add the speed meter below"; it went on Dec 6): the game's own
+//      gauge (the arc filling to 110 km/h, the speed, KM/H, the splash you'd make now in the pill under it), bottom left
+//      under the left arrow, where it hides nothing ahead of you (the chute runs to the bottom right). It shows the speed
+//      rounded, as the landing counts it, so the pill names the landing you get (99.6 shows 100, TIDAL WAVE!), and it
+//      changes only when that number does (a few times a second; Unity redraws the meter only then). Not the progress map.
+//      Hidden before the start, as the HUD was; gone with the slide when the landing scene comes in.
+{ const a = t.indexOf('      // speed: lines streaming past'); if (a < 0) throw new Error('meter spot');
+  t = t.slice(0, a) + String.raw`      // ---------- HUD: the speed meter (bottom left, under the left arrow) ----------
+      const sp = S('g', { transform: 'translate(66 ' + (H - 58) + ')' }, hud); S('rect', { x: -52, y: -50, width: 104, height: 72, rx: 24, fill: '#ffffff', opacity: 0.94, stroke: '#4a1a73', 'stroke-width': 2.5 }, sp);
+      const ARC = 'M-36 4A36 36 0 0 1 36 4', arcL = Math.PI * 36; S('path', { d: ARC, fill: 'none', stroke: '#ece6fa', 'stroke-width': 9, 'stroke-linecap': 'round' }, sp);
+      const spArc = S('path', { d: ARC, fill: 'none', stroke: '#5cc87a', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-dasharray': '0 999' }, sp);
+      const spTx = S('text', { y: 0, 'text-anchor': 'middle', 'font-family': 'Fredoka, sans-serif', 'font-weight': 700, 'font-size': 25, fill: '#4a1a73' }, sp); spTx.textContent = '0';
+      S('text', { y: 15, 'text-anchor': 'middle', 'font-family': 'Nunito, sans-serif', 'font-weight': 800, 'font-size': 9.5, fill: '#8a6ab0', 'letter-spacing': 1 }, sp).textContent = 'KM/H';
+      const tierG = S('g', { transform: 'translate(0 36)' }, sp), tierR = S('rect', { x: -48, y: -10, width: 96, height: 20, rx: 10, fill: '#bfe8ff', stroke: '#4a1a73', 'stroke-width': 2 }, tierG), tierTx = S('text', { y: 4.5, 'text-anchor': 'middle', 'font-family': 'Fredoka, sans-serif', 'font-weight': 700, 'font-size': 12, fill: '#4a1a73' }, tierG);
+      let spK = -1; function meter(v) { const k = Math.round(v); if (k === spK) return; spK = k; const tr = tierOf(k);
+        spArc.setAttribute('stroke-dasharray', r2(arcL * cl(k / 110, 0, 1)) + ' 999'); spArc.setAttribute('stroke', k < 42 ? '#5cc87a' : k < 60 ? '#3fc0d8' : k < 80 ? '#ffb020' : k < 100 ? '#ff7a3a' : '#ff4d8a');
+        spTx.textContent = String(k); if (tierTx.textContent !== tr[1]) { tierTx.textContent = tr[1]; tierR.setAttribute('fill', tr[2]); } }
+` + t.slice(a); }
+rep("function hud_(dt, t) { const v = st.v; hud.style.opacity", "function hud_(dt, t) { const v = st.v; meter(v); hud.style.opacity");
+rep("[slideBg, wL, skyR, wB, wF, speedL].forEach(e => e.style.display = 'none');", "[slideBg, wL, skyR, wB, wF, speedL, hud].forEach(e => e.style.display = 'none');");
 fs.writeFileSync(to, t);
 console.log('the start in the sky, supports only at the tower, the chute in the air');

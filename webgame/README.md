@@ -115,7 +115,8 @@ there carries the user's words. Too large for `patches.mjs` (84 KB → 141 KB), 
   you one lane, in one smooth glide, the camera holding still: only the rider moves across); faster, with big boosts that wear off; the start high in the sky (only the tower
   and its stairs, the ground coming into view as you come down); the Squish Squad look (orange slide, yellow deck,
   backyard lawn, taller side walls). No rocks, gnomes or hay bales on the slide, no wind lines, at least a set gap
-  between rows of things; no speed meter or progress map.
+  between rows of things; the speed meter bottom left under the left arrow (the speed rounded, as the landing counts it,
+  and the splash it makes now), no progress map.
 - **The landing, by the speed shown** (rounded: 99.6 shows 100 and counts as 100):
   - under 80: the splash stays in the pool (its column and crown grow with speed, biggest at 70-79), friends calm;
   - 80-89: that splash plus big drops landing on the screen (no wave), friends stressed;
