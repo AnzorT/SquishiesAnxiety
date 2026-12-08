@@ -6996,11 +6996,13 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
   // where they stand (their feet): in the tub, waiting in line on the mat (left, the front one by the tub), done (right)
   // (out of the tub they all stand at one size: the line on the mat, the towel they dry on, the way out on the right)
   // (Bao, all head, sits a little higher: its mouth stays above the foam at the waterline)
-  const SEAT_UP = { bao: 18 }, SEATS = {}, seatOf = k => SEATS[k] || (SEATS[k] = { x: 585, y: 394 - (SEAT_UP[k] || 0), s: 300 });
+  // in the tub they're all one size (2026-12-08, the user: "they all need to be the same size in the bath"): the one being
+  // washed in the middle, two soaking either side, side by side in the water, a little behind the middle one
+  const TUB_S = 220, TUB_K = TUB_S / 300, TUB_Y = 384, TUB_X = [460, 600, 750];   // (x: left, middle, right)
+  const SEAT_UP = { bao: 18 }, SEATS = {}, seatOf = k => SEATS[k] || (SEATS[k] = { x: TUB_X[1], y: TUB_Y - (SEAT_UP[k] || 0) * TUB_K, s: TUB_S });
   const MAT = i => ({ x: 258 - i * 58, y: 500 - (i % 2) * 6, s: 100 }), TOWEL = { x: 968, y: 510, s: 116 }, OFF = { x: 1300, y: 506, s: 116 };
-  // the two soaking either side of the one being washed (smaller: a step back in the water)
-  // (the left one clear of the taps' spout, x 354-408; both partly behind the one in the middle, who's nearer)
-  const SIDE = [{ x: 462, y: 384, s: 165 }, { x: 748, y: 384, s: 170 }], sideOf = (k, i) => ({ x: SIDE[i].x, y: SIDE[i].y - (SEAT_UP[k] || 0) * 0.57, s: SIDE[i].s });
+  // the two soaking either side of the one being washed (the left one's face clear of the taps' spout, x 354-408)
+  const sideOf = (k, i) => ({ x: TUB_X[i ? 2 : 0], y: TUB_Y - (SEAT_UP[k] || 0) * TUB_K, s: TUB_S });
   const CR = {};
   function creature(key) {
     if (CR[key]) return CR[key];
@@ -7189,7 +7191,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
       let [anchor, dx, dy, rel] = P[i];
       // (not over an eye: pushed out from the rig's own eye points)
       if (anchor === 'nose' && !rel) for (const e of eyes) { const vx = dx - e[0], vy = dy - e[1], d = Math.hypot(vx, vy); if (d < 12) { const q = 12 / Math.max(d, 0.5); dx = e[0] + vx * q; dy = e[1] + vy * q; } }
-      out.push({ kind: k, anchor, dx, dy, rel, r: k === 'ear' ? 12 : k === 'head' ? 19 : 14 + dirt * 6 + rnd() * 3, hp: 100, seed: 1 + Math.floor(rnd() * 9999), x: 0, y: 0, el: null, tickle: false });
+      out.push({ kind: k, anchor, dx, dy, rel, r: TUB_K * (k === 'ear' ? 12 : k === 'head' ? 19 : 14 + dirt * 6 + rnd() * 3), hp: 100, seed: 1 + Math.floor(rnd() * 9999), x: 0, y: 0, el: null, tickle: false });
     }
     if (TICKLISH[c.key]) { const m = out.find(s => s.kind === 'mud') || out[0]; if (m) m.tickle = true; }
     return out;
@@ -7812,7 +7814,7 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
     buildSpots(c); demoC = c; ext(c, { frown: 0, close: 0.65, smile: 0.55 });
     // (a foam cap on its head, over its eyes no more)
     const [nx, ny] = pt(c, 'nose', FB.nose), up = height(c) * c.s / 100;
-    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; addFoam(nx + 12 + Math.cos(a) * 40, ny - 0.82 * up + Math.sin(a) * 14, 30); }
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; addFoam(nx + 12 * TUB_K + Math.cos(a) * 40 * TUB_K, ny - 0.82 * up + Math.sin(a) * 14 * TUB_K, 30); }
   }
   let demoC = null, seated = null;   // (seated: the one just landed in the tub, still bobbing, not yet yours to scrub)
   function result() {

@@ -3,7 +3,9 @@
 The bathroom's game, as a playable sketch. The point is each squishy's clean meter: pick who needs a bath (the dirty
 ones are picked for you), scrub each spot with the right tool (sponge: mud, shampoo: a messy head, ear pick: earwax), take
 the shower off its hook and rinse, and their meter fills up. Up to three sit in the tub at once (2026-12-08, the user:
-"put them in the bath (total of 3)"): the one being washed in the middle, two soaking either side till it's their turn
+"put them in the bath (total of 3)"), all one size ("they all need to be the same size in the bath": 220, where the
+one being washed was 300 and the two beside it 165-170; its spots scaled to match), side by side clear of the taps'
+spout: the one being washed in the middle, two soaking either side till it's their turn
 (tap one to wash it now; what's scrubbed stays scrubbed), the rest wait on the mat. What to use is always on screen (the
 user: "it needs to be more clear"): the next step under the tub, beside each tool what it cleans and how much is left,
 the tool to use pulsing, the others dimmed while they've nothing to do; the tools are SPONGE, SHAMPOO, EAR PICK and WATER.
