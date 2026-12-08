@@ -2,8 +2,9 @@
 // Blitz run, each sliding in over the last (src/components/ViewSwitch.js: the new view springs in from 60 dp right,
 // friction 8, tension 70, fading in over the first 40%; it shows its placeholders (Skeleton.js ViewBones, a white shine
 // sweeping across them) until it's built two frames later, then fades in over them in 160 ms). The wood page behind the
-// hub, the menu's world behind the map (fading in with its slide); the top bar (back, LEVELS, LV n) over both; the map
-// kept, asleep, under a level, so leaving the level is instant; HOW TO PLAY over everything (on the first visit too).
+// hub, the menu's world behind the map (fading in with its slide); the top bar over both (the back orb; on the map every
+// game's bar, MapHeader: SQUISHDOKU and "n / 600 levels" on a plaque, the star pill); the map kept, asleep, under a
+// level, so leaving the level is instant; HOW TO PLAY over everything (on the first visit too).
 //   hub   → Regular → map → a level → (MAP / QUIT) map   ·  hub → Blitz → (QUIT) hub  ·  back: rules → map → hub → out
 // No UnityEngine here: SquishdokuScreen shows the layers and feeds the touches; tools/unity/squishdoku-test runs it as is.
 using System;
@@ -114,6 +115,7 @@ namespace SquishSquad.Games.Squishdoku
             _slideA.Start();
             string was = View;
             View = next;
+            _mapBar = null;
             _tk.ClearTimeout(_underTimer);
             _roomUnder = next == "play";
             // what goes: the hub and a level or a run (their ViewSlot is keyed by the view); the map unless a level is
@@ -217,14 +219,19 @@ namespace SquishSquad.Games.Squishdoku
         void StartLevel(int lv) { _playLv = lv; _justUnlocked = null; Go("play"); }
 
         // ---- the level map (Hop's) ------------------------------------------------------------------------------------------
-        // under the screen's top bar (48 dp)
-        const float MapTop = 48;
+        // under the map's top bar (every game's: MapHeader), laid out once each time the map comes up (the record changes in a
+        // level only)
+        MapHeader _mapBar;
+        MapHeader MapBar(SdkRecord rec) => _mapBar ??= new MapHeader(W, "SQUISHDOKU", $"{Levels.DoneOf(rec)} / {Levels.LevelCount} levels",
+            ((int)Levels.StarsOf(rec)).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        float MapTop => _mapBar?.H ?? SdHub.Top;
         // the nodes popping in as the map opens (Squishdoku's own sound)
         static void NodePops() { for (int k = 0; k < 6; k++) Snd.Play("sd_nodePop", delay: 120 + k * 70, rate: 0.9 + k * 0.07); }
         LevelMap NewMap(SdkRecord rec)
         {
             var list = new List<MapLevel>();
             for (int i = 0; i < Levels.LevelCount; i++) list.Add(new MapLevel(Levels.ChapterOf(i + 1) - 1, Levels.LevelList[i].Tier));
+            MapBar(rec);
             var heads = new List<string>();
             foreach (var c in _cast) if (c?.Picture != null) heads.Add(c.Picture);
             // the rooms behind the map, the row on their floor (as Hop's: ROW_ON_FLOOR)
@@ -362,9 +369,7 @@ namespace SquishSquad.Games.Squishdoku
 
         // ---- the top bar (hub and map) ------------------------------------------------------------------------------------
         readonly SdLayer _wood, _world, _orb, _title, _pill, _bonesL;
-        static readonly TextStyle TitleText = new TextStyle { Font = SdArt.Display, Size = 22, LetterSpacing = 1.5f, Color = "#ffffff", Shadows = new[] { new Shadow(SdArt.INK, 0, 2.5f, 1) } };
-        static readonly TextStyle PillText = new TextStyle { Font = SdArt.Display, Size = 13, Color = "#ffffff" };
-        string _pillKey;
+        string _titleKey, _pillKey;
         bool _orbDown;
 
         void Cover(SdLayer l, string picture, double iw, double ih)
@@ -443,18 +448,13 @@ namespace SquishSquad.Games.Squishdoku
                 o.Add(_orb);
                 if (View == "map")
                 {
-                    var lv = (int)PlayerXp.PlayerLevel(PlayerXp.PxpOf(SdLevel.Profile)).Level;
-                    var t = $"LV {lv}";
-                    if (t != _pillKey)
-                    {
-                        _pillKey = t;
-                        float pw = UiSvg.BoxWidth(t, PillText) + 20 + 5, ph = UiSvg.LineBox(PillText) + 8 + 5;
-                        _pill.Set(new UiSvg(pw, ph).Box(0, 0, pw, ph, new BoxStyle { Background = "#b8641c", Radius = 999, BorderWidth = 2.5f, BorderColor = "#ffffff" }).Text(t, 12.5f, 6.5f, PillText).Markup, pw, ph, 2);
-                        float tw = W - 28 - 40 - pw;
-                        _title.Set(new UiSvg(tw, 40).Text("LEVELS", 0, (40 - UiSvg.LineBox(TitleText)) / 2, TitleText, tw, 0.5f).Markup, tw, 40, 6);
-                    }
-                    _pill.Transform = Affine.Translate(W - 14 - _pill.W, 6 + (40 - _pill.H) / 2);
-                    _title.Transform = Affine.Translate(54, 6);
+                    // (2026-12-08) every game's bar: SQUISHDOKU and "n / 600 levels" on the plaque, the stars won (was LEVELS
+                    // and the player's level, LV n)
+                    var hd = MapBar(rec);
+                    if (hd.TitleKey != _titleKey) { _titleKey = hd.TitleKey; _title.Set(hd.TitleSvg(), hd.TitleBox.W, hd.TitleBox.H, 4); }
+                    if (hd.PillKey != _pillKey) { _pillKey = hd.PillKey; _pill.Set(hd.PillSvg(), hd.Pill.W, hd.Pill.H, 2); }
+                    _title.Transform = Affine.Translate(hd.TitleBox.X, hd.TitleBox.Y);
+                    _pill.Transform = Affine.Translate(hd.Pill.X, hd.Pill.Y);
                     o.Add(_title); o.Add(_pill);
                 }
             }
@@ -474,7 +474,7 @@ namespace SquishSquad.Games.Squishdoku
             _wood.Visible = !(viewAt >= 0 && viewAt < o.Count && Covers(o[viewAt]));
             if (_bonesUp)
             {
-                float bonesTop = full ? 0 : SdHub.Top, bonesOp = viewOp * (1 - (_ready ? (float)_reveal.GetValue() : 0));
+                float bonesTop = full ? 0 : _bonesKind == "map" ? MapTop : SdHub.Top, bonesOp = viewOp * (1 - (_ready ? (float)_reveal.GetValue() : 0));
                 bool live = SquishSquad.Games.Shared.Bones.Live;
                 if (live && _bonesBoxes.key != _bonesKind + bonesTop)
                 {

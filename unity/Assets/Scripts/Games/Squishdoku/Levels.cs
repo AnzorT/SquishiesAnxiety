@@ -372,6 +372,18 @@ namespace SquishSquad.Games.Squishdoku
             };
         }
 
+        /// <summary>Levels beaten (the hub's bar; the map's top bar, MapHeader: "n / 600 levels"). Unity's own, as the other
+        /// games' DoneOf.</summary>
+        public static int DoneOf(SdkRecord rec) => (int)rec.Lv - 1 + (Js.Truthy(Get(rec.Best, Js.IntKey(LevelCount))) ? 1 : 0);
+
+        /// <summary>Total stars won (the map's star pill). Unity's own, as the other games' StarsOf.</summary>
+        public static double StarsOf(SdkRecord rec)
+        {
+            double a = 0;
+            foreach (var kv in rec.Best) a += Js.OrNumber(kv.Value, 0);
+            return a;
+        }
+
         /// <summary>The fields to write after a Regular level, and what it paid. stars: 1-3 (0-3) for a solve.</summary>
         public static LevelOutcome AfterLevel(IDictionary<string, object> profile, LevelSpec spec, bool solved, int stars = 0, bool perfect = false)
         {

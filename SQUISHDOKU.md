@@ -397,7 +397,9 @@ are played in". Sideways the level map stands in the chapter's room (`RoomBackdr
 whole room as `src/hop/Room.js` draws it with `full`, in daylight); turning the chapter fades to the next room
 (`LevelMap` `onChapter`). The row runs along the floor (`rowAt` = `ROW_ON_FLOOR`, 0.75 of the map's height), the
 chapter's name and arrows level with it (its room picture left out: the room is behind it), LEVELS on a wooden plaque.
-Web-checked only.
+Web-checked only. **Unity, 2026-12-08:** the map's top bar is every park game's (`Games/Shared/MapHeader`, the user:
+the levels screens "all show at the top something different"): SQUISHDOKU and "n / 600 levels" on a cream plaque, the
+stars won in a white pill. It was LEVELS and the player's level (LV n), which read as the level being played.
 
 **Scrolling with the list (2026-11-17).** The user: the background "not being scrolled" when the list is. The room is
 now the chapter's page long, its picture repeated side by side, and moves with the levels: `LevelMap` reports it

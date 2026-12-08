@@ -25,8 +25,6 @@ namespace SquishSquad.Games.Sort
         public override HowToStep[][] HowTo => SortHowTo.Pages();
         public override string Theme => ThemeKey;
         public override string Title => "SQUISH SORT";
-        // (develop: the title on a plaque over the kitchen behind the map)
-        public override bool Plaque => true;
         public override string Sub => $"{(int)Levels.DoneIn(Rec, ThemeKey)} / {Levels.LEVELS} levels";
         public override string Stars => ((int)Levels.StarsIn(Rec, ThemeKey)).ToString();
         public override bool Seen => Rec.Seen;

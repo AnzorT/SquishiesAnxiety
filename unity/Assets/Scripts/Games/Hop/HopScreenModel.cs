@@ -1,7 +1,7 @@
 // Squish Hop's screen for GameScreen (src/screens/HopScreen.js on develop): the hub (src/hop/Hub.js: the games' GameHub,
 // Games/Shared/ModeHub, with Squish Hop's pictures; HOW TO PLAY there), then the level map (a band per Crib room, the
 // room's picture over its banner: "KITCHEN · ARROWS", the room's name and the twist it brings in) through the rooms its
-// levels are played in (royal/WorldBg.js RoomBackdrop: LevelMap DrawRooms), the title on a plaque, the star pill. The
+// levels are played in (royal/WorldBg.js RoomBackdrop: LevelMap DrawRooms), every game's top bar (MapHeader). The
 // record is the profile's `hop` (Levels.Record).
 using System.Collections.Generic;
 using SquishSquad.Games.Shared;
@@ -16,8 +16,6 @@ namespace SquishSquad.Games.Hop
         public override string Id => "hop";
         public override SquishSquad.Ui.Cards.HowToStep[][] HowTo => HopHowTo.Pages();
         public override string Title => "SQUISH HOP";
-        // (the title on a plaque over the room behind the map)
-        public override bool Plaque => true;
         public override string Sub => $"{Levels.DoneOf(Rec)} / {Levels.LEVELS} levels";
         public override string Stars => ((int)Levels.StarsOf(Rec)).ToString();
         public override bool Seen => Rec.Seen;

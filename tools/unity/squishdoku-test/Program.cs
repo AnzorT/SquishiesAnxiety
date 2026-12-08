@@ -5,6 +5,7 @@
 // dotnet run -c Release --project tools/unity/squishdoku-test -- screen <capture dir>  (screen.mjs: hub, map, slides, Screen.cs)
 // dotnet run -c Release --project tools/unity/squishdoku-test -- blitzflow             (Blitz's, the shared run's and the
 //                                                                                        screen's flows, BlitzFlow.cs)
+// dotnet run -c Release --project tools/unity/squishdoku-test -- mapshot <out dir>     (the level map to a PNG, Screen.cs)
 // (cards.mjs also shoots the shared Blitz cards, Ui/Blitz: sd-revive, sd-blitzfail, sd-blitzwin)
 // Plays Squishdoku from the Unity code (Games/Squishdoku: SdLevel, SdCards) on the same clock as the app's page, draws
 // every layer where it is with the reference rasteriser, and compares the screen with the app's picture of the same
@@ -39,7 +40,8 @@ static class Program
         if (args[0] == "blitz") return BlitzTest.Run(args[1]);
         if (args[0] == "screen") return ScreenTest.Run(args[1]);
         if (args[0] == "blitzflow") return BlitzFlowTest.Run();
-        Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow");
+        if (args[0] == "mapshot") return ScreenTest.MapShot(args[1]);
+        Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow | mapshot <dir>");
         return 1;
     }
 
@@ -93,6 +95,14 @@ static class Program
         var px = new float[w * h * 4];
         for (int i = 0; i < px.Length; i++) px[i] = rgba[i] / 255f;
         return Images[href] = (w, h, px);
+    }
+
+    /// <summary>Draws `svg` (832 x 384 dp) to a W x H PNG.</summary>
+    public static void Draw(string svg, string outPng, int W, int H)
+    {
+        ReferenceRaster.LoadImage = Load;
+        var scene = SvgScene.Compile(SvgMarkup.Parse(svg), W, H, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
+        Png.Write(outPng, W, H, ReferenceRaster.Resolve(ReferenceRaster.Render(scene, W, H, 2), 2, W, H));
     }
 
     /// <summary>Draws `svg` at the app picture's size, writes it and the diff, and counts the pixels that differ visibly
