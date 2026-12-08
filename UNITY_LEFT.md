@@ -3,6 +3,40 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The owner's seven issues of 2026-12-08, done overnight: on the A15 (local develop a339c47a, not pushed)
+
+The owner's list (away; decisions left to Claude): the Sleepover picker and choreography, the kitchen's games page, Slide &
+Splash's freezes and flashes, the kitchen catalog's Food, the needs notifications, the bathroom game, the Shop's two deal
+tabs as one. All merged into local `develop`; release APKs (`scratchpad/apk-night4.apk`, `apk-night5.apk`) through
+`tools/unity/perf/tour.sh` on the A15 (`RF8Y80NPS1B`), tour files in the session scratchpad (`tours/`).
+
+| # | What | A15 before | A15 after |
+|---|------|-----------|-----------|
+| 1 | Shh! Sleepover: owned squishies only in the picker; fight, reactions, Mama ported from the prototype | night's card one 750 ms frame; night 50-60 fps, 108 missed / 28 s, worst 150 ms | card 333-350 ms; night 47-60 fps (mostly 56-60), 108 missed / 29 s, worst 83 ms |
+| 2 | Kitchen: PLAY → KITCHEN GAMES page → Who's hungry? picker; meter arrows gone | games page 150 ms, picker 133 ms | games page 133 ms, picker 33 ms; feeding 60 fps, 0 missed |
+| 3 | Slide & Splash: flashes, holes, the sled vanishing, the landing | elements vanished 346 / 300 frames; app killed at the landing (lmkd, 1.94 GB) every run; the kiddie pool never drawn (tubes: no paint; back: 1-2 s blank) | vanished 25-29 / 300 frames; lives through the landing, peak 1.72 GB; the pool and its tubes from the first frame after the flash; ride 33-58 fps (worst 400 ms), landing 24-39 fps (was 13-36) |
+| 4 | Kitchen catalog: a Food tab, foods unlocked by their fridge, coins, counts in the game | - | catalog 67 ms, Food tab / BUY / page 2 17 ms each, 60 fps |
+| 5 | The squad's needs as the phone's own notifications | - | "Dunkie is hungry! 🍎" shown 10 s after leaving (PerfLab `needsoon=10`); real ones armed for 09:00 and 11:00 |
+| 6 | Bubble Scrub, the bathroom's game | - | BATHROOM GAMES 150 ms, picker 200-300 ms, tub 55-57 fps, scrubbing 47-59 fps (p95 33) |
+| 7 | Shop: Deals + Special offers one tab | Deals 42 fps, scrolling 43-60, 206 missed | Deals 83 ms to open, scrolling 59-60 fps, 3 missed |
+
+- **Slide & Splash's pool (a339c47a)**: its gradients sit in a `<defs>` inside the back layer, which the front layer's tubes
+  use too; each layer saw only its own nested defs, so the three tubes were drawn with no paint (on the phone since the
+  pool scene was ported). YardSprites now shares every layer's nested defs. And elements made in the same frame stay one
+  still group up to 64 ids (was every 8th): the pool scene was ~40 tiled pictures, ~130 tiles at 3 a frame (1-2 s blank
+  on the A15, ~130 MB of tiles); now 16 pictures, 60 tiles (sim: blank frames 46 → 21, inside the white flash). The ride
+  is unchanged (the sim's vanished elements identical). PerfLab `borngroup=0`: as before. Sim:
+  `YARD_FIND=<text> YARD_FINDAT=<landing frames> YARD_DUMP=<dir> ... -- sprites 85 4000 1` lists and dumps the pictures
+  that hold a text.
+- **Notifications on this phone**: the app asks for Android's permission once ever (after a daily chest, or on leaving MY
+  HOUSE); on the A15 it had been refused (`POST_NOTIFICATIONS: granted=false`: Android dropped the first test's
+  notification, "Suppressing notification ... by user request"), so it was granted with `adb shell pm grant` for the test.
+  A player who said no never sees them and is never asked again: open (a Settings switch, or asking again later).
+  `functions/reminders.js` (the server leaving `local` needs to the phone) still has to be deployed.
+- **Still open**: Slide's ride still has 400-930 ms freezes and ~500 missed frames a ride (unchanged tonight), the mono
+  heap is 640-750 MB at the landing; Bubble Scrub's openings (150-300 ms) and scrubbing (47-59 fps); the Sleepover's
+  single 33-83 ms frames; the Kitchen Games page still 133 ms to open.
+
 ## The Kitchen catalog's Food section (2026-12-08, branch `kitchen-food-catalog`, not merged)
 
 The owner: "in the catalog of the kitchen we need to add a section of food, the food items will be there to purchase and
@@ -32,7 +66,7 @@ each food item will be unlocked after we purchased the specific fridge for it ..
 - Speed (OPTIMIZATION.md): a card is drawn once and again only when its texts change (count, lock, held); a food's
   picture is ~400 bytes; the locked wash is one shape (no layer); the fridge rows are found once per change (Bump), not per
   card or frame; the food detail is kept between frames.
-- [ ] **A15: not measured yet** (`OPTIMIZATION.md`): MY HOUSE → the kitchen → the drawer's tab → CATALOG → Food; BUY a
+- [x] **A15: measured 2026-12-08 night** (the table at the top: 17-67 ms, 60 fps). As measured: MY HOUSE → the kitchen → the drawer's tab → CATALOG → Food; BUY a
   few, page to the second page and back, open a food's detail.
 ## The squad's needs as the phone's own notifications (2026-12-08, branch `needs-local-notifications`; Unity only)
 
@@ -90,7 +124,7 @@ same thing? (i am talking about the table where we have 60% off and the one wher
   owned-0 owned-9999 jar-40`. The RN app (`src/screens/ShopDeals.js`, Preview.js) still has both tabs.
 - Garbage: `Deals()` still builds its offer lists with LINQ every frame (as both tabs did; OPTIMIZATION.md "Most
   `Screens/` views still do it"); nothing new is drawn per frame (the bundles are Special offers' same pieces).
-- [ ] **A15: not measured yet** (`OPTIMIZATION.md`): SHOP → Deals, drag the row to its end and back (the Collector
+- [x] **A15: measured 2026-12-08 night** (the table at the top: scrolling 59-60 fps after the streak tiles' fix). As measured: SHOP → Deals, drag the row to its end and back (the Collector
   bundle, 60% OFF, is the fifth card), BREAK IT and CLAIM DAY as before.
 
 ## The bathroom's game, Bubble Scrub: in Unity (2026-12-08, branch `bathroom-bubble-scrub`; Unity only, A15: not measured yet)
