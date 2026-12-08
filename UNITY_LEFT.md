@@ -3,6 +3,18 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## MY HOUSE showed empty rooms: the trip in's fade never ended (2026-12-08, fixed on local develop, not pushed)
+
+On the A15 with develop's latest merges, every room opened with its walls and floor only: no furniture, no squad.
+`HouseScreen.Fill` gave the fade's bezier `(t - 500) / 350` unclamped; past 1 that curve falls (0.66 at 2, 0 near 3,
+-7.5 at 10), so `f >= 1` never came, and ~1.5 s in the items' opacity went to 0 and below. The curve now gets 0..1
+only: the crib worktree's fix (PlushCrush-crib, branch `house-room-games-and-care`, uncommitted there), copied word for
+word. Found with a temporary `[HouseDiag]` log in the build copy (fillT0 set, never cleared; nothing returning early).
+On the A15 after it (release APK, `tools/unity/perf/tour.sh`): the living room's couch, window and robot vacuum, the
+kitchen's and the bedroom's pieces all show; opening 60 fps, the worst opening frame 33-50 ms (33-100 before, the same
+work). No squishy stood in those rooms on this account (the build without the bug showed none there either), so the
+squad's fade wasn't seen.
+
 ## The park games' level maps: one top bar for all four (2026-12-08, branch `park-levels-header`, merged into develop; Unity only)
 
 The user: entering a park game's levels screen, "they all show at the top something different, either they show in a
@@ -624,6 +636,17 @@ walk to the next one every 3 baskets), Bounce Dunk and Hoop Climb (coins, no sta
 Checked here: the scripts compile against Unity's reference assemblies (no new errors), `yard-test smoke` and `shots`
 for hoop / dunk / climb. **Not measured on the A15 yet** (no phone here): build the release APK and run
 `tools/unity/perf/lab.sh` on Bounce Dunk, Hoop Climb and a Hoop Shot walk; and look at them in the Editor.
+
+**On the A15 (2026-12-08, merged into develop locally, release APK; `tools/unity/perf/tour.sh`, one run each):** Hoop
+Shot v6 played by taps (18 taps, 17 baskets, two walks): the target slides and goes green, baskets score, the camera
+walks to the next spot. Between walks 59-60 fps, p95 16.8 (the throw simulated each frame costs nothing seen). Each
+walk: 2-3 slow frames of 50-100 ms (`yard: pictures` 26-81 ms with the rig step 20-25 ms on the same frames), its 2 s
+at 45-49 fps. The step in all: 2177 frames shown, 43 missed, worst 117 ms. Before (develop's APK, v5 aiming, 4 throws,
+no basket, so no walk): 59-60, 1 missed, worst 83. `camlite=0` (the whole yard each walk frame): one walk was ~10 slow
+frames up to 117 ms, one at 132 ms of GPU, 4 s at 46 fps: the lighter yard is the better of the two, but the walk
+still misses frames. **Open:** the walk's `yard: pictures` (the CamLayer drawn whole each frame) and the rig step
+landing on the same frames. Yard Games page: Hoop Shot's and Bounce Dunk's cards show the cat with no upper arms.
+Bounce Dunk and Hoop Climb not played on the phone here.
 
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 
