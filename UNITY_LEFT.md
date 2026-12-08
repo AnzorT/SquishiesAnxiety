@@ -229,6 +229,16 @@ walk to the next one every 3 baskets), Bounce Dunk and Hoop Climb (coins, no sta
   The same for Hoop Shot's and Hoop Climb's pictures (the user, later that day: "remove the arm extensions from hoop
   shoot and hoop climb images as well"): `noArm: 1` in Hoop Shot's poster pose (yg-intros.js, by a patch) and Hoop
   Climb's (yg-climb.js); yardpage.json re-exported (only those two slots changed).
+- **Hoop Shot v6: tap when the target is green, no aiming** (the user, 2026-12-08: "maybe we change it to a target moving
+  ... when it's the right place to hit to get the hoop it turns green and the hoop continues to go so you continue to do
+  shots ... instead of having to aim"). All in yg-hoop.js (`S_yg_hoop_js.cs` recompiled; no C# changed): a ring with
+  four ticks slides across the hoop at the rim's height, green while a tap's throw goes in; the slingshot band and the
+  dotted path are gone. Each frame it's within 0.5 m of the hoop's middle, the throw a tap would make is simulated till
+  its outcome is known (in, the ground or 2.4 s; the old aiming simulated the whole 3.2 s each frame of a pull), and
+  the ring's 4 shapes are drawn again (in the bg layer's moving run, with the held ball). Measured here (yard-test
+  `tgtime`, 300 frames a row, this machine's CPU, noisy, two runs): the realm's frame 0.7-1.2 ms with the target sliding
+  (its first row, still warming, 1.5-2.4), 0.7-1.3 held over the hoop (simulated every frame), 0.6-1.1 held 0.59 m off (not
+  simulated); before (v5.1) 1.1-2.2 ms idle, 1.2-1.4 with a pull held: no difference here that stands out of the noise. **Not measured on the A15** (no phone here): `tools/unity/perf/lab.sh` on Hoop Shot in play.
 Checked here: the scripts compile against Unity's reference assemblies (no new errors), `yard-test smoke` and `shots`
 for hoop / dunk / climb. **Not measured on the A15 yet** (no phone here): build the release APK and run
 `tools/unity/perf/lab.sh` on Bounce Dunk, Hoop Climb and a Hoop Shot walk; and look at them in the Editor.

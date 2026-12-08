@@ -69,6 +69,7 @@ static partial class Program
             "smoke" => Smoke(args.Length > 1 ? args[1] : "hoop", args.Length > 2 ? double.Parse(args[2]) : 2000),
             "walk" => Walk(),
             "camtime" => CamTime(args.Length < 2 || args[1] != "full"),
+            "tgtime" => TgTime(),
             "shots" => Shots(args[1], args.Length > 2 ? args[2] : "hoop"),
             "time" => Time(args.Length > 1 ? args[1] : "hoop"),
             "layerdiff" => LayerDiff(args.Length > 1 ? args[1] : "slide"),

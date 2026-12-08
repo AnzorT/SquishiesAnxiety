@@ -26,6 +26,15 @@
 //  siding and tile lines, door panels, the window box's and pots' flowers); the whole yard again once the camera stops.
 // v5.1 (Dec 7, the user: 'when the hoop starts moving ... the marking when aiming is kind of hard'): once the hoop moves, a ring shows
 //  where it will be when the ball gets there (in the path's colour, red or green), so you line the path up with it, not with the hoop.
+// v6 (Dec 8, the user: 'maybe we change it to a target moving ... when it's the right place to hit to get the hoop it turns green and the
+//  hoop continues to go so you continue to do shots ... instead of having to aim'): no more pulling to aim. A target (a ring at the rim's
+//  height) slides to and fro along the hoop's line; tap (or space) and the ball is thrown at it. It turns GREEN while a throw now goes in
+//  (that throw simulated with the game's own physics, as the path was, so green always scores; dead centre swishes). The ball is thrown
+//  where the hoop will be when it gets there, as far off it as the target is off the hoop now, so a target over the moving hoop is still a
+//  basket: the hoop keeps sliding and you keep shooting. The target slides to and fro across the hoop (0.6 m each way of its middle, so
+//  it goes with the hoop once that moves) at 0.6 m/s: green for ~0.3 s every ~2 s; 0.7 m/s once the hoop moves, 0.8 from 50 points.
+//  (Sliding on its own, not with the hoop, the green came and went with the two speeds: 0.1 s at 50 points, a ~2.8 s wait between.)
+//  The slingshot band and the dotted path are gone; nothing to aim, so you stand ready with the ball up and throw on the tap.
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add || !YG.cam) return setTimeout(go, 30); const { S, cl, lerp, r2, SFX } = YG;
   const ICON = '<svg viewBox="0 0 120 84" aria-hidden="true"><rect width="120" height="84" fill="#cfeaff"/><rect y="58" width="120" height="26" fill="#9fdc6e"/><path d="M14 84L36 58H84L106 84Z" fill="#d9d4cc"/>' +
@@ -33,10 +42,10 @@
     '<ellipse cx="60" cy="34" rx="10" ry="3" fill="none" stroke="#f07a2e" stroke-width="2.4"/><path d="M51 35L54 46H66L69 35M55 35L57 46M65 35L63 46M60 35V46" stroke="#fff" stroke-width="1.2" fill="none"/>' +
     '<circle cx="34" cy="40" r="9" fill="#f07a2e"/><path d="M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5" stroke="#7a3410" stroke-width="1.2" fill="none"/></svg>';
   YG.add({ id: 'hoop', land: true, name: 'Hoop Shot', item: 'Basketball Hoop', color: '#ff9a4a', icon: ICON, dur: 45, stars: [30, 60, 100], coinK: 0.35,
-    hint: 'Pull back to aim · green = it goes in · let go to throw',
-    how: ['Pull back from anywhere, like a slingshot. Farther = harder; to the side = aim the other way.', 'GREEN path = it goes in, RED = it misses. Let go to throw!', 'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves: aim for the ring.'],
+    hint: 'Tap when the target turns green',
+    how: ['A target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green to shoot! Right in the middle = swish.', 'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
     make(ctx) {
-      const { bg, fg, W, H } = ctx, P0 = YG.cam(2.4, 1.9, 166, 112), G = 9.8, BR = 0.12, RR = 0.23, RT = 0.018, RY = 3.05, RZ = 5.0, BZ = 5.38, PZ = 5.72, GZ = 7.6, DW = 4.2;
+      const { bg, W, H } = ctx, P0 = YG.cam(2.4, 1.9, 166, 112), G = 9.8, BR = 0.12, RR = 0.23, RT = 0.018, RY = 3.05, RZ = 5.0, BZ = 5.38, PZ = 5.72, GZ = 7.6, DW = 4.2;
       // v4: the camera stands behind you and looks at the hoop from whichever spot round it you shoot from. toC turns a world point (x, z) into the
       // spot's camera space - as if you stood at the first spot, D0 in front of the hoop - and P0 projects that; fromC goes back. World physics stay.
       const D0 = RZ - 1.2, V = { a: 0, d: D0, c: 1, s: 0 };
@@ -44,10 +53,10 @@
       const fromC = (x, z) => { const zr = z - RZ - V.d + D0; return [x * V.c - zr * V.s, RZ + x * V.s + zr * V.c]; };
       const P = (x, y, z) => { const c = toC(x, z); return P0(c[0], y, c[1]); };
       // you stand a little left of the hoop's line (PX), so the ball's arc reads as a curve up and over from behind you, not a straight up-and-down streak
-      const FZ = 0.95, PX = 0, TH = 62 * Math.PI / 180, THROW = 120, PULL = 95, DT = 1 / 240, LIFE = 3.2;
+      const FZ = 0.95, PX = 0, TH = 62 * Math.PI / 180, THROW = 120, READY = 0, DT = 1 / 240, LIFE = 3.2;
       const SM = YG.SM, eo = u => 1 - (1 - u) * (1 - u), ei = u => u * u;
-      // speed needed to drop the ball in the middle of the rim from the release point (hoop in the middle): the pull maps 0..1 to 0.94..1.06 of it
-      // (a 62 deg lob comes down at ~49 deg, steep enough to drop clean through; a pull of ~0.5 swishes, about 0.4 - 0.6 still goes in)
+      // speed needed to drop the ball in the middle of the rim from the release point (hoop in the middle) (v6: aimAt finds it for any point)
+      // (a 62 deg lob comes down at ~49 deg, steep enough to drop clean through)
       // v4: per spot (setView): where the ball is held and let go (just in front of your feet, towards the hoop), the aim straight at the hoop's middle
       let HOLD, REL, L0, PH0, vMid;
       function setView(a, d) { Object.assign(V, { a, d, c: Math.cos(a), s: Math.sin(a) }); const fx = d * V.s, fz = RZ - d * V.c, ux = -V.s, uz = V.c;
@@ -55,7 +64,6 @@
         L0 = Math.hypot(0 - REL[0], RZ + 0.03 - REL[2]); PH0 = Math.atan2(0 - REL[0], RZ + 0.03 - REL[2]);   // straight at the hoop's middle
         const dz = L0, dy = RY - REL[1], ct = Math.cos(TH); vMid = Math.sqrt(G * dz * dz / (2 * ct * ct * (dz * Math.tan(TH) - dy))); }
       setView(0, D0);
-      const vOf = k => vMid * (0.94 + 0.12 * k);
       // ---------- the hoop's motion: a pure function of time, so a flight can be simulated ahead ----------
       const AMP = 0.75, W1 = 0.9, W2 = 1.35, M = { t1: Infinity, t2: Infinity };
       const hxAt = t => { if (api._still || t <= M.t1) return 0; const a = AMP * Math.min(1, (t - M.t1) / 1500), ph = t <= M.t2 ? (t - M.t1) / 1000 * W1 : (M.t2 - M.t1) / 1000 * W1 + (t - M.t2) / 1000 * W2; return Math.sin(ph) * a; };
@@ -191,8 +199,8 @@
         // warm afternoon light: a soft gold wash from the sun's side
         S('rect', { x: -XM, y: -20, width: W + 2 * XM, height: H + 40, fill: 'url(#hcSun)', opacity: 0.25, transform: 'translate(-180 -300) scale(2.2)' }, sv);
       }
-      // ---------- the dynamic layers in bg: shadows, the hoop (back / ball slot / front), the aim path, the held + flying balls ----------
-      const shG = S('g', {}, bg), hoopG = S('g', {}, bg), backG = S('g', {}, hoopG), slotB = S('g', {}, hoopG), frontG = S('g', {}, hoopG), pathG = S('g', {}, bg), slotH = S('g', {}, bg), bandG = S('g', {}, fg);
+      // ---------- the dynamic layers in bg: shadows, the hoop (back / ball slot / front), the target (v6), the held + flying balls ----------
+      const shG = S('g', {}, bg), hoopG = S('g', {}, bg), backG = S('g', {}, hoopG), slotB = S('g', {}, hoopG), frontG = S('g', {}, hoopG), pathG = S('g', {}, bg), slotH = S('g', {}, bg);
       { const d = S('defs', {}, bg); d.innerHTML = '<linearGradient id="hcPole" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c2c36"/><stop offset="0.45" stop-color="#6a6a7a"/><stop offset="1" stop-color="#2c2c36"/></linearGradient>' +
         '<linearGradient id="hcPad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f4fa8"/><stop offset="0.45" stop-color="#3f7fe0"/><stop offset="1" stop-color="#1f4fa8"/></linearGradient>' +
         '<linearGradient id="hcBoard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.92"/><stop offset="1" stop-color="#d9ecf8" stop-opacity="0.92"/></linearGradient>'; }
@@ -235,16 +243,21 @@
         const din = Math.hypot(b.x - h, b.z - RZ); if (b.y < RY && b.y > RY - 0.45 && ins0 < RR && py >= RY - 0.45) { if (din > RR * 0.78 - BR * 0.4) { const k = (RR * 0.78 - BR * 0.4) / din; b.x = h + (b.x - h) * k; b.z = RZ + (b.z - RZ) * k; } b.vx *= 0.9; b.vz *= 0.9; b.vy *= 0.97; }
         if (!b.scored && py >= RY && b.y < RY && b.vy < 0 && Math.hypot(b.x - h, b.z - RZ) < RR - 0.02) { b.scored = 1; out.scored = 1; out.swish = !b.rim && !b.board ? 1 : 0; out.tScore = t; out.ev.push([t, 'basket']); }
         if (b.y < BR) { b.y = BR; if (Math.abs(b.vy) > 1.2) { b.bounces++; out.ev.push([t, 'ground']); if (out.tGround < 0) out.tGround = t; } b.vy = -b.vy * 0.55; b.vx *= 0.8; b.vz *= 0.8; if (Math.abs(b.vy) < 0.6) b.vy = 0; } }
-      // a throw with pull k (0..1) and aim a (-1..1, + = right), launched at tL (ms): its whole flight + events, and whether it goes in
-      function sim(k, a, tL) { const v = vOf(k), ph = PH0 + Math.sign(a) * Math.pow(Math.abs(a), 1.8) * 0.16,   // aim: gentle near the middle (a finger a little off still goes straight), up to ~1 m to the side at the ends
-           ct = Math.cos(TH), b = { x: REL[0], y: REL[1], z: REL[2], vx: Math.sin(ph) * v * ct, vz: Math.cos(ph) * v * ct, vy: v * Math.sin(TH), rim: 0, board: 0, scored: 0, bounces: 0 };
-        const out = { pos: [], ev: [], scored: 0, swish: 0, tScore: -1, tGround: -1, k, a, tL }, n = Math.round(LIFE / DT);
-        for (let i = 0; i <= n; i++) { const t = i * DT; out.pos.push([b.x, b.y, b.z]); stepB(b, DT, hxAt(tL + t * 1000), t, out); } return out; }
+      // a throw at speed v, heading ph (the 62 deg lob), launched at tL (ms): its whole flight + events, and whether it goes in. quick (the
+      // target's colour, each frame): only till that's known - in, on the ground, or 2.4 s (the same steps, so the same answer as the whole one)
+      function sim(v, ph, tL, quick) { const ct = Math.cos(TH), b = { x: REL[0], y: REL[1], z: REL[2], vx: Math.sin(ph) * v * ct, vz: Math.cos(ph) * v * ct, vy: v * Math.sin(TH), rim: 0, board: 0, scored: 0, bounces: 0 };
+        const out = { pos: [], ev: [], scored: 0, swish: 0, tScore: -1, tGround: -1, tL }, n = Math.round(LIFE / DT);
+        for (let i = 0; i <= n; i++) { const t = i * DT; out.pos.push([b.x, b.y, b.z]); stepB(b, DT, hxAt(tL + t * 1000), t, out); if (quick && (out.scored || out.tGround >= 0 || t > 2.4)) break; } return out; }
+      // v6: the throw at the target: it comes down d off the hoop's middle (world x, as the target is off it now) where the hoop will be when
+      // it gets there (the 62 deg lob's speed to drop it there, its flight time, the hoop then: three rounds); d = 0 is the old middle pull, a swish
+      function aimAt(d, tL) { const ct = Math.cos(TH), dy = RY - REL[1]; let X = hxAt(tL) + d, v = vMid, ph = PH0;
+        for (let i = 0; i < 3; i++) { const dx = X - REL[0], dz = RZ + 0.03 - REL[2], L = Math.hypot(dx, dz); ph = Math.atan2(dx, dz); v = Math.sqrt(G * L * L / (2 * ct * ct * (L * Math.tan(TH) - dy))); X = hxAt(tL + L / (v * ct) * 1000) + d; }
+        return { v, ph }; }
       const posAt = (S1, t) => { const f = cl(t / DT, 0, S1.pos.length - 1.001), i = Math.floor(f), u = f - i, A = S1.pos[i], B = S1.pos[i + 1]; return [lerp(A[0], B[0], u), lerp(A[1], B[1], u), lerp(A[2], B[2], u)]; };
       // ---------- the player: your creature from behind; a ball in its paws ----------
       const me = ctx.creature(ctx.playerKey, { yaw: 180 }); const f0 = P(PX, 0, 0.25 + FZ); me.set(f0[0], f0[1], 1.12 * f0[2]);
       const meSh = YG.shadow(shG, f0[0] + 10 * f0[2] / 101.4, f0[1] - 2, 46 * f0[2] / 101.4, 0.2);
-      let balls = [], held = null, nextAt = 0, streak = 0, fire = 0, cheerT = -9, missT = -9, made = 0, tNow = 0, aim = null, thr = null, lastThrow = null, clangAt = 0;
+      let balls = [], held = null, nextAt = 0, streak = 0, fire = 0, cheerT = -9, missT = -9, made = 0, tNow = 0, thr = null, lastThrow = null, clangAt = 0;
       function mkBall(layer) { const g = S('g', {}, layer || slotH), sh = S('ellipse', { fill: '#2a2034', opacity: 0.18 }, shG), b = S('circle', { r: 10, fill: 'url(#ygBall)' }, g),
           sm = S('path', { fill: 'none', stroke: '#7a3410', 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: 0.85 }, g), hl = S('ellipse', { fill: '#ffffff', opacity: 0.35 }, g), fl = S('circle', { fill: 'none', stroke: '#ffd84a', 'stroke-width': 2, opacity: 0 }, g);
         return { g, sh, b, sm, hl, fl, x: HOLD[0], y: HOLD[1], z: HOLD[2], spin: 0, born: tNow, fire: 0 }; }
@@ -253,32 +266,36 @@
         o.hl.setAttribute('cx', r2(s[0] - r * 0.35)); o.hl.setAttribute('cy', r2(s[1] - r * 0.4)); o.hl.setAttribute('rx', r2(r * 0.4)); o.hl.setAttribute('ry', r2(r * 0.25));
         o.fl.setAttribute('cx', r2(s[0])); o.fl.setAttribute('cy', r2(s[1])); o.fl.setAttribute('r', r2(r + 2)); o.fl.setAttribute('opacity', o.fire ? 0.5 + 0.4 * Math.sin(t / 60) : 0);
         const g0 = P(o.x, 0, o.z), hgt = cl(1 - o.y / 4, 0.25, 1); o.sh.setAttribute('cx', r2(g0[0] + o.y * 3)); o.sh.setAttribute('cy', r2(g0[1])); o.sh.setAttribute('rx', r2(BR * g0[2] * 1.1 * hgt)); o.sh.setAttribute('ry', r2(BR * g0[2] * 0.3 * hgt)); o.sh.setAttribute('opacity', r2(0.2 * hgt)); }
-      // ---------- aiming: the pull, the band, the simulated path ----------
-      function pullOf(d) { const len = Math.hypot(d.x, d.y); if (d.y < 6 || len < 16) return null; return { k: cl((len - 16) / PULL, 0, 1), a: cl(-d.x / Math.max(60, d.y) * 0.9, -1.2, 1.2) }; }
-      // when the ball gets to the hoop: as it goes in, else as it comes down through the rim's height (or, never that high, at its top)
-      function arriveT(S1) { if (S1.scored) return S1.tScore; const ps = S1.pos; let top = 0; for (let i = 1; i < ps.length; i++) { if (ps[i][1] > ps[top][1]) top = i; if (ps[i - 1][1] >= RY && ps[i][1] < RY) return i * DT; } return top * DT; }
-      function drawPath(S1) { pathG.innerHTML = ''; bandG.innerHTML = ''; if (!S1 || !aim) return; const ok = S1.scored, col = ok ? '#38d96a' : '#ff4d5e', end = ok ? S1.tScore + 0.14 : Math.min(1.7, S1.tGround > 0 ? S1.tGround : 1.7, (S1.ev.find(e => e[1] === 'rim' || e[1] === 'board') || [9])[0] + 0.35);
-        for (let t = 0.03, i = 0; t <= end; t += 1 / 30, i++) { const p = posAt(S1, t), s = P(p[0], p[1], p[2]), r = cl(2.9 * s[2] / 170, 1.4, 3.2);
-          S('circle', { cx: r2(s[0]), cy: r2(s[1]), r: r2(r + 1.1), fill: '#1e1430', opacity: 0.32 }, pathG); S('circle', { cx: r2(s[0]), cy: r2(s[1]), r: r2(r), fill: col }, pathG); }
-        // the rim where the ball gets to it: green, it goes in; v5.1: while the hoop moves, red too - where the hoop will be by then (aim for it)
-        const tA = arriveT(S1), tH = S1.tL + tA * 1000, moving = !api._still && tH > M.t1, c = P(hxAt(tH), RY, RZ), rx = r2(RR * c[2] + 4), ry = r2(RR * c[2] * 0.3 + 3);
-        if (ok || moving) { if (moving) S('ellipse', { cx: r2(c[0]), cy: r2(c[1]), rx, ry, fill: col, 'fill-opacity': 0.2, stroke: '#1e1430', 'stroke-width': 5, 'stroke-opacity': 0.3 }, pathG);
-          S('ellipse', { cx: r2(c[0]), cy: r2(c[1]), rx, ry, fill: 'none', stroke: col, 'stroke-width': moving ? 3 : 2.4, opacity: 0.9 }, pathG); }
-        // the slingshot band: from where you pressed to your finger
-        S('path', { d: 'M' + r2(aim.x0) + ' ' + r2(aim.y0) + 'L' + r2(aim.x) + ' ' + r2(aim.y), stroke: '#ffffff', 'stroke-width': 3, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round', opacity: 0.8 }, bandG);
-        S('circle', { cx: r2(aim.x0), cy: r2(aim.y0), r: 6, fill: 'none', stroke: '#ffffff', 'stroke-width': 2.4, opacity: 0.85 }, bandG); S('circle', { cx: r2(aim.x), cy: r2(aim.y), r: 9, fill: col, stroke: '#ffffff', 'stroke-width': 2.4, opacity: 0.95 }, bandG); }
+      // ---------- v6: the target - a ring at the rim's height sliding to and fro along the hoop's line; green while a throw now goes in ----------
+      // tg.u: how far it is off the hoop's middle (world x; + = right from the first spot); to and fro at a steady speed, TA m each way, TV m/s
+      // (faster once the hoop moves, faster again from 50 points); it rides along with the hoop, so a pass is as long whatever the hoop does
+      const tg = { u: -0.6, dir: 1, lt: -1, ok: 0, d: 0, tL: -1 }, TA = 0.6, TV = () => ctx.score >= 50 ? 0.8 : M.t1 < Infinity ? 0.7 : 0.6;
+      function slideTarget(t) { const dt = tg.lt < 0 ? 0 : cl((t - tg.lt) / 1000, 0, 0.1); tg.lt = t; tg.u += tg.dir * TV() * dt;
+        if (tg.u > TA) { tg.u = 2 * TA - tg.u; tg.dir = -1; } else if (tg.u < -TA) { tg.u = -2 * TA - tg.u; tg.dir = 1; } }
+      // the throw a tap would make now (launched THROW ms on): simulated while the target is near the hoop (farther, it can't go in). Green:
+      // a swish, or in off the rim right after one (a lucky rim-in a little outside, after white, doesn't flash green for a frame: a tap then still scores)
+      function judge(t) { const was = tg.ok; tg.ok = 0; tg.tL = -1; if (!held || thr || mv || wantMove || !ctx.playing) return; tg.d = tg.u; tg.tL = t + THROW; if (Math.abs(tg.d) > 0.5) return;
+        const A1 = aimAt(tg.d, tg.tL), S1 = sim(A1.v, A1.ph, tg.tL, true); tg.ok = S1.scored && (S1.swish || was) ? 1 : 0; }
+      function drawTarget() { pathG.innerHTML = ''; if (mv) return; const c = P(hx + tg.u, RY, RZ), x = r2(c[0]), y = r2(c[1]), rx = RR * c[2] + 6, ry = RR * c[2] * 0.3 + 4, ready = held && !thr && !wantMove, col = tg.ok ? '#38d96a' : '#ffffff', so = ready ? 1 : 0.4;
+        S('ellipse', { cx: x, cy: y, rx: r2(rx), ry: r2(ry), fill: tg.ok ? col : 'none', 'fill-opacity': 0.3, stroke: '#1e1430', 'stroke-width': 6.5, 'stroke-opacity': 0.35 * so }, pathG);
+        S('ellipse', { cx: x, cy: y, rx: r2(rx), ry: r2(ry), fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-opacity': so }, pathG);
+        // its four ticks, out from the ring: a sight
+        const tk = 'M' + r2(c[0] - rx - 9) + ' ' + y + 'H' + r2(c[0] - rx + 3) + 'M' + r2(c[0] + rx - 3) + ' ' + y + 'H' + r2(c[0] + rx + 9) + 'M' + x + ' ' + r2(c[1] - ry - 9) + 'V' + r2(c[1] - ry + 3) + 'M' + x + ' ' + r2(c[1] + ry - 3) + 'V' + r2(c[1] + ry + 9);
+        S('path', { d: tk, stroke: '#1e1430', 'stroke-width': 5.5, 'stroke-linecap': 'round', 'stroke-opacity': 0.35 * so }, pathG); S('path', { d: tk, stroke: col, 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-opacity': so }, pathG); }
       // ---------- throwing ----------
-      function release(k, a, S0) { if (!held || thr) return; const tL = S0 ? S0.tL : tNow + THROW, S1 = S0 && Math.abs(S0.tL - tL) < 1 ? S0 : sim(k, a, tL);
-        thr = { t0: tNow, tL, k, a, S: S1, from: [held.x, held.y, held.z] }; aim = null; drawPath(null); SFX.whoosh(); }
+      // a tap: the throw judged this frame (the same launch time, so the same flight: green goes in), else one judged now
+      function shoot() { if (!held || thr || mv || wantMove) return;   // (after the 3rd basket at a spot: none till you've walked to the next)
+        const d = tg.tL > 0 ? tg.d : tg.u, tL = tg.tL > 0 ? tg.tL : tNow + THROW, A1 = aimAt(d, tL);
+        thr = { t0: tNow, tL, k: READY, a: cl(d * 1.5, -1, 1), S: sim(A1.v, A1.ph, tL), from: [held.x, held.y, held.z] }; tg.ok = 0; tg.tL = -1; SFX.whoosh(); }
       function launch() { const b = held; held = null; b.S = thr.S; b.tl = thr.tL; b.fired = 0; b.fire = fire > 0 ? 1 : 0; b.missed = 0; balls.push(b); lastThrow = { tL: thr.tL, k: thr.k }; thr = null; nextAt = tNow + 640; }
       function basket(b) { made++; if (++atSpot >= 3) wantMove = true; const sw = b.S.swish; streak++; if (streak >= 3 && !fire) { fire = 1; ctx.toast('On fire!', W / 2, H * 0.34, '#ffb03a', true); SFX.win(); }
         const pts = (sw ? 3 : 2) * (fire ? 2 : 1), c = P(hx, RY, RZ); ctx.add(pts, c[0], c[1] - 30, (sw ? 'Swish! +' : '+') + pts, sw ? '#8fe0ff' : '#ffffff');
         ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80);
         if (ctx.addTime && ctx.playing) { ctx.addTime(10); ctx.toast('+10s', W - 64, 78, '#9dffb0'); } }
       function missed() { missT = tNow; if (streak) { streak = 0; if (fire) { fire = 0; ctx.toast('Fire out', W / 2, H * 0.34, '#ffffff'); } } }
-      // the hoop starts sliding at 20 points, speeds up at 50 - only once nothing is in the air (a green path stays true)
-      function schedule() { const busyTo = Math.max(tNow, ...balls.map(b => b.tl + 2400), thr ? thr.tL + 2400 : 0, aim ? tNow + THROW + 2400 : 0) + 300;   // incl. a throw you may be aiming now
-        if (ctx.score >= 20 && M.t1 === Infinity && !api._still) { M.t1 = busyTo; setTimeout(() => { if (ctx.playing) ctx.toast('The hoop moves! Aim for the ring', W / 2, H * 0.34, '#ffe36e'); }, Math.max(0, M.t1 - tNow)); }
+      // the hoop starts sliding at 20 points, speeds up at 50 - only once nothing is in the air (a green target stays true)
+      function schedule() { const busyTo = Math.max(tNow + THROW + 2400, ...balls.map(b => b.tl + 2400), thr ? thr.tL + 2400 : 0) + 300;   // incl. a throw you may tap now
+        if (ctx.score >= 20 && M.t1 === Infinity && !api._still) { M.t1 = busyTo; setTimeout(() => { if (ctx.playing) ctx.toast('The hoop moves! Keep shooting', W / 2, H * 0.34, '#ffe36e'); }, Math.max(0, M.t1 - tNow)); }
         if (ctx.score >= 50 && M.t1 < Infinity && M.t2 === Infinity) M.t2 = Math.max(busyTo, M.t1 + 1500); }
       // ---------- v4: the spots. Every 3 baskets you walk round to the next spot; the camera comes round behind you ----------
       // v5: one camera move, like a film's: the camera's angle and distance go from the spot to the next, eased in and out, over mv.ms (longer
@@ -305,8 +322,8 @@
           E = { armL: lerp(w.armL, 172, eo(u)), armR: lerp(w.armR, 172, eo(u)), lift: lerp(w.lift, 7, eo(u)), sq: lerp(w.sq, -0.1, eo(u)), tilt: thr.a * 6 * (1 - u), lean: 0 }; }
         else if (lastThrow && t - lastThrow.tL < 900) { const tt = t - lastThrow.tL, up = tt < 360 ? 1 : 1 - SM((tt - 360) / 360);
           E.armL = E.armR = lerp(40, 172, up); E.lift = tt < 380 ? 7 + Math.sin(Math.min(1, tt / 380) * Math.PI) * 5 - 7 * SM(tt / 380) : 0; E.sq = tt < 380 ? -0.1 * (1 - tt / 380) : 0.08 * Math.sin(cl((tt - 380) / 260, 0, 1) * Math.PI); }
-        if (held && !thr) { const k = aim && aim.p ? aim.p.k : 0, kk = held.kk = lerp(held.kk || 0, k, 0.35), born = cl((t - held.born) / 260, 0, 1);
-          E.armL = lerp(E.armL, 128 - 34 * kk, born); E.armR = lerp(E.armR, 128 - 34 * kk, born); E.sq += 0.12 * kk; E.lift += -1.6 * kk; E.tilt += aim && aim.p ? aim.p.a * 6 * kk : 0; }
+        if (held && !thr) { const k = mv ? 0 : READY, kk = held.kk = lerp(held.kk || 0, k, 0.2), born = cl((t - held.born) / 260, 0, 1);
+          E.armL = lerp(E.armL, 128 - 34 * kk, born); E.armR = lerp(E.armR, 128 - 34 * kk, born); E.sq += 0.12 * kk; E.lift += -1.6 * kk; E.tilt += cl(tg.u * 1.5, -1, 1) * 3 * born; }   // leaning a little after the target
         const tc = t - cheerT; if (tc < 700) { const u = tc / 700, s = Math.sin(u * Math.PI); E.lift += s * 9; E.armL = lerp(E.armL, 150 + 20 * Math.sin(tc / 60), s); E.armR = lerp(E.armR, 150 - 20 * Math.sin(tc / 60), s); E.smile = s; }
         const tm = t - missT; if (tm < 600 && tc > 700) { const s = Math.sin(tm / 600 * Math.PI); E.sq += 0.05 * s; E.armL -= 14 * s; E.armR -= 14 * s; }
         me.pose(E); let yw = 180 - (PH0 + V.a) * 57.3 * 0.8 + Math.sin(t / 900) * 4 + E.tilt * 0.6;
@@ -317,25 +334,21 @@
         return [w[0], (p0[1] - sy) / p0[2] + BR * 0.3, w[1]]; }
       // ---------- input + loop ----------
       const api = {
-        start() { goSpot(0); if (!held) held = mkBall(); balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = []; streak = 0; fire = 0; made = 0; M.t1 = M.t2 = Infinity; hx = 0; lastHx = null; aim = null; thr = null; drawPath(null); },
-        down(p) { if (mv) return; aim = { x0: p.x, y0: p.y, x: p.x, y: p.y, p: null, S: null }; },   // you can start pulling before the next ball is in your paws
-        move(p) { if (!aim) return; aim.x = p.x; aim.y = p.y; },
-        up(p) { if (!aim) return; if (p) { aim.x = p.x; aim.y = p.y; } if (!held || thr) { aim = null; drawPath(null); return; } const pp = pullOf({ x: aim.x - aim.x0, y: aim.y - aim.y0 }), S0 = aim.S; if (!pp) { aim = null; drawPath(null); return; } release(pp.k, pp.a, S0); },
-        key(k, dn) { if (dn && (k === ' ' || k === 'ArrowUp')) { if (held && !thr) release(0.5, 0); return true; } },
-        // for automated tests: aim (shows the path) / throw with a given pull k 0..1 + aim -1..1; the simulated outcome of a throw
-        _aim: (k, a) => { aim = { x0: W / 2, y0: H * 0.45, x: W / 2 - a * 60, y: H * 0.45 + 16 + k * PULL, p: { k, a }, S: null }; }, _shoot: (k, a) => { if (held && !thr) release(k, a == null ? 0 : a); }, _sim: (k, a, tL) => { const S1 = sim(k, a, tL == null ? tNow : tL); return { scored: S1.scored, swish: S1.swish }; },
-        _balls: () => balls.map(b => [b.S.scored, b.fired]), _M: M, _still: false, _ready: () => !!held && !thr && !aim,
-        timeUp() { aim = null; drawPath(null); ctx.finish({ sub: made + ' basket' + (made === 1 ? '' : 's') }); },
+        start() { goSpot(0); if (!held) held = mkBall(); balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = []; streak = 0; fire = 0; made = 0; M.t1 = M.t2 = Infinity; hx = 0; lastHx = null; thr = null; tg.u = -0.6; tg.dir = 1; tg.lt = -1; tg.ok = 0; tg.tL = -1; },
+        down() { if (mv || !ctx.playing) return; shoot(); },   // a tap anywhere throws at the target
+        key(k, dn) { if (dn && (k === ' ' || k === 'ArrowUp')) { if (ctx.playing) shoot(); return true; } },
+        // for automated tests: throw now; where the target is (world x, off the hoop's middle, green); put it u off the middle; a throw at offset d from now: in? swish?
+        _shoot: () => shoot(), _tg: () => ({ x: hx + tg.u, d: tg.u, ok: tg.ok, dir: tg.dir }), _tgAt: u => { tg.u = u; }, _sim: d => { const tL = tNow + THROW, A1 = aimAt(d, tL), S1 = sim(A1.v, A1.ph, tL); return { scored: S1.scored, swish: S1.swish }; },
+        _balls: () => balls.map(b => [b.S.scored, b.fired]), _M: M, _still: false, _ready: () => !!held && !thr && !mv && !wantMove,
+        timeUp() { ctx.finish({ sub: made + ' basket' + (made === 1 ? '' : 's') }); },
         celebrate(st) { if (st >= 2) cheerT = tNow; },
         destroy() { court.remove(); },
         _spot: () => ({ spot, atSpot, a: V.a, d: V.d, moving: !!mv, ms: mv ? mv.ms : 0 }), _goSpot: i => goSpot(i), _walk: () => { if (!mv) { startMove(tNow); stepMove(tNow); } }, _now: () => tNow,
         update(dt, t) { tNow = t; hx = hxAt(t); schedule();
-          if (wantMove && !mv && !thr && !aim && ctx.playing && balls.every(b => b.S.scored ? (t - b.tl) / 1000 > b.S.tScore + 0.45 : b.missed)) startMove(t);
+          if (wantMove && !mv && !thr && ctx.playing && balls.every(b => b.S.scored ? (t - b.tl) / 1000 > b.S.tScore + 0.45 : b.missed)) startMove(t);
           stepMove(t);
           if (!held && !thr && t > nextAt && ctx.playing) { held = mkBall(); held.pop = 0; }
           if (held && held.pop != null) { held.pop = Math.min(1, (t - held.born) / 220); if (held.pop >= 1) held.pop = null; }
-          // aiming: simulate the throw you'd make now (launched THROW ms after you let go) and draw it green / red
-          if (aim && held && !thr && !mv) { const pp = pullOf({ x: aim.x - aim.x0, y: aim.y - aim.y0 }); aim.p = pp; if (pp) { aim.S = sim(pp.k, pp.a, t + THROW); drawPath(aim.S); } else { aim.S = null; pathG.innerHTML = ''; bandG.innerHTML = ''; S('circle', { cx: r2(aim.x0), cy: r2(aim.y0), r: 6, fill: 'none', stroke: '#ffffff', 'stroke-width': 2.4, opacity: 0.6 }, bandG); } }
           if (thr && t >= thr.tL) launch();
           // the held ball: in the paws over the head; sinks behind the head as you pull; rises to the release point during the throw
           if (held) { if (thr) { const u = cl((t - thr.t0) / Math.max(1, thr.tL - thr.t0), 0, 1), e = ei(u); held.x = lerp(thr.from[0], REL[0], e); held.y = lerp(thr.from[1], REL[1], e); held.z = lerp(thr.from[2], REL[2], e); }
@@ -348,7 +361,7 @@
             const behind = toC(b.x, b.z)[1] > toC(0, RZ)[1] - 0.3 && b.y < RY + 0.9, lay = behind ? slotB : slotH; if (b.g.parentNode !== lay) lay.appendChild(b.g);
             if (b.fire && Math.random() < 0.5 && tt < 1.2) { const s = P(b.x, b.y, b.z); ctx.burst(s[0], s[1], 'spark', 1, { v: 30, life: 0.4, g: -40, col: '#ffb03a' }); } }
           balls = balls.filter(b => { if ((t - b.tl) / 1000 > LIFE) { b.g.remove(); b.sh.remove(); return false; } return true; });
-          poseMe(t); drawHoop(t); for (const b of [held, ...balls]) if (b) drawBall(b, t);
+          slideTarget(t); judge(t); drawTarget(); poseMe(t); drawHoop(t); for (const b of [held, ...balls]) if (b) drawBall(b, t);
         } };
       drawHoop(0); held = mkBall(); return api;
     } });

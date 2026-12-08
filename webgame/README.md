@@ -34,8 +34,15 @@ horse game is the changing of positions". The Basketball Hoop (YRD-102) opens th
   moves the yard's `<svg>` has the class `yg-cam`; in Unity (`YardGames.camLite`, set by yard-host.js) it's a lighter
   yard meanwhile (`drawCourt(sv, lo)`: no mowing stripes, grain, cracks, leaves, fence boards, siding or tile lines),
   drawn at half the px each frame (YardScreen `CamLayer`), the whole yard again once the camera stops.
-  Once the hoop moves (from 20 points), a ring shows where it will be when the ball gets there, in the path's colour
-  (the user: "when the hoop starts moving ... the marking when aiming is kind of hard"): line the path up with the ring.
+  v6: no aiming (the user: "maybe we change it to a target moving ... when it's the right place to hit to get the hoop
+  it turns green and the hoop continues to go so you continue to do shots ... instead of having to aim"). A target, a
+  ring with four ticks at the rim's height, slides to and fro across the hoop, 0.6 m each way of its middle (riding
+  along with the hoop once that moves), at 0.6 m/s, 0.7 once the hoop moves (20 points), 0.8 from 50. Tap anywhere (or
+  space) and the ball is thrown at it; it's GREEN while that throw goes in (simulated each frame with the game's own
+  physics, as the old path was: green always scores; dead centre swishes). The ball comes down where the hoop will be
+  when it gets there, as far off it as the target is off the hoop now, so a target over the sliding hoop still scores.
+  Green ~0.3 s every ~1.5-2 s at every stage (measured in the browser). It replaced v5.1's pull-to-aim with a ring where
+  the moving hoop would be (the user: "when the hoop starts moving ... the marking when aiming is kind of hard").
 - **Bounce Dunk** (`app/yg-dunk.js`, from the Bounce Dunk prototype): tap to bounce the ball, drop it down through each
   hoop; 2 coins a hoop, 4 after three smooth ones. On the yard games' engine: the same stage, creature, HUD, intro
   poster and results card as the others. Its picture (card and intro) shows your creature's paws up without the upper
@@ -57,7 +64,7 @@ horse game is the changing of positions". The Basketball Hoop (YRD-102) opens th
 work) is laid over the prototype: `YARD_ZIP` in `webgame/lib/prototype.mjs`. Any file in the zip's `app/` folder
 replaces the prototype's file of the same name. What that changes:
 
-- **The 7 games** are the landscape versions (780 x 360 stage, `land: true`): Hoop Shot with its aim path, Penalty Kick
+- **The 7 games** are the landscape versions (780 x 360 stage, `land: true`): Hoop Shot with its aim path (since v6 a sliding target you tap at), Penalty Kick
   with the run-up and the keeper's dive, Slide & Splash with the long slide and the kiddie pool, Ping-Pong with paddles in
   the paws, and so on. Each opens on an intro poster (`yg-intros.js`, added to the menu page by a patch) with your
   creature drawn in look 3.
