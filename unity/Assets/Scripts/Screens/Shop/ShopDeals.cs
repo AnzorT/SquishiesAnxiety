@@ -371,6 +371,7 @@ namespace SquishSquad.Screens
         }
 
         // ---- the daily streak ----------------------------------------------------------------------------------------------
+        readonly List<ScreenPiece> _ownTiles = new List<ScreenPiece>();   // (the streak's moving tiles and its countdown, over its card)
         static readonly Dictionary<string, (string[] bg, string ring, string ink)> DAY_LOOK = new Dictionary<string, (string[], string, string)>
         {
             ["next"] = (new[] { "#ffffff", "#fff0dc" }, "#c2531c", "#a33a06"),
@@ -458,6 +459,7 @@ namespace SquishSquad.Screens
                 Check(c, ox + f["check" + i].X, oy + f["check" + i].Y, 16, "#ff6a1a");
                 new TextFlow(perks[i], StreakPerkT).Draw(c, ox + f["perkText" + i].X, oy + f["perkText" + i].Y, f["perkText" + i].W);
             }
+            _ownTiles.Clear();
             for (int i = 0; i < streak.Count; i++)
             {
                 var r = streak[i];
@@ -466,32 +468,38 @@ namespace SquishSquad.Screens
                 var look = DAY_LOOK[today ? "today" : done ? "done" : last ? "big" : "next"];
                 var rf = f["ring" + i]; var ff = f["face" + i];
                 bool dayHeld = _pressed == "day:" + i;
-                if (dayHeld) c.Open(ShrinkAttr(ox + rf.X + rf.W / 2, oy + rf.Y + rf.H / 2));   // (held: the tile shrinks to 92 %)
-                c.Box(ox + rf.X, oy + rf.Y, rf.W, rf.H, new BoxStyle { Radius = 14, Background = look.ring });
-                c.Box(ox + ff.X, oy + ff.Y, ff.W, ff.H, new BoxStyle { Radius = 12, Gradient = look.bg, BorderWidth = 2, BorderColor = "#ffffff" });
-                var fclip = c.NewId("df");
-                c.Def($"<clipPath id=\"{fclip}\"><path d=\"{UiSvg.RRect(ox + ff.X + 2, oy + ff.Y + 2, ff.W - 4, ff.H - 4, new[] { 10f, 10, 10, 10 })}\"/></clipPath>");
-                c.Open($"clip-path=\"url(#{fclip})\"");
-                if (last && !done) Rays(c, ox + ff.X + ff.W / 2 - 65, oy + ff.Y + 2 - 30, 130, "#ffffff", 0.7f, 360 * Spin("day7-rays", 16000));
+                // (2026-12-08) a tile that moves (day 7's turning rays, today's bob) is a small picture of its own over the
+                // card: drawn in the card it changed the whole card every frame (12-25 ms of the A15's a redraw: 42 fps)
+                bool own = (last && !done) || today;
+                var d = c;
+                if (own) { d = new UiSvg(rf.W, rf.H); d.Open($"transform=\"translate({F(-(ox + rf.X))} {F(-(oy + rf.Y))})\""); }
+                if (dayHeld) d.Open(ShrinkAttr(ox + rf.X + rf.W / 2, oy + rf.Y + rf.H / 2));   // (held: the tile shrinks to 92 %)
+                d.Box(ox + rf.X, oy + rf.Y, rf.W, rf.H, new BoxStyle { Radius = 14, Background = look.ring });
+                d.Box(ox + ff.X, oy + ff.Y, ff.W, ff.H, new BoxStyle { Radius = 12, Gradient = look.bg, BorderWidth = 2, BorderColor = "#ffffff" });
+                var fclip = d.NewId("df");
+                d.Def($"<clipPath id=\"{fclip}\"><path d=\"{UiSvg.RRect(ox + ff.X + 2, oy + ff.Y + 2, ff.W - 4, ff.H - 4, new[] { 10f, 10, 10, 10 })}\"/></clipPath>");
+                d.Open($"clip-path=\"url(#{fclip})\"");
+                if (last && !done) Rays(d, ox + ff.X + ff.W / 2 - 65, oy + ff.Y + 2 - 30, 130, "#ffffff", 0.7f, 360 * Spin("day7-rays", 16000));
                 string label = today ? "TODAY" : $"DAY {i + 1}";
                 var lt = T(Black, 8.5f, look.ink, 0.3f);
-                FitText(c, label, lt, ox + f["label" + i].X, oy + f["label" + i].Y, ff.W - 8, 0.7f, ox + ff.X + ff.W / 2);
+                FitText(d, label, lt, ox + f["label" + i].X, oy + f["label" + i].Y, ff.W - 8, 0.7f, ox + ff.X + ff.W / 2);
                 var af = f["art" + i];
                 float bob = today ? (float)Swing("today-day", 650, 650) : 0;
                 var artM = $"translate({F(ox + af.X + af.W / 2)} {F(oy + af.Y + af.H / 2 - 3 * bob)}) scale({F(1 + 0.08 * bob)}) translate({F(-af.W / 2)} {F(-af.H / 2)})";
-                c.Open($"transform=\"{artM}\"");
-                if (Prof.Str(r["k"]) == "chest") Contain(c, Chest(hot[2], ShopData.ShownSize(Prof.Str(r["t"])) + "-grow"), 0, 0, af.W, af.H);
-                else c.Image(Prof.Str(r["k"]) == "gems" ? Gem(i) : Coin(i), 0, 0, af.W, af.H);
-                c.Close();
+                d.Open($"transform=\"{artM}\"");
+                if (Prof.Str(r["k"]) == "chest") Contain(d, Chest(hot[2], ShopData.ShownSize(Prof.Str(r["t"])) + "-grow"), 0, 0, af.W, af.H);
+                else d.Image(Prof.Str(r["k"]) == "gems" ? Gem(i) : Coin(i), 0, 0, af.W, af.H);
+                d.Close();
                 var at = T(Kit.Display, 11.5f, look.ink);
-                FitText(c, RewardText(r), at, ox + f["amt" + i].X, oy + f["amt" + i].Y, ff.W - 8, 0.6f, ox + ff.X + ff.W / 2);
+                FitText(d, RewardText(r), at, ox + f["amt" + i].X, oy + f["amt" + i].Y, ff.W - 8, 0.6f, ox + ff.X + ff.W / 2);
                 if (done)
                 {
-                    c.Box(ox + ff.X + 2, oy + ff.Y + 2, ff.W - 4, ff.H - 4, new BoxStyle { Background = "rgba(255,255,255,0.7)" });
-                    Check(c, ox + ff.X + ff.W / 2 - 11, oy + ff.Y + ff.H / 2 - 11, 22);
+                    d.Box(ox + ff.X + 2, oy + ff.Y + 2, ff.W - 4, ff.H - 4, new BoxStyle { Background = "rgba(255,255,255,0.7)" });
+                    Check(d, ox + ff.X + ff.W / 2 - 11, oy + ff.Y + ff.H / 2 - 11, 22);
                 }
-                c.Close();
-                if (dayHeld) c.Close();
+                d.Close();
+                if (dayHeld) d.Close();
+                if (own) { d.Close(); _ownTiles.Add(Piece("streak-day" + i, d, x + ox + rf.X, y + oy + rf.Y, 1, null, 2)); }
                 _hits.Add("day:" + i, x + ox + rf.X, y + oy + rf.Y, rf.W, rf.H);
             }
             if (doneToday)
@@ -503,10 +511,14 @@ namespace SquishSquad.Screens
                 string l1 = $"{cnt} DAY{(cnt == 1 ? "" : "S")} IN A ROW!", l2 = "Next gift in " + ShopData.Hms(ShopData.UntilMidnight(_now()));
                 float th = LH(t1) + 1 + LH(t2), ty = oy + wf.Y + (wf.H - th) / 2;
                 TxtC(c, l1, ox + wf.X + wf.W / 2, ty, t1);
-                TxtC(c, l2, ox + wf.X + wf.W / 2, ty + LH(t1) + 1, t2);
+                // (its seconds: a strip of its own, not the whole card redrawn each second)
+                var w2 = new UiSvg(wf.W, LH(t2) + 4);
+                TxtC(w2, l2, wf.W / 2, 2, t2);
+                _ownTiles.Add(Piece("streak-next", w2, x + ox + wf.X, y + ty + LH(t1) + 1 - 2, 1, null, 2));
             }
             Ribbon(c, pad, "FREE", new[] { "#7be884", "#26a94e" }, "#17652f");
             list.Add(Piece("streak-c", c, x, y, 1, null, 8));
+            list.AddRange(_ownTiles);
             Twinkle(list, "streak-tw1", x + pad.X + 92, y + pad.Y + 12, 14, "#ffffff", 1.8, 0, 0, 0);
             Twinkle(list, "streak-tw2", x + pad.X + 10, y + pad.Y + 96, 10, "#fff3a0", 2.4, 0.7, 0, 0);
             Flame(list, x + ox + f["flame"].X, y + oy + f["flame"].Y, cnt);
