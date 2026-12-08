@@ -800,6 +800,106 @@ kitchen game's), the same flow as the bedroom's (a bathroom button, unlocked by 
 the clean meter `c`, BATH TIME / BLITZ), the bath's result `RaiseNeed(key, "c", ...)`, the "smells bad" reminder opening
 it.
 
+## The dance room's game, Drop the Beat: a web sketch only (2026-12-02, `prototypes/dance-club`)
+
+The user's mock-up (2026-12-02: "this needs to have exact structure of the dance room and this is basically the game as
+you see it here"): you're the DJ. A low, slim DJ table across the bottom (a fifth of the screen; its top in perspective
+with the gear standing on it as boxes in one row: ◀ PLAY ▶ with the soundtrack's screen standing behind them, the mixer:
+the ARP fader, four pads, the MELODY fader, the crossfader; a turntable; the BASS knob with the ENERGY meter's screen
+behind it; its lip and a thin front panel below; every control 40 px or more each way on an 852 x 393 phone), up to six of the squad dancing
+on the floor above it in a V (the point at the front by the table, the sides going back-left and back-right, smaller the
+further back; a ring and footprints under each in the colour of its pick badge, no tags over their heads), the crowd behind them (the player's other squishies),
+lasers and stage lights. The table, the V and the crowd are the user's second round (2026-12-02: "the disco table needs
+to look like a real table", "ordered in a triangle shape ... the 2 legs of the triangle", the crowd made of the player's
+other squishies), then the room made bigger (the user: "make it bigger, and if you need, minimize the DJ booth but make
+the room bigger": the table cut from ~200 to 104 of 540 px, the house's framing kept, so the floor that was under the
+table now shows; the V and the crowd spread deeper and wider over it). Pick a track, PLAY, and keep the crowd's energy up: prompts land on the beat on the booth's controls (a
+ring closing: tap the pad, slide the fader the arrow's way, swipe the crossfader, rub the record, and on the drop turn
+the BASS knob, counted in 3-2-1); each move does something to the music (stabs and zaps, the arpeggio and the melody in
+and out, deck B's groove, the bass slammed back after the build). Good timing fills the energy (the squad bounces bigger,
+the lights lift, lasers at HYPED, arms up, confetti and spins at WILD), misses drain it, and at zero the record winds
+down. Each kind of move is taught once, the set waiting on the tip. It fills the fun need `f` (the one no game raised
+yet). The flow is the house games': WHO'S DANCING (the `f` meters, up to six, the least fun picked) -> the hub (REGULAR
+/ BLITZ plaques, HOW TO PLAY) -> HOW HARD (EASY / MEDIUM / HARD) -> the booth -> the result; the rewards are Shh!
+Sleepover's of today with fun for sleep (`SleepRewards`: +10/30/55/75 by stars on easy, x1.15 medium, x1.3 hard; coins
+on medium and hard only), Blitz the coin mode (the mix never stops, faster and harder each track; a coin per 20 points,
+5..500; the meters untouched). Four original tracks synthesized in the page (`src/music.js`), 50-62 s each; the rules
+(`src/engine.js`) are separate from the drawing and `tools/bots.mjs` plays them (README: how hard each difficulty is).
+The room is the house's own Dance Room (the round room: `RoomModel` `roundRoom`, the curved floor, `HouseFlat`'s
+perspective floor) at the player's renovation tier: five pictures drawn by the house (`house-test kitchenbg
+src/rooms/tier<n>.json`, the camera pulled back to the whole round room, `view [-177.8, -50, 1207.6]` in frame px (the
+box 50 px down: box x -177.8..1029.8 from y -100, the dome's elliptical top and panes, the whole floor ellipse); each tier's wall, floor and a few of its pieces
+facing front; no ceiling, so the glass dome shows the house's sky: `gls` by weather and night, `kitchenbg`'s new
+`season` / `night` spec fields, here a clear night; a renovated ceiling covers the dome in the house too); `kitchenbg` now loads `disco.json`, so the light-up floors draw their first moment as the house's
+room view does (without it tier 2's checkerboard came out black). The club (the dark, the floor's glowing edge, the
+beams, the lasers) is laid over it. The dancers are the squad's live rigs on their own dances (`dance`, the Pet Shop
+ones' own; `hop` on the drop, `spin` when wild). The speaker stacks stand in the front corners, turned in toward the
+floor (30 / 330 degrees, 3/4 views, mirrored), ~1.4x a front dancer, each tier's Club Audio piece drawn on its own
+(the user, 2026-12-02). The crowd is owned minus dancing, at most 20, picked at random when there are more, with no live
+rigs: each is drawn once from its own rig as a sheet of 12 frames (8 of its dance, 4 of its arms-up `happy`) played
+out of sync; standing on the floor tiles at the back of the floor, 30 px and more in front of its back edge, an empty stretch of
+floor between it and the V (rows following the floor's curved back edge, the back one filled first, a row hiding the
+legs of the one behind), anchored at its picture's feet with a contact shadow, a beat jump that lands on the same spot, squash and
+stretch, a sway; its own colours, a step darker than the squad and darker toward the wall, the stage lights washing
+over it (the user: "hovering ... simple PNG pictures", then "as far, far away from the characters as possible"). The
+club's lights are an accent, dimmer on every screen (the user: "make the lights dimmer in each screen"). The sketch carries 40 of the
+roster: the build serves the Pet Shop rigs' drawings from `Resources/Rig/files.bytes`, and "Squishies you own" on the
+first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the port:
+- **The flow and the rewards** as the bedroom's: a DANCE ROOM GAMES button where the room's game buttons sit (unlocked by
+  what? a guess: the first DJ Booth or Turntables piece bought past the room's starters), the squad pick with `f`,
+  `ModeHub` with `Resources/Dance/mode-regular|blitz`, the difficulty as Sleepover's tabs (here a card; the tracks are the
+  "levels", picked on the booth itself), `DanceRewards` = `SleepRewards`' numbers, the result `RaiseNeed(key, "f", ...)`
+  and Blitz's coins to `HouseScreen.Earn`; the record in PlayerPrefs (`dropbeat.v1`: stars by difficulty and track, best
+  Blitz, the last squad). `f` isn't shown in the crib nor reminded yet (`HouseNeeds.Shown`): a "bored" move and reminder
+  could open this game as the others' do.
+- **The rules**: engine.js to C# (`DanceEngine`), checked event for event against engine.js as `sleep-test parity` does.
+- **The music**: the tracks on `WebSynth` (as Sleepover's sounds), but scheduled sample-accurately ahead on the audio clock
+  (`AudioSettings.dspTime`), and the moves judged on that clock less the output latency, at the touch's own time.
+- **The room** from the player's own save (their Dance Room's `rtex` and pieces, as the kitchen game's), drawn once when
+  the screen opens, framed as the sketch's (the whole round room: room box x -177.8..1029.8 from y -100, at 0.969 stage
+  px a room px; mind the frame's 50 px box offset (`HouseFrame.BoxTop`) when mapping room points to the screen, as the
+  sketch's `RV` does), with the glass dome's sky (`gls`: the save's weather and the bedroom's night, as `RoomModel` does)
+  and without their Club Audio pieces (drawn as the stacks below). Whether the game hides a renovated ceiling to show
+  the dome, as the sketch does, is the user's call.
+- **The speaker stacks**: the player's own Club Audio piece (else the tier's) drawn once by the house's code
+  (`HouseDraw` / `__house.variant(id, st, null, 30 | 330)`, as `tools/unity/house/draw-front.mjs` does; tiers 3 and 5
+  cut to one unit as `prototypes/dance-club/tools/speakers.mjs` does) into a resolved texture each, ~1.4x a front
+  dancer's height, standing in the front corners; the beat's pulse as `UiPiece.Transform` (a scale from its base).
+- **The table**: one vector picture of the table and the gear (the plan, 130 deep, projected as the sketch's `PJ`: the
+  top's back edge at 0.92 of its width, depth squashed to 0.6; its back edge at 436 of 540, the room's framing the
+  house's own), drawn once into a resolved texture; only the moving parts are pieces of their own (the fader caps, the
+  crossfader cap, the record's label and grooves turned with `Transform`, the knob's face, the pads' glow with
+  `Opacity`, the two screens' contents). Hit areas are the plan's boxes at their middle depth, bigger than drawn: at
+  least 56 stage px each way (40 dp on the A15 held sideways); keep that when laying it out in Unity's units.
+- **The V**: the slots from the count (`vSlots`: odd, one at the point; even, two side by side there; each step 152 px
+  across and 50 back from the point at y 424, sized by the floor's perspective), the back ones drawn first; the first picked at the point.
+- **The crowd**: the owned list minus the dancers, shuffled, the first 20 (no repeats). No live rigs: one atlas of
+  frames drawn when the screen opens, 12 cells a member (8 of its `dance` and 4 of `happy`, stepped by the rig's own
+  clock: no need to wait in real time as the sketch does), ~128 px each, the size shown (20 x 12 cells of 128 px: four
+  2048 x 2048 ASTC pages at most, freed when the screen closes); drawn a member a frame over the first second or two,
+  as `HouseShopView` draws its cards one a frame, each showing its first cell until its own are in. Each member is then
+  a quad: its cell switched (back and forth through the dance cells at its own speed, the `happy` cells at WILD), its
+  `Transform` the beat's jump, squash and sway about its feet (the lowest painted row of its rest cell, measured when
+  drawn). Rows following the floor's back edge, 30 px and more in front of it (feet on the tiles, never on the wall),
+  filled back first, at least 70 px behind the V's back dancers, each only as wide as the floor is that deep, as the
+  sketch's `setCrowd`; row darkening x0.66 / 0.73 / 0.8 from the wall forward. A contact shadow per
+  member as a small quad of one shared soft-ellipse texture (scaled and faded in the air). Its colours as drawn, the row's
+  darkening as the quad's vertex colour, the stage lights' pools and beams drawn once over the crowd as faded additive
+  pieces; no filters, no outlines. All 20 quads and shadows from one atlas: a draw call or two.
+  Live rigs for the nearest row instead: each costs what a dancer costs (the rig's step on the CPU, a texture redrawn
+  every frame); with six dancers already live (Squish Hop with three is CPU-bound at 43-48 fps on the A15), even three
+  more would put this screen well under 60 fps, so the sheet is the way.
+- **Speed (OPTIMIZATION.md; the A15 numbers before / after are owed when it's built):** six live rigs is the screen to
+  watch (Squish Hop with three is CPU-bound at 43-48 fps): cap the live ones (four?) or step two rigs a frame. Everything
+  else must not redraw per frame: the booth drawn once with its moving parts (fader knobs, the record, the knob, the
+  pads' glow) as pieces moved by `UiPiece.Transform` / `Opacity`; the rings, beams, lasers and the floor's glow drawn
+  once and scaled / turned / faded; the crowd as above (up to 20 quads from one atlas: one draw call); the dim as
+  `SetColor`; no blend-mode layers (the sketch's multiply / screen) and no filters on anything repeated.
+- **Open:** the unlock, the track names and number (four here, the user's to change), whether the light-up floor should
+  flash with the beat (its four moments are there). Some rigs log errors on some moves (a NaN or negative ellipse inside
+  the rig: Kiko, Teddy, Hoot, Leo, Panko, Acorn, Fawn, Moss, Sprout; Dunkie's dance), left out of the sketch's roster;
+  the compiled rig should be checked for the same before the crowd draws them.
+
 ## The kitchen feeding game: plays on the phone (2026-12-01, branch `round-3-with-develop`)
 
 The kitchen's FEED SQUAD button (where the backyard's Yard Games button sits; `House/View/HouseScreen` OpenFeed) opens

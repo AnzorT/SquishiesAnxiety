@@ -2,7 +2,9 @@
 // (floor pieces against the back wall: HouseSave.BackY; wall pieces at their catalog elev; ceiling ones at CeilE; a
 // piece with "on": on that host's top), drawn as RoomPics draws a fixture's room. For a mini game's background made of
 // the catalog's own pieces (the kitchen's feeding game, 2026-11-30).
-//   spec: { fixture, room, w, h, view?: [x, y, w], rtex: { wall, floor, ceil }, lx?, items: [ { t: "KIT-055", x, r?, e?, dy?, on? (index) } ] }
+//   spec: { fixture, room, w, h, view?: [x, y, w], rtex: { wall, floor, ceil }, lx?, season?, night?, items: [ { t: "KIT-055", x, r?, e?, dy?, on? (index) } ] }
+// The Dance Room's glass dome shows the house's sky (RoomModel GlsPic: the weather, "season", and night when the
+// bedroom's lights are out, "night": true); a ceiling in rtex covers the dome, as it does in the house.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,6 +31,9 @@ static partial class Program
         for (int i = 0; i < 20; i++) RigHost.Frame(40);
         HouseDraw.Eval = RigHost.HouseEval;
         ReferenceRaster.LoadImage = href => LoadPng(href);
+        // the dance room's light-up floors at their first moment, as HouseRoomView shows them (their tiles' pictures are
+        // the moments': without them the floor is only its colour)
+        HouseFlat.LoadDisco(File.ReadAllText(Path.Combine(Res, "disco.json")));
         var d = Data(); var tpl = Template();
         var fx = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Repo, "tools/unity/house/fixtures", spec.Str("fixture") + ".json")));
         string rk = spec.Str("room");
@@ -42,6 +47,7 @@ static partial class Program
         if (rtex != null) { var R = hs.H.Ensure("rtex"); R[rk] = rtex; var own = hs.H.Ensure("rOwn"); foreach (var k in rtex.Keys) own[(string)rtex[k]] = 1.0; }
         // "lx": the ceiling light's x (room px), as the player drags it in Renovate (state.lx)
         if (spec["lx"] is double lxv) hs.H.Ensure("lx")[rk] = lxv;
+        if (spec["night"] != null) hs.H.Ensure("night")["bedroom"] = spec.Truthy("night");
         var list = new List<object>(); var owned = hs.H.Ensure("owned");
         int n = 0;
         foreach (var o in spec.Arr("items"))
@@ -60,7 +66,8 @@ static partial class Program
         // "view": [x, y, w] in the 852 x 393 box: only that part, scaled to the picture's width
         int PW = (int)spec.Num("w"), PH = (int)spec.Num("h"); var view = spec.Arr("view");
         double vx = view != null ? (double)view[0] : 0, vy = view != null ? (double)view[1] : 0, k0 = PW / (view != null ? (double)view[2] : 852.0);
-        var rm = new RoomModel(hs); var vals = rm.Build(rk);
+        var rm = new RoomModel(hs); if (!string.IsNullOrEmpty(spec.Str("season"))) rm.Season = spec.Str("season");
+        var vals = rm.Build(rk);
         if (Environment.GetEnvironmentVariable("KBG_DUMP") == "1") File.WriteAllText(outPng + ".vals.json", HouseJson.Stringify(vals));
         if (rm.Missing.Count > 0) Console.WriteLine("  missing: " + string.Join("; ", rm.Missing.Distinct().Take(10)));
         var comp = Composer(d); var files = comp.PicSvg; comp.PicSvg = nm => HouseDraw.Pics.TryGetValue(nm, out var rt) ? rt : files(nm);
