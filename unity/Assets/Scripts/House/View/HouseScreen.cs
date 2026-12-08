@@ -1070,6 +1070,19 @@ namespace SquishSquad.House.View
             OnSave?.Invoke(_room.Save.ToJsonKeepingUnknown());
         }
 
+        // (2026-12-08) the app left with the house open: its squad's needs drop at the away rates for that time when it
+        // comes back (HouseCreatures.Away), as the phone's own reminders (App/LocalReminders) count them; the next save
+        // (within 5 s) writes them. Before, they stood still however long the app was away.
+        double _pausedAt;
+        void OnApplicationPause(bool paused)
+        {
+            double now = HouseNeeds.NowMs();
+            if (paused) { _pausedAt = now; return; }
+            double ms = HouseNeeds.AwayMs(_pausedAt, now);
+            _pausedAt = 0;
+            if (ms > 0) _sim?.Away(ms);
+        }
+
         Camera _menuCam;
 
         void OnDestroy()

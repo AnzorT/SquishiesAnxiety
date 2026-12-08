@@ -3,6 +3,36 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The squad's needs as the phone's own notifications (2026-12-08, branch `needs-local-notifications`; Unity only)
+
+"Mittens is hungry! 🍎", "Mittens needs a bath 🛁", "Mittens is so sleepy 😴" (the server's words) now come from the
+phone itself: Android alarms, so no internet, no deployed function, app closed or not.
+- **The rule** (`House/NeedsPlan.cs`, plain C#): as the app goes to the background (`AppFlow.OnApplicationPause(true)`,
+  quit) `App/LocalReminders.cs` takes the squad as MY HOUSE last saved it (`HouseCreatures.SquadSaved` ->
+  `NeedsPlan.Capture`, kept on the phone between runs), drops its needs at the away rates to now, and for hungry (`h`),
+  smelly (`c`) and sleepy (`e`) picks the first squishy to fall under 30 (`HouseNeeds.NextLow`, push.need's rule; one
+  already low: an hour after leaving). In the order they fall due, at least 2 h apart, moved into 9:00-21:59
+  (`PushFields.WakingAt`), at most 2 a day counting the ones already shown that day (the rest wait for 9 the next
+  morning). At most 3 armed. Back in front (and at start) all are cancelled and the shown ones cleared.
+- **Phone:** `Push.androidlib` `Needs.java` (arms them on its own thread: `setAndAllowWhileIdle` on Android 12+, no
+  exact-alarm permission, so up to an hour late; exact before 12, which needs none there; keeps the plan and the squad
+  in its preferences), `NeedAlarm.java` (shows it on a new "Squad needs" channel with the game's picture, a tap opens the
+  game; one that comes at night is moved to 9:00; the 2 a day counted here), `NeedBoot.java` (`BOOT_COMPLETED`: the
+  kept plan armed again). Strings cross JNI as ASCII (`NeedsPlan.Esc` / `Needs.unesc`).
+- **Never twice:** push.need is still written, marked `push.need.local: true` when the phone reminds itself;
+  `functions/reminders.js` `plan` skips a local need (tests added, `cd functions && node reminders.test.js`). Not deployed.
+- **Permission:** Android 13+ asks the same once-ever question as before (`Reminders.Asked`), now also on leaving MY
+  HOUSE if it was never asked.
+- **Also fixed:** the house left open in the background now drops its needs for that time when the app comes back
+  (`HouseCreatures.Away`); before they stood still, so a tapped "hungry" found the squishy full.
+- **Test:** PerfLab `needsoon=N`: each time the app goes to the background one more reminder N s later (the plan's first
+  words, else the squad's first squishy hungry), outside the hours and the count; with it (and in debug builds) the log
+  has `[Needs] armed: ...`. Off Unity: `dotnet run -c Release --project tools/unity/house-test -- notify`.
+- [ ] **A15: not checked yet.** `needsoon=10`, leave the app: a notification ~10-20 s later; its tap opens the game;
+  back in the app before it: none; then the pause's cost (`OPTIMIZATION.md`; nothing runs per frame).
+- Not covered: a phone that never opened MY HOUSE has no squad, so no reminders; play on another device isn't known here
+  until the house is opened on this one.
+
 ## The Shop's Deals and Special offers: one tab (2026-12-08, branch `shop-deals-offers-merged`, not merged)
 
 The owner: "in the shop we have special deals and offers, maybe we should merge them together because they are the

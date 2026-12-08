@@ -347,6 +347,10 @@ namespace SquishSquad.App
         /// <summary>rwho=floor,tag (with rlist, 2026-12-08): renderers by these names are listed even when they aren't drawn,
         /// with why (off, opacity 0, inactive, no mesh, off the screen: their world box).</summary>
         public static string[] RWho;
+        /// <summary>needsoon=N (testing, 2026-12-08): each time the app goes to the background, one more of the squad's
+        /// reminders N s later (App/LocalReminders: the plan's first need's words, else the squad's first one hungry), on top of
+        /// the real plan, outside the waking hours and the daily count; the plan goes to the log ("[Needs] armed: ...").</summary>
+        public static float NeedSoon;
         /// <summary>picpool=0 (measuring, 2026-12-04): a picture redrawn frame after frame makes a new scene each time, as
         /// before (Ui/UiPiece SetNow: its own Vector/Vec2Pool). scenepool=0: no scene's objects are pooled (Vec2Pool.Objects),
         /// the live creatures' too; only their point lists, as before.</summary>
@@ -593,6 +597,7 @@ namespace SquishSquad.App
                         case "housesel": HouseSel = x != 0; break;
                         case "hidegames": HideGames = v.Trim(); break;
                         case "rwho": RWho = v.Split(','); break;
+                        case "needsoon": NeedSoon = Mathf.Max(0, x); break;
                         case "picpool": PicPool = x != 0; break;
                         case "scenepool": SquishSquad.Vector.Vec2Pool.Objects = x != 0; break;
                         case "opfold": SquishSquad.Vector.SvgScene.FoldOpacity = x != 0; break;

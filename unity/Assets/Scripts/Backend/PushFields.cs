@@ -58,13 +58,16 @@ namespace SquishSquad.Backend
         }
 
         /// <summary>push.need's fields: when (ms, in the waking hours), which need ('h' hungry, 'c' smelly, 'e' sleepy),
-        /// whose (the creature's key and name). Dotted, so the server's push.needSent stays.</summary>
-        public static Dictionary<string, object> Need(string kind, string key, string name, double atMs, double tzMinutes) => new Dictionary<string, object>
+        /// whose (the creature's key and name). Dotted, so the server's push.needSent stays. `local` (2026-12-08): this
+        /// phone reminds of it itself (App/LocalReminders.cs, Android alarms), so the server doesn't send it
+        /// (functions/reminders.js plan skips a need marked local: never two of the same).</summary>
+        public static Dictionary<string, object> Need(string kind, string key, string name, double atMs, double tzMinutes, bool local = false) => new Dictionary<string, object>
         {
             ["push.need.at"] = Math.Floor(WakingAt(atMs, tzMinutes)),
             ["push.need.kind"] = kind ?? "",
             ["push.need.key"] = key ?? "",
             ["push.need.name"] = string.IsNullOrEmpty(name) ? Cap(key) : name,
+            ["push.need.local"] = local,
         };
         static string Cap(string k) => string.IsNullOrEmpty(k) ? "" : char.ToUpperInvariant(k[0]) + k.Substring(1);
 

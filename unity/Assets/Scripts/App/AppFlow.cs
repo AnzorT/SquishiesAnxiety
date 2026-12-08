@@ -53,6 +53,7 @@ namespace SquishSquad.App
 
         void Start()
         {
+            LocalReminders.Resumed();   // (the app is open: what was armed when it was last left is taken back)
             _splash = SplashView.Create(transform);
             _splash.Finished += () => _splashDone = true;
             _stage = "splash";
@@ -84,6 +85,7 @@ namespace SquishSquad.App
             _user = u;
             _authChecked = true;
             Reminders.Follow(_fb, u);   // the push reminders' token (2026-11-29)
+            LocalReminders.Follow(u?.Uid);   // whose squad the phone's own reminders are for (2026-12-08)
             if (u == null)
             {
                 _feed?.Dispose();
@@ -182,11 +184,16 @@ namespace SquishSquad.App
             leaving.Leave(overMenu, () => { if (overMenu) SplashOverMenu(false); });
         }
 
-        // back to the app: the reminders' "last opened" (2026-11-29)
+        // back to the app: the reminders' "last opened" (2026-11-29). (2026-12-08) The squad's needs reminded of by the
+        // phone itself (LocalReminders): armed as the app goes to the background, all taken back when it comes back
         void OnApplicationPause(bool paused)
         {
-            if (!paused) Reminders.Resumed();
+            if (paused) { LocalReminders.Paused(); return; }
+            Reminders.Resumed();
+            LocalReminders.Resumed();
         }
+
+        void OnApplicationQuit() => LocalReminders.Paused();
 
         // Over the menu (its own camera), the fading start-up screen is drawn by this camera alone, on its layer, after
         // the menu's and without clearing it; after it, this camera is as it was.

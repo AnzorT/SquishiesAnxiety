@@ -156,6 +156,11 @@ assert.strictEqual(plan(needy({ ...hungry, kind: 'e' }), NOW, ['need']).message.
 assert.strictEqual(plan(needy({ ...hungry, kind: 'e' }), NOW, ['need']).message.data.kind, 'sleepy');
 assert.strictEqual(kind(needy({ ...hungry, kind: 'f' }), NOW, ['need']), null); // bored: not reminded
 assert.strictEqual(kind(needy(hungry, { needSent: hungry.at }), NOW, ['need']), null); // once per need
+// the phone reminds of it itself (Unity 2026-12-08, App/LocalReminders.cs: push.need.local): never from here too
+assert.strictEqual(plan(needy({ ...hungry, local: true }), NOW, ['need']), null);
+assert.strictEqual(kind({ ...chesty, push: { ...push, need: { ...hungry, local: true } } }, NOW, ['chest', 'need']), 'chest'); // the rest still goes out
+assert.strictEqual(kind(needy({ ...hungry, local: false }), NOW, ['need']), 'hungry'); // marked not local: sent
+assert.strictEqual(kind(needy({ ...hungry, local: 'yes' }), NOW, ['need']), 'hungry'); // only a real true counts
 assert.strictEqual(kind(needy(hungry, { needSent: hungry.at - H }), NOW, ['need']), 'hungry'); // an older one's mark doesn't block
 assert.strictEqual(kind(needy(hungry, { open: NOW - 5 * 60000 }), NOW, ['need']), null); // opened the app since
 assert.strictEqual(kind(needy({ ...hungry, at: NOW + 60000 }), NOW, ['need']), null); // not yet
