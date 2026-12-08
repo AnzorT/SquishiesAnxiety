@@ -196,6 +196,22 @@ namespace SquishSquad.EditorTools
                 ti.SetPlatformTextureSettings(a);
                 return;
             }
+            if (assetPath.StartsWith("Assets/Resources/Bath/"))
+            {
+                // Bubble Scrub's bathroom (2026-12-08, cut from prototypes/bubble-scrub: tools/unity/bath-test cut-art.mjs and
+                // rooms.mjs): the room at each renovation tier (room-1..5, 2340 x 1080), the tub's back and front per tier, the
+                // taps, the shower, the mat and the towel, the card's poster, and the pieces the game moves about (the suds,
+                // the dirt, drops, rings, the tools in your hand: cut at 2-3x, drawn about their size or smaller): as the
+                // Sleepover's (no mipmaps, never resized to a power of two); ASTC 4x4 on Android; freed when the bathroom's
+                // games close (BathScreen)
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+                var a = ti.GetPlatformTextureSettings("Android");
+                a.overridden = true; a.maxTextureSize = 4096; a.format = TextureImporterFormat.ASTC_4x4; a.compressionQuality = 100;
+                ti.SetPlatformTextureSettings(a);
+                return;
+            }
             if (assetPath.StartsWith("Assets/Resources/Launch/"))
             {
                 // the start-up screen's squishies, frame by frame (2026-11-30): shown at about their own size, as they are

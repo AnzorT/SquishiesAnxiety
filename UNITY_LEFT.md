@@ -93,6 +93,67 @@ same thing? (i am talking about the table where we have 60% off and the one wher
 - [ ] **A15: not measured yet** (`OPTIMIZATION.md`): SHOP → Deals, drag the row to its end and back (the Collector
   bundle, 60% OFF, is the fifth card), BREAK IT and CLAIM DAY as before.
 
+## The bathroom's game, Bubble Scrub: in Unity (2026-12-08, branch `bathroom-bubble-scrub`; Unity only, A15: not measured yet)
+
+The owner's approved sketch (`prototypes/bubble-scrub`, its rules in the section further down: "The bathroom's game,
+Bubble Scrub: a web sketch only") ported in the Sleepover's frame. Not run in Unity or on the phone yet (another session
+had the build copy and the A15): it was checked off Unity with `tools/unity/bath-test` (the Unity code itself, the
+squad on the compiled rig, every page and moment drawn to PNG and compared with the sketch's own screenshots).
+**A15: not measured yet** (OPTIMIZATION.md's measure is owed: `tools/unity/perf/lab.sh` with the tour below).
+
+- **The way in** (`House/View/HouseScreen.cs`, a small block: `_bath`, `DrawBathBtn`, `OpenBath`): in the bathroom a
+  gold BATHROOM GAMES pill where the bedroom's BEDROOM GAMES sits, open from the start (no lock: every bathroom has its
+  tub). It opens `Games/Bath/BathScreen` over the house (its own camera, the house's off and its squad frozen under it,
+  as the Sleepover's). The squad = the owned ones `RosterConfig.InGames` lets in; their clean meters = the house's `c`
+  need (`_sim.NeedOf(k, "c")`, written with `_sim.RaiseNeed(k, "c", ...)`); the room's look = the bathroom's renovation
+  tier from its wall (BTH-001..100, 20 a tier; none bought: tier 1).
+- **The pages** (`Games/Bath/BathFlowView.cs`, plain C#): Bathroom Games (the Yard Games' wood page, one wide card:
+  "Bubble Scrub", its poster the tub with three in it, a "New!" / "★ n baths" chip, PLAY) -> WHO NEEDS A BATH? (the
+  sketch's first card over the room moved aside: the squad as tiles with their still, their dirt and their meter, the
+  dirty ones under 60 % picked for you, at most 5; "X is already squeaky clean!", "Only 5 at a time!"; the sketch's
+  "came back muddy" news when fewer than three need a bath) -> BATH TIME -> the game -> "All clean!" (each one's meter
+  filling from where it was, a tip, DONE back to the squad). Android back: game / result -> the squad -> the games
+  page -> the house. The record on the device: PlayerPrefs `bubblescrub.v1` (baths, tips seen, when each was bathed).
+- **The game** (`Games/Bath/BathPlay.cs`, plain C#; `BathArt.cs` the boxes and the few SVG pieces; `BathSounds.cs`
+  the sketch's WebSynth sounds on `Snd.Synth`; `BathRigPoints.cs` the face's points read from the rig): the sketch's
+  rules line for line: three in the tub (the one being washed in the middle, two soaking, tap one to wash it now), the
+  rest on the mat; mud / earwax / a messy head by the meter; SPONGE, SHAMPOO (the bottle squeezed, the pink stream, the
+  lather), EAR PICK (twist, flecks), WATER (the shower off its hook on its hose, rinsing); the next step under the tub,
+  each tool's "MUD ×2" and tick, the right tool pulsing; the wrong tool a grumpy moment; Duchess's ticklish spot; the
+  water cooling on a bath of three or more, cold stopping the washing, TAP! the hot tap; squeaky clean, the towel, the
+  next one in. Every squishy is its real rig (`SlotCreature`) playing the rig's own bath moves (bath_belly, bath_shampoo,
+  bath_face, bath_ears, bath_shake, bath_splash, tub ...); the dirt, suds and shampoo ride on the face read after the
+  rig's step each frame (`NativeRig.AfterStep`, one cached call; the rig's floor shadow hidden once, as the sketch's
+  CSS does).
+- **Speed (OPTIMIZATION.md section 1)**: the room, tub, taps, shower, mat, towel and every moving thing are pictures
+  cut once at 2x (`Resources/Bath`, `tools/unity/bath-test/cut-art.mjs`, `art.json` their boxes; import rule in
+  `Editor/ProjectSetup.cs`: no mipmaps, no power-of-two resize, ASTC 4x4) and moved by transform; the SVG pieces (HUD
+  words, tool buttons and labels, the guide bar, the water at each one's waist, the cards) are rebuilt only when their
+  text or state changes (compared as numbers or the same string, not built each frame); no garbage in a steady frame
+  (reused lists, arrays and clip boxes, picture names made once, cached delegates, the rig's reads with no params
+  arrays; a pop word or a new spot allocates when it happens); the rigs mount one a frame on the rig's thread (`RigSlot.Later`, new: `Ui/Screens/Pieces.cs`,
+  `App/ScreenHost.cs`, `Creatures/SlotCreature.cs`; `RigSlot.Mounted`, the rig's id, for the reads); the pictures
+  are freed when the screen closes (`ScreenHost.ForgetPictures("Bath/")`).
+- **Not as the sketch** (yet): the dirt is drawn normally, not multiplied into the fur, and has no paw cut-outs; a wiped
+  dab fades and shrinks instead of being rubbed away; the waterline doesn't ripple; splash drops aren't clipped to the
+  rim; the tub's near rim clips the water as a rect under an ellipse; the picker's tiles are the stills (their dirt at
+  about where the face is, not on the rig); the back orb sits on the picker too (the title moved right for it); no tier
+  buttons, notes or sound orb (the app has its own); at most 5 picked (the sketch: any number); the tiles scroll
+  up and down when more than five are owned. `room-1..4.jpg` came from the sketch's room specs drawn by the house's
+  own drawing at 2x (`tools/unity/bath-test/rooms.mjs`, about 10-20 min a tier); `room-5.jpg` is still the sketch's own
+  1x picture (its 2x render was stopped for time: `node tools/unity/bath-test/rooms.mjs <playwright node_modules> 5`).
+- **Files**: `unity/Assets/Scripts/Games/Bath/` (BathScreen, BathFlowView, BathPlay, BathArt, BathRigPoints,
+  BathSounds), `unity/Assets/Resources/Bath/` (66 pictures + `art.json`), `tools/unity/bath-test/` (`probe`,
+  `shots <dir> [tier]`, `shots.mjs`, `cut-art.mjs`, `rooms.mjs`), `tools/unity/perf/tours/h-bath.txt`.
+- **To see it on the phone**: PerfLab `houseall=1 houseroom=bathroom` opens MY HOUSE in the bathroom; the tour
+  `tools/unity/perf/tours/h-bath.txt` then taps BATHROOM GAMES (2085, 87), the card's PLAY (506, 860), BATH TIME
+  (1720, 914), scrubs and goes back (the A15's taps worked out from the layout, not tried on the phone yet).
+- **Compiled, not run**: every script in `unity/Assets/Scripts` and `unity/Assets/Editor` builds against Unity
+  6000.3's own DLLs (`Editor/Data/Managed/UnityEngine/*.dll`, C# 9, netstandard2.1; with `UNITY_ANDROID`, with
+  `UNITY_STANDALONE_WIN` and with `UNITY_EDITOR`), as one project (so not across the asmdefs' lines; the Bath code
+  uses the rig assembly only through what it already shows the game's). Not run in the Editor: `BathScreen.cs`'s
+  camera and its reads after the step, the `HouseScreen.cs` button, `SlotCreature`'s later mount.
+
 ## Today's merges checked on the A15 (2026-12-08, local develop 7499cf29, APK of 04a23db3)
 
 Release APK, `tools/unity/perf/tour.sh` (tour files in the session scratchpad: `sleep1..6`, `unlock3`, `chars3`).

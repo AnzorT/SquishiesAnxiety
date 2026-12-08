@@ -20,21 +20,31 @@ namespace SquishSquad.Creatures
         CreatureView _view;
         int _move = -1, _ext = -1, _hug = 0;
         float _tint = -1;
+        bool _coming, _gone;
 
-        /// <summary>`wDp`: the creature's box on screen at its biggest (its texture's size).</summary>
-        public SlotCreature(Transform parent, string key, float wDp)
+        /// <summary>`wDp`: the creature's box on screen at its biggest (its texture's size). `later`: mounted on the rig's
+        /// thread while the frames go on (NativeRig.CreateLater: a squad of them doesn't freeze the frame they're first
+        /// shown in), not drawn till it's there.</summary>
+        public SlotCreature(Transform parent, string key, float wDp, bool later = false)
         {
             _parent = parent; _key = key;
             _size = Mathf.Clamp(Mathf.RoundToInt(wDp * UiPiece.PxPerDp), 32, 1024);
-            _rig = NativeRig.Create(key);
+            if (!later) { _rig = NativeRig.Create(key); return; }
+            _coming = true;
+            NativeRig.CreateLater(key, r =>
+            {
+                if (_gone) { r?.Dispose(); return; }
+                _coming = false; _rig = r;
+            });
         }
 
         public string Key => _key;
-        public bool Failed => _rig == null;
+        public bool Failed => _rig == null && !_coming;
 
         public void Sync(RigSlot s, Affine m, float opacity, int order, bool hold)
         {
-            if (_rig == null) return;
+            if (_rig == null) { s.Mounted = -1; return; }
+            s.Mounted = _rig.Id;
             if (_view == null)
             {
                 _holder = new GameObject("creature " + _key);
@@ -57,6 +67,7 @@ namespace SquishSquad.Creatures
 
         public void Destroy()
         {
+            _gone = true;
             _rig?.Dispose(); _rig = null;
             if (_holder != null) { if (Application.isPlaying) Object.Destroy(_holder); else Object.DestroyImmediate(_holder); }
         }

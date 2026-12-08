@@ -1,0 +1,35 @@
+# the bathroom's Bubble Scrub (Games/Bath): MY HOUSE opened in the bathroom (houseroom=bathroom; houseall=1: open
+# whatever the level), BATHROOM GAMES (where the kitchen's FEED SQUAD sits), the card's PLAY (WHO NEEDS A BATH?: the
+# room aside, the squad's tiles), BATH TIME (the squad onto the mat, three hopping into the tub, their rigs mounted one
+# a frame), the mud scrubbed with the sponge, the Android back to the squad. The A15's taps, worked out from the layout
+# (2026-12-08), not yet tried on the phone.
+start houseall=1 houseroom=bathroom
+wait 22
+tap 2197 82
+wait 6
+tap 216 82
+wait 12
+shot bathroom
+step bath-open open=4
+tap 2085 87
+wait 6
+shot games
+step bath-pick open=4
+tap 506 860
+wait 6
+shot pick
+step bath-start open=4
+tap 1720 914
+wait 8
+shot tub
+step bath-scrub open=1
+drag 1080 500 1320 520
+drag 1320 520 1080 480
+drag 1080 480 1320 520
+drag 1320 520 1080 500
+wait 2
+shot scrub
+step bath-back open=3
+back
+wait 5
+shot back
