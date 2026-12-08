@@ -36,6 +36,8 @@ namespace SquishSquad.Ui
         MeshFilter _mf;
         MaterialPropertyBlock _props;
         Texture _tex;
+        /// <summary>(PerfLab rwho) the picture it shows now: its size, or "none".</summary>
+        public string TexInfo => _tex == null ? "none" : _tex.width + "x" + _tex.height;
         bool _straight;
         string _markup;
 

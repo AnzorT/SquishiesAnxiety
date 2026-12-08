@@ -5,7 +5,7 @@
 // own layers and creatures are drawn straight from them; the top bar, the hint, their pills and buttons, the toasts,
 // the intro's how-to sheet and the results card in the app's look (YardGameArt.cs); their synth sounds as the old
 // port's clips (Resources/Yard/sfx). The bests are kept on the device as the page keeps them (yardgames.v1).
-//   var y = YardScreen.Create(parent, rosterKeys, nameOf, player, open, need);   y.OnExit = ...;
+//   var y = YardScreen.Create(parent, rosterKeys, nameOf, player, open, need, hidden);   y.OnExit = ...;
 using System;
 using System.Collections.Generic;
 using SquishSquad.Creatures;
@@ -41,12 +41,13 @@ namespace SquishSquad.Games.Yard.View
         AudioSource _au; readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
 
         /// <summary>player: the menu's creature (it plays every game, as the app's page picks it); open: is a game open
-        /// (HouseYard.Locked: a toy of it bought); need: what a locked game's tap says (HouseYard.NeedText).</summary>
-        public static YardScreen Create(Transform parent, IList<string> roster, Func<string, string> nameOf, string player = null, Func<string, bool> open = null, Func<string, string> need = null)
+        /// (HouseYard.Locked: a toy of it bought); need: what a locked game's tap says (HouseYard.NeedText); hidden: a game
+        /// left off the page (config/hiddenGames: House/HouseGames).</summary>
+        public static YardScreen Create(Transform parent, IList<string> roster, Func<string, string> nameOf, string player = null, Func<string, bool> open = null, Func<string, string> need = null, Func<string, bool> hidden = null)
         {
             var go = new GameObject("yard games"); go.transform.SetParent(parent, false);
             var s = go.AddComponent<YardScreen>(); go.AddComponent<YardLate>();
-            s._player = player; s._open = open; s._need = need;
+            s._player = player; s._open = open; s._need = need; s._hidden = hidden;
             s._roster = roster != null && roster.Count > 0 ? roster : new[] { "biscuit", "pip", "mallow", "nimbo", "ribbit", "bao", "mittens", "sealy", "frybo", "poppy" };
             s._nameOf = nameOf ?? (k => string.IsNullOrEmpty(k) ? k : char.ToUpperInvariant(k[0]) + k.Substring(1));
             return s;
@@ -972,7 +973,7 @@ namespace SquishSquad.Games.Yard.View
         }
 
         // ---------- the page of the games ----------
-        string _player; Func<string, bool> _open; Func<string, string> _need;
+        string _player; Func<string, bool> _open, _hidden; Func<string, string> _need;
         static YardPageLayout _layout;
         YardPageModel _page; CharactersPageView _pv;
         readonly Dictionary<string, string> _crSvg = new Dictionary<string, string>();
@@ -983,13 +984,13 @@ namespace SquishSquad.Games.Yard.View
             if (_layout == null) { var t = Resources.Load<TextAsset>(YardPageLayout.Root + "yardpage"); if (t == null) return; _layout = JsonUtility.FromJson<YardPageLayout>(t.text); Resources.UnloadAsset(t); }
             UiFont.ReadJson ??= n => Resources.Load<TextAsset>("Fonts/" + n)?.text;
             UiFont.ParseJson ??= j => JsonUtility.FromJson<UiFontData>(j);
-            _page = new YardPageModel(_layout, _w, _h)
+            _page = new YardPageModel(YardPageModel.Without(_layout, _hidden), _w, _h)
             {
                 Open = id => SquishSquad.App.PerfLab.YardAll || _open == null || _open(id),   // (PerfLab yardall=1: all open, to measure)
                 Best = id => _save.Best.TryGetValue(id, out var b) ? b : 0,
                 Creature = PosterCreature,
-                Scroll = _pageScroll,
             };
+            _page.Scroll = Math.Max(0, Math.Min(_page.ScrollMax, _pageScroll));   // (fewer cards than last time: still in the row)
             _pv = new CharactersPageView(YardPageLayout.Root, _root, O);
         }
         double _pageScroll;

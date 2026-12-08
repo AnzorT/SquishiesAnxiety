@@ -27,7 +27,6 @@ namespace SquishSquad.House.View
         HouseRoomView _room;
         HouseCreatures _sim;
         HouseSquadView _squad;
-        HouseWheel _wheel;
         HouseEditView _edit;
         HouseShopView _shop;
         HouseMapView _map;
@@ -83,6 +82,8 @@ namespace SquishSquad.House.View
         bool _revealed;
         void Start()
         {
+            SquishSquad.House.HouseGames.Cached();   // (config/hiddenGames as last read, on the main thread: PlayerPrefs)
+            if (SquishSquad.App.PerfLab.HideGames != null) SquishSquad.House.HouseGames.Test(SquishSquad.App.PerfLab.HideGames);   // (hidegames=: testing)
             _starting = Starting(Behind);
             if (Behind) return;
             using (SquishSquad.App.PerfLog.Span("open: house start")) while (_starting.MoveNext()) { }
@@ -229,7 +230,6 @@ namespace SquishSquad.House.View
 
             var hud = HouseRoomView.Res("hud");
             _hud = new HouseHud(hud);
-            _wheel = new HouseWheel(world, _sim, _k, (JObj)HouseJson.Parse(hud));
             _tab = Piece("hud tab", 31001, "tab");
             _arrow = Piece("hud arrow", 31002, "arrow");
             _panel = Piece("hud panel", 31000, "panel");
@@ -281,7 +281,7 @@ namespace SquishSquad.House.View
                 // everything drawn once while it's hidden: what's over the room, the squad
                 double n0 = Now, k0 = _cam.K(n0);
                 _edit.SetCamera(k0); _edit.Update(n0); _shop.Update(n0); _map.Update(n0, true); _movie.Update(n0);
-                _wheel.Update(k0, n0); DrawChrome(n0);
+                DrawChrome(n0);
                 Lap("house: start first pictures");
                 while (true) { bool drawn = _stage.Step(); if (drawn && _squad.Ready) break; yield return true; }
                 _squad.Put();
@@ -322,11 +322,14 @@ namespace SquishSquad.House.View
             try { if (HouseJson.Parse(PlayerPrefs.GetString(YardNewKey, "[]")) is List<object> l) foreach (var o in l) if (o is string id) a.Add(id); } catch (Exception) { }
             return a;
         }
-        bool YardBtnOn => !_entering && _sim.S.Cur == "backyard" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
+        // (the badge counts the shown games only: config/hiddenGames, HouseGames)
+        static int YardNewShown() => YardNewList().FindAll(id => !SquishSquad.House.HouseGames.Hidden("backyard", id)).Count;
+        // (2026-12-08: a room's game button goes when config/hiddenGames hides its games: House/HouseGames)
+        bool YardBtnOn => !_entering && _sim.S.Cur == "backyard" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party && !SquishSquad.House.HouseGames.AllHidden("backyard");
         // the kitchen's FEED button (2026-11-30: the kitchen feeding game, Games/Feed): where the Yard Games button sits in
         // the backyard, the same size, in the kitchen
         SquishSquad.Games.Feed.FeedScreen _feed; UiPiece _feedBtn;
-        bool FeedBtnOn => !_entering && _sim.S.Cur == "kitchen" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
+        bool FeedBtnOn => !_entering && _sim.S.Cur == "kitchen" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party && !SquishSquad.House.HouseGames.Hidden("kitchen", "feed");
         bool OnFeedBtn(double fx, double fy) { var b = YardBox(); return FeedBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawFeedBtn()
         {
@@ -374,7 +377,7 @@ namespace SquishSquad.House.View
         // padlock before (it still opens the page, whose card says what to buy); NEW (pulsing, as YARD GAMES') from the
         // first bed bought until the page is opened. It opens Games/Sleep/SleepScreen over the house.
         SquishSquad.Games.Sleep.SleepScreen _sleep; UiPiece _sleepBtn, _sleepNew; bool? _sleepBtnOpen, _sleepNewOn; double _sleepBtnW, _sleepOpenAt = -1; bool _sleepOpen;
-        bool SleepBtnOn => _sim.S.Cur == "bedroom" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
+        bool SleepBtnOn => _sim.S.Cur == "bedroom" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party && !SquishSquad.House.HouseGames.Hidden("bedroom", SquishSquad.House.HouseBedroom.Game);
         double[] SleepBox() { var y = _hud.Yard; if (y == null) return null; double w = Math.Max(y.W, _sleepBtnW); return new[] { 852 + HouseFrame.MX - y.Right - w, y.Top - HouseFrame.MY, w, y.H }; }
         bool OnSleepBtn(double fx, double fy) { var b = SleepBox(); return SleepBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawSleepBtn(double now)
@@ -414,6 +417,35 @@ namespace SquishSquad.House.View
                 double w = y.BadgeSnap[2], cx = b[0] + b[2] + 10 - w / 2, cy = b[1] + y.Badge[1] + y.Badge[3] / 2;
                 _sleepNew.Transform = Frame * press * Affine.Translate(cx, cy) * Affine.ScaleBy(sc, sc) * Affine.Translate(-w / 2, -y.BadgeSnap[3] / 2);
             }
+        }
+
+        // the picked squishy's needs card (2026-12-08, the user: "when i press the character i dont see his food, bath and
+        // sleep meter"): House/HouseNeedsCard at the frame's bottom right (the back orb's margin), while one is picked and
+        // nothing covers the room. One picture, drawn again only when his name or a meter's whole number changes; it pops
+        // in (0.92 -> 1 about its bottom's middle, faded in over 0.15 s) by its transform (OPTIMIZATION.md)
+        UiPiece _needs; SquishSquad.House.HouseCreature _needsFor; string _needsName; int _needsH = -1, _needsC = -1, _needsE = -1; double _needsAt;
+        bool NeedsOn => _sim.SelC != null && !_entering && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
+        double[] NeedsBox() => new[] { 852 + HouseFrame.MX - 12 - SquishSquad.House.HouseNeedsCard.W, 393 + HouseFrame.MY - 12 - SquishSquad.House.HouseNeedsCard.H, SquishSquad.House.HouseNeedsCard.W, SquishSquad.House.HouseNeedsCard.H };
+        bool OnNeeds(double fx, double fy) { if (!NeedsOn) return false; var b = NeedsBox(); return fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
+        void DrawNeeds(double now)
+        {
+            var c = NeedsOn ? _sim.SelC : null;
+            if (c == null) { if (_needs != null) _needs.Visible = false; _needsFor = null; return; }
+            if (_needs == null) _needs = UiPiece.Create(_room.transform, "needs card", 30992);
+            if (_needsFor != c) { _needsFor = c; _needsAt = now; }
+            double V(string k) => c.N != null && c.N.TryGetValue(k, out var v) ? v : SquishSquad.House.HouseNeeds.Start;
+            int h = SquishSquad.House.HouseNeedsCard.Shown(V("h")), cl = SquishSquad.House.HouseNeedsCard.Shown(V("c")), e = SquishSquad.House.HouseNeedsCard.Shown(V("e"));
+            string name = c.Name ?? c.Key;
+            if (name != _needsName || h != _needsH || cl != _needsC || e != _needsE)
+            {
+                _needsName = name; _needsH = h; _needsC = cl; _needsE = e;
+                _needs.SetSvg(SquishSquad.House.HouseNeedsCard.Svg(name, h, cl, e), SquishSquad.House.HouseNeedsCard.W, SquishSquad.House.HouseNeedsCard.H, SquishSquad.House.HouseNeedsCard.Margin);
+            }
+            _needs.Visible = true;
+            var b = NeedsBox();
+            double since = now - _needsAt, u = Math.Min(1, since / 220), pop = 0.92 + 0.08 * (1 - (1 - u) * (1 - u) * (1 - u));
+            _needs.Opacity = (float)Math.Min(1, since / 150);
+            _needs.Transform = Frame * Affine.Translate(b[0] + b[2] / 2, b[1] + b[3]) * Affine.ScaleBy(pop, pop) * Affine.Translate(-b[2] / 2, -b[3]);
         }
         void OpenSleep()
         {
@@ -542,7 +574,12 @@ namespace SquishSquad.House.View
         // (2026-11-29) the NEW badge's count read from PlayerPrefs (and parsed) once, then again only after this screen
         // writes it (YardNew, OpenYard: nothing else does), not every frame in the backyard
         int _yardNewN = -1;
-        int YardNewCount() => _yardNewN >= 0 ? _yardNewN : (_yardNewN = YardNewList().Count);
+        int YardNewCount()
+        {
+            if (_yardNewN < 0 || _yardNewV != HouseGames.Version) { _yardNewV = HouseGames.Version; _yardNewN = YardNewShown(); }   // (again once config/hiddenGames changes)
+            return _yardNewN;
+        }
+        int _yardNewV = -1;
         static readonly Func<double, double> Ease = SquishSquad.Anim.Easing.Bezier(0.42, 0, 0.58, 1);
 
         // the menu's back orb over the house (Main Menu.dc.html .mm-hback: left 12, bottom 12 of the screen, 44 x 44 in the
@@ -613,7 +650,7 @@ namespace SquishSquad.House.View
             // creature plays: games.js yardLocked / yardNeed, main-menu.js playGame's cre())
             var S = _room.Save;
             _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, _ownedKeys, null, PlayerKey,
-                g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D));
+                g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D), g => HouseGames.Hidden("backyard", g));
             _yard.OnUp = () =>
             {
                 _camera.enabled = false; if (_yardBtn != null) _yardBtn.Visible = false; if (_yardNew != null) _yardNew.Visible = false;
@@ -688,8 +725,6 @@ namespace SquishSquad.House.View
             _movie.Update(now);
             if (!frozen) { _club.Update(now); _beach.Update(now); _vac.Update(now); _squad.Update(k, now); MoveToy(now); }
             Fill(now);
-            _wheel.Held = _held != null && _held.StartsWith("wheel:") ? _held.Substring(6) : null;
-            _wheel.Update(k, now);
             if (now >= _saveAt) { _saveAt = now + 5000; Save(); }
             DrawChrome(now);
             BeginDrawing();
@@ -722,6 +757,7 @@ namespace SquishSquad.House.View
             DrawYardBtn(now);
             DrawFeedBtn();
             DrawSleepBtn(now);
+            DrawNeeds(now);
             DrawBack();
             DrawToast(now);
             DrawVeil(now);
@@ -801,6 +837,7 @@ namespace SquishSquad.House.View
                 if (OnFeedBtn(fx, fy)) { _press = "feedbtn"; _held = "feedbtn"; return; }
                 if (OnSleepBtn(fx, fy)) { _press = "sleepbtn"; _held = "sleepbtn"; return; }
                 if (OnBack(fx, fy)) { _press = "back"; _held = "back"; return; }
+                if (OnNeeds(fx, fy)) { _press = "none"; return; }   // (the needs card: a press on it isn't the room's)
                 if (_sim.Edit) EditPress(fx, fy, b.x, b.y, now);
                 else _heldId = _held = HeldAt(fx, fy, now);   // (the drawer, the wheel: their taps on release)
                 return;
@@ -850,8 +887,7 @@ namespace SquishSquad.House.View
         string HeldAt(double fx, double fy, double now)
         {
             if (_hud.Covers(fx, fy, now)) { var h = _hud.Tap(fx, fy, now); return h != null ? "hud:" + h : null; }
-            var w = _wheel.Tap(fx, fy, _cam.K(now));
-            return w != null ? "wheel:" + w : null;
+            return null;
         }
         void MoveHeld(double fx, double fy, double now)
         {
@@ -922,31 +958,24 @@ namespace SquishSquad.House.View
                 switch (_hud.Tap(fx, fy, now))
                 {
                     case "tab": _hud.SetOpen(!_hud.Open, now); break;
-                    case "renovate": _hud.SetOpen(false, now); _wheel.SetOpen(false, now); _sim.StartEdit(); break;
+                    case "renovate": _hud.SetOpen(false, now); _sim.StartEdit(); break;
                     case "catalog": _hud.SetOpen(false, now); _sim.OpenCat(); break;
                 }
                 return;
             }
             double k = _cam.K(now);
-            // the wheel (z-index 875: over the creatures), then a creature, a door, the floor
-            var w = _wheel.Tap(fx, fy, k);
-            if (w == "open") { _wheel.SetOpen(true, now); return; }
-            if (w == "close") { _wheel.SetOpen(false, now); return; }
-            if (w != null)
-            {
-                _wheel.SetOpen(false, now);
-                foreach (var q in HouseCreatures.QA) if (q.Id == w) _sim.QaGo(q, now, (room, c) => Enter(room, c, null, Now));
-                return;
-            }
+            // a creature (2026-12-08, the user, the start of the squad's care: "when you press a character i want below the
+            // character to be a ring where we know that now we are with this character (remove the icon that pops up
+            // above his head and remove all the other stuff that button had)": no quick-action wheel any more, the ring
+            // under him is HouseSquadView's), a door, the floor
             int hit = _squad.HitCreature(fx, fy, k);
-            if (hit >= 0) { _sim.TapCreature(hit, now); _wheel.SetOpen(false, now); return; }
+            if (hit >= 0) { _sim.TapCreature(hit, now); return; }
             // the beach's props (shells, the fishing sign, snowmen), then a piece or a toy (its box; the topmost by
             // z-index): itemDown, kick
             if (_sim.S.Cur == "beach") { var bb = HouseCamera.ToBox(fx, fy, k); if (_beach.Tap(bb.x, bb.y, now)) return; }
             var top = PieceAt(fx, fy, k);
             if (top != null)
             {
-                _wheel.SetOpen(false, now);
                 if (top.Kind == "toy") { var toys = _sim.Toys(); if (top.Toy >= 0 && top.Toy < toys.Count) _sim.Kick(toys[top.Toy], now); }
                 else if (top.Id != null) _sim.ItemDown(top.Id, now);
                 return;
@@ -1035,7 +1064,6 @@ namespace SquishSquad.House.View
             _feed?.Close();
             _unlock?.Remove(); _unlock = null;
             _squad?.Destroy();
-            _wheel?.Destroy();
             _edit?.Destroy();
             _beach?.Destroy();
             _vac?.Clear();

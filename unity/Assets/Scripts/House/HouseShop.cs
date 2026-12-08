@@ -52,7 +52,8 @@ namespace SquishSquad.House
         }
         public void CloseShop() { Shop = false; Det = null; Bump(); }
 
-        List<JObj> RoomRows(string rm) => S.D.Rows.FindAll(r => r.Str("room") == rm);
+        // (2026-12-08: a yard toy whose games config/hiddenGames all hides isn't in the catalog: HouseGames)
+        List<JObj> RoomRows(string rm) => rm == "YRD" && HouseGames.AnyHidden("backyard") ? S.D.Rows.FindAll(r => r.Str("room") == rm && !HouseYard.ToyHidden(r)) : S.D.Rows.FindAll(r => r.Str("room") == rm);
 
         public List<JObj> RcList(string rm, string ct)
         {
@@ -61,7 +62,7 @@ namespace SquishSquad.House
             return l;
         }
 
-        string[] CatsOf(string rm) { var l = new List<string>(); foreach (var c in RCATS) if (!(rm == "YRD" && c == "Electronics")) l.Add(c); if (rm == "YRD") l.Add("Games"); return l.ToArray(); }
+        string[] CatsOf(string rm) { var l = new List<string>(); foreach (var c in RCATS) if (!(rm == "YRD" && c == "Electronics")) l.Add(c); if (rm == "YRD" && !HouseGames.AllHidden("backyard")) l.Add("Games"); return l.ToArray(); }
 
         /// <summary>The category shown (cCt if it has rows, else the first that does, else All).</summary>
         public string CurCat()
@@ -154,8 +155,8 @@ namespace SquishSquad.House
             // (2026-12-08) a game opened: "NEW GAME UNLOCKED!" over the Catalog (GameUnlocked: the screen's reveal), else
             // the toast says so
             GameUnlock opened = null;
-            if (YGb != null) { opened = new GameUnlock { Room = "backyard", Item = S.D.ShortName(r), Games = HouseYard.Sibs(YGb.Id) }; foreach (var k in opened.Games) YardNew?.Invoke(k); }
-            else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S)) { opened = new GameUnlock { Room = "bedroom", Item = S.D.ShortName(r), Games = { HouseBedroom.Game } }; BedroomNew?.Invoke(); }
+            if (YGb != null) { opened = new GameUnlock { Room = "backyard", Item = S.D.ShortName(r), Games = HouseYard.ShownSibs(YGb.Id) }; foreach (var k in opened.Games) YardNew?.Invoke(k); }
+            else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S) && !HouseGames.Hidden("bedroom", HouseBedroom.Game)) { opened = new GameUnlock { Room = "bedroom", Item = S.D.ShortName(r), Games = { HouseBedroom.Game } }; BedroomNew?.Invoke(); }
             if (opened != null) { if (GameUnlocked != null) GameUnlocked(opened); else Toast(HouseUnlocks.ToastOf(opened)); }
             else Toast(S.D.ShortName(r) + " is yours!");
             return true;

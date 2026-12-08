@@ -383,6 +383,9 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `log=1` | the `[Perf]` line every 2 s in any build |
 | `texdump=N` | N s after start: every texture in memory by size ("[PerfLab] tex") |
 | `rlist=N` | N s after start: every renderer drawn, its order, shader and share of the screen ("[PerfLab] draw") |
+| `rwho=a,b` | with `rlist`: the renderers named a, b (drawn or not): parent, enabled, forced off, order, bounds, a UiPiece's opacity, waiting and texture; and the cameras. Why something isn't drawn |
+| `housesel=1` | MY HOUSE opens with the room's first squishy picked (his ring and name tag) |
+| `hidegames=room:game,...` | that config/hiddenGames rule for the run only (`backyard:dunk,kitchen:feed`), not kept |
 | `vlog=N` | from N s: every vector render but the live creatures', timed to the GPU's end, with its shapes, layers, filters |
 | `vfilters=1` | with vlog: each filter's region and blur too |
 | `hide=a,b` | renderers whose GameObject name starts with these aren't drawn: what each one costs |

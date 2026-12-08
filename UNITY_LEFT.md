@@ -140,6 +140,66 @@ Chronoshade's cape, Phantasm's robe, Octo, Jelli, Toco and others looked differe
 - Still on the old art: the other still pictures (Characters still + silhouette, Chests/look, the Level Pass marker,
   the mini-games' pieces). Offered, not done.
 
+## The crib: games hidden per room from Firebase, and a ring under the picked squishy (2026-12-08, branch `house-room-games-and-care`)
+
+The user's asks (focusing on the house crib): "in firebase add an option to hide games in each room (each room will
+have its own list of games that you can decide to hide or not to hide)"; and, the start of the tamagotchi feature,
+"when you press a character i want below the character to be a ring where we know that now we are with this character
+(remove the icon that pops up above his head and remove all the other stuff that button had once pressing it)".
+
+- **Games hidden per room** (`House/HouseGames.cs`): Firestore `config/hiddenGames`, one switch per game named by the
+  game (the user: "give them their full names"), true = hidden: `{ backyard: { Hoop Shot, Bounce Dunk, Hoop Climb,
+  Penalty Kick, Hopscotch, Bounce Up, Slide & Splash, Cornhole, Ping-Pong }, kitchen: { Feed Squad }, bedroom:
+  { Shh! Sleepover } }` (short ids like `dunk`, a list of the hidden ones, and "yard" work too). Read when the menu opens,
+  signed in (`App/AppFlow.cs`, with config/weather), and kept on the phone (PlayerPrefs `squishsquad.hiddenGames.v1`), so
+  it holds offline. No doc: every game shown. Hidden means: the yard game's card is off the Yard Games page, the cards
+  after it moving up (`YardPageModel.Without`; "n of m ready" counts the shown ones); its toy off the Backyard catalog
+  once every game the toy opens is hidden (the hoop opens three), and buying a toy names and marks NEW only its shown
+  games; all nine hidden: no YARD GAMES button and no Games tab. Kitchen: no FEED SQUAD button. Bedroom: no BEDROOM GAMES
+  button, and the first bed bought doesn't announce Shh! Sleepover. Admin: `tools/admin/house-games.mjs` (`--seed` writes
+  every switch off, `--hide backyard:dunk`, `--show kitchen:feed`). Checked off Unity: `tools/unity/house-test -- games`.
+  The doc was created 2026-12-08 (every switch false: all shown), with the user's key.
+- **The picked squishy** (`House/View/HouseSquadView.cs`, `HouseScreen.cs`): a tap on a squishy picks him (another tap lets
+  go, as before); the quick-action wheel over his head (the "…" button and its seven room buttons) is gone
+  (`HouseWheel.cs` deleted; `HouseCreatures.QaGo` and the `hud/qa-*` pictures are unused now, kept for the care
+  feature's moves). Under him, a bolder ring than the page's thin gold line: a gold glow and fill, a brown rim, the gold,
+  a light line on top; it pops in (0.8 -> 1, 0.26 s) and breathes (1 -> 1.04 every 1.6 s), by the floor piece's
+  transform only (drawn once when he's picked). His name tag stays.
+- **His needs card** (the user, the same day: "when i press the character i dont see his food, bath and sleep meter";
+  `House/HouseNeedsCard.cs`, `HouseScreen.DrawNeeds`): while a squishy is picked, a cream card at the frame's bottom
+  right (the back orb's 12 px margin) with his name and three meters, Food / Bath / Sleep = HouseNeeds `h` / `c` / `e`,
+  green from 60, yellow from 30, red under `HouseNeeds.Low` (its label red too), the Sleepover's meter look. Hidden while
+  the map, Catalog, Renovate, a detail or a party covers the room; a press on it isn't the room's. One picture, drawn
+  again only when his name or a meter's whole number changes (~one need a 20 s while open); pops in by its transform.
+  Looked at off Unity: `tools/unity/house-test -- needscard` (full, mixed, low, empty, a long name, to PNGs).
+- **Measuring switches** (`App/PerfLog.cs`): `housesel=1` (MY HOUSE opens with the room's first squishy picked; commit
+  e898d449 on its own, the "before" build), `hidegames=backyard:dunk,kitchen:feed` (that rule for the run only, not kept).
+- **Fixed on the way: the squad's shadows, name tag and speech bubbles were never drawn (since 2026-11-24, db9c37ca).**
+  The trip in (`HouseScreen.Fill`) gave its bezier curve inputs past 1: it ran off its end (-53 on the A15), so the fade
+  never reached 1 and never ended; `_squad.Fade` stayed -53, and every piece drawn at that opacity was switched off (the
+  furniture's shader clamps it, so the room looked right). Now the curve gets 0..1 only. Also: the flat pieces (shadows,
+  ring, tag, bubbles, beach gear) were children of the creature's moved and scaled root, placed twice; they sit in a
+  child (`One.Flat`) that undoes the root's move, turn and size. Found with `rwho` (below).
+- **Measuring switches** also `rwho=floor,tag` (with `rlist`): the named renderers, drawn or not (opacity, waiting,
+  texture, bounds).
+- **A15** (release APKs, living room, Bao picked with `housesel=1`; before = develop b124ee09 + the switch, e898d449):
+
+  | | before | after |
+  |---|---|---|
+  | frame rate (lab.sh) | 60 fps, p95 16.7 ms, worst 17 | 60 fps, p95 16.7 ms, worst 17 (two runs) |
+  | GPU work per frame | 2.0 ms | 2.0 / 1.9 ms |
+  | renderers drawn | 12 | 15 (his shadow, ring and tag, drawn now) |
+  | memory (PSS, two runs) | 1,029,995 / 978,697 KB | 1,078,431 / 993,113 KB (within the runs' spread) |
+  | MY HOUSE opening (house.sh) | slowest picture 29 ms to the GPU's end; PSS 1,004,422 KB | slowest 50 ms (the ring, 537 x 231, two blurs, drawn once when he's picked); 59-60 fps, worst frame 33 once; PSS 1,043,791 KB |
+
+  Yard Games page with three games hidden: 60 fps, p95 16.7 ms, GPU 3.1 ms, PSS 999,925 KB.
+- [ ] **Open:** the care feature's next steps (the picked squishy's needs and what to do for them); local notifications
+  for the needs when the phone has no internet (proposed, not built: on pause, schedule Android alarms from
+  `HouseNeeds` for when each need runs low, in `Push.androidlib`; cancel on resume, set again after a reboot; the FCM
+  `push.need` path stays as the server's backup and still needs `firebase deploy --only functions:pushReminders`); the ring's picture (two blurs) is
+  drawn the first time each squishy is picked: a tap's frame not measured yet (one blur-free picture, or one shared by
+  all, if it shows).
+
 ## A look for every level, and the LEVEL UP screen (2026-12-08, branch `level-art-and-level-up`, merged into develop; Unity only)
 
 The user's ask: each of the levels 1-50 its own art style; levelling up plays an animation ending on the new level,

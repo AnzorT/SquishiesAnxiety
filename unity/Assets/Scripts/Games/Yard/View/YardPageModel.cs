@@ -68,6 +68,24 @@ namespace SquishSquad.Games.Yard.View
             L = l; G = new PageGeom(l.reference, screenW, screenH);
         }
 
+        /// <summary>The page without the games `hidden` says (config/hiddenGames, House/HouseGames): the cards left take
+        /// the first places in the row, in their order (the cards are all one size), so the row ends after the last one.
+        /// The layout itself is left as it is; nothing hidden: the same one.</summary>
+        public static YardPageLayout Without(YardPageLayout l, Func<string, bool> hidden)
+        {
+            if (hidden == null || l?.games == null || !Array.Exists(l.games, g => hidden(g.id))) return l;
+            var kept = Array.FindAll(l.games, g => !hidden(g.id));
+            if (kept.Length == 0) return l;   // (never opened so: the house has no YARD GAMES button then)
+            var games = new YardPageLayout.Game[kept.Length];
+            for (int i = 0; i < kept.Length; i++)
+            {
+                var g = kept[i];
+                var box = (float[])g.box.Clone(); box[0] = l.games[i].box[0];
+                games[i] = new YardPageLayout.Game { id = g.id, segs = g.segs, box = box, win = g.win, chip = g.chip, chipLock = g.chipLock, play = g.play, card = g.card, over = g.over, slots = g.slots };
+            }
+            return new YardPageLayout { reference = l.reference, bg = l.bg, head = l.head, padlock = l.padlock, orb = l.orb, padlockAt = l.padlockAt, sub = l.sub, list = l.list, chip = l.chip, games = games, scrollMax = l.scrollMax };
+        }
+
         // ---- what's shown ----
         /// <summary>`all`: every card, in view or not (what's to be made ahead).</summary>
         public PageDraw Draw(double now, bool all = false)
