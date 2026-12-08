@@ -328,6 +328,10 @@ namespace SquishSquad.App
         /// <summary>stillsprites=0: a scrolling yard game's small still things grouped into its tiled world pictures, as before
         /// 2026-12-08 (Games/Yard/View/YardSprites: Slide's trees, flowers, logs, puddles each a picture of its own now).</summary>
         public static bool StillSprites = true;
+        /// <summary>borngroup=0: a scrolling yard game's small still things grouped by every 8th element only, as before
+        /// 2026-12-09 (ones made in the same frame now stay one group up to 64: Slide's pool scene, ~40 tiled pictures, ~130
+        /// tiles at 3 a frame, was blank for 1-2 s).</summary>
+        public static bool BornGroup = true;
         /// <summary>tilekeep=N: frames a yard world picture's tile out of sight is kept (Games/Yard/View/YardWorldPic; 120
         /// before 2026-12-08).</summary>
         public static int TileKeep = 30;
@@ -638,6 +642,7 @@ namespace SquishSquad.App
                         case "yardkeep": YardKeep = x != 0; break;
                         case "youngsmall": YoungSmall = x != 0; break;
                         case "stillsprites": StillSprites = x != 0; break;
+                        case "borngroup": BornGroup = x != 0; break;
                         case "tilekeep": TileKeep = Mathf.Max(1, (int)x); break;
                         case "skiplate": SkipLate = x != 0; break;
                         case "applycache": ApplyCache = x != 0; break;

@@ -53,7 +53,7 @@ namespace SquishSquad.Games.Yard.View
                                         // with every move of the camera left a new one in the pool each frame (2 GB on
                                         // Slide & Splash's sheet: the A15 killed the app)
 
-        sealed class Node { public int Id; public string Full, Tag; public int Gt; public int StartAt, ContentAt, Seen; public bool Down; public string Moved, MovedRest, MovedOpen, MovedClose, MovedKey, MovedPath; public int MovedAt; public string St, Rest; public Affine T; public bool SplitOk; }
+        sealed class Node { public int Id; public string Full, Tag; public int Gt; public int StartAt, ContentAt, Seen, Born; public bool Down; public string Moved, MovedRest, MovedOpen, MovedClose, MovedKey, MovedPath; public int MovedAt; public string St, Rest; public Affine T; public bool SplitOk; }
         sealed class RefEq : IEqualityComparer<object> { public new bool Equals(object a, object b) => ReferenceEquals(a, b); public int GetHashCode(object o) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o); }
         readonly Dictionary<object, Node> _nodes = new Dictionary<object, Node>(new RefEq());
         int _ids;
@@ -76,6 +76,10 @@ namespace SquishSquad.Games.Yard.View
         const int BigElement = 4000;    // chars: an element of a scrolling world as big as this is a picture of its own
         const int OwnMoving = 800;      // chars: a changing one this big, one of its own
         const int GroupIds = 8;         // the small ones: a group ends at every 8th id (an element in or out changes one group)
+        const int BornGroup = 64;       // ... but ones made in the same frame (a scene built at once: Slide's pool) stay one
+                                        // group up to this many ids (2026-12-09: the pool scene's ~250 small elements were
+                                        // ~40 groups, each its own tiled picture across the frame: ~130 tiles of 1 MB at 3
+                                        // a frame, the pool blank for 1-2 s on the A15. PerfLab borngroup=0: as before)
         /// <summary>The game moves many small things each on its own (Bounce Up: 22 clouds, ~30 stars, each turned, scaled and slid
         /// every frame): each is a picture of its own, drawn once round its own middle and moved on screen, not a run of them all
         /// drawn again every frame (2026-11-30: ~5 ms of the A15's main thread, 30-57 at the worst).</summary>
@@ -98,17 +102,25 @@ namespace SquishSquad.Games.Yard.View
             _segs.Clear(); _nested.Clear(); _segIds.Clear(); _occ.Clear();
             _curLayer = layer; _curSuk = suk;
             Walk(kids, Affine.Identity, "", "", 0, 1, now, "L" + i);
-            if (_nested.Length > 0)
+            // (2026-12-09) the <defs> inside groups of every layer, the others' as last walked: Slide's pool keeps its
+            // gradients in one inside its back layer, and its front layer's tubes use them too (drawn with no paint: the
+            // pool's three tubes were never seen on the phone)
+            string mine = _nested.Length > 0 ? _nested.ToString() : null;
+            _nestedBy.TryGetValue(i, out var was);
+            if (!string.Equals(was.defs, mine, StringComparison.Ordinal)) { _nestedAll = null; if (mine == null) _nestedBy.Remove(i); }
+            if (mine != null) _nestedBy[i] = (was.defs != null && string.Equals(was.defs, mine, StringComparison.Ordinal) ? was.defs : mine, now);
+            if (_nestedBy.Count > 0)
             {
+                if (_nestedAll == null) { var sb = new StringBuilder(); foreach (var v in _nestedBy.Values) sb.Append(v.defs); _nestedAll = sb.ToString(); }
                 // (2026-11-29) the same defs and nested defs as last time: the same string, seen unchanged by reference
-                string nested = _nested.ToString();
-                if (!ReferenceEquals(defs, _defsIn) || !string.Equals(nested, _nestedIn, StringComparison.Ordinal)) { _defsIn = defs; _nestedIn = nested; _defsOut = defs + nested; }
+                if (!ReferenceEquals(defs, _defsIn) || !ReferenceEquals(_nestedAll, _nestedIn)) { _defsIn = defs; _nestedIn = _nestedAll; _defsOut = defs + _nestedAll; }
                 defs = _defsOut;
             }
             foreach (var s in _segs) Draw(s, defs, defsFor, ref order, layer, suk, clip, clipR, now);
         }
 
-        string _defsIn, _nestedIn, _defsOut;
+        string _defsIn, _nestedIn, _defsOut, _nestedAll;
+        readonly SortedDictionary<int, (string defs, int frame)> _nestedBy = new SortedDictionary<int, (string, int)>();
 
         /// <summary>An element's markup the caller already has this frame (YardScreen's &lt;defs&gt;): the walk takes it
         /// instead of serialising it again (2026-11-29).</summary>
@@ -124,6 +136,13 @@ namespace SquishSquad.Games.Yard.View
             int now = Time.frameCount;
             if (!keep) _walked++;
             _given.Clear();
+            // (a layer gone, or walked with no nested defs: its own go)
+            if (!keep && _nestedBy.Count > 0)
+            {
+                List<int> old = null;
+                foreach (var kv in _nestedBy) if (kv.Value.frame < now) (old ??= new List<int>()).Add(kv.Key);
+                if (old != null) { foreach (var k in old) _nestedBy.Remove(k); _nestedAll = null; }
+            }
             bool hand = Handover && !keep && Scrolls;
             bool blank = false, late = false;
             foreach (var w in _worlds.Values) if (w.Used == now && w.Blank) { blank = true; if (w.NowIds != null) late = true; }
@@ -208,13 +227,14 @@ namespace SquishSquad.Games.Yard.View
             _worlds.Clear();
             _pics.Clear(); _nodes.Clear(); _given.Clear(); Keep.Clear();
             _paths.Clear(); _keys.Clear(); _pend.Clear(); _keptIds.Clear(); YardWorldPic.HoldSwap = false;
-            _defsIn = _nestedIn = _defsOut = null;
+            _defsIn = _nestedIn = _defsOut = _nestedAll = null; _nestedBy.Clear();
         }
 
         // ---- the handover (2026-12-08) ----
         static bool Handover => SquishSquad.App.PerfLab.YardKeep;
         static bool YoungSmall => SquishSquad.App.PerfLab.YoungSmall;
         static bool StillSprites => SquishSquad.App.PerfLab.StillSprites;
+        static bool BornGroups => SquishSquad.App.PerfLab.BornGroup;
         int _walked;   // (frames walked: the first one's elements are the world as it starts)
         const int KeepMax = 30;   // frames a picture no longer used can stay on screen for its elements
         sealed class PathRec { public Affine M, Layer; public double Suk; public int Frame; }
@@ -286,7 +306,7 @@ namespace SquishSquad.Games.Yard.View
         readonly Dictionary<string, (string markup, string open, string close, long sig, int frame)> _runMarkup = new Dictionary<string, (string, string, string, long, int)>();
         void Walk(List<V> kids, Affine M, string open, string close, int depth, double opacity, int now, string path)
         {
-            int runA = -1, runB = -1, runIds = 0; bool runMoving = false, runDirty = false; long sig = 17;
+            int runA = -1, runB = -1, runIds = 0, runBorn = -1; bool runMoving = false, runDirty = false; long sig = 17;
             _runParts.Clear();
             if (!_paths.TryGetValue(path, out var pr)) _paths[path] = pr = new PathRec();
             pr.M = M; pr.Layer = _curLayer; pr.Suk = _curSuk; pr.Frame = now;
@@ -333,7 +353,7 @@ namespace SquishSquad.Games.Yard.View
                 // a small one that comes later (Slide's spray drops, 1-3 every 4 frames, gone before they'd settle: each changed
                 // a tiled group and its tiles, which starved the chute's own: holes in it): it's moving till it has settled,
                 // PerfLab youngsmall=0 as before)
-                if (n == null) { bool still = Scrolls && !(YoungSmall && _walked > 1 && full.Length < SpriteMin); _nodes[el.O] = n = new Node { Id = ++_ids, StartAt = still ? now - Settle : now, ContentAt = still ? now - Settle : now, Full = full, Gt = gt }; }
+                if (n == null) { bool still = Scrolls && !(YoungSmall && _walked > 1 && full.Length < SpriteMin); _nodes[el.O] = n = new Node { Id = ++_ids, Born = now, StartAt = still ? now - Settle : now, ContentAt = still ? now - Settle : now, Full = full, Gt = gt }; }
                 else
                 {
                     bool as0 = ReferenceEquals(full, n.Full);   // (DomKeep: nothing in it changed)
@@ -390,10 +410,10 @@ namespace SquishSquad.Games.Yard.View
                 // (a changing one of some size too: the HUD drawn again each frame shouldn't take the drops round the rider with it)
                 bool big = Scrolls && full.Length >= (moving ? OwnMoving : BigElement);
                 if (runA >= 0 && (moving != runMoving || big)) Flush();
-                if (runA < 0) { runA = n.Id; runMoving = moving; runIds = _segIds.Count; }
+                if (runA < 0) { runA = n.Id; runMoving = moving; runIds = _segIds.Count; runBorn = n.Born; }
                 runB = n.Id;
                 _runParts.Add(full); _segIds.Add(n.Id); runDirty |= dirty; sig = sig * 1000003 + n.Id;
-                if (big || (Scrolls && !moving && n.Id % GroupIds == 0)) Flush();
+                if (big || (Scrolls && !moving && n.Id % GroupIds == 0 && !(BornGroups && n.Born == runBorn && n.Id - runA < BornGroup))) Flush();
             }
             Flush();
         }
