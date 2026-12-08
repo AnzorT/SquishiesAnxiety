@@ -35,6 +35,9 @@ Then (2026-12-08) round 4: the chute 15% wider again, the ride 3 km (the end tou
 slide (all in the chute's plane), ramps 1-3 lanes + a log after each, boosts that stay + a 1 s nitro (its streaks a path in the
 front layer's speed group, only during that second), the end arrows, and in the landing the water level drop (90+ / 100+)
 and the grass friends' panic run at 100+. Unity's own code unchanged: `S_yg_slide_js.cs` again.
+The realm's work per frame on a PC (yard-test `slideend 105`, warm, 3 runs alternating with the version before): ride avg
+2.1-2.5 ms (before 2.1-2.8), the 105 landing avg 5.7-6.0 ms, max 73-96 (before 10.4-11.6, max 435-524). The A15's drawing
+of the wider chute, the new art and the nitro streaks is not measured yet (same tours as above).
 
 **Left: the A15 numbers (CLAUDE.md).** No phone was reachable from the session. Build the release APK, then:
 `bash tools/unity/perf/tour.sh tours/y-slide.txt slide-after` (the ride, against the last APK's `slide-before`) and
