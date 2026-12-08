@@ -366,6 +366,13 @@ namespace SquishSquad.App
         public static double SliceWork = 3e6;
         /// <summary>houseroom=kitchen: MY HOUSE opens in that room (measuring one the map or the doors don't reach).</summary>
         public static string HouseRoom;
+        /// <summary>unlock=sleepover (or a yard game's key: hoop): (measuring, 2026-12-08) "NEW GAME UNLOCKED!"
+        /// (Screens/Unlock) over MY HOUSE once its room is in, as when the item that opens that game is bought (nothing
+        /// bought, nothing saved); unlockat=N: N s after the room is in (default 2); unlockrepeat=1: again each time it's
+        /// gone (LATER pressed by itself 3 s after the buttons are up), so a tour measures it over and over.</summary>
+        public static string Unlock;
+        public static float UnlockAt = 2;
+        public static bool UnlockRepeat;
         /// <summary>housenice=N: the nice value of the thread that works out a house room (House/View/HouseRoomView.Job).</summary>
         public static int HouseNice = -4;
         /// <summary>vsync=N: QualitySettings.vSyncCount (0: the frame rate asked for, Application.targetFrameRate).</summary>
@@ -577,6 +584,9 @@ namespace SquishSquad.App
                         case "memoryless": Memoryless = x != 0; break;
                         case "batch": Batch = x != 0; break;
                         case "houseroom": HouseRoom = v.Trim(); break;
+                        case "unlock": Unlock = v.Trim(); break;
+                        case "unlockat": UnlockAt = x; break;
+                        case "unlockrepeat": UnlockRepeat = x != 0; break;
                         case "hide": Hide = v.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries); for (int i = 0; i < Hide.Length; i++) Hide[i] = Hide[i].Trim(); break;
                     }
                 }

@@ -273,6 +273,7 @@ namespace SquishSquad.House.View
             _toast.Opacity = 0;
             _sim.BedroomNew = () => { PlayerPrefs.SetInt(SquishSquad.House.HouseBedroom.NewKey, 1); _sleepNewOn = true; _sleepOpenAt = -1; };
             _sim.YardNew = id => { var a = YardNewList(); if (!a.Contains(id)) a.Add(id); PlayerPrefs.SetString(YardNewKey, HouseJson.Stringify(a.ConvertAll(x => (object)x))); _yardNewN = -1; };
+            _sim.GameUnlocked = u => ShowUnlock(u);
             entered = true;
             if (saveAsked) Save();
             if (behind)
@@ -433,6 +434,68 @@ namespace SquishSquad.House.View
         }
         /// <summary>Coins won in the house's games (Shh! Sleepover's Blitz, its medium and hard nights) into the app's wallet.</summary>
         public Action<double> Earn;
+
+        // "NEW GAME UNLOCKED!" (2026-12-08, the user: after buying a bed, an animation that shows the game was unlocked,
+        // one that every room can use: Screens/Unlock): when a bought item opens games (HouseShop.GameUnlocked: the first
+        // bed, a yard game's toy) it plays over the house, which stands still under it (no touches, no back: it has its
+        // own). PLAY NOW closes the Catalog and opens the room's games (entering the room first, if it's another);
+        // LATER sends the cards into the room's games button (when the player is in that room), its NEW badge waiting.
+        SquishSquad.Screens.UnlockScreen _unlock; Action _afterUnlock; SquishSquad.Games.Yard.View.YardPageLayout _yardLayout;
+        void ShowUnlock(GameUnlock u, bool test = false)
+        {
+            if (u == null) return;
+            if (_unlock != null) { Toast(HouseUnlocks.ToastOf(u)); return; }   // (one at a time)
+            if (u.Room == "backyard" && _yardLayout == null)
+            {
+                var t = Resources.Load<TextAsset>(SquishSquad.Games.Yard.View.YardPageLayout.Root + "yardpage");
+                if (t != null) { _yardLayout = JsonUtility.FromJson<SquishSquad.Games.Yard.View.YardPageLayout>(t.text); Resources.UnloadAsset(t); }
+            }
+            var info = HouseUnlocks.Info(u, g => SquishSquad.Screens.UnlockPosters.For(g, _yardLayout));
+            if (info == null) { Toast(HouseUnlocks.ToastOf(u)); return; }
+            // the button that has them now, in screen dp (frame px -> the screen's px -> dp), when it's this room's
+            var b = _sim.S.Cur != u.Room ? null : u.Room == "bedroom" ? SleepBox() : u.Room == "backyard" ? YardBox() : u.Room == "kitchen" ? YardBox() : null;
+            if (b != null)
+            {
+                info.TargetX = (float)((b[0] + b[2] / 2 + HouseFrame.MX) * _k / UiPiece.PxPerDp);
+                info.TargetY = (float)((b[1] + b[3] / 2 + HouseFrame.MY) * _k / UiPiece.PxPerDp);
+            }
+            _unlock = SquishSquad.Screens.UnlockScreen.Create(transform.parent, info);
+            if (test) _unlock.AutoLaterMs = 3000;
+            string room = u.Room;
+            _unlock.OnDone = play =>
+            {
+                _overGone = Time.frameCount;
+                _unlock?.Remove(); _unlock = null;
+                if (test) { _perfUnlockAt = SquishSquad.App.PerfLab.UnlockRepeat ? Now + 1000 : double.MaxValue; return; }
+                if (play) PlayUnlocked(room);
+            };
+        }
+        // PLAY NOW: the Catalog closed, the room's games opened (in that room: entered first, opened once it's in)
+        void PlayUnlocked(string room)
+        {
+            Action open = room == "bedroom" ? OpenSleep : room == "backyard" ? OpenYard : room == "kitchen" ? OpenFeed : (Action)null;
+            if (open == null) return;
+            if (_sim.Shop) _sim.CloseShop();
+            if (_sim.S.Cur != room) Enter(room, null, null, Now);
+            _afterUnlock = open;
+        }
+        // (measuring, PerfLab unlock=<game>: as if the item that opens it were bought, once the room is in)
+        double _perfUnlockAt = -1;
+        void PerfUnlock(double now)
+        {
+            var g = SquishSquad.App.PerfLab.Unlock;
+            if (string.IsNullOrEmpty(g) || _unlock != null || _entering || _room.Busy || _fillT0 >= 0) return;
+            if (_perfUnlockAt < 0) { _perfUnlockAt = now + SquishSquad.App.PerfLab.UnlockAt * 1000; return; }
+            if (now < _perfUnlockAt) return;
+            _perfUnlockAt = double.MaxValue;
+            var room = HouseUnlocks.RoomOf(g) ?? _sim.S.Cur;
+            var u = new GameUnlock { Room = room, Games = room == "backyard" ? HouseYard.Sibs(g) : new List<string> { g } };
+            // (the item's name: the game's cheapest toy, or the first bed past the starter)
+            var S = _room.Save;
+            if (room == "backyard") { var ids = HouseYard.Ids(g, S.D); if (ids.Count > 0 && S.D.Row(ids[0]) is JObj r) u.Item = S.D.ShortName(r); }
+            else if (room == "bedroom") { var st = HouseBedroom.StarterId(S); foreach (var r in S.D.Rows) if (HouseBedroom.IsBed(r) && r.Str("id") != st) { u.Item = S.D.ShortName(r); break; } }
+            ShowUnlock(u, true);
+        }
         double[] YardBox() { var y = _hud.Yard; return y == null ? null : new[] { 852 + HouseFrame.MX - y.Right - y.W, y.Top - HouseFrame.MY, y.W, y.H }; }
         bool OnYardBtn(double fx, double fy) { var b = YardBox(); return YardBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawYardBtn(double now)
@@ -583,10 +646,12 @@ namespace SquishSquad.House.View
             double now = Now;
             if (!_revealed) return;   // (built, behind the menu's trip: Reveal)
             StepDrawing(now);
+            PerfUnlock(now);
             // (a room being entered, or its values being read on another thread: the save and the squad stand still, and what's
             //  tapped meanwhile waits)
-            bool esc = Input.GetKeyDown(KeyCode.Escape) && Time.frameCount != _overGone;   // (the press that closed what was over the room isn't the room's too)
-            if (_entering || _room.Busy || _map.Working) { Latch(esc); DrawChrome(now); if (!_map.Working) BeginDrawing(); return; }
+            // ("NEW GAME UNLOCKED!" over the house: its own touches and back, none of them the house's)
+            bool esc = _unlock == null && Input.GetKeyDown(KeyCode.Escape) && Time.frameCount != _overGone;   // (the press that closed what was over the room isn't the room's too)
+            if (_entering || _room.Busy || _map.Working) { if (_unlock == null) Latch(esc); DrawChrome(now); if (!_map.Working) BeginDrawing(); return; }
             if (esc || _latEsc)
             {
                 _latEsc = false;
@@ -597,7 +662,9 @@ namespace SquishSquad.House.View
                 if (_sim.Map) { _sim.CloseMap(); BeginDrawing(); return; }
                 Leave(); return;
             }
-            HandleInput(now);
+            if (_unlock != null) { }   // (the reveal's up: the house only draws)
+            else if (_afterUnlock != null) { var open = _afterUnlock; _afterUnlock = null; open(); }   // (its PLAY NOW, the room in)
+            else HandleInput(now);
             if (_yard != null || _feed != null || _sleep != null || this == null) return;
             if (_entering) { DrawChrome(now); BeginDrawing(); return; }
             // PERF 2026-11-20 (webgame/patches.mjs safe / loop, app/menu.js SquishPerf.freeze): the house stands still
@@ -962,6 +1029,7 @@ namespace SquishSquad.House.View
             if (_yard != null) Destroy(_yard.gameObject);
             _sleep?.Close();
             _feed?.Close();
+            _unlock?.Remove(); _unlock = null;
             _squad?.Destroy();
             _wheel?.Destroy();
             _edit?.Destroy();
