@@ -3,7 +3,7 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
-## The owner's seven issues of 2026-12-08, done overnight: on the A15 (local develop a339c47a, not pushed)
+## The owner's seven issues of 2026-12-08, done overnight: on the A15 (develop a339c47a, pushed 2026-12-09)
 
 The owner's list (away; decisions left to Claude): the Sleepover picker and choreography, the kitchen's games page, Slide &
 Splash's freezes and flashes, the kitchen catalog's Food, the needs notifications, the bathroom game, the Shop's two deal
@@ -244,7 +244,7 @@ Release APK, `tools/unity/perf/tour.sh` (tour files in the session scratchpad: `
   fixed in 7499cf29, 40/40 sounds decode, the board plays) but runs at 15-18 fps, 10 playing; Bubble Scrub 13 fps,
   Drop the Beat 8, the Sleepover sketch 25 (opening screens).
 
-## Yard games: the HOW TO PLAY card, PLAY AGAIN and PLAY (2026-12-08, fixed on local develop, not pushed)
+## Yard games: the HOW TO PLAY card, PLAY AGAIN and PLAY (2026-12-08, fixed on develop, pushed 2026-12-09)
 
 Found playing Bounce Dunk and Hoop Climb on the A15 (release APKs, `tools/unity/perf/tour.sh`). "Lost" = the frames'
 time over 16.7 ms in a step's first 3 s, from SurfaceFlinger's present times (the tour's `.present` file).
@@ -275,7 +275,7 @@ time over 16.7 ms in a step's first 3 s, from SurfaceFlinger's present times (th
   drawn a few a frame behind the card. And PLAY AGAIN's first frame is 150-250 ms: the game's reset
   (`YardJs.Click("res")`, on the main thread after the step; a first open runs `YardJs.Open` on the rig thread).
 
-## MY HOUSE showed empty rooms: the trip in's fade never ended (2026-12-08, fixed on local develop, not pushed)
+## MY HOUSE showed empty rooms: the trip in's fade never ended (2026-12-08, fixed on develop, pushed 2026-12-09)
 
 On the A15 with develop's latest merges, every room opened with its walls and floor only: no furniture, no squad.
 `HouseScreen.Fill` gave the fade's bezier `(t - 500) / 350` unclamped; past 1 that curve falls (0.66 at 2, 0 near 3,
