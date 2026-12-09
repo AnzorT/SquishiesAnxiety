@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dance Club Games</title>
+<meta name="claude:search" content="The Dance Club's mini-games in one place, each on its own tab: Drop the Beat (be the DJ at the booth), Dance Machine (hit the arrows on a glowing dance pad) and Air Hockey (play a squishy at the games table). Playable sketches of a cute plush-creature game, a party arcade of rhythm and table games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+/* VOICE: party arcade. IDEA: the club's game cabinets lined up, one marquee tab each. PICTURE: the game itself, filling
+   the window under a slim marquee. COLOUR: night navy, neon magenta/cyan/lime for the lit tab. TYPE: rounded system
+   faces. LAYOUT: a 44px tab bar, the game's frame below it, one game loaded at a time (its sound stops on switching). */
+:root{color-scheme:dark;--bg:#0d0a24;--bar:#17103a;--ink:#f4ecff;--dim:#9a8cc8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:600 15px/1.2 ui-rounded,"Nunito","Segoe UI",system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+nav{display:flex;gap:6px;padding:6px 8px;background:var(--bar);border-bottom:1px solid #2c2160;overflow-x:auto;flex:none}
+nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;color:var(--dim);text-decoration:none;white-space:nowrap}
+nav a:hover{color:var(--ink);background:#231a52}
+nav a:focus-visible{outline:2px solid #3ff;outline-offset:2px}
+nav a i{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.5}
+nav a[aria-current]{color:#fff;background:#2a1d66;box-shadow:inset 0 0 0 1.5px var(--c),0 0 14px -4px var(--c)}
+nav a[aria-current] i{background:var(--c);opacity:1;box-shadow:0 0 8px var(--c)}
+main{flex:1;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
+</style></head><body>
+<nav aria-label="Games">
+  <a href="#drop-the-beat" style="--c:#ff3fbf"><i></i>Drop the Beat</a>
+  <a href="#dance-machine" style="--c:#3ff0ff"><i></i>Dance Machine</a>
+  <a href="#air-hockey" style="--c:#b6ff3f"><i></i>Air Hockey</a>
+</nav>
+<main><iframe id="f" title="Game" allow="autoplay; fullscreen"></iframe></main>
+<script>
+{
+  const games = {'drop-the-beat': 'dance-club/index.html', 'dance-machine': 'dance-machine/index.html', 'air-hockey': 'air-hockey/index.html'};
+  const f = document.getElementById('f');
+  const show = () => {
+    let k = location.hash.slice(1);
+    if (!games[k]) k = 'drop-the-beat';
+    for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.hash === '#' + k);
+    if (f.dataset.k !== k) { f.dataset.k = k; f.src = games[k]; }
+    f.focus();
+  };
+  addEventListener('hashchange', show);
+  show();
+}
+</script>
+</body></html>
