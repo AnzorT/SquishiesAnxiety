@@ -24,6 +24,9 @@ namespace SquishSquad.Creatures
         static JsObject _files;
         static int _lastFrame = -1;
         static double _clockMs, _t0 = -1;
+        /// <summary>The realm's clock held: Advance skips its step and drops the time meanwhile, so none of it jumps in
+        /// when it resumes (the yard games' loading cover holds a game's play while its world pre-draws under it).</summary>
+        public static bool ClockHeld;
         /// <summary>The time the rig took last Unity frame (ms): its clock step and every creature's markup.</summary>
         public static double LastFrameMs { get; private set; }
         static double _spent;
@@ -334,6 +337,7 @@ namespace SquishSquad.Creatures
             double now = Time.unscaledTimeAsDouble * 1000;
             if (_t0 < 0) _t0 = now;
             double target = now - _t0, dt = target - _clockMs;
+            if (ClockHeld) { _clockMs = target; Spent(sw); return; }   // (held: no step, the frame's time dropped)
             if (dt >= MinStep)
             {
                 double step = Math.Min(dt, MaxStep);

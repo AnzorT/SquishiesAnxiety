@@ -65,21 +65,26 @@ namespace SquishSquad.App
         // the ones decoded here (not Resources' own: destroyed, not unloaded, when let go)
         static readonly HashSet<Texture2D> Made = new HashSet<Texture2D>();
 
+        // bumped as a part's pictures are let go: a preload started before it lands quietly instead of re-adding them
+        static int _picsEpoch;
+
         /// <summary>Loads pictures in the background (ScreenPiece.Picture's), ahead of their use.</summary>
         public static void PreloadPictures(IEnumerable<string> paths)
         {
+            int epoch = _picsEpoch;
             foreach (var path in paths)
             {
                 if (Pictures.ContainsKey(path)) continue;
                 var p = path;
                 var req = Resources.LoadAsync<Texture2D>(p);
-                req.completed += _ => { if (req.asset is Texture2D t && !Pictures.ContainsKey(p)) Pictures[p] = t; };
+                req.completed += _ => { if (epoch == _picsEpoch && req.asset is Texture2D t && !Pictures.ContainsKey(p)) Pictures[p] = t; };
             }
         }
 
         /// <summary>Lets go of the pictures whose paths start with `prefix` (their part is over).</summary>
         public static void ForgetPictures(string prefix)
         {
+            _picsEpoch++;
             var gone = new List<string>();
             foreach (var kv in Pictures) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) { if (Made.Remove(kv.Value)) UnityEngine.Object.Destroy(kv.Value); else Resources.UnloadAsset(kv.Value); gone.Add(kv.Key); }
             foreach (var k in gone) Pictures.Remove(k);

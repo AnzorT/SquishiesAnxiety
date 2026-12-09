@@ -52,6 +52,8 @@ namespace SquishSquad.Games.Yard.View
         readonly Dictionary<string, Pic> _pics = new Dictionary<string, Pic>();
         readonly Transform _root;
         readonly List<Seg> _segs = new List<Seg>();
+        // pictures (re)drawn since made: the loading cover over a move into a game (YardScreen) waits for these to settle
+        public int Drew;
         public YardSprites(Transform root) { _root = root; }
 
         /// <summary>Layer `i`'s pictures this frame (its top-level elements `kids`), from sorting order `order` up.
@@ -296,6 +298,7 @@ namespace SquishSquad.Games.Yard.View
                     + "\" preserveAspectRatio=\"none\" overflow=\"visible\"><defs>" + used + "</defs>" + s.Markup + "</svg>";
                 pic.P.SetSvg(svg, (float)w, (float)h, 0);
                 pic.Cut = pic.P.CropCut;
+                Drew++;
             }
             // the picture's dp (its units × S0 × suk from its region's corner) → the layer's dp → the screen
             pic.P.Transform = layer * Affine.ScaleBy(suk, suk) * M * Affine.Translate(pic.Vx, pic.Vy) * Affine.ScaleBy(1 / (pic.S0 * suk), 1 / (pic.S0 * suk));

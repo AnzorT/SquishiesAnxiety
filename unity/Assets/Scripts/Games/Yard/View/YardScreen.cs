@@ -69,11 +69,16 @@ namespace SquishSquad.Games.Yard.View
             _au = gameObject.AddComponent<AudioSource>(); _au.playOnAwake = false;
             SvgText.Install();
             Load();
+            // the loading cover's squishy frames, loading in the background as the page opens (the launch screen's:
+            // ~30 MB once all 280 are in, let go in OnDestroy; without it each pop's first frame waits for its file)
+            SquishSquad.App.ScreenHost.PreloadPictures(SquishSquad.Ui.Screens.LaunchLoading.AllPictures());
         }
 
         void OnDestroy()
         {
             EndGame(); ClosePage();
+            _loadHost?.Dispose();
+            SquishSquad.App.ScreenHost.ForgetPictures(SquishSquad.Ui.Screens.LaunchLoading.Dir);   // (their part is over: ~30 MB)
             if (_root != null) Destroy(_root.gameObject);
         }
 
@@ -146,16 +151,26 @@ namespace SquishSquad.Games.Yard.View
         void Play(string id)
         {
             EndGame(); ClosePage();
+            // the loading cover up first, the game opened under it once it's opaque (UpdateHere's OpenPending): its
+            // first tick and draws (Slide & Splash's whole run at once) no longer freeze the page after the tap
+            _pendingGame = id;
+            ArmCover();
+        }
+        string _pendingGame;
+        void OpenPending()
+        {
+            string id = _pendingGame; _pendingGame = null;
             bool ok = false;
             try { ok = NativeRig.Tick() && YardJs.Available && YardJs.Open(id, PlayerKey); }
             catch (Exception e) { Debug.LogWarning("[YardScreen] " + id + ": " + e.Message); }
-            if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); OpenPage(); return; }
+            if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); ClearCover(); OpenPage(); return; }
             _game = id;
             _gm = new YardGameModel(_w / pk, _h / pk);
         }
 
         void EndGame()
         {
+            ClearCover();
             if (_game == null) return;
             try { YardJs.Close(); } catch (Exception) { }
             SyncSave();
@@ -166,7 +181,7 @@ namespace SquishSquad.Games.Yard.View
             // game makes its own (P)
             foreach (var p in _p.Values) if (p != null) Destroy(p.gameObject);
             _p.Clear(); _runs.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null;
-            _game = null; _gm = null;
+            _game = null; _gm = null; _lastPhase = null;
             _down = false; _press = null;
         }
 
@@ -176,6 +191,9 @@ namespace SquishSquad.Games.Yard.View
             long p0 = SquishSquad.App.PerfLog.Mark();
             var u = YardJs.Ui();
             SquishSquad.App.PerfLog.Add("yard: ui state", p0);
+            // a move into the play without a tap seen (a game restarting itself): the cover over it as well (taps on
+            // PLAY and the results' buttons arm it in GameInput, earlier)
+            if (u.Phase == "play" && (_lastPhase == "intro" || _lastPhase == "result") && !_loadOn) ArmCover();
             // the page's wood behind the frame, the frame and its ring
             Backdrop();
             Show("frame", _gm.Frame(u.Phase == "intro" ? "#24103e" : "#eaf7ff"), O - 5);
@@ -209,6 +227,7 @@ namespace SquishSquad.Games.Yard.View
                     _layerMarkup["poster"] = inner;
                     // (the rig's fabric tile: left out, as the poster's still is drawn here as one picture)
                     p.SetSvg(StageSvg("", Grain.Replace(inner, "data-grain=\"")), (float)(780 * g.Su * g.K), (float)(360 * g.Su * g.K), 2);
+                    _drewTotal++;
                 }
                 p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
             }
@@ -297,6 +316,7 @@ namespace SquishSquad.Games.Yard.View
                     {
                         _layerMarkup[id] = key;
                         p.SetSvg(StageSvg(defsAll, inner), (float)(780 * g.Su * g.K), (float)(360 * g.Su * g.K), 2);
+                        _drewTotal++;
                     }
                     p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
                     continue;
@@ -419,6 +439,7 @@ namespace SquishSquad.Games.Yard.View
                 {
                     q.Markup = markup;
                     p.SetSvg(StageSvg(DefsFor(defs, markup), markup), W, H, 2);
+                    _drewTotal++;
                 }
                 p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
             }
@@ -482,6 +503,64 @@ namespace SquishSquad.Games.Yard.View
             o.V.Order = order;
         }
 
+        // ---------- the loading cover (2026-12-09, the user's request): the launch's loading screen over every move
+        // into a game (a card on the page, PLAY on the intro's poster, the results' Play again), until the game under it
+        // is really ready: its world's pictures all drawn, and its clock held until then (play begins as the cover
+        // fades, not under it). The tap on Slide & Splash's PLAY froze ~1 s on the whole sled run drawn at once, its
+        // first moments half-drawn. Driven by that drawing, not a timer: a squishy pops per 10 % on its own ramp, and
+        // once the drawing has settled (a few frames with next to no new picture) and it's been up a moment, it fades
+        // away. The 6 s cap is the backstop (a world that never stops redrawing still opens, its later draws landing
+        // under the fade). Its frames are the launch screen's, preloaded as the page opens (StartHere).
+        SquishSquad.App.ScreenHost _loadHost;
+        SquishSquad.Ui.Screens.LaunchLoading _load;
+        bool _loadOn, _loadLeaving, _ticked;
+        double _loadMs, _shown;
+        int _drewTotal, _lastDraws, _armDraws, _calm;
+        const double CoverMinMs = 700, CoverMaxMs = 6000, CoverRampMs = 1500;
+
+        void ArmCover()
+        {
+            // a new run of it each time (its pops are scheduled from its own clock); the host and its drawn pieces (the
+            // background, the name: Keep) stay, so a second showing draws nothing again
+            _load = new SquishSquad.Ui.Screens.LaunchLoading(_w / pk, _h / pk, UnityEngine.Random.Range(0, SquishSquad.Ui.Screens.LoadingTips.Launch.Length));
+            _loadOn = true; _loadLeaving = false; _ticked = false; _loadMs = 0; _shown = 0;
+            _armDraws = _lastDraws = _drewTotal + (_sprites != null ? _sprites.Drew : 0);
+            _calm = 0;
+            if (_loadHost == null) _loadHost = new SquishSquad.App.ScreenHost(_root, "yard loading") { BaseOrder = 30000 };   // (over the HUD's O + 1000 + n)
+            _loadHost.Shown = true;
+        }
+
+        void DriveCover()
+        {
+            if (!_loadOn) return;
+            double ms = _loadMs += Time.unscaledDeltaTime * 1000;
+            int draws = _drewTotal + (_sprites != null ? _sprites.Drew : 0);
+            // calm: a couple of small redraws a frame still count (an animated detail settling); in the play the
+            // realm's clock is held while the cover is up, so the drawn world is still and this always comes
+            _calm = draws - _lastDraws <= 2 ? _calm + 1 : 0;
+            _lastDraws = draws;
+            // ready: the game has run under it, it drew something and has been still a few frames (or nothing was going
+            // to be drawn: the poster's alone, drawn on its first frame), and it's been seen a moment; the cap is the backstop
+            bool settling = !_ticked ? false : draws != _armDraws ? _calm >= 5 : ms > 900;
+            bool ready = (ms >= CoverMinMs && settling) || ms >= CoverMaxMs;
+            if (ready) _shown = 1;   // (the rest of the squad pops as it fades)
+            else _shown = Math.Max(_shown, Math.Min(0.95, ms / CoverRampMs));
+            if (!_loadLeaving) _load.Progress(_shown, ms);   // (scheduled once it's going: the last pops come during the fade, not after)
+            if (ready) { _loadLeaving = true; _load.LeaveAt(ms); }   // (fading: the game's touches and its clock go again under it)
+            // the realm's clock held while the cover hides the play: the world pre-draws under it, still, and play
+            // begins as it fades; the intro and the results run on (the poster's rig poses, the card's buttons live)
+            NativeRig.ClockHeld = !_loadLeaving && _lastPhase == "play";
+            _loadHost.Show(_load.Pieces(ms));
+            if (ready && _load.Over(ms)) { _loadOn = false; _load = null; _loadHost.Shown = false; }
+        }
+
+        void ClearCover()
+        {
+            _loadOn = false; _load = null; _pendingGame = null;
+            NativeRig.ClockHeld = false;
+            if (_loadHost != null) _loadHost.Shown = false;
+        }
+
         // ---------- the loop ----------
         // (the time it takes, in the [Perf] log: App/PerfLog)
         void Update()
@@ -498,17 +577,25 @@ namespace SquishSquad.Games.Yard.View
             if (_game == null)
             {
                 PageInput(now);
-                if (_game == null) { if (_bg != null) _bg.Visible = false; HideUnused(); DrawPage(now); return; }
+                if (_game == null && _pendingGame == null) { if (_bg != null) _bg.Visible = false; HideUnused(); DrawPage(now); return; }
             }
             else GameInput();
-            // the one clock (the game's loop and its creatures), then what it says
+            // the loading cover just went up (a card's tap, PLAY): its fade-in finishes before the game's first,
+            // heaviest tick and draws happen under it
+            if (_loadOn && !_ticked && _loadMs < SquishSquad.Ui.Screens.LaunchLoading.FadeInMs) { DriveCover(); return; }
+            if (_pendingGame != null) OpenPending();
+            if (_game == null) { HideUnused(); DrawPage(now); return; }   // (the game couldn't run: back on the page)
+            // the one clock (the game's loop and its creatures), then what it says; while the loading cover hides the
+            // play its steps are held (DriveCover's NativeRig.ClockHeld: the world pre-draws behind it, play begins as it fades)
             long pc = SquishSquad.App.PerfLog.Mark();
             if (!NativeRig.Tick()) { EndGame(); OpenPage(); return; }
+            _ticked = true;
             foreach (var s in YardJs.Sfx()) Sfx(s);
             if (YardJs.Closed) { EndGame(); OpenPage(); HideUnused(); DrawPage(now); return; }
             SquishSquad.App.PerfLog.Add("yard: tick, sfx, closed", pc);
             DrawGame(now);
             HideUnused();
+            DriveCover();
         }
         void Exit() { OnExit?.Invoke(); Destroy(gameObject); }
 
@@ -524,6 +611,7 @@ namespace SquishSquad.Games.Yard.View
         }
         void GameInput()
         {
+            if (_loadOn && !_loadLeaving) return;   // (the loading cover is up: the game and its buttons wait for it; Escape still works)
             bool down = Input.GetMouseButtonDown(0), up = Input.GetMouseButtonUp(0), held = Input.GetMouseButton(0);
             Vector2 pos = Input.mousePosition;
             if (Input.touchCount > 0) { var t = Input.GetTouch(0); pos = t.position; down = t.phase == TouchPhase.Began; up = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled; held = !up; }
@@ -547,9 +635,9 @@ namespace SquishSquad.Games.Yard.View
             if (pr == null || pr.StartsWith("btn:") || _moved || _gm.Hit(xdp, ydp) != pr) return;
             if (pr == "back") YardJs.Click("back");
             else if (pr == "iback") YardJs.Click("iback");
-            else if (pr == "play") YardJs.Click("play");
+            else if (pr == "play") { YardJs.Click("play"); ArmCover(); }
             else if (pr.StartsWith("opt:")) YardJs.Click("opt", int.Parse(pr.Substring(4)));
-            else if (pr.StartsWith("res:")) YardJs.Click("res", int.Parse(pr.Substring(4)));
+            else if (pr.StartsWith("res:")) YardJs.Click("res", int.Parse(pr.Substring(4)));   // (no cover here: "Yard games" would flash it over the card; a restart's arm is DrawGame's)
         }
 
         // ---------- the page of the games ----------
@@ -633,7 +721,7 @@ namespace SquishSquad.Games.Yard.View
         bool _pDown; string _pHit; YardPageModel.Hit _pKind;
         void PageInput(double now)
         {
-            if (_page == null) return;
+            if (_page == null || _loadOn) return;
             bool down = Input.GetMouseButtonDown(0), up = Input.GetMouseButtonUp(0), held = Input.GetMouseButton(0);
             Vector2 pos = Input.mousePosition;
             if (Input.touchCount > 0) { var t = Input.GetTouch(0); pos = t.position; down = t.phase == TouchPhase.Began; up = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled; held = !up; }
