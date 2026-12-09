@@ -30,11 +30,15 @@ namespace SquishSquad.Screens
         float _scrollX, _scrollMax;
         // the loops of the Deals cards (rays, shines, twinkles, the TV, the flame, today's day, the bursts)
         readonly Dictionary<string, Loop> _loops = new Dictionary<string, Loop>();
-        readonly Dictionary<string, AnimatedValue> _spins = new Dictionary<string, AnimatedValue>();
+        readonly Dictionary<string, (AnimatedValue v, CompositeAnimation a)> _spins = new Dictionary<string, (AnimatedValue, CompositeAnimation)>();
         int _shown;   // useProgressive: the parts built so far
 
         void BuildDealsLoops()
         {
+            // stop the loops the last build started before dropping them: clearing the dictionaries alone left every
+            // loop re-registering on the tick forever, piling up with each tab switch (the gem jar's shine/twinkles too)
+            foreach (var l in _loops.Values) l.Stop();
+            foreach (var s in _spins.Values) s.a.Stop();
             _loops.Clear();
             _spins.Clear();
             _shown = 1;
@@ -48,23 +52,26 @@ namespace SquishSquad.Screens
         /// <summary>A sequence loop 0 → 1 → 0 (two eased halves of `a` and `b` ms), as Burst / NoAdsArt / StreakFlame run it.</summary>
         double Swing(string id, double a, double b)
         {
-            if (!_spins.TryGetValue(id, out var v))
+            if (!_spins.TryGetValue(id, out var spin))
             {
-                _spins[id] = v = new AnimatedValue(0);
-                Animated.Loop(Animated.Sequence(Motion.Timing(v, 1, a, Easing.InOut(Easing.Sin)), Motion.Timing(v, 0, b, Easing.InOut(Easing.Sin)))).Start();
+                var v = new AnimatedValue(0);
+                var anim = Animated.Loop(Animated.Sequence(Motion.Timing(v, 1, a, Easing.InOut(Easing.Sin)), Motion.Timing(v, 0, b, Easing.InOut(Easing.Sin))));
+                _spins[id] = spin = (v, anim);
+                anim.Start();
             }
-            return v.GetValue();
+            return spin.v.GetValue();
         }
         /// <summary>A linear 0 → 1 loop (RaysSpin, ShineSweep's bezier when `ease`), started after `delay`.</summary>
         double Spin(string id, double ms, double delay = 0, Func<double, double> ease = null)
         {
-            if (!_spins.TryGetValue(id, out var v))
+            if (!_spins.TryGetValue(id, out var spin))
             {
-                _spins[id] = v = new AnimatedValue(0);
+                var v = new AnimatedValue(0);
                 var a = Animated.Loop(Motion.Timing(v, 1, ms, ease ?? Motion.Linear));
+                _spins[id] = spin = (v, a);
                 if (delay > 0) _t.SetTimeout(() => a.Start(), delay); else a.Start();
             }
-            return v.GetValue();
+            return spin.v.GetValue();
         }
 
         void ScrollDeals(float x) { _scrollX = Math.Max(0, Math.Min(_scrollMax, x)); }

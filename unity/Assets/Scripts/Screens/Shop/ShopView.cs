@@ -112,6 +112,9 @@ namespace SquishSquad.Screens
         {
             _built = true;
             _tabAt = _t.Now;
+            // the last build's bobs stop before they're dropped: every tab switch built 5 more loops that never stopped
+            if (_bob != null) foreach (var b in _bob) b?.Stop();
+            _dealBob?.Stop();
             _bob = new Loop[4];
             for (int i = 0; i < 4; i++) _bob[i] = new Loop(_t, 2800, Tab == "chests" ? (i * 0.7 % 2.8) * 1000 : 0);
             _dealBob = new Loop(_t, 2600);

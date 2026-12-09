@@ -40,8 +40,10 @@ namespace SquishSquad.Screens
 
         readonly AnimatedValue _prog = new AnimatedValue(0), _zoom = new AnimatedValue(0), _out = new AnimatedValue(0), _hop = new AnimatedValue(0), _flick = new AnimatedValue(0), _tipFade = new AnimatedValue(1);
         readonly double _t0;
+        CompositeAnimation _hopLoop, _flickLoop;
         int _tip;
         bool _leaving;
+        bool _closed;
         public bool Done { get; private set; }
 
         /// <summary>`tip`: the first tip (the app's is random: Math.floor(Math.random() * 4)).</summary>
@@ -52,8 +54,8 @@ namespace SquishSquad.Screens
             _t0 = _t.Now;
             Motion.Timing(_out, 1, 180, Easing.InOut(Easing.Ease)).Start();
             Motion.Timing(_prog, 0.9, CREEP_MS, Easing.Out(Easing.Cubic)).Start();
-            Animated.Loop(Animated.Sequence(Motion.Timing(_hop, 1, 170, Easing.Out(Easing.Quad)), Motion.Timing(_hop, 0, 170, Easing.In(Easing.Quad)))).Start();
-            Animated.Loop(Animated.Sequence(Motion.Timing(_flick, 1, 420, Easing.InOut(Easing.Sin)), Motion.Timing(_flick, 0, 560, Easing.InOut(Easing.Sin)))).Start();
+            _hopLoop = Animated.Loop(Animated.Sequence(Motion.Timing(_hop, 1, 170, Easing.Out(Easing.Quad)), Motion.Timing(_hop, 0, 170, Easing.In(Easing.Quad)))); _hopLoop.Start();
+            _flickLoop = Animated.Loop(Animated.Sequence(Motion.Timing(_flick, 1, 420, Easing.InOut(Easing.Sin)), Motion.Timing(_flick, 0, 560, Easing.InOut(Easing.Sin)))); _flickLoop.Start();
             void Tips()
             {
                 Motion.Timing(_tipFade, 0, 220, Easing.InOut(Easing.Ease)).Start(r =>
@@ -66,6 +68,18 @@ namespace SquishSquad.Screens
         }
 
         readonly Action _tipTimer;
+
+        /// <summary>Everything the view keeps running on the ticker (the coin's hop, the candle's flicker, the tips) stops:
+        /// called when the zoom finishes and when the chest opening ends with the vault still up (ChestOpening.Finish), so no
+        /// loop of a dropped vault goes on re-registering forever.</summary>
+        public void Close()
+        {
+            if (_closed) return;
+            _closed = true;
+            _tipTimer();
+            _hopLoop.Stop();
+            _flickLoop.Stop();
+        }
         Action Every(Action a, double ms)
         {
             bool on = true;
@@ -99,7 +113,7 @@ namespace SquishSquad.Screens
 
         void Go()
         {
-            if (_leaving) return;
+            if (_leaving || _closed) return;
             _leaving = true;
             _prog.StopAnimation();
             Motion.Timing(_prog, 1, 260, Easing.Out(Easing.Quad)).Start(r =>
@@ -107,7 +121,7 @@ namespace SquishSquad.Screens
                 Animated.Parallel(
                     Motion.Timing(_zoom, 1, 620, Easing.In(Easing.Cubic)),
                     Animated.Sequence(Animated.Delay(430), Motion.Timing(_out, 0, 240, Easing.InOut(Easing.Ease)))
-                ).Start(e => { Done = true; _tipTimer(); OnDone?.Invoke(); });
+                ).Start(e => { Done = true; Close(); OnDone?.Invoke(); });
             });
         }
 
