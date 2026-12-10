@@ -86,7 +86,7 @@ function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transfor
   q=Math.max(.75,Math.min(2,s*(devicePixelRatio||1)));cv.width=Math.round(W*q);cv.height=Math.round(H*q);buildBg()}
 /* ---------- camera: first person, at our end of the table, looking along it ---------- */
 /* physics stays flat: x = along the table (0 = our goal, R = far goal), y = across (CY = middle) */
-const F=2360,CB=1000,CH=371,FAR_Y=130,Y0=FAR_Y-F*CH/(CB+R),RZ=26,RW=44,HALF=260,SX0=585;
+const F=2360,CB=1000,CH=295,FAR_Y=215,Y0=FAR_Y-F*CH/(CB+R),RZ=26,RW=44,HALF=260,SX0=585;
 const PXs=(a,ac)=>SX0+ac*F/(a+CB), PYs=(a,z)=>Y0+F*(CH-z)/(a+CB);
 /* ---------- static layers: club backdrop, and the table (drawn over the opponent's lower body) ---------- */
 let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
@@ -99,7 +99,7 @@ function buildBg(){bg.width=bg2.width=cv.width;bg.height=bg2.height=cv.height;sd
   g.lineCap='round';g.lineWidth=5;g.shadowBlur=18;g.shadowColor='#ff3fd0';g.strokeStyle='rgba(255,70,210,.6)';g.beginPath();g.moveTo(20,24);g.lineTo(20,120);g.moveTo(20,24);g.lineTo(60,24);g.stroke();
   g.shadowColor='#2fe6ff';g.strokeStyle='rgba(60,230,255,.6)';g.beginPath();g.moveTo(1150,24);g.lineTo(1150,120);g.moveTo(1150,24);g.lineTo(1110,24);g.stroke();
   g.shadowColor='#b07bff';g.strokeStyle='rgba(176,123,255,.35)';g.lineWidth=4;g.beginPath();g.moveTo(0,118);g.lineTo(W,118);g.stroke();g.shadowBlur=0;
-  gr=g.createRadialGradient(585,70,10,585,70,330);gr.addColorStop(0,'rgba(255,225,255,.22)');gr.addColorStop(1,'rgba(255,225,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  gr=g.createRadialGradient(585,100,10,585,100,330);gr.addColorStop(0,'rgba(255,225,255,.22)');gr.addColorStop(1,'rgba(255,225,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
   gr=g.createLinearGradient(0,150,0,H);gr.addColorStop(0,'rgba(255,150,50,0)');gr.addColorStop(1,'rgba(255,150,50,.22)');g.fillStyle=gr;g.fillRect(0,150,W,H-150);
   // table
   g=bg2.getContext('2d');g.setTransform(q,0,0,q,0,0);g.lineJoin='round';
@@ -172,11 +172,11 @@ function bigText(t,sz,col,a){X.save();X.globalAlpha=a;X.font='800 '+sz+'px "Balo
 function draw(){X.setTransform(q,0,0,q,0,0);X.drawImage(bg,0,0,W,H);display();
   const mood=i=>cheerT[i]>0?1:cheerT[1-i]>0?-1:0,oc=COLS[(colI+2)%6],mo=mood(1);
   // looming opponent behind the far rail: leans toward the puck, droops when beaten
-  const psx=puck.show?PXs(puck.x,puck.y-CY):SX0,lean=cl((psx-SX0)*.14,-50,50),oy=38+(mo<0?20:0);
-  X.save();X.translate(SX0+lean,oy);X.rotate(lean/420);squishy(0,0,1.95,oc,mo,psx-SX0-lean,500,1.7);X.restore();
+  const psx=puck.show?PXs(puck.x,puck.y-CY):SX0,lean=cl((psx-SX0)*.14,-50,50),oy=96+(mo<0?18:0);
+  X.save();X.translate(SX0+lean,oy);X.rotate(lean/420);squishy(0,0,2.0,oc,mo,psx-SX0-lean,500,1.7);X.restore();
   X.drawImage(bg2,0,0,W,H);
   // its arm reaching down to its mallet
-  const d=op.x+CB,s=F/d,kx=SX0+(op.y-CY)*s,ky=Y0+F*(CH-64)/d,dir=kx<SX0+lean?-1:1,shx=SX0+lean+dir*80,shy=oy+44;
+  const d=op.x+CB,s=F/d,kx=SX0+(op.y-CY)*s,ky=Y0+F*(CH-64)/d,dir=kx<SX0+lean?-1:1,shx=SX0+lean+dir*84,shy=oy+52;
   X.lineCap='round';X.beginPath();X.moveTo(shx,shy);X.quadraticCurveTo(shx+(kx-shx)*.45+dir*34,shy+55,kx,ky);
   X.strokeStyle='rgba(70,25,50,.5)';X.lineWidth=15*Math.max(1,s*.8);X.stroke();X.strokeStyle=oc;X.lineWidth=10*Math.max(1,s*.8);X.stroke();
   malletDraw(op,'#8aa4ee','#3a4f9a','#25376f');
