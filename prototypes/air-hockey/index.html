@@ -176,15 +176,15 @@ function squishy(x,y,s,col,mood,tx,ty,ph){const bob=Math.sin(time*2.6+ph)*.035,j
   X.restore()}
 /* the knob's rounded top (the owner, 2026-12-10): a cap rising r*.55 over the cylinder's top at height z */
 function dome(a,ac,r,z,top){const d=a+CB,s=F/d,sx=SX0+ac*s,yt=Y0+F*(CH-z)/d,rx=r*s,rt=rx*(CH-z)/d,hd=r*.55*s;
-  const g=X.createRadialGradient(sx-rx*.35,yt-rt-hd*.55,1,sx,yt,rx*1.1);g.addColorStop(0,top[0]);g.addColorStop(.75,top[1]);g.addColorStop(1,top[1]);X.fillStyle=g;
-  X.beginPath();X.ellipse(sx,yt,rx,rt,0,0,Math.PI);X.ellipse(sx,yt,rx,rt+hd,0,Math.PI,TAU);X.fill();
-  X.fillStyle='rgba(255,255,255,.3)';X.beginPath();X.ellipse(sx-rx*.32,yt-rt*.4-hd*.55,rx*.28,(rt+hd)*.18,-.3,0,TAU);X.fill()}
+  // (the same colour as the knob's side, the owner: "they still don't match"), only a soft light on it as the side has
+  X.fillStyle=top[1];X.beginPath();X.ellipse(sx,yt,rx,rt,0,0,Math.PI);X.ellipse(sx,yt,rx,rt+hd,0,Math.PI,TAU);X.fill();
+  const g=X.createRadialGradient(sx-rx*.35,yt-rt-hd*.5,1,sx-rx*.2,yt-hd*.3,rx);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=g;X.fill();
+  X.fillStyle='rgba(255,255,255,.18)';X.beginPath();X.ellipse(sx-rx*.32,yt-rt*.4-hd*.55,rx*.28,(rt+hd)*.18,-.3,0,TAU);X.fill()}
 /* a flat cylinder standing on the table at (a,ac), from height z0 to z1 */
 function cyl(a,ac,r,z0,z1,top,side,ring){const d=a+CB,s=F/d,sx=SX0+ac*s,yb=Y0+F*(CH-z0)/d,yt=Y0+F*(CH-z1)/d,rx=r*s,rb=rx*(CH-z0)/d,rt=rx*(CH-z1)/d;
   X.fillStyle=side;X.beginPath();X.moveTo(sx-rx,yt);X.lineTo(sx-rx,yb);X.ellipse(sx,yb,rx,rb,0,Math.PI,0,true);X.lineTo(sx+rx,yt);X.ellipse(sx,yt,rx,rt,0,0,Math.PI,true);X.fill();
   X.fillStyle='rgba(255,255,255,.16)';X.fillRect(sx-rx*.7,yt,rx*.22,yb-yt);
   const g=X.createRadialGradient(sx-rx*.3,yt-rt*.3,1,sx,yt,rx);g.addColorStop(0,top[0]);g.addColorStop(1,top[1]);X.fillStyle=g;X.beginPath();X.ellipse(sx,yt,rx,rt,0,0,TAU);X.fill();
-  X.strokeStyle='rgba(0,0,0,.35)';X.lineWidth=2;X.stroke();
   if(ring){X.strokeStyle=ring[0];X.lineWidth=Math.max(1.5,3*s*.8);X.beginPath();X.ellipse(sx,yt,rx*ring[1],rt*ring[1],0,0,TAU);X.stroke()}}
 function shadow(a,ac,r,off){const d=a+CB,s=F/d;X.fillStyle='rgba(30,20,50,.28)';X.beginPath();X.ellipse(SX0+ac*s+off*s,PYs(a,0)+off*.5*s,r*s*1.06,r*s*1.06*CH/d,0,0,TAU);X.fill()}
 function malletDraw(m,c1,c2,c3){const a=m.x,ac=m.y-CY;shadow(a,ac,MR,5);
