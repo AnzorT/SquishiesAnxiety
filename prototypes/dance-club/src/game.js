@@ -72,7 +72,7 @@
 
   // ---- the stage's layers ------------------------------------------------------------------------------------------------------
   // (the owner, 2026-12-10: "zoom in a bit, the window ends and we see outside at the corners")
-  const ZOOM = 'scale(1.14)';
+  const ZOOM = 'scale(1.22)';
   const CAM = $('div', 'layer', S); CAM.style.cssText = 'z-index:1;transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-origin:585px 330px;transform:' + ZOOM;
   const svgEl = (z, parent, blend) => { const d = $('div', 'layer', parent || CAM); d.style.cssText = `position:absolute;left:0;top:0;z-index:${z}` + (blend ? `;mix-blend-mode:${blend}` : ''); d.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540" width="1170" height="540" style="overflow:visible">`; return d.firstChild; };
   const roomImg = $('img', 'layer', CAM); roomImg.alt = ''; roomImg.style.cssText = 'z-index:0;position:absolute;left:0;top:0;width:1170px;height:540px';
@@ -90,7 +90,8 @@
   const fxL = svgEl(9);                          // sparks, confetti, words
   const g = (p, html, attrs) => { const e = document.createElementNS(NS, 'g'); if (html) e.innerHTML = html; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); p.appendChild(e); return e; };
   // (the round room's wall band's top, RoomModel's "M-174 270 A600 300 0 0 1 1026 270", on the stage: above it, the dome)
-  const ARC = `M${f1(RX(-174))} ${f1(RY(270))} A${f1(FRX)} ${f1(FRY)} 0 0 1 ${f1(RX(1026))} ${f1(RY(270))}`;
+  // (the owner, 2026-12-10: "the walls need to be higher": the room picture's wall band is stretched WALL_UP stage px up into the dome)
+  const WALL_UP = 40, ARC = `M${f1(RX(-174))} ${f1(RY(270) - WALL_UP)} A${f1(FRX)} ${f1(FRY)} 0 0 1 ${f1(RX(1026))} ${f1(RY(270) - WALL_UP)}`;
   dimL.innerHTML = `<defs><radialGradient id="dbVig" cx="50%" cy="42%" r="70%"><stop offset="55%" stop-color="#fff"/><stop offset="100%" stop-color="#3a2a60"/></radialGradient>
     <clipPath id="dbRoomClip"><path d="${ARC} L1420 600 L-250 600 Z"/></clipPath><clipPath id="dbDomeClip"><path d="${ARC} L1420 -120 L-250 -120 Z"/></clipPath></defs>
     <rect id="dbDim" width="1170" height="540" fill="#2a1450" clip-path="url(#dbRoomClip)"/><rect id="dbDimDome" width="1170" height="540" fill="#2a1450" clip-path="url(#dbDomeClip)"/><rect width="1170" height="540" fill="url(#dbVig)" clip-path="url(#dbRoomClip)"/>`;
@@ -308,7 +309,7 @@
   // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
   // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
   // and smaller (the floor's perspective). The first picked is the front one (or the front left), then left, right...
-  const VP = { x: 585, y: 396, dx: 150, dy: 30, s: 141 };   // (s: 15% smaller, the owner 2026-12-10)
+  const VP = { x: 585, y: 396, dx: 150, dy: 30, s: 120 };   // (s: 15% smaller twice, the owner 2026-12-10)
   const persp = y => clamp(0.3 + 0.7 * (y - RY(100)) / (VP.y - RY(100)), 0.25, 1.05);   // the size at a floor y (1 at the point)
   function vSlots(n) {
     const ks = [];
@@ -517,7 +518,7 @@
     spkL.innerHTML = ''; speakers = []; const k = SPK.h / 218;
     for (const sd of ['L', 'R']) {
       const el = $('div', 'spk', spkL); el.innerHTML = speakerSVG(sd);
-      const i = sd === 'L' ? 0 : 1, x = SPK.x[i], y = floorY(x) + SPK.d, kk = k * Math.max(0.55, persp(y) * 1.15);
+      const i = sd === 'L' ? 0 : 1, x = SPK.x[i], y = floorY(x) + SPK.d, kk = Math.min(k * Math.max(0.55, persp(y) * 1.15), (SPK.d + 126 + WALL_UP) * 0.8 / 220);   // (never above the wall's top: the owner, 2026-12-10)
       el.style.cssText = `position:absolute;left:${f1(x - (sd === 'L' ? 68 : 82) * kk)}px;top:${f1(y - 232 * kk)}px;width:${f1(150 * kk)}px;height:${f1(256 * kk)}px;transform-origin:50% 90%`;
       const q = s => [...el.querySelectorAll(s)];
       speakers.push({ el, rims: q('.rim'), halos: q('.halo'), lites: q('.lite'), cones: q('.cone'), fgl: q('.fgl')[0], k: '' });
