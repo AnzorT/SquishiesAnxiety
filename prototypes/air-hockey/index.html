@@ -215,7 +215,7 @@ function rigFrame(dt){if(!rig||!rsvg)return;
   // where the rival's mallet knob is on screen, and how far forward it is
   const d=op.x+CB,s=F/d,kx=SX0+(op.y-CY)*s,ky=Y0+F*(CH-KZ1)/d,f=cl((R-90-op.x)/330,0,1.1);
   mit.strike+=(cl(-op.vx/650,0,1)-mit.strike)*E(10);
-  const bxT=SX0+(kx-SX0)*.82, syT=128+20*f+(mood<0?8:0)+(mood>0?20:0)+(st==="count"?8:0), kT=.6+.07*f+.035*mit.strike+(mood>0?.03:0);
+  const bxT=SX0+(kx-SX0)*.82, syT=160+24*f+(mood<0?8:0)+(mood>0?20:0)+(st==="count"?8:0), kT=.7+.08*f+.04*mit.strike+(mood>0?.03:0);
   mit.bx+=(bxT-mit.bx)*E(11);mit.sy+=(syT-mit.sy)*E(9);mit.k+=(kT-mit.k)*E(9);
   const Sc=MS/100*mit.k,tx=mit.bx-SHX*Sc,ty=mit.sy-SHY*Sc;
   // the holding paw: the arm on the mallet's side of her body (a little hysteresis)
@@ -234,7 +234,7 @@ function rigFrame(dt){if(!rig||!rsvg)return;
   const ob=rI.W.head,hy=ob?ty+ob[1]*Sc:mit.sy-70;
   const psx=puck.show?PXs(puck.x,puck.y-CY):kx,psy=puck.show?PYs(puck.x,9):ky;
   // (the owner, 2026-12-10: the head's tracking was bad): eased slowly toward the puck, in a small range, so the head turns calmly
-  mit.gx+=((mood<0?0:cl((psx-mit.bx)/700,-.2,.2))-mit.gx)*E(2.5);mit.gy+=((mood<0?.6:cl(.32+(psy-hy)/900,.25,.45))-mit.gy)*E(2.5);   // (a small turn: a big one slid her face across her head)
+  mit.gx+=((mood<0?0:cl((psx-mit.bx)/700,-.2,.2))-mit.gx)*E(2.5);mit.gy+=((mood<0?1:cl(.8+(psy-hy)/900,.68,.95))-mit.gy)*E(2.5);   // (a small turn: a big one slid her face across her head)
   rI.ptr={x:mit.gx,y:mit.gy};rig.ext(e);
   const tr='translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+mit.k.toFixed(3)+')';rgA.style.transform=rgB.style.transform=tr;
   // layer B: a copy of the drawing with everything but the two arms hidden, over the table
