@@ -176,9 +176,9 @@ function squishy(x,y,s,col,mood,tx,ty,ph){const bob=Math.sin(time*2.6+ph)*.035,j
   X.restore()}
 /* the knob's rounded top (the owner, 2026-12-10): a cap rising r*.55 over the cylinder's top at height z */
 function dome(a,ac,r,z,top){const d=a+CB,s=F/d,sx=SX0+ac*s,yt=Y0+F*(CH-z)/d,rx=r*s,rt=rx*(CH-z)/d,hd=r*.55*s;
-  const g=X.createRadialGradient(sx-rx*.35,yt-rt-hd*.55,1,sx,yt,rx*1.1);g.addColorStop(0,top[0]);g.addColorStop(1,top[1]);X.fillStyle=g;
+  const g=X.createRadialGradient(sx-rx*.35,yt-rt-hd*.55,1,sx,yt,rx*1.1);g.addColorStop(0,top[0]);g.addColorStop(.75,top[1]);g.addColorStop(1,top[1]);X.fillStyle=g;
   X.beginPath();X.ellipse(sx,yt,rx,rt,0,0,Math.PI);X.ellipse(sx,yt,rx,rt+hd,0,Math.PI,TAU);X.fill();
-  X.fillStyle='rgba(255,255,255,.55)';X.beginPath();X.ellipse(sx-rx*.32,yt-rt*.4-hd*.55,rx*.28,(rt+hd)*.18,-.3,0,TAU);X.fill()}
+  X.fillStyle='rgba(255,255,255,.3)';X.beginPath();X.ellipse(sx-rx*.32,yt-rt*.4-hd*.55,rx*.28,(rt+hd)*.18,-.3,0,TAU);X.fill()}
 /* a flat cylinder standing on the table at (a,ac), from height z0 to z1 */
 function cyl(a,ac,r,z0,z1,top,side,ring){const d=a+CB,s=F/d,sx=SX0+ac*s,yb=Y0+F*(CH-z0)/d,yt=Y0+F*(CH-z1)/d,rx=r*s,rb=rx*(CH-z0)/d,rt=rx*(CH-z1)/d;
   X.fillStyle=side;X.beginPath();X.moveTo(sx-rx,yt);X.lineTo(sx-rx,yb);X.ellipse(sx,yb,rx,rb,0,Math.PI,0,true);X.lineTo(sx+rx,yt);X.ellipse(sx,yt,rx,rt,0,0,Math.PI,true);X.fill();
@@ -188,7 +188,7 @@ function cyl(a,ac,r,z0,z1,top,side,ring){const d=a+CB,s=F/d,sx=SX0+ac*s,yb=Y0+F*
   if(ring){X.strokeStyle=ring[0];X.lineWidth=Math.max(1.5,3*s*.8);X.beginPath();X.ellipse(sx,yt,rx*ring[1],rt*ring[1],0,0,TAU);X.stroke()}}
 function shadow(a,ac,r,off){const d=a+CB,s=F/d;X.fillStyle='rgba(30,20,50,.28)';X.beginPath();X.ellipse(SX0+ac*s+off*s,PYs(a,0)+off*.5*s,r*s*1.06,r*s*1.06*CH/d,0,0,TAU);X.fill()}
 function malletDraw(m,c1,c2,c3){const a=m.x,ac=m.y-CY;shadow(a,ac,MR,5);
-  cyl(a,ac,MR,0,KZ0,[c1,c2],c3,['rgba(255,255,255,.45)',.66]);cyl(a,ac,MR*.483,KZ0,KZ1,['#fff',c1],c3);dome(a,ac,MR*.483,KZ1,['#fff',c1])}
+  cyl(a,ac,MR,0,KZ0,[c1,c2],c3,['rgba(255,255,255,.45)',.66]);cyl(a,ac,MR*.483,KZ0,KZ1,['#fff',c1],c3);dome(a,ac,MR*.483,KZ1,[c1,c3])}
 const mix=(h,t,k)=>{const n=parseInt(h.slice(1),16),m=t?255:0;return'#'+[16,8,0].map(b=>Math.round(((n>>b&255)*(1-k)+m*k)).toString(16).padStart(2,'0')).join('')};
 function myMallet(){const c=COLS[colI];return[mix(c,1,.1),mix(c,0,.28),mix(c,0,.5)]}
 function puckDraw(){if(!puck.show)return;const a=puck.x,ac=puck.y-CY;shadow(a,ac,PR,3);cyl(a,ac,PR,0,9,['#5a5f70','#1c1e28'],'#0b0c12',['#e03a50',.74])}
