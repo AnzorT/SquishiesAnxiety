@@ -1,16 +1,20 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Air Hockey</title>
-<meta name="claude:search" content="Air Hockey is a cozy first-person mini-game: you stand at one end of the walnut games table in the squishies' Dance Club room, looking down its length at a huge plush rival looming behind the far goal. Drag your mallet to smack the puck into their goal, pick your squishy's colour and an easy, medium or hard rival, and race to 7 goals for up to three stars.">
+<meta name="claude:search" content="Air Hockey is a cozy first-person landscape mini-game: you stand at one end of the walnut games table in the squishies' Dance Club room, looking down its length at Mittens the cat looming behind the far goal, a paw on her mallet. Drag your mallet to smack the puck into her goal, pick your mallet colour and an easy, medium or hard rival, and race to 7 goals for up to three stars.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 /* One 1170x540 landscape stage scaled to fit. Club-night backdrop, walnut + brass table, cream cards with gold buttons. */
 :root{--br:#5a3320;--br2:#8a5a2b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0b0618;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#0b0620,#1c1040 40%,#120a26);overscroll-behavior:none}
+#rot{display:none}
 body{font:800 18px/1.35 "Baloo 2",Fredoka,Nunito,ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;color:var(--br);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#s{position:absolute;width:1170px;height:540px;transform-origin:0 0;overflow:hidden;touch-action:none;background:#140b28;border-radius:16px}
-#c{position:absolute;left:0;top:0;width:1170px;height:540px;touch-action:none;display:block}
+#s{position:absolute;width:1170px;height:540px;transform-origin:0 0;overflow:hidden;touch-action:none;background:#140b28}
+#c,#cb{position:absolute;left:0;top:0;width:1170px;height:540px;touch-action:none;display:block}
+#cb{pointer-events:none}
+.rg{position:absolute;left:0;top:0;width:340px;height:340px;transform-origin:0 0;pointer-events:none;will-change:transform}
+.rg svg{overflow:visible}
 .card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:580px;padding:18px 28px 22px;text-align:center;border-radius:32px;background:linear-gradient(#fffaf0,#fff4e0);border:5px solid var(--br2);box-shadow:inset 0 0 0 4px #fff,0 8px 0 #6e3c1b,0 22px 44px #000a}
 .card[hidden],#pb[hidden]{display:none}
 h1{margin:0;font-size:40px;line-height:1.05;letter-spacing:.5px}
@@ -28,19 +32,28 @@ button:focus-visible{outline:4px solid #4aa3ff;outline-offset:3px}
 .stars{font-size:54px;letter-spacing:6px;color:#f2aa1c;text-shadow:0 3px 0 #b9770e}
 .how{text-align:left;font-size:19px;font-weight:700}
 #pb{position:absolute;right:16px;top:12px;width:52px;height:52px;border-radius:50%;font-size:22px;padding:0;background:linear-gradient(#ffe27a,#f2aa1c);border:3px solid #b9770e;box-shadow:0 4px 0 #b9770e}
+/* portrait phone: the game is landscape only */
+@media (orientation:portrait) and (max-width:820px){
+#rot{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 30%,#2a1655,#0b0618 75%);color:#fff4e0}
+#rot h1{font-size:34px;color:#ffd75e;text-shadow:0 3px 0 #5a3320}
+#rot p{margin:0;font-size:20px;opacity:.9}
+#rot svg{width:150px;height:150px;animation:rotph 2.6s ease-in-out infinite;filter:drop-shadow(0 6px 14px #000a)}
+@keyframes rotph{0%,15%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+#s{visibility:hidden}}
 </style></head><body>
+<div id="rot"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="31" y="8" width="38" height="84" rx="9" fill="#2b2140" stroke="#ffd75e" stroke-width="5"/><rect x="37" y="18" width="26" height="58" rx="3" fill="#ff8fb8"/><circle cx="50" cy="84" r="3.4" fill="#ffd75e"/><path d="M80 30q10 20-2 40" fill="none" stroke="#8ee3b8" stroke-width="5" stroke-linecap="round"/><path d="M72 66l6 5 5-7" fill="none" stroke="#8ee3b8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Turn your phone sideways</h1><p>Air Hockey is played in landscape.</p></div>
 <div id="s">
-<canvas id="c"></canvas>
+<canvas id="cb"></canvas><div class="rg" id="rgA"></div><canvas id="c"></canvas><div class="rg" id="rgB"></div>
 <button id="pb" hidden aria-label="Pause">&#10074;&#10074;</button>
 <div class="card" id="cStart">
   <h1>Air Hockey</h1><p style="margin:2px 0 6px">Dance Club games table</p>
-  <h2>Your squishy</h2><div class="row" id="sws"></div>
+  <h2>Your mallet</h2><div class="row" id="sws"></div>
   <h2>Rival</h2><div class="row" id="difs"></div><p id="best" style="font-size:16px;margin:2px"></p>
   <div class="row" style="margin-top:10px"><button class="gold" id="bPlay">PLAY</button><button class="alt" id="bHow">HOW TO PLAY</button></div>
 </div>
 <div class="card" id="cHow" hidden>
   <h1>How to play</h1>
-  <div class="how"><p>You look down the table from your end. Drag anywhere (touch or mouse) and your mallet follows on your half, the near side. Smack the puck into the slot under the big squishy at the far end.</p>
+  <div class="how"><p>You look down the table from your end. Drag anywhere (touch or mouse) and your mallet follows on your half, the near side. Smack the puck into the slot under Mittens at the far end.</p>
   <p>No pointer? Use WASD or the arrow keys (up and down go along the table). P or Esc pauses.</p>
   <p>First to 7 goals wins. Win by 1-2 for one star, by 3-4 for two, by 5 or more for three.</p></div>
   <div class="row" style="margin-top:8px"><button class="gold" id="bBack">GOT IT</button></div>
@@ -51,12 +64,14 @@ button:focus-visible{outline:4px solid #4aa3ff;outline-offset:3px}
   <div class="row" style="margin-top:8px"><button class="gold" id="bAgain">PLAY AGAIN</button><button class="alt" id="bMenu">MENU</button></div>
 </div>
 </div>
+<script src="rigs.js"></script>
 <script>
 'use strict';
-const W=1170,H=540,L=0,R=900,T=0,B=520,CX=450,CY=260,PR=22,MR=36,SLOT=100,WIN=7,TAU=Math.PI*2;
+const W=1170,H=540,L=0,R=900,T=0,B=520,CX=450,CY=260,PR=22,MR=25,KZ0=24,KZ1=42,SLOT=100,WIN=7,TAU=Math.PI*2;
 const COLS=['#ff8fb8','#8ee3b8','#7cc4ff','#ffd966','#b79bff','#ffa070'];
 const DIFF={easy:{sp:430,rt:.32,err:70,pred:0,home:95},medium:{sp:720,rt:.17,err:32,pred:.5,home:80},hard:{sp:1100,rt:.06,err:10,pred:1,home:70}};
-const $=id=>document.getElementById(id), stage=$('s'), cv=$('c'), X=cv.getContext('2d'), bg=document.createElement('canvas');
+const $=id=>document.getElementById(id), stage=$('s'), cv=$('c'), Xb=$('cb').getContext('2d'), bg=document.createElement('canvas');
+let X=cv.getContext('2d');
 let st='menu', colI=0, dif='medium', sc=[0,0], time=0, cd=0, gt=0, goT=0, lastScorer=0, cheerT=[0,0], q=1, prevSt='play';
 const puck={x:CX,y:CY,vx:0,vy:0,show:true}, me={x:L+90,y:CY,vx:0,vy:0}, op={x:R-90,y:CY,vx:0,vy:0}, tgt={x:L+90,y:CY};
 let seen={x:CX,y:CY,vx:0,vy:0}, seenT=0, aimErr=0, aiT={x:R-90,y:CY};
@@ -83,7 +98,8 @@ function beep(f,d){tone(f,f,d||.18,'sine',.3)}
 function jingle(win){(win?[523,659,784,1047]:[392,349,311,262]).forEach((f,i)=>tone(f,f*.99,.28,'triangle',.3,i*.17))}
 /* ---------- layout / scaling ---------- */
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform='scale('+s+')';stage.style.left=(innerWidth-W*s)/2+'px';stage.style.top=(innerHeight-H*s)/2+'px';
-  q=Math.max(.75,Math.min(2,s*(devicePixelRatio||1)));cv.width=Math.round(W*q);cv.height=Math.round(H*q);buildBg()}
+  q=Math.max(.75,Math.min(2,s*(devicePixelRatio||1)));cv.width=$('cb').width=Math.round(W*q);cv.height=$('cb').height=Math.round(H*q);bgKey='';buildBg();
+  if(matchMedia('(orientation:portrait) and (max-width:820px)').matches)pause()}
 /* ---------- camera: first person, at our end of the table, looking along it ---------- */
 /* physics stays flat: x = along the table (0 = our goal, R = far goal), y = across (CY = middle) */
 const F=2360,CB=1000,CH=295,FAR_Y=215,Y0=FAR_Y-F*CH/(CB+R),RZ=26,RW=44,HALF=260,SX0=585;
@@ -160,8 +176,10 @@ function cyl(a,ac,r,z0,z1,top,side,ring){const d=a+CB,s=F/d,sx=SX0+ac*s,yb=Y0+F*
   X.strokeStyle='rgba(0,0,0,.35)';X.lineWidth=2;X.stroke();
   if(ring){X.strokeStyle=ring[0];X.lineWidth=Math.max(1.5,3*s*.8);X.beginPath();X.ellipse(sx,yt,rx*ring[1],rt*ring[1],0,0,TAU);X.stroke()}}
 function shadow(a,ac,r,off){const d=a+CB,s=F/d;X.fillStyle='rgba(30,20,50,.28)';X.beginPath();X.ellipse(SX0+ac*s+off*s,PYs(a,0)+off*.5*s,r*s*1.06,r*s*1.06*CH/d,0,0,TAU);X.fill()}
-function malletDraw(m,c1,c2,c3){const a=m.x,ac=m.y-CY;shadow(a,ac,MR,6);
-  cyl(a,ac,MR,0,28,[c1,c2],c3,['rgba(255,255,255,.45)',.66]);cyl(a,ac,MR*.4,28,64,['#fff',c1],c3)}
+function malletDraw(m,c1,c2,c3){const a=m.x,ac=m.y-CY;shadow(a,ac,MR,5);
+  cyl(a,ac,MR,0,KZ0,[c1,c2],c3,['rgba(255,255,255,.45)',.66]);cyl(a,ac,MR*.42,KZ0,KZ1,['#fff',c1],c3)}
+const mix=(h,t,k)=>{const n=parseInt(h.slice(1),16),m=t?255:0;return'#'+[16,8,0].map(b=>Math.round(((n>>b&255)*(1-k)+m*k)).toString(16).padStart(2,'0')).join('')};
+function myMallet(){const c=COLS[colI];return[mix(c,1,.1),mix(c,0,.28),mix(c,0,.5)]}
 function puckDraw(){if(!puck.show)return;const a=puck.x,ac=puck.y-CY;shadow(a,ac,PR,3);cyl(a,ac,PR,0,9,['#5a5f70','#1c1e28'],'#0b0c12',['#e03a50',.74])}
 function display(){X.save();X.translate(-350,0);X.fillStyle='#1a0e08';X.beginPath();X.roundRect(438,10,294,42,10);X.fill();X.strokeStyle='#c9952c';X.lineWidth=3;X.stroke();
   for(let i=0;i<WIN;i++)for(const k of[0,1]){const lit=i<sc[k];const px=k?(642+i*12):(528-i*12);
@@ -169,20 +187,57 @@ function display(){X.save();X.translate(-350,0);X.fillStyle='#1a0e08';X.beginPat
   X.font='800 32px "Courier New",monospace';X.textAlign='center';X.textBaseline='middle';X.fillStyle='#ffb21f';X.shadowColor='#ff9b00';X.shadowBlur=10;
   X.fillText(sc[0],560,32);X.fillText(':',585,30);X.fillText(sc[1],610,32);X.shadowBlur=0;X.restore()}
 function bigText(t,sz,col,a){X.save();X.globalAlpha=a;X.font='800 '+sz+'px "Baloo 2",Fredoka,ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif';X.textAlign='center';X.textBaseline='middle';X.lineWidth=sz/8;X.strokeStyle='#5a3320';X.lineJoin='round';X.strokeText(t,SX0,310);X.fillStyle=col;X.fillText(t,SX0,310);X.restore()}
-function draw(){X.setTransform(q,0,0,q,0,0);X.drawImage(bg,0,0,W,H);display();
-  const mood=i=>cheerT[i]>0?1:cheerT[1-i]>0?-1:0,oc=COLS[(colI+2)%6],mo=mood(1);
-  // looming opponent behind the far rail: leans toward the puck, droops when beaten
-  const psx=puck.show?PXs(puck.x,puck.y-CY):SX0,lean=cl((psx-SX0)*.14,-50,50),oy=96+(mo<0?18:0);
-  X.save();X.translate(SX0+lean,oy);X.rotate(lean/420);squishy(0,0,2.0,oc,mo,psx-SX0-lean,500,1.7);X.restore();
+/* ---------- Mittens: the game's real cat rig (rigs.js), drawn live ---------- */
+/* Two copies of one rig drawing: layer A (behind the table: Mittens whole) and layer B (in front of the table: only her arms, so the paw
+   on the mallet is over the table). The body follows the mallet left-right, leans in to reach it, the holding paw is steered onto the
+   knob every frame (closed loop on the rig's own paw position), the gaze follows the puck. */
+const rgA=$('rgA'), rgB=$('rgB'), MS=340, SHX=50, SHY=68.6;
+let rig=null, rI=null, rsvg=null, armsKeep=null, armsSet=null;
+const mit={bx:SX0,sy:166,k:.86,side:'R',strike:0,hop:0,mood:0,mv:0,h:{Lx:0,Ly:0,Rx:0,Ry:0},gx:0,gy:.8};
+function rigInit(){try{if(!window.RiveRig||!RiveRig.mount)return;
+  rig=RiveRig.mount(rgA,'mittens',{fidgets:false,look:3});rI=rig._I;rI.ptr={x:0,y:.8};rsvg=rgA.querySelector('svg');
+  armsSet=new Set([rI.pg.armL,rI.pg.armR]);armsKeep=new Set(armsSet);for(const n of armsSet){let p=n.parentNode;while(p&&p!==rsvg){armsKeep.add(p);p=p.parentNode}}armsKeep.add(rsvg)}
+  catch(e){console.warn('rig',e);rig=null}}
+function stripTo(o,c){for(let i=0;i<o.children.length;i++){const oc=o.children[i],cc=c.children[i];if(!cc)break;if(!armsKeep.has(oc))cc.setAttribute('display','none');else if(!armsSet.has(oc))stripTo(oc,cc)}}
+function rigFrame(dt){if(!rig||!rsvg)return;
+  const E=(k,r)=>1-Math.exp(-dt*k), mood=cheerT[1]>0?1:cheerT[0]>0?-1:0, T=time;
+  // where the rival's mallet knob is on screen, and how far forward it is
+  const d=op.x+CB,s=F/d,kx=SX0+(op.y-CY)*s,ky=Y0+F*(CH-KZ1)/d,f=cl((R-90-op.x)/330,0,1.1);
+  mit.strike+=(cl(-op.vx/650,0,1)-mit.strike)*E(10);
+  const bxT=SX0+(kx-SX0)*.82, syT=164+30*f+(mood<0?8:0)+(mood>0?20:0)+(st==="count"?8:0), kT=.86+.1*f+.05*mit.strike+(mood>0?.04:0);
+  mit.bx+=(bxT-mit.bx)*E(11);mit.sy+=(syT-mit.sy)*E(9);mit.k+=(kT-mit.k)*E(9);
+  const Sc=MS/100*mit.k,tx=mit.bx-SHX*Sc,ty=mit.sy-SHY*Sc;
+  // the holding paw: the arm on the mallet's side of her body (a little hysteresis)
+  if(kx-mit.bx>16)mit.side='R';else if(kx-mit.bx<-16)mit.side='L';
+  const sd=mit.side,ot=sd==='R'?'L':'R',W=rI.W&&rI.W['paw'+sd];
+  if(W){const ex=(kx-tx)/Sc-W[0],ey=(ky-3-ty)/Sc-W[1],g=E(22),h=mit.h;
+    h[sd+'x']=cl(h[sd+'x']+ex*g*1.4,-26,26);h[sd+'y']=cl(h[sd+'y']+ey*g*1.4,-22,26)}
+  const h=mit.h;h[ot+'x']*=1-E(8);h[ot+'y']*=1-E(8);
+  const dir=cl((kx-SX0)/340,-1,1),pk=Math.max(0,Math.sin(T*Math.PI*2));
+  const e={armL:0,armR:0,hLx:h.Lx,hLy:h.Ly,hRx:h.Rx,hRy:h.Ry,tilt:dir*5,lean:dir*1.6,htilt:dir*3,sq:.02,lift:0,pitch:0,bend:0,hap:0,smile:.35,frown:0,teary:0,earL:0,earR:0,wag:0};
+  e['arm'+sd]=18+14*f;
+  e.sq+=-.06*mit.strike;e.bend+=-5*(f*.6+mit.strike);e.pitch+=3*mit.strike;
+  if(st==='count'){const b=Math.pow(Math.max(0,Math.sin(cd*Math.PI)),2);e.sq=.16+.05*b;e.bend=6;e.smile=.6;e['arm'+ot]=26;e.earL=e.earR=-6}
+  if(mood>0){const hp=Math.abs(Math.sin(T*9));e.hap=1;e.smile=1;e.lift=hp*5;e.sq=.04-.1*hp+.1*(1-hp)*(1-hp);e['arm'+ot]=150+Math.sin(T*18)*12;e.earL=e.earR=10;e.wag=Math.sin(T*16)*26;e.open=.5;e.tilt=Math.sin(T*9)*5}
+  else if(mood<0){e.frown=1;e.smile=0;e.teary=.8;e.sq=.08;e.bend=0;e.pitch=0;e.earL=e.earR=-14;e.htilt=-4;e.lift=-1}
+  const ob=rI.W.head,hy=ob?ty+ob[1]*Sc:mit.sy-70;
+  const psx=puck.show?PXs(puck.x,puck.y-CY):kx,psy=puck.show?PYs(puck.x,9):ky;
+  mit.gx+=((mood<0?0:cl((psx-mit.bx)/300,-1,1))-mit.gx)*E(14);mit.gy+=((mood<0?1:cl((psy-hy)/160,-.1,1))-mit.gy)*E(14);
+  rI.ptr={x:mit.gx,y:mit.gy};rig.ext(e);
+  const tr='translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+mit.k.toFixed(3)+')';rgA.style.transform=rgB.style.transform=tr;
+  // layer B: a copy of the drawing with everything but the two arms hidden, over the table
+  const c=rsvg.cloneNode(true);stripTo(rsvg,c);rgB.replaceChildren(c)}
+function backLayer(){const key=sc[0]+','+sc[1]+','+q;if(key===bgKey)return;bgKey=key;const sv=X;X=Xb;Xb.setTransform(q,0,0,q,0,0);Xb.drawImage(bg,0,0,W,H);display();X=sv}
+let bgKey='';
+function draw(){X.setTransform(q,0,0,q,0,0);X.clearRect(0,0,W,H);backLayer();
+  const mood=i=>cheerT[i]>0?1:cheerT[1-i]>0?-1:0,mo=mood(1);
+  if(!rig){ // (no rig engine: the old drawn squishy, so the game still plays)
+    const oc=COLS[(colI+2)%6],psx=puck.show?PXs(puck.x,puck.y-CY):SX0,lean=cl((psx-SX0)*.14,-50,50),oy=96+(mo<0?18:0);
+    X.save();X.translate(SX0+lean,oy);X.rotate(lean/420);squishy(0,0,2.0,oc,mo,psx-SX0-lean,500,1.7);X.restore()}
   X.drawImage(bg2,0,0,W,H);
-  // its arm reaching down to its mallet
-  const d=op.x+CB,s=F/d,kx=SX0+(op.y-CY)*s,ky=Y0+F*(CH-64)/d,dir=kx<SX0+lean?-1:1,shx=SX0+lean+dir*84,shy=oy+52;
-  X.lineCap='round';X.beginPath();X.moveTo(shx,shy);X.quadraticCurveTo(shx+(kx-shx)*.45+dir*34,shy+55,kx,ky);
-  X.strokeStyle='rgba(70,25,50,.5)';X.lineWidth=15*Math.max(1,s*.8);X.stroke();X.strokeStyle=oc;X.lineWidth=10*Math.max(1,s*.8);X.stroke();
   malletDraw(op,'#8aa4ee','#3a4f9a','#25376f');
-  X.fillStyle=oc;X.strokeStyle='rgba(70,25,50,.5)';X.lineWidth=2.5;X.beginPath();X.arc(kx,ky,9*Math.max(1,s*1.1),0,TAU);X.fill();X.stroke();
-  // puck and our mallet, far to near
-  if(puck.x>me.x){puckDraw();malletDraw(me,'#ff7a8e','#c42c47','#8f1830')}else{malletDraw(me,'#ff7a8e','#c42c47','#8f1830');puckDraw()}
+  const mc=myMallet();
+  if(puck.x>me.x){puckDraw();malletDraw(me,mc[0],mc[1],mc[2])}else{malletDraw(me,mc[0],mc[1],mc[2]);puckDraw()}
   if(st==='count'){const n=Math.ceil(cd),f=1-(cd%1);bigText(n,150*(1+.25*(1-f)),'#ffd75e',Math.min(1,f*3+.3))}
   if(goT>0){bigText('GO!',120,'#8cf0a8',Math.min(1,goT*2.5))}
   if(st==='goal')bigText('GOAL!',130,'#ffd75e',Math.min(1,gt*2));}
@@ -213,7 +268,8 @@ function sim(dt,live){const n=Math.ceil(dt*480),h=dt/n;let r=-1;
 /* ---------- game flow ---------- */
 function show(id){for(const c of document.querySelectorAll('.card'))c.hidden=c.id!==id;$('pb').hidden=!(st==='count'||st==='play'||st==='goal')}
 function serve(conceder){puck.x=conceder===0?CX-190:CX+190;puck.y=CY+(Math.random()-.5)*140;puck.vx=puck.vy=0;puck.show=true}
-function start(){sc=[0,0];cheerT=[0,0];Object.assign(me,{x:L+90,y:CY,vx:0,vy:0});Object.assign(op,{x:R-90,y:CY,vx:0,vy:0});tgt.x=me.x;tgt.y=me.y;aiT.x=op.x;aiT.y=op.y;
+function start(){try{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}
+  sc=[0,0];cheerT=[0,0];Object.assign(me,{x:L+90,y:CY,vx:0,vy:0});Object.assign(op,{x:R-90,y:CY,vx:0,vy:0});tgt.x=me.x;tgt.y=me.y;aiT.x=op.x;aiT.y=op.y;
   serve(0);st='count';cd=3;lastCount=4;goT=0;show(null)}
 let lastCount=4;
 function scored(who){sc[who]++;lastScorer=who;st='goal';gt=1.9;puck.show=false;cheerT[who]=1.9;horn();cheerSnd();show(null)}
@@ -229,7 +285,7 @@ function update(dt){
     tgt.y+=((k.d||k.arrowright)?sp:0)-((k.a||k.arrowleft)?sp:0);tgt.x+=((k.w||k.arrowup)?sp:0)-((k.s||k.arrowdown)?sp:0);tgt.x=cl(tgt.x,L+MR,CX-MR-3);tgt.y=cl(tgt.y,T+MR,B-MR)}}
 function pause(){if(st==='play'||st==='count'||st==='goal'){prevSt=st;st='pause';show('cPause')}}
 function resume(){if(st==='pause'){st=prevSt;show(null)}}
-let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.033,(ts-last)/1000||0);last=ts;time+=dt;if(st!=='pause')update(dt);draw()}
+let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.033,(ts-last)/1000||0);last=ts;time+=dt;if(st!=='pause'){update(dt);rigFrame(dt)}draw()}
 /* ---------- input / wiring ---------- */
 function ptr(e){const r=cv.getBoundingClientRect();if(st==='pause'||st==='menu'||st==='over')return;const sx=(e.clientX-r.left)/r.width*W,sy=(e.clientY-r.top)/r.height*H,d=F*CH/Math.max(30,sy-Y0);tgt.x=d-CB;tgt.y=CY+(sx-SX0)*d/F}
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}ptr(e)});
@@ -248,5 +304,5 @@ $('bPlay').onclick=start;$('bAgain').onclick=start;$('bHow').onclick=()=>show('c
 $('bMenu').onclick=$('bQuit').onclick=()=>{st='menu';puck.show=true;bestLine();show('cStart')};
 $('bRes').onclick=resume;$('pb').onclick=pause;
 window.AH=()=>({st,sc,puck,me,op});
-bestLine();fit();requestAnimationFrame(frame);
+rigInit();bestLine();fit();requestAnimationFrame(frame);
 </script></body></html>
