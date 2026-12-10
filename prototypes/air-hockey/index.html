@@ -575,7 +575,10 @@ function aiThink(dt,active){const D=DIFF[dif];seenT-=dt;blunT-=dt;bankT-=dt;
   aiT.x=cl(tx,CX+MR+3,R-MR);aiT.y=cl(ty,T+MR,B-MR);aiT.s=speed}
 function sim(dt,live){const n=Math.ceil(dt*480),h=dt/n;let r=-1;
   const mx=cl(tgt.x,L+MR,CX-MR-3),my=cl(tgt.y,T+MR,B-MR);
-  for(let i=0;i<n;i++){drive(me,mx,my,Math.min(2400,Math.hypot(mx-me.x,my-me.y)*22),h);drive(op,aiT.x,aiT.y,aiT.s||600,h);if(live&&r<0)r=puckStep(h)}return r}
+  // Dec 10 (owner: 'my mallet moves way slower than my hand'): it reaches the finger within this frame (speed = gap / frame time,
+  // spread over the substeps so its velocity is the hand's real speed: a gentle push still hits gently), capped only against teleporting
+  const msp=Math.min(9000,Math.hypot(mx-me.x,my-me.y)/Math.max(dt,1/240));
+  for(let i=0;i<n;i++){drive(me,mx,my,msp,h);drive(op,aiT.x,aiT.y,aiT.s||600,h);if(live&&r<0)r=puckStep(h)}return r}
 /* ---------- game flow ---------- */
 function show(id){for(const c of document.querySelectorAll('.card'))c.hidden=c.id!==id;$('pb').hidden=!(st==='count'||st==='play'||st==='goal')}
 function serve(conceder){puck.x=conceder===0?CX-190:CX+190;puck.y=CY+(Math.random()-.5)*140;puck.vx=puck.vy=0;puck.show=true}
