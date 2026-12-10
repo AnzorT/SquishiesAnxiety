@@ -7353,7 +7353,7 @@ window.DropMusic = (() => {
   const washL = svgEl(4, CAM, 'screen');         // the lights' pools and beams, over the walls, the floor and the crowd
   const ringL = svgEl(5);                        // the dancers' rings and footprints
   const crl = $('div', 'layer', CAM); crl.style.cssText = 'z-index:6;position:absolute;left:0;top:0';   // the squad
-  const spkL = $('div', 'layer', CAM); spkL.style.cssText = 'z-index:7;position:absolute;left:0;top:0';  // the speaker stacks
+  const spkL = $('div', 'layer', CAM); spkL.style.cssText = 'z-index:4;position:absolute;left:0;top:0';  // the speaker stacks (behind the squad, in front of the crowd)
   const laserL = svgEl(8, CAM, 'screen');        // lasers, the strobe
   const fxL = svgEl(9);                          // sparks, confetti, words
   const g = (p, html, attrs) => { const e = document.createElementNS(NS, 'g'); if (html) e.innerHTML = html; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); p.appendChild(e); return e; };
@@ -7602,7 +7602,7 @@ window.DropMusic = (() => {
   // floor's lines of equal depth are), the front row filled first, packed so a row hides the legs of the one behind; each with
   // a soft contact shadow. They don't dance: before PLAY each is one still rest frame; once the song plays they throw their hands
   // in the air, a frame of their arms-up sheet on every beat, in order (each starting at its own frame).
-  const CROWD_MAX = 20, CROWD_X = [215, 955];   // (between the speaker stacks)
+  const CROWD_MAX = 20, CROWD_X = [300, 870];   // (between the speaker stacks)
   const ROW_GAP = 15, ROW_LIGHT = [0.66, 0.73, 0.8];   // (by row, from the back wall forward)
   let CROWD = [], crowdShadow = null;
   function setCrowd() {
@@ -7721,7 +7721,9 @@ window.DropMusic = (() => {
   // black wood cabinets, soft gradients, the light from above and the middle of the room (the top faces lightest, the side faces away
   // from the floor darkest), a soft contact shadow, woofers with glowing rims. Each stack is turned 30 degrees toward the floor (the
   // front face and one side face show; the two mirrored). In the song the stage lights wash them in the club's colours.
-  const SPK = { h: 215, base: 392, inL: 196, inR: 974 };
+  // (the owner, 2026-12-10: "they look like they're floating, not on the floor; put them behind the characters, closer to the
+  // crowd"): at the back of the floor on either side of the crowd, feet on the floor, sized by the floor's perspective
+  const SPK = { h: 215, x: [235, 935], d: 44 };
   let speakers = [];
   function speakerSVG(sd) {
     const FM = yt => `matrix(.87 -.1087 0 1 50 ${yt})`, SM = yt => `matrix(-.5 -.0909 0 1 50 ${yt})`;
@@ -7752,7 +7754,8 @@ window.DropMusic = (() => {
     spkL.innerHTML = ''; speakers = []; const k = SPK.h / 218;
     for (const sd of ['L', 'R']) {
       const el = $('div', 'spk', spkL); el.innerHTML = speakerSVG(sd);
-      el.style.cssText = `position:absolute;left:${f1(sd === 'L' ? SPK.inL - 130 * k : SPK.inR - 20 * k)}px;top:${f1(SPK.base - 228 * k)}px;width:${f1(150 * k)}px;height:${f1(256 * k)}px;transform-origin:50% 90%`;
+      const i = sd === 'L' ? 0 : 1, x = SPK.x[i], y = floorY(x) + SPK.d, kk = k * Math.max(0.55, persp(y) * 1.15);
+      el.style.cssText = `position:absolute;left:${f1(x - (sd === 'L' ? 68 : 82) * kk)}px;top:${f1(y - 232 * kk)}px;width:${f1(150 * kk)}px;height:${f1(256 * kk)}px;transform-origin:50% 90%`;
       const q = s => [...el.querySelectorAll(s)];
       speakers.push({ el, rims: q('.rim'), halos: q('.halo'), lites: q('.lite'), fgl: q('.fgl')[0], k: '' });
     }
