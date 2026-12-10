@@ -415,8 +415,8 @@ function hudInit(){
   HUD.ban=add(`<div class="pop slow" id="ban" style="left:60px;top:86px;width:260px;font-size:30px;--c:#27e6ff"></div>`);
   HUD.lbl=add(`<div class="pop slow" id="lbl" style="left:60px;top:96px;width:260px;font-size:38px;--c:#fff"></div>`);
   HUD.dots=add(`<div class="hud" id="dots" style="left:60px;top:136px;width:260px;text-align:center;display:none"></div>`);
-  /* the 4 round buttons: LEFT and DOWN on the left edge, UP and RIGHT on the right edge */
-  const ys=[[0,12,168],[1,12,250],[2,770,168],[3,770,250]];
+  /* the 4 round buttons, side by side along the bottom corners (owner, Dec 10: horizontal, bottom left and right): LEFT DOWN | UP RIGHT */
+  const ys=[[0,12,313],[1,90,313],[2,692,313],[3,770,313]];
   HUD.btns=ys.map(([d,x,y])=>{const b=add(`<div class="pb" data-d="${d}" style="left:${x}px;top:${y}px;--c:${LC[d]};--c2:${LC2[d]}"><svg viewBox="-3.2 -3.2 6.4 6.4"><g transform="rotate(${ROT[d]})"><path d="M0 -2.8L2.8 0H1.2V2.8H-1.2V0H-2.8Z" fill="#fff" stroke="${LC[d]}" stroke-width=".3" stroke-linejoin="round"/></g></svg></div>`);
     b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}press(d,'btn')});
     const up=()=>b.classList.remove('on');b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);return b});
@@ -559,7 +559,7 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 
 /* ---------- start / pause / battle / moves ---------- */
 const ov=add(`<div id="ov"><h1>DANCE MACHINE</h1><div class="pill btn big" id="bPlay">&#9654; PLAY</div><div class="pill btn big b3" id="bBattle2">&#9876; BATTLE vs BAO</div><div class="pill btn big b2" id="bDemo">MOVES DEMO</div>
- <p>Hit the button when an arrow reaches the top of the screen.<br>Buttons on the screen edges, or arrow keys / A S W D / D F J K.</p></div>`);
+ <p>Hit the button when an arrow reaches the top of the screen.<br>Buttons in the bottom corners, or arrow keys / A S W D / D F J K.</p></div>`);
 function startSong(battle){
   stopAudio();audioInit();ov.style.display='none';notes.length=0;genBar=0;Object.assign(G,{playing:true,paused:false,demo:false,score:0,bao:0,combo:0,maxCombo:0,hype:0,pj:0,pb:0,sStep:0,streak:0,baoN:0,baoCombo:0,lastTurn:-1,hits:[0,0,0,0]});
   endFever();stopMoves();setBattle(!!battle);
