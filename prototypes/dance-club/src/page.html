@@ -28,6 +28,33 @@ body{font:800 16px/1.4 Nu,system-ui,sans-serif;color:var(--ink);user-select:none
 .bk:focus-visible,.b:focus-visible,.sq:focus-visible,.orb:focus-visible,.tk:focus-visible,.fx:focus-visible,.ctl:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .bk[disabled]{cursor:default}
 .ctl{position:absolute;pointer-events:auto;touch-action:none;border-radius:12px}
+/* the booth's left wing: the song list (SONGS) / effects (FX) behind a rail of two tabs; a vertical list you slide, clipped to the wing's slanted edge */
+.wing{position:absolute;left:0;top:410px;width:252px;height:130px;pointer-events:auto;touch-action:none;clip-path:polygon(0 0,249px 0,222px 130px,0 130px)}
+.rail{position:absolute;left:4px;top:4px;width:56px;height:124px;display:flex;flex-direction:column;gap:4px}
+.tab{flex:1;border:0;border-radius:12px;background:#1a1236;color:#9b8fc8;box-shadow:inset 0 0 0 2.5px #4a3d7e;cursor:pointer;padding:0;font:700 15px/1 Fr,sans-serif}
+.tab span{display:block;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:2px;margin:auto}
+.tab.on{background:linear-gradient(#ff9fe4,#d63fb4);color:#fff;box-shadow:inset 0 0 0 2.5px #fff}
+.tab:focus-visible,.it:focus-visible{outline:4px solid #fff;outline-offset:-4px}
+.lst{position:absolute;left:64px;top:4px;width:156px;height:124px;overflow:hidden;border-radius:12px;background:#07040fa6;box-shadow:inset 0 0 0 2px #2c2352}
+.wing.play .rail{display:none}
+.wing.play .lst{left:8px;top:6px;width:214px;height:122px;background:none;box-shadow:none;overflow:visible}
+.in{position:absolute;left:0;top:0;width:100%;will-change:transform}
+.sbar{position:absolute;left:60px;top:4px;width:3px;border-radius:2px;background:#ff9fe4;opacity:.75;pointer-events:none}
+.it{position:absolute;left:0;width:156px;height:56px;border-radius:12px;color:#fff;cursor:grab;display:flex;align-items:center;gap:8px;padding:0 8px;background:linear-gradient(color-mix(in srgb,var(--c) 100%,#fff 25%),color-mix(in srgb,var(--c) 100%,#000 28%));box-shadow:0 3px 0 color-mix(in srgb,var(--c) 40%,#000)}
+.it b{flex:none;width:38px;font:700 23px/1 Fr,sans-serif;letter-spacing:1px;-webkit-text-stroke:5px #3a1f10;paint-order:stroke fill;text-align:center}
+.it span{display:flex;flex-direction:column;min-width:0}
+.it em{font:800 11px/1.15 Nu,sans-serif;font-style:normal;text-shadow:0 1px 2px #000a;white-space:nowrap}
+.it small{font:800 10px/1.2 Nu,sans-serif;text-shadow:0 1px 2px #000a;opacity:.9}
+.it.fxt{flex-direction:column;justify-content:center;gap:1px;width:76px;padding:0;text-align:center}
+.it.fxt b{width:auto;font-size:19px;-webkit-text-stroke:4px #3a1f10}
+.it.fxt small{font-size:9px}
+.it.pad{cursor:pointer;filter:brightness(calc(1 + var(--f,0)*.9))}
+.it.pad small{font-size:7.5px}
+.it.hit{filter:brightness(1.4)}
+.it.pl{outline:4px solid #fff;outline-offset:-4px}
+#s>#hint{z-index:40;left:585px;top:22px;transform:translateX(-50%);max-width:520px;padding:6px 16px;border-radius:16px;background:#160a2ed9;box-shadow:0 0 0 2px #ff5fd0;color:#fff;font:800 15px/1.25 Nu,sans-serif;text-align:center;pointer-events:none}
+#s>#hint:empty{display:none}
+.spk{pointer-events:none}
 /* cards */
 .veil{width:1170px;height:540px;z-index:49;background:linear-gradient(90deg,#0b061800 30%,#1a0b33cc 55%,#120826);pointer-events:none}
 .veil.lo{height:432px}

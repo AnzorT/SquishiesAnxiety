@@ -53,26 +53,31 @@
   // the song being built: 8 slots, each null or { t: clip, fx: [4 effects] } (kept in the browser)
   let slots = R.clean(load('dropbeat.song', null)), PLAN = R.plan(slots);
 
-  // ---- the DJ table (the user, 2026-12-02: "it needs to look like it's a table", then "make the room bigger"): a low, slim
-  // table across the bottom, its top seen in perspective, its lip and a thin front panel. On it, the build's timeline: PLAY
-  // at the left, then the 8 slots; once the song plays the same 8 places are the live effect pads. Every control is hit in
-  // a box of 56 stage px or more each way (about 40 px on a phone held sideways, 852 x 393).
-  const TB = { y0: 436, k: 0.6, back: 0.92, z1: 130, lip: 12 };
-  const SC = z => TB.back + (1 - TB.back) * z / TB.z1;
-  const PJ = (x, z) => [585 + (x - 585) * SC(z), TB.y0 + z * TB.k];
-  const TOPY = PJ(0, TB.z1)[1];   // the top's front edge (stage y)
-  const SL = { x0: 176, w: 118, gap: 4, y: 443, h: 66 }, NSL = R.SLOTS, NSP = R.SPOTS, FX = R.EFFECTS;
+  // ---- the DJ booth (the owner's sketch, 2026-12-10): a quarter of the stage high across the bottom in three parts: the LEFT wing
+  // (20 % of the width: the list of songs, a SONGS / FX rail; the live effect pads once the song plays), the MIDDLE (60 %: the table's
+  // top, a trapezoid whose sides angle out, with 4 slots), the RIGHT wing (20 %: the song score / hype bar, PLAY and STOP). The
+  // slanted joins are at x 250 -> 222 (left) and 920 -> 948 (right) from the table's back edge to the bottom of the stage.
+  // Every control is hit in a box of 56 stage px or more each way where it fits (about 41 px on a phone held sideways, 852 x 393).
+  const BO = { top: 402, wing: 410, xl0: 250, xl1: 222, xr0: 920, xr1: 948 };
+  const SL = { x0: 255, w: 156, gap: 12, y: 421, h: 88 }, NSL = R.SLOTS, NSP = R.SPOTS, FX = R.EFFECTS;
   const slotX = i => SL.x0 + i * (SL.w + SL.gap), spotX = (i, k) => slotX(i) + (k + 0.5) * SL.w / NSP;
-  const PLAYBOX = { x: 16, y: SL.y, w: 148, h: SL.h };
+  const PLAYBOX = { x: 958, y: 448, w: 96, h: 74 }, STOPBOX = { x: 1062, y: 448, w: 96, h: 74 };
+  const ROWP = 60, LST_H = 124;   // the list's row pitch (a 56 px row and a 4 px gap) and its window
+  const padPos = i => ({ x: 8 + (i % 4) * 54, y: 416 + Math.floor(i / 4) * 62, w: 51, h: 58 });
   const CODE = { horn: 'HN', clap: 'CL', scratch: 'SC', siren: 'SI', woo: 'WO', zap: 'ZP', riser: 'RS', roll: 'DR' };
   const fxOf = id => FX.find(e => e.id === id);
+  const pts = a => a.map(p => f1(p[0]) + ' ' + f1(p[1])).join(' ');
+  const rr = (x, y, w, h, r) => `M${f1(x + r)} ${f1(y)}H${f1(x + w - r)}Q${f1(x + w)} ${f1(y)} ${f1(x + w)} ${f1(y + r)}V${f1(y + h - r)}Q${f1(x + w)} ${f1(y + h)} ${f1(x + w - r)} ${f1(y + h)}H${f1(x + r)}Q${f1(x)} ${f1(y + h)} ${f1(x)} ${f1(y + h - r)}V${f1(y + r)}Q${f1(x)} ${f1(y)} ${f1(x + r)} ${f1(y)}Z`;
+  const neon = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w * 4}" stroke-opacity=".18" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
 
   // ---- the stage's layers ------------------------------------------------------------------------------------------------------
   const CAM = $('div', 'layer', S); CAM.style.cssText = 'z-index:1;transition:transform .55s cubic-bezier(.3,.7,.3,1)';
   const svgEl = (z, parent, blend) => { const d = $('div', 'layer', parent || CAM); d.style.cssText = `position:absolute;left:0;top:0;z-index:${z}` + (blend ? `;mix-blend-mode:${blend}` : ''); d.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540" width="1170" height="540" style="overflow:visible">`; return d.firstChild; };
   const roomImg = $('img', 'layer', CAM); roomImg.alt = ''; roomImg.style.cssText = 'z-index:0;position:absolute;left:0;top:0;width:1170px;height:540px';
+  const floorL = svgEl(0, CAM);                  // the black floor
   const dimL = svgEl(1, CAM, 'multiply');        // the club's dark, by the energy (the glass dome kept light)
   const edgeL = svgEl(2, CAM, 'screen');         // the floor's glowing back edge
+  const tileL = svgEl(2, CAM);                   // the dance floor's tiles
   const crowdL = $('div', 'layer', CAM); crowdL.style.cssText = 'z-index:3;position:absolute;left:0;top:0';   // the crowd
   const washL = svgEl(4, CAM, 'screen');         // the lights' pools and beams, over the walls, the floor and the crowd
   const ringL = svgEl(5);                        // the dancers' rings and footprints
@@ -99,95 +104,166 @@
   const LASERS = []; for (let i = 0; i < 12; i++) LASERS.push({ side: i % 2, k: Math.floor(i / 2), el: g(laserG, `<line x2="1500" stroke-width="8" stroke-opacity=".14" stroke-linecap="round"/><line x2="1500" stroke-width="2.2" stroke-linecap="round"/>`) });
   const sparkG = g(fxL), wordG = g(fxL), bannerG = g(fxL);
 
-  // ---- the booth: a DJ table ----------------------------------------------------------------------------------------------------
+  // ---- the floor (the owner, 2026-12-10: "the black floor with a dance floor at the middle of it"): the room picture is the house's
+  // black-walled Dance Room (tier 2); its checkered floor is painted over with a black one, and a dance floor of light-up tiles lies in
+  // the middle of it, in the floor's perspective, under the V of dancers, with a metal trim. The tiles are dim before PLAY and light up
+  // with the song.
+  const DF = { rows: [292, 306, 322, 342, 366, 396, 432], cols: 8 }, dfHW = y => 400 + (y - 292) * 0.8;
+  const dfPt = (c, r) => { const y = DF.rows[r]; return [585 + dfHW(y) * (2 * c / DF.cols - 1), y]; };
+  const NTR = DF.rows.length - 1, TILE_A = '#272150', TILE_B = '#332a66';
+  let TILES = [], dfTrim = null;
+  (function buildFloor() {
+    const x0 = RX(-174) + 3, x1 = RX(1026) - 3, yb = RY(400), arc = `M${f1(x0)} ${f1(yb)} A${f1(FRX - 3)} ${f1(FRY - 3)} 0 0 1 ${f1(x1)} ${f1(yb)}`;
+    floorL.innerHTML = `<defs><radialGradient id="dbFl" gradientUnits="userSpaceOnUse" cx="585" cy="420" r="600"><stop offset="0" stop-color="#1e1938"/><stop offset=".5" stop-color="#0e0b1d"/><stop offset="1" stop-color="#040308"/></radialGradient>
+      <linearGradient id="dbFg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      <path d="${arc} L${f1(x1)} 560 L${f1(x0)} 560Z" fill="url(#dbFl)"/><path d="${arc} L${f1(x1)} 560 L${f1(x0)} 560Z" fill="url(#dbFg)"/><path d="${arc}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="3"/>`;
+    const hw0 = dfHW(DF.rows[0]), hw1 = dfHW(DF.rows[NTR]), ya = DF.rows[0] - 5, yz = DF.rows[NTR] + 5;
+    const out = [[585 - hw0 - 11, ya], [585 + hw0 + 11, ya], [585 + hw1 + 16, yz], [585 - hw1 - 16, yz]];
+    const inn = [[585 - hw0 - 3, ya + 7], [585 + hw0 + 3, ya + 7], [585 + hw1 + 5, yz], [585 - hw1 - 5, yz]];
+    let h = `<polygon points="${pts(out.map(p => [p[0], p[1] + 4]))}" fill="#000" fill-opacity=".55"/><polygon points="${pts(out)}" fill="#0a0716" stroke="#8a85b4" stroke-width="2.6" stroke-linejoin="round" stroke-opacity=".85"/><polygon id="dbTrim" points="${pts(inn)}" fill="none" stroke="#8c86c0" stroke-width="1.6" stroke-linejoin="round" stroke-opacity=".45"/>`;
+    for (let r = 0; r < NTR; r++) for (let c = 0; c < DF.cols; c++) h += `<polygon class="tl" points="${pts([dfPt(c, r), dfPt(c + 1, r), dfPt(c + 1, r + 1), dfPt(c, r + 1)])}" fill="${(r + c) % 2 ? TILE_A : TILE_B}" stroke="#06040d" stroke-width="2" stroke-linejoin="round"/>`;
+    tileL.innerHTML = h; TILES = [...tileL.querySelectorAll('.tl')]; dfTrim = tileL.querySelector('#dbTrim');
+    TILES.forEach((t, i) => { t._k = ''; t._a = (Math.floor(i / DF.cols) + i) % 2 ? TILE_A : TILE_B; });
+  })();
+  // before PLAY: every tile dim; in the song: they light in the club's colours, a wave per beat, brighter with the hype
+  let tilesLit = false;
+  function tilesIdle() {
+    if (!tilesLit) return; tilesLit = false;
+    TILES.forEach(t => { t._k = ''; t.setAttribute('fill', t._a); t.setAttribute('fill-opacity', '1'); });
+    dfTrim.setAttribute('stroke', '#8c86c0'); dfTrim.setAttribute('stroke-opacity', '.45');
+  }
+  function tilesPlay(beat, cols, lvl, pulse) {
+    tilesLit = true; const b = Math.floor(beat);
+    TILES.forEach((t, i) => {
+      const r = Math.floor(i / DF.cols), c = i % DF.cols, col = cols[(c + r + b) % 3];
+      const a = ((c * 2 + r * 3 + b) % 5 === 0 ? 1 : (c + r + b) % 2 ? 0.5 : 0.28) * (0.3 + 0.7 * lvl) + 0.22 * pulse * lvl, op = clamp(0.2 + 0.8 * a, 0.2, 1).toFixed(2), k = col + op;
+      if (t._k !== k) { t._k = k; t.setAttribute('fill', col); t.setAttribute('fill-opacity', op); }
+    });
+    dfTrim.setAttribute('stroke', cols[b % 3]); dfTrim.setAttribute('stroke-opacity', (0.5 + 0.4 * lvl).toFixed(2));
+  }
+
+  // ---- the booth: drawn in one SVG (the table, the wings, the slots, the right wing's buttons); the lists, the slots' boxes and the
+  // buttons are real elements over it
   const booth = $('div', '', S); booth.id = 'booth'; booth.className = 'away';
-  const BOOTH_TRIM = { 1: '#9aa3b5', 2: '#d9dde6', 3: '#ff6fa8', 4: '#ffd24a', 5: '#c9a6ff' };
-  const pts = a => a.map(p => f1(p[0]) + ' ' + f1(p[1])).join(' ');
-  const rr = (x, y, w, h, r) => `M${f1(x + r)} ${f1(y)}H${f1(x + w - r)}Q${f1(x + w)} ${f1(y)} ${f1(x + w)} ${f1(y + r)}V${f1(y + h - r)}Q${f1(x + w)} ${f1(y + h)} ${f1(x + w - r)} ${f1(y + h)}H${f1(x + r)}Q${f1(x)} ${f1(y + h)} ${f1(x)} ${f1(y + h - r)}V${f1(y + r)}Q${f1(x)} ${f1(y)} ${f1(x + r)} ${f1(y)}Z`;
-  const neon = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w * 4}" stroke-opacity=".18" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
-  const BT = {};
-  let boothKey = '';
+  const BT = {}, bks = {}, slotEls = [];
+  let wingEl, lstEl, inn, sbarEl;
+  const WG = { tab: 'songs', ys: { songs: 0, fx: 0 }, y: 0, v: 0, mode: 'idle', tgt: null, max: 0, wh: 0 };   // the left wing's list: its scroll
   function drawBooth() {
-    const trim = BOOTH_TRIM[tier] || '#d9dde6';
-    if (boothKey === trim) return; boothKey = trim;
-    let s = `<defs><linearGradient id="dbTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1236"/><stop offset="1" stop-color="#3a2768"/></linearGradient>
-      <linearGradient id="dbLip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4596"/><stop offset=".5" stop-color="#3a2a6a"/><stop offset="1" stop-color="#22184a"/></linearGradient>
-      <linearGradient id="dbApron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0820"/><stop offset="1" stop-color="#1b1236"/></linearGradient></defs>`;
-    // the table: its top in perspective (the grain running to the back), its back edge, its lip, a thin front panel
-    const T = [PJ(-70, -6), PJ(1240, -6), PJ(1240, TB.z1), PJ(-70, TB.z1)];
-    s += `<polygon points="${pts(T)}" fill="url(#dbTop)"/>`;
-    for (let i = 0; i <= 14; i++) { const x = -70 + i * 93.6, a = PJ(x, -6), b = PJ(x, TB.z1); s += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#fff" stroke-opacity=".035" stroke-width="2"/>`; }
-    s += `<path d="M${pts([T[0], T[1]])}" stroke="${trim}" stroke-opacity=".7" stroke-width="2"/>`;
-    const ly = TOPY, ay = TOPY + TB.lip;
-    s += `<rect x="-10" y="${f1(ly)}" width="1190" height="${TB.lip}" fill="url(#dbLip)"/><path d="M-10 ${f1(ly + 0.5)}H1180" stroke="${trim}" stroke-width="2.4"/>`;
-    s += `<rect x="-10" y="${f1(ay)}" width="1190" height="${f1(560 - ay)}" fill="url(#dbApron)"/>` + neon(`M-10 ${f1(ay + 1)}H1180`, '#ff5fd0', 1.6);
+    if (BT.ready) return; BT.ready = true;
+    const TR = '#9aa3d5', NEO = '#ff5fd0';
+    let s = `<defs><linearGradient id="dbTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1338"/><stop offset="1" stop-color="#2e2058"/></linearGradient>
+      <linearGradient id="dbWing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c1f56"/><stop offset="1" stop-color="#150d2e"/></linearGradient></defs>`;
+    // the table's top: a trapezoid (its sides angle out toward the player), a slightly arched back edge, the grain running back
+    s += `<path d="M${BO.xl0} ${BO.top} Q585 ${BO.top - 7} ${BO.xr0} ${BO.top} L${BO.xr1} 540 L${BO.xl1} 540Z" fill="url(#dbTop)"/>`;
+    for (let i = 0; i < 12; i++) { const x = BO.xl0 + 12 + i * 58; s += `<path d="M${x} ${BO.top + 2}L${f1(x + (x - 585) * 0.07)} 540" stroke="#fff" stroke-opacity=".03" stroke-width="2"/>`; }
+    s += `<path d="M${BO.xl0} ${BO.top} Q585 ${BO.top - 7} ${BO.xr0} ${BO.top}" fill="none" stroke="${TR}" stroke-opacity=".8" stroke-width="2.4"/>`;
+    s += `<path d="M${BO.xl1} 524H${BO.xr1}V540H${BO.xl1}Z" fill="#0d0820"/>` + neon(`M${BO.xl1 - 1} 524H${BO.xr1 + 1}`, NEO, 1.6);
+    // the wings
+    const wl = `M0 ${BO.wing}H${BO.xl0 - 1}L${BO.xl1} 540H0Z`, wr = `M1170 ${BO.wing}H${BO.xr0 + 1}L${BO.xr1} 540H1170Z`;
+    s += `<path d="${wl}" fill="url(#dbWing)"/><path d="${wr}" fill="url(#dbWing)"/>`;
+    s += `<path d="M0 ${BO.wing}H${BO.xl0 - 1}M1170 ${BO.wing}H${BO.xr0 + 1}" stroke="${TR}" stroke-width="2.4" stroke-opacity=".8"/>`;
+    s += neon(`M${BO.xl0 - 1} ${BO.wing}L${BO.xl1} 540`, NEO, 1.8) + neon(`M${BO.xr0 + 1} ${BO.wing}L${BO.xr1} 540`, NEO, 1.8);
     s += `<g id="dbLinks"></g><g id="dbSlots"></g><g id="dbKeys"></g>`;
     booth.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540">${s}</svg>`;
     BT.slots = booth.querySelector('#dbSlots'); BT.links = booth.querySelector('#dbLinks'); BT.keys = booth.querySelector('#dbKeys');
-    BT.k = ''; buildButtons(); drawSlots(); drawKeys();
+    buildButtons(); drawSlots(); drawKeys(); drawWing();
   }
-  // the real controls over the table: PLAY (a button), and one box over each slot (the build's drags, the song's pads)
-  const bks = {}, slotEls = [];
   function buildButtons() {
-    if (bks.play) return;
-    const b = $('button', 'bk', booth); b.style.cssText = `left:${PLAYBOX.x}px;top:${PLAYBOX.y}px;width:${PLAYBOX.w}px;height:${PLAYBOX.h}px`; b.setAttribute('aria-label', 'Play the song'); b.onclick = e => { e.stopPropagation(); M.on(); playPressed(); }; bks.play = b;
+    wingEl = $('div', 'wing', booth);
+    wingEl.innerHTML = `<div class="rail"><button class="tab" data-tab="songs" aria-label="Songs"><span>SONGS</span></button><button class="tab" data-tab="fx" aria-label="Sound effects"><span>FX</span></button></div><div class="lst"><div class="in"></div></div><i class="sbar"></i>`;
+    lstEl = wingEl.querySelector('.lst'); inn = wingEl.querySelector('.in'); sbarEl = wingEl.querySelector('.sbar');
+    const mk = (b, label, fn) => { const e = $('button', 'bk', booth); e.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`; e.setAttribute('aria-label', label); e.onclick = ev => { ev.stopPropagation(); M.on(); fn(); }; return e; };
+    bks.play = mk(PLAYBOX, 'Play the song', playPressed); bks.stop = mk(STOPBOX, 'Stop the song', stopPressed);
     for (let i = 0; i < NSL; i++) { const d = $('div', 'ctl', booth); d.style.cssText += `left:${slotX(i)}px;top:${SL.y}px;width:${SL.w}px;height:${SL.h}px`; d.dataset.slot = i; d.setAttribute('role', 'button'); d.tabIndex = 0; slotEls.push(d); }
     labelSlots();
   }
   function labelSlots() {
-    slotEls.forEach((d, i) => {
-      if (mode === 'play') d.setAttribute('aria-label', 'Effect pad ' + (i + 1) + ', ' + FX[i].name);
-      else { const s = slots[i]; d.setAttribute('aria-label', 'Slot ' + (i + 1) + (s ? ', clip ' + R.TRACKS[s.t].id : ', empty')); }
-    });
+    slotEls.forEach((d, i) => { const s = slots[i]; d.setAttribute('aria-label', 'Slot ' + (i + 1) + (s ? ', song ' + R.TRACKS[s.t].id : ', empty')); d.style.pointerEvents = mode === 'build' ? '' : 'none'; });
   }
-  // the slots (the build) or the pads (the song)
+  // ---- the left wing: SONGS (the 10 clips, a vertical list, pairs colour-coded) / FX (the 8 effects); in the song, the 8 live pads
+  function drawWing() {
+    if (!wingEl) return;
+    const play = mode === 'play'; if (play) WG.tab = 'fx';
+    wingEl.classList.toggle('play', play);
+    wingEl.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === WG.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    let h = '';
+    if (play) h = FX.map((e, i) => { const p = padPos(i); return `<div class="it fxt pad" role="button" data-pad="${i}" style="--c:${e.col};left:${p.x - 8}px;top:${p.y - 416}px;width:${p.w}px;height:${p.h}px" aria-label="Effect pad ${i + 1}, ${e.name}"><b>${CODE[e.id]}</b><small>${e.name}</small></div>`; }).join('');
+    else if (WG.tab === 'songs') h = R.TRACKS.map((T, i) => `<div class="it" role="button" tabindex="0" data-clip="${i}" style="--c:${T.color};top:${i * ROWP}px" aria-label="Song ${T.id}: ${T.name}, ${T.part}"><b>${T.id}</b><span><em>${T.name}</em><small>${T.part}</small></span></div>`).join('');
+    else h = FX.map((e, i) => `<div class="it fxt" role="button" tabindex="0" data-fx="${e.id}" style="--c:${e.col};left:${(i % 2) * 80}px;top:${Math.floor(i / 2) * ROWP}px" aria-label="${e.name}"><b>${CODE[e.id]}</b><small>${e.name}</small></div>`).join('');
+    inn.innerHTML = h;
+    const rows = play ? 0 : WG.tab === 'songs' ? R.TRACKS.length : Math.ceil(FX.length / 2);
+    WG.max = Math.max(0, rows * ROWP - 4 - LST_H); WG.y = clamp(play ? 0 : WG.ys[WG.tab] || 0, 0, WG.max); WG.mode = 'idle'; WG.tgt = null;
+    applyScroll(); markPreview();
+  }
+  function applyScroll() {
+    inn.style.transform = `translateY(${f1(-WG.y)}px)`;
+    const th = WG.max ? LST_H * LST_H / (LST_H + WG.max) : 0; sbarEl.style.display = WG.max ? '' : 'none';
+    if (WG.max) { sbarEl.style.height = th + 'px'; sbarEl.style.transform = `translateY(${f1(clamp(WG.y / WG.max, 0, 1) * (LST_H - th))}px)`; }
+  }
+  // (momentum, then it settles on a row; over the ends it springs back)
+  function stepScroll(dt) {
+    if (WG.mode === 'idle' || WG.mode === 'hold') return;
+    if (WG.mode === 'fling') {
+      WG.y += WG.v * dt; WG.v *= Math.exp(-3.4 * dt);
+      if (WG.y < 0 || WG.y > WG.max) WG.v *= Math.exp(-16 * dt);
+      if (Math.abs(WG.v) < 45) WG.mode = 'snap';
+    } else {
+      const t = WG.tgt != null ? WG.tgt : clamp(Math.round(WG.y / ROWP) * ROWP, 0, WG.max), d = t - WG.y;
+      WG.y += d * Math.min(1, dt * 12);
+      if (Math.abs(d) < 0.4) { WG.y = t; WG.mode = 'idle'; WG.tgt = null; WG.ys[WG.tab] = t; }
+    }
+    applyScroll();
+  }
+  function setTab(t) {
+    if (mode !== 'build' || t === WG.tab) return;
+    WG.ys[WG.tab] = WG.y; WG.tab = t; M.stopPreview(); previewing = -1; drawWing();
+  }
+  // the slots (the build; in the song the same, with the playing one's progress)
   let HI = null;   // what a drag is over: { slot, spot, bad }
-  const star = (x, y, r, col) => `<path transform="translate(${f1(x)} ${f1(y)}) scale(${r / 11})" d="M0 -11L3.2 -3.6L11 -3.4L4.9 1.6L7 9.4L0 4.9L-7 9.4L-4.9 1.6L-11 -3.4L-3.2 -3.6Z" fill="${col}"/>`;
   function drawSlots() {
     if (!BT.slots) return;
     labelSlots(); let h = '', lk = '';
-    if (mode === 'play') {
-      BT.pads = [];
-      FX.forEach((e, i) => { const x = slotX(i), y = SL.y; h += `<g id="dbPad${i}"><path d="${rr(x, y + 5, SL.w, SL.h, 12)}" fill="#05030c"/><path d="${rr(x, y, SL.w, SL.h, 12)}" fill="${e.col}" fill-opacity=".16" stroke="${e.col}" stroke-width="2.6"/><text x="${f1(x + SL.w / 2)}" y="${f1(y + 36)}" text-anchor="middle" font-family="Fr" font-size="25" fill="${e.col}" letter-spacing="1">${CODE[e.id]}</text><text x="${f1(x + SL.w / 2)}" y="${f1(y + 55)}" text-anchor="middle" font-family="Fr" font-size="11.5" fill="#fff" letter-spacing=".8">${e.name}</text><text x="${f1(x + 10)}" y="${f1(y + 16)}" font-family="Fr" font-size="11" fill="#fff" fill-opacity=".6">${i + 1}</text></g>`; });
-      BT.slots.innerHTML = h; BT.links.innerHTML = '';
-      BT.pads = FX.map((_, i) => BT.slots.querySelector('#dbPad' + i).children[1]);
-      return;
-    }
-    BT.pads = null;
+    const play = mode === 'play';
     slots.forEach((s, i) => {
-      const x = slotX(i), y = SL.y, w = SL.w, hi = HI && HI.slot === i, c = s ? R.TRACKS[s.t].color : '#6f6496';
-      if (!s) { h += `<path d="${rr(x, y, w, SL.h, 12)}" fill="#05030c" fill-opacity="${hi ? 0.9 : 0.55}" stroke="${hi ? '#fff' : '#6f6496'}" stroke-width="${hi ? 3.4 : 2}" stroke-dasharray="${hi ? '' : '6 5'}"/><text x="${f1(x + w / 2)}" y="${f1(y + 37)}" text-anchor="middle" font-family="Fr" font-size="23" fill="#6f6496">${i + 1}</text>`; return; }
+      const x = slotX(i), y = SL.y, w = SL.w, hi = !play && HI && HI.slot === i, c = s ? R.TRACKS[s.t].color : '#6f6496';
+      if (!s) { h += `<path d="${rr(x, y, w, SL.h, 14)}" fill="#05030c" fill-opacity="${hi ? 0.9 : 0.55}" stroke="${hi ? '#fff' : '#6f6496'}" stroke-width="${hi ? 3.4 : 2}" stroke-dasharray="${hi ? '' : '7 6'}"/><text x="${f1(x + w / 2)}" y="${f1(y + 40)}" text-anchor="middle" font-family="Fr" font-size="30" fill="#6f6496">${i + 1}</text><text x="${f1(x + w / 2)}" y="${f1(y + 62)}" text-anchor="middle" font-family="Nu" font-weight="800" font-size="12" fill="#6f6496">drop a song here</text>`; return; }
       const T = R.TRACKS[s.t];
-      h += `<path d="${rr(x, y + 4, w, SL.h, 12)}" fill="#05030c"/><path d="${rr(x, y, w, SL.h, 12)}" fill="${c}" fill-opacity="${hi ? 0.4 : 0.2}" stroke="${hi ? '#fff' : c}" stroke-width="${hi ? 4 : 2.6}"/>` +
-        `<text x="${f1(x + 10)}" y="${f1(y + 25)}" font-family="Fr" font-size="24" fill="#fff" letter-spacing="1">${T.id}</text><text x="${f1(x + 10)}" y="${f1(y + 38)}" font-family="Nu" font-weight="800" font-size="10.5" fill="${c}">${T.name}</text>` +
-        `<text x="${f1(x + w - 9)}" y="${f1(y + 15)}" text-anchor="end" font-family="Fr" font-size="11" fill="#fff" fill-opacity=".5">${i + 1}</text>` +
-        `<path d="${rr(x + 5, y + 42, w - 10, 20, 10)}" fill="#05030c" fill-opacity=".55"/>`;
+      h += `<path d="${rr(x, y + 4, w, SL.h, 14)}" fill="#05030c"/><path d="${rr(x, y, w, SL.h, 14)}" fill="${c}" fill-opacity="${hi ? 0.4 : 0.2}" stroke="${hi ? '#fff' : c}" stroke-width="${hi ? 4 : 2.6}"/>` +
+        `<text x="${f1(x + 12)}" y="${f1(y + 30)}" font-family="Fr" font-size="27" fill="#fff" letter-spacing="1">${T.id}</text><text x="${f1(x + 12)}" y="${f1(y + 46)}" font-family="Nu" font-weight="800" font-size="12" fill="${c}">${T.name}</text>` +
+        `<text x="${f1(x + w - 12)}" y="${f1(y + 24)}" text-anchor="end" font-family="Nu" font-weight="800" font-size="12" fill="#fff" fill-opacity=".6">${T.part}</text>` +
+        `<path d="${rr(x + 6, y + 54, w - 12, 28, 14)}" fill="#05030c" fill-opacity=".55"/>`;
       for (let k = 0; k < NSP; k++) {
-        const cx = spotX(i, k), cy = y + 52, e = s.fx[k] && fxOf(s.fx[k]), on = hi && HI.spot === k;
-        if (e) h += `<circle cx="${f1(cx)}" cy="${cy}" r="${on ? 12 : 10}" fill="${e.col}" stroke="${on ? '#fff' : '#05030c'}" stroke-width="2"/><text x="${f1(cx)}" y="${cy + 3.4}" text-anchor="middle" font-family="Fr" font-size="9.5" fill="#1a0b33">${CODE[e.id]}</text>`;
-        else h += `<circle cx="${f1(cx)}" cy="${cy}" r="${on ? 9 : 4.5}" fill="${on ? (HI.bad ? '#ff5f5f' : '#fff') : 'none'}" stroke="${on ? '#fff' : '#fff'}" stroke-opacity="${on ? 1 : 0.55}" stroke-width="2"/>`;
+        const cx = spotX(i, k), cy = y + 68, e = s.fx[k] && fxOf(s.fx[k]), on = hi && HI.spot === k;
+        if (e) h += `<circle cx="${f1(cx)}" cy="${cy}" r="${on ? 13 : 11}" fill="${e.col}" stroke="${on ? '#fff' : '#05030c'}" stroke-width="2"/><text x="${f1(cx)}" y="${cy + 3.6}" text-anchor="middle" font-family="Fr" font-size="10" fill="#1a0b33">${CODE[e.id]}</text>`;
+        else h += `<circle cx="${f1(cx)}" cy="${cy}" r="${on ? 10 : 5}" fill="${on ? (HI.bad ? '#ff5f5f' : '#fff') : 'none'}" stroke="#fff" stroke-opacity="${on ? 1 : 0.55}" stroke-width="2"/>`;
       }
+      if (play) h += `<rect class="sp" data-i="${i}" x="${x + 6}" y="${y + 84}" width="0" height="4" rx="2" fill="#fff"/>`;
     });
     // the links: a glowing bar above the two slots of a pair that join smoothly; a red zigzag where unrelated ones clash
     PLAN.clips.forEach((cl, j) => {
       const n = PLAN.clips[j + 1]; if (!n || n.join === 'same') return;
-      const a = slotX(cl.slot) + SL.w / 2, b = slotX(n.slot) + SL.w / 2, y = SL.y - 7;
-      if (n.join === 'joined') lk += `<path d="M${f1(a)} ${y}H${f1(b)}" stroke="${cl.T.color}" stroke-width="14" stroke-opacity=".25" stroke-linecap="round"/><path d="M${f1(a)} ${y}H${f1(b)}" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M${f1(a)} ${y}H${f1(b)}" stroke="${cl.T.color}" stroke-width="2.4" stroke-linecap="round"/><circle cx="${f1((a + b) / 2)}" cy="${y}" r="7" fill="#fff" stroke="${cl.T.color}" stroke-width="2.4"/><text x="${f1((a + b) / 2)}" y="${y + 3.6}" text-anchor="middle" font-family="Fr" font-size="9" fill="#5a3320">+</text>`;
+      const a = slotX(cl.slot) + SL.w / 2, b = slotX(n.slot) + SL.w / 2, y = SL.y - 8;
+      if (n.join === 'joined') lk += `<path d="M${f1(a)} ${y}H${f1(b)}" stroke="${cl.T.color}" stroke-width="14" stroke-opacity=".28" stroke-linecap="round"/><path d="M${f1(a)} ${y}H${f1(b)}" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M${f1(a)} ${y}H${f1(b)}" stroke="${cl.T.color}" stroke-width="2.4" stroke-linecap="round"/>`;
       else { const m = (slotX(cl.slot) + SL.w + slotX(n.slot)) / 2; lk += `<path d="M${f1(m - 9)} ${y - 4}l4.5 8 4.5-8 4.5 8 4.5-8" stroke="#ff5f5f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; }
     });
-    BT.slots.innerHTML = h; BT.links.innerHTML = lk;
+    BT.slots.innerHTML = h; BT.links.innerHTML = lk; BT.sp = [...BT.slots.querySelectorAll('.sp')];
   }
-  // PLAY (or the song's progress) at the left of the table
+  // the right wing: the score (the hype in the song), PLAY and STOP
   function drawKeys() {
     if (!BT.keys) return;
-    const P = PLAYBOX, cx = P.x + P.w / 2, n = PLAN.clips.length, playing = mode === 'play', live = mode === 'build' && n > 0, pc = playing ? '#ff5fd0' : live ? '#5dff8a' : '#6f6496';
-    const key = (b, col, op) => `<path d="${rr(b.x, b.y + 4, b.w, b.h, 12)}" fill="#05030c"/><path d="${rr(b.x, b.y, b.w, b.h, 12)}" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-width="2.6"/>`;
-    BT.keys.innerHTML = key(P, pc, live ? 0.24 : 0.1) + (playing
-      ? `<text x="${f1(cx)}" y="${f1(P.y + 28)}" text-anchor="middle" font-family="Fr" font-size="18" fill="#fff" letter-spacing="1">ON AIR</text><rect x="${f1(P.x + 14)}" y="${f1(P.y + 40)}" width="${f1(P.w - 28)}" height="9" rx="4.5" fill="#05030c"/><rect id="dbProg" x="${f1(P.x + 14)}" y="${f1(P.y + 40)}" width="0" height="9" rx="4.5" fill="${pc}"/>`
-      : live ? `<path id="dbTri" d="M${f1(cx - 44)} ${f1(P.y + P.h / 2 - 13)}L${f1(cx - 20)} ${f1(P.y + P.h / 2)}L${f1(cx - 44)} ${f1(P.y + P.h / 2 + 13)}Z" fill="${pc}"/><text x="${f1(cx + 10)}" y="${f1(P.y + P.h / 2 + 8)}" text-anchor="middle" font-family="Fr" font-size="24" fill="#fff" letter-spacing="1.5">PLAY</text>`
-        : `<text x="${f1(cx)}" y="${f1(P.y + 30)}" text-anchor="middle" font-family="Fr" font-size="15" fill="#9b8fc8" letter-spacing="1">ADD A CLIP</text><text x="${f1(cx)}" y="${f1(P.y + 48)}" text-anchor="middle" font-family="Nu" font-weight="800" font-size="11" fill="#9b8fc8">then press PLAY</text>`);
-    bks.play.disabled = !live; bks.play.style.display = playing || mode === 'result' ? 'none' : '';
-    BT.prog = booth.querySelector('#dbProg');
+    const n = PLAN.clips.length, playing = mode === 'play', canPlay = mode === 'build' && n > 0;
+    const btn = (b, col, on, inner) => `<path d="${rr(b.x, b.y + 5, b.w, b.h, 16)}" fill="#05030c"/><path d="${rr(b.x, b.y, b.w, b.h, 16)}" fill="${col}" fill-opacity="${on ? 0.26 : 0.07}" stroke="${on ? col : '#5b5280'}" stroke-width="3"/>${inner}`;
+    const P = PLAYBOX, S2 = STOPBOX, pc = canPlay ? '#5dff8a' : playing ? '#ff5fd0' : '#6f6496', sc = playing ? '#ff6a6a' : '#6f6496';
+    const tx = (b, y, t, sz, col) => `<text x="${f1(b.x + b.w / 2)}" y="${f1(b.y + y)}" text-anchor="middle" font-family="Fr" font-size="${sz}" fill="${col}" letter-spacing="1.2">${t}</text>`;
+    BT.keys.innerHTML = `<text id="dbLab" x="962" y="436" font-family="Fr" font-size="12" fill="#ffb8ec" letter-spacing="1">${playing ? 'HYPE' : 'SCORE'}</text><rect x="1018" y="427" width="104" height="11" rx="5.5" fill="#05030c"/><rect id="dbBar" x="1018" y="427" width="0" height="11" rx="5.5" fill="#ff9fe4"/><text id="dbBarN" x="1160" y="437" text-anchor="end" font-family="Fr" font-size="14" fill="#fff"></text>` +
+      btn(P, pc, canPlay || playing, `<path d="M${f1(P.x + 36)} ${f1(P.y + 12)}L${f1(P.x + 62)} ${f1(P.y + 28)}L${f1(P.x + 36)} ${f1(P.y + 44)}Z" fill="${pc}"/>` + tx(P, 66, playing ? 'PLAYING' : 'PLAY', playing ? 15 : 20, playing || canPlay ? '#fff' : '#9b8fc8')) +
+      btn(S2, sc, playing, `<rect x="${f1(S2.x + 34)}" y="${f1(S2.y + 13)}" width="28" height="28" rx="5" fill="${sc}"/>` + tx(S2, 66, 'STOP', 20, playing ? '#fff' : '#9b8fc8'));
+    bks.play.disabled = !canPlay; bks.stop.disabled = !playing;
+    BT.bar = BT.keys.querySelector('#dbBar'); BT.barN = BT.keys.querySelector('#dbBarN'); BT.bw = BT.bc = '';
+  }
+  function setBar(f, txt, col) {
+    if (!BT.bar) return; const w = f1(104 * clamp(f, 0, 1));
+    if (BT.bw !== w) { BT.bw = w; BT.bar.setAttribute('width', w); } if (BT.bc !== col) { BT.bc = col; BT.bar.setAttribute('fill', col); } if (BT.barN.textContent !== txt) BT.barN.textContent = txt;
   }
 
   // ---- the squishies: still photos ---------------------------------------------------------------------------------------------
@@ -195,8 +271,8 @@
   // the song starts), then the frames the song flips through, in order. A dancer's: 10 moments of its own `dance`, evenly spaced
   // over 15 s. A crowd member's: 6 moments of its arms-up `happy`, taken from its first 5 s. No tweening: one cell at a time.
   const CELL = 130;   // (a cell is 130 rig units square: the rig's box with a margin, viewBox -15 -20 130 130)
-  const DANCE_N = 10, DANCE_MS = 15000, DFR = 220;
-  const CHEER_T = [380, 500, 1080, 1200, 2780, 3500], CHEER_N = CHEER_T.length, CFR = 160;   // (ms into happy: the jumps' arms-up moments, in order)
+  const DANCE_N = 36, DANCE_MS = 15000, DFR = 200;   // (the squad: 36 stills of its dance over 15 s, flipped ~12 a second)
+  const CHEER_A = [4, 14, 26, 38, 48, 38, 26, 14], CHEER_N = CHEER_A.length, CFR = 160;   // (the crowd: the arms' heights, low -> high -> low; nothing else moves)
   const CELLS = { dance: DANCE_N + 1, cheer: CHEER_N + 1 };
   const px = v => (v).toFixed(1) + 'px';
   // a standing photo: x, y its feet on the floor, s its size (a rig's 100 units), key its squishy, kind the sheet it flips through
@@ -225,7 +301,7 @@
   // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
   // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
   // and smaller (the floor's perspective). The first picked is the front one (or the front left), then left, right...
-  const VP = { x: 585, y: 424, dx: 152, dy: 36, s: 172 };
+  const VP = { x: 585, y: 396, dx: 150, dy: 30, s: 166 };
   const persp = y => clamp(0.3 + 0.7 * (y - RY(100)) / (VP.y - RY(100)), 0.25, 1.05);   // the size at a floor y (1 at the point)
   function vSlots(n) {
     const ks = [];
@@ -255,7 +331,7 @@
   // floor's lines of equal depth are), the front row filled first, packed so a row hides the legs of the one behind; each with
   // a soft contact shadow. They don't dance: before PLAY each is one still rest frame; once the song plays they throw their hands
   // in the air, a frame of their arms-up sheet on every beat, in order (each starting at its own frame).
-  const CROWD_MAX = 20, CROWD_X = [170, 1000];   // (between the speaker stacks)
+  const CROWD_MAX = 20, CROWD_X = [215, 955];   // (between the speaker stacks)
   const ROW_GAP = 15, ROW_LIGHT = [0.66, 0.73, 0.8];   // (by row, from the back wall forward)
   let CROWD = [], crowdShadow = null;
   function setCrowd() {
@@ -331,6 +407,16 @@
     for (let i = 0; i < poses.length; i++) { try { rig._pose(poses[i][0], poses[i][1]); } catch (e) { /* none */ } x.drawImage(await snap(svg, size), (i + 1) * size, 0); }
     return toURL(cv);
   }
+  // the crowd's sheet: cell 0 the rest pose, then the arms at each height of `arms` and nothing else (the rig held on its rest pose
+  // at t = 0 with the arms' angle added: the body, the head and the feet are the same pixels in every cell; the gaze and the blink held)
+  async function armSheet(rig, svg, arms, size) {
+    const cv = document.createElement('canvas'); cv.width = size * (arms.length + 1); cv.height = size; const x = cv.getContext('2d'), I = rig._I;
+    const hold = () => { try { I.ptr = { x: 0, y: 0 }; I.blinkAt = 1e15; I.blinkT = -1e9; I.dbl = false; } catch (e) { /* none */ } };
+    hold(); try { rig.ext({ smile: 0.3 }); for (let i = 0; i < 30; i++) rig._pose('idle', 0); } catch (e) { /* none */ }
+    x.drawImage(await snap(svg, size), 0, 0);
+    for (let i = 0; i < arms.length; i++) { hold(); try { rig.ext({ smile: 0.3, armL: arms[i], armR: arms[i] }); rig._pose('idle', 0); } catch (e) { /* none */ } x.drawImage(await snap(svg, size), (i + 1) * size, 0); }
+    return toURL(cv);
+  }
   async function studio() {
     while (stillQ.length) {
       const job = stillQ.shift(), s = STILL[job.key]; s.busy = true;
@@ -342,7 +428,7 @@
           await frames(3);
           if (!s.rest) { const cv = await snap(svg, 156); s.foot = footOf(cv); s.rest = cv.toDataURL('image/png'); }
           if (job.kinds.has('dance') && !s.dance) s.dance = await sheet(rig, svg, Array.from({ length: DANCE_N }, (_, i) => ['dance', i * DANCE_MS / DANCE_N]), DFR, { smile: 0.45 });
-          if (job.kinds.has('cheer') && !s.cheer) s.cheer = await sheet(rig, svg, CHEER_T.map(t => ['happy', t]), CFR, { smile: 0.65 });
+          if (job.kinds.has('cheer') && !s.cheer) s.cheer = await armSheet(rig, svg, CHEER_A, CFR);
         }
         try { rig.destroy(); } catch (e) { /* none */ }
       } catch (e) { console.warn('still', job.key, e); }
@@ -360,23 +446,63 @@
   let mode = 'pick', tier = 3, picks = null, rulesFrom = 'pick';
   let HY = null, BLD = null, t0 = 0, gt = 0, clock = null, endAt = 0, over = false, before = {}, fxI = 0, clipI = -1, beatN = -9, previewing = -1, wordX = 0;
   tier = clamp(load('dropbeat.tier', 3) | 0, 1, 5);
-  // the speaker stacks (the user: "make the speakers bigger than the characters", each turned to its corner): their back
-  // to the corner, their front in toward the floor and the middle; 1.4x the front dancer's height; a little pulse on the
-  // beat
-  const SPK = { h: 215, base: 388, inL: 144, inR: 1026, hT: { 1: 258 } };   // (tier 1's is a PA on a tall tripod)
+  // the speaker stacks, redrawn in the room's own rendered look (the owner, 2026-12-10: "they don't look like part of the picture"):
+  // black wood cabinets, soft gradients, the light from above and the middle of the room (the top faces lightest, the side faces away
+  // from the floor darkest), a soft contact shadow, woofers with glowing rims. Each stack is turned 30 degrees toward the floor (the
+  // front face and one side face show; the two mirrored). In the song the stage lights wash them in the club's colours.
+  const SPK = { h: 215, base: 392, inL: 196, inR: 974 };
   let speakers = [];
+  function speakerSVG(sd) {
+    const FM = yt => `matrix(.87 -.1087 0 1 50 ${yt})`, SM = yt => `matrix(-.5 -.0909 0 1 50 ${yt})`;
+    const grain = (w, hc) => [0.18, 0.37, 0.52, 0.71, 0.88].map((u, i) => `<path d="M0 ${f1(hc * u)}Q${w / 2} ${f1(hc * u + (i % 2 ? 3 : -3))} ${w} ${f1(hc * u - 1)}" fill="none" stroke="#fff" stroke-opacity=".035" stroke-width="1.2"/>`).join('');
+    const drv = (cx, cy, r) => `<circle cx="${cx}" cy="${cy + 1.5}" r="${r + 3}" fill="#000" fill-opacity=".5"/><circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="#0a090c" stroke="#2c2931" stroke-width="2.4"/>` +
+      `<circle class="halo" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ff3fb0" stroke-width="6" stroke-opacity=".08" style="filter:blur(2px)"/><circle class="rim" cx="${cx}" cy="${cy}" r="${r - 0.5}" fill="none" stroke="#ff3fb0" stroke-width="2" stroke-opacity=".25"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${r - 4}" fill="url(#cn${sd})"/><circle cx="${cx}" cy="${cy}" r="${f1(r * 0.7)}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="${f1(r * 0.48)}" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="1.4"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${f1(r * 0.27)}" fill="url(#dc${sd})"/><ellipse cx="${f1(cx - r * 0.3)}" cy="${f1(cy - r * 0.42)}" rx="${f1(r * 0.42)}" ry="${f1(r * 0.17)}" fill="#fff" fill-opacity=".07" transform="rotate(-30 ${f1(cx - r * 0.3)} ${f1(cy - r * 0.42)})"/>`;
+    const caps = (w, hc) => [[0, 0], [w - 7, 0], [0, hc - 7], [w - 7, hc - 7]].map(p => `<rect x="${p[0]}" y="${p[1]}" width="7" height="7" rx="1.5" fill="#46434c" fill-opacity=".7"/>`).join('');
+    const front = (yt, hc, sub) => `<g transform="${FM(yt)}"><rect width="92" height="${hc}" rx="3" fill="url(#wf${sd})"/>${grain(92, hc)}<rect x="3" y="3" width="86" height="${hc - 6}" rx="3" fill="none" stroke="#fff" stroke-opacity=".07"/>` +
+      (sub ? drv(46, hc / 2 - 2, 35) : `<rect x="27" y="6" width="38" height="17" rx="4" fill="#0b0a0d" stroke="#2b2830" stroke-width="1.6"/><ellipse cx="46" cy="14.5" rx="13" ry="6" fill="#050406"/><ellipse class="rim" cx="46" cy="14.5" rx="13" ry="6" fill="none" stroke="#ff3fb0" stroke-width="1.4" stroke-opacity=".25"/>` + drv(46, 58, 26)) +
+      `<rect x="34" y="${hc - 9}" width="24" height="3.6" rx="1.8" fill="#8a8794" fill-opacity=".32"/>${caps(92, hc)}<rect class="lite" width="92" height="${hc}" rx="3" fill="#f0f" fill-opacity="0" style="mix-blend-mode:screen"/></g>`;
+    const side = (yt, hc) => `<g transform="${SM(yt)}"><rect width="88" height="${hc}" rx="3" fill="url(#ws${sd})"/>${grain(88, hc)}<rect x="30" y="${f1(hc / 2 - 9)}" width="28" height="17" rx="5" fill="#030203" stroke="#34313a" stroke-width="1.4"/><rect x="31" y="${f1(hc / 2 - 8)}" width="26" height="3" rx="1.5" fill="#fff" fill-opacity=".08"/>${caps(88, hc)}</g>`;
+    const g = `<defs><linearGradient id="wf${sd}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2629"/><stop offset=".5" stop-color="#1a1417"/><stop offset="1" stop-color="#0f0b0d"/></linearGradient>
+      <linearGradient id="ws${sd}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1518"/><stop offset="1" stop-color="#070507"/></linearGradient>
+      <linearGradient id="wt${sd}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4a4046"/><stop offset="1" stop-color="#2a2328"/></linearGradient>
+      <radialGradient id="cn${sd}" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#3b3942"/><stop offset=".55" stop-color="#16151a"/><stop offset="1" stop-color="#070709"/></radialGradient>
+      <radialGradient id="dc${sd}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#55525e"/><stop offset="1" stop-color="#0d0c10"/></radialGradient>
+      <radialGradient id="sh${sd}"><stop offset="0" stop-color="#000" stop-opacity=".85"/><stop offset=".6" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
+    const body = `<ellipse cx="58" cy="216" rx="104" ry="19" fill="url(#sh${sd})" fill-opacity=".7"/><ellipse class="fgl" cx="74" cy="218" rx="74" ry="11" fill="#ff3fb0" fill-opacity="0" style="filter:blur(5px)"/><ellipse cx="68" cy="213" rx="66" ry="8" fill="url(#sh${sd})"/>` +
+      side(104, 108) + front(104, 108, true) + `<path d="M50 212V104" stroke="#fff" stroke-opacity=".1" stroke-width="1.2"/>` +
+      side(14, 90) + front(14, 90, false) +
+      `<polygon points="50 14 6 6 86 -4 130 4" fill="url(#wt${sd})"/><path d="M6 6L86 -4L130 4L50 14Z" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1"/><path d="M50 14L130 4" stroke="#fff" stroke-opacity=".3" stroke-width="1.3"/><path d="M50 14V104" stroke="#fff" stroke-opacity=".14" stroke-width="1.2"/>` +
+      `<path d="M6 110L50 118L130 108" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>`;
+    return `<svg xmlns="${NS}" viewBox="0 -16 150 256" width="100%" height="100%" style="overflow:visible;display:block">${g}<g${sd === 'R' ? ' transform="translate(150 0) scale(-1 1)"' : ''}>${body}</g></svg>`;
+  }
   function setSpeakers() {
-    spkL.innerHTML = ''; const A = (window.DROP_SPEAKERS || {})[tier]; speakers = [];
-    if (!A) return;
-    for (const side of ['L', 'R']) {
-      const a = A[side], h = SPK.hT[tier] || SPK.h, w = h * a.box[2] / a.box[3], el = $('img', 'spk', spkL);
-      el.alt = ''; el.src = a.src; el.style.cssText = `position:absolute;left:${f1(side === 'L' ? SPK.inL - w : SPK.inR)}px;top:${SPK.base - h}px;width:${f1(w)}px;height:${h}px;transform-origin:50% 100%;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55))`;
-      speakers.push(el);
+    spkL.innerHTML = ''; speakers = []; const k = SPK.h / 218;
+    for (const sd of ['L', 'R']) {
+      const el = $('div', 'spk', spkL); el.innerHTML = speakerSVG(sd);
+      el.style.cssText = `position:absolute;left:${f1(sd === 'L' ? SPK.inL - 130 * k : SPK.inR - 20 * k)}px;top:${f1(SPK.base - 228 * k)}px;width:${f1(150 * k)}px;height:${f1(256 * k)}px;transform-origin:50% 90%`;
+      const q = s => [...el.querySelectorAll(s)];
+      speakers.push({ el, rims: q('.rim'), halos: q('.halo'), lites: q('.lite'), fgl: q('.fgl')[0], k: '' });
     }
+    spkLight(null, 0, 0);
+  }
+  // the stage lights on a stack: off (idle: the rims barely glow, the room's dark on it) or the club's colour, by the hype
+  function spkLight(col, lvl, pulse) {
+    speakers.forEach((s, i) => {
+      const c = col ? col[(i + 1) % 3] : '#ff3fb0', a = col ? 0.35 + 0.55 * lvl + 0.1 * pulse : 0.22, key = c + a.toFixed(2) + lvl.toFixed(2);
+      if (s.k === key) return; s.k = key;
+      s.rims.forEach(e => { e.setAttribute('stroke', c); e.setAttribute('stroke-opacity', a.toFixed(2)); });
+      s.halos.forEach(e => { e.setAttribute('stroke', c); e.setAttribute('stroke-opacity', (col ? 0.12 + 0.4 * lvl + 0.1 * pulse : 0.07).toFixed(2)); });
+      s.lites.forEach(e => { e.setAttribute('fill', c); e.setAttribute('fill-opacity', col ? (0.04 + 0.16 * lvl + 0.05 * pulse).toFixed(3) : '0'); });
+      s.fgl.setAttribute('fill', c); s.fgl.setAttribute('fill-opacity', col ? (0.1 + 0.4 * lvl).toFixed(2) : '0');
+      s.el.style.filter = `brightness(${(col ? 0.86 + 0.32 * lvl : 0.8).toFixed(2)})`;
+    });
   }
   function setTier(t) {
+    // (the house's black-walled Dance Room, tier 2, is the club's room; only it is packed)
     const have = Object.keys(window.DROP_ROOMS || {}).map(Number); tier = clamp(t | 0, 1, 5); if (have.length && have.indexOf(tier) < 0) tier = have[have.length - 1];
-    store('dropbeat.tier', tier); roomImg.src = (window.DROP_ROOMS || {})[tier] || ''; drawBooth(); setSpeakers();
+    store('dropbeat.tier', tier); roomImg.src = (window.DROP_ROOMS || {})[tier] || ''; drawBooth();
   }
   // the song's clock: the music's (what's heard), else the page's
   function nowSet() { return clock.audio ? M.heard() - t0 : (performance.now() - clock.base) / 1000; }
@@ -386,6 +512,11 @@
   const bSnd = orb(84, 14, '<path d="M19 26h6l8-7v24l-8-7h-6z" fill="#fff"/><path id="sw" d="M38 24a10 10 0 0 1 0 14M42 19a17 17 0 0 1 0 24" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/><path id="sx" d="M38 26l9 10M47 26l-9 10" stroke="#fff" stroke-width="3.4" stroke-linecap="round" style="display:none"/>', 'Sound on or off');
   bSnd.style.transform = 'scale(.8)'; bSnd.style.transformOrigin = '0 0';
   bSnd.onclick = () => { M.on(); M.mute(!M.muted); bSnd.querySelector('#sw').style.display = M.muted ? 'none' : ''; bSnd.querySelector('#sx').style.display = M.muted ? '' : 'none'; };
+  const bClr = orb(146, 14, '<path d="M22 24h18M27 24v-3h8v3M24 28l1 13h12l1-13" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>', 'Clear the song'), bHelp = orb(204, 14, '<text x="31" y="41" text-anchor="middle" font-family="Fr" font-size="30" fill="#fff">?</text>', 'How to play');
+  for (const b of [bClr, bHelp]) { b.style.transform = 'scale(.8)'; b.style.transformOrigin = '0 0'; }
+  bClr.onclick = () => { M.on(); M.tap(); if (mode === 'build') edit(() => { slots = R.emptySong(); }); };
+  bHelp.onclick = () => { M.on(); M.tap(); if (mode === 'build') rulesCard(); };
+  const hintEl = $('div', '', S); hintEl.id = 'hint';
   bBack.onclick = () => { M.on(); M.tap(); back(); };
   function back() {
     if (mode === 'play') { stopSong(); buildCard(); return; }
@@ -394,9 +525,7 @@
     if (mode === 'result') buildCard();
   }
   // the song stops: the music fades, the lights go off, everyone is still again
-  function stopSong() { M.fadeOut(0.3); HY = null; over = false; endAt = 0; hud.innerHTML = ''; clearFx(); stillAll(); }
-  // the song's HUD, top: its timeline (the clips, a playhead) and the crowd's hype
-  const hud = svgEl(30, S);
+  function stopSong() { M.fadeOut(0.3); HY = null; over = false; endAt = 0; energyShown = 0; clearFx(); stillAll(); }
 
   // ---- the cards ----------------------------------------------------------------------------------------------------------------------
   const veil = $('div', 'veil', S), ttl = $('h1', '', S); ttl.id = 'ttl'; ttl.innerHTML = 'Drop the <em>Beat!</em><small>Build a song, add effects, hit PLAY: the squad dances and the crowd goes wild!</small>';
@@ -406,7 +535,7 @@
     card.classList.toggle('wide', !!o.wide); card.classList.toggle('build', !!o.build); veil.classList.toggle('full', !!o.wide); veil.classList.toggle('lo', !!o.build);
     CAM.style.transform = html && !o.wide ? 'translateX(-300px)' : '';
     ttl.hidden = !(html && o.title); booth.classList.toggle('away', !!html && !o.build);
-    bBack.style.display = mode === 'pick' ? 'none' : '';
+    bBack.style.display = mode === 'pick' ? 'none' : ''; bClr.style.display = bHelp.style.display = hintEl.style.display = mode === 'build' ? '' : 'none';
   }
   // who's dancing: the squad with their fun meters (the least fun picked for you, at most six)
   function pickCard() {
@@ -414,7 +543,7 @@
     const own = ownedKeys(); own.forEach(k => wantStill(k, 'rest'));
     if (picks) for (const k of [...picks]) if (own.indexOf(k) < 0) picks.delete(k);
     if (!picks || !picks.size) { const last = (SAVE.squad || []).filter(k => own.indexOf(k) >= 0); picks = new Set(last.length ? last : own.slice().sort((a, b) => FUN[a] - FUN[b]).slice(0, 6)); }
-    lineUp([...picks].slice(0, 6)); drawBooth(); drawSlots(); drawKeys();
+    lineUp([...picks].slice(0, 6)); drawBooth();
     drawPick(); setTimeout(() => { if (mode === 'pick') drawPick(); }, 500);   // (again once every rig has drawn: the portraits)
   }
   function tile(k) {
@@ -427,7 +556,6 @@
       <div class="squad${many ? ' many' : ''}${own.length > 12 ? ' scroll' : ''}">${own.map(tile).join('')}</div>
       <div class="row"><button class="b" data-next${n ? '' : ' disabled'}>${n ? 'LET’S DANCE' : 'PICK SOMEONE'}</button></div>
       <div class="note tiers">Squishies you own: ${OWN_OPTS.map(o => `<button class="tr${o === owned ? ' on' : ''}" data-own="${o}" aria-label="Own ${o}">${o === ROSTER.length ? 'All ' + o : o}</button>`).join('')}</div>
-      <div class="note tiers" style="margin-top:4px">Dance Room: ${Object.keys(window.DROP_ROOMS || {}).map(Number).map(t => `<button class="tr${t === tier ? ' on' : ''}" data-tier="${t}" aria-label="Tier ${t}">Tier ${t}</button>`).join('')}</div>
       <div class="note" style="margin-top:4px">A sketch: in the app, your own room, squad and fun meters. <button class="lnk" data-bored>Bore them</button> · <button class="lnk" data-rules>How to play</button></div>`, { title: true });
     const sq = card.querySelector('.squad'); if (sq) sq.scrollTop = top;
   }
@@ -435,35 +563,28 @@
     rulesFrom = mode === 'build' ? 'build' : 'pick'; mode = 'rules'; M.stopPreview();
     const it = (svg, t) => `<div style="display:flex;gap:12px;align-items:center;text-align:left"><svg viewBox="-24 -24 48 48" width="46" height="46" style="flex:none">${svg}</svg><div style="font-size:15px;line-height:1.3">${t}</div></div>`;
     show(`<h2>HOW TO PLAY</h2><div class="mid" style="gap:9px;align-items:stretch;justify-content:center;padding:0 10px">
-      ${it(`<rect x="-20" y="-14" width="40" height="28" rx="7" fill="#ff5fa844" stroke="#ff5fa8" stroke-width="3"/><text y="6" text-anchor="middle" font-family="Fr" font-size="16" fill="#fff">1A</text>`, '<b>Build a song</b> from the 10 clips: tap one to listen, drag it into a slot. Drag a slot to move it, drag it out to remove it.')}
+      ${it(`<rect x="-20" y="-14" width="40" height="28" rx="7" fill="#ff5fa844" stroke="#ff5fa8" stroke-width="3"/><text y="6" text-anchor="middle" font-family="Fr" font-size="16" fill="#fff">1A</text>`, '<b>Build a song</b> on the DJ table: slide the song list (left) up and down, tap a song to hear it (again to stop), drag it into one of the 4 slots. Drag a slot to move it, drag it out to remove it.')}
       ${it(`<rect x="-21" y="-9" width="19" height="18" rx="5" fill="#ff5fa855" stroke="#ff5fa8" stroke-width="2.4"/><rect x="2" y="-9" width="19" height="18" rx="5" fill="#ff5fa855" stroke="#ff5fa8" stroke-width="2.4"/><path d="M-4 0H4" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`, '<b>Pairs:</b> a clip followed by its partner (1A, then 1B) joins smoothly and scores. Unrelated clips still play, but they clash a little.')}
-      ${it(`<circle r="16" fill="#ffd23f"/><text y="5" text-anchor="middle" font-family="Fr" font-size="14" fill="#1a0b33">HN</text>`, '<b>Effects:</b> drag one onto a beat dot of a slot (4 a slot). Tap a placed one to take it off.')}
-      ${it(`<path d="M-16 12L-6 -4L2 6L16 -14" stroke="#5dff8a" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, '<b>PLAY:</b> the squad dances and the lights come on. Tap the effect pads on the beat to hype the crowd!')}
+      ${it(`<circle r="16" fill="#ffd23f"/><text y="5" text-anchor="middle" font-family="Fr" font-size="14" fill="#1a0b33">HN</text>`, '<b>Effects:</b> open the FX tab and drag one onto a slot (it lands on the nearest of its 4 beat dots). Tap a placed one to take it off.')}
+      ${it(`<path d="M-16 12L-6 -4L2 6L16 -14" stroke="#5dff8a" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, '<b>PLAY</b> (right) starts the song: the squad dances and the lights come on. Tap the effect pads (left) on the beat to hype the crowd. <b>STOP</b> ends it.')}
       <div style="font-size:14px;color:#9a6a44;text-align:center">A good build (pairs joined, different effects, no empty song) and a hyped crowd earn the stars and the squad’s fun.</div></div>
       <div class="row"><button class="b" data-back>GOT IT</button></div>`);
   }
-  // the build: the clips, the effects, the score; the slots are on the table below
+  // the build: no card any more (the owner, 2026-12-10): the booth is the build; the room stays whole above it
   function buildCard() {
     if (mode === 'play') stopSong();
     mode = 'build'; M.stopPreview(); previewing = -1; HI = null; PLAN = R.plan(slots); stillAll();
-    const lib = R.PAIRS.map((P, p) => `<div class="pcol" style="--c:${P.cols[0]}">${[0, 1].map(s => { const T = R.TRACKS[p * 2 + s]; return `<div class="tk" role="button" tabindex="0" data-clip="${p * 2 + s}" aria-label="Clip ${T.id}: ${T.name}, ${T.part}"><b>${T.id}</b><small>${T.name}</small></div>`; }).join('')}</div>`).join('');
-    const fx = FX.map(e => `<div class="fx" role="button" tabindex="0" data-fx="${e.id}" style="--c:${e.col}" aria-label="${e.name}"><b>${CODE[e.id]}</b><small>${e.name}</small></div>`).join('');
-    show(`<h2>BUILD YOUR SONG</h2><div class="lab">CLIPS<span>tap to listen, drag down into a slot</span></div><div class="lib">${lib}</div>
-      <div class="lab">EFFECTS<span>drag onto a slot’s beat dots</span></div><div class="fxs">${fx}</div>
-      <div class="bmeter" id="bmeter"></div>`, { build: true });
-    drawBooth(); drawSlots(); drawKeys(); updateBuildCard(); markPreview();
+    show(null, { build: true }); drawBooth(); drawWing(); drawSlots(); drawKeys(); updateBuildCard();
   }
   function updateBuildCard() {
-    const el = card.querySelector('#bmeter'); if (!el) return;
-    const b = R.buildScore(PLAN), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-    const hint = !b.fill ? 'Drag a clip into a slot to start!' : b.clashes ? 'Clash! Put a clip’s partner right after it (1A, then 1B).' : b.joins < Math.floor(b.fill / 2) ? 'Follow an A clip with its B: they join smoothly.' : b.kinds < 3 ? 'Add different effects on the beat dots.' : b.fill < R.SLOTS ? 'Fill the empty slots for a longer song.' : 'Nice build! Press PLAY.';
-    el.innerHTML = `<div class="bm"><b>SONG SCORE</b><div class="bbar"><i style="width:${b.total}%"></i></div><b class="bn">${b.total}</b></div>
-      <div class="bh">${b.fill ? pl(b.joins, 'pair') + ' joined · ' + pl(b.kinds, 'kind') + ' of effects · ' + pl(b.clashes, 'clash') + '<br>' : ''}${hint}</div>
-      <div class="bl"><button class="lnk" data-clear>Clear the song</button> · <button class="lnk" data-rules>How to play</button></div>`;
+    if (mode !== 'build') return;
+    const b = R.buildScore(PLAN);
+    const hint = !b.fill ? 'Drag a song from the list into a slot to start!' : b.clashes ? 'Clash! Put a song’s partner right after it (1A, then 1B).' : b.joins < Math.floor(b.fill / 2) ? 'Follow an A song with its B: they join smoothly.' : b.kinds < 3 ? 'Add effects: FX tab, drag onto a slot’s beat dots.' : b.fill < R.SLOTS ? 'Fill the empty slots for a longer song.' : 'Nice build! Press PLAY.';
+    setBar(b.total / 100, String(b.total), '#ff9fe4'); hintEl.textContent = hint;
   }
   // the result: stars from the build and the hype, each dancer's fun meter before and after
   function result() {
-    mode = 'result'; M.fadeOut(0.6); stillAll(); hud.innerHTML = '';
+    mode = 'result'; M.fadeOut(0.6); stillAll();
     const st = R.stars(BLD.total, HY.avg), gain = R.REWARDS.funGain(st), coins = R.REWARDS.coins(st), score = Math.round(R.final(BLD.total, HY.avg));
     SAVE.coins += coins; SAVE.best = Math.max(SAVE.best, score);
     for (const c of DANCERS) FUN[c.key] = R.REWARDS.funAfter(FUN[c.key], st);
@@ -535,10 +656,13 @@
   const clearFxAt = (i, k) => edit(() => { slots[i].fx[k] = null; });
   const clearSlot = i => edit(() => { slots[i] = null; });
   const moveSlot = (a, b) => edit(() => { const t = slots[b]; slots[b] = slots[a]; slots[a] = t; });
+  // a tap on a song: it plays a sample; tap it again (or another) to stop / switch
   function previewClip(t) {
-    M.on(); M.preview(t); previewing = t; clearTimeout(previewClip.to); previewClip.to = setTimeout(() => { previewing = -1; markPreview(); }, 9000); markPreview();
+    M.on(); clearTimeout(previewClip.to);
+    if (previewing === t) { M.stopPreview(); previewing = -1; markPreview(); return; }
+    M.preview(t); previewing = t; previewClip.to = setTimeout(() => { previewing = -1; markPreview(); }, 9000); markPreview();
   }
-  function markPreview() { card.querySelectorAll('.tk').forEach(e => e.classList.toggle('pl', +e.dataset.clip === previewing)); }
+  function markPreview() { if (inn) inn.querySelectorAll('.it[data-clip]').forEach(e => e.classList.toggle('pl', +e.dataset.clip === previewing)); }
 
   // dragging (pointer events: the mouse and fingers alike): a clip or an effect from the cards into a slot, a slot to another
   // slot (they swap) or out (it's removed), a placed effect to another beat dot or out. A press that doesn't move is a tap:
@@ -546,8 +670,8 @@
   const ghost = $('div', 'ghost', S); ghost.hidden = true;
   let DRAG = null;
   function slotHit(x, y) {
-    if (y < SL.y - 34 || y > SL.y + SL.h + 16) return null;
-    for (let i = 0; i < NSL; i++) { const sx = slotX(i); if (x >= sx - 2 && x <= sx + SL.w + 2) return { slot: i, spot: clamp(Math.floor((x - sx) / SL.w * NSP), 0, NSP - 1) }; }
+    if (y < SL.y - 30 || y > SL.y + SL.h + 24) return null;
+    for (let i = 0; i < NSL; i++) { const sx = slotX(i); if (x >= sx - 6 && x <= sx + SL.w + 6) return { slot: i, spot: clamp(Math.floor((x - sx) / SL.w * NSP), 0, NSP - 1) }; }
     return null;
   }
   function dragStart(e, what) {
@@ -597,12 +721,11 @@
   booth.addEventListener('pointerdown', e => {
     const el = e.target.closest('.ctl'); if (!el) return;
     const i = +el.dataset.slot;
-    if (mode === 'play') { e.preventDefault(); padHit(i, e); return; }
     if (mode !== 'build') return;
     const s = slots[i], [x, y] = toStage(e);
     if (!s) return;
     const k = clamp(Math.floor((x - slotX(i)) / SL.w * NSP), 0, NSP - 1);
-    if (y >= SL.y + 34 && s.fx[k]) dragStart(e, { kind: 'fxmove', from: i, spot: k, id: s.fx[k] });
+    if (y >= SL.y + 44 && s.fx[k]) dragStart(e, { kind: 'fxmove', from: i, spot: k, id: s.fx[k] });
     else dragStart(e, { kind: 'slot', from: i });
   });
   // the cards' clips and effects
@@ -612,30 +735,78 @@
     dragStart(e, t.dataset.clip != null ? { kind: 'clip', id: +t.dataset.clip } : { kind: 'fx', id: t.dataset.fx });
   });
 
+  // ---- the left wing's touches: a slide up or down scrolls the list (momentum, then it settles on a row; the mouse wheel moves a row),
+  // a slide toward the table drags the song or effect out of the list (into a slot), a tap plays a sample (a song: again to stop), and in the
+  // song a touch on a pad fires it
+  let GST = null;
+  const stageK = () => S.getBoundingClientRect().width / 1170;
+  function gEnd() { removeEventListener('pointermove', gMove); removeEventListener('pointerup', gUp); removeEventListener('pointercancel', gUp); }
+  function gMove(e) {
+    if (!GST || e.pointerId !== GST.pid) return;
+    const dx = e.clientX - GST.sx, dy = e.clientY - GST.sy;
+    if (!GST.mode) {
+      if (Math.hypot(dx, dy) < 8) return;
+      if (GST.it && Math.abs(dy) <= Math.abs(dx) * 1.2) {   // toward the table: drag the item out
+        const it = GST.it, what = it.dataset.clip != null ? { kind: 'clip', id: +it.dataset.clip } : { kind: 'fx', id: it.dataset.fx }, g = GST; GST = null; gEnd(); WG.mode = 'snap';
+        dragStart({ pointerId: g.pid, clientX: g.sx, clientY: g.sy, preventDefault() {} }, what); dragMove(e); return;
+      }
+      GST.mode = 'scroll'; WG.mode = 'hold'; GST.ly = e.clientY; GST.lt = e.timeStamp;
+    }
+    const k = stageK(), d = (GST.ly - e.clientY) / k, dtS = Math.max(0.004, (e.timeStamp - GST.lt) / 1000);
+    const over = WG.y < 0 || WG.y > WG.max; WG.y += d * (over ? 0.35 : 1); WG.v = 0.65 * WG.v + 0.35 * (d / dtS);
+    GST.ly = e.clientY; GST.lt = e.timeStamp; applyScroll();
+  }
+  function gUp(e) {
+    if (!GST || e.pointerId !== GST.pid) return;
+    const g = GST; GST = null; gEnd();
+    if (g.mode === 'scroll') { WG.mode = Math.abs(WG.v) > 120 && e.type === 'pointerup' ? 'fling' : 'snap'; WG.tgt = null; return; }
+    WG.mode = 'snap'; if (!g.it || e.type === 'pointercancel') return;
+    if (g.it.dataset.clip != null) previewClip(+g.it.dataset.clip); else if (g.it.dataset.fx) { M.on(); M.fx(g.it.dataset.fx); g.it.classList.add('hit'); setTimeout(() => g.it.classList.remove('hit'), 160); }
+  }
+  booth.addEventListener('pointerdown', e => {
+    const w = e.target.closest('.wing'); if (!w) return;
+    if (e.target.closest('.tab')) return;
+    const it = e.target.closest('.it');
+    if (mode === 'play') { if (it && it.dataset.pad != null) { e.preventDefault(); padHit(+it.dataset.pad, e); } return; }
+    if (mode !== 'build' || !e.target.closest('.lst')) return;
+    e.preventDefault(); M.on(); WG.mode = 'hold'; WG.v = 0; WG.tgt = null;
+    GST = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, it, mode: null, ly: e.clientY, lt: e.timeStamp };
+    addEventListener('pointermove', gMove); addEventListener('pointerup', gUp); addEventListener('pointercancel', gUp);
+  });
+  booth.addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) { M.on(); M.tap(); setTab(t.dataset.tab); } });
+  booth.addEventListener('wheel', e => {
+    if (!e.target.closest('.lst') || mode !== 'build') return; e.preventDefault();
+    WG.wh += e.deltaY; if (Math.abs(WG.wh) < 30) return;
+    const dir = WG.wh > 0 ? 1 : -1; WG.wh = 0; const base = WG.tgt != null ? WG.tgt : clamp(Math.round(WG.y / ROWP) * ROWP, 0, WG.max);
+    WG.tgt = clamp(base + dir * ROWP, 0, WG.max); WG.mode = 'snap'; WG.v = 0;
+  }, { passive: false });
+
   // ---- PLAY: the song, its pads, its ends ----------------------------------------------------------------------------------------------
   function playPressed() { if (mode !== 'build' || !PLAN.clips.length) return; M.tap(); begin(); }
+  // STOP: the song ends at once, the lights go off, the squad and the crowd are still again (back to the build)
+  function stopPressed() { if (mode !== 'play') return; M.tap(); buildCard(); }
   function begin() {
-    M.stopPreview(); clearTimeout(previewClip.to); PLAN = R.plan(slots); BLD = R.buildScore(PLAN); HY = new R.Hype(PLAN, BLD.total);
-    mode = 'play'; over = false; endAt = 0; fxI = 0; clipI = -1; beatN = -9; crowdN = -9; gt = -1; clearFx(); for (const k in FLASH) delete FLASH[k];
+    M.stopPreview(); clearTimeout(previewClip.to); previewing = -1; PLAN = R.plan(slots); BLD = R.buildScore(PLAN); HY = new R.Hype(PLAN, BLD.total);
+    mode = 'play'; over = false; endAt = 0; fxI = 0; clipI = -1; beatN = -9; crowdN = -9; beatI = -9; gt = -1; clearFx(); for (const k in FLASH) delete FLASH[k];
     const A = M.on(); clock = { audio: !!A, base: performance.now() + 350 };
     if (A) { t0 = A.currentTime + 0.35; M.start(PLAN, t0); }
     before = {}; for (const c of DANCERS) before[c.key] = FUN[c.key];
-    show(null); drawSlots(); drawKeys(); buildHud();
+    show(null); drawWing(); drawSlots(); drawKeys();
     banner('DROP THE BEAT!', 'Tap the pads on the beat to hype the crowd', 2.2);
   }
   // a live pad (a touch, or the keys 1-8): the effect now; on the beat it lifts the hype
   const touchT = e => nowSet() - Math.max(0, Math.min(0.1, (performance.now() - (e && e.timeStamp || performance.now())) / 1000));
   function padHit(i, e) {
     if (mode !== 'play' || over || !HY) return;
-    const E = FX[i], x = slotX(i) + SL.w / 2; M.on(); M.fx(E.id); FLASH[i] = 1;
+    const E = FX[i], p = padPos(i), x = p.x + p.w / 2; M.on(); M.fx(E.id); FLASH[i] = 1;
     const r = clock && nowSet() >= 0 ? HY.tap(touchT(e)) : null;
-    sparks(x, SL.y, r === 'on' ? 10 : 4, E.col);
-    if (r === 'on') word(HY.combo >= 4 ? 'ON BEAT ×' + HY.combo : 'ON BEAT!', x, SL.y - 44, '#ffd84a', 26); else if (r === 'off') word('YEAH!', x, SL.y - 44, '#ffffff', 21);
+    sparks(x, p.y, r === 'on' ? 10 : 4, E.col);
+    if (r === 'on') word(HY.combo >= 4 ? 'ON BEAT ×' + HY.combo : 'ON BEAT!', x, 380, '#ffd84a', 26); else if (r === 'off') word('YEAH!', x, 380, '#ffffff', 21);
   }
   // a placed effect's spot came: its pad lights, the crowd's hype jumps
   function fireFx(e) {
-    const i = FX.findIndex(f => f.id === e.id), E = FX[i], x = slotX(i) + SL.w / 2;
-    HY.effect(); FLASH[i] = 1; sparks(x, SL.y, 8, E.col); word(E.name, x, SL.y - 44, E.col, 24);
+    const i = FX.findIndex(f => f.id === e.id), E = FX[i], p = padPos(i), x = slotX(e.slot) + SL.w / 2;
+    HY.effect(); FLASH[i] = 1; sparks(x, SL.y, 8, E.col); word(E.name, x, SL.y - 28, E.col, 24);
   }
   // a new clip began: a bass drop when its partner led into it; a clash when it didn't fit
   function onClip(c) {
@@ -646,25 +817,7 @@
     over = true; const st = R.stars(BLD.total, HY.avg); M.cheer(1.6); endAt = performance.now() + 2600;
     banner(st === 3 ? 'WHAT A SONG!' : 'NICE SONG!', '', 2); for (let i = 0; i < 40; i++) confetto();
   }
-  // the song's HUD: the timeline of the clips with a playhead, and the hype
-  const HX = { x0: 190, w: 690, y: 16, h: 28 };
-  function buildHud() {
-    let x = HX.x0, s = '';
-    PLAN.clips.forEach(c => {
-      const w = HX.w * c.dur / PLAN.length;
-      s += `<path d="${rr(x, HX.y, w - 3, HX.h, 7)}" fill="${c.T.color}" fill-opacity=".32" stroke="${c.T.color}" stroke-width="2"/><text x="${f1(x + (w - 3) / 2)}" y="${HX.y + 19}" text-anchor="middle" font-family="Fr" font-size="14" fill="#fff">${w > 34 ? c.T.id : ''}</text>`; x += w;
-    });
-    s += `<path id="hPlay" d="M0 ${HX.y - 5}v${HX.h + 10}" stroke="#fff" stroke-width="4" stroke-linecap="round" transform="translate(${HX.x0} 0)"/>`;
-    s += `<g transform="translate(906 16)"><path d="${rr(0, 0, 244, 28, 14)}" fill="#160a2e" fill-opacity=".85" stroke="#ff5fd0" stroke-width="2.4"/><text x="14" y="19.5" font-family="Fr" font-size="14" fill="#ffb8ec" letter-spacing="1">HYPE</text><rect x="62" y="8" width="130" height="12" rx="6" fill="#05030c"/><rect id="hBar" x="62" y="8" width="0" height="12" rx="6" fill="#5dff8a"/><text id="hBand" x="232" y="19.5" text-anchor="end" font-family="Fr" font-size="13" fill="#fff" letter-spacing=".5"></text></g>`;
-    hud.innerHTML = s; HX.play = hud.querySelector('#hPlay'); HX.bar = hud.querySelector('#hBar'); HX.band = hud.querySelector('#hBand');
-  }
   const BAND_COL = { low: '#7ad8ff', groove: '#5dff8a', hype: '#ffd23f', wild: '#ff5fd0' }, BAND_TXT = { low: 'LOW', groove: 'GROOVY', hype: 'HYPED!', wild: 'WILD!!' };
-  function drawHud(playing) {
-    if (!playing || !HX.play) return;
-    HX.play.setAttribute('transform', `translate(${f1(HX.x0 + HX.w * clamp(gt / PLAN.length, 0, 1))} 0)`);
-    HX.bar.setAttribute('width', f1(130 * HY.h / 100)); HX.bar.setAttribute('fill', BAND_COL[HY.band]);
-    const t = BAND_TXT[HY.band]; if (HX.band.textContent !== t) HX.band.textContent = t;
-  }
   // the keyboard: the digits 1-8 are the pads in the song; in the build, a focused clip or effect goes into the slot with that
   // number, a focused slot is emptied with Delete, Enter plays a clip or an effect
   addEventListener('keydown', e => {
@@ -673,7 +826,7 @@
     if (mode === 'play') { if (/^[1-8]$/.test(k)) { e.preventDefault(); padHit(+k - 1, null); } return; }
     if (mode !== 'build') return;
     const f = document.activeElement, d = f && f.dataset || {};
-    if (/^[1-8]$/.test(k) && (d.clip != null || d.fx != null)) {
+    if (/^[1-4]$/.test(k) && (d.clip != null || d.fx != null)) {
       e.preventDefault(); const i = +k - 1;
       if (d.clip != null) putClip(i, +d.clip);
       else if (slots[i]) { const sp = slots[i].fx.indexOf(null); putFx(i, sp < 0 ? 0 : sp, d.fx); } else nudge(i);
@@ -687,11 +840,11 @@
   // Before PLAY nothing moves: no lights, no frames flipping, no particles. The song brings the lights (they follow the crowd's
   // hype), flips the dancers' frames on the beat (every half beat when hyped) and the crowd's arms-up frames on the beat.
   const IDLE_DIM = 0.8;
-  let last = 0, energyShown = 0, lightsOn = true, crowdN = -9;
+  let last = 0, energyShown = 0, lightsOn = true, crowdN = -9, beatI = -9;
   function lightsOff() {
     dimR.setAttribute('opacity', IDLE_DIM); dimDome.setAttribute('opacity', '0.22'); edgeG.setAttribute('opacity', '0');
     POOLS.forEach(p => p.setAttribute('opacity', '0')); BEAMS.forEach(b => { b.el.style.display = 'none'; }); LASERS.forEach(L => { L.el.style.display = 'none'; });
-    strobe.setAttribute('opacity', '0'); for (const el of speakers) el.style.transform = '';
+    strobe.setAttribute('opacity', '0'); for (const sp of speakers) sp.el.style.transform = ''; spkLight(null, 0, 0); tilesIdle(); setBar(0, '', '#ff9fe4');
     for (const c of DANCERS) if (c.ring) { c.ring.setAttribute('opacity', '.5'); c.rg.removeAttribute('transform'); }
   }
   function frame(now) {
@@ -717,7 +870,8 @@
         cols = cl.T.cols; E = HY.h; band = HY.band;
       }
       if (endAt && now >= endAt) { endAt = 0; result(); }
-      if (BT.prog) BT.prog.setAttribute('width', f1((PLAYBOX.w - 28) * clamp(gt / PLAN.length, 0, 1)));
+      if (started && BT.sp) { const cl = R.clipAt(PLAN, Math.min(gt, PLAN.length - 1e-3)); BT.sp.forEach(el => { const i = +el.dataset.i, c = PLAN.clips.find(q => q.slot === i), f = !c ? 0 : c === cl ? clamp((gt - c.start) / c.dur, 0, 1) : c.start < cl.start ? 1 : 0, w = f1((SL.w - 12) * f); if (el._w !== w) { el._w = w; el.setAttribute('width', w); } el.setAttribute('fill-opacity', c === cl ? 1 : 0.4); }); }
+      if (started) setBar(HY.h / 100, BAND_TXT[HY.band], BAND_COL[HY.band]);
     }
     energyShown = lerp(energyShown, E, Math.min(1, dt * 6));
     const ph = beat - Math.floor(beat), pulse = started ? Math.pow(1 - ph, 3) : 0, lvl = clamp(energyShown / 100, 0, 1), T = now / 1000;
@@ -725,7 +879,8 @@
     if (started || energyShown > 0.3) {
       lightsOn = true;
       dimR.setAttribute('opacity', (IDLE_DIM - 0.2 * lvl - (band === 'wild' ? 0.03 * pulse : 0)).toFixed(3));
-      for (const el of speakers) el.style.transform = `scale(${(1 + 0.022 * pulse * (0.4 + lvl)).toFixed(4)})`;
+      for (const sp of speakers) sp.el.style.transform = `scale(${(1 + 0.022 * pulse * (0.4 + lvl)).toFixed(4)})`;
+      spkLight(cols, lvl, pulse); tilesPlay(beat, cols, lvl, pulse);
       const ec = cols[Math.floor(beat / 4) % 3];
       edgeG.setAttribute('stroke', ec); edgeG.setAttribute('opacity', (0.1 + 0.35 * lvl + 0.12 * pulse * lvl).toFixed(2));
       POOLS.forEach((p, i) => { tint(i, cols[(i + Math.floor(beat / 8)) % 3]); const x = 585 + Math.sin(T * 0.5 + i * 1.9 + Math.floor(beat / 2) * 0.7) * 420, y = floorY(x) + 110 + Math.cos(T * 0.7 + i) * 50; p.setAttribute('transform', `translate(${f1(x)} ${f1(Math.min(410, y))})`); p.setAttribute('opacity', (0.04 + 0.2 * lvl * (0.5 + 0.5 * pulse)).toFixed(2)); });
@@ -739,20 +894,22 @@
     // order; the squad's tiny bounce on the switch. Otherwise each is on its still rest frame.
     for (const c of CROWD) { dress(c); if (!c.tf) stand(c, 1); }
     if (started) {
-      const unit = band === 'hype' || band === 'wild' ? 0.5 : 1, nd = Math.floor(beat / unit), nc = Math.floor(beat), flip = nd !== beatN;
-      if (nc !== crowdN) { crowdN = nc; for (const c of CROWD) if (dress(c)) { c.fi = c.fi < 0 ? c.off : (c.fi + 1) % CHEER_N; cell(c, 1 + c.fi); } }
-      if (flip) { beatN = nd; onBeat(nd); }
-      const bounce = 1 + 0.05 * Math.pow(1 - ((beat / unit) % 1), 3);
+      // every change is a hard cut, locked to the song's beat clock: the squad's frame changes 6 times a beat (about 10-12 a second), the
+      // crowd's arms 4 times a beat (about 7-8 a second); no easing, no scale bounce
+      const nd = Math.floor(beat * 6), nq = Math.floor(beat * 4), nb = Math.floor(beat);
+      if (nq !== crowdN) { crowdN = nq; for (const c of CROWD) if (dress(c)) { c.fi = (nq + c.off) % CHEER_N; cell(c, 1 + c.fi); } }
+      const flip = nd !== beatN; if (flip) beatN = nd;
+      if (nb !== beatI) { beatI = nb; onBeat(nb); }
       for (const c of DANCERS) {
         if (!dress(c)) continue;
-        if (flip) { c.fi = (c.fi + 1) % DANCE_N; cell(c, 1 + c.fi); }
-        stand(c, bounce);
+        if (flip || c.fi < 0) { c.fi = nd % DANCE_N; cell(c, 1 + c.fi); }
+        stand(c, 1);
         if (c.ring) { c.ring.setAttribute('opacity', (0.38 + 0.32 * lvl).toFixed(2)); c.rg.setAttribute('transform', `scale(${(1 + 0.12 * pulse * lvl).toFixed(3)})`); }
       }
     } else for (const c of DANCERS) { dress(c); if (!c.tf) stand(c, 1); }
-    // the booth: the pads' flashes
-    if (BT.pads) { BT.pads.forEach((p, i) => { const f = FLASH[i] || 0; p.setAttribute('fill-opacity', (0.16 + f * 0.7).toFixed(2)); if (f) FLASH[i] = Math.max(0, f - dt * 4); }); for (const k in FLASH) if (!FLASH[k]) delete FLASH[k]; }
-    stepFx(dt); drawHud(started);
+    // the left wing's pads: their flashes
+    if (mode === 'play') for (const k in FLASH) { const f = FLASH[k], el = inn.children[k]; if (el) el.style.setProperty('--f', f.toFixed(2)); FLASH[k] = Math.max(0, f - dt * 4); if (!FLASH[k]) delete FLASH[k]; }
+    stepFx(dt); stepScroll(dt);
   }
   // each beat (each half beat when hyped): the squad's footprints; in the wild, confetti
   function onBeat(b) {
@@ -764,7 +921,7 @@
   // ---- fit the window --------------------------------------------------------------------------------------------------------------------
   function fit() { const m = innerWidth < 1000 || innerHeight < 500 ? 6 : 22, w = innerWidth - m, h = innerHeight - m, k = Math.min(w / 1170, h / 540); BOX.style.width = 1170 * k + 'px'; BOX.style.height = 540 * k + 'px'; S.style.transform = `scale(${k})`; }
   addEventListener('resize', fit); fit();
-  const boot = () => { if (!window.RiveRig || !window.RiveRig.REST) { setTimeout(boot, 30); return; } setTier(tier); pickCard(); M.load(); requestAnimationFrame(frame); };
+  const boot = () => { if (!window.RiveRig || !window.RiveRig.REST) { setTimeout(boot, 30); return; } setSpeakers(); setTier(tier); pickCard(); M.load(); requestAnimationFrame(frame); };
   boot();
   // for the checks (tools/shots.cjs): the state, and the build set from outside
   window.__db = {

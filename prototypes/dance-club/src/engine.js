@@ -1,5 +1,5 @@
 // Drop the Beat: the Dance Room's game, its rules with no drawing and no sound (the page and tools/bots.mjs run this file).
-// You build a song, then press PLAY. The BUILD: 8 timeline slots, each holding one of the 10 clips (5 pairs: 1A+1B,
+// You build a song, then press PLAY. The BUILD: 4 timeline slots, each holding one of the 10 clips (5 pairs: 1A+1B,
 // 2A+2B ...) and 4 beat spots where a sound effect can be placed. A clip followed directly by its partner (A then B of
 // the same pair) joins smoothly and scores; unrelated neighbours still play but clash a little; empty slots are skipped.
 // `plan(slots)` turns the build into the song's timeline (which clip when, which effect when), `buildScore(plan)` rates
@@ -8,7 +8,7 @@
 // A slot is `null` or `{ t: clip index, fx: [4 x effect id | null] }`. Times are seconds of the song (0: its first beat).
 (function (root) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const SLOTS = 8, SPOTS = 4;
+  const SLOTS = 4, SPOTS = 4;
 
   // ---- the clips: 5 pairs, A (intro / verse: a build at its end) and B (the chorus: the drop), each pair with its own
   // key, tempo and sound (music.js has the synth for each). Later a clip can be an audio file instead: `src` (see README).
@@ -74,13 +74,13 @@
   function beatDist(p, t) { const c = clipAt(p, Math.max(0, t)); if (!c) return 9; const x = (t - c.start) / c.spb; return Math.abs(x - Math.round(x)) * c.spb; }
 
   // ---- how good the build is: 0..100 --------------------------------------------------------------------------------------------
-  // tracks in (up to 20), pairs joined (up to 40: 10 each, A then B), different effects (up to 32: 8 each, four kinds),
-  // effects placed (up to 8), minus 4 for each clash
+  // clips in (up to 24), pairs joined (up to 32: 16 each, A then B), different effects (up to 32: 8 each, four kinds),
+  // effects placed (up to 12), minus 5 for each clash
   function buildScore(p) {
     const n = p.clips.length;
     if (!n) return { total: 0, fill: 0, joins: 0, clashes: 0, kinds: 0, fx: 0 };
     const joins = p.clips.filter(c => c.join === 'joined').length, clashes = p.clips.filter(c => c.join === 'clash').length, kinds = new Set(p.effects.map(e => e.id)).size, fx = p.effects.length;
-    const total = clamp(Math.round(20 * n / SLOTS + 10 * Math.min(4, joins) + 8 * Math.min(4, kinds) + Math.min(8, fx) - 4 * clashes), 0, 100);
+    const total = clamp(Math.round(24 * n / SLOTS + 16 * Math.min(2, joins) + 8 * Math.min(4, kinds) + Math.min(12, fx) - 5 * clashes), 0, 100);
     return { total, fill: n, joins, clashes, kinds, fx };
   }
 

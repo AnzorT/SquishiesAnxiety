@@ -32,12 +32,12 @@ const fonts = { FREDOKA: 'data:font/ttf;base64,' + b64(path.join(FONT, 'Fredoka_
 const fontsLinked = { FREDOKA: 'fonts/Fredoka_700Bold.ttf', NUNITO: 'fonts/Nunito_800ExtraBold.ttf' };
 // the Dance Room at each renovation tier (src/rooms: tools/unity/house-test kitchenbg tier<n>.json): inline in the
 // one-file page, beside the hosted one
-const tiers = [1, 2, 3, 4, 5].filter(t => fs.existsSync(path.join(P, 'src/rooms/tier' + t + '.jpg')));   // (those drawn so far)
+const tiers = [2].filter(t => fs.existsSync(path.join(P, 'src/rooms/tier' + t + '.jpg')));   // (those drawn so far)
 const roomsInline = 'window.DROP_ROOMS={' + tiers.map(t => t + ':"data:image/jpeg;base64,' + b64(path.join(P, 'src/rooms/tier' + t + '.jpg')) + '"').join(',') + '};';
 const roomsLinked = 'window.DROP_ROOMS={' + tiers.map(t => t + ':"rooms/tier' + t + '.jpg"').join(',') + '};';
 // the speaker stacks (src/art: tools/speakers.mjs): inline in the one-file page, beside the hosted one
-const SPK = JSON.parse(rd(path.join(P, 'src/art/speakers.json')));
-const spkJs = linked => 'window.DROP_SPEAKERS={' + [1, 2, 3, 4, 5].map(t => t + ':{' + ['L', 'R'].map(sd => `${sd}:{box:${JSON.stringify(SPK[t + sd].box)},src:${JSON.stringify(linked ? 'art/speaker' + t + sd + '.svg' : 'data:image/svg+xml;base64,' + b64(path.join(P, 'src/art/speaker' + t + sd + '.svg')))}}`).join(',') + '}').join(',') + '};';
+// (the speaker stacks are drawn in code by src/game.js now; src/art and tools/speakers.mjs are the old house-drawn ones, unused)
+const spkJs = () => '';
 const page = f => { let h = rd(path.join(P, 'src/page.html')); for (const k in f) h = h.split('%%' + k + '%%').join(f[k]); return h; };
 const code = ['engine.js', 'music.js', 'game.js'].map(f => '<script>' + esc(rd(path.join(P, 'src', f))) + '</script>').join('\n');
 const one = '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">\n' + page(fonts) + '\n' + rigs.map(s => '<script>' + esc(s) + '</script>').join('\n') + '\n<script>' + esc(roomsInline + spkJs(false)) + '</script>\n' + code + '\n</html>\n';
@@ -46,7 +46,5 @@ fs.mkdirSync(path.join(P, 'dist/rooms'), { recursive: true }); fs.mkdirSync(path
 fs.writeFileSync(path.join(P, 'dist/rigs.js'), rigs.join(';\n'));
 fs.writeFileSync(path.join(P, 'dist/artifact.html'), page(fontsLinked) + '\n<script src="rigs.js"></script>\n<script>' + esc(roomsLinked + spkJs(true)) + '</script>\n' + code + '\n');
 for (const t of tiers) fs.copyFileSync(path.join(P, 'src/rooms/tier' + t + '.jpg'), path.join(P, 'dist/rooms/tier' + t + '.jpg'));
-fs.mkdirSync(path.join(P, 'dist/art'), { recursive: true });
-for (const f of fs.readdirSync(path.join(P, 'src/art'))) if (f.endsWith('.svg')) fs.copyFileSync(path.join(P, 'src/art', f), path.join(P, 'dist/art', f));
 for (const f of ['Fredoka_700Bold.ttf', 'Nunito_800ExtraBold.ttf']) fs.copyFileSync(path.join(FONT, f), path.join(P, 'dist/fonts', f));
 console.log('index.html', (one.length / 1048576).toFixed(2) + ' MB (tiers ' + tiers.join(', ') + '); dist/rigs.js', (fs.statSync(path.join(P, 'dist/rigs.js')).size / 1048576).toFixed(2) + ' MB');
