@@ -11,8 +11,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#0b062
 #rot{display:none}
 body{font:800 18px/1.35 "Baloo 2",Fredoka,Nunito,ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;color:var(--br);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #s{position:absolute;width:1170px;height:540px;transform-origin:0 0;overflow:hidden;touch-action:none;background:#140b28}
-#c,#cb{position:absolute;left:0;top:0;width:1170px;height:540px;touch-action:none;display:block}
-#cb{pointer-events:none}
+#c,#cb,#cw{position:absolute;left:0;top:0;width:1170px;height:540px;touch-action:none;display:block}
+#cb,#cw{pointer-events:none}
 .rg{position:absolute;left:0;top:0;width:340px;height:340px;transform-origin:0 0;pointer-events:none;will-change:transform}
 .rg svg{overflow:visible}
 .card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:580px;padding:18px 28px 22px;text-align:center;border-radius:32px;background:linear-gradient(#fffaf0,#fff4e0);border:5px solid var(--br2);box-shadow:inset 0 0 0 4px #fff,0 8px 0 #6e3c1b,0 22px 44px #000a}
@@ -43,7 +43,7 @@ button:focus-visible{outline:4px solid #4aa3ff;outline-offset:3px}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="31" y="8" width="38" height="84" rx="9" fill="#2b2140" stroke="#ffd75e" stroke-width="5"/><rect x="37" y="18" width="26" height="58" rx="3" fill="#ff8fb8"/><circle cx="50" cy="84" r="3.4" fill="#ffd75e"/><path d="M80 30q10 20-2 40" fill="none" stroke="#8ee3b8" stroke-width="5" stroke-linecap="round"/><path d="M72 66l6 5 5-7" fill="none" stroke="#8ee3b8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Turn your phone sideways</h1><p>Air Hockey is played in landscape.</p></div>
 <div id="s">
-<canvas id="cb"></canvas><div class="rg" id="rgA"></div><canvas id="c"></canvas><div class="rg" id="rgB"></div>
+<canvas id="cb"></canvas><canvas id="cw"></canvas><div class="rg" id="rgA"></div><canvas id="c"></canvas><div class="rg" id="rgB"></div>
 <button id="pb" hidden aria-label="Pause">&#10074;&#10074;</button>
 <div class="card" id="cStart">
   <h1>Air Hockey</h1><p style="margin:2px 0 6px">Dance Club games table</p>
@@ -70,7 +70,7 @@ button:focus-visible{outline:4px solid #4aa3ff;outline-offset:3px}
 const W=1170,H=540,L=0,R=1000,T=0,B=600,CX=500,CY=300,PR=22,MR=25,KZ0=12,KZ1=22.35,SLOT=100,WIN=7,TAU=Math.PI*2;
 const COLS=['#ff8fb8','#8ee3b8','#7cc4ff','#ffd966','#b79bff','#ffa070'];
 const DIFF={easy:{sp:430,rt:.32,err:70,pred:0,home:95},medium:{sp:720,rt:.17,err:32,pred:.5,home:80},hard:{sp:1100,rt:.06,err:10,pred:1,home:70}};
-const $=id=>document.getElementById(id), stage=$('s'), cv=$('c'), Xb=$('cb').getContext('2d'), bg=document.createElement('canvas');
+const $=id=>document.getElementById(id), stage=$('s'), cv=$('c'), Xb=$('cb').getContext('2d'), CW=$('cw'), Xw=CW.getContext('2d'), bg=document.createElement('canvas');
 let X=cv.getContext('2d');
 let st='menu', colI=0, dif='medium', sc=[0,0], time=0, cd=0, gt=0, goT=0, lastScorer=0, cheerT=[0,0], q=1, prevSt='play';
 const puck={x:CX,y:CY,vx:0,vy:0,show:true}, me={x:L+90,y:CY,vx:0,vy:0}, op={x:R-90,y:CY,vx:0,vy:0}, tgt={x:L+90,y:CY};
@@ -98,7 +98,7 @@ function beep(f,d){tone(f,f,d||.18,'sine',.3)}
 function jingle(win){(win?[523,659,784,1047]:[392,349,311,262]).forEach((f,i)=>tone(f,f*.99,.28,'triangle',.3,i*.17))}
 /* ---------- layout / scaling ---------- */
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform='scale('+s+')';stage.style.left=(innerWidth-W*s)/2+'px';stage.style.top=(innerHeight-H*s)/2+'px';
-  q=Math.max(.75,Math.min(2,s*(devicePixelRatio||1)));cv.width=$('cb').width=Math.round(W*q);cv.height=$('cb').height=Math.round(H*q);bgKey='';buildBg();
+  q=Math.max(.75,Math.min(2,s*(devicePixelRatio||1)));cv.width=$('cb').width=CW.width=Math.round(W*q);cv.height=$('cb').height=CW.height=Math.round(H*q);bgKey='';buildBg();
   if(matchMedia('(orientation:portrait) and (max-width:820px)').matches)pause()}
 /* ---------- camera: first person, at our end of the table, looking along it ---------- */
 /* physics stays flat: x = along the table (0 = our goal, R = far goal), y = across (CY = middle) */
@@ -253,6 +253,80 @@ function draw(){X.setTransform(q,0,0,q,0,0);X.clearRect(0,0,W,H);backLayer();
   if(st==='count'){const n=Math.ceil(cd),f=1-(cd%1);bigText(n,150*(1+.25*(1-f)),'#ffd75e',Math.min(1,f*3+.3))}
   if(goT>0){bigText('GO!',120,'#8cf0a8',Math.min(1,goT*2.5))}
   if(st==='goal')bigText('GOAL!',130,'#ffd75e',Math.min(1,gt*2));}
+/* ---------- the crowd: Mittens's six fans (the owner, 2026-12-10), drawn ONCE into sprite sheets, then flipped through ---------- */
+/* Each fan's own rig (rigs.js) is posed off-screen when the match screen opens: a few stills per mood (ready 1, cheer 4, excited 4,
+   yay 4, sad 2) into one row of cells, dimmed a little, with a blue pom-pom / pennant at the paws. No rig runs during play: a frame is
+   one drawImage per fan on the #cw canvas (between the backdrop and the table), at ~9 frames a second, each fan on its own phase;
+   the bounce / jump is just an offset. The sheets are freed when the match screen closes. */
+const CELL=192, NS='http://www.w3.org/2000/svg', CBLUE=['#cfe0ff','#6f8cff','#3a4f9a'];
+const CREW=[{k:'ribbit',x:135,s:1.3,fy:188,ph:.0},{k:'poppy',x:250,s:1.38,fy:197,ph:.37},{k:'clover',x:365,s:1.46,fy:206,ph:.71},
+  {k:'prickle',x:805,s:1.46,fy:206,ph:.2},{k:'bean',x:920,s:1.38,fy:197,ph:.55},{k:'mango',x:1035,s:1.3,fy:188,ph:.9}];
+const CPOSE={ready:[{smile:.6,armL:22,armR:22,bend:3,sq:.1}],
+  cheer:[{smile:1,hap:.7,armR:115,armL:32,tilt:-3},{smile:1,hap:.7,armR:140,armL:28,tilt:0,lift:1.5},{smile:1,hap:.7,armR:118,armL:62,tilt:3},{smile:1,hap:.7,armR:96,armL:34,tilt:0}],
+  excited:[{smile:.2,wide:.9,open:.8,bend:4,pitch:1.2,armL:150,armR:168,sq:.06,tilt:-4},{smile:.2,wide:.9,open:.8,bend:4,pitch:1.2,armL:168,armR:145,sq:.06,tilt:4,lift:1},
+    {smile:.2,wide:.9,open:.8,bend:4,pitch:1.2,armL:145,armR:160,sq:.06,tilt:-5},{smile:.2,wide:.9,open:.8,bend:4,pitch:1.2,armL:162,armR:170,sq:.06,tilt:5,lift:1}],
+  yay:[{hap:1,smile:1,open:.7,armL:155,armR:155,lift:7,earL:10,earR:10,wag:20,tilt:-4},{hap:1,smile:1,open:.7,armL:165,armR:150,lift:2,earL:10,earR:10,wag:-20,tilt:0,sq:.1},
+    {hap:1,smile:1,open:.7,armL:150,armR:165,lift:7,earL:10,earR:10,wag:20,tilt:4},{hap:1,smile:1,open:.7,armL:158,armR:158,lift:0,earL:10,earR:10,wag:-20,tilt:0,sq:.1}],
+  sad:[{frown:1,smile:0,teary:.9,sq:.1,earL:-14,earR:-14,htilt:-4,pitch:-1.5,armL:0,armR:0,bend:0},{frown:1,smile:0,teary:.9,sq:.05,earL:-14,earR:-14,htilt:-5,pitch:-2,armL:2,armR:2,bend:0,lift:-1}]};
+const CORD=['ready','cheer','excited','yay','sad'], COFF={};let CNF=0;for(const s of CORD){COFF[s]=CNF;CNF+=CPOSE[s].length}
+const CFPS={cheer:8,excited:11,yay:9,sad:2.5};
+let crowd=null, cTok=0, cs='ready', csT=0, exT=0, cClock=0, conf=[];
+const nextFrames=n=>new Promise(r=>{const f=()=>(--n<=0?r():requestAnimationFrame(f));requestAnimationFrame(f)});
+async function cSnap(svg){const c=svg.cloneNode(true);c.querySelectorAll('ellipse[fill="#6a1b9a"]').forEach(e=>e.remove());
+  c.setAttribute('viewBox','-15 -20 130 130');c.setAttribute('width',CELL);c.setAttribute('height',CELL);c.setAttribute('xmlns',NS);
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));await img.decode();return img}
+function pom(g,x,y,r){g.save();g.translate(x,y);for(let i=0;i<14;i++){g.rotate(TAU/14);g.fillStyle=i%2?CBLUE[1]:CBLUE[0];g.beginPath();g.ellipse(r*.62,0,r*.62,r*.17,0,0,TAU);g.fill()}
+  g.fillStyle=CBLUE[1];g.beginPath();g.arc(0,0,r*.42,0,TAU);g.fill();g.restore()}
+function pennant(g,x,y,lean){g.save();g.translate(x,y);g.rotate(lean);g.strokeStyle='#e8d7b0';g.lineWidth=2.2;g.lineCap='round';g.beginPath();g.moveTo(0,10);g.lineTo(0,-34);g.stroke();
+  g.fillStyle=CBLUE[1];g.strokeStyle=CBLUE[2];g.lineWidth=1.2;g.beginPath();g.moveTo(0,-34);g.lineTo(24,-26);g.lineTo(0,-18);g.closePath();g.fill();g.stroke();g.restore()}
+async function crowdBuild(){if(crowd)return;const tok=++cTok,list=crowd=CREW.map(m=>({...m,sh:null,G:95,ok:false}));
+  for(const m of list){if(tok!==cTok)return;
+    const host=document.createElement('div');host.style.cssText='position:fixed;left:-300px;top:0;width:100px;height:100px;pointer-events:none';document.body.appendChild(host);let rg=null;
+    try{rg=RiveRig.mount(host,m.k,{fidgets:false,look:3});let svg=null;for(let i=0;i<90&&!(svg=host.querySelector('svg'));i++)await nextFrames(1);if(!svg)throw 0;await nextFrames(3);
+      const I=rg._I,sh=document.createElement('canvas');sh.width=CELL*CNF;sh.height=CELL;const g=sh.getContext('2d'),pk=CORD.indexOf(m.k)*0;m.G=(I.D&&I.D.G)||95;
+      const tears=list.indexOf(m)%3===1;
+      for(const s of CORD)for(let f=0;f<CPOSE[s].length;f++){if(tok!==cTok)throw 0;
+        const e=Object.assign({},CPOSE[s][f]);if(s==='sad'&&!tears)e.teary=.25;
+        try{I.ptr={x:0,y:.5};I.blinkAt=1e15;I.blinkT=-1e9;I.dbl=false;rg.ext(e);for(let i=0;i<14;i++)rg._pose('idle',0)}catch(_){}
+        const img=await cSnap(svg),W=I.W||{},ox=(COFF[s]+f)*CELL;
+        const cc=document.createElement('canvas');cc.width=cc.height=CELL;const c2=cc.getContext('2d');c2.drawImage(img,0,0);
+        c2.globalCompositeOperation='source-atop';c2.fillStyle='rgba(22,12,58,.30)';c2.fillRect(0,0,CELL,CELL);c2.globalCompositeOperation='source-over';
+        const u=CELL/130,P=(p)=>[(p[0]+15)*u,(p[1]+20)*u];c2.globalAlpha=.92;
+        for(const sd of['L','R']){const p=W['paw'+sd];if(!p)continue;const [px,py]=P(p),a=e['arm'+sd]||0;
+          if(a>=70)pom(c2,px,py-6*u,10*u);else if(sd==='R'&&s!=='sad')pennant(c2,px+2,py,-.12);else if(sd==='R')pennant(c2,px,py,.9)}
+        g.drawImage(cc,ox,0)}
+      m.sh=sh;m.ok=true}catch(err){if(err)console.warn('crowd',m.k,err)}
+    try{rg&&rg.destroy()}catch(_){}host.remove()}}
+function crowdFree(){cTok++;if(crowd)for(const m of crowd)if(m.sh){m.sh.width=m.sh.height=0;m.sh=null}crowd=null;conf=[];Xw.clearRect(0,0,CW.width,CW.height)}
+/* the mood from the game: who is about to score? the puck rushing at MY goal (fast, in my half) or its path heading into my slot */
+function rushing(){if(st!=='play'||!puck.show)return false;const p=puck;if(p.vx>-120||p.x>CX+160)return false;
+  if(p.x<CX&&p.vx<-420)return true;const t=p.x/-p.vx;if(t>1.5)return false;const WD=B-T;let y=p.y+p.vy*t;y=((y-T)%(2*WD)+2*WD)%(2*WD);if(y>WD)y=2*WD-y;y+=T;return Math.abs(y-CY)<SLOT}
+function crowdSnd(s){if(!AC)return;
+  if(s==='excited'){tone(300,620,.55,'sine',.07);tone(450,930,.55,'triangle',.035,.04)}
+  else if(s==='yay'){noise(.9,'bandpass',1900,.8,.13,0,true);for(let i=0;i<4;i++)tone(800+Math.random()*400,1100+Math.random()*400,.14,'triangle',.035,.1+i*.12)}
+  else if(s==='sad'){tone(520,330,.7,'sine',.08);tone(400,250,.8,'triangle',.05,.06)}}
+function bubble(g,x,y,k,t){const sc=Math.min(1,t*6)*(1+Math.sin(t*14)*.03);g.save();g.translate(x,y);g.scale(sc,sc);g.rotate(Math.sin(t*9)*.05);
+  g.font='800 22px "Baloo 2",Fredoka,ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif';const w=g.measureText('YAY!').width+18;
+  g.fillStyle='#fff8e6';g.strokeStyle='#3a4f9a';g.lineWidth=3;g.beginPath();g.roundRect(-w/2,-17,w,32,14);g.moveTo(-6,15);g.lineTo(-10,25);g.lineTo(5,15);g.fill();g.stroke();
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#3a4f9a';g.fillText('YAY!',0,0);g.restore()}
+function crowdFrame(dt){const g=Xw;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);if(!crowd||st==='menu')return;
+  if(st!=='pause')cClock+=dt;
+  let want=cs;if(st==='count')want='ready';else if(st==='goal')want=lastScorer===1?'yay':'sad';
+  else if(st==='play'){if(rushing())exT=.55;exT=Math.max(0,exT-(st==='pause'?0:dt));want=exT>0?'excited':'cheer'}
+  if(want!==cs){cs=want;csT=0;crowdSnd(cs);if(cs==='yay'){conf=[];for(let i=0;i<40;i++){const m=CREW[i%6];conf.push({x:m.x+(Math.random()-.5)*80,y:50+Math.random()*30,vx:(Math.random()-.5)*160,vy:-60-Math.random()*140,r:Math.random()*6,vr:(Math.random()-.5)*14,c:['#6f8cff','#ffd75e','#fff','#ff8fb8','#8ee3b8'][i%5]})}}}
+  else if(st!=='pause')csT+=dt;
+  const n=CPOSE[cs].length;
+  for(let i=0;i<crowd.length;i++){const m=crowd[i];if(!m.ok)continue;const ph=m.ph,D=m.s*130;let fi=0,dy=0,dx=0;
+    if(n>1){fi=Math.floor(cClock*CFPS[cs]+ph*7)%n}
+    if(cs==='cheer')dy=-Math.abs(Math.sin(cClock*3.1+ph*6))*5*m.s;
+    else if(cs==='excited'){dy=-Math.abs(Math.sin(cClock*9+ph*6))*4*m.s;dx=Math.sin(cClock*42+ph*9)*1.4}
+    else if(cs==='yay')dy=-Math.abs(Math.sin(cClock*6.5+ph*5))*30*m.s;
+    else if(cs==='sad')dy=3*m.s+Math.sin(cClock*1.4+ph*6)*1.5;
+    const Dz=cs==='excited'?D*1.07:D,x0=m.x-Dz/2+dx,y0=m.fy-Dz*(m.G+20)/130+dy;
+    g.drawImage(m.sh,(COFF[cs]+fi)*CELL,0,CELL,CELL,x0,y0,Dz,Dz)}
+  if(cs==='yay'&&csT<1.8){bubble(g,CREW[3].x+10,52,0,csT);if(csT>.25)bubble(g,CREW[4].x+20,50,1,csT-.25)}
+  if(conf.length){for(const c of conf){if(st!=='pause'){c.vy+=260*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.r+=c.vr*dt}g.save();g.translate(c.x,c.y);g.rotate(c.r);g.fillStyle=c.c;g.fillRect(-3,-2,6,4);g.restore()}
+    conf=conf.filter(c=>c.y<250)}}
 /* ---------- physics ---------- */
 function wallClamp(p){let s=0;if(p.y<T+PR){p.y=T+PR;if(p.vy<0){s=-p.vy;p.vy=-p.vy*.93}}else if(p.y>B-PR){p.y=B-PR;if(p.vy>0){s=p.vy;p.vy=-p.vy*.93}}
   if(Math.abs(p.y-CY)>=SLOT-PR*.35){if(p.x<L+PR){p.x=L+PR;if(p.vx<0){s=Math.max(s,-p.vx);p.vx=-p.vx*.93}}else if(p.x>R-PR){p.x=R-PR;if(p.vx>0){s=Math.max(s,p.vx);p.vx=-p.vx*.93}}}
@@ -282,7 +356,7 @@ function show(id){for(const c of document.querySelectorAll('.card'))c.hidden=c.i
 function serve(conceder){puck.x=conceder===0?CX-190:CX+190;puck.y=CY+(Math.random()-.5)*140;puck.vx=puck.vy=0;puck.show=true}
 function start(){try{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}
   sc=[0,0];cheerT=[0,0];Object.assign(me,{x:L+90,y:CY,vx:0,vy:0});Object.assign(op,{x:R-90,y:CY,vx:0,vy:0});tgt.x=me.x;tgt.y=me.y;aiT.x=op.x;aiT.y=op.y;
-  serve(0);st='count';cd=3;lastCount=4;goT=0;show(null)}
+  serve(0);st='count';cd=3;cs='ready';csT=0;exT=0;crowdBuild();lastCount=4;goT=0;show(null)}
 let lastCount=4;
 function scored(who){sc[who]++;lastScorer=who;st='goal';gt=1.9;puck.show=false;cheerT[who]=1.9;horn();cheerSnd();show(null)}
 function finish(){st='over';const w=sc[0]>sc[1],m=sc[0]-sc[1],stars=w?(m>=5?3:m>=3?2:1):0;if(w)saveBest(dif,stars);
@@ -297,7 +371,7 @@ function update(dt){
     tgt.y+=((k.d||k.arrowright)?sp:0)-((k.a||k.arrowleft)?sp:0);tgt.x+=((k.w||k.arrowup)?sp:0)-((k.s||k.arrowdown)?sp:0);tgt.x=cl(tgt.x,L+MR,CX-MR-3);tgt.y=cl(tgt.y,T+MR,B-MR)}}
 function pause(){if(st==='play'||st==='count'||st==='goal'){prevSt=st;st='pause';show('cPause')}}
 function resume(){if(st==='pause'){st=prevSt;show(null)}}
-let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.033,(ts-last)/1000||0);last=ts;time+=dt;if(st!=='pause'){update(dt);rigFrame(dt)}draw()}
+let last=0;function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.033,(ts-last)/1000||0);last=ts;time+=dt;if(st!=='pause'){update(dt);rigFrame(dt)}draw();crowdFrame(dt)}
 /* ---------- input / wiring ---------- */
 function ptr(e){const r=cv.getBoundingClientRect();if(st==='pause'||st==='menu'||st==='over')return;const sx=(e.clientX-r.left)/r.width*W,sy=(e.clientY-r.top)/r.height*H,d=F*CH/Math.max(30,sy-Y0);tgt.x=d-CB;tgt.y=CY+(sx-SX0)*d/F}
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}ptr(e)});
@@ -313,8 +387,8 @@ COLS.forEach((c,i)=>{const b=document.createElement('button');b.className='sw'+(
 function bestLine(){$('best').textContent='Best on '+dif.toUpperCase()+': '+starStr(loadBest()[dif]||0)}
 ['easy','medium','hard'].forEach(d=>{const b=document.createElement('button');b.className='alt'+(d===dif?' on':'');b.textContent=d.toUpperCase();b.onclick=()=>{dif=d;[...$('difs').children].forEach(x=>x.classList.toggle('on',x===b));bestLine()};$('difs').appendChild(b)});
 $('bPlay').onclick=start;$('bAgain').onclick=start;$('bHow').onclick=()=>show('cHow');$('bBack').onclick=()=>show('cStart');
-$('bMenu').onclick=$('bQuit').onclick=()=>{st='menu';puck.show=true;bestLine();show('cStart')};
+$('bMenu').onclick=$('bQuit').onclick=()=>{st='menu';crowdFree();puck.show=true;bestLine();show('cStart')};
 $('bRes').onclick=resume;$('pb').onclick=pause;
-window.AH=()=>({st,sc,puck,me,op});
+window.AH=()=>({st,sc,puck,me,op,cs,crowd:crowd&&crowd.map(m=>m.ok)});
 rigInit();bestLine();fit();requestAnimationFrame(frame);
 </script></body></html>
