@@ -102,6 +102,8 @@ namespace SquishSquad.Screens
         (float x, float y)? _held;
         double _last;
         bool _shownSent;
+        /// <summary>The opening is over (ChestOpening.Finish): the frame loop stops instead of re-registering forever.</summary>
+        public bool Closed;
 
         public ChestSmashView(float w, float h, Ticker ticker, Func<double> random = null)
         {
@@ -139,13 +141,14 @@ namespace SquishSquad.Screens
             _final = Math.Max(_start, result != null && TI.TryGetValue(Prof.Str(Prof.Get(result, "final")) ?? "", out var f) ? f : _start);
             _tier = _start; _hp = 0; _max = 1; _name = ""; _phase = result == null ? "wait" : "idle"; _first = true; _reward = result != null ? Reward.Of(result) : null; _held = null;
             _banner = null; _reveal = -1; _revealAt = -1; _revealKey++; _mg = null; _room = null; _pipW.Clear(); _lockHit = -1e9; _lockOpen = (false, -1e9); _fill = default;
+            Closed = false;
             bool firstStart = S.Ch == null;
             if (firstStart) S.Load(_gk, _start, true); else S.Reset(_gk, _start);
             Paint();
             if (firstStart)
             {
                 _last = _t.Now;
-                void Loop() { _t.RequestAnimationFrame(() => { Loop(); OnFrame(); }); }
+                void Loop() { if (Closed) return; _t.RequestAnimationFrame(() => { Loop(); OnFrame(); }); }
                 Loop();
             }
             // the room is up (Unity has it at once: the page decodes its picture first), then its twinkles, then 'shown'

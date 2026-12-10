@@ -68,8 +68,9 @@ namespace SquishSquad.Screens
         readonly AnimatedValue _zoom = new AnimatedValue(0), _out = new AnimatedValue(0), _hop = new AnimatedValue(0), _flick = new AnimatedValue(0), _tipFade = new AnimatedValue(1);
         double _t0 = -1, _last, _walk, _speed = 1, _part;
         readonly Action _frame;
+        CompositeAnimation _hopLoop, _flickLoop;
         int _tip;
-        bool _ready, _leaving;
+        bool _ready, _leaving, _closed;
         public bool Done { get; private set; }
 
         /// <summary>`tip`: the first tip (the app's is random: Math.floor(Math.random() * 4)).</summary>
@@ -80,8 +81,8 @@ namespace SquishSquad.Screens
             Motion.Timing(_out, 1, 180, Easing.InOut(Easing.Ease)).Start();
             _frame = Frame;
             _t.RequestAnimationFrame(_frame);
-            Animated.Loop(Animated.Sequence(Motion.Timing(_hop, 1, 170, Easing.Out(Easing.Quad)), Motion.Timing(_hop, 0, 170, Easing.In(Easing.Quad)))).Start();
-            Animated.Loop(Animated.Sequence(Motion.Timing(_flick, 1, 420, Easing.InOut(Easing.Sin)), Motion.Timing(_flick, 0, 560, Easing.InOut(Easing.Sin)))).Start();
+            _hopLoop = Animated.Loop(Animated.Sequence(Motion.Timing(_hop, 1, 170, Easing.Out(Easing.Quad)), Motion.Timing(_hop, 0, 170, Easing.In(Easing.Quad)))); _hopLoop.Start();
+            _flickLoop = Animated.Loop(Animated.Sequence(Motion.Timing(_flick, 1, 420, Easing.InOut(Easing.Sin)), Motion.Timing(_flick, 0, 560, Easing.InOut(Easing.Sin)))); _flickLoop.Start();
             void Tips()
             {
                 Motion.Timing(_tipFade, 0, 220, Easing.InOut(Easing.Ease)).Start(r =>
@@ -94,6 +95,18 @@ namespace SquishSquad.Screens
         }
 
         readonly Action _tipTimer;
+
+        /// <summary>Everything the view keeps running on the ticker (the walk's frames, the coin's hop, the candle's
+        /// flicker, the tips) stops: called when the zoom finishes and when the chest opening ends with the vault still up
+        /// (ChestOpening.Finish), so no loop of a dropped vault goes on re-registering forever.</summary>
+        public void Close()
+        {
+            if (_closed) return;
+            _closed = true;
+            _tipTimer();
+            _hopLoop.Stop();
+            _flickLoop.Stop();
+        }
         Action Every(Action a, double ms)
         {
             bool on = true;
@@ -141,7 +154,7 @@ namespace SquishSquad.Screens
         // a frame of the walk (from the screen's first frame; the step at most STEP_MAX)
         void Frame()
         {
-            if (Done) return;
+            if (Done || _closed) return;
             _t.RequestAnimationFrame(_frame);
             double now = _t.Now;
             if (_t0 < 0) { _t0 = _last = now; return; }
@@ -166,7 +179,7 @@ namespace SquishSquad.Screens
             Animated.Parallel(
                 Motion.Timing(_zoom, 1, 620, Easing.In(Easing.Cubic)),
                 Animated.Sequence(Animated.Delay(430), Motion.Timing(_out, 0, 240, Easing.InOut(Easing.Ease)))
-            ).Start(e => { Done = true; _tipTimer(); OnDone?.Invoke(); });
+            ).Start(e => { Done = true; Close(); OnDone?.Invoke(); });
         }
 
         public void Down(float x, float y) { }

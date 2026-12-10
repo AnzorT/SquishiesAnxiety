@@ -100,6 +100,11 @@ namespace SquishSquad.Screens
         {
             if (Finished) return;
             Finished = true;
+            // stop everything the smash and the vault keep re-registering on the host screen's ticker: the opening
+            // is dropped after this, but the ticker lives on (the whole screen), so loops left running pile up
+            // with every chest opened until the frame rate and the memory give out (OPTIMIZATION.md)
+            Smash.Closed = true;
+            _vault?.Close();
             OnDone?.Invoke();
         }
 

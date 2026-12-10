@@ -78,11 +78,15 @@ namespace SquishSquad.Screens
     public sealed class Loop
     {
         readonly AnimatedValue _v = new AnimatedValue(0);
+        readonly CompositeAnimation _a;
         public Loop(Ticker t, double ms, double delay = 0)
         {
-            var a = Motion.Phase(_v, ms);
-            if (delay > 0) t.SetTimeout(() => a.Start(), delay); else a.Start();
+            _a = Motion.Phase(_v, ms);
+            if (delay > 0) t.SetTimeout(() => _a.Start(), delay); else _a.Start();
         }
+        /// <summary>The loop stops re-registering (a Stop before its delayed Start makes that Start a no-op):
+        /// loops a rebuilt tab drops must not go on ticking on the screen's ticker forever.</summary>
+        public void Stop() => _a.Stop();
         public double Phase => _v.GetValue();
         /// <summary>UP_DOWN from `from` to `to`.</summary>
         public float PingPong(float from, float to) => (float)(from + (to - from) * Motion.UpDown(Phase));
