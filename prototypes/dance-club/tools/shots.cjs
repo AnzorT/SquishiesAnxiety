@@ -20,15 +20,14 @@ fs.mkdirSync(OUT, { recursive: true });
   // nothing moves before PLAY: the room (left of the card) is the same a second later
   const clip = { x: 0, y: 0, width: 400, height: 300 }, a = await p.screenshot({ clip }); await p.waitForTimeout(1000);
   console.log('build is still:', a.equals(await p.screenshot({ clip })));
-  for (const [clipI, slot] of [[0, 0], [1, 1], [4, 2], [5, 3], [6, 4], [7, 5]]) await drag(mid(await box(`.tk[data-clip="${clipI}"]`)), mid(await box(`.ctl[data-slot="${slot}"]`)));
-  for (const [id, slot, spot] of [['horn', 0, 1], ['riser', 1, 3], ['clap', 2, 0], ['woo', 3, 2], ['zap', 4, 1]]) { const r = await box(`.ctl[data-slot="${slot}"]`); await drag(mid(await box(`.fx[data-fx="${id}"]`)), { x: r.x + r.w * (spot + 0.5) / 4, y: r.y + r.h * 0.8 }); }
+  for (const [clipI, slot] of [[0, 0], [1, 1], [4, 2], [5, 3], [6, 4], [7, 5]]) await drag(mid(await box(`.it[data-clip="${clipI}"]`)), mid(await box(`.ctl[data-slot="${slot}"]`)));
   await shot('03-build');
   await p.click('.bk'); await p.waitForTimeout(1500);
   const cells = () => p.evaluate(() => __db.photos.map(c => c.cell).join()), c1 = await cells(); await p.waitForTimeout(1300);
   console.log('frames change in play:', c1 !== await cells(), c1);
   await p.waitForTimeout(2500); await shot('04-play');
   await p.evaluate(() => { __db.hype.h = 95; }); await p.waitForTimeout(700); await shot('05-play-wild');
-  await p.evaluate(() => { __db.back(); __db.setSong([{ t: 1, fx: ['horn', null, 'woo', null] }]); __db.buildCard(); });
+  await p.evaluate(() => { __db.back(); __db.setSong([{ t: 1 }]); __db.buildCard(); });
   await p.waitForTimeout(300); await p.click('.bk'); await waitFor(() => __db.mode === 'result', 400); await p.waitForTimeout(1800); await shot('06-result');
   console.log(errs.length ? 'errors:\n' + errs.join('\n') : 'no errors');
   await b.close();

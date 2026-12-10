@@ -1,14 +1,13 @@
 // Drop the Beat's music, all made here with Web Audio (oscillators and noise; no samples, nothing loads unless a clip
 // has an audio file). The 10 clips of the library are 5 pairs (1A+1B ... 5A+5B): each pair has its own key, tempo and
 // sound; A is the intro / verse (ending in a build), B the chorus (the drop). The song is the player's build (engine.js
-// `plan`): its clips one after another, scheduled a little ahead on the audio clock (sample-accurate), the placed effects
-// fired at their spots, a rough transition where unrelated clips meet. The audio clock is also what the page's song time
+// `plan`): its clips one after another, scheduled a little ahead on the audio clock (sample-accurate), a rough transition where unrelated clips meet. The audio clock is also what the page's song time
 // follows (heard()).
 // A clip can be swapped for a recording: give its entry in DropBeat.TRACKS a `src` ('audio/1A.mp3'; the owner's long
 // songs cut into clips): it is fetched and decoded with decodeAudioData at load, and played in place of the synth (its
 // `bpm` and `bars` in engine.js must match the recording so the slots join on the beat).
 window.DropMusic = (() => {
-  const TR = window.DropBeat.TRACKS, EFFECTS = window.DropBeat.EFFECTS;
+  const TR = window.DropBeat.TRACKS;
   let A = null, master, comp, bus, hp, lp, sfx, layerArp, layerLead, deckB, noise, muted = false;
   // where the instruments send their sound: the song's buses, or a preview's own (see preview)
   const SONG = {}; let R = SONG;
@@ -172,8 +171,7 @@ window.DropMusic = (() => {
   function start(plan, t0) {
     stop(); stopPreview(); if (!on()) return;
     const marks = [];
-    // the placed effects, and a rough transition ahead of each clash
-    for (const e of plan.effects) marks.push({ t: t0 + e.t, run: t => fxAt(e.id, t) });
+    // a rough transition ahead of each clash
     for (const c of plan.clips) if (c.join === 'clash') marks.push({ t: t0 + c.start - 0.33, run: () => rough(t0 + c.start) });
     marks.push({ t: t0 + plan.length - 0.01, run: t => { I.crash(t, 0.3, sfx); I.kick(t, 0.9, sfx); } });
     marks.sort((a, b) => a.t - b.t);
@@ -213,19 +211,8 @@ window.DropMusic = (() => {
     pv = { g };
   }
 
-  // ---- the effects (sound made now, or at an audio time) -----------------------------------------------------------------------------------
+  // ---- the laser zap (the rave clips use it) -----------------------------------------------------------------------------------
   function zap(t, v, to) { const g = gain(to || sfx); env(g, t, 0.002, v, 0.16); const o = osc('square', 1800, t, t + 0.2, filt('lowpass', 4000, 2, g)); o.frequency.exponentialRampToValueAtTime(220, t + 0.15); }
-  const FX = {
-    horn(t) { const g = gain(sfx); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.015); g.gain.setValueAtTime(0.2, t + 0.62); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); const f = filt('lowpass', 2600, 1, g); for (const m of [70, 74, 77]) for (const dt of [-8, 8]) { const o = osc('sawtooth', mtof(m), t, t + 0.95, f); o.detune.value = dt; o.frequency.setValueAtTime(mtof(m), t + 0.6); o.frequency.exponentialRampToValueAtTime(mtof(m) * 0.93, t + 0.9); } },
-    clap(t) { I.clap(t, 0.6, sfx); I.clap(t + 0.015, 0.25, sfx); },
-    scratch(t) { const g = gain(sfx); env(g, t, 0.01, 0.2, 0.34); const f = filt('bandpass', 1400, 3, g); const o = osc('sawtooth', 220, t, t + 0.4, f); o.frequency.exponentialRampToValueAtTime(1000, t + 0.12); o.frequency.exponentialRampToValueAtTime(160, t + 0.24); o.frequency.exponentialRampToValueAtTime(700, t + 0.34); f.frequency.exponentialRampToValueAtTime(3200, t + 0.12); f.frequency.exponentialRampToValueAtTime(700, t + 0.3); nz(t, t + 0.36, filt('bandpass', 2400, 1.2, g)); },
-    siren(t) { const g = gain(sfx); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.05); g.gain.setValueAtTime(0.13, t + 1.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5); const o = osc('sawtooth', 860, t, t + 1.55, filt('lowpass', 2400, 1, g)), l = A.createOscillator(), lg = A.createGain(); l.frequency.value = 2.4; lg.gain.value = 260; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 1.55); },
-    woo(t) { const g = gain(sfx); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.06); g.gain.setValueAtTime(0.2, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.58); const f1 = filt('bandpass', 330, 7, g), f2 = filt('bandpass', 760, 7, g); f1.frequency.linearRampToValueAtTime(520, t + 0.28); f2.frequency.linearRampToValueAtTime(1150, t + 0.28); const o = osc('sawtooth', 300, t, t + 0.62, f1); o.connect(f2); o.frequency.exponentialRampToValueAtTime(560, t + 0.3); o.frequency.exponentialRampToValueAtTime(480, t + 0.55); },
-    zap(t) { zap(t, 0.14); zap(t + 0.12, 0.1); zap(t + 0.24, 0.07); },
-    riser(t) { const p = R; R = { bus: sfx }; try { I.riser(t, 1.5, 0.3); } finally { R = p; } },
-    roll(t) { let x = t, d = 0.1; for (let i = 0; x < t + 0.95; i++) { I.snare(x, 0.14 + 0.32 * (x - t) / 0.95, sfx); x += d; d = Math.max(0.035, d * 0.88); } },
-  };
-  function fxAt(id, t) { if (A && !muted && FX[id]) FX[id](t); }
   // a rough transition into the clip that starts at tb: a filter sweep closing and a record stopping
   function rough(tb) {
     lp.frequency.cancelScheduledValues(tb - 0.33); lp.frequency.setValueAtTime(20000, tb - 0.33); lp.frequency.exponentialRampToValueAtTime(300, tb - 0.03); lp.frequency.setValueAtTime(20000, tb);
@@ -244,8 +231,6 @@ window.DropMusic = (() => {
     on, now, heard, start, stop, load, preview, stopPreview, fadeOut, TRACKS: TR,
     get muted() { return muted; }, mute(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.85; },
     get running() { return !!set; }, get state() { return A ? A.state : 'none'; },
-    // an effect now (a live pad, or a tap in the palette)
-    fx(id) { if (on() && !muted && FX[id]) FX[id](A.currentTime + 0.003); },
     tap() { if (!ok()) return; const t = A.currentTime, g = gain(sfx); env(g, t, 0.003, 0.09, 0.06); const o = osc('triangle', 720, t, t + 0.1, g); o.frequency.exponentialRampToValueAtTime(980, t + 0.06); },
     // a drop that didn't land and a good place: little clicks for the build
     place() { if (!ok()) return; const t = A.currentTime, g = gain(sfx); env(g, t, 0.002, 0.12, 0.09); const o = osc('square', 440, t, t + 0.12, filt('lowpass', 2400, 1, g)); o.frequency.exponentialRampToValueAtTime(660, t + 0.05); },

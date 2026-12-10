@@ -6,8 +6,7 @@
    into a club: the squad on the floor, a crowd behind them, the booth in front of you. PICTURE: the room with the
    squishies' photos, lights and lasers laid over it (dark and still until the song starts). COLOUR: club neon (magenta, cyan, violet, lime) on the night's navy
    and purple; the app's cream, wood brown and gold on the cards. TYPE: Fredoka + Nunito (inlined). LAYOUT: one
-   1170 x 540 stage (the phone, landscape) fitted to the window; the booth across the bottom (PLAY at the left thumb, then
-   the build's 8 slots, which are the effect pads once the song plays); cards in the app's cream
+   1170 x 540 stage (the phone, landscape) fitted to the window; the booth across the bottom (the build's 8 slots in two rows); cards in the app's cream
    and gold over the room. */
 @font-face{font-family:Fr;src:url(%%FREDOKA%%) format('truetype')}
 @font-face{font-family:Nu;src:url(%%NUNITO%%) format('truetype')}
@@ -23,35 +22,39 @@ body{font:800 16px/1.4 Nu,system-ui,sans-serif;color:var(--ink);user-select:none
 /* the booth: drawn in one SVG; its buttons (the soundtrack, PLAY, the difficulty) are real buttons over it */
 #booth{z-index:20;width:1170px;height:540px;pointer-events:none;transition:transform .5s cubic-bezier(.3,.7,.3,1)}
 #booth.away{transform:translateY(190px)}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:auto 0}
+.hw{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.hw svg{width:100%;height:auto;border-radius:16px;background:#1a0b33;box-shadow:inset 0 0 0 3px #4a2380}
+.hw b{font:700 17px/1.1 Fr,sans-serif;color:#6e3c1b}
+.fing{animation:fg 2.4s ease-in-out infinite}
+@keyframes fg{0%,12%{transform:translate(0,0)}45%,60%{transform:translate(var(--dx,-34px),var(--dy,0px))}100%{transform:translate(0,0)}}
+.pulse{animation:pu 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pu{50%{transform:scale(1.12)}}
+.bob{animation:bo .6s ease-in-out infinite alternate}
+@keyframes bo{to{transform:translateY(-5px)}}
 #booth svg{position:absolute;left:0;top:0;width:1170px;height:540px;overflow:visible}
 .bk{position:absolute;border:0;background:none;padding:0;cursor:pointer;pointer-events:auto;border-radius:10px;color:transparent;font-size:1px}
-.bk:focus-visible,.b:focus-visible,.sq:focus-visible,.orb:focus-visible,.tk:focus-visible,.fx:focus-visible,.ctl:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.bk:focus-visible,.b:focus-visible,.sq:focus-visible,.orb:focus-visible,.tk:focus-visible,.ctl:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .bk[disabled]{cursor:default}
 .ctl{position:absolute;pointer-events:auto;touch-action:none;border-radius:12px}
-/* the booth's left wing: the song list (SONGS) / effects (FX) behind a rail of two tabs; a vertical list you slide, clipped to the wing's slanted edge */
-.wing{position:absolute;left:0;top:410px;width:252px;height:130px;pointer-events:auto;touch-action:none;clip-path:polygon(0 0,249px 0,222px 130px,0 130px)}
-.rail{position:absolute;left:4px;top:4px;width:56px;height:124px;display:flex;flex-direction:column;gap:4px}
-.tab{flex:1;border:0;border-radius:12px;background:#1a1236;color:#9b8fc8;box-shadow:inset 0 0 0 2.5px #4a3d7e;cursor:pointer;padding:0;font:700 15px/1 Fr,sans-serif}
-.tab span{display:block;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:2px;margin:auto}
-.tab.on{background:linear-gradient(#ff9fe4,#d63fb4);color:#fff;box-shadow:inset 0 0 0 2.5px #fff}
-.tab:focus-visible,.it:focus-visible{outline:4px solid #fff;outline-offset:-4px}
-.lst{position:absolute;left:64px;top:4px;width:156px;height:124px;overflow:hidden;border-radius:12px;background:#07040fa6;box-shadow:inset 0 0 0 2px #2c2352}
-.wing.play .rail{display:none}
-.wing.play .lst{left:8px;top:6px;width:214px;height:122px;background:none;box-shadow:none;overflow:visible}
-.in{position:absolute;left:0;top:0;width:100%;will-change:transform}
-.sbar{position:absolute;left:60px;top:4px;width:3px;border-radius:2px;background:#ff9fe4;opacity:.75;pointer-events:none}
-.it{position:absolute;left:0;width:156px;height:56px;border-radius:12px;color:#fff;cursor:grab;display:flex;align-items:center;gap:8px;padding:0 8px;background:linear-gradient(color-mix(in srgb,var(--c) 100%,#fff 25%),color-mix(in srgb,var(--c) 100%,#000 28%));box-shadow:0 3px 0 color-mix(in srgb,var(--c) 40%,#000)}
-.it b{flex:none;width:38px;font:700 23px/1 Fr,sans-serif;letter-spacing:1px;-webkit-text-stroke:5px #3a1f10;paint-order:stroke fill;text-align:center}
-.it span{display:flex;flex-direction:column;min-width:0}
-.it em{font:800 11px/1.15 Nu,sans-serif;font-style:normal;text-shadow:0 1px 2px #000a;white-space:nowrap}
-.it small{font:800 10px/1.2 Nu,sans-serif;text-shadow:0 1px 2px #000a;opacity:.9}
-.it.fxt{flex-direction:column;justify-content:center;gap:1px;width:76px;padding:0;text-align:center}
-.it.fxt b{width:auto;font-size:19px;-webkit-text-stroke:4px #3a1f10}
-.it.fxt small{font-size:9px}
-.it.pad{cursor:pointer;filter:brightness(calc(1 + var(--f,0)*.9))}
-.it.pad small{font-size:7.5px}
-.it.hit{filter:brightness(1.4)}
+/* the booth's left wing: the song list, a horizontal row of cards you swipe (snaps to a card), clipped to the wing's slanted edge */
+.wing{position:absolute;left:0;top:400px;width:252px;height:140px;pointer-events:auto;touch-action:none;clip-path:polygon(0 0,249px 0,222px 140px,0 140px)}
+.lst{position:absolute;left:6px;top:8px;width:212px;height:104px;overflow:hidden;border-radius:12px;background:#07040fa6;box-shadow:inset 0 0 0 2px #2c2352}
+.in{position:absolute;left:0;top:0;height:100%;width:1100px;will-change:transform}
+.sbar{position:absolute;left:12px;top:118px;height:4px;border-radius:2px;background:#ff9fe4;opacity:.8;pointer-events:none}
+.fd{position:absolute;top:8px;width:30px;height:104px;pointer-events:none;display:flex;align-items:center;justify-content:center;font:700 26px/1 Fr,sans-serif;color:#fff;font-style:normal;transition:opacity .15s;text-shadow:0 0 8px #ff5fd0}
+.fd.l{left:6px;border-radius:12px 0 0 12px;background:linear-gradient(90deg,#150d2ee6,#150d2e00);justify-content:flex-start;padding-left:4px}
+.fd.r{left:188px;border-radius:0 12px 12px 0;background:linear-gradient(270deg,#150d2ee6,#150d2e00);justify-content:flex-end;padding-right:4px}
+.it:focus-visible{outline:4px solid #fff;outline-offset:-4px}
+.it{position:absolute;top:4px;width:100px;height:96px;border-radius:12px;color:#fff;cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;text-align:center;background:linear-gradient(color-mix(in srgb,var(--c) 100%,#fff 25%),color-mix(in srgb,var(--c) 100%,#000 28%));box-shadow:0 3px 0 color-mix(in srgb,var(--c) 40%,#000)}
+.it b{font:700 30px/1 Fr,sans-serif;letter-spacing:1px;-webkit-text-stroke:6px #3a1f10;paint-order:stroke fill}
+.it em{font:800 11px/1.1 Nu,sans-serif;font-style:normal;text-shadow:0 1px 2px #000a}
+.it small{font:800 10.5px/1.2 Nu,sans-serif;text-shadow:0 1px 2px #000a;opacity:.9}
 .it.pl{outline:4px solid #fff;outline-offset:-4px}
+.np{position:absolute;left:4px;top:4px;width:204px;height:96px;border-radius:12px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(color-mix(in srgb,var(--c,#6f6496) 100%,#fff 20%),color-mix(in srgb,var(--c,#6f6496) 100%,#000 30%))}
+.np b{font:700 34px/1 Fr,sans-serif;-webkit-text-stroke:6px #3a1f10;paint-order:stroke fill}
+.np em{font:800 12px/1.1 Nu,sans-serif;font-style:normal}
+.np small{font:800 10px/1 Nu,sans-serif;letter-spacing:1.5px;opacity:.85}
 #s>#hint{z-index:40;left:585px;top:22px;transform:translateX(-50%);max-width:520px;padding:6px 16px;border-radius:16px;background:#160a2ed9;box-shadow:0 0 0 2px #ff5fd0;color:#fff;font:800 15px/1.25 Nu,sans-serif;text-align:center;pointer-events:none}
 #s>#hint:empty{display:none}
 .spk{pointer-events:none}
@@ -136,7 +139,6 @@ h1,h2{margin:0;font:700 34px/1.05 Fr,sans-serif}
 .bh{text-align:center;font:800 13px/1.3 Nu,sans-serif;color:#7a4a2a;margin-top:4px}
 .bl{text-align:center;font:800 12px/1.2 Nu,sans-serif;color:#9a6a44;margin-top:3px}
 .ghost{z-index:70;width:68px;height:46px;border-radius:12px;pointer-events:none;color:#fff;font:700 24px/46px Fr,sans-serif;text-align:center;letter-spacing:1px;-webkit-text-stroke:5px #3a1f10;paint-order:stroke fill;background:var(--c);box-shadow:0 0 0 3px #fff,0 8px 18px #000a;opacity:.92}
-.ghost.fxg{width:46px;border-radius:50%;font-size:17px;margin-left:11px}
 .ghost.del{opacity:.5;box-shadow:0 0 0 3px #ff5f5f,0 8px 18px #000a}
 .ghost[hidden]{display:none}
 #ttl{z-index:51;left:40px!important;top:34px!important;width:520px;pointer-events:none;font:700 70px/.92 Fr,sans-serif;color:#fff;-webkit-text-stroke:17px #2a1250;paint-order:stroke fill;transform:rotate(-3deg);letter-spacing:1px;text-shadow:0 0 30px #ff5fd0aa}

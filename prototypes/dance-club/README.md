@@ -1,26 +1,24 @@
 # Drop the Beat (prototype)
 
 The Dance Room's game, as a playable sketch (not in the app). The owner's design (2026-12-10): **the purpose is to build a
-song from mini songs, add sound effects, then press PLAY** and watch the squad dance.
+song from mini songs, then press PLAY** and watch the squad dance.
 
 1. **WHO'S DANCING** (as before): every squishy with its fun meter, the least fun picked, up to six; the rest are the crowd.
-2. **BUILD** on the **DJ booth** (the owner's sketch, 2026-12-10), a quarter of the stage high, in three parts: the **left wing**
-   (20 %) is the list of the **10 songs** (clips, colour-coded by pair: 1A+1B ...; A the verse, B the chorus), a vertical list you slide
-   (touch drag or mouse wheel; momentum, then it settles on a row, springs back at the ends); tap a song to hear a sample, tap it again
-   (or another) to stop / switch; drag it toward the table into a slot. A rail of two tabs, **SONGS / FX**: FX lists the **8 effects**
-   (air horn, clap, scratch, siren, woo, laser zap, riser, drum roll), dragged onto a slot (it lands on the nearest of the slot's 4
-   beat dots). The **middle** (60 %, the table's top, a trapezoid) has **4 slots**: drag a song in, out (removes it), or between slots
-   (they swap); a placed effect is tapped to take it off (or dragged to another dot). A song followed directly by its partner (A then B)
-   **joins smoothly** and **scores** (a glowing bar links the slots); unrelated neighbours **clash** (a red zigzag). The **right wing**
-   (20 %): a slim bar with the song score (0-100: songs in 24, pairs joined 16 each up to 32, different effects 8 each up to 32, effects
-   placed up to 12, minus 5 per clash), then **PLAY** (greyed with no slot filled) and **STOP** (greyed until the song plays). Top left:
-   back, sound, clear, how to play; the hint is a small pill at the top. There is no build card any more.
-3. **PLAY**: the song plays start to end, sample-accurately scheduled on the AudioContext clock; placed effects fire at their spots.
-   The left wing becomes the **8 live effect pads** (a 4 x 2 grid, keys 1-8): tap them to hype the crowd; the slots show the song's
-   progress and the right wing's bar is the **hype**. The crowd's hype starts from the build (floor = 40 % of the score), each fired effect
-   bumps it, a tap on the beat lifts it (a run of them more), a tap off the beat a little; it sags back to its floor. The lights, lasers,
-   beams, the dance floor's tiles and the club's darkness lifting all follow the hype. **STOP** ends the song at once: lights off,
-   everyone still again, back to the build.
+2. **BUILD** on the **DJ booth** (the owner's sketch, 2026-12-10; no sound effects any more, only songs), in three parts: the **left
+   wing** is the list of the **10 songs** (clips, colour-coded by pair: 1A+1B ...; A the verse, B the chorus) as **cards side by
+   side**, swiped left / right (touch drag, mouse drag, wheel / shift-wheel; momentum, snaps to a card; arrows and edge fades show
+   there is more). Tap a card to hear a sample (again to stop). Pick a song up by pulling it more than 35 degrees off horizontal
+   (up, down, diagonal) or by holding it about 0.35 s, then drag it to a slot. The **middle** (the table's top, a trapezoid) has
+   **8 slots in 2 rows of 4** (1-4 on top, 5-8 below), played in order 1..8 (empty ones skipped): drag a song in, out (removes it), or
+   between slots (they swap). A song followed directly by its partner (A then B, also 4 -> 5) **joins smoothly** and **scores** (a
+   glowing bar links the slots); unrelated neighbours **clash** (a red zigzag). The **right wing**: a slim bar with the song score
+   (0-100: clips used 5 each, pairs joined 12 each up to 4 and 12 more for the first, minus 4 per clash), then **PLAY** and **STOP**.
+   Top left: back, sound, clear, how to play (four little pictures); the hint is a small pill at the top. The booth is 148 stage px high
+   (it was 138); slots and song cards are 56+ stage px tall (slots 58, cards 96).
+3. **PLAY**: the song plays start to end, sample-accurately scheduled on the AudioContext clock. The left wing shows the song now
+   playing; the slots show progress and the right wing's bar is the **hype**: it starts at 55 % of the score and sags back to it, each
+   clip that begins bumps it (a pair joined most, a clash none). The lights, lasers, beams, the dance floor's tiles and the club's
+   darkness lifting all follow the hype. **STOP** ends the song at once: lights off, everyone still again, back to the build.
 4. **Result**: stars = 1 + 1 if 0.6 x build + 0.4 x average hype >= 45 + 1 if >= 70; the fun meters fill (WHO'S DANCING flow
    kept, the rewards are Shh! Sleepover's `SleepRewards.cs` at the MEDIUM rates: fun by stars +10 / +30 / +55 / +75 x 1.15;
    coins 0 / 10 / 15 / 20).
@@ -36,7 +34,7 @@ times a beat** (about 7-8 a second; each member starts at its own frame). Cell 0
 
 The V of up to six dancers (point at the front, a little higher now that the booth is taller, sides going back) and the crowd (the other owned squishies, at most 20, on the floor tiles at the back in up to three rows, never nearer than 70 px behind the V, a step darker than the squad, a soft contact shadow) are placed as before.
 
-Dropped from the old game: the rhythm prompts, the energy drain and fizzle, the pads / faders / crossfader / turntable / BASS
+Dropped from the old game: the sound effects (FX tab, beat dots, live pads), the rhythm prompts, the energy drain and fizzle, the pads / faders / crossfader / turntable / BASS
 knob, the first-time tips, HOW HARD (the three difficulties) and BLITZ (it needed the prompts and the drain; the hub that
 held it went too). The rules text is `HOW TO PLAY` on the first card.
 
@@ -78,20 +76,18 @@ Panko, Acorn, Fawn, Moss, Sprout, Dunkie: a negative or NaN ellipse inside the r
 
 Open `index.html` in a browser (one file, nothing to install; landscape on a phone). In the sketch the fun meters and the
 song live in the browser; on the first card "Squishies you own" (4 / 7 / 12 / 30 / all 40) sets how many the player has, "Bore
-them" lowers the meters. Keys: in the build, a focused song or effect + 1-4 puts it in that slot (an effect on its first free
-dot), Enter plays it, Delete empties a focused slot; in the song, 1-8 are the pads. Touch targets are 56 stage px or more each way
-(list rows 56, slots 156 x 88, PLAY / STOP 96 x 74, the rail's tabs 56 x 60), except: the live pads (51 x 58, eight fit the wing), a
-placed effect's tap target (its beat dot's 39 x 44 column). Drop targets are the whole slot.
+them" lowers the meters. Keys: in the build, a focused song + 1-8 puts it in that slot, Enter plays it, Delete empties a focused slot. Touch targets are
+56 stage px or more each way (song cards 100 x 96, slots 154 x 58, PLAY / STOP 96 x 74). Drop targets are the whole slot.
 
 | File | What it is |
 |---|---|
-| `src/engine.js` | the rules, no drawing or sound: the clips and effects lists, `plan` (the build as a timeline), the build score, `Hype`, stars, rewards |
-| `src/music.js` | the 10 clips' synths, the 8 effects, the clip previews, the song's scheduler, the rough transition (Web Audio) |
+| `src/engine.js` | the rules, no drawing or sound: the clips list, `plan` (the build as a timeline), the song score, `Hype`, stars, rewards |
+| `src/music.js` | the 10 clips' synths, the clip previews, the song's scheduler, the rough transition (Web Audio) |
 | `src/game.js` | the drawing (the club over the room, the photos, the table), the build's drags, PLAY, the cards |
 | `src/page.html` | the page's markup and styles (the app's fonts inlined by the build) |
 | `src/art/` | the old house-drawn speaker stacks (unused now) |
 | `src/roster.json` | the sketch's roster past the squad of eight (the house roster's order) |
 | `src/rooms/tier<n>.json`, `.jpg` | the Dance Room at each tier (only tier 2, the black walls, is packed), drawn by the house (`tools/unity/house-test -- kitchenbg src/rooms/tier<n>.json <out.png>`, ~3 min each) |
 | `tools/build.mjs` | packs it: `index.html` (one file) and `dist/` (the hosted page, `rigs.js`, `rooms/`, `fonts/` beside it); the rigs come from `../sleepover/index.html`, the roster's drawings from the rig bundle |
-| `tools/bots.mjs` | simulated builds and tappers on the real rules (stars by build and by tapping): `node tools/bots.mjs 300` |
+| `tools/bots.mjs` | simulated builds on the real rules (stars by build): `node tools/bots.mjs 300` |
 | `tools/shots.cjs` | the flow at 852 x 393 with real drags, the checks (the build is still, frames change in play, no console errors), pictures in `shots/`: `NODE_PATH=$(npm root -g) node tools/shots.cjs` |
