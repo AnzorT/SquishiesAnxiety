@@ -102,7 +102,7 @@ function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transfor
   if(matchMedia('(orientation:portrait) and (max-width:820px)').matches)pause()}
 /* ---------- camera: first person, at our end of the table, looking along it ---------- */
 /* physics stays flat: x = along the table (0 = our goal, R = far goal), y = across (CY = middle) */
-const F=2360,CB=1000,CH=295,FAR_Y=215,Y0=FAR_Y-F*CH/(CB+R),RZ=26,RW=44,HALF=260,SX0=585;
+const F=2360,CB=1100,CH=295,FAR_Y=215,Y0=FAR_Y-F*CH/(CB+R),RZ=26,RW=44,HALF=260,SX0=585;
 const PXs=(a,ac)=>SX0+ac*F/(a+CB), PYs=(a,z)=>Y0+F*(CH-z)/(a+CB);
 /* ---------- static layers: club backdrop, and the table (drawn over the opponent's lower body) ---------- */
 let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
@@ -123,7 +123,7 @@ function buildBg(){bg.width=bg2.width=cv.width;bg.height=bg2.height=cv.height;sd
   const seg=(a1,c1,a2,c2,col,u)=>{g.strokeStyle=col;g.lineWidth=u*F/((a1+a2)/2+CB);g.beginPath();g.moveTo(PXs(a1,c1),PYs(a1,0));g.lineTo(PXs(a2,c2),PYs(a2,0));g.stroke()};
   const disc=(a,c,r,col)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<24;i++){const t=i/24*TAU,aa=a+Math.cos(t)*r,cc=c+Math.sin(t)*r;i?g.lineTo(PXs(aa,cc),PYs(aa,0)):g.moveTo(PXs(aa,cc),PYs(aa,0))}g.fill()};
   const ring=(a,c,r,t0,t1,col,u)=>{const n=Math.max(8,Math.round((t1-t0)*14));for(let i=0;i<n;i++){const A=t0+(t1-t0)*i/n,B2=t0+(t1-t0)*(i+1)/n;seg(a+Math.cos(A)*r,c+Math.sin(A)*r,a+Math.cos(B2)*r,c+Math.sin(B2)*r,col,u)}};
-  const RA=-220,RB=944;g.lineCap='butt';
+  const RA=-36,RB=944;g.lineCap='butt';
   // LED glow under the rails
   g.shadowColor='rgba(255,170,60,.95)';g.shadowBlur=50;g.fillStyle='#3a2010';
   pl([[RA,-HALF-RW,RZ],[RB,-HALF-RW,RZ],[RB,-HALF,RZ],[RA,-HALF,RZ]]);g.fill();pl([[RA,HALF+RW,RZ],[RB,HALF+RW,RZ],[RB,HALF,RZ],[RA,HALF,RZ]]);g.fill();
@@ -150,6 +150,12 @@ function buildBg(){bg.width=bg2.width=cv.width;bg.height=bg2.height=cv.height;sd
   // far goal slot cut into the far rail
   g.fillStyle='#12080e';pl([[R,-SLOT,0],[R,SLOT,0],[R,SLOT,RZ],[RB,SLOT,RZ],[RB,-SLOT,RZ],[R,-SLOT,RZ]]);g.fill();g.strokeStyle=brass;g.lineWidth=3;g.stroke();
   g.fillStyle='rgba(255,170,60,.55)';pl([[R-2,-SLOT+10,0],[R-2,SLOT-10,0],[R-2,SLOT-10,4],[R-2,-SLOT+10,4]]);g.fill();
+  // our end (the owner, 2026-12-10: "I can't see my goal"): a low near rail across the bottom with our goal slot in its middle
+  const NZ=8;g.fillStyle=gr;for(const k of[-1,1]){pl([[RA,k*(HALF+RW),NZ],[0,k*(HALF+RW),NZ],[0,k*SLOT,NZ],[RA,k*SLOT,NZ]]);g.fill()}
+  g.fillStyle='#5a3018';g.fillRect(0,PYs(RA,NZ),W,H-PYs(RA,NZ));
+  g.fillStyle='#12080e';pl([[0,-SLOT,0],[0,SLOT,0],[RA,SLOT,0],[RA,-SLOT,0]]);g.fill();g.fillRect(PXs(RA,-SLOT),PYs(RA,NZ),PXs(RA,SLOT)-PXs(RA,-SLOT),H-PYs(RA,NZ));
+  g.fillStyle='rgba(255,170,60,.5)';pl([[1,-SLOT+10,0],[1,SLOT-10,0],[1,SLOT-10,3],[1,-SLOT+10,3]]);g.fill();
+  g.strokeStyle=brass;g.lineWidth=3.5;g.beginPath();g.moveTo(PXs(0,-HALF-RW),PYs(0,NZ));g.lineTo(PXs(0,-SLOT),PYs(0,NZ));g.lineTo(PXs(0,-SLOT),PYs(0,0));g.lineTo(PXs(0,SLOT),PYs(0,0));g.lineTo(PXs(0,SLOT),PYs(0,NZ));g.lineTo(PXs(0,HALF+RW),PYs(0,NZ));g.stroke();
   g.fillStyle=brass;for(const [a,c] of[[RB,-HALF-RW+10],[RB,HALF+RW-10]]){g.beginPath();g.arc(PXs(a,c),PYs(a,RZ),4,0,TAU);g.fill()}}
 /* ---------- drawing ---------- */
 function squishy(x,y,s,col,mood,tx,ty,ph){const bob=Math.sin(time*2.6+ph)*.035,jump=mood>0?-Math.abs(Math.sin(time*10))*24*s:0,dk='rgba(70,25,50,.5)';
@@ -177,7 +183,7 @@ function cyl(a,ac,r,z0,z1,top,side,ring){const d=a+CB,s=F/d,sx=SX0+ac*s,yb=Y0+F*
   if(ring){X.strokeStyle=ring[0];X.lineWidth=Math.max(1.5,3*s*.8);X.beginPath();X.ellipse(sx,yt,rx*ring[1],rt*ring[1],0,0,TAU);X.stroke()}}
 function shadow(a,ac,r,off){const d=a+CB,s=F/d;X.fillStyle='rgba(30,20,50,.28)';X.beginPath();X.ellipse(SX0+ac*s+off*s,PYs(a,0)+off*.5*s,r*s*1.06,r*s*1.06*CH/d,0,0,TAU);X.fill()}
 function malletDraw(m,c1,c2,c3){const a=m.x,ac=m.y-CY;shadow(a,ac,MR,5);
-  cyl(a,ac,MR,0,KZ0,[c1,c2],c3,['rgba(255,255,255,.45)',.66]);cyl(a,ac,MR*.42,KZ0,KZ1,['#fff',c1],c3)}
+  cyl(a,ac,MR,0,KZ0,[c1,c2],c3,['rgba(255,255,255,.45)',.66]);cyl(a,ac,MR*.483,KZ0,KZ1,['#fff',c1],c3)}
 const mix=(h,t,k)=>{const n=parseInt(h.slice(1),16),m=t?255:0;return'#'+[16,8,0].map(b=>Math.round(((n>>b&255)*(1-k)+m*k)).toString(16).padStart(2,'0')).join('')};
 function myMallet(){const c=COLS[colI];return[mix(c,1,.1),mix(c,0,.28),mix(c,0,.5)]}
 function puckDraw(){if(!puck.show)return;const a=puck.x,ac=puck.y-CY;shadow(a,ac,PR,3);cyl(a,ac,PR,0,9,['#5a5f70','#1c1e28'],'#0b0c12',['#e03a50',.74])}
@@ -222,7 +228,8 @@ function rigFrame(dt){if(!rig||!rsvg)return;
   else if(mood<0){e.frown=1;e.smile=0;e.teary=.8;e.sq=.08;e.bend=0;e.pitch=0;e.earL=e.earR=-14;e.htilt=-4;e.lift=-1}
   const ob=rI.W.head,hy=ob?ty+ob[1]*Sc:mit.sy-70;
   const psx=puck.show?PXs(puck.x,puck.y-CY):kx,psy=puck.show?PYs(puck.x,9):ky;
-  mit.gx+=((mood<0?0:cl((psx-mit.bx)/300,-1,1))-mit.gx)*E(14);mit.gy+=((mood<0?1:cl((psy-hy)/160,-.1,1))-mit.gy)*E(14);
+  // (the owner, 2026-12-10: the head's tracking was bad): eased slowly toward the puck, in a small range, so the head turns calmly
+  mit.gx+=((mood<0?0:cl((psx-mit.bx)/420,-.55,.55))-mit.gx)*E(3.5);mit.gy+=((mood<0?.9:cl(.25+(psy-hy)/500,.15,.65))-mit.gy)*E(3.5);
   rI.ptr={x:mit.gx,y:mit.gy};rig.ext(e);
   const tr='translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+mit.k.toFixed(3)+')';rgA.style.transform=rgB.style.transform=tr;
   // layer B: a copy of the drawing with everything but the two arms hidden, over the table
