@@ -221,15 +221,17 @@ function rigFrame(dt){if(!rig||!rsvg)return;
   // the holding paw: the arm on the mallet's side of her body (a little hysteresis)
   if(kx-mit.bx>16)mit.side='R';else if(kx-mit.bx<-16)mit.side='L';
   const sd=mit.side,ot=sd==='R'?'L':'R',W=rI.W&&rI.W['paw'+sd];
-  if(W){const ex=(kx-tx)/Sc-W[0],ey=(ky-3-ty)/Sc-W[1],g=E(22),h=mit.h;
+  if(W&&mood<=0){const ex=(kx-tx)/Sc-W[0],ey=(ky-3-ty)/Sc-W[1],g=E(22),h=mit.h;
     h[sd+'x']=cl(h[sd+'x']+ex*g*1.4,-26,26);h[sd+'y']=cl(h[sd+'y']+ey*g*1.4,-22,26)}
   const h=mit.h;h[ot+'x']*=1-E(8);h[ot+'y']*=1-E(8);
+  // (the owner, 2026-12-10: when she scores she lets go of the mallet, it stays on the table, and cheers with both paws)
+  if(mood>0){h[sd+'x']*=1-E(8);h[sd+'y']*=1-E(8)}
   const dir=cl((kx-SX0)/340,-1,1),pk=Math.max(0,Math.sin(T*Math.PI*2));
   const e={armL:0,armR:0,hLx:h.Lx,hLy:h.Ly,hRx:h.Rx,hRy:h.Ry,tilt:dir*5,lean:dir*1.6,htilt:dir*3,sq:.02,lift:0,pitch:0,bend:0,hap:0,smile:.35,frown:0,teary:0,earL:0,earR:0,wag:0};
   e['arm'+sd]=18+14*f;
   e.sq+=-.06*mit.strike;e.bend+=-5*(f*.6+mit.strike);e.pitch+=3*mit.strike;
   if(st==='count'){const b=Math.pow(Math.max(0,Math.sin(cd*Math.PI)),2);e.sq=.16+.05*b;e.bend=6;e.smile=.6;e['arm'+ot]=26;e.earL=e.earR=-6}
-  if(mood>0){const hp=Math.abs(Math.sin(T*9));e.hap=1;e.smile=1;e.lift=hp*5;e.sq=.04-.1*hp+.1*(1-hp)*(1-hp);e['arm'+ot]=150+Math.sin(T*18)*12;e.earL=e.earR=10;e.wag=Math.sin(T*16)*26;e.open=.5;e.tilt=Math.sin(T*9)*5}
+  if(mood>0){const hp=Math.abs(Math.sin(T*9));e.hap=1;e.smile=1;e.lift=hp*5;e.sq=.04-.1*hp+.1*(1-hp)*(1-hp);e.armL=150+Math.sin(T*18)*12;e.armR=150+Math.sin(T*18+1.6)*12;e.hLx=-12;e.hRx=12;e.hLy=e.hRy=-22;e.earL=e.earR=10;e.wag=Math.sin(T*16)*26;e.open=.5;e.tilt=Math.sin(T*9)*5}
   else if(mood<0){e.frown=1;e.smile=0;e.teary=.8;e.sq=.08;e.bend=0;e.pitch=0;e.earL=e.earR=-14;e.htilt=-4;e.lift=-1}
   const ob=rI.W.head,hy=ob?ty+ob[1]*Sc:mit.sy-70;
   const psx=puck.show?PXs(puck.x,puck.y-CY):kx,psy=puck.show?PYs(puck.x,9):ky;
