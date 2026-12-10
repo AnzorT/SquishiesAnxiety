@@ -35,7 +35,7 @@
 // 'jar') in the gem vault (Resources/Chests/vault/jar.jpg, its twinkles jar-spots.json): GEM JAR on the chip, a gem where
 // the padlock is, glass star cracks, the jar shattering and its gems bursting out (ChestEngine.Jar), SMASHED!, then the
 // reveal: the gems' card (+N gems, the server's N) in the middle, SMASHED! and the gems pill on the left, COLLECT. The
-// jar is drawn as pieces (ChestEngine.DrawSplit), not one whole-screen picture a frame as the chests are.
+// jar and (since 2026-12-10) the chests are drawn as pieces (ChestEngine.DrawSplit), not one whole-screen picture a frame.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -108,7 +108,8 @@ namespace SquishSquad.Screens
         public ChestSmashView(float w, float h, Ticker ticker, Func<double> random = null)
         {
             W = w; H = h; _t = ticker;
-            S = new ChestEngine(w, h, 0.73, 178) { TierHp = HP };
+            // (drawn as pieces, as the gem jar: the whole screen as one picture a frame was 4-11 fps on the A15, 2026-12-10)
+            S = new ChestEngine(w, h, 0.73, 178) { TierHp = HP, Split = true };
             // (its sounds' room made ahead, off the main thread, where they play: not in the tests)
             if (Audio.Snd.SynthFn != null) System.Threading.Tasks.Task.Run(Audio.ChestSounds.Warm);
             if (random != null) S.Random = random;
@@ -126,7 +127,7 @@ namespace SquishSquad.Screens
         public void StartJar(double gems)
         {
             _jar = true; _jarGems = gems;
-            S.Jar = true; S.Split = true; S.SpillPart = "gems"; S.GlowC = "#b98cff"; S.LootN = 26;
+            S.Jar = true; S.SpillPart = "gems"; S.GlowC = "#b98cff"; S.LootN = 26;
             S.TierHp = new[] { JAR_HP, JAR_HP, JAR_HP, JAR_HP, JAR_HP };
             S.LootPics = Enumerable.Range(0, ShopArt.GEMS).Select(ShopArt.Gem).ToArray();
             Start("jar", "common", new Dictionary<string, object> { ["final"] = "common" });
