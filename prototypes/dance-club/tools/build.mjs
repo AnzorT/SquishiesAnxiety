@@ -13,7 +13,10 @@ const rd = f => fs.readFileSync(f, 'utf8'), b64 = f => fs.readFileSync(f).toStri
 const sleep = rd(path.join(P, '../sleepover/index.html'));
 const scripts = [...sleep.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 // the rig's scripts: the drawings' fetch (replaced below), RiveRig, the generic rig, the pet shop's, the moves (the first six)
-const rigs = scripts.filter(s => /window\.fetch=u=>\/bao-front|Squish Squad Rive-style rig|Generic Rive-style renderer|Pet Shop creatures|9 new Pet Shop creatures|Mittens move library/.test(s.slice(0, 400)));
+const rigs = scripts.filter(s => /window\.fetch=u=>\/bao-front|Squish Squad Rive-style rig|Generic Rive-style renderer|Pet Shop creatures|9 new Pet Shop creatures|Mittens move library/.test(s.slice(0, 400)))
+  // (the owner, 2026-12-10: "remove the arm extensions for all the characters, the part that connects the hand to the body"):
+  // the arm's tube from the shoulder to a reaching paw is never drawn, only the paw
+  .map(s => s.replace("set(E.armT[i], 'opacity', r2(SM((len - 7.5) / 5)));", "set(E.armT[i], 'opacity', 0);"));
 if (rigs.length !== 6) throw new Error('expected 6 rig scripts in ../sleepover/index.html, found ' + rigs.length);
 // the sketch's roster (the player's squishies, "own N" on the first card: the first N): the other house games' squad, then
 // more of the house's roster (house-cat.json, its order). The Pet Shop rigs fetch their drawings
