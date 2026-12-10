@@ -71,13 +71,16 @@
   const neon = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w * 4}" stroke-opacity=".18" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
 
   // ---- the stage's layers ------------------------------------------------------------------------------------------------------
-  const CAM = $('div', 'layer', S); CAM.style.cssText = 'z-index:1;transition:transform .55s cubic-bezier(.3,.7,.3,1)';
+  // (the owner, 2026-12-10: "zoom in a bit, the window ends and we see outside at the corners")
+  const ZOOM = 'scale(1.14)';
+  const CAM = $('div', 'layer', S); CAM.style.cssText = 'z-index:1;transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-origin:585px 330px;transform:' + ZOOM;
   const svgEl = (z, parent, blend) => { const d = $('div', 'layer', parent || CAM); d.style.cssText = `position:absolute;left:0;top:0;z-index:${z}` + (blend ? `;mix-blend-mode:${blend}` : ''); d.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 1170 540" width="1170" height="540" style="overflow:visible">`; return d.firstChild; };
   const roomImg = $('img', 'layer', CAM); roomImg.alt = ''; roomImg.style.cssText = 'z-index:0;position:absolute;left:0;top:0;width:1170px;height:540px';
   const floorL = svgEl(0, CAM);                  // the black floor
   const dimL = svgEl(1, CAM, 'multiply');        // the club's dark, by the energy (the glass dome kept light)
   const edgeL = svgEl(2, CAM, 'screen');         // the floor's glowing back edge
   const tileL = svgEl(2, CAM);                   // the dance floor's tiles
+  const ballL = svgEl(2, CAM);                   // the disco ball (bigger than the room's own, drawn over it)
   const crowdL = $('div', 'layer', CAM); crowdL.style.cssText = 'z-index:3;position:absolute;left:0;top:0';   // the crowd
   const washL = svgEl(4, CAM, 'screen');         // the lights' pools and beams, over the walls, the floor and the crowd
   const ringL = svgEl(5);                        // the dancers' rings and footprints
@@ -271,8 +274,12 @@
   // the song starts), then the frames the song flips through, in order. A dancer's: 10 moments of its own `dance`, evenly spaced
   // over 15 s. A crowd member's: 6 moments of its arms-up `happy`, taken from its first 5 s. No tweening: one cell at a time.
   const CELL = 130;   // (a cell is 130 rig units square: the rig's box with a margin, viewBox -15 -20 130 130)
-  const DANCE_N = 36, DANCE_MS = 15000, DFR = 200;   // (the squad: 36 stills of its dance over 15 s, flipped ~12 a second)
-  const CHEER_A = [4, 14, 26, 38, 48, 38, 26, 14], CHEER_N = CHEER_A.length, CFR = 160;   // (the crowd: the arms' heights, low -> high -> low; nothing else moves)
+  // (the owner, 2026-12-10: "show each second of the dance, less time between frames"): the squad's whole dance loop (~10 s),
+  // a still every 1/20 s, played at the dance's own speed (20 a second) off the song's clock
+  const DANCE_FPS = 20, DANCE_MS = 10000, DANCE_N = DANCE_MS / 1000 * DANCE_FPS, DFR = 150;
+  // (the crowd: hands up in the air, waving a little between 128 and 158 degrees, small steps; a happy face; nothing else moves)
+  const CHEER_A = [128, 133, 138, 143, 148, 153, 158, 153, 148, 143, 138, 133], CHEER_N = CHEER_A.length, CFR = 160;
+  const COLS = 20, rowsOf = n => Math.ceil(n / COLS);   // (a sheet is a grid of cells, COLS a row)
   const CELLS = { dance: DANCE_N + 1, cheer: CHEER_N + 1 };
   const px = v => (v).toFixed(1) + 'px';
   // a standing photo: x, y its feet on the floor, s its size (a rig's 100 units), key its squishy, kind the sheet it flips through
@@ -283,12 +290,12 @@
   function dress(c) {
     const st = STILL[c.key]; if (!st || !st.rest) return false;
     const url = st[c.kind];
-    if (url && c.sheet !== url) { c.sheet = url; c.el.style.backgroundImage = `url("${url}")`; c.el.style.backgroundSize = `${CELL * CELLS[c.kind]}px ${CELL}px`; c.cur = -1; c.tf = ''; }
+    if (url && c.sheet !== url) { c.sheet = url; c.el.style.backgroundImage = `url("${url}")`; c.el.style.backgroundSize = `${CELL * Math.min(COLS, CELLS[c.kind])}px ${CELL * rowsOf(CELLS[c.kind])}px`; c.cur = -1; c.tf = ''; }
     else if (!url && !c.sheet && !c.rest) { c.rest = true; c.el.style.backgroundImage = `url("${st.rest}")`; c.el.style.backgroundSize = `${CELL}px ${CELL}px`; c.el.style.backgroundPosition = '0 0'; }
     if (c.foot !== st.foot) { c.foot = st.foot || 113 / 130; c.el.style.transformOrigin = `65px ${px(c.foot * CELL)}`; c.tf = ''; }
     return true;
   }
-  const cell = (c, i) => { if (c.sheet && i !== c.cur) { c.cur = i; c.el.style.backgroundPosition = `${-i * CELL}px 0`; } };
+  const cell = (c, i) => { if (c.sheet && i !== c.cur) { c.cur = i; c.el.style.backgroundPosition = `${-(i % COLS) * CELL}px ${-Math.floor(i / COLS) * CELL}px`; } };
   // standing on its feet, scaled about them (b: a little extra for the beat's bounce)
   function stand(c, b) {
     const k = c.s / 100 * (b || 1), t = `translate(${px(c.x - 65)},${px(c.y - c.foot * CELL)}) scale(${k.toFixed(4)})`;
@@ -301,7 +308,7 @@
   // the hypotenuse"): its point at the front by the table, its sides going back-left and back-right, nobody across the
   // back. An odd count has one at the point, an even count two side by side there. Further back is higher on the screen
   // and smaller (the floor's perspective). The first picked is the front one (or the front left), then left, right...
-  const VP = { x: 585, y: 396, dx: 150, dy: 30, s: 166 };
+  const VP = { x: 585, y: 396, dx: 150, dy: 30, s: 141 };   // (s: 15% smaller, the owner 2026-12-10)
   const persp = y => clamp(0.3 + 0.7 * (y - RY(100)) / (VP.y - RY(100)), 0.25, 1.05);   // the size at a floor y (1 at the point)
   function vSlots(n) {
     const ks = [];
@@ -331,7 +338,7 @@
   // floor's lines of equal depth are), the front row filled first, packed so a row hides the legs of the one behind; each with
   // a soft contact shadow. They don't dance: before PLAY each is one still rest frame; once the song plays they throw their hands
   // in the air, a frame of their arms-up sheet on every beat, in order (each starting at its own frame).
-  const CROWD_MAX = 20, CROWD_X = [300, 870];   // (between the speaker stacks)
+  const CROWD_MAX = 20, CROWD_X = [270, 900];   // (between the speaker stacks)
   const ROW_GAP = 15, ROW_LIGHT = [0.66, 0.73, 0.8];   // (by row, from the back wall forward)
   let CROWD = [], crowdShadow = null;
   function setCrowd() {
@@ -400,21 +407,21 @@
   const toURL = cv => new Promise(r => { try { cv.toBlob(b => r(b ? URL.createObjectURL(b) : cv.toDataURL()), 'image/png'); } catch (e) { r(cv.toDataURL()); } });
   // a sheet: cell 0 the rest pose, then one cell per [state, ms] pose
   async function sheet(rig, svg, poses, size, ext) {
-    const cv = document.createElement('canvas'); cv.width = size * (poses.length + 1); cv.height = size; const x = cv.getContext('2d');
+    const n = poses.length + 1, cv = document.createElement('canvas'); cv.width = size * Math.min(COLS, n); cv.height = size * rowsOf(n); const x = cv.getContext('2d');
     try { rig.ext({ smile: 0.3 }); rig._pose('idle', 0); } catch (e) { /* none */ }
     x.drawImage(await snap(svg, size), 0, 0);
     try { rig.ext(ext); } catch (e) { /* none */ }
-    for (let i = 0; i < poses.length; i++) { try { rig._pose(poses[i][0], poses[i][1]); } catch (e) { /* none */ } x.drawImage(await snap(svg, size), (i + 1) * size, 0); }
+    for (let i = 0; i < poses.length; i++) { try { rig._pose(poses[i][0], poses[i][1]); } catch (e) { /* none */ } x.drawImage(await snap(svg, size), ((i + 1) % COLS) * size, Math.floor((i + 1) / COLS) * size); }
     return toURL(cv);
   }
   // the crowd's sheet: cell 0 the rest pose, then the arms at each height of `arms` and nothing else (the rig held on its rest pose
   // at t = 0 with the arms' angle added: the body, the head and the feet are the same pixels in every cell; the gaze and the blink held)
   async function armSheet(rig, svg, arms, size) {
-    const cv = document.createElement('canvas'); cv.width = size * (arms.length + 1); cv.height = size; const x = cv.getContext('2d'), I = rig._I;
+    const n = arms.length + 1, cv = document.createElement('canvas'); cv.width = size * Math.min(COLS, n); cv.height = size * rowsOf(n); const x = cv.getContext('2d'), I = rig._I;
     const hold = () => { try { I.ptr = { x: 0, y: 0 }; I.blinkAt = 1e15; I.blinkT = -1e9; I.dbl = false; } catch (e) { /* none */ } };
     hold(); try { rig.ext({ smile: 0.3 }); for (let i = 0; i < 30; i++) rig._pose('idle', 0); } catch (e) { /* none */ }
     x.drawImage(await snap(svg, size), 0, 0);
-    for (let i = 0; i < arms.length; i++) { hold(); try { rig.ext({ smile: 0.3, armL: arms[i], armR: arms[i] }); rig._pose('idle', 0); } catch (e) { /* none */ } x.drawImage(await snap(svg, size), (i + 1) * size, 0); }
+    for (let i = 0; i < arms.length; i++) { hold(); try { rig.ext({ smile: 1, hap: 1, armL: arms[i], armR: arms[i] }); rig._pose('idle', 0); } catch (e) { /* none */ } x.drawImage(await snap(svg, size), ((i + 1) % COLS) * size, Math.floor((i + 1) / COLS) * size); }
     return toURL(cv);
   }
   async function studio() {
@@ -446,21 +453,48 @@
   let mode = 'pick', tier = 3, picks = null, rulesFrom = 'pick';
   let HY = null, BLD = null, t0 = 0, gt = 0, clock = null, endAt = 0, over = false, before = {}, fxI = 0, clipI = -1, beatN = -9, previewing = -1, wordX = 0;
   tier = clamp(load('dropbeat.tier', 3) | 0, 1, 5);
+  // the disco ball (the owner, 2026-12-10: "make the disco ball bigger"): the room picture's own is ~11 px across at (585, 57);
+  // this one hangs on its rod from the dome, 2.5x the size. Still before PLAY; in the song its mirror tiles turn and glint.
+  const BALL = { x: 585, y: 86, r: 28, t: 9 };
+  let ballRow = null, ballGl = [];
+  (() => {
+    const { x, y, r, t } = BALL, cols = Math.ceil(4 * r / t) + 2, rows = Math.ceil(2 * r / t);
+    let tiles = '';
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const v = 0.35 + 0.65 * ((i * 7 + j * 13) % 11) / 10, c = Math.round(120 + 120 * v);
+      tiles += `<rect x="${f1(x - r - t + i * t)}" y="${f1(y - r + j * t)}" width="${t - 1}" height="${t - 1}" fill="rgb(${c},${c},${Math.min(255, c + 25)})"/>`;
+    }
+    const gl = [[-0.45, -0.5], [0.3, -0.15], [-0.1, 0.4], [0.55, 0.35]];
+    ballL.innerHTML = `<defs><clipPath id="dbBallC"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>
+      <radialGradient id="dbBallS" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset=".6" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient>
+      <radialGradient id="dbBallG"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="${x - 1.5}" y="-20" width="3" height="${y - r + 22}" fill="#8a8794"/><rect x="${x - 4}" y="${y - r - 5}" width="8" height="6" rx="1.5" fill="#55525e"/>
+      <circle cx="${x}" cy="${y}" r="${r + 0.8}" fill="#3a3844"/>
+      <g clip-path="url(#dbBallC)"><g class="row">${tiles}</g></g>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="url(#dbBallS)"/>
+      ${gl.map(([u, v]) => `<g class="gl" opacity="0" transform="translate(${f1(x + u * r)} ${f1(y + v * r)})"><circle r="9" fill="url(#dbBallG)"/><path d="M-11 0H11M0 -11V11" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g>`).join('')}`;
+    ballRow = ballL.querySelector('.row'); ballGl = [...ballL.querySelectorAll('.gl')];
+  })();
+  function ballSpin(on, T, pulse, lvl) {
+    if (!on) { ballRow.setAttribute('transform', ''); ballGl.forEach(g => g.setAttribute('opacity', '0')); return; }
+    ballRow.setAttribute('transform', `translate(${f1((T * 14) % BALL.t)} 0)`);
+    ballGl.forEach((g, i) => g.setAttribute('opacity', Math.max(0, Math.sin(T * 3.1 + i * 1.7) * (0.5 + 0.5 * lvl) + 0.35 * pulse).toFixed(2)));
+  }
   // the speaker stacks, redrawn in the room's own rendered look (the owner, 2026-12-10: "they don't look like part of the picture"):
   // black wood cabinets, soft gradients, the light from above and the middle of the room (the top faces lightest, the side faces away
   // from the floor darkest), a soft contact shadow, woofers with glowing rims. Each stack is turned 30 degrees toward the floor (the
   // front face and one side face show; the two mirrored). In the song the stage lights wash them in the club's colours.
   // (the owner, 2026-12-10: "they look like they're floating, not on the floor; put them behind the characters, closer to the
   // crowd"): at the back of the floor on either side of the crowd, feet on the floor, sized by the floor's perspective
-  const SPK = { h: 215, x: [235, 935], d: 44 };
+  const SPK = { h: 215, x: [190, 980], d: 16 };   // (on the black floor behind the LED floor's corners)
   let speakers = [];
   function speakerSVG(sd) {
     const FM = yt => `matrix(.87 -.1087 0 1 50 ${yt})`, SM = yt => `matrix(-.5 -.0909 0 1 50 ${yt})`;
     const grain = (w, hc) => [0.18, 0.37, 0.52, 0.71, 0.88].map((u, i) => `<path d="M0 ${f1(hc * u)}Q${w / 2} ${f1(hc * u + (i % 2 ? 3 : -3))} ${w} ${f1(hc * u - 1)}" fill="none" stroke="#fff" stroke-opacity=".035" stroke-width="1.2"/>`).join('');
     const drv = (cx, cy, r) => `<circle cx="${cx}" cy="${cy + 1.5}" r="${r + 3}" fill="#000" fill-opacity=".5"/><circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="#0a090c" stroke="#2c2931" stroke-width="2.4"/>` +
       `<circle class="halo" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ff3fb0" stroke-width="6" stroke-opacity=".08" style="filter:blur(2px)"/><circle class="rim" cx="${cx}" cy="${cy}" r="${r - 0.5}" fill="none" stroke="#ff3fb0" stroke-width="2" stroke-opacity=".25"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="${r - 4}" fill="url(#cn${sd})"/><circle cx="${cx}" cy="${cy}" r="${f1(r * 0.7)}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="${f1(r * 0.48)}" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="1.4"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="${f1(r * 0.27)}" fill="url(#dc${sd})"/><ellipse cx="${f1(cx - r * 0.3)}" cy="${f1(cy - r * 0.42)}" rx="${f1(r * 0.42)}" ry="${f1(r * 0.17)}" fill="#fff" fill-opacity=".07" transform="rotate(-30 ${f1(cx - r * 0.3)} ${f1(cy - r * 0.42)})"/>`;
+      `<g class="cone" style="transform-box:fill-box;transform-origin:center"><circle cx="${cx}" cy="${cy}" r="${r - 4}" fill="url(#cn${sd})"/><circle cx="${cx}" cy="${cy}" r="${f1(r * 0.7)}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="${f1(r * 0.48)}" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="1.4"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${f1(r * 0.27)}" fill="url(#dc${sd})"/></g><ellipse cx="${f1(cx - r * 0.3)}" cy="${f1(cy - r * 0.42)}" rx="${f1(r * 0.42)}" ry="${f1(r * 0.17)}" fill="#fff" fill-opacity=".07" transform="rotate(-30 ${f1(cx - r * 0.3)} ${f1(cy - r * 0.42)})"/>`;
     const caps = (w, hc) => [[0, 0], [w - 7, 0], [0, hc - 7], [w - 7, hc - 7]].map(p => `<rect x="${p[0]}" y="${p[1]}" width="7" height="7" rx="1.5" fill="#46434c" fill-opacity=".7"/>`).join('');
     const front = (yt, hc, sub) => `<g transform="${FM(yt)}"><rect width="92" height="${hc}" rx="3" fill="url(#wf${sd})"/>${grain(92, hc)}<rect x="3" y="3" width="86" height="${hc - 6}" rx="3" fill="none" stroke="#fff" stroke-opacity=".07"/>` +
       (sub ? drv(46, hc / 2 - 2, 35) : `<rect x="27" y="6" width="38" height="17" rx="4" fill="#0b0a0d" stroke="#2b2830" stroke-width="1.6"/><ellipse cx="46" cy="14.5" rx="13" ry="6" fill="#050406"/><ellipse class="rim" cx="46" cy="14.5" rx="13" ry="6" fill="none" stroke="#ff3fb0" stroke-width="1.4" stroke-opacity=".25"/>` + drv(46, 58, 26)) +
@@ -486,7 +520,7 @@
       const i = sd === 'L' ? 0 : 1, x = SPK.x[i], y = floorY(x) + SPK.d, kk = k * Math.max(0.55, persp(y) * 1.15);
       el.style.cssText = `position:absolute;left:${f1(x - (sd === 'L' ? 68 : 82) * kk)}px;top:${f1(y - 232 * kk)}px;width:${f1(150 * kk)}px;height:${f1(256 * kk)}px;transform-origin:50% 90%`;
       const q = s => [...el.querySelectorAll(s)];
-      speakers.push({ el, rims: q('.rim'), halos: q('.halo'), lites: q('.lite'), fgl: q('.fgl')[0], k: '' });
+      speakers.push({ el, rims: q('.rim'), halos: q('.halo'), lites: q('.lite'), cones: q('.cone'), fgl: q('.fgl')[0], k: '' });
     }
     spkLight(null, 0, 0);
   }
@@ -536,7 +570,7 @@
   function show(html, opts) {
     const o = opts || {}; card.hidden = veil.hidden = !html; if (html) card.innerHTML = html;
     card.classList.toggle('wide', !!o.wide); card.classList.toggle('build', !!o.build); veil.classList.toggle('full', !!o.wide); veil.classList.toggle('lo', !!o.build);
-    CAM.style.transform = html && !o.wide ? 'translateX(-300px)' : '';
+    CAM.style.transform = (html && !o.wide ? 'translateX(-300px) ' : '') + ZOOM;
     ttl.hidden = !(html && o.title); booth.classList.toggle('away', !!html && !o.build);
     bBack.style.display = mode === 'pick' ? 'none' : ''; bClr.style.display = bHelp.style.display = hintEl.style.display = mode === 'build' ? '' : 'none';
   }
@@ -847,19 +881,19 @@
   function lightsOff() {
     dimR.setAttribute('opacity', IDLE_DIM); dimDome.setAttribute('opacity', '0.22'); edgeG.setAttribute('opacity', '0');
     POOLS.forEach(p => p.setAttribute('opacity', '0')); BEAMS.forEach(b => { b.el.style.display = 'none'; }); LASERS.forEach(L => { L.el.style.display = 'none'; });
-    strobe.setAttribute('opacity', '0'); for (const sp of speakers) sp.el.style.transform = ''; spkLight(null, 0, 0); tilesIdle(); setBar(0, '', '#ff9fe4');
+    strobe.setAttribute('opacity', '0'); for (const sp of speakers) { sp.el.style.transform = ''; sp.cones.forEach(e => { e.style.transform = ''; }); } spkLight(null, 0, 0); ballSpin(false); tilesIdle(); setBar(0, '', '#ff9fe4');
     for (const c of DANCERS) if (c.ring) { c.ring.setAttribute('opacity', '.5'); c.rg.removeAttribute('transform'); }
   }
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
     const song = mode === 'play' && !!PLAN && !!HY;
-    let beat = 0, E = 0, band = 'low', cols = R.PAIRS[0].cols, started = false;
+    let songT = 0, beat = 0, E = 0, band = 'low', cols = R.PAIRS[0].cols, started = false;
     if (song) {
       gt = nowSet();
       // (no running audio, e.g. the browser held the sound back: the page's own clock)
       if (clock.audio && M.state !== 'running' && now > clock.base + 500) clock = { audio: false, base: now + 350 };
-      started = gt >= 0;
+      started = gt >= 0; songT = Math.max(0, gt);
       if (started) {
         const tg = Math.min(gt, PLAN.length);
         if (!over) {
@@ -882,8 +916,8 @@
     if (started || energyShown > 0.3) {
       lightsOn = true;
       dimR.setAttribute('opacity', (IDLE_DIM - 0.2 * lvl - (band === 'wild' ? 0.03 * pulse : 0)).toFixed(3));
-      for (const sp of speakers) sp.el.style.transform = `scale(${(1 + 0.022 * pulse * (0.4 + lvl)).toFixed(4)})`;
-      spkLight(cols, lvl, pulse); tilesPlay(beat, cols, lvl, pulse);
+      for (const sp of speakers) { sp.el.style.transform = `scale(${(1 + 0.035 * pulse * (0.5 + lvl)).toFixed(4)})`; const cs = `scale(${(1 + 0.14 * pulse * (0.6 + 0.4 * lvl)).toFixed(3)})`; sp.cones.forEach(e => { e.style.transform = cs; }); }
+      spkLight(cols, lvl, pulse); tilesPlay(beat, cols, lvl, pulse); ballSpin(true, T, pulse, lvl);
       const ec = cols[Math.floor(beat / 4) % 3];
       edgeG.setAttribute('stroke', ec); edgeG.setAttribute('opacity', (0.1 + 0.35 * lvl + 0.12 * pulse * lvl).toFixed(2));
       POOLS.forEach((p, i) => { tint(i, cols[(i + Math.floor(beat / 8)) % 3]); const x = 585 + Math.sin(T * 0.5 + i * 1.9 + Math.floor(beat / 2) * 0.7) * 420, y = floorY(x) + 110 + Math.cos(T * 0.7 + i) * 50; p.setAttribute('transform', `translate(${f1(x)} ${f1(Math.min(410, y))})`); p.setAttribute('opacity', (0.04 + 0.2 * lvl * (0.5 + 0.5 * pulse)).toFixed(2)); });
@@ -897,9 +931,9 @@
     // order; the squad's tiny bounce on the switch. Otherwise each is on its still rest frame.
     for (const c of CROWD) { dress(c); if (!c.tf) stand(c, 1); }
     if (started) {
-      // every change is a hard cut, locked to the song's beat clock: the squad's frame changes 6 times a beat (about 10-12 a second), the
+      // every change is a hard cut, locked to the song's beat clock: the squad's frame changes 20 times a second (its dance at its own speed), the
       // crowd's arms 4 times a beat (about 7-8 a second); no easing, no scale bounce
-      const nd = Math.floor(beat * 6), nq = Math.floor(beat * 4), nb = Math.floor(beat);
+      const nd = Math.floor(songT * DANCE_FPS), nq = Math.floor(beat * 4), nb = Math.floor(beat);
       if (nq !== crowdN) { crowdN = nq; for (const c of CROWD) if (dress(c)) { c.fi = (nq + c.off) % CHEER_N; cell(c, 1 + c.fi); } }
       const flip = nd !== beatN; if (flip) beatN = nd;
       if (nb !== beatI) { beatI = nb; onBeat(nb); }
