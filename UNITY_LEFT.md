@@ -3,6 +3,32 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Chest room speed + the fullscreen landscape keyboard (2026-12-10/11, branch `chest-smash-speed`, not pushed)
+
+**Chest smash** (973de222): the room is drawn in pieces drawn once and then only moved, turned, scaled or faded
+(ChestEngine `Split`): the chest layer split into still segments and one per swinging part, every particle its own small
+picture, the burst / charge / vignette / light pillar as overlays. Upgrade effects drop "lighter" (`_flatFx`), which cost
+200-400 ms of GPU a frame. Canvas2D reuses path text and writes without allocating (RenderLayer 13 → 7.5 ms on desktop).
+
+| A15 release APK | before (9dc5eae8 / 074685fa) | after (`apk-chest-kb6`) |
+|---|---|---|
+| punching | 4-9 fps | Common 42-55, Epic 35-47 |
+| reveal and after | 2-6 fps | 60 fps |
+| garbage | 15-45 MB a frame, heap 560-790 MB | ~1 MB a frame, heap 370-490 MB flat |
+| 4-5 chests in a row | app killed (lmkd) after the 4th | 5, no kill |
+
+Left: a hitch on each hit (Common ~50 ms, Epic 80-200 ms: the layer re-raster + RenderLayer's C#); the burst's additive
+glare is a bit weaker for ~0.2 s; the upgrade path after the "lighter" fix is not re-measured on the phone (none rolled);
+the gem jar can't be opened on the phone without a real gem purchase (desktop only: 92 → 56 KB a frame). Desktop check:
+`tools/unity/shop-test -- jarframes - 40` with `CHEST_DIR`, `CHEST_WHOLE=1` (old drawing), `CHEST_SIZE`, `CHEST_TIMING=1`.
+
+**Keyboard** (1395a606): on Android, App/TextEntry opens `Plugins/Android/KeyboardInput.androidlib` (FullscreenKeyboard):
+a single-line EditText with IME_ACTION_DONE and no NO_EXTRACT_UI / NO_FULLSCREEN, so the IME shows its fullscreen
+extract editor in landscape. While it is up, AuthView and ScreenViewHost (`Covered`, Settings) draw nothing; Done / Enter /
+hide-keyboard / Back put the text in the field. Back is caught with an OnBackInvokedCallback at PRIORITY_OVERLAY (the
+manifest's `enableOnBackInvokedCallback=true` means views never see a Back key). A15: login email 0x21, password 0x81,
+Settings name and feedback all imeOptions 0x6 (Done); Settings 60 fps with the editor open and after, no slow frame.
+
 ## The owner's seven issues of 2026-12-08, done overnight: on the A15 (develop a339c47a, pushed 2026-12-09)
 
 The owner's list (away; decisions left to Claude): the Sleepover picker and choreography, the kitchen's games page, Slide &
