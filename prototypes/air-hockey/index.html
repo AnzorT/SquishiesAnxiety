@@ -215,7 +215,7 @@ function rigFrame(dt){if(!rig||!rsvg)return;
   // where the rival's mallet knob is on screen, and how far forward it is
   const d=op.x+CB,s=F/d,kx=SX0+(op.y-CY)*s,ky=Y0+F*(CH-KZ1)/d,f=cl((R-90-op.x)/330,0,1.1);
   mit.strike+=(cl(-op.vx/650,0,1)-mit.strike)*E(10);
-  const bxT=SX0+(kx-SX0)*.82, syT=186+30*f+(mood<0?8:0)+(mood>0?20:0)+(st==="count"?8:0), kT=.86+.1*f+.05*mit.strike+(mood>0?.04:0);
+  const bxT=SX0+(kx-SX0)*.82, syT=128+20*f+(mood<0?8:0)+(mood>0?20:0)+(st==="count"?8:0), kT=.6+.07*f+.035*mit.strike+(mood>0?.03:0);
   mit.bx+=(bxT-mit.bx)*E(11);mit.sy+=(syT-mit.sy)*E(9);mit.k+=(kT-mit.k)*E(9);
   const Sc=MS/100*mit.k,tx=mit.bx-SHX*Sc,ty=mit.sy-SHY*Sc;
   // the holding paw: the arm on the mallet's side of her body (a little hysteresis)
