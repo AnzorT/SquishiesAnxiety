@@ -82,15 +82,26 @@ namespace SquishSquad.App
         // the ones decoded here (not Resources' own: destroyed, not unloaded, when let go)
         static readonly HashSet<Texture2D> Made = new HashSet<Texture2D>();
 
+        // pictures being loaded in the background (PreloadPictures): one let go meanwhile (ForgetPictures, by its prefix
+        // only) lands quietly instead of being kept again (2026-12-09: the yard's loading cover's ~30 MB, the yard left
+        // before they're all in; a count bumped by every ForgetPictures dropped every other screen's loads in flight too)
+        static readonly HashSet<string> Loading = new HashSet<string>();
+
         /// <summary>Loads pictures in the background (ScreenPiece.Picture's), ahead of their use.</summary>
         public static void PreloadPictures(IEnumerable<string> paths)
         {
             foreach (var path in paths)
             {
-                if (Pictures.ContainsKey(path)) continue;
+                if (Pictures.ContainsKey(path) || !Loading.Add(path)) continue;
                 var p = path;
                 var req = Resources.LoadAsync<Texture2D>(p);
-                req.completed += _ => { if (req.asset is Texture2D t && !Pictures.ContainsKey(p)) Pictures[p] = t; };
+                req.completed += _ =>
+                {
+                    bool kept = Loading.Remove(p);
+                    if (!(req.asset is Texture2D t)) return;
+                    if (kept) { if (!Pictures.ContainsKey(p)) Pictures[p] = t; }
+                    else if (!(Pictures.TryGetValue(p, out var have) && ReferenceEquals(have, t))) Resources.UnloadAsset(t);   // (let go meanwhile)
+                };
             }
         }
 
@@ -122,6 +133,7 @@ namespace SquishSquad.App
         /// <summary>Lets go of the pictures whose paths start with `prefix` (their part is over).</summary>
         public static void ForgetPictures(string prefix)
         {
+            Loading.RemoveWhere(k => k.StartsWith(prefix, StringComparison.Ordinal));
             var gone = new List<string>();
             foreach (var kv in Ahead) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) { kv.Value?.Drop(); gone.Add(kv.Key); }
             foreach (var k in gone) Ahead.Remove(k);
