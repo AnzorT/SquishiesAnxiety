@@ -9,7 +9,7 @@ const P = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = fs.readFileSync(path.join(P, '../dance-club/dist/rigs.js'), 'utf8').split('\n');
 if (!/^window\.DROP_DRAW=/.test(src[0])) throw new Error('unexpected first line of dance-club/dist/rigs.js');
 // the crowd (index.html's CREW) and Mittens
-const KEYS = ['mittens', 'pina', 'poppy', 'mallow', 'frybo', 'bean', 'kiwi'];
+const KEYS = ['mittens', 'bao', 'peachy', 'ribbit', 'tutti', 'pina', 'poppy', 'mallow', 'frybo', 'bean', 'kiwi'];
 const FILES = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(P, '../../unity/Assets/Resources/Rig/files.bytes'))).toString());
 const DRAW = {}; for (const k of KEYS) { const f = FILES['export/tripo/' + k + '/' + k + '-front.svg']; if (f) DRAW[k] = f; }
 console.log('drawings:', Object.keys(DRAW).join(' '));

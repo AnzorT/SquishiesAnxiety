@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Air Hockey</title>
-<meta name="claude:search" content="Air Hockey is a cozy first-person landscape mini-game: you stand at one end of the walnut games table in the squishies' Dance Club room, looking down its length at Mittens the cat looming behind the far goal, a paw on her mallet. Drag your mallet to smack the puck into her goal, pick your mallet colour and an easy, medium or hard rival, and race to 7 goals for up to three stars.">
+<meta name="claude:search" content="Air Hockey is a cozy first-person landscape mini-game: you stand at one end of the walnut games table in the squishies' Dance Club room, looking down its length at Mittens the cat looming behind the far goal, a paw on her mallet. Drag your mallet to smack the puck into her goal, pick your mallet colour and one of five rivals, one per rarity, and race to 7 goals for up to three stars.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 /* One 1170x540 landscape stage scaled to fit. Club-night backdrop, walnut + brass table, cream cards with gold buttons. */
@@ -29,6 +29,16 @@ button:focus-visible{outline:4px solid #4aa3ff;outline-offset:3px}
 .alt.on{background:#ffd75e;border-color:#b9770e;box-shadow:0 4px 0 #b9770e}
 .sw{width:50px;height:50px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px var(--br2),0 4px 0 3px var(--br2);padding:0}
 .sw.on{box-shadow:0 0 0 5px #f2aa1c,0 0 14px 6px #ffd75e}
+.rc{width:104px;padding:5px 3px 6px;border-radius:18px;background:#fff;border:3px solid var(--rc);box-shadow:0 4px 0 var(--rc);display:flex;flex-direction:column;align-items:center;gap:0;font-size:17px;line-height:1.1}
+.rc .pic{width:64px;height:60px;overflow:hidden;border-radius:12px;background:radial-gradient(circle at 50% 40%,#fff,color-mix(in srgb,var(--rc) 22%,#fff))}
+.rc img{width:64px;height:64px;display:block;transform:scale(1.25) translateY(3px)}
+.rc .ra{font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--rc);filter:brightness(.82)}
+.rc.on{background:#fff4c8;box-shadow:0 0 0 4px #f2aa1c,0 4px 0 4px #b9770e;transform:translateY(-2px)}
+.rc.rb .ra{background:linear-gradient(90deg,#ff3b6b,#ffb020,#35d07f,#2aa8ff,#a65cff,#ff3b6b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:none;animation:rbw 2.4s linear infinite}
+.rc.rb{border-color:transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(90deg,#ff3b6b,#ffb020,#35d07f,#2aa8ff,#a65cff,#ff3b6b) border-box;background-size:100% 100%,200% 100%;animation:rbw 2.4s linear infinite;box-shadow:0 4px 0 #a65cff}
+.rc.rb.on{background:linear-gradient(#fff4c8,#fff4c8) padding-box,linear-gradient(90deg,#ff3b6b,#ffb020,#35d07f,#2aa8ff,#a65cff,#ff3b6b) border-box;background-size:100% 100%,200% 100%;box-shadow:0 0 0 4px #f2aa1c,0 4px 0 4px #b9770e}
+@keyframes rbw{to{background-position:0 0,200% 0}}
+.rc.rb .ra{animation-name:rbt}@keyframes rbt{to{background-position:200% 0}}
 .stars{font-size:54px;letter-spacing:6px;color:#f2aa1c;text-shadow:0 3px 0 #b9770e}
 .how{text-align:left;font-size:19px;font-weight:700}
 #pb{position:absolute;right:16px;top:12px;width:52px;height:52px;border-radius:50%;font-size:22px;padding:0;background:linear-gradient(#ffe27a,#f2aa1c);border:3px solid #b9770e;box-shadow:0 4px 0 #b9770e}
@@ -45,15 +55,15 @@ button:focus-visible{outline:4px solid #4aa3ff;outline-offset:3px}
 <div id="s">
 <canvas id="cb"></canvas><canvas id="cw"></canvas><div class="rg" id="rgA"></div><canvas id="c"></canvas><div class="rg" id="rgB"></div>
 <button id="pb" hidden aria-label="Pause">&#10074;&#10074;</button>
-<div class="card" id="cStart">
+<div class="card" id="cStart" style="width:640px;padding-top:12px;padding-bottom:16px">
   <h1>Air Hockey</h1><p style="margin:2px 0 6px">Dance Club games table</p>
   <h2>Your mallet</h2><div class="row" id="sws"></div>
-  <h2>Rival</h2><div class="row" id="difs"></div><p id="best" style="font-size:16px;margin:2px"></p>
+  <h2>Rival</h2><div class="row" id="difs" style="gap:8px;flex-wrap:nowrap"></div><p id="best" style="font-size:16px;margin:2px"></p>
   <div class="row" style="margin-top:10px"><button class="gold" id="bPlay">PLAY</button><button class="alt" id="bHow">HOW TO PLAY</button></div>
 </div>
 <div class="card" id="cHow" hidden>
   <h1>How to play</h1>
-  <div class="how"><p>You look down the table from your end. Drag anywhere (touch or mouse) and your mallet follows on your half, the near side. Smack the puck into the slot under Mittens at the far end.</p>
+  <div class="how"><p>You look down the table from your end. Drag anywhere (touch or mouse) and your mallet follows on your half, the near side. Smack the puck into the slot under your rival at the far end.</p>
   <p>No pointer? Use WASD or the arrow keys (up and down go along the table). P or Esc pauses.</p>
   <p>First to 7 goals wins. Win by 1-2 for one star, by 3-4 for two, by 5 or more for three.</p></div>
   <div class="row" style="margin-top:8px"><button class="gold" id="bBack">GOT IT</button></div>
@@ -69,16 +79,44 @@ button:focus-visible{outline:4px solid #4aa3ff;outline-offset:3px}
 'use strict';
 const W=1170,H=540,L=0,R=1000,T=0,B=600,CX=500,CY=300,PR=22,MR=25,KZ0=12,KZ1=22.35,SLOT=100,WIN=7,TAU=Math.PI*2;
 const COLS=['#ff8fb8','#8ee3b8','#7cc4ff','#ffd966','#b79bff','#ffa070'];
-const DIFF={easy:{sp:430,rt:.32,err:70,pred:0,home:95},medium:{sp:720,rt:.17,err:32,pred:.5,home:80},hard:{sp:1100,rt:.06,err:10,pred:1,home:70}};
+/* the five rivals, one per rarity: difficulty (DIFF) + table look (TH) + rig placement (RG). sp = max mallet speed (px/s), rt = reaction delay (s),
+   err = aim error (px), pred = wall-bounce prediction 0..1, home = how far from its goal it waits, atk = how far past the centre line it
+   dares to go for a slow puck (px), bank = chance of a bank shot, pw = shot power boost, slip = chance per second of a small mistake */
+const DIFF={
+ mittens:{sp:430,rt:.32,err:70,pred:0,home:95,atk:0,bank:0,pw:1.15,slip:0},
+ bao:{sp:720,rt:.17,err:32,pred:.5,home:80,atk:25,bank:0,pw:1.15,slip:0},
+ peachy:{sp:1100,rt:.06,err:10,pred:1,home:70,atk:60,bank:.12,pw:1.2,slip:0},
+ ribbit:{sp:1400,rt:.03,err:5,pred:1,home:62,atk:110,bank:.3,pw:1.3,slip:.04},
+ tutti:{sp:1800,rt:.004,err:1.5,pred:1,home:55,atk:170,bank:.5,pw:1.45,slip:.1}};
+const RIV=[
+ {k:'mittens',n:'Mittens',r:'Common',rc:'#9bb59a'},{k:'bao',n:'Bao',r:'Rare',rc:'#4d96ff'},{k:'peachy',n:'Peachy',r:'Epic',rc:'#b565ff'},
+ {k:'ribbit',n:'Ribbit',r:'Legendary',rc:'#ffae1a'},{k:'tutti',n:'Tutti',r:'Rainbow',rc:'#ff5fa2'}];
+/* table looks: fe = playfield [top,bottom], dot = grid dots, mid = centre line / spots / goal arcs, edge = border lines + centre circle, shade = far shadow,
+   wall = far wall, side = side walls, rail = rail tops, grain, trim = [3 stops], led = glow under rails, near = our low rail, lamp = goal glow rgb,
+   room = {bg:[3 stops], beams:[3 rgb], neon:[2 rgb], glow = spotlight behind the rival, floor = floor glow rgb}, om = rival's mallet [top,side,edge] */
+const TH={
+ mittens:{fe:['#dbe9d6','#fbfff4'],dot:'rgba(110,150,120,.22)',mid:'#e2705a',edge:'#2f7a68',shade:'rgba(40,60,50,.26)',wall:['#a0683a','#62371c'],side:['#8a5530','#744526'],rail:['#b97a42','#7a4623'],grain:'#2a1206',trim:['#ffe9a0','#c9952c','#f6d777'],led:'rgba(255,190,90,.95)',near:'#62371c',lamp:'255,180,80',
+  room:{bg:['#1a1524','#33203a','#1e1226'],beams:['255,190,110','110,230,200','255,150,150'],neon:['255,170,90','90,225,190'],glow:'255,210,150',floor:'255,170,70'},om:['#ffbf80','#d98a3a','#8c5320']},
+ bao:{fe:['#f6e4c4','#fffaf0'],dot:'rgba(190,140,90,.2)',mid:'#d8283c',edge:'#b8793c',shade:'rgba(90,50,20,.22)',wall:['#e0b878','#a8783c'],side:['#d4a463','#bd8d4d'],rail:['#e8c488','#b88a4a'],grain:'#6a3a14',trim:['#ff9a8a','#d8283c','#ffb4a6'],led:'rgba(255,120,90,.95)',near:'#a8783c',lamp:'255,110,90',
+  room:{bg:['#20120e','#40241a','#24140f'],beams:['255,200,150','255,120,100','255,230,190'],neon:['255,110,90','255,200,120'],glow:'255,225,190',floor:'255,140,90'},om:['#fff0d6','#e0553f','#9c2e22']},
+ peachy:{fe:['#ffd6c4','#fff3ec'],dot:'rgba(230,120,130,.2)',mid:'#ee5a84',edge:'#6fae4c',shade:'rgba(120,40,70,.22)',wall:['#f8987a','#d4694e'],side:['#f0866a','#d9745a'],rail:['#ffae8c','#e0765a'],grain:'#8a3a30',trim:['#d8f2a0','#86c050','#c4e68a'],led:'rgba(255,130,150,.95)',near:'#d4694e',lamp:'255,130,150',
+  room:{bg:['#2a0f22','#4e1c3a','#2a1024'],beams:['255,150,170','255,190,120','200,255,150'],neon:['255,120,160','160,230,110'],glow:'255,190,200',floor:'255,120,140'},om:['#ffc4a0','#f06a7c','#a63a52']},
+ ribbit:{fe:['#b9e6b4','#eefbe4'],dot:'rgba(60,130,80,.22)',mid:'#2f9a52',edge:'#1d6a46',shade:'rgba(10,60,40,.28)',wall:['#6f9c44','#3f6428'],side:['#628f3c','#4e7a30'],rail:['#7fae4e','#4a742c'],grain:'#14320c',trim:['#f4ffa8','#b6d84a','#e6f58a'],led:'rgba(150,255,120,.95)',near:'#3f6428',lamp:'170,255,120',
+  room:{bg:['#04201c','#0b3b34','#06241f'],beams:['120,255,170','200,255,120','100,220,255'],neon:['120,255,150','90,230,230'],glow:'190,255,200',floor:'90,220,120'},om:['#9cf07a','#3fae48','#1d6a30']},
+ tutti:{fe:['#f6e6ff','#ffffff'],dot:'rgba(200,120,230,.22)',mid:'#ff5fa8',edge:'#3fb8f0',shade:'rgba(80,40,140,.2)',wall:['#c9a8ff','#8a68d0'],side:['#b890f0','#9a78dc'],rail:['#ffd0f0','#c9a0f0'],grain:'#6a3a9a',trim:['#ffffff','#ffd0ff','#fff0ff'],led:'rgba(255,120,220,.95)',near:'#8a68d0',lamp:'255,150,230',rainbow:1,
+  room:{bg:['#150a30','#2a1456','#1a0c3a'],beams:['255,100,200','100,230,255','255,230,100'],neon:['255,90,200','90,240,255'],glow:'255,220,255',floor:'200,120,255'},om:['#ffffff','#ff78c8','#8a46c8']}};
+/* rig placement per rival (mittens is the reference): s = size, ax/ay = the rig-space point put on the body anchor (mit.bx, mit.sy), dy = extra drop */
+const RG={mittens:{s:1,ax:50,ay:68.6,dy:0},bao:{s:1,ax:50,ay:68.6,dy:0},peachy:{s:1,ax:50,ay:68.6,dy:0},ribbit:{s:.9,ax:50,ay:68.6,dy:2},tutti:{s:1.15,ax:50,ay:68.6,dy:0}};
 const $=id=>document.getElementById(id), stage=$('s'), cv=$('c'), Xb=$('cb').getContext('2d'), CW=$('cw'), Xw=CW.getContext('2d'), bg=document.createElement('canvas');
 let X=cv.getContext('2d');
-let st='menu', colI=0, dif='medium', sc=[0,0], time=0, cd=0, gt=0, goT=0, lastScorer=0, cheerT=[0,0], q=1, prevSt='play';
-const puck={x:CX,y:CY,vx:0,vy:0,show:true}, me={x:L+90,y:CY,vx:0,vy:0}, op={x:R-90,y:CY,vx:0,vy:0}, tgt={x:L+90,y:CY};
+let st='menu', colI=0, dif='mittens', sc=[0,0], time=0, cd=0, gt=0, goT=0, lastScorer=0, cheerT=[0,0], q=1, prevSt='play';
+const puck={x:CX,y:CY,vx:0,vy:0,show:true,fade:1}, me={x:L+90,y:CY,vx:0,vy:0}, op={x:R-90,y:CY,vx:0,vy:0}, tgt={x:L+90,y:CY};
 let seen={x:CX,y:CY,vx:0,vy:0}, seenT=0, aimErr=0, aiT={x:R-90,y:CY};
 const keys={};
 /* ---------- storage (try/catch) ---------- */
 function loadBest(){try{return JSON.parse(localStorage.getItem('airhockey.best'))||{}}catch(e){return {}}}
 function saveBest(d,s){try{const b=loadBest();if((b[d]||0)<s){b[d]=s;localStorage.setItem('airhockey.best',JSON.stringify(b))}}catch(e){}}
+const rv=()=>RIV.find(r=>r.k===dif);
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 /* ---------- audio (Web Audio synth) ---------- */
 let AC,master,nbuf,lastSnd=0;
@@ -107,16 +145,17 @@ const PXs=(a,ac)=>SX0+ac*F/(a+CB), PYs=(a,z)=>Y0+F*(CH-z)/(a+CB);
 /* ---------- static layers: club backdrop, and the table (drawn over the opponent's lower body) ---------- */
 let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
 const bg2=document.createElement('canvas');
-function buildBg(){bg.width=bg2.width=cv.width;bg.height=bg2.height=cv.height;sd=7;
+let th=TH.mittens, railPts=[];
+function buildBg(){th=TH[dif];const rm=th.room;railPts=[];bg.width=bg2.width=cv.width;bg.height=bg2.height=cv.height;sd=7;
   let g=bg.getContext('2d');g.setTransform(q,0,0,q,0,0);
-  let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0b0620');gr.addColorStop(.35,'#1c1040');gr.addColorStop(1,'#120a26');g.fillStyle=gr;g.fillRect(0,0,W,H);
-  for(const [x,c] of [[150,'255,60,200'],[1020,'0,230,255'],[585,'160,90,255']]){gr=g.createLinearGradient(x,0,x,H);gr.addColorStop(0,'rgba('+c+',.2)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.beginPath();g.moveTo(x-12,0);g.lineTo(x+12,0);g.lineTo(x+190,H);g.lineTo(x-190,H);g.fill()}
-  for(let i=0;i<46;i++){g.fillStyle='rgba('+(i%2?'255,90,210':'60,230,255')+','+(.05+rnd()*.1)+')';g.beginPath();g.arc(rnd()*W,rnd()*210,3+rnd()*9,0,TAU);g.fill()}
-  g.lineCap='round';g.lineWidth=5;g.shadowBlur=18;g.shadowColor='#ff3fd0';g.strokeStyle='rgba(255,70,210,.6)';g.beginPath();g.moveTo(20,24);g.lineTo(20,120);g.moveTo(20,24);g.lineTo(60,24);g.stroke();
-  g.shadowColor='#2fe6ff';g.strokeStyle='rgba(60,230,255,.6)';g.beginPath();g.moveTo(1150,24);g.lineTo(1150,120);g.moveTo(1150,24);g.lineTo(1110,24);g.stroke();
-  g.shadowColor='#b07bff';g.strokeStyle='rgba(176,123,255,.35)';g.lineWidth=4;g.beginPath();g.moveTo(0,118);g.lineTo(W,118);g.stroke();g.shadowBlur=0;
-  gr=g.createRadialGradient(585,100,10,585,100,330);gr.addColorStop(0,'rgba(255,225,255,.22)');gr.addColorStop(1,'rgba(255,225,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
-  gr=g.createLinearGradient(0,150,0,H);gr.addColorStop(0,'rgba(255,150,50,0)');gr.addColorStop(1,'rgba(255,150,50,.22)');g.fillStyle=gr;g.fillRect(0,150,W,H-150);
+  let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,rm.bg[0]);gr.addColorStop(.35,rm.bg[1]);gr.addColorStop(1,rm.bg[2]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  for(const [x,c] of [[150,rm.beams[0]],[1020,rm.beams[1]],[585,rm.beams[2]]]){gr=g.createLinearGradient(x,0,x,H);gr.addColorStop(0,'rgba('+c+',.2)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.beginPath();g.moveTo(x-12,0);g.lineTo(x+12,0);g.lineTo(x+190,H);g.lineTo(x-190,H);g.fill()}
+  for(let i=0;i<46;i++){g.fillStyle='rgba('+rm.neon[i%2]+','+(.05+rnd()*.1)+')';g.beginPath();g.arc(rnd()*W,rnd()*210,3+rnd()*9,0,TAU);g.fill()}
+  g.lineCap='round';g.lineWidth=5;g.shadowBlur=18;g.shadowColor='rgb('+rm.neon[0]+')';g.strokeStyle='rgba('+rm.neon[0]+',.6)';g.beginPath();g.moveTo(20,24);g.lineTo(20,120);g.moveTo(20,24);g.lineTo(60,24);g.stroke();
+  g.shadowColor='rgb('+rm.neon[1]+')';g.strokeStyle='rgba('+rm.neon[1]+',.6)';g.beginPath();g.moveTo(1150,24);g.lineTo(1150,120);g.moveTo(1150,24);g.lineTo(1110,24);g.stroke();
+  g.shadowColor='rgb('+rm.beams[2]+')';g.strokeStyle='rgba('+rm.beams[2]+',.35)';g.lineWidth=4;g.beginPath();g.moveTo(0,118);g.lineTo(W,118);g.stroke();g.shadowBlur=0;
+  gr=g.createRadialGradient(585,100,10,585,100,330);gr.addColorStop(0,'rgba('+rm.glow+',.3)');gr.addColorStop(1,'rgba('+rm.glow+',0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  gr=g.createLinearGradient(0,150,0,H);gr.addColorStop(0,'rgba('+rm.floor+',0)');gr.addColorStop(1,'rgba('+rm.floor+',.22)');g.fillStyle=gr;g.fillRect(0,150,W,H-150);
   // table
   g=bg2.getContext('2d');g.setTransform(q,0,0,q,0,0);g.lineJoin='round';
   const pl=(pts,sx=0)=>{g.beginPath();pts.forEach((p,i)=>{const x=PXs(p[0],p[1]),y=PYs(p[0],p[2]||0);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()};
@@ -125,36 +164,37 @@ function buildBg(){bg.width=bg2.width=cv.width;bg.height=bg2.height=cv.height;sd
   const ring=(a,c,r,t0,t1,col,u)=>{const n=Math.max(8,Math.round((t1-t0)*14));for(let i=0;i<n;i++){const A=t0+(t1-t0)*i/n,B2=t0+(t1-t0)*(i+1)/n;seg(a+Math.cos(A)*r,c+Math.sin(A)*r,a+Math.cos(B2)*r,c+Math.sin(B2)*r,col,u)}};
   const RA=-36,RB=R+RW;g.lineCap='butt';
   // LED glow under the rails
-  g.shadowColor='rgba(255,170,60,.95)';g.shadowBlur=50;g.fillStyle='#3a2010';
+  g.shadowColor=th.led;g.shadowBlur=50;g.fillStyle=th.near;
   pl([[RA,-HALF-RW,RZ],[RB,-HALF-RW,RZ],[RB,-HALF,RZ],[RA,-HALF,RZ]]);g.fill();pl([[RA,HALF+RW,RZ],[RB,HALF+RW,RZ],[RB,HALF,RZ],[RA,HALF,RZ]]);g.fill();
   pl([[RB,-HALF-RW,RZ],[RB,HALF+RW,RZ],[R,HALF+RW,RZ],[R,-HALF-RW,RZ]]);g.fill();g.shadowBlur=0;
   // surface
-  gr=g.createLinearGradient(0,FAR_Y,0,560);gr.addColorStop(0,'#dfe6f2');gr.addColorStop(1,'#ffffff');g.fillStyle=gr;pl([[RA,-HALF],[R,-HALF],[R,HALF],[RA,HALF]]);g.fill();
-  for(let a=40;a<R;a+=44)for(let c=-230;c<=230;c+=44){const s=F/(a+CB);g.fillStyle='rgba(120,150,190,.2)';g.beginPath();g.ellipse(PXs(a,c),PYs(a,0),1.8*s,.7*s,0,0,TAU);g.fill()}
-  seg(14,-HALF+14,R-14,-HALF+14,'#1f2f66',5);seg(14,HALF-14,R-14,HALF-14,'#1f2f66',5);seg(R-14,-HALF+14,R-14,HALF-14,'#1f2f66',5);
-  seg(CX,-HALF+14,CX,HALF-14,'#d8283c',9);ring(CX,0,100,0,TAU,'#1f2f66',6);disc(CX,0,16,'#d8283c');
-  ring(R,0,135,Math.PI/2,Math.PI*1.5,'#d8283c',6);ring(0,0,135,-Math.PI/2,Math.PI/2,'#d8283c',6);
-  for(const a of[230,670])for(const c of[-150,150])disc(a,c,11,'#d8283c');
-  gr=g.createLinearGradient(0,FAR_Y,0,FAR_Y+260);gr.addColorStop(0,'rgba(30,20,80,.28)');gr.addColorStop(1,'rgba(30,20,80,0)');g.fillStyle=gr;pl([[RA,-HALF],[R,-HALF],[R,HALF],[RA,HALF]]);g.fill();
+  gr=g.createLinearGradient(0,FAR_Y,0,560);gr.addColorStop(0,th.fe[0]);gr.addColorStop(1,th.fe[1]);g.fillStyle=gr;pl([[RA,-HALF],[R,-HALF],[R,HALF],[RA,HALF]]);g.fill();
+  for(let a=40;a<R;a+=44)for(let c=-230;c<=230;c+=44){const s=F/(a+CB);g.fillStyle=th.dot;g.beginPath();g.ellipse(PXs(a,c),PYs(a,0),1.8*s,.7*s,0,0,TAU);g.fill()}
+  seg(14,-HALF+14,R-14,-HALF+14,th.edge,5);seg(14,HALF-14,R-14,HALF-14,th.edge,5);seg(R-14,-HALF+14,R-14,HALF-14,th.edge,5);
+  seg(CX,-HALF+14,CX,HALF-14,th.mid,9);ring(CX,0,100,0,TAU,th.edge,6);disc(CX,0,16,th.mid);
+  ring(R,0,135,Math.PI/2,Math.PI*1.5,th.mid,6);ring(0,0,135,-Math.PI/2,Math.PI/2,th.mid,6);
+  for(const a of[230,670])for(const c of[-150,150])disc(a,c,11,th.mid);
+  gr=g.createLinearGradient(0,FAR_Y,0,FAR_Y+260);gr.addColorStop(0,th.shade);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;pl([[RA,-HALF],[R,-HALF],[R,HALF],[RA,HALF]]);g.fill();
   // rails: inner walls, then tops, with brass trim
-  const wal=g.createLinearGradient(0,FAR_Y-45,0,FAR_Y+20);wal.addColorStop(0,'#8c552c');wal.addColorStop(1,'#5a3018');
+  const wal=g.createLinearGradient(0,FAR_Y-45,0,FAR_Y+20);wal.addColorStop(0,th.wall[0]);wal.addColorStop(1,th.wall[1]);
   g.fillStyle=wal;pl([[R,-HALF-RW,0],[R,HALF+RW,0],[R,HALF+RW,RZ],[R,-HALF-RW,RZ]]);g.fill();
-  for(const k of[-1,1]){gr=g.createLinearGradient(PXs(RA,k*HALF),0,PXs(R,k*HALF),0);g.fillStyle=k<0?'#7a4723':'#6a3c1d';pl([[RA,k*HALF,0],[RB,k*HALF,0],[RB,k*HALF,RZ],[RA,k*HALF,RZ]]);g.fill()}
-  gr=g.createLinearGradient(0,60,0,H);gr.addColorStop(0,'#a16634');gr.addColorStop(1,'#6e3c1b');g.fillStyle=gr;
+  for(const k of[-1,1]){gr=g.createLinearGradient(PXs(RA,k*HALF),0,PXs(R,k*HALF),0);g.fillStyle=k<0?th.side[0]:th.side[1];pl([[RA,k*HALF,0],[RB,k*HALF,0],[RB,k*HALF,RZ],[RA,k*HALF,RZ]]);g.fill()}
+  gr=g.createLinearGradient(0,60,0,H);gr.addColorStop(0,th.rail[0]);gr.addColorStop(1,th.rail[1]);g.fillStyle=gr;
   pl([[RA,-HALF-RW,RZ],[RB,-HALF-RW,RZ],[RB,-HALF,RZ],[RA,-HALF,RZ]]);g.fill();pl([[RA,HALF+RW,RZ],[RB,HALF+RW,RZ],[RB,HALF,RZ],[RA,HALF,RZ]]);g.fill();
   pl([[R,-HALF-RW,RZ],[RB,-HALF-RW,RZ],[RB,HALF+RW,RZ],[R,HALF+RW,RZ]]);g.fill();
-  g.save();g.globalAlpha=.25;g.strokeStyle='#2a1206';for(let i=0;i<30;i++){const c=(-HALF-RW)+rnd()*RW,u=rnd();g.lineWidth=1+rnd()*1.5;g.beginPath();g.moveTo(PXs(RA,c),PYs(RA,RZ));g.lineTo(PXs(RB,c),PYs(RB,RZ));g.stroke();g.beginPath();g.moveTo(PXs(RA,-c),PYs(RA,RZ));g.lineTo(PXs(RB,-c),PYs(RB,RZ));g.stroke()}g.restore();
-  const brass=g.createLinearGradient(0,60,0,H);brass.addColorStop(0,'#ffe9a0');brass.addColorStop(.5,'#c9952c');brass.addColorStop(1,'#f6d777');
+  for(const P of[[[RA,-HALF-RW,RZ],[RB,-HALF-RW,RZ],[RB,-HALF,RZ],[RA,-HALF,RZ]],[[RA,HALF+RW,RZ],[RB,HALF+RW,RZ],[RB,HALF,RZ],[RA,HALF,RZ]],[[R,-HALF-RW,RZ],[RB,-HALF-RW,RZ],[RB,HALF+RW,RZ],[R,HALF+RW,RZ]]])railPts.push(P.map(p=>[PXs(p[0],p[1]),PYs(p[0],p[2])]));
+  g.save();g.globalAlpha=.25;g.strokeStyle=th.grain;for(let i=0;i<30;i++){const c=(-HALF-RW)+rnd()*RW,u=rnd();g.lineWidth=1+rnd()*1.5;g.beginPath();g.moveTo(PXs(RA,c),PYs(RA,RZ));g.lineTo(PXs(RB,c),PYs(RB,RZ));g.stroke();g.beginPath();g.moveTo(PXs(RA,-c),PYs(RA,RZ));g.lineTo(PXs(RB,-c),PYs(RB,RZ));g.stroke()}g.restore();
+  const brass=g.createLinearGradient(0,60,0,H);brass.addColorStop(0,th.trim[0]);brass.addColorStop(.5,th.trim[1]);brass.addColorStop(1,th.trim[2]);
   g.strokeStyle=brass;g.lineWidth=3.5;for(const k of[-1,1]){g.beginPath();g.moveTo(PXs(RA,k*HALF),PYs(RA,RZ));g.lineTo(PXs(R,k*HALF),PYs(R,RZ));g.stroke()}
   g.beginPath();g.moveTo(PXs(R,-HALF),PYs(R,RZ));g.lineTo(PXs(R,HALF),PYs(R,RZ));g.stroke();
   // far goal slot cut into the far rail
   g.fillStyle='#12080e';pl([[R,-SLOT,0],[R,SLOT,0],[R,SLOT,RZ],[RB,SLOT,RZ],[RB,-SLOT,RZ],[R,-SLOT,RZ]]);g.fill();g.strokeStyle=brass;g.lineWidth=3;g.stroke();
-  g.fillStyle='rgba(255,170,60,.55)';pl([[R-2,-SLOT+10,0],[R-2,SLOT-10,0],[R-2,SLOT-10,4],[R-2,-SLOT+10,4]]);g.fill();
+  g.fillStyle='rgba('+th.lamp+',.55)';pl([[R-2,-SLOT+10,0],[R-2,SLOT-10,0],[R-2,SLOT-10,4],[R-2,-SLOT+10,4]]);g.fill();
   // our end (the owner, 2026-12-10: "I can't see my goal"): a low near rail across the bottom with our goal slot in its middle
   const NZ=8;g.fillStyle=gr;for(const k of[-1,1]){pl([[RA,k*(HALF+RW),NZ],[0,k*(HALF+RW),NZ],[0,k*SLOT,NZ],[RA,k*SLOT,NZ]]);g.fill()}
-  g.fillStyle='#5a3018';g.fillRect(0,PYs(RA,NZ),W,H-PYs(RA,NZ));
+  g.fillStyle=th.near;g.fillRect(0,PYs(RA,NZ),W,H-PYs(RA,NZ));
   g.fillStyle='#12080e';pl([[0,-SLOT,0],[0,SLOT,0],[RA,SLOT,0],[RA,-SLOT,0]]);g.fill();g.fillRect(PXs(RA,-SLOT),PYs(RA,NZ),PXs(RA,SLOT)-PXs(RA,-SLOT),H-PYs(RA,NZ));
-  g.fillStyle='rgba(255,170,60,.5)';pl([[1,-SLOT+10,0],[1,SLOT-10,0],[1,SLOT-10,3],[1,-SLOT+10,3]]);g.fill();
+  g.fillStyle='rgba('+th.lamp+',.5)';pl([[1,-SLOT+10,0],[1,SLOT-10,0],[1,SLOT-10,3],[1,-SLOT+10,3]]);g.fill();
   g.strokeStyle=brass;g.lineWidth=3.5;g.beginPath();g.moveTo(PXs(0,-HALF-RW),PYs(0,NZ));g.lineTo(PXs(0,-SLOT),PYs(0,NZ));g.lineTo(PXs(0,-SLOT),PYs(0,0));g.lineTo(PXs(0,SLOT),PYs(0,0));g.lineTo(PXs(0,SLOT),PYs(0,NZ));g.lineTo(PXs(0,HALF+RW),PYs(0,NZ));g.stroke();
   g.fillStyle=brass;for(const [a,c] of[[RB,-HALF-RW+10],[RB,HALF+RW-10]]){g.beginPath();g.arc(PXs(a,c),PYs(a,RZ),4,0,TAU);g.fill()}}
 /* ---------- drawing ---------- */
@@ -191,7 +231,8 @@ function malletDraw(m,c1,c2,c3){const a=m.x,ac=m.y-CY;shadow(a,ac,MR,5);
   cyl(a,ac,MR,0,KZ0,[c1,c2],c3,['rgba(255,255,255,.45)',.66]);cyl(a,ac,MR*.483,KZ0,KZ1,['#fff',c1],c3);dome(a,ac,MR*.483,KZ1,[c1,c3])}
 const mix=(h,t,k)=>{const n=parseInt(h.slice(1),16),m=t?255:0;return'#'+[16,8,0].map(b=>Math.round(((n>>b&255)*(1-k)+m*k)).toString(16).padStart(2,'0')).join('')};
 function myMallet(){const c=COLS[colI];return[mix(c,1,.1),mix(c,0,.28),mix(c,0,.5)]}
-function puckDraw(){if(!puck.show)return;const a=puck.x,ac=puck.y-CY;shadow(a,ac,PR,3);cyl(a,ac,PR,0,9,['#5a5f70','#1c1e28'],'#0b0c12',['#e03a50',.74])}
+function puckDraw(){if(!puck.show)return;const a=puck.x,ac=puck.y-CY;X.save();X.globalAlpha=puck.fade;shadow(a,ac,PR,3);cyl(a,ac,PR,0,9,['#5a5f70','#1c1e28'],'#0b0c12',['#e03a50',.74]);X.restore()}
+function puffDraw(){for(const f of puffs){const d=f.x+CB,s=F/d,k=f.t/.5,x=SX0+(f.y-CY)*s,y=PYs(f.x,4);X.save();X.globalAlpha=(1-k)*.8;X.strokeStyle='#fff';X.lineWidth=4*s;X.beginPath();X.ellipse(x,y,PR*s*(1+k*2.2),PR*s*(1+k*2.2)*CH/d,0,0,TAU);X.stroke();X.fillStyle='rgba(255,255,255,.35)';X.fill();X.restore()}}
 function display(){X.save();X.translate(-350,0);X.fillStyle='#1a0e08';X.beginPath();X.roundRect(438,10,294,42,10);X.fill();X.strokeStyle='#c9952c';X.lineWidth=3;X.stroke();
   for(let i=0;i<WIN;i++)for(const k of[0,1]){const lit=i<sc[k];const px=k?(642+i*12):(528-i*12);
     X.fillStyle=lit?'#ffb21f':'#3a2410';if(lit){X.shadowColor='#ffb21f';X.shadowBlur=9}X.beginPath();X.arc(px,31,4.5,0,TAU);X.fill();X.shadowBlur=0}
@@ -202,22 +243,27 @@ function bigText(t,sz,col,a){X.save();X.globalAlpha=a;X.font='800 '+sz+'px "Balo
 /* Two copies of one rig drawing: layer A (behind the table: Mittens whole) and layer B (in front of the table: only her arms, so the paw
    on the mallet is over the table). The body follows the mallet left-right, leans in to reach it, the holding paw is steered onto the
    knob every frame (closed loop on the rig's own paw position), the gaze follows the puck. */
-const rgA=$('rgA'), rgB=$('rgB'), MS=340, SHX=50, SHY=68.6;
-let rig=null, rI=null, rsvg=null, armsKeep=null, armsSet=null;
+const rgA=$('rgA'), rgB=$('rgB'), MS=340;
+let rig=null, rI=null, rsvg=null, armsKeep=null, armsSet=null, rigKey='', rg0=RG.mittens;
 const mit={bx:SX0,sy:166,k:.86,side:'R',strike:0,hop:0,mood:0,mv:0,h:{Lx:0,Ly:0,Rx:0,Ry:0},gx:0,gy:.8};
-function rigInit(){try{if(!window.RiveRig||!RiveRig.mount)return;
-  rig=RiveRig.mount(rgA,'mittens',{fidgets:false,look:3});rI=rig._I;rI.ptr={x:0,y:.8};rsvg=rgA.querySelector('svg');
-  armsSet=new Set([rI.pg.armL,rI.pg.armR]);armsKeep=new Set(armsSet);for(const n of armsSet){let p=n.parentNode;while(p&&p!==rsvg){armsKeep.add(p);p=p.parentNode}}armsKeep.add(rsvg)}
+function rigInit(key){try{if(!window.RiveRig||!RiveRig.mount)return;if(key===rigKey&&rig)return;
+  if(rig){try{rig.destroy()}catch(_){}}rig=rI=rsvg=armsKeep=armsSet=null;rgA.replaceChildren();rgB.replaceChildren();rigKey=key;rg0=RG[key]||RG.mittens;
+  rig=RiveRig.mount(rgA,key,{fidgets:false,look:3});rI=rig._I;rI.ptr={x:0,y:.8};Object.assign(mit,{bx:SX0,sy:166,k:.86,side:'R',strike:0,mv:0,h:{Lx:0,Ly:0,Rx:0,Ry:0},gx:0,gy:.8})}
   catch(e){console.warn('rig',e);rig=null}}
+/* the generic rigs (bao, peachy, ...) fetch their drawing: the svg shows up a frame or two later */
+function rigReady(){if(!rig)return false;if(rsvg)return true;const sv=rgA.querySelector('svg');if(!sv||!rI.W||!rI.W.head)return false;
+  let els;if(rI.generic){if(!rI.ready||!rI.items)return false;els=rI.items.filter(q=>q&&q.e&&(q.role==='arm'||q.role==='hand')).map(q=>q.e).concat((rI.tubes||[]).filter(Boolean))}
+  else{if(!rI.pg||!rI.pg.armL)return false;els=[rI.pg.armL,rI.pg.armR]}
+  rsvg=sv;armsSet=new Set(els);armsKeep=new Set(armsSet);for(const n of armsSet){let p=n.parentNode;while(p&&p!==rsvg){armsKeep.add(p);p=p.parentNode}}armsKeep.add(rsvg);return true}
 function stripTo(o,c){for(let i=0;i<o.children.length;i++){const oc=o.children[i],cc=c.children[i];if(!cc)break;if(!armsKeep.has(oc))cc.setAttribute('display','none');else if(!armsSet.has(oc))stripTo(oc,cc)}}
-function rigFrame(dt){if(!rig||!rsvg)return;
+function rigFrame(dt){if(!rigReady())return;
   const E=(k,r)=>1-Math.exp(-dt*k), mood=cheerT[1]>0?1:cheerT[0]>0?-1:0, T=time;
   // where the rival's mallet knob is on screen, and how far forward it is
   const d=op.x+CB,s=F/d,kx=SX0+(op.y-CY)*s,ky=Y0+F*(CH-KZ1)/d,f=cl((R-90-op.x)/330,0,1.1);
   mit.strike+=(cl(-op.vx/650,0,1)-mit.strike)*E(10);
   const bxT=SX0+(kx-SX0)*.82, syT=160+24*f+(mood<0?8:0)+(mood>0?20:0)+(st==="count"?8:0), kT=.7+.08*f+.04*mit.strike+(mood>0?.03:0);
   mit.bx+=(bxT-mit.bx)*E(11);mit.sy+=(syT-mit.sy)*E(9);mit.k+=(kT-mit.k)*E(9);
-  const Sc=MS/100*mit.k,tx=mit.bx-SHX*Sc,ty=mit.sy-SHY*Sc;
+  const Sc=MS/100*mit.k*rg0.s,tx=mit.bx-rg0.ax*Sc,ty=mit.sy+rg0.dy-rg0.ay*Sc;
   // the holding paw: the arm on the mallet's side of her body (a little hysteresis)
   if(kx-mit.bx>16)mit.side='R';else if(kx-mit.bx<-16)mit.side='L';
   const sd=mit.side,ot=sd==='R'?'L':'R',W=rI.W&&rI.W['paw'+sd];
@@ -238,9 +284,13 @@ function rigFrame(dt){if(!rig||!rsvg)return;
   // (the owner, 2026-12-10: the head's tracking was bad): eased slowly toward the puck, in a small range, so the head turns calmly
   mit.gx+=((mood<0?0:cl((psx-mit.bx)/700,-.2,.2))-mit.gx)*E(2.5);mit.gy+=((mood<0?1:cl(.8+(psy-hy)/900,.68,.95))-mit.gy)*E(2.5);   // (a small turn: a big one slid her face across her head)
   rI.ptr={x:mit.gx,y:mit.gy};rig.ext(e);
-  const tr='translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+mit.k.toFixed(3)+')';rgA.style.transform=rgB.style.transform=tr;
+  const tr='translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+(mit.k*rg0.s).toFixed(3)+')';rgA.style.transform=rgB.style.transform=tr;
   // layer B: a copy of the drawing with everything but the two arms hidden, over the table
   const c=rsvg.cloneNode(true);stripTo(rsvg,c);rgB.replaceChildren(c)}
+/* Tutti's rails: a slow rainbow slides along the rail tops (and a faint glow on the playfield edge) */
+function rainbowRails(){const h0=time*40,g=X.createLinearGradient(SX0-420,0,SX0+420,0);for(let i=0;i<=6;i++)g.addColorStop(i/6,'hsl('+((h0+i*60)%360)+',90%,68%)');
+  X.save();X.globalAlpha=.8;X.fillStyle=g;for(const P of railPts){X.beginPath();P.forEach((p,i)=>i?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.closePath();X.fill()}
+  X.globalAlpha=.28;X.lineWidth=7;X.strokeStyle=g;const a=railPts[0],b=railPts[1];X.beginPath();X.moveTo(a[3][0],a[3][1]);X.lineTo(a[2][0],a[2][1]);X.moveTo(b[3][0],b[3][1]);X.lineTo(b[2][0],b[2][1]);X.stroke();X.restore()}
 function backLayer(){const key=sc[0]+','+sc[1]+','+q;if(key===bgKey)return;bgKey=key;const sv=X;X=Xb;Xb.setTransform(q,0,0,q,0,0);Xb.drawImage(bg,0,0,W,H);display();X=sv}
 let bgKey='';
 function draw(){X.setTransform(q,0,0,q,0,0);X.clearRect(0,0,W,H);backLayer();
@@ -249,8 +299,10 @@ function draw(){X.setTransform(q,0,0,q,0,0);X.clearRect(0,0,W,H);backLayer();
     const oc=COLS[(colI+2)%6],psx=puck.show?PXs(puck.x,puck.y-CY):SX0,lean=cl((psx-SX0)*.14,-50,50),oy=96+(mo<0?18:0);
     X.save();X.translate(SX0+lean,oy);X.rotate(lean/420);squishy(0,0,2.0,oc,mo,psx-SX0-lean,500,1.7);X.restore()}
   X.drawImage(bg2,0,0,W,H);
-  malletDraw(op,'#8aa4ee','#3a4f9a','#25376f');
+  if(th.rainbow)rainbowRails();
+  malletDraw(op,th.om[0],th.om[1],th.om[2]);
   const mc=myMallet();
+  puffDraw();
   if(puck.x>me.x){puckDraw();malletDraw(me,mc[0],mc[1],mc[2])}else{malletDraw(me,mc[0],mc[1],mc[2]);puckDraw()}
   if(st==='count'){const n=Math.ceil(cd),f=1-(cd%1);bigText(n,150*(1+.25*(1-f)),'#ffd75e',Math.min(1,f*3+.3))}
   if(goT>0){bigText('GO!',120,'#8cf0a8',Math.min(1,goT*2.5))}
@@ -334,40 +386,56 @@ function wallClamp(p){let s=0;if(p.y<T+PR){p.y=T+PR;if(p.vy<0){s=-p.vy;p.vy=-p.v
   if(Math.abs(p.y-CY)>=SLOT-PR*.35){if(p.x<L+PR){p.x=L+PR;if(p.vx<0){s=Math.max(s,-p.vx);p.vx=-p.vx*.93}}else if(p.x>R-PR){p.x=R-PR;if(p.vx>0){s=Math.max(s,p.vx);p.vx=-p.vx*.93}}}
   if(s>40)thud(s)}
 function hit(m){const p=puck,dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy),md=PR+MR;if(d<md&&d>.001){const nx=dx/d,ny=dy/d;p.x=m.x+nx*md;p.y=m.y+ny*md;
-  const vn=(p.vx-m.vx)*nx+(p.vy-m.vy)*ny;if(vn<0){p.vx-=1.9*vn*nx;p.vy-=1.9*vn*ny;clack(-vn)}wallClamp(p)}}
+  const vn=(p.vx-m.vx)*nx+(p.vy-m.vy)*ny;if(vn<0){p.vx-=1.65*vn*nx;p.vy-=1.65*vn*ny;clack(-vn)}wallClamp(p)}}
 function puckStep(h){const p=puck;p.x+=p.vx*h;p.y+=p.vy*h;const f=Math.exp(-.3*h);p.vx*=f;p.vy*=f;wallClamp(p);hit(me);hit(op);
   const sp=Math.hypot(p.vx,p.vy);if(sp>1450){p.vx*=1450/sp;p.vy*=1450/sp}
   if(Math.abs(p.y-CY)<SLOT-PR*.35){if(p.x<L-12)return 1;if(p.x>R+12)return 0}return -1}
 function drive(m,tx,ty,sp,h){let dx=tx-m.x,dy=ty-m.y;const d=Math.hypot(dx,dy),mx=sp*h;if(d>mx){dx*=mx/d;dy*=mx/d}m.vx=dx/h;m.vy=dy/h;m.x+=dx;m.y+=dy}
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-function aiThink(dt,active){const D=DIFF[dif];seenT-=dt;if(seenT<=0){seenT=D.rt;seen={x:puck.x,y:puck.y,vx:puck.vx,vy:puck.vy};aimErr=(Math.random()*2-1)*D.err}
-  const p=seen,ar=PR+MR;let tx=R-D.home,ty=CY,speed=D.sp;
+let blunT=0, bankT=0, bankW=0, stuckT=0, puffs=[];
+function unstick(dt){const p=puck;if(st!=='play'||!p.show){stuckT=0;return}
+  stuckT=Math.hypot(p.vx,p.vy)<30?stuckT+dt:0;if(stuckT<3)return;stuckT=0;
+  const nx=p.x<CX?250:750;if(Math.hypot(p.x-nx,p.y-CY)<60)return;
+  puffs.push({x:p.x,y:p.y,t:0},{x:nx,y:CY,t:0});p.x=nx;p.y=CY;p.vx=p.vy=0;p.fade=0}
+function aiThink(dt,active){const D=DIFF[dif];seenT-=dt;blunT-=dt;bankT-=dt;
+  // a small mistake now and then (the two top rivals): it keeps looking at a stale picture of the puck for a moment
+  if(active&&D.slip&&blunT<=-.5&&Math.random()<D.slip*dt){blunT=.3+Math.random()*.2}
+  if(seenT<=0&&blunT<=0){seenT=D.rt;seen={x:puck.x,y:puck.y,vx:puck.vx,vy:puck.vy};aimErr=(Math.random()*2-1)*D.err}
+  if(bankT<=0){bankT=.7;bankW=Math.random()<D.bank?(seen.y<CY?-1:1):0}
+  const p=seen,ar=PR+MR;let tx=R-D.home,ty=CY,speed=D.sp*(blunT>0?.6:1);
   if(active&&puck.show){
-    if(p.x>CX-20){const gx=L-30,gy=CY+aimErr,dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
-      if(p.x<=op.x+10){const mx=p.x-op.x,my=p.y-op.y,md=Math.hypot(mx,my)||1,al=(mx*ux+my*uy)/md;
-        if(al>.8){tx=p.x+ux*26;ty=p.y+uy*26;speed*=1.15}else{tx=p.x-ux*(ar+28);ty=p.y-uy*(ar+28)}}
+    const ln=CX-20-D.atk,slow=Math.hypot(p.vx,p.vy)<260||p.vx>0;
+    if(p.x>CX-20||(D.atk&&p.x>ln&&slow&&p.x<=CX+30)){const gx=L-30;let gy=CY+aimErr;if(bankW&&p.x>CX-20)gy=bankW<0?T-(gy-T)+(0):B+(B-gy);
+      const dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+      const wx=p.x>R-PR-75?1:0,wy=Math.abs(p.y-CY)>CY-PR-75?Math.sign(p.y-CY):0;
+      if((wx||wy)&&Math.hypot(p.vx,p.vy)<180&&p.x>CX-20){ // puck on a wall / in a corner: come in from the inside and knock it out along the wall's diagonal
+        const cn=Math.hypot(wx,wy),cx=wx/cn,cy=wy/cn,rx=op.x-p.x,ry=op.y-p.y,inside=rx*cx+ry*cy<0&&Math.hypot(rx,ry)<ar+55;
+        if(inside){tx=p.x+cx*45;ty=p.y+cy*45;speed=Math.max(speed,500)*D.pw}else{tx=p.x-cx*(ar+30);ty=p.y-cy*(ar+30)}}
+      else if(p.x<=op.x+10){const mx=p.x-op.x,my=p.y-op.y,md=Math.hypot(mx,my)||1,al=(mx*ux+my*uy)/md;
+        if(al>.8){tx=p.x+ux*26;ty=p.y+uy*26;speed*=D.pw}else{tx=p.x-ux*(ar+28);ty=p.y-uy*(ar+28)}}
       else{tx=p.x+ar*.4;ty=p.y+(p.y<CY?ar+14:-(ar+14))}}
     else{let yy=p.y;if(p.vx>60){yy=p.y+p.vy*(tx-p.x)/p.vx;const WD=B-T;yy=((yy-T)%(2*WD)+2*WD)%(2*WD);if(yy>WD)yy=2*WD-yy;yy+=T}
       ty=CY+((p.y-CY)*.6)*(1-D.pred)+(cl(yy,T,B)-CY)*D.pred;ty=cl(ty,CY-170,CY+170)}}
   aiT.x=cl(tx,CX+MR+3,R-MR);aiT.y=cl(ty,T+MR,B-MR);aiT.s=speed}
 function sim(dt,live){const n=Math.ceil(dt*480),h=dt/n;let r=-1;
   const mx=cl(tgt.x,L+MR,CX-MR-3),my=cl(tgt.y,T+MR,B-MR);
-  for(let i=0;i<n;i++){drive(me,mx,my,2800,h);drive(op,aiT.x,aiT.y,aiT.s||600,h);if(live&&r<0)r=puckStep(h)}return r}
+  for(let i=0;i<n;i++){drive(me,mx,my,Math.min(2400,Math.hypot(mx-me.x,my-me.y)*22),h);drive(op,aiT.x,aiT.y,aiT.s||600,h);if(live&&r<0)r=puckStep(h)}return r}
 /* ---------- game flow ---------- */
 function show(id){for(const c of document.querySelectorAll('.card'))c.hidden=c.id!==id;$('pb').hidden=!(st==='count'||st==='play'||st==='goal')}
 function serve(conceder){puck.x=conceder===0?CX-190:CX+190;puck.y=CY+(Math.random()-.5)*140;puck.vx=puck.vy=0;puck.show=true}
-function start(){try{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}
-  sc=[0,0];cheerT=[0,0];Object.assign(me,{x:L+90,y:CY,vx:0,vy:0});Object.assign(op,{x:R-90,y:CY,vx:0,vy:0});tgt.x=me.x;tgt.y=me.y;aiT.x=op.x;aiT.y=op.y;
+function start(){rigInit(dif);buildBg();bgKey='';try{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}
+  sc=[0,0];cheerT=[0,0];stuckT=0;puffs=[];puck.fade=1;Object.assign(me,{x:L+90,y:CY,vx:0,vy:0});Object.assign(op,{x:R-90,y:CY,vx:0,vy:0});tgt.x=me.x;tgt.y=me.y;aiT.x=op.x;aiT.y=op.y;
   serve(0);st='count';cd=3;cs='ready';csT=0;exT=0;crowdBuild();lastCount=4;goT=0;show(null)}
 let lastCount=4;
 function scored(who){sc[who]++;lastScorer=who;st='goal';gt=1.9;puck.show=false;cheerT[who]=1.9;horn();cheerSnd();show(null)}
 function finish(){st='over';const w=sc[0]>sc[1],m=sc[0]-sc[1],stars=w?(m>=5?3:m>=3?2:1):0;if(w)saveBest(dif,stars);
   $('eT').textContent=w?'You win!':'So close!';$('eS').textContent=sc[0]+' – '+sc[1];$('eStars').textContent=starStr(stars);
-  $('eB').textContent='Best on '+dif.toUpperCase()+': '+starStr(loadBest()[dif]||0);jingle(w);show('cEnd')}
+  $('eB').textContent='Best vs '+rv().n+': '+starStr(loadBest()[dif]||0);jingle(w);show('cEnd')}
 function update(dt){
   if(st==='count'){const k=Math.ceil(cd);if(k<lastCount){lastCount=k;beep(660)}cd-=dt;aiThink(dt,false);sim(dt,false);if(cd<=0){st='play';goT=.7;beep(990,.35);show(null)}}
-  else if(st==='play'){aiThink(dt,true);const r=sim(dt,true);if(r>=0)scored(r)}
+  else if(st==='play'){unstick(dt);aiThink(dt,true);const r=sim(dt,true);if(r>=0)scored(r)}
   else if(st==='goal'){gt-=dt;aiThink(dt,false);sim(dt,false);if(gt<=0){if(sc[0]>=WIN||sc[1]>=WIN)finish();else{serve(1-lastScorer);st='play';show(null)}}}
+  for(const f of puffs)f.t+=dt;puffs=puffs.filter(f=>f.t<.5);if(puck.fade<1)puck.fade=Math.min(1,puck.fade+dt*4);
   if(goT>0)goT-=dt;cheerT[0]=Math.max(0,cheerT[0]-dt);cheerT[1]=Math.max(0,cheerT[1]-dt);
   if(st==='count'||st==='play'||st==='goal'){const sp=700*dt,k=keys;
     tgt.y+=((k.d||k.arrowright)?sp:0)-((k.a||k.arrowleft)?sp:0);tgt.x+=((k.w||k.arrowup)?sp:0)-((k.s||k.arrowdown)?sp:0);tgt.x=cl(tgt.x,L+MR,CX-MR-3);tgt.y=cl(tgt.y,T+MR,B-MR)}}
@@ -386,11 +454,14 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0;pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',fit);
 COLS.forEach((c,i)=>{const b=document.createElement('button');b.className='sw'+(i===colI?' on':'');b.style.background=c;b.setAttribute('aria-label','Colour '+(i+1));b.onclick=()=>{colI=i;[...$('sws').children].forEach((x,j)=>x.classList.toggle('on',j===i))};$('sws').appendChild(b)});
-function bestLine(){$('best').textContent='Best on '+dif.toUpperCase()+': '+starStr(loadBest()[dif]||0)}
-['easy','medium','hard'].forEach(d=>{const b=document.createElement('button');b.className='alt'+(d===dif?' on':'');b.textContent=d.toUpperCase();b.onclick=()=>{dif=d;[...$('difs').children].forEach(x=>x.classList.toggle('on',x===b));bestLine()};$('difs').appendChild(b)});
+function bestLine(){$('best').textContent='Best vs '+rv().n+': '+starStr(loadBest()[dif]||0)}
+const rivImg=k=>{const d=window.DROP_DRAW&&window.DROP_DRAW[k];return d?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(d):''};
+RIV.forEach(r=>{const b=document.createElement('button');b.className='rc'+(r.k===dif?' on':'')+(r.k==='tutti'?' rb':'');b.style.setProperty('--rc',r.rc);b.setAttribute('aria-label',r.n+', '+r.r);
+  b.innerHTML='<span class="pic"><img alt="" src="'+rivImg(r.k)+'"></span><span class="nm">'+r.n+'</span><span class="ra">'+r.r+'</span>';
+  b.onclick=()=>{dif=r.k;[...$('difs').children].forEach(x=>x.classList.toggle('on',x===b));bestLine();bgKey='';buildBg()};$('difs').appendChild(b)});
 $('bPlay').onclick=start;$('bAgain').onclick=start;$('bHow').onclick=()=>show('cHow');$('bBack').onclick=()=>show('cStart');
 $('bMenu').onclick=$('bQuit').onclick=()=>{st='menu';crowdFree();puck.show=true;bestLine();show('cStart')};
 $('bRes').onclick=resume;$('pb').onclick=pause;
 window.AH=()=>({st,sc,puck,me,op,cs,crowd:crowd&&crowd.map(m=>m.ok)});
-rigInit();bestLine();fit();requestAnimationFrame(frame);
+rigInit(dif);bestLine();fit();requestAnimationFrame(frame);
 </script></body></html>
