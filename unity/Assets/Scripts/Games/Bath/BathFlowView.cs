@@ -42,6 +42,8 @@ namespace SquishSquad.Games.Bath
         /// <summary>The record as kept on the device (bubblescrub.v1), and keeping it.</summary>
         public Func<string> LoadRecord = () => null;
         public Action<string> SaveRecord;
+        /// <summary>A bath over (its record kept): how many squishies it had. The achievements count it (BathScreen).</summary>
+        public Action<int> Bathed;
         /// <summary>The bathroom's renovation tier (1-5): its room and its tub.</summary>
         public int Tier { get => _play.Tier; set => _play.Tier = value; }
 
@@ -365,6 +367,7 @@ namespace SquishSquad.Games.Bath
         void OnFinished()
         {
             _baths++; Keep();
+            Bathed?.Invoke(_play.Squad.Count);
             Now = Page.Result; _resT0 = _now(); _resDrawn = false;
         }
 

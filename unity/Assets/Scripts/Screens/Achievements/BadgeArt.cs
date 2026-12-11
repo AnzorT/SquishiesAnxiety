@@ -123,7 +123,7 @@ namespace SquishSquad.Screens
             return Bodies[key] = s.Markup;
         }
 
-        /// <summary>Forgets the kept badges (they're kept for the app's life otherwise: 130 x 2 strings at most).</summary>
+        /// <summary>Forgets the kept badges (they're kept for the app's life otherwise: 138 x 2 strings at most).</summary>
         public static void Forget() => Bodies.Clear();
 
         public static void Draw(UiSvg s, Achievement e, bool done, bool chip)

@@ -1,9 +1,10 @@
 // The achievements' own counters (2026-12-11): what the game does that no save keeps (a bath given in the house, a meal
 // in the feeding game, a shell picked up, a room visited, a thing bought from the Catalog...), counted on the device,
-// plus the device's other records the achievements read (Shh! Sleepover's sleepover.v1, the yard games' yardgames.v1).
+// plus the device's other records the achievements read (Shh! Sleepover's sleepover.v1, the yard games' yardgames.v1,
+// Bubble Scrub's bubblescrub.v1).
 // Plain C#: the Unity side (AchievementUnlockHost) gives it its storage (PlayerPrefs "ach.counts.v1") and saves it at
 // most once a second; the games and the house call it through their own callbacks (HouseCreatures.Did,
-// FeedView.Ate, SleepFlowView.Finished), so their plain-C# files and tests don't depend on it.
+// FeedView.Ate, SleepFlowView.Finished, BathFlowView.Bathed), so their plain-C# files and tests don't depend on it.
 //   Achieve.Add("feed.meals");  Achieve.Max("house.buys", 12);  Achieve.Flag("house.visit.beach");
 using System;
 using System.Collections.Generic;
@@ -19,7 +20,7 @@ namespace SquishSquad.Screens
         public static Func<string> Load;
         public static Action<string> Store;
         /// <summary>The device's game records the achievements read (null: none).</summary>
-        public static Func<string> SleepRecord, YardRecord;
+        public static Func<string> SleepRecord, YardRecord, BathRecord;
 
         /// <summary>A counter moved or a record changed: the host looks for newly done achievements.</summary>
         public static event Action Changed;
@@ -129,7 +130,7 @@ namespace SquishSquad.Screens
 
         // ---- what the achievements read --------------------------------------------------------------------------------
         /// <summary>Everything on the device the list reads: the counters and the records, parsed.</summary>
-        public static AchLocal Local() => AchLocal.From(Counters, SleepRecord?.Invoke(), YardRecord?.Invoke());
+        public static AchLocal Local() => AchLocal.From(Counters, SleepRecord?.Invoke(), YardRecord?.Invoke(), BathRecord?.Invoke());
     }
 
     /// <summary>The device's side of the achievements: the counters, Sleepover's stars and best Blitz, the yard games'
@@ -137,24 +138,39 @@ namespace SquishSquad.Screens
     public sealed class AchLocal
     {
         public IReadOnlyDictionary<string, double> Counters = new Dictionary<string, double>();
-        public readonly int[] SleepStars = new int[10];
-        public int SleepBlitz;
+        /// <summary>Shh! Sleepover: the best stars on Easy, Medium and Hard (0..3 each); Blitz's best score and the furthest
+        /// night a run reached (1-based: 11 is past all ten).</summary>
+        public readonly int[] SleepStars = new int[3];
+        public int SleepBest, SleepNight;
+        /// <summary>Bubble Scrub: baths given, and how many squishies have had one.</summary>
+        public int Baths, BathSquad;
         public readonly Dictionary<string, int> YardBest = new Dictionary<string, int>(), YardPlays = new Dictionary<string, int>();
 
         public double N(string key) => Counters != null && Counters.TryGetValue(key, out var v) ? v : 0;
 
-        public static AchLocal From(IReadOnlyDictionary<string, double> counters, string sleep, string yard)
+        static int Int(string v) => int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? Math.Max(0, n) : 0;
+        static IEnumerable<(string k, string v)> Parts(string s)
+        {
+            if (string.IsNullOrEmpty(s)) yield break;
+            foreach (var part in s.Split(';')) { int i = part.IndexOf('='); if (i > 0) yield return (part.Substring(0, i), part.Substring(i + 1)); }
+        }
+
+        public static AchLocal From(IReadOnlyDictionary<string, double> counters, string sleep, string yard, string bath = null)
         {
             var l = new AchLocal { Counters = counters ?? new Dictionary<string, double>() };
-            // sleepover.v1: "s=<10 nights' stars>;b=<best Blitz>;p=<squad>" (SleepFlowView.Record)
-            if (!string.IsNullOrEmpty(sleep))
-                foreach (var part in sleep.Split(';'))
-                {
-                    int i = part.IndexOf('='); if (i < 0) continue;
-                    string k = part.Substring(0, i), v = part.Substring(i + 1);
-                    if (k == "s") { var a = v.Split(','); for (int j = 0; j < a.Length && j < 10; j++) int.TryParse(a[j], NumberStyles.Integer, CultureInfo.InvariantCulture, out l.SleepStars[j]); }
-                    else if (k == "b") int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out l.SleepBlitz);
-                }
+            // sleepover.v1: "r=<easy,medium,hard stars>;d=;b=<Blitz best>;n=<furthest night>;p=<squad>" (SleepFlowView.Record)
+            foreach (var (k, v) in Parts(sleep))
+            {
+                if (k == "r") { var a = v.Split(','); for (int j = 0; j < a.Length && j < 3; j++) l.SleepStars[j] = Math.Min(3, Int(a[j])); }
+                else if (k == "b") l.SleepBest = Int(v);
+                else if (k == "n") l.SleepNight = Int(v);
+            }
+            // bubblescrub.v1: "n=<baths>;s=<tips seen>;w=<squishy>:<ms>,..." (BathFlowView's record)
+            foreach (var (k, v) in Parts(bath))
+            {
+                if (k == "n") l.Baths = Int(v);
+                else if (k == "w") foreach (var e in v.Split(',')) if (e.IndexOf(':') > 0) l.BathSquad++;
+            }
             // yardgames.v1: { best: { id: n }, plays: { id: n }, player } (Games/Yard/YardSave)
             if (!string.IsNullOrEmpty(yard)) { ReadMap(yard, "best", l.YardBest); ReadMap(yard, "plays", l.YardPlays); }
             return l;

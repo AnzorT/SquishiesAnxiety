@@ -1,13 +1,14 @@
 // The "achievement unlocked!" moment over every screen (2026-12-11): watches the player's profile and the device's own
 // counters (Achieve), and when an achievement turns done that the player hasn't been shown (AchievementWatch), plays
-// UnlockView over whatever is up, with the achievement sound. Several at once go one after another (shorter); past
-// three, the rarest three are shown and the last says how many more there were.
-//   Its own world (x = 40000, apart from the menu's, the house's and the games') and its own camera over all the others
-//   (depth 60, clearing nothing), switched on only while a moment plays (OPTIMIZATION.md: nothing drawn, nothing
-//   spent, the rest of the time). It takes no touches: the screen under it goes on.
+// AchievementUnlockView over whatever is up, with the achievement sound. Several at once go one after another
+// (shorter); past three, the rarest three are shown and the last says how many more there were.
+//   Its own world (x = 52000, apart from the menu's, the house's, the games', LEVEL UP's and NEW GAME UNLOCKED!'s) and its
+//   own camera over all the others (depth 60, clearing nothing), switched on only while a moment plays (OPTIMIZATION.md:
+//   nothing drawn, nothing spent, the rest of the time). It takes no touches: the screen under it goes on.
 //   Achieve's storage is PlayerPrefs ("ach.counts.v1", written at most once a second and when the app pauses); what's
 //   been shown, per account ("ach.seen.v2.<uid>", "...offline").
-//   Boot makes it; AppFlow tells it the player (Player) and holds it while the start-up screens are up (Paused).
+//   Boot makes it; AppFlow tells it the player (Player) and holds it while the start-up screens are up (Paused); it waits
+//   while LEVEL UP or NEW GAME UNLOCKED! is up (their own moments first).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +20,7 @@ namespace SquishSquad.Screens
 {
     public sealed class AchievementUnlockHost : MonoBehaviour
     {
-        const float Off = 40000;
+        const float Off = 52000;
         const string CountsKey = "ach.counts.v1", SeenKey = "ach.seen.v2.";
         const int MaxShown = 3;
         const double DrawBudgetMs = 4;   // (a moment's pictures drawn over a few frames before it starts: no hitch)
@@ -59,6 +60,9 @@ namespace SquishSquad.Screens
             Achieve.Store ??= s => { PlayerPrefs.SetString(CountsKey, s); PlayerPrefs.Save(); };
             Achieve.SleepRecord ??= () => PlayerPrefs.GetString("sleepover.v1", "");
             Achieve.YardRecord ??= () => PlayerPrefs.GetString("yardgames.v1", "");
+            Achieve.BathRecord ??= () => PlayerPrefs.GetString("bubblescrub.v1", "");
+            // (a house game the games config hides: off the list, House/HouseGames)
+            AchievementList.Hidden ??= SquishSquad.House.HouseGames.Hidden;
         }
 
         readonly AchievementWatch _watch = new AchievementWatch
@@ -71,7 +75,7 @@ namespace SquishSquad.Screens
         ScreenHost _host;
         UiPiece _scrim;
         string _scrimKey;
-        UnlockView _view;
+        AchievementUnlockView _view;
         bool _started, _dirty = true;
         float _t0, _nextCheck, _nextFlush;
 
@@ -128,10 +132,10 @@ namespace SquishSquad.Screens
         {
             if (_view == null)
             {
-                if (_queue.Count == 0 || (Paused?.Invoke() ?? false)) return;
+                if (_queue.Count == 0 || (Paused?.Invoke() ?? false) || UnlockScreen.Up || LevelUpScreen.Up) return;
                 var (e, more) = _queue.Dequeue();
                 float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
-                _view = new UnlockView(e, w, h, _queue.Count > 0 ? UnlockView.SHORT : UnlockView.FULL, more);
+                _view = new AchievementUnlockView(e, w, h, _queue.Count > 0 ? AchievementUnlockView.SHORT : AchievementUnlockView.FULL, more);
                 // (its pieces: made for the moments in a row, gone after them, their pictures with them, OPTIMIZATION.md;
                 // they stay active, unseen at 0 opacity with the camera off, so they can be drawn ahead)
                 _host ??= new ScreenHost(transform, "achievement unlock pieces") { BaseOrder = 2 };
@@ -170,7 +174,7 @@ namespace SquishSquad.Screens
             float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
             if (_scrim == null) _scrim = UiPiece.Create(transform, "scrim", 1);
             string key = w + "x" + h;
-            if (_scrimKey != key) { _scrimKey = key; _scrim.SetColor(UnlockView.SCRIM, w, h); }
+            if (_scrimKey != key) { _scrimKey = key; _scrim.SetColor(AchievementUnlockView.SCRIM, w, h); }
             _scrim.Visible = opacity > 0;
             _scrim.Opacity = opacity;
             _scrim.Transform = SquishSquad.Vector.Affine.Identity;

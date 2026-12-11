@@ -6,7 +6,10 @@ namespace SquishSquad.Screens
 {
     public static partial class BadgeArt
     {
-        static void Picture(Pen p, string key)
+        /// <summary>The key has a picture of its own (not the stand-in star): the checks (screens-test achcheck).</summary>
+        public static bool HasPicture(string key) => Picture(new Pen(new SquishSquad.Ui.UiSvg(100, 100)), key);
+
+        static bool Picture(Pen p, string key)
         {
             switch (key)
             {
@@ -493,10 +496,11 @@ namespace SquishSquad.Screens
                     p.Path("M6 70 Q40 58 94 66 L94 92 L6 92 Z", p.Lin("#c7d8ff", "#7f9ae8"));
                     p.Line("M30 64 V92 M58 64 V92", "#6a84d8", 1.6f);
                     break;
-                case "sleep10":
-                    Pillow(p, 30, 40, 36, 22, "#c7d8ff", -20); Pillow(p, 70, 56, 36, 22, "#ffd0e4", 18);
-                    Feather(p, 54, 22, 9, 30); Feather(p, 18, 74, 8, -40); Feather(p, 84, 24, 7, 70); Feather(p, 46, 82, 8, 10);
-                    p.Text("!", 50, 46, 22, "#ffffff", INK);
+                case "sleepHard":
+                    Pillow(p, 30, 38, 36, 22, "#c7d8ff", -20); Pillow(p, 70, 52, 36, 22, "#ffd0e4", 18);
+                    Feather(p, 54, 20, 9, 30); Feather(p, 16, 66, 8, -40); Feather(p, 86, 22, 7, 70);
+                    p.Text("!", 50, 42, 22, "#ffffff", INK);
+                    p.Tag(50, 82, "HARD", "#ffffff", INK, 14, p.Lin("#ff8a8a", "#e0444e"));
                     break;
                 case "sleepStars":
                     p.Rect(54, 10, 36, 74, 3, p.Lin("#c98a52", "#8a5a30"));
@@ -513,6 +517,13 @@ namespace SquishSquad.Screens
                     p.Path("M10 88 H90", "none", INK, 0);
                     p.Text("Z", 62, 26, 16, "#ffffff", NAVY); p.Text("z", 76, 14, 12, "#ffffff", NAVY);
                     p.Sparkles((24, 30, 6), (14, 18, 4));
+                    break;
+                case "sleepBlitz10":
+                    Sun(p, 50, 64, 20);
+                    p.Blob(28, 70, 26, 22, LILAC, Mood.Sleepy); p.Blob(72, 70, 26, 22, PINK, Mood.Sleepy);
+                    p.Path("M4 72 Q28 60 50 70 Q72 60 96 72 L96 96 H4 Z", p.Lin("#c7d8ff", "#7f9ae8"));
+                    p.Line("M30 74 V96 M70 74 V96", "#6a84d8", 1.6f);
+                    Moon(p, 18, 20, 9); p.Star(84, 16, 5); p.Twinkle(66, 12, 4);
                     break;
                 case "sleepBlitz":
                     Moon(p, 52, 46, 36, p.Lin("#fff6c2", "#ffcc33"));
@@ -552,6 +563,46 @@ namespace SquishSquad.Screens
                     p.Heart(16, 89, 7);
                     break;
 
+                // ---- Bubble Scrub -----------------------------------------------------------------------------------------
+                case "scrub1":
+                    p.Blob(42, 60, 50, 44, MINT, Mood.Joy);
+                    Cloud(p, 34, 36, 13); Cloud(p, 54, 40, 9);
+                    p.At(76, 66, 1, q =>
+                    {
+                        q.Rect(-13, -9, 26, 18, 5, q.Lin("#fff59a", "#ffc83a"));
+                        q.Circle(-6, -2, 2.2, "#e0a800", null); q.Circle(3, 3, 2.6, "#e0a800", null); q.Circle(7, -4, 1.8, "#e0a800", null);
+                    }, -25);
+                    Bubbles(p, (84, 40, 6), (90, 26, 4), (16, 80, 5));
+                    break;
+                case "scrub10":
+                    p.Blob(50, 54, 40, 36, PINK, Mood.Wow);
+                    p.Circle(50, 50, 33, "rgba(220,245,255,0.3)", "#7fb8e0", 2.6f);
+                    p.Path("M28 30 Q36 20 48 19", "none", "#ffffff", 3.4f);
+                    Bubbles(p, (86, 76, 7), (14, 78, 5), (84, 20, 5), (18, 16, 3.5));
+                    break;
+                case "scrub50":
+                    p.Blob(50, 62, 54, 46, PEACH, Mood.Sleepy);
+                    p.Path("M24 44 Q22 20 50 18 Q78 20 76 44 Q62 36 50 38 Q38 36 24 44 Z", p.Lin("#ffffff", "#ffd0e4"));
+                    p.Path("M50 18 Q64 8 72 16 Q62 18 58 26 Z", p.Lin("#ffffff", "#ffd0e4"));
+                    p.Line("M34 30 Q50 24 66 30", "#ff9cc2", 2f);
+                    p.Circle(14, 82, 8, "#b8ec8a", "#4f9a3a", 2.2f); p.Circle(14, 82, 4.5, "#e8ffd0", null);
+                    p.Circle(86, 82, 8, "#b8ec8a", "#4f9a3a", 2.2f); p.Circle(86, 82, 4.5, "#e8ffd0", null);
+                    p.Sparkles((86, 34, 5), (14, 40, 4));
+                    break;
+                case "scrubFive":
+                    p.Blob(30, 50, 24, 22, PINK, Mood.Joy); p.Blob(50, 44, 26, 24, SKY, Mood.Wow); p.Blob(70, 50, 24, 22, LEMON, Mood.Joy);
+                    p.Blob(14, 82, 18, 16, LILAC, Mood.Happy); p.Blob(86, 82, 18, 16, MINT, Mood.Happy);
+                    Tub(p, 50, 66, 66);
+                    Bubbles(p, (24, 58, 5), (42, 58, 4), (60, 57, 5), (78, 58, 4));
+                    Duck(p, 80, 30, 14);
+                    break;
+                case "scrubSquad":
+                    p.Blob(22, 64, 30, 28, PINK, Mood.Proud); p.Blob(50, 58, 34, 32, SKY, Mood.Proud); p.Blob(78, 64, 30, 28, MINT, Mood.Proud);
+                    p.Rect(10, 80, 80, 10, 5, p.Lin("#ffffff", "#ffd0e4"));
+                    p.Twinkle(36, 30, 6); p.Twinkle(66, 26, 5); p.Twinkle(88, 40, 4); p.Twinkle(12, 40, 4);
+                    p.Gloss(44, 46, 5, 3); p.Gloss(16, 54, 4, 2.5); p.Gloss(72, 54, 4, 2.5);
+                    break;
+
                 // ---- Yard Games -------------------------------------------------------------------------------------------
                 case "y_hoop":
                     p.Rect(54, 8, 36, 28, 3, "#ffffff"); p.Rect(64, 16, 16, 12, 1, "none", "#ff5f6b", 2.2f);
@@ -560,6 +611,30 @@ namespace SquishSquad.Screens
                     p.Ellipse(72, 34, 15, 4, "none", "#ff6b2a", 3.4f);
                     p.Line("M14 76 Q30 30 62 26", "rgba(255,255,255,0.9)", 2.4f);
                     Ball(p, 30, 72, 13, "basket");
+                    break;
+                case "y_dunk":
+                    p.Rect(80, 8, 9, 46, 2, "#ffffff"); p.Line("M80 40 H72", INK, 3f);
+                    p.Path("M42 44 L46 62 H66 L70 44", "none", "#ffffff", 2.4f);
+                    p.Line("M46 50 H66 M48 56 H64 M50 44 L54 62 M62 44 L58 62", "#ffffff", 1.4f);
+                    Ball(p, 56, 26, 12, "basket");
+                    p.Ellipse(56, 44, 15, 4, "none", "#ff6b2a", 3.4f);
+                    p.Line("M38 10 V22 M74 4 V14", "rgba(255,255,255,0.9)", 2.4f);
+                    p.Coin(22, 70, 9); p.Coin(36, 84, 7);
+                    p.Text("x2", 76, 80, 16, "#ffe27a", INK);
+                    break;
+                case "y_climb":
+                    {
+                        (double x, double y, double k)[] hoops = { (28, 82, 1), (70, 56, 0.82), (34, 30, 0.66) };
+                        foreach (var (x, y, k) in hoops)
+                        {
+                            p.Rect(x - 12 * k, y - 22 * k, 24 * k, 15 * k, 2, "#ffffff", INK, 2.4f);
+                            p.Path($"M{F(x - 11 * k)} {F(y)} L{F(x - 7 * k)} {F(y + 11 * k)} H{F(x + 7 * k)} L{F(x + 11 * k)} {F(y)}", "none", "#ffffff", 2f);
+                            p.Ellipse(x, y, 12 * k, 3.4 * k, "none", "#ff6b2a", 3f);
+                        }
+                    }
+                    p.Path("M30 70 Q42 34 66 46", "none", "rgba(255,255,255,0.9)", 2.2f, " stroke-dasharray=\"4 4\"");
+                    Ball(p, 72, 18, 9, "basket");
+                    p.Path("M84 52 V30 M78 36 L84 28 L90 36", "none", "#ffffff", 3f);
                     break;
                 case "y_soccer":
                     p.Path("M8 24 H92 V88 H8 Z", "rgba(255,255,255,0.3)", "#ffffff", 4f);
@@ -809,8 +884,9 @@ namespace SquishSquad.Screens
 
                 default:
                     p.Star(50, 50, 30);
-                    break;
+                    return false;
             }
+            return true;
         }
     }
 }

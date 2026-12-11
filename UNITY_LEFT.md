@@ -3,17 +3,22 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
-## Achievements: redone, 130 of them, each its own badge, and the "achievement unlocked!" moment (2026-12-11, branch `claude/achievements-130`, from `develop`)
+## Achievements: redone, 138 of them, each its own badge, and the "achievement unlocked!" moment (2026-12-11, branch `claude/achievements`, from `develop`)
 
 The user: "the achievements are out of date ... each achievement unique in its design, as many as possible, and an
 animation for achievement unlocked". The old list (72) counted things the Unity app can't do (the Crib's counters,
 Rainbow / Golden finishes, growth, the creator, ads, the boost, the daily chest and streak, levels 75 / 100) and showed
 creatures as badges. Now (`unity/Assets/Scripts/Screens/Achievements`):
-- `AchievementList`: **130**, every one earnable in the Unity app today, in 12 groups: Squish Time 12, My Squad 20
+- `AchievementList`: **138**, every one earnable in the Unity app today, in 13 groups: Squish Time 12, My Squad 20
   (the 8 sets included), Treasure 15, Star Player 7, Squish Hop 6, Squish Sort 6, Squish Stack 6, Squishdoku 8,
-  Shh! Sleepover 6, Feeding Time 5, Yard Games 9, MY HOUSE 30. They read the profile (stats, ownership, chests, pulls,
-  coins, the wheel, the level, the Level Pass, the puzzle games' records) and the device (`Achieve`, below).
-- `BadgeArt` (+ `.Things`, `.Pictures`, `Pen`): every badge drawn in code, its own picture (130 compositions), its
+  Shh! Sleepover 7 (a first star, a star on Hard, all 9 stars, 50 PERFECT hides, Blitz to night 5 and through all 10),
+  Feeding Time 5, Bubble Scrub 5 (baths given, 5 in one bath, 10 different squishies), Yard Games 11 (each of the nine
+  games: its 3-star score, or a good run's coins for Bounce Dunk and Hoop Climb, which have no stars; play all, unlock
+  all), MY HOUSE 30. They read the profile (stats, ownership, chests, pulls, coins, the wheel, the level, the Level
+  Pass, the puzzle games' records) and the device (`Achieve`, below). A house game the games config hides
+  (`HouseGames.Hidden`, given to `AchievementList.Hidden`) takes its achievements off the list (and the yard's "all"
+  ones count the games left).
+- `BadgeArt` (+ `.Things`, `.Pictures`, `Pen`): every badge drawn in code, its own picture (138 compositions), its
   group's frame (jelly scallop, hexagon, reeded coin, star burst, shield for the mini-games, a little house), the step's
   metal (bronze, silver, gold, diamond, rainbow; gold for one of a kind), the number on a ribbon; locked: dimmed under the
   wood's tint, a padlock. Drawn once per badge and state, kept. The screen (`AchievementsView`) shows them and a chip
@@ -22,22 +27,28 @@ creatures as badges. Now (`unity/Assets/Scripts/Screens/Achievements`):
   cooking, dancing, TV, Robo-Vac, kicks, shells, fish, surfing, watering, the speakers, games, a whole movie, Catalog
   buys by room and tier, RENOVATE, the rooms visited; what an existing save already holds is counted once when the
   house opens, `HouseScreen.AchFromSave`), the feeding game (`FeedView.Ate`, the meter full), Shh! Sleepover
-  (`SleepFlowView.Finished`: PERFECT hides; its record `sleepover.v1`) and the yard games (`yardgames.v1`).
-- `UnlockView` + `AchievementUnlockHost` (made by `Boot`, told the player by `AppFlow`): when an achievement turns done
+  (`SleepFlowView.Finished`: PERFECT hides; its record `sleepover.v1`: stars by difficulty, Blitz's furthest night),
+  Bubble Scrub (`BathFlowView.Bathed`: the most in one bath; its record `bubblescrub.v1`: baths, who had one) and the
+  yard games (`yardgames.v1`).
+- `AchievementUnlockView` + `AchievementUnlockHost` (made by `Boot`, told the player by `AppFlow`): when an achievement turns done
   that the player hasn't been shown (`AchievementWatch`, per account: `ach.seen.v2.<uid>`; an account's first look is
   its starting point, silent), the moment plays over any screen: the screen dims (one colour), the badge pops out with a
   turn and a white flash of its shape, rays and a halo behind it, confetti and twinkles, "ACHIEVEMENT UNLOCKED!", the
   title on a plaque with its group's chip; 3.3 s (2.5 s when more wait; past three at once, the rarest three and "+N
-  MORE!"), with the achievement sound (`Music.Achievement`, never called before). Its own world (x = 40000) and camera
-  (depth 60), on only while it plays; every picture drawn ahead over a few frames, then only moved and faded. It takes
-  no touches.
+  MORE!"), with the achievement sound (`Music.Achievement`, never called before). Its own world (x = 52000: LEVEL UP's
+  is 40000, NEW GAME UNLOCKED!'s 46000) and camera (depth 60), on only while it plays; every picture drawn ahead over a
+  few frames, then only moved and faded. It takes no touches. It waits while LEVEL UP or NEW GAME UNLOCKED! is up
+  (`LevelUpScreen.Up`, `UnlockScreen.Up`): theirs first, then the badge.
 - Offline: `tools/unity/screens-test` `badges <dir>` (contact sheets, done and locked), `unlock <dir> <key>
   [backdrop]` (the moment's frames over a screen), `render <dir> scr-achievements-demo 2000`, `achcheck` (the counting
-  and the watcher; 17 checks).
+  and the watcher, the records, hidden games; 21 checks). (Screens/Unlock is left out of screens-test: it reads the
+  Yard Games page; `unlock-test` draws it.)
 
 **Left for the user: the Unity Editor and the A15** (no phone or Unity here):
-- earn one (squish 25 times on a new account, or feed a squishy): the moment plays over the menu / the kitchen, the
-  sound with it; a second one waits its turn; the trophy's screen shows it done
+- earn one (squish 25 times on a new account, or feed a squishy, or give a Bubble Scrub bath): the moment plays over
+  the menu / the kitchen / the bathroom, the sound with it; a second one waits its turn; the trophy's screen shows it done
+- a buy that opens a game (the Basketball Hoop, the first bed): NEW GAME UNLOCKED! comes first, any achievement the
+  buy earns after it's closed
 - an existing player: no flood on the first start (silent starting point); MY HOUSE's first open after the update may
   bring the house ones already earned (at most three shown, "+N MORE!")
 - OPTIMIZATION.md's numbers, before / after (not measured here): `bash tools/unity/perf/lab.sh ach-before menu` on the

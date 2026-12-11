@@ -17,7 +17,8 @@ static partial class Program
         string stored = "house.buys=3;";
         Achieve.Reset();
         Achieve.Load = () => stored; Achieve.Store = s => stored = s;
-        Achieve.SleepRecord = () => "s=3,3,0,0,0,0,0,0,0,0;b=0;p="; Achieve.YardRecord = () => "{\"best\":{\"hoop\":150},\"plays\":{\"hoop\":2}}";
+        Achieve.SleepRecord = () => "r=3,1,0;d=1;b=380;n=6;p=mittens,bao"; Achieve.YardRecord = () => "{\"best\":{\"hoop\":150},\"plays\":{\"hoop\":2}}";
+        Achieve.BathRecord = () => "n=2;s=duck;w=mittens:1700000000000,bao:1700000001000";
         int changed = 0; Action count = () => changed++;
         Achieve.Changed += count;
         Is("reads what's stored", Achieve.Get("house.buys") == 3);
@@ -40,7 +41,11 @@ static partial class Program
         var profile = new Dictionary<string, object> { ["stats"] = new Dictionary<string, object> { ["presses"] = 30.0 } };
         var first = w.Check("u1", null, profile, Achieve.Local());
         Is("the first look is the starting point: nothing shown", first.Count == 0 && seen.ContainsKey("u1") && seen["u1"].Contains("sq25"));
-        Is("the device's records count (sleepover, yard)", seen["u1"].Contains("sleep1") && seen["u1"].Contains("y_hoop") && seen["u1"].Contains("v_beach"));
+        Is("the device's records count (sleepover, yard, bubble scrub)", seen["u1"].Contains("sleep1") && seen["u1"].Contains("y_hoop") && seen["u1"].Contains("v_beach") && seen["u1"].Contains("scrub1"));
+        Is("Sleepover's record: 4 of 9 stars, no star on Hard, Blitz to night 6 (night 5 reached, not all ten)",
+            seen["u1"].Contains("sleepBlitz") && !seen["u1"].Contains("sleepBlitz10") && !seen["u1"].Contains("sleepHard") && !seen["u1"].Contains("sleepStars"));
+        var loc = Achieve.Local();
+        Is("Bubble Scrub's record: 2 baths, 2 squishies", loc.Baths == 2 && loc.BathSquad == 2);
         Achieve.Add("feed.meals");
         ((Dictionary<string, object>)profile["stats"])["presses"] = 120.0;
         var next = w.Check("u1", null, profile, Achieve.Local());
@@ -52,15 +57,21 @@ static partial class Program
         Is("what's been shown is kept (a new start)", w2.Check("u1", null, profile, Achieve.Local()).Count == 0);
 
         var all = AchievementList.Compute(null, null, null);
-        Is($"{all.Count} achievements, keys unique", all.Count == 130 && all.Select(e => e.Key).Distinct().Count() == all.Count);
+        Is($"{all.Count} achievements, keys unique", all.Count == 138 && all.Select(e => e.Key).Distinct().Count() == all.Count);
         Is("none done for a new player", all.Count(e => e.Done) == 0);
+        Is("every one has its own picture", all.All(e => BadgeArt.HasPicture(e.Key)));
+        AchievementList.Hidden = (room, game) => (room == "backyard" && game == "dunk") || (room == "kitchen" && game == "feed");
+        var hid = AchievementList.Compute(null, null, null);
+        Is("a hidden game's achievements are off the list (Bounce Dunk; the kitchen's game), the yard's all-games counts the rest",
+            hid.Count == 138 - 1 - 5 && !hid.Any(e => e.Key == "y_dunk" || e.Cat == "feed") && hid.First(e => e.Key == "yardAll").Desc.Contains(" 8 "));
+        AchievementList.Hidden = null;
         var demo = DemoProfile(); var local = DemoLocal();
         AchievementList.Compute(null, demo, local);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; i < 200; i++) AchievementList.Compute(null, demo, local);
         Console.WriteLine($"     the list for a player some way through: {sw.Elapsed.TotalMilliseconds / 200:0.00} ms a time (this machine)");
         Achieve.Changed -= count;
-        Achieve.Reset(); Achieve.Load = null; Achieve.Store = null; Achieve.SleepRecord = Achieve.YardRecord = null;
+        Achieve.Reset(); Achieve.Load = null; Achieve.Store = null; Achieve.SleepRecord = Achieve.YardRecord = Achieve.BathRecord = null;
         Console.WriteLine(bad == 0 ? "all good" : $"{bad} failed");
         return bad == 0 ? 0 : 1;
     }

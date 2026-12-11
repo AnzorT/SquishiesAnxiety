@@ -21,7 +21,7 @@ using static SquishSquad.Screens.Kit;
 
 namespace SquishSquad.Screens
 {
-    public sealed class UnlockView
+    public sealed class AchievementUnlockView
     {
         public const double FULL = 3300, SHORT = 2500;
         const int CONFETTI = 18, TWINKLES = 6;
@@ -43,7 +43,7 @@ namespace SquishSquad.Screens
         static readonly string[] Colors = { "#ff6b8b", "#ffd23f", "#5fd6a6", "#5cc4ff", "#b98cff", "#ff9f45", "#ffffff" };
 
         /// <summary>`more`: how many others were earned with it and aren't shown one by one (its chip says "+N MORE").</summary>
-        public UnlockView(Achievement e, float screenW, float screenH, double length = FULL, int more = 0)
+        public AchievementUnlockView(Achievement e, float screenW, float screenH, double length = FULL, int more = 0)
         {
             Entry = e;
             Length = length;

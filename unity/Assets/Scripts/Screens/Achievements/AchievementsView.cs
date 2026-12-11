@@ -7,7 +7,7 @@
 //   details  the current badge's title (gold when done), how to unlock it, its progress; "N OF M" under it
 // Swipe sideways (more than 36 dp), tap an arrow or a side badge. Opens on the first achievement not done.
 // The whole screen is in the design's 393-tall units, scaled to the phone (royal Stage).
-// 2026-12-11: the new list (AchievementList: 130, each its own badge, BadgeArt) and a chip over the stage with the
+// 2026-12-11: the new list (AchievementList: 138, each its own badge, BadgeArt) and a chip over the stage with the
 // current badge's group and how many of that group are done.
 using System;
 using System.Collections.Generic;

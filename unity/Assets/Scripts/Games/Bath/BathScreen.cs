@@ -58,7 +58,9 @@ namespace SquishSquad.Games.Bath
                 Haptic = SquishSquad.Audio.Snd.Haptic,
                 StillSize = StillSize,
                 LoadRecord = () => PlayerPrefs.GetString(RecordKey, ""),
-                SaveRecord = r => { PlayerPrefs.SetString(RecordKey, r); PlayerPrefs.Save(); },
+                SaveRecord = r => { PlayerPrefs.SetString(RecordKey, r); PlayerPrefs.Save(); SquishSquad.Screens.Achieve.Poke(); },
+                // (the achievements: the most bathed at once; the baths and who had one are the record's, Achieve.Local)
+                Bathed = n => SquishSquad.Screens.Achieve.Max("scrub.most", n),
             };
             _view.Open(BathFlowView.Page.Games);
             return _view;

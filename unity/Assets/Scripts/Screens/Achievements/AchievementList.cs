@@ -1,6 +1,7 @@
-// The achievements (2026-12-11 redesign): 130 of them, over the whole game as the Unity app has it, each worked out from
+// The achievements (2026-12-11 redesign): 138 of them, over the whole game as the Unity app has it, each worked out from
 // the player's profile (the squishes, the squad, chests, coins, the spin, the level, the four puzzle games' records) and
-// the device's records (Achieve: the house, the feeding game, Shh! Sleepover, the yard games). Every one can be done in
+// the device's records (Achieve: the house, Feed the Squad, Shh! Sleepover, Bubble Scrub, the yard games). A house game
+// the games config hides (HouseGames, through Hidden) takes its achievements off the list. Every one can be done in
 // the app as it is: the old list's Crib, finishes, growth, Creator, ads, boost, daily-chest and streak goals had nothing
 // left that moves them, and are gone. Each has its own badge (BadgeArt, by its key), its group's frame and colour, and a
 // tier (bronze .. rainbow) on the steps of a ladder.
@@ -44,18 +45,29 @@ namespace SquishSquad.Screens
             new AchCat("sdk", "Squishdoku", "#9a7bff", "shield"),
             new AchCat("sleep", "Shh! Sleepover", "#5b6ad0", "shield"),
             new AchCat("feed", "Feeding Time", "#ff6f61", "shield"),
+            new AchCat("scrub", "Bubble Scrub", "#d77be0", "shield"),
             new AchCat("yard", "Yard Games", "#6cc94f", "shield"),
             new AchCat("house", "My House", "#ffad6b", "house"),
         };
         static readonly Dictionary<string, AchCat> ById = Cats.ToDictionary(c => c.Id);
         public static AchCat CatOf(string id) => id != null && ById.TryGetValue(id, out var c) ? c : Cats[0];
 
-        /// <summary>The 3-star score of each yard game (Creatures/Js/Gen/S_yg_*.cs), its name and badge title.</summary>
-        public static readonly (string id, string name, int three)[] Yard =
+        /// <summary>The yard games (House/HouseYard's nine), the score each badge asks for, and its title: the 3-star score
+        /// (Creatures/Js/Gen/S_yg_*.cs `stars`); Bounce Dunk and Hoop Climb have no stars (a run goes on till it's missed,
+        /// 2 coins a hoop), so a good run's coins.</summary>
+        public static readonly (string id, string name, int goal, bool stars, string title)[] Yard =
         {
-            ("hoop", "Hoop Shot", 100), ("soccer", "Penalty Kick", 700), ("hop", "Hopscotch", 700), ("tramp", "Bounce Up", 800),
-            ("slide", "Slide & Splash", 950), ("corn", "Cornhole", 18), ("pong", "Ping-Pong", 220),
+            ("hoop", "Hoop Shot", 100, true, "Nothing but Net"), ("dunk", "Bounce Dunk", 60, false, "Slam Dunk"),
+            ("climb", "Hoop Climb", 40, false, "Sky Hooper"), ("soccer", "Penalty Kick", 700, true, "Top Corner"),
+            ("hop", "Hopscotch", 700, true, "Hopscotch Champ"), ("tramp", "Bounce Up", 800, true, "Sky High"),
+            ("slide", "Slide & Splash", 950, true, "Cannonball!"), ("corn", "Cornhole", 18, true, "Bag Master"),
+            ("pong", "Ping-Pong", 220, true, "Table Tennis Ace"),
         };
+
+        /// <summary>A house game the games config hides (room, game: HouseGames.Hidden; "bedroom" / "sleepover", "kitchen" /
+        /// "feed", "backyard" / a yard game's id): its achievements aren't listed. Set by the Unity side; null: none hidden.</summary>
+        public static Func<string, string, bool> Hidden;
+        static bool Off(string room, string game) { try { return Hidden?.Invoke(room, game) ?? false; } catch (Exception) { return false; } }
 
         /// <summary>The rooms a visit counts for (the Living Room is where the house opens), their names.</summary>
         public static readonly (string key, string name)[] Rooms =
@@ -103,8 +115,9 @@ namespace SquishSquad.Screens
             var hop = Game(profile, "hop", null); var sort = Game(profile, "sort", new[] { "fridge", "cupboard" }); var stack = Game(profile, "stack", null); var sdk = Game(profile, "sdk", null);
             double sdkPerfect = (Prof.Map(Prof.At(profile, "sdk.perfect")) ?? new Dictionary<string, object>()).Values.Count(Prof.Truthy);
 
-            int sleepDone = local.SleepStars.Count(s => s > 0), sleepThree = local.SleepStars.Count(s => s >= 3);
-            int yardPlayed = Yard.Count(g => local.YardPlays.TryGetValue(g.id, out var n) && n > 0);
+            int sleepStars = local.SleepStars.Sum();
+            var yard = Yard.Where(g => !Off("backyard", g.id)).ToList();
+            int yardPlayed = yard.Count(g => local.YardPlays.TryGetValue(g.id, out var n) && n > 0);
             double Yb(string id) => local.YardBest.TryGetValue(id, out var b) ? b : 0;
             double N(string k) => local.N(k);
 
@@ -205,30 +218,44 @@ namespace SquishSquad.Screens
             A("sdk", "sdkPerfect100", "Perfectionist", "Solve 100 Squishdoku puzzles PERFECT", sdkPerfect, 100, 4, "100");
             A("sdk", "sdkBlitz", "Brain Blitz", "Solve 10 boards in one Squishdoku Blitz", sdk.blitz, 10);
 
-            // ---- Shh! Sleepover (10 nights) ----
-            A("sleep", "sleepBed", "Sleepover Ready", "Buy a bed and open Shh! Sleepover", N("house.bed"));
-            A("sleep", "sleep1", "Lights Out", "Get through your first night of Shh! Sleepover", sleepDone, 1, 1, "1");
-            A("sleep", "sleep10", "Pillow Riot", "Get through all 10 nights", sleepDone, 10, 3, "10");
-            A("sleep", "sleepStars", "Mama Never Knew", "Get 3 stars on all 10 nights", sleepThree, 10, 5, "10");
-            A("sleep", "sleepPerfect", "Master of Hiding", "Hide PERFECT 50 times when Mama Paws peeks", N("sleep.perfect"), 50, 4, "50");
-            A("sleep", "sleepBlitz", "Night Owl", "Score 1,000 in Shh! Sleepover's Blitz", local.SleepBlitz, 1000);
+            // ---- Shh! Sleepover (Easy, Medium, Hard: up to 3 stars each; Blitz: the ten nights back to back) ----
+            if (!Off("bedroom", "sleepover"))
+            {
+                A("sleep", "sleepBed", "Sleepover Ready", "Buy a bed and open Shh! Sleepover", N("house.bed"));
+                A("sleep", "sleep1", "Lights Out", "Win your first star in Shh! Sleepover", sleepStars, 1, 1, "1");
+                A("sleep", "sleepHard", "Pillow Riot", "Win a star on a HARD night", local.SleepStars[2]);
+                A("sleep", "sleepStars", "Mama Never Knew", "Win all 9 stars: 3 on Easy, Medium and Hard", sleepStars, 9, 5, "9");
+                A("sleep", "sleepPerfect", "Master of Hiding", "Hide PERFECT 50 times when Mama Paws peeks", N("sleep.perfect"), 50, 4, "50");
+                A("sleep", "sleepBlitz", "Night Owl", "Reach night 5 in a Blitz run", local.SleepNight, 5, 2, "5");
+                A("sleep", "sleepBlitz10", "Till Sunrise", "Get through all 10 nights in one Blitz run", Math.Max(0, local.SleepNight - 1), 10, 4, "10");
+            }
 
-            // ---- Feeding Time (the kitchen's FEED SQUAD) ----
-            A("feed", "feed1", "First Bite", "Feed a squishy in the kitchen", N("feed.meals"), 1, 1, "1");
-            A("feed", "feed50", "Snack Pal", "Feed your squad 50 times", N("feed.meals"), 50, 2, "50");
-            A("feed", "feed250", "Gourmet", "Feed your squad 250 times", N("feed.meals"), 250, 4, "250");
-            A("feed", "feedFav", "Favourite Food!", "Find a squishy's favourite food", N("feed.fav"));
-            A("feed", "feedFull", "Full Tummy", "Fill a squishy's tummy meter to the top", N("feed.full"));
+            // ---- Feeding Time (the kitchen's Feed the Squad) ----
+            if (!Off("kitchen", "feed"))
+            {
+                A("feed", "feed1", "First Bite", "Feed a squishy in the kitchen", N("feed.meals"), 1, 1, "1");
+                A("feed", "feed50", "Snack Pal", "Feed your squad 50 times", N("feed.meals"), 50, 2, "50");
+                A("feed", "feed250", "Gourmet", "Feed your squad 250 times", N("feed.meals"), 250, 4, "250");
+                A("feed", "feedFav", "Favourite Food!", "Find a squishy's favourite food", N("feed.fav"));
+                A("feed", "feedFull", "Full Tummy", "Fill a squishy's tummy meter to the top", N("feed.full"));
+            }
+
+            // ---- Bubble Scrub (the bathroom's game) ----
+            A("scrub", "scrub1", "Rub-a-Dub-Dub", "Give your first Bubble Scrub bath", local.Baths, 1, 1, "1");
+            A("scrub", "scrub10", "Bubble Buddy", "Give 10 Bubble Scrub baths", local.Baths, 10, 2, "10");
+            A("scrub", "scrub50", "Spa Master", "Give 50 Bubble Scrub baths", local.Baths, 50, 4, "50");
+            A("scrub", "scrubFive", "Tub Party", "Bathe 5 squishies in one Bubble Scrub", N("scrub.most"), 5);
+            A("scrub", "scrubSquad", "Spotless Squad", "Give 10 different squishies a Bubble Scrub bath", local.BathSquad, 10, 3, "10");
 
             // ---- Yard Games ----
-            string[] yardTitles = { "Nothing but Net", "Top Corner", "Hopscotch Champ", "Sky High", "Cannonball!", "Bag Master", "Table Tennis Ace" };
-            for (int i = 0; i < Yard.Length; i++)
+            foreach (var g in yard)
+                A("yard", "y_" + g.id, g.title, g.stars ? $"Score {g.goal:#,0} in {g.name} (3 stars)" : $"Score {g.goal:#,0} in one {g.name} run", Yb(g.id), g.goal);
+            if (yard.Count > 0)
             {
-                var g = Yard[i];
-                A("yard", "y_" + g.id, yardTitles[i], $"Score {g.three:#,0} in {g.name} (3 stars)", Yb(g.id), g.three);
+                string n = yard.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                A("yard", "yardAll", "Yard Explorer", $"Play all {n} yard games", yardPlayed, yard.Count, 3, n);
+                A("yard", "yardToys", "Backyard Arcade", $"Unlock all {n} yard games (buy their toys)", N("house.yardgames"), yard.Count, 4, n);
             }
-            A("yard", "yardAll", "Yard Explorer", "Play all 7 yard games", yardPlayed, 7, 3, "7");
-            A("yard", "yardToys", "Backyard Arcade", "Unlock all 7 yard games (buy their toys)", N("house.yardgames"), 7, 4, "7");
 
             // ---- My House ----
             string[] roomTitles = { "Snack Shack", "Rubber Ducky", "Pajama Party", "Fresh Air", "Disco Fever", "Lights, Camera!", "Beach Day" };

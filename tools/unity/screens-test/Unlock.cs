@@ -1,4 +1,4 @@
-// unlock: the "achievement unlocked!" moment (Screens/Achievements/UnlockView) over a screen, frame by frame:
+// unlock: the "achievement unlocked!" moment (Screens/Achievements/AchievementUnlockView) over a screen, frame by frame:
 //
 //   dotnet run -c Release --project tools/unity/screens-test -- unlock <dir> <key> [backdrop] [fps] [short]
 //       <dir>/<key>/f0000.png … at `fps` (30) over the whole moment, the backdrop (a Make preview, drawn once at 1.5 s;
@@ -35,7 +35,7 @@ static partial class Program
             under = view.Pieces();
         }
 
-        var u = new UnlockView(e, W, H, shorter ? UnlockView.SHORT : UnlockView.FULL);
+        var u = new AchievementUnlockView(e, W, H, shorter ? AchievementUnlockView.SHORT : AchievementUnlockView.FULL);
         int n = (int)Math.Ceiling(u.Length / 1000 * fps) + 1;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         double worstFrame = 0;
@@ -46,11 +46,11 @@ static partial class Program
             var list = u.Pieces(ms);
             worstFrame = Math.Max(worstFrame, sw.Elapsed.TotalMilliseconds);
             // (the host's dim: one colour over the whole screen)
-            var dim = new ScreenPiece { Id = "scrim", W = W, H = H, Opacity = u.Scrim(ms), Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{W}\" height=\"{H}\"><rect x=\"0\" y=\"0\" width=\"{W}\" height=\"{H}\" fill=\"{UnlockView.SCRIM}\"/></svg>" };
+            var dim = new ScreenPiece { Id = "scrim", W = W, H = H, Opacity = u.Scrim(ms), Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{W}\" height=\"{H}\"><rect x=\"0\" y=\"0\" width=\"{W}\" height=\"{H}\" fill=\"{AchievementUnlockView.SCRIM}\"/></svg>" };
             var over = Draw(Pieces.Compose((under ?? new List<ScreenPiece>()).Append(dim).Concat(list), W, H), PW, PH);
             Png.Write(Path.Combine(outDir, $"f{i:0000}.png"), PW, PH, over);
         }
-        Console.WriteLine($"{n} frames in {outDir} ({clock.Elapsed.TotalSeconds:0.0} s); UnlockView.Pieces at most {worstFrame:0.000} ms a frame");
+        Console.WriteLine($"{n} frames in {outDir} ({clock.Elapsed.TotalSeconds:0.0} s); AchievementUnlockView.Pieces at most {worstFrame:0.000} ms a frame");
         return 0;
     }
 }

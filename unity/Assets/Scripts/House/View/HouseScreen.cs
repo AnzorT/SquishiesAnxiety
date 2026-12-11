@@ -1161,7 +1161,8 @@ namespace SquishSquad.House.View
                 }
                 SquishSquad.Screens.Achieve.Max("house.buys", buys);
                 int yard = 0;
-                foreach (var g in SquishSquad.House.HouseYard.Items.Keys) if (!SquishSquad.House.HouseYard.Locked(g, H.Obj("owned"), D)) yard++;
+                foreach (var g in SquishSquad.House.HouseYard.Items.Keys)
+                    if (!SquishSquad.House.HouseGames.Hidden("backyard", g) && !SquishSquad.House.HouseYard.Locked(g, H.Obj("owned"), D)) yard++;
                 SquishSquad.Screens.Achieve.Max("house.yardgames", yard);
                 if (SquishSquad.House.HouseBedroom.SleepoverOpen(S)) SquishSquad.Screens.Achieve.Flag("house.bed");
             }

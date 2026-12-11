@@ -61,7 +61,7 @@ static partial class Program
     {
         ["feed.meals"] = 12, ["feed.fav"] = 1, ["house.visit.kitchen"] = 1, ["house.visit.bedroom"] = 1, ["house.buys"] = 14,
         ["house.bought.living"] = 1, ["house.bath"] = 4, ["house.tv"] = 10, ["house.bed"] = 1,
-    }, "s=3,2,1,0,0,0,0,0,0,0;b=420;p=", "{\"best\":{\"hoop\":120},\"plays\":{\"hoop\":3}}");
+    }, "r=3,2,0;d=1;b=420;n=4;p=", "{\"best\":{\"hoop\":120,\"dunk\":24},\"plays\":{\"hoop\":3,\"dunk\":2}}", "n=3;s=;w=mittens:1,bao:2,nibbles:3");
 
     static void Sheet(string file, List<Achievement> list, int cols, bool done, float scale)
     {
