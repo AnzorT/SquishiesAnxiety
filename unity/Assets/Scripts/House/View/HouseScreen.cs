@@ -291,6 +291,11 @@ namespace SquishSquad.House.View
             _sim.BedroomNew = () => { PlayerPrefs.SetInt(SquishSquad.House.HouseBedroom.NewKey, 1); _sleepNewOn = true; _sleepOpenAt = -1; };
             _sim.YardNew = id => { var a = YardNewList(); if (!a.Contains(id)) a.Add(id); PlayerPrefs.SetString(YardNewKey, HouseJson.Stringify(a.ConvertAll(x => (object)x))); _yardNewN = -1; };
             _sim.GameUnlocked = u => ShowUnlock(u);
+            // the achievements (2026-12-11): what's done in the house counted (Screens/Achievements/Achieve), and what the
+            // save already holds (bought before they were counted) counted once
+            _sim.Did = what => { SquishSquad.Screens.Achieve.House(what); if (what.StartsWith("buy.", StringComparison.Ordinal)) AchFromSave(); };
+            AchFromSave();
+            SquishSquad.Screens.Achieve.House("visit." + _sim.S.Cur);
             entered = true;
             if (saveAsked) Save();
             if (behind)
@@ -767,6 +772,7 @@ namespace SquishSquad.House.View
             if (_bath != null) return;   // (the bathroom's games: theirs too)
             double now = Now;
             if (!_revealed) return;   // (built, behind the menu's trip: Reveal)
+            AchHappy(now);
             StepDrawing(now);
             PerfUnlock(now);
             // (a room being entered, or its values being read on another thread: the save and the squad stand still, and what's
@@ -1098,6 +1104,7 @@ namespace SquishSquad.House.View
         {
             _lap = SquishSquad.App.PerfLog.Mark();
             _sim.Enter(room, carry, from, now);
+            SquishSquad.Screens.Achieve.House("visit." + room);
             Lap("house: enter sim");
             _entering = true; _enterNew = true; _dirty = false;
             _squad.Freeze(true);
@@ -1130,6 +1137,45 @@ namespace SquishSquad.House.View
             if (_veilHeld) { _veilHeld = false; Veil(now); }
             Save();   // (the page: setTimeout(save, 0))
             Lap("house: enter save");
+        }
+
+        // what the save holds, for the achievements: the Catalog's pieces bought (tier 2 up: tier 1 is the starters,
+        // given), the rooms they were for and a Legendary one, the yard games and Shh! Sleepover unlocked
+        void AchFromSave()
+        {
+            try
+            {
+                var S = _sim.S; var H = S.H; var D = S.D;
+                var n = new Dictionary<string, double>();
+                if (H.Obj("rOwn") is JObj ro) foreach (var k in ro.Keys) if (HouseJson.Truthy(ro[k])) n[k] = 1;
+                if (H.Obj("owned") is JObj ow) foreach (var k in ow.Keys) if (k.StartsWith("R:", StringComparison.Ordinal)) { var id = k.Substring(2); n[id] = Math.Max(n.TryGetValue(id, out var v) ? v : 0, ow.Num(k)); }
+                double buys = 0;
+                foreach (var kv in n)
+                {
+                    var r = D.Row(kv.Key);
+                    if (r == null || r.Num("tier") < 2) continue;
+                    buys += kv.Value;
+                    var rk = SquishSquad.Screens.Achieve.RoomKey(r.Str("room"));
+                    if (rk != null) SquishSquad.Screens.Achieve.Flag("house.bought." + rk);
+                    if (r.Num("tier") >= 5) SquishSquad.Screens.Achieve.Flag("house.bought.legend");
+                }
+                SquishSquad.Screens.Achieve.Max("house.buys", buys);
+                int yard = 0;
+                foreach (var g in SquishSquad.House.HouseYard.Items.Keys) if (!SquishSquad.House.HouseYard.Locked(g, H.Obj("owned"), D)) yard++;
+                SquishSquad.Screens.Achieve.Max("house.yardgames", yard);
+                if (SquishSquad.House.HouseBedroom.SleepoverOpen(S)) SquishSquad.Screens.Achieve.Flag("house.bed");
+            }
+            catch (Exception e) { Debug.LogWarning("[house] achievements: " + e.Message); }
+        }
+
+        // Happy Squad: every friend in the house with all four needs over 90 (looked at every 2 s)
+        double _happyAt;
+        void AchHappy(double now)
+        {
+            if (now < _happyAt) return;
+            _happyAt = now + 2000;
+            if (_sim.Cs.Count > 0 && _sim.Cs.TrueForAll(c => c.N != null && c.N["h"] > 90 && c.N["c"] > 90 && c.N["e"] > 90 && c.N["f"] > 90))
+                SquishSquad.Screens.Achieve.Flag("house.happy");
         }
 
         void Save()

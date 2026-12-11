@@ -3,6 +3,48 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Achievements: redone, 130 of them, each its own badge, and the "achievement unlocked!" moment (2026-12-11, branch `claude/achievements-130`, from `develop`)
+
+The user: "the achievements are out of date ... each achievement unique in its design, as many as possible, and an
+animation for achievement unlocked". The old list (72) counted things the Unity app can't do (the Crib's counters,
+Rainbow / Golden finishes, growth, the creator, ads, the boost, the daily chest and streak, levels 75 / 100) and showed
+creatures as badges. Now (`unity/Assets/Scripts/Screens/Achievements`):
+- `AchievementList`: **130**, every one earnable in the Unity app today, in 12 groups: Squish Time 12, My Squad 20
+  (the 8 sets included), Treasure 15, Star Player 7, Squish Hop 6, Squish Sort 6, Squish Stack 6, Squishdoku 8,
+  Shh! Sleepover 6, Feeding Time 5, Yard Games 9, MY HOUSE 30. They read the profile (stats, ownership, chests, pulls,
+  coins, the wheel, the level, the Level Pass, the puzzle games' records) and the device (`Achieve`, below).
+- `BadgeArt` (+ `.Things`, `.Pictures`, `Pen`): every badge drawn in code, its own picture (130 compositions), its
+  group's frame (jelly scallop, hexagon, reeded coin, star burst, shield for the mini-games, a little house), the step's
+  metal (bronze, silver, gold, diamond, rainbow; gold for one of a kind), the number on a ribbon; locked: dimmed under the
+  wood's tint, a padlock. Drawn once per badge and state, kept. The screen (`AchievementsView`) shows them and a chip
+  with the current badge's group ("SQUISH TIME · 9 / 12").
+- `Achieve`: the counters no save keeps (PlayerPrefs `ach.counts.v1`): the house (`HouseCreatures.Did`: baths, naps,
+  cooking, dancing, TV, Robo-Vac, kicks, shells, fish, surfing, watering, the speakers, games, a whole movie, Catalog
+  buys by room and tier, RENOVATE, the rooms visited; what an existing save already holds is counted once when the
+  house opens, `HouseScreen.AchFromSave`), the feeding game (`FeedView.Ate`, the meter full), Shh! Sleepover
+  (`SleepFlowView.Finished`: PERFECT hides; its record `sleepover.v1`) and the yard games (`yardgames.v1`).
+- `UnlockView` + `AchievementUnlockHost` (made by `Boot`, told the player by `AppFlow`): when an achievement turns done
+  that the player hasn't been shown (`AchievementWatch`, per account: `ach.seen.v2.<uid>`; an account's first look is
+  its starting point, silent), the moment plays over any screen: the screen dims (one colour), the badge pops out with a
+  turn and a white flash of its shape, rays and a halo behind it, confetti and twinkles, "ACHIEVEMENT UNLOCKED!", the
+  title on a plaque with its group's chip; 3.3 s (2.5 s when more wait; past three at once, the rarest three and "+N
+  MORE!"), with the achievement sound (`Music.Achievement`, never called before). Its own world (x = 40000) and camera
+  (depth 60), on only while it plays; every picture drawn ahead over a few frames, then only moved and faded. It takes
+  no touches.
+- Offline: `tools/unity/screens-test` `badges <dir>` (contact sheets, done and locked), `unlock <dir> <key>
+  [backdrop]` (the moment's frames over a screen), `render <dir> scr-achievements-demo 2000`, `achcheck` (the counting
+  and the watcher; 17 checks).
+
+**Left for the user: the Unity Editor and the A15** (no phone or Unity here):
+- earn one (squish 25 times on a new account, or feed a squishy): the moment plays over the menu / the kitchen, the
+  sound with it; a second one waits its turn; the trophy's screen shows it done
+- an existing player: no flood on the first start (silent starting point); MY HOUSE's first open after the update may
+  bring the house ones already earned (at most three shown, "+N MORE!")
+- OPTIMIZATION.md's numbers, before / after (not measured here): `bash tools/unity/perf/lab.sh ach-before menu` on the
+  old build and `bash tools/unity/perf/lab.sh ach-after menu` on this one (the menu at rest: the host costs nothing
+  while idle), then the achievements screen (`menu:` + the trophy's tap) and the moment itself (squish to 25 on a fresh
+  account). The list is ~1 ms on a desktop, looked at no more than once a second and only after a change.
+
 ## Chest room speed + the fullscreen landscape keyboard (2026-12-10/11, branch `chest-smash-speed`, not pushed)
 
 **Chest smash** (973de222): the room is drawn in pieces drawn once and then only moved, turned, scaled or faded

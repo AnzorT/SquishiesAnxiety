@@ -7,7 +7,8 @@
 //   details  the current badge's title (gold when done), how to unlock it, its progress; "N OF M" under it
 // Swipe sideways (more than 36 dp), tap an arrow or a side badge. Opens on the first achievement not done.
 // The whole screen is in the design's 393-tall units, scaled to the phone (royal Stage).
-// Not ported: a creature badge's mood motion (CreatureThumbnail's 'cycle' / 'idle': here its still).
+// 2026-12-11: the new list (AchievementList: 130, each its own badge, BadgeArt) and a chip over the stage with the
+// current badge's group and how many of that group are done.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,12 +36,11 @@ namespace SquishSquad.Screens
         readonly AnimatedValue _move, _fade, _detail = new AnimatedValue(0), _halo = new AnimatedValue(0), _rays = new AnimatedValue(0);
         int _spanLo, _spanHi;
         double _swipedAt = -1e9;
-        readonly Dictionary<string, string> _bodies = new Dictionary<string, string>();
 
-        public AchievementsView(IList<Creature> creatures, IDictionary<string, object> profile, float screenW, float screenH, Ticker ticker, int customCount = 0, int? startIndex = null)
+        public AchievementsView(IList<Creature> creatures, IDictionary<string, object> profile, float screenW, float screenH, Ticker ticker, AchLocal local = null, int? startIndex = null)
         {
             _t = ticker;
-            Entries = AchievementList.Compute(creatures, profile, customCount);
+            Entries = AchievementList.Compute(creatures, profile, local ?? Achieve.Local());
             ScreenW = screenW; ScreenH = screenH;
             K = StageK(screenW, screenH);
             SW = Math.Max(screenW, screenH) / K;
@@ -212,12 +212,6 @@ namespace SquishSquad.Screens
 
             // the badges: drawn in zIndex order (50 - distance from the current one), ties in the list's order
             double pos = _move.GetValue(), fade = _fade.GetValue();
-            // every badge's face and glow are react-native-svg gradients with the same id ("badgeFill", "badgeGlow"), so
-            // Chrome paints them all with the first one in the page: the first mounted badge's (and the first glow's)
-            var mounted = Mounted().ToList();
-            bool firstDone = mounted.Count > 0 && Entries[mounted[0]].Done;
-            int firstGlow = mounted.FirstOrDefault(i => Math.Abs(i - Index) <= 1);
-            float glowStop = (BADGE / 2 - 4) / (BADGE / 2 + (Entries[firstGlow].Done ? 34 : 16));
             foreach (var i in Mounted().OrderBy(i => 50 - Math.Abs(i - Index)).ThenBy(i => i))
             {
                 var e = Entries[i];
@@ -229,12 +223,13 @@ namespace SquishSquad.Screens
                 if (z >= 49)
                 {
                     float glowR = BADGE / 2 + (e.Done ? 34 : 16);
+                    float glowStop = (BADGE / 2 - 4) / glowR;
                     float g = (float)Curve(fade, i, GlowOf);
                     if (g > 0) list.Add(new ScreenPiece { Id = "glow" + i, Svg = GlowSvg(glowR, glowStop), W = glowR * 2, H = glowR * 2, Margin = 0, Opacity = op * g, Transform = m * Affine.Translate(SLOT / 2 - glowR, SLOT / 2 - glowR) });
                 }
-                list.Add(new ScreenPiece { Id = "badge" + i, Svg = Body(e, firstDone), W = SLOT, H = SLOT + LIP, Opacity = op, Transform = m });
+                list.Add(new ScreenPiece { Id = "badge" + i, Svg = BadgeArt.Body(e, e.Done), W = SLOT, H = SLOT + LIP, Opacity = op, Transform = m });
                 float dim = (float)Curve(fade, i, DimOf);
-                if (dim > 0) list.Add(new ScreenPiece { Id = "dim" + i, Svg = DimSvg, W = SLOT, H = SLOT, Margin = 0, Opacity = op * dim, Transform = m });
+                if (dim > 0) list.Add(new ScreenPiece { Id = "dim" + i, Svg = BadgeArt.Dim(e.Group.Frame), W = SLOT, H = SLOT, Margin = 0, Opacity = op * dim, Transform = m });
             }
             // (the stage clips what's in it: the wood again above and below it)
             list.Add(Piece("wood-top", WoodBg(SW, SH, 0, 60), SW, 60, 0, 0, 1, null, 0));
@@ -245,6 +240,7 @@ namespace SquishSquad.Screens
             list.Add(Orb("right", RightAt, Index == Entries.Count - 1 ? 0.4f : 1));
 
             Header(list);
+            Chip(list);
             Details(list);
             return Staged(list, K, _staged);
         }
@@ -302,6 +298,27 @@ namespace SquishSquad.Screens
             list.Add(Piece("pos", psvg, pw2, ph2, 0, SH - 7 - LH(PosText)));
         }
 
+        // the current badge's group: its colour, its name, how many of it are done
+        static readonly TextStyle ChipText = T(Black, 11.5f, "#ffffff", 1, 0, Drop(INK, 1.2f));
+        void Chip(List<ScreenPiece> list)
+        {
+            if (Entries.Count == 0) return;
+            var e = Entries[Index];
+            var g = e.Group;
+            var (svg, w, h) = _kept.Get("chip", g.Id, () =>
+            {
+                int done = Entries.Count(x => x.Cat == g.Id && x.Done), all = Entries.Count(x => x.Cat == g.Id);
+                string label = $"{g.Name.ToUpperInvariant()}  ·  {done} / {all}";
+                float tw = W(label, ChipText), cw = tw + 28, ch = 22;
+                var s = new UiSvg(cw, ch + 3);
+                s.Box(0, 3, cw, ch, new BoxStyle { Radius = ch / 2, Background = INK });
+                s.Box(0, 0, cw, ch, new BoxStyle { Radius = ch / 2, Gradient = new[] { SquishSquad.Screens.Pen.Lighten(g.Color, 0.25), g.Color }, BorderWidth = 1.5f, BorderColor = INK });
+                s.Text(label, 14, (ch - LH(ChipText)) / 2, ChipText);
+                return s;
+            });
+            list.Add(Piece("chip-" + g.Id, svg, w, h, Cx - w / 2, 64, (float)_detail.GetValue()));
+        }
+
         UiSvg DetailsSvg(Achievement e, float pw)
         {
             float iw = pw - 36;
@@ -351,96 +368,5 @@ namespace SquishSquad.Screens
             return Glows[(r, stop)] = s.Markup;
         }
 
-        static string _dim;
-        static string DimSvg => _dim ??= new UiSvg(SLOT, SLOT).Box(8, 8, 114, 114, new BoxStyle { Radius = 57, Background = "#000000" }).Markup;
-
-        static readonly (float o, string c, float a)[] DONE_STOPS = { (0, "#fffbe0", 1), (0.3f, "#ffe45c", 1), (0.62f, "#ffc21a", 1), (1, "#e08a00", 1) };
-        static readonly (float o, string c, float a)[] LOCKED_STOPS_WOOD = { (0, "#ffffff", 0.6f), (0.45f, "#ffdcae", 0.5f), (1, "#b8763a", 0.6f) };
-
-        string Body(Achievement e, bool firstDone)
-        {
-            string key = e.Key + (firstDone ? "+" : "-");
-            if (_bodies.TryGetValue(key, out var b)) return b;
-            bool done = e.Done;
-            string ring = done ? "#a0520a" : INK;
-            var s = new UiSvg(SLOT, SLOT + LIP);
-            s.Box(0, LIP, SLOT, SLOT, new BoxStyle { Radius = SLOT / 2, Background = ring });
-            s.Box(0, 0, SLOT, SLOT, new BoxStyle { Radius = SLOT / 2, Background = ring });
-            float bw = Bw(5);
-            float px = RING + bw, pw = BADGE - 2 * bw;
-            var clip = s.NewId("rim");
-            s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(px, px, pw, pw, new[] { BADGE / 2 - bw, BADGE / 2 - bw, BADGE / 2 - bw, BADGE / 2 - bw })}\"/></clipPath>");
-            s.Open($"clip-path=\"url(#{clip})\"");
-            // the face: react-native-svg's radial over the 114 box (a circle of r 124 at its middle)
-            var gid = s.NewId("bf");
-            var stops = firstDone ? DONE_STOPS : LOCKED_STOPS_WOOD;
-            s.Def($"<radialGradient id=\"{gid}\" cx=\"35%\" cy=\"{(firstDone ? "28%" : "25%")}\" r=\"{(firstDone ? "97%" : "99%")}\">" + string.Concat(stops.Select(st => $"<stop offset=\"{F(st.o)}\" stop-color=\"{st.c}\" stop-opacity=\"{F(st.a)}\"/>")) + "</radialGradient>");
-            float inner = BADGE - 10;
-            s.Raw($"<svg x=\"{F(px)}\" y=\"{F(px)}\" width=\"{F(inner)}\" height=\"{F(inner)}\" viewBox=\"0 0 {F(inner)} {F(inner)}\" overflow=\"visible\"><circle cx=\"{F(inner / 2)}\" cy=\"{F(inner / 2)}\" r=\"{F(BADGE)}\" fill=\"url(#{gid})\"/></svg>");
-            float c = SLOT / 2;
-            if (e.Creature != null)
-            {
-                var pic = Roster.Picture(e.Creature);
-                if (pic != null)
-                {
-                    var (fx, fy, fw, fh) = Roster.PictureFrame(e.Creature.Key);
-                    s.Image(pic, c - 42 + fx * 84, c - 42 + fy * 84, fw * 84, fh * 84, "none");
-                }
-            }
-            else BadgeLabel(s, e.BadgeLabel, ring, c);
-            Shine(s, px, px, inner, inner, inner * 0.16f, 0.38f, 999, BADGE / 2 - bw);
-            s.Close();
-            // the rim: a white border, nothing behind the face but the ring
-            s.Box(RING, RING, BADGE, BADGE, new BoxStyle { Radius = BADGE / 2, BorderWidth = bw, BorderColor = "#ffffff" });
-            if (done)
-            {
-                float x = SLOT - RING - 34, y = RING;
-                s.Box(x, y, 34, 34, new BoxStyle { Radius = 17, Background = "#0c5a9c" });
-                float fb = Bw(3);
-                s.Box(x + 2, y + 2, 30, 30, new BoxStyle { Radius = 15, Background = "#ffffff" });
-                s.Box(x + 2 + fb, y + 2 + fb, 30 - 2 * fb, 30 - 2 * fb, new BoxStyle { Radius = 15 - fb, Gradient = new[] { "#b0fbff", "#1695d6" } });
-                var ct = T(Black, 15, "#ffffff", 0, 0, Drop("#0c5a9c", 1));
-                float tw = W("✓", ct), th = LH(ct);
-                s.Text("✓", x + 2 + fb + (30 - 2 * fb - tw) / 2, y + 2 + fb + (30 - 2 * fb - th) / 2, ct);
-            }
-            else if (e.Creature == null)
-            {
-                float x = SLOT - RING - 34, y = RING, fb = Bw(3);
-                s.Box(x, y, 34, 34, new BoxStyle { Radius = 17, Background = INK });
-                s.Box(x + 2, y + 2, 30, 30, new BoxStyle { Radius = 15, Background = "#c98d52", BorderWidth = fb, BorderColor = "#ffffff" });
-                float ix = x + 2 + fb, iy = y + 2 + fb, iw = 30 - 2 * fb;
-                float top = iy + (iw - 15) / 2;
-                s.Box(ix + (iw - 8) / 2, top, 8, 7, new BoxStyle { Radii = new[] { 5f, 5, 0, 0 }, Borders = new[] { 2f, 2, 0, 2 }, BorderColor = "#ffffff" });
-                s.Box(ix + (iw - 12) / 2, top + 7, 12, 8, new BoxStyle { Radius = 2, Background = "#ffffff" });
-            }
-            return _bodies[key] = s.Markup;
-        }
-
-        // the badge's label: ShadowText (white Fredoka 40, or 30 past 3 characters) with its ring-coloured copies; a 🔥
-        // in it is Chrome's emoji picture (export-screens.mjs)
-        static void BadgeLabel(UiSvg s, string label, string ring, float c)
-        {
-            float size = label.Length > 3 ? 30 : 40;
-            var shadows = new[] { new Shadow(ring, 0, 3, 0), new Shadow(ring, 2, 0, 0), new Shadow(ring, -2, 0, 0), new Shadow(ring, 0, -2, 0) };
-            var st = T(Display, size, "#ffffff", 0, 0, shadows);
-            int fire = label.IndexOf("🔥", StringComparison.Ordinal);
-            if (fire < 0)
-            {
-                float w = W(label, st), h = LH(st);
-                s.Text(label, c - w / 2, c - h / 2, st);
-                return;
-            }
-            var em = Emoji.Of(size == 40 ? "fire-40" : "fire-30");
-            string pre = label.Substring(0, fire);
-            float pw = W(pre, st), lh = Math.Max(LH(st), em.H);
-            float x = c - (pw + em.Adv) / 2, y = c - lh / 2;
-            // (the copies under it first, the emoji in each)
-            for (int i = shadows.Length - 1; i >= -1; i--)
-            {
-                float dx = i >= 0 ? shadows[i].X : 0, dy = i >= 0 ? shadows[i].Y : 0;
-                s.Text(pre, x + dx, y + dy + (lh - LH(st)) / 2, T(Display, size, i >= 0 ? ring : "#ffffff"));
-                s.Image("Screens/emoji/" + em.Name, x + pw + dx, y + dy, em.W, em.H, "none");
-            }
-        }
     }
 }

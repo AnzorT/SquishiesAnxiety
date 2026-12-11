@@ -101,6 +101,7 @@ namespace SquishSquad.Games.Yard.View
             _save = YardSave.Parse(s);
             PlayerPrefs.SetString(SaveKey, s);
             PlayerPrefs.Save();
+            SquishSquad.Screens.Achieve.Poke();   // (the achievements read the bests and plays again; 2026-12-11)
         }
 
         void Sfx(string n)
