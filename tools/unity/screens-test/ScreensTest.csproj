@@ -13,7 +13,8 @@
     <NoWarn>CS8632;CS0162;CS0414</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs;../../../unity/Assets/Scripts/Screens/Unlock/**" />
+    <!-- (Screens/Unlock, NEW GAME UNLOCKED!, reads the Yard Games page: tools/unity/unlock-test draws it) -->
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
     <!-- (the Daily Spin's counter is the menu's coin / gem pill) -->

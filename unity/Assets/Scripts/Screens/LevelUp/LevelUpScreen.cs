@@ -35,6 +35,10 @@ namespace SquishSquad.Screens
         LevelUpFlow _flow;
         GameObject _holder;
 
+        /// <summary>One is on screen (the "achievement unlocked!" moment waits till it's gone: AchievementUnlockHost).</summary>
+        public static bool Up => _live != null && _live.enabled;
+        static LevelUpScreen _live;
+
         /// <summary>For going up from level `from` to `to`; `test`: nothing claimed (the dev panel, PerfLab).</summary>
         public static LevelUpScreen Create(Transform parent, int from, int to, bool test)
         {
@@ -51,6 +55,7 @@ namespace SquishSquad.Screens
             cam.nearClipPlane = -10; cam.farClipPlane = 10;
             cam.allowHDR = false; cam.allowMSAA = false;   // (as the menu's: no float or multisampled screen)
             var s = Make<LevelUpScreen>(holder.transform, "Level Up screen", w, h);
+            _live = s;
             s._holder = holder;
             s._from = from; s._to = to; s._test = test;
             // a chest prize's group: today's first HOT group that's out (as the Level Pass shows it)

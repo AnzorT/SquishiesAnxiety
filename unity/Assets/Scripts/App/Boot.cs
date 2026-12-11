@@ -41,7 +41,11 @@ namespace SquishSquad.App
                 ears.AddComponent<AudioListener>();
                 Object.DontDestroyOnLoad(ears);
             }
+            // the "achievement unlocked!" moment over every screen (2026-12-11); AppFlow tells it the player (a scene with
+            // its own menu and no AppFlow: offline)
+            SquishSquad.Screens.AchievementUnlockHost.Ensure();
             if (Object.FindAnyObjectByType<MenuScreen>() == null && Object.FindAnyObjectByType<AppFlow>() == null) new GameObject("App").AddComponent<AppFlow>();
+            else if (Object.FindAnyObjectByType<AppFlow>() == null) SquishSquad.Screens.AchievementUnlockHost.Player(null, null, true);
         }
     }
 

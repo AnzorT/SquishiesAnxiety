@@ -56,6 +56,9 @@ namespace SquishSquad.Games.Sleep
         /// <summary>A picture (a Resources path) to load ahead, in the background (Blitz's next twist), and pictures to free
         /// (by their path's start: a twist's picture once it's been shown).</summary>
         public Action<string> Preload, Forget;
+        /// <summary>A night (or a Blitz run) over, its record kept: how many PERFECT hides it had. The achievements
+        /// (2026-12-11): the host counts them and looks at the record again.</summary>
+        public Action<int> Finished;
         /// <summary>The record as kept on the device (Record.Parse's), and keeping it.</summary>
         public Func<string> LoadRecord = () => null;
         public Action<string> SaveRecord;
@@ -683,6 +686,7 @@ namespace SquishSquad.Games.Sleep
                 if (_coins > 0) Snd(SleepSounds.Coins);
             }
             Rec.Pick = new List<string>(_pick); Keep();
+            Finished?.Invoke(G.St.Perfect);
             _cardFor = null;
             Go(Page.Result);
         }

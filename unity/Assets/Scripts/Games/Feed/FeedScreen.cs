@@ -90,6 +90,10 @@ namespace SquishSquad.Games.Feed
                     MeterChanged?.Invoke(k, v - was);
                 };
             }
+            // the achievements (2026-12-11): meals, a favourite found, a tummy filled to the top (either meter)
+            var keep = _view.MeterSave;
+            _view.MeterSave = (k, v) => { keep?.Invoke(k, v); if (v >= 100) SquishSquad.Screens.Achieve.Flag("feed.full"); };
+            _view.Ate = lv => { SquishSquad.Screens.Achieve.Add("feed.meals"); if (lv >= 5) SquishSquad.Screens.Achieve.Flag("feed.fav"); };
             _flow = new FeedFlowView(wDp, hDp, _squad, _view, () => Clock.Now)
             {
                 OnBack = Exit, Sfx = Sfx, NameOf = _nameOf ?? (k => k), Warm = !Up,

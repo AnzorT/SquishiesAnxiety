@@ -246,6 +246,7 @@ namespace SquishSquad.House
             if (surf) H.Ensure("rOwn")[id] = 1.0;
             else { if (S.RnReg(id) == null) { Toast("That piece is not ready yet"); return false; } var o = H.Ensure("owned"); o["R:" + id] = o.Num("R:" + id) + 1; }
             SaveNow(); CoinsChanged?.Invoke(); Bump();
+            Did?.Invoke("buy." + r.Str("room") + "." + (int)r.Num("tier"));
             // (2026-12-08) a game opened: "NEW GAME UNLOCKED!" over the Catalog (GameUnlocked: the screen's reveal), else
             // the toast says so
             GameUnlock opened = null;

@@ -47,6 +47,8 @@ namespace SquishSquad.App
                     ? null
                     : new SquishSquad.Menu.CharactersPageLink.Player { Profile = _profile, Uid = _user.Uid, Fb = _fb };
             Instance = this;
+            // the achievements' moment waits while the start-up screens are up (2026-12-11)
+            Screens.AchievementUnlockHost.Paused = () => _stage != "menu";
             _cam = MenuScreen.CreateCamera(transform);
             useGUILayout = false;   // (OnGUI: GUI.*, no GUILayout, so no layout pass)
         }
@@ -93,6 +95,7 @@ namespace SquishSquad.App
                 _profile = null;
                 _profileLoaded = false;
                 _profileDirty = true;
+                Achievements();
                 return;
             }
             if (_feed != null && _feed.Uid == u.Uid) return;
@@ -100,8 +103,9 @@ namespace SquishSquad.App
             _profile = null;
             _profileLoaded = false;
             _feed = _fb.Data.SubscribeToUserProfile(u.Uid);
-            _feed.Changed += p => { _profile = p; _profileLoaded = true; _profileDirty = true; };
+            _feed.Changed += p => { _profile = p; _profileLoaded = true; _profileDirty = true; Achievements(); };
             _feed.Failed += e => Debug.LogWarning("[Firebase] profile: " + e.Message);
+            Achievements();   // (a new account: nothing watched until its profile is here)
         }
 
         // (developer mode, the editor and development builds: the email check is skipped, as develop's SKIP_EMAIL_VERIFY)
@@ -174,6 +178,7 @@ namespace SquishSquad.App
                     break;
             }
             // (the menu is made behind it over some frames: it fades once the menu is up, Update)
+            Achievements();
             if (leaving != null) { if (keep) _splashHeld = leaving; else LeaveSplash(leaving, stage == "menu"); }
         }
         SplashView _splashHeld;
@@ -183,6 +188,9 @@ namespace SquishSquad.App
             if (overMenu) SplashOverMenu(true);
             leaving.Leave(overMenu, () => { if (overMenu) SplashOverMenu(false); });
         }
+
+        // the player the achievements' moment watches (2026-12-11): the signed-in profile, or offline
+        void Achievements() => Screens.AchievementUnlockHost.Player(_user?.Uid, _profile, _offline);
 
         // back to the app: the reminders' "last opened" (2026-11-29). (2026-12-08) The squad's needs reminded of by the
         // phone itself (LocalReminders): armed as the app goes to the background, all taken back when it comes back

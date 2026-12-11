@@ -22,6 +22,10 @@ namespace SquishSquad.Screens
         /// <summary>It's gone (true: PLAY NOW): the host takes it away (Remove) and, for PLAY NOW, opens the games.</summary>
         public Action<bool> OnDone;
 
+        /// <summary>One is on screen (the "achievement unlocked!" moment waits till it's gone: AchievementUnlockHost).</summary>
+        public static bool Up => _live != null && _live.enabled;
+        static UnlockScreen _live;
+
         UnlockInfo _info;
         UnlockView _view;
         GameObject _holder;
@@ -45,6 +49,7 @@ namespace SquishSquad.Screens
             var s = Make<UnlockScreen>(holder.transform, "Unlock screen", w, h);
             s._holder = holder;
             s._info = info ?? new UnlockInfo();
+            _live = s;
             // (the posters decoded off the main thread now: the first is wanted ~0.1 s on, the open ones ~1.5 s on)
             foreach (var c in s._info.Cards) if (c?.Poster != null) foreach (var p in c.Poster.Pictures()) if (p != null && !s._pictures.Contains(p)) s._pictures.Add(p);
             if (Application.isPlaying) ScreenHost.DecodeAhead(s._pictures);
