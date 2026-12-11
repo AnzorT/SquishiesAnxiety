@@ -212,6 +212,20 @@ namespace SquishSquad.EditorTools
                 ti.SetPlatformTextureSettings(a);
                 return;
             }
+            if (assetPath.StartsWith("Assets/Resources/Club/"))
+            {
+                // the Dance Club's games (2026-12-11, cut from prototypes/dance-club, dance-machine and air-hockey at 2x): each
+                // game's room, its machine, the pieces it moves about and its poster (Club/<game>/), and the CLUB GAMES page's
+                // cards: as Bubble Scrub's (no mipmaps, never resized to a power of two); ASTC 4x4 on Android; freed when the
+                // game closes
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+                var a = ti.GetPlatformTextureSettings("Android");
+                a.overridden = true; a.maxTextureSize = 4096; a.format = TextureImporterFormat.ASTC_4x4; a.compressionQuality = 100;
+                ti.SetPlatformTextureSettings(a);
+                return;
+            }
             if (assetPath.StartsWith("Assets/Resources/Launch/"))
             {
                 // the start-up screen's squishies, frame by frame (2026-11-30): shown at about their own size, as they are

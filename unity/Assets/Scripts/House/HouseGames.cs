@@ -6,7 +6,8 @@
 //   { backyard: { "Hoop Shot": false, "Bounce Dunk": false, "Hoop Climb": false, "Penalty Kick": false, "Hopscotch": false,
 //                 "Bounce Up": false, "Slide & Splash": false, "Cornhole": false, "Ping-Pong": false },
 //     kitchen:  { "Feed Squad": false },
-//     bedroom:  { "Shh! Sleepover": false } }
+//     bedroom:  { "Shh! Sleepover": false },
+//     dance:    { "Drop the Beat": false, "Dance Machine": false, "Air Hockey": false, "Pinball": false } }
 // true = hidden. A game may also be named by its id (dunk); a room may be a list of the hidden ones (backyard:
 // ['Bounce Dunk', 'climb']); "yard" counts as the backyard. No doc, or a room or game left out: shown.
 //
@@ -15,6 +16,10 @@
 //   ones), its toy is off the Backyard catalog once every game the toy opens is hidden (the hoop opens three), buying a
 //   toy names and marks NEW only its shown games; all nine hidden: no YARD GAMES button (and no Games tab).
 // - kitchen: no FEED SQUAD button.  - bedroom: no BEDROOM GAMES button, and buying the first bed says nothing of it.
+// - dance (the Dance Club; "club" counts too, 2026-12-11): its card is off CLUB GAMES and buying its piece says nothing
+//   of it (HouseClub); Dance Machine's and Air Hockey's machines are off the club's catalog (its Games tab), Pinball's too
+//   (no game yet: the entry hides the machine); the three machines hidden: no Games tab; Drop the Beat's DJ decks stay on
+//   sale (they're the club's equipment). All four hidden: no CLUB GAMES button. One already placed stays.
 // The last doc read is kept on the device (PlayerPrefs), so the rule holds offline and before the doc arrives. Read once
 // when the menu opens, signed in (App/AppFlow.cs, like config/weather). Plain C# outside Unity (tools/unity/house-test).
 using System;
@@ -38,12 +43,23 @@ namespace SquishSquad.House
             ("backyard", new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             ("kitchen", new[] { "feed" }),
             ("bedroom", new[] { HouseBedroom.Game }),
+            ("dance", new[] { HouseClub.Beat, HouseClub.Machine, HouseClub.Hockey, "pinball" }),
         };
         /// <summary>The names a game may be given in the doc too (and the admin tool shows).</summary>
         public static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
             ["feed"] = "Feed Squad", [HouseBedroom.Game] = HouseBedroom.GameName,
+            [HouseClub.Beat] = "Drop the Beat", [HouseClub.Machine] = "Dance Machine", [HouseClub.Hockey] = "Air Hockey", ["pinball"] = "Pinball",
         };
+        /// <summary>The Dance Club's games: the catalog row of each one's machine (its Games tab, 2026-12-11).</summary>
+        public static readonly Dictionary<string, string> ClubRows = new Dictionary<string, string>
+        {
+            ["CLB-031"] = "pinball", ["CLB-051"] = HouseClub.Machine, ["CLB-071"] = HouseClub.Hockey,
+        };
+        /// <summary>A Dance Club catalog row whose game is hidden (its machine isn't sold).</summary>
+        public static bool ClubRowHidden(string rowId) => rowId != null && ClubRows.TryGetValue(rowId, out var g) && Hidden("dance", g);
+        /// <summary>Every one of the club's machines is hidden (its catalog's Games tab goes).</summary>
+        public static bool ClubMachinesHidden() { foreach (var g in ClubRows.Values) if (!Hidden("dance", g)) return false; return true; }
         static HouseGames() { foreach (var kv in HouseYard.Names) Names[kv.Key] = kv.Value; }
 
         static HashSet<string> _hidden = new HashSet<string>();   // ("room:game")
@@ -100,6 +116,7 @@ namespace SquishSquad.House
             if (n == "yard" || n == "backyard") return "backyard";
             if (n == "kitchen") return "kitchen";
             if (n == "bedroom") return "bedroom";
+            if (n == "dance" || n == "danceclub" || n == "club") return "dance";
             return null;
         }
         static string GameOf(string room, string k)

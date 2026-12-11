@@ -288,6 +288,7 @@ namespace SquishSquad.House.View
             // 16 bits, the 34000 it had wrapped to a negative and put it under the room, 2026-11-27)
             _toast = UiPiece.Create(world, "toast", 32600);
             _toast.Opacity = 0;
+            _sim.ClubNew = g => { var l = SquishSquad.House.HouseClub.NewList(PlayerPrefs.GetString(SquishSquad.House.HouseClub.NewKey, "")); if (!l.Contains(g)) l.Add(g); PlayerPrefs.SetString(SquishSquad.House.HouseClub.NewKey, SquishSquad.House.HouseClub.NewStore(l)); _clubNewN = -1; _clubOpenAt = -1; };
             _sim.BedroomNew = () => { PlayerPrefs.SetInt(SquishSquad.House.HouseBedroom.NewKey, 1); _sleepNewOn = true; _sleepOpenAt = -1; };
             _sim.YardNew = id => { var a = YardNewList(); if (!a.Contains(id)) a.Add(id); PlayerPrefs.SetString(YardNewKey, HouseJson.Stringify(a.ConvertAll(x => (object)x))); _yardNewN = -1; };
             _sim.GameUnlocked = u => ShowUnlock(u);
@@ -378,7 +379,7 @@ namespace SquishSquad.House.View
         int _overGone = -1;
         void OpenFeed()
         {
-            if (_feed != null || _yard != null || _sleep != null || _bath != null) return;
+            if (_feed != null || _yard != null || _sleep != null || _bath != null || ClubUp) return;
             Save();
             var squad = GameSquad();
             _feed = SquishSquad.Games.Feed.FeedScreen.Create(transform.parent, squad, PlayerKey, NameOf);
@@ -481,7 +482,7 @@ namespace SquishSquad.House.View
         }
         void OpenSleep()
         {
-            if (_sleep != null || _feed != null || _yard != null || _bath != null) return;
+            if (_sleep != null || _feed != null || _yard != null || _bath != null || ClubUp) return;
             Save();
             PlayerPrefs.DeleteKey(SquishSquad.House.HouseBedroom.NewKey); _sleepNewOn = false;   // (seen: the NEW badge goes)
             _camera.enabled = false; if (_sleepBtn != null) _sleepBtn.Visible = false; if (_sleepNew != null) _sleepNew.Visible = false;
@@ -530,7 +531,7 @@ namespace SquishSquad.House.View
         }
         void OpenBath()
         {
-            if (_bath != null || _sleep != null || _feed != null || _yard != null) return;
+            if (_bath != null || _sleep != null || _feed != null || _yard != null || ClubUp) return;
             Save();
             _camera.enabled = false; if (_bathBtn != null) _bathBtn.Visible = false;
             _squad.Freeze(true);   // (the room's creatures hold still under it, as under the bedroom's games)
@@ -545,8 +546,142 @@ namespace SquishSquad.House.View
             _bath.SetClean = (k, v) => _sim.RaiseNeed(k, "c", v - _sim.NeedOf(k, "c"));
             _bath.OnExit = () => { _overGone = Time.frameCount; _bath?.Close(); _bath = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); Save(); };   // (the clean meters kept)
         }
+        // the Dance Club's CLUB GAMES button (2026-12-11: its games, House/HouseClub: Drop the Beat, Dance Machine, Air
+        // Hockey, each opened by buying what it's played on): where the other rooms' games buttons sit, as wide as its words
+        // need; gold once a game is open, grey with a padlock before (it still opens the page, whose locked cards say what
+        // to buy); NEW (pulsing, as BEDROOM GAMES') from a game opened until the page is seen. It opens Games/Club's page
+        // over the house; a card's PLAY opens that game's screen, and leaving the game comes back to the page.
+        SquishSquad.Games.Club.ClubGamesScreen _clubPage; Action _clubGameClose; UiPiece _clubBtn, _clubNew; bool? _clubBtnOpen; double _clubBtnW, _clubOpenAt = -1; bool _clubAnyOpen; int _clubNewN = -1;
+        bool ClubUp => _clubPage != null || _clubGameClose != null;
+        bool ClubShown { get { foreach (var g in SquishSquad.House.HouseClub.Games) if (!SquishSquad.House.HouseGames.Hidden(SquishSquad.House.HouseClub.Room, g)) return true; return false; } }
+        bool ClubBtnOn => _sim.S.Cur == SquishSquad.House.HouseClub.Room && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party && ClubShown;
+        double[] ClubBox() { var y = _hud.Yard; if (y == null) return null; double w = Math.Max(y.W, _clubBtnW); return new[] { 852 + HouseFrame.MX - y.Right - w, y.Top - HouseFrame.MY, w, y.H }; }
+        bool OnClubBtn(double fx, double fy) { var b = ClubBox(); return ClubBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
+        void DrawClubBtn(double now)
+        {
+            var y = _hud.Yard; if (y == null) return;
+            if (_clubBtn == null && !ClubBtnOn) return;   // (made the first time it's wanted: in the club)
+            // (which games are open and NEW: the catalog's rows looked through at most once a second, not every frame)
+            if (now - _clubOpenAt > 1000 || _clubOpenAt < 0)
+            {
+                _clubOpenAt = now; _clubAnyOpen = false;
+                foreach (var g in SquishSquad.House.HouseClub.Games) if (!SquishSquad.House.HouseGames.Hidden(SquishSquad.House.HouseClub.Room, g) && (SquishSquad.House.HouseClub.Open(_room.Save, g) || SquishSquad.App.PerfLab.ClubOpen)) _clubAnyOpen = true;
+                if (_clubNewN < 0) { _clubNewN = 0; foreach (var g in SquishSquad.House.HouseClub.NewList(PlayerPrefs.GetString(SquishSquad.House.HouseClub.NewKey, ""))) if (!SquishSquad.House.HouseGames.Hidden(SquishSquad.House.HouseClub.Room, g)) _clubNewN++; }
+            }
+            bool open = _clubAnyOpen;
+            if (_clubBtn == null) { _clubBtn = UiPiece.Create(_room.transform, "club games button", 30990); _clubNew = UiPiece.Create(_room.transform, "club games new", 30991); _clubNew.SetSvg(HouseRoomView.Res("hud/yard-new"), (float)y.BadgeSnap[2], (float)y.BadgeSnap[3], 8); }
+            if (_clubBtnOpen != open)
+            {
+                _clubBtnOpen = open;
+                float h = (float)y.Snap[3];
+                var st = new TextStyle { Font = "Fredoka_700Bold", Size = 15, Color = open ? "#6b3b12" : "#5d5560", LineHeight = 19, LetterSpacing = 0.6f };
+                float tw = UiSvg.BoxWidth(SquishSquad.House.HouseClub.Button, st), pad = open ? 14 : 30, w = Math.Max((float)y.Snap[2], tw + 2 * pad);
+                _clubBtnW = w;
+                var u = new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle
+                {
+                    Gradient = open ? new[] { "#fff1b0", "#ffd650", "#f6a524", "#ffc84a" } : new[] { "#f4f1f2", "#d8d2d6", "#b9b1b6", "#cbc4c8" }, GradientStops = new[] { 0f, 0.4f, 0.76f, 1f }, Radius = 999,
+                    BorderWidth = 2.5f, BorderColor = open ? "#8a4a06" : "#6f666c", Shadows = new[] { new Shadow(open ? "rgba(138,74,6,0.45)" : "rgba(60,50,58,0.45)", 0, 3, 5) },
+                });
+                if (!open) u.Raw($"<g transform=\"translate(9 {UiSvg.F(h / 2 - 9)}) scale(.75)\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\" fill=\"#5d5560\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\" fill=\"none\" stroke=\"#5d5560\" stroke-width=\"2.6\" stroke-linecap=\"round\"/></g>");
+                u.Text(SquishSquad.House.HouseClub.Button, open ? 0 : 10, (h - 19) / 2, st, w, 0.5f);
+                _clubBtn.SetSvg(u.Markup, w, h, 12);
+            }
+            var b = ClubBox();
+            _clubBtn.Visible = ClubBtnOn;
+            bool isNew = ClubBtnOn && _clubNewN > 0;
+            _clubNew.Visible = isNew;
+            if (!ClubBtnOn) return;
+            var press = HeldShrink("clubbtn", b[0] + b[2] / 2, b[1] + b[3] / 2);
+            _clubBtn.Transform = Frame * press * Affine.Translate(b[0] + y.Snap[0], b[1] + y.Snap[1]);
+            if (isNew)
+            {
+                double ph = now % y.PulseMs / y.PulseMs, e = ph < 0.5 ? Ease(ph * 2) : Ease((1 - ph) * 2), sc = 1 + (y.PulseScale - 1) * e;
+                double w = y.BadgeSnap[2], cx = b[0] + b[2] + 10 - w / 2, cy = b[1] + y.Badge[1] + y.Badge[3] / 2;
+                _clubNew.Transform = Frame * press * Affine.Translate(cx, cy) * Affine.ScaleBy(sc, sc) * Affine.Translate(-w / 2, -y.BadgeSnap[3] / 2);
+            }
+        }
+        /// <summary>The club's page: a card per game not hidden, open or what to buy, NEW the ones not seen.</summary>
+        List<SquishSquad.Games.Club.ClubCard> ClubCards()
+        {
+            var S = _room.Save; var news = SquishSquad.House.HouseClub.NewList(PlayerPrefs.GetString(SquishSquad.House.HouseClub.NewKey, ""));
+            var l = new List<SquishSquad.Games.Club.ClubCard>();
+            foreach (var g in SquishSquad.House.HouseClub.Games)
+            {
+                if (SquishSquad.House.HouseGames.Hidden(SquishSquad.House.HouseClub.Room, g)) continue;
+                l.Add(new SquishSquad.Games.Club.ClubCard
+                {
+                    Game = g, Name = SquishSquad.House.HouseClub.NameOf(g), Where = SquishSquad.House.HouseClub.PlayedOn(g),
+                    Open = SquishSquad.House.HouseClub.Open(S, g) || SquishSquad.App.PerfLab.ClubOpen, New = news.Contains(g),
+                    Need = SquishSquad.House.HouseClub.NeedText(S, g, _level), Poster = SquishSquad.Games.Shared.PosterCard.Picture("club-" + g), PosterLock = SquishSquad.Games.Shared.PosterCard.Picture("club-" + g, true),
+                });
+            }
+            return l;
+        }
+        void OpenClub()
+        {
+            if (_bath != null || _sleep != null || _feed != null || _yard != null || ClubUp) return;
+            Save();
+            var cards = ClubCards();
+            PlayerPrefs.DeleteKey(SquishSquad.House.HouseClub.NewKey); _clubNewN = 0;   // (seen: the NEW badge goes; the cards show it this once)
+            _camera.enabled = false; if (_clubBtn != null) _clubBtn.Visible = false; if (_clubNew != null) _clubNew.Visible = false;
+            _squad.Freeze(true);   // (the room's creatures hold still under it)
+            _clubPage = SquishSquad.Games.Club.ClubGamesScreen.Create(transform.parent, cards);
+            _clubPage.OnExit = () => { _overGone = Time.frameCount; _clubPage?.Close(); _clubPage = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
+            _clubPage.OnPlay = g => { _clubPage?.Close(); _clubPage = null; PlayClub(g); };
+        }
+        // a club game's own screen (each its own world and camera), back to the page when it's left; the squishies' fun
+        // meters are the house's 'f' need, coins won go into the wallet
+        void PlayClub(string g)
+        {
+            var squad = GameSquad();
+            void Back() { _overGone = Time.frameCount; var c = _clubGameClose; _clubGameClose = null; c?.Invoke(); Save(); OpenClubAgain(); }
+            switch (g)
+            {
+                case SquishSquad.House.HouseClub.Beat:
+                {
+                    var s = SquishSquad.Games.Club.Beat.BeatScreen.Create(transform.parent, squad, NameOf);
+                    s.Fun = k => _sim.NeedOf(k, "f"); s.RaiseFun = (k, v) => _sim.RaiseNeed(k, "f", v); s.Coins = n => Earn?.Invoke(n);
+                    _clubGameClose = s.Close; s.OnExit = Back; break;
+                }
+                case SquishSquad.House.HouseClub.Machine:
+                {
+                    var s = SquishSquad.Games.Club.Machine.MachineScreen.Create(transform.parent, squad, NameOf);
+                    s.Fun = k => _sim.NeedOf(k, "f"); s.RaiseFun = (k, v) => _sim.RaiseNeed(k, "f", v); s.Coins = n => Earn?.Invoke(n); s.Xp = n => EarnXp?.Invoke(n);
+                    _clubGameClose = s.Close; s.OnExit = Back; break;
+                }
+                case SquishSquad.House.HouseClub.Hockey:
+                {
+                    var s = SquishSquad.Games.Club.Hockey.HockeyScreen.Create(transform.parent, squad, NameOf);
+                    s.Fun = k => _sim.NeedOf(k, "f"); s.RaiseFun = (k, v) => _sim.RaiseNeed(k, "f", v); s.Coins = n => Earn?.Invoke(n);
+                    _clubGameClose = s.Close; s.OnExit = Back; break;
+                }
+                default: if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); return;
+            }
+        }
+        // (measuring, PerfLab clubplay=<game>: that game opened 2 s after the club is in, as its card's PLAY does)
+        double _perfClubAt = -1;
+        void PerfClub(double now)
+        {
+            var g = SquishSquad.App.PerfLab.ClubPlay;
+            if (string.IsNullOrEmpty(g) || _sim.S.Cur != SquishSquad.House.HouseClub.Room || ClubUp || _unlock != null || _entering || _room.Busy || _fillT0 >= 0) return;
+            if (_perfClubAt < 0) { _perfClubAt = now + 2000; return; }
+            if (now < _perfClubAt) return;
+            _perfClubAt = double.MaxValue;
+            if (_camera != null) _camera.enabled = false; _squad.Freeze(true);
+            PlayClub(g);
+        }
+        void OpenClubAgain()
+        {
+            // (the page comes back over the house, which stays switched off under it)
+            _clubPage = SquishSquad.Games.Club.ClubGamesScreen.Create(transform.parent, ClubCards());
+            _clubPage.OnExit = () => { _overGone = Time.frameCount; _clubPage?.Close(); _clubPage = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
+            _clubPage.OnPlay = g => { _clubPage?.Close(); _clubPage = null; PlayClub(g); };
+        }
+
         /// <summary>Coins won in the house's games (Shh! Sleepover's Blitz, its medium and hard nights) into the app's wallet.</summary>
         public Action<double> Earn;
+        /// <summary>XP won in the house's games (Dance Machine, 2026-12-11): the player's level.</summary>
+        public Action<double> EarnXp;
 
         // "NEW GAME UNLOCKED!" (2026-12-08, the user: after buying a bed, an animation that shows the game was unlocked,
         // one that every room can use: Screens/Unlock): when a bought item opens games (HouseShop.GameUnlocked: the first
@@ -566,7 +701,7 @@ namespace SquishSquad.House.View
             var info = HouseUnlocks.Info(u, g => SquishSquad.Screens.UnlockPosters.For(g, _yardLayout));
             if (info == null) { Toast(HouseUnlocks.ToastOf(u)); return; }
             // the button that has them now, in screen dp (frame px -> the screen's px -> dp), when it's this room's
-            var b = _sim.S.Cur != u.Room ? null : u.Room == "bedroom" ? SleepBox() : u.Room == "backyard" ? YardBox() : u.Room == "kitchen" ? YardBox() : null;
+            var b = _sim.S.Cur != u.Room ? null : u.Room == "bedroom" ? SleepBox() : u.Room == "backyard" ? YardBox() : u.Room == "kitchen" ? YardBox() : u.Room == SquishSquad.House.HouseClub.Room ? ClubBox() : null;
             if (b != null)
             {
                 info.TargetX = (float)((b[0] + b[2] / 2 + HouseFrame.MX) * _k / UiPiece.PxPerDp);
@@ -586,7 +721,7 @@ namespace SquishSquad.House.View
         // PLAY NOW: the Catalog closed, the room's games opened (in that room: entered first, opened once it's in)
         void PlayUnlocked(string room)
         {
-            Action open = room == "bedroom" ? OpenSleep : room == "backyard" ? OpenYard : room == "kitchen" ? OpenFeed : (Action)null;
+            Action open = room == "bedroom" ? OpenSleep : room == "backyard" ? OpenYard : room == "kitchen" ? OpenFeed : room == SquishSquad.House.HouseClub.Room ? OpenClub : (Action)null;
             if (open == null) return;
             if (_sim.Shop) _sim.CloseShop();
             if (_sim.S.Cur != room) Enter(room, null, null, Now);
@@ -606,6 +741,7 @@ namespace SquishSquad.House.View
             // (the item's name: the game's cheapest toy, or the first bed past the starter)
             var S = _room.Save;
             if (room == "backyard") { var ids = HouseYard.Ids(g, S.D); if (ids.Count > 0 && S.D.Row(ids[0]) is JObj r) u.Item = S.D.ShortName(r); }
+            else if (room == SquishSquad.House.HouseClub.Room) { var rs = SquishSquad.House.HouseClub.RowsOf(S.D, g); if (rs.Count > 0) u.Item = S.D.ShortName(rs[0]); }
             else if (room == "bedroom") { var st = HouseBedroom.StarterId(S); foreach (var r in S.D.Rows) if (HouseBedroom.IsBed(r) && r.Str("id") != st) { u.Item = S.D.ShortName(r); break; } }
             ShowUnlock(u, true);
         }
@@ -763,12 +899,15 @@ namespace SquishSquad.House.View
             if (_room == null) return;
             if (_yard != null) { if (!_yard.Up) DrawChrome(Now); return; }   // (the yard games are up: its own Escape leaves them)
             if (_feed != null) { if (!_feed.Up) DrawChrome(Now); return; }   // (the feeding game: its own too)
+            if (_sleep != null || _bath != null || ClubUp) _movie?.Hush();   // (the room's groove and TVs quiet under a game: its own sounds)
             if (_sleep != null) return;   // (the bedroom's games: their own too)
             if (_bath != null) return;   // (the bathroom's games: theirs too)
+            if (ClubUp) return;   // (the Dance Club's page and games: theirs too)
             double now = Now;
             if (!_revealed) return;   // (built, behind the menu's trip: Reveal)
             StepDrawing(now);
             PerfUnlock(now);
+            PerfClub(now);
             // (a room being entered, or its values being read on another thread: the save and the squad stand still, and what's
             //  tapped meanwhile waits)
             // ("NEW GAME UNLOCKED!" over the house: its own touches and back, none of them the house's)
@@ -787,7 +926,7 @@ namespace SquishSquad.House.View
             if (_unlock != null) { }   // (the reveal's up: the house only draws)
             else if (_afterUnlock != null) { var open = _afterUnlock; _afterUnlock = null; open(); }   // (its PLAY NOW, the room in)
             else HandleInput(now);
-            if (_yard != null || _feed != null || _sleep != null || _bath != null || this == null) return;
+            if (_yard != null || _feed != null || _sleep != null || _bath != null || ClubUp || this == null) return;
             if (_entering) { DrawChrome(now); BeginDrawing(); return; }
             // PERF 2026-11-20 (webgame/patches.mjs safe / loop, app/menu.js SquishPerf.freeze): the house stands still
             // (creatures, clocks, fish...) while its Catalog book or its map covers the room; time doesn't run for it meanwhile
@@ -839,6 +978,7 @@ namespace SquishSquad.House.View
             DrawFeedBtn();
             DrawSleepBtn(now);
             DrawBathBtn();
+            DrawClubBtn(now);
             DrawNeeds(now);
             DrawBack();
             DrawToast(now);
@@ -919,6 +1059,7 @@ namespace SquishSquad.House.View
                 if (OnFeedBtn(fx, fy)) { _press = "feedbtn"; _held = "feedbtn"; return; }
                 if (OnSleepBtn(fx, fy)) { _press = "sleepbtn"; _held = "sleepbtn"; return; }
                 if (OnBathBtn(fx, fy)) { _press = "bathbtn"; _held = "bathbtn"; return; }
+                if (OnClubBtn(fx, fy)) { _press = "clubbtn"; _held = "clubbtn"; return; }
                 if (OnBack(fx, fy)) { _press = "back"; _held = "back"; return; }
                 if (OnNeeds(fx, fy)) { _press = "none"; return; }   // (the needs card: a press on it isn't the room's)
                 if (_sim.Edit) EditPress(fx, fy, b.x, b.y, now);
@@ -959,6 +1100,7 @@ namespace SquishSquad.House.View
                 case "feedbtn": if (!_moved) OpenFeed(); return;
                 case "sleepbtn": if (!_moved) OpenSleep(); return;
                 case "bathbtn": if (!_moved) OpenBath(); return;
+                case "clubbtn": if (!_moved) OpenClub(); return;
                 case "back": if (!_moved) Leave(); return;
             }
             if (_moved) return;   // (a drag, not a tap)
@@ -985,6 +1127,7 @@ namespace SquishSquad.House.View
                 case "feedbtn": _held = OnFeedBtn(fx, fy) ? "feedbtn" : null; break;
                 case "sleepbtn": _held = OnSleepBtn(fx, fy) ? "sleepbtn" : null; break;
                 case "bathbtn": _held = OnBathBtn(fx, fy) ? "bathbtn" : null; break;
+                case "clubbtn": _held = OnClubBtn(fx, fy) ? "clubbtn" : null; break;
                 case "back": _held = OnBack(fx, fy) ? "back" : null; break;
                 case null: if (_heldId != null) _held = HeldAt(fx, fy, now) == _heldId ? _heldId : null; break;
             }
@@ -1160,6 +1303,7 @@ namespace SquishSquad.House.View
             if (_yard != null) Destroy(_yard.gameObject);
             _sleep?.Close();
             _bath?.Close();
+            _clubPage?.Close(); _clubGameClose?.Invoke();
             _feed?.Close();
             _unlock?.Remove(); _unlock = null;
             _squad?.Destroy();

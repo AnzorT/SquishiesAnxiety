@@ -13,7 +13,10 @@ const rd = f => fs.readFileSync(f, 'utf8'), b64 = f => fs.readFileSync(f).toStri
 const sleep = rd(path.join(P, '../sleepover/index.html'));
 const scripts = [...sleep.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 // the rig's scripts: the drawings' fetch (replaced below), RiveRig, the generic rig, the pet shop's, the moves (the first six)
-const rigs = scripts.filter(s => /window\.fetch=u=>\/bao-front|Squish Squad Rive-style rig|Generic Rive-style renderer|Pet Shop creatures|9 new Pet Shop creatures|Mittens move library/.test(s.slice(0, 400)));
+const rigs = scripts.filter(s => /window\.fetch=u=>\/bao-front|Squish Squad Rive-style rig|Generic Rive-style renderer|Pet Shop creatures|9 new Pet Shop creatures|Mittens move library/.test(s.slice(0, 400)))
+  // (the owner, 2026-12-10: "remove the arm extensions for all the characters, the part that connects the hand to the body"):
+  // the arm's tube from the shoulder to a reaching paw is never drawn, only the paw
+  .map(s => s.replace("set(E.armT[i], 'opacity', r2(SM((len - 7.5) / 5)));", "set(E.armT[i], 'opacity', 0);"));
 if (rigs.length !== 6) throw new Error('expected 6 rig scripts in ../sleepover/index.html, found ' + rigs.length);
 // the sketch's roster (the player's squishies, "own N" on the first card: the first N): the other house games' squad, then
 // more of the house's roster (house-cat.json, its order). The Pet Shop rigs fetch their drawings
@@ -32,12 +35,12 @@ const fonts = { FREDOKA: 'data:font/ttf;base64,' + b64(path.join(FONT, 'Fredoka_
 const fontsLinked = { FREDOKA: 'fonts/Fredoka_700Bold.ttf', NUNITO: 'fonts/Nunito_800ExtraBold.ttf' };
 // the Dance Room at each renovation tier (src/rooms: tools/unity/house-test kitchenbg tier<n>.json): inline in the
 // one-file page, beside the hosted one
-const tiers = [1, 2, 3, 4, 5].filter(t => fs.existsSync(path.join(P, 'src/rooms/tier' + t + '.jpg')));   // (those drawn so far)
+const tiers = [2].filter(t => fs.existsSync(path.join(P, 'src/rooms/tier' + t + '.jpg')));   // (those drawn so far)
 const roomsInline = 'window.DROP_ROOMS={' + tiers.map(t => t + ':"data:image/jpeg;base64,' + b64(path.join(P, 'src/rooms/tier' + t + '.jpg')) + '"').join(',') + '};';
 const roomsLinked = 'window.DROP_ROOMS={' + tiers.map(t => t + ':"rooms/tier' + t + '.jpg"').join(',') + '};';
 // the speaker stacks (src/art: tools/speakers.mjs): inline in the one-file page, beside the hosted one
-const SPK = JSON.parse(rd(path.join(P, 'src/art/speakers.json')));
-const spkJs = linked => 'window.DROP_SPEAKERS={' + [1, 2, 3, 4, 5].map(t => t + ':{' + ['L', 'R'].map(sd => `${sd}:{box:${JSON.stringify(SPK[t + sd].box)},src:${JSON.stringify(linked ? 'art/speaker' + t + sd + '.svg' : 'data:image/svg+xml;base64,' + b64(path.join(P, 'src/art/speaker' + t + sd + '.svg')))}}`).join(',') + '}').join(',') + '};';
+// (the speaker stacks are drawn in code by src/game.js now; src/art and tools/speakers.mjs are the old house-drawn ones, unused)
+const spkJs = () => '';
 const page = f => { let h = rd(path.join(P, 'src/page.html')); for (const k in f) h = h.split('%%' + k + '%%').join(f[k]); return h; };
 const code = ['engine.js', 'music.js', 'game.js'].map(f => '<script>' + esc(rd(path.join(P, 'src', f))) + '</script>').join('\n');
 const one = '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">\n' + page(fonts) + '\n' + rigs.map(s => '<script>' + esc(s) + '</script>').join('\n') + '\n<script>' + esc(roomsInline + spkJs(false)) + '</script>\n' + code + '\n</html>\n';
@@ -46,7 +49,5 @@ fs.mkdirSync(path.join(P, 'dist/rooms'), { recursive: true }); fs.mkdirSync(path
 fs.writeFileSync(path.join(P, 'dist/rigs.js'), rigs.join(';\n'));
 fs.writeFileSync(path.join(P, 'dist/artifact.html'), page(fontsLinked) + '\n<script src="rigs.js"></script>\n<script>' + esc(roomsLinked + spkJs(true)) + '</script>\n' + code + '\n');
 for (const t of tiers) fs.copyFileSync(path.join(P, 'src/rooms/tier' + t + '.jpg'), path.join(P, 'dist/rooms/tier' + t + '.jpg'));
-fs.mkdirSync(path.join(P, 'dist/art'), { recursive: true });
-for (const f of fs.readdirSync(path.join(P, 'src/art'))) if (f.endsWith('.svg')) fs.copyFileSync(path.join(P, 'src/art', f), path.join(P, 'dist/art', f));
 for (const f of ['Fredoka_700Bold.ttf', 'Nunito_800ExtraBold.ttf']) fs.copyFileSync(path.join(FONT, f), path.join(P, 'dist/fonts', f));
 console.log('index.html', (one.length / 1048576).toFixed(2) + ' MB (tiers ' + tiers.join(', ') + '); dist/rigs.js', (fs.statSync(path.join(P, 'dist/rigs.js')).size / 1048576).toFixed(2) + ' MB');

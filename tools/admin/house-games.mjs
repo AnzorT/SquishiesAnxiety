@@ -4,12 +4,14 @@
 //   { backyard: { "Hoop Shot": false, "Bounce Dunk": false, "Hoop Climb": false, "Penalty Kick": false, "Hopscotch": false,
 //                 "Bounce Up": false, "Slide & Splash": false, "Cornhole": false, "Ping-Pong": false },
 //     kitchen:  { "Feed Squad": false },
-//     bedroom:  { "Shh! Sleepover": false } }
+//     bedroom:  { "Shh! Sleepover": false },
+//     dance:    { "Drop the Beat": false, "Dance Machine": false, "Air Hockey": false, "Pinball": false } }
 // The Firebase console can flip them too. The app reads the doc when its menu opens (signed in) and keeps the last one
 // read on the phone, so a change shows the next time the app starts: no app update, no deploy.
 // Hidden: the backyard game's card is off the Yard Games page (and its toy off the Backyard catalog once every game
 // that toy opens is hidden; all nine hidden: no YARD GAMES button); the kitchen's FEED SQUAD button goes; the bedroom's
-// BEDROOM GAMES button goes.
+// BEDROOM GAMES button goes; the Dance Club's game is off CLUB GAMES, Dance Machine's / Air Hockey's / Pinball's machine
+// off its catalog's Games tab (the three hidden: no Games tab; all four: no CLUB GAMES button).
 //
 //   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/house-games.mjs                          (shows it)
 //   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/house-games.mjs --seed                   (writes every
@@ -30,6 +32,7 @@ const ROOMS = {
   backyard: { hoop: 'Hoop Shot', dunk: 'Bounce Dunk', climb: 'Hoop Climb', soccer: 'Penalty Kick', hop: 'Hopscotch', tramp: 'Bounce Up', slide: 'Slide & Splash', corn: 'Cornhole', pong: 'Ping-Pong' },
   kitchen: { feed: 'Feed Squad' },
   bedroom: { sleepover: 'Shh! Sleepover' },
+  dance: { beat: 'Drop the Beat', machine: 'Dance Machine', hockey: 'Air Hockey', pinball: 'Pinball' },
 };
 
 if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
