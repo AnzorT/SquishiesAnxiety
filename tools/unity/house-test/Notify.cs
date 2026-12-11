@@ -187,10 +187,10 @@ static class NotifyCheck
 
         // left in the background with the house open for 2 hours: its needs drop as a closed house's
         var c0 = sim.Cs[0];
-        foreach (var k in new[] { "h", "c", "e", "f" }) c0.N[k] = 80;
+        foreach (var k in HouseNeeds.Keys) c0.N[k] = 80;
         sim.Away(2 * H);
-        Check(Math.Abs(c0.N["h"] - (80 - 14)) < 1e-9 && Math.Abs(c0.N["c"] - (80 - 9)) < 1e-9 && Math.Abs(c0.N["e"] - (80 - 12)) < 1e-9 && Math.Abs(c0.N["f"] - (80 - 10)) < 1e-9,
-            $"Away(2 h): h 80 -> {c0.N["h"]:0.#}, c -> {c0.N["c"]:0.#}, e -> {c0.N["e"]:0.#}, f -> {c0.N["f"]:0.#} (the away rates)");
+        Check(Math.Abs(c0.N["h"] - (80 - 14)) < 1e-9 && Math.Abs(c0.N["c"] - (80 - 9)) < 1e-9 && Math.Abs(c0.N["e"] - (80 - 12)) < 1e-9,
+            $"Away(2 h): h 80 -> {c0.N["h"]:0.#}, c -> {c0.N["c"]:0.#}, e -> {c0.N["e"]:0.#} (the away rates)");
         sim.Away(0);
         Check(Math.Abs(c0.N["h"] - 66) < 1e-9, "Away(0): nothing");
 

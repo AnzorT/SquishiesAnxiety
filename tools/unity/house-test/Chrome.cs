@@ -143,7 +143,7 @@ static class CreatureCheck
                 var c = sim.Cs.Find(x => x.Key == o.Str("key"));
                 double e = Math.Max(Math.Abs(c.X - o.Num("x")), Math.Abs(c.Y - o.Num("y")));
                 e = Math.Max(e, Math.Max(Math.Abs(c.Spin - o.Num("spin")), Math.Abs(c.Wk - o.Num("wk"))));
-                foreach (var k in new[] { "h", "c", "e", "f" }) e = Math.Max(e, Math.Abs(c.N[k] - o.Obj("N").Num(k)));
+                foreach (var k in HouseNeeds.Keys) e = Math.Max(e, Math.Abs(c.N[k] - o.Obj("N").Num(k)));
                 if (vis.Contains(c.Key)) foreach (var k in o.Obj("ext").Keys) e = Math.Max(e, Math.Abs((c.Ext.TryGetValue(k, out var v) ? v : 0) - o.Obj("ext").Num(k)));
                 if (c.Moving != o.Truthy("moving")) e = Math.Max(e, 1);
                 worst = Math.Max(worst, e);
@@ -283,7 +283,7 @@ static class ActCheck
                 Num("x", c.X, o.Num("x")); Num("tx", c.Tx, o.Num("tx")); Num("ty", c.Ty, o.Num("ty")); Num("wk", c.Wk, o.Num("wk")); Num("ph", c.Ph, o.Num("ph")); Num("y", c.Y, o.Num("y")); Num("spin", c.Spin, o.Num("spin")); Num("lift", c.Lift, o.Num("lift")); Num("liftTo", c.LiftTo, o.Num("liftTo"));
                 Str("mode", c.Mode, o.Str("mode")); Str("seat", c.Seat, o.Str("seat")); Str("useItem", c.UseItem, o.Str("useItem")); Str("wSt", c.WSt, o.Str("wSt")); Str("napSt", c.NapSt, o.Str("napSt"));
                 Num("z", c.Z ?? -1, o["z"] is double zz ? zz : -1); Num("useEnd", c.UseEnd, o.Num("useEnd")); Num("eatEnd", c.EatEnd, o.Num("eatEnd"));
-                foreach (var k in new[] { "h", "c", "e", "f" }) Num("N." + k, c.N[k], o.Obj("N").Num(k));
+                foreach (var k in HouseNeeds.Keys) Num("N." + k, c.N[k], o.Obj("N").Num(k));
                 if (vis.Contains(c.Key)) foreach (var k in o.Obj("ext").Keys) Num("ext." + k, c.Ext.TryGetValue(k, out var v) ? v : 0, o.Obj("ext").Num(k));
                 if (why.Count > 0) { bad++; first ??= $"frame {f} {c.Key}: {string.Join("; ", why)}"; }
             }

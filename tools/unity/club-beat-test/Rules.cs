@@ -45,7 +45,7 @@ static partial class Program
                     int k = BeatRules.ClipIndexAt(p, t); if (k != ci) { ci = k; hy.Clip(p.Clips[k].Join); }
                 }
                 int st = BeatRules.Stars(sc.Total, hy.Avg);
-                o.Append($",\"hype\":{{\"h\":{N(hy.H)},\"avg\":{N(hy.Avg)},\"bands\":\"{bands}\"}},\"stars\":{st},\"coins\":{BeatRules.Coins(st)},\"funGain\":{N(BeatRules.FunGain(st))},\"funAfter\":[{N(BeatRules.FunAfter(0, st))},{N(BeatRules.FunAfter(37.5, st))},{N(BeatRules.FunAfter(95, st))}]");
+                o.Append($",\"hype\":{{\"h\":{N(hy.H)},\"avg\":{N(hy.Avg)},\"bands\":\"{bands}\"}},\"stars\":{st},\"coins\":{BeatRules.Coins(st)}");
                 o.Append(",\"beatAt\":[");
                 for (int i = 0; i < 6; i++) { if (i > 0) o.Append(','); o.Append(N(BeatRules.BeatAt(p, p.Length * i / 5.0))); }
                 o.Append("],\"cues\":[");

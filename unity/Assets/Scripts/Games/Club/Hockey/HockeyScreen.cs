@@ -3,7 +3,7 @@
 // ScreenHost, the rival a SlotCreature on the native rig (two mounts: whole, and its arms over the table), its sounds
 // made as the sketch makes them (HockeySounds on Snd.Synth). Thin: the pictures loaded in the background (the room of the
 // rival picked, the rest once), the arena's lights drawn as four meshes, the rival's trip to the rig after its step.
-//   var s = HockeyScreen.Create(parent, squadKeys, nameOf);  s.Fun = ...; s.RaiseFun = ...; s.Coins = ...; s.OnExit = () => s.Close();
+//   var s = HockeyScreen.Create(parent, squadKeys, nameOf);  s.Played = ...; s.Coins = ...; s.OnExit = () => s.Close();
 using System;
 using System.Collections.Generic;
 using SquishSquad.App;
@@ -23,10 +23,9 @@ namespace SquishSquad.Games.Club.Hockey
         Camera _cam;
         HockeyFlowView _view;
 
-        /// <summary>A squishy's fun (the house's 'f' need, 0..100).</summary>
-        public Func<string, double> Fun = _ => 70;
-        /// <summary>Raise that squishy's fun by this much (a finished match: the rival and the fans at the table).</summary>
-        public Action<string, double> RaiseFun;
+        /// <summary>A finished match: who played it (the rival, when it's the player's own; the house makes it hungrier and
+        /// sleepier).</summary>
+        public Action<List<string>> Played;
         /// <summary>Coins won (a finished match).</summary>
         public Action<int> Coins;
 
@@ -54,7 +53,7 @@ namespace SquishSquad.Games.Club.Hockey
             _view = new HockeyFlowView(wDp, hDp, _squad, () => Clock.Now)
             {
                 OnBack = Exit, NameOf = _nameOf ?? (k => k),
-                RaiseFun = (k, v) => RaiseFun?.Invoke(k, v),
+                Played = keys => Played?.Invoke(keys),
                 Coins = c => Coins?.Invoke(c),
                 Sound = render => SquishSquad.Audio.Snd.Synth(render),
                 Haptic = SquishSquad.Audio.Snd.Haptic,

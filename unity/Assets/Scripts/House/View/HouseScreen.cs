@@ -634,8 +634,8 @@ namespace SquishSquad.House.View
             _clubPage.OnExit = () => { _overGone = Time.frameCount; _clubPage?.Close(); _clubPage = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
             _clubPage.OnPlay = g => { _clubPage?.Close(); _clubPage = null; PlayClub(g); };
         }
-        // a club game's own screen (each its own world and camera), back to the page when it's left; the squishies' fun
-        // meters are the house's 'f' need, coins won go into the wallet
+        // a club game's own screen (each its own world and camera), back to the page when it's left; a round played makes
+        // its players hungrier and sleepier (Tired), coins won go into the wallet
         void PlayClub(string g)
         {
             var squad = GameSquad();
@@ -645,22 +645,34 @@ namespace SquishSquad.House.View
                 case SquishSquad.House.HouseClub.Beat:
                 {
                     var s = SquishSquad.Games.Club.Beat.BeatScreen.Create(transform.parent, squad, NameOf);
-                    s.Fun = k => _sim.NeedOf(k, "f"); s.RaiseFun = (k, v) => _sim.RaiseNeed(k, "f", v); s.Coins = n => Earn?.Invoke(n);
+                    s.Played = keys => Tired(keys, 1); s.Coins = n => Earn?.Invoke(n);
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 case SquishSquad.House.HouseClub.Machine:
                 {
                     var s = SquishSquad.Games.Club.Machine.MachineScreen.Create(transform.parent, squad, NameOf);
-                    s.Fun = k => _sim.NeedOf(k, "f"); s.RaiseFun = (k, v) => _sim.RaiseNeed(k, "f", v); s.Coins = n => Earn?.Invoke(n); s.Xp = n => EarnXp?.Invoke(n);
+                    s.Played = keys => Tired(keys, 1); s.Coins = n => Earn?.Invoke(n); s.Xp = n => EarnXp?.Invoke(n);
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 case SquishSquad.House.HouseClub.Hockey:
                 {
                     var s = SquishSquad.Games.Club.Hockey.HockeyScreen.Create(transform.parent, squad, NameOf);
-                    s.Fun = k => _sim.NeedOf(k, "f"); s.RaiseFun = (k, v) => _sim.RaiseNeed(k, "f", v); s.Coins = n => Earn?.Invoke(n);
+                    s.Played = keys => Tired(keys, 1); s.Coins = n => Earn?.Invoke(n);
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 default: if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); return;
+            }
+        }
+        // (2026-12-11, the user: "make so that the game playing reduce even more the eat and sleep meter of the
+        // characters") rounds of a play game finished, the yard's or the Dance Club's: each squishy who played them is
+        // HouseNeeds.PlayH hungrier and PlayE sleepier a round, on top of the time's own drop (the house saved)
+        void Tired(IEnumerable<string> keys, int rounds)
+        {
+            if (keys == null || rounds <= 0 || _sim == null) return;
+            foreach (var k in keys)
+            {
+                _sim.RaiseNeed(k, "h", -SquishSquad.House.HouseNeeds.PlayH * rounds);
+                _sim.RaiseNeed(k, "e", -SquishSquad.House.HouseNeeds.PlayE * rounds);
             }
         }
         // (measuring, PerfLab clubplay=<game>: that game opened 2 s after the club is in, as its card's PLAY does)
@@ -877,6 +889,7 @@ namespace SquishSquad.House.View
                 _camera.enabled = false; if (_yardBtn != null) _yardBtn.Visible = false; if (_yardNew != null) _yardNew.Visible = false;
                 _squad.Freeze(true);
             };
+            _yard.Played = (k, n) => Tired(new[] { k }, n);
             _yard.OnExit = () => { _overGone = Time.frameCount; _yard = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
 
@@ -1312,13 +1325,13 @@ namespace SquishSquad.House.View
             catch (Exception e) { Debug.LogWarning("[house] achievements: " + e.Message); }
         }
 
-        // Happy Squad: every friend in the house with all four needs over 90 (looked at every 2 s)
+        // Happy Squad: every friend in the house with all three needs over 90 (looked at every 2 s)
         double _happyAt;
         void AchHappy(double now)
         {
             if (now < _happyAt) return;
             _happyAt = now + 2000;
-            if (_sim.Cs.Count > 0 && _sim.Cs.TrueForAll(c => c.N != null && c.N["h"] > 90 && c.N["c"] > 90 && c.N["e"] > 90 && c.N["f"] > 90))
+            if (_sim.Cs.Count > 0 && _sim.Cs.TrueForAll(c => c.N != null && c.N["h"] > 90 && c.N["c"] > 90 && c.N["e"] > 90))
                 SquishSquad.Screens.Achieve.Flag("house.happy");
         }
 

@@ -1,8 +1,8 @@
 // Drop the Beat in Unity (2026-12-11; the sketch prototypes/dance-club, game.js): the club's one screen and its flow, pure
 // C# (BeatScreen puts it on screen; tools/unity/club-beat-test draws its frames next to the sketch's).
-//   WHO'S DANCING (the first card, with the game's title: the squad's tiles, the least fun picked, LET'S DANCE, How to play)
+//   WHO'S DANCING (the first card, with the game's title: the squad's tiles, the first six picked, LET'S DANCE, How to play)
 //   -> the booth (the build: the song list's 10 cards you swipe, tap to hear, drag into the 8 slots; the score; PLAY)
-//   -> the song (the squad dances, the crowd cheers, the lights follow the hype; STOP) -> the result (stars, fun, coins;
+//   -> the song (the squad dances, the crowd cheers, the lights follow the hype; STOP) -> the result (stars, coins;
 //   EDIT SONG / PLAY AGAIN). HOW TO PLAY from the first card's link and the booth's ? orb. BACK on the first card leaves.
 // The room is still before PLAY (nothing moves, nothing is drawn again); in the song only transforms, fades and the
 // lights' quads change (BeatSprites), and a piece is drawn again only when what it says changes (a slot, the bar's word).
@@ -46,8 +46,8 @@ namespace SquishSquad.Games.Club.Beat
         // ---- what the host gives ----
         public Action OnBack;
         public Func<string, string> NameOf = k => k;
-        public Func<string, double> Fun = _ => 70;
-        public Action<string, double> RaiseFun;
+        /// <summary>A song played to its end: the dancers' keys.</summary>
+        public Action<List<string>> Played;
         public Action<int> Coins;
         public Action<Func<float[]>> Sound;
         public Action<string> Haptic;
@@ -117,7 +117,7 @@ namespace SquishSquad.Games.Club.Beat
             PickCard(first: true);
         }
 
-        // who's dancing: the least fun picked for you (at most six), or the squad picked last time
+        // who's dancing: the squad picked last time, or the squad's first six
         readonly List<string> _picks = new List<string>();
         void PickCard(bool first = false)
         {
@@ -126,19 +126,13 @@ namespace SquishSquad.Games.Club.Beat
             if (_picks.Count == 0)
             {
                 foreach (var k in _savedSquad) if (_owned.Contains(k) && !_picks.Contains(k) && _picks.Count < 6) _picks.Add(k);
-                if (_picks.Count == 0)
-                {
-                    var o = new List<string>(_owned);
-                    o.Sort((a, b) => FunOf(a).CompareTo(FunOf(b)));
-                    for (int i = 0; i < o.Count && i < 6; i++) _picks.Add(o[i]);
-                }
+                if (_picks.Count == 0) for (int i = 0; i < _owned.Count && i < 6; i++) _picks.Add(_owned[i]);
             }
             for (int i = _picks.Count - 1; i >= 0; i--) if (!_owned.Contains(_picks[i])) _picks.RemoveAt(i);
             LineUp();
             Show(card: true, wide: false, instant: first);
             _tilesDirty = true;
         }
-        double FunOf(string k) { double f = Fun != null ? Fun(k) : 70; return double.IsNaN(f) ? 0 : f; }
 
         void RulesCard()
         {
@@ -257,7 +251,6 @@ namespace SquishSquad.Games.Club.Beat
         // ================================================================================================================
         BeatScore _bld; BeatRules.Hype _hy;
         bool _over; double _endAt, _clockBase; int _clipI = -1, _beatI = -9;
-        readonly Dictionary<string, double> _before = new Dictionary<string, double>();
         double _gt;
         void Begin()
         {
@@ -267,7 +260,6 @@ namespace SquishSquad.Games.Club.Beat
             Now = Page.Play; _over = false; _endAt = 0; _clipI = -1; _beatI = -9; _gt = -1; ClearFx();
             _clockBase = _now() + 350;
             Music?.Start(_plan);
-            _before.Clear(); foreach (var d in _dancers) _before[d.Key] = FunOf(d.Key);
             Show(card: false, wide: false);
             _slotsDirty = _keysDirty = _listDirty = true;
             Banner("DROP THE BEAT!", "Watch the squad dance", 2.2);
@@ -294,20 +286,15 @@ namespace SquishSquad.Games.Club.Beat
         }
         bool _footsOn;
 
-        // the result: stars from the build and the hype, each dancer's fun before and after
+        // the result: stars from the build and the hype; the dancers told to the house (hungrier and sleepier)
         BeatCards.ResultInfo _res; double _resT0; int _starsSaid; bool _coinsSaid;
         void Result()
         {
             Now = Page.Result; Music?.FadeOut(0.6);
             int st = BeatRules.Stars(_bld.Total, _hy.Avg), coins = BeatRules.Coins(st);
-            double gain = BeatRules.FunGain(st);
             _res = new BeatCards.ResultInfo { Clips = _plan.Clips.Count, Seconds = (int)BeatRules.JsRound(_plan.Length), Stars = st, Song = _bld.Total, Hype = (int)BeatRules.JsRound(_hy.Avg), Joins = _bld.Joins, Clashes = _bld.Clashes, Coins = coins };
-            foreach (var d in _dancers)
-            {
-                double a = _before.TryGetValue(d.Key, out var v) ? v : FunOf(d.Key);
-                _res.Rows.Add((NameOf?.Invoke(d.Key) ?? d.Key, a, BeatRules.FunAfter(a, st)));
-                RaiseFun?.Invoke(d.Key, gain);
-            }
+            var played = new List<string>(); foreach (var d in _dancers) if (!played.Contains(d.Key)) played.Add(d.Key);
+            if (played.Count > 0) Played?.Invoke(played);
             if (coins > 0) Coins?.Invoke(coins);
             _resT0 = _now(); _starsSaid = 0; _coinsSaid = false; _resultDirty = true;
             Show(card: true, wide: false);

@@ -86,6 +86,7 @@ static partial class Program
             "jsprof" => JsProfMode(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
             "slideend" => SlideEnd(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 105, args.Length > 2 ? args[2] : null),
             "sprites" => SpritesSim(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 85, args.Length > 2 ? int.Parse(args[2]) : 2400, args.Length <= 3 || args[3] != "0"),
+            "plays" => Plays(args.Length > 1 ? args[1..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             "mount" => MountTime(args.Length > 1 ? args[1..] : new[] { "mittens", "poppy", "bao" }),
             _ => 1,
         };

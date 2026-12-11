@@ -5,7 +5,7 @@
 // the audio clock (BeatScreen.Music.cs), the room's pictures loaded in the background, the effects (BeatSounds on
 // Snd.Synth), the save. The screen opens on its own first card (WHO'S DANCING, the game's title) under its own cover
 // (the flow's first frame: the title on the club's dark), which fades once the room and the lights' atlas are in.
-//   var s = BeatScreen.Create(parent, squadKeys, nameOf);  s.Fun = ...; s.RaiseFun = ...; s.Coins = ...; s.OnExit = () => s.Close();
+//   var s = BeatScreen.Create(parent, squadKeys, nameOf);  s.Played = ...; s.Coins = ...; s.OnExit = () => s.Close();
 using System;
 using System.Collections.Generic;
 using SquishSquad.App;
@@ -24,10 +24,8 @@ namespace SquishSquad.Games.Club.Beat
         BeatFlowView _view;
         double _openedAt;
 
-        /// <summary>A squishy's fun (the house's 'f' need, 0..100).</summary>
-        public Func<string, double> Fun = _ => 70;
-        /// <summary>Raise that squishy's fun by this much (a finished song: each dancer).</summary>
-        public Action<string, double> RaiseFun;
+        /// <summary>A song played to its end: the dancers' keys (the house makes them hungrier and sleepier).</summary>
+        public Action<List<string>> Played;
         /// <summary>Coins won (a finished song).</summary>
         public Action<int> Coins;
 
@@ -67,8 +65,7 @@ namespace SquishSquad.Games.Club.Beat
             _view = new BeatFlowView(wDp, hDp, _squad, () => Clock.Now)
             {
                 OnBack = Exit, NameOf = _nameOf ?? (k => k),
-                Fun = k => Fun != null ? Fun(k) : 70,
-                RaiseFun = (k, v) => RaiseFun?.Invoke(k, v),
+                Played = keys => Played?.Invoke(keys),
                 Coins = c => Coins?.Invoke(c),
                 Sound = render => SquishSquad.Audio.Snd.Synth(render),
                 Haptic = SquishSquad.Audio.Snd.Haptic,

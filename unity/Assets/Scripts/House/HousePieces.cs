@@ -420,7 +420,7 @@ namespace SquishSquad.House
                 Y["rally"] = 0.0; var b = best;
                 GoTo(b, x + side * 34, y - 4, () =>
                 {
-                    b.Face = side < 0 ? 35 : -35; Play(b, "happy"); b.N["f"] = Math.Min(100, b.N["f"] + 15); Say(b, Y.Str("k") == "duck" ? "Squeak!" : "Got it!", Last);
+                    b.Face = side < 0 ? 35 : -35; Play(b, "happy"); Say(b, Y.Str("k") == "duck" ? "Squeak!" : "Got it!", Last);
                     Later(1600, () => { if (b.Mode == "free") b.Face = 0; });
                 }, now, true);
             }

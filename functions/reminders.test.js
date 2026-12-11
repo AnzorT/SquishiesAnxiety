@@ -154,7 +154,7 @@ assert.deepStrictEqual(r.mark, { needSent: hungry.at, day: '2026-11-29', n: 1 })
 assert.strictEqual(plan(needy({ ...hungry, kind: 'c' }), NOW, ['need']).message.data.title, 'Mittens needs a bath 🛁');
 assert.strictEqual(plan(needy({ ...hungry, kind: 'e' }), NOW, ['need']).message.data.title, 'Mittens is so sleepy 😴');
 assert.strictEqual(plan(needy({ ...hungry, kind: 'e' }), NOW, ['need']).message.data.kind, 'sleepy');
-assert.strictEqual(kind(needy({ ...hungry, kind: 'f' }), NOW, ['need']), null); // bored: not reminded
+assert.strictEqual(kind(needy({ ...hungry, kind: 'x' }), NOW, ['need']), null); // a need the app doesn't have: not reminded
 assert.strictEqual(kind(needy(hungry, { needSent: hungry.at }), NOW, ['need']), null); // once per need
 // the phone reminds of it itself (Unity 2026-12-08, App/LocalReminders.cs: push.need.local): never from here too
 assert.strictEqual(plan(needy({ ...hungry, local: true }), NOW, ['need']), null);

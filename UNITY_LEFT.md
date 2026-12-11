@@ -3,6 +3,35 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## No Fun need; the play games make the squad hungrier and sleepier (2026-12-11, branch `claude/no-fun`)
+
+The user: "the fun meter will be too much for now, please remove it from all the repository, nothing will be related to
+fun", and "make so that the game playing reduce even more the eat and sleep meter of the characters". The squishies have
+three needs, as the crib always showed them: food `h`, clean `c`, sleep `e` (`HouseNeeds.Keys` = `Shown`). Gone: the
+hidden fourth need `f` (its decay in the house and while away, the house actions and the beach / toy moves that raised it,
+the "Bored..." line, its save slot: an old save's fourth value is left behind and not written back), the Dance Club
+games' Fun (Drop the Beat's meters on WHO'S DANCING and its result rows, Dance Machine's and Air Hockey's "+N FUN"), the
+"Restores fun" lines in the Catalog (`catalog.json` / `shop.json`; `tools/unity/house/needs-text.mjs` keeps them out when
+the exporters run again), the reminder for `f` (`functions/reminders.test.js`), the prototype's bars, "Bore them" and
+the pictures of them (`prototypes/dance-club/shots`: the old design's fun screens deleted, the current flow shot again).
+Drop the Beat's picker now shows bigger portraits and names only and picks the last squad (else the first six).
+
+**A round costs food and sleep** (`HouseNeeds.PlayH = 10`, `PlayE = 8`, `HouseScreen.Tired`): each squishy who played a
+finished round loses 10 food and 8 sleep (clamped at 0; the house saves). Who played: a yard game, the player's squishy
+(`YardScreen.Played`, from the save's `plays` going up: one per round, at most 3 at once; `yard-test plays` checks all nine
+games count one play a round and none more on closing); Drop the Beat, the dancers (up to six, the crowd not); Dance
+Machine, the dancer and an owned rival; Air Hockey, an owned rival. The feeding, bath and Sleepover games still raise
+their need as before.
+
+Left as they are: Shh! Sleepover's pillow-fight bar (its HUD says FUN: the game's own score to its stars, not a need;
+the user may want it renamed), speech lines like "So fun!", the generated copies of the old web house page
+(`Creatures/Js/Gen`, from a page not in the repo), the Catalog's unused stat labels ("Fun & Mood"). Checks:
+`house-test needs|notify|games|chrome`, `screens-test achcheck` (Happy Squad: all 3 needs over 90), `club-beat-test
+shots|rules`, `club-machine-test shots`, `club-hockey-test shots`, `feed-test check`, `yard-test plays`, every test
+project builds. **A15: not measured** (no phone here). The change is a few needs writes at a round's end, no new frame
+work; to confirm: `bash tools/unity/perf/lab.sh nofun-beat menu:216,82 houseroom=dance clubopen=1 clubplay=beat` against
+the table in the Dance Club section below, and a yard round's result frame.
+
 ## Achievements: redone, 138 of them, each its own badge, and the "achievement unlocked!" moment (2026-12-11, branch `claude/achievements`, merged into develop)
 
 The user: "the achievements are out of date ... each achievement unique in its design, as many as possible, and an
@@ -1234,7 +1263,7 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
   Several driven creatures on one screen: `ScreenPiece.Rig` (`Ui/Screens/Pieces.cs` RigSlot) -> `App/ScreenHost.cs`
   -> `Creatures/SlotCreature.cs`. ScreenHost also shows pictures kept as bytes now (`.png.bytes` / `.jpg.bytes`).
 - **The squad's needs in real time** (`House/HouseNeeds.cs`, `HouseSave` / `HouseCreatures`): while the app is closed
-  hunger falls 7 an hour, energy 6, clean 4.5, fun 5 (from the save's `nt`, at most 3 days); in the house they still
+  hunger falls 7 an hour, energy 6, clean 4.5 (from the save's `nt`, at most 3 days); in the house they still
   fall at the page's own rates. In the crib, a squishy standing about with a need under 30 shows it at the "Hungry..."
   line's cadence: smelly -> the rig's `stinky` loop, hungry -> `feed_want5` (no hungry / tummy move exists in the rig or
   the moves lists in git: the closest is the feeding game's "can't wait"; replace it if the newer design zip has one),
@@ -1392,11 +1421,9 @@ ring closing: tap the pad, slide the fader the arrow's way, swipe the crossfader
 the BASS knob, counted in 3-2-1); each move does something to the music (stabs and zaps, the arpeggio and the melody in
 and out, deck B's groove, the bass slammed back after the build). Good timing fills the energy (the squad bounces bigger,
 the lights lift, lasers at HYPED, arms up, confetti and spins at WILD), misses drain it, and at zero the record winds
-down. Each kind of move is taught once, the set waiting on the tip. It fills the fun need `f` (the one no game raised
-yet). The flow is the house games': WHO'S DANCING (the `f` meters, up to six, the least fun picked) -> the hub (REGULAR
-/ BLITZ plaques, HOW TO PLAY) -> HOW HARD (EASY / MEDIUM / HARD) -> the booth -> the result; the rewards are Shh!
-Sleepover's of today with fun for sleep (`SleepRewards`: +10/30/55/75 by stars on easy, x1.15 medium, x1.3 hard; coins
-on medium and hard only), Blitz the coin mode (the mix never stops, faster and harder each track; a coin per 20 points,
+down. Each kind of move is taught once, the set waiting on the tip. The flow is the house games': WHO'S DANCING (up to
+six) -> the hub (REGULAR / BLITZ plaques, HOW TO PLAY) -> HOW HARD (EASY / MEDIUM / HARD) -> the booth -> the result;
+coins on medium and hard, Blitz the coin mode (the mix never stops, faster and harder each track; a coin per 20 points,
 5..500; the meters untouched). Four original tracks synthesized in the page (`src/music.js`), 50-62 s each; the rules
 (`src/engine.js`) are separate from the drawing and `tools/bots.mjs` plays them (README: how hard each difficulty is).
 The room is the house's own Dance Room (the round room: `RoomModel` `roundRoom`, the curved floor, `HouseFlat`'s
@@ -1420,12 +1447,10 @@ club's lights are an accent, dimmer on every screen (the user: "make the lights 
 roster: the build serves the Pet Shop rigs' drawings from `Resources/Rig/files.bytes`, and "Squishies you own" on the
 first card (4 / 7 / 12 / 30 / all) shows each case. Not in Unity yet. For the port:
 - **The flow and the rewards** as the bedroom's: a DANCE ROOM GAMES button where the room's game buttons sit (unlocked by
-  what? a guess: the first DJ Booth or Turntables piece bought past the room's starters), the squad pick with `f`,
+  what? a guess: the first DJ Booth or Turntables piece bought past the room's starters), the squad pick,
   `ModeHub` with `Resources/Dance/mode-regular|blitz`, the difficulty as Sleepover's tabs (here a card; the tracks are the
-  "levels", picked on the booth itself), `DanceRewards` = `SleepRewards`' numbers, the result `RaiseNeed(key, "f", ...)`
-  and Blitz's coins to `HouseScreen.Earn`; the record in PlayerPrefs (`dropbeat.v1`: stars by difficulty and track, best
-  Blitz, the last squad). `f` isn't shown in the crib nor reminded yet (`HouseNeeds.Shown`): a "bored" move and reminder
-  could open this game as the others' do.
+  "levels", picked on the booth itself), the coins to `HouseScreen.Earn`; the record in PlayerPrefs (`dropbeat.v1`:
+  stars by difficulty and track, best Blitz, the last squad).
 - **The rules**: engine.js to C# (`DanceEngine`), checked event for event against engine.js as `sleep-test parity` does.
 - **The music**: the tracks on `WebSynth` (as Sleepover's sounds), but scheduled sample-accurately ahead on the audio clock
   (`AudioSettings.dspTime`), and the moves judged on that clock less the output latency, at the touch's own time.

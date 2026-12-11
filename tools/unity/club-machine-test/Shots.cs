@@ -21,7 +21,6 @@ static partial class Program
 {
     public const float W = 832, H = 384;
     static readonly string[] Squad = { "mittens", "bao", "pina", "nibbles", "kiwi" };
-    static readonly Dictionary<string, double> FunOf = new Dictionary<string, double> { ["mittens"] = 20, ["bao"] = 60, ["pina"] = 70, ["nibbles"] = 45, ["kiwi"] = 90 };
 
     // the rigs the pieces ask for (by the piece's id), as ScreenHost does in Unity
     sealed class Mounted { public int Id; public string Key; public int Move = -1, Ext = -1; }
@@ -139,7 +138,7 @@ static partial class Program
             long m0 = sw.ElapsedTicks;
             var v = new MachineFlowView(W, H, Squad, () => now)
             {
-                Fun = k => FunOf.TryGetValue(k, out var f) ? f : 70, RaiseFun = (k, x) => log.Add($"fun {k} +{x}"), Coins = c => log.Add($"coins +{c}"),
+                Played = keys => log.Add($"played {string.Join("+", keys)}"), Coins = c => log.Add($"coins +{c}"),
                 Xp = x => log.Add($"xp +{x}"), StillSize = StillSizeOf,
                 Sfx = (k, l) => { }, Synth = _ => { }, Bot = bot,
             };

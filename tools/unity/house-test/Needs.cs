@@ -37,15 +37,15 @@ static class NeedsCheck
         Check(HouseNeeds.After(10, "e", 10 * H) == 0, "never under 0");
 
         var needs = new JObj();
-        needs["mittens"] = new JObj { ["h"] = 80.0, ["c"] = 50.0, ["e"] = 60.0, ["f"] = 40.0 };
+        needs["mittens"] = new JObj { ["h"] = 80.0, ["c"] = 50.0, ["e"] = 60.0 };
         needs["pip"] = new JObj { ["h"] = 20.0, ["c"] = 90.0 };
         double ms = HouseNeeds.ApplyAway(needs, T0, T0 + 4 * H);
         var m = needs.Obj("mittens"); var p = needs.Obj("pip");
         Check(ms == 4 * H, "ApplyAway: 4 hours");
-        Check(Near(m.Num("h"), 52) && Near(m.Num("c"), 32) && Near(m.Num("e"), 36) && Near(m.Num("f"), 20), $"ApplyAway: mittens h 80 -> {m.Num("h")}, c 50 -> {m.Num("c")}, e 60 -> {m.Num("e")}, f 40 -> {m.Num("f")}");
+        Check(Near(m.Num("h"), 52) && Near(m.Num("c"), 32) && Near(m.Num("e"), 36), $"ApplyAway: mittens h 80 -> {m.Num("h")}, c 50 -> {m.Num("c")}, e 60 -> {m.Num("e")}");
         Check(p.Num("h") == 0 && Near(p.Num("c"), 72) && !p.Has("e"), "ApplyAway: pip's missing needs stay missing, the rest drop");
 
-        var n = new Dictionary<string, double> { ["h"] = 95, ["c"] = 90, ["e"] = 50, ["f"] = 50 };
+        var n = new Dictionary<string, double> { ["h"] = 95, ["c"] = 90, ["e"] = 50 };
         Check(HouseNeeds.Raise(n, "h", 20) == 100, "Raise: kept under 100");
         Check(HouseNeeds.Raise(n, "e", -80) == 0, "Raise: a negative amount, kept over 0");
         var fresh = new Dictionary<string, double>();
@@ -53,11 +53,10 @@ static class NeedsCheck
 
         // the next to fall low: pip's c at 48 (18 over Low at 4.5/h: 4 h) before mittens' e at 57 (27 over at 6/h: 4.5 h),
         // c at 50 (4.4 h) and h at 65 (5 h)
-        var a = new Dictionary<string, double> { ["h"] = 65, ["c"] = 50, ["e"] = 57, ["f"] = 5 };
-        var b = new Dictionary<string, double> { ["h"] = 90, ["c"] = 48, ["e"] = 90, ["f"] = 90 };
+        var a = new Dictionary<string, double> { ["h"] = 65, ["c"] = 50, ["e"] = 57 };
+        var b = new Dictionary<string, double> { ["h"] = 90, ["c"] = 48, ["e"] = 90 };
         var next = HouseNeeds.NextLow(new[] { KV("mittens", a), KV("pip", b) }, T0);
         Check(next.Any && !next.Now && next.Key == "pip" && next.Kind == "c" && Near(next.At, T0 + 18 / 4.5 * H, 1), $"NextLow: pip smelly first, in {(next.At - T0) / H:0.##} h (4 h)");
-        Check(next.Kind != "f", "NextLow: boredom isn't reminded of");
         var c = new Dictionary<string, double> { ["h"] = 25, ["c"] = 12, ["e"] = 60 };
         next = HouseNeeds.NextLow(new[] { KV("mittens", a), KV("bao", c) }, T0);
         Check(next.Now && next.At == T0 && next.Key == "bao" && next.Kind == "c", "NextLow: one already low is now, the lowest of them (bao smelly, 12)");
@@ -107,17 +106,30 @@ static class NeedsCheck
         HouseNeeds.NowMs = () => T0 + 6 * H;
         var later = new HouseSave(d); later.Load(json, level, owned, "living");
         Check(later.NeedsAwayMs == 6 * H, "loaded 6 hours later: 6 hours away");
-        string[] NK = { "h", "c", "e", "f" };
+        string[] NK = HouseNeeds.Keys;
         foreach (var cr in later.Cs)
         {
             var b = before[cr.Key].Select(v => Math.Round(v * 10) / 10).ToArray();
-            bool ok = true; for (int k = 0; k < 4; k++) ok &= Near(cr.N[k], Math.Max(0, b[k] - HouseNeeds.PerHour(NK[k]) * 6), 0.06);
+            bool ok = true; for (int k = 0; k < NK.Length; k++) ok &= Near(cr.N[k], Math.Max(0, b[k] - HouseNeeds.PerHour(NK[k]) * 6), 0.06);
             Check(ok, $"  {cr.Key}: {string.Join(" ", b.Select(v => v.ToString("0.#")))} -> {string.Join(" ", cr.N.Select(v => v.ToString("0.#")))}");
         }
         // the squad in the house reads the dropped needs
         var sim = new HouseCreatures(later, new HouseWalk(File.ReadAllText(Path.Combine(Program.Res, "walk.json"))));
         sim.Init(0, "living");
         Check(sim.Cs.All(c => later.Cs.Find(x => x.Key == c.Key) is var e && e != null && Near(c.N["h"], e.N[0], 1e-9)), "HouseCreatures.Init takes the dropped needs");
+
+        // (2026-12-11) three needs: food, bath, sleep; another key an old save has (it had a fourth) is read past and
+        // isn't written back
+        Check(HouseNeeds.Keys.SequenceEqual(new[] { "h", "c", "e" }) && HouseNeeds.Shown.SequenceEqual(HouseNeeds.Keys), "three needs: h, c, e (all shown)");
+        var old = (JObj)HouseJson.Parse(json);
+        foreach (var key in old.Obj("needs").Keys.ToList()) old.Obj("needs").Obj(key)["x"] = 12.0;
+        var oldSave = new HouseSave(d); oldSave.Load(HouseJson.Stringify(old), level, owned, "living");
+        Check(oldSave.Cs.All(cr => cr.N.Length == 3), "an old save's extra need: not read");
+        var re = (JObj)HouseJson.Parse(oldSave.ToJsonKeepingUnknown());
+        Check(re.Obj("needs").Keys.All(k => !re.Obj("needs").Obj(k).Has("x")), "  and not written back");
+        var simOld = new HouseCreatures(oldSave, new HouseWalk(File.ReadAllText(Path.Combine(Program.Res, "walk.json"))));
+        simOld.Init(0, "living");
+        Check(simOld.Cs.All(c => c.N.Count == 3), "  nor taken into the squad's needs");
     }
 
     // ---- the crib: a low need shown on the rig, and stopped ----
@@ -139,7 +151,7 @@ static class NeedsCheck
         sim.Init(0, "living");
         if (sim.Vis.Count == 0) { Check(false, "a creature in the living room"); return; }
         var c = sim.Vis[0];
-        foreach (var k in new[] { "h", "c", "e", "f" }) c.N[k] = 90;
+        foreach (var k in HouseNeeds.Keys) c.N[k] = 90;
         void HoldStill() { c.Moving = false; c.Tx = c.X; c.Ty = c.Y; c.WanderAt = 1e12; c.Mode = "free"; }
         double now = 1000;
         void Run(double ms) { for (double t = 0; t < ms; t += 50) { now += 50; sim.Tick(now); } }
@@ -176,13 +188,8 @@ static class NeedsCheck
         plays.Clear(); sim.GoTo(c, c.X + 80, c.Y, null, now);
         Check(c.NeedMove == null && plays.FirstOrDefault() == c.Key + " idle", "  sent walking: the loop stops before it walks");
 
-        // bored: the line only, no move
-        c.Moving = false; HoldStill(); c.N["c"] = 90; c.N["f"] = 3; c.NeedAt = now + 10; plays.Clear();
-        Run(200);
-        Check(c.NeedMove == null && plays.Count == 0 && c.SayText == HouseCreatures.NEEDLOW["f"], "bored: \"Bored...\" said, no move");
-
         // off (the page's house): nothing played
-        sim.NeedMoves = false; HoldStill(); c.N["f"] = 90; c.N["c"] = 5; c.NeedAt = now + 10; plays.Clear();
+        sim.NeedMoves = false; c.Moving = false; HoldStill(); c.N["c"] = 5; c.NeedAt = now + 10; plays.Clear();
         Run(200);
         Check(c.NeedMove == null && plays.Count == 0, "NeedMoves off: the line only");
         sim.NeedMoves = true;

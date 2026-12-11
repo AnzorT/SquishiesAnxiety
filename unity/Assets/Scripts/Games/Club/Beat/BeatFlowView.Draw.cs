@@ -56,7 +56,7 @@ namespace SquishSquad.Games.Club.Beat
         // the ids of the numbered pieces, made once
         static string[] Ids(string p, int n) { var a = new string[n]; for (int i = 0; i < n; i++) a[i] = p + i; return a; }
         static readonly string[] RingId = Ids("ring ", 6), FootId = Ids("foot ", 6), ProgId = Ids("progress ", 8), CardId = Ids("card ", 10), OrbId = Ids("orb ", 4),
-            WordId = Ids("word ", 8), StarId = Ids("star ", 3), MeterId = Ids("meter ", 6), BeforeId = Ids("before ", 6);
+            WordId = Ids("word ", 8), StarId = Ids("star ", 3);
         static readonly string[][] HowId = { Ids("how 0 ", 8), Ids("how 1 ", 8), Ids("how 2 ", 8), Ids("how 3 ", 8) };
         // a squishy's: its tile, its still, its badge, its still's picture
         readonly Dictionary<string, string[]> _keyIds = new Dictionary<string, string[]>();
@@ -452,8 +452,8 @@ namespace SquishSquad.Games.Club.Beat
                 if (ty + g.H < _gridTop - 4 || ty > _gridTop + _gridH + 4) continue;
                 string k = _owned[i]; var ids = KeyIds(k);
                 int pick = _picks.IndexOf(k); if (pick >= 6) pick = -1;
-                double fun = FunOf(k), key = pick * 1000 + Math.Round(fun);
-                var tp = Need(ids[0], null, key) ? Keep(ids[0], BeatCards.Tile(g, NameOf?.Invoke(k) ?? k, fun, pick, _k), null, key) : Got(ids[0]);
+                double key = pick;
+                var tp = Need(ids[0], null, key) ? Keep(ids[0], BeatCards.Tile(g, NameOf?.Invoke(k) ?? k, pick, _k), null, key) : Got(ids[0]);
                 var p = P(ids[0]); Add(p, tp, st, Affine.Translate(tx, ty)); if (scroll) ClipTo(p, clip);
                 // the portrait: the squishy's still, fitted in the rig's box of the tile
                 var (sw, sh) = StillSize != null ? StillSize(k) : (300, 330);
@@ -526,7 +526,7 @@ namespace SquishSquad.Games.Club.Beat
             Add(P("card"), Need("card") ? Keep("card", BeatCards.Card(BeatCards.PickX, BeatCards.PickW, _k)) : Got("card"), st);
             if (_resultDirty) { _resultDirty = false; Stale("result head"); }
             Add(P("result head"), Need("result head") ? Keep("result head", BeatCards.ResultHead(_res, _k)) : Got("result head"), st);
-            double t = (now - _resT0) / 1000, sy = BeatCards.StarsY(_res.Rows.Count) + 23;
+            double t = (now - _resT0) / 1000, sy = BeatCards.StarsY() + 23;
             for (int i = 0; i < 3; i++)
             {
                 bool on = i < _res.Stars; double cx = 781 + 23 + i * 56, key = on ? 1 : 0;
@@ -534,19 +534,6 @@ namespace SquishSquad.Games.Club.Beat
                 double s = 1, rot = 0;
                 if (on) { double u = Clamp((t - 0.2 - i * 0.25) / 0.5, 0, 1), e = BeatEase.Ease(u); s = e; rot = -40 * (1 - e); }
                 if (s > 0.01) Add(P(StarId[i]), sp, st, Affine.Translate(cx, sy) * Affine.Rotate(rot) * Affine.ScaleBy(s, s));
-            }
-            double my = BeatCards.MetersY(_res.Rows.Count);
-            for (int i = 0; i < _res.Rows.Count && i < MeterId.Length; i++)
-            {
-                var (_, a, b) = _res.Rows[i];
-                double ua = Clamp(a, 0, 100), ub = Clamp(b, 0, 100), u = BeatEase.Out(Clamp((t - 0.3) / 1.1, 0, 1)), w = 324 * (ua + (ub - ua) * u) / 100;
-                double y = my + i * 22 + 0.5;
-                string mc = BeatCards.MeterCol(ub);
-                var fp = Need(MeterId[i], mc) ? Keep(MeterId[i], BeatCards.MeterFill(ub, _k), mc) : Got(MeterId[i]);
-                var p = P(MeterId[i]); Add(p, fp, st, Affine.Translate(715, y)); ClipTo(p, st, 715, y, w, 16, 8);
-                double ra = Math.Round(ua);
-                var bp = Need(BeforeId[i], null, ra) ? Keep(BeforeId[i], BeatCards.MeterBefore(ua, _k), null, ra) : Got(BeforeId[i]);
-                Add(P(BeforeId[i]), bp, st, Affine.Translate(715, y));
             }
             AddButton(P("edit"), Need("edit") ? Keep("edit", BeatCards.Button("EDIT SONG", 242, true, false, _k)) : Got("edit"), st, "edit", 611, 429, 242);
             AddButton(P("again"), Need("again") ? Keep("again", BeatCards.Button("PLAY AGAIN", 242, false, false, _k)) : Got("again"), st, "again", 867, 429, 242);

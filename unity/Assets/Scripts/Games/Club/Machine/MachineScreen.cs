@@ -5,7 +5,7 @@
 // and played the moment a button is pressed, every finger read (the round buttons take several at once) and the keys.
 // The dancers' gaze is sent after the rig's step (NativeRig.AfterStep, as the feeding game's). 2026-12-11: the wheels'
 // faces (the characters' stills) decoded as they come round, a finger's moves passed on (the wheels follow it), XP out.
-//   var s = MachineScreen.Create(parent, squadKeys, nameOf);  s.Fun = ...; s.RaiseFun = ...; s.Coins = ...; s.OnExit = () => s.Close();
+//   var s = MachineScreen.Create(parent, squadKeys, nameOf);  s.Played = ...; s.Coins = ...; s.OnExit = () => s.Close();
 using System;
 using System.Collections.Generic;
 using SquishSquad.App;
@@ -25,10 +25,9 @@ namespace SquishSquad.Games.Club.Machine
         GameObject _holder;
         MachineFlowView _view;
 
-        /// <summary>A squishy's fun (the house's 'f' need, 0..100): the least fun one dances first.</summary>
-        public Func<string, double> Fun = _ => 70;
-        /// <summary>Raise that squishy's fun by this much (a song danced to its end: the dancer, the rival, the crowd).</summary>
-        public Action<string, double> RaiseFun;
+        /// <summary>A song danced to its end: who danced it (the dancer, an owned rival; the house makes them hungrier and
+        /// sleepier).</summary>
+        public Action<List<string>> Played;
         /// <summary>Coins won (a song danced to its end).</summary>
         public Action<int> Coins;
         /// <summary>XP won (a song danced to its end: the player's level).</summary>
@@ -119,8 +118,7 @@ namespace SquishSquad.Games.Club.Machine
             _view = new MachineFlowView(wDp, hDp, _squad, () => Clock.Now)
             {
                 OnBack = Exit, NameOf = _nameOf ?? (k => k),
-                Fun = k => Fun != null ? Fun(k) : 70,
-                RaiseFun = (k, v) => RaiseFun?.Invoke(k, v),
+                Played = keys => Played?.Invoke(keys),
                 Coins = c => Coins?.Invoke(c),
                 Xp = x => Xp?.Invoke(x),
                 StillSize = StillSize,

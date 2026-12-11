@@ -51,12 +51,12 @@ namespace SquishSquad.House
         public static readonly string[] HOME = { "living", "living", "kitchen", "bedroom", "backyard", "dance" };
         static readonly Dictionary<string, double>[] SEEDN =
         {
-            new Dictionary<string, double> { { "h", 30 }, { "c", 70 }, { "e", 80 }, { "f", 60 } }, new Dictionary<string, double> { { "h", 85 }, { "c", 32 }, { "e", 60 }, { "f", 70 } },
-            new Dictionary<string, double> { { "h", 70 }, { "c", 80 }, { "e", 28 }, { "f", 50 } }, new Dictionary<string, double> { { "h", 60 }, { "c", 55 }, { "e", 75 }, { "f", 24 } },
-            new Dictionary<string, double> { { "h", 38 }, { "c", 90 }, { "e", 65 }, { "f", 35 } }, new Dictionary<string, double> { { "h", 80 }, { "c", 30 }, { "e", 36 }, { "f", 75 } },
+            new Dictionary<string, double> { { "h", 30 }, { "c", 70 }, { "e", 80 } }, new Dictionary<string, double> { { "h", 85 }, { "c", 32 }, { "e", 60 } },
+            new Dictionary<string, double> { { "h", 70 }, { "c", 80 }, { "e", 28 } }, new Dictionary<string, double> { { "h", 60 }, { "c", 55 }, { "e", 75 } },
+            new Dictionary<string, double> { { "h", 38 }, { "c", 90 }, { "e", 65 } }, new Dictionary<string, double> { { "h", 80 }, { "c", 30 }, { "e", 36 } },
         };
-        public static readonly Dictionary<string, string> NEEDLOW = new Dictionary<string, string> { { "h", "Hungry..." }, { "c", "Itchy..." }, { "e", "Sleepy..." }, { "f", "Bored..." } };
-        static readonly Dictionary<string, double> DECAY = new Dictionary<string, double> { { "h", 0.045 }, { "c", 0.03 }, { "e", 0.035 }, { "f", 0.05 } };
+        public static readonly Dictionary<string, string> NEEDLOW = new Dictionary<string, string> { { "h", "Hungry..." }, { "c", "Itchy..." }, { "e", "Sleepy..." } };
+        static readonly Dictionary<string, double> DECAY = new Dictionary<string, double> { { "h", 0.045 }, { "c", 0.03 }, { "e", 0.035 } };
         public static readonly string[] NEONC = { "#ff4fd8", "#4fe0d0", "#ffd84a", "#7c5cff", "#ff8a3d", "#5cff8a" };
         /// <summary>X.CRDEF (house4-cat4.js): the creatures' scale in the house; tagT its name tag's top.</summary>
         public const double CRDEF = 1.09;
@@ -100,7 +100,7 @@ namespace SquishSquad.House
                 c.Room = HouseJson.Truthy(saved) && S.IsOpen(HouseJson.JsString(saved)) ? HouseJson.JsString(saved) : HomeFor(i);
                 c.Home = HomeFor(i);   // (H.home is never loaded: initH doesn't carry it over)
                 c.N = new Dictionary<string, double>(SEEDN[i % SEEDN.Length]);
-                if (needs?.Obj(e.Key) is JObj n) foreach (var k in n.Keys) if (n[k] is double v) c.N[k] = v;
+                if (needs?.Obj(e.Key) is JObj n) foreach (var k in NeedKeys) if (n[k] is double v) c.N[k] = v;
                 Cs.Add(c);
             }
             Last = now;
@@ -337,7 +337,7 @@ namespace SquishSquad.House
             if (keep < Particles.Count) Particles.RemoveRange(keep, Particles.Count - keep);
         }
         // (2026-11-29) kept for the tick, not made again for every creature every frame
-        static readonly string[] NeedKeys = { "h", "c", "e", "f" };
+        static readonly string[] NeedKeys = HouseNeeds.Keys;
         readonly List<string> _extKeys = new List<string>();
 
         /// <summary>His box (120 x 120 room px) as the page places it: translate, rotate, scale about (60, 108); z-index.</summary>
@@ -355,7 +355,7 @@ namespace SquishSquad.House
             {
                 var e = S.Cs.Find(x => x.Key == c.Key); if (e == null) continue;
                 e.Room = c.Room; e.Home = c.Home;
-                e.N = new[] { c.N["h"], c.N["c"], c.N["e"], c.N["f"] };
+                e.N = new[] { c.N["h"], c.N["c"], c.N["e"] };
             }
             // (2026-12-01) the phone's reminder: when the squad's next need falls low (App/Reminders: push.need)
             var hook = NeedsSaved;
@@ -402,7 +402,7 @@ namespace SquishSquad.House
         static double NeedMsOf(string kind) => kind == "h" ? 2700 : kind == "c" ? 7700 : kind == "e" ? 3900 : 0;
 
         /// <summary>A creature standing free shows its low need (at the "Hungry..." line's cadence, 14-23 s): played once
-        /// on its rig, wandering held off until it's over. Nothing for "bored" (the line only).</summary>
+        /// on its rig, wandering held off until it's over.</summary>
         void NeedShow(HouseCreature c, string kind, double now, bool standing)
         {
             var move = NeedMoveOf(kind);
@@ -429,7 +429,7 @@ namespace SquishSquad.House
         }
 
         /// <summary>A creature's need now (0..100): one of the house's squad as it is, else what the save has for it, else
-        /// HouseNeeds.Start. need: "h", "c", "e", "f".</summary>
+        /// HouseNeeds.Start. need: "h", "c", "e".</summary>
         public double NeedOf(string key, string need)
         {
             foreach (var c in Cs) if (c.Key == key) return c.N.TryGetValue(need, out var v) ? v : HouseNeeds.Start;
@@ -437,8 +437,8 @@ namespace SquishSquad.House
             return HouseNeeds.Start;
         }
 
-        /// <summary>A game raised (or lowered) a creature's need (the feeding game: "h"; the sleepover: "e"), kept in
-        /// 0..100, and the house saved. A creature that isn't in the house's squad keeps it in the save's needs.</summary>
+        /// <summary>A game raised (or lowered) a creature's need (the feeding game: "h"; the sleepover: "e"; a play game
+        /// lowers "h" and "e"), kept in 0..100, and the house saved. A creature that isn't in the house's squad keeps it in the save's needs.</summary>
         public void RaiseNeed(string key, string need, double amount)
         {
             if (string.IsNullOrEmpty(key) || Array.IndexOf(NeedKeys, need) < 0) return;

@@ -189,12 +189,12 @@ static partial class Program
         Directory.CreateDirectory(dir);
         double now = 1000;
         string rec = "";
-        var fun = new Dictionary<string, double>(); int coins = 0;
+        var played = new List<string>(); int coins = 0;
         var squad = new[] { "mittens", "pina", "frybo", "kiwi", "bao" };
         var v = new HockeyFlowView(W, H, squad, () => now)
         {
             StillSize = StillSizeOf, LoadRecord = () => rec, SaveRecord = s => rec = s,
-            RaiseFun = (k, d) => fun[k] = (fun.TryGetValue(k, out var f) ? f : 0) + d, Coins = c => coins += c,
+            Played = keys => played.AddRange(keys), Coins = c => coins += c,
         };
         var g = v.Play; var sim = g.Sim;
         g.TestDt = 1.0 / 60;   // (exactly the sketch's frame, as sketch-shots.mjs plays it)
@@ -247,7 +247,7 @@ static partial class Program
         Match("ribbit", 41); Shot("10-ribbit", 5500);
         Match("peachy", 37); Shot("11-peachy", 5500);
         Match("bao", 23); Shot("12-bao", 5500);
-        Console.WriteLine("record: " + rec + "; coins " + coins + "; fun " + string.Join(", ", fun));
+        Console.WriteLine("record: " + rec + "; coins " + coins + "; played " + string.Join(", ", played));
         return 0;
     }
 }

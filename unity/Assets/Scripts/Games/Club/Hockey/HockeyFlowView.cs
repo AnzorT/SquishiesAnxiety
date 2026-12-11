@@ -31,8 +31,8 @@ namespace SquishSquad.Games.Club.Hockey
         public Action OnBack;
         public Action<Func<float[]>> Sound;
         public Action<string> Haptic;
-        /// <summary>Raise a squishy's fun (the house's 'f') by this much; coins won.</summary>
-        public Action<string, double> RaiseFun;
+        /// <summary>A finished match: who played it (the squad's keys); coins won.</summary>
+        public Action<List<string>> Played;
         public Action<int> Coins;
         public Func<string, string> NameOf = k => string.IsNullOrEmpty(k) ? k : char.ToUpperInvariant(k[0]) + k.Substring(1);
         /// <summary>A squishy's still picture (a Resources path) and its size in px.</summary>
@@ -346,19 +346,17 @@ namespace SquishSquad.Games.Club.Hockey
         // ================================================================================================================
         // 4. the result (#cEnd: 580 wide; a line of rewards under the best, so 22 px taller than the sketch's 321)
         // ================================================================================================================
-        ScreenPiece _end; int _stars, _coins; double _fun; int _funN;
+        ScreenPiece _end; int _stars, _coins;
         const double EndH = 343, EndY = (540 - EndH) / 2;
         void OnOver()
         {
             var rk = _play.RivalKey;
             _stars = _play.Sim.Stars;
             if (_play.Sim.Won) SaveBest(rk, _stars);
-            // the house's rewards: fun to each of the player's own at the table, coins by the stars
+            // the house's rewards: coins by the stars; who played told to it
             _coins = HockeyRewards.Coins(_stars);
-            _fun = HockeyRewards.FunGain(_stars);
-            var at = HockeyRewards.AtTable(rk, _squad);
-            _funN = at.Count;
-            foreach (var k in at) RaiseFun?.Invoke(k, _fun);
+            var played = HockeyRewards.Played(rk, _squad);
+            if (played.Count > 0) Played?.Invoke(played);
             if (_coins > 0) Coins?.Invoke(_coins);
             _end = null;
             Now = Page.End;
@@ -386,10 +384,7 @@ namespace SquishSquad.Games.Club.Hockey
         }
         string RewardLine()
         {
-            string fun = _funN > 0 ? "fun +" + _fun.ToString(CultureInfo.InvariantCulture) + (_funN == 1 ? " for the squishy at the table" : " for " + _funN + " at the table") : null;
-            string coins = _coins > 0 ? "+" + _coins.ToString(CultureInfo.InvariantCulture) + " coins" : null;
-            if (coins != null && fun != null) return coins + " · " + fun;
-            return coins ?? fun ?? "Win to earn coins";
+            return _coins > 0 ? "+" + _coins.ToString(CultureInfo.InvariantCulture) + " coins" : "Win to earn coins";
         }
 
         // ---- going between pages ---------------------------------------------------------------------------------------------

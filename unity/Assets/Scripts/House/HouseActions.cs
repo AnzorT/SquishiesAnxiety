@@ -78,8 +78,7 @@ namespace SquishSquad.House
         static readonly Dictionary<string, (string k, double v)> REC = new Dictionary<string, (string, double)>
         {
             { "eat", ("h", 14) }, { "nap", ("e", 3.5) }, { "sit", ("e", 0.6) }, { "lounge", ("e", 1.1) }, { "bath", ("c", 9) }, { "shower", ("c", 11) }, { "wash", ("c", 12) },
-            { "dance", ("f", 5) }, { "perform", ("f", 6) }, { "swing", ("f", 6) }, { "ride", ("f", 6) }, { "splash", ("f", 5) }, { "dig", ("f", 6) }, { "play", ("f", 6) },
-            { "sun", ("e", 3.2) }, { "roast", ("f", 5) }, { "fish", ("f", 2.5) }, { "bounce", ("f", 7) }, { "slide", ("f", 7) }, { "brush", ("c", 10) }, { "dine", ("h", 12) }, { "rplay", ("f", 6) },
+            { "sun", ("e", 3.2) }, { "brush", ("c", 10) }, { "dine", ("h", 12) },
         };
 
         // ---- the rig and the screen ----

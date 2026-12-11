@@ -4,8 +4,8 @@
 //   XP     EASY 0 / 8 / 12 / 16   MEDIUM 0 / 15 / 22 / 30    HARD 0 / 25 / 36 / 50
 // 1 VS 1, by the rival's rung (MachineRivals: Mittens, Bao, Peachy, Ribbit, Tutti):
 //   a win  coins 15 / 20 / 28 / 38 / 50, XP 12 / 18 / 25 / 35 / 50;  a draw half of it;  a loss 5 coins, 5 XP.
-// And fun (the house's 'f' need) +10 / +30 / +55 / +75 x 1.15 by 0-3 stars to each owned squishy at the club: your dancer,
-// the rival, the crowd (1 VS 1: a win counts as 3 stars, a draw 2, a loss 1).
+// (1 VS 1's stars on the result card: a win 3, a draw 2, a loss 1.) Who danced (your dancer, an owned rival) is told to the
+// house, which makes them hungrier and sleepier.
 // A song left from the pause card gives nothing. The numbers are the owner's to change. Pure C#.
 using System;
 using System.Collections.Generic;
@@ -14,7 +14,6 @@ namespace SquishSquad.Games.Club.Machine
 {
     public static class MachineRewards
     {
-        public const double FunMax = 100;
         static int Stars(int s) => Math.Max(0, Math.Min(3, s));
         static int Chart(int c) => Math.Max(0, Math.Min(2, c));
         static int Tier(int t) => Math.Max(0, Math.Min(MachineRivals.Count - 1, t));
@@ -35,19 +34,13 @@ namespace SquishSquad.Games.Club.Machine
         public static int VsXp(int tier, int outcome) => outcome > 0 ? WinXp[Tier(tier)] : outcome == 0 ? (WinXp[Tier(tier)] + 1) / 2 : LossXp;
         public static int VsStars(int outcome) => outcome > 0 ? 3 : outcome == 0 ? 2 : 1;
 
-        /// <summary>The fun a finished song gives each one at the club (0..100), by its stars.</summary>
-        public static double FunGain(int stars) => Math.Min(FunMax, Math.Round(FunByStars[Stars(stars)] * Boost, MidpointRounding.AwayFromZero));
-        public static readonly int[] FunByStars = { 10, 30, 55, 75 };
-        public const double Boost = 1.15;
-
-        /// <summary>Who at the club is the player's (the squad's keys): the dancer, the rival, the crowd, once each.</summary>
-        public static List<string> AtClub(string dancer, string rival, IEnumerable<string> squad)
+        /// <summary>Who danced the song and is the player's (the squad's keys): the dancer, the rival (1 VS 1), once each.</summary>
+        public static List<string> Danced(string dancer, string rival, IEnumerable<string> squad)
         {
             var own = new HashSet<string>(squad ?? Array.Empty<string>());
             var l = new List<string>();
             if (dancer != null && own.Contains(dancer)) l.Add(dancer);
             if (rival != null && own.Contains(rival) && !l.Contains(rival)) l.Add(rival);
-            foreach (var c in MachineArt.Crowd) if (own.Contains(c.Key) && !l.Contains(c.Key)) l.Add(c.Key);
             return l;
         }
     }

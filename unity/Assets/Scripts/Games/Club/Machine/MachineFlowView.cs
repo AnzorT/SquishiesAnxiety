@@ -11,7 +11,7 @@
 //      press, several fingers at once; the keys too: arrows, A S W D, D F J K); the HUD: SOLO the score only, 1 VS 1 the tug
 //      of war at the top (your face left, the rival's right, the bars meeting where the scores say, the scores under them);
 //      and the pause orb (RESUME / QUIT);
-//   4. the result: SOLO stars by accuracy, 1 VS 1 who won; the coins and XP (and the squad's fun) given once.
+//   4. the result: SOLO stars by accuracy, 1 VS 1 who won; the coins and XP given once (and who danced told to the house).
 // The stage (club, crowd, cabinet, mats, dancers, the falling lanes, stars and confetti) is MachineFlowView.Stage.cs, the
 // wheels MachineFlowView.Pick.cs. Sizes in dp; the sketch's stage (852 x 393 px) covers the screen (K), the HUD and cards
 // fit inside it (Kh), anchored to the edges.
@@ -60,8 +60,8 @@ namespace SquishSquad.Games.Club.Machine
         public Action<Func<float[]>> Synth;
         /// <summary>The song's clock (the host's plays the song: MachineScreen); default: no sound, the screen's clock.</summary>
         public IMachineSong Song;
-        public Func<string, double> Fun = _ => 70;
-        public Action<string, double> RaiseFun;
+        /// <summary>A song danced to its end: who danced it (the squad's keys).</summary>
+        public Action<List<string>> Played;
         public Action<int> Coins;
         /// <summary>XP won (the player's level: the host writes it to the profile).</summary>
         public Action<int> Xp;
@@ -105,12 +105,11 @@ namespace SquishSquad.Games.Club.Machine
             BuildHud();
         }
 
-        /// <summary>Opens on the first card with the dancer: the squad's least fun one.</summary>
+        /// <summary>Opens on the first card with the dancer: the squad's first.</summary>
         public void Open()
         {
             Song ??= new ClockSong(_nowMs);
-            int best = 0; double bf = double.MaxValue;
-            for (int i = 0; i < _squad.Count; i++) { double f = Fun != null ? Fun(_squad[i]) : 70; if (f < bf) { bf = f; best = i; } }
+            int best = 0;
             SetDancer(best);
             BuildWheels(best);
             Now = Page.Title;
@@ -225,7 +224,7 @@ namespace SquishSquad.Games.Club.Machine
 
         // the song over: the result, the rewards given once
         bool _rewarded;
-        int _resStars, _resCoins, _resXp; double _resFun; double _resAt;
+        int _resStars, _resCoins, _resXp; double _resAt;
         void Finish()
         {
             Now = Page.Result;
@@ -233,13 +232,12 @@ namespace SquishSquad.Games.Club.Machine
             bool vs = _g.Versus;
             int outcome = _g.Outcome;
             _resStars = vs ? MachineRewards.VsStars(outcome) : _g.Stars;
-            _resFun = MachineRewards.FunGain(_resStars);
             _resCoins = vs ? MachineRewards.VsCoins(_g.Tier, outcome) : MachineRewards.Coins(_g.Chart, _resStars);
             _resXp = vs ? MachineRewards.VsXp(_g.Tier, outcome) : MachineRewards.Xp(_g.Chart, _resStars);
             if (!_rewarded)
             {
                 _rewarded = true;
-                foreach (var k in MachineRewards.AtClub(Dancer, vs ? Rival : null, _squad)) RaiseFun?.Invoke(k, _resFun);
+                var danced = MachineRewards.Danced(Dancer, vs ? Rival : null, _squad); if (danced.Count > 0) Played?.Invoke(danced);
                 if (_resCoins > 0) Coins?.Invoke(_resCoins);
                 if (_resXp > 0) Xp?.Invoke(_resXp);
             }
@@ -535,7 +533,7 @@ namespace SquishSquad.Games.Club.Machine
             _rScore = Pc("r score", MachineArt.Word(vs ? "YOU " + MachineArt.Score6(_g.Score) + "    " + _rivalUp + " " + MachineArt.Score6(_g.Rival) : "SCORE " + MachineArt.Score6(_g.Score), 26, "#fff", MachineArt.Ink, 5, 3, MachineArt.Ink, k));
             var h = _g.Hits;
             _rStats = Pc("r stats", MachineArt.Word($"MAX COMBO {_g.MaxCombo}    PERFECT {h[0]}   GREAT {h[1]}   OK {h[2]}   MISS {h[3]}", 15, "#fff", MachineArt.Ink, 4, 0, null, k));
-            string gain = "+" + _resCoins + " COINS   +" + _resXp + " XP   +" + _resFun.ToString("0", CultureInfo.InvariantCulture) + " FUN";
+            string gain = "+" + _resCoins + " COINS   +" + _resXp + " XP";
             _rGain = Pc("r gain", MachineArt.Word(gain, 18, "#ffd23f", MachineArt.Ink, 5, 2, MachineArt.Ink, k));
             _rAgain ??= Pc("r again", MachineArt.BigButton("PLAY AGAIN", "green", "again", k));
             _rDone ??= Pc("r done", MachineArt.BigButton("DONE", "blue", null, k));

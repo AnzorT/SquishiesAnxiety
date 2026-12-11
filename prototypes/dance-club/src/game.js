@@ -1,7 +1,7 @@
 // Drop the Beat: the Dance Room's game (a playable sketch; not in the app). You build a song from mini songs (10 clips,
 // 5 related pairs), then press PLAY: the squad dances and the lights come on with the song,
-// and the crowd's hype follows the song. Pick who's dancing (their fun meters: the house's `f`, the need no game
-// raised yet), BUILD, PLAY, the result (stars from the build and the hype; the fun meters fill). The rules are engine.js's,
+// and the crowd's hype follows the song. Pick who's dancing, BUILD, PLAY, the result (stars from the build and the hype;
+// in the app the dancers come away hungrier and sleepier). The rules are engine.js's,
 // the music music.js's; this file draws, listens and runs the cards.
 // The room is the house's own Dance Room at the player's renovation tier (the round room with the curved floor: src/rooms,
 // drawn by the house: house-test kitchenbg), every piece facing front; the club (the dimming, the lights, the lasers, the
@@ -29,8 +29,7 @@
   const EDGE = `M${f1(RX(-174))} ${f1(RY(400))} A${f1(FRX)} ${f1(FRY)} 0 0 1 ${f1(RX(1026))} ${f1(RY(400))}`;
 
 
-  // ---- the squad and their fun meters --------------------------------------------------------------------------------------
-  // (in the app: the house's "f" need; here a stand-in kept in the browser)
+  // ---- the squad -------------------------------------------------------------------------------------------------------
   // the player's squishies: the sketch's roster (tools/build.mjs: the other house games' squad, then more of the house's
   // roster, their drawings in the page) and how many of it they own ("own N" on the first card: the first N)
   const ROSTER = window.DROP_ROSTER || [{ key: 'mittens', name: 'Mittens' }, { key: 'nibbles', name: 'Nibbles' }, { key: 'biscuit', name: 'Biscuit' }, { key: 'duchess', name: 'Duchess' }, { key: 'bao', name: 'Bao' }];
@@ -38,12 +37,8 @@
   const OWN_OPTS = [4, 7, 12, 30, ROSTER.length].filter((n, i, a) => n <= ROSTER.length && a.indexOf(n) === i);
   let owned = 0;
   const ownedKeys = () => ROSTER.slice(0, owned).map(r => r.key);
-  const FUN0 = { mittens: 34, nibbles: 71, biscuit: 18, duchess: 52, bao: 26, truffle: 88, quill: 45, ribbit: 60 };
-  ROSTER.forEach(r => { if (FUN0[r.key] == null) { let h = 7; for (const ch of r.key) h = (h * 31 + ch.charCodeAt(0)) % 9973; FUN0[r.key] = 15 + h % 76; } });
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
-  let FUN = Object.assign({}, FUN0, load('dropbeat.fun', {}));
-  const meterCol = m => (m < 30 ? '#e0533d' : m < 60 ? '#f0a020' : '#4cae5c');
   // each dancer's floor ring and footprints (the colour of its pick badge on the WHO'S DANCING card; the user took the
   // mock-up's P1-P6 tags over their heads away, 2026-12-02)
   const PCOL = ['#ff5f7e', '#3fe0ff', '#ffa53d', '#5dff8a', '#d8ff4a', '#b06bff'];
@@ -438,7 +433,7 @@
 
   // ---- the game ------------------------------------------------------------------------------------------------------------------
   let mode = 'pick', tier = 3, picks = null, rulesFrom = 'pick';
-  let HY = null, BLD = null, t0 = 0, gt = 0, clock = null, endAt = 0, over = false, before = {}, clipI = -1, beatN = -9, previewing = -1, wordX = 0;
+  let HY = null, BLD = null, t0 = 0, gt = 0, clock = null, endAt = 0, over = false, clipI = -1, beatN = -9, previewing = -1, wordX = 0;
   tier = clamp(load('dropbeat.tier', 3) | 0, 1, 5);
   // the disco ball (the owner, 2026-12-10: "make the disco ball bigger"): the room picture's own is ~11 px across at (585, 57);
   // this one hangs on its rod from the dome, 2.5x the size. Still before PLAY; in the song its mirror tiles turn and glint.
@@ -561,26 +556,26 @@
     ttl.hidden = !(html && o.title); booth.classList.toggle('away', !!html && !o.build);
     bBack.style.display = mode === 'pick' ? 'none' : ''; bClr.style.display = bHelp.style.display = hintEl.style.display = mode === 'build' ? '' : 'none';
   }
-  // who's dancing: the squad with their fun meters (the least fun picked for you, at most six)
+  // who's dancing: the squad picked last time, or the first six
   function pickCard() {
     if (mode === 'play') stopSong(); mode = 'pick'; M.stopPreview();
     const own = ownedKeys(); own.forEach(k => wantStill(k, 'rest'));
     if (picks) for (const k of [...picks]) if (own.indexOf(k) < 0) picks.delete(k);
-    if (!picks || !picks.size) { const last = (SAVE.squad || []).filter(k => own.indexOf(k) >= 0); picks = new Set(last.length ? last : own.slice().sort((a, b) => FUN[a] - FUN[b]).slice(0, 6)); }
+    if (!picks || !picks.size) { const last = (SAVE.squad || []).filter(k => own.indexOf(k) >= 0); picks = new Set(last.length ? last : own.slice(0, 6)); }
     lineUp([...picks].slice(0, 6)); drawBooth();
     drawPick(); setTimeout(() => { if (mode === 'pick') drawPick(); }, 500);   // (again once every rig has drawn: the portraits)
   }
   function tile(k) {
-    const m = clamp(FUN[k], 0, 100), on = picks.has(k), st = STILL[k] || {}, i = [...picks].indexOf(k);
-    return `<button class="sq${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}" aria-label="${NAME[k]}, ${Math.round(m)} percent fun"><div class="pic">${st.rest ? `<img src="${st.rest}" alt="">` : ''}</div><b>${NAME[k]}</b><div class="bar"><i style="width:${m.toFixed(0)}%;background:${meterCol(m)}"></i></div><span class="pc">${m >= 99.5 ? 'Full of fun!' : Math.round(m) + '% fun'}</span>${on ? `<span class="ck" style="background:${PCOL[i] || '#999'};color:#1a0b33">P${i + 1}</span>` : ''}</button>`;
+    const on = picks.has(k), st = STILL[k] || {}, i = [...picks].indexOf(k);
+    return `<button class="sq${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}" aria-label="${NAME[k]}"><div class="pic">${st.rest ? `<img src="${st.rest}" alt="">` : ''}</div><b>${NAME[k]}</b>${on ? `<span class="ck" style="background:${PCOL[i] || '#999'};color:#1a0b33">P${i + 1}</span>` : ''}</button>`;
   }
   function drawPick() {
     const n = picks.size, own = ownedKeys(), many = own.length > 8, old = card.querySelector('.squad'), top = old ? old.scrollTop : 0;
-    show(`<h2>WHO’S DANCING?</h2><div class="sub">Up to six on the floor; the ones who need fun are picked for you. The rest of your squishies are the crowd.</div>
+    show(`<h2>WHO’S DANCING?</h2><div class="sub">Up to six on the floor. The rest of your squishies are the crowd.</div>
       <div class="squad${many ? ' many' : ''}${own.length > 12 ? ' scroll' : ''}">${own.map(tile).join('')}</div>
       <div class="row"><button class="b" data-next${n ? '' : ' disabled'}>${n ? 'LET’S DANCE' : 'PICK SOMEONE'}</button></div>
       <div class="note tiers">Squishies you own: ${OWN_OPTS.map(o => `<button class="tr${o === owned ? ' on' : ''}" data-own="${o}" aria-label="Own ${o}">${o === ROSTER.length ? 'All ' + o : o}</button>`).join('')}</div>
-      <div class="note" style="margin-top:4px">A sketch: in the app, your own room, squad and fun meters. <button class="lnk" data-bored>Bore them</button> · <button class="lnk" data-rules>How to play</button></div>`, { title: true });
+      <div class="note" style="margin-top:4px">A sketch: in the app, your own room and squad. <button class="lnk" data-rules>How to play</button></div>`, { title: true });
     const sq = card.querySelector('.squad'); if (sq) sq.scrollTop = top;
   }
   function rulesCard() {
@@ -617,21 +612,19 @@
     const hint = !b.fill ? 'Drag a song from the list into a slot to start!' : b.clashes ? 'Clash! Put a song’s partner right after it (1A, then 1B).' : b.joins < Math.floor(b.fill / 2) ? 'Follow an A song with its B: they join smoothly.' : b.fill < R.SLOTS ? 'Fill the empty slots for a longer song.' : 'Nice song! Press PLAY.';
     setBar(b.total / 100, String(b.total), '#ff9fe4'); hintEl.textContent = hint;
   }
-  // the result: stars from the build and the hype, each dancer's fun meter before and after
+  // the result: stars from the build and the hype (in the app the dancers come away hungrier and sleepier)
   function result() {
     mode = 'result'; M.fadeOut(0.6); stillAll();
-    const st = R.stars(BLD.total, HY.avg), gain = R.REWARDS.funGain(st), coins = R.REWARDS.coins(st), score = Math.round(R.final(BLD.total, HY.avg));
+    const st = R.stars(BLD.total, HY.avg), coins = R.REWARDS.coins(st), score = Math.round(R.final(BLD.total, HY.avg));
     SAVE.coins += coins; SAVE.best = Math.max(SAVE.best, score);
-    for (const c of DANCERS) FUN[c.key] = R.REWARDS.funAfter(FUN[c.key], st);
-    store('dropbeat.fun', FUN); save();
+    save();
     const star = (on, i) => `<svg viewBox="-24 -24 48 48" class="${on ? 'on' : ''}" style="width:46px;height:46px;animation-delay:${0.2 + i * 0.25}s"><path d="M0 -21L6.2 -7L21 -6.6L9.4 3.1L13.5 18.2L0 9.5L-13.5 18.2L-9.4 3.1L-21 -6.6L-6.2 -7Z" fill="${on ? '#ffd23f' : '#e9d9bf'}" stroke="${on ? '#a5540c' : '#d9bf96'}" stroke-width="3" stroke-linejoin="round"/></svg>`;
-    const rows = DANCERS.map(c => { const a = clamp(before[c.key] == null ? 0 : before[c.key], 0, 100), b = clamp(FUN[c.key], 0, 100); return `<div class="aft"><b>${NAME[c.key]}</b><div class="bar2"><i style="--a:${a.toFixed(0)}%;--b:${b.toFixed(0)}%;background:${meterCol(b)}"></i><u style="width:${a.toFixed(0)}%"></u></div><span>${b > a + 0.5 ? '+' + Math.round(b - a) : '—'}</span></div>`; }).join('');
     show(`<div class="mid" style="gap:6px"><div><span class="pill" style="background:#7a4ad6">${PLAN.clips.length} CLIPS · ${Math.round(PLAN.length)} S</span></div>
       <div class="big" style="font-size:32px">${st === 3 ? 'Legendary song!' : st === 2 ? 'Great song!' : 'Nice song!'}</div>
       <div class="stars">${[0, 1, 2].map(i => star(i < st, i)).join('')}</div>
       <div class="stats" style="grid-template-columns:repeat(3,1fr);gap:8px"><div><b>${BLD.total}</b>song</div><div><b>${Math.round(HY.avg)}</b>hype</div><div><b>${PLAN.clips.length}</b>clips</div></div>
       <div class="tip" style="font-size:15px">${BLD.joins} pair${BLD.joins === 1 ? '' : 's'} joined · ${BLD.clashes} clash${BLD.clashes === 1 ? '' : 'es'}${coins ? ` · <b style="color:#c26a0a">+${coins} coins!</b>` : ''}</div>
-      <div class="afts" style="gap:5px">${rows}</div></div>
+      </div>
       <div class="row"><button class="b alt" data-edit>EDIT SONG</button><button class="b" data-again>PLAY AGAIN</button></div>`);
     for (let i = 0; i < st; i++) setTimeout(() => M.star(i), 300 + i * 250);
     if (coins) setTimeout(() => M.coins(), 1100);
@@ -641,7 +634,6 @@
     if (D.k) { if (picks.has(D.k)) picks.delete(D.k); else if (picks.size < 6) picks.add(D.k); else return; lineUp([...picks]); drawPick(); return; }
     if (D.tier) { setTier(+D.tier); drawPick(); return; }
     if (D.own) { owned = +D.own; store('dropbeat.own', owned); picks = null; SAVE.squad = null; save(); pickCard(); return; }
-    if (D.bored != null) { const own = ownedKeys(); own.forEach(k => { FUN[k] = Math.round(5 + Math.random() * 55); }); store('dropbeat.fun', FUN); picks = new Set(own.slice().sort((a, b) => FUN[a] - FUN[b]).slice(0, 6)); SAVE.squad = null; save(); pickCard(); return; }
     if (D.next != null) { SAVE.squad = [...picks]; save(); buildCard(); return; }
     if (D.rules != null) { rulesCard(); return; }
     if (D.back != null) { back(); return; }
@@ -801,7 +793,6 @@
     mode = 'play'; over = false; endAt = 0; clipI = -1; beatN = -9; crowdN = -9; beatI = -9; gt = -1; clearFx();
     const A = M.on(); clock = { audio: !!A, base: performance.now() + 350 };
     if (A) { t0 = A.currentTime + 0.35; M.start(PLAN, t0); }
-    before = {}; for (const c of DANCERS) before[c.key] = FUN[c.key];
     show(null); drawWing(); drawSlots(); drawKeys();
     banner('DROP THE BEAT!', 'Watch the squad dance', 2.2);
   }
@@ -922,6 +913,5 @@
     get crowd() { return CROWD.map(c => c.key); }, get stillsLeft() { return stillQ.length + stillWorkers; },
     // (for the checks: each photo's state)
     get photos() { return DANCERS.concat(CROWD).map(c => ({ key: c.key, kind: c.kind, cell: c.cur, sheet: !!c.sheet })); },
-    fun: f => { Object.assign(FUN, f); store('dropbeat.fun', FUN); },
   };
 })();

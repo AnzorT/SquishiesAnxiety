@@ -94,13 +94,10 @@
   const final = (build, hype) => 0.6 * build + 0.4 * hype;
   const stars = (build, hype) => { const f = final(build, hype); return 1 + (f >= STAR2) + (f >= STAR3); };
 
-  // ---- the rewards (Shh! Sleepover's, SleepRewards.cs as of 2026-12-02; here the fun need `f`) ----------------------------
-  // (the sketch has no difficulty step any more: it pays at the MEDIUM rates, x1.15 fun and coins)
+  // ---- the rewards (Shh! Sleepover's coins, SleepRewards.cs, at the MEDIUM rate) -------------------------------------------
   const REWARDS = {
-    FUN_BY_STARS: [10, 30, 55, 75], FUN_BOOST: 1.15, SET_COIN_BASE: 10, COIN_STAR: [0, 1, 1.5, 2],
+    SET_COIN_BASE: 10, COIN_STAR: [0, 1, 1.5, 2],
     // (C#'s Math.Round(.., AwayFromZero): Math.round is the same for these positive halves)
-    funGain(st) { return Math.min(100, Math.round(this.FUN_BY_STARS[clamp(st, 0, 3)] * this.FUN_BOOST)); },
-    funAfter(f, st) { return Math.min(100, Math.max(0, isNaN(f) ? 0 : f) + this.funGain(st)); },
     coins(st) { return Math.round(this.SET_COIN_BASE * this.COIN_STAR[clamp(st, 0, 3)]); },
   };
 

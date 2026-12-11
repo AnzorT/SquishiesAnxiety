@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using SquishSquad.Creatures.Js;
@@ -20,10 +21,8 @@ using SquishSquad.Vector;
 static partial class Program
 {
     public const float SW = 852, SH = 393;
-    // the sketch's first 12 of its roster (its "own 12"), their fun as its FUN0 (the rest: its hash)
+    // the sketch's first 12 of its roster (its "own 12")
     static readonly string[] Own12 = { "mittens", "nibbles", "biscuit", "duchess", "bao", "truffle", "quill", "ribbit", "nimbo", "mallow", "poppy", "frybo" };
-    static readonly Dictionary<string, double> Fun0 = new Dictionary<string, double> { ["mittens"] = 34, ["nibbles"] = 71, ["biscuit"] = 18, ["duchess"] = 52, ["bao"] = 26, ["truffle"] = 88, ["quill"] = 45, ["ribbit"] = 60 };
-    static double FunOf(string k) { if (Fun0.TryGetValue(k, out var f)) return f; int h = 7; foreach (var ch in k) h = (h * 31 + ch) % 9973; return 15 + h % 76; }
     static string Cap(string k) => char.ToUpperInvariant(k[0]) + k.Substring(1);
 
     // ---- the photos: shot from the rig when a frame is drawn (as many as the frame shows) ----
@@ -161,10 +160,10 @@ static partial class Program
         double now = 1000;
         string save = "";
         var photos = new TestPhotos();
-        var fun = new Dictionary<string, double>(); foreach (var k in Own12) fun[k] = FunOf(k);
+        var played = new List<string>();
         var v = new BeatFlowView(SW, SH, Own12, () => now)
         {
-            NameOf = Cap, Fun = k => fun.TryGetValue(k, out var f) ? f : 50, RaiseFun = (k, d) => fun[k] = Math.Min(100, fun[k] + d),
+            NameOf = Cap, Played = keys => played.AddRange(keys),
             Photos = photos, StillSize = StillSizeOf, LoadSave = () => save, SaveSave = s => save = s,
         };
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -198,6 +197,9 @@ static partial class Program
         v.TestBegin();
         for (int i = 0; i < 1000 && v.Now != BeatFlowView.Page.Result; i++) Run(50);
         Run(1800); Shot("06-result");
+        // the song played to its end: its dancers told once (the house makes them hungrier and sleepier)
+        Console.WriteLine($"  played: {string.Join(", ", played)}");
+        if (played.Count == 0 || played.Count > 6 || played.Distinct().Count() != played.Count) { Console.WriteLine("  FAIL: the dancers weren't told once each"); return 1; }
         Console.WriteLine($"Pieces() worst {worst:0.0} ms over {frames} frames (PC, pictures' markup made when they change)");
         return 0;
     }

@@ -3,7 +3,7 @@
 // 1..8, empty ones skipped) as the song's timeline (Plan), how good the song is (BuildScore 0..100: clips used 5 each, pairs
 // joined 12 each up to 4 and 12 more for the first, minus 4 a clash), the crowd's hype while it plays (Hype: it starts at
 // 55 % of the score and sags back to it, each clip that begins bumps it: a pair joined most, a clash none), the stars and
-// the rewards (Shh! Sleepover's SleepRewards at the MEDIUM rates: fun +10 / +30 / +55 / +75 x 1.15, coins 0 / 10 / 15 / 20).
+// the rewards (Shh! Sleepover's SleepRewards' coins at the MEDIUM rate: 0 / 10 / 15 / 20).
 // Also the song's sound cues (Cues: which clip starts when, the boom on a joined drop, the rough transition before a clash,
 // the end's crash), what music.js schedules on the audio clock. tools/unity/club-beat-test checks all of it against
 // engine.js run in node. Pure C#.
@@ -157,13 +157,10 @@ namespace SquishSquad.Games.Club.Beat
         public static double Final(double build, double hype) => 0.6 * build + 0.4 * hype;
         public static int Stars(double build, double hype) { double f = Final(build, hype); return 1 + (f >= Star2 ? 1 : 0) + (f >= Star3 ? 1 : 0); }
 
-        // ---- the rewards (SleepRewards at MEDIUM; the fun need 'f') ----
-        public static readonly int[] FunByStars = { 10, 30, 55, 75 };
-        public const double FunBoost = 1.15, SetCoinBase = 10;
+        // ---- the rewards (SleepRewards' coins at MEDIUM) ----
+        public const double SetCoinBase = 10;
         public static readonly double[] CoinStar = { 0, 1, 1.5, 2 };
         static int St(int s) => Math.Max(0, Math.Min(3, s));
-        public static double FunGain(int stars) => Math.Min(100, Math.Round(FunByStars[St(stars)] * FunBoost, MidpointRounding.AwayFromZero));
-        public static double FunAfter(double f, int stars) => Math.Min(100, Math.Max(0, double.IsNaN(f) ? 0 : f) + FunGain(stars));
         public static int Coins(int stars) => (int)Math.Round(SetCoinBase * CoinStar[St(stars)], MidpointRounding.AwayFromZero);
 
         // ---- the song's sound cues (music.js start / tick: what's scheduled when, in song seconds) ----

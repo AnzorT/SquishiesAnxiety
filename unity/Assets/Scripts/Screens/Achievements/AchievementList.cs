@@ -283,7 +283,7 @@ namespace SquishSquad.Screens
             A("house", "water", "Green Thumb", "Water the plants 10 times", N("house.water"), 10, 2, "10");
             A("house", "dj", "Turn It Up", "Switch the speakers on", N("house.dj"));
             A("house", "game", "Game Night", "Play 5 games with friends in the house (pinball, board games...)", N("house.game"), 5, 2, "5");
-            A("house", "happy", "Happy Squad", "Get every friend in the house to full needs (all 4 over 90)", N("house.happy"));
+            A("house", "happy", "Happy Squad", "Get every friend in the house to full needs (all 3 over 90)", N("house.happy"));
 
             return list.Select(a =>
             {

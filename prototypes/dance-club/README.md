@@ -3,7 +3,8 @@
 The Dance Room's game, as a playable sketch (not in the app). The owner's design (2026-12-10): **the purpose is to build a
 song from mini songs, then press PLAY** and watch the squad dance.
 
-1. **WHO'S DANCING** (as before): every squishy with its fun meter, the least fun picked, up to six; the rest are the crowd.
+1. **WHO'S DANCING** (as before): every squishy with its portrait, the last squad or the first six picked, up to six; the rest
+   are the crowd.
 2. **BUILD** on the **DJ booth** (the owner's sketch, 2026-12-10; no sound effects any more, only songs), in three parts: the **left
    wing** is the list of the **10 songs** (clips, colour-coded by pair: 1A+1B ...; A the verse, B the chorus) as **cards side by
    side**, swiped left / right (touch drag, mouse drag, wheel / shift-wheel; momentum, snaps to a card; arrows and edge fades show
@@ -19,9 +20,9 @@ song from mini songs, then press PLAY** and watch the squad dance.
    playing; the slots show progress and the right wing's bar is the **hype**: it starts at 55 % of the score and sags back to it, each
    clip that begins bumps it (a pair joined most, a clash none). The lights, lasers, beams, the dance floor's tiles and the club's
    darkness lifting all follow the hype. **STOP** ends the song at once: lights off, everyone still again, back to the build.
-4. **Result**: stars = 1 + 1 if 0.6 x build + 0.4 x average hype >= 45 + 1 if >= 70; the fun meters fill (WHO'S DANCING flow
-   kept, the rewards are Shh! Sleepover's `SleepRewards.cs` at the MEDIUM rates: fun by stars +10 / +30 / +55 / +75 x 1.15;
-   coins 0 / 10 / 15 / 20).
+4. **Result**: stars = 1 + 1 if 0.6 x build + 0.4 x average hype >= 45 + 1 if >= 70; coins as Shh! Sleepover's
+   `SleepRewards.cs` at the MEDIUM rate: 0 / 10 / 15 / 20. (In the app, 2026-12-11, the dancers come away hungrier and
+   sleepier: the house's food and sleep meters drop.)
 
 **Still before PLAY, photos during it.** Until the song starts nothing moves: no lights, no beams, no lasers, no glow, no frame
 flipping (every squishy is one still rest frame; the dance floor's tiles are dim). The dancers and the crowd are **photos**, not live
@@ -74,9 +75,8 @@ the 32 used add ~0.4 MB). Left out: the few whose rigs log errors in the console
 Panko, Acorn, Fawn, Moss, Sprout, Dunkie: a negative or NaN ellipse inside the rig).
 
 
-Open `index.html` in a browser (one file, nothing to install; landscape on a phone). In the sketch the fun meters and the
-song live in the browser; on the first card "Squishies you own" (4 / 7 / 12 / 30 / all 40) sets how many the player has, "Bore
-them" lowers the meters. Keys: in the build, a focused song + 1-8 puts it in that slot, Enter plays it, Delete empties a focused slot. Touch targets are
+Open `index.html` in a browser (one file, nothing to install; landscape on a phone). In the sketch the song lives in the
+browser; on the first card "Squishies you own" (4 / 7 / 12 / 30 / all 40) sets how many the player has. Keys: in the build, a focused song + 1-8 puts it in that slot, Enter plays it, Delete empties a focused slot. Touch targets are
 56 stage px or more each way (song cards 100 x 96, slots 154 x 58, PLAY / STOP 96 x 74). Drop targets are the whole slot.
 
 | File | What it is |

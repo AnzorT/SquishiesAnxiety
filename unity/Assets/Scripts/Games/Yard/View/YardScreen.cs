@@ -20,6 +20,9 @@ namespace SquishSquad.Games.Yard.View
     public sealed class YardScreen : MonoBehaviour
     {
         public Action OnExit;
+        /// <summary>Rounds finished (2026-12-11): the squishy who played them and how many (the house makes it hungrier and
+        /// sleepier for them), told when the save is read back after a round's result.</summary>
+        public Action<string, int> Played;
         IList<string> _roster; Func<string, string> _nameOf;
         const float Off = 20000;
         const string SaveKey = "yardgames.v1";
@@ -98,7 +101,10 @@ namespace SquishSquad.Games.Yard.View
             string s = null;
             try { s = YardJs.Saved(); } catch (Exception) { }
             if (string.IsNullOrEmpty(s)) return;
+            var was = _save;
             _save = YardSave.Parse(s);
+            int rounds = YardSave.PlaysOf(_save) - YardSave.PlaysOf(was);   // (the games count a play at each round's result)
+            if (rounds > 0) Played?.Invoke(PlayerKey, Math.Min(rounds, 3));   // (more at once: a save out of step, not rounds)
             PlayerPrefs.SetString(SaveKey, s);
             PlayerPrefs.Save();
             SquishSquad.Screens.Achieve.Poke();   // (the achievements read the bests and plays again; 2026-12-11)

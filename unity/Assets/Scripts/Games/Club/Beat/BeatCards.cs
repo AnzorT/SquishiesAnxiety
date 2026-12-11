@@ -1,7 +1,7 @@
 // Drop the Beat's cards (2026-12-11, the sketch's page.html cards in the app's cream and gold over the room): the game's
-// title, the veil, the card itself, WHO'S DANCING (the squad's tiles with their fun meters and pick badges, LET'S DANCE,
+// title, the veil, the card itself, WHO'S DANCING (the squad's tiles with their portraits and pick badges, LET'S DANCE,
 // the HOW TO PLAY link), HOW TO PLAY (four pictures, their moving parts apart: BeatFlowView moves them), the result (the
-// pill, the words, the stars, the stats, the fun meters before and after, EDIT SONG / PLAY AGAIN). Every number here is
+// pill, the words, the stars, the stats, EDIT SONG / PLAY AGAIN). Every number here is
 // where Chrome lays the sketch out (tools/unity/club-beat-test/layout.mjs: the stage at 1170 x 540, k = 1). Each piece
 // is a BeatPic in stage px at K px a stage px. Pure C#.
 using System;
@@ -95,7 +95,7 @@ namespace SquishSquad.Games.Club.Beat
         // WHO'S DANCING
         // ================================================================================================================
         public const double PickX = 574, PickW = 572, InX = 611, InW = 498;
-        public const string PickSub = "Up to six on the floor; the ones who need fun are picked for you. The rest of your squishies are the crowd.";
+        public const string PickSub = "Up to six on the floor. The rest of your squishies are the crowd.";
         /// <summary>The card's still words: the heading, the line under it, the HOW TO PLAY link (its line's top: noteTop).</summary>
         public static BeatPic PickHead(double noteTop, double k)
         {
@@ -116,25 +116,20 @@ namespace SquishSquad.Games.Club.Beat
             return many ? new Grid { X0 = 613, Y0 = 139, W = 77, H = 99.9, Pitch = 83, PitchY = 105.9, Cols = 6, Many = true }
                         : new Grid { X0 = 611, Y0 = 137, W = 118.5, H = 117.6, Pitch = 126.5, PitchY = 125.6, Cols = 4, Many = false };
         }
-        /// <summary>A squishy's tile (CSS .sq) in its own box (0, 0, g.W x g.H): its name, its fun meter, the pick badge (P1-P6
-        /// in its dancer's colour) when picked (`pick` its order, -1: not). Its portrait is a piece of its own (PortraitBox).</summary>
-        public static BeatPic Tile(Grid g, string name, double fun, int pick, double k)
+        /// <summary>A squishy's tile (CSS .sq) in its own box (0, 0, g.W x g.H): its name under its portrait, the pick badge
+        /// (P1-P6 in its dancer's colour) when picked (`pick` its order, -1: not). Its portrait is a piece of its own
+        /// (PortraitBox).</summary>
+        public static BeatPic Tile(Grid g, string name, int pick, double k)
         {
             var p = new BeatArt.Pen(-4, -4, g.W + 8, g.H + 8, k);
             bool on = pick >= 0;
             double w = g.W, h = g.H;
             if (on) p.Raw($"<path d=\"{RR(-3, -3, w + 6, h + 6, 21)}\" fill=\"#a5540c\"/><path d=\"{RR(0, 0, w, h, 18)}\" fill=\"#ffb01f\"/><path d=\"{RR(3, 3, w - 6, h - 6, 15)}\" fill=\"#fff4cc\"/>");
             else p.Raw($"<path d=\"{RR(0, 0, w, h, 18)}\" fill=\"#ecd3a8\"/><path d=\"{RR(2.5, 2.5, w - 5, h - 5, 15.5)}\" fill=\"#fff\"/>");
-            double m = Math.Max(0, Math.Min(100, fun));
             string nm = name ?? "";
-            double ns = g.Many ? 12.5 : 14, nTop = g.Many ? 50 : 64, nH = g.Many ? 15 : 17;
-            // (the name's box is the font's content area: its baseline as Chrome's for a line of `nH`)
+            double ns = g.Many ? 12.5 : 14, nH = g.Many ? 15 : 17, nTop = g.Many ? 74 : 91;
+            // (the name's box is the font's content area: its baseline as Chrome's for a line of `nH`; under the portrait)
             p.Text(nm, w / 2, Base(Fr, ns, nH, nTop), Fr, ns, BR2, 0.5);
-            double barY = g.Many ? 69.7 : 85.4, barW = w - 22;
-            p.Raw($"<rect x=\"11\" y=\"{F(barY)}\" width=\"{F(barW)}\" height=\"8\" rx=\"4\" fill=\"#e9d9bf\"/>");
-            if (m > 0) p.Raw($"<rect x=\"11\" y=\"{F(barY)}\" width=\"{F(barW * m / 100)}\" height=\"8\" rx=\"{F(Math.Min(4, barW * m / 200))}\" fill=\"{MeterCol(m)}\"/>");
-            string pc = m >= 99.5 ? "Full of fun!" : Math.Round(m).ToString(CultureInfo.InvariantCulture) + "% fun";
-            p.Text(pc, w / 2, Base(Nu, 11, 15, barY + 10), Nu, 11, "#9a6a44", 0.5);
             return p.Done();
         }
         /// <summary>A picked tile's badge (P1-P6 in its pick's colour, the tile's top right corner): over the portrait.</summary>
@@ -147,8 +142,7 @@ namespace SquishSquad.Games.Club.Beat
             return p.Done();
         }
         /// <summary>Where a tile's portrait goes in it (the sketch's .pic box: the rig's 0-100 box): x, y, side.</summary>
-        public static (double x, double y, double s) PortraitBox(Grid g) => g.Many ? (15.5, 4, 46) : (29.25, 4, 60);
-        public static string MeterCol(double m) => m < 30 ? "#e0533d" : m < 60 ? "#f0a020" : "#4cae5c";
+        public static (double x, double y, double s) PortraitBox(Grid g) => g.Many ? (7.5, 6, 62) : (19.25, 6, 80);
 
         /// <summary>A big button (CSS .b: 62 high, the gold gradient, white inner line, brown ring and drop) in its own box
         /// (0, 0, w x 62); `alt` the cream one; `off` greyed (disabled).</summary>
@@ -262,16 +256,14 @@ namespace SquishSquad.Games.Club.Beat
         public sealed class ResultInfo
         {
             public int Clips, Seconds, Stars, Song, Hype, Joins, Clashes, Coins;
-            public List<(string name, double before, double after)> Rows = new List<(string, double, double)>();
         }
         /// <summary>Its pieces' tops: the content's middle on the card (CSS .mid: a column, 6 apart, centred in 380).</summary>
-        public static double ResultTop(int rows) { double afts = rows > 0 ? rows * 17 + (rows - 1) * 5 : 0, total = 23.8 + 33.3 + 46 + 57 + 20.3 + afts + 5 * 6 - (rows > 0 ? 0 : 6); return 49 + (380 - total) / 2; }
-        /// <summary>The result's still part: the pill, the words, the empty stars' places, the stats, the line, the names and
-        /// the meters' tracks.</summary>
+        public static double ResultTop() { double total = 23.8 + 33.3 + 46 + 57 + 20.3 + 4 * 6; return 49 + (380 - total) / 2; }
+        /// <summary>The result's still part: the pill, the words, the empty stars' places, the stats, the line.</summary>
         public static BeatPic ResultHead(ResultInfo r, double k)
         {
             var p = new BeatArt.Pen(InX - 10, 40, InW + 20, 390, k);
-            double cx = InX + InW / 2, y = ResultTop(r.Rows.Count);
+            double cx = InX + InW / 2, y = ResultTop();
             string pill = r.Clips + " CLIPS · " + r.Seconds + " S";
             double pw = BeatArt.TextW(pill, Fr, 14, 0.8) + 28;
             p.Raw($"<path d=\"{RR(cx - pw / 2 - 2.5, y - 2.5, pw + 5, 28.8, 14.4)}\" fill=\"#fff\"/><path d=\"{RR(cx - pw / 2, y, pw, 23.8, 11.9)}\" fill=\"#7a4ad6\"/>");
@@ -294,30 +286,12 @@ namespace SquishSquad.Games.Club.Beat
             double tw = BeatArt.TextW(tip + coins, Nu, 15) + BeatArt.TextW(cw, Nu, 15), tx = cx - tw / 2, tb = Base(Nu, 15, 20.25, y);
             p.Text(tip + coins, tx, tb, Nu, 15, "#5a3320");
             if (cw.Length > 0) p.Text(cw, tx + BeatArt.TextW(tip + coins, Nu, 15), tb, Nu, 15, "#c26a0a");
-            y += 20.3 + 6;
-            foreach (var row in r.Rows)
-            {
-                p.Text(row.name, InX, Base(Fr, 17, 17, y), Fr, 17, BR2);
-                p.Raw($"<path d=\"{RR(715, y + 0.5, 324, 16, 8)}\" fill=\"#d9bf96\"/><path d=\"{RR(717, y + 2.5, 320, 12, 6)}\" fill=\"#e9d9bf\"/>");
-                double a = Math.Max(0, Math.Min(100, row.before)), b = Math.Max(0, Math.Min(100, row.after));
-                string d = b > a + 0.5 ? "+" + Math.Round(b - a).ToString(CultureInfo.InvariantCulture) : "—";
-                p.Text(d, 1109, Base(Fr, 17, 17, y), Fr, 17, "#3c9a4c", 1);
-                y += 17 + 5;
-            }
             return p.Done();
-        }
-        /// <summary>A meter's fill (its after width, its colour; cut to how far it's filled) and the darker part that was there before.</summary>
-        public static BeatPic MeterFill(double after, double k) => new BeatArt.Pen(0, 0, 324, 16, k).Raw($"<path d=\"{RR(0, 0, 324, 16, 8)}\" fill=\"{MeterCol(after)}\"/>").Done();
-        public static BeatPic MeterBefore(double before, double k)
-        {
-            double w = 324 * Math.Max(0, Math.Min(100, before)) / 100;
-            return new BeatArt.Pen(0, 0, 324, 16, k).Raw(w > 0.5 ? $"<path d=\"M8 0H{F(w)}V16H8Q0 16 0 8Q0 0 8 0Z\" fill=\"#000\" fill-opacity=\".12\"/>" : "").Done();
         }
         /// <summary>A result star (46 px; its middle at 0, 0), gold or empty.</summary>
         public static BeatPic Star(bool on, double k) =>
             new BeatArt.Pen(-25, -25, 50, 50, k).Raw($"<g transform=\"scale({F(46.0 / 48)})\"><path d=\"M0 -21L6.2 -7L21 -6.6L9.4 3.1L13.5 18.2L0 9.5L-13.5 18.2L-9.4 3.1L-21 -6.6L-6.2 -7Z\" fill=\"{(on ? "#ffd23f" : "#e9d9bf")}\" stroke=\"{(on ? "#a5540c" : "#d9bf96")}\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g>").Done();
-        public static double StarsY(int rows) => ResultTop(rows) + 23.8 + 6 + 33.3 + 6;
-        public static double MetersY(int rows) => StarsY(rows) + 46 + 6 + 57 + 6 + 20.3 + 6;
+        public static double StarsY() => ResultTop() + 23.8 + 6 + 33.3 + 6;
 
         /// <summary>Plain bars over the screen's edges past the stage (its letterbox), the page's colour.</summary>
         public static string Bar(double w, double h) => $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\"><rect width=\"{F(w)}\" height=\"{F(h)}\" fill=\"#0b0618\"/></svg>";

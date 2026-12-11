@@ -28,8 +28,7 @@ for (const s of R.songs) {
   for (let t = 0; t <= p.length + 1e-9; t += 0.05) { const b = hy.step(t); if (b) bands += b[0]; const c = E.clipAt(p, t), k = p.clips.indexOf(c); if (k !== ci) { ci = k; hy.clip(c.join); } }
   eq(`hype ${tag}`, s.hype.h, hy.h, 1e-6); eq(`hype avg ${tag}`, s.hype.avg, hy.avg, 1e-6); eq(`bands ${tag}`, s.hype.bands, bands);
   const st = E.stars(sc.total, hy.avg);
-  eq(`stars ${tag}`, s.stars, st); eq(`coins ${tag}`, s.coins, E.REWARDS.coins(st)); eq(`fun gain ${tag}`, s.funGain, E.REWARDS.funGain(st));
-  eq(`fun after ${tag}`, s.funAfter, [0, 37.5, 95].map(f => E.REWARDS.funAfter(f, st)));
+  eq(`stars ${tag}`, s.stars, st); eq(`coins ${tag}`, s.coins, E.REWARDS.coins(st));
   s.beatAt.forEach((b, i) => eq(`beatAt ${i} ${tag}`, b, E.beatAt(p, p.length * i / 5)));
   // music.js start/tick: each clip at its start (a rough 0.33 s before a clash), the boom on a joined B, the end
   const cues = [];
