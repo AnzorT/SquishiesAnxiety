@@ -8,7 +8,7 @@
   const GRACE = 50;                       // covered this late after it opens still counts
   const A3 = ['mittens', 'nibbles', 'biscuit'], A4 = ['duchess', 'mittens', 'nibbles', 'biscuit'], A5 = ['duchess', 'bao', 'mittens', 'nibbles', 'biscuit'];
   // gap: quiet time between visits; ev: how often each thing walks by; walk: ms a step; stop: how long Mama stands at
-  // the door before the handle turns; handle: the last warning; look: how long she looks; base: fun a second at ×1
+  // the door before the handle turns; handle: the last warning; look: how long she looks; base: party a second at ×1
   const LEVELS = [
     { name: 'Lights Out', tier: 'EASY', squad: A3, clock: 42, base: 2, cap: 4, gap: [1500, 2800], ev: { mama: 1 }, steps: [4, 5], walk: 480, stop: [650, 950], handle: 900, look: [1100, 1500],
       tip: 'Hold to pillow fight. Let go and everybody hides. Be under the quilt when the door opens.' },
@@ -45,7 +45,7 @@
   class Game {
     constructor(level, seed) {
       this.L = Object.assign({}, level); if (level.blitz) Object.assign(this.L, blitzAt(0));
-      this.rnd = rngOf(seed); this.t = 0; this.left = this.L.clock * 1000; this.fun = 0; this.mult = 1; this.relMult = 1; this.hearts = level.blitz ? 1 : 3;
+      this.rnd = rngOf(seed); this.t = 0; this.left = this.L.clock * 1000; this.party = 0; this.mult = 1; this.relMult = 1; this.hearts = level.blitz ? 1 : 3;
       this.sq = this.L.squad.map(key => ({ key, dive: DIVE[key], c: 1 }));   // c: 0 up and fighting, 1 under the quilt
       this.hold = false; this.feathers = 0; this.lamp = false; this.ring = 0; this.events = []; this.over = null; this.freeze = 0;
       this.V = null; this.next = this.between(this.L.gap) + 900; this.coveredAt = 0; this.wasOut = false;
@@ -54,7 +54,7 @@
     }
     between(r) { return r[0] + (r[1] - r[0]) * this.rnd(); }
     emit(type, o) { this.events.push(Object.assign({ type }, o)); }
-    stars() { return this.L.blitz ? 0 : this.fun >= 100 ? 3 : this.fun >= 70 ? 2 : this.fun >= 40 ? 1 : 0; }
+    stars() { return this.L.blitz ? 0 : this.party >= 100 ? 3 : this.party >= 70 ? 2 : this.party >= 40 ? 1 : 0; }
     // who or what would be seen now
     out() {
       const s = this.sq.reduce((m, q) => (q.c < 1 && (!m || q.c < m.c) ? q : m), null);
@@ -119,12 +119,12 @@
       if (this.V.again) { this.emit('again'); return; }
       this.st.checks++;
       const m = this.V.openAt - this.coveredAt;
-      if (m <= PERFECT) { this.mult = Math.min(this.L.cap, this.relMult + 1); this.fun += 5; this.st.perfect++; this.emit('perfect', { m }); }
-      else if (m <= CLOSE) { this.mult = Math.max(this.mult, this.relMult); this.fun += 2; this.st.close++; this.emit('close', { m }); }
+      if (m <= PERFECT) { this.mult = Math.min(this.L.cap, this.relMult + 1); this.party += 5; this.st.perfect++; this.emit('perfect', { m }); }
+      else if (m <= CLOSE) { this.mult = Math.max(this.mult, this.relMult); this.party += 2; this.st.close++; this.emit('close', { m }); }
       else { this.st.safe++; this.emit('safe', { m }); }
     }
     caught(o) {
-      this.hearts--; this.st.caught++; this.fun = Math.max(0, this.fun - 12); this.mult = 1; this.relMult = 1; this.freeze = 2100; this.ring = 0; this.st.checks++;
+      this.hearts--; this.st.caught++; this.party = Math.max(0, this.party - 12); this.mult = 1; this.relMult = 1; this.freeze = 2100; this.ring = 0; this.st.checks++;
       if (this.L.lamp) this.lampAt = this.t + this.between(this.L.lamp); if (this.L.alarm) this.alarmAt = this.t + this.between(this.L.alarm);
       this.emit('caught', o);
     }
@@ -146,7 +146,7 @@
       let up = 0;
       for (const q of this.sq) { q.c = hold ? Math.max(0, q.c - dt / POP) : Math.min(1, q.c + dt / q.dive); up += 1 - q.c; }
       up /= this.sq.length;
-      if (hold) { this.mult = Math.min(this.L.cap, this.mult + 0.42 * s * up); this.fun += this.L.base * Math.floor(this.mult) * up * s; if (this.L.feathers) this.feathers = Math.min(5, this.feathers + 0.85 * s); }
+      if (hold) { this.mult = Math.min(this.L.cap, this.mult + 0.42 * s * up); this.party += this.L.base * Math.floor(this.mult) * up * s; if (this.L.feathers) this.feathers = Math.min(5, this.feathers + 0.85 * s); }
       else { this.mult = Math.max(1, this.mult - 3 * s); this.feathers = Math.max(0, this.feathers - dt / 125); }
       this.st.best = Math.max(this.st.best, Math.floor(this.mult));
       const o = this.out(); if (this.wasOut && !o) this.coveredAt = this.t; this.wasOut = !!o;
@@ -161,10 +161,10 @@
       }
       if (this.V) this.visit(dt); else { this.next -= dt; if (this.next <= 0) this.spawn(); }
       if (this.freeze || this.over) return;
-      if (!this.L.blitz) { if (this.fun >= 100) { this.fun = 100; this.end('full'); } else if (this.left <= 0) { this.left = 0; this.end('time'); } }
+      if (!this.L.blitz) { if (this.party >= 100) { this.party = 100; this.end('full'); } else if (this.left <= 0) { this.left = 0; this.end('time'); } }
     }
     // Blitz's score
-    score() { return Math.round(this.fun * 10); }
+    score() { return Math.round(this.party * 10); }
   }
   root.Sleepover = { Game, LEVELS, BLITZ, DIVE, PERFECT, CLOSE, rngOf };
 })(typeof window !== 'undefined' ? window : globalThis);

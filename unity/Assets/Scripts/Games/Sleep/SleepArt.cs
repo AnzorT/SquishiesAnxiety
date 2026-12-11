@@ -144,10 +144,10 @@ namespace SquishSquad.Games.Sleep
         }
 
         // ---- the HUD (dp) ---------------------------------------------------------------------------------------------------
-        /// <summary>The fun bar (view.js hBar) `w` dp wide, filled `f` (0..1), its three stars lit as reached (40 %, 70 %,
+        /// <summary>The party bar (view.js hBar) `w` dp wide, filled `f` (0..1), its three stars lit as reached (40 %, 70 %,
         /// 100 %): one drawing (redrawn as the fill moves on by a step). Stars -1: Blitz's bar to the next night (a moon at
         /// its end, gold when full).</summary>
-        public static (string svg, float w, float h) FunBar(float w, double f, int stars)
+        public static (string svg, float w, float h) PartyBar(float w, double f, int stars)
         {
             float h = 30, tx = 10, tw = w - 20;
             var s = new UiSvg(w + 8, h + 8);

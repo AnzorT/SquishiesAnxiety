@@ -199,7 +199,7 @@ static partial class Program
             RigHost.Frame(Dt);
             File.WriteAllText(Path.Combine(dir, $"f-{frame:0000}.svg"), Compose(pieces, W, H));
         }
-        Console.WriteLine($"play: {(g.Blitz ? "Blitz, reached night " + (g.G.Night + 1) : g.G.L.Tier)}, {frame} frames, over: {g.G.Over}, fun {g.G.Fun:0.#}, stars {g.G.Stars()}, score {g.G.Score()}, caught {g.G.St.Caught}");
+        Console.WriteLine($"play: {(g.Blitz ? "Blitz, reached night " + (g.G.Night + 1) : g.G.L.Tier)}, {frame} frames, over: {g.G.Over}, party {g.G.Party:0.#}, stars {g.G.Stars()}, score {g.G.Score()}, caught {g.G.St.Caught}");
         return 0;
     }
 }

@@ -1,6 +1,6 @@
 // Shh! Sleepover: the rules, with no drawing (2026-12-01): a port of prototypes/sleepover/src/engine.js, draw for draw
 // (the same mulberry32 numbers in the same order, so a seed plays the same game here and on the prototype's page;
-// tools/unity/sleep-test parity checks it event by event). Hold: everyone pillow-fights and the fun (and the multiplier)
+// tools/unity/sleep-test parity checks it event by event). Hold: everyone pillow-fights and the party (and the multiplier)
 // grows; let go: everyone dives under the quilt, each in its own time. Things walk by the door (Mama Paws, the cat,
 // someone walking past, Mama teasing, the clock's chime, the alarm); when the door opens everyone must be covered (and
 // no feathers in the air, the lamp off), or it's CAUGHT: a heart lost, the multiplier gone.
@@ -75,7 +75,7 @@ namespace SquishSquad.Games.Sleep
         public string Kind;
         /// <summary>caught: why ("up": Key was still out; "feathers"; "lamp").</summary>
         public string Why, Key;
-        /// <summary>over: how ("full": the fun bar filled; "time"; "hearts").</summary>
+        /// <summary>over: how ("full": the party bar filled; "time"; "hearts").</summary>
         public string How;
     }
 
@@ -87,7 +87,7 @@ namespace SquishSquad.Games.Sleep
         public string[] Squad;
         /// <summary>Seconds on the clock (0: Blitz, no clock).</summary>
         public double Clock;
-        /// <summary>Fun a second at x1, and the multiplier's top.</summary>
+        /// <summary>Party a second at x1, and the multiplier's top.</summary>
         public double Base, Cap;
         public bool Blitz;
         // gap: quiet time between visits; ev: how often each thing walks by (in this order: the draws follow it);
@@ -117,12 +117,12 @@ namespace SquishSquad.Games.Sleep
 
     /// <summary>What a difficulty does to a night: Mama's warnings longer or shorter (her steps, how long she stands at the
     /// door, the handle), the quiet between visits, how often she comes back or wears slippers, the alarm clock's fuse,
-    /// and the fun a second (easy's longer visits leave less time to fight: without more fun its stars came harder than
+    /// and the party a second (easy's longer visits leave less time to fight: without more party its stars came harder than
     /// medium's). Factors on the night's own numbers (1: as it is).</summary>
     public sealed class SleepDiffSpec
     {
         public string Name;
-        public double Walk = 1, Stop = 1, Handle = 1, Gap = 1, Back = 1, Soft = 1, Fuse = 1, Fun = 1;
+        public double Walk = 1, Stop = 1, Handle = 1, Gap = 1, Back = 1, Soft = 1, Fuse = 1, Party = 1;
     }
 
     /// <summary>The ten nights (engine.js LEVELS), regular mode's three and Blitz's run made from them.</summary>
@@ -131,7 +131,7 @@ namespace SquishSquad.Games.Sleep
         /// <summary>The difficulties, by SleepDiff (a first tuning, checked with tools/unity/sleep-test `diff`).</summary>
         public static readonly SleepDiffSpec[] Diffs =
         {
-            new SleepDiffSpec { Name = "EASY", Walk = 1.2, Stop = 1.35, Handle = 1.35, Gap = 1.1, Back = 0.5, Soft = 0.5, Fuse = 1.3, Fun = 1.15 },
+            new SleepDiffSpec { Name = "EASY", Walk = 1.2, Stop = 1.35, Handle = 1.35, Gap = 1.1, Back = 0.5, Soft = 0.5, Fuse = 1.3, Party = 1.15 },
             new SleepDiffSpec { Name = "MEDIUM" },
             new SleepDiffSpec { Name = "HARD", Walk = 0.93, Stop = 0.88, Handle = 0.9, Gap = 0.95, Back = 1.25, Soft = 1.25, Fuse = 0.9 },
         };
@@ -147,7 +147,7 @@ namespace SquishSquad.Games.Sleep
             L.Stop[0] *= k.Stop; L.Stop[1] *= k.Stop;
             L.Gap[0] *= k.Gap; L.Gap[1] *= k.Gap;
             L.Back = Math.Min(0.6, L.Back * k.Back); L.Soft = Math.Min(0.85, L.Soft * k.Soft);
-            L.Fuse *= k.Fuse; L.Base *= k.Fun;
+            L.Fuse *= k.Fuse; L.Base *= k.Party;
             return L;
         }
 
@@ -303,7 +303,7 @@ namespace SquishSquad.Games.Sleep
         public double T;
         /// <summary>ms left on the clock (Blitz: 0, no clock).</summary>
         public double Left;
-        public double Fun, Mult = 1, RelMult = 1;
+        public double Party, Mult = 1, RelMult = 1;
         public int Hearts;
         public readonly SleepSquishy[] Sq;
         /// <summary>The finger as the rules last took it (false all through a CAUGHT).</summary>
@@ -317,7 +317,7 @@ namespace SquishSquad.Games.Sleep
         public readonly List<SleepEvent> Events = new List<SleepEvent>(16);
         /// <summary>null while it plays; then "full", "time" or "hearts".</summary>
         public string Over;
-        /// <summary>Blitz: the night the run is on (0-based), the fun of the nights passed (each 100), and whether this
+        /// <summary>Blitz: the night the run is on (0-based), the party of the nights passed (each 100), and whether this
         /// night's bar is full and the game waits for NextNight (the view shows the next night's twist meanwhile).</summary>
         public int Night;
         public double Banked;
@@ -344,7 +344,7 @@ namespace SquishSquad.Games.Sleep
         {
             L = level.Clone();
             _rnd = new SleepRng(seed);
-            T = 0; Left = L.Clock * 1000; Fun = 0; Mult = 1; RelMult = 1; Hearts = HeartsMax;
+            T = 0; Left = L.Clock * 1000; Party = 0; Mult = 1; RelMult = 1; Hearts = HeartsMax;
             if (squad != null && squad.Count > 0)
             {
                 int n = Math.Min(MaxSquad, squad.Count);
@@ -373,10 +373,10 @@ namespace SquishSquad.Games.Sleep
         /// <summary>JS Math.round (ties up).</summary>
         static double Round(double x) { double f = Math.Floor(x); return x - f >= 0.5 ? f + 1 : f; }
 
-        /// <summary>0..3 (Blitz: 0): 40, 70, 100 fun.</summary>
-        public int Stars() => L.Blitz ? 0 : Fun >= 100 ? 3 : Fun >= 70 ? 2 : Fun >= 40 ? 1 : 0;
-        /// <summary>Blitz's score: ten points a fun, every night's (the nights passed and this one's).</summary>
-        public int Score() => (int)Round((Banked + Fun) * 10);
+        /// <summary>0..3 (Blitz: 0): the party bar at 40, 70, 100.</summary>
+        public int Stars() => L.Blitz ? 0 : Party >= 100 ? 3 : Party >= 70 ? 2 : Party >= 40 ? 1 : 0;
+        /// <summary>Blitz's score: ten points a point of the party bar, every night's (the nights passed and this one's).</summary>
+        public int Score() => (int)Round((Banked + Party) * 10);
 
         /// <summary>Blitz, at a gate: on to the next night (its own numbers, BlitzNight): everyone back in bed, the door
         /// shut, the multiplier and the feathers gone, the lamp and the alarm clock off, the hearts as they were; a finger
@@ -384,7 +384,7 @@ namespace SquishSquad.Games.Sleep
         public void NextNight()
         {
             if (!L.Blitz || !AtGate) return;
-            AtGate = false; Banked += Fun; Fun = 0; Night++;
+            AtGate = false; Banked += Party; Party = 0; Night++;
             L = SleepLevels.BlitzNight(Night);
             foreach (var q in Sq) q.C = 1;
             Mult = 1; RelMult = 1; Feathers = 0; Lamp = false; Ring = 0; Freeze = 0; V = null; _run = 0;
@@ -516,13 +516,13 @@ namespace SquishSquad.Games.Sleep
             if (V.Again) { Emit(SleepEvent.Again); return; }
             St.Checks++;
             double m = V.OpenAt - CoveredAt;
-            if (m <= PERFECT) { Mult = Math.Min(L.Cap, RelMult + 1); Fun += 5; St.Perfect++; Emit(new SleepEvent { Type = SleepEvent.Perfect, M = m }); }
-            else if (m <= CLOSE) { Mult = Math.Max(Mult, RelMult); Fun += 2; St.Close++; Emit(new SleepEvent { Type = SleepEvent.Close, M = m }); }
+            if (m <= PERFECT) { Mult = Math.Min(L.Cap, RelMult + 1); Party += 5; St.Perfect++; Emit(new SleepEvent { Type = SleepEvent.Perfect, M = m }); }
+            else if (m <= CLOSE) { Mult = Math.Max(Mult, RelMult); Party += 2; St.Close++; Emit(new SleepEvent { Type = SleepEvent.Close, M = m }); }
             else { St.Safe++; Emit(new SleepEvent { Type = SleepEvent.Safe, M = m }); }
         }
         void Caught(SleepOut o)
         {
-            Hearts--; St.Caught++; Fun = Math.Max(0, Fun - 12); Mult = 1; RelMult = 1; Freeze = 2100; Ring = 0; St.Checks++;
+            Hearts--; St.Caught++; Party = Math.Max(0, Party - 12); Mult = 1; RelMult = 1; Freeze = 2100; Ring = 0; St.Checks++;
             if (L.Lamp != null) _lampAt = T + Between(L.Lamp);
             if (L.Alarm != null) _alarmAt = T + Between(L.Alarm);
             Emit(new SleepEvent { Type = SleepEvent.Caught, Why = o.Why, Key = o.Key });
@@ -553,7 +553,7 @@ namespace SquishSquad.Games.Sleep
             double up = 0;
             foreach (var q in Sq) { q.C = hold ? Math.Max(0, q.C - dt / POP) : Math.Min(1, q.C + dt / q.Dive); up += 1 - q.C; }
             up /= Sq.Length;
-            if (hold) { Mult = Math.Min(L.Cap, Mult + 0.42 * s * up); Fun += L.Base * Math.Floor(Mult) * up * s; if (L.Feathers != 0) Feathers = Math.Min(5, Feathers + 0.85 * s); }
+            if (hold) { Mult = Math.Min(L.Cap, Mult + 0.42 * s * up); Party += L.Base * Math.Floor(Mult) * up * s; if (L.Feathers != 0) Feathers = Math.Min(5, Feathers + 0.85 * s); }
             else { Mult = Math.Max(1, Mult - 3 * s); Feathers = Math.Max(0, Feathers - dt / 125); }
             St.Best = Math.Max(St.Best, (int)Math.Floor(Mult));
             bool o = Out().Any; if (_wasOut && !o) CoveredAt = T; _wasOut = o;
@@ -577,8 +577,8 @@ namespace SquishSquad.Games.Sleep
             }
             if (V != null) Visit(dt); else { Next -= dt; if (Next <= 0) Spawn(); }
             if (Freeze != 0 || Over != null) return;
-            if (!L.Blitz) { if (Fun >= 100) { Fun = 100; End("full"); } else if (Left <= 0) { Left = 0; End("time"); } }
-            else if (Fun >= 100) { Fun = 100; AtGate = true; Emit(SleepEvent.Gate); }
+            if (!L.Blitz) { if (Party >= 100) { Party = 100; End("full"); } else if (Left <= 0) { Left = 0; End("time"); } }
+            else if (Party >= 100) { Party = 100; AtGate = true; Emit(SleepEvent.Gate); }
         }
 
         /// <summary>The lamp's and the alarm's next times (for a view's hints; Infinity: not coming).</summary>

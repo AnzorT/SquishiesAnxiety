@@ -50,13 +50,13 @@ function play(level, policy, seed) {
   return g;
 }
 const pct = x => String(Math.round(100 * x)).padStart(3) + '%';
-console.log(`${N} games a level each. fail / 1 / 2 / 3 stars, average fun, caught a game\n`);
+console.log(`${N} games a level each. fail / 1 / 2 / 3 stars, average party, caught a game\n`);
 for (const pol of Object.keys(P)) {
   console.log(pol.toUpperCase());
   LEVELS.forEach((L, i) => {
-    const s = [0, 0, 0, 0]; let fun = 0, c = 0, pf = 0, dead = 0, fooled = 0, checks = 0;
-    for (let k = 0; k < N; k++) { const g = play(L, pol, 1000 * (i + 1) + k), st = g.over === 'hearts' ? 0 : g.stars(); s[st]++; fun += g.fun; c += g.st.caught; pf += g.st.perfect + g.st.close; dead += g.over === 'hearts'; fooled += g.st.fooled; checks += g.st.checks; }
-    console.log(`  ${String(i + 1).padStart(2)} ${L.name.padEnd(21)} fail ${pct(s[0] / N)}  1* ${pct(s[1] / N)}  2* ${pct(s[2] / N)}  3* ${pct(s[3] / N)}   fun ${Math.round(fun / N)}  caught ${(c / N).toFixed(1)}  out of hearts ${pct(dead / N)}  checks ${(checks / N).toFixed(1)} close ${(pf / N).toFixed(1)}`);
+    const s = [0, 0, 0, 0]; let party = 0, c = 0, pf = 0, dead = 0, fooled = 0, checks = 0;
+    for (let k = 0; k < N; k++) { const g = play(L, pol, 1000 * (i + 1) + k), st = g.over === 'hearts' ? 0 : g.stars(); s[st]++; party += g.party; c += g.st.caught; pf += g.st.perfect + g.st.close; dead += g.over === 'hearts'; fooled += g.st.fooled; checks += g.st.checks; }
+    console.log(`  ${String(i + 1).padStart(2)} ${L.name.padEnd(21)} fail ${pct(s[0] / N)}  1* ${pct(s[1] / N)}  2* ${pct(s[2] / N)}  3* ${pct(s[3] / N)}   party ${Math.round(party / N)}  caught ${(c / N).toFixed(1)}  out of hearts ${pct(dead / N)}  checks ${(checks / N).toFixed(1)} close ${(pf / N).toFixed(1)}`);
   });
   const sc = [], tm = []; for (let k = 0; k < N; k++) { const g = play(BLITZ, pol, 90000 + k); sc.push(g.score()); tm.push(g.t / 1000); } sc.sort((a, b) => a - b); tm.sort((a, b) => a - b);
   console.log(`  BLITZ median ${sc[N >> 1]} points, ${tm[N >> 1].toFixed(0)} s; best 10% ${sc[Math.floor(N * 0.9)]} points, ${tm[Math.floor(N * 0.9)].toFixed(0)} s\n`);

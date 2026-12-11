@@ -64,13 +64,13 @@ static class Program
     static string Snap(int i, SleepGame g)
     {
         var V = g.V != null ? string.Join(",", g.V.Kind, g.V.Ph, F(g.V.P), F(g.V.U), F(g.V.Dur)) : "-";
-        return string.Join("|", "S", i.ToString(IC), F(g.T), F(g.Fun), F(g.Mult), F(g.RelMult), F(g.Feathers), g.Hearts.ToString(IC), F(g.Left), F(g.Next),
+        return string.Join("|", "S", i.ToString(IC), F(g.T), F(g.Party), F(g.Mult), F(g.RelMult), F(g.Feathers), g.Hearts.ToString(IC), F(g.Left), F(g.Next),
             g.Lamp ? "1" : "0", F(g.Ring), F(g.Freeze), F(g.LampAt), F(g.AlarmAt), string.Join(",", g.Sq.Select(q => F(q.C))), V);
     }
     static string Fin(SleepGame g)
     {
         var s = g.St;
-        return string.Join("|", "F", g.Over ?? "-", F(g.T), F(g.Fun), F(g.Mult), g.Hearts.ToString(IC), g.Stars().ToString(IC), g.Score().ToString(IC),
+        return string.Join("|", "F", g.Over ?? "-", F(g.T), F(g.Party), F(g.Mult), g.Hearts.ToString(IC), g.Stars().ToString(IC), g.Score().ToString(IC),
             string.Join(",", s.Perfect, s.Close, s.Safe, s.Caught, s.Best, s.Checks, s.Fakes, s.Fooled));
     }
 
@@ -237,9 +237,9 @@ static class Program
         double sleep = 0, coins0 = 0;
         for (int i = 0; i < SleepLevels.All.Length; i++)
         {
-            var L = SleepLevels.At(i, d); var s = new int[4]; double fun = 0, c = 0, dead = 0;
-            for (int k = 0; k < N; k++) { var g = BotPlay(L, policy, b, 1000 * (i + 1) + k, squad, energy); int st = g.Over == "hearts" ? 0 : g.Stars(); s[st]++; fun += g.Fun; c += g.St.Caught; dead += g.Over == "hearts" ? 1 : 0; sleep += SleepRewards.EnergyGain(st, d); coins0 += SleepRewards.NightCoins(st, d); }
-            Console.WriteLine($"  {(i + 1).ToString().PadLeft(2)} {L.Name.PadRight(21)} fail {Pct((double)s[0] / N)}  1* {Pct((double)s[1] / N)}  2* {Pct((double)s[2] / N)}  3* {Pct((double)s[3] / N)}   fun {Math.Round(fun / N)}  caught {(c / N).ToString("0.0", IC)}  out of hearts {Pct(dead / N)}");
+            var L = SleepLevels.At(i, d); var s = new int[4]; double party = 0, c = 0, dead = 0;
+            for (int k = 0; k < N; k++) { var g = BotPlay(L, policy, b, 1000 * (i + 1) + k, squad, energy); int st = g.Over == "hearts" ? 0 : g.Stars(); s[st]++; party += g.Party; c += g.St.Caught; dead += g.Over == "hearts" ? 1 : 0; sleep += SleepRewards.EnergyGain(st, d); coins0 += SleepRewards.NightCoins(st, d); }
+            Console.WriteLine($"  {(i + 1).ToString().PadLeft(2)} {L.Name.PadRight(21)} fail {Pct((double)s[0] / N)}  1* {Pct((double)s[1] / N)}  2* {Pct((double)s[2] / N)}  3* {Pct((double)s[3] / N)}   party {Math.Round(party / N)}  caught {(c / N).ToString("0.0", IC)}  out of hearts {Pct(dead / N)}");
         }
         Console.WriteLine($"  a night on average: +{(sleep / (N * 10.0)).ToString("0", IC)} sleep each, {(coins0 / (N * 10.0)).ToString("0.0", IC)} coins");
         if (!blitz) { Console.WriteLine(); return; }
@@ -287,7 +287,7 @@ static class Program
         foreach (var d in new[] { SleepDiff.Easy, SleepDiff.Medium, SleepDiff.Hard })
         {
             var k = SleepLevels.Diffs[(int)d];
-            Console.WriteLine($"==== {k.Name}: walk x{k.Walk.ToString(IC)}, stop x{k.Stop.ToString(IC)}, handle x{k.Handle.ToString(IC)}, gap x{k.Gap.ToString(IC)}, back x{k.Back.ToString(IC)}, slippers x{k.Soft.ToString(IC)}, alarm fuse x{k.Fuse.ToString(IC)}, fun x{k.Fun.ToString(IC)}");
+            Console.WriteLine($"==== {k.Name}: walk x{k.Walk.ToString(IC)}, stop x{k.Stop.ToString(IC)}, handle x{k.Handle.ToString(IC)}, gap x{k.Gap.ToString(IC)}, back x{k.Back.ToString(IC)}, slippers x{k.Soft.ToString(IC)}, alarm fuse x{k.Fuse.ToString(IC)}, party x{k.Party.ToString(IC)}");
             Console.WriteLine("     sleep by stars: " + string.Join(" / ", Enumerable.Range(0, 4).Select(s => "+" + SleepRewards.EnergyGain(s, d))) + "   coins by stars: " + string.Join(" / ", Enumerable.Range(0, 4).Select(s => SleepRewards.NightCoins(s, d).ToString(IC))) + "\n");
             var L = SleepLevels.Regular(d);
             Console.WriteLine($"     regular mode's night: {L.Name} (things at the door: {string.Join(", ", L.EvKind)}; comes back {L.Back.ToString("0.##", IC)})");
@@ -305,11 +305,11 @@ static class Program
 
     static void RegularLine(string title, SleepLevel L, string policy, Pol b, int N, SleepDiff d, IList<string> squad = null, IReadOnlyDictionary<string, double> energy = null)
     {
-        var s = new int[4]; double fun = 0, c = 0, dead = 0, sleep = 0, coins = 0;
+        var s = new int[4]; double party = 0, c = 0, dead = 0, sleep = 0, coins = 0;
         for (int k = 0; k < N; k++)
         {
             var g = BotPlay(L, policy, b, 5000 + k, squad, energy); int st = g.Over == "hearts" ? 0 : g.Stars(); s[st]++;
-            fun += g.Fun; c += g.St.Caught; dead += g.Over == "hearts" ? 1 : 0; sleep += SleepRewards.EnergyGain(st, d); coins += SleepRewards.NightCoins(st, d);
+            party += g.Party; c += g.St.Caught; dead += g.Over == "hearts" ? 1 : 0; sleep += SleepRewards.EnergyGain(st, d); coins += SleepRewards.NightCoins(st, d);
         }
         Console.WriteLine($"  {title.PadRight(42)} fail {Pct((double)s[0] / N)}  1* {Pct((double)s[1] / N)}  2* {Pct((double)s[2] / N)}  3* {Pct((double)s[3] / N)}   caught {(c / N).ToString("0.0", IC)}  out of hearts {Pct(dead / N)}   +{(sleep / N).ToString("0", IC)} sleep, {(coins / N).ToString("0.0", IC)} coins");
     }

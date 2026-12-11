@@ -6790,7 +6790,7 @@ h1,h2{margin:0;font:400 34px/1.05 Fr,Fredoka,sans-serif}
   const GRACE = 50;                       // covered this late after it opens still counts
   const A3 = ['mittens', 'nibbles', 'biscuit'], A4 = ['duchess', 'mittens', 'nibbles', 'biscuit'], A5 = ['duchess', 'bao', 'mittens', 'nibbles', 'biscuit'];
   // gap: quiet time between visits; ev: how often each thing walks by; walk: ms a step; stop: how long Mama stands at
-  // the door before the handle turns; handle: the last warning; look: how long she looks; base: fun a second at ×1
+  // the door before the handle turns; handle: the last warning; look: how long she looks; base: party a second at ×1
   const LEVELS = [
     { name: 'Lights Out', tier: 'EASY', squad: A3, clock: 42, base: 2, cap: 4, gap: [1500, 2800], ev: { mama: 1 }, steps: [4, 5], walk: 480, stop: [650, 950], handle: 900, look: [1100, 1500],
       tip: 'Hold to pillow fight. Let go and everybody hides. Be under the quilt when the door opens.' },
@@ -6827,7 +6827,7 @@ h1,h2{margin:0;font:400 34px/1.05 Fr,Fredoka,sans-serif}
   class Game {
     constructor(level, seed) {
       this.L = Object.assign({}, level); if (level.blitz) Object.assign(this.L, blitzAt(0));
-      this.rnd = rngOf(seed); this.t = 0; this.left = this.L.clock * 1000; this.fun = 0; this.mult = 1; this.relMult = 1; this.hearts = level.blitz ? 1 : 3;
+      this.rnd = rngOf(seed); this.t = 0; this.left = this.L.clock * 1000; this.party = 0; this.mult = 1; this.relMult = 1; this.hearts = level.blitz ? 1 : 3;
       this.sq = this.L.squad.map(key => ({ key, dive: DIVE[key], c: 1 }));   // c: 0 up and fighting, 1 under the quilt
       this.hold = false; this.feathers = 0; this.lamp = false; this.ring = 0; this.events = []; this.over = null; this.freeze = 0;
       this.V = null; this.next = this.between(this.L.gap) + 900; this.coveredAt = 0; this.wasOut = false;
@@ -6836,7 +6836,7 @@ h1,h2{margin:0;font:400 34px/1.05 Fr,Fredoka,sans-serif}
     }
     between(r) { return r[0] + (r[1] - r[0]) * this.rnd(); }
     emit(type, o) { this.events.push(Object.assign({ type }, o)); }
-    stars() { return this.L.blitz ? 0 : this.fun >= 100 ? 3 : this.fun >= 70 ? 2 : this.fun >= 40 ? 1 : 0; }
+    stars() { return this.L.blitz ? 0 : this.party >= 100 ? 3 : this.party >= 70 ? 2 : this.party >= 40 ? 1 : 0; }
     // who or what would be seen now
     out() {
       const s = this.sq.reduce((m, q) => (q.c < 1 && (!m || q.c < m.c) ? q : m), null);
@@ -6901,12 +6901,12 @@ h1,h2{margin:0;font:400 34px/1.05 Fr,Fredoka,sans-serif}
       if (this.V.again) { this.emit('again'); return; }
       this.st.checks++;
       const m = this.V.openAt - this.coveredAt;
-      if (m <= PERFECT) { this.mult = Math.min(this.L.cap, this.relMult + 1); this.fun += 5; this.st.perfect++; this.emit('perfect', { m }); }
-      else if (m <= CLOSE) { this.mult = Math.max(this.mult, this.relMult); this.fun += 2; this.st.close++; this.emit('close', { m }); }
+      if (m <= PERFECT) { this.mult = Math.min(this.L.cap, this.relMult + 1); this.party += 5; this.st.perfect++; this.emit('perfect', { m }); }
+      else if (m <= CLOSE) { this.mult = Math.max(this.mult, this.relMult); this.party += 2; this.st.close++; this.emit('close', { m }); }
       else { this.st.safe++; this.emit('safe', { m }); }
     }
     caught(o) {
-      this.hearts--; this.st.caught++; this.fun = Math.max(0, this.fun - 12); this.mult = 1; this.relMult = 1; this.freeze = 2100; this.ring = 0; this.st.checks++;
+      this.hearts--; this.st.caught++; this.party = Math.max(0, this.party - 12); this.mult = 1; this.relMult = 1; this.freeze = 2100; this.ring = 0; this.st.checks++;
       if (this.L.lamp) this.lampAt = this.t + this.between(this.L.lamp); if (this.L.alarm) this.alarmAt = this.t + this.between(this.L.alarm);
       this.emit('caught', o);
     }
@@ -6928,7 +6928,7 @@ h1,h2{margin:0;font:400 34px/1.05 Fr,Fredoka,sans-serif}
       let up = 0;
       for (const q of this.sq) { q.c = hold ? Math.max(0, q.c - dt / POP) : Math.min(1, q.c + dt / q.dive); up += 1 - q.c; }
       up /= this.sq.length;
-      if (hold) { this.mult = Math.min(this.L.cap, this.mult + 0.42 * s * up); this.fun += this.L.base * Math.floor(this.mult) * up * s; if (this.L.feathers) this.feathers = Math.min(5, this.feathers + 0.85 * s); }
+      if (hold) { this.mult = Math.min(this.L.cap, this.mult + 0.42 * s * up); this.party += this.L.base * Math.floor(this.mult) * up * s; if (this.L.feathers) this.feathers = Math.min(5, this.feathers + 0.85 * s); }
       else { this.mult = Math.max(1, this.mult - 3 * s); this.feathers = Math.max(0, this.feathers - dt / 125); }
       this.st.best = Math.max(this.st.best, Math.floor(this.mult));
       const o = this.out(); if (this.wasOut && !o) this.coveredAt = this.t; this.wasOut = !!o;
@@ -6943,10 +6943,10 @@ h1,h2{margin:0;font:400 34px/1.05 Fr,Fredoka,sans-serif}
       }
       if (this.V) this.visit(dt); else { this.next -= dt; if (this.next <= 0) this.spawn(); }
       if (this.freeze || this.over) return;
-      if (!this.L.blitz) { if (this.fun >= 100) { this.fun = 100; this.end('full'); } else if (this.left <= 0) { this.left = 0; this.end('time'); } }
+      if (!this.L.blitz) { if (this.party >= 100) { this.party = 100; this.end('full'); } else if (this.left <= 0) { this.left = 0; this.end('time'); } }
     }
     // Blitz's score
-    score() { return Math.round(this.fun * 10); }
+    score() { return Math.round(this.party * 10); }
   }
   root.Sleepover = { Game, LEVELS, BLITZ, DIVE, PERFECT, CLOSE, rngOf };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -7362,7 +7362,7 @@ const CR_BY_SLOT = []; for (const k in CR) CR_BY_SLOT[CR[k].slot] = CR[k];
   PAR = S;
   const hud = svg(`<defs><linearGradient id="fm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd86b"/><stop offset=".5" stop-color="#ff8fb4"/><stop offset="1" stop-color="#ef5f95"/></linearGradient><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9693c"/><stop offset="1" stop-color="#7a4522"/></linearGradient></defs>
     ${out('hT', 98, 50, 31, '#fff0c4')}<g id="hP"><rect x="98" y="62" width="92" height="22" rx="11" fill="#fff"/><rect x="100" y="64" width="88" height="18" rx="9" fill="#ff8a3d"/><text id="hL" x="144" y="78" font-family="Fr" font-size="12.5" text-anchor="middle" fill="#fff" letter-spacing=".6"></text><rect x="196" y="62" width="84" height="22" rx="11" fill="#fff"/><rect id="hTr" x="198" y="64" width="80" height="18" rx="9" fill="#e0533d"/><text id="hTi" x="238" y="78" font-family="Fr" font-size="12.5" text-anchor="middle" fill="#fff" letter-spacing=".6"></text></g>
-    <g id="hBar"><rect x="${MX - 12}" y="${MY}" width="${MW + 24}" height="40" rx="20" fill="${BR}"/><rect x="${MX - 9}" y="${MY + 3}" width="${MW + 18}" height="31" rx="15.5" fill="url(#wd)"/><rect x="${MX}" y="${MY + 8}" width="${MW}" height="20" rx="10" fill="#4a2a18"/><rect id="hF" x="${MX + 2}" y="${MY + 10}" width="0" height="16" rx="8" fill="url(#fm)"/><rect id="hF2" x="${MX + 9}" y="${MY + 12}" width="0" height="4" rx="2" fill="#fff" opacity=".6"/>${star('s1', MX + MW * 0.4, MY + 18)}${star('s2', MX + MW * 0.7, MY + 18)}${star('s3', MX + MW - 14, MY + 18)}</g>${out('hFun', MX - 22, MY + 29, 22, '#ffd8e6', 'end')}
+    <g id="hBar"><rect x="${MX - 12}" y="${MY}" width="${MW + 24}" height="40" rx="20" fill="${BR}"/><rect x="${MX - 9}" y="${MY + 3}" width="${MW + 18}" height="31" rx="15.5" fill="url(#wd)"/><rect x="${MX}" y="${MY + 8}" width="${MW}" height="20" rx="10" fill="#4a2a18"/><rect id="hF" x="${MX + 2}" y="${MY + 10}" width="0" height="16" rx="8" fill="url(#fm)"/><rect id="hF2" x="${MX + 9}" y="${MY + 12}" width="0" height="4" rx="2" fill="#fff" opacity=".6"/>${out('hPL', MX + 12, MY + 24, 15, '#fff')}${star('s1', MX + MW * 0.4, MY + 18)}${star('s2', MX + MW * 0.7, MY + 18)}${star('s3', MX + MW - 14, MY + 18)}</g>${out('hParty', MX - 22, MY + 29, 22, '#ffd8e6', 'end')}
     <g id="hM" transform="translate(${MX + MW + 46} ${MY + 20})"><g id="hM2"><circle r="27" fill="${BR}"/><circle id="hMc" r="23.5" fill="#ff6a3d"/><circle r="23.5" fill="none" stroke="#8a3a12" stroke-width="4"/><circle id="hMr" r="23.5" fill="none" stroke="#ffd23d" stroke-width="4" stroke-dasharray="148" transform="rotate(-90)"/><text id="hMt" y="9" font-family="Fr" font-size="25" text-anchor="middle" fill="#fff"></text></g></g>
     <rect x="1036" y="16" width="116" height="46" rx="23" fill="${BR}"/><rect x="1039" y="19" width="110" height="38" rx="19" fill="#fff6e4"/><g id="hH"></g>
     <g id="hC"><rect x="1042" y="488" width="112" height="38" rx="19" fill="${BR}"/><rect x="1045" y="491" width="106" height="31" rx="15.5" fill="#fff6e4"/><circle cx="1064" cy="506.5" r="9.5" fill="#8fd0f2" stroke="${BR}" stroke-width="2.6"/><path d="M1064 506.5v-5.5M1064 506.5l4 2" stroke="${BR}" stroke-width="2.2" stroke-linecap="round"/><text id="hCt" x="1110" y="514" font-family="Fr" font-size="21" text-anchor="middle" fill="#5a3320"></text></g>
@@ -7372,7 +7372,7 @@ const CR_BY_SLOT = []; for (const k in CR) CR_BY_SLOT[CR[k].slot] = CR[k];
   const H = id => hud.querySelector('#' + id), T = (id, s) => { const e = H(id), t = e.tagName === 'text' ? e : e.querySelector('text'); if (t.textContent !== s) t.textContent = s; return t; };
   H('hH').innerHTML = [0, 1, 2].map(i => `<path transform="translate(${1066 + i * 28} 38)" d="M0 11l-10.5-10a6.6 6.6 0 0 1 10.5-8a6.6 6.6 0 0 1 10.5 8z" stroke="${BR}" stroke-width="2.6" stroke-linejoin="round"/>`).join('');
   const hearts = [...H('hH').children];
-  T('hFun', 'FUN');
+  T('hParty', ''); T('hPL', 'PARTY');   // (the bar's label sits inside it: a long night's name runs up to the bar)
 
   // buttons in the room: the lamp, the alarm clock; the back orb and the sound
   const hit = (label, x, y, w, h) => { const b = $('button', 'hit', S); b.setAttribute('aria-label', label); b.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;touch-action:none`; return b; };
@@ -7416,7 +7416,7 @@ const CR_BY_SLOT = []; for (const k in CR) CR_BY_SLOT[CR[k].slot] = CR[k];
       safe: () => { snd.safe(); pop('safe, but early', 640, 126, { size: 22, col: '#cfd6ff' }); }, again: () => pop('phew', 640, 126, { size: 22, col: '#cfd6ff' }),
       fooled: () => pop({ cat: 'Only the cat!', walker: 'Just walking by', tease: 'She changed her mind', chime: 'Only the clock!' }[e.kind] || '', 640, 126, { size: 22, col: '#ffd8e6' }),
       caught: () => { snd.alarm(false); snd.bad(); caughtBy = e; shake = calm ? 0 : 0.35; for (const c of Object.values(CR)) c.culprit = c.on && e.why === 'up' && c.c < 1; barShake = 1; for (const p of POP) if (p.burst) p.dur = 0; big('CAUGHT!', 1.9, '#ff8a7a'); },
-      over: () => { hold = false; snd.quiet(); setTimeout(result, e.how === 'full' ? 900 : 500); mode = 'done'; if (e.how === 'full') { snd.good(4); big('ALL THE FUN!', 1.4, '#ffe27a'); feather(640, 200, 30); } else if (e.how === 'time') big('SUNRISE!', 1.2, '#ffe9a8'); } }[e.type];
+      over: () => { hold = false; snd.quiet(); setTimeout(result, e.how === 'full' ? 900 : 500); mode = 'done'; if (e.how === 'full') { snd.good(4); big('WHAT A PARTY!', 1.4, '#ffe27a'); feather(640, 200, 30); } else if (e.how === 'time') big('SUNRISE!', 1.2, '#ffe9a8'); } }[e.type];
     if (k) k();
   }
 
@@ -7439,7 +7439,7 @@ const CR_BY_SLOT = []; for (const k in CR) CR_BY_SLOT[CR[k].slot] = CR[k];
     if (!G) return; const L = G.L, st = G.st, n = G.over === 'hearts' ? 0 : G.stars(), bz = !!L.blitz;
     if (bz) { SAVE.blitz = Math.max(SAVE.blitz || 0, G.score()); } else if (n > (SAVE[level] || 0)) SAVE[level] = n; save();
     const head = bz ? G.score() + ' points' : G.over === 'hearts' ? 'Grounded!' : n ? ['', 'Good night!', 'Great night!', 'Best night ever!'][n] : 'Too quiet…';
-    show(`<div class="mid" style="gap:12px"><div><span class="pill">${bz ? 'BLITZ' : 'LEVEL ' + (level + 1)}</span></div><div class="big">${head}</div>${bz ? `<div class="tip">You lasted ${Math.floor(G.t / 1000)} s. Best: ${SAVE.blitz}</div>` : `<svg viewBox="0 0 240 70" width="240" height="70">${[0, 1, 2].map(i => `<path transform="translate(${46 + i * 74} ${i === 1 ? 34 : 40}) scale(${i === 1 ? 2.7 : 2.2})" d="M0-12l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3L0 7.1l-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z" fill="${i < n ? '#ffd23d' : '#e7d6bd'}" stroke="${i < n ? '#b8690a' : '#c3aa86'}" stroke-width="2"/>`).join('')}</svg><div class="tip" style="font-size:17px">Fun ${Math.floor(G.fun)}%${G.over === 'hearts' ? ', but no hearts left' : n < 3 ? `, next star at ${[40, 70, 100][n]}%` : ''}</div>`}
+    show(`<div class="mid" style="gap:12px"><div><span class="pill">${bz ? 'BLITZ' : 'LEVEL ' + (level + 1)}</span></div><div class="big">${head}</div>${bz ? `<div class="tip">You lasted ${Math.floor(G.t / 1000)} s. Best: ${SAVE.blitz}</div>` : `<svg viewBox="0 0 240 70" width="240" height="70">${[0, 1, 2].map(i => `<path transform="translate(${46 + i * 74} ${i === 1 ? 34 : 40}) scale(${i === 1 ? 2.7 : 2.2})" d="M0-12l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3L0 7.1l-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z" fill="${i < n ? '#ffd23d' : '#e7d6bd'}" stroke="${i < n ? '#b8690a' : '#c3aa86'}" stroke-width="2"/>`).join('')}</svg><div class="tip" style="font-size:17px">Party ${Math.floor(G.party)}%${G.over === 'hearts' ? ', but no hearts left' : n < 3 ? `, next star at ${[40, 70, 100][n]}%` : ''}</div>`}
       <div class="stats"><div><b>${st.perfect}</b>perfect</div><div><b>${st.close}</b>close</div><div><b>${st.caught}</b>caught</div><div><b>×${st.best}</b>best</div></div></div>
       <div class="row"><button class="b alt" data-home>LEVELS</button><button class="b ${n || bz ? 'alt' : ''}" data-go="${level}">AGAIN</button>${!bz && n && level < 9 ? `<button class="b" data-l="${level + 1}">NEXT</button>` : ''}</div>`);
     for (let i = 0; i < n; i++) setTimeout(() => snd.star(i), 200 + i * 220);
@@ -7519,10 +7519,10 @@ const CR_BY_SLOT = []; for (const k in CR) CR_BY_SLOT[CR[k].slot] = CR[k];
     shake = Math.max(0, shake - dt); const sx = shake ? (Math.random() - 0.5) * 16 * shake : 0; im.style.transform = sx ? `translateX(${sx.toFixed(1)}px)` : '';
     // the HUD
     if (G) {
-      const L = G.L, f = clamp(G.fun / 100, 0, 1); H('hF').setAttribute('width', Math.max(0, (MW - 4) * f).toFixed(1)); H('hF2').setAttribute('width', Math.max(0, (MW - 4) * f - 16).toFixed(1));
-      ['s1', 's2', 's3'].forEach((s, i) => { starPop[i] = Math.max(0, starPop[i] - dt * 2); const sx = [MX + MW * 0.4, MX + MW * 0.7, MX + MW - 14][i]; H(s).setAttribute('transform', `translate(${sx} ${MY + 18}) rotate(${(starPop[i] * 180).toFixed(0)}) scale(${(1.15 + 1.1 * starPop[i]).toFixed(2)})`); const on = G.fun >= [40, 70, 100][i]; H(s).setAttribute('fill', on ? '#ffd23d' : '#b9a9c9'); H(s).setAttribute('stroke', on ? '#b8690a' : '#7d6c90'); });
-      T('hFun', L.blitz ? G.score() + '' : 'FUN'); H('hFun').setAttribute('transform', L.blitz ? 'translate(250 6) scale(1)' : '');
-      multShow = Math.floor(G.mult); if (multShow > lastMult) { multPop = 1; if (G.hold) snd.tick(multShow); } lastMult = multShow; multPop = Math.max(0, multPop - dt * 4.5); barShake = Math.max(0, barShake - dt * 2.2); if (G.hearts < lastHearts) { heartPop[G.hearts] = 1; } lastHearts = G.hearts; const sn = [40, 70, 100].filter(v => G.fun >= v).length; if (sn > lastStars && !L.blitz) { starPop[sn - 1] = 1; snd.star(sn - 1); } lastStars = sn; H('hBar').setAttribute('transform', barShake ? `translate(${(Math.sin(t * 70) * 7 * barShake).toFixed(1)} 0)` : ''); T('hMt', '×' + multShow); H('hMr').setAttribute('stroke-dashoffset', (148 * (1 - (G.mult >= L.cap ? 1 : G.mult % 1))).toFixed(1)); H('hMc').setAttribute('fill', G.hold ? ['#c98a5a', '#e58a3c', '#ff7a3d', '#ff5a4a', '#f0427c', '#b04ae0', '#7a4af0', '#4a6af0'][Math.min(7, multShow - 1)] : '#7c78a8');
+      const L = G.L, f = clamp(G.party / 100, 0, 1); H('hF').setAttribute('width', Math.max(0, (MW - 4) * f).toFixed(1)); H('hF2').setAttribute('width', Math.max(0, (MW - 4) * f - 16).toFixed(1));
+      ['s1', 's2', 's3'].forEach((s, i) => { starPop[i] = Math.max(0, starPop[i] - dt * 2); const sx = [MX + MW * 0.4, MX + MW * 0.7, MX + MW - 14][i]; H(s).setAttribute('transform', `translate(${sx} ${MY + 18}) rotate(${(starPop[i] * 180).toFixed(0)}) scale(${(1.15 + 1.1 * starPop[i]).toFixed(2)})`); const on = G.party >= [40, 70, 100][i]; H(s).setAttribute('fill', on ? '#ffd23d' : '#b9a9c9'); H(s).setAttribute('stroke', on ? '#b8690a' : '#7d6c90'); });
+      T('hParty', L.blitz ? G.score() + '' : ''); H('hParty').setAttribute('transform', L.blitz ? 'translate(250 6) scale(1)' : '');
+      multShow = Math.floor(G.mult); if (multShow > lastMult) { multPop = 1; if (G.hold) snd.tick(multShow); } lastMult = multShow; multPop = Math.max(0, multPop - dt * 4.5); barShake = Math.max(0, barShake - dt * 2.2); if (G.hearts < lastHearts) { heartPop[G.hearts] = 1; } lastHearts = G.hearts; const sn = [40, 70, 100].filter(v => G.party >= v).length; if (sn > lastStars && !L.blitz) { starPop[sn - 1] = 1; snd.star(sn - 1); } lastStars = sn; H('hBar').setAttribute('transform', barShake ? `translate(${(Math.sin(t * 70) * 7 * barShake).toFixed(1)} 0)` : ''); T('hMt', '×' + multShow); H('hMr').setAttribute('stroke-dashoffset', (148 * (1 - (G.mult >= L.cap ? 1 : G.mult % 1))).toFixed(1)); H('hMc').setAttribute('fill', G.hold ? ['#c98a5a', '#e58a3c', '#ff7a3d', '#ff5a4a', '#f0427c', '#b04ae0', '#7a4af0', '#4a6af0'][Math.min(7, multShow - 1)] : '#7c78a8');
       H('hM2').setAttribute('transform', `rotate(${(-8 + 16 * multPop * Math.sin(t * 40)).toFixed(1)}) scale(${(1 + 0.4 * multPop + (G.hold && !calm ? 0.05 * Math.sin(t * 10) * (multShow > 2 ? 1 : 0) : 0)).toFixed(3)})`);
       hearts.forEach((h, i) => { heartPop[i] = Math.max(0, heartPop[i] - dt * 1.6); const hp = heartPop[i]; h.setAttribute('transform', `translate(${1066 + i * 28 + (hp ? Math.sin(t * 60) * 4 * hp : 0)} ${38 + 4 * hp}) scale(${(1 + 0.9 * hp).toFixed(2)})`); h.style.display = L.blitz && i !== 1 ? 'none' : ''; h.setAttribute('fill', (L.blitz ? G.hearts > 0 : i < G.hearts) ? '#ff5f7a' : '#a08ca6'); });
       const s = Math.ceil(G.left / 1000); T('hCt', '0:' + String(Math.max(0, s)).padStart(2, '0')); H('hCt').setAttribute('fill', s <= 10 ? '#e0533d' : '#5a3320'); H('hCt').setAttribute('font-size', s <= 10 && mode === 'play' ? (21 + 3 * Math.max(0, 1 - (G.left / 1000 % 1 === 0 ? 1 : 1 - (G.left / 1000) % 1) * 3)).toFixed(1) : 21);

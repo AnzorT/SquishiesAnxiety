@@ -90,6 +90,16 @@ static partial class Program
             var p = v1.Pieces(); SyncRigs(p); RigHost.Frame(33.3);
             if (g.G.Freeze > 0 && g.G.Freeze < 1500) { File.WriteAllText(Path.Combine(dir, "9-caught.svg"), Compose(p, W, H)); caught = true; Console.WriteLine("shot 9-caught"); }
         }
+        // the party bar filled: WHAT A PARTY! (a night held near full by the careful player until it fills)
+        v1.TestRegular(SleepDiff.Easy); v1.TestPlay(); g = v1.Game;
+        for (int f = 0; f < 30 * 30 && g.G.Over == null; f++)
+        {
+            g.G.Party = Math.Max(g.G.Party, 97);
+            g.Hold = Careful(g);
+            now += 33.3; tk.Tick(now);
+            var p = v1.Pieces(); SyncRigs(p); RigHost.Frame(33.3);
+        }
+        if (g.G.Over == "full") Shot("9b-full", v1, 250); else Console.WriteLine("no full night: " + g.G.Over);
         // the results: each difficulty played to the end by the careful player (more sleep and coins the harder)
         foreach (var (d, nm) in new[] { (SleepDiff.Medium, "10-result"), (SleepDiff.Hard, "10b-result-hard"), (SleepDiff.Easy, "10c-result-easy") })
         {
@@ -104,7 +114,7 @@ static partial class Program
         for (int night = 1; night <= 3; night++)
         {
             PlayOn(v1, 30 * 120, f => Careful(v1.Game));
-            if (v1.Now != SleepFlowView.Page.Gate) { Console.WriteLine("no gate after night " + night + ": " + v1.Now + ", fun " + v1.Game.G.Fun); break; }
+            if (v1.Now != SleepFlowView.Page.Gate) { Console.WriteLine("no gate after night " + night + ": " + v1.Now + ", party " + v1.Game.G.Party); break; }
             if (night == 1 || night == 3) Shot("12-gate-night" + (night + 1), v1, 300);
             v1.TestGateGo();
         }
@@ -320,7 +330,7 @@ static partial class Program
             for (int f = 0; f < 30 * 90; f++, now += 33.3)
             {
                 var G = g.G;
-                G.Hearts = 3; G.Left = Math.Max(G.Left, 30000); G.Fun = Math.Min(G.Fun, 70);   // (the night never ends)
+                G.Hearts = 3; G.Left = Math.Max(G.Left, 30000); G.Party = Math.Min(G.Party, 70);   // (the night never ends)
                 if (sh.FullFeathers && G.Held) G.Feathers = 5;
                 c.LampOn = G.Lamp ? c.LampOn + 1 : 0; c.Ringing = G.Ring > 0 ? c.Ringing + 1 : 0;
                 var V = G.V;

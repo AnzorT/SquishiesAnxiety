@@ -14,7 +14,7 @@
 //     cross when she caught somebody, stamping, steam), the camera closing in the nearer she is;
 //   - the night (dark when they're hiding, lit while they fight), the lamp and the alarm clock (tap them), the string
 //     lights, the dark at the edges, the heartbeat;
-//   - the HUD: the fun bar and its three stars (Blitz: the night's bar to the next night, and the score), the
+//   - the HUD: the party bar and its three stars (Blitz: the night's bar to the next night, and the score), the
 //     multiplier, the hearts, the clock (not in Blitz), the hold ring.
 // Blitz (2026-12-03) is the nights back to back: when a night's bar fills the rules wait (SleepGame.AtGate), this
 // cheers for a moment and tells the host (GateReached), and the host shows the next night's twist, then NextNight.
@@ -371,7 +371,7 @@ namespace SquishSquad.Games.Sleep
                     break;
                 case SleepEvent.Over:
                     Hold = false; _ringAt = 0;
-                    if (e.How == "full") { Play(() => SleepSounds.Good(4)); Big("ALL THE FUN!", 1.4, "#ffe27a"); Feathers(640, 200, 30, 0); }
+                    if (e.How == "full") { Play(() => SleepSounds.Good(4)); Big("WHAT A PARTY!", 1.4, "#ffe27a"); Feathers(640, 200, 30, 0); }
                     else if (e.How == "time") Big("SUNRISE!", 1.2, "#ffe9a8");
                     else Big(Blitz ? "GAME OVER" : "GROUNDED!", 1.2, "#ff8a7a");
                     _over = _t + (e.How == "full" ? 0.9 : 0.6);
@@ -865,11 +865,11 @@ namespace SquishSquad.Games.Sleep
                 _title.Svg = s.Markup; _title.W = w; _title.H = h;
             }
             _title.Transform = Hud(92, 20) * S(kh); L.Add(_title);
-            // the fun bar (its fill by steps of 2 %) and its stars (Blitz: to the next night, the moon at its end)
+            // the party bar (its fill by steps of 2 %) and its stars (Blitz: to the next night, the moon at its end)
             {
-                int step = (int)Math.Round(Clamp(G.Fun, 0, 100) / 2), stars = Blitz ? -1 : G.Stars();
+                int step = (int)Math.Round(Clamp(G.Party, 0, 100) / 2), stars = Blitz ? -1 : G.Stars();
                 int key = step * 4 + stars + 1;
-                if (_barFor != key) { _barFor = key; var (b, bw, bh) = SleepArt.FunBar(380, step / 50.0, stars); _bar.Svg = b; _bar.W = bw; _bar.H = bh; }
+                if (_barFor != key) { _barFor = key; var (b, bw, bh) = SleepArt.PartyBar(380, step / 50.0, stars); _bar.Svg = b; _bar.W = bw; _bar.H = bh; }
                 _bar.Transform = Hud(400, 20, true) * S(kh); L.Add(_bar);
             }
             // Blitz's score, where a night's clock is

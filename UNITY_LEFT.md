@@ -23,8 +23,13 @@ games count one play a round and none more on closing); Drop the Beat, the dance
 Machine, the dancer and an owned rival; Air Hockey, an owned rival. The feeding, bath and Sleepover games still raise
 their need as before.
 
-Left as they are: Shh! Sleepover's pillow-fight bar (its HUD says FUN: the game's own score to its stars, not a need;
-the user may want it renamed), speech lines like "So fun!", the generated copies of the old web house page
+**Shh! Sleepover's pillow-fight bar is the party bar** (the user: "rename the sleepover bar"): `SleepGame.Party`,
+`SleepArt.PartyBar`, the full bar's pop "WHAT A PARTY!" (was "ALL THE FUN!"); the prototype the same
+(`prototypes/sleepover`, engine.js `party`), its HUD's label "PARTY" now inside the bar (the old "FUN" left of it ran
+into a long night's name: "She Forgot Something"); `sleep-test parity` still the same line for line;
+`bedroom-test shots` adds `9b-full` (the pop). The prototype's first mock-up pictures (`1-fight.png` ...) still say FUN.
+
+Left as they are: speech lines like "So fun!", the generated copies of the old web house page
 (`Creatures/Js/Gen`, from a page not in the repo), the Catalog's unused stat labels ("Fun & Mood"). Checks:
 `house-test needs|notify|games|chrome`, `screens-test achcheck` (Happy Squad: all 3 needs over 90), `club-beat-test
 shots|rules`, `club-machine-test shots`, `club-hockey-test shots`, `feed-test check`, `yard-test plays`, every test
@@ -1311,7 +1316,7 @@ or on the A15 yet (as the rest of the bedroom's games, above).
   step when it changes ("MEDIUM now"), GO!. GO
   puts the squad back in bed, keeps hearts and points, and the next night starts; Back there ends the run and pays its
   points so far (Back during a night still drops the run, as in regular mode). The run's first card is night 1's pop-up
-  (BACK / PLAY). Points: 10 a point of fun, banked each night (a full night is 1000). Coins: a coin per 50 points (about
+  (BACK / PLAY). Points: 10 a point of the party bar, banked each night (a full night is 1000). Coins: a coin per 50 points (about
   20 a night passed, as a medium night's three stars). The HUD shows NIGHT n, the moon bar (no stars) and the points.
   The prototype's own Blitz (engine.js blitzAt) isn't played by the app any more; `sleep-test parity` checks the ten
   nights only.
