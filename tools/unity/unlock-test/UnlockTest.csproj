@@ -25,6 +25,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Menu/ParkModel.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/ParkLayout.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardPageModel.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/**/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/CardArt.cs" />
     <!-- (the loading screens, Ui/Screens/LoadingScreens.cs, letter with it) -->

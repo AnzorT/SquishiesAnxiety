@@ -3,6 +3,28 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Every mini-game's card is a Game Park poster card (2026-12-11, branch `minigame-posters`, uncommitted)
+
+The user: "instead of having widgets of text and play i want a simple image that has the name with the same text format
+as the ones in the game park and the image of the game". Each room's games page and the Yard Games row now show one
+picture per game: the park card's frame (`Park/cards/hop.png`), a moment of the game in its window, and the name in
+the park's rainbow stitched lettering. There's no other text and no PLAY; the whole card is the button (shrinks to .92
+while held), and a locked game is greyed with a padlock (a tap says what to buy, as before).
+
+- Code: `Games/Shared/PosterCard.cs` (487 x 286 page units, as the park). It's used by Sleep/Feed/Bath FlowViews,
+  `Games/Yard/View/YardPageModel.cs` (the row by index; the live creature, the ★ Best / New! chips and the poster
+  creature work in YardScreen are gone: Mittens is in the pictures), and `Screens/Unlock/UnlockPosters.cs` (the
+  reveal shows the card's window).
+- Pictures: `Resources/Posters/{sleepover,feed,bath}` and `Resources/Yard/page/posters/<id>`, with `-lock` twins, as
+  `.png.bytes` (decoded off the main thread, freed on close). The old `Yard/page/card|poster`, `Sleep|Feed|Bath/poster`
+  are deleted. Made by `tools/unity/game-posters` (README there).
+- The Dance Club's three are on `dance-club-games` (same tools, `Resources/Posters/club-*`); merging the two branches
+  conflicts in `UnlockPosters.cs`: keep both.
+- Checked off Unity: feed-test, bedroom/bath/sleep shots, pages-test `yd`, unlock-test, club-page-test.
+- **A15 owed:** release APKs before (70313574) and after are built (this session's scratchpad `apk-before.apk`,
+  `apk-after.apk`; after = +7.4 MB). Tour: `tools/unity/perf/tours/posters.txt`. The phone went offline during the
+  builds (Unity's build restarts adb), so it needs a replug.
+
 ## Chest room speed + the fullscreen landscape keyboard (2026-12-10/11, branch `chest-smash-speed`, not pushed)
 
 **Chest smash** (973de222): the room is drawn in pieces drawn once and then only moved, turned, scaled or faded

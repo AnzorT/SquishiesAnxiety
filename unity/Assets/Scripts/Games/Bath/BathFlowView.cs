@@ -1,8 +1,9 @@
 // The bathroom's games (2026-12-08: the owner's approved sketch prototypes/bubble-scrub, in the Sleepover's frame): the
 // bathroom's BATHROOM GAMES button (where the bedroom has BEDROOM GAMES and the kitchen FEED SQUAD) opens this, a screen
 // over MY HOUSE:
-//   1. BATHROOM GAMES, the Yard Games' page in the bathroom: the wood page, "Bathroom Games", the games as wide cards (one
-//      for now: Bubble Scrub, its poster the game's own moment), open from the start (every bathroom has its tub);
+//   1. BATHROOM GAMES, the Yard Games' page in the bathroom: the wood page, "Bathroom Games", the games as poster cards
+//      (one for now: Bubble Scrub, its poster the game's own moment with its name in the Game Park's lettering, the whole
+//      card the button: Games/Shared/PosterCard, 2026-12-11), open from the start (every bathroom has its tub);
 //   2. WHO NEEDS A BATH? (the sketch's first card, over the room moved aside): the squad as tiles, each with its clean
 //      meter (the house's 'c') and its dirt; the dirty ones picked for you (the sketch's rule), up to five; when fewer
 //      than three need a bath, the ones bathed longest ago come back from play muddy (the sketch's muddyUp); BATH TIME;
@@ -15,6 +16,7 @@ using System.Globalization;
 using System.Text;
 using SquishSquad.Games.Sleep;
 using SquishSquad.Screens;
+using SquishSquad.Games.Shared;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Ui.Screens;
@@ -178,9 +180,12 @@ namespace SquishSquad.Games.Bath
         // ================================================================================================================
         // 1. BATHROOM GAMES (the Yard Games' page)
         // ================================================================================================================
-        ScreenPiece _gTitle, _gSub, _cardBody, _poster, _cardTop;
-        int _gDrawn = -1;
-        float CardX => 26 * _pu; float CardY => 82 * _pu; float CardW => 316 * _pu; float CardH => 262 * _pu;
+        ScreenPiece _gTitle, _gSub, _poster;
+        // the card: the game's poster, as the Game Park shows its games (Games/Shared/PosterCard: 487 x 286 page units; the
+        // list's top 70 and padding 26 x 12, as the Yard Games page), the whole card the button
+        float CardX => 26 * _pu; float CardY => 82 * _pu;
+        /// <summary>The game's poster (Resources/Posters/bath.png.bytes: BathScreen decodes it ahead).</summary>
+        public static readonly string Poster = PosterCard.Picture("bath");
 
         void GamesPieces()
         {
@@ -197,20 +202,10 @@ namespace SquishSquad.Games.Bath
             }
             _gTitle.Transform = Affine.Translate(64 * _pu, 10 * _pu); _list.Add(_gTitle);
             _gSub.Transform = Affine.Translate(64 * _pu + _gTitle.W + 10 * _pu, 26 * _pu); _list.Add(_gSub);
-            if (_cardBody == null || _gDrawn != _baths)
-            {
-                _gDrawn = _baths;
-                _cardBody = _cardBody ?? Pc("card body", 10); _cardTop = _cardTop ?? Pc("card top", 10);
-                (_cardBody.Svg, _cardTop.Svg) = BathArt.GamesCard(_pu, _baths);
-                _cardBody.W = _cardTop.W = CardW; _cardBody.H = _cardTop.H = CardH;
-                _poster = _poster ?? new ScreenPiece { Id = "bsf poster", Picture = "Bath/poster", W = 294 * _pu, H = 146 * _pu, Margin = 0 };
-            }
-            var held = Held(_press == "card", CardX, CardY, CardW, CardH);
-            _cardBody.Transform = held * Affine.Translate(CardX, CardY); _list.Add(_cardBody);
-            _poster.Transform = held * Affine.Translate(CardX + 11 * _pu, CardY + 11 * _pu); _list.Add(_poster);
-            _cardTop.Transform = held * Affine.Translate(CardX, CardY); _list.Add(_cardTop);
+            _poster = _poster ?? PosterCard.Piece("bsf poster", Poster, _pu);
+            _poster.Transform = PosterCard.Place(CardX, CardY, _pu, _press == "card"); _list.Add(_poster);
         }
-        bool OnCard(float x, float y) => x >= CardX && x <= CardX + CardW && y >= CardY && y <= CardY + CardH;
+        bool OnCard(float x, float y) => PosterCard.In(x, y, CardX, CardY, _pu);
 
         // ================================================================================================================
         // 2. WHO NEEDS A BATH? (the sketch's first card: the room aside, the squad's tiles, BATH TIME)

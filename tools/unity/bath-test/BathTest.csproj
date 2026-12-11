@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Games/Bath/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Bath/BathScreen.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sleep/SleepArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Flex.cs" />

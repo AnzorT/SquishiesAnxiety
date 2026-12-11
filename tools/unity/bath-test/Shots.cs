@@ -156,7 +156,8 @@ static partial class Program
             File.WriteAllText(Path.Combine(dir, name + ".svg"), Compose(pieces, W, H));
             Console.WriteLine("shot " + name + ": " + pieces.Count + " pieces, mode " + g.Mode + ", tool " + g.Tool + ", meter " + g.TestMeter().ToString("0.00"));
         }
-        // the games page's poster (Resources/Bath/poster.png, 808 x 401: tools/unity/bath-test/shots.mjs <dir>/poster 2):
+        // the games page's poster scene (since 2026-12-11 the window of its poster card, Resources/Posters/bath.png.bytes:
+        // tools/unity/game-posters, which widens this to the window's shape and draws it x4):
         // the tub at the shampoo, no HUD, cut to the tub and its three
         void Poster()
         {

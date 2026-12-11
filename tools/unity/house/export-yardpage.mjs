@@ -19,6 +19,8 @@
 //   poster/<id>-open|lock-<n>.png   the poster's drawing in front of its n-th creature (yg-intros.js: the creatures are
 //                     the player's rig posed in the poster, YardGames.posterRig; Unity draws them in between)
 //   padlock.png       the locked card's padlock (over the poster)
+// (2026-12-11: the page's cards are the games' poster cards now, tools/unity/game-posters, Resources/Yard/page/posters:
+// the card/ and poster/ cuts and the creature slots are still measured for yardpage.json, but their pictures aren't kept)
 // and yardpage.json: where each piece goes (page px, the page at scale H / 393 as .mm-pg), the list's padding and gap,
 // the chip's and the subtitle's styles, each poster's creature slots (their transform in the card, size, pose, yaw).
 import fs from 'node:fs';
@@ -211,6 +213,8 @@ for (const g of L.games) for (const sl of g.slots) { sl.poseK = Object.keys(sl.p
 fs.writeFileSync(path.join(OUT, 'yardpage.json'), JSON.stringify(L, null, 1));
 // the pictures recompressed losslessly (Pillow's optimize)
 execFileSync('python3', ['-c', 'import sys,os,io\nfrom PIL import Image\nfor r,_,fs in os.walk(sys.argv[1]):\n  for f in fs:\n    if f.endswith(".png.bytes"):\n      p=os.path.join(r,f);b=open(p,"rb").read();o=io.BytesIO();Image.open(io.BytesIO(b)).save(o,format="PNG",optimize=True)\n      if len(o.getvalue())<len(b): open(p,"wb").write(o.getvalue())', OUT]);
+// (the cards' cuts: not used since the poster cards, 2026-12-11)
+for (const d of ['card', 'poster']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
 if (errs.length) console.log('page errors:', errs.slice(0, 5).join(' | '));
 console.log('yard page ->', path.relative(REPO, OUT), '·', L.games.map(g => g.id + ':' + g.segs + ' segs, ' + g.slots.length + ' creatures').join(', '));
 await browser.close();

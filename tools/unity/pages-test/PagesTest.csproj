@@ -23,6 +23,8 @@
     <Compile Include="../../../unity/Assets/Scripts/Menu/LevelPassLayout.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/LevelPassModel.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardPageModel.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />

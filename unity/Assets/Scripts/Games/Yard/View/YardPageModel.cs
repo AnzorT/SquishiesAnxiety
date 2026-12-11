@@ -2,18 +2,22 @@
 // patches it, with webgame/app/games.js yardCard / yardPage; 2026-11-18, the user: "in the menu of the yard games I want
 // it to be in horizontal and put the images of the games on them (on all of them) and make the list of the games
 // scrollable, I want the game to be unlocked only when the game got purchased"): the menu's wood page over the house,
-// the back orb and "Yard Games" lettering, "n of 9 ready · your creature plays every game", and the nine games as wide
-// cards in a row dragged sideways (a drag glides on and never counts as a tap): each card the game's intro poster
-// (yg-intros.js) with your creature posed in it, its name and ★ best / New! / Locked, its toy, and PLAY, or, while
-// none of its toys is bought in the Backyard's catalog, the poster greyed (saturate .3, brightness .78), a padlock
-// and "Buy <toy> in the Backyard catalog (n coins)"; no coins pill. A tap on a locked card says what to buy (the
-// menu's toast). Pictures and places: tools/unity/house/export-yardpage.mjs (Resources/Yard/page); the page's
-// geometry, draws and texts are the menu pages' (Menu/CharactersPageKit.cs). Plain C# (tools/unity/pages-test `yd`
-// runs it outside Unity against the app's screenshots).
+// the back orb and "Yard Games" lettering, "n of 9 ready · your creature plays every game", and the nine games as
+// cards in a row dragged sideways (a drag glides on and never counts as a tap). 2026-12-11 (the user: "instead of
+// having widgets of text and play i want a simple image that has the name with the same text format as the ones in the
+// game park and the image of the game"): each card is the game's poster as the Game Park shows its games (one picture:
+// the park's frame, the game's intro poster from yg-intros.js with Mittens in it, its name in the park's lettering;
+// Resources/Yard/page/posters, tools/unity/game-posters; Games/Shared/PosterCard's size, 487 x 286), the whole card the
+// button, shrunk to .92 while held; while none of its toys is bought in the Backyard's catalog, its greyed poster
+// (saturate .3, brightness .78) and a padlock, and a tap says what to buy (the menu's toast); no coins pill. The
+// page's background, header and padlock: tools/unity/house/export-yardpage.mjs (its card and poster cuts are no longer
+// used); its geometry, draws and texts are the menu pages' (Menu/CharactersPageKit.cs). Plain C# (tools/unity/pages-test
+// `yd` runs it outside Unity).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using SquishSquad.Games.Shared;
 using SquishSquad.Menu;
 using SquishSquad.Ui;
 using SquishSquad.Vector;
@@ -49,14 +53,14 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>The row's scroll (pu, scrollLeft).</summary>
         public double Scroll;
         public double ScrollMax => Math.Max(0, ContentW - G.PgW);
-        double ContentW { get { var g = L.games[L.games.Length - 1]; return g.box[0] + g.box[2] + L.list.padR; } }
+        double ContentW => L.list.padL + L.games.Length * (double)PosterCard.W + (L.games.Length - 1) * L.list.gap + L.list.padR;
+        /// <summary>The i-th card's box in the row, unscrolled (pu): the posters side by side, the list's padding and gap.</summary>
+        double CardX(int i) => L.list.padL + i * (PosterCard.W + (double)L.list.gap);
+        double CardY => L.list.top + L.list.padT;
 
         /// <summary>Is the game open (a toy of it bought: HouseYard.Locked), its best (0: none).</summary>
         public Func<string, bool> Open = _ => true;
         public Func<string, int> Best = _ => 0;
-        /// <summary>A creature in a poster: the rig's picture for (game, slot) as SVG in a w x w box (the rig's own
-        /// svg, x / y / width / height set), or null (none drawn). `grey`: the locked poster's filter applied.</summary>
-        public Func<string, int, bool, string> Creature;
         /// <summary>The menu's toast (a locked card's tap).</summary>
         public string ToastText; public double ToastAt = -1e9;
         /// <summary>What's held down: the back orb, or a card (`HeldGame`); it shrinks to 0.92 about its centre while the
@@ -69,22 +73,32 @@ namespace SquishSquad.Games.Yard.View
         }
 
         /// <summary>The page without the games `hidden` says (config/hiddenGames, House/HouseGames): the cards left take
-        /// the first places in the row, in their order (the cards are all one size), so the row ends after the last one.
-        /// The layout itself is left as it is; nothing hidden: the same one.</summary>
+        /// the first places in the row, in their order (each card's place is its index's), so the row ends after the last
+        /// one. The layout itself is left as it is; nothing hidden: the same one.</summary>
         public static YardPageLayout Without(YardPageLayout l, Func<string, bool> hidden)
         {
             if (hidden == null || l?.games == null || !Array.Exists(l.games, g => hidden(g.id))) return l;
             var kept = Array.FindAll(l.games, g => !hidden(g.id));
             if (kept.Length == 0) return l;   // (never opened so: the house has no YARD GAMES button then)
-            var games = new YardPageLayout.Game[kept.Length];
-            for (int i = 0; i < kept.Length; i++)
-            {
-                var g = kept[i];
-                var box = (float[])g.box.Clone(); box[0] = l.games[i].box[0];
-                games[i] = new YardPageLayout.Game { id = g.id, segs = g.segs, box = box, win = g.win, chip = g.chip, chipLock = g.chipLock, play = g.play, card = g.card, over = g.over, slots = g.slots };
-            }
-            return new YardPageLayout { reference = l.reference, bg = l.bg, head = l.head, padlock = l.padlock, orb = l.orb, padlockAt = l.padlockAt, sub = l.sub, list = l.list, chip = l.chip, games = games, scrollMax = l.scrollMax };
+            return new YardPageLayout { reference = l.reference, bg = l.bg, head = l.head, padlock = l.padlock, orb = l.orb, padlockAt = l.padlockAt, sub = l.sub, list = l.list, chip = l.chip, games = kept, scrollMax = l.scrollMax };
         }
+
+        // ---- the posters (Resources/Yard/page/posters/<id>(-lock).png.bytes: the picture 1508 x 946 px cut at the
+        // reference's px a unit, its top-left PosterCard.PicX, PicY px from the card's box) ----
+        sealed class Card { public PagePic Open, Locked; public string KeyOpen, KeyLocked, KeyLock; }
+        static readonly Dictionary<string, Card> Cards = new Dictionary<string, Card>();
+        /// <summary>A game's poster pictures and its draws' keys, made once (a frame builds no strings).</summary>
+        static Card CardOf(string game)
+        {
+            if (Cards.TryGetValue(game, out var c)) return c;
+            return Cards[game] = new Card { Open = Poster(game, false), Locked = Poster(game, true), KeyOpen = "card:" + game + ":o", KeyLocked = "card:" + game + ":l", KeyLock = "lock:" + game };
+        }
+        /// <summary>A game's poster picture (its locked one with `locked`), as the page's pictures are named.</summary>
+        public static PagePic Poster(string game, bool locked) => new PagePic
+        {
+            res = "posters/" + game + (locked ? "-lock" : ""), at = new[] { PosterCard.PicX, PosterCard.PicY },
+            size = new[] { (int)PosterCard.PicW, (int)PosterCard.PicH }, box = new float[] { 0, 0, PosterCard.W, PosterCard.H },
+        };
 
         // ---- what's shown ----
         /// <summary>`all`: every card, in view or not (what's to be made ahead).</summary>
@@ -101,50 +115,23 @@ namespace SquishSquad.Games.Yard.View
             var st = new TextStyle { Font = "Nunito_700Bold", Size = 11.5f, Color = Css(L.sub.color) };
             var sb = L.sub.box;
             d.Add(G.Svg("sub:" + sub, sb[0], sb[1], PageText.Width(sub, st) + 2, sb[3], (s, x, y) => s.Text(sub, x, y + (sb[3] - (float)PageText.Line(st)) / 2, st)));
-            // the cards
-            double top = L.list.top, sc = Scroll;
-            foreach (var g in L.games)
+            // the cards: each its poster (greyed, and its padlock, while it's locked)
+            double sc = Scroll, cy = CardY;
+            for (int i = 0; i < L.games.Length; i++)
             {
-                double cx = g.box[0] - sc, cy = top + g.box[1];
-                if (!all && (cx > G.PgW + 40 || cx + g.box[2] < -40)) continue;
-                bool op = Open(g.id); string k = g.id + (op ? ":o" : ":l");
+                var g = L.games[i];
+                double cx = CardX(i) - sc;
+                if (!all && (cx > G.PgW + 40 || cx + PosterCard.W < -40)) continue;
+                bool op = Open(g.id);
+                var c = CardOf(g.id);
                 int c0 = d.Count;
-                d.Add(G.Pic("card:" + k, op ? g.card.open : g.card.@lock, cx, cy));
-                // the poster's creatures, each under the part of the poster drawn after it
-                var overs = op ? g.over.open : g.over.@lock;
-                for (int i = 0; i < g.slots.Length; i++)
-                {
-                    var cr = CreatureDraw(g, i, cx, cy, !op);
-                    if (cr.HasValue) d.Add(cr.Value);
-                    if (overs != null && i < overs.Length && overs[i] != null) d.Add(G.Pic("over:" + k + i, overs[i], cx + g.win[0], cy + g.win[1]));
-                }
-                // ★ Best n / New! / Locked
-                int best = Best(g.id);
-                string chip = best > 0 ? "★ Best " + best.ToString(CultureInfo.InvariantCulture) : op ? "New!" : "Locked";
-                var cb = !op && g.chipLock != null && g.chipLock.Length == 4 ? g.chipLock : g.chip;
-                d.Add(Chip("chip:" + g.id + chip, chip, cx + cb[0] + cb[2], cy + cb[1]));
-                if (!op) d.Add(G.Pic("lock:" + g.id, L.padlock, cx + L.padlockAt[0], cy + L.padlockAt[1]));
-                // held: the whole card (its poster, creatures, chip and padlock) shrinks about its middle
-                if (Held == Hit.Card && HeldGame == g.id) G.Shrink(d, c0, cx + g.box[2] / 2, cy + g.box[3] / 2);
+                d.Add(G.Pic(op ? c.KeyOpen : c.KeyLocked, op ? c.Open : c.Locked, cx, cy));
+                if (!op) d.Add(G.Pic(c.KeyLock, L.padlock, cx + PosterCard.W - 66, cy + 22));
+                // held: the whole card (its poster and padlock) shrinks about its middle
+                if (Held == Hit.Card && HeldGame == g.id) G.Shrink(d, c0, cx + PosterCard.W / 2, cy + PosterCard.H / 2);
             }
             if (now - ToastAt < 2400 && ToastText != null) d.Add(Toast(now));
             return PageMotion.Layer(G, d, now);
-        }
-
-        // .mm-gc .best: padding 2px 9px, radius 999, its background and a 1 px inset ring, Nunito 800 10px, letter-spacing
-        // .6px; right-aligned in the card's row (its right edge `right` pu)
-        PageDraw Chip(string key, string text, double right, double y)
-        {
-            var c = L.chip;
-            var ts = new TextStyle { Font = "Nunito_800ExtraBold", Size = 10, Color = Css(c.color), LetterSpacing = 0.6f };
-            float w = (float)(PageText.Width(text, ts) + 2 * c.padX), h = c.h + 2 * c.padY;
-            var ring = Regex.Match(c.ring ?? "", @"rgba?\([^)]*\)");
-            return G.Svg(key, right - w, y, w, h, (s, x, y0) =>
-            {
-                s.Box(x, y0, w, h, new BoxStyle { Background = c.bg, Radius = 999 });
-                if (ring.Success) s.Box(x, y0, w, h, new BoxStyle { Radius = 999, BorderWidth = 1, BorderColor = ring.Value });
-                s.Text(text, x, y0 + c.padY + (c.h - (float)PageText.Line(ts)) / 2, ts, w, 0.5f);
-            });
         }
 
         // the menu's toast (main-menu.js toast(): .mm-toast mm-p tip v-gold, top 60, centred, max 70 % wide, Fredoka 700
@@ -162,25 +149,6 @@ namespace SquishSquad.Games.Yard.View
             }, 6, Math.Max(0, Math.Min(1, op)));
         }
 
-        readonly Dictionary<string, (string svg, string markup)> _crMarkup = new Dictionary<string, (string svg, string markup)>();
-        PageDraw? CreatureDraw(YardPageLayout.Game g, int i, double cx, double cy, bool grey)
-        {
-            var svg = Creature?.Invoke(g.id, i, grey);
-            if (svg == null) return null;
-            var sl = g.slots[i]; var m = sl.m;
-            // the slot's box: (-w/2, -0.93 w) w x w in its own units (yg-intros.js posterRig), with room round it (a
-            // creature draws outside its box)
-            double w = sl.w, mg = w * 0.25, size = w + 2 * mg;
-            double k = Math.Sqrt(m[0] * m[0] + m[1] * m[1]) * G.Pu;      // screen px per slot unit
-            int tex = (int)Math.Ceiling(size * k);
-            // (2026-11-30: made once; it was ~60 KB of text a creature a frame, and its key as long)
-            string ck = PageDraw.Keyed + "cr:" + g.id + i + (grey ? "g" : "");
-            if (!_crMarkup.TryGetValue(ck, out var kept) || !ReferenceEquals(kept.svg, svg)) _crMarkup[ck] = kept = (svg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + F(size) + "\" height=\"" + F(size) + "\" viewBox=\"" + F(-w / 2 - mg) + " " + F(-w * 0.93 - mg) + " " + F(size) + " " + F(size) + "\">" + svg + "</svg>");
-            var slot = new Affine(m[0], m[1], m[2], m[3], m[4], m[5]);
-            var M = Affine.Translate(cx * G.Pu, cy * G.Pu) * Affine.ScaleBy(G.Pu, G.Pu) * slot * Affine.Translate(-w / 2 - mg, -w * 0.93 - mg) * Affine.ScaleBy(size / tex, size / tex);
-            return new PageDraw { Key = ck, Svg = kept.markup, SvgScale = tex / size, M = M, W = tex, H = tex, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1 };
-        }
-
         // ---- taps and the drag (games.js yardPage: it follows the finger once more than 8 px from where it went down,
         // then glides: the last move's speed x 16 a frame, x 0.93 each frame, until under 0.4 px; a drag isn't a tap) ----
         public enum Hit { None, Back, Card }
@@ -188,10 +156,11 @@ namespace SquishSquad.Games.Yard.View
         {
             game = null; double x = px / G.Pu, y = py / G.Pu;
             if (PageGeom.In(Array.ConvertAll(L.orb, v => (double)v), x, y)) return Hit.Back;
-            foreach (var g in L.games)
+            double cy = CardY;
+            for (int i = 0; i < L.games.Length; i++)
             {
-                double cx = g.box[0] - Scroll, cy = L.list.top + g.box[1];
-                if (y >= L.list.top && x >= cx && x < cx + g.box[2] && y >= cy && y < cy + g.box[3]) { game = g.id; return Hit.Card; }
+                double cx = CardX(i) - Scroll;
+                if (y >= L.list.top && x >= cx && x < cx + PosterCard.W && y >= cy && y < cy + PosterCard.H) { game = L.games[i].id; return Hit.Card; }
             }
             return Hit.None;
         }
