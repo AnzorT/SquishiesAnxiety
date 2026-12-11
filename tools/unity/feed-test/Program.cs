@@ -327,7 +327,7 @@ static class Program
         string kitchen = new Uri(Path.Combine(Res, "Feed/kitchen.png")).AbsoluteUri;
         void Shot(string name) { File.WriteAllText(Path.Combine(dir, name + ".svg"), Compose(flow.Pieces(), 832, 384, null, kitchen, "grain1024.png", null)); }
         Shot("1-games");
-        Ok(flow.Pieces().Any(p => p.Picture == "Feed/poster"), "the card shows the game's poster");
+        Ok(flow.Pieces().Any(p => p.Picture == FeedFlowView.Poster), "the card shows the game's poster");
         // PLAY (the card) -> WHO'S HUNGRY?, the hungriest first
         flow.Down(180, 260); flow.Up(180, 260);
         Ok(flow.Now == FeedFlowView.Page.Pick, "the card opens WHO'S HUNGRY?");

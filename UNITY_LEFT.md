@@ -3,7 +3,7 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
-## The Dance Club's three games, each opened by buying its machine (2026-12-11, branch `dance-club-games`, pushed; not merged into develop)
+## The Dance Club's three games, each opened by buying its machine (2026-12-11, branch `dance-club-games`, merged into develop)
 
 From the user's `dance-club-games.zip` (`prototypes/dance-club`, `dance-machine`, `air-hockey`, `DANCE_CLUB_GAMES.md`):
 **Drop the Beat** opens with any DJ decks (the "Turntables / Mixers" slot; the user's choice), **Dance Machine** with
@@ -74,6 +74,28 @@ after that (`MachineGame._rivalSpecialDue`). The APK is `ubk/Builds/Android/Squi
 APK (or a new build of this branch) and run `lab.sh` on the 1 VS 1 song 3 times (`menu:216,82;1170,706;1170,409`,
 `houseroom=dance clubopen=1 clubplay=machine machinebot=1`, STEP=10); if it still dips, the next lever is the two rigs'
 shapes and draw (6.4 + 4.7 ms on average), not the guard.
+
+## Every mini-game's card is a Game Park poster card (2026-12-11, branch `minigame-posters`, merged into develop)
+
+The user: "instead of having widgets of text and play i want a simple image that has the name with the same text format
+as the ones in the game park and the image of the game". Each room's games page and the Yard Games row now show one
+picture per game: the park card's frame (`Park/cards/hop.png`), a moment of the game in its window, and the name in
+the park's rainbow stitched lettering. There's no other text and no PLAY; the whole card is the button (shrinks to .92
+while held), and a locked game is greyed with a padlock (a tap says what to buy, as before).
+
+- Code: `Games/Shared/PosterCard.cs` (487 x 286 page units, as the park). It's used by Sleep/Feed/Bath FlowViews,
+  `Games/Yard/View/YardPageModel.cs` (the row by index; the live creature, the ★ Best / New! chips and the poster
+  creature work in YardScreen are gone: Mittens is in the pictures), and `Screens/Unlock/UnlockPosters.cs` (the
+  reveal shows the card's window).
+- Pictures: `Resources/Posters/{sleepover,feed,bath}` and `Resources/Yard/page/posters/<id>`, with `-lock` twins, as
+  `.png.bytes` (decoded off the main thread, freed on close). The old `Yard/page/card|poster`, `Sleep|Feed|Bath/poster`
+  are deleted. Made by `tools/unity/game-posters` (README there).
+- The Dance Club's three came with `dance-club-games` (same tools, `Resources/Posters/club-*`); merged with this branch,
+  `UnlockPosters.cs` keeps both (the club's posters through the same `Card`).
+- Checked off Unity: feed-test, bedroom/bath/sleep shots, pages-test `yd`, unlock-test, club-page-test.
+- **A15 owed:** release APKs before (70313574) and after are built (this session's scratchpad `apk-before.apk`,
+  `apk-after.apk`; after = +7.4 MB). Tour: `tools/unity/perf/tours/posters.txt`. The phone went offline during the
+  builds (Unity's build restarts adb), so it needs a replug.
 
 ## Chest room speed + the fullscreen landscape keyboard (2026-12-10/11, branch `chest-smash-speed`, not pushed)
 

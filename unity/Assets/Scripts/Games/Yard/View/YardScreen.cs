@@ -1060,8 +1060,6 @@ namespace SquishSquad.Games.Yard.View
         string _player; Func<string, bool> _open, _hidden; Func<string, string> _need;
         static YardPageLayout _layout;
         YardPageModel _page; CharactersPageView _pv;
-        readonly Dictionary<string, string> _crSvg = new Dictionary<string, string>();
-        readonly Dictionary<string, string> _opp = new Dictionary<string, string>();
         void OpenPage()
         {
             if (_page != null) return;
@@ -1072,7 +1070,6 @@ namespace SquishSquad.Games.Yard.View
             {
                 Open = id => SquishSquad.App.PerfLab.YardAll || _open == null || _open(id),   // (PerfLab yardall=1: all open, to measure)
                 Best = id => _save.Best.TryGetValue(id, out var b) ? b : 0,
-                Creature = PosterCreature,
             };
             _page.Scroll = Math.Max(0, Math.Min(_page.ScrollMax, _pageScroll));   // (fewer cards than last time: still in the row)
             _pv = new CharactersPageView(YardPageLayout.Root, _root, O);
@@ -1083,87 +1080,13 @@ namespace SquishSquad.Games.Yard.View
         {
             if (_page == null) OpenPage();
             if (_page == null) { Exit(); return; }   // (not exported: tools/unity/house/export-yardpage.mjs)
-            TakePosters();
             _pv.Show(_page.Draw(now));
             WarmRest(now);
         }
 
-        // a creature in a poster (yg-intros.js posterRig): the player's rig (the opponent's: one of the yard's pool) posed
-        // as the poster says (its ext channels, its yaw), let settle ~0.9 s and kept as a still, in the rig's look 3 (the
-        // bold ink line) whatever config/roster's look, as develop draws it. Not the ping-pong paddle on its paw.
-        string PosterCreature(string game, int i, bool grey)
-        {
-            string ck = game + "|" + i + "|" + grey;
-            if (_crSvg.TryGetValue(ck, out var done)) return done;
-            bool later = SquishSquad.App.PerfLab.StagedOpen && Application.isPlaying && NativeRig.Ready();
-            if (later && _crWorks.ContainsKey(ck)) return null;
-            var g = Array.Find(_layout.games, x => x.id == game); var sl = g.slots[i];
-            string key = PlayerKey;
-            if (sl.who == "opp")
-            {
-                if (!_opp.TryGetValue(game, out key)) { var pool = new List<string>(_roster); pool.Remove(PlayerKey); key = pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : null; _opp[game] = key; }
-            }
-            string svg = null;
-            if (later && key != null)
-            {
-                // (2026-11-30: mounted, posed and drawn on the rig's thread, its markup set in its slot on a worker: 100-250 ms of
-                // the A15's frame a creature)
-                var work = _crWorks[ck] = new PosterWork();
-                var ext = new Dictionary<string, double>(); for (int k = 0; k < (sl.poseK?.Length ?? 0); k++) ext[sl.poseK[k]] = sl.poseV[k];
-                double yaw = sl.yaw; float sw = sl.w;
-                NativeRig.StillLater(key, id =>
-                {
-                    RigHost.Native("look", id, 3); RigHost.Fidgets(id, false); RigHost.Ext(id, ext); if (yaw != 0) RigHost.Yaw(id, yaw);
-                }, still =>
-                {
-                    if (still == null) { work.Ready = true; return; }
-                    SquishSquad.Vector.SceneWorkers.Run(() => { try { work.Svg = Slotted(still, sw, grey); } catch (Exception) { } finally { work.Ready = true; } });
-                });
-                return null;
-            }
-            var rig = key != null ? Rigs.For(key) : null;
-            if (rig != null)
-            {
-                try
-                {
-                    (rig as NativeRig)?.Look(3);
-                    if (rig is IHouseRig hr)
-                    {
-                        hr.Fidgets(false);
-                        var e = new Dictionary<string, double>(); for (int k = 0; k < (sl.poseK?.Length ?? 0); k++) e[sl.poseK[k]] = sl.poseV[k];
-                        hr.Ext(e); if (sl.yaw != 0) hr.Yaw(sl.yaw);
-                    }
-                    for (int f = 0; f <= 9; f++) svg = rig.FrameAt(f * 0.1f);
-                }
-                catch (Exception) { svg = null; }
-                (rig as IDisposable)?.Dispose();
-            }
-            if (svg != null) svg = Slotted(svg, sl.w, grey);
-            _crSvg[ck] = svg;
-            return svg;
-        }
-        // the rig's own svg in the slot's box: (-w/2, -0.93 w), w x w
-        static string Slotted(string svg, float w, bool grey)
-        {
-            int a = svg.IndexOf("<svg", StringComparison.Ordinal), b = a >= 0 ? svg.IndexOf('>', a) : -1;
-            if (b <= a) return null;
-            var head = System.Text.RegularExpressions.Regex.Replace(svg.Substring(a, b - a), "\\s(x|y|width|height|overflow)=\"[^\"]*\"", "");
-            svg = head + $" x=\"{UiSvg.F(-w / 2)}\" y=\"{UiSvg.F(-w * 0.93)}\" width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(w)}\" overflow=\"visible\"" + svg.Substring(b);
-            return grey ? YardPageModel.Greyed(svg) : svg;
-        }
-        sealed class PosterWork { public string Svg; public volatile bool Ready; }
-        readonly Dictionary<string, PosterWork> _crWorks = new Dictionary<string, PosterWork>();
-        // what came: kept; true: none is being made
-        bool TakePosters()
-        {
-            bool all = true; List<string> got = null;
-            foreach (var kv in _crWorks) if (kv.Value.Ready) (got ??= new List<string>()).Add(kv.Key); else all = false;
-            if (got != null) foreach (var ck in got) { _crSvg[ck] = _crWorks[ck].Svg; _crWorks.Remove(ck); }
-            return all;
-        }
-
         // ---- the page made ready behind what's still up (2026-11-30: the house's yard, or a game being left), then whole: its
-        // pictures decoded and its posters' creatures made off the main thread, its texts drawn one a frame. Its first frames
+        // pictures decoded off the main thread, its texts drawn one a frame (its posters' creatures, made here till
+        // 2026-12-11, are in the poster pictures now). Its first frames
         // were 0.5 s and 0.1-0.3 s of the A15. Then the cards out of view the same way, while the page isn't being dragged.
         public Action OnUp;
         public bool Up { get; private set; }
@@ -1186,15 +1109,14 @@ namespace SquishSquad.Games.Yard.View
         // a frame's part of what the page shows (`all`: its cards out of view too); true: it's all there
         bool Warm(double now, bool all)
         {
-            var root = _page.Draw(now, all);   // (asks for the creatures)
+            var root = _page.Draw(now, all);
             if (_pageRes == null)
             {
                 var need = new List<(string res, bool jpeg)>(); CharactersPageView.Pictures(root, false, need);
                 _pageRes = new Queue<(string res, bool jpeg)>(need); _pageWant.Clear();
             }
             if (_pageRes.Count > 0) { var r = _pageRes.Dequeue(); if (_pv.Ahead(r.res, r.jpeg)) _pageWant.Add(r.res); }
-            bool there = TakePosters();
-            there &= _pv.TakeAhead(_pageWant, 1) && _pageRes.Count == 0;
+            bool there = _pv.TakeAhead(_pageWant, 1) && _pageRes.Count == 0;
             _pv.WarmFrame();
             there &= _pv.WarmOne(root, false);
             return there;

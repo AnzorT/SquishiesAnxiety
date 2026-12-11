@@ -98,7 +98,7 @@ namespace SquishSquad.Screens
             while (_titleW > W - 2 * EDGE && _titleS > 18) { _titleS -= 2; (_titleW, _titleH) = LetteringSize(Info.TitleText, _titleS); }
             float whereH = Info.Where != null ? LH(Halo(14)) : 0;
             float fixedH = _titleH + 4 + 8 + whereH + 8 + btnH;
-            // the poster's shape: the first card's window (Sleepover's and the yard's posters are about 2 : 1)
+            // the poster's shape: the first card's window (the poster cards' windows: 1268 x 715, 1.77 : 1)
             var p0 = N > 0 ? _cards[0].Src.Poster : null;
             float aspect = p0 != null && p0.WinH > 0 ? p0.WinW / p0.WinH : 2.015f;
             float byW = (W - 2 * EDGE - (n - 1) * GAP) / n - 2 * P;

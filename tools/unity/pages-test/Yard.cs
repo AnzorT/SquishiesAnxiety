@@ -1,7 +1,8 @@
 // The Yard Games page (unity/Assets/Scripts/Games/Yard/View/YardPageModel.cs) at the moments
 // tools/unity/house/export-yardpage.mjs screenshotted it in the app: hoop and tramp bought (tramp's best 240), the row
-// at its start, scrolled and at its end. The posters' creatures are left out on both sides (the app's were not drawn:
-// YardGames.posterRig off; Unity's are the live rigs, not run here).
+// at its start, scrolled and at its end. Since 2026-12-11 the cards are poster cards (Games/Shared/PosterCard,
+// Resources/Yard/page/posters: Mittens drawn in each), so Unity's row shows the same creature where the app's showed
+// none (YardGames.posterRig off).
 //   dotnet run -c Release --project tools/unity/pages-test -- yd
 using System;
 using System.Collections.Generic;

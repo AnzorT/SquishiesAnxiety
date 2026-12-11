@@ -56,10 +56,10 @@ namespace SquishSquad.Games.Feed
             s._au = holder.AddComponent<AudioSource>(); s._au.playOnAwake = false;
             // (2026-12-08) KITCHEN GAMES' wood and WHO'S HUNGRY?'s stills decoded off the main thread while it's made behind
             // the kitchen (LoadImage: the wood ~60 ms, each still 8-45 ms of the A15's main thread: the pages' first frames
-            // were 150 and 133 ms); the poster loaded in the background
-            s._warm.Add(BgPath);
+            // were 150 and 133 ms); the poster card too (2026-12-11: 1508 x 946, PNG bytes)
+            s._warm.Add(BgPath); s._warm.Add(FeedFlowView.Poster);
             foreach (var k in squad ?? new List<string>()) if (!string.IsNullOrEmpty(k)) s._warm.Add("Characters/still/" + k + ".png");
-            if (Application.isPlaying) { ScreenHost.DecodeAhead(s._warm); ScreenHost.PreloadPictures(new[] { "Feed/poster" }); }
+            if (Application.isPlaying) ScreenHost.DecodeAhead(s._warm);
             return s;
         }
 
@@ -172,6 +172,7 @@ namespace SquishSquad.Games.Feed
             // its kitchen picture freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             _stage?.Drop(); _stage = null;
             ScreenHost.ForgetPictures("Feed/");
+            ScreenHost.ForgetPictures(FeedFlowView.Poster);
             ScreenHost.ForgetPictures("Characters/still/");
             ScreenHost.ForgetPictures("Yard/page/bg");
         }

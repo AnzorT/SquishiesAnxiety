@@ -54,6 +54,8 @@ namespace SquishSquad.Games.Sleep
             SleepPlay.Realm = a => SquishSquad.Creatures.NativeRig.AfterStep(a);
             // the night's pictures read in the background now, not all in its first frame (under the night's card)
             ScreenHost.PreloadPictures(SleepPlay.Pictures);
+            // the games page's poster card decoded off the main thread (1508 x 946 PNG bytes; its piece shows once it's in)
+            if (Application.isPlaying) ScreenHost.DecodeAhead(new[] { Unlocked ? SleepFlowView.Poster : SleepFlowView.PosterLock });
             SquishSquad.Games.Shared.HubsData.LoadXml ??= path => Resources.Load<TextAsset>(path)?.text;
             SquishSquad.Ui.Cards.Card.LoadXml ??= n => Resources.Load<TextAsset>("Cards/" + n)?.text;
             if (SquishSquad.Games.Shared.HubsData.Current == null)
@@ -97,6 +99,7 @@ namespace SquishSquad.Games.Sleep
         {
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures("Sleep/");
+            ScreenHost.ForgetPictures("Posters/sleepover");
             ScreenHost.ForgetPictures("Characters/still/");
             ScreenHost.ForgetPictures("Yard/page/bg");
         }

@@ -17,6 +17,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FoodLists.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedFlowView.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedArt.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/RoyalLettering.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />

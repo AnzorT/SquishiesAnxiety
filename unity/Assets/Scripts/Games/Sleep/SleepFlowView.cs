@@ -1,8 +1,10 @@
 // The bedroom's games (2026-12-01, the user): the bedroom's button top right (where the kitchen has FEED SQUAD and the
 // backyard YARD GAMES) opens this, a screen over MY HOUSE:
-//   1. BEDROOM GAMES, the Yard Games' page in the bedroom: the wood page, "Bedroom Games", the games as wide cards (one
-//      for now: Shh! Sleepover, its poster the game's own pillow fight), locked until a bed is bought in the Bedroom's
-//      catalog (the user: "only the moment you purchase the bed for the first time"), what to buy said on the card;
+//   1. BEDROOM GAMES, the Yard Games' page in the bedroom: the wood page, "Bedroom Games", the games as poster cards (one
+//      for now: Shh! Sleepover, its poster the game's own pillow fight with its name in the Game Park's lettering, the
+//      whole card the button: Games/Shared/PosterCard, 2026-12-11), locked until a bed is bought in the Bedroom's
+//      catalog (the user: "only the moment you purchase the bed for the first time"): greyed, a padlock, a tap says what
+//      to buy;
 //   2. WHO'S SLEEPING OVER: the player's squishies as cards, each with its sleep meter (the house's energy, 'e'); pick up
 //      to five (the user: "the max amount of characters is 5, and on each of them you will see the meter of like if he's
 //      tired or not"); the sleepiest are picked first;
@@ -170,11 +172,14 @@ namespace SquishSquad.Games.Sleep
         // ================================================================================================================
         // 1. BEDROOM GAMES (the Yard Games' page)
         // ================================================================================================================
-        ScreenPiece _gTitle, _gSub, _cardBody, _poster, _cardTop;
-        bool _gDrawnOpen; int _gDrawnBest = -1;
-        // the card (yardpage.json's: 316 x 262 page units, the list's top 70 and padding 26 x 12; the window 294 x 146 at 11)
-        float CardX => 26 * _pu; float CardY => 82 * _pu; float CardW => 316 * _pu; float CardH => 262 * _pu;
-        (float x, float y, float w, float h) PlayBtn => (CardX + (CardW - 196 * _pu) / 2, CardY + 214 * _pu, 196 * _pu, 34 * _pu);
+        ScreenPiece _gTitle, _gSub, _poster, _padlock;
+        // the card: the game's poster, as the Game Park shows its games (Games/Shared/PosterCard: 487 x 286 page units; the
+        // list's top 70 and padding 26 x 12, as the Yard Games page); locked: its greyed poster and a padlock (a tap says
+        // what to buy)
+        float CardX => 26 * _pu; float CardY => 82 * _pu;
+        bool OnCard(float x, float y) => PosterCard.In(x, y, CardX, CardY, _pu);
+        /// <summary>The game's posters (Resources/Posters/sleepover(-lock).png.bytes: SleepScreen decodes them ahead).</summary>
+        public static readonly string Poster = PosterCard.Picture("sleepover"), PosterLock = PosterCard.Picture("sleepover", true);
 
         void GamesPieces()
         {
@@ -195,62 +200,16 @@ namespace SquishSquad.Games.Sleep
                 _gSub.Svg = s.Markup; _gSub.W = s.W; _gSub.H = s.H;
             }
             _gSub.Transform = Affine.Translate(64 * _pu + _gTitle.W + 10 * _pu, 26 * _pu); _list.Add(_gSub);
-            // the card: its body, the poster, its frame over the poster and its words
-            if (_cardBody == null || _gDrawnOpen != Unlocked || _gDrawnBest != Rec.BestNight)
+            // the card: its poster (the greyed one and a padlock while no bed is bought)
+            bool held = _press == "card" && Now == Page.Games;
+            _poster ??= PosterCard.Piece("slf poster", Poster, _pu);
+            _poster.Picture = Unlocked ? Poster : PosterLock;
+            _poster.Transform = PosterCard.Place(CardX, CardY, _pu, held); _list.Add(_poster);
+            if (!Unlocked)
             {
-                _gDrawnOpen = Unlocked; _gDrawnBest = Rec.BestNight;
-                _cardBody = Pc("card body", 10); _cardTop = Pc("card top", 10);
-                (_cardBody.Svg, _cardTop.Svg) = CardSvgs(Unlocked, Rec.BestNight, Rec.Done);
-                _cardBody.W = _cardTop.W = CardW; _cardBody.H = _cardTop.H = CardH;
-                _poster = new ScreenPiece { Id = "slf poster", Picture = Unlocked ? "Sleep/poster" : "Sleep/poster-lock", W = 294 * _pu, H = 146 * _pu, Margin = 0 };
+                if (_padlock == null) { _padlock = Pc("padlock", 0); SetSvg(_padlock, PosterCard.Padlock(_pu)); }
+                _padlock.Transform = PosterCard.PadlockAt(CardX, CardY, _pu, held); _list.Add(_padlock);
             }
-            var held = _press == "card" && Now == Page.Games ? Affine.Translate(CardX + CardW / 2, CardY + CardH / 2) * Affine.ScaleBy(0.97, 0.97) * Affine.Translate(-(CardX + CardW / 2), -(CardY + CardH / 2)) : Affine.Identity;
-            _cardBody.Transform = held * Affine.Translate(CardX, CardY); _list.Add(_cardBody);
-            _poster.Transform = held * Affine.Translate(CardX + 11 * _pu, CardY + 11 * _pu); _list.Add(_poster);
-            _cardTop.Transform = held * Affine.Translate(CardX, CardY); _list.Add(_cardTop);
-        }
-
-        // the yard card's look (games.js yardCard: .mm-gc.sq-ygc, the game's colour --gc and its lighter / darker shades),
-        // in the night's lavender
-        (string body, string top) CardSvgs(bool open, int bestNight, int done)
-        {
-            float u = _pu, w = 316 * u, h = 262 * u;
-            var b = new UiSvg(w, h);
-            b.Box(0, 4 * u, w, h - 4 * u, new BoxStyle { Background = "#4a2a6a", Radius = 22 * u, Shadows = new[] { new Shadow("rgba(30,10,40,0.45)", 0, 8 * u, 14 * u) } });
-            b.Box(0, 0, w, h - 4 * u, new BoxStyle { Gradient = new[] { "#b8a0f6", "#8f6ee6", "#5f43ae" }, Radius = 22 * u, BorderWidth = 3 * u, BorderColor = "#3d2266" });
-            var stripes = new StringBuilder();
-            for (float x = 14 * u; x < w - 10 * u; x += 13 * u) stripes.Append($"<rect x=\"{UiSvg.F(x)}\" y=\"{UiSvg.F(5 * u)}\" width=\"{UiSvg.F(5 * u)}\" height=\"{UiSvg.F(h - 14 * u)}\" fill=\"#ffffff\" opacity=\".05\"/>");
-            b.Raw(stripes.ToString());
-            b.Box(4 * u, 4 * u, w - 8 * u, h - 12 * u, new BoxStyle { Radius = 19 * u, BorderWidth = 2.5f * u, BorderColor = "rgba(255,236,200,0.55)" });
-            var t = new UiSvg(w, h);
-            // the window's frame, its corners over the poster's
-            float wx = 11 * u, wy = 11 * u, ww = 294 * u, wh = 146 * u, r = 14 * u;
-            t.Raw($"<path d=\"M{UiSvg.F(wx - 2)} {UiSvg.F(wy - 2)}h{UiSvg.F(ww + 4)}v{UiSvg.F(wh + 4)}h{UiSvg.F(-ww - 4)}Z {UiSvg.RRect(wx, wy, ww, wh, new[] { r, r, r, r })}\" fill=\"#8f6ee6\" fill-rule=\"evenodd\"/>");
-            t.Box(wx - 3 * u, wy - 3 * u, ww + 6 * u, wh + 6 * u, new BoxStyle { Radius = r + 3 * u, BorderWidth = 4.5f * u, BorderColor = "#ffd76a" });
-            t.Box(wx - 5 * u, wy - 5 * u, ww + 10 * u, wh + 10 * u, new BoxStyle { Radius = r + 5 * u, BorderWidth = 2 * u, BorderColor = "#5a3216" });
-            t.Box(wx, wy, ww, wh, new BoxStyle { Radius = r, BorderWidth = 1.5f * u, BorderColor = "#5a3216" });
-            // its name, the chip, what it needs
-            var (nm, nw, nh) = RoyalLettering.Draw("Shh! Sleepover", 18 * u, "white");
-            t.Drawing(SleepArt.Inner(nm), 10 * u, 162 * u, nw, nh);
-            string chip = !open ? "Locked" : bestNight > 0 ? "★ Blitz: night " + bestNight.ToString(CultureInfo.InvariantCulture) : done > 0 ? "★ " + done + " / 9" : "New!";
-            var cs = new TextStyle { Font = SleepArt.Body, Size = 10 * u, Color = "#ffe9a8", LetterSpacing = 0.6f * u };
-            float cw = UiSvg.BoxWidth(chip, cs) + 18 * u, chh = 18 * u, cx = w - 14 * u - cw, cy = 166 * u;
-            t.Box(cx, cy, cw, chh, new BoxStyle { Background = "rgba(30,0,60,0.35)", Radius = chh / 2, BorderWidth = 1 * u, BorderColor = "rgba(255,236,170,0.6)" });
-            t.Text(chip, cx, cy + (chh - UiSvg.LineBox(cs)) / 2, cs, cw, 0.5f);
-            var its = new TextStyle { Font = "Nunito_700Bold", Size = 11 * u, Color = "#f3eaff", LetterSpacing = 0.4f * u };
-            t.Text("Bedroom · any bed", 16 * u, 190 * u, its);
-            if (open) SleepArt.Button(t, "PLAY", (w - 196 * u) / 2, 214 * u, 196 * u, 34 * u, "gold");
-            else
-            {
-                float bx = 12 * u, by = 208 * u, bw = w - 24 * u, bh = 40 * u;
-                t.Box(bx, by, bw, bh, new BoxStyle { Background = "rgba(40,16,4,0.45)", Radius = 12 * u, BorderWidth = 1 * u, BorderColor = "rgba(255,236,170,0.5)" });
-                var ns = new TextStyle { Font = SleepArt.Body, Size = 11 * u, Color = "#fff3d6" };
-                float ty = by + (bh - UiSvg.LineBox(ns) * (UiSvg.BoxWidth(NeedText, ns) > bw - 20 * u ? 2.1f : 1)) / 2;
-                SleepArt.Wrap(t, NeedText, bx + 10 * u, ty, bw - 20 * u, ns, 0.5f);
-                // the padlock
-                t.Raw($"<g transform=\"translate({UiSvg.F(w - 50 * u)} {UiSvg.F(19 * u)})\"><circle cx=\"{UiSvg.F(17 * u)}\" cy=\"{UiSvg.F(17 * u)}\" r=\"{UiSvg.F(17 * u)}\" fill=\"rgba(40,16,4,0.6)\" stroke=\"#ffd76a\" stroke-width=\"{UiSvg.F(2 * u)}\"/><g transform=\"translate({UiSvg.F(8 * u)} {UiSvg.F(8 * u)}) scale({UiSvg.F(0.75 * u)})\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\" fill=\"none\" stroke=\"#ffe9a8\" stroke-width=\"2.6\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\" fill=\"none\" stroke=\"#ffe9a8\" stroke-width=\"2.6\" stroke-linecap=\"round\"/></g></g>");
-            }
-            return (b.Markup, t.Markup);
         }
 
         // ================================================================================================================
@@ -823,7 +782,7 @@ namespace SquishSquad.Games.Sleep
             {
                 case Page.Games:
                     if (OnOrb(x, y)) _press = "back";
-                    else if (x >= CardX && x <= CardX + CardW && y >= CardY && y <= CardY + CardH) _press = "card";
+                    else if (OnCard(x, y)) _press = "card";
                     break;
                 case Page.Pick:
                     if (OnOrb(x, y)) _press = "back";
@@ -878,7 +837,7 @@ namespace SquishSquad.Games.Sleep
             {
                 case Page.Games:
                     if (pr == "back" && OnOrb(x, y)) { Snd(SleepSounds.Tap); OnBack?.Invoke(); }
-                    else if (pr == "card" && x >= CardX && x <= CardX + CardW && y >= CardY && y <= CardY + CardH)
+                    else if (pr == "card" && OnCard(x, y))
                     {
                         if (!Unlocked) { Toast(NeedText); Snd(SleepSounds.Safe); }
                         else { Snd(SleepSounds.Tap); Go(Page.Pick); }

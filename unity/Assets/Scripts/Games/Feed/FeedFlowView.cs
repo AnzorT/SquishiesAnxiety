@@ -3,7 +3,8 @@
 // then that means you need to get rid of the arrows we had at the top of the food meter)"). The kitchen's FEED SQUAD
 // button opens this, a screen over MY HOUSE:
 //   1. KITCHEN GAMES, the Yard Games' and Bedroom Games' page in the kitchen: the wood page, "Kitchen Games", the game as
-//      a wide card (Feed the Squad, its poster a moment of the game itself: Resources/Feed/poster), PLAY;
+//      its poster card (2026-12-11: the Game Park's look, a moment of the game with its name in the park's lettering,
+//      the whole card the button: Games/Shared/PosterCard, Resources/Posters/feed);
 //   2. WHO'S HUNGRY?: the player's squishies as cards over the kitchen (dimmed), each with its food meter (the house's
 //      hunger, 'h': the needs card's Food), the hungriest first; a tap feeds that one;
 //   3. the game (FeedView), the one picked in the middle; its back goes to WHO'S HUNGRY? (the next one to feed), that
@@ -14,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using SquishSquad.Games.Shared;
 using SquishSquad.Screens;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
@@ -82,7 +84,6 @@ namespace SquishSquad.Games.Feed
         {
             var from = Now; Now = p;
             if (p == Page.Pick && from != Page.Pick) PickStart();
-            if (p == Page.Games) _hungryN = -1;
         }
 
         /// <summary>The hardware back: the page before.</summary>
@@ -99,10 +100,11 @@ namespace SquishSquad.Games.Feed
         // ================================================================================================================
         // 1. KITCHEN GAMES (the Yard Games' page)
         // ================================================================================================================
-        ScreenPiece _gTitle, _gSub, _cardBody, _poster, _cardTop;
-        int _hungryN = -1, _cardFor = -2;
-        // the card (yardpage.json's: 316 x 262 page units, the list's top 70 and padding 26 x 12; the window 294 x 146 at 11)
-        float CardX => 26 * _pu; float CardY => 82 * _pu; float CardW => 316 * _pu; float CardH => 262 * _pu;
+        ScreenPiece _gTitle, _gSub, _poster;
+        // the card: the game's poster, as the Game Park shows its games (Games/Shared/PosterCard: 487 x 286 page units; the
+        // list's top 70 and padding 26 x 12, as the Yard Games page)
+        float CardX => 26 * _pu; float CardY => 82 * _pu;
+        bool OnCard(float x, float y) => PosterCard.In(x, y, CardX, CardY, _pu);
 
         void GamesPieces()
         {
@@ -120,54 +122,11 @@ namespace SquishSquad.Games.Feed
             }
             _gTitle.Transform = Affine.Translate(64 * _pu, 10 * _pu); _list.Add(_gTitle);
             _gSub.Transform = Affine.Translate(64 * _pu + _gTitle.W + 10 * _pu, 26 * _pu); _list.Add(_gSub);
-            // the card: its body, the poster, its frame over the poster and its words (its chip: how many are hungry, counted
-            // when the page opens)
-            if (_hungryN < 0) { _hungryN = 0; foreach (var k in _owned) if (Hunger(k) < HungryAt) _hungryN++; }
-            if (_cardBody == null || _cardFor != _hungryN)
-            {
-                _cardFor = _hungryN;
-                _cardBody ??= Pc("card body", 10); _cardTop ??= Pc("card top", 10);
-                (_cardBody.Svg, _cardTop.Svg) = CardSvgs(_hungryN);
-                _cardBody.W = _cardTop.W = CardW; _cardBody.H = _cardTop.H = CardH;
-                _poster ??= new ScreenPiece { Id = "fdf poster", Picture = "Feed/poster", W = 294 * _pu, H = 146 * _pu, Margin = 0 };
-            }
-            var held = _press == "card" ? Affine.Translate(CardX + CardW / 2, CardY + CardH / 2) * Affine.ScaleBy(0.97, 0.97) * Affine.Translate(-(CardX + CardW / 2), -(CardY + CardH / 2)) : Affine.Identity;
-            _cardBody.Transform = held * Affine.Translate(CardX, CardY); _list.Add(_cardBody);
-            _poster.Transform = held * Affine.Translate(CardX + 11 * _pu, CardY + 11 * _pu); _list.Add(_poster);
-            _cardTop.Transform = held * Affine.Translate(CardX, CardY); _list.Add(_cardTop);
+            _poster ??= PosterCard.Piece("fdf poster", Poster, _pu);
+            _poster.Transform = PosterCard.Place(CardX, CardY, _pu, _press == "card"); _list.Add(_poster);
         }
-
-        // the yard card's look (games.js yardCard: .mm-gc.sq-ygc), in the kitchen's warm orange
-        (string body, string top) CardSvgs(int hungry)
-        {
-            float u = _pu, w = 316 * u, h = 262 * u;
-            var b = new UiSvg(w, h);
-            b.Box(0, 4 * u, w, h - 4 * u, new BoxStyle { Background = "#8a3a12", Radius = 22 * u, Shadows = new[] { new Shadow("rgba(40,16,4,0.45)", 0, 8 * u, 14 * u) } });
-            b.Box(0, 0, w, h - 4 * u, new BoxStyle { Gradient = new[] { "#ffc98a", "#ff9f55", "#e0682c" }, Radius = 22 * u, BorderWidth = 3 * u, BorderColor = "#7a3612" });
-            var stripes = new StringBuilder();
-            for (float x = 14 * u; x < w - 10 * u; x += 13 * u) stripes.Append($"<rect x=\"{UiSvg.F(x)}\" y=\"{UiSvg.F(5 * u)}\" width=\"{UiSvg.F(5 * u)}\" height=\"{UiSvg.F(h - 14 * u)}\" fill=\"#ffffff\" opacity=\".06\"/>");
-            b.Raw(stripes.ToString());
-            b.Box(4 * u, 4 * u, w - 8 * u, h - 12 * u, new BoxStyle { Radius = 19 * u, BorderWidth = 2.5f * u, BorderColor = "rgba(255,240,210,0.6)" });
-            var t = new UiSvg(w, h);
-            // the window's frame, its corners over the poster's
-            float wx = 11 * u, wy = 11 * u, ww = 294 * u, wh = 146 * u, r = 14 * u;
-            t.Raw($"<path d=\"M{UiSvg.F(wx - 2)} {UiSvg.F(wy - 2)}h{UiSvg.F(ww + 4)}v{UiSvg.F(wh + 4)}h{UiSvg.F(-ww - 4)}Z {UiSvg.RRect(wx, wy, ww, wh, new[] { r, r, r, r })}\" fill=\"#ff9f55\" fill-rule=\"evenodd\"/>");
-            t.Box(wx - 3 * u, wy - 3 * u, ww + 6 * u, wh + 6 * u, new BoxStyle { Radius = r + 3 * u, BorderWidth = 4.5f * u, BorderColor = "#ffd76a" });
-            t.Box(wx - 5 * u, wy - 5 * u, ww + 10 * u, wh + 10 * u, new BoxStyle { Radius = r + 5 * u, BorderWidth = 2 * u, BorderColor = "#5a3216" });
-            t.Box(wx, wy, ww, wh, new BoxStyle { Radius = r, BorderWidth = 1.5f * u, BorderColor = "#5a3216" });
-            // its name, the chip, where it's played
-            var (nm, nw, nh) = RoyalLettering.Draw(GameName, 18 * u, "white");
-            t.Drawing(FeedArt.Inner(nm), 10 * u, 162 * u, nw, nh);
-            string chip = hungry == 0 ? "All fed" : hungry == 1 ? "1 hungry!" : hungry.ToString(CultureInfo.InvariantCulture) + " hungry!";
-            var cs = new TextStyle { Font = FeedArt.Body, Size = 10 * u, Color = "#fff3d6", LetterSpacing = 0.6f * u };
-            float cw = UiSvg.BoxWidth(chip, cs) + 18 * u, chh = 18 * u, cx = w - 14 * u - cw, cy = 166 * u;
-            t.Box(cx, cy, cw, chh, new BoxStyle { Background = hungry > 0 ? "rgba(160,30,20,0.55)" : "rgba(60,20,0,0.35)", Radius = chh / 2, BorderWidth = 1 * u, BorderColor = "rgba(255,236,170,0.7)" });
-            t.Text(chip, cx, cy + (chh - UiSvg.LineBox(cs)) / 2, cs, cw, 0.5f);
-            var its = new TextStyle { Font = "Nunito_700Bold", Size = 11 * u, Color = "#fff3e2", LetterSpacing = 0.4f * u };
-            t.Text("Kitchen · the foods in your fridge", 16 * u, 190 * u, its);
-            FeedArt.Button(t, "PLAY", (w - 196 * u) / 2, 214 * u, 196 * u, 34 * u);
-            return (b.Markup, t.Markup);
-        }
+        /// <summary>The game's poster (Resources/Posters/feed.png.bytes: FeedScreen decodes it ahead).</summary>
+        public static readonly string Poster = PosterCard.Picture("feed");
 
         // ================================================================================================================
         // 2. WHO'S HUNGRY? (the squad, with their food meters)
@@ -290,7 +249,7 @@ namespace SquishSquad.Games.Feed
             if (Now == Page.Games)
             {
                 if (OnOrb(x, y)) _press = "back";
-                else if (x >= CardX && x <= CardX + CardW && y >= CardY && y <= CardY + CardH) _press = "card";
+                else if (OnCard(x, y)) _press = "card";
             }
             else
             {
@@ -318,7 +277,7 @@ namespace SquishSquad.Games.Feed
             if (Now == Page.Games)
             {
                 if (pr == "back" && OnOrb(x, y)) { Sfx?.Invoke("tap"); OnBack?.Invoke(); }
-                else if (pr == "card" && x >= CardX && x <= CardX + CardW && y >= CardY && y <= CardY + CardH) { Sfx?.Invoke("tap"); Go(Page.Pick); }
+                else if (pr == "card" && OnCard(x, y)) { Sfx?.Invoke("tap"); Go(Page.Pick); }
                 return;
             }
             if (pr == "back" && OnOrb(x, y)) { Sfx?.Invoke("tap"); Go(Page.Games); }
