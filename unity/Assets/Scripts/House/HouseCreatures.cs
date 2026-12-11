@@ -76,6 +76,10 @@ namespace SquishSquad.House
         /// PlayIdle). The rig's answer (NativeRig); false without one.</summary>
         public Func<HouseCreature, bool> Fidg = c => false;
         public Action<HouseCreature> PlayIdle;
+        /// <summary>Something done in the house, for the achievements (2026-12-11; Screens/Achievements/Achieve.House):
+        /// "act.&lt;mode&gt;", "buy.&lt;room&gt;.&lt;tier&gt;", "reno", "vac", "tv", "movie", "kick", "shell", "fish", "surf",
+        /// "water", "dj", "game". The screen wires it; nothing here depends on it.</summary>
+        public Action<string> Did;
         static readonly Random Shared = new Random();
         public double Last;
 

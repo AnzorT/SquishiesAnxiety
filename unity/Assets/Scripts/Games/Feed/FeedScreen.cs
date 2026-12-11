@@ -59,7 +59,10 @@ namespace SquishSquad.Games.Feed
                     double was = PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : FeedView.MeterStart;
                     PlayerPrefs.SetFloat(MeterKey + k, (float)v); PlayerPrefs.Save();
                     MeterChanged?.Invoke(k, v - was);
+                    if (v >= 100) SquishSquad.Screens.Achieve.Flag("feed.full");   // (Full Tummy)
                 },
+                // the achievements: meals, a favourite found (2026-12-11)
+                Ate = lv => { SquishSquad.Screens.Achieve.Add("feed.meals"); if (lv >= 5) SquishSquad.Screens.Achieve.Flag("feed.fav"); },
             };
             return _view;
         }

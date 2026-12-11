@@ -246,7 +246,7 @@ namespace SquishSquad.House
             if (Ac.Kind == "toggle") { Toggle(id, now); return; }
             var c = SelC; if (c == null) { Toast("Tap a friend first"); return; }
             if (Ac.Kind == "beach") { BAct(id, c, now); return; }
-            if (Ac.Kind == "dance") { Leave(c, false, now); c.Moving = false; c.Mode = "dance"; Play(c, "dance"); Say(c, "Party!", now); return; }
+            if (Ac.Kind == "dance") { Leave(c, false, now); c.Moving = false; c.Mode = "dance"; Play(c, "dance"); Say(c, "Party!", now); Did?.Invoke("act.dance"); return; }
             var items = RoomItems();
             if (Ac.Kind == "snug") { SnugAct(c, now); return; }
             if (id == "watch")
@@ -319,6 +319,7 @@ namespace SquishSquad.House
             c.Z = Math.Round(it.Num("y"), MidpointRounding.AwayFromZero) + (q.z >= -6 || HasFront(it.Str("id")) ? 1 : -1);
             c.Mode = Ac.Mode; c.Face = it.Num("r") + q.f;
             var M = Ac.Mode;
+            Did?.Invoke("act." + M);
             if (M == "roast" && HsGet(c, "roastin") == null) c.RoastAt = now + 4500;
             if (BSEAT.Contains(M) && HsGet(c, M + "in") != null) { c.WSt = M; Play(c, M + "in"); }
             else if (M == "nap") NapIn(c, it, D);
@@ -346,6 +347,7 @@ namespace SquishSquad.House
             double now = Last; var G = S.Geo;
             if (Ac.Fn != null) { c.X = tx; c.Y = ty; if (Ac.Fn == "bSurf") BSurf(c, it, now); return; }
             c.X = tx; c.Y = ty; c.Face = inside ? 0 : FaceTo(c, it); c.Mode = Ac.Mode; c.UseItem = it.Str("id"); c.UseA = Ac;
+            Did?.Invoke("act." + Ac.Mode);
             if (inside) c.Z = Math.Round(it.Num("y"), MidpointRounding.AwayFromZero) + 1;
             if (uh != 0) c.LiftTo = uh * G.FS * G.CA * s0;
             if (Ac.Mode == "eat")

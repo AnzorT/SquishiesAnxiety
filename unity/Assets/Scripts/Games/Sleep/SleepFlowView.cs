@@ -45,6 +45,9 @@ namespace SquishSquad.Games.Sleep
         public Action<IList<string>, double> Rested;
         /// <summary>Coins won (a Blitz run).</summary>
         public Action<int> Coins;
+        /// <summary>A night (or a Blitz run) over, its record kept: how many PERFECT hides it had. The achievements
+        /// (2026-12-11): the host counts them and looks at the record again.</summary>
+        public Action<int> Finished;
         /// <summary>The record as kept on the device (Record.Parse's), and keeping it.</summary>
         public Func<string> LoadRecord = () => null;
         public Action<string> SaveRecord;
@@ -540,6 +543,7 @@ namespace SquishSquad.Games.Sleep
                 for (int i = 0; i < stars; i++) { int j = i; Snd(() => SleepSounds.Star(j)); }
             }
             Rec.Pick = new List<string>(_pick); Keep();
+            Finished?.Invoke(G.St.Perfect);
             _cardFor = null;
             Go(Page.Result);
         }

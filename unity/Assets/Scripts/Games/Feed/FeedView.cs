@@ -55,6 +55,9 @@ namespace SquishSquad.Games.Feed
         /// <summary>A creature's meter as kept (0..100; null: none yet), and keeping it after a meal.</summary>
         public Func<string, double?> MeterLoad;
         public Action<string, double> MeterSave;
+        /// <summary>A food given and eaten, by its level for this creature (1..5; 5: its favourite). The achievements
+        /// (2026-12-11): the host counts it.</summary>
+        public Action<int> Ate;
         /// <summary>What a meal does to the meter, by the food's level (1..5): the user's "higher level gives more to the
         /// bar, the lowest one either adds very few or even deducts some".</summary>
         public static readonly int[] Gain = { 0, -5, 3, 8, 14, 22 };
@@ -360,6 +363,7 @@ namespace SquishSquad.Games.Feed
             Rig?.Play(_busyMove);
             Sfx?.Invoke(lv >= 5 ? "love" : lv == 1 ? "no" : "give");
             _given++;
+            Ate?.Invoke(lv);
             if (!_hintOff) { _hintOff = true; _hintOffT0 = now; }
         }
 

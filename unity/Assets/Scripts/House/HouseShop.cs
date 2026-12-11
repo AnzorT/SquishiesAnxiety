@@ -151,6 +151,7 @@ namespace SquishSquad.House
             if (surf) H.Ensure("rOwn")[id] = 1.0;
             else { if (S.RnReg(id) == null) { Toast("That piece is not ready yet"); return false; } var o = H.Ensure("owned"); o["R:" + id] = o.Num("R:" + id) + 1; }
             SaveNow(); CoinsChanged?.Invoke(); Bump();
+            Did?.Invoke("buy." + r.Str("room") + "." + (int)r.Num("tier"));
             if (YGb != null) { Toast(YGb.Name + " unlocked! Play it in YARD GAMES"); YardNew?.Invoke(YGb.Id); }
             else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S)) { Toast(HouseBedroom.GameName + " unlocked! Play it in " + HouseBedroom.Button); BedroomNew?.Invoke(); }
             else Toast(S.D.ShortName(r) + " is yours!");

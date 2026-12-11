@@ -66,6 +66,8 @@ namespace SquishSquad.Games.Sleep
                 Coins = n => Coins?.Invoke(n),
                 LoadRecord = () => PlayerPrefs.GetString(RecordKey, ""),
                 SaveRecord = r => { PlayerPrefs.SetString(RecordKey, r); PlayerPrefs.Save(); },
+                // the achievements (2026-12-11): the PERFECT hides counted, the record read again
+                Finished = perfect => { SquishSquad.Screens.Achieve.Add("sleep.perfect", perfect); SquishSquad.Screens.Achieve.Poke(); },
             };
             if (!string.IsNullOrEmpty(NeedText)) _view.NeedText = NeedText;
             _view.Open(SleepFlowView.Page.Games);
