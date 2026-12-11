@@ -28,7 +28,11 @@ static partial class Program
         ChestSmashView.LiveHero = _ => false;
         int fail = 0;
         var jar = Smash(dir, true, gems, out var jarCost, ref fail);
-        var chest = Smash(null, false, gems, out var chestCost, ref fail);
+        // (CHEST_DIR=<dir>: the chest's pictures too; CHEST_WHOLE=1: drawn as one picture a frame, as before 2026-12-10;
+        // CHEST_SIZE / CHEST_FINAL: its rarity and what its first tap upgrades it to, default common)
+        string chestDir = Environment.GetEnvironmentVariable("CHEST_DIR");
+        if (!string.IsNullOrEmpty(chestDir)) Directory.CreateDirectory(chestDir); else chestDir = null;
+        var chest = Smash(chestDir, false, gems, out var chestCost, ref fail);
         Console.WriteLine();
         Console.WriteLine("drawn again a frame, first tap to the reveal (16 ms frames):");
         Console.WriteLine("                frames  redrawing  pieces/frame (max)  markup KB/frame (max)  area/frame (max, screens)");
@@ -42,6 +46,8 @@ static partial class Program
         return fail == 0 ? 0 : 1;
     }
 
+    static string ChestSize => Environment.GetEnvironmentVariable("CHEST_SIZE") ?? "common";
+
     sealed class Cost { public int Frames, Busy, Pieces, MaxPieces; public double Kb, MaxKb, Area, MaxArea; public readonly Dictionary<string, double> ByPiece = new Dictionary<string, double>(), Particles = new Dictionary<string, double>(); }
 
     // One opening, tapped through. `dir` null: no pictures (the chest, for the costs only).
@@ -52,8 +58,9 @@ static partial class Program
         var grant = new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = gems, ["offer"] = "jar" };
         var req = isJar
             ? new ChestRequest { Group = "jar", Size = "common", JarGems = gems, Grant = grant }
-            : new ChestRequest { Group = "pet", Size = "common", Rolled = new List<IDictionary<string, object>> { new Dictionary<string, object> { ["group"] = "pet", ["size"] = "common", ["final"] = "common", ["id"] = "1", ["rar"] = 0.0, ["isNew"] = false, ["copies"] = 3.0, ["need"] = 5.0, ["coins"] = 0.0, ["dupeCoins"] = 0.0 } } };
+            : new ChestRequest { Group = "pet", Size = ChestSize, Rolled = new List<IDictionary<string, object>> { new Dictionary<string, object> { ["group"] = "pet", ["size"] = ChestSize, ["final"] = Environment.GetEnvironmentVariable("CHEST_FINAL") ?? ChestSize, ["id"] = "1", ["rar"] = 0.0, ["isNew"] = false, ["copies"] = 3.0, ["need"] = 5.0, ["coins"] = 0.0, ["dupeCoins"] = 0.0 } } };
         var o = new ChestOpening(req, W, H, t, null, new XorShift(7).Next);
+        if (!isJar && Environment.GetEnvironmentVariable("CHEST_WHOLE") == "1") o.Smash.S.Split = false;
         IDictionary<string, object> collected = null;
         o.OnCollected = r => collected = r;
         var c = cost = new Cost();
@@ -74,8 +81,11 @@ static partial class Program
         while (now < 30000 && !o.Finished)
         {
             now += 16;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             t.Tick(now);
+            double tickMs = sw.Elapsed.TotalMilliseconds;
             var pieces = o.Pieces();
+            if (Environment.GetEnvironmentVariable("CHEST_TIMING") == "1" && sw.Elapsed.TotalMilliseconds > 4) Console.WriteLine($"  slow frame at {now} ms: tick {tickMs:0.0} ms, pieces {sw.Elapsed.TotalMilliseconds - tickMs:0.0} ms");
             // what this frame draws again
             if (firstTap >= 0 && revealAt < 0)
             {
@@ -113,7 +123,9 @@ static partial class Program
                 // round the jar's middle (as the page's hits): its foot at (Gx, Gy), its middle ~90 model units up
                 var e = o.Smash.S;
                 float x = (float)(e.Gx + new[] { 0, -16, 14, -8, 10 }[taps % 5]), y = (float)(e.Gy - 90 * e.S + new[] { 0, -10, 8, 4, -6 }[taps % 5]);
+                var tw = System.Diagnostics.Stopwatch.StartNew();
                 o.Down(x, y); o.Up(x, y);
+                if (Environment.GetEnvironmentVariable("CHEST_TIMING") == "1") Console.WriteLine($"  tap {taps + 1} at {now} ms: {tw.Elapsed.TotalMilliseconds:0.0} ms");
                 taps++; tapFrames.Add(frame);
                 if (taps == 5 || taps == 10 || taps == 15) Shot(now + 64, $"crack{taps:00}");
                 if (taps == TAPS)

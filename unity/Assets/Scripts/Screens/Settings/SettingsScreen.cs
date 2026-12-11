@@ -101,6 +101,8 @@ namespace SquishSquad.Screens
             else if (_entry.Field != null) _entry.Blur();
         }
 
+        protected override bool Covered => _entry.Covered;
+
         protected override void Back() => V.Back();
 
         protected override void ProfileChanged(IDictionary<string, object> profile)

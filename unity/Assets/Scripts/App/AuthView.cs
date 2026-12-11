@@ -80,6 +80,8 @@ namespace SquishSquad.App
             if (_art == null || _art.W != w || _art.H != h) { UiPiece.PxPerDp = Screen.height / 384f; _art = new AuthArt(Screen.width / UiPiece.PxPerDp, 384); _layoutKey = null; }
             _ticker.Tick(now);
             Typing();
+            // (the phone's fullscreen editor covers the screen: nothing under it is drawn again until it closes)
+            if (_entry.Covered) return;
             Pointer();
             Relayout(now);
 

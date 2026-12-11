@@ -70,6 +70,9 @@ namespace SquishSquad.Screens
         protected virtual void Back() => Exit();
         /// <summary>Each frame before the pieces are taken (text entry, the caret...).</summary>
         protected virtual void Frame() { }
+        /// <summary>The phone's fullscreen text editor covers the screen (App/TextEntry): nothing is taken or drawn under it
+        /// until it closes.</summary>
+        protected virtual bool Covered => false;
 
         protected void Exit()
         {
@@ -176,6 +179,7 @@ namespace SquishSquad.Screens
         void Show()
         {
             Frame();
+            if (Covered) return;
             if (_cover == null) { _host.ShowSome(View.Pieces(), DrawBudgetMs); return; }
             double t = _now - _coverT0;
             if (_building)
