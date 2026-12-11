@@ -1,40 +1,24 @@
-// Simulated DJs on the real rules: how hard each track is on each difficulty.   node tools/bots.mjs [sets per track]
-// Each hits every prompt a little early or late (a person's spread, wider on the slides, the scratches and the drop) and
-// now and then misses one outright; they tap nothing else.
+// Simulated players on the real rules: how a build turns into stars (no effects, no pads any more: only songs).   node tools/bots.mjs [songs each]
+// A build is one of: LAZY (3 clips), RANDOM (clips anywhere), PAIRS (four A+B pairs in a row). The hype is stepped at 20 steps a second,
+// each clip that begins bumps it (as the page does).
 import '../src/engine.js';
-const { Game, TRACKS, DIFF_NAME, REWARDS, rngOf } = globalThis.DropBeat;
-const N = +(process.argv[2] || 300), DT = 1 / 60;
-const gauss = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
-// sd: timing spread (s); slip: a prompt missed outright; late: a little behind the beat on average
-// gap: the quickest two moves can follow each other (s)
-const P = { kid: { sd: 0.085, slip: 0.08, late: 0.02, gap: 0.24 }, casual: { sd: 0.062, slip: 0.045, late: 0.012, gap: 0.19 }, careful: { sd: 0.045, slip: 0.02, late: 0.008, gap: 0.16 }, expert: { sd: 0.028, slip: 0.008, late: 0, gap: 0.13 } };
-function play(opts, who, seed) {
-  const g = new Game(Object.assign({ seed }, opts)), r = rngOf(seed * 7 + 13), b = P[who], plan = new Map(); let last = -1;
-  for (let t = 0; !g.over && t < 900; t += DT) {
-    // the prompts as they appear: when this player will move for each
-    for (const p of g.live(t)) if (!plan.has(p.id)) {
-      const k = p.kind === 'pad' ? 1 : p.kind === 'drop' ? 1.5 : 1.3;
-      let at = r() < b.slip ? null : p.t + b.late + gauss(r) * b.sd * k;
-      if (at != null) { at = Math.max(at, last + b.gap * (p.kind === 'pad' ? 1 : 1.6)); last = at; }
-      plan.set(p.id, at);
-    }
-    for (const p of g.live(t)) { const at = plan.get(p.id); if (at != null && t >= at && !p.st) { g.input(p.ctl, at, p.kind === 'pad' ? null : p.kind === 'scratch' ? 'scratch' : p.kind === 'drop' ? 'twist' : p.dir); plan.set(p.id, null); } }
-    g.step(t + DT);
-  }
-  return g;
+const { Hype, plan, buildScore, emptySong, newSlot, TRACKS, stars, SLOTS } = globalThis.DropBeat;
+const N = +(process.argv[2] || 300);
+let seed = 12345; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const BUILDS = {
+  LAZY: () => { const s = emptySong(); for (let i = 0; i < 3; i++) s[i] = newSlot(Math.floor(rnd() * TRACKS.length)); return s; },
+  RANDOM: () => { const s = emptySong(); for (let i = 0; i < SLOTS; i++) if (rnd() < 0.85) s[i] = newSlot(Math.floor(rnd() * TRACKS.length)); return s; },
+  PAIRS: () => { const s = emptySong(), ps = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5).slice(0, 4); ps.forEach((p, j) => { s[2 * j] = newSlot(2 * p); s[2 * j + 1] = newSlot(2 * p + 1); }); return s; },
+};
+function song(slots) {
+  const p = plan(slots), B = buildScore(p), H = new Hype(p, B.total); let ci = 0;
+  for (let t = 0; t <= p.length; t += 0.05) { while (ci < p.clips.length && p.clips[ci].start <= t) H.clip(p.clips[ci++].join); H.step(t); }
+  return { B, hype: H.avg, stars: stars(B.total, H.avg), len: p.length };
 }
-const pct = x => String(Math.round(100 * x)).padStart(3) + '%';
-console.log(`${N} sets a track each. fizzled / 1 / 2 / 3 stars, average share, energy (low point), fun and coins a set\n`);
-for (const who of Object.keys(P)) {
-  console.log(who.toUpperCase());
-  for (let d = 0; d < 3; d++) {
-    TRACKS.forEach((T, i) => {
-      const s = [0, 0, 0, 0]; let acc = 0, lo = 0, fun = 0, coins = 0, len = 0, np = 0;
-      for (let k = 0; k < N; k++) { const g = play({ track: i, diff: d }, who, 1000 * (i + 1) + k), st = g.stars(); s[st]++; acc += g.acc; lo += g.minE; fun += REWARDS.funGain(st, d); coins += REWARDS.setCoins(st, d); len = g.end; np = g.prompts.length; }
-      console.log(`  ${DIFF_NAME[d].padEnd(6)} ${T.name.padEnd(17)} fizzled ${pct(s[0] / N)}  1* ${pct(s[1] / N)}  2* ${pct(s[2] / N)}  3* ${pct(s[3] / N)}   share ${(acc / N).toFixed(2)}  low ${Math.round(lo / N)}  fun +${Math.round(fun / N)}  coins ${Math.round(coins / N)}   (${np} prompts, ${Math.round(len)} s)`);
-    });
-  }
-  let sc = 0, tm = 0, co = 0; const NB = Math.max(20, N / 5);
-  for (let k = 0; k < NB; k++) { const g = play({ blitz: true }, who, 77 + k); sc += g.score; tm += g.t; co += REWARDS.blitzCoins(g.score); }
-  console.log(`  BLITZ  ${Math.round(sc / NB)} points in ${Math.round(tm / NB)} s, ${Math.round(co / NB)} coins a run`);
+console.log(`${N} songs each: average song score, average hype, share of 1 / 2 / 3 stars, song length\n`);
+for (const b in BUILDS) {
+  const st = [0, 0, 0, 0]; let sb = 0, sh = 0, len = 0;
+  for (let i = 0; i < N; i++) { const r = song(BUILDS[b]()); st[r.stars]++; sb += r.B.total; sh += r.hype; len += r.len; }
+  const pc = x => String(Math.round(100 * x / N)).padStart(3) + '%';
+  console.log(`  ${b.padEnd(7)} score ${(sb / N).toFixed(0).padStart(3)}  hype ${(sh / N).toFixed(0).padStart(3)}   1* ${pc(st[1])}  2* ${pc(st[2])}  3* ${pc(st[3])}   ${(len / N).toFixed(0)} s`);
 }

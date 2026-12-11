@@ -8,6 +8,7 @@
 //     background (2026-11-30: slime.wav's decoding was 137 ms of the A15's main thread as the stage opened; a Play before it's
 //     done starts when it is).
 //   the music (music/velvet_map_study.mp3, 3 min 192 kbps): Streaming, Vorbis at quality 0.7.
+//   the Dance Club games' songs (club/<game>/, 2026-12-11): Decompress On Load, Vorbis 0.7, in the background.
 // Sample rates are kept, nothing is forced to mono, and every clip is 2D (the sources set spatialBlend 0).
 // Bump Version when a setting changes, so Unity imports the files again.
 #if UNITY_EDITOR
@@ -19,7 +20,7 @@ namespace SquishSquad.Audio.EditorTools
     public sealed class AudioImport : AssetPostprocessor
     {
         const string Root = "Assets/Resources/Audio/";
-        const uint Version = 2;
+        const uint Version = 3;
 
         public override uint GetVersion() => Version;
 
@@ -33,6 +34,17 @@ namespace SquishSquad.Audio.EditorTools
             if (rel.StartsWith("music/"))
             {
                 s.loadType = AudioClipLoadType.Streaming;
+                s.compressionFormat = AudioCompressionFormat.Vorbis;
+                s.quality = 0.7f;
+                s.preloadAudioData = false;
+                ai.loadInBackground = true;
+            }
+            else if (rel.StartsWith("club/"))
+            {
+                // the Dance Club games' songs and clips (2026-12-11, club/<game>/): decoded whole when loaded (a clip is
+                // scheduled to the sample with PlayScheduled, which streaming can't promise), in the background, as the
+                // squish loops; Vorbis at quality 0.7 (the music's)
+                s.loadType = AudioClipLoadType.DecompressOnLoad;
                 s.compressionFormat = AudioCompressionFormat.Vorbis;
                 s.quality = 0.7f;
                 s.preloadAudioData = false;

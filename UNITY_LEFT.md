@@ -3,6 +3,78 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The Dance Club's three games, each opened by buying its machine (2026-12-11, branch `dance-club-games`, pushed; not merged into develop)
+
+From the user's `dance-club-games.zip` (`prototypes/dance-club`, `dance-machine`, `air-hockey`, `DANCE_CLUB_GAMES.md`):
+**Drop the Beat** opens with any DJ decks (the "Turntables / Mixers" slot; the user's choice), **Dance Machine** with
+CLB-051 (the dance-mat arcade), **Air Hockey** with CLB-071 (the hockey table). `House/HouseClub.cs` maps them; buying
+one plays NEW GAME UNLOCKED! (its poster card's window), LATER flies into the club's
+**CLUB GAMES** button (gold once one is open, grey + padlock before, NEW pulse), which opens the Club Games page
+(`Games/Club/ClubGamesView`). Since 2026-12-11 its cards are Game Park poster cards like every room's games
+(`Games/Shared/PosterCard`, `Resources/Posters/club-<game>(-lock).png.bytes` made by `tools/unity/game-posters` on branch
+`minigame-posters`): three across, scaled to fit, the whole card the button, locked = greyed + padlock, a tap says what
+to buy. Merging with `minigame-posters`: `Screens/Unlock/UnlockPosters.cs` conflicts; keep both sides (its poster-card
+Sleepover / Yard and this branch's Club). The A15 table below is from before the poster cards. Games: `Games/Club/Beat|Machine|Hockey`
+(world x 56000 / 60000 / 64000, the page 52000). The speakers' groove and the TVs are hushed while a game is up
+(`HouseMovieView.Hush`). Drop the Beat leaves out the squishies the sketch leaves out (rigs with NaN ellipses, Dunkie's
+photos jagged). Off-Unity checks: `tools/unity/club-*-test`, `house-test dancecat`. PerfLab: `clubopen=1`,
+`clubplay=beat|machine|hockey`, `unlock=beat|machine|hockey` (with `houseroom=dance`).
+
+| A15 release APK (FPS counter on) | fps / p95 | GPU work | PSS (GL) |
+|---|---|---|---|
+| Dance Club room, before | 60 / 16.7 | 1.9 ms | 1.05 GB (268 MB) |
+| Dance Club room, after | 60 / 16.7 | 2.1 ms | 1.05 GB (266 MB) |
+| Club Games page | 60 / 16.7 | 1.7 ms | 1.12 GB (312 MB) |
+| Drop the Beat: WHO'S DANCING / booth / song playing | 59-60 / 16.7-16.8 | 2.4 / 1.2 / 4.9 ms | 1.36-1.43 GB (410-440 MB) |
+| Dance Machine: title / song with taps | 60 / 16.7-16.8 | 3.4 / 2.5 ms | 1.09-1.11 GB (283 MB) |
+| Air Hockey: menu / match | 59-60 (match start: one 56 fps window, p95 33) | 8.0 / 7.5 ms | 1.24-1.26 GB (390-407 MB) |
+| NEW GAME UNLOCKED! (each game) | 59-60 (one 33 ms frame at the start) | 2.1 ms | 1.05-1.07 GB |
+
+**Left:** Drop the Beat's memory: its own render targets ~80 MB (atlas 12, six photo sheets 8.9 each, card, booth)
+and Mono's reserve 560-620 MB (the room 446); 4 cells compiling at a time instead of 12 changed nothing measurable.
+The house's layers (48 MB) and the menu's park (24 MB) stay under every game. Air Hockey is the heaviest on the GPU
+(7.5-8 ms). Not seen on device: PLAY NOW from the reveal, a whole Air Hockey match to its end, Dance Machine's battle.
+
+**Dance Machine, the owner's second round (2026-12-11, same branch, pushed).** One wide BEAT STEP cabinet drawn in code
+(`MachineArt.Cabinet`, its screen 288 x 134 stage px against the old 78 x 82), one mat in front for SOLO, two side by side
+for 1 VS 1 (`mat.png`, cut from the old `cab.png`; `cab`, `bulbs-*`, `barrier` deleted). The arrows also come down four
+lanes onto the round buttons (`FallPieces`), 3 dp more between each corner's two buttons. The crowd stands on the dancers'
+floor line at the dancers' size, minus whoever dances. First card: SOLO PLAY / 1 VS 1 only. SOLO: a spinning wheel of the
+squad (`MachineFlowView.Pick.cs`) + EASY / MEDIUM / HARD (on-beat only and slower / the sketch's chart / off-beats filled and
+faster), the HUD the score only. 1 VS 1: the squad's wheel and the ladder's (`MachineRivals`: Air Hockey's five, each hitting
+more often and closer: 70 % / 80 / 88 / 94 / 98.5 %), both dancing the same chart at once (the sketch's turns are gone), the
+HUD a tug of war at the top (faces, the bars meeting where the scores say, the scores). Rewards (`MachineRewards`): coins and
+XP by chart and stars, or by rung and win / draw / loss; XP goes `HouseScreen.EarnXp` -> `MenuScreen` (pxp and level, as the
+park games write them; nothing offline). Off Unity: `club-machine-test rules` (MEDIUM = the sketch, 0 differences) and
+`shots` (12 frames: the pages, a HARD song, a 1 VS 1 song, the results; the ladder's scores). PerfLab `machinebot=1`: the
+sketch's bot plays the songs. The crowd's pictures were cut again (`cut-art.mjs --crowd`: each member posed away from the
+sketch's edges; Pina and Kiwi had been cut off at x 0 / 852, which shows now that they stand in full view). The old CLUB
+GAMES poster (`Club/Machine/poster*.png`) is gone: the club page's poster cards use `Posters/club-machine*.png.bytes`.
+
+| A15 release APK, 2026-12-11 (FPS counter on, `machinebot=1`) | fps / p95 | GPU work | PSS (GL) |
+|---|---|---|---|
+| before (the 07:37 APK, the same day, 2 runs): title | 59-60 / 16.7-16.8 | 3.4-3.5 ms | 1.15-1.36 GB (304-458 MB) |
+| after: title | 60 / 16.7 | 4.0 ms | 1.29 GB (459 MB) |
+| after: SOLO PLAY page (wheel + difficulties) | 60 / 16.7 | 5.0 ms | 1.19 GB (335 MB) |
+| after: SOLO song (Dunkie, MEDIUM; 2 runs) | 60 / 16.7 | 3.7-4.3 ms | 1.21-1.25 GB (327-344 MB) |
+| after: 1 VS 1 page (two wheels) | 60 / 16.7 | 6.7 ms | 1.24 GB (396 MB) |
+| after: 1 VS 1 song (Dunkie vs Mittens; 3 runs) | **43-60 / up to 33.3** | 5.2-5.9 ms | 1.21-1.31 GB (351-423 MB) |
+| the same with `guard=1` (not allowed: OPTIMIZATION.md) | 59-60 / 16.7 | 4.2 ms | 1.19 GB (353 MB) |
+
+PSS moves ~200 MB between fresh starts of the same APK (the old title: 1.15 and 1.36 GB), so compare runs of the same
+day. Garbage: ~460 KB a frame before, ~610 after on the title. That's the dancer: the old title always danced Mittens,
+the new one dances the player's own character (Dunkie here), and rig garbage depends on the creature (OPTIMIZATION.md).
+The view itself allocates nothing in the median frame (`shots`: p99 69 KB). **The 1 VS 1 dips:** 50 ms frames, all of them
+rig work (rig step 11-14 ms, shapes 9-16, creature GPU draw 7-15), in bursts. Both dancers dance the same chart, so they
+reach combo 10 / 20 / 30 on the same notes and start SPIN / STAR / SHIMMY together. On average two dancers cost rig step
+6.7 ms, shapes 6.4, GPU draw 4.7, against 6.1 / 2.3 / 2.1 for one. **Fix built, not yet measured on the phone:**
+the rival holds its special back while the player's dancer is in one (or in FEVER's) and dances it on its next note
+after that (`MachineGame._rivalSpecialDue`). The APK is `ubk/Builds/Android/SquishSquad.apk` (10:50). The A15 went offline in adb
+(another session's Unity build restarted the adb server) before it was installed; it needs a replug. **Next:** install that
+APK (or a new build of this branch) and run `lab.sh` on the 1 VS 1 song 3 times (`menu:216,82;1170,706;1170,409`,
+`houseroom=dance clubopen=1 clubplay=machine machinebot=1`, STEP=10); if it still dips, the next lever is the two rigs'
+shapes and draw (6.4 + 4.7 ms on average), not the guard.
+
 ## Chest room speed + the fullscreen landscape keyboard (2026-12-10/11, branch `chest-smash-speed`, not pushed)
 
 **Chest smash** (973de222): the room is drawn in pieces drawn once and then only moved, turned, scaled or faded

@@ -1,7 +1,9 @@
 // The posters an unlock reveal can show, from the pictures the games' pages already have (nothing new to draw): Shh!
 // Sleepover's (its Bedroom Games card's: Resources/Sleep/poster, greyed poster-lock) and each yard game's (the Yard Games
 // page's card pictures, Resources/Yard/page/card/<id>-open|lock, cut to the card's poster window, with the poster's title
-// pictures over it as the page draws them: YardPageModel). A new room's game adds its own here. Plain C#.
+// pictures over it as the page draws them: YardPageModel), and the Dance Club's games' (their CLUB GAMES poster cards,
+// Resources/Posters/club-<game>(-lock), cut to the card's window: Games/Shared/PosterCard). A new room's game adds its own
+// here. Plain C#.
 using System;
 using SquishSquad.Games.Yard.View;
 
@@ -11,7 +13,18 @@ namespace SquishSquad.Screens
     {
         /// <summary>A game's poster by its key (the house's: "sleepover", the yard games' keys), or null; `yard`: the Yard
         /// Games page's layout (null: no yard posters).</summary>
-        public static UnlockPoster For(string game, YardPageLayout yard) => game == "sleepover" ? Sleepover() : Yard(yard, game);
+        public static UnlockPoster For(string game, YardPageLayout yard) => game == "sleepover" ? Sleepover() : Club(game) ?? Yard(yard, game);
+
+        /// <summary>A Dance Club game's poster (its CLUB GAMES poster card's window: the game's moment and its name), or null
+        /// for another game.</summary>
+        public static UnlockPoster Club(string game) => ClubDir(game) == null ? null : new UnlockPoster
+        {
+            Open = Games.Shared.PosterCard.Picture("club-" + game), Locked = Games.Shared.PosterCard.Picture("club-" + game, true),
+            PicW = Games.Shared.PosterCard.PicW, PicH = Games.Shared.PosterCard.PicH,
+            WinX = Games.Shared.PosterCard.WinX, WinY = Games.Shared.PosterCard.WinY, WinW = Games.Shared.PosterCard.WinW, WinH = Games.Shared.PosterCard.WinH,
+        };
+        /// <summary>A Dance Club game's folder under Resources/Club, or null.</summary>
+        public static string ClubDir(string game) => game == "beat" ? "Beat" : game == "machine" ? "Machine" : game == "hockey" ? "Hockey" : null;
 
         /// <summary>Shh! Sleepover's poster (the squad's pillow fight on the bed; 808 x 401).</summary>
         public static UnlockPoster Sleepover() => UnlockPoster.Whole("Sleep/poster", "Sleep/poster-lock", 808, 401);

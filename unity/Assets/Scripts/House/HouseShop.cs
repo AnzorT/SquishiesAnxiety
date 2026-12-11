@@ -1,6 +1,6 @@
 // The Catalog (HOUSE_PORT_PLAN.md stage 7): the page's renovation catalog (openCat, rcList, rcVals, rdVals, buyR,
 // placeR). One room's book (the room you're in): its categories (Walls, Floor, Ceiling, Furniture, Electronics, All;
-// the yard's Fences / Ground / Canopies and Games), 12 cards a spread sorted by level and slot, paging that runs on
+// the yard's Fences / Ground / Canopies and Games; the Dance Club's Games), 12 cards a spread sorted by level and slot, paging that runs on
 // into the next category; a card's BUY spends coins (the app's wallet: Coins / Spend) and opens its detail, whose Place
 // it / Put it up takes you to its room and puts it out (placeNew, in Renovate) or up (useRSurf). What the page works
 // out with code not ported (the tag line, what it does, its secret, the short note, surface or piece) comes from
@@ -56,7 +56,11 @@ namespace SquishSquad.House
         public void CloseShop() { Shop = false; Det = null; Bump(); }
 
         // (2026-12-08: a yard toy whose games config/hiddenGames all hides isn't in the catalog: HouseGames)
-        List<JObj> RoomRows(string rm) => rm == "YRD" && HouseGames.AnyHidden("backyard") ? S.D.Rows.FindAll(r => r.Str("room") == rm && !HouseYard.ToyHidden(r)) : S.D.Rows.FindAll(r => r.Str("room") == rm);
+        // (2026-12-11: the Dance Club's game machines likewise: config/hiddenGames dance)
+        List<JObj> RoomRows(string rm) =>
+            rm == "YRD" && HouseGames.AnyHidden("backyard") ? S.D.Rows.FindAll(r => r.Str("room") == rm && !HouseYard.ToyHidden(r)) :
+            rm == "CLB" && HouseGames.AnyHidden("dance") ? S.D.Rows.FindAll(r => r.Str("room") == rm && !HouseGames.ClubRowHidden(r.Str("id"))) :
+            S.D.Rows.FindAll(r => r.Str("room") == rm);
 
         public List<JObj> RcList(string rm, string ct)
         {
@@ -67,7 +71,14 @@ namespace SquishSquad.House
 
         // (2026-12-08) the Kitchen's Food section: HouseFood's foods, not catalog rows, so not in All, Renovate or storage
         // (hidden with its game: config/hiddenGames kitchen feed, as the yard's Games with its games)
-        string[] CatsOf(string rm) { var l = new List<string>(); foreach (var c in RCATS) if (!(rm == "YRD" && c == "Electronics")) l.Add(c); if (rm == "YRD" && !HouseGames.AllHidden("backyard")) l.Add("Games"); if (HasFood(rm)) l.Add(FoodCat); return l.ToArray(); }
+        // (2026-12-11, the user: the Dance Club's pinball, dance arcade and hockey table in their own Games section, after
+        // Electronics: catalog.json catO; gone with all three hidden, as the yard's)
+        string[] CatsOf(string rm)
+        {
+            var l = new List<string>(); foreach (var c in RCATS) if (!(rm == "YRD" && c == "Electronics")) l.Add(c);
+            if ((rm == "YRD" && !HouseGames.AllHidden("backyard")) || (rm == "CLB" && !HouseGames.ClubMachinesHidden())) l.Add("Games");
+            if (HasFood(rm)) l.Add(FoodCat); return l.ToArray();
+        }
         public const string FoodCat = "Food", FoodPre = "food:";
         static readonly string[] FoodList = new List<string>(HouseFood.All()).ToArray();
         static bool HasFood(string rm) => rm == "KIT" && !HouseGames.Hidden("kitchen", "feed");
@@ -190,6 +201,8 @@ namespace SquishSquad.House
         public Action<string> YardNew;
         /// <summary>The first bed bought: Shh! Sleepover opens (HouseBedroom), the bedroom's button shows NEW.</summary>
         public Action BedroomNew;
+        /// <summary>A Dance Club game was just opened (HouseClub): its card and the CLUB GAMES button show NEW.</summary>
+        public Action<string> ClubNew;
 
         public void OpenDet(string id) { Det = id; DetCol = 0; Bump(); }
         public void CloseDet() { Det = null; Bump(); }
@@ -209,10 +222,11 @@ namespace SquishSquad.House
             bool can = FreeShop || Coins() >= r.Num("cost"), on = surf && own > 0 && RnIsOn(r); var T = ShopRow(id);
             // (patches.mjs: a yard game's toy: what buying it does, Unlocked! once bought, no second copy, no Place it, no tag line)
             var YGd = Yard(r); if (YGd != null) T = null;
+            string clubOwn = HouseClub.OwnLine(r, own);   // (2026-12-11: a Dance Club game's piece says what it opens)
             string rl = HouseFrame.RLAB.TryGetValue(hr ?? "", out var n) ? n : hr;
             return new ShopDet { Id = id, Name = S.D.ShortName(r), LvTxt = (lk ? "Unlocks at Lv " : "Lv ") + HouseJson.JsString(r["lv"]), LvLock = lk,
                 Room = (r.Str("room") == "MOV" ? "Movie Room · " : "") + rl + " · " + r.Str("slotName"), Desc = YGd != null ? "A yard game: buying it unlocks " + YGd.Name + " in YARD GAMES (the button top right in the Backyard). It isn't placed in the yard." : T?.Str("note") ?? r.Str("note") ?? "",
-                Own = YGd != null ? (YGd.Open ? "Unlocked! Play " + YGd.Name + " in YARD GAMES" : "") : surf ? (own > 0 ? (on ? "Up in the " + rl : "You own this") : "") : (own > 0 ? "You own " + HouseJson.JsString(own) : ""),
+                Own = YGd != null ? (YGd.Open ? "Unlocked! Play " + YGd.Name + " in YARD GAMES" : "") : clubOwn != null ? clubOwn : surf ? (own > 0 ? (on ? "Up in the " + rl : "You own this") : "") : (own > 0 ? "You own " + HouseJson.JsString(own) : ""),
                 Locked = lk, LockTxt = "Unlocks at level " + HouseJson.JsString(r["lv"]), CanBuy = !lk && !(surf && own > 0) && !(YGd != null && YGd.Open), Price = HouseJson.JsString(r["cost"]), CanAfford = can,
                 HasPlace = !lk && own > 0 && !on && YGd == null, PlaceTxt = surf ? "Put it up" : "Place it", What = T?.Str("what") ?? "", Sec = T?.Str("sec") ?? "" };
         }
@@ -227,6 +241,7 @@ namespace SquishSquad.House
             // (patches.mjs: a yard game's toy is bought once; any one of its toys unlocks the game, the others aren't sold after it)
             var YGb = Yard(r); if (YGb != null && YGb.Open) { Toast(YGb.Name + (YGb.Many ? " are already unlocked: play them" : " is already unlocked: play it") + " in YARD GAMES"); return false; }
             bool bedWasOpen = HouseBedroom.IsBed(r) && HouseBedroom.SleepoverOpen(S);
+            string clubGame = HouseClub.GameOf(r); bool clubWasOpen = clubGame != null && HouseClub.Open(S, clubGame);
             if (!FreeShop && r.Num("cost") > 0) { bool ok = false; try { ok = Spend(r.Num("cost")); } catch (Exception) { } if (!ok) { Toast("Not enough coins"); return false; } }
             if (surf) H.Ensure("rOwn")[id] = 1.0;
             else { if (S.RnReg(id) == null) { Toast("That piece is not ready yet"); return false; } var o = H.Ensure("owned"); o["R:" + id] = o.Num("R:" + id) + 1; }
@@ -236,11 +251,13 @@ namespace SquishSquad.House
             GameUnlock opened = null;
             if (YGb != null) { opened = new GameUnlock { Room = "backyard", Item = S.D.ShortName(r), Games = HouseYard.ShownSibs(YGb.Id) }; foreach (var k in opened.Games) YardNew?.Invoke(k); }
             else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S) && !HouseGames.Hidden("bedroom", HouseBedroom.Game)) { opened = new GameUnlock { Room = "bedroom", Item = S.D.ShortName(r), Games = { HouseBedroom.Game } }; BedroomNew?.Invoke(); }
+            // (2026-12-11) the Dance Club's: the first DJ decks open Drop the Beat, the arcade Dance Machine, the table Air Hockey
+            else if (clubGame != null && !clubWasOpen && HouseClub.Open(S, clubGame) && !HouseGames.Hidden(HouseClub.Room, clubGame)) { opened = new GameUnlock { Room = HouseClub.Room, Item = S.D.ShortName(r), Games = { clubGame } }; ClubNew?.Invoke(clubGame); }
             if (opened != null) { if (GameUnlocked != null) GameUnlocked(opened); else Toast(HouseUnlocks.ToastOf(opened)); }
             else Toast(S.D.ShortName(r) + " is yours!");
             return true;
         }
-        /// <summary>A bought item opened games (the first bed, a yard game's toy): the screen shows "NEW GAME UNLOCKED!"
+        /// <summary>A bought item opened games (the first bed, a yard game's toy, a Dance Club game's piece): the screen shows "NEW GAME UNLOCKED!"
         /// (null: a toast says it).</summary>
         public Action<GameUnlock> GameUnlocked;
         /// <summary>The coins changed (the header's pill).</summary>

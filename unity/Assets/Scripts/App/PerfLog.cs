@@ -355,6 +355,14 @@ namespace SquishSquad.App
         /// <summary>sleepopen=1 (measuring only, 2026-12-04): the bedroom's Shh! Sleepover plays as if a bed were bought (the
         /// save isn't changed), so a tour can measure the game on an account without one.</summary>
         public static bool SleepOpen;
+        /// <summary>clubopen=1 (measuring only, 2026-12-11): the Dance Club's games all play as if their pieces were bought
+        /// (the save isn't changed). clubplay=beat|machine|hockey: that game opens by itself 2 s after the club is in
+        /// (with houseroom=dance), as its card's PLAY does.</summary>
+        public static bool ClubOpen;
+        public static string ClubPlay;
+        /// <summary>machinebot=1 (measuring only, 2026-12-11): Dance Machine's songs are played by the sketch's test bot (the
+        /// presses, PERFECTs, specials and FEVER a good player makes), so a tour measures a song with every effect.</summary>
+        public static bool MachineBot;
         /// <summary>housesel=1 (measuring only, 2026-12-08): MY HOUSE opens with the first of the room's squad picked (as a
         /// tap on him does), so a tour measures the house with a squishy selected: its ring, its name tag.</summary>
         public static bool HouseSel;
@@ -658,6 +666,7 @@ namespace SquishSquad.App
                         case "houseall": HouseAll = x != 0; break;
                         case "slidekmh": SlideKmh = x; break;
                         case "sleepopen": SleepOpen = x != 0; break;
+                        case "clubopen": ClubOpen = x != 0; break;
                         case "housesel": HouseSel = x != 0; break;
                         case "hidegames": HideGames = v.Trim(); break;
                         case "rwho": RWho = v.Split(','); break;
@@ -688,6 +697,8 @@ namespace SquishSquad.App
                         case "batch": Batch = x != 0; break;
                         case "houseroom": HouseRoom = v.Trim(); break;
                         case "unlock": Unlock = v.Trim(); break;
+                        case "clubplay": ClubPlay = v.Trim(); break;
+                        case "machinebot": MachineBot = x != 0; break;
                         case "unlockat": UnlockAt = x; break;
                         case "unlockrepeat": UnlockRepeat = x != 0; break;
                         case "hide": Hide = v.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries); for (int i = 0; i < Hide.Length; i++) Hide[i] = Hide[i].Trim(); break;
