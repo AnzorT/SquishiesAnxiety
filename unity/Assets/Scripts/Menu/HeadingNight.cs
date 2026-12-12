@@ -4,6 +4,12 @@
 // light at 0.75; the dance room's dome dimmer) and the canvas cut to that light's box: its own picture, faded in when it
 // comes on. Canvas arithmetic on sRGB values, as Chrome's 2D canvas does it. Plain C# (MenuView.Heading.cs shows the
 // pictures; tools/unity/heading-test draws them off Unity and compares them with the app).
+// A light's picture holds the lights before it (the canvas so far), so the pictures must be drawn in the order they come
+// on, and one mustn't fade in over an earlier one still fading where that one's light crosses its box's edge: there its
+// box showed as a hard-edged rectangle of light and dark (the user, 2026-12-12: "a distinct box of the dark and light in
+// the lights in the house or that several of the lights are not turned on correctly"). Make says, for each light, which
+// earlier lights it waits for (Wait: to be on enough that what's left of them on its edge is under 1.5 of 255; Under: to
+// have started).
 // Pictures: RGB, 3 bytes a pixel, rows top-down. Scene units: main-menu-scene.js's 1000 x 460.
 using System;
 using System.Collections.Generic;
@@ -41,6 +47,14 @@ namespace SquishSquad.Menu
             public float X0, Y0, X1, Y1;   // its box, scene units (its windows and their halos)
             public int PX, PY, PW, PH;     // the picture's part it covers (px)
             public byte[] Rgb;             // that part of the canvas once it has come on
+            /// <summary>The earlier lights (their index in the list) that change the canvas on this one's box's edge: it
+            /// comes on once they're fully on (else its box's edge shows them on inside it, half on outside).</summary>
+            public int[] Wait = new int[0];
+            /// <summary>For each of Wait: how far on (0..1) it must be (what's left of it on the edge under 1.5 of 255).</summary>
+            public float[] WaitTo = new float[0];
+            /// <summary>The earlier lights that change the canvas inside its box: it doesn't come on before they've started
+            /// (its picture holds them, on).</summary>
+            public int[] Under = new int[0];
         }
 
         /// <summary>The lights in the order they come on: each open room's windows (by the level it opens at), the door last.</summary>
@@ -81,8 +95,20 @@ namespace SquishSquad.Menu
                 for (int px = 0; px < W; px++) { int j = (py * W + px) * 3; c[j] = day[j] / 255f * gr; c[j + 1] = day[j + 1] / 255f * gg; c[j + 2] = day[j + 2] / 255f * gb; }
             }
             var night = Pack(c, W, 0, 0, W, H);
-            foreach (var L in lights)
+            // each light's part of the picture (px), known up front: what an earlier light changes on its edge, or in it
+            int n = lights.Count; var rect = new (int x0, int y0, int x1, int y1)[n];
+            for (int i = 0; i < n; i++)
             {
+                var L = lights[i];
+                rect[i] = (Math.Max(0, (int)Math.Floor((L.X0 - ox) / u)), Math.Max(0, (int)Math.Floor((L.Y0 - oy) / u)), Math.Min(W, (int)Math.Ceiling((L.X1 - ox) / u)), Math.Min(H, (int)Math.Ceiling((L.Y1 - oy) / u)));
+            }
+            var wait = new List<int>[n]; var waitTo = new List<float>[n]; var under = new List<int>[n];
+            for (int i = 0; i < n; i++) { wait[i] = new List<int>(); waitTo[i] = new List<float>(); under[i] = new List<int>(); }
+            var edges = new float[n][];
+            for (int li = 0; li < n; li++)
+            {
+                var L = lights[li];
+                for (int b = li + 1; b < n; b++) edges[b] = Edge(c, W, rect[b]);
                 foreach (var w in L.G)
                 {
                     // the window: the house by day at 0.9 (the dome: 0.9 x its K)
@@ -125,11 +151,30 @@ namespace SquishSquad.Menu
                     });
                 }
                 // the light's own picture: the canvas cut to its box
-                int p0 = Math.Max(0, (int)Math.Floor((L.X0 - ox) / u)), q0 = Math.Max(0, (int)Math.Floor((L.Y0 - oy) / u));
-                int p1 = Math.Min(W, (int)Math.Ceiling((L.X1 - ox) / u)), q1 = Math.Min(H, (int)Math.Ceiling((L.Y1 - oy) / u));
+                var (p0, q0, p1, q1) = rect[li];
                 if (p1 > p0 && q1 > q0) { L.PX = p0; L.PY = q0; L.PW = p1 - p0; L.PH = q1 - q0; L.Rgb = Pack(c, W, p0, q0, L.PW, L.PH); }
+                // the later lights it shows on their box's edge (by more than 1.5 of 255: a step you'd see), or under them
+                for (int b = li + 1; b < n; b++)
+                {
+                    var e0 = edges[b]; var e1 = Edge(c, W, rect[b]); float d = 0;
+                    for (int k = 0; k < e0.Length; k++) d = Math.Max(d, Math.Abs(e1[k] - e0[k]));
+                    if (d * 255 > 1.5f) { wait[b].Add(li); waitTo[b].Add(1 - 1.5f / 255 / d); }
+                    else if (rect[li].x0 < rect[b].x1 && rect[b].x0 < rect[li].x1 && rect[li].y0 < rect[b].y1 && rect[b].y0 < rect[li].y1) under[b].Add(li);
+                }
             }
+            for (int i = 0; i < n; i++) { lights[i].Wait = wait[i].ToArray(); lights[i].WaitTo = waitTo[i].ToArray(); lights[i].Under = under[i].ToArray(); }
             return night;
+        }
+
+        // the canvas along a box's edge (its outermost px, inside it): its rows at the top and bottom, its columns at the sides
+        static float[] Edge(float[] c, int W, (int x0, int y0, int x1, int y1) r)
+        {
+            if (r.x1 <= r.x0 || r.y1 <= r.y0) return new float[0];
+            int w = r.x1 - r.x0, h = r.y1 - r.y0; var o = new float[(2 * w + 2 * h) * 3]; int k = 0;
+            void Px(int x, int y) { int j = (y * W + x) * 3; o[k++] = c[j]; o[k++] = c[j + 1]; o[k++] = c[j + 2]; }
+            for (int x = r.x0; x < r.x1; x++) { Px(x, r.y0); Px(x, r.y1 - 1); }
+            for (int y = r.y0; y < r.y1; y++) { Px(r.x0, y); Px(r.x1 - 1, y); }
+            return o;
         }
 
         static float Sq(float v) => v * v;

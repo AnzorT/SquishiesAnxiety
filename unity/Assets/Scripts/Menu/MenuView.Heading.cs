@@ -22,10 +22,11 @@ namespace SquishSquad.Menu
         static readonly string[] HOME_TIPS = { "The Backyard unlocks the mini games", "Your whole squad lives here. Drop by any time to see what they are up to", "Level up to open more rooms in your house", "Renovate a room to make your squad's home cozier" };
         const float HhMin = 2000;
 
-        // a light (HeadingNight.Light: its windows and its picture) on screen: when it came on, its sprite
-        sealed class Lit { public HeadingNight.Light L; public float On = -1; public bool Done; public SpriteRenderer Sr; }
+        // a light (HeadingNight.Light: its windows and its picture) on screen: when its turn came (Due), when it came on
+        // and over how long it fades in, how far on it is, its sprite
+        sealed class Lit { public HeadingNight.Light L; public float On = -1, Due = -1, Dur, O; public bool Done; public SpriteRenderer Sr; }
 
-        float _hhT0 = -1, _hhLast, _hhP, _hhReadyAt = -1, _zoomT0 = -1, _hhUiOut = -1, _hhNightAt = -1;
+        float _hhT0 = -1, _hhLast, _hhP, _hhReadyAt = -1, _zoomT0 = -1, _hhUiOut = -1, _hhNightAt = -1, _hhGoAt = -1;
         Action _hhLoad; bool _hhLoaded, _hhGone, _hhNoNight;
         List<Lit> _lights;
         Task<byte[]> _hhWork; int _hhW, _hhH; float _hhS; Vector2 _hhPos;
@@ -44,7 +45,7 @@ namespace SquishSquad.Menu
         // the screen comes on (the walk is over): the night is made off the main thread, the rest at once
         void StartHeading(float ms)
         {
-            _hhT0 = ms; _hhLast = ms; _hhP = 0; _hhReadyAt = _hhLoaded ? ms : -1; _zoomT0 = -1; _hhUiOut = -1; _hhNightAt = -1; _hhGone = false; _hhNoNight = false;
+            _hhT0 = ms; _hhLast = ms; _hhP = 0; _hhReadyAt = _hhLoaded ? ms : -1; _zoomT0 = -1; _hhUiOut = -1; _hhNightAt = -1; _hhGoAt = -1; _hhGone = false; _hhNoNight = false;
             // the lights in the order they come on: the open rooms' windows by the level they open at, the door last
             var lights = HeadingNight.LightsFor(Level);
             _lights = lights.ConvertAll(l => new Lit { L = l });
@@ -136,7 +137,7 @@ namespace SquishSquad.Menu
                 float lx = 2 + (i * 37.7f) % 96, ty = 2 + (i * 53.3f) % 38, size = i % 5 == 0 ? 3 : 2;
                 float cx = _w * lx / 100 + size * dp / 2, cy = _h * ty / 100 + size * dp / 2;
                 float scale = 8 * dp / T * (size / 2f);   // (a 3 dp star: the same, half as big again)
-                var sr = Picture("hh star", _world, starTex, new Vector2(cx - T / 2f * scale, cy - T / 2f * scale), scale, SceneOrder + 4);
+                var sr = Picture("hh star", _world, starTex, new Vector2(cx - T / 2f * scale, cy - T / 2f * scale), scale, SceneOrder + 5);
                 sr.color = new Color(1, 1, 1, 0);
                 _hhMade.Add(sr.gameObject);
                 _hhStars.Add((sr, (i * 0.37f) % 2.4f));
@@ -152,7 +153,7 @@ namespace SquishSquad.Menu
                 + "<g filter=\"url(#g)\" opacity=\"0.7\"><circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"#fff6c8\" mask=\"url(#m)\"/></g>"
                 + "<circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"#fff6d8\" mask=\"url(#m)\"/></svg>";
             Vr().RenderBaked(SvgScene.Compile(SvgMarkup.Parse(moon), mp, mp, Affine.Identity, null), _hhMoonRt);
-            _hhMoon = RtQuad("hh moon", _world, _hhMoonRt, new Vector2(_w * 0.91f - m - pad, _h * 0.08f - pad), SceneOrder + 5);
+            _hhMoon = RtQuad("hh moon", _world, _hhMoonRt, new Vector2(_w * 0.91f - m - pad, _h * 0.08f - pad), SceneOrder + 6);
         }
 
         // a render texture on a quad, its top-left at `pagePx` (px, y down), its own px
@@ -247,11 +248,17 @@ namespace SquishSquad.Menu
                     _hhNight = Picture("hh night", _world, TexOf(night, _hhW, _hhH), _hhPos, _hhS, SceneOrder + 3); _hhMade.Add(_hhNight.gameObject);
                     _hhNight.color = new Color(1, 1, 1, 0);
                     _hhNightAt = ms;
-                    foreach (var lit in _lights)
+                    // the lights over the night and under the stars and the moon (as menu.js has them), each over the ones
+                    // before it: a light's picture holds the earlier ones on, so one drawn under an earlier one showed that
+                    // one's box, hard-edged, over its light (the user, 2026-12-12: "a distinct box of the dark and light in
+                    // the lights in the house"). One sorting order, the later a light the nearer the camera (Unity sorts
+                    // one order's sprites by their distance; at one distance their order was anyone's).
+                    for (int i = 0; i < _lights.Count; i++)
                     {
-                        var L = lit.L;
+                        var lit = _lights[i]; var L = lit.L;
                         if (L.Rgb == null) continue;
-                        lit.Sr = Picture("hh light", _world, TexOf(L.Rgb, L.PW, L.PH), _hhPos + new Vector2(L.PX * _hhS, L.PY * _hhS), _hhS, SceneOrder + 6); _hhMade.Add(lit.Sr.gameObject);
+                        lit.Sr = Picture("hh light", _world, TexOf(L.Rgb, L.PW, L.PH), _hhPos + new Vector2(L.PX * _hhS, L.PY * _hhS), _hhS, SceneOrder + 4); _hhMade.Add(lit.Sr.gameObject);
+                        var lp = lit.Sr.transform.localPosition; lit.Sr.transform.localPosition = new Vector3(lp.x, lp.y, -0.01f * (i + 1));
                         lit.Sr.color = new Color(1, 1, 1, 0);
                         L.Rgb = null;
                     }
@@ -295,19 +302,40 @@ namespace SquishSquad.Menu
             float goal = _hhReadyAt >= 0 ? 1 : 0.9f * (1 - Mathf.Exp(-t / 2400f));
             _hhP += (goal - _hhP) * (1 - Mathf.Pow(1 - (_hhReadyAt >= 0 ? 0.12f : 0.07f), dt / 16.67f));
             if (_hhReadyAt >= 0 && 1 - _hhP < 0.005f) _hhP = 1;
-            // the lights as it goes: each room's at its share of 90 %, the door at 96 %
+            // the lights as it goes: each room's at its share of 90 %, the door at 96 %; but not before the earlier lights
+            // its box's edge shows are on enough (HeadingNight's Wait: else, fading in over one still fading, its box
+            // showed it on inside, half on outside: the user's hard-edged box, 2026-12-12) and the ones in its box have
+            // started; a light that waited fading in quicker (its 500 ms less the wait, 220 at least)
             int nR = _lights.Count - 1;
             for (int i = 0; i < _lights.Count; i++)
             {
                 var L = _lights[i];
-                if (L.On < 0 && _hhNight != null && (i < nR ? _hhP >= (i + 1f) / (nR + 1) * 0.9f : _hhP >= 0.96f)) L.On = ms;
-                if (L.On >= 0 && L.Sr != null) { float d = i < nR ? 500 : 450, o = EaseOutCss(Mathf.Clamp01((ms - L.On) / d)); L.Sr.color = new Color(1, 1, 1, o); L.Done = o >= 1; }
-                else if (L.On >= 0) L.Done = true;
+                if (L.On < 0 && _hhNight != null)
+                {
+                    if (L.Due < 0 && (i < nR ? _hhP >= (i + 1f) / (nR + 1) * 0.9f : _hhP >= 0.96f)) L.Due = ms;
+                    if (L.Due >= 0 && Clear(L.L)) { L.On = ms; L.Dur = Mathf.Max(220, (i < nR ? 500 : 450) - (ms - L.Due)); }
+                }
+                if (L.On >= 0 && L.Sr != null) { L.O = EaseOutCss(Mathf.Clamp01((ms - L.On) / L.Dur)); L.Sr.color = new Color(1, 1, 1, L.O); L.Done = L.O >= 1; }
+                else if (L.On >= 0) { L.O = 1; L.Done = true; }
             }
             // (no night made: the lights don't come; the trip goes on)
             if (_hhNight == null && (_hhNoNight || _hhWork == null)) foreach (var L in _lights) L.Done = true;
-            if (_hhP >= 1 && t >= HhMin && !_hhGone) { _hhGone = true; _hhUiOut = ms; return true; }
+            // the flight in: once loaded and 2 s in, and the door's light has come on (its wait for the lights before it
+            // may hold it a little past its 96 %: at most 300 ms more)
+            if (_hhP >= 1 && t >= HhMin && !_hhGone)
+            {
+                if (_hhGoAt < 0) _hhGoAt = ms;
+                if (_hhNight == null || _lights[nR].On >= 0 || ms - _hhGoAt >= 300) { _hhGone = true; _hhUiOut = ms; return true; }
+            }
             return _hhGone;
+        }
+
+        // a light may come on: the earlier lights its box's edge shows are on enough, the ones in its box have started
+        bool Clear(HeadingNight.Light l)
+        {
+            for (int k = 0; k < l.Wait.Length; k++) if (_lights[l.Wait[k]].O < l.WaitTo[k]) return false;
+            foreach (int j in l.Under) if (_lights[j].On < 0) return false;
+            return true;
         }
 
         void KillHeading()

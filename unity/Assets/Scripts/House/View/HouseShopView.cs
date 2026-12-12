@@ -1,7 +1,8 @@
 // The Catalog's UI (HOUSE_PORT_PLAN.md stage 7), as Squad House v6.dc.html draws it while state.shop: the dimmed house,
 // the room's tab, the header (House level, the coins, close), the open book with the room's header, the level range,
-// 6 + 6 cards (picture, level badge, name in up to two balanced lines, price and coin, BUY / OWNED / IN USE / LV n),
-// the category buttons, the paging; and a card's detail (its picture, what it does and its secret, level, name, room
+// 2 + 2 cards (picture, level badge, name in up to two balanced lines, price and coin, BUY / OWNED / IN USE / LV n; the
+// page's 6 + 6, the user, 2026-12-12: fewer and bigger), the category buttons (bigger, 2026-12-12), the paging and the
+// page turning over (2026-12-12); and a card's detail (its picture, what it does and its secret, level, name, room
 // and slot, note, what you own, Buy · price, Place it / Put it up). The fixed pieces are the page's own
 // (tools/unity/house/export-catalog.mjs); the rest is drawn here from the page's styles. Logic: House/HouseShop.cs.
 using System;
@@ -26,6 +27,8 @@ namespace SquishSquad.House.View
         readonly HashSet<string> _used = new HashSet<string>();
         public Func<string, string> Pic;
         const int O = 32000;
+        // (over a turning page, O + 4..7: the page's heading, the level range, the category buttons and the paging)
+        const int OTop = O + 8;
         static readonly string[] BRASS = { "#ffe9a0", "#e2b14a", "#b8862a" }, GREYB = { "#e2dacd", "#bdb2a2" }, GREENB = { "#b6dc96", "#86bd68", "#679f4c" };
         static readonly float[] BRASS_AT = { 0, 0.6f, 1 }, GREENB_AT = { 0, 0.55f, 1 };
 
@@ -45,29 +48,17 @@ namespace SquishSquad.House.View
             p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); _used.Add(id);
             return p;
         }
-        UiPiece Drawn(string id, string key, Func<UiSvg> draw, double x, double y, int order, Affine? around = null, string card = null)
+        UiPiece Drawn(string id, string key, Func<UiSvg> draw, double x, double y, int order, Affine? around = null)
         {
             if (!_p.TryGetValue(id, out var p)) { p = UiPiece.Create(_parent, "shop " + id, order); p.Visible = false; _p[id] = p; }
-            bool stale = !_drawn.TryGetValue(id, out var k0) || k0 != key;
-            if (card != null && stale && _cardDrawn)
-            {
-                // a card waits for a frame of its own: the same card in another state (BUY -> OWNED, held) keeps its last
-                // picture meanwhile; another card (a new page, the Catalog opening) isn't shown until it's drawn
-                if (!_cardOf.TryGetValue(id, out var was) || was != card || !p.Visible) return null;
-                stale = false;
-            }
-            if (stale)
+            if (!_drawn.TryGetValue(id, out var k0) || k0 != key)
             {
                 long pd = SquishSquad.App.PerfLog.Mark();
                 var s = draw();
                 SquishSquad.App.PerfLog.Add("shop: piece markup", pd);
                 p.SetSvg(s.Markup, s.W, s.H, 18); _drawn[id] = key;
-                if (card != null) { _cardDrawn = true; if (!_cardOf.TryGetValue(id, out var was) || was != card || !p.Visible) _inAt[id] = _now; _cardOf[id] = card; }
             }
-            p.Visible = true; p.Order = order; p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); _used.Add(id);
-            // (a card coming in fades in over 140 ms, ease-out)
-            double fade = card != null && _inAt.TryGetValue(id, out var t0) ? Math.Min(1, (_now - t0) / 140) : 1;
-            p.Opacity = (float)(1 - (1 - fade) * (1 - fade));
+            p.Visible = true; p.Opacity = 1; p.Order = order; p.Transform = Frame * (around ?? Affine.Identity) * Affine.Translate(x, y); _used.Add(id);
             return p;
         }
 
@@ -75,8 +66,6 @@ namespace SquishSquad.House.View
         // furniture's whole drawing (50-150 ms of the A15's CPU each), and the house froze for 2 s before it showed).
         // Now the book, header, tabs and paging come the frame it opens, then one card a frame, each fading in.
         bool _cardDrawn, _wasOn; double _now;
-        readonly Dictionary<string, string> _cardOf = new Dictionary<string, string>();
-        readonly Dictionary<string, double> _inAt = new Dictionary<string, double>();
 
         // a dim over the whole frame: one colour on a 1 x 1 texture (as an SVG it went through a whole-screen 4x MSAA
         // target: ~70 ms of the A15's GPU as the Catalog opened)
@@ -172,36 +161,39 @@ namespace SquishSquad.House.View
         public void PressUp() { _held = null; _heldOn = false; }
 
         (List<ShopCard> cards, int pi, int np, List<(string id, string label, bool on, bool any)> cats, string tierTxt, bool open, string prevC, string nextC) _rc;
-        bool _rcOk; int _rcBumps, _rcPg, _rcLv; string _rcRm, _rcCt;
+        bool _rcOk; int _rcBumps, _rcPg, _rcLv; string _rcRm, _rcCt, _rcSpread;
         public void Update(double now)
         {
             _used.Clear(); _hits.Clear();
-            if (!_sim.Shop) { foreach (var p in _p.Values) p.Visible = false; _wasOn = false; _rcOk = false; return; }
+            if (!_sim.Shop) { foreach (var p in _p.Values) p.Visible = false; HideCards(); _wasOn = false; _rcOk = false; return; }
             // (the frame the Catalog opens draws no card: the book shows at once; the cards follow, one a frame)
-            _now = now; _cardDrawn = !_wasOn; _wasOn = true;
+            _now = now; _cardDrawn = !_wasOn; bool opening = !_wasOn; _wasOn = true;
             // (2026-11-29) the cards' model (the room's rows found, sorted, each card's texts) made again only after a change
             // (Bump: a buy, a category, a page) or for another room, category, page or level, not every frame
             var S = _sim.S; string rm = _sim.CRm ?? "LIV";
             if (!_rcOk || _rcBumps != _sim.Bumps || _rcRm != _sim.CRm || _rcCt != _sim.CCt || _rcPg != _sim.CPg || _rcLv != S.Level)
-            { _rc = _sim.Rc(); _rcOk = true; _rcBumps = _sim.Bumps; _rcRm = _sim.CRm; _rcCt = _sim.CCt; _rcPg = _sim.CPg; _rcLv = S.Level; }
+            { _rc = _sim.Rc(); _rcOk = true; _rcBumps = _sim.Bumps; _rcRm = _sim.CRm; _rcCt = _sim.CCt; _rcPg = _sim.CPg; _rcLv = S.Level; _rcSpread = rm + "|" + _sim.CurCat() + "|" + _rc.pi; }
             var v = _rc;
+            // another spread: the arrows turn the page over (2026-12-12); a category, another room or the Catalog opening
+            // just shows it
+            if (_rcSpread != _spread)
+            {
+                if (_spread != null && !opening && _tapDir != 0) StartTurn(_tapDir, now); else EndTurn();
+                _spread = _rcSpread;
+            }
+            _tapDir = 0;
             Dim("dim", "rgba(40,22,10,0.55)", O);   // (its dimmed backdrop fills the frame: patches.mjs)
             var bk = R("book"); Fixed("book", bk[0], bk[1], O + 1);
             string lk = v.open ? "" : "-lock";
             var rt = R("room-" + rm + lk) != null ? "room-" + rm + lk : "room-" + rm; var rr = R(rt); if (rr != null) Fixed(rt, rr[0], rr[1], O + 1);
-            var ht = R("head-" + rm + lk) != null ? "head-" + rm + lk : "head-" + rm; var hr = R(ht); if (hr != null) Fixed(ht, hr[0], hr[1], O + 2);
+            // (the page's heading, the level range, the tabs and the paging over a turning page: OTop)
+            var ht = R("head-" + rm + lk) != null ? "head-" + rm + lk : "head-" + rm; var hr = R(ht); if (hr != null) Fixed(ht, hr[0], hr[1], OTop);
             Header();
             // the level range (right-aligned, the right page's top line)
             var tst = T("Fredoka_600SemiBold", 12, "#8a6a4a");
-            Drawn("tier", v.tierTxt, () => { var s = new UiSvg(362, 22); float tw = UiSvg.BoxWidth(v.tierTxt, tst); s.Text(v.tierTxt, 362 - tw, 0, tst); return s; }, 16 + 416, 29 + 14, O + 2);
-            // the cards: two 3 x 2 grids, 368 x 282, gap 7
-            for (int i = 0; i < 12; i++)
-            {
-                if (i >= v.cards.Count) continue;
-                double gx = 16 + (i < 6 ? 19 : 413), gy = 29 + 38, cw = (368 - 14) / 3.0, ch = (282 - 7) / 2.0;
-                int j = i % 6; double x = gx + (j % 3) * (cw + 7), y = gy + (j / 3) * (ch + 7);
-                Card(i, v.cards[i], x, y, cw, ch);
-            }
+            Drawn("tier", v.tierTxt, () => { var s = new UiSvg(362, 22); float tw = UiSvg.BoxWidth(v.tierTxt, tst); s.Text(v.tierTxt, 362 - tw, 0, tst); return s; }, 16 + 416, 29 + 14, OTop);
+            // the cards: 2 a page side by side, each 170 x 274 (the page's 3 x 2 of 118 x 137.5; the user, 2026-12-12)
+            Cards(v.cards);
             Cats(v.cats);
             Paging(v.pi, v.np, v.prevC != null, v.nextC != null);
             if (v.cards.Count == 0)
@@ -229,70 +221,204 @@ namespace SquishSquad.House.View
             Fixed("coin-icon", xco + 2 + 4, y + (25 - ci[3]) / 2, O + 3);
         }
 
-        void Card(int i, ShopCard c, double x, double y, double w, double h)
+        // ---- the cards (2026-12-12, the user: "we are showing too many items in 1 page in the catalog, please reduce it
+        // so that we can also see each item bigger"): 2 a page, side by side, 178 x 274 (the page's 3 x 2 a page of 118 x
+        // 137.5): the picture 154 x 165 (was 102 x 64.5), the name, price and button bigger with it
+        const int Spread = HouseCreatures.PerSpread, PerPage = Spread / 2;
+        const double CW = (368 - 12) / 2.0, CH = 274, CGap = 12, CTop = 29 + 38;
+        static double CardX(int i) => 16 + (i < PerPage ? 19 : 413) + (i % PerPage) * (CW + CGap);
+        static readonly TextStyle NameSt = T("Fredoka_700Bold", 13.5f, "#5b3418", 15.5f), PriceSt = T("Fredoka_700Bold", 14, "#5b3418"), TierSt = T("Fredoka_700Bold", 11, "#ffffff", 16);
+        static readonly TextStyle[] BtnSt = { T("Fredoka_700Bold", 12.5f, "#5a4a3a", 0, 0.5f), T("Fredoka_700Bold", 12.5f, "#ffffff", 0, 0.5f), T("Fredoka_700Bold", 12.5f, "#5b3418", 0, 0.5f) };
+        static TextStyle BtnOf(ShopCard c) => BtnSt[c.Look == "lock" ? 0 : c.Look == "own" ? 1 : 2];
+        // a card's parts (card px): the picture's box, the name's top, the price and button row (its top, the price's x,
+        // the button's x and width)
+        const double PicX = 12, PicY = 30, PicW = CW - 24, NameH = 2 * 15.5, BtnH = 26, PicH = CH - PicY - 4 - NameH - 6 - BtnH - 12;
+        const double NameTop = PicY + PicH + 4, RowTop = NameTop + NameH + 6;
+        static (double rx, double bx, float pw, float bw) Row(ShopCard c)
         {
-            var nst = T("Fredoka_700Bold", 10, "#5b3418", 11.5f);
-            var pst = T("Fredoka_700Bold", 11.5f, "#5b3418");
-            var bst = T("Fredoka_700Bold", 10, c.Look == "lock" ? "#5a4a3a" : c.Look == "own" ? "#ffffff" : "#5b3418", 0, 0.4f);
-            var tst = T("Fredoka_700Bold", 9.5f, "#ffffff", 13);
-            double iw = w - 4 - 12, ih = h - 4 - 12 - 8 - 23 - 20 - 6, nameTop = 2 + 6 + 8 + ih + 3, rowTop = nameTop + 23 + 3;
             // (a yard game's unlocked toy: no price, its button alone in the row; patches.mjs pD)
-            float pw = UiSvg.BoxWidth(c.Price, pst), bw = UiSvg.BoxWidth(c.BTxt, bst) + 20, rowW = c.NoPrice ? bw : pw + 3 + 11 + 6 + bw;
-            double rx = (w - rowW) / 2, bx = c.NoPrice ? rx : rx + pw + 3 + 11 + 6;
-            // held: the picture shrinks the whole card, the button is redrawn shrunk about its centre
-            bool btnHeld = Held("card-btn|act:" + c.Id);
-            string key = c.Id + c.BTxt + c.Cnt + c.HasCnt + c.Look + c.NoPrice + (btnHeld ? "|held" : "");
-            Drawn("card" + i, key, () =>
+            float pw = UiSvg.BoxWidth(c.Price, PriceSt), bw = UiSvg.BoxWidth(c.BTxt, BtnOf(c)) + 28, rowW = c.NoPrice ? bw : pw + 4 + 16 + 8 + bw;
+            double rx = (CW - rowW) / 2; return (rx, c.NoPrice ? rx : rx + pw + 4 + 16 + 8, pw, bw);
+        }
+        static string CardKey(ShopCard c, bool held) => c.Id + c.BTxt + c.Cnt + c.HasCnt + c.Look + c.NoPrice + (held ? "|held" : "");
+
+        UiSvg CardSvg(ShopCard c, bool btnHeld)
+        {
+            double w = CW, h = CH; var (rx, bx, pw, bw) = Row(c); var bst = BtnOf(c);
+            var s = new UiSvg((float)w, (float)h);
+            s.Box(0, 0, (float)w, (float)h, new BoxStyle { Gradient = new[] { "#fbefd2", "#f4e2bc" }, Radius = 12, BorderWidth = 2, BorderColor = "#d4b685", Shadows = new[] { new Shadow("rgba(107,68,38,0.18)", 0, 2, 0) } });
+            s.Box(5, 5, (float)w - 10, (float)h - 10, new BoxStyle { Radius = 8, BorderWidth = 1.5f, BorderColor = "rgba(107,68,38,0.22)", Dashed = true });
+            var pic = PicInBox(c.Id, PicX, PicY, PicW, PicH, "xMidYMid meet");   // (in the middle of the taller box: the page's at its bottom)
+            if (pic != "") s.Raw(c.Locked ? "<g opacity=\"0.55\">" + pic + "</g>" : pic);
+            float tw = UiSvg.BoxWidth(c.Tier, TierSt) + 10;
+            s.Box(11, 10, tw, 16, new BoxStyle { Background = c.Locked ? "#9a8f80" : "#c98d52", Radius = 5, Shadows = new[] { new Shadow("#6b4426", 0, 0, 0, 1.5f) } });
+            s.Text(c.Tier, 16, 10, TierSt);
+            var nl = Wrap(c.Name, NameSt, w - 20, true); if (nl.Count > 2) { nl = nl.GetRange(0, 2); nl[1] += "…"; }
+            Lines(s, nl, 10, NameTop + (2 - nl.Count) * 15.5 / 2, w - 20, NameSt, 0.5);
+            if (!c.NoPrice)
             {
-                var s = new UiSvg((float)w, (float)h);
-                s.Box(0, 0, (float)w, (float)h, new BoxStyle { Gradient = new[] { "#fbefd2", "#f4e2bc" }, Radius = 9, BorderWidth = 2, BorderColor = "#d4b685", Shadows = new[] { new Shadow("rgba(107,68,38,0.18)", 0, 2, 0) } });
-                s.Box(3 + 2, 3 + 2, (float)w - 10, (float)h - 10, new BoxStyle { Radius = 6, BorderWidth = 1.5f, BorderColor = "rgba(107,68,38,0.22)", Dashed = true });
-                var pic = PicInBox(c.Id, 8, 16, iw, ih, "xMidYMax meet");
-                if (pic != "") s.Raw(c.Locked ? "<g opacity=\"0.55\">" + pic + "</g>" : pic);
-                float tw = UiSvg.BoxWidth(c.Tier, tst) + 8;
-                s.Box(9, 8, tw, 13, new BoxStyle { Background = c.Locked ? "#9a8f80" : "#c98d52", Radius = 4, Shadows = new[] { new Shadow("#6b4426", 0, 0, 0, 1.5f) } });
-                s.Text(c.Tier, 13, 8, tst);
-                var nl = Wrap(c.Name, nst, w - 16, true); if (nl.Count > 2) { nl = nl.GetRange(0, 2); nl[1] += "\u2026"; }
-                Lines(s, nl, 8, nameTop + (nl.Count == 1 ? 0 : 0), w - 16, nst, 0.5);
-                if (!c.NoPrice) s.Text(c.Price, (float)rx, (float)(rowTop + (20 - UiSvg.LineBox(pst)) / 2), pst);
-                if (!c.NoPrice) s.Raw($"<defs><radialGradient id=\"cg{i}\" cx=\"0.35\" cy=\"0.3\" r=\"0.75\"><stop offset=\"0\" stop-color=\"#fff3c4\"/><stop offset=\"0.45\" stop-color=\"#f2c255\"/><stop offset=\"1\" stop-color=\"#b8862a\"/></radialGradient></defs><circle cx=\"{N(rx + pw + 3 + 5.5)}\" cy=\"{N(rowTop + 10)}\" r=\"6.25\" fill=\"#6b4426\"/><circle cx=\"{N(rx + pw + 3 + 5.5)}\" cy=\"{N(rowTop + 10)}\" r=\"5.5\" fill=\"url(#cg{i})\"/>");
-                var bs = new BoxStyle { Radius = 6, BorderWidth = 2, BorderColor = c.Look == "lock" ? "#7a6a58" : "#6b4426", Shadows = new[] { new Shadow(c.Look == "lock" ? "#7a6a58" : "#6b4426", 0, 2, 0) } };
-                if (c.Look == "lock") bs.Gradient = GREYB; else if (c.Look == "own") { bs.Gradient = GREENB; bs.GradientStops = GREENB_AT; } else { bs.Gradient = BRASS; bs.GradientStops = BRASS_AT; }
-                if (btnHeld) s.Open(PressG(bx + bw / 2, rowTop + 10));
-                s.Box((float)bx, (float)rowTop, bw, 20, bs);
-                s.Text(c.BTxt, (float)bx + 10, (float)(rowTop + (20 - UiSvg.LineBox(bst)) / 2), bst);
-                if (btnHeld) s.Close();
-                return s;
-            }, x, y, O + 3, Press("card-img|det:" + c.Id, x, y, w, h), c.Id);
-            _hits.Add(("card-img", x + 8, y + 16, iw, ih, "det:" + c.Id));
-            _hits.Add(("card-btn", x + bx, y + rowTop, bw, 20, "act:" + c.Id));
+                s.Text(c.Price, (float)rx, (float)(RowTop + (BtnH - UiSvg.LineBox(PriceSt)) / 2), PriceSt);
+                s.Raw($"<defs><radialGradient id=\"cg\" cx=\"0.35\" cy=\"0.3\" r=\"0.75\"><stop offset=\"0\" stop-color=\"#fff3c4\"/><stop offset=\"0.45\" stop-color=\"#f2c255\"/><stop offset=\"1\" stop-color=\"#b8862a\"/></radialGradient></defs><circle cx=\"{N(rx + pw + 4 + 8)}\" cy=\"{N(RowTop + BtnH / 2)}\" r=\"8.6\" fill=\"#6b4426\"/><circle cx=\"{N(rx + pw + 4 + 8)}\" cy=\"{N(RowTop + BtnH / 2)}\" r=\"7.6\" fill=\"url(#cg)\"/>");
+            }
+            var bs = new BoxStyle { Radius = 7, BorderWidth = 2, BorderColor = c.Look == "lock" ? "#7a6a58" : "#6b4426", Shadows = new[] { new Shadow(c.Look == "lock" ? "#7a6a58" : "#6b4426", 0, 2, 0) } };
+            if (c.Look == "lock") bs.Gradient = GREYB; else if (c.Look == "own") { bs.Gradient = GREENB; bs.GradientStops = GREENB_AT; } else { bs.Gradient = BRASS; bs.GradientStops = BRASS_AT; }
+            if (btnHeld) s.Open(PressG(bx + bw / 2, RowTop + BtnH / 2));
+            s.Box((float)bx, (float)RowTop, bw, (float)BtnH, bs);
+            s.Text(c.BTxt, (float)bx + 14, (float)(RowTop + (BtnH - UiSvg.LineBox(bst)) / 2), bst);
+            if (btnHeld) s.Close();
+            return s;
         }
 
+        // ---- the cards' pieces: two banks, the spread shown and the one turned away or drawn ahead ----
+        // A page turn (the user, 2026-12-12: "when we move to the next page please add a flip through animation") only
+        // moves pictures already drawn (OPTIMIZATION.md: the Catalog's cards are 50-150 ms of the A15's CPU each): the
+        // turning page's cards fold about the spine on a page-coloured leaf (a 1 x 256 gradient), then the next spread's
+        // page unfolds on its back, shaded as it tilts, its shadow on the page under it. The spread a turn would show next
+        // is drawn ahead into the other bank, a card a frame once the shown one is complete, so the page turns with its
+        // cards there (a turn the other way draws them as it goes, the turning side's first).
+        sealed class Slot { public UiPiece P; public string Key, Id; public double InAt = -1e9; }
+        readonly Slot[][] _bank = { new Slot[Spread], new Slot[Spread] };
+        int _cur, _from = -1, _turnDir, _tapDir, _aheadDir = 1; double _turnT0;
+        string _spread;   // the spread shown (room | category | page)
+        List<ShopCard> _ahead, _fromCards; int _aheadBumps = -1, _aheadOfDir; string _aheadOf;
+        const double TurnMs = 620, Spine = 416, PageTop = 29 + 8, PageH = 344, PageW = 388, Lift = 0.06;
+        UiPiece _leaf, _shade, _shadow;
+
+        Slot SlotOf(int b, int i) => _bank[b][i] ??= new Slot { P = UiPiece.Create(_parent, "shop card " + b + "." + i, O + 3) };
+
+        // bank b's slot i made to show card c (drawn now if no card has been drawn this frame); whether it shows c (its
+        // last picture meanwhile if it's c in another state: BUY -> OWNED, held)
+        bool Ensure(int b, int i, ShopCard c, bool held)
+        {
+            var s = SlotOf(b, i); string key = CardKey(c, held);
+            if (s.Key == key) return true;
+            if (_cardDrawn) return s.Id == c.Id && s.Key != null;
+            long pd = SquishSquad.App.PerfLog.Mark();
+            var svg = CardSvg(c, held);
+            SquishSquad.App.PerfLog.Add("shop: piece markup", pd);
+            s.P.SetSvg(svg.Markup, svg.W, svg.H, 6);
+            if (s.Id != c.Id) s.InAt = _now;   // (a card coming in fades in over 140 ms, ease-out)
+            s.Key = key; s.Id = c.Id; _cardDrawn = true;
+            return true;
+        }
+
+        void StartTurn(int dir, double now)
+        {
+            if (_from >= 0) EndTurn();   // (a page still turning: it lands at once)
+            _fromCards = _shown; _from = _cur; _cur = 1 - _cur; _turnDir = dir; _turnT0 = now; _aheadDir = dir;
+        }
+        void EndTurn()
+        {
+            if (_from >= 0) foreach (var s in _bank[_from]) if (s != null) s.P.Visible = false;
+            _from = -1; _fromCards = null;
+            if (_leaf != null) { _leaf.Visible = false; _shade.Visible = false; _shadow.Visible = false; }
+        }
+        void HideCards() { EndTurn(); foreach (var b in _bank) foreach (var s in b) if (s != null) s.P.Visible = false; _spread = null; }
+
+        // the leaf's turn about the spine: x from the spine times |cos|, the free edge lifted (a skew) as it rises
+        static Affine LeafAt(double cos, double sin, int side) =>
+            Affine.Translate(Spine, 0) * new Affine(Math.Abs(cos), (side == 1 ? -Lift : Lift) * sin, 0, 1, 0, 0) * Affine.Translate(-Spine, 0);
+        // a page's box (frame px) from a vertical gradient's quad (PageH x PageW, its stop 0 at the top): its outer edge
+        // at stop 0, the spine at stop 1
+        static Affine PageMap(int side) => side == 1 ? new Affine(0, 1, -1, 0, Spine + 3 + PageW, PageTop) : new Affine(0, 1, 1, 0, Spine - 3 - PageW, PageTop);
+
+        List<ShopCard> _shown;
+        void Cards(List<ShopCard> cards)
+        {
+            _shown = cards;
+            double p = _from < 0 ? 1 : (_now - _turnT0) / TurnMs;
+            if (_from >= 0 && p >= 1) EndTurn();
+            bool turning = _from >= 0;
+            double e = p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p), th = Math.PI * e, cos = Math.Cos(th), sin = Math.Sin(th);
+            int T = _turnDir > 0 ? 1 : 0, U = 1 - T;           // the turning page (the right one forwards), the other
+            bool back = turning && cos < 0;                     // the leaf past upright: its back, the new spread's page U
+            int leafSide = back ? U : T;
+            var leaf = turning ? LeafAt(cos, sin, leafSide) : Affine.Identity;
+            // the spread shown, its turning side first while a page turns (it shows first, under the leaf)
+            for (int k = 0; k < Spread; k++)
+            {
+                int i = turning ? (k < PerPage ? T * PerPage + k : U * PerPage + k - PerPage) : k;
+                var s = _bank[_cur][i];
+                if (i >= cards.Count) { if (s != null) s.P.Visible = false; continue; }
+                var c = cards[i]; int side = i / PerPage;
+                bool held = !turning && Held(c.HeldKey);
+                bool ok = Ensure(_cur, i, c, held); s = _bank[_cur][i];
+                bool show = ok && (!turning || side == T || back);
+                s.P.Visible = show; if (!show) continue;
+                double x = CardX(i), fade = Math.Min(1, (_now - s.InAt) / 140);
+                s.P.Opacity = (float)(1 - (1 - fade) * (1 - fade));
+                bool onLeaf = turning && side == U;
+                s.P.Order = onLeaf ? O + 6 : O + 3;
+                s.P.Transform = Frame * (onLeaf ? leaf : (_heldOn && _held != null && _held.StartsWith("card-img|") ? Press("card-img|" + c.DetKey, x, CTop, CW, CH) : null) ?? Affine.Identity) * Affine.Translate(x, CTop);
+                if (!turning)
+                {
+                    var (_, bx, _, bw) = Row(c);
+                    _hits.Add(("card-img", x + PicX, CTop + PicY, PicW, PicH, c.DetKey));
+                    _hits.Add(("card-btn", x + bx, CTop + RowTop, bw, BtnH, c.ActKey));
+                }
+            }
+            // the spread turned away: its other page under the leaf, its turning page on the leaf until it's upright
+            if (turning)
+                for (int i = 0; i < Spread; i++)
+                {
+                    var s = _bank[_from][i]; if (s == null) continue;
+                    int side = i / PerPage; bool show = _fromCards != null && i < _fromCards.Count && s.Id == _fromCards[i].Id && (side == U || !back);
+                    s.P.Visible = show; if (!show) continue;
+                    s.P.Opacity = 1; s.P.Order = side == T ? O + 6 : O + 3;
+                    s.P.Transform = Frame * (side == T ? leaf : Affine.Identity) * Affine.Translate(CardX(i), CTop);
+                }
+            // the leaf: the page's paper (its colours as the book's pages: #fff6e2, darker by the spine), the shade over it
+            // as it tilts, and its shadow on the page under its free edge
+            if (turning)
+            {
+                if (_leaf == null)
+                {
+                    _leaf = UiPiece.Create(_parent, "shop leaf", O + 5); _leaf.SetVGradient(new[] { "#fff6e2", "#fff6e2", "#efdcb6" }, new[] { 0f, 0.86f, 1f }, (float)PageH, (float)PageW);
+                    _shade = UiPiece.Create(_parent, "shop leaf shade", O + 7); _shade.SetColor("#3a2410", (float)PageH, (float)PageW);
+                    _shadow = UiPiece.Create(_parent, "shop leaf shadow", O + 4); _shadow.SetVGradient(new[] { "rgba(58,36,16,0.4)", "rgba(58,36,16,0)" }, new[] { 0f, 1f }, (float)PageH, 1);
+                }
+                var page = Frame * leaf * PageMap(leafSide);
+                _leaf.Visible = true; _leaf.Transform = page;
+                _shade.Visible = true; _shade.Transform = page; _shade.Opacity = (float)(0.28 * sin);
+                double edge = Spine + (leafSide == 1 ? 3 + PageW : -3 - PageW) * Math.Abs(cos), sw = 46 * sin;
+                _shadow.Visible = true; _shadow.Opacity = (float)sin;
+                _shadow.Transform = Frame * new Affine(0, 1, leafSide == 1 ? sw : -sw, 0, edge, PageTop);
+            }
+            // then, idle: the spread a turn would show next, drawn ahead into the other bank, one card a frame
+            if (turning || _cardDrawn) return;
+            if (_aheadBumps != _sim.Bumps || _aheadOf != _spread || _aheadOfDir != _aheadDir) { _ahead = _sim.TurnCards(_aheadDir); _aheadBumps = _sim.Bumps; _aheadOf = _spread; _aheadOfDir = _aheadDir; }
+            if (_ahead == null) return;
+            for (int i = 0; i < _ahead.Count && !_cardDrawn; i++) { Ensure(1 - _cur, i, _ahead[i], false); _bank[1 - _cur][i].P.Visible = false; }
+        }
+
+        // the category buttons (2026-12-12, the user: "increase the size of the filters at the bottom"): 28 px high, 13.5 px
+        // letters (were 21 and 10.5); those past the left page go on from the right page's edge, before the paging
         void Cats(List<(string id, string label, bool on, bool any)> cats)
         {
-            var st = T("Fredoka_700Bold", 10.5f, "#5b3418", 10.5f);
-            double x = 16 + 20, y = 29 + 327 + (22 - 21) / 2.0;
+            var st = T("Fredoka_700Bold", 13.5f, "#5b3418", 13.5f); const float H = 28, Pad = 12;
+            double x = 16 + 20, y = CTop + CH + 6;
             for (int i = 0; i < cats.Count; i++)
             {
-                var c = cats[i]; float w = UiSvg.BoxWidth(c.label, st) + 16;
+                var c = cats[i]; float w = UiSvg.BoxWidth(c.label, st) + 2 * Pad;
+                if (x < Spine && x + w > Spine - 10) x = Spine + 13;   // (over the spine: on the right page)
                 Drawn("cat" + i, c.label + c.on + c.any, () =>
                 {
-                    var s = new UiSvg(w, 21); var bs = new BoxStyle { Radius = 6, BorderWidth = 2, BorderColor = "#6b4426", Shadows = new[] { new Shadow(c.on ? "#6b4426" : "rgba(107,68,38,0.35)", 0, 2, 0) }, Opacity = c.any ? 1 : 0.45f };
+                    var s = new UiSvg(w, H); var bs = new BoxStyle { Radius = 8, BorderWidth = 2, BorderColor = "#6b4426", Shadows = new[] { new Shadow(c.on ? "#6b4426" : "rgba(107,68,38,0.35)", 0, 2.5f, 0) }, Opacity = c.any ? 1 : 0.45f };
                     if (c.on) { bs.Gradient = BRASS; bs.GradientStops = BRASS_AT; } else bs.Background = "#fff6e2";
-                    s.Box(0, 0, w, 21, bs); var t2 = T(st.Font, st.Size, st.Color, st.LineHeight); t2.Opacity = c.any ? 1 : 0.45f; s.Text(c.label, 8, (21 - 10.5f) / 2, t2); return s;
-                }, x, y, O + 3, Press("cat|cat:" + c.id, x, y, w, 21));
-                _hits.Add(("cat", x, y, w, 21, "cat:" + c.id));
-                x += w + 4;
+                    s.Box(0, 0, w, H, bs); var t2 = T(st.Font, st.Size, st.Color, st.LineHeight); t2.Opacity = c.any ? 1 : 0.45f; s.Text(c.label, Pad, (H - 13.5f) / 2, t2); return s;
+                }, x, y, OTop, Press("cat|cat:" + c.id, x, y, w, H));
+                _hits.Add(("cat", x, y, w, H, "cat:" + c.id));
+                x += w + 6;
             }
         }
 
         void Paging(int pi, int np, bool prevC, bool nextC)
         {
-            var st = T("Fredoka_600SemiBold", 11.5f, "#8a6a4a"); string txt = "Page " + (pi + 1) + " of " + np; float tw = UiSvg.BoxWidth(txt, st);
-            double right = 16 + 414 + 366, y = 29 + 326, nx = right - 24, tx = nx - 8 - tw, px = tx - 8 - 24;
-            var pp = Fixed("prev", px, y, O + 3, Press("prev|prev", px, y, 24, 24)); pp.Opacity = pi > 0 || prevC ? 1 : 0.4f; _hits.Add(("prev", px, y, 24, 24, "prev"));
-            var np2 = Fixed("next", nx, y, O + 3, Press("next|next", nx, y, 24, 24)); np2.Opacity = pi < np - 1 || nextC ? 1 : 0.4f; _hits.Add(("next", nx, y, 24, 24, "next"));
-            Drawn("page", txt, () => { var s = new UiSvg(tw, 24); s.Text(txt, 0, (24 - UiSvg.LineBox(st)) / 2, st); return s; }, tx, y, O + 3);
+            var st = T("Fredoka_600SemiBold", 12.5f, "#8a6a4a"); string txt = "Page " + (pi + 1) + " of " + np; float tw = UiSvg.BoxWidth(txt, st);
+            double right = 16 + 414 + 366, y = CTop + CH + 6 + (28 - 24) / 2.0, nx = right - 24, tx = nx - 8 - tw, px = tx - 8 - 24;
+            var pp = Fixed("prev", px, y, OTop, Press("prev|prev", px, y, 24, 24)); pp.Opacity = pi > 0 || prevC ? 1 : 0.4f; _hits.Add(("prev", px - 4, y - 4, 32, 32, "prev"));
+            var np2 = Fixed("next", nx, y, OTop, Press("next|next", nx, y, 24, 24)); np2.Opacity = pi < np - 1 || nextC ? 1 : 0.4f; _hits.Add(("next", nx - 4, y - 4, 32, 32, "next"));
+            Drawn("page", txt, () => { var s = new UiSvg(tw, 24); s.Text(txt, 0, (24 - UiSvg.LineBox(st)) / 2, st); return s; }, tx, y, OTop);
         }
 
         // ---- the detail card ----
@@ -395,8 +521,8 @@ namespace SquishSquad.House.View
                 if (a == "stop") return;
                 if (a == "close") { _sim.CloseDet(); return; }
                 if (a == "closeshop") { _sim.CloseShop(); return; }
-                if (a == "prev") { _sim.PrevPage(); return; }
-                if (a == "next") { _sim.NextPage(); return; }
+                if (a == "prev") { _tapDir = -1; _sim.PrevPage(); return; }
+                if (a == "next") { _tapDir = 1; _sim.NextPage(); return; }
                 if (a.StartsWith("cat:")) { _sim.SetCat(a.Substring(4)); return; }
                 if (a.StartsWith("det:")) { _sim.OpenDet(a.Substring(4)); return; }
                 if (a.StartsWith("act:")) { _sim.CardAct(a.Substring(4)); return; }
@@ -405,6 +531,12 @@ namespace SquishSquad.House.View
             }
         }
 
-        public void Destroy() { foreach (var p in _p.Values) if (p != null) Object.Destroy(p.gameObject); _p.Clear(); }
+        public void Destroy()
+        {
+            foreach (var p in _p.Values) if (p != null) Object.Destroy(p.gameObject); _p.Clear();
+            foreach (var b in _bank) for (int i = 0; i < b.Length; i++) { if (b[i]?.P != null) Object.Destroy(b[i].P.gameObject); b[i] = null; }
+            foreach (var p in new[] { _leaf, _shade, _shadow }) if (p != null) Object.Destroy(p.gameObject);
+            _leaf = _shade = _shadow = null;
+        }
     }
 }

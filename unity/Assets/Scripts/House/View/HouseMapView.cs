@@ -2,8 +2,9 @@
 // map's picture (House/HouseMap.cs: the page's template with the page's mapVals) scaled 0.92 -> 1 as it opens and
 // zoomed 2.6x into a picked room (0.6 s cubic-bezier(.45,0,.3,1)) as the page fades to cream (0.3 s after 0.3 s), each
 // room's label at its spot (You're here, its name, the padlock and level, its chip, the friends in it), the Back button
-// and weather chip (the page's, export-map.mjs), the hint and the level chip; and the room's House map button
-// (top-left in a room). The faces in the labels: the creatures' pictures cropped as the page does (export-faces.mjs).
+// and weather chip (the page's, export-map.mjs; developers only, 2026-12-12), the hint and the level chip; and the
+// room's House map button (top-left in a room). The faces in the labels: the creatures' pictures cropped as the page
+// does (export-faces.mjs).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -137,7 +138,9 @@ namespace SquishSquad.House.View
             }
             // Back, the weather, the hint, the level chip
             var bk = Fixed("back", O + 50); if (bk != null && Held == "back") bk.Transform = bk.Transform * Shrunk("back");
-            Fixed("weather-" + _sim.SeasonNow(), O + 50);
+            // (the weather's chip, "Sunny" / "Rainy" / "Snowy", for developers only: the Editor and debug builds; the user,
+            // 2026-12-12: "in the map it says 'sunny' or rainy, please make this hidden and only visible to developer mode")
+            if (SquishSquad.Screens.SettingsScreen.Dev) Fixed("weather-" + _sim.SeasonNow(), O + 50);
             var hst = new TextStyle { Font = "Fredoka_600SemiBold", Size = 12.5f, Color = "#6b4426", LineHeight = 18 }; string hint = _sim.MapHint;
             float hw = UiSvg.BoxWidth(hint, hst) + 20, hh = 22;
             var hp = Drawn("hint", hint, () => { var u = new UiSvg(hw, hh); u.Box(0, 0, hw, hh, new BoxStyle { Background = "#fff6e2", Radius = 6, Shadows = new[] { new Shadow("#6b4426", 0, 0, 0, 2), new Shadow("rgba(107,68,38,0.35)", 0, 2, 0, 2) } }); u.Text(hint, 10, 2, hst); return (u.Markup, hw, hh); }, O + 50);

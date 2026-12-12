@@ -1,7 +1,8 @@
 // The Catalog (HOUSE_PORT_PLAN.md stage 7): the page's renovation catalog (openCat, rcList, rcVals, rdVals, buyR,
 // placeR). One room's book (the room you're in): its categories (Walls, Floor, Ceiling, Furniture, Electronics, All;
-// the yard's Fences / Ground / Canopies and Games), 12 cards a spread sorted by level and slot, paging that runs on
-// into the next category; a card's BUY spends coins (the app's wallet: Coins / Spend) and opens its detail, whose Place
+// the yard's Fences / Ground / Canopies and Games), 4 cards a spread (2 a page; the page's 12, the user's ask of
+// 2026-12-12) sorted by level and slot, paging that runs on into the next category; a card's BUY opens its detail, whose
+// Buy spends coins (the app's wallet: Coins / Spend; the user, 2026-12-12: the purchase only there), and whose Place
 // it / Put it up takes you to its room and puts it out (placeNew, in Renovate) or up (useRSurf). What the page works
 // out with code not ported (the tag line, what it does, its secret, the short note, surface or piece) comes from
 // tools/unity/house/export-catalog.mjs (shop.json). tools/unity/house-test `acts` replays the page's trace.
@@ -14,6 +15,11 @@ namespace SquishSquad.House
     {
         public string Id, Name, Tier, Price, Cnt, BTxt, Look;   // Look: "lock", "own", "buy" (the button's colours)
         public bool HasCnt, Locked, On, NoPrice;   // NoPrice: a yard game's toy once its game is unlocked (patches.mjs pD)
+        string _act, _det, _held;
+        /// <summary>The Catalog view's hit and press keys for it, made once (not every frame).</summary>
+        public string ActKey => _act ??= "act:" + Id;
+        public string DetKey => _det ??= "det:" + Id;
+        public string HeldKey => _held ??= "card-btn|act:" + Id;
     }
 
     public sealed partial class HouseCreatures
@@ -22,6 +28,9 @@ namespace SquishSquad.House
         public static readonly (string code, string name)[] RROOMS = { ("MOV", "Movie Room"), ("LIV", "Living Room"), ("KIT", "Kitchen"), ("BTH", "Bath House"), ("BED", "Bedroom"), ("YRD", "Yard"), ("CLB", "Dance Club"), ("BCH", "Beach") };
         public static readonly Dictionary<string, string> RCODE = new Dictionary<string, string> { ["living"] = "LIV", ["kitchen"] = "KIT", ["bathroom"] = "BTH", ["bedroom"] = "BED", ["backyard"] = "YRD", ["dance"] = "CLB", ["movie"] = "MOV", ["beach"] = "BCH" };
         public static string CATL(string rm, string c) => rm == "YRD" ? (c == "Ceiling" ? "Canopies" : c == "Walls" ? "Fences" : c == "Floor" ? "Ground" : c) : c;
+        /// <summary>Cards a spread, 2 a page (the page's 12; the user, 2026-12-12: "we are showing too many items in 1 page
+        /// in the catalog, please reduce it so that we can also see each item bigger").</summary>
+        public const int PerSpread = 4;
 
         // the page's catalog state: shop, cRm, cCt, cPg, det, detCol
         public bool Shop;
@@ -46,7 +55,7 @@ namespace SquishSquad.House
             if (lv > 0)
             {
                 var hit = RcList(rm, "All").Find(r => r.Num("lv") == lv);
-                if (hit != null) { ct = HouseSave.CatOfRow(hit); int i = RcList(rm, ct).IndexOf(hit); if (i >= 0) pg = i / 12; }
+                if (hit != null) { ct = HouseSave.CatOfRow(hit); int i = RcList(rm, ct).IndexOf(hit); if (i >= 0) pg = i / PerSpread; }
             }
             Shop = true; Det = null; CRm = rm; CCt = ct; CPg = pg; Bump();
         }
@@ -72,12 +81,15 @@ namespace SquishSquad.House
             return "All";
         }
 
-        /// <summary>rcVals' numbers: the page's cards (left 6, right 6), page i of n, the category buttons and the tier line.</summary>
+        static int Pages(int n) => Math.Max(1, (n + PerSpread - 1) / PerSpread);
+        static List<JObj> Spread(List<JObj> list, int pi) => list.GetRange(Math.Min(list.Count, pi * PerSpread), Math.Min(PerSpread, Math.Max(0, list.Count - pi * PerSpread)));
+
+        /// <summary>rcVals' numbers: the spread's cards (left 2, right 2), page i of n, the category buttons and the tier line.</summary>
         public (List<ShopCard> cards, int pi, int np, List<(string id, string label, bool on, bool any)> cats, string tierTxt, bool open, string prevC, string nextC) Rc()
         {
             string rm = Rm, ct = CurCat(); var RA = RoomRows(rm); var CS = CatsOf(rm);
-            var list = RcList(rm, ct); int np = Math.Max(1, (list.Count + 11) / 12), pi = Math.Max(0, Math.Min(np - 1, CPg));
-            var pg = list.GetRange(pi * 12, Math.Min(12, Math.Max(0, list.Count - pi * 12)));
+            var list = RcList(rm, ct); int np = Pages(list.Count), pi = Math.Max(0, Math.Min(np - 1, CPg));
+            var pg = Spread(list, pi);
             var cards = pg.ConvertAll(Card);
             var cats = new List<(string, string, bool, bool)>();
             foreach (var c in CS) cats.Add((c, CATL(rm, c), c == ct, RA.Exists(r => HouseSave.CatOfRow(r) == c)));
@@ -99,12 +111,14 @@ namespace SquishSquad.House
                 BTxt = lk ? "LV " + HouseJson.JsString(r["lv"]) : st == "own" ? (YGo != null ? "UNLOCKED" : on ? "IN USE" : "OWNED") : "BUY" };
         }
 
-        /// <summary>A card's button: locked says so; BUY buys and opens its detail; OWNED / IN USE open it.</summary>
+        /// <summary>A card's button: locked says so; BUY, OWNED, IN USE open its detail. (The page's BUY bought it first and
+        /// then opened the detail; the user, 2026-12-12: "the buy action only happens when you press buy in the popup and
+        /// not when you press buy that opens the popup": the detail's Buy buys, closing it buys nothing.)</summary>
         public void CardAct(string id)
         {
             var r = S.D.Row(id); if (r == null) return; var c = Card(r);
             if (c.Locked) { Toast("Reach level " + HouseJson.JsString(r["lv"]) + " to buy this"); return; }
-            if (c.Look == "buy") { if (BuyR(id)) OpenDet(id); } else OpenDet(id);
+            OpenDet(id);
         }
         /// <summary>The yard game a catalog row's toy opens (SquishApp.yardGameOf), or null.</summary>
         HouseYard.Game Yard(JObj r) => HouseYard.Of("R:" + r.Str("id"), r, S.H.Obj("owned"), S.D);
@@ -116,8 +130,17 @@ namespace SquishSquad.House
         public void OpenDet(string id) { Det = id; DetCol = 0; Bump(); }
         public void CloseDet() { Det = null; Bump(); }
         public void SetCat(string c) { var RA = RoomRows(Rm); if (c == "All" ? RA.Count > 0 : RA.Exists(r => HouseSave.CatOfRow(r) == c)) { CCt = c; CPg = 0; Det = null; Bump(); } }
-        public void PrevPage() { var v = Rc(); if (v.pi > 0) { CPg = v.pi - 1; Det = null; Bump(); } else if (v.prevC != null) { CCt = v.prevC; CPg = (RcList(Rm, v.prevC).Count + 11) / 12 - 1; Det = null; Bump(); } }
+        public void PrevPage() { var v = Rc(); if (v.pi > 0) { CPg = v.pi - 1; Det = null; Bump(); } else if (v.prevC != null) { CCt = v.prevC; CPg = Pages(RcList(Rm, v.prevC).Count) - 1; Det = null; Bump(); } }
         public void NextPage() { var v = Rc(); if (v.pi < v.np - 1) { CPg = v.pi + 1; Det = null; Bump(); } else if (v.nextC != null) { CCt = v.nextC; CPg = 0; Det = null; Bump(); } }
+        /// <summary>The cards of the spread a page turn would show (dir 1: NextPage's, -1: PrevPage's), or null at either
+        /// end: the Catalog draws them ahead, so the page turns with its cards already drawn.</summary>
+        public List<ShopCard> TurnCards(int dir)
+        {
+            var v = Rc(); string ct = CurCat(); int pg;
+            if (dir > 0) { if (v.pi < v.np - 1) pg = v.pi + 1; else if (v.nextC != null) { ct = v.nextC; pg = 0; } else return null; }
+            else { if (v.pi > 0) pg = v.pi - 1; else if (v.prevC != null) { ct = v.prevC; pg = Pages(RcList(Rm, ct).Count) - 1; } else return null; }
+            return Spread(RcList(Rm, ct), pg).ConvertAll(Card);
+        }
 
         public sealed class ShopDet { public string Id, Name, LvTxt, Room, Desc, Own, LockTxt, Price, PlaceTxt, What, Sec; public bool Locked, CanBuy, CanAfford, HasPlace, LvLock; }
 
