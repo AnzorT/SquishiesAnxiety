@@ -24,28 +24,13 @@
    "open": true
   },
   {
-   "id": "squishdoku",
-   "name": "Squishdoku",
-   "open": true
-  },
-  {
-   "id": "sort",
-   "name": "Squish Sort",
-   "open": true
-  },
-  {
-   "id": "stack",
-   "name": "Squish Stack",
-   "open": true
-  },
-  {
-   "id": "hop",
-   "name": "Squish Hop",
-   "open": true
-  },
-  {
    "id": "hug",
    "name": "Hug It Out",
+   "open": true
+  },
+  {
+   "id": "squishdoku",
+   "name": "Squishdoku",
    "open": true
   },
   {
@@ -54,13 +39,28 @@
    "open": true
   },
   {
+   "id": "sort",
+   "name": "Squish Sort",
+   "open": true
+  },
+  {
    "id": "seesaw",
    "name": "Seesaw Snooze",
    "open": true
   },
   {
+   "id": "stack",
+   "name": "Squish Stack",
+   "open": true
+  },
+  {
    "id": "lift",
    "name": "Squish Elevator",
+   "open": true
+  },
+  {
+   "id": "hop",
+   "name": "Squish Hop",
    "open": true
   },
   {
@@ -307,190 +307,6 @@
    }
   },
   {
-   "id": "squishdoku",
-   "card": {
-    "res": "cards/squishdoku",
-    "at": [
-     -84.229,
-     -46
-    ],
-    "size": [
-     1508,
-     946
-    ]
-   },
-   "win": [
-    35.7252,
-    35.7252,
-    1266.8702,
-    714.5038
-   ],
-   "over": {
-    "res": "cards/squishdoku-over",
-    "at": [
-     0.0458,
-     1.2748
-    ],
-    "size": [
-     1268,
-     715
-    ]
-   },
-   "mask": {
-    "res": "cards/squishdoku-mask",
-    "at": [
-     0.0458,
-     1.2748
-    ],
-    "size": [
-     1268,
-     715
-    ]
-   },
-   "hasClip": false,
-   "clip": null,
-   "hasSquish": false,
-   "squish": null
-  },
-  {
-   "id": "sort",
-   "card": {
-    "res": "cards/sort",
-    "at": [
-     -84.229,
-     -46
-    ],
-    "size": [
-     1508,
-     946
-    ]
-   },
-   "win": [
-    35.7252,
-    35.7252,
-    1266.8702,
-    714.5038
-   ],
-   "over": {
-    "res": "cards/sort-over",
-    "at": [
-     0.0458,
-     1.2748
-    ],
-    "size": [
-     1268,
-     715
-    ]
-   },
-   "mask": {
-    "res": "cards/sort-mask",
-    "at": [
-     0.0458,
-     1.2748
-    ],
-    "size": [
-     1268,
-     715
-    ]
-   },
-   "hasClip": false,
-   "clip": null,
-   "hasSquish": false,
-   "squish": null
-  },
-  {
-   "id": "stack",
-   "card": {
-    "res": "cards/stack",
-    "at": [
-     -84.229,
-     -46
-    ],
-    "size": [
-     1508,
-     946
-    ]
-   },
-   "win": [
-    35.7252,
-    35.7252,
-    1266.8702,
-    714.5038
-   ],
-   "over": {
-    "res": "cards/stack-over",
-    "at": [
-     0.0458,
-     1.2748
-    ],
-    "size": [
-     1268,
-     715
-    ]
-   },
-   "mask": {
-    "res": "cards/stack-mask",
-    "at": [
-     0.0458,
-     1.2748
-    ],
-    "size": [
-     1268,
-     715
-    ]
-   },
-   "hasClip": false,
-   "clip": null,
-   "hasSquish": false,
-   "squish": null
-  },
-  {
-   "id": "hop",
-   "card": {
-    "res": "cards/hop",
-    "at": [
-     -84.229,
-     -46
-    ],
-    "size": [
-     1508,
-     946
-    ]
-   },
-   "win": [
-    35.7252,
-    35.7252,
-    1266.8702,
-    714.5038
-   ],
-   "over": {
-    "res": "cards/hop-over",
-    "at": [
-     0.0458,
-     1.2748
-    ],
-    "size": [
-     1268,
-     715
-    ]
-   },
-   "mask": {
-    "res": "cards/hop-mask",
-    "at": [
-     0.0458,
-     1.2748
-    ],
-    "size": [
-     1268,
-     715
-    ]
-   },
-   "hasClip": false,
-   "clip": null,
-   "hasSquish": false,
-   "squish": null
-  },
-  {
    "id": "hug",
    "card": {
     "res": "cards/hug",
@@ -522,6 +338,52 @@
    },
    "mask": {
     "res": "cards/hug-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
+   "id": "squishdoku",
+   "card": {
+    "res": "cards/squishdoku",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/squishdoku-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/squishdoku-mask",
     "at": [
      0.0458,
      1.2748
@@ -583,6 +445,52 @@
    "squish": null
   },
   {
+   "id": "sort",
+   "card": {
+    "res": "cards/sort",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/sort-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/sort-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
    "id": "seesaw",
    "card": {
     "res": "cards/seesaw",
@@ -629,6 +537,52 @@
    "squish": null
   },
   {
+   "id": "stack",
+   "card": {
+    "res": "cards/stack",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/stack-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/stack-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
    "id": "lift",
    "card": {
     "res": "cards/lift",
@@ -660,6 +614,52 @@
    },
    "mask": {
     "res": "cards/lift-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
+   "id": "hop",
+   "card": {
+    "res": "cards/hop",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/hop-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/hop-mask",
     "at": [
      0.0458,
      1.2748
