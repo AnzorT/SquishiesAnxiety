@@ -38,7 +38,7 @@
 // v7 (Dec 12, the user: 'replace the moving white marker with hoop climb's marker ... you need to press to make the marker stop above the
 //  hoop, so that when the ball throws, it throws him and then it hits'): the white ring and its ticks are Hoop Climb's target now - red and
 //  white rings standing on the rim's line (behind the rim's front and the ball, as in Hoop Climb), sliding to and fro across the hoop as
-//  before, its red rings GREEN while a throw now goes in. A tap stops it where it is (gold, with Hoop Climb's pop) and the ball comes down on
+//  before, its red rings GREEN while a throw now goes in. A tap stops it where it is (red, with Hoop Climb's pop: the user, Dec 12, 'change the orange color to red') and the ball comes down on
 //  it; it slides on once the ball is in or down, and the next ball comes then. Drawn once and moved (no markup made each frame).
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add || !YG.cam) return setTimeout(go, 30); const { S, cl, lerp, r2, SFX } = YG;
@@ -274,7 +274,7 @@
       // ---------- v7: the target - Hoop Climb's red and white rings on the rim's line, sliding to and fro along the hoop's line; green while a throw now goes in ----------
       // tg.u: how far it is off the hoop's middle (world x; + = right from the first spot); to and fro at a steady speed, TA m each way, TV m/s
       // (faster once the hoop moves, faster again from 50 points); it rides along with the hoop, so a pass is as long whatever the hoop does.
-      // tg.stop: a tap stopped it (the time it slides on: the ball in or down); tg.st: when it stopped (Hoop Climb's pop)
+      // tg.stop: a tap stopped it (the time it slides on: the ball in or down); tg.st: when it stopped (Hoop Climb's pop; red, not gold)
       const tg = { u: -0.6, dir: 1, lt: -1, ok: 0, d: 0, tL: -1, stop: 0, st: 0 }, TA = 0.6, TV = () => ctx.score >= 50 ? 0.8 : M.t1 < Infinity ? 0.7 : 0.6;
       function slideTarget(t) { if (tg.stop > 0) { if (t < tg.stop) { tg.lt = t; return; } tg.stop = 0; }
         const dt = tg.lt < 0 ? 0 : cl((t - tg.lt) / 1000, 0, 0.1); tg.lt = t; tg.u += tg.dir * TV() * dt;
@@ -283,17 +283,17 @@
       // a swish, or in off the rim right after one (a lucky rim-in a little outside, after red, doesn't flash green for a frame: a tap then still scores)
       function judge(t) { const was = tg.ok; tg.ok = 0; tg.tL = -1; if (!held || thr || mv || wantMove || !ctx.playing) return; tg.d = tg.u; tg.tL = t + THROW; if (Math.abs(tg.d) > 0.5) return;
         const A1 = aimAt(tg.d, tg.tL), S1 = sim(A1.v, A1.ph, tg.tL, true); tg.ok = S1.scored && (S1.swish || was) ? 1 : 0; }
-      // drawn once, in target units (its radius 1), as Hoop Climb's: its shadow on the rim's line, the red rings, the green ones (a throw now goes in), the gold ones (stopped)
+      // drawn once, in target units (its radius 1), as Hoop Climb's: its shadow on the rim's line, the red rings (sliding, and stopped), the green ones (a throw now goes in)
       const tgG = S('g', { visibility: 'hidden' }, tgL); S('ellipse', { cy: 1.3, rx: 0.7, ry: 0.13, fill: '#3d1268', opacity: 0.18 }, tgG);
-      const tRed = S('g', {}, tgG), tGreen = S('g', { visibility: 'hidden' }, tgG), tGold = S('g', { visibility: 'hidden' }, tgG);
-      [[tRed, '#e8332e'], [tGreen, '#2fbf5c'], [tGold, '#ffb800']].forEach(([g, red]) => { S('circle', { r: 1, fill: red, stroke: '#3d1268', 'stroke-width': 0.14 }, g); [[0.74, '#ffffff'], [0.48, red], [0.22, '#ffffff'], [0.1, red]].forEach(([q, c]) => S('circle', { r: q, fill: c }, g)); });
+      const tRed = S('g', {}, tgG), tGreen = S('g', { visibility: 'hidden' }, tgG);
+      [[tRed, '#e8332e'], [tGreen, '#2fbf5c']].forEach(([g, red]) => { S('circle', { r: 1, fill: red, stroke: '#3d1268', 'stroke-width': 0.14 }, g); [[0.74, '#ffffff'], [0.48, red], [0.22, '#ffffff'], [0.1, red]].forEach(([q, c]) => S('circle', { r: q, fill: c }, g)); });
       // where it stands: on the rim's line at its x, as wide as the rim and a touch more (as v6's ring was: Hoop Climb's own size, 1.3 balls, is
       // small from here); dimmed while there's no ball to throw; hidden while you walk
       function drawTarget(t) { if (mv) { YG.set(tgG, 'visibility', 'hidden'); return; }
         const c = P(hx + tg.u, RY, RZ), stop = tg.stop > 0, r = RR * c[2] + 4, pop = stop ? 1 + 0.4 * Math.max(0, 1 - (t - tg.st) / 160) : 1, ready = held && !thr && !wantMove;
         YG.set(tgG, 'visibility', 'visible'); YG.set(tgG, 'opacity', stop || ready ? 1 : 0.45);
         YG.set(tgG, 'transform', 'translate(' + r2(c[0]) + ' ' + r2(c[1] - r - 2) + ') scale(' + r2(r * pop) + ')');
-        YG.set(tRed, 'visibility', !stop && !tg.ok ? 'visible' : 'hidden'); YG.set(tGreen, 'visibility', !stop && tg.ok ? 'visible' : 'hidden'); YG.set(tGold, 'visibility', stop ? 'visible' : 'hidden'); }
+        YG.set(tRed, 'visibility', stop || !tg.ok ? 'visible' : 'hidden'); YG.set(tGreen, 'visibility', !stop && tg.ok ? 'visible' : 'hidden'); }
       // ---------- throwing ----------
       // a tap: the throw judged this frame (the same launch time, so the same flight: green goes in), else one judged now
       function shoot() { if (!held || thr || mv || wantMove) return;   // (after the 3rd basket at a spot: none till you've walked to the next)

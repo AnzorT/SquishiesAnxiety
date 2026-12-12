@@ -23,7 +23,7 @@ changes (a twist met).
   `Creatures/Js/Gen/S_yg_hoop_js.cs` by `tools/unity/rig/jsc.mjs`: the other 116 generated files came out byte for
   byte the same): red and white rings standing on the rim's line, as wide as the rim (Hoop Climb's 1.3 balls is small
   from here), behind the rim's front and the ball, sliding across the hoop as before; its red rings turn GREEN while a
-  throw now goes in (v6's cue, kept). A tap stops it where it is (gold, Hoop Climb's pop); the ball comes down on it
+  throw now goes in (v6's cue, kept). A tap stops it where it is (red with Hoop Climb's pop; not gold: the user, "change the orange color to red"); the ball comes down on it
   and it slides on once the ball is in or has hit something (at most 1.6 s); the next ball comes then (a little slower
   shooting than v6's 640 ms). Drawn once and moved by transform / visibility (v6 made its markup every frame).
   `yard-test tgtime` (desktop, ms a frame, hoop still / moving, sliding): before 0.77-0.95, after 0.73-0.86, the same.
