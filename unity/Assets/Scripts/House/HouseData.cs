@@ -41,6 +41,13 @@ namespace SquishSquad.House
             var t = load("tex"); if (t != null) d.Tex = (JObj)HouseJson.Parse(t);
             var e = load("edit"); if (e != null) d.Edit = (JObj)HouseJson.Parse(e);
             var sp = load("shop"); if (sp != null) d.Shop = (JObj)HouseJson.Parse(sp);
+            // (2026-12-12, the user: food, sleep and clean rise only from their games) a piece's secret in the Catalog no
+            // longer promises them: "Restores energy" / "Restores hunger" go, "...hunger and fun" / "fun and gets them
+            // clean" say fun only (HouseCreatures.NeedsByGamesOnly)
+            if (d.Shop.Obj("rows") is JObj rows)
+                foreach (var id in rows.Keys)
+                    if (rows[id] is List<object> a && a.Count > 2 && a[2] is string sec && sec.StartsWith("Restores ", StringComparison.Ordinal))
+                        a[2] = sec.Contains("fun") ? "Restores fun" : "";
             return d;
         }
 

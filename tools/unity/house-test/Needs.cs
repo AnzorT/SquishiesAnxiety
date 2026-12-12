@@ -18,10 +18,77 @@ static class NeedsCheck
     {
         _bad = 0;
         var nowWas = HouseNeeds.NowMs;
-        try { Rules(); SaveRoundTrip(); Crib(); Push(); }
+        try { Rules(); SaveRoundTrip(); Crib(); RoomActs(); Push(); }
         finally { HouseNeeds.NowMs = nowWas; }
         Console.WriteLine(_bad == 0 ? "needs: all ok" : $"needs: {_bad} failed");
         return _bad;
+    }
+
+    // ---- (2026-12-12) the rooms' moves between walks (House/HouseRoomActs.cs): eating in the kitchen (a food it likes),
+    // the shower then stepping out in the bathroom, a nap on the floor in the bedroom; ended by the rig back to idle or a
+    // walk; none in the living room; no need rises ----
+    static void RoomActs()
+    {
+        const double T0 = 1.7e12;
+        HouseNeeds.NowMs = () => T0;
+        var d = Program.Data();
+        var fx = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Program.Repo, "tools/unity/house/fixtures", "lv12.json")));
+        var hs = new HouseSave(d); hs.Load(fx["house"] as string, (int)fx.Obj("profile").Num("level"), new List<int> { 0 }, "living");
+        var walkJson = File.ReadAllText(Path.Combine(Program.Res, "walk.json"));
+        var sim = new HouseCreatures(hs, new HouseWalk(walkJson));
+        sim.SetMoves(walkJson);
+        var plays = new List<string>();
+        sim.Play = (c0, n) => plays.Add(n);
+        sim.PlayIdle = c0 => plays.Add("idle");
+        var rnd = new Random(3); sim.Rand = () => rnd.NextDouble();
+        sim.NeedRate = 0;
+        string[] allowed = null;
+        sim.HasMove = (c0, m) => allowed == null || Array.IndexOf(allowed, m) >= 0;
+        sim.FoodLevel = (k, f) => f == "icecream" || f == "popsicle" ? 5 : f == "donut" ? 1 : 3;
+        sim.Init(0, "living");
+        if (sim.Vis.Count == 0) { Check(false, "a creature in the living room"); return; }
+        var c = sim.Vis[0];
+        foreach (var k in new[] { "h", "c", "e", "f" }) c.N[k] = 50;
+        double now = 1000;
+        void Step(double ms) { for (double t = 0; t < ms; t += 50) { now += 50; sim.Tick(now); } }
+        // into a room, carried (unselected after), until a room's move starts (at most 3 minutes)
+        bool Until(string room) { sim.Enter(room, c, null, now); sim.Sel = null; plays.Clear(); for (int i = 0; i < 3600 && c.RoomMove == null; i++) { now += 50; sim.Tick(now); } return c.RoomMove != null; }
+
+        allowed = null;
+        bool k1 = Until("kitchen");
+        Check(k1 && (c.RoomMove == "eat_icecream" || c.RoomMove == "eat_popsicle") && plays.Contains(c.RoomMove), $"kitchen: eats one of its favourites ({c.RoomMove})");
+        double wa = c.WanderAt; Step(1000);
+        Check(c.RoomMove != null && !c.Moving && c.WanderAt == wa, "  stays put while it eats");
+        sim.OnRig(c, "idle", now);
+        Check(c.RoomMove != null, "  an idle from before the move doesn't end it");
+        sim.OnRig(c, c.RoomMove, now); Step(3000); sim.OnRig(c, "idle", now);
+        Check(c.RoomMove == null && c.WanderAt > now && c.WanderAt < now + 4000, "  the rig back to idle: over, walks on soon");
+
+        allowed = new[] { "shower", "showerout" };
+        bool b1 = Until("bathroom");
+        Check(b1 && c.RoomMove == "shower", $"bathroom: the shower ({c.RoomMove})");
+        sim.OnRig(c, "shower", now); plays.Clear(); Step(11500);
+        Check(c.RoomMove == "showerout" && plays.Contains("showerout"), "  then steps out of it");
+        sim.OnRig(c, "showerout", now); Step(500); sim.OnRig(c, "idle", now);
+        Check(c.RoomMove == null, "  and it's over at idle");
+
+        allowed = new[] { "liein", "liewake" };
+        bool n1 = Until("bedroom");
+        Check(n1 && c.RoomMove == "liein", $"bedroom: lies down for a nap ({c.RoomMove})");
+        sim.OnRig(c, "liein", now); sim.OnRig(c, "lie", now); Step(5000); sim.OnRig(c, "idle", now);
+        Check(c.RoomMove == "liein", "  sleeps on (a stray idle doesn't wake it)");
+        plays.Clear(); Step(17000);
+        Check(c.RoomMove == "liewake" && plays.Contains("liewake"), "  wakes up after a while");
+        plays.Clear(); sim.GoTo(c, c.X + 90, c.Y, null, now);
+        Check(c.RoomMove == null && plays.Contains("idle"), "  sent walking: stopped first (back to idle)");
+
+        allowed = null;
+        sim.Enter("living", c, null, now); sim.Sel = null; Step(120000);
+        Check(c.RoomMove == null && !plays.Exists(p => p.StartsWith("eat_") || p.StartsWith("bath_") || p == "liein" || p == "shower"), "living room: no room moves");
+        Check(c.N["h"] == 50 && c.N["c"] == 50 && c.N["e"] == 50, "  and no need rose from any of them");
+
+        sim.RoomMoves = false; allowed = null; sim.Enter("kitchen", c, null, now); sim.Sel = null; plays.Clear(); Step(60000);
+        Check(!plays.Exists(p => p.StartsWith("eat_")), "RoomMoves off (the page's house): none");
     }
 
     // ---- HouseNeeds on its own ----
@@ -186,6 +253,17 @@ static class NeedsCheck
         Run(200);
         Check(c.NeedMove == null && plays.Count == 0, "NeedMoves off: the line only");
         sim.NeedMoves = true;
+
+        // (2026-12-12, the user) eating, napping, the bath, the shower... in the house play their moves but raise no food,
+        // sleep or clean (only their games do: RaiseNeed); play still raises fun
+        HoldStill(); foreach (var k in new[] { "h", "c", "e", "f" }) c.N[k] = 40;
+        foreach (var m in new[] { "eat", "dine", "nap", "sit", "lounge", "sun", "bath", "shower", "wash", "brush" }) { c.Mode = m; Run(500); }
+        Check(c.N["h"] == 40 && c.N["e"] == 40 && c.N["c"] == 40, $"the house's pieces raise no food, sleep or clean (h {c.N["h"]}, e {c.N["e"]}, c {c.N["c"]})");
+        c.Mode = "play"; Run(500);
+        Check(c.N["f"] > 40, $"  play still raises fun ({c.N["f"]:0.0})");
+        sim.NeedsByGamesOnly = false; c.Mode = "eat"; Run(500);
+        Check(c.N["h"] > 40, $"  NeedsByGamesOnly off (the page's house): eating raises food ({c.N["h"]:0.0})");
+        sim.NeedsByGamesOnly = true; HoldStill();
 
         // a creature not in the house's squad: kept in the save's needs, and saved
         sim.RaiseNeed("zzunknown", "e", 25);

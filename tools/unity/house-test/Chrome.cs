@@ -101,7 +101,7 @@ static class CreatureCheck
         var d = Program.Data(); var hs = Program.LoadFixture(d, T.Str("fixture"));
         hs.EnterRoomSaveOnly(T.Str("room"));
         var walk = new HouseWalk(File.ReadAllText(Path.Combine(Program.Res, "walk.json")));
-        var sim = new HouseCreatures(hs, walk) { NeedMoves = false };   // (the page has no need moves)
+        var sim = new HouseCreatures(hs, walk) { NeedMoves = false, NeedsByGamesOnly = false };   // (the page has no need moves; its pieces raise the needs)
         // the page's draws: the creature functions' share of its own stream, and house-walk.js's
         var page = new Queue<double>(); var hw = new Queue<double>(); var other = new Dictionary<string, int>();
         foreach (List<object> e in T.Arr("rng"))
@@ -168,7 +168,7 @@ static class ActCheck
         hs.EnterRoomSaveOnly(T.Str("room"));
         var walkJson = File.ReadAllText(Path.Combine(Program.Res, "walk.json"));
         var walk = new HouseWalk(walkJson);
-        var sim = new HouseCreatures(hs, walk) { NeedMoves = false };   // (the page has no need moves)
+        var sim = new HouseCreatures(hs, walk) { NeedMoves = false, NeedsByGamesOnly = false };   // (the page has no need moves; its pieces raise the needs)
         sim.SetMoves(walkJson);
         var page = new Queue<double>(); var hw = new Queue<double>(); var bq = new Queue<double>();
         foreach (List<object> e in T.Arr("rng")) { string k = (string)e[0]; double v = (double)e[2]; if (k == "house-page") page.Enqueue(v); else if (k == "house-walk.js") hw.Enqueue(v); else if (k == "beach.js") bq.Enqueue(v); }

@@ -347,7 +347,9 @@ namespace SquishSquad.House.View
         // wood look, app/menu.js REDESIGN_V9; hidden on the house map and over the Catalog), cut by export-hud.mjs: back to
         // the menu
         UiPiece _back;
-        bool BackOn => !_sim.Map && !_sim.Shop;
+        // (2026-12-12, the user: "when we are in 'renovation' mode, hide and disable the back button that returns us to
+        // the home screen": hidden and not pressable in Renovate; its own Done closes it)
+        bool BackOn => !_sim.Map && !_sim.Shop && !_sim.Edit;
         double[] BackBox() { var o = _hud.Back; if (o == null) return null; double dk = UiPiece.PxPerDp / _k; return new[] { o.Left * dk - HouseFrame.MX, 393 + HouseFrame.MY - (o.Bottom + o.H) * dk, o.W * dk, o.H * dk }; }
         bool OnBack(double fx, double fy) { var b = BackBox(); return BackOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawBack()
@@ -432,10 +434,13 @@ namespace SquishSquad.House.View
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 // Android's back, as the app's (webgame/app/bridge.js back): the house map goes back to the room (its own
-                // Back to room); anything else, the Catalog and its detail, Renovate, a focused friend, a piece's menu
-                // included, leaves the house at once (saved), as `.mm-hback` does there (the user, 2026-11-27: match
+                // Back to room); anything else, the Catalog and its detail, a focused friend, a piece's menu included
+                // (not Renovate: below), leaves the house at once (saved), as `.mm-hback` does there (the user, 2026-11-27: match
                 // the app, not one layer per press)
                 if (_sim.Map) { _sim.CloseMap(); return; }
+                // (2026-12-12, the user: in Renovate the way back to the menu is off) Renovate isn't left for the menu:
+                // the Catalog opened from it closes back to it, else Renovate closes as its Done does
+                if (_sim.Edit) { if (_sim.Shop) _sim.CloseShop(); else _sim.DoneEdit(now); return; }
                 Leave(); return;
             }
             HandleInput(now);

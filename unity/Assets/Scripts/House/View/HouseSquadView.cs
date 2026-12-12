@@ -21,6 +21,7 @@ namespace SquishSquad.House.View
             public GameObject Root;
             public CreatureView Rig;
             public IHouseRig Live;
+            public NativeRig Native;   // (its moves list: the rooms' moves, HouseRoomActs)
             public UiPiece Still, Floor, Tag, Say, Board, Rod, Ring;
             public string TagFor, SayFor;
             public float K0, StillW, StillH;
@@ -66,6 +67,22 @@ namespace SquishSquad.House.View
             sim.Fidg = c => _all.TryGetValue(c, out var o) && o.Live != null && o.Live.InFidget();
             sim.PlayIdle = c => { if (_all.TryGetValue(c, out var o)) o.Rig?.Play("idle"); };
             sim.Play = (c, n) => { if (_all.TryGetValue(c, out var o)) o.Rig?.Play(n); };
+            // (2026-12-12) the rooms' moves between walks (HouseRoomActs): the moves its rig has, the foods it likes
+            sim.HasMove = (c, m) => _all.TryGetValue(c, out var o) && o.Native != null && MovesOf(c.Key, o.Native).Contains(m);
+            sim.FoodLevel = SquishSquad.Games.Feed.FoodLists.Level;
+        }
+
+        // a creature's moves (NativeRig.MoveList's "M\t<move>\t<name>" lines), read from its rig the first time a room's
+        // move is picked for it (one call into the rig a creature for the session), kept by its key
+        static readonly Dictionary<string, HashSet<string>> _moves = new Dictionary<string, HashSet<string>>();
+        static HashSet<string> MovesOf(string key, NativeRig rig)
+        {
+            if (_moves.TryGetValue(key, out var set)) return set;
+            set = new HashSet<string>();
+            foreach (var line in (rig.MoveList() ?? "").Split('\n'))
+                if (line.StartsWith("M\t", StringComparison.Ordinal)) { int e = line.IndexOf('\t', 2); set.Add(e > 2 ? line.Substring(2, e - 2) : line.Substring(2)); }
+            _moves[key] = set;   // (kept even empty: the rig couldn't say, so no room moves for it, not asked again)
+            return set;
         }
 
         static readonly TextStyle TagStyle = new TextStyle { Font = "Fredoka_700Bold", Size = 16, Color = "#5b3418" };
@@ -91,6 +108,7 @@ namespace SquishSquad.House.View
                 o.Rig = CreatureView.Create(o.Root.transform, rig, new Rect(-60 * o.K0, -108 * o.K0, 120 * o.K0, 120 * o.K0), 0);
                 o.RigMr = o.Rig.GetComponent<MeshRenderer>();
                 o.Live = rig as IHouseRig;
+                o.Native = rig as NativeRig;
                 if (_frozen) o.Rig.enabled = false;
             }
             else

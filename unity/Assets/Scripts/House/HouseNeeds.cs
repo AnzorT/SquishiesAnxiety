@@ -5,7 +5,8 @@
 // HouseSave.ToJsonKeepingUnknown, read at HouseSave.Load; an old save without it isn't decayed). Under Low a creature
 // shows it in the crib (HouseCreatures.NeedTick: the stinky loop, a hungry drool, a yawn) and the phone is reminded
 // when the first one gets there (NextLow → App/Reminders.cs → push.need → functions/reminders.js). The games raise
-// them (Raise / HouseCreatures.RaiseNeed): the kitchen's feeding game h, the bedroom's sleepover e.
+// them (Raise / HouseCreatures.RaiseNeed): the kitchen's feeding game h, the bedroom's sleepover e. Only the games raise
+// food, sleep and clean (2026-12-12, the user); the house's pieces and the beach raise only fun (HouseCreatures.HouseRaise).
 // Plain C# (tools/unity/house-test `needs` checks it).
 using System;
 using System.Collections.Generic;

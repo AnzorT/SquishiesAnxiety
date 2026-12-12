@@ -455,6 +455,7 @@ namespace SquishSquad.House
         /// eating ends, a dance stops.</summary>
         public void OnRig(HouseCreature c, string n, double now)
         {
+            if (c.RoomMove != null && c.Mode == "free") { RoomRig(c, n, now); return; }   // (2026-12-12: a room's move: HouseRoomActs)
             if (n != "idle" || !Vis.Contains(c)) return;
             void Again(string st) => Later(220, () => { if (Vis.Contains(c)) Play(c, st); });
             if (c.WSt != null && (c.Mode == "bath" || c.Mode == "splash" || c.Mode == "shower" || c.Mode == "swing" || c.Mode == "ride" || BHOLD.Contains(c.Mode))) Again(c.WSt);
@@ -491,8 +492,8 @@ namespace SquishSquad.House
             if (c.BowlEnd != 0 && now >= c.BowlEnd) BowlDone(c, now);
             string fx = c.Mode == "rplay" ? (c.PRig ? null : c.PAnim == "dance" ? "note" : "spark") : c.WSt != null ? null : FXM.TryGetValue(c.Mode, out var m) ? m : null;
             if (fx != null && !c.Moving && now > c.FxAt) { c.FxAt = now + FXR[fx] * (0.7 + Rand() * 0.6); Emit(c, fx, now); }
-            if (REC.TryGetValue(c.Mode, out var rec) && !c.Moving)
-                c.N[rec.k] = Math.Min(100, c.N[rec.k] + rec.v * dt * (S.H.Obj("night").Truthy(S.Cur) && c.Mode == "nap" ? 2 : 1));
+            if (REC.TryGetValue(c.Mode, out var rec) && !c.Moving)   // (2026-12-12: fun only; food, sleep, clean from their games: HouseRaise)
+                HouseRaise(c, rec.k, rec.v * dt * (S.H.Obj("night").Truthy(S.Cur) && c.Mode == "nap" ? 2 : 1));
         }
     }
 }

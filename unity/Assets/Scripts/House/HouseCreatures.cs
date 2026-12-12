@@ -130,7 +130,7 @@ namespace SquishSquad.House
             for (int i = 0; i < Vis.Count; i++)
             {
                 var c = Vis[i];
-                c.Spin = 0; c.Face = 0; c.Wk = 0; c.Lift = 0; c.LiftTo = 0; c.Z = null; c.Mode = "free"; c.Hold = 0; c.NeedMove = null;
+                c.Spin = 0; c.Face = 0; c.Wk = 0; c.Lift = 0; c.LiftTo = 0; c.Z = null; c.Mode = "free"; c.Hold = 0; c.NeedMove = null; c.RoomMove = null;
                 if (c == carry)
                 {
                     var sp = dIn != null ? Pt(dIn.Arr("spawn")) : (426, 210); var wk = dIn != null ? Pt(dIn.Arr("walk")) : (426, 250);
@@ -197,6 +197,7 @@ namespace SquishSquad.House
         public void GoTo(HouseCreature c, double x, double y, Action cb, double now, bool run = false, bool sea = false)
         {
             if (c.NeedMove != null) EndNeed(c);   // (a need's loop stops before it walks off)
+            else if (c.RoomMove != null) StopRoom(c, now);   // (and a room's move: HouseRoomActs)
             else if (Fidg(c)) PlayIdle?.Invoke(c);
             Leave(c, false, now);
             var (tx, ty) = ClampF(x, y, null, sea);
@@ -300,7 +301,7 @@ namespace SquishSquad.House
                         if (sm != null && sm.Value != 0) { double a = Math.Abs(tgt), sg = tgt < 0 ? -1 : 1; tgt = sg * (a <= 90 ? Math.Min(a, sm.Value) : Math.Max(a, 180 - sm.Value)); }
                     }
                 }
-                else if (c.Mode == "free" && now > c.WanderAt && now > c.Hold && !Edit && SelC != c && !Fidg(c)) Wander(c, now);
+                else if (c.Mode == "free" && now > c.WanderAt && now > c.Hold && !Edit && SelC != c && !Fidg(c)) { if (!RoomShow(c, now)) Wander(c, now); }   // (2026-12-12: now and then a room's move instead: HouseRoomActs)
                 double dd = ((tgt - c.Spin) % 360 + 540) % 360 - 180; c.Spin += dd * Math.Min(1, dt * 7);
                 c.Wk += ((c.Moving && !standing ? 1 : 0) - c.Wk) * Math.Min(1, dt * 8);
                 if (c.Moving && !standing) c.Ph += dt * 11 * spd;
@@ -315,6 +316,7 @@ namespace SquishSquad.House
                 if (c.TurnAt != 0 && now >= c.TurnAt) { c.TurnAt = 0; c.Face = 0; }
                 ActTick(c, now, dt, standing);
                 if (c.NeedMove != null) NeedTick(c, now);
+                if (c.RoomMove != null) RoomTick(c, now);
                 if (c.Mode == "free" && !c.Moving && now > c.NeedAt)
                 {
                     c.NeedAt = now + 14000 + Rand() * 9000;
@@ -374,6 +376,21 @@ namespace SquishSquad.House
         /// <summary>The needs shown with the rig's moves (off: the page's house exactly, for tools/unity/house-test's replays
         /// of the page).</summary>
         public bool NeedMoves = true;
+        /// <summary>(2026-12-12, the user: "the only way to increase the status of their food, sleep and bath is only by
+        /// playing their specific minigames ... its ok to display the animations but do not increase their stats from
+        /// it") food, sleep and clean rise only from their games (RaiseNeed: Feed, Shh! Sleepover; the bath's once it's in
+        /// Unity): using a piece (eating, napping, the bath, the shower, washing...) or the beach (swimming, roasting,
+        /// fishing) plays its moves and leaves them as they are. Fun still rises from play. Off: the page's house
+        /// exactly (tools/unity/house-test's replays of the page).</summary>
+        public bool NeedsByGamesOnly = true;
+
+        /// <summary>A need raised by something done in the house (REC's recovery by mode, the beach): kept in 0..100;
+        /// nothing for food, sleep or clean while NeedsByGamesOnly.</summary>
+        void HouseRaise(HouseCreature c, string need, double amount)
+        {
+            if (NeedsByGamesOnly && need != "f") return;
+            c.N[need] = Math.Min(100, (c.N.TryGetValue(need, out var v) ? v : 0) + amount);
+        }
 
         // what each need shows, with the rig's own moves (the rig has no "hungry" move of its own: the feeding game's
         // feed_want5, "can't wait": bouncing, both arms up reaching, drooling; three of its 0.9 s cycles), its looping
@@ -387,7 +404,7 @@ namespace SquishSquad.House
         void NeedShow(HouseCreature c, string kind, double now, bool standing)
         {
             var move = NeedMoveOf(kind);
-            if (!NeedMoves || move == null || Edit || c.NeedMove != null || standing || c.Arrive != null || c.Keep != null) return;
+            if (!NeedMoves || move == null || Edit || c.NeedMove != null || c.RoomMove != null || standing || c.Arrive != null || c.Keep != null) return;
             c.NeedMove = move; c.NeedKind = kind; c.NeedLoop = kind != "e"; c.NeedEnd = now + NeedMsOf(kind);
             c.WanderAt = Math.Max(c.WanderAt, c.NeedEnd + 800);
             Play(c, move);
