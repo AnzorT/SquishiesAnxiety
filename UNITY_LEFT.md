@@ -25,6 +25,24 @@ should raise clean until Bubble Scrub is ported.
   bobbing chest. `shop-test`'s Chests / Daily shots now differ from the app on purpose.
 - Open: the Shop takes the roster switches when it opens, not while it's open. Measure the Daily / Chests tabs (lab.sh).
 
+### Squish Sort
+- 100 levels in 10 kitchens of 10 (kitchen 1 the old one, 2-10 vector kitchens in `Games/Sort/SortKitchens.cs`:
+  Cottage, Farmhouse, Diner, Modern, Sunny, Pastry, Chef's, Grand, Palace; on the map through `LevelMap.RoomSvg` and
+  behind each level, kept on the device by BakedCache, ~10 MB each). Levels 51-100 go round the fridges again with
+  bigger shelves and more twists (`Levels.LAP_TWO`); no server cap (firestore.rules checks nothing of Sort's); a save
+  that won level 50 moves on to 51. The old RN app still stops at 50.
+- Each kitchen opens behind a star gate (StarGate), held on the map (a toast), on NEXT (a NEXT KITCHEN card) and on a
+  level opened from elsewhere (the one before it opens).
+- The hearts and the clock in a glass pill at the top middle; the shelves start under it (the tallest fridges' spots
+  ~24 dp; on the phone, check the pill over the fridge's top panel and screens narrower than 856 dp).
+- HOW TO PLAY is the game's own card (`SortRules`): the basics and three squishies jumping, then only the twists met.
+  Each twist (moving food 3, impostors 6, sneaky swap 8, mixed up 10) gets a NEW TWIST! card the first time
+  (`sort.twists.<twist>`). The map's "+1 SHELF · N SHELVES" signs and the level's +1 SHELF chip are gone.
+- Blitz: the clock top middle, no "1 MISTAKE = GAME OVER" chip, a rules card as it opens (not on PLAY AGAIN). A lost
+  level offers Blitz's save first (an ad once, gems at the rising price; 1 heart back or +30 s).
+- To do: lab.sh on the A15 (a kitchen's first draw behind a level, the map's kitchen strips aren't cached); new web
+  captures for `sort-test`; the sort differential test matches the JS on 32,831 cases (its 50-only checks limited).
+
 ### House needs, room moves, Renovate's back
 - Food, sleep and clean rise only from their games (Feed, Shh! Sleepover, and Bubble Scrub once it's ported). The
   house's pieces and the beach still play their moves but raise only fun (`HouseCreatures.HouseRaise`,
