@@ -63,7 +63,7 @@ namespace SquishSquad.Games.Park
         (double x, double y, double k) CloudPlace(Sq s)
         {
             double k = Depth(s.Y), bh = H0 * k, w = Math.Max(0.2, s.Worry);
-            return (s.X, s.Y - bh * 0.96 - 40 * k, (0.7 + 0.55 * w) * k);
+            return (s.X, s.Y - bh * 0.96 - 40 * k, (0.85 + 0.5 * w) * k);
         }
         ParkRun R;
         readonly List<Sq> _sqs = new List<Sq>();
@@ -426,7 +426,9 @@ namespace SquishSquad.Games.Park
             double j = ParkArt.Jelly(t - s.BumpAt, s.BumpAmp);
             var hop = ParkArt.Hop((t - s.HopAt) / 0.55, 38);
             j += hop.sq + stl.sq; lift += hop.lift + stl.lift;
-            sx *= (1 + j) * s.FaceK; sy *= 1 - j;
+            // turning: it narrows to 40% and flips there (never down to a sliver)
+            double fk = s.FaceK >= 0 ? 0.4 + 0.6 * s.FaceK : -(0.4 - 0.6 * s.FaceK);
+            sx *= (1 + j) * fk; sy *= 1 - j;
             double bw = s.W * k, bh = H0 * k;
             // the shadow (pink and glowing under a drop target)
             bool tgt = _target == s;
@@ -454,7 +456,7 @@ namespace SquishSquad.Games.Park
                 int shade = (int)Math.Round(Math.Min(1, w) * 8);
                 // it pops in (overshooting), bobs over the head, and throbs when it's about to burst
                 double pin = ParkArt.Back(Math.Min(1, (t - s.CloudAt) / 0.4)), throb = w > 0.8 ? 1 + 0.05 * Math.Sin(t * 14) : 1;
-                double ck = (0.7 + 0.55 * w) * pin * throb, cx = x + tx * 0.5, cy = y - bh * 0.96 - lift * 0.8 + Math.Sin(t * 2.6 + s.Slot) * 4;
+                double ck = (0.85 + 0.5 * w) * pin * throb, cx = x + tx * 0.5, cy = y - bh * 0.96 - lift * 0.8 + Math.Sin(t * 2.6 + s.Slot) * 4;
                 var cm = Affine.Translate(cx, cy) * Affine.Rotate(Math.Sin(ph * 3) * 5) * Affine.ScaleBy(ck * k, ck * k) * Affine.Translate(-60, -83);
                 bool rain = w > 0.5 && R.Level >= RainLevel;
                 if (rain)
