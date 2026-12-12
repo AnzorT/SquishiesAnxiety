@@ -227,7 +227,50 @@ namespace SquishSquad.Games.Shared
             return o;
         }
 
-        string StateOf(int lv) => lv < _cur ? "done" : lv == _cur ? (_stars(lv) > 0 ? "done" : "current") : "locked";
+        string StateOf(int lv) => lv < _cur ? "done" : lv == _cur ? (_stars(lv) > 0 ? "done" : Gated(lv) ? "locked" : "current") : "locked";
+
+        // ---- the star gates (Games/Shared/StarGate.cs, the user 2026-12-12): a room's first level opens with stars ------
+        Func<int, int> _gateAt;   // the stars level lv's room asks for if lv opens a room, else 0
+        int _have;                // the player's stars in this game
+        /// <summary>A tap on a level held at a gate: (the level, the stars it asks for, the player's).</summary>
+        public Action<int, int, int> OnGated;
+
+        /// <summary>The rooms' gates (StarGate.ByRooms / AtLevels) and the player's stars. null: no gates.</summary>
+        public void SetGates(Func<int, int> gateAt, int have)
+        {
+            _gateAt = gateAt; _have = have;
+            _gates = null;
+        }
+
+        /// <summary>Whether level lv is the player's next one and waits for stars.</summary>
+        public bool Gated(int lv) => StarGate.Holds(lv, _cur, _have, _gateAt);
+
+        // the stars still wanted, over each room's first level not reached yet
+        sealed class GatePill { public int Need, Have; public string Markup; public float W, H; }
+        GatePill[] _gates;
+
+        void DrawGates(LayerFrame f, Affine content, float opacity, Func<float, float, bool> onScreen)
+        {
+            if (_gateAt == null) return;
+            _gates ??= new GatePill[_n];
+            for (int i = 0; i < _n; i++)
+            {
+                int lv = i + 1, need = _gateAt(lv);
+                if (need <= 0 || lv < _cur || need <= _have || !Built(i)) continue;
+                var p = _points[i];
+                if (!onScreen(p.X - 80, p.X + 80)) continue;
+                var g = _gates[i];
+                if (g == null || g.Need != need || g.Have != _have)
+                {
+                    var (m, w, h) = MapArt.Gate(need, _have);
+                    _gates[i] = g = new GatePill { Need = need, Have = _have, Markup = m, W = w, H = h };
+                }
+                var l = f.L(Name(4, i, "map gate "));
+                l.Set(g.Markup, g.W, g.H, 4);
+                l.Transform = content * Affine.Translate(p.X - g.W / 2, p.Y - NODE / 2 - 14 - g.H);
+                l.Opacity = opacity * (float)Math.Max(0, Math.Min(1, _anims[i].T.GetValue()));
+            }
+        }
 
         // (a forest map: no head by the current level; the app's walker, the selected character's live rig, stands there)
         string Mascot => _forest == null && _uris.Count > 0 ? _uris[(_cur * 11) % _uris.Count] : null;
@@ -297,7 +340,7 @@ namespace SquishSquad.Games.Shared
             bool OnScreen(float x0, float x1) => x1 - sx > -40 && x0 - sx < _width + 40;
             if (_forest != null) DrawForest(f, content, opacity, OnScreen);
             // the dots (2026-11-29: each pair's made once a colour, and kept; they were made every frame, then found unchanged)
-            _names ??= new string[4, _n];
+            _names ??= new string[5, _n];
             if (_forest == null) _dots ??= new Dots[_n];
             for (int i = 0; _forest == null && i < _n - 1; i++)
             {
@@ -384,6 +427,7 @@ namespace SquishSquad.Games.Shared
                     hl.Opacity = op;
                 }
             }
+            DrawGates(f, content, opacity, OnScreen);
             if (_forest != null && _forest.Walker != null) DrawWalker(f, content, opacity, OnScreen);
         }
 
@@ -609,6 +653,7 @@ namespace SquishSquad.Games.Shared
                 var steps = new List<CompositeAnimation>();
                 foreach (var k in new[] { 1, -1, 0.7, -0.7, 0.3, 0 }) steps.Add(Animated.Timing(A.Shake, Fx.Timing(k, 45)));
                 Animated.Sequence(steps).Start();
+                if (Gated(lv)) OnGated?.Invoke(lv, _gateAt(lv), _have);
                 return;
             }
             Snd.Play("sd_select");

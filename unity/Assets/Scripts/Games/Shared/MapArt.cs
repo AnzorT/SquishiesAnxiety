@@ -130,6 +130,30 @@ namespace SquishSquad.Games.Shared
             return s.Markup;
         }
 
+        // ---- a room's star gate (StarGate.cs): a padlock, a star and "have/need" in the banner's pill -------------------
+        public static readonly TextStyle GateText = new TextStyle { Font = Display, Size = 15, Color = "#ffffff", Shadows = new[] { new Shadow(INK, 0, 1.5f, 0) } };
+
+        /// <summary>The pill over a room's first level while the player lacks its stars: its markup and box.</summary>
+        public static (string markup, float w, float h) Gate(int need, int have)
+        {
+            string text = $"{have}/{need}";
+            float b = Bw(2.5f), tw = new TextFlow(text, GateText, 0.5f).MaxContent();
+            float lock_ = 16, star = 18, pad = 9, gap = 4, h = 30;
+            float w = b + pad + lock_ + gap + star + gap + tw + pad + b;
+            var s = new UiSvg(w, h);
+            s.Box(0, 0, w, h, new BoxStyle { Background = "#7a4214", Radius = h / 2, BorderWidth = b, BorderColor = "#ffe6a8" });
+            float x = b + pad, cy = h / 2;
+            // the padlock: the shackle (no bottom border) over the body
+            float sw = Bw(2.5f);
+            s.Box(x + 3, cy - 9, 10, 10, new BoxStyle { Radius = 5, Borders = new[] { sw, sw, 0, sw }, BorderColor = "#ffe6a8" });
+            s.Box(x, cy - 3, lock_, 11, new BoxStyle { Background = "#ffe6a8", Radius = 3 });
+            x += lock_ + gap;
+            s.Raw($"<svg x=\"{F(x)}\" y=\"{F(cy - star / 2)}\" width=\"{F(star)}\" height=\"{F(star)}\" viewBox=\"0 0 24 24\" overflow=\"visible\"><path d=\"{STAR_D}\" fill=\"#ffd23a\" stroke=\"#b86200\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg>");
+            x += star + gap;
+            s.Text(text, x, Snap((h - UiSvg.LineBox(GateText)) / 2), GateText, tw + 1, 0);
+            return (s.Markup, w, h);
+        }
+
         /// <summary>ui.js Head: a creature's still in a white sticker circle.</summary>
         public static string Head(float size, string picture, string ring = "#ffffff", string bg = "#f6efff")
         {
