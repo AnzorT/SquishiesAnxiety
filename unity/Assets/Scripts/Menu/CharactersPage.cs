@@ -39,7 +39,17 @@ namespace SquishSquad.Menu
             var (owned, inUse) = CharactersPageLink.Squad(l.roster, l.demo, pl);
             int tips = l.gs?.tips?.Length ?? 1;
             _m = new CharactersModel(l, w, h, owned, inUse, nowMs, UnityEngine.Random.Range(0, Math.Max(1, tips)));
-            _m.OnChoose = key => { var c = Array.Find(l.roster, x => x.key == key); if (c != null) CharactersPageLink.Select(c); };
+            // CHOOSE: saved as before (the menu shows the new creature once the page closes: MenuScreen.TickPage), and the
+            // page stays: IN USE moves to its card at once and the creature does one of its happy moves (2026-12-12, the
+            // user: "instead a selected character does one of the animations from the happy group and it doesn't kick us
+            // to the main screen"; the profile's change closed the page: MenuScreen.SetPlayer rebuilt the menu)
+            _m.OnChoose = key =>
+            {
+                var c = Array.Find(l.roster, x => x.key == key);
+                if (c != null) CharactersPageLink.Select(c);
+                _chosen = key;
+                Cheer();
+            };
             _m.OnShop = () =>
             {
                 // the app closes the page and opens the Shop (not in the Unity version yet)
@@ -65,6 +75,9 @@ namespace SquishSquad.Menu
             {
                 _profileSeen = pl.Profile;
                 var (owned, inUse) = CharactersPageLink.Squad(_m.L.roster, _m.L.demo, pl);
+                // (until the profile says the one just chosen, it stays in use here: another change of the profile can
+                // come back before the choice's own)
+                if (_chosen != null) { if (inUse == _chosen) _chosen = null; else inUse = _chosen; }
                 _m.SetOwned(owned, inUse);
             }
             // (while the loading screen covers the page: the live creature mounted from its second frame, and the page's
@@ -99,7 +112,19 @@ namespace SquishSquad.Menu
         double _liveAt;
         Vector3 _liveHome;
         readonly CreatureTouch _touch = new CreatureTouch();
+        // (its happy moves: what menu.js showRig greets with for one that's owned; CHOOSE plays one too)
         static readonly string[] OwnHello = { "happy", "love", "cheer" }, LockedHello = { "look", "surprised" };
+        string _chosen;   // (CHOOSE's creature, until the profile says it's in use)
+
+        // CHOOSE: the win sound (menu.js choose) and the creature on the platform does one of its happy moves
+        void Cheer()
+        {
+            SquishSquad.Audio.MenuSynth.Play("win");
+            if (_live == null || _liveRig == null || _liveKey != _m.Pick || _m.LiveKey != _liveKey) return;
+            _greeted = true;   // (no hello after it)
+            _touch.Drop();
+            _live.Play(OwnHello[UnityEngine.Random.Range(0, OwnHello.Length)]);
+        }
 
         void TickLive(double now)
         {
@@ -178,7 +203,8 @@ namespace SquishSquad.Menu
 
         static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
 
-        bool _pressing, _inRow;
+        bool _pressing, _dragY;
+        DragScroll _drag;   // (what the finger drags: the card row sideways, or MOVES' list up and down)
         CharactersModel.HitKind _downHit;
         string _downKey;
 
@@ -186,10 +212,9 @@ namespace SquishSquad.Menu
         {
             if (Closed) return;
             if (back) { if (_m.Moves != null) CloseMoves(); else Closed = true; return; }
-            double pu = _m.G.Pu;
-            bool rowY = px.y / pu >= 284;
-            var row = _m.Moves?.Row ?? _m.Row;   // (the row under the creature: the cards, or MOVES while it's open)
-            if (wheel != 0 && rowY) row.Wheel(-wheel * 100);
+            double pu = _m.G.Pu, ux = px.x / pu, uy = px.y / pu;
+            bool inList = _m.Moves != null && _m.Moves.In(ux, uy), rowY = !inList && uy >= 284;
+            if (wheel != 0) { if (inList) _m.Moves.Row.Wheel(-wheel * 100); else if (rowY) _m.Row.Wheel(-wheel * 100); }
             // a finger on the creature is its rig's until it lifts (a poke, a squeeze, a turn)
             if (_touch.Active)
             {
@@ -207,29 +232,34 @@ namespace SquishSquad.Menu
             {
                 _pressing = true;
                 _downHit = _m.HitTest(px.x, px.y, out _downKey);
-                _inRow = rowY && !_m.Loading(nowMs);
-                if (_inRow) row.Down(px.x / pu, nowMs);
+                _drag = _m.Loading(nowMs) ? null : inList ? _m.Moves.Row : rowY ? _m.Row : null;
+                _dragY = inList;
+                _drag?.Down(_dragY ? uy : ux, nowMs);
                 if (_downHit == CharactersModel.HitKind.Card) _m.Press(_downKey, nowMs);
             }
+            var row = _drag;
+            bool dragged = row != null && row.Moved;
             bool inRowHit = _downHit == CharactersModel.HitKind.Card || _downHit == CharactersModel.HitKind.Move;
-            // a button (not a card or a move: those are in the row, dragged with it) shrinks while the finger stays on it
+            // a button (not a card or a move: those are in the row / the list, dragged with it) shrinks while the finger
+            // stays on it
             if (_pressing && (down || held) && !inRowHit && _downHit != CharactersModel.HitKind.None)
-                _m.Held = _m.HitTest(px.x, px.y, out _) == _downHit && !(_inRow && row.Moved) ? _downHit : CharactersModel.HitKind.None;
-            else if (held && _pressing && _inRow)
+                _m.Held = _m.HitTest(px.x, px.y, out _) == _downHit && !dragged ? _downHit : CharactersModel.HitKind.None;
+            else if (held && _pressing && row != null)
             {
-                row.Move(px.x / pu, nowMs);
+                row.Move(_dragY ? uy : ux, nowMs);
                 if (row.Moved) _m.Release(nowMs);
             }
-            // a move's chip shrinks while the finger stays on it, until the row is dragged
+            // a move's row shrinks while the finger stays on it, until the list is dragged
             if (_m.Moves != null)
-                _m.Moves.Held = _pressing && (down || held) && _downHit == CharactersModel.HitKind.Move && !row.Moved
+                _m.Moves.Held = _pressing && (down || held) && _downHit == CharactersModel.HitKind.Move && !(row != null && row.Moved)
                     && _m.HitTest(px.x, px.y, out string hk) == CharactersModel.HitKind.Move && hk == _downKey ? _downKey : null;
             if (!up || !_pressing) return;
             _pressing = false;
+            _drag = null;
             _m.Held = CharactersModel.HitKind.None;
             if (_m.Moves != null) _m.Moves.Held = null;
             _m.Release(nowMs);
-            if (_inRow && row.Up(nowMs)) return;   // (a drag isn't a tap)
+            if (row != null && row.Up(nowMs)) return;   // (a drag isn't a tap)
             var hit = _m.HitTest(px.x, px.y, out string key);
             if (hit != _downHit || key != _downKey) return;
             switch (hit)

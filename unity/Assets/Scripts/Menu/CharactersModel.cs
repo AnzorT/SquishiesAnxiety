@@ -7,16 +7,20 @@
 // The page (pu): the rays behind the platform turning (60 s a turn, sqSpin); the platform at (326, 190): its gold side,
 // its plate turning (12 s a turn) and its 16 lights riding round its rim (bulbRun: 49 keyframes, linear); the creature
 // over it at (351, 68) 150 x 150 (CharactersPage draws its live rig over the page; its still when the rig can't run), popping in when another is
-// picked (sqPop .55s cubic-bezier(.2,1.4,.4,1)), greyed (.sil) when not owned; its tags and name plate in a row at
-// 247 (gaps of 12, centred between 146 and 146 from the edges); CHOOSE (owned, not in use) or "Find it in chests"
-// (not owned) at (565, 118); the row of cards at 284 to the bottom (group by group, a group's label sticking to the
-// row's left edge while its cards pass under it, a line between groups), dragged sideways (dragRow), the arrows at its
-// ends jumping a group (380 ms ease-in-out). A tap on a card picks it; CHOOSE puts it in front of the house (the app's
-// toast at the bottom right for 2.4 s).
+// picked (sqPop .55s cubic-bezier(.2,1.4,.4,1)), greyed (.sil) when not owned; its name plate under the platform and
+// its rarity under the name, smaller (2026-12-12, the user: "remove [the group], and put the rarity of the character
+// below his name and smaller than the size of the name"; the spotlight lifted 30 pu to make room: Lift); CHOOSE
+// (owned, not in use) or "Find it in chests" (not owned) at (565, 118 - Lift); the row of cards at 284 to the bottom
+// (group by group, a group's label sticking to the row's left edge while its cards pass under it, a line between
+// groups), dragged sideways (dragRow), the arrows at its ends jumping a group (380 ms ease-in-out). A tap on a card
+// picks it; CHOOSE puts it in front of the house (the app's toast at the bottom right for 2.4 s) and the page stays
+// (CharactersPage: the creature cheers, IN USE moves to its card). MOVES at the top right opens the creature's moves
+// as a list down the right side (CharactersMoves).
 // The loading screen over it while it opens: five of the player's creatures dealt from the deck (one every 200 ms
-// from 160 ms, each turned over 300 ms after it lands), a tip changing every 2.8 s (no progress bar since 2026-11-16, the
-// user: "remove the progress bars"); once the page is ready (Unity: at once) and 1.9 s have passed, the cards fly up
-// and fade, then the screen fades.
+// from 160 ms, each turned over 300 ms after it lands; the ones landing on the deck last), the deck one card thinner
+// for each (5, 4, 3, 2, 1: the user, 2026-12-12, "it should decrease 1 by 1 and start with 5 cards"), a tip
+// changing every 2.8 s (no progress bar since 2026-11-16, the user: "remove the progress bars"); once the page is
+// ready (Unity: at once) and 1.9 s have passed, the cards fly up and fade, then the screen fades.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -96,16 +100,17 @@ namespace SquishSquad.Menu
             double x = xPx / G.Pu, y = yPx / G.Pu;
             if (Loading(_lastNow)) return HitKind.None;   // (the loading screen covers the page, its back orb too)
             if (PageGeom.In(Arr(L.back), x, y)) return HitKind.Back;
-            if (In(10, 330, 34, 34, x, y)) return HitKind.Prev;
-            if (In(G.PgW - 10 - 34, 330, 34, 34, x, y)) return HitKind.Next;
-            var act = ActPic();
-            if (act != null && PageGeom.In(new double[] { act.box[0] + Mid, act.box[1], act.box[2], act.box[3] }, x, y)) return HitKind.Act;
             if ((CanMove || Moves != null) && PageGeom.In(MovesBox, x, y)) return HitKind.Moves;
-            if (Moves != null)
+            // (MOVES' list over the page's right side takes what's under it)
+            if (Moves != null && Moves.In(x, y))
             {
-                key = y >= 284 ? Moves.HitTest(x, y) : null;
+                key = Moves.HitTest(x, y);
                 return key != null ? HitKind.Move : HitKind.None;
             }
+            if (In(10, 330, 34, 34, x, y)) return HitKind.Prev;
+            if (In(G.PgW - 10 - 34, 330, 34, 34, x, y)) return HitKind.Next;
+            var act = Moves == null ? ActPic() : null;
+            if (act != null && PageGeom.In(new double[] { act.box[0] + Mid, act.box[1] - Lift, act.box[2], act.box[3] }, x, y)) return HitKind.Act;
             if (y >= 284)
                 foreach (var c in _cards)
                 {
@@ -150,11 +155,11 @@ namespace SquishSquad.Menu
         // the arrows: the previous / next group
         double[] Starts() { var s = new double[L.groups.Length]; for (int i = 0; i < s.Length; i++) s[i] = L.groups[i].box[0] - 44; return s; }
         int GroupAt() { var s = Starts(); double x0 = Row.Value + 8; int i = 0; for (int j = 0; j < s.Length; j++) if (s[j] <= x0) i = j; return i; }
-        public bool PrevOff => Moves != null ? Moves.PrevOff : GroupAt() == 0 && Row.Value < 8;
-        public bool NextOff => Moves != null ? Moves.NextOff : GroupAt() >= L.groups.Length - 1 || Row.Value >= Row.Max - 4;
+        public bool PrevOff => GroupAt() == 0 && Row.Value < 8;
+        public bool NextOff => GroupAt() >= L.groups.Length - 1 || Row.Value >= Row.Max - 4;
 
-        // ---- MOVES (CharactersMoves): the creature's animations in the row's place ------------------------------------
-        /// <summary>The row of moves while MOVES is open, else null.</summary>
+        // ---- MOVES (CharactersMoves): the creature's animations, a list down the page's right side ---------------------
+        /// <summary>The list of moves while MOVES is open, else null.</summary>
         public CharactersMoves Moves { get; private set; }
         /// <summary>Whether the creature on the platform is live (its rig runs): MOVES shows only then.</summary>
         public bool CanMove;
@@ -163,22 +168,19 @@ namespace SquishSquad.Menu
         /// <summary>Opens MOVES with the rig's list (NativeRig.MoveList), the playing move `now` lit and in view.</summary>
         public void OpenMoves(string list, string now, double at)
         {
-            Moves = new CharactersMoves(list, G, at) { Now = now };
+            var mb = MovesBox;
+            Moves = new CharactersMoves(list, G, at, mb[1] + mb[3] + 9) { Now = now };
             Moves.Reveal(Moves.Lit);
         }
 
         public void CloseMoves() { Moves = null; }
 
-        /// <summary>The MOVES button: CHOOSE's box mirrored about the page's middle (left of the platform).</summary>
-        public double[] MovesBox
-        {
-            get
-            {
-                var b = L.choose.box;
-                double refW = L.reference != null && L.reference.pgW > 0 ? L.reference.pgW : G.PgW;
-                return new double[] { refW - (b[0] + b[2]) + Mid, b[1], b[2], b[3] };
-            }
-        }
+        /// <summary>The MOVES button: at the page's top right, level with the back orb (2026-12-12, the user: "the moves
+        /// button, put it at the top right of the screen"; it was CHOOSE's box mirrored, left of the platform). Its list
+        /// opens under it (CharactersMoves.PanelBox).</summary>
+        public double[] MovesBox => _movesBox ??= new double[] { G.PgW - CharactersMoves.Edge - MovesW, L.back[1] + L.back[3] / 2 - MovesH / 2, MovesW, MovesH };
+        double[] _movesBox;
+        public const double MovesW = 150, MovesH = 42;
 
         PageDraw _movesBtn, _doneBtn;
         bool _btnMade;
@@ -222,7 +224,6 @@ namespace SquishSquad.Menu
 
         public void Jump(int dir, double now)
         {
-            if (Moves != null) { Moves.Jump(dir, now); return; }
             var s = Starts();
             if (dir < 0) dir = Row.Value > s[GroupAt()] + 8 ? 0 : -1;
             int i = Math.Max(0, Math.Min(s.Length - 1, GroupAt() + dir));
@@ -275,15 +276,17 @@ namespace SquishSquad.Menu
             g.Header(d, g.At("head", L.head), L.head, L.back, Held == HitKind.Back);
             // the rays (sqSpin 60 s linear) about their middle, at the page's middle (left: 50%, since 2026-11-20)
             double rw = L.rays.box[2], rh = L.rays.box[3], sh = Mid;
-            d.Add(g.Pic("rays", L.rays, G.PgW / 2 - rw / 2, 170 - rh / 2, 1, PageGeom.About(rw / 2, rh / 2, Affine.Rotate(360 * Frac(te / 60000)))));
-            // the platform
-            d.Add(Shifted("side", L.side, sh));
+            d.Add(g.Pic("rays", L.rays, G.PgW / 2 - rw / 2, 170 - Lift - rh / 2, 1, PageGeom.About(rw / 2, rh / 2, Affine.Rotate(360 * Frac(te / 60000)))));
+            // the platform: its side's drop, the plate's glow and rim, its side (PlatformSide), the plate turning, its
+            // middle's light
+            d.Add(PlatformSide(true));
             d.Add(Shifted("glow", L.glow, sh));
+            d.Add(PlatformSide(false));
             double deg = 360 * Frac(te / 12000) % 30;
             var stripe = L.stripes[(int)Math.Round(deg / 0.5) % L.stripes.Length];
             d.Add(Shifted("stripes", stripe, sh));
             d.Add(Shifted("centre", L.centre, sh));
-            double rx = L.ring[0] + sh, ry = L.ring[1];
+            double rx = L.ring[0] + sh, ry = L.ring[1] - Lift;
             for (int i = 0; i < 16; i++)
             {
                 double p = Frac((te + i * 750) / 12000);
@@ -297,26 +300,23 @@ namespace SquishSquad.Menu
             {
                 var (sc, ty, op) = PopAt(now);
                 var css = sc == 1 && ty == 0 ? Affine.Identity : PageGeom.About(75, 75, Affine.ScaleBy(sc, sc) * Affine.Translate(0, ty));
-                d.Add(g.Pic("rig", Owns(Pick) ? st.still : st.sil, L.rig[0] + sh, L.rig[1], op, css));
+                d.Add(g.Pic("rig", Owns(Pick) ? st.still : st.sil, L.rig[0] + sh, L.rig[1] - Lift, op, css));
             }
-            // its tags and name plate
+            // its name plate, and its rarity under it, smaller (the group's tag that was right of the name is gone:
+            // the user, 2026-12-12); both centred under the platform
             var c = _byKey.TryGetValue(Pick ?? "", out var cc) ? cc : null;
             if (c != null)
             {
                 var rt = Array.Find(L.rarTags, q => q.rar == Math.Max(0, Math.Min(4, c.rar)));
                 var pl = Array.Find(L.plates, q => q.key == c.key);
-                var stg = Array.Find(L.setTags, q => q.set == c.set);
-                double w1 = rt?.box[2] ?? 0, w2 = pl?.box[2] ?? 0, w3 = stg?.box[2] ?? 0, total = w1 + 12 + w2 + 12 + w3;
-                double x = 146 + (G.PgW - 292 - total) / 2;
-                if (rt != null) d.Add(g.Pic("rar", rt, x, rt.box[1]));
-                if (pl != null) d.Add(g.Pic("plate", pl, x + w1 + 12, pl.box[1]));
-                if (stg != null) d.Add(g.Pic("set", stg, x + w1 + 12 + w2 + 12, stg.box[1]));
+                if (pl != null) d.Add(g.Pic("plate", pl, G.PgW / 2 - pl.box[2] / 2, PlateY));
+                if (rt != null) d.Add(g.Pic("rar", rt, G.PgW / 2 - rt.box[2] / 2, RarY, 1, PageGeom.About(rt.box[2] / 2, 0, Affine.ScaleBy(RarScale, RarScale))));
             }
-            var act = ActPic();
+            var act = Moves == null ? ActPic() : null;   // (hidden while MOVES' list is over its place)
             if (act != null)
             {
                 d.Add(Shifted("act", act, sh));
-                if (Held == HitKind.Act) G.Shrink(d, d.Count - 1, act.box[0] + sh + act.box[2] / 2, act.box[1] + act.box[3] / 2);
+                if (Held == HitKind.Act) G.Shrink(d, d.Count - 1, act.box[0] + sh + act.box[2] / 2, act.box[1] - Lift + act.box[3] / 2);
             }
             // MOVES (fading in .25s once the creature is live)
             bool showBtn = CanMove || Moves != null;
@@ -332,10 +332,8 @@ namespace SquishSquad.Menu
                 if (Held == HitKind.Moves) G.Shrink(d, d.Count - 1, mb[0] + mb[2] / 2, mb[1] + mb[3] / 2);
             }
 
-            // the row (MOVES in its place while it's open)
+            // the row
             int from = d.Count;
-            if (Moves != null) Moves.Draw(d, now);
-            else
             {
                 double sx = -Row.Value, top = 284;
                 PageDraw? meTag = null;
@@ -357,7 +355,8 @@ namespace SquishSquad.Menu
                         var css = ps == 1 ? Affine.Identity : PageGeom.About(cw / 2, ch / 2, Affine.ScaleBy(ps, ps));
                         if (cr.key == Pick && L.pv != null) d.Add(g.Pic("pv", L.pv, cx, cy, 1, css));
                         d.Add(g.Pic("card-" + cr.key, Owns(cr.key) ? set.card : set.locked, cx, cy, 1, css));
-                        if (cr.key == InUse && L.me != null) meTag = g.Pic("me", L.me, cx, cy, 1, css);   // (z-index 3: over the labels)
+                        if (cr.key == InUse && L.me != null)   // (z-index 3: over the labels; MeDrop lower, clear of its label)
+                            meTag = g.Pic("me", L.me, cx, cy + MeDrop, 1, ps == 1 ? Affine.Identity : PageGeom.About(cw / 2, ch / 2 - MeDrop, Affine.ScaleBy(ps, ps)));
                     }
                 }
                 // the group labels (sticky: at the row's left edge while their group passes, within their group)
@@ -369,15 +368,17 @@ namespace SquishSquad.Menu
                     double lw = gr.label[2];
                     double lx = Math.Max(gr.label[0], Math.Min(Row.Value + StickyEdge, gr.box[0] + gr.box[2] - lw));
                     if (lx + lw + sx < -20 || lx + sx > G.PgW + 20) continue;
-                    d.Add(g.Pic("label" + gi, lab, lx + sx, top + gr.label[1]));
+                    d.Add(g.Pic("label" + gi, lab, lx + sx, top + gr.label[1] - LabelRise));
                 }
                 if (meTag.HasValue) d.Add(meTag.Value);
-                g.ClipTo(d, from, 0, 284, G.PgW, 393 - 284);
+                g.ClipTo(d, from, 0, 284 - LabelRise - 2, G.PgW, 393 - 284 + LabelRise + 2);
             }
             d.Add(g.Pic("prev", L.prev, 10, 330, PrevOff ? 0.4 : 1));
             if (Held == HitKind.Prev) g.Shrink(d, d.Count - 1, 10 + 17, 330 + 17);
             d.Add(g.Pic("next", L.next, G.PgW - 10 - 34, 330, NextOff ? 0.4 : 1));
             if (Held == HitKind.Next) g.Shrink(d, d.Count - 1, G.PgW - 10 - 17, 330 + 17);
+            // MOVES' list, down the right side over the page
+            Moves?.Draw(d, now);
             // CHOOSE's toast (.sq-toast.r: at the bottom right, no motion, 2.4 s)
             if (_toast != null && now - _toastAt < 2400)
             {
@@ -398,7 +399,55 @@ namespace SquishSquad.Menu
         public string LiveKey;
 
         /// <summary>The creature's box on the platform (.rig: 150 x 150 pu, at the page's middle), pu.</summary>
-        public double[] RigBox => new double[] { L.rig[0] + Mid, L.rig[1], L.rig[2], L.rig[3] };
+        public double[] RigBox => new double[] { L.rig[0] + Mid, L.rig[1] - Lift, L.rig[2], L.rig[3] };
+
+        /// <summary>How far the spotlight (the rays, the platform, the creature, CHOOSE) is drawn above the app's place,
+        /// pu: room under the name plate for the rarity (the user, 2026-12-12), and air between the rarity and the row's
+        /// group labels (~11 pu). The name plate's and the rarity's tops (pu), and the rarity's size (its tag as cut, 22
+        /// pu tall: its text 10.5 against the name's 19).</summary>
+        public const double Lift = 30, PlateY = 216, RarY = 250, RarScale = 0.7;
+
+        /// <summary>The row's group labels drawn this much higher than the app's, and IN USE this much lower over its
+        /// card's top edge (pu): in the app the badge's top sat 4 pu over the label of a group's first card, and the two
+        /// read as one smudge (it overlapped before 2026-12-12 too: the cut's own places).</summary>
+        public const double LabelRise = 6, MeDrop = 2;
+
+        // The platform's side (its gold thickness under the plate: .ring .side, the app's ellipse 224 x 44 pu 7 pu under
+        // the plate with a 2.5 pu ink outline and a soft drop), drawn as a disc's side: from the rim's front edge straight
+        // down at its ends, then round its front. The app's ellipse came out 2.5 pu past the rim at both ends and crossed
+        // it, and the plate's glow (drawn over it) greyed its ink: the ring's outline showed doubled and blurred (the
+        // user, 2026-12-12: "the ring circle still isn't perfect"). Now its drop goes under the glow, as the app's did,
+        // and the side over it, sharp, meeting the rim's edge; one outline round the whole platform. Each drawn once,
+        // kept by its key (CharactersPageView), moved with the page.
+        // (the rim's outer edge: the plate, 200 x 40 = scaleY .2 of a 200 circle, and its 12 px ring squashed with it)
+        const float RimR = 112, RimRy = 22.4f, SideT = 7, SideInk = 2.5f;
+        PageDraw? _side, _sideDrop;
+        PageDraw PlatformSide(bool drop)
+        {
+            var have = drop ? _sideDrop : _side;
+            if (have.HasValue) return have.Value;
+            const float R = RimR, Ry = RimRy, T = SideT;
+            double x0 = L.ring[0] + Mid + 100 - R, y0 = L.ring[1] - Lift + 20 - Ry;
+            var p = G.Svg(PageDraw.Keyed + (drop ? "pldrop" : "plside"), x0, y0, 2 * R, 2 * Ry + T + 16, (sv, ox, oy) =>
+            {
+                float cx = ox + R, cy = oy + Ry;   // the plate's middle
+                // the side: below the rim's front edge, down T at its ends (r: in from the rim's ends, its ink inside it)
+                string Side(float r, float ry, float dy)
+                {
+                    float yr = (float)(Ry * Math.Sqrt(Math.Max(0, 1 - (r / R) * (r / R))));   // (where x = r meets the rim)
+                    return $"M{UiSvg.F(cx - r)} {UiSvg.F(cy + yr + dy)}A{UiSvg.F(R)} {UiSvg.F(Ry)} 0 0 0 {UiSvg.F(cx + r)} {UiSvg.F(cy + yr + dy)}"
+                        + $"V{UiSvg.F(cy + T + dy)}A{UiSvg.F(r)} {UiSvg.F(ry)} 0 0 1 {UiSvg.F(cx - r)} {UiSvg.F(cy + T + dy)}Z";
+                }
+                if (drop)   // (box-shadow 0 6px 14px rgba(107,50,10,.45))
+                    sv.Def("<filter id=\"pls\" x=\"-20%\" y=\"-60%\" width=\"140%\" height=\"260%\"><feGaussianBlur stdDeviation=\"7\"/></filter>")
+                      .Raw($"<path d=\"{Side(R, Ry, 6)}\" fill=\"#6b320a\" fill-opacity=\"0.45\" filter=\"url(#pls)\"/>");
+                else
+                    sv.Def($"<linearGradient id=\"plg\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{UiSvg.F(cy)}\" x2=\"0\" y2=\"{UiSvg.F(cy + T + Ry)}\"><stop offset=\"0\" stop-color=\"#d98a24\"/><stop offset=\"1\" stop-color=\"#a85a12\"/></linearGradient>")
+                      .Raw($"<path d=\"{Side(R, Ry, 0)}\" fill=\"#6b4426\"/><path d=\"{Side(R - SideInk, Ry - SideInk, 0)}\" fill=\"url(#plg)\"/>");
+            }, 22);
+            if (drop) _sideDrop = p; else _side = p;
+            return p;
+        }
 
         /// <summary>The creature popping in when another is picked (sqPop .55s cubic-bezier(.2,1.4,.4,1)): its scale about
         /// the box's middle after a move `ty` pu down, and its opacity (1, 0, 1 once it's in).</summary>
@@ -438,7 +487,7 @@ namespace SquishSquad.Menu
         /// wouldn't be in the middle of the screen"): its pieces were cut on the reference page, so they move by the
         /// difference between this page's middle and the reference's.</summary>
         double Mid => L.reference != null && L.reference.pgW > 0 ? G.PgW / 2 - L.reference.pgW / 2 : 0;
-        PageDraw Shifted(string key, PagePic p, double dx) => G.Pic(key, p, p.box[0] + dx, p.box[1]);
+        PageDraw Shifted(string key, PagePic p, double dx) => G.Pic(key, p, p.box[0] + dx, p.box[1] - Lift);
 
         PagePic ActPic() => Pick == null ? null : !Owns(Pick) ? L.shop : Pick != InUse ? L.choose : null;
 
@@ -484,6 +533,15 @@ namespace SquishSquad.Menu
         static double R(double v, int digits) => Math.Round(v, digits, MidpointRounding.AwayFromZero);
 
         // ---- the loading screen ------------------------------------------------------------------------------------------
+        // the deck's cards from the bottom one to the top one: each a little left, down and turned from the one over it
+        // (the app's two under the top: translate(-2px,2px) rotate(-1.5deg) and translate(-5px,4px) rotate(-4deg))
+        static readonly (double x, double y, double deg)[] DeckFan = { (-11, 8, -8.5), (-8, 6, -6.25), (-5, 4, -4), (-2, 2, -1.5), (0, 0, 0) };
+        static readonly string[] DeckKeys = { "deck0", "deck1", "deck2", "deck3", "deck4" };
+        // the n cards' places in the fan in the order they're dealt: left to right, those over the deck (a place under
+        // 92 pu from it) last, outermost first (the app dealt them left to right: the middle one landed on the deck and
+        // hid its last two cards)
+        static readonly int[][] DealSlots = { new int[0], new[] { 0 }, new[] { 0, 1 }, new[] { 0, 2, 1 }, new[] { 0, 3, 1, 2 }, new[] { 0, 1, 3, 4, 2 } };
+
         PageDraw Loader(double t)
         {
             var gs = L.gs;
@@ -503,20 +561,31 @@ namespace SquishSquad.Menu
             for (int i = 0; i < n; i++) if (t >= 160 + i * 200) dealtNow++;
             away -= DealDelay;
             int left = n - dealtNow;
-            // the deck: as thick as the cards still in it (deckHolds: back i shows while more than 2 - i are left)
+            // the deck: a card back for each card still in it, so it starts with all five and goes one thinner with each
+            // card dealt, 5, 4, 3, 2, 1 (2026-12-12, the user: "it should decrease 1 by 1 and start with 5 cards in the
+            // stack"; the exported deck-0..2 pictures each held the whole deck of three, so it stayed three until the
+            // last went). The top card is always the one dealt from; the bottom one goes. The last fades and shrinks
+            // away as its card leaves (.deck.gone: .3s ease, scale .85).
             var deckBox = gs.deck;
-            for (int i = 0; i < 3; i++)
+            double cx0 = deckBox[2] / 2, cy0 = deckBox[3] / 2, lastAt = 160 + (n - 1) * 200;
+            int inDeck = n == 0 ? 0 : Math.Max(left, t >= lastAt && t < lastAt + 300 ? 1 : 0);
+            for (int j = Math.Max(0, DeckFan.Length - inDeck); j < DeckFan.Length; j++)
             {
-                if (!(left > 2 - i)) continue;
-                var b = gs.backs[i];
-                d.Add(g.Pic("deck" + i, b, deckBox[0] + dx, deckBox[1], 1, Affine.Translate(b.box[0] - deckBox[0], b.box[1] - deckBox[1])));
+                var (fx0, fy0, fr0) = DeckFan[j];
+                double op = 1, s = 1;
+                if (left == 0) { double e = Ease(Math.Min(1, (t - lastAt) / 300)); op = 1 - e; s = 1 - 0.15 * e; }
+                d.Add(g.Pic(DeckKeys[j], gs.bk, deckBox[0] + dx, deckBox[1], op,
+                    PageGeom.About(cx0, cy0, Affine.Translate(fx0, fy0) * Affine.Rotate(fr0) * Affine.ScaleBy(s, s))));
             }
             for (int i = 0; i < n; i++)
             {
                 double dealtAt = 160 + i * 200, upAt = 460 + i * 200;
                 if (t < dealtAt) continue;
-                double k = (i - (n - 1) / 2.0);
-                double fx = Math.Round(k * 122), fy = i % 2 == 1 ? 6 : -2, fr = i % 2 == 1 ? 4 : -4;
+                // its place in the fan (each place's own tilt, as the app's): left to right, but the one that lands on
+                // the deck's own place last, so the deck is seen going down to its last card (DealSlots)
+                int slot = DealSlots[n][i];
+                double k = (slot - (n - 1) / 2.0);
+                double fx = Math.Round(k * 122), fy = slot % 2 == 1 ? 6 : -2, fr = slot % 2 == 1 ? 4 : -4;
                 double pm = DealCurve(Math.Min(1, (t - dealtAt) / 450)), po = Ease(Math.Min(1, (t - dealtAt) / 200));
                 double tx = fx * pm, ty = fy * pm, rot = fr * pm, op = po;
                 if (t >= away)

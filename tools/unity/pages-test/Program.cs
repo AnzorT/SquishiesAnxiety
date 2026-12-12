@@ -114,7 +114,7 @@ static partial class Program
             mv.OpenMoves(File.ReadAllText(list), "idle_yawn", 8000);
             mv.Draw(8600);   // (MOVES fades in from its first frame)
             yield return Scene($"shape-chmv-{W}x{H}", null, null, "Characters", mv.Draw(9000), new[] { W, H });
-            mv.Moves.Row.Value = 1900; mv.Moves.Now = "sit";
+            mv.Moves.Now = "sit"; mv.Moves.Reveal("sit");
             yield return Scene($"shape-chmv2-{W}x{H}", null, null, "Characters", mv.Draw(9100), new[] { W, H });
         }
     }
