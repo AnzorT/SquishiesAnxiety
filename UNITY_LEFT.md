@@ -3,6 +3,32 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Five new Game Park games from GAMES.md (2026-12-12, on `develop`; Unity only)
+
+The user: add `prototypes/park-ideas/GAMES.md`'s five games to the Game Park, with no Blitz / regular modes: a level
+counter, and new twists at set levels (as GAMES.md says); the yard games' look; the how-to opens as soon as the card
+is tapped (like the backyard games); then better animation than the prototypes'.
+
+- Games: Hug It Out (`hug`), Who's Squished? (`guess`), Seesaw Snooze (`seesaw`), Squish Elevator (`lift`), Squeeze
+  Through (`squeeze`), in `Scripts/Games/Park/` (plain C#: `*Game.cs`, the shared `ParkRun` (hearts, level, pace,
+  score x level), `ParkCanvas` (pieces, kept markup), `ParkArt` (text, chips, and the motion: `Jelly`, `Hop`, `Step`,
+  `Shake`), `ParkGameView` (the yard model's how-to sheet, top bar, HUD of hearts and the level bar, the twist card,
+  the results card), `ParkGameScreen` (the host: pictures preloaded and freed on close, best "score|level" in
+  PlayerPrefs `parkgames.v1.<id>`)). One run each: 3 hearts; a level every 5-8 successes; each level faster; twists
+  per GAMES.md (the card pauses the run 2.6 s). Coins = min(150, 4 x (level - 1) + score / 150), XP = min(45, 3 x level).
+- Park: `park.json` has the five (open) and their cards (`Park/cards/<id>`, made by `tools/unity/park-games/make-cards.py`).
+  `MenuScreen.PlayGame` opens them with `OpenParkGame` (offline wallet or CribCoins; XP as the house's).
+- Art: `Resources/Park/games/` (shadow cut-outs, eyes-closed bodies for Seesaw, Squeeze's walls and lawn, the lift's
+  background), made by `tools/unity/park-games/make-art.py`.
+- Animation: squash and stretch everywhere by transform only (no markup made a frame): jelly wobbles on every bump,
+  landing, pick-up and hug; hops with a crouch first; footfalls; the press falls with weight and the squishy springs
+  back on the reveal; shakes on a wrong pick; riders jiggle when the car stops; a knock-back on a bonk.
+- **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
+  shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
+  game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift
+  8.3, squeeze 7.6; `strip <dir> <game> <from> <n> <every>`: frames in a row, to look at motion). **Next:** build
+  the APK, play each, and run `lab.sh` in each game (OPTIMIZATION.md section 2) for the before / after numbers.
+
 ## The user's fix list of 2026-12-12: in the code (branch `claude/dazzling-dirac-nas0zl`, on `develop`)
 
 The user's list (intro, main screen, Game Park, Squishdoku, Sort, Stack, Hop, Characters, Shop, the crib, the

@@ -111,7 +111,7 @@ namespace SquishSquad.Games.Park
 
         double Lift()
         {
-            if (_phase == "slam") return 1 - ParkArt.EaseOut(Math.Min(1, _t / 0.3));
+            if (_phase == "slam") { double u = Math.Min(1, _t / 0.3); return 1 - u * u; }   // the press falls, faster and faster
             if (_phase == "guess") { double p = Math.Min(1, _t / _cur.Dur); return p < 0.2 ? 0 : 0.85 * Math.Pow((p - 0.2) / 0.8, 1.4); }
             return _liftFrom + (1 - _liftFrom) * ParkArt.EaseOut(Math.Min(1, _t / 0.45));
         }
@@ -230,11 +230,20 @@ namespace SquishSquad.Games.Park
             else if (v == "sliver") { sy = 0.86 + 0.14 * lift; sx = 1.08 - 0.08 * lift; }
             if (v == "spin" && !showAll) { flip = Math.Cos(_ang); if (Math.Abs(flip) < 0.12) flip = 0.12 * Math.Sign(flip == 0 ? 1 : flip); }
             double wob = _phase == "guess" ? Math.Sin(t * 7) * 0.015 : 0;
+            // the hit's wobble; on the reveal it springs back past its shape, then a happy hop or a droop
+            double j = _phase == "guess" ? ParkArt.Jelly(_t, 0.09, 20) : 0, hopY = 0;
+            if (_phase == "reveal")
+            {
+                j = ParkArt.Jelly(_t - 0.3, -0.13);
+                if (_wasRight) { var h = ParkArt.Hop((_t - 0.55) / 0.55, 46); hopY = h.lift; j += h.sq; }
+                else j += 0.05 * Math.Min(1, Math.Max(0, (_t - 0.4) / 0.4));
+            }
+            sx *= 1 + j; sy *= 1 - j;
             bool hidden = _phase == "slam" && _t < 0.12;
             bool dark = v == "shadow" && !showAll;
             string href = dark ? ParkRoster.Shadow(_cur.Key) : ParkRoster.Body(_cur.Key, showAll && _wasRight ? "happy" : showAll ? "sad" : "idle");
-            if (!hidden) c.Img("sq", href, w, H0, Affine.Translate(640, BASE_Y) * Affine.ScaleBy((sx + wob) * flip, sy - wob) * Affine.Translate(-w / 2, -H0));
-            double top = BASE_Y - H0 * sy;
+            if (!hidden) c.Img("sq", href, w, H0, Affine.Translate(640, BASE_Y - hopY) * Affine.ScaleBy((sx + wob) * flip, sy - wob) * Affine.Translate(-w / 2, -H0));
+            double top = BASE_Y - hopY - H0 * sy;
             bool vert = v == "side", plateOn = !vert && v != "sliver";
             double plateY = plateOn ? (_phase == "slam" ? 168 + (top - 26 - 168) * (1 - lift) : Math.Min(top - 26, BASE_Y - 26)) : 168;
             double gy = Math.Max(168, plateY);
@@ -320,8 +329,10 @@ namespace SquishSquad.Games.Park
                 string k = _cur.Opts[i];
                 string state = !locked ? "" : (_wasRight && i == _picked) ? "right" : (!_wasRight && i == _picked) ? "wrong" : (!_wasRight && i == ri && _shown >= 0) ? "show" : "off";
                 double inU = Math.Min(1, Math.Max(0, (R.Clock - _ansAt - i * 0.05) / 0.35)), e = ParkArt.Back(inU);
-                double x = AX(i), y = AY + 60 * (1 - e);
+                // they bob while you choose; the wrong pick shakes its head
+                double x = AX(i) + (state == "wrong" ? ParkArt.Shake(_t, 10, 0.5) : 0), y = AY + 60 * (1 - e) + (locked ? 0 : Math.Sin(t * 2.6 + i * 1.3) * 3 * inU);
                 double k0 = (0.7 + 0.3 * e) * (state == "right" ? 1.1 : 1) * (state == "show" ? 1 + 0.06 * Math.Max(0, Math.Sin((_t - 0.35) * 12)) : 1);
+                if (state == "right") k0 *= 1 - ParkArt.Jelly(_t, 0.14);
                 double op = (state == "off" ? 0.45 : 1) * inU;
                 string ring = state == "right" ? "#3ddc97" : state == "show" ? "#ffd23a" : state == "wrong" ? "#ff5c8a" : "#ffffff";
                 string edge = state == "right" ? "#0d7a4a" : state == "show" ? "#9c4d06" : state == "wrong" ? "#8e1550" : "#45189a";

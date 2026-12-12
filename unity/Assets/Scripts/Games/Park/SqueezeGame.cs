@@ -332,12 +332,16 @@ namespace SquishSquad.Games.Park
             double land = frozen ? 1 : 1 + (1 - ph) * 0.05;
             double lean = frozen ? 0 : Math.Sin(_run * 2) * 2.5 + 3;
             double sx = _sx * land, sy = _sy / land;
+            // a little happy hop through each hole; knocked back, tilting, after a bonk
+            double kb = 0;
+            if (!frozen && _popWall == null && _combo > 0) { var hp = ParkArt.Hop((_t - _resolveT) / 0.42, 22); hop += hp.lift; sx *= 1 + hp.sq; sy *= 1 - hp.sq; }
+            if (frozen) { double q = _freeze / 0.8; kb = -26 * q * q; lean = -16 * q + Math.Sin((1 - q) * 18) * 5 * q; }
             c.Svg("rsh", "sqrsh", 120, 22, () => ParkArt.Shadow(120, 22, "rgba(40,80,20,0.30)"), ParkCanvas.Mid(RX, GY + 10 - 11 + 11, 120, 22) * Affine.Translate(60, 11) * Affine.ScaleBy(Math.Max(0.35, _sx) * (1 - hop / 60), 1) * Affine.Translate(-60, -11), 1, 0);
             double hw = ParkRoster.HW(_runner), bw = 140, bh = 170;
             if (bh / hw > bw) bh = bw * hw; else bw = bh / hw;
             bool blink = _blinkWall != null && ((int)(t / 0.07) % 2 == 1);
             string mood = frozen ? "sad" : (t - _resolveT < 0.5 && _popWall == null && _freeze <= 0 && _combo > 0) ? "happy" : "idle";
-            c.Img("run", ParkRoster.Body(_runner, mood), bw, bh, Affine.Translate(RX, GY - hop) * Affine.Rotate(lean) * Affine.ScaleBy(sx, sy) * Affine.Translate(-bw / 2, -bh), blink ? 0.35 : 1);
+            c.Img("run", ParkRoster.Body(_runner, mood), bw, bh, Affine.Translate(RX + kb, GY - hop) * Affine.Rotate(lean) * Affine.ScaleBy(sx, sy) * Affine.Translate(-bw / 2, -bh), blink ? 0.35 : 1);
             // dizzy stars round its head after a bonk
             double du = (t - _dizzyAt) / 1.1;
             if (du >= 0 && du < 1)

@@ -360,8 +360,12 @@ namespace SquishSquad.Games.Park
             // breathing, the landing squash, the yawn, the "no room" shake
             double sx = 1, sy = 1, rot = 0, dx = 0;
             if (z.State == "sleep" || z.State == "hop") { double b = 0.5 - 0.5 * Math.Cos((t + z.Bd) * Math.PI * 2 / 3.2); sx = 1 + 0.045 * b; sy = 1 - 0.045 * b; }
-            double lu = (t - z.LandAt) / 0.38;
-            if (lu >= 0 && lu < 1) { if (lu < 0.45) { double v = lu / 0.45; sx = ParkRun.Lerp(1.25, 0.9, v); sy = ParkRun.Lerp(0.72, 1.12, v); } else { double v = (lu - 0.45) / 0.55; sx = ParkRun.Lerp(0.9, 1, v); sy = ParkRun.Lerp(1.12, 1, v); } }
+            // the landing: flattened, then jelly-wobbling back; stretched while falling, hopping and leaving
+            double j = ParkArt.Jelly(t - z.LandAt, 0.26, 15, 5);
+            if (z.State == "fall") j -= 0.14 * Math.Min(1, z.Fall / z.FallDur);
+            else if (z.State == "hop") j += ParkArt.Hop(0.2 + 0.6 * Math.Min(1, z.Hop / 0.5), 0).sq;
+            else if (z.State == "leave") { double u = z.Lt / 0.9; j += u < 0.12 ? 0.14 * Math.Sin(u / 0.12 * Math.PI) : -0.12 * Math.Max(0, 1 - (u - 0.12) / 0.5); }
+            sx *= 1 + j; sy *= 1 - j;
             double yu = (t - z.YawnAt) / 0.9;
             if (yu >= 0 && yu < 1) { double v = Math.Sin(Math.PI * yu); sx = 1 - 0.08 * v; sy = 1 + 0.15 * v; rot = 4 * Math.Sin(yu * Math.PI * 2) * -1; }
             double su = (t - z.ShakeAt) / 0.4; if (su >= 0 && su < 1) dx = Math.Sin(su * 40) * 8 * (1 - su);

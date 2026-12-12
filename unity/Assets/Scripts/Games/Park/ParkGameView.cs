@@ -257,7 +257,13 @@ namespace SquishSquad.Games.Park
             double x = G.FX + G.FW - 3 * Cq - w, y = G.FY + 2.6 * Cq + 10 * Cq + 1.2 * Cq;
             int hearts = Run.Hearts, prog = Run.Progress, per = Math.Max(1, Run.PerLevel);
             double shake = now - _heartHitAt < 500 ? Math.Sin((now - _heartHitAt) / 28) * 1.2 * Cq * (1 - (now - _heartHitAt) / 500) : 0;
-            Pu("hud", "hud|" + hearts + "|" + prog + "/" + per, x, y, w, h, s =>
+            if (_hudKey == null || hearts != _hudHearts || prog != _hudProg || per != _hudPer)
+            {
+                if (_hudKey != null && (prog != _hudProg || hearts != _hudHearts)) _hudAt = now;
+                _hudHearts = hearts; _hudProg = prog; _hudPer = per; _hudKey = "hud|" + hearts + "|" + prog + "/" + per;   // made when it changes
+            }
+            double pk = 1 - ParkArt.Jelly((now - _hudAt) / 1000, -0.1, 18);
+            Pu("hud", _hudKey, x, y, w, h, s =>
             {
                 for (int i = 0; i < 3; i++)
                 {
@@ -269,8 +275,9 @@ namespace SquishSquad.Games.Park
                 double fw = (barW - 1.2 * Cq) * prog / per;
                 if (fw > 0.5) s.Box((float)(bx + 0.6 * Cq), (float)(by + 0.6 * Cq), (float)Math.Max(bh - 1.2 * Cq, fw), (float)(bh - 1.2 * Cq), new BoxStyle { Gradient = new[] { "#ff9ad8", "#c02bd9" }, GradientAngle = 90, Radius = 999 });
                 return s;
-            }, Affine.Translate(shake, 0), 1, 6);
+            }, Affine.Translate(shake, 0) * Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(pk, pk) * Affine.Translate(-(x + w / 2), -(y + h / 2)), 1, 6);
         }
+        string _hudKey; int _hudHearts, _hudProg, _hudPer; double _hudAt = -1e9;
 
         // the game's name over the scene behind the sheet (the yard intro's poster title), left of the sheet
         void IntroTitle()

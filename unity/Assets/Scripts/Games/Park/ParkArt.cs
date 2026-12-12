@@ -37,5 +37,35 @@ namespace SquishSquad.Games.Park
 
         public static double EaseOut(double t) => 1 - Math.Pow(1 - Math.Max(0, Math.Min(1, t)), 3);
         public static double Back(double t) { t = Math.Max(0, Math.Min(1, t)); double c = 1.70158 + 1; return 1 + c * Math.Pow(t - 1, 3) + 1.70158 * Math.Pow(t - 1, 2); }
+
+        // ---- motion (transforms only: nothing redrawn, nothing made a frame)
+        /// <summary>A jelly wobble `age` seconds after a bump: `amp` squashed (+: wider and shorter, −: taller and thinner)
+        /// at once, then springing back past its shape a few times and settling. sx = 1 + j, sy = 1 − j.</summary>
+        public static double Jelly(double age, double amp = 0.16, double freq = 17, double damp = 5.5) =>
+            age < 0 || age > 1.4 ? 0 : amp * Math.Exp(-damp * age) * Math.Cos(freq * age);
+
+        /// <summary>A hop `u` (0..1) of the way through, `h` units high: it crouches first (the wind-up), stretches as it
+        /// leaves the ground, is round at the top, stretches falling and squashes when it lands.
+        /// Returns its lift and its squash (as Jelly's).</summary>
+        public static (double lift, double sq) Hop(double u, double h)
+        {
+            if (u <= 0 || u >= 1) return (0, 0);
+            const double wind = 0.2, land = 0.8;
+            if (u < wind) return (0, 0.16 * Math.Sin(u / wind * Math.PI));
+            if (u > land) { double q = (u - land) / (1 - land); return (0, 0.18 * Math.Sin(q * Math.PI) - 0.13 * (1 - q) * (1 - q)); }
+            double a = (u - wind) / (land - wind);
+            return (h * 4 * a * (1 - a), -0.13 * Math.Abs(1 - 2 * a) * Math.Min(1, a / 0.12));
+        }
+
+        /// <summary>A walk's step `ph` (radians): its lift and squash: up and stretched mid-stride, squashed as a foot lands.</summary>
+        public static (double lift, double sq) Step(double ph, double h)
+        {
+            double b = Math.Abs(Math.Sin(ph)), c = 1 - b;
+            return (b * h, 0.07 * c * c * c - 0.035 * b);
+        }
+
+        /// <summary>A shake `age` seconds after a "no!": side to side, dying out over `dur`.</summary>
+        public static double Shake(double age, double amp = 8, double dur = 0.4) =>
+            age < 0 || age >= dur ? 0 : Math.Sin(age * 40) * amp * (1 - age / dur);
     }
 }

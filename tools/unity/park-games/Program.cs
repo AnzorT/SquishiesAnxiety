@@ -29,6 +29,8 @@ public static class Program
         ParkRoster.Ar = ParkRoster.ParseAr(File.ReadAllText(Res("Squishdoku/bodies.json")));
         string dir = args.Length > 1 ? args[1] : "park-shots";
         if (args.Length > 0 && args[0] == "alloc") { Alloc("null"); foreach (var id in ParkGames.Ids) Alloc(id); return 0; }
+        // strip <dir> <game> <from frame> <frames> <every>: the world alone, a few frames in a row (to look at motion)
+        if (args.Length > 5 && args[0] == "strip") { Directory.CreateDirectory(dir); Strip(args[2], dir, int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
         var games = args.Length > 2 ? args.Skip(2).ToArray() : ParkGames.Ids;
@@ -126,6 +128,29 @@ public static class Program
         Append(sb, list);
         sb.Append("</svg>");
         File.WriteAllText(Path.Combine(dir, id + ".svg"), sb.ToString());
+    }
+
+    static void Strip(string id, string dir, int from, int n, int every)
+    {
+        _now = 1000;
+        var game = ParkGames.Make(id);
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 777 };
+        v.Open(); v.Play();
+        var rng = new Random(5);
+        for (int f = 0; f < from + n * every; f++)
+        {
+            if (!v.TwistUp) Bot(id, game, v, rng, f, true);
+            Frames(v, 1);
+            if (f < from || (f - from) % every != 0) continue;
+            if (Environment.GetEnvironmentVariable("PHASE") == "1" && game is GuessGame) { var ty = typeof(GuessGame); var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance; Console.WriteLine($"{f}: {ty.GetField("_phase", bf).GetValue(game)} t={ty.GetField("_t", bf).GetValue(game):0.00} lift-ish"); }
+            var c = new ParkCanvas(); var list = new List<ScreenPiece>();
+            c.Begin(list, SquishSquad.Vector.Affine.Translate(140, 0), 1, null);
+            game.Draw(c);
+            var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1560\" height=\"720\" viewBox=\"0 0 1560 720\">");
+            Append(sb, list);
+            sb.Append("</svg>");
+            File.WriteAllText(Path.Combine(dir, $"{id}-{(f - from) / every:00}.svg"), sb.ToString());
+        }
     }
 
     static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; v.Pieces(); } }

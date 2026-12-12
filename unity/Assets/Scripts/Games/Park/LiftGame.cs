@@ -54,7 +54,7 @@ namespace SquishSquad.Games.Park
         sealed class Pax
         {
             public string Key, Mode = "walk"; public int W, Floor, Dest, Slot, Piece; public bool Left, Flip, Local, Hurry;
-            public double H, X, Y, Pat = 1, Pd, Age, Rx, ShakeAt = -9, Ph;
+            public double H, X, Y, Pat = 1, Pd, Age, Rx, ShakeAt = -9, LandAt = -9, Ph;
             // its tween: a hop or a walk
             public bool Tw; public double X0, Y0, X1, Y1, Dur, Tt, Arc; public Action Then;
         }
@@ -163,7 +163,7 @@ namespace SquishSquad.Games.Park
         void Arrive()
         {
             int f = (int)Math.Round(_to);
-            R.Sfx("boxBell", 1, 0.5);
+            R.Sfx("boxBell", 1, 0.5); _bounceAt = R.Clock;   // the car settles on its cables
             _state = "opening"; R.Sfx("fs_doorOpen", 1, 0.4);
             var outs = _riders.FindAll(p => p.Dest == f);
             _busy = 0.35 + outs.Count * 0.22;
@@ -238,7 +238,7 @@ namespace SquishSquad.Games.Park
                 var p = _pax[i]; if (!p.Tw) continue;
                 p.Tt += dt; double k = ParkRun.Clamp(p.Tt / p.Dur, 0, 1);
                 p.X = p.X0 + (p.X1 - p.X0) * k; p.Y = p.Y0 + (p.Y1 - p.Y0) * k - Math.Sin(k * Math.PI) * p.Arc;
-                if (k >= 1) { p.Tw = false; var then = p.Then; p.Then = null; then?.Invoke(); }
+                if (k >= 1) { p.Tw = false; if (p.Arc > 0) p.LandAt = R.Clock; var then = p.Then; p.Then = null; then?.Invoke(); }
             }
             foreach (var p in _riders) if (!p.Tw) { p.X = p.Rx - CAR_X; p.Y = CAR_H - 10; }
             _pax.RemoveAll(p => p.Mode == "gone");
@@ -362,10 +362,15 @@ namespace SquishSquad.Games.Park
             bool ride = p.Mode == "ride";
             double sc = ride ? 0.8 : 1, h = p.H * sc, w = h / ParkRoster.HW(p.Key);
             double bob = 0, rot = 0, sx = 1, sy = 1, dx = 0;
-            if (p.Mode == "walk" || p.Mode == "out") { double v = 0.5 - 0.5 * Math.Cos(t * Math.PI / 0.32 + p.Ph); bob = -6 * v; rot = -4 + 8 * v; }
+            if (p.Mode == "walk" || p.Mode == "out") { double v = 0.5 - 0.5 * Math.Cos(t * Math.PI / 0.32 + p.Ph); bob = -6 * v; rot = -4 + 8 * v; double c0 = 1 - v; sx = 1 + 0.06 * c0 * c0 * c0 - 0.03 * v; sy = 2 - sx; }
             else if (p.Mode == "grump") { double v = 0.5 - 0.5 * Math.Cos(t * Math.PI / 0.2 + p.Ph); bob = -4 * v; rot = -7 + 14 * v; }
             else { double v = 0.5 - 0.5 * Math.Cos((t + p.Ph) * Math.PI * 2 / 2.2); sx = 1 + 0.03 * v; sy = 1 - 0.03 * v; }
             double su = (t - p.ShakeAt) / 0.4; if (su >= 0 && su < 1) dx = Math.Sin(su * 40) * 7 * (1 - su);
+            // stretched in a hop's air, a wobble when it lands; riders jiggle when the car stops
+            double j = ParkArt.Jelly(t - p.LandAt, 0.2);
+            if (p.Tw && p.Arc > 0) j += ParkArt.Hop(0.2 + 0.6 * Math.Min(1, p.Tt / p.Dur), 0).sq;
+            if (ride) j += ParkArt.Jelly(t - _bounceAt - 0.05, 0.12, 18);
+            sx *= 1 + j; sy *= 1 - j;
             var at = car * Affine.Translate(p.X + dx, p.Y);
             string mood = p.Mode == "out" ? "happy" : p.Mode == "grump" ? "sad" : "idle";
             c.Img(id, ParkRoster.Body(p.Key, mood), w, h, at * Affine.Translate(0, bob) * Affine.Rotate(rot) * Affine.ScaleBy(sx * (p.Flip ? -1 : 1), sy) * Affine.Translate(-w / 2, -h));
