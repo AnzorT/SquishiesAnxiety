@@ -3,6 +3,123 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The user's fix list of 2026-12-12: in the code (branch `claude/dazzling-dirac-nas0zl`)
+
+The user's list (intro, main screen, Game Park, Squishdoku, Sort, Stack, Hop, Characters, Shop, the crib, the
+backyard), one commit per area. **Not run in Unity or on the A15 yet**: checked by the offline compile against Unity
+2021.3's reference assemblies, offline pictures and the games' offline tests. **Every changed screen still needs its
+A15 lab.sh before / after** (OPTIMIZATION.md section 2): the menu and intro, the park, Characters, the Shop's Daily /
+Chests, MY HOUSE (heading home, the Catalog and its page turn), Squishdoku, Sort, Stack and Hop levels and Blitz.
+Shared: `Games/Shared/StarGate.cs` (a room opens with 2 stars for each level before it; `LevelMap.SetGates`, the
+map's padlock / have-need pill, `OnGated`), `GameDef.HowToPlay` (a game's own HOW TO PLAY card).
+
+Asked the user, open: which game "hoop climb" is (Hoop Shot's marker is unchanged until then); whether the shower
+should raise clean until Bubble Scrub is ported.
+
+### Shop
+- The Chests tab lists the season group (Spooky Squish) only while `config/roster` has it out, as the app's `allChests`
+  does (before, Unity listed it always: a switched-off Spooky showed its name over no chests). If it still shows on the
+  phone, the live `config/roster` has it on (`groups.spooky`), and the RN app shows it too.
+- The group pages are headed by the group's name alone (no HOT TODAY / SEASON tag, no "x / y collected" chip: the
+  Rainbow line below has the count). The daily deal's "-50%" stands still on the card's top-right corner, not on the
+  bobbing chest. `shop-test`'s Chests / Daily shots now differ from the app on purpose.
+- Open: the Shop takes the roster switches when it opens, not while it's open. Measure the Daily / Chests tabs (lab.sh).
+
+### House needs, room moves, Renovate's back
+- Food, sleep and clean rise only from their games (Feed, Shh! Sleepover, and Bubble Scrub once it's ported). The
+  house's pieces and the beach still play their moves but raise only fun (`HouseCreatures.HouseRaise`,
+  `NeedsByGamesOnly`). **Until the bath game is ported, clean has no way up in Unity.** The Catalog's "Restores
+  energy / hunger" secrets are blanked in HouseData (catalog.json's long descriptions still say it).
+- Room moves (`HouseRoomActs.cs`): a free creature in the kitchen, bathroom or bedroom sometimes (40 % of its wanders)
+  plays its rig's eat_<favourite food>, shower / brush / bath_*, or liein / sleep / idle_yawn instead of wandering;
+  only moves its rig has (`NativeRig.MoveList`, kept per kind); a walk stops it; no need changes.
+- Renovate: no back button; Android back closes a Catalog opened from it, else Renovate (as Done), never the house.
+- Open: the Hoop Shot marker ("the same marker that moves in hoop climb": no game of that name was found; asked the
+  user). Check the room moves on pets and snacks on the phone; MY HOUSE's lab.sh row.
+
+### Intro, menu, park
+- Intro: Mittens plays `idle_look` (a whole-body look left and right). The last 3 rooms light one at a time with their
+  chimes (Tr+0 / +280 / +560 ms, 450 ms fades: lit6 cut-outs over lit3, `MenuView.Intro.cs` RestCut, measured on the
+  current 2630 x 1174 exports: re-measure if export-intro.mjs changes the canvas). The logo and its music start as the
+  dawn chimes end (`LogoAt = DawnAt + 1840`, 2.06 s earlier), the intro music's fade-in 1.5 s at power 1.5. Skip
+  (and Android back) are off until `MenuState.IntroSeen` (set when TAP TO START shows).
+- Menu: the seam tree group drawn past the park's right edge is cut off (`EnsurePark`): no tree pops in on PLAY. The
+  HUD's gear (redrawn in the trophy's style, its hole centred) and the new daily-challenges button (opens
+  DailySheetScreen) are drawn in code (`HudArt.Orb` / `OrbIcons`); the trophy and the pills moved one button left.
+- Park: the carousel opens on the first card after PLAY; Squish Time is "Stress Squish" (park.json) with a poster
+  card like the others (re-running export-park.mjs brings the old card back). `unity/Reference/menu-a15.png` and
+  `park-a15.png` need refreshing.
+- Not measured on the A15: the menu, the first PLAY (the park's cached picture is redrawn once), the intro's lights.
+
+### Squish Stack
+- No RESTART (HINT only; Blitz has neither). Levels are played in the map's forest picture (the tile for the level's
+  stretch of road, reused from the map through `GameScreenHost.Decoded` when it's decoded, else decoded by the level
+  and freed on exit; Blitz uses tile 0), a light veil over it. The cushions are tree stumps (`StackArt.Stump`, drawn
+  once and kept between puzzles; same sizes, taps and landing bump).
+- "Level n" with its tier chip sits by the back orb; the counter is a wooden MOVES | PAR plaque (Blitz: CLEARED | BEST,
+  "Blitz Mode" + a PUZZLE n chip, no tier, no mistake line). Opening Blitz shows a rules card; START begins the countdown.
+- HOW TO PLAY is built in C# (`StackRules.HowToPlay` through `GameDef.HowToPlay`): three of the game's squishies jump
+  for joy in the Par row. `Resources/Hubs/rules-stack-*` and hubs.json's `rules.stack` are now unused.
+- Open: A15 numbers (Blitz's ~7 MB tile decode as it opens); `tools/unity/stack-test` needs updating (it already failed
+  to build before: Games.Shared stubs; now also Counter.Tier, the restart button, its reference pictures).
+
+### Characters
+- CHOOSE keeps the page open: the live creature cheers (happy / love / cheer: the rig has no "happy" group, these are
+  the page's happy greetings), IN USE moves at once, and the menu rebuilds with the new creature when the page closes
+  (`MenuScreen.SetPlayer` waits while a page is open). Offline, the menu uses the device's saved choice.
+- MOVES at the top right; its list is a vertical wooden panel down the right side, sticky group labels, keyed chips
+  (`CharactersMoves`); CHOOSE / "Find it in chests" hides while it's open.
+- The name plate is under the platform, the rarity under it at 0.7 scale in its colour; the group tag is gone. The
+  spotlight is drawn 30 pu higher (`Lift`); the row's group labels sit 6 pu higher and IN USE 2 pu lower, so the badge
+  no longer covers its group's label (it did in the web's own layout too).
+- The platform's gold side is drawn as a disc's true side (the web's ellipse crossed the rim: a doubled edge).
+- The loader's deck: 5 card backs, one fewer per card dealt (5, 4, 3, 2, 1); the cards landing over the deck are dealt last.
+
+### MY HOUSE (crib)
+- Heading home: the lights are drawn in the order they come on (SceneOrder+4, z-stepped), under the stars (+5) and the
+  moon (+6); before, they shared one order and z, so an earlier light's picture could be drawn over a later one (a
+  hard light / dark box hiding it). Each light waits for the earlier ones whose glow crosses its box's edge
+  (`HeadingNight.Light.Wait / WaitTo / Under`); the flight waits for the door light (at most 300 ms).
+- Catalog: 4 cards a spread (`HouseShop.PerSpread`), 178 x 274 dp, bigger tabs (28 dp, 13.5 type) and paging;
+  next / prev turns the page (a 620 ms leaf of already-drawn pieces; two banks of cards, the next spread drawn ahead a
+  card a frame: ~3.7 MB more textures). A card's BUY only opens the detail popup: the popup's Buy spends the coins.
+  `tools/unity/house-test`'s Chrome "card" action and its 12-card `rc` traces no longer match the web page.
+- Renovate: the stock ceiling light is highlighted like the pieces in every room (0.34 when picked).
+- The house map's weather chip shows only with `SettingsScreen.Dev` (the Editor, debug builds).
+- Not measured on the A15: the Catalog's opening and a page turn, MY HOUSE's opening, the heading.
+
+### Squishdoku
+- HUD: a wood plaque with 3 hearts (a mistake empties one), the level's stars and the plush timer bar (`SdArt.Bar`,
+  also Sort's and Hop's). Tap places, hold (420 ms) marks ✕ (a bounce, a pop, a sound; no tap after it), a tap on a
+  ✕ clears it; no PLACE / MARK buttons.
+- Art: the buddy is one live rig (start / streak happy, wrong surprised, hurry look, solve happy, time-up cry), held
+  while a card is open; the board's creatures are the current stills (`SdStillCache`: mipmapped, decoded one a frame,
+  freed on destroy) moved by transform.
+- Stars open rooms: StarGate rooms (a gate every 20 levels); NEXT, StartLevel and the map are held, with a NEXT ROOM
+  card; a ★ have/need pill on the hub and the map. The star rules are unchanged (`Levels.StarsFor`).
+- Rescue: a SAVE card before the fail card (an ad once a level, gems at Blitz's rising price, NO THANKS): 1 heart back
+  or +30 s; the loss is recorded only on NO THANKS, exit or Back.
+- HOW TO PLAY: 7 rows (tap, hold ✕, hearts, the clock, the star rules, rooms, the save) and three creatures jumping.
+  Blitz shows its rules card at every run start; no "1 mistake = game over" line.
+- To check on the phone: lab.sh on a level and Blitz (the buddy's rig, the stills' decode), the buddy's move names,
+  the hold's feel, the save card with real ads and server gems, the gates on a real save.
+
+### Squish Hop
+- A regular level has no hearts or clock (it's lost by getting stuck): nothing to move there. RESTART is gone (HINT
+  only); stuck, after 1.4 s an OOPS! card offers the save (an ad once a level, gems at Blitz's price through
+  squad.blitzSave, NO THANKS → STUCK!): a save takes back hops to the last spot every cushion could still be cleared
+  from, and counts as a takeback for the stars (★★★ with no RETRY or save, ★★ up to 3, ★ more; a HINT costs one).
+- Rooms gated by StarGate.ByRooms (levels 15 / 31 / 47 / 63 / 81 need 28 / 60 / 92 / 124 / 160 ★): NEXT held by a
+  NEXT ROOM card, padlocks on the map, the pill reads have/need.
+- HOW TO PLAY (`HopHowTo`, through `GameDef.HowToPlay`): the basics, the star rule, three creatures jumping, and only
+  the twists met. Each twist (friends 8, arrows 15, bubbles 31, piles 47, ordered 55, beats 81) gets a one-time
+  "NEW IN THE ..." card (`hop.intro.<twist>`) in place of the old news banner.
+- Blitz: a rules card as it opens (not on PLAY AGAIN); the clock at the top middle, restyled as a Dance Room floor strip
+  drawn once and moved by transform / opacity (cheaper than SdArt.Bar's rebuild each step); no "1 mistake", EASY or
+  RESTART. The HUD and cards use the `still:` art.
+- To do: lab.sh on the A15 (Hop was 43–48 fps); the ad and server save on the phone; `levelflow` / `blitzflow` in
+  tools/unity/hop-test (all ok here). Minor: with the map's gate card open, Android back goes to the hub.
+
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 
 Every house item in `HOUSE_PORT_PLAN.md` is ported, or confirmed not shown in the shipped app (the swings' sway,
