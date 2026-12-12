@@ -245,7 +245,10 @@ namespace SquishSquad.Screens
         {
             var hot = Lineup(day, hidden);
             var l = hot.Select(k => new GroupPageInfo { K = k, Tag = "HOT TODAY", TagBg = new[] { "#ff3d6e", "#ff7a3d" } }).ToList();
-            l.Add(new GroupPageInfo { K = SeasonKey, Tag = "SEASON", TagBg = new[] { "#ff8a1e", "#b03a00" } });
+            // the season obeys config/roster's switch like any group, as the app's allChests does (the user, 2026-12-12:
+            // "in the chests it shows 'spooky squish' chest name that isn't supposed to be there": it was listed always,
+            // so a switched-off Spooky Squish still had its page, its name over no chests)
+            if (GroupOut(SeasonKey, hidden)) l.Add(new GroupPageInfo { K = SeasonKey, Tag = "SEASON", TagBg = new[] { "#ff8a1e", "#b03a00" } });
             foreach (var g in Groups) if (g.key != SeasonKey && !hot.Contains(g.key) && GroupOut(g.key, hidden)) l.Add(new GroupPageInfo { K = g.key, Tag = "" });
             return l;
         }

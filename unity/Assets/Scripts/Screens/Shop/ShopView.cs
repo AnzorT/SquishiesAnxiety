@@ -4,7 +4,7 @@
 // 2X) and the tab:
 //   Daily   (royal/ShopChestsRoyal.js ShopDailyRoyal): today's free chest (or its countdown), the Rare chest for a video
 //           (FREE with Remove Ads; Unity has no ads yet, so WATCH only says so) and the daily deal (no Lucky meter since 2026-11-16)
-//   Chests  (ShopChestsRoyal): a page per group (today's HOT ones, the season, the rest), the chests it can fill (each holds only its own rarity), OPEN for the
+//   Chests  (ShopChestsRoyal): a page per group (today's HOT ones, the season while it's out, the rest; headed by its name alone since 2026-12-12), the chests it can fill (each holds only its own rarity), OPEN for the
 //           price; the arrows, a swipe (no dots); the Rainbow line
 //   Deals, Special offers, Gems: ShopDeals.cs
 // and over it the sheets (ShopSheets.cs: a chest's, the odds, not enough coins / gems) and the toasts. Every move goes
@@ -474,14 +474,15 @@ namespace SquishSquad.Screens
             return ys;
         }
 
+        /// <summary>A page's head row, centred: its tag (null: none), its title, and the line right of it (null: none).</summary>
         void PageHead(List<ScreenPiece> list, string id, float y, string tag, string[] tagBg, string title, string right, TextStyle rightT, bool chip)
         {
             var tagT = T(Black, 9, "#ffffff", 0.8f);
             float tagW = tag != null ? W(tag, tagT) + 16 + 3 : 0, tagH = LH(tagT) + 6 + 3;
             var (lw, lh) = LetteringSize(title, 24);
-            float rw = W(right, rightT), rh = LH(rightT);
+            float rw = right != null ? W(right, rightT) : 0, rh = right != null ? LH(rightT) : 0;
             float chipW = chip ? rw + 18 : rw, chipH = chip ? rh + 4 : rh;
-            float total = (tag != null ? tagW + 10 : 0) + lw + 10 + chipW, x = (SW - total) / 2;
+            float total = (tag != null ? tagW + 10 : 0) + lw + (right != null ? 10 + chipW : 0), x = (SW - total) / 2;
             // (id, tagBg, rightT and chip are the same for a head; the rest is in the key)
             list.Add(_kept.Piece(id, tag + "|" + title + "|" + right, () => PageHeadSvg(tag, tagBg, title, right, rightT, chip, tagT, tagW, tagH, lw, lh, rw, rh, chipW, chipH, total), x, y, 1, null, 8));
         }
@@ -497,6 +498,7 @@ namespace SquishSquad.Screens
                 cx = tagW + 10;
             }
             Lettering(s, title, "gold", 24, cx, (32 - lh) / 2);
+            if (right == null) return s;
             cx += lw + 10;
             if (chip) s.Box(cx, (32 - chipH) / 2, chipW, chipH, new BoxStyle { Radius = 999, Background = "rgba(107,68,38,0.55)" });
             s.Text(right, cx + (chip ? 9 : 0), (32 - rh) / 2, rightT);
@@ -619,19 +621,28 @@ namespace SquishSquad.Screens
                 s.Text(line, rx + 20, ys[3] + (rowH - LH(noteT)) / 2, noteT);
                 return s;
             }, x, y, 1, null, 8));
-            // the art and its -50% badge, bobbing
+            // the art, bobbing
             list.Add(_kept.Piece("deal-art", gk, () =>
             {
                 var a = new UiSvg(130, 96);
                 Contain(a, Chest(gk, "legendary-deal"), 0, 0, 130, 96);
+                return a;
+            }, x + 35, y + ys[1] + _dealBob.PingPong(0, -7), 1, null, 0));
+            // its -50% badge, on the card: standing still in the card's top-right corner, beside the chest and over it
+            // (the user, 2026-12-12: "remove the '- x %' from the daily deal chest and instead display it on the card
+            // instead of on the chest itself because currently it 'levitates' with the chest"); drawn once
+            var (badge, dw, dh) = _kept.Get("deal-badge", "-50%", () =>
+            {
                 var badgeT = T(Kit.Display, 13, "#a3001f");
                 float bw = W("-50%", badgeT) + 14 + 4, bhh = LH(badgeT) + 6 + 4;
-                a.Open($"transform=\"translate({F(130 + 6 - bw / 2)} {F(4 + bhh / 2)}) rotate(12) translate({F(-bw / 2)} {F(-bhh / 2)})\"");
+                var a = new UiSvg(bw, bhh);
+                a.Open($"transform=\"translate({F(bw / 2)} {F(bhh / 2)}) rotate(12) translate({F(-bw / 2)} {F(-bhh / 2)})\"");
                 a.Box(0, 0, bw, bhh, new BoxStyle { Radius = 10, Gradient = new[] { "#fff3b0", "#ffd83a", "#ffb000" }, BorderWidth = 2, BorderColor = INK });
                 a.Text("-50%", 9, 5, badgeT);
                 a.Close();
                 return a;
-            }, x + 35, y + ys[1] + _dealBob.PingPong(0, -7), 1, null, 24));
+            });
+            list.Add(Piece("deal-badge", badge, dw, dh, x + 200 - 9 - dw, y + ys[1] + 5, 1, null, 8));
             if (done) WaitPlaque(list, "deal-wait", "Bought! New deal tomorrow", 12, x + 100, y + ys[4]);
             else
                 GoldBtn(list, "deal", null, x + 12, y + ys[4], 176, 38, 0, true, "gold", 1, 14, b =>
@@ -714,9 +725,11 @@ namespace SquishSquad.Screens
             // each chest holds only its own rarity, so a group shows only the chests it can fill
             var sold = new List<(int ti, ChestInfo info)>();
             for (int ti = 0; ti < 4; ti++) { var info = ShopData.Chest(g.K, SOLD[ti], _profile, _artIds); if (info.Pool.Count > 0) sold.Add((ti, info)); }
-            var all = ShopData.GroupCollected(g.K, _profile, _artIds);
+            // the group's name alone, centred: no HOT TODAY / SEASON tag and no "x / y collected" chip (the user,
+            // 2026-12-12: "remove the 'hot today' from the chests section and remove the widget next to it that says
+            // how many we unlocked out of how many because we have it below": the Rainbow line under the chests)
             string label = ShopData.GROUP_LABEL.TryGetValue(g.K, out var gl) ? gl : g.K;
-            PageHead(list, "head-" + g.K, 110, g.Tag != "" ? g.Tag : null, g.TagBg, label, $"{all.have} / {all.total} collected", T(Heavy, 10.5f, CREAM), true);
+            PageHead(list, "head-" + g.K, 110, null, null, label, null, null, false);
             Shift(list, ox);
             float x = (SW - (160 * sold.Count + 12 * Math.Max(0, sold.Count - 1))) / 2 + ox, y = CARDS_Y;
             foreach (var (ti, info) in sold)
