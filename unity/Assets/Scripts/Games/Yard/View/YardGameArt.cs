@@ -387,6 +387,14 @@ namespace SquishSquad.Games.Yard.View
             s.Raw($"<rect x=\"{F(x0 - px)}\" y=\"{F(base_ - asc - px)}\" width=\"{F(tw + 2 * px)}\" height=\"{F(asc + desc + 2 * px)}\" fill=\"url(#{id})\" clip-path=\"url(#{id}c)\"/>");
         }
 
+        /// <summary>(2026-12-12, the park's quick games: Games/Park) a name in the app's lettering (Title) on its own, `size`
+        /// cqh, centred in a `w` pu wide box at (x, y) pu; fill "gold" or "orange".</summary>
+        public YardDraw Lettering(string key, string text, string fill, double size, double x, double y, double w, double opacity = 1) =>
+            Svg("let|" + key + "|" + text + fill + F(size), x, y, w, size * 1.42 * Cq, s => { Title(s, text, fill, size, 0, 0, w, "let" + key); return s; }, 20, opacity);
+
+        /// <summary>(Games/Park) the app's cream card, as the sheet's and the results' (games.js CARD).</summary>
+        public BoxStyle CardStyle() => Card();
+
         // the app's card (games.js CARD: cream, a white edge, the brown ring and lip, a soft shadow; 8cqh corners)
         BoxStyle Card() => new BoxStyle
         {

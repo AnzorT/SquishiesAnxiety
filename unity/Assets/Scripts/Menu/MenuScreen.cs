@@ -684,6 +684,35 @@ namespace SquishSquad.Menu
             return s;
         });
 
+        // (2026-12-12) the park's quick games (Hug It Out, Who's Squished?, Seesaw Snooze, Squish Elevator, Squeeze
+        // Through): straight onto their HOW TO PLAY sheet, as the yard's games; a run's coins and XP into the player's
+        // wallet and level as the house's games pay (signed in: the account; offline: the offline wallet)
+        void OpenParkGame(string id, string name) => OpenUnder(name, "hub", "page", () =>
+        {
+            var s = SquishSquad.Games.Park.ParkGameScreen.Create(transform, id);
+            s.Earn = n =>
+            {
+                var q = CharactersPageLink.Get();
+                bool online = q?.Fb != null && !string.IsNullOrEmpty(q.Uid);
+                if (n <= 0) return;
+                if (!online) { SquishSquad.Backend.OfflineWallet.Add(n, SquishSquad.Backend.OfflineWallet.Start); return; }
+                _ = q.Fb.Data.CribCoins(q.Uid, n);
+                if (q.Profile != null) q.Profile["coins"] = (q.Profile.TryGetValue("coins", out var v) && v != null ? System.Convert.ToDouble(v) : 0) + n;
+            };
+            s.EarnXp = xp =>
+            {
+                var q = CharactersPageLink.Get(); var prof = q?.Profile;
+                if (xp <= 0 || prof == null) return;
+                var gain = SquishSquad.Games.Hop.PlayerXp.AddXp(prof, xp);
+                double? after = gain.LevelUps.Count > 0 ? gain.After.Level : (double?)null;
+                if (q.Fb != null && !string.IsNullOrEmpty(q.Uid)) _ = q.Fb.Data.UpdateProfile(q.Uid, q.Fb.Data.XpFields(prof, gain.Xp, after));
+                prof["pxp"] = SquishSquad.Games.Hop.PlayerXp.PxpOf(prof) + gain.Xp;
+                if (after.HasValue) prof["level"] = after.Value;
+            };
+            s.OnExit = () => { s.Close(); AfterGame(); };
+            return s;
+        });
+
         // ---- the stand-in while a game is built (ScreenBones) -------------------------------------------------------------
         ScreenBones _bones;
         SquishSquad.App.ScreenHost _bonesHost;
@@ -737,6 +766,7 @@ namespace SquishSquad.Menu
             if (g.id == "squishdoku") { OpenSquishdoku(); return; }
             if (g.id == "hop") { OpenHop(); return; }
             if (g.id == "squish") { OpenSquish(); return; }
+            if (SquishSquad.Games.Park.ParkGames.Has(g.id)) { OpenParkGame(g.id, g.name); return; }
             c.Model.PlayDone(NowMs);
             ShowToast(g.name + " isn't in the Unity version yet");
         }

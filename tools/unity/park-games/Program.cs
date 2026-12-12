@@ -1,0 +1,199 @@
+// The Game Park's quick games off Unity (Games/Park, 2026-12-12): each one opened (its HOW TO PLAY sheet), played by a
+// bot for a while on a made-up clock (60 frames a second), its frames composed as one SVG the size of the A15's screen
+// (832 x 384 dp) the way ScreenHost shows the pieces (each piece's box, its transform, its opacity, its clip; a picture
+// as the Resources PNG), and checked: the run levels up, its twists come in, hearts go, the results card comes up.
+//   dotnet run --project tools/unity/park-games -- shots <out dir> [game ...]    -> <out>/<game>-<moment>.svg
+//   node tools/unity/park-games/shots.mjs <out dir>                               -> the .png of each
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using SquishSquad.Games.Park;
+using SquishSquad.Ui;
+using SquishSquad.Ui.Screens;
+
+public static class Program
+{
+    static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
+    static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
+    const float W = 832, H = 384;
+
+    public static int Main(string[] args)
+    {
+        var opts = new JsonSerializerOptions { IncludeFields = true };
+        UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
+        UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);
+        ParkRoster.Ar = ParkRoster.ParseAr(File.ReadAllText(Res("Squishdoku/bodies.json")));
+        string dir = args.Length > 1 ? args[1] : "park-shots";
+        if (args.Length > 0 && args[0] == "alloc") { Alloc("null"); foreach (var id in ParkGames.Ids) Alloc(id); return 0; }
+        if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
+        Directory.CreateDirectory(dir);
+        var games = args.Length > 2 ? args.Skip(2).ToArray() : ParkGames.Ids;
+        int bad = 0;
+        foreach (var id in games) bad += Play(id, dir);
+        Console.WriteLine(bad == 0 ? "all good" : bad + " problem(s)");
+        return bad == 0 ? 0 : 1;
+    }
+
+    static double _now;
+    static AllocSampler _sampler;
+
+    static int Play(string id, string dir)
+    {
+        int bad = 0;
+        _now = 1000;
+        var game = ParkGames.Make(id);
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 12345 };
+        long bestScore = 0; int bestLv = 0, coins = 0;
+        v.Best = () => (bestScore, bestLv);
+        v.Finished = (s, l, c, x) => { bestScore = s; bestLv = l; coins = c; };
+        v.Open();
+        // every picture a game names must be there
+        foreach (var p in game.Pictures) if (Pic(p) == null) { Console.WriteLine($"  {id}: missing picture {p}"); bad++; }
+        Frames(v, 20);
+        Shot(v, dir, id + "-intro");
+        v.Play();
+        var rng = new Random(3);
+        var seen = new HashSet<int>(); int frames = 0; bool twistShot = false, lv2 = false;
+        double maxMs = 0;
+        var sw = new System.Diagnostics.Stopwatch();
+        // the bot plays well for a while (the levels and their twists), then stops (the hearts go)
+        while (v.Phase != "result" && frames < 60 * 60 * 8)
+        {
+            bool good = frames < 60 * 60 * 5;
+            if (v.Phase == "play" && !v.TwistUp) Bot(id, game, v, rng, frames, good);
+            if (v.TwistUp && !twistShot && v.Run.Level >= 2) { Frames(v, 30); Shot(v, dir, id + "-twist"); twistShot = true; }
+            sw.Restart(); Frames(v, 1); sw.Stop(); maxMs = Math.Max(maxMs, sw.Elapsed.TotalMilliseconds);
+            frames++;
+            seen.Add(v.Run.Level);
+            if (frames == 60 * 12) Shot(v, dir, id + "-play");
+            if (!lv2 && v.Run.Level >= 3 && !v.TwistUp) { Frames(v, 90); Shot(v, dir, id + "-level3"); lv2 = true; }
+        }
+        Frames(v, 40);
+        Shot(v, dir, id + "-result");
+        Console.WriteLine($"{id}: {frames / 60.0:0}s, level {v.Run.Level}, score {v.Run.Score}, hearts {v.Run.Hearts}, coins {coins}, slowest frame {maxMs:0.0} ms (off the phone)");
+        if (v.Phase != "result") { Console.WriteLine($"  {id}: no results card"); bad++; }
+        if (v.Run.Level < 3) { Console.WriteLine($"  {id}: the bot didn't reach level 3"); bad++; }
+        return bad;
+    }
+
+    // ---- garbage a frame (OPTIMIZATION.md: nothing allocated every frame), 10 s into a good run, over 10 s
+    static void Alloc(string id)
+    {
+        _now = 1000;
+        var inner = id == "null" ? new NullGame() : ParkGames.Make(id);
+        var game = new Measured(inner);
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 99 };
+        v.Open(); v.Play();
+        var rng = new Random(5);
+        for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); Frames(v, 1); }
+        _sampler ??= new AllocSampler(); game.StepBytes = game.DrawBytes = 0;
+        long a0 = GC.GetAllocatedBytesForCurrentThread();
+        bool onlyDraw = Environment.GetEnvironmentVariable("DRAWONLY") == "1";
+        if (onlyDraw) Measured.Sample = on => _sampler.On = on; else _sampler.On = true;
+        for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); Frames(v, 1); }
+        _sampler.On = false;
+        long a1 = GC.GetAllocatedBytesForCurrentThread();
+        Console.WriteLine($"{id}: {(a1 - a0) / 600.0 / 1024:0.0} KB of garbage a frame (its step {game.StepBytes / 600.0 / 1024:0.0}, its draw {game.DrawBytes / 600.0 / 1024:0.0})");
+        if (Environment.GetEnvironmentVariable("TYPES") == "1") _sampler.Print();
+        if (Environment.GetEnvironmentVariable("STORES") == "1")
+        {
+            var seen = new Dictionary<string, int>();
+            ParkCanvas.DebugStore = k => { var n = k.Split('|')[0]; seen[n] = seen.TryGetValue(n, out var c) ? c + 1 : 1; };
+            for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); Frames(v, 1); }
+            ParkCanvas.DebugStore = null;
+            foreach (var kv in seen.OrderByDescending(x => x.Value).Take(8)) Console.WriteLine($"   new markup {kv.Value,4} {kv.Key}");
+        }
+    }
+
+    // ---- a poster's scene (make-cards.py): the game's world alone, 1560 x 720 units, a few seconds into a good run
+    static readonly Dictionary<string, int> SceneAt = new Dictionary<string, int> { ["hug"] = 60 * 9, ["guess"] = 60 * 7 + 20, ["seesaw"] = 60 * 14, ["lift"] = 60 * 9, ["squeeze"] = 60 * 7 + 36 };
+    static void Scene(string id, string dir)
+    {
+        _now = 1000;
+        var game = ParkGames.Make(id);
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 777 };
+        v.Open(); v.Play();
+        var rng = new Random(5);
+        for (int f = 0; f < SceneAt[id]; f++) { if (!v.TwistUp) Bot(id, game, v, rng, f, true); Frames(v, 1); }
+        var c = new ParkCanvas(); var list = new List<ScreenPiece>();
+        c.Begin(list, SquishSquad.Vector.Affine.Translate(140, 0), 1, null);
+        game.Draw(c);
+        var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1560\" height=\"720\" viewBox=\"0 0 1560 720\">");
+        Append(sb, list);
+        sb.Append("</svg>");
+        File.WriteAllText(Path.Combine(dir, id + ".svg"), sb.ToString());
+    }
+
+    static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; v.Pieces(); } }
+
+    // ---- the bots: a reasonable player (good) or one that's stopped trying
+    static int _next;
+    static void Bot(string id, IParkGame g, ParkGameView v, Random rng, int f, bool good)
+    {
+        if (!good) return;
+        switch (g)
+        {
+            case GuessGame gg:
+                if (gg.Answer >= 0 && f % 50 == 25) v.Key((gg.Answer + 1).ToString(CultureInfo.InvariantCulture));
+                break;
+            case SqueezeGame sq:
+                if (f % 12 == 0 && sq.Next is string s) v.Key(s == "tall" ? "up" : s == "flat" ? "down" : "space");
+                break;
+            case SeesawGame ss:
+                if (f % 20 == 0) ss.BotStep();
+                break;
+            case LiftGame lg:
+                if (f % 15 == 0) lg.BotStep();
+                break;
+            case HugGame hg:
+                if (f % 20 == 0) hg.BotStep();
+                break;
+        }
+    }
+
+    // ---- composing a frame as Unity shows it
+    static void Shot(ParkGameView v, string dir, string name)
+    {
+        var pieces = v.Pieces();
+        var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{F(W)}\" height=\"{F(H)}\" viewBox=\"0 0 {F(W)} {F(H)}\">");
+        Append(sb, pieces);
+        sb.Append("</svg>");
+        File.WriteAllText(Path.Combine(dir, name + ".svg"), sb.ToString());
+    }
+
+    static void Append(StringBuilder sb, List<ScreenPiece> pieces)
+    {
+        int n = 0;
+        foreach (var p in pieces)
+        {
+            if (p.Slot || (string.IsNullOrEmpty(p.Svg) && p.Picture == null) || p.Opacity <= 0) continue;
+            string pre = "q" + (n++) + "-";
+            string body;
+            if (p.Picture != null)
+            {
+                var f = Pic(p.Picture);
+                body = f == null ? $"<rect width=\"{F(p.W)}\" height=\"{F(p.H)}\" fill=\"#f0f\"/>" : $"<image href=\"file://{f}\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/>";
+            }
+            else body = p.Svg.Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
+            if (p.Clip != null)
+            {
+                var c = p.Clip;
+                sb.Append($"<clipPath id=\"{pre}clip\"><rect x=\"{F(c[0])}\" y=\"{F(c[1])}\" width=\"{F(c[2])}\" height=\"{F(c[3])}\" rx=\"{F(c[4])}\"/></clipPath><g clip-path=\"url(#{pre}clip)\">");
+            }
+            var m = p.Transform;
+            sb.Append($"<g transform=\"matrix({F(m.A)} {F(m.B)} {F(m.C)} {F(m.D)} {F(m.E)} {F(m.F)})\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}>{body}</g>");
+            if (p.Clip != null) sb.Append("</g>");
+        }
+    }
+
+    static string Pic(string p)
+    {
+        foreach (var ext in new[] { ".png", ".jpg" }) { var f = Res(p + ext); if (File.Exists(f)) return f; }
+        return null;
+    }
+    static string F(double v) => Math.Round(v, 3).ToString("0.###", CultureInfo.InvariantCulture);
+}

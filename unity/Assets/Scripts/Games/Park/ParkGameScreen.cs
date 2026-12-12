@@ -1,0 +1,97 @@
+// A Game Park quick game in Unity (2026-12-12): ParkGameView on screen under the menu (as Squish Sort's screen: no
+// camera of its own), its pictures loaded ahead, the keys (1-5, the arrows, space) passed on, the bests kept on the
+// device (PlayerPrefs "parkgames.v1.<id>"), the coins and XP handed to the menu, its pictures let go when it closes.
+//   var s = ParkGameScreen.Create(parent, "hug"); s.Earn = ...; s.EarnXp = ...; s.OnExit = ...;
+using System;
+using System.Collections.Generic;
+using SquishSquad.App;
+using SquishSquad.Screens;
+using UnityEngine;
+
+namespace SquishSquad.Games.Park
+{
+    public sealed class ParkGameScreen : ScreenViewHost
+    {
+        string _id;
+        ParkGameView _view;
+
+        /// <summary>Coins won (a run's end).</summary>
+        public Action<int> Earn;
+        /// <summary>XP won (a run's end).</summary>
+        public Action<int> EarnXp;
+
+        public static ParkGameScreen Create(Transform parent, string id, float screenW = 0, float screenH = 0)
+        {
+            var s = Make<ParkGameScreen>(parent, "park game " + id, screenW, screenH);
+            s._id = id;
+            return s;
+        }
+
+        static bool _arLoaded;
+        static void LoadAr()
+        {
+            if (_arLoaded) return;
+            _arLoaded = true;
+            var ta = Resources.Load<TextAsset>("Squishdoku/bodies");
+            if (ta != null) { ParkRoster.Ar = ParkRoster.ParseAr(ta.text); Resources.UnloadAsset(ta); }
+        }
+
+        string BestKey => "parkgames.v1." + _id;
+        (long, int) LoadBest()
+        {
+            var s = PlayerPrefs.GetString(BestKey, "");
+            var p = s.Split('|');
+            long sc = p.Length > 0 && long.TryParse(p[0], out var a) ? a : 0;
+            int lv = p.Length > 1 && int.TryParse(p[1], out var b) ? b : 0;
+            return (sc, lv);
+        }
+
+        protected override IScreenView Build(float wDp, float hDp)
+        {
+            LoadAr();
+            var game = ParkGames.Make(_id);
+            _view = new ParkGameView(game, wDp, hDp, () => Clock.Now)
+            {
+                OnBack = Exit,
+                Best = LoadBest,
+                Finished = (score, level, coins, xp) =>
+                {
+                    var (bs, bl) = LoadBest();
+                    PlayerPrefs.SetString(BestKey, Math.Max(bs, score) + "|" + Math.Max(bl, level));
+                    PlayerPrefs.Save();
+                    if (coins > 0) Earn?.Invoke(coins);
+                    if (xp > 0) EarnXp?.Invoke(xp);
+                },
+            };
+            ScreenHost.PreloadPictures(game.Pictures);
+            _view.Open();
+            return _view;
+        }
+
+        protected override void Back() => _view?.Back();
+
+        // a keyboard (the Editor, a Chromebook): 1-5, the arrows, space
+        protected override void Frame()
+        {
+            if (_view == null) return;
+            for (int i = 0; i < 5; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) _view.Key((i + 1).ToString());
+            if (Input.GetKeyDown(KeyCode.UpArrow)) _view.Key("up");
+            if (Input.GetKeyDown(KeyCode.DownArrow)) _view.Key("down");
+            if (Input.GetKeyDown(KeyCode.LeftArrow)) _view.Key("left");
+            if (Input.GetKeyDown(KeyCode.RightArrow)) _view.Key("right");
+            if (Input.GetKeyDown(KeyCode.Space)) _view.Key("space");
+        }
+
+        void OnDisable()
+        {
+            // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
+            ScreenHost.ForgetPictures("Park/games/");
+            ScreenHost.ForgetPictures("Squishdoku/rooms/");
+            ScreenHost.ForgetPictures("Squishdoku/bodies/");
+            ScreenHost.ForgetPictures("Squishdoku/heads/");
+        }
+
+        /// <summary>Removes the screen (the host calls it from OnExit).</summary>
+        public void Close() { if (this != null) Destroy(gameObject); }
+    }
+}

@@ -1,0 +1,354 @@
+// Squeeze Through (prototypes/park-ideas/squeeze.html, GAMES.md 5): a squishy runs across the yard and walls with holes
+// keep coming. Swipe up: stretch tall (the blue arched hole); swipe down: squash flat (the pink low wide one); tap: shrink
+// tiny (the little gold round one). After each wall it springs back, so every wall needs a move. The wrong shape: bonk,
+// a heart. 10 a wall, +2 a wall in a row (up to +20), +5 for a last-moment change, x3 on a golden wall.
+// Levels: every 8 walls. Twists: level 3 double walls (two close together), level 5 fake-outs (the hole wobbles and
+// turns into another shape on the way in). The walls (hedges, fences, pillow forts, with their holes cut out) and the
+// lawn are pictures made ahead (Park/games/walls, Park/games/lawn: tools/unity/park-games), not masks drawn on the phone;
+// the hole's coloured rim and its badge are drawn on top. Plain C#.
+using System;
+using System.Collections.Generic;
+using SquishSquad.Vector;
+
+namespace SquishSquad.Games.Park
+{
+    public sealed class SqueezeGame : IParkGame
+    {
+        const double GY = 600, RX = 300, PW = 340, TOPY = 118, WH = GY + 26 - TOPY, Gy = GY - TOPY, LAWN_Y = 392, STRIPE = 293.2;
+        public const int PairLevel = 3, FakeLevel = 5;
+        public static readonly string[] SHAPES = { "tall", "flat", "tiny" }, STYLES = { "hedge", "fence", "pillow" };
+        static (double sx, double sy) Shape(string s) => s == "tall" ? (0.55, 1.55) : s == "flat" ? (1.6, 0.5) : s == "tiny" ? (0.5, 0.5) : (1, 1);
+        static string Col(string s) => s == "tall" ? "#2f8ff0" : s == "flat" ? "#ff4fa8" : "#ffb300";
+        static string Ink(string s) => s == "tall" ? "#1d5fa8" : s == "flat" ? "#a8186a" : "#9c5a00";
+        /// <summary>The holes in a wall's own units (its middle at 170, the ground at Gy).</summary>
+        public static string Hole(string s) =>
+            s == "tall" ? $"M116 {Gy} V{Gy - 246} A54 54 0 0 1 224 {Gy - 246} V{Gy} Z" :
+            s == "flat" ? $"M44 {Gy} V{Gy - 80} Q44 {Gy - 116} 80 {Gy - 116} H260 Q296 {Gy - 116} 296 {Gy - 80} V{Gy} Z" :
+                          $"M110 {Gy} V{Gy - 58} A60 60 0 0 1 230 {Gy - 58} V{Gy} Z";
+        static double HoleW(string s) => s == "tall" ? 108 : s == "flat" ? 252 : 120;
+        static double HoleTop(string s) => s == "tall" ? Gy - 300 : s == "flat" ? Gy - 116 : Gy - 118;
+        static string Glyph(string s, string c) =>
+            s == "tall" ? $"<path d=\"M12 4v16M5 10l7-7 7 7\" fill=\"none\" stroke=\"{c}\" stroke-width=\"3.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" :
+            s == "flat" ? $"<path d=\"M12 4v16M5 14l7 7 7-7\" fill=\"none\" stroke=\"{c}\" stroke-width=\"3.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" :
+                          $"<circle cx=\"12\" cy=\"12\" r=\"4.5\" fill=\"{c}\"/><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke=\"{c}\" stroke-width=\"2.4\" stroke-dasharray=\"3 3\"/>";
+        public static string WallPic(string style, string shape, bool gold) => "Park/games/walls/" + style + "-" + shape + (gold ? "-gold" : "");
+
+        public string Id => "squeeze";
+        public string Title => "Squeeze Through";
+        public IList<string> How { get; } = new[]
+        {
+            "Walls are coming! Squish into the shape of the hole to get through.",
+            "Swipe up: tall and thin (blue). Swipe down: flat and wide (pink). Tap: tiny (gold).",
+            "Wrong shape? Bonk! That's a heart. Golden walls are worth triple.",
+        };
+        public int PerLevel => 8;
+        public string Unit => "walls";
+        public IList<ParkTwist> Twists { get; } = new[]
+        {
+            new ParkTwist(PairLevel, "Double walls", "Sometimes two walls come close together. Be quick!"),
+            new ParkTwist(FakeLevel, "Fake-outs", "A wobbling hole is a trick: it turns into another shape on the way in!"),
+        };
+        public string OverTitle => "Bonk!";
+        public string Inside => "#5aa83f";
+        public string Hint => null;
+        public string Stats => $"{_passed} walls · best streak {_bestCombo}";
+        public IEnumerable<string> Pictures
+        {
+            get
+            {
+                yield return ParkRoster.Room("yard-under-day"); yield return "Park/games/lawn";
+                foreach (var st in STYLES) foreach (var sh in SHAPES) { yield return WallPic(st, sh, false); yield return WallPic(st, sh, true); }
+            }
+        }
+
+        sealed class Wall { public double X; public string Shape, Style; public bool Gold, Done; public int Piece, Fake = -1; public string FakeTo; public double ShakeAt = -9, SwitchAt = -9; }
+        sealed class Tuft { public double X, Y, K, H; public bool Front; public string Fl; }
+
+        ParkRun R;
+        readonly List<Wall> _walls = new List<Wall>();
+        readonly List<Tuft> _tufts = new List<Tuft>();
+        string _runner = "mittens", _shape = "normal", _lastShape;
+        double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _popIn, _bonkSquash, _scroll, _run, _dizzyAt = -9;
+        Wall _popWall, _blinkWall;
+        int _passed, _spawned, _combo, _bestCombo;
+        bool _behind;
+        // the swipe
+        bool _down; double _dx0, _dy0; bool _swiped;
+
+        public SqueezeGame()
+        {
+            var r = new Random(7);
+            for (int i = 0; i < 16; i++)
+            {
+                bool front = i < 7;
+                _tufts.Add(new Tuft
+                {
+                    Front = front, H = front ? 28 + r.NextDouble() * 12 : 14 + r.NextDouble() * 8, X = r.NextDouble() * 1560 - 140,
+                    Y = front ? 650 + r.NextDouble() * 50 : 420 + r.NextDouble() * 140, K = front ? 1.15 : 0.55,
+                    Fl = r.NextDouble() < 0.4 ? new[] { "#ff8fbf", "#fff07a", "#ffffff", "#b9a2ff" }[r.Next(4)] : null,
+                });
+            }
+        }
+
+        public void Demo(ParkRun run) { R = run; Reset(); _runner = "mittens"; var w = Spawn("tall", "hedge", false); w.X = 900; }
+        public void Begin(ParkRun run)
+        {
+            R = run; Reset();
+            // an upright squishy runs best
+            var up = new List<string>(); foreach (var k in ParkRoster.Keys) { double hw = ParkRoster.HW(k); if (hw > 0.9 && hw < 1.6) up.Add(k); }
+            _runner = up.Count > 0 ? R.Pick(up) : "mittens";
+            _spawnIn = 1.4;
+        }
+        void Reset()
+        {
+            _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _passed = 0; _spawned = 0; _combo = 0; _bestCombo = 0;
+            _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0; _popIn = 0;
+            _popWall = null; _blinkWall = null; _behind = false; _bonkSquash = 0; _scroll = 0; _run = 0;
+        }
+
+        // ---- moves
+        void SetShape(string s)
+        {
+            if (R.Over || _freeze > 0 || !R.Playing) return;
+            if (_shape == s && s != "normal") { _vx -= 1.5; _vy += 1.5; return; }
+            _shape = s; _shapeT = _t;
+            // a little anticipation: a squash the other way before it springs into shape
+            var (tx, ty) = Shape(s); _vx += (tx - _sx) * -4; _vy += (ty - _sy) * -4;
+            R.Sfx(s == "tall" ? "swipe" : s == "flat" ? "sd_squeak" : "fs_pop", s == "tall" ? 1.2 : s == "flat" ? 0.8 : 1.3, 0.6);
+        }
+
+        Wall Spawn(string shape = null, string style = null, bool? gold = null, bool? fake = null)
+        {
+            int n = _spawned++;
+            if (shape == null)
+            {
+                var opts = new List<string>(); foreach (var s in SHAPES) if (_lastShape == null || s != _lastShape || R.Chance(0.35)) opts.Add(s);
+                shape = R.Pick(opts);
+            }
+            _lastShape = shape;
+            style ??= STYLES[n % 3 == 0 ? R.RandI(0, 2) : (n + R.RandI(0, 1)) % 3];
+            bool g = gold ?? (n >= 8 && R.Chance(0.13));
+            int piece = 0; while (_walls.Exists(q => q.Piece == piece)) piece++;
+            var w = new Wall { X = 1280 + PW / 2 + 20, Shape = shape, Style = style, Gold = g, Piece = piece };
+            bool fk = fake ?? (R.Level >= FakeLevel && R.Chance(R.At(0.15, 0.45)));
+            if (fk) { w.Fake = 0; var o = new List<string>(SHAPES); o.Remove(shape); w.FakeTo = R.Pick(o); }
+            _walls.Add(w);
+            return w;
+        }
+
+        void Resolve(Wall w)
+        {
+            w.Done = true; _resolveT = _t;
+            bool ok = _shape == w.Shape;
+            double headY = GY - 170 * Shape(_shape).sy - 10;
+            if (ok)
+            {
+                _passed++; _combo++; _bestCombo = Math.Max(_bestCombo, _combo);
+                bool late = _t - _shapeT < 0.4;
+                double pts = 10 + Math.Min(20, (_combo - 1) * 2) + (late ? 5 : 0);
+                if (w.Gold) pts *= 3;
+                long got = R.Add(pts);
+                R.Sfx("st_cushion", R.Rand(0.95, 1.15));
+                _behind = true; _vx -= 2.2; _vy -= 2.2;
+                _popIn = Math.Max(0.07, (HoleW(w.Shape) - 140 * Shape(_shape).sx) / 2 / _speed);
+                _popWall = w;
+                R.Points(got, RX, headY - 20, w.Gold ? "#b86200" : Ink(w.Shape));
+                if (w.Gold) { R.Float("GOLDEN! x3", 640, 250, "#b86200", true); R.Sfx("coin"); R.Burst("star", RX, GY - 120, 10, 120); }
+                else if (late) R.Float("Close one!", RX + 60, headY - 70, "#45107a");
+                if (_combo % 10 == 0) { R.Float("STREAK " + _combo + "!", 640, 250, "#8e1580", true); R.Sfx("sd_star3"); }
+                R.Success();
+            }
+            else
+            {
+                _combo = 0;
+                R.Sfx("bonk"); R.Sfx("st_ouch", 1, 0.6);
+                _freeze = 0.8; _vx += 9; _vy -= 7; _shape = "normal"; _shapeT = _t; _bonkSquash = 0.55;
+                R.Burst("star", RX + 40, GY - 90, 6, 90);
+                R.Float("BONK!", RX + 20, GY - 220, "#c0392b", true);
+                w.ShakeAt = R.Clock; _dizzyAt = R.Clock;
+                _blinkWall = w;
+                R.Hurt();
+            }
+        }
+
+        public void Step(double dt)
+        {
+            _t += dt;
+            double move = 0;
+            if (_freeze > 0) _freeze -= dt; else move = _speed * dt;
+            if (R.Playing && !R.Over && _freeze <= 0)
+            {
+                _spawnIn -= dt;
+                if (_spawnIn <= 0)
+                {
+                    Spawn();
+                    double gap = R.At(2.4, 1.05);
+                    if (R.Level >= PairLevel && _pairNext == 0 && R.Chance(R.At(0.15, 0.5))) { _spawnIn = Math.Max(0.9, (PW + 60) / _speed + 0.45); _pairNext = gap; }
+                    else if (_pairNext > 0) { _spawnIn = _pairNext; _pairNext = 0; }
+                    else _spawnIn = gap;
+                }
+            }
+            _scroll += move;
+            foreach (var w in _walls)
+            {
+                w.X -= move;
+                if (w.Fake >= 0 && !w.Done)
+                {
+                    double tta = (w.X - RX) / _speed;
+                    if (w.Fake == 0 && tta < 1.45) { w.Fake = 1; R.Sfx("sd_count", 1.4, 0.5); }
+                    else if (w.Fake == 1 && tta < 1.15)
+                    {
+                        w.Fake = 2; w.Shape = w.FakeTo; w.SwitchAt = R.Clock;
+                        R.Sfx("fs_pop"); R.Burst("dot", w.X, GY - 80, 10, 80, 22, Col(w.Shape));
+                        R.Float("Switch!", w.X, TOPY + 60, "#45107a");
+                    }
+                }
+                if (!w.Done && w.X <= RX && !R.Over) Resolve(w);
+            }
+            _walls.RemoveAll(w => w.X < -PW - 140);
+            if (_blinkWall != null && _blinkWall.X + PW / 2 < RX - 80) _blinkWall = null;
+            if (_popWall != null)
+            {
+                _popIn -= dt;
+                if (_popIn <= 0)
+                {
+                    _behind = false; _popWall = null;
+                    if (_shapeT <= _resolveT) _shape = "normal";
+                    _vx += 3; _vy += 3;
+                    R.Burst("spark", RX - 20, GY - 80, 7, 80);
+                }
+            }
+            if (_freeze > 0 && _freeze < 0.25 && _shapeT <= _resolveT) _shape = "normal";
+            _speed = R.At(340, 860);
+            foreach (var tf in _tufts) { tf.X -= move * tf.K; if (tf.X < -200) tf.X += 1620; }
+            // the runner: a spring toward its shape
+            var (tx, ty) = Shape(_shape);
+            if (_bonkSquash > 0) { tx = 1.45; ty = 0.62; _bonkSquash -= dt; }
+            const double K = 320, D = 15;
+            double st = Math.Min(dt, 1 / 30.0);
+            for (double left = dt; left > 1e-6; left -= st)
+            {
+                double h = Math.Min(st, left);
+                _vx += (K * (tx - _sx) - D * _vx) * h; _vy += (K * (ty - _sy) - D * _vy) * h;
+                _sx += _vx * h; _sy += _vy * h;
+            }
+            _run += dt * (_freeze > 0 ? 0 : 6 + _speed / 90);
+        }
+
+        // ---- touches: swipe up / down, tap
+        public void Down(double x, double y) { _down = true; _swiped = false; _dx0 = x; _dy0 = y; }
+        public void Move(double x, double y)
+        {
+            if (!_down || _swiped) return;
+            double dy = y - _dy0;
+            if (Math.Abs(dy) > 40 && Math.Abs(dy) > Math.Abs(x - _dx0) * 0.7) { _swiped = true; SetShape(dy < 0 ? "tall" : "flat"); }
+        }
+        public void Up(double x, double y)
+        {
+            if (!_down) return;
+            _down = false;
+            if (_swiped) return;
+            double dy = y - _dy0;
+            if (Math.Abs(dy) > 40) SetShape(dy < 0 ? "tall" : "flat"); else SetShape("tiny");
+        }
+        public void Key(string k)
+        {
+            if (k == "up") SetShape("tall"); else if (k == "down") SetShape("flat"); else if (k == "space" || k == "right") SetShape("tiny");
+        }
+
+        // ---- drawing
+        static string TuftSvg(bool front, string fl)
+        {
+            string c1 = front ? "#7cc25a" : "#86c766";
+            return $"<path d=\"M2 20 Q6 8 4 2 Q9 10 10 20 M9 20 Q13 4 14 0 Q16 8 17 20 M16 20 Q20 9 25 4 Q22 12 23 20\" fill=\"{c1}\" stroke=\"#4f9a3a\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>" + (fl != null ? $"<circle cx=\"14\" cy=\"2\" r=\"3.4\" fill=\"{fl}\" stroke=\"#fff\" stroke-width=\"1\"/>" : "");
+        }
+
+        public void Draw(ParkCanvas c)
+        {
+            double t = R.Clock;
+            c.Img("sky", ParkRoster.Room("yard-under-day"), 1561, 720, ParkCanvas.At(-140, 0));
+            c.Img("lawn", "Park/games/lawn", 1880, 328, ParkCanvas.At(-140 - (_scroll % STRIPE), LAWN_Y));
+            for (int i = 0; i < _tufts.Count; i++) { var tf = _tufts[i]; if (!tf.Front) DrawTuft(c, i, tf); }
+            if (_behind) DrawRunner(c, t);
+            foreach (var w in _walls) DrawWall(c, w, t);
+            if (!_behind) DrawRunner(c, t);
+            for (int i = 0; i < _tufts.Count; i++) { var tf = _tufts[i]; if (tf.Front) DrawTuft(c, i, tf); }
+            // the streak, and how to move
+            if (_combo > 1)
+            {
+                int n = _combo;
+                c.Ui("streak", ParkCanvas.K("sqstreak", n), 150, 46, n, (s, k) => ParkArt.Chip(s, 150, 46, "STREAK", k.ToString()), ParkCanvas.At(22, 654), 1, 4);
+            }
+            double lx = 1258;
+            for (int i = 2; i >= 0; i--)
+            {
+                string sh = SHAPES[i], word = sh == "tall" ? "Swipe up" : sh == "flat" ? "Swipe down" : "Tap";
+                double w = 50 + ParkArt.Width(word, 15, ParkArt.Nun);
+                lx -= w;
+                c.Ui(ParkCanvas.N("lg", i), ParkCanvas.K("sqlegend", sh), w, 40, (sh, word, w), (s, st) =>
+                {
+                    var (sh, word, w) = st;
+                    s.Box(0, 0, (float)w, 40, new Ui.BoxStyle { Background = "rgba(255,255,255,0.88)", Radius = 999, BorderWidth = 3, BorderColor = Col(sh) });
+                    s.Raw($"<g transform=\"translate(7 7) scale(1.08)\">{Glyph(sh, Ink(sh))}</g>");
+                    s.Text(word, 38, 11, ParkArt.Text(15, ParkArt.Ink, ParkArt.Nun));
+                    return s;
+                }, ParkCanvas.At(lx, 660), 1, 3);
+                lx -= 8;
+            }
+        }
+        void DrawTuft(ParkCanvas c, int i, Tuft tf)
+        {
+            string key = ParkCanvas.K("sqtuft", tf.Front, tf.Fl ?? "");
+            c.Svg(ParkCanvas.N("tf", i), key, 28, 20, tf, f => TuftSvg(f.Front, f.Fl), Affine.Translate(tf.X, tf.Y - tf.H) * Affine.ScaleBy(tf.H / 20, tf.H / 20), 1, 2);
+        }
+
+        void DrawWall(ParkCanvas c, Wall w, double t)
+        {
+            string id = ParkCanvas.N("w", w.Piece);
+            double su = (t - w.ShakeAt) / 0.35, sh = su >= 0 && su < 1 ? Math.Sin(su * Math.PI * 4) * 8 * (1 - su) : 0;
+            var at = Affine.Translate(w.X - PW / 2 + sh, TOPY);
+            // the wall picture keeps its first hole: a fake-out's switch swaps the picture
+            c.Img(id, WallPic(w.Style, w.Shape, w.Gold), PW + 40, WH + 50, at * Affine.Translate(-20, -20));
+            if (w.Gold)
+            {
+                double u = (t * 0.7 + w.Piece * 0.3) % 1, sx = -60 + u * 400;
+                if (sx > 0 && sx < PW - 70) c.Svg(ParkCanvas.N(id, "sh"), "sqshine", 70, WH, "<path d=\"M30 0 H70 L40 " + WH + " H0 Z\" fill=\"#fff\" fill-opacity=\".4\"/>", at * Affine.Translate(sx, 0), Math.Min(1, Math.Min(sx / 60, (PW - 70 - sx) / 60)), 0);
+            }
+            // the rim, coloured by the move it needs (wobbling on a fake-out)
+            string shape = w.Shape;
+            var rim = Affine.Identity;
+            if (w.Fake == 1) { double v = Math.Sin(t * Math.PI * 2 / 0.12); rim = Affine.Translate(170, Gy) * Affine.Rotate(4 * v) * Affine.ScaleBy(1 + 0.06 * v, 1 - 0.06 * v) * Affine.Translate(-170, -Gy); }
+            double pu = (t - w.SwitchAt) / 0.3; if (pu >= 0 && pu < 1) { double k = 1 + 0.25 * Math.Sin(pu * Math.PI); rim = Affine.Translate(170, Gy) * Affine.ScaleBy(k, k) * Affine.Translate(-170, -Gy); }
+            c.Svg(ParkCanvas.N(id, "r"), ParkCanvas.K("sqrim", shape), PW, WH, shape, shape => $"<path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"#1e140a\" stroke-opacity=\".28\" stroke-width=\"14\"/><path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"{Col(shape)}\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"7 7\" stroke-opacity=\".9\"/>", at * rim, 1, 10);
+            double bk = 1 + 0.12 * (0.5 - 0.5 * Math.Cos(t * Math.PI * 2));
+            c.Svg(ParkCanvas.N(id, "b"), ParkCanvas.K("sqbadge", shape), 70, 70, shape, shape => $"<circle cx=\"35\" cy=\"35\" r=\"30\" fill=\"#fff\" stroke=\"{Col(shape)}\" stroke-width=\"5\"/><g transform=\"translate(19 19) scale(1.333)\">{Glyph(shape, Ink(shape))}</g>", at * ParkCanvas.Mid(170, HoleTop(shape) - 44, 70, 70, bk), 1, 4);
+        }
+
+        void DrawRunner(ParkCanvas c, double t)
+        {
+            double ph = Math.Abs(Math.Sin(_run));
+            bool frozen = _freeze > 0;
+            double hop = frozen ? 0 : ph * (_shape == "flat" ? 5 : 13) * (_shape == "tiny" ? 0.7 : 1);
+            double land = frozen ? 1 : 1 + (1 - ph) * 0.05;
+            double lean = frozen ? 0 : Math.Sin(_run * 2) * 2.5 + 3;
+            double sx = _sx * land, sy = _sy / land;
+            c.Svg("rsh", "sqrsh", 120, 22, () => ParkArt.Shadow(120, 22, "rgba(40,80,20,0.30)"), ParkCanvas.Mid(RX, GY + 10 - 11 + 11, 120, 22) * Affine.Translate(60, 11) * Affine.ScaleBy(Math.Max(0.35, _sx) * (1 - hop / 60), 1) * Affine.Translate(-60, -11), 1, 0);
+            double hw = ParkRoster.HW(_runner), bw = 140, bh = 170;
+            if (bh / hw > bw) bh = bw * hw; else bw = bh / hw;
+            bool blink = _blinkWall != null && ((int)(t / 0.07) % 2 == 1);
+            string mood = frozen ? "sad" : (t - _resolveT < 0.5 && _popWall == null && _freeze <= 0 && _combo > 0) ? "happy" : "idle";
+            c.Img("run", ParkRoster.Body(_runner, mood), bw, bh, Affine.Translate(RX, GY - hop) * Affine.Rotate(lean) * Affine.ScaleBy(sx, sy) * Affine.Translate(-bw / 2, -bh), blink ? 0.35 : 1);
+            // dizzy stars round its head after a bonk
+            double du = (t - _dizzyAt) / 1.1;
+            if (du >= 0 && du < 1)
+                for (int i = 0; i < 3; i++)
+                {
+                    double a = (t / 0.9 + i / 3.0) * Math.PI * 2;
+                    c.Svg(ParkCanvas.N("dz", i), "sqstar", 30, 30, () => "<g transform=\"scale(1.25)\">" + ParkIcons.Star + "</g>", ParkCanvas.Mid(RX + Math.Cos(a) * 46, GY - 150 + Math.Sin(a) * 14, 30, 30), du > 0.8 ? (1 - du) / 0.2 : 1, 2);
+                }
+        }
+
+        /// <summary>(tests) the walls' shapes and where they are.</summary>
+        public string Next { get { foreach (var w in _walls) if (!w.Done) return w.Shape; return null; } }
+    }
+}

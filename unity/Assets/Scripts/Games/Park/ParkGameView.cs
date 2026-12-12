@@ -1,0 +1,389 @@
+// A park quick game on screen (2026-12-12): the yard games' look and flow (Games/Yard/View/YardGameArt.cs: the frame
+// with its gold and brown rings, the top bar with the back orb, the name and the score pill, the toasts, the how-to sheet
+// and the results card), so a tap on the game's park card opens straight onto its HOW TO PLAY sheet, as the backyard's
+// games do (the user's word). The game behind the sheet stands still; PLAY starts the run. The top bar's right pill is
+// the LEVEL; under it the hearts and the level bar. A level that brings a twist puts a card up for a moment (the run
+// waits). Three hearts gone: the results card (the score, the level reached, the run's numbers, the coins), PARK or PLAY
+// AGAIN. Plain C# (ParkGameScreen puts it on screen; tools/unity/park-games-test draws its frames off Unity).
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using SquishSquad.Audio;
+using SquishSquad.Games.Yard;
+using SquishSquad.Games.Yard.View;
+using SquishSquad.Screens;
+using SquishSquad.Ui;
+using SquishSquad.Ui.Screens;
+using SquishSquad.Vector;
+
+namespace SquishSquad.Games.Park
+{
+    public sealed class ParkGameView : IScreenView
+    {
+        public readonly IParkGame Game;
+        readonly YardGameModel _gm;
+        readonly YardGeom G;
+        readonly YardUi _ui = new YardUi();
+        readonly ParkCanvas _canvas = new ParkCanvas();
+        readonly Func<double> _now;
+        readonly float _wdp, _hdp;
+        readonly Affine _w2d;
+        readonly double _s;
+        readonly float[] _clip;
+        readonly List<ScreenPiece> _out = new List<ScreenPiece>();
+        readonly Dictionary<string, ScreenPiece> _mine = new Dictionary<string, ScreenPiece>();
+        readonly Dictionary<string, string> _svgs = new Dictionary<string, string>();
+
+        /// <summary>Out to the park (the back orb, Android's back, PARK on the results).</summary>
+        public Action OnBack;
+        /// <summary>A run ended: its score and the level it reached. The host pays (coins, XP) and keeps the bests.</summary>
+        public Action<long, int, int, int> Finished;
+        /// <summary>The bests kept for this game (score, level).</summary>
+        public Func<(long score, int level)> Best;
+        /// <summary>Seeds runs (tests give a fixed one).</summary>
+        public Func<int> Seed = () => Environment.TickCount;
+
+        public ParkRun Run { get; private set; }
+        public string Phase { get; private set; } = "intro";   // intro | play | end | result
+        double _last = double.NaN, _endAt;
+        ParkTwist? _twist; double _twistAt;
+        int _toastId;
+        readonly List<(int id, double until)> _toastLife = new List<(int, double)>();
+        double _heartHitAt = -1e9;
+        long _shownBest; int _shownBestLv;
+        bool _newBest;
+
+        public ParkGameView(IParkGame game, float wDp, float hDp, Func<double> nowMs)
+        {
+            Game = game; _now = nowMs; _wdp = wDp; _hdp = hDp;
+            _gm = new YardGameModel(wDp, hDp);
+            G = _gm.G;
+            // world units -> the yard's 780 x 360 stage (half size, 140 in from the left) -> screen dp
+            _w2d = G.Stage * Affine.Translate(70, 0) * Affine.ScaleBy(0.5, 0.5);
+            _s = G.K * G.Su * 0.5;
+            _clip = new[] { (float)(G.FX * G.K), (float)(G.FY * G.K), (float)(G.FW * G.K), (float)(G.FH * G.K), (float)(26 * G.K) };
+            _ui.Title = game.Title;
+        }
+
+        /// <summary>Sets the scene behind the how-to sheet (call once, after the hooks are set).</summary>
+        public void Open()
+        {
+            Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel };
+            Game.Demo(Run);
+            var b = Best?.Invoke() ?? (0, 0);
+            _shownBest = b.score; _shownBestLv = b.level;
+            _ui.Phase = "intro";
+            _ui.IntroSheet = new YardUi.Intro { Best = BestLine() };
+            foreach (var h in Game.How) _ui.IntroSheet.How.Add(h);
+            _ui.IntroSheet.How.Add(LevelLine());
+            Phase = "intro";
+            Snd.Play("popOpen");
+        }
+
+        string BestLine() => _shownBestLv > 0 ? $"Best: level {_shownBestLv} · {Num(_shownBest)}" : "No best yet: be the first!";
+        string LevelLine()
+        {
+            var tw = Game.Twists; var lv = new List<string>();
+            foreach (var t in tw) lv.Add(t.Level.ToString(CultureInfo.InvariantCulture));
+            string at = lv.Count == 0 ? "" : lv.Count == 1 ? " A twist joins at level " + lv[0] + "!" : " New twists join at levels " + string.Join(", ", lv.GetRange(0, lv.Count - 1)) + " and " + lv[lv.Count - 1] + "!";
+            return $"Every {Game.PerLevel} {Game.Unit} is a level up: it gets faster and points count more.{at}";
+        }
+        static string Num(long n) => n.ToString("#,0", CultureInfo.InvariantCulture);
+
+        void Start()
+        {
+            Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel, Playing = true };
+            Game.Begin(Run);
+            _ui.Phase = "play"; _ui.IntroSheet = null; _ui.Res = null; _ui.Toasts.Clear(); _toastLife.Clear();
+            _twist = null; _newBest = false;
+            Phase = "play";
+            Snd.Play("sd_go");
+            Toast("GO!", ParkCanvas.W / 2, 330, "#2f8ff0", true);
+        }
+
+        public void Back() { Snd.Play("tap"); OnBack?.Invoke(); }
+
+        // ---- the frame -----------------------------------------------------------------------------------------------------
+        public List<ScreenPiece> Pieces()
+        {
+            double now = _now();
+            double dt = double.IsNaN(_last) ? 0 : Math.Max(0, Math.Min(0.05, (now - _last) / 1000));
+            _last = now;
+            Tick(dt, now);
+            _out.Clear();
+            Mine("bg", "bg", _wdp, _hdp, () => Kit.PageBg(_wdp, _hdp), Affine.Identity, 1, 0);
+            Yd(_gm.Frame(Game.Inside), "frame");
+            _canvas.Begin(_out, _w2d, _s, _clip);
+            Game.Draw(_canvas);
+            DrawBursts(now);
+            if (Phase == "intro") IntroTitle();
+            // the yard's top bar, hint, toasts, sheet or results
+            _ui.Score = Num(Run.Score);
+            _ui.Time = Phase == "intro" ? "" : "LV " + Run.Level.ToString(CultureInfo.InvariantCulture);
+            _ui.Hint = Phase == "play" && _twist == null ? Game.Hint : null;
+            var draws = _gm.Draw(_ui, now);
+            bool hud = Phase == "play" || Phase == "end";
+            for (int i = 0; i < draws.Count; i++)
+            {
+                Yd(draws[i], null);
+                if (hud && draws[i].Key.StartsWith("ttl|", StringComparison.Ordinal)) Hud(now);
+            }
+            if (_twist != null) TwistCard(now);
+            return _out;
+        }
+
+        void Tick(double dt, double now)
+        {
+            Run.Clock += dt;
+            if (Phase == "play" || Phase == "end")
+            {
+                if (_twist != null)
+                {
+                    if (now - _twistAt > 2600) _twist = null;
+                }
+                else
+                {
+                    Run.T += dt;
+                    Game.Step(dt);
+                }
+                if (Phase == "play" && Run.Over) { Phase = "end"; _endAt = now; Run.Playing = false; }
+                if (Phase == "end" && now - _endAt > 1100) ShowResult(now);
+                // a level up: LEVEL n!, and its twist's card if it brings one
+                foreach (var lv in Run.LevelUps)
+                {
+                    if (Phase != "play") break;
+                    ParkTwist? tw = null;
+                    foreach (var t in Game.Twists) if (t.Level == lv) tw = t;
+                    Snd.Play(tw != null ? "unlock" : "sd_levelUp");
+                    if (tw != null) { _twist = tw; _twistAt = now; Snd.Play("st_news"); }
+                    else Toast("LEVEL " + lv + "!", ParkCanvas.W / 2, 300, "#c02bd9", true);
+                }
+                Run.LevelUps.Clear();
+            }
+            else Run.LevelUps.Clear();
+            if (Run.HeartHit) { Run.HeartHit = false; _heartHitAt = now; }
+            foreach (var s in Run.Sounds) Snd.Play(s.name, 0, s.rate != 1 ? s.rate : (double?)null);
+            Run.Sounds.Clear();
+            foreach (var f in Run.Floats) Toast(f.Text, f.X, f.Y, f.Color, f.Big);
+            Run.Floats.Clear();
+            foreach (var b in Run.Bursts) AddBurst(b, now);
+            Run.Bursts.Clear();
+            for (int i = _toastLife.Count - 1; i >= 0; i--)
+                if (now > _toastLife[i].until) { int id = _toastLife[i].id; _ui.Toasts.RemoveAll(t => t.Id == id); _toastLife.RemoveAt(i); }
+        }
+
+        void Toast(string text, double x, double y, string color, bool big)
+        {
+            // world units -> % of the frame (yard toasts are placed in the frame's %)
+            double sx = (x * 0.5 + 70) / 780 * 100, sy = y * 0.5 / 360 * 100;
+            int id = ++_toastId;
+            _ui.Toasts.Add(new YardUi.Toast { Id = id, Text = text, Color = color ?? "#c02bd9", X = Math.Max(6, Math.Min(94, sx)), Y = Math.Max(14, Math.Min(92, sy)), Big = big });
+            _toastLife.Add((id, _now() + (big ? 1400 : 1000)));
+            if (_ui.Toasts.Count > 12) { _ui.Toasts.RemoveAt(0); }
+        }
+
+        void ShowResult(double now)
+        {
+            Phase = "result";
+            int lv = Run.Level;
+            _newBest = Run.Score > _shownBest || lv > _shownBestLv;
+            int coins = Coins(Run.Score, lv), xp = Xp(lv);
+            Finished?.Invoke(Run.Score, lv, coins, xp);
+            if (Run.Score > _shownBest) _shownBest = Run.Score;
+            if (lv > _shownBestLv) _shownBestLv = lv;
+            Snd.Play(_newBest && Run.Score > 0 ? "sd_confetti" : "sd_timeUp");
+            _ui.Phase = "result";
+            _ui.Toasts.Clear(); _toastLife.Clear();
+            string sub = $"Level {lv} · {Game.Stats}" + (_newBest && Run.Score > 0 ? " · New best!" : "");
+            _ui.Res = new YardUi.Result { Title = Game.OverTitle, Score = Num(Run.Score), Sub = sub, Coins = "+" + coins, Stars = -1 };
+            _ui.Res.Buttons.Add("Park"); _ui.Res.Buttons.Add("Play again");
+        }
+
+        /// <summary>The coins a run pays: 4 a level reached past the first, and a coin for every 150 points (at most 150).</summary>
+        public static int Coins(long score, int level) => (int)Math.Min(150, 4 * Math.Max(0, level - 1) + score / 150);
+        /// <summary>The XP a run gives the player's level: 3 a level reached (at most 45).</summary>
+        public static int Xp(int level) => Math.Min(45, 3 * level);
+
+        // ---- pieces ----------------------------------------------------------------------------------------------------------
+        void Yd(YardDraw d, string id)
+        {
+            if (d.Opacity <= 0.003) return;
+            string pid = id ?? YdId(d.Key);
+            if (!_mine.TryGetValue(pid, out var p)) _mine[pid] = p = new ScreenPiece { Id = pid };
+            p.Svg = d.Svg; p.Picture = null;
+            p.W = (float)(d.W * G.K); p.H = (float)(d.H * G.K); p.Margin = (float)(d.Margin * G.K);
+            p.Transform = d.M; p.Opacity = (float)d.Opacity; p.Clip = null;
+            _out.Add(p);
+        }
+
+        // a yard drawing's piece id: "y:" and its key up to the first '|' (made once a key)
+        readonly Dictionary<string, string> _ydIds = new Dictionary<string, string>();
+        string YdId(string key)
+        {
+            if (_ydIds.TryGetValue(key, out var id)) return id;
+            if (_ydIds.Count > 512) _ydIds.Clear();
+            int k = key.IndexOf('|');
+            return _ydIds[key] = "y:" + (k > 0 ? key.Substring(0, k) : key);
+        }
+
+        // an SVG of the view's own (dp box)
+        void Mine(string id, string key, double w, double h, Func<string> svg, Affine m, double opacity, double margin = 8)
+        {
+            if (opacity <= 0.003) return;
+            string ck = key + "|" + ParkCanvas.F(w) + "|" + ParkCanvas.F(h);
+            if (!_svgs.TryGetValue(ck, out var markup)) { if (_svgs.Count > 64) _svgs.Clear(); _svgs[ck] = markup = svg(); }
+            if (!_mine.TryGetValue(id, out var p)) _mine[id] = p = new ScreenPiece { Id = id };
+            p.Svg = markup; p.Picture = null; p.W = (float)w; p.H = (float)h; p.Margin = (float)margin; p.Transform = m; p.Opacity = (float)opacity; p.Clip = null;
+            _out.Add(p);
+        }
+        // the same in page units (pu: the yard's), at (x, y) pu
+        void Pu(string id, string key, double x, double y, double w, double h, Func<UiSvg, UiSvg> draw, Affine around, double opacity = 1, double margin = 8)
+        {
+            double K = G.K;
+            Mine(id, key, w * K, h * K, () =>
+            {
+                var s = draw(new UiSvg((float)w, (float)h));
+                return $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{ParkCanvas.F(w * K)}\" height=\"{ParkCanvas.F(h * K)}\" viewBox=\"0 0 {ParkCanvas.F(w)} {ParkCanvas.F(h)}\" overflow=\"visible\">{ParkCanvas.Inner(s.Markup)}</svg>";
+            }, G.Page * around * Affine.Translate(x, y) * Affine.ScaleBy(1 / K, 1 / K), opacity, margin * K);
+        }
+
+        double Cq => G.Cq;
+        static TextStyle T(string font, double size, string color) => new TextStyle { Font = font, Size = (float)size, Color = color, LineHeight = (float)size };
+
+        // the hearts and the level bar, under the top bar's right end
+        void Hud(double now)
+        {
+            double h = 6.4 * Cq, heart = 6 * Cq, barW = 24 * Cq, gap = 1.4 * Cq, w = 3 * heart + 2 * 0.6 * Cq + gap + barW;
+            double x = G.FX + G.FW - 3 * Cq - w, y = G.FY + 2.6 * Cq + 10 * Cq + 1.2 * Cq;
+            int hearts = Run.Hearts, prog = Run.Progress, per = Math.Max(1, Run.PerLevel);
+            double shake = now - _heartHitAt < 500 ? Math.Sin((now - _heartHitAt) / 28) * 1.2 * Cq * (1 - (now - _heartHitAt) / 500) : 0;
+            Pu("hud", "hud|" + hearts + "|" + prog + "/" + per, x, y, w, h, s =>
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    double hx = i * (heart + 0.6 * Cq);
+                    s.Raw($"<g transform=\"translate({ParkCanvas.F(hx)} {ParkCanvas.F((h - heart) / 2)}) scale({ParkCanvas.F(heart / 24)})\">{(i < hearts ? ParkIcons.Heart : ParkIcons.HeartLost)}</g>");
+                }
+                double bx = 3 * heart + 2 * 0.6 * Cq + gap, bh = 3.4 * Cq, by = (h - bh) / 2;
+                s.Box((float)bx, (float)by, (float)barW, (float)bh, new BoxStyle { Background = "rgba(74,26,115,0.28)", Radius = 999, BorderWidth = (float)Math.Max(1, Math.Floor(0.5 * Cq)), BorderColor = "#ffffff" });
+                double fw = (barW - 1.2 * Cq) * prog / per;
+                if (fw > 0.5) s.Box((float)(bx + 0.6 * Cq), (float)(by + 0.6 * Cq), (float)Math.Max(bh - 1.2 * Cq, fw), (float)(bh - 1.2 * Cq), new BoxStyle { Gradient = new[] { "#ff9ad8", "#c02bd9" }, GradientAngle = 90, Radius = 999 });
+                return s;
+            }, Affine.Translate(shake, 0), 1, 6);
+        }
+
+        // the game's name over the scene behind the sheet (the yard intro's poster title), left of the sheet
+        void IntroTitle()
+        {
+            double sheetX = G.FX + G.FW - 3 * Cq - G.FW * 0.43, x = G.FX + 14 * Cq, w = sheetX - x - 3 * Cq;
+            Yd(_gm.Lettering(Game.Id, Game.Title, "gold", 8.6, x, G.FY + 4 * Cq, w), "title");
+        }
+
+        // a twist's card: NEW AT LEVEL n, the twist's name in the lettering, its line; the run waits under it
+        void TwistCard(double now)
+        {
+            var tw = _twist.Value;
+            double t = now - _twistAt, pop = Math.Min(1, t / 350), k = 0.7 + 0.3 * (1 - Math.Pow(1 - pop, 3)) + (pop >= 1 ? 0 : 0.06 * Math.Sin(pop * Math.PI));
+            double op = Math.Min(1, t / 200) * (t > 2300 ? Math.Max(0, 1 - (t - 2300) / 300) : 1);
+            Mine("dim", "dim", G.FW * G.K, G.FH * G.K, () => $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{ParkCanvas.F(G.FW * G.K)}\" height=\"{ParkCanvas.F(G.FH * G.K)}\"><rect width=\"100%\" height=\"100%\" rx=\"{ParkCanvas.F(26 * G.K)}\" fill=\"rgba(50,24,6,0.45)\"/></svg>", G.Page * Affine.Translate(G.FX, G.FY), op, 0);
+            double w = G.FW * 0.5, h = 46 * Cq, x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2 + 4 * Cq;
+            var about = Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(k, k) * Affine.Translate(-(x + w / 2), -(y + h / 2));
+            Pu("twist", "twist|" + tw.Level + tw.Name + tw.Text, x, y, w, h, s =>
+            {
+                s.Box(0, 0, (float)w, (float)h, _gm.CardStyle());
+                var head = T("Fredoka_700Bold", 4.4 * Cq, "#c02bd9");
+                s.Text("NEW AT LEVEL " + tw.Level + "!", 0, (float)(5 * Cq), head, (float)w, 0.5f);
+                var nm = T("Fredoka_700Bold", 8 * Cq, "#ff9c0a");
+                float a = (float)(0.5 * Cq);
+                nm.Shadows = new[] { new Shadow("#6b4426", -a, 0, 0), new Shadow("#6b4426", a, 0, 0), new Shadow("#6b4426", 0, -a, 0), new Shadow("#6b4426", 0, a * 2.2f, 0) };
+                s.Text(tw.Name.ToUpperInvariant(), 0, (float)(12 * Cq), nm, (float)w, 0.5f);
+                var tx = new TextStyle { Font = "Nunito_800ExtraBold", Size = (float)(3.8 * Cq), Color = "#5b3418", LineHeight = (float)(3.8 * Cq * 1.3) };
+                var lines = Wrap(tw.Text, tx, w - 12 * Cq);
+                for (int i = 0; i < lines.Count; i++) s.Text(lines[i], 0, (float)(24 * Cq + i * tx.LineHeight), tx, (float)w, 0.5f);
+                return s;
+            }, about, op, 30);
+            // the twist's own picture where the game draws one, the toast-like ribbon otherwise: none (the words do it)
+        }
+
+        static List<string> Wrap(string text, TextStyle t, double maxW)
+        {
+            var lines = new List<string>(); string cur = "";
+            foreach (var word in (text ?? "").Split(' '))
+            {
+                var tr = cur.Length == 0 ? word : cur + " " + word;
+                if (cur.Length > 0 && UiSvg.Width(tr, t) > maxW) { lines.Add(cur); cur = word; } else cur = tr;
+            }
+            if (cur.Length > 0) lines.Add(cur);
+            return lines;
+        }
+
+        // ---- bursts: each little thing a picture drawn once (by kind and colour), flown out and faded --------------------------
+        sealed class Bit { public string Kind, Color; public double X0, Y0, X1, Y1, Rot, Dur, Size, T0; public int Slot; }
+        readonly List<Bit> _bits = new List<Bit>();
+        int _bitSlot;
+        void AddBurst(ParkBurst b, double now)
+        {
+            for (int i = 0; i < b.N; i++)
+            {
+                double a = Run.Rand(0, Math.PI * 2), d = Run.Rand(b.Spread * 0.4, b.Spread), sz = b.Kind == "dot" ? b.Size * Run.Rand(0.4, 1) : b.Size * Run.Rand(0.7, 1.2);
+                string col = b.Kind == "dot" ? (b.Color ?? Run.Pick(new[] { "#ff5cc6", "#ffd23a", "#8fc4f0", "#3ddc97", "#b48bff" })) : null;
+                _bits.Add(new Bit { Kind = b.Kind, Color = col, X0 = b.X, Y0 = b.Y, X1 = b.X + Math.Cos(a) * d, Y1 = b.Y + Math.Sin(a) * d - b.Up, Rot = Run.Rand(-120, 120), Dur = Run.Rand(600, 1100), Size = sz, T0 = now, Slot = _bitSlot++ % 48 });
+            }
+            if (_bits.Count > 48) _bits.RemoveRange(0, _bits.Count - 48);
+        }
+        void DrawBursts(double now)
+        {
+            for (int i = _bits.Count - 1; i >= 0; i--) if (now - _bits[i].T0 > _bits[i].Dur) _bits.RemoveAt(i);
+            foreach (var b in _bits)
+            {
+                double u = (now - b.T0) / b.Dur, e = 1 - Math.Pow(1 - u, 3);
+                double x = b.X0 + (b.X1 - b.X0) * e, y = b.Y0 + (b.Y1 - b.Y0) * e, k = 0.4 + 0.8 * Math.Min(1, u * 4);
+                double op = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
+                string kind = b.Kind, col = b.Color;
+                _canvas.Svg("bit" + b.Slot, "bit|" + kind + col, 24, 24, () => ParkIcons.Of(kind, col), ParkCanvas.Mid(x, y, 24, 24, k * b.Size / 24, b.Rot * e), op, 2);
+            }
+        }
+
+        // ---- touches (screen dp) --------------------------------------------------------------------------------------------
+        string _press;
+        (double x, double y) World(double xdp, double ydp)
+        {
+            var inv = _w2d.Inverse();
+            return (inv.A * xdp + inv.C * ydp + inv.E, inv.B * xdp + inv.D * ydp + inv.F);
+        }
+
+        public void Down(float x, float y)
+        {
+            _press = _gm.Hit(x, y);
+            if (Phase == "play" && _twist != null) { if (_now() - _twistAt > 600) _twistAt = _now() - 2300; return; }
+            if (_press != null) { _gm.Held = _press; return; }
+            if (Phase == "play") { var w = World(x, y); Game.Down(w.x, w.y); }
+        }
+        public void Move(float x, float y)
+        {
+            if (_press != null) { _gm.Held = _gm.Hit(x, y) == _press ? _press : null; return; }
+            if (Phase == "play" && _twist == null) { var w = World(x, y); Game.Move(w.x, w.y); }
+        }
+        public void Up(float x, float y)
+        {
+            var pr = _press; _press = null; _gm.Held = null;
+            if (pr == null) { if (Phase == "play") { var w = World(x, y); Game.Up(w.x, w.y); } return; }
+            if (_gm.Hit(x, y) != pr) return;
+            if (pr == "back" || pr == "iback") { Back(); return; }
+            if (pr == "play" && Phase == "intro") { Snd.Play("tap"); Start(); return; }
+            if (pr == "res:0" && Phase == "result") { Back(); return; }
+            if (pr == "res:1" && Phase == "result") { Snd.Play("tap"); Start(); return; }
+        }
+        public void Key(string k)
+        {
+            if (Phase == "intro" && (k == "space" || k == "enter")) { Start(); return; }
+            if (Phase == "result" && (k == "space" || k == "enter")) { Start(); return; }
+            if (Phase == "play" && _twist == null) Game.Key(k);
+        }
+
+        /// <summary>(tests) PLAY on the sheet, PLAY AGAIN on the results.</summary>
+        public void Play() => Start();
+        /// <summary>(tests) the twist card's time left.</summary>
+        public bool TwistUp => _twist != null;
+    }
+}

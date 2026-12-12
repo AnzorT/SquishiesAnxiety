@@ -42,6 +42,31 @@
    "id": "hop",
    "name": "Squish Hop",
    "open": true
+  },
+  {
+   "id": "hug",
+   "name": "Hug It Out",
+   "open": true
+  },
+  {
+   "id": "guess",
+   "name": "Who's Squished?",
+   "open": true
+  },
+  {
+   "id": "seesaw",
+   "name": "Seesaw Snooze",
+   "open": true
+  },
+  {
+   "id": "lift",
+   "name": "Squish Elevator",
+   "open": true
+  },
+  {
+   "id": "squeeze",
+   "name": "Squeeze Through",
+   "open": true
   }
  ],
  "dim": {
@@ -451,6 +476,236 @@
    },
    "mask": {
     "res": "cards/hop-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
+   "id": "hug",
+   "card": {
+    "res": "cards/hug",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/hug-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/hug-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
+   "id": "guess",
+   "card": {
+    "res": "cards/guess",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/guess-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/guess-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
+   "id": "seesaw",
+   "card": {
+    "res": "cards/seesaw",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/seesaw-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/seesaw-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
+   "id": "lift",
+   "card": {
+    "res": "cards/lift",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/lift-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/lift-mask",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "hasClip": false,
+   "clip": null,
+   "hasSquish": false,
+   "squish": null
+  },
+  {
+   "id": "squeeze",
+   "card": {
+    "res": "cards/squeeze",
+    "at": [
+     -84.229,
+     -46
+    ],
+    "size": [
+     1508,
+     946
+    ]
+   },
+   "win": [
+    35.7252,
+    35.7252,
+    1266.8702,
+    714.5038
+   ],
+   "over": {
+    "res": "cards/squeeze-over",
+    "at": [
+     0.0458,
+     1.2748
+    ],
+    "size": [
+     1268,
+     715
+    ]
+   },
+   "mask": {
+    "res": "cards/squeeze-mask",
     "at": [
      0.0458,
      1.2748

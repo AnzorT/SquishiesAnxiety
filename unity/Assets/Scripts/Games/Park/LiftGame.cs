@@ -1,0 +1,408 @@
+// Squish Elevator (prototypes/park-ideas/lift.html, GAMES.md 4): you run the lift in the squishies' five-floor building
+// (living room, kitchen, bathroom, bedroom, dance club). Squishies turn up on the floors with a bubble: the floor they
+// want, ringed by their patience. Tap a floor (its plaque, or keys 1-5) to send the lift; with the doors open, riders for
+// this floor hop out and a tap hops a waiting one in. The lift holds 6 (they weigh 1-3). Patience gone: it stomps off
+// grumpy, a heart. A delivery scores 10 + up to 20 for a quick trip, x the combo (deliveries < 3.2 s apart, up to x5).
+// Levels: every 6 deliveries. Twists: level 3 heavy squishies (weight 3), level 5 in a hurry (some come with half the
+// patience, a lightning bolt on their bubble). The building (sky, floors, shaft) is one picture made ahead
+// (Park/games/lift-bg, tools/unity/park-games); the lift, its cables, the plaques and the squishies move on it. Plain C#.
+using System;
+using System.Collections.Generic;
+using SquishSquad.Ui;
+using SquishSquad.Vector;
+
+namespace SquishSquad.Games.Park
+{
+    public sealed class LiftGame : IParkGame
+    {
+        const int FL = 5, CAP = 6;
+        const double FH = 123, BOT = 715, CAR_X = 552, CAR_W = 176, CAR_H = 108;
+        static readonly double[] SIZE = { 0, 54, 66, 80 };
+        static readonly double[] SL = { 492, 426, 360, 294 }, SR = { 788, 854, 920, 986 };
+        const double EDGE_L = 130, EDGE_R = 1180;
+        public static readonly string[] COLORS = { "#ff5cc6", "#ff9c0a", "#3aa0ff", "#8f3cf2", "#16a86a" };
+        public static readonly string[] NAMES = { "Living Room", "Kitchen", "Bathroom", "Bedroom", "Dance Club" };
+        public const int HeavyLevel = 3, HurryLevel = 5;
+        static double FeetY(double i) => BOT - 14 - FH * i;
+        static double CarTop(double f) => FeetY(f) - CAR_H + 4;
+
+        public string Id => "lift";
+        public string Title => "Squish Elevator";
+        public IList<string> How { get; } = new[]
+        {
+            "Tap a floor's number to send the lift there.",
+            "Doors open: tap squishies to hop them in. The lift holds 6 (big ones weigh more).",
+            "Drop each one at the floor in its bubble. If their patience runs out they stomp off: a heart.",
+        };
+        public int PerLevel => 6;
+        public string Unit => "deliveries";
+        public IList<ParkTwist> Twists { get; } = new[]
+        {
+            new ParkTwist(HeavyLevel, "Heavy squishies", "Big ones weigh 3 now: the lift fills up fast!"),
+            new ParkTwist(HurryLevel, "In a hurry!", "Squishies with a lightning bolt have only half the patience. Take them first!"),
+        };
+        public string OverTitle => "Lift closed!";
+        public string Inside => "#8fd3ff";
+        public string Hint => _delivered == 0 && _boarded == 0 ? "Tap a floor's number to send the lift. Then tap squishies to hop them in!" : null;
+        public string Stats => $"{_delivered} delivered · best combo x{Math.Max(1, _bestCombo)}";
+        public static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako", "lemmy", "nimbo", "biscuit", "octo" };
+        public IEnumerable<string> Pictures
+        {
+            get { yield return "Park/games/lift-bg"; foreach (var k in POOL) { yield return ParkRoster.Body(k); yield return ParkRoster.Body(k, "happy"); yield return ParkRoster.Body(k, "sad"); } }
+        }
+
+        sealed class Pax
+        {
+            public string Key, Mode = "walk"; public int W, Floor, Dest, Slot, Piece; public bool Left, Flip, Local, Hurry;
+            public double H, X, Y, Pat = 1, Pd, Age, Rx, ShakeAt = -9, Ph;
+            // its tween: a hop or a walk
+            public bool Tw; public double X0, Y0, X1, Y1, Dur, Tt, Arc; public Action Then;
+        }
+        sealed class Later { public double At; public Action Do; }
+
+        ParkRun R;
+        readonly List<Pax> _pax = new List<Pax>(), _riders = new List<Pax>();
+        readonly List<Later> _later = new List<Later>();
+        double _t, _f, _from, _to, _mt, _md, _door = 1, _next, _busy, _lastDel = -9, _bounceAt = -9;
+        string _state = "open";
+        int _queued = -1, _delivered, _combo, _bestCombo, _boarded;
+
+        public void Demo(ParkRun run)
+        {
+            R = run; Reset();
+            Spawn(0, 2, 2, true, true); Spawn(3, 0, 1, false, true); Spawn(2, 4, 3, true, true);
+        }
+        public void Begin(ParkRun run)
+        {
+            R = run; Reset();
+            Spawn(0, 2, 2, true); Spawn(3, 0, 1, false);
+        }
+        void Reset()
+        {
+            _pax.Clear(); _riders.Clear(); _later.Clear();
+            _t = 0; _f = 0; _from = 0; _to = 0; _state = "open"; _door = 1; _next = 1.2; _busy = 0; _queued = -1;
+            _delivered = 0; _combo = 0; _bestCombo = 0; _boarded = 0; _lastDel = -9;
+        }
+
+        // ---- passengers
+        void Spawn(int floor = -1, int dest = -1, int w = 0, bool? left = null, bool settled = false)
+        {
+            if (floor < 0)
+            {
+                var free = new List<int>();
+                for (int i = 0; i < FL; i++) if (_pax.FindAll(p => p.Floor == i && p.Mode != "gone" && p.Mode != "ride").Count < 8) free.Add(i);
+                if (free.Count == 0) return;
+                floor = R.Pick(free);
+            }
+            if (dest < 0) do dest = R.RandI(0, FL - 1); while (dest == floor);
+            if (w == 0) w = R.Pick(R.Level >= HeavyLevel ? new[] { 1, 1, 2, 2, 2, 3 } : new[] { 1, 1, 2, 2, 2 });
+            int sl = FreeSlot(floor, true), sr = FreeSlot(floor, false);
+            if (sl < 0 && sr < 0) return;
+            bool L = left ?? (sl >= 0 && sr >= 0 ? R.Chance(0.5) : sl >= 0);
+            if (L && sl < 0) L = false; if (!L && sr < 0) L = true;
+            var keys = new List<string>(); foreach (var k in POOL) if (!_pax.Exists(p => p.Key == k && p.Mode != "gone")) keys.Add(k);
+            if (keys.Count == 0) return;
+            int piece = 0; while (_pax.Exists(q => q.Piece == piece)) piece++;
+            bool hurry = R.Level >= HurryLevel && !settled && R.Chance(0.3);
+            var np = new Pax { Key = R.Pick(keys), W = w, H = SIZE[w], Floor = floor, Dest = dest, Left = L, Slot = L ? sl : sr, Piece = piece, Hurry = hurry, Ph = R.Rand(0, 3) };
+            np.Pd = R.At(28, 11) * (hurry ? 0.55 : 1);
+            np.X = L ? EDGE_L : EDGE_R; np.Y = FeetY(floor); np.Flip = !L;
+            _pax.Add(np);
+            double tx = L ? SL[np.Slot] : SR[np.Slot];
+            if (settled) { np.X = tx; np.Mode = "wait"; np.Flip = false; }
+            else { Tween(np, tx, np.Y, 0.9 + Math.Abs(tx - np.X) / 500, 0, () => { np.Mode = "wait"; np.Flip = false; }); R.Sfx("fs_pop", 1.3, 0.25); }
+        }
+        int FreeSlot(int floor, bool left)
+        {
+            for (int k = 0; k < 4; k++) if (!_pax.Exists(p => p.Floor == floor && p.Left == left && p.Slot == k && p.Mode != "gone" && p.Mode != "ride" && p.Mode != "out" && p.Mode != "grump")) return k;
+            return -1;
+        }
+        static void Tween(Pax p, double x, double y, double dur, double arc, Action then)
+        {
+            p.Tw = true; p.X0 = p.X; p.Y0 = p.Y; p.X1 = x; p.Y1 = y; p.Dur = dur; p.Tt = 0; p.Arc = arc; p.Then = then;
+        }
+        void After(double s, Action a) => _later.Add(new Later { At = _t + s, Do = a });
+
+        // ---- the lift
+        void Send(int f)
+        {
+            if (f < 0 || f >= FL) return;
+            if (_state == "moving" && (int)_to == f) return;
+            if (_state == "open" && Math.Abs(_f - f) < 0.05) return;
+            if (_state == "opening" || _state == "closing" || _state == "moving" || _busy > 0) { _queued = f; return; }
+            _queued = -1; _to = f;
+            if (_state == "open") { _state = "closing"; R.Sfx("fs_doorClose", 1, 0.4); }
+        }
+        int Load() { int s = 0; foreach (var p in _riders) s += p.W; return s; }
+        void Layout()
+        {
+            int n = _riders.Count; double sp = n > 1 ? Math.Min(34, 130.0 / (n - 1)) : 0;
+            for (int i = 0; i < n; i++)
+            {
+                var p = _riders[i]; p.Rx = CAR_X + CAR_W / 2 + (i - (n - 1) / 2.0) * sp;
+                if (!p.Tw) p.X = p.Rx - CAR_X;
+            }
+        }
+        void Board(Pax p)
+        {
+            if (Load() + p.W > CAP)
+            {
+                R.Sfx("st_bounce"); R.Sfx("sd_wrong", 1, 0.4);
+                _bounceAt = R.Clock; p.ShakeAt = R.Clock;
+                R.Float("Too heavy!", p.X, p.Y - p.H - 40, "#d9364a");
+                return;
+            }
+            p.Mode = "ride"; _riders.Add(p); _boarded++;
+            Layout();
+            double cy = CarTop(_f);
+            p.X -= CAR_X; p.Y -= cy; p.Local = true; p.Flip = false;
+            Tween(p, p.Rx - CAR_X, CAR_H - 10, 0.38, 50, null);
+            R.Sfx("sd_hop", 1 + (3 - p.W) * 0.12);
+            _busy = 0.25;
+        }
+        void Arrive()
+        {
+            int f = (int)Math.Round(_to);
+            R.Sfx("boxBell", 1, 0.5);
+            _state = "opening"; R.Sfx("fs_doorOpen", 1, 0.4);
+            var outs = _riders.FindAll(p => p.Dest == f);
+            _busy = 0.35 + outs.Count * 0.22;
+            for (int i = 0; i < outs.Count; i++) { var p = outs[i]; After(0.33 + i * 0.22, () => Deliver(p, f)); }
+        }
+        void Deliver(Pax p, int f)
+        {
+            if (R.Over || p.Mode != "ride") return;
+            _riders.Remove(p);
+            double cy = CarTop(_f);
+            p.X += CAR_X; p.Y += cy; p.Local = false; p.Mode = "out"; p.Tw = false;
+            Layout();
+            bool L = R.Chance(0.5); p.Flip = L;
+            double fy = FeetY(f);
+            Tween(p, L ? 470 : 810, fy, 0.35, 46, () => Tween(p, (L ? EDGE_L - 60 : EDGE_R + 60), fy, 1.2, 0, () => p.Mode = "gone"));
+            double quick = Math.Max(0, Math.Round(20 - p.Age * 0.8));
+            _combo = _t - _lastDel < 3.2 ? _combo + 1 : 1; _lastDel = _t; _bestCombo = Math.Max(_bestCombo, _combo);
+            long got = R.Add((10 + quick) * Math.Min(_combo, 5));
+            _delivered++;
+            R.Points(got, p.X + (L ? -60 : 60), fy - p.H - 30, quick >= 10 ? "#16a86a" : "#c02bd9");
+            R.Burst("heart", p.X, fy - p.H * 0.6, 6, 70, 22);
+            R.Sfx("coin", 1, 0.5); R.Sfx("sd_squeak", 1.1 + R.Rand(0, 0.3), 0.5);
+            if (_combo >= 3) R.Float("COMBO x" + _combo, 640, 230, "#8e1580", true);
+            else if (quick >= 14) R.Float("Speedy!", 640, fy - 140, "#16a86a");
+            R.Success();
+        }
+        void Grump(Pax p)
+        {
+            bool riding = p.Mode == "ride";
+            if (riding) { _riders.Remove(p); p.X += CAR_X; p.Y += CarTop(_f); p.Local = false; p.Tw = false; Layout(); }
+            p.Mode = "grump";
+            bool L = riding ? R.Chance(0.5) : p.Left; p.Flip = L;
+            R.Sfx("st_ouch"); R.Sfx("fail", 1, 0.5);
+            R.Float(riding ? "Let me out!" : "Hmph!", p.X, p.Y - p.H - 60, "#d9364a");
+            double fy = riding ? FeetY(Math.Round(_f)) : p.Y;
+            if (riding) Tween(p, L ? 470 : 810, fy, 0.35, 50, () => Tween(p, L ? EDGE_L - 60 : EDGE_R + 60, fy, 1.0, 0, () => p.Mode = "gone"));
+            else After(0.5, () => Tween(p, L ? EDGE_L - 60 : EDGE_R + 60, fy, 1.0, 0, () => p.Mode = "gone"));
+            _combo = 0;
+            R.Hurt();
+        }
+
+        // ---- the frame
+        public void Step(double dt)
+        {
+            _t += dt;
+            for (int i = 0; i < _later.Count; i++) if (_later[i].At <= _t) { var a = _later[i].Do; _later.RemoveAt(i--); a(); }
+            _next -= dt;
+            if (_next <= 0 && !R.Over) { Spawn(); _next = R.At(3.4, 0.95) * R.Rand(0.75, 1.25); }
+            if (_busy > 0) _busy -= dt;
+            if (_state == "closing") { _door -= dt / 0.25; if (_door <= 0) { _door = 0; _state = "moving"; _from = _f; _mt = 0; _md = 0.35 + 0.28 * Math.Abs(_to - _f); R.Sfx("whoosh", 0.8, 0.25); } }
+            else if (_state == "moving")
+            {
+                _mt += dt; double k = ParkRun.Clamp(_mt / _md, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.Pow(-2 * k + 2, 2) / 2;
+                _f = _from + (_to - _from) * e;
+                if (k >= 1) { _f = _to; Arrive(); }
+            }
+            else if (_state == "opening") { _door += dt / 0.25; if (_door >= 1) { _door = 1; _state = "open"; } }
+            if (_state == "open" && _queued >= 0 && !(_busy > 0)) { int q = _queued; _queued = -1; Send(q); }
+            for (int i = 0; i < _pax.Count; i++)
+            {
+                var p = _pax[i];
+                if (p.Mode == "wait" || p.Mode == "walk" || p.Mode == "ride")
+                {
+                    p.Age += dt;
+                    p.Pat -= dt / p.Pd * (p.Mode == "ride" ? 0.5 : 1);
+                    if (p.Pat <= 0 && p.Mode != "walk" && !R.Over) Grump(p);
+                }
+            }
+            // tweens
+            for (int i = 0; i < _pax.Count; i++)
+            {
+                var p = _pax[i]; if (!p.Tw) continue;
+                p.Tt += dt; double k = ParkRun.Clamp(p.Tt / p.Dur, 0, 1);
+                p.X = p.X0 + (p.X1 - p.X0) * k; p.Y = p.Y0 + (p.Y1 - p.Y0) * k - Math.Sin(k * Math.PI) * p.Arc;
+                if (k >= 1) { p.Tw = false; var then = p.Then; p.Then = null; then?.Invoke(); }
+            }
+            foreach (var p in _riders) if (!p.Tw) { p.X = p.Rx - CAR_X; p.Y = CAR_H - 10; }
+            _pax.RemoveAll(p => p.Mode == "gone");
+        }
+
+        // ---- touches: a plaque sends the lift; on the lift's floor with the doors open a squishy boards; anywhere else
+        // sends the lift to that floor
+        public void Down(double x, double y)
+        {
+            if (R.Over) return;
+            for (int i = 0; i < FL; i++)
+            {
+                double cy = FeetY(i) - 76 + 30;
+                if ((x - 64) * (x - 64) + (y - cy) * (y - cy) < 42 * 42) { R.Sfx("sd_select", 1, 0.4); Send(i); return; }
+            }
+            int f = (int)ParkRun.Clamp(Math.Floor((BOT - y) / FH), 0, FL - 1);
+            bool here = _state == "open" && Math.Abs(_f - f) < 0.05;
+            if (here)
+            {
+                Pax hit = null;
+                foreach (var p in _pax)
+                    if (p.Floor == f && p.Mode == "wait" && Math.Abs(p.X - x) < p.H * 0.5 + 10 && y < p.Y + 10 && y > p.Y - p.H - 60 && (hit == null || Math.Abs(p.X - x) < Math.Abs(hit.X - x))) hit = p;
+                if (hit != null) { if (!(_busy > 0)) Board(hit); return; }
+            }
+            if (y > 98) { R.Sfx("sd_select", 1, 0.4); Send(f); }
+        }
+        public void Move(double x, double y) { }
+        public void Up(double x, double y) { }
+        public void Key(string k)
+        {
+            if (k.Length == 1 && k[0] >= '1' && k[0] <= '5') { Send(k[0] - '1'); return; }
+            if (k == "space" && _state == "open")
+            {
+                // a computer's way to board: the one waiting longest on this floor
+                int f = (int)Math.Round(_f); Pax best = null;
+                foreach (var p in _pax) if (p.Floor == f && p.Mode == "wait" && (best == null || p.Pat < best.Pat)) best = p;
+                if (best != null && !(_busy > 0)) Board(best);
+            }
+        }
+
+        // ---- drawing
+        static string PatColor(double p) => p > 0.55 ? "#3ddc97" : p > 0.28 ? "#ffc21a" : "#ff4d5e";
+        const string Brown = "#5b3a29";
+
+        public void Draw(ParkCanvas c)
+        {
+            double t = R.Clock;
+            c.Img("bg", "Park/games/lift-bg", 1560, 720, ParkCanvas.At(-140, 0));
+            for (int i = 0; i < FL; i++)
+            {
+                string nm = NAMES[i];
+                c.Ui(ParkCanvas.N("fn", i), ParkCanvas.K("lfname", nm), 120, 22, nm, (s, nm) =>
+                {
+                    var tt = ParkArt.Text(13, "#ffffff", ParkArt.Nun); double w = UiSvg.BoxWidth(nm, tt) + 20;
+                    s.Box(0, 0, (float)w, 22, new BoxStyle { Background = "rgba(91,58,41,0.7)", Radius = 999 });
+                    s.Text(nm, 10, 3, tt); return s;
+                }, ParkCanvas.At(104, BOT - FH * (i + 1) + 8), 1, 2);
+            }
+            // the cables and the counterweight
+            double ct = CarTop(_f), cwTop = 104 + (BOT - 104 - 60) * (_f / (FL - 1)) * 0.9 + 10;
+            const string cable = "<rect width=\"3\" height=\"100\" fill=\"#c8c0d0\"/>";
+            double ch = Math.Max(0, ct - 104);
+            if (ch > 1) { c.Svg("cab1", "lcable", 3, 100, () => cable, Affine.Translate(620, 104) * Affine.ScaleBy(1, ch / 100), 1, 0); c.Svg("cab2", "lcable", 3, 100, () => cable, Affine.Translate(658, 104) * Affine.ScaleBy(1, ch / 100), 1, 0); }
+            c.Svg("cab3", "lcable", 3, 100, () => cable, Affine.Translate(717, 104) * Affine.ScaleBy(1, Math.Max(0.01, (cwTop - 104) / 100)), 1, 0);
+            c.Svg("cw", "lcw", 24, 64, () => "<rect x=\"1\" y=\"1\" width=\"22\" height=\"62\" rx=\"4\" fill=\"#5a5a70\" stroke=\"#2a1a30\" stroke-width=\"2\"/>" + Stripes(), ParkCanvas.At(707, cwTop - 1), 1, 1);
+            c.Svg("wheel", "lwheel", 60, 22, () => "<rect x=\"2\" y=\"4\" width=\"56\" height=\"12\" rx=\"6\" fill=\"#5b3a29\"/><circle cx=\"14\" cy=\"10\" r=\"9\" fill=\"#c8c0d0\" stroke=\"#5b3a29\" stroke-width=\"3\"/><circle cx=\"46\" cy=\"10\" r=\"9\" fill=\"#c8c0d0\" stroke=\"#5b3a29\" stroke-width=\"3\"/>", ParkCanvas.At(610, 100), 1, 2);
+            // the car
+            double bu = (t - _bounceAt) / 0.45, by = 0, bsy = 1;
+            if (bu >= 0 && bu < 1) { by = bu < 0.2 ? 9 * bu / 0.2 : bu < 0.45 ? ParkRun.Lerp(9, -5, (bu - 0.2) / 0.25) : bu < 0.7 ? ParkRun.Lerp(-5, 3, (bu - 0.45) / 0.25) : ParkRun.Lerp(3, 0, (bu - 0.7) / 0.3); bsy = bu < 0.2 ? 1 - 0.06 * bu / 0.2 : bu < 0.45 ? ParkRun.Lerp(0.94, 1, (bu - 0.2) / 0.25) : 1; }
+            var car = Affine.Translate(CAR_X, ct + by) * Affine.Translate(0, CAR_H) * Affine.ScaleBy(1, bsy) * Affine.Translate(0, -CAR_H);
+            c.Svg("car", "lcar", CAR_W, CAR_H, () => "<defs><linearGradient id=\"s\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffe6f4\"/><stop offset=\"1\" stop-color=\"#ffc2e2\"/></linearGradient><linearGradient id=\"i\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff6d8\"/><stop offset=\"1\" stop-color=\"#ffe0a8\"/></linearGradient></defs>" +
+                "<path d=\"M2 16 Q2 2 16 2 H160 Q174 2 174 16 V100 Q174 106 168 106 H8 Q2 106 2 100 Z\" fill=\"url(#s)\" stroke=\"#5b3a29\" stroke-width=\"4\"/><rect x=\"4\" y=\"94\" width=\"168\" height=\"10\" fill=\"#8c285a\" fill-opacity=\".18\"/><rect x=\"14\" y=\"28\" width=\"148\" height=\"72\" rx=\"8\" fill=\"url(#i)\"/>", car, 1, 4);
+            foreach (var p in _riders) DrawPax(c, p, t, car);
+            // the doors slide open
+            const string door = "<defs><linearGradient id=\"d\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\".55\"><stop offset=\"0\" stop-color=\"#bee6ff\" stop-opacity=\".38\"/><stop offset=\".3\" stop-color=\"#bee6ff\" stop-opacity=\".38\"/><stop offset=\".32\" stop-color=\"#fff\" stop-opacity=\".65\"/><stop offset=\".38\" stop-color=\"#fff\" stop-opacity=\".65\"/><stop offset=\".4\" stop-color=\"#bee6ff\" stop-opacity=\".38\"/></linearGradient></defs><rect x=\"1.5\" y=\"1.5\" width=\"75\" height=\"73\" rx=\"5\" fill=\"url(#d)\" stroke=\"#b0789a\" stroke-width=\"3\"/>";
+            double dx = _door * 70, dop = 1 - _door * 0.85;
+            c.Svg("dl", "ldoor", 78, 76, () => door, car * Affine.Translate(14 - dx, 28), dop, 2);
+            c.Svg("dr", "ldoor", 78, 76, () => door, car * Affine.Translate(CAR_W - 14 - 78 + dx, 28), dop, 2);
+            int load = Load();
+            c.Ui("meter", ParkCanvas.K("lmeter", load), 112, 26, load, (s, load) =>
+            {
+                s.Box(0, 0, 112, 26, new BoxStyle { Background = Brown, Radius = 999, BorderWidth = 2.5f, BorderColor = "#ffffff" });
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < CAP; i++) sb.Append($"<rect x=\"{10 + i * 12}\" y=\"7\" width=\"9\" height=\"12\" rx=\"3\" fill=\"{(i < load ? (load >= CAP ? "#ff9c0a" : "#3ddc97") : "rgba(255,255,255,0.25)")}\"/>");
+                s.Raw(sb.ToString());
+                s.Text(load + "/" + CAP, 84, 5, ParkArt.Text(15, "#ffffff"));
+                return s;
+            }, car * Affine.Translate(CAR_W / 2 - 56, -15), 1, 3);
+            // the plaques: who's waiting, where the lift is, riders' floors
+            for (int i = 0; i < FL; i++)
+            {
+                bool wait = false, dest = false;
+                foreach (var p in _pax) if (p.Floor == i && p.Mode == "wait") { wait = true; break; }
+                foreach (var p in _riders) if (p.Dest == i) { dest = true; break; }
+                bool here = Math.Abs(_f - i) < 0.05 && _state == "open";
+                double k = here ? 1.08 : 1, cx = 64, cy = FeetY(i) - 76 + 30;
+                if (wait) { double g = 0.5 - 0.5 * Math.Cos(t * Math.PI * 2); c.Svg(ParkCanvas.N("pg", i), ParkCanvas.K("lglow", i), 120, 120, i, i => $"<defs><radialGradient id=\"g\"><stop offset=\".45\" stop-color=\"{COLORS[i]}\" stop-opacity=\".9\"/><stop offset=\"1\" stop-color=\"{COLORS[i]}\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"60\" cy=\"60\" r=\"60\" fill=\"url(#g)\"/>", ParkCanvas.Mid(cx, cy, 120, 120, 0.8 + 0.2 * g), g, 0); }
+                int n = i + 1; string col = COLORS[i];
+                c.Ui(ParkCanvas.N("pl", i), ParkCanvas.K("lplaque", n, dest), 76, 84, (n, col, dest), (s, st) =>
+                {
+                    var (n, col, dest) = st;
+                    s.Raw($"<circle cx=\"38\" cy=\"43\" r=\"38\" fill=\"{Brown}\"/><circle cx=\"38\" cy=\"38\" r=\"38\" fill=\"{Brown}\"/><circle cx=\"38\" cy=\"38\" r=\"32\" fill=\"#fff\"/><circle cx=\"38\" cy=\"38\" r=\"28\" fill=\"{col}\"/>");
+                    var tt = ParkArt.Text(32, "#ffffff"); tt.Shadows = new[] { new Shadow("rgba(0,0,0,0.25)", 0, 2, 0) };
+                    s.Text(n.ToString(), 0, 19, tt, 76, 0.5f);
+                    if (dest) s.Raw($"<circle cx=\"68\" cy=\"8\" r=\"11\" fill=\"#fff\" stroke=\"{Brown}\" stroke-width=\"3\"/>");
+                    return s;
+                }, ParkCanvas.Mid(cx, cy + 4, 76, 84, k), 1, 4);
+            }
+            foreach (var p in _pax) if (p.Mode != "ride") DrawPax(c, p, t, Affine.Identity);
+        }
+        static string Stripes()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int y = 2; y < 62; y += 12) sb.Append($"<rect x=\"2\" y=\"{y}\" width=\"20\" height=\"9\" fill=\"#8a8aa0\"/>");
+            return sb.ToString();
+        }
+
+        void DrawPax(ParkCanvas c, Pax p, double t, Affine car)
+        {
+            string id = ParkCanvas.N("p", p.Piece);
+            bool ride = p.Mode == "ride";
+            double sc = ride ? 0.8 : 1, h = p.H * sc, w = h / ParkRoster.HW(p.Key);
+            double bob = 0, rot = 0, sx = 1, sy = 1, dx = 0;
+            if (p.Mode == "walk" || p.Mode == "out") { double v = 0.5 - 0.5 * Math.Cos(t * Math.PI / 0.32 + p.Ph); bob = -6 * v; rot = -4 + 8 * v; }
+            else if (p.Mode == "grump") { double v = 0.5 - 0.5 * Math.Cos(t * Math.PI / 0.2 + p.Ph); bob = -4 * v; rot = -7 + 14 * v; }
+            else { double v = 0.5 - 0.5 * Math.Cos((t + p.Ph) * Math.PI * 2 / 2.2); sx = 1 + 0.03 * v; sy = 1 - 0.03 * v; }
+            double su = (t - p.ShakeAt) / 0.4; if (su >= 0 && su < 1) dx = Math.Sin(su * 40) * 7 * (1 - su);
+            var at = car * Affine.Translate(p.X + dx, p.Y);
+            string mood = p.Mode == "out" ? "happy" : p.Mode == "grump" ? "sad" : "idle";
+            c.Img(id, ParkRoster.Body(p.Key, mood), w, h, at * Affine.Translate(0, bob) * Affine.Rotate(rot) * Affine.ScaleBy(sx * (p.Flip ? -1 : 1), sy) * Affine.Translate(-w / 2, -h));
+            if (p.Mode == "out" || p.Mode == "grump") return;
+            // its bubble: the floor it wants, ringed by its patience
+            bool small = ride;
+            double s = small ? 28 : 44;
+            int step = (int)Math.Round(ParkRun.Clamp(p.Pat, 0, 1) * 24);
+            string col = COLORS[p.Dest], pc = PatColor(p.Pat); int n = p.Dest + 1; bool hurry = p.Hurry;
+            double bx = small ? -s / 2 : -p.H * 0.42 + 4, byy = -h - s + (small ? -2 : 8);
+            c.Ui(ParkCanvas.N(id, "b"), ParkCanvas.K("lbub", n, step, pc, small, hurry), s, s, (n, step, pc, small, hurry, col), (u, st) =>
+            {
+                var (n, step, pc, small, hurry, col) = st; double s = small ? 28 : 44;
+                double r = s / 2, R0 = small ? 13 : 24, circ = 2 * Math.PI * R0;
+                var sb = new System.Text.StringBuilder();
+                if (!small) sb.Append($"<path d=\"M4 {ParkCanvas.F(s - 14)} L{ParkCanvas.F(2)} {ParkCanvas.F(s + 4)} L16 {ParkCanvas.F(s - 4)} Z\" fill=\"#fff\"/>");
+                sb.Append($"<circle cx=\"{ParkCanvas.F(r)}\" cy=\"{ParkCanvas.F(r + 2)}\" r=\"{ParkCanvas.F(r)}\" fill=\"#5b3a29\" fill-opacity=\".35\"/><circle cx=\"{ParkCanvas.F(r)}\" cy=\"{ParkCanvas.F(r)}\" r=\"{ParkCanvas.F(r)}\" fill=\"#fff\"/>");
+                double sw = small ? 3.5 : 5;
+                sb.Append($"<circle cx=\"{ParkCanvas.F(r)}\" cy=\"{ParkCanvas.F(r)}\" r=\"{ParkCanvas.F(R0)}\" fill=\"none\" stroke=\"#5b3a29\" stroke-opacity=\".18\" stroke-width=\"{ParkCanvas.F(sw)}\"/>");
+                if (step > 0) sb.Append($"<circle cx=\"{ParkCanvas.F(r)}\" cy=\"{ParkCanvas.F(r)}\" r=\"{ParkCanvas.F(R0)}\" fill=\"none\" stroke=\"{pc}\" stroke-width=\"{ParkCanvas.F(sw)}\" stroke-linecap=\"round\" stroke-dasharray=\"{ParkCanvas.F(circ * step / 24)} {ParkCanvas.F(circ)}\" transform=\"rotate(-90 {ParkCanvas.F(r)} {ParkCanvas.F(r)})\"/>");
+                u.Raw(sb.ToString());
+                double fs = small ? 17 : 26;
+                u.Text(n.ToString(), 0, (float)(r - fs * 0.62), ParkArt.Text(fs, col), (float)s, 0.5f);
+                if (hurry) u.Raw($"<g transform=\"translate({ParkCanvas.F(s - (small ? 8 : 10))} {ParkCanvas.F(small ? -6 : -8)}) scale({(small ? 0.6 : 0.85)})\"><path d=\"M13 1 L3 14 H10 L7 24 L19 9 H12 Z\" fill=\"#ffd23a\" stroke=\"#5b3a29\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/></g>");
+                return u;
+            }, at * Affine.Translate(bx, byy), 1, 6);
+        }
+
+        /// <summary>(tests) A player's move: board who fits here, then take the riders home, else fetch the most impatient.</summary>
+        public void BotStep()
+        {
+            if (_state != "open" || _busy > 0) return;
+            int f = (int)Math.Round(_f);
+            foreach (var p in _pax) if (p.Floor == f && p.Mode == "wait" && Load() + p.W <= CAP) { Board(p); return; }
+            if (_riders.Count > 0) { Send(_riders[0].Dest); return; }
+            Pax w = null; foreach (var p in _pax) if (p.Mode == "wait" && (w == null || p.Pat < w.Pat)) w = p;
+            if (w != null) Send(w.Floor);
+        }
+    }
+}

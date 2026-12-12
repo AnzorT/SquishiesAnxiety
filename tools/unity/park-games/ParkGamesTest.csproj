@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Game Park's quick games off Unity (Games/Park): their rules run by a bot, their frames drawn as Unity draws them
+       (each frame's pieces composed as one SVG, rendered by Chrome: shots.mjs). See Program.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS8321;CS1998;CS8632;CS0414;CS0649;CS0169</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../unity/Assets/Scripts/Games/Park/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Park/ParkGameScreen.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs;../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../../../unity/Assets/Scripts/Games/Yard/YardDefs.cs;../../../unity/Assets/Scripts/Games/Yard/YardSave.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/**/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Menu/HudArt.cs;../../../unity/Assets/Scripts/Menu/LevelLooks.cs;../../../unity/Assets/Scripts/Menu/IntroArt.cs;../../../unity/Assets/Scripts/Menu/IntroRain.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs;../../../unity/Assets/Scripts/Screens/Unlock/**" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/CardArt.cs;../../../unity/Assets/Scripts/Ui/Cards/RoyalLettering.cs;../../../unity/Assets/Scripts/Games/Sort/PlayerXp.cs;../../../unity/Assets/Scripts/Games/Sort/JsMath.cs;../../../unity/Assets/Scripts/Ui/AdHook.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/WebSynth.cs;../../../unity/Assets/Scripts/Audio/ChestSounds.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/ThirdParty/Yoga/**/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/**/*.cs" Exclude="../../../unity/Assets/Scripts/Backend/Unity/**" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs;../../../unity/Assets/Scripts/Ui/UiFont.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/Gen/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/RigTree.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,43 @@
+// One of the Game Park's quick games (ParkGameView runs it): its rules and its drawing, in world units (ParkCanvas).
+using System.Collections.Generic;
+
+namespace SquishSquad.Games.Park
+{
+    public interface IParkGame
+    {
+        /// <summary>park.json's id: hug, guess, seesaw, lift, squeeze.</summary>
+        string Id { get; }
+        string Title { get; }
+        /// <summary>The how-to sheet's lines (the level line is added by the view).</summary>
+        IList<string> How { get; }
+        /// <summary>Successes a level, and what one is called ("hugs").</summary>
+        int PerLevel { get; }
+        string Unit { get; }
+        /// <summary>The twists, by the level they come in at.</summary>
+        IList<ParkTwist> Twists { get; }
+        /// <summary>The results card's title.</summary>
+        string OverTitle { get; }
+        /// <summary>The frame's own colour behind the game (seen at its edges while pictures come in).</summary>
+        string Inside { get; }
+        /// <summary>The pictures it shows (loaded ahead).</summary>
+        IEnumerable<string> Pictures { get; }
+
+        /// <summary>The scene behind the how-to sheet (nothing moves on its own).</summary>
+        void Demo(ParkRun run);
+        /// <summary>A new run (hearts, score and level are the run's).</summary>
+        void Begin(ParkRun run);
+        /// <summary>The rules, `dt` seconds on (not called while a card is up).</summary>
+        void Step(double dt);
+        /// <summary>The world this frame (run.Clock moves in every phase: bobbing, blinking).</summary>
+        void Draw(ParkCanvas c);
+        void Down(double x, double y);
+        void Move(double x, double y);
+        void Up(double x, double y);
+        /// <summary>A key on a computer: "1".."5", "up", "down", "left", "right", "space".</summary>
+        void Key(string k);
+        /// <summary>The hint along the bottom (null: none).</summary>
+        string Hint { get; }
+        /// <summary>The results card's line under the score (the run's numbers).</summary>
+        string Stats { get; }
+    }
+}

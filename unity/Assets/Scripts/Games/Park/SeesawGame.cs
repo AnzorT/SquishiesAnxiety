@@ -1,0 +1,409 @@
+// Seesaw Snooze (prototypes/park-ideas/seesaw.html, GAMES.md 3): sleepy squishies in nightcaps drift down onto a giant
+// cushioned seesaw in the Crib's bedroom at night. Tap a sleeper to hop it to the same spot on the other side; keep the
+// plank level. Tilted past 10 degrees for 1.4 s and the low side slides off, waking up crying: a heart. A finished nap
+// scores 10 x the sleeper's weight; a level plank with someone asleep on it, a point a second.
+// Levels: every 5 finished naps. Twists: level 3 heavy sleepers (weight 3), level 4 rolling over (sleepers roll one
+// step further out now and then). Plain C#.
+using System;
+using System.Collections.Generic;
+using SquishSquad.Ui;
+using SquishSquad.Vector;
+
+namespace SquishSquad.Games.Park
+{
+    public sealed class SeesawGame : IParkGame
+    {
+        const double PX = 640, PY = 520, GAP = 100, MAXA = 18, DANGER = 10, K = 1.15, BASEY = -22;
+        const int SLOTS = 5;
+        static double Size(int w) => w == 1 ? 104 : w == 2 ? 128 : 154;
+        public const int HeavyLevel = 3, RollLevel = 4;
+        /// <summary>The sleepers (their eyes-closed pictures are made ahead for these).</summary>
+        public static readonly string[] POOL = { "mochi", "teddy", "puddi", "mallow", "floof", "boba", "mittens", "dunkie", "berri", "pip", "bao", "kiwi", "peachy", "sealy", "bunbun", "poppy", "hana", "leo", "cakey", "choco", "gumdrop", "nimbo", "biscuit", "lemmy" };
+
+        public string Id => "seesaw";
+        public string Title => "Seesaw Snooze";
+        public IList<string> How { get; } = new[]
+        {
+            "Sleepy squishies drift down where the arrow shows. Bigger ones are heavier: 1 or 2.",
+            "Tap a sleeper to hop it to the other side. Keep the ball in the green.",
+            "Tilted too long and the low side slides off: a heart. After a nap they leave happy: points!",
+        };
+        public int PerLevel => 5;
+        public string Unit => "naps";
+        public IList<ParkTwist> Twists { get; } = new[]
+        {
+            new ParkTwist(HeavyLevel, "Heavy sleepers", "The big ones are coming: weight 3. One of them tips the plank a lot!"),
+            new ParkTwist(RollLevel, "Rolling over", "Sleepers roll over in their sleep and move one step further out."),
+        };
+        public string OverTitle => "Everyone's awake!";
+        public string Inside => "#1d1240";
+        public string Hint => _hops == 0 && _sl.Count > 0 ? "Tap a sleeper to hop it to the other side!" : null;
+        public string Stats => $"{_naps} naps · {(int)(_t / 60)}:{((int)(_t % 60)).ToString("00")}";
+        public IEnumerable<string> Pictures
+        {
+            get
+            {
+                yield return ParkRoster.Room("bed-base"); yield return ParkRoster.Room("bed-over-night");
+                foreach (var k in POOL) { yield return ParkRoster.Sleepy(k); yield return ParkRoster.Body(k, "happy"); yield return ParkRoster.Body(k, "sad"); }
+            }
+        }
+
+        sealed class Sl
+        {
+            public string Key, State; public int W, Slot, ToSlot, Piece; public double H, Wd, X, Y, Rot, Fall, FallDur, Nap, RollIn, Roll = -1, RollFrom, Hop, From, WakeT, Lt, Sx, Sy, Dir, Rot0, Bd, LandAt = -9, YawnAt = -9, ShakeAt = -9;
+            public bool Down;
+        }
+        sealed class Bub { public string Key, Mood; public double X, Y, At; }
+        sealed class Tear { public double X, Y, Tx, At; }
+
+        ParkRun R;
+        readonly List<Sl> _sl = new List<Sl>();
+        readonly List<Bub> _bubs = new List<Bub>();
+        readonly List<Tear> _tears = new List<Tear>();
+        double _t, _ang, _vel, _danger, _creak, _bal, _next;
+        int _naps, _hops;
+        List<string> _pool;
+
+        public void Demo(ParkRun run)
+        {
+            R = run; Clear();
+            _pool = new List<string> { "mochi", "teddy", "puddi", "mallow", "floof" };
+            Put("mochi", 2, -3); Put("teddy", 1, 2); Put("puddi", 1, 4);
+            _ang = Target(); _hops = 1;
+        }
+        void Put(string key, int w, int slot)
+        {
+            var z = Make(key, w); z.Slot = slot; Land(z, true);
+        }
+
+        public void Begin(ParkRun run)
+        {
+            R = run; Clear();
+            _pool = R.Shuffle(POOL);
+            _next = 0.8; _hops = 0;
+        }
+        void Clear() { _sl.Clear(); _bubs.Clear(); _tears.Clear(); _t = 0; _ang = 0; _vel = 0; _danger = 0; _creak = 0; _bal = 0; _naps = 0; }
+
+        Sl Make(string key, int w)
+        {
+            double h = Size(w), wd = Math.Round(h / ParkRoster.HW(key));
+            int piece = 0; while (_sl.Exists(q => q.Piece == piece)) piece++;
+            return new Sl { Key = key, W = w, H = h, Wd = wd, State = "fall", Bd = R.Rand(0, 3.2), Piece = piece };
+        }
+        Vec2 OnPlank(double x, double y = BASEY)
+        {
+            double c = Math.Cos(_ang * Math.PI / 180), s = Math.Sin(_ang * Math.PI / 180);
+            return new Vec2(PX + x * c - y * s, PY + x * s + y * c);
+        }
+        bool Taken(int slot) => _sl.Exists(z => z.Slot == slot && z.State != "gone" && z.State != "slide" && z.State != "leave");
+        double Torque() { double t = 0; foreach (var z in _sl) if (z.State == "sleep" || z.State == "wake") t += z.W * z.Slot; return t; }
+        double Target() => ParkRun.Clamp(Torque() * K, -MAXA, MAXA);
+
+        // ---- dropping in
+        void Drop()
+        {
+            var free = new List<int>();
+            for (int s = 1; s <= SLOTS; s++) { if (!Taken(-s)) free.Add(-s); if (!Taken(s)) free.Add(s); }
+            if (free.Count == 0) return;
+            int slot = R.Pick(free);
+            double p3 = R.Level >= HeavyLevel ? R.At(0.12, 0.48) : 0, p2 = 0.36, r = R.Rng.NextDouble();
+            int w = r < p3 ? 3 : r < p3 + p2 ? 2 : 1;
+            var key = R.Pick(_pool);
+            var z = Make(key, w);
+            z.Slot = slot; z.Fall = 0; z.FallDur = R.At(1.7, 1.0);
+            _sl.Add(z);
+            R.Sfx("swoosh", 1.3, 0.25);
+        }
+        void Land(Sl z, bool quiet = false)
+        {
+            z.State = "sleep"; z.X = z.Slot * GAP; z.Y = 0; z.Rot = 0;
+            z.Nap = R.Rand(12, 20); z.RollIn = R.Rand(6, 12); z.Roll = -1;
+            if (quiet) return;
+            z.LandAt = R.Clock;
+            _vel += z.W * Math.Sign(z.Slot) * 9;
+            var p = OnPlank(z.X, -10); R.Burst("dot", p.X, p.Y, 8, 70, 18, "#ffffff", 10);
+            R.Sfx("st_cushion", 1.25 - z.W * 0.12, 0.6);
+        }
+
+        // ---- tapping: hop over to the same spot on the other side
+        void Tap(Sl z)
+        {
+            if (z.State != "sleep") return;
+            int side = -Math.Sign(z.Slot), want = Math.Abs(z.Slot), to = 0;
+            for (int d = 0; d < SLOTS && to == 0; d++)
+                foreach (int s in new[] { want - d, want + d }) if (s >= 1 && s <= SLOTS && !Taken(side * s)) { to = side * s; break; }
+            if (to == 0) { R.Sfx("sd_wrong", 1, 0.5); z.ShakeAt = R.Clock; var q = OnPlank(z.X, -z.H - 20); R.Float("No room!", q.X, q.Y, "#8e1580"); return; }
+            z.State = "hop"; z.From = z.X; z.ToSlot = to; z.Slot = to; z.Hop = 0; z.Roll = -1; z.Rot = 0; _hops++;
+            R.Sfx("sd_hop", 1.3 - z.W * 0.12);
+        }
+
+        void Wake(Sl z) { z.State = "wake"; z.WakeT = 0; z.YawnAt = R.Clock; R.Sfx("sd_squeak", 0.8, 0.5); }
+        void Leave(Sl z, bool sad)
+        {
+            var p = OnPlank(z.X, BASEY + z.Y);
+            z.Sx = p.X; z.Sy = p.Y; z.State = sad ? "slide" : "leave"; z.Lt = 0; z.Dir = Math.Sign(z.Slot) == 0 ? 1 : Math.Sign(z.Slot);
+            if (!sad)
+            {
+                long got = R.Add(10 * z.W); _naps++;
+                R.Points(got, p.X, p.Y - z.H - 30, "#0d7a4a");
+                _bubs.Add(new Bub { Key = z.Key, Mood = "happy", X = p.X, Y = p.Y - z.H - 60, At = R.Clock });
+                R.Burst("heart", p.X, p.Y - z.H / 2, 6, 80);
+                R.Sfx("fs_heart"); R.Sfx("coin", 1, 0.5);
+                R.Success();
+            }
+            else { z.Rot0 = _ang; z.Down = false; }
+        }
+        void SlideOff(int side)
+        {
+            foreach (var z in _sl) if ((z.State == "sleep" || z.State == "wake") && Math.Sign(z.Slot) == side) Leave(z, true);
+            R.Hurt();
+            R.Sfx("fs_tumble"); R.Sfx("st_ouch");
+            R.Float("Whoops!", 640, 250, "#8e1580", true);
+            _danger = 0;
+        }
+
+        // ---- the frame
+        public void Step(double dt)
+        {
+            _t += dt;
+            double target = Target();
+            _vel += ((target - _ang) * 34 - _vel * 6.2) * dt;
+            _ang = ParkRun.Clamp(_ang + _vel * dt, -MAXA - 3, MAXA + 3);
+            bool danger = Math.Abs(_ang) > DANGER;
+            if (danger)
+            {
+                _danger += dt; _creak -= dt;
+                if (_creak <= 0) { R.Sfx("fs_rattle", 0.55, 0.35); _creak = 0.55; }
+            }
+            else { _danger = Math.Max(0, _danger - dt * 2); _creak = 0; }
+            if (_danger > 1.4 && R.Hearts > 0) SlideOff(Math.Sign(_ang));
+            // balanced: a point a second (times the level's multiplier)
+            if (Math.Abs(_ang) < 4 && _sl.Exists(z => z.State == "sleep")) { _bal += dt; if (_bal >= 1) { _bal -= 1; R.AddRaw(R.Mult); } }
+            _next -= dt;
+            if (_next <= 0 && R.Hearts > 0) { Drop(); _next = R.At(4.2, 1.25) * R.Rand(0.85, 1.15); }
+            bool rolls = R.Level >= RollLevel;
+            foreach (var z in _sl)
+            {
+                switch (z.State)
+                {
+                    case "fall":
+                        z.Fall += dt; if (z.Fall >= z.FallDur) Land(z);
+                        break;
+                    case "hop":
+                        z.Hop += dt; { double u = Math.Min(1, z.Hop / 0.5); z.X = ParkRun.Lerp(z.From, z.ToSlot * GAP, u); z.Y = -Math.Sin(Math.PI * u) * (150 + z.W * 10); }
+                        if (z.Hop >= 0.5) { z.State = "sleep"; z.Y = 0; z.LandAt = R.Clock; _vel += z.W * Math.Sign(z.Slot) * 7; R.Sfx("st_cushion", 1.2, 0.5); }
+                        break;
+                    case "sleep":
+                        z.Nap -= dt;
+                        if (z.Roll >= 0)
+                        {
+                            z.Roll += dt; double u = Math.Min(1, z.Roll / 0.7);
+                            z.X = ParkRun.Lerp(z.RollFrom, z.Slot * GAP, u); z.Rot = Math.Sin(Math.PI * u) * 28 * Math.Sign(z.Slot);
+                            if (u >= 1) { z.Roll = -1; z.Rot = 0; }
+                        }
+                        else if (rolls)
+                        {
+                            z.RollIn -= dt;
+                            int o = z.Slot + Math.Sign(z.Slot);
+                            if (z.RollIn <= 0)
+                            {
+                                z.RollIn = R.Rand(7, 13) * R.At(1.25, 0.5);
+                                if (Math.Abs(o) <= SLOTS && !Taken(o)) { z.RollFrom = z.X; z.Slot = o; z.Roll = 0; R.Sfx("st_bounce", 1.4, 0.35); var p = OnPlank(z.X, -z.H - 10); R.Float("roll…", p.X, p.Y, "#45189a"); }
+                            }
+                        }
+                        if (z.Nap <= 0 && z.Roll < 0) Wake(z);
+                        break;
+                    case "wake":
+                        z.WakeT += dt; if (z.WakeT > 0.9) Leave(z, false);
+                        break;
+                    case "leave":
+                        z.Lt += dt; if (z.Lt >= 0.9) z.State = "gone";
+                        break;
+                    case "slide":
+                        z.Lt += dt;
+                        if (z.Lt > 0.45 && !z.Down)
+                        {
+                            var q = SlidePos(z);
+                            if (q.y >= 712)
+                            {
+                                z.Down = true; R.Sfx("boxThump", 1, 0.6);
+                                _bubs.Add(new Bub { Key = z.Key, Mood = "sad", X = q.x, Y = q.y - z.H - 70, At = R.Clock });
+                                for (int i = 0; i < 6; i++) _tears.Add(new Tear { X = q.x + R.Rand(-20, 20), Y = q.y - z.H * 0.55, Tx = R.Rand(-40, 40), At = R.Clock + i * 0.14 });
+                            }
+                        }
+                        if (z.Lt > 2.6) z.State = "gone";
+                        break;
+                }
+            }
+            _sl.RemoveAll(z => z.State == "gone");
+            _bubs.RemoveAll(b => R.Clock - b.At > 1.7);
+            _tears.RemoveAll(t => R.Clock - t.At > 0.8);
+        }
+
+        (double x, double y, double r) SlidePos(Sl z)
+        {
+            double ca = Math.Cos(z.Rot0 * Math.PI / 180), sa = Math.Sin(z.Rot0 * Math.PI / 180);
+            if (z.Lt < 0.45) { double s = z.Lt * z.Lt * 1300; return (z.Sx + ca * s * z.Dir, z.Sy + Math.Abs(sa) * s, z.Rot0); }
+            double s0 = 0.45 * 0.45 * 1300, fx0 = z.Sx + ca * s0 * z.Dir, fy0 = z.Sy + Math.Abs(sa) * s0, tt = z.Lt - 0.45;
+            return (fx0 + z.Dir * tt * 260, Math.Min(712, fy0 + tt * tt * 1800), z.Rot0 + z.Dir * Math.Min(1, tt * 2.5) * 70);
+        }
+
+        // ---- touches: the sleeper under the finger (the front-most)
+        public void Down(double x, double y)
+        {
+            Affine arm = Arm();
+            for (int i = _sl.Count - 1; i >= 0; i--)
+            {
+                var z = _sl[i]; if (z.State != "sleep") continue;
+                var p = (arm * Affine.Translate(z.X, BASEY + z.Y)).Inverse().Apply(new Vec2(x, y));
+                if (p.X >= -z.Wd / 2 - 14 && p.X <= z.Wd / 2 + 14 && p.Y >= -z.H - 24 && p.Y <= 12) { Tap(z); return; }
+            }
+        }
+        public void Move(double x, double y) { }
+        public void Up(double x, double y) { }
+        public void Key(string k)
+        {
+            // keys: left / right hop the sleeper nearest the low side's end over (a computer's way in)
+            if (k != "left" && k != "right" && k != "space") return;
+            int side = k == "left" ? -1 : k == "right" ? 1 : Math.Sign(_ang);
+            Sl best = null;
+            foreach (var z in _sl) if (z.State == "sleep" && Math.Sign(z.Slot) == side && (best == null || Math.Abs(z.Slot) * z.W > Math.Abs(best.Slot) * best.W)) best = z;
+            if (best != null) Tap(best);
+        }
+
+        Affine Arm() => Affine.Translate(PX, PY) * Affine.Rotate(_ang);
+
+        // ---- drawing
+        const string Cap = "<path d=\"M10 58 C20 22 46 4 72 8 C88 10 96 26 92 40 C86 30 76 24 66 28 C74 38 80 48 88 58 Z\" fill=\"#6f8cff\"/><path d=\"M10 58 C20 22 46 4 72 8\" fill=\"none\" stroke=\"#9fb4ff\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"40\" cy=\"30\" r=\"3\" fill=\"#fff6a8\"/><circle cx=\"60\" cy=\"20\" r=\"2.5\" fill=\"#fff6a8\"/><circle cx=\"56\" cy=\"42\" r=\"3\" fill=\"#fff6a8\"/><circle cx=\"93\" cy=\"44\" r=\"9\" fill=\"#fff\"/><rect x=\"4\" y=\"52\" width=\"88\" height=\"16\" rx=\"8\" fill=\"#fff\"/>";
+        const string Cloud = "<path d=\"M14 34 C2 34 2 18 16 18 C16 6 34 4 40 12 C46 0 70 0 74 12 C84 4 102 8 100 20 C116 18 118 34 104 34 Z\" fill=\"#fff\" stroke=\"#c9b0ff\" stroke-width=\"3\"/>";
+        const string TearSvg = "<path d=\"M7 1 C11 6 13 9 13 12 A6 6 0 0 1 1 12 C1 9 3 6 7 1 Z\" fill=\"#8fd0ff\" stroke=\"#fff\" stroke-width=\"2\"/>";
+
+        public void Draw(ParkCanvas c)
+        {
+            double t = R.Clock;
+            c.Img("room0", ParkRoster.Room("bed-base"), 1562, 720, ParkCanvas.At(-141, 0));
+            c.Img("room1", ParkRoster.Room("bed-over-night"), 1562, 720, ParkCanvas.At(-141, 0));
+            c.Svg("night", "ssnight", 1562, 720, () => "<defs><radialGradient id=\"n\" gradientUnits=\"userSpaceOnUse\" cx=\"781\" cy=\"504\" r=\"760\" gradientTransform=\"translate(781 504) scale(1 0.55) translate(-781 -504)\"><stop offset=\"0\" stop-color=\"#ffd696\" stop-opacity=\".2\"/><stop offset=\".7\" stop-color=\"#ffd696\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"1562\" height=\"720\" fill=\"#160c4a\" fill-opacity=\".3\"/><rect width=\"1562\" height=\"720\" fill=\"url(#n)\"/>", ParkCanvas.At(-141, 0), 1, 0);
+            c.Svg("fsh", "ssfloor", 640, 40, () => ParkArt.Shadow(640, 40, "rgba(40,16,60,0.30)"), ParkCanvas.At(320, 688), 1, 0);
+            c.Svg("stand", "ssstand", 200, 190, () => "<path d=\"M100 16 L188 184 Q192 192 182 192 L18 192 Q8 192 12 184 Z\" fill=\"#a5673a\" stroke=\"#5b3a29\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M100 36 L160 170 L40 170 Z\" fill=\"#c98a55\"/><circle cx=\"100\" cy=\"22\" r=\"16\" fill=\"#ffd23a\" stroke=\"#5b3a29\" stroke-width=\"5\"/><circle cx=\"100\" cy=\"22\" r=\"5\" fill=\"#9c4d06\"/>", ParkCanvas.At(540, 520), 1, 6);
+            var arm = Arm();
+            // the low side glows red when it's about to tip
+            double g = ParkRun.Clamp(_danger / 1.4, 0, 1) * (0.6 + 0.4 * Math.Sin(t * 18));
+            string glow = "<defs><radialGradient id=\"g\"><stop offset=\"0\" stop-color=\"#ff3c5a\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"#ff3c5a\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"150\" cy=\"55\" rx=\"150\" ry=\"55\" fill=\"url(#g)\"/>";
+            if (g > 0.01) c.Svg("glow", "ssglow", 300, 110, () => glow, arm * Affine.Translate(_ang < 0 ? -660 : 360, -60), g, 0);
+            c.Svg("plank", "ssplank", 1112, 50, () =>
+                "<defs><linearGradient id=\"b\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#c98a55\"/><stop offset=\".6\" stop-color=\"#a5673a\"/><stop offset=\"1\" stop-color=\"#7d4a28\"/></linearGradient><linearGradient id=\"p\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f3e6ff\"/><stop offset=\".55\" stop-color=\"#c9b0ff\"/><stop offset=\"1\" stop-color=\"#9f7ef0\"/></linearGradient></defs>" +
+                "<rect x=\"0\" y=\"31\" width=\"1112\" height=\"20\" rx=\"10\" fill=\"#5b3a29\"/><rect x=\"0\" y=\"28\" width=\"1112\" height=\"20\" rx=\"10\" fill=\"url(#b)\"/><rect x=\"10\" y=\"30\" width=\"1092\" height=\"2\" rx=\"1\" fill=\"#fff\" fill-opacity=\".35\"/>" +
+                "<rect x=\"12.5\" y=\"1.5\" width=\"1087\" height=\"31\" rx=\"15.5\" fill=\"url(#p)\" stroke=\"#fff\" stroke-width=\"3\"/><rect x=\"14\" y=\"25\" width=\"1084\" height=\"4\" rx=\"2\" fill=\"#5028a0\" fill-opacity=\".18\"/><rect x=\"23\" y=\"6\" width=\"1066\" height=\"20\" rx=\"10\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".75\" stroke-width=\"2\" stroke-dasharray=\"8 6\"/><rect x=\"43\" y=\"4\" width=\"1026\" height=\"8\" rx=\"4\" fill=\"#fff\" fill-opacity=\".45\"/>",
+                arm * Affine.Translate(-556, -26), 1, 4);
+            // where the next ones land
+            foreach (var z in _sl)
+            {
+                if (z.State != "fall") continue;
+                double k = 1 + 0.12 * (0.5 + 0.5 * Math.Sin(t * Math.PI * 2));
+                c.Svg(ParkCanvas.N("mk", z.Piece), "ssmark", 96, 26, () => "<ellipse cx=\"48\" cy=\"13\" rx=\"46.5\" ry=\"11.5\" fill=\"#fff\" fill-opacity=\".22\" stroke=\"#fff\" stroke-width=\"3\" stroke-dasharray=\"7 5\"/>", arm * ParkCanvas.Mid(z.Slot * GAP, -23, 96, 26, k), 1, 2);
+                double ay = 4 * (0.5 + 0.5 * Math.Sin(t * Math.PI * 2));
+                c.Svg(ParkCanvas.N("mka", z.Piece), "ssarrow", 24, 20, () => "<path d=\"M1 1 H23 L12 17 Z\" fill=\"#45107a\" transform=\"translate(0 2)\"/><path d=\"M1 1 H23 L12 17 Z\" fill=\"#fff\"/>", arm * Affine.Translate(z.Slot * GAP - 12, -82 + ay), 1, 3);
+            }
+            foreach (var z in _sl) DrawSleeper(c, z, t, arm);
+            foreach (var b in _bubs)
+            {
+                double u = (t - b.At) / 1.7, k = u < 0.14 ? 1.15 * u / 0.14 : u < 0.22 ? 1.15 - 0.15 * (u - 0.14) / 0.08 : 1;
+                double op = u > 0.85 ? 1 - (u - 0.85) / 0.15 : 1, dy = u > 0.22 ? -20 * (u - 0.22) / 0.78 : 0;
+                c.Svg(ParkCanvas.N("bb", _bubs.IndexOf(b)), "ssbub", 92, 106, () => "<path d=\"M37 90 L46 106 L55 90 Z\" fill=\"#45189a\"/><circle cx=\"46\" cy=\"50\" r=\"44\" fill=\"#45189a\" fill-opacity=\".35\"/><circle cx=\"46\" cy=\"46\" r=\"44\" fill=\"#45189a\"/><circle cx=\"46\" cy=\"46\" r=\"40\" fill=\"#fff\"/>", ParkCanvas.Mid(b.X, b.Y + dy + 7, 92, 106, k), op, 4);
+                double hw = ParkRoster.HW(b.Key), fw = 72 / Math.Max(1, hw), fh = fw * hw; if (fh > 74) { fw *= 74 / fh; fh = 74; }
+                c.Img(ParkCanvas.N("bf", _bubs.IndexOf(b)), ParkRoster.Body(b.Key, b.Mood), fw, fh, ParkCanvas.Mid(b.X, b.Y + dy, fw, fh, k), op);
+            }
+            for (int i = 0; i < _tears.Count; i++)
+            {
+                var tr = _tears[i]; double u = (t - tr.At) / 0.8; if (u < 0) continue;
+                double e = u * u;
+                c.Svg(ParkCanvas.N("tr", i), "sstear", 14, 18, () => TearSvg, ParkCanvas.At(tr.X + tr.Tx * e - 7, tr.Y + 70 * e), 1 - u, 2);
+            }
+            // the level: a ball in a tube, green in the middle
+            double ball = 146 + ParkRun.Clamp(_ang / MAXA, -1, 1) * 146;
+            bool warn = Math.Abs(_ang) > DANGER;
+            int wph = warn ? ((int)(t / 0.35) % 2) : 0;
+            c.Svg("lvl", ParkCanvas.K("sslevel", ((warn ? wph + 1 : 0))), 340, 54, () =>
+                $"<defs><linearGradient id=\"t\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#ff6b8a\"/><stop offset=\".18\" stop-color=\"#ffb36b\"/><stop offset=\".36\" stop-color=\"#9df0c4\"/><stop offset=\".5\" stop-color=\"#6be3a6\"/><stop offset=\".64\" stop-color=\"#9df0c4\"/><stop offset=\".82\" stop-color=\"#ffb36b\"/><stop offset=\"1\" stop-color=\"#ff6b8a\"/></linearGradient></defs>" +
+                (wph == 1 ? "<rect x=\"-8\" y=\"-8\" width=\"356\" height=\"70\" rx=\"35\" fill=\"#ff5c8a\" fill-opacity=\".35\"/>" : "") +
+                $"<rect x=\"1.5\" y=\"1.5\" width=\"337\" height=\"51\" rx=\"25.5\" fill=\"rgba(91,58,41,0.82)\" stroke=\"{(wph == 1 ? "#ff5c8a" : "rgba(255,255,255,0.92)")}\" stroke-width=\"3\"/>" +
+                "<rect x=\"13\" y=\"10\" width=\"314\" height=\"34\" rx=\"17\" fill=\"url(#t)\"/><rect x=\"13\" y=\"10\" width=\"314\" height=\"5\" rx=\"2.5\" fill=\"#000\" fill-opacity=\".18\"/>" +
+                "<rect x=\"130\" y=\"14\" width=\"3\" height=\"26\" rx=\"1.5\" fill=\"#fff\" fill-opacity=\".8\"/><rect x=\"207\" y=\"14\" width=\"3\" height=\"26\" rx=\"1.5\" fill=\"#fff\" fill-opacity=\".8\"/>", ParkCanvas.At(470, 18), 1, 10);
+            c.Svg("ball", "ssball", 28, 28, () => "<defs><radialGradient id=\"b\" cx=\".35\" cy=\".3\" r=\".75\"><stop offset=\"0\" stop-color=\"#fff\"/><stop offset=\".45\" stop-color=\"#e8f4ff\"/><stop offset=\"1\" stop-color=\"#a8c8ff\"/></radialGradient></defs><circle cx=\"14\" cy=\"16\" r=\"13\" fill=\"#000\" fill-opacity=\".25\"/><circle cx=\"14\" cy=\"14\" r=\"13\" fill=\"url(#b)\" stroke=\"#fff\" stroke-width=\"2\"/>", ParkCanvas.At(470 + 13 + ball * (314 - 28) / 292, 21), 1, 3);
+        }
+
+        void DrawSleeper(ParkCanvas c, Sl z, double t, Affine arm)
+        {
+            string id = ParkCanvas.N("z", z.Piece);
+            Affine m; double op = 1;
+            bool sleeping = z.State == "sleep" || z.State == "hop" || z.State == "fall";
+            if (z.State == "fall")
+            {
+                double u = Math.Min(1, z.Fall / z.FallDur), e = 1 - Math.Pow(1 - u, 2.2);
+                var p = OnPlank(z.Slot * GAP);
+                double y = ParkRun.Lerp(-120, p.Y, e), x = p.X + Math.Sin(z.Fall * 5) * 26 * (1 - u);
+                m = Affine.Translate(x, y) * Affine.Rotate(Math.Sin(z.Fall * 4) * 10 * (1 - u) + _ang * u);
+            }
+            else if (z.State == "leave")
+            {
+                double u = Math.Min(1, z.Lt / 0.9);
+                double x = z.Sx + z.Dir * u * 520, y = ParkRun.Lerp(z.Sy, 705, u) - Math.Sin(Math.PI * Math.Min(1, u * 1.4)) * 140;
+                m = Affine.Translate(x, y); op = 1 - Math.Max(0, u - 0.7) / 0.3;
+            }
+            else if (z.State == "slide")
+            {
+                var q = SlidePos(z); m = Affine.Translate(q.x, q.y) * Affine.Rotate(q.r);
+                if (z.Lt > 2.2) op = Math.Max(0, 1 - (z.Lt - 2.2) / 0.4);
+            }
+            else m = arm * Affine.Translate(z.X, BASEY + z.Y) * Affine.Rotate(z.Rot);
+            // breathing, the landing squash, the yawn, the "no room" shake
+            double sx = 1, sy = 1, rot = 0, dx = 0;
+            if (z.State == "sleep" || z.State == "hop") { double b = 0.5 - 0.5 * Math.Cos((t + z.Bd) * Math.PI * 2 / 3.2); sx = 1 + 0.045 * b; sy = 1 - 0.045 * b; }
+            double lu = (t - z.LandAt) / 0.38;
+            if (lu >= 0 && lu < 1) { if (lu < 0.45) { double v = lu / 0.45; sx = ParkRun.Lerp(1.25, 0.9, v); sy = ParkRun.Lerp(0.72, 1.12, v); } else { double v = (lu - 0.45) / 0.55; sx = ParkRun.Lerp(0.9, 1, v); sy = ParkRun.Lerp(1.12, 1, v); } }
+            double yu = (t - z.YawnAt) / 0.9;
+            if (yu >= 0 && yu < 1) { double v = Math.Sin(Math.PI * yu); sx = 1 - 0.08 * v; sy = 1 + 0.15 * v; rot = 4 * Math.Sin(yu * Math.PI * 2) * -1; }
+            double su = (t - z.ShakeAt) / 0.4; if (su >= 0 && su < 1) dx = Math.Sin(su * 40) * 8 * (1 - su);
+            var body = m * Affine.Translate(dx, 0) * Affine.Rotate(rot) * Affine.ScaleBy(sx, sy);
+            if (z.State == "fall") c.Svg(ParkCanvas.N(id, "cl"), "sscloud", 120, 40, () => Cloud, body * Affine.Translate(-z.Wd * 0.62, 14 - 40) * Affine.ScaleBy(z.Wd * 1.24 / 120, 1), op, 3);
+            c.Img(id, sleeping ? ParkRoster.Sleepy(z.Key) : ParkRoster.Body(z.Key, z.State == "slide" ? "sad" : z.State == "leave" ? "happy" : "idle"), z.Wd, z.H, body * Affine.Translate(-z.Wd / 2, -z.H), op);
+            if (z.State != "slide")
+            {
+                double cw = z.Wd * 0.58, ch = cw * 0.7;
+                c.Svg(ParkCanvas.N(id, "cap"), "sscap", 100, 70, () => Cap, body * Affine.Translate(-z.Wd / 2 + z.Wd * 0.14, -z.H - z.H * 0.15 + ch) * Affine.Translate(cw / 2, 0) * Affine.Rotate(-14) * Affine.Translate(-cw / 2, -ch) * Affine.ScaleBy(cw / 100, ch / 70), op, 3);
+            }
+            if (z.State != "leave" && z.State != "slide")
+            {
+                int w = z.W;
+                c.Ui(ParkCanvas.N(id, "bd"), ParkCanvas.K("ssbd", w), 34, 36, s =>
+                {
+                    s.Raw($"<circle cx=\"17\" cy=\"19\" r=\"15.5\" fill=\"#000\" fill-opacity=\".25\"/><circle cx=\"17\" cy=\"17\" r=\"15.5\" fill=\"{(w == 1 ? "#3ddc97" : w == 2 ? "#ffb000" : "#ff5c8a")}\" stroke=\"#fff\" stroke-width=\"3\"/>");
+                    var tt = ParkArt.Text(19, "#ffffff"); tt.Shadows = new[] { new Shadow("rgba(0,0,0,0.35)", 0, 1.5f, 0) };
+                    s.Text(w.ToString(), 0, 6, tt, 34, 0.5f);
+                    return s;
+                }, body * Affine.Translate(z.Wd / 2 + 4 - 34, -2 - 34), op, 4);
+            }
+            if (z.State == "sleep" || z.State == "hop")
+            {
+                // z z Z float up from the cap's side
+                for (int i = 0; i < 3; i++)
+                {
+                    double u = ((t + z.Bd - i * 0.9) / 2.7) % 1; if (u < 0) u += 1;
+                    double zo = u < 0.15 ? u / 0.15 : u < 0.8 ? 1 - 0.1 * (u - 0.15) / 0.65 : 0.9 * (1 - (u - 0.8) / 0.2);
+                    int size = 26 + i * 6; string ch = i == 2 ? "Z" : "z";
+                    c.Ui(ParkCanvas.N(ParkCanvas.N(id, "zz"), i), ParkCanvas.K("sszz", size, ch), 30, 40, s =>
+                    {
+                        var tt = ParkArt.Text(size, "#dfe6ff"); float a = 2.5f;
+                        tt.Shadows = new[] { new Shadow("#3b2a8a", -a, 0, 0), new Shadow("#3b2a8a", a, 0, 0), new Shadow("#3b2a8a", 0, -a, 0), new Shadow("#3b2a8a", 0, a, 0), new Shadow("#3b2a8a", -a * .7f, -a * .7f, 0), new Shadow("#3b2a8a", a * .7f, a * .7f, 0), new Shadow("#3b2a8a", -a * .7f, a * .7f, 0), new Shadow("#3b2a8a", a * .7f, -a * .7f, 0) };
+                        s.Text(ch, 0, 0, tt, 30, 0);
+                        return s;
+                    }, m * Affine.Translate(-z.Wd / 2 + z.Wd * 0.62 + 40 * u, -z.H - z.H * 0.02 - 70 * u - size) * Affine.Rotate(-10 + 22 * u), zo, 6);
+                }
+            }
+        }
+
+        /// <summary>(tests) A player's move: the low side's heaviest far sleeper hops over.</summary>
+        public void BotStep() { if (Math.Abs(Target()) > 3) Key(Target() > 0 ? "right" : "left"); }
+    }
+}
