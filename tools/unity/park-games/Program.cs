@@ -31,6 +31,8 @@ public static class Program
         if (args.Length > 0 && args[0] == "alloc") { Alloc("null"); foreach (var id in ParkGames.Ids) Alloc(id); return 0; }
         // strip <dir> <game> <from frame> <frames> <every>: the world alone, a few frames in a row (to look at motion)
         if (args.Length > 5 && args[0] == "strip") { Directory.CreateDirectory(dir); Strip(args[2], dir, int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0; }
+        // video <dir> <game> <seconds>: 30 frames a second of the whole screen (how-to, then a bot playing), for ffmpeg
+        if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
         var games = args.Length > 2 ? args.Skip(2).ToArray() : ParkGames.Ids;
@@ -128,6 +130,43 @@ public static class Program
         Append(sb, list);
         sb.Append("</svg>");
         File.WriteAllText(Path.Combine(dir, id + ".svg"), sb.ToString());
+    }
+
+    static void Video(string id, string dir, double seconds)
+    {
+        _now = 1000;
+        var game = ParkGames.Make(id);
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 2024 };
+        v.Open();
+        int n = 0;
+        void Out() { Shot(v, dir, $"f{n++:00000}"); }
+        // the how-to sheet for 2.5 s, then PLAY
+        for (int f = 0; f < 150; f++) { Frames(v, 1); if (f % 2 == 0) Out(); }
+        v.Play();
+        var rng = new Random(3);
+        int total = (int)(seconds * 60), drag = -1; double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        for (int f = 0; f < total; f++)
+        {
+            if (v.Phase == "play" && !v.TwistUp)
+            {
+                if (game is HugGame hg)
+                {
+                    // a hand-paced drag: grab, carry for half a second, drop
+                    if (drag < 0 && f % 50 == 0 && hg.BotPlan(out x0, out y0, out x1, out y1)) { hg.Down(x0, y0); drag = 0; }
+                    else if (drag >= 0)
+                    {
+                        drag++; double u = Math.Min(1, drag / 30.0), e = u * u * (3 - 2 * u);
+                        hg.Move(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e - Math.Sin(u * Math.PI) * 40);
+                        if (drag >= 34) { hg.Up(x1, y1); drag = -1; }
+                    }
+                }
+                else Bot(id, game, v, rng, f, true);
+            }
+            Frames(v, 1);
+            if (f % 2 == 0) Out();
+            if (v.Phase == "result") break;
+        }
+        Console.WriteLine($"{id}: {n} frames, level {v.Run.Level}, score {v.Run.Score}");
     }
 
     static void Strip(string id, string dir, int from, int n, int every)

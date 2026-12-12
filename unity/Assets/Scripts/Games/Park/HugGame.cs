@@ -384,15 +384,21 @@ namespace SquishSquad.Games.Park
         /// <summary>(tests) A player's move: the most worried one hugged by the nearest calm one.</summary>
         public void BotStep()
         {
+            if (!BotPlan(out double x0, out double y0, out double x1, out double y1)) return;
+            Down(x0, y0); if (_drag == null) return;
+            Move(x1, y1); Up(x1, y1);
+        }
+        /// <summary>(tests) Where a player would grab (x0, y0) and drop (x1, y1) for the next hug; false if no one needs one.</summary>
+        public bool BotPlan(out double x0, out double y0, out double x1, out double y1)
+        {
+            x0 = y0 = x1 = y1 = 0;
             Sq w = null, c = null;
             foreach (var s in _sqs) if (Worried(s) && s.Mode != "hug" && s.Mode != "enter" && (w == null || s.Worry > w.Worry)) w = s;
-            if (w == null) return;
-            foreach (var s in _sqs) if (!Worried(s) && s.Mode != "hug" && s.Mode != "cry" && s.Mode != "enter" && (c == null || Dist(s, w) < Dist(c, w))) c = s;
-            if (c == null) return;
-            double x0 = c.X, y0 = c.Y - 40;
-            Down(x0, y0); if (_drag != c) { Up(x0, y0); return; }
-            Move(w.X + 20 - _ddx + _ddx, w.Y - 40); Move(w.X + 10, w.Y - 40);
-            Up(w.X + 10, w.Y - 40);
+            if (w == null) return false;
+            foreach (var s in _sqs) if (!Worried(s) && s.Mode != "hug" && s.Mode != "cry" && s.Mode != "enter" && s.Mode != "drag" && (c == null || Dist(s, w) < Dist(c, w))) c = s;
+            if (c == null) return false;
+            x0 = c.X; y0 = c.Y - 40; x1 = w.X + (c.X < w.X ? -10 : 10); y1 = w.Y - 40;
+            return true;
         }
     }
 }
