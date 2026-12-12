@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squish Elevator</title>
+<meta name="claude:search" content="A playable sketch of Squish Elevator, a quick arcade game idea: run the lift in a cut-away five-floor building of cozy squishy rooms. Tap a floor to send the lift, tap waiting squishies to board them without going over the weight limit, and drop each one at the floor in its speech bubble before its patience runs out. Like an elevator-operator or time-management game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Squish Elevator: a cut-away building, five floors of the Crib's rooms, the lift shaft in the middle. */
+.sky { position: absolute; inset: 0; background: linear-gradient(180deg, #8fd3ff 0%, #c9ecff 60%, #fbe8ff 100%); }
+.bld { position: absolute; left: 14px; right: 14px; top: 96px; bottom: 0; border-radius: 18px 18px 0 0; background: #f6c99a; border: 5px solid var(--brown); border-bottom: 0; }
+.roof { position: absolute; left: 4px; right: 4px; top: 88px; height: 18px; border-radius: 12px; background: linear-gradient(180deg, #ff8fb8, #d9487e); border: 4px solid var(--brown); z-index: 3; }
+.floor { position: absolute; left: 19px; width: 1242px; height: 123px; z-index: 1; background-repeat: no-repeat; background-size: 1280px auto; }
+.floor::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: linear-gradient(180deg, #c98a5a 0, #9c5f37 60%, #7a4526 100%); border-top: 3px solid var(--brown); }
+.floor .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(60,20,40,.18), rgba(60,20,40,0) 40%); pointer-events: none; }
+.shaft { position: absolute; left: 545px; width: 190px; top: 104px; bottom: 0; background: linear-gradient(90deg, #2e1a3a, #4a2c5c 50%, #2e1a3a); border-left: 5px solid var(--brown); border-right: 5px solid var(--brown); z-index: 4; }
+.shaft .rail { position: absolute; top: 0; bottom: 0; width: 6px; background: repeating-linear-gradient(180deg, #8a7a9a 0 10px, #6a5a7a 10px 12px); }
+.shaft .lip { position: absolute; left: -5px; right: -5px; height: 14px; background: linear-gradient(180deg, #c98a5a, #7a4526); border-top: 3px solid var(--brown); border-bottom: 3px solid var(--brown); opacity: .55; }
+.cable { position: absolute; width: 3px; background: #c8c0d0; z-index: 5; top: 104px; }
+.cw { position: absolute; left: 708px; width: 20px; height: 60px; border-radius: 4px; background: repeating-linear-gradient(180deg, #8a8aa0 0 9px, #5a5a70 9px 12px); border: 2px solid #2a1a30; z-index: 5; }
+.wheel { position: absolute; left: 610px; top: 100px; width: 60px; height: 22px; z-index: 6; }
+.car { position: absolute; left: 552px; width: 176px; height: 108px; z-index: 7; }
+.car .shell { position: absolute; inset: 0; border-radius: 14px 14px 6px 6px; background: linear-gradient(180deg, #ffe6f4, #ffc2e2); border: 4px solid var(--brown); box-shadow: inset 0 -10px 0 rgba(140,40,90,.18); }
+.car .inside { position: absolute; left: 10px; right: 10px; top: 24px; bottom: 8px; border-radius: 8px; background: linear-gradient(180deg, #fff6d8, #ffe0a8); overflow: hidden; }
+.car .meter { position: absolute; left: 50%; top: -2px; transform: translate(-50%, -50%); height: 26px; padding: 0 8px; border-radius: 999px; background: var(--brown); border: 2.5px solid #fff; display: flex; align-items: center; gap: 3px; z-index: 3; }
+.car .meter i { width: 9px; height: 12px; border-radius: 3px; background: rgba(255,255,255,.25); }
+.car .meter i.on { background: #3ddc97; }
+.car .meter.full i.on { background: #ff9c0a; }
+.car .meter b { margin-left: 4px; font: 700 15px/1 var(--display); color: #fff; }
+.car .door { position: absolute; top: 24px; bottom: 8px; width: 78px; background: linear-gradient(115deg, rgba(190,230,255,.38) 0 30%, rgba(255,255,255,.65) 32% 38%, rgba(190,230,255,.38) 40%); border: 3px solid #b0789a; z-index: 2; }
+.car .door.l { left: 10px; border-radius: 6px 0 0 6px; }
+.car .door.r { right: 10px; border-radius: 0 6px 6px 0; }
+.car.bounce { animation: carBounce .45s ease-out; }
+@keyframes carBounce { 20% { transform: translateY(9px) scaleY(.94); } 45% { transform: translateY(-5px); } 70% { transform: translateY(3px); } }
+.riders { position: absolute; left: 0; top: 0; width: 176px; height: 108px; z-index: 1; }
+.plaque { position: absolute; left: 34px; z-index: 11; width: 60px; height: 60px; border-radius: 50%; padding: 0; border: 4px solid #fff; cursor: pointer; background: var(--fc); box-shadow: 0 0 0 4px var(--brown), 0 5px 0 4px var(--brown); font: 700 32px/1 var(--display); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.plaque.wait { animation: glow 1s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 4px var(--brown), 0 5px 0 4px var(--brown), 0 0 22px 8px var(--fc); } }
+.plaque .dot { position: absolute; right: -8px; top: -8px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--brown); display: none; }
+.plaque.dest .dot { display: block; }
+.plaque.here { transform: scale(1.08); }
+.fname { position: absolute; left: 104px; z-index: 8; padding: 2px 10px; border-radius: 999px; background: rgba(91,58,41,.7); color: #fff; font: 800 13px/1.4 var(--body); pointer-events: none; }
+.pax { position: absolute; left: 0; top: 0; z-index: 9; will-change: transform; }
+.pax .bd { position: absolute; left: 0; bottom: 0; transform-origin: 50% 100%; }
+.pax .bd img { display: block; height: 100%; }
+.pax.walk .bd { animation: walk .32s ease-in-out infinite alternate; }
+@keyframes walk { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-6px) rotate(4deg); } }
+.pax.idle .bd { animation: breathe 2.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.03, .97); } }
+.pax.grump .bd { animation: stomp .2s ease-in-out infinite alternate; filter: sepia(.4) saturate(1.6) hue-rotate(-20deg); }
+@keyframes stomp { from { transform: translateY(0) rotate(-7deg); } to { transform: translateY(-4px) rotate(7deg); } }
+.pax.shake { animation: shake .4s ease-in-out; }
+.bub { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font: 700 26px/1 var(--display); color: var(--fc); box-shadow: 0 2px 0 rgba(91,58,41,.35); }
+.bub::after { content: ''; position: absolute; left: 4px; bottom: -4px; width: 12px; height: 12px; background: #fff; transform: rotate(45deg); border-radius: 2px; z-index: -1; }
+.bub svg { position: absolute; left: -5px; top: -5px; width: 54px; height: 54px; transform: rotate(-90deg); }
+.bub img { width: 120%; height: 120%; object-fit: contain; }
+.bub.face { background: #fff; color: transparent; }
+.bub.small { width: 28px; height: 28px; font-size: 17px; }
+.bub.small svg { left: -4px; top: -4px; width: 36px; height: 36px; }
+.bub.small::after { display: none; }
+.pax.ride { z-index: 1; }
+.hit { position: absolute; z-index: 10; inset: 98px 14px 0 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script>{
+const FL = 5, FH = 123, TOP = 100, BOT = 715;
+const ROOMS = [   // bottom to top: the room, how far down its picture the floor line is (0..1), its name, its colour
+  { r: 'living', f: 0.51, n: 'Living Room', c: '#ff5cc6' },
+  { r: 'kitchen', f: 0.585, n: 'Kitchen', c: '#ff9c0a' },
+  { r: 'bath', f: 0.6, n: 'Bathroom', c: '#3aa0ff' },
+  { r: 'bed', f: 0.53, n: 'Bedroom', c: '#8f3cf2' },
+  { r: 'dance', f: 0.5, n: 'Dance Club', c: '#16a86a' },
+];
+const CAP = 6, SIZE = [0, 54, 66, 80];
+const SLOTS = { L: [492, 426, 360, 294], R: [788, 854, 920, 986] };
+const EDGE = { L: 130, R: 1180 };
+const CAR_X = 552, CAR_W = 176, CAR_H = 108;
+const feetY = i => BOT - 14 - FH * i;                     // the floor's top, where feet stand
+const carTop = f => feetY(f) - CAR_H + 4;
+const stripTop = i => BOT - FH * (i + 1);
+const { el, rand, pick, clamp } = Kit;
+
+const IMGS = [...ROOMS.map(r => Kit.room(r.r + '-base')), ...ROOMS.filter(r => r.r !== 'dance').map(r => Kit.room(r.r + '-over-day')), Kit.room('dance-over-day')];
+
+let S, G, stop;
+
+function ring(c) {
+  return '<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" fill="none" stroke="rgba(91,58,41,.18)" stroke-width="5"/><circle class="pr" cx="27" cy="27" r="24" fill="none" stroke="' + c + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="151 151"/></svg>';
+}
+const patColor = p => p > 0.55 ? '#3ddc97' : p > 0.28 ? '#ffc21a' : '#ff4d5e';
+
+function build() {
+  S.appendChild(el('div', 'sky'));
+  const bld = el('div', 'bld'); S.appendChild(bld);
+  S.appendChild(el('div', 'roof'));
+  for (let i = 0; i < FL; i++) {
+    const R = ROOMS[i], f = el('div', 'floor');
+    f.style.top = stripTop(i) + 'px';
+    const over = Kit.room(R.r + '-over-day');
+    f.style.backgroundImage = 'url(' + over + '), url(' + Kit.room(R.r + '-base') + ')';
+    const y = Math.round((FH - 18) - R.f * 590);
+    f.style.backgroundPosition = '-19px ' + y + 'px, -19px ' + y + 'px';
+    f.appendChild(el('div', 'shade'));
+    S.appendChild(f);
+    const p = el('button', 'plaque', String(i + 1)); p.style.setProperty('--fc', R.c);
+    p.style.top = (feetY(i) - 76) + 'px'; p.setAttribute('aria-label', 'Send the lift to floor ' + (i + 1));
+    p.dataset.f = i; S.appendChild(p); R.plaque = p;
+    p.appendChild(el('span', 'dot'));
+    const nm = el('div', 'fname', R.n); nm.style.top = (stripTop(i) + 8) + 'px'; S.appendChild(nm);
+  }
+  const sh = el('div', 'shaft');
+  sh.innerHTML = '<div class="rail" style="left:6px"></div><div class="rail" style="right:6px"></div>';
+  for (let i = 0; i < FL; i++) { const l = el('div', 'lip'); l.style.top = (feetY(i) + 1 - 104) + 'px'; sh.appendChild(l); }
+  S.appendChild(sh);
+  G.cab1 = el('div', 'cable'); G.cab1.style.left = '620px'; S.appendChild(G.cab1);
+  G.cab2 = el('div', 'cable'); G.cab2.style.left = '658px'; S.appendChild(G.cab2);
+  G.cab3 = el('div', 'cable'); G.cab3.style.left = '717px'; S.appendChild(G.cab3);
+  G.cw = el('div', 'cw'); S.appendChild(G.cw);
+  const wh = el('div', 'wheel', '<svg viewBox="0 0 60 22"><rect x="2" y="4" width="56" height="12" rx="6" fill="#5b3a29"/><circle cx="14" cy="10" r="9" fill="#c8c0d0" stroke="#5b3a29" stroke-width="3"/><circle cx="46" cy="10" r="9" fill="#c8c0d0" stroke="#5b3a29" stroke-width="3"/></svg>');
+  S.appendChild(wh); G.wheel = wh;
+  const car = el('div', 'car');
+  car.innerHTML = '<div class="shell"></div><div class="inside"></div><div class="riders"></div><div class="door l"></div><div class="door r"></div><div class="meter">' + '<i></i>'.repeat(CAP) + '<b>0/6</b></div>';
+  S.appendChild(car); G.car = car; G.riderBox = car.querySelector('.riders');
+  G.doorL = car.querySelector('.door.l'); G.doorR = car.querySelector('.door.r'); G.meter = car.querySelector('.meter');
+  const hit = el('div', 'hit'); S.appendChild(hit); G.hit = hit;
+}
+
+function newGame() {
+  if (G && G.pax) G.pax.forEach(p => p.el.remove());
+  const keep = G ? { car: G.car, riderBox: G.riderBox, doorL: G.doorL, doorR: G.doorR, meter: G.meter, cab1: G.cab1, cab2: G.cab2, cab3: G.cab3, cw: G.cw, hit: G.hit, wheel: G.wheel } : {};
+  G = Object.assign(keep, {
+    t: 0, f: 0, from: 0, to: 0, mt: 0, md: 0, state: 'open', door: 1, pax: [], riders: [], next: 1.2,
+    busy: 0, hearts: 3, delivered: 0, combo: 0, lastDel: -9, bestCombo: 0, over: false, tweens: [], queued: null,
+  });
+  Kit.setScore(0, false); Kit.setHearts(3, 3);
+}
+
+// ---- passengers
+function bubble(p, small) {
+  const c = ROOMS[p.dest].c, b = el('div', 'bub' + (small ? ' small' : ''));
+  b.style.setProperty('--fc', c); b.innerHTML = ring(c) + '<span>' + (p.dest + 1) + '</span>';
+  return b;
+}
+function spawn(floor, dest, w, side) {
+  if (floor == null) {
+    const free = [...Array(FL).keys()].filter(i => G.pax.filter(p => p.floor === i && p.mode !== 'gone').length < 8);
+    if (!free.length) return;
+    floor = pick(free);
+  }
+  if (dest == null) { do dest = Kit.randi(0, FL - 1); while (dest === floor); }
+  w = w || pick([1, 1, 2, 2, 2, 3]);
+  const sides = ['L', 'R'].map(sd => ({ sd, s: SLOTS[sd].findIndex((x, k) => !G.pax.some(p => p.floor === floor && p.side === sd && p.slot === k && p.mode !== 'gone' && p.mode !== 'ride')) })).filter(o => o.s >= 0);
+  if (!sides.length) return;
+  const o = side ? sides.find(s => s.sd === side) || sides[0] : pick(sides);
+  const h = SIZE[w], key = pick(Kit.ROSTER.filter(k => !G.pax.some(p => p.key === k && p.mode !== 'gone')));
+  const pd = Math.max(13, 28 - G.t * 0.08);
+  const p = { key, w, h, floor, dest, side: o.sd, slot: o.s, x: EDGE[o.sd], y: feetY(floor), pat: 1, pd, age: 0, mode: 'walk' };
+  p.el = el('div', 'pax walk');
+  p.el.innerHTML = '<div class="bd" style="height:' + h + 'px"><img src="' + Kit.body(key) + '" alt=""></div>';
+  p.bub = bubble(p); p.el.appendChild(p.bub);
+  placeBub(p);
+  S.appendChild(p.el);
+  G.pax.push(p);
+  tween(p, SLOTS[o.sd][o.s], p.y, 0.9 + Math.abs(SLOTS[o.sd][o.s] - EDGE[o.sd]) / 500, 0, () => { p.mode = 'wait'; p.el.className = 'pax idle'; });
+  Kit.sfx('pop', { vol: 0.25, rate: 1.3 });
+  return p;
+}
+function placeBub(p, small) {
+  const s = small ? 28 : 44;
+  p.bub.style.left = (small ? -s / 2 : 4) + 'px';
+  p.bub.style.top = (-p.h * (small ? 0.8 : 1) - s + (small ? -2 : 8)) + 'px';
+}
+function draw(p) {
+  const sc = p.mode === 'ride' ? 0.8 : 1;
+  p.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
+  const bd = p.el.firstChild; bd.style.left = (-p.h * 0.42 * sc) + 'px';
+  bd.style.height = (p.h * sc) + 'px';
+  bd.firstChild.style.transform = p.flip ? 'scaleX(-1)' : '';
+}
+function setPat(p) {
+  const c = p.bub.querySelector('.pr'); if (!c) return;
+  c.setAttribute('stroke-dasharray', (151 * clamp(p.pat, 0, 1)).toFixed(1) + ' 151');
+  c.setAttribute('stroke', patColor(p.pat));
+}
+function face(p, mood) {
+  p.bub.className = 'bub face' + (p.mode === 'ride' ? ' small' : '');
+  p.bub.innerHTML = '<img src="' + Kit.head(p.key, mood) + '" alt="">';
+}
+
+// a hop or a walk from where it is to (x, y) in dur seconds, arcing up by arc px
+function tween(p, x, y, dur, arc, done) {
+  G.tweens = G.tweens.filter(t => t.p !== p);
+  G.tweens.push({ p, x0: p.x, y0: p.y, x1: x, y1: y, dur, t: 0, arc, done });
+}
+
+// ---- the lift
+function send(f) {
+  if (G.over || f == null) return;
+  if (G.state === 'moving' && G.to === f) return;
+  if (G.state === 'open' && Math.round(G.f) === f) return;
+  if (G.state === 'opening' || G.state === 'closing' || G.state === 'moving' || G.busy > 0) { G.queued = f; return; }
+  G.queued = null; G.to = f;
+  if (G.state === 'open') { G.state = 'closing'; Kit.sfx('doorClose', { vol: 0.4 }); }
+}
+function riderLoad() { return G.riders.reduce((s, p) => s + p.w, 0); }
+function layoutRiders() {
+  const n = G.riders.length, sp = n > 1 ? Math.min(34, 130 / (n - 1)) : 0;
+  G.riders.forEach((p, i) => {
+    const x = CAR_X + CAR_W / 2 + (i - (n - 1) / 2) * sp;
+    p.rx = x;
+    if (!G.tweens.some(t => t.p === p)) p.x = x;
+  });
+  const load = riderLoad();
+  G.meter.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < load));
+  G.meter.classList.toggle('full', load >= CAP);
+  G.meter.querySelector('b').textContent = load + '/' + CAP;
+  ROOMS.forEach((R, i) => R.plaque.classList.toggle('dest', G.riders.some(p => p.dest === i)));
+}
+function board(p) {
+  if (riderLoad() + p.w > CAP) {
+    Kit.sfx('bounce'); Kit.sfx('wrong', { vol: 0.4 });
+    G.car.classList.remove('bounce'); void G.car.offsetWidth; G.car.classList.add('bounce');
+    p.el.classList.remove('shake'); void p.el.offsetWidth; p.el.classList.add('shake');
+    Kit.float('Too heavy!', p.x, p.y - p.h - 40, '#d9364a');
+    return;
+  }
+  p.mode = 'ride'; p.el.className = 'pax ride idle';
+  p.el.remove(); G.riderBox.appendChild(p.el);
+  G.riders.push(p);
+  // its bubble shrinks to a badge
+  const c = p.bub.querySelector('.pr'); const nb = bubble(p, true); p.bub.replaceWith(nb); p.bub = nb; placeBub(p, true); setPat(p);
+  layoutRiders();
+  // hop from the floor into the car (car-local coordinates)
+  const cy = carTop(G.f);
+  p.x = p.x - CAR_X; p.y = p.y - cy;
+  const tx = p.rx - CAR_X;
+  tween(p, tx, CAR_H - 10, 0.38, 50, null);
+  p.local = true;
+  Kit.sfx('hop', { rate: 1 + (3 - p.w) * 0.12 });
+  G.busy = 0.25;
+}
+function arrive() {
+  const f = G.to;
+  Kit.sfx('bell', { vol: 0.5 });
+  G.state = 'opening'; Kit.sfx('doorOpen', { vol: 0.4 });
+  const out = G.riders.filter(p => p.dest === f);
+  G.busy = 0.35 + out.length * 0.22;
+  out.forEach((p, i) => setTimeout(() => deliver(p, f), 330 + i * 220));
+}
+function deliver(p, f) {
+  if (G.over || p.mode !== 'ride') return;
+  G.riders = G.riders.filter(q => q !== p);
+  // back onto the stage, at its place in the car
+  const cy = carTop(G.f);
+  p.el.remove(); S.appendChild(p.el);
+  p.x = (p.local ? p.x + CAR_X : p.x); p.y = p.y + cy; p.local = false;
+  p.mode = 'out'; p.el.className = 'pax walk';
+  const nb = bubble(p); p.bub.replaceWith(nb); p.bub = nb; placeBub(p); face(p, 'happy');
+  layoutRiders();
+  const side = Math.random() < 0.5 ? 'L' : 'R';
+  p.flip = side === 'L';
+  const fy = feetY(f);
+  tween(p, side === 'L' ? 470 : 810, fy, 0.35, 46, () => {
+    tween(p, EDGE[side] + (side === 'L' ? -60 : 60), fy, 1.2, 0, () => { p.mode = 'gone'; p.el.remove(); });
+  });
+  // points: 10, plus a bonus for a quick trip, times the combo
+  const quick = Math.max(0, Math.round(20 - p.age * 0.8));
+  G.combo = G.t - G.lastDel < 3.2 ? G.combo + 1 : 1; G.lastDel = G.t; G.bestCombo = Math.max(G.bestCombo, G.combo);
+  const pts = (10 + quick) * Math.min(G.combo, 5);
+  Kit.addScore(pts); G.delivered++;
+  Kit.float('+' + pts, p.x + (side === 'L' ? -60 : 60), fy - p.h - 30, quick >= 10 ? '#16a86a' : '#c02bd9');
+  Kit.burst(p.x, fy - p.h * 0.6, 'heart', 6, { spread: 70, size: 22 });
+  Kit.sfx('coin', { vol: 0.5 }); Kit.sfx('squeak', { vol: 0.5, rate: 1.1 + Math.random() * 0.3 });
+  if (G.combo >= 3) Kit.banner('COMBO x' + G.combo, G.combo >= 5 ? 'Lift legend!' : 'Keep it moving!', '#8e1580');
+  else if (quick >= 14) Kit.float('Speedy!', 640, fy - 140, '#16a86a');
+}
+function grump(p) {
+  const riding = p.mode === 'ride';
+  if (riding) {
+    G.riders = G.riders.filter(q => q !== p);
+    const cy = carTop(G.f);
+    p.el.remove(); S.appendChild(p.el); p.x += CAR_X; p.y += cy; p.local = false; layoutRiders();
+    const nb = bubble(p); p.bub.replaceWith(nb); p.bub = nb; placeBub(p);
+  }
+  p.mode = 'grump'; face(p, 'sad'); p.el.className = 'pax grump';
+  const side = riding ? (Math.random() < 0.5 ? 'L' : 'R') : p.side;
+  p.flip = side === 'L';
+  Kit.sfx('ouch'); Kit.sfx('fail', { vol: 0.5 });
+  Kit.float(riding ? 'Let me out!' : 'Hmph!', p.x, p.y - p.h - 60, '#d9364a');
+  const fy = riding ? feetY(Math.round(G.f)) : p.y;
+  if (riding) tween(p, side === 'L' ? 470 : 810, fy, 0.35, 50, () => tween(p, EDGE[side] + (side === 'L' ? -60 : 60), fy, 1.0, 0, () => { p.mode = 'gone'; p.el.remove(); }));
+  else setTimeout(() => tween(p, EDGE[side] + (side === 'L' ? -60 : 60), fy, 1.0, 0, () => { p.mode = 'gone'; p.el.remove(); }), 500);
+  G.hearts--; Kit.setHearts(G.hearts); G.combo = 0;
+  if (G.hearts <= 0) end();
+}
+
+async function end() {
+  G.over = true;
+  await Kit.wait(900);
+  stop && stop();
+  const k = await Kit.over({ title: 'Lift closed!', stats: [['delivered', G.delivered], ['best combo', 'x' + G.bestCombo]] });
+  if (k === 'again') play();
+}
+
+// ---- the frame
+function frame(dt) {
+  if (G.over) { runTweens(dt); return; }
+  G.t += dt;
+  // arrivals: faster as time goes on
+  G.next -= dt;
+  if (G.next <= 0) { spawn(); G.next = Math.max(1.0, 3.4 - G.t * 0.018) * rand(0.75, 1.25); }
+  if (G.busy > 0) G.busy -= dt;
+  // the lift
+  if (G.state === 'closing') { G.door -= dt / 0.25; if (G.door <= 0) { G.door = 0; G.state = 'moving'; G.from = G.f; G.mt = 0; G.md = 0.35 + 0.28 * Math.abs(G.to - G.f); Kit.sfx('whoosh', { vol: 0.25, rate: 0.8 }); } }
+  else if (G.state === 'moving') {
+    G.mt += dt; const k = clamp(G.mt / G.md, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    G.f = G.from + (G.to - G.from) * e;
+    if (k >= 1) { G.f = G.to; arrive(); }
+  } else if (G.state === 'opening') { G.door += dt / 0.25; if (G.door >= 1) { G.door = 1; G.state = 'open'; } }
+  if (G.state === 'open' && G.queued != null && !(G.busy > 0)) { const q = G.queued; G.queued = null; send(q); }
+  const ct = carTop(G.f);
+  G.car.style.top = ct + 'px';
+  const dx = G.door * 70;
+  G.doorL.style.transform = 'translateX(' + (-dx) + 'px)'; G.doorR.style.transform = 'translateX(' + dx + 'px)';
+  G.doorL.style.opacity = G.doorR.style.opacity = (1 - G.door * 0.85).toFixed(2);
+  G.cab1.style.height = G.cab2.style.height = Math.max(0, ct - 104) + 'px';
+  const cwTop = 104 + (BOT - 104 - 60) * (G.f / (FL - 1)) * 0.9 + 10;
+  G.cw.style.top = cwTop + 'px'; G.cab3.style.height = Math.max(0, cwTop - 104) + 'px';
+  // patience
+  for (const p of G.pax) {
+    if (p.mode === 'wait' || p.mode === 'walk' || p.mode === 'ride') {
+      p.age += dt;
+      p.pat -= dt / p.pd * (p.mode === 'ride' ? 0.5 : 1);
+      setPat(p);
+      if (p.pat <= 0 && p.mode !== 'walk') grump(p);
+    }
+  }
+  // the plaques: who's waiting, where's the lift
+  ROOMS.forEach((R, i) => {
+    R.plaque.classList.toggle('wait', G.pax.some(p => p.floor === i && p.mode === 'wait'));
+    R.plaque.classList.toggle('here', Math.abs(G.f - i) < 0.05 && G.state === 'open');
+  });
+  runTweens(dt);
+  G.pax = G.pax.filter(p => p.mode !== 'gone');
+}
+function runTweens(dt) {
+  for (const t of G.tweens) {
+    t.t += dt; const k = clamp(t.t / t.dur, 0, 1);
+    t.p.x = t.x0 + (t.x1 - t.x0) * k;
+    t.p.y = t.y0 + (t.y1 - t.y0) * k - Math.sin(k * Math.PI) * t.arc;
+  }
+  const done = G.tweens.filter(t => t.t >= t.dur);
+  G.tweens = G.tweens.filter(t => t.t < t.dur);
+  done.forEach(t => t.done && t.done());
+  for (const p of G.pax) if (p.mode !== 'gone') {
+    if (p.mode === 'ride' && !G.tweens.some(t => t.p === p)) { p.x = p.rx - CAR_X; p.y = CAR_H - 10; }
+    draw(p);
+  }
+}
+
+// ---- input: a squishy on the lift's floor with the doors open boards; anywhere else sends the lift there
+function onDown(e) {
+  if (G.over || document.querySelector('.ov')) return;
+  const q = Kit.pt(e);
+  const f = clamp(Math.floor((BOT - q.y) / FH), 0, FL - 1);
+  const here = G.state === 'open' && Math.abs(G.f - f) < 0.05;
+  if (here) {
+    const hitP = G.pax.filter(p => p.floor === f && p.mode === 'wait' && Math.abs(p.x - q.x) < p.h * 0.5 + 10 && q.y < p.y + 10 && q.y > p.y - p.h - 60)
+      .sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0];
+    if (hitP) { if (!(G.busy > 0)) board(hitP); return; }
+  }
+  if (q.y > 98) { Kit.sfx('select', { vol: 0.4 }); send(f); }
+}
+
+async function play() {
+  newGame();
+  ROOMS.forEach(R => R.plaque.classList.remove('dest'));
+  layoutRiders();
+  spawn(0, 2, 2, 'L'); spawn(3, 0, 1, 'R');
+  stop = Kit.loop(frame);
+}
+
+(async () => {
+  S = await Kit.start({ id: 'lift', title: 'Squish Elevator', sub: 'Get everyone to their floor!', hearts: 3, bg: '#8fd3ff', images: [...IMGS, ...Kit.ROSTER.map(k => Kit.body(k))] });
+  G = {}; build(); newGame();
+  frame(0);
+  G.hit.addEventListener('pointerdown', onDown);
+  ROOMS.forEach((R, i) => R.plaque.addEventListener('pointerdown', e => { e.stopPropagation(); if (!G.over && !document.querySelector('.ov')) { Kit.sfx('select', { vol: 0.4 }); send(i); } }));
+  addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= FL && !document.querySelector('.ov')) send(n - 1); });
+  const ic = (k, m) => '<img src="' + Kit.head(k, m) + '" alt="">';
+  await Kit.intro({
+    title: 'Squish Elevator', sub: 'You run the lift in the squishies’ building.',
+    how: [
+      ['<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ff5cc6" stroke="#5b3a29" stroke-width="3"/><text x="16" y="22" font-size="17" font-family="Fredoka" font-weight="700" fill="#fff" text-anchor="middle">3</text></svg>', 'Tap a floor to send the lift there.'],
+      [ic('mochi', 'idle'), 'Doors open: tap squishies to hop them in. The lift holds 6 (big ones weigh more).'],
+      [ic('mochi', 'happy'), 'Drop each one at the floor in its bubble. Quick trips and combos pay more.'],
+      [ic('mochi', 'sad'), 'If their patience runs out they stomp off: you lose a heart.'],
+    ],
+  });
+  play();
+})();
+
+// a hook for automated checks
+window.__lift = {
+  get G() { return G; }, spawn: (...a) => spawn(...a), send: f => send(f),
+  board: i => { const p = G.pax.filter(p => p.mode === 'wait' && Math.abs(G.f - p.floor) < 0.05)[i]; if (p) board(p); return !!p; },
+};
+}</script>
+</body>
+</html>

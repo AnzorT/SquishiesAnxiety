@@ -23,7 +23,7 @@ header p { margin: 10px auto 0; max-width: 640px; font: 800 17px/1.5 var(--body)
 .idea:focus-visible { outline: 4px solid var(--gold); outline-offset: 4px; }
 .rim { flex: 1; display: flex; flex-direction: column; border-radius: 26px; background: var(--white); padding: 4px; }
 .in { flex: 1; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #fff6fd 0%, #ffe3f6 60%, #efd8ff 100%); }
-.poster { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #f4d9b0; }
+.poster { position: relative; aspect-ratio: 800 / 390; overflow: hidden; background: #f4d9b0; }
 .poster .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .poster .sq { position: absolute; bottom: 8%; height: 52%; filter: drop-shadow(0 6px 4px rgba(69,16,122,.25)); }
 .poster svg.over { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -68,9 +68,8 @@ const IDEAS = [
     over: '<svg class="over" viewBox="0 0 160 90"><path fill-rule="evenodd" fill="#3ca85b" stroke="#2a7a40" stroke-width="1.5" d="M96 0h40v90H96z M108 90V52a8 8 0 0 1 16 0v38z"/></svg>' },
 ];
 document.getElementById('grid').innerHTML = IDEAS.map(i =>
-  '<a class="idea" href="' + i.href + '"><span class="rim"><span class="in"><span class="poster"><img class="bg" alt="" src="' + i.bg + '">' +
-  i.sq.map(([k, x, y, tf]) => '<img class="sq" alt="" src="' + B(k) + '" style="left:' + x + '%;margin-bottom:' + y + '%;' + (tf ? 'transform-origin:50% 100%;transform:' + tf : '') + '">').join('') +
-  i.over + '<span class="tag">' + i.tag + '</span></span><span class="txt"><h2>' + Kit.esc(i.name) + '</h2><p>' + Kit.esc(i.text) + '</p>' +
+  '<a class="idea" href="' + i.href + '"><span class="rim"><span class="in"><span class="poster"><img class="bg" alt="" src="posters/' + i.href.replace('.html', '.jpg') + '">' +
+  '<span class="tag">' + i.tag + '</span></span><span class="txt"><h2>' + Kit.esc(i.name) + '</h2><p>' + Kit.esc(i.text) + '</p>' +
   Kit.btn('PLAY', 'gold').replace('class="sd', 'class="sd play').replace('<button', '<span').replace('</button>', '</span>') + '</span></span></span></a>').join('');
 }</script>
 </body>

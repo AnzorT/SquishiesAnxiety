@@ -89,4 +89,5 @@ Desktop: mouse and keys. Phone: touch.
 | `index.html` | the list of ideas, a poster for each |
 | `kit.js`, `kit.css` | the stage, the top bar, cards, sounds, pop-ups |
 | `<game>.html` | each game: its page, its look and its rules in one file |
-| `tools/build.mjs` | packs `dist/` (pages + only the assets they use) |
+| `posters/*.jpg` | the lobby's cards: screenshots of each game in play |
+| `tools/build.mjs` | packs `dist/` (pages + only the assets they use). Published as the artifact "Park game ideas" (two uploads: one holds at most 256 files) |

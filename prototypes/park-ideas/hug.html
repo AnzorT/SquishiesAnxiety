@@ -1,0 +1,334 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hug It Out</title>
+<meta name="claude:search" content="Hug It Out, a playable sketch of a Squish Squad park game. Squishies wander around a cozy living room; worry pops up over their heads as little storm clouds and spreads to whoever stands close. Drag a calm squishy onto a worried one to hug it better before it bursts into tears. An endless real-time arcade game for a high score, with combos and three hearts.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Hug It Out: the Crib's living room (day), its squishies wandering the floor. Worry is a storm cloud over a head. */
+.room { position: absolute; left: -141px; top: 0; width: 1562px; height: 720px; }
+.room img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field { position: absolute; inset: 0; z-index: 1; }
+.sq { position: absolute; left: 0; top: 0; height: 160px; transform-origin: 50% 100%; will-change: transform; }
+.sq .sh { position: absolute; left: 16%; right: 16%; bottom: -8px; height: 20px; border-radius: 50%; background: rgba(91,58,41,.28); transition: background .2s, box-shadow .2s; }
+.sq .an { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.sq .an > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sq.glow .an > img { filter: drop-shadow(0 0 8px #fff6a8) drop-shadow(0 0 16px #ffa8e4) !important; }
+.sq.target .sh { background: rgba(255,92,198,.55); box-shadow: 0 0 22px 8px rgba(255,92,198,.65); }
+.sq.held .sh { background: rgba(91,58,41,.16); }
+/* the worry cloud */
+.cloud { position: absolute; left: 50%; bottom: 96%; width: 120px; height: 92px; margin-left: -60px; transform-origin: 50% 90%; pointer-events: none; }
+.cloud svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.cloud .drops { display: none; }
+.cloud.rain .drops { display: block; }
+.cloud .drops line { animation: rain .55s linear infinite; }
+.cloud .drops line:nth-child(2) { animation-delay: -.2s; } .cloud .drops line:nth-child(3) { animation-delay: -.38s; } .cloud .drops line:nth-child(4) { animation-delay: -.1s; }
+@keyframes rain { from { transform: translateY(-4px); opacity: 1; } to { transform: translateY(24px); opacity: 0; } }
+.cloud .bolt { display: none; }
+.cloud.storm .bolt { display: block; animation: bolt .9s steps(1) infinite; }
+@keyframes bolt { 0%, 60% { opacity: 0; } 61%, 75% { opacity: 1; } 76%, 84% { opacity: 0; } 85%, 92% { opacity: 1; } 93% { opacity: 0; } }
+.cloud.pop { animation: cpop .4s ease-out forwards; }
+@keyframes cpop { 40% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+/* a face bubble over the head */
+.bub { position: absolute; left: 50%; bottom: 104%; width: 86px; height: 86px; margin-left: -43px; border-radius: 50%; background: #fff; border: 4px solid #ff5cc6;
+  box-shadow: 0 4px 0 rgba(91,58,41,.25); pointer-events: none; animation: bubIn 1.4s ease-out forwards; overflow: hidden; }
+.bub.sad { border-color: #6f8fc0; }
+.bub img { width: 100%; height: 100%; object-fit: contain; display: block; }
+@keyframes bubIn { 0% { transform: scale(0) translateY(20px); opacity: 0; } 15% { transform: scale(1.12); opacity: 1; } 25% { transform: scale(1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.85) translateY(-14px); } }
+/* tears */
+.tear { position: absolute; top: 40%; width: 14px; height: 20px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #8fd0ff; border: 2px solid #fff; display: none; animation: tear .7s ease-in infinite; }
+.tear.l { left: 22%; } .tear.r { right: 22%; animation-delay: -.35s; }
+.sq.cry .tear { display: block; }
+@keyframes tear { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(50px) scale(1); opacity: 0; } }
+/* the hint strip */
+.hint { position: absolute; left: 56%; bottom: 18px; transform: translateX(-50%); z-index: 30; padding: 10px 22px; border-radius: 999px; background: var(--glass); border: 3px solid rgba(255,255,255,.92);
+  color: #fff; font: 800 20px/1.3 var(--body); white-space: nowrap; transition: opacity .4s; pointer-events: none; }
+.hint.off { opacity: 0; }
+.calm { position: absolute; left: 22px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: var(--glass); border: 3px solid rgba(255,255,255,.92); color: #fff; font: 800 16px/1 var(--body); }
+.calm b { font: 700 18px/1 var(--display); }
+.calm .m { width: 140px; height: 14px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; }
+.calm .m div { height: 100%; background: linear-gradient(90deg, #8fd0ff, #ff9ad8); transition: width .3s; }
+</style></head><body>
+<script src="kit.js"></script>
+<script>{
+const POOL = ['mochi', 'boba', 'mittens', 'teddy', 'dunkie', 'berri', 'pip', 'bao', 'puddi', 'mallow', 'floof', 'kiwi', 'peachy', 'sealy', 'bunbun', 'poppy', 'bubbly', 'hana', 'leo', 'duchess', 'cakey', 'choco', 'gumdrop', 'drako'];
+const FLOOR = { x0: 90, x1: 1190, y0: 450, y1: 700 };
+const H0 = 160;                       // the sprite box's height; scaled by depth
+const CLOUD = '<svg viewBox="0 0 120 92">' +
+  '<g fill="#fff"><circle cx="36" cy="44" r="21"/><circle cx="62" cy="34" r="27"/><circle cx="87" cy="46" r="19"/><rect x="26" y="44" width="72" height="24" rx="12"/></g>' +
+  '<g class="cb" fill="var(--cf)"><circle cx="36" cy="44" r="17"/><circle cx="62" cy="34" r="23"/><circle cx="87" cy="46" r="15"/><rect x="30" y="46" width="64" height="18" rx="9"/></g>' +
+  '<g fill="#fff" opacity=".35"><ellipse cx="54" cy="26" rx="10" ry="5"/></g>' +
+  '<g class="drops" stroke="#7fb8ff" stroke-width="4" stroke-linecap="round"><line x1="40" y1="70" x2="37" y2="80"/><line x1="56" y1="72" x2="53" y2="82"/><line x1="72" y1="70" x2="69" y2="80"/><line x1="86" y1="68" x2="83" y2="78"/></g>' +
+  '<path class="bolt" d="M66 58 54 76h10l-6 14 16-20H64l6-12z" fill="#ffd23a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+
+let stage, field, hint, calmBar, aspect = {};
+let sqs = [], t = 0, stopLoop = null, hearts = 3, hugs = 0, combo = 0, bestCombo = 0, lastHug = -99, nextWorry = 0, hinted = false, over = false;
+let drag = null;
+
+const depthK = y => 0.78 + 0.22 * (y - FLOOR.y0) / (FLOOR.y1 - FLOOR.y0);   // further back = smaller
+
+function make(key, x, y) {
+  const w = Math.round(H0 * (aspect[key] || 0.78));
+  const e = Kit.el('div', 'sq', '<div class="sh"></div><div class="an"><img src="' + Kit.body(key) + '" alt=""><div class="tear l"></div><div class="tear r"></div></div>');
+  e.style.width = w + 'px';
+  field.appendChild(e);
+  const s = { key, e, an: e.querySelector('.an'), img: e.querySelector('img'), w, x, y, tx: x, ty: y, mode: 'walk', wait: 0, worry: 0, glow: 0, catchT: 0,
+    phase: Kit.rand(0, 6), cloud: null, hugT: 0, hugDir: 1, cryT: 0, lift: 0, land: 0, dur: 0 };
+  pickTarget(s);
+  sqs.push(s);
+  return s;
+}
+function pickTarget(s) {
+  s.tx = Kit.rand(FLOOR.x0, FLOOR.x1); s.ty = Kit.rand(FLOOR.y0, FLOOR.y1); s.mode = 'walk';
+}
+function bubble(s, mood) {
+  const b = Kit.el('div', 'bub' + (mood === 'sad' ? ' sad' : ''), '<img src="' + Kit.head(s.key, mood) + '" alt="">');
+  s.e.appendChild(b); setTimeout(() => b.remove(), 1400);
+}
+function setWorry(s, w) {
+  s.worry = w;
+  if (w > 0 && !s.cloud) { s.cloud = Kit.el('div', 'cloud', CLOUD); s.e.appendChild(s.cloud); }
+}
+function popCloud(s) {
+  if (!s.cloud) return;
+  const c = s.cloud; s.cloud = null; c.classList.add('pop'); setTimeout(() => c.remove(), 400);
+}
+const head = s => ({ x: s.x, y: s.y - H0 * depthK(s.y) * 0.9 });
+
+function worried(s) { return s.worry > 0 && s.mode !== 'cry'; }
+function calm(s) { return s.worry === 0 && s.mode !== 'cry'; }
+
+// ---- the rules
+function startWorry() {
+  const c = sqs.filter(s => calm(s) && s.glow <= 0 && s.mode !== 'hug' && s.mode !== 'enter' && s !== (drag && drag.s));
+  if (!c.length) return;
+  const s = Kit.pick(c);
+  setWorry(s, 0.04);
+  Kit.sfx('blip', { rate: 0.7, vol: 0.5 });
+  if (!hinted) hint.classList.remove('off');
+}
+function burstTears(s) {
+  s.mode = 'cry'; s.cryT = 2.4; s.worry = 0; popCloud(s);
+  s.e.classList.add('cry'); bubble(s, 'sad');
+  hearts--; Kit.setHearts(hearts);
+  Kit.sfx('ouch'); Kit.sfx('fail', { vol: 0.5 });
+  Kit.shake(Kit.stage.querySelector('.hearts'));
+  combo = 0;
+  // the panic spreads to whoever stands close
+  for (const o of sqs) if (o !== s && calm(o) && o.glow <= 0 && Kit.dist(o, s) < 190 && o.mode !== 'hug') setWorry(o, Math.max(o.worry, 0.22));
+  if (hearts <= 0) end();
+}
+function hug(a, b) {
+  // a was dropped on b; a ends up beside b
+  const w = Math.max(a.worry, b.worry);
+  a.hugDir = a.x < b.x ? -1 : 1;
+  a.x = Kit.clamp(b.x + a.hugDir * (b.w * depthK(b.y) * 0.52 + a.w * depthK(b.y) * 0.32), FLOOR.x0 - 40, FLOOR.x1 + 40); a.y = b.y + 2;
+  b.hugDir = -a.hugDir;
+  for (const s of [a, b]) { s.mode = 'hug'; s.hugT = 1.1; s.worry = 0; s.catchT = 0; popCloud(s); }
+  const m = { x: (a.x + b.x) / 2, y: Math.min(head(a).y, head(b).y) };
+  Kit.burst(m.x, m.y + 30, 'heart', 12, { spread: 130, size: 30 });
+  Kit.sfx('squeak'); Kit.sfx('heart', { vol: 0.6 }); Kit.sfx('pop', { vol: 0.5 });
+  combo = t - lastHug < 3 ? combo + 1 : 1; lastHug = t; bestCombo = Math.max(bestCombo, combo); hugs++;
+  const late = w > 0.75;
+  const pts = (10 + Math.round(w * 30) + (late ? 25 : 0)) * combo;
+  Kit.addScore(pts);
+  Kit.float('+' + pts, m.x, m.y - 10, late ? '#d1307a' : '#c02bd9');
+  if (late) setTimeout(() => Kit.float('Just in time!', m.x, m.y - 60, '#8e1580'), 150);
+  if (combo >= 2) { Kit.banner('COMBO x' + combo, combo >= 4 ? 'Hug-tastic!' : 'Keep hugging!', '#c02bd9'); Kit.sfx('star', { rate: 1 + combo * 0.08 }); }
+  setTimeout(() => { bubble(a, 'happy'); bubble(b, 'happy'); }, 350);
+  if (!hinted) { hinted = true; hint.classList.add('off'); }
+}
+
+// ---- pointer: pick up, drag, drop onto a friend
+function hit(p) {
+  let best = null;
+  for (const s of sqs) {
+    if (s.mode === 'cry' || s.mode === 'hug' || s.mode === 'enter') continue;
+    const k = depthK(s.y), w = s.w * k, h = H0 * k;
+    if (p.x > s.x - w / 2 && p.x < s.x + w / 2 && p.y > s.y - h && p.y < s.y + 6 && (!best || s.y > best.y)) best = s;
+  }
+  return best;
+}
+function dropTarget(s) {
+  let best = null, bd = 120;
+  for (const o of sqs) {
+    if (o === s || o.mode === 'cry' || o.mode === 'hug' || o.mode === 'enter') continue;
+    const d = Math.hypot(o.x - s.x, (o.y - s.y) * 1.4);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+function down(e) {
+  if (over || !stopLoop || document.querySelector('.ov')) return;
+  const p = Kit.pt(e), s = hit(p);
+  if (!s) return;
+  e.preventDefault();
+  stage.setPointerCapture(e.pointerId);
+  drag = { s, id: e.pointerId, dx: s.x - p.x, dy: s.y - p.y, tgt: null };
+  s.mode = 'drag'; s.e.classList.add('held');
+  Kit.sfx('lift', { vol: 0.5 });
+}
+function move(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const p = Kit.pt(e), s = drag.s;
+  s.x = Kit.clamp(p.x + drag.dx, FLOOR.x0 - 30, FLOOR.x1 + 30); s.y = Kit.clamp(p.y + drag.dy, FLOOR.y0, FLOOR.y1);
+  const t2 = dropTarget(s);
+  if (t2 !== drag.tgt) { if (drag.tgt) drag.tgt.e.classList.remove('target'); drag.tgt = t2; if (t2) t2.e.classList.add('target'); }
+}
+function up(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const s = drag.s, o = drag.tgt;
+  if (o) o.e.classList.remove('target');
+  s.e.classList.remove('held');
+  drag = null;
+  s.mode = 'idle'; s.wait = Kit.rand(0.6, 1.4); s.land = 0.25;
+  if (!o) { Kit.sfx('stLand', { vol: 0.5 }); return; }
+  const sc = calm(s) || s.glow > 0, oc = calm(o) || o.glow > 0;
+  if (worried(s) && worried(o)) {
+    Kit.float('They need a calm friend!', (s.x + o.x) / 2, head(o).y - 20, '#5a6f9a');
+    Kit.sfx('wrong', { vol: 0.5 }); Kit.shake(s.e.querySelector('.an')); Kit.shake(o.e.querySelector('.an'));
+    s.x += s.x < o.x ? -60 : 60;
+  } else if (worried(s) || worried(o)) {
+    hug(s, o);
+  } else {
+    Kit.sfx('bounce', { vol: 0.4 }); s.x += s.x < o.x ? -50 : 50; s.land = 0.3;
+  }
+}
+
+// ---- each frame
+function step(dt) {
+  if (over) return;
+  t += dt;
+  const T = t;
+  const want = Math.min(10, 5 + Math.floor(T / 15));
+  if (sqs.length < want) {
+    const used = new Set(sqs.map(s => s.key)), k = Kit.pick(POOL.filter(p => !used.has(p)));
+    const left = Math.random() < 0.5, s = make(k, left ? -80 : 1360, Kit.rand(FLOOR.y0 + 40, FLOOR.y1));
+    s.mode = 'enter'; s.tx = left ? Kit.rand(180, 500) : Kit.rand(780, 1100); s.ty = s.y;
+    Kit.sfx('hop', { vol: 0.4 });
+  }
+  nextWorry -= dt;
+  if (nextWorry <= 0) { startWorry(); nextWorry = Math.max(1.3, 5.5 - T * 0.05) * Kit.rand(0.75, 1.25); }
+  const grow = 1 / Math.max(5.5, 13 - T * 0.08);
+
+  for (const s of sqs) {
+    s.phase += dt;
+    if (s.glow > 0) { s.glow -= dt; if (s.glow <= 0) s.e.classList.remove('glow'); }
+    if (s.land > 0) s.land -= dt;
+    // worry grows
+    if (worried(s)) {
+      s.worry += grow * dt * (s.mode === 'drag' ? 0.6 : 1);
+      if (s.worry >= 1) burstTears(s);
+    }
+    if (s.mode === 'cry') { s.cryT -= dt; if (s.cryT <= 0) { s.e.classList.remove('cry'); s.mode = 'idle'; s.wait = 0.5; } }
+    if (s.mode === 'hug') { s.hugT -= dt; if (s.hugT <= 0) { s.mode = 'idle'; s.wait = Kit.rand(0.3, 1); s.glow = 8; s.e.classList.add('glow'); } }
+    // walking
+    if (s.mode === 'walk' || s.mode === 'enter') {
+      const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy);
+      const sp = (s.mode === 'enter' ? 150 : 70) * (1 - 0.45 * s.worry);
+      if (d < 4) { s.mode = 'idle'; s.wait = Kit.rand(0.6, 2.6); }
+      else { s.x += dx / d * Math.min(d, sp * dt); s.y += dy / d * Math.min(d, sp * dt); }
+    } else if (s.mode === 'idle') { s.wait -= dt; if (s.wait <= 0) pickTarget(s); }
+  }
+  // keep them from standing inside each other
+  for (let i = 0; i < sqs.length; i++) for (let j = i + 1; j < sqs.length; j++) {
+    const a = sqs[i], b = sqs[j];
+    if (a.mode === 'hug' || b.mode === 'hug' || a.mode === 'drag' || b.mode === 'drag' || a.mode === 'enter' || b.mode === 'enter') continue;
+    const dx = b.x - a.x, dy = (b.y - a.y) * 1.6, d = Math.hypot(dx, dy) || 1;
+    if (d < 70) { const push = (70 - d) * 0.5 * Math.min(1, dt * 8), ux = dx / d, uy = dy / d / 1.6; a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push; }
+  }
+  for (const s of sqs) if (s.mode !== 'enter') { s.x = Kit.clamp(s.x, FLOOR.x0 - 40, FLOOR.x1 + 40); s.y = Kit.clamp(s.y, FLOOR.y0, FLOOR.y1); }
+  // worry spreads by touch; a glowing friend soothes
+  for (const c of sqs) {
+    if (c.mode === 'cry') continue;
+    if (worried(c)) {
+      for (const g of sqs) if (g.glow > 0 && g !== c && Kit.dist(g, c) < 120) { c.worry -= 0.22 * dt; if (c.worry <= 0.02) { c.worry = 0; popCloud(c); bubble(c, 'happy'); Kit.sfx('heart', { vol: 0.4 }); Kit.addScore(5); Kit.float('+5', c.x, head(c).y, '#c02bd9'); } break; }
+      continue;
+    }
+    if (c.glow > 0 || c.mode === 'hug' || c.mode === 'drag' || c.mode === 'enter') { c.catchT = 0; continue; }
+    let near = false;
+    for (const o of sqs) if (o !== c && worried(o) && o.worry > 0.5 && Kit.dist(o, c) < 100) { near = true; break; }
+    c.catchT = near ? c.catchT + dt : 0;
+    if (c.catchT > 0.6) { c.catchT = 0; setWorry(c, 0.12); Kit.sfx('blip', { rate: 0.6, vol: 0.5 }); }
+  }
+  render();
+  const room = sqs.filter(s => s.mode !== 'cry'), calmN = room.filter(s => s.worry === 0).length;
+  calmBar.querySelector('b').textContent = calmN + '/' + sqs.length;
+  calmBar.querySelector('.m div').style.width = (100 * calmN / Math.max(1, sqs.length)) + '%';
+}
+
+function render() {
+  for (const s of sqs) {
+    const k = depthK(s.y), w = s.worry, ph = s.phase;
+    let lift = 0, sx = 1, sy = 1, rot = 0, tx = 0;
+    if (s.mode === 'walk' || s.mode === 'enter') { lift = Math.abs(Math.sin(ph * 9)) * 9; rot = Math.sin(ph * 9) * 4; sy = 1 - Math.abs(Math.sin(ph * 9)) * 0.03; sx = 1 / sy; }
+    else { const b = Math.sin(ph * 2.4) * 0.025; sx = 1 + b; sy = 1 - b; }
+    if (s.mode === 'drag') { lift = 26 + Math.sin(ph * 10) * 3; sx = 0.94; sy = 1.08; rot = Math.sin(ph * 6) * 5; }
+    if (s.land > 0) { const q = s.land / 0.25; sx = 1 + 0.16 * q; sy = 1 - 0.14 * q; }
+    if (s.mode === 'hug') { const q = Math.sin(Math.min(1, (1.1 - s.hugT) / 0.25) * Math.PI / 2); sx = 1 + 0.12 * q; sy = 1 - 0.1 * q; rot = s.hugDir * -9 * q; tx = s.hugDir * -10 * q; }
+    if (s.mode === 'cry') { const b = Math.abs(Math.sin(ph * 14)); sy = 1 - 0.06 * b; sx = 1 + 0.05 * b; }
+    if (w > 0 && s.mode !== 'hug') tx += Math.sin(ph * 55) * (1 + 4 * w);
+    s.e.style.transform = 'translate(' + (s.x - s.w / 2) + 'px,' + (s.y - H0) + 'px) scale(' + k + ')';
+    s.e.style.zIndex = Math.round(s.y) + (s.mode === 'drag' ? 1000 : 0);
+    s.an.style.transform = 'translate(' + tx + 'px,' + (-lift) + 'px) rotate(' + rot + 'deg) scale(' + sx + ',' + sy + ')';
+    if (s.glow <= 0) s.img.style.filter = w > 0 ? 'saturate(' + (1 - 0.65 * w) + ') brightness(' + (1 - 0.18 * w) + ') hue-rotate(' + (-12 * w) + 'deg)' : (s.mode === 'cry' ? 'saturate(.5) brightness(.92)' : '');
+    else s.img.style.filter = '';
+    if (s.cloud) {
+      const c = 225 - 125 * w;
+      s.cloud.style.setProperty('--cf', 'rgb(' + Math.round(c) + ',' + Math.round(c + 6) + ',' + Math.round(c + 22) + ')');
+      s.cloud.style.transform = 'translateY(' + (-lift * 0.8) + 'px) scale(' + (0.55 + 0.6 * w) + ') rotate(' + Math.sin(ph * 3) * 4 + 'deg)';
+      s.cloud.classList.toggle('rain', w > 0.5); s.cloud.classList.toggle('storm', w > 0.8);
+    }
+  }
+}
+
+async function end() {
+  if (over) return;
+  over = true;
+  setTimeout(async () => {
+    if (stopLoop) { stopLoop(); stopLoop = null; }
+    const m = Math.floor(t / 60), sec = Math.floor(t % 60);
+    const k = await Kit.over({ title: 'Too much worry!', sub: 'The squishies needed more hugs.', stats: [['hugs', hugs], ['best combo', 'x' + bestCombo], ['time', m + ':' + String(sec).padStart(2, '0')]] });
+    if (k === 'again') play();
+  }, 900);
+}
+
+function play() {
+  for (const s of sqs) s.e.remove();
+  sqs = []; t = 0; hearts = 3; hugs = 0; combo = 0; bestCombo = 0; lastHug = -99; nextWorry = 1.6; over = false; drag = null;
+  Kit.setScore(0, false); Kit.setHearts(3, 3);
+  const keys = Kit.shuffle(POOL).slice(0, 5);
+  keys.forEach((k, i) => { const s = make(k, 220 + i * 210 + Kit.rand(-40, 40), Kit.rand(FLOOR.y0 + 20, FLOOR.y1 - 20)); s.mode = 'idle'; s.wait = Kit.rand(0.2, 1.5); });
+  render();
+  Kit.sfx('go');
+  stopLoop = Kit.loop(step);
+}
+
+(async () => {
+  stage = await Kit.start({ id: 'hug', title: 'Hug It Out', sub: 'Keep the room calm', hearts: 3, edge: '#5b3a29',
+    images: [Kit.room('living-base'), Kit.room('living-over-day'), ...POOL.map(Kit.body), ...POOL.map(k => Kit.head(k, 'happy')), ...POOL.map(k => Kit.head(k, 'sad'))] });
+  await Promise.all(POOL.map(k => new Promise(r => { const i = new Image(); i.onload = () => { aspect[k] = i.naturalWidth / i.naturalHeight; r(); }; i.onerror = r; i.src = Kit.body(k); })));
+  const room = Kit.el('div', 'room', '<img src="' + Kit.room('living-base') + '" alt=""><img src="' + Kit.room('living-over-day') + '" alt="">');
+  field = Kit.el('div', 'field');
+  hint = Kit.el('div', 'hint off', 'Drag a calm squishy onto the worried one to hug it better!');
+  calmBar = Kit.el('div', 'calm', 'CALM <b>5/5</b><div class="m"><div style="width:100%"></div></div>');
+  stage.prepend(room); room.after(field); stage.append(hint, calmBar);
+  stage.addEventListener('pointerdown', down);
+  stage.addEventListener('pointermove', move);
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+  window.__hug = { get sqs() { return sqs; }, setWorry: (i, w) => setWorry(sqs[i], w), skip: s => { t += s; }, end, get t() { return t; } };
+  // the room shows behind the card, with the squad standing about
+  POOL.slice(0, 5).forEach((k, i) => { const s = make(k, 240 + i * 200, 560 + (i % 2) * 70); s.mode = 'idle'; s.wait = 99; });
+  setWorry(sqs[1], 0.55); setWorry(sqs[3], 0.2);
+  render();
+  const face = (k, m) => '<img src="' + Kit.head(k, m) + '" alt="">';
+  await Kit.intro({ title: 'Hug It Out', sub: 'Worry spreads like a yawn. Hugs make it go away!', how: [
+    [face('mochi', 'sad'), 'A worried squishy gets a storm cloud. Stand too close and the worry spreads.'],
+    [face('boba', 'happy'), 'Drag a calm squishy onto a worried one to hug it better.'],
+    [Kit.ICON.heart, 'Too much worry and they burst into tears: you lose a heart.'],
+    [Kit.ICON.star, 'Quick hugs in a row make combos. Huggers glow and soothe others.'],
+  ] });
+  play();
+})();
+}</script></body></html>
