@@ -156,7 +156,7 @@ function paceTick(dt) {
   const g = Math.min(GEAR_MAX, 1 + Math.floor(pace.t / GEAR_S));
   if (g > pace.gear) {
     pace.gear = g; pace.top = g;
-    banner('SPEED UP!', 'Score x' + g, '#c02bd9'); sfx('unlock', { vol: 0.6 });
+    banner('SPEED UP!  x' + g, null, '#c02bd9', true); sfx('unlock', { vol: 0.6 });
   }
   showGear();
 }
@@ -257,8 +257,8 @@ function burst(x, y, kind = 'spark', n = 10, o = {}) {
     stage.appendChild(p); setTimeout(() => p.remove(), 1200);
   }
 }
-function banner(text, sub, color) {
-  const b = el('div', 'banner', '<b>' + esc(text) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : ''));
+function banner(text, sub, color, mini) {
+  const b = el('div', 'banner' + (mini ? ' mini' : ''), '<b>' + esc(text) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : ''));
   if (color) b.style.setProperty('--c', color);
   stage.appendChild(b); setTimeout(() => b.remove(), 1300);
 }

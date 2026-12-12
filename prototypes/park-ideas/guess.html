@@ -114,7 +114,7 @@ function build(s) {
   const curL = K.el('div', 'curtain l'), curR = K.el('div', 'curtain r');
   const happy = K.el('div', 'happy', '<img alt="">');
   const timer = K.el('div', 'timer', '<div></div>');
-  const round = K.el('div', 'chip round', '<i>ROUND</i><span>1</span>');
+  const round = K.el('div', 'chip round', '<i>FOUND</i><span>0</span>');
   const streak = K.el('div', 'chip streak', '<i>STREAK</i><span>0</span>');
   const tag = K.el('div', 'chip tag');
   const answers = K.el('div', 'answers');
@@ -252,7 +252,7 @@ function setupRound(R) {
   st.sliverOff = K.rand(-40, 40);
   els.sqImg.src = K.body(R.key);
   els.happy.classList.remove('on');
-  els.round.querySelector('span').textContent = R.r;
+  els.round.querySelector('span').textContent = st.right;
   els.tag.innerHTML = K.esc(VARIANTS[R.variant].label) + (R.alike ? '<i>+ LOOK-ALIKES</i>' : '');
   els.tag.hidden = R.variant === 'flat' && !R.alike;
   els.timer.firstChild.style.transform = 'scaleX(1)'; els.timer.classList.remove('low');
@@ -292,7 +292,7 @@ function pick(i) {
     if (p < 0.3) K.banner('SUPER QUICK!', null, '#c02bd9');
     else if (st.streak >= 3 && st.streak % 3 === 0) K.banner('STREAK x' + st.streak, null, '#c02bd9');
     setStreak();
-    setTimeout(next, 1250);
+    setTimeout(next, K.pace.at(950, 550));   // the next one rolls straight in
   } else {
     miss(i, btns, ri);
   }
@@ -309,7 +309,7 @@ function miss(i, btns, ri) {
   }
   btns.forEach((b, j) => { if (j !== i && j !== ri) b.classList.add('off'); });
   setTimeout(() => { btns[ri].classList.add('show'); K.sfx('pop', { rate: 0.8 }); K.float("It's " + K.name(R.key) + '!', 640, 220, '#45189a'); }, 350);
-  setTimeout(() => (st.hearts <= 0 ? end() : next()), 1900);
+  setTimeout(() => (st.hearts <= 0 ? end() : next()), 1500);
 }
 function setStreak() {
   els.streak.querySelector('span').textContent = st.streak;
