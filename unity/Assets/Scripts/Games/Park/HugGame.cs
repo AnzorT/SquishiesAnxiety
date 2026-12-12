@@ -48,6 +48,22 @@ namespace SquishSquad.Games.Park
         {
             public string Key; public double W, X, Y, Tx, Ty, Wait, Worry, Glow, CatchT, Phase, HugT, HugDir = 1, CryT, Bub = -9, BumpAt = -9, BumpAmp, HopAt = -9; public string Mode = "walk", BubMood;
             public int Slot;
+            // motion: the hop-walk's step (0..1 a hop), which way it faces (FaceK turns toward Face), the swing while carried,
+            // the fall when dropped, the leap into a hug, the cloud's pop-in, the little things it does standing about
+            public double StepT, Face = 1, FaceK = 1, PrevX, Swing, SwingV, DropAt = -9, LeapAt = -9, LeapX, LeapY, CloudAt = -9, StartleAt = -9, FidAt = -9, FidNext = 2, FxT;
+            public int FidKind;
+        }
+        // little things flying about (hearts, tears, sweat, cloud puffs, sparkles): a ring of slots, nothing made a frame
+        struct Fx { public int Kind; public double X, Y, Vx, Vy, G, T0, Dur, Size, Rot, Vr; }
+        const int FxN = 64, FxHeart = 1, FxTear = 2, FxSweat = 3, FxPuff = 4, FxSpark = 5;
+        readonly Fx[] _fx = new Fx[FxN]; int _fxI;
+        void Spawn(int kind, double x, double y, double vx, double vy, double g, double dur, double size, double vr = 0) =>
+            _fx[_fxI++ % FxN] = new Fx { Kind = kind, X = x, Y = y, Vx = vx, Vy = vy, G = g, T0 = R.Clock, Dur = dur, Size = size, Rot = R.Rand(-20, 20), Vr = vr };
+        // where its cloud is and how big (for the pop when a hug clears it)
+        (double x, double y, double k) CloudPlace(Sq s)
+        {
+            double k = Depth(s.Y), bh = H0 * k, w = Math.Max(0.2, s.Worry);
+            return (s.X, s.Y - bh * 0.96 - 40 * k, (0.7 + 0.55 * w) * k);
         }
         ParkRun R;
         readonly List<Sq> _sqs = new List<Sq>();
@@ -56,6 +72,7 @@ namespace SquishSquad.Games.Park
         bool _hinted;
         Sq _drag, _target; double _ddx, _ddy;
 
+        const double HugDur = 1.5, Leap = 0.28, Drop = 0.17;
         static double Depth(double y) => 0.78 + 0.22 * (y - FY0) / (FY1 - FY0);
         static double HeadY(Sq s) => s.Y - H0 * Depth(s.Y) * 0.9;
         static bool Worried(Sq s) => s.Worry > 0 && s.Mode != "cry";
@@ -77,14 +94,14 @@ namespace SquishSquad.Games.Park
 
         public void Demo(ParkRun run)
         {
-            R = run; _sqs.Clear();
+            R = run; _sqs.Clear(); Array.Clear(_fx, 0, FxN);
             for (int i = 0; i < 5; i++) { var s = Make(POOL[i], 240 + i * 200, 560 + (i % 2) * 70); s.Mode = "idle"; s.Wait = 99; }
             _sqs[1].Worry = 0.55; _sqs[3].Worry = 0.2;
         }
 
         public void Begin(ParkRun run)
         {
-            R = run; _sqs.Clear();
+            R = run; _sqs.Clear(); Array.Clear(_fx, 0, FxN);
             _hugs = 0; _combo = 0; _bestCombo = 0; _lastHug = -99; _nextWorry = 1.6; _drag = null; _target = null; _hinted = false;
             var keys = R.Shuffle(POOL);
             for (int i = 0; i < 5; i++) { var s = Make(keys[i], 220 + i * 210 + R.Rand(-40, 40), R.Rand(FY0 + 20, FY1 - 20)); s.Mode = "idle"; s.Wait = R.Rand(0.2, 1.5); }
@@ -95,13 +112,16 @@ namespace SquishSquad.Games.Park
         {
             var c = _sqs.FindAll(s => Calm(s) && s.Glow <= 0 && s.Mode != "hug" && s.Mode != "enter" && s != _drag);
             if (c.Count == 0) return;
-            var w = R.Pick(c); w.Worry = 0.04; Bump(w, -0.14);   // a startle
+            var w = R.Pick(c); w.Worry = 0.04; w.CloudAt = R.Clock; w.StartleAt = R.Clock; Bump(w, -0.16);   // a startle: a jump, the cloud pops in
             R.Sfx("blip", 0.7);
         }
 
         void BurstTears(Sq s)
         {
-            s.Mode = "cry"; s.CryT = 2.4; s.Worry = 0; Bump(s, 0.24);
+            s.Mode = "cry"; s.CryT = 2.4; s.Worry = 0; Bump(s, 0.26);
+            // a splash of tears
+            double hk = Depth(s.Y), ey = s.Y - H0 * hk * 0.62;
+            for (int i = 0; i < 10; i++) { int sd = i % 2 == 0 ? -1 : 1; Spawn(FxTear, s.X + sd * s.W * hk * 0.25, ey, sd * R.Rand(60, 200), -R.Rand(120, 300), 900, R.Rand(0.6, 0.9), R.Rand(0.8, 1.2), sd * 90); }
             Bubble(s, "sad");
             R.Hurt();
             R.Sfx("st_ouch"); R.Sfx("fail");
@@ -115,12 +135,18 @@ namespace SquishSquad.Games.Park
         void Hug(Sq a, Sq b)
         {
             double w = Math.Max(a.Worry, b.Worry);
+            // the worried one's cloud bursts into puffs
+            var wr = a.Worry > b.Worry ? a : b; var cp = CloudPlace(wr);
+            for (int i = 0; i < 7; i++) { double an = i / 7.0 * Math.PI * 2; Spawn(FxPuff, cp.x + Math.Cos(an) * 30 * cp.k, cp.y + Math.Sin(an) * 18 * cp.k, Math.Cos(an) * R.Rand(60, 120), Math.Sin(an) * R.Rand(30, 70) - 30, -40, R.Rand(0.45, 0.7), R.Rand(1.1, 1.6) * cp.k); }
+            // the hugger leaps from where it was dropped
+            a.LeapX = a.X; a.LeapY = a.Y; a.LeapAt = R.Clock;
             a.HugDir = a.X < b.X ? -1 : 1;
             a.X = ParkRun.Clamp(b.X + a.HugDir * (b.W * Depth(b.Y) * 0.52 + a.W * Depth(b.Y) * 0.32), FX0 - 40, FX1 + 40); a.Y = b.Y + 2;
             b.HugDir = -a.HugDir;
-            a.Mode = b.Mode = "hug"; a.HugT = b.HugT = 1.1; a.Worry = b.Worry = 0; a.CatchT = b.CatchT = 0;
+            a.Face = -a.HugDir; b.Face = -b.HugDir;   // they turn to each other
+            a.Mode = b.Mode = "hug"; a.HugT = b.HugT = HugDur; a.Worry = b.Worry = 0; a.CatchT = b.CatchT = 0;
             double mx = (a.X + b.X) / 2, my = Math.Min(HeadY(a), HeadY(b));
-            R.Burst("heart", mx, my + 30, 12, 130, 30);
+            R.Burst("heart", mx, my + 30, 6, 110, 28);
             R.Sfx("sd_squeak"); R.Sfx("fs_heart");
             _combo = R.T - _lastHug < 3 ? _combo + 1 : 1; _lastHug = R.T; _bestCombo = Math.Max(_bestCombo, _combo); _hugs++;
             bool late = w > 0.75;
@@ -131,6 +157,12 @@ namespace SquishSquad.Games.Park
             Bubble(a, "happy"); Bubble(b, "happy");
             _hinted = true;
             R.Success();
+        }
+
+        void HugHearts(Sq a)
+        {
+            double k = Depth(a.Y), mx = a.X + a.W * k * 0.45, my = a.Y - H0 * k * 0.7;
+            Spawn(FxHeart, mx + R.Rand(-18, 18), my, R.Rand(-30, 30), -R.Rand(70, 110), -20, R.Rand(0.8, 1.1), R.Rand(0.75, 1.15), R.Rand(-60, 60));
         }
 
         // ---- touches
@@ -174,7 +206,7 @@ namespace SquishSquad.Games.Park
         {
             var s = _drag; if (s == null) return;
             var o = _target; _drag = null; _target = null;
-            s.Mode = "idle"; s.Wait = R.Rand(0.6, 1.4); Bump(s, 0.22);
+            s.Mode = "idle"; s.Wait = R.Rand(0.6, 1.4); s.DropAt = R.Clock; s.BumpAt = R.Clock + Drop; s.BumpAmp = 0.24;   // falls, then splats
             if (o == null) { R.Sfx("st_land"); return; }
             if (Worried(s) && Worried(o))
             {
@@ -183,7 +215,7 @@ namespace SquishSquad.Games.Park
                 s.X += s.X < o.X ? -60 : 60;
             }
             else if (Worried(s) || Worried(o)) Hug(s, o);
-            else { R.Sfx("st_bounce"); s.X += s.X < o.X ? -50 : 50; Bump(s, 0.26); Bump(o, 0.12); }
+            else { R.Sfx("st_bounce"); s.X += s.X < o.X ? -50 : 50; s.BumpAt = R.Clock + Drop; s.BumpAmp = 0.3; Bump(o, 0.12); }
         }
         public void Key(string k) { }
 
@@ -210,15 +242,42 @@ namespace SquishSquad.Games.Park
                 if (s.Glow > 0) s.Glow -= dt;
                 if (Worried(s)) { s.Worry += grow * dt * (s.Mode == "drag" ? 0.6 : 1); if (s.Worry >= 1) BurstTears(s); }
                 if (s.Mode == "cry") { s.CryT -= dt; if (s.CryT <= 0) { s.Mode = "idle"; s.Wait = 0.5; } }
-                if (s.Mode == "hug") { s.HugT -= dt; if (s.HugT <= 0) { s.Mode = "idle"; s.Wait = R.Rand(0.3, 1); s.Glow = 8; HopUp(s); } }
+                if (s.Mode == "hug") { s.HugT -= dt; if (s.HugT <= 0) { s.Mode = "idle"; s.Wait = R.Rand(0.3, 1); s.Glow = 8; HopUp(s); } else if (s.HugDir < 0 && HugDur - s.HugT > 0.35 && (s.FxT -= dt) <= 0) { s.FxT = 0.13; HugHearts(s); } }
                 if (s.Mode == "walk" || s.Mode == "enter")
                 {
+                    // it hops along: it only moves while in the air (ParkArt.Hop's 0.2..0.8), so the average speed is sp
                     double dx = s.Tx - s.X, dy = s.Ty - s.Y, d = Math.Sqrt(dx * dx + dy * dy);
                     double sp = (s.Mode == "enter" ? 150 : 70) * (1 - 0.45 * s.Worry);
-                    if (d < 4) { if (s.Mode == "enter") HopUp(s); else Bump(s, 0.08); s.Mode = "idle"; s.Wait = R.Rand(0.6, 2.6); }
-                    else { s.X += dx / d * Math.Min(d, sp * dt); s.Y += dy / d * Math.Min(d, sp * dt); }
+                    s.StepT += dt / ((s.Mode == "enter" ? 0.34 : 0.42) * (1 + 0.4 * s.Worry));
+                    double u = s.StepT % 1; bool air = u > 0.2 && u < 0.8;
+                    if (Math.Abs(dx) > 3) s.Face = Math.Sign(dx);
+                    if (d < 4) { if (!air) { if (s.Mode == "enter") HopUp(s); s.Mode = "idle"; s.Wait = R.Rand(0.6, 2.6); s.StepT = 0; } }
+                    else if (air) { double m = Math.Min(d, sp / 0.6 * dt); s.X += dx / d * m; s.Y += dy / d * m; }
                 }
-                else if (s.Mode == "idle") { s.Wait -= dt; if (s.Wait <= 0) PickTarget(s); }
+                else if (s.Mode == "idle")
+                {
+                    s.Wait -= dt; if (s.Wait <= 0) PickTarget(s);
+                    // now and then: a little bounce, a look round, a wiggle
+                    if (s.Worry == 0 && (s.FidNext -= dt) <= 0)
+                    {
+                        s.FidNext = R.Rand(2.2, 4.5); s.FidAt = R.Clock; s.FidKind = R.RandI(0, 2);
+                        if (s.FidKind == 0) HopUp(s); else if (s.FidKind == 1) s.Face = -s.Face;
+                    }
+                }
+                // turning toward where it faces; swinging while carried (a spring that lags behind the finger)
+                s.FaceK += Math.Sign(s.Face - s.FaceK) * Math.Min(Math.Abs(s.Face - s.FaceK), dt * 7);
+                double vx = dt > 0 ? (s.X - s.PrevX) / dt : 0; s.PrevX = s.X;
+                double swingTo = s.Mode == "drag" ? ParkRun.Clamp(-vx * 0.045, -30, 30) : 0;
+                s.SwingV += (140 * (swingTo - s.Swing) - 9 * s.SwingV) * dt; s.Swing += s.SwingV * dt;
+                // sweat when very worried, tears while crying, sparkles round a glowing friend
+                if ((s.FxT -= dt) <= 0 && s.Mode != "hug")
+                {
+                    double hk = Depth(s.Y), bh = H0 * hk;
+                    if (Worried(s) && s.Worry > 0.5) { int sd = R.Chance(0.5) ? -1 : 1; Spawn(FxSweat, s.X + sd * s.W * hk * 0.38, s.Y - bh * 0.82, sd * R.Rand(40, 90), -R.Rand(60, 120), 600, 0.55, 0.9); s.FxT = R.Rand(0.2, 0.45) * (1.6 - s.Worry); }
+                    else if (s.Mode == "cry") { for (int sd = -1; sd <= 1; sd += 2) Spawn(FxTear, s.X + sd * s.W * hk * 0.22, s.Y - bh * 0.6, sd * R.Rand(50, 130), -R.Rand(80, 170), 800, 0.6, 0.85, sd * 60); s.FxT = 0.12; }
+                    else if (s.Glow > 0) { Spawn(FxSpark, s.X + R.Rand(-0.6, 0.6) * s.W * hk, s.Y - bh * R.Rand(0.2, 0.95), 0, -R.Rand(20, 45), 0, R.Rand(0.7, 1.1), R.Rand(0.5, 0.9)); s.FxT = R.Rand(0.25, 0.5); }
+                    else s.FxT = 0.2;
+                }
             }
             // no standing inside each other
             for (int i = 0; i < _sqs.Count; i++)
@@ -263,6 +322,7 @@ namespace SquishSquad.Games.Park
             order.Sort((a, b) => (a.Y + (a.Mode == "drag" ? 1000 : 0)).CompareTo(b.Y + (b.Mode == "drag" ? 1000 : 0)));
             double t = R.Clock;
             foreach (var s in order) DrawSq(c, s, t);
+            DrawFx(c, t);
             // the calm meter (bottom left)
             int calmN = 0; foreach (var s in _sqs) if (s.Worry == 0 && s.Mode != "cry") calmN++;
             int n = _sqs.Count;
@@ -275,6 +335,32 @@ namespace SquishSquad.Games.Park
                 if (calmN > 0) s.Box(108, 16, (float)(126.0 * calmN / Math.Max(1, n)), 14, new SquishSquad.Ui.BoxStyle { Gradient = new[] { "#8fd0ff", "#ff9ad8" }, GradientAngle = 90, Radius = 6 });
                 return s;
             }, ParkCanvas.At(22, 654), 1, 4);
+        }
+
+        static readonly string[] FxIds = MakeFxIds();
+        static string[] MakeFxIds() { var a = new string[FxN]; for (int i = 0; i < FxN; i++) a[i] = "fx" + i; return a; }
+        const string Sweat = "<path d=\"M7 0 C10 6 13 10 13 13 A6 6 0 0 1 1 13 C1 10 4 6 7 0z\" fill=\"#bfe6ff\" stroke=\"#fff\" stroke-width=\"1.5\"/>";
+        const string Puff = "<circle cx=\"20\" cy=\"20\" r=\"18\" fill=\"#f4f6fb\" stroke=\"#fff\" stroke-width=\"3\"/><circle cx=\"14\" cy=\"14\" r=\"5\" fill=\"#fff\"/>";
+        void DrawFx(ParkCanvas c, double t)
+        {
+            for (int i = 0; i < FxN; i++)
+            {
+                ref var f = ref _fx[i];
+                if (f.Kind == 0) continue;
+                double a = t - f.T0;
+                if (a < 0 || a >= f.Dur) { f.Kind = 0; continue; }
+                double x = f.X + f.Vx * a, y = f.Y + f.Vy * a + f.G * a * a / 2, u = a / f.Dur;
+                double k = f.Size * Math.Min(1, a / 0.08) * (f.Kind == FxPuff ? 0.6 + 0.6 * u : 1), op = u < 0.65 ? 1 : 1 - (u - 0.65) / 0.35, rot = f.Rot + f.Vr * a;
+                if (f.Kind == FxSpark) { k *= Math.Sin(u * Math.PI); op = 1; }
+                switch (f.Kind)
+                {
+                    case FxHeart: c.Svg(FxIds[i], "fxheart", 24, 24, ParkIcons.Heart, ParkCanvas.Mid(x, y, 24, 24, k, rot), op, 2); break;
+                    case FxTear: c.Svg(FxIds[i], "tear", 14, 21, Tear, ParkCanvas.Mid(x, y, 14, 21, k, rot), op, 2); break;
+                    case FxSweat: c.Svg(FxIds[i], "fxsweat", 14, 20, Sweat, ParkCanvas.Mid(x, y, 14, 20, k, rot), op, 2); break;
+                    case FxPuff: c.Svg(FxIds[i], "fxpuff", 40, 40, Puff, ParkCanvas.Mid(x, y, 40, 40, k), op * 0.95, 3); break;
+                    case FxSpark: c.Svg(FxIds[i], "fxspark", 24, 24, ParkIcons.Spark, ParkCanvas.Mid(x, y, 24, 24, k, rot), op, 1); break;
+                }
+            }
         }
 
         static string CloudSvg(int shade)
@@ -293,48 +379,68 @@ namespace SquishSquad.Games.Park
         {
             string id = ParkCanvas.N("s", s.Slot);
             double k = Depth(s.Y), w = s.Worry, ph = s.Phase;
-            double lift = 0, sx = 1, sy = 1, rot = 0, tx = 0;
+            double lift = 0, sx = 1, sy = 1, rot = 0, tx = 0, x = s.X, y = s.Y;
             if (s.Mode == "walk" || s.Mode == "enter")
             {
-                // footfalls: up and stretched mid-stride, squashed as it lands, leaning the way it goes
-                var st = ParkArt.Step(ph * 9 * (s.Mode == "enter" ? 1.3 : 1) * (1 - 0.3 * w), 10);
+                // a hop a step: crouch, up stretched, down, squash; leaning the way it goes
+                var st = ParkArt.Hop(s.StepT % 1, (s.Mode == "enter" ? 22 : 16) * (1 - 0.5 * w));
                 lift = st.lift; sx = 1 + st.sq; sy = 1 - st.sq;
-                rot = Math.Sin(ph * 9) * 3 + Math.Sign(s.Tx - s.X) * 4;
+                rot = s.Face * 5 * (st.lift > 0 ? 1 : 0.4);
             }
             else { double b = Math.Sin(ph * 2.4) * 0.025; sx = 1 + b; sy = 1 - b; }   // breathing
+            // standing about: a wiggle
+            double fa = t - s.FidAt;
+            if (s.FidKind == 2 && fa >= 0 && fa < 0.7) rot += Math.Sin(fa * 22) * 7 * (1 - fa / 0.7);
             if (s.Mode == "drag")
             {
-                // dangling: stretched, swinging a little, its feet trailing
-                lift = 26 + Math.Sin(ph * 10) * 3; sx = 0.93; sy = 1.09; rot = Math.Sin(ph * 6) * 6;
+                // carried: up and stretched, swinging behind the finger
+                lift = 30 + Math.Sin(ph * 9) * 3; sx = 0.92; sy = 1.1;
             }
+            rot += s.Swing;
+            // dropped: it falls the last bit, then splats (the Jelly below, set to start as it lands)
+            double du = (t - s.DropAt) / Drop;
+            if (du >= 0 && du < 1 && s.Mode != "drag") { lift += 30 * (1 - du * du); sx = 0.94; sy = 1.08; }
             if (s.Mode == "hug")
             {
-                // lean in and squeeze, a squeeze-squeeze in the middle, ease back out
-                double into = 1.1 - s.HugT, q = Math.Sin(Math.Min(1, into / 0.22) * Math.PI / 2) * (s.HugT < 0.2 ? s.HugT / 0.2 : 1);
-                double pulse = into > 0.3 && into < 0.9 ? Math.Sin((into - 0.3) / 0.6 * Math.PI * 2) * 0.05 : 0;
-                sx = 1 + 0.12 * q + pulse; sy = 1 - 0.1 * q - pulse; rot = s.HugDir * -10 * q; tx = s.HugDir * -12 * q;
+                double into = HugDur - s.HugT;
+                // the hugger's leap in, from where it was let go
+                double lu = (t - s.LeapAt) / Leap;
+                if (lu >= 0 && lu < 1) { double e = lu * lu * (3 - 2 * lu); x = s.LeapX + (s.X - s.LeapX) * e; y = s.LeapY + (s.Y - s.LeapY) * e; lift += Math.Sin(lu * Math.PI) * 46 + 30 * (1 - lu); sx = 0.9; sy = 1.12; }
+                else
+                {
+                    // lean in, three squeezes, ease back
+                    double q = Math.Sin(Math.Min(1, Math.Max(0, into - 0.2) / 0.2) * Math.PI / 2) * (s.HugT < 0.22 ? s.HugT / 0.22 : 1);
+                    double sq = into > 0.4 && into < 1.25 ? Math.Pow(Math.Sin((into - 0.4) / 0.85 * Math.PI * 3), 2) * 0.07 : 0;
+                    sx = 1 + 0.1 * q + sq; sy = 1 - 0.08 * q - sq; rot = s.HugDir * -(10 + 60 * sq) * q; tx = s.HugDir * -(12 + 40 * sq) * q; lift = sq * 50;
+                }
             }
-            // the wobble after a bump, the happy hop
+            if (s.Mode == "cry") { double b = Math.Abs(Math.Sin(ph * 9)); sy = 1 - 0.1 * b; sx = 1 + 0.08 * b; rot = Math.Sin(ph * 4.5) * 4; }   // sobbing
+            if (w > 0 && s.Mode != "hug")
+            {
+                // worried: hunched down, trembling harder as it grows
+                sy *= 1 - 0.08 * w; sx *= 1 + 0.05 * w;
+                tx += Math.Sin(ph * 55) * (1 + 5 * w);
+            }
+            // the startle, the wobble after a bump, the happy hop
+            var stl = ParkArt.Hop((t - s.StartleAt) / 0.38, 26);
             double j = ParkArt.Jelly(t - s.BumpAt, s.BumpAmp);
             var hop = ParkArt.Hop((t - s.HopAt) / 0.55, 38);
-            j += hop.sq; lift += hop.lift;
-            sx *= 1 + j; sy *= 1 - j;
-            if (s.Mode == "cry") { double b = Math.Abs(Math.Sin(ph * 14)); sy = 1 - 0.06 * b; sx = 1 + 0.05 * b; }
-            if (w > 0 && s.Mode != "hug") tx += Math.Sin(ph * 55) * (1 + 4 * w);
+            j += hop.sq + stl.sq; lift += hop.lift + stl.lift;
+            sx *= (1 + j) * s.FaceK; sy *= 1 - j;
             double bw = s.W * k, bh = H0 * k;
             // the shadow (pink and glowing under a drop target)
             bool tgt = _target == s;
             c.Svg(ParkCanvas.N(id, "sh"), tgt ? "hugsh|t" : "hugsh", 120, 30, () => ParkArt.Shadow(120, 30, tgt ? "rgba(255,92,198,0.75)" : "rgba(91,58,41,0.30)", tgt ? "sht" : "sh"),
-                ParkCanvas.Mid(s.X, s.Y + 2, 120, 30) * Affine.Translate(60, 15) * Affine.ScaleBy(bw * (tgt ? 1.3 : 0.72) * (s.Mode == "drag" ? 1 : 1 - Math.Min(0.4, lift / 90)) / 120, s.Mode == "drag" ? 0.7 * k : k) * Affine.Translate(-60, -15), s.Mode == "drag" ? 0.6 : 1, 4);
+                ParkCanvas.Mid(x, y + 2, 120, 30) * Affine.Translate(60, 15) * Affine.ScaleBy(bw * (tgt ? 1.3 : 0.72) * (s.Mode == "drag" ? 1 : 1 - Math.Min(0.4, lift / 90)) / 120, s.Mode == "drag" ? 0.7 * k : k) * Affine.Translate(-60, -15), s.Mode == "drag" ? 0.6 : 1, 4);
             // the glow behind a happy hugger
             if (s.Glow > 0 || s.Mode == "hug")
             {
                 double ga = s.Mode == "hug" ? 1 : Math.Min(1, s.Glow / 1.5) * (0.75 + 0.25 * Math.Sin(t * 5));
                 c.Svg(ParkCanvas.N(id, "gl"), "huggl", 100, 100, () => "<defs><radialGradient id=\"g\"><stop offset=\"0\" stop-color=\"#fff6a8\" stop-opacity=\".95\"/><stop offset=\".5\" stop-color=\"#ffa8e4\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#ffa8e4\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"url(#g)\"/>",
-                    ParkCanvas.Mid(s.X + tx, s.Y - bh * 0.5 - lift, 100, 100, bh * 1.35 / 100), ga, 0);
+                    ParkCanvas.Mid(x + tx, y - bh * 0.5 - lift, 100, 100, bh * 1.35 / 100), ga, 0);
             }
             string mood = s.Mode == "cry" || (w > 0.35 && s.Mode != "hug") ? "sad" : (s.Mode == "hug" || s.Glow > 0) ? "happy" : "idle";
-            c.Img(id, ParkRoster.Body(s.Key, mood), bw, bh, ParkCanvas.Feet(s.X, s.Y, bw, bh, sx, sy, rot, lift, tx));
+            c.Img(id, ParkRoster.Body(s.Key, mood), bw, bh, ParkCanvas.Feet(x, y, bw, bh, sx, sy, rot, lift, tx));
             // tears
             if (s.Mode == "cry")
                 for (int i = 0; i < 2; i++)
@@ -346,8 +452,10 @@ namespace SquishSquad.Games.Park
             if (w > 0 && s.Mode != "cry" && s.Mode != "hug")
             {
                 int shade = (int)Math.Round(Math.Min(1, w) * 8);
-                double ck = 0.55 + 0.6 * w, cx = s.X + tx, cy = s.Y - bh * 0.96 - lift * 0.8;
-                var cm = Affine.Translate(cx, cy) * Affine.Rotate(Math.Sin(ph * 3) * 4) * Affine.ScaleBy(ck * k, ck * k) * Affine.Translate(-60, -83);
+                // it pops in (overshooting), bobs over the head, and throbs when it's about to burst
+                double pin = ParkArt.Back(Math.Min(1, (t - s.CloudAt) / 0.4)), throb = w > 0.8 ? 1 + 0.05 * Math.Sin(t * 14) : 1;
+                double ck = (0.7 + 0.55 * w) * pin * throb, cx = x + tx * 0.5, cy = y - bh * 0.96 - lift * 0.8 + Math.Sin(t * 2.6 + s.Slot) * 4;
+                var cm = Affine.Translate(cx, cy) * Affine.Rotate(Math.Sin(ph * 3) * 5) * Affine.ScaleBy(ck * k, ck * k) * Affine.Translate(-60, -83);
                 bool rain = w > 0.5 && R.Level >= RainLevel;
                 if (rain)
                     for (int i = 0; i < 2; i++)

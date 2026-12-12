@@ -143,11 +143,16 @@ public static class Program
         // the how-to sheet for 2.5 s, then PLAY
         for (int f = 0; f < 150; f++) { Frames(v, 1); if (f % 2 == 0) Out(); }
         v.Play();
+        // VLEVEL: start the run at that level (to show a later level's pace); VPAUSE=a-b: the bot stops helping from
+        // second a to b (to show worry growing, sweat, tears)
+        if (int.TryParse(Environment.GetEnvironmentVariable("VLEVEL"), out int vl) && vl > 1) v.Run.Level = vl;
+        double pa = -1, pb = -1; var vp = Environment.GetEnvironmentVariable("VPAUSE");
+        if (vp != null) { var ab = vp.Split('-'); pa = double.Parse(ab[0], CultureInfo.InvariantCulture) * 60; pb = double.Parse(ab[1], CultureInfo.InvariantCulture) * 60; }
         var rng = new Random(3);
         int total = (int)(seconds * 60), drag = -1; double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
         for (int f = 0; f < total; f++)
         {
-            if (v.Phase == "play" && !v.TwistUp)
+            if (v.Phase == "play" && !v.TwistUp && !(f >= pa && f < pb))
             {
                 if (game is HugGame hg)
                 {
