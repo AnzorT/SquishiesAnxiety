@@ -1,8 +1,10 @@
 // Squishdoku's BLITZ MODE as src/squishdoku/BlitzGame.js plays it, in landscape (REDESIGN_V8): board after board, each on
 // its own short clock (Levels.BlitzSpecOf), no ✕, in the Crib's Dance Room. The top bar (pause, BLITZ MODE, BOARD n) and
-// the run's glass (CLEARED, BEST or NEW BEST!, 1 MISTAKE = GAME OVER, the board's clock) on the left, the board in the
-// middle, the buddy and the rule on the right.
-//   countdown  the run opens with 3, 2, 1, GO! (700 ms apart from 200): the first board cascades in on GO, its given
+// the run's wooden plaque (CLEARED, BEST or NEW BEST!, the board's clock) on the left, the board in the middle, the
+// buddy and the touch on the right. (2026-12-12, the user: no "1 MISTAKE = GAME OVER" line in the HUD; Blitz's own rules
+// as a card each time a run starts instead; the glass is the level's wooden plaque.)
+//   rules      each run opens with BLITZ MODE's rules card (the clock, the score, a mistake ends the run, the save): START
+//   countdown  then 3, 2, 1, GO! (700 ms apart from 200): the first board cascades in on GO, its given
 //              creature (the first row's) drops in once it's landed, 350 ms later its clock starts
 //   intro      every later board: it cascades in 40 ms after it's up, its given creature drops in, then its clock
 //   play       a right tap places a creature (the last one clears the board: everyone hops, the CLEARED number goes up
@@ -13,7 +15,8 @@
 //   over       GAME OVER: the boards cleared pay out (Levels.AfterBlitz), PLAY AGAIN or QUIT
 //   paused     the top bar's pause (or Android's back): the board hidden, the clock frozen (RESUME / START OVER / QUIT)
 // Every motion and delay is the app's. No UnityEngine here: SquishdokuScreen shows the layers and feeds the touches;
-// tools/unity/squishdoku-test runs it as is. Sounds and haptics through Audio/Snd.cs; the rewarded ad is Ui/AdHook's. Not ported: the buddy's live rig.
+// tools/unity/squishdoku-test runs it as is. Sounds and haptics through Audio/Snd.cs; the rewarded ad is Ui/AdHook's. The
+// buddy is SdBuddy (its live rig where the host draws it).
 // The profile is SdLevel.Profile, in memory; signed in, the run's pay is saved to the account too and a gem save is the
 // server's (SdSave: saveSquishdoku, squad.blitzSave; offline SpendGems takes the gems off the in-memory profile).
 using System;
@@ -86,7 +89,7 @@ namespace SquishSquad.Games.Squishdoku
         void AsInput(Action a) { bool was = _input; _input = true; try { a(); } finally { _input = was; } }
 
         // ---- state (BlitzGame.js) --------------------------------------------------------------------------------------
-        public string Phase { get; private set; } = "loading";   // loading | countdown | intro | play | between | save | over | paused
+        public string Phase { get; private set; } = "loading";   // loading | rules | countdown | intro | play | between | save | over | paused
         public int Idx { get; private set; }
         public int ClearedShown { get; private set; }
         public string Count { get; private set; }
@@ -134,6 +137,7 @@ namespace SquishSquad.Games.Squishdoku
             _started = false; _ended = false; _cleared = 0;
             Idx = 0; ClearedShown = 0;
             _adUsed = false; _gemSaves = 0; _saveErr = null; _warn = false; _over = null;
+            _rulesFirst = true;
             _label = Levels.Clock(Levels.BlitzSpecOf(0, _skill).Ms);
             _clk.Reset();
             _dirty = true;
@@ -157,11 +161,21 @@ namespace SquishSquad.Games.Squishdoku
                 _label = Levels.Clock(spec.Ms);
                 _warn = false;
                 _dirty = true;
-                SetPhase(_started ? "intro" : "countdown");
+                SetPhase(_started ? "intro" : _rulesFirst ? "rules" : "countdown");
             }
         }
 
         static SdCreature[] Pick(SdCreature[] roster, int k) => SdCreature.Pick(roster, k);
+
+        // the rules card's START: the countdown
+        bool _rulesFirst;
+        void StartRun()
+        {
+            if (Phase != "rules") return;
+            _rulesFirst = false;
+            Snd.Tap();
+            SetPhase("countdown");
+        }
 
         void MakeBoard()
         {
@@ -424,6 +438,7 @@ namespace SquishSquad.Games.Squishdoku
 
         /// <summary>BackHandler: playing pauses; the save card ends the run; anything else leaves.</summary>
         public void Back() => AsInput(() => { if (Phase == "play") PauseNow(); else if (Phase == "save") GameOver(); else Exit(); });
+        // (the rules card: back leaves, as its top bar's back does)
 
         void Again()
         {
@@ -436,7 +451,7 @@ namespace SquishSquad.Games.Squishdoku
         }
 
         // ---- the cards (PauseCard blitz, BlitzSaveCard, BlitzOverCard: always there, shown by the phase) ----------------
-        ICardView _pauseCard, _saveCard, _overCard;
+        ICardView _pauseCard, _saveCard, _overCard, _rulesCard;
         readonly List<ICardView> _cards = new List<ICardView>();
         public IEnumerable<ICardView> Cards => _cards;
         bool CardOpen { get { foreach (var c in _cards) if (c.Visible) return true; return false; } }
@@ -484,6 +499,14 @@ namespace SquishSquad.Games.Squishdoku
                 Show(ref _pauseCard, c);
             }
             else if (Phase != "paused") _pauseCard?.Hide();
+            if (Phase == "rules" && (_rulesCard == null || !_rulesCard.Visible))
+            {
+                ICardView c = SdBlitzCards.Rules(W, H, Levels.BlitzSaveGems(0), () => AsInput(StartRun));
+                _rulesCard?.Hide();
+                _rulesCard = c;
+                Show(ref _rulesCard, c);
+            }
+            else if (Phase != "rules") _rulesCard?.Hide();
             if (Phase == "save" && (_saveCard == null || !_saveCard.Visible))
             {
                 var st = SaveState();
@@ -523,10 +546,11 @@ namespace SquishSquad.Games.Squishdoku
         string _glassKey, _icon;
 
         static readonly TextStyle BoardNo = new TextStyle { Font = SdArt.Heavy, Size = 11, Color = "#ffffff", LetterSpacing = 0.8f, Shadows = new[] { new Shadow(SdArt.CRIB_INK, 0, 1, 1.5f) } };
-        static readonly TextStyle ScoreNum = new TextStyle { Font = SdArt.Display, Size = 30, Color = "#ffffff", Shadows = new[] { new Shadow(SdArt.CRIB_INK, 0, 2, 1.5f) } };
-        static readonly TextStyle ScoreLabel = new TextStyle { Font = SdArt.Display, Size = 10.5f, Color = "#ffe6c2", LetterSpacing = 1 };
-        public static readonly TextStyle Hint = new TextStyle { Font = SdArt.Heavy, Size = 11.5f, LineHeight = 16, Color = "#ffffff" };
-        static readonly string[] HintLines = { "Tap to place · no ✕ in Blitz", "one mistake ends the run!" };
+        // (on the wooden plaque, 2026-12-12: dark numbers with a cream edge, as Squish Stack's counter on the same plaque)
+        static readonly TextStyle ScoreNum = new TextStyle { Font = SdArt.Display, Size = 30, Color = SdArt.INK, Shadows = new[] { new Shadow("rgba(255,244,222,0.9)", 0, 1.5f, 0) } };
+        static readonly TextStyle ScoreLabel = new TextStyle { Font = SdArt.Display, Size = 10.5f, Color = "#8a5a2b", LetterSpacing = 1 };
+        public static readonly TextStyle Hint = new TextStyle { Font = SdArt.Heavy, Size = 11.5f, LineHeight = 16, Color = SdArt.INK };
+        static readonly string[] HintLines = { "Tap to place", "Beat each board's clock!" };
 
         // where things are (dp): the top bar's row 8 down (the title 40.891, BOARD n under it 2 dp up), the glass 6 + 2 below
         public static float HeaderH => SdArt.TitleH - 2 + UiSvg.LineBox(BoardNo);
@@ -534,9 +558,8 @@ namespace SquishSquad.Games.Squishdoku
         public static float GlassY => SdArt.HeaderY + HeaderH + 6 + 2;
         const float GlassX = 10, GlassW = SdArt.LeftW - 10;
         static float ScoreH => UiSvg.LineBox(ScoreNum) + UiSvg.LineBox(ScoreLabel) - 2;
-        public static float ChipY => GlassY + 2 + 6 + ScoreH + 6;
-        public static float BarY => ChipY + 24 + 8;
-        public static float GlassH => BarY - GlassY + SdArt.BarH + 6 + 2;
+        public static float BarY => GlassY + 3.5f + 6 + ScoreH + 8;
+        public static float GlassH => BarY - GlassY + SdArt.BarH + 6 + 3.5f;
         public static float BarX => GlassX + (GlassW - SdArt.BarW) / 2;
 
         /// <summary>The right column's glass and where the buddy and the hint go.</summary>
@@ -545,9 +568,9 @@ namespace SquishSquad.Games.Squishdoku
             float hw = 0;
             foreach (var l in HintLines) hw = Math.Max(hw, UiSvg.BoxWidth(l, Hint));
             float inner = Math.Max(80, hw);
-            float gw = 2 + 14 + inner + 14 + 2, gh = 2 + 4 + 80 + 12 + 2 * 16 + 4 + 2;
-            float gx = Card.Snap(w - SdArt.RightW + (SdArt.RightW - gw) / 2), gy = h - 10 - gh;
-            return (gx, gy, gw, gh, Card.Snap(gx + 16 + (inner - 80) / 2), gy + 6, Card.Snap(gx + 16 + (inner - hw) / 2), gy + 6 + 80 + 12, hw);
+            float gw = 3.5f + 14 + inner + 14 + 3.5f, gh = 3.5f + 6 + 80 + 8 + 2 * 16 + 6 + 3.5f;
+            float gx = Card.Snap(w - SdArt.RightW + (SdArt.RightW - gw) / 2), gy = h - 13 - gh;
+            return (gx, gy, gw, gh, Card.Snap(gx + 17.5f + (inner - 80) / 2), gy + 9.5f, Card.Snap(gx + 17.5f + (inner - hw) / 2), gy + 9.5f + 80 + 8, hw);
         }
 
         static string GlassSvg(int idx, int cleared, int top, float h)
@@ -555,25 +578,22 @@ namespace SquishSquad.Games.Squishdoku
             var s = new UiSvg(SdArt.LeftW, h);
             SdArt.RoomTitle(s, "Blitz Mode", 66, SdArt.HeaderY);
             s.Text($"BOARD {idx + 1}", 66, SdArt.HeaderY + SdArt.TitleH - 2, BoardNo);
-            s.Box(GlassX, GlassY, GlassW, GlassH, new BoxStyle { Background = SdArt.GLASS, Radius = 20, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
+            SdArt.Plaque(s, GlassX, GlassY, GlassW, GlassH, 20);
             // the score row: CLEARED | BEST (or NEW BEST!, gold), each at least 64 wide, 14 apart round a 2 dp line
             bool beat = cleared > top && top > 0;
             string best = Math.Max(top, cleared).ToString(), bestLabel = beat ? "NEW BEST!" : "BEST";
-            var gold = new TextStyle { Font = SdArt.Display, Size = 30, Color = "#ffd23a", Shadows = ScoreNum.Shadows };
-            var goldLabel = new TextStyle { Font = SdArt.Display, Size = 10.5f, Color = "#ffd23a", LetterSpacing = 1 };
+            var gold = new TextStyle { Font = SdArt.Display, Size = 30, Color = "#ffd23a", Shadows = new[] { new Shadow("#8a3a0e", 0, 2, 0) } };
+            var goldLabel = new TextStyle { Font = SdArt.Display, Size = 10.5f, Color = "#b85400", LetterSpacing = 1 };
             float w1 = Math.Max(64, Math.Max(UiSvg.BoxWidth(cleared.ToString(), ScoreNum), UiSvg.BoxWidth("CLEARED", ScoreLabel)));
             float w2 = Math.Max(64, Math.Max(UiSvg.BoxWidth(best, ScoreNum), UiSvg.BoxWidth(bestLabel, ScoreLabel)));
-            float rowW = w1 + 14 + 2 + 14 + w2, x0 = Card.Snap(GlassX + 2 + 12 + (GlassW - 28 - rowW) / 2), y0 = GlassY + 2 + 6;
+            float rowW = w1 + 14 + 2 + 14 + w2, x0 = Card.Snap(GlassX + (GlassW - rowW) / 2), y0 = GlassY + 3.5f + 6;
             float nh = UiSvg.LineBox(ScoreNum);
             s.Text(cleared.ToString(), x0, y0, ScoreNum, w1, 0.5f);
             s.Text("CLEARED", x0, y0 + nh - 2, ScoreLabel, w1, 0.5f);
-            s.Box(x0 + w1 + 14, y0 + 6, 2, ScoreH - 12, new BoxStyle { Background = "rgba(255,255,255,0.35)", Radius = 1 });
+            s.Box(x0 + w1 + 14, y0 + 6, 2, ScoreH - 12, new BoxStyle { Background = "rgba(91,52,24,0.25)", Radius = 1 });
             float x2 = x0 + w1 + 14 + 2 + 14;
             s.Text(best, x2, y0, beat ? gold : ScoreNum, w2, 0.5f);
             s.Text(bestLabel, x2, y0 + nh - 2, beat ? goldLabel : ScoreLabel, w2, 0.5f);
-            // the rule
-            float cw = UiSvg.BoxWidth("1 MISTAKE = GAME OVER", new TextStyle { Font = SdArt.Display, Size = 11.5f, LetterSpacing = 0.5f }) + 22;
-            SdArt.Chip(s, Card.Snap(GlassX + (GlassW - cw) / 2), ChipY, "1 MISTAKE = GAME OVER", "#e01e4a");
             return s.Markup;
         }
 
@@ -622,12 +642,12 @@ namespace SquishSquad.Games.Squishdoku
             if (_right.Markup == null)
             {
                 var s = new UiSvg(W, H);
-                s.Box(R.gx, R.gy, R.gw, R.gh, new BoxStyle { Background = SdArt.GLASS, Radius = 22, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
-                for (int i = 0; i < HintLines.Length; i++) s.Text(HintLines[i], R.hx, R.hy + i * 16, Hint);
+                SdArt.Plaque(s, R.gx, R.gy, R.gw, R.gh, 22);
+                for (int i = 0; i < HintLines.Length; i++) s.Text(HintLines[i], R.hx, R.hy + i * 16, Hint, R.hw, 0.5f);
                 _right.Set(s.Markup, W, H, 0);
             }
             o.Add(_right);
-            _buddy.Layers(R.bx, R.by, o);
+            _buddy.Layers(R.bx, R.by, o, 1, CardOpen || Phase == "paused");
             // the cards, then the new best's confetti over them
             foreach (var c in _cards)
             {

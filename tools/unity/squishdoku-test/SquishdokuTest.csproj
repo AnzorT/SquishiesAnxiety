@@ -13,7 +13,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
-    <Compile Include="../../../unity/Assets/Scripts/Games/Squishdoku/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Squishdoku/SquishdokuGame.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SquishdokuScreen.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squishdoku/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Squishdoku/SquishdokuGame.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SquishdokuScreen.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdStillCache.cs" />
     <!-- the games' shared screens and level map (Squishdoku's map is Squish Hop's LevelMap since 2026-11-26), with what
          they need, as maps-test -->
     <Compile Include="../../../unity/Assets/Scripts/Games/Shared/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Shared/GameScreenHost.cs;../../../unity/Assets/Scripts/Games/Shared/AccountSaves.cs" />

@@ -4,6 +4,10 @@
 // sweeping across them) until it's built two frames later, then fades in over them in 160 ms). The wood page behind the
 // hub, the menu's world behind the map (fading in with its slide); the top bar (back, LEVELS, LV n) over both; the map
 // kept, asleep, under a level, so leaving the level is instant; HOW TO PLAY over everything (on the first visit too).
+// (2026-12-12, the user: the stars "to be a required field in order to progress to the next room with the next levels")
+// Each chapter's room opens with the stars Games/Shared/StarGate asks: the map holds its first level (LevelMap.SetGates),
+// a level's NEXT asks GateMessage, a held level never starts; the top bar's star pill counts them (have/need while a
+// gate is ahead).
 //   hub   → Regular → map → a level → (MAP / QUIT) map   ·  hub → Blitz → (QUIT) hub  ·  back: rules → map → hub → out
 // No UnityEngine here: SquishdokuScreen shows the layers and feeds the touches; tools/unity/squishdoku-test runs it as is.
 using System;
@@ -12,6 +16,7 @@ using SquishSquad.Anim;
 using SquishSquad.Audio;
 using SquishSquad.Games.Shared;
 using SquishSquad.Ui;
+using SquishSquad.Ui.Blitz;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Vector;
 
@@ -19,6 +24,35 @@ namespace SquishSquad.Games.Squishdoku
 {
     public sealed class SdScreen
     {
+        /// <summary>The stars each level asks before it, if it opens a chapter's room (StarGate.ByRooms over the chapters'
+        /// rooms, as the map's roomOf).</summary>
+        public static readonly Func<int, int> Gate = StarGate.ByRooms(i => Levels.RoomOfChapter(Levels.ChapterOf(i + 1)), Levels.LevelCount);
+
+        /// <summary>The stars the player has: every level's best, summed.</summary>
+        public static int StarsOf(SdkRecord rec)
+        {
+            int n = 0;
+            if (rec.Best != null) foreach (var v in rec.Best.Values) n += (int)Js.OrNumber(v, 0);
+            return n;
+        }
+
+        /// <summary>The words for level lv held at its gate, or null when it may be played.</summary>
+        public static string GateMessage(int lv)
+        {
+            var rec = Levels.Record(SdLevel.Profile);
+            int have = StarsOf(rec);
+            return StarGate.Holds(lv, (int)rec.Lv, have, Gate) ? StarGate.Message(Gate(lv), have) : null;
+        }
+
+        /// <summary>The stars the next gate ahead asks (the player's own level's if it's held there, else the next room's
+        /// after it; 0: none left).</summary>
+        static int NextNeed(SdkRecord rec, int have)
+        {
+            int cur = Math.Max(1, (int)rec.Lv);
+            for (int lv = cur; lv <= Levels.LevelCount; lv++) { int g = Gate(lv); if (g > 0 && (lv > cur || g > have)) return g; }
+            return 0;
+        }
+
         /// <summary>Leaving Squishdoku (the top bar's back on the hub, Android's back there).</summary>
         public Action OnExit;
         /// <summary>The month, for the map's world (royal/WorldBg.js seasonNow).</summary>
@@ -54,6 +88,7 @@ namespace SquishSquad.Games.Squishdoku
             _orb = new SdLayer("back").Set(xml("orb-back"), 40, 40, 8);
             _title = new SdLayer("levels title");
             _pill = new SdLayer("lv pill");
+            _stars = new SdLayer("star pill");
             _bonesL = new SdLayer("bones");
             _hub = MakeHub();
             _built = "hub";
@@ -100,6 +135,8 @@ namespace SquishSquad.Games.Squishdoku
         public LevelMap Map => _map;
         public SdLevel Level => _level;
         public SdBlitz Blitz => _blitz;
+        /// <summary>The board on screen now, a level's or a run's (the host decodes its stills ahead), or null.</summary>
+        public SdBoard Board => _level?.BoardView ?? _blitz?.Board;
         /// <summary>The view's content is built (its placeholders gone or going).</summary>
         public bool Ready => _ready;
 
@@ -114,6 +151,7 @@ namespace SquishSquad.Games.Squishdoku
             _slideA.Start();
             string was = View;
             View = next;
+            _have = -1;
             _tk.ClearTimeout(_underTimer);
             _roomUnder = next == "play";
             // what goes: the hub and a level or a run (their ViewSlot is keyed by the view); the map unless a level is
@@ -153,7 +191,7 @@ namespace SquishSquad.Games.Squishdoku
                     NodePops();
                     break;
                 case "play":
-                    _level = new SdLevel(W, H, _playLv, _head, _cast, _buddy, _xml, _tk);
+                    _level = new SdLevel(W, H, _playLv, _head, _cast, _buddy, _xml, _tk) { GateMessage = GateMessage, AdsFree = AdsFree, AdReady = AdReady, ShowAd = ShowAd };
                     _level.OnExit = unlocked => AsInput(() => LeaveLevel(unlocked));
                     Effect(() => _underTimer = _tk.SetTimeout(() => _roomUnder = false, 900));
                     break;
@@ -177,7 +215,24 @@ namespace SquishSquad.Games.Squishdoku
             OnToggleHead = () => { _head = !_head; _hub?.SetHead(_head); OnHeadChanged?.Invoke(_head); },
         };
 
-        void StartLevel(int lv) { _playLv = lv; _justUnlocked = null; Go("play"); }
+        void StartLevel(int lv)
+        {
+            // (a level held at its room's gate never starts: the map's tap, a deep link, the hub)
+            var msg = GateMessage(lv);
+            if (msg != null) { OpenGate(msg); return; }
+            _playLv = lv; _justUnlocked = null; Go("play");
+        }
+
+        // ---- the star gate's card over the map (a held level tapped) --------------------------------------------------------
+        ICardView _gate;
+        public bool GateOpen => _gate != null && _gate.Visible;
+        void OpenGate(string msg)
+        {
+            if (GateOpen) return;
+            Snd.Play("sd_wrong");
+            var c = _gate = SdCards.GateCard(W, H, msg, null, () => AsInput(() => _gate?.Hide()));
+            Effect(() => c.Show());
+        }
 
         // ---- the level map (Hop's) ------------------------------------------------------------------------------------------
         // under the screen's top bar (48 dp)
@@ -194,6 +249,7 @@ namespace SquishSquad.Games.Squishdoku
             var map = new LevelMap(list, W, MapTop, H - MapTop, heads, MapBanner, MapRoomCard, roomOf: i => Levels.RoomOfChapter(Levels.ChapterOf(i + 1)), rowAt: 0.75f)
             {
                 OnPlay = lv => AsInput(() => StartLevel(lv)),
+                OnGated = (lv, need, have) => AsInput(() => OpenGate(StarGate.Message(need, have))),
             };
             RefreshMap(rec, map);
             return map;
@@ -202,6 +258,7 @@ namespace SquishSquad.Games.Squishdoku
         {
             map ??= _map;
             map?.SetRecord((int)rec.Lv, lv => (int)Js.OrNumber(rec.Best.TryGetValue(Js.IntKey(lv), out var b) ? b : null, 0));
+            map?.SetGates(Gate, StarsOf(rec));
         }
         // a chapter's banner: CHAPTER n · ROOM (`i`: its first level, from 0)
         static string MapBanner(int i)
@@ -267,6 +324,7 @@ namespace SquishSquad.Games.Squishdoku
             if (View == "play") { _level?.Back(); return; }
             if (View == "blitz") { _blitz?.Back(); return; }
             if (RulesOpen) SetRules(false);
+            else if (GateOpen) _gate.Hide();
             else if (View == "map") Go("hub");
             else { Snd.Budget(0); OnExit?.Invoke(); }
             Snd.Play("sd_boardOut");
@@ -316,11 +374,27 @@ namespace SquishSquad.Games.Squishdoku
         }
 
         // ---- the top bar (hub and map) ------------------------------------------------------------------------------------
-        readonly SdLayer _wood, _world, _orb, _title, _pill, _bonesL;
+        readonly SdLayer _wood, _world, _orb, _title, _pill, _stars, _bonesL;
+        // the star pill's count: (re)counted as a view opens (the stars only change in a level)
+        int _have = -1, _need;
+        string _starsKey;
         static readonly TextStyle TitleText = new TextStyle { Font = SdArt.Display, Size = 22, LetterSpacing = 1.5f, Color = "#ffffff", Shadows = new[] { new Shadow(SdArt.INK, 0, 2.5f, 1) } };
         static readonly TextStyle PillText = new TextStyle { Font = SdArt.Display, Size = 13, Color = "#ffffff" };
         string _pillKey;
         bool _orbDown;
+
+        // the star pill: the top bar's pill (LV n's), a gold star, "have/need" (gold once the next room's stars are in)
+        static (string svg, float w, float h) StarPill(string text, bool met)
+        {
+            var t = met ? new TextStyle { Font = SdArt.Display, Size = 13, Color = "#ffe08a" } : PillText;
+            float tw = UiSvg.BoxWidth(text, t);
+            float w = 2.5f + 8 + 18 + 4 + tw + 11 + 2.5f, h = UiSvg.LineBox(PillText) + 8 + 5;
+            var s = new UiSvg(w, h);
+            s.Box(0, 0, w, h, new BoxStyle { Background = "#b8641c", Radius = 999, BorderWidth = 2.5f, BorderColor = "#ffffff" });
+            s.Drawing(SdArt.StarPath("#ffd23a", "#7a3a00"), 2.5f + 8, (h - 18) / 2, 18, 18, "0 0 24 24");
+            s.Text(text, 2.5f + 8 + 18 + 4, 6.5f, t);
+            return (s.Markup, w, h);
+        }
 
         void Cover(SdLayer l, string picture, double iw, double ih)
         {
@@ -412,6 +486,19 @@ namespace SquishSquad.Games.Squishdoku
                     _title.Transform = Affine.Translate(54, 6);
                     o.Add(_title); o.Add(_pill);
                 }
+                // the stars (2026-12-12, the user: "at the top right we have number of stars collected, currently they
+                // don't have any meaning"): what they're for, have/need of the next room's gate while one is ahead
+                // (counted, and the pill drawn again, only as a view opens: not every frame)
+                if (_have < 0)
+                {
+                    _have = StarsOf(rec); _need = NextNeed(rec, _have);
+                    string sk = _need > 0 ? $"{_have}/{_need}" : _have.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    if (sk != _starsKey) { _starsKey = sk; var (ps, pw, ph) = StarPill(sk, _need > 0 && _have >= _need); _stars.Set(ps, pw, ph, 2); }
+                }
+                float sx = W - 14 - _stars.W - (View == "map" ? _pill.W + 8 : 0);
+                _stars.Transform = Affine.Translate(sx, 6 + (40 - _stars.H) / 2) * Affine.Translate(SlideX.Evaluate(sl) * (View == "hub" ? 1 : 0), 0);
+                _stars.Opacity = View == "map" ? 1 : viewOp;
+                o.Add(_stars);
             }
             // the view, sliding in
             float content = _bonesUp ? (float)_reveal.GetValue() : 1;
@@ -439,6 +526,12 @@ namespace SquishSquad.Games.Squishdoku
                 foreach (var l in _rules.Layers()) o.Add(SdLayer.Mirror(l, _mirrors));
                 if (!_rules.Shown) _rules = null;
             }
+            if (_gate != null)
+            {
+                _gate.Update();
+                foreach (var l in _gate.Layers()) o.Add(SdLayer.Mirror(l, _mirrors));
+                if (!_gate.Shown) _gate = null;
+            }
             if (_proxies.Count > o.Count + 64)
             {
                 var seen = new HashSet<SdLayer>(o);
@@ -457,6 +550,7 @@ namespace SquishSquad.Games.Squishdoku
         {
             _downOn = 0;
             if (_rules != null && _rules.Visible) { _rules.Down(x, y); _downOn = 1; return; }
+            if (GateOpen) { _gate.Down(x, y); _downOn = 4; return; }
             bool full = View == "play" || View == "blitz";
             if (!full && OnOrb(x, y)) { _orbDown = true; _downOn = 2; return; }
             if (!_ready) return;
@@ -480,6 +574,7 @@ namespace SquishSquad.Games.Squishdoku
             int was = _downOn;
             _downOn = 0;
             if (was == 1) { _rules?.Up(x, y); return; }
+            if (was == 4) { _gate?.Up(x, y); return; }
             if (was == 2)
             {
                 _orbDown = false;
@@ -501,6 +596,7 @@ namespace SquishSquad.Games.Squishdoku
         {
             Layers();
             var all = new List<CardButton>(RulesButtons());
+            if (GateOpen) all.AddRange(_gate.Buttons);
             if (_level != null) foreach (var c in _level.Cards) if (c.Visible) all.AddRange(c.Buttons);
             if (_blitz != null) foreach (var c in _blitz.Cards) if (c.Visible) all.AddRange(c.Buttons);
             foreach (var b in all)

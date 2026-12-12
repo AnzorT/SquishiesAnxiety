@@ -29,8 +29,11 @@ namespace SquishSquad.Games.Squishdoku
         readonly HashSet<SdLayer> _seen = new HashSet<SdLayer>();
         readonly List<SdLayer> _gone = new List<SdLayer>();
         readonly HashSet<string> _heads = new HashSet<string>();
-        // the cards' live characters (the result card's three, the fail card's sad one), as CardPieces draws them
+        // the cards' live characters (the result card's three, the fail card's sad one) and the buddy's rig, as CardPieces
+        // draws them
         readonly Dictionary<SdLayer, CardPieces.ILive> _live = new Dictionary<SdLayer, CardPieces.ILive>();
+        // the creatures' current stills (the board's, the buddy's): decoded once, with mipmaps, freed as Squishdoku closes
+        readonly SdStillCache _stills = new SdStillCache();
 
         public static SquishdokuScreen Create(Transform parent, float screenW = 0, float screenH = 0)
         {
@@ -145,7 +148,14 @@ namespace SquishSquad.Games.Squishdoku
             _tk.Tick(Time.unscaledTimeAsDouble * 1000);
             HandleInput();
             if (_screen != null) Sync();
+            // (a new board's stills, one a frame while they're hidden: its cushions cascade in first)
+            var board = _screen?.Board;
+            if (board != _board) { _board = board; if (board != null) foreach (var p in board.Pictures) _stills.Want(p); }
+            _stills.Step();
         }
+
+        SdBoard _board;
+        void OnDestroy() => _stills.Clear();
 
         void OnApplicationPause(bool paused)
         {
@@ -171,9 +181,12 @@ namespace SquishSquad.Games.Squishdoku
                     continue;
                 }
                 if (!_pieces.TryGetValue(l, out var e)) e = (UiPiece.Create(transform, l.Name, 0), -1);
-                if (e.version != l.Version)
+                // (a still not decoded yet waits, hidden, while its layer is: decoded one a frame; showing, at once)
+                bool shown = l.Visible && l.Opacity > 0;
+                if (e.version != l.Version && l.Picture != null && !shown && !_stills.Ready(l.Picture)) _stills.Want(l.Picture);
+                else if (e.version != l.Version)
                 {
-                    if (l.Picture != null) e.piece.SetPicture(UiPiece.LoadPicture(l.Picture), l.W, l.H);
+                    if (l.Picture != null) e.piece.SetPicture(_stills.Get(l.Picture), l.W, l.H);
                     else if (l.Solid != null) e.piece.SetColor(l.Solid, l.W, l.H);   // (2026-11-29: a card's dim, one colour)
                     else e.piece.SetSvg(l.Markup, l.W, l.H, l.Margin);
                     e.version = l.Version;

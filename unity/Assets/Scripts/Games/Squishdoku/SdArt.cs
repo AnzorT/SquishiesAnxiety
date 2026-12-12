@@ -111,45 +111,55 @@ namespace SquishSquad.Games.Squishdoku
         public const string GLASS = "rgba(91,58,41,0.75)";
         static readonly TextStyle SubText = new TextStyle { Font = Heavy, Size = 11, Color = "#ffffff", LetterSpacing = 0.6f, Shadows = new[] { new Shadow(CRIB_INK, 0, 1, 1.5f) } };
         public static readonly TextStyle ChipText = new TextStyle { Font = Display, Size = 11.5f, LetterSpacing = 0.5f, Color = "#ffffff" };
-        static readonly TextStyle PerfectText = new TextStyle { Font = Display, Size = 10.5f, LetterSpacing = 0.6f, Color = "#ffe08a" };
-        static readonly TextStyle LostText = new TextStyle { Font = Display, Size = 10.5f, LetterSpacing = 0.6f, Color = "#e9d6ff" };
+        // (2026-12-12: the line sits on the wooden plaque now, so it's dark: gold for the PERFECT run, brown after)
+        static readonly TextStyle PerfectText = new TextStyle { Font = Display, Size = 10.5f, LetterSpacing = 0.6f, Color = "#9a4a00" };
+        static readonly TextStyle LostText = new TextStyle { Font = Display, Size = 10.5f, LetterSpacing = 0.6f, Color = INK };
         static readonly TextStyle PhaseText = new TextStyle { Font = Black, Size = 11, LetterSpacing = 0.6f, Color = "#ffffff" };
-        public static readonly TextStyle BarLabel = new TextStyle { Font = Display, Size = 13.5f, Color = INK };
+        public static readonly TextStyle BarLabel = new TextStyle { Font = Display, Size = 13.5f, Color = "#ffffff", Shadows = new[] { new Shadow(CRIB_INK, 0, 1.2f, 1.5f) } };
 
         // where the left column's pieces are (dp from the screen's top-left): the header row 8 down, 62.891 tall (the
-        // title 40.891 + its chips 24 - 2), the glass 6 + 2 below it, the phase pill 6 below the glass
+        // title 40.891 + its chips 24 - 2), the plaque 6 + 2 below it, the phase pill 6 below the plaque. On the plaque
+        // (2026-12-12, the user: "instead of showing the 3 creatures next to the timer, present the hearts"): the row of
+        // the three hearts and the stars still on offer, the line, the clock's bar with its star markers.
         public const float HeaderY = 8, TitleH = 40.891f, ChipsY = HeaderY + TitleH - 2;
         public const float CribX = 10, CribY = HeaderY + (TitleH - 2 + 24 - 52) / 2;   // centred in the header row
         public const float GlassX = 10, GlassY = HeaderY + TitleH - 2 + 24 + 6 + 2, GlassW = LeftW - 10;
-        public const float RowY = GlassY + 2 + 4, RowH = 52;
-        public static float PerfectY => RowY + RowH + 2;
-        /// <summary>The glass's line: one centred line, or wrapped (left-aligned) in the glass's 198 dp when it's too long.</summary>
-        public static List<string> PerfectLines(bool perfect)
+        public const float RowY = GlassY + 3 + 7, RowH = 30;
+        /// <summary>The hearts (28 dp, 4 apart), a divider, the stars on offer (22 dp, 3 apart), centred on the plaque.</summary>
+        public const float HeartS = 28, HeartGap = 4, StarS = 22, StarGap = 3, Divider = 26;
+        public const float RowW = 3 * HeartS + 2 * HeartGap + Divider + 3 * StarS + 2 * StarGap;
+        public static float RowX => Card.Snap(GlassX + (GlassW - RowW) / 2);
+        public static float HeartX(int i) => RowX + i * (HeartS + HeartGap);
+        public static float StarX(int i) => RowX + 3 * HeartS + 2 * HeartGap + Divider + i * (StarS + StarGap);
+        public static float StarY => RowY + (RowH - StarS) / 2;
+        public static float HeartY => RowY + (RowH - HeartS) / 2;
+        public static float PerfectY => RowY + RowH + 5;
+        /// <summary>The plaque's line about the stars: one centred line, or wrapped (left-aligned) when it's too long.
+        /// `mistake`: a mistake was made (1 ★); else, the PERFECT run gone, the clock decides.</summary>
+        public static List<string> PerfectLines(bool perfect, bool mistake = false)
         {
             var t = perfect ? PerfectText : LostText;
-            var line = perfect ? "NO ✕ + NO MISTAKES = PERFECT ×3" : "BEAT THE CREATURES ON THE CLOCK";
+            var line = perfect ? "NO MISTAKES + NO ✕ = PERFECT" : mistake ? "A MISTAKE: THIS ONE PAYS 1 ★" : "BEAT THE CLOCK TO KEEP YOUR ★";
             return UiSvg.BoxWidth(line, t) <= GlassW - 28 ? new List<string> { line } : CardArt.Wrap(line, t, GlassW - 28);
         }
-        public static float BarY(bool perfect) => PerfectY + UiSvg.LineBox(PerfectText) * PerfectLines(perfect).Count + 22;
+        public static float BarY(bool perfect, bool mistake = false) => PerfectY + UiSvg.LineBox(PerfectText) * PerfectLines(perfect, mistake).Count + 22;
         public const float BarW = 196, BarH = 34;
         public static float BarX => GlassX + GlassW / 2 - BarW / 2;
-        public static float GlassH(bool perfect) => BarY(perfect) + BarH + 8 + 2 - GlassY;
-        public static float PhaseY(bool perfect) => GlassY + GlassH(perfect) + 6;
-        /// <summary>The score heads: 40, 46, 40 dp, each in a box 6 dp bigger, 4 dp apart, centred in the glass.</summary>
-        public static readonly float[] SlotW = { 46, 52, 46 };
-        public static float RowX => GlassX + GlassW / 2 - (46 + 52 + 46 + 8) / 2f;
-        public static float SlotX(int i) => RowX + (i == 0 ? 0 : i == 1 ? 50 : 106);
+        public static float GlassH(bool perfect, bool mistake = false) => BarY(perfect, mistake) + BarH + 7 + 3 - GlassY;
+        public static float PhaseY(bool perfect, bool mistake = false) => GlassY + GlassH(perfect, mistake) + 6;
 
         public sealed class Left
         {
             public string Room, Phase, Sub;           // the room's name, the time of day (null: no pill), "LEVEL 12 · 5×5"
             public int Tier;
             public bool Head;                         // HEAD START's chip
-            public bool Perfect;                      // NO ✕ + NO MISTAKES (or BEAT THE CREATURES)
+            public bool Perfect;                      // NO MISTAKES + NO ✕ (or the clock decides)
+            public bool Mistake;                      // a mistake was made (1 ★)
+            public string Key => $"{Room}|{Phase}|{Sub}|{Tier}|{Head}|{Perfect}|{Mistake}";
         }
 
-        /// <summary>The left column's still parts (the room title, the chips, the glass panel, its line of text, the time
-        /// of day), 236 x h.</summary>
+        /// <summary>The left column's still parts (the room title, the chips, the plaque, the empty hearts' and stars'
+        /// places, its line of text, the time of day), 236 x h.</summary>
         public static string LeftColumn(Left d, float h) => LeftColumn(d, h, out _);
 
         /// <summary>`w`: its width, 236 unless the chips run on past the column (they do, over the board, with HEAD START).</summary>
@@ -164,15 +174,51 @@ namespace SquishSquad.Games.Squishdoku
             x += UiSvg.BoxWidth(d.Sub, SubText) + 5;
             x += Chip(s, x, ChipsY, TIER_NAMES[d.Tier], TIER_COLORS[d.Tier]) + 5;
             if (d.Head) Chip(s, x, ChipsY, "HEAD START", "#ffb02e");
-            // the glass
-            s.Box(GlassX, GlassY, GlassW, GlassH(d.Perfect), new BoxStyle { Background = GLASS, Radius = 20, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
+            // the plaque, and on it the row's empty places: three hearts, the divider, three stars
+            Plaque(s, GlassX, GlassY, GlassW, GlassH(d.Perfect, d.Mistake), 20);
+            for (int i = 0; i < 3; i++)
+            {
+                s.Drawing(HeartPath("rgba(91,52,24,0.28)", "rgba(255,255,255,0.7)"), HeartX(i), HeartY, HeartS, HeartS, "0 0 24 24");
+                s.Drawing(StarPath("rgba(91,52,24,0.22)", "rgba(255,255,255,0.6)"), StarX(i), StarY, StarS, StarS, "0 0 24 24");
+            }
+            float dx = RowX + 3 * HeartS + 2 * HeartGap + Divider / 2 - 1;
+            s.Box(dx, RowY + 3, 2, RowH - 6, new BoxStyle { Background = "rgba(91,52,24,0.25)", Radius = 1 });
             var pt = d.Perfect ? PerfectText : LostText;
-            var lines = PerfectLines(d.Perfect);
+            var lines = PerfectLines(d.Perfect, d.Mistake);
             if (lines.Count == 1) s.Text(lines[0], Card.Snap(GlassX + GlassW / 2 - UiSvg.BoxWidth(lines[0], pt) / 2), PerfectY, pt);
             else for (int i = 0; i < lines.Count; i++) s.Text(lines[i], GlassX + 14, PerfectY + i * UiSvg.LineBox(pt), pt);
-            if (d.Phase != null) PhasePill(s, 10, PhaseY(d.Perfect), d.Phase);
+            if (d.Phase != null) PhasePill(s, 10, PhaseY(d.Perfect, d.Mistake), d.Phase);
             return s.Markup;
         }
+
+        // ---- the HUD's plaques (2026-12-12, the user: the timer bar "looks out of context when looking at it with the game
+        // itself (also the background of the layer that it is in)"): the hub's wooden plaques (Hub.js's panels,
+        // Resources/Squishdoku/panel-*.xml) in place of the brown glass: a dark lip under a warm rim, the planked face, a
+        // shine along its top and a shade along its bottom. One pass: no layers, no filters (OPTIMIZATION.md); the face's
+        // planks are cut to it with a clip-path ----------------------------------------------------------------------------
+        public const string WOOD_EDGE = "rgb(107,68,38)";
+        public static void Plaque(UiSvg s, float x, float y, float w, float h, float r)
+        {
+            s.Box(x, y + 3, w, h, new BoxStyle { Background = WOOD_EDGE, Radius = r });
+            s.Box(x, y, w, h, new BoxStyle { Gradient = new[] { "rgb(248,220,174)", "rgb(217,160,102)", "rgb(168,110,58)" }, Radius = r, BorderWidth = 1.5f, BorderColor = WOOD_EDGE });
+            float fx = x + 3.5f, fy = y + 3.5f, fw = w - 7, fh = h - 7, fr = Math.Max(2, r - 3.5f);
+            s.Box(fx, fy, fw, fh, new BoxStyle { Gradient = new[] { "rgb(242,204,152)", "rgb(222,170,112)", "rgb(196,140,82)" }, Radius = fr });
+            var clip = s.NewId("pq");
+            s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(fx, fy, fw, fh, new[] { fr, fr, fr, fr })}\"/></clipPath>");
+            s.Open($"clip-path=\"url(#{clip})\"");
+            for (float px = fx + 34; px < fx + fw - 8; px += 46) s.Box(px, fy, 1.5f, fh, new BoxStyle { Background = "rgba(107,68,38,0.1)" });
+            s.Box(fx, fy + fh * 0.84f, fw, fh * 0.16f, new BoxStyle { Gradient = new[] { "rgba(60,30,10,0)", "rgba(60,30,10,0.22)" } });
+            s.Box(fx, fy, fw, 1.5f, new BoxStyle { Background = "rgba(255,255,255,0.55)" });
+            s.Close();
+        }
+
+        // Hearts.js's heart and MapArt's star, as drawings in a 24 x 24 box
+        public static string HeartPath(string fill, string stroke) => $"<path d=\"{HEART_D}\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"2\" stroke-linejoin=\"round\"/>";
+        public const string STAR_D = "M12 2.2 L14.9 8.6 L21.8 9.3 L16.6 14 L18.1 20.9 L12 17.4 L5.9 20.9 L7.4 14 L2.2 9.3 L9.1 8.6 Z";
+        public static string StarPath(string fill, string stroke) => $"<path d=\"{STAR_D}\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>";
+        /// <summary>A star still on offer (gold, brown edge, a shine), `size` dp square.</summary>
+        public static string Star(float size) =>
+            new UiSvg(size, size).Drawing(StarPath("#ffd23a", "#b86200") + "<path d=\"M8.6 9.6 L10.4 6.2\" stroke=\"#fff6c2\" stroke-width=\"1.6\" stroke-linecap=\"round\" fill=\"none\"/>", 0, 0, size, size, "0 0 24 24").Markup;
 
         static float ChipsEnd(Left d)
         {
@@ -229,10 +275,6 @@ namespace SquishSquad.Games.Squishdoku
             return s.Markup;
         }
 
-        /// <summary>Hud.js ScoreRow's glow: the gold band behind the heads (192 x 40, a horizontal fade).</summary>
-        public static string Glow() =>
-            new UiSvg(192, 40).Box(0, 0, 192, 40, new BoxStyle { Gradient = new[] { "rgba(255,226,92,0)", "rgba(255,226,92,0.85)", "rgba(255,226,92,0)" }, GradientAngle = 90, Radius = 999 }).Markup;
-
         /// <summary>(2026-11-29) Device pixels per dp the timer bars are shown at (each Unity host sets it; 0, the tests:
         /// the fill in 1900 steps, as before).</summary>
         public static float BarPx;
@@ -245,95 +287,109 @@ namespace SquishSquad.Games.Squishdoku
         /// warning's 1/50 step changes.</summary>
         public static long BarStep(double frac, float w = BarW) => (long)Math.Round(frac * BarSteps(w));
 
-        /// <summary>Hud.js TimerBar under its label and markers: the track with the fill `frac` of the way, yellow then red as
-        /// it runs down, and the last seconds' red wash (`warn` its opacity). `w` (196) x 34.</summary>
+        /// <summary>The clock's bar (2026-12-12, the user: "update the style and texture of the progress bar, it looks out
+        /// of context"): a strip of the board's own plush, a cushion's dark ring, white piping and a dark wooden groove,
+        /// the fill a cushion's body (the emerald patch, going to the gold one, then the ruby one as time runs down: the
+        /// cushions' PATCHES) with their white stitching along it and a soft shine on top, and the last seconds' red wash
+        /// (`warn` its opacity). `w` (196) x 34, as before (Sort's level and Hop's Blitz draw theirs with it too).</summary>
         public static string Bar(double frac, double warn, float w = BarW)
         {
-            float inner = w - 6;
             var s = new UiSvg(w, BarH);
-            var track = new BoxStyle { Background = "rgba(91,52,24,0.28)", Radius = 999 };
-            s.Box(0, 6, w, 22, track);
+            const float gy = 9, gh = 16;
+            float gx = 4.5f, gw = w - 9;
+            s.Box(0, 6.5f, w, 24, new BoxStyle { Background = "rgba(60,30,10,0.35)", Radius = 999 });   // its drop
+            s.Box(0, 4, w, 26, new BoxStyle { Background = RING, Radius = 999 });                         // the ring
+            s.Box(2.25f, 6.25f, w - 4.5f, 21.5f, new BoxStyle { Background = "#ffffff", Radius = 999 });  // the piping
+            s.Box(gx - 0.75f, gy - 0.75f, gw + 1.5f, gh + 1.5f, new BoxStyle { Background = RING, Radius = 999 });
+            s.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { "rgb(84,50,26)", "rgb(122,78,44)" }, Radius = 999 });   // the groove
             var clip = s.NewId("bc");
-            s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(3, 9, inner, 16, new[] { 996f, 996, 996, 996 })}\"/></clipPath>");
+            s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(gx, gy, gw, gh, new[] { 996f, 996, 996, 996 })}\"/></clipPath>");
             s.Open($"clip-path=\"url(#{clip})\"");
             double f = Math.Max(0, Math.Min(1, frac));
-            double shift = -inner * (1 - f);
-            double yellow = Clamp01((0.45 - frac) / 0.25), red = Clamp01((0.2 - frac) / 0.14);
+            double gold = Clamp01((0.45 - frac) / 0.25), ruby = Clamp01((0.2 - frac) / 0.14);
             if (f > 0)
             {
-                s.Open($"transform=\"translate({F(shift)} 0)\"");
-                s.Box(3, 9, inner, 16, new BoxStyle { Gradient = new[] { "#b8ffd9", "#3ddc97" } });
-                if (yellow > 0) s.Box(3, 9, inner, 16, new BoxStyle { Gradient = new[] { "#fff3a0", "#ffc233" }, Opacity = (float)yellow });
-                if (red > 0) s.Box(3, 9, inner, 16, new BoxStyle { Gradient = new[] { "#ffb3c0", "#ff4d6d" }, Opacity = (float)red });
-                s.Box(9, 11, inner - 12, 5, new BoxStyle { Background = "rgba(255,255,255,0.55)", Radius = 9 });
+                s.Open($"transform=\"translate({F(-gw * (1 - f))} 0)\"");
+                s.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { PATCHES[4][2], PATCHES[4][1], PATCHES[4][0] }, Radius = 999 });
+                if (gold > 0) s.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { PATCHES[2][2], PATCHES[2][1], PATCHES[2][0] }, Radius = 999, Opacity = (float)gold });
+                if (ruby > 0) s.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { PATCHES[8][2], PATCHES[8][1], PATCHES[8][0] }, Radius = 999, Opacity = (float)ruby });
+                // the stitching, a cushion's (1.2 dp dashes), and the shine
+                if (gw * f > 16) s.Raw($"<path d=\"M{F(gx + 7)} {F(gy + gh * 0.66f)} H{F(gx + gw - 7)}\" stroke=\"rgba(255,255,255,0.75)\" stroke-width=\"1.2\" stroke-dasharray=\"3 2.4\" stroke-linecap=\"round\" fill=\"none\"/>");
+                s.Box(gx + 6, gy + 2, gw - 12, 4.5f, new BoxStyle { Background = "rgba(255,255,255,0.5)", Radius = 9 });
                 s.Close();
             }
-            if (warn > 0) s.Box(3, 9, inner, 16, new BoxStyle { Background = "rgba(255,40,80,0.35)", Opacity = (float)warn });
+            if (warn > 0) s.Box(gx, gy, gw, gh, new BoxStyle { Background = "rgba(255,40,80,0.4)", Opacity = (float)warn });
+            s.Box(gx, gy, gw, 2.5f, new BoxStyle { Background = "rgba(40,20,6,0.25)" });   // the groove's shade under its lip
             s.Close();
-            s.Box(0, 6, w, 22, new BoxStyle { BorderWidth = 3, BorderColor = "#ffffff", Radius = 999 });
             return s.Markup;
         }
 
-        /// <summary>The bar's label, centred on it (red in the last seconds).</summary>
+        static readonly TextStyle BarWarnLabel = new TextStyle { Font = Display, Size = 13.5f, Color = "#fff2a8", Shadows = new[] { new Shadow("#8a0024", 0, 1.2f, 1.5f) } };
+
+        /// <summary>The bar's label, centred on it (white with a dark edge, on the fill or the groove alike; pale gold in the
+        /// last seconds).</summary>
         public static string BarText(string label, bool warn, float w = BarW)
         {
-            var t = warn ? new TextStyle { Font = Display, Size = 13.5f, Color = "#c4002b" } : BarLabel;
+            var t = warn ? BarWarnLabel : BarLabel;
             float lw = UiSvg.BoxWidth(label, t), lh = UiSvg.LineBox(t);
-            return new UiSvg(w, BarH).Text(label, Card.Snap(w / 2 - lw / 2), Card.Snap((BarH - lh) / 2), t).Markup;
+            return new UiSvg(w, BarH).Text(label, Card.Snap(w / 2 - lw / 2), Card.Snap(4 + (26 - lh) / 2), t).Markup;
         }
 
-        /// <summary>Hud.js Marker: a creature riding on the bar (its head on a pin), 26 x 34.</summary>
-        public static string Marker(string picture)
+        /// <summary>A star on a pin riding on the bar where `stars` ★ stop being on offer (2026-12-12: in place of the
+        /// score creatures' heads), 24 x 34: the star 24 dp, its count in it, the pin under it.</summary>
+        public static string StarMarker(int stars)
         {
-            var s = new UiSvg(26, 34);
-            s.Box(11.5f, 22, 3, 12, new BoxStyle { Background = "#ffffff", Radius = 2 });
-            CardArt.Head(s, 0, 0, 26, picture, "#ffffff", "#f6efff");
+            var s = new UiSvg(24, 34);
+            s.Box(10.5f, 18, 3, 16, new BoxStyle { Background = "#ffffff", Radius = 2, BorderWidth = 0.8f, BorderColor = RING });
+            s.Drawing(StarPath("#ffd23a", "#9a4a00"), 0, 0, 24, 24, "0 0 24 24");
+            var t = new TextStyle { Font = Display, Size = 10, Color = "#7a3a00" };
+            string n = stars.ToString(CultureInfo.InvariantCulture);
+            s.Text(n, Card.Snap(12 - UiSvg.BoxWidth(n, t) / 2), Card.Snap(13 - UiSvg.LineBox(t) / 2), t);
             return s.Markup;
         }
+
+        /// <summary>A heart still had, on the plaque (`size` dp): Hearts.js's heart, its edge dark, with a shine.</summary>
+        public static string PlaqueHeart(float size) =>
+            new UiSvg(size, size).Drawing(HeartPath("#ff4d7d", "#a3123f") + "<path d=\"M6.5 7 C7 5.6 8.2 5 9.2 5.2\" stroke=\"#ffd6e4\" stroke-width=\"1.8\" stroke-linecap=\"round\" fill=\"none\"/>", 0, 0, size, size, "0 0 24 24").Markup;
+
+        /// <summary>The PERFECT run's glow behind the stars on offer (w x h, a horizontal fade).</summary>
+        public static string Glow(float w, float h) =>
+            new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle { Gradient = new[] { "rgba(255,226,92,0)", "rgba(255,226,92,0.9)", "rgba(255,226,92,0)" }, GradientAngle = 90, Radius = 999 }).Markup;
 
         // ---- Hearts.js -------------------------------------------------------------------------------------------------
         const string HEART_D = "M12 21 C5 15.5 2 12 2 7.8 C2 4.6 4.4 2.5 7.2 2.5 C9.2 2.5 11 3.6 12 5.4 C13 3.6 14.8 2.5 16.8 2.5 C19.6 2.5 22 4.6 22 7.8 C22 12 19 15.5 12 21 Z";
-        public static string HeartEmpty(float size, string empty) =>
-            new UiSvg(size, size).Drawing($"<path d=\"{HEART_D}\" fill=\"{empty}\" stroke=\"#ffffff\" stroke-width=\"2\"/>", 0, 0, size, size, "0 0 24 24").Markup;
-        public static string HeartFull(float size) =>
-            new UiSvg(size, size).Drawing($"<path d=\"{HEART_D}\" fill=\"#ff4d7d\" stroke=\"#ffffff\" stroke-width=\"2\"/><path d=\"M6.5 7 C7 5.6 8.2 5 9.2 5.2\" stroke=\"#ffd6e4\" stroke-width=\"1.6\" stroke-linecap=\"round\" fill=\"none\"/>", 0, 0, size, size, "0 0 24 24").Markup;
 
-        // ---- the right column: the buddy and the tools on the glass ----------------------------------------------------------
-        public static readonly TextStyle HintText = new TextStyle { Font = Heavy, Size = 11, LineHeight = 14, Color = "#ffffff" };
-        public const float ToolW = 112.375f, ToolH = 53, BuddySize = 84;
+        // ---- the right column: the buddy on its plaque, the two touches under it (2026-12-12, the user: "remove these
+        // buttons i liked the idea there was in the instructions": no PLACE / MARK tools; a tap places, a hold marks ✕, and
+        // the plaque closes up where the tools were) ------------------------------------------------------------------------
+        public static readonly TextStyle HintText = new TextStyle { Font = Heavy, Size = 12, LineHeight = 15, Color = INK };
+        public const float BuddySize = 104;
+        public static readonly string[] HINT = { "Tap to place", "Hold to mark ✕" };
 
-        public static string[] HintLines(bool xTool) => xTool ? new[] { "Tap or drag to mark ✕", "using ✕ ends a PERFECT run" } : new[] { "Tap to place", "long-press to mark ✕" };
+        /// <summary>Where the right column's pieces are on a screen w x h: the plaque, the buddy, the hint.</summary>
+        public struct RightLayout { public float GX, GY, GW, GH, BuddyX, BuddyY, HintX, HintY, HintW; }
 
-        /// <summary>Where the right column's pieces are on a screen w x h: the glass, the buddy, the tools, the hint.</summary>
-        public struct RightLayout { public float GX, GY, GW, GH, BuddyX, BuddyY, ToolX, ToolY, HintX, HintY, HintW; }
-
-        public static RightLayout Right(float w, float h, bool xTool)
+        public static RightLayout Right(float w, float h)
         {
             float hintW = 0;
-            foreach (var l in HintLines(xTool)) hintW = Math.Max(hintW, UiSvg.BoxWidth(l, HintText));
-            float inner = Math.Max(BuddySize, Math.Max(ToolW, hintW));
-            float colH = ToolH * 2 + 8 + 2 + 2 * 14 + 2;
-            var r = new RightLayout { GW = 2 + 12 + inner + 12 + 2, GH = 2 + 4 + BuddySize + 10 + colH + 6 + 2, HintW = hintW };
+            foreach (var l in HINT) hintW = Math.Max(hintW, UiSvg.BoxWidth(l, HintText));
+            float inner = Math.Max(BuddySize, hintW);
+            var r = new RightLayout { GW = 3.5f + 12 + inner + 12 + 3.5f, GH = 3.5f + 6 + BuddySize + 4 + HINT.Length * 15 + 9 + 3.5f, HintW = hintW };
             r.GX = Card.Snap(w - RightW + (RightW - r.GW) / 2);
-            r.GY = h - 10 - r.GH;
-            r.BuddyX = Card.Snap(r.GX + 14 + (inner - BuddySize) / 2);
-            r.BuddyY = r.GY + 6;
-            r.ToolX = Card.Snap(r.GX + 14 + (inner - ToolW) / 2);
-            r.ToolY = r.BuddyY + BuddySize + 10;
-            r.HintX = Card.Snap(r.GX + 14 + (inner - hintW) / 2);
-            r.HintY = r.ToolY + ToolH * 2 + 8 + 2;
+            r.GY = h - 13 - r.GH;
+            r.BuddyX = Card.Snap(r.GX + 15.5f + (inner - BuddySize) / 2);
+            r.BuddyY = r.GY + 3.5f + 6;
+            r.HintX = Card.Snap(r.GX + 15.5f + (inner - hintW) / 2);
+            r.HintY = r.BuddyY + BuddySize + 4;
             return r;
         }
 
-        /// <summary>The right column's still parts: the glass, the buddy's floor shadow, the hint (w x h, the screen).</summary>
-        public static string RightColumn(RightLayout r, float w, float h, bool xTool)
+        /// <summary>The right column's still parts: the plaque, the hint (w x h, the screen).</summary>
+        public static string RightColumn(RightLayout r, float w, float h)
         {
             var s = new UiSvg(w, h);
-            s.Box(r.GX, r.GY, r.GW, r.GH, new BoxStyle { Background = GLASS, Radius = 22, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
-            const float B = BuddySize;
-            s.Box(r.BuddyX + B * 0.19f, r.BuddyY + B - 2 - B * 0.1f, B * 0.62f, B * 0.1f, new BoxStyle { Background = "rgba(69,16,122,0.2)", Radius = 999 });
-            var lines = HintLines(xTool);
-            for (int i = 0; i < lines.Length; i++) s.Text(lines[i], r.HintX, r.HintY + i * 14, HintText, r.HintW, 0.5f);
+            Plaque(s, r.GX, r.GY, r.GW, r.GH, 22);   // (the buddy's floor shadow is SdBuddy's)
+            for (int i = 0; i < HINT.Length; i++) s.Text(HINT[i], r.HintX, r.HintY + i * 15, HintText, r.HintW, 0.5f);
             return s.Markup;
         }
 

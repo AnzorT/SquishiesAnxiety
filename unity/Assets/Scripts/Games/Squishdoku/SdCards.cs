@@ -4,6 +4,7 @@
 //            then MAP / REPLAY / NEXT ▶
 //   TimeUp   the clock ran out, or (hearts) the mistakes did: the shared fail card, MAP / RETRY
 //   Pause    the shared pause card: RESUME / QUIT
+//   Gate     (2026-12-12, Games/Shared/StarGate) the next room waits for stars: REPLAY / MAP, or OK on the map
 // Every delay and spring is the app's. The score creatures' slots and the stamp are Squishdoku's own items (Slot,
 // Stamp); the rest is the shared kit.
 using System;
@@ -11,6 +12,7 @@ using System.Collections.Generic;
 using SquishSquad.Anim;
 using SquishSquad.Audio;
 using SquishSquad.Ui;
+using SquishSquad.Ui.Blitz;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Vector;
 
@@ -54,6 +56,22 @@ namespace SquishSquad.Games.Squishdoku
 
         /// <summary>The shared pause card: RESUME / QUIT.</summary>
         public static Card PauseCard(float screenW, float screenH, Action onResume, Action onQuit) => GameCards.PauseCard(screenW, screenH, onResume, onQuit);
+
+        /// <summary>The star gate's card (2026-12-12, the user: the stars must be "a required field in order to progress to
+        /// the next room with the next levels"): NEXT ROOM, StarGate.Message, how to earn more, and REPLAY / MAP (the result
+        /// card's NEXT), or OK alone (`onReplay` null: a held level tapped on the map). One wide column (SdBlitzCards').</summary>
+        public static BroadCard GateCard(float screenW, float screenH, string message, Action onReplay, Action onMap)
+        {
+            var c = new BroadCard(screenW, screenH) { Tint = "rgba(50,24,6,0.55)", RetriggerOnHide = true };
+            c.Add(new TitleItem(new CardArt.Title("NEXT ROOM", 32, "gold")) { Pop = new PopIn(40) });
+            c.Add(new TextItem(message, BlitzCards.Body, 6));
+            c.Add(new TextItem("Play levels again for more stars: no mistakes and no ✕ is PERFECT, 3 stars.", BlitzCards.SmallText));
+            var row = new List<RowButton>();
+            if (onReplay != null) row.Add(new RowButton { Flex = true, MaxW = 200, Button = new CardButton(new CardArt.ButtonLook("gold", "REPLAY", 15, 8, 11), onReplay) });
+            row.Add(new RowButton { Flex = true, MaxW = 200, Button = new CardButton(new CardArt.ButtonLook(onReplay != null ? "white" : "gold", onReplay != null ? "MAP" : "OK", 15, 8, 11), onMap) });
+            c.Add(new ButtonRowItem(10, 10, true, row.ToArray()));
+            return c;
+        }
 
         // ==== Squishdoku's own items ======================================================================================
 

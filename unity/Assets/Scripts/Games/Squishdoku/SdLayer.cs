@@ -83,6 +83,24 @@ namespace SquishSquad.Games.Squishdoku
         /// <summary>The player owns it (a board takes the player's own first).</summary>
         public bool Mine;
 
+        /// <summary>(the user, 2026-12-12: the board's and the buddy's creatures "are not with the updated visuals of the
+        /// characters") Its current still: the Characters screen's cut-out, drawn from its rig (UiPiece "still:&lt;key&gt;",
+        /// Resources/Characters/still), or null (none: its Squish Stack cut-out).</summary>
+        public string Still => Key != null && SdStills.All.ContainsKey(Key) ? "still:" + Key : null;
+        /// <summary>The still's height / width, then the box its body fills (left, top, right, bottom: fractions of the
+        /// picture; SdStills.g.cs), or null.</summary>
+        public float[] StillBox => Key != null && SdStills.All.TryGetValue(Key, out var s) ? s : null;
+
+        /// <summary>The creature standing `bodyW` dp wide: its picture (the still, else the cut-out), the picture's box (w x
+        /// h) and where it goes so the body's box starts at (0, 0) (dx, dy), and the body's height.</summary>
+        public (string picture, float w, float h, float dx, float dy, float bodyH) Stand(float bodyW)
+        {
+            var s = StillBox;
+            if (s == null) return (Picture, bodyW, bodyW * Ar, 0, 0, bodyW * Ar);
+            float w = bodyW / (s[3] - s[1]), h = w * s[0];
+            return (Still, w, h, -s[1] * w, -s[2] * h, h * (s[4] - s[2]));
+        }
+
         /// <summary>`k` creatures for a board or the score: the player's own first (at random among them), then the others
         /// (at random), no repeats while there are more; repeated only when the roster is smaller than `k`. (The app took
         /// the player's own alone: one owned made every piece that one. Since 2026-11-26, the user: the others fill in.)</summary>
