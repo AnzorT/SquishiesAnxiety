@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Park game ideas</title>
+<meta name="claude:search" content="Five small playable sketches of new mini games for a cute squishy-creature app's Game Park: Hug It Out, Who's Squished?, Seesaw Snooze, Squish Elevator and Squeeze Through. Each card shows a poster of the game in the app's cozy rooms and opens a quick endless high-score game played with taps, drags and swipes. Casual arcade game prototypes, kids' game concepts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+html, body { height: auto; }
+body { overflow: auto; touch-action: auto; user-select: auto; -webkit-user-select: auto;
+  background: linear-gradient(180deg, #8fd3ff 0%, #c9ecff 38%, #ffe9f6 100%) fixed; min-height: 100%; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 18px 48px; }
+header { text-align: center; padding: 8px 0 22px; }
+h1 { margin: 0; font: 700 clamp(36px, 6vw, 56px)/1.05 var(--display); color: var(--white); -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; }
+header p { margin: 10px auto 0; max-width: 640px; font: 800 17px/1.5 var(--body); color: var(--ink); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 22px; }
+.idea { display: flex; flex-direction: column; border-radius: 30px; background: var(--ring); padding: 4px 4px 9px; text-decoration: none; color: inherit; transition: transform .15s; }
+.idea:hover { transform: translateY(-4px) rotate(-.4deg); }
+.idea:focus-visible { outline: 4px solid var(--gold); outline-offset: 4px; }
+.rim { flex: 1; display: flex; flex-direction: column; border-radius: 26px; background: var(--white); padding: 4px; }
+.in { flex: 1; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #fff6fd 0%, #ffe3f6 60%, #efd8ff 100%); }
+.poster { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #f4d9b0; }
+.poster .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.poster .sq { position: absolute; bottom: 8%; height: 52%; filter: drop-shadow(0 6px 4px rgba(69,16,122,.25)); }
+.poster svg.over { position: absolute; inset: 0; width: 100%; height: 100%; }
+.poster .tag { position: absolute; left: 10px; top: 10px; padding: 3px 12px; border-radius: 999px; background: var(--glass); border: 2px solid rgba(255,255,255,.9); color: var(--white); font: 900 13px/1.4 var(--body); }
+.txt { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.txt h2 { margin: 0; font: 700 30px/1.05 var(--display); color: var(--white); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+.txt p { margin: 0; font: 800 16px/1.45 var(--body); color: #5b2c8c; flex: 1; }
+.txt .play { align-self: flex-start; pointer-events: none; }
+.txt .play .face { padding: 8px 26px; }
+.txt .play .lbl { font-size: 21px; }
+.note { margin: 26px auto 0; max-width: 700px; text-align: center; font: 800 15px/1.5 var(--body); color: #7a4fb0; }
+.zz { font: 700 22px/1 var(--display); fill: #fff; stroke: #45107a; stroke-width: 4px; paint-order: stroke; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Park game ideas</h1>
+    <p>Five quick sketches for a new Game Park game. Play each one for a minute, then pick your favourite.</p>
+  </header>
+  <div class="grid" id="grid"></div>
+  <p class="note">Sketches only: placeholder rules and tuning. They play sideways like the app, so turn your phone. Best scores are kept in this browser.</p>
+</main>
+<script src="kit.js"></script>
+<script>{
+const B = Kit.body;
+const IDEAS = [
+  { href: 'hug.html', name: 'Hug It Out', tag: 'Drag', text: 'Worry spreads through the room like a yawn. Drag a calm squishy onto a worried one to hug it better, before everyone is in tears.',
+    bg: Kit.room('living-base'), sq: [['mittens', 14, 0], ['mochi', 40, -4], ['teddy', 66, 2]],
+    over: '<svg class="over" viewBox="0 0 160 90"><g transform="translate(49 14)"><ellipse cx="10" cy="8" rx="9" ry="6" fill="#8d93a8"/><ellipse cx="18" cy="6" rx="8" ry="7" fill="#9aa0b5"/><ellipse cx="25" cy="9" rx="7" ry="5" fill="#8d93a8"/><path d="M12 15l-2 5M19 15l-2 5M25 14l-2 5" stroke="#6fb6ff" stroke-width="1.6" stroke-linecap="round"/></g><path d="M100 22c0-3 4-5 6-1 2-4 6-2 6 1 0 4-6 7-6 7s-6-3-6-7z" fill="#ff5c8a" stroke="#fff" stroke-width="1"/></svg>' },
+  { href: 'guess.html', name: 'Who\'s Squished?', tag: 'Tap', text: 'A squishy is squashed flat under a glass plate. Guess who it is from four faces before the glass lifts. The sooner you guess, the more points.',
+    bg: Kit.room('kitchen-base'), sq: [['dunkie', 38, 0, 'scale(1.7,.42)']],
+    over: '<svg class="over" viewBox="0 0 160 90"><rect x="38" y="56" width="84" height="5" rx="2" fill="#bfe6ff" stroke="#fff" stroke-width="1" opacity=".9"/><rect x="77" y="10" width="6" height="46" fill="#9aa0b5"/><text class="zz" x="80" y="40" text-anchor="middle" style="font-size:20px">?</text></svg>' },
+  { href: 'seesaw.html', name: 'Seesaw Snooze', tag: 'Tap', text: 'Sleepy squishies drop onto a giant seesaw. Tap one to hop it to the other side and keep the seesaw level while they nap.',
+    bg: Kit.room('bed-base'), sq: [['boba', 12, 10], ['bao', 30, 7], ['teddy', 62, 2]],
+    over: '<svg class="over" viewBox="0 0 160 90"><g transform="rotate(-5 80 78)"><rect x="14" y="74" width="132" height="8" rx="4" fill="#ff9fd8" stroke="#fff" stroke-width="1.2"/></g><path d="M72 92l8-13 8 13z" fill="#8a5fd6" stroke="#fff" stroke-width="1.2"/><text class="zz" x="118" y="30">z</text><text class="zz" x="128" y="20" style="font-size:16px">z</text></svg>' },
+  { href: 'lift.html', name: 'Squish Elevator', tag: 'Tap', text: 'Run the lift in the squishies\' building. Choose who gets in without going over the weight limit, and get them home before they get grumpy.',
+    bg: Kit.room('dance-base'), sq: [['pip', 12, 0], ['kiwi', 72, 0]],
+    over: '<svg class="over" viewBox="0 0 160 90"><rect x="62" y="8" width="36" height="82" fill="#5b3a29" opacity=".85"/><rect x="66" y="40" width="28" height="40" rx="3" fill="#ffd36a" stroke="#fff" stroke-width="1.5"/><line x1="80" y1="8" x2="80" y2="40" stroke="#ddd" stroke-width="1.2"/><circle cx="34" cy="18" r="9" fill="#fff" stroke="#45107a" stroke-width="1.5"/><text x="34" y="22.5" text-anchor="middle" style="font:700 12px Fredoka,sans-serif;fill:#45107a">3</text></svg>' },
+  { href: 'squeeze.html', name: 'Squeeze Through', tag: 'Swipe', text: 'Walls with holes rush in. Swipe to stretch tall, squash flat or shrink tiny, and squish through the hole before you bonk.',
+    bg: Kit.room('yard-under-day'), sq: [['mochi', 18, 0, 'scale(.6,1.45)']],
+    over: '<svg class="over" viewBox="0 0 160 90"><path fill-rule="evenodd" fill="#3ca85b" stroke="#2a7a40" stroke-width="1.5" d="M96 0h40v90H96z M108 90V52a8 8 0 0 1 16 0v38z"/></svg>' },
+];
+document.getElementById('grid').innerHTML = IDEAS.map(i =>
+  '<a class="idea" href="' + i.href + '"><span class="rim"><span class="in"><span class="poster"><img class="bg" alt="" src="' + i.bg + '">' +
+  i.sq.map(([k, x, y, tf]) => '<img class="sq" alt="" src="' + B(k) + '" style="left:' + x + '%;margin-bottom:' + y + '%;' + (tf ? 'transform-origin:50% 100%;transform:' + tf : '') + '">').join('') +
+  i.over + '<span class="tag">' + i.tag + '</span></span><span class="txt"><h2>' + Kit.esc(i.name) + '</h2><p>' + Kit.esc(i.text) + '</p>' +
+  Kit.btn('PLAY', 'gold').replace('class="sd', 'class="sd play').replace('<button', '<span').replace('</button>', '</span>') + '</span></span></span></a>').join('');
+}</script>
+</body>
+</html>
