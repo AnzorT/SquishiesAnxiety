@@ -1,7 +1,8 @@
 // Squish Sort's screen for GameScreen (src/screens/SortScreen.js) and its hub (src/sort/Hub.js, landscape: develop's
-// GameHub, Squishdoku's pieces with this game's pictures: REGULAR MODE, the fridge's 50 levels; BLITZ MODE, the best
-// run; HOW TO PLAY). Only the fridge since 2026-11-17 (the Toy Cupboard is gone). Its map: a banner per fridge (its
-// picture over it) and per shelf it gains.
+// GameHub, Squishdoku's pieces with this game's pictures: REGULAR MODE, the fridge's 100 levels; BLITZ MODE, the best
+// run; HOW TO PLAY). Only the fridge since 2026-11-17 (the Toy Cupboard is gone). Its map (2026-12-12): ten kitchens of
+// ten levels (SortKitchens), each after the first behind a star gate; a sign where a fridge first comes (its picture,
+// size and name) or a kitchen starts (its name), none for the shelves a fridge gains.
 // MiniContainer (sort/Container.js): a container drawn full size and shrunk to fit; shut for good on the map.
 using System;
 using System.Collections.Generic;
@@ -20,6 +21,8 @@ namespace SquishSquad.Games.Sort
         readonly IDictionary<string, object> _profile;
         public string ThemeKey = "fridge";
         public SortDef(IDictionary<string, object> profile) { _profile = profile; }
+        /// <summary>A short note over the screen (SortScreen: the host's toast): a level held at a kitchen's star gate.</summary>
+        public Action<string> Toast;
         SortRecord Rec => Levels.Record(_profile);
         public override string Id => "sort";
         public override string Theme => ThemeKey;
@@ -47,13 +50,20 @@ namespace SquishSquad.Games.Sort
             var outs = files == null || KeyIsOut == null ? null : System.Array.FindAll(files, f => KeyIsOut(f));
             return HubsData.Arts(outs != null && outs.Length > 0 ? outs : files);
         }
-        static string ShelvesOf(int n) => $"{n} {(n > 1 ? "SHELVES" : "SHELF")}";
+        // (the user, 2026-12-12: "on the map i see that its written the '+1 shelf, 4 shelfs' things, i don't want them,
+        // remove them please") a sign (a band of the map) only where a fridge first comes or a kitchen starts
+        static bool SignAt(int i) => i == 0 || Levels.LEVEL_LIST[i].First || Levels.KitchenOf(i + 1) != Levels.KitchenOf(i);
 
         public override LevelMap NewMap(float w, float top, float h)
         {
             string theme = ThemeKey;
             var list = new List<MapLevel>();
-            foreach (var l in Levels.LEVEL_LIST) list.Add(new MapLevel(l.Band, l.Tier));
+            int band = -1;
+            for (int i = 0; i < Levels.LEVEL_LIST.Count; i++)
+            {
+                if (SignAt(i)) band++;
+                list.Add(new MapLevel(band, Levels.LEVEL_LIST[i].Tier));
+            }
             var icons = new Dictionary<int, MapIcon>();
             MapIcon Icon(int i)
             {
@@ -65,11 +75,17 @@ namespace SquishSquad.Games.Sort
             string Banner(int i)
             {
                 var L = Levels.LEVEL_LIST[i];
+                if (!L.First) return SortKitchens.NameOf(i + 1).ToUpperInvariant().Replace(' ', '\n');
                 var m = SortModels.ModelOf(theme, L.Model);
-                return L.First ? $"{m.Size}\n{m.Name.ToUpperInvariant()}" : $"+1 SHELF · {ShelvesOf(L.Rows)}";
+                return $"{m.Size}\n{m.Name.ToUpperInvariant()}";
             }
-            // develop: the kitchen behind the map (SortScreen.js roomOf), the row on its floor (ROW_ON_FLOOR)
-            var map = new LevelMap(list, w, top, h, Pool(theme), Banner, Icon, roomOf: _ => "kitchen", rowAt: 0.75f);
+            // develop: the kitchen behind the map (SortScreen.js roomOf), the row on its floor (ROW_ON_FLOOR); since
+            // 2026-12-12 ten kitchens, ten levels each (SortKitchens)
+            var map = new LevelMap(list, w, top, h, Pool(theme), Banner, Icon, roomOf: i => SortKitchens.RoomOf(i + 1), rowAt: 0.75f)
+            {
+                RoomSvg = (room, sw, sh, strip) => SortKitchens.Svg(room, sw, sh, true, strip),
+                OnGated = (lv, need, have) => Toast?.Invoke(StarGate.Message(need, have)),
+            };
             Refresh(map);
             return map;
         }
@@ -78,9 +94,22 @@ namespace SquishSquad.Games.Sort
         {
             var t = Rec.Of(ThemeKey);
             map.SetRecord((int)t.Lv, lv => (int)JsMath.OrNum(JsMath.Get(t.Best, JsMath.Key(lv)), 0));
+            // each kitchen after the first opens with stars (Games/Shared/StarGate)
+            map.SetGates(SortKitchens.GateAt, SortKitchens.StarsHave(_profile));
         }
 
         public override Hub NewHub(GameScreen screen) => SortHub.New(_profile, screen);
+
+        // HOW TO PLAY (2026-12-12, the user: "in how to play only include instructions for the main game", each twist added
+        // once it's been met; "3 stars ... we have creatures"): SortRules.HowToPlay, the fridge's first three squishies
+        // jumping for joy
+        public override Card HowToPlay(float w, float h, Action onClose)
+        {
+            var pool = Pool("fridge");
+            var met = new List<string>();
+            foreach (var t in Levels.TWIST_KEYS) if (Levels.TwistMet(_profile, t)) met.Add(t);
+            return SortRules.HowToPlay(w, h, pool.Count >= 3 ? new[] { pool[0], pool[1], pool[2] } : null, met, onClose);
+        }
     }
 
     /// <summary>sort/Container.js MiniContainer: `m` with `rows` x `cols` shelves drawn full size (S 64) and shrunk to
@@ -180,7 +209,7 @@ namespace SquishSquad.Games.Sort
 
     /// <summary>src/sort/Hub.js (develop, 2026-11-17: "make sure the screens of squish sort matches the other game's
     /// screen"): the new design's GameHub (Games/Shared/ModeHub) with Squish Sort's pictures; REGULAR MODE is the fridge's
-    /// 50-level map (only the fridge since 2026-11-17).</summary>
+    /// 100-level map (only the fridge since 2026-11-17; 100 levels since 2026-12-12).</summary>
     public static class SortHub
     {
         public static Hub New(IDictionary<string, object> profile, GameScreen screen)

@@ -369,15 +369,19 @@ static class Program
         Check("constants", "constants", () =>
         {
             var list = new List<object>();
-            foreach (var L in Levels.LEVEL_LIST) list.Add(Obj("band", L.Band, "model", L.Model, "rows", L.Rows, "cols", L.Cols, "base", L.Base, "tier", L.Tier, "first", L.First, "more", L.More));
+            // (the port has 100 levels since 2026-12-12, the JS 50: its first 50 are the JS's; Levels.OLD_LEVELS)
+            for (int i = 0; i < Levels.OLD_LEVELS; i++) { var L = Levels.LEVEL_LIST[i]; list.Add(Obj("band", L.Band, "model", L.Model, "rows", L.Rows, "cols", L.Cols, "base", L.Base, "tier", L.Tier, "first", L.First, "more", L.More)); }
             var starts = new List<object>();
-            foreach (var s in Levels.MODEL_STARTS) starts.Add(s);
-            var got = Obj("LEVELS", Levels.LEVELS, "LEVEL_LIST", list, "MODEL_STARTS", starts, "TIER_NAMES", Strings(Levels.TIER_NAMES), "TIER_COLORS", Strings(Levels.TIER_COLORS), "HEARTS", Levels.HEARTS,
+            foreach (var s in Levels.MODEL_STARTS) if (s <= Levels.OLD_LEVELS) starts.Add(s);
+            var got = Obj("LEVELS", Levels.OLD_LEVELS, "LEVEL_LIST", list, "MODEL_STARTS", starts, "TIER_NAMES", Strings(Levels.TIER_NAMES), "TIER_COLORS", Strings(Levels.TIER_COLORS), "HEARTS", Levels.HEARTS,
                 "SKILL_MIN", Levels.SKILL_MIN, "SKILL_MAX", Levels.SKILL_MAX,
                 "THEME_KEYS", Strings(Levels.THEME_KEYS), "KINDS", Props.Kinds, "SIZE_NAMES", Strings(Models.SIZE_NAMES), "MODEL_COUNT", Models.MODEL_COUNT);
             return Diff(k, got, "constants");
         });
         foreach (var c in root.GetProperty("levelSpecs").EnumerateArray())
+        {
+            // (levels 51-100 are the port's own, 2026-12-12: the JS clamps them to its 50)
+            if ((Num(c.GetProperty("lv")) ?? 0) > Levels.OLD_LEVELS) continue;
             Check("levelSpec", c.GetProperty("lv").GetRawText() + "@" + c.GetProperty("skill").GetRawText(), () =>
             {
                 double lv = Num(c.GetProperty("lv")) ?? double.NaN;
@@ -385,6 +389,7 @@ static class Program
                 var s = skill == null ? Levels.LevelSpec(lv) : Levels.LevelSpec(lv, skill.Value);
                 return Diff(c.GetProperty("out"), SpecTree(s), "spec");
             });
+        }
         foreach (var c in root.GetProperty("blitzSpecs").EnumerateArray())
             Check("blitzSpec", c.GetProperty("i").GetRawText() + "@" + c.GetProperty("skill").GetRawText(), () =>
             {
@@ -422,6 +427,14 @@ static class Program
             });
     }
 
+    // a profile at (or past) the JS's 50th level, or with it won
+    static bool PastOld(IDictionary<string, object> p)
+    {
+        if (!(p != null && p.TryGetValue("sort", out var so) && so is IDictionary<string, object> sd && sd.TryGetValue("fridge", out var fo) && fo is IDictionary<string, object> f)) return false;
+        if (f.TryGetValue("lv", out var lv) && lv is double d && d >= Levels.OLD_LEVELS) return true;
+        return f.TryGetValue("best", out var bo) && bo is IDictionary<string, object> best && best.ContainsKey(Levels.OLD_LEVELS.ToString());
+    }
+
     static void Profiles(JsonElement root)
     {
         var configs = new List<IDictionary<string, object>>();
@@ -433,6 +446,8 @@ static class Program
         foreach (var c in root.GetProperty("records").EnumerateArray())
         {
             int idx = n++;
+            // (a record at the JS's last level, or with it won, goes on to level 51 / counts level 100's in the port)
+            if (PastOld((IDictionary<string, object>)ToObj(c.GetProperty("profile")))) continue;
             Check("record", "profile " + idx, () =>
             {
                 var p = (IDictionary<string, object>)ToObj(c.GetProperty("profile"));
@@ -443,6 +458,9 @@ static class Program
             });
         }
         foreach (var c in root.GetProperty("afterLevels").EnumerateArray())
+        {
+            // (the JS's last level won: the port goes on to level 51)
+            if (c.GetProperty("spec").TryGetProperty("lv", out var slv) && (Num(slv) ?? 0) >= Levels.OLD_LEVELS) continue;
             Check("afterLevel", c.GetProperty("theme").GetString() + " " + c.GetProperty("spec").GetRawText() + " " + c.GetProperty("result").GetRawText() + " config " + c.GetProperty("config").GetInt32() + " profile " + c.GetProperty("profile").GetInt32(), () =>
             {
                 PlayerXp.SetLevelsConfig(configs[c.GetProperty("config").GetInt32()]);
@@ -455,6 +473,7 @@ static class Program
                 }
                 finally { PlayerXp.SetLevelsConfig(null); }
             });
+        }
         foreach (var c in root.GetProperty("afterBlitzes").EnumerateArray())
             Check("afterBlitz", c.GetRawText().Length > 200 ? "config " + c.GetProperty("config").GetInt32() + " profile " + c.GetProperty("profile").GetInt32() : c.GetRawText(), () =>
             {

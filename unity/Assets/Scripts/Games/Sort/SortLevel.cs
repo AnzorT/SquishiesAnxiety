@@ -1,6 +1,7 @@
 // One level of Squish Sort and the ones after it, as src/sort/Game.js plays it (Blitz's own branches: SortBlitz.cs),
 // in landscape (REDESIGN_V8: the HUD in a 236 dp column on the left, the play area beside it with the tray standing at
-// its right):
+// its right; since 2026-12-12 the hearts and the clock at the top middle, Squishdoku's way, over the level's kitchen,
+// SortKitchens; a twist's first card, the gate on NEXT and the rescue card: SortLevel.Cards.cs):
 //   intro   the level's number and its twists, the container pops in      deal    the squishies pop onto the shelves
 //   peek    REMEMBER! (the level's peek time; sneaky swaps near its end)     close   the doors swing shut
 //   shake   it rattles and jumps twice                                       open    the doors fly open, the lamp flickers
@@ -41,6 +42,9 @@ namespace SquishSquad.Games.Sort
         public DoorView Door;
         /// <summary>Not a picture: where the rig page's squishies go in the paint order (SortLevel.Rigs.cs).</summary>
         public bool RigsHere;
+        /// <summary>A big picture drawn from the same markup every time (a vector kitchen, 2026-12-12): kept on the device as
+        /// its pixels (UiPiece.KeepOnDevice: App/BakedCache).</summary>
+        public bool Keep;
 
         public SortLayer(string name) { Name = name; }
 
@@ -128,9 +132,10 @@ namespace SquishSquad.Games.Sort
         public SortLevel(string theme, int startLv, float screenW, float screenH, SortData data, IDictionary<string, object> profile)
         {
             _theme = theme == "cupboard" ? "cupboard" : "fridge";
-            _lv = Math.Max(1, Math.Min(Levels.LEVELS, startLv));
+            _lv = _theme == "fridge" ? Unheld(profile, Math.Max(1, Math.Min(Levels.LEVELS, startLv))) : Math.Max(1, Math.Min(Levels.LEVELS, startLv));
             _sw = screenW; _sh = screenH; _data = data; Profile = profile;
             _tk = Ticker.Default;
+            AdsFree = AdHook.AdsFree(profile);   // (the rescue's ad: free with Remove Ads, as Blitz's save)
         }
 
         // ---- animated things --------------------------------------------------------------------------------------
@@ -299,12 +304,19 @@ namespace SquishSquad.Games.Sort
         {
             if (Phase != "place") return;
             if (_blitz) { BlitzStop(reason); return; }
+            // (2026-12-12, GAMES.md "the rescue offer": the save card first, SortLevel.Cards.cs)
+            if (Rescue) { RescueStop(reason); return; }
+            LoseNow(reason, false);
+        }
+
+        // the level is lost (`sounded`: its sounds already played, as the rescue card came up)
+        void LoseNow(string reason, bool sounded)
+        {
             Phase = "lost";
             _clk.Pause();
             SetSelected(null);
             _hoverO.SetValue(0);
-            Snd.Play(reason == "time" ? "sd_timeUp" : "sd_blitzFail");
-            Snd.Wrong();
+            if (!sounded) { Snd.Play(reason == "time" ? "sd_timeUp" : "sd_blitzFail"); Snd.Wrong(); }
             // show where they all belonged: the ones not home hop there, the impostors still in the tray are found out and
             // spin away; then everyone droops, and the card
             var sadList = new List<(int k, double delay)>();
@@ -823,13 +835,16 @@ namespace SquishSquad.Games.Sort
             Close(ref _result, true);
             Close(ref _fail);
             Close(ref _pause);
+            Close(ref _twistCard); Close(ref _gateCard); Close(ref _blitzRulesCard);
+            if (!_blitz) ResetRescue();
             var rec = Levels.Record(Profile);
             if (_blitz) Spec = Levels.BlitzSpec(_idx, rec.BSkill);
             else Spec = Levels.LevelSpec(_lv, rec.Of(_theme).Skill);
             Board = MakeBoardHook != null ? MakeBoardHook(Spec) : Sort.Board.MakeBoard(Spec, OutPool(_data.Pools[_theme]), Random, Props.Kinds);
             _m = SortModels.ModelOf(_theme, Spec.Model);
             _tg = TrayWide(AreaW, AreaH, Board.TrayCap);
-            _g = Geometry(AreaW - _tg.Tw - 20, AreaH, Spec.Rows, Spec.Cols, _m, 0);
+            // (the shelves start under the top HUD, 2026-12-12: SortArt.TopBand)
+            _g = Geometry(AreaW - _tg.Tw - 20, AreaH, Spec.Rows, Spec.Cols, _m, 0, band: SortArt.TopBand);
             _P = JsRound(_g.S * 0.8); _Q = JsRound(_g.S * 0.74);
             _trayScale = Math.Min(1, _tg.Cell * 0.94f / _P);
             if (_anims != null) foreach (var A in _anims) { A.Wob.Unmount(); A.Pulse.Unmount(); A.Wig.Unmount(); A.Sway.Unmount(); }
@@ -860,12 +875,30 @@ namespace SquishSquad.Games.Sort
             _pop.SetValue(0);
             foreach (var kv in Board.Start) { var p = InsideXY(kv.Key); _ins[kv.Value].X.SetValue(p.x); _ins[kv.Value].Y.SetValue(p.y); }
             Phase = "intro";
-            // a bigger fridge (or cupboard) gets its own hello, a new shelf a chip
+            Animated.Spring(_pop, Spring(1, 6, 70)).Start();
+            // (2026-12-12) a twist met for the first time gets its card first (SortRules.Twist; the user: "it should be
+            // shown at the 1st level that this already starts in and only then, add it to the how to play manual"), and
+            // opening Blitz its rules (SortRules.Blitz; the user: "each time we start blitz mode, we will display
+            // instructions for it specifically"; PLAY AGAIN goes straight to the countdown): the hello waits for GOT IT /
+            // START, the fridge standing under the card
+            _twistsDue.Clear();
+            if (!_blitz && ShowTwists) foreach (var t in Levels.TwistsOf(Spec)) if (!Levels.TwistMet(Profile, t)) _twistsDue.Add(t);
+            if (_twistsDue.Count > 0) NextTwist();
+            else if (_blitz && !_runStarted && ShowBlitzRules && !_blitzRulesShown) BlitzRules();
+            else Hello();
+            if (!_blitz) OnLevel?.Invoke(_lv);
+        }
+
+        // the deal's hello: LEVEL n (a bigger fridge: BIGGER FRIDGE!, from level 51 TRICKIER NOW!) and its chips, or Blitz's
+        // ROUND n (its first: 3, 2, 1, GO!); then the deal
+        void Hello()
+        {
             bool bigger = !_blitz && Spec.First && Spec.Lv > 1;
             var chips = new List<string>();
             if (bigger) chips.Add($"LEVEL {Spec.Lv}");
             chips.Add(_blitz ? "SNACK FRIDGE" : Levels.TIER_NAMES[Spec.Tier]);
-            if (Spec.More && !_blitz) chips.Add("+1 SHELF");
+            // (no "+1 SHELF" chip since 2026-12-12, the user: "i see that its written the '+1 shelf, 4 shelfs' things, i
+            // don't want them, remove them please")
             if (Spec.Decoys > 0) chips.Add($"{Spec.Decoys} IMPOSTOR{(Spec.Decoys > 1 ? "S" : "")}");
             if (Spec.Swaps > 0) chips.Add("SNEAKY SWAP");
             if (Spec.Mixed > 0) chips.Add("MIXED UP");
@@ -875,11 +908,12 @@ namespace SquishSquad.Games.Sort
             if (countdown) _countdown.Set(null);
             else
             {
-                if (bigger) Say(_theme == "fridge" ? "BIGGER FRIDGE!" : "BIGGER CUPBOARD!", chips: chips.ToArray(), sub: sub, small: true, hold: 1400);
+                // (levels 51 on go round the fridges again, trickier: the first of them says so)
+                string hello = Spec.Lv == Levels.OLD_LEVELS + 1 ? "TRICKIER NOW!" : _theme == "fridge" ? "BIGGER FRIDGE!" : "BIGGER CUPBOARD!";
+                if (bigger) Say(hello, chips: chips.ToArray(), sub: sub, small: true, hold: 1400);
                 else Say(_blitz ? $"ROUND {Spec.Round}" : $"LEVEL {Spec.Lv}", chips: chips.ToArray(), sub: sub, hold: 900);
                 Snd.Play("sd_boardIn");
             }
-            Animated.Spring(_pop, Spring(1, 6, 70)).Start();
             // (the app waits for any picture still downloading; Unity's are all here)
             if (!countdown) Later(bigger ? 1800 : 1300, Deal);
             else
@@ -899,7 +933,6 @@ namespace SquishSquad.Games.Sort
                 }
                 Later(200 + 4 * 700, () => _countdown.Set(null));
             }
-            if (!_blitz) OnLevel?.Invoke(_lv);
         }
 
         // the result card's three: the board's first three that have a home, topped up from the theme's pool (Game.js
@@ -914,7 +947,7 @@ namespace SquishSquad.Games.Sort
             return GameCards.TrioOf(want, pool);
         }
 
-        void Next() { _lv = Math.Min(Levels.LEVELS, _lv + 1); Replay(); }
+        // (NEXT: SortLevel.Cards.cs, held at a kitchen's star gate)
         void Replay() { _round++; NewRound(); }
 
         // ---- pause and leaving ------------------------------------------------------------------------------------
@@ -951,8 +984,8 @@ namespace SquishSquad.Games.Sort
         {
             if (_paused) Resume();
             else if (Phase == "place") Pause();
-            else if (_blitz && _blitzCard == "save") EndRun();
-            else if (_blitz && Phase == "held") return;
+            else if (_blitzCard == "save") SaveEnd();
+            else if (Phase == "held") return;
             else Leave();
         }
 
@@ -1157,53 +1190,27 @@ namespace SquishSquad.Games.Sort
             SyncHuh();
             _layers.Clear();
             var area = Affine.Translate(AreaX, 0);
-            // develop: the fridge stands in the Crib's kitchen by day (as Squish Hop's levels stand in its rooms; hop/Room.js)
-            SetM(L("room"), "kitchen", () => SquishSquad.Games.Squishdoku.Rooms.Svg("kitchen", "day", _sw, _sh), _sw, _sh, 0);
+            // the room (2026-12-12, the user: "i want each room to be a kitchen and to have a different design, the higher
+            // the levels the more beautiful the kitchens will look like"): the level's kitchen (SortKitchens: the Crib's by
+            // day for levels 1-10 and Blitz, a vector one of its own for each ten after); a vector one is kept on the device
+            // as its pixels (App/BakedCache, OPTIMIZATION.md), drawn once after an install rather than at every level
+            string room = _blitz ? "kitchen" : SortKitchens.RoomOf(_lv);
+            var rl = L("room"); SetM(rl, room, () => SortKitchens.Svg(room, _sw, _sh), _sw, _sh, 0); rl.Keep = room != "kitchen";
 
-            // ---- the HUD's left column (develop: Squish Hop's top bar and glass): the hearts (Blitz: CLEARED / BEST and the
-            // rule) and one bar, the peek's countdown with the eye, then the clock (Blitz: the round's)
+            // ---- the HUD's left column (develop: Squish Hop's top bar and glass): the title (Blitz: CLEARED / BEST on the
+            // glass), ending before the top HUD (its hearts and bar, drawn over the fridge: below)
             bool placing = Phase == "place", peeking = Phase == "peek" || Phase == "deal";
             string barLabel = Phase == "peek" ? _peekLeft.ToString() : Phase == "deal" ? " " : Levels.Clock(_left > 0 ? _left * 1000.0 : Spec.LimitMs);
             double frac = peeking ? _peekBar.GetValue() : _clk.Frac.GetValue();
             bool warn = placing && _left <= 10;
-            var hud = new SortArt.Hud { ModelName = _m.Name, Tier = Spec.Tier, Eye = peeking, BarLabel = barLabel, Blitz = _blitz };
+            var top = SortArt.TopLayout(_sw, _blitz);
+            var hud = new SortArt.Hud { ModelName = _m.Name, Tier = Spec.Tier, Eye = peeking, BarLabel = barLabel, Blitz = _blitz, TitleMax = top.x - 66 - 10 };
             if (_blitz)
             {
                 int bestRun = (int)(Levels.Record(Profile).Blitz.Top ?? 0);
                 hud.Cleared = _cleared; hud.Best = Math.Max(bestRun, _cleared); hud.BestBeaten = _cleared > bestRun && bestRun > 0;
             }
-            SetM(L("left column"), $"{_deal}|{peeking}|{hud.Cleared}|{hud.Best}|{hud.BestBeaten}", () => SortArt.LeftColumn(hud, _sh), SortArt.LeftW + 200, _sh, 4);
-            var hl = SortArt.HudLayout(hud);
-            for (int i = 0; i < (_blitz ? 0 : Levels.HEARTS); i++)
-            {
-                bool on = i < Levels.HEARTS - _mistakes;
-                if (on != _heartOn[i])
-                {
-                    _heartOn[i] = on;
-                    if (on) { _hearts[i].StopAnimation(); _hearts[i].SetValue(1); }
-                    else Animated.Sequence(Animated.Timing(_hearts[i], Timing(1.6, 120)), Animated.Spring(_hearts[i], Spring(0, 5, 120))).Start();
-                }
-                float hx = hl.heartsX + i * 30, hy = hl.heartsY;
-                var e = L("heart empty " + i); SetM(e, "", () => SortArt.HeartEmpty(26, "rgba(255,255,255,0.28)"), 26, 26, 3); e.Transform = Affine.Translate(hx, hy);
-                var f = L("heart " + i); SetM(f, "", () => SortArt.HeartFull(26), 26, 26, 3);
-                double t = _hearts[i].GetValue();
-                double sc = Lerp(t, K0, K1, true);
-                f.Opacity = (float)Lerp(t, K2, K3, true);
-                f.Transform = Affine.Translate(hx, hy) * About(26, 26, Affine.ScaleBy(sc, sc));
-            }
-            // the TimerBar (squishdoku/Hud.js, 186 wide), its last ten seconds throbbing
-            if (warn && _warnLoop == null) { _warnLoop = new KeyLoop(500, KeyLoop.PHASE, Array.ConvertAll(KeyLoop.PHASE, p => p < 0.5 ? 2 * p : 2 - 2 * p)); _warnLoop.Mount(); }
-            else if (!warn && _warnLoop != null) { _warnLoop.Unmount(); _warnLoop = null; }
-            double wv = _warnLoop?.Value ?? 0;
-            var bar = Affine.Translate(hl.barX, hl.barY) * About(SortArt.BarW, Squishdoku.SdArt.BarH, Affine.ScaleBy(1 + 0.04 * wv, 1 + 0.04 * wv));
-            // (2026-11-29: the bar and its label made only when their steps change, with no key text made every frame; the
-            // bar a device pixel a step in Unity: SdArt.BarStep)
-            var bl = L("bar"); long bq = Squishdoku.SdArt.BarStep(Math.Max(0, Math.Min(1, frac)), SortArt.BarW); double wq = Math.Round(wv * 50);
-            if (bq != _barQ || wq != _barWq || bl.Markup == null) { _barQ = bq; _barWq = wq; bl.Set(Squishdoku.SdArt.Bar(bq / Squishdoku.SdArt.BarSteps(SortArt.BarW), wq / 50, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
-            bl.Transform = bar;
-            var bt = L("bar label");
-            if (barLabel != _barLabel || warn != _barWarn || bt.Markup == null) { _barLabel = barLabel; _barWarn = warn; bt.Set(Squishdoku.SdArt.BarText(barLabel, warn, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
-            bt.Transform = bar;
+            SetM(L("left column"), $"{_deal}|{hud.Cleared}|{hud.Best}|{hud.BestBeaten}", () => SortArt.LeftColumn(hud, _sh), SortArt.LeftW + 200, _sh, 4);
             // the back button (Blitz while sorting: the pause icon): held, the whole of it, lip and top (48 x 52), shrinks to
             // 0.92 about its centre
             float backY = SortArt.BackY(_blitz);
@@ -1261,6 +1268,42 @@ namespace SquishSquad.Games.Sort
                 var fr = L("door front " + i); int di = i; SetM(fr, _deal.ToString(), () => SortArt.DoorFront(_m, di, hinge, dw, dh), dw, dh, 2); fr.Door = view; fr.Opacity = (float)frontOp; fr.Visible = frontOp > 0;
                 var bk = L("door back " + i); SetM(bk, _deal.ToString(), () => SortArt.DoorBack(_m, dw, dh), dw, dh, 2); bk.Door = view; bk.Opacity = (float)(1 - frontOp); bk.Visible = frontOp < 1;
             }
+            // ---- the top HUD (2026-12-12, the user: "the timer and hearts should be at the top of the screen in the middle
+            // just like in squishdoku"; Blitz: "the timer should be in the middle top of the screen"): its glass with the
+            // bar's icon (the eye while you look, the clock while you sort), the hearts (none in Blitz) and the bar, centred
+            // on the screen and over the fridge's top as it shakes
+            var tgl = L("top glass"); SetM(tgl, peeking ? "eye" : "clock", () => SortArt.TopGlass(_blitz, peeking), SortArt.TopW(_blitz), SortArt.TopH, 2);
+            tgl.Transform = Affine.Translate(top.x, SortArt.TopY);
+            for (int i = 0; i < (_blitz ? 0 : Levels.HEARTS); i++)
+            {
+                bool on = i < Levels.HEARTS - _mistakes;
+                if (on != _heartOn[i])
+                {
+                    _heartOn[i] = on;
+                    if (on) { _hearts[i].StopAnimation(); _hearts[i].SetValue(1); }
+                    else Animated.Sequence(Animated.Timing(_hearts[i], Timing(1.6, 120)), Animated.Spring(_hearts[i], Spring(0, 5, 120))).Start();
+                }
+                float hx = top.heartsX + i * 30, hy = top.heartsY;
+                var e = L("heart empty " + i); SetM(e, "", () => SortArt.HeartEmpty(26, "rgba(255,255,255,0.28)"), 26, 26, 3); e.Transform = Affine.Translate(hx, hy);
+                var f = L("heart " + i); SetM(f, "", () => SortArt.HeartFull(26), 26, 26, 3);
+                double t = _hearts[i].GetValue();
+                double sc = Lerp(t, K0, K1, true);
+                f.Opacity = (float)Lerp(t, K2, K3, true);
+                f.Transform = Affine.Translate(hx, hy) * About(26, 26, Affine.ScaleBy(sc, sc));
+            }
+            // the TimerBar (squishdoku/Hud.js, 186 wide), its last ten seconds throbbing
+            if (warn && _warnLoop == null) { _warnLoop = new KeyLoop(500, KeyLoop.PHASE, Array.ConvertAll(KeyLoop.PHASE, p => p < 0.5 ? 2 * p : 2 - 2 * p)); _warnLoop.Mount(); }
+            else if (!warn && _warnLoop != null) { _warnLoop.Unmount(); _warnLoop = null; }
+            double wv = _warnLoop?.Value ?? 0;
+            var bar = Affine.Translate(top.barX, top.barY) * About(SortArt.BarW, Squishdoku.SdArt.BarH, Affine.ScaleBy(1 + 0.04 * wv, 1 + 0.04 * wv));
+            // (2026-11-29: the bar and its label made only when their steps change, with no key text made every frame; the
+            // bar a device pixel a step in Unity: SdArt.BarStep)
+            var bl = L("bar"); long bq = Squishdoku.SdArt.BarStep(Math.Max(0, Math.Min(1, frac)), SortArt.BarW); double wq = Math.Round(wv * 50);
+            if (bq != _barQ || wq != _barWq || bl.Markup == null) { _barQ = bq; _barWq = wq; bl.Set(Squishdoku.SdArt.Bar(bq / Squishdoku.SdArt.BarSteps(SortArt.BarW), wq / 50, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
+            bl.Transform = bar;
+            var bt = L("bar label");
+            if (barLabel != _barLabel || warn != _barWarn || bt.Markup == null) { _barLabel = barLabel; _barWarn = warn; bt.Set(Squishdoku.SdArt.BarText(barLabel, warn, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
+            bt.Transform = bar;
             // the spot under a dragged squishy
             var hov = L("hover"); SetM(hov, _g.S.ToString(), () => SortArt.Hover(_g.S), _g.S, _g.S, 2);
             hov.Transform = area * Affine.Translate(_hoverX.GetValue(), _hoverY.GetValue()); hov.Opacity = (float)_hoverO.GetValue();
@@ -1289,10 +1332,12 @@ namespace SquishSquad.Games.Sort
                 var bn = L("banner"); bn.Set(_bannerMarkup, AreaW, _bannerH, 12);
                 bn.Opacity = (float)Lerp(t, K11, K12);
                 double bs = Lerp(t, K13, K14), br = Lerp(t, K13, K15);
-                bn.Transform = area * Affine.Translate(0, Math.Max(0, _g.By - 34)) * About(AreaW, _bannerH, Affine.ScaleBy(bs, bs) * Affine.Rotate(br));
+                // (under the top HUD since 2026-12-12: SortArt.TopBand)
+                bn.Transform = area * Affine.Translate(0, Math.Max(SortArt.TopBand, _g.By - 34)) * About(AreaW, _bannerH, Affine.ScaleBy(bs, bs) * Affine.Rotate(br));
             }
             DrawFx(area);
-            if (_blitz) { DrawCountdown(); RefreshSave(); }
+            if (_blitz) DrawCountdown();
+            RefreshSave();
             foreach (var c in _cards) c.Update();
             _cards.RemoveAll(c => !c.Shown);
             foreach (var c in _bcards) c.Update();

@@ -1,5 +1,5 @@
 // Squish Sort's whole screen in Unity (src/screens/SortScreen.js): the hub (SortHub: the Snack Fridge and the Toy
-// Cupboard), the chosen container's 50-level map (the shared LevelMap) and a level (SortGame in that container),
+// Cupboard), the fridge's 100-level map (the shared LevelMap) and a level (SortGame in that container),
 // sliding in over each other; HOW TO PLAY on the first visit. See Games/Shared/GameScreenHost.cs. The record is
 // SortGame.Profile (each container's own, in memory until Firebase).
 //   var s = SortScreen.Create(parent); s.OnExit = ...;   (BLITZ: s.OpenBlitz, else a note)
@@ -18,7 +18,8 @@ namespace SquishSquad.Games.Sort
         public Action<string, int> OnLevel;
 
         protected override IDictionary<string, object> Profile => SortGame.Profile;
-        protected override GameDef MakeDef(IDictionary<string, object> profile) => new SortDef(profile);
+        // (a level held at a kitchen's star gate: the map's note)
+        protected override GameDef MakeDef(IDictionary<string, object> profile) => new SortDef(profile) { Toast = t => ShowToast(t, 2.4f) };
 
         protected override MonoBehaviour MakeLevel(Transform parent, int lv, string theme, Action onExit)
         {

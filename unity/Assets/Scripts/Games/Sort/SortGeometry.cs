@@ -52,15 +52,35 @@ namespace SquishSquad.Games.Sort
             return new ContainerGeo { S = S, W = W, H = H, Rows = rows, Cols = cols, Top = top, Up = up, Bottom = bottom, Crisper = crisper, BodyW = bodyW, BodyH = bodyH, Feet = FeetOf(m.FeetKind), Dw = dw, Persp = PerspOf(dw), Deg = DEGS[0] };
         }
 
-        /// <summary>Container.js geometry: a `rows` x `cols` `m` in a `w` x `h` area, `trayH` left at the bottom.</summary>
-        public static ContainerGeo Geometry(float w, float h, int rows, int cols, SortModel m, float trayH, float maxS = 96)
+        /// <summary>Container.js geometry: a `rows` x `cols` `m` in a `w` x `h` area, `trayH` left at the bottom. `band`
+        /// (2026-12-12: the top HUD's, SortArt.TopBand): the shelves start under it; the body's top may run under it, and
+        /// a fridge too tall for that gets smaller spots (down to 24 dp).</summary>
+        public static ContainerGeo Geometry(float w, float h, int rows, int cols, SortModel m, float trayH, float maxS = 96, float band = 0)
+        {
+            var z = Fit(w, h, rows, cols, m, trayH, maxS, 30);
+            if (band <= 0) return z;
+            while (true)
+            {
+                float minBy = band - (RING + BORDER + z.Top);
+                if (z.By >= minBy) return z;
+                if (minBy + z.BodyH + z.Feet <= h - 2 || z.S <= 24)
+                {
+                    z.By = minBy;
+                    z.Iy = z.By + RING + BORDER + z.Top;
+                    return z;
+                }
+                z = Fit(w, h, rows, cols, m, trayH, z.S - 1, 24);
+            }
+        }
+
+        static ContainerGeo Fit(float w, float h, int rows, int cols, SortModel m, float trayH, float maxS, int minS)
         {
             float availH = h - trayH - 10;
             float perS = rows + m.TopB + m.BottomB + (m.Crisper ? 0.4f : 0);
             float fixedH = 2 * (RING + BORDER) + LIP + m.TopA + m.BottomA + (m.Crisper ? 8 : 0) + rows * SHELF + FeetOf(m.FeetKind);
             // (JS doubles: w * share, then floor)
             double s = Math.Min(Math.Min(((double)w * m.Share - 2 * INSET) / cols, ((double)availH - fixedH) / perS), maxS);
-            float S = (float)Math.Max(30, Math.Floor(s));
+            float S = (float)Math.Max(minS, Math.Floor(s));
             var z = Sizes(m, rows, cols, S);
             float room = m.Doors == 1 ? w - z.BodyW - 8 : (w - z.BodyW) / 2 - 2;
             float deg = DEGS[DEGS.Length - 1];

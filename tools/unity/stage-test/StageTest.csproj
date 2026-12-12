@@ -31,6 +31,8 @@
     <!-- hoplevel: a real Squish Hop level on the page (HopLevelCheck.cs) -->
     <Compile Include="../../../unity/Assets/Scripts/Games/Hop/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Hop/HopGame.cs;../../../unity/Assets/Scripts/Games/Hop/HopMesh.cs;../../../unity/Assets/Scripts/Games/Hop/HopScreen.cs;../../../unity/Assets/Scripts/Games/Hop/HopScreenModel.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Squishdoku/SdClock.cs" />
+    <!-- the rooms' star gates (Games/Shared/StarGate, 2026-12-12: Sort's kitchens, Hop's rooms) -->
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/StarGate.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>
 </Project>

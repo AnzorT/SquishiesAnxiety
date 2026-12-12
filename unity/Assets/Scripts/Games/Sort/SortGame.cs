@@ -264,7 +264,7 @@ namespace SquishSquad.Games.Sort
                     if (changed) p.SetPicture(tex, fw, fh);
                     m = m * Affine.Translate((l.W - fw) / 2, (l.H - fh) / 2);
                 }
-                else if (changed && l.Markup != null) p.SetSvg(l.Markup, l.W, l.H, l.Margin);
+                else if (changed && l.Markup != null) { p.KeepOnDevice = l.Keep; p.SetSvg(l.Markup, l.W, l.H, l.Margin); }
                 p.Transform = m;
                 p.Opacity = l.Opacity;
                 p.Visible = l.Visible && (l.Markup != null || l.Picture != null);

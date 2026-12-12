@@ -12,7 +12,8 @@ using System.Globalization;
 
 namespace SquishSquad.Games.Sort
 {
-    // a level of LEVEL_LIST: { band, model, rows, cols, base, tier, first, more }
+    // a level of LEVEL_LIST: { band, model, rows, cols, base, tier, first, more }; Lap: 0 for levels 1-50 (the app's),
+    // 1 for 51-100 (the bigger fridges again, harder: 2026-12-12)
     public sealed class LevelInfo
     {
         public int Band;
@@ -23,6 +24,7 @@ namespace SquishSquad.Games.Sort
         public int Tier;
         public bool First;
         public bool More;
+        public int Lap;
     }
 
     // levelSpec's (and blitzSpec's: Round) result. MakeBoard reads Rows,
@@ -48,13 +50,16 @@ namespace SquishSquad.Games.Sort
         public int ParMs;
         // blitzSpec only (1-10); null on a Regular level
         public int? Round;
+        // 0: levels 1-50, 1: 51-100 (LevelInfo.Lap)
+        public int Lap;
 
         public LevelSpec Clone() => (LevelSpec)MemberwiseClone();
     }
 
     public sealed class ThemeRecord
     {
-        // (a number as stored, clamped to 1-50; not always an integer)
+        // (a number as stored, clamped to 1-LEVELS; not always an integer; an old save that beat the old last level,
+        // 50, is on 51: Record)
         public double Lv;
         // the stored map, { "<level>": stars } (shared with the profile, as in JS)
         public IDictionary<string, object> Best;
@@ -108,10 +113,25 @@ namespace SquishSquad.Games.Sort
 
     public static class Levels
     {
-        public const int LEVELS = 50;
+        // (2026-12-12, the user: "there are only 50 levels what is the max amount of levels we can do?", then chose 100:
+        // levels 51-100 are LAP_TWO, the four biggest fridges again with more squishies and more twists; the record, the
+        // map and the result card all read this. The app's levels.js has 50.)
+        public const int LEVELS = 100;
+        /// <summary>Levels a kitchen (the map's room behind them, and the level's) holds: ten kitchens of ten (the user,
+        /// 2026-12-12: "i want each room to be a kitchen and to have a different design").</summary>
+        public const int PER_KITCHEN = 10;
+        /// <summary>The kitchen level lv is played in: 1 (levels 1-10) … 10 (91-100).</summary>
+        public static int KitchenOf(int lv) => Math.Max(1, Math.Min(LEVELS / PER_KITCHEN, (Math.Max(1, lv) - 1) / PER_KITCHEN + 1));
+        /// <summary>The levels there were before 2026-12-12 (the app's LEVELS): a save can have stopped at the last.</summary>
+        public const int OLD_LEVELS = 50;
 
         sealed class Step { public int Rows, Base; public int[] Tiers; public Step(int rows, int b, params int[] tiers) { Rows = rows; Base = b; Tiers = tiers; } }
-        sealed class ModelSize { public int Cols; public Step[] Steps; public ModelSize(int cols, params Step[] steps) { Cols = cols; Steps = steps; } }
+        sealed class ModelSize
+        {
+            public int Model = -1, Cols; public Step[] Steps;
+            public ModelSize(int cols, params Step[] steps) { Cols = cols; Steps = steps; }
+            public ModelSize(int model, int cols, params Step[] steps) { Model = model; Cols = cols; Steps = steps; }
+        }
 
         // the seven containers, small to very very large (models.js)
         static readonly ModelSize[] MODEL_SIZES =
@@ -125,25 +145,44 @@ namespace SquishSquad.Games.Sort
             new ModelSize(6, new Step(7, 10, 1, 2, 3, 2), new Step(8, 10, 2, 3, 2, 3, 3)), // 42-50  VERY VERY LARGE
         };
 
+        // Levels 51-100 (2026-12-12): the four biggest fridges again at their most shelves (no new shelves: the screen
+        // holds 8 at the smallest spots), with more squishies to remember (10 on the large one up to 16 on the very very
+        // large one), mostly HARD and EXPERT, and more twists (LevelSpec: one more swap and one more mixed up). The peek
+        // still grows with the squishies (350 ms each past 5).
+        static readonly ModelSize[] LAP_TWO =
+        {
+            new ModelSize(3, 4, new Step(6, 9, 1, 2, 2, 3, 2, 3)), // 51-56  LARGE
+            new ModelSize(4, 5, new Step(6, 10, 2, 2, 3, 2, 3, 3)), // 57-62  EXTRA LARGE
+            new ModelSize(5, 5, new Step(7, 11, 2, 3, 2, 3, 3, 2), new Step(8, 11, 3, 2, 3, 3, 2, 3, 3)), // 63-75  XXL
+            new ModelSize(6, 6, new Step(7, 12, 2, 3, 3, 2, 3, 3, 3), new Step(8, 12, 3, 2, 3, 3, 3, 2, 3, 3), new Step(8, 13, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3)), // 76-100  VERY VERY LARGE
+        };
+
         public static readonly IReadOnlyList<LevelInfo> LEVEL_LIST = BuildList();
-        // the first level of each model
+        // the first level of each model (each run of one: the second lap's too)
         public static readonly IReadOnlyList<int> MODEL_STARTS = BuildStarts();
 
         static List<LevelInfo> BuildList()
         {
             var list = new List<LevelInfo>();
             int bands = 0;
-            for (int model = 0; model < MODEL_SIZES.Length; model++)
+            void Add(ModelSize[] sizes, int lap)
             {
-                var m = MODEL_SIZES[model];
-                for (int k = 0; k < m.Steps.Length; k++)
+                for (int i = 0; i < sizes.Length; i++)
                 {
-                    var st = m.Steps[k];
-                    int band = bands++;
-                    for (int j = 0; j < st.Tiers.Length; j++)
-                        list.Add(new LevelInfo { Band = band, Model = model, Rows = st.Rows, Cols = m.Cols, Base = st.Base, Tier = st.Tiers[j], First = k == 0 && j == 0, More = k > 0 && j == 0 });
+                    var m = sizes[i];
+                    int model = m.Model >= 0 ? m.Model : i;
+                    for (int k = 0; k < m.Steps.Length; k++)
+                    {
+                        var st = m.Steps[k];
+                        int band = bands++;
+                        for (int j = 0; j < st.Tiers.Length; j++)
+                            list.Add(new LevelInfo { Band = band, Model = model, Rows = st.Rows, Cols = m.Cols, Base = st.Base, Tier = st.Tiers[j], First = k == 0 && j == 0, More = k > 0 && j == 0, Lap = lap });
+                    }
                 }
             }
+            Add(MODEL_SIZES, 0);
+            Add(LAP_TWO, 1);
+            if (list.Count != LEVELS) throw new InvalidOperationException($"Squish Sort has {list.Count} levels, not {LEVELS}");
             return list;
         }
 
@@ -174,7 +213,7 @@ namespace SquishSquad.Games.Sort
             return new List<string>(TWISTS);
         }
 
-        // Level `lv` (1-50; anything else is clamped, NaN or 0 is level 1) at a skill.
+        // Level `lv` (1-LEVELS; anything else is clamped, NaN or 0 is level 1) at a skill.
         public static LevelSpec LevelSpec(double lv, double skill = 0)
         {
             double f = Math.Floor(lv);
@@ -188,8 +227,9 @@ namespace SquishSquad.Games.Sort
             int foods = Math.Max(0, Math.Min(slots - count - (slots <= 8 ? 1 : 3), (int)JsMath.Round(slots * 0.4) + tier));
             var tw = TwistsFor(L, tier);
             int decoys = tw.Contains("decoys") ? Math.Min(3, 1 + (tier == 3 ? 1 : 0) + (b.Model >= 4 ? 1 : 0)) : 0;
-            int swaps = tw.Contains("swaps") ? 1 + (tier == 3 ? 1 : 0) : 0;
-            int mixed = tw.Contains("mixed") ? Math.Min(count - 1, 2 + (tier == 3 ? 1 : 0) + (b.Model >= 4 ? 1 : 0)) : 0;
+            // (levels 51-100: one more sneaky swap and one more mixed up, 2026-12-12)
+            int swaps = tw.Contains("swaps") ? 1 + (tier == 3 ? 1 : 0) + b.Lap : 0;
+            int mixed = tw.Contains("mixed") ? Math.Min(count - 1, 2 + (tier == 3 ? 1 : 0) + (b.Model >= 4 ? 1 : 0) + b.Lap) : 0;
             int peekMs = Math.Max(3800, 5000 + Math.Max(0, count - 5) * 350 - tier * 300);
             return new LevelSpec
             {
@@ -212,8 +252,49 @@ namespace SquishSquad.Games.Sort
                 LimitMs = (20 + 4 * count) * 1000,
                 // under this with no mistakes: 3 stars
                 ParMs = (int)JsMath.Round((5 + 2.6 * count + 1.5 * mixed + 1.5 * decoys) * 1000),
+                Lap = b.Lap,
             };
         }
+
+        // --- the twists, met and not (the user, 2026-12-12: "in how to play only include instructions for the main game
+        // ... it should be shown at the 1st level that this already starts in and only then, add it to the how to play")
+
+        /// <summary>The twists a level can have, in the order they're explained: the food moving in the shake (any clutter),
+        /// impostors, sneaky swaps, mixed up.</summary>
+        public static readonly IReadOnlyList<string> TWIST_KEYS = new[] { "food", "decoys", "swaps", "mixed" };
+
+        /// <summary>The twists `spec` has (TWIST_KEYS order).</summary>
+        public static List<string> TwistsOf(LevelSpec spec)
+        {
+            var l = new List<string>();
+            if (spec.Foods > 0) l.Add("food");
+            if (spec.Decoys > 0) l.Add("decoys");
+            if (spec.Swaps > 0) l.Add("swaps");
+            if (spec.Mixed > 0) l.Add("mixed");
+            return l;
+        }
+
+        /// <summary>The first level that has `twist` at the middle skill (an old save past it has met it).</summary>
+        public static int FirstWith(string twist)
+        {
+            if (_firstWith.TryGetValue(twist, out var at)) return at;
+            at = LEVELS + 1;
+            for (int lv = 1; lv <= LEVELS; lv++) if (TwistsOf(LevelSpec(lv)).Contains(twist)) { at = lv; break; }
+            return _firstWith[twist] = at;
+        }
+        static readonly Dictionary<string, int> _firstWith = new Dictionary<string, int>();
+
+        /// <summary>Whether the player has met `twist`: its card was shown (sort.twists.&lt;twist&gt;), or the record is past
+        /// the first level that has it (a save from before the cards).</summary>
+        public static bool TwistMet(IDictionary<string, object> profile, string twist)
+        {
+            var s = JsMath.AsMap(JsMath.Get(profile, "sort"));
+            if (JsMath.Truthy(JsMath.Get(JsMath.AsMap(JsMath.Get(s, "twists")), twist))) return true;
+            return Record(profile).Fridge.Lv > FirstWith(twist);
+        }
+
+        /// <summary>The field to write once `twist`'s card has been shown.</summary>
+        public static string TwistField(string twist) => "sort.twists." + twist;
 
         // --- adaptive difficulty ---------------------------------------------------
 
@@ -342,12 +423,16 @@ namespace SquishSquad.Games.Sort
         static ThemeRecord Of(IDictionary<string, object> s, string k)
         {
             var t = JsMath.AsMap(JsMath.Get(s, k));
-            return new ThemeRecord
+            var r = new ThemeRecord
             {
                 Lv = JsMath.Max(1, JsMath.Min(LEVELS, JsMath.OrNum(JsMath.Get(t, "lv"), 1))),
                 Best = JsMath.AsMap(JsMath.Get(t, "best")) ?? new Dictionary<string, object>(),
                 Skill = JsMath.OrNum(JsMath.Get(t, "skill"), 0),
             };
+            // (2026-12-12) a save that beat level 50 when it was the last stayed on 50 (AfterLevel moves lv on only below
+            // the last level): it's on 51 now. Only that case: the level a record is on is never beaten otherwise.
+            if (r.Lv == OLD_LEVELS && JsMath.Truthy(JsMath.Get(r.Best, JsMath.Key(OLD_LEVELS)))) r.Lv = OLD_LEVELS + 1;
+            return r;
         }
 
         static double? BlitzField(IDictionary<string, object> b, string key)

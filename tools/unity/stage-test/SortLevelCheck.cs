@@ -36,7 +36,8 @@ static class SortLevelCheck
         var tk = new Ticker(0);
         Ticker.Default = tk;
         var rnd = new Random(7);
-        var level = new SortLevel("fridge", lv, 832, 384, Data(), profile) { Random = rnd.NextDouble };
+        // (a twist's first card off, 2026-12-12: the deal goes on at once, as before)
+        var level = new SortLevel("fridge", lv, 832, 384, Data(), profile) { Random = rnd.NextDouble, ShowTwists = false };
         stage.Size(level.StageW, level.StageH);
         int calls = 0;
         level.Rig = (fn, args) => { calls++; if (!stage.Call(fn, args)) Console.WriteLine($"  (no call {fn})"); };

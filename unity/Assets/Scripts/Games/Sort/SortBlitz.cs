@@ -12,8 +12,10 @@
 //                    each round, a tenth of xp.blitz.sort each); PLAY AGAIN / QUIT. Leaving or starting over pays out.
 //   pause            the back orb (or Android's back) while sorting: the shared pause card (RESUME / QUIT)
 // The cards are Squishdoku's (Overlays.js BlitzSaveCard / BlitzOverCard, unit "round": Games/Squishdoku/SdBlitzCards).
-// The HUD is SortLevel's (develop's: "Blitz Mode", CLEARED / BEST and the rule on the glass, the pause icon while
-// sorting). At GAME OVER everyone droops (SortLevel.Droop). This file is SortLevel's Blitz half. Open it with SortLevel.Blitz(...)
+// The HUD is SortLevel's (develop's: "Blitz Mode", CLEARED / BEST on the glass, the pause icon while sorting; since
+// 2026-12-12 the clock at the top middle and no "1 MISTAKE = GAME OVER" rule: the rules card as Blitz opens says it,
+// SortLevel.Cards.cs). The save card's GoOn / SaveByAd / SaveByGems also save a regular level (the rescue). At GAME
+// OVER everyone droops (SortLevel.Droop). This file is SortLevel's Blitz half. Open it with SortLevel.Blitz(...)
 // (SortGame.CreateBlitz in Unity). No UnityEngine here.
 using System;
 using System.Collections.Generic;
@@ -88,7 +90,14 @@ namespace SquishSquad.Games.Sort
         {
             Reason = _failReason, Unit = "round", Board = _idx + 1, Cleared = _cleared, AdUsed = _adUsed, AdReady = AdHook.Ready(), AdsFree = AdsFree,
             Gems = Gems(), Price = Squishdoku.Levels.BlitzSaveGems(_gemSaves), Saving = _saving, Error = _saveErr,
+            // (a regular level's rescue, SortLevel.Cards.cs: its own words)
+            Title = _blitz ? null : _failReason == "time" ? "TIME'S UP!" : "OUT OF HEARTS!",
+            Question = _blitz ? null : "Save this level and keep sorting?",
+            Sub = _blitz ? null : _failReason == "time" ? $"+{RESCUE_SECONDS} seconds on the clock" : "+1 heart back",
+            EndLabel = _blitz ? null : "NO THANKS",
         };
+        // the save card's last button: END RUN (Blitz) or NO THANKS (a level)
+        void SaveEnd() { if (_blitz) EndRun(); else NoThanks(); }
         static string Key(SdBlitzCards.SaveState st) => $"{st.AdUsed}{st.AdReady}{st.Gems}{st.Price}{st.Saving}{st.Error}";
 
         // the save card's row again when what it shows changed (the ad loading, SAVING…, an error)
@@ -99,7 +108,7 @@ namespace SquishSquad.Games.Sort
             var key = Key(st);
             if (key == _saveKey) return;
             _saveKey = key;
-            ((ButtonRowItem)_saveCard.Items[_saveCard.Items.Count - 1]).SetRow(SdBlitzCards.SaveRow(st, SaveByAd, SaveByGems, EndRun));
+            ((ButtonRowItem)_saveCard.Items[_saveCard.Items.Count - 1]).SetRow(SdBlitzCards.SaveRow(st, SaveByAd, SaveByGems, SaveEnd));
         }
 
         void OpenB(ICardView c) { _bcards.Remove(c); _bcards.Add(c); Effect(c.Show); }
@@ -114,7 +123,8 @@ namespace SquishSquad.Games.Sort
             CloseB(ref _saveCard);
             Snd.Play("sd_revive");
             Phase = "place";
-            if (_failReason == "time") { _left = (int)Math.Ceiling(Spec.LimitMs / 1000.0); _clk.Start(Spec.LimitMs); }
+            if (!_blitz) Rescued();
+            else if (_failReason == "time") { _left = (int)Math.Ceiling(Spec.LimitMs / 1000.0); _clk.Start(Spec.LimitMs); }
             else _clk.Resume();
             Effect(() => { if (Phase == "place" && !_paused) StartInterval(); });
         }

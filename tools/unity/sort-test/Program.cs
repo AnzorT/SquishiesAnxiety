@@ -46,6 +46,8 @@ static class Program
             var tk = new Ticker(0);
             Ticker.Default = tk;
             var level = blitz ? SortLevel.Blitz(832, 384, Data(), profile) : new SortLevel("fridge", 12, 832, 384, Data(), profile);
+            // (the Unity-only cards of 2026-12-12 off: a twist's first card, Blitz's rules, the rescue)
+            level.ShowTwists = false; level.ShowBlitzRules = false; level.Rescue = false;
             level.Start();
             level.Update();
             while (tk.Now < at) { tk.Tick(Math.Min(tk.Now + 16, at)); level.Update(); }
@@ -102,7 +104,7 @@ static class Program
         var bf = Path.Combine(dir, "boards.json");
         if (File.Exists(bf)) boards = JsonDocument.Parse(File.ReadAllText(bf)).RootElement.EnumerateArray().Select(BoardOf).ToList();
         int dealt = 0;
-        var level = new SortLevel(st.GetProperty("theme").GetString(), st.GetProperty("lv").GetInt32(), 832, 384, Data(), profile) { MakeBoardHook = _ => boards[Math.Min(dealt++, boards.Count - 1)] };
+        var level = new SortLevel(st.GetProperty("theme").GetString(), st.GetProperty("lv").GetInt32(), 832, 384, Data(), profile) { MakeBoardHook = _ => boards[Math.Min(dealt++, boards.Count - 1)], ShowTwists = false, Rescue = false };   // (the app has no twist or rescue cards)
         var rf = Path.Combine(dir, "randoms.json");
         if (File.Exists(rf))
         {

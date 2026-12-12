@@ -6,6 +6,7 @@
 //                  above and below the inside), the inside (InsideBack, Lamp: the lamp fades on its own), the clutter
 //                  (src/sort/props.js, exported to Resources/Sort/props.json), and each door's front and back
 //   the tray, the squishies' marks, the drop spot, the banner, the HUD's left column   src/sort/Game.js
+//   the top HUD (hearts, the bar's icon, the TimerBar on a glass pill centred on the screen)   2026-12-12
 // Units are dp. Pieces are drawn in their own box (top-left 0, 0); SortLevel places them.
 using System;
 using System.Collections.Generic;
@@ -174,7 +175,9 @@ namespace SquishSquad.Games.Sort
         }
 
         // ---- the HUD's left column (develop's Game.js topEl, 2026-11-17, the user: "make sure the screens of squish sort
-        // matches the other game's screen": Squish Hop's top bar and glass; the column 240 wide, padding 8 / 10, gap 8) ----
+        // matches the other game's screen": Squish Hop's top bar; the column 240 wide) and, since 2026-12-12, the top HUD
+        // (the user: "the timer and hearts should be at the top of the screen in the middle just like in squishdoku"): the
+        // left column keeps the back button and the title (Blitz: its rounds cleared and best run on the glass) ----------
         public const float LeftW = 240;
         public sealed class Hud
         {
@@ -182,41 +185,83 @@ namespace SquishSquad.Games.Sort
             public int Tier;
             /// <summary>The glass bar's icon: the eye while you look (peek, deal), else the clock.</summary>
             public bool Eye;
-            /// <summary>Blitz: "Blitz Mode" with no tier chip; on the glass the rounds cleared and the best run (gold NEW
-            /// BEST once beaten) and the rule (1 MISTAKE = GAME OVER) in the hearts' place.</summary>
+            /// <summary>Blitz: "Blitz Mode" with no tier chip; on the left glass the rounds cleared and the best run (gold
+            /// NEW BEST once beaten). (No "1 MISTAKE = GAME OVER" chip since 2026-12-12, the user: "remove '1 mistake =
+            /// game over' (just like in squishdoku blitz mode)": the run's card says it.)</summary>
             public bool Blitz, BestBeaten;
             public int Cleared, Best;
+            /// <summary>How wide the title may run (it shrinks to end before the top HUD).</summary>
+            public float TitleMax = 999;
         }
 
         const float TitleH = 40.890625f;
-        // the top bar: the back button (48 x 52) beside the title box (RoomTitle, the tier chip's row -2 under it)
+        // the top bar: the back button (48 x 52) beside the title box (the title, the tier chip's row -2 under it)
         static float BarH0(bool blitz) => blitz ? 52 : TitleH - 2 + 15;
         /// <summary>The back button's top (CribButton, 48 x 52 at x 10).</summary>
         public static float BackY(bool blitz) => 8 + (BarH0(blitz) - 52) / 2;
         static float GlassY(bool blitz) => 8 + BarH0(blitz) + 8 + 4;
-        // the glass's inside: 10 in from x 10 + its 2 dp border, 206 wide (230 - 4 - 20), 9 dp down; its rows 8 apart
+        // the glass's inside: 10 in from x 10 + its 2 dp border, 206 wide (230 - 4 - 20), 9 dp down
         const float InX = 10 + 2 + 10, InW = LeftW - 10 - 4 - 20;
         static readonly TextStyle PillText = T(Display, 12, "#b86200", 0.5f);
         static float PillH => UiSvg.LineBox(PillText) + 2 + 4;
-        static float ChipH => UiSvg.LineBox(SquishSquad.Games.Squishdoku.SdArt.ChipText) + 6 + 4;
-        /// <summary>Where the hearts (26 dp, 30 apart) and the bar's row (the 20 dp icon, the 186 dp TimerBar 6 after it,
-        /// 212 wide: wider than the glass's inside, so it hangs out evenly) are.</summary>
-        public static (float heartsX, float heartsY, float barX, float barY) HudLayout(Hud d)
-        {
-            float y = GlassY(d.Blitz) + 2 + 9;
-            float heartsY = y;
-            y += d.Blitz ? PillH + 8 + ChipH : 26;
-            return (InX + (InW - 86) / 2, heartsY, InX + (InW - 212) / 2 + 26, y + 8);
-        }
         public const float BarW = 186;
 
-        /// <summary>The column without the back button, the hearts and the TimerBar (pieces of their own), its title
-        /// running on past the column as on the phone (LeftW + 200 x `h`).</summary>
+        // the top HUD: a glass pill (the HUD's glass) centred on the screen: the three hearts (26 dp, 30 apart; none in
+        // Blitz), the bar's icon (20 dp) and the TimerBar (Squishdoku's, 186 wide)
+        public const float TopY = 4, TopH = 42, TopPad = 12, HeartsW = 86, HeartsGap = 14;
+        /// <summary>The band the top HUD takes: the shelves start under it (SortGeometry.Geometry's band).</summary>
+        public const float TopBand = TopY + TopH + 6;
+        public static float TopW(bool blitz) => 2 + TopPad + (blitz ? 0 : HeartsW + HeartsGap) + 26 + BarW + TopPad + 2;
+        /// <summary>Where the top HUD (its glass's left), its hearts and its bar go on a `screenW` wide screen.</summary>
+        public static (float x, float heartsX, float heartsY, float barX, float barY) TopLayout(float screenW, bool blitz)
+        {
+            // (centred on the screen; on a narrow one, kept clear of the back button and the title's start)
+            float x = (float)Math.Max(Math.Round((screenW - TopW(blitz)) / 2), Math.Min(LeftW - 40, screenW - TopW(blitz) - 8)), cy = TopY + TopH / 2;
+            float hx = x + 2 + TopPad, bx = hx + (blitz ? 0 : HeartsW + HeartsGap) + 26;
+            // (the bar's ring runs 4 to 30 of its 34: its middle on the glass's)
+            return (x, hx, cy - 13, bx, cy - 17);
+        }
+
+        /// <summary>The top HUD's glass and the bar's icon (TopW x TopH): an eye while you look, a clock while you sort.</summary>
+        public static string TopGlass(bool blitz, bool eye)
+        {
+            float w = TopW(blitz);
+            var s = new UiSvg(w, TopH);
+            s.Box(0, 0, w, TopH, new BoxStyle { Background = "rgba(91,58,41,0.75)", Radius = TopH / 2, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
+            float ix = 2 + TopPad + (blitz ? 0 : HeartsW + HeartsGap), iy = (TopH - 20) / 2;
+            s.Raw(Svg(ix, iy, 20, 20, "0 0 24 24", eye
+                ? "<path d=\"M2 12 C5 6.5 8.5 4.5 12 4.5 C15.5 4.5 19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 C8.5 19.5 5 17.5 2 12 Z\" fill=\"#ffffff\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.2\" ry=\"4.2\" fill=\"#5b3a29\"/><ellipse cx=\"13.4\" cy=\"10.6\" rx=\"1.3\" ry=\"1.3\" fill=\"#ffffff\"/>"
+                : "<ellipse cx=\"12\" cy=\"13\" rx=\"9\" ry=\"9\" fill=\"#ffffff\"/><path d=\"M12 8 V13 L15.5 15\" stroke=\"#5b3a29\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M9 2.5 H15\" stroke=\"#ffffff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"));
+            return s.Markup;
+        }
+
+        /// <summary>crib/Hud.js RoomTitle (SdArt.RoomTitle) at `size` (26, smaller for a long name): a cream-to-peach
+        /// gradient inside a brown outline with a deeper drop; the box is the text's width + 12 x (40.9 at 26).</summary>
+        static void Title(UiSvg s, string title, float x, float y, float size)
+        {
+            const float pad = 4;
+            var font = UiFont.Get(Display);
+            double k = size / (double)font.UnitsPerEm;
+            float baseline = pad + 26 * 0.92f - (26 - size) * 0.5f;
+            double asc = Math.Round(font.Ascender * k), desc = Math.Round(-font.Descender * k);
+            var id = s.NewId("rt");
+            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(asc / k)}\" x2=\"0\" y2=\"{F(-desc / k)}\"><stop offset=\"0\" stop-color=\"#fffaf0\"/><stop offset=\"0.6\" stop-color=\"#ffe6b8\"/><stop offset=\"1\" stop-color=\"#ffcf80\"/></linearGradient>");
+            string stroke = $"stroke=\"{SquishSquad.Games.Squishdoku.SdArt.CRIB_INK}\" stroke-width=\"{F(5 * size / 26 / k)}\" stroke-linejoin=\"round\"";
+            s.Glyphs(title, x + pad, y + baseline + 3 * size / 26, Display, size, 0.5f, SquishSquad.Games.Squishdoku.SdArt.CRIB_INK, stroke);
+            s.Glyphs(title, x + pad, y + baseline, Display, size, 0.5f, SquishSquad.Games.Squishdoku.SdArt.CRIB_INK, stroke);
+            s.Glyphs(title, x + pad, y + baseline, Display, size, 0.5f, $"url(#{id})");
+        }
+
+        /// <summary>The column without the back button (a piece of its own), its title running on past the column, up to
+        /// the top HUD (LeftW + 200 x `h`).</summary>
         public static string LeftColumn(Hud d, float h)
         {
             var s = new UiSvg(LeftW + 200, h);
             float ty = 8 + (BarH0(d.Blitz) - (d.Blitz ? TitleH : BarH0(d.Blitz))) / 2;
-            SquishSquad.Games.Squishdoku.SdArt.RoomTitle(s, d.Blitz ? "Blitz Mode" : d.ModelName, 66, ty);
+            string title = d.Blitz ? "Blitz Mode" : d.ModelName;
+            var tw = new TextStyle { Font = Display, Size = 26, LetterSpacing = 0.5f };
+            float size = Math.Max(15, Math.Min(26, 26 * (d.TitleMax - 8) / Math.Max(1, UiSvg.BoxWidth(title, tw))));
+            Title(s, title, 66, ty, (float)Math.Floor(size * 2) / 2);
             if (!d.Blitz)
             {
                 var tt = T(Display, 9.5f, "#ffffff", 0.6f);
@@ -224,34 +269,21 @@ namespace SquishSquad.Games.Sort
                 float chipW = UiSvg.BoxWidth(tier, tt) + 2 * 6 + 2 * 2;
                 s.Box(66, ty + TitleH - 2, chipW, 15, new BoxStyle { Background = Levels.TIER_COLORS[d.Tier], Radius = 999, BorderWidth = 2, BorderColor = "#ffffff" });
                 s.Text(tier, 66 + 2 + 6, ty + TitleH - 2 + 2, tt);
+                return s.Markup;
             }
-            var L = HudLayout(d);
-            float gy = GlassY(d.Blitz), gh = L.barY + SquishSquad.Games.Squishdoku.SdArt.BarH + 9 + 2 - gy;
+            // Blitz: the run's pills (Squish Hop's) on the glass, centred, 6 apart
+            float gy = GlassY(true), py = gy + 2 + 9, gh = 2 + 9 + PillH + 9 + 2;
             s.Box(10, gy, LeftW - 10, gh, new BoxStyle { Background = "rgba(91,58,41,0.75)", Radius = 20, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
-            if (d.Blitz)
-            {
-                // the pills (Squish Hop's), centred, 6 apart; then the rule's chip (ui.js Chip)
-                var a = $"CLEARED {d.Cleared}";
-                var b = $"{(d.BestBeaten ? "NEW BEST" : "BEST")} {d.Best}";
-                var bt = T(Display, 12, d.BestBeaten ? "#ffffff" : "#5b3a29", 0.5f);
-                float aw = UiSvg.BoxWidth(a, PillText) + 16 + 4, bw = UiSvg.BoxWidth(b, bt) + 16 + 4;
-                float x = InX + (InW - aw - 6 - bw) / 2;
-                s.Box(x, L.heartsY, aw, PillH, new BoxStyle { Background = "#ffffff", Radius = 999, BorderWidth = 2, BorderColor = "#ffd23a" });
-                s.Text(a, x + 2 + 8, L.heartsY + 2 + 1, PillText);
-                x += aw + 6;
-                s.Box(x, L.heartsY, bw, PillH, new BoxStyle { Background = d.BestBeaten ? "#ffb02e" : "#ffffff", Radius = 999, BorderWidth = 2, BorderColor = d.BestBeaten ? "#ffffff" : "#ffe6b8" });
-                s.Text(b, x + 2 + 8, L.heartsY + 2 + 1, bt);
-                var ct = SquishSquad.Games.Squishdoku.SdArt.ChipText;
-                const string rule = "1 MISTAKE = GAME OVER";
-                float cw = UiSvg.BoxWidth(rule, ct) + 18 + 4, cy = L.heartsY + PillH + 8;
-                s.Box(InX + (InW - cw) / 2, cy, cw, ChipH, new BoxStyle { Background = "#e01e4a", Radius = 999, BorderWidth = 2, BorderColor = "#ffffff" });
-                s.Text(rule, InX + (InW - cw) / 2 + 2 + 9, cy + 2 + 3, ct);
-            }
-            // the bar's icon (Game.js BarIcon, 20 dp): an eye while you look, a clock while you sort
-            float ix = L.barX - 26, iy = L.barY + (SquishSquad.Games.Squishdoku.SdArt.BarH - 20) / 2;
-            s.Raw(Svg(ix, iy, 20, 20, "0 0 24 24", d.Eye
-                ? "<path d=\"M2 12 C5 6.5 8.5 4.5 12 4.5 C15.5 4.5 19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 C8.5 19.5 5 17.5 2 12 Z\" fill=\"#ffffff\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.2\" ry=\"4.2\" fill=\"#5b3a29\"/><ellipse cx=\"13.4\" cy=\"10.6\" rx=\"1.3\" ry=\"1.3\" fill=\"#ffffff\"/>"
-                : "<ellipse cx=\"12\" cy=\"13\" rx=\"9\" ry=\"9\" fill=\"#ffffff\"/><path d=\"M12 8 V13 L15.5 15\" stroke=\"#5b3a29\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M9 2.5 H15\" stroke=\"#ffffff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"));
+            var a = $"CLEARED {d.Cleared}";
+            var b = $"{(d.BestBeaten ? "NEW BEST" : "BEST")} {d.Best}";
+            var bt = T(Display, 12, d.BestBeaten ? "#ffffff" : "#5b3a29", 0.5f);
+            float aw = UiSvg.BoxWidth(a, PillText) + 16 + 4, bw = UiSvg.BoxWidth(b, bt) + 16 + 4;
+            float x = InX + (InW - aw - 6 - bw) / 2;
+            s.Box(x, py, aw, PillH, new BoxStyle { Background = "#ffffff", Radius = 999, BorderWidth = 2, BorderColor = "#ffd23a" });
+            s.Text(a, x + 2 + 8, py + 2 + 1, PillText);
+            x += aw + 6;
+            s.Box(x, py, bw, PillH, new BoxStyle { Background = d.BestBeaten ? "#ffb02e" : "#ffffff", Radius = 999, BorderWidth = 2, BorderColor = d.BestBeaten ? "#ffffff" : "#ffe6b8" });
+            s.Text(b, x + 2 + 8, py + 2 + 1, bt);
             return s.Markup;
         }
 

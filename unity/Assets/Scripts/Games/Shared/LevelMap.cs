@@ -166,6 +166,9 @@ namespace SquishSquad.Games.Shared
         float _rowAt = 0.5f;
         public bool HasRooms => _rooms != null;
         const float POST_W = 16;
+        /// <summary>(2026-12-12) A game's own room pictures: (room, the screen's width, its height, the strip's width) to
+        /// the markup of Rooms.Svg's `full` room (Squish Sort's kitchens: Sort/SortKitchens). null: Squishdoku's Rooms.</summary>
+        public Func<string, float, float, float, string> RoomSvg;
 
         /// <summary>royal/WorldBg.js RoomBackdrop: the rooms the levels are played in, behind the map and its header, a
         /// picture a screen wide (Room.js `full`, in daylight) repeated side by side for as long as its levels run, a
@@ -183,7 +186,7 @@ namespace SquishSquad.Games.Shared
                 {
                     float w = (float)Math.Min(_width, x1 - x);
                     var l = f.L($"map room {j} {x:0}");
-                    l.Set(room + "|" + w, () => SquishSquad.Games.Squishdoku.Rooms.Svg(room, "day", _width, screenH, true, w), w, screenH, 0);
+                    l.Set(room + "|" + w, () => RoomSvg != null ? RoomSvg(room, _width, screenH, w) : SquishSquad.Games.Squishdoku.Rooms.Svg(room, "day", _width, screenH, true, w), w, screenH, 0);
                     l.Transform = Affine.Translate(x - sx, 0);
                     l.Opacity = opacity;
                 }

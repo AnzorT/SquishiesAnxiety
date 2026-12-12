@@ -23,6 +23,7 @@ static class BlitzTest
         var boards = js.GetProperty("boards").EnumerateArray().Select(Program.BoardOf).ToList();
         int dealt = 0;
         var level = SortLevel.Blitz(832, 384, Program.Data(), profile);
+        level.ShowBlitzRules = false;   // (the app opens Blitz with no rules card)
         level.Save = false;
         level.MakeBoardHook = _ => boards[Math.Min(dealt++, boards.Count - 1)];
         var q = new Queue<double>(js.GetProperty("randoms").EnumerateArray().Select(e => e.GetDouble()));
