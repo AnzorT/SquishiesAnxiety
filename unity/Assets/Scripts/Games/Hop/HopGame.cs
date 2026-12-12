@@ -58,11 +58,28 @@ namespace SquishSquad.Games.Hop
 
         void Start() { using (SquishSquad.App.PerfLog.Span("open: Hop start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
+        /// <summary>(2026-12-12) What the pure-C# side asks Unity: whether a creature's current still is in the build
+        /// (HopArt.HasStill: the characters' current art; looked up once a creature, its bytes let go at once).</summary>
+        public static void Hooks() => HopArt.HasStill ??= HasStill;
+        static readonly Dictionary<string, bool> Stills = new Dictionary<string, bool>();
+        static bool HasStill(string key)
+        {
+            if (!Stills.TryGetValue(key, out var ok))
+            {
+                var a = Resources.Load<TextAsset>("Characters/still/" + key + ".png");
+                ok = a != null;
+                if (a != null) Resources.UnloadAsset(a);
+                Stills[key] = ok;
+            }
+            return ok;
+        }
+
         /// <summary>Builds the screen with the clock at `nowMs` (Unity calls it; CI screenshots call it outside play mode).</summary>
         public void Init(double nowMs)
         {
             if (_started) return;
             _started = true;
+            Hooks();
             HopLevel.LoadXml ??= name => Resources.Load<TextAsset>("Hop/" + name)?.text ?? throw new InvalidOperationException("Resources/Hop/" + name + ".xml is missing: run node tools/unity/export-hop.mjs");
             long lap = SquishSquad.App.PerfLog.Mark();
             _cast ??= LoadCast();

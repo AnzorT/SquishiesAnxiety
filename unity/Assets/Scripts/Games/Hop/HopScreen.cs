@@ -17,7 +17,20 @@ namespace SquishSquad.Games.Hop
         public Action<int> OnLevel;
 
         protected override IDictionary<string, object> Profile => HopGame.Profile;
-        protected override GameDef MakeDef(IDictionary<string, object> profile) => new HopDef(profile);
+        protected override GameDef MakeDef(IDictionary<string, object> profile)
+        {
+            HopGame.Hooks();
+            var def = new HopDef(profile);
+            // a tap on a level held at a star gate (2026-12-12): the gate card over the map
+            def.Gated = (need, have) =>
+            {
+                SquishSquad.Ui.Cards.Card c = null;
+                c = HopCards.GateCard(Screen.W, Screen.H, need, have, null, () => c.Hide());
+                Screen.Cards.Add(c);
+                c.Show();
+            };
+            return def;
+        }
 
         protected override MonoBehaviour MakeLevel(Transform parent, int lv, string theme, Action onExit)
         {

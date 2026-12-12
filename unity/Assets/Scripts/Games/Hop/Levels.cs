@@ -102,7 +102,7 @@ namespace SquishSquad.Games.Hop
     // afterLevel()'s `result`
     public sealed class HopResult
     {
-        public int Takebacks;   // the RESTARTs and RETRYs on the way (every win is a full clear now)
+        public int Takebacks;   // the RETRYs and rescues on the way (every win is a full clear now; no RESTART since 2026-12-12)
         public bool Hinted;
     }
 
@@ -239,7 +239,7 @@ namespace SquishSquad.Games.Hop
         // --- scoring ---------------------------------------------------------------------------------------------
 
         // Every win clears every cushion (the ★ only opens then: the user, 2026-11-16), so the stars are for how cleanly:
-        // 3 with no RESTART or RETRY, 2 with up to 3, 1 with more. A hint takes one off, never the last.
+        // 3 with no RETRY or rescue, 2 with up to 3, 1 with more. A hint takes one off, never the last.
         public static int StarsFor(int takebacks, bool hinted) { return Engine.StarsFor(takebacks, hinted); }
 
         static readonly double[] STAR_MULT = { 0, 1, 1.5, 2 };
