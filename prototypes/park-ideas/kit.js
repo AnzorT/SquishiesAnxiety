@@ -119,7 +119,8 @@ async function start(o) {
   scoreEl = el('div', 'pill score', '<span>0</span>');
   const m = el('button', 'mute', muted ? ICON.mute : ICON.sound); m.setAttribute('aria-label', 'Sound on or off');
   m.onclick = () => { muted = !muted; m.innerHTML = muted ? ICON.mute : ICON.sound; try { localStorage.setItem('parkIdeas.muted', muted ? '1' : '0'); } catch (e) {} };
-  right.append(bestEl, scoreEl, m);
+  gearEl = el('div', 'pill gear', '<span><b>x1</b><span class="gbar"><div></div></span></span>'); gearEl.title = 'Score multiplier: up every 30 seconds';
+  right.append(bestEl, gearEl, scoreEl, m);
   hudEl.append(back, t, right);
   stage.appendChild(hudEl);
   // preload
@@ -137,13 +138,43 @@ async function start(o) {
   return stage;
 }
 
+// ---- the pace: one endless climb for every game, like a runner (no levels). It starts at PLAY and ticks while no card
+// is open. pace.p eases from 0 (calm) toward 1 (top speed): 1 - e^(-t / 85), so about 0.5 at 1 minute, 0.85 at
+// 2.7 minutes, flat-out from 4. Games read their knobs with pace.at(easy, hard). The score multiplier (x1 .. x10) goes up
+// every 30 s survived, with a SPEED UP! pop; addScore and '+N' pop-ups are multiplied by it.
+const GEAR_S = 30, GEAR_MAX = 10, TAU = 85;
+let gearEl = null;
+const pace = {
+  t: 0, p: 0, gear: 1, on: false, top: 1,
+  at(easy, hard) { return easy + (hard - easy) * this.p; },
+  start() { this.t = 0; this.p = 0; this.gear = 1; this.top = 1; this.on = true; showGear(); },
+  stop() { this.on = false; },
+};
+function paceTick(dt) {
+  if (!pace.on || document.querySelector('.ov')) return;
+  pace.t += dt; pace.p = 1 - Math.exp(-pace.t / TAU);
+  const g = Math.min(GEAR_MAX, 1 + Math.floor(pace.t / GEAR_S));
+  if (g > pace.gear) {
+    pace.gear = g; pace.top = g;
+    banner('SPEED UP!', 'Score x' + g, '#c02bd9'); sfx('unlock', { vol: 0.6 });
+  }
+  showGear();
+}
+function showGear() {
+  if (!gearEl) return;
+  gearEl.querySelector('b').textContent = 'x' + pace.gear;
+  gearEl.querySelector('.gbar div').style.width = (pace.gear >= GEAR_MAX ? 100 : 100 * (pace.t % GEAR_S) / GEAR_S) + '%';
+  gearEl.classList.toggle('maxed', pace.gear >= GEAR_MAX);
+}
+{ let last = performance.now(); const f = now => { paceTick(Math.min(0.05, (now - last) / 1000)); last = now; requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
 // ---- score, best, hearts
 let score = 0;
 function setScore(n, bump = true) {
   score = n; scoreEl.querySelector('span').textContent = n;
   if (bump) { scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump'); }
 }
-const addScore = n => setScore(score + n);
+const addScore = n => setScore(score + Math.round(n * pace.gear));
 function best(v) {
   const k = 'parkIdeas.' + gameId + '.best';
   let b = 0; try { b = +localStorage.getItem(k) || 0; } catch (e) {}
@@ -188,11 +219,15 @@ function card(o) {
 }
 /* Kit.intro({ title, sub, how: [[iconHTML, text], ...] }) -> Promise */
 function intro(o) {
+  const gear = '<svg viewBox="0 0 24 24"><path d="M5 17 12 7l7 10" fill="none" stroke="#8f3cf2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12 12 2l7 10" fill="none" stroke="#ff5cc6" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  o = Object.assign({}, o, { how: o.how.concat([[gear, 'No levels: it just keeps getting faster. Every 30 seconds you last, your score multiplier goes up (x2, x3 ...).']]) });
   const how = '<ul class="how">' + o.how.map(([ic, tx]) => '<li><span class="ic">' + ic + '</span><span>' + tx + '</span></li>').join('') + '</ul>';
   return card({ title: o.title, sub: o.sub, html: how, buttons: [{ key: 'play', label: 'PLAY', kind: 'gold' }] });
 }
 /* Kit.over({ title, stats: [[label, value]], sub }) -> Promise('again' | 'all'). Saves the best score. */
 function over(o = {}) {
+  pace.stop();
+  o.stats = (o.stats || []).concat([['top speed', 'x' + pace.top]]);
   const isBest = best(score);
   sfx(isBest ? 'confetti' : 'timeUp');
   const html = '<div class="big">' + score + '</div>' + (isBest && score > 0 ? '<div class="newbest">New best!</div>' : '') +
@@ -203,6 +238,7 @@ function over(o = {}) {
 
 // ---- pop-ups
 function float(text, x, y, color) {
+  const m = /^\+(\d+)$/.exec(text); if (m && pace.gear > 1) text = '+' + (m[1] * pace.gear);
   const f = el('div', 'float'); f.textContent = text; f.style.left = x + 'px'; f.style.top = y + 'px';
   if (color) f.style.setProperty('--c', color);
   stage.appendChild(f); setTimeout(() => f.remove(), 1000);
@@ -254,7 +290,7 @@ function swipe(target, cb) {
 
 window.Kit = {
   W, H, BASE, ROSTER, name, body, head, room, asset, ICON,
-  start, pt, sfx, setScore, addScore, get score() { return score; }, best, setHearts,
+  start, pace, pt, sfx, setScore, addScore, get score() { return score; }, best, setHearts,
   card, intro, over, btn, float, burst, banner, shake: shakeEl, loop, swipe,
   rand, randi, pick, shuffle, clamp, lerp, dist, esc, el, wait,
   get stage() { return stage; },

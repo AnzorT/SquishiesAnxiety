@@ -162,11 +162,11 @@ function drop() {
   for (let s = 1; s <= SLOTS; s++) for (const sg of [-1, 1]) if (!taken(s * sg)) free.push(s * sg);
   if (!free.length) return;
   const slot = Kit.pick(free);
-  const p3 = Kit.clamp((S.t - 18) / 70, 0, 0.42), p2 = 0.36, r = Math.random();
+  const p3 = Kit.pace.at(0, 0.48), p2 = 0.36, r = Math.random();
   const w = r < p3 ? 3 : r < p3 + p2 ? 2 : 1;
   const key = Kit.pick(S.pool);
   const z = makeSleeper(key, w);
-  z.slot = slot; z.fall = 0; z.fallDur = Kit.lerp(1.7, 1.15, Kit.clamp(S.t / 120, 0, 1));
+  z.slot = slot; z.fall = 0; z.fallDur = Kit.pace.at(1.7, 1.0);
   z.el.className = 'faller'; z.el.querySelector('.zz').remove();
   z.el.insertAdjacentHTML('beforeend', CLOUD);
   z.mark = Kit.el('div', 'mark'); z.mark.style.left = slot * GAP + 'px'; armEl.appendChild(z.mark);
@@ -254,7 +254,7 @@ function frame(dt) {
   if (Math.abs(S.ang) < 4 && S.sl.some(z => z.state === 'sleep')) { S.bal += dt; if (S.bal >= 1) { S.bal -= 1; Kit.setScore(Kit.score + 1, false); } }
   // drops
   S.next -= dt;
-  if (S.next <= 0 && S.hearts > 0) { drop(); S.next = Math.max(1.5, 4.2 - S.t * 0.032) * Kit.rand(0.85, 1.15); }
+  if (S.next <= 0 && S.hearts > 0) { drop(); S.next = Kit.pace.at(4.2, 1.25) * Kit.rand(0.85, 1.15); }
   for (const z of S.sl) {
     if (z.state === 'fall') {
       z.fall += dt; const u = Math.min(1, z.fall / z.fallDur), e = 1 - Math.pow(1 - u, 2.2);
@@ -271,11 +271,11 @@ function frame(dt) {
         z.roll += dt; const u = Math.min(1, z.roll / 0.7);
         z.x = Kit.lerp(z.rollFrom, z.slot * GAP, u); z.rot = Math.sin(Math.PI * u) * 28 * Math.sign(z.slot); place(z);
         if (u >= 1) { z.roll = null; z.rot = 0; place(z); }
-      } else if (S.t > 30) {
+      } else if (Kit.pace.p > 0.3) {
         z.rollIn -= dt;
         const out = z.slot + Math.sign(z.slot);
         if (z.rollIn <= 0) {
-          z.rollIn = Kit.rand(7, 13) * Kit.lerp(1, 0.55, Kit.clamp((S.t - 30) / 90, 0, 1));
+          z.rollIn = Kit.rand(7, 13) * Kit.pace.at(1.25, 0.5);
           if (Math.abs(out) <= SLOTS && !taken(out)) { z.rollFrom = z.x; z.slot = out; z.roll = 0; Kit.sfx('slime', { vol: 0.35, rate: 1.4 }); const p = onPlank(z.x, -z.h - 10); Kit.float('roll…', p.x, p.y, '#45189a'); }
         }
       }
@@ -319,7 +319,7 @@ function begin() {
   for (const z of S.sl || []) { z.el.remove(); z.mark && z.mark.remove(); }
   fxEl.innerHTML = '';
   Object.assign(S, { on: true, t: 0, ang: 0, vel: 0, sl: [], danger: 0, creak: 0, hearts: 3, naps: 0, bal: 0, next: 0.8, pool: Kit.shuffle(Kit.ROSTER) });
-  Kit.setScore(0, false); Kit.setHearts(3);
+  Kit.setScore(0, false); Kit.setHearts(3); Kit.pace.start();
   Kit.sfx('go');
 }
 

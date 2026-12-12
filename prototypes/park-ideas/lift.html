@@ -159,7 +159,7 @@ function spawn(floor, dest, w, side) {
   if (!sides.length) return;
   const o = side ? sides.find(s => s.sd === side) || sides[0] : pick(sides);
   const h = SIZE[w], key = pick(Kit.ROSTER.filter(k => !G.pax.some(p => p.key === k && p.mode !== 'gone')));
-  const pd = Math.max(13, 28 - G.t * 0.08);
+  const pd = Kit.pace.at(28, 11);   // patience, in seconds
   const p = { key, w, h, floor, dest, side: o.sd, slot: o.s, x: EDGE[o.sd], y: feetY(floor), pat: 1, pd, age: 0, mode: 'walk' };
   p.el = el('div', 'pax walk');
   p.el.innerHTML = '<div class="bd" style="height:' + h + 'px"><img src="' + Kit.body(key) + '" alt=""></div>';
@@ -314,7 +314,7 @@ function frame(dt) {
   G.t += dt;
   // arrivals: faster as time goes on
   G.next -= dt;
-  if (G.next <= 0) { spawn(); G.next = Math.max(1.0, 3.4 - G.t * 0.018) * rand(0.75, 1.25); }
+  if (G.next <= 0) { spawn(); G.next = Kit.pace.at(3.4, 0.95) * rand(0.75, 1.25); }
   if (G.busy > 0) G.busy -= dt;
   // the lift
   if (G.state === 'closing') { G.door -= dt / 0.25; if (G.door <= 0) { G.door = 0; G.state = 'moving'; G.from = G.f; G.mt = 0; G.md = 0.35 + 0.28 * Math.abs(G.to - G.f); Kit.sfx('whoosh', { vol: 0.25, rate: 0.8 }); } }
@@ -383,6 +383,7 @@ async function play() {
   ROOMS.forEach(R => R.plaque.classList.remove('dest'));
   layoutRiders();
   spawn(0, 2, 2, 'L'); spawn(3, 0, 1, 'R');
+  Kit.pace.start();
   stop = Kit.loop(frame);
 }
 

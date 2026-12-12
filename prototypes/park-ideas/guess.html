@@ -166,10 +166,10 @@ function makeRound(r) {
   const key = K.pick(pool);
   recent.push(key); if (recent.length > 24) recent.shift();
   const variant = chooseVariant(r);
-  const alike = st.forceAlike != null ? st.forceAlike : (r >= 5 && Math.random() < Math.min(0.85, 0.3 + r * 0.04));
+  const alike = st.forceAlike != null ? st.forceAlike : (r >= 5 && Math.random() < K.pace.at(0.3, 0.9));
   const wrong = alike ? lookAlikes(key) : K.shuffle(K.ROSTER.filter(k => k !== key)).slice(0, 3);
   const opts = K.shuffle([key, ...wrong]);
-  const dur = Math.max(3.5, 6 - (r - 1) * 0.18);
+  const dur = K.pace.at(6, 2.6);   // the glass lifts faster as the pace climbs
   const ready = Promise.all([preload(K.body(key)), preload(K.head(key, 'happy')), ...opts.map(o => preload(K.head(o, 'sad')))]);
   return { key, variant, alike, opts, dur, ready, r };
 }
@@ -337,7 +337,7 @@ async function end() {
 function begin() {
   const force = st && st.force, forceAlike = st && st.forceAlike;
   st = { round: 0, hearts: 3, right: 0, streak: 0, bestStreak: 0, phase: 'idle', t: 0, time: 0, dt: 0, ang: 0, over: false, force, forceAlike, sliverOff: 0, liftFrom: 0 };
-  K.setScore(0, false); K.setHearts(3, 3); setStreak();
+  K.setScore(0, false); K.setHearts(3, 3); setStreak(); K.pace.start();
   next();
 }
 

@@ -33,6 +33,21 @@ mini-games' (`assets/audio`, WAV and MP3 only). Walls, seesaws, lifts and props 
 - Art: `Kit.body(key)`, `Kit.head(key, mood)`, `Kit.room(file)`, `Kit.asset(path)`, `Kit.ROSTER` (72 squishies with a
   body and faces), `Kit.name(key)`.
 
+## The pace: no levels, it just gets faster (the user, 2026-12-12: "like subway surfer that gets harder")
+
+Every game shares one endless climb (`Kit.pace`): it starts at PLAY, `pace.p` eases from 0 to 1 as 1 - e^(-t / 85 s)
+(about half speed-up at 1 minute, near top speed from 4), and each game reads its knobs with `pace.at(easy, hard)`.
+Every 30 s survived the score multiplier goes up (x1 .. x10, "SPEED UP!"; the purple pill by the score with a bar to
+the next one); points and "+N" pop-ups are multiplied by it, and the game over card shows the top speed reached.
+
+| Game | What the pace turns up (start -> top) |
+|---|---|
+| Hug It Out | squishies in the room 5 -> 10; a new worry every 5.5 s -> 1.1 s; first cloud to tears 13 s -> 4.8 s |
+| Who's Squished? | the glass lifts in 6 s -> 2.6 s; look-alike wrong answers 30 % -> 90 % (twists still come in by round) |
+| Seesaw Snooze | a sleeper every 4.2 s -> 1.25 s; heavy ones 0 -> 48 %; falling 1.7 s -> 1 s; rolling over from 30 % pace, more often |
+| Squish Elevator | an arrival every 3.4 s -> 0.95 s; patience 28 s -> 11 s |
+| Squeeze Through | wall speed 340 -> 860 px/s; gap 2.4 s -> 1.05 s; double walls from 30 % pace, fake-outs from 45 % |
+
 ## The games
 
 Every game: the intro card, then play; three hearts unless said otherwise; gets harder over time; game over card.

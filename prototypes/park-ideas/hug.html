@@ -200,7 +200,7 @@ function step(dt) {
   if (over) return;
   t += dt;
   const T = t;
-  const want = Math.min(10, 5 + Math.floor(T / 15));
+  const want = Math.round(Kit.pace.at(5, 10.4));   // more in the room as the pace climbs
   if (sqs.length < want) {
     const used = new Set(sqs.map(s => s.key)), k = Kit.pick(POOL.filter(p => !used.has(p)));
     const left = Math.random() < 0.5, s = make(k, left ? -80 : 1360, Kit.rand(FLOOR.y0 + 40, FLOOR.y1));
@@ -208,8 +208,8 @@ function step(dt) {
     Kit.sfx('hop', { vol: 0.4 });
   }
   nextWorry -= dt;
-  if (nextWorry <= 0) { startWorry(); nextWorry = Math.max(1.3, 5.5 - T * 0.05) * Kit.rand(0.75, 1.25); }
-  const grow = 1 / Math.max(5.5, 13 - T * 0.08);
+  if (nextWorry <= 0) { startWorry(); nextWorry = Kit.pace.at(5.5, 1.1) * Kit.rand(0.75, 1.25); }
+  const grow = 1 / Kit.pace.at(13, 4.8);   // seconds from a first cloud to tears
 
   for (const s of sqs) {
     s.phase += dt;
@@ -296,7 +296,7 @@ async function end() {
 function play() {
   for (const s of sqs) s.e.remove();
   sqs = []; t = 0; hearts = 3; hugs = 0; combo = 0; bestCombo = 0; lastHug = -99; nextWorry = 1.6; over = false; drag = null;
-  Kit.setScore(0, false); Kit.setHearts(3, 3);
+  Kit.setScore(0, false); Kit.setHearts(3, 3); Kit.pace.start();
   const keys = Kit.shuffle(POOL).slice(0, 5);
   keys.forEach((k, i) => { const s = make(k, 220 + i * 210 + Kit.rand(-40, 40), Kit.rand(FLOOR.y0 + 20, FLOOR.y1 - 20)); s.mode = 'idle'; s.wait = Kit.rand(0.2, 1.5); });
   render();

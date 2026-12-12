@@ -233,7 +233,7 @@ function setWallShape(w, shape) {
     const style = opts.style || STYLES[n % 3 === 0 ? Kit.randi(0, 2) : (n + Kit.randi(0, 1)) % 3];
     const gold = opts.gold != null ? opts.gold : (n >= 8 && Math.random() < .13);
     const w = { x: opts.x || 1280 + PW / 2 + 20, shape, style, gold, el: makeWall(shape, style, gold), done: false, fake: null };
-    if (opts.fake || (opts.fake == null && n >= 24 && Math.random() < .32)) w.fake = { to: Kit.pick(['tall', 'flat', 'tiny'].filter(s => s !== shape)), stage: 0, t: 0 };
+    if (opts.fake || (opts.fake == null && Kit.pace.p > 0.45 && Math.random() < Kit.pace.at(0, .45))) w.fake = { to: Kit.pick(['tall', 'flat', 'tiny'].filter(s => s !== shape)), stage: 0, t: 0 };
     stage.appendChild(w.el);
     S.walls.push(w);
     return w;
@@ -290,9 +290,9 @@ function setWallShape(w, shape) {
       S.spawnIn -= dt;
       if (S.spawnIn <= 0) {
         spawn();
-        const gap = Math.max(1.15, 2.4 - S.passed * .045);
+        const gap = Kit.pace.at(2.4, 1.05);
         // two walls close together, from about the 15th
-        if (S.spawned >= 15 && Math.random() < .35) { S.spawnIn = Math.max(.9, (PW + 60) / S.speed + .45); S.pairNext = gap; }
+        if (Kit.pace.p > 0.3 && Math.random() < Kit.pace.at(0, .5)) { S.spawnIn = Math.max(.9, (PW + 60) / S.speed + .45); S.pairNext = gap; }
         else if (S.pairNext) { S.spawnIn = S.pairNext; S.pairNext = 0; }
         else S.spawnIn = gap;
       }
@@ -330,7 +330,7 @@ function setWallShape(w, shape) {
     }
     if (S.freeze > 0 && S.freeze < .25 && S.shapeT <= S.resolveT) S.shape = 'normal';
     // speed ramps with the walls passed
-    S.speed = Math.min(800, 340 + S.passed * 9);
+    S.speed = Kit.pace.at(340, 860);   // the run speeds up the longer you last
     // the lawn and the tufts
     lawn.style.backgroundPosition = `${-S.scroll * 1.0 % 36.6}px 0, 0 0, ${-S.scroll % 293.2}px 0`;
     for (const t of tufts) {
@@ -359,7 +359,7 @@ function setWallShape(w, shape) {
   async function play(first) {
     reset();
     await pickRunner(first);
-    playing = true;
+    playing = true; Kit.pace.start();
     Kit.sfx('go');
     Kit.banner('GO!', null, '#2f8ff0');
     if (!stopLoop) stopLoop = Kit.loop(frame);

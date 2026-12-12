@@ -41,6 +41,12 @@ img { -webkit-user-drag: none; pointer-events: none; }
   display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--white); font: 700 24px/1 var(--display); font-variant-numeric: tabular-nums; }
 .pill i { font: 900 13px/1 var(--body); font-style: normal; opacity: .85; letter-spacing: .5px; }
 .pill.score { background: linear-gradient(180deg, #fff7b0, #ffd23a 55%, #ff9c0a); border-color: var(--white); color: #8a3d00; min-width: 120px; }
+.pill.gear { min-width: 84px; padding: 0 12px; background: linear-gradient(180deg, #efe6ff, #b48bff 55%, #8f3cf2); border-color: #fff; }
+.pill.gear > span { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.pill.gear b { font: 700 24px/1 var(--display); -webkit-text-stroke: 5px #45189a; paint-order: stroke fill; }
+.gbar { display: block; width: 52px; height: 6px; border-radius: 3px; background: rgba(69,24,154,.45); overflow: hidden; }
+.gbar div { height: 100%; width: 0; border-radius: 3px; background: #fff6a8; }
+.pill.gear.maxed { background: linear-gradient(180deg, #ffd6f4, #ff5cc6 55%, #c02bd9); }
 .pill.bump { animation: bump .28s ease-out; }
 @keyframes bump { 40% { transform: scale(1.18); } }
 .hearts { display: flex; gap: 4px; height: 46px; align-items: center; padding: 0 12px; border-radius: 999px; background: var(--glass); border: 3px solid rgba(255,255,255,.92); }
