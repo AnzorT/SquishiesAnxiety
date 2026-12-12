@@ -108,7 +108,7 @@ namespace SquishSquad.Menu
             foreach (var p in _layout.hud) if (p.world) _pieces.Add(new PieceView(this, p.id == "name" ? PlateFor(p, plateKey) : p, order++));
             BuildWeather();
             order = HudOrder;
-            foreach (var p in _layout.hud) if (!p.world) _pieces.Add(new PieceView(this, p, order++));
+            foreach (var p in HudPieces()) _pieces.Add(new PieceView(this, p, order++));   // (the daily challenges' orb added, the gear drawn: MenuView.Hud.cs)
             BuildHud();   // the player's numbers (MenuView.Hud.cs)
 
             // the creature, animated by the app's own rig code (recorded frames for now), in place of its still
@@ -290,7 +290,7 @@ namespace SquishSquad.Menu
             if (t < 2 * turn + walk) return;
             // arrived
             _parkRig?.ParkStep(2 * turn + walk); _parkRig = null;   // (its last step: 'happy')
-            if (enter) { Where = Place.Park; ShowGames(_tripStart + 2 * turn + walk, false); }
+            if (enter) { Where = Place.Park; ShowGames(_tripStart + 2 * turn + walk, false, ParkFirstGame); }
             else
             {
                 Where = Place.Home; _world.localPosition = Vector3.zero; if (Creature != null) Creature.transform.localPosition = _creatureHome; Fade(1, ms); Vignette(true, ms);
@@ -317,16 +317,24 @@ namespace SquishSquad.Menu
         ParkLayout _parkLayout;
         const int CarouselOrder = 100;
 
-        /// <summary>The carousel, made at `nowMs` (instant: at once, as when the app comes back into the park from a game).</summary>
-        public void ShowGames(double nowMs, bool instant)
+        /// <summary>The card the carousel opens on when PLAY walks into the park (the user, 2026-12-12: "each time we enter
+        /// the game park, make sure that the 1st game they see is 'squish time'", now Stress Squish). Back from a game the
+        /// park opens on the game just played, as before.</summary>
+        public const string ParkFirstGame = "squish";
+
+        /// <summary>The carousel, made at `nowMs` (instant: at once, as when the app comes back into the park from a game),
+        /// on `startId`'s card (null: the one last chosen; ParkStartGame, when set, wins: CI's pictures).</summary>
+        public void ShowGames(double nowMs, bool instant, string startId = null)
         {
             if (Carousel != null) { Carousel.Dispose(); Carousel = null; }
             _parkLayout ??= ParkCarousel.LoadLayout();
             if (_parkLayout == null) return;
-            Carousel = new ParkCarousel(_parkLayout, _root, _w, _h, nowMs, instant, ParkStartGame, CarouselOrder);
+            Carousel = new ParkCarousel(_parkLayout, _root, _w, _h, nowMs, instant, ParkStartGame ?? startId, CarouselOrder);
         }
 
         // the park's SVG, drawn once by the vector renderer into a texture placed one screen to the left of the house
+        const string ParkSeam = "<g transform=\"translate(1002 396) scale(1.6)\">";
+
         void EnsurePark()
         {
             if (_parkTex != null) { if (_parkGo != null) _parkGo.SetActive(true); return; }
@@ -338,6 +346,13 @@ namespace SquishSquad.Menu
             using (var gz = new GZipStream(new MemoryStream(asset.bytes), CompressionMode.Decompress))
             using (var r = new StreamReader(gz)) svg = r.ReadToEnd();
             Resources.UnloadAsset(asset);
+            // The seam's tree and four bushes left out: the last group of every park drawing (export-menu.mjs, all 90), at
+            // x 938..1066, past the park's right edge (1000), i.e. over the house's left edge, so a tree popped up on the
+            // house the moment PLAY made the park (the user, 2026-12-12: "when you press play and the button disappears,
+            // an additional tree suddenly appears, please make sure that tree doesn't appear at all"). The rest of the
+            // drawing stops at x 1000; the two pictures still meet without a gap.
+            int seam = svg.LastIndexOf(ParkSeam, StringComparison.Ordinal);
+            if (seam > 0) svg = svg.Substring(0, seam) + "</svg>";
             // the drawing reaches past its viewBox (-60..1060, -20..480): room around the screen-sized box for that
             int padX = Mathf.CeilToInt(Mathf.Max(0, -(_ox - 60 * _k))), padY = Mathf.CeilToInt(20 * _k);
             int tw = Mathf.CeilToInt(_w) + 2 * padX, th = Mathf.CeilToInt(_h) + 2 * padY;
@@ -582,7 +597,8 @@ namespace SquishSquad.Menu
                 _pivot.localPosition = _pivotPos;
 
                 var at = Snap(v.Map(p, new Vector2(p.rect[0], p.rect[1])), _scale);
-                _art = v.Picture("art", _pivot, v.Load(p.res), at - pivotPx, _scale, order);
+                // (no picture: an orb drawn in its pivot, MenuView.BuildOrbs)
+                if (!string.IsNullOrEmpty(p.res)) _art = v.Picture("art", _pivot, v.Load(p.res), at - pivotPx, _scale, order);
 
                 if (p.hasFlourish && p.flourish != null && p.flourish.frames != null && p.flourish.frames.Length > 0)
                 {

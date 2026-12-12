@@ -3,6 +3,8 @@
 // pills), and the crest's level number and XP ring (the ring sweeps in the first time, as the app's SMIL does). They
 // follow the HUD's fade, and the crest's number follows its press and its flourish (sqFloat) as the crest's own
 // <svg> does in the app. Values: SetHud (MenuScreen gives the signed-in player's; until then the exported ones).
+// The gear and the daily challenges' orbs are drawn here too (HudArt.Orb; the user, 2026-12-12): see HudPieces.
+using System.Collections.Generic;
 using SquishSquad.Ui;
 using SquishSquad.Vector;
 using UnityEngine;
@@ -23,11 +25,81 @@ namespace SquishSquad.Menu
 
         public HudValues Hud => _hud;
 
-        void BuildHud()
+        // the drawn orbs (HudArt.Orb), each in its piece's press pivot: drawn once, faded with the HUD
+        UiPiece _gearOrb, _dailyOrb;
+
+        /// <summary>The HUD's pieces as the menu shows them: as exported, but with the daily challenges' orb (tap
+        /// "daily") where the trophy was and the trophy one orb further left (the user, 2026-12-12: "just like the
+        /// achievements, add an icon for daily challenges (it will be between the settings icon and the achievements)"),
+        /// and the gear without its exported picture (drawn: HudArt.OrbIcons.Gear; the user, 2026-12-12, "alter the
+        /// appearance of the settings icon ... the circle inside the widget wheel isn't exactly in the middle"). Copies:
+        /// the layout itself is left as loaded.</summary>
+        IEnumerable<MenuLayout.Piece> HudPieces()
         {
             var ht = _layout.hudText;
-            if (ht == null || ht.pills == null) return;   // an export from before the drawn HUD: the pictures as they are
+            float pitch = HudArt.OrbPitch * (ht != null && ht.k > 0 ? ht.k : HudArt.K) * _layout.reference.dpr;   // reference px
+            foreach (var p in _layout.hud)
+            {
+                if (p.world) continue;
+                if (p.id == "orb-trophy")
+                {
+                    yield return Moved(p, -pitch, p.id, p.res, p.tap);
+                    yield return Moved(p, 0, "orb-daily", null, "daily");
+                }
+                else if (p.id == "orb-settings") yield return Moved(p, 0, p.id, null, p.tap);
+                else yield return p;
+            }
+        }
+
+        static MenuLayout.Piece Moved(MenuLayout.Piece p, float dx, string id, string res, string tap)
+        {
+            int ix = Mathf.RoundToInt(dx);
+            var q = new MenuLayout.Piece
+            {
+                id = id, res = res, tap = tap, world = p.world, press = p.press,
+                rect = new[] { p.rect[0] + ix, p.rect[1], p.rect[2], p.rect[3] },
+                hit = new[] { p.hit[0] + dx, p.hit[1], p.hit[2], p.hit[3] },
+                hasFlourish = res != null && p.hasFlourish,
+            };
+            if (q.hasFlourish && p.flourish != null)
+            {
+                var f = p.flourish;
+                q.flourish = new MenuLayout.Flourish { ms = f.ms, every = f.every, delay = f.delay, frames = f.frames,
+                    rect = f.rect != null && f.rect.Length == 4 ? new[] { f.rect[0] + ix, f.rect[1], f.rect[2], f.rect[3] } : f.rect };
+            }
+            return q;
+        }
+
+        // the gear's and the daily challenges' orbs: drawn once (their markup never changes), in their pieces' press
+        // pivots so they shrink with a press as the pictures do
+        void BuildOrbs()
+        {
+            var ht = _layout.hudText;
+            float K = ht != null && ht.k > 0 ? ht.k : HudArt.K, dpr = _layout.reference.dpr, ppd = UiPiece.PxPerDp;
+            float scale = K * dpr * _f / ppd;   // dp per HUD px on this screen
+            foreach (var (id, which) in new[] { ("orb-settings", 0), ("orb-daily", 1) })
+            {
+                var piece = _pieces.Find(p => p.Data.id == id);
+                if (piece == null) continue;
+                var orb = UiPiece.Create(piece.Pivot, id + " drawn", piece.Order);
+                var svg = HudArt.Orb(which == 0 ? HudArt.OrbIcons.Gear("og") : HudArt.OrbIcons.Daily("od"), scale);
+                orb.SetSvg(svg.Markup, svg.W, svg.H, HudArt.OrbPad * scale);
+                // the orb's 40 x 40 box is the piece's tap box (as the exported orbs': .mm-orb's own box)
+                var at = Map(piece.Data, new Vector2(piece.Data.hit[0], piece.Data.hit[1])) / ppd;
+                var pivot = piece.PivotPx / ppd;
+                orb.Transform = Affine.Translate(at.x - pivot.x, at.y - pivot.y);
+                orb.Opacity = _hudAlpha;
+                orb.Apply();
+                if (which == 0) _gearOrb = orb; else _dailyOrb = orb;
+            }
+        }
+
+        void BuildHud()
+        {
             UiPiece.PxPerDp = _h / _layout.reference.dp[1];
+            BuildOrbs();
+            var ht = _layout.hudText;
+            if (ht == null || ht.pills == null) return;   // an export from before the drawn HUD: the pictures as they are
             _coinsIcon = _pieces.Find(p => p.Data.id == "pill-coins");
             _gemsIcon = _pieces.Find(p => p.Data.id == "pill-gems");
             _crest = _pieces.Find(p => p.Data.id == "crest");
@@ -90,6 +162,8 @@ namespace SquishSquad.Menu
         // the crest's number and ring: the ring's sweep, the crest's flourish (its float) and press, the HUD's fade
         void TickHud(float ms)
         {
+            if (_gearOrb != null) { _gearOrb.Opacity = _hudAlpha; _gearOrb.Apply(); }
+            if (_dailyOrb != null) { _dailyOrb.Opacity = _hudAlpha; _dailyOrb.Apply(); }
             if (_coinsPill == null) return;
             _coinsPill.Transform = Held(_coinsIcon) * Affine.Translate(_coinsAt.x, _coinsAt.y);
             _gemsPill.Transform = Held(_gemsIcon) * Affine.Translate(_gemsAt.x, _gemsAt.y);
@@ -140,8 +214,8 @@ namespace SquishSquad.Menu
 
         void DisposeHud()
         {
-            foreach (var p in new[] { _coinsPill, _gemsPill, _crestText }) if (p != null) Kill(p.gameObject);
-            _coinsPill = _gemsPill = _crestText = null;
+            foreach (var p in new[] { _coinsPill, _gemsPill, _crestText, _gearOrb, _dailyOrb }) if (p != null) Kill(p.gameObject);
+            _coinsPill = _gemsPill = _crestText = _gearOrb = _dailyOrb = null;
         }
     }
 }

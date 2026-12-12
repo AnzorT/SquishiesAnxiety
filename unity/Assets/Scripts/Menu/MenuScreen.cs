@@ -35,7 +35,9 @@ namespace SquishSquad.Menu
             int lv = v != null ? Mathf.Clamp(v.Level, 1, 30) : 0;
             if (_view == null) { _playerLevel = lv; _creatureKey = MenuKey(ChosenKey()); return; }
             var key = MenuKey(ChosenKey());
-            if ((lv != _playerLevel || key != _creatureKey) && _view.Where == MenuView.Place.Home && _game == null) { _playerLevel = lv; _creatureKey = key; Rebuild(); return; }
+            // (not while a page is open over the menu: Rebuild closed it, and Characters' CHOOSE, saved, came back here
+            // and sent the player home; the user, 2026-12-12. TickPage calls this again once the page has closed.)
+            if ((lv != _playerLevel || key != _creatureKey) && _view.Where == MenuView.Place.Home && _game == null && _page == null) { _playerLevel = lv; _creatureKey = key; Rebuild(); return; }
             _view.SetHud(v ?? OfflineHud(), NowMs);
         }
 
@@ -58,11 +60,13 @@ namespace SquishSquad.Menu
         // the menu shows a creature with its name plate: one without an exported plate is shown as Mittens
         string MenuKey(string key) => _layout?.names != null && System.Array.Exists(_layout.names, n => n.key == key) ? key : "mittens";
 
-        /// <summary>The player's chosen creature's key (profile.lobby.sel → the roster's key; Mittens offline).</summary>
+        /// <summary>The player's chosen creature's key (profile.lobby.sel → the roster's key; offline the device's own
+        /// choice, Mittens before one).</summary>
         static string ChosenKey()
         {
             var p = CharactersPageLink.Get();
-            if (p?.Profile == null) return "mittens";
+            // (offline: this device's own choice, as Characters saves it; Mittens until one's chosen)
+            if (p?.Profile == null) { var local = PlayerPrefs.GetString(CharactersPageLink.LocalSelKey, ""); return string.IsNullOrEmpty(local) ? "mittens" : local; }
             if (_keyOfId == null)
             {
                 _keyOfId = new Dictionary<string, string>();
@@ -222,6 +226,19 @@ namespace SquishSquad.Menu
             var p = CharactersPageLink.Get();
             var s = SquishSquad.Screens.AchievementsScreen.Create(transform, ProfileOrEmpty(p));
             s.OnExit = () => CloseScreen(s);
+            _game = s;
+        }
+
+        // the daily challenges' orb (the user, 2026-12-12: "just like the achievements, add an icon for daily challenges"):
+        // the daily sheet, opened as the trophy opens its screen; its crib link walks to the house as MY HOUSE does
+        void OpenDaily()
+        {
+            BeforeGame();
+            var p = CharactersPageLink.Get();
+            var s = SquishSquad.Screens.DailySheetScreen.Create(transform, ProfileOrEmpty(p), p?.Fb, p?.Uid);
+            s.OnExit = () => CloseScreen(s);
+            s.OnToast = t => ShowToast(t);
+            s.OnOpenCrib = () => { CloseScreen(s); if (!_view.GoHome(NowMs, ShowHouse, StartHouseLoad)) OpenHouse(); };
             _game = s;
         }
 
@@ -410,7 +427,7 @@ namespace SquishSquad.Menu
             _game = hub;
         }
 
-        // Squish Time (the park's first card): the player's creature in use (Mittens offline)
+        // Squish Time (the park's first card): the player's creature in use (ChosenKey)
         void OpenSquish()
         {
             BeforeGame();
@@ -616,10 +633,10 @@ namespace SquishSquad.Menu
             }
             var page = new Vector2(pos.x, _h - pos.y);   // the page's pixels: y down
             float dpPx = _h / _layout.reference.dp[1];
-            // the intro takes every touch; Android's back skips it
+            // the intro takes every touch; Android's back skips it (as Skip: not the first time it's watched)
             if (_view.IntroOn)
             {
-                if (Input.GetKeyDown(KeyCode.Escape)) _view.FinishIntro(NowMs);
+                if (Input.GetKeyDown(KeyCode.Escape)) { if (_view.IntroSkippable) _view.FinishIntro(NowMs); }
                 else _view.IntroPointer(down, up, page, NowMs);
                 return;
             }
@@ -667,6 +684,7 @@ namespace SquishSquad.Menu
             if (tap == "play" && _view.EnterPark(NowMs)) { Snd.Play("whoosh"); return; }
             if ((tap == "characters" || tap == "level") && OpenPage(tap)) return;
             if (tap == "trophies") { OpenAchievements(); return; }
+            if (tap == "daily") { OpenDaily(); return; }
             if (tap == "settings") { OpenSettings(); return; }
             if (tap == "shop") { OpenShop("daily"); return; }
             if (tap == "home") { if (!_view.GoHome(NowMs, ShowHouse, StartHouseLoad)) OpenHouse(); return; }   // (the walk, Heading home while the house loads, the flight in: MenuView.Home.cs)   // (the walk to the door and the flight in first: MenuView.Home.cs)
@@ -689,7 +707,7 @@ namespace SquishSquad.Menu
         {
             if (_page == null) return;
             if (!_page.Closed) _page.Tick(NowMs);
-            if (_page.Closed) ClosePage();
+            if (_page.Closed) { ClosePage(); SetPlayer(_player); }   // (the creature chosen meanwhile, a new level: the menu rebuilt now)
             else _view.Shown = !_page.Covers;   // (the menu needn't draw under a page that covers it)
         }
 
