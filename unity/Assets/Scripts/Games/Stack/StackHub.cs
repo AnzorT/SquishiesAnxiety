@@ -1,7 +1,8 @@
 // Squish Stack's screen for GameScreen (src/screens/StackScreen.js) and its hub (src/stack/Hub.js, landscape: develop's
 // GameHub, Squishdoku's pieces with this game's pictures: REGULAR MODE with the 50 levels' bar, BLITZ MODE with the best
 // run, HOW TO PLAY). Its map is the forest road (ForestMap.js) with this game's levels, a banner per size band
-// ("4 SQUISHIES · 3 CUSHIONS"). The record is the profile's `stack` (Levels.Record).
+// ("4 SQUISHIES · 3 STUMPS": the level's stumps, 2026-12-12). The record is the profile's `stack` (Levels.Record).
+// HOW TO PLAY is the game's own card (StackRules.HowToPlay, 2026-12-12), with three squishies jumping for joy.
 using System;
 using System.Collections.Generic;
 using Facebook.Yoga;
@@ -52,7 +53,7 @@ namespace SquishSquad.Games.Stack
             var forest = new MapForest { Tiles = tiles, TileW = Road.TILE_W, TileH = Road.TILE_H, RoadW = Road.ROAD_W, Width = width, Nodes = nodes, Signs = signs, RoadY = Road.Y };
             // the walker: the player's selected character (StackScreen.js walker)
             forest.Walker = Walker; forest.WalkerAr = Walker != null ? TrioItem.ArOf(Walker) : 0;
-            var map = new LevelMap(list, w, top, h, Cast, i => $"{Levels.LEVEL_LIST[i].N} SQUISHIES · {Levels.LEVEL_LIST[i].K} CUSHIONS", null, forest);
+            var map = new LevelMap(list, w, top, h, Cast, i => $"{Levels.LEVEL_LIST[i].N} SQUISHIES · {Levels.LEVEL_LIST[i].K} STUMPS", null, forest);
             Refresh(map);
             return map;
         }
@@ -66,6 +67,22 @@ namespace SquishSquad.Games.Stack
         }
 
         public override Hub NewHub(GameScreen screen) => StackHub.New(_profile, screen);
+
+        // HOW TO PLAY: the game's own (StackRules), not the exported one (the user, 2026-12-12: its "3 stars" are three of
+        // the game's squishies jumping for joy: the player's own first, then the hub's cast)
+        public override Card HowToPlay(float w, float h, Action onClose) => StackRules.HowToPlay(w, h, Joy(), onClose);
+
+        static StackLayout _art;
+        Squishy[] Joy()
+        {
+            _art ??= StackLayout.Load();
+            var keys = new List<string>();
+            void Add(string k) { if (!string.IsNullOrEmpty(k) && !keys.Contains(k) && _art.art.ContainsKey(k) && (StackGame.InGames == null || StackGame.InGames(k))) keys.Add(k); }
+            Add(Walker);
+            foreach (var k in Cast) { if (keys.Count >= 3) break; Add(k); }
+            if (keys.Count < 3) return null;
+            return new[] { _art.art[keys[0]], _art.art[keys[1]], _art.art[keys[2]] };
+        }
     }
 
     /// <summary>src/stack/Hub.js: the new design's GameHub (Games/Shared/ModeHub) with Squish Stack's pictures.</summary>

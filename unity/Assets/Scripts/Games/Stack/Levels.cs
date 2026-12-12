@@ -203,7 +203,7 @@ namespace SquishSquad.Games.Stack
         // BLITZ MODE (2026-11-16, the user: "the same thing" as Squishdoku's): a run goes on puzzle after puzzle, with no
         // clock, until a mistake (a big one dropped on a smaller one) ends it: GAME OVER, unless the player saves it, with
         // a rewarded ad (once a run) or with gems (functions/squad.js blitzSave: 10, then 20, 40 …). Every puzzle cleared
-        // pays. The record is the most puzzles cleared in one run (`stack.blitz.top`). No hints; RESTART works.
+        // pays. The record is the most puzzles cleared in one run (`stack.blitz.top`). No hints, no RESTART (2026-12-12).
 
         sealed class BlitzDef
         {

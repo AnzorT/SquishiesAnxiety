@@ -58,6 +58,9 @@ namespace SquishSquad.Games.Shared
         public virtual Hub NewHub(GameScreen screen) => null;
         /// <summary>The theme a level is played in (Sort), or null.</summary>
         public virtual string Theme => null;
+        /// <summary>The game's own HOW TO PLAY, built afresh each time it opens (Squish Hop's grows with the twists the
+        /// player has met, 2026-12-12), or null: the exported one (RulesCard).</summary>
+        public virtual Card HowToPlay(float w, float h, Action onClose) => null;
     }
 
     public sealed class GameScreen
@@ -248,6 +251,8 @@ namespace SquishSquad.Games.Shared
         {
             if (on)
             {
+                var own = Def.HowToPlay(W, H, () => ShowRules(false));
+                if (own != null) { if (_rules != null) Cards.Remove(_rules); _rules = own; }
                 _rules ??= RulesCard.Build(Def.Id, W, H, () => ShowRules(false));
                 if (!Cards.Contains(_rules)) Cards.Add(_rules);
                 _rules.Show();

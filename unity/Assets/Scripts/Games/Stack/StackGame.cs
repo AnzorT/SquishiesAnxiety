@@ -1,14 +1,20 @@
 // One level of Squish Stack and the ones after it, as src/stack/Game.js plays it (Blitz, puzzle after puzzle until a
 // mistake: StackBlitz.cs, the same class), in landscape (develop, the user 2026-11-16: the back orb top left and the goal
-// bottom left; the counter, MOVES n / par and the tier, at the top in the middle with the cushions under it; RESTART and
-// HINT side by side at the bottom right. The two side columns are 200 dp each, so the cushions sit in the middle).
+// bottom left; the counter at the top in the middle with the cushions under it; HINT at the bottom right. The two side
+// columns are 200 dp each, so the cushions sit in the middle).
+// The user, 2026-12-12: no RESTART ("remove the 'Restart' button"); the level is played in the forest of its map
+// ("today we have a background of a map with trees, so in the game screen of it do the same"): the map's own forest
+// picture behind it (the tile its level stands in on the road, Resources/Stack/forest, a light veil over it) and tree
+// stumps where the coloured cushions were (StackArt.Stump: same places, sizes and taps, the landing bump kept, from
+// the ground up); the tier went from the counter to the left, under "Level n" by the back orb, as the other games
+// have it, and the counter is MOVES | PAR on Squishdoku's wooden plaque (StackArt).
 //   intro  the level's number and what's in it          deal  the squishies drop onto their cushions
 //   play   tap a cushion to lift its top squishy, tap another to put it there; or drag it. Lifted, it stretches up and
 //          dangles from its top (dragged, it swings against the way it's moved, then like a pendulum); the one under it
 //          springs up, relieved. Dropped, it lands with a squash that runs down the tower to the cushion, and a puff of
 //          dust. A big one dropped on a smaller one flattens it like a pancake (dizzy stars, a red flash, TOO BIG!),
 //          boings off shaking its head "nope" and arcs home (no move counted). No clock and no UNDO (the user,
-//          2026-11-16): RESTART and HINT (two hops).
+//          2026-11-16), no RESTART (2026-12-12): HINT (two hops).
 //   won    a bounce wave up each tower with a sparkle off each one; the result card 1500 ms later: MENU / REPLAY / NEXT
 //   The back orb (or Escape, Android's back) while playing pauses: the pause card (RESUME / QUIT). The first HINT of a
 //   level asks first (the hint card: it costs a star, and an ad without Remove Ads).
@@ -56,8 +62,13 @@ namespace SquishSquad.Games.Stack
         static StackLayout _layout;
 
         // pieces
-        UiPiece _bg, _counter, _goal, _back, _rug, _colGlow, _bannerPiece;
-        UiPiece[] _seats, _halos, _badges, _pieces;
+        UiPiece _bg, _veil, _counter, _title, _goal, _back, _colGlow, _bannerPiece;
+        UiPiece[] _pieces;
+        // (2026-12-12) the stumps, their glows and the star badges: made once, up to 4, kept from puzzle to puzzle (a stump
+        // drawn again only when its size changes)
+        readonly UiPiece[] _seats = new UiPiece[4], _halos = new UiPiece[4], _badges = new UiPiece[4];
+        // the forest picture when this level decoded it itself (freed with the level); null when it's the map's
+        Texture2D _ownBg;
         readonly List<Btn> _btns = new List<Btn>();
 
         const float GAP = 16;
@@ -95,23 +106,22 @@ namespace SquishSquad.Games.Stack
             W = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp;
             H = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
             _bg = Piece("bg", 0);
-            _bg.SetSvg(Xml("bg"), 832, 384, 0);
-            // the page stretched over the whole screen (it's a gradient and rays)
-            _bg.Transform = Affine.ScaleBy(W / 832, H / 384);
+            Forest();
             _counter = Piece("counter", 10);
+            _title = Piece("title", 10);
             _goal = Piece("goal", 10);
             _back = Piece("back", 11);
             _back.SetSvg(Xml("back"), 40, 40);
             _back.Transform = Affine.Translate(_layout.back[0], _layout.back[1]);
-            _areaY = 6 + StackArt.CounterSize(new StackArt.Counter { Blitz = _blitz, Moves = 0, Par = 1 }).h;
-            // RESTART and HINT side by side at the bottom right (sideR: 12 dp in, 10 up, 8 apart), as the reference screen
-            // has them; Blitz has no HINT: RESTART alone at the right
-            var (rx, ry, rw, rh) = _layout.Button("btn-restart-on");
-            var (hx, _, hw, _) = _layout.Button("btn-hint-on");
-            float right = W - 12, bottom = H - 10;
-            _btns.Add(new Btn(this, "restart", _blitz ? right - rw : right - (832 - 12 - rx), bottom - rh, rw, rh, 22, () => Restart()));
-            if (!_blitz) _btns.Add(new Btn(this, "hint", right - (832 - 12 - hx), bottom - rh, hw, rh, 24, () => AskHint()));
-            _rug = Piece("rug", 30);
+            // (the stumps' area where the old counter's row ended: the play keeps its place and size)
+            _areaY = StackArt.AreaTop(_blitz);
+            // HINT at the bottom right (sideR: 12 dp in, 10 up), as the reference screen has it; RESTART, beside it, went
+            // (the user, 2026-12-12: "remove the 'Restart' button"); Blitz has neither
+            if (!_blitz)
+            {
+                var (_, _, hw, hh) = _layout.Button("btn-hint-on");
+                _btns.Add(new Btn(this, "hint", W - 12 - hw, H - 10 - hh, hw, hh, 24, () => AskHint()));
+            }
             _colGlow = Piece("column glow", 31);
             _bannerPiece = Piece("banner", 200);
             // TOO BIG!'s quick red flash over the play area (zIndex 110), the dizzy stars over it (120)
@@ -128,9 +138,61 @@ namespace SquishSquad.Games.Stack
         UiPiece Piece(string name, int order) => UiPiece.Create(transform, name, order);
 
         /// <summary>(2026-11-29) Its page covers the whole screen, opaque to its edges (the host's page under it isn't
-        /// drawn then: the same picture).</summary>
+        /// drawn then: the same picture). (2026-12-12) The forest's picture runs past the screen's edges.</summary>
         public bool CoversScreen => _started && _bg != null && _bg.Visible && _bg.Opacity >= 1
-            && SquishSquad.Games.Shared.GameScreenHost.WholePx(832) && SquishSquad.Games.Shared.GameScreenHost.WholePx(384);
+            && (_forest || (SquishSquad.Games.Shared.GameScreenHost.WholePx(832) && SquishSquad.Games.Shared.GameScreenHost.WholePx(384)));
+        bool _forest;
+
+        // (2026-12-12, the user: "today we have a background of a map with trees, so in the game screen of it do the same")
+        // The level's forest: the map's picture of the stretch of road its level stands on (the season's; Blitz: the
+        // first), filling the screen from the bottom (the grass the stumps stand on; a wider screen loses some sky), a light
+        // veil over it (a 1 x 256 gradient stretched) so the squishies stand out from the trees. The map's own copy when
+        // it's decoded (a level opened from the map: nothing new decoded or kept); else decoded here and freed with the
+        // level (Blitz). Without the picture, the old page.
+        void Forest()
+        {
+            string season = Menu.MenuState.Season;
+            if (season != "rainy" && season != "snowy") season = "sunny";
+            string path = $"Stack/forest/{season}-{(_blitz ? 0 : TileOf(_lv))}.jpg";
+            var tex = SquishSquad.Games.Shared.GameScreenHost.Decoded(path);
+            if (tex == null && Resources.Load<TextAsset>(path) is TextAsset bytes)
+            {
+                using (SquishSquad.App.PerfLog.Span("open: Stack forest decode"))
+                {
+                    tex = _ownBg = new Texture2D(2, 2, TextureFormat.RGB24, false) { name = path, wrapMode = TextureWrapMode.Clamp };
+                    if (!tex.LoadImage(bytes.bytes, true)) { Destroy(tex); tex = _ownBg = null; }
+                }
+                Resources.UnloadAsset(bytes);
+            }
+            if (tex == null)
+            {
+                // the page stretched over the whole screen (it's a gradient and rays)
+                _bg.SetSvg(Xml("bg"), 832, 384, 0);
+                _bg.Transform = Affine.ScaleBy(W / 832, H / 384);
+                return;
+            }
+            _forest = true;
+            float k = Math.Max(W / (float)Road.TILE_W, H / (float)Road.TILE_H), tw = (float)Road.TILE_W * k, th = (float)Road.TILE_H * k;
+            _bg.SetPicture(tex, tw, th);
+            _bg.Transform = Affine.Translate((W - tw) / 2, H - th);
+            _veil = Piece("veil", 1);
+            _veil.SetVGradient(new[] { "rgba(255,250,240,0)", "rgba(255,250,240,0.2)", "rgba(255,250,240,0.2)", "rgba(255,250,240,0.05)" }, new[] { 0f, 0.3f, 0.7f, 1f }, W, H);
+        }
+
+        // the forest picture level `lv` stands in on the map's road (LevelMap's: picture i covers i x TILE_W onwards)
+        static int TileOf(int lv)
+        {
+            var bands = new List<int>();
+            foreach (var l in Levels.LEVEL_LIST) bands.Add(l.Band);
+            var nodes = Road.Layout(bands).nodes;
+            return (int)Math.Floor(nodes[Math.Max(0, Math.Min(nodes.Count - 1, lv - 1))] / Road.TILE_W) % Road.TILES;
+        }
+
+        void OnDestroy()
+        {
+            if (_ownBg != null) Destroy(_ownBg);
+            _ownBg = null;
+        }
         static string Xml(string name) => Resources.Load<TextAsset>("Stack/" + name)?.text ?? throw new InvalidOperationException("Resources/Stack/" + name + ".xml is missing: run node tools/unity/export-stack.mjs");
 
         // ---- geometry (Game.js geometry, spotsOf) ---------------------------------------------------------------------
@@ -608,25 +670,12 @@ namespace SquishSquad.Games.Stack
             });
         }
 
-        // everyone back where this puzzle started (the clock keeps going)
-        void Restart()
-        {
-            if (_phase != "play" || _paused) return;
-            if (_held.HasValue) { Hover(_held.Value.r, false); _held = null; }
-            _pos = (int[])_puzzle.Start.Clone();
-            _moves = 0;
-            _glow = null;
-            Snd.Play("st_undo", rate: 0.8);
-            Settle();
-            Hud();
-        }
-
         // ---- the cards over the game ----------------------------------------------------------------------------------
         Card _result, _fail, _pause, _hintAsk;
         readonly List<(Card card, int rank)> _cards = new List<(Card, int)>();   // on screen (closing ones too), bottom first
         CardPieces _cardPieces;
         bool _paused;
-        const int RESULT = 0, FAIL = 1, PAUSE = 2, HINT = 3;   // Game.js's order: a later one shows over an earlier one
+        const int RESULT = 0, FAIL = 1, PAUSE = 2, HINT = 3, BLITZ_RULES = 4;   // Game.js's order: a later one shows over an earlier one
 
         Card Open(Card c, int rank)
         {
@@ -841,11 +890,12 @@ namespace SquishSquad.Games.Stack
             });
         }
 
+        // (2026-12-12: the cushions are tree stumps now, in the words too)
         static (string, string) NEWS(string k) => k switch
         {
-            "picture" => ("GOAL CARD!", "Make the cushions look like the picture"),
+            "picture" => ("GOAL CARD!", "Make the stumps look like the picture"),
             "clock" => ("BEAT THE CLOCK!", "From now on, every level has a timer"),
-            "cushion" => ("A 4TH CUSHION!", "Big towers move much faster now"),
+            "cushion" => ("A 4TH STUMP!", "Big towers move much faster now"),
             _ => (null, null),
         };
 
@@ -887,9 +937,11 @@ namespace SquishSquad.Games.Stack
             }
             _phase = "intro";
             if (_blitz && BlitzIntro()) { Hud(); return; }
-            var chips = new List<string> { Levels.TIER_NAMES[_spec.Tier] };
+            // (Blitz: no tier, the user 2026-12-12: "remove the 'easy'")
+            var chips = new List<string>();
+            if (!_blitz) chips.Add(Levels.TIER_NAMES[_spec.Tier]);
             if (_spec.Goal == "picture") chips.Add("GOAL CARD");
-            if (_spec.K == 4) chips.Add("4 CUSHIONS");
+            if (_spec.K == 4) chips.Add("4 STUMPS");
             Say(_blitz ? "PUZZLE " + _spec.Round : "LEVEL " + _spec.Lv, chips: chips.ToArray(), hold: 900);
             Snd.Play("sd_boardIn");
             Hud();
@@ -929,10 +981,8 @@ namespace SquishSquad.Games.Stack
 
         void BuildBoard()
         {
-            float ax = AreaX, ay = _areaY;
-            // pieces from the last puzzle
+            // the squishies from the last puzzle (the stumps stay)
             if (_pieces != null) foreach (var p in _pieces) Destroy(p.gameObject);
-            if (_seats != null) { foreach (var p in _seats) Destroy(p.gameObject); foreach (var p in _halos) Destroy(p.gameObject); foreach (var p in _badges) Destroy(p.gameObject); }
             _anims = new PieceAnims[_spec.N];
             _pieces = new UiPiece[_spec.N];
             for (int r = 0; r < _spec.N; r++)
@@ -943,22 +993,26 @@ namespace SquishSquad.Games.Stack
                 pc.SetPicture(tex, _g.Bw[r], _g.Bh[r]);
                 _pieces[r] = pc;
             }
-            // the rug under the cushions: area bottom, cushH x 1.9 tall, fully rounded
-            float rugH = _g.CushH * 1.9f;
-            // (no dashed outline: the user, 2026-11-16)
-            _rug.SetSvg(new UiSvg(_g.W, rugH).Box(0, 0, _g.W, rugH, new BoxStyle { Background = "rgba(255,255,255,0.16)", Radius = _g.W }).Markup, _g.W, rugH);
-            _rug.Transform = Affine.Translate(ax, ay + _g.H - rugH);
+            // (no rug under them any more: the stumps stand on the forest's grass, 2026-12-12)
             _colGlow.SetSvg(new UiSvg(_g.ColW - 8, _g.H).Box(0, 0, _g.ColW - 8, _g.H, new BoxStyle { Background = "rgba(255,255,255,0.16)", Radius = 26 }).Markup, _g.ColW - 8, _g.H);
-            _seats = new UiPiece[_spec.K]; _halos = new UiPiece[_spec.K]; _badges = new UiPiece[_spec.K];
-            System.Array.Clear(_haloKey, 0, _haloKey.Length);   // (new halo pieces: nothing drawn in them yet)
-            for (int p = 0; p < _spec.K; p++)
+            // the stumps (the user, 2026-12-12: tree stumps where the coloured cushions were), their glows and star badges:
+            // made once and kept from puzzle to puzzle; a stump is drawn again only when its size changes (SetSvg keeps the
+            // same markup's picture)
+            for (int p = 0; p < 4; p++)
             {
-                float w = _g.CushW, h = _g.CushH;
-                _halos[p] = Piece("halo " + p, 32);
-                _seats[p] = Piece("cushion " + p, 33);
-                _seats[p].SetSvg(StackArt.Cushion(w, h, p), w, h + 5);
-                _badges[p] = Piece("star " + p, 34);
-                _badges[p].SetSvg(StackArt.StarBadge(28), 28, 28);
+                bool on = p < _spec.K;
+                if (_seats[p] == null)
+                {
+                    if (!on) continue;
+                    _halos[p] = Piece("halo " + p, 32);
+                    _halos[p].Visible = false;
+                    _seats[p] = Piece("stump " + p, 33);
+                    _badges[p] = Piece("star " + p, 34);
+                    _badges[p].SetSvg(StackArt.StarBadge(28), 28, 28);
+                }
+                _seats[p].Visible = on;
+                if (!on) { _halos[p].Visible = false; _badges[p].Visible = false; continue; }
+                _seats[p].SetSvg(StackArt.Stump(_g.CushW, _g.CushH, p), _g.CushW, StackArt.StumpH(_g.CushH), StackArt.StumpMargin);
             }
         }
 
@@ -1015,21 +1069,33 @@ namespace SquishSquad.Games.Stack
         static Shadow[] Outline3(string color, float down) => new[] { new Shadow(color, 0, down, 0), new Shadow(color, 1, 0, 0), new Shadow(color, -1, 0, 0) };
 
         // ---- the HUD: the counter at the top in the middle, the goal bottom left, the buttons ------------------------------
-        string _counterKey;
+        string _counterKey, _titleKey;
         object _goalFor;
 
         void Hud()
         {
             if (_g == null || _puzzle == null) return;
-            var d = _blitz ? BlitzCounter() : new StackArt.Counter { Moves = _moves, Par = _puzzle.Par, Tier = _spec.Tier };
-            var key = $"{d.Blitz}|{d.Moves}|{d.Par}|{d.Tier}|{d.Cleared}|{d.Best}|{d.Beat}";
+            var d = _blitz ? BlitzCounter() : new StackArt.Counter { Moves = _moves, Par = _puzzle.Par };
+            var key = $"{d.Blitz}|{d.Moves}|{d.Par}|{d.Cleared}|{d.Best}|{d.Beat}";
             if (key != _counterKey)
             {
                 _counterKey = key;
                 var (cw, ch) = StackArt.CounterSize(d);
-                _counter.SetSvg(StackArt.CounterSvg(d), cw, ch, 2);
-                // centred over the cushions, 6 dp down (counterRow)
+                _counter.SetSvg(StackArt.CounterSvg(d), cw, ch, 4);
+                // centred over the stumps, 6 dp down (counterRow)
                 _counter.Transform = Affine.Translate(AreaX + ((W - 2 * SideW) - cw) / 2, 6);
+            }
+            // (2026-12-12) by the back orb: "Level n" and the tier's chip, as the other games' top bars have them (the user:
+            // "put the difficulty level at the left side of the screen next to the back button"); Blitz: "Blitz Mode" and
+            // PUZZLE n, no tier ("remove the 'easy'")
+            int puzzle = _blitz ? _idx + 1 : 0;
+            var tkey = _blitz ? "blitz|" + puzzle : _spec.Lv + "|" + _spec.Tier;
+            if (tkey != _titleKey)
+            {
+                _titleKey = tkey;
+                var (tsvg, tw) = _blitz ? StackArt.Title("Blitz Mode", 0, puzzle) : StackArt.Title("Level " + _spec.Lv, _spec.Tier);
+                _title.SetSvg(tsvg, tw, StackArt.TitleBoxH, 4);
+                _title.Transform = Affine.Translate(_layout.back[0] + 40 + 8, _layout.back[1] - 8);
             }
             if (!ReferenceEquals(_goalFor, _puzzle))
             {
@@ -1040,8 +1106,7 @@ namespace SquishSquad.Games.Stack
                 _goal.Transform = Affine.Translate(12, H - 10 - gh);
             }
             bool playing = _phase == "play" && !_paused;
-            _btns[0].SetOn(playing && _moves > 0);
-            if (!_blitz) _btns[1].SetOn(playing && !(_hinted && !AdsFree && !AdReady));
+            if (!_blitz) _btns[0].SetOn(playing && !(_hinted && !AdsFree && !AdReady));
         }
 
         // ---- every frame ----------------------------------------------------------------------------------------------
@@ -1185,19 +1250,25 @@ namespace SquishSquad.Games.Stack
                 _pieces[r].Opacity = (float)A.O.GetValue();
                 _pieces[r].Order = 40 + (r == _top ? 99 : r < _zOf.Length && _zOf[r] >= 0 ? _zOf[r] : 10);
             }
-            // the cushions bump when something lands; the hint's and the first level's glow pulses (each cushion's own loop,
+            // the stumps bump when something lands; the hint's and the first level's glow pulses (each stump's own loop,
             // from when its glow comes on: idleLoop.js usePingPong(960, { on }))
             int nudge = _spec.Lv == 1 && _moves == 0 && _phase == "play" ? (_held.HasValue ? _puzzle.Star : 0) : -1;
             for (int p = 0; p < _spec.K; p++)
             {
                 float w = _g.CushW, h = _g.CushH, x = ax + Cx(p) - w / 2, top = ay + _g.Surface - h * 0.4f;
                 double b = _bumps[p].GetValue();
-                double ty = Piecewise(b, new[] { -1.0, 0, 1 }, new[] { -h * 0.04, 0, h * 0.09 });
+                // (the cushion's bump: down 0.09 h at 1, up 0.04 h at -1, squashed about its middle)
+                double ty = b < 0 ? h * 0.04 * b : h * 0.09 * b;
                 double bsx = Piecewise(b, BUMP_IN, BUMP_SX), bsy = Piecewise(b, BUMP_IN, BUMP_SY);
-                var c = Affine.Translate(w / 2.0, (h + 5) / 2.0); var ci = Affine.Translate(-w / 2.0, -(h + 5) / 2.0);
-                _seats[p].Transform = Affine.Translate(x, top) * c * Affine.Translate(0, ty) * Affine.ScaleBy(bsx, bsy) * ci;
+                // (2026-12-12) a stump bumps from the ground up: its face, where the feet are, goes down and up as the
+                // cushion's did there, the roots stay on the ground, and it widens half as much (wood)
+                float feet = StackArt.StumpFeet(h), yb = StackArt.StumpBase(h);
+                double moved = ty + (bsy - 1) * (feet - (h + 5) / 2.0);
+                double sy = 1 - moved / (yb - feet), sx = 1 + (bsx - 1) * 0.5;
+                _seats[p].Transform = Affine.Translate(x + w / 2.0, top + yb) * Affine.ScaleBy(sx, sy) * Affine.Translate(-w / 2.0, -yb);
                 _badges[p].Visible = _puzzle.Star == p;
-                _badges[p].Transform = Affine.Translate(x + w / 2 - 14, top + h - 9);
+                // (on the bark's front)
+                _badges[p].Transform = Affine.Translate(x + w / 2 - 14, top + StackArt.BarkMid(w, h) - 14);
                 string glow = _glow.HasValue ? (p == _glow.Value.to ? "gold" : p == _glow.Value.from ? "white" : null) : p == nudge ? "white" : null;
                 if ((glow != null) != _haloOn[p]) { _haloOn[p] = glow != null; if (_haloOn[p]) _haloLoop[p].Mount(); else _haloLoop[p].Unmount(); }
                 double pulse = _haloLoop[p].Value;

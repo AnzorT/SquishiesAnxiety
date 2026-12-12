@@ -174,6 +174,10 @@ namespace SquishSquad.Games.Shared
         // ---- layers to pieces ----------------------------------------------------------------------------------------
         static readonly Dictionary<string, Texture2D> Textures = new Dictionary<string, Texture2D>();
 
+        /// <summary>(2026-12-12) A picture the screen has already decoded (a map's forest tile), or null: Squish Stack's level
+        /// shows its map's tile behind it without decoding it again. Owned here: the caller must not destroy it.</summary>
+        public static Texture2D Decoded(string path) => Textures.TryGetValue(path, out var t) ? t : null;
+
         static Texture2D Picture(string path)
         {
             if (Textures.TryGetValue(path, out var t)) return t;

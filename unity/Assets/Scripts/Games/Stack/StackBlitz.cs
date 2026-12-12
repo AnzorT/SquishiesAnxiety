@@ -1,7 +1,9 @@
 // Squish Stack's BLITZ MODE as develop's src/stack/Game.js plays it with `blitz` (the same StackGame, these are its Blitz
 // branches; 2026-11-16, the user: "the same thing" as Squishdoku's): puzzle after puzzle (Levels.BlitzSpec at the
 // player's Blitz skill: a ten-puzzle climb, then 7-on-4 for five, then 8-on-4 for good), with no end and no clock, no HINT.
-//   countdown  the run opens with 3, 2, 1, GO! (700 ms apart from 200, Ui/Blitz Countdown over the cushions): the first
+//   rules      (the user, 2026-12-12) opening Blitz shows its rules card first (StackRules.Blitz: no clock, CLEARED and
+//              BEST, a mistake ends the run, the save); START closes it and the countdown begins (PLAY AGAIN skips it)
+//   countdown  the run opens with 3, 2, 1, GO! (700 ms apart from 200, Ui/Blitz Countdown over the stumps): the first
 //              puzzle drops in on GO
 //   intro      every later puzzle: PUZZLE n and its chips, dealt 1250 ms later
 //   play       as a level; cleared: everyone hops, CLEARED goes up 300 ms later, the next puzzle at 1300
@@ -13,7 +15,8 @@
 //              of xp.blitz.stack each), confetti and NEW BEST! for a new best; PLAY AGAIN / QUIT
 //   The back orb (Escape, Android's back) while playing pauses (the shared pause card: RESUME / QUIT). Leaving or
 //   starting over in the middle of a run pays out what it cleared.
-// The counter in Blitz: CLEARED n, BEST n (NEW BEST in gold once beaten), the tier, 1 MISTAKE = GAME OVER. The cards are
+// The counter in Blitz (the top middle, as Squishdoku's): CLEARED | BEST (NEW BEST! in gold once beaten); no tier and no
+// "1 MISTAKE = GAME OVER" any more (the user, 2026-12-12: the rules card says it), no RESTART, no HINT. The cards are
 // Squishdoku's (Overlays.js BlitzSaveCard / BlitzOverCard with unit "puzzle": Games/Squishdoku/SdBlitzCards). What happens
 // on the app's next render (a state change's effects) runs on the next frame here (Effect).
 //   var g = StackGame.CreateBlitz(parent);  g.OnExit = ...;
@@ -57,8 +60,11 @@ namespace SquishSquad.Games.Stack
         /// <summary>Blitz: the card up ("save", "over") or null.</summary>
         public string BlitzCard => _blitzCard;
         public int Cleared => _cleared;
+        /// <summary>The rules card before the first run (tests turn it off, or press START).</summary>
+        public bool ShowBlitzRules = true;
 
-        bool _blitz;
+        bool _blitz, _rulesShown;
+        Card _blitzRules;
         Countdown _countdown;
         bool _runStarted, _ended, _adUsed, _saving;
         int _idx, _cleared, _gemSaves;
@@ -81,10 +87,24 @@ namespace SquishSquad.Games.Stack
 
         void BlitzInit() => _countdown = new Countdown();
 
-        // the first puzzle of a run: 3, 2, 1, GO! (the first puzzle drops in on GO); true when it counts down
+        // the first puzzle of a run: 3, 2, 1, GO! (the first puzzle drops in on GO); true when it counts down. Opening Blitz,
+        // its rules card comes first (the user, 2026-12-12: "a short instructions card for Blitz ... dismissed by a button,
+        // then the run starts"); START counts down. PLAY AGAIN goes straight to the countdown.
         bool BlitzIntro()
         {
             if (_runStarted) return false;
+            if (ShowBlitzRules && !_rulesShown)
+            {
+                _rulesShown = true;
+                _blitzRules = Open(StackRules.Blitz(W, H, () => { Close(ref _blitzRules); StartCountdown(); }), BLITZ_RULES);
+                return true;
+            }
+            StartCountdown();
+            return true;
+        }
+
+        void StartCountdown()
+        {
             CountdownAt = _anim.Now;
             var steps = new[] { "3", "2", "1", "GO!" };
             for (int i = 0; i < steps.Length; i++)
@@ -99,7 +119,6 @@ namespace SquishSquad.Games.Stack
                 });
             }
             Later(200 + 4 * 700, () => Effect(() => _countdown.Set(null)));
-            return true;
         }
 
         // one more cleared; on to the next puzzle (Game.js win with `blitz`)
@@ -297,7 +316,7 @@ namespace SquishSquad.Games.Stack
         StackArt.Counter BlitzCounter()
         {
             int best = (int)Levels.Record(Profile).Blitz.Top;
-            return new StackArt.Counter { Blitz = true, Tier = _spec.Tier, Cleared = _cleared, Best = Math.Max(best, _cleared), Beat = _cleared > best && best > 0 };
+            return new StackArt.Counter { Blitz = true, Cleared = _cleared, Best = Math.Max(best, _cleared), Beat = _cleared > best && best > 0 };
         }
 
         // every frame: the countdown over the cushions, the save card's row
