@@ -1,6 +1,8 @@
 // The yard games off Unity (Games/Yard/YardJs.cs on the compiled realm, tools/unity/rig/jsc.mjs):
 //   dotnet run -c Release --project tools/unity/yard-test -- smoke [game] [ms]      a game opened, played `ms`, what Unity
 //                                                                                   reads back printed
+//   dotnet run -c Release --project tools/unity/yard-test -- slideend <km/h> [dir]  Slide & Splash's ending at that speed
+//                                                                                   (SlideEnd.cs)
 //   dotnet run -c Release --project tools/unity/yard-test -- shots <capture dir>    (capture.mjs's states) drawn as Unity
 //                                                                                   draws them and compared with the app's
 using System;
@@ -67,18 +69,24 @@ static partial class Program
         int rc = mode switch
         {
             "smoke" => Smoke(args.Length > 1 ? args[1] : "hoop", args.Length > 2 ? double.Parse(args[2]) : 2000),
+            "walk" => Walk(),
+            "camtime" => CamTime(args.Length < 2 || args[1] != "full"),
+            "tgtime" => TgTime(),
             "shots" => Shots(args[1], args.Length > 2 ? args[2] : "hoop"),
             "time" => Time(args.Length > 1 ? args[1] : "hoop"),
             "layerdiff" => LayerDiff(args.Length > 1 ? args[1] : "slide"),
             "defs" => DefsCheck(args.Length > 1 ? args[1] : "hoop"),
             "kids" => Kids(args.Length > 1 ? args[1] : "slide"),
             "openparts" => OpenParts(args.Length > 1 ? args[1] : "soccer", args.Length > 2 ? int.Parse(args[2]) : 4),
-            "open" => OpenTime(args.Length > 1 ? args[1..] : new[] { "hoop", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
+            "open" => OpenTime(args.Length > 1 ? args[1..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             "rafprof" => RafProf(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
             "crshapes" => CrShapes(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 2.6),
             "heap" => Heap(args.Length > 1 ? args[1] : "pong"),
             "alloc" => AllocProf(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
             "jsprof" => JsProfMode(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
+            "slideend" => SlideEnd(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 105, args.Length > 2 ? args[2] : null),
+            "sprites" => SpritesSim(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 85, args.Length > 2 ? int.Parse(args[2]) : 2400, args.Length <= 3 || args[3] != "0"),
+            "plays" => Plays(args.Length > 1 ? args[1..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             "mount" => MountTime(args.Length > 1 ? args[1..] : new[] { "mittens", "poppy", "bao" }),
             _ => 1,
         };
@@ -132,6 +140,36 @@ static partial class Program
             Console.WriteLine($"  layer {i}: {a[i].Length} chars, {ta.Length} tags, {diff} tags differ{(ta.Length != tb.Length ? $" (count {ta.Length} -> {tb.Length})" : "")}");
             foreach (var e in ex) Console.WriteLine("      " + e);
         }
+        return 0;
+    }
+
+    // Hoop Shot's walk to the next spot (yg-hoop.js _walk), every 100 ms: each SVG layer's own CSS place and fade as Unity reads
+    // them (YardJs.Layer: translateX %, translateY %, scale, origin x %, origin y %, opacity), "-" for none, and (v5) "cam N" for a
+    // layer drawn again from the camera this frame (class yg-cam, YardScreen.CamLayer) with its N elements; the spot after
+    static int Walk()
+    {
+        if (!YardJs.Open("hoop", "mittens")) return 1;
+        for (int i = 0; i < 60; i++) RigHost.Frame(16);
+        YardJs.Click("play");
+        for (int i = 0; i < 60; i++) RigHost.Frame(16);
+        Rt.Invoke(Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst"), "_walk");
+        for (int f = 0; f <= 84; f++)
+        {
+            if (f % 6 == 0)
+            {
+                var row = new List<string>();
+                foreach (var el in YardJs.Stage())
+                {
+                    if (YardJs.Tag(el) != "svg") continue;
+                    var s = YardJs.Layer(el);
+                    string cam = YardJs.Has(el, "yg-cam") ? "cam " + YardJs.Children(el).Count + " " : "";
+                    row.Add(cam + (s == null ? "-" : "[" + string.Join(" ", Array.ConvertAll(s, v => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))) + "]"));
+                }
+                Console.WriteLine($"{f * 16,5} ms  " + string.Join("  ", row));
+            }
+            RigHost.Frame(16);
+        }
+        Console.WriteLine("after: " + Rt.ToStr(Rt.Invoke(Rt.G("JSON"), "stringify", Rt.Invoke(Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst"), "_spot"))));
         return 0;
     }
 

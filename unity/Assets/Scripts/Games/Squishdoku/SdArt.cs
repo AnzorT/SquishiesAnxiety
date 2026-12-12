@@ -2,10 +2,11 @@
 // UiSvg / UiFont):
 //   cushions, ✕, the red glow     src/squishdoku/RoomBoard.js (Cushion, XMark, RedGlow) on src/hop/Pieces.js cushionParts
 //   the room title                src/crib/Hud.js RoomTitle (outlined SVG text with a gradient)
-//   chips, the glass panels       src/squishdoku/RegularGame.js styles (landscape, REDESIGN_V8), ui.js Chip
-//   the score heads, timer bar    src/squishdoku/Hud.js ScoreRow, TimerBar, Marker; ui.js Head
+//   chips (Blitz)                 src/squishdoku/RegularGame.js styles (landscape, REDESIGN_V8), ui.js Chip
+//   the score heads, timer bar    src/squishdoku/Hud.js ScoreRow, TimerBar; ui.js Head
 //   hearts                        src/components/Hearts.js
-//   the phase pill                src/crib/Hud.js PhasePill
+//   a level's HUD (Unity's own)   since 2026-12-08 the user's minimal HUD (the top bar, round tools, the buddy on the
+//                                 floor), not the app's columns
 //   the buddy's speech bubble     src/squishdoku/Buddy.js
 //   the LEVEL banner              RegularGame.js banner
 // Positions are what Chrome lays out on the reference screen (tools/unity/squishdoku-test checks them).
@@ -106,90 +107,18 @@ namespace SquishSquad.Games.Squishdoku
         /// <summary>hop/Pieces.js Piece's shadow: a soft ellipse under a creature's feet (w x h box).</summary>
         public static string Shadow(float w, float h, string shade) => new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle { Background = shade, Radius = 999 }).Markup;
 
-        // ---- the left column (landscape) --------------------------------------------------------------------------------
+        // ---- the board's area (the screen minus the old columns' widths: the board stays where it was) and Blitz's header
         public const float LeftW = 236, RightW = 206;
         public const string GLASS = "rgba(91,58,41,0.75)";
-        static readonly TextStyle SubText = new TextStyle { Font = Heavy, Size = 11, Color = "#ffffff", LetterSpacing = 0.6f, Shadows = new[] { new Shadow(CRIB_INK, 0, 1, 1.5f) } };
         public static readonly TextStyle ChipText = new TextStyle { Font = Display, Size = 11.5f, LetterSpacing = 0.5f, Color = "#ffffff" };
-        // (2026-12-12: the line sits on the wooden plaque now, so it's dark: gold for the PERFECT run, brown after)
-        static readonly TextStyle PerfectText = new TextStyle { Font = Display, Size = 10.5f, LetterSpacing = 0.6f, Color = "#9a4a00" };
-        static readonly TextStyle LostText = new TextStyle { Font = Display, Size = 10.5f, LetterSpacing = 0.6f, Color = INK };
-        static readonly TextStyle PhaseText = new TextStyle { Font = Black, Size = 11, LetterSpacing = 0.6f, Color = "#ffffff" };
+        // (2026-12-12: white with a dark edge, it reads on the clock's plush fill and on its dark groove alike)
         public static readonly TextStyle BarLabel = new TextStyle { Font = Display, Size = 13.5f, Color = "#ffffff", Shadows = new[] { new Shadow(CRIB_INK, 0, 1.2f, 1.5f) } };
 
-        // where the left column's pieces are (dp from the screen's top-left): the header row 8 down, 62.891 tall (the
-        // title 40.891 + its chips 24 - 2), the plaque 6 + 2 below it, the phase pill 6 below the plaque. On the plaque
-        // (2026-12-12, the user: "instead of showing the 3 creatures next to the timer, present the hearts"): the row of
-        // the three hearts and the stars still on offer, the line, the clock's bar with its star markers.
-        public const float HeaderY = 8, TitleH = 40.891f, ChipsY = HeaderY + TitleH - 2;
+        // the header row (Blitz's room title and chips; a level's crib button): 8 down, 62.891 tall (the title 40.891 + its
+        // chips 24 - 2)
+        public const float HeaderY = 8, TitleH = 40.891f;
         public const float CribX = 10, CribY = HeaderY + (TitleH - 2 + 24 - 52) / 2;   // centred in the header row
-        public const float GlassX = 10, GlassY = HeaderY + TitleH - 2 + 24 + 6 + 2, GlassW = LeftW - 10;
-        public const float RowY = GlassY + 3 + 7, RowH = 30;
-        /// <summary>The hearts (28 dp, 4 apart), a divider, the stars on offer (22 dp, 3 apart), centred on the plaque.</summary>
-        public const float HeartS = 28, HeartGap = 4, StarS = 22, StarGap = 3, Divider = 26;
-        public const float RowW = 3 * HeartS + 2 * HeartGap + Divider + 3 * StarS + 2 * StarGap;
-        public static float RowX => Card.Snap(GlassX + (GlassW - RowW) / 2);
-        public static float HeartX(int i) => RowX + i * (HeartS + HeartGap);
-        public static float StarX(int i) => RowX + 3 * HeartS + 2 * HeartGap + Divider + i * (StarS + StarGap);
-        public static float StarY => RowY + (RowH - StarS) / 2;
-        public static float HeartY => RowY + (RowH - HeartS) / 2;
-        public static float PerfectY => RowY + RowH + 5;
-        /// <summary>The plaque's line about the stars: one centred line, or wrapped (left-aligned) when it's too long.
-        /// `mistake`: a mistake was made (1 ★); else, the PERFECT run gone, the clock decides.</summary>
-        public static List<string> PerfectLines(bool perfect, bool mistake = false)
-        {
-            var t = perfect ? PerfectText : LostText;
-            var line = perfect ? "NO MISTAKES + NO ✕ = PERFECT" : mistake ? "A MISTAKE: THIS ONE PAYS 1 ★" : "BEAT THE CLOCK TO KEEP YOUR ★";
-            return UiSvg.BoxWidth(line, t) <= GlassW - 28 ? new List<string> { line } : CardArt.Wrap(line, t, GlassW - 28);
-        }
-        public static float BarY(bool perfect, bool mistake = false) => PerfectY + UiSvg.LineBox(PerfectText) * PerfectLines(perfect, mistake).Count + 22;
         public const float BarW = 196, BarH = 34;
-        public static float BarX => GlassX + GlassW / 2 - BarW / 2;
-        public static float GlassH(bool perfect, bool mistake = false) => BarY(perfect, mistake) + BarH + 7 + 3 - GlassY;
-        public static float PhaseY(bool perfect, bool mistake = false) => GlassY + GlassH(perfect, mistake) + 6;
-
-        public sealed class Left
-        {
-            public string Room, Phase, Sub;           // the room's name, the time of day (null: no pill), "LEVEL 12 · 5×5"
-            public int Tier;
-            public bool Head;                         // HEAD START's chip
-            public bool Perfect;                      // NO MISTAKES + NO ✕ (or the clock decides)
-            public bool Mistake;                      // a mistake was made (1 ★)
-            public string Key => $"{Room}|{Phase}|{Sub}|{Tier}|{Head}|{Perfect}|{Mistake}";
-        }
-
-        /// <summary>The left column's still parts (the room title, the chips, the plaque, the empty hearts' and stars'
-        /// places, its line of text, the time of day), 236 x h.</summary>
-        public static string LeftColumn(Left d, float h) => LeftColumn(d, h, out _);
-
-        /// <summary>`w`: its width, 236 unless the chips run on past the column (they do, over the board, with HEAD START).</summary>
-        public static string LeftColumn(Left d, float h, out float w)
-        {
-            w = Math.Max(LeftW, ChipsEnd(d) + 2);
-            var s = new UiSvg(w, h);
-            RoomTitle(s, d.Room, 66, HeaderY);
-            // the chips row: the level, the tier, HEAD START (alignItems centre, 5 apart, 24 tall)
-            float x = 66;
-            s.Text(d.Sub, x, ChipsY + (24 - UiSvg.LineBox(SubText)) / 2, SubText);
-            x += UiSvg.BoxWidth(d.Sub, SubText) + 5;
-            x += Chip(s, x, ChipsY, TIER_NAMES[d.Tier], TIER_COLORS[d.Tier]) + 5;
-            if (d.Head) Chip(s, x, ChipsY, "HEAD START", "#ffb02e");
-            // the plaque, and on it the row's empty places: three hearts, the divider, three stars
-            Plaque(s, GlassX, GlassY, GlassW, GlassH(d.Perfect, d.Mistake), 20);
-            for (int i = 0; i < 3; i++)
-            {
-                s.Drawing(HeartPath("rgba(91,52,24,0.28)", "rgba(255,255,255,0.7)"), HeartX(i), HeartY, HeartS, HeartS, "0 0 24 24");
-                s.Drawing(StarPath("rgba(91,52,24,0.22)", "rgba(255,255,255,0.6)"), StarX(i), StarY, StarS, StarS, "0 0 24 24");
-            }
-            float dx = RowX + 3 * HeartS + 2 * HeartGap + Divider / 2 - 1;
-            s.Box(dx, RowY + 3, 2, RowH - 6, new BoxStyle { Background = "rgba(91,52,24,0.25)", Radius = 1 });
-            var pt = d.Perfect ? PerfectText : LostText;
-            var lines = PerfectLines(d.Perfect, d.Mistake);
-            if (lines.Count == 1) s.Text(lines[0], Card.Snap(GlassX + GlassW / 2 - UiSvg.BoxWidth(lines[0], pt) / 2), PerfectY, pt);
-            else for (int i = 0; i < lines.Count; i++) s.Text(lines[i], GlassX + 14, PerfectY + i * UiSvg.LineBox(pt), pt);
-            if (d.Phase != null) PhasePill(s, 10, PhaseY(d.Perfect, d.Mistake), d.Phase);
-            return s.Markup;
-        }
 
         // ---- the HUD's plaques (2026-12-12, the user: the timer bar "looks out of context when looking at it with the game
         // itself (also the background of the layer that it is in)"): the hub's wooden plaques (Hub.js's panels,
@@ -220,12 +149,6 @@ namespace SquishSquad.Games.Squishdoku
         public static string Star(float size) =>
             new UiSvg(size, size).Drawing(StarPath("#ffd23a", "#b86200") + "<path d=\"M8.6 9.6 L10.4 6.2\" stroke=\"#fff6c2\" stroke-width=\"1.6\" stroke-linecap=\"round\" fill=\"none\"/>", 0, 0, size, size, "0 0 24 24").Markup;
 
-        static float ChipsEnd(Left d)
-        {
-            float x = 66 + UiSvg.BoxWidth(d.Sub, SubText) + 5 + UiSvg.BoxWidth(TIER_NAMES[d.Tier], ChipText) + 22;
-            if (d.Head) x += 5 + UiSvg.BoxWidth("HEAD START", ChipText) + 22;
-            return x;
-        }
 
         // ui.js Chip: 9 x 3 padding, a 2 dp white border; its width
         public static float Chip(UiSvg s, float x, float y, string text, string bg)
@@ -255,17 +178,6 @@ namespace SquishSquad.Games.Squishdoku
 
         /// <summary>royal/Lettering.js (the menu's lettering): Ui/Cards/RoyalLettering, shared with the other games' hubs.</summary>
         public static (string svg, float w, float h) Lettering(string text, float size, string variant = "white") => RoyalLettering.Draw(text, size, variant);
-
-        /// <summary>crib/Hud.js PhasePill: "● EVENING" on the brown glass.</summary>
-        public static void PhasePill(UiSvg s, float x, float y, string phase)
-        {
-            var (label, sun, _) = Rooms.Phase(phase);
-            float tw = UiSvg.BoxWidth(label, PhaseText), lh = UiSvg.LineBox(PhaseText);
-            float w = 2 + 11 + 9 + 6 + tw + 11 + 2, h = 2 + 4 + lh + 4 + 2;
-            s.Box(x, y, w, h, new BoxStyle { Background = GLASS, Radius = 999, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
-            s.Box(x + 13, y + (h - 9) / 2, 9, 9, new BoxStyle { Background = sun, Radius = 5 });
-            s.Text(label, x + 13 + 9 + 6, y + 6, PhaseText);
-        }
 
         /// <summary>ui.js Head: a creature's still in a sticker circle, as its own piece (size x size).</summary>
         public static string Head(float size, string picture, string ring, string bg, bool dim = false)
@@ -335,18 +247,8 @@ namespace SquishSquad.Games.Squishdoku
             return new UiSvg(w, BarH).Text(label, Card.Snap(w / 2 - lw / 2), Card.Snap(4 + (26 - lh) / 2), t).Markup;
         }
 
-        /// <summary>A star on a pin riding on the bar where `stars` ★ stop being on offer (2026-12-12: in place of the
-        /// score creatures' heads), 24 x 34: the star 24 dp, its count in it, the pin under it.</summary>
-        public static string StarMarker(int stars)
-        {
-            var s = new UiSvg(24, 34);
-            s.Box(10.5f, 18, 3, 16, new BoxStyle { Background = "#ffffff", Radius = 2, BorderWidth = 0.8f, BorderColor = RING });
-            s.Drawing(StarPath("#ffd23a", "#9a4a00"), 0, 0, 24, 24, "0 0 24 24");
-            var t = new TextStyle { Font = Display, Size = 10, Color = "#7a3a00" };
-            string n = stars.ToString(CultureInfo.InvariantCulture);
-            s.Text(n, Card.Snap(12 - UiSvg.BoxWidth(n, t) / 2), Card.Snap(13 - UiSvg.LineBox(t) / 2), t);
-            return s.Markup;
-        }
+        /// <summary>(2026-12-08) A score time's tick on the top bar's clock: 3 x 14, white (it fades once its time is past).</summary>
+        public static string Tick() => new UiSvg(3, 14).Box(0, 0, 3, 14, new BoxStyle { Background = "rgba(255,255,255,0.9)", Radius = 2 }).Markup;
 
         /// <summary>A heart still had, on the plaque (`size` dp): Hearts.js's heart, its edge dark, with a shine.</summary>
         public static string PlaqueHeart(float size) =>
@@ -358,40 +260,58 @@ namespace SquishSquad.Games.Squishdoku
 
         // ---- Hearts.js -------------------------------------------------------------------------------------------------
         const string HEART_D = "M12 21 C5 15.5 2 12 2 7.8 C2 4.6 4.4 2.5 7.2 2.5 C9.2 2.5 11 3.6 12 5.4 C13 3.6 14.8 2.5 16.8 2.5 C19.6 2.5 22 4.6 22 7.8 C22 12 19 15.5 12 21 Z";
+        public static string HeartEmpty(float size, string empty) =>
+            new UiSvg(size, size).Drawing($"<path d=\"{HEART_D}\" fill=\"{empty}\" stroke=\"#ffffff\" stroke-width=\"2\"/>", 0, 0, size, size, "0 0 24 24").Markup;
+        public static string HeartFull(float size) =>
+            new UiSvg(size, size).Drawing($"<path d=\"{HEART_D}\" fill=\"#ff4d7d\" stroke=\"#ffffff\" stroke-width=\"2\"/><path d=\"M6.5 7 C7 5.6 8.2 5 9.2 5.2\" stroke=\"#ffd6e4\" stroke-width=\"1.6\" stroke-linecap=\"round\" fill=\"none\"/>", 0, 0, size, size, "0 0 24 24").Markup;
 
-        // ---- the right column: the buddy on its plaque, the two touches under it (2026-12-12, the user: "remove these
-        // buttons i liked the idea there was in the instructions": no PLACE / MARK tools; a tap places, a hold marks ✕, and
-        // the plaque closes up where the tools were) ------------------------------------------------------------------------
-        public static readonly TextStyle HintText = new TextStyle { Font = Heavy, Size = 12, LineHeight = 15, Color = INK };
-        public const float BuddySize = 104;
-        public static readonly string[] HINT = { "Tap to place", "Hold to mark ✕" };
+        // ---- the minimal HUD (2026-12-08, the user: "the hud is too much confusing, we need to make it as minimal as possible";
+        // the layout they approved in the artifact "Squishdoku HUD: minimal layout proposal") ----------------------------------
+        // Top left the pause (the crib button, as before) and a small "LV n" tag; top centre one pill: the hearts and the
+        // clock (its ticks: the score times, once the PERFECT run is gone); the buddy on the floor bottom left, no panel. No
+        // room name, tier / HEAD START chips, time of day or lines of text.
+        //   2026-12-12, the user: "instead of showing the 3 creatures next to the timer, present the hearts" (the hearts in
+        // the score creatures' place, on every level); no PLACE / MARK buttons ("remove these buttons i liked the idea there
+        // was in the instructions": a tap places, a hold marks ✕); and the clock and the layer it's in "look out of context"
+        // (the pill and the tag are the hub's wooden plaques, Plaque, and the clock the board's plush, Bar).
+        public const float TopBarW = 176, PillH = 46, HeartSize = 20;
+        /// <summary>The pill's top: its middle level with the crib button's face.</summary>
+        public const float TopY = CribY + 24 - PillH / 2;
+        static float HeartsW(int hearts) => hearts > 0 ? hearts * HeartSize + (hearts - 1) * 2 + 10 : 0;
+        public static float PillW(int hearts) => 2 + 8 + HeartsW(hearts) + TopBarW + 8 + 2;
+        /// <summary>The pill's left: centred over the board's area (areaX, areaW).</summary>
+        public static float PillX(float areaX, float areaW, int hearts) => Card.Snap(areaX + (areaW - PillW(hearts)) / 2);
+        public static float TopHeartX(float pillX, int i) => pillX + 2 + 8 + i * (HeartSize + 2);
+        public const float TopHeartY = TopY + (PillH - 3 - HeartSize) / 2;
+        /// <summary>The clock's box (TopBarW x BarH: its track in the middle), after the hearts.</summary>
+        public static float TopBarX(float pillX, int hearts) => pillX + 2 + 8 + HeartsW(hearts);
+        public const float TopBarY = TopY + (PillH - 3) / 2 - BarH / 2 - 1;
 
-        /// <summary>Where the right column's pieces are on a screen w x h: the plaque, the buddy, the hint.</summary>
-        public struct RightLayout { public float GX, GY, GW, GH, BuddyX, BuddyY, HintX, HintY, HintW; }
-
-        public static RightLayout Right(float w, float h)
+        /// <summary>The pill: a wooden plaque, w x PillH (its lip in the last 3 dp).</summary>
+        public static string Pill(float w)
         {
-            float hintW = 0;
-            foreach (var l in HINT) hintW = Math.Max(hintW, UiSvg.BoxWidth(l, HintText));
-            float inner = Math.Max(BuddySize, hintW);
-            var r = new RightLayout { GW = 3.5f + 12 + inner + 12 + 3.5f, GH = 3.5f + 6 + BuddySize + 4 + HINT.Length * 15 + 9 + 3.5f, HintW = hintW };
-            r.GX = Card.Snap(w - RightW + (RightW - r.GW) / 2);
-            r.GY = h - 13 - r.GH;
-            r.BuddyX = Card.Snap(r.GX + 15.5f + (inner - BuddySize) / 2);
-            r.BuddyY = r.GY + 3.5f + 6;
-            r.HintX = Card.Snap(r.GX + 15.5f + (inner - hintW) / 2);
-            r.HintY = r.BuddyY + BuddySize + 4;
-            return r;
-        }
-
-        /// <summary>The right column's still parts: the plaque, the hint (w x h, the screen).</summary>
-        public static string RightColumn(RightLayout r, float w, float h)
-        {
-            var s = new UiSvg(w, h);
-            Plaque(s, r.GX, r.GY, r.GW, r.GH, 22);   // (the buddy's floor shadow is SdBuddy's)
-            for (int i = 0; i < HINT.Length; i++) s.Text(HINT[i], r.HintX, r.HintY + i * 15, HintText, r.HintW, 0.5f);
+            var s = new UiSvg(w, PillH);
+            Plaque(s, 0, 0, w, PillH - 3, (PillH - 3) / 2);
             return s.Markup;
         }
+
+        static readonly TextStyle LvText = new TextStyle { Font = Display, Size = 14, LetterSpacing = 0.5f, Color = INK };
+        /// <summary>A small tag beside the pause ("LV n", Blitz's "BOARD n"), on a wooden plaque; its markup, width and height.</summary>
+        public static (string svg, float w, float h) Tag(string t)
+        {
+            float w = 3.5f + 11 + UiSvg.BoxWidth(t, LvText) + 11 + 3.5f, h = 3.5f + 3 + UiSvg.LineBox(LvText) + 3 + 3.5f + 3;
+            var s = new UiSvg(w, h);
+            Plaque(s, 0, 0, w, h - 3, (h - 3) / 2);
+            s.Text(t, 3.5f + 11, 3.5f + 3, LvText);
+            return (s.Markup, w, h);
+        }
+        public const float LevelTagX = CribX + 48 + 8;
+
+        // the buddy: on the floor, bottom left (no panel)
+        public const float BuddySize = 76, BuddyX = 30;
+        public static float BuddyY(float h) => h - 18 - BuddySize;
+        /// <summary>The buddy's floor shadow (BuddySize * 0.62 x BuddySize * 0.1).</summary>
+        public static string BuddyShadow() => Shadow(BuddySize * 0.62f, BuddySize * 0.1f, "rgba(91,52,24,0.22)");
 
         /// <summary>Buddy.js's speech bubble (its box w x h, the tail hanging under it).</summary>
         public static (string svg, float w, float h) Bubble(string text, bool bad)

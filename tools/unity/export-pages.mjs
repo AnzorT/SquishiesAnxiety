@@ -32,6 +32,11 @@
 //                the selected ring and IN USE tag, and the loading screen's pieces ("Gathering your squad": its
 //                background, rays, title, the count for every number of creatures, the deck, the card back, the band,
 //                the bar, its knob, every percentage and every tip). The toast's text is drawn by Unity.
+//                The creatures' cards (the row's and the loading screen's) aren't cut from the page since 2026-12-04:
+//                they're the designer's "Shiny Collector" cards (tools/cards), drawn for the page's boxes by
+//                tools/unity/export-creature-cards.mjs (which can also redo just them: node tools/unity/export-creature-cards.mjs).
+//   Frybo's still, its silhouette and his Level Pass picture are drawn from his live rig since 2026-12-08 (his round
+//   bundle of fries; his art has the old straight ones): after --stills, run node tools/unity/frybo-stills.mjs.
 //   The creatures stand on the platform as their still picture: the app shows each one's live rig there, and Unity
 //   has only Mittens' recorded rig so far (the comparison shots show the still in the app too).
 import fs from 'node:fs';
@@ -40,6 +45,10 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { PNG } from 'pngjs';
+import * as CARDS from './export-creature-cards.mjs';
+
+// a creature of the page's roster as the creature cards take it (its card No.: its place in the roster + 1)
+const cardOf = c => ({ key: c.key, name: c.name, set: c.set, rar: Math.max(0, Math.min(4, c.rar | 0)), no: c.id + 1 });
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -666,26 +675,13 @@ async function characters() {
     P.me = await cut(page, OUT, 'card-me', { q: `.sq-c2 .row [data-id="${mid}"]`, hide: ['*'], css: `.sq-c2 .row [data-id="${mid}"]::before{display:none!important;}` });
     P.lockHtml = await page.evaluate(() => document.querySelector('.sq-c2 .row .sq-cc .lk').outerHTML);
     // every creature: its card in the row (owned look and locked look), its still, its name plate
+    // (2026-12-04: the cards are the designer's "Shiny Collector" ones, drawn by tools/unity/export-creature-cards.mjs
+    // for each card's box on this page; the web game's own cards v6, which this page still draws, aren't cut any more:
+    // the user had them deleted entirely)
     P.cards = [];
     for (const c of list) {
-      const one = {};
-      await page.evaluate(({ id, lock }) => {
-        const row = document.querySelector('.sq-c2 .row'), b = row.querySelector(`[data-id="${id}"]`);
-        row.scrollLeft = Math.max(0, b.parentNode.parentNode.offsetLeft + b.offsetLeft - 300);
-        b.dataset.was = b.className; b.dataset.html = b.innerHTML;
-      }, { id: c.id });
-      for (const locked of [false, true]) {
-        await page.evaluate(({ id, locked, lockHtml }) => {
-          const b = document.querySelector(`.sq-c2 .row [data-id="${id}"]`);
-          b.className = 'sq-cc' + (locked ? ' no' : '');
-          b.querySelectorAll('.lk').forEach(e => e.remove());
-          if (locked) b.insertAdjacentHTML('beforeend', lockHtml);
-        }, { id: c.id, locked, lockHtml: P.lockHtml });
-        await page.waitForTimeout(30);
-        one[locked ? 'locked' : 'card'] = await cut(page, OUT, `card/${c.key}${locked ? '-locked' : ''}`, { q: `.sq-c2 .row [data-id="${c.id}"]` });
-      }
-      await page.evaluate(id => { const b = document.querySelector(`.sq-c2 .row [data-id="${id}"]`); b.className = b.dataset.was; b.innerHTML = b.dataset.html; }, c.id);
-      P.cards.push({ key: c.key, ...one });
+      const box = await boxOf(page, `.sq-c2 .row [data-id="${c.id}"]`), cc = cardOf(c);
+      P.cards.push({ key: c.key, card: { ...(await CARDS.rowCard(cc, OUT, box)), box }, locked: { ...(await CARDS.rowCard(cc, OUT, box, true)), box } });
     }
     await uncut(page);
     P.stills = await stillPieces(page, OUT, LP, list);
@@ -765,17 +761,17 @@ async function characters() {
     await freeze(page, {});
     // (the frozen deal's values off the cards again: each card is cut upright at its own box, not where it was dealt)
     await page.evaluate(() => document.querySelectorAll('.sq-gs .cw, .sq-gs .fl').forEach(e => { e.style.removeProperty('opacity'); e.style.removeProperty('transform'); }));
+    // (2026-12-04: each one the designer's card for the dealt card's box, as the row's above)
     P.gs.cards = [];
-    const deal = '.sq-gs .cw{transform:none!important;opacity:1!important;}.sq-gs .fl{transform:none!important;}';
-    for (const c of list) {
-      await page.evaluate(({ id }) => {
-        const src = document.querySelector(`.sq-c2 .row [data-id="${id}"]`), fc = document.querySelector('.sq-gs .cw .fc');
-        fc.innerHTML = src.outerHTML.replace(/ pv| me| no/g, '').replace(/loading="lazy"/g, '').replace(/ data-id="\d+"/, '');
-        fc.querySelectorAll('.lk').forEach(e => e.remove());
-      }, { id: c.id });
-      await page.waitForFunction(() => [...document.querySelectorAll('.sq-gs .cw .fc img')].every(i => i.complete));
-      P.gs.cards.push({ key: c.key, ...(await cut(page, OUT, `gs/card/${c.key}`, { q: '.sq-gs .cw .fc .sq-cc', css: deal })) });
-    }
+    // (its box upright, as the old cut measured it: the deal's transforms off)
+    const dealBox = await page.evaluate(({ U }) => {
+      const st = document.createElement('style'); st.textContent = '.sq-gs .cw{transform:none!important;opacity:1!important;}.sq-gs .fl{transform:none!important;}'; document.head.appendChild(st);
+      const fc = document.querySelector('.sq-gs .cw .fc'); fc.innerHTML = document.querySelector('.sq-c2 .row [data-id]').outerHTML;
+      const b = fc.querySelector('.sq-cc').getBoundingClientRect(); st.remove();
+      return [b.left, b.top, b.width, b.height].map(v => Math.round(v * 2.8125 / U * 1e4) / 1e4);
+    }, { U });
+    for (const c of list) P.gs.cards.push({ ...(await CARDS.dealCard(cardOf(c), OUT, dealBox)), box: dealBox });
+    await CARDS.closeCards();
     await uncut(page); await unfreeze(page);
     P.gs.tipsText = tips;
   }

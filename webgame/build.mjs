@@ -13,9 +13,10 @@
 //   - webgame/patches.mjs: one call into app/config.js at each spot where the engines pick an animation or price an item
 //   - adds the app layer: app/*.js (bridge to the React Native app, remote config) and App.dc.html (the app's root page)
 //   - the yard games' zip (YARD_ZIP, lib/prototype.mjs) is laid over the prototype: its newer files win
+//   - the design's current rig (webgame/design-rig, lib/prototype.mjs DESIGN_RIG) is laid over both: its files win
 import fs from 'node:fs';
 import path from 'node:path';
-import { extractPrototype, extractYard, WEBGAME, REPO, PROTOTYPE_ZIP } from './lib/prototype.mjs';
+import { extractPrototype, extractYard, WEBGAME, REPO, PROTOTYPE_ZIP, DESIGN_RIG } from './lib/prototype.mjs';
 import { applyPatches, PATCHES } from './patches.mjs';
 
 const args = process.argv.slice(2);
@@ -113,8 +114,9 @@ function swapAll(text, pairs, file, required) {
 export async function build(out = OUT) {
   const proto = await extractPrototype(), yard = await extractYard();
   const fonts = Object.entries(JSON.parse(fs.readFileSync(path.join(VENDOR, 'fonts.json'), 'utf8')));
-  // where a file comes from: the app layer, else the yard games' zip (newer than the prototype), else the prototype
-  const src = rel => fs.existsSync(path.join(APP_DIR, rel)) ? path.join(APP_DIR, rel) : yard && fs.existsSync(path.join(yard, rel)) ? path.join(yard, rel) : path.join(proto, rel);
+  // where a file comes from: the app layer, else the design's current rig (webgame/design-rig, 2026-12-07), else the yard
+  // games' zip (newer than the prototype), else the prototype
+  const src = rel => fs.existsSync(path.join(APP_DIR, rel)) ? path.join(APP_DIR, rel) : fs.existsSync(path.join(DESIGN_RIG, rel)) ? path.join(DESIGN_RIG, rel) : yard && fs.existsSync(path.join(yard, rel)) ? path.join(yard, rel) : path.join(proto, rel);
 
   // 1. pages + scripts, following <helmet> scripts and <dc-import>s
   const files = new Set(['support.js']), queue = [...ENTRY_PAGES];
@@ -165,7 +167,8 @@ export async function build(out = OUT) {
   // 4. the app layer and the vendored libraries
   for (const [dir, dest] of [[APP_DIR, 'app'], [VENDOR, 'vendor']]) {
     for (const rel of glob(dir, '**')) {
-      if (rel.endsWith('.dc.html') && dir === APP_DIR) continue; // pages are copied above
+      // pages, and app files that replace a design file (webgame/app/yg-slide.js), are shipped in its place above
+      if (dir === APP_DIR && (rel.endsWith('.dc.html') || files.has(rel))) continue;
       const to = path.join(out, dest, rel);
       fs.mkdirSync(path.dirname(to), { recursive: true });
       fs.copyFileSync(path.join(dir, rel), to);

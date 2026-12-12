@@ -1,4 +1,4 @@
-// src/components/TestWallet.js (a tester's panel in Settings), as pure C#: coins, gems and the level with their quick
+// src/components/TestWallet.js (a tester's panel in Settings; "Developer mode" since 2026-12-08), as pure C#: coins, gems and the level with their quick
 // buttons, the Deals streak's next day / start over, the level road's prizes again, the FPS counter, Set. Each one
 // calls the testWallet Cloud Function (OnSet: the host's Backend client; the function checks the tester claim again).
 // It scrolls inside the pearl panel (drag); laid out by Yoga from the StyleSheet.
@@ -89,7 +89,7 @@ namespace SquishSquad.Screens
             var root = new FlexNode("root").Width(VW).Padding(10);
             var box = root.Add(new FlexNode("box").Border(3).Margin(YGEdge.Bottom, 14));
             var head = box.Add(new FlexNode("head").Row().AlignItems(YGAlign.Center).Justify(YGJustify.SpaceBetween).PadV(9).PadH(14));
-            head.Add(FlexX.Txt("headText", "Test wallet", HeadT));
+            head.Add(FlexX.Txt("headText", "Developer mode", HeadT));
             head.Add(FlexNode.Leaf("headNote", _ => (Math.Max(W("tester only", NoteT), 1), LH(NoteT))));
             var body = box.Add(new FlexNode("body").Gap(10).Padding(12));
             var qr = QuickRows();
@@ -186,7 +186,7 @@ namespace SquishSquad.Screens
             s.Open($"clip-path=\"url(#{hc})\"");
             s.Box(hd.X, hd.Y, hd.W, hd.H, new BoxStyle { Gradient = new[] { "#e6b47c", "#cf955a", "#b47a42" }, GradientStops = new[] { 0f, 0.55f, 1 } });
             s.Close();
-            var ht = f["headText"]; s.Text("Test wallet", ht.X, ht.Y, HeadT);
+            var ht = f["headText"]; s.Text("Developer mode", ht.X, ht.Y, HeadT);
             var hn = f["headNote"]; string note = Msg != "" ? Msg : "tester only";
             s.Text(note, hn.Right - W(note, NoteT), hn.Y, NoteT);
             foreach (var (id, label, color) in Rows) Field(s, f, "w" + id, focused, caretOn);

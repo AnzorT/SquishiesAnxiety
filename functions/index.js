@@ -712,7 +712,8 @@ exports.pushReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC' 
     users.where('push.hour', '==', h).get(),
     users.where('push.noon', '==', h).get(),
     users.where('freeAt', '>', now - 36e5).where('freeAt', '<=', now).get(),
-    // (2026-12-01) a creature got hungry, smelly or sleepy in the last hour (push.need: the house's next need)
+    // (2026-12-01) a creature got hungry, smelly or sleepy in the last hour (push.need: the house's next need;
+    // one marked local, 2026-12-08, the phone reminds of itself: reminders.js plan leaves it)
     users.where('push.need.at', '>', now - 36e5).where('push.need.at', '<=', now).get(),
   ]);
   const who = new Map();

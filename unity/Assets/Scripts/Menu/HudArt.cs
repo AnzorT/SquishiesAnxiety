@@ -110,15 +110,41 @@ namespace SquishSquad.Menu
             float w = PillWidth(text), h = PillH;
             var s = new UiSvg(w * scale, h * scale);
             s.Open($"transform=\"scale({F(scale)})\"");
-            Body(s, w, h, PillBorder, 999, 22, "rgba(107,68,38,0.09)",
-                new[] { "#e6b47c", "#cf955a", "#b47a42" }, new[] { 0f, 0.55f, 1f },
-                new[] { "#f8dcae", "#d9a066", "#a86e3a" }, new[] { 0f, 0.5f, 1f });
-            float tw = UiSvg.BoxWidth(text, PillText);
-            float lh = UiSvg.LineBox(PillText);
-            s.Text(text, PillBorder + PadL, PillBorder + (h - 2 * PillBorder - lh) / 2, PillText);
+            PillBox(s, w, h);
+            PillNumber(s, text, h);
             s.Close();
             return s;
         }
+
+        /// <summary>The pill without its number, `w` HUD px wide (PillWidth of the widest number it will show), drawn at
+        /// `scale`: a counter that counts drawn once, its number over it (PillDigits; the Daily Spin's prize counting in).</summary>
+        public static UiSvg PillBody(float w, float scale = K)
+        {
+            var s = new UiSvg(w * scale, PillH * scale);
+            s.Open($"transform=\"scale({F(scale)})\"");
+            PillBox(s, w, PillH);
+            s.Close();
+            return s;
+        }
+
+        /// <summary>The pill's number alone, where Pill draws it, in a `w` x PillH HUD px box drawn at `scale` (over a
+        /// PillBody of the same width).</summary>
+        public static UiSvg PillDigits(string text, float w, float scale = K)
+        {
+            var s = new UiSvg(w * scale, PillH * scale);
+            s.Open($"transform=\"scale({F(scale)})\"");
+            PillNumber(s, text, PillH);
+            s.Close();
+            return s;
+        }
+
+        static void PillBox(UiSvg s, float w, float h) =>
+            Body(s, w, h, PillBorder, 999, 22, "rgba(107,68,38,0.09)",
+                new[] { "#e6b47c", "#cf955a", "#b47a42" }, new[] { 0f, 0.55f, 1f },
+                new[] { "#f8dcae", "#d9a066", "#a86e3a" }, new[] { 0f, 0.5f, 1f });
+
+        static void PillNumber(UiSvg s, string text, float h) =>
+            s.Text(text, PillBorder + PadL, PillBorder + (h - 2 * PillBorder - UiSvg.LineBox(PillText)) / 2, PillText);
 
         /// <summary>A .mm-p wood box: box-shadows (the ink ring and lip, a soft drop), the rim gradient in the border, the
         /// panel gradient and its stripes in the padding box, and the two inset shadows (a light top edge, a dark bottom).</summary>

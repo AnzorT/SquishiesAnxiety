@@ -45,8 +45,12 @@ namespace SquishSquad.House.View
 
         public HouseEditView(Transform parent, HouseCreatures sim, float screenK, string editJson)
         {
-            _parent = parent; _sim = sim; _k = screenK; _E = (JObj)HouseJson.Parse(editJson);
+            var go = new GameObject("house renovate"); go.transform.SetParent(parent, false);
+            _parent = go.transform; _sim = sim; _k = screenK; _E = (JObj)HouseJson.Parse(editJson);
         }
+
+        /// <summary>Its fixed pictures' texts (HouseRoomView.Res names).</summary>
+        public IEnumerable<string> Texts() { var P = _E.Obj("pieces"); foreach (var id in P.Keys) yield return "edit/" + id; }
 
         Affine Frame => Affine.ScaleBy(_k / UiPiece.PxPerDp, _k / UiPiece.PxPerDp);
         double[] Raw(string id) { var a = _E.Obj("pieces").Arr(id); return a == null ? null : new[] { (double)a[0], (double)a[1], (double)a[2], (double)a[3] }; }
@@ -172,7 +176,8 @@ namespace SquishSquad.House.View
         {
             _used.Clear(); _now = now;
             var S = _sim.S; string cur = S.Cur;
-            if (!_sim.Edit) { Hide(); return; }
+            if (!_sim.Edit) { Hide(); _up = false; if (_stage != null) { LetGo(); _stage = null; } return; }
+            if (_stage == null && Application.isPlaying && SquishSquad.App.PerfLab.StagedOpen) _stage = new PieceStage(_parent);
             bool open = _sim.ROpen != false;
             // ((2026-11-29) the toolbar's layout worked out again only after a change (Bump: a turn, a size, the light) or
             // for another selection or room, not every frame while Renovate is open)
@@ -204,6 +209,25 @@ namespace SquishSquad.House.View
             DrawLightHandle();
             DrawSign(now);
             foreach (var kv in _p) if (!_used.Contains(kv.Key)) kv.Value.Visible = false;
+            // (2026-11-30) its pictures over a few frames (PieceStage): Renovate's come up together once they're drawn (one frame of
+            // ~110 ms of the A15); a change after that shows a frame or two later
+            bool drawn = _stage == null || _stage.Step();
+            if (_up) return;
+            if (drawn) { _up = true; return; }
+            Hide();
+        }
+        PieceStage _stage; bool _up;
+        /// <summary>Renovate is on and its pictures are up.</summary>
+        public bool Up => _up;
+
+        // closed with pictures still to draw: those pieces are made again the next time
+        void LetGo()
+        {
+            List<string> gone = null;
+            foreach (var kv in _p) if (kv.Value != null && kv.Value.Waiting) (gone ??= new List<string>()).Add(kv.Key);
+            _stage.Drop();
+            if (gone == null) return;
+            foreach (var id in gone) { UnityEngine.Object.Destroy(_p[id].gameObject); _p.Remove(id); _drawn.Remove(id); _drawn.Remove(id + "+"); }
         }
 
         void Hide() { foreach (var p in _p.Values) p.Visible = false; }

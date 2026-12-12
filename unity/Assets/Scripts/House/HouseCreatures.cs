@@ -51,12 +51,12 @@ namespace SquishSquad.House
         public static readonly string[] HOME = { "living", "living", "kitchen", "bedroom", "backyard", "dance" };
         static readonly Dictionary<string, double>[] SEEDN =
         {
-            new Dictionary<string, double> { { "h", 30 }, { "c", 70 }, { "e", 80 }, { "f", 60 } }, new Dictionary<string, double> { { "h", 85 }, { "c", 32 }, { "e", 60 }, { "f", 70 } },
-            new Dictionary<string, double> { { "h", 70 }, { "c", 80 }, { "e", 28 }, { "f", 50 } }, new Dictionary<string, double> { { "h", 60 }, { "c", 55 }, { "e", 75 }, { "f", 24 } },
-            new Dictionary<string, double> { { "h", 38 }, { "c", 90 }, { "e", 65 }, { "f", 35 } }, new Dictionary<string, double> { { "h", 80 }, { "c", 30 }, { "e", 36 }, { "f", 75 } },
+            new Dictionary<string, double> { { "h", 30 }, { "c", 70 }, { "e", 80 } }, new Dictionary<string, double> { { "h", 85 }, { "c", 32 }, { "e", 60 } },
+            new Dictionary<string, double> { { "h", 70 }, { "c", 80 }, { "e", 28 } }, new Dictionary<string, double> { { "h", 60 }, { "c", 55 }, { "e", 75 } },
+            new Dictionary<string, double> { { "h", 38 }, { "c", 90 }, { "e", 65 } }, new Dictionary<string, double> { { "h", 80 }, { "c", 30 }, { "e", 36 } },
         };
-        public static readonly Dictionary<string, string> NEEDLOW = new Dictionary<string, string> { { "h", "Hungry..." }, { "c", "Itchy..." }, { "e", "Sleepy..." }, { "f", "Bored..." } };
-        static readonly Dictionary<string, double> DECAY = new Dictionary<string, double> { { "h", 0.045 }, { "c", 0.03 }, { "e", 0.035 }, { "f", 0.05 } };
+        public static readonly Dictionary<string, string> NEEDLOW = new Dictionary<string, string> { { "h", "Hungry..." }, { "c", "Itchy..." }, { "e", "Sleepy..." } };
+        static readonly Dictionary<string, double> DECAY = new Dictionary<string, double> { { "h", 0.045 }, { "c", 0.03 }, { "e", 0.035 } };
         public static readonly string[] NEONC = { "#ff4fd8", "#4fe0d0", "#ffd84a", "#7c5cff", "#ff8a3d", "#5cff8a" };
         /// <summary>X.CRDEF (house4-cat4.js): the creatures' scale in the house; tagT its name tag's top.</summary>
         public const double CRDEF = 1.09;
@@ -76,6 +76,10 @@ namespace SquishSquad.House
         /// PlayIdle). The rig's answer (NativeRig); false without one.</summary>
         public Func<HouseCreature, bool> Fidg = c => false;
         public Action<HouseCreature> PlayIdle;
+        /// <summary>Something done in the house, for the achievements (2026-12-11; Screens/Achievements/Achieve.House):
+        /// "act.&lt;mode&gt;", "buy.&lt;room&gt;.&lt;tier&gt;", "reno", "vac", "tv", "movie", "kick", "shell", "fish", "surf",
+        /// "water", "dj", "game". The screen wires it; nothing here depends on it.</summary>
+        public Action<string> Did;
         static readonly Random Shared = new Random();
         public double Last;
 
@@ -96,7 +100,7 @@ namespace SquishSquad.House
                 c.Room = HouseJson.Truthy(saved) && S.IsOpen(HouseJson.JsString(saved)) ? HouseJson.JsString(saved) : HomeFor(i);
                 c.Home = HomeFor(i);   // (H.home is never loaded: initH doesn't carry it over)
                 c.N = new Dictionary<string, double>(SEEDN[i % SEEDN.Length]);
-                if (needs?.Obj(e.Key) is JObj n) foreach (var k in n.Keys) if (n[k] is double v) c.N[k] = v;
+                if (needs?.Obj(e.Key) is JObj n) foreach (var k in NeedKeys) if (n[k] is double v) c.N[k] = v;
                 Cs.Add(c);
             }
             Last = now;
@@ -335,7 +339,7 @@ namespace SquishSquad.House
             if (keep < Particles.Count) Particles.RemoveRange(keep, Particles.Count - keep);
         }
         // (2026-11-29) kept for the tick, not made again for every creature every frame
-        static readonly string[] NeedKeys = { "h", "c", "e", "f" };
+        static readonly string[] NeedKeys = HouseNeeds.Keys;
         readonly List<string> _extKeys = new List<string>();
 
         /// <summary>His box (120 x 120 room px) as the page places it: translate, rotate, scale about (60, 108); z-index.</summary>
@@ -353,7 +357,7 @@ namespace SquishSquad.House
             {
                 var e = S.Cs.Find(x => x.Key == c.Key); if (e == null) continue;
                 e.Room = c.Room; e.Home = c.Home;
-                e.N = new[] { c.N["h"], c.N["c"], c.N["e"], c.N["f"] };
+                e.N = new[] { c.N["h"], c.N["c"], c.N["e"] };
             }
             // (2026-12-01) the phone's reminder: when the squad's next need falls low (App/Reminders: push.need)
             var hook = NeedsSaved;
@@ -365,6 +369,18 @@ namespace SquishSquad.House
                 string name = null; if (next.Any) foreach (var c in Cs) if (c.Key == next.Key) { name = c.Name; break; }
                 try { hook(next, name); } catch (Exception) { }
             }
+            // (2026-12-08) the whole squad's, for the phone's own reminders (App/LocalReminders: House/NeedsPlan.Capture)
+            var squad = SquadSaved;
+            if (squad != null && Cs.Count > 0) try { squad(Cs); } catch (Exception) { }
+        }
+
+        /// <summary>The app was in the background this long with the house open (HouseScreen, 2026-12-08): the squad's
+        /// needs drop at the away rates for it, as a closed house's do at its next Load (HouseNeeds.ApplyAway). Without
+        /// it they stood still (the tick counts at most 0.1 s), so a "Mittens is hungry!" tapped found him full.</summary>
+        public void Away(double ms)
+        {
+            if (!(ms > 0)) return;
+            foreach (var c in Cs) foreach (var k in NeedKeys) if (c.N.TryGetValue(k, out var v) && !double.IsNaN(v)) c.N[k] = HouseNeeds.After(v, k, ms);
         }
         readonly List<KeyValuePair<string, IDictionary<string, double>>> _needList = new List<KeyValuePair<string, IDictionary<string, double>>>();
 
@@ -373,22 +389,25 @@ namespace SquishSquad.House
         /// <summary>The squad's needs were saved (each SyncSave, every ~5 s while the house is open): the next of them to
         /// fall under HouseNeeds.Low (its creature's name). App/Reminders.cs writes it for the phone's reminder.</summary>
         public static Action<HouseNeeds.Next, string> NeedsSaved;
+        /// <summary>The same moment, the whole squad (each one's key, name and needs): App/LocalReminders.cs keeps a copy
+        /// (House/NeedsPlan.Capture) for the reminders the phone arms itself when the app goes to the background.</summary>
+        public static Action<List<HouseCreature>> SquadSaved;
         /// <summary>The needs shown with the rig's moves (off: the page's house exactly, for tools/unity/house-test's replays
         /// of the page).</summary>
         public bool NeedMoves = true;
         /// <summary>(2026-12-12, the user: "the only way to increase the status of their food, sleep and bath is only by
         /// playing their specific minigames ... its ok to display the animations but do not increase their stats from
-        /// it") food, sleep and clean rise only from their games (RaiseNeed: Feed, Shh! Sleepover; the bath's once it's in
-        /// Unity): using a piece (eating, napping, the bath, the shower, washing...) or the beach (swimming, roasting,
-        /// fishing) plays its moves and leaves them as they are. Fun still rises from play. Off: the page's house
-        /// exactly (tools/unity/house-test's replays of the page).</summary>
+        /// it") food, sleep and clean rise only from their games (RaiseNeed: Feed Squad h, Bubble Scrub c, Shh! Sleepover
+        /// e): using a piece (eating, napping, the bath, the shower, washing...) or the beach (swimming, surfing, roasting,
+        /// fishing) plays its moves and leaves them as they are (the squad has no other need since 2026-12-11: nothing in
+        /// the house raises any). Off: the page's house exactly (tools/unity/house-test's replays of the page).</summary>
         public bool NeedsByGamesOnly = true;
 
         /// <summary>A need raised by something done in the house (REC's recovery by mode, the beach): kept in 0..100;
-        /// nothing for food, sleep or clean while NeedsByGamesOnly.</summary>
+        /// nothing while NeedsByGamesOnly.</summary>
         void HouseRaise(HouseCreature c, string need, double amount)
         {
-            if (NeedsByGamesOnly && need != "f") return;
+            if (NeedsByGamesOnly) return;
             c.N[need] = Math.Min(100, (c.N.TryGetValue(need, out var v) ? v : 0) + amount);
         }
 
@@ -400,7 +419,7 @@ namespace SquishSquad.House
         static double NeedMsOf(string kind) => kind == "h" ? 2700 : kind == "c" ? 7700 : kind == "e" ? 3900 : 0;
 
         /// <summary>A creature standing free shows its low need (at the "Hungry..." line's cadence, 14-23 s): played once
-        /// on its rig, wandering held off until it's over. Nothing for "bored" (the line only).</summary>
+        /// on its rig, wandering held off until it's over.</summary>
         void NeedShow(HouseCreature c, string kind, double now, bool standing)
         {
             var move = NeedMoveOf(kind);
@@ -427,7 +446,7 @@ namespace SquishSquad.House
         }
 
         /// <summary>A creature's need now (0..100): one of the house's squad as it is, else what the save has for it, else
-        /// HouseNeeds.Start. need: "h", "c", "e", "f".</summary>
+        /// HouseNeeds.Start. need: "h", "c", "e".</summary>
         public double NeedOf(string key, string need)
         {
             foreach (var c in Cs) if (c.Key == key) return c.N.TryGetValue(need, out var v) ? v : HouseNeeds.Start;
@@ -435,8 +454,8 @@ namespace SquishSquad.House
             return HouseNeeds.Start;
         }
 
-        /// <summary>A game raised (or lowered) a creature's need (the feeding game: "h"; the sleepover: "e"), kept in
-        /// 0..100, and the house saved. A creature that isn't in the house's squad keeps it in the save's needs.</summary>
+        /// <summary>A game raised (or lowered) a creature's need (the feeding game: "h"; the sleepover: "e"; a play game
+        /// lowers "h" and "e"), kept in 0..100, and the house saved. A creature that isn't in the house's squad keeps it in the save's needs.</summary>
         public void RaiseNeed(string key, string need, double amount)
         {
             if (string.IsNullOrEmpty(key) || Array.IndexOf(NeedKeys, need) < 0) return;

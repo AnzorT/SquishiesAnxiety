@@ -60,17 +60,27 @@ namespace SquishSquad.Games.Hop
         // one hop's leg: onto the cell it lands on, and on over each bubble it boings off. The wind-up on the cushion,
         // then the flight (tools/rig/hop.html leg); a boing off a bubble has no wind-up. (Game.js: 190 / 170; 220 / 195
         // since 2026-11-26; 340 / 230 since 2026-11-27, the user: "I expect to see him get ready for the jump and
-        // jumping": the crouch was over in 3 frames)
-        public const double LEG_MS = 340, BOING_LEG_MS = 230;
+        // jumping": the crouch was over in 3 frames; 270 / 195 since 2026-12-05, the user: "the jumping animation isn't
+        // fast enough", the next cushion tapped before the hop was over)
+        public const double LEG_MS = 270, BOING_LEG_MS = 195;
+        // a hop tapped ahead (while the last one was still going, or as it landed: CHAIN_MS): the wind-up all but skipped,
+        // so a run of taps hops along at the player's pace
+        public const double QUICK_LEG_MS = 200, QUICK_BOING_LEG_MS = 170;
+        // the share of a leg spent winding up on the cushion (tools/rig/hop.html leg's `go`; a boing's is the page's SPRING)
+        public const double WIND = 0.33, QUICK_WIND = 0.15;
+        const double CHAIN_MS = 120;
         const double HOP_H = 0.6;      // the first leg's arc, in tiles (a boing's: 0.8)
         const double LAND_MS = 360;    // the landing's squash and wobble
         const double NO_MS = 560;      // a bump's shake of the head
         const double HAP_MS = 760;     // a friend's happy hop and flight to the goal card
-        const double JOY_MS = 1150;    // the win's three jumps (Blitz: BLITZ_JOY_MS, before the next board drops in)
+        // the win's three jumps (Blitz: BLITZ_JOY_MS, before the next board drops in); 1150 before 2026-12-05, the user:
+        // "running really fast, should be a little slow". The result card comes up as the last one lands (RESULT_AT).
+        const double JOY_MS = 1800;
         const double BLITZ_JOY_MS = 900;
+        const double JOY_AT = 160, RESULT_AT = JOY_AT + JOY_MS;
         const double LOOK_MS = 850;    // stuck: the look left and right (then the sad sway, SAD_SWAY_AT)
         const double STUCK_CARD_MS = 1400;   // stuck: when the STUCK card comes up, once the sway has begun
-        const double CHEER_MS = 1050;  // the friends cheering in the goal card
+        const double CHEER_MS = 1650;  // the friends cheering in the goal card (in step with the win's jumps: 1050 before)
 
         /// <summary>`rig`: the rig page's calls (HopLevel.Rigs.cs), from the first board on.</summary>
         public HopLevel(float screenW, float screenH, int startLv, IList<HopSquishy> cast, IDictionary<string, object> profile, Ticker ticker, bool blitz = false, Func<int, int> seedOf = null, Action<string, object[]> rig = null)
@@ -387,7 +397,9 @@ namespace SquishSquad.Games.Hop
             Snd.Play("st_lift");
             Snd.Tap();
             SetCell(prev.Cur, nxt.Life[prev.Cur]);
-            R("hop", "p", Legs(m, nxt), (double)d);
+            // tapped ahead: the player is already on to the next cushion, so this one goes at once
+            bool quick = _queued || _tk.Now - _landedAt < CHAIN_MS;
+            R("hop", "p", Legs(m, nxt, quick), (double)d);
             // onto each cell in turn; a bubble pops as it boings you on
             void Step(int k)
             {
@@ -395,7 +407,7 @@ namespace SquishSquad.Games.Hop
                 int c = m.Cells[k];
                 bool last = k == m.Cells.Length - 1;
                 if (k > 0) Snd.Play("st_lift", rate: 1.5);
-                MoveTo(_player, _pw, _ph, c, last ? LEG_MS : BOING_LEG_MS, last ? nxt.Life[c] : 1, k > 0 ? 0.8 : HOP_H, () =>
+                MoveTo(_player, _pw, _ph, c, LegMs(last, quick), last ? nxt.Life[c] : 1, k > 0 ? 0.8 : HOP_H, () =>
                 {
                     if (!_alive || G.St != nxt) return;
                     if (!last) SetCell(c, nxt.Life[c]);
@@ -404,6 +416,7 @@ namespace SquishSquad.Games.Hop
             }
             void Landed()
             {
+                _landedAt = _tk.Now;
                 // a puff of dust off the cushion it lands on (a rig puffs its own, round its feet: this layer is over it)
                 var q = BoardGeometry.StandOn(B, nxt.Cur, nxt.Life[nxt.Cur] == 2 ? HopArt.PILE_TOP : 0);
                 if (!RigsOn) Spray("puff", q.X, q.Y, q.S / 60);
@@ -442,8 +455,14 @@ namespace SquishSquad.Games.Hop
             if (G.Busy || G.Over || G.Queue.Count == 0) return;
             var fn = G.Queue[0];
             G.Queue.RemoveAt(0);
-            fn();
+            _queued = true;
+            try { fn(); } finally { _queued = false; }
         }
+        bool _queued;                  // a queued tap is being played (Hop: a quick hop)
+        double _landedAt = -1e9;       // when the last hop landed (the ticker's ms)
+
+        // a leg's length: onto the cushion it stops on, or onto a bubble it boings off; `quick`: tapped ahead
+        static double LegMs(bool last, bool quick) => last ? (quick ? QUICK_LEG_MS : LEG_MS) : (quick ? QUICK_BOING_LEG_MS : BOING_LEG_MS);
 
         void Input(Action fn)
         {
@@ -620,14 +639,14 @@ namespace SquishSquad.Games.Hop
             Snd.Play("st_land");
             Timing(_starGone, 1, 420, Easing.Out(Easing.Quad)).Start();
             Spray("spark", q.X, q.Y - B.T * 0.5, q.S / 60);
-            Later(160, () =>
+            Later(JOY_AT, () =>
             {
                 Snd.Play("sd_solve");
                 if (!_blitz) Snd.Play("sd_confetti");
                 Snd.Win();
                 if (!_blitz) Spray("confetti", q.X, q.Y - B.T * 0.6, 1);
                 // three happy jumps on the ★, the last one higher with a spin round, sparkles as each lands; the friends
-                // cheer in the goal card (all of it over before the result card, at 1.3 s)
+                // cheer in the goal card (all of it over before the result card, at RESULT_AT)
                 double ms = _blitz ? BLITZ_JOY_MS : JOY_MS;
                 _player.LiftH.SetValue(B.T * 0.55);
                 Play(_player.Joy, ms);
@@ -650,7 +669,7 @@ namespace SquishSquad.Games.Hop
                 After = outc.After != null ? new XpLevel(outc.After.Level, outc.After.Into, outc.After.Need) : default,
                 Hops = G.Moves.Count, Left = left, Hinted = G.Hinted,
             };
-            Later(1300, () => SetResult(res));
+            Later(RESULT_AT, () => SetResult(res));
         }
 
         /// <summary>(tests: PerfLab hopstuck=N) stuck now, as if no hop were left: the sad look, then the rescue card

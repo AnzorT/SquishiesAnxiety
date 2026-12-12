@@ -274,3 +274,34 @@ the other minigames". So Blitz now works as Squishdoku's, Squish Stack's and Squ
   gems and END RUN left), END RUN into GAME OVER (+20 XP), PLAY AGAIN from CLEARED 0; and round 1's clock running out
   into TIME'S UP!, saved with its clock started again. The gem save wasn't tried (it calls the server). Not checked
   on a phone.
+
+## Door bins and thick doors, Unity only (2026-12-08)
+
+The user (PC build screenshot): "the fridge's door looks like a piece of paper (all the fridges' doors look like that), i
+also want the fridge door to be part of the game so that we will be able to put the characters there as well". Branch
+`park-ui-fixes`. The RN app (`Container.js`) is unchanged.
+
+- **Thickness:** each door is a slab turning about the back of its hinge edge, so the shut front looks as before. Its
+  inside sits a door's depth back with the gasket and rim; the free edge is its own face in the model's finish; each bin
+  has a back, a floor, a clear lip and an end wall. Only the faces turned to the player are drawn, through the swing,
+  the shake and the win. The doors open up to 120°, the widest that fits beside the fridge (was 106°, see "On screen").
+- **Bins are spots:** one bin per two shelves on each door, 1 to 4: `(rows + 1) / 2`.
+
+  | Model | Levels | Bins | Spots (shelf + door) |
+  |---|---|---|---|
+  | Mini | 1-5 | 1 | 3+1, then 6+1 |
+  | Retro | 6-11 | 2 | 9+2, 12+2 |
+  | Top-Freezer | 12-18 | 2 | 12+2, 16+2 |
+  | Bottom-Freezer | 19-25 | 3 | 20+3, 24+3 |
+  | Side-by-Side | 26-32 | 2 doors × 3 | 25+6, 30+6 |
+  | French-Door | 33-41 | 2 doors × 4 | 35+8, 40+8 |
+  | Restaurant | 42- | 2 doors × 4 | 42+8, 48+8 |
+
+- Squishies are dealt into bins, ride the door as it shuts (hidden once its inside turns away), tumble out and can be
+  put back by drag or tap; the bin under the finger lights up on the door. Swaps between a shelf and a bin hop over the
+  doors. The ✓ sits on the lip and the "?" higher, so a bin squishy's face shows.
+- **Clutter:** about 4 in 10 of all spots, door spots included, minus a reserve that keeps one spot free; none in the
+  doors in the first band, then 1 to 3. Squishy counts, tiers, twists, the peek, clocks and coins are unchanged.
+- **Code:** `Games/Sort/SortGeometry.cs` (the slab, bins, what a finger hits), `SortLevel.Doors.cs`, `SortDoorPiece.cs`,
+  `SortArt.Fridge.cs`, `Levels.cs` / `Board.cs`. Checked with `sort-test doors <dir> 12 28 36` and stage-test
+  `sortlevel` (levels 12 and 36); SortDiff matches the JS on all 33,068 cases (boards without door spots).

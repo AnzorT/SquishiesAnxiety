@@ -64,10 +64,15 @@ namespace SquishSquad.Screens
         bool _building;
         /// <summary>The profile changed (the feed): the screen shows it (default: nothing).</summary>
         protected virtual void ProfileChanged(IDictionary<string, object> profile) { }
+        /// <summary>Touches reach the screen (not while it's made behind what was up).</summary>
+        protected virtual bool TakesTouches => true;
         /// <summary>Android's back (default: out).</summary>
         protected virtual void Back() => Exit();
         /// <summary>Each frame before the pieces are taken (text entry, the caret...).</summary>
         protected virtual void Frame() { }
+        /// <summary>The phone's fullscreen text editor covers the screen (App/TextEntry): nothing is taken or drawn under it
+        /// until it closes.</summary>
+        protected virtual bool Covered => false;
 
         protected void Exit()
         {
@@ -99,6 +104,7 @@ namespace SquishSquad.Screens
             UiFont.ReadJson ??= name => Resources.Load<TextAsset>("Fonts/" + name)?.text;
             UiFont.ParseJson ??= json => JsonUtility.FromJson<UiFontData>(json);
             Roster.ReadText ??= path => Resources.Load<TextAsset>(path)?.text;
+            ChestSmashView.Forget ??= ScreenHost.ForgetPictures;
         }
 
         void Start() => Init(Time.unscaledTimeAsDouble * 1000);
@@ -130,6 +136,15 @@ namespace SquishSquad.Screens
             Show();
         }
 
+        /// <summary>Makes the view again (Build) and shows it: for a change Build reads that the view can't take in place
+        /// (Settings' developer mode switched on).</summary>
+        protected void Rebuild()
+        {
+            if (!_started) return;
+            View = Build(Wdp, Hdp);
+            Show();
+        }
+
         /// <summary>Moves the clock to `nowMs` and shows that frame (CI screenshots).</summary>
         public void Advance(double nowMs)
         {
@@ -150,7 +165,7 @@ namespace SquishSquad.Screens
             lock (this) { p = _pendingProfile; _pendingProfile = null; }
             if (p != null) ProfileChanged(p);
             var ptr = ScreenHost.Read();
-            if (_cover != null || _leaving) ptr = default;   // (no touches reach the screen under its loading screen)
+            if (_cover != null || _leaving || !TakesTouches) ptr = default;   // (no touches reach the screen under its loading screen)
             if (ptr.Down) View.Down(ptr.Dp.x, ptr.Dp.y);
             else if (ptr.Held && _wasDown) View.Move(ptr.Dp.x, ptr.Dp.y);
             if (ptr.Up && _wasDown) View.Up(ptr.Dp.x, ptr.Dp.y);
@@ -164,7 +179,8 @@ namespace SquishSquad.Screens
         void Show()
         {
             Frame();
-            if (_cover == null) { _host.Show(View.Pieces()); return; }
+            if (Covered) return;
+            if (_cover == null) { _host.ShowSome(View.Pieces(), DrawBudgetMs); return; }
             double t = _now - _coverT0;
             if (_building)
             {
@@ -184,6 +200,11 @@ namespace SquishSquad.Screens
                 else { _coverHost.Dispose(); _coverHost = null; }
             }
         }
+
+        /// <summary>(2026-12-08) the ms a frame may spend drawing new or changed pictures (no cover up): the rest next frame, a
+        /// new one hidden till it's drawn, a changed one keeping its old picture (ScreenHost.ShowSome). Unlimited unless a
+        /// screen says so for a page that would otherwise come in one long frame (Feed's WHO'S HUNGRY? tiles).</summary>
+        protected virtual double DrawBudgetMs => double.MaxValue;
 
         /// <summary>Whether the way in's cover is kept for the way out (a screen that has an exit cover says so).</summary>
         protected virtual bool MakeExitCoverKept => false;

@@ -11,11 +11,16 @@
 // clipped to its polygon (the dark side: a colour matrix), covered() samples the hull minus the holes.
 // The page's own changes to it (host.html): the chest's size (fitStage, Resize) and its HP by rarity (rarityHp, TierHp).
 // Its sounds are chest-sfx.js's, synthesized the same way (Audio/ChestSounds.cs on Audio/WebSynth.cs), through Snd.Synth.
+// The gem jar (2026-12-08, the Shop's jar smashed in the gem vault: Jar, its model chest-jar.js) is Unity's own: glass
+// star cracks from the first tap (kept off the lid), glass shards for chips, its gems (SpillPart) left off the shards and
+// burst out as the loot (the Shop's gem pictures, LootPics), in the jar's colour (GlowC); and drawn as pieces (Split,
+// DrawSplit), not one whole-screen picture a frame.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using SquishSquad.Anim;
+using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 
 namespace SquishSquad.Screens
@@ -73,6 +78,11 @@ namespace SquishSquad.Screens
             public double T, Life = 1.6, G = 1500, Drag = 0.4, Bounce = 0.35, R, Vr, Gz, A = 1;
             public double X, Y, Vx, Vy, S, W, H, R0, R1, Lw, Vf, Fl, Ph, Sx, Sy, Tx, Ty, Sw;
             public double[][] V;
+            public int N;          // (loot) its number: its picture (LootPics) and its piece (DrawSplit)
+            // (drawn as pieces, one that only moves, turns, flips and fades: its picture, drawn once, its size and its slot)
+            public string Mark;
+            public double Mw;
+            public int Slot = -1;
         }
         public sealed class Spr
         {
@@ -80,6 +90,7 @@ namespace SquishSquad.Screens
             public double Wd, Hd, Cx, Cy;
             public double X, Y, Vx, Vy, Vr, Vf, R, Fp, Gz, Rest, T, Seed;
             public ChestMat M;
+            public int Slot;       // its piece's number (DrawSplit: the lowest free, so the pieces are reused)
         }
 
         sealed class Mo { public double X, Vx, Y, Vy, R, Vr, Q, Vq, Ps = 1, Vps; }
@@ -120,8 +131,9 @@ namespace SquishSquad.Screens
         // the chest 50% bigger than what it is now"). Portrait keeps the engine's own sizing (from y `top` down to
         // `ground` of the height). Sideways the chest stands FOOT over the screen's bottom (just over the hint, on the
         // room's rug) and its tallest model (a Rainbow, ~TALL units) would reach the HUD's bottom (`hud`, +4); that fit
-        // times BIG, so the tallest chests reach up behind the name plate and the HP bar.
-        const double TALL = 225, FOOT = 50, BIG = 1.5;
+        // times BIG, so the tallest chests reach up behind the name plate and the HP bar. (2026-12-04, the user: "decrease
+        // the size of the chests in the chest vault by 15%": 1.5 x 0.85; then "make it smaller by 8% more": x 0.92.)
+        const double TALL = 225, FOOT = 50, BIG = 1.5 * 0.85 * 0.92;
         public void Resize(double w, double h, double hud = 0, double insetBottom = 0)
         {
             Wc = w; Hc = h;
@@ -146,6 +158,20 @@ namespace SquishSquad.Screens
         /// about the design's holes.</summary>
         public double[] TierHp;
 
+        // ---- the gem jar (ChestSmashView.StartJar) ----------------------------------------------------------------------
+        /// <summary>The gem jar: star cracks from the first tap, kept under the lid (its launch parts); glass shards in place
+        /// of chips; SpillPart left off the shards at the knock-out and its gems burst straight out of the jar as the loot.</summary>
+        public bool Jar;
+        /// <summary>A part that doesn't go with the shards (the jar's gems: what it holds bursts out as the loot).</summary>
+        public string SpillPart;
+        /// <summary>The glow's, the knock-out ring's and the loot's stars' colour (null: the tier's).</summary>
+        public string GlowC;
+        /// <summary>How many loot bits burst out (0: by tier, 12 to 40).</summary>
+        public int LootN;
+        /// <summary>The loot as pictures (Resources paths, one per bit by its number) when drawn as pieces (Split).</summary>
+        public string[] LootPics;
+        double _hitTop = double.NegativeInfinity;
+
         void At(double t, Action fn) => _q.Add((t, fn));
 
         void Add(P o) { o.Gz = Rnd(-4, 16); Pt.Add(o); if (Pt.Count > 520) Pt.RemoveRange(0, Pt.Count - 520); }
@@ -161,6 +187,9 @@ namespace SquishSquad.Screens
             Ch.Lean = Random() < 0.5 ? -1 : 1;
             Ch.Seed = Random() * 100;
             Hp = m.Hp; Open = null; _charge = null;
+            // (the jar: taps on the lid crack the glass under it, 18 units below the lid's foot)
+            _hitTop = double.NegativeInfinity;
+            if (Jar) foreach (var p in m.Parts) if (p.Launch) foreach (var s in p.Sh) if (s.Sp != null) foreach (var (pp, _) in s.Sp) for (int i = 1; i < pp.Length; i += 2) _hitTop = Math.Max(_hitTop, pp[i] + 18);
             _mo.X = _mo.Vx = _mo.Y = _mo.Vy = _mo.R = _mo.Vr = _mo.Q = _mo.Vq = 0;
             if (pop) { _mo.Ps = 0.5; _mo.Vps = 4; } else { _mo.Ps = 1; _mo.Vps = 0; }
             _layerKey = null;
@@ -197,7 +226,7 @@ namespace SquishSquad.Screens
             if (Ch == null) return;
             var (x, y) = FromClient(cx, cy);
             var bb = Ch.M.Bb;
-            Hit(Clamp(x, bb.x0 + 12, bb.x1 - 14), Clamp(y, bb.y0 + 14, bb.y1 - 10), P);
+            Hit(Clamp(x, bb.x0 + 12, bb.x1 - 14), Clamp(y, Math.Max(bb.y0 + 14, Math.Min(_hitTop, bb.y1 - 24)), bb.y1 - 10), P);
         }
 
         public void Hit(double x, double y, double P)
@@ -211,7 +240,7 @@ namespace SquishSquad.Screens
             double r = Rnd(16, 26) * Math.Sqrt(m.Sc);
             c.Dents.Add(new Dent { X = x, Y = y, R = r, Rr = r * r, R2x = r * r * 4.6, K = M.DentK * Rnd(0.7, 1.2) * P, Nx = nx, Ny = ny, P = 0.12 });
             if (c.Dents.Count > 18) c.Dents.RemoveAt(0);
-            if (d > 0.1)
+            if (d > 0.1 || Jar)   // (glass cracks from the first tap)
             {
                 double len = Rnd(16, 30) * Math.Sqrt(m.Sc) * (0.7 + d);
                 c.Cracks.Add(GenCrack(x, y, len, M.Crack));
@@ -254,6 +283,7 @@ namespace SquishSquad.Screens
                 double a = dirA != null ? dirA.Value + Rnd(-1.2, 1.2) : Rnd(0, TAU), v = Rnd(120, 300) * P, vx = Math.Cos(a) * v, vy = Math.Sin(a) * v - Rnd(140, 280) * P;
                 string col = Pick(M.Chips); double rr = Random();
                 string kind = rr < 0.4 ? M.Deb : rr < 0.62 && M.Deb2 != null ? M.Deb2 : rr < 0.5 ? M.Deb : "chip";
+                if (kind == "chip" && M.Deb == "glass") kind = "glass";   // (glass breaks into shards, not chips)
                 var p = Np(kind);
                 p.X = x; p.Y = y;
                 if (kind == "drop") { p.Vx = vx; p.Vy = vy; p.C = M.DropC ?? col; p.S = Rnd(3, 5.5); p.Bounce = 0.08; p.Life = Rnd(1.1, 1.7); Add(p); continue; }
@@ -264,6 +294,14 @@ namespace SquishSquad.Screens
                 else if (kind == "splinter") { p.C = col; p.W = Rnd(10, 18); p.H = Rnd(2, 3.2); p.R = Rnd(0, TAU); p.Vr = Rnd(-14, 14); p.Bounce = 0.3; p.Life = Rnd(2, 2.8); }
                 else if (kind == "bolt") { p.S = Rnd(2.5, 4); p.Bounce = 0.5; p.Life = Rnd(2, 2.8); }
                 else if (kind == "gem") { p.C = col; p.S = Rnd(5, 9); p.R = Rnd(0, TAU); p.Vr = Rnd(-10, 10); p.Bounce = 0.4; p.Life = Rnd(2, 2.8); }
+                else if (kind == "glass")
+                {
+                    // a sliver of glass: a long thin triangle, its one sharp edge catching the light as it turns
+                    double L = Rnd(7, 15), t = Rnd(2.5, 5.5);
+                    p.V = new[] { new[] { -L / 2, -t * Rnd(0, 0.5) }, new[] { L / 2, -t / 2 }, new[] { L * Rnd(-0.2, 0.25), t / 2 } };
+                    // (short-lived: they're redrawn every frame they're up, ~77 at once with 2.4 s)
+                    p.C = col; p.R = Rnd(0, TAU); p.Vr = Rnd(-16, 16); p.Bounce = 0.3; p.Life = Rnd(1.1, 1.6);
+                }
                 else
                 {
                     p.Type = "chip";
@@ -279,6 +317,31 @@ namespace SquishSquad.Screens
         List<List<double[]>> GenCrack(double x, double y, double len, string style)
         {
             var outp = new List<List<double[]>>();
+            if (style == "star")
+            {
+                // glass (the jar's): 5 to 7 nearly straight arms out of the tap, and the web's rings between neighbouring
+                // arms (two on a long crack), a link left out now and then
+                int arms = 5 + (int)(Random() * 3); double s0 = Rnd(0, TAU);
+                var ends = new List<(double a, double l)>();
+                for (int i = 0; i < arms; i++)
+                {
+                    double aa = s0 + i * TAU / arms + Rnd(-0.25, 0.25), ll = len * Rnd(0.55, 1.05), wx = x, wy = y, a = aa;
+                    int n = Math.Max(2, (int)Math.Round(ll / 7));
+                    var pts = new List<double[]> { new[] { x, y } };
+                    for (int k2 = 0; k2 < n; k2++) { a += Rnd(-0.08, 0.08); wx += Math.Cos(a) * ll / n; wy += Math.Sin(a) * ll / n; pts.Add(new[] { wx, wy }); }
+                    outp.Add(pts);
+                    ends.Add((aa, ll));
+                }
+                foreach (var f in len > 26 ? new[] { 0.36, 0.7 } : new[] { 0.45 })
+                    for (int i = 0; i < arms; i++)
+                    {
+                        if (Random() < 0.22) continue;
+                        var A = ends[i]; var B = ends[(i + 1) % arms];
+                        double ra = Math.Min(A.l, B.l) * f * Rnd(0.85, 1.1), rb = ra * Rnd(0.88, 1.12);
+                        outp.Add(new List<double[]> { new[] { x + Math.Cos(A.a) * ra, y + Math.Sin(A.a) * ra }, new[] { x + Math.Cos(B.a) * rb, y + Math.Sin(B.a) * rb } });
+                    }
+                return outp;
+            }
             double j = style == "scratch" ? 0.16 : 0.55;
             void Walk(double wx, double wy, double a, double L, int depth)
             {
@@ -321,7 +384,7 @@ namespace SquishSquad.Screens
         List<KoPoly> KoPolys(ChestModel m)
         {
             var bb = m.Bb; double cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, BIG = 420;
-            double J = m.Mat == "paper" ? 5 : m.Mat == "card" ? 4 : m.Mat == "wood" ? 3 : m.Mat == "metal" ? 2.5 : m.Mat == "candy" ? 2 : 3;
+            double J = m.Mat == "paper" ? 5 : m.Mat == "card" ? 4 : m.Mat == "wood" ? 3 : m.Mat == "metal" ? 2.5 : m.Mat == "candy" ? 2 : m.Mat == "jarglass" ? 1.2 : 3;
             var outp = new List<KoPoly>();
             if (m.Ko == "halves")
             {
@@ -421,6 +484,13 @@ namespace SquishSquad.Screens
             double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
             foreach (var p in pts) { x0 = Math.Min(x0, p[0]); x1 = Math.Max(x1, p[0]); y0 = Math.Min(y0, p[1]); y1 = Math.Max(y1, p[1]); }
             x0 = Math.Max(x0 - 2, -OX); y0 = Math.Max(y0 - 2, -OY); x1 = Math.Min(x1 + 2, LW - OX); y1 = Math.Min(y1 + 2, LH - OY);
+            if (Split && src == null)
+            {
+                // (drawn as pieces: a shard's picture only as big as the chest in it, not the layer's whole box)
+                double hx0 = 1e9, hy0 = 1e9, hx1 = -1e9, hy1 = -1e9;
+                foreach (var (hp, _) in Ch.M.HullSp) { var w = Warped(hp); for (int i = 0; i < w.Length; i += 2) { hx0 = Math.Min(hx0, w[i]); hx1 = Math.Max(hx1, w[i]); hy0 = Math.Min(hy0, w[i + 1]); hy1 = Math.Max(hy1, w[i + 1]); } }
+                x0 = Math.Max(x0, hx0 - 8); y0 = Math.Max(y0, hy0 - 8); x1 = Math.Min(x1, hx1 + 8); y1 = Math.Min(y1, hy1 + 8);
+            }
             if (x1 - x0 < 2 || y1 - y0 < 2) return null;
             if (check && !Covered(pts, x0, y0, x1, y1)) return null;
             double cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -430,7 +500,7 @@ namespace SquishSquad.Screens
             string id = "snap" + (_snapN++);
             // the snapshot in the sprite's own units (its middle at 0, 0), clipped to the polygon and to its box
             var body = $"<clipPath id=\"{id}c\"><path d=\"{d}\"/></clipPath><clipPath id=\"{id}b\"><rect x=\"{F(x0 - cx)}\" y=\"{F(y0 - cy)}\" width=\"{F(x1 - x0)}\" height=\"{F(y1 - y0)}\"/></clipPath>"
-                + $"<g clip-path=\"url(#{id}b)\"><g clip-path=\"url(#{id}c)\"><g transform=\"translate({F(-cx)} {F(-cy)})\">{src ?? _layer}</g></g></g>";
+                + $"<g clip-path=\"url(#{id}b)\"><g clip-path=\"url(#{id}c)\"><g transform=\"translate({F(-cx)} {F(-cy)})\">{src ?? LayerNow()}</g></g></g>";
             var img = new Snap { Id = id, Markup = body };
             // the dark side: 42 % of rgba(30, 12, 0) over it ('source-atop'), as a colour matrix
             var dk = new Snap { Id = id + "d", Markup = $"<filter id=\"{id}f\" x=\"-10%\" y=\"-10%\" width=\"120%\" height=\"120%\"><feColorMatrix type=\"matrix\" values=\"0.58 0 0 0 {F(0.42 * 30 / 255)} 0 0.58 0 0 {F(0.42 * 12 / 255)} 0 0 0.58 0 0 0 0 0 1 0\"/></filter><g filter=\"url(#{id}f)\"><use href=\"#{id}\"/></g>" };
@@ -444,6 +514,7 @@ namespace SquishSquad.Screens
         {
             var sp = new Spr { Img = s.img.Id, Wd = s.w, Hd = s.h, Cx = s.cx, Cy = s.cy, X = x, Y = y, Vx = vx, Vy = vy, Vr = vr, Vf = vf, R = r0, Fp = 0, M = Ch.M.M };
             sp.Gz = Rnd(-4, 18); sp.Rest = 0; sp.T = 0; sp.Seed = Rnd(0, TAU);
+            while (Sprs.Exists(o => o.Slot == sp.Slot)) sp.Slot++;
             Sprs.Add(sp);
             if (Sprs.Count > 70) Sprs.RemoveAt(0);
         }
@@ -514,6 +585,7 @@ namespace SquishSquad.Screens
             _stop = 0.13; _shake = 20; _sflash = 0.9; _flash = 0;
             RenderLayer(true);
             foreach (var p in m.Parts) if (p.Launch && !c.Torn.Contains(p.Id)) TearPart(p, 0, -m.H * 0.2, 1.4, true);
+            if (SpillPart != null) c.Torn.Add(SpillPart);   // (the jar's gems: not on the shards, they burst out as the loot)
             RenderLayer(true);
             double ex = (m.Bb.x0 + m.Bb.x1) / 2, ey = -m.H * 0.45;
             foreach (var pl in KoPolys(m))
@@ -530,31 +602,47 @@ namespace SquishSquad.Screens
             c.Gone = true;
             var (cx, cy) = Tw(ex, ey);
             { var p = Np("ring"); p.X = cx; p.Y = cy; p.R0 = 10; p.R1 = m.W * 0.95; p.C = "#ffffff"; p.Life = 0.45; p.G = 0; p.Bounce = -1; Add(p); }
-            { var p = Np("ring"); p.X = cx; p.Y = cy; p.R0 = 10; p.R1 = m.W * 0.7; p.C = ChestModels.TIER[Tier].Fx; p.Life = 0.55; p.G = 0; p.Bounce = -1; Add(p); }
-            for (int i = 0; i < 24; i++) { double sd = i % 2 == 1 ? 1 : -1; var p = Np("dust"); p.X = _mo.X + Rnd(-m.W * 0.5, m.W * 0.5); p.Y = Rnd(-6, 4); p.Vx = sd * Rnd(70, 260); p.Vy = -Rnd(10, 70); p.S = Rnd(18, 34); p.C = M.Dust; p.A = 0.85; p.Life = Rnd(1, 1.6); p.G = -24; p.Drag = 2.4; Add(p); }
-            for (int i = 0; i < 12; i++) { var p = Np("dust"); p.X = cx + Rnd(-30, 30); p.Y = cy + Rnd(-30, 30); p.Vx = Rnd(-140, 140); p.Vy = Rnd(-160, 40); p.S = Rnd(18, 30); p.C = M.Dust; p.A = 0.8; p.Life = Rnd(0.8, 1.3); p.G = -10; p.Drag = 2.6; Add(p); }
+            { var p = Np("ring"); p.X = cx; p.Y = cy; p.R0 = 10; p.R1 = m.W * 0.7; p.C = GlowC ?? ChestModels.TIER[Tier].Fx; p.Life = 0.55; p.G = 0; p.Bounce = -1; Add(p); }
+            // (glass shatters with little dust: the jar's puffs are fewer)
+            int nd0 = Jar ? 10 : 24, nd1 = Jar ? 6 : 12;
+            for (int i = 0; i < nd0; i++) { double sd = i % 2 == 1 ? 1 : -1; var p = Np("dust"); p.X = _mo.X + Rnd(-m.W * 0.5, m.W * 0.5); p.Y = Rnd(-6, 4); p.Vx = sd * Rnd(70, 260); p.Vy = -Rnd(10, 70); p.S = Rnd(18, 34); p.C = M.Dust; p.A = 0.85; p.Life = Rnd(1, 1.6); p.G = -24; p.Drag = 2.4; Add(p); }
+            for (int i = 0; i < nd1; i++) { var p = Np("dust"); p.X = cx + Rnd(-30, 30); p.Y = cy + Rnd(-30, 30); p.Vx = Rnd(-140, 140); p.Vy = Rnd(-160, 40); p.S = Rnd(18, 30); p.C = M.Dust; p.A = 0.8; p.Life = Rnd(0.8, 1.3); p.G = -10; p.Drag = 2.6; Add(p); }
             Debris(cx, cy, 34, 1.6, null);
             if (M.Spark != null) for (int i = 0; i < 26; i++) Spark(cx, cy, 300, 640, 0.3, 0.55, 160, M.Spark);
             { string g = Group; int lv = Tier; var sx = M.Sfx; Sfx(() => Audio.ChestSounds.Burst(lv, g, sx)); }
-            At(Time + 0.32, Reveal);
+            // (the jar's gems burst out with the shards: they were in it)
+            At(Time + (SpillPart != null ? 0.04 : 0.32), Reveal);
         }
 
         void Reveal()
         {
-            var m = Ch.M; int n = new[] { 12, 16, 22, 30, 40 }[Tier]; double cx = _mo.X, cy = -m.H * 0.35;
+            var m = Ch.M; int n = LootN > 0 ? LootN : new[] { 12, 16, 22, 30, 40 }[Tier]; double cx = _mo.X, cy = -m.H * 0.35;
             var kinds = m.Loot.Concat(Tier >= 3 ? new[] { "gem", "gem", "star" } : new string[0]).ToList();
             Open = new object();
             for (int i = 0; i < n; i++)
             {
-                double a = -Math.PI / 2 + Rnd(-1, 1) * (0.6 + Tier * 0.1), v = Rnd(420, 760);
-                var p = Np("loot"); p.K = Pick(kinds); p.X = cx + Rnd(-10, 10); p.Y = cy; p.Vx = Math.Cos(a) * v; p.Vy = Math.Sin(a) * v; p.S = Rnd(16, 24); p.R = Rnd(-0.5, 0.5); p.Vr = Rnd(-6, 6); p.G = 1300; p.Bounce = 0.42; p.Life = Rnd(3.2, 4.2); p.C = Pick(RB);
+                var p = Np("loot"); p.N = i;
+                if (SpillPart != null)
+                {
+                    // out of the whole jar, where they were packed: up and out, a little less hard (and bigger: the Shop's
+                    // gem pictures have their sparkle round them)
+                    var bb = m.Bb; double a = -Math.PI / 2 + Rnd(-1, 1) * 0.95, v = Rnd(330, 700);
+                    p.K = Pick(kinds); p.X = cx + Rnd(bb.x0, bb.x1) * 0.55; p.Y = Rnd(-m.H * 0.62, -m.H * 0.1); p.Vx = Math.Cos(a) * v; p.Vy = Math.Sin(a) * v; p.S = Rnd(28, 38);
+                }
+                else
+                {
+                    // (the page's rolls, in its order)
+                    double a = -Math.PI / 2 + Rnd(-1, 1) * (0.6 + Tier * 0.1), v = Rnd(420, 760);
+                    p.K = Pick(kinds); p.X = cx + Rnd(-10, 10); p.Y = cy; p.Vx = Math.Cos(a) * v; p.Vy = Math.Sin(a) * v; p.S = Rnd(16, 24);
+                }
+                p.R = Rnd(-0.5, 0.5); p.Vr = Rnd(-6, 6); p.G = 1300; p.Bounce = 0.42; p.Life = Rnd(3.2, 4.2); p.C = Pick(RB);
                 Add(p);
             }
             var T = ChestModels.TIER[Tier];
             for (int i = 0; i < 18 + Tier * 6; i++)
             {
                 double a = Rnd(0, TAU), v = Rnd(120, 360);
-                var p = Np("star"); p.X = cx; p.Y = cy; p.Vx = Math.Cos(a) * v; p.Vy = Math.Sin(a) * v - 80; p.S = Rnd(6, 13); p.C = T.Rb ? Pick(RB) : T.Fx; p.Life = Rnd(0.6, 1); p.G = 200; p.Drag = 2; p.Bounce = -1;
+                var p = Np("star"); p.X = cx; p.Y = cy; p.Vx = Math.Cos(a) * v; p.Vy = Math.Sin(a) * v - 80; p.S = Rnd(6, 13); p.C = T.Rb ? Pick(RB) : GlowC != null ? (i % 3 == 0 ? "#ffffff" : GlowC) : T.Fx; p.Life = Rnd(0.6, 1); p.G = 200; p.Drag = 2; p.Bounce = -1;
                 Add(p);
             }
             Busy = false; On?.Invoke("ko", new Dictionary<string, object> { ["tier"] = Tier });
@@ -695,7 +783,7 @@ namespace SquishSquad.Screens
                     if (C.Ra > iv) { C.Ra = 0; var p = Np("iring"); p.X = mo.X; p.Y = -m.H * 0.5 + _lift; p.R0 = m.W * (1.25 + 0.1 * C.I); p.R1 = m.W * 0.3; p.C = C.Rb ? Pick(RB) : C.C; p.Lw = 3 + C.I; p.Life = 0.5; p.G = 0; p.Bounce = -1; Add(p); }
                 }
             }
-            _glow.k += (tk - _glow.k) * Math.Min(1, dt * 5); _glow.rays += (rays - _glow.rays) * Math.Min(1, dt * 4); _glow.c = _charge != null ? _charge.C : tr.Fx; _glow.rb = _charge != null ? _charge.Rb : tr.Rb;
+            _glow.k += (tk - _glow.k) * Math.Min(1, dt * 5); _glow.rays += (rays - _glow.rays) * Math.Min(1, dt * 4); _glow.c = _charge != null ? _charge.C : GlowC ?? tr.Fx; _glow.rb = _charge != null ? _charge.Rb : tr.Rb;
             _idleT += dt;
             if (ch != null && !ch.Gone && Tier >= 3 && _idleT > (Tier == 4 ? 0.16 : 0.45))
             {
@@ -764,26 +852,25 @@ namespace SquishSquad.Screens
         {
             var c = Ch; if (c == null) return;
             var m = c.M; var M = m.M; double T = Time;
-            var key = new StringBuilder($"{Tier}|{c.Seed}|{Hp}|{c.D}|{c.Dents.Count}|{c.Cracks.Count}|{c.Holes.Count}|{c.Torn.Count}|{_flash}|{(_burst > 0.55 ? _burst : 0)}");
-            foreach (var kv in c.Ang) key.Append('|').Append(Math.Round(kv.Value * 3000));
-            if (_charge != null || m.Spins) key.Append('|').Append(T);
+            // (drawn as pieces, the hit's flash, the burst's white and the charge's tint are pieces of their own over the
+        // layer: not in it)
+            double flash = Split ? 0 : _flash;
+            var key = new StringBuilder($"{Tier}|{c.Seed}|{Hp}|{c.D}|{c.Dents.Count}|{c.Cracks.Count}|{c.Holes.Count}|{c.Torn.Count}|{flash}|{(_burst > 0.55 && !Split ? _burst : 0)}");
+            // (drawn as pieces, a swinging part's angle is its piece's turn: the layer isn't drawn again for it)
+            if (!Split) foreach (var kv in c.Ang) key.Append('|').Append(Math.Round(kv.Value * 3000));
+            // (drawn as pieces, the charge's tint is a piece over the layer: SplitCharge)
+            if (_charge != null && !Split || m.Spins) key.Append('|').Append(T);
             var k = key.ToString();
-            if (!force && k == _layerKey && _layer != null) return;
+            if (!force && k == _layerKey && (Split ? _segVer > 0 : _layer != null)) return;
             _layerKey = k;
-            var defs = new StringBuilder();
-            var L = new Canvas2D(defs);
-            foreach (var p in m.Parts)
-            {
-                if (c.Torn.Contains(p.Id)) { if (p.Scar != null) foreach (var s in p.Scar) ChestModels.DrawShape(L, s, c.Warp, T); continue; }
-                ChestModels.DrawPart(L, p, c.Warp, T, c.Ang.TryGetValue(p.Id, out var a) ? a : 0);
-            }
-            string parts = L.Markup;
+            // the defs: the clips and the mask (shared), the overlay's, the cavity's
+            var baseDefs = new StringBuilder(); var topDefs = new StringBuilder(); var cavDefs = new StringBuilder();
             // 'source-atop': on the chest only (its hull, warped)
             string hullId = "hull" + (_snapN++);
             var hd = new StringBuilder();
             foreach (var (pp, _) in m.HullSp) { var w = Warped(pp); for (int i = 0; i < w.Length; i += 2) hd.Append(i == 0 ? 'M' : 'L').Append(F(w[i])).Append(' ').Append(F(w[i + 1])).Append(' '); hd.Append('Z'); }
-            defs.Append($"<clipPath id=\"{hullId}\"><path d=\"{hd}\"/></clipPath>");
-            var A = new Canvas2D(defs);
+            baseDefs.Append($"<clipPath id=\"{hullId}\"><path d=\"{hd}\"/></clipPath>");
+            var A = new Canvas2D(topDefs);
             foreach (var q in c.Dents)
             {
                 c.Warp(q.X, q.Y, out var X, out var Y); double R = q.R * 1.15, a = M.DentShade * Math.Min(1, q.K / 5);
@@ -805,26 +892,26 @@ namespace SquishSquad.Screens
                 }
             }
             A.ShadowBlur = 0;
-            if (_charge != null)
+            if (_charge != null && !Split)
             {
                 var C = _charge;
                 A.FillStyle = Rgba(C.Rb ? RB[(int)Math.Floor(T * 8) % 5] : C.C, Math.Min(0.75, C.K * (0.3 + 0.1 * C.I))); A.FillRect(-OX, -OY, LW, LH);
                 if (C.K > 0.7) { A.FillStyle = $"rgba(255,255,255,{Math.Min(0.85, (C.K - 0.7) * (1 + 0.45 * C.I)):0.000})"; A.FillRect(-OX, -OY, LW, LH); }
             }
-            if (_burst > 0.55) { A.FillStyle = $"rgba(255,255,255,{(_burst - 0.55) * 1.9:0.000})"; A.FillRect(-OX, -OY, LW, LH); }
-            if (_flash > 0) { A.FillStyle = $"rgba(255,255,255,{_flash * 0.55:0.000})"; A.FillRect(-OX, -OY, LW, LH); }
-            string atop = $"<g clip-path=\"url(#{hullId})\">{A.Markup}</g>";
+            if (_burst > 0.55 && !Split) { A.FillStyle = $"rgba(255,255,255,{(_burst - 0.55) * 1.9:0.000})"; A.FillRect(-OX, -OY, LW, LH); }
+            if (flash > 0) { A.FillStyle = $"rgba(255,255,255,{flash * 0.55:0.000})"; A.FillRect(-OX, -OY, LW, LH); }
+            string atop = A.Markup.Length > 0 ? $"<g clip-path=\"url(#{hullId})\">{A.Markup}</g>" : "";
             _cav = c.Holes.Count > 0;
-            string body;
+            string maskId = null, edges = "", cav = "";
             if (_cav)
             {
                 var holeD = new StringBuilder();
                 foreach (var h in c.Holes) { for (int i = 0; i < h.Length; i++) { c.Warp(h[i][0], h[i][1], out var X, out var Y); holeD.Append(i == 0 ? 'M' : 'L').Append(F(X)).Append(' ').Append(F(Y)).Append(' '); } holeD.Append('Z'); }
-                string maskId = "hm" + (_snapN++), holesClip = "hc" + (_snapN++);
-                defs.Append($"<mask id=\"{maskId}\" maskUnits=\"userSpaceOnUse\" x=\"{F(-OX)}\" y=\"{F(-OY)}\" width=\"{F(LW)}\" height=\"{F(LH)}\"><rect x=\"{F(-OX)}\" y=\"{F(-OY)}\" width=\"{F(LW)}\" height=\"{F(LH)}\" fill=\"#fff\"/><path d=\"{holeD}\" fill=\"#000\"/></mask>");
-                defs.Append($"<clipPath id=\"{holesClip}\"><path d=\"{holeD}\"/></clipPath>");
+                maskId = "hm" + (_snapN++); string holesClip = "hc" + (_snapN++);
+                baseDefs.Append($"<mask id=\"{maskId}\" maskUnits=\"userSpaceOnUse\" x=\"{F(-OX)}\" y=\"{F(-OY)}\" width=\"{F(LW)}\" height=\"{F(LH)}\"><rect x=\"{F(-OX)}\" y=\"{F(-OY)}\" width=\"{F(LW)}\" height=\"{F(LH)}\" fill=\"#fff\"/><path d=\"{holeD}\" fill=\"#000\"/></mask>");
+                baseDefs.Append($"<clipPath id=\"{holesClip}\"><path d=\"{holeD}\"/></clipPath>");
                 // the edges ('source-atop' after the holes are cut)
-                var E = new Canvas2D(defs);
+                var E = new Canvas2D(topDefs);
                 E.LineJoin = "round";
                 foreach (var h in c.Holes)
                 {
@@ -834,17 +921,94 @@ namespace SquishSquad.Screens
                     if (M.Jag == "ragged") { E.SetLineDash(new[] { 2.0, 3 }); E.LineWidth = 3; E.StrokeStyle = "rgba(120,70,20,0.7)"; E.Stroke(); E.SetLineDash(null); }
                     if (M.Jag == "petal") { E.LineWidth = 9; E.StrokeStyle = "rgba(30,5,0,0.25)"; E.Stroke(); }
                 }
+                edges = $"<g clip-path=\"url(#{hullId})\">{E.Markup}</g>";
                 // the cavity behind (the page's `scr`: the holes, inside the layer, drawn under it)
-                var Cv = new Canvas2D(defs);
+                var Cv = new Canvas2D(cavDefs);
                 DrawCavity(Cv, c);
-                string cav = $"<g clip-path=\"url(#{holesClip})\"><g clip-path=\"url(#{hullId})\">{Cv.Markup}</g></g>";
-                body = cav + $"<g mask=\"url(#{maskId})\">{parts}{atop}<g clip-path=\"url(#{hullId})\">{E.Markup}</g></g>";
+                cav = $"<g clip-path=\"url(#{holesClip})\"><g clip-path=\"url(#{hullId})\">{Cv.Markup}</g></g>";
             }
-            else body = parts + atop;
             // (the layer canvas is LW x LH: what's outside it is cut off)
             string boxId = "lb" + (_snapN++);
-            defs.Append($"<clipPath id=\"{boxId}\"><rect x=\"{F(-OX)}\" y=\"{F(-OY)}\" width=\"{F(LW)}\" height=\"{F(LH)}\"/></clipPath>");
+            baseDefs.Append($"<clipPath id=\"{boxId}\"><rect x=\"{F(-OX)}\" y=\"{F(-OY)}\" width=\"{F(LW)}\" height=\"{F(LH)}\"/></clipPath>");
+            if (Split) { SplitParts(c, m, T, baseDefs.ToString(), topDefs.ToString(), cavDefs.ToString(), boxId, maskId, cav, atop + edges); return; }
+            var defs = baseDefs.Append(topDefs).Append(cavDefs);
+            var L = new Canvas2D(defs);
+            foreach (var p in m.Parts)
+            {
+                if (c.Torn.Contains(p.Id)) { if (p.Scar != null) foreach (var s in p.Scar) ChestModels.DrawShape(L, s, c.Warp, T); continue; }
+                ChestModels.DrawPart(L, p, c.Warp, T, c.Ang.TryGetValue(p.Id, out var a) ? a : 0);
+            }
+            string parts = L.Markup;
+            string body = _cav ? cav + $"<g mask=\"url(#{maskId})\">{parts}{atop}{edges}</g>" : parts + atop;
             _layer = $"<defs>{defs}</defs><g clip-path=\"url(#{boxId})\">{body}</g>";
+        }
+
+        // ---- the layer as pieces (2026-12-10: a chest's swinging parts drew the whole layer again every frame, 11-15 ms
+        // on the A15) -----------------------------------------------------------------------------------------------------
+        // In its drawing order: the cavity; the parts that don't swing, a run each, and each swinging part (Hang) on its
+        // own, drawn straight (its piece turns about its hinge); then the dents' shading, cracks, flashes and the holes'
+        // edges. The holes' mask is on each. Drawn again only when the layer changes (a hit), not as the parts swing.
+        sealed class Seg { public string Body, Defs; public ChestPart Hang; public string Mark; }
+        readonly List<Seg> _segs = new List<Seg>();
+        string _segBase, _segTopDefs, _segCavDefs, _segBox, _segMask, _segCav, _segTop;
+        int _segVer, _segMarked;
+        double _layerNowAt = double.NaN;
+
+        void SplitParts(Chest c, ChestModel m, double T, string baseDefs, string topDefs, string cavDefs, string boxId, string maskId, string cav, string top)
+        {
+            _segs.Clear();
+            Canvas2D run = null; StringBuilder runDefs = null;
+            void EndRun() { if (run != null && run.Markup.Length > 0) _segs.Add(new Seg { Body = run.Markup, Defs = runDefs.ToString() }); run = null; }
+            foreach (var p in m.Parts)
+            {
+                bool torn = c.Torn.Contains(p.Id);
+                if (!torn && p.Hang != null)
+                {
+                    EndRun();
+                    var d = new StringBuilder(); var h = new Canvas2D(d);
+                    ChestModels.DrawPart(h, p, c.Warp, T, 0);
+                    if (h.Markup.Length > 0) _segs.Add(new Seg { Body = h.Markup, Defs = d.ToString(), Hang = p });
+                    continue;
+                }
+                if (run == null) { runDefs = new StringBuilder(); run = new Canvas2D(runDefs); }
+                if (torn) { if (p.Scar != null) foreach (var s in p.Scar) ChestModels.DrawShape(run, s, c.Warp, T); }
+                else ChestModels.DrawPart(run, p, c.Warp, T, 0);
+            }
+            EndRun();
+            _segBase = baseDefs; _segTopDefs = topDefs; _segCavDefs = cavDefs; _segBox = boxId; _segMask = maskId; _segCav = cav; _segTop = top;
+            _layer = null; _segVer++;
+        }
+
+        // a swinging part's turn about its hinge (chest units), its angle now
+        double SegAng(Seg sg, out double px, out double py)
+        {
+            px = py = 0;
+            if (sg.Hang == null || !Ch.Ang.TryGetValue(sg.Hang.Id, out var a) || a == 0) return 0;
+            Ch.Warp(sg.Hang.Hang[0], sg.Hang.Hang[1], out px, out py);
+            return a;
+        }
+
+        /// <summary>The layer as one picture (chest coordinates), its parts turned as they are now: what a shard is cut from.</summary>
+        string LayerNow()
+        {
+            if (!Split) return _layer;
+            if (_layer != null && _layerNowAt == Time) return _layer;
+            _layerNowAt = Time;
+            var sb = new StringBuilder("<defs>").Append(_segBase).Append(_segTopDefs).Append(_segCavDefs);
+            foreach (var sg in _segs) sb.Append(sg.Defs);
+            sb.Append($"</defs><g clip-path=\"url(#{_segBox})\">").Append(_segCav);
+            if (_segMask != null) sb.Append($"<g mask=\"url(#{_segMask})\">");
+            foreach (var sg in _segs)
+            {
+                double a = SegAng(sg, out var px, out var py);
+                if (a != 0) sb.Append($"<g transform=\"rotate({F(a * 180 / Math.PI)} {F(px)} {F(py)})\">").Append(sg.Body).Append("</g>");
+                else sb.Append(sg.Body);
+            }
+            sb.Append(_segTop);
+            if (_segMask != null) sb.Append("</g>");
+            sb.Append("</g>");
+            // (kept until the layer or an angle changes: a KO crops many shards from it in one frame)
+            return _layer = sb.ToString();
         }
 
         static void TracePts(Canvas2D c, double[][] pts, Chest ch)
@@ -941,12 +1105,324 @@ namespace SquishSquad.Screens
             return $"<defs>{_defs}</defs>{c.Markup}";
         }
 
-        void DrawStageFx(Canvas2D c)
+        // ---- drawn as pieces (the gem jar, 2026-12-08: OPTIMIZATION.md) ------------------------------------------------------
+        // Draw() makes the whole screen one picture every frame: the layer, each flying shard drawing the whole layer again
+        // through its clip (and its dark side through a filter), the particles (the chests: 4-11 fps on the A15, ~90 ms a
+        // frame). DrawSplit lists the frame as pieces instead, each drawn once and then only moved, turned, scaled and faded:
+        // the layer (drawn again only when it changes: a hit), the hit's flash (the silhouette in white), each shard (its
+        // light side, and its dark side the first time it turns over), the lid, the glow and its rays, the shadow, the
+        // screen's flash, the loot (the Shop's gem pictures: nothing drawn). Only the small particles (glass, dust, glints,
+        // rings, stars) are one picture drawn each frame, cut to their box on a 48 dp grid, none when there are none; with
+        // no 'lighter' (plus-lighter is a layer).
+        /// <summary>Drawn as pieces (DrawSplit) rather than one picture a frame (Draw).</summary>
+        public bool Split;
+        bool _flatFx;
+        string _flashMark, _glowFor, _raysMark, _glowMark;
+        double _lk, _lw, _lh;
+        (double x0, double y0) _lo;
+        readonly Dictionary<string, (string img, string mark, double w, double h)> _sprMark = new Dictionary<string, (string, string, double, double)>();
+        static string _shadowMark;
+        static readonly Dictionary<string, string> SolidMark = new Dictionary<string, string>();
+        const double LQ = 1.15;   // the layer drawn this much over its size on screen (it squashes and pops bigger)
+        const float RAYS = 160, GLW = 100, FX_GRID = 48;
+        // The KO's shards come all at once (~15, each its own picture of the glass round it: ~140 KB of markup each, 2.2 MB
+        // in one frame in shop-test's jarframes): new shard pictures are drawn SPR_BUDGET of markup a frame, the jar as it
+        // was (its last layer, already drawn) under those still waiting. They rest where they were through the KO's
+        // hit-stop (0.13 s) under the screen's flash, so the few frames it takes don't show.
+        const int SPR_BUDGET = 400 * 1024;
+
+        /// <summary>This frame as pieces (DrawSplit's: see above), in drawing order, added to `list`.</summary>
+        public void DrawSplit(List<ScreenPiece> list)
+        {
+            double sh = _shake, ox = sh > 0.3 ? Rnd(-sh, sh) : 0, oy = sh > 0.3 ? Rnd(-sh, sh) * 0.6 : 0;
+            var W0 = Affine.Translate(Gx + ox, Gy + oy) * Affine.ScaleBy(S, S);   // chest units -> screen dp
+            var ch = Ch; var m = ch?.M; var mo = _mo; double T = Time;
+            // the upgrade's darkening and light pillar (DrawStageFx: screen dp), only while they show
+            if (m != null && _dark >= 0.01) Vignette(list, m);
+            if (m != null && _pillar >= 0.01) FxScreen(list, "jstage", c => DrawStageFx(c, false));
+            SplitGlow(list, W0);
+            bool upFx = m != null && (_charge != null || _burst >= 0.01);
+            if (upFx) FxScreen(list, "jupb", c => { c.Translate(Gx + ox, Gy + oy); c.Scale(S, S); DrawUpFx(c, false); });
+            if (ch != null && !ch.Gone)
+            {
+                // the shadow: a soft ellipse rx wide and 0.14 rx tall about (mo.X, 2), fainter as the chest hops
+                double hop = Clamp(1 + (mo.Y + _lift) / 260, 0.3, 1), rx = m.W * 0.55 * mo.Ps * (1 + Clamp(mo.Q, -0.3, 0.4) * 0.4);
+                _shadowMark ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><defs><radialGradient id=\"s\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(42,10,40,0.34)\"/><stop offset=\"1\" stop-color=\"rgba(42,10,40,0)\"/></radialGradient></defs><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"url(#s)\"/></svg>";
+                list.Add(new ScreenPiece { Id = "jshadow", Svg = _shadowMark, W = 100, H = 100, Margin = 0, Opacity = (float)hop, Transform = W0 * Affine.Translate(mo.X, 2) * Affine.ScaleBy(rx / 50, rx * 0.14 / 50) * Affine.Translate(-50, -50) });
+                RenderLayer();
+                // (Draw's: the charge's rumble and pulse)
+                var C = _charge; double rum = C != null ? C.K : 0, ra = C != null ? 2 + 2 * C.I : 0, q = Clamp(mo.Q, -0.3, 0.4) + Math.Sin(T * 2.4) * 0.008;
+                double pul = C != null ? 1 + C.K * (0.03 + 0.008 * C.I) * Math.Max(0, Math.Sin(T * (7 + 16 * C.K))) : 1;
+                double tx = mo.X + (rum != 0 ? Rnd(-1, 1) * rum * ra : 0), rr = mo.R + (rum != 0 ? Rnd(-1, 1) * rum * 0.012 * ra : 0);
+                var at = W0 * Affine.Translate(tx, mo.Y + _lift) * Affine.Rotate(rr * 180 / Math.PI) * Affine.ScaleBy(mo.Ps * (1 + q * 0.5) * pul, mo.Ps * (1 - q) * pul);
+                LayerPieces(list, at);
+            }
+            if (upFx) FxScreen(list, "jupf", c => { c.Translate(Gx + ox, Gy + oy); c.Scale(S, S); DrawUpFx(c, true); });
+            // the shards (and torn parts), back to front: each its own picture, its dark side another (new ones SPR_BUDGET a
+            // frame: a side not drawn yet shows its other side meanwhile; a shard with neither waits, the jar under it)
+            var used = new HashSet<string>();
+            var shards = new List<ScreenPiece>();
+            int made = 0, spent = 0; bool waiting = false;
+            foreach (var s in Sprs.OrderBy(s => s.Gz))
+            {
+                used.Add(s.Img);
+                double fl = Math.Cos(s.Fp), sc = Math.Abs(fl) < 0.1 ? (fl < 0 ? -0.1 : 0.1) : fl, a = s.Rest > 2.4 ? Clamp(1 - (s.Rest - 2.4) / 0.8, 0, 1) : 1;
+                if (a <= 0) continue;
+                bool dark = fl < 0;
+                string id = "jsp" + s.Slot + (dark ? "d" : "");
+                if (!_sprMark.TryGetValue(id, out var mk) || mk.img != s.Img)
+                {
+                    string other = "jsp" + s.Slot + (dark ? "" : "d");
+                    if (made > 0 && spent >= SPR_BUDGET)
+                    {
+                        if (_sprMark.TryGetValue(other, out var om) && om.img == s.Img) { id = other; mk = om; }
+                        else { waiting = true; continue; }
+                    }
+                    else { _sprMark[id] = mk = SprMark(s, dark); made++; spent += mk.mark.Length; }
+                }
+                shards.Add(new ScreenPiece { Id = id, Svg = mk.mark, W = (float)mk.w, H = (float)mk.h, Margin = 0, Opacity = (float)a,
+                    Transform = W0 * Affine.Translate(s.X, s.Y) * Affine.Rotate(s.R * 180 / Math.PI) * Affine.ScaleBy(sc, 1) * Affine.Translate(-s.Wd / 2, -s.Hd / 2) * Affine.ScaleBy(s.Wd / mk.w, s.Hd / mk.h) });
+            }
+            if (waiting && ch != null && ch.Gone) list.AddRange(_lastLayer);
+            list.AddRange(shards);
+            foreach (var k in Snaps.Keys.Where(k => !used.Contains(k.EndsWith("d") ? k.Substring(0, k.Length - 1) : k)).ToList()) Snaps.Remove(k);
+            // the loot: the pictures as they are
+            if (LootPics != null)
+                foreach (var p in Pt)
+                {
+                    if (p.Type != "loot") continue;
+                    double fade = p.Life - p.T < 0.4 ? (p.Life - p.T) / 0.4 : 1;
+                    float z = (float)p.S;
+                    list.Add(new ScreenPiece { Id = "jl" + p.N, Picture = LootPics[p.N % LootPics.Length], W = z, H = z, Margin = 0, Opacity = (float)fade, Transform = W0 * Affine.Translate(p.X, p.Y) * Affine.Rotate(p.R * 180 / Math.PI) * Affine.Translate(-z / 2, -z / 2) });
+                }
+            PtPieces(list, W0);
+            FxPiece(list, ox, oy);
+            if (_sflash > 0)
+            {
+                if (!SolidMark.TryGetValue(_sfc, out var sq)) SolidMark[_sfc] = sq = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" viewBox=\"0 0 8 8\"><rect x=\"0\" y=\"0\" width=\"8\" height=\"8\" fill=\"{_sfc}\"/></svg>";
+                list.Add(new ScreenPiece { Id = "jsflash", Svg = sq, W = 8, H = 8, Margin = 0, Opacity = (float)Math.Min(0.92, _sflash * 0.85), Transform = Affine.ScaleBy(Wc / 8, Hc / 8) });
+            }
+        }
+
+        // a whole-screen picture drawn this frame (the upgrade's effects only: they change every frame while they play)
+        void FxScreen(List<ScreenPiece> list, string id, Action<Canvas2D> draw)
+        {
+            var defs = new StringBuilder();
+            var c = new Canvas2D(defs);
+            // (no 'lighter': plus-lighter is a layer of its own, 200-400 ms of the A15's GPU a frame in an upgrade)
+            _flatFx = true; draw(c); _flatFx = false;
+            string body = c.Markup;
+            if (body.Length == 0) return;
+            list.Add(new ScreenPiece { Id = id, Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(Wc)}\" height=\"{F(Hc)}\" viewBox=\"0 0 {F(Wc)} {F(Hc)}\"><defs>{defs}</defs>{body}</svg>", W = (float)Wc, H = (float)Hc, Margin = 0, Transform = Affine.Identity });
+        }
+
+        // the layer's pieces (their box: the chest's ± 22 units, at LQ times its size on screen; SplitParts': the swinging
+        // parts' turned about their hinges) and the hit's flash over them
+        readonly List<ScreenPiece> _lastLayer = new List<ScreenPiece>();
+        void LayerPieces(List<ScreenPiece> list, Affine at)
+        {
+            if (_segMarked != _segVer)
+            {
+                _segMarked = _segVer;
+                var bb = Ch.M.Bb; const double pad = 22;
+                double x0 = Math.Max(-OX, bb.x0 - pad), y0 = Math.Max(-OY, bb.y0 - pad), x1 = Math.Min(LW - OX, bb.x1 + pad), y1 = Math.Min(LH - OY, bb.y1 + pad);
+                _lk = S * LQ; _lo = (x0, y0);
+                _lw = Math.Ceiling((x1 - x0) * _lk); _lh = Math.Ceiling((y1 - y0) * _lk);
+                string svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(_lw)}\" height=\"{F(_lh)}\" viewBox=\"0 0 {F(_lw)} {F(_lh)}\">";
+                string g = $"matrix({F(_lk)} 0 0 {F(_lk)} {F(-x0 * _lk)} {F(-y0 * _lk)})";
+                string Mark(string defs, string body, bool masked) =>
+                    $"{svg}<g transform=\"{g}\"><defs>{_segBase}{defs}</defs><g clip-path=\"url(#{_segBox})\">{(masked && _segMask != null ? $"<g mask=\"url(#{_segMask})\">{body}</g>" : body)}</g></g></svg>";
+                _cavMark = _segCav.Length > 0 ? Mark(_segCavDefs, _segCav, false) : null;
+                foreach (var sg in _segs) sg.Mark = Mark(sg.Defs, sg.Body, true);
+                _topMark = _segTop.Length > 0 ? Mark(_segTopDefs, _segTop, true) : null;
+                var hd = new StringBuilder();
+                foreach (var (pp, _) in Ch.M.HullSp) { var w = Warped(pp); for (int i = 0; i < w.Length; i += 2) hd.Append(i == 0 ? 'M' : 'L').Append(F(w[i])).Append(' ').Append(F(w[i + 1])).Append(' '); hd.Append('Z'); }
+                _flashMark = $"{svg}<path transform=\"{g}\" d=\"{hd}\" fill=\"#ffffff\"/></svg>";
+                _tintMark.Clear();
+            }
+            var m = at * Affine.Translate(_lo.x0, _lo.y0) * Affine.ScaleBy(1 / _lk, 1 / _lk);
+            _lastLayer.Clear();
+            void Add(string id, string mark, Affine t) { var p = new ScreenPiece { Id = id, Svg = mark, W = (float)_lw, H = (float)_lh, Margin = 0, Transform = t }; list.Add(p); _lastLayer.Add(p); }
+            if (_cavMark != null) Add("jcav", _cavMark, m);
+            for (int i = 0; i < _segs.Count; i++)
+            {
+                var sg = _segs[i];
+                double a = SegAng(sg, out var px, out var py);
+                Add("jlayer" + i, sg.Mark, a == 0 ? m : at * Affine.Translate(px, py) * Affine.Rotate(a * 180 / Math.PI) * Affine.Translate(-px, -py) * Affine.Translate(_lo.x0, _lo.y0) * Affine.ScaleBy(1 / _lk, 1 / _lk));
+            }
+            if (_topMark != null) Add("jtop", _topMark, m);
+            // the charge's tint (RenderLayer's, clipped to the hull): its colour's silhouette, and the white one over it
+            if (_charge != null)
+            {
+                var C = _charge; double T = Time;
+                string col = C.Rb ? RB[(int)Math.Floor(T * 8) % 5] : C.C;
+                if (!_tintMark.TryGetValue(col, out var tm)) _tintMark[col] = tm = _flashMark.Replace("fill=\"#ffffff\"", $"fill=\"{col}\"");
+                list.Add(new ScreenPiece { Id = "jtint", Svg = tm, W = (float)_lw, H = (float)_lh, Margin = 0, Opacity = (float)Math.Min(0.75, C.K * (0.3 + 0.1 * C.I)), Transform = m });
+                if (C.K > 0.7) list.Add(new ScreenPiece { Id = "jtintw", Svg = _flashMark, W = (float)_lw, H = (float)_lh, Margin = 0, Opacity = (float)Math.Min(0.85, (C.K - 0.7) * (1 + 0.45 * C.I)), Transform = m });
+            }
+            // the burst's white (RenderLayer's) and the hit's flash
+            if (_burst > 0.55) list.Add(new ScreenPiece { Id = "jburst", Svg = _flashMark, W = (float)_lw, H = (float)_lh, Margin = 0, Opacity = (float)Math.Min(1, (_burst - 0.55) * 1.9), Transform = m });
+            if (_flash > 0.01) list.Add(new ScreenPiece { Id = "jflash", Svg = _flashMark, W = (float)_lw, H = (float)_lh, Margin = 0, Opacity = (float)(_flash * 0.55), Transform = m });
+        }
+        string _cavMark, _topMark;
+        readonly Dictionary<string, string> _tintMark = new Dictionary<string, string>();
+
+        // a shard's picture: its snapshot at the screen's scale, its middle in the picture's middle (the dark side: the
+        // snapshot through Crop's colour matrix, drawn once)
+        (string img, string mark, double w, double h) SprMark(Spr s, bool dark)
+        {
+            double k = S, w = Math.Max(1, Math.Ceiling(s.Wd * k)), h = Math.Max(1, Math.Ceiling(s.Hd * k));
+            string body = Snaps.TryGetValue(s.Img, out var sn) ? sn.Markup : "";
+            string use = $"<use href=\"#{s.Img}\" transform=\"matrix({F(w / s.Wd)} 0 0 {F(h / s.Hd)} {F(w / 2)} {F(h / 2)})\"/>";
+            // (glass's other side a lilac shade, not the chests' brown: a grey slab otherwise)
+            string cm = Jar ? $"0.72 0 0 0 {F(0.28 * 96 / 255)} 0 0.72 0 0 {F(0.28 * 60 / 255)} 0 0 0.72 0 {F(0.28 * 170 / 255)} 0 0 0 1 0"
+                : $"0.58 0 0 0 {F(0.42 * 30 / 255)} 0 0.58 0 0 {F(0.42 * 12 / 255)} 0 0 0.58 0 0 0 0 0 1 0";
+            string filt = dark ? $"<filter id=\"{s.Img}f\" x=\"-10%\" y=\"-10%\" width=\"120%\" height=\"120%\"><feColorMatrix type=\"matrix\" values=\"{cm}\"/></filter>" : "";
+            string mark = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\"><defs><g id=\"{s.Img}\">{body}</g>{filt}</defs>"
+                + (dark ? $"<g filter=\"url(#{s.Img}f)\">{use}</g>" : use) + "</svg>";
+            return (s.Img, mark, w, h);
+        }
+
+        // the glow and its rays (DrawGlow's), each a picture drawn once for its colour: the rays turned, both scaled and faded
+        void SplitGlow(List<ScreenPiece> list, Affine W0)
+        {
+            var G = _glow; var m = Ch?.M; if (m == null || (G.k < 0.02 && G.rays < 0.02)) return;
+            double cx = _mo.X, cy = Open != null ? -m.H * 0.4 : -m.H * 0.5 * _mo.Ps + _lift, R = Math.Max(m.W, m.H) * (0.8 + 0.55 * G.k), T = Time;
+            string col = G.c ?? "#ffffff", key = G.rb ? "rb" : col;
+            if (_glowFor != key)
+            {
+                _glowFor = key;
+                // 14 wedges (0.42 of their fourteenth each), each a gradient: its colour at 0.55 out to nothing (the
+                // rainbow's: the five colours in turn, DrawGlow's RB[i % 5])
+                var d = new StringBuilder[G.rb ? 5 : 1];
+                for (int i = 0; i < 14; i++)
+                {
+                    double a0 = i / 14.0 * TAU, a1 = (i + 0.42) / 14 * TAU;
+                    var di = d[i % d.Length] ??= new StringBuilder();
+                    di.Append($"M{F(RAYS)} {F(RAYS)} L{F(RAYS + Math.Cos(a0) * RAYS)} {F(RAYS + Math.Sin(a0) * RAYS)} A{F(RAYS)} {F(RAYS)} 0 0 1 {F(RAYS + Math.Cos(a1) * RAYS)} {F(RAYS + Math.Sin(a1) * RAYS)} Z");
+                }
+                var grads = new StringBuilder(); var paths = new StringBuilder();
+                for (int j = 0; j < d.Length; j++)
+                {
+                    string cj = G.rb ? RB[j] : col;
+                    grads.Append($"<radialGradient id=\"r{j}\" gradientUnits=\"userSpaceOnUse\" cx=\"{F(RAYS)}\" cy=\"{F(RAYS)}\" r=\"{F(RAYS)}\"><stop offset=\"0\" stop-color=\"{Rgba(cj, 0.55)}\"/><stop offset=\"1\" stop-color=\"{Rgba(cj, 0)}\"/></radialGradient>");
+                    paths.Append($"<path d=\"{d[j]}\" fill=\"url(#r{j})\"/>");
+                }
+                _raysMark = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(2 * RAYS)}\" height=\"{F(2 * RAYS)}\" viewBox=\"0 0 {F(2 * RAYS)} {F(2 * RAYS)}\"><defs>{grads}</defs>{paths}</svg>";
+                string stops = G.rb ? $"<stop offset=\"0.3\" stop-color=\"{Rgba("#ff9fd6", 0.55)}\"/><stop offset=\"0.55\" stop-color=\"{Rgba("#9fd8ff", 0.3)}\"/><stop offset=\"1\" stop-color=\"{Rgba("#d6b3ff", 0)}\"/>"
+                    : $"<stop offset=\"0.35\" stop-color=\"{Rgba(col, 0.6)}\"/><stop offset=\"1\" stop-color=\"{Rgba(col, 0)}\"/>";
+                _glowMark = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(2 * GLW)}\" height=\"{F(2 * GLW)}\" viewBox=\"0 0 {F(2 * GLW)} {F(2 * GLW)}\"><defs><radialGradient id=\"g\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(255,255,255,0.85)\"/>{stops}</radialGradient></defs><circle cx=\"{F(GLW)}\" cy=\"{F(GLW)}\" r=\"{F(GLW)}\" fill=\"url(#g)\"/></svg>";
+            }
+            if (G.rays > 0.02)
+                list.Add(new ScreenPiece { Id = "jrays", Svg = _raysMark, W = 2 * RAYS, H = 2 * RAYS, Margin = 0, Opacity = (float)Math.Min(1, G.rays), Transform = W0 * Affine.Translate(cx, cy) * Affine.Rotate(T * 0.35 * 180 / Math.PI) * Affine.ScaleBy(R * 1.9 / RAYS, R * 1.9 / RAYS) * Affine.Translate(-RAYS, -RAYS) });
+            if (G.k > 0.02)
+            {
+                double a = Math.Min(1, Math.Min(1, G.k) * (1 + Math.Sin(T * 4) * 0.04));
+                list.Add(new ScreenPiece { Id = "jglow", Svg = _glowMark, W = 2 * GLW, H = 2 * GLW, Margin = 0, Opacity = (float)a, Transform = W0 * Affine.Translate(cx, cy) * Affine.ScaleBy(R / GLW, R / GLW) * Affine.Translate(-GLW, -GLW) });
+            }
+        }
+
+        // the small particles (all but the loot's pictures): one picture, cut to their box (screen dp, on the grid)
+        void FxPiece(List<ScreenPiece> list, double ox, double oy)
+        {
+            double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            foreach (var p in Pt)
+            {
+                if (p.Type == "loot" && LootPics != null || Moved(p)) continue;
+                double r = Reach(p);
+                if (r <= 0) continue;
+                double X = Gx + ox + p.X * S, Y = Gy + oy + p.Y * S, rr = r * S;
+                x0 = Math.Min(x0, X - rr); x1 = Math.Max(x1, X + rr); y0 = Math.Min(y0, Y - rr); y1 = Math.Max(y1, Y + rr);
+            }
+            x0 = Math.Max(-FX_GRID, Math.Floor(x0 / FX_GRID) * FX_GRID); y0 = Math.Max(-FX_GRID, Math.Floor(y0 / FX_GRID) * FX_GRID);
+            x1 = Math.Min(Wc + FX_GRID, Math.Ceiling(x1 / FX_GRID) * FX_GRID); y1 = Math.Min(Hc + FX_GRID, Math.Ceiling(y1 / FX_GRID) * FX_GRID);
+            if (x1 <= x0 || y1 <= y0) return;
+            var defs = new StringBuilder();
+            var c = new Canvas2D(defs);
+            c.Translate(Gx + ox - x0, Gy + oy - y0); c.Scale(S, S);
+            _flatFx = true;
+            foreach (var p in Pt) if (!(p.Type == "loot" && LootPics != null) && !Moved(p)) DrawP(c, p);
+            _flatFx = false;
+            double w = x1 - x0, h = y1 - y0;
+            list.Add(new ScreenPiece { Id = "jfx", Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\"><defs>{defs}</defs>{c.Markup}</svg>", W = (float)w, H = (float)h, Margin = 0, Transform = Affine.Translate(x0, y0) });
+        }
+
+        // The bits that keep their shape (2026-12-10: a chest's ~100 chips, shreds and dust puffs were drawn again in the
+        // particles' picture every frame, 113 KB of markup): each its own picture, drawn once, then only moved, turned,
+        // flipped (a shred), grown (dust) and faded. Their pieces' numbers are reused (the lowest free), as the shards'.
+        static bool Moved(P p)
+        {
+            switch (p.Type) { case "chip": case "shred": case "splinter": case "bolt": case "gem": case "fluff": case "dust": case "loot": return true; default: return false; }
+        }
+        readonly HashSet<int> _ptSlots = new HashSet<int>();
+        void PtPieces(List<ScreenPiece> list, Affine W0)
+        {
+            _ptSlots.Clear();
+            foreach (var p in Pt) if (p.Slot >= 0) _ptSlots.Add(p.Slot);
+            int next = 0;
+            foreach (var p in Pt)
+            {
+                if (!Moved(p) || p.Type == "loot" && LootPics != null) continue;
+                double k = p.T / p.Life, fade = p.Life - p.T < 0.4 ? (p.Life - p.T) / 0.4 : 1;
+                double op = p.Type == "dust" ? p.A <= 0 ? 0 : Math.Pow(1 - k, 1.6) : fade;
+                if (op <= 0.003) continue;
+                if (p.Mark == null)
+                {
+                    // the bit as it starts (in the middle, not turned, not faded), at the screen's scale
+                    var q = new P { Type = p.Type, C = p.C, K = p.K, Life = p.Life, A = p.A, S = p.S, W = p.W, H = p.H, V = p.V, Vf = p.Vf, Lw = p.Lw, R0 = p.R0, R1 = p.R1 };
+                    double r = Reach(q), w = Math.Max(2, Math.Ceiling(2 * r * S));
+                    var defs = new StringBuilder();
+                    var c = new Canvas2D(defs);
+                    c.Translate(w / 2, w / 2); c.Scale(S, S);
+                    _flatFx = true; DrawP(c, q); _flatFx = false;
+                    p.Mark = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(w)}\" viewBox=\"0 0 {F(w)} {F(w)}\"><defs>{defs}</defs>{c.Markup}</svg>";
+                    p.Mw = w;
+                }
+                if (p.Slot < 0) { while (_ptSlots.Contains(next)) next++; p.Slot = next; _ptSlots.Add(next); }
+                var t = W0 * Affine.Translate(p.X, p.Y);
+                if (p.Type == "dust") { double g = 1 + k * 1.4; t = t * Affine.ScaleBy(g, g); }
+                else if (p.R != 0) t = t * Affine.Rotate(p.R * 180 / Math.PI);
+                if (p.Type == "shred") { double sx = Math.Cos(p.T * p.Vf); t = t * Affine.ScaleBy(sx == 0 ? 0.1 : sx, 1); }
+                t = t * Affine.ScaleBy(1 / S, 1 / S) * Affine.Translate(-p.Mw / 2, -p.Mw / 2);
+                list.Add(new ScreenPiece { Id = "jp" + p.Slot, Svg = p.Mark, W = (float)p.Mw, H = (float)p.Mw, Margin = 0, Opacity = (float)Math.Min(1, op), Transform = t });
+            }
+        }
+
+        // how far a particle draws from its middle this frame (chest units; 0: nothing)
+        static double Reach(P p)
+        {
+            double k = p.T / p.Life;
+            switch (p.Type)
+            {
+                case "dust": return p.S * (1 + k * 1.4);
+                case "ring": case "gring": return p.R0 + (p.R1 - p.R0) * (1 - Math.Pow(1 - k, 2.4)) + (p.Lw != 0 ? p.Lw : 6) + 1;
+                case "iring": return p.R0 + (p.R1 - p.R0) * k * k + p.Lw * 1.4;
+                case "spark": return Math.Sqrt(p.Vx * p.Vx + p.Vy * p.Vy) * 0.03 + 3;
+                case "mote": case "star": case "bubble": case "fluff": return p.S * 1.6 + 2;
+                case "loot": return p.S;
+                case "drop": return p.S * 1.8 + 1;
+                default: return Math.Max(Math.Max(p.W, p.H), Math.Max(p.S, 8)) + 3;
+            }
+        }
+
+        // DrawStageFx's darkening as a piece: its gradient drawn once (it only fades as a whole), small, then scaled up
+        static readonly Dictionary<string, string> VigMark = new Dictionary<string, string>();
+        void Vignette(List<ScreenPiece> list, ChestModel m)
+        {
+            int ti = _charge != null ? _charge.I : (_burst > 0 ? _burstI : Tier);
+            string bse = ChestModels.TIER[ti].Rb ? "#16062c" : "#0b0618";
+            if (!VigMark.TryGetValue(bse, out var mk))
+                VigMark[bse] = mk = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"128\" viewBox=\"0 0 128 128\"><defs><radialGradient id=\"v\" gradientUnits=\"userSpaceOnUse\" cx=\"64\" cy=\"64\" r=\"64\"><stop offset=\"0\" stop-color=\"{Rgba(bse, 0.12)}\"/><stop offset=\"0.16\" stop-color=\"{Rgba(bse, 0.7)}\"/><stop offset=\"1\" stop-color=\"{Rgba(bse, 1)}\"/></radialGradient></defs><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#v)\"/></svg>";
+            double X = Gx + _mo.X * S, Y = Gy + (_lift - m.H * 0.5) * S, R = ChestModels.Hyp(Wc, Hc) * 0.75;
+            list.Add(new ScreenPiece { Id = "jdark", Svg = mk, W = 128, H = 128, Margin = 0, Opacity = (float)Math.Min(1, _dark), Transform = Affine.Translate(X - R, Y - R) * Affine.ScaleBy(R / 64, R / 64) });
+        }
+
+        void DrawStageFx(Canvas2D c, bool dark = true)
         {
             var m = Ch?.M; if (m == null || (_dark < 0.01 && _pillar < 0.01)) return;
             double s = S, X = Gx + _mo.X * s, Y = Gy + (_lift - m.H * 0.5) * s, T = Time; int ti = _charge != null ? _charge.I : (_burst > 0 ? _burstI : Tier);
             bool rb = ChestModels.TIER[ti].Rb; string col = ChestModels.TIER[ti].Fx;
-            if (_dark > 0.01)
+            if (dark && _dark > 0.01)
             {
                 double R = ChestModels.Hyp(Wc, Hc) * 0.75, a = _dark; string bse = rb ? "#16062c" : "#0b0618";
                 c.FillStyle = new CanvasPaint { Kind = 'r', Args = new[] { X, Y, 0, X, Y, R } }.Add(0, Rgba(bse, a * 0.12)).Add(0.16, Rgba(bse, a * 0.7)).Add(1, Rgba(bse, a));
@@ -955,7 +1431,7 @@ namespace SquishSquad.Screens
             if (_pillar > 0.01)
             {
                 double p = Math.Min(1, _pillar), w = m.W * s * (0.3 + 0.45 * p); string cl = rb ? RB[(int)Math.Floor(T * 6) % 5] : col;
-                c.Save(); c.GlobalCompositeOperation = "lighter";
+                c.Save(); if (!_flatFx) c.GlobalCompositeOperation = "lighter";
                 c.FillStyle = new CanvasPaint { Kind = 'l', Args = new[] { X - w, 0, X + w, 0 } }.Add(0, Rgba(cl, 0)).Add(0.32, Rgba(cl, 0.42 * p)).Add(0.5, Rgba("#ffffff", 0.85 * p)).Add(0.68, Rgba(cl, 0.42 * p)).Add(1, Rgba(cl, 0));
                 c.FillRect(X - w, 0, w * 2, Gy);
                 double rx = m.W * s * (0.7 + 0.6 * p);
@@ -991,7 +1467,7 @@ namespace SquishSquad.Screens
                     }
                 }
             }
-            c.Save(); c.GlobalCompositeOperation = "lighter";
+            c.Save(); if (!_flatFx) c.GlobalCompositeOperation = "lighter";
             if (!front)
             {
                 if (C != null)
@@ -1045,17 +1521,17 @@ namespace SquishSquad.Screens
             if (p.Type == "ring" || p.Type == "gring")
             {
                 double r = p.R0 + (p.R1 - p.R0) * (1 - Math.Pow(1 - k, 2.4));
-                c.Save(); if (p.Lw != 0) c.GlobalCompositeOperation = "lighter"; c.StrokeStyle = Rgba(p.C, (1 - k) * 0.95); c.LineWidth = (p.Lw != 0 ? p.Lw : 6) * (1 - k) + 1; c.Translate(p.X, p.Y); if (p.Type == "gring") c.Scale(1, 0.22);
+                c.Save(); if (p.Lw != 0 && !_flatFx) c.GlobalCompositeOperation = "lighter"; c.StrokeStyle = Rgba(p.C, (1 - k) * 0.95); c.LineWidth = (p.Lw != 0 ? p.Lw : 6) * (1 - k) + 1; c.Translate(p.X, p.Y); if (p.Type == "gring") c.Scale(1, 0.22);
                 c.BeginPath(); c.Arc(0, 0, r, 0, TAU); c.Stroke(); c.Restore(); return;
             }
             if (p.Type == "iring")
             {
                 double r = p.R0 + (p.R1 - p.R0) * k * k;
-                c.Save(); c.GlobalCompositeOperation = "lighter"; c.StrokeStyle = Rgba(p.C, Math.Min(1, k * 2.5) * 0.85); c.LineWidth = p.Lw * (0.4 + k); c.BeginPath(); c.Arc(p.X, p.Y, r, 0, TAU); c.Stroke(); c.Restore(); return;
+                c.Save(); if (!_flatFx) c.GlobalCompositeOperation = "lighter"; c.StrokeStyle = Rgba(p.C, Math.Min(1, k * 2.5) * 0.85); c.LineWidth = p.Lw * (0.4 + k); c.BeginPath(); c.Arc(p.X, p.Y, r, 0, TAU); c.Stroke(); c.Restore(); return;
             }
             if (p.Type == "mote" || p.Type == "star" || p.Type == "spark")
             {
-                c.Save(); c.GlobalCompositeOperation = "lighter";
+                c.Save(); if (!_flatFx) c.GlobalCompositeOperation = "lighter";
                 if (p.Type == "spark") { c.StrokeStyle = Rgba(p.C, 1 - k); c.LineWidth = 2.2; c.LineCap = "round"; c.BeginPath(); c.MoveTo(p.X, p.Y); c.LineTo(p.X - p.Vx * 0.03, p.Y - p.Vy * 0.03); c.Stroke(); }
                 else if (p.Type == "mote") { c.FillStyle = new CanvasPaint { Kind = 'r', Args = new[] { p.X, p.Y, 0, p.X, p.Y, p.S } }.Add(0, "rgba(255,255,255,0.95)").Add(0.4, Rgba(p.C, 0.8)).Add(1, Rgba(p.C, 0)); c.BeginPath(); c.Arc(p.X, p.Y, p.S, 0, TAU); c.Fill(); }
                 else
@@ -1080,6 +1556,16 @@ namespace SquishSquad.Screens
                     c.FillStyle = new CanvasPaint { Kind = 'r', Args = new[] { -p.S * 0.3, -p.S * 0.3, 0, 0, 0, p.S } }.Add(0, "#ffffff").Add(0.5, "#c9d3e0").Add(1, "#5f6b80"); c.BeginPath(); c.Arc(0, 0, p.S, 0, TAU); c.Fill(); break;
                 case "gem":
                     { double s = p.S; c.FillStyle = p.C; c.BeginPath(); c.MoveTo(0, -s); c.LineTo(s * 0.8, s * 0.6); c.LineTo(-s * 0.7, s * 0.7); c.ClosePath(); c.Fill(); c.StrokeStyle = "rgba(255,255,255,0.9)"; c.LineWidth = 1.2; c.BeginPath(); c.MoveTo(0, -s); c.LineTo(-s * 0.7, s * 0.7); c.Stroke(); }
+                    break;
+                case "glass":
+                    {
+                        // a pale sliver; its long edge white, brightest when it turns to the light, else a blue hairline
+                        // (two shapes: they're drawn again every frame)
+                        var v = p.V; double glint = Math.Abs(Math.Sin(p.R * 2));
+                        c.BeginPath(); c.MoveTo(v[0][0], v[0][1]); c.LineTo(v[1][0], v[1][1]); c.LineTo(v[2][0], v[2][1]); c.ClosePath();
+                        c.FillStyle = Rgba(p.C, 0.8); c.Fill();
+                        c.StrokeStyle = glint > 0.4 ? Rgba("#ffffff", 0.35 + 0.65 * glint) : "rgba(80,96,170,0.6)"; c.LineWidth = 1.3; c.LineCap = "round"; c.BeginPath(); c.MoveTo(v[0][0], v[0][1]); c.LineTo(v[1][0], v[1][1]); c.Stroke();
+                    }
                     break;
                 case "loot": ChestModels.DrawIcon(c, p.K, p.S, p.C); break;
                 case "drop":

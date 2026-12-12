@@ -9,9 +9,20 @@
 // group's card backdrop (chest-loot.js GROUPS bg, with the card's white
 // centre glow): bg-<group>.webp, 400×232 at 2×.
 //
-//   node tools/shop-art/groupchests.mjs
+//   node tools/shop-art/groupchests.mjs [group ...]
 // Output: assets/squad/gchests/<group>-<size>-<look>.webp and
-// src/squad/groupChestArt.js (the require map).
+// src/squad/groupChestArt.js (the require map). With groups named, only
+// their chests are drawn again; the backdrops and the require map stay.
+// Then node tools/unity/export-shop.mjs (or the Pillow step there) makes
+// Unity's Resources/Shop/img/gc PNGs from these.
+//
+// (2026-12-08) The models come from the app's own chest folder
+// (android/app/src/main/assets/chest, what the smash draws), not the v6
+// design folder (tools/design-v6, no longer in the repo; chest-loot.js, the
+// backdrops' colours, was only there). A chest is sized by everything it
+// draws: one that would stand out of the picture (the Takeout box's handle
+// out of the Rare tile's top) is drawn just small enough to fit; the others
+// keep their size by their body outline (m.bb).
 
 import fs from 'node:fs';
 import http from 'node:http';
@@ -21,10 +32,13 @@ import { connect, evaluate } from './cdp.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
-const DESIGN = path.join(ROOT, 'tools/design-v6');
+const DESIGN = path.join(ROOT, 'android/app/src/main/assets/chest');
 const OUT = path.join(ROOT, 'assets/squad/gchests');
 const OUT_JS = path.join(ROOT, 'src/squad/groupChestArt.js');
-const GROUPS = ['snack', 'fruit', 'ocean', 'pet', 'forest', 'sky', 'dream', 'bakery', 'heroes', 'elemental', 'spooky'];
+const ALL = ['snack', 'fruit', 'ocean', 'pet', 'forest', 'sky', 'dream', 'bakery', 'heroes', 'elemental', 'spooky'];
+const ONLY = process.argv.slice(2);
+for (const g of ONLY) if (!ALL.includes(g)) throw new Error(`no group ${g}`);
+const GROUPS = ONLY.length ? ONLY : ALL;
 const SIZES = ['common', 'rare', 'epic', 'legendary', 'set'];
 const LOOKS = {
   grow: { w: 240, h: 200, grow: true, glow: true, sizes: SIZES },
@@ -32,7 +46,7 @@ const LOOKS = {
   deal: { w: 224, h: 212, grow: false, glow: false, sizes: ['legendary'] },
 };
 const DPR = 2;
-const SCRIPTS = ['chest-loot.js', 'chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js'];
+const SCRIPTS = [...(fs.existsSync(path.join(DESIGN, 'chest-loot.js')) ? ['chest-loot.js'] : []), 'chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js'];
 const PORT = 9600 + Math.floor(Math.random() * 300);
 
 const PAGE = `<!doctype html><html><head><style>html,body{margin:0;background:transparent}#bg{position:absolute;left:0;top:0;width:400px;height:232px}#bg>div{position:absolute;inset:0;background:radial-gradient(circle at 50% 58%, rgba(255,255,255,0.6) 0, rgba(255,255,255,0) 55%)}</style>
@@ -41,6 +55,18 @@ ${SCRIPTS.map((f) => `<script src="/${f}"></script>`).join('\n')}
 window.bgOf = (g) => { document.getElementById('cv').style.display = 'none'; document.getElementById('bg').style.background = window.ChestLoot.GK[g].bg; return true; };
 // Chest Art v2's geo() and render(), at T = 0
 const TAU = Math.PI * 2, IDW = (x, y, o) => { o[0] = x; o[1] = y; };
+// everything a model draws (its parts at rest, no glow or shadow), with its body outline: the box it is fitted by
+const EXT = new Map();
+const ext = (m) => {
+  const key = m.name; if (EXT.has(key)) return EXT.get(key);
+  const N = 900, O = [450, 650], cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+  const c = cv.getContext('2d'); c.translate(O[0], O[1]);
+  for (const p of m.parts) window.ChestModels._drawPart(c, p, IDW, 0, 0);
+  const a = c.getImageData(0, 0, N, N).data; let x0 = N, x1 = -1, y0 = N, y1 = -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (a[(y * N + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const bb = m.bb, r = x1 < 0 ? bb : { x0: Math.min(bb.x0, x0 - O[0]), x1: Math.max(bb.x1, x1 + 1 - O[0]), y0: Math.min(bb.y0, y0 - O[1]), y1: Math.max(bb.y1, y1 + 1 - O[1]) };
+  EXT.set(key, r); return r;
+};
 const rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a.toFixed(3) + ')'; };
 window.draw = (g, ti, w, h, grow, glow, d) => {
   const CM = window.ChestModels, m = CM.model(g, ti), cv = document.getElementById('cv');
@@ -49,7 +75,10 @@ window.draw = (g, ti, w, h, grow, glow, d) => {
   const fit = (mm) => { const bb = mm.bb; return Math.min(w * 0.92 / (bb.x1 - bb.x0), h * 0.84 / (6 - bb.y0)); };
   let s = fit(m);
   if (grow) { let mx = Infinity; for (let i = 0; i < 5; i++) mx = Math.min(mx, fit(CM.model(g, i))); s = mx * Math.pow(s / mx, 0.45); }
-  const G = { s, x: w / 2 - (m.bb.x0 + m.bb.x1) / 2 * s, y: h * 0.91 };
+  // (2026-12-08) never past the picture's top or sides: only a chest that would be cut off is drawn smaller
+  const eb = ext(m), cx = (m.bb.x0 + m.bb.x1) / 2;
+  s = Math.min(s, h * 0.88 / -eb.y0, w * 0.48 / Math.max(cx - eb.x0, eb.x1 - cx));
+  const G = { s, x: w / 2 - cx * s, y: h * 0.91 };
   c.save(); c.setTransform(d, 0, 0, d, 0, 0); c.translate(G.x, G.y); c.scale(G.s, G.s);
   if (ti >= 3 && glow) {
     const R = Math.max(m.W, m.H) * 0.75, cy = -m.H * 0.5, a = 0.5, gr = c.createRadialGradient(0, cy, 0, 0, cy, R);
@@ -97,11 +126,13 @@ try {
         row.push(`'${size}-${look}': require('../../assets/squad/gchests/${g}-${size}-${look}.webp')`);
       }
     }
-    await evaluate(send, `window.bgOf(${JSON.stringify(g)})`);
-    await new Promise((r) => setTimeout(r, 60));
-    const shot = await send('Page.captureScreenshot', { format: 'webp', quality: 90, clip: { x: 0, y: 0, width: 400, height: 232, scale: DPR } });
-    fs.writeFileSync(path.join(OUT, `bg-${g}.webp`), Buffer.from(shot.data, 'base64'));
-    await evaluate(send, `document.getElementById('cv').style.display = ''`);
+    if (!ONLY.length) {
+      await evaluate(send, `window.bgOf(${JSON.stringify(g)})`);
+      await new Promise((r) => setTimeout(r, 60));
+      const shot = await send('Page.captureScreenshot', { format: 'webp', quality: 90, clip: { x: 0, y: 0, width: 400, height: 232, scale: DPR } });
+      fs.writeFileSync(path.join(OUT, `bg-${g}.webp`), Buffer.from(shot.data, 'base64'));
+      await evaluate(send, `document.getElementById('cv').style.display = ''`);
+    }
     row.push(`bg: require('../../assets/squad/gchests/bg-${g}.webp')`);
     lines.push(`  ${g}: { ${row.join(', ')} },`);
     process.stdout.write(`${g} `);
@@ -112,8 +143,8 @@ try {
   server.close();
 }
 
-fs.writeFileSync(
+if (!ONLY.length) fs.writeFileSync(
   OUT_JS,
   `// Generated by tools/shop-art/groupchests.mjs — don't edit.\n// The design's group chests (chest-models.js), by group: '<size>-<look>'\n// (grow 240×200, tile 300×192, deal 224×212; drawn at ${DPR}×),\n// and 'bg', the group's card backdrop (400×232).\nexport const CHEST_NAMES = ${JSON.stringify(names)};\nexport default {\n${lines.join('\n')}\n};\n`,
 );
-console.log(`→ ${path.relative(ROOT, OUT)}, ${path.relative(ROOT, OUT_JS)}`);
+console.log(`→ ${path.relative(ROOT, OUT)}${ONLY.length ? '' : ', ' + path.relative(ROOT, OUT_JS)}`);

@@ -37,10 +37,11 @@ namespace SquishSquad.Screens
             _up.StopAnimation();
             _up.SetValue(0);
             Animated.Spring(_up, new SpringConfig { ToValue = 1, Friction = 8, Tension = 80 }).Start();
+            _sheetBob?.Stop();   // the last sheet's bob stops before it's dropped: sheets open one over another
             _sheetBob = new Loop(_t, 2600);
         }
 
-        void CloseSheet() { _sheet = null; _sheetSvg = null; }
+        void CloseSheet() { _sheetBob?.Stop(); _sheetBob = null; _sheet = null; _sheetSvg = null; }
 
         void SheetWheel(float dy)
         {

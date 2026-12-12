@@ -14,9 +14,49 @@ pixel for pixel. Nothing is redrawn in React Native.
     which is why `src/crib` stays).
   The list and the progress lines come from `src/game/player.js` (`menuGames`); the card pictures are drawn in
   `webgame/app/games.js` in the style of the design's own game icons.
-- **The 7 yard games** (Hoop Shot … Ping-Pong) are only in the house: a YARD GAMES button (the menu's gold tab style)
-  in the backyard opens the same page with them, over the house. They're no longer on the Mini Games page.
-  Since 2026-11-18 they're the designer's Nov 17 versions (see "The yard games' zip" below).
+- **The 9 yard games** (Hoop Shot, Bounce Dunk, Hoop Climb … Ping-Pong) are only in the house: a YARD GAMES button
+  (the menu's gold tab style) in the backyard opens the same page with them, over the house. They're no longer on the
+  Mini Games page. Since 2026-11-18 they're the designer's Nov 17 versions (see "The yard games' zip" below); the
+  basketball three are this repo's own (below).
+
+## The basketball yard games (2026-12-07)
+
+The user: "we will take the current game i have, hoop climb and bounce dunk as the games for the basketball yard games;
+bounce and dunk need to match the texture and resolutions and characters of the original game in squish squad asmr;
+next, the original basketball game i want it to behave like the horse game, the only thing i want to take from the
+horse game is the changing of positions". The Basketball Hoop (YRD-102) opens three cards, side by side after Hoop Shot:
+
+- **Hoop Shot** (`app/yg-hoop.js`, v4; it replaces the zip's file, and the old yg-hoop.js patches are gone): every 3
+  baskets you walk round the hoop to the next of 6 spots (left, right, far back...), the camera coming round behind you.
+  The walk is one camera move, like a film's (v5, the user: "the map just fades away which is weird, it needs to be
+  seamless like a movie scene"): the camera's angle and distance ease from spot to spot over ~1-1.4 s (longer for a
+  bigger turn) and the yard is drawn again from the camera every frame; one drawing, nothing fades or slides. While it
+  moves the yard's `<svg>` has the class `yg-cam`; in Unity (`YardGames.camLite`, set by yard-host.js) it's a lighter
+  yard meanwhile (`drawCourt(sv, lo)`: no mowing stripes, grain, cracks, leaves, fence boards, siding or tile lines),
+  drawn at half the px each frame (YardScreen `CamLayer`), the whole yard again once the camera stops.
+  v6: no aiming (the user: "maybe we change it to a target moving ... when it's the right place to hit to get the hoop
+  it turns green and the hoop continues to go so you continue to do shots ... instead of having to aim"). A target, a
+  ring with four ticks at the rim's height, slides to and fro across the hoop, 0.6 m each way of its middle (riding
+  along with the hoop once that moves), at 0.6 m/s, 0.7 once the hoop moves (20 points), 0.8 from 50. Tap anywhere (or
+  space) and the ball is thrown at it; it's GREEN while that throw goes in (simulated each frame with the game's own
+  physics, as the old path was: green always scores; dead centre swishes). The ball comes down where the hoop will be
+  when it gets there, as far off it as the target is off the hoop now, so a target over the sliding hoop still scores.
+  Green ~0.3 s every ~1.5-2 s at every stage (measured in the browser). It replaced v5.1's pull-to-aim with a ring where
+  the moving hoop would be (the user: "when the hoop starts moving ... the marking when aiming is kind of hard").
+- **Bounce Dunk** (`app/yg-dunk.js`, from the Bounce Dunk prototype): tap to bounce the ball, drop it down through each
+  hoop; 2 coins a hoop, 4 after three smooth ones. On the yard games' engine: the same stage, creature, HUD, intro
+  poster and results card as the others. Its picture (card and intro) shows your creature's paws up without the upper
+  arms joining them to its body (the user: "take away the arm extensions"): `noArm: 1` in the poster's pose, a rig pose
+  channel added by a patch (rive-rig.js: the raised arm's tube `E.armT` faded out by it).
+- **Hoop Climb** (`app/yg-climb.js`, from the Hoop Climb prototype): a target sweeps at the next hoop's height, tap to
+  stop it, the ball goes where it stopped; 2 coins a hoop; the hoops slide from 10.
+- Hoop Shot's and Hoop Climb's pictures (card and intro) leave out the upper arms too, as Bounce Dunk's (the user:
+  "remove the arm extensions from hoop shoot and hoop climb images as well"): `noArm: 1` in their poster poses
+  (Hoop Shot's in yg-intros.js, by a patch; Hoop Climb's in `app/yg-climb.js`).
+- Bounce Dunk and Hoop Climb pay coins, not stars: their results card has no stars row (yard-games.js only draws it
+  when the game has `stars`, patched).
+- Buying the hoop says "Hoop Shot, Bounce Dunk & Hoop Climb unlocked! Play them in YARD GAMES" and marks all three NEW
+  (`app/games.js` `yardGameOf` `many`, `yardNew`).
 
 ## The yard games' zip (2026-11-18)
 
@@ -24,7 +64,7 @@ pixel for pixel. Nothing is redrawn in React Native.
 work) is laid over the prototype: `YARD_ZIP` in `webgame/lib/prototype.mjs`. Any file in the zip's `app/` folder
 replaces the prototype's file of the same name. What that changes:
 
-- **The 7 games** are the landscape versions (780 x 360 stage, `land: true`): Hoop Shot with its aim path, Penalty Kick
+- **The 7 games** are the landscape versions (780 x 360 stage, `land: true`): Hoop Shot with its aim path (since v6 a sliding target you tap at), Penalty Kick
   with the run-up and the keeper's dive, Slide & Splash with the long slide and the kiddie pool, Ping-Pong with paddles in
   the paws, and so on. Each opens on an intro poster (`yg-intros.js`, added to the menu page by a patch) with your
   creature drawn in look 3.
@@ -114,6 +154,42 @@ A newer yard zip: replace the file (same name) and run the build and tests. (Bot
 2026-11-28, commit 9498f61; the build needs them at the repo root: `git show "9498f61^:yard-mini-games.zip" >
 yard-mini-games.zip`, the same for `Squish Squad Prototype Nov13.zip`. Don't commit them back.) A file the zip has that the prototype
 doesn't is only shipped if a page loads it (add its `<script>` with a patch, like `yg-intros.js`).
+
+**Slide & Splash, the user's version (2026-12-06/08):** `webgame/app/yg-slide.js` replaces the zip's. It is made by
+`webgame/tools/slide/patch.mjs` from the zip's `app/yg-slide.js` (the header names the original's hash); every edit
+there carries the user's words. Too large for `patches.mjs` (84 KB → 152 KB), so a new designer drop is redone with:
+`node webgame/tools/slide/patch.mjs webgame/.cache/yard-mini-games-*/yard-mini-games/app/yg-slide.js webgame/app/yg-slide.js`
+(it stops at the first edit that no longer matches). Then `node tools/unity/rig/jsc.mjs` for Unity. What it changes:
+- **The ride:** 3 km (43200 px; ~40-75 s) down 3 lanes on a wide chute (one swipe, arrow key or round arrow button at the
+  screen's middle edges moves you one lane, in one smooth glide, the camera holding still: only the rider moves across); the
+  start high in the sky (only the tower and its stairs, the ground coming into view as you come down); the Squish Squad look
+  (orange slide, yellow deck, backyard lawn, tall side walls). What's on it lies in the chute's own plane, sized to a lane: sand
+  drifts, leaf piles, striped swim rings, mud (slow you), blue splash puddles and long lane-wide gold arrow strips (speed you
+  up), and wooden kicker ramps 1-3 lanes wide (big and tall: 48 x 36, the hop 470 high), each with a big log across the
+  whole chute right after it (take the ramp and you hop it, miss it and you bonk); the next row comes at least 1150 px after
+  a log. A boost's speed stays (nothing bleeds it off; only what you hit takes speed away) and comes with a one-second nitro
+  rush (you surge ahead, the view pulls back, streaks race past); a puddle or strip is picked up whenever you pass over it,
+  however fast (the frame's whole sweep is checked, and the pickup is a little wider than a lane). After the first stretch
+  (where you speed up to the slide's pace) nothing pulls the speed back up or down: a hit leaves you as slow as it made you
+  (40, 35...), never under 30. The end: a checkered band, then five huge yellow arrows across the chute all the way to
+  its edge (no striped lip); the lip's front is drawn only at its side, so nothing of the slide covers you as you leave it. The speed meter bottom left under the left arrow (the
+  speed rounded, as the landing counts it, and the splash it makes now), no progress map, no wind lines.
+- **The landing, by the speed shown** (rounded: 99.6 shows 100 and counts as 100):
+  - under 80: the splash stays in the pool (its column and crown grow with speed, biggest at 70-79), friends calm;
+  - 80-89: that splash plus big drops landing on the screen (no wave), friends stressed;
+  - 90+: a free fall from the sky, coming down from the upper left (hands up, legs kicking, no spin); every friend
+    looks up there, head tilted, as you fall; the whole wave at the screen, the two friends on the grass knocked flat
+    ("Again!" / "Yay!"); the water left in the pool drops by 30% (its dark inner wall shows);
+  - 100+: the friends freak out, and the two friends in the pool (a 4th friend sits there now) fly out at the screen,
+    splat and climb back ("YAY!" / "Woohoo!"); the two on the grass jump, looking up-left, and run off the screen in a
+    panic BEFORE you land, stay away while the water flies, run back in once the screen has cleared, then laugh
+    ("Again!" / "Yay!"); while off the screen their rigs hold still. The pool's water drops by 70%. You stay in the pool.
+- **No arm tubes on any creature in this game**: each paw is kept within reach of its shoulder (`notube-fn.js`), the
+  upper-arm tube hidden. Birds flap their wings out instead of raising them over their face.
+- **In Unity:** the game's falling layer is a `.yg-crl` layer (Unity draws only `<svg>` and `.yg-crl` stage children),
+  and with no WebAudio its synth beeps play the named clips instead (the dive's whoosh, the friends' pop / boing). The
+  two lane arrows are drawn by Unity (`YardGameArt.Pad`, from yard-host.js `ui().pad`).
+  Check it off Unity: `dotnet run -c Release --project tools/unity/yard-test -- slideend 105 [dir]`.
 - **SHOP** (and the coin / gem pills) opens Home's Shop tab, as before; its squish tab comes back to the Menu.
 - **The settings gear** opens the Lobby (Squad, level road, trophies, settings…) with a MAIN MENU pill back.
 - Players in the guided tutorial stay on the Lobby and the old Crib until it's done: the tutorial points at them

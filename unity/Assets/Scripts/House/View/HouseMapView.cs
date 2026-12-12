@@ -39,7 +39,8 @@ namespace SquishSquad.House.View
 
         public HouseMapView(Transform parent, HouseCreatures sim, float screenK, string mapJson, string bitsJson, string template)
         {
-            _parent = parent; _sim = sim; _k = screenK; _P = ((JObj)HouseJson.Parse(mapJson)).Obj("pieces"); _bits = ((JObj)HouseJson.Parse(bitsJson)).Arr("svgs"); _tpl = template;
+            var go = new GameObject("house map"); go.transform.SetParent(parent, false);
+            _parent = go.transform; _sim = sim; _k = screenK; _P = ((JObj)HouseJson.Parse(mapJson)).Obj("pieces"); _bits = ((JObj)HouseJson.Parse(bitsJson)).Arr("svgs"); _tpl = template;
         }
 
         Affine Frame => Affine.ScaleBy(_k / UiPiece.PxPerDp, _k / UiPiece.PxPerDp);
@@ -79,12 +80,31 @@ namespace SquishSquad.House.View
         string HitId(double fx, double fy, double now)
         {
             if (!_sim.Map) return OnRoomButton(fx, fy) ? "btn" : null;
+            if (!_up) return null;   // (still coming up)
             var b = R("back"); if (b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]) return "back";
             if (_sim.MapGo != null) return null;
             double s = Sc(now), mx = _ox + (fx - _ox) / s, my = _oy + (fy - _oy) / s;
-            foreach (var t in _tiles) if (mx >= t.x0 && mx <= t.x1 && my >= t.y0 && my <= t.y1) return "room:" + t.rk;
+            var rk = RoomAt(mx, my);
+            return rk != null ? "room:" + rk : null;
+        }
+        // the room at a point of the map, as the page's own taps: the labels lie over the rooms' outlines (the last one of each
+        // on top), and an outline is its shape. (2026-12-01: an outline was the box round all the numbers of its path, H and V
+        // read as x, y pairs, and the first room's box won over the others' labels: Kitchen opened the Living Room.)
+        string RoomAt(double x, double y)
+        {
+            for (int i = _tiles.Count - 1; i >= 0; i--) { var t = _tiles[i]; if (x >= t.x0 && x <= t.x1 && y >= t.y0 && y <= t.y1) return t.rk; }
+            for (int i = _sils.Count - 1; i >= 0; i--) if (Inside(_sils[i].shape, x, y)) return _sils[i].rk;
             return null;
         }
+        static bool Inside(Polyline shape, double x, double y)
+        {
+            bool inside = false;
+            foreach (var c in shape.Contours)
+                for (int i = 0, j = c.Count - 1; i < c.Count; j = i++)
+                    if ((c[i].Y > y) != (c[j].Y > y) && x < (c[j].X - c[i].X) * (y - c[i].Y) / (c[j].Y - c[i].Y) + c[i].X) inside = !inside;
+            return inside;
+        }
+        readonly List<(string rk, Polyline shape)> _sils = new List<(string rk, Polyline shape)>();
         /// <summary>A press began at a frame point (the map's taps, or the room's map button): what it's on is held.</summary>
         public void PressDown(double fx, double fy, double now) => _downId = Held = HitId(fx, fy, now);
         /// <summary>The finger moved: held only while it's still on what the press began on.</summary>
@@ -99,10 +119,75 @@ namespace SquishSquad.House.View
         {
             _used.Clear();
             if (roomButton && !_sim.Map) RoomButton(true);
-            if (!_sim.Map) { _wasMap = false; foreach (var kv in _p) if (!_used.Contains(kv.Key)) kv.Value.Visible = false; return; }
+            if (!_sim.Map) { _wasMap = false; _up = false; if (_stage != null) LetGo(); foreach (var kv in _p) if (!_used.Contains(kv.Key)) kv.Value.Visible = false; return; }
+            if (!_up && !Opens(now, roomButton)) return;
             _sim.MapTick(now);
-            if (!_sim.Map) { foreach (var p in _p.Values) p.Visible = false; return; }
-            _vals = _sim.MapVals();
+            if (!_sim.Map) { if (_stage != null) LetGo(); _up = false; foreach (var p in _p.Values) p.Visible = false; return; }
+            _vals = Ahead ? _sim.MapValsSoon(HouseRoomView.Work) : _sim.MapVals();
+            Draw(now);
+            _stage?.Step();
+        }
+
+        // ---- (2026-11-30) the map comes up once it's drawn: its values worked out on another thread, its picture (~0.9 s of the
+        // A15's GPU drawn in one go) and its labels drawn over a few frames behind the room (PieceStage); from then on it's
+        // there at once. It was two frames of ~300 and ~600 ms.
+        static bool Ahead => Application.isPlaying && SquishSquad.App.PerfLab.StagedOpen;
+        bool _up; volatile bool _working;
+        PieceStage _stage;
+        /// <summary>The rooms' colours are being read on another thread: the save and the simulation must stand (HouseScreen).</summary>
+        public bool Working => _working;
+        string _svgKey, _svg; volatile bool _svgBusy;
+        bool Opens(double now, bool roomButton)
+        {
+            if (!Ahead) { _up = true; return true; }
+            if (roomButton) RoomButton(true);   // (held as it was pressed, till the map is there)
+            foreach (var kv in _p) if (!_used.Contains(kv.Key)) kv.Value.Visible = false;
+            if (!_sim.MapRoomsKnown)
+            {
+                if (_working) return false;
+                _working = true;
+                HouseRoomView.Work(() => { try { _sim.MapRooms(); } catch (Exception) { } finally { _working = false; } });
+                return false;
+            }
+            _vals = _sim.MapValsSoon(HouseRoomView.Work);
+            if (_vals == null) { if (_sim.MapFailed) { _up = true; return true; } return false; }
+            string season = _sim.SeasonNow(), key = PicKey(season);
+            if (!(_drawn.TryGetValue("pic", out var k0) && k0 == key) && _svgKey != key)
+            {
+                if (_svgBusy) return false;
+                _svgBusy = true; var vals = _vals;
+                HouseRoomView.Work(() => { try { var m = HouseCreatures.MapSvg(_tpl, vals); _svg = m; _svgKey = key; } catch (Exception) { _svg = null; _svgKey = key; } finally { _svgBusy = false; } });
+                return false;
+            }
+            if (_stage == null)
+            {
+                _stage = new PieceStage(_parent);
+                Draw(now);
+                foreach (var p in _p.Values) p.Visible = false;
+                _used.Clear(); if (roomButton) RoomButton(true);
+            }
+            if (!_stage.Step()) return false;
+            _wasMap = false; _used.Clear();   // (the stage stays: a label that changes is drawn a frame or two later)
+            return _up = true;
+        }
+        // closed with pictures still to draw: those pieces are made again the next time
+        void LetGo()
+        {
+            List<string> gone = null;
+            foreach (var kv in _p) if (kv.Value != null && kv.Value.Waiting) (gone ??= new List<string>()).Add(kv.Key);
+            _stage.Drop(); _stage = null;
+            if (gone == null) return;
+            foreach (var id in gone) { Object.Destroy(_p[id].gameObject); _p.Remove(id); _drawn.Remove(id); }
+        }
+        string PicKeyNow(string season) => HouseJson.Stringify(_vals.Arr("mapTiles")?.ConvertAll(t => (object)((t as JObj)?.Num("glow") ?? 0))) + _vals.Obj("mx").Str("grass") + _vals.Obj("mx").Str("label") + season;
+        string PicKey(string season)
+        {
+            if (_picFor != _vals || _picSeason != season) { _picFor = _vals; _picSeason = season; _picKey = PicKeyNow(season); }
+            return _picKey;
+        }
+
+        void Draw(double now)
+        {
             if (_vals == null) { Toast?.Invoke("The map needs the drawing engine"); _sim.CloseMap(); return; }
             if (!_wasMap) { _wasMap = true; _sc = _scFrom = _scTo = 0.92; _op = _opFrom = _opTo = 0; _fade = 0; _fadeT0 = -1; }
             // the zoom: scale(0.92) -> scale(1) as it shows; scale(2.6) about the picked room
@@ -123,9 +208,8 @@ namespace SquishSquad.House.View
             bg.Transform = Frame * Affine.Translate(FX0, FY0);
             // ((2026-11-29) the picture's key made again only for new values or another season, not every frame)
             string season = _sim.SeasonNow();
-            if (_picFor != _vals || _picSeason != season) { _picFor = _vals; _picSeason = season; _picKey = HouseJson.Stringify(_vals.Arr("mapTiles")?.ConvertAll(t => (object)((t as JObj)?.Num("glow") ?? 0))) + mx.Str("grass") + mx.Str("label") + season; }
-            string svg = null; string key = _picKey;
-            var pic = Drawn("pic", key, () => { svg ??= HouseCreatures.MapSvg(_tpl, _vals); return (svg, 852, 393); }, O + 1, 0);
+            string svg = null; string key = PicKey(season);
+            var pic = Drawn("pic", key, () => { svg ??= _svgKey == key && _svg != null ? _svg : HouseCreatures.MapSvg(_tpl, _vals); _svg = null; _svgKey = null; return (svg, 852, 393); }, O + 1, 0);
             pic.Transform = Frame * zoom; pic.Opacity = o;
             Labels(zoom, o);
             // the cream fade as the room is entered
@@ -176,7 +260,7 @@ namespace SquishSquad.House.View
         // each room's label: translate(-50%, -50%) scale(sc) at (lx, ly), under the map's zoom
         void Labels(Affine zoom, float op)
         {
-            _tiles.Clear();
+            _tiles.Clear(); _sils.Clear();
             var tiles = _vals.Arr("mapTiles"); if (tiles == null) return;
             // (2026-11-29) each label's layout (its texts measured, its key, its silhouette's box) kept for the map's values:
             // a tile's values are the same object until the values change, and the label is drawn again only then
@@ -192,12 +276,12 @@ namespace SquishSquad.House.View
                 double lx = m.Num("lx"), ly = m.Num("ly"), sc = m.Num("sc", 1), ps = Held == L.HeldId ? 0.92 : 1;   // (held: 92 % about the label's centre)
                 p.Transform = Frame * zoom * Affine.Translate(lx, ly) * Affine.ScaleBy(sc * ps, sc * ps) * Affine.Translate(-cw / 2, -Hl / 2 + canvasTop);
                 p.Opacity = op;
-                // where a tap picks this room: its label, and its silhouette's box
+                // where a tap picks this room: its label, and its outline
                 _tiles.Add((rk, lx - cw / 2 * sc, ly + (-Hl / 2 + canvasTop) * sc, lx + cw / 2 * sc, ly + (-Hl / 2 + canvasTop + ch) * sc));
-                if (L.Sil) _tiles.Add((rk, L.X0, L.Y0, L.X1, L.Y1));
+                if (L.Sil != null) _sils.Add((rk, L.Sil));
             }
         }
-        sealed class LabAt { public string Key, HeldId; public float Cw, Ch; public double Hl, Top, X0, Y0, X1, Y1; public bool Sil; }
+        sealed class LabAt { public string Key, HeldId; public float Cw, Ch; public double Hl, Top; public Polyline Sil; }
         readonly Dictionary<JObj, LabAt> _labs = new Dictionary<JObj, LabAt>(); JObj _labsFor;
         readonly List<string> _labIds = new List<string>();
 
@@ -251,9 +335,13 @@ namespace SquishSquad.House.View
                 if (more) { u.Box((float)fx, (float)fy, (float)moreW, 24, new BoxStyle { Background = "#fff6e2", Radius = 12, Shadows = new[] { new Shadow("#4a2e1a", 0, 0, 0, 1.5f) } }); u.Text(m.Str("moreN"), (float)(fx + (moreW - UiSvg.BoxWidth(m.Str("moreN"), moS)) / 2), (float)(fy + (24 - UiSvg.LineBox(moS)) / 2), moS); }
                 return (u.Markup, cw, ch);
             }, O + 5);
-            var nums = Regex.Matches(m.Str("sil") ?? "", "-?[\\d.]+"); double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-            for (int k = 0; k + 1 < nums.Count; k += 2) { double a = double.Parse(nums[k].Value, CultureInfo.InvariantCulture), b = double.Parse(nums[k + 1].Value, CultureInfo.InvariantCulture); x0 = Math.Min(x0, a); y0 = Math.Min(y0, b); x1 = Math.Max(x1, a); y1 = Math.Max(y1, b); }
-            return new LabAt { Key = key, HeldId = "room:" + rk, Cw = cw, Ch = ch, Hl = Hl, Top = canvasTop, Sil = x0 < x1, X0 = x0, Y0 = y0, X1 = x1, Y1 = y1 };
+            Polyline sil = null;
+            if (!string.IsNullOrEmpty(m.Str("sil")))
+            {
+                var node = new SvgNode { Tag = "path" }; node.Attrs.Add(new KeyValuePair<string, string>("d", m.Str("sil")));
+                sil = Geometry.Flatten(node, Affine.Identity, 0.5, out _);
+            }
+            return new LabAt { Key = key, HeldId = "room:" + rk, Cw = cw, Ch = ch, Hl = Hl, Top = canvasTop, Sil = sil };
         }
 
 
@@ -261,10 +349,11 @@ namespace SquishSquad.House.View
         public void Tap(double fx, double fy, double now)
         {
             var b = R("back"); if (b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]) { _sim.CloseMap(); return; }
-            if (_sim.MapGo != null) return;
+            if (_sim.MapGo != null || !_up) return;
             // the map's point under the tap (its zoom undone)
             double s = Sc(now), mx = _ox + (fx - _ox) / s, my = _oy + (fy - _oy) / s;
-            foreach (var t in _tiles) if (mx >= t.x0 && mx <= t.x1 && my >= t.y0 && my <= t.y1) { _sim.MapPick(t.rk, now); return; }
+            var rk = RoomAt(mx, my);
+            if (rk != null) _sim.MapPick(rk, now);
         }
 
         public void Destroy() { foreach (var p in _p.Values) if (p != null) Object.Destroy(p.gameObject); _p.Clear(); }

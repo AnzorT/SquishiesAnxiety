@@ -10,7 +10,7 @@ namespace SquishSquad.Vector
     {
         public string Tag;
         public readonly List<KeyValuePair<string, string>> Attrs = new List<KeyValuePair<string, string>>(4);
-        public readonly List<SvgNode> Children = new List<SvgNode>(2);
+        public readonly List<SvgNode> Children = new List<SvgNode>();
         public SvgNode Parent;
         public string Text;
 
@@ -36,10 +36,26 @@ namespace SquishSquad.Vector
             if (v != null) return v;
             var st = this["style"];
             if (st == null) return null;
-            foreach (var part in st.Split(';'))
+            // (2026-11-30: read in place, only what's asked for made: a split and two strings a property an element was much of
+            //  the garbage a redrawn picture makes)
+            for (int i = 0; i < st.Length;)
             {
-                int c = part.IndexOf(':');
-                if (c > 0 && part.Substring(0, c).Trim() == name) return part.Substring(c + 1).Trim();
+                int e = st.IndexOf(';', i); if (e < 0) e = st.Length;
+                int c = st.IndexOf(':', i, e - i);
+                if (c > i)
+                {
+                    int a = i, b = c;
+                    while (a < b && char.IsWhiteSpace(st[a])) a++;
+                    while (b > a && char.IsWhiteSpace(st[b - 1])) b--;
+                    if (b - a == name.Length && string.CompareOrdinal(st, a, name, 0, name.Length) == 0)
+                    {
+                        a = c + 1; b = e;
+                        while (a < b && char.IsWhiteSpace(st[a])) a++;
+                        while (b > a && char.IsWhiteSpace(st[b - 1])) b--;
+                        return SvgMarkup.Part(st, a, b - a);
+                    }
+                }
+                i = e + 1;
             }
             return null;
         }
@@ -60,8 +76,8 @@ namespace SquishSquad.Vector
                 if (lt < 0) lt = n;
                 if (lt > i)
                 {
-                    var t = s.Substring(i, lt - i);
-                    if (t.Trim().Length > 0) stack[stack.Count - 1].Children.Add(new SvgNode { Tag = "#text", Text = Unescape(t), Parent = stack[stack.Count - 1] });
+                    int w = i; while (w < lt && char.IsWhiteSpace(s[w])) w++;
+                    if (w < lt) stack[stack.Count - 1].Children.Add(new SvgNode { Tag = "#text", Text = Unescape(s.Substring(i, lt - i)), Parent = stack[stack.Count - 1] });
                 }
                 if (lt >= n) break;
                 if (Starts(s, lt, "<!--")) { int e = s.IndexOf("-->", lt + 4, StringComparison.Ordinal); i = e < 0 ? n : e + 3; continue; }
@@ -69,14 +85,14 @@ namespace SquishSquad.Vector
                 if (lt + 1 < n && s[lt + 1] == '/')
                 {
                     int e = s.IndexOf('>', lt);
-                    var name = s.Substring(lt + 2, (e < 0 ? n : e) - lt - 2).Trim();
+                    var name = Part(s, lt + 2, (e < 0 ? n : e) - lt - 2).Trim();
                     for (int k = stack.Count - 1; k > 0; k--) if (stack[k].Tag == name) { stack.RemoveRange(k, stack.Count - k); break; }
                     i = e < 0 ? n : e + 1;
                     continue;
                 }
                 int j = lt + 1;
                 while (j < n && !char.IsWhiteSpace(s[j]) && s[j] != '>' && s[j] != '/') j++;
-                var node = new SvgNode { Tag = s.Substring(lt + 1, j - lt - 1), Parent = stack[stack.Count - 1] };
+                var node = new SvgNode { Tag = Part(s, lt + 1, j - lt - 1), Parent = stack[stack.Count - 1] };
                 bool selfClose = false;
                 for (;;)
                 {
@@ -86,7 +102,7 @@ namespace SquishSquad.Vector
                     if (s[j] == '/') { selfClose = true; j++; continue; }
                     int a = j;
                     while (j < n && s[j] != '=' && !char.IsWhiteSpace(s[j]) && s[j] != '>' && s[j] != '/') j++;
-                    var key = s.Substring(a, j - a);
+                    var key = Part(s, a, j - a);
                     while (j < n && char.IsWhiteSpace(s[j])) j++;
                     string val = "";
                     if (j < n && s[j] == '=')
@@ -98,7 +114,7 @@ namespace SquishSquad.Vector
                             char q = s[j];
                             int e = s.IndexOf(q, j + 1);
                             if (e < 0) e = n;
-                            val = Unescape(s.Substring(j + 1, e - j - 1));
+                            val = Unescape(Part(s, j + 1, e - j - 1));
                             j = e + 1;
                         }
                         else
@@ -115,6 +131,22 @@ namespace SquishSquad.Vector
                 i = j;
             }
             return root;
+        }
+
+        // ---- the same short strings (tags, attributes' names, colours, small numbers) made once a thread (2026-11-30): a picture's
+        // parsing made one for each, on every redraw
+        [ThreadStatic] static string[] _parts;
+        internal static string Part(string s, int at, int n)
+        {
+            if (n == 0) return "";
+            if (n > 24) return s.Substring(at, n);
+            uint h = 2166136261;
+            for (int k = 0; k < n; k++) h = (h ^ s[at + k]) * 16777619;
+            var t = _parts ??= new string[4096];
+            int i = (int)((h ^ (h >> 15)) & 4095);
+            var was = t[i];
+            if (was != null && was.Length == n && string.CompareOrdinal(was, 0, s, at, n) == 0) return was;
+            return t[i] = s.Substring(at, n);
         }
 
         static bool Starts(string s, int at, string what) => string.CompareOrdinal(s, at, what, 0, what.Length) == 0;
@@ -158,10 +190,12 @@ namespace SquishSquad.Vector
         }
 
         // one number at i (skipping spaces and commas before it); i moves past it
-        public static bool TryRead(string s, ref int i, out float v)
+        public static bool TryRead(string s, ref int i, out float v) => TryRead(s, ref i, s.Length, out v);
+        /// <summary>The same in s[..end) (a transform's numbers before its ")", no substring).</summary>
+        public static bool TryRead(string s, ref int i, int end, out float v)
         {
             v = 0;
-            int n = s.Length;
+            int n = end;
             while (i < n && (char.IsWhiteSpace(s[i]) || s[i] == ',')) i++;
             if (i >= n) return false;
             int start = i;

@@ -1,8 +1,12 @@
 // A chest being opened over a screen (ShopScreen.js / LevelRoadScreen.js `smash` + VaultLoader): the smash comes up at
-// once on the chest that was tapped (its server answer on its way), "To the treasure vault" over it until the smash has
-// painted and at least 1.6 s have gone by; the answer fills it in when it lands (no answer: an error, the opening ends);
-// COLLECT opens the next chest of a bundle or a claim (Rolled) on the same page, or ends it (OnDone, with each result
-// collected: the host's toast).
+// once on the chest that was tapped (its server answer on its way), "To the treasure vault" over it until the smash is
+// ready: drawn once under it and the server's answer in (2026-12-05: the vault's coin walks with that loading; an
+// answer later than ANSWER_MAX isn't waited for: the smash holds a tap until it lands, as before). The answer fills
+// the smash in when it lands (no answer: an error, the opening ends); COLLECT opens the next chest of a bundle or a
+// claim (Rolled) on the same page, or ends it (OnDone, with each result collected: the host's toast).
+// The gem jar (req.IsJar, 2026-12-08): "To the gem vault" (VaultView's gem look), then the jar smashed in the gem vault
+// (ChestSmashView.StartJar); nothing to wait for (its gems were granted with the purchase); COLLECT hands the purchase's
+// answer (req.Grant) to OnCollected and ends it.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Anim;
@@ -17,10 +21,13 @@ namespace SquishSquad.Screens
         VaultView _vault;
         readonly Queue<IDictionary<string, object>> _queue = new Queue<IDictionary<string, object>>();
         IDictionary<string, object> _current;
-        bool _shown;
+        bool _shown, _painted, _answered;
+        const double ANSWER_MAX = 10000;
         public Action<IDictionary<string, object>> OnCollected;
         public Action OnDone;
         public bool Finished { get; private set; }
+        /// <summary>The vault's loading screen is still up (taps don't reach the smash).</summary>
+        public bool VaultUp => _vault != null;
 
         /// <summary>`buddyKey`: the player's squishy's picture in the vault's coin (null: a paw). `random`: the engine's
         /// generator (default: seeded from the clock).</summary>
@@ -28,20 +35,38 @@ namespace SquishSquad.Screens
         {
             _t = ticker;
             Smash = new ChestSmashView(w, h, ticker, random ?? new XorShift((uint)(Environment.TickCount | 1)).Next);
-            _vault = new VaultView(w, h, ticker, buddyKey, (int)(DateTime.Now.Ticks % VaultView.TIPS.Length));
+            _vault = new VaultView(w, h, ticker, buddyKey, (int)(DateTime.Now.Ticks % VaultView.TIPS.Length), req.IsJar);
             _vault.OnDone = () => _vault = null;
-            Smash.OnShown = () => { _shown = true; _vault?.Ready(); };
+            Smash.OnShown = () => _shown = true;   // (painted: once its pieces have gone to the screen, Pieces)
             Smash.OnCollect = Collect;
-            if (req.Rolled != null && req.Rolled.Count > 0)
+            if (req.IsJar)
             {
+                _answered = true;
+                _current = req.Grant ?? new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = req.JarGems, ["offer"] = "jar" };
+                Smash.StartJar(req.JarGems);
+            }
+            else if (req.Rolled != null && req.Rolled.Count > 0)
+            {
+                _answered = true;
                 foreach (var r in req.Rolled) _queue.Enqueue(r);
                 Next();
             }
             else
             {
                 Smash.Start(req.Group, req.Size, null);
+                // (past ANSWER_MAX the vault stops waiting for it: counted as in, for the vault only)
+                _t.SetTimeout(() => { _answered = true; Loaded(); }, ANSWER_MAX);
                 Await(req);
             }
+            Loaded();
+        }
+
+        // the vault's coin: half the loading for the smash drawn, half for the answer; both in: ready
+        void Loaded()
+        {
+            if (_vault == null) return;
+            _vault.Loading((_painted ? 0.5 : 0) + (_answered ? 0.5 : 0));
+            if (_painted && _answered) _vault.Ready();
         }
 
         async void Await(ChestRequest req)
@@ -49,6 +74,8 @@ namespace SquishSquad.Screens
             IDictionary<string, object> r = null;
             try { r = req.Result != null ? await req.Result : null; } catch (Exception) { }
             if (r == null) { Finish(); return; }
+            _answered = true;
+            Loaded();
             _current = r;
             // the answer for the chest up, or a chest of its own (another group or size)
             if (Prof.Str(Prof.Get(r, "group")) == req.Group && Prof.Str(Prof.Get(r, "size")) == req.Size) Smash.Fill(r);
@@ -73,6 +100,11 @@ namespace SquishSquad.Screens
         {
             if (Finished) return;
             Finished = true;
+            // stop everything the smash and the vault keep re-registering on the host screen's ticker: the opening
+            // is dropped after this, but the ticker lives on (the whole screen), so loops left running pile up
+            // with every chest opened until the frame rate and the memory give out (OPTIMIZATION.md)
+            Smash.Closed = true;
+            _vault?.Close();
             OnDone?.Invoke();
         }
 
@@ -84,7 +116,12 @@ namespace SquishSquad.Screens
         {
             var list = new List<ScreenPiece>();
             // (unseen until it has painted: the vault covers it)
-            if (_shown) list.AddRange(Smash.Pieces());
+            if (_shown)
+            {
+                list.AddRange(Smash.Pieces());
+                // (drawn under the vault as these go to the screen, this frame)
+                if (!_painted) { _painted = true; Loaded(); }
+            }
             if (_vault != null) list.AddRange(_vault.Pieces());
             return list;
         }
@@ -102,7 +139,9 @@ namespace SquishSquad.Screens
         public WithChests(IScreenView under) { Under = under; }
         public List<ScreenPiece> Pieces()
         {
-            if (Opening != null && Opening.Finished) Opening = null;
+            // (a finished opening's pieces leave this frame's list, so its cards' pictures can go now; one opened as a
+            // screen of its own keeps its last card till the next chest starts: ChestSmashView.Start)
+            if (Opening != null && Opening.Finished) { Opening = null; ChestSmashView.ForgetCards(); }
             // (under an opening that covers the screen, the screen under it isn't built or drawn: 2026-11-29; its pieces
             // are hidden meanwhile and come back as they were)
             if (Opening != null && Opening.Covers) return Opening.Pieces();

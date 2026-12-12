@@ -1,0 +1,30 @@
+# the kitchen feeding game: the house's map, Kitchen tapped (its outline, then its label), FEED SQUAD, foods given, back
+start houseall=1
+wait 22
+tap 2197 82
+wait 6
+tap 216 82
+wait 12
+tap 165 100
+wait 4
+shot map
+tap 698 640
+wait 8
+shot kitchen
+step feed-open open=4
+tap 2085 87
+wait 7
+shot feed
+step feed open=2
+drag 560 420 1170 640
+wait 6
+shot fed
+drag 1780 420 1170 640
+wait 6
+drag 420 620 1170 640
+wait 6
+shot fed2
+step feed-back open=3
+back
+wait 5
+shot back

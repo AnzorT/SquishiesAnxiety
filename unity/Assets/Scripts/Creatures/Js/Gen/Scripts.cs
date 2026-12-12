@@ -54,6 +54,8 @@ namespace SquishSquad.Creatures.Js.Gen
             ("yard-games.js", S_yard_games_js.Run),
             ("yg-intros.js", S_yg_intros_js.Run),
             ("yg-hoop.js", S_yg_hoop_js.Run),
+            ("yg-dunk.js", S_yg_dunk_js.Run),
+            ("yg-climb.js", S_yg_climb_js.Run),
             ("yg-soccer.js", S_yg_soccer_js.Run),
             ("yg-hop.js", S_yg_hop_js.Run),
             ("yg-tramp.js", S_yg_tramp_js.Run),

@@ -46,7 +46,7 @@ namespace SquishSquad.Creatures
         {
             // (a step still running may be reading this view's next frame into its second set: PerfLab overlap. Unity
             // disables destroyed objects at the end of the frame, after LateUpdate posted the step)
-            Js.RigThread.Wait();
+            if (NativeRig.StepRunning) Js.RigThread.Wait();   // (2026-11-30: another long call, a friend's mount, isn't waited for)
             Live.Remove(this);
             (_rig as IRigHold)?.Hold(true);
             // a frame read for a draw that won't come (it would be drawn, old, when the view is back)
@@ -92,11 +92,17 @@ namespace SquishSquad.Creatures
         internal void TakeNext()
         {
             if (!_nHas) return;
+            if (LateShapes && _late > 0) return;   // (its picture is still being made: that one first, this one is read again)
             if (_shapes.Out) { try { _shapes.Wait(); } catch (System.Exception) { } _pool.Recycle(); }   // (read, never drawn)
             _pre = _nPre; _hasPre = true; _nPre = null; _nHas = false;
             var s = _shapes; _shapes = _nShapes; _nShapes = s;
             var p = _pool; _pool = _nPool; _nPool = p;
         }
+        // (2026-11-30) the frame's shapes not made yet when it's drawn (the shape threads had no core): the picture stays one
+        // more frame, as with a late step (NativeRig.Skipping); the main thread waited for them, up to 70 ms, and every frame
+        // of the screen with it
+        int _late;
+        bool LateShapes => _drawn && _shapes.Out && !_shapes.Ready && _late < 3 && SquishSquad.App.PerfLab.SkipLate && SquishSquad.App.PerfLab.LateWait && SquishSquad.App.PerfLab.Overlap;
         SvgNode _pre;
         bool _hasPre;
         /// <summary>This view's next frame is read (NativeRig.FrameEnd reads them for the next frame).</summary>
@@ -151,6 +157,9 @@ namespace SquishSquad.Creatures
             int rw = Mathf.Max(8, Mathf.RoundToInt(_rtW * SquishSquad.App.PerfLab.Scale)), rh = Mathf.Max(8, Mathf.RoundToInt(_rtH * SquishSquad.App.PerfLab.Scale));
             _rs = rw / (float)_rtW;
             _rt = new RenderTexture(rw, rh, 24, RenderTextureFormat.ARGB32) { antiAliasing = SquishSquad.App.PerfLab.Msaa, name = "creature", hideFlags = HideFlags.HideAndDontSave };
+            // (2026-11-30: its samples and stencil only ever in the GPU's tile memory: VectorRenderer draws a live creature in one
+            //  pass, its layers made before it)
+            if (SquishSquad.App.PerfLab.Hoist) _rt.memorylessMode = VectorRenderer.InTiles(SquishSquad.App.PerfLab.Msaa);
             _rt.Create();
             float k = boxPx.width / _size;   // screen px per texture px (1 on the reference screen)
             _scaleK = k;
@@ -175,6 +184,7 @@ namespace SquishSquad.Creatures
         public void SetTint(Color tint, float sat)
         {
             if (_show == null) return;
+            if (tint != Color.white || sat != 1) _show.EnableKeyword("SHOW_FULL");
             _show.SetColor("_Tint", tint);
             _show.SetFloat("_Sat", sat);
         }
@@ -197,6 +207,7 @@ namespace SquishSquad.Creatures
         {
             if (_show == null) return;
             float v = frac < 0 ? 2 : frac >= 1.5f ? -1 : 1 - (_padTop + frac * _size) / _rtH;
+            if (v < 1.5f) _show.EnableKeyword("SHOW_FULL");
             _show.SetFloat("_GreyV", v);
         }
 
@@ -306,7 +317,9 @@ namespace SquishSquad.Creatures
             // (a rig stage's squishy that didn't draw since: the picture stays)
             if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn) return;
             // (a long call on the rig's thread, a game's first cast: the picture stays till it's done, RigThread.PostLong)
-            if (Js.RigThread.Busy && !_hasPre && !_shapes.Out && (TreePath || _rig is NativeRig)) return;
+            if ((Js.RigThread.Busy || NativeRig.Skipping) && !_hasPre && !_shapes.Out && (TreePath || _rig is NativeRig)) return;
+            if (LateShapes && !_shapes.WaitFor(NativeRig.MayWait())) { _late++; SquishSquad.App.PerfLog.AddMs("creatures whose shapes were late", 1); return; }
+            _late = 0;
             try
             {
                 int pad = _pad, top = _padTop;

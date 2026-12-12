@@ -83,7 +83,7 @@ namespace SquishSquad.House
                 else
                 {
                     double e = (1 - Math.Cos(u * Math.PI * 2)) / 2; c.X = S0.Xs + e * S0.L; c.Y = S0.Y0 + Math.Sin(u * Math.PI * 4) * 22; c.Face = u < 0.5 ? 90 : -90; c.LiftTo = 4; c.Oy += Math.Sin(now * 0.006) * 3; c.Rot = Math.Sin(now * 0.004) * 7;
-                    HouseRaise(c, "f", 7 * dt); HouseRaise(c, "c", 4 * dt); if (now > c.Bfx) { c.Bfx = now + 260; Emit(c, "drop", now); }
+                    HouseRaise(c, "c", 4 * dt); if (now > c.Bfx) { c.Bfx = now + 260; Emit(c, "drop", now); }
                 }
                 c.Wet = false; return;
             }
@@ -93,14 +93,14 @@ namespace SquishSquad.House
             if (deep && !c.Rsw) { c.Rsw = true; c.Wet = false; Play(c, "swimin"); }
             else if (c.Rsw && !(w && dep > 0.28)) { c.Rsw = false; var so = HsGet(c, "swimout"); Play(c, "swimout"); c.StandUntil = now + (so != null ? so.Num("dur") - 250 : 600); }
             if (!c.Rsw && (w != c.Wet || (w && Math.Abs(dep - c.Wd) > 0.08))) { c.Wet = w; c.Wd = dep; }
-            if (w) { c.Oy += Math.Sin(now * 0.0032 + c.I * 1.3) * 2.2 * dep; HouseRaise(c, "c", 7 * dt); HouseRaise(c, "f", 3 * dt); if (!c.Moving && now > c.Bfx) { c.Bfx = now + 800 + Rand() * 600; Emit(c, "drop", now); } }
+            if (w) { c.Oy += Math.Sin(now * 0.0032 + c.I * 1.3) * 2.2 * dep; HouseRaise(c, "c", 7 * dt); if (!c.Moving && now > c.Bfx) { c.Bfx = now + 800 + Rand() * 600; Emit(c, "drop", now); } }
             if (c.SeatItem == null && c.UseItem == null) c.LiftTo = Beach.OnPier(c.X, c.Y) ? 4 : 0;
             if (c.SeatItem != null && BBob.TryGetValue(c.SeatItem, out var bb)) c.Oy += bb;
             if (c.Mode == "roast" && c.RoastAt != 0 && now > c.RoastAt) { c.RoastAt = 0; c.Mode = "eat"; c.EatEnd = now + 4500; HouseRaise(c, "h", 10); Play(c, EatS()); Say(c, "Toasty!", now); }
             if (c.Mode == "fish" && now > c.FishEnd)
             {
-                c.Gear = null; c.Fish = null; c.Mode = "eat"; c.EatEnd = now + 4000; HouseRaise(c, "h", 20); HouseRaise(c, "f", 12); Play(c, EatS());
-                Say(c, new[] { "A fish!", "Got one!", "A big one!", "Lunch!" }[(int)Math.Floor(Rand() * 4)], now); Toast(c.Name + " caught a fish!");
+                c.Gear = null; c.Fish = null; c.Mode = "eat"; c.EatEnd = now + 4000; HouseRaise(c, "h", 20); Play(c, EatS());
+                Say(c, new[] { "A fish!", "Got one!", "A big one!", "Lunch!" }[(int)Math.Floor(Rand() * 4)], now); Toast(c.Name + " caught a fish!"); Did?.Invoke("fish");
             }
         }
 
@@ -132,9 +132,9 @@ namespace SquishSquad.House
             GoTo(c, s.Num("x") - 12, s.Num("y") + 6, () =>
             {
                 double t = Last; int i = Shells.IndexOf(s); c.Mode = "free"; if (i < 0) { Say(c, "Gone...", t); return; }
-                Shells.RemoveAt(i); S.H["shells"] = S.H.Num("shells") + 1; c.Face = 30; c.N["f"] = Math.Min(100, c.N["f"] + 10);
+                Shells.RemoveAt(i); S.H["shells"] = S.H.Num("shells") + 1; c.Face = 30;
                 var sp = HsGet(c, "shellpick"); Play(c, sp != null ? "shellpick" : "happy"); if (sp != null) c.StandUntil = t + sp.Num("dur") - 200;
-                Say(c, "A shell!", t); Toast("Found a shell! " + HouseJson.JsString(S.H.Num("shells")) + " collected"); ShellsVer++; Saved?.Invoke();
+                Say(c, "A shell!", t); Toast("Found a shell! " + HouseJson.JsString(S.H.Num("shells")) + " collected"); ShellsVer++; Saved?.Invoke(); Did?.Invoke("shell");
             }, now);
         }
         /// <summary>bAct: swim (a spot in the sea), shells (the nearest), fish (a free spot on the pier).</summary>
@@ -169,7 +169,7 @@ namespace SquishSquad.House
             double y0 = Math.Max(150, Math.Min(322, c.Y + 20));
             if (y0 > Beach.Py0 - 34 && y0 < Beach.Py1 + 30) y0 = y0 < (Beach.Py0 + Beach.Py1) / 2 ? Beach.Py0 - 34 : Beach.Py1 + 30;
             double xs = Beach.Shore(y0) + Beach.Ice() + 16;
-            GoTo(c, xs, y0, () => { c.Mode = "surf"; c.Surf = new HouseCreature.SurfRun { T0 = Last, Y0 = y0, Xs = xs, L = Math.Max(60, 812 - xs) }; c.Gear = "board"; Play(c, HsGet(c, "surf") != null ? "surf" : "happy"); Say(c, "Surf’s up!", Last); }, now, false, true);
+            GoTo(c, xs, y0, () => { c.Mode = "surf"; c.Surf = new HouseCreature.SurfRun { T0 = Last, Y0 = y0, Xs = xs, L = Math.Max(60, 812 - xs) }; c.Gear = "board"; Play(c, HsGet(c, "surf") != null ? "surf" : "happy"); Say(c, "Surf’s up!", Last); Did?.Invoke("surf"); }, now, false, true);
         }
         /// <summary>The fishing sign shows while nobody fishes.</summary>
         public bool FishSign { get { foreach (var o in Vis) if (o.Fish != null) return false; return true; } }

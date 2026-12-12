@@ -192,11 +192,17 @@ svg.sq-baked *{pointer-events:painted;}
   background:radial-gradient(circle,rgba(255,255,255,.85) 0%,rgba(255,230,160,.5) 30%,rgba(255,170,80,.28) 50%,rgba(255,255,255,0) 70%);}
 .sq-pk.in .sq-halo{opacity:1;}
 @keyframes sqHalo{from{transform:scale(.9);}to{transform:scale(1.12);}}
-/* (the user, 2026-11-16: the card a bit higher, so its dots below it clear the screen's edge) */
-.sq-slot{position:absolute;left:50%;top:50%;height:318px;margin-top:-175px;transition:transform .5s cubic-bezier(.3,1.3,.5,1),opacity .35s ease;}
+/* (the user, 2026-11-16: the card a bit higher, so its dots below it clear the screen's edge)
+   (the user, 2026-12-04: no description, no level and no PLAY button on the cards; the whole card is the button. The
+   card is now just the framed poster: 286 tall, its window ~1.78:1 like the posters (1.79) at the reference's 487
+   width, its middle where the 318-tall card's was (16 above the carousel's). Its top, middle and bottom land on whole
+   device pixels at 1080 px high: a card scaled about a middle at half a pixel was drawn half a pixel off, blurred) */
+.sq-slot{position:absolute;left:50%;top:50%;height:286px;margin-top:-159px;transition:transform .5s cubic-bezier(.3,1.3,.5,1),opacity .35s ease;}
 .sq-slot .sq-gc{width:100%;height:100%;opacity:0;transform:translateX(160px) scale(.8);transition:opacity .45s ease,transform .6s cubic-bezier(.2,1.2,.4,1);}
 .sq-pk.in .sq-slot .sq-gc{opacity:1;transform:none;}
-.sq-gc{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:8px 10px 10px;border-radius:24px;border-width:3.5px;cursor:pointer;
+/* held: the card shrinks to .92 (every button's press), and springs back on its own curve */
+.sq-pk.in .sq-slot.c .sq-gc:active{transform:scale(.92);transition:opacity .45s ease 0s,transform .1s ease 0s !important;}
+.sq-gc{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:10px;border-radius:24px;border-width:3.5px;cursor:pointer;
   background:var(--dia) padding-box,var(--vel) padding-box,var(--rimG) border-box !important; /* REDESIGN_V8: wood, not each game's colour (Squish Time's was pink) */
   box-shadow:0 0 0 2px var(--ink),0 5px 0 2px var(--ink),0 14px 26px rgba(10,0,40,.55),inset 0 0 0 1.5px rgba(255,236,170,.6) !important;}
 .sq-gc .win{width:100%;flex:1;min-height:0;border-radius:16px;overflow:hidden;position:relative;background:#1e0a40;box-shadow:0 0 0 2px var(--ink),0 0 0 4.5px #ffd76a,0 0 0 6px var(--ink);}
@@ -205,13 +211,6 @@ svg.sq-baked *{pointer-events:painted;}
 .sq-gc .ttl{flex:none;display:flex;justify-content:center;line-height:0;margin:-3px 0 -2px;}
 /* a mini-game's poster (its name is in the picture): when the window is wider than the picture, the top (the name) stays */
 .sq-gc.po .win > img{object-position:50% 12%;}
-.sq-gc .info{flex:none;display:flex;align-items:center;gap:12px;}
-.sq-gc .info .txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;}
-.sq-gc .info .ds{font:700 12px/1.3 Nunito,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(30,0,60,.55);max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.sq-gc .best{margin-top:0;padding:2px 10px;border-radius:999px;background:rgba(30,0,60,.38);box-shadow:inset 0 0 0 1px rgba(255,236,170,.6);font:800 10.5px Nunito,sans-serif;color:#ffe9a8;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
-.sq-gc .go{width:148px;height:46px;flex:none;border-radius:15px;display:flex;align-items:center;justify-content:center;}
-.sq-gc .go:active{transform:translateY(2px);}
-.sq-slot:not(.c) .go{pointer-events:none;filter:saturate(.7);}
 .sq-slot.c .sq-gc{animation:sqCen .5s ease;}
 .sq-gc.lock .win > :not(.lockv){filter:saturate(.2) brightness(.7);}
 .sq-gc .lockv{position:absolute;inset:0;justify-content:center;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 12px Fredoka,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000;}
@@ -1200,9 +1199,8 @@ ${bulbRun()}
   // clips, so the park stops decoding video): app/art/park/<id>.jpg, 1376 x 768, the game's name drawn in, so the card
   // has no title row. Full-size originals: Desktop "Squish games - Gemini art/Game Park cards (originals)".
   const POSTERS = { squishdoku: 1, sort: 1, stack: 1, hop: 1 };
-  // each game's line on its card (the games' own words)
-  const DESC = { squishdoku: 'One creature in every row, column and patch. No two may touch!', sort: 'Remember who sits where. The doors shut, it shakes… sort them back!',
-    stack: 'Move them one at a time to match the goal. Big never sits on small!', hop: 'Hop from cushion to cushion. Clear them all, then hop onto the ★.' };
+  // (2026-12-04, the user: the cards' description line, level pill and PLAY button removed; a tap anywhere on the
+  // middle card plays it)
   const shade = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); };
 
   function showGames(x, instant) {
@@ -1214,13 +1212,10 @@ ${bulbRun()}
     const pgW = W / k, carL = Math.round(Math.max(200, pgW * 0.29)), CW = Math.max(300, Math.round(pgW - carL - 118));
     const card = (g, i) => {
       const op = x.open(g), col = g.color || '#ff8a3d', pv = PREVIEWS[g.id] && !(g.id === 'squish' && (!c || c.key !== SQUISH_CLIP_KEY)), po = POSTERS[g.id];
-      const best = g.id === 'squish' ? 'Playing as ' + (c ? c.name : '') : g.best != null ? g.best : 'New!';
-      const desc = g.id === 'squish' ? 'Squeeze, poke and stretch ' + (c ? c.name : 'your character') + '. Every squish pays coins!' : (DESC[g.id] || '');
-      return '<div class="sq-slot" data-i="' + i + '" style="width:' + CW + 'px;margin-left:' + (-CW / 2) + 'px"><div class="sq-gc mm-p' + (op ? '' : ' lock') + (po ? ' po' : '') + '" style="--gc:' + col + ';--gcl:' + shade(col, 0.35) + ';--gcd:' + shade(col, -0.42) + ';transition-delay:' + (0.05 + Math.abs(i - cur) * 0.07).toFixed(2) + 's">'
+      return '<div class="sq-slot" data-i="' + i + '" style="width:' + CW + 'px;margin-left:' + (-CW / 2) + 'px"><div class="sq-gc mm-p' + (op ? '' : ' lock') + (po ? ' po' : '') + '" role="button" aria-label="' + esc((op ? 'Play ' : 'Locked: ') + g.name) + '" style="--gc:' + col + ';--gcl:' + shade(col, 0.35) + ';--gcd:' + shade(col, -0.42) + ';transition-delay:' + (0.05 + Math.abs(i - cur) * 0.07).toFixed(2) + 's">'
         + (po ? '' : '<div class="ttl">' + ft(g.name, 'white', 22) + '</div>')
         + '<div class="win">' + (po ? '<img alt="' + esc(g.name) + '" src="app/art/park/' + g.id + '.jpg" decoding="async" data-fb="' + i + '">' : pv ? '<img alt="" src="app/previews/' + g.id + '.jpg" data-fb="' + i + '">' : g.id === 'squish' ? squishCard(c, Q) : (g.icon || '')) + (op ? '' : '<div class="lockv">' + LOCK(44) + '</div>') + '</div>'
-        + '<div class="info"><div class="txt">' + (desc ? '<div class="ds">' + esc(desc) + '</div>' : '') + '<div class="best">' + esc(best) + '</div></div>'
-        + '<button class="go mm-p tip v-gold" data-go="' + i + '">' + ft(op ? 'PLAY' : 'LOCKED', 'whiteB', 22) + '</button></div></div></div>';
+        + '</div></div>';
     };
     const ui = document.createElement('div'); ui.className = 'sq-pk';
     ui.innerHTML = '<div class="sq-pkdim"></div><div class="mm-pg" style="transform:scale(' + k + ');width:' + (W / k) + 'px">'
@@ -1261,10 +1256,11 @@ ${bulbRun()}
     car.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
     car.addEventListener('pointerup', e => { if (downX == null) return; const dx = (e.clientX - downX) / k, dy = (e.clientY - downY) / k; downX = null; if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) { swiped = Date.now(); go(park.cur + (dx < 0 ? 1 : -1)); } });
     car.addEventListener('pointercancel', () => { downX = null; });
-    slots.forEach((s, i) => s.addEventListener('click', e => {
+    // (the whole middle card is its game's button)
+    slots.forEach((s, i) => s.addEventListener('click', () => {
       if (Date.now() - swiped < 250) return;
       if (i !== park.cur) { go(i); return; }
-      if (e.target.closest('[data-go]') || e.target.closest('.win')) playAt(x, G[i], s);
+      playAt(x, G[i], s);
     }));
     // (a timer too: right after a cold start the WebView can hold animation frames back for seconds)
     requestAnimationFrame(() => requestAnimationFrame(() => ui.classList.add('in')));

@@ -18,8 +18,12 @@ namespace SquishSquad.Games.Sort
         public Action<string, int> OnLevel;
 
         protected override IDictionary<string, object> Profile => SortGame.Profile;
-        // (a level held at a kitchen's star gate: the map's note)
-        protected override GameDef MakeDef(IDictionary<string, object> profile) => new SortDef(profile) { Toast = t => ShowToast(t, 2.4f) };
+        protected override GameDef MakeDef(IDictionary<string, object> profile)
+        {
+            SortHowTo.LoadProps ??= SortGame.FridgeProps;
+            // (a level held at a kitchen's star gate: the map's note)
+            return new SortDef(profile) { Toast = t => ShowToast(t, 2.4f) };
+        }
 
         protected override MonoBehaviour MakeLevel(Transform parent, int lv, string theme, Action onExit)
         {

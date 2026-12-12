@@ -40,19 +40,22 @@ namespace SquishSquad.App
         void Awake()
         {
             AuthModel.SkipEmailVerify = Debug.isDebugBuild;   // (the editor and development builds)
-            SquishSquad.Audio.Music.Hold();   // (App.js musicHeld: silent until the game intro's logo drops in)
+            SquishSquad.Audio.Music.Hold();   // (App.js musicHeld: silent until the game intro's lights have rung out)
             // the menu's pages (Characters, the Level Pass) read the signed-in player from here
             SquishSquad.Menu.CharactersPageLink.Source = () =>
                 _offline || _fb == null || _user == null || _profile == null || string.IsNullOrEmpty(_user.Uid)
                     ? null
                     : new SquishSquad.Menu.CharactersPageLink.Player { Profile = _profile, Uid = _user.Uid, Fb = _fb };
             Instance = this;
+            // the achievements' moment waits while the start-up screens are up (2026-12-11)
+            Screens.AchievementUnlockHost.Paused = () => _stage != "menu";
             _cam = MenuScreen.CreateCamera(transform);
             useGUILayout = false;   // (OnGUI: GUI.*, no GUILayout, so no layout pass)
         }
 
         void Start()
         {
+            LocalReminders.Resumed();   // (the app is open: what was armed when it was last left is taken back)
             _splash = SplashView.Create(transform);
             _splash.Finished += () => _splashDone = true;
             _stage = "splash";
@@ -84,6 +87,7 @@ namespace SquishSquad.App
             _user = u;
             _authChecked = true;
             Reminders.Follow(_fb, u);   // the push reminders' token (2026-11-29)
+            LocalReminders.Follow(u?.Uid);   // whose squad the phone's own reminders are for (2026-12-08)
             if (u == null)
             {
                 _feed?.Dispose();
@@ -91,6 +95,7 @@ namespace SquishSquad.App
                 _profile = null;
                 _profileLoaded = false;
                 _profileDirty = true;
+                Achievements();
                 return;
             }
             if (_feed != null && _feed.Uid == u.Uid) return;
@@ -98,8 +103,9 @@ namespace SquishSquad.App
             _profile = null;
             _profileLoaded = false;
             _feed = _fb.Data.SubscribeToUserProfile(u.Uid);
-            _feed.Changed += p => { _profile = p; _profileLoaded = true; _profileDirty = true; };
+            _feed.Changed += p => { _profile = p; _profileLoaded = true; _profileDirty = true; Achievements(); };
             _feed.Failed += e => Debug.LogWarning("[Firebase] profile: " + e.Message);
+            Achievements();   // (a new account: nothing watched until its profile is here)
         }
 
         // (developer mode, the editor and development builds: the email check is skipped, as develop's SKIP_EMAIL_VERIFY)
@@ -112,6 +118,14 @@ namespace SquishSquad.App
             if (_splash != null && AppStage.SplashReady(_authChecked, _user, _profileLoaded)) _splash.SetReady();
             var stage = StageNow();
             if (stage != _stage) Go(stage);
+            if (_menuComing && _menu != null && _menu.Ready)
+            {
+                _menuComing = false;
+                foreach (var g in _leaving) if (g != null) Destroy(g);
+                _leaving.Clear();
+                _cam.enabled = false;
+                if (_splashHeld != null) { var held = _splashHeld; _splashHeld = null; LeaveSplash(held, true); }
+            }
             if (_menu != null && (_profileDirty || _menuFresh))
             {
                 _profileDirty = _menuFresh = false;
@@ -120,19 +134,27 @@ namespace SquishSquad.App
         }
 
         bool _menuFresh;
+        readonly List<GameObject> _leaving = new List<GameObject>();
+        bool _menuComing;   // (made behind what's up: its camera comes when it's Ready)
 
         void Go(string stage)
         {
             var was = _stage;
             _stage = stage;
             SquishSquad.Audio.Music.Follow(SquishSquad.Audio.Music.AppStageOf(stage), false);   // App.js's music effect
+            // (2026-11-30: what's up stays till the menu is made behind it: MenuScreen.Ready)
+            foreach (var g in _leaving) if (g != null) Destroy(g);
+            _leaving.Clear();
+            bool keep = stage == "menu" && _menu == null && PerfLab.StagedOpen;
+            void Take(Component c) { if (c == null) return; if (keep) _leaving.Add(c.gameObject); else Destroy(c.gameObject); }
             // the start-up screen fades away over the next screen (the user, 2026-11-30: the game itself under it)
-            SplashView leaving = null;
+            SplashView leaving = _splashHeld; _splashHeld = null;
             if (was == "splash" && _splash != null) { leaving = _splash; _splash = null; }
-            if (_auth != null) { Destroy(_auth.gameObject); _auth = null; }
-            if (_verify != null) { Destroy(_verify.gameObject); _verify = null; }
+            if (_auth != null) { Take(_auth); _auth = null; }
+            if (_verify != null) { Take(_verify); _verify = null; }
             if (stage != "menu" && _menu != null) { MenuScreen.SignOutRequested -= SignOut; Destroy(_menu.gameObject); _menu = null; }
-            _cam.enabled = stage != "menu" || _splashOver;
+            _cam.enabled = stage != "menu" || _splashOver || keep;
+            _menuComing = keep;
             switch (stage)
             {
                 case "auth":
@@ -152,22 +174,34 @@ namespace SquishSquad.App
                     if (_fb != null && _user != null) _ = Menu.Weather.Load(_fb);   // today's weather (config/weather)
                     if (_fb != null && _user != null) _ = Screens.RosterConfig.Load(_fb);   // which groups are out (config/roster)
                     if (_fb != null && _user != null) _ = SquishSquad.Games.Feed.FoodLists.Load(_fb);   // the feeding game's food lists (config/foods)
+                    if (_fb != null && _user != null) _ = SquishSquad.House.HouseGames.Load(_fb);   // the games each house room hides (config/hiddenGames)
                     break;
             }
-            if (leaving != null)
-            {
-                // (the next screen is up: the start-up screen fades away over it; over the menu, on its layer)
-                bool overMenu = stage == "menu";
-                if (overMenu) SplashOverMenu(true);
-                leaving.Leave(overMenu, () => { if (overMenu) SplashOverMenu(false); });
-            }
+            // (the menu is made behind it over some frames: it fades once the menu is up, Update)
+            Achievements();
+            if (leaving != null) { if (keep) _splashHeld = leaving; else LeaveSplash(leaving, stage == "menu"); }
+        }
+        SplashView _splashHeld;
+        // (the next screen is up: the start-up screen fades away over it; over the menu, on its layer)
+        void LeaveSplash(SplashView leaving, bool overMenu)
+        {
+            if (overMenu) SplashOverMenu(true);
+            leaving.Leave(overMenu, () => { if (overMenu) SplashOverMenu(false); });
         }
 
-        // back to the app: the reminders' "last opened" (2026-11-29)
+        // the player the achievements' moment watches (2026-12-11): the signed-in profile, or offline
+        void Achievements() => Screens.AchievementUnlockHost.Player(_user?.Uid, _profile, _offline);
+
+        // back to the app: the reminders' "last opened" (2026-11-29). (2026-12-08) The squad's needs reminded of by the
+        // phone itself (LocalReminders): armed as the app goes to the background, all taken back when it comes back
         void OnApplicationPause(bool paused)
         {
-            if (!paused) Reminders.Resumed();
+            if (paused) { LocalReminders.Paused(); return; }
+            Reminders.Resumed();
+            LocalReminders.Resumed();
         }
+
+        void OnApplicationQuit() => LocalReminders.Paused();
 
         // Over the menu (its own camera), the fading start-up screen is drawn by this camera alone, on its layer, after
         // the menu's and without clearing it; after it, this camera is as it was.

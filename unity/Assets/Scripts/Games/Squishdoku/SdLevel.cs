@@ -1,13 +1,14 @@
 // One Regular level of Squishdoku and the ones after it, as src/squishdoku/RegularGame.js plays it, in landscape
-// (REDESIGN_V8): the Crib's room behind (hop/Room.js), the board of plush cushions lying on its floor (RoomBoard.js), the
-// top bar, the three hearts, the stars on offer and the clock on a wooden plaque on the left (Hud.js), the buddy on its
-// plaque on the right.
+// (REDESIGN_V8): the Crib's room behind (hop/Room.js), the board of plush cushions lying on its floor (RoomBoard.js). The
+// HUD is Unity's own since 2026-12-08 (the user's minimal HUD, SdArt): the pause and "LV n" top left, one pill top centre
+// with the hearts (2026-12-12: in the score creatures' place) and the clock, both on the hub's wood, the buddy on the floor
+// bottom left (its live rig, SdBuddy). No PLACE / MARK buttons since 2026-12-12: a tap places, a hold marks.
 //   intro    the cushions cascade in, LEVEL n pops; HEAD START's creature drops in; then the clock starts
 //   play     tap a cushion to place a creature (right: it pops up, a happy wave runs along its row, column and patch,
 //            everyone cheers; wrong: it flashes red, shakes its head and poofs, the board shakes, a heart goes, the cell
 //            gets its ✕ a moment later); hold a cushion to mark or clear its ✕ (drag on to paint; a tap on a ✕ clears
-//            it); tap a placed creature to wiggle it. The stars on offer fall off as the times A and B pass; a ✕ or a
-//            mistake ends the PERFECT run. (2026-12-12, the user: "a wrong take is a mistake is correct but we don't have
+//            it); tap a placed creature to wiggle it. The clock's ticks (the times A and B) show once the PERFECT run is
+//            gone, and fade as they pass; a ✕ or a mistake ends the PERFECT run. (2026-12-12, the user: "a wrong take is a mistake is correct but we don't have
 //            hearts anymore in the game": three hearts on every level, not from level 46 on; "remove these buttons i
 //            liked the idea there was in the instructions": no PLACE / MARK tools, tap places and hold marks)
 //   solved   everyone hops and a bounce ripples out from the last one, confetti, the result card 1700 ms after:
@@ -74,7 +75,7 @@ namespace SquishSquad.Games.Squishdoku
         readonly bool _head;
         int? _unlocked;
 
-        public SdLevel(float screenW, float screenH, int startLv, bool head, SdCreature[] cast, SdCreature buddy, Func<string, string> xml, Ticker tk)
+        public SdLevel(float screenW, float screenH, int startLv, bool head, SdCreature[] cast, SdCreature buddy, Func<string, string> xml, Ticker tk, bool later = false)
         {
             W = screenW; H = screenH; _lv = startLv; _head = head; _cast = cast; _buddy = buddy; _xml = xml; _tk = tk;
             Ticker.Default = tk;
@@ -82,9 +83,11 @@ namespace SquishSquad.Games.Squishdoku
             _buddyB = new SdBuddy(buddy, SdArt.BuddySize, tk);
             _input = true;
             BuildFixed();
-            NewBoard();
+            if (!later) NewBoard();
             _input = false;
         }
+        /// <summary>(Made `later`) its first board: the frame after (2026-11-30, both in one were ~80 ms of the A15).</summary>
+        public void Begin() { _input = true; NewBoard(); _input = false; }
 
         // React: what a state change starts (an effect: a view mounting and its animation, an interval, a card opening)
         // runs once the change is rendered. A change made by a touch is rendered before the next frame; one made by a
@@ -659,39 +662,43 @@ namespace SquishSquad.Games.Squishdoku
         // =====================================================================================================================
         // ---- the HUD (RegularGame.js's columns, Hud.js) -------------------------------------------------------------------------
         StageInfo Stage => Levels.StageOf(_lv);
-        SdLayer _room, _leftL, _cribLip, _cribFace, _glowL, _barL, _barText, _rightL, _bannerL;
+        SdLayer _room, _tagL, _pillL, _cribLip, _cribFace, _glowL, _barL, _barText, _bannerL;
+        int _tagLv = -1, _pillHearts = -1;
         long _barQ = long.MinValue; double _barWq = double.NaN; string _barLabel; bool _barWarn;
-        // (2026-12-12, the user: "instead of showing the 3 creatures next to the timer, present the hearts") the plaque's
-        // row: the three hearts (a mistake empties one) and the stars still on offer (they tumble off as A and B pass)
-        readonly SdLayer[] _heartF = new SdLayer[Levels.Hearts], _starL = new SdLayer[3], _markerL = new SdLayer[2];
+        // (2026-12-12, the user: "instead of showing the 3 creatures next to the timer, present the hearts") the pill's
+        // hearts (a mistake empties one) where the score creatures were, and the clock's ticks at the score times
+        readonly SdLayer[] _heartF = new SdLayer[Levels.Hearts], _heartE = new SdLayer[Levels.Hearts], _markerL = new SdLayer[2];
         readonly AnimatedValue[] _heartT = new AnimatedValue[Levels.Hearts];
         readonly bool[] _heartOn = new bool[Levels.Hearts];
-        readonly AnimatedValue[] _out = { new AnimatedValue(0), new AnimatedValue(0), new AnimatedValue(0) }, _pop = { new AnimatedValue(0), new AnimatedValue(0), new AnimatedValue(0) };
         readonly AnimatedValue _glowOn = new AnimatedValue(0);
         KeyLoop _glowPulse, _warnPulse;
         bool _perfectProp, _scoreMounted;
         readonly AnimatedValue[] _markerV = { new AnimatedValue(0), new AnimatedValue(0) };
         bool[] _markerGone = new bool[2];
         bool _markersOn;
-        string _roomKey, _leftKey, _icon;
+        string _roomKey, _icon;
         readonly SdBuddy _buddyB;
-        SdArt.RightLayout _R;
-        const float GLOW_W = 3 * SdArt.StarS + 2 * SdArt.StarGap + 30, GLOW_H = 30;
+        // the PERFECT run's glow: behind the clock
+        const float GLOW_W = SdArt.TopBarW + 24, GLOW_H = 30;
 
         void BuildFixed()
         {
             _room = new SdLayer("room");
-            _leftL = new SdLayer("left column");
+            _tagL = new SdLayer("level tag");
+            _pillL = new SdLayer("top pill");
             _cribLip = new SdLayer("crib lip"); _cribFace = new SdLayer("crib face");
             _glowL = new SdLayer("glow").Set(SdArt.Glow(GLOW_W, GLOW_H), GLOW_W, GLOW_H, 0);
-            var heart = SdArt.PlaqueHeart(SdArt.HeartS);
-            for (int i = 0; i < _heartF.Length; i++) { _heartT[i] = new AnimatedValue(1); _heartF[i] = new SdLayer("heart " + i).Set(heart, SdArt.HeartS, SdArt.HeartS, 1); }
-            var star = SdArt.Star(SdArt.StarS);
-            for (int i = 0; i < 3; i++) _starL[i] = new SdLayer("star " + i).Set(star, SdArt.StarS, SdArt.StarS, 1);
-            for (int i = 0; i < 2; i++) _markerL[i] = new SdLayer("marker " + i).Set(SdArt.StarMarker(3 - i), 24, 34, 1);
+            // (a heart lost leaves its slot: a dim heart on the wood)
+            string heart = SdArt.PlaqueHeart(SdArt.HeartSize), slot = SdArt.HeartEmpty(SdArt.HeartSize, "rgba(107,68,38,0.3)");
+            for (int i = 0; i < _heartF.Length; i++)
+            {
+                _heartT[i] = new AnimatedValue(1);
+                _heartF[i] = new SdLayer("heart " + i).Set(heart, SdArt.HeartSize, SdArt.HeartSize, 1);
+                _heartE[i] = new SdLayer("heart slot " + i).Set(slot, SdArt.HeartSize, SdArt.HeartSize, 1);
+            }
+            var tick = SdArt.Tick();
+            for (int i = 0; i < 2; i++) _markerL[i] = new SdLayer("marker " + i).Set(tick, 3, 14, 1);
             _barL = new SdLayer("timer bar"); _barText = new SdLayer("timer label");
-            _R = SdArt.Right(W, H);
-            _rightL = new SdLayer("right column").Set(SdArt.RightColumn(_R, W, H), W, H, 0);
             _bannerL = new SdLayer("banner");
         }
 
@@ -705,18 +712,11 @@ namespace SquishSquad.Games.Squishdoku
             if (on) { _glowPulse = new KeyLoop(1400, KeyLoop.PHASE, Array.ConvertAll(KeyLoop.UP_DOWN, k => 1 + (0.45 - 1) * k)); _glowPulse.Mount(); }
         }
 
-        // a new level: the stars pop back in, one after another, and the hearts are all back
+        // a new level: the hearts are all back
         void ScoreRowNewGame()
         {
-            for (int i = 0; i < 3; i++)
-            {
-                _out[i].SetValue(0);
-                _pop[i].SetValue(0);
-                Animated.Spring(_pop[i], Fx.Spring(1, 4.5, 160, 120 + i * 110)).Start();
-            }
             _scoreMounted = true;
             SetPerfectProp(PerfectProp);
-            _shownLeft = 3;
             _markersOn = false;
             for (int i = 0; i < _heartT.Length; i++) { _heartOn[i] = true; _heartT[i].SetValue(1); }
         }
@@ -734,8 +734,6 @@ namespace SquishSquad.Games.Squishdoku
             }
         }
 
-        int _shownLeft = 3;
-
         /// <summary>What the HUD shows follows the state (as React renders it): the left column, the stars falling off, the
         /// markers, the warning pulse.</summary>
         bool _hudQueued;
@@ -750,22 +748,15 @@ namespace SquishSquad.Games.Squishdoku
         void HudNow()
         {
             var stage = Stage;
-            var room = Rooms.Of(stage.Room);
             if (_roomKey != stage.Room + ":" + stage.Phase)
             {
                 _roomKey = stage.Room + ":" + stage.Phase;
                 _room.Set(Rooms.Svg(stage.Room, stage.Phase, W, H), W, H, 0);
             }
             SetPerfectProp(PerfectProp);
-            // (its markup made again only when what it shows changes: it was made on every 150 ms tick)
-            var left = new SdArt.Left { Room = room.Name, Phase = room.Dance ? null : stage.Phase, Sub = $"LEVEL {_lv} · {Spec.N}×{Spec.N}", Tier = Spec.Tier, Head = Spec.Head, Perfect = _perfect, Mistake = _mistakes > 0 };
-            var lk = left.Key;
-            if (lk != _leftKey)
-            {
-                _leftKey = lk;
-                var leftSvg = SdArt.LeftColumn(left, H, out float leftW);
-                _leftL.Set(leftSvg, leftW, H, 4);
-            }
+            // (each made only when what it shows changes: the level, the number of hearts)
+            if (_tagLv != _lv) { _tagLv = _lv; var (tag, tw, th) = SdArt.Tag("LV " + _lv); _tagL.Set(tag, tw, th, 2); }
+            if (_pillHearts != Spec.Hearts) { _pillHearts = Spec.Hearts; float pw = SdArt.PillW(Spec.Hearts); _pillL.Set(SdArt.Pill(pw), pw, SdArt.PillH, 2); }
             var icon = Phase == "play" ? "pause" : "back";
             if (icon != _icon)
             {
@@ -773,17 +764,7 @@ namespace SquishSquad.Games.Squishdoku
                 _cribLip.Set(_xml($"crib-{icon}-lip"), 48, 48, 2);
                 _cribFace.Set(_xml($"crib-{icon}-face"), 48, 52, 2);
             }
-            // the stars: `left` still on offer, the rest tumble off
-            if (_left != _shownLeft)
-            {
-                _shownLeft = _left;
-                for (int i = 0; i < 3; i++)
-                {
-                    bool gone = i >= _left;
-                    Animated.Timing(_out[i], T(gone ? 1 : 0, gone ? 650 : 250, gone ? Easing.In(Easing.Quad) : Easing.Out(Easing.Quad))).Start();
-                }
-            }
-            // the markers ride on the bar once the PERFECT run is gone (and fall off with a mistake: it pays 1 ★)
+            // the score times' ticks show on the clock once the PERFECT run is gone (and fade with a mistake: it pays 1 ★)
             bool markers = !_perfect;
             bool[] gones = { _left < 3, _left < 2 };
             for (int i = 0; i < 2; i++)
@@ -800,7 +781,7 @@ namespace SquishSquad.Games.Squishdoku
             bool warnOn = _warn;
             if (warnOn && _warnPulse == null) { _warnPulse = new KeyLoop(500, KeyLoop.PHASE, TRIANGLE); _warnPulse.Mount(); }
             else if (!warnOn && _warnPulse != null) { _warnPulse.Unmount(); _warnPulse = null; }
-            if (_label != _barLabel || _warn != _barWarn || _barText.Markup == null) { _barLabel = _label; _barWarn = _warn; _barText.Set(SdArt.BarText(_label, _warn), SdArt.BarW, SdArt.BarH, 2); }
+            if (_label != _barLabel || _warn != _barWarn || _barText.Markup == null) { _barLabel = _label; _barWarn = _warn; _barText.Set(SdArt.BarText(_label, _warn, SdArt.TopBarW), SdArt.TopBarW, SdArt.BarH, 2); }
         }
 
         // ---- the banner: LEVEL n pops (PopIn from 2, twist -6), then fades up and away (FadeAway) -------------------------------
@@ -826,8 +807,7 @@ namespace SquishSquad.Games.Squishdoku
         // =====================================================================================================================
         // ---- every frame: where everything is, in paint order ---------------------------------------------------------------
         static Interpolator L(double[] i, double[] o, bool clamp = false) => Fx.Lerp(i, o, clamp);
-        static readonly Interpolator OutOp = L(new[] { 0, 0.7, 1 }, new[] { 1.0, 1, 0 }), OutY = L(new[] { 0, 0.25, 1 }, new[] { 0.0, -14, 70 }), OutK = L(new[] { 0.0, 1 }, new[] { 1, 0.6 });
-        static readonly Interpolator MarkOp = L(new[] { 0, 0.8, 1 }, new[] { 1.0, 1, 0 }), MarkY = L(new[] { 0, 0.2, 1 }, new[] { 0.0, -10, 50 }), MarkRot = L(new[] { 0.0, 1 }, new[] { 0.0, 120 });
+        static readonly Interpolator MarkOp = L(new[] { 0, 0.8, 1 }, new[] { 1.0, 1, 0 });
         static readonly Interpolator HeartOp = L(new[] { 0, 0.3, 1.6 }, new[] { 0.0, 1, 1 }, true), HeartK = L(new[] { 0, 1, 1.6 }, new[] { 0.4, 1, 1.35 }, true);
 
         static Affine About(double w, double h, Affine m) => Affine.Translate(w / 2, h / 2) * m * Affine.Translate(-w / 2, -h / 2);
@@ -854,41 +834,42 @@ namespace SquishSquad.Games.Squishdoku
                 _bannerL.Opacity = (float)(PopOp.Evaluate(p) * f);
                 if (_bannerL.Opacity > 0) o.Add(_bannerL);
             }
-            // the left column
-            o.Add(_leftL);
+            // the top left: the pause (the crib button) and LV n beside it
             // (held: the whole crib button, lip and face, 48 x 52, shrinks to 0.92 about its centre)
             var crib = Affine.Translate(SdArt.CribX, SdArt.CribY) * Fx.Pressed(48, 52, _cribPress ? 1 : 0);
             _cribLip.Transform = crib * Affine.Translate(0, 4);
             _cribFace.Transform = crib;
             o.Add(_cribLip); o.Add(_cribFace);
-            // the plaque's row: the hearts, the stars on offer (the PERFECT run's glow behind them)
-            for (int i = 0; i < _heartF.Length; i++)
+            _tagL.Transform = Affine.Translate(SdArt.LevelTagX, Card.Snap(SdArt.CribY + 24 - _tagL.H / 2));
+            o.Add(_tagL);
+            // the top centre pill: the hearts, the clock (the PERFECT run's glow behind it)
+            int hearts = Spec?.Hearts ?? 0;
+            float px = SdArt.PillX(AreaX, AreaW, hearts);
+            _pillL.Transform = Affine.Translate(px, SdArt.TopY);
+            o.Add(_pillL);
+            for (int i = 0; i < _heartF.Length && i < hearts; i++)
             {
+                float hx = SdArt.TopHeartX(px, i);
+                _heartE[i].Transform = Affine.Translate(hx, SdArt.TopHeartY);
+                o.Add(_heartE[i]);
                 double t = _heartT[i].GetValue(), k = HeartK.Evaluate(t);
-                _heartF[i].Transform = Affine.Translate(SdArt.HeartX(i), SdArt.HeartY) * About(SdArt.HeartS, SdArt.HeartS, Affine.ScaleBy(k, k));
+                _heartF[i].Transform = Affine.Translate(hx, SdArt.TopHeartY) * About(SdArt.HeartSize, SdArt.HeartSize, Affine.ScaleBy(k, k));
                 _heartF[i].Opacity = (float)HeartOp.Evaluate(t);
                 if (_heartF[i].Opacity > 0) o.Add(_heartF[i]);
             }
+            float barX = SdArt.TopBarX(px, hearts);
             double glow = _glowOn.GetValue() * (_glowPulse?.Value ?? 1);
             if (glow > 0.001)
             {
-                _glowL.Transform = Affine.Translate(SdArt.StarX(0) - 15, SdArt.RowY + (SdArt.RowH - GLOW_H) / 2) * About(GLOW_W, GLOW_H, Affine.ScaleBy(0.9 + 0.15 * glow, 1));
+                _glowL.Transform = Affine.Translate(barX + (SdArt.TopBarW - GLOW_W) / 2, SdArt.TopBarY + (SdArt.BarH - GLOW_H) / 2 + 2) * About(GLOW_W, GLOW_H, Affine.ScaleBy(0.9 + 0.12 * glow, 1));
                 _glowL.Opacity = (float)glow;
                 o.Add(_glowL);
             }
-            for (int i = 0; i < 3; i++)
-            {
-                double v = _out[i].GetValue(), k = _pop[i].GetValue() * OutK.Evaluate(v);
-                _starL[i].Transform = Affine.Translate(SdArt.StarX(i), SdArt.StarY) * About(SdArt.StarS, SdArt.StarS, Affine.Translate(0, OutY.Evaluate(v) * 0.6) * Affine.Rotate((i == 0 ? -50 : 50) * v) * Affine.ScaleBy(k, k));
-                _starL[i].Opacity = (float)OutOp.Evaluate(v);
-                if (_starL[i].Opacity > 0) o.Add(_starL[i]);
-            }
             double warn = _warnPulse?.Value ?? 0, frac = _frac.GetValue();
             // (2026-11-29: its markup made only when its step changes: it was made every frame, then found unchanged)
-            long bq = SdArt.BarStep(frac); double wq = Math.Round(warn * 50);
-            if (bq != _barQ || wq != _barWq || _barL.Markup == null) { _barQ = bq; _barWq = wq; _barL.Set(SdArt.Bar(bq / SdArt.BarSteps(), wq / 50), SdArt.BarW, SdArt.BarH, 2); }
-            bool mistake = _mistakes > 0;
-            var bar = Affine.Translate(SdArt.BarX, SdArt.BarY(_perfect, mistake)) * About(SdArt.BarW, SdArt.BarH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
+            long bq = SdArt.BarStep(frac, SdArt.TopBarW); double wq = Math.Round(warn * 50);
+            if (bq != _barQ || wq != _barWq || _barL.Markup == null) { _barQ = bq; _barWq = wq; _barL.Set(SdArt.Bar(bq / SdArt.BarSteps(SdArt.TopBarW), wq / 50, SdArt.TopBarW), SdArt.TopBarW, SdArt.BarH, 2); }
+            var bar = Affine.Translate(barX, SdArt.TopBarY) * About(SdArt.TopBarW, SdArt.BarH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
             _barL.Transform = bar;
             o.Add(_barL);
             if (_markersOn)
@@ -898,17 +879,17 @@ namespace SquishSquad.Games.Squishdoku
                 {
                     double v = _markerV[i].GetValue();
                     if (v >= 1) continue;
-                    double mx = 4.5 + (SdArt.BarW - 9) * (1 - (i == 0 ? Spec.AMs : Spec.BMs) / limit);
-                    _markerL[i].Transform = bar * Affine.Translate(mx - 12, -21) * About(24, 24, Affine.Translate(0, MarkY.Evaluate(v)) * Affine.Rotate(MarkRot.Evaluate(v)));
+                    // (the groove: 4.5 dp in from each end; a tick 14 tall in the 16 dp groove)
+                    double mx = 4.5 + (SdArt.TopBarW - 9) * (1 - (i == 0 ? Spec.AMs : Spec.BMs) / limit);
+                    _markerL[i].Transform = bar * Affine.Translate(mx - 1.5, 10);
                     _markerL[i].Opacity = (float)MarkOp.Evaluate(v);
-                    o.Add(_markerL[i]);
+                    if (_markerL[i].Opacity > 0) o.Add(_markerL[i]);
                 }
             }
             _barText.Transform = bar;
             o.Add(_barText);
-            // the right column: the plaque, the buddy on it (its rig held while a card is open)
-            o.Add(_rightL);
-            _buddyB.Layers(_R.BuddyX, _R.BuddyY, o, 1, CardOpen || hidden);
+            // the buddy on the floor, bottom left, its words above it (its rig held while a card is open)
+            _buddyB.Layers(SdArt.BuddyX, SdArt.BuddyY(H), o, 1, CardOpen || hidden);
             // the screen's bursts (the solve's confetti)
             foreach (var bu in _bursts) { bu.Place(Affine.Identity, 1); foreach (var l in bu.Layers) o.Add(SdLayer.Mirror(l, _mirrors)); }
             // the cards: placed, and gone once closed

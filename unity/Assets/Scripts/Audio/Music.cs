@@ -34,9 +34,10 @@ namespace SquishSquad.Audio
             Sfx.Music(fontsLoaded && !Held ? For(stage, onGame) : null, fadeInMs, fadePower);
         }
 
-        // App.js musicHeld: silent from launch (the sign-in screens too) until the game intro's SQUISH SQUAD logo starts
-        // dropping in (the user, 2026-11-26; it was the third squish of Mittens), or its end (skipped, finished, or never
-        // started). AppFlow holds it at launch; the menu lets it go.
+        // App.js musicHeld: silent from launch (the sign-in screens too) until the game intro's lights have rung out (the
+        // user, 2026-12-08: once the sound of the lights turning on is over; 2026-11-26 it was the SQUISH SQUAD logo's
+        // first letter, before that the third squish of Mittens), or its end (skipped, finished, or never started).
+        // AppFlow holds it at launch; the menu lets it go.
         static string _stage; static bool _onGame;
         public static bool Held { get; private set; }
         public static void Hold() => Held = true;

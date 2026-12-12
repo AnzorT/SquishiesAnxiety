@@ -428,6 +428,7 @@ namespace SquishSquad.House
                 sf[slot] = "rv_" + id;
             }
             SaveNow(); Bump(); Toast(S.D.ShortName(r) + " is up!");
+            Did?.Invoke("reno");
         }
 
         /// <summary>The toolbox's tray: trayVals' pieces (in storage for this room) or surfaces (owned for this tab), in order.</summary>

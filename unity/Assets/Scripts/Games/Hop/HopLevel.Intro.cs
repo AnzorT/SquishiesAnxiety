@@ -76,10 +76,8 @@ namespace SquishSquad.Games.Hop
             Apply(seen);
             HopSave.Record(seen);
             Snd.Play("st_news");
-            var friends = new List<string>();
-            if (_friends != null) foreach (var f in _friends) if (f != null) friends.Add(HopArt.StillOr(f.Key, f.Picture));
             Close(ref _introCard);
-            _introCard = Open(HopHowTo.Twist(W, H, tw, _room.Name, HopArt.StillOr(_hopper?.Key, _hopper?.Picture), friends.ToArray(), CloseIntro), INTRO);
+            _introCard = Open(HopHowTo.TwistCard(W, H, tw, _room.Name, CloseIntro), INTRO);
         }
 
         void CloseIntro()

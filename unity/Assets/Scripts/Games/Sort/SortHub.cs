@@ -25,10 +25,10 @@ namespace SquishSquad.Games.Sort
         public Action<string> Toast;
         SortRecord Rec => Levels.Record(_profile);
         public override string Id => "sort";
+        public override HowToStep[][] HowTo => SortHowTo.Pages(_profile);
+        public override string HowToKey => SortHowTo.Key(_profile);
         public override string Theme => ThemeKey;
         public override string Title => "SQUISH SORT";
-        // (develop: the title on a plaque over the kitchen behind the map)
-        public override bool Plaque => true;
         public override string Sub => $"{(int)Levels.DoneIn(Rec, ThemeKey)} / {Levels.LEVELS} levels";
         public override string Stars => ((int)Levels.StarsIn(Rec, ThemeKey)).ToString();
         public override bool Seen => Rec.Seen;
@@ -99,17 +99,6 @@ namespace SquishSquad.Games.Sort
         }
 
         public override Hub NewHub(GameScreen screen) => SortHub.New(_profile, screen);
-
-        // HOW TO PLAY (2026-12-12, the user: "in how to play only include instructions for the main game", each twist added
-        // once it's been met; "3 stars ... we have creatures"): SortRules.HowToPlay, the fridge's first three squishies
-        // jumping for joy
-        public override Card HowToPlay(float w, float h, Action onClose)
-        {
-            var pool = Pool("fridge");
-            var met = new List<string>();
-            foreach (var t in Levels.TWIST_KEYS) if (Levels.TwistMet(_profile, t)) met.Add(t);
-            return SortRules.HowToPlay(w, h, pool.Count >= 3 ? new[] { pool[0], pool[1], pool[2] } : null, met, onClose);
-        }
     }
 
     /// <summary>sort/Container.js MiniContainer: `m` with `rows` x `cols` shelves drawn full size (S 64) and shrunk to

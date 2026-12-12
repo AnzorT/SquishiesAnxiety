@@ -3,13 +3,15 @@
 // stand-in: Games/Yard/YardJs.cs calls __yard, Games/Yard/View/YardScreen.cs draws what it reads back. A game is opened
 // as the app's menu page opens one (main-menu.js playGame: YardGames.mount, the menu's creature picked on the strip,
 // app.play), and runs on the one virtual clock (requestAnimationFrame) with the creatures.
-//   open(id, key)      the game with the creature `key` (when it's one the yard games take); false if there's no such game
+//   open(id, key, lite) the game with the creature `key` (when it's one the yard games take); false if there's no such game.
+//                      lite (default true): YardGames.camLite, a game's world drawn again every frame while its camera moves
+//                      is its lighter one (Hoop Shot's walk to a new spot, yg-hoop.js drawCourt lo)
 //   stage()            the stage's layers bottom to top (the <svg>s, the creature layers, the HUD, the cards: elements)
 //   ui()               the words and states Unity draws itself, as JSON: the top bar, the hint, the games' own pills and
 //                      buttons, the toasts (each with an id of its own), the intro's sheet, the results card
 //   pointer(t, x, y)   a finger on the stage (stage units): the game's input layer gets pointerdown / move / up
 //   click(el) / press(el)   a card's button (the intro's PLAY and options, the results' buttons, the back orbs) / one of
-//                      a game's own buttons (Hopscotch's, on pointerdown)
+//                      a game's own buttons (Hopscotch's, Slide & Splash's lane arrows: on pointerdown)
 //   sfx()              the synth sounds asked for since the last call (YardGames.SFX names: Unity plays its own clips)
 //   closed()           whether the game went back to the hub (its back orb, YARD GAMES): Unity closes it
 //   saved()            the bests and plays (localStorage yardgames.v1), to keep on the device
@@ -38,6 +40,18 @@
   }
   function ev(type, x, y) { return { type: type, clientX: x || 0, clientY: y || 0, pointerId: 1, button: 0, preventDefault: f0, stopPropagation: f0 }; }
   function txt(el) { return el ? el.textContent : ''; }
+  // Slide & Splash's lane pad (yg-slide.js: a .ygs-pad on the stage, its two .ygs-btn arrows, 2026-12-07), looked for among
+  // the stage's own children (a dozen) and never with q(): a class the other games don't have would walk their whole
+  // stage every frame
+  function padBtns() {
+    var st = q('.yg-stage'), k = st ? st.childNodes : [], o = [];
+    for (var i = 0; i < k.length; i++) if (cls(k[i], 'ygs-pad')) {
+      if (k[i].style.display === 'none') return o;
+      for (var j = 0; j < k[i].childNodes.length; j++) if (cls(k[i].childNodes[j], 'ygs-btn')) o.push(k[i].childNodes[j]);
+      return o;
+    }
+    return o;
+  }
   function cls(el, c) { return !!(el && el.classList && el.classList.contains(c)); }
   // the synth sounds as names (the stand-in has no AudioContext: the page's would be silent)
   function hook() {
@@ -48,9 +62,10 @@
   function pc(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
 
   G.__yard = {
-    open: function (id, key) {
+    open: function (id, key, lite) {
       hook();
       var y = Y(); if (!y || !y.mount) return false;
+      y.camLite = lite !== false;
       var g = y.GAMES.filter(function (x) { return x.id === id; })[0]; if (!g) return false;
       if (!root) { root = document.createElement('div'); root.className = 'sq-yard-host'; document.body.appendChild(root); }
       sfx = [];
@@ -70,6 +85,15 @@
     box: function (h) {
       var s = h.style, m = /rotate\(([-\d.e]+)deg\)/.exec(s.transform || ''), o = (s.transformOrigin || '50% 93%').split(' ');
       return [pc(s.left), pc(s.top), pc(s.width), pc(s.height), m ? +m[1] : 0, pc(o[0]), pc(o[1]), +s.zIndex || 0, s.visibility === 'hidden' ? 1 : 0, s.display === 'none' ? 1 : 0];
+    },
+    // a stage layer's own CSS transform and opacity (Hoop Shot v4's walk slid and faded two courts; since v5 a layer whose
+    // whole picture changes every frame has the class yg-cam instead): [translateX %, translateY %, scale, origin x %,
+    // origin y %, opacity], or 0 when it has none
+    layer: function (el) {
+      var s = el.style, t = s.transform || '', op = s.opacity, no = op === '' || op == null;
+      if (!t && no) return 0;
+      var tx = /translateX\(([-\d.e]+)%\)/.exec(t), ty = /translateY\(([-\d.e]+)%\)/.exec(t), sc = /scale\(([-\d.e]+)\)/.exec(t), o = (s.transformOrigin || '50% 50%').split(' ');
+      return [tx ? +tx[1] : 0, ty ? +ty[1] : 0, sc ? +sc[1] : 1, pc(o[0]), pc(o[1] || '50%'), no ? 1 : +op];
     },
     ui: function () {
       var y = Y(), o = { W: y.W, H: y.H };
@@ -95,6 +119,10 @@
           o.extra.push({ kind: 'buttons', css: e.style.cssText, buttons: bs });
         }
       }
+      // Slide & Splash's lane arrows while you ride: which edge each is on, its arrow (Unity draws them: YardGameArt)
+      o.pad = [];
+      var pb = padBtns();
+      for (var pk = 0; pk < pb.length; pk++) { var pi = pb[pk].querySelector('svg'); o.pad.push({ right: /(^|;)\s*right\s*:/.test(pb[pk].style.cssText) ? 1 : 0, icon: pi ? pi.outerHTML : '' }); }
       // the toasts, each with an id (Unity runs its animation from when it first sees it)
       o.toasts = [];
       var tl = q('.yg-toasts');
@@ -108,7 +136,8 @@
         for (var p = 0; p < ob.length; p++) opts.push({ label: ob[p].textContent, on: cls(ob[p], 'on') });
         o.intro = { how: how, opts: opts, best: txt(sh ? sh.querySelector('.yg-best') : null), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
       } else if (o.phase === 'result') {
-        var rc = q('.yg-res'), st = rc ? rc.querySelectorAll('.yg-star.on').length : 0, bt = rc ? rc.querySelectorAll('.yg-btn') : [], labels = [];
+        var rc = q('.yg-res'), st = rc ? (rc.querySelector('.yg-stars') ? rc.querySelectorAll('.yg-star.on').length : -1) : 0,   // (-1: no stars row: the coin games, Bounce Dunk and Hoop Climb)
+            bt = rc ? rc.querySelectorAll('.yg-btn') : [], labels = [];
         for (var r = 0; r < bt.length; r++) labels.push(bt[r].textContent);
         // (the title: its text, before or after the app's lettering took it over)
         var te2 = q('.yg-res-t'), svgT = te2 && te2.querySelector('svg');
@@ -124,6 +153,7 @@
       if (what === 'opt') { var s2 = q('.yg-isheet'); return (s2 ? s2.querySelectorAll('.yg-opt') : [])[i] || null; }
       if (what === 'res') { var r2 = q('.yg-res'); return (r2 ? r2.querySelectorAll('.yg-btn') : [])[i] || null; }
       if (what === 'btn') { var hud = q('.yg-hud'), all = hud ? hud.querySelectorAll('button') : []; return all[i] || null; }
+      if (what === 'pad') return padBtns()[i] || null;
       if (what === 'art') return q('.yg-iart');
       return null;
     },

@@ -197,7 +197,7 @@ namespace SquishSquad.House
                 else SH.EndA += dt;
                 if (SH.MsgT > 0 && SH.Mt > 0) SH.MsgT -= dt;
             }
-            if (SH.Done && SH.EndA > UP + 0.6) { StopShow(); MvCue("end", now); }
+            if (SH.Done && SH.EndA > UP + 0.6) { StopShow(); MvCue("end", now); Did?.Invoke("movie"); }
         }
 
         void Cues(double m0, double m1)

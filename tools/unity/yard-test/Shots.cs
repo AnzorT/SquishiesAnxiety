@@ -30,6 +30,15 @@ static partial class Program
         if (!YardJs.Open(game, "mittens")) return 1;
         Run(3000); Shot(dir, game + "-intro", model, now);
         YardJs.Click("play"); Run(2500); Shot(dir, game + "-play", model, now);
+        if (game == "hoop")
+        {
+            // Hoop Shot v7's target (Hoop Climb's rings): green over the hoop, then stopped (gold) with the ball on its way down onto it
+            var inst = Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst");
+            for (int i = 0; i < 20; i++) { Rt.Invoke(inst, "_tgAt", (V)0.0); Run(16); }
+            Shot(dir, game + "-green", model, now);
+            Rt.Invoke(inst, "_shoot"); Run(600); Shot(dir, game + "-stopped", model, now);
+            Run(1600); Shot(dir, game + "-after", model, now);
+        }
         Rt.Invoke(Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "ctx"), "finish", Rt.Invoke(Rt.G("JSON"), "parse", "{\"delay\":0}"));
         Run(2500); Shot(dir, game + "-result", model, now);
         return 0;

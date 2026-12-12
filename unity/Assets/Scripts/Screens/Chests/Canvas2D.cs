@@ -86,13 +86,14 @@ namespace SquishSquad.Screens
 
         // ---- the path ------------------------------------------------------------------------------------------------
         (double, double) Dev(double x, double y) { var m = _s.M; return (m.A * x + m.C * y + m.E, m.B * x + m.D * y + m.F); }
-        public void BeginPath() { _sub.Clear(); _closed.Clear(); _cur = null; }
-        public void MoveTo(double x, double y) { _cur = new List<(double, double)> { Dev(x, y) }; _sub.Add(_cur); _closed.Add(false); _ux = x; _uy = y; _sx = x; _sy = y; }
-        public void LineTo(double x, double y) { if (_cur == null) { MoveTo(x, y); return; } _cur.Add(Dev(x, y)); _ux = x; _uy = y; }
+        public void BeginPath() { _sub.Clear(); _closed.Clear(); _cur = null; _pathVer++; }
+        public void MoveTo(double x, double y) { _pathVer++; _cur = new List<(double, double)> { Dev(x, y) }; _sub.Add(_cur); _closed.Add(false); _ux = x; _uy = y; _sx = x; _sy = y; }
+        public void LineTo(double x, double y) { if (_cur == null) { MoveTo(x, y); return; } _pathVer++; _cur.Add(Dev(x, y)); _ux = x; _uy = y; }
         double _ux, _uy, _sx, _sy;   // the current point and the subpath's start (user space)
         public void ClosePath()
         {
             if (_cur == null) return;
+            _pathVer++;
             _closed[_closed.Count - 1] = true;
             var start = _cur[0];
             _cur = new List<(double, double)> { start };
@@ -133,11 +134,19 @@ namespace SquishSquad.Screens
         }
         public void Rect(double x, double y, double w, double h) { MoveTo(x, y); LineTo(x + w, y); LineTo(x + w, y + h); LineTo(x, y + h); ClosePath(); }
 
+        // (2026-12-10: a chest's layer, drawn again on every hit, spent most of its time here: each number its own string,
+        // and a shape's path written twice, for its fill and its stroke. Now the numbers go straight into the text, as
+        // UiSvg.F writes them, and the last path's text is kept while the path and its matrix are the same)
+        int _pathVer, _dVer = -1;
+        Affine _dM;
+        string _dText;
+
         /// <summary>The path's d in the user space of `m` (device points mapped back).</summary>
         string D(Affine m)
         {
+            if (_dVer == _pathVer && _dText != null && _dM.A == m.A && _dM.B == m.B && _dM.C == m.C && _dM.D == m.D && _dM.E == m.E && _dM.F == m.F) return _dText;
             var inv = m.Inverse();
-            var sb = new StringBuilder();
+            var sb = _dSb.Clear();
             for (int k = 0; k < _sub.Count; k++)
             {
                 var sp = _sub[k];
@@ -146,11 +155,37 @@ namespace SquishSquad.Screens
                 {
                     var (x, y) = sp[i];
                     double ux = inv.A * x + inv.C * y + inv.E, uy = inv.B * x + inv.D * y + inv.F;
-                    sb.Append(i == 0 ? 'M' : 'L').Append(F(ux)).Append(' ').Append(F(uy)).Append(' ');
+                    sb.Append(i == 0 ? 'M' : 'L'); Num(sb, ux); sb.Append(' '); Num(sb, uy); sb.Append(' ');
                 }
                 if (_closed[k]) sb.Append("Z ");
             }
-            return sb.ToString();
+            _dVer = _pathVer; _dM = m;
+            return _dText = sb.ToString();
+        }
+        readonly StringBuilder _dSb = new StringBuilder();
+        readonly char[] _digits = new char[24];
+
+        /// <summary>UiSvg.F's text (rounded to 3 places, no trailing zeros, '.'), appended without a string of its own.</summary>
+        void Num(StringBuilder sb, double v)
+        {
+            v = Math.Round(v, 3);
+            double a = Math.Abs(v);
+            if (double.IsNaN(v) || a >= 1e15) { sb.Append(F(v)); return; }
+            long n = (long)Math.Round(a * 1000);
+            if (n == 0) { sb.Append(F(v)); return; }   // (0 and -0 as F writes them)
+            if (v < 0) sb.Append('-');
+            long ip = n / 1000; int fp = (int)(n % 1000);
+            int len = 0;
+            do { _digits[len++] = (char)('0' + ip % 10); ip /= 10; } while (ip > 0);
+            while (len > 0) sb.Append(_digits[--len]);
+            if (fp != 0)
+            {
+                sb.Append('.');
+                int d1 = fp / 100, d2 = fp / 10 % 10, d3 = fp % 10;
+                sb.Append((char)('0' + d1));
+                if (d2 != 0 || d3 != 0) sb.Append((char)('0' + d2));
+                if (d3 != 0) sb.Append((char)('0' + d3));
+            }
         }
 
         // ---- painting ------------------------------------------------------------------------------------------------------
@@ -201,9 +236,25 @@ namespace SquishSquad.Screens
             if (d.Length == 0) return;
             if (_s.Fill != null && _s.Fill.Kind == 'k') { Conic(m, d, rule); return; }
             string sh = Shadow();
-            if (sh != null) Emit($"<g transform=\"{M(m)}\"><path d=\"{d}\" fill=\"{_s.ShadowColor}\" fill-rule=\"{rule}\" filter=\"url(#{sh})\"/></g>");
-            Emit($"<g transform=\"{M(m)}\"><path d=\"{d}\" fill=\"{PaintRef(_s.Fill)}\" fill-rule=\"{rule}\"/></g>");
+            if (sh != null) { int o = Open(m, d); _body.Append("\" fill=\"").Append(_s.ShadowColor).Append("\" fill-rule=\"").Append(rule).Append("\" filter=\"url(#").Append(sh).Append(")\"/></g>"); Close(o); }
+            string paint = PaintRef(_s.Fill);
+            int o2 = Open(m, d); _body.Append("\" fill=\"").Append(paint).Append("\" fill-rule=\"").Append(rule).Append("\"/></g>"); Close(o2);
         }
+
+        // Emit's, for a path written straight into the body (no string of its own): its groups, then
+        // <g transform="matrix(...)"><path d="..." (the caller writes the rest), and Close's ends of the groups
+        int Open(Affine m, string d)
+        {
+            int open = 0;
+            if (_s.Comp == "lighter") { _lighter = true; _body.Append("<g style=\"mix-blend-mode:plus-lighter\">"); open++; }
+            foreach (var c in _s.Clips) { _body.Append("<g clip-path=\"url(#").Append(c).Append(")\">"); open++; }
+            if (_s.Alpha < 0.999) { _body.Append("<g opacity=\"").Append(F(Math.Max(0, _s.Alpha))).Append("\">"); open++; }
+            _body.Append("<g transform=\"matrix(");
+            Num(_body, m.A); _body.Append(' '); Num(_body, m.B); _body.Append(' '); Num(_body, m.C); _body.Append(' '); Num(_body, m.D); _body.Append(' '); Num(_body, m.E); _body.Append(' '); Num(_body, m.F);
+            _body.Append(")\"><path d=\"").Append(d);
+            return open;
+        }
+        void Close(int open) { for (int i = 0; i < open; i++) _body.Append("</g>"); }
 
         public void Stroke()
         {
@@ -213,9 +264,9 @@ namespace SquishSquad.Screens
             string dash = _s.Dash != null ? $" stroke-dasharray=\"{string.Join(" ", Array.ConvertAll(_s.Dash, v => F(v)))}\"" : "";
             string attrs = $"fill=\"none\" stroke-width=\"{F(_s.LineWidth)}\" stroke-linejoin=\"{_s.Join}\" stroke-linecap=\"{_s.Cap}\"{dash}";
             string sh = Shadow();
-            if (sh != null) Emit($"<g transform=\"{M(m)}\"><path d=\"{d}\" stroke=\"{_s.ShadowColor}\" {attrs} filter=\"url(#{sh})\"/></g>");
+            if (sh != null) { int o = Open(m, d); _body.Append("\" stroke=\"").Append(_s.ShadowColor).Append("\" ").Append(attrs).Append(" filter=\"url(#").Append(sh).Append(")\"/></g>"); Close(o); }
             string paint = _s.Stroke != null && _s.Stroke.Kind == 'k' ? (_s.Stroke.Stops.Count > 0 ? _s.Stroke.Stops[_s.Stroke.Stops.Count / 2].c : "#000") : PaintRef(_s.Stroke);
-            Emit($"<g transform=\"{M(m)}\"><path d=\"{d}\" stroke=\"{paint}\" {attrs}/></g>");
+            int o2 = Open(m, d); _body.Append("\" stroke=\"").Append(paint).Append("\" ").Append(attrs).Append("/></g>"); Close(o2);
         }
 
         public void FillRect(double x, double y, double w, double h) { var save = SavePath(); BeginPath(); Rect(x, y, w, h); Fill(); RestorePath(save); }
@@ -223,7 +274,7 @@ namespace SquishSquad.Screens
         public void ClearRect() { }
 
         (List<List<(double, double)>>, List<bool>, List<(double, double)>) SavePath() => (new List<List<(double, double)>>(_sub), new List<bool>(_closed), _cur);
-        void RestorePath((List<List<(double, double)>> s, List<bool> c, List<(double, double)> cur) p) { _sub.Clear(); _sub.AddRange(p.s); _closed.Clear(); _closed.AddRange(p.c); _cur = p.cur; }
+        void RestorePath((List<List<(double, double)>> s, List<bool> c, List<(double, double)> cur) p) { _sub.Clear(); _sub.AddRange(p.s); _closed.Clear(); _closed.AddRange(p.c); _cur = p.cur; _pathVer++; }
 
         public void Clip()
         {

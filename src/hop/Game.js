@@ -52,6 +52,15 @@ const LOAD_SOUNDS = ['st_lift', 'st_land', 'st_hint', 'st_news', 'fs_pop', 'tap'
 const BLITZ_SOUNDS = ['sd_count', 'sd_go', 'sd_pip', 'sd_blitzNext', 'sd_blitzFail', 'sd_blitzWin', 'sd_drain', 'sd_revive', 'sd_timeUp', 'sd_tick', 'sd_pause'];
 // Blitz: the last seconds of a board's clock tick
 const HURRY_MS = 5000;
+// The game's sounds pile up. Every hop is a lift and a puff, a friend's squeak lands on the next hop's lift, and a
+// swipe hops ~5 times a second. At full volume, all at once, a hop alone peaked at -1.4 dBFS, a hop onto a friend
+// went past full scale, and so did the win (st_land + sd_solve + sd_confetti). The user heard it harsh, too loud
+// and crackly on a Galaxy A16 (2026-11-20). So they play softer, and the puff a moment after the lift. The worst
+// pile-up (a swipe through four friends, the ★ opening) now peaks at about -4 dBFS and the win at -3.3.
+// (`sound`, not `play`: the game's own play() runs a rig's move.)
+const VOL = { st_lift: 0.8, fs_pop: 0.8, sd_squeak: 0.7, sd_unlock: 0.75, sd_wrong: 0.8, st_land: 0.8, sd_solve: 0.75, sd_confetti: 0.6 };
+const PUFF_DELAY = 70; // ms after the lift (st_lift rings 80)
+const sound = (name, opts) => sfx.play(name, { volume: VOL[name] ?? 1, ...opts });
 
 // (No tip line since 2026-11-17, the user: "too much text in instructions, make it simple with UI not text". A bump
 // shakes the goal card (the ★ shut, a friend out of order) or the beat pill instead; a board that can't be cleared any
@@ -401,10 +410,10 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
           timing(bub, 0, 220, Easing.out(Easing.quad)).start();
           // (a rig pops it with its own bubbles round its feet: this layer is over the rig's face)
           if (!rigsOnRef.current) fx.current?.burst('poof', q.x, q.y - q.s * 0.45, q.s / 60);
-          sfx.play('tap');
+          sound('tap');
         } else {
           fx.current?.burst('pop', q.x, q.y - q.s * 0.1, q.s / 60);
-          sfx.play('fs_pop');
+          sound('fs_pop', { delay: PUFF_DELAY });
         }
       }
     } else {
@@ -490,7 +499,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     hop(d, m);
   }
   function bump(d, m) {
-    sfx.play('bonk');
+    sound('bonk');
     haptics.tap();
     G.busy = true;
     // squished against the edge, then a shake of the head (which plays on after the next hop may start)
@@ -517,7 +526,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     G.st = nxt;
     G.busy = true;
     setGlow(-1);
-    sfx.play('st_lift');
+    sound('st_lift');
     haptics.tap();
     setCell(prev.cur, nxt.life[prev.cur]);
     rig(
@@ -533,7 +542,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     for (let k = 0; k < m.cells.length; k++) {
       const c = m.cells[k];
       const last = k === m.cells.length - 1;
-      if (k) sfx.play('st_lift', { rate: 1.5 });
+      if (k) sound('st_lift', { rate: 1.5 });
       await moveTo(player, pw, ph, c, last ? 190 : 170, last ? nxt.life[c] : 1, k ? 0.8 : 0.5, { d, boing: k > 0, land: last });
       if (!alive.current || G.st !== nxt) return;
       if (!last) setCell(c, nxt.life[c]);
@@ -573,7 +582,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     timing(starPop, 1, 520, Easing.out(Easing.quad)).start();
     const q = standOn(B, board.goal);
     fx.current?.burst('spark', q.x, q.y - B.T * 0.4, q.s / 60);
-    sfx.play('sd_unlock');
+    sound('sd_unlock');
   }
 
   // the queued hops (taps and swipes during a hop), one at a time
@@ -596,7 +605,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     const a = friendA[k];
     const c = friends[k];
     if (!a || !c) return;
-    sfx.play('sd_squeak');
+    sound('sd_squeak');
     const fh = bodyH(c, fw);
     const to = slotAt.current[k];
     // a happy little hop (popping up behind the hopper) with a wiggle, then off to the goal card in a spin
@@ -737,7 +746,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     if (d == null || d < 0) return;
     const m = tryMove(board, G.st, d);
     if (!m.ok) return;
-    sfx.play('st_hint');
+    sound('st_hint');
     setGlow(m.cells[0]);
     later(3200, () => setGlow(-1));
     nudge(d, 0.1, 360, back ? 320 : 0);
@@ -755,12 +764,12 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     setWarn(false);
     sync();
     const q = standOn(B, board.goal);
-    sfx.play('st_land');
+    sound('st_land');
     timing(starGone, 1, 420, Easing.out(Easing.quad)).start();
     fx.current?.burst('spark', q.x, q.y - B.T * 0.5, q.s / 60);
     later(160, () => {
-      sfx.play('sd_solve');
-      if (!blitz) sfx.play('sd_confetti');
+      sound('sd_solve');
+      if (!blitz) sound('sd_confetti');
       haptics.win();
       if (!blitz) fx.current?.burst('confetti', q.x, q.y - B.T * 0.6, 1);
       // three happy jumps on the ★, the last one higher with a spin round, sparkles as each lands; the friends
@@ -781,10 +790,10 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
       runRec.current.cleared = i + 1;
       later(300, () => {
         setCleared(i + 1);
-        sfx.play('sd_pip', { rate: 0.9 + Math.min(12, i) * 0.05 });
+        sound('sd_pip', { rate: 0.9 + Math.min(12, i) * 0.05 });
       });
       later(1100, () => {
-        sfx.play('sd_blitzNext');
+        sound('sd_blitzNext');
         setIdx(i + 1);
       });
       return;
@@ -799,7 +808,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     G.over = true;
     G.busy = false;
     setPhase('stuck');
-    sfx.play('sd_wrong');
+    sound('sd_wrong');
     haptics.wrong();
     sadden();
     later(STUCK_CARD_MS, () => {
@@ -815,7 +824,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     G.busy = false;
     setPhase('held');
     setWarn(false);
-    sfx.play('sd_wrong');
+    sound('sd_wrong');
     haptics.wrong();
     sadden();
     later(1000, () => offerSave(why));
@@ -827,7 +836,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     G.over = true;
     setPhase('held');
     setWarn(false);
-    sfx.play('sd_timeUp');
+    sound('sd_timeUp');
     haptics.wrong();
     sadden();
     later(900, () => offerSave('time'));
@@ -842,7 +851,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
   function goOn() {
     setSaving(false);
     setBlitzCard(null);
-    sfx.play('sd_revive');
+    sound('sd_revive');
     G.lastSecond = -1;
     setWarn(false);
     cheerUp();
@@ -915,12 +924,12 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     setOver(res);
     setBlitzCard('over');
     if (res.newTop) {
-      sfx.play('sd_blitzWin');
+      sound('sd_blitzWin');
       haptics.win();
       if (root) [0, 300, 600].forEach((d, i) => later(d, () => fxTop.current?.burst('confetti', root.w * (0.25 + 0.25 * i), root.h * 0.3, 1)));
     } else {
-      sfx.play('sd_blitzFail');
-      later(600, () => sfx.play('sd_drain'));
+      sound('sd_blitzFail');
+      later(600, () => sound('sd_drain'));
     }
   }
   // a fresh run from board 1 (the one before is paid out first)
@@ -1020,7 +1029,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
         Animated.parallel([timing(a.k, q.k, 320, Easing.out(Easing.back(1.6)), 320 + k * 90), timing(a.y, q.y, 320, Easing.out(Easing.back(1.6)), 320 + k * 90), timing(a.o, 1, 160, Easing.linear, 320 + k * 90)]).start();
         slotPop[k].setValue(1);
       });
-      sfx.play('sd_boardIn');
+      sound('sd_boardIn');
       // the rigs: everyone in place, then the hopper drops in and the friends pop up as the cut-outs do
       sendCast();
       rig('enter', 'p', rigAt(board.start, 2, board.life[board.start]), 260, false);
@@ -1041,7 +1050,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
         [3, 2, 1, 'GO!'].forEach((n, i) =>
           later(200 + i * 700, () => {
             setCount(n);
-            sfx.play(n === 'GO!' ? 'sd_go' : 'sd_count');
+            sound(n === 'GO!' ? 'sd_go' : 'sd_count');
             haptics.tick();
             if (n === 'GO!') enter();
           }),
@@ -1062,7 +1071,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
       const news = spec.news && !record(profileRef.current).best[spec.lv] ? TWISTS[spec.news] : null;
       if (news)
         later(1500, () => {
-          sfx.play('st_news');
+          sound('st_news');
           say(news.text, { small: true, sub: news.sub, hold: 1700, ink: '#0c5a9c' });
         });
     }
@@ -1081,7 +1090,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
       const sec = Math.ceil(rest / 1000);
       if (rest <= HURRY_MS && rest > 0 && sec !== G.lastSecond) {
         G.lastSecond = sec;
-        sfx.play('sd_tick', { rate: sec <= 3 ? 1.3 : 1 });
+        sound('sd_tick', { rate: sec <= 3 ? 1.3 : 1 });
         setWarn(true);
       }
       if (rest <= 0) acts.current.timeUp();
@@ -1134,7 +1143,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
         return;
       }
       // a new room (or time of day): the Crib's room-switch flash
-      sfx.play('swoosh');
+      sound('swoosh');
       timing(flash, 1, 200, Easing.linear).start(() => {
         setLv(to);
         setTimeout(() => timing(flash, 0, 320, Easing.linear, 120).start(), 30);
@@ -1146,7 +1155,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
     if (blocked.current || phaseRef.current !== 'play') return;
     if (blitz) {
       clk.pause();
-      sfx.play('sd_pause');
+      sound('sd_pause');
     }
     setPaused(true);
   }
@@ -1251,7 +1260,7 @@ export default function HopGame({ startLv = 1, blitz = false, cast, profile, uid
           const cur = G.st.cur;
           const j = cellAt(b, T.x0, T.y0);
           if (j === cur) {
-            sfx.play('sd_squeak');
+            sound('sd_squeak');
             acts.current.wiggle();
             return;
           }

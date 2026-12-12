@@ -15,10 +15,11 @@ phone is the Galaxy A15: Mali-G57 MC2 GPU, 90 Hz screen (the app asks 60 Hz), 3.
 | main thread's work (`[Perf]` "main thread's work") | ~12 ms | the rest of the frame is Unity's own and the vsync wait |
 | GPU work (lab.sh "gpu work … at top clock") | ~10 ms | the GPU clock rises to cover more, then it can't |
 | app memory (lab.sh "TOTAL PSS") | ~1.0 GB | Android closed the app at 1.4–2.1 GB, in the foreground |
-| one-off hitch (opening a screen) | ~0.5 s | MY HOUSE once froze 15–30 s |
+| one-off hitch (opening a screen) | 100 ms (2026-12-01; it was ~0.5 s) | MY HOUSE once froze 15–30 s |
 | errors in the log while measuring | 0 | each one costs ms: Android writes its stack trace |
 
-Where every screen stood on 2026-11-27 (compare a new feature's screen with its row):
+**Where every screen stands now: the round-3 table in `UNITY_LEFT.md` ("Speed on the phone, round 3", 2026-12-01).** Where they
+stood on 2026-11-27, with GPU work and memory:
 
 | screen | fps | p95 | GPU work | memory |
 |---|---|---|---|---|
@@ -30,6 +31,7 @@ Where every screen stood on 2026-11-27 (compare a new feature's screen with its 
 | Settings (2026-11-28 redesign) | 60 | 16.7 ms | ~2 ms | ~0.76–0.82 GB; 0 GCs in 2 s (was 5, +29 MB of garbage in 2 s) |
 | Settings, release (DEVELOPER hidden; 2026-11-28 evening build, ub0c 18:55) | 59–60 | 16.7 ms | 3.3–3.5 ms (the 09:03 build: 2.1–2.3 on the same day; same pieces less the FPS switch's 4, same fill: the change came with the working tree's VectorShow / renderer changes, not Settings) | 0.75–0.77 GB; 0–1 GCs in 2 s |
 | Characters, MOVES open / scrolled | 59–60 | 16.7 ms | ~4 ms | ~0.87–0.92 GB |
+| Daily Spin, Collect (the coins flying into their counter; 2026-12-04, `spin=6`) | 60 | 16.7–16.8 ms | ~5 ms, at most 7.5 (gems 8.1) | ~1.02–1.08 GB (the same with `spinfly=0`) |
 | MY HOUSE | 51–57 | 33 ms | ~3 ms | ~1.0 GB (CPU-bound: the rig's step; open issue) |
 | MY HOUSE, opening its Catalog / Renovate / map (one-off, worst frame) | 150 / 183–250 / 200 ms (were 1984 / 517 / 1050) | | | MY HOUSE's own opening: ~1 s, open issue |
 | Squish Hop, playing (3 characters) | 43–48 (was 35–42) | 33 ms | — | CPU-bound: the rig's step, 13 ms on its thread; open issue |
@@ -57,6 +59,9 @@ came from that.
 - [ ] **Layers cost a target each.** A `mask`, a `filter`, `opacity` on a group of several shapes, or `plus-lighter`
   forces a layer: a target of its own, and a reload of the target it's put back on. A `clip-path` alone doesn't (drawn
   in place with the stencil). Keep layers out of anything repeated or drawn every frame. `vlog` (section 3) counts them.
+  A new design drop of the creature rig: count its layers a frame off the phone first, old rig against new
+  (`dotnet run -c Release --project tools/unity/rig-test -- layers dance <keys>`, a build on each Gen with `-p:GEN=<dir>`;
+  `LAYERS_AT=N` names each layer and why). 2026-12-07, V7's rig: the Pet Shop creatures' ear masks (`earSlide`) +4 a frame.
 - [ ] **Filters** (blur, shadows, colour matrix) work over their SVG filter region: keep it tight (the default is the
   element's box -10 % / 120 %). Never put a filter inside something repeated (a pattern tile, a list).
 - [ ] **SVG `<pattern>` fills** go through `House/PatternTex.cs` (each tile drawn once into a repeating texture), not
@@ -83,6 +88,36 @@ came from that.
   once (half for the live creatures). Each pass costs (region / div)² × 6σ / div taps: the Catalog's book (three blurs
   of 22–42 px over a whole-screen piece) was 374 ms of GPU at half. `bigblur=0` brings back half.
 
+- [ ] **A big picture is drawn in small tiles, a few a frame** (`Vector/Gpu/BakeJob.cs`: `BakePlan.Of` on a worker, then
+  `BakeJob.Step`; 2026-11-30). One 4x target the screen's size, or one kept over several frames, costs ~37 ms of the A15's GPU
+  each time it's left and come back to; 448 px tiles in tile memory don't. `slicework` is a frame's share (default 3, in millions).
+- [ ] **What's drawn while a screen opens waits its turn** (`Ui/PieceStage`): under a cover, pieces given their picture queue,
+  their markup is parsed and compiled on `Vector/SceneWorkers`, and `Step` draws a few a frame. Keep the cover (bones, the loading
+  beat, the screen before) up until `Step` says done, and give the pieces their markup a few ms a frame too
+  (`SquishdokuScreen.Sync`, `GameScreenHost.Draw`). `UiPiece.NeverStaged` for the cover's own pieces.
+- [ ] **A cover is drawn once too.** The bones were one 2340 x 1080 picture redrawn every frame for the shine in it (~15 ms of GPU,
+  over the frames the view behind them was being made in): now the boxes are one picture and the shine a band moved over them,
+  cut to each box by `UiPiece.ClipDp` (`Games/Shared/ViewSwitch` Bones, `Bones.Live`).
+- [ ] **A big picture that only changes colour or state between two phases is drawn for both ahead** (the yard's frame: its shadow's
+  blur over the whole screen was ~220 ms of GPU in PLAY's first frame; `frame-play` is drawn behind the sheet).
+- [ ] **A yard game's layer: its children are followed as elements and cuts between runs stay** (`YardScreen.LayerRuns`): one child
+  coming or going made the whole layer one picture again (~115 ms of GPU each time). A big run is drawn in tiles on a piece of its
+  own, the layer as it was shown till then (`UiPiece.SetSvgSoon`). Many small moved things are each a picture (`YardSprites.Smalls`).
+- [ ] **An effect with many moving things is pieces, not one whole-screen picture redrawn each frame** (2026-12-08, the gem jar:
+  `ChestEngine.DrawSplit`, not `Draw`). Each thing drawn once, then only moved, turned or faded; only what changed is drawn
+  again; the small particles in one cropped piece on a 48 dp grid (no `lighter` blending); piece ids reused by slot; many
+  pictures appearing at once spread over a few frames at a markup budget each. On the PC: `shop-test jarframes` prints the
+  markup drawn per frame (the jar 96 KB a frame, worst 600 KB; a Common chest's smash, one whole-screen picture, 324 KB).
+- [ ] **A thing that turns in 3D is drawn flat once, then projected** (2026-12-08, Squish Sort's thick doors: `SortDoorPiece`).
+  Each face (front, inside, free edge, bin lips, ends, the hover) is drawn once a deal into its own texture and laid on a
+  mesh grid; while the door swings only the grid's corners move, and a face is projected again only when its view changed.
+  What rides on it (squishies, clutter in the bins) is pictures moved by their transforms, not drawn into the face.
+- [ ] **A yard layer whose whole picture changes every frame** (a camera moving round a drawn world: Hoop Shot's walk) has the class
+  `yg-cam` while it does: YardScreen draws it as one piece each frame at half the px (`CamLayer`), and the game draws a lighter world
+  meanwhile (`YardGames.camLite`). No layers in it (no group opacity: one path at that opacity, or `stroke-opacity` on lines that
+  don't cross; a shape with a stroke and a fill, black by default, at an opacity is a layer). Not for something that only moves:
+  that's drawn once and moved.
+
 ### Correctness traps that look like speed or "missing" bugs
 - [ ] **`sortingOrder` is 16 bits** (−32768..32767): 33000 wraps to −32536 and the piece is drawn *under* everything
   (the house map opened invisibly, its toast and veil too, 2026-11-27). `UiPiece` keeps orders in range and logs
@@ -93,6 +128,12 @@ came from that.
   so nothing caught it: look at the screen on the phone.
 
 ### Pictures and memory
+- [ ] **A new folder of pictures under `Resources/` gets an import rule** in `Editor/ProjectSetup.cs` (`MenuArtImport`),
+  and its `.meta` files say the same. Without one Unity's defaults apply: resized to a power of two (a 600 x 384
+  chest tile became 512 x 512, and the Shop, fitting pictures by the texture's size, drew it 1.56x too tall), capped at
+  2048 (the 2340 x 1080 vault rooms and wood backdrop came out 2048 x 1024) and ETC on Android: the Shop's and the
+  chests' art looked "medium settings" until 2026-12-04. Check on the phone with `texdump=N`: a picture should show
+  its own size and `ASTC4X4` (or what its rule says), not a power of two and `ETC`.
 - [ ] **Free big pictures when their part is over** (the intro's nine 2630 x 1174 house pictures stayed for the
   session: ~110 MB). JPEGs decoded with `LoadImage` are uncompressed on the GPU: ~12 MB each at screen size. Load only
   what's shown.
@@ -119,10 +160,13 @@ came from that.
   A15 to 2.1 GB on Slide & Splash's sheet, and the low-memory killer closed the app (2026-11-28, APK 12).
   `YardSprites` now rounds sizes up to 128 px, keeps at most 16 pictures a layer, and frees unused ones after 8
   frames.
-- [ ] **Sounds a screen loads when it opens: `loadInBackground: 1`** in the clip's `.meta`. A Vorbis clip set to
-  decompress on load is decoded on the main thread: Squish Time's squish loop (`slime.wav`) cost 128 ms of its
-  opening frame. (Not enough on its own, 2026-11-28: `LoadAudioData` still took ~135 ms of Squish Time's opening
-  with it on, and with the clips compressed in memory too: open, not fixed. `audio: clip data` in the slow frames.)
+- [ ] **Sounds a screen loads when it opens: `loadInBackground`, set in `Audio/Editor/AudioImport.cs`**, not in the clip's
+  `.meta`: that postprocessor sets every clip's settings at import, so a `.meta` edit did nothing (Squish Time's `slime.wav`,
+  ~135 ms of its opening frame decoding, found 2026-11-30; bump its `Version` when a setting changes).
+- [ ] **PNGs and JPEGs a screen needs are decoded off the main thread** (`Ui/PngAhead`, `Ui/Jpeg`; `LoadImage` is 8–110 ms a picture
+  where it's called): start them before the screen, make one texture a frame (`Make`). Their pixels are outside the garbage
+  collector's heap: as managed arrays ten big ones were ~120 MB of garbage. `Drop` what isn't taken. Decode for the state that's
+  really shown: the boot decoded the month's weather while `config/weather` was still on its way, ten pictures for nothing.
 - [ ] **Solid convex fills in a row are one draw** (`VectorRenderer.Batch`, the cover shader's pass 2: each fill's
   colour and opacity on its vertices, flat). A picture made of thousands of small circles and rects (the Dance Room's
   wall stipple: ~7,500) was a draw call each. Keep runs of them together: a gradient, a clip, a layer or an
@@ -130,6 +174,18 @@ came from that.
 - [ ] **A picture drawn in one pass gets a memoryless scratch target** (`RenderBaked`: no layer on a target of its
   own, `OnePass`): its 4x samples and stencil stay in the Mali's tile memory, not 32 bytes a px of RAM. Keep new
   pictures one-pass where you can (clips in place, no group opacity over several shapes, no filters, no masks).
+- [ ] **A shape's opacity is no layer when its fill and stroke are one opaque colour** (`SvgScene.Folded`, 2026-12-05). A
+  layer is a target of its own: each one costs a target switch and a pooled scratch target of its size. MY HOUSE's plaid
+  couch (LIV-006: ~2,200 tartan threads, each `fill` = `stroke` with `opacity`) was 2,192 layers in one 618 x 558 picture:
+  1.6 s of the A15's GPU and ~380 MB more GL memory the first time it was drawn (the phone down to ~200 MB free), so MY
+  HOUSE's opening stood still 1.5 s. Now each such shape is one Union fill (the stroke's pieces + the fill's convex
+  contours) painted once at the opacity: 35 layers, the opening's worst frame 67–83 ms, GL ~290 MB. The same pixels
+  (`dotnet run -c Release --project tools/unity/house-test -- foldcheck all`, 2 min: every house picture the fold changes drawn both ways by the
+  reference rasteriser, 6 of 94 on 2026-12-05, all 0 px off; `rig-test -- foldrig`: the creatures have no such shape). Check new art's layers with `vlog=N`
+  ("…, N layers, …" per render): a picture with hundreds of layers is a GPU and a memory spike. `opfold=0`: layers again.
+- [ ] **A big picture kept on the device is drawn again when its markup changes**, not only after an install: a house room's
+  markup differs by day and by night (`house-test markup` checks both), so its first opening by day and its first by night
+  each draw its big layers (`BakedCache` keys by markup). What a first draw costs is what a player sees now and then.
 - [ ] **SDKs start when first used**, not at launch (`App/Ads.cs`: a loaded ad keeps Chrome's renderer process
   running beside the app).
 
@@ -215,6 +271,44 @@ came from that.
   tools/unity/rig-test/run.mjs <keys> --scn idle,moves` (markup for markup).
 - [ ] **A game that picks a random creature measures differently each run** (Ping-Pong's opponent: a snack costs far
   more than a pet). Profile with `jsprof=1` and look at which creature is on screen before comparing runs.
+- [ ] **"frames whose step was late" in the `[Perf]` line is the creatures' and games' real smoothness**: the screen's fps counts a
+  frame whose rig step wasn't done (the creatures show the same picture again). Keep it near 0. Anything that asks the rig for
+  something in `Update` waits for the running step: hand it to `NativeRig.AfterStep` (Sort's calls in `Update`: 41–60 fps).
+- [ ] **Mounting a rig, opening a game, making a still: on the rig's thread while the frames go on** (`NativeRig.CreateLater`,
+  `StillLater`, `RigThread.PostLong` / `RunLong`). Then don't call into the realm while `RigThread.Busy`: it waits for it.
+- [ ] **A tree read off the main thread isn't refilled while a late reader may still hold it** (`RigTreeRing`: 7 trees; with 3,
+  "Collection was modified" swapped a creature for its still in the intro).
+- [ ] **What's read of the realm's DOM each frame is checked in place and comes back as the same string** (`Creatures/Js/DomKeep`),
+  so an unchanged thing is seen by reference. Parsing: `SvgMarkup.Part` (short strings made once a thread), no `Split` /
+  `Substring` per property, colours read once (`Colors`).
+- [ ] **The collector's final pause is 25–50 ms on this heap and comes from the garbage a frame** (measured with `gcoff=N`:
+  Slide & Splash at 0.9 MB a frame drops frames with it on and none with it off). Tried without gain: bigger slices, more or
+  fewer stop-the-world tries (`GC_set_max_prior_attempts`). Make less garbage.
+- [ ] **Nothing a scene is made of is new each frame** (2026-12-04). A live creature's frame lends its view's `Vec2Pool`
+  (`Vector/Geometry.cs`) while `SvgScene.Compile` runs: the scene, its layers, fills, shapes, outlines, gradients and point
+  lists come from the pool and are made again in place after `pool.Recycle()` (each `Vec2Pool.NewX` sets every field it
+  hands out). A creature's frame was ~140 KB of garbage (PC, Mittens dancing), now ~0. A `UiPiece` picture redrawn frame
+  after frame lends its own (`SetNow`, `_runDraws >= 2`), only around the compile. Styles are the thread's own while the
+  scene is made; a colour's solid paint, `url(#id)` and `#id` are worked out once a thread; `Affine.Parse` makes no list or
+  substring. Anything that keeps a scene past its draw must not get it from a lent pool (`Vec2Pool.Lend(null)`), and
+  anything that compares paints between frames keeps a copy (`VectorRenderer` UploadRamp: `Paint.CopyRamp`), never the
+  object. Check: `dotnet run -c Release --project tools/unity/rig-test -- scenecheck` (pooled scenes vs fresh ones, point
+  for point, 7 creatures x 300 frames).
+- [ ] **The rig's garbage depends on the creature on screen: measure it, and cut it at the source** (2026-12-04, PC, with
+  the patches below): median ~270 KB a frame, Mittens ~107, Lumi ~92, but ~30 creatures over 0.5 MB (Maki ~2.2 MB: its
+  rice grains, Jinni, Noodle, Nori, the snacks): `dotnet run -c Release --project tools/unity/rig-test -- allocall dance`
+  ranks them all; `jsalloc dance <key>` (a `JSC_PROF=1` Gen: `-p:GEN=<dir>`) names the functions, `cntalloc` (a
+  `JSC_COUNT=1` Gen) the allocation sites. A rig function that builds arrays only to write them out at once can reuse
+  kept ones (a `webgame/patches.mjs` patch, then `node tools/unity/rig/jsc.mjs`): `toD(ellS1(...))` / `ellAx1` (an
+  ellipse: ~75 KB a creature a frame), the ears' points (`e.__pt` / `q.__pt`, ~60 KB), snack-3d's yaw, rive-generic's
+  `yawH` / `yawB` pair. **Prove a patch changes nothing:** compile the rig with `--test` before and after, run both
+  (`RigTest.dll run <list.json> -`, the scenario list `run.mjs` writes) and compare the outputs byte for byte (2026-12-04:
+  the ellipse and ear patches 8 creatures x 15 scenarios, the snack patch 16 creatures x 15, identical; the yaw patch not
+  checked yet). One `run` process grows to ~10 GB over hundreds of scenarios: give it ~40 at a time.
+- [ ] **The main thread's priority is asked again** (`App/Boot` MainPriority): Android puts nice −10 back to 0 a few seconds in.
+- [ ] **The house's values, drawings and layers are made on its own thread** (`HouseRoomView.Job`, "house room"): nothing there may
+  touch Unity; the room is put up whole (`Put`) when all of it is drawn.
+
 - [ ] **No log lines per frame in a release build** (`Debug.Log` writes a stack trace on Android). Measuring logs go
   behind `PerfLab` switches (`PerfLab.Log`, `VLog`).
 
@@ -259,6 +353,12 @@ bash tools/unity/perf/lab.sh park "menu:339,942"           # a screen opened fro
 bash tools/unity/perf/house.sh new                         # MY HOUSE: also times its vector renders
 ```
 
+**Frames really shown (2026-12-04):** `tour.sh` also samples SurfaceFlinger's present times of the app's layer on the phone
+(`sfpresent.sh`, every ~1.7 s, its last ~127 frames; `PRESENT=0` to leave it out) and `tour.mjs` adds "shown" columns per
+step: frames, p95 and worst interval, intervals over 25 ms ("missed"), the worst opening one. Unity's own `[Perf]` p95 reads
+16.8 on a screen that never misses a vsync (its clock wobbles a tenth of a ms; the menu: 461 frames shown, 0 missed, worst
+17.0); judge "no frame missed" by the shown columns.
+
 `lab.sh` / `house.sh` restart the app with `PerfLab` switches, reach the screen, and print:
 - `[Perf] N fps: frame … (p50, p95, worst)`: p95 must be 16.7 ms; a worst of 33 now and then is a missed frame
 - `main thread's work` (the CPU's real work in the frame), `render thread`
@@ -283,6 +383,9 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `log=1` | the `[Perf]` line every 2 s in any build |
 | `texdump=N` | N s after start: every texture in memory by size ("[PerfLab] tex") |
 | `rlist=N` | N s after start: every renderer drawn, its order, shader and share of the screen ("[PerfLab] draw") |
+| `rwho=a,b` | with `rlist`: the renderers named a, b (drawn or not): parent, enabled, forced off, order, bounds, a UiPiece's opacity, waiting and texture; and the cameras. Why something isn't drawn |
+| `housesel=1` | MY HOUSE opens with the room's first squishy picked (his ring and name tag) |
+| `hidegames=room:game,...` | that config/hiddenGames rule for the run only (`backyard:dunk,kitchen:feed`), not kept |
 | `vlog=N` | from N s: every vector render but the live creatures', timed to the GPU's end, with its shapes, layers, filters |
 | `vfilters=1` | with vlog: each filter's region and blur too |
 | `hide=a,b` | renderers whose GameObject name starts with these aren't drawn: what each one costs |
@@ -290,6 +393,8 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `filters=0`, `masks=0`, `inplace=0`, `creatures=0` | leave those out of the vector drawing / every clip a layer again / no live creatures |
 | `halfblur=0`, `patterns=0` | full-resolution blurs / the house's patterns copied into tiles again (the old way) |
 | `hopstuck=N` | N s after a Squish Hop board's characters are up: stuck, the STUCK card (its crying hopper) |
+| `spin=N`, `spinfly=0` | the Daily Spin opens on the menu at every start, its wheel offline (nothing sent to the server) landing on slice N (6: 500 coins, 7: 50 gems) / its Collect as before 2026-12-04 (the card just goes: no counter, no coins flying) |
+| `levelup=N`, `levelupfrom=M` | the LEVEL UP screen comes up on the menu once the intro is over, at every start, as for going up to level N from M (default N − 1; `levelup=12 levelupfrom=3`: 16 cards, the row scrolls); its COLLECT a test's (the coins and gems fly, a chest prize opens a made-up roll); nothing written to the profile |
 | `holds=0`, `guard=1` | hidden views' rigs and idle stage characters tick every step / app/perf.js's frame-rate guard on (the old ways); with `log=1`, each hold is logged ("[Perf] rig … held") |
 | `bigcore=1` | the rig's thread kept on the CPU's big cores (`App/Cores.cs`); with `log=1`, "[Perf] cores" counts the frames the main thread and the rig's step ran on each core (the A15: both already on cpu 6 and 7, its two big cores) |
 | `overlap=0`, `gcslice=N` | the rig's step waited for at the end of LateUpdate (the old way) / the garbage collector's slice a frame, ms (default 1) |
@@ -299,7 +404,16 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `tiles=0`, `baked=0` | a Crop picture as one quad / big pictures drawn every session (no device cache) |
 | `batch=0` | every solid convex fill its own draw again (default: runs of them one draw) |
 | `memoryless=0` | every `RenderBaked` scratch target in memory again (default: one-pass pictures' memoryless) |
+| `opfold=0` | (2026-12-05) a shape at opacity < 1 with its fill and stroke one opaque colour drawn as a layer again (default: one Union fill, `SvgScene.Folded`) |
 | `fps=N` | another frame-rate target (and the display left alone) |
+| `stagedopen=0` | every screen built and drawn in the frame it opens (the way before 2026-11-30) |
+| `slicework=N`, `housenice=N` | a frame's share of a big picture's drawing, in millions (3) / the house thread's nice (−4) |
+| `houseroom=name`, `yardall=1` | the house opens in that room / every yard game open, to measure |
+| `gcoff=N` | N s after the start the collector is off for 25 s: what its pauses cost |
+| `gcdiv=N` | Boehm's free space divisor (`App/Boot` GcTune; its default 3): a collection starts after the app allocates ~1/N of its live heap; 1–2 collect less often on a bigger heap |
+| `scenepool=0`, `picpool=0` | (2026-12-04) every scene's objects made new each time, the creatures' too / a picture redrawn every frame makes a new scene each time (the ways before; see "Nothing a scene is made of is new each frame") |
+| `sleepopen=1` | (measuring) the bedroom's Shh! Sleepover plays as if a bed were bought (the save isn't changed) |
+| `unlock=game`, `unlockat=N`, `unlockrepeat=1` | (2026-12-08, measuring) "NEW GAME UNLOCKED!" (`Screens/Unlock`) over MY HOUSE N s (default 2) after its room is in, as when the item that opens `game` is bought (`sleepover`: the bed; a yard game's key, `hoop`: its toy's games, three cards); nothing bought or saved; LATER pressed by itself 3 s after the buttons are up; `unlockrepeat=1`: again 1 s after each one is gone. With `houseroom=bedroom` / `backyard`, the cards fly into that room's games button |
 
 ## 3. When a number is off
 

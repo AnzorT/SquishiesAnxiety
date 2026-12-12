@@ -101,7 +101,11 @@ namespace SquishSquad.Games.Squish
             return s;
         }
 
-        void Start() { using (SquishSquad.App.PerfLog.Span("open: Squish Time start")) Init(Time.unscaledTimeAsDouble * 1000); }
+        void Start()
+        {
+            using (SquishSquad.App.PerfLog.Span("open: Squish Time start"))
+                if (SquishSquad.App.PerfLab.StagedOpen) Begin(Time.unscaledTimeAsDouble * 1000); else Init(Time.unscaledTimeAsDouble * 1000);
+        }
 
         // (2026-11-29) kept once read: TextAsset.text makes a new string each call, and PlaceHud asked for the settings'
         // seven pictures every frame while the card was open (~82 KB of garbage a frame); the same string again also lets
@@ -119,8 +123,34 @@ namespace SquishSquad.Games.Squish
         public void Init(double nowMs)
         {
             if (_started) return;
+            Begin(nowMs, false);
+        }
+
+        // (2026-11-30) the screen is made a part a frame while the loading beat is up (it was one frame of ~370 ms of the A15's:
+        // the squish sound's samples 134, the card's picture 44, the toy, the stage, the first pictures): the beat is the first
+        // part, the card's picture is decoded off the main thread (PngAhead). `staged` false: all of it now.
+        IEnumerator<bool> _parts;
+        PieceStage _hudStage;
+        bool HudUp()
+        {
+            if (_hudStage == null) return true;
+            if (!_hudStage.Step()) return false;
+            _hudStage.Close(); _hudStage = null;
+            return true;
+        }
+        void Begin(double nowMs, bool staged = true)
+        {
+            if (_started) return;
             _started = true;
-            SquishStage.Probe();   // (its GPU read-back while little is queued: before the HUD's pictures)
+            _parts = Parts(nowMs, staged).GetEnumerator();
+            if (staged) { _parts.MoveNext(); return; }
+            while (_parts.MoveNext()) { }
+            _parts = null;
+        }
+
+        IEnumerable<bool> Parts(double nowMs, bool staged)
+        {
+            if (!staged) SquishStage.Probe();   // (its GPU read-back while little is queued: before the HUD's pictures)
             UiFont.ReadJson ??= name => Resources.Load<TextAsset>("Fonts/" + name)?.text;
             UiFont.ParseJson ??= json => JsonUtility.FromJson<UiFontData>(json);
             SquishHudArt.Xml = n => Text("Squish/hud/" + n);
@@ -130,28 +160,65 @@ namespace SquishSquad.Games.Squish
             _w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp;
             _h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
             _L = new SquishLayout(_w, _h, (IDictionary<string, object>)Json.Parse(Text("Squish/hud")));
+            // the loading beat: quick when the card is here, the dots while it's fetched
+            if (staged) { Loading(Resources.Load<TextAsset>("Squish/cards/" + _key + ".png") == null && !Cached(), nowMs); _loadHost.Show(_load.Pieces()); yield return true; }
             long lap = SquishSquad.App.PerfLog.Mark();
+            if (staged)
+            {
+                while (!SquishStage.Probed()) yield return true;
+                SquishSquad.App.PerfLog.Add("squish: probe", lap);
+                yield return true;
+                lap = SquishSquad.App.PerfLog.Mark();
+            }
 
             // the creature: its card data, its growth stage, its atlas
             var data = (IDictionary<string, object>)Json.Parse(Text("Squish/squish"));
             var roster = ((IList<object>)data["roster"]).Cast<IDictionary<string, object>>().ToList();
             var me = roster.FirstOrDefault(c => (string)c["key"] == _key);
             _creatureId = me != null ? (string)me["id"] : "1";
-            SquishSquad.App.PerfLog.Add("squish: card data", lap); lap = SquishSquad.App.PerfLog.Mark();
+            SquishSquad.App.PerfLog.Add("squish: card data", lap);
+            if (staged) yield return true;
+            lap = SquishSquad.App.PerfLog.Mark();
             _snd = SquishSounds.Open(_creatureId, me != null && me.TryGetValue("audio", out var au) ? au as string : null);
-            SquishSquad.App.PerfLog.Add("squish: sounds", lap); lap = SquishSquad.App.PerfLog.Mark();
+            SquishSquad.App.PerfLog.Add("squish: sounds", lap);
+            if (staged) yield return true;
+            lap = SquishSquad.App.PerfLog.Mark();
             if (UnityAudio.Instance != null) _hap = new SquishHaptics(UnityAudio.Instance.Timers);
             var moves = SquishCard.ParseMoves((IDictionary<string, object>)data["moves"]);
             int stage = SquishRules.StageOf(_profile, _creatureId);
-            var atlas = LoadAtlas(_key) ?? LoadCached(_creatureId);
-            SquishSquad.App.PerfLog.Add("squish: card picture", lap); lap = SquishSquad.App.PerfLog.Mark();
-            bool fetch = atlas == null;   // not shipped (the app's six are): its card from Storage, as the app's card.url
-            atlas ??= LoadAtlas("mittens");
-            SquishSquad.App.PerfLog.Add("squish: stand-in card picture", lap); lap = SquishSquad.App.PerfLog.Mark();
-            var crownBytes = Resources.Load<TextAsset>("Squish/crown.png");
-            Texture2D crown = null;
-            if (crownBytes != null) { crown = new Texture2D(2, 2, TextureFormat.RGBA32, true, true); crown.LoadImage(crownBytes.bytes); crown.wrapMode = TextureWrapMode.Clamp; }
-            SquishSquad.App.PerfLog.Add("squish: crown", lap); lap = SquishSquad.App.PerfLog.Mark();
+            SquishSquad.App.PerfLog.Add("squish: moves", lap);
+            Texture2D atlas = null, crown = null; bool fetch;
+            if (staged)
+            {
+                yield return true;
+                var card = AheadOf("Squish/cards/" + _key + ".png") ?? AheadOfFile(CachePath(_creatureId));
+                fetch = card == null;   // not shipped (the app's six are): its card from Storage, as the app's card.url
+                card ??= AheadOf("Squish/cards/mittens.png");
+                var crownAhead = AheadOf("Squish/crown.png");
+                while (card != null && !card.Ready) yield return true;
+                lap = SquishSquad.App.PerfLog.Mark();
+                atlas = AtlasOf(card, fetch ? "card mittens" : "card " + _key);
+                SquishSquad.App.PerfLog.Add("squish: card picture", lap);
+                yield return true;
+                while (crownAhead != null && !crownAhead.Ready) yield return true;
+                lap = SquishSquad.App.PerfLog.Mark();
+                if (crownAhead != null) { crown = crownAhead.Make("crown", true, true, true); if (crown != null) crown.wrapMode = TextureWrapMode.Clamp; }
+                SquishSquad.App.PerfLog.Add("squish: crown", lap);
+                yield return true;
+            }
+            else
+            {
+                lap = SquishSquad.App.PerfLog.Mark();
+                atlas = LoadAtlas(_key) ?? LoadCached(_creatureId);
+                SquishSquad.App.PerfLog.Add("squish: card picture", lap); lap = SquishSquad.App.PerfLog.Mark();
+                fetch = atlas == null;
+                atlas ??= LoadAtlas("mittens");
+                SquishSquad.App.PerfLog.Add("squish: stand-in card picture", lap); lap = SquishSquad.App.PerfLog.Mark();
+                var crownBytes = Resources.Load<TextAsset>("Squish/crown.png");
+                if (crownBytes != null) { crown = new Texture2D(2, 2, TextureFormat.RGBA32, true, true); crown.LoadImage(crownBytes.bytes); crown.wrapMode = TextureWrapMode.Clamp; }
+                SquishSquad.App.PerfLog.Add("squish: crown", lap);
+            }
+            lap = SquishSquad.App.PerfLog.Mark();
             _toy = SquishToy.MakeCard(moves.TryGetValue(_creatureId, out var cd) ? cd : null, stage, UnityEngine.Random.value * 10000, UnityEngine.Random.value * 10);
             _toy.Random = () => UnityEngine.Random.value;
             _toy.SetPoke(SquishRules.PokeStrengthScales[Mathf.Clamp(PokeStrength, 1, 5) - 1], PokeOutward);
@@ -159,19 +226,55 @@ namespace SquishSquad.Games.Squish
             // (the hints show on every visit until the first touch, as SquishScreen.js: no tutorial hides them now)
             _showHints = _showSetHint = true;
             _setHintGone = false;
-
-            SquishSquad.App.PerfLog.Add("squish: toy", lap); lap = SquishSquad.App.PerfLog.Mark();
+            SquishSquad.App.PerfLog.Add("squish: toy", lap);
+            if (staged) yield return true;
+            lap = SquishSquad.App.PerfLog.Mark();
             _stage = new SquishStage(transform, atlas, crown, -50);
+            SquishSquad.App.PerfLog.Add("squish: stage", lap);
+            if (staged) yield return true;
+            lap = SquishSquad.App.PerfLog.Mark();
+            if (staged) _hudStage = new PieceStage(transform);   // (its pictures drawn a few a frame: PieceStage)
             _build = BuildHud(atlas, crown).GetEnumerator();
-            if (!SquishSquad.App.PerfLab.StagedOpen) BuildSome(true);
+            if (!staged) BuildSome(true);
             SquishSquad.App.PerfLog.Add("squish: hud", lap); lap = SquishSquad.App.PerfLog.Mark();
-            // the loading beat: quick when the card is here, the dots while it's fetched
-            _load = new SquishLoading(_key, _w, _h, !fetch, nowMs) { OnReady = () => Snd.Play("ready") };
-            _loadHost = new SquishSquad.App.ScreenHost(transform, "Loading") { BaseOrder = 400 };
+            if (!staged) Loading(fetch, nowMs);
             if (fetch) FetchCard(_creatureId);
             SquishSquad.App.PerfLog.Add("squish: loading", lap); lap = SquishSquad.App.PerfLog.Mark();
-            Advance(nowMs);
+            if (!staged) Advance(nowMs);
             SquishSquad.App.PerfLog.Add("squish: first advance", lap);
+        }
+        void Loading(bool fetch, double nowMs)
+        {
+            _load = new SquishLoading(_key, _w, _h, !fetch, nowMs) { OnReady = () => Snd.Play("ready") };
+            _loadHost = new SquishSquad.App.ScreenHost(transform, "Loading") { BaseOrder = 400, NeverStaged = true };
+        }
+        bool Cached()
+        {
+            var data = (IDictionary<string, object>)Json.Parse(Text("Squish/squish"));
+            var me = ((IList<object>)data["roster"]).Cast<IDictionary<string, object>>().FirstOrDefault(c => (string)c["key"] == _key);
+            return System.IO.File.Exists(CachePath(me != null ? (string)me["id"] : "1"));
+        }
+        static PngAhead AheadOf(string res)
+        {
+            var a = Resources.Load<TextAsset>(res);
+            if (a == null) return null;
+            var p = PngAhead.Start(a.bytes);
+            Resources.UnloadAsset(a);
+            return p;
+        }
+        static PngAhead AheadOfFile(string path)
+        {
+            try { return System.IO.File.Exists(path) ? PngAhead.Start(System.IO.File.ReadAllBytes(path)) : null; } catch (Exception) { return null; }
+        }
+        static Texture2D AtlasOf(PngAhead a, string name)
+        {
+            if (a == null) return null;
+            var t = a.Make(name, true, true, true);
+            if (t == null) return null;
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.filterMode = FilterMode.Trilinear;
+            t.anisoLevel = 16;
+            return t;
         }
 
         static Texture2D LoadAtlas(string key)
@@ -333,6 +436,18 @@ namespace SquishSquad.Games.Squish
         void Update()
         {
             if (!_started) return;
+            if (_parts != null)
+            {
+                // (the screen being made: the loading beat, and Android's back)
+                double now = Time.unscaledTimeAsDouble * 1000;
+                if (Input.GetKeyDown(KeyCode.Escape)) { OnExit?.Invoke(); return; }
+                Ticker.Default = _tk; _tk.Tick(now); _last = now;
+                if (!_parts.MoveNext()) _parts = null;
+                _load.Hold = true;
+                _load.Tick(now);
+                _loadHost.Show(_load.Pieces());
+                return;
+            }
             HandleInput();
             // (Exit inside HandleInput disposes the stage; `this` is still alive until the end of the frame)
             if (this != null && _stage != null) Advance(Time.unscaledTimeAsDouble * 1000);
@@ -345,7 +460,8 @@ namespace SquishSquad.Games.Squish
             _tk.Tick(nowMs);
             double delta = Math.Max(0, (nowMs - _last) / 1000);
             _last = nowMs;
-            if (_build != null && !BuildSome(false))
+            if (_load != null) _load.Hold = _build != null || _hudStage != null;
+            if ((_build != null && !BuildSome(false)) | !HudUp())
             {
                 // (the HUD still being drawn: the toy keeps its clock, only the loading beat shows, over the whole screen)
                 _toy.Tick(delta, nowMs);

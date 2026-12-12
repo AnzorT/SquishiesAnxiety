@@ -37,11 +37,15 @@ static partial class Program
         Roster.ReadText = n => File.Exists(Res(n + ".json")) ? File.ReadAllText(Res(n + ".json")) : File.Exists(Res(n + ".xml")) ? File.ReadAllText(Res(n + ".xml")) : null;
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "emu") return await Emu.Run();
+        if (mode == "achcheck") return AchCheck();
+        if (mode == "unlock") return Unlock(args[1], args[2], args.Length > 3 ? args[3] : "scr-spin", args.Length > 4 ? int.Parse(args[4]) : 30, args.Length > 5 && args[5] == "short");
+        if (mode == "badges") return Badges(args[1], args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1, args.Skip(3).ToArray());
         if (mode == "render") return Render(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1000, args.Skip(4).ToArray());
         return Shots(args.Length > 1 ? args[1] : "screens-shots", args.Skip(2).ToArray());
     }
 
-    const float W = 832, H = 384;
+    // (SCREEN_W: another window width in dp, e.g. 683 for 16:9 or 512 for 4:3, render only; 2026-12-08)
+    static readonly float W = float.Parse(Environment.GetEnvironmentVariable("SCREEN_W") ?? "832", System.Globalization.CultureInfo.InvariantCulture), H = 384;
     /// <summary>The virtual clock's start (tools/unity/rig/virtual-clock.js T0: 2026-11-13 12:00 UTC), the page's time zone UTC.</summary>
     static readonly DateTime T0 = new DateTime(2026, 11, 13, 12, 0, 0, DateTimeKind.Unspecified);
 
@@ -52,7 +56,9 @@ static partial class Program
         switch (preview)
         {
             case "scr-achievements":
-            case "scr-achievements-new": return new AchievementsView(all, profile, W, H, t);
+            case "scr-achievements-new": return new AchievementsView(all, profile, W, H, t, new AchLocal());
+            case "scr-achievements-demo": return new AchievementsView(all, DemoProfile(), W, H, t, DemoLocal(), 2);
+            case "scr-achievements-demo-house": return new AchievementsView(all, DemoProfile(), W, H, t, DemoLocal(), AchievementList.Compute(all, DemoProfile(), DemoLocal()).FindIndex(e => e.Key == "v_bedroom"));
         }
         return Extra(preview, profile, t, all, now);
     }

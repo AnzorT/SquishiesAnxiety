@@ -19,7 +19,9 @@ namespace SquishSquad.House
         /// <summary>Evaluates a JS expression in the engine and returns its string (null: no engine).</summary>
         public static Func<string, string> Eval;
         /// <summary>Runtime pictures by name (SVG text), next to Resources/House/pics.</summary>
-        public static readonly Dictionary<string, string> Pics = new Dictionary<string, string>();
+        public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Pics = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+        // (one at a time: the engine's room is set before each call; a room or a Catalog card may be drawn on another thread)
+        static readonly object Gate = new object();
         static bool _init, _ok;
         static string _room;
 
@@ -81,6 +83,8 @@ namespace SquishSquad.House
         /// by name in Pics), drawn in `room` (its scale), or null.</summary>
         public static JObj Variant(string id, string st, string txt, double? rot, string room)
         {
+            lock (Gate)
+            {
             if (!Ready()) return null;
             try
             {
@@ -91,24 +95,31 @@ namespace SquishSquad.House
                 return o;
             }
             catch (Exception) { return null; }
+            }
         }
 
         /// <summary>The robot vacuum's sprite for the dock `id` at `rot` in `room` (its scale): { src (SVG text with its
         /// SMIL), bb ([x, y, w, h] about its floor point), home }, or null.</summary>
         public static JObj Vac(string id, double? rot, string room)
         {
+            lock (Gate)
+            {
             if (!Ready()) return null;
             try { Geo(room); return HouseJson.Parse(Eval("__house.vac(" + Q(id) + ", " + (rot == null ? "null" : HouseJson.JsString(rot.Value)) + ")")) as JObj; }
             catch (Exception) { return null; }
+            }
         }
 
         /// <summary>The room's shell (House3D.shell: walls, floor, ceiling light) for its surfaces `sf` ({ slot: id, lx,
         /// lz }) and its doors' lock levels, or null (stage 6: a moved or resized light, a new surface).</summary>
         public static JObj Shell(string room, JObj sf, JObj locks)
         {
+            lock (Gate)
+            {
             if (!Ready()) return null;
             try { Geo(room); return HouseJson.Parse(Eval("__house.shell(" + Q(room) + ", " + Q(HouseJson.Stringify(sf)) + ", " + Q(HouseJson.Stringify(locks)) + ")")) as JObj; }
             catch (Exception) { return null; }
+            }
         }
 
         static readonly string[] TexPics = { "wall", "wallS", "board", "floor", "ceil", "fence", "fenceR", "wallOne", "wallOneR", "wallRnd", "ylRoom", "src" };
@@ -116,6 +127,8 @@ namespace SquishSquad.House
         /// <summary>A renovated surface's textures in the export's tex.json form (pictures by name in Pics), or null.</summary>
         public static JObj Tex(string id, string room)
         {
+            lock (Gate)
+            {
             if (!Ready()) return null;
             try
             {
@@ -127,11 +140,14 @@ namespace SquishSquad.House
                 return o;
             }
             catch (Exception) { return null; }
+            }
         }
 
         /// <summary>House3D.render's box, paths and gradients for a piece (its gradients go into `grads`), or null.</summary>
         public static JObj Render(string t, double r, double c, string v, string room, JObj grads)
         {
+            lock (Gate)
+            {
             if (!Ready()) return null;
             try
             {
@@ -143,6 +159,7 @@ namespace SquishSquad.House
                 return o;
             }
             catch (Exception) { return null; }
+            }
         }
     }
 }

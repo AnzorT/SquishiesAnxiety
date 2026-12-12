@@ -16,7 +16,7 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Hop
 {
-    public sealed class HopGame : MonoBehaviour, SquishSquad.Games.Shared.ICoversScreen
+    public sealed class HopGame : MonoBehaviour, SquishSquad.Games.Shared.ICoversScreen, SquishSquad.Games.Shared.IStagedLevel
     {
         public Action OnExit;
         /// <summary>The player's profile until Firebase (step 3): Preview.js's made-up player (owns Mittens).</summary>
@@ -56,7 +56,7 @@ namespace SquishSquad.Games.Hop
             return g;
         }
 
-        void Start() { using (SquishSquad.App.PerfLog.Span("open: Hop start")) Init(Time.unscaledTimeAsDouble * 1000); }
+        void Start() { if (_making == null) using (SquishSquad.App.PerfLog.Span("open: Hop start")) Init(Time.unscaledTimeAsDouble * 1000); }
 
         /// <summary>(2026-12-12) What the pure-C# side asks Unity: whether a creature's current still is in the build
         /// (HopArt.HasStill: the characters' current art; looked up once a creature, its bytes let go at once).</summary>
@@ -77,14 +77,27 @@ namespace SquishSquad.Games.Hop
         /// <summary>Builds the screen with the clock at `nowMs` (Unity calls it; CI screenshots call it outside play mode).</summary>
         public void Init(double nowMs)
         {
-            if (_started) return;
-            _started = true;
+            foreach (var _ in Making(nowMs)) { }
+        }
+
+        // (2026-11-30: a level opened under its bones is made over three frames, HopScreen: 129 ms of the A15 in one)
+        IEnumerator<bool> _making;
+        float _drawUntil = float.MaxValue; bool _drawLeft;
+        /// <summary>Made over the next frames (its board is drawn when Ready).</summary>
+        public void InitStaged() { if (!_started && _making == null) _making = Making(-1).GetEnumerator(); }
+        public bool Ready => _started && _making == null;
+
+        IEnumerable<bool> Making(double nowMs)
+        {
+            if (_started) yield break;
+            bool staged = nowMs < 0;
             Hooks();
             HopLevel.LoadXml ??= name => Resources.Load<TextAsset>("Hop/" + name)?.text ?? throw new InvalidOperationException("Resources/Hop/" + name + ".xml is missing: run node tools/unity/export-hop.mjs");
             long lap = SquishSquad.App.PerfLog.Mark();
             _cast ??= LoadCast();
             SquishSquad.App.PerfLog.Add("hop: cast", lap); lap = SquishSquad.App.PerfLog.Mark();
-            _anim = new Ticker(nowMs);
+            if (staged) { yield return true; lap = SquishSquad.App.PerfLog.Mark(); }
+            _anim = new Ticker(staged ? Time.unscaledTimeAsDouble * 1000 : nowMs);
             HopLevel.PixelSnap = UiPiece.PxPerDp;
             SquishSquad.Games.Squishdoku.SdArt.BarPx = UiPiece.PxPerDp;   // (2026-11-29: Blitz's clock bar redrawn a device pixel at a time)
             float w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp, h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
@@ -110,10 +123,25 @@ namespace SquishSquad.Games.Hop
                     try { if (fn == "cast") _stage.CallLong(fn, args); else _stage.Call(fn, args); } catch (Exception e) { Debug.LogWarning("[HopGame] rig " + fn + ": " + e.Message); }
                 });
             }
-            SquishSquad.App.PerfLog.Add("hop: stage", lap); lap = SquishSquad.App.PerfLog.Mark();
+            SquishSquad.App.PerfLog.Add("hop: stage", lap);
+            if (staged) { yield return true; _anim.Tick(Time.unscaledTimeAsDouble * 1000); }
+            lap = SquishSquad.App.PerfLog.Mark();
             _level = new HopLevel(w, h, _startLv, cast.Count >= 8 ? cast : _cast, Profile, _anim, _blitz, null, rig) { OnExit = Leave };
-            SquishSquad.App.PerfLog.Add("hop: level", lap); lap = SquishSquad.App.PerfLog.Mark();
-            Draw();
+            SquishSquad.App.PerfLog.Add("hop: level", lap);
+            if (staged) yield return true;
+            lap = SquishSquad.App.PerfLog.Mark();
+            _started = true;
+            if (staged)
+                do
+                {
+                    _anim.Tick(Time.unscaledTimeAsDouble * 1000);
+                    _drawUntil = Time.realtimeSinceStartup + 0.006f;
+                    Draw();
+                    _drawUntil = float.MaxValue;
+                    if (_drawLeft) yield return true;
+                }
+                while (_drawLeft);
+            else Draw();
             SquishSquad.App.PerfLog.Add("hop: first draw", lap);
         }
 
@@ -144,6 +172,7 @@ namespace SquishSquad.Games.Hop
 
         void UpdateHere()
         {
+            if (_making != null) { if (_making.MoveNext()) return; _making = null; }
             if (!_started) return;
             long p0 = SquishSquad.App.PerfLog.Mark();
             _anim.Tick(Time.unscaledTimeAsDouble * 1000);
@@ -203,12 +232,14 @@ namespace SquishSquad.Games.Hop
         {
             _level.Update();
             _seen.Clear();
+            _drawLeft = false;
             foreach (var l in _level.Layers)
             {
                 if (l.Markup == null && l.Picture == null) continue;   // nothing drawn into it yet
                 _seen.Add(l);
                 if (!_pieces.TryGetValue(l, out var e) || e.version != l.Version)
                 {
+                    if (Time.realtimeSinceStartup > _drawUntil) { _drawLeft = true; continue; }
                     if (e.piece != null && !Fits(e.piece, l)) { Kill(e.piece.gameObject); e.piece = null; }
                     e.piece ??= l.Markup != null || (l.Grid == null && l.Clip == null && l.TileW == 0) ? (Component)UiPiece.Create(transform, l.Name, l.Order) : HopMesh.Create(transform, l.Name, l.Order);
                     if (e.piece is UiPiece up)

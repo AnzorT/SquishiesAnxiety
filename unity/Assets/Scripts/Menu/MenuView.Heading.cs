@@ -55,19 +55,36 @@ namespace SquishSquad.Menu
             {
                 try
                 {
-                    var bytes = Resources.Load<TextAsset>(MenuLayout.Root + st.res);
-                    var tex = new Texture2D(2, 2, TextureFormat.RGB24, false);
-                    if (bytes != null && tex.LoadImage(bytes.bytes, false))
+                    float u = _layout.scene.unitsPerPx, ox = _layout.scene.originUnits[0], oy = _layout.scene.originUnits[1];
+                    // (2026-11-30) the house's pixels read back from the picture on screen, the door's from its own, a frame or two
+                    // later and off the main thread from there: decoding the 2 Mpx JPEG again and reading the door at once were
+                    // ~130 ms of the A15's main thread as the screen came on
+                    var scene = _sceneSr != null && _sceneSr.sprite != null ? _sceneSr.sprite.texture : null;
+                    if (scene != null && SystemInfo.supportsAsyncGPUReadback)
                     {
-                        int W = tex.width, H = tex.height;
-                        var day = Rgb(tex.GetPixels32(), W, H);
-                        float u = _layout.scene.unitsPerPx, ox = _layout.scene.originUnits[0], oy = _layout.scene.originUnits[1];
-                        DoorInto(day, W, H, u, ox, oy);
+                        int W = scene.width, H = scene.height, gen = ++_hhGen;
                         _hhW = W; _hhH = H; _hhS = _k * u; _hhPos = new Vector2(_ox + ox * _k, _oy + oy * _k);
-                        _hhWork = Task.Run(() => HeadingNight.Make(day, W, H, u, ox, oy, lights));
+                        var made = new TaskCompletionSource<byte[]>();
+                        _hhWork = made.Task;
+                        void Make(Color32[] px, Color32[] door, int dw, int dh) => Task.Run(() =>
+                        {
+                            try
+                            {
+                                var day = Rgb(px, W, H);
+                                if (door != null) DoorInto(day, W, H, u, ox, oy, door, dw, dh);
+                                made.TrySetResult(Upright(HeadingNight.Make(day, W, H, u, ox, oy, lights), W, H));
+                            }
+                            catch (Exception e) { made.TrySetException(e); }
+                        });
+                        UnityEngine.Rendering.AsyncGPUReadback.Request(scene, 0, TextureFormat.RGBA32, r =>
+                        {
+                            if (gen != _hhGen || r.hasError) { made.TrySetException(new Exception("the house's pixels")); return; }
+                            var px = r.GetData<Color32>().ToArray();
+                            if (_doorRt == null) { Make(px, null, 0, 0); return; }
+                            int dw = _doorRt.width, dh = _doorRt.height;
+                            UnityEngine.Rendering.AsyncGPUReadback.Request(_doorRt, 0, TextureFormat.RGBA32, d => Make(px, d.hasError ? null : d.GetData<Color32>().ToArray(), dw, dh));
+                        });
                     }
-                    if (bytes != null) Resources.UnloadAsset(bytes);
-                    Kill(tex);
                 }
                 catch (Exception e) { Debug.LogWarning("[MenuView] Heading home's night: " + e.Message); }
             }
@@ -92,16 +109,25 @@ namespace SquishSquad.Menu
             return t;
         }
 
-        // the open door (its picture as MenuView.Home.cs draws it) into the house's pixels, at its place
-        void DoorInto(byte[] day, int W, int H, float u, float ox, float oy)
+        // rows top-down RGB as a texture's own RGBA rows, bottom-up (on the worker: the main thread only uploads it)
+        static byte[] Upright(byte[] rgb, int W, int H)
         {
-            if (_doorRt == null) return;
-            var prev = RenderTexture.active;
-            var t = new Texture2D(_doorRt.width, _doorRt.height, TextureFormat.RGBA32, false);
-            RenderTexture.active = _doorRt; t.ReadPixels(new Rect(0, 0, _doorRt.width, _doorRt.height), 0, 0); t.Apply(false);
-            RenderTexture.active = prev;
-            var dp = t.GetPixels32(); int dw = t.width, dh = t.height;
-            Kill(t);
+            if (rgb == null) return null;
+            var o = new byte[W * H * 4];
+            for (int y = 0; y < H; y++) { int s = (H - 1 - y) * W * 3, q = y * W * 4; for (int x = 0; x < W; x++, s += 3, q += 4) { o[q] = rgb[s]; o[q + 1] = rgb[s + 1]; o[q + 2] = rgb[s + 2]; o[q + 3] = 255; } }
+            return o;
+        }
+        Texture2D TexOfUpright(byte[] rgba, int W, int H)
+        {
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            t.LoadRawTextureData(rgba); t.Apply(false, true); _hhMade.Add(t);
+            return t;
+        }
+        int _hhGen;
+
+        // the open door (its picture as MenuView.Home.cs draws it) into the house's pixels, at its place
+        static void DoorInto(byte[] day, int W, int H, float u, float ox, float oy, Color32[] dp, int dw, int dh)
+        {
             // the door's box (scene units 480, 244, 40 x 60) in the picture's px; its texture premultiplied, rows bottom-up
             float x0 = (480 - ox) / u, y0 = (244 - oy) / u, x1 = (520 - ox) / u, y1 = (304 - oy) / u;
             for (int py = Mathf.Max(0, (int)y0); py < Mathf.Min(H, Mathf.CeilToInt(y1)); py++)
@@ -245,7 +271,7 @@ namespace SquishSquad.Menu
                 _hhWork = null;
                 if (night != null)
                 {
-                    _hhNight = Picture("hh night", _world, TexOf(night, _hhW, _hhH), _hhPos, _hhS, SceneOrder + 3); _hhMade.Add(_hhNight.gameObject);
+                    _hhNight = Picture("hh night", _world, TexOfUpright(night, _hhW, _hhH), _hhPos, _hhS, SceneOrder + 3); _hhMade.Add(_hhNight.gameObject);
                     _hhNight.color = new Color(1, 1, 1, 0);
                     _hhNightAt = ms;
                     // the lights over the night and under the stars and the moon (as menu.js has them), each over the ones
@@ -341,6 +367,7 @@ namespace SquishSquad.Menu
         void KillHeading()
         {
             foreach (var o in _hhMade) if (o != null) { if (o is RenderTexture r) r.Release(); Kill(o); }
+            _hhGen++;
             _hhMade.Clear(); _hhStars.Clear(); _hhTipRt.Clear();
             _hhVr?.Dispose(); _hhVr = null;
             _hhNight = null; _hhMoon = null; _hhTitle = null; _hhTip = null; _lights = null; _hhWork = null; _hhT0 = -1;

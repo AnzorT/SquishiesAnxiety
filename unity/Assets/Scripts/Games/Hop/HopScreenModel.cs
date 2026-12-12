@@ -1,11 +1,11 @@
 // Squish Hop's screen for GameScreen (src/screens/HopScreen.js on develop): the hub (src/hop/Hub.js: the games' GameHub,
 // Games/Shared/ModeHub, with Squish Hop's pictures; HOW TO PLAY there), then the level map (a band per Crib room, the
 // room's picture over its banner: "KITCHEN · ARROWS", the room's name and the twist it brings in) through the rooms its
-// levels are played in (royal/WorldBg.js RoomBackdrop: LevelMap DrawRooms), the title on a plaque, the star pill. The
+// levels are played in (royal/WorldBg.js RoomBackdrop: LevelMap DrawRooms), every game's top bar (MapHeader). The
 // record is the profile's `hop` (Levels.Record).
 //   2026-12-12, the user: the rooms open with stars (Games/Shared/StarGate: HopLevel.RoomGates; the map's padlocks, a
-// tap on a held level: the gate card, Gated), the star pill "have/need" while a gate is ahead, and HOW TO PLAY is
-// Squish Hop's own (HopHowTo.Rules: the basics, the stars' rule under three creatures jumping for joy, the twists met).
+// tap on a held level: the gate card, Gated), the star pill "have/need" while a gate is ahead, and HOW TO PLAY's pages
+// are the basics (the stars' rule: three creatures jumping for joy) and the twists met so far (HopHowTo.Pages / Key).
 using System;
 using System.Collections.Generic;
 using SquishSquad.Games.Shared;
@@ -19,9 +19,9 @@ namespace SquishSquad.Games.Hop
         public HopDef(IDictionary<string, object> profile) { _profile = profile; }
         HopRecord Rec => Levels.Record(_profile);
         public override string Id => "hop";
+        public override SquishSquad.Ui.Cards.HowToStep[][] HowTo => HopHowTo.Pages(_profile);
+        public override string HowToKey => HopHowTo.Key(_profile);
         public override string Title => "SQUISH HOP";
-        // (the title on a plaque over the room behind the map)
-        public override bool Plaque => true;
         public override string Sub => $"{Levels.DoneOf(Rec)} / {Levels.LEVELS} levels";
         /// <summary>A tap on a level held at a gate (need, have): the host shows the gate card.</summary>
         public Action<int, int> Gated;
@@ -94,28 +94,6 @@ namespace SquishSquad.Games.Hop
             var rec = Levels.Record(_profile);
             map.SetRecord(rec.Lv, lv => rec.Best.TryGetValue(Js.KeyOf(lv), out var v) && Js.Truthy(v) ? (int)Js.ToNumber(v) : 0);
             map.SetGates(HopLevel.RoomGates, (int)Levels.StarsOf(rec));
-        }
-
-        public override Card HowToPlay(float w, float h, Action onClose) => HopHowTo.Rules(w, h, _profile, Joy(), onClose);
-
-        // three of the player's creatures for HOW TO PLAY's jumping trio: the Lobby's pick, then the others they own, then
-        // anyone (the hub's cast: Squish Hop's, ids 0..110); each in its current art
-        string[] Joy()
-        {
-            var cast = HubsData.Current?.hopCast;
-            var pics = new List<string>();
-            if (cast == null) return pics.ToArray();
-            var ids = new List<string> { HopRoster.SelectedId(_profile) };
-            ids.AddRange(HopRoster.OwnedIds(_profile));
-            for (int i = 0; i < cast.Length; i++) ids.Add(i.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            var used = new HashSet<string>();
-            foreach (var id in ids)
-            {
-                if (pics.Count == 3) break;
-                if (!int.TryParse(id, out int k) || k < 0 || k >= cast.Length || string.IsNullOrEmpty(cast[k]) || !used.Add(cast[k])) continue;
-                pics.Add(HopArt.StillOr(cast[k], HubsData.Art(cast[k])));
-            }
-            return pics.ToArray();
         }
     }
 }

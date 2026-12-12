@@ -30,7 +30,7 @@ static partial class Program
         while (t.Now < at) t.Tick(Math.Min(t.Now + 16, at));
         var svg = Pieces.Compose(view.Pieces(), W, H);
         var file = Path.Combine(dir, $"{preview}-{at}.png");
-        Png.Write(file, 1664, 768, Draw(svg, 1664, 768));
+        Png.Write(file, (int)(W * 2), (int)(H * 2), Draw(svg, (int)(W * 2), (int)(H * 2)));
         Console.WriteLine(file);
         return 0;
     }

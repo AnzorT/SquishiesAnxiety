@@ -3,7 +3,7 @@
 // the kitchen feeding game's front-on background, 2026-11-30). Rotation 180 is the front, drawn mirror-reversed (flip it).
 //   ANG=0 node tools/unity/house/draw-front.mjs <out dir> KIT-055:180 KIT-030:180 ...   -> <id>_<rot>.svg / .json (bb)
 import fs from 'node:fs'; import zlib from 'node:zlib'; import vm from 'node:vm'; import path from 'node:path';
-const REPO = '/workspace/SquishiesAnxiety';
+const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const scripts = JSON.parse(zlib.gunzipSync(fs.readFileSync(REPO + '/unity/Assets/Resources/Rig/scripts.bytes')));
 const files = JSON.parse(zlib.gunzipSync(fs.readFileSync(REPO + '/unity/Assets/Resources/Rig/files.bytes')));
 const ctx = vm.createContext({ __realSetTimeout: setTimeout, console: { log() {}, warn() {}, error() {} }, Promise, Uint8ClampedArray, Float32Array, Float64Array, Int32Array, Uint32Array, Uint8Array, Map, Set, WeakMap, JSON, Symbol, Proxy });

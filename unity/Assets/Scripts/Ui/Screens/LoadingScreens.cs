@@ -1,8 +1,8 @@
 // Two loading screens of the Unity app's own (2026-11-29, the user's request; the React Native app has neither):
 //
 //   LaunchLoading  the start-up, instead of the plain launch colour (App/SplashView): the game's own (the background of
-//                  the user's picture, SQUISH SQUAD lettered here, ten squishies popping in with a jump and a squishy
-//                  landing: see the class); a tip at the bottom, a new one every 3 s.
+//                  the user's picture, ten squishies popping in with a jump and a squishy landing: see the class); a tip
+//                  at the bottom, a new one every 3 s. No SQUISH SQUAD over them (the user, 2026-12-01).
 //   ShopLoading    going into the Shop: a storefront drawn from the game's own art (the wood front, a striped awning
 //                  under a gold SHOP sign, two windows, a door with a swinging sign (CLOSED, flipped to OPEN once the
 //                  Shop is ready) and warm light, flower boxes,
@@ -100,22 +100,23 @@ namespace SquishSquad.Ui.Screens
     public sealed class LaunchLoading
     {
         // The start-up loading screen, the game's own (2026-11-30, the user: not a remake of the picture): its background
-        // (the picture's purple glow as a wide oval, rays, dots, twinkling sparkles), the game intro's plush SQUISH SQUAD
-        // dropping in letter by letter as it does there (PutLogo), and ten squishies, all facing you, popping in one by
-        // one, the middle first: each jumps in frame by frame, the rig's own drawings (Resources/Launch/squad/<key>/<nn>
+        // (the picture's purple glow as a wide oval, rays, dots, twinkling sparkles) and ten squishies, all facing you, popping in one by one, the
+        // middle first (the intro's plush SQUISH SQUAD dropped in over them until 2026-12-01: the user wants the animation
+        // without it): each jumps in frame by frame, the rig's own drawings (Resources/Launch/squad/<key>/<nn>
         // .png, a frame every 48 ms: tools/unity/loading-test sit.mjs POPJUMP=1 LIFT=4 + frames.py): the crouch, the
         // take-off, hands and face up, the fall, the squashed landing, the rebound, stood (the user: three pictures read
         // as pictures put together, the landing most). Each frame is shown as it is (ScreenPiece.Picture: a texture,
         // nothing drawn); the screen moves it as it goes (grown out of a speck, lifted and landed). A shadow under each
-        // stays on the ground and shrinks as it rises.
+        // stays on the ground and shrinks as it rises. (All ten drawn again 2026-12-08 with the design's V7 rig: Frybo's
+        // round bundle of fries, the paws as close to the body as the rig keeps them now, no arm stretch in a jump.)
         public const string Dir = "Launch/squad/";
         // each squishy's box (px; its frames share it, feet on its bottom, its first frame standing StandPx tall) and the
         // x of its middle in the box; left to right (tools/unity/loading-test frames.py prints these)
         const float StandPx = 380;
         static readonly (string key, float w, float h, float mid)[] Squad =
         {
-            ("boba", 383, 482, 192), ("scoop", 306, 440, 152), ("frybo", 424, 485, 212), ("peachy", 493, 498, 247), ("mittens", 405, 475, 183),
-            ("berri", 492, 485, 247), ("biscuit", 518, 490, 259), ("kiwi", 532, 483, 267), ("pina", 367, 479, 184), ("mochi", 499, 474, 249),
+            ("boba", 373, 482, 187), ("scoop", 306, 441, 153), ("frybo", 413, 485, 207), ("peachy", 479, 501, 240), ("mittens", 415, 475, 192),
+            ("berri", 480, 484, 240), ("biscuit", 518, 490, 259), ("kiwi", 519, 483, 260), ("pina", 355, 479, 178), ("mochi", 487, 473, 243),
         };
         // each frame's Resources path, made once
         static readonly string[][] FramePath = MakePaths();
@@ -134,7 +135,7 @@ namespace SquishSquad.Ui.Screens
         // once it has grown), all done by Done; the screen's own motion on them, from the first moment: grown out of a
         // speck over GrowMs while it rises, lifted from LiftFrom, the top at LiftTop, landed at LiftEnd (the rig's squash
         // keyframe, 760 ms of its time, comes just after). One starts every Every.
-        public const double First = 900, Every = 170, FrameMs = 48, Skip = 144, GrowMs = 260, LiftFrom = 0, LiftTop = 300, LiftEnd = 600;
+        public const double First = 300, Every = 170, FrameMs = 48, Skip = 144, GrowMs = 260, LiftFrom = 0, LiftTop = 300, LiftEnd = 600;
         public const int Frames = 28;
         public const double Done = FrameMs * Frames - Skip;
         static readonly (float at, string c)[] Glow = { (0, "#f68ed9"), (0.24f, "#ed73d0"), (0.42f, "#d256d4"), (0.56f, "#c84ad8"), (0.68f, "#a531c6"), (0.82f, "#7c32b1"), (1, "#4a1580") };
@@ -238,17 +239,14 @@ namespace SquishSquad.Ui.Screens
                 Put(SparkIds[i], _spark, 20, 20, 1, (float)(0.5 + 0.5 * tw), Affine.Translate(_w * fx, _h * fy) * Affine.ScaleBy(k * tw, k * tw) * Affine.Translate(-10, -10));
             }
 
-            // the layout: the name and the squad centred together over the tip
+            // the layout: the squad centred over the tip
             float margin = 12, slot = (_w - 2 * margin) / Squad.Length;
-            float baseH = Math.Min(136, slot * 1.7f), gap = Math.Max(30, _h * 0.12f);
-            float tk = Math.Min(_w * 0.84f / LogoW, _h * 0.27f / LogoH), tw0 = LogoW * tk, th = LogoH * tk;
-            float group = th + gap + baseH, ty = Math.Max(8, (_h - 36 - group) / 2), feet = ty + group;
-            PutLogo(ms, _w / 2 - tw0 / 2, ty, tk);
+            float baseH = Math.Min(136, slot * 1.7f), feet = (_h - 36 + baseH) / 2;
 
             // the squad: shadows first, then the squishies (the middle ones over their neighbours)
             _shadow ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"20\"><defs><radialGradient id=\"sh\"><stop offset=\"0\" stop-color=\"#2a0a45\" stop-opacity=\"0.45\"/><stop offset=\"1\" stop-color=\"#2a0a45\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"50\" cy=\"10\" rx=\"50\" ry=\"10\" fill=\"url(#sh)\"/></svg>";
             float pk = baseH / StandPx;
-            // (a jump that stays under the name; the pictures were posed with next to none of the rig's own lift)
+            // (the pictures were posed with next to none of the rig's own lift)
             float jump = baseH * 0.3f;
             for (int pass = 0; pass < 2; pass++)
                 for (int o = 0; o < Squad.Length; o++)
@@ -308,56 +306,9 @@ namespace SquishSquad.Ui.Screens
             if (!_popped[i]) { _popped[i] = true; SquishSquad.Audio.Snd.Play(PopSound, 0, PopRate(rank)); }
         }
 
-        static readonly (float, float, float)[] Sparks = { (0.06f, 0.1f, 1.1f), (0.94f, 0.12f, 1.2f), (0.17f, 0.42f, 0.7f), (0.83f, 0.4f, 0.8f), (0.03f, 0.5f, 0.6f), (0.97f, 0.55f, 0.65f), (0.5f, 0.03f, 0.6f) };
+        static readonly (float, float, float)[] Sparks = { (0.06f, 0.1f, 1.1f), (0.94f, 0.12f, 1.2f), (0.23f, 0.17f, 0.7f), (0.77f, 0.15f, 0.8f), (0.05f, 0.8f, 0.6f), (0.95f, 0.82f, 0.65f), (0.5f, 0.07f, 0.6f) };
         // the squishies drawn outside in, so the middle ones are on top
         static readonly int[] DrawOrder = { 0, 9, 1, 8, 2, 7, 3, 6, 4, 5 };
-
-        // ---- SQUISH SQUAD: the game intro's plush logo (the user, 2026-11-30: its style), its letters and their drop --
-        // Resources/Intro/logo/<i>.png, placed as Resources/Intro/intro.json's "logo" has them (`at`: the top-left in
-        // the intro's overlay units, 852 x 393; `size` in px, LogoPx a unit), dropping in as the intro drops them
-        // (MenuView.Intro DrawLogo: each 80 ms after the one before, bounceOut over 720 ms from 190 units up, squashed as
-        // it lands, then bobbing and rocking a little).
-        static readonly (float x, float y, float w, float h)[] Logo =
-        {
-            (121.175f, 41.1194f, 156, 217), (167.025f, 41.1194f, 209, 217), (233.9806f, 42.2111f, 180, 214), (292.2028f, 42.2111f, 83, 212),
-            (312.9444f, 41.1194f, 156, 217), (360.25f, 42.2111f, 173, 212), (434.8472f, 41.1194f, 156, 217), (481.0611f, 41.1194f, 209, 217),
-            (548.0167f, 42.2111f, 180, 214), (604.4194f, 42.2111f, 197, 214), (665.9167f, 42.2111f, 178, 212),
-        };
-        const float LogoPx = 1080f / 393f;
-        public const double LogoAt = 150, LetterEvery = 80, LetterMs = 720;
-        static readonly string[] LetterIds = { "launch-l0", "launch-l1", "launch-l2", "launch-l3", "launch-l4", "launch-l5", "launch-l6", "launch-l7", "launch-l8", "launch-l9", "launch-l10" };
-        readonly string[] _letters = new string[11];
-        static float LogoW => Logo[Logo.Length - 1].x + Logo[Logo.Length - 1].w / LogoPx - Logo[0].x;
-        static float LogoH { get { float h = 0; foreach (var l in Logo) h = Math.Max(h, l.y - Logo[0].y + l.h / LogoPx); return h; } }
-
-        static double BounceOut(double t)
-        {
-            const double n = 7.5625, d = 2.75;
-            if (t < 1 / d) return n * t * t;
-            if (t < 2 / d) { t -= 1.5 / d; return n * t * t + 0.75; }
-            if (t < 2.5 / d) { t -= 2.25 / d; return n * t * t + 0.9375; }
-            t -= 2.625 / d; return n * t * t + 0.984375;
-        }
-
-        // the letters at `ms`: logo units * `k` dp, its top-left at (x0, y0)
-        void PutLogo(double ms, float x0, float y0, float k)
-        {
-            double now = ms - LogoAt;
-            for (int j = 0; j < Logo.Length; j++)
-            {
-                var (lx, ly, pw, ph) = Logo[j];
-                float W = pw / LogoPx * k, H = ph / LogoPx * k;
-                if (_letters[j] == null) { var sv = new UiSvg(W, H); sv.Image("Intro/logo/" + j, 0, 0, W, H); _letters[j] = sv.Markup; }
-                double u = Clamp01((now - j * LetterEvery) / LetterMs);
-                double y = -190 * (1 - BounceOut(u)), land = u > 0.36 && u < 0.62 ? Math.Sin((u - 0.36) / 0.26 * Math.PI) : 0;
-                double idle = u >= 1 ? Math.Sin(now / 380 + j * 0.7) * 2.2 : 0, rot = u >= 1 ? Math.Sin(now / 520 + j) * 2 : 0;
-                // (pivoting at its bottom middle; drawn ahead from its first frame, off until its drop starts)
-                var m = Affine.Translate(x0 + (lx - Logo[0].x) * k + W / 2, y0 + (ly - Logo[0].y) * k + H + (y + idle) * k)
-                    * Affine.Rotate(rot) * Affine.ScaleBy(1 + 0.16 * land, 1 - 0.2 * land) * Affine.Translate(-W / 2, -H);
-                if (now - j * LetterEvery < -300) continue;   // (drawn ahead, off, from 300 ms before its drop)
-                Put(LetterIds[j], _letters[j], W, H, 2, now - j * LetterEvery >= 0 ? 1 : 0, m);
-            }
-        }
 
         // the glow (an oval radial gradient over the whole screen: objectBoundingBox units stretch it with the box),
         // faint rays from its middle, the dot grid
@@ -397,18 +348,24 @@ namespace SquishSquad.Ui.Screens
             new[] { new[] { "pet-common", "fruit-legendary", null, "snack-rare", "pet-epic" }, new[] { "fruit-common", "snack-epic", "pet-legendary", "fruit-rare", "snack-common" } },
             new[] { new[] { "pet-rare", "snack-legendary", null, "fruit-epic", "snack-common" }, new[] { "fruit-common", "pet-epic", "fruit-legendary", "snack-rare", "pet-common" } },
         };
-        // a common chest at its own size (as it was), the others bigger by rarity
-        static float SizeOf(string chest) => chest.EndsWith("legendary") ? 1.4f : chest.EndsWith("epic") ? 1.26f : chest.EndsWith("rare") ? 1.13f : 1;
-        // the pop: each chest grows from a speck over PopMs with a little overshoot (easeOutBack). Over the Shop (the user,
-        // 2026-11-30): chest k of n pops in once k/n of the Shop is drawn (Progress), at least MinGap after the one
-        // before it, so a fast load still shows them one by one; once all are in and the Shop is drawn, it holds for
-        // Hold, then fades away over FadeMs, eased (the user, 2026-11-30: a gentle fade, 0.3 s read as a flash). Not told
-        // (loading-test's videos): FirstPop, then one every PopEvery.
-        public const double FirstPop = 250, PopEvery = 110, PopMs = 420, MinGap = 60, Hold = 250, FadeMs = 600;
+        // a common chest at its own size (as it was) times Bigger (the user, 2026-12-05: "increase the chests sizes by
+        // 7%"), the others bigger by rarity. (Their pictures are imported at their own size, trilinear, RGBA32 / ASTC 4x4,
+        // as the chest-art-quality branch imports the Shop's: on Unity's defaults, squeezed to 512 x 512 and compressed,
+        // they looked low in detail, the user, 2026-12-05.)
+        const float Bigger = 1.07f;
+        static float SizeOf(string chest) => Bigger * (chest.EndsWith("legendary") ? 1.4f : chest.EndsWith("epic") ? 1.26f : chest.EndsWith("rare") ? 1.13f : 1);
+        // the pop: each chest grows from a speck over PopMs with a little overshoot (easeOutBack). Not told (loading-test's
+        // videos): FirstPop, then one every PopEvery. Over the Shop (the user, 2026-11-30): chest k of n pops in once k/n
+        // of the Shop is drawn (Progress), and (the user, 2026-12-05, as the treasure vault's coin: a fast load plays the
+        // regular animation as it is, and the last ones never rush in) no sooner than FirstPop nor PopEvery after the one
+        // before it (it was 60 ms after: a Shop drawn fast, or a slow start then a fast end, sent the rest in at twice the
+        // pace); once all are in and the Shop is drawn, it holds for Hold, then fades away over FadeMs, eased (the user,
+        // 2026-11-30: a gentle fade, 0.3 s read as a flash).
+        public const double FirstPop = 250, PopEvery = 110, PopMs = 420, Hold = 250, FadeMs = 600;
         /// <summary>Whether Pieces fades its own pieces out (false: loading-test fades the whole picture itself).</summary>
         public bool FadeInPieces = true;
         bool _driven;
-        double _lastAt = double.NegativeInfinity;
+        double _lastAt = FirstPop - PopEvery;
         static readonly string[] Twinkles = { "Shop/img/twinkle-0", "Shop/img/twinkle-1", "Shop/img/twinkle-2" };
         public const string Shade = "#3a2210";
 
@@ -474,7 +431,7 @@ namespace SquishSquad.Ui.Screens
             while (_next < n && done + 1e-9 >= (_next + 1.0) / n)
             {
                 var c = _byRank[_next++];
-                c.At = Math.Max(ms, _lastAt + MinGap);
+                c.At = Math.Max(ms, _lastAt + PopEvery);
                 _lastAt = c.At;
             }
         }

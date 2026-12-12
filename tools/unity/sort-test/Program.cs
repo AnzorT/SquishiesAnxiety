@@ -1,6 +1,8 @@
 // dotnet run -c Release --project tools/unity/sort-test -- <capture dir> ["ms:x,y ..." taps]   (capture.mjs's output)
 // dotnet run -c Release --project tools/unity/sort-test -- cards <capture dir>                   (cards.mjs: Cards.cs)
 // dotnet run -c Release --project tools/unity/sort-test -- blitz <capture dir>                   (blitz.mjs: Blitz.cs)
+// dotnet run -c Release --project tools/unity/sort-test -- geo                                    (every level's container)
+// dotnet run -c Release --project tools/unity/sort-test -- doors <dir> [lv ...]                   (the doors' bins in play)
 // Plays the captured Squish Sort level with the Unity code (Games/Sort/SortLevel on the app's board, the clock stepped
 // 16 ms a frame as capture.mjs stepped the page's, the same taps at the same moments), draws each moment's layers as
 // Unity shows them (the exported page, every SVG / picture layer transformed and faded, each door projected with its
@@ -31,6 +33,8 @@ static class Program
         if (args[0] == "cards") return CardsTest.Run(args[1]);
         if (args[0] == "blitz") return BlitzTest.Run(args[1]);
         if (args[0] == "shots") return Shots(args[1]);
+        if (args[0] == "geo") return Geo();
+        if (args[0] == "doors") return Doors(args[1], args.Skip(2).Select(int.Parse).ToArray());
         return Level(args[0], args.Length > 1 ? args[1] : "");
     }
 
@@ -53,6 +57,135 @@ static class Program
             while (tk.Now < at) { tk.Tick(Math.Min(tk.Now + 16, at)); level.Update(); }
             var px = Render.Draw(bg, level.Layers, new SquishSquad.Ui.Blitz.ICardView[0], 2340, 1080);
             Png.Write(Path.Combine(dir, $"sort-{name}.png"), 2340, 1080, px);
+        }
+        return 0;
+    }
+
+    // dotnet run ... -- geo: every level's container on the 832 x 384 screen (and the A15's 796 x 360): its size, its
+    // doors and how wide an open door's inside shows
+    static int Geo()
+    {
+        foreach (var (sw, sh) in new[] { (832f, 384f), (796f, 360f) })
+        {
+            Console.WriteLine($"screen {sw} x {sh}");
+            for (int lv = 1; lv <= Levels.LEVELS; lv++)
+            {
+                var tk = new Ticker(0);
+                Ticker.Default = tk;
+                var level = new SortLevel("fridge", lv, sw, sh, Data(), new Dictionary<string, object>());
+                level.Start();
+                level.Update();
+                var g = level.Geo; var s = level.Spec;
+                var m = SortModels.ModelOf("fridge", s.Model);
+                var (dx, dy, dw, dh, hinge) = SortArt.DoorBox(m, g, 0);
+                var v = new DoorView { W = dw, H = dh, Sign = hinge == "left" ? -1 : 1, Persp = g.Persp, Deg = (hinge == "left" ? -1 : 1) * g.Deg, T = g.T, Depth = g.T };
+                var a = v.Map(0, dh / 2); var b = v.Map(dw, dh / 2);
+                var bins = string.Join(" ", g.DoorSpots.Where(d => d.Door == 0).Select(d => $"{d.Scale:0.00}/{d.LipW:0}"));
+                Console.WriteLine($"  lv {lv,2} {m.Key,-13} {s.Rows}x{s.Cols} spots {s.Rows * s.Cols,2}+{s.DoorSpots} count {s.Count,2} foods {s.Foods,2}+{s.DoorFoods}  S {g.S,3} dw {dw,4} dh {dh,4:0} T {g.T} Bd {g.Bd} deg {g.Deg}  inside shows {Math.Abs(b.X - a.X),5:0.0} dp  bins (scale/lip dp) {bins}  bx {g.Bx} area {sw - SortLevel.AreaX - level.TrayGeo.Tw - 20}");
+            }
+        }
+        return 0;
+    }
+
+    // dotnet run ... -- doors <dir> [lv ...]: the doors' bins in play at a level of a one-door and a two-door fridge (or the
+    // levels given), on a deal with squishies in door bins: the peek (and its sneaky swaps), the doors shutting, the
+    // doors flying open, sorting with a squishy dragged over a door bin, a wrong one in a bin, and the win's doors shutting
+    static int Doors(string dir, int[] lvs)
+    {
+        Directory.CreateDirectory(dir);
+        string bg = File.ReadAllText(Res("Sort/bg.xml"));
+        if (lvs.Length == 0) lvs = new[] { 12, 36 };
+        foreach (int lv in lvs)
+        {
+            var profile = new Dictionary<string, object> { ["sort"] = new Dictionary<string, object> { ["seen"] = true, ["lv"] = (double)lv } };
+            var data = Data();
+            // a deal (seeded) with a squishy in a bin of every door, and one in the tray to drag
+            BoardData board = null;
+            var spec0 = Levels.LevelSpec(lv);
+            var m = SortModels.ModelOf("fridge", spec0.Model);
+            int shelf = spec0.Rows * spec0.Cols, per = Levels.BinsPerDoor(spec0.Rows);
+            for (int seed = 1; seed < 5000 && board == null; seed++)
+            {
+                var rng = new System.Random(seed);
+                var b = Board.MakeBoard(spec0, data.Pools["fridge"], rng.NextDouble, Props.Kinds);
+                bool ok = true;
+                for (int d = 0; d < m.Doors; d++) if (!b.Start.Keys.Any(i => i >= shelf + d * per && i < shelf + (d + 1) * per)) ok = false;
+                if (!b.After.Values.Any(p => p.IsTray)) ok = false;
+                if (spec0.Swaps > 0 && seed < 4000 && !b.Swaps.Any(p => (p[0] != null && p[0] >= shelf) || p[1] >= shelf)) ok = false;
+                if (spec0.Mixed > 0 && seed < 3000 && !b.After.Values.Any(p => p.IsSlot && p.I >= shelf)) ok = false;
+                if (ok) board = b;
+            }
+            if (board == null) { Console.WriteLine($"lv {lv}: no deal with a squishy in every door"); continue; }
+            var tk = new Ticker(0);
+            Ticker.Default = tk;
+            var level = new SortLevel("fridge", lv, 832, 384, data, profile) { MakeBoardHook = _ => board };
+            var rq = new System.Random(7);
+            level.Random = rq.NextDouble;
+            level.Start();
+            level.Update();
+            var g = level.Geo;
+            Console.WriteLine($"lv {lv} {m.Key}: {level.Spec.Rows}x{level.Spec.Cols} + {g.DoorSpots.Length} door spots, swaps {level.Spec.Swaps} mixed {level.Spec.Mixed} decoys {level.Spec.Decoys}, start {string.Join(",", board.Start.Select(kv => kv.Key + ":" + kv.Value))}  swaps {string.Join(" ", board.Swaps.Select(p => p[0] + "-" + p[1]))}  after {string.Join(",", board.After.Select(kv => kv.Key + ":" + kv.Value.Kind + kv.Value.I))}  foods {string.Join(",", board.FoodBefore.Keys)} -> {string.Join(",", board.FoodAfter.Keys)}");
+            void Step(double to) { while (tk.Now < to) { tk.Tick(Math.Min(tk.Now + 16, to)); level.Update(); } }
+            void Until(string phase) { double end = tk.Now + 30000; while (level.Phase != phase && tk.Now < end) Step(tk.Now + 16); }
+            void Shot(string name)
+            {
+                level.Update();
+                var px = Render.Draw(bg, level.Layers, level.Cards, 2340, 1080);
+                var f = Path.Combine(dir, $"lv{lv}-{name}.png");
+                Png.Write(f, 2340, 1080, px);
+                Console.WriteLine($"  {level.Phase,-6} {tk.Now,6:0} ms  {f}");
+            }
+            Until("peek");
+            double peekAt = tk.Now;
+            Step(tk.Now + 1200); Shot("a-peek");
+            // a sneaky swap to or from a door bin, mid-hop
+            for (int i = 0; i < board.Swaps.Count; i++)
+            {
+                var sw = board.Swaps[i];
+                if (!((sw[0] != null && g.IsDoor(sw[0].Value)) || g.IsDoor(sw[1].Value))) continue;
+                double at = peekAt + level.Spec.PeekMs - 450 - (board.Swaps.Count - i) * 820;
+                if (at < tk.Now) continue;
+                Step(at + 260); Shot($"a-swap-{sw[0]}-{sw[1]}");
+                Step(at + 700); Shot($"a-swapped-{sw[0]}-{sw[1]}");
+                break;
+            }
+            Until("close"); Step(tk.Now + 180); Shot("b-close-1"); Step(tk.Now + 90); Shot("b-close-2");
+            Until("open"); Step(tk.Now + 120); Shot("c-open");
+            Until("place"); Step(tk.Now + 900); Shot("d-place");
+            // drag a squishy from the tray over its bin (one whose home is a door bin; else any, over an empty bin), then
+            // let it go there
+            var play = level.Play;
+            var inTray = Enumerable.Range(0, board.Pieces.Count).Where(i => play.At[i].IsTray && board.Pieces[i].Home != null).ToList();
+            int k = inTray.FirstOrDefault(i => g.IsDoor(board.Pieces[i].Home.Value), inTray[0]);
+            int home = board.Pieces[k].Home.Value;
+            int target = g.IsDoor(home) ? home : Enumerable.Range(g.Shelf, g.DoorSpots.Length).FirstOrDefault(i => !play.At.Values.Any(p => p.IsSlot && p.I == i) && !board.FoodAfter.ContainsKey(i), g.Shelf);
+            var tc = SortGeometry.TrayCenter(level.TrayGeo, play.At[k].I);
+            var sc = SortGeometry.SlotCenter(g, target);
+            float ax = SortLevel.AreaX;
+            level.Down(ax + tc.x, tc.y); level.Update();
+            for (int i = 1; i <= 12; i++) { level.Move(ax + tc.x + (sc.x - tc.x) * i / 12f, tc.y + (sc.y + g.S * 0.42f - tc.y) * i / 12f); Step(tk.Now + 16); }
+            Step(tk.Now + 120);
+            Shot($"e-hover-spot{target}" + (target == home ? "-home" : "-wrong"));
+            level.Up(ax + sc.x, sc.y + g.S * 0.42f); level.Update();
+            Step(tk.Now + 260); Shot("f-dropped");
+            Step(tk.Now + 1700); Shot("g-settled");
+            // sort the rest (taps: the squishy, then its home), to the win's doors shutting
+            for (int guard = 0; guard < 40 && level.Phase == "place"; guard++)
+            {
+                play = level.Play;
+                var left = Enumerable.Range(0, board.Pieces.Count).Where(i => board.Pieces[i].Home != null && !play.Locked.Contains(i) && !play.Gone.Contains(i)).ToList();
+                if (left.Count == 0) break;
+                int kk = left[0];
+                var at = play.At[kk];
+                var from = at.IsTray ? SortGeometry.TrayCenter(level.TrayGeo, at.I) : SortGeometry.SlotCenter(g, at.I);
+                var to = SortGeometry.SlotCenter(g, board.Pieces[kk].Home.Value);
+                level.Down(ax + from.x, from.y); level.Update(); level.Up(ax + from.x, from.y); level.Update();
+                Step(tk.Now + 200);
+                level.Down(ax + to.x, to.y); level.Update(); level.Up(ax + to.x, to.y); level.Update();
+                Step(tk.Now + 900);
+            }
+            Until("won"); Step(tk.Now + 600); Shot("h-win-1"); Step(tk.Now + 260); Shot("h-win-2");
+            Console.WriteLine($"  mistakes {level.Mistakes}");
         }
         return 0;
     }

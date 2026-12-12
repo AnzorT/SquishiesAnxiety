@@ -27,7 +27,7 @@ namespace SquishSquad.Screens
         public Func<string, Task<IDictionary<string, object>>> OnBuyProduct;
         public Func<string, string> PriceOf;
 
-        /// <summary>`tab`: daily | chests | deals | gems. `offers`: config/offers (null: the design's defaults).</summary>
+        /// <summary>`tab`: daily | chests | deals | gems (the old "special", Special offers, is Deals since 2026-12-08). `offers`: config/offers (null: the design's defaults).</summary>
         public static ShopScreen Create(Transform parent, IDictionary<string, object> profile, FirebaseClient fb, string uid, string tab = "chests", IDictionary<string, object> offers = null, float screenW = 0, float screenH = 0)
         {
             var s = Make<ShopScreen>(parent, "Shop", screenW, screenH);

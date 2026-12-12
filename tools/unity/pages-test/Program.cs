@@ -1,5 +1,7 @@
 // node tools/unity/export-pages.mjs, then:
 //   dotnet run -c Release --project tools/unity/pages-test [-- lp|ch|yd]
+//   dotnet run -c Release --project tools/unity/pages-test -- deal [every ms]
+//       Characters' loading screen (the deal) frame by frame from its opening, no comparison (deal-<ms>.png)
 // Runs the Unity pages' own code (unity/Assets/Scripts/Menu/LevelPassModel.cs, CharactersModel.cs: what they show for
 // the test player, where every piece goes, every motion) for the moments the exporter screenshotted in the app, and
 // writes what they would draw (draws.json; the texts Unity draws with the app's fonts rasterised here by the
@@ -39,6 +41,11 @@ static partial class Program
             // the pages at rest on another screen shape (no comparison): -- shape W H
             double sw = double.Parse(args[1]), sh = double.Parse(args[2]);
             jobs.AddRange(Shapes(sw, sh));
+            which = "";
+        }
+        if (which == "deal")
+        {
+            jobs.AddRange(DealFrames(args.Length > 1 ? double.Parse(args[1]) : 100));
             which = "";
         }
         if (which.Contains("yd")) jobs.AddRange(YardScenes());

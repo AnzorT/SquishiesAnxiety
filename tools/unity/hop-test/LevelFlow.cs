@@ -132,9 +132,8 @@ static class HopLevelFlow
                         sb.Append("</svg>");
                         Program.Render(sb.ToString(), System.IO.Path.Combine(shots, name + ".png"));
                     }
-                    var pics = new[] { "1", "2", "5" }.Select(id => cast.First(c => c.Id == id)).Select(c => HopArt.StillOr(c.Key, c.Picture)).ToArray();
-                    CardShot(HopHowTo.Rules(832, 384, profile, pics, () => { }), "hop-rules");
-                    foreach (var tw in Levels.TWIST_LIST) CardShot(HopHowTo.Twist(832, 384, tw, "Kitchen", pics[0], pics.Skip(1).ToArray(), () => { }), "hop-twist-" + tw.Key);
+                    CardShot(SquishSquad.Ui.Cards.HowToCard.Build(832, 384, HopHowTo.Pages(profile), () => { }), "hop-rules");
+                    foreach (var tw in Levels.TWIST_LIST) CardShot(HopHowTo.TwistCard(832, 384, tw, "Kitchen", () => { }), "hop-twist-" + tw.Key);
                     CardShot(HopHowTo.Blitz(832, 384, 7, () => { }, () => { }), "hop-blitz-card");
                 }
             }

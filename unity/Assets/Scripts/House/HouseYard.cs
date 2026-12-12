@@ -13,25 +13,49 @@ namespace SquishSquad.House
 {
     public static class HouseYard
     {
-        // games.js YARD_ITEMS: the catalog's toys today; rows whose name matches YARD_RE count too (a new hoop or slide)
+        // games.js YARD_ITEMS: the catalog's toys today; rows whose name matches YARD_RE count too (a new hoop or slide).
+        // The Basketball Hoop opens three games (2026-12-07, the user: "we will take the current game i have, hoop climb
+        // and bounce dunk as the games for the basketball yard games"): Hoop Shot, Bounce Dunk and Hoop Climb.
         public static readonly Dictionary<string, string[]> Items = new Dictionary<string, string[]>
         {
-            ["hoop"] = new[] { "YRD-102" }, ["soccer"] = new[] { "YRD-104" }, ["hop"] = new[] { "YRD-101" }, ["tramp"] = new[] { "YRD-120", "YRD-121" },
+            ["hoop"] = new[] { "YRD-102" }, ["dunk"] = new[] { "YRD-102" }, ["climb"] = new[] { "YRD-102" }, ["soccer"] = new[] { "YRD-104" }, ["hop"] = new[] { "YRD-101" }, ["tramp"] = new[] { "YRD-120", "YRD-121" },
             ["slide"] = new[] { "YRD-123", "YRD-124", "YRD-125" }, ["corn"] = new[] { "YRD-037" }, ["pong"] = new[] { "YRD-057" },
         };
         static readonly (string id, Regex re)[] Re =
         {
-            ("hoop", new Regex("basketball hoop", RegexOptions.IgnoreCase)), ("soccer", new Regex("soccer goal", RegexOptions.IgnoreCase)),
+            ("hoop", new Regex("basketball hoop", RegexOptions.IgnoreCase)), ("dunk", new Regex("basketball hoop", RegexOptions.IgnoreCase)),
+            ("climb", new Regex("basketball hoop", RegexOptions.IgnoreCase)), ("soccer", new Regex("soccer goal", RegexOptions.IgnoreCase)),
             ("hop", new Regex("hopscotch", RegexOptions.IgnoreCase)), ("tramp", new Regex("trampoline", RegexOptions.IgnoreCase)),
             ("slide", new Regex(@"\bslide\b", RegexOptions.IgnoreCase)), ("corn", new Regex("cornhole", RegexOptions.IgnoreCase)),
             ("pong", new Regex("ping-?pong|table tennis", RegexOptions.IgnoreCase)),
         };
         public static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
-            ["hoop"] = "Hoop Shot", ["soccer"] = "Penalty Kick", ["hop"] = "Hopscotch", ["tramp"] = "Bounce Up", ["slide"] = "Slide & Splash", ["corn"] = "Cornhole", ["pong"] = "Ping-Pong",
+            ["hoop"] = "Hoop Shot", ["dunk"] = "Bounce Dunk", ["climb"] = "Hoop Climb", ["soccer"] = "Penalty Kick", ["hop"] = "Hopscotch", ["tramp"] = "Bounce Up", ["slide"] = "Slide & Splash", ["corn"] = "Cornhole", ["pong"] = "Ping-Pong",
         };
         static readonly Dictionary<string, string> ItemGame = new Dictionary<string, string>();
-        static HouseYard() { foreach (var kv in Items) foreach (var i in kv.Value) ItemGame[i] = kv.Key; }
+        // (a toy's first game: the hoop's is Hoop Shot)
+        static HouseYard() { foreach (var kv in Items) foreach (var i in kv.Value) if (!ItemGame.ContainsKey(i)) ItemGame[i] = kv.Key; }
+
+        /// <summary>games.js sibs: the games a game's toy opens with it (the hoop's three), itself first.</summary>
+        public static List<string> Sibs(string game)
+        {
+            var o = new List<string> { game };
+            if (!Items.TryGetValue(game, out var mine)) return o;
+            foreach (var kv in Items) if (kv.Key != game && Array.Exists(kv.Value, i => Array.IndexOf(mine, i) >= 0)) o.Add(kv.Key);
+            return o;
+        }
+
+        /// <summary>Sibs without the games config/hiddenGames hides (HouseGames): the ones buying the toy names and marks NEW.</summary>
+        public static List<string> ShownSibs(string game) => Sibs(game).FindAll(k => !HouseGames.Hidden("backyard", k));
+
+        /// <summary>A catalog row that's a yard game's toy whose every game is hidden (HouseGames): off the catalog.</summary>
+        public static bool ToyHidden(JObj row)
+        {
+            if (row == null || !HouseGames.AnyHidden("backyard")) return false;
+            var g = GameKey(row.Str("id"), row);
+            return g != null && ShownSibs(g).Count == 0;
+        }
 
         /// <summary>gameKey: the yard game an item id ('R:YRD-102' or 'YRD-102') opens, or null; row (optional): its catalog
         /// row, so a new toy counts by its name.</summary>
@@ -64,13 +88,16 @@ namespace SquishSquad.House
             return true;
         }
 
-        public sealed class Game { public string Id, Name; public bool Open; }
+        public sealed class Game { public string Id, Name; public bool Open, Many; }
 
-        /// <summary>yardGameOf: { id, name, open } for a house item that opens a yard game, else null.</summary>
+        /// <summary>yardGameOf: { id, name, open, many } for a house item that opens a yard game, else null; many: the toy
+        /// opens several games (the hoop's three), and name says them all ("Hoop Shot, Bounce Dunk & Hoop Climb").</summary>
         public static Game Of(string id, JObj row, JObj owned, HouseData d)
         {
             var g = GameKey(id, row); if (g == null) return null;
-            return new Game { Id = g, Name = Names[g], Open = !Locked(g, owned, d) };
+            var shown = ShownSibs(g); var all = (shown.Count > 0 ? shown : Sibs(g)).ConvertAll(k => Names[k]);   // (hidden games aren't named: HouseGames)
+            var name = all.Count > 1 ? string.Join(", ", all.GetRange(0, all.Count - 1)) + " & " + all[all.Count - 1] : all[0];
+            return new Game { Id = g, Name = name, Open = !Locked(g, owned, d), Many = all.Count > 1 };
         }
 
         /// <summary>yardStrip: the rooms without the yard games' toys (one placed before this rule is taken out).</summary>

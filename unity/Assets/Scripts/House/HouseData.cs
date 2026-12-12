@@ -41,14 +41,33 @@ namespace SquishSquad.House
             var t = load("tex"); if (t != null) d.Tex = (JObj)HouseJson.Parse(t);
             var e = load("edit"); if (e != null) d.Edit = (JObj)HouseJson.Parse(e);
             var sp = load("shop"); if (sp != null) d.Shop = (JObj)HouseJson.Parse(sp);
-            // (2026-12-12, the user: food, sleep and clean rise only from their games) a piece's secret in the Catalog no
-            // longer promises them: "Restores energy" / "Restores hunger" go, "...hunger and fun" / "fun and gets them
-            // clean" say fun only (HouseCreatures.NeedsByGamesOnly)
+            // (2026-12-12, the user: food, sleep and clean rise only from their games) a piece's lines in the Catalog no
+            // longer promise them (HouseCreatures.NeedsByGamesOnly): its secret ("Restores energy", "Restores hunger",
+            // "Gets them clean": needs-text.mjs's words since 2026-12-11) goes, and the same sentence at its note's end
             if (d.Shop.Obj("rows") is JObj rows)
                 foreach (var id in rows.Keys)
-                    if (rows[id] is List<object> a && a.Count > 2 && a[2] is string sec && sec.StartsWith("Restores ", StringComparison.Ordinal))
-                        a[2] = sec.Contains("fun") ? "Restores fun" : "";
+                    if (rows[id] is List<object> a && a.Count > 3)
+                    {
+                        if (a[2] is string sec && NeedLine(sec) >= 0) a[2] = "";
+                        if (a[3] is string note) a[3] = NoNeedLine(note);
+                    }
+            foreach (var r in d.Rows) if (r["note"] is string note) r["note"] = NoNeedLine(note);
             return d;
+        }
+
+        // the Catalog's sentences about a need a piece restores (export-catalog.mjs / needs-text.mjs)
+        static readonly string[] NeedLines = { "Restores energy", "Restores hunger", "Gets them clean" };
+        static int NeedLine(string s) { foreach (var l in NeedLines) if (s.StartsWith(l, StringComparison.Ordinal)) return 0; return -1; }
+        /// <summary>A note without its last sentence when that's one of NeedLines ("... soak up the sun. Restores energy.").</summary>
+        static string NoNeedLine(string s)
+        {
+            foreach (var l in NeedLines)
+            {
+                int i = s.LastIndexOf(l, StringComparison.Ordinal);
+                if (i < 0 || s.Substring(i + l.Length).TrimEnd('.', ' ').Length > 0) continue;
+                return s.Substring(0, i).TrimEnd(' ');
+            }
+            return s;
         }
 
         public JObj Room(string rk) => Rooms.Obj(rk);

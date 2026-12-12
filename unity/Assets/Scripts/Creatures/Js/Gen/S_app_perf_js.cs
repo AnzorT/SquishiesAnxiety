@@ -6,14 +6,35 @@ namespace SquishSquad.Creatures.Js.Gen
 {
     public static class S_app_perf_js
     {
-        static readonly System.Text.RegularExpressions.Regex RX0 = JsRegExp.Compile("<(animate|animateTransform|animateMotion|animateColor|set)\\b[^>]*\\/>", "g");
-        static readonly System.Text.RegularExpressions.Regex RX1 = JsRegExp.Compile("<(animate|animateTransform|animateMotion|animateColor)\\b[^>]*>[\\s\\S]*?<\\/\\1>", "g");
-        static readonly System.Text.RegularExpressions.Regex RX2 = JsRegExp.Compile("%[0-9a-fA-F]{2}", "");
+        static System.Text.RegularExpressions.Regex RX0;
+        static System.Text.RegularExpressions.Regex RX1;
+        static System.Text.RegularExpressions.Regex RX2;
 
-        static readonly IC[] _ic = new IC[249];
+        static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
+RX0 = JsRegExp.Compile("<(animate|animateTransform|animateMotion|animateColor|set)\\b[^>]*\\/>", "g");
+RX1 = JsRegExp.Compile("<(animate|animateTransform|animateMotion|animateColor)\\b[^>]*>[\\s\\S]*?<\\/\\1>", "g");
+RX2 = JsRegExp.Compile("%[0-9a-fA-F]{2}", "");
+_ic = NewIC(219);
+_mc = NewMC(133);
+_sh = new Shape[11];
+_ln = new string[][] {
+new string[] { "raf", "caf", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "now" },
+new string[] { "due", "n", "run" },
+new string[] { "ms", "tick", "iv" },
+new string[] { "step", "t" },
+new string[] { "fps", "low", "lite" },
+new string[] { "type", "payload" },
+new string[] { "step", "fps" },
+new string[] { "get" },
+new string[] { "build", "bedBuild", "waterBuild", "playBuild", "bBuild", "cBuild" },
+new string[] { "configurable", "enumerable", "get", "set" },
+new string[] { "house", "need", "pending" }
+};
 Call(Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
+MC[] _mc286 = _mc;
+IC[] _ic285 = _ic;
 V W_8 = default;
 V perf_9 = default;
 V N_10 = default;
@@ -63,207 +84,203 @@ return default;
 return default;
 }, 2, "runFrame", false);
 arm_23 = Fn((V _self58, int _argc59, V T_65, V d_66, V _a63, V _a64, V[] _rest60) => {
+MC[] _mc76 = _mc;
+IC[] _ic77 = _ic;
 if (_self58.IsNullish) _self58 = GlobalV;
-Set(T_65, "n", InvokeC(N_10, "setTimeout", ref _ic[1], Fn((V _self67, int _argc68, V _a70, V _a71, V _a72, V _a73, V[] _rest69) => {
+SetC(T_65, "n", InvokeC(N_10, "setTimeout", ref _mc76[1], Fn((V _self67, int _argc68, V _a70, V _a71, V _a72, V _a73, V[] _rest69) => {
+MC[] _mc75 = _mc;
+IC[] _ic74 = _ic;
 if (_self67.IsNullish) _self67 = GlobalV;
-Set(T_65, "n", ((V)(0D)));
+SetC(T_65, "n", ((V)(0D)), ref _ic74[0]);
 if (!(Truthy(asleep_11))) {
-InvokeC(T_65, "run", ref _ic[0]);
+InvokeC(T_65, "run", ref _mc75[0]);
 }
 return default;
-}, 0, "", false), d_66));
+}, 0, "", false), d_66), ref _ic77[1]);
 return default;
 }, 2, "arm", false);
-timersSleep_24 = Fn((V _self74, int _argc75, V _a77, V _a78, V _a79, V _a80, V[] _rest76) => {
-if (_self74.IsNullish) _self74 = GlobalV;
-InvokeC(Object_keys(timers_22), "forEach", ref _ic[9], Fn((V _self81, int _argc82, V id_88, V _a85, V _a86, V _a87, V[] _rest83) => {
-V T_89 = default;
-if (_self81.IsNullish) _self81 = GlobalV;
-T_89 = GetK(timers_22, id_88);
-if (Truthy(GetC(T_89, "tick", ref _ic[2]))) {
-if (Truthy(GetC(T_89, "iv", ref _ic[3]))) {
-InvokeC(N_10, "clearInterval", ref _ic[5], GetC(T_89, "iv", ref _ic[4]));
-Set(T_89, "iv", ((V)(0D)));
+timersSleep_24 = Fn((V _self78, int _argc79, V _a81, V _a82, V _a83, V _a84, V[] _rest80) => {
+MC[] _mc96 = _mc;
+if (_self78.IsNullish) _self78 = GlobalV;
+InvokeC(Object_keys(timers_22), "forEach", ref _mc96[4], Fn((V _self85, int _argc86, V id_92, V _a89, V _a90, V _a91, V[] _rest87) => {
+MC[] _mc95 = _mc;
+IC[] _ic94 = _ic;
+V T_93 = default;
+if (_self85.IsNullish) _self85 = GlobalV;
+T_93 = GetK(timers_22, id_92);
+if (Truthy(GetC(T_93, "tick", ref _ic94[2]))) {
+if (Truthy(GetC(T_93, "iv", ref _ic94[3]))) {
+InvokeC(N_10, "clearInterval", ref _mc95[2], GetC(T_93, "iv", ref _ic94[4]));
+SetC(T_93, "iv", ((V)(0D)), ref _ic94[5]);
 }
 } else {
-if (Truthy(GetC(T_89, "n", ref _ic[6]))) {
-InvokeC(N_10, "clearTimeout", ref _ic[8], GetC(T_89, "n", ref _ic[7]));
-Set(T_89, "n", ((V)(0D)));
+if (Truthy(GetC(T_93, "n", ref _ic94[6]))) {
+InvokeC(N_10, "clearTimeout", ref _mc95[3], GetC(T_93, "n", ref _ic94[7]));
+SetC(T_93, "n", ((V)(0D)), ref _ic94[8]);
 }
 }
 return default;
 }, 1, "", false));
 return default;
 }, 0, "timersSleep", false);
-timersWake_25 = Fn((V _self90, int _argc91, V _a93, V _a94, V _a95, V _a96, V[] _rest92) => {
-V now_97 = default;
-if (_self90.IsNullish) _self90 = GlobalV;
-now_97 = Call(vnow_16, V.Undef);
-InvokeC(Object_keys(timers_22), "forEach", ref _ic[17], Fn((V _self98, int _argc99, V id_105, V _a102, V _a103, V _a104, V[] _rest100) => {
-V T_106 = default;
-if (_self98.IsNullish) _self98 = GlobalV;
-T_106 = GetK(timers_22, id_105);
-if (Truthy(GetC(T_106, "tick", ref _ic[10]))) {
-if (!(Truthy(GetC(T_106, "iv", ref _ic[11])))) {
-Set(T_106, "iv", InvokeC(N_10, "setInterval", ref _ic[14], GetC(T_106, "tick", ref _ic[12]), GetC(T_106, "ms", ref _ic[13])));
+timersWake_25 = Fn((V _self97, int _argc98, V _a100, V _a101, V _a102, V _a103, V[] _rest99) => {
+MC[] _mc116 = _mc;
+V now_104 = default;
+if (_self97.IsNullish) _self97 = GlobalV;
+now_104 = Call(vnow_16, V.Undef);
+InvokeC(Object_keys(timers_22), "forEach", ref _mc116[6], Fn((V _self105, int _argc106, V id_112, V _a109, V _a110, V _a111, V[] _rest107) => {
+MC[] _mc115 = _mc;
+IC[] _ic114 = _ic;
+V T_113 = default;
+if (_self105.IsNullish) _self105 = GlobalV;
+T_113 = GetK(timers_22, id_112);
+if (Truthy(GetC(T_113, "tick", ref _ic114[9]))) {
+if (!(Truthy(GetC(T_113, "iv", ref _ic114[10])))) {
+SetC(T_113, "iv", InvokeC(N_10, "setInterval", ref _mc115[5], GetC(T_113, "tick", ref _ic114[11]), GetC(T_113, "ms", ref _ic114[12])), ref _ic114[13]);
 }
 } else {
-if (!(Truthy(GetC(T_106, "n", ref _ic[15])))) {
-Call(arm_23, V.Undef, T_106, ((V)(Max(0D, (ToNum(GetC(T_106, "due", ref _ic[16])) - ToNum(now_97))))));
+if (!(Truthy(GetC(T_113, "n", ref _ic114[14])))) {
+Call(arm_23, V.Undef, T_113, ((V)(Max(0D, (ToNum(GetC(T_113, "due", ref _ic114[15])) - ToNum(now_104))))));
 }
 }
 return default;
 }, 1, "", false));
 return default;
 }, 0, "timersWake", false);
-sleep_39 = Fn((V _self107, int _argc108, V _a110, V _a111, V _a112, V _a113, V[] _rest109) => {
-V root_114 = default;
-if (_self107.IsNullish) _self107 = GlobalV;
+sleep_39 = Fn((V _self117, int _argc118, V _a120, V _a121, V _a122, V _a123, V[] _rest119) => {
+MC[] _mc125 = _mc;
+IC[] _ic126 = _ic;
+V root_124 = default;
+if (_self117.IsNullish) _self117 = GlobalV;
 if (Truthy(asleep_11)) {
 return default;
 }
-fellAt_13 = InvokeC(N_10, "now", ref _ic[18]);
+fellAt_13 = InvokeC(N_10, "now", ref _mc125[7]);
 asleep_11 = (true ? V.True : V.False);
-root_114 = GetC(G("document"), "documentElement", ref _ic[19]);
+root_124 = GetC(GV("document", ref _ic126[16]), "documentElement", ref _ic126[17]);
 if (!(Truthy(style_38))) {
-style_38 = InvokeC(G("document"), "createElement", ref _ic[20], ((V)("style")));
-Set(style_38, "textContent", ((V)("html.sq-sleep *,html.sq-sleep *::before,html.sq-sleep *::after{animation-play-state:paused !important;}")));
-InvokeC((GetC(G("document"), "head", ref _ic[21]) is var _t115 && Truthy(_t115) ? _t115 : root_114), "appendChild", ref _ic[22], style_38);
+style_38 = InvokeC(GV("document", ref _ic126[18]), "createElement", ref _mc125[8], ((V)("style")));
+SetC(style_38, "textContent", ((V)("html.sq-sleep *,html.sq-sleep *::before,html.sq-sleep *::after{animation-play-state:paused !important;}")), ref _ic126[19]);
+InvokeC((GetC(GV("document", ref _ic126[20]), "head", ref _ic126[21]) is var _t127 && Truthy(_t127) ? _t127 : root_124), "appendChild", ref _mc125[9], style_38);
 }
-InvokeC(GetC(root_114, "classList", ref _ic[23]), "add", ref _ic[24], ((V)("sq-sleep")));
+InvokeC(GetC(root_124, "classList", ref _ic126[22]), "add", ref _mc125[10], ((V)("sq-sleep")));
 anims_35 = Arr();
 try {
-InvokeC(InvokeC(G("document"), "getAnimations", ref _ic[30]), "forEach", ref _ic[31], Fn((V _self116, int _argc117, V a_123, V _a120, V _a121, V _a122, V[] _rest118) => {
-if (_self116.IsNullish) _self116 = GlobalV;
-if ((SEqS(GetC(a_123, "playState", ref _ic[25]), "running") && !(Truthy((GetC(W_8, "CSSAnimation", ref _ic[26]) is var _t124 && !Truthy(_t124) ? _t124 : (InstanceOf(a_123, GetC(W_8, "CSSAnimation", ref _ic[27])) ? V.True : V.False)))))) {
-InvokeC(a_123, "pause", ref _ic[28]);
-InvokeC(anims_35, "push", ref _ic[29], a_123);
+InvokeC(InvokeC(GV("document", ref _ic126[26]), "getAnimations", ref _mc125[13]), "forEach", ref _mc125[14], Fn((V _self128, int _argc129, V a_135, V _a132, V _a133, V _a134, V[] _rest130) => {
+MC[] _mc138 = _mc;
+IC[] _ic136 = _ic;
+if (_self128.IsNullish) _self128 = GlobalV;
+if ((SEqS(GetC(a_135, "playState", ref _ic136[23]), "running") && !(Truthy((GetC(W_8, "CSSAnimation", ref _ic136[24]) is var _t137 && !Truthy(_t137) ? _t137 : (InstanceOf(a_135, GetC(W_8, "CSSAnimation", ref _ic136[25])) ? V.True : V.False)))))) {
+InvokeC(a_135, "pause", ref _mc138[11]);
+PushC(anims_35, ref _mc138[12], a_135);
 }
 return default;
 }, 1, "", false));
-} catch (System.Exception _ex125) {
-V e_126 = default;
-e_126 = Caught(_ex125);
+} catch (System.Exception _ex139) {
+V e_140 = default;
+e_140 = Caught(_ex139);
 
 }
 svgs_37 = Arr();
-InvokeC(InvokeC(G("document"), "querySelectorAll", ref _ic[40], ((V)("animate,animateTransform,animateMotion,set"))), "forEach", ref _ic[41], Fn((V _self127, int _argc128, V e_134, V _a131, V _a132, V _a133, V[] _rest129) => {
-V s_135 = default;
-if (_self127.IsNullish) _self127 = GlobalV;
-s_135 = GetC(e_134, "ownerSVGElement", ref _ic[32]);
-while (Truthy((s_135 is var _t136 && !Truthy(_t136) ? _t136 : GetC(s_135, "ownerSVGElement", ref _ic[33])))) {
-s_135 = GetC(s_135, "ownerSVGElement", ref _ic[34]);
+InvokeC(InvokeC(GV("document", ref _ic126[31]), "querySelectorAll", ref _mc125[19], ((V)("animate,animateTransform,animateMotion,set"))), "forEach", ref _mc125[20], Fn((V _self141, int _argc142, V e_148, V _a145, V _a146, V _a147, V[] _rest143) => {
+MC[] _mc152 = _mc;
+IC[] _ic150 = _ic;
+V s_149 = default;
+if (_self141.IsNullish) _self141 = GlobalV;
+s_149 = GetC(e_148, "ownerSVGElement", ref _ic150[27]);
+while (Truthy((s_149 is var _t151 && !Truthy(_t151) ? _t151 : GetC(s_149, "ownerSVGElement", ref _ic150[28])))) {
+s_149 = GetC(s_149, "ownerSVGElement", ref _ic150[29]);
 }
-if (Truthy((((s_135 is var _t137 && !Truthy(_t137) ? _t137 : (LtN(InvokeC(svgs_37, "indexOf", ref _ic[35], s_135), 0D) ? V.True : V.False)) is var _t138 && !Truthy(_t138) ? _t138 : GetC(s_135, "pauseAnimations", ref _ic[36])) is var _t139 && !Truthy(_t139) ? _t139 : (!(Truthy(InvokeC(s_135, "animationsPaused", ref _ic[37]))) ? V.True : V.False)))) {
-InvokeC(s_135, "pauseAnimations", ref _ic[38]);
-InvokeC(svgs_37, "push", ref _ic[39], s_135);
+if (Truthy((((s_149 is var _t153 && !Truthy(_t153) ? _t153 : (LtN(InvokeC(svgs_37, "indexOf", ref _mc152[15], s_149), 0D) ? V.True : V.False)) is var _t154 && !Truthy(_t154) ? _t154 : GetC(s_149, "pauseAnimations", ref _ic150[30])) is var _t155 && !Truthy(_t155) ? _t155 : (!(Truthy(InvokeC(s_149, "animationsPaused", ref _mc152[16]))) ? V.True : V.False)))) {
+InvokeC(s_149, "pauseAnimations", ref _mc152[17]);
+PushC(svgs_37, ref _mc152[18], s_149);
 }
 return default;
 }, 1, "", false));
 wantPlay_28 = Arr();
 if (Truthy(media_26)) {
-InvokeC(InvokeC(G("document"), "querySelectorAll", ref _ic[43], ((V)("video,audio"))), "forEach", ref _ic[44], Fn((V _self140, int _argc141, V m_147, V _a144, V _a145, V _a146, V[] _rest142) => {
-if (_self140.IsNullish) _self140 = GlobalV;
-InvokeC(media_26, "add", ref _ic[42], m_147);
+InvokeC(InvokeC(GV("document", ref _ic126[32]), "querySelectorAll", ref _mc125[22], ((V)("video,audio"))), "forEach", ref _mc125[23], Fn((V _self156, int _argc157, V m_163, V _a160, V _a161, V _a162, V[] _rest158) => {
+MC[] _mc164 = _mc;
+if (_self156.IsNullish) _self156 = GlobalV;
+InvokeC(media_26, "add", ref _mc164[21], m_163);
 return default;
 }, 1, "", false));
-InvokeC(media_26, "forEach", ref _ic[49], Fn((V _self148, int _argc149, V m_155, V _a152, V _a153, V _a154, V[] _rest150) => {
-if (_self148.IsNullish) _self148 = GlobalV;
-if ((!(Truthy(GetC(m_155, "paused", ref _ic[45]))) && !(Truthy(GetC(m_155, "ended", ref _ic[46]))))) {
-InvokeC(m_155, "pause", ref _ic[47]);
-InvokeC(wantPlay_28, "push", ref _ic[48], m_155);
+InvokeC(media_26, "forEach", ref _mc125[26], Fn((V _self165, int _argc166, V m_172, V _a169, V _a170, V _a171, V[] _rest167) => {
+MC[] _mc174 = _mc;
+IC[] _ic173 = _ic;
+if (_self165.IsNullish) _self165 = GlobalV;
+if ((!(Truthy(GetC(m_172, "paused", ref _ic173[33]))) && !(Truthy(GetC(m_172, "ended", ref _ic173[34]))))) {
+InvokeC(m_172, "pause", ref _mc174[24]);
+PushC(wantPlay_28, ref _mc174[25], m_172);
 }
 return default;
 }, 1, "", false));
 }
 wantResume_29 = Arr();
-InvokeC(contexts_27, "forEach", ref _ic[53], Fn((V _self156, int _argc157, V c_163, V _a160, V _a161, V _a162, V[] _rest158) => {
-if (_self156.IsNullish) _self156 = GlobalV;
-if (SEqS(GetC(c_163, "state", ref _ic[50]), "running")) {
+InvokeC(contexts_27, "forEach", ref _mc125[29], Fn((V _self175, int _argc176, V c_182, V _a179, V _a180, V _a181, V[] _rest177) => {
+MC[] _mc184 = _mc;
+IC[] _ic183 = _ic;
+if (_self175.IsNullish) _self175 = GlobalV;
+if (SEqS(GetC(c_182, "state", ref _ic183[35]), "running")) {
 try {
-InvokeC(c_163, "suspend", ref _ic[51]);
-InvokeC(wantResume_29, "push", ref _ic[52], c_163);
-} catch (System.Exception _ex164) {
-V e_165 = default;
-e_165 = Caught(_ex164);
+InvokeC(c_182, "suspend", ref _mc184[27]);
+PushC(wantResume_29, ref _mc184[28], c_182);
+} catch (System.Exception _ex185) {
+V e_186 = default;
+e_186 = Caught(_ex185);
 
 }
 }
 return default;
 }, 1, "", false));
 Call(timersSleep_24, V.Undef);
-InvokeC(subs_14, "forEach", ref _ic[55], Fn((V _self166, int _argc167, V f_173, V _a170, V _a171, V _a172, V[] _rest168) => {
-if (_self166.IsNullish) _self166 = GlobalV;
+InvokeC(subs_14, "forEach", ref _mc125[31], Fn((V _self187, int _argc188, V f_194, V _a191, V _a192, V _a193, V[] _rest189) => {
+MC[] _mc198 = _mc;
+IC[] _ic197 = _ic;
+if (_self187.IsNullish) _self187 = GlobalV;
 try {
-Call(f_173, V.Undef, (true ? V.True : V.False));
-} catch (System.Exception _ex174) {
-V e_175 = default;
-e_175 = Caught(_ex174);
-InvokeC(G("console"), "error", ref _ic[54], ((V)("[SquishSleep]")), e_175);
+Call(f_194, V.Undef, (true ? V.True : V.False));
+} catch (System.Exception _ex195) {
+V e_196 = default;
+e_196 = Caught(_ex195);
+InvokeC(GV("console", ref _ic197[36]), "error", ref _mc198[30], ((V)("[SquishSleep]")), e_196);
 }
 return default;
 }, 1, "", false));
 return default;
 }, 0, "sleep", false);
-wake_40 = Fn((V _self176, int _argc177, V _a179, V _a180, V _a181, V _a182, V[] _rest178) => {
-V h_183 = default;
-if (_self176.IsNullish) _self176 = GlobalV;
+wake_40 = Fn((V _self199, int _argc200, V _a202, V _a203, V _a204, V _a205, V[] _rest201) => {
+MC[] _mc207 = _mc;
+IC[] _ic208 = _ic;
+V h_206 = default;
+if (_self199.IsNullish) _self199 = GlobalV;
 if (!(Truthy(asleep_11))) {
 return default;
 }
-slept_12 = Add(slept_12, ((V)((ToNum(InvokeC(N_10, "now", ref _ic[56])) - ToNum(fellAt_13)))));
+slept_12 = Add(slept_12, ((V)((ToNum(InvokeC(N_10, "now", ref _mc207[32])) - ToNum(fellAt_13)))));
 asleep_11 = (false ? V.True : V.False);
-InvokeC(GetC(GetC(G("document"), "documentElement", ref _ic[57]), "classList", ref _ic[58]), "remove", ref _ic[59], ((V)("sq-sleep")));
-InvokeC(anims_35, "forEach", ref _ic[62], Fn((V _self184, int _argc185, V a_191, V _a188, V _a189, V _a190, V[] _rest186) => {
-if (_self184.IsNullish) _self184 = GlobalV;
+InvokeC(GetC(GetC(GV("document", ref _ic208[37]), "documentElement", ref _ic208[38]), "classList", ref _ic208[39]), "remove", ref _mc207[33], ((V)("sq-sleep")));
+InvokeC(anims_35, "forEach", ref _mc207[35], Fn((V _self209, int _argc210, V a_216, V _a213, V _a214, V _a215, V[] _rest211) => {
+MC[] _mc218 = _mc;
+IC[] _ic217 = _ic;
+if (_self209.IsNullish) _self209 = GlobalV;
 try {
-if (SEqS(GetC(a_191, "playState", ref _ic[60]), "paused")) {
-InvokeC(a_191, "play", ref _ic[61]);
+if (SEqS(GetC(a_216, "playState", ref _ic217[40]), "paused")) {
+InvokeC(a_216, "play", ref _mc218[34]);
 }
-} catch (System.Exception _ex192) {
-V e_193 = default;
-e_193 = Caught(_ex192);
+} catch (System.Exception _ex219) {
+V e_220 = default;
+e_220 = Caught(_ex219);
 
 }
 return default;
 }, 1, "", false));
 anims_35 = Arr();
-InvokeC(svgs_37, "forEach", ref _ic[64], Fn((V _self194, int _argc195, V s_201, V _a198, V _a199, V _a200, V[] _rest196) => {
-if (_self194.IsNullish) _self194 = GlobalV;
+InvokeC(svgs_37, "forEach", ref _mc207[37], Fn((V _self221, int _argc222, V s_228, V _a225, V _a226, V _a227, V[] _rest223) => {
+MC[] _mc229 = _mc;
+if (_self221.IsNullish) _self221 = GlobalV;
 try {
-InvokeC(s_201, "unpauseAnimations", ref _ic[63]);
-} catch (System.Exception _ex202) {
-V e_203 = default;
-e_203 = Caught(_ex202);
-
-}
-return default;
-}, 1, "", false));
-svgs_37 = Arr();
-InvokeC(wantPlay_28, "forEach", ref _ic[70], Fn((V _self204, int _argc205, V m_211, V _a208, V _a209, V _a210, V[] _rest206) => {
-if (_self204.IsNullish) _self204 = GlobalV;
-if (Truthy((GetC(m_211, "isConnected", ref _ic[65]) is var _t212 && Truthy(_t212) ? _t212 : (SEqS(GetC(m_211, "tagName", ref _ic[66]), "AUDIO") ? V.True : V.False)))) {
-try {
-InvokeC(InvokeC(GetC(S_15, "_play", ref _ic[67]), "call", ref _ic[68], m_211), "catch", ref _ic[69], Fn((V _self213, int _argc214, V _a216, V _a217, V _a218, V _a219, V[] _rest215) => {
-if (_self213.IsNullish) _self213 = GlobalV;
-
-return default;
-}, 0, "", false));
-} catch (System.Exception _ex220) {
-V e_221 = default;
-e_221 = Caught(_ex220);
-
-}
-}
-return default;
-}, 1, "", false));
-wantPlay_28 = Arr();
-InvokeC(wantResume_29, "forEach", ref _ic[73], Fn((V _self222, int _argc223, V c_229, V _a226, V _a227, V _a228, V[] _rest224) => {
-if (_self222.IsNullish) _self222 = GlobalV;
-try {
-if (SEqS(GetC(c_229, "state", ref _ic[71]), "suspended")) {
-InvokeC(resume_33, "call", ref _ic[72], c_229);
-}
+InvokeC(s_228, "unpauseAnimations", ref _mc229[36]);
 } catch (System.Exception _ex230) {
 V e_231 = default;
 e_231 = Caught(_ex230);
@@ -271,812 +288,917 @@ e_231 = Caught(_ex230);
 }
 return default;
 }, 1, "", false));
-wantResume_29 = Arr();
-h_183 = held_19;
-held_19 = NewObj(0).V;
-InvokeC(Object_keys(h_183), "forEach", ref _ic[75], Fn((V _self232, int _argc233, V id_239, V _a236, V _a237, V _a238, V[] _rest234) => {
+svgs_37 = Arr();
+InvokeC(wantPlay_28, "forEach", ref _mc207[40], Fn((V _self232, int _argc233, V m_239, V _a236, V _a237, V _a238, V[] _rest234) => {
+MC[] _mc249 = _mc;
+IC[] _ic240 = _ic;
 if (_self232.IsNullish) _self232 = GlobalV;
-SetK(frames_18, id_239, InvokeC(N_10, "raf", ref _ic[74], Call(runFrame_20, V.Undef, id_239, GetK(h_183, id_239))));
+if (Truthy((GetC(m_239, "isConnected", ref _ic240[41]) is var _t241 && Truthy(_t241) ? _t241 : (SEqS(GetC(m_239, "tagName", ref _ic240[42]), "AUDIO") ? V.True : V.False)))) {
+try {
+InvokeC(InvokeC(GetC(S_15, "_play", ref _ic240[43]), "call", ref _mc249[38], m_239), "catch", ref _mc249[39], Fn((V _self242, int _argc243, V _a245, V _a246, V _a247, V _a248, V[] _rest244) => {
+if (_self242.IsNullish) _self242 = GlobalV;
+
+return default;
+}, 0, "", false));
+} catch (System.Exception _ex250) {
+V e_251 = default;
+e_251 = Caught(_ex250);
+
+}
+}
+return default;
+}, 1, "", false));
+wantPlay_28 = Arr();
+InvokeC(wantResume_29, "forEach", ref _mc207[42], Fn((V _self252, int _argc253, V c_259, V _a256, V _a257, V _a258, V[] _rest254) => {
+MC[] _mc261 = _mc;
+IC[] _ic260 = _ic;
+if (_self252.IsNullish) _self252 = GlobalV;
+try {
+if (SEqS(GetC(c_259, "state", ref _ic260[44]), "suspended")) {
+InvokeC(resume_33, "call", ref _mc261[41], c_259);
+}
+} catch (System.Exception _ex262) {
+V e_263 = default;
+e_263 = Caught(_ex262);
+
+}
+return default;
+}, 1, "", false));
+wantResume_29 = Arr();
+h_206 = held_19;
+held_19 = NewObj(0).V;
+InvokeC(Object_keys(h_206), "forEach", ref _mc207[44], Fn((V _self264, int _argc265, V id_271, V _a268, V _a269, V _a270, V[] _rest266) => {
+MC[] _mc272 = _mc;
+if (_self264.IsNullish) _self264 = GlobalV;
+SetK(frames_18, id_271, InvokeC(N_10, "raf", ref _mc272[43], Call(runFrame_20, V.Undef, id_271, GetK(h_206, id_271))));
 return default;
 }, 1, "", false));
 Call(timersWake_25, V.Undef);
-InvokeC(subs_14, "forEach", ref _ic[77], Fn((V _self240, int _argc241, V f_247, V _a244, V _a245, V _a246, V[] _rest242) => {
-if (_self240.IsNullish) _self240 = GlobalV;
+InvokeC(subs_14, "forEach", ref _mc207[46], Fn((V _self273, int _argc274, V f_280, V _a277, V _a278, V _a279, V[] _rest275) => {
+MC[] _mc284 = _mc;
+IC[] _ic283 = _ic;
+if (_self273.IsNullish) _self273 = GlobalV;
 try {
-Call(f_247, V.Undef, (false ? V.True : V.False));
-} catch (System.Exception _ex248) {
-V e_249 = default;
-e_249 = Caught(_ex248);
-InvokeC(G("console"), "error", ref _ic[76], ((V)("[SquishSleep]")), e_249);
+Call(f_280, V.Undef, (false ? V.True : V.False));
+} catch (System.Exception _ex281) {
+V e_282 = default;
+e_282 = Caught(_ex281);
+InvokeC(GV("console", ref _ic283[45]), "error", ref _mc284[45], ((V)("[SquishSleep]")), e_282);
 }
 return default;
 }, 1, "", false));
 return default;
 }, 0, "wake", false);
-W_8 = G("window");
-perf_9 = GetC(W_8, "performance", ref _ic[78]);
-N_10 = NewObj(7).Put("raf", (GetC(W_8, "requestAnimationFrame", ref _ic[79]) is var _t250 && !Truthy(_t250) ? _t250 : InvokeC(GetC(W_8, "requestAnimationFrame", ref _ic[80]), "bind", ref _ic[81], W_8))).Put("caf", (GetC(W_8, "cancelAnimationFrame", ref _ic[82]) is var _t251 && !Truthy(_t251) ? _t251 : InvokeC(GetC(W_8, "cancelAnimationFrame", ref _ic[83]), "bind", ref _ic[84], W_8))).Put("setTimeout", InvokeC(GetC(W_8, "setTimeout", ref _ic[85]), "bind", ref _ic[86], W_8)).Put("clearTimeout", InvokeC(GetC(W_8, "clearTimeout", ref _ic[87]), "bind", ref _ic[88], W_8)).Put("setInterval", InvokeC(GetC(W_8, "setInterval", ref _ic[89]), "bind", ref _ic[90], W_8)).Put("clearInterval", InvokeC(GetC(W_8, "clearInterval", ref _ic[91]), "bind", ref _ic[92], W_8)).Put("now", InvokeC(GetC(perf_9, "now", ref _ic[93]), "bind", ref _ic[94], perf_9)).V;
+W_8 = GV("window", ref _ic285[46]);
+perf_9 = GetC(W_8, "performance", ref _ic285[47]);
+N_10 = Lit(ref _sh[0], _ln[0], (GetC(W_8, "requestAnimationFrame", ref _ic285[48]) is var _t287 && !Truthy(_t287) ? _t287 : InvokeC(GetC(W_8, "requestAnimationFrame", ref _ic285[49]), "bind", ref _mc286[47], W_8)), (GetC(W_8, "cancelAnimationFrame", ref _ic285[50]) is var _t288 && !Truthy(_t288) ? _t288 : InvokeC(GetC(W_8, "cancelAnimationFrame", ref _ic285[51]), "bind", ref _mc286[48], W_8)), InvokeC(GetC(W_8, "setTimeout", ref _ic285[52]), "bind", ref _mc286[49], W_8), InvokeC(GetC(W_8, "clearTimeout", ref _ic285[53]), "bind", ref _mc286[50], W_8), InvokeC(GetC(W_8, "setInterval", ref _ic285[54]), "bind", ref _mc286[51], W_8), InvokeC(GetC(W_8, "clearInterval", ref _ic285[55]), "bind", ref _mc286[52], W_8), InvokeC(GetC(perf_9, "now", ref _ic285[56]), "bind", ref _mc286[53], perf_9));
 asleep_11 = (false ? V.True : V.False);
 slept_12 = ((V)(0D));
 fellAt_13 = ((V)(0D));
 subs_14 = Arr();
-S_15 = Set(W_8, "SquishSleep", NewObj(4).Put("native", N_10).Getter("asleep", Fn((V _self252, int _argc253, V _a255, V _a256, V _a257, V _a258, V[] _rest254) => {
-if (_self252.IsNullish) _self252 = GlobalV;
+S_15 = SetC(W_8, "SquishSleep", NewObj(4).Put("native", N_10).Getter("asleep", Fn((V _self289, int _argc290, V _a292, V _a293, V _a294, V _a295, V[] _rest291) => {
+if (_self289.IsNullish) _self289 = GlobalV;
 return asleep_11;
 return default;
-}, 0, "asleep", false)).Put("sleptMs", Fn((V _self259, int _argc260, V _a262, V _a263, V _a264, V _a265, V[] _rest261) => {
-if (_self259.IsNullish) _self259 = GlobalV;
+}, 0, "asleep", false)).Put("sleptMs", Fn((V _self296, int _argc297, V _a299, V _a300, V _a301, V _a302, V[] _rest298) => {
+if (_self296.IsNullish) _self296 = GlobalV;
 return slept_12;
 return default;
-}, 0, "sleptMs", false)).Put("on", Fn((V _self266, int _argc267, V f_273, V _a270, V _a271, V _a272, V[] _rest268) => {
-if (_self266.IsNullish) _self266 = GlobalV;
-InvokeC(subs_14, "push", ref _ic[95], f_273);
+}, 0, "sleptMs", false)).Put("on", Fn((V _self303, int _argc304, V f_310, V _a307, V _a308, V _a309, V[] _rest305) => {
+MC[] _mc311 = _mc;
+if (_self303.IsNullish) _self303 = GlobalV;
+PushC(subs_14, ref _mc311[54], f_310);
 return default;
-}, 1, "on", false)).V);
-vnow_16 = Fn((V _self274, int _argc275, V _a277, V _a278, V _a279, V _a280, V[] _rest276) => {
-if (_self274.IsNullish) _self274 = GlobalV;
-return ((V)((ToNum((Truthy(asleep_11) ? fellAt_13 : InvokeC(N_10, "now", ref _ic[96]))) - ToNum(slept_12))));
+}, 1, "on", false)).V, ref _ic285[57]);
+vnow_16 = Fn((V _self312, int _argc313, V _a315, V _a316, V _a317, V _a318, V[] _rest314) => {
+MC[] _mc319 = _mc;
+if (_self312.IsNullish) _self312 = GlobalV;
+return ((V)((ToNum((Truthy(asleep_11) ? fellAt_13 : InvokeC(N_10, "now", ref _mc319[55]))) - ToNum(slept_12))));
 return default;
 }, 0, "", false);
 try {
-Set(perf_9, "now", vnow_16);
-} catch (System.Exception _ex281) {
-V e_282 = default;
-e_282 = Caught(_ex281);
+SetC(perf_9, "now", vnow_16, ref _ic285[58]);
+} catch (System.Exception _ex320) {
+V e_321 = default;
+e_321 = Caught(_ex320);
 
 }
 fid_17 = ((V)(1000000000D));
 frames_18 = NewObj(0).V;
 held_19 = NewObj(0).V;
-if (Truthy(GetC(N_10, "raf", ref _ic[97]))) {
-Set(W_8, "requestAnimationFrame", Fn((V _self283, int _argc284, V cb_290, V _a287, V _a288, V _a289, V[] _rest285) => {
-V id_291 = default;
-if (_self283.IsNullish) _self283 = GlobalV;
-id_291 = ((V)(PreInc(ref fid_17, 1D)));
+if (Truthy(GetC(N_10, "raf", ref _ic285[59]))) {
+SetC(W_8, "requestAnimationFrame", Fn((V _self322, int _argc323, V cb_329, V _a326, V _a327, V _a328, V[] _rest324) => {
+MC[] _mc331 = _mc;
+V id_330 = default;
+if (_self322.IsNullish) _self322 = GlobalV;
+id_330 = ((V)(PreInc(ref fid_17, 1D)));
 if (Truthy(asleep_11)) {
-SetK(held_19, id_291, cb_290);
+SetK(held_19, id_330, cb_329);
 } else {
-SetK(frames_18, id_291, InvokeC(N_10, "raf", ref _ic[98], Call(runFrame_20, V.Undef, id_291, cb_290)));
+SetK(frames_18, id_330, InvokeC(N_10, "raf", ref _mc331[56], Call(runFrame_20, V.Undef, id_330, cb_329)));
 }
-return id_291;
+return id_330;
 return default;
-}, 1, "", false));
-Set(W_8, "cancelAnimationFrame", Fn((V _self292, int _argc293, V id_299, V _a296, V _a297, V _a298, V[] _rest294) => {
-if (_self292.IsNullish) _self292 = GlobalV;
-if (Truthy(GetK(held_19, id_299))) {
-DeleteK(held_19, id_299);
+}, 1, "", false), ref _ic285[60]);
+SetC(W_8, "cancelAnimationFrame", Fn((V _self332, int _argc333, V id_339, V _a336, V _a337, V _a338, V[] _rest334) => {
+MC[] _mc340 = _mc;
+if (_self332.IsNullish) _self332 = GlobalV;
+if (Truthy(GetK(held_19, id_339))) {
+DeleteK(held_19, id_339);
 return default;
 }
-if (!GetK(frames_18, id_299).IsNullish) {
-InvokeC(N_10, "caf", ref _ic[99], GetK(frames_18, id_299));
-DeleteK(frames_18, id_299);
+if (!GetK(frames_18, id_339).IsNullish) {
+InvokeC(N_10, "caf", ref _mc340[57], GetK(frames_18, id_339));
+DeleteK(frames_18, id_339);
 } else {
-if (LtN(id_299, 1000000000D)) {
-InvokeC(N_10, "caf", ref _ic[100], id_299);
+if (LtN(id_339, 1000000000D)) {
+InvokeC(N_10, "caf", ref _mc340[58], id_339);
 }
 }
 return default;
-}, 1, "", false));
+}, 1, "", false), ref _ic285[61]);
 }
 tid_21 = ((V)(1000000000D));
 timers_22 = NewObj(0).V;
-Set(W_8, "setTimeout", Fn((V _self300, int _argc301, V cb_307, V ms_308, V _a305, V _a306, V[] _rest302) => {
-V id_310 = default;
-V args_311 = default;
-V d_312 = default;
-V T_313 = default;
-if (_self300.IsNullish) _self300 = GlobalV;
-V _arguments309 = Arguments(_argc301, cb_307, ms_308, _a305, _a306, _rest302);
-if (!string.Equals(Typeof(cb_307), "function")) {
-return InvokeC(GetC(N_10, "setTimeout", ref _ic[101]), "apply", ref _ic[102], W_8, _arguments309);
+SetC(W_8, "setTimeout", Fn((V _self341, int _argc342, V cb_348, V ms_349, V _a346, V _a347, V[] _rest343) => {
+MC[] _mc356 = _mc;
+IC[] _ic355 = _ic;
+V id_351 = default;
+V args_352 = default;
+V d_353 = default;
+V T_354 = default;
+if (_self341.IsNullish) _self341 = GlobalV;
+V _arguments350 = Arguments(_argc342, cb_348, ms_349, _a346, _a347, _rest343);
+if (!string.Equals(Typeof(cb_348), "function")) {
+return InvokeC(GetC(N_10, "setTimeout", ref _ic355[62]), "apply", ref _mc356[59], W_8, _arguments350);
 }
-id_310 = ((V)(PreInc(ref tid_21, 1D)));
-args_311 = InvokeC(GetC(GetC(G("Array"), "prototype", ref _ic[103]), "slice", ref _ic[104]), "call", ref _ic[105], _arguments309, ((V)(2D)));
-d_312 = ((V)(Max(0D, ToNum((((V)(ToNum(ms_308))) is var _t314 && Truthy(_t314) ? _t314 : ((V)(0D)))))));
-T_313 = SetK(timers_22, id_310, NewObj(3).Put("due", Add(Call(vnow_16, V.Undef), d_312)).Put("n", ((V)(0D))).Put("run", Fn((V _self315, int _argc316, V _a318, V _a319, V _a320, V _a321, V[] _rest317) => {
-if (_self315.IsNullish) _self315 = GlobalV;
-DeleteK(timers_22, id_310);
-InvokeC(cb_307, "apply", ref _ic[106], W_8, args_311);
+id_351 = ((V)(PreInc(ref tid_21, 1D)));
+args_352 = InvokeC(GetC(GetC(GV("Array", ref _ic355[63]), "prototype", ref _ic355[64]), "slice", ref _ic355[65]), "call", ref _mc356[60], _arguments350, ((V)(2D)));
+d_353 = ((V)(Max(0D, ToNum((((V)(ToNum(ms_349))) is var _t357 && Truthy(_t357) ? _t357 : ((V)(0D)))))));
+T_354 = SetK(timers_22, id_351, Lit(ref _sh[1], _ln[1], Add(Call(vnow_16, V.Undef), d_353), ((V)(0D)), Fn((V _self358, int _argc359, V _a361, V _a362, V _a363, V _a364, V[] _rest360) => {
+MC[] _mc365 = _mc;
+if (_self358.IsNullish) _self358 = GlobalV;
+DeleteK(timers_22, id_351);
+InvokeC(cb_348, "apply", ref _mc365[61], W_8, args_352);
 return default;
-}, 0, "run", false)).V);
+}, 0, "run", false)));
 if (!(Truthy(asleep_11))) {
-Call(arm_23, V.Undef, T_313, d_312);
+Call(arm_23, V.Undef, T_354, d_353);
 }
-return id_310;
+return id_351;
 return default;
-}, 2, "", false));
-Set(W_8, "setInterval", Fn((V _self322, int _argc323, V cb_329, V ms_330, V _a327, V _a328, V[] _rest324) => {
-V id_332 = default;
-V args_333 = default;
-V T_334 = default;
-if (_self322.IsNullish) _self322 = GlobalV;
-V _arguments331 = Arguments(_argc323, cb_329, ms_330, _a327, _a328, _rest324);
-if (!string.Equals(Typeof(cb_329), "function")) {
-return InvokeC(GetC(N_10, "setInterval", ref _ic[107]), "apply", ref _ic[108], W_8, _arguments331);
+}, 2, "", false), ref _ic285[66]);
+SetC(W_8, "setInterval", Fn((V _self366, int _argc367, V cb_373, V ms_374, V _a371, V _a372, V[] _rest368) => {
+MC[] _mc380 = _mc;
+IC[] _ic379 = _ic;
+V id_376 = default;
+V args_377 = default;
+V T_378 = default;
+if (_self366.IsNullish) _self366 = GlobalV;
+V _arguments375 = Arguments(_argc367, cb_373, ms_374, _a371, _a372, _rest368);
+if (!string.Equals(Typeof(cb_373), "function")) {
+return InvokeC(GetC(N_10, "setInterval", ref _ic379[67]), "apply", ref _mc380[62], W_8, _arguments375);
 }
-id_332 = ((V)(PreInc(ref tid_21, 1D)));
-args_333 = InvokeC(GetC(GetC(G("Array"), "prototype", ref _ic[109]), "slice", ref _ic[110]), "call", ref _ic[111], _arguments331, ((V)(2D)));
-T_334 = SetK(timers_22, id_332, NewObj(3).Put("ms", ms_330).Put("tick", Fn((V _self335, int _argc336, V _a338, V _a339, V _a340, V _a341, V[] _rest337) => {
-if (_self335.IsNullish) _self335 = GlobalV;
+id_376 = ((V)(PreInc(ref tid_21, 1D)));
+args_377 = InvokeC(GetC(GetC(GV("Array", ref _ic379[68]), "prototype", ref _ic379[69]), "slice", ref _ic379[70]), "call", ref _mc380[63], _arguments375, ((V)(2D)));
+T_378 = SetK(timers_22, id_376, Lit(ref _sh[2], _ln[2], ms_374, Fn((V _self381, int _argc382, V _a384, V _a385, V _a386, V _a387, V[] _rest383) => {
+MC[] _mc388 = _mc;
+if (_self381.IsNullish) _self381 = GlobalV;
 if (!(Truthy(asleep_11))) {
-InvokeC(cb_329, "apply", ref _ic[112], W_8, args_333);
+InvokeC(cb_373, "apply", ref _mc388[64], W_8, args_377);
 }
 return default;
-}, 0, "tick", false)).Put("iv", ((V)(0D))).V);
+}, 0, "tick", false), ((V)(0D))));
 if (!(Truthy(asleep_11))) {
-Set(T_334, "iv", InvokeC(N_10, "setInterval", ref _ic[114], GetC(T_334, "tick", ref _ic[113]), ms_330));
+SetC(T_378, "iv", InvokeC(N_10, "setInterval", ref _mc380[65], GetC(T_378, "tick", ref _ic379[71]), ms_374), ref _ic379[72]);
 }
-return id_332;
+return id_376;
 return default;
-}, 2, "", false));
-Set(W_8, "clearTimeout", Set(W_8, "clearInterval", Fn((V _self342, int _argc343, V id_349, V _a346, V _a347, V _a348, V[] _rest344) => {
-V T_350 = default;
-if (_self342.IsNullish) _self342 = GlobalV;
-T_350 = GetK(timers_22, id_349);
-if (!(Truthy(T_350))) {
-if (Truthy((id_349 is var _t351 && !Truthy(_t351) ? _t351 : (LtN(id_349, 1000000000D) ? V.True : V.False)))) {
-InvokeC(N_10, "clearTimeout", ref _ic[115], id_349);
+}, 2, "", false), ref _ic285[73]);
+SetC(W_8, "clearTimeout", SetC(W_8, "clearInterval", Fn((V _self389, int _argc390, V id_396, V _a393, V _a394, V _a395, V[] _rest391) => {
+MC[] _mc399 = _mc;
+IC[] _ic400 = _ic;
+V T_397 = default;
+if (_self389.IsNullish) _self389 = GlobalV;
+T_397 = GetK(timers_22, id_396);
+if (!(Truthy(T_397))) {
+if (Truthy((id_396 is var _t398 && !Truthy(_t398) ? _t398 : (LtN(id_396, 1000000000D) ? V.True : V.False)))) {
+InvokeC(N_10, "clearTimeout", ref _mc399[66], id_396);
 }
 return default;
 }
-DeleteK(timers_22, id_349);
-if (Truthy(GetC(T_350, "tick", ref _ic[116]))) {
-if (Truthy(GetC(T_350, "iv", ref _ic[117]))) {
-InvokeC(N_10, "clearInterval", ref _ic[119], GetC(T_350, "iv", ref _ic[118]));
+DeleteK(timers_22, id_396);
+if (Truthy(GetC(T_397, "tick", ref _ic400[74]))) {
+if (Truthy(GetC(T_397, "iv", ref _ic400[75]))) {
+InvokeC(N_10, "clearInterval", ref _mc399[67], GetC(T_397, "iv", ref _ic400[76]));
 }
 } else {
-if (Truthy(GetC(T_350, "n", ref _ic[120]))) {
-InvokeC(N_10, "clearTimeout", ref _ic[122], GetC(T_350, "n", ref _ic[121]));
+if (Truthy(GetC(T_397, "n", ref _ic400[77]))) {
+InvokeC(N_10, "clearTimeout", ref _mc399[68], GetC(T_397, "n", ref _ic400[78]));
 }
 }
 return default;
-}, 1, "", false)));
-media_26 = (string.Equals(GTypeof("Set"), "function") ? New(G("Set")) : V.Null);
+}, 1, "", false), ref _ic285[79]), ref _ic285[80]);
+media_26 = (string.Equals(GTypeof("Set"), "function") ? New(GV("Set", ref _ic285[81])) : V.Null);
 contexts_27 = Arr();
 wantPlay_28 = Arr();
 wantResume_29 = Arr();
-MP_30 = (GetC(W_8, "HTMLMediaElement", ref _ic[123]) is var _t352 && !Truthy(_t352) ? _t352 : GetC(GetC(W_8, "HTMLMediaElement", ref _ic[124]), "prototype", ref _ic[125]));
-if (Truthy((MP_30 is var _t353 && !Truthy(_t353) ? _t353 : media_26))) {
-play_31 = GetC(MP_30, "play", ref _ic[126]);
-Set(MP_30, "play", Fn((V _self354, int _argc355, V _a357, V _a358, V _a359, V _a360, V[] _rest356) => {
-if (_self354.IsNullish) _self354 = GlobalV;
-V _arguments361 = Arguments(_argc355, _a357, _a358, _a359, _a360, _rest356);
-if (GtN(GetC(media_26, "size", ref _ic[127]), 40D)) {
-InvokeC(media_26, "forEach", ref _ic[131], Fn((V _self362, int _argc363, V m_369, V _a366, V _a367, V _a368, V[] _rest364) => {
-if (_self362.IsNullish) _self362 = GlobalV;
-if (Truthy(((!(Truthy(GetC(m_369, "isConnected", ref _ic[128]))) ? V.True : V.False) is var _t370 && !Truthy(_t370) ? _t370 : GetC(m_369, "paused", ref _ic[129])))) {
-InvokeC(media_26, "delete", ref _ic[130], m_369);
+MP_30 = (GetC(W_8, "HTMLMediaElement", ref _ic285[82]) is var _t401 && !Truthy(_t401) ? _t401 : GetC(GetC(W_8, "HTMLMediaElement", ref _ic285[83]), "prototype", ref _ic285[84]));
+if (Truthy((MP_30 is var _t402 && !Truthy(_t402) ? _t402 : media_26))) {
+play_31 = GetC(MP_30, "play", ref _ic285[85]);
+SetC(MP_30, "play", Fn((V _self403, int _argc404, V _a406, V _a407, V _a408, V _a409, V[] _rest405) => {
+MC[] _mc423 = _mc;
+IC[] _ic411 = _ic;
+if (_self403.IsNullish) _self403 = GlobalV;
+V _arguments410 = Arguments(_argc404, _a406, _a407, _a408, _a409, _rest405);
+if (GtN(GetC(media_26, "size", ref _ic411[86]), 40D)) {
+InvokeC(media_26, "forEach", ref _mc423[70], Fn((V _self412, int _argc413, V m_419, V _a416, V _a417, V _a418, V[] _rest414) => {
+MC[] _mc422 = _mc;
+IC[] _ic420 = _ic;
+if (_self412.IsNullish) _self412 = GlobalV;
+if (Truthy(((!(Truthy(GetC(m_419, "isConnected", ref _ic420[87]))) ? V.True : V.False) is var _t421 && !Truthy(_t421) ? _t421 : GetC(m_419, "paused", ref _ic420[88])))) {
+InvokeC(media_26, "delete", ref _mc422[69], m_419);
 }
 return default;
 }, 1, "", false));
 }
-InvokeC(media_26, "add", ref _ic[132], _self354);
+InvokeC(media_26, "add", ref _mc423[71], _self403);
 if (Truthy(asleep_11)) {
-if (LtN(InvokeC(wantPlay_28, "indexOf", ref _ic[133], _self354), 0D)) {
-InvokeC(wantPlay_28, "push", ref _ic[134], _self354);
+if (LtN(InvokeC(wantPlay_28, "indexOf", ref _mc423[72], _self403), 0D)) {
+PushC(wantPlay_28, ref _mc423[73], _self403);
 }
-return InvokeC(G("Promise"), "resolve", ref _ic[135]);
+return InvokeC(GV("Promise", ref _ic411[89]), "resolve", ref _mc423[74]);
 }
-return InvokeC(play_31, "apply", ref _ic[136], _self354, _arguments361);
+return InvokeC(play_31, "apply", ref _mc423[75], _self403, _arguments410);
 return default;
-}, 0, "", false));
-Set(S_15, "_play", play_31);
+}, 0, "", false), ref _ic285[90]);
+SetC(S_15, "_play", play_31, ref _ic285[91]);
 }
-InvokeC(Arr(((V)("AudioContext")), ((V)("webkitAudioContext"))), "forEach", ref _ic[150], Fn((V _self371, int _argc372, V k_378, V _a375, V _a376, V _a377, V[] _rest373) => {
-V C_379 = default;
-V Wrapped_380 = default;
-if (_self371.IsNullish) _self371 = GlobalV;
-C_379 = GetK(W_8, k_378);
-if (Truthy(((!string.Equals(Typeof(C_379), "function") ? V.True : V.False) is var _t381 && Truthy(_t381) ? _t381 : GetC(C_379, "__sq", ref _ic[137])))) {
+InvokeC(Arr(((V)("AudioContext")), ((V)("webkitAudioContext"))), "forEach", ref _mc286[82], Fn((V _self424, int _argc425, V k_431, V _a428, V _a429, V _a430, V[] _rest426) => {
+IC[] _ic434 = _ic;
+V C_432 = default;
+V Wrapped_433 = default;
+if (_self424.IsNullish) _self424 = GlobalV;
+C_432 = GetK(W_8, k_431);
+if (Truthy(((!string.Equals(Typeof(C_432), "function") ? V.True : V.False) is var _t435 && Truthy(_t435) ? _t435 : GetC(C_432, "__sq", ref _ic434[92])))) {
 return default;
 }
-Wrapped_380 = Fn((V _self382, int _argc383, V _a385, V _a386, V _a387, V _a388, V[] _rest384) => {
-V c_390 = default;
-if (_self382.IsNullish) _self382 = GlobalV;
-V _arguments389 = Arguments(_argc383, _a385, _a386, _a387, _a388, _rest384);
-c_390 = New(InvokeC(GetC(GetC(G("Function"), "prototype", ref _ic[142]), "bind", ref _ic[143]), "apply", ref _ic[144], C_379, InvokeC(Arr(V.Null), "concat", ref _ic[141], InvokeC(GetC(GetC(G("Array"), "prototype", ref _ic[138]), "slice", ref _ic[139]), "call", ref _ic[140], _arguments389))));
-InvokeC(contexts_27, "push", ref _ic[145], c_390);
-if (Truthy((asleep_11 is var _t391 && !Truthy(_t391) ? _t391 : (SEqS(GetC(c_390, "state", ref _ic[146]), "running") ? V.True : V.False)))) {
-InvokeC(c_390, "suspend", ref _ic[147]);
-InvokeC(wantResume_29, "push", ref _ic[148], c_390);
+Wrapped_433 = Fn((V _self436, int _argc437, V _a439, V _a440, V _a441, V _a442, V[] _rest438) => {
+MC[] _mc446 = _mc;
+IC[] _ic445 = _ic;
+V c_444 = default;
+if (_self436.IsNullish) _self436 = GlobalV;
+V _arguments443 = Arguments(_argc437, _a439, _a440, _a441, _a442, _rest438);
+c_444 = New(InvokeC(GetC(GetC(GV("Function", ref _ic445[96]), "prototype", ref _ic445[97]), "bind", ref _ic445[98]), "apply", ref _mc446[78], C_432, InvokeC(Arr(V.Null), "concat", ref _mc446[77], InvokeC(GetC(GetC(GV("Array", ref _ic445[93]), "prototype", ref _ic445[94]), "slice", ref _ic445[95]), "call", ref _mc446[76], _arguments443))));
+PushC(contexts_27, ref _mc446[79], c_444);
+if (Truthy((asleep_11 is var _t447 && !Truthy(_t447) ? _t447 : (SEqS(GetC(c_444, "state", ref _ic445[99]), "running") ? V.True : V.False)))) {
+InvokeC(c_444, "suspend", ref _mc446[80]);
+PushC(wantResume_29, ref _mc446[81], c_444);
 }
-return c_390;
+return c_444;
 return default;
 }, 0, "", false);
-Set(Wrapped_380, "prototype", GetC(C_379, "prototype", ref _ic[149]));
-Set(Wrapped_380, "__sq", (true ? V.True : V.False));
+SetC(Wrapped_433, "prototype", GetC(C_432, "prototype", ref _ic434[100]), ref _ic434[101]);
+SetC(Wrapped_433, "__sq", (true ? V.True : V.False), ref _ic434[102]);
 try {
-SetK(W_8, k_378, Wrapped_380);
-} catch (System.Exception _ex392) {
-V e_393 = default;
-e_393 = Caught(_ex392);
+SetK(W_8, k_431, Wrapped_433);
+} catch (System.Exception _ex448) {
+V e_449 = default;
+e_449 = Caught(_ex448);
 
 }
 return default;
 }, 1, "", false));
-BAC_32 = (GetC(W_8, "BaseAudioContext", ref _ic[151]) is var _t394 && Truthy(_t394) ? _t394 : GetC(W_8, "AudioContext", ref _ic[152]));
-resume_33 = (BAC_32 is var _t395 && !Truthy(_t395) ? _t395 : GetC(GetC(BAC_32, "prototype", ref _ic[153]), "resume", ref _ic[154]));
+BAC_32 = (GetC(W_8, "BaseAudioContext", ref _ic285[103]) is var _t450 && Truthy(_t450) ? _t450 : GetC(W_8, "AudioContext", ref _ic285[104]));
+resume_33 = (BAC_32 is var _t451 && !Truthy(_t451) ? _t451 : GetC(GetC(BAC_32, "prototype", ref _ic285[105]), "resume", ref _ic285[106]));
 if (Truthy(resume_33)) {
-Set(GetC(BAC_32, "prototype", ref _ic[159]), "resume", Fn((V _self396, int _argc397, V _a399, V _a400, V _a401, V _a402, V[] _rest398) => {
-if (_self396.IsNullish) _self396 = GlobalV;
-V _arguments403 = Arguments(_argc397, _a399, _a400, _a401, _a402, _rest398);
+SetC(GetC(BAC_32, "prototype", ref _ic285[108]), "resume", Fn((V _self452, int _argc453, V _a455, V _a456, V _a457, V _a458, V[] _rest454) => {
+MC[] _mc460 = _mc;
+IC[] _ic461 = _ic;
+if (_self452.IsNullish) _self452 = GlobalV;
+V _arguments459 = Arguments(_argc453, _a455, _a456, _a457, _a458, _rest454);
 if (Truthy(asleep_11)) {
-if (LtN(InvokeC(wantResume_29, "indexOf", ref _ic[155], _self396), 0D)) {
-InvokeC(wantResume_29, "push", ref _ic[156], _self396);
+if (LtN(InvokeC(wantResume_29, "indexOf", ref _mc460[83], _self452), 0D)) {
+PushC(wantResume_29, ref _mc460[84], _self452);
 }
-return InvokeC(G("Promise"), "resolve", ref _ic[157]);
+return InvokeC(GV("Promise", ref _ic461[107]), "resolve", ref _mc460[85]);
 }
-return InvokeC(resume_33, "apply", ref _ic[158], _self396, _arguments403);
+return InvokeC(resume_33, "apply", ref _mc460[86], _self452, _arguments459);
 return default;
-}, 0, "", false));
+}, 0, "", false), ref _ic285[109]);
 }
-EP_34 = (GetC(W_8, "Element", ref _ic[160]) is var _t404 && !Truthy(_t404) ? _t404 : GetC(GetC(W_8, "Element", ref _ic[161]), "prototype", ref _ic[162]));
+EP_34 = (GetC(W_8, "Element", ref _ic285[110]) is var _t462 && !Truthy(_t462) ? _t462 : GetC(GetC(W_8, "Element", ref _ic285[111]), "prototype", ref _ic285[112]));
 anims_35 = Arr();
-if (Truthy((EP_34 is var _t405 && !Truthy(_t405) ? _t405 : GetC(EP_34, "animate", ref _ic[163])))) {
-animate_36 = GetC(EP_34, "animate", ref _ic[164]);
-Set(EP_34, "animate", Fn((V _self406, int _argc407, V _a409, V _a410, V _a411, V _a412, V[] _rest408) => {
-V a_414 = default;
-if (_self406.IsNullish) _self406 = GlobalV;
-V _arguments413 = Arguments(_argc407, _a409, _a410, _a411, _a412, _rest408);
-a_414 = InvokeC(animate_36, "apply", ref _ic[165], _self406, _arguments413);
+if (Truthy((EP_34 is var _t463 && !Truthy(_t463) ? _t463 : GetC(EP_34, "animate", ref _ic285[113])))) {
+animate_36 = GetC(EP_34, "animate", ref _ic285[114]);
+SetC(EP_34, "animate", Fn((V _self464, int _argc465, V _a467, V _a468, V _a469, V _a470, V[] _rest466) => {
+MC[] _mc473 = _mc;
+V a_472 = default;
+if (_self464.IsNullish) _self464 = GlobalV;
+V _arguments471 = Arguments(_argc465, _a467, _a468, _a469, _a470, _rest466);
+a_472 = InvokeC(animate_36, "apply", ref _mc473[87], _self464, _arguments471);
 if (Truthy(asleep_11)) {
 try {
-InvokeC(a_414, "pause", ref _ic[166]);
-InvokeC(anims_35, "push", ref _ic[167], a_414);
-} catch (System.Exception _ex415) {
-V e_416 = default;
-e_416 = Caught(_ex415);
+InvokeC(a_472, "pause", ref _mc473[88]);
+PushC(anims_35, ref _mc473[89], a_472);
+} catch (System.Exception _ex474) {
+V e_475 = default;
+e_475 = Caught(_ex474);
 
 }
 }
-return a_414;
+return a_472;
 return default;
-}, 0, "", false));
+}, 0, "", false), ref _ic285[115]);
 }
 svgs_37 = Arr();
 style_38 = V.Null;
-Set(S_15, "set", Fn((V _self417, int _argc418, V on_424, V _a421, V _a422, V _a423, V[] _rest419) => {
-if (_self417.IsNullish) _self417 = GlobalV;
-if (Truthy(on_424)) {
+SetC(S_15, "set", Fn((V _self476, int _argc477, V on_483, V _a480, V _a481, V _a482, V[] _rest478) => {
+if (_self476.IsNullish) _self476 = GlobalV;
+if (Truthy(on_483)) {
 Call(sleep_39, V.Undef);
 } else {
 Call(wake_40, V.Undef);
 }
 return default;
-}, 1, "", false));
+}, 1, "", false), ref _ic285[116]);
 return default;
 }, 0, "", false), V.Undef);
-Call(Fn((V _self425, int _argc426, V _a428, V _a429, V _a430, V _a431, V[] _rest427) => {
-V weak_432 = default;
-V P_433 = default;
-V t0_434 = default;
-V n_435 = default;
-V slow_436 = default;
-V k_437 = default;
-V last_438 = default;
-V watching_439 = default;
-V watch_440 = default;
-V begin_441 = default;
-V quiet_442 = default;
-V scopes_443 = default;
-V scopeName_444 = default;
-V @base_445 = default;
-V rc_446 = default;
-V rn_447 = default;
-V rt_448 = default;
-V upTried_449 = default;
-V trialUntil_450 = default;
-V post_451 = default;
-V stills_452 = default;
-V SMIL1_453 = default;
-V SMIL2_454 = default;
-V mt_455 = default;
-V mlast_456 = default;
-V mn_457 = default;
-V mworst_458 = default;
-V mid_459 = default;
-V meter_460 = default;
-if (_self425.IsNullish) _self425 = GlobalV;
-watch_440 = Fn((V _self461, int _argc462, V now_468, V _a465, V _a466, V _a467, V[] _rest463) => {
-V back_469 = default;
-V fps_470 = default;
-V trial_471 = default;
-if (_self461.IsNullish) _self461 = GlobalV;
-if (GeN(GetC(P_433, "step", ref _ic[168]), 3D)) {
-watching_439 = (false ? V.True : V.False);
+Call(Fn((V _self484, int _argc485, V _a487, V _a488, V _a489, V _a490, V[] _rest486) => {
+MC[] _mc594 = _mc;
+IC[] _ic582 = _ic;
+V weak_491 = default;
+V P_492 = default;
+V t0_493 = default;
+V n_494 = default;
+V slow_495 = default;
+V k_496 = default;
+V last_497 = default;
+V watching_498 = default;
+V watch_499 = default;
+V begin_500 = default;
+V quiet_501 = default;
+V scopes_502 = default;
+V scopeName_503 = default;
+V @base_504 = default;
+V rc_505 = default;
+V rn_506 = default;
+V rt_507 = default;
+V upTried_508 = default;
+V trialUntil_509 = default;
+V post_510 = default;
+V stills_511 = default;
+V SMIL1_512 = default;
+V SMIL2_513 = default;
+V mt_514 = default;
+V mlast_515 = default;
+V mn_516 = default;
+V mworst_517 = default;
+V mid_518 = default;
+V meter_519 = default;
+if (_self484.IsNullish) _self484 = GlobalV;
+watch_499 = Fn((V _self520, int _argc521, V now_527, V _a524, V _a525, V _a526, V[] _rest522) => {
+MC[] _mc543 = _mc;
+IC[] _ic531 = _ic;
+V back_528 = default;
+V fps_529 = default;
+V trial_530 = default;
+if (_self520.IsNullish) _self520 = GlobalV;
+if (GeN(GetC(P_492, "step", ref _ic531[117]), 3D)) {
+watching_498 = (false ? V.True : V.False);
 return default;
 }
-if (Truthy(GetC(P_433, "freeze", ref _ic[169]))) {
-watching_439 = (false ? V.True : V.False);
-t0_434 = ((V)(0D));
-slow_436 = ((V)(0D));
-back_469 = Fn((V _self472, int _argc473, V _a475, V _a476, V _a477, V _a478, V[] _rest474) => {
-if (_self472.IsNullish) _self472 = GlobalV;
-if (Truthy(GetC(P_433, "freeze", ref _ic[170]))) {
-Call(G("setTimeout"), V.Undef, back_469, ((V)(250D)));
+if (Truthy(GetC(P_492, "freeze", ref _ic531[118]))) {
+watching_498 = (false ? V.True : V.False);
+t0_493 = ((V)(0D));
+slow_495 = ((V)(0D));
+back_528 = Fn((V _self532, int _argc533, V _a535, V _a536, V _a537, V _a538, V[] _rest534) => {
+IC[] _ic539 = _ic;
+if (_self532.IsNullish) _self532 = GlobalV;
+if (Truthy(GetC(P_492, "freeze", ref _ic539[119]))) {
+Call(GV("setTimeout", ref _ic539[120]), V.Undef, back_528, ((V)(250D)));
 return default;
 }
-if ((!(Truthy(watching_439)) && LtN(GetC(P_433, "step", ref _ic[171]), 3D))) {
-watching_439 = (true ? V.True : V.False);
-Call(G("requestAnimationFrame"), V.Undef, watch_440);
+if ((!(Truthy(watching_498)) && LtN(GetC(P_492, "step", ref _ic539[121]), 3D))) {
+watching_498 = (true ? V.True : V.False);
+Call(GV("requestAnimationFrame", ref _ic539[122]), V.Undef, watch_499);
 }
 return default;
 }, 0, "", false);
-Call(G("setTimeout"), V.Undef, back_469, ((V)(250D)));
+Call(GV("setTimeout", ref _ic531[123]), V.Undef, back_528, ((V)(250D)));
 return default;
 }
-watching_439 = (true ? V.True : V.False);
-Call(G("requestAnimationFrame"), V.Undef, watch_440);
-if ((((ToNum(now_468) - ToNum(last_438)) > 1000D) || Lt(now_468, quiet_442))) {
-t0_434 = ((V)(0D));
+watching_498 = (true ? V.True : V.False);
+Call(GV("requestAnimationFrame", ref _ic531[124]), V.Undef, watch_499);
+if ((((ToNum(now_527) - ToNum(last_497)) > 1000D) || Lt(now_527, quiet_501))) {
+t0_493 = ((V)(0D));
 }
-last_438 = now_468;
-if (!(Truthy(t0_434))) {
-t0_434 = now_468;
-n_435 = ((V)(0D));
+last_497 = now_527;
+if (!(Truthy(t0_493))) {
+t0_493 = now_527;
+n_494 = ((V)(0D));
 return default;
 }
-PostInc(ref n_435, 1D);
-if (((ToNum(now_468) - ToNum(t0_434)) < 1000D)) {
+PostInc(ref n_494, 1D);
+if (((ToNum(now_527) - ToNum(t0_493)) < 1000D)) {
 return default;
 }
-fps_470 = ((V)(((ToNum(n_435) * 1000D) / (ToNum(now_468) - ToNum(t0_434)))));
-Set(P_433, "fps", fps_470);
-t0_434 = now_468;
-n_435 = ((V)(0D));
-trial_471 = ((SEqN(GetC(P_433, "step", ref _ic[172]), 1D) ? V.True : V.False) is var _t481 && !Truthy(_t481) ? _t481 : ((Lt(now_468, trialUntil_450) ? V.True : V.False) is var _t480 && Truthy(_t480) ? _t480 : ((SEqS(scopeName_444, "house") ? V.True : V.False) is var _t479 && !Truthy(_t479) ? _t479 : GetC(upTried_449, "house", ref _ic[173]))));
-slow_436 = (LtN(fps_470, (Truthy(trial_471) ? 58D : (SEqN(GetC(P_433, "step", ref _ic[174]), 1D) ? 55D : 45D))) ? Add(slow_436, ((V)(1D))) : ((V)(0D)));
-if (GeN(slow_436, (Truthy(trial_471) ? 1D : (SEqN(GetC(P_433, "step", ref _ic[175]), 1D) ? 2D : 3D)))) {
-trialUntil_450 = ((V)(0D));
-IncM(P_433, "step", 1D, false);
-slow_436 = ((V)(0D));
+fps_529 = ((V)(((ToNum(n_494) * 1000D) / (ToNum(now_527) - ToNum(t0_493)))));
+SetC(P_492, "fps", fps_529, ref _ic531[125]);
+t0_493 = now_527;
+n_494 = ((V)(0D));
+trial_530 = ((SEqN(GetC(P_492, "step", ref _ic531[126]), 1D) ? V.True : V.False) is var _t542 && !Truthy(_t542) ? _t542 : ((Lt(now_527, trialUntil_509) ? V.True : V.False) is var _t541 && Truthy(_t541) ? _t541 : ((SEqS(scopeName_503, "house") ? V.True : V.False) is var _t540 && !Truthy(_t540) ? _t540 : GetC(upTried_508, "house", ref _ic531[127]))));
+slow_495 = (LtN(fps_529, (Truthy(trial_530) ? 58D : (SEqN(GetC(P_492, "step", ref _ic531[128]), 1D) ? 55D : 45D))) ? Add(slow_495, ((V)(1D))) : ((V)(0D)));
+if (GeN(slow_495, (Truthy(trial_530) ? 1D : (SEqN(GetC(P_492, "step", ref _ic531[129]), 1D) ? 2D : 3D)))) {
+trialUntil_509 = ((V)(0D));
+IncM(P_492, "step", 1D, false);
+slow_495 = ((V)(0D));
 try {
-InvokeC(G("localStorage"), "setItem", ref _ic[179], ((V)("sq.perfStep")), InvokeC(G("JSON"), "stringify", ref _ic[178], NewObj(2).Put("step", GetC(P_433, "step", ref _ic[176])).Put("t", InvokeC(G("Date"), "now", ref _ic[177])).V));
-} catch (System.Exception _ex482) {
-V e_483 = default;
-e_483 = Caught(_ex482);
+InvokeC(GV("localStorage", ref _ic531[133]), "setItem", ref _mc543[92], ((V)("sq.perfStep")), InvokeC(GV("JSON", ref _ic531[132]), "stringify", ref _mc543[91], Lit(ref _sh[3], _ln[3], GetC(P_492, "step", ref _ic531[130]), InvokeC(GV("Date", ref _ic531[131]), "now", ref _mc543[90]))));
+} catch (System.Exception _ex544) {
+V e_545 = default;
+e_545 = Caught(_ex544);
 
 }
 }
 return default;
 }, 1, "watch", false);
-begin_441 = Fn((V _self484, int _argc485, V _a487, V _a488, V _a489, V _a490, V[] _rest486) => {
-if (_self484.IsNullish) _self484 = GlobalV;
-Call(G("setTimeout"), V.Undef, Fn((V _self498, int _argc499, V _a501, V _a502, V _a503, V _a504, V[] _rest500) => {
-if (_self498.IsNullish) _self498 = GlobalV;
-if (!(Truthy(watching_439))) {
-watching_439 = (true ? V.True : V.False);
-Call(G("requestAnimationFrame"), V.Undef, watch_440);
+begin_500 = Fn((V _self546, int _argc547, V _a549, V _a550, V _a551, V _a552, V[] _rest548) => {
+IC[] _ic569 = _ic;
+if (_self546.IsNullish) _self546 = GlobalV;
+Call(GV("setTimeout", ref _ic569[136]), V.Undef, Fn((V _self561, int _argc562, V _a564, V _a565, V _a566, V _a567, V[] _rest563) => {
+IC[] _ic568 = _ic;
+if (_self561.IsNullish) _self561 = GlobalV;
+if (!(Truthy(watching_498))) {
+watching_498 = (true ? V.True : V.False);
+Call(GV("requestAnimationFrame", ref _ic568[135]), V.Undef, watch_499);
 }
 return default;
 }, 0, "", false), ((V)(4000D)));
 return default;
 }, 0, "begin", false);
-meter_460 = Fn((V _self505, int _argc506, V now_512, V _a509, V _a510, V _a511, V[] _rest507) => {
-V dt_513 = default;
-V m_514 = default;
-if (_self505.IsNullish) _self505 = GlobalV;
-mid_459 = Call(G("requestAnimationFrame"), V.Undef, meter_460);
-if (!(Truthy(mt_455))) {
-mt_455 = (mlast_456 = now_512);
-mn_457 = ((V)(0D));
-mworst_458 = ((V)(0D));
+meter_519 = Fn((V _self570, int _argc571, V now_577, V _a574, V _a575, V _a576, V[] _rest572) => {
+MC[] _mc581 = _mc;
+IC[] _ic580 = _ic;
+V dt_578 = default;
+V m_579 = default;
+if (_self570.IsNullish) _self570 = GlobalV;
+mid_518 = Call(GV("requestAnimationFrame", ref _ic580[137]), V.Undef, meter_519);
+if (!(Truthy(mt_514))) {
+mt_514 = (mlast_515 = now_577);
+mn_516 = ((V)(0D));
+mworst_517 = ((V)(0D));
 return default;
 }
-dt_513 = ((V)((ToNum(now_512) - ToNum(mlast_456))));
-mlast_456 = now_512;
-PostInc(ref mn_457, 1D);
-if (Gt(dt_513, mworst_458)) {
-mworst_458 = dt_513;
+dt_578 = ((V)((ToNum(now_577) - ToNum(mlast_515))));
+mlast_515 = now_577;
+PostInc(ref mn_516, 1D);
+if (Gt(dt_578, mworst_517)) {
+mworst_517 = dt_578;
 }
-if (((ToNum(now_512) - ToNum(mt_455)) < 500D)) {
+if (((ToNum(now_577) - ToNum(mt_514)) < 500D)) {
 return default;
 }
-m_514 = NewObj(3).Put("fps", ((V)(Round(((ToNum(mn_457) * 1000D) / (ToNum(now_512) - ToNum(mt_455))))))).Put("low", ((V)(Round((1000D / Max(ToNum(mworst_458), 1D)))))).Put("lite", (GtN(GetC(P_433, "step", ref _ic[180]), 1D) ? V.True : V.False)).V;
-mt_455 = now_512;
-mn_457 = ((V)(0D));
-mworst_458 = ((V)(0D));
-if (Truthy(GetC(G("window"), "ReactNativeWebView", ref _ic[181]))) {
-InvokeC(GetC(G("window"), "ReactNativeWebView", ref _ic[183]), "postMessage", ref _ic[184], InvokeC(G("JSON"), "stringify", ref _ic[182], NewObj(2).Put("type", ((V)("fps"))).Put("payload", m_514).V));
+m_579 = Lit(ref _sh[4], _ln[4], ((V)(Round(((ToNum(mn_516) * 1000D) / (ToNum(now_577) - ToNum(mt_514)))))), ((V)(Round((1000D / Max(ToNum(mworst_517), 1D))))), (GtN(GetC(P_492, "step", ref _ic580[138]), 1D) ? V.True : V.False));
+mt_514 = now_577;
+mn_516 = ((V)(0D));
+mworst_517 = ((V)(0D));
+if (Truthy(GetC(GV("window", ref _ic580[139]), "ReactNativeWebView", ref _ic580[140]))) {
+InvokeC(GetC(GV("window", ref _ic580[142]), "ReactNativeWebView", ref _ic580[143]), "postMessage", ref _mc581[94], InvokeC(GV("JSON", ref _ic580[141]), "stringify", ref _mc581[93], Lit(ref _sh[5], _ln[5], ((V)("fps")), m_579)));
 }
 return default;
 }, 1, "meter", false);
-weak_432 = ((GetC(G("navigator"), "deviceMemory", ref _ic[185]) is var _t515 && !Truthy(_t515) ? _t515 : (LeN(GetC(G("navigator"), "deviceMemory", ref _ic[186]), 2D) ? V.True : V.False)) is var _t517 && Truthy(_t517) ? _t517 : (GetC(G("navigator"), "hardwareConcurrency", ref _ic[187]) is var _t516 && !Truthy(_t516) ? _t516 : (LeN(GetC(G("navigator"), "hardwareConcurrency", ref _ic[188]), 2D) ? V.True : V.False)));
-P_433 = Set(G("window"), "SquishPerf", NewObj(2).Put("step", ((V)((Truthy(weak_432) ? 2D : 1D)))).Put("fps", ((V)(0D))).V);
-Object_defineProperty(P_433, ((V)("half")), NewObj(1).Put("get", Fn((V _self518, int _argc519, V _a521, V _a522, V _a523, V _a524, V[] _rest520) => {
-if (_self518.IsNullish) _self518 = GlobalV;
-return (GtN(GetC(P_433, "step", ref _ic[189]), 1D) ? V.True : V.False);
+weak_491 = ((GetC(GV("navigator", ref _ic582[144]), "deviceMemory", ref _ic582[145]) is var _t583 && !Truthy(_t583) ? _t583 : (LeN(GetC(GV("navigator", ref _ic582[146]), "deviceMemory", ref _ic582[147]), 2D) ? V.True : V.False)) is var _t585 && Truthy(_t585) ? _t585 : (GetC(GV("navigator", ref _ic582[148]), "hardwareConcurrency", ref _ic582[149]) is var _t584 && !Truthy(_t584) ? _t584 : (LeN(GetC(GV("navigator", ref _ic582[150]), "hardwareConcurrency", ref _ic582[151]), 2D) ? V.True : V.False)));
+P_492 = SetC(GV("window", ref _ic582[152]), "SquishPerf", Lit(ref _sh[6], _ln[6], ((V)((Truthy(weak_491) ? 2D : 1D))), ((V)(0D))), ref _ic582[153]);
+Object_defineProperty(P_492, ((V)("half")), Lit(ref _sh[7], _ln[7], Fn((V _self586, int _argc587, V _a589, V _a590, V _a591, V _a592, V[] _rest588) => {
+IC[] _ic593 = _ic;
+if (_self586.IsNullish) _self586 = GlobalV;
+return (GtN(GetC(P_492, "step", ref _ic593[154]), 1D) ? V.True : V.False);
 return default;
-}, 0, "get", false)).V);
-t0_434 = ((V)(0D));
-n_435 = ((V)(0D));
-slow_436 = ((V)(0D));
-k_437 = ((V)(0D));
-last_438 = ((V)(0D));
-watching_439 = (false ? V.True : V.False);
-if (SEqS(GetC(G("document"), "readyState", ref _ic[190]), "complete")) {
-Call(begin_441, V.Undef);
+}, 0, "get", false)));
+t0_493 = ((V)(0D));
+n_494 = ((V)(0D));
+slow_495 = ((V)(0D));
+k_496 = ((V)(0D));
+last_497 = ((V)(0D));
+watching_498 = (false ? V.True : V.False);
+if (SEqS(GetC(GV("document", ref _ic582[155]), "readyState", ref _ic582[156]), "complete")) {
+Call(begin_500, V.Undef);
 } else {
-InvokeC(G("window"), "addEventListener", ref _ic[191], ((V)("load")), begin_441);
+InvokeC(GV("window", ref _ic582[157]), "addEventListener", ref _mc594[95], ((V)("load")), begin_500);
 }
-InvokeC(G("document"), "addEventListener", ref _ic[192], ((V)("visibilitychange")), Fn((V _self525, int _argc526, V _a528, V _a529, V _a530, V _a531, V[] _rest527) => {
-if (_self525.IsNullish) _self525 = GlobalV;
-t0_434 = ((V)(0D));
-slow_436 = ((V)(0D));
-mt_455 = ((V)(0D));
+InvokeC(GV("document", ref _ic582[158]), "addEventListener", ref _mc594[96], ((V)("visibilitychange")), Fn((V _self595, int _argc596, V _a598, V _a599, V _a600, V _a601, V[] _rest597) => {
+if (_self595.IsNullish) _self595 = GlobalV;
+t0_493 = ((V)(0D));
+slow_495 = ((V)(0D));
+mt_514 = ((V)(0D));
 return default;
 }, 0, "", false));
-quiet_442 = ((V)(0D));
-if (Truthy(GetC(G("window"), "SquishSleep", ref _ic[193]))) {
-InvokeC(GetC(G("window"), "SquishSleep", ref _ic[195]), "on", ref _ic[196], Fn((V _self532, int _argc533, V on_539, V _a536, V _a537, V _a538, V[] _rest534) => {
-if (_self532.IsNullish) _self532 = GlobalV;
-t0_434 = ((V)(0D));
-slow_436 = ((V)(0D));
-mt_455 = ((V)(0D));
-if (!(Truthy(on_539))) {
-quiet_442 = Add(InvokeC(G("performance"), "now", ref _ic[194]), ((V)(2500D)));
+quiet_501 = ((V)(0D));
+if (Truthy(GetC(GV("window", ref _ic582[159]), "SquishSleep", ref _ic582[160]))) {
+InvokeC(GetC(GV("window", ref _ic582[162]), "SquishSleep", ref _ic582[163]), "on", ref _mc594[98], Fn((V _self602, int _argc603, V on_609, V _a606, V _a607, V _a608, V[] _rest604) => {
+MC[] _mc611 = _mc;
+IC[] _ic610 = _ic;
+if (_self602.IsNullish) _self602 = GlobalV;
+t0_493 = ((V)(0D));
+slow_495 = ((V)(0D));
+mt_514 = ((V)(0D));
+if (!(Truthy(on_609))) {
+quiet_501 = Add(InvokeC(GV("performance", ref _ic610[161]), "now", ref _mc611[97]), ((V)(2500D)));
 }
 return default;
 }, 1, "", false));
 }
-Set(P_433, "quiet", Fn((V _self540, int _argc541, V ms_547, V _a544, V _a545, V _a546, V[] _rest542) => {
-if (_self540.IsNullish) _self540 = GlobalV;
-quiet_442 = ((V)(Max(ToNum(quiet_442), ToNum(Add(InvokeC(G("performance"), "now", ref _ic[197]), (ms_547 is var _t548 && Truthy(_t548) ? _t548 : ((V)(0D))))))));
-t0_434 = ((V)(0D));
-slow_436 = ((V)(0D));
+SetC(P_492, "quiet", Fn((V _self612, int _argc613, V ms_619, V _a616, V _a617, V _a618, V[] _rest614) => {
+MC[] _mc621 = _mc;
+IC[] _ic620 = _ic;
+if (_self612.IsNullish) _self612 = GlobalV;
+quiet_501 = ((V)(Max(ToNum(quiet_501), ToNum(Add(InvokeC(GV("performance", ref _ic620[164]), "now", ref _mc621[99]), (ms_619 is var _t622 && Truthy(_t622) ? _t622 : ((V)(0D))))))));
+t0_493 = ((V)(0D));
+slow_495 = ((V)(0D));
 return default;
-}, 1, "", false));
-scopes_443 = NewObj(0).V;
-scopeName_444 = ((V)("menu"));
-@base_445 = GetC(P_433, "step", ref _ic[198]);
-Set(P_433, "scope", Fn((V _self549, int _argc550, V name_556, V _a553, V _a554, V _a555, V[] _rest551) => {
-if (_self549.IsNullish) _self549 = GlobalV;
-if ((!(Truthy(name_556)) || SEq(name_556, scopeName_444))) {
+}, 1, "", false), ref _ic582[165]);
+scopes_502 = NewObj(0).V;
+scopeName_503 = ((V)("menu"));
+@base_504 = GetC(P_492, "step", ref _ic582[166]);
+SetC(P_492, "scope", Fn((V _self623, int _argc624, V name_630, V _a627, V _a628, V _a629, V[] _rest625) => {
+MC[] _mc633 = _mc;
+IC[] _ic631 = _ic;
+if (_self623.IsNullish) _self623 = GlobalV;
+if ((!(Truthy(name_630)) || SEq(name_630, scopeName_503))) {
 return default;
 }
-SetK(scopes_443, scopeName_444, GetC(P_433, "step", ref _ic[199]));
-scopeName_444 = name_556;
-Set(P_433, "step", (GetK(scopes_443, name_556) is var _t557 && Truthy(_t557) ? _t557 : (SEqS(name_556, "house") ? ((V)(Max(ToNum(@base_445), 2D))) : @base_445)));
-t0_434 = ((V)(0D));
-slow_436 = ((V)(0D));
-rc_446 = ((V)(0D));
-rn_447 = ((V)(0D));
-trialUntil_450 = ((V)(0D));
-quiet_442 = ((V)(Max(ToNum(quiet_442), ToNum(Add(InvokeC(G("performance"), "now", ref _ic[200]), ((V)(1500D)))))));
-if (((LtN(GetC(P_433, "step", ref _ic[201]), 3D) && !(Truthy(watching_439))) && SEqS(GetC(G("document"), "readyState", ref _ic[202]), "complete"))) {
-watching_439 = (true ? V.True : V.False);
-Call(G("requestAnimationFrame"), V.Undef, watch_440);
+SetK(scopes_502, scopeName_503, GetC(P_492, "step", ref _ic631[167]));
+scopeName_503 = name_630;
+SetC(P_492, "step", (GetK(scopes_502, name_630) is var _t632 && Truthy(_t632) ? _t632 : (SEqS(name_630, "house") ? ((V)(Max(ToNum(@base_504), 2D))) : @base_504)), ref _ic631[168]);
+t0_493 = ((V)(0D));
+slow_495 = ((V)(0D));
+rc_505 = ((V)(0D));
+rn_506 = ((V)(0D));
+trialUntil_509 = ((V)(0D));
+quiet_501 = ((V)(Max(ToNum(quiet_501), ToNum(Add(InvokeC(GV("performance", ref _ic631[169]), "now", ref _mc633[100]), ((V)(1500D)))))));
+if (((LtN(GetC(P_492, "step", ref _ic631[170]), 3D) && !(Truthy(watching_498))) && SEqS(GetC(GV("document", ref _ic631[171]), "readyState", ref _ic631[172]), "complete"))) {
+watching_498 = (true ? V.True : V.False);
+Call(GV("requestAnimationFrame", ref _ic631[173]), V.Undef, watch_499);
 }
 return default;
-}, 1, "", false));
-Set(P_433, "skipRig", Fn((V _self558, int _argc559, V _a561, V _a562, V _a563, V _a564, V[] _rest560) => {
-if (_self558.IsNullish) _self558 = GlobalV;
-if (SEqN(GetC(P_433, "step", ref _ic[203]), 1D)) {
+}, 1, "", false), ref _ic582[174]);
+SetC(P_492, "skipRig", Fn((V _self634, int _argc635, V _a637, V _a638, V _a639, V _a640, V[] _rest636) => {
+IC[] _ic641 = _ic;
+if (_self634.IsNullish) _self634 = GlobalV;
+if (SEqN(GetC(P_492, "step", ref _ic641[175]), 1D)) {
 return (false ? V.True : V.False);
 }
-k_437 = ((V)((ToNum(Add(k_437, ((V)(1D)))) % ToNum(GetC(P_433, "step", ref _ic[204])))));
-return (!SEqN(k_437, 0D) ? V.True : V.False);
+k_496 = ((V)((ToNum(Add(k_496, ((V)(1D)))) % ToNum(GetC(P_492, "step", ref _ic641[176])))));
+return (!SEqN(k_496, 0D) ? V.True : V.False);
 return default;
-}, 0, "", false));
-Set(P_433, "rigStride", Fn((V _self565, int _argc566, V _a568, V _a569, V _a570, V _a571, V[] _rest567) => {
-if (_self565.IsNullish) _self565 = GlobalV;
-return GetC(P_433, "step", ref _ic[205]);
+}, 0, "", false), ref _ic582[177]);
+SetC(P_492, "rigStride", Fn((V _self642, int _argc643, V _a645, V _a646, V _a647, V _a648, V[] _rest644) => {
+IC[] _ic649 = _ic;
+if (_self642.IsNullish) _self642 = GlobalV;
+return GetC(P_492, "step", ref _ic649[178]);
 return default;
-}, 0, "", false));
-Set(P_433, "freeze", (false ? V.True : V.False));
-rc_446 = ((V)(0D));
-rn_447 = ((V)(0D));
-rt_448 = ((V)(0D));
-upTried_449 = NewObj(0).V;
-trialUntil_450 = ((V)(0D));
-Set(P_433, "rigCost", Fn((V _self572, int _argc573, V ms_579, V N_580, V _a577, V _a578, V[] _rest574) => {
-V now_581 = default;
-if (_self572.IsNullish) _self572 = GlobalV;
-if (Truthy((((!SEqN(GetC(P_433, "step", ref _ic[206]), 2D) ? V.True : V.False) is var _t582 && Truthy(_t582) ? _t582 : GetK(upTried_449, scopeName_444)) is var _t583 && Truthy(_t583) ? _t583 : (Lt(InvokeC(G("performance"), "now", ref _ic[207]), quiet_442) ? V.True : V.False)))) {
-rc_446 = ((V)(0D));
-rn_447 = ((V)(0D));
-rt_448 = ((V)(0D));
-return default;
-}
-now_581 = InvokeC(G("performance"), "now", ref _ic[208]);
-if (!(Truthy(rt_448))) {
-rt_448 = now_581;
-}
-rc_446 = Add(rc_446, ((V)((ToNum(ms_579) * ToNum(N_580)))));
-PostInc(ref rn_447, 1D);
-if (((ToNum(now_581) - ToNum(rt_448)) < 3000D)) {
+}, 0, "", false), ref _ic582[179]);
+SetC(P_492, "freeze", (false ? V.True : V.False), ref _ic582[180]);
+rc_505 = ((V)(0D));
+rn_506 = ((V)(0D));
+rt_507 = ((V)(0D));
+upTried_508 = NewObj(0).V;
+trialUntil_509 = ((V)(0D));
+SetC(P_492, "rigCost", Fn((V _self650, int _argc651, V ms_657, V N_658, V _a655, V _a656, V[] _rest652) => {
+MC[] _mc662 = _mc;
+IC[] _ic660 = _ic;
+V now_659 = default;
+if (_self650.IsNullish) _self650 = GlobalV;
+if (Truthy((((!SEqN(GetC(P_492, "step", ref _ic660[181]), 2D) ? V.True : V.False) is var _t661 && Truthy(_t661) ? _t661 : GetK(upTried_508, scopeName_503)) is var _t663 && Truthy(_t663) ? _t663 : (Lt(InvokeC(GV("performance", ref _ic660[182]), "now", ref _mc662[101]), quiet_501) ? V.True : V.False)))) {
+rc_505 = ((V)(0D));
+rn_506 = ((V)(0D));
+rt_507 = ((V)(0D));
 return default;
 }
-if ((GtN(rn_447, 60D) && ((ToNum(rc_446) / ToNum(rn_447)) < 7D))) {
-SetK(upTried_449, scopeName_444, (true ? V.True : V.False));
-Set(P_433, "step", ((V)(1D)));
-slow_436 = ((V)(0D));
-t0_434 = ((V)(0D));
-trialUntil_450 = Add(now_581, ((V)(6000D)));
-if (!(Truthy(watching_439))) {
-watching_439 = (true ? V.True : V.False);
-Call(G("requestAnimationFrame"), V.Undef, watch_440);
+now_659 = InvokeC(GV("performance", ref _ic660[183]), "now", ref _mc662[102]);
+if (!(Truthy(rt_507))) {
+rt_507 = now_659;
 }
-}
-rc_446 = ((V)(0D));
-rn_447 = ((V)(0D));
-rt_448 = now_581;
+rc_505 = Add(rc_505, ((V)((ToNum(ms_657) * ToNum(N_658)))));
+PostInc(ref rn_506, 1D);
+if (((ToNum(now_659) - ToNum(rt_507)) < 3000D)) {
 return default;
-}, 2, "", false));
-post_451 = Call(Fn((V _self584, int _argc585, V _a587, V _a588, V _a589, V _a590, V[] _rest586) => {
-V q_591 = default;
-V ch_592 = default;
-if (_self584.IsNullish) _self584 = GlobalV;
+}
+if ((GtN(rn_506, 60D) && ((ToNum(rc_505) / ToNum(rn_506)) < 7D))) {
+SetK(upTried_508, scopeName_503, (true ? V.True : V.False));
+SetC(P_492, "step", ((V)(1D)), ref _ic660[184]);
+slow_495 = ((V)(0D));
+t0_493 = ((V)(0D));
+trialUntil_509 = Add(now_659, ((V)(6000D)));
+if (!(Truthy(watching_498))) {
+watching_498 = (true ? V.True : V.False);
+Call(GV("requestAnimationFrame", ref _ic660[185]), V.Undef, watch_499);
+}
+}
+rc_505 = ((V)(0D));
+rn_506 = ((V)(0D));
+rt_507 = now_659;
+return default;
+}, 2, "", false), ref _ic582[186]);
+post_510 = Call(Fn((V _self664, int _argc665, V _a667, V _a668, V _a669, V _a670, V[] _rest666) => {
+IC[] _ic682 = _ic;
+V q_671 = default;
+V ch_672 = default;
+if (_self664.IsNullish) _self664 = GlobalV;
 if (!string.Equals(GTypeof("MessageChannel"), "function")) {
-return Fn((V _self593, int _argc594, V f_600, V _a597, V _a598, V _a599, V[] _rest595) => {
-if (_self593.IsNullish) _self593 = GlobalV;
-Call(G("setTimeout"), V.Undef, f_600, ((V)(0D)));
+return Fn((V _self673, int _argc674, V f_680, V _a677, V _a678, V _a679, V[] _rest675) => {
+IC[] _ic681 = _ic;
+if (_self673.IsNullish) _self673 = GlobalV;
+Call(GV("setTimeout", ref _ic681[187]), V.Undef, f_680, ((V)(0D)));
 return default;
 }, 1, "", false);
 }
-q_591 = Arr();
-ch_592 = New(G("MessageChannel"));
-Set(GetC(ch_592, "port1", ref _ic[210]), "onmessage", Fn((V _self601, int _argc602, V _a604, V _a605, V _a606, V _a607, V[] _rest603) => {
-V f_608 = default;
-if (_self601.IsNullish) _self601 = GlobalV;
-f_608 = InvokeC(q_591, "shift", ref _ic[209]);
-if (Truthy(f_608)) {
-Call(f_608, V.Undef);
+q_671 = Arr();
+ch_672 = New(GV("MessageChannel", ref _ic682[188]));
+SetC(GetC(ch_672, "port1", ref _ic682[189]), "onmessage", Fn((V _self683, int _argc684, V _a686, V _a687, V _a688, V _a689, V[] _rest685) => {
+MC[] _mc691 = _mc;
+V f_690 = default;
+if (_self683.IsNullish) _self683 = GlobalV;
+f_690 = InvokeC(q_671, "shift", ref _mc691[103]);
+if (Truthy(f_690)) {
+Call(f_690, V.Undef);
 }
 return default;
-}, 0, "", false));
-return Fn((V _self609, int _argc610, V f_616, V _a613, V _a614, V _a615, V[] _rest611) => {
-if (_self609.IsNullish) _self609 = GlobalV;
-InvokeC(q_591, "push", ref _ic[211], f_616);
-InvokeC(GetC(ch_592, "port2", ref _ic[212]), "postMessage", ref _ic[213], ((V)(0D)));
+}, 0, "", false), ref _ic682[190]);
+return Fn((V _self692, int _argc693, V f_699, V _a696, V _a697, V _a698, V[] _rest694) => {
+MC[] _mc700 = _mc;
+IC[] _ic701 = _ic;
+if (_self692.IsNullish) _self692 = GlobalV;
+PushC(q_671, ref _mc700[104], f_699);
+InvokeC(GetC(ch_672, "port2", ref _ic701[191]), "postMessage", ref _mc700[105], ((V)(0D)));
 return default;
 }, 1, "", false);
 return default;
 }, 0, "", false), V.Undef);
-Set(P_433, "post", post_451);
-Set(P_433, "painted", Fn((V _self617, int _argc618, V fn_624, V _a621, V _a622, V _a623, V[] _rest619) => {
-if (_self617.IsNullish) _self617 = GlobalV;
-Call(G("requestAnimationFrame"), V.Undef, Fn((V _self632, int _argc633, V _a635, V _a636, V _a637, V _a638, V[] _rest634) => {
-if (_self632.IsNullish) _self632 = GlobalV;
-Call(post_451, V.Undef, fn_624);
+SetC(P_492, "post", post_510, ref _ic582[192]);
+SetC(P_492, "painted", Fn((V _self702, int _argc703, V fn_709, V _a706, V _a707, V _a708, V[] _rest704) => {
+IC[] _ic724 = _ic;
+if (_self702.IsNullish) _self702 = GlobalV;
+Call(GV("requestAnimationFrame", ref _ic724[193]), V.Undef, Fn((V _self717, int _argc718, V _a720, V _a721, V _a722, V _a723, V[] _rest719) => {
+if (_self717.IsNullish) _self717 = GlobalV;
+Call(post_510, V.Undef, fn_709);
 return default;
 }, 0, "", false));
 return default;
-}, 1, "", false));
-stills_452 = (string.Equals(GTypeof("Map"), "function") ? New(G("Map")) : V.Null);
-SMIL1_453 = NewRegExp(RX0, "<(animate|animateTransform|animateMotion|animateColor|set)\\b[^>]*\\/>", "g");
-SMIL2_454 = NewRegExp(RX1, "<(animate|animateTransform|animateMotion|animateColor)\\b[^>]*>[\\s\\S]*?<\\/\\1>", "g");
-Set(G("window"), "SquishStill", Fn((V _self639, int _argc640, V src_646, V _a643, V _a644, V _a645, V[] _rest641) => {
-V @out_647 = default;
-V i_648 = default;
-V head_649 = default;
-V body_650 = default;
-V enc_651 = default;
-V svg_652 = default;
-if (_self639.IsNullish) _self639 = GlobalV;
-if (((!(Truthy(src_646)) || !string.Equals(Typeof(src_646), "string")) || !SEqN(InvokeC(src_646, "indexOf", ref _ic[214], ((V)("data:image/svg+xml"))), 0D))) {
-return src_646;
+}, 1, "", false), ref _ic582[194]);
+stills_511 = (string.Equals(GTypeof("Map"), "function") ? New(GV("Map", ref _ic582[195])) : V.Null);
+SMIL1_512 = NewRegExp(RX0, "<(animate|animateTransform|animateMotion|animateColor|set)\\b[^>]*\\/>", "g");
+SMIL2_513 = NewRegExp(RX1, "<(animate|animateTransform|animateMotion|animateColor)\\b[^>]*>[\\s\\S]*?<\\/\\1>", "g");
+SetC(GV("window", ref _ic582[199]), "SquishStill", Fn((V _self725, int _argc726, V src_732, V _a729, V _a730, V _a731, V[] _rest727) => {
+MC[] _mc739 = _mc;
+IC[] _ic741 = _ic;
+V @out_733 = default;
+V i_734 = default;
+V head_735 = default;
+V body_736 = default;
+V enc_737 = default;
+V svg_738 = default;
+if (_self725.IsNullish) _self725 = GlobalV;
+if (((!(Truthy(src_732)) || !string.Equals(Typeof(src_732), "string")) || !SEqN(InvokeC(src_732, "indexOf", ref _mc739[106], ((V)("data:image/svg+xml"))), 0D))) {
+return src_732;
 }
-if ((((LtN(InvokeC(src_646, "indexOf", ref _ic[215], ((V)("%3Canimate"))), 0D) && LtN(InvokeC(src_646, "indexOf", ref _ic[216], ((V)("%3Cset"))), 0D)) && LtN(InvokeC(src_646, "indexOf", ref _ic[217], ((V)("<animate"))), 0D)) && LtN(InvokeC(src_646, "indexOf", ref _ic[218], ((V)("<set"))), 0D))) {
-return src_646;
+if ((((LtN(InvokeC(src_732, "indexOf", ref _mc739[107], ((V)("%3Canimate"))), 0D) && LtN(InvokeC(src_732, "indexOf", ref _mc739[108], ((V)("%3Cset"))), 0D)) && LtN(InvokeC(src_732, "indexOf", ref _mc739[109], ((V)("<animate"))), 0D)) && LtN(InvokeC(src_732, "indexOf", ref _mc739[110], ((V)("<set"))), 0D))) {
+return src_732;
 }
-if (Truthy((stills_452 is var _t653 && !Truthy(_t653) ? _t653 : InvokeC(stills_452, "has", ref _ic[219], src_646)))) {
-return InvokeC(stills_452, "get", ref _ic[220], src_646);
+if (Truthy((stills_511 is var _t740 && !Truthy(_t740) ? _t740 : InvokeC(stills_511, "has", ref _mc739[111], src_732)))) {
+return InvokeC(stills_511, "get", ref _mc739[112], src_732);
 }
-@out_647 = src_646;
+@out_733 = src_732;
 try {
-i_648 = InvokeC(src_646, "indexOf", ref _ic[221], ((V)(",")));
-head_649 = InvokeC(src_646, "slice", ref _ic[222], ((V)(0D)), Add(i_648, ((V)(1D))));
-body_650 = InvokeC(src_646, "slice", ref _ic[223], Add(i_648, ((V)(1D))));
-enc_651 = InvokeC(NewRegExp(RX2, "%[0-9a-fA-F]{2}", ""), "test", ref _ic[224], body_650);
-svg_652 = (Truthy(enc_651) ? Call(G("decodeURIComponent"), V.Undef, body_650) : body_650);
-svg_652 = InvokeC(InvokeC(svg_652, "replace", ref _ic[225], SMIL1_453, ((V)(""))), "replace", ref _ic[226], SMIL2_454, ((V)("")));
-@out_647 = Add(head_649, (Truthy(enc_651) ? Call(G("encodeURIComponent"), V.Undef, svg_652) : svg_652));
-} catch (System.Exception _ex654) {
-V e_655 = default;
-e_655 = Caught(_ex654);
-@out_647 = src_646;
+i_734 = InvokeC(src_732, "indexOf", ref _mc739[113], ((V)(",")));
+head_735 = InvokeC(src_732, "slice", ref _mc739[114], ((V)(0D)), Add(i_734, ((V)(1D))));
+body_736 = InvokeC(src_732, "slice", ref _mc739[115], Add(i_734, ((V)(1D))));
+enc_737 = InvokeC(NewRegExp(RX2, "%[0-9a-fA-F]{2}", ""), "test", ref _mc739[116], body_736);
+svg_738 = (Truthy(enc_737) ? Call(GV("decodeURIComponent", ref _ic741[196]), V.Undef, body_736) : body_736);
+svg_738 = InvokeC(InvokeC(svg_738, "replace", ref _mc739[117], SMIL1_512, ((V)(""))), "replace", ref _mc739[118], SMIL2_513, ((V)("")));
+@out_733 = Add(head_735, (Truthy(enc_737) ? Call(GV("encodeURIComponent", ref _ic741[197]), V.Undef, svg_738) : svg_738));
+} catch (System.Exception _ex742) {
+V e_743 = default;
+e_743 = Caught(_ex742);
+@out_733 = src_732;
 }
-if (Truthy(stills_452)) {
-if (GtN(GetC(stills_452, "size", ref _ic[227]), 400D)) {
-InvokeC(stills_452, "clear", ref _ic[228]);
+if (Truthy(stills_511)) {
+if (GtN(GetC(stills_511, "size", ref _ic741[198]), 400D)) {
+InvokeC(stills_511, "clear", ref _mc739[119]);
 }
-InvokeC(stills_452, "set", ref _ic[229], src_646, @out_647);
+InvokeC(stills_511, "set", ref _mc739[120], src_732, @out_733);
 }
-return @out_647;
+return @out_733;
 return default;
-}, 1, "", false));
-Set(P_433, "steady", Fn((V _self656, int _argc657, V fn_663, V max_664, V n_665, V _a662, V[] _rest658) => {
-V start_666 = default;
-V last_667 = default;
-V good_668 = default;
-V done_669 = default;
-V go_670 = default;
-V f_671 = default;
-if (_self656.IsNullish) _self656 = GlobalV;
-go_670 = Fn((V _self672, int _argc673, V _a675, V _a676, V _a677, V _a678, V[] _rest674) => {
-if (_self672.IsNullish) _self672 = GlobalV;
-if (Truthy(done_669)) {
+}, 1, "", false), ref _ic582[200]);
+SetC(P_492, "steady", Fn((V _self744, int _argc745, V fn_751, V max_752, V n_753, V _a750, V[] _rest746) => {
+MC[] _mc780 = _mc;
+IC[] _ic779 = _ic;
+V start_754 = default;
+V last_755 = default;
+V good_756 = default;
+V done_757 = default;
+V go_758 = default;
+V f_759 = default;
+if (_self744.IsNullish) _self744 = GlobalV;
+go_758 = Fn((V _self760, int _argc761, V _a763, V _a764, V _a765, V _a766, V[] _rest762) => {
+if (_self760.IsNullish) _self760 = GlobalV;
+if (Truthy(done_757)) {
 return default;
 }
-done_669 = (true ? V.True : V.False);
-Call(fn_663, V.Undef);
+done_757 = (true ? V.True : V.False);
+Call(fn_751, V.Undef);
 return default;
 }, 0, "go", false);
-f_671 = Fn((V _self679, int _argc680, V now_686, V _a683, V _a684, V _a685, V[] _rest681) => {
-if (_self679.IsNullish) _self679 = GlobalV;
-if (Truthy(done_669)) {
+f_759 = Fn((V _self767, int _argc768, V now_774, V _a771, V _a772, V _a773, V[] _rest769) => {
+IC[] _ic776 = _ic;
+if (_self767.IsNullish) _self767 = GlobalV;
+if (Truthy(done_757)) {
 return default;
 }
-if (Truthy((last_667 is var _t687 && !Truthy(_t687) ? _t687 : (((ToNum(now_686) - ToNum(last_667)) < 34D) ? V.True : V.False)))) {
-PostInc(ref good_668, 1D);
+if (Truthy((last_755 is var _t775 && !Truthy(_t775) ? _t775 : (((ToNum(now_774) - ToNum(last_755)) < 34D) ? V.True : V.False)))) {
+PostInc(ref good_756, 1D);
 } else {
-good_668 = ((V)(0D));
+good_756 = ((V)(0D));
 }
-last_667 = now_686;
-if ((Ge(good_668, n_665) || Gt(((V)((ToNum(now_686) - ToNum(start_666)))), max_664))) {
-Call(go_670, V.Undef);
+last_755 = now_774;
+if ((Ge(good_756, n_753) || Gt(((V)((ToNum(now_774) - ToNum(start_754)))), max_752))) {
+Call(go_758, V.Undef);
 } else {
-Call(G("requestAnimationFrame"), V.Undef, f_671);
+Call(GV("requestAnimationFrame", ref _ic776[201]), V.Undef, f_759);
 }
 return default;
 }, 1, "f", false);
-max_664 = (max_664 is var _t688 && Truthy(_t688) ? _t688 : ((V)(2000D)));
-n_665 = (n_665 is var _t689 && Truthy(_t689) ? _t689 : ((V)(3D)));
-start_666 = InvokeC(G("performance"), "now", ref _ic[230]);
-last_667 = ((V)(0D));
-good_668 = ((V)(0D));
-done_669 = (false ? V.True : V.False);
-Call(G("requestAnimationFrame"), V.Undef, f_671);
+max_752 = (max_752 is var _t777 && Truthy(_t777) ? _t777 : ((V)(2000D)));
+n_753 = (n_753 is var _t778 && Truthy(_t778) ? _t778 : ((V)(3D)));
+start_754 = InvokeC(GV("performance", ref _ic779[202]), "now", ref _mc780[121]);
+last_755 = ((V)(0D));
+good_756 = ((V)(0D));
+done_757 = (false ? V.True : V.False);
+Call(GV("requestAnimationFrame", ref _ic779[203]), V.Undef, f_759);
 return default;
-}, 3, "", false));
-Set(P_433, "slices", Fn((V _self690, int _argc691, V steps_697, V budget_698, V _a695, V _a696, V[] _rest692) => {
-V i_699 = default;
-if (_self690.IsNullish) _self690 = GlobalV;
-budget_698 = (budget_698 is var _t700 && Truthy(_t700) ? _t700 : ((V)(6D)));
-i_699 = ((V)(0D));
-return New(G("Promise"), Fn((V _self701, int _argc702, V res_708, V _a705, V _a706, V _a707, V[] _rest703) => {
-V run_709 = default;
-if (_self701.IsNullish) _self701 = GlobalV;
-run_709 = Fn((V _self710, int _argc711, V _a713, V _a714, V _a715, V _a716, V[] _rest712) => {
-V t0_717 = default;
-V r_718 = default;
-if (_self710.IsNullish) _self710 = GlobalV;
-t0_717 = InvokeC(G("performance"), "now", ref _ic[231]);
-while (Lt(i_699, GetC(steps_697, "length", ref _ic[232]))) {
+}, 3, "", false), ref _ic582[204]);
+SetC(P_492, "slices", Fn((V _self781, int _argc782, V steps_788, V budget_789, V _a786, V _a787, V[] _rest783) => {
+IC[] _ic815 = _ic;
+V i_790 = default;
+if (_self781.IsNullish) _self781 = GlobalV;
+budget_789 = (budget_789 is var _t791 && Truthy(_t791) ? _t791 : ((V)(6D)));
+i_790 = ((V)(0D));
+return New(GV("Promise", ref _ic815[208]), Fn((V _self792, int _argc793, V res_799, V _a796, V _a797, V _a798, V[] _rest794) => {
+MC[] _mc814 = _mc;
+V run_800 = default;
+if (_self792.IsNullish) _self792 = GlobalV;
+run_800 = Fn((V _self801, int _argc802, V _a804, V _a805, V _a806, V _a807, V[] _rest803) => {
+MC[] _mc811 = _mc;
+IC[] _ic810 = _ic;
+V t0_808 = default;
+V r_809 = default;
+if (_self801.IsNullish) _self801 = GlobalV;
+t0_808 = InvokeC(GV("performance", ref _ic810[205]), "now", ref _mc811[122]);
+while (Lt(i_790, GetLen(steps_788))) {
 
 try {
-r_718 = InvokeK(steps_697, ((V)(PostInc(ref i_699, 1D))));
-} catch (System.Exception _ex719) {
-V e_720 = default;
-e_720 = Caught(_ex719);
-InvokeC(G("console"), "error", ref _ic[233], ((V)("[SquishPerf.slices]")), e_720);
+r_809 = InvokeK(steps_788, ((V)(PostInc(ref i_790, 1D))));
+} catch (System.Exception _ex812) {
+V e_813 = default;
+e_813 = Caught(_ex812);
+InvokeC(GV("console", ref _ic810[206]), "error", ref _mc811[123], ((V)("[SquishPerf.slices]")), e_813);
 }
-if (SEq(r_718, (false ? V.True : V.False))) {
-i_699 = GetC(steps_697, "length", ref _ic[234]);
+if (SEq(r_809, (false ? V.True : V.False))) {
+i_790 = GetLen(steps_788);
 break;
 }
-if (Gt(((V)((ToNum(InvokeC(G("performance"), "now", ref _ic[235])) - ToNum(t0_717)))), budget_698)) {
+if (Gt(((V)((ToNum(InvokeC(GV("performance", ref _ic810[207]), "now", ref _mc811[124])) - ToNum(t0_808)))), budget_789)) {
 break;
 }
 }
-if (Lt(i_699, GetC(steps_697, "length", ref _ic[236]))) {
-InvokeC(P_433, "painted", ref _ic[237], run_709);
+if (Lt(i_790, GetLen(steps_788))) {
+InvokeC(P_492, "painted", ref _mc811[125], run_800);
 } else {
-Call(res_708, V.Undef);
+Call(res_799, V.Undef);
 }
 return default;
 }, 0, "run", false);
-InvokeC(P_433, "painted", ref _ic[238], run_709);
+InvokeC(P_492, "painted", ref _mc814[126], run_800);
 return default;
 }, 1, "", false));
 return default;
-}, 2, "", false));
-mt_455 = ((V)(0D));
-mlast_456 = ((V)(0D));
-mn_457 = ((V)(0D));
-mworst_458 = ((V)(0D));
-mid_459 = ((V)(0D));
-Set(P_433, "meter", Fn((V _self721, int _argc722, V on_728, V _a725, V _a726, V _a727, V[] _rest723) => {
-if (_self721.IsNullish) _self721 = GlobalV;
-if (Truthy((on_728 is var _t729 && !Truthy(_t729) ? _t729 : (!(Truthy(mid_459)) ? V.True : V.False)))) {
-mt_455 = ((V)(0D));
-mid_459 = Call(G("requestAnimationFrame"), V.Undef, meter_460);
+}, 2, "", false), ref _ic582[209]);
+mt_514 = ((V)(0D));
+mlast_515 = ((V)(0D));
+mn_516 = ((V)(0D));
+mworst_517 = ((V)(0D));
+mid_518 = ((V)(0D));
+SetC(P_492, "meter", Fn((V _self816, int _argc817, V on_823, V _a820, V _a821, V _a822, V[] _rest818) => {
+IC[] _ic825 = _ic;
+if (_self816.IsNullish) _self816 = GlobalV;
+if (Truthy((on_823 is var _t824 && !Truthy(_t824) ? _t824 : (!(Truthy(mid_518)) ? V.True : V.False)))) {
+mt_514 = ((V)(0D));
+mid_518 = Call(GV("requestAnimationFrame", ref _ic825[210]), V.Undef, meter_519);
 } else {
-if (Truthy(((!(Truthy(on_728)) ? V.True : V.False) is var _t730 && !Truthy(_t730) ? _t730 : mid_459))) {
-Call(G("cancelAnimationFrame"), V.Undef, mid_459);
-mid_459 = ((V)(0D));
+if (Truthy(((!(Truthy(on_823)) ? V.True : V.False) is var _t826 && !Truthy(_t826) ? _t826 : mid_518))) {
+Call(GV("cancelAnimationFrame", ref _ic825[211]), V.Undef, mid_518);
+mid_518 = ((V)(0D));
 }
 }
 return default;
-}, 1, "", false));
+}, 1, "", false), ref _ic582[212]);
 return default;
 }, 0, "", false), V.Undef);
-Call(Fn((V _self731, int _argc732, V _a734, V _a735, V _a736, V _a737, V[] _rest733) => {
-V pend_738 = default;
-V done_739 = default;
-V TABLE_740 = default;
-V wrap_741 = default;
-if (_self731.IsNullish) _self731 = GlobalV;
-wrap_741 = Fn((V _self742, int _argc743, V fn_749, V H_750, V name_751, V _a748, V[] _rest744) => {
-if (_self742.IsNullish) _self742 = GlobalV;
-return Fn((V _self752, int _argc753, V key_759, V X_760, V _a757, V _a758, V[] _rest754) => {
-V self_762 = default;
-V args_763 = default;
-V T_764 = default;
-if (_self752.IsNullish) _self752 = GlobalV;
-V _arguments761 = Arguments(_argc753, key_759, X_760, _a757, _a758, _rest754);
-if (Truthy((((key_759.IsNullish || SEqS(key_759, "")) ? V.True : V.False) is var _t765 && Truthy(_t765) ? _t765 : GetK(done_739, key_759)))) {
-return InvokeC(fn_749, "apply", ref _ic[239], _self752, _arguments761);
+Call(Fn((V _self827, int _argc828, V _a830, V _a831, V _a832, V _a833, V[] _rest829) => {
+IC[] _ic938 = _ic;
+V pend_834 = default;
+V done_835 = default;
+V TABLE_836 = default;
+V wrap_837 = default;
+if (_self827.IsNullish) _self827 = GlobalV;
+wrap_837 = Fn((V _self838, int _argc839, V fn_845, V H_846, V name_847, V _a844, V[] _rest840) => {
+if (_self838.IsNullish) _self838 = GlobalV;
+return Fn((V _self848, int _argc849, V key_855, V X_856, V _a853, V _a854, V[] _rest850) => {
+MC[] _mc862 = _mc;
+V self_858 = default;
+V args_859 = default;
+V T_860 = default;
+if (_self848.IsNullish) _self848 = GlobalV;
+V _arguments857 = Arguments(_argc849, key_855, X_856, _a853, _a854, _rest850);
+if (Truthy((((key_855.IsNullish || SEqS(key_855, "")) ? V.True : V.False) is var _t861 && Truthy(_t861) ? _t861 : GetK(done_835, key_855)))) {
+return InvokeC(fn_845, "apply", ref _mc862[127], _self848, _arguments857);
 }
-self_762 = _self752;
-args_763 = _arguments761;
-T_764 = GetK(H_750, GetK(TABLE_740, name_751));
-if (Truthy((T_764 is var _t766 && !Truthy(_t766) ? _t766 : (!(HasProperty(T_764, key_759)) ? V.True : V.False)))) {
-SetK(T_764, key_759, (X_760 is var _t767 && Truthy(_t767) ? _t767 : NewObj(0).V));
+self_858 = _self848;
+args_859 = _arguments857;
+T_860 = GetK(H_846, GetK(TABLE_836, name_847));
+if (Truthy((T_860 is var _t863 && !Truthy(_t863) ? _t863 : (!(HasProperty(T_860, key_855)) ? V.True : V.False)))) {
+SetK(T_860, key_855, (X_856 is var _t864 && Truthy(_t864) ? _t864 : NewObj(0).V));
 }
-InvokeC((GetK(pend_738, key_759) is var _t775 && Truthy(_t775) ? _t775 : SetK(pend_738, key_759, Arr())), "push", ref _ic[241], Fn((V _self768, int _argc769, V _a771, V _a772, V _a773, V _a774, V[] _rest770) => {
-if (_self768.IsNullish) _self768 = GlobalV;
-InvokeC(fn_749, "apply", ref _ic[240], self_762, args_763);
+PushC((GetK(pend_834, key_855) is var _t873 && Truthy(_t873) ? _t873 : SetK(pend_834, key_855, Arr())), ref _mc862[129], Fn((V _self865, int _argc866, V _a868, V _a869, V _a870, V _a871, V[] _rest867) => {
+MC[] _mc872 = _mc;
+if (_self865.IsNullish) _self865 = GlobalV;
+InvokeC(fn_845, "apply", ref _mc872[128], self_858, args_859);
 return default;
 }, 0, "", false));
 return default;
 }, 2, "", false);
 return default;
 }, 3, "wrap", false);
-pend_738 = NewObj(0).V;
-done_739 = NewObj(0).V;
-TABLE_740 = NewObj(6).Put("build", ((V)("PROF"))).Put("bedBuild", ((V)("BED"))).Put("waterBuild", ((V)("WAT"))).Put("playBuild", ((V)("PLY"))).Put("bBuild", ((V)("BB"))).Put("cBuild", ((V)("CX"))).V;
-Set(G("window"), "SquishLazy", NewObj(3).Put("house", Fn((V _self776, int _argc777, V H_783, V _a780, V _a781, V _a782, V[] _rest778) => {
-V cb_784 = default;
-if (_self776.IsNullish) _self776 = GlobalV;
-InvokeC(Arr(((V)("build")), ((V)("bedBuild")), ((V)("waterBuild")), ((V)("playBuild")), ((V)("bBuild"))), "forEach", ref _ic[242], Fn((V _self785, int _argc786, V n_792, V _a789, V _a790, V _a791, V[] _rest787) => {
-if (_self785.IsNullish) _self785 = GlobalV;
-if (string.Equals(Typeof(GetK(H_783, n_792)), "function")) {
-SetK(H_783, n_792, Call(wrap_741, V.Undef, GetK(H_783, n_792), H_783, n_792));
+pend_834 = NewObj(0).V;
+done_835 = NewObj(0).V;
+TABLE_836 = Lit(ref _sh[8], _ln[8], ((V)("PROF")), ((V)("BED")), ((V)("WAT")), ((V)("PLY")), ((V)("BB")), ((V)("CX")));
+SetC(GV("window", ref _ic938[217]), "SquishLazy", Lit(ref _sh[10], _ln[10], Fn((V _self874, int _argc875, V H_881, V _a878, V _a879, V _a880, V[] _rest876) => {
+MC[] _mc891 = _mc;
+IC[] _ic892 = _ic;
+V cb_882 = default;
+if (_self874.IsNullish) _self874 = GlobalV;
+InvokeC(Arr(((V)("build")), ((V)("bedBuild")), ((V)("waterBuild")), ((V)("playBuild")), ((V)("bBuild"))), "forEach", ref _mc891[130], Fn((V _self883, int _argc884, V n_890, V _a887, V _a888, V _a889, V[] _rest885) => {
+if (_self883.IsNullish) _self883 = GlobalV;
+if (string.Equals(Typeof(GetK(H_881, n_890)), "function")) {
+SetK(H_881, n_890, Call(wrap_837, V.Undef, GetK(H_881, n_890), H_881, n_890));
 }
 return default;
 }, 1, "", false));
-cb_784 = (string.Equals(Typeof(GetC(H_783, "cBuild", ref _ic[245])), "function") ? Call(wrap_741, V.Undef, GetC(H_783, "cBuild", ref _ic[243]), H_783, ((V)("cBuild"))) : GetC(H_783, "cBuild", ref _ic[244]));
-Object_defineProperty(H_783, ((V)("cBuild")), NewObj(4).Put("configurable", (true ? V.True : V.False)).Put("enumerable", (true ? V.True : V.False)).Put("get", Fn((V _self793, int _argc794, V _a796, V _a797, V _a798, V _a799, V[] _rest795) => {
-if (_self793.IsNullish) _self793 = GlobalV;
-return cb_784;
+cb_882 = (string.Equals(Typeof(GetC(H_881, "cBuild", ref _ic892[215])), "function") ? Call(wrap_837, V.Undef, GetC(H_881, "cBuild", ref _ic892[213]), H_881, ((V)("cBuild"))) : GetC(H_881, "cBuild", ref _ic892[214]));
+Object_defineProperty(H_881, ((V)("cBuild")), Lit(ref _sh[9], _ln[9], (true ? V.True : V.False), (true ? V.True : V.False), Fn((V _self893, int _argc894, V _a896, V _a897, V _a898, V _a899, V[] _rest895) => {
+if (_self893.IsNullish) _self893 = GlobalV;
+return cb_882;
 return default;
-}, 0, "get", false)).Put("set", Fn((V _self800, int _argc801, V f_807, V _a804, V _a805, V _a806, V[] _rest802) => {
-if (_self800.IsNullish) _self800 = GlobalV;
-cb_784 = (string.Equals(Typeof(f_807), "function") ? Call(wrap_741, V.Undef, f_807, H_783, ((V)("cBuild"))) : f_807);
+}, 0, "get", false), Fn((V _self900, int _argc901, V f_907, V _a904, V _a905, V _a906, V[] _rest902) => {
+if (_self900.IsNullish) _self900 = GlobalV;
+cb_882 = (string.Equals(Typeof(f_907), "function") ? Call(wrap_837, V.Undef, f_907, H_881, ((V)("cBuild"))) : f_907);
 return default;
-}, 1, "set", false)).V);
+}, 1, "set", false)));
 return default;
-}, 1, "house", false)).Put("need", Fn((V _self808, int _argc809, V key_815, V _a812, V _a813, V _a814, V[] _rest810) => {
-V q_816 = default;
-if (_self808.IsNullish) _self808 = GlobalV;
-if (Truthy(((!(Truthy(key_815)) ? V.True : V.False) is var _t817 && Truthy(_t817) ? _t817 : GetK(done_739, key_815)))) {
-return default;
-}
-SetK(done_739, key_815, ((V)(1D)));
-q_816 = GetK(pend_738, key_815);
-if (!(Truthy(q_816))) {
+}, 1, "house", false), Fn((V _self908, int _argc909, V key_915, V _a912, V _a913, V _a914, V[] _rest910) => {
+MC[] _mc930 = _mc;
+V q_916 = default;
+if (_self908.IsNullish) _self908 = GlobalV;
+if (Truthy(((!(Truthy(key_915)) ? V.True : V.False) is var _t917 && Truthy(_t917) ? _t917 : GetK(done_835, key_915)))) {
 return default;
 }
-DeleteK(pend_738, key_815);
-InvokeC(q_816, "forEach", ref _ic[247], Fn((V _self818, int _argc819, V f_825, V _a822, V _a823, V _a824, V[] _rest820) => {
-if (_self818.IsNullish) _self818 = GlobalV;
+SetK(done_835, key_915, ((V)(1D)));
+q_916 = GetK(pend_834, key_915);
+if (!(Truthy(q_916))) {
+return default;
+}
+DeleteK(pend_834, key_915);
+InvokeC(q_916, "forEach", ref _mc930[132], Fn((V _self918, int _argc919, V f_925, V _a922, V _a923, V _a924, V[] _rest920) => {
+MC[] _mc929 = _mc;
+IC[] _ic928 = _ic;
+if (_self918.IsNullish) _self918 = GlobalV;
 try {
-Call(f_825, V.Undef);
-} catch (System.Exception _ex826) {
-V e_827 = default;
-e_827 = Caught(_ex826);
-InvokeC(G("console"), "error", ref _ic[246], ((V)("[SquishLazy]")), key_815, e_827);
+Call(f_925, V.Undef);
+} catch (System.Exception _ex926) {
+V e_927 = default;
+e_927 = Caught(_ex926);
+InvokeC(GV("console", ref _ic928[216]), "error", ref _mc929[131], ((V)("[SquishLazy]")), key_915, e_927);
 }
 return default;
 }, 1, "", false));
 return default;
-}, 1, "need", false)).Put("pending", Fn((V _self828, int _argc829, V _a831, V _a832, V _a833, V _a834, V[] _rest830) => {
-if (_self828.IsNullish) _self828 = GlobalV;
-return GetC(Object_keys(pend_738), "length", ref _ic[248]);
+}, 1, "need", false), Fn((V _self931, int _argc932, V _a934, V _a935, V _a936, V _a937, V[] _rest933) => {
+if (_self931.IsNullish) _self931 = GlobalV;
+return GetLen(Object_keys(pend_834));
 return default;
-}, 0, "pending", false)).V);
+}, 0, "pending", false)), ref _ic938[218]);
 return default;
 }, 0, "", false), V.Undef);
         }

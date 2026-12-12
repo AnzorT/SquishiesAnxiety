@@ -8,6 +8,7 @@
 // dotnet run -c Release --project tools/unity/squishdoku-test -- shots <dir> [scale]   (Shots.cs: the level's HUD, a hold,
 //                                                                                        the save card, the rules, the map's
 //                                                                                        star gate, Blitz's rules: pictures)
+// dotnet run -c Release --project tools/unity/squishdoku-test -- mapshot <out dir>     (the level map to a PNG, Screen.cs)
 // (cards.mjs also shoots the shared Blitz cards, Ui/Blitz: sd-revive, sd-blitzfail, sd-blitzwin)
 // Plays Squishdoku from the Unity code (Games/Squishdoku: SdLevel, SdCards) on the same clock as the app's page, draws
 // every layer where it is with the reference rasteriser, and compares the screen with the app's picture of the same
@@ -43,7 +44,8 @@ static class Program
         if (args[0] == "screen") return ScreenTest.Run(args[1]);
         if (args[0] == "blitzflow") return BlitzFlowTest.Run();
         if (args[0] == "shots") return ShotsTest.Run(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1.5);
-        Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow | shots <dir> [scale]");
+        if (args[0] == "mapshot") return ScreenTest.MapShot(args[1]);
+        Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow | mapshot <dir> | shots <dir> [scale]");
         return 1;
     }
 
@@ -101,7 +103,10 @@ static class Program
     }
 
     /// <summary>Draws `svg` (832 x 384 dp) at W x H px into `outPng` (shots: nothing to compare with).</summary>
-    public static void Render(string svg, int W, int H, string outPng)
+    public static void Render(string svg, int W, int H, string outPng) => Draw(svg, outPng, W, H);
+
+    /// <summary>Draws `svg` (832 x 384 dp) to a W x H PNG.</summary>
+    public static void Draw(string svg, string outPng, int W, int H)
     {
         ReferenceRaster.LoadImage = Load;
         var scene = SvgScene.Compile(SvgMarkup.Parse(svg), W, H, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });

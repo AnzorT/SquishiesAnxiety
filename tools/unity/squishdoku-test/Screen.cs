@@ -32,13 +32,34 @@ static class ScreenTest
         if (s.Blitz != null) foreach (var c in s.Blitz.Cards) all.AddRange(c.Buttons);
         foreach (var b in s.RulesButtons()) all.Add(b);
         foreach (var b in all)
-            if (b.Look.Label.StartsWith(label))
+            if (b.Look != null && b.Look.Label.StartsWith(label))   // (HOW TO PLAY's arrows: drawings, no label)
             {
                 var p = b.Face.Transform.Apply(new Vec2(b.W / 2, b.H / 2));
                 s.Tap((float)p.X, (float)p.Y);
                 return true;
             }
         return false;
+    }
+
+    /// <summary>`mapshot <out dir>`: the level map (REGULAR from the hub) as Unity draws it, the made-up player on level 12
+    /// with stars on the levels before, to <out dir>/map-squishdoku.png (2x): its top bar beside the other games'
+    /// (maps-test's `heads`).</summary>
+    public static int MapShot(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var tk = new Ticker(0);
+        var s = Make(tk, out _);
+        var best = new Dictionary<string, object>();
+        for (int i = 1; i <= 11; i++) best[i.ToString()] = (double)(1 + i % 3);
+        ((Dictionary<string, object>)SdLevel.Profile["sdk"])["best"] = best;
+        void RunTo(double ms) { while (tk.Now < ms - 1e-9) { tk.Tick(Math.Min(tk.Now + 16, ms)); s.Layers(); } }
+        RunTo(1500);
+        s.Hub.OnRegular();
+        RunTo(5000);
+        var file = Path.Combine(dir, "map-squishdoku.png");
+        Program.Draw(Program.Screen(s.Layers()), file, 1664, 768);
+        Console.WriteLine($"squishdoku {s.View} -> {file}");
+        return 0;
     }
 
     public static int Run(string dir)

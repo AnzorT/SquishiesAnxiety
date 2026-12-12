@@ -50,6 +50,12 @@ namespace SquishSquad.Games.Sleep
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            // the squad's channels and pillows go into the rigs' realm once a frame, when no step is running (SleepLink)
+            SleepPlay.Realm = a => SquishSquad.Creatures.NativeRig.AfterStep(a);
+            // the night's pictures read in the background now, not all in its first frame (under the night's card)
+            ScreenHost.PreloadPictures(SleepPlay.Pictures);
+            // the games page's poster card decoded off the main thread (1508 x 946 PNG bytes; its piece shows once it's in)
+            if (Application.isPlaying) ScreenHost.DecodeAhead(new[] { Unlocked ? SleepFlowView.Poster : SleepFlowView.PosterLock });
             SquishSquad.Games.Shared.HubsData.LoadXml ??= path => Resources.Load<TextAsset>(path)?.text;
             SquishSquad.Ui.Cards.Card.LoadXml ??= n => Resources.Load<TextAsset>("Cards/" + n)?.text;
             if (SquishSquad.Games.Shared.HubsData.Current == null)
@@ -64,8 +70,13 @@ namespace SquishSquad.Games.Sleep
                 Haptic = SquishSquad.Audio.Snd.Haptic,
                 Rested = (keys, gain) => Rested?.Invoke(keys, gain),
                 Coins = n => Coins?.Invoke(n),
+                // Blitz's twist pictures: the next one loaded in the background while a night plays, an old one freed
+                Preload = path => ScreenHost.PreloadPictures(new[] { path }),
+                Forget = path => ScreenHost.ForgetPictures(path),
                 LoadRecord = () => PlayerPrefs.GetString(RecordKey, ""),
                 SaveRecord = r => { PlayerPrefs.SetString(RecordKey, r); PlayerPrefs.Save(); },
+                // the achievements (2026-12-11): the PERFECT hides counted, the record read again
+                Finished = perfect => { SquishSquad.Screens.Achieve.Add("sleep.perfect", perfect); SquishSquad.Screens.Achieve.Poke(); },
             };
             if (!string.IsNullOrEmpty(NeedText)) _view.NeedText = NeedText;
             _view.Open(SleepFlowView.Page.Games);
@@ -90,6 +101,7 @@ namespace SquishSquad.Games.Sleep
         {
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures("Sleep/");
+            ScreenHost.ForgetPictures("Posters/sleepover");
             ScreenHost.ForgetPictures("Characters/still/");
             ScreenHost.ForgetPictures("Yard/page/bg");
         }
