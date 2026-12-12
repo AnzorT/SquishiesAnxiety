@@ -251,7 +251,7 @@ function frame(dt) {
   levelEl.classList.toggle('warn', danger);
   if (S.danger > 1.4 && S.hearts > 0) slideOff(Math.sign(S.ang));
   // balanced: a point a second
-  if (Math.abs(S.ang) < 4 && S.sl.some(z => z.state === 'sleep')) { S.bal += dt; if (S.bal >= 1) { S.bal -= 1; Kit.setScore(Kit.score + 1, false); } }
+  if (Math.abs(S.ang) < 4 && S.sl.some(z => z.state === 'sleep')) { S.bal += dt; if (S.bal >= 1) { S.bal -= 1; Kit.setScore(Kit.score + Kit.pace.gear, false); } }
   // drops
   S.next -= dt;
   if (S.next <= 0 && S.hearts > 0) { drop(); S.next = Kit.pace.at(4.2, 1.25) * Kit.rand(0.85, 1.15); }

@@ -101,6 +101,7 @@ Desktop: mouse and keys. Phone: touch.
 
 | File | What it is |
 |---|---|
+| `GAMES.md` | how to play each game, its scoring, and how it gets harder (start -> top speed) |
 | `index.html` | the list of ideas, a poster for each |
 | `kit.js`, `kit.css` | the stage, the top bar, cards, sounds, pop-ups |
 | `<game>.html` | each game: its page, its look and its rules in one file |
