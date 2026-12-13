@@ -21,6 +21,8 @@ namespace SquishSquad.Games.Park
         const int SLOTS = 5;
         static double Size(int w) => w == 1 ? 104 : w == 2 ? 128 : 154;
         public const int HeavyLevel = 3, RollLevel = 4;
+        // the harder levels (shown to the user, 2026-12-13): light sleepers, grumpy ones, sleepwalkers, gusts of wind, longer naps
+        public const int LightLevel = 6, GrumpyLevel = 7, WalkLevel = 8, WindLevel = 9, LongLevel = 10;
         /// <summary>The sleepers (their eyes-closed pictures are made ahead for these).</summary>
         public static readonly string[] POOL = { "mochi", "teddy", "puddi", "mallow", "floof", "boba", "mittens", "dunkie", "berri", "pip", "bao", "kiwi", "peachy", "sealy", "bunbun", "poppy", "hana", "leo", "cakey", "choco", "gumdrop", "nimbo", "biscuit", "lemmy" };
 
@@ -41,6 +43,11 @@ namespace SquishSquad.Games.Park
         {
             new ParkTwist(HeavyLevel, "Heavy sleepers", "The big ones are coming: weight 3. One of them tips the plank a lot!"),
             new ParkTwist(RollLevel, "Rolling over", "Sleepers roll over in their sleep and move one step further out."),
+            new ParkTwist(LightLevel, "Light sleepers", "Yellow caps sleep lightly: hop them once and they're fine, twice and they wake up crying!"),
+            new ParkTwist(GrumpyLevel, "Grumpy sleepers", "Red caps want room: keep their neighbours away or they stomp off in a huff."),
+            new ParkTwist(WalkLevel, "Sleepwalkers", "Green caps sleepwalk up and down the plank. Keep the balance as they go!"),
+            new ParkTwist(WindLevel, "Windy night", "Gusts of wind push one side of the seesaw down. Watch the window!"),
+            new ParkTwist(LongLevel, "Long naps", "Everyone naps half as long again: the plank fills up!"),
         };
         public string OverTitle => "Everyone's awake!";
         public string Inside => "#1d1240";
@@ -59,6 +66,8 @@ namespace SquishSquad.Games.Park
         {
             public string Key, State; public int W, Slot, ToSlot, Piece; public double H, Wd, X, Y, Rot, Fall, FallDur, Nap, RollIn, Roll = -1, RollFrom, Hop, From, WakeT, Lt, Sx, Sy, Dir, Rot0, Bd, LandAt = -9, YawnAt = -9, ShakeAt = -9;
             public bool Down;
+            // the harder levels: light / grumpy / walk (its cap's colour), hops taken, how cross it is, its sleepwalk
+            public string Trait = ""; public int Hops, WalkDir; public double Grr, WalkIn, GrrAt = -9;
             // its live creature: the rig, its size (its rest body box, scaled to H tall), its channels and move
             public RigSlot Rig; public (double x, double y, double w, double h) Bx; public (double x, double y, double w, double a) Hd; public double Rk, CapW; public string Mv;
             public readonly Dictionary<string, double> E = new Dictionary<string, double>(), Sent = new Dictionary<string, double>();
@@ -70,7 +79,7 @@ namespace SquishSquad.Games.Park
         readonly List<Sl> _sl = new List<Sl>();
         readonly List<Bub> _bubs = new List<Bub>();
         readonly List<Tear> _tears = new List<Tear>();
-        double _t, _ang, _vel, _danger, _creak, _next;
+        double _t, _ang, _vel, _danger, _creak, _next, _gustIn = 12, _gustT = -1, _gustF; int _gustDir;
         int _naps, _hops;
         List<string> _pool;
 
@@ -89,6 +98,15 @@ namespace SquishSquad.Games.Park
             for (int i = 0; i < keys.Count && i < slots.Length; i++) Put(keys[i], w, slots[i]);
             _ang = 0; _vel = 0; _hops = 1; _next = 999;
         }
+        /// <summary>(tests) A sleeper put down by hand, with its trait (the ideas' videos).</summary>
+        public void TestPut(string key, int w, int slot, string trait) { var z = Make(key, w); z.Slot = slot; z.Trait = trait ?? ""; z.WalkDir = Math.Sign(slot); Land(z, true); _sl.Add(z); }
+        /// <summary>(tests) Taps the sleeper on `slot`; starts a gust (`dir`); holds back the next drop.</summary>
+        public void TestTap(int slot) { foreach (var z in _sl) if (z.Slot == slot && z.State == "sleep") { Tap(z); return; } }
+        public void TestGust(int dir) { _gustT = 0; _gustDir = dir; R.Sfx("swoosh", 0.7, 0.5); R.Float("Windy!", 640 + dir * 400, 200, "#45189a", true); }
+        public void TestDropIn(double s) { _next = s; }
+        public void TestSettle() { _ang = Target(); _vel = 0; }
+        public void TestPool() { _pool = R.Shuffle(POOL); }
+        public string TestState => $"ang {_ang:0.0} gust {_gustF:0.0} torque {Torque()} gustT {_gustT:0.00}";
         void Put(string key, int w, int slot)
         {
             var z = Make(key, w); z.Slot = slot; Land(z, true); _sl.Add(z);
@@ -100,7 +118,7 @@ namespace SquishSquad.Games.Park
             _pool = R.Shuffle(POOL);
             _next = 0.8; _hops = 0;
         }
-        void Clear() { _sl.Clear(); _bubs.Clear(); _tears.Clear(); _t = 0; _ang = 0; _vel = 0; _danger = 0; _creak = 0; _naps = 0; }
+        void Clear() { _sl.Clear(); _bubs.Clear(); _tears.Clear(); _t = 0; _ang = 0; _vel = 0; _danger = 0; _creak = 0; _naps = 0; _gustIn = 12; _gustT = -1; _gustF = 0; }
 
         Sl Make(string key, int w)
         {
@@ -119,7 +137,7 @@ namespace SquishSquad.Games.Park
         }
         bool Taken(int slot) => _sl.Exists(z => z.Slot == slot && z.State != "gone" && z.State != "slide" && z.State != "leave");
         double Torque() { double t = 0; foreach (var z in _sl) if (z.State == "sleep" || z.State == "wake") t += z.W * z.Slot; return t; }
-        double Target() => ParkRun.Clamp(Torque() * K, -MAXA, MAXA);
+        double Target() => ParkRun.Clamp(Torque() * K + _gustF, -MAXA, MAXA);
 
         // ---- dropping in
         void Drop()
@@ -132,6 +150,10 @@ namespace SquishSquad.Games.Park
             int w = r < p3 ? 3 : r < p3 + p2 ? 2 : 1;
             var key = R.Pick(_pool);
             var z = Make(key, w);
+            int lv = R.Level;
+            if (lv >= LightLevel && R.Chance(0.22)) z.Trait = "light";
+            else if (lv >= GrumpyLevel && R.Chance(0.18)) z.Trait = "grumpy";
+            else if (lv >= WalkLevel && R.Chance(0.18)) z.Trait = "walk";
             z.Slot = slot; z.Fall = 0; z.FallDur = R.At(1.7, 1.0);
             _sl.Add(z);
             R.Sfx("swoosh", 1.3, 0.25);
@@ -139,7 +161,8 @@ namespace SquishSquad.Games.Park
         void Land(Sl z, bool quiet = false)
         {
             z.State = "sleep"; z.X = z.Slot * GAP; z.Y = 0; z.Rot = 0;
-            z.Nap = R.Rand(12, 20); z.RollIn = R.Rand(6, 12); z.Roll = -1;
+            z.Nap = R.Rand(12, 20) * (R.Level >= LongLevel ? 1.5 : 1); z.RollIn = R.Rand(6, 12); z.Roll = -1;
+            z.WalkIn = R.Rand(1.5, 2.5); if (z.WalkDir == 0) z.WalkDir = Math.Sign(z.Slot);
             if (quiet) return;
             z.LandAt = R.Clock;
             _vel += z.W * Math.Sign(z.Slot) * 9;
@@ -151,10 +174,17 @@ namespace SquishSquad.Games.Park
         void Tap(Sl z)
         {
             if (z.State != "sleep") return;
+            if (z.Trait == "light" && z.Hops >= 1)
+            {
+                // a light sleeper hopped a second time: wide awake and in tears, off it goes (a heart)
+                var q = OnPlank(z.X, -z.H - 30); R.Float("Too much!", q.X, q.Y, "#8e1580", true);
+                Leave(z, true); R.Hurt(); R.Sfx("st_ouch"); return;
+            }
             int side = -Math.Sign(z.Slot), want = Math.Abs(z.Slot), to = 0;
             for (int d = 0; d < SLOTS && to == 0; d++)
                 foreach (int s in new[] { want - d, want + d }) if (s >= 1 && s <= SLOTS && !Taken(side * s)) { to = side * s; break; }
             if (to == 0) { R.Sfx("sd_wrong", 1, 0.5); z.ShakeAt = R.Clock; var q = OnPlank(z.X, -z.H - 20); R.Float("No room!", q.X, q.Y, "#8e1580"); return; }
+            z.Hops++;
             z.State = "hop"; z.From = z.X; z.ToSlot = to; z.Slot = to; z.Hop = 0; z.Roll = -1; z.Rot = 0; _hops++;
             R.Sfx("sd_hop", 1.3 - z.W * 0.12);
         }
@@ -202,6 +232,18 @@ namespace SquishSquad.Games.Park
             _next -= dt;
             if (_next <= 0 && R.Hearts > 0) { Drop(); _next = R.At(4.2, 1.25) * R.Rand(0.85, 1.15); }
             bool rolls = R.Level >= RollLevel;
+            // a windy night: a warning at the window, then a gust that pushes one side down
+            if (R.Level >= WindLevel && R.Hearts > 0)
+            {
+                if (_gustT < 0) { _gustIn -= dt; if (_gustIn <= 0) { _gustT = 0; _gustDir = R.Chance(0.5) ? 1 : -1; R.Sfx("swoosh", 0.7, 0.5); R.Float("Windy!", 640 + _gustDir * 400, 200, "#45189a", true); } }
+                else
+                {
+                    _gustT += dt;
+                    double g = _gustT < GustWarn ? 0 : _gustT < GustWarn + 0.3 ? (_gustT - GustWarn) / 0.3 : _gustT < GustWarn + 1.6 ? 1 : 1 - (_gustT - GustWarn - 1.6) / 0.5;
+                    _gustF = _gustDir * 12 * Math.Max(0, g);
+                    if (_gustT >= GustWarn + 2.1) { _gustT = -1; _gustF = 0; _gustIn = R.Rand(9, 14); }
+                }
+            }
             foreach (var z in _sl)
             {
                 switch (z.State)
@@ -218,10 +260,11 @@ namespace SquishSquad.Games.Park
                         if (z.Roll >= 0)
                         {
                             z.Roll += dt; double u = Math.Min(1, z.Roll / 0.7);
-                            z.X = ParkRun.Lerp(z.RollFrom, z.Slot * GAP, u); z.Rot = Math.Sin(Math.PI * u) * 28 * Math.Sign(z.Slot);
-                            if (u >= 1) { z.Roll = -1; z.Rot = 0; }
+                            z.X = ParkRun.Lerp(z.RollFrom, z.Slot * GAP, u); z.Rot = z.Trait == "walk" ? 0 : Math.Sin(Math.PI * u) * 28 * Math.Sign(z.Slot);
+                            if (z.Trait == "walk") z.Y = -Math.Sin(Math.PI * u) * 16;
+                            if (u >= 1) { z.Roll = -1; z.Rot = 0; z.Y = 0; if (z.Trait == "walk") _vel += z.W * z.WalkDir * 3; }
                         }
-                        else if (rolls)
+                        else if (rolls && z.Trait != "walk")
                         {
                             z.RollIn -= dt;
                             int o = z.Slot + Math.Sign(z.Slot);
@@ -229,6 +272,27 @@ namespace SquishSquad.Games.Park
                             {
                                 z.RollIn = R.Rand(7, 13) * R.At(1.25, 0.5);
                                 if (Math.Abs(o) <= SLOTS && !Taken(o)) { z.RollFrom = z.X; z.Slot = o; z.Roll = 0; R.Sfx("st_bounce", 1.4, 0.35); var p = OnPlank(z.X, -z.H - 10); R.Float("roll…", p.X, p.Y, "#45189a"); }
+                            }
+                        }
+                        if (z.Trait == "grumpy")
+                        {
+                            // grumpy: someone right next to it on the plank and it gets crosser; three seconds of it and off it stomps
+                            bool near = false;
+                            foreach (var o in _sl) if (o != z && (o.State == "sleep" || o.State == "wake") && Math.Sign(o.Slot) == Math.Sign(z.Slot) && Math.Abs(o.Slot - z.Slot) == 1) near = true;
+                            if (near && z.Grr == 0) { z.GrrAt = R.Clock; R.Sfx("sd_wrong", 0.6, 0.35); }
+                            z.Grr = near ? Math.Min(1, z.Grr + dt / 3) : Math.Max(0, z.Grr - dt / 1.2);
+                            if (z.Grr >= 1) { var q = OnPlank(z.X, -z.H - 30); R.Float("Hmph!", q.X, q.Y, "#c0392b", true); Leave(z, true); R.Hurt(); R.Sfx("fs_tumble"); break; }
+                        }
+                        if (z.Trait == "walk" && z.Roll < 0)
+                        {
+                            // sleepwalking: a step along the plank every couple of seconds, turning back at the end or at someone
+                            z.WalkIn -= dt;
+                            if (z.WalkIn <= 0)
+                            {
+                                z.WalkIn = R.Rand(1.1, 1.6);
+                                int o = z.Slot + z.WalkDir;
+                                if (Math.Abs(o) > SLOTS || o == 0 || Math.Sign(o) != Math.Sign(z.Slot) || Taken(o)) { z.WalkDir = -z.WalkDir; o = z.Slot + z.WalkDir; }
+                                if (Math.Abs(o) <= SLOTS && o != 0 && Math.Sign(o) == Math.Sign(z.Slot) && !Taken(o)) { z.RollFrom = z.X; z.Slot = o; z.Roll = 0; R.Sfx("sd_hop", 1.5, 0.25); }
                             }
                         }
                         if (z.Nap <= 0 && z.Roll < 0) Wake(z);
@@ -291,9 +355,34 @@ namespace SquishSquad.Games.Park
             if (best != null) Tap(best);
         }
 
+        const double GustWarn = 1.3;
+        // the gust: first a warning (wind curls at that end and a big arrow pressing it down), then streaks blowing
+        // down across that half of the seesaw
+        void DrawGust(ParkCanvas c, double t, Affine arm)
+        {
+            double warn = _gustT < GustWarn ? 1 : Math.Max(0, 1 - (_gustT - GustWarn) / 0.4);
+            double blow = _gustT < GustWarn ? Math.Min(1, (_gustT - GustWarn + 0.3) / 0.3) : _gustT < GustWarn + 1.6 ? 1 : Math.Max(0, 1 - (_gustT - GustWarn - 1.6) / 0.5);
+            double ex = _gustDir * 470;
+            if (warn > 0.01)
+            {
+                double bob = 10 * Math.Abs(Math.Sin(t * 7)), pk = 0.9 + 0.15 * Math.Sin(t * 14);
+                c.Svg("gwarn", "ssgarrow", 70, 86, () => "<path d=\"M22 4 H48 V44 H66 L35 82 L4 44 H22 Z\" fill=\"#45107a\" transform=\"translate(0 4)\"/><path d=\"M22 4 H48 V44 H66 L35 82 L4 44 H22 Z\" fill=\"#e8f4ff\" stroke=\"#45107a\" stroke-width=\"4\" stroke-linejoin=\"round\"/>",
+                    arm * Affine.Translate(ex, -230 + bob) * Affine.ScaleBy(pk, pk) * Affine.Translate(-35, -43), warn, 4);
+            }
+            if (blow > 0.01)
+                for (int i = 0; i < 6; i++)
+                {
+                    double u = ((t * 1.6 + i / 6.0) % 1), x = 640 + _gustDir * (120 + 70 * i) - _gustDir * 80 * u, y = 120 + 60 * (i % 3) + 300 * u;
+                    double o = blow * Math.Sin(Math.PI * u);
+                    c.Svg(ParkCanvas.N("gs", i), "ssgust", 180, 40, () => "<path d=\"M4 30 C40 10 80 36 120 18 C140 10 160 12 172 22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-opacity=\".8\"/><path d=\"M30 38 C60 28 90 36 110 30\" fill=\"none\" stroke=\"#e0ecff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-opacity=\".6\"/>",
+                        Affine.Translate(x, y) * Affine.Rotate(_gustDir * 35) * Affine.ScaleBy(-_gustDir, 1) * Affine.Translate(-90, -20), o, 4);
+                }
+        }
         Affine Arm() => Affine.Translate(PX, PY) * Affine.Rotate(_ang);
 
         // ---- drawing
+        static string CapOf(string trait) => trait == "light" ? CapIn("#ffc93a", "#ffe58a") : trait == "grumpy" ? CapIn("#ff5c6c", "#ff9aa4") : trait == "walk" ? CapIn("#3ccf8e", "#9ff0c8") : Cap;
+        static string CapIn(string a, string b) => Cap.Replace("#6f8cff", a).Replace("#9fb4ff", b);
         const string Cap = "<path d=\"M10 58 C20 22 46 4 72 8 C88 10 96 26 92 40 C86 30 76 24 66 28 C74 38 80 48 88 58 Z\" fill=\"#6f8cff\"/><path d=\"M10 58 C20 22 46 4 72 8\" fill=\"none\" stroke=\"#9fb4ff\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"40\" cy=\"30\" r=\"3\" fill=\"#fff6a8\"/><circle cx=\"60\" cy=\"20\" r=\"2.5\" fill=\"#fff6a8\"/><circle cx=\"56\" cy=\"42\" r=\"3\" fill=\"#fff6a8\"/><circle cx=\"93\" cy=\"44\" r=\"9\" fill=\"#fff\"/><rect x=\"4\" y=\"52\" width=\"88\" height=\"16\" rx=\"8\" fill=\"#fff\"/>";
         const string Cloud = "<path d=\"M14 34 C2 34 2 18 16 18 C16 6 34 4 40 12 C46 0 70 0 74 12 C84 4 102 8 100 20 C116 18 118 34 104 34 Z\" fill=\"#fff\" stroke=\"#c9b0ff\" stroke-width=\"3\"/>";
         const string TearSvg = "<path d=\"M7 1 C11 6 13 9 13 12 A6 6 0 0 1 1 12 C1 9 3 6 7 1 Z\" fill=\"#8fd0ff\" stroke=\"#fff\" stroke-width=\"2\"/>";
@@ -326,6 +415,7 @@ namespace SquishSquad.Games.Park
                 c.Svg(ParkCanvas.N("mka", z.Piece), "ssarrow", 24, 20, () => "<path d=\"M1 1 H23 L12 17 Z\" fill=\"#45107a\" transform=\"translate(0 2)\"/><path d=\"M1 1 H23 L12 17 Z\" fill=\"#fff\"/>", arm * Affine.Translate(z.Slot * GAP - 12, -82 + ay), 1, 3);
             }
             foreach (var z in _sl) DrawSleeper(c, z, t, arm);
+            if (_gustT >= 0) DrawGust(c, t, arm);
             foreach (var b in _bubs)
             {
                 double u = (t - b.At) / 1.7, k = u < 0.14 ? 1.15 * u / 0.14 : u < 0.22 ? 1.15 - 0.15 * (u - 0.14) / 0.08 : 1;
@@ -397,7 +487,14 @@ namespace SquishSquad.Games.Park
                 // its nightcap: sized to its own head and sitting straight on it, the brim over the top of the head
                 // (ParkRigHeads: the rig's head asleep; the user, 2026-12-13); it pops off as the sleeper leaves
                 double cu = z.State == "leave" ? Math.Min(1, z.Lt / 0.35) : 0, cop = op * (1 - cu);
-                if (cop > 0.01) c.Svg(ParkCanvas.N(id, "cap"), "sscap", 100, 70, () => Cap, body * CapAt(z) * Affine.Translate(0, -70 * cu) * Affine.ScaleBy(z.CapW / 88, z.CapW / 88) * Affine.Translate(-48, -60), cop, 3);
+                if (z.Grr > 0.01 && z.State == "sleep")
+                {
+                    // grumpy: a storm cloud gathers over its head, shaking harder and harder
+                    double gk = Math.Min(1, z.Grr * 3), sh = Math.Sin(t * 40) * 4 * z.Grr, fl = (int)(t * 6) % 3 == 0 && z.Grr > 0.5 ? 1 : 0;
+                    c.Svg(ParkCanvas.N(id, "grr"), ParkCanvas.K("ssgrr", (int)fl), 80, 64, () => "<path d=\"M14 40 C2 40 2 22 16 22 C16 8 36 4 42 14 C48 2 72 4 72 18 C82 18 84 40 70 40 Z\" fill=\"#4a4a6a\" stroke=\"#2a2a40\" stroke-width=\"3\"/>" + (fl > 0 ? "<path d=\"M42 38 L34 52 L42 52 L36 64 L52 46 L44 46 L50 38 Z\" fill=\"#ffd23a\" stroke=\"#c27a00\" stroke-width=\"2\"/>" : ""),
+                        body * CapAt(z) * Affine.Translate(sh, -z.CapW * 0.95 - 40 * z.Grr) * Affine.ScaleBy(0.7 + 0.5 * z.Grr, 0.7 + 0.5 * z.Grr) * Affine.Translate(-40, -32), gk, 4);
+                }
+                if (cop > 0.01) c.Svg(ParkCanvas.N(id, "cap"), "sscap" + z.Trait, 100, 70, () => CapOf(z.Trait), body * CapAt(z) * Affine.Translate(0, -70 * cu) * Affine.ScaleBy(z.CapW / 88, z.CapW / 88) * Affine.Translate(-48, -60), cop, 3);
             }
             if (z.State != "leave" && z.State != "slide")
             {
@@ -451,7 +548,15 @@ namespace SquishSquad.Games.Park
                     bool low = Math.Abs(_ang) > DANGER && Math.Sign(_ang) == Math.Sign(z.Slot);
                     double un = low ? Math.Min(1, _danger / 0.6) : 0;
                     if (un > 0) { Add(E, "frown", 0.6 * un); Add(E, "smile", -0.6 * un); Add(E, "tilt", 2.5 * Math.Sin(t * 22) * un); Add(E, "armL", 30 * un); Add(E, "armR", 30 * un); }
-                    if (z.Roll >= 0) { double u = Math.Min(1, z.Roll / 0.7); Add(E, "htilt", 10 * Math.Sign(z.Slot) * Math.Sin(Math.PI * u)); Add(E, "close", -0.3 * Math.Sin(Math.PI * u)); }
+                    if (z.Trait == "grumpy" && z.Grr > 0) { Add(E, "frown", z.Grr); Add(E, "smile", -0.8 * z.Grr); Add(E, "tilt", 2 * Math.Sin(t * 30) * z.Grr); }
+                    if (z.Trait == "light" && z.Hops >= 1) { Add(E, "close", -0.35); Add(E, "frown", 0.35); Add(E, "smile", -0.3); }
+                    if (z.Trait == "walk")
+                    {
+                        // sleepwalking: eyes shut, paws held out in front, turned the way it goes, a step bob
+                        Add(E, "armL", 85); Add(E, "armR", 85); Add(E, "spin", z.WalkDir * 38); Add(E, "pitch", 0.3);
+                        if (z.Roll >= 0) { double u = Math.Min(1, z.Roll / 0.7); Add(E, "footL", 2 * Math.Max(0, Math.Sin(Math.PI * 2 * u))); Add(E, "footR", 2 * Math.Max(0, -Math.Sin(Math.PI * 2 * u))); }
+                    }
+                    else if (z.Roll >= 0) { double u = Math.Min(1, z.Roll / 0.7); Add(E, "htilt", 10 * Math.Sign(z.Slot) * Math.Sin(Math.PI * u)); Add(E, "close", -0.3 * Math.Sin(Math.PI * u)); }
                     break;
                 }
                 case "hop":

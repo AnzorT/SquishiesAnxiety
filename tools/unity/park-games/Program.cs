@@ -38,6 +38,7 @@ public static partial class Program
         if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
         if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
         if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }
+        if (args.Length > 2 && args[0] == "ssidea") { Directory.CreateDirectory(dir); SeesawIdea(dir, args[2]); return 0; }
         if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
@@ -154,6 +155,43 @@ public static partial class Program
             game.TestLineup(v.Run, keys, heavy ? 3 : 2);
             Frames(v, 90);
             Shot(v, dir, "caps" + g);
+        }
+    }
+
+    /// <summary>Seesaw Snooze's harder-level ideas, one scripted scene each, as frames (30 a second): light, grumpy, walk,
+    /// wind, long.</summary>
+    static void SeesawIdea(string dir, string idea)
+    {
+        _now = 1000;
+        var game = (SquishSquad.Games.Park.SeesawGame)ParkGames.Make("seesaw");
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 4242 };
+        v.Open(); v.Play(); Frames(v, 200);
+        var run = v.Run;
+        int secs = 7; var acts = new Dictionary<int, Action>();
+        void Lv(int l) { run.Level = l; game.TestLineup(run, new string[0], 1); }
+        switch (idea)
+        {
+            case "light":
+                Lv(6); game.TestPut("puddi", 1, -2, "light"); game.TestPut("teddy", 1, -1, ""); game.TestPut("boba", 1, 3, "");
+                acts[60] = () => game.TestTap(-2); acts[190] = () => game.TestTap(2); secs = 6; break;
+            case "grumpy":
+                Lv(7); game.TestPut("mallow", 2, -2, "grumpy"); game.TestPut("pip", 1, -3, ""); game.TestPut("kiwi", 1, 3, ""); game.TestPut("berri", 2, 2, "");
+                acts[110] = () => game.TestTap(-3); acts[230] = () => game.TestPut("boba", 1, -1, ""); secs = 8; break;
+            case "walk":
+                Lv(8); game.TestPut("bunbun", 2, 1, "walk"); game.TestPut("teddy", 1, -3, ""); game.TestPut("boba", 1, -2, ""); secs = 10; break;
+            case "wind":
+                Lv(9); game.TestPut("teddy", 2, -3, ""); game.TestPut("puddi", 1, -1, ""); game.TestPut("kiwi", 2, 3, ""); game.TestPut("boba", 1, 1, "");
+                acts[40] = () => game.TestGust(1); acts[150] = () => game.TestTap(1); secs = 7; break;
+            case "long":
+                run.Level = 10; game.TestLineup(run, SquishSquad.Games.Park.SeesawGame.POOL, 1); game.TestLineup(run, new string[0], 1); game.TestPool(); game.TestDropIn(0.3); secs = 12; break;
+        }
+        game.TestSettle();
+        var rng = new Random(9); int n = 0;
+        for (int f = 0; f < secs * 60; f++)
+        {
+            if (acts.TryGetValue(f, out var a)) a();
+            if (idea == "long") Bot("seesaw", game, v, rng, f, true);
+            Frames(v, 1); if (Environment.GetEnvironmentVariable("NOSHOT") == null && f % 2 == 0) Shot(v, dir, $"f{n++:00000}");
         }
     }
 
