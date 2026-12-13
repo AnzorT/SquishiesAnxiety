@@ -39,6 +39,7 @@ public static partial class Program
         if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
         if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }
         if (args.Length > 2 && args[0] == "ssidea") { Directory.CreateDirectory(dir); SeesawIdea(dir, args[2]); return 0; }
+        if (args.Length > 2 && args[0] == "liftidea") { Directory.CreateDirectory(dir); LiftIdea(dir, args[2]); return 0; }
         if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
@@ -186,6 +187,42 @@ public static partial class Program
             if (acts.TryGetValue(f, out var a)) a();
             if (idea == "long") Bot("seesaw", game, v, rng, f, true);
             Frames(v, 1); if (Environment.GetEnvironmentVariable("NOSHOT") == null && f % 2 == 0) Shot(v, dir, $"f{n++:00000}");
+        }
+    }
+
+    /// <summary>Squish Elevator's harder-level ideas, one scripted scene each, as frames (30 a second): pair, closed, mind,
+    /// vip, rush.</summary>
+    static void LiftIdea(string dir, string idea)
+    {
+        _now = 1000;
+        var game = (SquishSquad.Games.Park.LiftGame)ParkGames.Make("lift");
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 4242 };
+        v.Open(); v.Play(); Frames(v, 200);
+        int secs = 7, botFrom = 99999; var acts = new Dictionary<int, Action>();
+        switch (idea)
+        {
+            case "pair":
+                game.TestSetup(6); game.TestSpawn(0, 3, 2, true, "pair"); game.TestSpawn(0, 2, 1, false, null);
+                acts[50] = game.TestBoard; acts[140] = () => game.TestSend(3); secs = 6; break;
+            case "closed":
+                game.TestSetup(7); game.TestSpawn(1, 3, 2, true, null);
+                acts[20] = () => game.TestSend(1); acts[100] = game.TestBoard; acts[140] = () => game.TestClose(3, 4.5); acts[190] = () => game.TestSend(3); acts[430] = () => game.TestSend(3); secs = 9; break;
+            case "mind":
+                game.TestSetup(8); game.TestSpawn(0, 4, 2, true, null);
+                acts[40] = game.TestBoard; acts[90] = () => game.TestSend(4); acts[115] = game.TestMind; botFrom = 200; secs = 7; break;
+            case "vip":
+                game.TestSetup(9); game.TestSpawn(3, 1, 1, false, "vip"); game.TestSpawn(3, 0, 2, true, null);
+                acts[20] = () => game.TestSend(3); acts[140] = game.TestBoard; acts[175] = () => game.TestSend(1); secs = 7; break;
+            case "rush":
+                game.TestSetup(10); game.TestSpawn(0, 3, 1, false, null);
+                acts[40] = () => game.TestRush(2); botFrom = 150; secs = 9; break;
+        }
+        int n = 0;
+        for (int f = 0; f < secs * 60; f++)
+        {
+            if (acts.TryGetValue(f, out var a)) a();
+            if (f >= botFrom && f % 6 == 0) game.BotStep();
+            Frames(v, 1); if (f % 2 == 0) Shot(v, dir, $"f{n++:00000}");
         }
     }
 
