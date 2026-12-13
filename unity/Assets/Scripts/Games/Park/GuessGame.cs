@@ -17,7 +17,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class GuessGame : IParkGame
+    public sealed class GuessGame : IParkGame, IParkCounted
     {
         const double BASE_Y = 460, H0 = 300;
         static readonly Dictionary<string, (string label, double mult, int level)> V = new Dictionary<string, (string, double, int)>
@@ -33,9 +33,13 @@ namespace SquishSquad.Games.Park
         public IList<string> How { get; } = new[]
         {
             "Someone is squashed under the glass. Who is it?",
-            "Tap their face. The glass lifts slowly, but the sooner you guess, the more points.",
+            "Tap their face before the glass lifts. Each right guess wins a coin, 2 behind the curtains!",
             "A wrong guess or running out of time costs a heart. You have three.",
         };
+        // (the user, 2026-12-13) no points: the counter is the coins won, 1 a right guess, 2 behind the curtains
+        public string CountUnit => "coins";
+        public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
+        public int MaxLevel => 0;
         public int PerLevel => 5;
         public string Unit => "right answers";
         public IList<ParkTwist> Twists { get; } = new[]
@@ -165,12 +169,11 @@ namespace SquishSquad.Games.Park
             if (i == ri)
             {
                 _wasRight = true; _right++; _streak++; _bestStreak = Math.Max(_bestStreak, _streak);
-                double bas = Math.Max(20, Math.Round(100 * (1 - p * 0.7) / 10) * 10);
-                double pts = Math.Round(bas * V[_cur.Variant].mult * (_cur.Extra != null ? V[_cur.Extra].mult : 1) * (_cur.Alike ? 1.2 : 1) * (_cur.Shuffle ? 1.2 : 1) / 5) * 5 + Math.Min(50, (_streak - 1) * 10);
-                long got = R.Add(pts);
-                R.Sfx("sd_nodePop"); R.Sfx("sd_star1");
+                int got = _cur.Has("sliver") ? 2 : 1;   // the coins: 1, 2 behind the curtains
+                R.AddRaw(got);
+                R.Sfx("sd_nodePop"); R.Sfx("sd_star1"); R.Sfx("coin");
                 R.Burst("star", 640, 300, 12, 180);
-                R.Points(got, 640, 230, "#16a86a");
+                R.Float(got == 2 ? "+2 coins" : "+1 coin", 640, 230, "#c27a00");
                 if (p < 0.3) R.Float("SUPER QUICK!", 640, 330, "#c02bd9", true);
                 else if (_streak >= 3 && _streak % 3 == 0) R.Float("STREAK x" + _streak, 640, 330, "#c02bd9", true);
                 _waitT = R.At(0.95, 0.55);

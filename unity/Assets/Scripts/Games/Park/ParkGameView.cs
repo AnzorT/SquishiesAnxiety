@@ -96,6 +96,7 @@ namespace SquishSquad.Games.Park
             string at = lv.Count == 0 ? "" : lv.Count == 1 ? " A twist joins at level " + lv[0] + "!" : " New twists join at levels " + string.Join(", ", lv.GetRange(0, lv.Count - 1)) + " and " + lv[lv.Count - 1] + "!";
             if (Game is IParkCounted pc && pc.MaxLevel > 0)
                 return $"Every {Game.PerLevel} {Game.Unit} is a level up, {pc.MaxLevel} levels: more friends and faster worries.{at} Each {pc.CountUnit.TrimEnd('s')} pays {pc.CoinsFor(1)} coins.";
+            if (Game is IParkCounted) return $"Every {Game.PerLevel} {Game.Unit} is a level up: it gets faster.{at}";
             return $"Every {Game.PerLevel} {Game.Unit} is a level up: it gets faster and points count more.{at}";
         }
         static string Num(long n) => n.ToString("#,0", CultureInfo.InvariantCulture);
