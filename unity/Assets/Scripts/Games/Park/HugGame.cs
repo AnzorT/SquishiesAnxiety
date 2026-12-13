@@ -8,8 +8,8 @@
 // in a hug "their faces happy, and those with arms raise them to the right or left, toward whoever they hug"): they
 // walk on the Crib's own gaits (House/HouseWalk) turned the way they go, their faces (worried, teary, happy, startled)
 // and arms are the rig's ext channels, sent only when the rounded numbers change; a hug is the rig's park_hug move (its
-// arms free to reach: rive-rig.js) turned to the partner, the arm on the partner's side up high. At most 8 at a time
-// (each live creature costs the rig's step: OPTIMIZATION.md). Plain C#.
+// arms free to reach: rive-rig.js) turned to the partner, the arm on the partner's side up high. 5 in the room at
+// level 1, two more each level, at most 20 (from level 9; each live creature costs the rig's step: OPTIMIZATION.md). Plain C#.
 using System;
 using System.Collections.Generic;
 using SquishSquad.House;
@@ -82,7 +82,7 @@ namespace SquishSquad.Games.Park
         ParkRun R;
         readonly List<Sq> _sqs = new List<Sq>();
         int _hugs, _combo, _bestCombo;
-        double _lastHug = -99, _nextWorry;
+        double _lastHug = -99, _nextWorry, _enterIn;
         bool _hinted;
         Sq _drag, _target; double _ddx, _ddy;
 
@@ -90,7 +90,7 @@ namespace SquishSquad.Games.Park
         // a creature's box (world units at the front: its body ~170 tall), the most turned to the side it walks (the
         // face still seen), the most in the room
         const double BX = 205, SideMax = 64;
-        const int MaxSq = 8;
+        const int MaxSq = 20;   // (the user, 2026-12-13: up to 20 in the room)
         static double Depth(double y) => 0.78 + 0.22 * (y - FY0) / (FY1 - FY0);
         static double HeadY(Sq s) => s.Y - H0 * Depth(s.Y) * 0.9;
         static bool Worried(Sq s) => s.Worry > 0 && s.Mode != "cry";
@@ -121,7 +121,7 @@ namespace SquishSquad.Games.Park
         public void Begin(ParkRun run)
         {
             R = run; _sqs.Clear(); Array.Clear(_fx, 0, FxN);
-            _hugs = 0; _combo = 0; _bestCombo = 0; _lastHug = -99; _nextWorry = 1.6; _drag = null; _target = null; _hinted = false;
+            _hugs = 0; _combo = 0; _bestCombo = 0; _lastHug = -99; _nextWorry = 1.6; _enterIn = 0; _drag = null; _target = null; _hinted = false;
             var keys = R.Shuffle(POOL);
             for (int i = 0; i < 5; i++) { var s = Make(keys[i], 220 + i * 210 + R.Rand(-40, 40), R.Rand(FY0 + 20, FY1 - 20)); s.Mode = "idle"; s.Wait = R.Rand(0.2, 1.5); }
         }
@@ -242,9 +242,11 @@ namespace SquishSquad.Games.Park
         public void Step(double dt)
         {
             if (R.Over) { foreach (var s in _sqs) s.Phase += dt; return; }
-            int want = Math.Min(MaxSq, (int)Math.Round(R.At(5, 10.4)));
-            if (_sqs.Count < want)
+            int want = Math.Min(MaxSq, 5 + 2 * (R.Level - 1));   // 5 at level 1, two more a level, 20 from level 9
+            _enterIn -= dt;
+            if (_sqs.Count < want && _enterIn <= 0)
             {
+                _enterIn = 0.7;   // (one at a time walking in)
                 var used = new HashSet<string>(); foreach (var q in _sqs) used.Add(q.Key);
                 var free = new List<string>(); foreach (var p in POOL) if (!used.Contains(p)) free.Add(p);
                 bool left = R.Chance(0.5);
@@ -348,8 +350,8 @@ namespace SquishSquad.Games.Park
                 s.Box(0, 0, 250, 46, new SquishSquad.Ui.BoxStyle { Background = ParkArt.Glass, Radius = 999, BorderWidth = 3, BorderColor = "rgba(255,255,255,0.92)" });
                 s.Text("CALM", 16, 15, ParkArt.Text(16, "#ffffff", ParkArt.Nun));
                 s.Text(calmN + "/" + n, 66, 13, ParkArt.Text(20, "#ffffff"));
-                s.Box(108, 16, 126, 14, new SquishSquad.Ui.BoxStyle { Background = "rgba(255,255,255,0.25)", Radius = 6 });
-                if (calmN > 0) s.Box(108, 16, (float)(126.0 * calmN / Math.Max(1, n)), 14, new SquishSquad.Ui.BoxStyle { Gradient = new[] { "#8fd0ff", "#ff9ad8" }, GradientAngle = 90, Radius = 6 });
+                s.Box(124, 16, 110, 14, new SquishSquad.Ui.BoxStyle { Background = "rgba(255,255,255,0.25)", Radius = 6 });
+                if (calmN > 0) s.Box(124, 16, (float)(110.0 * calmN / Math.Max(1, n)), 14, new SquishSquad.Ui.BoxStyle { Gradient = new[] { "#8fd0ff", "#ff9ad8" }, GradientAngle = 90, Radius = 6 });
                 return s;
             }, ParkCanvas.At(22, 654), 1, 4);
         }
