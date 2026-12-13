@@ -33,10 +33,10 @@ namespace SquishSquad.Games.Park
         public IList<string> How { get; } = new[]
         {
             "Someone is squashed under the glass. Who is it?",
-            "Tap their face before the glass lifts. Each right guess wins a coin, 2 behind the curtains!",
+            "Tap their face before the glass lifts. Each right guess wins 2 coins, 4 behind the curtains!",
             "A wrong guess or running out of time costs a heart. You have three.",
         };
-        // (the user, 2026-12-13) no points: the counter is the coins won, 1 a right guess, 2 behind the curtains
+        // (the user, 2026-12-13) no points: the counter is the coins won, 2 a right guess, 4 behind the curtains
         public string CountUnit => "coins";
         public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
         public int MaxLevel => 0;
@@ -169,11 +169,11 @@ namespace SquishSquad.Games.Park
             if (i == ri)
             {
                 _wasRight = true; _right++; _streak++; _bestStreak = Math.Max(_bestStreak, _streak);
-                int got = _cur.Has("sliver") ? 2 : 1;   // the coins: 1, 2 behind the curtains
+                int got = _cur.Has("sliver") ? 4 : 2;   // the coins: 2, 4 behind the curtains
                 R.AddRaw(got);
                 R.Sfx("sd_nodePop"); R.Sfx("sd_star1"); R.Sfx("coin");
                 R.Burst("star", 640, 300, 12, 180);
-                R.Float(got == 2 ? "+2 coins" : "+1 coin", 640, 230, "#c27a00");
+                R.Float($"+{got} coins", 640, 230, "#c27a00");
                 if (p < 0.3) R.Float("SUPER QUICK!", 640, 330, "#c02bd9", true);
                 else if (_streak >= 3 && _streak % 3 == 0) R.Float("STREAK x" + _streak, 640, 330, "#c02bd9", true);
                 _waitT = R.At(0.95, 0.55);
