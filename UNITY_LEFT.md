@@ -49,7 +49,7 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   flatter (flat 0.12, shadow 0.3, sideways 0.16) with the glass waiting 40% of the time before it lifts; level 8 two
   twists at once (`COMBOS`: shadow+spin, curtains+sideways, shadow+curtains, spin+sideways, shadow+sideways; half the
   rounds); level 9 the faces swap places twice while you choose (60% of rounds; keys go by place); level 10 six faces.
-  Shown to the user as pictures (`twists <dir>`, `HARD=1`); levels still to be agreed.
+  Shown to the user as pictures (`twists <dir>`, `HARD=1`); the user agreed all four, 2026-12-13.
   Coins, no points (the user, 2026-12-13): the counter counts coins, 2 per right guess, 4 when the round has the
   curtains (combos with curtains too); the run pays what the counter shows, no 150 cap; the best is kept apart
   (`parkgames.v1.guess.count`). Streaks and SUPER QUICK are praise only now.
