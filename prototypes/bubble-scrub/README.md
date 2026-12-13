@@ -1,7 +1,7 @@
 # Bubble Scrub (prototype)
 
 The bathroom's game, as a playable sketch. The point is each squishy's clean meter: pick who needs a bath (the dirty
-ones are picked for you), scrub each spot with the right tool (sponge: mud, shampoo: a messy head; no ear cleaning, the user, 2026-12-13), take
+ones are picked for you), they all hop into the tub together at the same size, scrub each spot on whoever you like with the right tool (sponge: mud, shampoo: a messy head; no ear cleaning, the user, 2026-12-13), take
 the shower off its hook and rinse, and their meter fills up. The shampoo pours from the upturned bottle, drips down
 the fur and lathers pink; the dirt sits in the fur (multiplied, masked by the squishy's body), and the dirt, suds and
 shampoo ride on the drawn head through every wiggle and shake. How dirty each one is comes from its meter. No clock, no

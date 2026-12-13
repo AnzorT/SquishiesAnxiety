@@ -89,7 +89,9 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
 
 Picked by the user from three ideas (mock-ups: `tools/unity/bedroom-test -- bathmock`). The point is each squishy's
 clean meter (the user: "the whole point of the game is to fill up the character clean meter"), so no levels and no
-stars: pick who needs a bath (their meters shown, the dirty ones picked); how dirty each one is comes from its meter
+stars: pick who needs a bath (their meters shown, the dirty ones picked); they all get in the tub together, side by
+side at one size (300 for one ... 135 for five, clear of the taps), each with its own clean meter over its head, and
+any of them can be scrubbed and rinsed at any time, no taking turns (the user, 2026-12-13); how dirty each one is comes from its meter
 (mud always; a messy head under 38 %; up to six spots); the right tool on each spot (sponge: mud,
 shampoo: a messy head; the ear swab and its earwax were taken out, the user 2026-12-13: only soap, shampoo and the shower) fills the meter to 90 %, the rinse with the shower (taken off its hook, on a hose)
 to full. The shampoo is squeezed from the upturned bottle (a pink stream, drops that land and drip down the fur)
@@ -99,7 +101,7 @@ their spacing; the rig redraws its shapes and its W points stay at rest, and in 
 head as it turns), so they follow every wiggle, turn, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
 moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
 cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
-arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The
+arriving, faster as you go, into the tub's three seats (the mat when it's full); three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The
 bathroom is the player's own at its renovation tier (the user: "the bathroom needs to match the room's texture level"):
 in the sketch, five pictures drawn by the house (`house-test kitchenbg src/rooms/tier<n>.json`, each tier's surfaces and
 pieces, every piece facing front, the ceiling light moved off the squishy's head with `lx`), the tub's colours by the

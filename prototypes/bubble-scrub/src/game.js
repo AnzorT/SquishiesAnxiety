@@ -1,12 +1,14 @@
 // Bubble Scrub: the bathroom's game (2026-12-01, a playable sketch; not in the app). The point is each squishy's clean
 // meter (the user: "the whole point of the game is to fill up the character clean meter"), so there are no levels and
-// no stars: you pick who needs a bath (their meters shown, the dirty ones picked for you), and how dirty each one is
-// comes from its meter (a little mud at 80 %; mud and a messy head near 0). Scrubbing each spot with the right
+// no stars: you pick who needs a bath (their meters shown, the dirty ones picked for you), they all get in the tub
+// together, the same size, and you scrub whoever you like, in any order (the user, 2026-12-13: no taking turns); how
+// dirty each one is comes from its meter (a little mud at 80 %; mud and a messy head near 0). Scrubbing each spot with the right
 // tool fills the meter, the rinse with the shower tops it up to full. Each tool is taught by a tip the first time its
 // dirt shows up; the wrong tool just makes them grumpy for a moment. Duchess is ticklish (her pink spot: slowly); on a
 // bath of three or more the water cools (the hot tap glows). No clock (the user: "there is no need for a timer").
-// Blitz is the coin mode and leaves the meters alone: dirty squishies keep arriving, faster as you go; three hearts (a
-// wrong tool, a splash, cold water) and it's over when the line is full.
+// Blitz is the coin mode and leaves the meters alone: dirty squishies keep arriving, faster as you go, into the tub's
+// three seats (or the mat when it's full); three hearts (a wrong tool, a splash, cold water) and it's over when the
+// line is full.
 // The bathroom is the player's own at its renovation tier (the user: "the bathroom needs to match the room's texture
 // level"): its walls, floor, ceiling and pieces drawn by the house (src/rooms: house-test kitchenbg, one per tier; in the
 // app, the player's own bathroom), the tub's look by the tier too; the tub and shower are drawn here (art/*.svg,
@@ -58,8 +60,9 @@
   const spotL = svgLayer(4);                                            // the dirt on the one in the tub, multiplied into its fur
   spotL.style.mixBlendMode = 'multiply';
   // (its mask: the squishy's own body, drawn white, so the dirt never leaves its fur)
-  spotL.innerHTML = '<defs><filter id="bsSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter><filter id="bsWhite"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter><mask id="bsMask" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1800" height="1200"><use id="bsMaskUse" filter="url(#bsWhite)"/></mask></defs>';
-  const maskUse = spotL.querySelector('#bsMaskUse');
+  // (each squishy in the tub has its own: bsMask-<key>, made when its spots are)
+  spotL.innerHTML = '<defs><filter id="bsSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter><filter id="bsWhite"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter></defs>';
+  const maskDefs = spotL.querySelector('defs');
   const dirt = svgLayer(4);                                             // its suds, the ticklish marks
   const front = layer(ART.tubFront, 5); layer(ART.taps, 6);
   const matL = svgLayer(6);                                             // the bath mat the line waits on
@@ -122,9 +125,15 @@
   })();
 
   // ---- the squishies ------------------------------------------------------------------------------------------------------
-  // where they stand (their feet): in the tub, waiting in line on the mat (left, the front one by the tub), done (right)
-  const SEAT = { x: 585, y: 394, s: 300 }, MAT = i => ({ x: 252 - i * 50, y: 498 - (i % 2) * 6, s: 80 }), DONE = i => ({ x: 908 + (i % 5) * 36, y: 512 - (i % 2) * 6, s: 70 });
-  const LINE = 4;   // the mat holds four
+  // where they stand (their feet): in the tub, waiting in line on the mat (left, the front one by the tub), done (right).
+  // The tub holds the whole bath at once (the user, 2026-12-13: everyone in the tub the same size, all scrubbed at
+  // once, no taking turns): n seats side by side across the tub, clear of the taps at its left end (x 420-860), all one
+  // size, the size the tub fits (300 for one, 226 for three, 135 for five, shoulders just touching), sunk so the rim
+  // hides the same share of each
+  const SEAT = (i, n) => { if (n === 1) return { x: 600, y: 394, s: 300 }; const slot = 420 / n, s = Math.min(300, slot / 0.62); return { x: 640 + (i - (n - 1) / 2) * slot, y: 330 + 0.215 * s, s }; };
+  const MAT = i => ({ x: 252 - i * 50, y: 498 - (i % 2) * 6, s: 80 }), DONE = i => ({ x: 908 + (i % 5) * 36, y: 512 - (i % 2) * 6, s: 70 });
+  const RIM = 326;   // the tub's rim: what's below it is behind the tub
+  const LINE = 2, BZ_SEATS = 3;   // Blitz: three in the tub, two can wait on the mat (that's all five: one more due and it's over)
   const CR = {};
   function creature(key) {
     if (CR[key]) return CR[key];
@@ -209,12 +218,18 @@
   const TICKLE_SVG = r => `<g><circle r="${r + 10}" fill="none" stroke="#ff7eb3" stroke-width="3" stroke-dasharray="5 6"/><path d="M${-r - 24} ${-r}q4-7 8 0t8 0M${r + 8} ${-r - 8}q4-7 8 0t8 0M${r + 6} ${r + 12}q4-7 8 0t8 0" stroke="#ff5ea0" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
 
   // ---- the game ---------------------------------------------------------------------------------------------------------------
-  let L = null, mode = 'home', tool = 'sponge', cur = null, queue = [], done = [], away = [], T = 0, hearts = 0, coldT = 0, temp = 80, score = 0, mistakes = 0, cleaned = 0, spotsDone = 0, combo = 0, bestCombo = 0;
-  let foam = [], rinseNeed = false, rinse0 = 1, finishing = 0, tickleAt = 0, shiverAt = 0, endAt = 0, endHow = '', run = 0;
+  // seats: the tub, one squishy (or none) a seat; a squishy in it: inTub once it's landed, finishing while it shakes off
+  // the rinse, done once clean (Bath Time: it stays in the tub, happy; Blitz: it hops out and the seat frees)
+  let L = null, mode = 'home', tool = 'sponge', seats = [], queue = [], done = [], away = [], T = 0, hearts = 0, coldT = 0, temp = 80, score = 0, mistakes = 0, cleaned = 0, spotsDone = 0, combo = 0, bestCombo = 0;
+  let foam = [], tickleAt = 0, shiverAt = 0, endAt = 0, endHow = '', run = 0;
   let before = {}, arriveT = 0, gap = 11, hint = null, hintUntil = 0, tip = null, tipQ = [], picks = null;
   let SAVE = {}; try { SAVE = JSON.parse(localStorage.getItem('bubblescrub.v1') || '{}'); } catch (e) { /* none */ }
   const save = () => { try { localStorage.setItem('bubblescrub.v1', JSON.stringify(SAVE)); } catch (e) { /* full */ } };
   let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tub = () => seats.filter(c => c && c.inTub);                       // those in the tub (landed)
+  const busy = () => tub().filter(c => !c.done && !c.finishing);           // those still to scrub or rinse
+  const anyRinse = () => busy().some(c => c.rinseNeed);
+  const foamOf = c => foam.filter(f => !f.gone && f.c === c).length;
 
   // how dirty one is (0 clean ... 1 filthy): from its clean meter; in Blitz, a little dirtier as it goes
   function dirtOf(k) { return L && L.blitz ? clamp(0.3 + 0.04 * cleaned + rnd() * 0.35, 0.3, 0.95) : clamp(1 - (METER[k] == null ? 0.5 : METER[k]), 0.05, 1); }
@@ -237,47 +252,65 @@
     if (TICKLISH[c.key]) { const m = out.find(s => s.kind === 'mud') || out[0]; if (m) m.tickle = true; }
     return out;
   }
-  // a bath: the picked ones, dirtiest first (Bath Time); or Blitz
+  // a bath: everyone picked hops into the tub at once (Bath Time); or Blitz
   function begin(kind, keys) {
     run++; const bz = kind === 'blitz';
     L = bz ? { name: 'Bath Blitz', blitz: 1, temp: 1, squad: KEYS.slice() } : { name: 'Bath Time', temp: keys.length >= 3 ? 0.35 + 0.3 * (keys.length - 3) : 0, squad: keys.slice() };
     mode = 'play'; seed = 7 + (Date.now() % 100000);
     T = 0; hearts = bz ? 3 : 0; coldT = 0; temp = 82; score = 0; mistakes = 0; cleaned = 0; spotsDone = 0; combo = 0; bestCombo = 0; endAt = 0; tool = 'sponge'; hint = null; tip = null; tipQ = [];
-    for (const k in CR) { CR[k].el.style.visibility = 'hidden'; CR[k].mud.innerHTML = ''; CR[k].hop = null; }
-    demoC = null; done = []; away = []; cur = null; foam.forEach(f => f.el.remove()); foam = []; clearGel(); spotG.innerHTML = ''; tkG.innerHTML = ''; sparkG.innerHTML = ''; popG.innerHTML = ''; before = {};
-    if (bz) { const sh = KEYS.slice().sort(() => rnd() - 0.5); queue = sh.slice(0, 2); away = sh.slice(2); gap = 11; arriveT = 9; }
-    else { queue = keys.slice().sort((a, b) => METER[a] - METER[b]); queue.forEach(k => { before[k] = METER[k]; }); }
-    queue.forEach((k, j) => { const c = creature(k); c.el.style.visibility = ''; c.spots = newSpots(c); put(c, MAT(j), crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c); });
-    show(null); drawTray(); drawMat(); big(bz ? 'BATH BLITZ!' : 'BATH TIME!', 1.2); next();
+    for (const k in CR) resetC(CR[k]);
+    demoC = null; done = []; away = []; queue = []; foam.forEach(f => f.el.remove()); foam = []; clearGel(); spotG.innerHTML = ''; tkG.innerHTML = ''; sparkG.innerHTML = ''; popG.innerHTML = ''; before = {};
+    let ins;
+    if (bz) { const sh = KEYS.slice().sort(() => rnd() - 0.5); ins = sh.slice(0, 2); away = sh.slice(2); gap = 9; arriveT = 6; seats = new Array(BZ_SEATS).fill(null); }
+    else { ins = keys.slice().sort((a, b) => METER[a] - METER[b]); ins.forEach(k => { before[k] = METER[k]; }); seats = new Array(ins.length).fill(null); }
+    // they wait on the mat a moment, then all hop in (a little after each other)
+    ins.forEach((k, j) => { const c = creature(k); c.el.style.visibility = ''; c.spots = newSpots(c); put(c, MAT(j), crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c); });
+    const order = bz ? [1, 0, 2] : ins.map((k, j) => j);
+    ins.forEach((k, j) => setTimeout(() => { if (mode === 'play' && L && !endAt) seatIn(creature(k), order[j]); }, 250 + j * 220));
+    show(null); drawTray(); drawMat(); big(bz ? 'BATH BLITZ!' : 'BATH TIME!', 1.2);
   }
-  // the next one hops in from the mat
-  function next() {
-    cur = null; rinseNeed = false; finishing = 0; hint = null; 
-    if (!queue.length) { if (L.blitz) { if (!away.length) return; arrive(); } else return end('clean'); }
-    const k = queue.shift(), c = creature(k), r = run; c.mud.innerHTML = '';
-    queue.forEach((q, j) => hop(CR[q], MAT(j), 380, null));
-    hop(c, SEAT, 700, () => { if (r !== run) return; cur = c; snd.plop(); splash(585, 330, 10); ext(c, { frown: 0.3, smile: -0.25 }); buildSpots(c); tipsFor(c); }, crl);
-    drawMat();
+  function resetC(c) { c.el.style.visibility = 'hidden'; c.mud.innerHTML = ''; c.hop = null; c.inTub = c.done = false; c.finishing = 0; c.rinseNeed = false; c.wob = 0; c.seat = -1; if (c.spotG) c.spotG.innerHTML = ''; if (c.tkG) c.tkG.innerHTML = ''; }
+  // one hops into its seat in the tub (from the mat, or straight in as it arrives)
+  function seatIn(c, i) {
+    const r = run; seats[i] = c; c.seat = i; c.inTub = false; c.done = false; c.finishing = 0; c.rinseNeed = false; c.mud.innerHTML = '';
+    hop(c, SEAT(i, seats.length), 700, () => { if (r !== run) return; c.inTub = true; snd.plop(); splash(c.x, 330, 8); ext(c, { frown: 0.3, smile: -0.25 }); buildSpots(c); tipsFor(c); }, crl);
   }
-  // Blitz: one more dirty one arrives at the end of the line (from those away)
+  const freeSeat = () => { for (const i of [1, 0, 2, 3, 4]) if (i < seats.length && !seats[i]) return i; return -1; };
+  // Blitz: the front of the mat's line hops into a free seat
+  function fromMat() {
+    const i = freeSeat(); if (i < 0 || !queue.length) return;
+    const c = creature(queue.shift()); queue.forEach((q, j) => hop(CR[q], MAT(j), 380, null)); seatIn(c, i); drawMat();
+  }
+  // Blitz: one more dirty one arrives (from those away): straight into the tub if there's room, else onto the mat
   function arrive() {
     const k = away.splice(Math.floor(rnd() * away.length), 1)[0], c = creature(k);
-    c.spots = newSpots(c); c.el.style.visibility = ''; c.hop = null; put(c, { x: -70, y: 500, s: 80 }, crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c);
-    queue.push(k); hop(c, MAT(queue.length - 1), 650, null); snd.plop(); drawMat();
+    resetC(c); c.spots = newSpots(c); c.el.style.visibility = ''; put(c, { x: -70, y: 500, s: 80 }, crl2); ext(c, { frown: 0.25, smile: -0.2, close: 0 }); dressMud(c);
+    const i = freeSeat(); snd.plop();
+    if (i >= 0) seatIn(c, i); else { queue.push(k); hop(c, MAT(queue.length - 1), 650, null); }
+    drawMat();
   }
   function dressMud(c) { // a little mud on the ones waiting
     c.mud.innerHTML = c.spots.slice(0, 3).map((s, i) => `<g data-i="${i}">${mudSvg(6 + (i % 2) * 2, s.seed)}</g>`).join('');
   }
-  // its height from the nose to the top of its head (ears included), measured on its drawing once
+  // its height from the nose to the top of its head (ears included), measured on its drawing once; and its top
   function height(c) {
     if (c.D) return c.D;
     let top = 14; try { const svg = c.el.querySelector('svg'); const bb = svg && svg.getBBox(); if (bb && bb.height > 10) top = bb.y; } catch (e) { /* none */ }
     const W = c.rig && c.rig._I && c.rig._I.W, ny = W && W.nose ? W.nose[1] : 54;
+    c.top = clamp(top, -10, 40);
     return (c.D = clamp(ny - top, 24, 56));
   }
+  // its spots, in its own group masked by its own body (so the dirt never leaves its fur)
   function buildSpots(c) {
-    height(c); spotG.innerHTML = ''; tkG.innerHTML = '';
-    c.spots.forEach(s => { s.u = s.v = null; s.el = g(spotG, `<g class="d">${SPOT_SVG[s.kind](s.r, s.seed)}</g>`); s.d = s.el.firstChild; s.tk = s.tickle ? g(tkG, TICKLE_SVG(s.r)) : null; s.st = s.kind === 'head' ? g(tkG, STINK_SVG(s.r)) : null; });
+    height(c);
+    if (!c.spotG || !c.spotG.isConnected) c.spotG = g(spotG);
+    if (!c.tkG || !c.tkG.isConnected) c.tkG = g(tkG);
+    if (!c.maskUse || !c.maskUse.isConnected) {
+      const m = document.createElementNS(NS, 'mask'); m.id = 'bsMask-' + c.key; m.setAttribute('maskUnits', 'userSpaceOnUse'); m.setAttribute('x', -300); m.setAttribute('y', -300); m.setAttribute('width', 1800); m.setAttribute('height', 1200);
+      m.innerHTML = '<use filter="url(#bsWhite)"/>'; maskDefs.appendChild(m); c.maskUse = m.firstChild;
+    }
+    c.spotG.innerHTML = ''; c.tkG.innerHTML = '';
+    c.spots.forEach(s => { s.u = s.v = null; s.rim = 0; s.el = g(c.spotG, `<g class="d">${SPOT_SVG[s.kind](s.r * c.s / 300, s.seed)}</g>`); s.d = s.el.firstChild; s.tk = s.tickle ? g(c.tkG, TICKLE_SVG(s.r * c.s / 300)) : null; s.st = s.kind === 'head' ? g(c.tkG, STINK_SVG(s.r * c.s / 300)) : null; s.rr = s.r * c.s / 300; });
   }
   function end(how) {
     if (endAt) return; endAt = T + (how === 'clean' ? 0.9 : 0.6); endHow = how; tip = null; tipQ = [];
@@ -288,11 +321,11 @@
   // an oops (Blitz: a heart): a wrong tool, a splash, cold water
   const OOPS = []; function oops(why) { OOPS.push(why + "@" + T.toFixed(1)); mistakes++; combo = 0; if (L.blitz && hearts > 0) { hearts--; heartPop = 1; if (hearts <= 0) end('hearts'); } }
   let heartPop = 0;
-  // the one in the tub: its clean meter now (from where it started to 90 % as the spots go, the rinse the rest)
+  // one in the tub: its clean meter now (from where it started to 90 % as its spots go, the rinse the rest)
   function meterOf(c) {
     if (!c || !c.spots) return 0;
-    if (finishing) return 1;
-    if (rinseNeed) return lerp(0.9, 1, clamp(1 - foam.filter(x => !x.gone).length / rinse0, 0, 1));
+    if (c.finishing || c.done) return 1;
+    if (c.rinseNeed) return lerp(0.9, 1, clamp(1 - foamOf(c) / c.rinse0, 0, 1));
     const prog = c.spots.length ? c.spots.reduce((a, s) => a + (100 - s.hp), 0) / (c.spots.length * 100) : 1;
     return lerp(1 - c.dirt, 0.9, prog);
   }
@@ -302,26 +335,26 @@
   function tipsFor(c) { for (const k of ['mud', 'head']) if (c.spots.some(s => s.kind === k)) tipOnce(k); if (TICKLISH[c.key]) tipOnce('tickle'); }
   function tipDone(k, after) { if (tip && tip.k === k) tip.until = Math.min(tip.until, T + (after || 0.6)); }
   function tipFits(k) {
-    if (k === 'rinse') return rinseNeed && !finishing;
+    if (k === 'rinse') return anyRinse();
     if (k === 'cold') return L.temp && temp < 55;
-    if (k === 'tickle') return cur.spots.some(s => s.tickle && s.hp > 0);
-    return !rinseNeed && cur.spots.some(s => s.kind === k && s.hp > 0);
+    if (k === 'tickle') return busy().some(c => c.spots.some(s => s.tickle && s.hp > 0));
+    return busy().some(c => !c.rinseNeed && c.spots.some(s => s.kind === k && s.hp > 0));
   }
   function stepTip() {
     if (tip && T > tip.until) { SEEN[tip.k] = 1; saveSeen(); tip = null; }
-    while (!tip && tipQ.length && cur && !endAt) { const k = tipQ.shift(); if (!SEEN[k] && tipFits(k)) tip = { k, t0: T, until: T + 9 }; }
+    while (!tip && tipQ.length && tub().length && !endAt) { const k = tipQ.shift(); if (!SEEN[k] && tipFits(k)) tip = { k, t0: T, until: T + 9 }; }
   }
-  // the tool to pulse: the tip's, the rinse when it's time, the right one after a wrong one
+  // the tool to pulse: the tip's, the rinse when someone's ready for it and nobody's left to scrub, the right one after a wrong one
   function hintTool() {
     if (mode !== 'play') return null;
     if (tip && TIP[tip.k][0] && tool !== TIP[tip.k][0]) return TIP[tip.k][0];
-    if (rinseNeed && tool !== 'rinse') return 'rinse';
     if (hint && T < hintUntil && tool !== hint) return hint;
+    if (anyRinse() && tool !== 'rinse' && busy().every(c => c.rinseNeed)) return 'rinse';
     return null;
   }
 
   // ---- your finger ---------------------------------------------------------------------------------------------------------
-  let down = false, px = 0, py = 0, lx = 0, ly = 0, rubbed = 0, speed = 0, over = false, touchWrong = false, touchCleaned = false, wrongRub = 0, touchT0 = 0, ptrType = 'mouse';
+  let down = false, px = 0, py = 0, lx = 0, ly = 0, rubbed = 0, speed = 0, over = false, touchWrong = false, touchCleaned = false, wrongRub = 0, touchT0 = 0, ptrType = 'mouse', touchC = null;
   const TAP = { x: 328, y: 312 }, HOOK = { x: 866, y: 150 };
   function toStage(e) { const r = S.getBoundingClientRect(), k = r.width / 1170; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
   S.addEventListener('pointerdown', e => {
@@ -331,86 +364,93 @@
     [px, py] = toStage(e); lx = px; ly = py; down = true; over = true; touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T;
     // the hot tap (or its thermometer) warms the water
     if (L.temp && (Math.hypot(px - TAP.x, py - TAP.y) < 46 || (Math.abs(px - 268) < 24 && py > 172 && py < 340))) { temp = Math.min(100, temp + 38); snd.warm(); pop('warmer!', TAP.x, 262, 22, '#ffb08a'); steam(TAP.x, 296); down = false; tipDone('cold', 0.2); return; }
-    // the shower on its hook: take it
-    if (tool !== 'rinse' && (Math.hypot(px - HOOK.x, py - HOOK.y) < 50 || (px > 828 && px < 902 && py > 150 && py < 300))) pick('rinse');
+    // the shower on its hook: take it (not when the finger's on a squishy beside it)
+    if (tool !== 'rinse' && !under(px, py) && (Math.hypot(px - HOOK.x, py - HOOK.y) < 50 || (px > 828 && px < 902 && py > 150 && py < 300))) pick('rinse');
   });
   S.addEventListener('pointermove', e => { ptrType = e.pointerType || ptrType; [px, py] = toStage(e); over = true; });
   const up = () => { down = false; }; S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up); S.addEventListener('pointerleave', () => { over = false; });
   addEventListener('keydown', e => { const i = '123'.indexOf(e.key); if (i >= 0 && mode === 'play') pick(TOOLS[i].id); });
 
+  // the one under the finger: whose body it's on (the nearest, if two overlap)
+  function under(x, y) {
+    let best = null, bd = 1;
+    for (const c of busy()) { const d = Math.hypot(x - c.x, (y - (c.y - 0.55 * c.s)) * 1.25) / (c.s * 0.42); if (d < bd) { best = c; bd = d; } }
+    return best;
+  }
   function rub(dt) {
-    const d = Math.hypot(px - lx, py - ly); lx = px; ly = py; speed = lerp(speed, d / Math.max(dt, 0.001), 0.3); squeezing = false;
-    if (!down || !cur || finishing || endAt) return;
-    const c = cur, onBody = Math.hypot(px - c.x, (py - (c.y - 0.55 * c.s)) * 1.25) < c.s * 0.42;
+    const d = Math.hypot(px - lx, py - ly); lx = px; ly = py; speed = lerp(speed, d / Math.max(dt, 0.001), 0.3); squeezing = false; touchC = null;
+    if (!down || endAt) return;
     if (tool === 'rinse') { rinse(d); return; }
+    const c = touchC = under(px, py);
     // the shampoo: the first moment of each touch squeezes some out; holding still keeps squeezing, slower
-    squeezing = tool === 'shampoo' && onBody && (T - touchT0 < 0.5 || d < 1.5);
-    if (squeezing && T - lastSqueeze > (T - touchT0 < 0.5 ? 0.1 : 0.3)) squeeze();
-    if (tool === 'shampoo' && d > 0) for (const q of GEL) if (q.landed && !q.gone && Math.hypot(q.x - px, q.y - py) < 18 + q.r) { q.hp -= d * 1.4; if (q.hp <= 0) { q.gone = T; for (let j = 0; j < 4; j++) addFoam(q.x, q.y, 30, true); } }
-    if (!onBody || d <= 0) return;
-    const cold = L.temp && temp < 35;
+    squeezing = tool === 'shampoo' && !!c && (T - touchT0 < 0.5 || d < 1.5);
+    if (squeezing && T - lastSqueeze > (T - touchT0 < 0.5 ? 0.1 : 0.3)) squeeze(c);
+    if (tool === 'shampoo' && d > 0) for (const q of GEL) if (q.landed && !q.gone && Math.hypot(q.x - px, q.y - py) < 18 + q.r) { q.hp -= d * 1.4; if (q.hp <= 0) { q.gone = T; for (let j = 0; j < 4; j++) addFoam(q.x, q.y, 30, true, q.c); } }
+    if (!c || d <= 0) return;
+    const cold = L.temp && temp < 35, k = c.s / 300;
     // the spot under the finger: the nearest one this tool cleans (so a neighbour doesn't count as the wrong tool), else the nearest
     let hit = null, hd = 1e9, near = null, nd = 1e9;
-    for (const s of c.spots) { if (s.hp <= 0) continue; const dd = Math.hypot(px - s.x, py - s.y); if (dd >= s.r * 1.25 + 10) continue; if (TOOL_OF[s.kind] === tool && dd < hd) { hit = s; hd = dd; } if (dd < nd) { near = s; nd = dd; } }
+    for (const s of c.spots) { if (s.hp <= 0) continue; const dd = Math.hypot(px - s.x, py - s.y); if (dd >= s.rr * 1.25 + 10 * Math.max(k, 0.6)) continue; if (TOOL_OF[s.kind] === tool && dd < hd) { hit = s; hd = dd; } if (dd < nd) { near = s; nd = dd; } }
     if (!hit) hit = near;
     if (hit && TOOL_OF[hit.kind] !== tool) {   // the wrong tool on a spot: grumpy (once a touch, after a real rub on it, not just after a spot came clean), and the right one pulses
       wrongRub += d;
       if (!touchWrong && !touchCleaned && wrongRub > 34) {
-        touchWrong = true; oops('wrong ' + hit.kind + ' with ' + tool); snd.grump(); ext(c, { frown: 0.9, smile: -0.8 }); wobble = 0.5;
+        touchWrong = true; oops('wrong ' + hit.kind + ' with ' + tool); snd.grump(); ext(c, { frown: 0.9, smile: -0.8 }); c.wob = 0.5;
         const want = TOOL_OF[hit.kind]; hint = want; hintUntil = T + 3.5;
         pop(`Try the ${WORD[want]}!`, hit.x, hit.y - 44, 24, '#ffe27a');
-        setTimeout(() => cur === c && ext(c, { frown: 0.2, close: 0.6, smile: 0.5 }), 900);
+        setTimeout(() => c.inTub && !c.done && ext(c, { frown: 0.2, close: 0.6, smile: 0.5 }), 900);
       }
       return;
     }
     if (hit && hit.tickle && speed > 520) {   // the ticklish spot rubbed too fast: a splash
-      if (T > tickleAt) { tickleAt = T + 1.6; oops('tickle'); snd.giggle(); setTimeout(() => snd.splash(), 120); play(c, 'bath_splash'); splash(c.x, 320, 16); hit.hp = Math.min(100, hit.hp + 25); pop('Ticklish! Slower…', hit.x, hit.y - 46, 24, '#ffd6e4'); setTimeout(() => cur === c && play(c, 'idle'), 1400); }
+      if (T > tickleAt) { tickleAt = T + 1.6; oops('tickle'); snd.giggle(); setTimeout(() => snd.splash(), 120); play(c, 'bath_splash'); splash(c.x, 320, 16); hit.hp = Math.min(100, hit.hp + 25); pop('Ticklish! Slower…', hit.x, hit.y - 46, 24, '#ffd6e4'); setTimeout(() => c.inTub && !c.finishing && play(c, 'idle'), 1400); }
       return;
     }
-    rubbed += d; addFoam(px, py, d, tool === 'shampoo');
+    rubbed += d; addFoam(px, py, d, tool === 'shampoo', c);
     if (rubbed > 46) { rubbed = 0; Math.random() < 0.5 ? snd.squeak() : snd.scrub(); }
     if (!hit) return;
-    if (hit.tickle && T > tickleAt - 1) { if (Math.random() < 0.04) snd.giggle(); wobble = Math.max(wobble, 0.12); }
-    hit.hp -= d * (cold ? 0.14 : 0.36);
+    if (hit.tickle && T > tickleAt - 1) { if (Math.random() < 0.04) snd.giggle(); c.wob = Math.max(c.wob, 0.12); }
+    hit.hp -= d * (cold ? 0.14 : 0.36) / Math.max(k, 0.55);   // (a smaller squishy's spot is smaller: as quick to scrub)
     ext(c, { frown: 0, close: 0.65, smile: 0.55, hap: 0.3 });
     if (hit.hp <= 0) {
       hit.hp = 0; spotsDone++; touchCleaned = true; combo++; bestCombo = Math.max(bestCombo, combo); score += 100 * Math.min(5, combo);
       snd.clean(); sparkle(hit.x, hit.y, 6); if (L.blitz) pop('+' + 100 * Math.min(5, combo), hit.x, hit.y - 30, 22, '#ffe27a');
       tipDone(hit.kind); if (hit.tickle) tipDone('tickle');
-      if (c.spots.every(s => s.hp <= 0)) { rinseNeed = true; rinse0 = Math.max(1, foam.filter(f => !f.gone).length); pop('Now rinse!', c.x, 120, 32, '#9fe0f8'); tipOnce('rinse'); }
+      if (c.spots.every(s => s.hp <= 0)) { c.rinseNeed = true; c.rinse0 = Math.max(1, foamOf(c)); pop('Now rinse!', c.x, c.y - 0.95 * c.s, 26, '#9fe0f8'); tipOnce('rinse'); }
     }
   }
   function rinse(d) {
-    // the shower in your hand: suds near its spray wash away
+    // the shower in your hand: suds near its spray wash away; one all scrubbed and rinsed under it comes clean
     if (Math.random() < 0.6) drop(px + (Math.random() - 0.5) * 30, py + 18, 1);
     if (Math.random() < 0.15) snd.rinse();
     for (const f of foam) if (!f.gone && Math.hypot(f.x - px, f.y - (py + 30)) < 62) f.gone = T;
     for (const q of GEL) if (!q.gone && Math.hypot(q.x - px, q.y - (py + 30)) < 62) q.gone = T;
-    if (cur && rinseNeed && foam.filter(f => !f.gone).length < 10 && !finishing) { tipDone('rinse', 0.2); finish(); }
+    for (const c of busy()) if (c.rinseNeed && Math.abs(px - c.x) < c.s * 0.5 && foamOf(c) < Math.max(2, Math.min(10, c.rinse0 * 0.3))) { tipDone('rinse', 0.2); finish(c); }
   }
-  function finish() {
-    const c = cur, r = run; finishing = 1; rinseNeed = false; cleaned++; hint = null;
-    foam.forEach(f => { if (!f.gone) f.gone = T; }); GEL.forEach(q => { if (!q.gone) q.gone = T; });
-    play(c, 'bath_shake'); ext(c, { frown: 0, smile: 0.8, hap: 0.6 }); snd.splash(); splash(c.x, 300, 12); sparkle(c.x, c.y - 0.6 * c.s, 10);
-    score += 250; pop(L.blitz ? 'SQUEAKY CLEAN! +250' : 'SQUEAKY CLEAN!', c.x, 110, 32, '#9fe0f8');
+  function finish(c) {
+    const r = run; c.finishing = 1; c.rinseNeed = false; cleaned++; hint = null;
+    foam.forEach(f => { if (!f.gone && f.c === c) f.gone = T; }); GEL.forEach(q => { if (!q.gone && q.c === c) q.gone = T; });
+    play(c, 'bath_shake'); ext(c, { frown: 0, smile: 0.8, hap: 0.6 }); snd.splash(); splash(c.x, 300, 10); sparkle(c.x, c.y - 0.6 * c.s, 10);
+    score += 250; pop(L.blitz ? 'SQUEAKY CLEAN! +250' : 'SQUEAKY CLEAN!', c.x, c.y - 0.95 * c.s, 26, '#9fe0f8');
     if (!L.blitz) { METER[c.key] = 1; saveMeters(); }
     if (L.blitz && cleaned % 5 === 0 && hearts < 3) { hearts++; pop('+1 heart', 1000, 90, 22, '#ff9ec4'); }   // (every five clean: a heart back)
     setTimeout(() => {
-      if (r !== run || cur !== c) return; play(c, 'happy'); spotG.innerHTML = ''; tkG.innerHTML = '';
-      const slot = done.length; done.push(c.key); cur = null;
+      if (r !== run) return; play(c, 'happy'); c.spotG.innerHTML = ''; c.tkG.innerHTML = ''; c.finishing = 0; c.done = true;
+      if (!L.blitz) { if (seats.every(x => x && x.done)) end('clean'); setTimeout(() => r === run && play(c, 'idle'), 1500); return; }
+      // Blitz: the clean one hops out (and comes back dirty later); its seat frees for the next
+      seats[c.seat] = null; c.inTub = false; const slot = done.length; done.push(c.key);
       hop(c, DONE(slot % 5), 700, () => {
         if (r !== run) return; setTimeout(() => r === run && play(c, 'idle'), 800);
-        // Blitz: the clean ones head off (and come back dirty later)
-        if (L.blitz) setTimeout(() => { if (r !== run) return; hop(c, { x: 1260, y: 500, s: 70 }, 800, () => { if (r !== run) return; c.el.style.visibility = 'hidden'; done = done.filter(x => x !== c.key); away.push(c.key); }); }, 1500);
+        setTimeout(() => { if (r !== run) return; hop(c, { x: 1260, y: 500, s: 70 }, 800, () => { if (r !== run) return; c.el.style.visibility = 'hidden'; done = done.filter(x => x !== c.key); away.push(c.key); }); }, 1500);
       }, crl2);
-      next();
+      fromMat();
     }, 1300);
   }
 
   // ---- particles: suds, sparkles, drops, words ------------------------------------------------------------------------------
-  function addFoam(x, y, d, pink) {
+  function addFoam(x, y, d, pink, c) {
     if (foam.length > 170 || Math.random() > Math.min(1, d / 14)) return;
-    const r = 5 + Math.random() * 9, f = { x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, r, born: T, gone: 0, c: cur || demoC, u: null, v: null };
+    const r = 5 + Math.random() * 9, f = { x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, r, born: T, gone: 0, c: c || demoC, u: null, v: null };
     f.el = g(foamG, `<circle r="${r.toFixed(1)}" fill="${pink ? '#ffe6f1' : '#fff'}" stroke="${pink ? '#f4a6c8' : '#bfe3f2'}" stroke-width="1.6"/><circle cx="${(-r * 0.3).toFixed(1)}" cy="${(-r * 0.3).toFixed(1)}" r="${(r * 0.25).toFixed(1)}" fill="${pink ? '#fff6fa' : '#e8f7ff'}"/>`);
     f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(0.2)`);
     foam.push(f); if (Math.random() < 0.25) snd.fizz();
@@ -418,19 +458,19 @@
   // shampoo: drops squeezed from the upturned bottle fall onto the fur, slide down a little (a drip), and lather into pink
   // suds as you rub them in
   const GEL = []; let lastSqueeze = -9, squeezeN = 0, squeezing = false;
-  function squeeze() {
+  function squeeze(c) {
     if (GEL.filter(q => !q.gone).length > 16) return;
     const r = 7 + Math.random() * 3.5, x = px + (Math.random() - 0.5) * 14;
-    const q = { x, y: py - 40, x0: x, y0: py - 40, y1: py + (Math.random() - 0.5) * 10, t: 0, fall: 0.2, r, hp: 100, landed: false, lt: 0, slide: 0, drip: 10 + Math.random() * 16, gone: 0, c: cur, u: null, v: null };
+    const q = { x, y: py - 40, x0: x, y0: py - 40, y1: py + (Math.random() - 0.5) * 10, t: 0, fall: 0.2, r, hp: 100, landed: false, lt: 0, slide: 0, drip: 10 + Math.random() * 16, gone: 0, c, u: null, v: null };
     q.el = g(gelG, `<path d="M0 0V0" stroke="#ff7fb6" stroke-opacity=".75" stroke-width="${(r * 1.05).toFixed(1)}" stroke-linecap="round"/><g><ellipse rx="${r.toFixed(1)}" ry="${(r * 1.1).toFixed(1)}" fill="#ff7fb6" fill-opacity=".94" stroke="#d94c8c" stroke-width="1.5"/><ellipse cx="${(-r * 0.35).toFixed(1)}" cy="${(-r * 0.42).toFixed(1)}" rx="${(r * 0.32).toFixed(1)}" ry="${(r * 0.22).toFixed(1)}" fill="#fff" opacity=".85"/></g>`);
     q.tail = q.el.firstChild; q.blob = q.el.lastChild; GEL.push(q); lastSqueeze = T;
     if (squeezeN++ % 2 === 0) snd.squirt();
   }
-  function stepGel(dt, sc) {
+  function stepGel(dt) {
     for (let i = GEL.length - 1; i >= 0; i--) {
       const q = GEL[i]; q.t += dt;
       if (!q.landed) { const u = clamp(q.t / q.fall, 0, 1); q.y = lerp(q.y0, q.y1, u * u); if (u >= 1) { q.landed = true; q.lt = T; } }
-      else if (q.c && q.c === sc && sc.fr && sc.fr.face) { if (q.u == null) [q.u, q.v] = loc(sc, 'face', q.x, q.y1); const [x, y] = glob(sc, 'face', q.u, q.v); q.slide = q.drip * ease(clamp((T - q.lt) / 1.8, 0, 1)); q.x = x; q.y = y + q.slide; }
+      else if (q.c && q.c.ride && q.c.fr && q.c.fr.face) { const sc = q.c; if (q.u == null) [q.u, q.v] = loc(sc, 'face', q.x, q.y1); const [x, y] = glob(sc, 'face', q.u, q.v); q.slide = q.drip * ease(clamp((T - q.lt) / 1.8, 0, 1)); q.x = x; q.y = y + q.slide; }
       let op = 1; if (q.gone) { const u = (T - q.gone) / 0.3; if (u >= 1) { q.el.remove(); GEL.splice(i, 1); continue; } op = 1 - u; }
       const spread = q.landed ? 0.75 + 0.25 * ease(clamp((T - q.lt) / 0.2, 0, 1)) + 0.12 * Math.max(0, 1 - (T - q.lt) / 0.25) : 1, k = (0.45 + 0.55 * q.hp / 100) * spread, sy = q.landed ? k * (1 - 0.12 * Math.min(1, q.slide / 10)) : 1.35;
       q.el.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`); if (op < 1) q.el.setAttribute('opacity', op.toFixed(2));
@@ -481,25 +521,24 @@
   let hudKey = '';
   function drawHud() {
     if (mode !== 'play' || !L) { hs.innerHTML = ''; hudKey = ''; return; }
-    const c = cur, f = c ? meterOf(c) : 0, cool = L.temp && temp < 55, cold = L.temp && temp < 35, grab = rinseNeed && tool !== 'rinse' && !finishing;
+    const ins = tub(), ms = ins.map(c => meterOf(c)), cool = L.temp && temp < 55, cold = L.temp && temp < 35, grab = anyRinse() && tool !== 'rinse' && busy().every(c => c.rinseNeed);
     const tipU = tip ? clamp((T - tip.t0) / 0.25, 0, 1) : 0, n = L.squad.length;
-    const key = [L.name, c ? c.key : '', hearts, Math.round(heartPop * 8), Math.round(f * 200), score, cleaned, queue.length, Math.round(temp / 4), grab ? Math.round(T * 15) : 0, cool ? Math.round(T * 15) : 0, tip ? tip.k + Math.round(tipU * 10) : '', Math.round(T * 4) % 2].join('|');
+    const key = [L.name, ins.map((c, i) => c.key + Math.round(ms[i] * 200) + ',' + Math.round(c.x / 3) + ',' + Math.round(c.y / 3) + (c.done ? 'd' : '')).join(';'), hearts, Math.round(heartPop * 8), score, cleaned, queue.length, Math.round(temp / 4), grab ? Math.round(T * 15) : 0, cool ? Math.round(T * 15) : 0, tip ? tip.k + Math.round(tipU * 10) : '', Math.round(T * 4) % 2].join('|');
     if (key === hudKey) return; hudKey = key;
     const pul = 0.5 + 0.5 * Math.sin(T * 7);
-    let h = '';
-    // who's in the tub (Blitz: the line)
-    const name = L.blitz ? 'Bath Blitz' : c ? NAME[c.key] : 'Bath Time';
-    h += `<g transform="translate(92 22)">${outText(name, 0, 30, 30, '#fff0c4').replace('text-anchor="middle"', 'text-anchor="start"')}`;
-    if (L.blitz) { const full = queue.length >= LINE - 1; h += tag(0, 44, 70, 'BLITZ', '#3fa9dc') + tag(76, 44, 92, 'LINE ' + queue.length + '/' + LINE, full && Math.round(T * 4) % 2 ? '#e0533d' : full ? '#f47c2c' : '#ff8a3d'); }
-    else h += tag(0, 44, 112, 'BATH ' + Math.min(cleaned + 1, n) + ' OF ' + n, '#ff8a3d');
+    let h = `<defs><linearGradient id="cleanG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9f3ff"/><stop offset="1" stop-color="#3fb4e8"/></linearGradient></defs>`;
+    // the bath's name, and who's in (Blitz: the line)
+    h += `<g transform="translate(92 22)">${outText(L.name, 0, 30, 30, '#fff0c4').replace('text-anchor="middle"', 'text-anchor="start"')}`;
+    if (L.blitz) { const full = queue.length >= LINE; h += tag(0, 44, 70, 'BLITZ', '#3fa9dc') + tag(76, 44, 92, 'LINE ' + queue.length + '/' + LINE, full && Math.round(T * 4) % 2 ? '#e0533d' : full ? '#f47c2c' : '#ff8a3d'); }
+    else h += tag(0, 44, 124, (n === 1 ? '1 IN THE TUB' : n + ' IN THE TUB'), '#ff8a3d');
     h += '</g>';
-    // CLEAN: the one in the tub's own meter (where it started marked), filling as it's scrubbed and rinsed
-    const MX = 440, MW = 262, bw = MW - 23;
-    h += outText('CLEAN', MX - 46, 44, 20, '#ffe27a') + `<rect x="${MX}" y="20" width="${MW}" height="30" rx="15" fill="${BR}"/><rect x="${MX + 2.5}" y="22.5" width="${MW - 5}" height="24" rx="12" fill="#8a5530"/><rect x="${MX + 10}" y="27" width="${MW - 20}" height="15" rx="7.5" fill="${BR}"/>`;
-    h += `<rect x="${MX + 11.5}" y="28.5" width="${Math.max(0, bw * f).toFixed(1)}" height="12" rx="6" fill="url(#cleanG)"/>`;
-    if (c && !L.blitz) h += `<rect x="${(MX + 11.5 + bw * (1 - c.dirt) - 1.5).toFixed(1)}" y="25" width="3" height="19" rx="1.5" fill="#fff" opacity=".85"/>`;
-    if (c) h += outText(Math.round(f * 100) + '%', MX + MW - 34, 41, 14, '#fff');
-    h += `<defs><linearGradient id="cleanG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9f3ff"/><stop offset="1" stop-color="#3fb4e8"/></linearGradient></defs>`;
+    // each one's own CLEAN meter over its head (where it started marked), filling as it's scrubbed and rinsed
+    ins.forEach((c, i) => {
+      const f = ms[i], W = clamp(c.s * 0.5, 74, 120), bw = W - 8, x0 = c.x - W / 2, hy = c.oy + (c.top == null ? 10 : c.top) * c.s / 100, y0 = Math.max(70, hy - 26);
+      h += `<g><rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${W.toFixed(1)}" height="16" rx="8" fill="${BR}"/><rect x="${(x0 + 4).toFixed(1)}" y="${(y0 + 4).toFixed(1)}" width="${(bw * f).toFixed(1)}" height="8" rx="4" fill="${c.done ? '#7ddc7a' : 'url(#cleanG)'}"/>`;
+      if (!L.blitz && !c.done) h += `<rect x="${(x0 + 4 + bw * (1 - c.dirt) - 1).toFixed(1)}" y="${(y0 + 2).toFixed(1)}" width="2" height="12" rx="1" fill="#fff" opacity=".85"/>`;
+      h += outText(c.done ? '✓ ' + NAME[c.key] : NAME[c.key], c.x, y0 - 4, 14, c.done ? '#c8f7c0' : '#fff0c4') + '</g>';
+    });
     // how many bathed of how many (Blitz: the score, the hearts)
     if (L.blitz) {
       h += `<g>${pillTxt(716, 16, 140, score.toLocaleString('en-US'), STAR)}</g>`;
@@ -525,8 +564,8 @@
   }
   // the bath mat the line waits on (Blitz: red when it's nearly full)
   function drawMat() {
-    if (mode !== 'play' || !L) { matL.innerHTML = ''; return; }
-    const full = L.blitz && queue.length >= LINE - 1;
+    if (mode !== 'play' || !L || !L.blitz) { matL.innerHTML = ''; return; }   // (only Blitz has a line)
+    const full = queue.length >= LINE - 1;
     matL.innerHTML = `<rect x="44" y="478" width="252" height="32" rx="16" fill="${full ? '#ef8a7a' : '#7cc0e4'}" stroke="${BR}" stroke-width="3"/><rect x="54" y="485" width="232" height="18" rx="9" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 7" opacity=".8"/>`;
   }
   // the tools, down the right
@@ -568,8 +607,8 @@
   function show(html) { CAM.style.transform = html ? 'translateX(-300px)' : ''; card.hidden = veil.hidden = !html; if (html) card.innerHTML = html; ttl.hidden = mode !== 'home'; bBack.style.display = mode === 'home' ? 'none' : ''; tray.style.visibility = html || mode !== 'play' ? 'hidden' : ''; if (html) hs.innerHTML = ''; hudKey = ''; }
   // home: who needs a bath (their meters; the dirty ones picked), Bath Time or Blitz
   function home() {
-    if (mode === 'play' && L && !L.blitz && cur && !finishing) { METER[cur.key] = Math.max(METER[cur.key] || 0, meterOf(cur)); saveMeters(); }   // (a bath left midway keeps what was scrubbed)
-    run++; mode = 'home'; L = null; cur = null; endAt = 0; tip = null; tipQ = []; spotG.innerHTML = ''; tkG.innerHTML = ''; foam.forEach(f => f.el.remove()); foam = []; clearGel(); handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
+    if (mode === 'play' && L && !L.blitz) { for (const c of tub()) METER[c.key] = Math.max(METER[c.key] || 0, meterOf(c)); saveMeters(); }   // (a bath left midway keeps what was scrubbed)
+    run++; mode = 'home'; L = null; seats = []; queue = []; endAt = 0; tip = null; tipQ = []; spotG.innerHTML = ''; tkG.innerHTML = ''; foam.forEach(f => f.el.remove()); foam = []; clearGel(); handG.innerHTML = ''; matL.innerHTML = ''; showerHead.style.visibility = '';
     if (!picks) picks = new Set(KEYS.filter(k => METER[k] < 0.6));
     for (const k of [...picks]) if (METER[k] >= 0.95) picks.delete(k);
     demo();
@@ -586,7 +625,7 @@
   }
   function drawHome() {
     const n = picks.size;
-    show(`<h2>WHO NEEDS A BATH?</h2><div class="sub">The dirty ones are picked for you. Scrub each spot with the right tool, rinse, and their clean meter fills up!</div>
+    show(`<h2>WHO NEEDS A BATH?</h2><div class="sub">The dirty ones are picked for you. They all hop in the tub together: scrub each spot with the right tool, rinse, and their clean meters fill up!</div>
       <div class="squad">${KEYS.map(tile).join('')}</div>
       <div class="row"><button class="b" data-bath${n ? '' : ' disabled'}>${n ? 'BATH TIME' : 'PICK SOMEONE'}</button><button class="b hot" data-blitz>BLITZ</button></div>
       <div class="note tiers">Your bathroom's renovation: ${Object.keys(window.BATH_ROOMS || {}).map(Number).map(t => `<button class="tr${t === tier ? ' on' : ''}" data-tier="${t}" aria-label="Tier ${t}">Tier ${t}</button>`).join('')}</div>
@@ -595,16 +634,16 @@
   // the room at rest: the dirtiest one in the tub mid-scrub
   function demo() {
     L = { name: '', squad: [] }; seed = 42;
-    for (const k in CR) { CR[k].el.style.visibility = 'hidden'; CR[k].hop = null; CR[k].mud.innerHTML = ''; }
+    for (const k in CR) resetC(CR[k]);
     const k = KEYS.slice().sort((a, b) => METER[a] - METER[b])[0], c = creature(k);
-    c.el.style.visibility = ''; c.spots = newSpots(c); c.mud.innerHTML = ''; put(c, SEAT, crl); cur = null;
+    c.el.style.visibility = ''; c.spots = newSpots(c); c.mud.innerHTML = ''; put(c, SEAT(0, 1), crl);
     buildSpots(c); demoC = c; ext(c, { frown: 0, close: 0.65, smile: 0.55 });
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; addFoam(c.x + 40 + Math.cos(a) * 34, c.y - 0.62 * c.s + Math.sin(a) * 20, 30); }
   }
   let demoC = null;
   function intro() {
     mode = 'intro';
-    show(`<div class="mid"><div><span class="pill" style="background:#3fa9dc">BLITZ</span></div><div class="big">Bath Blitz</div><div class="tip">Dirty squishies keep coming, faster and faster. Scrub them before the mat fills up! A wrong tool, a splash or cold water costs a heart.</div><div class="tip" style="font-size:15px;color:#9a6a44">Just for coins: it doesn’t change anyone’s clean meter. Best: ${(SAVE.blitz || 0).toLocaleString('en-US')}</div></div><div class="row"><button class="b alt" data-home>BACK</button><button class="b hot" data-go-blitz>PLAY</button></div>`);
+    show(`<div class="mid"><div><span class="pill" style="background:#3fa9dc">BLITZ</span></div><div class="big">Bath Blitz</div><div class="tip">Dirty squishies keep jumping in the tub, faster and faster. Scrub them before the mat fills up! A wrong tool, a splash or cold water costs a heart.</div><div class="tip" style="font-size:15px;color:#9a6a44">Just for coins: it doesn’t change anyone’s clean meter. Best: ${(SAVE.blitz || 0).toLocaleString('en-US')}</div></div><div class="row"><button class="b alt" data-home>BACK</button><button class="b hot" data-go-blitz>PLAY</button></div>`);
   }
   function result() {
     mode = 'done';
@@ -637,7 +676,7 @@
   card.addEventListener('pointerdown', e => e.stopPropagation());
 
   // ---- every frame -----------------------------------------------------------------------------------------------------------
-  let last = 0, wobble = 0;
+  let last = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
@@ -646,18 +685,22 @@
       if (endAt && T >= endAt && mode === 'play') { result(); }
       if (L && L.temp && !endAt) {
         temp = Math.max(0, temp - dt * 2.6 * L.temp);
-        if (cur && temp < 55) tipOnce('cold');
-        if (cur && temp < 35 && T > shiverAt) { shiverAt = T + 2.2; snd.shiver(); ext(cur, { wide: 0.6, frown: 0.4 }); pop('Brrr!', cur.x + 130, 200, 24, '#bfe9fa'); }
+        const ins = busy();
+        if (ins.length && temp < 55) tipOnce('cold');
+        if (ins.length && temp < 35 && T > shiverAt) { shiverAt = T + 2.2; snd.shiver(); ins.forEach(c => ext(c, { wide: 0.6, frown: 0.4 })); pop('Brrr!', 585, 200, 24, '#bfe9fa'); }
         // Blitz: left cold too long costs a heart (every 6 s of it)
-        if (L.blitz && cur && temp < 35) { coldT += dt; if (coldT > 6) { coldT = 0; oops('cold'); pop('Too cold!', cur.x - 130, 200, 26, '#9fe0f8'); } } else coldT = 0;
+        if (L.blitz && ins.length && temp < 35) { coldT += dt; if (coldT > 6) { coldT = 0; oops('cold'); pop('Too cold!', 585, 170, 26, '#9fe0f8'); } } else coldT = 0;
       }
-      // Blitz: another dirty one arrives (faster as it goes); the mat full when one's due: over
-      if (L && L.blitz && !endAt && T >= arriveT) {
-        if (queue.length >= LINE) end('line');
-        else if (away.length) { arrive(); gap = Math.max(4.5, 11 - 0.5 * cleaned); arriveT = T + gap; }
-        else arriveT = T + 0.5;
+      // Blitz: another dirty one arrives (faster as it goes); the mat full when one's due: over. An empty tub: soon.
+      if (L && L.blitz && !endAt) {
+        if (!seats.some(Boolean) && !queue.length) arriveT = Math.min(arriveT, T + 1);
+        if (T >= arriveT) {
+          if (queue.length >= LINE) end('line');
+          else if (away.length) { arrive(); gap = Math.max(3.5, 9 - 0.4 * cleaned); arriveT = T + gap; }
+          else arriveT = T + 0.5;
+        }
+        if (queue.length && freeSeat() >= 0) fromMat();
       }
-      if (L && L.blitz && !endAt && !cur && !finishing && queue.length && !Object.values(CR).some(c => c.hop && c.hop.to === SEAT)) next();
       heartPop = Math.max(0, heartPop - dt * 1.5);
       rub(dt); stepTip();
       if (tool + '|' + hintTool() !== trayKey) drawTray();
@@ -670,42 +713,46 @@
       if (h.parent && u > 0.5 && c.el.parentNode !== h.parent) h.parent.appendChild(c.el);
       if (u >= 1) { c.hop = null; c.x = h.to.x; c.y = h.to.y; c.s = h.to.s; if (h.done) h.done(); }
     }
-    // the one in the tub: a little jiggle while scrubbed, shivering when cold, wobbling when cross
-    wobble = Math.max(0, wobble - dt);
+    // those in the tub: a little jiggle while scrubbed, shivering when cold, wobbling when cross
     for (const k in CR) {
       const c = CR[k]; if (c.el.style.visibility === 'hidden') continue;
-      let dx = 0, dy = 0;
-      if (c === cur || c === demoC) { if (down && mode === 'play') dy = Math.sin(T * 26) * 1.2; if (L && L.temp && temp < 35 && c === cur) dx = Math.sin(T * 70) * 2; if (wobble > 0 && c === cur) dx += Math.sin(T * 40) * 6 * wobble; }
+      let dx = 0, dy = 0; c.wob = Math.max(0, (c.wob || 0) - dt);
+      if (c === touchC || (c === demoC && down)) dy = Math.sin(T * 26) * 1.2;
+      if (c.inTub && !c.done) { if (L && L.temp && temp < 35) dx = Math.sin(T * 70) * 2; if (c.wob > 0) dx += Math.sin(T * 40) * 6 * c.wob; }
       draw(c, dx, dy);
       // the mud on those waiting
       if (c.mud.childNodes.length) { const [hx, hy] = pt(c, 'nose', FB.nose); c.mud.childNodes.forEach((m, i) => m.setAttribute('transform', `translate(${(hx + (i - 1) * c.s * 0.16).toFixed(1)} ${(hy - (i % 2) * c.s * 0.12).toFixed(1)})`)); }
     }
-    // the spots, stuck to the squishy's own face, masked by its body
-    const sc = cur || demoC; if (sc) { sc.hb = headOf(sc) || sc.hb; sc.fr = framesOf(sc); }
-    { const bd = sc && bodyOf(sc); if (bd) { maskUse.setAttribute('href', '#' + bd.id); maskUse.setAttribute('transform', `translate(${sc.ox.toFixed(1)} ${sc.oy.toFixed(1)}) scale(${(sc.s / 100).toFixed(4)})`); spotG.setAttribute('mask', 'url(#bsMask)'); } else spotG.removeAttribute('mask'); }
-    if (sc && sc.spots) for (const s of sc.spots) {
-      if (!s.el || !sc.fr || !sc.fr.face) continue;
-      if (s.u == null) {
-        // where it goes, once: from the rig's rest points
-        s.fk = 'face';
-        { const W = sc.rig && sc.rig._I && sc.rig._I.W, P = W && W[s.anchor] && isFinite(W[s.anchor][0]) ? W[s.anchor] : FB[s.anchor]; [s.u, s.v] = locB(sc, 'face', P[0] + s.dx, P[1] + (s.rel ? s.dy * (sc.D || 40) : s.dy)); }
+    // the spots, stuck to each squishy's own face, masked by its own body
+    const riders = mode === 'play' ? seats.filter(c => c && c.inTub) : demoC ? [demoC] : [];
+    for (const k in CR) CR[k].ride = false;
+    for (const sc of riders) {
+      sc.ride = true; sc.hb = headOf(sc) || sc.hb; sc.fr = framesOf(sc);
+      const bd = bodyOf(sc); if (sc.spotG && sc.maskUse) { if (bd) { sc.maskUse.setAttribute('href', '#' + bd.id); sc.maskUse.setAttribute('transform', `translate(${sc.ox.toFixed(1)} ${sc.oy.toFixed(1)}) scale(${(sc.s / 100).toFixed(4)})`); sc.spotG.setAttribute('mask', `url(#bsMask-${sc.key})`); } else sc.spotG.removeAttribute('mask'); }
+      if (!sc.spots || !sc.fr || !sc.fr.face) continue;
+      for (const s of sc.spots) {
+        if (!s.el) continue;
+        if (s.u == null) {   // where it goes, once: from the rig's rest points
+          const W = sc.rig && sc.rig._I && sc.rig._I.W, P = W && W[s.anchor] && isFinite(W[s.anchor][0]) ? W[s.anchor] : FB[s.anchor]; [s.u, s.v] = locB(sc, 'face', P[0] + s.dx, P[1] + (s.rel ? s.dy * (sc.D || 40) : s.dy));
+        }
+        [s.x, s.y] = glob(sc, 'face', s.u, s.v);
+        if (!s.rim) { s.rim = 1; const lim = RIM - s.rr - 4; if (s.y > lim && !sc.hop) { [s.u, s.v] = loc(sc, 'face', s.x, lim); [s.x, s.y] = glob(sc, 'face', s.u, s.v); } }   // (none behind the tub's rim, where you can't reach it: Bao's chin)
+        const a = s.hp / 100;
+        s.el.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`);
+        s.d.setAttribute('opacity', a.toFixed(2)); s.d.setAttribute('transform', `scale(${(0.7 + 0.3 * a).toFixed(2)})`);
+        if (s.st) { s.st.style.display = s.hp > 0 ? '' : 'none'; s.st.setAttribute('transform', `translate(${s.x.toFixed(1)} ${(s.y - 3 * Math.sin(T * 3)).toFixed(1)})`); s.st.setAttribute('opacity', a.toFixed(2)); }
+        if (s.tk) { s.tk.style.display = s.hp > 0 ? '' : 'none'; s.tk.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(Math.sin(T * 5) * 10).toFixed(1)}) scale(${(1 + 0.07 * Math.sin(T * 9)).toFixed(3)})`); }
       }
-      [s.x, s.y] = glob(sc, s.fk, s.u, s.v);
-      const a = s.hp / 100;
-      s.el.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`);
-      s.d.setAttribute('opacity', a.toFixed(2)); s.d.setAttribute('transform', `scale(${(0.7 + 0.3 * a).toFixed(2)})`);
-      if (s.st) { s.st.style.display = s.hp > 0 ? '' : 'none'; s.st.setAttribute('transform', `translate(${s.x.toFixed(1)} ${(s.y - 3 * Math.sin(T * 3)).toFixed(1)})`); s.st.setAttribute('opacity', a.toFixed(2)); }
-      if (s.tk) { s.tk.style.display = s.hp > 0 ? '' : 'none'; s.tk.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(Math.sin(T * 5) * 10).toFixed(1)}) scale(${(1 + 0.07 * Math.sin(T * 9)).toFixed(3)})`); }
     }
     // the suds: they swell in, and fade when rinsed
     for (let i = foam.length - 1; i >= 0; i--) {
       const f = foam[i]; let sc2 = Math.min(1, (T - f.born) * 6 + 0.2), op = 1;
-      if (f.c && f.c === sc && sc.fr && sc.fr.face) { if (f.u == null) [f.u, f.v] = loc(sc, 'face', f.x, f.y); [f.x, f.y] = glob(sc, 'face', f.u, f.v); }   // (riding on the face)
+      if (f.c && f.c.ride && f.c.fr && f.c.fr.face) { const sc = f.c; if (f.u == null) [f.u, f.v] = loc(sc, 'face', f.x, f.y); [f.x, f.y] = glob(sc, 'face', f.u, f.v); }   // (riding on the face)
       if (mode !== 'play') sc2 = 1;
       if (f.gone) { const u = (T - f.gone) / 0.35; if (u >= 1) { f.el.remove(); foam.splice(i, 1); continue; } op = 1 - u; sc2 *= 1 - 0.4 * u; }
       f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${(f.y + (f.gone ? (T - f.gone) * 40 : 0)).toFixed(1)}) scale(${sc2.toFixed(2)})`); if (op < 1) f.el.setAttribute('opacity', op.toFixed(2));
     }
-    stepGel(dt, sc); stepParts(dt); stepPops(dt); drawHud(); drawHand();
+    stepGel(dt); stepParts(dt); stepPops(dt); drawHud(); drawHand();
   }
 
   // ---- fit the window ------------------------------------------------------------------------------------------------------
@@ -714,8 +761,8 @@
   const boot = () => { if (!window.RiveRig || !window.RiveRig.REST) { setTimeout(boot, 30); return; } setTier(tier); home(); requestAnimationFrame(frame); };
   boot();
   window.__bs = {
-    begin, home, intro, pick, setTier, get cur() { return cur; }, get creatures() { return CR; }, get L() { return L; }, get foam() { return foam; },
-    get state() { return { mode, hearts, score, cleaned, mistakes, rinseNeed, temp, tool, tier, meter: cur ? meterOf(cur) : null, queue: queue.slice(), away: away.slice(), tip: tip && tip.k, hint: hintTool(), meters: Object.assign({}, METER) }; },
+    begin, home, intro, pick, setTier, get tub() { return tub(); }, get seats() { return seats; }, get creatures() { return CR; }, get L() { return L; }, get foam() { return foam; },
+    get state() { return { mode, hearts, score, cleaned, mistakes, rinse: tub().filter(c => c.rinseNeed).map(c => c.key), temp, tool, tier, meters_in_tub: Object.fromEntries(tub().map(c => [c.key, meterOf(c)])), queue: queue.slice(), away: away.slice(), tip: tip && tip.k, hint: hintTool(), meters: Object.assign({}, METER) }; },
     set: (x, y, d) => { if (d && !down) { touchWrong = false; touchCleaned = false; wrongRub = 0; touchT0 = T; } px = x; py = y; down = d; over = true; },
     meters: m => { Object.assign(METER, m); saveMeters(); picks = null; }, tips: () => { SEEN = {}; saveSeen(); },
     setTemp: v => { temp = v; }, get oops() { return OOPS; }, get pops() { return POPS.map(p => p.text + "@" + Math.round(p.x) + "," + Math.round(p.y) + " t" + p.t.toFixed(2)); }, get popHtml() { return popG.innerHTML.length; },
