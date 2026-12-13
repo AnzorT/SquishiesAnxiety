@@ -292,11 +292,11 @@ namespace SquishSquad.Games.Park
             // the creature's own body box (ParkRigBoxes): its height H0 (no wider than 340), standing on the cushion
             var bx = ParkRigBoxes.Of(_cur.Key); double rk = Math.Min(H0 / bx.h, 340 / bx.w), w = bx.w * rk, hh = bx.h * rk;
             double sx = 1, sy = 1;
-            // its shape: squeezed sideways, peeking (only a little squashed), or squashed flat (a shadow less so); flatter
+            // its shape: squeezed sideways, or squashed flat (a shadow less so); flatter
             // still from FlatLevel
             bool fl = _cur.Flat;
             if (_cur.Has("side")) { double s0 = fl ? 0.16 : 0.24; sx = s0 + (1 - s0) * ls; sy = Math.Min(1.1, 1 + (1 / sx - 1) * 0.18); }
-            else if (_cur.Has("sliver")) { sy = 0.86 + 0.14 * ls; sx = 1.08 - 0.08 * ls; }
+            // (behind the curtains it's squashed flat too: the user, 2026-12-13)
             else { double s0 = _cur.Has("shadow") ? (fl ? 0.3 : 0.42) : (fl ? 0.12 : 0.2); sy = s0 + (1 - s0) * ls; sx = Math.Min(1.5, Math.Min(360 / w, 1 + (1 / sy - 1) * 0.3)); }
             double wob = _phase == "guess" ? Math.Sin(t * 7) * 0.015 : 0;
             // the hit's wobble; on the reveal it springs back past its shape, then a happy hop or a droop
@@ -316,7 +316,7 @@ namespace SquishSquad.Games.Park
             // the next round's, mounted ahead and not seen
             if (_slot[_cs ^ 1] != null) c.Rig(SlotIds[_cs ^ 1], _slot[_cs ^ 1], 100 * rk * 1.15, cm, 0);
             double top = BASE_Y - hopY - hh * sy;
-            bool vert = _cur.Has("side"), plateOn = !vert && !_cur.Has("sliver");
+            bool vert = _cur.Has("side"), plateOn = !vert;
             double plateY = plateOn ? (_phase == "slam" ? 168 + (top - 26 - 168) * (1 - lift) : Math.Min(top - 26, BASE_Y - 26)) : 168;
             double gy = Math.Max(168, plateY);
             const string glassH = "<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#dcf4ff\" stop-opacity=\".8\"/><stop offset=\"1\" stop-color=\"#a0d7ff\" stop-opacity=\".55\"/></linearGradient></defs><rect x=\"1.5\" y=\"1.5\" width=\"337\" height=\"23\" rx=\"10\" fill=\"url(#g)\" stroke=\"#fff\" stroke-width=\"3\"/><rect x=\"34\" y=\"5\" width=\"102\" height=\"4\" rx=\"2\" fill=\"#fff\" fill-opacity=\".9\"/><rect x=\"0\" y=\"26\" width=\"340\" height=\"6\" rx=\"3\" fill=\"#1e063c\" fill-opacity=\".25\"/>";

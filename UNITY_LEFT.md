@@ -41,7 +41,7 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   `RIGS=0` leaves them out; `rigprobe <dir> <key>` draws one creature's poses).
 - Who's Squished?'s squished one is its **live creature** too (2026-12-13): startled (wide eyes, paws up) as the
   glass falls, eyes screwed shut and paws pinned and wriggling under it (easing as the glass lifts), the spin twist
-  is the rig's own 3D turn (`spin` channel), the shadow twist its tint (`RigSlot.Tint` 0: pitch black for the whole round, the reveal too; the curtains never open before the reveal: the user, 2026-12-13), the rig's `happy` move
+  is the rig's own 3D turn (`spin` channel), the shadow twist its tint (`RigSlot.Tint` 0: pitch black for the whole round, the reveal too; the curtains never open before the reveal, a 16-wide gap, the squishy squashed behind them too: the user, 2026-12-13), the rig's `happy` move
   when you get it, glum and teary when you don't. It stands on the cushion by its own body box (`ParkRigBoxes`, made
   by the tool's `rigboxes` mode: remake it when a creature's art changes). The next round's creature is mounted ahead,
   hidden, in a second slot (`sqA` / `sqB`), so 2 rigs at a time. It is never seen in its own shape first: hidden
