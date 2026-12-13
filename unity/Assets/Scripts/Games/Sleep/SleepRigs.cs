@@ -110,7 +110,7 @@ namespace SquishSquad.Games.Sleep
                 var pg = Rt.Get(I, "pg"); var prop = pg.IsNullish ? default : Rt.Get(pg, "prop");
                 if (!prop.IsNullish)
                 {
-                    string c0 = SleepArt.PC[Colour % 5][0], c1 = SleepArt.PC[Colour % 5][1];
+                    string c0 = SleepArt.PC[Colour % SleepArt.PC.Length][0], c1 = SleepArt.PC[Colour % SleepArt.PC.Length][1];
                     Rt.Set(prop, "innerHTML", $"<g data-lt=\"1\" display=\"none\"><path stroke=\"{SleepArt.BR}\" stroke-width=\"1.9\" stroke-linejoin=\"round\" fill=\"{c0}\"/><path fill=\"{c1}\" opacity=\".95\"/><path fill=\"none\" stroke=\"{c1}\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><path fill=\"none\" stroke=\"{c1}\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".9\"/></g>");
                     _g = Rt.Get(prop, "firstChild");
                     if (Rt.Get(_g, "childNodes").O is JsArray k && k.Len >= 5) { _p0 = k.At(0); _p1 = k.At(1); _p2 = k.At(2); _p3 = k.At(3); _p4 = k.At(4); }

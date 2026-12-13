@@ -5,6 +5,9 @@
 //        the rig's bath moves' lengths and the squad's points (eyes, nose, ears...) at rest and in a shake
 //   dotnet run -c Release --project tools/unity/bath-test -- shots <dir> [tier 1-5]
 //        the pages and the game's moments, one SVG each (Shots.cs); node tools/unity/bath-test/shots.mjs <dir> draws them
+//   dotnet run -c Release --project tools/unity/bath-test -- tubs <dir> [tier 1-5]
+//        the six tubs (1..6 in the bath), one SVG each, checking each takes as many as it holds
+//   node tools/unity/bath-test/tubs.mjs <playwright's node_modules>        the six tubs' pictures
 //   node tools/unity/bath-test/cut-art.mjs <playwright's node_modules>     the game's pictures (Resources/Bath)
 //   node tools/unity/bath-test/rooms.mjs <playwright's node_modules>       the bathroom at each tier (Resources/Bath/room-N)
 using System;
@@ -31,6 +34,7 @@ static partial class Program
         switch (cmd)
         {
             case "probe": return RigThread.Run(() => Probe());
+            case "tubs": return RigThread.Run(() => TubShots(args[1], args.Length > 2 ? int.Parse(args[2]) : 3));
             case "shots": return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bath"), args.Length > 2 ? int.Parse(args[2]) : 2));
             default: Console.WriteLine("probe | shots <dir> [tier 1-5]"); return 2;
         }

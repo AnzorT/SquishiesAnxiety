@@ -125,6 +125,38 @@ static partial class Program
         return ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]);
     }
 
+    // ---- the six tubs (2026-12-13): each one full (as many as it holds, all dirty), a moment into the bath -------------
+    static int TubShots(string dir, int tier)
+    {
+        BootRig();
+        Card.LoadXml = n => File.ReadAllText(Path.Combine(Res, "Cards", n + ".xml"));
+        Directory.CreateDirectory(dir);
+        int bad = 0;
+        for (int t = 1; t <= 6; t++)
+        {
+            double now = 1000; string rec = "";
+            var cl = new Dictionary<string, double>(); for (int i = 0; i < Owned.Length; i++) cl[Owned[i]] = 15 + i * 5;
+            var v = new BathFlowView(W, H, Owned, () => now)
+            {
+                Clean = k => cl.TryGetValue(k, out var c) ? c : 50, SetClean = (k, c) => cl[k] = c, StillSize = StillSizeOf,
+                LoadRecord = () => rec, SaveRecord = s => rec = s, Tier = tier, Tub = t,
+            };
+            v.Open(BathFlowView.Page.Games);
+            var g = v.Play;
+            void Step(double ms = 33.3) { now += ms; var p = v.Pieces(); SyncRigs(p); RigHost.Frame(ms); g.ReadPoints(BathRigPoints.Read, BathRigPoints.Rest, BathRigPoints.HideShadow); }
+            v.TestGo(BathFlowView.Page.Pick); for (int f = 0; f < 45; f++) Step();
+            int picks = g.Picks.Count;
+            v.TestBath(); for (int f = 0; f < 150; f++) Step();
+            now += 16; var pieces = v.Pieces(); SyncRigs(pieces); RigHost.Frame(16); g.ReadPoints(BathRigPoints.Read, BathRigPoints.Rest, BathRigPoints.HideShadow);
+            File.WriteAllText(Path.Combine(dir, "tub-" + t + ".svg"), Compose(pieces, W, H));
+            bool ok = picks == t && g.Squad.Count == t;
+            if (!ok) bad++;
+            Console.WriteLine((ok ? "  ok  " : "  BAD ") + "tub " + t + ": " + picks + " picked, " + g.Squad.Count + " in the bath");
+        }
+        Console.WriteLine(bad == 0 ? "tubs: all ok" : "tubs: " + bad + " failed");
+        return bad;
+    }
+
     // ---- the shots -------------------------------------------------------------------------------------------------------
     static int Shots(string dir, int tier)
     {

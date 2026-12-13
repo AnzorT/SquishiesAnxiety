@@ -82,10 +82,8 @@ const gel = r => `<path d="M0 ${F(-r * 1.2)}C${F(r * 0.7)} ${F(-r * 0.4)} ${F(r)
 // ---- the pieces: name -> [stage box x, y, w, h], scale, body, defs ----------------------------------------------------
 const P = {};
 const tubBack = art('tub-back'), tubFront = art('tub-front'), taps = art('taps'), shower = art('shower');
-for (let t = 1; t <= 5; t++) {
-  P['tub-back-' + t] = { box: [286, 296, 598, 68], k: 2, svg: tiered(tubBack, t) };
-  P['tub-front-' + t] = { box: [284, 318, 602, 204], k: 2, svg: tiered(tubFront, t) };
-}
+// (the tubs, 2026-12-13: tubs.mjs, six tubs after the catalog's Primary Tubs; the sketch's tub by tier no longer cut)
+void tubBack; void tubFront; void tiered;
 P.taps = { box: [298, 262, 120, 74], k: 2, svg: taps };
 P.shower = { box: [834, 144, 54, 162], k: 2, svg: shower.replace(/<g id="showerHead"[\s\S]*?<\/g>/, '') };
 P['shower-head'] = { box: [834, 118, 64, 64], k: 2, svg: shower.replace(/<path d="M845 300[^>]*\/>/g, '') };
