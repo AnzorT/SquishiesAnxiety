@@ -39,7 +39,9 @@ namespace SquishSquad.Games.Park
             if (wj != null) { ParkRoster.Walk = new SquishSquad.House.HouseWalk(wj.text); Resources.UnloadAsset(wj); }
         }
 
-        string BestKey => "parkgames.v1." + _id;
+        // (a counted game keeps its best count apart from the old points: Hug It Out from 2026-12-13)
+        bool _counted;
+        string BestKey => "parkgames.v1." + _id + (_counted ? ".count" : "");
         (long, int) LoadBest()
         {
             var s = PlayerPrefs.GetString(BestKey, "");
@@ -53,6 +55,7 @@ namespace SquishSquad.Games.Park
         {
             LoadAr();
             var game = ParkGames.Make(_id);
+            _counted = game is IParkCounted;
             _view = new ParkGameView(game, wDp, hDp, () => Clock.Now)
             {
                 OnBack = Exit,

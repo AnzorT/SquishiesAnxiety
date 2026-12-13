@@ -8,8 +8,9 @@
 // in a hug "their faces happy, and those with arms raise them to the right or left, toward whoever they hug"): they
 // walk on the Crib's own gaits (House/HouseWalk) turned the way they go, their faces (worried, teary, happy, startled)
 // and arms are the rig's ext channels, sent only when the rounded numbers change; a hug is the rig's park_hug move (its
-// arms free to reach: rive-rig.js) turned to the partner, the arm on the partner's side up high. 5 in the room at
-// level 1, two more each level, at most 20 (from level 9; each live creature costs the rig's step: OPTIMIZATION.md). Plain C#.
+// arms free to reach: rive-rig.js) turned to the partner, the arm on the partner's side up high. 4 in the room at
+// levels 1-2, one more every 2 levels, at most 20 (from level 33; each live creature costs the rig's step: OPTIMIZATION.md).
+// The score is the hugs (the top counter; 2 coins each: IParkCounted); 40 levels, the pace eased over them (Pace). Plain C#.
 using System;
 using System.Collections.Generic;
 using SquishSquad.House;
@@ -18,11 +19,16 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class HugGame : IParkGame
+    public sealed class HugGame : IParkGame, IParkCounted
     {
         static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako" };
-        const double FX0 = 90, FX1 = 1190, FY0 = 450, FY1 = 700, H0 = 160;
-        public const int RainLevel = 3, PanicLevel = 5;
+        const double FX0 = 30, FX1 = 1250, FY0 = 450, FY1 = 700, H0 = 160;
+        public const int RainLevel = 3, PickyLevel = 5, PanicLevel = 8, Levels = 40;
+        // (the user, 2026-12-13) the counter is the hugs, each pays 2 coins; 40 levels, a friend more every 2 levels; at level
+        // 5 picky ones who only take a hug from one friend (its face in a bubble by the cloud, a heart over that friend)
+        public string CountUnit => "hugs";
+        public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, 2 * count);
+        public int MaxLevel => Levels;
 
         public string Id => "hug";
         public string Title => "Hug It Out";
@@ -37,6 +43,7 @@ namespace SquishSquad.Games.Park
         public IList<ParkTwist> Twists { get; } = new[]
         {
             new ParkTwist(RainLevel, "Rain clouds", "A cloud past halfway starts to rain. Calm friends who bump into it catch the worry!"),
+            new ParkTwist(PickyLevel, "Picky friends", "Some worried squishies want one friend only: its face shows by the cloud, and a heart floats over that friend. Bring that friend for the hug!"),
             new ParkTwist(PanicLevel, "Panic!", "Tears spread: everyone standing close to a crying squishy gets worried too."),
         };
         public string OverTitle => "Too much worry!";
@@ -66,6 +73,9 @@ namespace SquishSquad.Games.Park
             public readonly Dictionary<string, double> E = new Dictionary<string, double>(), Sent = new Dictionary<string, double>();
             public readonly HouseWalk.State Gs = new HouseWalk.State();
             public double Spin, Wk, Gv = 1;
+            // a picky one (from PickyLevel): the only friend whose hug helps (its key; null: anyone calm); Wanted: some
+            // picky one is waiting for this one
+            public string Needs; public bool Wanted;
         }
         // little things flying about (hearts, tears, sweat, cloud puffs, sparkles): a ring of slots, nothing made a frame
         struct Fx { public int Kind; public double X, Y, Vx, Vy, G, T0, Dur, Size, Rot, Vr; }
@@ -91,6 +101,8 @@ namespace SquishSquad.Games.Park
         // face still seen), the most in the room
         const double BX = 205, SideMax = 64;
         const int MaxSq = 20;   // (the user, 2026-12-13: up to 20 in the room)
+        // the pace: easy at level 1 to hard at level 20, evenly, moving with the level bar between levels
+        double Pace(double easy, double hard) => easy + (hard - easy) * Math.Min(1, (R.Level - 1 + Math.Min(1, (double)R.Progress / Math.Max(1, R.PerLevel))) / (Levels - 1));
         static double Depth(double y) => 0.78 + 0.22 * (y - FY0) / (FY1 - FY0);
         static double HeadY(Sq s) => s.Y - H0 * Depth(s.Y) * 0.9;
         static bool Worried(Sq s) => s.Worry > 0 && s.Mode != "cry";
@@ -105,7 +117,24 @@ namespace SquishSquad.Games.Park
             _sqs.Add(s);
             return s;
         }
-        void PickTarget(Sq s) { s.Tx = R.Rand(FX0, FX1); s.Ty = R.Rand(FY0, FY1); s.Mode = "walk"; }
+        // where to wander: the roomiest of a few spots across the whole floor (farthest from where the others stand and
+        // are heading), so they spread out instead of all milling about the middle (the user, 2026-12-13)
+        void PickTarget(Sq s)
+        {
+            double bx = 0, by = 0, best = -1;
+            for (int i = 0; i < 6; i++)
+            {
+                double x = R.Rand(FX0, FX1), y = R.Rand(FY0, FY1), near = 1e9;
+                foreach (var o in _sqs)
+                {
+                    if (o == s) continue;
+                    double d1 = (o.X - x) * (o.X - x) + (o.Y - y) * (o.Y - y) * 2.5, d2 = (o.Tx - x) * (o.Tx - x) + (o.Ty - y) * (o.Ty - y) * 2.5;
+                    near = Math.Min(near, Math.Min(d1, d2));
+                }
+                if (near > best) { best = near; bx = x; by = y; }
+            }
+            s.Tx = bx; s.Ty = by; s.Mode = "walk";
+        }
         void Bubble(Sq s, string mood) { s.Bub = R.Clock; s.BubMood = mood; }
         /// <summary>A wobble now (+ squashed, − stretched) or a little hop (motion only: ParkArt.Jelly / Hop).</summary>
         void Bump(Sq s, double amp) { s.BumpAt = R.Clock; s.BumpAmp = amp; }
@@ -123,7 +152,7 @@ namespace SquishSquad.Games.Park
             R = run; _sqs.Clear(); Array.Clear(_fx, 0, FxN);
             _hugs = 0; _combo = 0; _bestCombo = 0; _lastHug = -99; _nextWorry = 1.6; _enterIn = 0; _drag = null; _target = null; _hinted = false;
             var keys = R.Shuffle(POOL);
-            for (int i = 0; i < 5; i++) { var s = Make(keys[i], 220 + i * 210 + R.Rand(-40, 40), R.Rand(FY0 + 20, FY1 - 20)); s.Mode = "idle"; s.Wait = R.Rand(0.2, 1.5); }
+            for (int i = 0; i < 4; i++) { var s = Make(keys[i], 170 + i * 310 + R.Rand(-40, 40), R.Rand(FY0 + 20, FY1 - 20)); s.Mode = "idle"; s.Wait = R.Rand(0.2, 1.5); }
         }
 
         // ---- the rules
@@ -132,12 +161,19 @@ namespace SquishSquad.Games.Park
             var c = _sqs.FindAll(s => Calm(s) && s.Glow <= 0 && s.Mode != "hug" && s.Mode != "enter" && s != _drag);
             if (c.Count == 0) return;
             var w = R.Pick(c); w.Worry = 0.04; w.CloudAt = R.Clock; w.StartleAt = R.Clock; Bump(w, -0.16);   // a startle: a jump, the cloud pops in
+            w.Needs = null;
+            if (R.Level >= PickyLevel && R.Chance(0.4))
+            {
+                // picky: one friend only (any other in the room, not one already waited for)
+                var f = _sqs.FindAll(o => o != w && o.Mode != "enter" && !o.Wanted && o.Needs == null);
+                if (f.Count > 0) { var fr = R.Pick(f); w.Needs = fr.Key; fr.Wanted = true; }
+            }
             R.Sfx("blip", 0.7);
         }
 
         void BurstTears(Sq s)
         {
-            s.Mode = "cry"; s.CryT = 2.4; s.Worry = 0; Bump(s, 0.26);
+            s.Mode = "cry"; s.CryT = 2.4; s.Worry = 0; s.Needs = null; Bump(s, 0.26);
             // a splash of tears
             double hk = Depth(s.Y), ey = s.Y - H0 * hk * 0.62;
             for (int i = 0; i < 10; i++) { int sd = i % 2 == 0 ? -1 : 1; Spawn(FxTear, s.X + sd * s.W * hk * 0.25, ey, sd * R.Rand(60, 200), -R.Rand(120, 300), 900, R.Rand(0.6, 0.9), R.Rand(0.8, 1.2), sd * 90); }
@@ -163,14 +199,14 @@ namespace SquishSquad.Games.Park
             a.X = ParkRun.Clamp(b.X + a.HugDir * (b.W * Depth(b.Y) * 0.52 + a.W * Depth(b.Y) * 0.32), FX0 - 40, FX1 + 40); a.Y = b.Y + 2;
             b.HugDir = -a.HugDir;
             a.Face = -a.HugDir; b.Face = -b.HugDir;   // they turn to each other
-            a.Mode = b.Mode = "hug"; a.HugT = b.HugT = HugDur; a.Worry = b.Worry = 0; a.CatchT = b.CatchT = 0;
+            a.Mode = b.Mode = "hug"; a.HugT = b.HugT = HugDur; a.Worry = b.Worry = 0; a.CatchT = b.CatchT = 0; a.Needs = b.Needs = null;
             double mx = (a.X + b.X) / 2, my = Math.Min(HeadY(a), HeadY(b));
             R.Burst("heart", mx, my + 30, 6, 110, 28);
             R.Sfx("sd_squeak"); R.Sfx("fs_heart");
             _combo = R.T - _lastHug < 3 ? _combo + 1 : 1; _lastHug = R.T; _bestCombo = Math.Max(_bestCombo, _combo); _hugs++;
             bool late = w > 0.75;
-            long pts = R.Add((10 + Math.Round(w * 30) + (late ? 25 : 0)) * _combo);
-            R.Points(pts, mx, my - 10, late ? "#d1307a" : "#c02bd9");
+            R.AddRaw(1);   // the score is the hugs
+            R.Float("+1 hug", mx, my - 10, late ? "#d1307a" : "#c02bd9");
             if (late) R.Float("Just in time!", mx, my - 70, "#8e1580");
             if (_combo >= 2) { R.Float("COMBO x" + _combo, 640, 250, "#c02bd9", true); R.Sfx("sd_star1", 1 + _combo * 0.08); }
             Bubble(a, "happy"); Bubble(b, "happy");
@@ -233,7 +269,18 @@ namespace SquishSquad.Games.Park
                 R.Sfx("sd_wrong");
                 s.X += s.X < o.X ? -60 : 60;
             }
-            else if (Worried(s) || Worried(o)) Hug(s, o);
+            else if (Worried(s) || Worried(o))
+            {
+                var wr = Worried(s) ? s : o; var other = wr == s ? o : s;
+                if (wr.Needs != null && other.Key != wr.Needs)
+                {
+                    // picky: not this friend
+                    R.Float("Only " + ParkRoster.Name(wr.Needs) + "!", wr.X, HeadY(wr) - 20, "#5a6f9a");
+                    R.Sfx("sd_wrong"); Bump(wr, 0.12); wr.StartleAt = R.Clock;
+                    s.X += s.X < o.X ? -60 : 60;
+                }
+                else Hug(s, o);
+            }
             else { R.Sfx("st_bounce"); s.X += s.X < o.X ? -50 : 50; s.BumpAt = R.Clock + Drop; s.BumpAmp = 0.3; Bump(o, 0.12); }
         }
         public void Key(string k) { }
@@ -242,7 +289,7 @@ namespace SquishSquad.Games.Park
         public void Step(double dt)
         {
             if (R.Over) { foreach (var s in _sqs) s.Phase += dt; return; }
-            int want = Math.Min(MaxSq, 5 + 2 * (R.Level - 1));   // 5 at level 1, two more a level, 20 from level 9
+            int want = Math.Min(MaxSq, 4 + (R.Level - 1) / 2);   // 4 at levels 1-2, a friend more every 2 levels, 20 from level 33
             _enterIn -= dt;
             if (_sqs.Count < want && _enterIn <= 0)
             {
@@ -255,8 +302,8 @@ namespace SquishSquad.Games.Park
                 R.Sfx("sd_hop");
             }
             _nextWorry -= dt;
-            if (_nextWorry <= 0) { StartWorry(); _nextWorry = R.At(5.5, 1.1) * R.Rand(0.75, 1.25); }
-            double grow = 1 / R.At(13, 4.8);
+            if (_nextWorry <= 0) { StartWorry(); _nextWorry = Pace(5.5, 1.3) * R.Rand(0.75, 1.25); }
+            double grow = 1 / Pace(13, 5);
             foreach (var s in _sqs)
             {
                 s.Phase += dt;
@@ -308,6 +355,9 @@ namespace SquishSquad.Games.Park
                     if (d < 70) { double push = (70 - d) * 0.5 * Math.Min(1, dt * 8), ux = dx / d, uy = dy / d / 1.6; a.X -= ux * push; a.Y -= uy * push; b.X += ux * push; b.Y += uy * push; }
                 }
             foreach (var s in _sqs) if (s.Mode != "enter") { s.X = ParkRun.Clamp(s.X, FX0 - 40, FX1 + 40); s.Y = ParkRun.Clamp(s.Y, FY0, FY1); }
+            // who's waited for by a picky one
+            foreach (var q in _sqs) q.Wanted = false;
+            foreach (var q in _sqs) if (q.Needs != null && Worried(q)) foreach (var o in _sqs) if (o.Key == q.Needs) o.Wanted = true;
             // worry spreads by touch (rain clouds); a glowing friend soothes
             foreach (var c in _sqs)
             {
@@ -315,10 +365,10 @@ namespace SquishSquad.Games.Park
                 if (Worried(c))
                 {
                     foreach (var g in _sqs)
-                        if (g.Glow > 0 && g != c && Dist(g, c) < 120)
+                        if (g.Glow > 0 && g != c && Dist(g, c) < 120 && (c.Needs == null || g.Key == c.Needs))
                         {
                             c.Worry -= 0.22 * dt;
-                            if (c.Worry <= 0.02) { c.Worry = 0; Bubble(c, "happy"); HopUp(c); R.Sfx("fs_heart"); long p = R.Add(5); R.Points(p, c.X, HeadY(c), "#c02bd9"); }
+                            if (c.Worry <= 0.02) { c.Worry = 0; c.Needs = null; Bubble(c, "happy"); HopUp(c); R.Sfx("fs_heart"); R.Float("Calm!", c.X, HeadY(c), "#c02bd9"); }
                             break;
                         }
                     continue;
@@ -548,11 +598,26 @@ namespace SquishSquad.Games.Park
                         c.Svg(ParkCanvas.N(ParkCanvas.N(id, "dr"), i), "hugdrops", 120, 16, () => Drops, cm * Affine.Translate(0, 66 + u * 22), 1 - u, 2);
                     }
                 c.Svg(ParkCanvas.N(id, "cl"), ParkCanvas.K("hugcloud", shade), 120, 92, () => CloudSvg(shade), cm, 1, 4);
+                if (s.Needs != null)
+                {
+                    // picky: the one friend it wants, in a little bubble by the cloud
+                    double nk = k * 0.62 * Math.Min(1, pin), nx = cx + 70 * k, ny = cy - 34 * k + Math.Sin(t * 3.1) * 3;
+                    c.Svg(ParkCanvas.N(id, "nb"), "hugneedbub", 86, 100, () => ParkArt.Bubble("#ff5cc6"), ParkCanvas.Mid(nx, ny, 86, 100, nk), 1, 4);
+                    double fw = 58 / Math.Max(1, ParkRoster.HW(s.Needs)), fh = 58;
+                    if (fw > 60) { fh *= 60 / fw; fw = 60; }
+                    c.Img(ParkCanvas.N(id, "nf"), ParkRoster.Body(s.Needs, "happy"), fw, fh, Affine.Translate(nx, ny - 5 * nk) * Affine.ScaleBy(nk, nk) * Affine.Translate(-fw / 2, -fh / 2 + 3));
+                }
                 if (w > 0.8)
                 {
                     double b = (t % 0.9) / 0.9; bool on = (b > 0.61 && b < 0.76) || (b > 0.85 && b < 0.93);
                     if (on) c.Svg(ParkCanvas.N(id, "bo"), "hugbolt", 28, 34, () => Bolt, cm * Affine.Translate(48, 58), 1, 2);
                 }
+            }
+            // waited for by a picky one: a heart bobbing over its head
+            if (s.Wanted && s.Mode != "hug")
+            {
+                double hb = 1 + 0.12 * Math.Sin(t * 8);
+                c.Svg(ParkCanvas.N(id, "wh"), "fxheart", 24, 24, ParkIcons.Heart, ParkCanvas.Mid(x + tx, HeadY(s) - lift - 26 + Math.Sin(t * 4) * 5, 24, 24, 1.5 * k * hb), 1, 2);
             }
             // a face bubble over the head (happy after a hug, sad when crying)
             double ba = R.Clock - s.Bub;
@@ -567,6 +632,9 @@ namespace SquishSquad.Games.Park
                 c.Img(ParkCanvas.N(id, "bf"), ParkRoster.Body(s.Key, s.BubMood), fw, fh, Affine.Translate(s.X, by - 5) * Affine.ScaleBy(sc, sc) * Affine.Translate(-fw / 2, -fh / 2 + 3), op);
             }
         }
+
+        static bool Free(Sq s) => !Worried(s) && s.Mode != "hug" && s.Mode != "cry" && s.Mode != "enter" && s.Mode != "drag";
+        bool Helpable(Sq w) { if (w.Needs == null) return true; foreach (var s in _sqs) if (s.Key == w.Needs && s != w && Free(s)) return true; return false; }
 
         /// <summary>(tests) the room's squishies: worry one now.</summary>
         public void Worry(int i, double w) { if (i < _sqs.Count) _sqs[i].Worry = w; }
@@ -585,9 +653,9 @@ namespace SquishSquad.Games.Park
         {
             x0 = y0 = x1 = y1 = 0;
             Sq w = null, c = null;
-            foreach (var s in _sqs) if (Worried(s) && s.Mode != "hug" && s.Mode != "enter" && (w == null || s.Worry > w.Worry)) w = s;
+            foreach (var s in _sqs) if (Worried(s) && s.Mode != "hug" && s.Mode != "enter" && Helpable(s) && (w == null || s.Worry > w.Worry)) w = s;
             if (w == null) return false;
-            foreach (var s in _sqs) if (!Worried(s) && s.Mode != "hug" && s.Mode != "cry" && s.Mode != "enter" && s.Mode != "drag" && (c == null || Dist(s, w) < Dist(c, w))) c = s;
+            foreach (var s in _sqs) if (Free(s) && (w.Needs == null || s.Key == w.Needs) && (c == null || Dist(s, w) < Dist(c, w))) c = s;
             if (c == null) return false;
             x0 = c.X; y0 = c.Y - 40; x1 = w.X + (c.X < w.X ? -10 : 10); y1 = w.Y - 40;
             return true;

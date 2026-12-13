@@ -31,6 +31,8 @@ namespace SquishSquad.Games.Park
         /// <summary>Successes a level.</summary>
         public int PerLevel = 6;
         public int Hearts = 3, MaxHearts = 3, Level = 1, Progress;
+        /// <summary>The last level (0: none): there the bar stays full and the run goes on.</summary>
+        public int MaxLevel;
         public long Score;
         /// <summary>Seconds played (not counting the twist cards' pauses).</summary>
         public double T;
@@ -70,7 +72,11 @@ namespace SquishSquad.Games.Park
         {
             if (Over) return;
             Count += n; Progress += n;
-            while (Progress >= PerLevel) { Progress -= PerLevel; Level++; LevelUps.Add(Level); }
+            while (Progress >= PerLevel)
+            {
+                if (MaxLevel > 0 && Level >= MaxLevel) { Progress = PerLevel; break; }
+                Progress -= PerLevel; Level++; LevelUps.Add(Level);
+            }
         }
 
         /// <summary>A heart lost; the run is over at none.</summary>

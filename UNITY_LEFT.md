@@ -29,8 +29,14 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   the way they go (never past 64 degrees side-on, so the face shows); worried / teary / startled / happy faces and the
   arms by ext channels (sent only when the rounded numbers change); a hug plays the new rig move `park_hug`
   (`webgame/design-rig/rive-rig.js`: a slow breath, arms free to reach, regenerated into `Creatures/Js/Gen` by
-  `tools/unity/rig/jsc.mjs`), facing you, the arm on the partner's side reaching out to it (armR ~100); crying plays `sob`. 5 in the room at
-  level 1, two more a level, up to 20 from level 9 (the user, 2026-12-13). **Perf to check on the A15:** up to 20 rigs stepping (Bubble Scrub shows 8), and HouseWalk.Step
+  `tools/unity/rig/jsc.mjs`), facing you, the arm on the partner's side reaching out to it (armR ~100); crying plays `sob`. 4 in the room at
+  levels 1-2, one more every 2 levels, up to 20 from level 33 (the user, 2026-12-13). Hug It Out's own rules since
+  then: the score IS the hugs (the top counter reads "N hugs"; `IParkCounted`: coins = 2 x hugs, no cap; the best is
+  kept apart in `parkgames.v1.hug.count`), 40 levels (`ParkRun.MaxLevel`: the bar stays full there and the run goes
+  on), the pace eased evenly over the 40 (`HugGame.Pace`); twists: rain 3, **picky friends 5** (40% of new worries
+  want one friend only: its face in a bubble by the cloud, a heart over that friend; anyone else is turned away,
+  "Only X!"; a glowing passer-by only soothes it if it's that friend), panic 8; wandering picks the roomiest of 6
+  spots across the whole floor, so they spread out. **Perf to check on the A15:** up to 20 rigs stepping (Bubble Scrub shows 8), and HouseWalk.Step
   makes a small dictionary per walking creature a frame (as in the Crib). The tool draws the rigs too (`RigSupport.cs`;
   `RIGS=0` leaves them out; `rigprobe <dir> <key>` draws one creature's poses).
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --

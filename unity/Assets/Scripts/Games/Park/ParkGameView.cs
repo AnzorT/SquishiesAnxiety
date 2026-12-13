@@ -68,7 +68,7 @@ namespace SquishSquad.Games.Park
         /// <summary>Sets the scene behind the how-to sheet (call once, after the hooks are set).</summary>
         public void Open()
         {
-            Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel };
+            Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0 };
             Game.Demo(Run);
             var b = Best?.Invoke() ?? (0, 0);
             _shownBest = b.score; _shownBestLv = b.level;
@@ -80,19 +80,29 @@ namespace SquishSquad.Games.Park
             Snd.Play("popOpen");
         }
 
-        string BestLine() => _shownBestLv > 0 ? $"Best: level {_shownBestLv} · {Num(_shownBest)}" : "No best yet: be the first!";
+        string BestLine() => _shownBestLv > 0 ? $"Best: level {_shownBestLv} · {ScoreText(_shownBest)}" : "No best yet: be the first!";
+        // the score as shown: points, or "N hugs" for a counted game (made only when it changes)
+        long _stN = -1; string _stS;
+        string ScoreText(long n)
+        {
+            if (n == _stN) return _stS;
+            _stN = n; _stS = Game is IParkCounted pc ? Num(n) + " " + pc.CountUnit : Num(n);
+            return _stS;
+        }
         string LevelLine()
         {
             var tw = Game.Twists; var lv = new List<string>();
             foreach (var t in tw) lv.Add(t.Level.ToString(CultureInfo.InvariantCulture));
             string at = lv.Count == 0 ? "" : lv.Count == 1 ? " A twist joins at level " + lv[0] + "!" : " New twists join at levels " + string.Join(", ", lv.GetRange(0, lv.Count - 1)) + " and " + lv[lv.Count - 1] + "!";
+            if (Game is IParkCounted pc && pc.MaxLevel > 0)
+                return $"Every {Game.PerLevel} {Game.Unit} is a level up, {pc.MaxLevel} levels: more friends and faster worries.{at} Each {pc.CountUnit.TrimEnd('s')} pays {pc.CoinsFor(1)} coins.";
             return $"Every {Game.PerLevel} {Game.Unit} is a level up: it gets faster and points count more.{at}";
         }
         static string Num(long n) => n.ToString("#,0", CultureInfo.InvariantCulture);
 
         void Start()
         {
-            Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel, Playing = true };
+            Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0, Playing = true };
             Game.Begin(Run);
             _ui.Phase = "play"; _ui.IntroSheet = null; _ui.Res = null; _ui.Toasts.Clear(); _toastLife.Clear();
             _twist = null; _newBest = false;
@@ -118,7 +128,7 @@ namespace SquishSquad.Games.Park
             DrawBursts(now);
             if (Phase == "intro") IntroTitle();
             // the yard's top bar, hint, toasts, sheet or results
-            _ui.Score = Num(Run.Score);
+            _ui.Score = ScoreText(Run.Score);
             _ui.Time = Phase == "intro" ? "" : "LV " + Run.Level.ToString(CultureInfo.InvariantCulture);
             _ui.Hint = Phase == "play" && _twist == null ? Game.Hint : null;
             var draws = _gm.Draw(_ui, now);
@@ -187,7 +197,7 @@ namespace SquishSquad.Games.Park
             Phase = "result";
             int lv = Run.Level;
             _newBest = Run.Score > _shownBest || lv > _shownBestLv;
-            int coins = Coins(Run.Score, lv), xp = Xp(lv);
+            int coins = Game is IParkCounted pc ? pc.CoinsFor(Run.Score) : Coins(Run.Score, lv), xp = Xp(lv);
             Finished?.Invoke(Run.Score, lv, coins, xp);
             if (Run.Score > _shownBest) _shownBest = Run.Score;
             if (lv > _shownBestLv) _shownBestLv = lv;
@@ -195,7 +205,7 @@ namespace SquishSquad.Games.Park
             _ui.Phase = "result";
             _ui.Toasts.Clear(); _toastLife.Clear();
             string sub = $"Level {lv} · {Game.Stats}" + (_newBest && Run.Score > 0 ? " · New best!" : "");
-            _ui.Res = new YardUi.Result { Title = Game.OverTitle, Score = Num(Run.Score), Sub = sub, Coins = "+" + coins, Stars = -1 };
+            _ui.Res = new YardUi.Result { Title = Game.OverTitle, Score = ScoreText(Run.Score), Sub = sub, Coins = "+" + coins, Stars = -1 };
             _ui.Res.Buttons.Add("Park"); _ui.Res.Buttons.Add("Play again");
         }
 

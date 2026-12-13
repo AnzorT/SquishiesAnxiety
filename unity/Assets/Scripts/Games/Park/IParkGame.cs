@@ -40,4 +40,16 @@ namespace SquishSquad.Games.Park
         /// <summary>The results card's line under the score (the run's numbers).</summary>
         string Stats { get; }
     }
+
+    /// <summary>A game whose score is a count of its successes (Hug It Out's hugs, 2026-12-13): the top counter and the
+    /// results show "N unit", its coins are its own (CoinsFor), and its levels stop at MaxLevel (the run goes on there).</summary>
+    public interface IParkCounted
+    {
+        /// <summary>What the counter counts ("hugs").</summary>
+        string CountUnit { get; }
+        /// <summary>The coins a run pays for `count`.</summary>
+        int CoinsFor(long count);
+        /// <summary>The last level (0: no end).</summary>
+        int MaxLevel { get; }
+    }
 }
