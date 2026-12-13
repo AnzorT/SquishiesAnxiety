@@ -71,6 +71,12 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   How hard a sleeper pushes is its weight times its spot from the middle (the user found it more complicated than
   they thought, 2026-12-13, but keeps it as it is for now; no spot marks or extra how-to line). The how-to sheet's demo sleepers were never added to the plank
   (fixed).
+- Squish Elevator's squishies are the Crib's **live creatures** (2026-12-13): walking in and off on the Crib's gaits
+  (`ParkRoster.Walk`), turned the way they go; waiting a little turned to the lift, crosser as patience runs down
+  (frown, a tapping foot, teary near the end; in a hurry, fidgety); paws up hopping in; "whee" paws up while the lift
+  moves, startled as it stops; beaming hopping out; `sob` then stomping off in tears. Sized by `ParkRigBoxes` to the
+  old heights (54 / 66 / 80). **At most 16 squishies at once now** (`MaxPax`, the rigs' cost; it was up to 8 a floor).
+  Garbage a frame 9.4 KB (was 8.3). Still on points.
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
   game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift

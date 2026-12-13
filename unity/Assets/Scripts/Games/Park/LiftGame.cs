@@ -5,17 +5,23 @@
 // grumpy, a heart. A delivery scores 10 + up to 20 for a quick trip, x the combo (deliveries < 3.2 s apart, up to x5).
 // Levels: every 6 deliveries. Twists: level 3 heavy squishies (weight 3), level 5 in a hurry (some come with half the
 // patience, a lightning bolt on their bubble). The building (sky, floors, shaft) is one picture made ahead
-// (Park/games/lift-bg, tools/unity/park-games); the lift, its cables, the plaques and the squishies move on it. Plain C#.
+// (Park/games/lift-bg, tools/unity/park-games); the lift, its cables, the plaques and the squishies move on it.
+// The squishies are the Crib's live creatures (2026-12-13): walking in and off on the Crib's gaits, turned the way they
+// go; waiting, a little turned to the lift and crosser as their patience runs down (a frown, a tapping foot, teary at
+// the end); paws up as they hop in; "whee" as the lift moves and startled when it stops; happy hopping out; stomping off
+// in tears when their patience is gone. At most MaxPax about at once (they're rigs now). Plain C#.
 using System;
 using System.Collections.Generic;
+using SquishSquad.House;
 using SquishSquad.Ui;
+using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
     public sealed class LiftGame : IParkGame
     {
-        const int FL = 5, CAP = 6;
+        const int FL = 5, CAP = 6, MaxPax = 16;
         const double FH = 123, BOT = 715, CAR_X = 552, CAR_W = 176, CAR_H = 108;
         static readonly double[] SIZE = { 0, 54, 66, 80 };
         static readonly double[] SL = { 492, 426, 360, 294 }, SR = { 788, 854, 920, 986 };
@@ -57,6 +63,11 @@ namespace SquishSquad.Games.Park
             public double H, X, Y, Pat = 1, Pd, Age, Rx, ShakeAt = -9, LandAt = -9, Ph;
             // its tween: a hop or a walk
             public bool Tw; public double X0, Y0, X1, Y1, Dur, Tt, Arc; public Action Then;
+            // its live creature: the rig, its body box and scale, the channels made this frame and the ones last sent,
+            // the gait's state, which way it's turned (degrees, + to its right), how much it's walking, its move
+            public RigSlot Rig; public (double x, double y, double w, double h) Bx; public double Rk, Spin, Wk, MovedAt = -9; public string Mv = "idle";
+            public readonly Dictionary<string, double> E = new Dictionary<string, double>(), Sent = new Dictionary<string, double>();
+            public readonly HouseWalk.State Gs = new HouseWalk.State();
         }
         sealed class Later { public double At; public Action Do; }
 
@@ -87,6 +98,8 @@ namespace SquishSquad.Games.Park
         // ---- passengers
         void Spawn(int floor = -1, int dest = -1, int w = 0, bool? left = null, bool settled = false)
         {
+            int alive = 0; foreach (var q in _pax) if (q.Mode != "gone") alive++;
+            if (alive >= MaxPax) return;
             if (floor < 0)
             {
                 var free = new List<int>();
@@ -106,7 +119,9 @@ namespace SquishSquad.Games.Park
             bool hurry = R.Level >= HurryLevel && !settled && R.Chance(0.3);
             var np = new Pax { Key = R.Pick(keys), W = w, H = SIZE[w], Floor = floor, Dest = dest, Left = L, Slot = L ? sl : sr, Piece = piece, Hurry = hurry, Ph = R.Rand(0, 3) };
             np.Pd = R.At(28, 11) * (hurry ? 0.55 : 1);
-            np.X = L ? EDGE_L : EDGE_R; np.Y = FeetY(floor); np.Flip = !L;
+            np.Bx = ParkRigBoxes.Of(np.Key); np.Rk = np.H / np.Bx.h;
+            np.Rig = new RigSlot { Key = np.Key, Later = true }; np.Rig.SetExt(np.Sent);
+            np.X = L ? EDGE_L : EDGE_R; np.Y = FeetY(floor); np.Flip = !L; np.Spin = L ? 60 : -60;
             _pax.Add(np);
             double tx = L ? SL[np.Slot] : SR[np.Slot];
             if (settled) { np.X = tx; np.Mode = "wait"; np.Flip = false; }
@@ -286,6 +301,7 @@ namespace SquishSquad.Games.Park
         public void Draw(ParkCanvas c)
         {
             double t = R.Clock;
+            _pdt = Math.Max(0, Math.Min(0.1, t - _poseT)); _poseT = t;
             c.Img("bg", "Park/games/lift-bg", 1560, 720, ParkCanvas.At(-140, 0));
             for (int i = 0; i < FL; i++)
             {
@@ -360,11 +376,10 @@ namespace SquishSquad.Games.Park
         {
             string id = ParkCanvas.N("p", p.Piece);
             bool ride = p.Mode == "ride";
-            double sc = ride ? 0.8 : 1, h = p.H * sc, w = h / ParkRoster.HW(p.Key);
+            double sc = ride ? 0.8 : 1, h = p.H * sc;
             double bob = 0, rot = 0, sx = 1, sy = 1, dx = 0;
-            if (p.Mode == "walk" || p.Mode == "out") { double v = 0.5 - 0.5 * Math.Cos(t * Math.PI / 0.32 + p.Ph); bob = -6 * v; rot = -4 + 8 * v; double c0 = 1 - v; sx = 1 + 0.06 * c0 * c0 * c0 - 0.03 * v; sy = 2 - sx; }
-            else if (p.Mode == "grump") { double v = 0.5 - 0.5 * Math.Cos(t * Math.PI / 0.2 + p.Ph); bob = -4 * v; rot = -7 + 14 * v; }
-            else { double v = 0.5 - 0.5 * Math.Cos((t + p.Ph) * Math.PI * 2 / 2.2); sx = 1 + 0.03 * v; sy = 1 - 0.03 * v; }
+            // (walking: the rig's own gait steps and bobs; stomping off: a cross wobble on top)
+            if (p.Mode == "grump" && p.Tw) { double v = 0.5 - 0.5 * Math.Cos(t * Math.PI / 0.2 + p.Ph); rot = -4 + 8 * v; }
             double su = (t - p.ShakeAt) / 0.4; if (su >= 0 && su < 1) dx = Math.Sin(su * 40) * 7 * (1 - su);
             // stretched in a hop's air, a wobble when it lands; riders jiggle when the car stops
             double j = ParkArt.Jelly(t - p.LandAt, 0.2);
@@ -372,8 +387,9 @@ namespace SquishSquad.Games.Park
             if (ride) j += ParkArt.Jelly(t - _bounceAt - 0.05, 0.12, 18);
             sx *= 1 + j; sy *= 1 - j;
             var at = car * Affine.Translate(p.X + dx, p.Y);
-            string mood = p.Mode == "out" ? "happy" : p.Mode == "grump" ? "sad" : "idle";
-            c.Img(id, ParkRoster.Body(p.Key, mood), w, h, at * Affine.Translate(0, bob) * Affine.Rotate(rot) * Affine.ScaleBy(sx * (p.Flip ? -1 : 1), sy) * Affine.Translate(-w / 2, -h));
+            Pose(p, t);
+            double k = p.Rk * sc;
+            c.Rig(id, p.Rig, 100 * k * 1.15, at * Affine.Translate(0, bob) * Affine.Rotate(rot) * Affine.ScaleBy(sx * k, sy * k) * Affine.Translate(-(p.Bx.x + p.Bx.w / 2), -(p.Bx.y + p.Bx.h)));
             if (p.Mode == "out" || p.Mode == "grump") return;
             // its bubble: the floor it wants, ringed by its patience
             bool small = ride;
@@ -398,6 +414,70 @@ namespace SquishSquad.Games.Park
                 return u;
             }, at * Affine.Translate(bx, byy), 1, 6);
         }
+
+        // ---- its live creature: which way it's turned, its gait, its face and arms (the rig's ext channels), its move
+        double _poseT, _pdt;
+        readonly List<string> _keys = new List<string>();
+        void Pose(Pax p, double t)
+        {
+            var E = p.E;
+            _keys.Clear(); _keys.AddRange(E.Keys); for (int i = 0; i < _keys.Count; i++) E[_keys[i]] = 0;
+            double dt = _pdt;
+            bool hop = p.Tw && p.Arc > 0, walking = p.Tw && p.Arc == 0, ride = p.Mode == "ride";
+            double dir = p.Tw ? Math.Sign(p.X1 - p.X0) : 0;
+            // turned the way it goes (never quite side-on, so its face shows), a little to the lift while it waits
+            double tgt = walking ? dir * 62 : hop ? dir * 28 : p.Mode == "wait" ? (p.Left ? 16 : -16) : 0;
+            double dd = ((tgt - p.Spin) % 360 + 540) % 360 - 180; p.Spin += dd * Math.Min(1, dt * 8);
+            p.Wk += ((walking ? 1 : 0) - p.Wk) * Math.Min(1, dt * 8);
+            var walk = ParkRoster.Walk;
+            if (walk != null) walk.Step(p.Key, p.Gs, E, p.Wk, dt, walking ? (p.Mode == "grump" ? 1.4 : 1) : 0, p.Spin);
+            E["spin"] = p.Spin;
+            string mv = "idle";
+            double impatient = ParkRun.Clamp((0.55 - p.Pat) / 0.55, 0, 1);
+            double shake = (t - p.ShakeAt) / 0.6;
+            if (p.Mode == "grump")
+            {
+                // patience gone: crying, then stomping off in tears
+                Add(E, "frown", 0.8); Add(E, "smile", -0.7); Add(E, "teary", 1);
+                if (!p.Tw) mv = "sob";
+            }
+            else if (p.Mode == "out")
+            {
+                // home: beaming, paws up on the hop out, then off it goes happy
+                Add(E, "hap", 1); Add(E, "smile", 1);
+                if (hop) { Add(E, "armL", 130); Add(E, "armR", 130); }
+            }
+            else if (ride)
+            {
+                if (hop) { Add(E, "wide", 0.6); Add(E, "hap", 0.6); Add(E, "smile", 0.6); Add(E, "armL", 130); Add(E, "armR", 130); }
+                else
+                {
+                    // riding: pleased, "whee" with paws up as the lift moves, startled as it stops
+                    Add(E, "smile", 0.5 - impatient); Add(E, "hap", 0.4 * (1 - impatient)); Add(E, "frown", 0.7 * impatient);
+                    if (_state == "moving") { Add(E, "wide", 0.5); Add(E, "open", 0.4); Add(E, "armL", 75); Add(E, "armR", 75); }
+                    double bu = t - _bounceAt; if (bu >= 0 && bu < 0.5) { double q = 1 - bu / 0.5; Add(E, "wide", q); Add(E, "open", 0.5 * q); }
+                }
+            }
+            else
+            {
+                // walking in or waiting: crosser as its patience runs down: a frown, a tapping foot, teary at the end;
+                // in a hurry it can't keep still
+                Add(E, "frown", 0.85 * impatient); Add(E, "smile", 0.25 - 0.8 * impatient);
+                if (p.Mode == "wait" && impatient > 0.2) Add(E, p.Left ? "footR" : "footL", 1.6 * Math.Max(0, Math.Sin(t * 10 + p.Ph)));
+                if (p.Pat < 0.28) { Add(E, "teary", Math.Min(1, (0.28 - p.Pat) / 0.15)); Add(E, "htilt", 3 * Math.Sin(t * 8 + p.Ph)); }
+                if (p.Hurry && p.Mode == "wait") { Add(E, "wide", 0.35); Add(E, "tilt", 2 * Math.Sin(t * 14 + p.Ph)); }
+            }
+            if (shake >= 0 && shake < 1) { Add(E, "frown", 0.6 * (1 - shake)); Add(E, "wide", 0.5 * (1 - shake)); }
+            if (mv != p.Mv) { p.Mv = mv; p.Rig.Play(mv); }
+            bool ch = false;
+            foreach (var kv in E)
+            {
+                double v = Math.Round(kv.Value * 100) / 100;
+                if (!p.Sent.TryGetValue(kv.Key, out var o) || Math.Abs(v - o) > 0.0049) { ch = true; break; }
+            }
+            if (ch) { _keys.Clear(); _keys.AddRange(E.Keys); foreach (var key in _keys) p.Sent[key] = Math.Round(E[key] * 100) / 100; p.Rig.SetExt(p.Sent); }
+        }
+        static void Add(Dictionary<string, double> e, string k, double v) => e[k] = (e.TryGetValue(k, out var o) ? o : 0) + v;
 
         /// <summary>(tests) A player's move: board who fits here, then take the riders home, else fetch the most impatient.</summary>
         public void BotStep()
