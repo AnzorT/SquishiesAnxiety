@@ -782,6 +782,14 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   `SquishSquad-debug.apk` (a Development Build). Debug: no email verification for new accounts, Google's test ads, the
   dev tools. Release: the verify screen (link in the email, then I'VE VERIFIED), the real ad unit
   (`Ads.RealRewardedUnit`). Checked: `tools/unity/auth-test -- emu` (41 checks, both paths, against the emulators).
+- **The tester gate: old versions stop** (2026-12-13): the loading screen reads Firestore `config/version`
+  `{ latest: "1.0.0" }` (`Backend/AppVersion.cs`); an app whose Player Settings > Version (now 1.0.0) is older gets the
+  "Update needed" pop-up (`App/UpdateView.cs`, `Ui/Screens/UpdateArt.cs`) and nothing else; its X and CLOSE APP end the
+  app (`App/AppQuit.cs`). No document / no answer in 8 s: the last `latest` read on the phone, else nobody stopped.
+  Checked: `auth-test -- emu` (the rules: readable signed out, not writable), `auth-test -- update <dir>` (pictures).
+  To retire a version: raise Version (and Bundle Version Code) for the new build, ship it, then set `latest` to it.
+- [ ] **Deploy `firestore.rules`** (config/version readable signed out) and create `config/version` with `latest`.
+  Until the rules are deployed the check can't read the document and stops nobody.
 - [ ] **Real ads**: put the real AdMob app id in `Plugins/Android/RewardedAds.androidlib/AndroidManifest.xml` and the
   real rewarded unit in `App/Ads.cs` `RealRewardedUnit` (until then a release still shows Google's test ads).
 - [ ] **Release setup** (`UNITY_TODO.md`): the real AdMob ids (see above), the Unity license

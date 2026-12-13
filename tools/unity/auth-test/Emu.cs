@@ -166,6 +166,38 @@ static class Emu
         }
         finally { AuthModel.SkipEmailVerify = false; }
 
+        // The tester gate (Backend/AppVersion.cs): config/version's `latest`, read signed out by the loading screen.
+        Console.WriteLine("version gate:");
+        Check(AppVersion.Compare("1.0", "1.0.0", out var vok) == 0 && vok, "1.0 == 1.0.0");
+        Check(AppVersion.Compare("1.10.0", "1.9.9", out _) == 1 && AppVersion.Compare("1.0.0", "1.0.1", out _) == -1 && AppVersion.Compare("2.0.0", "10.0.0", out _) == -1, "1.10.0 > 1.9.9, 1.0.0 < 1.0.1, 2 < 10 (as numbers)");
+        Check(AppVersion.IsOutdated("1.0.0", "1.0.1") && !AppVersion.IsOutdated("1.0.1", "1.0.1") && !AppVersion.IsOutdated("1.1.0", "1.0.9"), "out of date only when older than latest");
+        Check(!AppVersion.IsOutdated("1.0.0", null) && !AppVersion.IsOutdated("1.0.0", "") && !AppVersion.IsOutdated("1.0.0", "soon"), "no latest, or one that isn't a version: nobody stopped");
+        await fb.Auth.SignOut();
+        var anon = new FirebaseClient(cfg, new MemoryAuthStore(), http);
+        await anon.Auth.Start();
+        Check(await AppVersion.FetchLatest(anon) == null, "no config/version yet: null (nobody stopped)");
+        var put = await http.Send(new HttpRequest
+        {
+            Method = "PATCH",
+            Url = $"http://{Host}:8080/v1/projects/demo-squish/databases/(default)/documents/config/version",
+            Headers = { ["Authorization"] = "Bearer owner" },   // (the emulator's admin: the console's edit)
+            Body = Json.Write(new Dictionary<string, object> { { "fields", new Dictionary<string, object> { { "latest", new Dictionary<string, object> { { "stringValue", "1.0.1" } } } } } }),
+        });
+        Check(put.Ok, "config/version set to 1.0.1 (as in the console)");
+        var latest = await AppVersion.FetchLatest(anon);
+        Check(latest == "1.0.1", $"signed out, the loading screen reads it: {latest}");
+        Check(AppVersion.IsOutdated("1.0.0", latest), "an app at 1.0.0: the Update needed pop-up");
+        bool refused = false;
+        try { await anon.Data.ReadConfig("levels"); } catch (Exception) { refused = true; }
+        Check(refused, "the other config docs are still refused signed out");
+        var tamper = await http.Send(new HttpRequest
+        {
+            Method = "PATCH",
+            Url = $"http://{Host}:8080/v1/projects/demo-squish/databases/(default)/documents/config/version",
+            Body = Json.Write(new Dictionary<string, object> { { "fields", new Dictionary<string, object> { { "latest", new Dictionary<string, object> { { "stringValue", "0.0.1" } } } } } }),
+        });
+        Check(!tamper.Ok, $"nobody can change it from an app ({tamper.Status})");
+
         Console.WriteLine($"\n{pass} passed, {fail} failed; {http.Requests} requests, all to {Host}");
         foreach (var f in Failures) Console.WriteLine("  failed: " + f);
         return fail == 0 ? 0 : 1;
