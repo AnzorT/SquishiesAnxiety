@@ -20,7 +20,7 @@ namespace SquishSquad.Games.Sleep
         // where the quilt's five soft places are (squad.js QX; the quilt itself: pictures, cut-art.mjs, placed by SleepPlay)
         public static readonly double[] QX = { 478, 560, 642, 722, 802 };
         // the pillows' colours (view.js PC)
-        public static readonly string[][] PC = { new[] { "#fffaf2", "#e9def5" }, new[] { "#ffe6f1", "#f6c9de" }, new[] { "#fff3c9", "#f2dd9a" }, new[] { "#e4f4ff", "#b9dcf5" }, new[] { "#e8f7dc", "#c5e3ae" } };
+        public static readonly string[][] PC = { new[] { "#fffaf2", "#e9def5" }, new[] { "#ffe6f1", "#f6c9de" }, new[] { "#fff3c9", "#f2dd9a" }, new[] { "#e4f4ff", "#b9dcf5" }, new[] { "#e8f7dc", "#c5e3ae" }, new[] { "#f1e8ff", "#d9c6f5" } };   // (the sixth, lavender: 2026-12-13, the sixth place)
         public static readonly Dictionary<string, string> TierColor = new Dictionary<string, string> { ["EASY"] = "#4cae5c", ["MEDIUM"] = "#e59a1f", ["HARD"] = "#e0533d", ["EXPERT"] = "#d8402f", ["ENDLESS"] = "#8f63ea" };
 
         public static string F(double v) => UiSvg.F(v);

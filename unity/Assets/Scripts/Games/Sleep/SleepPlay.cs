@@ -93,8 +93,19 @@ namespace SquishSquad.Games.Sleep
         }
 
         // a piece in dp with its top-left at stage px (x, y); a place on the stage (stage px)
-        Affine At(double x, double y) => _M * Affine.Translate(x, y) * _ik;
-        Affine St(double x, double y) => _M * Affine.Translate(x, y);
+        Affine At(double x, double y) => (_zone ? Mz * Affine.Translate(x, y) : _M * Affine.Translate(BX(x), y)) * _ik;
+        Affine St(double x, double y) => _zone ? Mz * Affine.Translate(x, y) : _M * Affine.Translate(BX(x), y);
+        Affine AtRaw(double x, double y) => _M * Affine.Translate(x, y) * _ik;
+        // the bigger bed (2026-12-13, the user: "increase the size of the bed to fit 6 players"): a night of six is played
+        // on the room with its bed 13% wider (Sleep/room6.jpg: room.jpg with x 340..937 stretched to 310..987, what's left
+        // of it moved 30 left, what's right of it, the door, 50 right). The game still works in the room's own stage px:
+        // a place is moved by BX (pieces keep their size: the squishies, the feathers, the door), the bed's own pieces
+        // (the quilt, the pillows, the lights over it: _zone) are stretched with it (Mz), the door's by Md.
+        bool _wide, _zone;
+        const double WK = 677.0 / 597.0;
+        double BX(double x) => !_wide ? x : x < 340 ? x - 30 : x <= 937 ? 310 + (x - 340) * WK : x + 50;
+        Affine Mz => _wide ? _M * Affine.Translate(310, 0) * Affine.ScaleBy(WK, 1) * Affine.Translate(-340, 0) : _M;
+        Affine Md => _wide ? _M * Affine.Translate(50, 0) : _M;
         // the HUD: a stage px place anchored to the nearer edges (left / right, top / bottom), or the middle
         Affine Hud(double x, double y, bool midX = false)
         {
@@ -109,11 +120,11 @@ namespace SquishSquad.Games.Sleep
         public static string[] Pictures => _pictures ??= Night.Concat(DoorStrips().SelectMany(v => v)).ToArray();
         static string[] _pictures;
         static readonly string[] Night = {
-            "Sleep/room", "Sleep/glow", "Sleep/clock", "Sleep/pillows", "Sleep/pillows6", "Sleep/hall", "Sleep/door", "Sleep/door-nosign",
+            "Sleep/room", "Sleep/room6", "Sleep/glow", "Sleep/clock", "Sleep/pillows", "Sleep/pillows6", "Sleep/hall", "Sleep/door", "Sleep/door-nosign",
             "Sleep/door-noknob", "Sleep/knob", "Sleep/frame", "Sleep/fx-feather", "Sleep/fx-tri", "Sleep/fx-shadow", "Sleep/fx-bubble",
             "Sleep/fx-puff", "Sleep/fx-hit-b0", "Sleep/fx-hit-s0", "Sleep/fx-hit-b1", "Sleep/fx-hit-s1", "Sleep/fx-hit-b2",
             "Sleep/fx-hit-s2", "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3",
-            "Sleep/fx-pillow-4", "Sleep/fx-paws-duchess", "Sleep/fx-paws-nibbles", "Sleep/fx-paws-mittens", "Sleep/fx-paws-biscuit",
+            "Sleep/fx-pillow-4", "Sleep/fx-pillow-5", "Sleep/fx-paws-duchess", "Sleep/fx-paws-nibbles", "Sleep/fx-paws-mittens", "Sleep/fx-paws-biscuit",
             "Sleep/fx-paws-bao", "Sleep/quilt-0", "Sleep/quilt-1", "Sleep/quilt-2", "Sleep/quilt-3", "Sleep/quilt-4",
             "Sleep/quilt-5", "Sleep/quilt-6", "Sleep/quilt-7", "Sleep/quilt-8", "Sleep/quilt-9", "Sleep/quilt-front",
             "Sleep/quilt-side", "Sleep/quilt-side-sheet", "Sleep/quilt-bar", "Sleep/quilt-bump" };
@@ -238,13 +249,14 @@ namespace SquishSquad.Games.Sleep
             bool six = n >= 6; _np = six ? 6 : 5; _qx = six ? QX6 : SleepArt.QX;
             for (int k = 0; k < 2 * _np; k++) { int pk = QPic(k, _np); if (pk != _qPk[k]) { _qPk[k] = pk; _qSeg[k].Picture = "Sleep/quilt-" + pk; _qSeg[k].W = (float)(QBoxW[pk] * _k); } }
             _pillows.Picture = six ? "Sleep/pillows6" : "Sleep/pillows";
+            _wide = six; _room.Picture = six ? "Sleep/room6" : "Sleep/room";
             for (int i = 0; i < n; i++)
             {
                 int q = six ? i : SpotOf(i, n), spot = six ? Sty6[q] : q; string key = G.Sq[i].Key;
                 var F = six ? SpotF6[q] : SpotF[q]; var B = six ? SpotB6[q] : SpotB[q];
                 var c = new Cr
                 {
-                    I = i, Spot = spot, Q = q, Key = key, Bao = key == "bao", Pc = SpotPc[spot], St = spot,
+                    I = i, Spot = spot, Q = q, Key = key, Bao = key == "bao", Pc = six ? Pc6[q] : SpotPc[spot], St = spot,
                     F0 = F[0], F1 = F[1], F2 = F[2], B0 = B[0], B1 = B[1], B2 = B[2],
                     Hop = _r.NextDouble(), Wait = _r.NextDouble(), C = G.Sq[i].C,
                 };
@@ -420,7 +432,7 @@ namespace SquishSquad.Games.Sleep
             double ten = frozen ? 0.55 : ph == "handle" ? 0.95 : ph == "stop" || ph == "linger" ? 0.6 : ph == "open" ? 0.7 : V != null && ph == "walk" && (V.Kind == "mama" || V.Kind == "tease" || V.Kind == "walker") ? 0.3 : 0;
             _vigA = Clamp(_vigS.Step(ten, dt), 0, 1);
             if (ten >= 0.6 && !frozen) { _beat -= dt; if (_beat <= 0) { _beat = ph == "handle" ? 0.42 : 0.7; Play(SleepSounds.Heart); } } else _beat = 0;
-            double ck = _camK.Step(1 + (frozen ? 0.1 : ph == "handle" ? 0.035 : ph == "stop" ? 0.018 : 0), dt), fx0 = _camFx.Step(frozen ? 800 : ten > 0 ? 760 : 585, dt), fy0 = _camFy.Step(frozen ? 250 : 270, dt);
+            double ck = _camK.Step(1 + (frozen ? 0.1 : ph == "handle" ? 0.035 : ph == "stop" ? 0.018 : 0), dt), fx0 = _camFx.Step(frozen ? BX(800) : ten > 0 ? BX(760) : 585, dt), fy0 = _camFy.Step(frozen ? 250 : 270, dt);
             ck = Math.Max(1, ck);   // (the stage covers the screen: never smaller than it)
             _M = _M0 * Affine.Translate((1 - ck) * fx0, (1 - ck) * fy0) * Affine.ScaleBy(ck, ck);
             // the hall's light under the door, and what walks in it
@@ -573,14 +585,14 @@ namespace SquishSquad.Games.Sleep
             var L = _list; L.Clear();
             var V = G.V; string ph = V?.Ph ?? ""; bool frozen = G.Freeze > 0, opening = ph == "open" || frozen;
             // the room (only it shakes when she catches you), the string lights, the clock, the lamp
-            _room.Transform = At(_shakeX, 0); L.Add(_room);
+            _room.Transform = AtRaw(_shakeX, 0); L.Add(_room);
             double lit = Clamp((1 - _nightA) * 1.7, 0, 1);
-            if (lit > 0.01) { _lights.Transform = At(354, 32); _lights.Opacity = (float)lit; L.Add(_lights); }
+            if (lit > 0.01) { _zone = true; _lights.Transform = At(354, 32); _zone = false; _lights.Opacity = (float)lit; L.Add(_lights); }
             _clock.Transform = G.Ring > 0 ? St(347, 280) * Affine.Rotate(Math.Sin(_t * 60) * 13) * Affine.ScaleBy(1.35, 1.35) * Affine.Translate(331.5 - 347, 253.5 - 280) * _ik : At(331.5, 253.5);
             L.Add(_clock);
             if (G.Lamp) { _lamp.Transform = At(181, 116); _lamp.Opacity = (float)(0.85 + 0.15 * Math.Sin(_t * 9)); L.Add(_lamp); }
             // the bed's pillows (going as they're taken up), the shadows on the mattress, pillows dropped on the way to bed
-            if (_quiltMin > 0.005) { _pillows.Transform = At(427.5, 266 + _bedX * 0.6); _pillows.Opacity = (float)Math.Min(1, _quiltMin); L.Add(_pillows); }
+            if (_quiltMin > 0.005) { _zone = true; _pillows.Transform = At(427.5, 266 + _bedX * 0.6); _zone = false; _pillows.Opacity = (float)Math.Min(1, _quiltMin); L.Add(_pillows); }
             foreach (var c in _cr)
                 if (c.HasP && c.ShA > 0.005)
                 {
@@ -606,7 +618,7 @@ namespace SquishSquad.Games.Sleep
             // the night (a multiply in the prototype; here a deep blue over the room), the hall's light, the dark at the edges
             if (_nightA > 0.01) { _veil.Transform = Affine.ScaleBy(_w / 8.0, _h / 8.0); _veil.Opacity = (float)(0.5 * _nightA); L.Add(_veil); }
             if (_hallA > 0.01) { _hallGlow.Transform = At(560, 80); _hallGlow.Opacity = (float)(_hallA * (0.35 + 0.65 * _nightA) * (0.96 + 0.04 * Math.Sin(_t * 13))); L.Add(_hallGlow); }
-            if (_vigA > 0.01) { _vig.Transform = At(0, 0); _vig.Opacity = (float)_vigA; L.Add(_vig); }
+            if (_vigA > 0.01) { _vig.Transform = AtRaw(0, 0); _vig.Opacity = (float)_vigA; L.Add(_vig); }
             // the door's frame over the night, darkened as the door is (view.js frame: brightness, not the night's blue)
             _frame.Transform = At(937, 71); L.Add(_frame);
             if (_nightA > 0.01) { _frameShade.Transform = St(939, 73) * Affine.ScaleBy(172 / 8.0, 222 / 8.0); _frameShade.Opacity = (float)(0.42 * _nightA); L.Add(_frameShade); }
@@ -668,13 +680,14 @@ namespace SquishSquad.Games.Sleep
         void AddQuilt(List<ScreenPiece> L)
         {
             SetClip(_qClip, 300, -400, 1000, 472);
+            _zone = true;
             double x0 = _tx[0], e0 = _ty[0], x1 = _tx[2 * _np], e1 = _ty[2 * _np], dl = Math.Max(1, 446 - e0), dr = Math.Max(1, 446 - e1);
             _qSideL.Transform = St(x0, e0) * Affine.ScaleBy((x0 - 346) / 32, dl / 32) * Affine.Translate(-32, 0) * _ik; L.Add(_qSideL);
             _qSideR.Transform = St(x1, e1) * Affine.ScaleBy(-(936 - x1) / 32, dr / 32) * Affine.Translate(-32, 0) * _ik; L.Add(_qSideR);
             for (int k = 0; k < 2 * _np; k++)
             {
                 double xa = _tx[k], ya = _ty[k], w = _tx[k + 1] - xa, s = w / QW[_qPk[k]], m = (_ty[k + 1] - ya) / w;
-                _qSeg[k].Transform = _M * new Affine(s, m * s, 0, 1, xa, ya) * Affine.Translate(k == 0 ? 0 : -2, -3) * _ik;
+                _qSeg[k].Transform = Mz * new Affine(s, m * s, 0, 1, xa, ya) * Affine.Translate(k == 0 ? 0 : -2, -3) * _ik;
                 L.Add(_qSeg[k]);
             }
             _qSheetL.Transform = St(x0, e0) * Affine.ScaleBy(23 * (x0 - 346) / dl / 32, 23 / 32.0) * Affine.Translate(-32, 0) * _ik; L.Add(_qSheetL);
@@ -693,11 +706,13 @@ namespace SquishSquad.Games.Sleep
                 _qBump[i].Transform = St(_qx[i], y) * Affine.ScaleBy(w / 26, 1) * Affine.Translate(-29, -15) * _ik;
                 _qBump[i].Opacity = 0.75f; L.Add(_qBump[i]);
             }
+            _zone = false;
         }
 
         // a stage box (x0, y0)-(x1, y1) as a screen cut (the camera only moves and scales)
         void SetClip(float[] c, double x0, double y0, double x1, double y1)
         {
+            x0 = BX(x0); x1 = BX(x1);
             c[0] = (float)(_M.A * x0 + _M.E); c[1] = (float)(_M.D * y0 + _M.F); c[2] = (float)(_M.A * (x1 - x0)); c[3] = (float)(_M.D * (y1 - y0)); c[4] = 0;
         }
 
@@ -740,6 +755,7 @@ namespace SquishSquad.Games.Sleep
         void Tri(List<ScreenPiece> L, ScreenPiece p, double x0, double y0, double x1, double y1, double x2, double y2, float op)
         {
             double s = 32 * _k;
+            x0 = BX(x0); x1 = BX(x1); x2 = BX(x2);
             p.Transform = _M * new Affine((x1 - x0) / s, (y1 - y0) / s, (x2 - x0) / s, (y2 - y0) / s, x0, y0);
             p.Opacity = op; L.Add(p);
         }
@@ -778,8 +794,8 @@ namespace SquishSquad.Games.Sleep
                 double fa = 900 / (900 + (xa - DW) * sn), fb = 900 / (900 + (xb - DW) * sn), fm = (fa + fb) / 2, df = (fb - fa) / w;
                 double ex = SleepArt.DX + jig + pa - e - xa * sx, ey = SleepArt.DY + cy - cy * fm;
                 double bt = -cy * df, bb = (SleepArt.DH - cy) * df;
-                var t = _doorT[i]; t.Picture = pics[set][i]; t.Transform = _M * new Affine(sx, bt, 0, fm, ex, ey - bt * xm) * Affine.Translate(xa, -2.5) * _ik; L.Add(t);
-                var b = _doorB[i]; b.Picture = pics[set + 1][i]; b.Transform = _M * new Affine(sx, bb, 0, fm, ex, ey - bb * xm) * Affine.Translate(xa, cy - 2) * _ik; L.Add(b);
+                var t = _doorT[i]; t.Picture = pics[set][i]; t.Transform = Md * new Affine(sx, bt, 0, fm, ex, ey - bt * xm) * Affine.Translate(xa, -2.5) * _ik; L.Add(t);
+                var b = _doorB[i]; b.Picture = pics[set + 1][i]; b.Transform = Md * new Affine(sx, bb, 0, fm, ex, ey - bb * xm) * Affine.Translate(xa, cy - 2) * _ik; L.Add(b);
             }
             if (shade <= 0.005) return;
             // (the dark: the door's top half and bottom half, each one piece sheared to its edge and cut at the middle line)
@@ -788,8 +804,8 @@ namespace SquishSquad.Games.Sleep
             double fl = 900 / (900 + (-2.5 - DW) * sn), fr = 900 / (900 + (148.5 - DW) * sn), mid = SleepArt.DY + cy;
             double ytl = mid - (cy + 2.5) * fl, ytr = mid - (cy + 2.5) * fr, ybl = mid + (SleepArt.DH - cy + 2.5) * fl, ybr = mid + (SleepArt.DH - cy + 2.5) * fr;
             double ht = mid - Math.Min(ytl, ytr) + 4, hb = Math.Max(ybl, ybr) - mid + 4;
-            _doorShT.Transform = _M * new Affine(dx / 8, (ytr - ytl) / 8, 0, ht / 8, xl, ytl); _doorShT.Opacity = shade; L.Add(_doorShT);
-            _doorShB.Transform = _M * new Affine(dx / 8, (ybr - ybl) / 8, 0, hb / 8, xl, ybl - hb); _doorShB.Opacity = shade; L.Add(_doorShB);
+            _doorShT.Transform = Md * new Affine(dx / 8, (ytr - ytl) / 8, 0, ht / 8, xl, ytl); _doorShT.Opacity = shade; L.Add(_doorShT);
+            _doorShB.Transform = Md * new Affine(dx / 8, (ybr - ybl) / 8, 0, hb / 8, xl, ybl - hb); _doorShB.Opacity = shade; L.Add(_doorShB);
         }
 
         void AddFeet(SleepVisit V, string ph)

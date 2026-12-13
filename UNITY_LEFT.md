@@ -1466,8 +1466,14 @@ Unity or on the A15** (no phone here: no before / after numbers).
   needs a bed bought (BedsBought). `SleepGame.MaxSquad` 6. Six: their own six places on the same bed
   (`SleepSquad.cs` QX6 / SpotF6 / SpotB6, each playing one of the five's places, Sty6), 70 px apart, a touch smaller;
   the quilt's top line 13 points / 12 stretches (the five's pictures again, QPic), `Resources/Sleep/pillows6.png`
-  (six pillows, made from pillows.png). The bed picture isn't wider: the door and the night stand leave no room on a
-  phone. Alone (or the last one up): Solo() - bouncing, now and then a whirl, a slam on the mattress (feathers, the bed
+  (six pillows, made from pillows.png), a sixth pillow colour (lavender: `SleepArt.PC[5]`, `fx-pillow-5.png`, Pc6).
+  The bed is wider for six (the user: "increase the size of the bed to fit 6 players"): `Sleep/room6.jpg` is room.jpg
+  with x 340..937 stretched to 310..987, the left of it 30 left, the right (the door's wall) 50 right; `SleepPlay` BX
+  moves every place the same way (pieces keep their size), the quilt, the pillows and the lights over the bed are
+  stretched with it (_zone / Mz), the door's own transforms by Md, the clips through BX. So the six are 79 apart at the
+  five's size. On a 16:9 screen the door is cut a little more than before (the A15 is 20:9: whole).
+  The quilt's top line no longer dips 5 px between two places when it's down (a zigzag along its white edge) and only
+  3 px when they're under it (11 before). Alone (or the last one up): Solo() - bouncing, now and then a whirl, a slam on the mattress (feathers, the bed
   bounces), a swing, a pillow tossed up, a laugh. bedroom-test `play <dir> 0 mittens` / six keys draws it.
 - **Bubble Scrub.** The best Primary Tub owned, by price (`House/HouseBath.cs` TubOf: Clawfoot 1, Bathtub 2, Egg 3,
   Onsen 4, Infinity Pool 5, Royal 6) sets how many a bath takes (`BathPlay.Tub` / Cap) and the tub drawn: six new

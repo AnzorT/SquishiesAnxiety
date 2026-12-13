@@ -120,13 +120,16 @@ namespace SquishSquad.Games.Sleep
         };
         /// <summary>Squishy i of n's place (the prototype's squads: A3 the middle three, A4 the first four).</summary>
         static int SpotOf(int i, int n) => n >= 5 ? i : i + (5 - n) / 2;
-        // the bigger beds' six places (2026-12-13, the user: the beds hold 1 to 6, "alter the bed to support 6 characters"):
-        // the five's mattress, six soft places 70 px apart (the five's 80), each squishy a touch smaller; place i plays the
-        // five's place Sty6[i] (its moves, way into bed, quirks), its pillow that place's colour
+        // the bigger beds' six places (2026-12-13, the user: the beds hold 1 to 6, "alter the bed to support 6 characters",
+        // "increase the size of the bed to fit 6 players"): six soft places 70 px apart in the room's own px, on the
+        // wider bed (SleepPlay BX: 13% wider) 79 apart as the five's 80, each squishy the five's size; place i plays the
+        // five's place Sty6[i] (its moves, way into bed, quirks)
         static readonly double[] QX6 = { 465, 535, 605, 675, 745, 815 };
-        static readonly double[][] SpotF6 = { new double[] { 466, 342, 132 }, new double[] { 536, 436, 126 }, new double[] { 606, 356, 142 }, new double[] { 676, 432, 134 }, new double[] { 748, 356, 128 }, new double[] { 822, 382, 122 } };
-        static readonly double[][] SpotB6 = { new double[] { 465, 380, 132 }, new double[] { 535, 388, 122 }, new double[] { 605, 380, 132 }, new double[] { 675, 380, 128 }, new double[] { 745, 384, 124 }, new double[] { 815, 358, 120 } };
+        static readonly double[][] SpotF6 = { new double[] { 466, 342, 142 }, new double[] { 536, 436, 136 }, new double[] { 606, 356, 154 }, new double[] { 676, 432, 146 }, new double[] { 748, 356, 140 }, new double[] { 822, 382, 132 } };
+        static readonly double[][] SpotB6 = { new double[] { 465, 380, 142 }, new double[] { 535, 388, 130 }, new double[] { 605, 380, 142 }, new double[] { 675, 380, 138 }, new double[] { 745, 384, 134 }, new double[] { 815, 356, 128 } };
         static readonly int[] Sty6 = { 0, 1, 2, 3, 1, 4 };
+        // (their pillows: the five's colours and a sixth, lavender, SleepArt.PC[5])
+        static readonly int[] Pc6 = { 2, 1, 0, 5, 3, 4 };
         /// <summary>The places on the bed tonight (5, or 6 for a squad of six) and where their soft places are.</summary>
         int _np = 5; double[] _qx = SleepArt.QX;
         /// <summary>On the bed's left half (it looks and jumps to the right).</summary>
@@ -411,7 +414,7 @@ namespace SquishSquad.Games.Sleep
         {
             if (!Reacts(n) && n != Whirl && c.Side != -d) { c.Side = -d; if (c.HasGa) c.Ga = -c.Ga; }
             c.M = true; c.MId = ++_swooshId; c.MN = n; c.MT = 0; c.MD = d; c.MTarget = target; c.MDone = 0; c.MRel = false;
-            c.Reach = target != null ? Clamp(Math.Abs(target.F0 - c.F0) - 62, 8, 46) : 24;
+            c.Reach = target != null ? Clamp(Math.Abs(BX(target.F0) - BX(c.F0)) - 62, 8, 46) : 24;   // (as far apart as they're drawn: the wider bed's BX)
         }
         static bool Free(Cr c) => c.C < 0.02 && !c.M;
         readonly List<Cr> _tmp = new List<Cr>(6);
@@ -631,9 +634,9 @@ namespace SquishSquad.Games.Sleep
             if (p == null) return;
             p.On = true; p.Front = to; p.To = to; p.Pc = c.Pc; p.Size = c.F2; p.X = x; p.Y = y; p.R = 0; p.T = 0; p.S = 1; p.A = 1;
             p.ToX = tx; p.ToY = ty; p.Dur = dur; p.H = h; p.W = w; p.Dx = dx; p.HitTg = hit; p.HitD = hitD; p.Vx = vx; p.Vy = vy; p.Fade = fade; p.Px = x; p.Py = y;
-            p.P.Picture = PrjPics[c.Pc % 5];
+            p.P.Picture = PrjPics[c.Pc % PrjPics.Length];
         }
-        static readonly string[] PrjPics = { "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3", "Sleep/fx-pillow-4" };
+        static readonly string[] PrjPics = { "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3", "Sleep/fx-pillow-4", "Sleep/fx-pillow-5" };
         void StepThrown(double dt)
         {
             foreach (var p in _prj)
@@ -706,7 +709,7 @@ namespace SquishSquad.Games.Sleep
             for (int i = 0; i < np - 1; i++)
             {
                 _tx[2 + 2 * i] = (_qx[i] + _qx[i + 1]) / 2;
-                _ty[2 + 2 * i] = (_qY[i] + _qY[i + 1]) / 2 + 5 + 6 * Math.Max(0, Math.Min(_qs[i].X, _qs[i + 1].X));
+                _ty[2 + 2 * i] = (_qY[i] + _qY[i + 1]) / 2 + 3 * Math.Max(0, Math.Min(_qs[i].X, _qs[i + 1].X));   // (2026-12-13, the user: its white edge went up and down: no dip when it is down, a soft one over them)
             }
         }
     }
