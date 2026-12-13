@@ -44,7 +44,8 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   is the rig's own 3D turn (`spin` channel), the shadow twist its tint (`RigSlot.Tint` 0.05), the rig's `happy` move
   when you get it, glum and teary when you don't. It stands on the cushion by its own body box (`ParkRigBoxes`, made
   by the tool's `rigboxes` mode: remake it when a creature's art changes). The next round's creature is mounted ahead,
-  hidden, in a second slot (`sqA` / `sqB`), so 2 rigs at a time. The answer faces are still the Squishdoku heads.
+  hidden, in a second slot (`sqA` / `sqB`), so 2 rigs at a time. It is never seen in its own shape first: hidden
+  while the glass comes down, it shows up already squashed in a puff as the glass lands (the user, 2026-12-13). The answer faces are still the Squishdoku heads.
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
   game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift

@@ -175,7 +175,13 @@ namespace SquishSquad.Games.Park
         {
             if (_cur == null) return;
             _t += dt;
-            if (_phase == "slam" && _t >= 0.3) { _phase = "guess"; _t = 0; }
+            if (_phase == "slam" && _t >= 0.3)
+            {
+                _phase = "guess"; _t = 0;
+                // the glass lands: a puff, and there it is, squashed
+                R.Burst("dot", 640, BASE_Y - 24, 12, 230, 34, "#ffffff", 14);
+                R.Burst("spark", 640, BASE_Y - 40, 5, 200, 22, null, 40);
+            }
             if (_phase == "guess" && _picked < 0 && _t >= _cur.Dur && _cur.Opts.Length > 0) { _picked = -2; _liftFrom = Lift(); _phase = "reveal"; _t = 0; Miss(-1); }
             if (_phase == "reveal")
             {
@@ -245,13 +251,16 @@ namespace SquishSquad.Games.Park
         {
             var v = _cur.Variant;
             double lift = _phase == "idle" ? 0.1 : Lift();
+            // its shape: already squashed while the glass comes down (it's hidden then, and shows up squashed in a puff
+            // as the glass lands: never seen in its own shape first, the user 2026-12-13)
+            double ls = _phase == "slam" ? 0 : lift;
             bool showAll = _phase == "reveal";
             // the creature's own body box (ParkRigBoxes): its height H0 (no wider than 340), standing on the cushion
             var bx = ParkRigBoxes.Of(_cur.Key); double rk = Math.Min(H0 / bx.h, 340 / bx.w), w = bx.w * rk, hh = bx.h * rk;
             double sx = 1, sy = 1;
-            if (v == "flat" || v == "spin" || v == "shadow") { double s0 = v == "shadow" ? 0.42 : 0.2; sy = s0 + (1 - s0) * lift; sx = Math.Min(1.5, Math.Min(360 / w, 1 + (1 / sy - 1) * 0.3)); }
-            else if (v == "side") { const double s0 = 0.24; sx = s0 + (1 - s0) * lift; sy = Math.Min(1.1, 1 + (1 / sx - 1) * 0.18); }
-            else if (v == "sliver") { sy = 0.86 + 0.14 * lift; sx = 1.08 - 0.08 * lift; }
+            if (v == "flat" || v == "spin" || v == "shadow") { double s0 = v == "shadow" ? 0.42 : 0.2; sy = s0 + (1 - s0) * ls; sx = Math.Min(1.5, Math.Min(360 / w, 1 + (1 / sy - 1) * 0.3)); }
+            else if (v == "side") { const double s0 = 0.24; sx = s0 + (1 - s0) * ls; sy = Math.Min(1.1, 1 + (1 / sx - 1) * 0.18); }
+            else if (v == "sliver") { sy = 0.86 + 0.14 * ls; sx = 1.08 - 0.08 * ls; }
             double wob = _phase == "guess" ? Math.Sin(t * 7) * 0.015 : 0;
             // the hit's wobble; on the reveal it springs back past its shape, then a happy hop or a droop
             double j = _phase == "guess" ? ParkArt.Jelly(_t, 0.09, 20) : 0, hopY = 0;
@@ -262,7 +271,7 @@ namespace SquishSquad.Games.Park
                 if (!_wasRight) j +=0.05 * Math.Min(1, Math.Max(0, (_t - 0.4) / 0.4));
             }
             sx *= 1 + j; sy *= 1 - j;
-            bool hidden = _phase == "slam" && _t < 0.12;
+            bool hidden = _phase == "slam";
             bool dark = v == "shadow" && !showAll;
             Pose(t, Math.Max(0, Math.Min(0.1, t - _poseT)), lift, dark); _poseT = t;
             var cm = Affine.Translate(640, BASE_Y - hopY) * Affine.ScaleBy((sx + wob) * rk, (sy - wob) * rk) * Affine.Translate(-(bx.x + bx.w / 2), -(bx.y + bx.h));
