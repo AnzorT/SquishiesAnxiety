@@ -103,6 +103,26 @@ public static partial class Program
 
     /// <summary>Each park squishy's body box at rest in its rig's 0-100 box (native-host.js restBox), as a C# table for
     /// Games/Park/ParkRigBoxes.cs.</summary>
+    /// <summary>Each creature's head asleep (Seesaw Snooze's nightcaps): the rig's own points with park_sleep played, in its
+    /// 0-100 box: the top of its head, its eyes and its ears. Printed as the table Games/Park/ParkRigHeads.cs.</summary>
+    static void RigHeads()
+    {
+        BootRig();
+        var sb = new StringBuilder();
+        var r = new double[SquishSquad.Games.Bath.BathRigPoints.Count * 2];
+        foreach (var k in SquishSquad.Games.Park.ParkRoster.Keys)
+        {
+            int id = RigHost.Mount(k);
+            for (int i = 0; i < 12; i++) RigHost.Frame(16);
+            RigHost.Native("playMove", id, k, "park_sleep");
+            for (int i = 0; i < 125; i++) RigHost.Frame(16);   // 2 s in: the head down, mid-breath
+            if (SquishSquad.Games.Bath.BathRigPoints.Read(id, r))
+                sb.Append($"            [\"{k}\"] = ({F(r[10])}, {F(r[11])}, {F(r[0])}, {F(r[1])}, {F(r[2])}, {F(r[3])}, {F(r[6])}, {F(r[7])}, {F(r[8])}, {F(r[9])}),\n");
+            else Console.Error.WriteLine("no points: " + k);
+            RigHost.Unmount(id);
+        }
+        Console.Write(sb.ToString());
+    }
     static void RigBoxes()
     {
         BootRig();

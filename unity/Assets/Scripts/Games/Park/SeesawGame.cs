@@ -60,7 +60,7 @@ namespace SquishSquad.Games.Park
             public string Key, State; public int W, Slot, ToSlot, Piece; public double H, Wd, X, Y, Rot, Fall, FallDur, Nap, RollIn, Roll = -1, RollFrom, Hop, From, WakeT, Lt, Sx, Sy, Dir, Rot0, Bd, LandAt = -9, YawnAt = -9, ShakeAt = -9;
             public bool Down;
             // its live creature: the rig, its size (its rest body box, scaled to H tall), its channels and move
-            public RigSlot Rig; public (double x, double y, double w, double h) Bx; public double Rk; public string Mv;
+            public RigSlot Rig; public (double x, double y, double w, double h) Bx; public (double x, double y, double w, double a) Hd; public double Rk, CapW; public string Mv;
             public readonly Dictionary<string, double> E = new Dictionary<string, double>(), Sent = new Dictionary<string, double>();
         }
         sealed class Bub { public string Key, Mood; public double X, Y, At; }
@@ -81,9 +81,17 @@ namespace SquishSquad.Games.Park
             Put("mochi", 2, -3); Put("teddy", 1, 2); Put("puddi", 1, 4);
             _ang = Target(); _hops = 1;
         }
+        /// <summary>(tests) Sleepers in a row on a level plank, to look at their caps.</summary>
+        public void TestLineup(ParkRun run, IList<string> keys, int w)
+        {
+            R = run; Clear(); _pool = new List<string>(keys);
+            int[] slots = keys.Count <= 8 ? new[] { -4, -3, -2, -1, 1, 2, 3, 4 } : new[] { -5, -4, -3, -2, -1, 1, 2, 3, 4, 5 };
+            for (int i = 0; i < keys.Count && i < slots.Length; i++) Put(keys[i], w, slots[i]);
+            _ang = 0; _vel = 0; _hops = 1; _next = 999;
+        }
         void Put(string key, int w, int slot)
         {
-            var z = Make(key, w); z.Slot = slot; Land(z, true);
+            var z = Make(key, w); z.Slot = slot; Land(z, true); _sl.Add(z);
         }
 
         public void Begin(ParkRun run)
@@ -100,6 +108,7 @@ namespace SquishSquad.Games.Park
             double h = Size(w), rk = h / bx.h, wd = Math.Round(bx.w * rk);
             int piece = 0; while (_sl.Exists(q => q.Piece == piece)) piece++;
             var z = new Sl { Key = key, W = w, H = h, Wd = wd, State = "fall", Bd = R.Rand(0, 3.2), Piece = piece, Bx = bx, Rk = rk, Mv = "park_sleep" };
+            z.Hd = ParkRigHeads.Of(key); z.CapW = z.Hd.w * rk * 1.12;
             z.Rig = new RigSlot { Key = key, Later = true }; z.Rig.Play("park_sleep"); z.Rig.SetExt(z.Sent);
             return z;
         }
@@ -385,8 +394,10 @@ namespace SquishSquad.Games.Park
             c.Rig(id, z.Rig, 100 * z.Rk * 1.15, body * Affine.ScaleBy(z.Rk, z.Rk) * Affine.Translate(-(z.Bx.x + z.Bx.w / 2), -(z.Bx.y + z.Bx.h)), op);
             if (z.State != "slide")
             {
-                double cw = z.Wd * 0.58, ch = cw * 0.7;
-                c.Svg(ParkCanvas.N(id, "cap"), "sscap", 100, 70, () => Cap, body * Affine.Translate(-z.Wd / 2 + z.Wd * 0.14, -z.H - z.H * 0.15 + ch) * Affine.Translate(cw / 2, 0) * Affine.Rotate(-14) * Affine.Translate(-cw / 2, -ch) * Affine.ScaleBy(cw / 100, ch / 70), op, 3);
+                // its nightcap: sized to its own head and sitting straight on it, the brim over the top of the head
+                // (ParkRigHeads: the rig's head asleep; the user, 2026-12-13); it pops off as the sleeper leaves
+                double cu = z.State == "leave" ? Math.Min(1, z.Lt / 0.35) : 0, cop = op * (1 - cu);
+                if (cop > 0.01) c.Svg(ParkCanvas.N(id, "cap"), "sscap", 100, 70, () => Cap, body * CapAt(z) * Affine.Translate(0, -70 * cu) * Affine.ScaleBy(z.CapW / 88, z.CapW / 88) * Affine.Translate(-48, -60), cop, 3);
             }
             if (z.State != "leave" && z.State != "slide")
             {
@@ -419,6 +430,10 @@ namespace SquishSquad.Games.Park
         }
 
         // ---- its live creature: its face and arms (the rig's ext channels) and its move, for what it's doing
+        // where its cap goes, in its body's units (feet at 0, 0): the top of its head, tipped as its head is, the brim a
+        // fifth of the cap's width down over it
+        Affine CapAt(Sl z) => Affine.Translate((z.Hd.x - (z.Bx.x + z.Bx.w / 2)) * z.Rk, (z.Hd.y - (z.Bx.y + z.Bx.h)) * z.Rk) * Affine.Rotate(z.Hd.a) * Affine.Translate(0, z.CapW * 0.2);
+
         void Pose(Sl z, double t)
         {
             var E = z.E;

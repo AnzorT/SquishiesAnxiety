@@ -61,6 +61,11 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   half-waking with paws flung up when hopped over, a yawn and stretch on waking, the `happy` move leaving, wide-eyed
   then `sob` sliding off. Up to about 12 rigs at once (10 places on the plank, plus ones falling / leaving). The
   `Sleepy` pictures aren't used any more.
+  Nightcaps fit each head and sit straight on it (the user, 2026-12-13: some were too small, some tilted):
+  `ParkRigHeads` (the top of the head, a hat width from the ears / eyes, the head's tip, all with park_sleep played;
+  made by the tool's `righeads` mode, remake it with `rigboxes`); the cap pops off as a sleeper leaves. `caps <dir>`
+  draws all 24 sleepers in rows to look at them. The how-to sheet's demo sleepers were never added to the plank
+  (fixed).
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
   game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift

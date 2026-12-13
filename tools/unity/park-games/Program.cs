@@ -36,6 +36,8 @@ public static partial class Program
         if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
         if (args.Length > 1 && args[0] == "twists") { Directory.CreateDirectory(dir); Twists(dir); return 0; }
         if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
+        if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
+        if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }
         if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
@@ -135,6 +137,24 @@ public static partial class Program
         Append(sb, list);
         sb.Append("</svg>");
         File.WriteAllText(Path.Combine(dir, id + ".svg"), sb.ToString());
+    }
+
+    /// <summary>Seesaw Snooze's sleepers in rows of 8 on a level plank (their caps), weight 2, and a row of heavy ones.</summary>
+    static void Caps(string dir)
+    {
+        var pool = SquishSquad.Games.Park.SeesawGame.POOL;
+        for (int g = 0; g * 8 < pool.Length + 8; g++)
+        {
+            _now = 1000;
+            var game = (SquishSquad.Games.Park.SeesawGame)ParkGames.Make("seesaw");
+            var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 777 };
+            v.Open(); v.Play(); Frames(v, 200);
+            bool heavy = g * 8 >= pool.Length;
+            var keys = heavy ? new[] { "mallow", "teddy", "bao", "sealy", "nimbo", "boba", "bunbun", "dunkie" } : pool.Skip(g * 8).Take(8).ToArray();
+            game.TestLineup(v.Run, keys, heavy ? 3 : 2);
+            Frames(v, 90);
+            Shot(v, dir, "caps" + g);
+        }
     }
 
     static void Video(string id, string dir, double seconds)
