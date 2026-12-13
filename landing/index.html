@@ -163,11 +163,39 @@ p{margin:0}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 .rooms span{font:700 14px Fredoka,sans-serif;padding:8px 14px;border-radius:999px;background:#ffffff14;border:2px solid #ffffff26;color:#ffffff80;transition:all .4s cubic-bezier(.3,1.6,.5,1)}
 .rooms span em{font-style:normal;opacity:.7;margin-left:6px;font-size:12px}
 .rooms span.on{background:linear-gradient(#fff2a8,var(--gold) 45%,var(--gold2));border-color:#4a1f04;color:#fff;-webkit-text-stroke:2.5px var(--brown);paint-order:stroke fill;transform:scale(1.04)}
-.toast{position:absolute;right:max(5vw,18px);top:22vh;font-size:clamp(20px,2.4vw,30px);opacity:0;transform:translateY(20px) scale(.9);transition:opacity .5s,transform .5s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
-.toast.show{opacity:1;transform:none}
 .track-lv{position:absolute;left:max(5vw,18px);right:max(5vw,18px);bottom:6vh;height:10px;border-radius:9px;background:#ffffff22;overflow:hidden}
 .track-lv i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--gold2),var(--gold))}
 @media (max-width:760px){#house .shade{background:linear-gradient(#1b1a2c00 30%,#1b1a2cee 70%)}.hud{top:auto;bottom:10vh;transform:none}.toast{top:12vh;right:auto;left:max(5vw,18px)}.hud .lede{display:none}}
+
+/* level crests (the game's own 50 looks, LevelLooks.cs) */
+.crest{background:url(img/crests.webp) no-repeat;background-size:1000% 500%;aspect-ratio:300/252}
+.crestbox{display:flex;align-items:center;gap:6px;margin-left:-14px}
+.crestbox .crest{flex:none;width:clamp(150px,17vw,230px);filter:drop-shadow(0 14px 22px #0009)}
+.crestbox .crest.bump{animation:cpop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cpop{0%{transform:scale(.55) rotate(-8deg)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:none}}
+.cname{font:700 clamp(30px,3.4vw,48px)/1 Fredoka,sans-serif}
+.clv{display:block;font:800 13px Nunito,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-top:8px}
+.toast{position:absolute;right:max(5vw,18px);top:14vh;width:clamp(170px,19vw,270px);padding:14px;border-radius:26px;background:#3b3352ee;border:3px solid #f6c859;opacity:0;transform:translateY(30px) scale(.7) rotate(6deg);transition:opacity .4s,transform .6s cubic-bezier(.3,1.6,.5,1);pointer-events:none;filter:drop-shadow(0 20px 30px #000a)}
+.toast.show{opacity:1;transform:none}
+.toast b{display:block;text-align:center;margin-bottom:8px;font:700 clamp(18px,1.8vw,24px) Fredoka,sans-serif}
+#levels{padding:clamp(100px,12vw,160px) 0;background:linear-gradient(var(--dusk),#2c2440 40%,var(--night))}
+.lvtop{display:grid;grid-template-columns:1fr 1.25fr;gap:5vw;align-items:center}
+.lvtop video{width:100%;display:block;aspect-ratio:1664/768;object-fit:cover;background:#3b3050}
+.crests{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(4px,1vw,14px) clamp(2px,.6vw,10px);margin-top:90px}
+.crests button{background:none;border:0;padding:0;text-align:center;opacity:0;transform:translateY(30px) scale(.6);transition:opacity .5s,transform .6s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--i) * 22ms)}
+.crests.in button{opacity:1;transform:none}
+.crests button .crest{width:100%;transition:transform .3s cubic-bezier(.3,1.6,.5,1),filter .3s}
+.crests button:hover .crest,.crests button:focus-visible .crest{transform:scale(1.18) rotate(-4deg);filter:drop-shadow(0 0 18px #ffd66688)}
+.crests button span{display:block;font:700 clamp(10px,.95vw,14px)/1.15 Fredoka,sans-serif;color:var(--soft);margin-top:2px}
+.lpass{margin-top:90px}
+.lprow{display:flex;gap:18px;overflow-x:auto;padding:24px 4px 26px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.lpitem{flex:none;scroll-snap-align:start;background:radial-gradient(120% 120% at 50% 0,#5a4d80,#3b3352);border:4px solid #c58c54;border-radius:26px;padding:14px 16px 18px;box-shadow:inset 0 3px 0 #f6d7ad,0 6px 0 var(--bark),0 24px 40px #0007;display:flex;gap:14px;align-items:center}
+.lpitem .side{width:96px;text-align:center}
+.lpitem .side .crest{width:100%}
+.lpitem .side b{display:block;font:700 15px Fredoka,sans-serif;color:#fff;-webkit-text-stroke:3px var(--brown);paint-order:stroke fill}
+.lpitem img{width:150px;height:auto}
+@media (max-width:860px){.lvtop{grid-template-columns:1fr}.crests{grid-template-columns:repeat(5,1fr)}.lpitem img{width:120px}}
+@media (prefers-reduced-motion:reduce){.crests button{opacity:1;transform:none;transition:none}}
 
 /* care */
 #care{padding:clamp(100px,12vw,170px) 0;background:linear-gradient(var(--night2),#2a2340)}
@@ -285,7 +313,7 @@ footer img{width:150px}
 <header class="nav" id="nav">
   <a href="#intro" class="brand" id="logoLink" aria-label="Squish Squad, back to top"><img src="img/logo.webp" alt="Squish Squad"></a>
   <nav class="links" aria-label="Sections">
-    <a href="#meet">Squad</a><a href="#squish">Squish</a><a href="#house">Cribfluf</a><a href="#park">Game Park</a><a href="#faq">FAQ</a>
+    <a href="#meet">Squad</a><a href="#squish">Squish</a><a href="#house">Cribfluf</a><a href="#park">Game Park</a><a href="#levels">Levels</a><a href="#faq">FAQ</a>
     <a class="wood" href="#get">Get the game</a>
   </nav>
 </header>
@@ -415,11 +443,11 @@ footer img{width:150px}
     <div class="shade"></div>
     <div class="hud">
       <span class="kick">Cribfluf</span>
-      <div class="lvl lt"><small>LV</small><span id="lvNum">1</span></div>
+      <div class="crestbox"><div class="crest" id="hCrest" role="img" aria-label="Level 1 crest"></div><div><div class="lt cname" id="cName">Cardboard</div><span class="clv" id="lvNum">Level 1</span></div></div>
       <p class="lede" style="margin-top:14px">Fix it up, room by room. 788 pieces of furniture across 8 rooms, from a 30-coin starter chair to 66,000-coin mythic pieces.</p>
       <div class="rooms" id="rooms"></div>
     </div>
-    <div class="toast play" id="toast" aria-live="polite"></div>
+    <div class="toast" id="toast" aria-live="polite"><b class="lt" id="toastT"></b><img id="toastImg" alt=""></div>
     <div class="track-lv"><i id="lvBar"></i></div>
   </div>
 </section>
@@ -455,17 +483,28 @@ footer img{width:150px}
   <div class="more" aria-label="More games"><p>And more on the way:</p><span>Who's Squished?</span><span>Hug It Out</span><span>Squish Elevator</span><span>Seesaw Snooze</span><span>Squeeze Through</span><span>Drop the Beat</span><span>Dance Machine</span><span>Air Hockey</span></div>
 </section>
 
-<section id="grow">
+<section id="levels" aria-labelledby="lvH">
   <div class="wrap">
-    <span class="kick">Every day</span>
-    <h2 class="mid split">Something to look forward to.</h2>
+    <div class="lvtop">
+      <div>
+        <span class="kick">Level up</span>
+        <h2 class="mid split" id="lvH">50 levels. 50 crests.</h2>
+        <p class="lede rv">Every level has a crest of its own, from Cardboard to Legend. Level up and the new one bursts in, with everything it unlocks: coins, gems, chests, new rooms and games.</p>
+      </div>
+      <div class="frame rv"><div class="in"><video poster="img/levelup-poster.webp" autoplay muted loop playsinline aria-label="The game's LEVEL UP screen: level 7 Blossom becomes level 8 Toadstool and unlocks 600 coins, the Backyard and the yard games"><source src="media/levelup.webm" type="video/webm"><source src="media/levelup.mp4" type="video/mp4"></video></div></div>
+    </div>
+    <div class="crests" id="crests" role="list" aria-label="All 50 level crests"></div>
+    <div class="lpass">
+      <span class="kick">Level Pass</span>
+      <h2 class="mid split">Every level pays out.</h2>
+      <div class="lprow" id="lprow" aria-label="Level Pass rewards, levels 2 to 16"></div>
+    </div>
     <div class="steps">
-      <div class="step rv"><span class="n gold">50</span><b>Levels on the road</b><p>Coins, gems and chests at every level, with a set chest waiting at the end.</p></div>
       <div class="step rv"><span class="n gold">Daily</span><b>Challenges and a chest</b><p>Fresh challenges every day, and a daily chest that moves you up a level.</p></div>
       <div class="step rv"><span class="n gold">Streak</span><b>Come back, get more</b><p>A login streak that grows from coins to gems to an Epic chest.</p></div>
       <div class="step rv"><span class="n gold">Season</span><b>Seasonal sets</b><p>Limited squishies and a season pass.</p></div>
+      <div class="step rv"><span class="n gold">50</span><b>Levels on the road</b><p>A set chest waiting at the very end.</p></div>
     </div>
-    <div class="road" id="road" aria-label="The first levels of the level road"></div>
   </div>
 </section>
 
@@ -556,9 +595,19 @@ function drawSpot(o){const r=o.s.getBoundingClientRect();if(r.bottom<0||r.top>in
   o.ch.style.transform=`translateY(${(1-enter)*120}px) scale(${.7+.3*a})`;
   const f=Math.floor(p*3*28)%28;o.sp.style.backgroundPosition=`${(f/27*100).toFixed(3)}% 0`}
 
+/* the game's 50 level crests */
+const CN_=["Cardboard", "Twig", "Felt", "Pebble", "Copper", "Sprout", "Blossom", "Toadstool", "Honeybee", "Bronze Badge", "Bubblegum", "Candy Cane", "Cupcake", "Lollipop", "Chocolate", "Seashell", "Coral Reef", "Aqua Drop", "Pearl", "Silver Wing", "Cloud Puff", "Rainbow", "Sunshine", "Moonlight", "Golden Wings", "Ember", "Frost", "Thunder", "Emerald Grove", "Platinum", "Ruby", "Sapphire", "Amethyst", "Topaz", "Jade", "Fairy", "Starry Night", "Galaxy", "Unicorn", "Diamond", "Royal", "Dragon", "Phoenix", "Prism", "Cosmic", "Aurora", "Celestial", "Neon", "Rainbow Diamond", "Legend"];
+const crestAt=(el,lv)=>{const i=lv-1;el.style.backgroundPosition=`${(i%10)/9*100}% ${Math.floor(i/10)/4*100}%`};
+$('#crests').innerHTML=CN_.map((n,i)=>`<button role="listitem" style="--i:${i}" aria-label="Level ${i+1}: ${n}"><div class="crest" data-l="${i+1}"></div><span>${n}</span></button>`).join('');
+$$('#crests .crest').forEach(el=>crestAt(el,+el.dataset.l));
+io.observe($('#crests'));
+$$('#crests button').forEach(b=>b.addEventListener('click',()=>wob(b.querySelector('.crest'))));
+
 /* house rebuild, level 1 to 30 */
 const house=$('#house'),hA=$('#hA'),hB=$('#hB');
 const ROOMS=[['Living Room',1],['Kitchen',2],['Bathroom',4],['Bedroom',6],['Backyard',8],['Dance Club',11],['Movie Room',12],['Beach',30]];
+const RCARD={Kitchen:'room-kitchen',Bathroom:'room-bathroom',Bedroom:'room-bedroom',Backyard:'room-backyard-w3','Dance Club':'room-dance','Movie Room':'room-movie',Beach:'room-beach'};
+const hCrest=$('#hCrest');crestAt(hCrest,1);
 $('#rooms').innerHTML=ROOMS.map(([n,l])=>`<span data-l="${l}">${n}<em>Lv ${l}</em></span>`).join('');
 const roomEls=$$('#rooms span');let lvShown=0,loaded=false,toastT=0;
 const preloadHouse=()=>{if(loaded)return;loaded=true;for(let i=1;i<=30;i++)new Image().src=`img/lv/${i}.webp`};
@@ -568,10 +617,10 @@ function drawHouse(){const r=house.getBoundingClientRect();if(r.top<innerHeight*
   if(!hA.src.endsWith(a))hA.src=a;if(!hB.src.endsWith(b))hB.src=b;hB.style.opacity=fr.toFixed(3);
   $('#houseScene').style.transform=`scale(${1.12-.12*p})`;
   const lv=Math.round(x)+1;$('#lvBar').style.transform=`scaleX(${p})`;
-  if(lv!==lvShown){const up=lv>lvShown;lvShown=lv;$('#lvNum').textContent=lv;
+  if(lv!==lvShown){const up=lv>lvShown;lvShown=lv;$('#lvNum').textContent='Level '+lv;$('#cName').textContent=CN_[lv-1];crestAt(hCrest,lv);hCrest.setAttribute('aria-label','Level '+lv+' crest: '+CN_[lv-1]);if(!RM){hCrest.classList.remove('bump');void hCrest.offsetWidth;hCrest.classList.add('bump')}
     roomEls.forEach(s=>s.classList.toggle('on',+s.dataset.l<=lv));
     const hit=ROOMS.find(([,l])=>l===lv);
-    if(hit&&up&&lv>1){const t=$('#toast');t.textContent=hit[0]+' unlocked!';t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600)}}}
+    if(hit&&up&&lv>1){const t=$('#toast');$('#toastT').textContent='New room!';$('#toastImg').src='img/card/'+RCARD[hit[0]]+'.webp';$('#toastImg').alt=hit[0];t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1900)}}}
 
 /* Game Park: a sideways ride */
 const G=[['img/game-squish.webp','Stress Squish','Squeeze, poke and stretch. Every squish pays coins.','Endless'],
@@ -671,9 +720,12 @@ $('.acts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#petImg').addEventListener('click',()=>{pi=(pi+1)%pets.length;$('#petImg').src='img/sq/'+pets[pi]+'.webp';$('#petImg').alt=name()+', tap to switch';$('#petName').textContent=name();draw()});
 setInterval(()=>{if(document.hidden)return;st.h=Math.max(0,st.h-3.5);st.e=Math.max(0,st.e-3);st.c=Math.max(0,st.c-2.2);st.f=Math.max(0,st.f-2.6);draw()},2500);
 
-/* level road */
-const ROAD=[['c','200'],['c','300'],['x','Common'],['c','400'],['g','30'],['c','500'],['x','Common'],['c','600'],['g','40'],['x','Rare'],['c','800'],['x','Common'],['g','50'],['c','1,000'],['x','Rare']];
-$('#road').innerHTML=ROAD.map(([k,v],i)=>`<div><span>Lv ${i+2}</span>${k==='x'?`<img src="img/chest-pet-${v.toLowerCase()}.webp" alt="">`:`<i class="tok ${k==='g'?'g':''}">${v}</i>`}<em>${k==='c'?'coins':k==='g'?'gems':v+' chest'}</em></div>`).join('')+`<div><span>Lv 50</span><img src="img/chest-pet-set.webp" alt=""><em>Set chest</em></div>`;
+/* Level Pass rewards, as the game's cards (levelpass.json road + rows) */
+const ROAD=[["coins",200],["coins",300],["chest","common"],["coins",400],["gems",30],["coins",500],["chest","common"],["coins",600],["gems",40],["chest","rare"],["coins",800],["chest","common"],["gems",50],["coins",1000],["chest","rare"],["coins",1200]];
+const UNL={2:['room-kitchen'],4:['room-bathroom'],5:['tier-1'],6:['room-bedroom'],8:['room-backyard-w3','yard-w3'],11:['room-dance'],12:['room-movie'],15:['tier-2']};
+const cardOf=([k,v])=>k==='chest'?'chest-pet-'+v:k==='coins'&&v===600?'coins-600-w3':k+'-'+v;
+$('#lprow').innerHTML=Array.from({length:15},(_,j)=>j+2).map(L=>`<div class="lpitem"><div class="side"><div class="crest" data-l="${L}"></div><b>Level ${L}</b></div>${[cardOf(ROAD[L-1]),...(UNL[L]||[])].map(c=>`<img src="img/card/${c}.webp" alt="${c.replace(/-w3$/,'').replace(/-/g,' ')}" loading="lazy">`).join('')}</div>`).join('');
+$$('#lprow .crest').forEach(el=>crestAt(el,+el.dataset.l));
 
 /* finale line-up: the game's launch squad, bouncing */
 const LU=['peachy','frybo','biscuit','berri','mittens','boba','kiwi','scoop','pina'];
