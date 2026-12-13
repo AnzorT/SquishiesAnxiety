@@ -158,8 +158,7 @@ public static partial class Program
         }
     }
 
-    /// <summary>Seesaw Snooze's harder-level ideas, one scripted scene each, as frames (30 a second): light, grumpy, walk,
-    /// wind, long.</summary>
+    /// <summary>Seesaw Snooze's harder-level ideas, one scripted scene each, as frames (30 a second): light, grumpy, long.</summary>
     static void SeesawIdea(string dir, string idea)
     {
         _now = 1000;
@@ -177,13 +176,8 @@ public static partial class Program
             case "grumpy":
                 Lv(7); game.TestPut("mallow", 2, -2, "grumpy"); game.TestPut("pip", 1, -3, ""); game.TestPut("kiwi", 1, 3, ""); game.TestPut("berri", 2, 2, "");
                 acts[110] = () => game.TestTap(-3); acts[230] = () => game.TestPut("boba", 1, -1, ""); secs = 8; break;
-            case "walk":
-                Lv(8); game.TestPut("bunbun", 2, 1, "walk"); game.TestPut("teddy", 1, -3, ""); game.TestPut("boba", 1, -2, ""); secs = 10; break;
-            case "wind":
-                Lv(9); game.TestPut("teddy", 2, -3, ""); game.TestPut("puddi", 1, -1, ""); game.TestPut("kiwi", 2, 3, ""); game.TestPut("boba", 1, 1, "");
-                acts[40] = () => game.TestGust(1); acts[150] = () => game.TestTap(1); secs = 7; break;
             case "long":
-                run.Level = 10; game.TestLineup(run, SquishSquad.Games.Park.SeesawGame.POOL, 1); game.TestLineup(run, new string[0], 1); game.TestPool(); game.TestDropIn(0.3); secs = 12; break;
+                run.Level = 8; game.TestLineup(run, SquishSquad.Games.Park.SeesawGame.POOL, 1); game.TestLineup(run, new string[0], 1); game.TestPool(); game.TestDropIn(0.3); secs = 12; break;
         }
         game.TestSettle();
         var rng = new Random(9); int n = 0;

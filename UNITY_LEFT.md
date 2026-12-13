@@ -64,12 +64,12 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   Nightcaps fit each head and sit straight on it (the user, 2026-12-13: some were too small, some tilted):
   `ParkRigHeads` (the top of the head, a hat width from the ears / eyes, the head's tip, all with park_sleep played;
   made by the tool's `righeads` mode: remake it along with `rigboxes`); the cap pops off as a sleeper leaves. `caps <dir>`
-  draws all 24 sleepers in rows to look at them. Harder levels (ideas shown to the user as videos, 2026-12-13, levels
-  still to be agreed; `ssidea <dir> light|grumpy|walk|wind|long` records each): 6 light sleepers (yellow cap, 22%:
-  hopped twice they wake crying and run off, a heart), 7 grumpy ones (red cap, 18%: a neighbour next to them on
-  their side for 3 s, a storm cloud growing, and they stomp off, a heart), 8 sleepwalkers (green cap, 18%: a step
-  along their side every 1.1-1.6 s, turning at the end or at someone), 9 gusts of wind (every 9-14 s: a warning
-  arrow at that end for 1.3 s, then 12 degrees of push for 1.6 s), 10 naps half as long again. The how-to sheet's demo sleepers were never added to the plank
+  draws all 24 sleepers in rows to look at them. Harder levels (the user, 2026-12-13, picked 3 of the 5 ideas shown as videos, a level each;
+  `ssidea <dir> light|grumpy|long` records each): 6 light sleepers (yellow cap, 22%: hopped twice they wake crying
+  and run off, a heart), 7 grumpy ones (red cap, 18%: a neighbour next to them on their side for 3 s, a storm cloud
+  growing, and they stomp off, a heart), 8 naps half as long again. Sleepwalkers and gusts of wind were left out.
+  How hard a sleeper pushes is its weight times its spot from the middle (the user found it more complicated than
+  they thought, 2026-12-13, but keeps it as it is for now; no spot marks or extra how-to line). The how-to sheet's demo sleepers were never added to the plank
   (fixed).
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
