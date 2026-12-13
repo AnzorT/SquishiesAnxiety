@@ -53,6 +53,14 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   Coins, no points (the user, 2026-12-13): the counter counts coins, 2 per right guess, 4 when the round has the
   curtains (combos with curtains too); the run pays what the counter shows, no 150 cap; the best is kept apart
   (`parkgames.v1.guess.count`). Streaks and SUPER QUICK are praise only now.
+- Seesaw Snooze (the user, 2026-12-13): **coins, no points**: a finished nap pays the sleeper's weight (1-3), the
+  counter is the coins and the run pays just that (best kept apart, `parkgames.v1.seesaw.count`); the level-plank
+  point a second is gone. The sleepers are the Crib's **live creatures** (`RigSlot`, sized by `ParkRigBoxes` to the
+  old picture heights) on the new rig move `park_sleep` (`rive-rig.js`: eyes shut, head dropped, a slow breath, arms
+  free; regenerated into `Creatures/Js/Gen`): frowning and twitching in their sleep when their side is about to tip,
+  half-waking with paws flung up when hopped over, a yawn and stretch on waking, the `happy` move leaving, wide-eyed
+  then `sob` sliding off. Up to about 12 rigs at once (10 places on the plank, plus ones falling / leaving). The
+  `Sleepy` pictures aren't used any more.
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
   game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift

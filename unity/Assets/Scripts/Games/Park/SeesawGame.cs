@@ -1,17 +1,21 @@
 // Seesaw Snooze (prototypes/park-ideas/seesaw.html, GAMES.md 3): sleepy squishies in nightcaps drift down onto a giant
 // cushioned seesaw in the Crib's bedroom at night. Tap a sleeper to hop it to the same spot on the other side; keep the
 // plank level. Tilted past 10 degrees for 1.4 s and the low side slides off, waking up crying: a heart. A finished nap
-// scores 10 x the sleeper's weight; a level plank with someone asleep on it, a point a second.
+// pays the sleeper's weight in coins (the user, 2026-12-13: coins, no points; the counter is the coins).
 // Levels: every 5 finished naps. Twists: level 3 heavy sleepers (weight 3), level 4 rolling over (sleepers roll one
-// step further out now and then). Plain C#.
+// step further out now and then).
+// The sleepers are the Crib's live creatures (2026-12-13): the rig move park_sleep (eyes shut, head dropped, a slow
+// deep breath), uneasy in their sleep when their side is about to tip, half-waking and flailing as they're hopped
+// over, a big yawn and stretch on waking, the happy move as they go and sobbing as they slide off. Plain C#.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Ui;
+using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class SeesawGame : IParkGame
+    public sealed class SeesawGame : IParkGame, IParkCounted
     {
         const double PX = 640, PY = 520, GAP = 100, MAXA = 18, DANGER = 10, K = 1.15, BASEY = -22;
         const int SLOTS = 5;
@@ -26,8 +30,11 @@ namespace SquishSquad.Games.Park
         {
             "Sleepy squishies drift down where the arrow shows. Bigger ones are heavier: 1 or 2.",
             "Tap a sleeper to hop it to the other side. Keep the ball in the green.",
-            "Tilted too long and the low side slides off: a heart. After a nap they leave happy: points!",
+            "Tilted too long and the low side slides off: a heart. After a nap they leave happy: a coin for each weight!",
         };
+        public string CountUnit => "coins";
+        public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
+        public int MaxLevel => 0;
         public int PerLevel => 5;
         public string Unit => "naps";
         public IList<ParkTwist> Twists { get; } = new[]
@@ -44,7 +51,7 @@ namespace SquishSquad.Games.Park
             get
             {
                 yield return ParkRoster.Room("bed-base"); yield return ParkRoster.Room("bed-over-night");
-                foreach (var k in POOL) { yield return ParkRoster.Sleepy(k); yield return ParkRoster.Body(k, "happy"); yield return ParkRoster.Body(k, "sad"); }
+                foreach (var k in POOL) { yield return ParkRoster.Body(k, "happy"); yield return ParkRoster.Body(k, "sad"); }
             }
         }
 
@@ -52,6 +59,9 @@ namespace SquishSquad.Games.Park
         {
             public string Key, State; public int W, Slot, ToSlot, Piece; public double H, Wd, X, Y, Rot, Fall, FallDur, Nap, RollIn, Roll = -1, RollFrom, Hop, From, WakeT, Lt, Sx, Sy, Dir, Rot0, Bd, LandAt = -9, YawnAt = -9, ShakeAt = -9;
             public bool Down;
+            // its live creature: the rig, its size (its rest body box, scaled to H tall), its channels and move
+            public RigSlot Rig; public (double x, double y, double w, double h) Bx; public double Rk; public string Mv;
+            public readonly Dictionary<string, double> E = new Dictionary<string, double>(), Sent = new Dictionary<string, double>();
         }
         sealed class Bub { public string Key, Mood; public double X, Y, At; }
         sealed class Tear { public double X, Y, Tx, At; }
@@ -60,7 +70,7 @@ namespace SquishSquad.Games.Park
         readonly List<Sl> _sl = new List<Sl>();
         readonly List<Bub> _bubs = new List<Bub>();
         readonly List<Tear> _tears = new List<Tear>();
-        double _t, _ang, _vel, _danger, _creak, _bal, _next;
+        double _t, _ang, _vel, _danger, _creak, _next;
         int _naps, _hops;
         List<string> _pool;
 
@@ -82,13 +92,16 @@ namespace SquishSquad.Games.Park
             _pool = R.Shuffle(POOL);
             _next = 0.8; _hops = 0;
         }
-        void Clear() { _sl.Clear(); _bubs.Clear(); _tears.Clear(); _t = 0; _ang = 0; _vel = 0; _danger = 0; _creak = 0; _bal = 0; _naps = 0; }
+        void Clear() { _sl.Clear(); _bubs.Clear(); _tears.Clear(); _t = 0; _ang = 0; _vel = 0; _danger = 0; _creak = 0; _naps = 0; }
 
         Sl Make(string key, int w)
         {
-            double h = Size(w), wd = Math.Round(h / ParkRoster.HW(key));
+            var bx = ParkRigBoxes.Of(key);
+            double h = Size(w), rk = h / bx.h, wd = Math.Round(bx.w * rk);
             int piece = 0; while (_sl.Exists(q => q.Piece == piece)) piece++;
-            return new Sl { Key = key, W = w, H = h, Wd = wd, State = "fall", Bd = R.Rand(0, 3.2), Piece = piece };
+            var z = new Sl { Key = key, W = w, H = h, Wd = wd, State = "fall", Bd = R.Rand(0, 3.2), Piece = piece, Bx = bx, Rk = rk, Mv = "park_sleep" };
+            z.Rig = new RigSlot { Key = key, Later = true }; z.Rig.Play("park_sleep"); z.Rig.SetExt(z.Sent);
+            return z;
         }
         Vec2 OnPlank(double x, double y = BASEY)
         {
@@ -144,8 +157,8 @@ namespace SquishSquad.Games.Park
             z.Sx = p.X; z.Sy = p.Y; z.State = sad ? "slide" : "leave"; z.Lt = 0; z.Dir = Math.Sign(z.Slot) == 0 ? 1 : Math.Sign(z.Slot);
             if (!sad)
             {
-                long got = R.Add(10 * z.W); _naps++;
-                R.Points(got, p.X, p.Y - z.H - 30, "#0d7a4a");
+                R.AddRaw(z.W); _naps++;   // its weight in coins
+                R.Float(z.W == 1 ? "+1 coin" : $"+{z.W} coins", p.X, p.Y - z.H - 30, "#c27a00");
                 _bubs.Add(new Bub { Key = z.Key, Mood = "happy", X = p.X, Y = p.Y - z.H - 60, At = R.Clock });
                 R.Burst("heart", p.X, p.Y - z.H / 2, 6, 80);
                 R.Sfx("fs_heart"); R.Sfx("coin", 1, 0.5);
@@ -177,8 +190,6 @@ namespace SquishSquad.Games.Park
             }
             else { _danger = Math.Max(0, _danger - dt * 2); _creak = 0; }
             if (_danger > 1.4 && R.Hearts > 0) SlideOff(Math.Sign(_ang));
-            // balanced: a point a second (times the level's multiplier)
-            if (Math.Abs(_ang) < 4 && _sl.Exists(z => z.State == "sleep")) { _bal += dt; if (_bal >= 1) { _bal -= 1; R.AddRaw(R.Mult); } }
             _next -= dt;
             if (_next <= 0 && R.Hearts > 0) { Drop(); _next = R.At(4.2, 1.25) * R.Rand(0.85, 1.15); }
             bool rolls = R.Level >= RollLevel;
@@ -337,7 +348,6 @@ namespace SquishSquad.Games.Park
         {
             string id = ParkCanvas.N("z", z.Piece);
             Affine m; double op = 1;
-            bool sleeping = z.State == "sleep" || z.State == "hop" || z.State == "fall";
             if (z.State == "fall")
             {
                 double u = Math.Min(1, z.Fall / z.FallDur), e = 1 - Math.Pow(1 - u, 2.2);
@@ -371,7 +381,8 @@ namespace SquishSquad.Games.Park
             double su = (t - z.ShakeAt) / 0.4; if (su >= 0 && su < 1) dx = Math.Sin(su * 40) * 8 * (1 - su);
             var body = m * Affine.Translate(dx, 0) * Affine.Rotate(rot) * Affine.ScaleBy(sx, sy);
             if (z.State == "fall") c.Svg(ParkCanvas.N(id, "cl"), "sscloud", 120, 40, () => Cloud, body * Affine.Translate(-z.Wd * 0.62, 14 - 40) * Affine.ScaleBy(z.Wd * 1.24 / 120, 1), op, 3);
-            c.Img(id, sleeping ? ParkRoster.Sleepy(z.Key) : ParkRoster.Body(z.Key, z.State == "slide" ? "sad" : z.State == "leave" ? "happy" : "idle"), z.Wd, z.H, body * Affine.Translate(-z.Wd / 2, -z.H), op);
+            Pose(z, t);
+            c.Rig(id, z.Rig, 100 * z.Rk * 1.15, body * Affine.ScaleBy(z.Rk, z.Rk) * Affine.Translate(-(z.Bx.x + z.Bx.w / 2), -(z.Bx.y + z.Bx.h)), op);
             if (z.State != "slide")
             {
                 double cw = z.Wd * 0.58, ch = cw * 0.7;
@@ -406,6 +417,65 @@ namespace SquishSquad.Games.Park
                 }
             }
         }
+
+        // ---- its live creature: its face and arms (the rig's ext channels) and its move, for what it's doing
+        void Pose(Sl z, double t)
+        {
+            var E = z.E;
+            _keys.Clear(); _keys.AddRange(E.Keys); for (int i = 0; i < _keys.Count; i++) E[_keys[i]] = 0;
+            string mv = "park_sleep";
+            switch (z.State)
+            {
+                case "fall":
+                    // drifting down on its cloud, still asleep, the paws floating up a little
+                    Add(E, "armL", 26 + 10 * Math.Sin(z.Fall * 3)); Add(E, "armR", 26 - 10 * Math.Sin(z.Fall * 3));
+                    break;
+                case "sleep":
+                {
+                    // asleep; uneasy when its side is about to go (a frown, a twitch), tipped by the plank and a roll
+                    bool low = Math.Abs(_ang) > DANGER && Math.Sign(_ang) == Math.Sign(z.Slot);
+                    double un = low ? Math.Min(1, _danger / 0.6) : 0;
+                    if (un > 0) { Add(E, "frown", 0.6 * un); Add(E, "smile", -0.6 * un); Add(E, "tilt", 2.5 * Math.Sin(t * 22) * un); Add(E, "armL", 30 * un); Add(E, "armR", 30 * un); }
+                    if (z.Roll >= 0) { double u = Math.Min(1, z.Roll / 0.7); Add(E, "htilt", 10 * Math.Sign(z.Slot) * Math.Sin(Math.PI * u)); Add(E, "close", -0.3 * Math.Sin(Math.PI * u)); }
+                    break;
+                }
+                case "hop":
+                {
+                    // half woken, paws flung up as it flies over, back asleep as it lands
+                    double u = Math.Min(1, z.Hop / 0.5), k = Math.Sin(Math.PI * u);
+                    Add(E, "close", -0.55 * k); Add(E, "open", 0.35 * k); Add(E, "smile", -0.3 * k);
+                    Add(E, "armL", 120 * k); Add(E, "armR", 120 * k);
+                    break;
+                }
+                case "wake":
+                {
+                    // a big yawn and a stretch, paws right up, then eyes open
+                    double u = Math.Min(1, z.WakeT / 0.9), y = Math.Sin(Math.PI * Math.Min(1, u / 0.8));
+                    Add(E, "close", -Math.Min(1, u * 1.6) + 0.4 * y); Add(E, "open", 0.9 * y); Add(E, "mw", -0.3 * y);
+                    Add(E, "armL", 150 * y); Add(E, "armR", 150 * y); Add(E, "pitch", 0.35 * Math.Min(1, u * 2));
+                    Add(E, "htilt", -6 * Math.Min(1, u * 2));
+                    break;
+                }
+                case "leave":
+                    mv = "happy"; Add(E, "hap", 1); Add(E, "smile", 1);
+                    break;
+                case "slide":
+                    if (z.Lt < 0.6) { Add(E, "wide", 1); Add(E, "open", 0.6); Add(E, "armL", 150); Add(E, "armR", 150); }
+                    else { mv = "sob"; Add(E, "frown", 0.6); Add(E, "teary", 1); }
+                    break;
+            }
+            if (mv != z.Mv) { z.Mv = mv; z.Rig.Play(mv); }
+            // to the rig only what changed (rounded)
+            bool ch = false;
+            foreach (var kv in E)
+            {
+                double v = Math.Round(kv.Value * 100) / 100;
+                if (!z.Sent.TryGetValue(kv.Key, out var o) || Math.Abs(v - o) > 0.0049) { ch = true; break; }
+            }
+            if (ch) { _keys.Clear(); _keys.AddRange(E.Keys); foreach (var k in _keys) z.Sent[k] = Math.Round(E[k] * 100) / 100; z.Rig.SetExt(z.Sent); }
+        }
+        readonly List<string> _keys = new List<string>();
+        static void Add(Dictionary<string, double> e, string k, double v) => e[k] = (e.TryGetValue(k, out var o) ? o : 0) + v;
 
         /// <summary>(tests) A player's move: the low side's heaviest far sleeper hops over.</summary>
         public void BotStep() { if (Math.Abs(Target()) > 3) Key(Target() > 0 ? "right" : "left"); }
