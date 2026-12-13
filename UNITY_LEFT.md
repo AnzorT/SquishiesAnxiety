@@ -39,6 +39,12 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   spots across the whole floor, so they spread out. **Perf to check on the A15:** up to 20 rigs stepping (Bubble Scrub shows 8), and HouseWalk.Step
   makes a small dictionary per walking creature a frame (as in the Crib). The tool draws the rigs too (`RigSupport.cs`;
   `RIGS=0` leaves them out; `rigprobe <dir> <key>` draws one creature's poses).
+- Who's Squished?'s squished one is its **live creature** too (2026-12-13): startled (wide eyes, paws up) as the
+  glass falls, eyes screwed shut and paws pinned and wriggling under it (easing as the glass lifts), the spin twist
+  is the rig's own 3D turn (`spin` channel), the shadow twist its tint (`RigSlot.Tint` 0.05), the rig's `happy` move
+  when you get it, glum and teary when you don't. It stands on the cushion by its own body box (`ParkRigBoxes`, made
+  by the tool's `rigboxes` mode: remake it when a creature's art changes). The next round's creature is mounted ahead,
+  hidden, in a second slot (`sqA` / `sqB`), so 2 rigs at a time. The answer faces are still the Squishdoku heads.
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
   game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift
