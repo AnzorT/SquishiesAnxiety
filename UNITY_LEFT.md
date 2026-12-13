@@ -78,12 +78,13 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   old heights (54 / 66 / 80). **At most 16 squishies at once now** (`MaxPax`, the rigs' cost; it was up to 8 a floor).
   Garbage a frame 9.4 KB (was 8.3). Coins, no points (the user, 2026-12-13): a delivery pays 2, +1 quick (Speedy!),
   +1 while the combo is 3+; the counter is the coins and the run pays just that (best kept apart, `.count`).
-  Harder levels to try (ideas shown to the user as videos, 2026-12-13, levels still to be agreed; `liftidea <dir>
-  pair|closed|mind|vip|rush` records each): 6 best friends (15%: a pair holding hands, a heart between them, same
+  Harder levels (the user kept two of five ideas, 2026-12-13; changed-my-mind, VIPs and rush hour were dropped;
+  `liftidea <dir> pair|closed` records each): 6 best friends (15%: a pair holding hands, a heart between them, same
   floor and patience, they board together or not at all, "Room for 2!", one heart if they go), 7 a floor closed for
-  cleaning (every 12-18 s for 6 s: tape and a sign on its lift door, its plaque greyed, "Closed!" if sent there),
-  8 changed my mind (every 9-14 s a rider wants another floor: its bubble pops, "Oh! Floor N!"), 9 VIPs (12%: a crown
-  on the bubble, 45% of the patience, double coins), 10 rush hour (every 20-26 s four turn up on one floor).
+  cleaning (every 12-18 s for 6 s: tape and a sign on its lift door, its plaque greyed, "Closed!" if sent there, and
+  a cleaning scene on the floor: a mop sweeping with a wet shine and soap bubbles, a bucket of suds, a wet-floor sign,
+  sparkles; fades in and out). Checked offline: level 6 / 85 coins, all good, 9.6 KB garbage a frame; the A15
+  `lab.sh` run is still to do.
   Fixed (the user, 2026-12-13): a squishy hopping in started its hop from far off to the left (it was put on its
   place in the car before being moved into the car's units). The whole game is drawn 10% closer in (the user:
   rooms too long, lift and squishies too small): `IParkZoomed.View` (ParkGameView draws and touches through it),
