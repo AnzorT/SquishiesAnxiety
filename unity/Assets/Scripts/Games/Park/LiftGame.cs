@@ -30,9 +30,9 @@ namespace SquishSquad.Games.Park
         public static readonly string[] COLORS = { "#ff5cc6", "#ff9c0a", "#3aa0ff", "#8f3cf2", "#16a86a" };
         public static readonly string[] NAMES = { "Living Room", "Kitchen", "Bathroom", "Bedroom", "Dance Club" };
         public const int HeavyLevel = 3, HurryLevel = 5;
-        // the harder levels (ideas shown to the user, 2026-12-13): pairs who ride together, a floor closed for cleaning,
-        // riders changing their minds, VIPs (double coins, little patience), rush hour
-        public const int PairLevel = 6, ClosedLevel = 7, MindLevel = 8, VipLevel = 9, RushLevel = 10;
+        // the harder levels (the user, 2026-12-13, picked 2 of the 5 ideas shown as videos): pairs who ride together, a
+        // floor closed for cleaning
+        public const int PairLevel = 6, ClosedLevel = 7;
         static double FeetY(double i) => BOT - 14 - FH * i;
         static double CarTop(double f) => FeetY(f) - CAR_H + 4;
 
@@ -58,9 +58,6 @@ namespace SquishSquad.Games.Park
             new ParkTwist(HurryLevel, "In a hurry!", "Squishies with a lightning bolt have only half the patience. Take them first!"),
             new ParkTwist(PairLevel, "Best friends", "Friends holding hands ride together: tap one and both hop in, if there's room for two."),
             new ParkTwist(ClosedLevel, "Closed for cleaning", "Now and then a floor closes for a few seconds: the lift can't stop there."),
-            new ParkTwist(MindLevel, "Changed my mind!", "Riders sometimes change the floor they want. Watch their bubbles!"),
-            new ParkTwist(VipLevel, "VIPs", "Squishies with a crown pay double coins, but they won't wait long!"),
-            new ParkTwist(RushLevel, "Rush hour", "Every so often a crowd turns up on one floor all at once."),
         };
         public string OverTitle => "Lift closed!";
         public string Inside => "#8fd3ff";
@@ -74,7 +71,7 @@ namespace SquishSquad.Games.Park
 
         sealed class Pax
         {
-            public string Key, Mode = "walk"; public int W, Floor, Dest, Slot, Piece; public bool Left, Flip, Local, Hurry, Vip; public Pax Pal; public double MindAt = -9;
+            public string Key, Mode = "walk"; public int W, Floor, Dest, Slot, Piece; public bool Left, Flip, Local, Hurry; public Pax Pal;
             public double H, X, Y, Pat = 1, Pd, Age, Rx, ShakeAt = -9, LandAt = -9, Ph;
             // its tween: a hop or a walk
             public bool Tw; public double X0, Y0, X1, Y1, Dur, Tt, Arc; public Action Then;
@@ -90,8 +87,8 @@ namespace SquishSquad.Games.Park
         readonly List<Pax> _pax = new List<Pax>(), _riders = new List<Pax>();
         readonly List<Later> _later = new List<Later>();
         double _t, _f, _from, _to, _mt, _md, _door = 1, _next, _busy, _lastDel = -9, _bounceAt = -9;
-        // the harder levels' clocks: the floor closed (-1: none) till when, the next closing, change of mind, rush hour
-        int _closed = -1; double _closedTill, _closeIn = 14, _mindIn = 11, _rushIn = 16, _rushAt = -9; int _rushFloor; bool _hold;
+        // the closed floor (-1: none) till when, and the next closing; _hold: nothing turns up by itself (tests)
+        int _closed = -1; double _closedTill, _closedAt = -9, _closeIn = 14; bool _hold;
         string _state = "open";
         int _queued = -1, _delivered, _combo, _bestCombo, _boarded;
 
@@ -110,7 +107,7 @@ namespace SquishSquad.Games.Park
             _pax.Clear(); _riders.Clear(); _later.Clear();
             _t = 0; _f = 0; _from = 0; _to = 0; _state = "open"; _door = 1; _next = 1.2; _busy = 0; _queued = -1;
             _delivered = 0; _combo = 0; _bestCombo = 0; _boarded = 0; _lastDel = -9;
-            _closed = -1; _closeIn = 14; _mindIn = 11; _rushIn = 16; _rushAt = -9; _hold = false;
+            _closed = -1; _closeIn = 14; _hold = false;
         }
 
         // ---- passengers
@@ -134,16 +131,14 @@ namespace SquishSquad.Games.Park
             var keys = new List<string>(); foreach (var k in POOL) if (!_pax.Exists(p => p.Key == k && p.Mode != "gone")) keys.Add(k);
             if (keys.Count == 0) return null;
             int piece = 0; while (_pax.Exists(q => q.Piece == piece)) piece++;
-            // the kind it is: a VIP (from VipLevel), one of a pair (from PairLevel), or in a hurry (from HurryLevel)
+            // the kind it is: one of a pair (from PairLevel), or in a hurry (from HurryLevel)
             if (kind == null && !settled)
             {
-                if (R.Level >= VipLevel && R.Chance(0.12)) kind = "vip";
-                else if (R.Level >= PairLevel && R.Chance(0.15) && alive + 2 <= MaxPax) kind = "pair";
+                if (R.Level >= PairLevel && R.Chance(0.15) && alive + 2 <= MaxPax) kind = "pair";
             }
-            bool vip = kind == "vip";
-            bool hurry = !vip && kind != "pair" && kind != "mate" && R.Level >= HurryLevel && !settled && R.Chance(0.3);
-            var np = new Pax { Key = R.Pick(keys), W = w, H = SIZE[w], Floor = floor, Dest = dest, Left = L, Slot = L ? sl : sr, Piece = piece, Hurry = hurry, Vip = vip, Ph = R.Rand(0, 3) };
-            np.Pd = R.At(28, 11) * (hurry ? 0.55 : vip ? 0.45 : 1);
+            bool hurry = kind != "pair" && kind != "mate" && R.Level >= HurryLevel && !settled && R.Chance(0.3);
+            var np = new Pax { Key = R.Pick(keys), W = w, H = SIZE[w], Floor = floor, Dest = dest, Left = L, Slot = L ? sl : sr, Piece = piece, Hurry = hurry, Ph = R.Rand(0, 3) };
+            np.Pd = R.At(28, 11) * (hurry ? 0.55 : 1);
             np.Bx = ParkRigBoxes.Of(np.Key); np.Rk = np.H / np.Bx.h;
             np.Rig = new RigSlot { Key = np.Key, Later = true }; np.Rig.SetExt(np.Sent);
             np.X = L ? EDGE_L : EDGE_R; np.Y = FeetY(floor); np.Flip = !L; np.Spin = L ? 60 : -60;
@@ -151,7 +146,6 @@ namespace SquishSquad.Games.Park
             double tx = L ? SL[np.Slot] : SR[np.Slot];
             if (settled) { np.X = tx; np.Mode = "wait"; np.Flip = false; }
             else { Tween(np, tx, np.Y, 0.9 + Math.Abs(tx - np.X) / 500, 0, () => { np.Mode = "wait"; np.Flip = false; }); R.Sfx("fs_pop", 1.3, 0.25); }
-            if (vip) R.Sfx("sd_star1", 1.2, 0.4);
             // a pair: a friend comes with it, the same way, holding its hand, for the same floor and as patient
             if (kind == "pair")
             {
@@ -240,10 +234,10 @@ namespace SquishSquad.Games.Park
             Tween(p, L ? 470 : 810, fy, 0.35, 46, () => Tween(p, (L ? EDGE_L - 60 : EDGE_R + 60), fy, 1.2, 0, () => p.Mode = "gone"));
             double quick = Math.Max(0, Math.Round(20 - p.Age * 0.8));
             _combo = _t - _lastDel < 3.2 ? _combo + 1 : 1; _lastDel = _t; _bestCombo = Math.Max(_bestCombo, _combo);
-            int got = (2 + (quick >= 14 ? 1 : 0) + (_combo >= 3 ? 1 : 0)) * (p.Vip ? 2 : 1);   // the coins: 2, +1 quick, +1 in a combo; a VIP's doubled
+            int got = 2 + (quick >= 14 ? 1 : 0) + (_combo >= 3 ? 1 : 0);   // the coins: 2, +1 quick, +1 in a combo
             R.AddRaw(got);
             _delivered++;
-            R.Float(p.Vip ? $"VIP! +{got} coins" : $"+{got} coins", p.X + (L ? -60 : 60), fy - p.H - 30, "#c27a00");
+            R.Float($"+{got} coins", p.X + (L ? -60 : 60), fy - p.H - 30, "#c27a00");
             R.Burst("heart", p.X, fy - p.H * 0.6, 6, 70, 22);
             R.Sfx("coin", 1, 0.5); R.Sfx("sd_squeak", 1.1 + R.Rand(0, 0.3), 0.5);
             if (_combo >= 3) R.Float("COMBO x" + _combo, 640, 230, "#8e1580", true);
@@ -277,8 +271,6 @@ namespace SquishSquad.Games.Park
             if (!_hold && !R.Over)
             {
                 if (R.Level >= ClosedLevel && _closed < 0) { _closeIn -= dt; if (_closeIn <= 0) { _closeIn = R.Rand(12, 18); var fs = new List<int>(); for (int i = 0; i < FL; i++) if (i != (int)Math.Round(_to) && i != (int)Math.Round(_f)) fs.Add(i); Close(R.Pick(fs), 6); } }
-                if (R.Level >= MindLevel) { _mindIn -= dt; if (_mindIn <= 0) { _mindIn = R.Rand(9, 14); ChangeMind(); } }
-                if (R.Level >= RushLevel) { _rushIn -= dt; if (_rushIn <= 0) { _rushIn = R.Rand(20, 26); Rush(R.RandI(0, FL - 1)); } }
             }
             if (_closed >= 0 && _t >= _closedTill) { _closed = -1; R.Sfx("boxBell", 1.3, 0.4); }
             if (_busy > 0) _busy -= dt;
@@ -316,24 +308,8 @@ namespace SquishSquad.Games.Park
         // ---- the harder levels' happenings
         void Close(int f, double dur)
         {
-            _closed = f; _closedTill = _t + dur;
+            _closed = f; _closedTill = _t + dur; _closedAt = _t;
             R.Sfx("sd_wrong", 0.7, 0.4); R.Float("Floor " + (f + 1) + " closed!", 360, FeetY(f) - 60, "#8e1580", true);
-        }
-        void ChangeMind()
-        {
-            // a rider (and its friend) wants another floor now
-            var can = _riders.FindAll(q => !q.Tw && !(_state == "opening" && Math.Abs(_f - q.Dest) < 0.05));
-            if (can.Count == 0) return;
-            var p = R.Pick(can); int d;
-            do d = R.RandI(0, FL - 1); while (d == p.Dest || d == (int)Math.Round(_f));
-            foreach (var q in new[] { p, p.Pal }) if (q != null && q.Mode == "ride") { q.Dest = d; q.MindAt = R.Clock; }
-            R.Sfx("sd_squeak", 1.3, 0.5); R.Float("Oh! Floor " + (d + 1) + "!", CAR_X + CAR_W / 2, CarTop(_f) - 40, COLORS[d], true);
-        }
-        void Rush(int f)
-        {
-            _rushAt = R.Clock; _rushFloor = f;
-            R.Float("RUSH HOUR!", 640, 200, "#c02bd9", true); R.Sfx("fs_pop", 0.9, 0.5);
-            for (int i = 0; i < 4; i++) After(0.2 + i * 0.45, () => { if (!R.Over) Spawn(f); });
         }
 
         // ---- touches: a plaque sends the lift; on the lift's floor with the doors open a squishy boards; anywhere else
@@ -440,9 +416,6 @@ namespace SquishSquad.Games.Park
                     return s;
                 }, ParkCanvas.Mid(cx, cy + 4, 76, 84, k), 1, 4);
             }
-            // rush hour: the floor flashes
-            double ru = (t - _rushAt) / 3;
-            if (ru >= 0 && ru < 1) c.Svg("rush", "lrush", 980, FH - 8, () => $"<rect width=\"980\" height=\"{ParkCanvas.F(FH - 8)}\" rx=\"10\" fill=\"#ff5cc6\" fill-opacity=\".22\" stroke=\"#ff5cc6\" stroke-width=\"5\"/>", ParkCanvas.At(150, BOT - FH * (_rushFloor + 1) + 4), (1 - ru) * (0.6 + 0.4 * Math.Sin(t * 16)), 1);
             // friends holding hands: a heart between them
             foreach (var p in _pax)
                 if (p.Pal != null && p.Piece < p.Pal.Piece && p.Mode == "wait" && p.Pal.Mode == "wait")
@@ -450,6 +423,7 @@ namespace SquishSquad.Games.Park
                     var q = p.Pal; double hk = 1 + 0.12 * Math.Sin(t * 6);
                     c.Svg(ParkCanvas.N("ph", p.Piece), "lpairh", 26, 24, () => "<path d=\"M13 22 C2 14 1 8 4 5 C7 1 12 3 13 7 C14 3 19 1 22 5 C25 8 24 14 13 22 Z\" fill=\"#ff5c8a\" stroke=\"#fff\" stroke-width=\"2.5\"/>", ParkCanvas.Mid((p.X + q.X) / 2, p.Y - Math.Min(p.H, q.H) * 0.55, 26, 24, hk), 1, 5);
                 }
+            if (_closed >= 0) DrawCleaning(c, t);
             foreach (var p in _pax) if (p.Mode != "ride") DrawPax(c, p, t, Affine.Identity);
             // a floor closed for cleaning: striped tape across its lift door and a sign; its plaque greyed
             if (_closed >= 0)
@@ -463,6 +437,36 @@ namespace SquishSquad.Games.Park
                 }, ParkCanvas.At(CAR_X + CAR_W / 2 - 75, fy - 124), op, 4);
                 c.Svg("clplq", "lclplq", 80, 80, () => "<circle cx=\"40\" cy=\"40\" r=\"38\" fill=\"#6a6a80\" fill-opacity=\".72\"/><path d=\"M24 24 L56 56 M56 24 L24 56\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\"/>", ParkCanvas.Mid(64, FeetY(_closed) - 76 + 30, 80, 80), op, 5);
             }
+        }
+        // the closed floor being cleaned (the user, 2026-12-13): a mop sweeping to and fro by the lift with a wet shine
+        // behind it and soap bubbles rising off it, a bucket of suds, a "wet floor" sign, sparkles where it's clean
+        void DrawCleaning(ParkCanvas c, double t)
+        {
+            double fy = FeetY(_closed), left = _closedTill - _t;
+            double op = Math.Min(1, (_t - _closedAt) / 0.3) * Math.Min(1, left / 0.4);
+            if (op <= 0.01) return;
+            double sw = Math.Sin(t * 3.2), mx = 430 + 70 * sw, tilt = -18 * Math.Cos(t * 3.2);
+            // the wet shine it leaves
+            c.Svg("clshine", "lclshine", 200, 16, () => "<defs><radialGradient id=\"w\"><stop offset=\"0\" stop-color=\"#bfe8ff\" stop-opacity=\".8\"/><stop offset=\"1\" stop-color=\"#bfe8ff\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"100\" cy=\"8\" rx=\"100\" ry=\"8\" fill=\"url(#w)\"/><path d=\"M40 6 H90 M110 9 H150\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-opacity=\".9\"/>", ParkCanvas.At(330, fy - 9), op * 0.9, 1);
+            // the bucket of suds
+            c.Svg("clbucket", "lclbucket", 56, 54, () => "<ellipse cx=\"28\" cy=\"14\" rx=\"24\" ry=\"9\" fill=\"#fff\"/><circle cx=\"14\" cy=\"10\" r=\"8\" fill=\"#fff\"/><circle cx=\"28\" cy=\"6\" r=\"9\" fill=\"#fff\"/><circle cx=\"42\" cy=\"10\" r=\"8\" fill=\"#fff\"/><path d=\"M4 16 H52 L46 52 H10 Z\" fill=\"#3aa0ff\" stroke=\"#1f5fa8\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"8\" y=\"24\" width=\"40\" height=\"5\" fill=\"#fff\" fill-opacity=\".35\"/><path d=\"M8 18 Q28 -8 48 18\" fill=\"none\" stroke=\"#5b3a29\" stroke-width=\"3\"/>", ParkCanvas.At(296, fy - 54), op, 2);
+            // the mop, sweeping
+            c.Svg("clmop", "lclmop", 60, 120, () => "<rect x=\"27\" y=\"0\" width=\"6\" height=\"96\" rx=\"3\" fill=\"#c98a55\" stroke=\"#5b3a29\" stroke-width=\"2\"/><rect x=\"16\" y=\"92\" width=\"28\" height=\"8\" rx=\"3\" fill=\"#8f3cf2\"/><path d=\"M14 100 Q10 112 6 118 M20 100 Q18 112 16 119 M26 100 Q26 112 24 120 M32 100 Q34 112 34 120 M38 100 Q42 112 44 119 M44 100 Q50 110 54 117\" stroke=\"#fff6e0\" stroke-width=\"6\" stroke-linecap=\"round\" fill=\"none\"/>",
+                Affine.Translate(mx, fy - 2) * Affine.Rotate(tilt) * Affine.Translate(-30, -120), op, 3);
+            // soap bubbles off the mop
+            for (int i = 0; i < 5; i++)
+            {
+                double u = (t * 0.7 + i / 5.0) % 1, bx = 430 + 70 * Math.Sin((t - u * 1.4) * 3.2) + 14 * Math.Sin(u * 9 + i), by = fy - 8 - 90 * u, r = 0.6 + 0.6 * u;
+                c.Svg(ParkCanvas.N("clb", i), "lclbub", 20, 20, () => "<circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#e8f6ff\" fill-opacity=\".35\" stroke=\"#fff\" stroke-width=\"2\"/><circle cx=\"7\" cy=\"7\" r=\"2\" fill=\"#fff\"/>", ParkCanvas.Mid(bx, by, 20, 20, r), op * Math.Sin(Math.PI * u), 4);
+            }
+            // sparkles where it's clean
+            for (int i = 0; i < 3; i++)
+            {
+                double u = (t * 0.9 + i / 3.0) % 1, k = Math.Sin(Math.PI * u);
+                c.Svg(ParkCanvas.N("cls", i), "lclspark", 24, 24, () => "<path d=\"M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z\" fill=\"#fff\"/>", ParkCanvas.Mid(330 + 70 * i + 20 * Math.Sin(i * 2.1), fy - 14 - 10 * i, 24, 24, 0.5 + 0.6 * k), op * k, 4);
+            }
+            // a "wet floor" sign on the other side of the lift
+            c.Svg("clcone", "lclcone", 44, 58, () => "<path d=\"M22 2 L42 54 H2 Z\" fill=\"#ffd23a\" stroke=\"#5b3a29\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"22\" cy=\"26\" r=\"5\" fill=\"#5b3a29\"/><path d=\"M22 31 L20 42 M22 33 L28 38 M18 44 L26 44\" stroke=\"#5b3a29\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M30 46 Q34 50 38 46\" stroke=\"#3aa0ff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", ParkCanvas.At(752, fy - 58), op, 2);
         }
         static string Stripes()
         {
@@ -494,12 +498,11 @@ namespace SquishSquad.Games.Park
             bool small = ride;
             double s = small ? 28 : 44;
             int step = (int)Math.Round(ParkRun.Clamp(p.Pat, 0, 1) * 24);
-            string col = COLORS[p.Dest], pc = PatColor(p.Pat); int n = p.Dest + 1; bool hurry = p.Hurry, vip = p.Vip;
+            string col = COLORS[p.Dest], pc = PatColor(p.Pat); int n = p.Dest + 1; bool hurry = p.Hurry;
             double bx = small ? -s / 2 : -p.H * 0.42 + 4, byy = -h - s + (small ? -2 : 8);
-            double mu = (t - p.MindAt) / 0.5, mk = mu >= 0 && mu < 1 ? 1 + 0.6 * Math.Sin(Math.PI * mu) : 1;
-            c.Ui(ParkCanvas.N(id, "b"), ParkCanvas.K("lbub", n, step, pc, small, hurry ? 1 : vip ? 2 : 0), s, s, (n, step, pc, small, hurry, col, vip), (u, st) =>
+            c.Ui(ParkCanvas.N(id, "b"), ParkCanvas.K("lbub", n, step, pc, small, hurry), s, s, (n, step, pc, small, hurry, col), (u, st) =>
             {
-                var (n, step, pc, small, hurry, col, vip) = st; double s = small ? 28 : 44;
+                var (n, step, pc, small, hurry, col) = st; double s = small ? 28 : 44;
                 double r = s / 2, R0 = small ? 13 : 24, circ = 2 * Math.PI * R0;
                 var sb = new System.Text.StringBuilder();
                 if (!small) sb.Append($"<path d=\"M4 {ParkCanvas.F(s - 14)} L{ParkCanvas.F(2)} {ParkCanvas.F(s + 4)} L16 {ParkCanvas.F(s - 4)} Z\" fill=\"#fff\"/>");
@@ -511,9 +514,8 @@ namespace SquishSquad.Games.Park
                 double fs = small ? 17 : 26;
                 u.Text(n.ToString(), 0, (float)(r - fs * 0.62), ParkArt.Text(fs, col), (float)s, 0.5f);
                 if (hurry) u.Raw($"<g transform=\"translate({ParkCanvas.F(s - (small ? 8 : 10))} {ParkCanvas.F(small ? -6 : -8)}) scale({(small ? 0.6 : 0.85)})\"><path d=\"M13 1 L3 14 H10 L7 24 L19 9 H12 Z\" fill=\"#ffd23a\" stroke=\"#5b3a29\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/></g>");
-                if (vip) u.Raw($"<g transform=\"translate({ParkCanvas.F(s / 2 - (small ? 9 : 13))} {ParkCanvas.F(small ? -11 : -15)}) scale({(small ? 0.7 : 1)})\"><path d=\"M2 18 L4 4 L10 11 L13 1 L16 11 L22 4 L24 18 Z\" fill=\"#ffd23a\" stroke=\"#9c5a00\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><circle cx=\"13\" cy=\"14\" r=\"2.4\" fill=\"#ff5c8a\"/></g>");
                 return u;
-            }, at * Affine.Translate(bx + s / 2, byy + s / 2) * Affine.ScaleBy(mk, mk) * Affine.Translate(-s / 2, -s / 2), 1, 8);
+            }, at * Affine.Translate(bx, byy), 1, 8);
         }
 
         // ---- its live creature: which way it's turned, its gait, its face and arms (the rig's ext channels), its move
@@ -571,10 +573,6 @@ namespace SquishSquad.Games.Park
             if (shake >= 0 && shake < 1) { Add(E, "frown", 0.6 * (1 - shake)); Add(E, "wide", 0.5 * (1 - shake)); }
             // holding its friend's hand: the paw on its side reaching to it (armR: the one on your right)
             if (p.Pal != null && p.Mode == "wait" && p.Pal.Mode == "wait") Add(E, p.Pal.X > p.X ? "armR" : "armL", 70);
-            // a VIP: chin up, pleased with itself
-            if (p.Vip && p.Mode == "wait") { Add(E, "pitch", 0.25); Add(E, "smile", 0.3); }
-            // changed its mind: "oh!"
-            double mm = (t - p.MindAt) / 0.9; if (mm >= 0 && mm < 1) { double q = Math.Sin(Math.PI * mm); Add(E, "wide", q); Add(E, "open", 0.6 * q); Add(E, "htilt", 8 * q); }
             if (mv != p.Mv) { p.Mv = mv; p.Rig.Play(mv); }
             bool ch = false;
             foreach (var kv in E)
@@ -587,14 +585,12 @@ namespace SquishSquad.Games.Park
         static void Add(Dictionary<string, double> e, string k, double v) => e[k] = (e.TryGetValue(k, out var o) ? o : 0) + v;
 
         /// <summary>(tests) The ideas' videos: a level with nothing turning up by itself, squishies put down by hand, the lift
-        /// sent, the one waiting longest here boarded, a floor closed, a change of mind, rush hour.</summary>
+        /// sent, the one waiting longest here boarded, a floor closed.</summary>
         public void TestSetup(int level) { Reset(); R.Level = level; _hold = true; }
         public void TestSpawn(int floor, int dest, int w, bool left, string kind) => Spawn(floor, dest, w, left, true, kind);
         public void TestSend(int f) => Send(f);
         public void TestBoard() => Key("space");
         public void TestClose(int f, double dur) => Close(f, dur);
-        public void TestMind() => ChangeMind();
-        public void TestRush(int f) { _hold = false; _next = 99; _closeIn = 99; _mindIn = 99; _rushIn = 99; Rush(f); }
 
         /// <summary>(tests) A player's move: board who fits here, then take the riders home, else fetch the most impatient.</summary>
         public void BotStep()

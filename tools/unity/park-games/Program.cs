@@ -190,8 +190,7 @@ public static partial class Program
         }
     }
 
-    /// <summary>Squish Elevator's harder-level ideas, one scripted scene each, as frames (30 a second): pair, closed, mind,
-    /// vip, rush.</summary>
+    /// <summary>Squish Elevator's harder-level ideas, one scripted scene each, as frames (30 a second): pair, closed.</summary>
     static void LiftIdea(string dir, string idea)
     {
         _now = 1000;
@@ -207,15 +206,6 @@ public static partial class Program
             case "closed":
                 game.TestSetup(7); game.TestSpawn(1, 3, 2, true, null);
                 acts[20] = () => game.TestSend(1); acts[100] = game.TestBoard; acts[140] = () => game.TestClose(3, 4.5); acts[190] = () => game.TestSend(3); acts[430] = () => game.TestSend(3); secs = 9; break;
-            case "mind":
-                game.TestSetup(8); game.TestSpawn(0, 4, 2, true, null);
-                acts[40] = game.TestBoard; acts[90] = () => game.TestSend(4); acts[115] = game.TestMind; botFrom = 200; secs = 7; break;
-            case "vip":
-                game.TestSetup(9); game.TestSpawn(3, 1, 1, false, "vip"); game.TestSpawn(3, 0, 2, true, null);
-                acts[20] = () => game.TestSend(3); acts[140] = game.TestBoard; acts[175] = () => game.TestSend(1); secs = 7; break;
-            case "rush":
-                game.TestSetup(10); game.TestSpawn(0, 3, 1, false, null);
-                acts[40] = () => game.TestRush(2); botFrom = 150; secs = 9; break;
         }
         int n = 0;
         for (int f = 0; f < secs * 60; f++)
