@@ -341,7 +341,7 @@ namespace SquishSquad.Games.Park
             if (_cur.Has("sliver"))
             {
                 // the curtains, bunched toward the posts as the gap opens
-                double gap = showAll ? 480 : 36, off = _sliverOff;   // (the curtains stay as they are till the reveal: the user, 2026-12-13)
+                double gap = showAll ? 480 : 16, off = _sliverOff;   // (the curtains stay as they are till the reveal: the user, 2026-12-13)
                 double wl = Math.Max(0, 206 - gap / 2 + off), wr = Math.Max(0, 206 - gap / 2 - off);
                 const string cur = "<rect width=\"206\" height=\"300\" fill=\"#d62a6b\"/>" + "<g fill=\"#b3124f\"><rect x=\"0\" width=\"18\" height=\"300\"/><rect x=\"40\" width=\"18\" height=\"300\"/><rect x=\"80\" width=\"18\" height=\"300\"/><rect x=\"120\" width=\"18\" height=\"300\"/><rect x=\"160\" width=\"18\" height=\"300\"/><rect x=\"200\" width=\"6\" height=\"300\"/></g><g fill=\"#9a0d42\"><rect x=\"30\" width=\"10\" height=\"300\"/><rect x=\"70\" width=\"10\" height=\"300\"/><rect x=\"110\" width=\"10\" height=\"300\"/><rect x=\"150\" width=\"10\" height=\"300\"/><rect x=\"190\" width=\"10\" height=\"300\"/></g><rect y=\"290\" width=\"206\" height=\"10\" fill=\"#ffd23a\"/>";
                 if (wl > 1) c.Svg("curL", "gcur", 206, 300, () => cur + "<rect x=\"202\" width=\"4\" height=\"300\" fill=\"#7a0a35\"/>", Affine.Translate(434, 166) * Affine.ScaleBy(wl / 206, 1), 1, 4);
