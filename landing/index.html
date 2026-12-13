@@ -144,6 +144,11 @@ p{margin:0}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 .marq b{display:block;font:700 15px Fredoka,sans-serif;margin-top:4px}
 .marq i{display:block;font:800 10px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--r)}
 .chests{display:grid;grid-template-columns:1fr 1.3fr;gap:5vw;align-items:center;margin-top:110px}
+.ccards{margin-top:120px}
+.fan{display:flex;justify-content:center;margin-top:46px;padding:20px 0 30px}
+.fan img{width:clamp(92px,13vw,190px);aspect-ratio:340/491;margin:0 -1.6vw;border-radius:10px;box-shadow:0 18px 40px #0008;transform:translateY(var(--y)) rotate(var(--r));transition:transform .35s cubic-bezier(.3,1.6,.5,1),z-index 0s;opacity:0}
+.fan.in img{opacity:1;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .6s}
+.fan img:hover{transform:translateY(-30px) rotate(0) scale(1.08);z-index:5}
 .cbox{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:end}
 .cbox figure{margin:0;text-align:center}
 .cbox img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 12px 14px #0008);animation:bob 3s ease-in-out infinite;animation-delay:calc(var(--i) * -.6s)}
@@ -435,6 +440,10 @@ footer img{width:150px}
     </div>
     <div class="cbox rv" id="chests"></div>
   </div>
+  <div class="wrap ccards">
+    <div class="rv" style="text-align:center"><span class="kick">Squishy cards</span><h2 class="mid">Everyone gets a card.</h2><p class="lede" style="margin:18px auto 0">Each squishy has its own card, drawn from its own model: rarity, stars, set and number.</p></div>
+    <div class="fan" id="fan"></div>
+  </div>
 </section>
 
 <section id="house" aria-label="Cribfluf: the house rebuilds as you level up">
@@ -457,13 +466,13 @@ footer img{width:150px}
     <div>
       <span class="kick">Care</span>
       <h2 class="mid split">They get hungry. They get sleepy. They need you.</h2>
-      <p class="lede rv">Up to ten squishies live in the house. They walk around, use the furniture, and their needs keep ticking while you're away. Feed the Squad in the kitchen, Bubble Scrub in the bath, and a Shh! Sleepover pillow fight in the bedroom.</p>
+      <p class="lede rv">Up to ten squishies live in the house. They walk around, use the furniture, and get hungry, dirty and sleepy while you're away. Each need is filled by its own game: Feed the Squad in the kitchen, Bubble Scrub in the bath (three in the tub at once), and a Shh! Sleepover in a bed for six. Your phone lets you know when someone needs you.</p>
       <div class="sleep rv"><img src="img/sleep-regular.webp" alt="Shh! Sleepover: Bao, Biscuit, Duchess, Mittens and Nibbles in bed"></div>
     </div>
     <div class="frame rv"><div class="in"><div class="needs">
       <div class="top"><img id="petImg" src="img/sq/biscuit.webp" alt="Biscuit, tap to switch"><div><b class="lt" id="petName" style="font:700 30px Fredoka,sans-serif">Biscuit</b><br><span class="say" id="say">Biscuit is having a lovely day</span></div></div>
       <div id="needs"></div>
-      <div class="acts"><button class="wood" data-a="h">Feed</button><button class="wood" data-a="e">Nap</button><button class="wood" data-a="c">Bath</button><button class="wood" data-a="f">Play</button></div>
+      <div class="acts"><button class="wood" data-a="h">Feed the Squad</button><button class="wood" data-a="e">Sleepover</button><button class="wood" data-a="c">Bubble Scrub</button></div>
       <p style="font-size:13px;color:#7a5536">A live demo. The meters drop much faster here than in the game. Tap the squishy to switch.</p>
     </div></div></div>
   </div>
@@ -472,7 +481,7 @@ footer img{width:150px}
 <section id="park" aria-labelledby="parkH">
   <div class="parkhead">
     <div class="bg" id="parkBg"></div><div class="tint"></div><div class="rays"></div>
-    <div class="t"><span class="kick">20+ games</span><h2 class="gold" id="parkH">Game Park</h2><p class="lede" style="margin:22px auto 0;color:#fff">Your own squishy plays every game. Hundreds of puzzle levels, a backyard full of sports, and a game in every room.</p></div>
+    <div class="t"><span class="kick">25+ games</span><h2 class="gold" id="parkH">Game Park</h2><p class="lede" style="margin:22px auto 0;color:#fff">Your own squishy plays every game. 850 puzzle levels, five endless games, a backyard full of sports, a Dance Club, and a game in every room.</p></div>
   </div>
   <div id="hscroll">
     <div class="pin">
@@ -480,7 +489,7 @@ footer img{width:150px}
       <div class="htrack" id="htrack"></div>
     </div>
   </div>
-  <div class="more" aria-label="More games"><p>And more on the way:</p><span>Who's Squished?</span><span>Hug It Out</span><span>Squish Elevator</span><span>Seesaw Snooze</span><span>Squeeze Through</span><span>Drop the Beat</span><span>Dance Machine</span><span>Air Hockey</span></div>
+  <div class="more" aria-label="Also in the game"><p>Also in the game:</p><span>Drop the Beat: build a song, the squad dances</span><span>Who's hungry? food packs</span><span>Shop deals</span><span>138 achievements</span><span>Daily challenges</span></div>
 </section>
 
 <section id="levels" aria-labelledby="lvH">
@@ -502,7 +511,7 @@ footer img{width:150px}
     <div class="steps">
       <div class="step rv"><span class="n gold">Daily</span><b>Challenges and a chest</b><p>Fresh challenges every day, and a daily chest that moves you up a level.</p></div>
       <div class="step rv"><span class="n gold">Streak</span><b>Come back, get more</b><p>A login streak that grows from coins to gems to an Epic chest.</p></div>
-      <div class="step rv"><span class="n gold">Season</span><b>Seasonal sets</b><p>Limited squishies and a season pass.</p></div>
+      <div class="step rv"><span class="n gold">138</span><b>Achievements</b><p>Each one with its own badge, from your first squish to a full squad.</p></div>
       <div class="step rv"><span class="n gold">50</span><b>Levels on the road</b><p>A set chest waiting at the very end.</p></div>
     </div>
   </div>
@@ -625,14 +634,21 @@ function drawHouse(){const r=house.getBoundingClientRect();if(r.top<innerHeight*
 /* Game Park: a sideways ride */
 const G=[['img/game-squish.webp','Stress Squish','Squeeze, poke and stretch. Every squish pays coins.','Endless'],
 ['img/game-squishdoku.webp','Squishdoku','One creature in every row, column and patch, and no two may touch.','600 levels'],
-['img/game-sort.webp','Squish Sort','Remember who sits where in the fridge, then sort them back.','50 levels'],
+['img/game-sort.webp','Squish Sort','Remember who sits where in the fridge, then sort them back. Ten kitchens.','100 levels'],
 ['img/game-stack.webp','Squish Stack','Match the goal one move at a time. Big never sits on small.','50 levels'],
-['img/game-hop.webp','Squish Hop','Hop from cushion to cushion, then onto the star.','100 levels'],'Backyard',
+['img/game-hop.webp','Squish Hop','Hop from cushion to cushion, then onto the star.','100 levels'],'Endless',
+['img/park-hug.webp','Hug It Out','Drag a calm squishy onto a worried one to hug its storm cloud away.','Endless'],
+['img/park-guess.webp',"Who's Squished?",'Someone is squashed under the glass. Who is it?','Endless'],
+['img/park-seesaw.webp','Seesaw Snooze','Hop the sleepers side to side. Keep the ball in the green.','Endless'],
+['img/park-lift.webp','Squish Elevator','Take every rider to their floor before they lose patience.','Endless'],
+['img/park-squeeze.webp','Squeeze Through','Walls are coming! Squish into the shape of the hole.','Endless'],'Backyard',
 ['img/yard-hoop.webp','Hoop Shot','Tap on green to swish it'],['img/yard-dunk.webp','Bounce Dunk','Bounce up and slam it home'],['img/yard-climb.webp','Hoop Climb','Hoop after hoop, higher and higher'],
 ['img/yard-soccer.webp','Penalty Kick','Run up, shoot, beat the keeper'],['img/yard-hop.webp','Hopscotch','Hop the squares in order'],['img/yard-tramp.webp','Bounce Up!','Bounce as high as you dare'],
 ['img/yard-slide.webp','Slide & Splash!','Down the rainbow slide, into the pool'],['img/yard-corn.webp','Cornhole','Toss the bag into the hole'],['img/yard-pong.webp','Ping-Pong','Paddle in paw, beat the champ'],'In the house',
 ['img/house-feed-poster.webp','Feed the Squad','20 foods. Wave one and watch them react.','Kitchen'],['img/house-bath-poster.webp','Bubble Scrub','The right tool on every spot. No timer, just bubbles.','Bathroom'],
-['img/sleep-regular.webp','Shh! Sleepover','Pillow-fight, then hide before Mama Paws peeks in.','Bedroom']];
+['img/sleep-regular.webp','Shh! Sleepover','Pillow-fight, then hide before Mama Paws peeks in.','Bedroom'],'Dance Club',
+['img/club-machine.webp','Dance Machine','Hit the arrows on the beat, build a combo, start the FEVER.','Club'],
+['img/club-hockey.webp','Air Hockey','A glowing table and a squishy rival who plays to win.','Club']];
 const ht=$('#htrack'),hs=$('#hscroll');
 ht.innerHTML=G.map(g=>typeof g==='string'?`<div class="gcard sep" aria-hidden="true"><h3 class="gold">${g}</h3></div>`:
  `<figure class="gcard"><div class="frame"><div class="in"><img src="${g[0]}" alt="${g[1]}"></div></div><figcaption><b>${g[1]}${g[3]?`<em>${g[3]}</em>`:''}</b>${g[2]}</figcaption></figure>`).join('');
@@ -704,12 +720,17 @@ function drawChests(s){press($('#csets'),$(`#csets [data-s=${s}]`));
 drawChests('pet');
 $('#csets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)drawChests(b.dataset.s)});
 
+/* squishy cards fan */
+{const F=['peachy','frybo','mittens','boba','kiwi','biscuit','berri'],fan=$('#fan'),n=F.length;
+fan.innerHTML=F.map((k,i)=>{const d=i-(n-1)/2;return `<img src="img/ccard/${k}.webp" alt="${SQ.find(c=>c.key===k).name}'s card" loading="lazy" style="--r:${d*6}deg;--y:${Math.abs(d)*12}px;z-index:${10-Math.abs(Math.round(d))};transition-delay:${i*70}ms">`}).join('');
+new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){fan.classList.add('in');o.disconnect()}},{threshold:.25}).observe(fan)}
+
 /* care */
-const NE=[['h','Hunger','#f08a24'],['e','Energy','#8a6cff'],['c','Clean','#2fa5e0'],['f','Fun','#ff5fae']];
-const st={h:62,e:48,c:80,f:70};
+const NE=[['h','Hunger','#f08a24'],['e','Energy','#8a6cff'],['c','Clean','#2fa5e0']];
+const st={h:62,e:48,c:80};
 const pets=['biscuit','mittens','peachy','bao','berri','truffle'];let pi=0;
-const SAY={h:n=>n+' is hungry!',e:n=>n+' is so sleepy',c:n=>n+' needs a bath',f:n=>n+' wants to play'};
-const DONE={h:'Yum! Full tummy',e:'Zzz... all rested',c:'Squeaky clean',f:'Wheee!'};
+const SAY={h:n=>n+' is hungry!',e:n=>n+' is so sleepy',c:n=>n+' needs a bath'};
+const DONE={h:'Yum! Full tummy',e:'Zzz... all rested',c:'Squeaky clean'};
 $('#needs').innerHTML=NE.map(([k,n,c])=>`<div class="need"><span>${n}</span><div class="m"><i id="m-${k}" style="background:${c}"></i></div><span id="v-${k}"></span></div>`).join('');
 const name=()=>SQ.find(s=>s.key===pets[pi]).name;
 function draw(msg){NE.forEach(([k])=>{$('#m-'+k).style.width=st[k]+'%';$('#v-'+k).textContent=Math.round(st[k])});
@@ -718,7 +739,7 @@ function draw(msg){NE.forEach(([k])=>{$('#m-'+k).style.width=st[k]+'%';$('#v-'+k
 draw();
 $('.acts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[b.dataset.a]=100;draw(DONE[b.dataset.a]);wob($('#petImg'))});
 $('#petImg').addEventListener('click',()=>{pi=(pi+1)%pets.length;$('#petImg').src='img/sq/'+pets[pi]+'.webp';$('#petImg').alt=name()+', tap to switch';$('#petName').textContent=name();draw()});
-setInterval(()=>{if(document.hidden)return;st.h=Math.max(0,st.h-3.5);st.e=Math.max(0,st.e-3);st.c=Math.max(0,st.c-2.2);st.f=Math.max(0,st.f-2.6);draw()},2500);
+setInterval(()=>{if(document.hidden)return;st.h=Math.max(0,st.h-3.5);st.e=Math.max(0,st.e-3);st.c=Math.max(0,st.c-2.2);draw()},2500);
 
 /* Level Pass rewards, as the game's cards (levelpass.json road + rows) */
 const ROAD=[["coins",200],["coins",300],["chest","common"],["coins",400],["gems",30],["coins",500],["chest","common"],["coins",600],["gems",40],["chest","rare"],["coins",800],["chest","common"],["gems",50],["coins",1000],["chest","rare"],["coins",1200]];
