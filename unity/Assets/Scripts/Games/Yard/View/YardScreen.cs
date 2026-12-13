@@ -949,6 +949,7 @@ namespace SquishSquad.Games.Yard.View
                 _leaving = false;
                 EndGame();
             }
+            if (Input.GetKeyDown(KeyCode.Escape) && _opening == null && _gm != null && _gm.Picking) { Sfx("tap"); _gm.Pick(false, Now); return; }   // (the choosing screen: back to the how-to)
             if (Input.GetKeyDown(KeyCode.Escape) && _opening == null) { if (_game != null) { Sfx("tap"); LeaveGame(); return; } else { Exit(); return; } }
             if (_game == null)
             {
@@ -1064,7 +1065,14 @@ namespace SquishSquad.Games.Yard.View
             if (pr == null || pr.StartsWith("btn:") || pr.StartsWith("pad:") || _moved || _gm.Hit(xdp, ydp) != pr) return;
             if (pr == "back") Tell(() => YardJs.Click("back"));
             else if (pr == "iback") Tell(() => YardJs.Click("iback"));
-            else if (pr == "play") { Tell(() => YardJs.Click("play")); ArmCover(); }
+            else if (pr == "play" && YardGameModel.HasChoices(_ui) && !_gm.Picking)
+            {
+                // (2026-12-13) a game with styles or lengths: PLAY opens the choosing screen; its GO starts the game
+                _gm.PickWhat = _game == "slide" ? "Slide" : _game == "tramp" ? "Trampoline" : "Style"; _gm.PickLen = "Run length";
+                _gm.Pick(true, Now); Sfx("tap");
+            }
+            else if (pr == "play" || pr == "go") { Tell(() => YardJs.Click("play")); ArmCover(); }
+            else if (pr == "pback") { _gm.Pick(false, Now); Sfx("tap"); }
             else if (pr.StartsWith("opt:"))
             {
                 // (2026-12-13) a style the player doesn't own says what to buy instead of being picked

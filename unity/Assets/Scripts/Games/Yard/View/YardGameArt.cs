@@ -69,6 +69,17 @@ namespace SquishSquad.Games.Yard.View
         readonly Dictionary<int, double> _toastAt = new Dictionary<int, double>();
         // (2026-12-13) the intro's note: what a locked style's tap says (the toy to buy), 2.4 s
         string _note; double _noteAt = -1e9;
+        /// <summary>(2026-12-13, the user: the style and distance choices go on a screen of their own, not the how-to sheet)
+        /// PLAY on a sheet with choices opens the choosing screen (Picker) instead; its GO starts the game, its back orb
+        /// returns to the sheet. Set by YardScreen; cleared as the intro ends.</summary>
+        public bool Picking;
+        /// <summary>The choosing screen's headings: the style row's ("Slide") and the length row's ("Run length").</summary>
+        public string PickWhat = "Style", PickLen = "Run length";
+        double _pickAt = -1e9;
+        /// <summary>Opens (true) or closes the choosing screen at `now` ms.</summary>
+        public void Pick(bool on, double now) { Picking = on; _pickAt = now; }
+        /// <summary>Whether the intro has choices (styles or lengths) for the choosing screen.</summary>
+        public static bool HasChoices(YardUi u) => u?.IntroSheet != null && (u.IntroSheet.Opts.Count > 0 || u.IntroSheet.Lens.Count > 0);
         /// <summary>Shows `text` over the intro for 2.4 s (a locked style tapped: what to buy).</summary>
         public void Note(string text, double now) { _note = text; _noteAt = now; }
 
@@ -134,8 +145,9 @@ namespace SquishSquad.Games.Yard.View
             if (!Behind && u.Score != _score) { if (_score != null && u.Phase == "play") _bumpAt = now; _score = u.Score; }
             // (the intro's poster covers the HUD and the toasts: .yg-ov sits over both)
             bool intro = u.Phase == "intro";
+            if (!Behind && !intro) Picking = false;
             if (!intro) { TopBar(o, u, now); Hint(o, u); Extras(o, u); Pad(o, u); Toasts(o, u, now); }
-            if (intro) { Sheet(o, u, now); NoteOn(o, now); }
+            if (intro) { if (Picking && HasChoices(u)) Picker(o, u, now); else Sheet(o, u, now); NoteOn(o, now); }
             else if (u.Phase == "result") Result(o, u, now);
             return o;
         }
@@ -453,8 +465,7 @@ namespace SquishSquad.Games.Yard.View
             var ot = T(Nun8, 3.2, BROWN, 1);
             // the option rows: the styles ("opt:i") and (2026-12-13) a game's run lengths ("len:i"), each its own row
             var rowsOf = new List<(string pre, List<(string label, bool on, string need)> L)>();
-            if (I.Opts.Count > 0) rowsOf.Add(("opt:", I.Opts));
-            if (I.Lens.Count > 0) rowsOf.Add(("len:", I.Lens));
+            // (2026-12-13: moved to the choosing screen, Picker: the sheet keeps only the how-to and PLAY)
             double optH1 = 3.2 * Cq + 2 * 1.6 * Cq + 2 * Bw(0.6 * Cq), rowGap = 1.2 * Cq;
             double optH = rowsOf.Count > 0 ? rowsOf.Count * optH1 + (rowsOf.Count - 1) * rowGap : 0;
             double goH = 5.6 * Cq + 2 * 2.8 * Cq + 2 * b;
@@ -532,6 +543,131 @@ namespace SquishSquad.Games.Yard.View
             }, 40, op_, About(x + w / 2, y + h / 2, k)));
         }
 
+
+        // ---- the choosing screen (2026-12-13): the how-to's PLAY on a game with styles or lengths opens it -------------
+        // The poster dimmed, a card in the middle: the heading, a row of big tiles for the styles (a swatch of the slide /
+        // trampoline and its name) and one for the lengths (the distance, short / medium / long), GO at the foot. A tile
+        // not owned is greyed with a padlock (a tap says what to buy); the picked one gold. The back orb returns to the sheet.
+        static readonly Dictionary<string, string[]> Swatch = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Rainbow"] = new[] { "#ff6b6b", "#ffb84d", "#ffe45c", "#6bd66b", "#5cb8ff", "#a57bff" },
+            ["Gold"] = new[] { "#fff4a8", "#ffd23a", "#e09a12" },
+            ["Wooden"] = new[] { "#d9a066", "#b07038", "#7d4a22" },
+            ["Orange"] = new[] { "#ffc58a", "#ff9a4a", "#e0601c" },
+            ["Sport Trampoline"] = new[] { "#8fd3ff", "#3b8fe8", "#2a5fb8" },
+            ["Old Trampoline"] = new[] { "#c9d6a3", "#8fa36a", "#5f6e43" },
+        };
+        static readonly string[] LenWord = { "Short", "Medium", "Long" };
+
+        void Picker(List<YardDraw> o, YardUi u, double now)
+        {
+            var I = u.IntroSheet;
+            o.Add(Svg("pdim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = 26 }), 0));
+            double d = 10 * Cq, bx = G.FX + 3 * Cq, by = G.FY + 3 * Cq;
+            o.Add(Svg("pback", bx, by, d, d, s => { Orb(s, 0, 0); return s; }, 12, 1, Press("pback", bx + d / 2, by + d / 2)));
+            Hits.Add(("pback", bx, by, d, d));
+            double b = B85, padT = 3.4 * Cq, padB = 4 * Cq, padX = 5 * Cq, gap = 2.2 * Cq;
+            var rows = new List<(string pre, string head, List<(string label, bool on, string need)> L, bool len)>();
+            if (I.Opts.Count > 0) rows.Add(("opt:", PickWhat, I.Opts, false));
+            if (I.Lens.Count > 0) rows.Add(("len:", PickLen, I.Lens, true));
+            var nameT = T(Fred, 3.6, BROWN, 1); var bigT = T(Fred, 5, BROWN, 1); var subT = T(Nun8, 2.8, "#9a6a3a", 1); var headT = T(Fred, 3.4, "#9a6a3a", 1, 0.08 * 3.4 * Cq);
+            double sw = 8 * Cq, tileH = 1.8 * Cq + sw + 1.6 * Cq + Lh(nameT) + 1.8 * Cq;
+            double TileW(string label, bool len) => Math.Max(22 * Cq, (len ? UiSvg.BoxWidth(label, bigT) : UiSvg.BoxWidth(label, nameT)) + 7 * Cq);
+            double rowMax = 0;
+            foreach (var r in rows) { double t = -gap; foreach (var op in r.L) t += TileW(op.label, r.len) + gap; rowMax = Math.Max(rowMax, t); }
+            double w = Math.Min(G.FW * 0.9, Math.Max(G.FW * 0.56, rowMax + 2 * padX + 2 * b)), cw = w - 2 * b - 2 * padX;
+            // if the tiles don't fit across, all of them narrower
+            double squeeze = rowMax > cw ? cw / rowMax : 1;
+            double titleH = 6.4 * 1.42 * Cq, goH = 5.6 * Cq + 2 * 2.8 * Cq + 2 * b, headH = Lh(headT);
+            double h = b + padT + titleH + rows.Count * (1.8 * Cq + headH + 1.2 * Cq + tileH) + 3.2 * Cq + goH + padB + b;
+            double x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2;
+            double p = Math.Min(1, Math.Max(0, (now - _pickAt) / 350)), e = Pop(p), k = 0.7 + 0.3 * e, op_ = Math.Min(1, e);
+            // the tiles' places (card pu) and hits (page pu)
+            var tiles = new List<(string key, (string label, bool on, string need) op, bool len, int i, int n, double x, double y, double w)>();
+            double yy = b + padT + titleH;
+            var heads = new List<(string text, double y)>();
+            foreach (var r in rows)
+            {
+                yy += 1.8 * Cq; heads.Add((r.head, yy)); yy += headH + 1.2 * Cq;
+                double tot = -gap * squeeze; foreach (var o2 in r.L) tot += (TileW(o2.label, r.len) + gap) * squeeze;
+                double tx = b + padX + (cw - tot) / 2;
+                for (int i = 0; i < r.L.Count; i++)
+                {
+                    double tw = TileW(r.L[i].label, r.len) * squeeze;
+                    tiles.Add((r.pre + i, r.L[i], r.len, i, r.L.Count, tx, yy, tw)); Hits.Add((r.pre + i, x + tx, y + yy, tw, tileH));
+                    tx += tw + gap * squeeze;
+                }
+                yy += tileH;
+            }
+            double goY = yy + 3.2 * Cq, goX = b + padX + cw * 0.15, goW = cw * 0.7;
+            Hits.Add(("go", x + goX, y + goY, goW, goH));
+            string held = Held != null && (Held == "go" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
+            string key = "pick|" + PickWhat + PickLen + string.Join(",", I.Opts) + "|" + string.Join(",", I.Lens) + held;
+            o.Add(Svg(key, x, y, w, h, s =>
+            {
+                s.Box(0, 0, (float)w, (float)h, Card());
+                Title(s, "Choose & go!", "gold", 6.4, b + padX, b + padT, cw, "pck");
+                foreach (var (text, hy) in heads) s.Text(text.ToUpperInvariant(), (float)(b + padX), (float)hy, headT, (float)cw, 0.5f);
+                foreach (var t in tiles)
+                {
+                    bool lck = !string.IsNullOrEmpty(t.op.need), on = t.op.on && !lck;
+                    double cx = t.x + t.w / 2, cy = t.y + tileH / 2;
+                    if (held == t.key) s.Open($"transform=\"translate({F(cx)} {F(cy)}) scale(0.94) translate({F(-cx)} {F(-cy)})\"");
+                    double rw = on ? Bw(0.9 * Cq) : Bw(0.6 * Cq);
+                    s.Box((float)t.x, (float)t.y, (float)t.w, (float)tileH, new BoxStyle
+                    {
+                        Background = on ? null : lck ? "#e6ded3" : "#fffaf2", Gradient = on ? new[] { "#fff7b0", "#ffd23a", "#ff9c0a" } : null, GradientStops = on ? new[] { 0f, 0.5f, 1f } : null,
+                        Radius = (float)(3.4 * Cq), BorderWidth = (float)rw, BorderColor = "#ffffff",
+                        Shadows = new[] { new Shadow(on ? "#9c4d06" : lck ? "#a8998a" : BROWN, 0, 0, 0, (float)(0.45 * Cq)), new Shadow(on ? "#9c4d06" : lck ? "#a8998a" : BROWN, 0, (float)(1 * Cq), 0, (float)(0.45 * Cq)) },
+                    });
+                    double top = t.y + 1.8 * Cq;
+                    string ink = lck ? "#9a8b7c" : on ? "#7a3a04" : BROWN;
+                    if (t.len)
+                    {
+                        // the distance, big, and short / medium / long under it
+                        var bt = T(Fred, 5, ink, 1);
+                        s.Text(t.op.label, (float)t.x, (float)(top + (sw - Lh(bt)) / 2), bt, (float)t.w, 0.5f);
+                        string word = t.n == 3 ? LenWord[t.i] : t.n == 2 ? (t.i == 0 ? "Short" : "Long") : "";
+                        s.Text(word, (float)t.x, (float)(top + sw + 1.6 * Cq + (Lh(nameT) - Lh(subT)) / 2), T(Nun8, 2.8, lck ? "#a89a8c" : on ? "#8a4a10" : "#9a6a3a", 1), (float)t.w, 0.5f);
+                    }
+                    else
+                    {
+                        // the swatch: a rounded bar in the toy's colours (the rainbow's across)
+                        Swatch.TryGetValue(t.op.label, out var cols); cols ??= new[] { "#ffffff", "#e8d6bd" };
+                        double swW = Math.Min(t.w - 5 * Cq, 16 * Cq), swX = cx - swW / 2;
+                        s.Box((float)swX, (float)top, (float)swW, (float)sw, new BoxStyle
+                        {
+                            Gradient = cols, GradientAngle = cols.Length > 3 ? 90 : 180, Radius = (float)(2.2 * Cq), BorderWidth = (float)Bw(0.5 * Cq), BorderColor = "#ffffff",
+                            Shadows = new[] { new Shadow("rgba(60,30,10,0.35)", 0, 0, 0, (float)(0.3 * Cq)) }, Opacity = lck ? 0.45f : 1,
+                        });
+                        s.Text(t.op.label, (float)t.x, (float)(top + sw + 1.6 * Cq), T(Fred, 3.6, ink, 1), (float)t.w, 0.5f);
+                    }
+                    if (lck)
+                    {
+                        // the padlock on a grey badge over the tile's top right corner
+                        double cd = 5 * Cq, bxx = t.x + t.w - cd * 0.7, byy = t.y - cd * 0.3;
+                        s.Box((float)bxx, (float)byy, (float)cd, (float)cd, new BoxStyle { Background = "#b3a596", Radius = 999, BorderWidth = (float)Bw(0.5 * Cq), BorderColor = "#ffffff" });
+                        double pw = LockW * 0.9, lx = bxx + (cd - pw) / 2, ly = byy + 0.9 * Cq;
+                        float lw = (float)Math.Max(1, 0.6 * Cq);
+                        s.Box((float)(lx + pw / 2 - 0.8 * Cq), (float)ly, (float)(1.6 * Cq), (float)(1.8 * Cq), new BoxStyle { Radius = (float)(0.8 * Cq), Borders = new[] { lw, lw, 0, lw }, BorderColor = "#ffffff" });
+                        s.Box((float)lx, (float)(ly + 1.3 * Cq), (float)pw, (float)(1.9 * Cq), new BoxStyle { Background = "#ffffff", Radius = (float)(0.5 * Cq) });
+                    }
+                    else if (on)
+                    {
+                        // a tick on the picked one
+                        double cd = 5 * Cq, kx = t.x + t.w - cd * 0.7, ky = t.y - cd * 0.3;
+                        s.Box((float)kx, (float)ky, (float)cd, (float)cd, new BoxStyle { Background = "#3fbf5a", Radius = 999, BorderWidth = (float)Bw(0.5 * Cq), BorderColor = "#ffffff" });
+                        s.Raw($"<path d=\"M{F(kx + cd * 0.27)} {F(ky + cd * 0.52)} L{F(kx + cd * 0.44)} {F(ky + cd * 0.7)} L{F(kx + cd * 0.74)} {F(ky + cd * 0.33)}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"{F(0.75 * Cq)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+                    }
+                    if (held == t.key) s.Close();
+                }
+                if (held == "go") s.Open($"transform=\"translate({F(goX + goW / 2)} {F(goY + goH / 2)}) scale(0.92) translate({F(-(goX + goW / 2))} {F(-(goY + goH / 2))})\"");
+                Btn(s, "Go!", goX, goY, goW, goH, 5.6, true);
+                if (held == "go") s.Close();
+                return s;
+            }, 40, op_, About(x + w / 2, y + h / 2, k)));
+        }
+
         // (2026-12-13) an option's width: its name, the padding and ring, and a padlock's room when it's locked
         double LockW => 2.8 * Cq;
         double OptW((string label, bool on, string need) op, TextStyle ot) => UiSvg.BoxWidth(op.label, ot) + 2 * 3.4 * Cq + 2 * Bw(0.6 * Cq) + (string.IsNullOrEmpty(op.need) ? 0 : LockW + 1 * Cq);
@@ -544,8 +680,9 @@ namespace SquishSquad.Games.Yard.View
             double t = (now - _noteAt) / 2400, op = t < 0.1 ? t / 0.1 : t > 0.85 ? (1 - t) / 0.15 : 1;
             var nt = T(Nun8, 3.4, "#ffffff", 1);
             // (2026-12-13) in the room left of the how-to sheet (43 % wide, 3cqh in), so it doesn't cover PLAY
-            double room = G.FW * 0.57 - 6 * Cq;
-            double w = Math.Min(room, UiSvg.BoxWidth(_note, nt) + 6 * Cq), h = Lh(nt) + 2.6 * Cq, x = G.FX + 3 * Cq + (room - w) / 2, y = G.FY + G.FH - 4 * Cq - h;
+            // (on the choosing screen: centred at the foot, under its card)
+            double room = Picking ? G.FW - 6 * Cq : G.FW * 0.57 - 6 * Cq;
+            double w = Math.Min(room, UiSvg.BoxWidth(_note, nt) + 6 * Cq), h = Lh(nt) + 2.6 * Cq, x = G.FX + 3 * Cq + (room - w) / 2, y = G.FY + G.FH - (Picking ? 2.2 : 4) * Cq - h;
             o.Add(Svg("note|" + _note, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, new BoxStyle { Background = "#6b4426", Radius = 999, BorderWidth = (float)Bw(0.6 * Cq), BorderColor = "#ffd76a", Shadows = new[] { new Shadow("rgba(0,0,0,0.35)", 0, (float)(0.6 * Cq), (float)(1.6 * Cq)) } });

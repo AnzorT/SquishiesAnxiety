@@ -140,8 +140,21 @@ static partial class Program
             YardJs.Lens(game, game == "slide" ? new List<(string, double, string)> { ("1,500 m", 21600, null), ("2,300 m", 33120, null), ("3,100 m", 44640, "Buy the Gilded Garden Slide (6,800 coins) for a 3,100 m run") } : null);
             if (!YardJs.Open(game, "mittens")) return 1;
             for (double t = 0; t < 3000; t += 16) { RigHost.Frame(16); now += 16; model.Draw(YardJs.Ui(), now); }
-            if (note != null) { model.Note(note, now - 600); }
-            if (game != "hoop") Shot(dir, game + "-styles", model, now);
+            // (2026-12-13) the how-to sheet has no choices on it now; PLAY opens the choosing screen (its tiles and GO)
+            if (game != "hoop")
+            {
+                Shot(dir, game + "-sheet", model, now);
+                if (model.Hits.Exists(h => h.id.StartsWith("opt:") || h.id.StartsWith("len:"))) { Console.WriteLine($"  BAD  {game}: choices still on the sheet"); return 1; }
+                model.PickWhat = game == "slide" ? "Slide" : "Trampoline"; model.Pick(true, now);
+                for (double t = 0; t < 600; t += 16) { RigHost.Frame(16); now += 16; model.Draw(YardJs.Ui(), now); }
+                if (note != null) { model.Note(note, now - 600); }
+                Shot(dir, game + "-choose", model, now);
+                int nOpt = model.Hits.FindAll(h => h.id.StartsWith("opt:")).Count, nLen = model.Hits.FindAll(h => h.id.StartsWith("len:")).Count;
+                bool go = model.Hits.Exists(h => h.id == "go"), back = model.Hits.Exists(h => h.id == "pback");
+                Console.WriteLine($"  {(nOpt == locks.Count && nLen == (game == "slide" ? 3 : 0) && go && back ? "ok " : "BAD")}  {game} choosing screen: {nOpt} styles, {nLen} lengths, GO {go}, back {back}");
+                model.Pick(false, now); model.Draw(YardJs.Ui(), now);
+                Console.WriteLine($"  {(model.Hits.Exists(h => h.id == "play") ? "ok " : "BAD")}  {game}: back on the sheet");
+            }
             if (game == "hoop") { YardJs.Click("play"); for (double t = 0; t < 2500; t += 16) { RigHost.Frame(16); now += 16; model.Draw(YardJs.Ui(), now); } Shot(dir, "hoop-gold-play", model, now); }
             YardJs.Close();
         }
