@@ -76,7 +76,8 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   (frown, a tapping foot, teary near the end; in a hurry, fidgety); paws up hopping in; "whee" paws up while the lift
   moves, startled as it stops; beaming hopping out; `sob` then stomping off in tears. Sized by `ParkRigBoxes` to the
   old heights (54 / 66 / 80). **At most 16 squishies at once now** (`MaxPax`, the rigs' cost; it was up to 8 a floor).
-  Garbage a frame 9.4 KB (was 8.3). Still on points.
+  Garbage a frame 9.4 KB (was 8.3). Coins, no points (the user, 2026-12-13): a delivery pays 2, +1 quick (Speedy!),
+  +1 while the combo is 3+; the counter is the coins and the run pays just that (best kept apart, `.count`).
   Fixed (the user, 2026-12-13): a squishy hopping in started its hop from far off to the left (it was put on its
   place in the car before being moved into the car's units). The whole game is drawn 10% closer in (the user:
   rooms too long, lift and squishies too small): `IParkZoomed.View` (ParkGameView draws and touches through it),

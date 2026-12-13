@@ -2,7 +2,8 @@
 // (living room, kitchen, bathroom, bedroom, dance club). Squishies turn up on the floors with a bubble: the floor they
 // want, ringed by their patience. Tap a floor (its plaque, or keys 1-5) to send the lift; with the doors open, riders for
 // this floor hop out and a tap hops a waiting one in. The lift holds 6 (they weigh 1-3). Patience gone: it stomps off
-// grumpy, a heart. A delivery scores 10 + up to 20 for a quick trip, x the combo (deliveries < 3.2 s apart, up to x5).
+// grumpy, a heart. Coins, no points (the user, 2026-12-13; the counter is the coins): a delivery pays 2, +1 for a quick
+// trip (Speedy!), +1 while the combo is 3 or more (deliveries < 3.2 s apart).
 // Levels: every 6 deliveries. Twists: level 3 heavy squishies (weight 3), level 5 in a hurry (some come with half the
 // patience, a lightning bolt on their bubble). The building (sky, floors, shaft) is one picture made ahead
 // (Park/games/lift-bg, tools/unity/park-games); the lift, its cables, the plaques and the squishies move on it.
@@ -19,7 +20,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class LiftGame : IParkGame, IParkZoomed
+    public sealed class LiftGame : IParkGame, IParkZoomed, IParkCounted
     {
         const int FL = 5, CAP = 6, MaxPax = 16;
         const double FH = 123, BOT = 715, CAR_X = 552, CAR_W = 176, CAR_H = 108;
@@ -41,8 +42,11 @@ namespace SquishSquad.Games.Park
         {
             "Tap a floor's number to send the lift there.",
             "Doors open: tap squishies to hop them in. The lift holds 6 (big ones weigh more).",
-            "Drop each one at the floor in its bubble. If their patience runs out they stomp off: a heart.",
+            "Drop each one at the floor in its bubble: 2 coins, more for quick trips and combos. Patience gone: they stomp off, a heart.",
         };
+        public string CountUnit => "coins";
+        public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
+        public int MaxLevel => 0;
         public int PerLevel => 6;
         public string Unit => "deliveries";
         public IList<ParkTwist> Twists { get; } = new[]
@@ -202,9 +206,10 @@ namespace SquishSquad.Games.Park
             Tween(p, L ? 470 : 810, fy, 0.35, 46, () => Tween(p, (L ? EDGE_L - 60 : EDGE_R + 60), fy, 1.2, 0, () => p.Mode = "gone"));
             double quick = Math.Max(0, Math.Round(20 - p.Age * 0.8));
             _combo = _t - _lastDel < 3.2 ? _combo + 1 : 1; _lastDel = _t; _bestCombo = Math.Max(_bestCombo, _combo);
-            long got = R.Add((10 + quick) * Math.Min(_combo, 5));
+            int got = 2 + (quick >= 14 ? 1 : 0) + (_combo >= 3 ? 1 : 0);   // the coins: 2, +1 quick, +1 in a combo
+            R.AddRaw(got);
             _delivered++;
-            R.Points(got, p.X + (L ? -60 : 60), fy - p.H - 30, quick >= 10 ? "#16a86a" : "#c02bd9");
+            R.Float($"+{got} coins", p.X + (L ? -60 : 60), fy - p.H - 30, "#c27a00");
             R.Burst("heart", p.X, fy - p.H * 0.6, 6, 70, 22);
             R.Sfx("coin", 1, 0.5); R.Sfx("sd_squeak", 1.1 + R.Rand(0, 0.3), 0.5);
             if (_combo >= 3) R.Float("COMBO x" + _combo, 640, 230, "#8e1580", true);
