@@ -68,13 +68,14 @@ public static partial class Program
         var seen = new HashSet<int>(); int frames = 0; bool twistShot = false, lv2 = false;
         double maxMs = 0;
         var sw = new System.Diagnostics.Stopwatch();
+        int stores = 0; if (Environment.GetEnvironmentVariable("SLOW") == "1") ParkCanvas.DebugStore = k => { if (++stores % 1500 == 0) Console.WriteLine($"  {stores} drawings made (frame {frames})"); };
         // the bot plays well for a while (the levels and their twists), then stops (the hearts go)
         while (v.Phase != "result" && frames < 60 * 60 * 8)
         {
             bool good = frames < 60 * 60 * 5;
             if (v.Phase == "play" && !v.TwistUp) Bot(id, game, v, rng, frames, good);
             if (v.TwistUp && !twistShot && v.Run.Level >= 2) { Frames(v, 30); Shot(v, dir, id + "-twist"); twistShot = true; }
-            sw.Restart(); Frames(v, 1); sw.Stop(); maxMs = Math.Max(maxMs, sw.Elapsed.TotalMilliseconds);
+            sw.Restart(); Frames(v, 1); sw.Stop(); if (sw.Elapsed.TotalMilliseconds > 30 && Environment.GetEnvironmentVariable("SLOW") == "1") Console.WriteLine($"  slow frame {frames}: {sw.Elapsed.TotalMilliseconds:0} ms, level {v.Run.Level}, twist card {v.TwistUp}"); maxMs = Math.Max(maxMs, sw.Elapsed.TotalMilliseconds);
             frames++;
             seen.Add(v.Run.Level);
             if (frames == 60 * 12) Shot(v, dir, id + "-play");
