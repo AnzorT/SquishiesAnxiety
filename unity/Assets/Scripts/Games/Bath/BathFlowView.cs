@@ -7,7 +7,7 @@
 //   2. WHO NEEDS A BATH? (the sketch's first card, over the room moved aside): the squad as tiles, each with its clean
 //      meter (the house's 'c') and its dirt; the dirty ones picked for you (the sketch's rule), up to five; when fewer
 //      than three need a bath, the ones bathed longest ago come back from play muddy (the sketch's muddyUp); BATH TIME;
-//   3. the game (BathPlay: three in the tub, the rest on the mat, each scrubbed clean, rinsed and off to the towel);
+//   3. the game (BathPlay: as many in the tub as it holds (1..6, the tub owned), the rest on the mat, each scrubbed clean, rinsed and off to the towel);
 //   4. "All clean!": each one's meter from where it was to where it is now; DONE back to the squad.
 // Pure C# (IScreenView; BathScreen shows it in Unity, tools/unity/bath-test draws it off Unity). Sizes in dp.
 using System;
@@ -48,6 +48,11 @@ namespace SquishSquad.Games.Bath
         public Action<int> Bathed;
         /// <summary>The bathroom's renovation tier (1-5): its room and its tub.</summary>
         public int Tier { get => _play.Tier; set => _play.Tier = value; }
+        /// <summary>The tub (1..6: the best Primary Tub owned): how many a bath takes and the tub drawn.</summary>
+        public int Tub { get => _play.Tub; set => _play.Tub = value; }
+        /// <summary>The next tub up, what it costs, how many it holds (null at the biggest).</summary>
+        public string MoreText;
+        string InTub => _play.Cap == 1 ? "one in the tub at a time" : (_play.Cap == 2 ? "two" : _play.Cap == 3 ? "three" : _play.Cap == 4 ? "four" : _play.Cap == 5 ? "five" : "six") + " in the tub at a time";
 
         readonly float _w, _h, _pu;
         readonly double _k, _ox, _oy, _kh;
@@ -198,7 +203,7 @@ namespace SquishSquad.Games.Bath
                 _gTitle = Pc("games title", 6); SetSvg(_gTitle, RoyalLettering.Draw("Bathroom Games", 30 * _pu, "gold"));
                 _gSub = Pc("games sub", 4);
                 var st = new TextStyle { Font = "Nunito_700Bold", Size = 11.5f * _pu, Color = "#e4f6ff" };
-                string sub = "1 of 1 ready · three in the tub at a time";
+                string sub = "1 of 1 ready · " + InTub;
                 var s = new UiSvg(UiSvg.BoxWidth(sub, st) + 4, 18 * _pu); s.Text(sub, 0, (18 * _pu - UiSvg.LineBox(st)) / 2, st);
                 SetSvg(_gSub, (s.Markup, s.W, s.H));
             }
@@ -247,7 +252,7 @@ namespace SquishSquad.Games.Bath
             _title.Transform = Affine.Translate(tx + _title.W / 2, ty + _title.H / 2) * Affine.Rotate(-3) * Affine.Translate(-_title.W / 2, -_title.H / 2); _list.Add(_title);
             RoomOrb();
             // the card: its paper, WHO NEEDS A BATH?, the line under it (the news when someone came back muddy)
-            string sub = _play.News.Length > 0 ? _play.News : "The dirty ones are picked for you, three in the tub at a time. Scrub each spot with the right tool, rinse, and their clean meter fills up!";
+            string sub = _play.News.Length > 0 ? _play.News : "The dirty ones are picked for you, " + InTub + ". Scrub each spot with the right tool, rinse, and their clean meter fills up!";
             if (_pCardFor != sub)
             {
                 _pCardFor = sub;
@@ -338,7 +343,7 @@ namespace SquishSquad.Games.Bath
             if (m >= 0.95) { Toast(NameOf(key) + " is already squeaky clean!"); return; }
             int i = _play.Picks.IndexOf(key);
             if (i >= 0) { _play.Picks.RemoveAt(i); Snd(BathSounds.TapF); return; }
-            if (_play.Picks.Count >= BathPlay.MaxBath) { Toast("Only " + BathPlay.MaxBath + " at a time!"); return; }
+            if (_play.Picks.Count >= _play.Cap) { Toast(((_play.Cap == 1 ? "Only 1 fits in this tub! " : "Only " + _play.Cap + " fit in this tub! ") + (MoreText ?? (_play.Cap >= BathPlay.MaxBath ? "" : "A bigger tub fits more"))).TrimEnd()); return; }
             _play.Picks.Add(key); Snd(BathSounds.TapF); Haptic?.Invoke("selection");
         }
 

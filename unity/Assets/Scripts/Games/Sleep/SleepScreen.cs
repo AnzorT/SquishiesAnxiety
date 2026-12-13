@@ -28,6 +28,10 @@ namespace SquishSquad.Games.Sleep
         /// <summary>Is Shh! Sleepover open (a bed bought), and what its card says to buy when it isn't.</summary>
         public bool Unlocked = true;
         public string NeedText;
+        /// <summary>How many the bed owned holds (HouseBedroom.MaxPlayers: 1..6).</summary>
+        public int Cap = SleepGame.MaxSquad;
+        /// <summary>The next bed up, what it costs, how many it holds (null at the biggest).</summary>
+        public string MoreText;
 
         public static SleepScreen Create(Transform parent, IList<string> owned, Func<string, string> nameOf)
         {
@@ -65,7 +69,7 @@ namespace SquishSquad.Games.Sleep
             }
             _view = new SleepFlowView(wDp, hDp, _owned, () => Clock.Now)
             {
-                OnBack = Exit, NameOf = _nameOf ?? (k => k), Energy = Energy, Unlocked = Unlocked,
+                OnBack = Exit, NameOf = _nameOf ?? (k => k), Energy = Energy, Unlocked = Unlocked, Cap = Cap, MoreText = MoreText,
                 Sound = render => SquishSquad.Audio.Snd.Synth(render),
                 Haptic = SquishSquad.Audio.Snd.Haptic,
                 Rested = (keys, gain) => Rested?.Invoke(keys, gain),

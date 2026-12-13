@@ -2,8 +2,9 @@
 // look and its sounds; game.js is the reference, its names kept here). The point is each squishy's clean meter (the
 // house's 'c'): how dirty each one is comes from its meter (a little mud at 80 %; mud, earwax and a messy head near 0);
 // scrubbing each spot with the right tool fills it, the rinse with the shower tops it up to full, the wrong tool only
-// makes them grumpy for a moment. Up to three sit in the tub (the one being washed in the middle, two soaking either
-// side till it's their turn: tap one to wash it now), the rest wait on the mat; each one clean shakes, shines, jumps out
+// makes them grumpy for a moment. The tub holds as many as it's built for (2026-12-13, the user: the basic tub 1, each
+// dearer tub one more, to 6: Tub; the one being washed in the middle, the others soaking either side till it's their
+// turn: tap one to wash it now), any more wait on the mat; each one clean shakes, shines, jumps out
 // onto the towel, waves and goes. On a bath of three or more the water cools: cold, nothing washes till the hot tap
 // warms it. No clock, nothing to fail. What to use is always on screen (the step under the tub, beside each tool what it
 // cleans, the tool to use pulsing, the others dimmed).
@@ -40,8 +41,13 @@ namespace SquishSquad.Games.Bath
         public Func<string, string> NameOf = k => string.IsNullOrEmpty(k) ? k : char.ToUpperInvariant(k[0]) + k.Substring(1);
         /// <summary>The time now (ms since 1970: who was bathed longest ago).</summary>
         public Func<double> Clock = () => (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds;
-        /// <summary>The bathroom's renovation tier (1-5): its picture and its tub's look.</summary>
+        /// <summary>The bathroom's renovation tier (1-5): its room's picture.</summary>
         public int Tier = 2;
+        /// <summary>The tub (2026-12-13): the best Primary Tub owned, 1..6 by price (HouseBath.TubOf): how many sit in it,
+        /// its look (tub-back-N / tub-front-N: tools/unity/bath-test/tubs.mjs, after the catalog's tubs), its size.</summary>
+        public int Tub = 3;
+        /// <summary>How many a bath takes: the tub's number (1..6).</summary>
+        public int Cap => TubN;
         public bool ShowHud = true;
 
         /// <summary>Each squishy's clean meter, 0..1 (set by the host before Home).</summary>
@@ -58,7 +64,7 @@ namespace SquishSquad.Games.Bath
         public string Mode { get; private set; } = "home";
         public int Cleaned => _cleaned;
 
-        public const int MaxBath = 5;
+        public const int MaxBath = 6;   // (the biggest tub's; a bath takes Cap)
         public const double Dirty = 0.6;
         const int Always = 3;
 
@@ -80,6 +86,29 @@ namespace SquishSquad.Games.Bath
         const double TubS = 220, TubK = TubS / 300, TubY = 384, WL = 343;
         static readonly double[] TubX = { 460, 600, 750 };
         static readonly double[] TapP = { 328, 312 }, HookP = { 866, 150 };
+        // the six tubs (tubs.mjs): the rim's half width (the sketch's 293) and its shape (the superellipse's power: 2 an
+        // oval, more a squarer rim); the water 22 in from the rim
+        static readonly double[] TubHw = { 262, 280, 293, 318, 345, 380 }, TubPw = { 2, 5, 2, 6, 8, 2 };
+        // where the ones soaking sit in each tub (x; the middle seat is TubX[1]), the nearer first: everyone the same size
+        // as the one being washed (the user, 2026-12-13: "the characters must be the same size"), shoulder to shoulder
+        static readonly double[][] Seats =
+        {
+            new double[0],
+            new double[] { 470 },
+            new double[] { 460, 750 },
+            new double[] { 480, 720, 360 },
+            new double[] { 485, 715, 370, 830 },
+            new double[] { 496, 704, 392, 808, 288 },
+        };
+        int TubN => Math.Max(1, Math.Min(6, Tub));
+        int NSoak => TubN - 1;
+        double Hw => TubHw[TubN - 1];
+        double Wr => Hw - 22;
+        // the taps stand on the rim's left end: moved with it (the sketch's at 293)
+        double TapDx => 293 - Hw;
+        double TapX => TapP[0] + TapDx;
+        // the thermometer (left of the taps): moved left with a wider tub's taps
+        double ThX => 268 + Math.Min(0, TapDx);
         static double SeatUp(string k) => k == "bao" ? 18 : 0;
         static bool Ticklish(string k) => k == "duchess";
         static bool NoEars(string k) => k == "bao";
@@ -87,7 +116,10 @@ namespace SquishSquad.Games.Bath
         static (double x, double y, double s) Mat(int i) => (258 - i * 58, 500 - (i % 2) * 6, 100);
         static readonly (double x, double y, double s) TowelP = (968, 510, 116), OffP = (1300, 506, 116);
         static (double x, double y, double s) SeatOf(string k) => (TubX[1], TubY - SeatUp(k) * TubK, TubS);
-        static (double x, double y, double s) SideOf(string k, int i) => (TubX[i == 0 ? 0 : 2], TubY - SeatUp(k) * TubK, TubS);
+        (double x, double y, double s) SideOf(string k, int i)
+        {
+            return (Seats[TubN - 1][Math.Min(i, NSoak - 1)], TubY - SeatUp(k) * TubK, TubS);
+        }
         static readonly double[][] MudPlaces = { new[] { -18.0, -3 }, new[] { 18.0, -3 }, new[] { 0.0, -15 }, new[] { -10.0, 9 }, new[] { 11.0, 9 }, new[] { -13.0, -21 }, new[] { 13.0, -21 } };
 
         // stage px -> screen dp (the camera: the room moved aside under the cards)
@@ -129,7 +161,7 @@ namespace SquishSquad.Games.Bath
         Pc _room, _hose, _head, _tubBack, _tubFront, _taps, _mat, _towel, _gloss, _spray, _shHand, _sponge, _bottle, _stream, _swab;
         readonly Pc[] _drip = new Pc[3], _hoseO = new Pc[13], _hoseI = new Pc[13];
         readonly double[] _hoseP = new double[28];
-        int _tierFor = -1;
+        int _tierFor = -1, _tubFor = -1;
 
         void Build()
         {
@@ -270,7 +302,7 @@ namespace SquishSquad.Games.Bath
         int _run, _cleaned, _frame;
         string _tool = "sponge";
         Cr _cur, _seated, _demoC, _towelC;
-        readonly Cr[] _soak = new Cr[2];
+        readonly Cr[] _soak = new Cr[5];
         readonly List<Cr> _queue = new List<Cr>(), _done = new List<Cr>();
         double _temp = 80, _tempK, _endAt, _coldSay, _shiverAt, _tickleAt, _quietAt, _splashRip, _shakeUntil, _gleamAt, _lastFling, _idleRip, _wobble, _lastRip = -9, _lastSpray = -9;
         bool _rinseNeed; double _rinse0 = 1; int _finishing;
@@ -360,7 +392,7 @@ namespace SquishSquad.Games.Bath
             Mode = "play"; _seed = 7 + (int)(Clock() % 100000);
             _t = 0; _temp = 82; _cleaned = 0; _endAt = 0; _coldSay = 0; _tool = "sponge"; _hint = null; _tip = null; _tipQ.Clear();
             foreach (var c in _all) Rest(c);
-            _demoC = null; _seated = null; _done.Clear(); _soak[0] = _soak[1] = null; _cur = null; _towelC = null; _react = null;
+            _demoC = null; _seated = null; _done.Clear(); Array.Clear(_soak, 0, _soak.Length); _cur = null; _towelC = null; _react = null;
             ClearFx(); Before.Clear(); _later.Clear(); _finishing = 0; _rinseNeed = false;
             _queue.Clear();
             var order = new List<string>(keys); order.Sort((a, b) => MeterOfKey(a).CompareTo(MeterOfKey(b)));
@@ -378,7 +410,7 @@ namespace SquishSquad.Games.Bath
         {
             _cur = null; _rinseNeed = false; _finishing = 0; _hint = null; _swabDirt = 0; _react = null;
             if (_tool == "rinse") _tool = "sponge";
-            int i = _soak[0] != null ? 0 : _soak[1] != null ? 1 : -1;
+            int i = -1; for (int j = 0; j < NSoak; j++) if (_soak[j] != null) { i = j; break; }
             if (i >= 0) { var c = _soak[i]; _soak[i] = null; ToMiddle(c, true); After(0.52, FillSides); return; }
             if (_queue.Count == 0) return;
             var n = _queue[0]; _queue.RemoveAt(0); ToMiddle(n, false); Restack();
@@ -403,7 +435,7 @@ namespace SquishSquad.Games.Bath
         void FillSides()
         {
             int r = _run, n = 0;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < NSoak; i++)
             {
                 if (_soak[i] != null || _queue.Count == 0) continue;
                 var c = _queue[0]; _queue.RemoveAt(0); _soak[i] = c; PlayMv(c, "idle"); c.NextMv = _now + 2 + Rnd() * 3;
@@ -525,11 +557,11 @@ namespace SquishSquad.Games.Bath
             for (int i = 0; i < 4; i++) if (OnTool(i, x, y)) { _press = "tool"; Pick(BathArt.ToolId[i]); return "tool"; }
             ToStage(x, y); _lx = _px; _ly = _py; _speed = 0; _down = true; _over = true; _touchWrong = false; _touchCleaned = false; _wrongRub = 0; _touchT0 = _t;
             // the hot tap (or its thermometer) warms the water
-            if (_tempK > 0 && (Hyp(_px - TapP[0], _py - TapP[1]) < 46 || (Math.Abs(_px - 268) < 24 && _py > 172 && _py < 340)))
-            { _temp = Math.Min(100, _temp + 38); Snd(BathSounds.WarmF); Pop("warmer!", TapP[0], 262, 22, "#ffb08a"); Steam(TapP[0], 296); _down = false; return "tap"; }
+            if (_tempK > 0 && (Hyp(_px - TapX, _py - TapP[1]) < 46 || (Math.Abs(_px - ThX) < 24 && _py > 172 && _py < 340)))
+            { _temp = Math.Min(100, _temp + 38); Snd(BathSounds.WarmF); Pop("warmer!", TapX, 262, 22, "#ffb08a"); Steam(TapX, 296); _down = false; return "tap"; }
             // one soaking at the side: washed now (not through the one in the middle, who's in front)
             bool onMid = _cur != null && Hyp(_px - _cur.X, (_py - (_cur.Y - 0.55 * _cur.S)) * 1.25) < _cur.S * 0.42;
-            if (!onMid) for (int i = 0; i < 2; i++) { var c = _soak[i]; if (c != null && c.H == null && Hyp(_px - c.X, (_py - (c.Y - 0.55 * c.S)) * 1.2) < c.S * 0.45) { SwapIn(i); _down = false; return "swap"; } }
+            if (!onMid) for (int i = 0; i < NSoak; i++) { var c = _soak[i]; if (c != null && c.H == null && Hyp(_px - c.X, (_py - (c.Y - 0.55 * c.S)) * 1.2) < c.S * 0.45) { SwapIn(i); _down = false; return "swap"; } }
             // the shower on its hook: take it
             if (_tool != "rinse" && (Hyp(_px - HookP[0], _py - HookP[1]) < 50 || (_px > 828 && _px < 902 && _py > 150 && _py < 300))) Pick("rinse");
             return null;
@@ -639,7 +671,7 @@ namespace SquishSquad.Games.Bath
             foreach (var f in _foam) if (f.Gone <= 0 && f.HasFace) { FromFace(f.C, f.FX, f.FY, out var fx, out var fy); if (InSpray(fx, fy)) f.Gone = _t; }
             foreach (var q in _gel) if (q.Gone <= 0) { GelPos(q, out var gx, out var gy); if (InSpray(gx, gy)) q.Gone = _t; }
             if (_cur != null && _onBody && _t - _lastSpray > 0.05) { _lastSpray = _t; double hx = _px + (Rnd() - 0.5) * 50, hy = _py + 70 + Rnd() * 30; AddPart(PDrop, hx, hy, (hx - _px) * 4 + (Rnd() - 0.5) * 80, -140 - Rnd() * 120, 0.55, 3.5); }
-            if (_py + 110 > 334 && Math.Abs(_px - 585) < 250 && _t - _lastRip > 0.3) { _lastRip = _t; Ripple(_px, 0.6); }
+            if (_py + 110 > 334 && Math.Abs(_px - 585) < Wr - 21 && _t - _lastRip > 0.3) { _lastRip = _t; Ripple(_px, 0.6); }
             if (_cur != null && _rinseNeed && FoamLeft() < 10 && _finishing == 0) Finish();
         }
 
@@ -900,7 +932,7 @@ namespace SquishSquad.Games.Bath
                 p.T += dt; if (p.T > p.Life) { p.On = false; continue; }
                 p.Vy += (p.Kind == PDrop ? (p.Grav ? 900 : 500) : p.Kind == PWax ? 650 : p.Kind == PSpark ? 300 : p.Kind == PSteam ? -10 : 0) * dt; p.X += p.Vx * dt; p.Y += p.Vy * dt;
                 // (a drop falling back into the bath goes into the water)
-                if (p.Kind == PDrop && p.Vy > 0 && p.Y > WL - 4 && p.Y < WL + 30 && p.X > 330 && p.X < 840) { p.On = false; if (Rnd() < 0.15) Ripple(p.X, 0.25); }
+                if (p.Kind == PDrop && p.Vy > 0 && p.Y > WL - 4 && p.Y < WL + 30 && p.X > 585 - Wr + 16 && p.X < 585 + Wr - 16) { p.On = false; if (Rnd() < 0.15) Ripple(p.X, 0.25); }
             }
         }
 
@@ -964,7 +996,7 @@ namespace SquishSquad.Games.Bath
                 double v = Math.Max(MeterOfKey(_cur.Key), MeterOf(_cur));
                 if (v > MeterOfKey(_cur.Key) + 0.004) { Meter[_cur.Key] = v; SetMeter?.Invoke(_cur.Key, v); }
             }
-            _run++; Mode = "home"; _cur = null; _seated = null; _soak[0] = _soak[1] = null; _queue.Clear(); _endAt = 0; _tip = null; _tipQ.Clear();
+            _run++; Mode = "home"; _cur = null; _seated = null; Array.Clear(_soak, 0, _soak.Length); _queue.Clear(); _endAt = 0; _tip = null; _tipQ.Clear();
             _towelC = null; _react = null; _finishing = 0; _shakeUntil = 0; _gleamAt = 0; _later.Clear(); ClearFx();
             _keys.Clear(); if (keys != null) _keys.AddRange(keys);
             var muddied = MuddyUp();
@@ -975,9 +1007,10 @@ namespace SquishSquad.Games.Bath
                 Picks.Clear();
                 var dirty = new List<string>(); foreach (var k in _keys) if (MeterOfKey(k) < Dirty) dirty.Add(k);
                 dirty.Sort((a, b) => MeterOfKey(a).CompareTo(MeterOfKey(b)));
-                for (int i = 0; i < dirty.Count && Picks.Count < MaxBath; i++) Picks.Add(dirty[i]);
+                for (int i = 0; i < dirty.Count && Picks.Count < Cap; i++) Picks.Add(dirty[i]);
             }
             Picks.RemoveAll(k => MeterOfKey(k) >= 0.95 || !_keys.Contains(k));
+            if (Picks.Count > Cap) Picks.RemoveRange(Cap, Picks.Count - Cap);   // (a smaller tub than last time)
             _camTo = -300;
             Demo();
             foreach (var c in _all) if (c != _demoC) Face(c, smile: 0.35);
@@ -987,7 +1020,7 @@ namespace SquishSquad.Games.Bath
         {
             var o = new List<string>();
             int dirty = 0; foreach (var k in _keys) if (MeterOfKey(k) < Dirty) dirty++;
-            int need = Math.Min(Always, _keys.Count) - dirty; if (need <= 0) return o;
+            int need = Math.Min(Math.Min(Always, Cap), _keys.Count) - dirty; if (need <= 0) return o;
             var clean = new List<string>(); foreach (var k in _keys) if (MeterOfKey(k) >= Dirty) clean.Add(k);
             clean.Sort((a, b) => { int c = (Washed.TryGetValue(a, out var wa) ? wa : 0).CompareTo(Washed.TryGetValue(b, out var wb) ? wb : 0); return c != 0 ? c : MeterOfKey(a).CompareTo(MeterOfKey(b)); });
             for (int i = 0; i < need && i < clean.Count; i++)
@@ -1095,7 +1128,8 @@ namespace SquishSquad.Games.Bath
         {
             var L = _list; L.Clear();
             int tier = Math.Max(1, Math.Min(5, Tier));
-            if (_tierFor != tier) { _tierFor = tier; Use(_room, "room-" + tier); Use(_tubBack, "tub-back-" + tier); Use(_tubFront, "tub-front-" + tier); }
+            if (_tierFor != tier) { _tierFor = tier; Use(_room, "room-" + tier); }
+            if (_tubFor != TubN) { _tubFor = TubN; Use(_tubBack, "tub-back-" + TubN); Use(_tubFront, "tub-front-" + TubN); }
             Place(_room, 0, 0);
             bool held = Mode == "play" && _tool == "rinse";
             Place(_hose, 0, 0); if (!held) Place(_head, 0, 0);
@@ -1105,15 +1139,15 @@ namespace SquishSquad.Games.Bath
             // the hose in your hand (behind the squishy, into the water and up to your hand)
             if (held) HoseRope();
             // those in the tub: the two soaking either side behind the middle one
-            foreach (var c in _soak) if (c != null && c.Shown && c.InTub) AddCr(c);
-            foreach (var c in _all) if (c.Shown && c.InTub && c != _soak[0] && c != _soak[1]) AddCr(c);
+            for (int i = _soak.Length - 1; i >= 0; i--) { var c = _soak[i]; if (c != null && c.Shown && c.InTub) AddCr(c); }   // (the far ones first)
+            foreach (var c in _all) if (c.Shown && c.InTub && Array.IndexOf(_soak, c) < 0) AddCr(c);
             // on the face: the dirt, the stink, the ticklish mark, the earwax, the shampoo, the suds; the shine once clean
             if (sc != null && sc.Shown && sc.InTub) FaceLayer(sc);
             Place(_tubFront, 0, 0);
             foreach (var r in _rips) if (r.On) PlaceRing(r, r.Near, false);
             foreach (var c in _all) if (c.Shown && c.Wet && c.H == null && c.InTub) AddWaist(c);
             foreach (var p in _partPool) if (p.On && p.Kind == PCrown) PlaceCrown(p);
-            Place(_taps, 0, 0);
+            Place(_taps, TapDx, 0);
             if (Mode == "play") { Place(_mat, 0, 0); Place(_towel, 0, 0); }
             foreach (var c in _all) if (c.Shown && !c.InTub) AddCr(c);
             foreach (var c in _all) if (c.Shown && c.MudN > 0) AddMatMud(c);
@@ -1137,7 +1171,7 @@ namespace SquishSquad.Games.Bath
             double u = r.T / r.Life, rx = Lerp(r.R0, r.R1, 1 - Math.Pow(1 - u, 2));
             Place(p, r.X, WL - 3, 0, rx / 200, (rx * 0.07 + 2) / 16, (1 - u) * r.W);
             // (cut to the tub's water)
-            var a = At(314, far ? 300 : WL - 3); var b = At(856, far ? WL - 2 : 372);
+            var a = At(585 - Wr, far ? 300 : WL - 3); var b = At(585 + Wr, far ? WL - 2 : 372);
             p.P.Clip = p.P.Clip ?? new float[5];
             p.P.Clip[0] = (float)a.E; p.P.Clip[1] = (float)a.F; p.P.Clip[2] = (float)(b.E - a.E); p.P.Clip[3] = (float)(b.F - a.F); p.P.Clip[4] = 0;
         }
@@ -1176,10 +1210,11 @@ namespace SquishSquad.Games.Bath
             RimClip(ref p.Clip, p.X); p.G.P.Clip = p.G2.P.Clip = p.Clip;
         }
 
-        // above the tub's near rim at x (game.js bsRim: the rim's front edge, an ellipse 293 x 30 about 585, 330), screen dp
+        // above the tub's near rim at x (game.js bsRim: the rim's front edge, an ellipse 293 x 30 about 585, 330; each tub's
+        // own half width and shape), screen dp
         void RimClip(ref float[] c, double x)
         {
-            double u = (x - 585) / 293, rim = 330 + 30 * Math.Sqrt(Math.Max(0, 1 - u * u));
+            double u = Math.Abs(x - 585) / Hw, pw = TubPw[TubN - 1], rim = 330 + 30 * Math.Pow(Math.Max(0, 1 - Math.Pow(Math.Min(1, u), pw)), 1 / pw);
             var a = At(x - 240, 0); var b = At(x + 240, rim);
             c = c ?? new float[5];
             c[0] = (float)a.E; c[1] = (float)a.F; c[2] = (float)(b.E - a.E); c[3] = (float)(b.F - a.F); c[4] = 0;
@@ -1367,18 +1402,18 @@ namespace SquishSquad.Games.Bath
             double pul = 0.5 + 0.5 * Math.Sin(_t * 7);
             if (_tempK > 0)
             {
-                _thTube.Transform = At(268 - 16, 246 - 72) * S(_k); L.Add(_thTube);
+                _thTube.Transform = At(ThX - 16, 246 - 72) * S(_k); L.Add(_thTube);
                 int st = cold ? 2 : cool ? 1 : 0;
                 double tt = Clamp(_temp / 100, 0, 1), colH = 96 * tt;
                 var tf = _thFill[st];
-                tf.Transform = At(268 - 18, 246 + 36 - 96 - 2) * S(_k);
+                tf.Transform = At(ThX - 18, 246 + 36 - 96 - 2) * S(_k);
                 tf.Clip = tf.Clip ?? new float[5];
-                var top = At(268 - 18, 246 + 36 - colH - 2); var bot = At(268 + 18, 246 + 58);
+                var top = At(ThX - 18, 246 + 36 - colH - 2); var bot = At(ThX + 18, 246 + 58);
                 tf.Clip[0] = (float)top.E; tf.Clip[1] = (float)top.F; tf.Clip[2] = (float)(bot.E - top.E); tf.Clip[3] = (float)(bot.F - top.F); tf.Clip[4] = 0;
                 L.Add(tf);
                 if (_thWordFor != st) { _thWordFor = st; SetSvg(_thWord, BathArt.Small(cold ? "COLD!" : cool ? "COOL" : "WARM", 15, cold ? "#bfe9fa" : "#ffd2a8")); }
-                _thWord.Transform = At(268, 322 - 15 * 1.05) * S(_k) * Affine.Translate(-_thWord.W / 2, 0); L.Add(_thWord);
-                if (cool) { _tapGlow.Transform = At(TapP[0], TapP[1]) * S(_k) * Affine.Translate(0, -7 * pul) * S(1 + 0.1 * pul) * Affine.Translate(-40, -100); _tapGlow.Opacity = (float)(0.75 + 0.25 * pul); L.Add(_tapGlow); }
+                _thWord.Transform = At(ThX, 322 - 15 * 1.05) * S(_k) * Affine.Translate(-_thWord.W / 2, 0); L.Add(_thWord);
+                if (cool) { _tapGlow.Transform = At(TapX, TapP[1]) * S(_k) * Affine.Translate(0, -7 * pul) * S(1 + 0.1 * pul) * Affine.Translate(-40, -100); _tapGlow.Opacity = (float)(0.75 + 0.25 * pul); L.Add(_tapGlow); }
             }
             if (grab) { _grabGlow.Transform = At(HookP[0], HookP[1] - 6) * S(_k) * S(1 + 0.12 * pul) * Affine.Translate(-46, -70); _grabGlow.Opacity = (float)(0.75 + 0.25 * pul); L.Add(_grabGlow); }
             // the tools down the right, and beside each what it cleans on this one

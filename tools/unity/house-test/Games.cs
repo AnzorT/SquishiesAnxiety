@@ -47,22 +47,62 @@ static class GamesCheck
             HouseGames.Set(M(("backyard", true)));
             Check(HouseGames.AllHidden("backyard"), "backyard: true hides all of its games");
 
-            // the backyard's toys: the hoop opens Hoop Shot, Bounce Dunk and Hoop Climb
+            // the backyard's toys (2026-12-13): the regular hoop opens Bounce Dunk and Hoop Climb, the Gold Hoop Hoop Shot
             var hoop = new JObj { ["id"] = "YRD-102", ["room"] = "YRD", ["name"] = "Basketball Hoop" };
+            var gold = new JObj { ["id"] = "YRD-126", ["room"] = "YRD", ["name"] = "Gilded Driveway Basketball Hoop" };
             var slide = new JObj { ["id"] = "YRD-124", ["room"] = "YRD", ["name"] = "Gold Slide" };
             var fence = new JObj { ["id"] = "YRD-001", ["room"] = "YRD", ["name"] = "Picket Fence" };
-            HouseGames.Set(M(("backyard", M(("hoop", true), ("dunk", true)))));
+            HouseGames.Set(M(("backyard", M(("dunk", true)))));
             Check(!HouseYard.ToyHidden(hoop), "the hoop stays in the catalog while Hoop Climb is shown");
-            Check(string.Join(",", HouseYard.ShownSibs("hoop")) == "climb", "buying the hoop marks only Hoop Climb NEW");
+            Check(string.Join(",", HouseYard.ShownSibs("dunk")) == "climb", "buying the hoop marks only Hoop Climb NEW");
             var of = HouseYard.Of("R:YRD-102", hoop, new JObj(), null);
             Check(of != null && of.Name == "Hoop Climb" && !of.Many, "the hoop's card names only Hoop Climb (" + of?.Name + ")");
-            HouseGames.Set(M(("backyard", M(("hoop", true), ("dunk", true), ("climb", true), ("slide", true)))));
-            Check(HouseYard.ToyHidden(hoop) && HouseYard.ToyHidden(slide), "all three hoop games hidden: the hoop is off the catalog; the slides too");
+            HouseGames.Set(M(("backyard", M(("dunk", true), ("climb", true), ("slide", true)))));
+            Check(HouseYard.ToyHidden(hoop) && HouseYard.ToyHidden(slide), "both of the hoop's games hidden: the hoop is off the catalog; the slides too");
+            Check(!HouseYard.ToyHidden(gold), "Hoop Shot shown: the Gold Hoop stays");
+            HouseGames.Set(M(("backyard", M(("hoop", true)))));
+            Check(HouseYard.ToyHidden(gold) && !HouseYard.ToyHidden(hoop), "Hoop Shot hidden: the Gold Hoop is off the catalog, the hoop stays");
             Check(!HouseYard.ToyHidden(fence), "a fence isn't a game's toy: stays");
             HouseGames.Reset();
             Check(!HouseYard.ToyHidden(hoop), "nothing hidden: the hoop is in the catalog");
             var of2 = HouseYard.Of("R:YRD-102", hoop, new JObj(), null);
-            Check(of2 != null && of2.Name == "Hoop Shot, Bounce Dunk & Hoop Climb" && of2.Many, "nothing hidden: the hoop's three games named");
+            Check(of2 != null && of2.Name == "Bounce Dunk & Hoop Climb" && of2.Many, "nothing hidden: the hoop's two games named (" + of2?.Name + ")");
+            var of3 = HouseYard.Of("R:YRD-126", gold, new JObj(), null);
+            Check(of3 != null && of3.Id == "hoop" && of3.Name == "Hoop Shot" && !of3.Many, "the Gold Hoop opens Hoop Shot alone (" + of3?.Name + ")");
+            Check(HouseYard.GameKey("YRD-999", new JObj { ["room"] = "YRD", ["name"] = "Golden Driveway Basketball Hoop" }) == "hoop"
+                && HouseYard.GameKey("YRD-998", new JObj { ["room"] = "YRD", ["name"] = "Street Basketball Hoop" }) == "dunk", "a new hoop by its name: gold -> Hoop Shot, other -> Bounce Dunk");
+            var oG = new JObj { ["R:YRD-126"] = 1.0 };
+            Check(!HouseYard.Locked("hoop", oG, null) && HouseYard.Locked("dunk", oG, null) && HouseYard.Locked("climb", oG, null), "the Gold Hoop alone: Hoop Shot open, Bounce Dunk and Hoop Climb locked");
+            var oR = new JObj { ["R:YRD-102"] = 1.0 };
+            Check(HouseYard.Locked("hoop", oR, null) && !HouseYard.Locked("dunk", oR, null) && !HouseYard.Locked("climb", oR, null), "the regular hoop alone: Bounce Dunk and Hoop Climb open, Hoop Shot locked");
+
+            // Shh! Sleepover's beds (2026-12-13): open from the start, the starter bed for 1, each bed up by price one more, to 6
+            var hs = new HouseSave(Program.Data()); hs.Load(null, 30, new List<int> { 1 }, "bedroom");
+            var beds = string.Join(",", HouseBedroom.Beds(hs).ConvertAll(r => r.Str("id")));
+            Check(beds == "BED-015,BED-035,BED-055,BED-075,BED-095,BED-101", "the beds by price: " + beds);
+            Check(HouseBedroom.SleepoverOpen(hs), "Shh! Sleepover is open on a new house");
+            var own = hs.H.Ensure("owned");
+            foreach (var k in new List<string>(own.Keys)) if (k.StartsWith("R:BED-")) own.Remove(k);
+            Check(HouseBedroom.MaxPlayers(hs) == 1, "no bed counted: 1 player (" + HouseBedroom.MaxPlayers(hs) + ")");
+            own["R:BED-015"] = 1.0;
+            Check(HouseBedroom.MaxPlayers(hs) == 1 && (HouseBedroom.NextBedText(hs) ?? "").EndsWith("for 2 players"), "the starter bed: 1, the next bed for 2 (" + HouseBedroom.NextBedText(hs) + ")");
+            own["R:BED-055"] = 1.0;
+            Check(HouseBedroom.MaxPlayers(hs) == 3, "the Queen: 3 (" + HouseBedroom.MaxPlayers(hs) + ")");
+            own["R:BED-035"] = 1.0;
+            Check(HouseBedroom.MaxPlayers(hs) == 3, "a cheaper bed bought after: still 3");
+            own["R:BED-101"] = 1.0;
+            Check(HouseBedroom.MaxPlayers(hs) == 6 && HouseBedroom.NextBedText(hs) == null, "the Royal: 6, no bed above it");
+            Check(HouseBedroom.PlayersOf(hs, "BED-075") == 4 && HouseBedroom.PlayersOf(hs, "BED-095") == 5, "the King 4, the Sleep Pod 5");
+
+            // Bubble Scrub's tubs (2026-12-13): each Primary Tub by price holds one more, 1..6
+            var tubs = string.Join(",", HouseBath.Tubs(hs).ConvertAll(r => r.Str("id")));
+            Check(tubs == "BTH-015,BTH-035,BTH-055,BTH-075,BTH-095,BTH-101", "the tubs by price: " + tubs);
+            foreach (var k in new List<string>(own.Keys)) if (k.StartsWith("R:BTH-")) own.Remove(k);
+            Check(HouseBath.TubOf(hs) == 1 && (HouseBath.NextTubText(hs) ?? "").EndsWith("for 2"), "no tub: 1, the next for 2 (" + HouseBath.NextTubText(hs) + ")");
+            own["R:BTH-075"] = 1.0;
+            Check(HouseBath.TubOf(hs) == 4, "the Hinoki: 4 (" + HouseBath.TubOf(hs) + ")");
+            own["R:BTH-101"] = 1.0;
+            Check(HouseBath.TubOf(hs) == 6 && HouseBath.NextTubText(hs) == null, "the Royal: 6, none above");
         }
         finally { HouseGames.Reset(); }
         Console.WriteLine(_bad == 0 ? "games: all ok" : $"games: {_bad} failed");

@@ -67,6 +67,10 @@ namespace SquishSquad.Games.Yard.View
         string _score, _phase;
         double _bumpAt = -1e9, _cardAt = -1e9;
         readonly Dictionary<int, double> _toastAt = new Dictionary<int, double>();
+        // (2026-12-13) the intro's note: what a locked style's tap says (the toy to buy), 2.4 s
+        string _note; double _noteAt = -1e9;
+        /// <summary>Shows `text` over the intro for 2.4 s (a locked style tapped: what to buy).</summary>
+        public void Note(string text, double now) { _note = text; _noteAt = now; }
 
         const string Fred = "Fredoka_700Bold", Nun8 = "Nunito_800ExtraBold";
         const string INK = "#5b3418", BROWN = "#6b4426";
@@ -131,7 +135,7 @@ namespace SquishSquad.Games.Yard.View
             // (the intro's poster covers the HUD and the toasts: .yg-ov sits over both)
             bool intro = u.Phase == "intro";
             if (!intro) { TopBar(o, u, now); Hint(o, u); Extras(o, u); Pad(o, u); Toasts(o, u, now); }
-            if (intro) Sheet(o, u, now);
+            if (intro) { Sheet(o, u, now); NoteOn(o, now); }
             else if (u.Phase == "result") Result(o, u, now);
             return o;
         }
@@ -448,26 +452,36 @@ namespace SquishSquad.Games.Yard.View
             foreach (var r in I.How) { var l = Wrap(r, ht, textW); rules.Add(l); listH += Math.Max(l.Count * lh, disc - 0.4 * Cq); }
             if (rules.Count > 1) listH += (rules.Count - 1) * 1.6 * Cq;
             var ot = T(Nun8, 3.2, BROWN, 1);
-            double optH = I.Opts.Count > 0 ? 3.2 * Cq + 2 * 1.6 * Cq + 2 * Bw(0.6 * Cq) : 0;
+            // the option rows: the styles ("opt:i") and (2026-12-13) a game's run lengths ("len:i"), each its own row
+            var rowsOf = new List<(string pre, List<(string label, bool on, string need)> L)>();
+            if (I.Opts.Count > 0) rowsOf.Add(("opt:", I.Opts));
+            if (I.Lens.Count > 0) rowsOf.Add(("len:", I.Lens));
+            double optH1 = 3.2 * Cq + 2 * 1.6 * Cq + 2 * Bw(0.6 * Cq), rowGap = 1.2 * Cq;
+            double optH = rowsOf.Count > 0 ? rowsOf.Count * optH1 + (rowsOf.Count - 1) * rowGap : 0;
             double goH = 5.6 * Cq + 2 * 2.8 * Cq + 2 * b;
             var bt = T(Nun8, 3.2, "#9a6a3a", 1);
             double total = titleH + 2.2 * Cq + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq + optH + 0.2 * Cq : 0) + 3 * Cq + goH + 1.8 * Cq + Lh(bt);
             double inner = h - 2 * b - padT - padB, y0 = b + padT + (inner - total) / 2;
             // the hits (page pu)
             double yy = y0 + titleH + 2.2 * Cq + listH + 0.6 * Cq;
-            var opts = new List<(double x, double w)>();
+            var opts = new List<(string key, (string label, bool on, string need) op, double x, double y, double w)>();
             if (optH > 0)
             {
-                yy += 1.4 * Cq; double tot = -2 * Cq; foreach (var op in I.Opts) tot += UiSvg.BoxWidth(op.label, ot) + 2 * 3.4 * Cq + 2 * Bw(0.6 * Cq) + 2 * Cq;
-                double ox = b + padX + (cw - tot) / 2;
-                for (int i = 0; i < I.Opts.Count; i++) { double ow = UiSvg.BoxWidth(I.Opts[i].label, ot) + 2 * 3.4 * Cq + 2 * Bw(0.6 * Cq); opts.Add((ox, ow)); Hits.Add(("opt:" + i, x + ox, y + yy, ow, optH)); ox += ow + 2 * Cq; }
+                yy += 1.4 * Cq;
+                for (int r = 0; r < rowsOf.Count; r++)
+                {
+                    var (pre, L) = rowsOf[r]; double ry = yy + r * (optH1 + rowGap);
+                    double tot = -2 * Cq; foreach (var op in L) tot += OptW(op, ot) + 2 * Cq;
+                    double ox = b + padX + (cw - tot) / 2;
+                    for (int i = 0; i < L.Count; i++) { double ow = OptW(L[i], ot); opts.Add((pre + i, L[i], ox, ry, ow)); Hits.Add((pre + i, x + ox, y + ry, ow, optH1)); ox += ow + 2 * Cq; }
+                }
                 yy += optH + 0.2 * Cq;
             }
             double goY = yy + 3 * Cq, goX = b + padX;
             Hits.Add(("play", x + goX, y + goY, cw, goH));
             var (k, op_) = PopAt(now);
-            string held = Held != null && (Held == "play" || Held.StartsWith("opt:")) ? Held : "";
-            o.Add(Svg("sheet|" + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + held, x, y, w, h, s =>
+            string held = Held != null && (Held == "play" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
+            o.Add(Svg("sheet|" + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
                 Title(s, "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
@@ -481,17 +495,26 @@ namespace SquishSquad.Games.Yard.View
                     for (int j = 0; j < rules[i].Count; j++) s.Text(rules[i][j], (float)(dx + disc + 2.2 * Cq), (float)(ly + j * lh), ht);
                     ly += Math.Max(rules[i].Count * lh, disc - 0.4 * Cq) + 1.6 * Cq;
                 }
-                for (int i = 0; i < opts.Count; i++)
+                foreach (var (key, op, ox, oy, ow) in opts)
                 {
-                    var (ox, ow) = opts[i]; bool on = I.Opts[i].on; double oy = yy - optH - 0.2 * Cq;
-                    if (held == "opt:" + i) s.Open($"transform=\"translate({F(ox + ow / 2)} {F(oy + optH / 2)}) scale(0.92) translate({F(-(ox + ow / 2))} {F(-(oy + optH / 2))})\"");
-                    s.Box((float)ox, (float)oy, (float)ow, (float)optH, new BoxStyle
+                    bool lck = !string.IsNullOrEmpty(op.need), on = op.on && !lck;
+                    if (held == key) s.Open($"transform=\"translate({F(ox + ow / 2)} {F(oy + optH1 / 2)}) scale(0.92) translate({F(-(ox + ow / 2))} {F(-(oy + optH1 / 2))})\"");
+                    s.Box((float)ox, (float)oy, (float)ow, (float)optH1, new BoxStyle
                     {
-                        Background = on ? null : "#fff6e8", Gradient = on ? new[] { "#fff7b0", "#ffd23a", "#ff9c0a" } : null, GradientStops = on ? new[] { 0f, 0.5f, 1f } : null,
-                        Radius = 999, BorderWidth = (float)Bw(0.6 * Cq), BorderColor = "#ffffff", Shadows = new[] { new Shadow(on ? "#9c4d06" : BROWN, 0, 0, 0, (float)(0.4 * Cq)) },
+                        Background = on ? null : lck ? "#e6ded3" : "#fff6e8", Gradient = on ? new[] { "#fff7b0", "#ffd23a", "#ff9c0a" } : null, GradientStops = on ? new[] { 0f, 0.5f, 1f } : null,
+                        Radius = 999, BorderWidth = (float)Bw(0.6 * Cq), BorderColor = "#ffffff", Shadows = new[] { new Shadow(on ? "#9c4d06" : lck ? "#a8998a" : BROWN, 0, 0, 0, (float)(0.4 * Cq)) },
                     });
-                    s.Text(I.Opts[i].label, (float)ox, (float)(oy + (optH - Lh(ot)) / 2), T(Nun8, 3.2, on ? "#7a3a04" : BROWN, 1), (float)ow, 0.5f);
-                    if (held == "opt:" + i) s.Close();
+                    if (lck)
+                    {
+                        // (2026-12-13) a style not owned: greyed, a padlock before its name (MapArt's padlock, smaller)
+                        double pw = LockW, px = ox + Bw(0.6 * Cq) + 2.4 * Cq, py = oy + (optH1 - 3.4 * Cq) / 2;
+                        float sw = (float)Math.Max(1, 0.5 * Cq);
+                        s.Box((float)(px + 0.55 * Cq), (float)py, (float)(1.7 * Cq), (float)(1.9 * Cq), new BoxStyle { Radius = (float)(0.85 * Cq), Borders = new[] { sw, sw, 0, sw }, BorderColor = "#8a7a6a" });
+                        s.Box((float)px, (float)(py + 1.4 * Cq), (float)pw, (float)(2 * Cq), new BoxStyle { Background = "#8a7a6a", Radius = (float)(0.5 * Cq) });
+                        s.Text(op.label, (float)(px + pw + 1 * Cq), (float)(oy + (optH1 - Lh(ot)) / 2), T(Nun8, 3.2, "#9a8b7c", 1));
+                    }
+                    else s.Text(op.label, (float)ox, (float)(oy + (optH1 - Lh(ot)) / 2), T(Nun8, 3.2, on ? "#7a3a04" : BROWN, 1), (float)ow, 0.5f);
+                    if (held == key) s.Close();
                 }
                 if (held == "play") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(goY + goH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(goY + goH / 2))})\"");
                 Btn(s, "Play", goX, goY, cw, goH, 5.6, true);
@@ -499,6 +522,26 @@ namespace SquishSquad.Games.Yard.View
                 s.Text(I.Best, (float)goX, (float)(goY + goH + 1.8 * Cq), bt, (float)cw, 0.5f);
                 return s;
             }, 40, op_, About(x + w / 2, y + h / 2, k)));
+        }
+
+        // (2026-12-13) an option's width: its name, the padding and ring, and a padlock's room when it's locked
+        double LockW => 2.8 * Cq;
+        double OptW((string label, bool on, string need) op, TextStyle ot) => UiSvg.BoxWidth(op.label, ot) + 2 * 3.4 * Cq + 2 * Bw(0.6 * Cq) + (string.IsNullOrEmpty(op.need) ? 0 : LockW + 1 * Cq);
+
+        // the intro's note (a locked style's tap): a brown pill with a gold ring at the frame's foot (clear of the title), in for 10 %, out for
+        // the last 15 % of 2.4 s (the page's toast)
+        void NoteOn(List<YardDraw> o, double now)
+        {
+            if (_note == null || now - _noteAt >= 2400) return;
+            double t = (now - _noteAt) / 2400, op = t < 0.1 ? t / 0.1 : t > 0.85 ? (1 - t) / 0.15 : 1;
+            var nt = T(Nun8, 3.4, "#ffffff", 1);
+            double w = Math.Min(G.FW * 0.8, UiSvg.BoxWidth(_note, nt) + 6 * Cq), h = Lh(nt) + 2.6 * Cq, x = G.FX + (G.FW - w) / 2, y = G.FY + G.FH - 4 * Cq - h;
+            o.Add(Svg("note|" + _note, x, y, w, h, s =>
+            {
+                s.Box(0, 0, (float)w, (float)h, new BoxStyle { Background = "#6b4426", Radius = 999, BorderWidth = (float)Bw(0.6 * Cq), BorderColor = "#ffd76a", Shadows = new[] { new Shadow("rgba(0,0,0,0.35)", 0, (float)(0.6 * Cq), (float)(1.6 * Cq)) } });
+                s.Text(_note, 0, (float)((h - Lh(nt)) / 2), nt, (float)w, 0.5f);
+                return s;
+            }, 50, op));
         }
 
         // ---- the results card (in the middle: the dim, the card at least 46 % and at most 60 % of the ov's width) --------

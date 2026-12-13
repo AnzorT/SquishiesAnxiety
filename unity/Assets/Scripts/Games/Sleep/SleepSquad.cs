@@ -5,7 +5,7 @@
 //          reaction (stagger, plop, reel; a dodge ducks); a toss throws the pillow across the bed;
 //   dive:  each squishy has its own way into bed, in its own time (twirl, scurry, dive, flop, roll);
 //   bed:   breathing, its own little quirks, peeking when the door's open, relief when it shuts.
-// The squad is 1..5 of the player's: squishy i takes the prototype's place (squad.js CAST) the prototype gives its
+// The squad is 1..6 of the player's (6: the bigger beds' six places below, 2026-12-13): squishy i takes the prototype's place (squad.js CAST) the prototype gives its
 // squads (A3: the middle three, A4: the first four; one: the middle, two: the middle two), with that place's fight spot,
 // bed spot, pillow colour, dive and attacks, on its own rig. The keyframes (K: the rig's own kv, its segments' quirk
 // kept: an eased step divides by max(1, its length)), the springs (SPR) and the timings are the prototype's.
@@ -120,6 +120,20 @@ namespace SquishSquad.Games.Sleep
         };
         /// <summary>Squishy i of n's place (the prototype's squads: A3 the middle three, A4 the first four).</summary>
         static int SpotOf(int i, int n) => n >= 5 ? i : i + (5 - n) / 2;
+        // the bigger beds' six places (2026-12-13, the user: the beds hold 1 to 6, "alter the bed to support 6 characters",
+        // "increase the size of the bed to fit 6 players"): six soft places 70 px apart in the room's own px, on the
+        // wider bed (SleepPlay BX: 13% wider) 79 apart as the five's 80, each squishy the five's size; place i plays the
+        // five's place Sty6[i] (its moves, way into bed, quirks)
+        static readonly double[] QX6 = { 465, 535, 605, 675, 745, 815 };
+        static readonly double[][] SpotF6 = { new double[] { 466, 342, 142 }, new double[] { 536, 436, 136 }, new double[] { 606, 356, 154 }, new double[] { 676, 432, 146 }, new double[] { 748, 356, 140 }, new double[] { 822, 382, 132 } };
+        static readonly double[][] SpotB6 = { new double[] { 465, 380, 142 }, new double[] { 535, 388, 130 }, new double[] { 605, 380, 142 }, new double[] { 675, 380, 138 }, new double[] { 745, 384, 134 }, new double[] { 815, 356, 128 } };
+        static readonly int[] Sty6 = { 0, 1, 2, 3, 1, 4 };
+        // (their pillows: the five's colours and a sixth, lavender, SleepArt.PC[5])
+        static readonly int[] Pc6 = { 2, 1, 0, 5, 3, 4 };
+        /// <summary>The places on the bed tonight (5, or 6 for a squad of six) and where their soft places are.</summary>
+        int _np = 5; double[] _qx = SleepArt.QX;
+        /// <summary>On the bed's left half (it looks and jumps to the right).</summary>
+        bool Lft(Cr c) => c.Q * 2 < _np - 1;
 
         static readonly double[] MoveDur = { 0.9, 1.2, 1.0, 1.15, 0.95, 0.62, 0.95, 0.9, 0.6, 1.1 };
         static readonly double[][] MoveHits = { new[] { 0.5 }, new[] { 0.66 }, new double[0], new[] { 0.36, 0.62 }, new[] { 0.48 }, new double[0], new double[0], new double[0], new double[0], new double[0] };
@@ -135,7 +149,8 @@ namespace SquishSquad.Games.Sleep
 
         sealed class Cr
         {
-            public int I, Spot, Pc, St; public string Key; public bool Bao;
+            public int I, Spot, Q, Pc, St; public string Key;   // (Spot: the five's place it plays, Q: its place on the bed)
+            public bool Bao;
             public double F0, F1, F2, B0, B1, B2;
             public double C = 1, Side = 1, Hop, Wait, Spd = 1, Stop, Pa = 1, Reach = 24;
             public readonly Spr Py = new Spr(260, 18), Ps = new Spr(300, 15), Bend = new Spr(150, 9);
@@ -151,7 +166,7 @@ namespace SquishSquad.Games.Sleep
             public RigSlot Rig; public SleepLink Link; public ScreenPiece Piece, Shadow, Paws; public int TagWait;
             public Dictionary<string, double> TagExt;
         }
-        readonly List<Cr> _cr = new List<Cr>(5);
+        readonly List<Cr> _cr = new List<Cr>(6);
         readonly List<SleepLink> _links = new List<SleepLink>(6);
 
         // ---- the attacks: u = 0 … 1 through the move, d = which way ------------------------------------------------------------
@@ -344,7 +359,7 @@ namespace SquishSquad.Games.Sleep
         {
             Base(P, c); var e = P.E;
             double l = Clamp((k - 0.14) / 0.52, 0, 1), s = Clamp((k - 0.66) / 0.34, 0, 1), a = Sm(0, 0.1, k) * (1 - Sm(0.12, 0.3, k)), ee = l * l * (3 - 2 * l);
-            double dir = Math.Abs(c.B0 - c.FromX) > 4 ? Math.Sign(c.B0 - c.FromX) : c.Spot < 2 ? 1 : -1, arc = Math.Sin(Math.PI * l);
+            double dir = Math.Abs(c.B0 - c.FromX) > 4 ? Math.Sign(c.B0 - c.FromX)   : Lft(c) ? 1 : -1, arc = Math.Sin(Math.PI * l);
             double H = 48, rot = 0, pv = 0;
             Array.Clear(e, 0, e.Length);
             e[Ch.Wide] = a; e[Ch.Open] = 0.5 * (1 - s); e[Ch.Smile] = 0.6; e[Ch.EarL] = 12 * a - 10 * arc; e[Ch.EarR] = 12 * a - 10 * arc; e[Ch.Hap] = 0;
@@ -381,7 +396,7 @@ namespace SquishSquad.Games.Sleep
             {
                 P.Y -= 9 * Math.Sin(Math.PI * Math.Min(1, _relief));
                 Array.Clear(e, 0, e.Length); e[Ch.Hap] = c.Spot % 2; e[Ch.Close] = 0; e[Ch.Open] = 0.35; e[Ch.Smile] = 1; e[Ch.Blush] = 0.8;
-                e[Ch.Lx] = c.Spot < 2 ? 0.8 : -0.8; e[Ch.Turn] = c.Spot < 2 ? 0.2 : -0.2; P.Rate = 24; return;
+                e[Ch.Lx] = Lft(c) ? 0.8 : -0.8; e[Ch.Turn] = Lft(c) ? 0.2 : -0.2; P.Rate = 24; return;
             }
             // (each place's own sleep: the snorer, the peeker, the twitcher, the ear-flicker, the tilted head)
             if (c.Spot == 4) { e[Ch.Open] = 0.16 + 0.16 * b; e[Ch.Mw] = -0.4; }
@@ -399,10 +414,10 @@ namespace SquishSquad.Games.Sleep
         {
             if (!Reacts(n) && n != Whirl && c.Side != -d) { c.Side = -d; if (c.HasGa) c.Ga = -c.Ga; }
             c.M = true; c.MId = ++_swooshId; c.MN = n; c.MT = 0; c.MD = d; c.MTarget = target; c.MDone = 0; c.MRel = false;
-            c.Reach = target != null ? Clamp(Math.Abs(target.F0 - c.F0) - 62, 8, 46) : 24;
+            c.Reach = target != null ? Clamp(Math.Abs(BX(target.F0) - BX(c.F0)) - 62, 8, 46) : 24;   // (as far apart as they're drawn: the wider bed's BX)
         }
         static bool Free(Cr c) => c.C < 0.02 && !c.M;
-        readonly List<Cr> _tmp = new List<Cr>(5);
+        readonly List<Cr> _tmp = new List<Cr>(6);
         void Direct(double dt, double speed)
         {
             _dirT -= dt; if (_dirT > 0) return; _dirT = (0.2 + _r.NextDouble() * 0.22) / speed;
@@ -412,7 +427,7 @@ namespace SquishSquad.Games.Sleep
             if (_r.NextDouble() < 0.12) { Start(c, Laugh, 1, null); Play(SleepSounds.Giggle); return; }
             _tmp.Clear();
             foreach (var o in _cr) if (o != c && o.C < 0.02 && Math.Abs(o.F0 - c.F0) < 260) _tmp.Add(o);
-            if (_tmp.Count == 0) return;
+            if (_tmp.Count == 0) { Solo(c); return; }
             _tmp.Sort((a, b) => Math.Abs(a.F0 - c.F0).CompareTo(Math.Abs(b.F0 - c.F0)));
             int nT = Math.Min(2, _tmp.Count);
             var tg = _tmp[(int)(_r.NextDouble() * nT)]; double d = Math.Sign(tg.F0 - c.F0); if (d == 0) d = 1;
@@ -420,6 +435,22 @@ namespace SquishSquad.Games.Sleep
             double r = _r.NextDouble() * sum; int name = Swing;
             for (int i = 0; i < mv.Length; i++) { r -= w[i]; if (r <= 0) { name = mv[i]; break; } }
             Start(c, name, d, tg);
+        }
+        // nobody to fight (2026-12-13, the user: one player on the starter bed, "so that it won't look strange that he is
+        // alone"; also the last one up while the others are in bed): bouncing on, now and then a move of its own at the
+        // air, mostly towards the middle of the bed: a whirl, a slam on the mattress (feathers), a swing, a toss up and
+        // caught, a laugh
+        static readonly int[] SoloMv = { Whirl, Slam, Swing, Toss, Laugh };
+        static readonly double[] SoloW = { 3, 3, 3, 2, 2 };
+        void Solo(Cr c)
+        {
+            if (_r.NextDouble() < 0.35) return;
+            double sum = 0; foreach (var x in SoloW) sum += x;
+            double r = _r.NextDouble() * sum; int name = Laugh;
+            for (int i = 0; i < SoloMv.Length; i++) { r -= SoloW[i]; if (r <= 0) { name = SoloMv[i]; break; } }
+            double d = c.F0 < 640 ? 1 : -1; if (_r.NextDouble() < 0.3) d = -d;
+            Start(c, name, d, null);
+            if (name == Laugh) Play(SleepSounds.Giggle);
         }
         /// <summary>The tools: squishy i starts a move ("swing", "slam", "toss", "whirl", "bump", "stagger", "plop", "reel",
         /// "duck", "laugh") one way (d) at squishy `target` (-1: none).</summary>
@@ -487,6 +518,7 @@ namespace SquishSquad.Games.Sleep
                         World(c, c.HasGc ? c.GcX : 50 + c.MD * 24, c.HasGc ? c.GcY : 40, out double px, out double py);
                         var tg = c.MTarget;
                         if (tg != null) Throw(c, px, py, true, tg.F0, tg.F1 - tg.F2 * 0.5, 0.3, 46, c.MD * 900, c.MD, tg, c.MD, 0, 0, 0);
+                        else Throw(c, px, py, true, c.F0 + c.MD * 30, c.F1 - c.F2 * 1.1, 0.5, 120, c.MD * 500, c.MD, null, c.MD, 0, 0, 0);   // (alone: up and back down)
                         Play(SleepSounds.Whoosh);
                     }
                     foreach (var h in MoveHits[n])
@@ -505,6 +537,13 @@ namespace SquishSquad.Games.Sleep
                                     if (_tmp.Count > 0 && c.MDone % 2 < _tmp.Count) who = _tmp[c.MDone % 2];
                                 }
                                 Land(who, c.MD, mx, my, n == Slam || n == Bump);
+                            }
+                            else if (n == Slam || n == Bump)
+                            {
+                                // (alone: the pillow on the mattress, a puff of feathers, the bed bounces)
+                                double mx = c.F0 + c.MD * 46, my = c.F1 - 18;
+                                Feathers(mx, my, 3, c.MD); _bedV += 60;
+                                double v = 0.8; Play(() => SleepSounds.Thump(v));
                             }
                             c.MDone++;
                         }
@@ -595,9 +634,9 @@ namespace SquishSquad.Games.Sleep
             if (p == null) return;
             p.On = true; p.Front = to; p.To = to; p.Pc = c.Pc; p.Size = c.F2; p.X = x; p.Y = y; p.R = 0; p.T = 0; p.S = 1; p.A = 1;
             p.ToX = tx; p.ToY = ty; p.Dur = dur; p.H = h; p.W = w; p.Dx = dx; p.HitTg = hit; p.HitD = hitD; p.Vx = vx; p.Vy = vy; p.Fade = fade; p.Px = x; p.Py = y;
-            p.P.Picture = PrjPics[c.Pc % 5];
+            p.P.Picture = PrjPics[c.Pc % PrjPics.Length];
         }
-        static readonly string[] PrjPics = { "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3", "Sleep/fx-pillow-4" };
+        static readonly string[] PrjPics = { "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3", "Sleep/fx-pillow-4", "Sleep/fx-pillow-5" };
         void StepThrown(double dt)
         {
             foreach (var p in _prj)
@@ -643,34 +682,34 @@ namespace SquishSquad.Games.Sleep
             foreach (var h in _hits) if (h.On) { h.T += dt; if (h.T >= 0.2) h.On = false; }
         }
 
-        // ---- the quilt: five soft places that rise, flap over somebody sliding in, and ripple ------------------------------------------
-        readonly Spr[] _qs = { new Spr(1500, 48, 1), new Spr(1500, 48, 1), new Spr(1500, 48, 1), new Spr(1500, 48, 1), new Spr(1500, 48, 1) };
-        readonly double[] _qH = new double[5], _qF = new double[5], _qY = new double[5];
+        // ---- the quilt: five (six) soft places that rise, flap over somebody sliding in, and ripple ------------------------------------------
+        readonly Spr[] _qs = { new Spr(1500, 48, 1), new Spr(1500, 48, 1), new Spr(1500, 48, 1), new Spr(1500, 48, 1), new Spr(1500, 48, 1), new Spr(1500, 48, 1) };
+        readonly double[] _qH = new double[6], _qF = new double[6], _qY = new double[6];
         // its top line's points (the mattress's corners, each place, half way between two: SleepPlay.AddQuilt), who's at a place
-        readonly double[] _tx = new double[11], _ty = new double[11];
-        readonly bool[] _qOn = new bool[5];
+        readonly double[] _tx = new double[13], _ty = new double[13];   // (2 x places + 1)
+        readonly bool[] _qOn = new bool[6];
         double _quiltMin = 1;
         void StepQuilt(double dt, double t, bool open)
         {
-            double mn = 1;
-            for (int i = 0; i < 5; i++) { _qH[i] = -1; _qOn[i] = false; }
-            foreach (var c in _cr) { double h = Sm(0.42, 0.9, c.C); _qH[c.Spot] = h; _qOn[c.Spot] = true; _qF[c.Spot] = c.C < 1 ? 26 * Math.Sin(Math.PI * Clamp((c.C - 0.42) / 0.56, 0, 1)) : 0; mn = Math.Min(mn, h); }
-            for (int i = 0; i < 5; i++) if (_qH[i] < 0) { _qH[i] = mn * 0.9; _qF[i] = 0; }
+            double mn = 1; int np = _np;
+            for (int i = 0; i < np; i++) { _qH[i] = -1; _qOn[i] = false; }
+            foreach (var c in _cr) { double h = Sm(0.42, 0.9, c.C); _qH[c.Q] = h; _qOn[c.Q] = true; _qF[c.Q] = c.C < 1 ? 26 * Math.Sin(Math.PI * Clamp((c.C - 0.42) / 0.56, 0, 1)) : 0; mn = Math.Min(mn, h); }
+            for (int i = 0; i < np; i++) if (_qH[i] < 0) { _qH[i] = mn * 0.9; _qF[i] = 0; }
             double low = 1;
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < np; i++)
             {
                 double x = _qs[i].Step(_qH[i] + (open && _qH[i] > 0.9 ? 0.2 : 0), dt);
                 _qY[i] = Lerp(406, 342, x) - _qF[i] + (_qH[i] > 0.9 ? 1.6 * Math.Sin(t * (1.5 + i * 0.12) + i) : 0) + _bedX * 0.5;
                 low = Math.Min(low, _qH[i]);
             }
             _quiltMin = low;
-            double h0 = _qs[0].X, h4 = _qs[4].X;
-            _tx[0] = Lerp(358, 398, h0); _ty[0] = Lerp(424, 354, h0); _tx[10] = Lerp(922, 882, h4); _ty[10] = Lerp(424, 354, h4);
-            for (int i = 0; i < 5; i++) { _tx[1 + 2 * i] = SleepArt.QX[i]; _ty[1 + 2 * i] = _qY[i]; }
-            for (int i = 0; i < 4; i++)
+            double h0 = _qs[0].X, h4 = _qs[np - 1].X;
+            _tx[0] = Lerp(358, 398, h0); _ty[0] = Lerp(424, 354, h0); _tx[2 * np] = Lerp(922, 882, h4); _ty[2 * np] = Lerp(424, 354, h4);
+            for (int i = 0; i < np; i++) { _tx[1 + 2 * i] = _qx[i]; _ty[1 + 2 * i] = _qY[i]; }
+            for (int i = 0; i < np - 1; i++)
             {
-                _tx[2 + 2 * i] = (SleepArt.QX[i] + SleepArt.QX[i + 1]) / 2;
-                _ty[2 + 2 * i] = (_qY[i] + _qY[i + 1]) / 2 + 5 + 6 * Math.Max(0, Math.Min(_qs[i].X, _qs[i + 1].X));
+                _tx[2 + 2 * i] = (_qx[i] + _qx[i + 1]) / 2;
+                _ty[2 + 2 * i] = (_qY[i] + _qY[i + 1]) / 2 + 3 * Math.Max(0, Math.Min(_qs[i].X, _qs[i + 1].X));   // (2026-12-13, the user: its white edge went up and down: no dip when it is down, a soft one over them)
             }
         }
     }

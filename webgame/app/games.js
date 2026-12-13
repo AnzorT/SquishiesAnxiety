@@ -135,10 +135,10 @@
   // A yard game opens once one of its toys is bought in the house's Backyard (the house catalog's YRD rows; bought =
   // the house's owned['R:<id>'] > 0). The ids are the catalog's today; rows whose name matches are counted too, so a
   // new hoop or slide in the catalog opens its game as well.
-  // The Basketball Hoop opens three games (2026-12-07, the user: "we will take the current game i have, hoop climb and
-  // bounce dunk as the games for the basketball yard games"): Hoop Shot, Bounce Dunk and Hoop Climb, three cards.
-  var YARD_ITEMS = { hoop: ['YRD-102'], dunk: ['YRD-102'], climb: ['YRD-102'], soccer: ['YRD-104'], hop: ['YRD-101'], tramp: ['YRD-120', 'YRD-121'], slide: ['YRD-123', 'YRD-124', 'YRD-125'], corn: ['YRD-037'], pong: ['YRD-057'] };
-  var YARD_RE = { hoop: /basketball hoop/i, dunk: /basketball hoop/i, climb: /basketball hoop/i, soccer: /soccer goal/i, hop: /hopscotch/i, tramp: /trampoline/i, slide: /\bslide\b/i, corn: /cornhole/i, pong: /ping-?pong|table tennis/i };
+  // The hoops (2026-12-13, the user): the Gold Hoop (YRD-126) opens Hoop Shot, the Driveway Basketball Hoop (YRD-102)
+  // Bounce Dunk and Hoop Climb.
+  var YARD_ITEMS = { hoop: ['YRD-126'], dunk: ['YRD-102'], climb: ['YRD-102'], soccer: ['YRD-104'], hop: ['YRD-101'], tramp: ['YRD-120', 'YRD-121'], slide: ['YRD-123', 'YRD-124', 'YRD-125'], corn: ['YRD-037'], pong: ['YRD-057'] };
+  var YARD_RE = { hoop: /\b(gilded|golden|gold)\b.*basketball hoop/i, dunk: /^(?!.*\b(gilded|golden|gold)\b).*basketball hoop/i, climb: /^(?!.*\b(gilded|golden|gold)\b).*basketball hoop/i, soccer: /soccer goal/i, hop: /hopscotch/i, tramp: /trampoline/i, slide: /\bslide\b/i, corn: /cornhole/i, pong: /ping-?pong|table tennis/i };
   var idCache = {};   // (per game, for the catalog rows it was worked out from: the catalog asks on every draw)
   function yardIds(id) {
     var sh = window.__sh, rows = sh && sh.rows, re = YARD_RE[id], c = idCache[id];

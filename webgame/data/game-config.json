@@ -43750,6 +43750,19 @@
    "lv": 29,
    "cost": 35000,
    "inCatalog": true
+  },
+  {
+   "id": "YRD-126",
+   "room": "YRD",
+   "name": "Gilded Driveway Basketball Hoop",
+   "slot": "Backyard Games",
+   "cat": "Recreation & Games",
+   "tier": 4,
+   "tierName": "Tier 4: Designer Luxury",
+   "rarity": "Epic",
+   "lv": 23,
+   "cost": 6800,
+   "inCatalog": true
   }
  ]
 }

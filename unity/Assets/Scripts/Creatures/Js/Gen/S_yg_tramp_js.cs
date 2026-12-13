@@ -8,6 +8,7 @@ namespace SquishSquad.Creatures.Js.Gen
     {
 
 
+        static double BOOST_ = 1D, VCAP_ = 24D;   // (Unity, 2026-12-13) the trampoline's boost and top speed (set at start)
         static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
@@ -406,6 +407,10 @@ gotStars_88 = 0D;
 Call(seedStars_68, V.Undef);
 started_87 = (true ? V.True : V.False);
 look_59 = (GetC(GetC(ctx_37, "G", ref _ic230[30]), "_opt", ref _ic230[31]) is var _t231 && Truthy(_t231) ? _t231 : ((V)("sport")));
+// (Unity, 2026-12-13, the user: "the old one will have regular high boost added and the sports one will give us a major
+// boost in the jumps"; hand-edited, as the zip's yg-tramp.js isn't in the repo: UNITY_LEFT.md) a timed tap's boost by the
+// trampoline: the Old one x1.25, the Sport one x2 and a higher top speed (30, was 24)
+{ bool sp_ = SEqS(look_59, "sport"); BOOST_ = sp_ ? 2D : 1.25; VCAP_ = sp_ ? 30D : 24D; }
 InvokeC(me_71, "play", ref _mc232[30], ((V)("idle")));
 return default;
 }, 0, "start", false)).Put("down", Fn((V _self233, int _argc234, V p_240, V _a237, V _a238, V _a239, V[] _rest235) => {
@@ -488,14 +493,14 @@ j_299.Set("wobble");
 } else {
 if ((d_296 < 110D)) {
 e_297 = 1D;
-boost_298 = 1.55;
+boost_298 = 1.55 * BOOST_;
 j_299.Set("Perfect!");
 perfect_85++;
 combo_81++;
 } else {
 if ((d_296 < 210D)) {
 e_297 = 1D;
-boost_298 = 0.6;
+boost_298 = 0.6 * BOOST_;
 j_299.Set("Good");
 combo_81++;
 } else {
@@ -510,7 +515,7 @@ InvokeC(ctx_37, "toast", ref _mc291[40], ((V)(string.Concat(j_299.Str, ((combo_8
 InvokeC(SFX_21, "pop", ref _mc291[41]);
 }
 lastJ_89 = (((V)(j_299.Str)) is var _t302 && Truthy(_t302) ? _t302 : ((V)("none")));
-vy_73 = Min(24D, Max(4.3, ((vin_76 * e_297) + boost_298)));
+vy_73 = Min(VCAP_, Max(4.3, ((vin_76 * e_297) + boost_298)));
 contact_75 = ((V)((-1D)));
 sag_77 = 0D;
 tapAt_78 = ((V)((-9D)));

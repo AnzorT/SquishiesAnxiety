@@ -27,6 +27,9 @@ namespace SquishSquad.Games.Bath
         public Action<string, double> SetClean;
         /// <summary>The bathroom's renovation tier (1-5: its wall's catalog number).</summary>
         public int Tier = 2;
+        /// <summary>The tub (1..6: HouseBath.TubOf, the best Primary Tub owned) and the next one up (null: none).</summary>
+        public int Tub = 3;
+        public string MoreText;
 
         public static BathScreen Create(Transform parent, IList<string> owned, Func<string, string> nameOf)
         {
@@ -53,7 +56,7 @@ namespace SquishSquad.Games.Bath
             if (Application.isPlaying) ScreenHost.DecodeAhead(new[] { BathFlowView.Poster });
             _view = new BathFlowView(wDp, hDp, _owned, () => Clock.Now)
             {
-                OnBack = Exit, NameOf = _nameOf ?? (k => k), Tier = Tier,
+                OnBack = Exit, NameOf = _nameOf ?? (k => k), Tier = Tier, Tub = Tub, MoreText = MoreText,
                 Clean = k => Clean != null ? Clean(k) : 50,
                 SetClean = (k, v) => SetClean?.Invoke(k, v),
                 Sound = render => SquishSquad.Audio.Snd.Synth(render),
