@@ -23,6 +23,16 @@ is tapped (like the backyard games); then better animation than the prototypes'.
 - Animation: squash and stretch everywhere by transform only (no markup made a frame): jelly wobbles on every bump,
   landing, pick-up and hug; hops with a crouch first; footfalls; the press falls with weight and the squishy springs
   back on the reveal; shakes on a wrong pick; riders jiggle when the car stops; a knock-back on a bonk.
+- Hug It Out's squishies are the Crib's **live creatures** (2026-12-13, the user: walk like the Crib's, happy faces
+  in a hug, arms raised toward whoever they hug): `RigSlot` pieces (`ParkCanvas.Rig` / `RigFeet`), walking on the
+  Crib's gaits (`ParkRoster.Walk` = `House/HouseWalk` from `House/walk.json`, loaded by `ParkGameScreen`) and turned
+  the way they go (never past 64 degrees side-on, so the face shows); worried / teary / startled / happy faces and the
+  arms by ext channels (sent only when the rounded numbers change); a hug plays the new rig move `park_hug`
+  (`webgame/design-rig/rive-rig.js`: a slow breath, arms free to reach, regenerated into `Creatures/Js/Gen` by
+  `tools/unity/rig/jsc.mjs`), turned 44 degrees to the partner, the near arm up high; crying plays `sob`. At most 8
+  in the room. **Perf to check on the A15:** up to 8 rigs stepping (Bubble Scrub shows 8 too), and HouseWalk.Step
+  makes a small dictionary per walking creature a frame (as in the Crib). The tool draws the rigs too (`RigSupport.cs`;
+  `RIGS=0` leaves them out; `rigprobe <dir> <key>` draws one creature's poses).
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
   game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift

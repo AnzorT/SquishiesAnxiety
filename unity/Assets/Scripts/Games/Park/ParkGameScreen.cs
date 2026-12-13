@@ -34,6 +34,9 @@ namespace SquishSquad.Games.Park
             _arLoaded = true;
             var ta = Resources.Load<TextAsset>("Squishdoku/bodies");
             if (ta != null) { ParkRoster.Ar = ParkRoster.ParseAr(ta.text); Resources.UnloadAsset(ta); }
+            // the Crib's gaits, for the games whose squishies are live creatures (Hug It Out)
+            var wj = Resources.Load<TextAsset>("House/walk");
+            if (wj != null) { ParkRoster.Walk = new SquishSquad.House.HouseWalk(wj.text); Resources.UnloadAsset(wj); }
         }
 
         string BestKey => "parkgames.v1." + _id;

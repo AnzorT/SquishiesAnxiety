@@ -15,7 +15,7 @@ using SquishSquad.Games.Park;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 
-public static class Program
+public static partial class Program
 {
     static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
     static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
@@ -27,12 +27,14 @@ public static class Program
         UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);
         ParkRoster.Ar = ParkRoster.ParseAr(File.ReadAllText(Res("Squishdoku/bodies.json")));
+        ParkRoster.Walk = new SquishSquad.House.HouseWalk(File.ReadAllText(Res("House/walk.json"))) { Rand = () => 0.5 };
         string dir = args.Length > 1 ? args[1] : "park-shots";
         if (args.Length > 0 && args[0] == "alloc") { Alloc("null"); foreach (var id in ParkGames.Ids) Alloc(id); return 0; }
         // strip <dir> <game> <from frame> <frames> <every>: the world alone, a few frames in a row (to look at motion)
         if (args.Length > 5 && args[0] == "strip") { Directory.CreateDirectory(dir); Strip(args[2], dir, int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0; }
         // video <dir> <game> <seconds>: 30 frames a second of the whole screen (how-to, then a bot playing), for ffmpeg
         if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
+        if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
         var games = args.Length > 2 ? args.Skip(2).ToArray() : ParkGames.Ids;
@@ -125,8 +127,8 @@ public static class Program
         for (int f = 0; f < SceneAt[id]; f++) { if (!v.TwistUp) Bot(id, game, v, rng, f, true); Frames(v, 1); }
         var c = new ParkCanvas(); var list = new List<ScreenPiece>();
         c.Begin(list, SquishSquad.Vector.Affine.Translate(140, 0), 1, null);
-        game.Draw(c);
-        var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1560\" height=\"720\" viewBox=\"0 0 1560 720\">");
+        game.Draw(c); if (Rigs) SyncRigs(list);
+        var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"1560\" height=\"720\" viewBox=\"0 0 1560 720\">");
         Append(sb, list);
         sb.Append("</svg>");
         File.WriteAllText(Path.Combine(dir, id + ".svg"), sb.ToString());
@@ -189,15 +191,17 @@ public static class Program
             if (Environment.GetEnvironmentVariable("PHASE") == "1" && game is GuessGame) { var ty = typeof(GuessGame); var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance; Console.WriteLine($"{f}: {ty.GetField("_phase", bf).GetValue(game)} t={ty.GetField("_t", bf).GetValue(game):0.00} lift-ish"); }
             var c = new ParkCanvas(); var list = new List<ScreenPiece>();
             c.Begin(list, SquishSquad.Vector.Affine.Translate(140, 0), 1, null);
-            game.Draw(c);
-            var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1560\" height=\"720\" viewBox=\"0 0 1560 720\">");
+            game.Draw(c); if (Rigs) SyncRigs(list);
+            var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"1560\" height=\"720\" viewBox=\"0 0 1560 720\">");
             Append(sb, list);
             sb.Append("</svg>");
             File.WriteAllText(Path.Combine(dir, $"{id}-{(f - from) / every:00}.svg"), sb.ToString());
         }
     }
 
-    static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; v.Pieces(); } }
+    static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; var ps = v.Pieces(); if (Rigs) { SyncRigs(ps); RigFrames(1000.0 / 60); } } }
+    /// <summary>Live creatures drawn (RIGS=0: left out, faster runs).</summary>
+    static bool Rigs => Environment.GetEnvironmentVariable("RIGS") != "0";
 
     // ---- the bots: a reasonable player (good) or one that's stopped trying
     static int _next;
@@ -239,6 +243,15 @@ public static class Program
         int n = 0;
         foreach (var p in pieces)
         {
+            if (p.Slot && p.Rig != null && Rigs && p.Opacity > 0)
+            {
+                var rb = RigBody(p); if (rb == null) continue;
+                string rp = "q" + (n++) + "-";
+                rb = rb.Replace("id=\"", "id=\"" + rp).Replace("href=\"#", "href=\"#" + rp).Replace("url(#", "url(#" + rp);
+                var rm = p.Transform;
+                sb.Append($"<g transform=\"matrix({F(rm.A)} {F(rm.B)} {F(rm.C)} {F(rm.D)} {F(rm.E)} {F(rm.F)})\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}>{rb}</g>");
+                continue;
+            }
             if (p.Slot || (string.IsNullOrEmpty(p.Svg) && p.Picture == null) || p.Opacity <= 0) continue;
             string pre = "q" + (n++) + "-";
             string body;

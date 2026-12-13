@@ -27,6 +27,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/Gen/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Creatures/RigTree.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/House/HouseWalk.cs;../../../unity/Assets/Scripts/House/HouseJson.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>

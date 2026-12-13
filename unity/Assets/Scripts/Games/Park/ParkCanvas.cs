@@ -98,6 +98,24 @@ namespace SquishSquad.Games.Park
             _out.Add(p);
         }
 
+        /// <summary>A live creature (the Crib's rig: RigSlot, mounted once by the host, its move and ext channels sent only
+        /// when they change), its 0-100 box `box` units at its biggest (its texture's size), placed by `m` (the box's units
+        /// to the world; its feet are at (50, 93)).</summary>
+        public void Rig(string id, RigSlot rig, double box, Affine m, double opacity = 1)
+        {
+            if (rig == null) return;
+            var p = Piece(id);
+            p.Picture = null; p.Svg = null; p.Keep = false; p.Slot = true; p.Rig = rig;
+            p.W = p.H = (float)(box * _s); p.Margin = 0;
+            p.Transform = _w2d * m;
+            p.Opacity = (float)Math.Min(1, Math.Max(0, opacity)); p.Clip = _clip;
+            _out.Add(p);
+        }
+        /// <summary>A creature standing on (x, y), its box `box` units, squashed sx / sy, turned `rot` degrees about its feet,
+        /// lifted by `lift`, slid `dx` (Feet for a rig's box).</summary>
+        public static Affine RigFeet(double x, double y, double box, double sx = 1, double sy = 1, double rot = 0, double lift = 0, double dx = 0) =>
+            Affine.Translate(x + dx, y - lift) * (rot != 0 ? Affine.Rotate(rot) : Affine.Identity) * Affine.ScaleBy(sx * box / 100, sy * box / 100) * Affine.Translate(-50, -93);
+
         /// <summary>A UiSvg drawing (text, boxes) w x h units, kept by `key`.</summary>
         public void Ui(string id, string key, double w, double h, Func<UiSvg, UiSvg> draw, Affine m, double opacity = 1, double margin = 8)
         {
@@ -160,6 +178,8 @@ namespace SquishSquad.Games.Park
         public static string Body(string k, string mood = "idle") => ParkCanvas.N(ParkCanvas.N("Squishdoku/bodies/", k), ParkCanvas.N("-", mood));
         /// <summary>A face (one mood: the Squishdoku cell's).</summary>
         public static string Head(string k) => ParkCanvas.N("Squishdoku/heads/", k);
+        /// <summary>The Crib's gaits (Resources/House/walk.json, set by the host; null: they glide without one).</summary>
+        public static SquishSquad.House.HouseWalk Walk;
         /// <summary>A body's dark cut-out (Who's Squished?: only its shadow).</summary>
         public static string Shadow(string k) => ParkCanvas.N("Park/games/shadow/", k);
         /// <summary>Its body with the eyes closed, asleep (Seesaw Snooze; made by tools/unity/park-games/make-art.py).</summary>

@@ -28,7 +28,8 @@
   // (I.noStr 1: every arm at its own length) in EVERY move except: the pokes (poke, poke_*), the bath moves but Rubber duck / Blow bubbles / Sauna, and the
   // house stand-idle fidgets hf1, hf2, hf4... (each creature's 3rd, hf3, stays hidden). Jumps still clamp on top (I.airNS). Yawn / Waves stay hidden.
   const XBATH_OFF = { bath_duck: 1, bath_bubbles: 1, bath_sauna: 1 };
-  const extOn = n0 => { const n = String(n0 || '').split('@')[0]; return !!n && (/^poke(_|$)/.test(n) || (/^bath_/.test(n) && !XBATH_OFF[n]) || (/^hf\d+$/.test(n) && n !== 'hf3')); };
+  // Dec 13 (the Game Park's Hug It Out): park_hug, standing in a hug, also lets the arms reach (the game raises them toward the one it hugs, ext armL / armR)
+  const extOn = n0 => { const n = String(n0 || '').split('@')[0]; return !!n && (/^poke(_|$)/.test(n) || (/^bath_/.test(n) && !XBATH_OFF[n]) || (/^hf\d+$/.test(n) && n !== 'hf3') || n === 'park_hug'); };
   const noStrOf = n => !extOn(n);
   // v1206i (user, on the V7 page: 'give me a toggle to enable / disable the arm extensions in the animations - when disabled we hide them'): a review switch,
   // RiveRig.setArmExt(m) / armExt(): 0 = the game's rules (default; v1207a: shown only in pokes, bathing and the house stand fidgets - see extOn), -1 = hidden in EVERY move (I.noStr held
@@ -236,6 +237,8 @@
   const REST = { sblur: 0, x: 0, lift: 0, tilt: 0, sq: 0, lean: 0, bend: 0, spin: 0, turn: 0, hyaw: 0, twist: 0, pitch: 0, htilt: 0, armL: 0, armR: 0, earL: 0, earR: 0, wag: 0, curl: 0, footL: 0, footR: 0, lx: 0, ly: 0, close: 0, sl: 0, winkL: 0, winkR: 0, hap: 0, wide: 0, smile: 0, open: 0, mw: 1, frown: 0, blush: 0, hLx: 0, hLy: 0, hLz: 0, hRx: 0, hRy: 0, hRz: 0, puff: 0, tongue: 0, sqz: 0, cross: 0, teary: 0, red: 0, green: 0, sit: 0, bristle: 0, dbb: 0, dbh: 0, dbs: 0, wsk: 0 }; // dbb (Nov 10) = the dust-bath tub, dbh = its dust cloud, dbs = sunk into its dust (dustBath); wsk = whiskers folded short + fanned
   const AR = K => ({ armL: K, armR: K }), ER = K => ({ earL: K, earR: K });
   const STATES = {
+    // Dec 13 (the Game Park's Hug It Out): standing in a hug: a slow breath; its arms are free to reach (extOn) and the game sets them, its face and its turn by ext
+    park_hug: { loop: 1600, k: { sq: [[0, 0], [800, -0.03, 's'], [1600, 0, 's']] } },
     idle: { loop: 8400, look: true, k: {
       sq: [[0, 0], [2100, -0.025, 's'], [4200, 0.012, 's'], [6300, -0.025, 's'], [8400, 0, 's']],
       lean: [[0, 0], [2100, 0.9, 's'], [4200, 0, 's'], [6300, -0.9, 's'], [8400, 0, 's']],
