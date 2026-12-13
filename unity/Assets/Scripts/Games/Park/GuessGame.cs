@@ -45,6 +45,10 @@ namespace SquishSquad.Games.Park
             new ParkTwist(4, "Only its shadow", "Lights off! All you see is its shadow."),
             new ParkTwist(5, "Peeking out", "The curtains are closed: only a sliver of it peeks out."),
             new ParkTwist(AlikeLevel, "Look-alikes", "The wrong answers look alike now: squishies of a similar colour."),
+            new ParkTwist(FlatLevel, "Flatter!", "Squashed flatter than ever, and the glass waits longer before it lifts."),
+            new ParkTwist(ComboLevel, "Double trouble", "Two twists at once: a spinning shadow, a sideways squeeze behind the curtains..."),
+            new ParkTwist(ShuffleLevel, "Shuffle!", "The faces swap places while you choose. Keep your eye on yours!"),
+            new ParkTwist(SixLevel, "Six faces", "Six faces to pick from now (keys 1-6)."),
         };
         public string OverTitle => "Game over";
         public string Inside => "#3a1a5a";
@@ -55,7 +59,12 @@ namespace SquishSquad.Games.Park
             get { yield return ParkRoster.Room("kitchen-base"); yield return ParkRoster.Room("kitchen-over-day"); }
         }
 
-        sealed class Round { public string Key, Variant; public bool Alike; public string[] Opts; public double Dur; }
+        // a round: who, its twist (and a second one from ComboLevel), look-alikes, squashed flatter with the glass slower
+        // to lift (from FlatLevel), the faces shuffling (from ShuffleLevel), the faces to pick from (4, or 6 from SixLevel)
+        sealed class Round { public string Key, Variant, Extra, Label; public bool Alike, Flat, Shuffle; public string[] Opts; public double Dur; public bool Has(string v) => Variant == v || Extra == v; }
+        public const int FlatLevel = 7, ComboLevel = 8, ShuffleLevel = 9, SixLevel = 10;
+        static readonly (string a, string b)[] COMBOS = { ("shadow", "spin"), ("sliver", "side"), ("shadow", "sliver"), ("spin", "side"), ("shadow", "side") };
+        bool _comboMet;
         ParkRun R;
         Round _cur;
         string _phase = "idle";     // slam | guess | reveal | wait
@@ -89,7 +98,7 @@ namespace SquishSquad.Games.Park
 
         public void Begin(ParkRun run)
         {
-            R = run; _round = 0; _right = 0; _streak = 0; _bestStreak = 0; _introduced = 1; _recent.Clear(); _nextKey = null;
+            R = run; _round = 0; _right = 0; _streak = 0; _bestStreak = 0; _introduced = 1; _recent.Clear(); _nextKey = null; _comboMet = false;
             Next();
         }
 
@@ -104,12 +113,12 @@ namespace SquishSquad.Games.Park
             return R.Pick(bag);
         }
         static double Cd(int a, int b) { int dr = (a >> 16) - (b >> 16), dg = ((a >> 8) & 255) - ((b >> 8) & 255), db = (a & 255) - (b & 255); return dr * dr + dg * dg + db * db; }
-        List<string> LookAlikes(string k)
+        List<string> LookAlikes(string k, int n)
         {
             var others = new List<string>(); foreach (var o in ParkRoster.Keys) if (o != k && Colors.ContainsKey(o)) others.Add(o);
-            if (!Colors.TryGetValue(k, out var c)) return R.Shuffle(others).GetRange(0, 3);
+            if (!Colors.TryGetValue(k, out var c)) return R.Shuffle(others).GetRange(0, n);
             others.Sort((a, b) => Cd(Colors[a], c).CompareTo(Cd(Colors[b], c)));
-            return R.Shuffle(others.GetRange(0, 6)).GetRange(0, 3);
+            return R.Shuffle(others.GetRange(0, n * 2)).GetRange(0, n);
         }
 
         void Next()
@@ -123,9 +132,16 @@ namespace SquishSquad.Games.Park
             // this round's creature in the slot that had it ready; the other starts on the next one's
             _cs ^= 1; Slot(_cs, key); Slot(_cs ^ 1, _nextKey);
             bool alike = _forceAlike ?? (R.Level >= AlikeLevel && R.Chance(R.At(0.3, 0.9)));
-            var wrong = alike ? LookAlikes(key) : R.Shuffle(Without(key)).GetRange(0, 3);
+            int n = (_forceSix ?? R.Level >= SixLevel) ? 6 : 4;
+            var wrong = alike ? LookAlikes(key, n - 1) : R.Shuffle(Without(key)).GetRange(0, n - 1);
             var opts = R.Shuffle(new List<string>(wrong) { key }).ToArray();
-            _cur = new Round { Key = key, Variant = _forceVar ?? ChooseVariant(), Alike = alike, Opts = opts, Dur = R.At(6, 2.6) };
+            string v1 = _forceVar ?? ChooseVariant(), v2 = _forceExtra;
+            if (_forceVar == null && R.Level >= ComboLevel && (!_comboMet || R.Chance(0.5))) { var cb = R.Pick(COMBOS); v1 = cb.a; v2 = cb.b; _comboMet = true; }
+            _cur = new Round { Key = key, Variant = v1, Extra = v2, Alike = alike, Opts = opts, Dur = R.At(6, 2.6),
+                Flat = _forceFlat ?? R.Level >= FlatLevel, Shuffle = _forceShuffle ?? (R.Level >= ShuffleLevel && R.Chance(0.6)) };
+            _cur.Label = v2 != null ? Short(v1) + " + " + Short(v2) + "!" : V[v1].label;   // (made once a round)
+            for (int i = 0; i < 6; i++) { _pos[i] = i; _from[i] = i; }
+            _swapAt = -9; _swaps = 0;
             _phase = "slam"; _t = 0; _ang = 0; _picked = -1; _shown = -1; _sliverOff = R.Rand(-40, 40); _ansAt = R.Clock;
             R.Sfx("boxThump"); R.Sfx("st_cushion", 0.9);
             if (_cur.Variant != "flat" || alike) R.Sfx("st_news");
@@ -135,7 +151,7 @@ namespace SquishSquad.Games.Park
         double Lift()
         {
             if (_phase == "slam") { double u = Math.Min(1, _t / 0.3); return 1 - u * u; }   // the press falls, faster and faster
-            if (_phase == "guess") { double p = Math.Min(1, _t / _cur.Dur); return p < 0.2 ? 0 : 0.85 * Math.Pow((p - 0.2) / 0.8, 1.4); }
+            if (_phase == "guess") { double p = Math.Min(1, _t / _cur.Dur), w0 = _cur.Flat ? 0.4 : 0.2; return p < w0 ? 0 : 0.85 * Math.Pow((p - w0) / (1 - w0), _cur.Flat ? 1.8 : 1.4); }
             return _liftFrom + (1 - _liftFrom) * ParkArt.EaseOut(Math.Min(1, _t / 0.45));
         }
 
@@ -150,7 +166,7 @@ namespace SquishSquad.Games.Park
             {
                 _wasRight = true; _right++; _streak++; _bestStreak = Math.Max(_bestStreak, _streak);
                 double bas = Math.Max(20, Math.Round(100 * (1 - p * 0.7) / 10) * 10);
-                double pts = Math.Round(bas * V[_cur.Variant].mult * (_cur.Alike ? 1.2 : 1) / 5) * 5 + Math.Min(50, (_streak - 1) * 10);
+                double pts = Math.Round(bas * V[_cur.Variant].mult * (_cur.Extra != null ? V[_cur.Extra].mult : 1) * (_cur.Alike ? 1.2 : 1) * (_cur.Shuffle ? 1.2 : 1) / 5) * 5 + Math.Min(50, (_streak - 1) * 10);
                 long got = R.Add(pts);
                 R.Sfx("sd_nodePop"); R.Sfx("sd_star1");
                 R.Burst("star", 640, 300, 12, 180);
@@ -189,20 +205,39 @@ namespace SquishSquad.Games.Park
                 if (_t >= _waitT && !R.Over) Next();
             }
             double spinLift = Lift();
-            if (_cur.Variant == "spin" && _phase != "reveal") _ang += dt * (_phase == "slam" ? 4 : 9 * (1 - spinLift * 0.6));
+            // the faces swap places (the shuffle twist): at a third and two thirds of the time, two of them
+            if (_cur.Shuffle && _phase == "guess" && _picked < 0 && _swaps < 2 && _t / _cur.Dur > (_swaps == 0 ? 0.28 : 0.58)) Swap();
+            if (_cur.Has("spin") && _phase != "reveal") _ang += dt * (_phase == "slam" ? 4 : 9 * (1 - spinLift * 0.6));
         }
 
-        // ---- touches: the four faces (keys 1-4)
-        const double AW = 206, AG = 28, AY = 530;
-        static double AX(int i) => 640 - (4 * AW + 3 * AG) / 2 + i * (AW + AG);
+        // ---- the faces' places: _pos[option] is where it stands (0 left); a swap glides two of them past each other
+        readonly int[] _pos = new int[6], _from = new int[6];
+        double _swapAt = -9; int _swaps;
+        const double SwapDur = 0.42;
+        void Swap()
+        {
+            _swaps++; _swapAt = R.Clock;
+            int n = _cur.Opts.Length, a = R.RandI(0, n - 1), b = (a + R.RandI(1, n - 1)) % n;
+            for (int i = 0; i < n; i++) _from[i] = _pos[i];
+            int ia = Array.IndexOf(_pos, a, 0, n), ib = Array.IndexOf(_pos, b, 0, n);
+            _pos[ia] = b; _pos[ib] = a;
+            R.Sfx("sd_hop", 1.1); R.Float("SHUFFLE!", 1010, 430, "#c02bd9", true);
+        }
+        int OptAt(int place) { for (int i = 0; i < _cur.Opts.Length; i++) if (_pos[i] == place) return i; return -1; }
+
+        // ---- touches: the faces (keys 1-4, or 1-6), by where they stand
+        const double AW = 206, AY = 530;
+        double CardW => _cur != null && _cur.Opts.Length > 4 ? 172 : AW;
+        double CardG => _cur != null && _cur.Opts.Length > 4 ? 14 : 28;
+        double AX(int place) { int n = _cur?.Opts.Length ?? 4; return 640 - (n * CardW + (n - 1) * CardG) / 2 + place * (CardW + CardG); }
         public void Down(double x, double y)
         {
             if (_cur == null || _cur.Opts.Length == 0) return;
-            for (int i = 0; i < _cur.Opts.Length; i++) if (x >= AX(i) && x <= AX(i) + AW && y >= AY - 10 && y <= 720) { Pick(i); return; }
+            for (int p = 0; p < _cur.Opts.Length; p++) if (x >= AX(p) && x <= AX(p) + CardW && y >= AY - 10 && y <= 720) { Pick(OptAt(p)); return; }
         }
         public void Move(double x, double y) { }
         public void Up(double x, double y) { }
-        public void Key(string k) { if (k.Length == 1 && k[0] >= '1' && k[0] <= '4') Pick(k[0] - '1'); }
+        public void Key(string k) { if (_cur != null && k.Length == 1 && k[0] >= '1' && k[0] - '1' < _cur.Opts.Length) Pick(OptAt(k[0] - '1')); }
 
         // ---- drawing
         public void Draw(ParkCanvas c)
@@ -249,7 +284,6 @@ namespace SquishSquad.Games.Park
 
         void DrawPress(ParkCanvas c, double t)
         {
-            var v = _cur.Variant;
             double lift = _phase == "idle" ? 0.1 : Lift();
             // its shape: already squashed while the glass comes down (it's hidden then, and shows up squashed in a puff
             // as the glass lands: never seen in its own shape first, the user 2026-12-13)
@@ -258,9 +292,12 @@ namespace SquishSquad.Games.Park
             // the creature's own body box (ParkRigBoxes): its height H0 (no wider than 340), standing on the cushion
             var bx = ParkRigBoxes.Of(_cur.Key); double rk = Math.Min(H0 / bx.h, 340 / bx.w), w = bx.w * rk, hh = bx.h * rk;
             double sx = 1, sy = 1;
-            if (v == "flat" || v == "spin" || v == "shadow") { double s0 = v == "shadow" ? 0.42 : 0.2; sy = s0 + (1 - s0) * ls; sx = Math.Min(1.5, Math.Min(360 / w, 1 + (1 / sy - 1) * 0.3)); }
-            else if (v == "side") { const double s0 = 0.24; sx = s0 + (1 - s0) * ls; sy = Math.Min(1.1, 1 + (1 / sx - 1) * 0.18); }
-            else if (v == "sliver") { sy = 0.86 + 0.14 * ls; sx = 1.08 - 0.08 * ls; }
+            // its shape: squeezed sideways, peeking (only a little squashed), or squashed flat (a shadow less so); flatter
+            // still from FlatLevel
+            bool fl = _cur.Flat;
+            if (_cur.Has("side")) { double s0 = fl ? 0.16 : 0.24; sx = s0 + (1 - s0) * ls; sy = Math.Min(1.1, 1 + (1 / sx - 1) * 0.18); }
+            else if (_cur.Has("sliver")) { sy = 0.86 + 0.14 * ls; sx = 1.08 - 0.08 * ls; }
+            else { double s0 = _cur.Has("shadow") ? (fl ? 0.3 : 0.42) : (fl ? 0.12 : 0.2); sy = s0 + (1 - s0) * ls; sx = Math.Min(1.5, Math.Min(360 / w, 1 + (1 / sy - 1) * 0.3)); }
             double wob = _phase == "guess" ? Math.Sin(t * 7) * 0.015 : 0;
             // the hit's wobble; on the reveal it springs back past its shape, then a happy hop or a droop
             double j = _phase == "guess" ? ParkArt.Jelly(_t, 0.09, 20) : 0, hopY = 0;
@@ -272,14 +309,14 @@ namespace SquishSquad.Games.Park
             }
             sx *= 1 + j; sy *= 1 - j;
             bool hidden = _phase == "slam";
-            bool dark = v == "shadow" && !showAll;
+            bool dark = _cur.Has("shadow") && !showAll;
             Pose(t, Math.Max(0, Math.Min(0.1, t - _poseT)), lift, dark); _poseT = t;
             var cm = Affine.Translate(640, BASE_Y - hopY) * Affine.ScaleBy((sx + wob) * rk, (sy - wob) * rk) * Affine.Translate(-(bx.x + bx.w / 2), -(bx.y + bx.h));
             c.Rig(SlotIds[_cs], _slot[_cs], 100 * rk * 1.15, cm, hidden ? 0 : 1);
             // the next round's, mounted ahead and not seen
             if (_slot[_cs ^ 1] != null) c.Rig(SlotIds[_cs ^ 1], _slot[_cs ^ 1], 100 * rk * 1.15, cm, 0);
             double top = BASE_Y - hopY - hh * sy;
-            bool vert = v == "side", plateOn = !vert && v != "sliver";
+            bool vert = _cur.Has("side"), plateOn = !vert && !_cur.Has("sliver");
             double plateY = plateOn ? (_phase == "slam" ? 168 + (top - 26 - 168) * (1 - lift) : Math.Min(top - 26, BASE_Y - 26)) : 168;
             double gy = Math.Max(168, plateY);
             const string glassH = "<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#dcf4ff\" stop-opacity=\".8\"/><stop offset=\"1\" stop-color=\"#a0d7ff\" stop-opacity=\".55\"/></linearGradient></defs><rect x=\"1.5\" y=\"1.5\" width=\"337\" height=\"23\" rx=\"10\" fill=\"url(#g)\" stroke=\"#fff\" stroke-width=\"3\"/><rect x=\"34\" y=\"5\" width=\"102\" height=\"4\" rx=\"2\" fill=\"#fff\" fill-opacity=\".9\"/><rect x=\"0\" y=\"26\" width=\"340\" height=\"6\" rx=\"3\" fill=\"#1e063c\" fill-opacity=\".25\"/>";
@@ -301,7 +338,7 @@ namespace SquishSquad.Games.Park
                 if (wl > 1) c.Svg("rodL", "grodh", 100, 26, () => rodH, Affine.Translate(470, 305) * Affine.ScaleBy(wl / 100, 1), 1, 3);
                 if (wr > 1) c.Svg("rodR", "grodh", 100, 26, () => rodH, Affine.Translate(640 + gx + 20, 305) * Affine.ScaleBy(wr / 100, 1), 1, 3);
             }
-            if (v == "sliver")
+            if (_cur.Has("sliver"))
             {
                 // the curtains, bunched toward the posts as the gap opens
                 double gap = showAll ? 480 : 36 + lift * 190, off = _sliverOff;
@@ -362,7 +399,7 @@ namespace SquishSquad.Games.Park
                 }
             }
             // the spin twist: the rig turns round and round itself (3D), and settles facing you on the reveal
-            if (_cur.Variant == "spin" && _phase != "reveal") _spinNow = _ang * 180 / Math.PI;
+            if (_cur.Has("spin") && _phase != "reveal") _spinNow = _ang * 180 / Math.PI;
             else if (_spinNow != 0)
             {
                 double tg = Math.Round(_spinNow / 360) * 360;
@@ -395,39 +432,49 @@ namespace SquishSquad.Games.Park
                 s.Text("STREAK", 0, 10, lt, 132, 0.5f); s.Text(n.ToString(), 0, 26, ParkArt.Text(26, "#ffffff"), 132, 0.5f);
                 return s;
             }, ParkCanvas.At(196, 360), 1, 4);
-            if (_cur != null && _cur.Opts.Length > 0 && (_cur.Variant != "flat" || _cur.Alike))
+            if (_cur != null && _cur.Opts.Length > 0 && (_cur.Variant != "flat" || _cur.Extra != null || _cur.Alike || _cur.Shuffle))
             {
-                string label = V[_cur.Variant].label; bool alike = _cur.Alike;
-                double h = alike ? 70 : 48;
-                c.Ui("tag", ParkCanvas.K("gtag", label, alike), 220, h, (label, alike), (s, st) =>
+                string label = _cur.Label;
+                string sub = _cur.Alike && _cur.Shuffle ? "+ LOOK-ALIKES + SHUFFLE" : _cur.Alike ? "+ LOOK-ALIKES" : _cur.Shuffle ? "+ SHUFFLE" : null;
+                double h = sub != null ? 70 : 48;
+                c.Ui("tag", ParkCanvas.K("gtag", label, sub ?? ""), 240, h, (label, sub), (s, st) =>
                 {
-                    var (label, alike) = st; float h = alike ? 70 : 48;
-                    s.Box(0, 0, 220, h, new BoxStyle { Background = "rgba(255,210,58,0.95)", Radius = 24, BorderWidth = 3, BorderColor = "#ffffff" });
-                    s.Text(label, 0, 13, ParkArt.Text(19, "#8a3d00"), 220, 0.5f);
-                    if (alike) { var lt = ParkArt.Text(12, "#c02bd9", ParkArt.Nun); lt.LetterSpacing = 0.6f; s.Text("+ LOOK-ALIKES", 0, 42, lt, 220, 0.5f); }
+                    var (label, sub) = st; float h = sub != null ? 70 : 48;
+                    s.Box(0, 0, 240, h, new BoxStyle { Background = "rgba(255,210,58,0.95)", Radius = 24, BorderWidth = 3, BorderColor = "#ffffff" });
+                    s.Text(label, 0, 13, ParkArt.Text(19, "#8a3d00"), 240, 0.5f);
+                    if (sub != null) { var lt = ParkArt.Text(12, "#c02bd9", ParkArt.Nun); lt.LetterSpacing = 0.6f; s.Text(sub, 0, 42, lt, 240, 0.5f); }
                     return s;
-                }, ParkCanvas.At(160, 270), 1, 4);
+                }, ParkCanvas.At(150, 270), 1, 4);
             }
         }
+
+        static string Short(string v) => v == "side" ? "Sideways" : v == "spin" ? "Spinning" : v == "shadow" ? "Shadow" : v == "sliver" ? "Peeking" : "Flat";
 
         void DrawAnswers(ParkCanvas c, double t)
         {
             int ri = Array.IndexOf(_cur.Opts, _cur.Key);
             bool locked = _phase == "reveal";
+            double cs = CardW / AW;   // (6 faces: each a little smaller)
+            double su = Math.Min(1, Math.Max(0, (R.Clock - _swapAt) / SwapDur)), se = su * su * (3 - 2 * su);
             for (int i = 0; i < _cur.Opts.Length; i++)
             {
                 string k = _cur.Opts[i];
                 string state = !locked ? "" : (_wasRight && i == _picked) ? "right" : (!_wasRight && i == _picked) ? "wrong" : (!_wasRight && i == ri && _shown >= 0) ? "show" : "off";
                 double inU = Math.Min(1, Math.Max(0, (R.Clock - _ansAt - i * 0.05) / 0.35)), e = ParkArt.Back(inU);
                 // they bob while you choose; the wrong pick shakes its head
-                double x = AX(i) + (state == "wrong" ? ParkArt.Shake(_t, 10, 0.5) : 0), y = AY + 60 * (1 - e) + (locked ? 0 : Math.Sin(t * 2.6 + i * 1.3) * 3 * inU);
+                // where it stands: gliding to its new place in a swap (one over the top, the other underneath)
+                bool moving = su < 1 && _from[i] != _pos[i];
+                double px = moving ? AX(_from[i]) + (AX(_pos[i]) - AX(_from[i])) * se : AX(_pos[i]);
+                double arc = moving ? (_pos[i] > _from[i] ? -1 : 1) * 46 * Math.Sin(su * Math.PI) : 0;
+                double x = px + (state == "wrong" ? ParkArt.Shake(_t, 10, 0.5) : 0), y = AY + arc + 60 * (1 - e) + (locked ? 0 : Math.Sin(t * 2.6 + i * 1.3) * 3 * inU);
                 double k0 = (0.7 + 0.3 * e) * (state == "right" ? 1.1 : 1) * (state == "show" ? 1 + 0.06 * Math.Max(0, Math.Sin((_t - 0.35) * 12)) : 1);
                 if (state == "right") k0 *= 1 - ParkArt.Jelly(_t, 0.14);
                 double op = (state == "off" ? 0.45 : 1) * inU;
                 string ring = state == "right" ? "#3ddc97" : state == "show" ? "#ffd23a" : state == "wrong" ? "#ff5c8a" : "#ffffff";
                 string edge = state == "right" ? "#0d7a4a" : state == "show" ? "#9c4d06" : state == "wrong" ? "#8e1550" : "#45189a";
-                var m = Affine.Translate(x + AW / 2, y + 75) * Affine.ScaleBy(k0, k0) * Affine.Translate(-(x + AW / 2), -(y + 75));
-                string nm = ParkRoster.Name(k), num = ParkCanvas.N("", i + 1);
+                // (the card drawn in its own 206-wide box: placed at (x, y), scaled cs, and k0 about its face)
+                var m = Affine.Translate(x, y) * Affine.ScaleBy(cs, cs) * Affine.Translate(AW / 2, 75) * Affine.ScaleBy(k0, k0) * Affine.Translate(-AW / 2, -75);
+                string nm = ParkRoster.Name(k), num = ParkCanvas.N("", _pos[i] + 1);
                 bool glow = state == "right" || state == "show";
                 // the ring (one drawing per state) and the name pill with its number (one per squishy): kept apart so a
                 // state change or a new round redraws neither's text
@@ -436,7 +483,7 @@ namespace SquishSquad.Games.Park
                     var (ring, edge, glow) = st; double cx = AW / 2;
                     return (glow ? $"<circle cx=\"{cx}\" cy=\"75\" r=\"92\" fill=\"{ring}\" fill-opacity=\".35\"/>" : "") +
                         $"<circle cx=\"{cx}\" cy=\"81\" r=\"73\" fill=\"{edge}\"/><circle cx=\"{cx}\" cy=\"75\" r=\"73\" fill=\"{edge}\"/><circle cx=\"{cx}\" cy=\"75\" r=\"69\" fill=\"{ring}\"/><circle cx=\"{cx}\" cy=\"75\" r=\"61\" fill=\"#f6efff\"/>";
-                }, m * ParkCanvas.At(x, y), op, 30);
+                }, m, op, 30);
                 c.Ui(ParkCanvas.N("an", i), ParkCanvas.K("gname", nm, num), AW, 190, (nm, num), (s, st) =>
                 {
                     var (nm, num) = st; double cx = AW / 2;
@@ -446,20 +493,25 @@ namespace SquishSquad.Games.Park
                     s.Box(22, -4, 34, 34, new BoxStyle { Background = "#ffd23a", Radius = 999, BorderWidth = 3, BorderColor = "#ffffff", Shadows = new[] { new Shadow("#9c4d06", 0, 3, 0) } });
                     s.Text(num, 22, 4, ParkArt.Text(19, "#8a3d00"), 34, 0.5f);
                     return s;
-                }, m * ParkCanvas.At(x, y), op, 8);
+                }, m, op, 8);
                 // the face: the Squishdoku head; the body's happy / sad when it's told
                 string face = state == "right" ? ParkRoster.Body(k, "happy") : state == "wrong" ? ParkRoster.Body(k, "sad") : ParkRoster.Head(k);
                 double fw = 112, fh = 112;
                 if (state == "right" || state == "wrong") { double hw = ParkRoster.HW(k); fw = 104 / Math.Max(1, hw); fh = fw * hw; }
-                c.Img(ParkCanvas.N("af", i), face, fw, fh, m * Affine.Translate(x + AW / 2 - fw / 2, y + 75 - fh / 2), op);
+                c.Img(ParkCanvas.N("af", i), face, fw, fh, m * Affine.Translate(AW / 2 - fw / 2, 75 - fh / 2), op);
             }
         }
 
-        string _forceVar; bool? _forceAlike;
-        /// <summary>(tests) Starts a round now with this twist and look-alikes or not.</summary>
-        public void TestRound(string variant, bool alike) { _forceVar = variant; _forceAlike = alike; Next(); _forceVar = null; _forceAlike = null; }
-        /// <summary>(tests) the right answer's index; force the next variant.</summary>
-        public int Answer => _cur == null ? -1 : Array.IndexOf(_cur.Opts, _cur.Key);
+        string _forceVar, _forceExtra; bool? _forceAlike, _forceFlat, _forceShuffle, _forceSix;
+        /// <summary>(tests) Starts a round now with this twist (and a second one), look-alikes, flatter, shuffling, six faces.</summary>
+        public void TestRound(string variant, bool alike, string extra = null, bool flat = false, bool shuffle = false, bool six = false)
+        {
+            _forceVar = variant; _forceExtra = extra; _forceAlike = alike; _forceFlat = flat; _forceShuffle = shuffle; _forceSix = six;
+            Next();
+            _forceVar = _forceExtra = null; _forceAlike = _forceFlat = _forceShuffle = _forceSix = null;
+        }
+        /// <summary>(tests) where the right answer stands (its key: 1 + this).</summary>
+        public int Answer => _cur == null ? -1 : (Array.IndexOf(_cur.Opts, _cur.Key) is int ri && ri >= 0 ? _pos[ri] : -1);
         public string Variant => _cur?.Variant;
 
         /// <summary>Each squishy's face's average colour (Squishdoku/heads, worked out once), for look-alike answers.</summary>

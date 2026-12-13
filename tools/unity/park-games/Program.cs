@@ -201,21 +201,33 @@ public static partial class Program
         }
     }
 
-    // twists <dir>: Who's Squished? with each twist and look-alike answers, mid-guess (glass still down) and a little later
+    // twists <dir>: Who's Squished? with each twist and look-alike answers, mid-guess (glass still down) and a little
+    // later; then the harder ideas: flatter, two twists at once, the faces shuffling, six faces
     static void Twists(string dir)
     {
-        foreach (var vr in new[] { "side", "spin", "shadow", "sliver" })
+        void One(string name, string vr, string extra, bool flat, bool shuffle, bool six, int a, int b)
         {
             _now = 1000;
             var game = (GuessGame)ParkGames.Make("guess");
-            var v = new ParkGameView(game, W, H, () => _now) { Seed = () => vr.GetHashCode() & 0xffff };
+            var v = new ParkGameView(game, W, H, () => _now) { Seed = () => (name == "flatter" ? "plain" : name).GetHashCode() & 0xffff };
             v.Open(); v.Play(); v.Run.Level = 6;
             Frames(v, 30);
             while (v.TwistUp) Frames(v, 10);
-            game.TestRound(vr, true);
-            Frames(v, 50); Shot(v, dir, vr + "-a");
-            Frames(v, 70); Shot(v, dir, vr + "-b");
+            game.TestRound(vr, true, extra, flat, shuffle, six);
+            Frames(v, a); Shot(v, dir, name + "-a");
+            Frames(v, b); Shot(v, dir, name + "-b");
+            if (shuffle) { Frames(v, 20); Shot(v, dir, name + "-c"); }
         }
+        if (Environment.GetEnvironmentVariable("HARD") != "1")
+            foreach (var vr in new[] { "side", "spin", "shadow", "sliver" }) One(vr, vr, null, false, false, false, 50, 70);
+        // flatter: the same squishy plain and flatter, at the same moment
+        One("plain", "flat", null, false, false, false, 90, 1);
+        One("flatter", "flat", null, true, false, false, 90, 1);
+        One("combo-shadow-spin", "shadow", "spin", false, false, false, 60, 40);
+        One("combo-sliver-side", "sliver", "side", false, false, false, 60, 40);
+        // shuffle: just before, in the middle of, and after a swap (at 28% of the time)
+        One("shuffle", "flat", null, false, true, false, 70, 9);
+        One("six", "flat", null, false, false, true, 60, 30);
     }
 
     static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; var ps = v.Pieces(); if (Rigs) { SyncRigs(ps); RigFrames(1000.0 / 60); } } }

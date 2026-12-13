@@ -45,7 +45,11 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   when you get it, glum and teary when you don't. It stands on the cushion by its own body box (`ParkRigBoxes`, made
   by the tool's `rigboxes` mode: remake it when a creature's art changes). The next round's creature is mounted ahead,
   hidden, in a second slot (`sqA` / `sqB`), so 2 rigs at a time. It is never seen in its own shape first: hidden
-  while the glass comes down, it shows up already squashed in a puff as the glass lands (the user, 2026-12-13). The answer faces are still the Squishdoku heads.
+  while the glass comes down, it shows up already squashed in a puff as the glass lands (the user, 2026-12-13). The answer faces are still the Squishdoku heads. Harder (the user, 2026-12-13: "it still doesn't look hard"): level 7
+  flatter (flat 0.12, shadow 0.3, sideways 0.16) with the glass waiting 40% of the time before it lifts; level 8 two
+  twists at once (`COMBOS`: shadow+spin, curtains+sideways, shadow+curtains, spin+sideways, shadow+sideways; half the
+  rounds); level 9 the faces swap places twice while you choose (60% of rounds; keys go by place); level 10 six faces.
+  Shown to the user as pictures (`twists <dir>`, `HARD=1`); levels still to be agreed.
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
   game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift
