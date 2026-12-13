@@ -100,4 +100,22 @@ public static partial class Program
         sb.Append("</svg>");
         File.WriteAllText(Path.Combine(dir, "probe-" + key + ".svg"), sb.ToString());
     }
+
+    /// <summary>Each park squishy's body box at rest in its rig's 0-100 box (native-host.js restBox), as a C# table for
+    /// Games/Park/ParkRigBoxes.cs.</summary>
+    static void RigBoxes()
+    {
+        BootRig();
+        var sb = new StringBuilder();
+        var r = new double[4];
+        foreach (var k in SquishSquad.Games.Park.ParkRoster.Keys)
+        {
+            int id = RigHost.Mount(k);
+            for (int i = 0; i < 12; i++) RigHost.Frame(16);
+            if (SquishSquad.Games.Bath.BathRigPoints.Rest(id, r)) sb.Append($"            [\"{k}\"] = ({F(r[0])}, {F(r[1])}, {F(r[2])}, {F(r[3])}),\n");
+            else Console.Error.WriteLine("no rest box: " + k);
+            RigHost.Unmount(id);
+        }
+        Console.Write(sb.ToString());
+    }
 }

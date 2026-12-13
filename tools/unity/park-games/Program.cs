@@ -34,6 +34,7 @@ public static partial class Program
         if (args.Length > 5 && args[0] == "strip") { Directory.CreateDirectory(dir); Strip(args[2], dir, int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0; }
         // video <dir> <game> <seconds>: 30 frames a second of the whole screen (how-to, then a bot playing), for ffmpeg
         if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
+        if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
         if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
@@ -248,6 +249,12 @@ public static partial class Program
                 var rb = RigBody(p); if (rb == null) continue;
                 string rp = "q" + (n++) + "-";
                 rb = rb.Replace("id=\"", "id=\"" + rp).Replace("href=\"#", "href=\"#" + rp).Replace("url(#", "url(#" + rp);
+                if (p.Rig.Tint < 1)
+                {
+                    // the rig's tint (SlotCreature: its colour times Tint): a filter here
+                    string tv = F(p.Rig.Tint);
+                    rb = $"<filter id=\"{rp}tint\"><feColorMatrix type=\"matrix\" values=\"{tv} 0 0 0 0 0 {tv} 0 0 0 0 0 {tv} 0 0 0 0 0 1 0\"/></filter><g filter=\"url(#{rp}tint)\">{rb}</g>";
+                }
                 var rm = p.Transform;
                 sb.Append($"<g transform=\"matrix({F(rm.A)} {F(rm.B)} {F(rm.C)} {F(rm.D)} {F(rm.E)} {F(rm.F)})\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}>{rb}</g>");
                 continue;

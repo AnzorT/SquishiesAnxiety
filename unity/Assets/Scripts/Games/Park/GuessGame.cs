@@ -4,10 +4,15 @@
 // gets easier to tell. A wrong guess, or the glass all the way up (TOO SLOW!), costs a heart.
 // Levels: every 5 right answers. The twists come in one a level, as GAMES.md's start does: level 2 squeezed sideways,
 // 3 spinning, 4 only its shadow, 5 peeking out from behind the curtains, 6 look-alike wrong answers; each new twist is
-// the next squishy's, then they're mixed. Plain C#.
+// the next squishy's, then they're mixed.
+// The squished one is its live creature (the Crib's rig, 2026-12-13): startled as the glass comes down, squeezing its
+// eyes shut and wriggling under it, spinning in 3D (the rig's own turn) on the spin twist, a black silhouette (its tint)
+// for the shadow twist, beaming and jumping (the rig's happy move) when you get it, glum when you don't. The next
+// round's creature is mounted ahead, hidden, in a second slot, so it's there the moment the glass falls. Plain C#.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Ui;
+using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
@@ -59,17 +64,32 @@ namespace SquishSquad.Games.Park
         bool _late, _wasRight;
         readonly List<string> _recent = new List<string>();
         int _introduced = 1;        // the newest variant the player has met (1: flat)
+        // the live creatures: this round's and the next one's (mounted ahead, unseen), their channels and moves
+        readonly RigSlot[] _slot = new RigSlot[2];
+        readonly Dictionary<string, double>[] _sent = { new Dictionary<string, double>(), new Dictionary<string, double>() };
+        readonly Dictionary<string, double> _e = new Dictionary<string, double>();
+        readonly string[] _mv = new string[2];
+        int _cs;
+        string _nextKey;
+        static readonly string[] SlotIds = { "sqA", "sqB" };
+        void Slot(int i, string key)
+        {
+            if (_slot[i] != null && _slot[i].Key == key) return;
+            _slot[i] = new RigSlot { Key = key, Later = true };
+            _sent[i].Clear(); _slot[i].SetExt(_sent[i]); _mv[i] = "idle";
+        }
 
         public void Demo(ParkRun run)
         {
             R = run;
             _cur = new Round { Key = "mochi", Variant = "flat", Dur = 6, Opts = new string[0] };
+            Slot(_cs, "mochi");
             _phase = "guess"; _t = 0.9; _round = 0; _streak = 0; _right = 0;
         }
 
         public void Begin(ParkRun run)
         {
-            R = run; _round = 0; _right = 0; _streak = 0; _bestStreak = 0; _introduced = 1; _recent.Clear();
+            R = run; _round = 0; _right = 0; _streak = 0; _bestStreak = 0; _introduced = 1; _recent.Clear(); _nextKey = null;
             Next();
         }
 
@@ -97,8 +117,11 @@ namespace SquishSquad.Games.Park
             if (R.Over) return;
             _round++;
             var pool = new List<string>(); foreach (var k in ParkRoster.Keys) if (!_recent.Contains(k)) pool.Add(k);
-            var key = R.Pick(pool);
+            var key = _nextKey ?? R.Pick(pool);
             _recent.Add(key); if (_recent.Count > 24) _recent.RemoveAt(0);
+            pool.Remove(key); _nextKey = R.Pick(pool);
+            // this round's creature in the slot that had it ready; the other starts on the next one's
+            _cs ^= 1; Slot(_cs, key); Slot(_cs ^ 1, _nextKey);
             bool alike = R.Level >= AlikeLevel && R.Chance(R.At(0.3, 0.9));
             var wrong = alike ? LookAlikes(key) : R.Shuffle(Without(key)).GetRange(0, 3);
             var opts = R.Shuffle(new List<string>(wrong) { key }).ToArray();
@@ -223,27 +246,30 @@ namespace SquishSquad.Games.Park
             var v = _cur.Variant;
             double lift = _phase == "idle" ? 0.1 : Lift();
             bool showAll = _phase == "reveal";
-            double hw = ParkRoster.HW(_cur.Key), w = H0 / hw;
-            double sx = 1, sy = 1, flip = 1;
+            // the creature's own body box (ParkRigBoxes): its height H0 (no wider than 340), standing on the cushion
+            var bx = ParkRigBoxes.Of(_cur.Key); double rk = Math.Min(H0 / bx.h, 340 / bx.w), w = bx.w * rk, hh = bx.h * rk;
+            double sx = 1, sy = 1;
             if (v == "flat" || v == "spin" || v == "shadow") { double s0 = v == "shadow" ? 0.42 : 0.2; sy = s0 + (1 - s0) * lift; sx = Math.Min(1.5, Math.Min(360 / w, 1 + (1 / sy - 1) * 0.3)); }
             else if (v == "side") { const double s0 = 0.24; sx = s0 + (1 - s0) * lift; sy = Math.Min(1.1, 1 + (1 / sx - 1) * 0.18); }
             else if (v == "sliver") { sy = 0.86 + 0.14 * lift; sx = 1.08 - 0.08 * lift; }
-            if (v == "spin" && !showAll) { flip = Math.Cos(_ang); if (Math.Abs(flip) < 0.12) flip = 0.12 * Math.Sign(flip == 0 ? 1 : flip); }
             double wob = _phase == "guess" ? Math.Sin(t * 7) * 0.015 : 0;
             // the hit's wobble; on the reveal it springs back past its shape, then a happy hop or a droop
             double j = _phase == "guess" ? ParkArt.Jelly(_t, 0.09, 20) : 0, hopY = 0;
             if (_phase == "reveal")
             {
                 j = ParkArt.Jelly(_t - 0.3, -0.13);
-                if (_wasRight) { var h = ParkArt.Hop((_t - 0.55) / 0.55, 46); hopY = h.lift; j += h.sq; }
-                else j += 0.05 * Math.Min(1, Math.Max(0, (_t - 0.4) / 0.4));
+                // (right: the rig's happy move jumps; wrong: a droop)
+                if (!_wasRight) j +=0.05 * Math.Min(1, Math.Max(0, (_t - 0.4) / 0.4));
             }
             sx *= 1 + j; sy *= 1 - j;
             bool hidden = _phase == "slam" && _t < 0.12;
             bool dark = v == "shadow" && !showAll;
-            string href = dark ? ParkRoster.Shadow(_cur.Key) : ParkRoster.Body(_cur.Key, showAll && _wasRight ? "happy" : showAll ? "sad" : "idle");
-            if (!hidden) c.Img("sq", href, w, H0, Affine.Translate(640, BASE_Y - hopY) * Affine.ScaleBy((sx + wob) * flip, sy - wob) * Affine.Translate(-w / 2, -H0));
-            double top = BASE_Y - hopY - H0 * sy;
+            Pose(t, Math.Max(0, Math.Min(0.1, t - _poseT)), lift, dark); _poseT = t;
+            var cm = Affine.Translate(640, BASE_Y - hopY) * Affine.ScaleBy((sx + wob) * rk, (sy - wob) * rk) * Affine.Translate(-(bx.x + bx.w / 2), -(bx.y + bx.h));
+            c.Rig(SlotIds[_cs], _slot[_cs], 100 * rk * 1.15, cm, hidden ? 0 : 1);
+            // the next round's, mounted ahead and not seen
+            if (_slot[_cs ^ 1] != null) c.Rig(SlotIds[_cs ^ 1], _slot[_cs ^ 1], 100 * rk * 1.15, cm, 0);
+            double top = BASE_Y - hopY - hh * sy;
             bool vert = v == "side", plateOn = !vert && v != "sliver";
             double plateY = plateOn ? (_phase == "slam" ? 168 + (top - 26 - 168) * (1 - lift) : Math.Min(top - 26, BASE_Y - 26)) : 168;
             double gy = Math.Max(168, plateY);
@@ -292,6 +318,61 @@ namespace SquishSquad.Games.Park
                 double fw = 120 / Math.Max(1, ParkRoster.HW(_cur.Key)), fh = 120; if (fw > 125) { fh *= 125 / fw; fw = 125; }
                 c.Img("hapf", ParkRoster.Body(_cur.Key, "happy"), fw, fh, Affine.Translate(905 + 4, 318) * Affine.ScaleBy(k, k) * Affine.Translate(-fw / 2, -fh / 2), u);
             }
+        }
+
+        // ---- the live creature's face, arms, turn and move this frame (the rig's ext channels, sent when they change)
+        double _poseT, _spinNow;
+        readonly List<string> _keys = new List<string>();
+        void Pose(double t, double dt, double lift, bool dark)
+        {
+            var rig = _slot[_cs]; if (rig == null) return;
+            var E = _e; E.Clear();
+            string mv = "idle";
+            double free = Math.Min(1, lift / 0.85);   // how far the glass is up (0: pressed, 1: off)
+            if (_phase == "slam" || (_phase == "guess" && _t < 0.25))
+            {
+                // the glass comes down: uh-oh! wide eyes, paws up
+                E["wide"] = 1; E["open"] = 0.6; E["armL"] = 150; E["armR"] = 150; E["frown"] = 0.3;
+            }
+            else if (_phase == "guess" || _phase == "idle")
+            {
+                // squeezed under it: eyes screwed shut, cheeks puffed, paws pinned out and wriggling; it eases as the glass lifts
+                double sq = 1 - free, wr = Math.Sin(t * 11);
+                E["close"] = 0.85 * sq; E["frown"] = 0.25 + 0.35 * sq; E["smile"] = -0.35 * sq; E["mw"] = 0.3 * sq;
+                E["armL"] = 70 + 18 * wr + 40 * free; E["armR"] = 70 - 18 * wr + 40 * free;
+                E["tilt"] = 3 * Math.Sin(t * 6.5) * sq; E["footL"] = 1.5 * Math.Max(0, wr) * sq; E["footR"] = 1.5 * Math.Max(0, -wr) * sq;
+            }
+            else if (_phase == "reveal")
+            {
+                if (_wasRight) { if (_t > 0.3) { mv = "happy"; E["hap"] = 1; E["smile"] = 1; } else { E["wide"] = 1; E["open"] = 0.5; } }
+                else
+                {
+                    // glum: a frown, a sigh, a slow head-shake
+                    E["frown"] = 0.6; E["smile"] = -0.55; E["hap"] = -0.3; E["teary"] = 0.5;
+                    E["htilt"] = 6 * Math.Sin(_t * 5) * Math.Max(0, 1 - _t / 1.4);
+                }
+            }
+            // the spin twist: the rig turns round and round itself (3D), and settles facing you on the reveal
+            if (_cur.Variant == "spin" && _phase != "reveal") _spinNow = _ang * 180 / Math.PI;
+            else if (_spinNow != 0)
+            {
+                double tg = Math.Round(_spinNow / 360) * 360;
+                _spinNow += (tg - _spinNow) * Math.Min(1, dt * 9);
+                if (Math.Abs(tg - _spinNow) < 0.5) _spinNow = 0;
+            }
+            E["spin"] = _spinNow;
+            rig.Tint = dark ? 0.05f : 1f;
+            if (mv != _mv[_cs]) { _mv[_cs] = mv; rig.Play(mv); }
+            // to the rig only what changed (rounded); channels it had and has no more go back to 0
+            var sent = _sent[_cs]; bool ch = false;
+            _keys.Clear(); _keys.AddRange(sent.Keys);
+            foreach (var k in _keys) if (!E.ContainsKey(k) && sent[k] != 0) { sent[k] = 0; ch = true; }
+            foreach (var kv in E)
+            {
+                double v = Math.Round(kv.Value * 100) / 100;
+                if (!sent.TryGetValue(kv.Key, out var o) || Math.Abs(v - o) > 0.0049) { sent[kv.Key] = v; ch = true; }
+            }
+            if (ch) rig.SetExt(sent);
         }
 
         void DrawChips(ParkCanvas c)
