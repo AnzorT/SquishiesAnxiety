@@ -446,11 +446,10 @@ namespace SquishSquad.Games.Yard.View
             double b = B85, padT = 3 * Cq, padB = 4 * Cq, padX = 5 * Cq, cw = w - 2 * b - 2 * padX;
             // the column's parts and their heights
             double titleH = 6.4 * 1.42 * Cq;
-            var ht = T(Nun8, 3.4, INK, 1.32);
-            double disc = 7 * Cq, textW = cw - disc - 2.2 * Cq, lh = Lh(ht);
-            var rules = new List<List<string>>(); double listH = 0;
-            foreach (var r in I.How) { var l = Wrap(r, ht, textW); rules.Add(l); listH += Math.Max(l.Count * lh, disc - 0.4 * Cq); }
-            if (rules.Count > 1) listH += (rules.Count - 1) * 1.6 * Cq;
+            // (2026-12-13) the rules' size: 3.4cqh, smaller (down to 2.6cqh, the gaps with it) when the column is taller than
+            // the card (two option rows under a long how-to: the Best line ran off the card's foot)
+            double inner = h - 2 * b - padT - padB, hs = 3.4, gk = 1;
+            TextStyle ht; double disc, textW, lh, listH, total; List<List<string>> rules;
             var ot = T(Nun8, 3.2, BROWN, 1);
             // the option rows: the styles ("opt:i") and (2026-12-13) a game's run lengths ("len:i"), each its own row
             var rowsOf = new List<(string pre, List<(string label, bool on, string need)> L)>();
@@ -460,14 +459,23 @@ namespace SquishSquad.Games.Yard.View
             double optH = rowsOf.Count > 0 ? rowsOf.Count * optH1 + (rowsOf.Count - 1) * rowGap : 0;
             double goH = 5.6 * Cq + 2 * 2.8 * Cq + 2 * b;
             var bt = T(Nun8, 3.2, "#9a6a3a", 1);
-            double total = titleH + 2.2 * Cq + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq + optH + 0.2 * Cq : 0) + 3 * Cq + goH + 1.8 * Cq + Lh(bt);
-            double inner = h - 2 * b - padT - padB, y0 = b + padT + (inner - total) / 2;
+            while (true)
+            {
+                ht = T(Nun8, hs, INK, 1.32); disc = 7 * Cq * hs / 3.4; textW = cw - disc - 2.2 * Cq; lh = Lh(ht);
+                rules = new List<List<string>>(); listH = 0;
+                foreach (var r in I.How) { var l = Wrap(r, ht, textW); rules.Add(l); listH += Math.Max(l.Count * lh, disc - 0.4 * Cq); }
+                if (rules.Count > 1) listH += (rules.Count - 1) * 1.6 * Cq * gk;
+                total = titleH + 2.2 * Cq * gk + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq * gk + optH + 0.2 * Cq : 0) + 3 * Cq * gk + goH + 1.8 * Cq * gk + Lh(bt);
+                if (total <= inner || hs <= 2.6) break;
+                hs = Math.Round(hs - 0.1, 2); gk = Math.Max(0.6, gk - 0.08);
+            }
+            double y0 = b + padT + Math.Max(0, (inner - total) / 2);
             // the hits (page pu)
-            double yy = y0 + titleH + 2.2 * Cq + listH + 0.6 * Cq;
+            double yy = y0 + titleH + 2.2 * Cq * gk + listH + 0.6 * Cq;
             var opts = new List<(string key, (string label, bool on, string need) op, double x, double y, double w)>();
             if (optH > 0)
             {
-                yy += 1.4 * Cq;
+                yy += 1.4 * Cq * gk;
                 for (int r = 0; r < rowsOf.Count; r++)
                 {
                     var (pre, L) = rowsOf[r]; double ry = yy + r * (optH1 + rowGap);
@@ -477,7 +485,7 @@ namespace SquishSquad.Games.Yard.View
                 }
                 yy += optH + 0.2 * Cq;
             }
-            double goY = yy + 3 * Cq, goX = b + padX;
+            double goY = yy + 3 * Cq * gk, goX = b + padX;
             Hits.Add(("play", x + goX, y + goY, cw, goH));
             var (k, op_) = PopAt(now);
             string held = Held != null && (Held == "play" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
@@ -485,15 +493,15 @@ namespace SquishSquad.Games.Yard.View
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
                 Title(s, "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
-                double ly = y0 + titleH + 2.2 * Cq;
+                double ly = y0 + titleH + 2.2 * Cq * gk;
                 for (int i = 0; i < rules.Count; i++)
                 {
                     double dx = b + padX, dy = ly - 0.4 * Cq;
                     s.Box((float)dx, (float)dy, (float)disc, (float)disc, new BoxStyle { Background = "#ff8a3d", Radius = 999, BorderWidth = (float)Bw(0.7 * Cq), BorderColor = "#ffffff", Shadows = new[] { new Shadow("#e0601c", 0, 0, 0, (float)(0.35 * Cq)) } });
-                    var nt = T(Fred, 3.6, "#ffffff", 1);
+                    var nt = T(Fred, 3.6 * hs / 3.4, "#ffffff", 1);
                     s.Text((i + 1).ToString(CultureInfo.InvariantCulture), (float)dx, (float)(dy + (disc - Lh(nt)) / 2), nt, (float)disc, 0.5f);
                     for (int j = 0; j < rules[i].Count; j++) s.Text(rules[i][j], (float)(dx + disc + 2.2 * Cq), (float)(ly + j * lh), ht);
-                    ly += Math.Max(rules[i].Count * lh, disc - 0.4 * Cq) + 1.6 * Cq;
+                    ly += Math.Max(rules[i].Count * lh, disc - 0.4 * Cq) + 1.6 * Cq * gk;
                 }
                 foreach (var (key, op, ox, oy, ow) in opts)
                 {
@@ -519,7 +527,7 @@ namespace SquishSquad.Games.Yard.View
                 if (held == "play") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(goY + goH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(goY + goH / 2))})\"");
                 Btn(s, "Play", goX, goY, cw, goH, 5.6, true);
                 if (held == "play") s.Close();
-                s.Text(I.Best, (float)goX, (float)(goY + goH + 1.8 * Cq), bt, (float)cw, 0.5f);
+                s.Text(I.Best, (float)goX, (float)(goY + goH + 1.8 * Cq * gk), bt, (float)cw, 0.5f);
                 return s;
             }, 40, op_, About(x + w / 2, y + h / 2, k)));
         }
@@ -535,7 +543,9 @@ namespace SquishSquad.Games.Yard.View
             if (_note == null || now - _noteAt >= 2400) return;
             double t = (now - _noteAt) / 2400, op = t < 0.1 ? t / 0.1 : t > 0.85 ? (1 - t) / 0.15 : 1;
             var nt = T(Nun8, 3.4, "#ffffff", 1);
-            double w = Math.Min(G.FW * 0.8, UiSvg.BoxWidth(_note, nt) + 6 * Cq), h = Lh(nt) + 2.6 * Cq, x = G.FX + (G.FW - w) / 2, y = G.FY + G.FH - 4 * Cq - h;
+            // (2026-12-13) in the room left of the how-to sheet (43 % wide, 3cqh in), so it doesn't cover PLAY
+            double room = G.FW * 0.57 - 6 * Cq;
+            double w = Math.Min(room, UiSvg.BoxWidth(_note, nt) + 6 * Cq), h = Lh(nt) + 2.6 * Cq, x = G.FX + 3 * Cq + (room - w) / 2, y = G.FY + G.FH - 4 * Cq - h;
             o.Add(Svg("note|" + _note, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, new BoxStyle { Background = "#6b4426", Radius = 999, BorderWidth = (float)Bw(0.6 * Cq), BorderColor = "#ffd76a", Shadows = new[] { new Shadow("rgba(0,0,0,0.35)", 0, (float)(0.6 * Cq), (float)(1.6 * Cq)) } });
