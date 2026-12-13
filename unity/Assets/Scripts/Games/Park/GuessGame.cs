@@ -122,10 +122,10 @@ namespace SquishSquad.Games.Park
             pool.Remove(key); _nextKey = R.Pick(pool);
             // this round's creature in the slot that had it ready; the other starts on the next one's
             _cs ^= 1; Slot(_cs, key); Slot(_cs ^ 1, _nextKey);
-            bool alike = R.Level >= AlikeLevel && R.Chance(R.At(0.3, 0.9));
+            bool alike = _forceAlike ?? (R.Level >= AlikeLevel && R.Chance(R.At(0.3, 0.9)));
             var wrong = alike ? LookAlikes(key) : R.Shuffle(Without(key)).GetRange(0, 3);
             var opts = R.Shuffle(new List<string>(wrong) { key }).ToArray();
-            _cur = new Round { Key = key, Variant = ChooseVariant(), Alike = alike, Opts = opts, Dur = R.At(6, 2.6) };
+            _cur = new Round { Key = key, Variant = _forceVar ?? ChooseVariant(), Alike = alike, Opts = opts, Dur = R.At(6, 2.6) };
             _phase = "slam"; _t = 0; _ang = 0; _picked = -1; _shown = -1; _sliverOff = R.Rand(-40, 40); _ansAt = R.Clock;
             R.Sfx("boxThump"); R.Sfx("st_cushion", 0.9);
             if (_cur.Variant != "flat" || alike) R.Sfx("st_news");
@@ -455,6 +455,9 @@ namespace SquishSquad.Games.Park
             }
         }
 
+        string _forceVar; bool? _forceAlike;
+        /// <summary>(tests) Starts a round now with this twist and look-alikes or not.</summary>
+        public void TestRound(string variant, bool alike) { _forceVar = variant; _forceAlike = alike; Next(); _forceVar = null; _forceAlike = null; }
         /// <summary>(tests) the right answer's index; force the next variant.</summary>
         public int Answer => _cur == null ? -1 : Array.IndexOf(_cur.Opts, _cur.Key);
         public string Variant => _cur?.Variant;

@@ -34,6 +34,7 @@ public static partial class Program
         if (args.Length > 5 && args[0] == "strip") { Directory.CreateDirectory(dir); Strip(args[2], dir, int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0; }
         // video <dir> <game> <seconds>: 30 frames a second of the whole screen (how-to, then a bot playing), for ffmpeg
         if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
+        if (args.Length > 1 && args[0] == "twists") { Directory.CreateDirectory(dir); Twists(dir); return 0; }
         if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
         if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
@@ -197,6 +198,23 @@ public static partial class Program
             Append(sb, list);
             sb.Append("</svg>");
             File.WriteAllText(Path.Combine(dir, $"{id}-{(f - from) / every:00}.svg"), sb.ToString());
+        }
+    }
+
+    // twists <dir>: Who's Squished? with each twist and look-alike answers, mid-guess (glass still down) and a little later
+    static void Twists(string dir)
+    {
+        foreach (var vr in new[] { "side", "spin", "shadow", "sliver" })
+        {
+            _now = 1000;
+            var game = (GuessGame)ParkGames.Make("guess");
+            var v = new ParkGameView(game, W, H, () => _now) { Seed = () => vr.GetHashCode() & 0xffff };
+            v.Open(); v.Play(); v.Run.Level = 6;
+            Frames(v, 30);
+            while (v.TwistUp) Frames(v, 10);
+            game.TestRound(vr, true);
+            Frames(v, 50); Shot(v, dir, vr + "-a");
+            Frames(v, 70); Shot(v, dir, vr + "-b");
         }
     }
 
