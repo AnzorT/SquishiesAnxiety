@@ -616,12 +616,25 @@
     drawHome(); setTimeout(() => { if (mode === 'home') drawHome(); }, 450);   // (again once every rig has drawn: the portraits)
   }
   function tile(k) {
-    const m = clamp(METER[k], 0, 1), on = picks.has(k), clean = m >= 0.95, c = creature(k), pic = c.el.lastChild ? c.el.lastChild.innerHTML : '';
+    const m = clamp(METER[k], 0, 1), on = picks.has(k), clean = m >= 0.95, c = portrait(k);
     const W = c.rig && c.rig._I && c.rig._I.W, nose = (W && W.nose) || [50, 52], head = (W && W.head) || [50, 15];
     const nm = clean ? 0 : Math.max(1, Math.round((1 - m) * 5));
     let mud = PLACES.mud.slice(0, nm).map(([, dx, dy], i) => `<g transform="translate(${nose[0] + dx * 0.8} ${nose[1] + dy * 0.8})">${mudSvg(6, 11 + i * 7)}</g>`).join('');
     if (m < 0.3) mud += `<path d="M${head[0] - 9} ${head[1] - 2}q-4-5 0-10t0-10M${head[0] + 9} ${head[1] - 4}q-4-5 0-10t0-10" stroke="#8bc34a" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-    return `<button class="sq${on ? ' on' : ''}" data-k="${k}"${clean ? ' disabled' : ''} aria-pressed="${on}" aria-label="${NAME[k]}, ${Math.round(m * 100)} percent clean"><div class="pic">${pic}<svg class="dirt" viewBox="0 0 100 100">${mud}</svg></div><b>${NAME[k]}</b><div class="bar"><i style="width:${(m * 100).toFixed(0)}%;background:${meterCol(m)}"></i></div><span class="pc">${clean ? 'Clean!' : Math.round(m * 100) + '% clean'}</span>${on ? '<span class="ck">✓</span>' : ''}</button>`;
+    return `<button class="sq${on ? ' on' : ''}" data-who="${k}"${clean ? ' disabled' : ''} aria-pressed="${on}" aria-label="${NAME[k]}, ${Math.round(m * 100)} percent clean"><div class="pic" data-pic="${k}"><svg class="dirt" viewBox="0 0 100 100">${mud}</svg></div><b>${NAME[k]}</b><div class="bar"><i style="width:${(m * 100).toFixed(0)}%;background:${meterCol(m)}"></i></div><span class="pc">${clean ? 'Clean!' : Math.round(m * 100) + '% clean'}</span>${on ? '<span class="ck">✓</span>' : ''}</button>`;
+  }
+  // each tile's portrait: its own live rig (not a copy of the one in the room: those waiting there are hidden, so a copy
+  // caught them half drawn, with no face, or mid-blink), made once and moved into the tile each time the card is drawn
+  // (each mounted only once it sits in its tile on the page: a rig whose art loads while it's off the page gives up on
+  // it for good, Bao's face)
+  const PORT = {};
+  function portrait(k) {
+    if (!PORT[k]) { const el = $('div', 'port'); PORT[k] = { el, rig: null }; }
+    return PORT[k];
+  }
+  function mountPortrait(k) {
+    const P = portrait(k); if (P.rig || !P.el.isConnected) return;
+    try { P.rig = window.RiveRig.mount(P.el, k, { fidgets: false, look: 3 }); P.rig.ext({ smile: 0.35 }); } catch (e) { console.warn('portrait', k, e); }
   }
   function drawHome() {
     const n = picks.size;
@@ -630,6 +643,7 @@
       <div class="row"><button class="b" data-bath${n ? '' : ' disabled'}>${n ? 'BATH TIME' : 'PICK SOMEONE'}</button><button class="b hot" data-blitz>BLITZ</button></div>
       <div class="note tiers">Your bathroom's renovation: ${Object.keys(window.BATH_ROOMS || {}).map(Number).map(t => `<button class="tr${t === tier ? ' on' : ''}" data-tier="${t}" aria-label="Tier ${t}">Tier ${t}</button>`).join('')}</div>
       <div class="note" style="margin-top:6px">A sketch: in the app it's your own bathroom and your squad's real clean meters. <button class="lnk" data-muddy>Muddy them up</button> · <button class="lnk" data-tips>Show the tips again</button></div>`);
+    card.querySelectorAll('[data-pic]').forEach(d => { d.prepend(portrait(d.dataset.pic).el); mountPortrait(d.dataset.pic); });
   }
   // the room at rest: the dirtiest one in the tub mid-scrub
   function demo() {
@@ -664,7 +678,7 @@
   }
   card.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; snd.on(); snd.tap(); const D = b.dataset;
-    if (D.k) { picks.has(D.k) ? picks.delete(D.k) : picks.add(D.k); drawHome(); return; }
+    if (D.who) { picks.has(D.who) ? picks.delete(D.who) : picks.add(D.who); drawHome(); return; }   // (not data-k: the rigs skip any shape inside a [data-k], their decals, and Bao lost its face)
     if (D.tier) { setTier(+D.tier); drawHome(); return; }
     if (D.muddy != null) { KEYS.forEach(k => { METER[k] = Math.round((0.06 + Math.random() * 0.5) * 100) / 100; }); saveMeters(); picks = null; home(); return; }
     if (D.tips != null) { SEEN = {}; saveSeen(); b.textContent = 'Tips are back'; return; }

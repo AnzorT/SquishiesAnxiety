@@ -42,7 +42,9 @@ h1,h2{margin:0;font:700 34px/1.05 Fredoka,sans-serif}
 .squad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 14px}
 .sq{position:relative;border:0;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2.5px #ecd3a8;padding:6px 3px 8px;cursor:pointer;font:700 14px/1.1 Fredoka,sans-serif;color:#6e3c1b;transition:transform .09s;text-align:center}
 .sq.on{background:#fff4cc;box-shadow:inset 0 0 0 3px #ffb01f,0 0 0 3px #a5540c}
-.sq[disabled]{opacity:.6;cursor:default}
+.sq[disabled]{cursor:default}
+.sq .pic .port{position:absolute;left:0;top:0;width:80px;height:80px;pointer-events:none}
+.sq .pic .port *{pointer-events:none!important}
 .sq .pic{position:relative;width:80px;height:80px;margin:0 auto 4px}
 .sq .pic>svg{position:absolute;left:0;top:0;width:80px;height:80px;overflow:visible}
 .sq ellipse[fill="#6a1b9a"]{display:none}
