@@ -140,7 +140,14 @@ p{margin:0}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 .marq .track{display:flex;gap:22px;width:max-content;will-change:transform;padding:14px 0}
 .marq button{flex:none;width:clamp(110px,12vw,160px);background:none;border:0;padding:0;text-align:center;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 .marq button:hover{transform:translateY(-10px) scale(1.12) rotate(-4deg)}
-.marq img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 10px 10px #0006)}
+.marq .rg{display:block;width:100%;aspect-ratio:1;filter:drop-shadow(0 10px 10px #0006)}
+.rg{background-repeat:no-repeat;background-size:2400% 100%;background-position:0 0}
+.rg.on{animation:rg var(--d,3.8s) infinite}
+@keyframes rg{0%{background-position:0 0;animation-timing-function:steps(23,end)}50%{background-position:100% 0}100%{background-position:100% 0}}
+.rg.once{animation:rg1 1.92s forwards}
+@keyframes rg1{0%{background-position:0 0;animation-timing-function:steps(23,end)}100%{background-position:100% 0}}
+.wv{display:block;width:140px;aspect-ratio:1;background-repeat:no-repeat;background-size:3000% 100%;animation:wv 1.92s steps(29,end) infinite}
+@keyframes wv{to{background-position:100% 0}}
 .marq b{display:block;font:700 15px Fredoka,sans-serif;margin-top:4px}
 .marq i{display:block;font:800 10px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--r)}
 .chests{display:grid;grid-template-columns:1fr 1.3fr;gap:5vw;align-items:center;margin-top:110px}
@@ -207,7 +214,7 @@ p{margin:0}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 #care .wrap{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}
 .needs{background:#fef7e0;color:#4a2a12;padding:22px;display:grid;gap:14px}
 .needs .top{display:flex;gap:16px;align-items:center}
-.needs .top img{width:96px;cursor:pointer}
+.needs .top .rg{width:110px;flex:none;aspect-ratio:1;cursor:pointer}
 .needs .say{font:700 15px Nunito,sans-serif;color:#7a5536}
 .need{display:grid;grid-template-columns:70px 1fr 34px;gap:10px;align-items:center;font:700 14px Fredoka,sans-serif}
 .need .m{height:16px;border-radius:9px;background:#efd3a8;overflow:hidden;border:2px solid #c58c54}
@@ -294,7 +301,7 @@ footer img{width:150px}
 #eFry .bub{bottom:105%;left:30%}
 #eBis{right:0;bottom:22vh;transform:translateX(110%)}
 #eBis.out{transform:translateX(12%) rotate(-8deg)}
-#eBis img{width:150px}
+#eBis .wv{width:160px}
 #eBis .bub{right:85%;top:-10px}
 #eBer{left:0;bottom:3vh;pointer-events:none;transform:translateX(-160px)}
 #eBer.roll{animation:roll 5s linear forwards}
@@ -305,6 +312,7 @@ footer img{width:150px}
 @keyframes spinr{to{transform:rotate(360deg)}}
 
 @media (prefers-reduced-motion:reduce){
+  .rg.on,.rg.once,.wv{animation:none}
   #loader{display:none}
   .rv,.split .w>span{opacity:1;transform:none;filter:none;transition:none}
   .spr,.cbox img,.tap,.parkhead .rays,.cue i:after{animation:none}
@@ -471,7 +479,7 @@ footer img{width:150px}
       <div class="sleep rv"><img src="img/sleep-six.webp" alt="Shh! Sleepover: Biscuit, Mittens, Boba, Coco, Peachy and Frybo in the bed for six"></div>
     </div>
     <div class="frame rv"><div class="in"><div class="needs">
-      <div class="top"><img id="petImg" src="img/sq/biscuit.webp" alt="Biscuit, tap to switch"><div><b class="lt" id="petName" style="font:700 30px Fredoka,sans-serif">Biscuit</b><br><span class="say" id="say">Biscuit is having a lovely day</span></div></div>
+      <div class="top"><span id="petImg" class="rg" role="img" aria-label="Biscuit, tap to switch" style="background-image:url(img/rig/biscuit.webp)"></span><div><b class="lt" id="petName" style="font:700 30px Fredoka,sans-serif">Biscuit</b><br><span class="say" id="say">Biscuit is having a lovely day</span></div></div>
       <div id="needs"></div>
       <div class="acts"><button class="wood" data-a="h">Feed the Squad</button><button class="wood" data-a="e">Sleepover</button><button class="wood" data-a="c">Bubble Scrub</button></div>
       <p style="font-size:13px;color:#7a5536">A live demo. The meters drop much faster here than in the game. Tap the squishy to switch.</p>
@@ -546,8 +554,8 @@ footer img{width:150px}
 
 <footer><div class="wrap"><img src="img/logo.webp" alt="Squish Squad"><span>© 2026 Squish Squad. Every squishy is hand-drawn for the game.</span></div></footer>
 
-<button class="egg" id="eFry" aria-label="Frybo is peeking at you"><span class="bub">Psst... got any ketchup?</span><img src="img/egg-frybo.webp" alt=""></button>
-<button class="egg" id="eBis" aria-label="Biscuit found you"><span class="bub">Woof! You found me!</span><img src="img/peek-biscuit.webp" alt=""></button>
+<button class="egg" id="eFry" aria-label="Frybo is peeking at you"><span class="bub">Psst... got any ketchup?</span><span class="wv" style="background-image:url(img/rig/frybo-wave.webp)"></span></button>
+<button class="egg" id="eBis" aria-label="Biscuit found you"><span class="bub">Woof! You found me!</span><span class="wv" style="background-image:url(img/rig/biscuit-wave.webp)"></span></button>
 <div class="egg" id="eBer" aria-hidden="true"><span class="bub">Wheee! Coco coming through!</span><img src="img/egg-coco.webp" alt=""></div>
 
 <audio id="aSquish" src="media/squish.mp3" preload="auto"></audio>
@@ -667,9 +675,10 @@ function drawPar(){const r=parkBg.parentElement.getBoundingClientRect();if(r.bot
 
 /* marquee rows of squishies, faster when you scroll */
 const half=Math.ceil(SQ.length/2);
-const tile=c=>`<button style="--r:${RC[c.rar]}" aria-label="${c.name}, ${RAR[c.rar]}"><img src="img/sq/${c.key}.webp" alt=""><b>${c.name}</b><i>${RAR[c.rar]}</i></button>`;
+const tile=c=>`<button style="--r:${RC[c.rar]}" aria-label="${c.name}, ${RAR[c.rar]}"><span class="rg" data-k="${c.key}" style="--d:${(3.4+Math.random()*1.6).toFixed(2)}s;animation-delay:-${(Math.random()*4).toFixed(2)}s"></span><b>${c.name}</b><i>${RAR[c.rar]}</i></button>`;
 const rows=[[$('#m1'),SQ.slice(0,half),1],[$('#m2'),SQ.slice(half),-1]].map(([el,list,dir])=>{el.innerHTML=list.map(tile).join('').repeat(2);return{el,dir,x:0}});
-$$('.marq button').forEach(b=>b.addEventListener('click',()=>wob(b.querySelector('img'))));
+$$('.marq button').forEach(b=>b.addEventListener('click',()=>wob(b.querySelector('.rg'))));
+new IntersectionObserver((es,o)=>{if(es.some(e=>e.isIntersecting)){$$('.marq .rg').forEach(el=>{el.style.backgroundImage=`url(img/rig/${el.dataset.k}.webp)`;el.classList.add('on')});o.disconnect()}},{rootMargin:'800px'}).observe($('#m1'));
 function drawMarq(dt){if(!vis($('#squad')))return;rows.forEach(o=>{const w=o.el.scrollWidth/2;if(!w)return;const sp=(RM?0:40)+Math.min(900,Math.abs(vel)*1.5);o.x+=o.dir*sp*dt/w;o.x=((o.x%1)+1)%1;o.el.style.transform=`translateX(${-o.x*w}px)`})}
 
 /* nav + progress */
@@ -738,8 +747,9 @@ function draw(msg){NE.forEach(([k])=>{$('#m-'+k).style.width=st[k]+'%';$('#v-'+k
   const low=NE.map(n=>n[0]).filter(k=>st[k]<30).sort((a,b)=>st[a]-st[b])[0];
   $('#say').textContent=msg||(low?SAY[low](name()):name()+' is having a lovely day')}
 draw();
-$('.acts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[b.dataset.a]=100;draw(DONE[b.dataset.a]);wob($('#petImg'))});
-$('#petImg').addEventListener('click',()=>{pi=(pi+1)%pets.length;$('#petImg').src='img/sq/'+pets[pi]+'.webp';$('#petImg').alt=name()+', tap to switch';$('#petName').textContent=name();draw()});
+$('.acts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[b.dataset.a]=100;draw(DONE[b.dataset.a]);happy()});
+function happy(){const e=$('#petImg');e.classList.remove('once');void e.offsetWidth;e.classList.add('once')}
+$('#petImg').addEventListener('click',()=>{pi=(pi+1)%pets.length;$('#petImg').style.backgroundImage=`url(img/rig/${pets[pi]}.webp)`;$('#petImg').setAttribute('aria-label',name()+', tap to switch');happy();$('#petName').textContent=name();draw()});
 setInterval(()=>{if(document.hidden)return;st.h=Math.max(0,st.h-3.5);st.e=Math.max(0,st.e-3);st.c=Math.max(0,st.c-2.2);draw()},2500);
 
 /* Level Pass rewards, as the game's cards (levelpass.json road + rows) */
@@ -768,7 +778,7 @@ $('#logoLink').addEventListener('click',()=>{taps=Date.now()-tapT<1200?taps+1:1;
 let typed='';addEventListener('keydown',e=>{if(e.key.length!==1)return;typed=(typed+e.key.toLowerCase()).slice(-6);if(typed==='squish'){bis.querySelector('.bub').textContent='Woof! Squish me too!';peek(bis,7000)}});
 let bisDone=false;
 new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&!bisDone){bisDone=true;setTimeout(()=>{bis.querySelector('.bub').textContent='Any questions? Ask me!';peek(bis,5000)},2000)}},{threshold:.4}).observe($('#faq'));
-bis.addEventListener('click',()=>{reply(bis,'*happy tail wags*');wob(bis.querySelector('img'))});
+bis.addEventListener('click',()=>{reply(bis,'*happy tail wags*');wob(bis.querySelector('.wv'))});
 let berRuns=0;
 new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&berRuns<2){berRuns++;ber.classList.remove('roll');void ber.offsetWidth;ber.classList.add('roll')}},{threshold:.5}).observe($('#get'));
 }
