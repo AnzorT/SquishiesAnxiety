@@ -782,7 +782,8 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   `SquishSquad-debug.apk` (a Development Build). Debug: no email verification for new accounts, Google's test ads, the
   dev tools. Release: the verify screen (link in the email, then I'VE VERIFIED), the real ad unit
   (`Ads.RealRewardedUnit`). Checked: `tools/unity/auth-test -- emu` (41 checks, both paths, against the emulators).
-- **The tester gate: old versions stop** (2026-12-13): the loading screen reads Firestore `config/version`
+- **The tester gate: old versions stop** (2026-12-13; debug builds only, `AppFlow.VersionGate`: a release never
+  checks): the loading screen reads Firestore `config/version`
   `{ latest: "1.0.0" }` (`Backend/AppVersion.cs`); an app whose Player Settings > Version (now 1.0.0) is older gets the
   "Update needed" pop-up (`App/UpdateView.cs`, `Ui/Screens/UpdateArt.cs`) and nothing else; its X and CLOSE APP end the
   app (`App/AppQuit.cs`). No document / no answer in 8 s: the last `latest` read on the phone, else nobody stopped.

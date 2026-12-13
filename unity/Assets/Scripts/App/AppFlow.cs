@@ -5,7 +5,8 @@
 // ported) goes back to the log in screen. "Keep me signed in" left unticked drops the session at the next start
 // (FirebaseAuth.Start).
 //
-// Before any of that, the tester gate (2026-12-13): the loading screen also waits for config/version's `latest`
+// Before any of that, in debug builds only (the editor, a Development Build: the testers' APK; the user, 2026-12-13),
+// the tester gate: the loading screen also waits for config/version's `latest`
 // (Backend/AppVersion.cs); an app older than it gets the "Update needed" pop-up (UpdateView) after the loading screen,
 // and nothing else: its buttons close the app. Read at most VersionWaitMs; unread (offline, an error), the last one
 // read on this phone is used, and with none, nobody is stopped.
@@ -72,7 +73,8 @@ namespace SquishSquad.App
                 _fb.Data.Log = s => Debug.Log("[Firebase] " + s);
                 _fb.Auth.AuthStateChanged += OnAuth;
                 _ = _fb.Auth.Start();
-                CheckVersion();
+                if (VersionGate) CheckVersion();
+                else _versionKnown = true;   // (a release build: no version check)
             }
             catch (Exception e)
             {
@@ -81,6 +83,9 @@ namespace SquishSquad.App
                 _versionKnown = true;
             }
         }
+
+        /// <summary>Whether this build checks config/version: debug builds only (the user, 2026-12-13).</summary>
+        static bool VersionGate => Debug.isDebugBuild;
 
         // config/version's `latest` against this build's version (Player Settings > Version), read signed out
         async void CheckVersion()

@@ -1,5 +1,6 @@
 // The tester gate (the user, 2026-12-13): the app's version against the latest one in Firestore, config/version
-// { latest: "1.0.0" }, edited by hand in the Firebase console. An app older than `latest` stops after the loading screen
+// { latest: "1.0.0" }, edited by hand in the Firebase console. Debug builds only (the editor, a Development Build:
+// CiBuild DEV_BUILD=1; AppFlow.VersionGate): a release build never checks. A debug app older than `latest` stops after the loading screen
 // at the "Update needed" pop-up (App/UpdateView.cs), whose buttons close the app. To retire every older build: raise
 // Unity's Player Settings > Version (Application.version) for the new build, then set `latest` to it once it's out.
 //

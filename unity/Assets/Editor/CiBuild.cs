@@ -9,6 +9,7 @@
 //     its address (the verify screen), real ads, no dev tools
 //   debug (DEV_BUILD=1, or the editor's "Build Android APK (debug)"): a new account plays at once, no email
 //     (AppFlow: Debug.isDebugBuild), Google's test ads (App/Ads.cs), the "Dev" button and Settings' DEVELOPER section;
+//     the version check (config/version: an older app stops at "Update needed");
 //     a Development Build (slower: never measure speed on it). The file is SquishSquad-debug.apk.
 using System;
 using System.IO;
