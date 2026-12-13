@@ -276,7 +276,7 @@ namespace SquishSquad.Games.Sleep
         public const double TiredFactor = 0.6;
         /// <summary>Any other squishy's dive: DiveMin .. DiveMin + DiveSpread ms, from its key.</summary>
         public const double DiveMin = 260, DiveSpread = 300;
-        public const int MaxSquad = 5;
+        public const int MaxSquad = 6;   // (2026-12-13: the biggest bed holds six; the bed owned caps it, SleepFlowView.Cap)
 
         /// <summary>A squishy's dive (ms) at full energy: the page's table, or a stable time from its key (FNV-1a of its
         /// letters, 260..560).</summary>
@@ -338,7 +338,7 @@ namespace SquishSquad.Games.Sleep
         int _run;
         public readonly SleepStats St = new SleepStats();
 
-        /// <summary>The level, the seed (the same seed plays the same game), the player's squad (1..5 keys, in bed left
+        /// <summary>The level, the seed (the same seed plays the same game), the player's squad (1..6 keys, in bed left
         /// to right; null: the level's own) and their energy (the house's 'e', 0..100; missing: rested).</summary>
         public SleepGame(SleepLevel level, double seed, IList<string> squad = null, IReadOnlyDictionary<string, double> energy = null)
         {

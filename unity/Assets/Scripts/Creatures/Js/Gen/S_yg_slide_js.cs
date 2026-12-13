@@ -2187,8 +2187,8 @@ reset_834 = Fn((V _self1523, int _argc1524, V _a1526, V _a1527, V _a1528, V _a15
 MC[] _mc1530 = _mc;
 IC[] _ic1531 = _ic;
 if (_self1523.IsNullish) _self1523 = GlobalV;
-// (Unity, 2026-12-13) the run's length by the slide (see make)
-{ string lk_ = ToStr(look_741); LEN_47 = lk_ == "rainbow" ? 43200D : lk_ == "gold" ? 34000D : 25000D; double f_ = LEN_47 / 43200D;
+// (Unity, 2026-12-13) the run's length, picked on the sheet (see make)
+{ V ln_ = Get(Get(ctx_736, "G"), "_len"); LEN_47 = Truthy(ln_) ? ToNum(ln_) : 43200D; double f_ = LEN_47 / 43200D;
 RS_48 = (LEN_47 - 370D); SECT_58 = Arr(Arr(((V)(0D)), ((V)("meadow"))), Arr(((V)(7400D * f_)), ((V)("garden"))), Arr(((V)(16500D * f_)), ((V)("farm"))), Arr(((V)(26000D * f_)), ((V)("sprinkle"))), Arr(((V)(35000D * f_)), ((V)("final")))); }
 Object_assign(st_829, Lit(ref _sh[43], _ln[43], ((V)(1D)), ((V)(0D)), ((V)("ready")), ((V)(ST0_57)), ((V)(0D)), ((V)(0D)), Call(HS_62, V.Undef, ((V)(ST0_57))), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(ST0_57)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D))));
 InvokeC(alive_794, "forEach", ref _mc1530[98], despawn_797);
@@ -5497,11 +5497,12 @@ W_739 = _t3657; }
 H_740 = _t3658; } }
 Call(css_87, V.Undef);
 look_741 = (GetC(GetC(ctx_736, "G", ref _ic3514[1221]), "_opt", ref _ic3514[1222]) is var _t3659 && Truthy(_t3659) ? _t3659 : ((V)("orange")));
-// (Unity, 2026-12-13, the user: each slide its own length, the dearest the longest; hand-edited here, as the zip's
-// yg-slide.js isn't in the repo: see UNITY_LEFT.md "The slide's lengths" for the same change in the JS) the run's length
-// by the slide: Rainbow 43,200 (as before), Gold 34,000, Wooden and Orange 25,000; the end ramp and the sections with it.
-// Set as the game is made and in reset() (start reads the style again: a style picked on the sheet)
-{ string lk_ = ToStr(look_741); LEN_47 = lk_ == "rainbow" ? 43200D : lk_ == "gold" ? 34000D : 25000D; double f_ = LEN_47 / 43200D;
+// (Unity, 2026-12-13, the user: "in the game we will have an option to choose how long we want the sled run to be";
+// hand-edited here, as the zip's yg-slide.js isn't in the repo: see UNITY_LEFT.md "The slide's run lengths" for the same
+// change in the JS) the run's length: G._len, the length picked on the sheet (yard-host.js lens(): 1,500 / 2,300 /
+// 3,100 m, 14.4 px a metre), else 43,200 as before; the end ramp and the sections with it. Set as the game is made and in
+// reset() (start runs it again: a length picked on the sheet)
+{ V ln_ = Get(Get(ctx_736, "G"), "_len"); LEN_47 = Truthy(ln_) ? ToNum(ln_) : 43200D; double f_ = LEN_47 / 43200D;
 RS_48 = (LEN_47 - 370D); SECT_58 = Arr(Arr(((V)(0D)), ((V)("meadow"))), Arr(((V)(7400D * f_)), ((V)("garden"))), Arr(((V)(16500D * f_)), ((V)("farm"))), Arr(((V)(26000D * f_)), ((V)("sprinkle"))), Arr(((V)(35000D * f_)), ((V)("final")))); }
 slideBg_742 = Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[185], _ln[185], ((V)((-20D))), ((V)((-20D))), Add(W_739, ((V)(40D))), Add(H_740, ((V)(40D))), ((V)("#84c35b"))), bg_737);
 wL_743 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, bg_737);
@@ -5516,7 +5517,7 @@ m_3660 = JsStrBuf.Local("");
 double s_3661 = 0;
 s_3661 = (-3000D);
 while (true) {
-if (!((s_3661 < (43200D + 3000D)))) break;   // (Unity, 2026-12-13: the longest slide's, drawn once at make: the slide can change before the run)
+if (!((s_3661 < (44640D + 3000D)))) break;   // (Unity, 2026-12-13: the longest run's (3,100 m), drawn once at make: the length can change before the run)
 m_3660.V(Call(quad_33, V.Undef, ((V)(s_3661)), ((V)((s_3661 + 110D))), ((V)((-40D))), ((V)(46D)), ((V)(0D))));
 s_3661 = (s_3661 + 220D);
 }

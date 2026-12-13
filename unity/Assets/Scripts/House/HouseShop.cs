@@ -278,7 +278,7 @@ namespace SquishSquad.House
             var YGb = Yard(r); bool styB = YGb != null && HouseYard.IsStyle(id), gameWasOpen = YGb != null && YGb.Open;
             if (styB && (H.Obj("owned")?.Num("R:" + id) ?? 0) > 0) { Toast("You already have it: pick it in " + HouseYard.Names[YGb.Id] + " in YARD GAMES"); return false; }
             if (!styB && YGb != null && YGb.Open) { Toast(YGb.Name + (YGb.Many ? " are already unlocked: play them" : " is already unlocked: play it") + " in YARD GAMES"); return false; }
-            bool bedWasOpen = HouseBedroom.IsBed(r) && HouseBedroom.SleepoverOpen(S);
+            bool bedWasOpen = HouseBedroom.IsBed(r) && HouseBedroom.SleepoverOpen(S); int bedWas = HouseBedroom.IsBed(r) ? HouseBedroom.MaxPlayers(S) : 0; int tubWas = HouseBath.IsTub(r) ? HouseBath.TubOf(S) : 0;
             string clubGame = HouseClub.GameOf(r); bool clubWasOpen = clubGame != null && HouseClub.Open(S, clubGame);
             if (!FreeShop && r.Num("cost") > 0) { bool ok = false; try { ok = Spend(r.Num("cost")); } catch (Exception) { } if (!ok) { Toast("Not enough coins"); return false; } }
             if (surf) H.Ensure("rOwn")[id] = 1.0;
@@ -295,6 +295,9 @@ namespace SquishSquad.House
             // (2026-12-11) the Dance Club's: the first DJ decks open Drop the Beat, the arcade Dance Machine, the table Air Hockey
             else if (clubGame != null && !clubWasOpen && HouseClub.Open(S, clubGame) && !HouseGames.Hidden(HouseClub.Room, clubGame)) { opened = new GameUnlock { Room = HouseClub.Room, Item = S.D.ShortName(r), Games = { clubGame } }; ClubNew?.Invoke(clubGame); }
             if (opened != null) { if (GameUnlocked != null) GameUnlocked(opened); else Toast(HouseUnlocks.ToastOf(opened)); }
+            // (2026-12-13) a bigger bed: Shh! Sleepover fits one more
+            else if (bedWas > 0 && HouseBedroom.MaxPlayers(S) > bedWas && !HouseGames.Hidden("bedroom", HouseBedroom.Game)) Toast(S.D.ShortName(r) + " is yours! " + HouseBedroom.GameName + " now fits " + HouseBedroom.MaxPlayers(S) + " in BEDROOM GAMES");
+            else if (tubWas > 0 && HouseBath.TubOf(S) > tubWas) Toast(S.D.ShortName(r) + " is yours! Bubble Scrub now fits " + HouseBath.TubOf(S) + " in the tub");
             else Toast(S.D.ShortName(r) + " is yours!");
             return true;
         }

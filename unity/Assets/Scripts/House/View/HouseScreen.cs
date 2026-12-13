@@ -497,6 +497,8 @@ namespace SquishSquad.House.View
             _sleep = SquishSquad.Games.Sleep.SleepScreen.Create(transform.parent, squad, NameOf);
             _sleep.Unlocked = SquishSquad.House.HouseBedroom.SleepoverOpen(S) || SquishSquad.App.PerfLab.SleepOpen;   // (sleepopen=1: measuring)
             _sleep.NeedText = SquishSquad.House.HouseBedroom.NeedText(S, _level);
+            _sleep.Cap = SquishSquad.App.PerfLab.SleepOpen ? SquishSquad.Games.Sleep.SleepGame.MaxSquad : System.Math.Max(1, SquishSquad.House.HouseBedroom.MaxPlayers(S));   // (2026-12-13: the best bed owned)
+            _sleep.MoreText = SquishSquad.House.HouseBedroom.NextBedText(S);
             // their sleep meters are the house's energy; a night played gives it back; Blitz pays coins into the wallet
             _sleep.Energy = k => _sim.NeedOf(k, "e");
             _sleep.Rested = (keys, gain) => { foreach (var k in keys) _sim.RaiseNeed(k, "e", gain); };
@@ -547,6 +549,7 @@ namespace SquishSquad.House.View
             _bath = SquishSquad.Games.Bath.BathScreen.Create(transform.parent, squad, NameOf);
             string wall = _room.Save.H?.Obj("rtex")?.Obj("bathroom")?.Str("wall");
             _bath.Tier = wall != null && wall.StartsWith("BTH-") && int.TryParse(wall.Substring(4), out var wn) && wn > 0 ? Math.Min(5, (wn - 1) / 20 + 1) : 1;
+            _bath.Tub = SquishSquad.House.HouseBath.TubOf(_room.Save); _bath.MoreText = SquishSquad.House.HouseBath.NextTubText(_room.Save);   // (2026-12-13: the best tub owned: how many, its look)
             _bath.Clean = k => _sim.NeedOf(k, "c");
             _bath.SetClean = (k, v) => _sim.RaiseNeed(k, "c", v - _sim.NeedOf(k, "c"));
             _bath.OnExit = () => { _overGone = Time.frameCount; _bath?.Close(); _bath = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); Save(); };   // (the clean meters kept)
@@ -886,7 +889,8 @@ namespace SquishSquad.House.View
             var S = _room.Save;
             _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, GameSquad(), null, PlayerKey,
                 g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D), g => HouseGames.Hidden("backyard", g),
-                g => HouseYard.StyleLocks(g, S.H.Obj("owned"), S.D));   // (2026-12-13: a game's styles not owned are locked)
+                g => HouseYard.StyleLocks(g, S.H.Obj("owned"), S.D),   // (2026-12-13: a game's styles not owned are locked)
+                g => HouseYard.Lens(g, S.H.Obj("owned"), S.D));        // (and Slide & Splash's run lengths, by the slides owned)
             _yard.OnUp = () =>
             {
                 _camera.enabled = false; if (_yardBtn != null) _yardBtn.Visible = false; if (_yardNew != null) _yardNew.Visible = false;
@@ -1326,7 +1330,7 @@ namespace SquishSquad.House.View
                 foreach (var g in SquishSquad.House.HouseYard.Items.Keys)
                     if (!SquishSquad.House.HouseGames.Hidden("backyard", g) && !SquishSquad.House.HouseYard.Locked(g, H.Obj("owned"), D)) yard++;
                 SquishSquad.Screens.Achieve.Max("house.yardgames", yard);
-                if (SquishSquad.House.HouseBedroom.SleepoverOpen(S)) SquishSquad.Screens.Achieve.Flag("house.bed");
+                if (SquishSquad.House.HouseBedroom.BedsBought(S) > 0) SquishSquad.Screens.Achieve.Flag("house.bed");   // (a bed bought: the game itself is open from the start)
             }
             catch (Exception e) { Debug.LogWarning("[house] achievements: " + e.Message); }
         }

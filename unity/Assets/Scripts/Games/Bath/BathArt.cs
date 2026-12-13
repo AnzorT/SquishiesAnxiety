@@ -26,6 +26,13 @@ namespace SquishSquad.Games.Bath
         {
             ["room"] = new double[] { 0, 0, 1170, 540 },
             ["tub-back"] = new double[] { 286, 296, 598, 68 }, ["tub-front"] = new double[] { 284, 318, 602, 204 },
+            // the six tubs (2026-12-13, tools/unity/bath-test/tubs.mjs: each Primary Tub, wider the more it holds)
+            ["tub-back-1"] = new double[] { 317, 296, 536, 68 }, ["tub-front-1"] = new double[] { 309, 296, 552, 226 },
+            ["tub-back-2"] = new double[] { 299, 296, 572, 68 }, ["tub-front-2"] = new double[] { 291, 296, 588, 226 },
+            ["tub-back-3"] = new double[] { 286, 296, 598, 68 }, ["tub-front-3"] = new double[] { 278, 296, 614, 226 },
+            ["tub-back-4"] = new double[] { 261, 296, 648, 68 }, ["tub-front-4"] = new double[] { 253, 296, 664, 226 },
+            ["tub-back-5"] = new double[] { 234, 296, 702, 68 }, ["tub-front-5"] = new double[] { 226, 296, 718, 226 },
+            ["tub-back-6"] = new double[] { 199, 296, 772, 68 }, ["tub-front-6"] = new double[] { 191, 296, 788, 226 },
             ["taps"] = new double[] { 298, 262, 120, 74 }, ["shower"] = new double[] { 834, 144, 54, 162 }, ["shower-head"] = new double[] { 834, 118, 64, 64 },
             ["mat"] = new double[] { 28, 466, 288, 62 }, ["towel"] = new double[] { 884, 474, 174, 58 },
             ["foam"] = new double[] { -17, -17, 34, 34 }, ["mud"] = new double[] { -24, -24, 48, 48 }, ["ear"] = new double[] { -15, -15, 30, 30 },

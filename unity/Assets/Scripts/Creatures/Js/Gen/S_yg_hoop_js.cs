@@ -13,7 +13,7 @@ namespace SquishSquad.Creatures.Js.Gen
         static double H1327(double u_1328) { return (1D - ((1D - u_1328) * (1D - u_1328))); }
         // ei (yg-hoop.js:62), called directly
         static double H1681(double u_1417) { return (u_1417 * u_1417); }
-        static bool GOLD_;   // (Unity, 2026-12-13) the Gold style picked (set in make)
+        static bool GOLD_;   // (Unity, 2026-12-13) the gold hoop (set in make: always, only the Gold Hoop opens Hoop Shot)
         static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
@@ -195,12 +195,13 @@ r2_20 = _t28; }
 { V _t29 = Get(_t24, "SFX");
 SFX_21 = _t29; } }
 ICON_22 = ((V)(string.Concat("<svg viewBox=\"0 0 120 84\" aria-hidden=\"true\"><rect width=\"120\" height=\"84\" fill=\"#cfeaff\"/><rect y=\"58\" width=\"120\" height=\"26\" fill=\"#9fdc6e\"/><path d=\"M14 84L36 58H84L106 84Z\" fill=\"#d9d4cc\"/>", "<rect x=\"57\" y=\"22\" width=\"5\" height=\"40\" rx=\"2\" fill=\"#3a3a44\"/><rect x=\"38\" y=\"8\" width=\"44\" height=\"28\" rx=\"3\" fill=\"#fff\" stroke=\"#e8483c\" stroke-width=\"2.5\"/><rect x=\"51\" y=\"18\" width=\"18\" height=\"12\" fill=\"none\" stroke=\"#e8483c\" stroke-width=\"2\"/>", "<ellipse cx=\"60\" cy=\"34\" rx=\"10\" ry=\"3\" fill=\"none\" stroke=\"#f07a2e\" stroke-width=\"2.4\"/><path d=\"M51 35L54 46H66L69 35M55 35L57 46M65 35L63 46M60 35V46\" stroke=\"#fff\" stroke-width=\"1.2\" fill=\"none\"/>", "<circle cx=\"34\" cy=\"40\" r=\"9\" fill=\"#f07a2e\"/><path d=\"M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5\" stroke=\"#7a3410\" stroke-width=\"1.2\" fill=\"none\"/></svg>")));
-InvokeC(YG_16, "add", ref _mc1707[130], NewObj(13).Put("id", ((V)("hoop"))).Put("land", (true ? V.True : V.False)).Put("name", ((V)("Hoop Shot"))).Put("item", ((V)("Basketball Hoop"))).Put("color", ((V)("#ff9a4a"))).Put("icon", ICON_22).Put("dur", ((V)(45D))).Put("stars", Arr(((V)(30D)), ((V)(60D)), ((V)(100D)))).Put("coinK", ((V)(0.35))).Put("hint", ((V)("Tap when the target turns green"))).Put("how", Arr(((V)("A red and white target slides across the hoop. It turns GREEN when a shot would go in.")), ((V)("Tap anywhere while it's green: it stops and the ball comes down on it! Right in the middle = swish.")), ((V)("Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.")), ((V)("Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!")))).Put("options", Arr(NewObj(2).Put("id", ((V)("classic"))).Put("label", ((V)("Classic"))).V, NewObj(2).Put("id", ((V)("gold"))).Put("label", ((V)("Gold"))).V)).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
+InvokeC(YG_16, "add", ref _mc1707[130], NewObj(12).Put("id", ((V)("hoop"))).Put("land", (true ? V.True : V.False)).Put("name", ((V)("Hoop Shot"))).Put("item", ((V)("Basketball Hoop"))).Put("color", ((V)("#ff9a4a"))).Put("icon", ICON_22).Put("dur", ((V)(45D))).Put("stars", Arr(((V)(30D)), ((V)(60D)), ((V)(100D)))).Put("coinK", ((V)(0.35))).Put("hint", ((V)("Tap when the target turns green"))).Put("how", Arr(((V)("A red and white target slides across the hoop. It turns GREEN when a shot would go in.")), ((V)("Tap anywhere while it's green: it stops and the ball comes down on it! Right in the middle = swish.")), ((V)("Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.")), ((V)("Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!")))).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
 MC[] _mc1369 = _mc;
 IC[] _ic1403 = _ic;
-// (Unity, 2026-12-13, the user: the gold hoop as a style in Hoop Shot; hand-edited, as the zip's yg-hoop.js isn't in the
-// repo: UNITY_LEFT.md) the Gold style draws the pole, its base, the arm, the bracket, the backboard's square and the rim in gold
-GOLD_ = SEqS(Get(Get(ctx_37, "G"), "_opt"), "gold");
+// (Unity, 2026-12-13, the user: "hoop shot - unlocked by purchasing the gold basketball item"; hand-edited, as the zip's
+// yg-hoop.js isn't in the repo: UNITY_LEFT.md) the hoop is the gold one: the pole, its base, the arm, the bracket, the
+// backboard's square and the rim in gold
+GOLD_ = true;
 V bg_38 = default;
 V W_39 = default;
 V H_40 = default;

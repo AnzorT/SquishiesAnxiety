@@ -6,7 +6,7 @@
 //      catalog (the user: "only the moment you purchase the bed for the first time"): greyed, a padlock, a tap says what
 //      to buy;
 //   2. WHO'S SLEEPING OVER: the player's squishies as cards, each with its sleep meter (the house's energy, 'e'); pick up
-//      to five (the user: "the max amount of characters is 5, and on each of them you will see the meter of like if he's
+//      to as many as the bed holds (2026-12-13: 1..6, Cap; before, five) (the user: "the max amount of characters is 5, and on each of them you will see the meter of like if he's
 //      tired or not"); the sleepiest are picked first;
 //   3. the game's hub, as Squish Stack's and Squishdoku's (Games/Shared/ModeHub: the same plaques, this game's pictures):
 //      REGULAR MODE (a night played puts the squad to bed, their energy back by the stars, the user: "you make sure
@@ -38,6 +38,12 @@ namespace SquishSquad.Games.Sleep
     {
         public enum Page { Games, Pick, Hub, Levels, Intro, Play, Gate, Result, Rules }
         public const int MaxSquad = SleepGame.MaxSquad;
+        /// <summary>How many the bed owned holds (2026-12-13, the user: the starter bed 1, each bigger bed one more, up to
+        /// 6: HouseBedroom.MaxPlayers); the picks stop there.</summary>
+        public int Cap = MaxSquad;
+        int Max => Math.Max(1, Math.Min(MaxSquad, Cap));
+        /// <summary>The next bed up ("Buy the Queen Bed (2,070 coins) for 3 players"; null: none): the full squad's toast says it.</summary>
+        public string MoreText;
 
         // ---- the host's ----
         /// <summary>Out of the bedroom's games (back to the house).</summary>
@@ -194,7 +200,7 @@ namespace SquishSquad.Games.Sleep
                 _gSub = Pc("games sub", 4);
             }
             _gTitle.Transform = Affine.Translate(64 * _pu, 10 * _pu); _list.Add(_gTitle);
-            string sub = (Unlocked ? 1 : 0) + " of 1 ready · pick up to 5 of your squad";
+            string sub = (Unlocked ? 1 : 0) + " of 1 ready · " + (Max == 1 ? "your bed fits 1 of your squad" : "pick up to " + Max + " of your squad");
             if (_gSub.Svg == null || !_gSub.Svg.Contains("data-t=\"" + sub.GetHashCode() + "\""))
             {
                 var st = new TextStyle { Font = "Nunito_700Bold", Size = 11.5f * _pu, Color = "#e4d4ff" };
@@ -233,13 +239,13 @@ namespace SquishSquad.Games.Sleep
         void PickStart()
         {
             _pick.Clear();
-            // the last picks still owned, else the sleepiest five
-            foreach (var k in Rec.Pick) if (_owned.Contains(k) && !_pick.Contains(k) && _pick.Count < MaxSquad) _pick.Add(k);
+            // the last picks still owned, else the sleepiest (as many as the bed holds)
+            foreach (var k in Rec.Pick) if (_owned.Contains(k) && !_pick.Contains(k) && _pick.Count < Max) _pick.Add(k);
             if (_pick.Count == 0)
             {
                 var byE = new List<string>(_owned);
                 byE.Sort((a, b) => Energy(a).CompareTo(Energy(b)));
-                for (int i = 0; i < byE.Count && _pick.Count < MaxSquad; i++) _pick.Add(byE[i]);
+                for (int i = 0; i < byE.Count && _pick.Count < Max; i++) _pick.Add(byE[i]);
             }
             _scroll = 0;
         }
@@ -253,7 +259,7 @@ namespace SquishSquad.Games.Sleep
                 _pTitle = Pc("pick title", 6); SetSvg(_pTitle, RoyalLettering.Draw("Who's sleeping over?", 26 * _pu, "gold"));
                 _pSub = Pc("pick sub", 4);
                 var st = new TextStyle { Font = "Nunito_700Bold", Size = 11.5f * _pu, Color = "#e4d4ff" };
-                string sub = "Pick up to 5 · the sleepy ones need it most (and hide slower)";
+                string sub = (Max == 1 ? "Pick 1 · a bigger bed fits more" : "Pick up to " + Max) + " · the sleepy ones need it most (and hide slower)";
                 var s = new UiSvg(UiSvg.BoxWidth(sub, st) + 4, 18 * _pu); s.Text(sub, 0, (18 * _pu - UiSvg.LineBox(st)) / 2, st);
                 SetSvg(_pSub, (s.Markup, s.W, s.H));
                 _pCount = Pc("pick count", 4); _pGo = Pc("pick go", 6);
@@ -263,7 +269,7 @@ namespace SquishSquad.Games.Sleep
             if (_pCountFor != _pick.Count)
             {
                 _pCountFor = _pick.Count;
-                var (p, pw, ph) = SleepArt.Pill(_pick.Count + " / " + MaxSquad, "<g transform=\"translate(8 5) scale(.9)\"><path d=\"M3 18V8 M3 13h18v5 M21 18v-5 M6 13v-2a2 2 0 0 1 2-2h3v4\" fill=\"none\" stroke=\"#8f63ea\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>", SleepArt.INK, 96);
+                var (p, pw, ph) = SleepArt.Pill(_pick.Count + " / " + Max, "<g transform=\"translate(8 5) scale(.9)\"><path d=\"M3 18V8 M3 13h18v5 M21 18v-5 M6 13v-2a2 2 0 0 1 2-2h3v4\" fill=\"none\" stroke=\"#8f63ea\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>", SleepArt.INK, 96);
                 SetSvg(_pCount, (p, pw, ph));
             }
             _pCount.Transform = Affine.Translate(_w - 16 * _pu - _pCount.W * 0.8f * _pu, 16 * _pu) * Affine.ScaleBy(0.8 * _pu, 0.8 * _pu); _list.Add(_pCount);
@@ -282,7 +288,7 @@ namespace SquishSquad.Games.Sleep
                 var held = _press == "tile:" + key ? Affine.Translate(x + TileW / 2, y + TileH / 2) * Affine.ScaleBy(0.95, 0.95) * Affine.Translate(-(x + TileW / 2), -(y + TileH / 2)) : Affine.Identity;
                 tp.Transform = held * Affine.Translate(x, y); _list.Add(tp);
                 var still = _tileStill[key];
-                if (still.Picture != null) { still.Transform = held * Affine.Translate(x + 15 * _pu, y + 11 * _pu); still.Opacity = sel >= 0 || _pick.Count < MaxSquad ? 1 : 0.55f; _list.Add(still); }
+                if (still.Picture != null) { still.Transform = held * Affine.Translate(x + 15 * _pu, y + 11 * _pu); still.Opacity = sel >= 0 || _pick.Count < Max ? 1 : 0.55f; _list.Add(still); }
             }
             // LET'S GO (off with nobody picked)
             int gk = _pick.Count > 0 ? 1 : 0;
@@ -335,7 +341,7 @@ namespace SquishSquad.Games.Sleep
         {
             int i = _pick.IndexOf(key);
             if (i >= 0) { _pick.RemoveAt(i); Snd(SleepSounds.Tap); return; }
-            if (_pick.Count >= MaxSquad) { Toast("Only 5 fit in the bed!"); Snd(SleepSounds.Safe); return; }
+            if (_pick.Count >= Max) { Toast(Max >= MaxSquad ? "Only " + Max + " fit in the bed!" : (Max == 1 ? "Only 1 fits in this bed! " : "Only " + Max + " fit in this bed! ") + (MoreText ?? "A bigger bed fits more")); Snd(SleepSounds.Safe); return; }
             _pick.Add(key); Snd(() => SleepSounds.Tick(_pick.Count)); Haptic?.Invoke("selection");
         }
 

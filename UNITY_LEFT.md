@@ -1436,6 +1436,49 @@ landing on the same frames. Yard Games page: Hoop Shot's and Bounce Dunk's cards
 Bounce Dunk and Hoop Climb not played on the phone here (played later that day: "Yard games: the HOW TO PLAY card,
 PLAY AGAIN and PLAY" at the top).
 
+## What each item opens, round 2: hoops, run lengths, trampoline boosts, beds and tubs (2026-12-13, branch `claude/eloquent-feynman-tmjvjm`, on develop)
+
+The user: "hoop shot- unlocked by purchasing the gold basketball item; bounce dunk, hoop climb - regular hoop";
+"Slide & Splash - ... in the game we will have an option to choose how long we want the sled run to be"; "Bounce Up -
+the old one will have regular high boost added and the sports one will give us a major boost"; the beds 1 to 6 players
+("the 1st bed unlocks then with 1 player only ... support max 6"); the tubs 1 to 6 in the bath, "more luxury (you can
+take the designs from the tubs we buy)", and "the characters must be the same size" in the bath. This replaces parts of
+the section below (Hoop Shot's Gold style, the length per slide). Checked off Unity with plain dotnet; **not run in
+Unity or on the A15** (no phone here: no before / after numbers).
+
+- **Hoops.** Hoop Shot opens with the Gold Hoop (YRD-126) only, and is always drawn gold (`S_yg_hoop_js.cs`: `GOLD_ =
+  true`, no options); Bounce Dunk and Hoop Climb with the regular hoop (YRD-102) only (`House/HouseYard.cs` Items and
+  the name rules, `webgame/app/games.js` YARD_ITEMS / YARD_RE). Hoop Shot has no style picker any more.
+- **Run lengths.** The slide styles stay looks only; the run is picked on its own row of the how-to sheet
+  (`HouseYard.SlideRuns` / `Lens`): 1,500 m free with any slide, 2,300 m with Wooden, Gold or Rainbow, 3,100 m with Gold
+  or Rainbow (a locked one greyed with a padlock, a tap says what to buy). The longest open is picked by default.
+  `yard-host.js` lens() / len(i) (recompiled `S_yard_host_js.cs`) puts it in `ctx.G._len`; **hand-edited
+  `S_yg_slide_js.cs`** reads `G._len` (14.4 units a metre; none: 43,200) in make and reset instead of the look: in the
+  zip's `yg-slide.js`, `LEN = G._len || 43200`, then RS and SECT from it as before; the mow stripes to `44640 + 3000`.
+  `YardJs.Lens` / `PickLen`, `YardScreen` ("len:i"), `YardGameArt` (option rows: styles, then lengths).
+- **Bounce Up.** **Hand-edited `S_yg_tramp_js.cs`**: a timed bounce's boost x BOOST_ and the top speed VCAP_, set at
+  start from the look: Old 1.25 / 24, Sport 2 / 30 (before: 1 / 24 for both). 15 s of good taps: Old 13.1 high,
+  Sport 18.9.
+- **Shh! Sleepover.** Open from the start (`House/HouseBedroom.cs` SleepoverOpen); the best Primary Bed owned, by price,
+  sets how many sleep over (MaxPlayers: Foam Mattress 1, Pine 2, Queen 3, Canopy 4, Sleep Pod 5, Royal Canopy 6);
+  `SleepScreen.Cap` / `SleepFlowView.Cap` stop the picks there, the full squad's toast names the next bed
+  (NextBedText); buying a bigger bed says how many it fits now (`HouseShop`). The "Sleepover Ready" achievement still
+  needs a bed bought (BedsBought). `SleepGame.MaxSquad` 6. Six: their own six places on the same bed
+  (`SleepSquad.cs` QX6 / SpotF6 / SpotB6, each playing one of the five's places, Sty6), 70 px apart, a touch smaller;
+  the quilt's top line 13 points / 12 stretches (the five's pictures again, QPic), `Resources/Sleep/pillows6.png`
+  (six pillows, made from pillows.png). The bed picture isn't wider: the door and the night stand leave no room on a
+  phone. Alone (or the last one up): Solo() - bouncing, now and then a whirl, a slam on the mattress (feathers, the bed
+  bounces), a swing, a pillow tossed up, a laugh. bedroom-test `play <dir> 0 mittens` / six keys draws it.
+- **Bubble Scrub.** The best Primary Tub owned, by price (`House/HouseBath.cs` TubOf: Clawfoot 1, Bathtub 2, Egg 3,
+  Onsen 4, Infinity Pool 5, Royal 6) sets how many a bath takes (`BathPlay.Tub` / Cap) and the tub drawn: six new
+  front-view tubs after the catalog's (`tools/unity/bath-test/tubs.mjs` -> `Resources/Bath/tub-back-1..6` /
+  `tub-front-1..6`, boxes in art.json and `BathArt.Boxes`), wider the more they hold (half width 262 .. 380). The room is
+  still by renovation tier. Everyone in the water at the washed one's size, shoulder to shoulder (`BathPlay.Seats`); the
+  taps and the thermometer move with the rim's left end; the rings, the waist water and the rim cut follow each tub's
+  width and rim shape. `bath-test -- tubs <dir>` draws each tub full and checks it takes as many as it holds.
+- **Checks:** house-test `games` (beds, tubs, hoops), yard-test `styles` / `plays` / `slideend 105` / `styleshots`,
+  sleep-test `parity`, bath-test `tubs`, the scripts compiled against Unity 2021.3 (only the known 13 errors).
+
 ## The yard games' styles, the slide's lengths and the gold hoop: in the code (2026-12-13, branch `claude/eloquent-feynman-tmjvjm`, on develop)
 
 The user: "slides you haven't bought show greyed with a padlock and what to buy. The best slide you own is picked by

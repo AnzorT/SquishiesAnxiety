@@ -46,12 +46,12 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>player: the menu's creature (it plays every game, as the app's page picks it); open: is a game open
         /// (HouseYard.Locked: a toy of it bought); need: what a locked game's tap says (HouseYard.NeedText); hidden: a game
         /// left off the page (config/hiddenGames: House/HouseGames); styles: a game's styles the player doesn't own
-        /// (HouseYard.StyleLocks: option id -> what its tap says, null when owned).</summary>
-        public static YardScreen Create(Transform parent, IList<string> roster, Func<string, string> nameOf, string player = null, Func<string, bool> open = null, Func<string, string> need = null, Func<string, bool> hidden = null, Func<string, IDictionary<string, string>> styles = null)
+        /// (HouseYard.StyleLocks: option id -> what its tap says, null when owned); lens: a game's run lengths (HouseYard.Lens).</summary>
+        public static YardScreen Create(Transform parent, IList<string> roster, Func<string, string> nameOf, string player = null, Func<string, bool> open = null, Func<string, string> need = null, Func<string, bool> hidden = null, Func<string, IDictionary<string, string>> styles = null, Func<string, IList<(string label, double len, string need)>> lens = null)
         {
             var go = new GameObject("yard games"); go.transform.SetParent(parent, false);
             var s = go.AddComponent<YardScreen>(); go.AddComponent<YardLate>();
-            s._player = player; s._open = open; s._need = need; s._hidden = hidden; s._styles = styles;
+            s._player = player; s._open = open; s._need = need; s._hidden = hidden; s._styles = styles; s._lens = lens;
             s._roster = roster != null && roster.Count > 0 ? roster : new[] { "biscuit", "pip", "mallow", "nimbo", "ribbit", "bao", "mittens", "sealy", "frybo", "poppy" };
             s._nameOf = nameOf ?? (k => string.IsNullOrEmpty(k) ? k : char.ToUpperInvariant(k[0]) + k.Substring(1));
             return s;
@@ -204,11 +204,13 @@ namespace SquishSquad.Games.Yard.View
             // best picked, so a tour measures the same game: Slide & Splash's Rainbow, the longest)
             var key = PlayerKey; var locks = _styles?.Invoke(id);
             if (locks != null && SquishSquad.App.PerfLab.YardAll) { var all = new Dictionary<string, string>(); foreach (var k in locks.Keys) all[k] = null; locks = all; }
+            var lens = _lens?.Invoke(id);   // (the run lengths: yardall=1 opens them all as well)
+            if (lens != null && SquishSquad.App.PerfLab.YardAll) { var all = new List<(string, double, string)>(); foreach (var l in lens) all.Add((l.label, l.len, null)); lens = all; }
             YardJs.CamLite = SquishSquad.App.PerfLab.CamLite;
             RigThread.PostLong(() =>
             {
                 bool done = false;
-                try { YardJs.Locks(id, locks); done = YardJs.Open(id, key); }
+                try { YardJs.Locks(id, locks); YardJs.Lens(id, lens); done = YardJs.Open(id, key); }
                 catch (Exception e) { Debug.LogWarning("[YardScreen] " + id + ": " + e.Message); }
                 System.Threading.Volatile.Write(ref _opened, done ? 1 : 2);
             });
@@ -1070,11 +1072,18 @@ namespace SquishSquad.Games.Yard.View
                 if (ops != null && ci < ops.Count && !string.IsNullOrEmpty(ops[ci].need)) { _gm.Note(ops[ci].need, Now); Sfx("tap"); }
                 else Tell(() => YardJs.Click("opt", ci));
             }
+            else if (pr.StartsWith("len:"))
+            {
+                // (2026-12-13) a run length: one not open says what to buy
+                int li = int.Parse(pr.Substring(4)); var ls = _ui?.IntroSheet?.Lens;
+                if (ls != null && li < ls.Count && !string.IsNullOrEmpty(ls[li].need)) { _gm.Note(ls[li].need, Now); Sfx("tap"); }
+                else Tell(() => YardJs.PickLen(li));
+            }
             else if (pr.StartsWith("res:")) { int ci = int.Parse(pr.Substring(4)); Tell(() => YardJs.Click("res", ci)); }   // (no cover here: "Yard games" would flash it over the card; a restart's arm is DrawGame's)
         }
 
         // ---------- the page of the games ----------
-        string _player; Func<string, bool> _open, _hidden; Func<string, string> _need; Func<string, IDictionary<string, string>> _styles; YardUi _ui;
+        string _player; Func<string, bool> _open, _hidden; Func<string, string> _need; Func<string, IDictionary<string, string>> _styles; Func<string, IList<(string label, double len, string need)>> _lens; YardUi _ui;
         static YardPageLayout _layout;
         YardPageModel _page; CharactersPageView _pv;
         void OpenPage()

@@ -109,7 +109,7 @@ namespace SquishSquad.Games.Sleep
         public static string[] Pictures => _pictures ??= Night.Concat(DoorStrips().SelectMany(v => v)).ToArray();
         static string[] _pictures;
         static readonly string[] Night = {
-            "Sleep/room", "Sleep/glow", "Sleep/clock", "Sleep/pillows", "Sleep/hall", "Sleep/door", "Sleep/door-nosign",
+            "Sleep/room", "Sleep/glow", "Sleep/clock", "Sleep/pillows", "Sleep/pillows6", "Sleep/hall", "Sleep/door", "Sleep/door-nosign",
             "Sleep/door-noknob", "Sleep/knob", "Sleep/frame", "Sleep/fx-feather", "Sleep/fx-tri", "Sleep/fx-shadow", "Sleep/fx-bubble",
             "Sleep/fx-puff", "Sleep/fx-hit-b0", "Sleep/fx-hit-s0", "Sleep/fx-hit-b1", "Sleep/fx-hit-s1", "Sleep/fx-hit-b2",
             "Sleep/fx-hit-s2", "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3",
@@ -121,7 +121,10 @@ namespace SquishSquad.Games.Sleep
         ScreenPiece _room, _lights, _clock, _lamp, _pillows, _veil, _hallGlow, _hall, _mama, _cap, _cGlow, _cBody, _cFlame, _door, _doorShade, _frame, _frameShade, _knob, _under, _vig, _bubble, _snore;
         // the quilt's pieces (Resources/Sleep quilt-*, cut-art.mjs): its 10 stretches of top line (canonical widths QW, the
         // picture from x QX0), the front under the hem, the sides (purple, the sheet's corner, the outline), the highlights
-        readonly ScreenPiece[] _qSeg = new ScreenPiece[10], _qBump = new ScreenPiece[5];
+        readonly ScreenPiece[] _qSeg = new ScreenPiece[12], _qBump = new ScreenPiece[6];
+        // (six places: 12 stretches, the five's pictures again, a place's two halves kept in turn: QPic; _qPk: tonight's)
+        readonly int[] _qPk = new int[12];
+        static int QPic(int k, int np) => k == 0 ? 0 : k == 2 * np - 1 ? 9 : 1 + (k - 1) % 8;
         ScreenPiece _qFront, _qSideL, _qSideR, _qSheetL, _qSheetR, _qBarL, _qBarR;
         readonly float[] _qClip = new float[5];
         static readonly double[] QW = { 120, 41, 41, 41, 41, 40, 40, 40, 40, 120 }, QBoxW = { 121, 44, 44, 44, 44, 43, 43, 43, 43, 122 };
@@ -167,12 +170,12 @@ namespace SquishSquad.Games.Sleep
             _clock = Pic("sl clock", "clock", 31, 36);
             _lamp = Drawn("sl lamp", SleepArt.LampGlow, 181, 116, 260, 260, SleepArt.LampDefs);
             _pillows = Pic("sl pillows", "pillows", 427, 64.5);
-            for (int k = 0; k < 10; k++) { _qSeg[k] = Pic("sl quilt " + k, "quilt-" + k, QBoxW[k], 143); _qSeg[k].Clip = _qClip; }
+            for (int k = 0; k < 12; k++) { int pk = QPic(k, k < 10 ? 5 : 6); _qPk[k] = pk; _qSeg[k] = Pic("sl quilt " + k, "quilt-" + pk, QBoxW[pk], 143); _qSeg[k].Clip = _qClip; }
             _qFront = Pic("sl quilt front", "quilt-front", 632, 68);
             _qSideL = Pic("sl quilt side l", "quilt-side", 33, 32); _qSideR = Pic("sl quilt side r", "quilt-side", 33, 32);
             _qSheetL = Pic("sl quilt sheet l", "quilt-side-sheet", 33, 34); _qSheetR = Pic("sl quilt sheet r", "quilt-side-sheet", 33, 34);
             _qBarL = Pic("sl quilt edge l", "quilt-bar", 64, 4); _qBarR = Pic("sl quilt edge r", "quilt-bar", 64, 4);
-            for (int i = 0; i < 5; i++) _qBump[i] = Pic("sl quilt puff " + i, "quilt-bump", 58, 18);
+            for (int i = 0; i < 6; i++) _qBump[i] = Pic("sl quilt puff " + i, "quilt-bump", 58, 18);
             _veil = Shade("sl night");
             _hallGlow = Drawn("sl hall glow", SleepArt.HallGlow(), 560, 80, 620, 480, SleepArt.HallDefs);
             _hall = Pic("sl hall", "hall", 151, 214);
@@ -231,13 +234,18 @@ namespace SquishSquad.Games.Sleep
             SleepLink.ForgetAll();
             _cr.Clear(); _links.Clear();
             int n = G.Sq.Length;
+            // (a squad of six: the bigger beds' six places, SleepSquad QX6; the quilt's stretches and the pillows to match)
+            bool six = n >= 6; _np = six ? 6 : 5; _qx = six ? QX6 : SleepArt.QX;
+            for (int k = 0; k < 2 * _np; k++) { int pk = QPic(k, _np); if (pk != _qPk[k]) { _qPk[k] = pk; _qSeg[k].Picture = "Sleep/quilt-" + pk; _qSeg[k].W = (float)(QBoxW[pk] * _k); } }
+            _pillows.Picture = six ? "Sleep/pillows6" : "Sleep/pillows";
             for (int i = 0; i < n; i++)
             {
-                int spot = SpotOf(i, n); string key = G.Sq[i].Key;
+                int q = six ? i : SpotOf(i, n), spot = six ? Sty6[q] : q; string key = G.Sq[i].Key;
+                var F = six ? SpotF6[q] : SpotF[q]; var B = six ? SpotB6[q] : SpotB[q];
                 var c = new Cr
                 {
-                    I = i, Spot = spot, Key = key, Bao = key == "bao", Pc = SpotPc[spot], St = spot,
-                    F0 = SpotF[spot][0], F1 = SpotF[spot][1], F2 = SpotF[spot][2], B0 = SpotB[spot][0], B1 = SpotB[spot][1], B2 = SpotB[spot][2],
+                    I = i, Spot = spot, Q = q, Key = key, Bao = key == "bao", Pc = SpotPc[spot], St = spot,
+                    F0 = F[0], F1 = F[1], F2 = F[2], B0 = B[0], B1 = B[1], B2 = B[2],
                     Hop = _r.NextDouble(), Wait = _r.NextDouble(), C = G.Sq[i].C,
                 };
                 c.FromX = c.F0; c.FromY = c.F1; c.FromS = c.F2;
@@ -254,7 +262,7 @@ namespace SquishSquad.Games.Sleep
             _mamaRig.Play("idle"); _mamaRig.SetExt(_mamaTag); _mamaTagWait = 10;
             ResetFx();
             _nightA = 1; _doorA = 0; _doorS.X = _doorS.V = 0; _mamaS.X = _mamaS.V = 0; _mamaA = 0; _hallA = 0; _underA = 0; _vigA = 0; _relief = 0; _shake = 0; _lastMult = 1; _ringAt = 0; _bedX = _bedV = 0;
-            for (int i = 0; i < 5; i++) { _qs[i].X = 1; _qs[i].V = 0; }
+            for (int i = 0; i < _qs.Length; i++) { _qs[i].X = 1; _qs[i].V = 0; }
             _titleFor = _barFor = _multFor = _heartsFor = _clockFor = _ringFor = _featFor = _scoreFor = -1;
             Big(Blitz ? "NIGHT 1" : "LIGHTS OUT", 1.3, "#ffffff");
         }
@@ -587,7 +595,7 @@ namespace SquishSquad.Games.Sleep
             foreach (var c in _cr)
             {
                 double v = Sm(0.9, 1, c.C); if (c.Paws == null || v <= 0.02) continue;
-                c.Paws.Transform = St(SleepArt.QX[c.Spot], _qY[c.Spot] + 10 + 14 * (1 - v) + (qOpen ? Math.Sin(_t * 58 + c.Spot) * 0.9 : 0)) * Affine.ScaleBy(v * 0.92, v * 0.92) * Affine.Translate(-33, -14) * _ik;
+                c.Paws.Transform = St(_qx[c.Q], _qY[c.Q] + 10 + 14 * (1 - v) + (qOpen ? Math.Sin(_t * 58 + c.Spot) * 0.9 : 0)) * Affine.ScaleBy(v * 0.92, v * 0.92) * Affine.Translate(-33, -14) * _ik;
                 L.Add(c.Paws);
             }
             // feathers behind those fighting, those fighting (the back row, then the front), pillows flying
@@ -660,12 +668,12 @@ namespace SquishSquad.Games.Sleep
         void AddQuilt(List<ScreenPiece> L)
         {
             SetClip(_qClip, 300, -400, 1000, 472);
-            double x0 = _tx[0], e0 = _ty[0], x1 = _tx[10], e1 = _ty[10], dl = Math.Max(1, 446 - e0), dr = Math.Max(1, 446 - e1);
+            double x0 = _tx[0], e0 = _ty[0], x1 = _tx[2 * _np], e1 = _ty[2 * _np], dl = Math.Max(1, 446 - e0), dr = Math.Max(1, 446 - e1);
             _qSideL.Transform = St(x0, e0) * Affine.ScaleBy((x0 - 346) / 32, dl / 32) * Affine.Translate(-32, 0) * _ik; L.Add(_qSideL);
             _qSideR.Transform = St(x1, e1) * Affine.ScaleBy(-(936 - x1) / 32, dr / 32) * Affine.Translate(-32, 0) * _ik; L.Add(_qSideR);
-            for (int k = 0; k < 10; k++)
+            for (int k = 0; k < 2 * _np; k++)
             {
-                double xa = _tx[k], ya = _ty[k], w = _tx[k + 1] - xa, s = w / QW[k], m = (_ty[k + 1] - ya) / w;
+                double xa = _tx[k], ya = _ty[k], w = _tx[k + 1] - xa, s = w / QW[_qPk[k]], m = (_ty[k + 1] - ya) / w;
                 _qSeg[k].Transform = _M * new Affine(s, m * s, 0, 1, xa, ya) * Affine.Translate(k == 0 ? 0 : -2, -3) * _ik;
                 L.Add(_qSeg[k]);
             }
@@ -678,11 +686,11 @@ namespace SquishSquad.Games.Sleep
                 p.Transform = St(xa, ya) * Affine.Rotate(Math.Atan2(dy, dx) * 180 / Math.PI) * Affine.ScaleBy(len / 64, 1) * Affine.Translate(0, -2) * _ik; L.Add(p);
             }
             Edge(_qBarL, x0, e0, 346, 446); Edge(_qBarR, x1, e1, 936, 446);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < _np; i++)
             {
                 if (!_qOn[i] || _qH[i] <= 0.9) continue;
                 double sn = Math.Sin(_t * (1.5 + i * 0.12) + i), w = 26 + 2 * sn, y = 424 - 5 * _qs[i].X - 2 * sn;
-                _qBump[i].Transform = St(SleepArt.QX[i], y) * Affine.ScaleBy(w / 26, 1) * Affine.Translate(-29, -15) * _ik;
+                _qBump[i].Transform = St(_qx[i], y) * Affine.ScaleBy(w / 26, 1) * Affine.Translate(-29, -15) * _ik;
                 _qBump[i].Opacity = 0.75f; L.Add(_qBump[i]);
             }
         }

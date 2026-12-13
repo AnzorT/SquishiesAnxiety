@@ -18,12 +18,15 @@
 //   locks(json)        (2026-12-13) the games' styles the player doesn't own: { game: { option id: what its tap says,
 //                      or null when owned } }, best first. open() then picks the first owned one,
 //                      and ui() marks the others locked (Unity greys them and says what to buy instead of picking them)
+//   lens(json)         (2026-12-13) a game's run lengths, picked apart from its style: { game: [{ label, len, lock }] },
+//                      shortest first (lock: what its tap says, or null when open). open() picks the longest open one
+//                      into G._len (Slide & Splash reads it at its reset), ui() gives intro.lens, len(i) picks one
 // The saved bests come in before yard-games.js reads them: Unity hands them over as the file 'local/yardgames.v1'.
 // Plain ES2017.
 (function (G) {
   'use strict';
   try { var s0 = G.__readFile && G.__readFile('local/yardgames.v1'); if (s0) G.localStorage.setItem('yardgames.v1', s0); } catch (e) { /* none yet */ }
-  var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0, LOCKS = {}, cur = null;
+  var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0, LOCKS = {}, cur = null, LENS = {}, lenI = -1;
   var f0 = function () {};
   function Y() { return G.YardGames; }
   // (2026-11-28) an element found by a single class is kept and given again while it's still under the root and still has
@@ -77,6 +80,10 @@
         var own = Object.keys(lk).filter(function (k) { return !lk[k] && g.options.some(function (o) { return o.id === k; }); });
         if (own.length) g._opt = own[0];
       }
+      // (2026-12-13, the user: "in the game we will have an option to choose how long we want the sled run to be") the
+      // run's length: the longest one open, each time the game opens
+      var ln = LENS[id]; lenI = -1; g._len = null;
+      if (ln) { for (var j = ln.length - 1; j >= 0; j--) if (!ln[j].lock) { lenI = j; g._len = ln[j].len; break; } }
       if (!root) { root = document.createElement('div'); root.className = 'sq-yard-host'; document.body.appendChild(root); }
       sfx = [];
       app = y.mount(root);
@@ -145,7 +152,9 @@
         for (var k = 0; k < li.length; k++) how.push(li[k].textContent);
         var lk2 = cur && LOCKS[cur.id], og = cur && cur.options ? cur.options : [];
         for (var p = 0; p < ob.length; p++) opts.push({ label: ob[p].textContent, on: cls(ob[p], 'on'), lock: (lk2 && og[p] && lk2[og[p].id]) || '' });
-        o.intro = { how: how, opts: opts, best: txt(sh ? sh.querySelector('.yg-best') : null), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
+        var lens = [], ln2 = cur && LENS[cur.id];
+        if (ln2) for (var m = 0; m < ln2.length; m++) lens.push({ label: ln2[m].label, on: m === lenI, lock: ln2[m].lock || '' });
+        o.intro = { how: how, opts: opts, lens: lens, best: txt(sh ? sh.querySelector('.yg-best') : null), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
       } else if (o.phase === 'result') {
         var rc = q('.yg-res'), st = rc ? (rc.querySelector('.yg-stars') ? rc.querySelectorAll('.yg-star.on').length : -1) : 0,   // (-1: no stars row: the coin games, Bounce Dunk and Hoop Climb)
             bt = rc ? rc.querySelectorAll('.yg-btn') : [], labels = [];
@@ -178,6 +187,8 @@
     sfx: function () { var s = sfx; sfx = []; return s; },
     saved: function () { try { return G.localStorage.getItem('yardgames.v1'); } catch (e) { return null; } },
     locks: function (json) { try { LOCKS = JSON.parse(json) || {}; } catch (e) { LOCKS = {}; } },
+    lens: function (json) { try { LENS = JSON.parse(json) || {}; } catch (e) { LENS = {}; } },
+    len: function (i) { var ln = cur && LENS[cur.id]; if (!ln || !ln[i] || ln[i].lock) return false; lenI = i; cur._len = ln[i].len; return true; },
   };
   // the app's page has window.SquishApp (the patched yard-games.js reads it: the results' YARD GAMES button); its other
   // hooks (yardPopup) restyle the page's own cards, which Unity draws itself. (rig-look.js read it at its load, before

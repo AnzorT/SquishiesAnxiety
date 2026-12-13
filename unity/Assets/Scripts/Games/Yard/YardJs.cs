@@ -27,7 +27,7 @@ namespace SquishSquad.Games.Yard
         public readonly List<Toast> Toasts = new List<Toast>();
         /// <summary>Slide & Splash's two lane arrows while you ride (yg-slide.js .ygs-btn): on the right edge or the left, the arrow's SVG.</summary>
         public readonly List<(bool right, string icon)> Pad = new List<(bool, string)>();
-        public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on, string need)> Opts = new List<(string, bool, string)>(); public string Best = "", Color = ""; }
+        public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on, string need)> Opts = new List<(string, bool, string)>(), Lens = new List<(string, bool, string)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
         public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
         public List<string> Buttons = new List<string>(); }
@@ -69,6 +69,27 @@ namespace SquishSquad.Games.Yard
             }
             Call("locks", sb.Append('}').ToString());
         }
+        /// <summary>(2026-12-13) Game `id`'s run lengths, shortest first (label, length in the game's units, null when open
+        /// else what its tap says), before Open: the game starts with the longest open one, and the intro shows them as a
+        /// row of their own (Slide & Splash). Null: none.</summary>
+        public static void Lens(string id, IList<(string label, double len, string need)> lens)
+        {
+            var sb = new System.Text.StringBuilder("{");
+            if (lens != null && id != null)
+            {
+                sb.Append(Q(id)).Append(":[");
+                for (int i = 0; i < lens.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    sb.Append("{\"label\":").Append(Q(lens[i].label)).Append(",\"len\":").Append(lens[i].len.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                      .Append(",\"lock\":").Append(lens[i].need == null ? "null" : Q(lens[i].need)).Append('}');
+                }
+                sb.Append(']');
+            }
+            Call("lens", sb.Append('}').ToString());
+        }
+        /// <summary>Picks run length i on the intro (an open one).</summary>
+        public static void PickLen(int i) => Call("len", i);
         static string Q(string s)
         {
             var sb = new System.Text.StringBuilder("\"");
@@ -195,6 +216,7 @@ namespace SquishSquad.Games.Yard
                 var s = new YardUi.Intro { Best = S(i, "best"), Color = S(i, "color") };
                 foreach (var h in Each(i, "how")) s.How.Add(Rt.ToStr(h));
                 foreach (var p in Each(i, "opts")) s.Opts.Add((S(p, "label"), Rt.Truthy(Rt.Get(p, "on")), S(p, "lock")));
+                foreach (var p in Each(i, "lens")) s.Lens.Add((S(p, "label"), Rt.Truthy(Rt.Get(p, "on")), S(p, "lock")));
                 u.IntroSheet = s;
             }
             var r = Rt.Get(o, "result");
