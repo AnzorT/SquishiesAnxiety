@@ -219,6 +219,7 @@ public static partial class Program
             Frames(v, b); Shot(v, dir, name + "-b");
             if (shuffle) { Frames(v, 20); Shot(v, dir, name + "-c"); }
         }
+        if (Environment.GetEnvironmentVariable("ONLY") is string only) { foreach (var vr in only.Split(',')) One(vr, vr, null, false, false, false, 50, 150); return; }
         if (Environment.GetEnvironmentVariable("HARD") != "1")
             foreach (var vr in new[] { "side", "spin", "shadow", "sliver" }) One(vr, vr, null, false, false, false, 50, 70);
         // flatter: the same squishy plain and flatter, at the same moment

@@ -309,7 +309,7 @@ namespace SquishSquad.Games.Park
             }
             sx *= 1 + j; sy *= 1 - j;
             bool hidden = _phase == "slam";
-            bool dark = _cur.Has("shadow") && !showAll;
+            bool dark = _cur.Has("shadow");   // (pitch black the whole round, the reveal too: the user, 2026-12-13)
             Pose(t, Math.Max(0, Math.Min(0.1, t - _poseT)), lift, dark); _poseT = t;
             var cm = Affine.Translate(640, BASE_Y - hopY) * Affine.ScaleBy((sx + wob) * rk, (sy - wob) * rk) * Affine.Translate(-(bx.x + bx.w / 2), -(bx.y + bx.h));
             c.Rig(SlotIds[_cs], _slot[_cs], 100 * rk * 1.15, cm, hidden ? 0 : 1);
@@ -341,7 +341,7 @@ namespace SquishSquad.Games.Park
             if (_cur.Has("sliver"))
             {
                 // the curtains, bunched toward the posts as the gap opens
-                double gap = showAll ? 480 : 36 + lift * 190, off = _sliverOff;
+                double gap = showAll ? 480 : 36, off = _sliverOff;   // (the curtains stay as they are till the reveal: the user, 2026-12-13)
                 double wl = Math.Max(0, 206 - gap / 2 + off), wr = Math.Max(0, 206 - gap / 2 - off);
                 const string cur = "<rect width=\"206\" height=\"300\" fill=\"#d62a6b\"/>" + "<g fill=\"#b3124f\"><rect x=\"0\" width=\"18\" height=\"300\"/><rect x=\"40\" width=\"18\" height=\"300\"/><rect x=\"80\" width=\"18\" height=\"300\"/><rect x=\"120\" width=\"18\" height=\"300\"/><rect x=\"160\" width=\"18\" height=\"300\"/><rect x=\"200\" width=\"6\" height=\"300\"/></g><g fill=\"#9a0d42\"><rect x=\"30\" width=\"10\" height=\"300\"/><rect x=\"70\" width=\"10\" height=\"300\"/><rect x=\"110\" width=\"10\" height=\"300\"/><rect x=\"150\" width=\"10\" height=\"300\"/><rect x=\"190\" width=\"10\" height=\"300\"/></g><rect y=\"290\" width=\"206\" height=\"10\" fill=\"#ffd23a\"/>";
                 if (wl > 1) c.Svg("curL", "gcur", 206, 300, () => cur + "<rect x=\"202\" width=\"4\" height=\"300\" fill=\"#7a0a35\"/>", Affine.Translate(434, 166) * Affine.ScaleBy(wl / 206, 1), 1, 4);
@@ -407,7 +407,7 @@ namespace SquishSquad.Games.Park
                 if (Math.Abs(tg - _spinNow) < 0.5) _spinNow = 0;
             }
             E["spin"] = _spinNow;
-            rig.Tint = dark ? 0.05f : 1f;
+            rig.Tint = dark ? 0f : 1f;
             if (mv != _mv[_cs]) { _mv[_cs] = mv; rig.Play(mv); }
             // to the rig only what changed (rounded); channels it had and has no more go back to 0
             var sent = _sent[_cs]; bool ch = false;
