@@ -90,14 +90,13 @@ and in the crib you see who's hungry or smelly. Not run in Unity or on the A15 y
 Picked by the user from three ideas (mock-ups: `tools/unity/bedroom-test -- bathmock`). The point is each squishy's
 clean meter (the user: "the whole point of the game is to fill up the character clean meter"), so no levels and no
 stars: pick who needs a bath (their meters shown, the dirty ones picked); how dirty each one is comes from its meter
-(mud always; earwax under 60 %; a messy head under 38 %; up to six spots); the right tool on each spot (sponge: mud,
-shampoo: a messy head, swab: ears) fills the meter to 90 %, the rinse with the shower (taken off its hook, on a hose)
+(mud always; a messy head under 38 %; up to six spots); the right tool on each spot (sponge: mud,
+shampoo: a messy head; the ear swab and its earwax were taken out, the user 2026-12-13: only soap, shampoo and the shower) fills the meter to 90 %, the rinse with the shower (taken off its hook, on a hose)
 to full. The shampoo is squeezed from the upturned bottle (a pink stream, drops that land and drip down the fur)
-and rubbed into pink lather; the ear swab makes no suds (it goes into the ear from outside the
-head, twists, its cotton tip picks up the wax, flecks flick out). The dirt is soft smudges multiplied into the fur and masked by the squishy's own body;
+and rubbed into pink lather. The dirt is soft smudges multiplied into the fur and masked by the squishy's own body;
 the dirt, suds and shampoo ride on the face as it's drawn each frame (from its two eyes: where they are, their tilt,
 their spacing; the rig redraws its shapes and its W points stay at rest, and in a splash the face slides across the
-head as it turns), the earwax on each ear's own shape, so they follow every wiggle, turn, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
+head as it turns), so they follow every wiggle, turn, shake and squash. Each tool is taught by a tip the first time its dirt shows up; the wrong tool only makes them grumpy for a
 moment (and pulses the right one). Duchess is ticklish (a marked pink spot: slowly); on a bath of three or more the water
 cools (the hot tap glows). No timer (the user). Blitz is the coin mode and leaves the meters alone: dirty squishies keep
 arriving, faster as you go; three hearts (a wrong tool, a splash, cold water), over when the mat's line is full. The
