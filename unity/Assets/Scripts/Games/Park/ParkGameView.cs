@@ -86,7 +86,7 @@ namespace SquishSquad.Games.Park
         string ScoreText(long n)
         {
             if (n == _stN) return _stS;
-            _stN = n; _stS = Game is IParkCounted pc ? Num(n) + " " + pc.CountUnit : Num(n);
+            _stN = n; _stS = Game is IParkCounted pc ? Num(n) + " " + (n == 1 ? pc.CountUnit.TrimEnd('s') : pc.CountUnit) : Num(n);
             return _stS;
         }
         string LevelLine()
