@@ -777,7 +777,14 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   frame in look 3, 2026-11-27; the biggest part is still small `[x, y]` point arrays kept or passed on).
 - [ ] **Deploy the server functions for `develop`** (`functions/`). Until then the daily spin pays 150 coins and
   chests roll the old way.
-- [ ] **Release setup** (`UNITY_TODO.md`): the real AdMob ids (`App/Ads.cs` has Google's test ids), the Unity license
+- **Debug vs release builds** (2026-12-13): `CiBuild.BuildAndroid` makes a release APK; `DEV_BUILD=1`, `-devBuild`,
+  the editor's "Build Android APK (debug)" or the Unity workflow run by hand with build = debug make
+  `SquishSquad-debug.apk` (a Development Build). Debug: no email verification for new accounts, Google's test ads, the
+  dev tools. Release: the verify screen (link in the email, then I'VE VERIFIED), the real ad unit
+  (`Ads.RealRewardedUnit`). Checked: `tools/unity/auth-test -- emu` (41 checks, both paths, against the emulators).
+- [ ] **Real ads**: put the real AdMob app id in `Plugins/Android/RewardedAds.androidlib/AndroidManifest.xml` and the
+  real rewarded unit in `App/Ads.cs` `RealRewardedUnit` (until then a release still shows Google's test ads).
+- [ ] **Release setup** (`UNITY_TODO.md`): the real AdMob ids (see above), the Unity license
   secrets in GitHub for CI, the Unity app's Android id in Firebase (`com.plushcrush.unity`) or the old app's id, the
   app and its products in the Play Console, a test purchase and a rewarded ad on the phone.
 

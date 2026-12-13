@@ -9,6 +9,12 @@ on:
   push:
     paths: ['unity/**', 'tools/unity/**', '.github/workflows/unity.yml']
   workflow_dispatch:
+    inputs:
+      build:
+        description: 'APK: release (email verification, real ads; what players get) or debug (no verification, test ads, dev tools)'
+        type: choice
+        options: [release, debug]
+        default: release
 
 permissions:
   contents: write   # the screenshots go to the branch unity-shots/<branch>, so they can be fetched and looked at
@@ -124,8 +130,10 @@ jobs:
           targetPlatform: Android
           buildMethod: SquishSquad.EditorTools.CiBuild.BuildAndroid
           buildName: SquishSquad
+          # (a run started by hand can ask for the debug APK: CiBuild's -devBuild; every push builds the release one)
+          customParameters: ${{ inputs.build == 'debug' && '-devBuild' || '' }}
       - uses: actions/upload-artifact@v4
         if: env.HAS_LICENSE == 'true'
         with:
-          name: squish-squad-unity-apk
+          name: squish-squad-unity-apk${{ inputs.build == 'debug' && '-debug' || '' }}
           path: build/Android/
