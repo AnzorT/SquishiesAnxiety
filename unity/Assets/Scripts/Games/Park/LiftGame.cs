@@ -19,7 +19,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class LiftGame : IParkGame
+    public sealed class LiftGame : IParkGame, IParkZoomed
     {
         const int FL = 5, CAP = 6, MaxPax = 16;
         const double FH = 123, BOT = 715, CAR_X = 552, CAR_W = 176, CAR_H = 108;
@@ -32,6 +32,9 @@ namespace SquishSquad.Games.Park
         static double FeetY(double i) => BOT - 14 - FH * i;
         static double CarTop(double f) => FeetY(f) - CAR_H + 4;
 
+        // 10% closer in (the user, 2026-12-13: the rooms looked long and the lift and squishies small), about a point
+        // that keeps the floor plaques on the left and the ground floor in the frame
+        public Affine View { get; } = Affine.Translate(126, 715) * Affine.ScaleBy(1.1, 1.1) * Affine.Translate(-126, -715);
         public string Id => "lift";
         public string Title => "Squish Elevator";
         public IList<string> How { get; } = new[]
@@ -167,10 +170,13 @@ namespace SquishSquad.Games.Park
                 R.Float("Too heavy!", p.X, p.Y - p.H - 40, "#d9364a");
                 return;
             }
+            // into the car's own units first, then the riders' places: Layout puts a rider that isn't hopping straight on
+            // its place, so done the other way round the new one started its hop from far off to the left (the user,
+            // 2026-12-13)
+            double cy = CarTop(_f);
+            p.X -= CAR_X; p.Y -= cy; p.Local = true; p.Flip = false; p.Tw = true;
             p.Mode = "ride"; _riders.Add(p); _boarded++;
             Layout();
-            double cy = CarTop(_f);
-            p.X -= CAR_X; p.Y -= cy; p.Local = true; p.Flip = false;
             Tween(p, p.Rx - CAR_X, CAR_H - 10, 0.38, 50, null);
             R.Sfx("sd_hop", 1 + (3 - p.W) * 0.12);
             _busy = 0.25;

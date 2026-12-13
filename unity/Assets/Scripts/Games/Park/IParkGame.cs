@@ -1,5 +1,6 @@
 // One of the Game Park's quick games (ParkGameView runs it): its rules and its drawing, in world units (ParkCanvas).
 using System.Collections.Generic;
+using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
@@ -43,6 +44,13 @@ namespace SquishSquad.Games.Park
 
     /// <summary>A game whose score is a count of its successes (Hug It Out's hugs, 2026-12-13): the top counter and the
     /// results show "N unit", its coins are its own (CoinsFor), and its levels stop at MaxLevel (the run goes on there).</summary>
+    /// <summary>A game whose world is drawn closer in (2026-12-13, Squish Elevator: 10% bigger, the user): View maps its
+    /// world units to the yard's; touches go back through it too.</summary>
+    public interface IParkZoomed
+    {
+        Affine View { get; }
+    }
+
     public interface IParkCounted
     {
         /// <summary>What the counter counts ("hugs").</summary>

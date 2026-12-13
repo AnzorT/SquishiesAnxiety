@@ -124,7 +124,9 @@ namespace SquishSquad.Games.Park
             _out.Clear();
             Mine("bg", "bg", _wdp, _hdp, () => Kit.PageBg(_wdp, _hdp), Affine.Identity, 1, 0);
             Yd(_gm.Frame(Game.Inside), "frame");
-            _canvas.Begin(_out, _w2d, _s, _clip);
+            // a game that wants its world closer in (IParkZoomed) is drawn, and touched, through its own view
+            var zv = Game is IParkZoomed zg ? zg.View : Affine.Identity;
+            _canvas.Begin(_out, _w2d * zv, _s * Math.Sqrt(Math.Abs(zv.A * zv.D - zv.B * zv.C)), _clip);
             Game.Draw(_canvas);
             DrawBursts(now);
             if (Phase == "intro") IntroTitle();
@@ -366,7 +368,7 @@ namespace SquishSquad.Games.Park
         string _press;
         (double x, double y) World(double xdp, double ydp)
         {
-            var inv = _w2d.Inverse();
+            var inv = (Game is IParkZoomed zg ? _w2d * zg.View : _w2d).Inverse();
             return (inv.A * xdp + inv.C * ydp + inv.E, inv.B * xdp + inv.D * ydp + inv.F);
         }
 

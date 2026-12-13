@@ -77,6 +77,10 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   moves, startled as it stops; beaming hopping out; `sob` then stomping off in tears. Sized by `ParkRigBoxes` to the
   old heights (54 / 66 / 80). **At most 16 squishies at once now** (`MaxPax`, the rigs' cost; it was up to 8 a floor).
   Garbage a frame 9.4 KB (was 8.3). Still on points.
+  Fixed (the user, 2026-12-13): a squishy hopping in started its hop from far off to the left (it was put on its
+  place in the car before being moved into the car's units). The whole game is drawn 10% closer in (the user:
+  rooms too long, lift and squishies too small): `IParkZoomed.View` (ParkGameView draws and touches through it),
+  about (126, 715) so the plaques and the ground floor stay in; the top floor's name tag now sits under the title bar.
 - **Not run in Unity or on the A15 yet.** Checked offline only: `tools/unity/park-games` (`dotnet run -c Release --
   shots <dir>`: a bot plays each game to its results card, all reach level 6-35; `alloc`: garbage a frame with the
   game playing, the yard frame alone 4.7 KB: hug 6.1, guess 13.5 (new name pills while names are new), seesaw 7.1, lift
