@@ -299,6 +299,7 @@ footer img{width:150px}
 #eBer{left:0;bottom:3vh;pointer-events:none;transform:translateX(-160px)}
 #eBer.roll{animation:roll 5s linear forwards}
 #eBer.roll img{animation:spinr 1s linear infinite}
+#eBer img{filter:none}
 #eBer{visibility:hidden}#eBer.roll{visibility:visible}#eBer .bub{bottom:100%;left:0;opacity:1}
 @keyframes roll{to{transform:translateX(calc(100vw + 160px))}}
 @keyframes spinr{to{transform:rotate(360deg)}}
@@ -424,8 +425,8 @@ footer img{width:150px}
     <span class="kick">The collection</span>
     <h2 class="big split" id="squadH">Collect the whole squad.</h2>
     <div class="counts">
-      <div><b class="gold" data-count="118">0</b><span>squishies</span></div>
-      <div><b class="gold" data-count="11">0</b><span>sets</span></div>
+      <div><b class="gold" data-count="60">0</b><span>squishies</span></div>
+      <div><b class="gold" data-count="3">0</b><span>sets to start</span></div>
       <div><b class="gold" data-count="5">0</b><span>rarities</span></div>
     </div>
   </div>
@@ -467,7 +468,7 @@ footer img{width:150px}
       <span class="kick">Care</span>
       <h2 class="mid split">They get hungry. They get sleepy. They need you.</h2>
       <p class="lede rv">Up to ten squishies live in the house. They walk around, use the furniture, and get hungry, dirty and sleepy while you're away. Each need is filled by its own game: Feed the Squad in the kitchen, Bubble Scrub in the bath (three in the tub at once), and a Shh! Sleepover in a bed for six. Your phone lets you know when someone needs you.</p>
-      <div class="sleep rv"><img src="img/sleep-regular.webp" alt="Shh! Sleepover: Bao, Biscuit, Duchess, Mittens and Nibbles in bed"></div>
+      <div class="sleep rv"><img src="img/sleep-six.webp" alt="Shh! Sleepover: Biscuit, Mittens, Boba, Coco, Peachy and Frybo in the bed for six"></div>
     </div>
     <div class="frame rv"><div class="in"><div class="needs">
       <div class="top"><img id="petImg" src="img/sq/biscuit.webp" alt="Biscuit, tap to switch"><div><b class="lt" id="petName" style="font:700 30px Fredoka,sans-serif">Biscuit</b><br><span class="say" id="say">Biscuit is having a lovely day</span></div></div>
@@ -525,7 +526,7 @@ footer img{width:150px}
       <details><summary>Is it free?</summary><p>Yes, it's free to play. Coins come from playing; gems, chests and bundles can be bought, and ads can be removed with one purchase.</p></details>
       <details><summary>Who is it for?</summary><p>Anyone who likes cute, calm games: squishing to unwind, collecting, decorating, and quick puzzles you can finish in a minute.</p></details>
       <details><summary>Do the squishies really live in the house?</summary><p>Yes. Up to ten live in the house at once. They walk around, use the furniture, get hungry and sleepy, and show it when they need you.</p></details>
-      <details><summary>How many squishies are there?</summary><p>118 across 11 sets today, from Common to Legendary, plus seasonal ones. More are on the way.</p></details>
+      <details><summary>How many squishies are there?</summary><p>You start with 60 across three sets: Pet Shop, Snack Shack and Fruit Patch, 20 in each, from Common to Legendary plus a set reward. More sets open later.</p></details>
     </div>
   </div>
 </section>
@@ -547,14 +548,14 @@ footer img{width:150px}
 
 <button class="egg" id="eFry" aria-label="Frybo is peeking at you"><span class="bub">Psst... got any ketchup?</span><img src="img/egg-frybo.webp" alt=""></button>
 <button class="egg" id="eBis" aria-label="Biscuit found you"><span class="bub">Woof! You found me!</span><img src="img/peek-biscuit.webp" alt=""></button>
-<div class="egg" id="eBer" aria-hidden="true"><span class="bub">Wheee! Berri coming through!</span><img src="img/egg-berri.webp" alt=""></div>
+<div class="egg" id="eBer" aria-hidden="true"><span class="bub">Wheee! Coco coming through!</span><img src="img/egg-coco.webp" alt=""></div>
 
 <audio id="aSquish" src="media/squish.mp3" preload="auto"></audio>
 <audio id="aPop" src="media/pop.mp3" preload="auto"></audio>
 
 <script>
 {
-const SQ=[{"key":"mittens","name":"Mittens","set":"pet","rar":0},{"key":"mallow","name":"Mallow","set":"snack","rar":3},{"key":"bao","name":"Bao","set":"snack","rar":1},{"key":"dunkie","name":"Dunkie","set":"snack","rar":0},{"key":"frybo","name":"Frybo","set":"snack","rar":0},{"key":"bunbun","name":"Bunbun","set":"snack","rar":3},{"key":"pina","name":"Pina","set":"fruit","rar":2},{"key":"biscuit","name":"Biscuit","set":"pet","rar":0},{"key":"choco","name":"Choco","set":"snack","rar":3},{"key":"scoop","name":"Scoop","set":"snack","rar":2},{"key":"nibbles","name":"Nibbles","set":"pet","rar":3},{"key":"quill","name":"Quill","set":"pet","rar":1},{"key":"boba","name":"Boba","set":"snack","rar":3},{"key":"avo","name":"Avo","set":"fruit","rar":4},{"key":"berri","name":"Berri","set":"fruit","rar":3},{"key":"lemmy","name":"Lemmy","set":"fruit","rar":3},{"key":"kiwi","name":"Kiwi","set":"fruit","rar":3},{"key":"melo","name":"Melo","set":"fruit","rar":2},{"key":"peachy","name":"Peachy","set":"fruit","rar":2},{"key":"pitaya","name":"Pitaya","set":"fruit","rar":3},{"key":"tutti","name":"Tutti","set":"fruit","rar":4},{"key":"waffles","name":"Waffles","set":"pet","rar":3},{"key":"poppy","name":"Poppy","set":"pet","rar":2},{"key":"duchess","name":"Duchess","set":"pet","rar":4},{"key":"mamapaws","name":"Mama Paws","set":"pet","rar":1},{"key":"chefbun","name":"Chef Bun","set":"snack","rar":2},{"key":"truffle","name":"Truffle","set":"pet","rar":2},{"key":"ribbit","name":"Ribbit","set":"pet","rar":3},{"key":"frankie","name":"Frankie","set":"snack","rar":1},{"key":"corny","name":"Corny","set":"snack","rar":4},{"key":"peppi","name":"Peppi","set":"snack","rar":3},{"key":"nori","name":"Nori","set":"snack","rar":3},{"key":"sunny","name":"Sunny","set":"snack","rar":0},{"key":"toco","name":"Toco","set":"snack","rar":1},{"key":"churro","name":"Churro","set":"snack","rar":1},{"key":"khinki","name":"Khinki","set":"snack","rar":3},{"key":"maki","name":"Maki","set":"snack","rar":3},{"key":"noodle","name":"Noodle","set":"snack","rar":0},{"key":"flossie","name":"Flossie","set":"snack","rar":2},{"key":"shelly","name":"Shelly","set":"pet","rar":3},{"key":"tilly","name":"Tilly","set":"pet","rar":1},{"key":"pico","name":"Pico","set":"pet","rar":2},{"key":"clover","name":"Clover","set":"pet","rar":3},{"key":"chilla","name":"Chilla","set":"pet","rar":2},{"key":"mimi","name":"Mimi","set":"pet","rar":1},{"key":"puddles","name":"Puddles","set":"pet","rar":3},{"key":"bean","name":"Bean","set":"pet","rar":0},{"key":"zippy","name":"Zippy","set":"pet","rar":0},{"key":"nana","name":"Nana","set":"fruit","rar":0},{"key":"bing","name":"Bing","set":"fruit","rar":1},{"key":"plummy","name":"Plummy","set":"fruit","rar":2},{"key":"clemmy","name":"Clemmy","set":"fruit","rar":3},{"key":"appy","name":"Appy","set":"fruit","rar":0},{"key":"blueby","name":"Blueby","set":"fruit","rar":0},{"key":"coco","name":"Coco","set":"fruit","rar":3},{"key":"perry","name":"Perry","set":"fruit","rar":1},{"key":"grana","name":"Grana","set":"fruit","rar":3},{"key":"mangie","name":"Mangie","set":"fruit","rar":1},{"key":"razzy","name":"Razzy","set":"fruit","rar":0}];
+const SQ=[{"key":"prickle","name":"Prickle","set":"pet","rar":2},{"key":"mittens","name":"Mittens","set":"pet","rar":0},{"key":"mallow","name":"Mallow","set":"snack","rar":3},{"key":"bao","name":"Bao","set":"snack","rar":1},{"key":"dunkie","name":"Dunkie","set":"snack","rar":0},{"key":"frybo","name":"Frybo","set":"snack","rar":0},{"key":"bunbun","name":"Bunbun","set":"snack","rar":3},{"key":"pina","name":"Pina","set":"fruit","rar":2},{"key":"biscuit","name":"Biscuit","set":"pet","rar":0},{"key":"choco","name":"Choco","set":"snack","rar":3},{"key":"scoop","name":"Scoop","set":"snack","rar":2},{"key":"nibbles","name":"Nibbles","set":"pet","rar":3},{"key":"quill","name":"Quill","set":"pet","rar":1},{"key":"boba","name":"Boba","set":"snack","rar":3},{"key":"avo","name":"Avo","set":"fruit","rar":4},{"key":"berri","name":"Berri","set":"fruit","rar":3},{"key":"lemmy","name":"Lemmy","set":"fruit","rar":3},{"key":"kiwi","name":"Kiwi","set":"fruit","rar":3},{"key":"melo","name":"Melo","set":"fruit","rar":2},{"key":"peachy","name":"Peachy","set":"fruit","rar":2},{"key":"pitaya","name":"Pitaya","set":"fruit","rar":3},{"key":"tutti","name":"Tutti","set":"fruit","rar":4},{"key":"waffles","name":"Waffles","set":"pet","rar":3},{"key":"poppy","name":"Poppy","set":"pet","rar":2},{"key":"duchess","name":"Duchess","set":"pet","rar":4},{"key":"mamapaws","name":"Mama Paws","set":"pet","rar":1},{"key":"chefbun","name":"Chef Bun","set":"snack","rar":2},{"key":"truffle","name":"Truffle","set":"pet","rar":2},{"key":"ribbit","name":"Ribbit","set":"pet","rar":3},{"key":"frankie","name":"Frankie","set":"snack","rar":1},{"key":"corny","name":"Corny","set":"snack","rar":4},{"key":"peppi","name":"Peppi","set":"snack","rar":3},{"key":"nori","name":"Nori","set":"snack","rar":3},{"key":"sunny","name":"Sunny","set":"snack","rar":0},{"key":"toco","name":"Toco","set":"snack","rar":1},{"key":"churro","name":"Churro","set":"snack","rar":1},{"key":"khinki","name":"Khinki","set":"snack","rar":3},{"key":"maki","name":"Maki","set":"snack","rar":3},{"key":"noodle","name":"Noodle","set":"snack","rar":0},{"key":"flossie","name":"Flossie","set":"snack","rar":2},{"key":"shelly","name":"Shelly","set":"pet","rar":3},{"key":"tilly","name":"Tilly","set":"pet","rar":1},{"key":"pico","name":"Pico","set":"pet","rar":2},{"key":"clover","name":"Clover","set":"pet","rar":3},{"key":"chilla","name":"Chilla","set":"pet","rar":2},{"key":"mimi","name":"Mimi","set":"pet","rar":1},{"key":"puddles","name":"Puddles","set":"pet","rar":3},{"key":"bean","name":"Bean","set":"pet","rar":0},{"key":"zippy","name":"Zippy","set":"pet","rar":0},{"key":"nana","name":"Nana","set":"fruit","rar":0},{"key":"bing","name":"Bing","set":"fruit","rar":1},{"key":"plummy","name":"Plummy","set":"fruit","rar":2},{"key":"clemmy","name":"Clemmy","set":"fruit","rar":3},{"key":"appy","name":"Appy","set":"fruit","rar":0},{"key":"blueby","name":"Blueby","set":"fruit","rar":0},{"key":"coco","name":"Coco","set":"fruit","rar":3},{"key":"perry","name":"Perry","set":"fruit","rar":1},{"key":"grana","name":"Grana","set":"fruit","rar":3},{"key":"mangie","name":"Mangie","set":"fruit","rar":1},{"key":"razzy","name":"Razzy","set":"fruit","rar":0}];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -646,7 +647,7 @@ const G=[['img/game-squish.webp','Stress Squish','Squeeze, poke and stretch. Eve
 ['img/yard-soccer.webp','Penalty Kick','Run up, shoot, beat the keeper'],['img/yard-hop.webp','Hopscotch','Hop the squares in order'],['img/yard-tramp.webp','Bounce Up!','Bounce as high as you dare'],
 ['img/yard-slide.webp','Slide & Splash!','Down the rainbow slide, into the pool'],['img/yard-corn.webp','Cornhole','Toss the bag into the hole'],['img/yard-pong.webp','Ping-Pong','Paddle in paw, beat the champ'],'In the house',
 ['img/house-feed-poster.webp','Feed the Squad','20 foods. Wave one and watch them react.','Kitchen'],['img/house-bath-poster.webp','Bubble Scrub','The right tool on every spot. No timer, just bubbles.','Bathroom'],
-['img/sleep-regular.webp','Shh! Sleepover','Pillow-fight, then hide before Mama Paws peeks in.','Bedroom'],'Dance Club',
+['img/sleep-six.webp','Shh! Sleepover','Up to six in the bed. Pillow-fight, then hide before Mama Paws peeks in.','Bedroom'],'Dance Club',
 ['img/club-machine.webp','Dance Machine','Hit the arrows on the beat, build a combo, start the FEVER.','Club'],
 ['img/club-hockey.webp','Air Hockey','A glowing table and a squishy rival who plays to win.','Club']];
 const ht=$('#htrack'),hs=$('#hscroll');
@@ -754,7 +755,7 @@ $('#lineup').innerHTML=LU.map((k,i)=>`<div class="spr" role="img" aria-label="${
 $$('#lineup .spr').forEach(el=>el.addEventListener('click',()=>{wob(el);play('#aPop')}));
 $('#tap').addEventListener('click',()=>scrollTo({top:0,behavior:RM?'auto':'smooth'}));
 
-/* easter eggs: Frybo, Biscuit and Berri pop in now and then */
+/* easter eggs: Frybo, Biscuit and Coco pop in now and then */
 const fry=$('#eFry'),bis=$('#eBis'),ber=$('#eBer');
 const peek=(el,ms)=>{el.classList.add('out');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('out'),ms)};
 const reply=(el,txt)=>{el.querySelector('.bub').textContent=txt;clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('out'),1600)};
