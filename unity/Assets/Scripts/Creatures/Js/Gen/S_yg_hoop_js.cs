@@ -13,6 +13,7 @@ namespace SquishSquad.Creatures.Js.Gen
         static double H1327(double u_1328) { return (1D - ((1D - u_1328) * (1D - u_1328))); }
         // ei (yg-hoop.js:62), called directly
         static double H1681(double u_1417) { return (u_1417 * u_1417); }
+        static bool GOLD_;   // (Unity, 2026-12-13) the Gold style picked (set in make)
         static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
@@ -194,9 +195,12 @@ r2_20 = _t28; }
 { V _t29 = Get(_t24, "SFX");
 SFX_21 = _t29; } }
 ICON_22 = ((V)(string.Concat("<svg viewBox=\"0 0 120 84\" aria-hidden=\"true\"><rect width=\"120\" height=\"84\" fill=\"#cfeaff\"/><rect y=\"58\" width=\"120\" height=\"26\" fill=\"#9fdc6e\"/><path d=\"M14 84L36 58H84L106 84Z\" fill=\"#d9d4cc\"/>", "<rect x=\"57\" y=\"22\" width=\"5\" height=\"40\" rx=\"2\" fill=\"#3a3a44\"/><rect x=\"38\" y=\"8\" width=\"44\" height=\"28\" rx=\"3\" fill=\"#fff\" stroke=\"#e8483c\" stroke-width=\"2.5\"/><rect x=\"51\" y=\"18\" width=\"18\" height=\"12\" fill=\"none\" stroke=\"#e8483c\" stroke-width=\"2\"/>", "<ellipse cx=\"60\" cy=\"34\" rx=\"10\" ry=\"3\" fill=\"none\" stroke=\"#f07a2e\" stroke-width=\"2.4\"/><path d=\"M51 35L54 46H66L69 35M55 35L57 46M65 35L63 46M60 35V46\" stroke=\"#fff\" stroke-width=\"1.2\" fill=\"none\"/>", "<circle cx=\"34\" cy=\"40\" r=\"9\" fill=\"#f07a2e\"/><path d=\"M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5\" stroke=\"#7a3410\" stroke-width=\"1.2\" fill=\"none\"/></svg>")));
-InvokeC(YG_16, "add", ref _mc1707[130], NewObj(12).Put("id", ((V)("hoop"))).Put("land", (true ? V.True : V.False)).Put("name", ((V)("Hoop Shot"))).Put("item", ((V)("Basketball Hoop"))).Put("color", ((V)("#ff9a4a"))).Put("icon", ICON_22).Put("dur", ((V)(45D))).Put("stars", Arr(((V)(30D)), ((V)(60D)), ((V)(100D)))).Put("coinK", ((V)(0.35))).Put("hint", ((V)("Tap when the target turns green"))).Put("how", Arr(((V)("A red and white target slides across the hoop. It turns GREEN when a shot would go in.")), ((V)("Tap anywhere while it's green: it stops and the ball comes down on it! Right in the middle = swish.")), ((V)("Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.")), ((V)("Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!")))).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
+InvokeC(YG_16, "add", ref _mc1707[130], NewObj(13).Put("id", ((V)("hoop"))).Put("land", (true ? V.True : V.False)).Put("name", ((V)("Hoop Shot"))).Put("item", ((V)("Basketball Hoop"))).Put("color", ((V)("#ff9a4a"))).Put("icon", ICON_22).Put("dur", ((V)(45D))).Put("stars", Arr(((V)(30D)), ((V)(60D)), ((V)(100D)))).Put("coinK", ((V)(0.35))).Put("hint", ((V)("Tap when the target turns green"))).Put("how", Arr(((V)("A red and white target slides across the hoop. It turns GREEN when a shot would go in.")), ((V)("Tap anywhere while it's green: it stops and the ball comes down on it! Right in the middle = swish.")), ((V)("Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.")), ((V)("Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!")))).Put("options", Arr(NewObj(2).Put("id", ((V)("classic"))).Put("label", ((V)("Classic"))).V, NewObj(2).Put("id", ((V)("gold"))).Put("label", ((V)("Gold"))).V)).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
 MC[] _mc1369 = _mc;
 IC[] _ic1403 = _ic;
+// (Unity, 2026-12-13, the user: the gold hoop as a style in Hoop Shot; hand-edited, as the zip's yg-hoop.js isn't in the
+// repo: UNITY_LEFT.md) the Gold style draws the pole, its base, the arm, the bracket, the backboard's square and the rim in gold
+GOLD_ = SEqS(Get(Get(ctx_37, "G"), "_opt"), "gold");
 V bg_38 = default;
 V W_39 = default;
 V H_40 = default;
@@ -1259,7 +1263,7 @@ pb_858 = CallT(P_56, V.Undef, hx_87, ((V)(0D)), ((V)(PZ_49)));
 pt_859 = CallT(P_56, V.Undef, hx_87, ((V)(3.6)), ((V)(PZ_49)));
 pw_860 = (0.11 * ToNum(pb_858.Get(2)));
 Call(S_17, V.Undef, ((V)("ellipse")), Lit(ref _sh[96], _ln[96], Call(r2_20, V.Undef, pb_858.Get(0)), Call(r2_20, V.Undef, pb_858.Get(1)), Call(r2_20, V.Undef, ((V)((0.55 * ToNum(pb_858.Get(2)))))), Call(r2_20, V.Undef, ((V)((0.1 * ToNum(pb_858.Get(2)))))), ((V)("#2a2034")), ((V)(0.28))), backG_82);
-Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[97], _ln[97], ((V)(JsStrBuf.Begin().S("M").V(Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(0)) - (0.42 * ToNum(pb_858.Get(2)))))))).S(" ").V(Call(r2_20, V.Undef, pb_858.Get(1))).S("L").V(Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(0)) - (0.36 * ToNum(pb_858.Get(2)))))))).S(" ").V(Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(1)) - (0.22 * ToNum(pb_858.Get(2)))))))).S("H").V(Call(r2_20, V.Undef, Add(pb_858.Get(0), ((V)((0.36 * ToNum(pb_858.Get(2)))))))).S("L").V(Call(r2_20, V.Undef, Add(pb_858.Get(0), ((V)((0.42 * ToNum(pb_858.Get(2)))))))).S(" ").V(Call(r2_20, V.Undef, pb_858.Get(1))).S("Z").End())), ((V)("#3a3a46"))), backG_82);
+Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[97], _ln[97], ((V)(JsStrBuf.Begin().S("M").V(Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(0)) - (0.42 * ToNum(pb_858.Get(2)))))))).S(" ").V(Call(r2_20, V.Undef, pb_858.Get(1))).S("L").V(Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(0)) - (0.36 * ToNum(pb_858.Get(2)))))))).S(" ").V(Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(1)) - (0.22 * ToNum(pb_858.Get(2)))))))).S("H").V(Call(r2_20, V.Undef, Add(pb_858.Get(0), ((V)((0.36 * ToNum(pb_858.Get(2)))))))).S("L").V(Call(r2_20, V.Undef, Add(pb_858.Get(0), ((V)((0.42 * ToNum(pb_858.Get(2)))))))).S(" ").V(Call(r2_20, V.Undef, pb_858.Get(1))).S("Z").End())), ((V)(GOLD_ ? "#b8862a" : "#3a3a46"))), backG_82);
 Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[98], _ln[98], Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(0)) - (pw_860 / 2D))))), Call(r2_20, V.Undef, pt_859.Get(1)), Call(r2_20, V.Undef, ((V)(pw_860))), Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(1)) - ToNum(pt_859.Get(1)))))), ((V)("url(#hcPole)"))), backG_82);
 pd_861 = CallT(P_56, V.Undef, hx_87, ((V)(1.5)), ((V)(PZ_49)));
 Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[99], _ln[99], Call(r2_20, V.Undef, ((V)((ToNum(pb_858.Get(0)) - (pw_860 * 0.9))))), Call(r2_20, V.Undef, pd_861.Get(1)), Call(r2_20, V.Undef, ((V)((pw_860 * 1.8)))), Call(r2_20, V.Undef, ((V)(((ToNum(pb_858.Get(1)) - (0.22 * ToNum(pb_858.Get(2)))) - ToNum(pd_861.Get(1)))))), ((V)(3D)), ((V)("url(#hcPad)"))), backG_82);
@@ -1267,7 +1271,7 @@ a1_862 = CallT(P_56, V.Undef, hx_87, ((V)(3.5)), ((V)(PZ_49)));
 a2_863 = CallT(P_56, V.Undef, hx_87, ((V)(3.42)), ((V)((BZ_48 + 0.05))));
 a3_864 = CallT(P_56, V.Undef, hx_87, ((V)(3.1)), ((V)(PZ_49)));
 a4_865 = CallT(P_56, V.Undef, hx_87, ((V)(3D)), ((V)((BZ_48 + 0.05))));
-Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[100], _ln[100], ((V)(JsStrBuf.Begin().S("M").V(Call(r2_20, V.Undef, a1_862.Get(0))).S(" ").V(Call(r2_20, V.Undef, a1_862.Get(1))).S("L").V(Call(r2_20, V.Undef, a2_863.Get(0))).S(" ").V(Call(r2_20, V.Undef, a2_863.Get(1))).S("M").V(Call(r2_20, V.Undef, a3_864.Get(0))).S(" ").V(Call(r2_20, V.Undef, a3_864.Get(1))).S("L").V(Call(r2_20, V.Undef, a4_865.Get(0))).S(" ").V(Call(r2_20, V.Undef, a4_865.Get(1))).End())), ((V)("#3a3a46")), ((V)(4D)), ((V)("round"))), backG_82);
+Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[100], _ln[100], ((V)(JsStrBuf.Begin().S("M").V(Call(r2_20, V.Undef, a1_862.Get(0))).S(" ").V(Call(r2_20, V.Undef, a1_862.Get(1))).S("L").V(Call(r2_20, V.Undef, a2_863.Get(0))).S(" ").V(Call(r2_20, V.Undef, a2_863.Get(1))).S("M").V(Call(r2_20, V.Undef, a3_864.Get(0))).S(" ").V(Call(r2_20, V.Undef, a3_864.Get(1))).S("L").V(Call(r2_20, V.Undef, a4_865.Get(0))).S(" ").V(Call(r2_20, V.Undef, a4_865.Get(1))).End())), ((V)(GOLD_ ? "#b8862a" : "#3a3a46")), ((V)(4D)), ((V)("round"))), backG_82);
 bp_866 = Fn((V _arrowThis919, int _argc911, V u_917, V v_918, V _a915, V _a916, V[] _rest912) => {
 return Call(P_56, V.Undef, ((V)(((ToNum(hx_87) - 0.9) + (1.8 * ToNum(u_917))))), ((V)((3.85 - (1.07 * ToNum(v_918))))), ((V)(BZ_48)));
 }, 2, "", true);
@@ -1295,11 +1299,11 @@ Call(bq_867, V.Undef, Call(box_868, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(1D)), ((
 Call(bq_867, V.Undef, Call(box_868, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(1D)), ((V)(1D))), Lit(ref _sh[103], _ln[103], ((V)("url(#hcBoard)")), ((V)("#f4f6fa")), ((V)(4D)), ((V)("round"))));
 Call(bq_867, V.Undef, Call(box_868, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(1D)), ((V)(1D))), Lit(ref _sh[104], _ln[104], ((V)("none")), ((V)("#9aa4b4")), ((V)(1D))));
 Call(bq_867, V.Undef, Arr(Arr(((V)(0.12)), ((V)(0.03))), Arr(((V)(0.3)), ((V)(0.03))), Arr(((V)(0.12)), ((V)(0.97))), Arr(((V)(0.02)), ((V)(0.97))), Arr(((V)(0.02)), ((V)(0.4)))), Lit(ref _sh[105], _ln[105], ((V)("#ffffff")), ((V)(0.6))));
-Call(bq_867, V.Undef, Call(box_868, V.Undef, ((V)((1D / 3D))), ((V)(0.327)), ((V)((2D / 3D))), ((V)(0.72))), Lit(ref _sh[106], _ln[106], ((V)("none")), ((V)("#e8483c")), ((V)(2.4))));
-Call(bq_867, V.Undef, Call(box_868, V.Undef, ((V)(0D)), ((V)(0.965)), ((V)(1D)), ((V)(1D))), Lit(ref _sh[107], _ln[107], ((V)("#e8483c"))));
+Call(bq_867, V.Undef, Call(box_868, V.Undef, ((V)((1D / 3D))), ((V)(0.327)), ((V)((2D / 3D))), ((V)(0.72))), Lit(ref _sh[106], _ln[106], ((V)("none")), ((V)(GOLD_ ? "#d4a52e" : "#e8483c")), ((V)(2.4))));
+Call(bq_867, V.Undef, Call(box_868, V.Undef, ((V)(0D)), ((V)(0.965)), ((V)(1D)), ((V)(1D))), Lit(ref _sh[107], _ln[107], ((V)(GOLD_ ? "#d4a52e" : "#e8483c"))));
 br_869 = CallT(P_56, V.Undef, hx_87, ((V)((RY_46 - 0.02))), ((V)((BZ_48 - 0.01))));
 c_870 = CallT(P_56, V.Undef, hx_87, ((V)(RY_46)), ((V)(RZ_47)));
-Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[108], _ln[108], ((V)(JsStrBuf.Begin().S("M").V(Call(r2_20, V.Undef, ((V)((ToNum(br_869.Get(0)) - 3.5))))).S(" ").V(Call(r2_20, V.Undef, ((V)((ToNum(br_869.Get(1)) - 2D))))).S("L").V(Call(r2_20, V.Undef, Add(br_869.Get(0), ((V)(3.5))))).S(" ").V(Call(r2_20, V.Undef, ((V)((ToNum(br_869.Get(1)) - 2D))))).S("L").V(Call(r2_20, V.Undef, Add(c_870.Get(0), ((V)(2D))))).S(" ").V(Call(r2_20, V.Undef, ((V)(((ToNum(c_870.Get(1)) - 1D) - ((RR_44 * ToNum(c_870.Get(2))) * 0.3)))))).S("L").V(Call(r2_20, V.Undef, ((V)((ToNum(c_870.Get(0)) - 2D))))).S(" ").V(Call(r2_20, V.Undef, ((V)(((ToNum(c_870.Get(1)) - 1D) - ((RR_44 * ToNum(c_870.Get(2))) * 0.3)))))).S("Z").End())), ((V)("#c8501e"))), backG_82);
+Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[108], _ln[108], ((V)(JsStrBuf.Begin().S("M").V(Call(r2_20, V.Undef, ((V)((ToNum(br_869.Get(0)) - 3.5))))).S(" ").V(Call(r2_20, V.Undef, ((V)((ToNum(br_869.Get(1)) - 2D))))).S("L").V(Call(r2_20, V.Undef, Add(br_869.Get(0), ((V)(3.5))))).S(" ").V(Call(r2_20, V.Undef, ((V)((ToNum(br_869.Get(1)) - 2D))))).S("L").V(Call(r2_20, V.Undef, Add(c_870.Get(0), ((V)(2D))))).S(" ").V(Call(r2_20, V.Undef, ((V)(((ToNum(c_870.Get(1)) - 1D) - ((RR_44 * ToNum(c_870.Get(2))) * 0.3)))))).S("L").V(Call(r2_20, V.Undef, ((V)((ToNum(c_870.Get(0)) - 2D))))).S(" ").V(Call(r2_20, V.Undef, ((V)(((ToNum(c_870.Get(1)) - 1D) - ((RR_44 * ToNum(c_870.Get(2))) * 0.3)))))).S("Z").End())), ((V)(GOLD_ ? "#c9962a" : "#c8501e"))), backG_82);
 arc_871 = Fn((V _arrowThis970, int _argc959, V a0_965, V a1_966, V w_967, V col_968, V[] _rest960) => {
 JsStrBuf d_971 = null;
 V g_969 = default;
@@ -1321,7 +1325,7 @@ i_972++;
 Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[109], _ln[109], ((V)(d_971.Str)), ((V)("none")), col_968, w_967, ((V)("round"))), g_969);
 return default;
 }, 5, "", true);
-Call(arc_871, V.Undef, GetC(V_53, "a", ref _ic878[15]), Add(GetC(V_53, "a", ref _ic878[16]), ((V)(System.Math.PI))), ((V)(2.6)), ((V)("#c8501e")), backG_82);
+Call(arc_871, V.Undef, GetC(V_53, "a", ref _ic878[15]), Add(GetC(V_53, "a", ref _ic878[16]), ((V)(System.Math.PI))), ((V)(2.6)), ((V)(GOLD_ ? "#c9962a" : "#c8501e")), backG_82);
 sw_872 = ((netSw_88 * FdLibm.Sin(((ToNum(t_853) - ToNum(netAt_89)) / 70D))) * FdLibm.Exp(((-(ToNum(t_853) - ToNum(netAt_89))) / 500D)));
 nd_873 = JsStrBuf.Local("");
 ring_874 = Fn((V _arrowThis985, int _argc976, V yy_982, V rr_983, V k_984, V _a981, V[] _rest977) => {
@@ -1350,7 +1354,7 @@ i_998++;
 }
 }
 Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[110], _ln[110], ((V)(nd_873.Str)), ((V)("none")), ((V)("#ffffff")), ((V)(0.9)), ((V)(0.95))), frontG_85);
-Call(arc_871, V.Undef, Add(GetC(V_53, "a", ref _ic878[18]), ((V)(System.Math.PI))), Add(GetC(V_53, "a", ref _ic878[19]), ((V)((System.Math.PI * 2D)))), ((V)(3D)), ((V)("#f07a2e")), frontG_85);
+Call(arc_871, V.Undef, Add(GetC(V_53, "a", ref _ic878[18]), ((V)(System.Math.PI))), Add(GetC(V_53, "a", ref _ic878[19]), ((V)((System.Math.PI * 2D)))), ((V)(3D)), ((V)(GOLD_ ? "#f2c24e" : "#f07a2e")), frontG_85);
 Call(S_17, V.Undef, ((V)("ellipse")), Lit(ref _sh[111], _ln[111], Call(r2_20, V.Undef, c_870.Get(0)), Call(r2_20, V.Undef, c_870.Get(1)), Call(r2_20, V.Undef, ((V)((RR_44 * ToNum(c_870.Get(2)))))), Call(r2_20, V.Undef, ((V)(((RR_44 * ToNum(c_870.Get(2))) * 0.3)))), ((V)("none")), ((V)("#ffb070")), ((V)(0.8)), ((V)(0.6))), frontG_85);
 return default;
 }, 1, "drawHoop", false);
@@ -2039,7 +2043,7 @@ slotH_86 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, bg_38);
 {
 V d_1431 = default;
 d_1431 = Call(S_17, V.Undef, ((V)("defs")), NewObj(0).V, bg_38);
-SetC(d_1431, "innerHTML", ((V)(string.Concat("<linearGradient id=\"hcPole\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#2c2c36\"/><stop offset=\"0.45\" stop-color=\"#6a6a7a\"/><stop offset=\"1\" stop-color=\"#2c2c36\"/></linearGradient>", "<linearGradient id=\"hcPad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#1f4fa8\"/><stop offset=\"0.45\" stop-color=\"#3f7fe0\"/><stop offset=\"1\" stop-color=\"#1f4fa8\"/></linearGradient>", "<linearGradient id=\"hcBoard\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.92\"/><stop offset=\"1\" stop-color=\"#d9ecf8\" stop-opacity=\"0.92\"/></linearGradient>"))), ref _ic1403[315]);
+SetC(d_1431, "innerHTML", ((V)(string.Concat((GOLD_ ? "<linearGradient id=\"hcPole\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#a8781e\"/><stop offset=\"0.45\" stop-color=\"#f6d677\"/><stop offset=\"1\" stop-color=\"#a8781e\"/></linearGradient>" : "<linearGradient id=\"hcPole\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#2c2c36\"/><stop offset=\"0.45\" stop-color=\"#6a6a7a\"/><stop offset=\"1\" stop-color=\"#2c2c36\"/></linearGradient>"), "<linearGradient id=\"hcPad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#1f4fa8\"/><stop offset=\"0.45\" stop-color=\"#3f7fe0\"/><stop offset=\"1\" stop-color=\"#1f4fa8\"/></linearGradient>", "<linearGradient id=\"hcBoard\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.92\"/><stop offset=\"1\" stop-color=\"#d9ecf8\" stop-opacity=\"0.92\"/></linearGradient>"))), ref _ic1403[315]);
 }
 hx_87 = ((V)(0D));
 netSw_88 = 0D;

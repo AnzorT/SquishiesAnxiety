@@ -885,7 +885,8 @@ namespace SquishSquad.House.View
             // creature plays: games.js yardLocked / yardNeed, main-menu.js playGame's cre())
             var S = _room.Save;
             _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, GameSquad(), null, PlayerKey,
-                g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D), g => HouseGames.Hidden("backyard", g));
+                g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D), g => HouseGames.Hidden("backyard", g),
+                g => HouseYard.StyleLocks(g, S.H.Obj("owned"), S.D));   // (2026-12-13: a game's styles not owned are locked)
             _yard.OnUp = () =>
             {
                 _camera.enabled = false; if (_yardBtn != null) _yardBtn.Visible = false; if (_yardNew != null) _yardNew.Visible = false;

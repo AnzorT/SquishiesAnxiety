@@ -198,9 +198,10 @@ namespace SquishSquad.House
             var H = S.H; string id = r.Str("id"); bool surf = IsSurf(r), lk = r.Num("lv") > Lvl;
             double own = surf ? (HouseJson.Truthy(H.Obj("rOwn")?[id]) ? 1 : 0) : H.Obj("owned")?.Num("R:" + id) ?? 0;
             // (patches.mjs, 2026-11-18: a yard game's toy shows as owned once its game is unlocked, UNLOCKED, no price, no x1)
-            var YGo = Yard(r);
-            bool on = surf && own > 0 && RnIsOn(r); string st = lk ? "lock" : (surf && own > 0) || (YGo != null && YGo.Open) ? "own" : "buy";
-            return new ShopCard { Id = id, Name = S.D.ShortName(r), Tier = "Lv " + HouseJson.JsString(r["lv"]), Price = HouseJson.JsString(r["cost"]), HasCnt = !surf && own > 0 && YGo == null, NoPrice = YGo != null && YGo.Open, Cnt = "x" + HouseJson.JsString(own), Locked = lk, On = on, Look = st,
+            // (2026-12-13: a game's style, e.g. one of the slides, is bought on its own: owned once it's bought, whatever else is)
+            var YGo = Yard(r); bool ygOwn = YGo != null && (HouseYard.IsStyle(id) ? own > 0 : YGo.Open);
+            bool on = surf && own > 0 && RnIsOn(r); string st = lk ? "lock" : (surf && own > 0) || ygOwn ? "own" : "buy";
+            return new ShopCard { Id = id, Name = S.D.ShortName(r), Tier = "Lv " + HouseJson.JsString(r["lv"]), Price = HouseJson.JsString(r["cost"]), HasCnt = !surf && own > 0 && YGo == null, NoPrice = ygOwn, Cnt = "x" + HouseJson.JsString(own), Locked = lk, On = on, Look = st,
                 BTxt = lk ? "LV " + HouseJson.JsString(r["lv"]) : st == "own" ? (YGo != null ? "UNLOCKED" : on ? "IN USE" : "OWNED") : "BUY" };
         }
 
@@ -253,11 +254,15 @@ namespace SquishSquad.House
             // (patches.mjs: a yard game's toy: what buying it does, Unlocked! once bought, no second copy, no Place it, no tag line)
             var YGd = Yard(r); if (YGd != null) T = null;
             string clubOwn = HouseClub.OwnLine(r, own);   // (2026-12-11: a Dance Club game's piece says what it opens)
+            // (2026-12-13: a game's style: what buying it adds to the game (the style's own game: the hoop's is Hoop Shot), owned once it is bought)
+            bool sty = YGd != null && HouseYard.IsStyle(id), ygOwn = YGd != null && (sty ? own > 0 : YGd.Open);
+            string styG = sty ? HouseYard.Names[YGd.Id] : null;
             string rl = HouseFrame.RLAB.TryGetValue(hr ?? "", out var n) ? n : hr;
             return new ShopDet { Id = id, Name = S.D.ShortName(r), LvTxt = (lk ? "Unlocks at Lv " : "Lv ") + HouseJson.JsString(r["lv"]), LvLock = lk,
-                Room = (r.Str("room") == "MOV" ? "Movie Room · " : "") + rl + " · " + r.Str("slotName"), Desc = YGd != null ? "A yard game: buying it unlocks " + YGd.Name + " in YARD GAMES (the button top right in the Backyard). It isn't placed in the yard." : T?.Str("note") ?? r.Str("note") ?? "",
-                Own = YGd != null ? (YGd.Open ? "Unlocked! Play " + YGd.Name + " in YARD GAMES" : "") : clubOwn != null ? clubOwn : surf ? (own > 0 ? (on ? "Up in the " + rl : "You own this") : "") : (own > 0 ? "You own " + HouseJson.JsString(own) : ""),
-                Locked = lk, LockTxt = "Unlocks at level " + HouseJson.JsString(r["lv"]), CanBuy = !lk && !(surf && own > 0) && !(YGd != null && YGd.Open), Price = HouseJson.JsString(r["cost"]), CanAfford = can,
+                Room = (r.Str("room") == "MOV" ? "Movie Room · " : "") + rl + " · " + r.Str("slotName"),
+                Desc = sty ? "A yard game: buying it unlocks " + (YGd.Open ? "this style in " + styG : YGd.Name + ", with this style in " + styG + ",") + " in YARD GAMES (the button top right in the Backyard). It isn't placed in the yard." : YGd != null ? "A yard game: buying it unlocks " + YGd.Name + " in YARD GAMES (the button top right in the Backyard). It isn't placed in the yard." : T?.Str("note") ?? r.Str("note") ?? "",
+                Own = YGd != null ? (ygOwn ? (sty ? "Unlocked! Pick it in " + styG + " in YARD GAMES" : "Unlocked! Play " + YGd.Name + " in YARD GAMES") : "") : clubOwn != null ? clubOwn : surf ? (own > 0 ? (on ? "Up in the " + rl : "You own this") : "") : (own > 0 ? "You own " + HouseJson.JsString(own) : ""),
+                Locked = lk, LockTxt = "Unlocks at level " + HouseJson.JsString(r["lv"]), CanBuy = !lk && !(surf && own > 0) && !ygOwn, Price = HouseJson.JsString(r["cost"]), CanAfford = can,
                 HasPlace = !lk && own > 0 && !on && YGd == null, PlaceTxt = surf ? "Put it up" : "Place it", What = T?.Str("what") ?? "", Sec = T?.Str("sec") ?? "" };
         }
 
@@ -269,7 +274,10 @@ namespace SquishSquad.House
             if (r.Num("lv") > Lvl) { Toast("Reach level " + HouseJson.JsString(r["lv"]) + " to buy this"); return false; }
             bool surf = IsSurf(r); if (surf && HouseJson.Truthy(H.Obj("rOwn")?[id])) return true;
             // (patches.mjs: a yard game's toy is bought once; any one of its toys unlocks the game, the others aren't sold after it)
-            var YGb = Yard(r); if (YGb != null && YGb.Open) { Toast(YGb.Name + (YGb.Many ? " are already unlocked: play them" : " is already unlocked: play it") + " in YARD GAMES"); return false; }
+            // (2026-12-13: a game's style is bought once on its own, the game's other styles still for sale)
+            var YGb = Yard(r); bool styB = YGb != null && HouseYard.IsStyle(id), gameWasOpen = YGb != null && YGb.Open;
+            if (styB && (H.Obj("owned")?.Num("R:" + id) ?? 0) > 0) { Toast("You already have it: pick it in " + HouseYard.Names[YGb.Id] + " in YARD GAMES"); return false; }
+            if (!styB && YGb != null && YGb.Open) { Toast(YGb.Name + (YGb.Many ? " are already unlocked: play them" : " is already unlocked: play it") + " in YARD GAMES"); return false; }
             bool bedWasOpen = HouseBedroom.IsBed(r) && HouseBedroom.SleepoverOpen(S);
             string clubGame = HouseClub.GameOf(r); bool clubWasOpen = clubGame != null && HouseClub.Open(S, clubGame);
             if (!FreeShop && r.Num("cost") > 0) { bool ok = false; try { ok = Spend(r.Num("cost")); } catch (Exception) { } if (!ok) { Toast("Not enough coins"); return false; } }
@@ -280,7 +288,9 @@ namespace SquishSquad.House
             // (2026-12-08) a game opened: "NEW GAME UNLOCKED!" over the Catalog (GameUnlocked: the screen's reveal), else
             // the toast says so
             GameUnlock opened = null;
-            if (YGb != null) { opened = new GameUnlock { Room = "backyard", Item = S.D.ShortName(r), Games = HouseYard.ShownSibs(YGb.Id) }; foreach (var k in opened.Games) YardNew?.Invoke(k); }
+            // (2026-12-13) a style of a game already open: the toast says where to pick it (no reveal: no game opened)
+            if (YGb != null && styB && gameWasOpen) { Toast(S.D.ShortName(r) + " unlocked! Pick it in " + HouseYard.Names[YGb.Id] + " in YARD GAMES"); YardNew?.Invoke(YGb.Id); }
+            else if (YGb != null) { opened = new GameUnlock { Room = "backyard", Item = S.D.ShortName(r), Games = HouseYard.ShownSibs(YGb.Id) }; foreach (var k in opened.Games) YardNew?.Invoke(k); }
             else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S) && !HouseGames.Hidden("bedroom", HouseBedroom.Game)) { opened = new GameUnlock { Room = "bedroom", Item = S.D.ShortName(r), Games = { HouseBedroom.Game } }; BedroomNew?.Invoke(); }
             // (2026-12-11) the Dance Club's: the first DJ decks open Drop the Beat, the arcade Dance Machine, the table Air Hockey
             else if (clubGame != null && !clubWasOpen && HouseClub.Open(S, clubGame) && !HouseGames.Hidden(HouseClub.Room, clubGame)) { opened = new GameUnlock { Room = HouseClub.Room, Item = S.D.ShortName(r), Games = { clubGame } }; ClubNew?.Invoke(clubGame); }

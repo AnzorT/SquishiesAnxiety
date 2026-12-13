@@ -1436,6 +1436,52 @@ landing on the same frames. Yard Games page: Hoop Shot's and Bounce Dunk's cards
 Bounce Dunk and Hoop Climb not played on the phone here (played later that day: "Yard games: the HOW TO PLAY card,
 PLAY AGAIN and PLAY" at the top).
 
+## The yard games' styles, the slide's lengths and the gold hoop: in the code (2026-12-13, branch `claude/eloquent-feynman-tmjvjm`, on develop)
+
+The user: "slides you haven't bought show greyed with a padlock and what to buy. The best slide you own is picked by
+default ... same for all the other yard games that you can choose the style in the game"; each slide its own length, the
+dearest the longest; one more basketball hoop, "same item but with gold", and the gold hoop as a style in Hoop Shot.
+Not run in Unity or on the A15 yet: checked off Unity with plain dotnet.
+
+- **The gold hoop.** YRD-126 "Gilded Driveway Basketball Hoop" (short "Gold Hoop"): the driveway hoop at tier 4
+  (lv 23, 6,800 coins), drawn gold by hoop8 for the royal band (`reno-plus32.js` in `Resources/Rig/scripts.bytes`,
+  recompiled; `catalog.json`, `house-cat.json`, `shop.json`, `edit.json`, `webgame/data/game-config.json`). Like the
+  Driveway Basketball Hoop (YRD-102) it opens Hoop Shot, Bounce Dunk and Hoop Climb (`HouseYard.Items`, games.js
+  YARD_ITEMS; the user: any of a game's toys opens it).
+- **Styles.** Three yard games have a style picker on their how-to sheet (`House/HouseYard.cs` Styles, best first):
+  Slide & Splash (Rainbow / Gold / Wooden: YRD-125 / 124 / 123; and Orange, the slide the user shaped, which is no
+  catalog toy: free to anyone with a slide, last), Bounce Up (Sport / Old: YRD-121 / 120) and Hoop Shot (Gold / Classic:
+  YRD-126 / 102; Bounce Dunk and Hoop Climb have no styles). A game still opens with any of its toys; a style with its
+  own (StyleLocks). `tools/unity/rig/yard-host.js` locks() takes them before open() (on the rig's thread, with the
+  open), which picks the first owned style in that order each time, and ui() marks the others;
+  `Games/Yard/View/YardGameArt.cs` greys them with a padlock, and a tap on one shows what to buy for 2.4 s at the
+  frame's foot (`YardScreen` / `Note`) instead of picking it. The catalog sells each style on its own
+  (`House/HouseShop.cs`: owning one slide no longer takes the others off sale; buying a style of a game already open
+  says where to pick it).
+- **The slide's lengths.** Rainbow 43,200 (as before: 3,000 m, about 2:07 unsteered), Gold 34,000 (2,361 m, 1:43),
+  Wooden and Orange 25,000 (1,736 m, 1:12); the end ramp and the five sections scale with it. **Hand-edited in the
+  compiled `Creatures/Js/Gen/S_yg_slide_js.cs`**: the zip's `yg-slide.js` isn't in the repo. Before jsc.mjs is run
+  again from `yard-mini-games.zip`, make the same change in its `yg-slide.js`: `LEN`, `RS` and `SECT` from `const` to
+  `let`, and a `setLen()` called right after make reads `look` and first thing in `reset()` (start reads the style
+  again: one picked on the sheet):
+  `LEN = look === 'rainbow' ? 43200 : look === 'gold' ? 34000 : 25000; RS = LEN - 370; SECT = [[0, 'meadow'], [7400, 'garden'], [16500, 'farm'], [26000, 'sprinkle'], [35000, 'final']].map(([s, n]) => [s * LEN / 43200, n]);`
+  and the lawn's mow stripes (drawn once in make) to `43200 + 3000` rather than `LEN + 3000`. Otherwise the next
+  compile silently puts every slide back to 43,200.
+- **Hoop Shot's Gold.** Its options `[classic, gold]`; Gold draws the pole (its gradient), its base, the arm, the
+  backboard's square and foot strip, the bracket and the rim in gold. **Hand-edited in
+  `Creatures/Js/Gen/S_yg_hoop_js.cs`** (`GOLD_`, set as the game is made) for the same reason; in the zip's
+  `yg-hoop.js` the same colours behind `ctx.G._opt === 'gold'`.
+- **Checks:** `dotnet run -c Release --project tools/unity/yard-test -- styles` (the picks, the locks, each slide's
+  length, a style picked on the sheet before PLAY, each run finishes, the hoop drawn gold only in Gold), `-- plays`,
+  `-- slideend 105` and `-- styleshots <dir>` (the sheets drawn as Unity draws them); `node
+  tools/unity/house/draw-check.mjs`; `node tools/unity/rig-test/house.mjs`; every script in `unity/Assets/Scripts`
+  compiled against Unity 2021.3's reference assemblies (only the known PerfLog / Handheld / BakedCache errors). The
+  test tools need the web build's files: with no zips here, unpack `Resources/Rig/files.bytes` (gzip of JSON
+  { path: text }) into `webgame/test/out/unity-webgame` first.
+- **Left:** the A15 numbers (`tools/unity/perf/lab.sh`); with `yardall=1` (the perf tours) every style is open too and the best
+  picked, so the tours ride Rainbow, 43,200 long as before; yard-test's `slideend` hands over no locks, so it rides Orange, now 25,000 (its numbers above
+  were at 43,200); the web app (`webgame/app/games.js`) still opens every style.
+
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 
 The user's request (2026-12-01): the bedroom's button top right opens a list of the bedroom's games, as the backyard's

@@ -3,6 +3,7 @@
 //                                                                                   reads back printed
 //   dotnet run -c Release --project tools/unity/yard-test -- slideend <km/h> [dir]  Slide & Splash's ending at that speed
 //                                                                                   (SlideEnd.cs)
+//   dotnet run -c Release --project tools/unity/yard-test -- styles                 the games' styles: locks, the pick, the slide's lengths
 //   dotnet run -c Release --project tools/unity/yard-test -- shots <capture dir>    (capture.mjs's states) drawn as Unity
 //                                                                                   draws them and compared with the app's
 using System;
@@ -87,6 +88,8 @@ static partial class Program
             "slideend" => SlideEnd(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 105, args.Length > 2 ? args[2] : null),
             "sprites" => SpritesSim(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 85, args.Length > 2 ? int.Parse(args[2]) : 2400, args.Length <= 3 || args[3] != "0"),
             "plays" => Plays(args.Length > 1 ? args[1..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
+            "styles" => Styles(),
+            "styleshots" => StyleShots(args.Length > 1 ? args[1] : "out/styles"),
             "mount" => MountTime(args.Length > 1 ? args[1..] : new[] { "mittens", "poppy", "bao" }),
             _ => 1,
         };

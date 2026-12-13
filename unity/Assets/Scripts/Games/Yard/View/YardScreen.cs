@@ -45,12 +45,13 @@ namespace SquishSquad.Games.Yard.View
 
         /// <summary>player: the menu's creature (it plays every game, as the app's page picks it); open: is a game open
         /// (HouseYard.Locked: a toy of it bought); need: what a locked game's tap says (HouseYard.NeedText); hidden: a game
-        /// left off the page (config/hiddenGames: House/HouseGames).</summary>
-        public static YardScreen Create(Transform parent, IList<string> roster, Func<string, string> nameOf, string player = null, Func<string, bool> open = null, Func<string, string> need = null, Func<string, bool> hidden = null)
+        /// left off the page (config/hiddenGames: House/HouseGames); styles: a game's styles the player doesn't own
+        /// (HouseYard.StyleLocks: option id -> what its tap says, null when owned).</summary>
+        public static YardScreen Create(Transform parent, IList<string> roster, Func<string, string> nameOf, string player = null, Func<string, bool> open = null, Func<string, string> need = null, Func<string, bool> hidden = null, Func<string, IDictionary<string, string>> styles = null)
         {
             var go = new GameObject("yard games"); go.transform.SetParent(parent, false);
             var s = go.AddComponent<YardScreen>(); go.AddComponent<YardLate>();
-            s._player = player; s._open = open; s._need = need; s._hidden = hidden;
+            s._player = player; s._open = open; s._need = need; s._hidden = hidden; s._styles = styles;
             s._roster = roster != null && roster.Count > 0 ? roster : new[] { "biscuit", "pip", "mallow", "nimbo", "ribbit", "bao", "mittens", "sealy", "frybo", "poppy" };
             s._nameOf = nameOf ?? (k => string.IsNullOrEmpty(k) ? k : char.ToUpperInvariant(k[0]) + k.Substring(1));
             return s;
@@ -199,12 +200,15 @@ namespace SquishSquad.Games.Yard.View
             catch (Exception e) { Debug.LogWarning("[YardScreen] " + id + ": " + e.Message); }
             if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); ClearCover(); OpenPage(); return; }
             _opening = id; _opened = 0;
-            var key = PlayerKey;
+            // the styles the player doesn't own: read here, on the main thread (PerfLab yardall=1: every style open too, the
+            // best picked, so a tour measures the same game: Slide & Splash's Rainbow, the longest)
+            var key = PlayerKey; var locks = _styles?.Invoke(id);
+            if (locks != null && SquishSquad.App.PerfLab.YardAll) { var all = new Dictionary<string, string>(); foreach (var k in locks.Keys) all[k] = null; locks = all; }
             YardJs.CamLite = SquishSquad.App.PerfLab.CamLite;
             RigThread.PostLong(() =>
             {
                 bool done = false;
-                try { done = YardJs.Open(id, key); }
+                try { YardJs.Locks(id, locks); done = YardJs.Open(id, key); }
                 catch (Exception e) { Debug.LogWarning("[YardScreen] " + id + ": " + e.Message); }
                 System.Threading.Volatile.Write(ref _opened, done ? 1 : 2);
             });
@@ -248,7 +252,7 @@ namespace SquishSquad.Games.Yard.View
         {
             var g = _gm.G;
             long p0 = SquishSquad.App.PerfLog.Mark();
-            var u = YardJs.Ui();
+            var u = YardJs.Ui(); _ui = u;
             SquishSquad.App.PerfLog.Add("yard: ui state", p0);
             // a move into the play without a tap seen (a game restarting itself): the cover over it as well (taps on
             // PLAY and the results' buttons arm it in GameInput, earlier)
@@ -1059,12 +1063,18 @@ namespace SquishSquad.Games.Yard.View
             if (pr == "back") Tell(() => YardJs.Click("back"));
             else if (pr == "iback") Tell(() => YardJs.Click("iback"));
             else if (pr == "play") { Tell(() => YardJs.Click("play")); ArmCover(); }
-            else if (pr.StartsWith("opt:")) { int ci = int.Parse(pr.Substring(4)); Tell(() => YardJs.Click("opt", ci)); }
+            else if (pr.StartsWith("opt:"))
+            {
+                // (2026-12-13) a style the player doesn't own says what to buy instead of being picked
+                int ci = int.Parse(pr.Substring(4)); var ops = _ui?.IntroSheet?.Opts;
+                if (ops != null && ci < ops.Count && !string.IsNullOrEmpty(ops[ci].need)) { _gm.Note(ops[ci].need, Now); Sfx("tap"); }
+                else Tell(() => YardJs.Click("opt", ci));
+            }
             else if (pr.StartsWith("res:")) { int ci = int.Parse(pr.Substring(4)); Tell(() => YardJs.Click("res", ci)); }   // (no cover here: "Yard games" would flash it over the card; a restart's arm is DrawGame's)
         }
 
         // ---------- the page of the games ----------
-        string _player; Func<string, bool> _open, _hidden; Func<string, string> _need;
+        string _player; Func<string, bool> _open, _hidden; Func<string, string> _need; Func<string, IDictionary<string, string>> _styles; YardUi _ui;
         static YardPageLayout _layout;
         YardPageModel _page; CharactersPageView _pv;
         void OpenPage()

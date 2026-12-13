@@ -27,7 +27,7 @@ namespace SquishSquad.Games.Yard
         public readonly List<Toast> Toasts = new List<Toast>();
         /// <summary>Slide & Splash's two lane arrows while you ride (yg-slide.js .ygs-btn): on the right edge or the left, the arrow's SVG.</summary>
         public readonly List<(bool right, string icon)> Pad = new List<(bool, string)>();
-        public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on)> Opts = new List<(string, bool)>(); public string Best = "", Color = ""; }
+        public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on, string need)> Opts = new List<(string, bool, string)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
         public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
         public List<string> Buttons = new List<string>(); }
@@ -56,6 +56,25 @@ namespace SquishSquad.Games.Yard
         /// <summary>(2026-12-07) Hoop Shot's walk: its yard, drawn again every frame while the camera moves, is the lighter one
         /// (yg-hoop.js drawCourt lo: YardGames.camLite, set by yard-host.js open). PerfLab camlite=0: the whole yard.</summary>
         public static bool CamLite = true;
+        /// <summary>(2026-12-13) The styles of game `id` the player doesn't own (option id -> what its tap says; null: owned),
+        /// before Open: the game starts with the first owned one and the intro shows the others locked. Null: all open.</summary>
+        public static void Locks(string id, IDictionary<string, string> locks)
+        {
+            var sb = new System.Text.StringBuilder("{");
+            if (locks != null && id != null)
+            {
+                sb.Append(Q(id)).Append(":{"); bool first = true;
+                foreach (var kv in locks) { if (!first) sb.Append(','); first = false; sb.Append(Q(kv.Key)).Append(':').Append(kv.Value == null ? "null" : Q(kv.Value)); }
+                sb.Append('}');
+            }
+            Call("locks", sb.Append('}').ToString());
+        }
+        static string Q(string s)
+        {
+            var sb = new System.Text.StringBuilder("\"");
+            foreach (var c in s) { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4")); else sb.Append(c); }
+            return sb.Append('"').ToString();
+        }
         /// <summary>Back to the hub (the game stops, its creatures leave).</summary>
         public static void Close() => Call("close");
         /// <summary>Whether the game went back to the hub itself (its back orb, YARD GAMES on the results).</summary>
@@ -175,7 +194,7 @@ namespace SquishSquad.Games.Yard
             {
                 var s = new YardUi.Intro { Best = S(i, "best"), Color = S(i, "color") };
                 foreach (var h in Each(i, "how")) s.How.Add(Rt.ToStr(h));
-                foreach (var p in Each(i, "opts")) s.Opts.Add((S(p, "label"), Rt.Truthy(Rt.Get(p, "on"))));
+                foreach (var p in Each(i, "opts")) s.Opts.Add((S(p, "label"), Rt.Truthy(Rt.Get(p, "on")), S(p, "lock")));
                 u.IntroSheet = s;
             }
             var r = Rt.Get(o, "result");

@@ -18,7 +18,7 @@ namespace SquishSquad.House
         // and bounce dunk as the games for the basketball yard games"): Hoop Shot, Bounce Dunk and Hoop Climb.
         public static readonly Dictionary<string, string[]> Items = new Dictionary<string, string[]>
         {
-            ["hoop"] = new[] { "YRD-102" }, ["dunk"] = new[] { "YRD-102" }, ["climb"] = new[] { "YRD-102" }, ["soccer"] = new[] { "YRD-104" }, ["hop"] = new[] { "YRD-101" }, ["tramp"] = new[] { "YRD-120", "YRD-121" },
+            ["hoop"] = new[] { "YRD-102", "YRD-126" }, ["dunk"] = new[] { "YRD-102", "YRD-126" }, ["climb"] = new[] { "YRD-102", "YRD-126" }, ["soccer"] = new[] { "YRD-104" }, ["hop"] = new[] { "YRD-101" }, ["tramp"] = new[] { "YRD-120", "YRD-121" },
             ["slide"] = new[] { "YRD-123", "YRD-124", "YRD-125" }, ["corn"] = new[] { "YRD-037" }, ["pong"] = new[] { "YRD-057" },
         };
         static readonly (string id, Regex re)[] Re =
@@ -106,6 +106,45 @@ namespace SquishSquad.House
             if (rooms == null) return;
             foreach (var rk in new List<string>(rooms.Keys))
                 if (rooms[rk] is List<object> L) L.RemoveAll(o => o is JObj it && GameKey(it.Str("t")) != null);
+        }
+
+        // ---- the games' styles (2026-12-13, the user: the style picked in a game is one you own: "slides you haven't bought
+        // show greyed with a padlock and what to buy; the best slide you own is picked by default ... same for all the other
+        // yard games that you can choose the style in the game"). A game's options (yard-games.js G.options), listed
+        // here best first (this order, not the game's, picks the default), each belong to one toy of the catalog (null: free);
+        // a game is open with any of its toys, and a style with its own. Bounce Dunk, Hoop Climb, Penalty Kick, Hopscotch,
+        // Cornhole and Ping-Pong have no options.
+        public static readonly Dictionary<string, (string opt, string item)[]> Styles = new Dictionary<string, (string, string)[]>
+        {
+            // (Orange, the slide the user shaped, is no catalog toy: free to anyone with a slide,
+            // last so a bought slide is picked first)
+            ["slide"] = new[] { ("rainbow", "YRD-125"), ("gold", "YRD-124"), ("wood", "YRD-123"), ("orange", (string)null) },
+            ["tramp"] = new[] { ("sport", "YRD-121"), ("old", "YRD-120") },
+            // (the user: "add the gold hoop style in hoop shot": Hoop Shot only; Bounce Dunk and Hoop Climb open with either hoop, unstyled)
+            ["hoop"] = new[] { ("gold", "YRD-126"), ("classic", "YRD-102") },
+        };
+
+        /// <summary>Whether an item ('R:YRD-124' or 'YRD-124') is one of a game's styles (then each is bought on its own).</summary>
+        public static bool IsStyle(string id)
+        {
+            var k = (id ?? "").StartsWith("R:") ? id.Substring(2) : id ?? "";
+            foreach (var kv in Styles) foreach (var (_, item) in kv.Value) if (item != null && item == k) return true;
+            return false;
+        }
+
+        /// <summary>A game's styles: option id -> null when its toy is owned, else what its tap says (the toy to buy and its
+        /// price). Null for a game without styles.</summary>
+        public static Dictionary<string, string> StyleLocks(string game, JObj owned, HouseData d)
+        {
+            if (game == null || !Styles.TryGetValue(game, out var st)) return null;
+            var o = new Dictionary<string, string>();
+            foreach (var (opt, item) in st)
+            {
+                if (item == null || (owned?.Num("R:" + item) ?? 0) > 0) { o[opt] = null; continue; }
+                var r = d?.Row(item); var c = r?.Num("cost") ?? 0;
+                o[opt] = "Buy the " + (r?.Str("name") ?? item) + " in the Backyard catalog" + (c > 0 ? " (" + c.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " coins)" : "");
+            }
+            return o;
         }
 
         /// <summary>The cheapest toy that opens a game (yardToy) and the words for buying it (yardNeedText).</summary>

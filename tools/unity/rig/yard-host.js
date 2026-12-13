@@ -15,12 +15,15 @@
 //   sfx()              the synth sounds asked for since the last call (YardGames.SFX names: Unity plays its own clips)
 //   closed()           whether the game went back to the hub (its back orb, YARD GAMES): Unity closes it
 //   saved()            the bests and plays (localStorage yardgames.v1), to keep on the device
+//   locks(json)        (2026-12-13) the games' styles the player doesn't own: { game: { option id: what its tap says,
+//                      or null when owned } }, best first. open() then picks the first owned one,
+//                      and ui() marks the others locked (Unity greys them and says what to buy instead of picking them)
 // The saved bests come in before yard-games.js reads them: Unity hands them over as the file 'local/yardgames.v1'.
 // Plain ES2017.
 (function (G) {
   'use strict';
   try { var s0 = G.__readFile && G.__readFile('local/yardgames.v1'); if (s0) G.localStorage.setItem('yardgames.v1', s0); } catch (e) { /* none yet */ }
-  var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0;
+  var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0, LOCKS = {}, cur = null;
   var f0 = function () {};
   function Y() { return G.YardGames; }
   // (2026-11-28) an element found by a single class is kept and given again while it's still under the root and still has
@@ -67,6 +70,13 @@
       var y = Y(); if (!y || !y.mount) return false;
       y.camLite = lite !== false;
       var g = y.GAMES.filter(function (x) { return x.id === id; })[0]; if (!g) return false;
+      // (2026-12-13, the user: "the best slide you own is picked by default") the style: the first option the player owns,
+      // in the locks' order (Unity lists them best first), each time the game opens
+      cur = g; var lk = LOCKS[id];
+      if (g.options && lk) {
+        var own = Object.keys(lk).filter(function (k) { return !lk[k] && g.options.some(function (o) { return o.id === k; }); });
+        if (own.length) g._opt = own[0];
+      }
       if (!root) { root = document.createElement('div'); root.className = 'sq-yard-host'; document.body.appendChild(root); }
       sfx = [];
       app = y.mount(root);
@@ -133,7 +143,8 @@
       if (o.phase === 'intro') {
         var sh = q('.yg-isheet'), how = [], li = sh ? sh.querySelectorAll('.yg-how li') : [], opts = [], ob = sh ? sh.querySelectorAll('.yg-opt') : [];
         for (var k = 0; k < li.length; k++) how.push(li[k].textContent);
-        for (var p = 0; p < ob.length; p++) opts.push({ label: ob[p].textContent, on: cls(ob[p], 'on') });
+        var lk2 = cur && LOCKS[cur.id], og = cur && cur.options ? cur.options : [];
+        for (var p = 0; p < ob.length; p++) opts.push({ label: ob[p].textContent, on: cls(ob[p], 'on'), lock: (lk2 && og[p] && lk2[og[p].id]) || '' });
         o.intro = { how: how, opts: opts, best: txt(sh ? sh.querySelector('.yg-best') : null), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
       } else if (o.phase === 'result') {
         var rc = q('.yg-res'), st = rc ? (rc.querySelector('.yg-stars') ? rc.querySelectorAll('.yg-star.on').length : -1) : 0,   // (-1: no stars row: the coin games, Bounce Dunk and Hoop Climb)
@@ -166,6 +177,7 @@
     },
     sfx: function () { var s = sfx; sfx = []; return s; },
     saved: function () { try { return G.localStorage.getItem('yardgames.v1'); } catch (e) { return null; } },
+    locks: function (json) { try { LOCKS = JSON.parse(json) || {}; } catch (e) { LOCKS = {}; } },
   };
   // the app's page has window.SquishApp (the patched yard-games.js reads it: the results' YARD GAMES button); its other
   // hooks (yardPopup) restyle the page's own cards, which Unity draws itself. (rig-look.js read it at its load, before

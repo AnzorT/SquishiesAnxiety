@@ -137,7 +137,7 @@
   // new hoop or slide in the catalog opens its game as well.
   // The Basketball Hoop opens three games (2026-12-07, the user: "we will take the current game i have, hoop climb and
   // bounce dunk as the games for the basketball yard games"): Hoop Shot, Bounce Dunk and Hoop Climb, three cards.
-  var YARD_ITEMS = { hoop: ['YRD-102'], dunk: ['YRD-102'], climb: ['YRD-102'], soccer: ['YRD-104'], hop: ['YRD-101'], tramp: ['YRD-120', 'YRD-121'], slide: ['YRD-123', 'YRD-124', 'YRD-125'], corn: ['YRD-037'], pong: ['YRD-057'] };
+  var YARD_ITEMS = { hoop: ['YRD-102', 'YRD-126'], dunk: ['YRD-102', 'YRD-126'], climb: ['YRD-102', 'YRD-126'], soccer: ['YRD-104'], hop: ['YRD-101'], tramp: ['YRD-120', 'YRD-121'], slide: ['YRD-123', 'YRD-124', 'YRD-125'], corn: ['YRD-037'], pong: ['YRD-057'] };
   var YARD_RE = { hoop: /basketball hoop/i, dunk: /basketball hoop/i, climb: /basketball hoop/i, soccer: /soccer goal/i, hop: /hopscotch/i, tramp: /trampoline/i, slide: /\bslide\b/i, corn: /cornhole/i, pong: /ping-?pong|table tennis/i };
   var idCache = {};   // (per game, for the catalog rows it was worked out from: the catalog asks on every draw)
   function yardIds(id) {
