@@ -371,7 +371,7 @@ namespace SquishSquad.Games.Park
                 tgt = Math.Atan2(s.Tx - s.X, (s.Ty - s.Y) * 1.4) * 180 / Math.PI;
                 double a = Math.Abs(tgt), sg = tgt < 0 ? -1 : 1; tgt = sg * (a <= 90 ? Math.Min(a, SideMax) : Math.Max(a, 180 - SideMax));
             }
-            else if (hug) tgt = -s.HugDir * 44;
+            else if (hug) tgt = -s.HugDir * 6;   // (faces to you, only a hint turned: the user, 2026-12-13)
             else if (cry) tgt = 0;
             else if (drag) tgt = s.Face * 22;
             else tgt = s.Face * (s.FidKind == 1 && t - s.FidAt < 1.3 ? 58 : 14);
@@ -382,11 +382,12 @@ namespace SquishSquad.Games.Park
             E["spin"] = s.Spin;
             if (hug)
             {
-                // happy all over; the arm on the partner's side reaches up and over, the other round the front, squeezing
+                // happy all over, its face to you; the arm on the partner's side reaches out to it (armR is the one on
+                // your right), the other kept in, squeezing
                 double into = HugDur - s.HugT, q = Math.Min(1, into / 0.25) * (s.HugT < 0.25 ? s.HugT / 0.25 : 1);
                 double sq = into > 0.4 && into < 1.25 ? Math.Pow(Math.Sin((into - 0.4) / 0.85 * Math.PI * 3), 2) : 0;
                 Add(E, "hap", q); Add(E, "smile", q); Add(E, "close", 0.35 * sq);
-                Add(E, s.HugDir < 0 ? "armR" : "armL", (150 + 15 * sq) * q); Add(E, s.HugDir < 0 ? "armL" : "armR", (95 + 20 * sq) * q);
+                Add(E, s.HugDir < 0 ? "armR" : "armL", (100 + 14 * sq) * q); Add(E, s.HugDir < 0 ? "armL" : "armR", (8 + 6 * sq) * q);
             }
             else if (drag)
             {

@@ -68,7 +68,7 @@ public static partial class Program
         for (int i = 0; i < 20; i++) RigHost.Frame(16);
         var st = new SquishSquad.House.HouseWalk.State();
         var E = new Dictionary<string, double>();
-        var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1200\" height=\"900\" viewBox=\"0 0 600 300\" style=\"background:#fff\">");
+        var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"1200\" height=\"900\" viewBox=\"0 0 600 450\" style=\"background:#fff\">");
         void Cell(int n, string label)
         {
             var creature = RigHost.Svg(id);
@@ -87,8 +87,9 @@ public static partial class Program
         Walk(90, 0.5); Cell(1, "walk right a"); Walk(90, 0.12); Cell(2, "walk right b"); Walk(90, 0.12); Cell(3, "walk right c");
         Walk(-90, 0.5); Cell(4, "walk left"); Walk(45, 0.5); Cell(5, "walk 3/4");
         RigHost.Native("playMove", id, key, "park_hug");
-        E.Clear(); E["armL"] = 150; E["armR"] = 150; RigHost.Ext(id, E); for (int i = 0; i < 40; i++) RigHost.Frame(16); Cell(6, "park_hug arms150");
-        E["spin"] = 30; E["armL"] = 20; E["armR"] = 150; E["hap"] = 1; RigHost.Ext(id, E); for (int i = 0; i < 40; i++) RigHost.Frame(16); Cell(7, "spin30 armR150");
+        E.Clear(); E["armR"] = 85; E["armL"] = 30; E["hap"] = 1; E["smile"] = 1; RigHost.Ext(id, E); for (int i = 0; i < 40; i++) RigHost.Frame(16); Cell(6, "armR85 armL30");
+        E["armR"] = 110; E["armL"] = 45; RigHost.Ext(id, E); for (int i = 0; i < 40; i++) RigHost.Frame(16); Cell(7, "armR110 armL45");
+        E["armR"] = 130; E["armL"] = 60; E["spin"] = 12; RigHost.Ext(id, E); for (int i = 0; i < 40; i++) RigHost.Frame(16); Cell(8, "armR130 armL60 spin12");
         RigHost.Native("playMove", id, key, "idle");
         E.Clear(); E["armL"] = 150; E["armR"] = 150; RigHost.Ext(id, E); for (int i = 0; i < 40; i++) RigHost.Frame(16); Cell(8, "idle arms150");
         RigHost.Native("playMove", id, key, "idle");

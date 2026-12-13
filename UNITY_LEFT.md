@@ -29,7 +29,7 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   the way they go (never past 64 degrees side-on, so the face shows); worried / teary / startled / happy faces and the
   arms by ext channels (sent only when the rounded numbers change); a hug plays the new rig move `park_hug`
   (`webgame/design-rig/rive-rig.js`: a slow breath, arms free to reach, regenerated into `Creatures/Js/Gen` by
-  `tools/unity/rig/jsc.mjs`), turned 44 degrees to the partner, the near arm up high; crying plays `sob`. At most 8
+  `tools/unity/rig/jsc.mjs`), facing you, the arm on the partner's side reaching out to it (armR ~100); crying plays `sob`. At most 8
   in the room. **Perf to check on the A15:** up to 8 rigs stepping (Bubble Scrub shows 8 too), and HouseWalk.Step
   makes a small dictionary per walking creature a frame (as in the Crib). The tool draws the rigs too (`RigSupport.cs`;
   `RIGS=0` leaves them out; `rigprobe <dir> <key>` draws one creature's poses).
