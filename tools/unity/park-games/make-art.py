@@ -173,13 +173,17 @@ def sleepy():
 
 
 # ---- Squeeze Through's walls (squeeze.html)
+# (the wall stands on the ground the runner stands on, and each hole is cut right through its foot: nothing under the
+# doorway - the user, 2026-12-14: "i want them to be on the ground ... there is currently a gap between the character
+# and the ground". The cut goes on past the wall's bottom, through its outline)
 GY, TOPY, PW = 600, 118, 340
-WH = GY + 26 - TOPY
+WH = GY - TOPY
 gy = GY - TOPY
+gb = gy + 30
 HOLE = {
-    'tall': f'M116 {gy} V{gy - 246} A54 54 0 0 1 224 {gy - 246} V{gy} Z',
-    'flat': f'M44 {gy} V{gy - 80} Q44 {gy - 116} 80 {gy - 116} H260 Q296 {gy - 116} 296 {gy - 80} V{gy} Z',
-    'tiny': f'M110 {gy} V{gy - 58} A60 60 0 0 1 230 {gy - 58} V{gy} Z',
+    'tall': f'M116 {gb} V{gy - 246} A54 54 0 0 1 224 {gy - 246} V{gb} Z',
+    'flat': f'M44 {gb} V{gy - 80} Q44 {gy - 116} 80 {gy - 116} H260 Q296 {gy - 116} 296 {gy - 80} V{gb} Z',
+    'tiny': f'M110 {gb} V{gy - 58} A60 60 0 0 1 230 {gy - 58} V{gb} Z',
 }
 
 
@@ -248,7 +252,7 @@ def walls():
                 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{PW + 40}" height="{WH + 50}" viewBox="-20 -20 {PW + 40} {WH + 50}">'
                        f'<defs><mask id="m" maskUnits="userSpaceOnUse" x="-20" y="-20" width="{PW + 40}" height="{WH + 60}"><rect x="-20" y="-20" width="{PW + 40}" height="{WH + 60}" fill="#fff"/><path d="{HOLE[shape]}" fill="#000"/></mask></defs>'
                        f'<ellipse cx="170" cy="{WH + 4}" rx="190" ry="20" fill="rgba(40,80,20,.28)"/>'
-                       f'<g mask="url(#m)"><g{filt}>{art}</g><rect x="0" y="{gy}" width="{PW}" height="{WH - gy}" fill="rgba(60,40,20,.18)"/></g></svg>')
+                       f'<g mask="url(#m)"><g{filt}>{art}</g></g></svg>')
                 render(svg, os.path.join(d, f'{style}-{shape}{"-gold" if gold else ""}.png'), 1.5)
 
 
