@@ -51,6 +51,13 @@ namespace SquishSquad.Games.Park
         Affine View { get; }
     }
 
+    /// <summary>A game with its own ending before the results card (Squeeze Through's last bonk, 2026-12-14): how long
+    /// it plays once the run's over (ms; the others: 1100).</summary>
+    public interface IParkEnding
+    {
+        double EndMs { get; }
+    }
+
     public interface IParkCounted
     {
         /// <summary>What the counter counts ("hugs").</summary>
