@@ -560,11 +560,14 @@ namespace SquishSquad.Games.Yard.View
         static readonly string[] LenWord = { "Short", "Medium", "Long" };
         // (2026-12-14, the user: "show the genuine trampolines images instead of just a color") a style's own picture: the
         // toy as the Catalog draws it (tools/unity/yard-test/tramp-pics.mjs; 360 x 257), in place of the swatch
-        static readonly Dictionary<string, string> StylePic = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        // (and the slides' too, the user the same day: the Orange, no catalog toy, the Gold slide tinted orange); with
+        // each picture's width / height
+        static readonly Dictionary<string, (string href, double aspect)> StylePic = new Dictionary<string, (string, double)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Sport Trampoline"] = "Yard/game/tramp-sport", ["Old Trampoline"] = "Yard/game/tramp-old",
+            ["Sport Trampoline"] = ("Yard/game/tramp-sport", 360.0 / 255), ["Old Trampoline"] = ("Yard/game/tramp-old", 360.0 / 252),
+            ["Wooden"] = ("Yard/game/slide-wood", 360.0 / 313), ["Gold"] = ("Yard/game/slide-gold", 360.0 / 353),
+            ["Rainbow"] = ("Yard/game/slide-rainbow", 360.0 / 317), ["Orange"] = ("Yard/game/slide-orange", 360.0 / 353),
         };
-        const double StylePicAspect = 360.0 / 257;
 
         void Picker(List<YardDraw> o, YardUi u, double now)
         {
@@ -643,9 +646,9 @@ namespace SquishSquad.Games.Yard.View
                     else if (StylePic.TryGetValue(t.op.label, out var pic))
                         {
                         // the toy's own picture (greyed when it's not owned), its name under it
-                        double ph = picH, pw = Math.Min(t.w - 4 * Cq, ph * StylePicAspect); ph = pw / StylePicAspect;
+                        double ph = picH, pw = Math.Min(t.w - 4 * Cq, ph * pic.aspect); ph = pw / pic.aspect;
                         double py = top + (picH - ph) / 2;
-                        s.Raw($"<image href=\"{pic}\" x=\"{F(cx - pw / 2)}\" y=\"{F(py)}\" width=\"{F(pw)}\" height=\"{F(ph)}\" preserveAspectRatio=\"xMidYMid meet\"{(lck ? " opacity=\"0.5\"" : "")}/>");
+                        s.Raw($"<image href=\"{pic.href}\" x=\"{F(cx - pw / 2)}\" y=\"{F(py)}\" width=\"{F(pw)}\" height=\"{F(ph)}\" preserveAspectRatio=\"xMidYMid meet\"{(lck ? " opacity=\"0.5\"" : "")}/>");
                         s.Text(t.op.label, (float)t.x, (float)(top + picH + 1.6 * Cq), T(Fred, 3.6, ink, 1), (float)t.w, 0.5f);
                         }
                     else

@@ -1,3 +1,5 @@
+// Slide & Splash's (2026-12-14, the user: "show the slides' real pictures instead of colors too"): the Wooden,
+// Gold and Rainbow slides (YRD-123 / 124 / 125) the same way; the Orange (no catalog toy) the Gold slide tinted orange.
 // Bounce Up's choosing screen (2026-12-14, the user: "show the genuine trampolines images instead of just a color"):
 // the two trampolines' own Catalog drawings (YRD-120 Patched Hand-Me-Down, YRD-121 Round Sport with Safety Pad), made
 // by the house's draw host (__house.variant, as HouseDraw / the Catalog's cards do) in Node, then drawn to PNG (trimmed,
@@ -19,17 +21,19 @@ const canonIds = (t) => { const m = new Map(); for (const x of t.matchAll(/\bid=
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch(); const page = await browser.newPage({ deviceScaleFactor: 1 });
 const out = path.join(REPO, 'unity/Assets/Resources/Yard/game');
-for (const [id, name] of [['YRD-120', 'tramp-old'], ['YRD-121', 'tramp-sport']]) {
+const ONLY = process.argv[2] ? process.argv[2].split(',') : null;
+for (const [id, name, filter] of [['YRD-120', 'tramp-old'], ['YRD-121', 'tramp-sport'], ['YRD-123', 'slide-wood'], ['YRD-124', 'slide-gold'], ['YRD-125', 'slide-rainbow'], ['YRD-124', 'slide-orange', 'hue-rotate(-28deg) saturate(1.8) brightness(1.02)']]) {
+  if (ONLY && !ONLY.includes(name)) continue;
   const D = JSON.parse(vm.runInContext(`__house.variant(${JSON.stringify(id)}, null, "", null)`, ctx));
   const svg = D.whole || D.src;
   if (!svg || !svg.startsWith('<')) throw new Error(id + ': no drawing');
   await page.setContent(`<html><body style="margin:0;background:transparent">${svg}</body></html>`);
   // the drawing at 360 px wide, trimmed to what it paints
-  const box = await page.evaluate(() => {
+  const box = await page.evaluate((f) => {
     const s = document.querySelector('svg'); const bb = s.getBBox(); const k = 360 / bb.width;
     s.setAttribute('viewBox', `${bb.x} ${bb.y} ${bb.width} ${bb.height}`); s.setAttribute('width', 360); s.setAttribute('height', bb.height * k);
-    s.style.display = 'block'; return { w: 360, h: Math.ceil(bb.height * k) };
-  });
+    s.style.display = 'block'; if (f) s.style.filter = f; return { w: 360, h: Math.ceil(bb.height * k) };
+  }, filter || '');
   await page.setViewportSize({ width: box.w, height: box.h });
   await page.locator('svg').screenshot({ path: path.join(out, name + '.png'), omitBackground: true });
   console.log(name, box.w + 'x' + box.h, id, sha(canonIds(stripSmil(svg))));
