@@ -112,16 +112,20 @@ namespace SquishSquad.Games.Squishdoku
             c.Add(new TextItem($"{unit.ToUpperInvariant()}S CLEARED", BlitzCards.Sub));
             c.Add(new CountItem(res.Cleared, 300, 700, BigNum, 80));
             c.Add(new TextItem(res.NewTop ? "NEW BEST!" : $"BEST {res.Best}", res.NewTop ? NewBest : BestPlain));
-            if (res.Coins != 0) c.Add(new RewardItem(res.Coins, res.Xp, 800, 1000) { Slide = new SlideIn(700, 20) });
+            RewardItem coins = null;
+            if (res.Coins != 0) c.Add(coins = new RewardItem(res.Coins, res.Xp, 800, 1000) { Slide = new SlideIn(700, 20) });
             if (res.Xp != 0)
             {
                 var xp = new System.Collections.Generic.List<CardItem>();
                 CardParts.XpGain(xp, res.Xp, res.Before, res.After, res.LevelUps, 1300);
                 foreach (var i in xp) c.Add(i);
             }
-            c.Add(new ButtonRowItem(12, 6, false,
-                new RowButton { Button = new CardButton(new CardArt.ButtonLook("white", "QUIT", 17, 8, 11, 195), onQuit) },
-                new RowButton { Button = new CardButton(new CardArt.ButtonLook("gold", "PLAY AGAIN", 17, 8, 11, 195), onAgain) }) { Slide = new SlideIn(900, 30) });
+            CardButton quit = new CardButton(new CardArt.ButtonLook("white", "QUIT", 17, 8, 11, 195), onQuit),
+                again = new CardButton(new CardArt.ButtonLook("gold", "PLAY AGAIN", 17, 8, 11, 195), onAgain);
+            // (2026-12-14) the ×2 between them (Ui/Cards/AdRowItem): watch an ad, the run's coins paid again
+            var ad = AdOffer.For(res.Coins);
+            if (ad != null) { ad.Line = coins; c.Add(new AdRowItem(12, 6, ad, 1, 1200, quit, again) { Slide = new SlideIn(900, 30) }); }
+            else c.Add(new ButtonRowItem(12, 6, false, new RowButton { Button = quit }, new RowButton { Button = again }) { Slide = new SlideIn(900, 30) });
             return c;
         }
     }

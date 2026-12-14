@@ -214,6 +214,8 @@ namespace SquishSquad.Ui.Cards
             ["white"] = ("#6b4426", new[] { "#ffffff", "#fff6e8", "#f3dfbd" }),
             ["grey"] = ("#8a7a6a", new[] { "#efe6dc", "#d6c8b8", "#bfae9c" }),
             ["red"] = ("#8e1030", new[] { "#ffc2cc", "#ff5c7a", "#e01e4a" }),
+            // (2026-12-14) the ×2's, the coin's gold (as the park and backyard games' results have it: AdRowItem)
+            ["coin"] = ("#8a4a00", new[] { "#fff0b5", "#eeb42e", "#d88b29" }),
         };
 
         /// <summary>An SdButton with a BtnLabel: `kind` its colours, `size` the label's, the face's padding (the card
@@ -226,6 +228,8 @@ namespace SquishSquad.Ui.Cards
             public float? Width;
             /// <summary>A fixed face height (faceStyle height: the result card's trioFace, 48), the label centred in it.</summary>
             public float? FaceHeight;
+            /// <summary>Room for a picture left of the label (the ×2's TV, drawn as its own layer: IconAt), dp.</summary>
+            public float IconW;
             public const float Lip = 5;
 
             public ButtonLook(string kind, string label, float size, float padH, float padV, float? width = null)
@@ -264,8 +268,18 @@ namespace SquishSquad.Ui.Cards
                 s.Open($"clip-path=\"url(#{clip})\"");
                 s.Box(px + pw * 0.08f, py + 2, pw * 0.84f, ph * 0.42f, new BoxStyle { Background = "rgba(255,255,255,0.45)", Radius = 999 });
                 s.Close();
-                s.Text(Label, px + PadH, FaceHeight.HasValue ? py + (ph - UiSvg.LineBox(LabelStyle)) / 2 : py + PadV, LabelStyle, pw - 2 * PadH, 0.5f);
+                float ty = FaceHeight.HasValue ? py + (ph - UiSvg.LineBox(LabelStyle)) / 2 : py + PadV;
+                if (IconW > 0) { float tw = UiSvg.BoxWidth(Label, LabelStyle); s.Text(Label, px + (pw - (IconW + 4 + tw)) / 2 + IconW + 4, ty, LabelStyle, tw, 0.5f); }
+                else s.Text(Label, px + PadH, ty, LabelStyle, pw - 2 * PadH, 0.5f);
                 return s.Markup;
+            }
+
+            /// <summary>Where the picture of IconW (`icon` dp square) goes on the ring (its top-left): left of the label, the
+            /// two centred together, level with the label's letters.</summary>
+            public (float x, float y) IconAt(float icon)
+            {
+                float px = 5.5f, py = 5.5f, pw = FaceW - 6, ph = FaceH - 6, tw = UiSvg.BoxWidth(Label, LabelStyle);
+                return (px + (pw - (IconW + 4 + tw)) / 2, py + ph / 2 - 0.56f * icon);
             }
         }
 

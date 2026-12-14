@@ -28,6 +28,16 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   `HouseScreen.Earn`, the card showing "+N" (the page's rates: max(1, round(score x coinK)) per game). Checked off
   Unity: the park tool's `shots` (`<game>-result-x2`, the ×2 paying exactly the run's coins, all five) and yard-test
   `shots` (`ONLY=result`: `-result`, `-result-x2`). Not run in Unity or with a real ad yet; the A15 `lab.sh` is still to do.
+- **The ×2 on the puzzle games' results too** (the user, 2026-12-14: Squishdoku, Squish Sort, Squish Stack, Squish Hop; first
+  Blitz only, then "add it also in the regular mode"): `Ui/Cards/AdRowItem.cs` (AdOffer, AdRowItem, IDoubles), in the shared
+  result card (`GameCards.ResultCard`: MENU · REPLAY · ×2 · NEXT ▶, the four one size, narrower than the trio's 105 to fit the
+  440 card) and Blitz's GAME OVER (`SdBlitzCards.Over`: QUIT · ×2 · PLAY AGAIN, 195 each). As the park's: the coin's gold
+  (`CardArt.BTN["coin"]`), the TV left of ×2 rocking (±9°, 2.6 s), the border a 6 s countdown (from 0.4 s after the row is
+  in), then it fades and shrinks away and the others close up (0.5 s); free with Remove Ads, dimmed while the ad loads. Paid
+  by `AdOffer.Pay` (set in `MenuScreen.SeedGameProfiles`: signed in `GameSaves.AddCoins`, by increments, and the games' and
+  the menu's profile copies; offline `OfflineWallet.Paid`); the coins line shows them doubled. Stress Squish has no results
+  card (its coins are paid as you squish). Checked off Unity: sort-test `adcards <dir>` (the two cards through the countdown
+  and doubled, the ×2 paying exactly the card's coins, once). Not run in Unity or with a real ad yet; the A15 `lab.sh` too.
 - **Squeeze Through's runner** (the user, 2026-12-14: it didn't go through the doors; the animations; "their hands are static"): a live rig on the rig's `park_run` move (nothing of its own: the arms are free, `extOn`, where `idle` holds the paws by the shoulders), its own running gait (`HouseWalk.Step`, run mode) with its paws pumping in the step's rhythm, each shape's pose (tall: paws up, wide eyes; flat: paws out, squint; tiny: curled, eyes shut) and a colour puff on each change, a bonk's shock / frown / tears; it steps into the hole and stays behind that wall until it has passed. **Its difficulty** (the user, 2026-12-14, "not sure about its difficulty"): its own even pace (`Pace`): speed 340 -> 780 px/s and the gap between walls 2.4 -> 1.2 s over levels 1-11 (the shared curve had it at ~705 px/s by level 5, then nothing new); new twists: level 7 curtains (the hole hidden behind a curtain with a "?" until ~1.2 s away, then it rolls up) and level 9 late switches (fake-outs switch at 0.9 s, not 1.15 s). Checked in the park tool (`VLEVEL=7 ... video`).
 - Park: `park.json` has the five (open) and their cards (`Park/cards/<id>`, made by `tools/unity/park-games/make-cards.py`).
   `MenuScreen.PlayGame` opens them with `OpenParkGame` (offline wallet or CribCoins; XP as the house's).

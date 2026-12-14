@@ -546,8 +546,11 @@ namespace SquishSquad.Ui.Cards
     }
 
     /// <summary>The result's reward row: the coin, the coins counting up (CountUp, at least 70 dp wide), "+n XP".</summary>
-    public sealed class RewardItem : CardItem
+    public sealed class RewardItem : CardItem, IDoubles
     {
+        int _mult = 1, _sm = 1;
+        /// <summary>The ×2 paid (AdRowItem): the coins shown doubled.</summary>
+        public void Double() => _mult = 2;
         public readonly CountUp Count;
         readonly double _xp;
         readonly CardLayer _coin, _num, _xpPlus;
@@ -581,9 +584,9 @@ namespace SquishSquad.Ui.Cards
 
         void Sized()
         {
-            if (_shown == Count.Shown && _shown >= 0) return;
-            _shown = Count.Shown;
-            var t = "+" + _shown;
+            if (_shown == Count.Shown && _shown >= 0 && _sm == _mult) return;
+            _shown = Count.Shown; _sm = _mult;
+            var t = "+" + _shown * _mult;
             _numW = Math.Max(70, UiSvg.BoxWidth(t, CoinsText));
             float lh = UiSvg.LineBox(CoinsText);
             _num.Set(new UiSvg(_numW, lh).Text(t, 0, 0, CoinsText).Markup, _numW, lh);
