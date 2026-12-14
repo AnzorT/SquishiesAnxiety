@@ -425,18 +425,23 @@ namespace SquishSquad.Games.Park
             // (2026-12-14, the user: their textures the HUD's and "below the squish-o-matic machine": the hub's wooden
             // plaque, one line each ("FOUND 3"), side by side under the machine's base, where its timer bar was)
             const double CW = 146, CH = 36, CY = 483;
-            Func<UiSvg, string, int, UiSvg> wood = (s, label, n) =>
+            // (their colours the machine's, the user's pick, 2026-12-14: FOUND its pink sign, STREAK its purple posts; a dark lip,
+            // a white ring, white words)
+            Func<UiSvg, string, int, string[], string, UiSvg> wood = (s, label, n, cols, lip) =>
             {
-                SquishSquad.Games.Yard.View.YardGameModel.WoodPlaque(s, 0, 0, (float)CW, (float)CH - 3, (float)(CH - 3) / 2);
-                var lt = ParkArt.Text(13, "#7a4a22", ParkArt.Nun); lt.LetterSpacing = 0.6f;
-                var nt = ParkArt.Text(19, "#5b3418");
+                float h = (float)CH - 3, r = h / 2;
+                s.Box(0, 3, (float)CW, h, new BoxStyle { Background = lip, Radius = r });
+                s.Box(0, 0, (float)CW, h, new BoxStyle { Gradient = cols, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = r, BorderWidth = 2.5f, BorderColor = "#ffffff" });
+                s.Box(r * 0.8f, 4, (float)CW - r * 1.6f, 3, new BoxStyle { Background = "rgba(255,255,255,0.45)", Radius = 2 });
+                var lt = ParkArt.Text(13, "#ffffff", ParkArt.Nun); lt.LetterSpacing = 0.6f; lt.Opacity = 0.92f;
+                var nt = ParkArt.Text(19, "#ffffff"); nt.Shadows = new[] { new Shadow(lip, 0, 1.2f, 0) };
                 string v = n.ToString();
                 float lw = UiSvg.BoxWidth(label, lt), vw = UiSvg.BoxWidth(v, nt), x0 = (float)(CW - lw - 8 - vw) / 2;
-                s.Text(label, x0, (float)(CH - 3 - UiSvg.LineBox(lt)) / 2 + 1, lt); s.Text(v, x0 + lw + 8, (float)(CH - 3 - UiSvg.LineBox(nt)) / 2, nt);
+                s.Text(label, x0, (h - UiSvg.LineBox(lt)) / 2 + 1, lt); s.Text(v, x0 + lw + 8, (h - UiSvg.LineBox(nt)) / 2, nt);
                 return s;
             };
-            c.Ui("found", ParkCanvas.K("gfound", right), CW, CH, right, (s, n) => wood(s, "FOUND", n), ParkCanvas.At(640 - CW - 6, CY), 1, 4);
-            c.Ui("streak", ParkCanvas.K("gstreak", streak), CW, CH, streak, (s, n) => wood(s, "STREAK", n), ParkCanvas.At(640 + 6, CY), 1, 4);
+            c.Ui("found", ParkCanvas.K("gfound", right), CW, CH, right, (s, n) => wood(s, "FOUND", n, new[] { "#ffb0e6", "#ff5cc6", "#d6309e" }, "#8a1f6a"), ParkCanvas.At(640 - CW - 6, CY), 1, 4);
+            c.Ui("streak", ParkCanvas.K("gstreak", streak), CW, CH, streak, (s, n) => wood(s, "STREAK", n, new[] { "#d2a8ff", "#9a4ce8", "#6f2bc0" }, "#3f1680"), ParkCanvas.At(640 + 6, CY), 1, 4);
             if (_cur != null && _cur.Opts.Length > 0 && (_cur.Variant != "flat" || _cur.Extra != null || _cur.Alike || _cur.Shuffle))
             {
                 string label = _cur.Label;
