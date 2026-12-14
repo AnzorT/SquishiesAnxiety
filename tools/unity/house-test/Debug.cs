@@ -91,3 +91,21 @@ static class LayerCheck
         return 0;
     }
 }
+static partial class Program
+{
+    // `pieceid <id> [room]` (2026-12-14): a piece's whole drawing as the compiled draw host (Creatures/Js/Gen, as Unity
+    // runs it) makes it: its picture name (the same sha draw-check.mjs / tramp-pics.mjs give for the JS), and the SVG
+    static int PieceId(string id, string room, string outSvg)
+    {
+        string work = Path.Combine(Repo, "webgame/test/out/unity-webgame");
+        if (!SquishSquad.Creatures.Js.RigHost.Boot(p => { var f = Path.Combine(work, p); return File.Exists(f) ? File.ReadAllText(f) : null; })) { Console.WriteLine("the rig didn't start"); return 2; }
+        for (int i = 0; i < 20; i++) SquishSquad.Creatures.Js.RigHost.Frame(40);
+        HouseDraw.Eval = SquishSquad.Creatures.Js.RigHost.HouseEval;
+        SquishSquad.Creatures.Js.RigHost.HouseError = (n, e) => Console.WriteLine("[house] " + n + ": " + e.Message);
+        var v = HouseDraw.Variant(id, null, "", null, room);
+        var name = v?.Str("whole");
+        Console.WriteLine(id + " " + (name ?? "(none)"));
+        if (outSvg != null && name != null && HouseDraw.Pics.TryGetValue(name, out var svg)) File.WriteAllText(outSvg, svg);
+        return name == null ? 1 : 0;
+    }
+}

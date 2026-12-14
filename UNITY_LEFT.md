@@ -1517,6 +1517,15 @@ Unity or on the A15** (no phone here: no before / after numbers).
   Catalog drawings (2026-12-14, the user): `Resources/Yard/game/tramp-old.png` / `tramp-sport.png`, made by
   `tools/unity/yard-test/tramp-pics.mjs` from the draw host (`__house.variant`, as the Catalog's cards); the slides still
   show a colour swatch.
+- **The two trampolines remodelled** (2026-12-14, the user: the old one rusty with holes in it, the sport one shiny,
+  sturdy, clean and strong; the legs showing on top of the trampoline). `reno-plus32.js` (in `Resources/Rig/scripts.bytes`,
+  compiled to `Gen/S_reno_plus32_js.cs`): `tramp32` builds by band. Patched Hand-Me-Down (junk): eight rusted legs (one
+  short), a rusted frame, a faded patched and stained pad, a dull mat torn through in three places. Round Sport: eight
+  chrome legs on black feet, a chrome frame, a thick glossy blue pad, a black mat with a white target. The legs: the
+  in-room split put every solid nearer than the bouncer's spot in the front layer, drawn over the pad, so the near legs
+  showed on top (the old model too); they carry a depth bias (`zb`) now, and the holes one forward, with the mat. The
+  catalog cards, the room and Bounce Up's choosing screen (tramp-pics.mjs) all show the new models. house-test:
+  `pieceid <id>` (the compiled host's picture name, to compare with the JS's) and `ROOM_PUT` for `roompics`.
 - **Bounce Up.** **Hand-edited `S_yg_tramp_js.cs`**: a timed bounce's boost x BOOST_ and the top speed VCAP_, set at
   start from the look: Old 1.25 / 24, Sport 2 / 30 (before: 1 / 24 for both). 15 s of good taps: Old 13.1 high,
   Sport 18.9.
