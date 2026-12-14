@@ -29,7 +29,7 @@
   // house stand-idle fidgets hf1, hf2, hf4... (each creature's 3rd, hf3, stays hidden). Jumps still clamp on top (I.airNS). Yawn / Waves stay hidden.
   const XBATH_OFF = { bath_duck: 1, bath_bubbles: 1, bath_sauna: 1 };
   // Dec 13 (the Game Park's Hug It Out): park_hug, standing in a hug, also lets the arms reach (the game raises them toward the one it hugs, ext armL / armR)
-  const extOn = n0 => { const n = String(n0 || '').split('@')[0]; return !!n && (/^poke(_|$)/.test(n) || (/^bath_/.test(n) && !XBATH_OFF[n]) || (/^hf\d+$/.test(n) && n !== 'hf3') || n === 'park_hug' || n === 'park_sleep'); };
+  const extOn = n0 => { const n = String(n0 || '').split('@')[0]; return !!n && (/^poke(_|$)/.test(n) || (/^bath_/.test(n) && !XBATH_OFF[n]) || (/^hf\d+$/.test(n) && n !== 'hf3') || n === 'park_hug' || n === 'park_sleep' || n === 'park_run'); };
   const noStrOf = n => !extOn(n);
   // v1206i (user, on the V7 page: 'give me a toggle to enable / disable the arm extensions in the animations - when disabled we hide them'): a review switch,
   // RiveRig.setArmExt(m) / armExt(): 0 = the game's rules (default; v1207a: shown only in pokes, bathing and the house stand fidgets - see extOn), -1 = hidden in EVERY move (I.noStr held
@@ -239,6 +239,8 @@
   const STATES = {
     // Dec 13 (the Game Park's Hug It Out): standing in a hug: a slow breath; its arms are free to reach (extOn) and the game sets them, its face and its turn by ext
     park_hug: { loop: 1600, k: { sq: [[0, 0], [800, -0.03, 's'], [1600, 0, 's']] } },
+    // Dec 14 (Squeeze Through's runner): nothing of its own, the game drives it (the gait, the shapes' poses), with the arms free (extOn) so its paws pump as it runs
+    park_run: { loop: 1600, k: { sq: [[0, 0]] } },
     // Dec 13 (the Game Park's Seesaw Snooze): fast asleep, for as long as the game likes: eyes shut, the head dropped and tipped, a little smile,
     // a slow deep breath; its arms are free (extOn) so the game can stretch them on waking, and it opens the eyes and the mouth by ext
     park_sleep: { loop: 3200, noBlink: true, k: { close: [[0, 1]], pitch: [[0, -0.35]], htilt: [[0, 6]], smile: [[0, 0.3]], curl: [[0, -0.3]], mw: [[0, 0.85]], lx: [[0, 0]], ly: [[0, 0]],
