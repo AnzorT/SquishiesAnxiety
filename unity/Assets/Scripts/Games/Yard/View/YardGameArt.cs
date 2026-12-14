@@ -558,6 +558,13 @@ namespace SquishSquad.Games.Yard.View
             ["Old Trampoline"] = new[] { "#c9d6a3", "#8fa36a", "#5f6e43" },
         };
         static readonly string[] LenWord = { "Short", "Medium", "Long" };
+        // (2026-12-14, the user: "show the genuine trampolines images instead of just a color") a style's own picture: the
+        // toy as the Catalog draws it (tools/unity/yard-test/tramp-pics.mjs; 360 x 257), in place of the swatch
+        static readonly Dictionary<string, string> StylePic = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Sport Trampoline"] = "Yard/game/tramp-sport", ["Old Trampoline"] = "Yard/game/tramp-old",
+        };
+        const double StylePicAspect = 360.0 / 257;
 
         void Picker(List<YardDraw> o, YardUi u, double now)
         {
@@ -571,7 +578,9 @@ namespace SquishSquad.Games.Yard.View
             if (I.Opts.Count > 0) rows.Add(("opt:", PickWhat, I.Opts, false));
             if (I.Lens.Count > 0) rows.Add(("len:", PickLen, I.Lens, true));
             var nameT = T(Fred, 3.6, BROWN, 1); var bigT = T(Fred, 5, BROWN, 1); var subT = T(Nun8, 2.8, "#9a6a3a", 1); var headT = T(Fred, 3.4, "#9a6a3a", 1, 0.08 * 3.4 * Cq);
-            double sw = 8 * Cq, tileH = 1.8 * Cq + sw + 1.6 * Cq + Lh(nameT) + 1.8 * Cq;
+            bool pics = I.Opts.Exists(op => StylePic.ContainsKey(op.label));
+            double sw = 8 * Cq, picH = 15 * Cq, tileH = 1.8 * Cq + sw + 1.6 * Cq + Lh(nameT) + 1.8 * Cq, tileHP = 1.8 * Cq + picH + 1.6 * Cq + Lh(nameT) + 1.8 * Cq;
+            double RowH(bool len) => !len && pics ? tileHP : tileH;
             double TileW(string label, bool len) => Math.Max(22 * Cq, (len ? UiSvg.BoxWidth(label, bigT) : UiSvg.BoxWidth(label, nameT)) + 7 * Cq);
             double rowMax = 0;
             foreach (var r in rows) { double t = -gap; foreach (var op in r.L) t += TileW(op.label, r.len) + gap; rowMax = Math.Max(rowMax, t); }
@@ -579,11 +588,12 @@ namespace SquishSquad.Games.Yard.View
             // if the tiles don't fit across, all of them narrower
             double squeeze = rowMax > cw ? cw / rowMax : 1;
             double titleH = 6.4 * 1.42 * Cq, goH = 5.6 * Cq + 2 * 2.8 * Cq + 2 * b, headH = Lh(headT);
-            double h = b + padT + titleH + rows.Count * (1.8 * Cq + headH + 1.2 * Cq + tileH) + 3.2 * Cq + goH + padB + b;
+            double h = b + padT + titleH + 3.2 * Cq + goH + padB + b;
+            foreach (var r in rows) h += 1.8 * Cq + headH + 1.2 * Cq + RowH(r.len);
             double x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2;
             double p = Math.Min(1, Math.Max(0, (now - _pickAt) / 350)), e = Pop(p), k = 0.7 + 0.3 * e, op_ = Math.Min(1, e);
             // the tiles' places (card pu) and hits (page pu)
-            var tiles = new List<(string key, (string label, bool on, string need) op, bool len, int i, int n, double x, double y, double w)>();
+            var tiles = new List<(string key, (string label, bool on, string need) op, bool len, int i, int n, double x, double y, double w, double th)>();
             double yy = b + padT + titleH;
             var heads = new List<(string text, double y)>();
             foreach (var r in rows)
@@ -594,10 +604,10 @@ namespace SquishSquad.Games.Yard.View
                 for (int i = 0; i < r.L.Count; i++)
                 {
                     double tw = TileW(r.L[i].label, r.len) * squeeze;
-                    tiles.Add((r.pre + i, r.L[i], r.len, i, r.L.Count, tx, yy, tw)); Hits.Add((r.pre + i, x + tx, y + yy, tw, tileH));
+                    tiles.Add((r.pre + i, r.L[i], r.len, i, r.L.Count, tx, yy, tw, RowH(r.len))); Hits.Add((r.pre + i, x + tx, y + yy, tw, RowH(r.len)));
                     tx += tw + gap * squeeze;
                 }
-                yy += tileH;
+                yy += RowH(r.len);
             }
             double goY = yy + 3.2 * Cq, goX = b + padX + cw * 0.15, goW = cw * 0.7;
             Hits.Add(("go", x + goX, y + goY, goW, goH));
@@ -611,10 +621,10 @@ namespace SquishSquad.Games.Yard.View
                 foreach (var t in tiles)
                 {
                     bool lck = !string.IsNullOrEmpty(t.op.need), on = t.op.on && !lck;
-                    double cx = t.x + t.w / 2, cy = t.y + tileH / 2;
+                    double cx = t.x + t.w / 2, cy = t.y + t.th / 2;
                     if (held == t.key) s.Open($"transform=\"translate({F(cx)} {F(cy)}) scale(0.94) translate({F(-cx)} {F(-cy)})\"");
                     double rw = on ? Bw(0.9 * Cq) : Bw(0.6 * Cq);
-                    s.Box((float)t.x, (float)t.y, (float)t.w, (float)tileH, new BoxStyle
+                    s.Box((float)t.x, (float)t.y, (float)t.w, (float)t.th, new BoxStyle
                     {
                         Background = on ? null : lck ? "#e6ded3" : "#fffaf2", Gradient = on ? new[] { "#fff7b0", "#ffd23a", "#ff9c0a" } : null, GradientStops = on ? new[] { 0f, 0.5f, 1f } : null,
                         Radius = (float)(3.4 * Cq), BorderWidth = (float)rw, BorderColor = "#ffffff",
@@ -630,6 +640,14 @@ namespace SquishSquad.Games.Yard.View
                         string word = t.n == 3 ? LenWord[t.i] : t.n == 2 ? (t.i == 0 ? "Short" : "Long") : "";
                         s.Text(word, (float)t.x, (float)(top + sw + 1.6 * Cq + (Lh(nameT) - Lh(subT)) / 2), T(Nun8, 2.8, lck ? "#a89a8c" : on ? "#8a4a10" : "#9a6a3a", 1), (float)t.w, 0.5f);
                     }
+                    else if (StylePic.TryGetValue(t.op.label, out var pic))
+                        {
+                        // the toy's own picture (greyed when it's not owned), its name under it
+                        double ph = picH, pw = Math.Min(t.w - 4 * Cq, ph * StylePicAspect); ph = pw / StylePicAspect;
+                        double py = top + (picH - ph) / 2;
+                        s.Raw($"<image href=\"{pic}\" x=\"{F(cx - pw / 2)}\" y=\"{F(py)}\" width=\"{F(pw)}\" height=\"{F(ph)}\" preserveAspectRatio=\"xMidYMid meet\"{(lck ? " opacity=\"0.5\"" : "")}/>");
+                        s.Text(t.op.label, (float)t.x, (float)(top + picH + 1.6 * Cq), T(Fred, 3.6, ink, 1), (float)t.w, 0.5f);
+                        }
                     else
                     {
                         // the swatch: a rounded bar in the toy's colours (the rainbow's across)

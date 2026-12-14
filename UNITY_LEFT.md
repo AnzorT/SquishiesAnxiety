@@ -1510,7 +1510,10 @@ Unity or on the A15** (no phone here: no before / after numbers).
   with a row of big tiles per choice (a swatch of the toy and its name; the distance with short / medium / long), the
   picked one gold with a tick, one not owned greyed with a padlock badge (a tap: what to buy, at the foot), GO at the
   bottom, the back orb (and Android back) to the sheet. `YardGameModel.Picking` / `Pick` / `Picker` ("go", "pback"),
-  `YardScreen.GameInput`. yard-test `styleshots` draws the sheet and the choosing screen and checks their taps.
+  `YardScreen.GameInput`. yard-test `styleshots` draws the sheet and the choosing screen and checks their taps. Bounce Up's tiles show the trampolines' own
+  Catalog drawings (2026-12-14, the user): `Resources/Yard/game/tramp-old.png` / `tramp-sport.png`, made by
+  `tools/unity/yard-test/tramp-pics.mjs` from the draw host (`__house.variant`, as the Catalog's cards); the slides still
+  show a colour swatch.
 - **Bounce Up.** **Hand-edited `S_yg_tramp_js.cs`**: a timed bounce's boost x BOOST_ and the top speed VCAP_, set at
   start from the look: Old 1.25 / 24, Sport 2 / 30 (before: 1 / 24 for both). 15 s of good taps: Old 13.1 high,
   Sport 18.9.
