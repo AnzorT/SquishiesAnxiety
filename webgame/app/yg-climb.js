@@ -49,21 +49,20 @@
       const { bg, fg, W, H } = ctx, s = Math.min(H / VIEW, W / 400), LW = W / s, VH = H / s, X = x => x * s;
       let cam = 0; const Yy = y => (y - cam) * s;
       // ---------- the sky and the backyard, drawn once ----------
-      S('rect', { x: -20, y: -20, width: W + 40, height: H + 40, fill: 'url(#ygSky)' }, bg);
+      // (2026-12-14, the outdoor look as Bounce Dunk's: YARD_SCENERY.md, the pieces from YG.ST) Stack's sky and sun, its clouds
+      const ST = YG.ST; ST.sky(bg, -20, H + 20, W * 0.62, H * 0.2, 1);
       const CT = 720, clouds = S('g', {}, bg);   // a cloud tile (stage units), drawn twice one over the other, slid as you climb
-      for (const y0 of [0, CT]) [[0.14, 40, 0.9], [0.72, 150, 0.7], [0.4, 300, 0.8], [0.86, 420, 0.6], [0.22, 540, 0.75], [0.6, 640, 0.55]].forEach(([x, y, k]) => { const c = S('g', { transform: 'translate(' + r2(x * W) + ' ' + (y0 + y) + ') scale(' + k + ')', opacity: 0.85 }, clouds);
-        [[-26, 4, 18], [0, -6, 24], [26, 4, 18], [10, 8, 18], [-12, 9, 16]].forEach(([a, bb, r]) => S('circle', { cx: a, cy: bb, r, fill: '#ffffff' }, c)); });
-      const yard = S('g', {}, bg);   // stage units round the ground line (y 0 = the fence's foot)
-      [[W * 0.22, 1, '#f6e7cf', '#d9826a'], [W * 0.78, 0.85, '#e9e0f2', '#9a86c4']].forEach(([x, k, wall, roof]) => { const w = 150 * k, h = 62 * k, rh = 44 * k, y = -30;
-        S('rect', { x: r2(x - w / 2), y: r2(y - h), width: r2(w), height: r2(h + 30), fill: wall }, yard); S('path', { d: 'M' + r2(x - w / 2 - 10 * k) + ' ' + r2(y - h) + 'L' + r2(x) + ' ' + r2(y - h - rh) + 'L' + r2(x + w / 2 + 10 * k) + ' ' + r2(y - h) + 'Z', fill: roof }, yard);
-        [-0.28, 0.28].forEach(q => S('rect', { x: r2(x + q * w - 12 * k), y: r2(y - h + 16 * k), width: r2(24 * k), height: r2(20 * k), rx: 2, fill: '#cfe6f7', stroke: '#ffffff', 'stroke-width': 2 }, yard)); });
-      [[0.04, 1], [0.36, 0.8], [0.5, 1.1], [0.62, 0.75], [0.96, 1]].forEach(([x, k]) => { const t = S('g', { transform: 'translate(' + r2(x * W) + ' -4) scale(' + k + ')' }, yard); S('rect', { x: -4, y: -38, width: 8, height: 40, rx: 3, fill: '#8a5a34' }, t);
-        [[-15, -48, 19], [13, -50, 21], [0, -68, 23], [-4, -44, 17]].forEach(([a, bb, r]) => S('circle', { cx: a, cy: bb, r, fill: '#57a854' }, t)); });
-      S('rect', { x: -10, y: -28, width: W + 20, height: 6, fill: '#f3e8da' }, yard); S('rect', { x: -10, y: -12, width: W + 20, height: 6, fill: '#f3e8da' }, yard);
-      { let d = ''; for (let x = -6; x < W + 10; x += 18) d += 'M' + x + ' 2V-32L' + (x + 6) + ' -38L' + (x + 12) + ' -32V2Z'; S('path', { d, fill: '#fff8ee', stroke: '#e2cfb8', 'stroke-width': 1 }, yard); }
-      S('rect', { x: -20, y: 0, width: W + 40, height: 260, fill: 'url(#ygGrass)' }, yard);
-      { let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 16; i++) { const x = rnd() * W, y = 14 + rnd() * 70, c = ['#ffd1e8', '#fff3a8', '#ffffff', '#d9c8ff'][i % 4];
-        for (let j = 0; j < 5; j++) S('circle', { cx: r2(x + Math.cos(j * 1.2566) * 2.8), cy: r2(y + Math.sin(j * 1.2566) * 2.8), r: 2, fill: c }, yard); S('circle', { cx: r2(x), cy: r2(y), r: 1.4, fill: '#ffb84a' }, yard); } }
+      for (const y0 of [0, CT]) [[0.14, 40, 0.9], [0.72, 150, 0.7], [0.4, 300, 0.8], [0.86, 420, 0.6], [0.22, 540, 0.75], [0.6, 640, 0.55]].forEach(([x, y, k]) => ST.cloud(clouds, r2(x * W), y0 + y, k));
+      // the backyard (stage units round the ground line, y 0 = the fence's foot): a pale far row and a middle row of trees, the
+      // neighbours' houses among the near row, the crib's fence with bushes over it, the lawn
+      const yard = S('g', {}, bg), HS = [[W * 0.22, 1], [W * 0.78, 0.85]], inHouse = x => HS.some(([hx, k]) => Math.abs(x - hx) < 75 * k - 10);
+      ST.P(yard, 'M-10 0V-16Q' + r2(W * 0.25) + ' -28 ' + r2(W * 0.5) + ' -17T' + r2(W + 10) + ' -16V0Z', '#cfe7bf');
+      ST.trees(yard, 18, W + 30, -12, 50, 0.5, ST.PALE, 11); ST.trees(yard, 30, W + 40, -6, 62, 0.72, ST.MID, 3);
+      ST.trees(yard, 20, W + 40, 2, 72, 1, ST.LIVE, 5, inHouse);
+      HS.forEach(([x, k], i) => ST.house(yard, x, -30, k, ST.HOUSES[i]));
+      ST.fence(yard, -10, W + 10, -38, 40, inHouse);
+      S('rect', { x: -20, y: 0, width: W + 40, height: 260, fill: 'url(#ygGrassS)' }, yard);
+      ST.lawn(yard, -10, W + 10, 0, 92, { blades: 50 });
       // ---------- layers the game moves ----------
       const hoopsB = S('g', {}, bg), tgt = S('g', {}, bg), shK = S('ellipse', { rx: 26, ry: 5, fill: '#3a2a55', opacity: 0.18 }, bg);
       const slotA = S('g', {}, fg), hoopsF = S('g', {}, fg), slotB = S('g', {}, fg), coinsL = S('g', {}, fg);
@@ -81,12 +80,16 @@
       function netD(o) { const R = RR, sw = o.sway, d = R * 1.15 * (1 + sw * 0.25), bw = R * 0.58 * (1 - sw * 0.15); let p = '';
         for (let i = 0; i <= 6; i++) { const u = i / 6; p += 'M' + r2(-R + 2 * R * u) + ' 0L' + r2(-bw + 2 * bw * u + sw * R * 0.1) + ' ' + r2(d); }
         for (let j = 1; j <= 2; j++) { const f = j / 3, w = lerp(R, bw, f); p += 'M' + r2(-w) + ' ' + r2(d * f) + 'L' + r2(w) + ' ' + r2(d * f); } return p; }
-      function drawHoop(o) { const g = o.gB = S('g', {}, hoopsB), ry = r2(RR * 0.24);
-        S('rect', { x: -48, y: -46, width: 96, height: 56, rx: 4, fill: '#f7fbff', 'fill-opacity': 0.94, stroke: '#e8473a', 'stroke-width': 2.6 }, g); S('rect', { x: -15, y: -27, width: 30, height: 22, fill: 'none', stroke: '#e8473a', 'stroke-width': 2 }, g);
-        S('rect', { x: -6, y: -5, width: 12, height: 5, fill: '#3a3340' }, g);
-        S('path', { d: 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 1 ' + RR + ' 0', fill: 'none', stroke: '#c85a1c', 'stroke-width': 4.8, 'stroke-linecap': 'round' }, g);
+      // the hoops in gold, outlined dark brown as Stack's drawings (2026-12-14, as Bounce Dunk's: YARD_SCENERY.md)
+      const HI = '#4b3b22', GT = '#e0a21c';
+      function drawHoop(o) { const g = o.gB = S('g', {}, hoopsB), ry = r2(RR * 0.24), rb = 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 1 ' + RR + ' 0', rf = 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 0 ' + RR + ' 0';
+        S('rect', { x: -48, y: -46, width: 96, height: 56, rx: 4, fill: '#fffdf5', 'fill-opacity': 0.96, stroke: HI, 'stroke-width': 5 }, g); S('rect', { x: -48, y: -46, width: 96, height: 56, rx: 4, fill: 'none', stroke: GT, 'stroke-width': 2.6 }, g);
+        S('rect', { x: -15, y: -27, width: 30, height: 22, fill: 'none', stroke: GT, 'stroke-width': 2 }, g);
+        S('rect', { x: -6, y: -5, width: 12, height: 5, fill: GT, stroke: HI, 'stroke-width': 1.2 }, g);
+        S('path', { d: rb, fill: 'none', stroke: HI, 'stroke-width': 7.2, 'stroke-linecap': 'round' }, g); S('path', { d: rb, fill: 'none', stroke: '#c98f14', 'stroke-width': 4.8, 'stroke-linecap': 'round' }, g);
         const f = o.gF = S('g', {}, hoopsF); o.net = S('path', { d: netD(o), fill: 'none', stroke: '#ffffff', 'stroke-opacity': 0.95, 'stroke-width': 1.8, 'stroke-linecap': 'round' }, f); o.netSw = 0;
-        S('path', { d: 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 0 ' + RR + ' 0', fill: 'none', stroke: '#f07a2e', 'stroke-width': 5.4, 'stroke-linecap': 'round' }, f); }
+        S('path', { d: rf, fill: 'none', stroke: HI, 'stroke-width': 7.8, 'stroke-linecap': 'round' }, f); S('path', { d: rf, fill: 'none', stroke: '#ffcf33', 'stroke-width': 5.4, 'stroke-linecap': 'round' }, f);
+        S('path', { d: rf, fill: 'none', stroke: '#fff3b0', 'stroke-width': 1.6, 'stroke-linecap': 'round', transform: 'translate(0 -1.2)' }, f); }
       const mkHoop = (x, y, vx) => { const o = { x, y, vx, sway: 0 }; drawHoop(o); return o; }, dropHoop = o => { o.gB.remove(); o.gF.remove(); };
       function addHoops() { while (hoops.filter(h => h.y < cur.y).length < 2) { const p = hoops[hoops.length - 1], n = made++, c = LW / 2;
         const x = cl(p.x < c ? c + rand(95, 200) : c - rand(95, 200), RR + 20, LW - RR - 20), vx = n >= SLIDE ? (Math.random() < 0.5 ? -1 : 1) * rand(24, 36 + Math.min(36, n - SLIDE)) : 0;
