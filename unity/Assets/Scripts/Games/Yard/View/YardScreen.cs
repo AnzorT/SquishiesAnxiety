@@ -255,6 +255,7 @@ namespace SquishSquad.Games.Yard.View
             var g = _gm.G;
             long p0 = SquishSquad.App.PerfLog.Mark();
             var u = YardJs.Ui(); _ui = u;
+            if (u.Phase == "result" && u.Res != null) ResultCoins(u);
             SquishSquad.App.PerfLog.Add("yard: ui state", p0);
             // a move into the play without a tap seen (a game restarting itself): the cover over it as well (taps on
             // PLAY and the results' buttons arm it in GameInput, earlier)
@@ -1079,7 +1080,38 @@ namespace SquishSquad.Games.Yard.View
                 if (ls != null && li < ls.Count && !string.IsNullOrEmpty(ls[li].need)) { _gm.Note(ls[li].need, Now); Sfx("tap"); }
                 else Tell(() => YardJs.PickLen(li));
             }
+            else if (pr == "res:ad") WatchAd();
             else if (pr.StartsWith("res:")) { int ci = int.Parse(pr.Substring(4)); Tell(() => YardJs.Click("res", ci)); }   // (no cover here: "Yard games" would flash it over the card; a restart's arm is DrawGame's)
+        }
+
+        // ---------- the coins (the user, 2026-12-14: the yard games pay what their card says, no longer a preview) ----------
+        /// <summary>Coins won: a round's on its results, and the same again for the ×2's ad.</summary>
+        public Action<int> Coins;
+        int _resCoins; bool _resDoubled;
+        void ResultCoins(YardUi u)
+        {
+            if (_lastPhase != "result")
+            {
+                _resCoins = YardUi.Result.CoinsOf(u.Res.Coins); _resDoubled = false;
+                if (_resCoins > 0) Coins?.Invoke(_resCoins);
+                AdHook.Ready();   // (its ad starts loading now)
+            }
+            // the card's coins as paid ("+12", not the page's "+12 coins (preview)"), and its ×2
+            u.Res.Paid(_resCoins, _resDoubled, AdsFree || AdHook.Ready());
+        }
+        static bool AdsFree => AdHook.AdsFree(CharactersPageLink.Get()?.Profile);
+        void WatchAd()
+        {
+            if (_resCoins <= 0 || _resDoubled) return;
+            if (AdsFree) Double();
+            else if (AdHook.Ready()) { Sfx("tap"); AdHook.Show(Double); }
+        }
+        void Double()
+        {
+            if (_resDoubled || _ui?.Phase != "result") return;
+            _resDoubled = true;
+            Coins?.Invoke(_resCoins);
+            Sfx("win");
         }
 
         // ---------- the page of the games ----------

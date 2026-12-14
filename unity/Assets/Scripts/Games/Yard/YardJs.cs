@@ -30,7 +30,17 @@ namespace SquishSquad.Games.Yard
         public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on, string need)> Opts = new List<(string, bool, string)>(), Lens = new List<(string, bool, string)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
         public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
-        public List<string> Buttons = new List<string>(); }
+        public List<string> Buttons = new List<string>();
+        /// <summary>The ×2 button by the coins (watch an ad, the coins doubled; the user, 2026-12-14): 0 none, 1 offered, 2 offered
+        /// but its ad still loading (dimmed), 3 used (the coins shown doubled, in green).</summary>
+        public int Ad;
+        static readonly System.Text.RegularExpressions.Regex Num = new System.Text.RegularExpressions.Regex("\\d+");
+        /// <summary>The coins a card pays: the number in its coins line ("+12 coins (preview)": 12), 0 without one.</summary>
+        public static int CoinsOf(string coins) { var m = Num.Match(coins ?? ""); return m.Success && int.TryParse(m.Value, out var n) ? n : 0; }
+        /// <summary>The card as Unity shows it once paid (2026-12-14): its coins ("+12", doubled once the ×2's ad is
+        /// watched) and the ×2's state (see Ad).</summary>
+        public void Paid(int coins, bool doubled, bool adReady) { Coins = "+" + (doubled ? 2 * coins : coins); Ad = coins <= 0 ? 0 : doubled ? 3 : adReady ? 1 : 2; }
+        }
         public Result Res;
     }
 

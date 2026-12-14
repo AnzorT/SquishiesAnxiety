@@ -38,6 +38,13 @@ namespace SquishSquad.Games.Park
         public Action OnBack;
         /// <summary>A run ended: its score and the level it reached. The host pays (coins, XP) and keeps the bests.</summary>
         public Action<long, int, int, int> Finished;
+        /// <summary>The ×2 on the results (the user, 2026-12-14): the run's coins paid again once an ad is watched (free with
+        /// Remove Ads, and where there are no ads: the editor, the tests). The host pays it.</summary>
+        public Action<int> Doubled;
+        public bool AdsFree;
+        public Func<bool> AdReady = () => AdHook.Ready();
+        public Action<Action> ShowAd = back => AdHook.Show(back);
+        int _coins; bool _doubled;
         /// <summary>The bests kept for this game (score, level).</summary>
         public Func<(long score, int level)> Best;
         /// <summary>Seeds runs (tests give a fixed one).</summary>
@@ -134,6 +141,7 @@ namespace SquishSquad.Games.Park
             _ui.Score = ScoreText(Run.Score);
             _ui.Time = Phase == "intro" ? "" : "LV " + Run.Level.ToString(CultureInfo.InvariantCulture);
             _ui.Hint = Phase == "play" && _twist == null ? Game.Hint : null;
+            if (_ui.Res != null) _ui.Res.Ad = _coins <= 0 ? 0 : _doubled ? 3 : AdsFree || AdReady() ? 1 : 2;
             var draws = _gm.Draw(_ui, now);
             bool hud = Phase == "play" || Phase == "end";
             for (int i = 0; i < draws.Count; i++)
@@ -202,6 +210,7 @@ namespace SquishSquad.Games.Park
             _newBest = Run.Score > _shownBest || lv > _shownBestLv;
             int coins = Game is IParkCounted pc ? pc.CoinsFor(Run.Score) : Coins(Run.Score, lv), xp = Xp(lv);
             Finished?.Invoke(Run.Score, lv, coins, xp);
+            _coins = coins; _doubled = false;
             if (Run.Score > _shownBest) _shownBest = Run.Score;
             if (lv > _shownBestLv) _shownBestLv = lv;
             Snd.Play(_newBest && Run.Score > 0 ? "sd_confetti" : "sd_timeUp");
@@ -393,6 +402,7 @@ namespace SquishSquad.Games.Park
             if (pr == "play" && Phase == "intro") { Snd.Play("tap"); Start(); return; }
             if (pr == "res:0" && Phase == "result") { Back(); return; }
             if (pr == "res:1" && Phase == "result") { Snd.Play("tap"); Start(); return; }
+            if (pr == "res:ad" && Phase == "result") { WatchAd(); return; }
         }
         public void Key(string k)
         {
@@ -400,6 +410,24 @@ namespace SquishSquad.Games.Park
             if (Phase == "result" && (k == "space" || k == "enter")) { Start(); return; }
             if (Phase == "play" && _twist == null) Game.Key(k);
         }
+
+        // the ×2: the ad, then the coins paid once more and shown doubled
+        void WatchAd()
+        {
+            if (_coins <= 0 || _doubled) return;
+            if (AdsFree) Double();
+            else if (AdReady()) { Snd.Play("tap"); ShowAd(Double); }
+        }
+        void Double()
+        {
+            if (_doubled || Phase != "result" || _ui.Res == null) return;
+            _doubled = true;
+            Doubled?.Invoke(_coins);
+            _ui.Res.Coins = "+" + 2 * _coins;
+            Snd.Play("sd_confetti");
+        }
+        /// <summary>(tests) the ×2 on the results.</summary>
+        public void TestDouble() => WatchAd();
 
         /// <summary>(tests) PLAY on the sheet, PLAY AGAIN on the results.</summary>
         public void Play() => Start();

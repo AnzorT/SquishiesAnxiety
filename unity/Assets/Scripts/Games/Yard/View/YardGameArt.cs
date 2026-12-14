@@ -557,7 +557,12 @@ namespace SquishSquad.Games.Yard.View
             bool stars = R.Stars >= 0;
             double titleH = 8.4 * 1.42 * Cq, starsH = 11 * Cq, scoreH = 12 * Cq, starsRow = stars ? 2 * Cq + starsH + 1 * Cq : 0;
             var sub = T(Nun8, 3.6, "#9a6a3a", 1.3); var ct = T(Fred, 4.6, "#b86200", 1);
-            double coinS = 6.6 * Cq, coinsW = coinS + 1.4 * Cq + UiSvg.BoxWidth(R.Coins, ct), coinsH = coinS;
+            if (R.Ad == 3) ct = T(Fred, 4.6, "#2e9e3a", 1);
+            // (the ×2 button after the coins: "×2" and a TV with a play mark, green)
+            bool adOn = R.Ad == 1 || R.Ad == 2; var at = AdT();
+            double adH = AdH(), adIcon = 8 * Cq, adW = adOn ? 2 * B85 + 2 * 2.6 * Cq + UiSvg.BoxWidth("×2", at) + 1.2 * Cq + adIcon : 0;
+            double coinS = 6.6 * Cq, coinTextW = coinS + 1.4 * Cq + UiSvg.BoxWidth(R.Coins, ct);
+            double coinsW = coinTextW + (adOn ? 2.6 * Cq + adW : 0), coinsH = adOn ? Math.Max(coinS, adH) : coinS;
             var labels = R.Buttons.Count > 0 ? R.Buttons : new List<string> { "Yard games", "Play again" };
             double bh = 5 * Cq + 2 * 2.6 * Cq + 2 * b, rowW = -3 * Cq; var bws = new List<double>();
             foreach (var l in labels) { double bw = BtnW(l, 5, 6); bws.Add(bw); rowW += bw + 3 * Cq; }
@@ -569,12 +574,14 @@ namespace SquishSquad.Games.Yard.View
             double rx = b + padX + (cw - rowW) / 2;
             var hitX = new List<double>(); { double xx = rx; foreach (var bw in bws) { hitX.Add(xx); xx += bw + 3 * Cq; } }
             for (int i = 0; i < labels.Count; i++) Hits.Add(("res:" + i, x + hitX[i], y + yRow, bws[i], bh));
+            double adX = b + padX + (cw - coinsW) / 2 + coinTextW + 2.6 * Cq, adY = yCoins + (coinsH - adH) / 2;
+            if (adOn) Hits.Add(("res:ad", x + adX, y + adY, adW, adH));
             var (k, op_) = PopAt(now);
             // the stars pop in one by one (.45s, delays 0.1 / 0.25 / 0.4 s): the card is drawn again until they're in
             double since = (now - _cardAt) / 1000; int phase = !stars || since < 0.1 ? 0 : (int)Math.Min(20, Math.Floor((since - 0.1) / 0.04)) + 1;   // (none: drawn once)
             string held = Held != null && Held.StartsWith("res:") ? Held : "";
             string fill = R.Stars >= 3 ? "gold" : "orange";
-            o.Add(Svg("res|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + "|" + phase + held, x, y, w, h, s =>
+            o.Add(Svg("res|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + "|" + R.Ad + "|" + phase + held, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
                 Title(s, R.Title, fill, 8.4, b + padX, b + padT, cw, "rst");
@@ -603,8 +610,17 @@ namespace SquishSquad.Games.Yard.View
                 s.Text(R.Score, (float)(b + padX), (float)yScore, T(Fred, 12, "#8a3a0e", 1), (float)cw, 0.5f);
                 s.Text(R.Sub, (float)(b + padX), (float)ySub, sub, (float)cw, 0.5f);
                 double cx0 = b + padX + (cw - coinsW) / 2;
-                s.Raw(CoinSvg(cx0, yCoins, coinS));
+                s.Raw(CoinSvg(cx0, yCoins + (coinsH - coinS) / 2, coinS));
                 s.Text(R.Coins, (float)(cx0 + coinS + 1.4 * Cq), (float)(yCoins + (coinsH - Lh(ct)) / 2), ct);
+                if (adOn)
+                {
+                    bool pr = held == "res:ad";
+                    if (pr) s.Open($"transform=\"translate({F(adX + adW / 2)} {F(adY + adH / 2)}) scale(0.92) translate({F(-(adX + adW / 2))} {F(-(adY + adH / 2))})\"");
+                    if (R.Ad == 2) s.Open("opacity=\"0.55\"");
+                    AdBtn(s, adX, adY, adW, adH, at, adIcon);
+                    if (R.Ad == 2) s.Close();
+                    if (pr) s.Close();
+                }
                 for (int i = 0; i < labels.Count; i++)
                 {
                     bool pr = held == "res:" + i; double bx = hitX[i];
@@ -614,6 +630,34 @@ namespace SquishSquad.Games.Yard.View
                 }
                 return s;
             }, 40, op_, About(x + w / 2, y + h / 2, k)));
+        }
+
+        double AdH() => 10.4 * Cq;
+        TextStyle AdT()
+        {
+            var t = T(Fred, 5.8, "#ffffff", 1);
+            double a = 0.42 * Cq; const string e = "#17692a";
+            t.Shadows = new[] { new Shadow(e, (float)-a, 0, 0), new Shadow(e, (float)a, 0, 0), new Shadow(e, 0, (float)-a, 0), new Shadow(e, 0, (float)a, 0), new Shadow(e, 0, (float)(0.9 * Cq), 0) };
+            return t;
+        }
+        // the ×2 button: a green pill (the results' button shape) with "×2" and a little TV with a play mark: watch an ad
+        void AdBtn(UiSvg s, double x, double y, double w, double h, TextStyle t, double icon)
+        {
+            const string ring = "#17692a";
+            s.Box((float)x, (float)y, (float)w, (float)h, new BoxStyle
+            {
+                Gradient = new[] { "#c9f7a0", "#5fd44a", "#2ea83c" }, GradientStops = new[] { 0f, 0.5f, 1f },
+                Radius = 999, BorderWidth = (float)B85, BorderColor = "#ffffff",
+                Shadows = new[] { new Shadow(ring, 0, 0, 0, (float)(0.75 * Cq)), new Shadow(ring, 0, (float)(1.3 * Cq), 0, (float)(0.75 * Cq)) },
+            });
+            double b = B85, iw = w - 2 * b, ih = h - 2 * b;
+            s.Box((float)(x + b + iw * 0.1), (float)(y + b + 0.5 * Cq), (float)(iw * 0.8), (float)(ih * 0.4), new BoxStyle { Background = "rgba(255,255,255,0.4)", Radius = 999 });
+            double tx = x + b + 2.6 * Cq, tw = UiSvg.BoxWidth("×2", t);
+            s.Text("×2", (float)tx, (float)(y + b + (ih - Lh(t)) / 2), t);
+            // the TV: a white screen with a green play mark, two little feet, an aerial
+            double ix = tx + tw + 1.2 * Cq, iy = y + (h - icon * 0.82) / 2 + 0.3 * Cq, k = icon / 64;
+            s.Raw($"<g transform=\"translate({F(ix)} {F(iy)}) scale({F(k)})\"><path d=\"M22 6 L32 14 L42 4\" fill=\"none\" stroke=\"{ring}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" +
+                $"<rect x=\"3\" y=\"13\" width=\"58\" height=\"38\" rx=\"9\" fill=\"#ffffff\" stroke=\"{ring}\" stroke-width=\"5\"/><path d=\"M26 22 L42 32 L26 42 Z\" fill=\"#2ea83c\" stroke=\"#2ea83c\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g>");
         }
 
         /// <summary>The coin on the results' reward row (the app's SquishCoin.coin(0), exported by

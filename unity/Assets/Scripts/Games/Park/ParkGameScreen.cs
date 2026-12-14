@@ -60,6 +60,8 @@ namespace SquishSquad.Games.Park
             {
                 OnBack = Exit,
                 Best = LoadBest,
+                AdsFree = SquishSquad.Ui.AdHook.AdsFree(SquishSquad.Menu.CharactersPageLink.Get()?.Profile),   // (the ×2's ad: free with Remove Ads)
+                Doubled = n => Earn?.Invoke(n),
                 Finished = (score, level, coins, xp) =>
                 {
                     var (bs, bl) = LoadBest();
