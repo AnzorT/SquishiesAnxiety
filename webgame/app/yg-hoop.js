@@ -92,10 +92,10 @@
         const cam = fromC(0, -2.4), off = Math.tan(V.a) * 2.4 * 112, XM = W / 2, wrap = v => ((v + XM) % (W + 2 * XM) + W + 2 * XM) % (W + 2 * XM) - XM;   // XM: drawn this far past each side (v4 slid the drawing; v5 redraws it, so only the clouds wrap round it)
         const pad = clipP([[-DW, -1], [DW, -1], [DW, GZ], [-DW, GZ]].map(([x, z]) => cpt([x, z, 0]))), clipId = 'hcDrive';   // (one yard drawing at a time since v5)
         S('defs', {}, sv).innerHTML =
-          '<linearGradient id="hcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fbaf2"/><stop offset="0.6" stop-color="#b6e0fb"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient>' +
+          '<linearGradient id="hcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f9fd5"/><stop offset="0.6" stop-color="#9dcff0"/><stop offset="1" stop-color="#d6edf2"/></linearGradient>' +
           '<radialGradient id="hcSun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fffbe6" stop-opacity="0.95"/><stop offset="0.35" stop-color="#fff2b8" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>' +
           '<linearGradient id="hcCon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4dc"/><stop offset="1" stop-color="#cdc5b8"/></linearGradient>' +
-          '<linearGradient id="hcLawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcf62"/><stop offset="1" stop-color="#4f9a3c"/></linearGradient>' +
+          '<linearGradient id="hcLawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b2df8a"/><stop offset="1" stop-color="#8ccc66"/></linearGradient>' +
           '<linearGradient id="hcWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6eedf"/><stop offset="1" stop-color="#e9dcc6"/></linearGradient>' +
           '<linearGradient id="hcDoor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfaf3"/><stop offset="1" stop-color="#e8e0d0"/></linearGradient>' +
           '<linearGradient id="hcRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a4e3e"/><stop offset="1" stop-color="#c0664e"/></linearGradient>' +
@@ -112,15 +112,15 @@
         //  so no layer for Unity to draw it in - the yard is drawn every frame of the walk)
         const puffs = [[-28, 6, 17], [-6, -6, 24], [20, 0, 20], [38, 8, 13], [4, 10, 18], [-18, 12, 14]].map(([a, b, r]) => 'M' + (a - r) + ' ' + b + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z').join('');
         [[110, 52, 0.8], [300, 34, 0.6], [560, 50, 0.75], [700, 24, 0.5], [450, 92, 0.42], [190, 104, 0.4]].forEach(([x, y, k]) => { const g = S('g', { transform: 'translate(' + r2(wrap(x + off)) + ' ' + y + ') scale(' + k + ')' }, sv);
-          S('path', { d: puffs, fill: '#ffffff', opacity: 0.9 }, g); S('path', { d: 'M-44 18H52', stroke: '#d6ecfe', 'stroke-width': 6, 'stroke-linecap': 'round' }, g); });
+          S('path', { d: 'M-46 20H54', stroke: '#d5e3ef', 'stroke-width': 9, 'stroke-linecap': 'round' }, g); S('path', { d: puffs, fill: '#f5f6fa' }, g); });
         // far: hazy tree line + neighbours' roofs, then a nearer darker tree line (a bumpy line hashed on its world position, so it turns with the view)
         const hills = (yb, y1, y2, st, m1, d1, m2, d2, yEnd, a) => { const o = ((off % st) + st) % st, x0 = -XM - st + o; let d = 'M' + r2(x0) + ' ' + r2(yb);
           for (let x = x0; x <= W + XM; x += st) { const u = Math.round(x - off); d += 'Q' + r2(x + st / 2) + ' ' + r2(y1 - ((u * m1) % d1)) + ' ' + r2(x + st) + ' ' + r2(y2 - ((u * m2) % d2)); }
           S('path', Object.assign({ d: d + 'V' + r2(yEnd) + 'H' + r2(x0) + 'Z' }, a), sv); };
-        hills(yF + 6, yF - 22, yF - 12, 14, 37, 23, 53, 11, yT + 10, { fill: '#8fbf9a', opacity: 0.75 });
+        hills(yF + 6, yF - 22, yF - 12, 14, 37, 23, 53, 11, yT + 10, { fill: '#c6e1b6' });
         [[40, 1], [150, 0.8], [640, 1.1], [745, 0.85]].forEach(([x0, k]) => { const x = r2(wrap(x0 + off)), y = yF + 4; S('path', { d: 'M' + (x - 34 * k) + ' ' + r2(y - 22 * k) + 'L' + x + ' ' + r2(y - 44 * k) + 'L' + (x + 34 * k) + ' ' + r2(y - 22 * k) + 'V' + r2(y) + 'H' + (x - 34 * k) + 'Z', fill: '#c9a596', opacity: 0.8 }, sv);
           S('path', { d: 'M' + (x - 40 * k) + ' ' + r2(y - 18 * k) + 'L' + x + ' ' + r2(y - 48 * k) + 'L' + (x + 40 * k) + ' ' + r2(y - 18 * k), fill: 'none', stroke: '#a87a6a', 'stroke-width': 3, 'stroke-opacity': 0.8 }, sv); });
-        hills(yT + 8, yT - 18, yT - 6, 18, 29, 19, 41, 9, yT + 26, { fill: '#5f9e5a' });
+        hills(yT + 8, yT - 18, yT - 6, 18, 29, 19, 41, 9, yT + 26, { fill: '#3f9e37', stroke: '#4b3b22', 'stroke-width': 2.2, 'stroke-linejoin': 'round' });
         // the lawn (mowing stripes run towards the house)
         S('rect', { x: -XM, y: r2(yT), width: W + 2 * XM, height: H, fill: 'url(#hcLawn)' }, sv);
         if (!lo) for (let i = -30; i <= 30; i++) { const x0 = i * 0.9; q([[x0, -9], [x0 + 0.45, -9], [x0 + 0.45, GZ], [x0, GZ]], { fill: '#ffffff', opacity: 0.06 }); }
@@ -145,25 +145,24 @@
         // the back fence either side of the house, and (v4) down both sides of the yard, in 2 m pieces (so they sort with the trees)
         const fence = (x0, z0, x1, z1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 2));
           for (let i = 0; i < n; i++) { const ax = x0 + (x1 - x0) * i / n, az = z0 + (z1 - z0) * i / n, bx = x0 + (x1 - x0) * (i + 1) / n, bz = z0 + (z1 - z0) * (i + 1) / n;
-            prop((ax + bx) / 2, (az + bz) / 2, () => { q([[ax, az, 0], [bx, bz, 0], [bx, bz, 1.7], [ax, az, 1.7]], { fill: '#e9d8bd' });
-              const m = lo ? -1 : Math.round(Math.hypot(bx - ax, bz - az) / 0.36), g = lo ? null : S('g', { stroke: '#cdb796', 'stroke-width': 1 }, sv); for (let j = 0; j <= m; j++) { const x = ax + (bx - ax) * j / m, z = az + (bz - az) * j / m; ln([[x, z, 0], [x, z, 1.72]], {}, g); }
-              ln([[ax, az, 1.3], [bx, bz, 1.3]], { stroke: '#cdb796', 'stroke-width': 1.6 }); ln([[ax, az, 1.7], [bx, bz, 1.7]], { stroke: '#fff4e0', 'stroke-width': 2 }); }); } };
+            prop((ax + bx) / 2, (az + bz) / 2, () => { q([[ax, az, 0], [bx, bz, 0], [bx, bz, 1.7], [ax, az, 1.7]], { fill: '#ecdcbc' });
+              const m = lo ? -1 : Math.round(Math.hypot(bx - ax, bz - az) / 0.36), g = lo ? null : S('g', { stroke: '#6e5236', 'stroke-width': 1 }, sv); for (let j = 0; j <= m; j++) { const x = ax + (bx - ax) * j / m, z = az + (bz - az) * j / m; ln([[x, z, 0], [x, z, 1.72]], {}, g); }
+              ln([[ax, az, 1.3], [bx, bz, 1.3]], { stroke: '#d8bf94', 'stroke-width': 2.4 }); ln([[ax, az, 0.45], [bx, bz, 0.45]], { stroke: '#d8bf94', 'stroke-width': 2.4 }); ln([[ax, az, 1.7], [bx, bz, 1.7]], { stroke: '#6e5236', 'stroke-width': 1.6 }); }); } };
         fence(-16, GZ + 0.4, -7, GZ + 0.4); fence(3.5, GZ + 0.4, 16, GZ + 0.4); fence(-16, -9, -16, GZ + 0.4); fence(16, -9, 16, GZ + 0.4);
-        [[-11.5, GZ + 2.2, 1.15], [-7.8, GZ + 3.4, 0.9], [7.2, GZ + 2.6, 1.2], [11.8, GZ + 1.6, 0.95]].forEach(([x, z, kk]) => prop(x, z, () => { const p = P(x, 0, z), k = p[2] * kk; S('rect', { x: r2(p[0] - 0.12 * k), y: r2(p[1] - 2.2 * k), width: r2(0.24 * k), height: r2(2.2 * k), fill: '#7a5034' }, sv);
-          [[-0.7, -2.4, 0.75, '#4f9a3e'], [0.6, -2.5, 0.8, '#4f9a3e'], [0, -3.2, 0.9, '#5aa84a'], [-0.3, -3.7, 0.55, '#66b456']].forEach(([a, b, r, c]) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: c }, sv)); }));
+        [[-11.5, GZ + 2.2, 1.15], [-7.8, GZ + 3.4, 0.9], [7.2, GZ + 2.6, 1.2], [11.8, GZ + 1.6, 0.95]].forEach(([x, z, kk]) => prop(x, z, () => { const p = P(x, 0, z), k = p[2] * kk; YG.ST.tree(sv, p[0], p[1], 4.1 * k / 140, YG.ST.LIVE, Math.round(x * 9 + 200), ['white', 'apple', 'pink', 'white'][Math.round(Math.abs(x)) % 4]); }));
         // ---- the house (v4: with depth: the side wall facing the camera and a real roof slope), garage door, side door, window + flower box, lamps ----
         prop(-1.75, GZ, () => {
         [[3.5, 1], [-7, -1]].forEach(([x, sd]) => { if ((cam[0] - x) * sd <= 0.05) return; q([[x, GZ, 0], [x, GZ + 6.4, 0], [x, GZ + 6.4, 2.75], [x, GZ + 3.2, 4.1], [x, GZ, 2.75]], { fill: '#eadcc4' });
           const g = lo ? null : S('g', { stroke: '#d6c6aa', 'stroke-width': 0.8, 'stroke-opacity': 0.9 }, sv); if (g) for (let y = 0.25; y < 2.7; y += 0.24) ln([[x, GZ, y], [x, GZ + 6.4, y]], {}, g); q([[x, GZ, 0], [x, GZ + 6.4, 0], [x, GZ + 6.4, 0.16], [x, GZ, 0.16]], { fill: '#b5ab9e' }); });
-        q([[-7, GZ, 0], [3.5, GZ, 0], [3.5, GZ, 2.75], [-7, GZ, 2.75]], { fill: 'url(#hcWall)' });
+        q([[-7, GZ, 0], [3.5, GZ, 0], [3.5, GZ, 2.75], [-7, GZ, 2.75]], { fill: 'url(#hcWall)', stroke: '#4b3b22', 'stroke-width': 1.6 });
         if (!lo) { const g = S('g', { stroke: '#dccdb3', 'stroke-width': 0.8, 'stroke-opacity': 0.9 }, sv); for (let y = 0.25; y < 2.7; y += 0.24) ln([[-7, GZ, y], [3.5, GZ, y]], {}, g); }
         q([[-7, GZ, 0], [3.5, GZ, 0], [3.5, GZ, 0.16], [-7, GZ, 0.16]], { fill: '#bdb3a6' });
         // the roof: one slope from the eave (over the wall) up to the ridge, rows of tiles; the gutter; then the gable over the garage in front of it
-        q([[-7.2, GZ - 0.15, 2.72], [3.7, GZ - 0.15, 2.72], [3.7, GZ + 3.2, 4.1], [-7.2, GZ + 3.2, 4.1]], { fill: 'url(#hcRoof)' });
+        q([[-7.2, GZ - 0.15, 2.72], [3.7, GZ - 0.15, 2.72], [3.7, GZ + 3.2, 4.1], [-7.2, GZ + 3.2, 4.1]], { fill: 'url(#hcRoof)', stroke: '#4b3b22', 'stroke-width': 1.6, 'stroke-linejoin': 'round' });
         if (!lo) { const g = S('g', { stroke: '#8a4434', 'stroke-width': 0.9, 'stroke-opacity': 0.55 }, sv); for (let f = 0.14; f < 1; f += 0.16) ln([[-7.1, GZ - 0.15 + 3.35 * f, 2.72 + 1.38 * f], [3.6, GZ - 0.15 + 3.35 * f, 2.72 + 1.38 * f]], {}, g); }
         ln([[-7.2, GZ + 3.2, 4.1], [3.7, GZ + 3.2, 4.1]], { stroke: '#8a4434', 'stroke-width': 2.2 }); ln([[3.7, GZ - 0.15, 2.72], [3.7, GZ + 3.2, 4.1]], { stroke: '#8a4434', 'stroke-width': 1.6 }); ln([[-7.2, GZ - 0.15, 2.72], [-7.2, GZ + 3.2, 4.1]], { stroke: '#8a4434', 'stroke-width': 1.6 });
         q([[-7.2, GZ, 2.68], [3.7, GZ, 2.68], [3.7, GZ, 2.76], [-7.2, GZ, 2.76]], { fill: '#e7e2d8' }); wr(-7, 2.5, 3.5, 2.68, { fill: '#3a2a3a', opacity: 0.08 });
-        q([[-1.9, GZ, 2.7], [1.9, GZ, 2.7], [0, GZ, 4.05]], { fill: '#f6eedf', stroke: '#dccdb3', 'stroke-width': 1 });
+        q([[-1.9, GZ, 2.7], [1.9, GZ, 2.7], [0, GZ, 4.05]], { fill: '#f6eedf', stroke: '#4b3b22', 'stroke-width': 1.4 });
         { const a = wp(-2.05, 2.62), b = wp(0, 4.2), c = wp(2.05, 2.62); S('path', { d: 'M' + r2(a[0]) + ' ' + r2(a[1]) + 'L' + r2(b[0]) + ' ' + r2(b[1]) + 'L' + r2(c[0]) + ' ' + r2(c[1]), fill: 'none', stroke: '#9a4e3e', 'stroke-width': 4.5, 'stroke-linejoin': 'round' }, sv); }
         if (!lo) { const v = wp(0, 3.35); S('circle', { cx: r2(v[0]), cy: r2(v[1]), r: r2(0.22 * k0), fill: '#e4d6bf', stroke: '#c9b89c', 'stroke-width': 1 }, sv); S('path', { d: 'M' + r2(v[0] - 0.16 * k0) + ' ' + r2(v[1]) + 'H' + r2(v[0] + 0.16 * k0) + 'M' + r2(v[0]) + ' ' + r2(v[1] - 0.16 * k0) + 'V' + r2(v[1] + 0.16 * k0), stroke: '#c9b89c', 'stroke-width': 1 }, sv); }
         wr(3.18, 0.1, 3.3, 2.7, { fill: '#e2ddd2', stroke: '#c9c2b4', 'stroke-width': 0.6 });
@@ -183,10 +182,9 @@
         [-1.6, 1.6].forEach(x => prop(x, GZ - 0.25, () => { const p = P(x, 0, GZ - 0.25), k = p[2]; S('path', { d: 'M' + r2(p[0] - 0.16 * k) + ' ' + r2(p[1] - 0.3 * k) + 'L' + r2(p[0] + 0.16 * k) + ' ' + r2(p[1] - 0.3 * k) + 'L' + r2(p[0] + 0.12 * k) + ' ' + r2(p[1]) + 'L' + r2(p[0] - 0.12 * k) + ' ' + r2(p[1]) + 'Z', fill: '#c96a44' }, sv);
           [[-0.1, -0.42, 0.14], [0.08, -0.46, 0.15], [0, -0.55, 0.13]].forEach(([a, b, r]) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: '#58a64a' }, sv)); if (!lo) [[-0.08, -0.5], [0.07, -0.56], [0.02, -0.44]].forEach(([a, b], i) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(0.05 * k), fill: ['#ff6f91', '#ffd84a', '#ffffff'][i] }, sv)); }));
         [[-4.5, -16], [4.5, 16]].forEach(([x0, x1]) => { for (let x = Math.min(x0, x1); x < Math.max(x0, x1); x += 0.42) { const x2 = x + 0.2; prop(x2, GZ - 0.35, () => { const p = P(x2, 0, GZ - 0.35), k = p[2], g = S('g', {}, sv);
-          [[-0.24, -0.34, 0.3], [0.04, -0.46, 0.34], [0.26, -0.32, 0.28]].forEach(([a, b, r], i) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: i === 1 ? '#5aa24c' : '#4c9140' }, g)); if (!lo) S('circle', { cx: r2(p[0] - 0.05 * k), cy: r2(p[1] - 0.6 * k), r: r2(0.12 * k), fill: '#7cc46a', opacity: 0.7 }, g); }); } });
+          const HB = [[-0.24, -0.34, 0.3], [0.04, -0.46, 0.34], [0.26, -0.32, 0.28]]; if (!lo) YG.ST.P(g, HB.map(([a, b, r]) => circ(p[0] + a * k, p[1] + b * k, r * k + 1.4)).join(''), '#4b3b22'); YG.ST.P(g, HB.map(([a, b, r]) => circ(p[0] + a * k, p[1] + b * k, r * k)).join(''), '#3f9e37'); if (!lo) YG.ST.P(g, circ(p[0] - 0.02 * k, p[1] - 0.52 * k, 0.2 * k) + circ(p[0] - 0.28 * k, p[1] - 0.4 * k, 0.15 * k), '#6cc24f'); }); } });
         // trees on the lawn (right + left, off the pad) and (v4) down the sides of the yard, seen from the side spots
-        [[5.6, 6.5], [-5.8, 5.6], [-12.4, 2.2], [12.6, 0.6], [-10.6, -4.4], [11.2, -5.4], [-13.4, -1.4], [13.2, 4.6]].forEach(([tx, tz]) => prop(tx, tz, () => { const p = P(tx, 0, tz), k = p[2]; S('ellipse', { cx: r2(p[0] - 0.4 * k), cy: r2(p[1] + 0.05 * k), rx: r2(1.1 * k), ry: r2(0.25 * k), fill: '#2a4a20', opacity: 0.25 }, sv); S('path', { d: 'M' + r2(p[0] - 0.1 * k) + ' ' + r2(p[1]) + 'L' + r2(p[0] - 0.06 * k) + ' ' + r2(p[1] - 2.0 * k) + 'L' + r2(p[0] + 0.06 * k) + ' ' + r2(p[1] - 2.0 * k) + 'L' + r2(p[0] + 0.12 * k) + ' ' + r2(p[1]) + 'Z', fill: '#7a5034' }, sv);
-          [[-0.6, -2.2, 0.62, '#4f9a3e'], [0.55, -2.3, 0.66, '#4f9a3e'], [0, -2.9, 0.75, '#5aa84a'], [-0.3, -3.3, 0.5, '#66b456'], [0.35, -3.2, 0.48, '#66b456'], [0.1, -2.5, 0.6, '#5aa84a']].forEach(([a, b, r, c]) => S('circle', { cx: r2(p[0] + a * k), cy: r2(p[1] + b * k), r: r2(r * k), fill: c }, sv)); }));
+        [[5.6, 6.5], [-5.8, 5.6], [-12.4, 2.2], [12.6, 0.6], [-10.6, -4.4], [11.2, -5.4], [-13.4, -1.4], [13.2, 4.6]].forEach(([tx, tz]) => prop(tx, tz, () => { const p = P(tx, 0, tz), k = p[2]; S('ellipse', { cx: r2(p[0] - 0.4 * k), cy: r2(p[1] + 0.05 * k), rx: r2(1.1 * k), ry: r2(0.25 * k), fill: '#2a4a20', opacity: 0.25 }, sv); YG.ST.tree(sv, p[0], p[1], 3.6 * k / 140, YG.ST.LIVE, Math.round(tx * 7 + tz * 3 + 300), ['apple', 'white', 'pink'][Math.round(Math.abs(tx + tz)) % 3]); }));
         // flower beds + bushes on the side lawns
         [[-5.4, 1.6], [5.2, 1.2], [-6.8, 3.4], [6.4, 3.6], [-9.5, 0.2], [9.8, -1.2]].forEach(([x, z], i) => prop(x, z, () => { const p = P(x, 0, z), k = p[2]; S('ellipse', { cx: r2(p[0]), cy: r2(p[1]), rx: r2(0.7 * k), ry: r2(0.16 * k), fill: '#8a5a34', opacity: 0.85 }, sv);
           // (v5: the 7 stems as one path, the flowers one path a colour - none of them overlap, so it looks the same - 5 shapes, not 14: kept in the lighter yard too)
@@ -206,7 +204,9 @@
       }
       // ---------- the dynamic layers in bg: shadows, the hoop (back / the target (v7) / ball slot / front), the held + flying balls ----------
       const shG = S('g', {}, bg), hoopG = S('g', {}, bg), backG = S('g', {}, hoopG), tgL = S('g', {}, hoopG), slotB = S('g', {}, hoopG), frontG = S('g', {}, hoopG), slotH = S('g', {}, bg);
-      { const d = S('defs', {}, bg); d.innerHTML = '<linearGradient id="hcPole" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c2c36"/><stop offset="0.45" stop-color="#6a6a7a"/><stop offset="1" stop-color="#2c2c36"/></linearGradient>' +
+      // the hoop is the gold one (2026-12-13, the user: "hoop shot - unlocked by purchasing the gold basketball item"; it was hand-edited
+      // into the C# then): the pole, its base, the arms, the bracket, the board's square and the rim in gold, outlined (2026-12-14) as Stack's
+      { const d = S('defs', {}, bg); d.innerHTML = '<linearGradient id="hcPole" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8781e"/><stop offset="0.45" stop-color="#f6d677"/><stop offset="1" stop-color="#a8781e"/></linearGradient>' +
         '<linearGradient id="hcPad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f4fa8"/><stop offset="0.45" stop-color="#3f7fe0"/><stop offset="1" stop-color="#1f4fa8"/></linearGradient>' +
         '<linearGradient id="hcBoard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.92"/><stop offset="1" stop-color="#d9ecf8" stop-opacity="0.92"/></linearGradient>'; }
       let hx = 0, netSw = 0, netAt = -9, lastHx = null;
@@ -216,26 +216,26 @@
         gq([[hx - 0.06, PZ], [hx + 0.06, PZ], [hx + 1.05, PZ - 3.2], [hx + 0.93, PZ - 3.2]]); gq([[hx + 0.95, PZ - 2.95], [hx + 2.55, PZ - 2.95], [hx + 2.75, PZ - 4.05], [hx + 1.15, PZ - 4.05]]);
         const pb = P(hx, 0, PZ), pt = P(hx, 3.6, PZ), pw = 0.11 * pb[2];
         S('ellipse', { cx: r2(pb[0]), cy: r2(pb[1]), rx: r2(0.55 * pb[2]), ry: r2(0.1 * pb[2]), fill: '#2a2034', opacity: 0.28 }, backG);
-        S('path', { d: 'M' + r2(pb[0] - 0.42 * pb[2]) + ' ' + r2(pb[1]) + 'L' + r2(pb[0] - 0.36 * pb[2]) + ' ' + r2(pb[1] - 0.22 * pb[2]) + 'H' + r2(pb[0] + 0.36 * pb[2]) + 'L' + r2(pb[0] + 0.42 * pb[2]) + ' ' + r2(pb[1]) + 'Z', fill: '#3a3a46' }, backG);
-        S('rect', { x: r2(pb[0] - pw / 2), y: r2(pt[1]), width: r2(pw), height: r2(pb[1] - pt[1]), fill: 'url(#hcPole)' }, backG);
+        S('path', { d: 'M' + r2(pb[0] - 0.42 * pb[2]) + ' ' + r2(pb[1]) + 'L' + r2(pb[0] - 0.36 * pb[2]) + ' ' + r2(pb[1] - 0.22 * pb[2]) + 'H' + r2(pb[0] + 0.36 * pb[2]) + 'L' + r2(pb[0] + 0.42 * pb[2]) + ' ' + r2(pb[1]) + 'Z', fill: '#b8862a', stroke: '#4b3b22', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }, backG);
+        S('rect', { x: r2(pb[0] - pw / 2), y: r2(pt[1]), width: r2(pw), height: r2(pb[1] - pt[1]), fill: 'url(#hcPole)', stroke: '#4b3b22', 'stroke-width': 1.2 }, backG);
         const pd = P(hx, 1.5, PZ); S('rect', { x: r2(pb[0] - pw * 0.9), y: r2(pd[1]), width: r2(pw * 1.8), height: r2(pb[1] - 0.22 * pb[2] - pd[1]), rx: 3, fill: 'url(#hcPad)' }, backG);
         const a1 = P(hx, 3.5, PZ), a2 = P(hx, 3.42, BZ + 0.05), a3 = P(hx, 3.1, PZ), a4 = P(hx, 3.0, BZ + 0.05);
-        S('path', { d: 'M' + r2(a1[0]) + ' ' + r2(a1[1]) + 'L' + r2(a2[0]) + ' ' + r2(a2[1]) + 'M' + r2(a3[0]) + ' ' + r2(a3[1]) + 'L' + r2(a4[0]) + ' ' + r2(a4[1]), stroke: '#3a3a46', 'stroke-width': 4, 'stroke-linecap': 'round' }, backG);
+        S('path', { d: 'M' + r2(a1[0]) + ' ' + r2(a1[1]) + 'L' + r2(a2[0]) + ' ' + r2(a2[1]) + 'M' + r2(a3[0]) + ' ' + r2(a3[1]) + 'L' + r2(a4[0]) + ' ' + r2(a4[1]), stroke: '#b8862a', 'stroke-width': 4, 'stroke-linecap': 'round' }, backG);
         // backboard: shadow, white frame, see-through acrylic with reflections, the red shooter's square
         // backboard (v4: a quad, it turns with the spot): shadow, white frame, see-through acrylic with a reflection, the red shooter's square, the red foot
         const bp = (u, v) => P(hx - 0.9 + 1.8 * u, 3.85 - 1.07 * v, BZ), bq = (pts, a, dx, dy) => S('path', Object.assign({ d: pts.map(([u, v], i) => { const p = bp(u, v); return (i ? 'L' : 'M') + r2(p[0] + (dx || 0)) + ' ' + r2(p[1] + (dy || 0)); }).join('') + 'Z' }, a), backG), box = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
         bq(box(0, 0, 1, 1), { fill: '#2a2034', opacity: 0.25 }, 2, 3); bq(box(0, 0, 1, 1), { fill: 'url(#hcBoard)', stroke: '#f4f6fa', 'stroke-width': 4, 'stroke-linejoin': 'round' }); bq(box(0, 0, 1, 1), { fill: 'none', stroke: '#9aa4b4', 'stroke-width': 1 });
         bq([[0.12, 0.03], [0.3, 0.03], [0.12, 0.97], [0.02, 0.97], [0.02, 0.4]], { fill: '#ffffff', opacity: 0.6 });
-        bq(box(1 / 3, 0.327, 2 / 3, 0.72), { fill: 'none', stroke: '#e8483c', 'stroke-width': 2.4 }); bq(box(0, 0.965, 1, 1), { fill: '#e8483c' });
-        const br = P(hx, RY - 0.02, BZ - 0.01), c = P(hx, RY, RZ); S('path', { d: 'M' + r2(br[0] - 3.5) + ' ' + r2(br[1] - 2) + 'L' + r2(br[0] + 3.5) + ' ' + r2(br[1] - 2) + 'L' + r2(c[0] + 2) + ' ' + r2(c[1] - 1 - RR * c[2] * 0.3) + 'L' + r2(c[0] - 2) + ' ' + r2(c[1] - 1 - RR * c[2] * 0.3) + 'Z', fill: '#c8501e' }, backG);
+        bq(box(1 / 3, 0.327, 2 / 3, 0.72), { fill: 'none', stroke: '#d4a52e', 'stroke-width': 2.4 }); bq(box(0, 0.965, 1, 1), { fill: '#d4a52e' }); bq(box(0, 0, 1, 1), { fill: 'none', stroke: '#4b3b22', 'stroke-width': 1.2 }, -0, -0);
+        const br = P(hx, RY - 0.02, BZ - 0.01), c = P(hx, RY, RZ); S('path', { d: 'M' + r2(br[0] - 3.5) + ' ' + r2(br[1] - 2) + 'L' + r2(br[0] + 3.5) + ' ' + r2(br[1] - 2) + 'L' + r2(c[0] + 2) + ' ' + r2(c[1] - 1 - RR * c[2] * 0.3) + 'L' + r2(c[0] - 2) + ' ' + r2(c[1] - 1 - RR * c[2] * 0.3) + 'Z', fill: '#c9962a', stroke: '#4b3b22', 'stroke-width': 1 }, backG);
         // rim: back half behind the ball slot, front half + the net in front
         const arc = (a0, a1, w, col, g) => { let d = ''; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16, s = P(hx + Math.cos(a) * RR, RY, RZ + Math.sin(a) * RR); d += (i ? 'L' : 'M') + r2(s[0]) + ' ' + r2(s[1]); } S('path', { d, fill: 'none', stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }, g); };
-        arc(V.a, V.a + Math.PI, 2.6, '#c8501e', backG);   // the far half (from this spot) behind the ball slot
+        arc(V.a, V.a + Math.PI, 4.2, '#4b3b22', backG); arc(V.a, V.a + Math.PI, 2.6, '#c9962a', backG);   // the far half (from this spot) behind the ball slot
         const sw = netSw * Math.sin((t - netAt) / 70) * Math.exp(-(t - netAt) / 500); let nd = '';
         const ring = (yy, rr, k) => [...Array(12)].map((_, i) => { const a = i / 12 * Math.PI * 2; return P(hx + Math.cos(a) * rr + sw * 0.05 * k, yy, RZ + Math.sin(a) * rr); });
         const r0 = ring(RY, RR, 0), r1 = ring(RY - 0.22, RR * 0.82, 1), r2b = ring(RY - 0.42, RR * 0.6, 2);
         for (let i = 0; i < 12; i++) { const j = (i + 1) % 12; nd += 'M' + r2(r0[i][0]) + ' ' + r2(r0[i][1]) + 'L' + r2(r1[j][0]) + ' ' + r2(r1[j][1]) + 'L' + r2(r2b[i][0]) + ' ' + r2(r2b[i][1]); nd += 'M' + r2(r0[j][0]) + ' ' + r2(r0[j][1]) + 'L' + r2(r1[i][0]) + ' ' + r2(r1[i][1]) + 'L' + r2(r2b[j][0]) + ' ' + r2(r2b[j][1]); }
-        S('path', { d: nd, fill: 'none', stroke: '#ffffff', 'stroke-width': 0.9, opacity: 0.95 }, frontG); arc(V.a + Math.PI, V.a + Math.PI * 2, 3, '#f07a2e', frontG);
+        S('path', { d: nd, fill: 'none', stroke: '#ffffff', 'stroke-width': 0.9, opacity: 0.95 }, frontG); arc(V.a + Math.PI, V.a + Math.PI * 2, 4.6, '#4b3b22', frontG); arc(V.a + Math.PI, V.a + Math.PI * 2, 3, '#f2c24e', frontG);
         S('ellipse', { cx: r2(c[0]), cy: r2(c[1]), rx: r2(RR * c[2]), ry: r2(RR * c[2] * 0.3), fill: 'none', stroke: '#ffb070', 'stroke-width': 0.8, opacity: 0.6 }, frontG); }
       // ---------- physics (metres, seconds): one step, then a whole flight simulated ahead ----------
       function stepB(b, dt, h, t, out) { const py = b.y, ins0 = Math.hypot(b.x - h, b.z - RZ);
