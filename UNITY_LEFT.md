@@ -1503,6 +1503,13 @@ Unity or on the A15** (no phone here: no before / after numbers).
   `S_yg_slide_js.cs`** reads `G._len` (14.4 units a metre; none: 43,200) in make and reset instead of the look: in the
   zip's `yg-slide.js`, `LEN = G._len || 43200`, then RS and SECT from it as before; the mow stripes to `44640 + 3000`.
   `YardJs.Lens` / `PickLen`, `YardScreen` ("len:i"), `YardGameArt` (option rows: styles, then lengths).
+- **The choosing screen** (later the same day, the user: the style and distance choices don't belong on the how-to
+  sheet, a screen of their own). The how-to sheet now has only the rules, PLAY and the best. On a game with choices
+  (Slide & Splash: slide and run length; Bounce Up: trampoline) PLAY opens "Choose & go!": the poster dimmed, a card
+  with a row of big tiles per choice (a swatch of the toy and its name; the distance with short / medium / long), the
+  picked one gold with a tick, one not owned greyed with a padlock badge (a tap: what to buy, at the foot), GO at the
+  bottom, the back orb (and Android back) to the sheet. `YardGameModel.Picking` / `Pick` / `Picker` ("go", "pback"),
+  `YardScreen.GameInput`. yard-test `styleshots` draws the sheet and the choosing screen and checks their taps.
 - **Bounce Up.** **Hand-edited `S_yg_tramp_js.cs`**: a timed bounce's boost x BOOST_ and the top speed VCAP_, set at
   start from the look: Old 1.25 / 24, Sport 2 / 30 (before: 1 / 24 for both). 15 s of good taps: Old 13.1 high,
   Sport 18.9.
