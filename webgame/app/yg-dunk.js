@@ -65,7 +65,7 @@
       // ---------- the backyard, drawn once; each row a tile drawn twice side by side and slid at its own speed. Squish Stack's
       // forest (2026-12-14, the user: the outdoor games' style should match Stack's): a deep blue sky with a soft sun, clouds with a
       // grey-blue underside, outlined round trees in two greens (blossoms, apples) before a pale far row, a lawn of blades, flowers,
-      // mushrooms and stones, and a sandy path along the front. One path a colour a tree (no group opacity: OPTIMIZATION.md) ----------
+      // stones, and the sidewalk along the front. One path a colour a tree (no group opacity: OPTIMIZATION.md) ----------
       S('rect', { x: -20, y: -20, width: W + 40, height: HZ + 40, fill: 'url(#dkSky)' }, bg);
       S('circle', { cx: 470, cy: 64, r: 130, fill: 'url(#dkSun)' }, bg); S('circle', { cx: 470, cy: 64, r: 24, fill: '#fbefbd' }, bg);
       const rows = [];
@@ -125,17 +125,13 @@
         let d = '', gr = ''; for (let x = x0; x < x0 + FT; x += 18) { d += 'M' + x + ' ' + (fy + 40) + 'V' + (fy + 6) + 'L' + (x + 6) + ' ' + fy + 'L' + (x + 12) + ' ' + (fy + 6) + 'V' + (fy + 40) + 'Z'; if (x % 36 === 0) gr += 'M' + (x + 5) + ' ' + (fy + 14) + 'v' + (10 + x % 7); }
         P(g, d, '#ecdcbc', { stroke: '#6e5236', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }); P(g, gr, 'none', { stroke: '#cfb68a', 'stroke-width': 0.9, 'stroke-linecap': 'round' }); });
       S('rect', { x: -20, y: HZ, width: W + 40, height: H - HZ + 20, fill: 'url(#dkGrass)' }, bg);
-      // the lawn: blades in little fans, flowers, mushrooms and stones (deeper down = bigger)
+      // the lawn: blades in little fans, flowers and stones (no mushrooms: the user, 2026-12-14) (deeper down = bigger)
       row(0.8, 780, (g, x0) => { let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; let d = '';
         for (let i = 0; i < 60; i++) { const x = x0 + rnd() * 780, y = HZ + 6 + rnd() * (CY - HZ - 6), k = 0.6 + (y - HZ) / (CY - HZ) * 0.8;
           d += 'M' + r2(x - 3 * k) + ' ' + r2(y - 6 * k) + 'L' + r2(x - 1 * k) + ' ' + r2(y) + 'M' + r2(x + 0.4 * k) + ' ' + r2(y - 8 * k) + 'L' + r2(x) + ' ' + r2(y) + 'M' + r2(x + 3.2 * k) + ' ' + r2(y - 5.5 * k) + 'L' + r2(x + 1 * k) + ' ' + r2(y); }
         P(g, d, 'none', { stroke: '#5fae46', 'stroke-width': 1.1, 'stroke-linecap': 'round' }); sd = 99;
         for (let i = 0; i < 14; i++) { const x = x0 + rnd() * 780, y = HZ + 12 + rnd() * (CY - HZ - 24), k = 0.7 + (y - HZ) / (CY - HZ) * 0.6, c = ['#ffd1e8', '#fff3a8', '#ffffff', '#d9c8ff'][i % 4];
           let f = ''; for (let j = 0; j < 5; j++) f += C(x + Math.cos(j * 1.2566) * 2.6 * k, y + Math.sin(j * 1.2566) * 2.6 * k, 1.9 * k); P(g, f, c); P(g, C(x, y, 1.3 * k), '#ffb84a'); }
-        [[120, 0.4], [470, 0.75], [690, 0.3], [330, 0.15]].forEach(([x, u]) => { const y = HZ + 10 + u * (CY - HZ - 18), k = 1.6 + u * 1.1, mx = x0 + x;   // a mushroom
-          P(g, 'M' + r2(mx - 1.6 * k) + ' ' + r2(y) + 'V' + r2(y - 4 * k) + 'H' + r2(mx + 1.6 * k) + 'V' + r2(y) + 'Z', '#f6ecdc', { stroke: '#8a6a4a', 'stroke-width': 0.7 });
-          P(g, 'M' + r2(mx - 5 * k) + ' ' + r2(y - 3.6 * k) + 'Q' + r2(mx) + ' ' + r2(y - 10 * k) + ' ' + r2(mx + 5 * k) + ' ' + r2(y - 3.6 * k) + 'Z', '#d9824e', { stroke: '#7a4428', 'stroke-width': 0.8, 'stroke-linejoin': 'round' });
-          P(g, C(mx - 1.6 * k, y - 5.6 * k, 0.8 * k) + C(mx + 1.8 * k, y - 4.9 * k, 0.6 * k), '#fff4e6'); });
         [[230, 0.55, 1.9], [560, 0.35, 1.5], [760, 0.7, 2.3], [380, 0.9, 1.7]].forEach(([x, u, k]) => { const y = HZ + 10 + u * (CY - HZ - 18), sx = x0 + x;   // a stone
           P(g, 'M' + r2(sx - 7 * k) + ' ' + r2(y) + 'Q' + r2(sx - 6 * k) + ' ' + r2(y - 6 * k) + ' ' + r2(sx) + ' ' + r2(y - 6 * k) + 'Q' + r2(sx + 7 * k) + ' ' + r2(y - 6 * k) + ' ' + r2(sx + 7 * k) + ' ' + r2(y) + 'Z', '#9ea4ab', { stroke: '#6f757d', 'stroke-width': 0.8 });
           P(g, 'M' + r2(sx - 4 * k) + ' ' + r2(y - 3.6 * k) + 'Q' + r2(sx) + ' ' + r2(y - 5.6 * k) + ' ' + r2(sx + 3 * k) + ' ' + r2(y - 4.4 * k), 'none', { stroke: '#c8cdd2', 'stroke-width': 1.2, 'stroke-linecap': 'round' }); }); });

@@ -23,7 +23,7 @@ rest". This file records what was done. Follow it for every outdoor scene: a new
 - **Lawn.** A light green gradient (`#b2df8a` > `#8ccc66`) with:
   - grass blades in small three-blade fans (strokes, `#5fae46`), not filled tufts;
   - flowers;
-  - a few mushrooms (orange cap, white spots);
+  - no mushrooms (the user took them out, 2026-12-14);
   - grey stones with a light top line.
   - Things lower on the screen are drawn bigger.
 - **Sidewalk / court.**
@@ -45,7 +45,7 @@ rest". This file records what was done. Follow it for every outdoor scene: a new
 | `ST.trees(g, x0, x1, y, step, k, pal, seed, skip)` | a row of them, sizes and dots seeded. `skip(x)` leaves gaps, e.g. behind a house |
 | `ST.house(g, x, y, k, ST.HOUSES[i])` | the crib's house, its wall's foot at y (it goes 30 px further down, behind the fence) |
 | `ST.fence(g, x0, x1, fy, fh, skip)` | the crib's fence, its tops at fy, fh tall, with the hedge and bushes |
-| `ST.lawn(g, x0, x1, y0, y1, o)` | blades, flowers, mushrooms, stones (`o.blades`, `o.flowers`, `o.bits`, `o.seed`) |
+| `ST.lawn(g, x0, x1, y0, y1, o)` | blades, flowers, stones (`o.blades`, `o.flowers`, `o.bits`, `o.seed`) |
 | `ST.C`, `ST.P`, `ST.rnd` | a circle as a subpath, a path, a seeded random |
 | `YG.yard(p, { hz, sky, trees, fence, flowers })` | the whole shared backdrop: sky, clouds, three tree rows, fence and bushes, lawn |
 
