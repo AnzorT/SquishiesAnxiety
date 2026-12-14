@@ -595,8 +595,8 @@ namespace SquishSquad.Games.Squishdoku
             _cribLip.Transform = crib * Affine.Translate(0, 4);
             _cribFace.Transform = crib;
             o.Add(_cribLip); o.Add(_cribFace);
-            if (_tagIdx != Idx) { _tagIdx = Idx; var (tag, tw, th) = SdArt.Tag($"BOARD {Idx + 1}"); _tag.Set(tag, tw, th, 2); }
-            _tag.Transform = Affine.Translate(SdArt.LevelTagX, Card.Snap(SdArt.CribY + 24 - _tag.H / 2));
+            if (_tagIdx != Idx) { _tagIdx = Idx; var (tag, tw) = SdArt.LevelTitle("Blitz Mode", $"BOARD {Idx + 1}", "#e8681c"); _tag.Set(tag, tw, SdArt.LevelTitleH, 2); }
+            _tag.Transform = Affine.Translate(SdArt.LevelTagX, SdArt.LevelTitleY);
             o.Add(_tag);
             int top = Top;
             var key = $"{ClearedShown}|{top}";

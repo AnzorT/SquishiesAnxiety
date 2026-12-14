@@ -307,6 +307,26 @@ namespace SquishSquad.Games.Squishdoku
         }
         public const float LevelTagX = CribX + 48 + 8;
 
+        // the level's title by the pause (2026-12-14, the user: "squishdoku's level widget doesn't match the squish sort's
+        // level widget"): Squish Stack's / Sort's / Hop's, "Level n" (RoomTitle) over the tier's chip; Blitz: "Blitz Mode"
+        // over BOARD n in an orange chip of the same shape
+        public const float LevelTitleH = TitleH - 2 + 15;
+        static readonly TextStyle LevelChipText = new TextStyle { Font = Display, Size = 9.5f, LetterSpacing = 0.6f, Color = "#ffffff" };
+        /// <summary>The title with its chip under it: (markup, width), LevelTitleH tall.</summary>
+        public static (string svg, float w) LevelTitle(string title, string chip, string chipColor)
+        {
+            float tw = UiSvg.BoxWidth(title, new TextStyle { Font = Display, Size = 26, LetterSpacing = 0.5f }) + 12;
+            float uw = UiSvg.BoxWidth(chip, LevelChipText) + 2 * 6 + 2 * 2;
+            float w = Math.Max(tw, uw) + 4;
+            var s = new UiSvg(w, LevelTitleH);
+            RoomTitle(s, title, 0, 0);
+            s.Box(0, TitleH - 2, uw, 15, new BoxStyle { Background = chipColor, Radius = 999, BorderWidth = 2, BorderColor = "#ffffff" });
+            s.Text(chip, 2 + 6, TitleH - 2 + 2, LevelChipText);
+            return (s.Markup, w);
+        }
+        /// <summary>The title's top: its box centred on the pause's (48 x 52).</summary>
+        public static float LevelTitleY => Card.Snap(CribY + 26 - LevelTitleH / 2);
+
         // the buddy: on the floor, bottom left (no panel)
         public const float BuddySize = 76, BuddyX = 30;
         public static float BuddyY(float h) => h - 18 - BuddySize;

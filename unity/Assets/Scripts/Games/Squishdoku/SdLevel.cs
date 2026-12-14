@@ -755,7 +755,7 @@ namespace SquishSquad.Games.Squishdoku
             }
             SetPerfectProp(PerfectProp);
             // (each made only when what it shows changes: the level, the number of hearts)
-            if (_tagLv != _lv) { _tagLv = _lv; var (tag, tw, th) = SdArt.Tag("LV " + _lv); _tagL.Set(tag, tw, th, 2); }
+            if (_tagLv != _lv) { _tagLv = _lv; int tier = Math.Max(0, Math.Min(SdArt.TIER_NAMES.Length - 1, Spec.Tier)); var (tag, tw) = SdArt.LevelTitle("Level " + _lv, SdArt.TIER_NAMES[tier], SdArt.TIER_COLORS[tier]); _tagL.Set(tag, tw, SdArt.LevelTitleH, 2); }
             if (_pillHearts != Spec.Hearts) { _pillHearts = Spec.Hearts; float pw = SdArt.PillW(Spec.Hearts); _pillL.Set(SdArt.Pill(pw), pw, SdArt.PillH, 2); }
             var icon = Phase == "play" ? "pause" : "back";
             if (icon != _icon)
@@ -840,7 +840,7 @@ namespace SquishSquad.Games.Squishdoku
             _cribLip.Transform = crib * Affine.Translate(0, 4);
             _cribFace.Transform = crib;
             o.Add(_cribLip); o.Add(_cribFace);
-            _tagL.Transform = Affine.Translate(SdArt.LevelTagX, Card.Snap(SdArt.CribY + 24 - _tagL.H / 2));
+            _tagL.Transform = Affine.Translate(SdArt.LevelTagX, SdArt.LevelTitleY);
             o.Add(_tagL);
             // the top centre pill: the hearts, the clock (the PERFECT run's glow behind it)
             int hearts = Spec?.Hearts ?? 0;
