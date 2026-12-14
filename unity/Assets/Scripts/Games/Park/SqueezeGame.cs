@@ -68,10 +68,10 @@ namespace SquishSquad.Games.Park
         readonly List<Wall> _walls = new List<Wall>();
         readonly List<Tuft> _tufts = new List<Tuft>();
         string _runner = "mittens", _shape = "normal", _lastShape;
-        double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _popIn, _bonkSquash, _scroll, _run, _dizzyAt = -9;
+        double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _bonkSquash, _scroll, _run, _dizzyAt = -9;
         Wall _popWall, _blinkWall;
         int _passed, _spawned, _combo, _bestCombo;
-        bool _behind;
+        bool _behind; double _depth = 1;   // (1 out front; a little smaller while it's in a hole: further away)
         // the swipe
         bool _down; double _dx0, _dy0; bool _swiped;
 
@@ -102,8 +102,8 @@ namespace SquishSquad.Games.Park
         void Reset()
         {
             _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _passed = 0; _spawned = 0; _combo = 0; _bestCombo = 0;
-            _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0; _popIn = 0;
-            _popWall = null; _blinkWall = null; _behind = false; _bonkSquash = 0; _scroll = 0; _run = 0;
+            _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0;
+            _popWall = null; _blinkWall = null; _behind = false; _depth = 1; _bonkSquash = 0; _scroll = 0; _run = 0;
         }
 
         // ---- moves
@@ -149,8 +149,10 @@ namespace SquishSquad.Games.Park
                 if (w.Gold) pts *= 3;
                 long got = R.Add(pts);
                 R.Sfx("st_cushion", R.Rand(0.95, 1.15));
+                // (2026-12-14, the user: "it doesn't go through the doors") it steps into the hole now, framed by it, and stays
+                // behind that wall until the wall has gone by: seen through the hole, then hidden by the fence, then out the
+                // other side (it was behind it only a moment at the wall's middle, in front of the fence before and after)
                 _behind = true; _vx -= 2.2; _vy -= 2.2;
-                _popIn = Math.Max(0.07, (HoleW(w.Shape) - 140 * Shape(_shape).sx) / 2 / _speed);
                 _popWall = w;
                 R.Points(got, RX, headY - 20, w.Gold ? "#b86200" : Ink(w.Shape));
                 if (w.Gold) { R.Float("GOLDEN! x3", 640, 250, "#b86200", true); R.Sfx("coin"); R.Burst("star", RX, GY - 120, 10, 120); }
@@ -203,14 +205,15 @@ namespace SquishSquad.Games.Park
                         R.Float("Switch!", w.X, TOPY + 60, "#45107a");
                     }
                 }
-                if (!w.Done && w.X <= RX && !R.Over) Resolve(w);
+                // (met when the hole's left edge reaches the runner's: it's framed by the hole then, so it steps in unseen)
+                if (!w.Done && w.X <= RX + HoleW(w.Shape) / 2 - BodyW() * Shape(w.Shape).sx / 2 - 4 && !R.Over) Resolve(w);
             }
             _walls.RemoveAll(w => w.X < -PW - 140);
             if (_blinkWall != null && _blinkWall.X + PW / 2 < RX - 80) _blinkWall = null;
             if (_popWall != null)
             {
-                _popIn -= dt;
-                if (_popIn <= 0)
+                // out the other side once the wall's right edge is past it
+                if (_popWall.X + PW / 2 < RX - BodyW() * _sx / 2 - 6)
                 {
                     _behind = false; _popWall = null;
                     if (_shapeT <= _resolveT) _shape = "normal";
@@ -233,6 +236,7 @@ namespace SquishSquad.Games.Park
                 _sx += _vx * h; _sy += _vy * h;
             }
             _run += dt * (_freeze > 0 ? 0 : 6 + _speed / 90);
+            _depth += ((_behind ? 0.92 : 1) - _depth) * Math.Min(1, dt * 14);
         }
 
         // ---- touches: swipe up / down, tap
@@ -269,9 +273,10 @@ namespace SquishSquad.Games.Park
             c.Img("sky", ParkRoster.Room("yard-under-day"), 1561, 720, ParkCanvas.At(-140, 0));
             c.Img("lawn", "Park/games/lawn", 1880, 328, ParkCanvas.At(-140 - (_scroll % STRIPE), LAWN_Y));
             for (int i = 0; i < _tufts.Count; i++) { var tf = _tufts[i]; if (!tf.Front) DrawTuft(c, i, tf); }
-            if (_behind) DrawRunner(c, t);
-            foreach (var w in _walls) DrawWall(c, w, t);
-            if (!_behind) DrawRunner(c, t);
+            // in a hole: behind that wall, in front of the others
+            foreach (var w in _walls) if (w != _popWall) DrawWall(c, w, t);
+            DrawRunner(c, t);
+            if (_popWall != null) DrawWall(c, _popWall, t);
             for (int i = 0; i < _tufts.Count; i++) { var tf = _tufts[i]; if (tf.Front) DrawTuft(c, i, tf); }
             // the streak, and how to move
             if (_combo > 1)
@@ -337,8 +342,8 @@ namespace SquishSquad.Games.Park
             if (!frozen && _popWall == null && _combo > 0) { var hp = ParkArt.Hop((_t - _resolveT) / 0.42, 22); hop += hp.lift; sx *= 1 + hp.sq; sy *= 1 - hp.sq; }
             if (frozen) { double q = _freeze / 0.8; kb = -26 * q * q; lean = -16 * q + Math.Sin((1 - q) * 18) * 5 * q; }
             c.Svg("rsh", "sqrsh", 120, 22, () => ParkArt.Shadow(120, 22, "rgba(40,80,20,0.30)"), ParkCanvas.Mid(RX, GY + 10 - 11 + 11, 120, 22) * Affine.Translate(60, 11) * Affine.ScaleBy(Math.Max(0.35, _sx) * (1 - hop / 60), 1) * Affine.Translate(-60, -11), 1, 0);
-            double hw = ParkRoster.HW(_runner), bw = 140, bh = 170;
-            if (bh / hw > bw) bh = bw * hw; else bw = bh / hw;
+            double bw = BodyW(), bh = bw * ParkRoster.HW(_runner);
+            sx *= _depth; sy *= _depth;
             bool blink = _blinkWall != null && ((int)(t / 0.07) % 2 == 1);
             string mood = frozen ? "sad" : (t - _resolveT < 0.5 && _popWall == null && _freeze <= 0 && _combo > 0) ? "happy" : "idle";
             c.Img("run", ParkRoster.Body(_runner, mood), bw, bh, Affine.Translate(RX + kb, GY - hop) * Affine.Rotate(lean) * Affine.ScaleBy(sx, sy) * Affine.Translate(-bw / 2, -bh), blink ? 0.35 : 1);
@@ -351,6 +356,9 @@ namespace SquishSquad.Games.Park
                     c.Svg(ParkCanvas.N("dz", i), "sqstar", 30, 30, () => "<g transform=\"scale(1.25)\">" + ParkIcons.Star + "</g>", ParkCanvas.Mid(RX + Math.Cos(a) * 46, GY - 150 + Math.Sin(a) * 14, 30, 30), du > 0.8 ? (1 - du) / 0.2 : 1, 2);
                 }
         }
+
+        // the runner's picture's width (in 140 x 170 at most, by its own height to width)
+        double BodyW() { double hw = ParkRoster.HW(_runner), bw = 140, bh = 170; if (bh / hw > bw) bh = bw * hw; else bw = bh / hw; return bw; }
 
         /// <summary>(tests) the walls' shapes and where they are.</summary>
         public string Next { get { foreach (var w in _walls) if (!w.Done) return w.Shape; return null; } }
