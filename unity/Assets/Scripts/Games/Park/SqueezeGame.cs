@@ -398,7 +398,8 @@ namespace SquishSquad.Games.Park
             if (_shape == "tall") { Add(E, "armL", 150 * into); Add(E, "armR", 150 * into); Add(E, "wide", 0.5 * into); Add(E, "smile", 0.4); Add(E, "pitch", -0.15 * into); Add(E, "earL", -8 * into); Add(E, "earR", 8 * into); }
             else if (_shape == "flat") { Add(E, "armL", 75 * into); Add(E, "armR", 75 * into); Add(E, "close", 0.55 * into); Add(E, "mw", 0.6 * into); Add(E, "open", 0.25 * into); Add(E, "earL", 14 * into); Add(E, "earR", -14 * into); }
             else if (_shape == "tiny") { Add(E, "curl", 0.9 * into); Add(E, "close", 0.85 * into); Add(E, "armL", -20 * into); Add(E, "armR", -20 * into); Add(E, "smile", 0.2); }
-            string mv = "idle";
+            // (its own move: the rig keeps the paws by the shoulders in "idle", so the pump and the shapes' paws showed little)
+            string mv = "park_run";
             if (frozen)
             {
                 // bonk: a shock, a frown, then teary

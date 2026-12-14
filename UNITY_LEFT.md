@@ -28,6 +28,7 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   `HouseScreen.Earn`, the card showing "+N" (the page's rates: max(1, round(score x coinK)) per game). Checked off
   Unity: the park tool's `shots` (`<game>-result-x2`, the ×2 paying exactly the run's coins, all five) and yard-test
   `shots` (`ONLY=result`: `-result`, `-result-x2`). Not run in Unity or with a real ad yet; the A15 `lab.sh` is still to do.
+- **Squeeze Through's runner** (the user, 2026-12-14: it didn't go through the doors; the animations; "their hands are static"): a live rig on the rig's `park_run` move (nothing of its own: the arms are free, `extOn`, where `idle` holds the paws by the shoulders), its own running gait (`HouseWalk.Step`, run mode) with its paws pumping in the step's rhythm, each shape's pose (tall: paws up, wide eyes; flat: paws out, squint; tiny: curled, eyes shut) and a colour puff on each change, a bonk's shock / frown / tears; it steps into the hole and stays behind that wall until it has passed. Its difficulty and coins are still to settle with the user.
 - Park: `park.json` has the five (open) and their cards (`Park/cards/<id>`, made by `tools/unity/park-games/make-cards.py`).
   `MenuScreen.PlayGame` opens them with `OpenParkGame` (offline wallet or CribCoins; XP as the house's).
 - Art: `Resources/Park/games/` (shadow cut-outs, eyes-closed bodies for Seesaw, Squeeze's walls and lawn, the lift's
