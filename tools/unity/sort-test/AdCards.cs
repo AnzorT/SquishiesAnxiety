@@ -52,11 +52,14 @@ static class AdCards
                 var row = items.OfType<AdRowItem>().Single();
                 paid = 0;
                 double[] times = dbl ? new double[] { 3000, 3300, 4000 } : new double[] { 1200, 2600, 5000, 8100, 8500, 9500 };
+                // ADVID=1: the frames of GAME OVER's last seconds, 30 a second (<dir>/vid/f00000.png), for a video
+                if (Environment.GetEnvironmentVariable("ADVID") == "1") { if (name != "over" || dbl) continue; Directory.CreateDirectory(Path.Combine(dir, "vid")); times = Enumerable.Range(0, 90).Select(i => 6000 + i * 1000 / 30.0).ToArray(); }
                 foreach (var ms in times)
                 {
                     while (tk.Now < ms) { tk.Tick(Math.Min(tk.Now + 16, ms)); if (dbl && tk.Now >= 2900 && paid == 0) row.TestDouble(); }
                     view.Update();
-                    Png.Write(Path.Combine(dir, $"{name}{(dbl ? "-x2" : "")}-{ms}.png"), 1664, 768, Render.Draw(bg, new SortLayer[0], new[] { view }, 1664, 768));
+                    string file = Environment.GetEnvironmentVariable("ADVID") == "1" ? Path.Combine(dir, "vid", $"f{Array.IndexOf(times, ms):00000}.png") : Path.Combine(dir, $"{name}{(dbl ? "-x2" : "")}-{ms}.png");
+                    Png.Write(file, 1664, 768, Render.Draw(bg, new SortLayer[0], new[] { view }, 1664, 768));
                 }
                 bool ok = dbl ? paid == coins : paid == 0;
                 if (!ok) bad++;

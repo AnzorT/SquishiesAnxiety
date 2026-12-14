@@ -123,6 +123,13 @@ namespace SquishSquad.Ui.Blitz
             {
                 CardW = Math.Min(avail, 660);
                 ColW = CardW - 12 - 32;
+                // (the ×2 gone, Ui/Cards/AdRowItem: as narrow as what's left needs, `_shrink` of the way there)
+                if (_shrink > 0)
+                {
+                    foreach (var it in Items) it.Measure(ColW);
+                    CardW = Card.Narrowed(Items, CardW, 12 + 32, _shrink);
+                    ColW = CardW - 12 - 32;
+                }
                 float h = 0;
                 for (int i = 0; i < Items.Count; i++)
                 {
@@ -157,8 +164,11 @@ namespace SquishSquad.Ui.Blitz
         /// <summary>Lays it out again (an item changed size: a button's label, an error line).</summary>
         public void Relayout() { if (Shown && !_empty) Layout(); }
 
+        double _shrink;
+
         public void Update()
         {
+            if (Shown && !_empty) { double sk = Card.ShrinkOf(Items); if (sk != _shrink) { _shrink = sk; Layout(); } }
             double t = _t.GetValue();
             CardTransform = Affine.Translate(CardX, CardY) * Fx.About(CardW, CardH, Affine.Translate(0, Rise.Evaluate(t)) * Affine.ScaleBy(Grow.Evaluate(t), Grow.Evaluate(t)));
             float op = (float)CardOp.Evaluate(t);
