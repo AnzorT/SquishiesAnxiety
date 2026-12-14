@@ -25,7 +25,7 @@ RX1 = JsRegExp.Compile("L[^L]*Z$", "");
 RX2 = JsRegExp.Compile("^M", "");
 RX3 = JsRegExp.Compile("play", "");
 RX4 = JsRegExp.Compile("[.@*+]", "");
-_ic = NewIC(765);
+_ic = NewIC(766);
 _mc = NewMC(1065);
 _sh = new Shape[665];
 _ln = new string[][] {
@@ -696,7 +696,7 @@ new string[] { "max" },
 new string[] { "GROUND32", "FENCE32", "blades", "blobPts", "blobD", "inBlob" }
 };
 Call(Named(boot_2633 => Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
-MC[] _mc11320 = _mc;
+MC[] _mc11325 = _mc;
 IC[] _ic2620 = _ic;
 V RD_8 = default;
 V X_9 = default;
@@ -12172,878 +12172,885 @@ return D_11148;
 return default;
 }, 1, "", true);
 slide32_82 = Fn((V _arrowThis11231, int _argc11224, V S_11230, V _a11227, V _a11228, V _a11229, V[] _rest11225) => {
-MC[] _mc11239 = _mc;
-IC[] _ic11238 = _ic;
+MC[] _mc11240 = _mc;
+IC[] _ic11239 = _ic;
 V D_11232 = default;
 V b_11233 = default;
 V cyl_11234 = default;
 V ball_11235 = default;
 V slabX_11236 = default;
-V G_11237 = default;
-D_11232 = InvokeC(GetC(X_9, "ARCH", ref _ic11238[584]), "slide", ref _mc11239[977], S_11230);
-if (!SEqS(GetC(S_11230, "k", ref _ic11238[585]), "royal")) {
-return D_11232;
-}
-b_11233 = GetC(D_11232, "build", ref _ic11238[586]);
-{ V _t11240 = XK_59;
-if (_t11240.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t11240));
-{ V _t11241 = Get(_t11240, "cyl");
-cyl_11234 = _t11241; }
-{ V _t11242 = Get(_t11240, "ball");
-ball_11235 = _t11242; }
-{ V _t11243 = Get(_t11240, "slabX");
-slabX_11236 = _t11243; } }
-G_11237 = ((V)("#e2b14a"));
-SetC(D_11232, "build", Fn((V _arrowThis11252, int _argc11244, V P_11250, V v_11251, V _a11248, V _a11249, V[] _rest11245) => {
-MC[] _mc11274 = _mc;
-V o_11253 = default;
-o_11253 = InvokeC(Call(b_11233, V.Undef, P_11250, v_11251), "filter", ref _mc11274[979], Fn((V _arrowThis11261, int _argc11254, V q_11260, V _a11257, V _a11258, V _a11259, V[] _rest11255) => {
-MC[] _mc11272 = _mc;
-IC[] _ic11262 = _ic;
-return (!(Truthy(((q_11260 is var _t11263 && !Truthy(_t11263) ? _t11263 : GetC(q_11260, "pts", ref _ic11262[587])) is var _t11273 && !Truthy(_t11273) ? _t11273 : InvokeC(GetC(q_11260, "pts", ref _ic11262[588]), "some", ref _mc11272[978], Fn((V _arrowThis11271, int _argc11264, V t_11270, V _a11267, V _a11268, V _a11269, V[] _rest11265) => {
-return (GtN(GetI(t_11270, 1), 107D) ? V.True : V.False);
+V k_11237 = default;
+V PAST_11238 = default;
+D_11232 = InvokeC(GetC(X_9, "ARCH", ref _ic11239[584]), "slide", ref _mc11240[977], S_11230);
+b_11233 = GetC(D_11232, "build", ref _ic11239[585]);
+{ V _t11241 = XK_59;
+if (_t11241.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t11241));
+{ V _t11242 = Get(_t11241, "cyl");
+cyl_11234 = _t11242; }
+{ V _t11243 = Get(_t11241, "ball");
+ball_11235 = _t11243; }
+{ V _t11244 = Get(_t11241, "slabX");
+slabX_11236 = _t11244; } }
+k_11237 = GetC(S_11230, "k", ref _ic11239[586]);
+PAST_11238 = Arr(((V)("#ffb3c7")), ((V)("#bfe4ff")), ((V)("#fff1a0")), ((V)("#bff0dc")));
+SetC(D_11232, "build", Fn((V _arrowThis11253, int _argc11245, V P_11251, V v_11252, V _a11249, V _a11250, V[] _rest11246) => {
+MC[] _mc11277 = _mc;
+IC[] _ic11278 = _ic;
+V o_11254 = default;
+V G_11255 = default;
+V m_11256 = default;
+o_11254 = Call(b_11233, V.Undef, P_11251, v_11252);
+if (SEqS(k_11237, "royal")) {
+o_11254 = InvokeC(o_11254, "filter", ref _mc11277[979], Fn((V _arrowThis11264, int _argc11257, V q_11263, V _a11260, V _a11261, V _a11262, V[] _rest11258) => {
+MC[] _mc11275 = _mc;
+IC[] _ic11265 = _ic;
+return (!(Truthy(((q_11263 is var _t11266 && !Truthy(_t11266) ? _t11266 : GetC(q_11263, "pts", ref _ic11265[587])) is var _t11276 && !Truthy(_t11276) ? _t11276 : InvokeC(GetC(q_11263, "pts", ref _ic11265[588]), "some", ref _mc11275[978], Fn((V _arrowThis11274, int _argc11267, V t_11273, V _a11270, V _a11271, V _a11272, V[] _rest11268) => {
+return (GtN(GetI(t_11273, 1), 107D) ? V.True : V.False);
 }, 1, "", true))))) ? V.True : V.False);
 }, 1, "", true));
-InvokeC(Arr(Arr(((V)((-76D))), ((V)((-14D)))), Arr(((V)((-76D))), ((V)(14D))), Arr(((V)((-46D))), ((V)((-14D)))), Arr(((V)((-46D))), ((V)(14D)))), "forEach", ref _mc11274[981], Fn((V _arrowThis11286, int _argc11275, V _a11277, V _a11278, V _a11279, V _a11280, V[] _rest11276) => {
-MC[] _mc11287 = _mc;
-V x_11283 = default;
-V z_11285 = default;
-{ V _t11281 = ListOf(_a11277);
-{ V _t11282 = GetIdx(_t11281, 0D);
-x_11283 = _t11282; }
-{ V _t11284 = GetIdx(_t11281, 1D);
-z_11285 = _t11284; }
 }
-return InvokeC(o_11253, "push", ref _mc11287[980], Call(cyl_11234, V.Undef, x_11283, ((V)(92D)), z_11285, ((V)(1.6)), ((V)(14D)), G_11237, Lit(ref _sh[497], _ln[497], ((V)(8D)), ((V)("metal")))), Call(ball_11235, V.Undef, x_11283, ((V)(106D)), z_11285, ((V)(2.4)), G_11237, Lit(ref _sh[498], _ln[498], ((V)("metal")))));
+G_11255 = (SEqS(k_11237, "royal") ? ((V)("#e2b14a")) : (SEqS(k_11237, "candy") ? ((V)("#ffffff")) : (SEqS(k_11237, "retro") ? ((V)("#d5dde2")) : GetC(P_11251, "w", ref _ic11278[589]))));
+m_11256 = ((V)((SEqS(k_11237, "royal") ? "metal" : (SEqS(k_11237, "candy") ? "gloss" : (SEqS(k_11237, "retro") ? "chrome" : "wood")))));
+InvokeC(Arr(Arr(((V)((-76D))), ((V)((-14D)))), Arr(((V)((-76D))), ((V)(14D))), Arr(((V)((-46D))), ((V)((-14D)))), Arr(((V)((-46D))), ((V)(14D)))), "forEach", ref _mc11277[981], Fn((V _arrowThis11291, int _argc11279, V _a11281, V i_11285, V _a11283, V _a11284, V[] _rest11280) => {
+MC[] _mc11292 = _mc;
+V x_11288 = default;
+V z_11290 = default;
+{ V _t11286 = ListOf(_a11281);
+{ V _t11287 = GetIdx(_t11286, 0D);
+x_11288 = _t11287; }
+{ V _t11289 = GetIdx(_t11286, 1D);
+z_11290 = _t11289; }
+}
+return InvokeC(o_11254, "push", ref _mc11292[980], Call(cyl_11234, V.Undef, x_11288, ((V)(92D)), z_11290, ((V)(1.6)), ((V)(14D)), G_11255, Lit(ref _sh[497], _ln[497], ((V)(8D)), m_11256)), Call(ball_11235, V.Undef, x_11288, ((V)(106D)), z_11290, ((V)(2.4)), (SEqS(k_11237, "candy") ? GetK(PAST_11238, i_11285) : G_11255), Lit(ref _sh[498], _ln[498], (SEqS(k_11237, "candy") ? ((V)("gloss")) : m_11256))));
+}, 2, "", true));
+InvokeC(Arr(((V)((-14D))), ((V)(14D))), "forEach", ref _mc11277[983], Fn((V _arrowThis11300, int _argc11293, V z_11299, V _a11296, V _a11297, V _a11298, V[] _rest11294) => {
+MC[] _mc11301 = _mc;
+return PushC(o_11254, ref _mc11301[982], Call(slabX_11236, V.Undef, ((V)((-61D))), ((V)(103D)), z_11299, ((V)(30D)), ((V)(2D)), ((V)(2D)), G_11255, Lit(ref _sh[499], _ln[499], ((V)(1D)), m_11256)));
 }, 1, "", true));
-InvokeC(Arr(((V)((-14D))), ((V)(14D))), "forEach", ref _mc11274[983], Fn((V _arrowThis11295, int _argc11288, V z_11294, V _a11291, V _a11292, V _a11293, V[] _rest11289) => {
-MC[] _mc11296 = _mc;
-return PushC(o_11253, ref _mc11296[982], Call(slabX_11236, V.Undef, ((V)((-61D))), ((V)(103D)), z_11294, ((V)(30D)), ((V)(2D)), ((V)(2D)), G_11237, Lit(ref _sh[499], _ln[499], ((V)(1D)), ((V)("metal")))));
-}, 1, "", true));
-PushC(o_11253, ref _mc11274[984], Call(slabX_11236, V.Undef, ((V)((-76D))), ((V)(103D)), ((V)(0D)), ((V)(2D)), ((V)(2D)), ((V)(28D)), G_11237, Lit(ref _sh[500], _ln[500], ((V)(1D)), ((V)("metal")))));
-return o_11253;
+PushC(o_11254, ref _mc11277[984], Call(slabX_11236, V.Undef, ((V)((-76D))), ((V)(103D)), ((V)(0D)), ((V)(2D)), ((V)(2D)), ((V)(28D)), G_11255, Lit(ref _sh[500], _ln[500], ((V)(1D)), m_11256)));
+return o_11254;
 return default;
-}, 2, "", true), ref _ic11238[589]);
+}, 2, "", true), ref _ic11239[590]);
 return D_11232;
 return default;
 }, 1, "", true);
 SEATACT_83 = Lit(ref _sh[501], _ln[501], ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("sit")), ((V)("splash")), ((V)("splash")), ((V)("splash")), ((V)("splash")));
-InvokeC(Object_keys(SEATACT_83), "forEach", ref _mc11320[985], Fn((V _arrowThis11304, int _argc11297, V k_11303, V _a11300, V _a11301, V _a11302, V[] _rest11298) => {
-IC[] _ic11306 = _ic;
-V g_11305 = default;
-g_11305 = GetK(N_19, k_11303);
-if (Truthy(((!(Truthy(g_11305)) ? V.True : V.False) is var _t11307 && Truthy(_t11307) ? _t11307 : GetC(g_11305, "_sa", ref _ic11306[590])))) {
+InvokeC(Object_keys(SEATACT_83), "forEach", ref _mc11325[985], Fn((V _arrowThis11309, int _argc11302, V k_11308, V _a11305, V _a11306, V _a11307, V[] _rest11303) => {
+IC[] _ic11311 = _ic;
+V g_11310 = default;
+g_11310 = GetK(N_19, k_11308);
+if (Truthy(((!(Truthy(g_11310)) ? V.True : V.False) is var _t11312 && Truthy(_t11312) ? _t11312 : GetC(g_11310, "_sa", ref _ic11311[591])))) {
 return default;
 }
-SetK(N_19, k_11303, Fn((V _arrowThis11315, int _argc11308, V S_11314, V _a11311, V _a11312, V _a11313, V[] _rest11309) => {
-IC[] _ic11317 = _ic;
-V D_11316 = default;
-D_11316 = Call(g_11305, V.Undef, S_11314);
-if (Truthy(((GetC(D_11316, "seats", ref _ic11317[591]) is var _t11318 && !Truthy(_t11318) ? _t11318 : GetLen(GetC(D_11316, "seats", ref _ic11317[592]))) is var _t11319 && !Truthy(_t11319) ? _t11319 : (!(Truthy(GetC(D_11316, "act", ref _ic11317[593]))) ? V.True : V.False)))) {
-SetC(D_11316, "act", GetK(SEATACT_83, k_11303), ref _ic11317[594]);
+SetK(N_19, k_11308, Fn((V _arrowThis11320, int _argc11313, V S_11319, V _a11316, V _a11317, V _a11318, V[] _rest11314) => {
+IC[] _ic11322 = _ic;
+V D_11321 = default;
+D_11321 = Call(g_11310, V.Undef, S_11319);
+if (Truthy(((GetC(D_11321, "seats", ref _ic11322[592]) is var _t11323 && !Truthy(_t11323) ? _t11323 : GetLen(GetC(D_11321, "seats", ref _ic11322[593]))) is var _t11324 && !Truthy(_t11324) ? _t11324 : (!(Truthy(GetC(D_11321, "act", ref _ic11322[594]))) ? V.True : V.False)))) {
+SetC(D_11321, "act", GetK(SEATACT_83, k_11308), ref _ic11322[595]);
 }
-return D_11316;
+return D_11321;
 return default;
 }, 1, "", true));
-SetC(GetK(N_19, k_11303), "_sa", ((V)(1D)), ref _ic11306[595]);
+SetC(GetK(N_19, k_11308), "_sa", ((V)(1D)), ref _ic11311[596]);
 return default;
 }, 1, "", true));
-SetC(N_19, "tramp32", Fn((V _arrowThis11328, int _argc11321, V S_11327, V _a11324, V _a11325, V _a11326, V[] _rest11322) => {
-return Call(tramp32_81, V.Undef, S_11327);
-}, 1, "", true), ref _ic2620[596]);
-SetC(N_19, "slide32", Fn((V _arrowThis11336, int _argc11329, V S_11335, V _a11332, V _a11333, V _a11334, V[] _rest11330) => {
-return Call(slide32_82, V.Undef, S_11335);
+SetC(N_19, "tramp32", Fn((V _arrowThis11333, int _argc11326, V S_11332, V _a11329, V _a11330, V _a11331, V[] _rest11327) => {
+return Call(tramp32_81, V.Undef, S_11332);
 }, 1, "", true), ref _ic2620[597]);
-chalk_84 = Fn((V _arrowThis11346, int _argc11337, V p_11343, V d_11344, V k_11345, V _a11342, V[] _rest11338) => {
-MC[] _mc11347 = _mc;
-return ((V)(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc11347[986], p_11343, ((V)(0.3)))), "\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"", ToStr(d_11344), "\" stroke=\"#ffffff\" stroke-width=\"3\" opacity=\"0.12\"/><path d=\"", ToStr(d_11344), "\" stroke=\"#f4f4ee\" stroke-width=\"1.15\" opacity=\"0.88\"/><path d=\"", ToStr(d_11344), "\" stroke=\"#ffffff\" stroke-width=\"0.55\" stroke-dasharray=\"1.6 0.9 0.5 1.2\" opacity=\"0.75\"/></g>")));
+SetC(N_19, "slide32", Fn((V _arrowThis11341, int _argc11334, V S_11340, V _a11337, V _a11338, V _a11339, V[] _rest11335) => {
+return Call(slide32_82, V.Undef, S_11340);
+}, 1, "", true), ref _ic2620[598]);
+chalk_84 = Fn((V _arrowThis11351, int _argc11342, V p_11348, V d_11349, V k_11350, V _a11347, V[] _rest11343) => {
+MC[] _mc11352 = _mc;
+return ((V)(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc11352[986], p_11348, ((V)(0.3)))), "\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"", ToStr(d_11349), "\" stroke=\"#ffffff\" stroke-width=\"3\" opacity=\"0.12\"/><path d=\"", ToStr(d_11349), "\" stroke=\"#f4f4ee\" stroke-width=\"1.15\" opacity=\"0.88\"/><path d=\"", ToStr(d_11349), "\" stroke=\"#ffffff\" stroke-width=\"0.55\" stroke-dasharray=\"1.6 0.9 0.5 1.2\" opacity=\"0.75\"/></g>")));
 }, 3, "", true);
-specks_85 = Fn((V _arrowThis11361, int _argc11348, V p_11354, V R_11355, V n_11356, V x0_11357, V[] _rest11349) => {
-MC[] _mc11362 = _mc;
-V x1_11358 = default;
-V z0_11359 = default;
-V z1_11360 = default;
-x1_11358 = (_argc11348 > 4 ? _rest11349[0] : V.Undef);
-z0_11359 = (_argc11348 > 5 ? _rest11349[1] : V.Undef);
-z1_11360 = (_argc11348 > 6 ? _rest11349[2] : V.Undef);
-return ((V)(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc11362[987], p_11354, ((V)(0.3)))), "\" fill=\"#ffffff\" opacity=\"0.5\">", ToStr(InvokeC(Call(rep_17, V.Undef, n_11356, Fn((V _arrowThis11369, int _argc11363, V _a11365, V _a11366, V _a11367, V _a11368, V[] _rest11364) => {
-return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_16, V.Undef, Add(x0_11357, ((V)((ToNum(Call(R_11355, V.Undef)) * (ToNum(x1_11358) - ToNum(x0_11357)))))))), "\" cy=\"", ToStr(Call(f1_16, V.Undef, Add(z0_11359, ((V)((ToNum(Call(R_11355, V.Undef)) * (ToNum(z1_11360) - ToNum(z0_11359)))))))), "\" r=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.2 + (ToNum(Call(R_11355, V.Undef)) * 0.3)))))), "\"/>")));
-}, 0, "", true)), "join", ref _mc11362[988], ((V)("")))), "</g>")));
+specks_85 = Fn((V _arrowThis11366, int _argc11353, V p_11359, V R_11360, V n_11361, V x0_11362, V[] _rest11354) => {
+MC[] _mc11367 = _mc;
+V x1_11363 = default;
+V z0_11364 = default;
+V z1_11365 = default;
+x1_11363 = (_argc11353 > 4 ? _rest11354[0] : V.Undef);
+z0_11364 = (_argc11353 > 5 ? _rest11354[1] : V.Undef);
+z1_11365 = (_argc11353 > 6 ? _rest11354[2] : V.Undef);
+return ((V)(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc11367[987], p_11359, ((V)(0.3)))), "\" fill=\"#ffffff\" opacity=\"0.5\">", ToStr(InvokeC(Call(rep_17, V.Undef, n_11361, Fn((V _arrowThis11374, int _argc11368, V _a11370, V _a11371, V _a11372, V _a11373, V[] _rest11369) => {
+return ((V)(string.Concat("<circle cx=\"", ToStr(Call(f1_16, V.Undef, Add(x0_11362, ((V)((ToNum(Call(R_11360, V.Undef)) * (ToNum(x1_11363) - ToNum(x0_11362)))))))), "\" cy=\"", ToStr(Call(f1_16, V.Undef, Add(z0_11364, ((V)((ToNum(Call(R_11360, V.Undef)) * (ToNum(z1_11365) - ToNum(z0_11364)))))))), "\" r=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.2 + (ToNum(Call(R_11360, V.Undef)) * 0.3)))))), "\"/>")));
+}, 0, "", true)), "join", ref _mc11367[988], ((V)("")))), "</g>")));
 }, 7, "", true);
 BALLDEF_86 = ((V)(string.Concat("<radialGradient id=\"bb32g\" cx=\"36%\" cy=\"30%\" r=\"72%\"><stop offset=\"0\" stop-color=\"#ffb47a\"/><stop offset=\"0.5\" stop-color=\"#ea762c\"/><stop offset=\"1\" stop-color=\"#a5420e\"/></radialGradient>", "<radialGradient id=\"sb32g\" cx=\"36%\" cy=\"30%\" r=\"72%\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"0.55\" stop-color=\"#eeeeea\"/><stop offset=\"1\" stop-color=\"#a9adb2\"/></radialGradient><clipPath id=\"bl32c\"><circle r=\"1\"/></clipPath>", "<radialGradient id=\"sb32r\" cx=\"40%\" cy=\"36%\" r=\"68%\"><stop offset=\"0.55\" stop-color=\"#000000\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#1a1c22\" stop-opacity=\"0.38\"/></radialGradient>")));
-BALL32_87 = Fn((V _arrowThis11378, int _argc11370, V r_11376, V kind_11377, V _a11374, V _a11375, V[] _rest11371) => {
-V R_11379 = default;
-V u_11380 = default;
-R_11379 = Call(rng_12, V.Undef, ((V)(JsStrBuf.Begin().S("ball32").V(kind_11377).End())));
-u_11380 = Fn((V _arrowThis11388, int _argc11381, V n_11387, V _a11384, V _a11385, V _a11386, V[] _rest11382) => {
-return Call(f1_16, V.Undef, ((V)((ToNum(n_11387) * ToNum(r_11376)))));
+BALL32_87 = Fn((V _arrowThis11383, int _argc11375, V r_11381, V kind_11382, V _a11379, V _a11380, V[] _rest11376) => {
+V R_11384 = default;
+V u_11385 = default;
+R_11384 = Call(rng_12, V.Undef, ((V)(JsStrBuf.Begin().S("ball32").V(kind_11382).End())));
+u_11385 = Fn((V _arrowThis11393, int _argc11386, V n_11392, V _a11389, V _a11390, V _a11391, V[] _rest11387) => {
+return Call(f1_16, V.Undef, ((V)((ToNum(n_11392) * ToNum(r_11381)))));
 }, 1, "", true);
-if (SEqS(kind_11377, "bball")) {
-JsStrBuf pb_11389 = null;
-pb_11389 = new JsStrBuf("");
-Call(rep_17, V.Undef, ((V)(46D)), Fn((V _arrowThis11396, int _argc11390, V _a11392, V _a11393, V _a11394, V _a11395, V[] _rest11391) => {
-double a_11397 = 0;
-double d_11398 = 0;
-a_11397 = ((ToNum(Call(R_11379, V.Undef)) * 2D) * PI_20);
-d_11398 = (System.Math.Sqrt(ToNum(Call(R_11379, V.Undef))) * 0.94);
-pb_11389.S(string.Concat("M", ToStr(Call(u_11380, V.Undef, ((V)(((FdLibm.Cos(a_11397) * d_11398) - 0.035))))), " ", ToStr(Call(u_11380, V.Undef, ((V)((FdLibm.Sin(a_11397) * d_11398))))), "a", ToStr(Call(u_11380, V.Undef, ((V)(0.035)))), " ", ToStr(Call(u_11380, V.Undef, ((V)(0.035)))), " 0 1 0 ", ToStr(Call(u_11380, V.Undef, ((V)(0.07)))), " 0a", ToStr(Call(u_11380, V.Undef, ((V)(0.035)))), " ", ToStr(Call(u_11380, V.Undef, ((V)(0.035)))), " 0 1 0 ", ToStr(Call(u_11380, V.Undef, ((V)((-0.07))))), " 0"));
+if (SEqS(kind_11382, "bball")) {
+JsStrBuf pb_11394 = null;
+pb_11394 = new JsStrBuf("");
+Call(rep_17, V.Undef, ((V)(46D)), Fn((V _arrowThis11401, int _argc11395, V _a11397, V _a11398, V _a11399, V _a11400, V[] _rest11396) => {
+double a_11402 = 0;
+double d_11403 = 0;
+a_11402 = ((ToNum(Call(R_11384, V.Undef)) * 2D) * PI_20);
+d_11403 = (System.Math.Sqrt(ToNum(Call(R_11384, V.Undef))) * 0.94);
+pb_11394.S(string.Concat("M", ToStr(Call(u_11385, V.Undef, ((V)(((FdLibm.Cos(a_11402) * d_11403) - 0.035))))), " ", ToStr(Call(u_11385, V.Undef, ((V)((FdLibm.Sin(a_11402) * d_11403))))), "a", ToStr(Call(u_11385, V.Undef, ((V)(0.035)))), " ", ToStr(Call(u_11385, V.Undef, ((V)(0.035)))), " 0 1 0 ", ToStr(Call(u_11385, V.Undef, ((V)(0.07)))), " 0a", ToStr(Call(u_11385, V.Undef, ((V)(0.035)))), " ", ToStr(Call(u_11385, V.Undef, ((V)(0.035)))), " 0 1 0 ", ToStr(Call(u_11385, V.Undef, ((V)((-0.07))))), " 0"));
 return default;
 }, 0, "", true));
-return ((V)(string.Concat(string.Concat("<circle r=\"", ToStr(r_11376), "\" fill=\"url(#bb32g)\"/><g clip-path=\"url(#bl32c)\" transform=\"scale(", ToStr(Call(n4_18, V.Undef, r_11376)), ")\"><path d=\"", pb_11389.Str, "\" fill=\"#a84810\" opacity=\"0.45\" transform=\"scale(", ToStr(Call(n4_18, V.Undef, ((V)((1D / ToNum(r_11376)))))), ")\"/>"), string.Concat("<path d=\"M-1 0Q0 0.2 1 0M0 -1Q0.14 0 0 1M-0.64 -0.8Q-0.2 0 -0.64 0.8M0.64 -0.8Q0.2 0 0.64 0.8\" fill=\"none\" stroke=\"#2a160a\" stroke-width=\"0.075\"/><path d=\"M-1 -0.05Q0 0.15 1 -0.05M-0.06 -1Q0.08 0 -0.06 1\" fill=\"none\" stroke=\"#ffb07a\" stroke-width=\"0.03\" opacity=\"0.6\"/></g>", ""), string.Concat("<circle r=\"", ToStr(Call(f1_16, V.Undef, ((V)((ToNum(r_11376) * 0.97))))), "\" fill=\"none\" stroke=\"#6a2a0a\" stroke-width=\"", ToStr(Call(u_11380, V.Undef, ((V)(0.05)))), "\"/><ellipse cx=\"", ToStr(Call(u_11380, V.Undef, ((V)((-0.36))))), "\" cy=\"", ToStr(Call(u_11380, V.Undef, ((V)((-0.42))))), "\" rx=\"", ToStr(Call(u_11380, V.Undef, ((V)(0.3)))), "\" ry=\"", ToStr(Call(u_11380, V.Undef, ((V)(0.18)))), "\" fill=\"#ffffff\" opacity=\"0.4\" transform=\"rotate(-32 ", ToStr(Call(u_11380, V.Undef, ((V)((-0.36))))), " ", ToStr(Call(u_11380, V.Undef, ((V)((-0.42))))), ")\"/>"))));
+return ((V)(string.Concat(string.Concat("<circle r=\"", ToStr(r_11381), "\" fill=\"url(#bb32g)\"/><g clip-path=\"url(#bl32c)\" transform=\"scale(", ToStr(Call(n4_18, V.Undef, r_11381)), ")\"><path d=\"", pb_11394.Str, "\" fill=\"#a84810\" opacity=\"0.45\" transform=\"scale(", ToStr(Call(n4_18, V.Undef, ((V)((1D / ToNum(r_11381)))))), ")\"/>"), string.Concat("<path d=\"M-1 0Q0 0.2 1 0M0 -1Q0.14 0 0 1M-0.64 -0.8Q-0.2 0 -0.64 0.8M0.64 -0.8Q0.2 0 0.64 0.8\" fill=\"none\" stroke=\"#2a160a\" stroke-width=\"0.075\"/><path d=\"M-1 -0.05Q0 0.15 1 -0.05M-0.06 -1Q0.08 0 -0.06 1\" fill=\"none\" stroke=\"#ffb07a\" stroke-width=\"0.03\" opacity=\"0.6\"/></g>", ""), string.Concat("<circle r=\"", ToStr(Call(f1_16, V.Undef, ((V)((ToNum(r_11381) * 0.97))))), "\" fill=\"none\" stroke=\"#6a2a0a\" stroke-width=\"", ToStr(Call(u_11385, V.Undef, ((V)(0.05)))), "\"/><ellipse cx=\"", ToStr(Call(u_11385, V.Undef, ((V)((-0.36))))), "\" cy=\"", ToStr(Call(u_11385, V.Undef, ((V)((-0.42))))), "\" rx=\"", ToStr(Call(u_11385, V.Undef, ((V)(0.3)))), "\" ry=\"", ToStr(Call(u_11385, V.Undef, ((V)(0.18)))), "\" fill=\"#ffffff\" opacity=\"0.4\" transform=\"rotate(-32 ", ToStr(Call(u_11385, V.Undef, ((V)((-0.36))))), " ", ToStr(Call(u_11385, V.Undef, ((V)((-0.42))))), ")\"/>"))));
 }
-return ((V)(string.Concat("<g transform=\"scale(", ToStr(Call(n4_18, V.Undef, r_11376)), ")\">", ToStr(Call(SOC32_88, V.Undef)), "</g><ellipse cx=\"", ToStr(Call(u_11380, V.Undef, ((V)((-0.34))))), "\" cy=\"", ToStr(Call(u_11380, V.Undef, ((V)((-0.4))))), "\" rx=\"", ToStr(Call(u_11380, V.Undef, ((V)(0.28)))), "\" ry=\"", ToStr(Call(u_11380, V.Undef, ((V)(0.17)))), "\" fill=\"#ffffff\" opacity=\"0.5\" transform=\"rotate(-32 ", ToStr(Call(u_11380, V.Undef, ((V)((-0.34))))), " ", ToStr(Call(u_11380, V.Undef, ((V)((-0.4))))), ")\"/>")));
+return ((V)(string.Concat("<g transform=\"scale(", ToStr(Call(n4_18, V.Undef, r_11381)), ")\">", ToStr(Call(SOC32_88, V.Undef)), "</g><ellipse cx=\"", ToStr(Call(u_11385, V.Undef, ((V)((-0.34))))), "\" cy=\"", ToStr(Call(u_11385, V.Undef, ((V)((-0.4))))), "\" rx=\"", ToStr(Call(u_11385, V.Undef, ((V)(0.28)))), "\" ry=\"", ToStr(Call(u_11385, V.Undef, ((V)(0.17)))), "\" fill=\"#ffffff\" opacity=\"0.5\" transform=\"rotate(-32 ", ToStr(Call(u_11385, V.Undef, ((V)((-0.34))))), " ", ToStr(Call(u_11385, V.Undef, ((V)((-0.4))))), ")\"/>")));
 return default;
 }, 2, "", true);
-SOC32_88 = Call(Fn((V _arrowThis11405, int _argc11399, V _a11401, V _a11402, V _a11403, V _a11404, V[] _rest11400) => {
-V memo_11406 = default;
-memo_11406 = ((V)(""));
-return Fn((V _arrowThis11413, int _argc11407, V _a11409, V _a11410, V _a11411, V _a11412, V[] _rest11408) => {
-MC[] _mc11545 = _mc;
-double ph_11414 = 0;
-V V_11415 = default;
-V nz_11416 = default;
-V dot_11417 = default;
-V cr_11418 = default;
-V cyc_11419 = default;
-V uniq_11420 = default;
-V signs_11421 = default;
-V U_11422 = default;
-V PD_11423 = default;
-V HD_11424 = default;
-V face_11425 = default;
-V F_11426 = default;
-V a0_11427 = default;
-V ax_11428 = default;
-double an0_11429 = 0;
-V rod_11430 = default;
-V rot_11431 = default;
-V L_11432 = default;
-JsStrBuf o_11433 = null;
-V vis_11434 = default;
-if (Truthy(memo_11406)) {
-return memo_11406;
+SOC32_88 = Call(Fn((V _arrowThis11410, int _argc11404, V _a11406, V _a11407, V _a11408, V _a11409, V[] _rest11405) => {
+V memo_11411 = default;
+memo_11411 = ((V)(""));
+return Fn((V _arrowThis11418, int _argc11412, V _a11414, V _a11415, V _a11416, V _a11417, V[] _rest11413) => {
+MC[] _mc11550 = _mc;
+double ph_11419 = 0;
+V V_11420 = default;
+V nz_11421 = default;
+V dot_11422 = default;
+V cr_11423 = default;
+V cyc_11424 = default;
+V uniq_11425 = default;
+V signs_11426 = default;
+V U_11427 = default;
+V PD_11428 = default;
+V HD_11429 = default;
+V face_11430 = default;
+V F_11431 = default;
+V a0_11432 = default;
+V ax_11433 = default;
+double an0_11434 = 0;
+V rod_11435 = default;
+V rot_11436 = default;
+V L_11437 = default;
+JsStrBuf o_11438 = null;
+V vis_11439 = default;
+if (Truthy(memo_11411)) {
+return memo_11411;
 }
-ph_11414 = ((1D + System.Math.Sqrt(5D)) / 2D);
-V_11415 = Arr();
-nz_11416 = Fn((V _arrowThis11442, int _argc11435, V v_11441, V _a11438, V _a11439, V _a11440, V[] _rest11436) => {
-MC[] _mc11453 = _mc;
-IC[] _ic11444 = _ic;
-V l_11443 = default;
-l_11443 = InvokeSpread(GV("Math", ref _ic11444[598]), "hypot", new ArrBuilder().Spread(v_11441).V);
-return InvokeC(v_11441, "map", ref _mc11453[989], Fn((V _arrowThis11452, int _argc11445, V x_11451, V _a11448, V _a11449, V _a11450, V[] _rest11446) => {
-return ((V)((ToNum(x_11451) / ToNum(l_11443))));
+ph_11419 = ((1D + System.Math.Sqrt(5D)) / 2D);
+V_11420 = Arr();
+nz_11421 = Fn((V _arrowThis11447, int _argc11440, V v_11446, V _a11443, V _a11444, V _a11445, V[] _rest11441) => {
+MC[] _mc11458 = _mc;
+IC[] _ic11449 = _ic;
+V l_11448 = default;
+l_11448 = InvokeSpread(GV("Math", ref _ic11449[599]), "hypot", new ArrBuilder().Spread(v_11446).V);
+return InvokeC(v_11446, "map", ref _mc11458[989], Fn((V _arrowThis11457, int _argc11450, V x_11456, V _a11453, V _a11454, V _a11455, V[] _rest11451) => {
+return ((V)((ToNum(x_11456) / ToNum(l_11448))));
 }, 1, "", true));
 return default;
 }, 1, "", true);
-dot_11417 = Fn((V _arrowThis11462, int _argc11454, V a_11460, V b_11461, V _a11458, V _a11459, V[] _rest11455) => {
-return ((V)((((ToNum(GetI(a_11460, 0)) * ToNum(GetI(b_11461, 0))) + (ToNum(GetI(a_11460, 1)) * ToNum(GetI(b_11461, 1)))) + (ToNum(GetI(a_11460, 2)) * ToNum(GetI(b_11461, 2))))));
+dot_11422 = Fn((V _arrowThis11467, int _argc11459, V a_11465, V b_11466, V _a11463, V _a11464, V[] _rest11460) => {
+return ((V)((((ToNum(GetI(a_11465, 0)) * ToNum(GetI(b_11466, 0))) + (ToNum(GetI(a_11465, 1)) * ToNum(GetI(b_11466, 1)))) + (ToNum(GetI(a_11465, 2)) * ToNum(GetI(b_11466, 2))))));
 }, 2, "", true);
-cr_11418 = FnTup((V _arrowThis11471, int _argc11463, V a_11469, V b_11470, V _a11467, V _a11468, V[] _rest11464) => {
-return new Tup(((V)(((ToNum(GetI(a_11469, 1)) * ToNum(GetI(b_11470, 2))) - (ToNum(GetI(a_11469, 2)) * ToNum(GetI(b_11470, 1)))))), ((V)(((ToNum(GetI(a_11469, 2)) * ToNum(GetI(b_11470, 0))) - (ToNum(GetI(a_11469, 0)) * ToNum(GetI(b_11470, 2)))))), ((V)(((ToNum(GetI(a_11469, 0)) * ToNum(GetI(b_11470, 1))) - (ToNum(GetI(a_11469, 1)) * ToNum(GetI(b_11470, 0)))))));
+cr_11423 = FnTup((V _arrowThis11476, int _argc11468, V a_11474, V b_11475, V _a11472, V _a11473, V[] _rest11469) => {
+return new Tup(((V)(((ToNum(GetI(a_11474, 1)) * ToNum(GetI(b_11475, 2))) - (ToNum(GetI(a_11474, 2)) * ToNum(GetI(b_11475, 1)))))), ((V)(((ToNum(GetI(a_11474, 2)) * ToNum(GetI(b_11475, 0))) - (ToNum(GetI(a_11474, 0)) * ToNum(GetI(b_11475, 2)))))), ((V)(((ToNum(GetI(a_11474, 0)) * ToNum(GetI(b_11475, 1))) - (ToNum(GetI(a_11474, 1)) * ToNum(GetI(b_11475, 0)))))));
 }, 2, "", true);
-cyc_11419 = FnTup((V _arrowThis11479, int _argc11472, V v_11478, V _a11475, V _a11476, V _a11477, V[] _rest11473) => {
-return new Tup(v_11478, Arr(GetI(v_11478, 1), GetI(v_11478, 2), GetI(v_11478, 0)), Arr(GetI(v_11478, 2), GetI(v_11478, 0), GetI(v_11478, 1)));
+cyc_11424 = FnTup((V _arrowThis11484, int _argc11477, V v_11483, V _a11480, V _a11481, V _a11482, V[] _rest11478) => {
+return new Tup(v_11483, Arr(GetI(v_11483, 1), GetI(v_11483, 2), GetI(v_11483, 0)), Arr(GetI(v_11483, 2), GetI(v_11483, 0), GetI(v_11483, 1)));
 }, 1, "", true);
-uniq_11420 = Fn((V _arrowThis11488, int _argc11480, V L_11486, V q_11487, V _a11484, V _a11485, V[] _rest11481) => {
-MC[] _mc11497 = _mc;
-if (!(Truthy(InvokeC(L_11486, "some", ref _mc11497[990], Fn((V _arrowThis11496, int _argc11489, V w_11495, V _a11492, V _a11493, V _a11494, V[] _rest11490) => {
-return ((Hypot((ToNum(GetI(w_11495, 0)) - ToNum(GetI(q_11487, 0))), (ToNum(GetI(w_11495, 1)) - ToNum(GetI(q_11487, 1))), (ToNum(GetI(w_11495, 2)) - ToNum(GetI(q_11487, 2)))) < 0.000001) ? V.True : V.False);
+uniq_11425 = Fn((V _arrowThis11493, int _argc11485, V L_11491, V q_11492, V _a11489, V _a11490, V[] _rest11486) => {
+MC[] _mc11502 = _mc;
+if (!(Truthy(InvokeC(L_11491, "some", ref _mc11502[990], Fn((V _arrowThis11501, int _argc11494, V w_11500, V _a11497, V _a11498, V _a11499, V[] _rest11495) => {
+return ((Hypot((ToNum(GetI(w_11500, 0)) - ToNum(GetI(q_11492, 0))), (ToNum(GetI(w_11500, 1)) - ToNum(GetI(q_11492, 1))), (ToNum(GetI(w_11500, 2)) - ToNum(GetI(q_11492, 2)))) < 0.000001) ? V.True : V.False);
 }, 1, "", true))))) {
-PushC(L_11486, ref _mc11497[991], q_11487);
+PushC(L_11491, ref _mc11502[991], q_11492);
 }
 return default;
 }, 2, "", true);
-signs_11421 = Fn((V _arrowThis11508, int _argc11498, V a_11504, V b_11505, V c_11506, V @out_11507, V[] _rest11499) => {
-MC[] _mc11544 = _mc;
-return InvokeC(Arr(((V)(1D)), ((V)((-1D)))), "forEach", ref _mc11544[995], Fn((V _arrowThis11516, int _argc11509, V x_11515, V _a11512, V _a11513, V _a11514, V[] _rest11510) => {
-MC[] _mc11543 = _mc;
-return InvokeC(Arr(((V)(1D)), ((V)((-1D)))), "forEach", ref _mc11543[994], Fn((V _arrowThis11524, int _argc11517, V y_11523, V _a11520, V _a11521, V _a11522, V[] _rest11518) => {
-MC[] _mc11542 = _mc;
-return InvokeC(Arr(((V)(1D)), ((V)((-1D)))), "forEach", ref _mc11542[993], Fn((V _arrowThis11532, int _argc11525, V z_11531, V _a11528, V _a11529, V _a11530, V[] _rest11526) => {
-MC[] _mc11541 = _mc;
-return InvokeC(Call(cyc_11419, V.Undef, Arr(((V)((ToNum(a_11504) * ToNum(x_11515)))), ((V)((ToNum(b_11505) * ToNum(y_11523)))), ((V)((ToNum(c_11506) * ToNum(z_11531)))))), "forEach", ref _mc11541[992], Fn((V _arrowThis11540, int _argc11533, V q_11539, V _a11536, V _a11537, V _a11538, V[] _rest11534) => {
-return Call(uniq_11420, V.Undef, @out_11507, q_11539);
+signs_11426 = Fn((V _arrowThis11513, int _argc11503, V a_11509, V b_11510, V c_11511, V @out_11512, V[] _rest11504) => {
+MC[] _mc11549 = _mc;
+return InvokeC(Arr(((V)(1D)), ((V)((-1D)))), "forEach", ref _mc11549[995], Fn((V _arrowThis11521, int _argc11514, V x_11520, V _a11517, V _a11518, V _a11519, V[] _rest11515) => {
+MC[] _mc11548 = _mc;
+return InvokeC(Arr(((V)(1D)), ((V)((-1D)))), "forEach", ref _mc11548[994], Fn((V _arrowThis11529, int _argc11522, V y_11528, V _a11525, V _a11526, V _a11527, V[] _rest11523) => {
+MC[] _mc11547 = _mc;
+return InvokeC(Arr(((V)(1D)), ((V)((-1D)))), "forEach", ref _mc11547[993], Fn((V _arrowThis11537, int _argc11530, V z_11536, V _a11533, V _a11534, V _a11535, V[] _rest11531) => {
+MC[] _mc11546 = _mc;
+return InvokeC(Call(cyc_11424, V.Undef, Arr(((V)((ToNum(a_11509) * ToNum(x_11520)))), ((V)((ToNum(b_11510) * ToNum(y_11528)))), ((V)((ToNum(c_11511) * ToNum(z_11536)))))), "forEach", ref _mc11546[992], Fn((V _arrowThis11545, int _argc11538, V q_11544, V _a11541, V _a11542, V _a11543, V[] _rest11539) => {
+return Call(uniq_11425, V.Undef, @out_11512, q_11544);
 }, 1, "", true));
 }, 1, "", true));
 }, 1, "", true));
 }, 1, "", true));
 }, 4, "", true);
-Call(signs_11421, V.Undef, ((V)(0D)), ((V)(1D)), ((V)((3D * ph_11414))), V_11415);
-Call(signs_11421, V.Undef, ((V)(1D)), ((V)((2D + ph_11414))), ((V)((2D * ph_11414))), V_11415);
-Call(signs_11421, V.Undef, ((V)(ph_11414)), ((V)(2D)), ((V)(((2D * ph_11414) + 1D))), V_11415);
-U_11422 = InvokeC(V_11415, "map", ref _mc11545[996], nz_11416);
-PD_11423 = Arr();
-HD_11424 = Arr();
-Call(signs_11421, V.Undef, ((V)(0D)), ((V)(1D)), ((V)(ph_11414)), PD_11423);
-Call(signs_11421, V.Undef, ((V)(1D)), ((V)(1D)), ((V)(1D)), HD_11424);
-Call(signs_11421, V.Undef, ((V)(0D)), ((V)(ph_11414)), ((V)((1D / ph_11414))), HD_11424);
-face_11425 = Fn((V _arrowThis11554, int _argc11546, V n0_11552, V m_11553, V _a11550, V _a11551, V[] _rest11547) => {
-MC[] _mc11585 = _mc;
-V n_11555 = default;
-V e1_11556 = default;
-V e2_11557 = default;
-V ids_11558 = default;
-n_11555 = Call(nz_11416, V.Undef, n0_11552);
-e1_11556 = Call(nz_11416, V.Undef, Call(cr_11418, V.Undef, n_11555, ((System.Math.Abs(ToNum(GetI(n_11555, 0))) < 0.9) ? Arr(((V)(1D)), ((V)(0D)), ((V)(0D))) : Arr(((V)(0D)), ((V)(1D)), ((V)(0D))))));
-e2_11557 = Call(cr_11418, V.Undef, n_11555, e1_11556);
-ids_11558 = InvokeC(InvokeC(InvokeC(InvokeC(U_11422, "map", ref _mc11585[997], FnTup((V _arrowThis11584, int _argc11576, V v_11582, V i_11583, V _a11580, V _a11581, V[] _rest11577) => {
-return new Tup(Call(dot_11417, V.Undef, v_11582, n_11555), i_11583);
-}, 2, "", true)), "sort", ref _mc11585[998], Fn((V _arrowThis11575, int _argc11567, V a_11573, V b_11574, V _a11571, V _a11572, V[] _rest11568) => {
-return ((V)((ToNum(GetI(b_11574, 0)) - ToNum(GetI(a_11573, 0)))));
-}, 2, "", true)), "slice", ref _mc11585[999], ((V)(0D)), m_11553), "map", ref _mc11585[1000], Fn((V _arrowThis11566, int _argc11559, V q_11565, V _a11562, V _a11563, V _a11564, V[] _rest11560) => {
-return GetI(q_11565, 1);
+Call(signs_11426, V.Undef, ((V)(0D)), ((V)(1D)), ((V)((3D * ph_11419))), V_11420);
+Call(signs_11426, V.Undef, ((V)(1D)), ((V)((2D + ph_11419))), ((V)((2D * ph_11419))), V_11420);
+Call(signs_11426, V.Undef, ((V)(ph_11419)), ((V)(2D)), ((V)(((2D * ph_11419) + 1D))), V_11420);
+U_11427 = InvokeC(V_11420, "map", ref _mc11550[996], nz_11421);
+PD_11428 = Arr();
+HD_11429 = Arr();
+Call(signs_11426, V.Undef, ((V)(0D)), ((V)(1D)), ((V)(ph_11419)), PD_11428);
+Call(signs_11426, V.Undef, ((V)(1D)), ((V)(1D)), ((V)(1D)), HD_11429);
+Call(signs_11426, V.Undef, ((V)(0D)), ((V)(ph_11419)), ((V)((1D / ph_11419))), HD_11429);
+face_11430 = Fn((V _arrowThis11559, int _argc11551, V n0_11557, V m_11558, V _a11555, V _a11556, V[] _rest11552) => {
+MC[] _mc11590 = _mc;
+V n_11560 = default;
+V e1_11561 = default;
+V e2_11562 = default;
+V ids_11563 = default;
+n_11560 = Call(nz_11421, V.Undef, n0_11557);
+e1_11561 = Call(nz_11421, V.Undef, Call(cr_11423, V.Undef, n_11560, ((System.Math.Abs(ToNum(GetI(n_11560, 0))) < 0.9) ? Arr(((V)(1D)), ((V)(0D)), ((V)(0D))) : Arr(((V)(0D)), ((V)(1D)), ((V)(0D))))));
+e2_11562 = Call(cr_11423, V.Undef, n_11560, e1_11561);
+ids_11563 = InvokeC(InvokeC(InvokeC(InvokeC(U_11427, "map", ref _mc11590[997], FnTup((V _arrowThis11589, int _argc11581, V v_11587, V i_11588, V _a11585, V _a11586, V[] _rest11582) => {
+return new Tup(Call(dot_11422, V.Undef, v_11587, n_11560), i_11588);
+}, 2, "", true)), "sort", ref _mc11590[998], Fn((V _arrowThis11580, int _argc11572, V a_11578, V b_11579, V _a11576, V _a11577, V[] _rest11573) => {
+return ((V)((ToNum(GetI(b_11579, 0)) - ToNum(GetI(a_11578, 0)))));
+}, 2, "", true)), "slice", ref _mc11590[999], ((V)(0D)), m_11558), "map", ref _mc11590[1000], Fn((V _arrowThis11571, int _argc11564, V q_11570, V _a11567, V _a11568, V _a11569, V[] _rest11565) => {
+return GetI(q_11570, 1);
 }, 1, "", true));
-return Lit(ref _sh[502], _ln[502], n_11555, InvokeC(InvokeC(ids_11558, "map", ref _mc11585[1001], Fn((V _arrowThis11602, int _argc11595, V i_11601, V _a11598, V _a11599, V _a11600, V[] _rest11596) => {
-return GetK(U_11422, i_11601);
-}, 1, "", true)), "sort", ref _mc11585[1002], Fn((V _arrowThis11594, int _argc11586, V a_11592, V b_11593, V _a11590, V _a11591, V[] _rest11587) => {
-return ((V)((FdLibm.Atan2(ToNum(Call(dot_11417, V.Undef, a_11592, e2_11557)), ToNum(Call(dot_11417, V.Undef, a_11592, e1_11556))) - FdLibm.Atan2(ToNum(Call(dot_11417, V.Undef, b_11593, e2_11557)), ToNum(Call(dot_11417, V.Undef, b_11593, e1_11556))))));
+return Lit(ref _sh[502], _ln[502], n_11560, InvokeC(InvokeC(ids_11563, "map", ref _mc11590[1001], Fn((V _arrowThis11607, int _argc11600, V i_11606, V _a11603, V _a11604, V _a11605, V[] _rest11601) => {
+return GetK(U_11427, i_11606);
+}, 1, "", true)), "sort", ref _mc11590[1002], Fn((V _arrowThis11599, int _argc11591, V a_11597, V b_11598, V _a11595, V _a11596, V[] _rest11592) => {
+return ((V)((FdLibm.Atan2(ToNum(Call(dot_11422, V.Undef, a_11597, e2_11562)), ToNum(Call(dot_11422, V.Undef, a_11597, e1_11561))) - FdLibm.Atan2(ToNum(Call(dot_11422, V.Undef, b_11598, e2_11562)), ToNum(Call(dot_11422, V.Undef, b_11598, e1_11561))))));
 }, 2, "", true)));
 return default;
 }, 2, "", true);
-F_11426 = InvokeC(InvokeC(PD_11423, "map", ref _mc11545[1004], Fn((V _arrowThis11618, int _argc11611, V d_11617, V _a11614, V _a11615, V _a11616, V[] _rest11612) => {
-return Object_assign(Call(face_11425, V.Undef, d_11617, ((V)(5D))), Lit(ref _sh[504], _ln[504], ((V)(1D))));
-}, 1, "", true)), "concat", ref _mc11545[1005], InvokeC(HD_11424, "map", ref _mc11545[1003], Fn((V _arrowThis11610, int _argc11603, V d_11609, V _a11606, V _a11607, V _a11608, V[] _rest11604) => {
-return Object_assign(Call(face_11425, V.Undef, d_11609, ((V)(6D))), Lit(ref _sh[503], _ln[503], ((V)(0D))));
+F_11431 = InvokeC(InvokeC(PD_11428, "map", ref _mc11550[1004], Fn((V _arrowThis11623, int _argc11616, V d_11622, V _a11619, V _a11620, V _a11621, V[] _rest11617) => {
+return Object_assign(Call(face_11430, V.Undef, d_11622, ((V)(5D))), Lit(ref _sh[504], _ln[504], ((V)(1D))));
+}, 1, "", true)), "concat", ref _mc11550[1005], InvokeC(HD_11429, "map", ref _mc11550[1003], Fn((V _arrowThis11615, int _argc11608, V d_11614, V _a11611, V _a11612, V _a11613, V[] _rest11609) => {
+return Object_assign(Call(face_11430, V.Undef, d_11614, ((V)(6D))), Lit(ref _sh[503], _ln[503], ((V)(0D))));
 }, 1, "", true)));
-a0_11427 = Call(nz_11416, V.Undef, Arr(((V)(0D)), ((V)(1D)), ((V)(ph_11414))));
-ax_11428 = Call(nz_11416, V.Undef, Call(cr_11418, V.Undef, a0_11427, Arr(((V)(0D)), ((V)(0D)), ((V)(1D)))));
-an0_11429 = FdLibm.Acos(ToNum(Call(dot_11417, V.Undef, a0_11427, Arr(((V)(0D)), ((V)(0D)), ((V)(1D))))));
-rod_11430 = Fn((V _arrowThis11628, int _argc11619, V v_11625, V k_11626, V t_11627, V _a11624, V[] _rest11620) => {
-MC[] _mc11641 = _mc;
-double c_11629 = 0;
-double sn_11630 = 0;
-V kv_11631 = default;
-V kd_11632 = default;
-c_11629 = FdLibm.Cos(ToNum(t_11627));
-sn_11630 = FdLibm.Sin(ToNum(t_11627));
-kv_11631 = Call(cr_11418, V.Undef, k_11626, v_11625);
-kd_11632 = Call(dot_11417, V.Undef, k_11626, v_11625);
-return InvokeC(Arr(((V)(0D)), ((V)(1D)), ((V)(2D))), "map", ref _mc11641[1006], Fn((V _arrowThis11640, int _argc11633, V i_11639, V _a11636, V _a11637, V _a11638, V[] _rest11634) => {
-return ((V)((((ToNum(GetK(v_11625, i_11639)) * c_11629) + (ToNum(GetK(kv_11631, i_11639)) * sn_11630)) + ((ToNum(GetK(k_11626, i_11639)) * ToNum(kd_11632)) * (1D - c_11629)))));
+a0_11432 = Call(nz_11421, V.Undef, Arr(((V)(0D)), ((V)(1D)), ((V)(ph_11419))));
+ax_11433 = Call(nz_11421, V.Undef, Call(cr_11423, V.Undef, a0_11432, Arr(((V)(0D)), ((V)(0D)), ((V)(1D)))));
+an0_11434 = FdLibm.Acos(ToNum(Call(dot_11422, V.Undef, a0_11432, Arr(((V)(0D)), ((V)(0D)), ((V)(1D))))));
+rod_11435 = Fn((V _arrowThis11633, int _argc11624, V v_11630, V k_11631, V t_11632, V _a11629, V[] _rest11625) => {
+MC[] _mc11646 = _mc;
+double c_11634 = 0;
+double sn_11635 = 0;
+V kv_11636 = default;
+V kd_11637 = default;
+c_11634 = FdLibm.Cos(ToNum(t_11632));
+sn_11635 = FdLibm.Sin(ToNum(t_11632));
+kv_11636 = Call(cr_11423, V.Undef, k_11631, v_11630);
+kd_11637 = Call(dot_11422, V.Undef, k_11631, v_11630);
+return InvokeC(Arr(((V)(0D)), ((V)(1D)), ((V)(2D))), "map", ref _mc11646[1006], Fn((V _arrowThis11645, int _argc11638, V i_11644, V _a11641, V _a11642, V _a11643, V[] _rest11639) => {
+return ((V)((((ToNum(GetK(v_11630, i_11644)) * c_11634) + (ToNum(GetK(kv_11636, i_11644)) * sn_11635)) + ((ToNum(GetK(k_11631, i_11644)) * ToNum(kd_11637)) * (1D - c_11634)))));
 }, 1, "", true));
 return default;
 }, 3, "", true);
-rot_11431 = Fn((V _arrowThis11649, int _argc11642, V v_11648, V _a11645, V _a11646, V _a11647, V[] _rest11643) => {
-return Call(rod_11430, V.Undef, Call(rod_11430, V.Undef, Call(rod_11430, V.Undef, v_11648, ax_11428, ((V)(an0_11429))), Arr(((V)(0D)), ((V)(1D)), ((V)(0D))), ((V)((-0.32)))), Arr(((V)(1D)), ((V)(0D)), ((V)(0D))), ((V)(0.26)));
+rot_11436 = Fn((V _arrowThis11654, int _argc11647, V v_11653, V _a11650, V _a11651, V _a11652, V[] _rest11648) => {
+return Call(rod_11435, V.Undef, Call(rod_11435, V.Undef, Call(rod_11435, V.Undef, v_11653, ax_11433, ((V)(an0_11434))), Arr(((V)(0D)), ((V)(1D)), ((V)(0D))), ((V)((-0.32)))), Arr(((V)(1D)), ((V)(0D)), ((V)(0D))), ((V)(0.26)));
 }, 1, "", true);
-L_11432 = Call(nz_11416, V.Undef, Arr(((V)((-0.45))), ((V)(0.55)), ((V)(0.75))));
-o_11433 = new JsStrBuf("<circle r=\"1\" fill=\"#e4e5e2\"/>");
-vis_11434 = InvokeC(InvokeC(InvokeC(F_11426, "map", ref _mc11545[1008], Fn((V _arrowThis11676, int _argc11669, V f_11675, V _a11672, V _a11673, V _a11674, V[] _rest11670) => {
-MC[] _mc11678 = _mc;
-IC[] _ic11677 = _ic;
-return Lit(ref _sh[505], _ln[505], GetC(f_11675, "k", ref _ic11677[602]), Call(rot_11431, V.Undef, GetC(f_11675, "n", ref _ic11677[603])), InvokeC(GetC(f_11675, "pts", ref _ic11677[604]), "map", ref _mc11678[1007], rot_11431));
-}, 1, "", true)), "filter", ref _mc11545[1009], Fn((V _arrowThis11667, int _argc11660, V f_11666, V _a11663, V _a11664, V _a11665, V[] _rest11661) => {
-IC[] _ic11668 = _ic;
-return (GtN(GetI(GetC(f_11666, "n", ref _ic11668[601]), 2), 0.02) ? V.True : V.False);
-}, 1, "", true)), "sort", ref _mc11545[1010], Fn((V _arrowThis11658, int _argc11650, V a_11656, V b_11657, V _a11654, V _a11655, V[] _rest11651) => {
-IC[] _ic11659 = _ic;
-return ((V)((ToNum(GetI(GetC(a_11656, "n", ref _ic11659[599]), 2)) - ToNum(GetI(GetC(b_11657, "n", ref _ic11659[600]), 2)))));
+L_11437 = Call(nz_11421, V.Undef, Arr(((V)((-0.45))), ((V)(0.55)), ((V)(0.75))));
+o_11438 = new JsStrBuf("<circle r=\"1\" fill=\"#e4e5e2\"/>");
+vis_11439 = InvokeC(InvokeC(InvokeC(F_11431, "map", ref _mc11550[1008], Fn((V _arrowThis11681, int _argc11674, V f_11680, V _a11677, V _a11678, V _a11679, V[] _rest11675) => {
+MC[] _mc11683 = _mc;
+IC[] _ic11682 = _ic;
+return Lit(ref _sh[505], _ln[505], GetC(f_11680, "k", ref _ic11682[603]), Call(rot_11436, V.Undef, GetC(f_11680, "n", ref _ic11682[604])), InvokeC(GetC(f_11680, "pts", ref _ic11682[605]), "map", ref _mc11683[1007], rot_11436));
+}, 1, "", true)), "filter", ref _mc11550[1009], Fn((V _arrowThis11672, int _argc11665, V f_11671, V _a11668, V _a11669, V _a11670, V[] _rest11666) => {
+IC[] _ic11673 = _ic;
+return (GtN(GetI(GetC(f_11671, "n", ref _ic11673[602]), 2), 0.02) ? V.True : V.False);
+}, 1, "", true)), "sort", ref _mc11550[1010], Fn((V _arrowThis11663, int _argc11655, V a_11661, V b_11662, V _a11659, V _a11660, V[] _rest11656) => {
+IC[] _ic11664 = _ic;
+return ((V)((ToNum(GetI(GetC(a_11661, "n", ref _ic11664[600]), 2)) - ToNum(GetI(GetC(b_11662, "n", ref _ic11664[601]), 2)))));
 }, 2, "", true));
-InvokeC(vis_11434, "forEach", ref _mc11545[1013], Fn((V _arrowThis11686, int _argc11679, V f_11685, V _a11682, V _a11683, V _a11684, V[] _rest11680) => {
-MC[] _mc11699 = _mc;
-IC[] _ic11690 = _ic;
-double l_11687 = 0;
-double c_11688 = 0;
-V col_11689 = default;
-l_11687 = Max(0D, ToNum(Call(dot_11417, V.Undef, GetC(f_11685, "n", ref _ic11690[605]), L_11432)));
-c_11688 = (Truthy(GetC(f_11685, "k", ref _ic11690[606])) ? Round((22D + (46D * l_11687))) : Round((186D + (69D * l_11687))));
-col_11689 = ((V)((Truthy(GetC(f_11685, "k", ref _ic11690[607])) ? string.Concat("rgb(", NumStr(c_11688), ",", NumStr(c_11688), ",", NumStr((c_11688 + 4D)), ")") : string.Concat("rgb(", NumStr(c_11688), ",", NumStr(c_11688), ",", NumStr(Min(255D, (c_11688 - 2D))), ")"))));
-o_11433.S(string.Concat("<path d=\"M", ToStr(InvokeC(InvokeC(GetC(f_11685, "pts", ref _ic11690[608]), "map", ref _mc11699[1011], Fn((V _arrowThis11698, int _argc11691, V q_11697, V _a11694, V _a11695, V _a11696, V[] _rest11692) => {
-return ((V)(JsStrBuf.Begin().V(Call(f1_16, V.Undef, ((V)((ToNum(GetI(q_11697, 0)) * 0.995))))).S(" ").V(Call(f1_16, V.Undef, ((V)(((-ToNum(GetI(q_11697, 1))) * 0.995))))).End()));
-}, 1, "", true)), "join", ref _mc11699[1012], ((V)("L")))), "Z\" fill=\"", ToStr(col_11689), "\" stroke=\"#26282d\" stroke-width=\"0.07\" stroke-linejoin=\"round\"/>"));
+InvokeC(vis_11439, "forEach", ref _mc11550[1013], Fn((V _arrowThis11691, int _argc11684, V f_11690, V _a11687, V _a11688, V _a11689, V[] _rest11685) => {
+MC[] _mc11704 = _mc;
+IC[] _ic11695 = _ic;
+double l_11692 = 0;
+double c_11693 = 0;
+V col_11694 = default;
+l_11692 = Max(0D, ToNum(Call(dot_11422, V.Undef, GetC(f_11690, "n", ref _ic11695[606]), L_11437)));
+c_11693 = (Truthy(GetC(f_11690, "k", ref _ic11695[607])) ? Round((22D + (46D * l_11692))) : Round((186D + (69D * l_11692))));
+col_11694 = ((V)((Truthy(GetC(f_11690, "k", ref _ic11695[608])) ? string.Concat("rgb(", NumStr(c_11693), ",", NumStr(c_11693), ",", NumStr((c_11693 + 4D)), ")") : string.Concat("rgb(", NumStr(c_11693), ",", NumStr(c_11693), ",", NumStr(Min(255D, (c_11693 - 2D))), ")"))));
+o_11438.S(string.Concat("<path d=\"M", ToStr(InvokeC(InvokeC(GetC(f_11690, "pts", ref _ic11695[609]), "map", ref _mc11704[1011], Fn((V _arrowThis11703, int _argc11696, V q_11702, V _a11699, V _a11700, V _a11701, V[] _rest11697) => {
+return ((V)(JsStrBuf.Begin().V(Call(f1_16, V.Undef, ((V)((ToNum(GetI(q_11702, 0)) * 0.995))))).S(" ").V(Call(f1_16, V.Undef, ((V)(((-ToNum(GetI(q_11702, 1))) * 0.995))))).End()));
+}, 1, "", true)), "join", ref _mc11704[1012], ((V)("L")))), "Z\" fill=\"", ToStr(col_11694), "\" stroke=\"#26282d\" stroke-width=\"0.07\" stroke-linejoin=\"round\"/>"));
 return default;
 }, 1, "", true));
-InvokeC(InvokeC(vis_11434, "filter", ref _mc11545[1017], Fn((V _arrowThis11735, int _argc11728, V f_11734, V _a11731, V _a11732, V _a11733, V[] _rest11729) => {
-IC[] _ic11736 = _ic;
-return ((!(Truthy(GetC(f_11734, "k", ref _ic11736[611]))) && GtN(GetI(GetC(f_11734, "n", ref _ic11736[612]), 2), 0.45)) ? V.True : V.False);
-}, 1, "", true)), "forEach", ref _mc11545[1018], Fn((V _arrowThis11707, int _argc11700, V f_11706, V _a11703, V _a11704, V _a11705, V[] _rest11701) => {
-MC[] _mc11719 = _mc;
-IC[] _ic11718 = _ic;
-V c_11708 = default;
-c_11708 = InvokeC(GetC(f_11706, "pts", ref _ic11718[609]), "reduce", ref _mc11719[1014], FnTup((V _arrowThis11717, int _argc11709, V a_11715, V q_11716, V _a11713, V _a11714, V[] _rest11710) => {
-return new Tup(Add(GetI(a_11715, 0), ((V)((ToNum(GetI(q_11716, 0)) / 6D)))), Add(GetI(a_11715, 1), ((V)((ToNum(GetI(q_11716, 1)) / 6D)))));
+InvokeC(InvokeC(vis_11439, "filter", ref _mc11550[1017], Fn((V _arrowThis11740, int _argc11733, V f_11739, V _a11736, V _a11737, V _a11738, V[] _rest11734) => {
+IC[] _ic11741 = _ic;
+return ((!(Truthy(GetC(f_11739, "k", ref _ic11741[612]))) && GtN(GetI(GetC(f_11739, "n", ref _ic11741[613]), 2), 0.45)) ? V.True : V.False);
+}, 1, "", true)), "forEach", ref _mc11550[1018], Fn((V _arrowThis11712, int _argc11705, V f_11711, V _a11708, V _a11709, V _a11710, V[] _rest11706) => {
+MC[] _mc11724 = _mc;
+IC[] _ic11723 = _ic;
+V c_11713 = default;
+c_11713 = InvokeC(GetC(f_11711, "pts", ref _ic11723[610]), "reduce", ref _mc11724[1014], FnTup((V _arrowThis11722, int _argc11714, V a_11720, V q_11721, V _a11718, V _a11719, V[] _rest11715) => {
+return new Tup(Add(GetI(a_11720, 0), ((V)((ToNum(GetI(q_11721, 0)) / 6D)))), Add(GetI(a_11720, 1), ((V)((ToNum(GetI(q_11721, 1)) / 6D)))));
 }, 2, "", true), Arr(((V)(0D)), ((V)(0D))));
-o_11433.S(string.Concat("<path d=\"M", ToStr(InvokeC(InvokeC(GetC(f_11706, "pts", ref _ic11718[610]), "map", ref _mc11719[1015], Fn((V _arrowThis11727, int _argc11720, V q_11726, V _a11723, V _a11724, V _a11725, V[] _rest11721) => {
-return ((V)(JsStrBuf.Begin().V(Call(f1_16, V.Undef, ((V)((ToNum(Add(GetI(c_11708, 0), ((V)(((ToNum(GetI(q_11726, 0)) - ToNum(GetI(c_11708, 0))) * 0.86))))) * 0.995))))).S(" ").V(Call(f1_16, V.Undef, ((V)(((-ToNum(Add(GetI(c_11708, 1), ((V)(((ToNum(GetI(q_11726, 1)) - ToNum(GetI(c_11708, 1))) * 0.86)))))) * 0.995))))).End()));
-}, 1, "", true)), "join", ref _mc11719[1016], ((V)("L")))), "Z\" fill=\"none\" stroke=\"#9a9ea4\" stroke-width=\"0.018\" stroke-dasharray=\"0.05 0.04\" opacity=\"0.6\"/>"));
+o_11438.S(string.Concat("<path d=\"M", ToStr(InvokeC(InvokeC(GetC(f_11711, "pts", ref _ic11723[611]), "map", ref _mc11724[1015], Fn((V _arrowThis11732, int _argc11725, V q_11731, V _a11728, V _a11729, V _a11730, V[] _rest11726) => {
+return ((V)(JsStrBuf.Begin().V(Call(f1_16, V.Undef, ((V)((ToNum(Add(GetI(c_11713, 0), ((V)(((ToNum(GetI(q_11731, 0)) - ToNum(GetI(c_11713, 0))) * 0.86))))) * 0.995))))).S(" ").V(Call(f1_16, V.Undef, ((V)(((-ToNum(Add(GetI(c_11713, 1), ((V)(((ToNum(GetI(q_11731, 1)) - ToNum(GetI(c_11713, 1))) * 0.86)))))) * 0.995))))).End()));
+}, 1, "", true)), "join", ref _mc11724[1016], ((V)("L")))), "Z\" fill=\"none\" stroke=\"#9a9ea4\" stroke-width=\"0.018\" stroke-dasharray=\"0.05 0.04\" opacity=\"0.6\"/>"));
 return default;
 }, 1, "", true));
-o_11433.S("<circle r=\"0.985\" fill=\"url(#sb32r)\"/><circle r=\"0.985\" fill=\"none\" stroke=\"#3a3c42\" stroke-width=\"0.05\"/>");
-return (memo_11406 = ((V)(o_11433.Str)));
+o_11438.S("<circle r=\"0.985\" fill=\"url(#sb32r)\"/><circle r=\"0.985\" fill=\"none\" stroke=\"#3a3c42\" stroke-width=\"0.05\"/>");
+return (memo_11411 = ((V)(o_11438.Str)));
 return default;
 }, 0, "", true);
 return default;
 }, 0, "", true), V.Undef);
-ballFly32_89 = Fn((V _arrowThis11748, int _argc11737, V p_11743, V k_11744, V pts_11745, V dur_11746, V[] _rest11738) => {
-MC[] _mc11758 = _mc;
-V body_11747 = default;
-body_11747 = (_argc11737 > 4 ? _rest11738[0] : V.Undef);
-return ((V)(string.Concat("<g><animateMotion dur=\"", ToStr(Call(n4_18, V.Undef, dur_11746)), "s\" repeatCount=\"indefinite\" path=\"M", ToStr(InvokeC(InvokeC(pts_11745, "map", ref _mc11758[1020], Fn((V _arrowThis11756, int _argc11749, V q_11755, V _a11752, V _a11753, V _a11754, V[] _rest11750) => {
-MC[] _mc11757 = _mc;
-return InvokeC(H3_57, "P2", ref _mc11757[1019], CallSpread1(p_11743, V.Undef, q_11755));
-}, 1, "", true)), "join", ref _mc11758[1021], ((V)("L")))), "\"/><g transform=\"scale(", ToStr(Call(n4_18, V.Undef, k_11744)), ")\"><g>", ToStr(InvokeC(H7_58, "atV", ref _mc11758[1022], ((V)("rotate")), Arr(((V)("0")), ((V)("360"))), ((V)(0.9)))), ToStr(body_11747), "</g></g></g>")));
+ballFly32_89 = Fn((V _arrowThis11753, int _argc11742, V p_11748, V k_11749, V pts_11750, V dur_11751, V[] _rest11743) => {
+MC[] _mc11763 = _mc;
+V body_11752 = default;
+body_11752 = (_argc11742 > 4 ? _rest11743[0] : V.Undef);
+return ((V)(string.Concat("<g><animateMotion dur=\"", ToStr(Call(n4_18, V.Undef, dur_11751)), "s\" repeatCount=\"indefinite\" path=\"M", ToStr(InvokeC(InvokeC(pts_11750, "map", ref _mc11763[1020], Fn((V _arrowThis11761, int _argc11754, V q_11760, V _a11757, V _a11758, V _a11759, V[] _rest11755) => {
+MC[] _mc11762 = _mc;
+return InvokeC(H3_57, "P2", ref _mc11762[1019], CallSpread1(p_11748, V.Undef, q_11760));
+}, 1, "", true)), "join", ref _mc11763[1021], ((V)("L")))), "\"/><g transform=\"scale(", ToStr(Call(n4_18, V.Undef, k_11749)), ")\"><g>", ToStr(InvokeC(H7_58, "atV", ref _mc11763[1022], ((V)("rotate")), Arr(((V)("0")), ((V)("360"))), ((V)(0.9)))), ToStr(body_11752), "</g></g></g>")));
 }, 5, "", true);
-ballRest32_90 = Fn((V _arrowThis11771, int _argc11759, V p_11765, V k_11766, V x_11767, V r_11768, V[] _rest11760) => {
-MC[] _mc11774 = _mc;
-Tup g_11772 = default;
-V q_11773 = default;
-V z_11769 = default;
-V body_11770 = default;
-z_11769 = (_argc11759 > 4 ? _rest11760[0] : V.Undef);
-body_11770 = (_argc11759 > 5 ? _rest11760[1] : V.Undef);
-g_11772 = CallT(p_11765, V.Undef, x_11767, ((V)(0D)), z_11769);
-q_11773 = Call(p_11765, V.Undef, x_11767, r_11768, z_11769);
-return ((V)(string.Concat("<ellipse cx=\"", ToStr(Call(f1_16, V.Undef, Add(g_11772.Get(0), ((V)((0.6 * ToNum(k_11766))))))), "\" cy=\"", ToStr(Call(f1_16, V.Undef, g_11772.Get(1))), "\" rx=\"", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(r_11768) * 0.95) * ToNum(k_11766)))))), "\" ry=\"", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(r_11768) * 0.35) * ToNum(k_11766)))))), "\" fill=\"#1e2a12\" opacity=\"0.3\"/><g transform=\"translate(", ToStr(InvokeC(H3_57, "P2", ref _mc11774[1023], q_11773)), ") scale(", ToStr(Call(n4_18, V.Undef, k_11766)), ")\">", ToStr(body_11770), "</g>")));
+ballRest32_90 = Fn((V _arrowThis11776, int _argc11764, V p_11770, V k_11771, V x_11772, V r_11773, V[] _rest11765) => {
+MC[] _mc11779 = _mc;
+Tup g_11777 = default;
+V q_11778 = default;
+V z_11774 = default;
+V body_11775 = default;
+z_11774 = (_argc11764 > 4 ? _rest11765[0] : V.Undef);
+body_11775 = (_argc11764 > 5 ? _rest11765[1] : V.Undef);
+g_11777 = CallT(p_11770, V.Undef, x_11772, ((V)(0D)), z_11774);
+q_11778 = Call(p_11770, V.Undef, x_11772, r_11773, z_11774);
+return ((V)(string.Concat("<ellipse cx=\"", ToStr(Call(f1_16, V.Undef, Add(g_11777.Get(0), ((V)((0.6 * ToNum(k_11771))))))), "\" cy=\"", ToStr(Call(f1_16, V.Undef, g_11777.Get(1))), "\" rx=\"", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(r_11773) * 0.95) * ToNum(k_11771)))))), "\" ry=\"", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(r_11773) * 0.35) * ToNum(k_11771)))))), "\" fill=\"#1e2a12\" opacity=\"0.3\"/><g transform=\"translate(", ToStr(InvokeC(H3_57, "P2", ref _mc11779[1023], q_11778)), ") scale(", ToStr(Call(n4_18, V.Undef, k_11771)), ")\">", ToStr(body_11775), "</g>")));
 return default;
 }, 6, "", true);
 {
-SetC(N_19, "goal8", Fn((V _arrowThis11782, int _argc11775, V S_11781, V _a11778, V _a11779, V _a11780, V[] _rest11776) => {
-MC[] _mc11790 = _mc;
-IC[] _ic11799 = _ic;
-double W_11783 = 0;
-double H_11784 = 0;
-double DP_11785 = 0;
-double BR_11786 = 0;
-V pl_11787 = default;
-V R0_11788 = default;
-V D_11789 = default;
-W_11783 = 44D;
-H_11784 = 32D;
-DP_11785 = 22D;
-BR_11786 = 3.4;
-pl_11787 = InvokeC(H7_58, "isPlay", ref _mc11790[1024], S_11781);
-R0_11788 = Call(rng_12, V.Undef, ((V)("goal32")));
-D_11789 = Lit(ref _sh[506], _ln[506], ((V)(140D)), ((V)(120D)), ((V)(1D)));
-SetC(D_11789, "build", FnTup((V _arrowThis11798, int _argc11791, V P_11797, V _a11794, V _a11795, V _a11796, V[] _rest11792) => {
+SetC(N_19, "goal8", Fn((V _arrowThis11787, int _argc11780, V S_11786, V _a11783, V _a11784, V _a11785, V[] _rest11781) => {
+MC[] _mc11795 = _mc;
+IC[] _ic11804 = _ic;
+double W_11788 = 0;
+double H_11789 = 0;
+double DP_11790 = 0;
+double BR_11791 = 0;
+V pl_11792 = default;
+V R0_11793 = default;
+V D_11794 = default;
+W_11788 = 44D;
+H_11789 = 32D;
+DP_11790 = 22D;
+BR_11791 = 3.4;
+pl_11792 = InvokeC(H7_58, "isPlay", ref _mc11795[1024], S_11786);
+R0_11793 = Call(rng_12, V.Undef, ((V)("goal32")));
+D_11794 = Lit(ref _sh[506], _ln[506], ((V)(140D)), ((V)(120D)), ((V)(1D)));
+SetC(D_11794, "build", FnTup((V _arrowThis11803, int _argc11796, V P_11802, V _a11799, V _a11800, V _a11801, V[] _rest11797) => {
 return new Tup(Invoke(XK_59, "box", ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(2D)), ((V)(0.1)), ((V)(2D)), ((V)("#ffffff")), Lit(ref _sh[507], _ln[507], ((V)(0D)))));
-}, 1, "", true), ref _ic11799[613]);
-SetC(D_11789, "fx", Fn((V _arrowThis11807, int _argc11800, V c_11806, V _a11803, V _a11804, V _a11805, V[] _rest11801) => {
-MC[] _mc11820 = _mc;
-IC[] _ic11819 = _ic;
-V p_11808 = default;
-V k_11809 = default;
-V P2_11810 = default;
-V tube_11811 = default;
-JsStrBuf f_11812 = null;
-JsStrBuf bk_11813 = null;
-V un_11814 = default;
-V post_11815 = default;
-V bx_11816 = default;
-JsStrBuf net_11817 = null;
-V NET_11818 = default;
-p_11808 = GetC(c_11806, "p", ref _ic11819[614]);
-k_11809 = GetC(c_11806, "k", ref _ic11819[615]);
-P2_11810 = GetC(H3_57, "P2", ref _ic11819[616]);
-tube_11811 = GetC(H7_58, "tube", ref _ic11819[617]);
-f_11812 = JsStrBuf.Local("");
-bk_11813 = JsStrBuf.Local("");
-un_11814 = ((V)(JsStrBuf.Begin().V(Call(chalk_84, V.Undef, p_11808, ((V)(string.Concat("M", NumStr(((-W_11783) - 30D)), " 0H", NumStr((W_11783 + 30D)), "M", NumStr(((-W_11783) - 12D)), " 0V22H", NumStr((W_11783 + 12D)), "V0M", NumStr(((-W_11783) + 8D)), " 0V9H", NumStr((W_11783 - 8D)), "V0M-14 22A14 10 0 0 0 14 22"))), k_11809)).S(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc11820[1025], p_11808, ((V)(0.3)))), "\"><circle cx=\"0\" cy=\"16\" r=\"1\" fill=\"#f4f4ee\" opacity=\"0.9\"/></g>")).V(Call(specks_85, V.Undef, p_11808, R0_11788, ((V)(26D)), ((V)(((-W_11783) - 30D))), ((V)((W_11783 + 30D))), ((V)((-2D))), ((V)(34D)))).S(string.Concat("<g filter=\"url(#f7s)\" opacity=\"0.3\">", ToStr(InvokeC(InvokeC(Arr(Arr(((V)((-W_11783))), ((V)(0D))), Arr(((V)(W_11783)), ((V)(0D)))), "map", ref _mc11820[1026], Fn((V _arrowThis11832, int _argc11821, V _a11823, V _a11824, V _a11825, V _a11826, V[] _rest11822) => {
-Tup q_11833 = default;
-V x_11829 = default;
-V z_11831 = default;
-{ V _t11827 = ListOf(_a11823);
-{ V _t11828 = GetIdx(_t11827, 0D);
-x_11829 = _t11828; }
-{ V _t11830 = GetIdx(_t11827, 1D);
-z_11831 = _t11830; }
+}, 1, "", true), ref _ic11804[614]);
+SetC(D_11794, "fx", Fn((V _arrowThis11812, int _argc11805, V c_11811, V _a11808, V _a11809, V _a11810, V[] _rest11806) => {
+MC[] _mc11825 = _mc;
+IC[] _ic11824 = _ic;
+V p_11813 = default;
+V k_11814 = default;
+V P2_11815 = default;
+V tube_11816 = default;
+JsStrBuf f_11817 = null;
+JsStrBuf bk_11818 = null;
+V un_11819 = default;
+V post_11820 = default;
+V bx_11821 = default;
+JsStrBuf net_11822 = null;
+V NET_11823 = default;
+p_11813 = GetC(c_11811, "p", ref _ic11824[615]);
+k_11814 = GetC(c_11811, "k", ref _ic11824[616]);
+P2_11815 = GetC(H3_57, "P2", ref _ic11824[617]);
+tube_11816 = GetC(H7_58, "tube", ref _ic11824[618]);
+f_11817 = JsStrBuf.Local("");
+bk_11818 = JsStrBuf.Local("");
+un_11819 = ((V)(JsStrBuf.Begin().V(Call(chalk_84, V.Undef, p_11813, ((V)(string.Concat("M", NumStr(((-W_11788) - 30D)), " 0H", NumStr((W_11788 + 30D)), "M", NumStr(((-W_11788) - 12D)), " 0V22H", NumStr((W_11788 + 12D)), "V0M", NumStr(((-W_11788) + 8D)), " 0V9H", NumStr((W_11788 - 8D)), "V0M-14 22A14 10 0 0 0 14 22"))), k_11814)).S(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc11825[1025], p_11813, ((V)(0.3)))), "\"><circle cx=\"0\" cy=\"16\" r=\"1\" fill=\"#f4f4ee\" opacity=\"0.9\"/></g>")).V(Call(specks_85, V.Undef, p_11813, R0_11793, ((V)(26D)), ((V)(((-W_11788) - 30D))), ((V)((W_11788 + 30D))), ((V)((-2D))), ((V)(34D)))).S(string.Concat("<g filter=\"url(#f7s)\" opacity=\"0.3\">", ToStr(InvokeC(InvokeC(Arr(Arr(((V)((-W_11788))), ((V)(0D))), Arr(((V)(W_11788)), ((V)(0D)))), "map", ref _mc11825[1026], Fn((V _arrowThis11837, int _argc11826, V _a11828, V _a11829, V _a11830, V _a11831, V[] _rest11827) => {
+Tup q_11838 = default;
+V x_11834 = default;
+V z_11836 = default;
+{ V _t11832 = ListOf(_a11828);
+{ V _t11833 = GetIdx(_t11832, 0D);
+x_11834 = _t11833; }
+{ V _t11835 = GetIdx(_t11832, 1D);
+z_11836 = _t11835; }
 }
-q_11833 = CallT(p_11808, V.Undef, Add(x_11829, ((V)(4D))), ((V)(0D)), ((V)((ToNum(z_11831) - 2D))));
-return ((V)(string.Concat("<ellipse cx=\"", ToStr(Call(f1_16, V.Undef, q_11833.Get(0))), "\" cy=\"", ToStr(Call(f1_16, V.Undef, q_11833.Get(1))), "\" rx=\"", ToStr(Call(f1_16, V.Undef, ((V)((4D * ToNum(k_11809)))))), "\" ry=\"", ToStr(Call(f1_16, V.Undef, ((V)((1.6 * ToNum(k_11809)))))), "\" fill=\"#1e2a12\"/>")));
+q_11838 = CallT(p_11813, V.Undef, Add(x_11834, ((V)(4D))), ((V)(0D)), ((V)((ToNum(z_11836) - 2D))));
+return ((V)(string.Concat("<ellipse cx=\"", ToStr(Call(f1_16, V.Undef, q_11838.Get(0))), "\" cy=\"", ToStr(Call(f1_16, V.Undef, q_11838.Get(1))), "\" rx=\"", ToStr(Call(f1_16, V.Undef, ((V)((4D * ToNum(k_11814)))))), "\" ry=\"", ToStr(Call(f1_16, V.Undef, ((V)((1.6 * ToNum(k_11814)))))), "\" fill=\"#1e2a12\"/>")));
 return default;
-}, 1, "", true)), "join", ref _mc11820[1027], ((V)("")))), "<path d=\"M", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)((-W_11783))), ((V)(0D)), ((V)((-2D)))))), "L", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)(W_11783)), ((V)(0D)), ((V)((-2D)))))), "L", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)(W_11783)), ((V)(0D)), ((V)((-22D)))))), "L", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)((-W_11783))), ((V)(0D)), ((V)((-22D)))))), "Z\" fill=\"#1e2a12\" opacity=\"0.35\"/></g>")).End()));
-post_11815 = Arr(Arr(((V)((-W_11783))), ((V)(0D)), ((V)(0D))), Arr(((V)((-W_11783))), ((V)(H_11784)), ((V)(0D))), Arr(((V)(W_11783)), ((V)(H_11784)), ((V)(0D))), Arr(((V)(W_11783)), ((V)(0D)), ((V)(0D))));
-bx_11816 = Arr(Arr(((V)((-W_11783))), ((V)((H_11784 - 6D))), ((V)((-DP_11785)))), Arr(((V)(W_11783)), ((V)((H_11784 - 6D))), ((V)((-DP_11785)))));
-net_11817 = new JsStrBuf("");
-NET_11818 = ((V)("#f4f4f0"));
-Call(rep_17, V.Undef, ((V)(12D)), Fn((V _arrowThis11841, int _argc11834, V i_11840, V _a11837, V _a11838, V _a11839, V[] _rest11835) => {
-double x_11842 = 0;
-x_11842 = ((-W_11783) + (ToNum(i_11840) * ((2D * W_11783) / 11D)));
-net_11817.S(string.Concat("<path d=\"M", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)(x_11842)), ((V)(H_11784)), ((V)(0D))))), "L", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)(x_11842)), ((V)((H_11784 - 6D))), ((V)((-DP_11785)))))), "L", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)(x_11842)), ((V)(0D)), ((V)(((-DP_11785) - 4D)))))), "\" stroke=\"", ToStr(NET_11818), "\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11809)))))), "\" fill=\"none\" opacity=\"0.8\"/>"));
-return default;
-}, 1, "", true));
-Call(rep_17, V.Undef, ((V)(7D)), Fn((V _arrowThis11850, int _argc11843, V i_11849, V _a11846, V _a11847, V _a11848, V[] _rest11844) => {
-double t_11851 = 0;
-t_11851 = (ToNum(i_11849) / 6D);
-net_11817.S(string.Concat("<path d=\"M", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)((-W_11783))), ((V)((H_11784 * (1D - t_11851)))), ((V)((((-DP_11785) * ((t_11851 < 0.2) ? (t_11851 * 5D) : 1D)) - (4D * t_11851))))))), "L", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, ((V)(W_11783)), ((V)((H_11784 * (1D - t_11851)))), ((V)((((-DP_11785) * ((t_11851 < 0.2) ? (t_11851 * 5D) : 1D)) - (4D * t_11851))))))), "\" stroke=\"", ToStr(NET_11818), "\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11809)))))), "\" opacity=\"0.8\"/>"));
+}, 1, "", true)), "join", ref _mc11825[1027], ((V)("")))), "<path d=\"M", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)((-W_11788))), ((V)(0D)), ((V)((-2D)))))), "L", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)(W_11788)), ((V)(0D)), ((V)((-2D)))))), "L", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)(W_11788)), ((V)(0D)), ((V)((-22D)))))), "L", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)((-W_11788))), ((V)(0D)), ((V)((-22D)))))), "Z\" fill=\"#1e2a12\" opacity=\"0.35\"/></g>")).End()));
+post_11820 = Arr(Arr(((V)((-W_11788))), ((V)(0D)), ((V)(0D))), Arr(((V)((-W_11788))), ((V)(H_11789)), ((V)(0D))), Arr(((V)(W_11788)), ((V)(H_11789)), ((V)(0D))), Arr(((V)(W_11788)), ((V)(0D)), ((V)(0D))));
+bx_11821 = Arr(Arr(((V)((-W_11788))), ((V)((H_11789 - 6D))), ((V)((-DP_11790)))), Arr(((V)(W_11788)), ((V)((H_11789 - 6D))), ((V)((-DP_11790)))));
+net_11822 = new JsStrBuf("");
+NET_11823 = ((V)("#f4f4f0"));
+Call(rep_17, V.Undef, ((V)(12D)), Fn((V _arrowThis11846, int _argc11839, V i_11845, V _a11842, V _a11843, V _a11844, V[] _rest11840) => {
+double x_11847 = 0;
+x_11847 = ((-W_11788) + (ToNum(i_11845) * ((2D * W_11788) / 11D)));
+net_11822.S(string.Concat("<path d=\"M", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)(x_11847)), ((V)(H_11789)), ((V)(0D))))), "L", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)(x_11847)), ((V)((H_11789 - 6D))), ((V)((-DP_11790)))))), "L", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)(x_11847)), ((V)(0D)), ((V)(((-DP_11790) - 4D)))))), "\" stroke=\"", ToStr(NET_11823), "\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11814)))))), "\" fill=\"none\" opacity=\"0.8\"/>"));
 return default;
 }, 1, "", true));
-InvokeC(Arr(((V)((-W_11783))), ((V)(W_11783))), "forEach", ref _mc11820[1028], Fn((V _arrowThis11859, int _argc11852, V x_11858, V _a11855, V _a11856, V _a11857, V[] _rest11853) => {
-Call(rep_17, V.Undef, ((V)(6D)), Fn((V _arrowThis11867, int _argc11860, V i_11866, V _a11863, V _a11864, V _a11865, V[] _rest11861) => {
-double t_11868 = 0;
-t_11868 = (ToNum(i_11866) / 5D);
-net_11817.S(string.Concat("<path d=\"M", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, x_11858, ((V)((H_11784 * t_11868))), ((V)(0D))))), "L", ToStr(Call(P2_11810, V.Undef, Call(p_11808, V.Undef, x_11858, ((V)(((H_11784 - 6D) * t_11868))), ((V)(((-DP_11785) - (4D * (1D - t_11868)))))))), "\" stroke=\"", ToStr(NET_11818), "\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11809)))))), "\" opacity=\"0.7\"/>"));
+Call(rep_17, V.Undef, ((V)(7D)), Fn((V _arrowThis11855, int _argc11848, V i_11854, V _a11851, V _a11852, V _a11853, V[] _rest11849) => {
+double t_11856 = 0;
+t_11856 = (ToNum(i_11854) / 6D);
+net_11822.S(string.Concat("<path d=\"M", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)((-W_11788))), ((V)((H_11789 * (1D - t_11856)))), ((V)((((-DP_11790) * ((t_11856 < 0.2) ? (t_11856 * 5D) : 1D)) - (4D * t_11856))))))), "L", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, ((V)(W_11788)), ((V)((H_11789 * (1D - t_11856)))), ((V)((((-DP_11790) * ((t_11856 < 0.2) ? (t_11856 * 5D) : 1D)) - (4D * t_11856))))))), "\" stroke=\"", ToStr(NET_11823), "\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11814)))))), "\" opacity=\"0.8\"/>"));
+return default;
+}, 1, "", true));
+InvokeC(Arr(((V)((-W_11788))), ((V)(W_11788))), "forEach", ref _mc11825[1028], Fn((V _arrowThis11864, int _argc11857, V x_11863, V _a11860, V _a11861, V _a11862, V[] _rest11858) => {
+Call(rep_17, V.Undef, ((V)(6D)), Fn((V _arrowThis11872, int _argc11865, V i_11871, V _a11868, V _a11869, V _a11870, V[] _rest11866) => {
+double t_11873 = 0;
+t_11873 = (ToNum(i_11871) / 5D);
+net_11822.S(string.Concat("<path d=\"M", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, x_11863, ((V)((H_11789 * t_11873))), ((V)(0D))))), "L", ToStr(Call(P2_11815, V.Undef, Call(p_11813, V.Undef, x_11863, ((V)(((H_11789 - 6D) * t_11873))), ((V)(((-DP_11790) - (4D * (1D - t_11873)))))))), "\" stroke=\"", ToStr(NET_11823), "\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11814)))))), "\" opacity=\"0.7\"/>"));
 return default;
 }, 1, "", true));
 return default;
 }, 1, "", true));
-bk_11813.S(string.Concat("<g>", ToStr((Truthy(pl_11787) ? InvokeC(H7_58, "atV", ref _mc11820[1029], ((V)("translate")), Arr(((V)("0 0")), ((V)("0 0")), ((V)(string.Concat(ToStr(Call(f1_16, V.Undef, ((V)(((-1D) * ToNum(k_11809)))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((-2D) * ToNum(k_11809))))))))), ((V)("0 0")), ((V)("0 0"))), ((V)(4D))) : ((V)("")))), net_11817.Str, "</g>")).V(Call(tube_11811, V.Undef, InvokeC(bx_11816, "map", ref _mc11820[1030], Fn((V _arrowThis11876, int _argc11869, V q_11875, V _a11872, V _a11873, V _a11874, V[] _rest11870) => {
-return CallSpread1(p_11808, V.Undef, q_11875);
-}, 1, "", true)), ((V)(0.8)), k_11809, ((V)("#d8d8d4")))).V(Call(tube_11811, V.Undef, Arr(Call(p_11808, V.Undef, ((V)((-W_11783))), ((V)(0D)), ((V)(((-DP_11785) - 4D)))), Call(p_11808, V.Undef, ((V)((-W_11783))), ((V)((H_11784 - 6D))), ((V)((-DP_11785)))), Call(p_11808, V.Undef, ((V)((-W_11783))), ((V)(H_11784)), ((V)(0D)))), ((V)(0.8)), k_11809, ((V)("#d8d8d4")))).V(Call(tube_11811, V.Undef, Arr(Call(p_11808, V.Undef, ((V)(W_11783)), ((V)(0D)), ((V)(((-DP_11785) - 4D)))), Call(p_11808, V.Undef, ((V)(W_11783)), ((V)((H_11784 - 6D))), ((V)((-DP_11785)))), Call(p_11808, V.Undef, ((V)(W_11783)), ((V)(H_11784)), ((V)(0D)))), ((V)(0.8)), k_11809, ((V)("#d8d8d4"))));
-f_11812.V(Call(tube_11811, V.Undef, InvokeC(post_11815, "map", ref _mc11820[1031], Fn((V _arrowThis11884, int _argc11877, V q_11883, V _a11880, V _a11881, V _a11882, V[] _rest11878) => {
-return CallSpread1(p_11808, V.Undef, q_11883);
-}, 1, "", true)), ((V)(1.8)), k_11809, ((V)("#ffffff")), ((V)("#ffffff")), ((V)("#6a6a60"))));
-if (Truthy(pl_11787)) {
-f_11812.V(Call(ballFly32_89, V.Undef, p_11808, k_11809, Arr(Arr(((V)((-30D))), ((V)(BR_11786)), ((V)(54D))), Arr(((V)((-10D))), ((V)(BR_11786)), ((V)(46D))), Arr(((V)((-10D))), ((V)(BR_11786)), ((V)(46D))), Arr(((V)(18D)), ((V)(BR_11786)), ((V)(40D))), Arr(((V)(18D)), ((V)(BR_11786)), ((V)(40D))), Arr(((V)(8D)), ((V)(13D)), ((V)(18D))), Arr(((V)(6D)), ((V)(19D)), ((V)((-4D)))), Arr(((V)(4D)), ((V)((BR_11786 + 1D))), ((V)((-16D)))), Arr(((V)(0D)), ((V)(BR_11786)), ((V)(54D))), Arr(((V)((-30D))), ((V)(BR_11786)), ((V)(54D)))), ((V)(4D)), Call(BALL32_87, V.Undef, ((V)(BR_11786)), ((V)("soccer")))));
+bk_11818.S(string.Concat("<g>", ToStr((Truthy(pl_11792) ? InvokeC(H7_58, "atV", ref _mc11825[1029], ((V)("translate")), Arr(((V)("0 0")), ((V)("0 0")), ((V)(string.Concat(ToStr(Call(f1_16, V.Undef, ((V)(((-1D) * ToNum(k_11814)))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((-2D) * ToNum(k_11814))))))))), ((V)("0 0")), ((V)("0 0"))), ((V)(4D))) : ((V)("")))), net_11822.Str, "</g>")).V(Call(tube_11816, V.Undef, InvokeC(bx_11821, "map", ref _mc11825[1030], Fn((V _arrowThis11881, int _argc11874, V q_11880, V _a11877, V _a11878, V _a11879, V[] _rest11875) => {
+return CallSpread1(p_11813, V.Undef, q_11880);
+}, 1, "", true)), ((V)(0.8)), k_11814, ((V)("#d8d8d4")))).V(Call(tube_11816, V.Undef, Arr(Call(p_11813, V.Undef, ((V)((-W_11788))), ((V)(0D)), ((V)(((-DP_11790) - 4D)))), Call(p_11813, V.Undef, ((V)((-W_11788))), ((V)((H_11789 - 6D))), ((V)((-DP_11790)))), Call(p_11813, V.Undef, ((V)((-W_11788))), ((V)(H_11789)), ((V)(0D)))), ((V)(0.8)), k_11814, ((V)("#d8d8d4")))).V(Call(tube_11816, V.Undef, Arr(Call(p_11813, V.Undef, ((V)(W_11788)), ((V)(0D)), ((V)(((-DP_11790) - 4D)))), Call(p_11813, V.Undef, ((V)(W_11788)), ((V)((H_11789 - 6D))), ((V)((-DP_11790)))), Call(p_11813, V.Undef, ((V)(W_11788)), ((V)(H_11789)), ((V)(0D)))), ((V)(0.8)), k_11814, ((V)("#d8d8d4"))));
+f_11817.V(Call(tube_11816, V.Undef, InvokeC(post_11820, "map", ref _mc11825[1031], Fn((V _arrowThis11889, int _argc11882, V q_11888, V _a11885, V _a11886, V _a11887, V[] _rest11883) => {
+return CallSpread1(p_11813, V.Undef, q_11888);
+}, 1, "", true)), ((V)(1.8)), k_11814, ((V)("#ffffff")), ((V)("#ffffff")), ((V)("#6a6a60"))));
+if (Truthy(pl_11792)) {
+f_11817.V(Call(ballFly32_89, V.Undef, p_11813, k_11814, Arr(Arr(((V)((-30D))), ((V)(BR_11791)), ((V)(54D))), Arr(((V)((-10D))), ((V)(BR_11791)), ((V)(46D))), Arr(((V)((-10D))), ((V)(BR_11791)), ((V)(46D))), Arr(((V)(18D)), ((V)(BR_11791)), ((V)(40D))), Arr(((V)(18D)), ((V)(BR_11791)), ((V)(40D))), Arr(((V)(8D)), ((V)(13D)), ((V)(18D))), Arr(((V)(6D)), ((V)(19D)), ((V)((-4D)))), Arr(((V)(4D)), ((V)((BR_11791 + 1D))), ((V)((-16D)))), Arr(((V)(0D)), ((V)(BR_11791)), ((V)(54D))), Arr(((V)((-30D))), ((V)(BR_11791)), ((V)(54D)))), ((V)(4D)), Call(BALL32_87, V.Undef, ((V)(BR_11791)), ((V)("soccer")))));
 } else {
-f_11812.V(Call(ballRest32_90, V.Undef, p_11808, k_11809, ((V)(0D)), ((V)(BR_11786)), ((V)(16D)), Call(BALL32_87, V.Undef, ((V)(BR_11786)), ((V)("soccer")))));
+f_11817.V(Call(ballRest32_90, V.Undef, p_11813, k_11814, ((V)(0D)), ((V)(BR_11791)), ((V)(16D)), Call(BALL32_87, V.Undef, ((V)(BR_11791)), ((V)("soccer")))));
 }
-return Lit(ref _sh[508], _ln[508], Add(BALLDEF_86, (GetC(H7_58, "FDEF", ref _ic11819[618]) is var _t11885 && Truthy(_t11885) ? _t11885 : ((V)("")))), un_11814, ((V)(bk_11813.Str)), ((V)(f_11812.Str)), InvokeC(H3_57, "bbOf", ref _mc11820[1032], Arr(Call(p_11808, V.Undef, ((V)(((-W_11783) - 30D))), ((V)(0D)), ((V)((-26D)))), Call(p_11808, V.Undef, ((V)((W_11783 + 30D))), ((V)(0D)), ((V)(40D))), Call(p_11808, V.Undef, ((V)((-66D))), ((V)(0D)), ((V)(70D))), Call(p_11808, V.Undef, ((V)(66D)), ((V)(0D)), ((V)((-26D)))), Call(p_11808, V.Undef, ((V)((-W_11783))), ((V)((H_11784 + 8D))), ((V)(0D))), Call(p_11808, V.Undef, ((V)(W_11783)), ((V)((H_11784 + 8D))), ((V)(0D)))), ((V)(3D))));
+return Lit(ref _sh[508], _ln[508], Add(BALLDEF_86, (GetC(H7_58, "FDEF", ref _ic11824[619]) is var _t11890 && Truthy(_t11890) ? _t11890 : ((V)("")))), un_11819, ((V)(bk_11818.Str)), ((V)(f_11817.Str)), InvokeC(H3_57, "bbOf", ref _mc11825[1032], Arr(Call(p_11813, V.Undef, ((V)(((-W_11788) - 30D))), ((V)(0D)), ((V)((-26D)))), Call(p_11813, V.Undef, ((V)((W_11788 + 30D))), ((V)(0D)), ((V)(40D))), Call(p_11813, V.Undef, ((V)((-66D))), ((V)(0D)), ((V)(70D))), Call(p_11813, V.Undef, ((V)(66D)), ((V)(0D)), ((V)((-26D)))), Call(p_11813, V.Undef, ((V)((-W_11788))), ((V)((H_11789 + 8D))), ((V)(0D))), Call(p_11813, V.Undef, ((V)(W_11788)), ((V)((H_11789 + 8D))), ((V)(0D)))), ((V)(3D))));
 return default;
-}, 1, "", true), ref _ic11799[619]);
-return D_11789;
+}, 1, "", true), ref _ic11804[620]);
+return D_11794;
 return default;
-}, 1, "", true), ref _ic2620[620]);
+}, 1, "", true), ref _ic2620[621]);
 }
 {
-V box_11886 = default;
-V cyl_11887 = default;
-V mt_11888 = default;
-V P2_11889 = default;
-V plane_11890 = default;
-V bbOf_11891 = default;
-V atV_11892 = default;
-V ellPts_11893 = default;
-V sp_11894 = default;
-V isPlay_11895 = default;
-{ V _t11896 = XK_59;
-if (_t11896.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t11896));
-{ V _t11897 = Get(_t11896, "box");
-box_11886 = _t11897; }
-{ V _t11898 = Get(_t11896, "cyl");
-cyl_11887 = _t11898; } }
-{ V _t11899 = H3_57;
-if (_t11899.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t11899));
-{ V _t11900 = Get(_t11899, "mt");
-mt_11888 = _t11900; }
-{ V _t11901 = Get(_t11899, "P2");
-P2_11889 = _t11901; }
-{ V _t11902 = Get(_t11899, "plane");
-plane_11890 = _t11902; }
-{ V _t11903 = Get(_t11899, "bbOf");
-bbOf_11891 = _t11903; } }
-{ V _t11904 = H7_58;
+V box_11891 = default;
+V cyl_11892 = default;
+V mt_11893 = default;
+V P2_11894 = default;
+V plane_11895 = default;
+V bbOf_11896 = default;
+V atV_11897 = default;
+V ellPts_11898 = default;
+V sp_11899 = default;
+V isPlay_11900 = default;
+{ V _t11901 = XK_59;
+if (_t11901.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t11901));
+{ V _t11902 = Get(_t11901, "box");
+box_11891 = _t11902; }
+{ V _t11903 = Get(_t11901, "cyl");
+cyl_11892 = _t11903; } }
+{ V _t11904 = H3_57;
 if (_t11904.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t11904));
-{ V _t11905 = Get(_t11904, "atV");
-atV_11892 = _t11905; }
-{ V _t11906 = Get(_t11904, "ellPts");
-ellPts_11893 = _t11906; }
-{ V _t11907 = Get(_t11904, "sp");
-sp_11894 = _t11907; }
-{ V _t11908 = Get(_t11904, "isPlay");
-isPlay_11895 = _t11908; } }
-SetC(N_19, "hoop8", Fn((V _arrowThis11916, int _argc11909, V S_11915, V _a11912, V _a11913, V _a11914, V[] _rest11910) => {
-IC[] _ic11929 = _ic;
-V pl_11917 = default;
-double RY_11918 = 0;
-double BZ_11919 = 0;
-double RR_11920 = 0;
-double BW_11921 = 0;
-double BH_11922 = 0;
-double BR_11923 = 0;
-V G_11924 = default;
-V MC_11925 = default;
-V TC_11926 = default;
-V RC_11927 = default;
-V D_11928 = default;
-pl_11917 = Call(isPlay_11895, V.Undef, S_11915);
-RY_11918 = 92D;
-BZ_11919 = (-30D);
-RR_11920 = 8D;
-BW_11921 = 40D;
-BH_11922 = 26D;
-BR_11923 = 3.6;
-G_11924 = (SEqS(GetC(S_11915, "k", ref _ic11929[621]), "royal") ? V.True : V.False);
-MC_11925 = ((V)((Truthy(G_11924) ? "#e2b14a" : "#3a3c42")));
-TC_11926 = ((V)((Truthy(G_11924) ? "#c99a2e" : "#e8343c")));
-RC_11927 = ((V)((Truthy(G_11924) ? "#f0c24e" : "#e8642a")));
-D_11928 = Lit(ref _sh[509], _ln[509], ((V)(110D)), ((V)(110D)), ((V)(1D)));
-SetC(D_11928, "build", Fn((V _arrowThis11937, int _argc11930, V P_11936, V _a11933, V _a11934, V _a11935, V[] _rest11931) => {
-return Arr(Call(cyl_11887, V.Undef, ((V)(0D)), ((V)(0D)), ((V)((BZ_11919 - 9D))), ((V)(5D)), ((V)(2.4)), MC_11925, Call(mt_11888, V.Undef, Lit(ref _sh[510], _ln[510], ((V)(14D))))), Call(cyl_11887, V.Undef, ((V)(0D)), ((V)(2.4)), ((V)((BZ_11919 - 9D))), ((V)(2.3)), ((V)((RY_11918 + 16D))), MC_11925, Call(mt_11888, V.Undef, Lit(ref _sh[511], _ln[511], ((V)(12D)), ((V)(1D))))), Call(box_11886, V.Undef, ((V)(0D)), ((V)((RY_11918 - 3D))), ((V)((BZ_11919 + 0.6))), ((V)(BW_11921)), ((V)(BH_11922)), ((V)(1.3)), ((V)("#e8f4f8")), Lit(ref _sh[512], _ln[512], ((V)(0.55)), ((V)("metal")), ((V)(1D)), ((V)(1D)))), Call(box_11886, V.Undef, ((V)(0D)), ((V)((RY_11918 + 2D))), ((V)((BZ_11919 - 4.6))), ((V)(7D)), ((V)(2.4)), ((V)(9D)), MC_11925, Call(mt_11888, V.Undef, Lit(ref _sh[513], _ln[513], ((V)(0.4))))), Call(box_11886, V.Undef, ((V)(0D)), ((V)((RY_11918 - 2D))), ((V)((BZ_11919 + 2.4))), ((V)(5D)), ((V)(1.2)), ((V)(3.6)), MC_11925, Call(mt_11888, V.Undef, Lit(ref _sh[514], _ln[514], ((V)(0.3))))));
-}, 1, "", true), ref _ic11929[622]);
-SetC(D_11928, "fx", Fn((V _arrowThis11945, int _argc11938, V c_11944, V _a11941, V _a11942, V _a11943, V[] _rest11939) => {
-MC[] _mc11967 = _mc;
-IC[] _ic11954 = _ic;
-V p_11946 = default;
-V k_11947 = default;
-V R_11948 = default;
-JsStrBuf f_11949 = null;
-Tup bq_11950 = default;
-V un_11951 = default;
-V rim_11952 = default;
-JsStrBuf net_11953 = null;
-p_11946 = GetC(c_11944, "p", ref _ic11954[623]);
-k_11947 = GetC(c_11944, "k", ref _ic11954[624]);
-R_11948 = Call(rng_12, V.Undef, ((V)("hoop32")));
-f_11949 = JsStrBuf.Local("");
-bq_11950 = CallT(p_11946, V.Undef, ((V)(3D)), ((V)(0D)), ((V)((BZ_11919 - 7D))));
-un_11951 = ((V)(JsStrBuf.Begin().V(Add(Call(chalk_84, V.Undef, p_11946, ((V)("M-48 -34H48M-15 -34V10H15V-34M-15 10A15 15 0 0 0 15 10M-46 -34V-8A46 46 0 0 0 46 -8V-34")), k_11947), Call(specks_85, V.Undef, p_11946, R_11948, ((V)(30D)), ((V)((-48D))), ((V)(48D)), ((V)((-34D))), ((V)(40D))))).S(string.Concat("<ellipse cx=\"", ToStr(Call(f1_16, V.Undef, bq_11950.Get(0))), "\" cy=\"", ToStr(Call(f1_16, V.Undef, bq_11950.Get(1))), "\" rx=\"", ToStr(Call(f1_16, V.Undef, ((V)((9D * ToNum(k_11947)))))), "\" ry=\"", ToStr(Call(f1_16, V.Undef, ((V)((3.6 * ToNum(k_11947)))))), "\" fill=\"#1e2a12\" opacity=\"0.32\" filter=\"url(#f7s)\"/>")).End()));
-f_11949.S(string.Concat("<g transform=\"", ToStr(Call(plane_11890, V.Undef, p_11946, ((V)((BZ_11919 + 1.3))), ((V)(((RY_11918 + BH_11922) - 3D))), ((V)(((-BW_11921) / 2D))))), "\"><rect x=\"0.7\" y=\"0.7\" width=\"", NumStr((BW_11921 - 1.4)), "\" height=\"", NumStr((BH_11922 - 1.4)), "\" rx=\"1\" fill=\"none\" stroke=\"", ToStr(TC_11926), "\" stroke-width=\"1.3\"/><rect x=\"", NumStr(((BW_11921 / 2D) - 7D)), "\" y=\"", NumStr((BH_11922 - 13D)), "\" width=\"14\" height=\"10\" fill=\"none\" stroke=\"", ToStr(TC_11926), "\" stroke-width=\"1\"/></g>"));
-rim_11952 = InvokeC(Call(ellPts_11893, V.Undef, ((V)(0D)), ((V)((BZ_11919 + 10D))), ((V)(RR_11920)), ((V)(RR_11920)), ((V)(28D))), "map", ref _mc11967[1033], Fn((V _arrowThis11966, int _argc11955, V _a11957, V _a11958, V _a11959, V _a11960, V[] _rest11956) => {
-V x_11963 = default;
-V z_11965 = default;
-{ V _t11961 = ListOf(_a11957);
-{ V _t11962 = GetIdx(_t11961, 0D);
-x_11963 = _t11962; }
-{ V _t11964 = GetIdx(_t11961, 1D);
-z_11965 = _t11964; }
+{ V _t11905 = Get(_t11904, "mt");
+mt_11893 = _t11905; }
+{ V _t11906 = Get(_t11904, "P2");
+P2_11894 = _t11906; }
+{ V _t11907 = Get(_t11904, "plane");
+plane_11895 = _t11907; }
+{ V _t11908 = Get(_t11904, "bbOf");
+bbOf_11896 = _t11908; } }
+{ V _t11909 = H7_58;
+if (_t11909.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t11909));
+{ V _t11910 = Get(_t11909, "atV");
+atV_11897 = _t11910; }
+{ V _t11911 = Get(_t11909, "ellPts");
+ellPts_11898 = _t11911; }
+{ V _t11912 = Get(_t11909, "sp");
+sp_11899 = _t11912; }
+{ V _t11913 = Get(_t11909, "isPlay");
+isPlay_11900 = _t11913; } }
+SetC(N_19, "hoop8", Fn((V _arrowThis11921, int _argc11914, V S_11920, V _a11917, V _a11918, V _a11919, V[] _rest11915) => {
+IC[] _ic11934 = _ic;
+V pl_11922 = default;
+double RY_11923 = 0;
+double BZ_11924 = 0;
+double RR_11925 = 0;
+double BW_11926 = 0;
+double BH_11927 = 0;
+double BR_11928 = 0;
+V G_11929 = default;
+V MC_11930 = default;
+V TC_11931 = default;
+V RC_11932 = default;
+V D_11933 = default;
+pl_11922 = Call(isPlay_11900, V.Undef, S_11920);
+RY_11923 = 92D;
+BZ_11924 = (-30D);
+RR_11925 = 8D;
+BW_11926 = 40D;
+BH_11927 = 26D;
+BR_11928 = 3.6;
+G_11929 = (SEqS(GetC(S_11920, "k", ref _ic11934[622]), "royal") ? V.True : V.False);
+MC_11930 = ((V)((Truthy(G_11929) ? "#e2b14a" : "#3a3c42")));
+TC_11931 = ((V)((Truthy(G_11929) ? "#c99a2e" : "#e8343c")));
+RC_11932 = ((V)((Truthy(G_11929) ? "#f0c24e" : "#e8642a")));
+D_11933 = Lit(ref _sh[509], _ln[509], ((V)(110D)), ((V)(110D)), ((V)(1D)));
+SetC(D_11933, "build", Fn((V _arrowThis11942, int _argc11935, V P_11941, V _a11938, V _a11939, V _a11940, V[] _rest11936) => {
+return Arr(Call(cyl_11892, V.Undef, ((V)(0D)), ((V)(0D)), ((V)((BZ_11924 - 9D))), ((V)(5D)), ((V)(2.4)), MC_11930, Call(mt_11893, V.Undef, Lit(ref _sh[510], _ln[510], ((V)(14D))))), Call(cyl_11892, V.Undef, ((V)(0D)), ((V)(2.4)), ((V)((BZ_11924 - 9D))), ((V)(2.3)), ((V)((RY_11923 + 16D))), MC_11930, Call(mt_11893, V.Undef, Lit(ref _sh[511], _ln[511], ((V)(12D)), ((V)(1D))))), Call(box_11891, V.Undef, ((V)(0D)), ((V)((RY_11923 - 3D))), ((V)((BZ_11924 + 0.6))), ((V)(BW_11926)), ((V)(BH_11927)), ((V)(1.3)), ((V)("#e8f4f8")), Lit(ref _sh[512], _ln[512], ((V)(0.55)), ((V)("metal")), ((V)(1D)), ((V)(1D)))), Call(box_11891, V.Undef, ((V)(0D)), ((V)((RY_11923 + 2D))), ((V)((BZ_11924 - 4.6))), ((V)(7D)), ((V)(2.4)), ((V)(9D)), MC_11930, Call(mt_11893, V.Undef, Lit(ref _sh[513], _ln[513], ((V)(0.4))))), Call(box_11891, V.Undef, ((V)(0D)), ((V)((RY_11923 - 2D))), ((V)((BZ_11924 + 2.4))), ((V)(5D)), ((V)(1.2)), ((V)(3.6)), MC_11930, Call(mt_11893, V.Undef, Lit(ref _sh[514], _ln[514], ((V)(0.3))))));
+}, 1, "", true), ref _ic11934[623]);
+SetC(D_11933, "fx", Fn((V _arrowThis11950, int _argc11943, V c_11949, V _a11946, V _a11947, V _a11948, V[] _rest11944) => {
+MC[] _mc11972 = _mc;
+IC[] _ic11959 = _ic;
+V p_11951 = default;
+V k_11952 = default;
+V R_11953 = default;
+JsStrBuf f_11954 = null;
+Tup bq_11955 = default;
+V un_11956 = default;
+V rim_11957 = default;
+JsStrBuf net_11958 = null;
+p_11951 = GetC(c_11949, "p", ref _ic11959[624]);
+k_11952 = GetC(c_11949, "k", ref _ic11959[625]);
+R_11953 = Call(rng_12, V.Undef, ((V)("hoop32")));
+f_11954 = JsStrBuf.Local("");
+bq_11955 = CallT(p_11951, V.Undef, ((V)(3D)), ((V)(0D)), ((V)((BZ_11924 - 7D))));
+un_11956 = ((V)(JsStrBuf.Begin().V(Add(Call(chalk_84, V.Undef, p_11951, ((V)("M-48 -34H48M-15 -34V10H15V-34M-15 10A15 15 0 0 0 15 10M-46 -34V-8A46 46 0 0 0 46 -8V-34")), k_11952), Call(specks_85, V.Undef, p_11951, R_11953, ((V)(30D)), ((V)((-48D))), ((V)(48D)), ((V)((-34D))), ((V)(40D))))).S(string.Concat("<ellipse cx=\"", ToStr(Call(f1_16, V.Undef, bq_11955.Get(0))), "\" cy=\"", ToStr(Call(f1_16, V.Undef, bq_11955.Get(1))), "\" rx=\"", ToStr(Call(f1_16, V.Undef, ((V)((9D * ToNum(k_11952)))))), "\" ry=\"", ToStr(Call(f1_16, V.Undef, ((V)((3.6 * ToNum(k_11952)))))), "\" fill=\"#1e2a12\" opacity=\"0.32\" filter=\"url(#f7s)\"/>")).End()));
+f_11954.S(string.Concat("<g transform=\"", ToStr(Call(plane_11895, V.Undef, p_11951, ((V)((BZ_11924 + 1.3))), ((V)(((RY_11923 + BH_11927) - 3D))), ((V)(((-BW_11926) / 2D))))), "\"><rect x=\"0.7\" y=\"0.7\" width=\"", NumStr((BW_11926 - 1.4)), "\" height=\"", NumStr((BH_11927 - 1.4)), "\" rx=\"1\" fill=\"none\" stroke=\"", ToStr(TC_11931), "\" stroke-width=\"1.3\"/><rect x=\"", NumStr(((BW_11926 / 2D) - 7D)), "\" y=\"", NumStr((BH_11927 - 13D)), "\" width=\"14\" height=\"10\" fill=\"none\" stroke=\"", ToStr(TC_11931), "\" stroke-width=\"1\"/></g>"));
+rim_11957 = InvokeC(Call(ellPts_11898, V.Undef, ((V)(0D)), ((V)((BZ_11924 + 10D))), ((V)(RR_11925)), ((V)(RR_11925)), ((V)(28D))), "map", ref _mc11972[1033], Fn((V _arrowThis11971, int _argc11960, V _a11962, V _a11963, V _a11964, V _a11965, V[] _rest11961) => {
+V x_11968 = default;
+V z_11970 = default;
+{ V _t11966 = ListOf(_a11962);
+{ V _t11967 = GetIdx(_t11966, 0D);
+x_11968 = _t11967; }
+{ V _t11969 = GetIdx(_t11966, 1D);
+z_11970 = _t11969; }
 }
-return Call(p_11946, V.Undef, x_11963, ((V)(RY_11918)), z_11965);
+return Call(p_11951, V.Undef, x_11968, ((V)(RY_11923)), z_11970);
 }, 1, "", true));
-net_11953 = new JsStrBuf("");
-Call(rep_17, V.Undef, ((V)(14D)), Fn((V _arrowThis11975, int _argc11968, V i_11974, V _a11971, V _a11972, V _a11973, V[] _rest11969) => {
-double a_11976 = 0;
-V t0_11977 = default;
-V t1_11978 = default;
-a_11976 = (((ToNum(i_11974) / 14D) * 2D) * PI_20);
-t0_11977 = Call(p_11946, V.Undef, ((V)((RR_11920 * FdLibm.Cos(a_11976)))), ((V)(RY_11918)), ((V)(((BZ_11919 + 10D) + (RR_11920 * FdLibm.Sin(a_11976))))));
-t1_11978 = Call(p_11946, V.Undef, ((V)((4.6 * FdLibm.Cos((a_11976 + 0.4))))), ((V)((RY_11918 - 12D))), ((V)(((BZ_11919 + 10D) + (4.6 * FdLibm.Sin((a_11976 + 0.4)))))));
-net_11953.S(string.Concat("<path d=\"M", ToStr(Call(P2_11889, V.Undef, t0_11977)), "L", ToStr(Call(P2_11889, V.Undef, t1_11978)), "\" stroke=\"#ffffff\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11947)))))), "\" opacity=\"0.9\"/>"));
+net_11958 = new JsStrBuf("");
+Call(rep_17, V.Undef, ((V)(14D)), Fn((V _arrowThis11980, int _argc11973, V i_11979, V _a11976, V _a11977, V _a11978, V[] _rest11974) => {
+double a_11981 = 0;
+V t0_11982 = default;
+V t1_11983 = default;
+a_11981 = (((ToNum(i_11979) / 14D) * 2D) * PI_20);
+t0_11982 = Call(p_11951, V.Undef, ((V)((RR_11925 * FdLibm.Cos(a_11981)))), ((V)(RY_11923)), ((V)(((BZ_11924 + 10D) + (RR_11925 * FdLibm.Sin(a_11981))))));
+t1_11983 = Call(p_11951, V.Undef, ((V)((4.6 * FdLibm.Cos((a_11981 + 0.4))))), ((V)((RY_11923 - 12D))), ((V)(((BZ_11924 + 10D) + (4.6 * FdLibm.Sin((a_11981 + 0.4)))))));
+net_11958.S(string.Concat("<path d=\"M", ToStr(Call(P2_11894, V.Undef, t0_11982)), "L", ToStr(Call(P2_11894, V.Undef, t1_11983)), "\" stroke=\"#ffffff\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11952)))))), "\" opacity=\"0.9\"/>"));
 return default;
 }, 1, "", true));
-net_11953.V(InvokeC(InvokeC(Arr(((V)(4D)), ((V)(8D))), "map", ref _mc11967[1034], Fn((V _arrowThis11986, int _argc11979, V dy_11985, V _a11982, V _a11983, V _a11984, V[] _rest11980) => {
-return ((V)(string.Concat("<path d=\"", ToStr(Call(sp_11894, V.Undef, p_11946, Call(ellPts_11893, V.Undef, ((V)(0D)), ((V)((BZ_11919 + 10D))), ((V)((RR_11920 - (ToNum(dy_11985) * 0.3)))), ((V)((RR_11920 - (ToNum(dy_11985) * 0.3)))), ((V)(22D))), ((V)((RY_11918 - ToNum(dy_11985)))))), "\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11947)))))), "\" opacity=\"0.8\"/>")));
-}, 1, "", true)), "join", ref _mc11967[1035], ((V)(""))));
-f_11949.S(string.Concat("<g>", ToStr((Truthy(pl_11917) ? Call(atV_11892, V.Undef, ((V)("scale")), Arr(((V)("1 1")), ((V)("1 1")), ((V)("1 1.08")), ((V)("1 1")), ((V)("1 1"))), ((V)(3.2))) : ((V)("")))), net_11953.Str, "</g><path d=\"M", ToStr(InvokeC(InvokeC(rim_11952, "map", ref _mc11967[1036], P2_11889), "join", ref _mc11967[1037], ((V)("L")))), "Z\" fill=\"none\" stroke=\"", ToStr(RC_11927), "\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((1.1 * ToNum(k_11947)))))), "\"/>"));
-if (Truthy(pl_11917)) {
-V sh_11987 = default;
-sh_11987 = Arr(Arr(((V)((-24D))), ((V)(34D)), ((V)(30D))), Arr(((V)((-12D))), ((V)((RY_11918 + 8D))), ((V)(8D))), Arr(((V)(0D)), ((V)((RY_11918 + 4D))), ((V)((BZ_11919 + 10D)))), Arr(((V)(0D)), ((V)((RY_11918 - 10D))), ((V)((BZ_11919 + 10D)))), Arr(((V)(0D)), ((V)(BR_11923)), ((V)((BZ_11919 + 15D)))), Arr(((V)(4D)), ((V)(12D)), ((V)((BZ_11919 + 25D)))), Arr(((V)(12D)), ((V)(BR_11923)), ((V)(6D))), Arr(((V)(18D)), ((V)(14D)), ((V)(18D))), Arr(((V)(22D)), ((V)(BR_11923)), ((V)(26D))), Arr(((V)((-10D))), ((V)(22D)), ((V)(30D))), Arr(((V)((-24D))), ((V)(34D)), ((V)(30D))));
-f_11949.V(Call(ballFly32_89, V.Undef, p_11946, k_11947, sh_11987, ((V)(3.2)), Call(BALL32_87, V.Undef, ((V)(BR_11923)), ((V)("bball")))));
+net_11958.V(InvokeC(InvokeC(Arr(((V)(4D)), ((V)(8D))), "map", ref _mc11972[1034], Fn((V _arrowThis11991, int _argc11984, V dy_11990, V _a11987, V _a11988, V _a11989, V[] _rest11985) => {
+return ((V)(string.Concat("<path d=\"", ToStr(Call(sp_11899, V.Undef, p_11951, Call(ellPts_11898, V.Undef, ((V)(0D)), ((V)((BZ_11924 + 10D))), ((V)((RR_11925 - (ToNum(dy_11990) * 0.3)))), ((V)((RR_11925 - (ToNum(dy_11990) * 0.3)))), ((V)(22D))), ((V)((RY_11923 - ToNum(dy_11990)))))), "\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((0.3 * ToNum(k_11952)))))), "\" opacity=\"0.8\"/>")));
+}, 1, "", true)), "join", ref _mc11972[1035], ((V)(""))));
+f_11954.S(string.Concat("<g>", ToStr((Truthy(pl_11922) ? Call(atV_11897, V.Undef, ((V)("scale")), Arr(((V)("1 1")), ((V)("1 1")), ((V)("1 1.08")), ((V)("1 1")), ((V)("1 1"))), ((V)(3.2))) : ((V)("")))), net_11958.Str, "</g><path d=\"M", ToStr(InvokeC(InvokeC(rim_11957, "map", ref _mc11972[1036], P2_11894), "join", ref _mc11972[1037], ((V)("L")))), "Z\" fill=\"none\" stroke=\"", ToStr(RC_11932), "\" stroke-width=\"", ToStr(Call(f1_16, V.Undef, ((V)((1.1 * ToNum(k_11952)))))), "\"/>"));
+if (Truthy(pl_11922)) {
+V sh_11992 = default;
+sh_11992 = Arr(Arr(((V)((-24D))), ((V)(34D)), ((V)(30D))), Arr(((V)((-12D))), ((V)((RY_11923 + 8D))), ((V)(8D))), Arr(((V)(0D)), ((V)((RY_11923 + 4D))), ((V)((BZ_11924 + 10D)))), Arr(((V)(0D)), ((V)((RY_11923 - 10D))), ((V)((BZ_11924 + 10D)))), Arr(((V)(0D)), ((V)(BR_11928)), ((V)((BZ_11924 + 15D)))), Arr(((V)(4D)), ((V)(12D)), ((V)((BZ_11924 + 25D)))), Arr(((V)(12D)), ((V)(BR_11928)), ((V)(6D))), Arr(((V)(18D)), ((V)(14D)), ((V)(18D))), Arr(((V)(22D)), ((V)(BR_11928)), ((V)(26D))), Arr(((V)((-10D))), ((V)(22D)), ((V)(30D))), Arr(((V)((-24D))), ((V)(34D)), ((V)(30D))));
+f_11954.V(Call(ballFly32_89, V.Undef, p_11951, k_11952, sh_11992, ((V)(3.2)), Call(BALL32_87, V.Undef, ((V)(BR_11928)), ((V)("bball")))));
 } else {
-f_11949.V(Call(ballRest32_90, V.Undef, p_11946, k_11947, ((V)(10D)), ((V)(BR_11923)), ((V)(6D)), Call(BALL32_87, V.Undef, ((V)(BR_11923)), ((V)("bball")))));
+f_11954.V(Call(ballRest32_90, V.Undef, p_11951, k_11952, ((V)(10D)), ((V)(BR_11928)), ((V)(6D)), Call(BALL32_87, V.Undef, ((V)(BR_11928)), ((V)("bball")))));
 }
-return Lit(ref _sh[515], _ln[515], Add(BALLDEF_86, (GetC(H7_58, "FDEF", ref _ic11954[625]) is var _t11988 && Truthy(_t11988) ? _t11988 : ((V)("")))), un_11951, ((V)(f_11949.Str)), Call(bbOf_11891, V.Undef, Arr(Call(p_11946, V.Undef, ((V)((-50D))), ((V)(0D)), ((V)((-36D)))), Call(p_11946, V.Undef, ((V)(50D)), ((V)(0D)), ((V)(54D))), Call(p_11946, V.Undef, ((V)((-50D))), ((V)(0D)), ((V)(54D))), Call(p_11946, V.Undef, ((V)(50D)), ((V)(0D)), ((V)((-36D)))), Call(p_11946, V.Undef, ((V)(0D)), ((V)(((RY_11918 + BH_11922) + 2D))), ((V)(BZ_11919))), Call(p_11946, V.Undef, ((V)(((-BW_11921) / 2D))), ((V)((RY_11918 + BH_11922))), ((V)(BZ_11919))), Call(p_11946, V.Undef, ((V)((BW_11921 / 2D))), ((V)((RY_11918 + BH_11922))), ((V)(BZ_11919)))), ((V)(3D))));
+return Lit(ref _sh[515], _ln[515], Add(BALLDEF_86, (GetC(H7_58, "FDEF", ref _ic11959[626]) is var _t11993 && Truthy(_t11993) ? _t11993 : ((V)("")))), un_11956, ((V)(f_11954.Str)), Call(bbOf_11896, V.Undef, Arr(Call(p_11951, V.Undef, ((V)((-50D))), ((V)(0D)), ((V)((-36D)))), Call(p_11951, V.Undef, ((V)(50D)), ((V)(0D)), ((V)(54D))), Call(p_11951, V.Undef, ((V)((-50D))), ((V)(0D)), ((V)(54D))), Call(p_11951, V.Undef, ((V)(50D)), ((V)(0D)), ((V)((-36D)))), Call(p_11951, V.Undef, ((V)(0D)), ((V)(((RY_11923 + BH_11927) + 2D))), ((V)(BZ_11924))), Call(p_11951, V.Undef, ((V)(((-BW_11926) / 2D))), ((V)((RY_11923 + BH_11927))), ((V)(BZ_11924))), Call(p_11951, V.Undef, ((V)((BW_11926 / 2D))), ((V)((RY_11923 + BH_11927))), ((V)(BZ_11924)))), ((V)(3D))));
 return default;
-}, 1, "", true), ref _ic11929[626]);
-return D_11928;
+}, 1, "", true), ref _ic11934[627]);
+return D_11933;
 return default;
-}, 1, "", true), ref _ic2620[627]);
+}, 1, "", true), ref _ic2620[628]);
 }
 {
-V g9_11989 = default;
-g9_11989 = GetC(N_19, "hop8", ref _ic2620[628]);
-SetC(N_19, "hop8", Fn((V _arrowThis11997, int _argc11990, V S_11996, V _a11993, V _a11994, V _a11995, V[] _rest11991) => {
-MC[] _mc12001 = _mc;
-IC[] _ic12002 = _ic;
-V D_11998 = default;
-V pl_11999 = default;
-V R0_12000 = default;
-D_11998 = Call(g9_11989, V.Undef, S_11996);
-pl_11999 = InvokeC(H7_58, "isPlay", ref _mc12001[1038], S_11996);
-R0_12000 = Call(rng_12, V.Undef, ((V)("hop32")));
-SetC(D_11998, "noShad", ((V)(1D)), ref _ic12002[629]);
-SetC(D_11998, "build", FnTup((V _arrowThis12010, int _argc12003, V P_12009, V _a12006, V _a12007, V _a12008, V[] _rest12004) => {
+V g9_11994 = default;
+g9_11994 = GetC(N_19, "hop8", ref _ic2620[629]);
+SetC(N_19, "hop8", Fn((V _arrowThis12002, int _argc11995, V S_12001, V _a11998, V _a11999, V _a12000, V[] _rest11996) => {
+MC[] _mc12006 = _mc;
+IC[] _ic12007 = _ic;
+V D_12003 = default;
+V pl_12004 = default;
+V R0_12005 = default;
+D_12003 = Call(g9_11994, V.Undef, S_12001);
+pl_12004 = InvokeC(H7_58, "isPlay", ref _mc12006[1038], S_12001);
+R0_12005 = Call(rng_12, V.Undef, ((V)("hop32")));
+SetC(D_12003, "noShad", ((V)(1D)), ref _ic12007[630]);
+SetC(D_12003, "build", FnTup((V _arrowThis12015, int _argc12008, V P_12014, V _a12011, V _a12012, V _a12013, V[] _rest12009) => {
 return new Tup(Invoke(XK_59, "box", ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(2D)), ((V)(0.1)), ((V)(2D)), ((V)("#ffffff")), Lit(ref _sh[516], _ln[516], ((V)(0D)))));
-}, 1, "", true), ref _ic12002[630]);
-SetC(D_11998, "fx", Fn((V _arrowThis12018, int _argc12011, V c_12017, V _a12014, V _a12015, V _a12016, V[] _rest12012) => {
-MC[] _mc12069 = _mc;
-IC[] _ic12035 = _ic;
-V p_12019 = default;
-V k_12020 = default;
-V P2_12021 = default;
-JsStrBuf f_12022 = null;
-V SQ_12023 = default;
-V CC_12024 = default;
-double W_12025 = 0;
-Tup o0_12026 = default;
-double ex_12027 = 0;
-double ez_12028 = 0;
-JsStrBuf d_12029 = null;
-JsStrBuf tint_12030 = null;
-JsStrBuf num_12031 = null;
-V un_12032 = default;
-V at_12033 = default;
-V STONE_12034 = default;
-p_12019 = GetC(c_12017, "p", ref _ic12035[631]);
-k_12020 = GetC(c_12017, "k", ref _ic12035[632]);
-P2_12021 = GetC(H3_57, "P2", ref _ic12035[633]);
-f_12022 = JsStrBuf.Local("");
-SQ_12023 = Arr(Arr(((V)((-50D))), ((V)(0D)), ((V)(1D))), Arr(((V)((-34D))), ((V)(0D)), ((V)(2D))), Arr(((V)((-18D))), ((V)((-8D))), ((V)(3D))), Arr(((V)((-18D))), ((V)(8D)), ((V)(4D))), Arr(((V)((-2D))), ((V)(0D)), ((V)(5D))), Arr(((V)(14D)), ((V)((-8D))), ((V)(6D))), Arr(((V)(14D)), ((V)(8D)), ((V)(7D))), Arr(((V)(30D)), ((V)(0D)), ((V)(8D))), Arr(((V)(46D)), ((V)((-8D))), ((V)(9D))), Arr(((V)(46D)), ((V)(8D)), ((V)(10D))));
-CC_12024 = Arr(((V)("#ff6a8a")), ((V)("#ffd23a")), ((V)("#6ad8ff")), ((V)("#9af06a")), ((V)("#c89aff")));
-W_12025 = 15D;
-o0_12026 = CallT(p_12019, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(0D)));
-ex_12027 = (ToNum(CallT(p_12019, V.Undef, ((V)(1D)), ((V)(0D)), ((V)(0D))).Get(0)) - ToNum(o0_12026.Get(0)));
-ez_12028 = (ToNum(CallT(p_12019, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(1D))).Get(0)) - ToNum(o0_12026.Get(0)));
-d_12029 = new JsStrBuf("");
-tint_12030 = new JsStrBuf("");
-num_12031 = new JsStrBuf("");
-InvokeC(SQ_12023, "forEach", ref _mc12069[1040], Fn((V _arrowThis12050, int _argc12036, V _a12038, V i_12042, V _a12040, V _a12041, V[] _rest12037) => {
-MC[] _mc12068 = _mc;
-V R_12051 = default;
-V j_12052 = default;
-V x_12045 = default;
-V z_12047 = default;
-V n_12049 = default;
-{ V _t12043 = ListOf(_a12038);
-{ V _t12044 = GetIdx(_t12043, 0D);
-x_12045 = _t12044; }
-{ V _t12046 = GetIdx(_t12043, 1D);
-z_12047 = _t12046; }
-{ V _t12048 = GetIdx(_t12043, 2D);
-n_12049 = _t12048; }
+}, 1, "", true), ref _ic12007[631]);
+SetC(D_12003, "fx", Fn((V _arrowThis12023, int _argc12016, V c_12022, V _a12019, V _a12020, V _a12021, V[] _rest12017) => {
+MC[] _mc12074 = _mc;
+IC[] _ic12040 = _ic;
+V p_12024 = default;
+V k_12025 = default;
+V P2_12026 = default;
+JsStrBuf f_12027 = null;
+V SQ_12028 = default;
+V CC_12029 = default;
+double W_12030 = 0;
+Tup o0_12031 = default;
+double ex_12032 = 0;
+double ez_12033 = 0;
+JsStrBuf d_12034 = null;
+JsStrBuf tint_12035 = null;
+JsStrBuf num_12036 = null;
+V un_12037 = default;
+V at_12038 = default;
+V STONE_12039 = default;
+p_12024 = GetC(c_12022, "p", ref _ic12040[632]);
+k_12025 = GetC(c_12022, "k", ref _ic12040[633]);
+P2_12026 = GetC(H3_57, "P2", ref _ic12040[634]);
+f_12027 = JsStrBuf.Local("");
+SQ_12028 = Arr(Arr(((V)((-50D))), ((V)(0D)), ((V)(1D))), Arr(((V)((-34D))), ((V)(0D)), ((V)(2D))), Arr(((V)((-18D))), ((V)((-8D))), ((V)(3D))), Arr(((V)((-18D))), ((V)(8D)), ((V)(4D))), Arr(((V)((-2D))), ((V)(0D)), ((V)(5D))), Arr(((V)(14D)), ((V)((-8D))), ((V)(6D))), Arr(((V)(14D)), ((V)(8D)), ((V)(7D))), Arr(((V)(30D)), ((V)(0D)), ((V)(8D))), Arr(((V)(46D)), ((V)((-8D))), ((V)(9D))), Arr(((V)(46D)), ((V)(8D)), ((V)(10D))));
+CC_12029 = Arr(((V)("#ff6a8a")), ((V)("#ffd23a")), ((V)("#6ad8ff")), ((V)("#9af06a")), ((V)("#c89aff")));
+W_12030 = 15D;
+o0_12031 = CallT(p_12024, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(0D)));
+ex_12032 = (ToNum(CallT(p_12024, V.Undef, ((V)(1D)), ((V)(0D)), ((V)(0D))).Get(0)) - ToNum(o0_12031.Get(0)));
+ez_12033 = (ToNum(CallT(p_12024, V.Undef, ((V)(0D)), ((V)(0D)), ((V)(1D))).Get(0)) - ToNum(o0_12031.Get(0)));
+d_12034 = new JsStrBuf("");
+tint_12035 = new JsStrBuf("");
+num_12036 = new JsStrBuf("");
+InvokeC(SQ_12028, "forEach", ref _mc12074[1040], Fn((V _arrowThis12055, int _argc12041, V _a12043, V i_12047, V _a12045, V _a12046, V[] _rest12042) => {
+MC[] _mc12073 = _mc;
+V R_12056 = default;
+V j_12057 = default;
+V x_12050 = default;
+V z_12052 = default;
+V n_12054 = default;
+{ V _t12048 = ListOf(_a12043);
+{ V _t12049 = GetIdx(_t12048, 0D);
+x_12050 = _t12049; }
+{ V _t12051 = GetIdx(_t12048, 1D);
+z_12052 = _t12051; }
+{ V _t12053 = GetIdx(_t12048, 2D);
+n_12054 = _t12053; }
 }
-R_12051 = Call(rng_12, V.Undef, ((V)(JsStrBuf.Begin().S("hq").V(n_12049).End())));
-j_12052 = Fn((V _arrowThis12059, int _argc12053, V _a12055, V _a12056, V _a12057, V _a12058, V[] _rest12054) => {
-return Call(f1_16, V.Undef, ((V)(((ToNum(Call(R_12051, V.Undef)) - 0.5) * 0.9))));
+R_12056 = Call(rng_12, V.Undef, ((V)(JsStrBuf.Begin().S("hq").V(n_12054).End())));
+j_12057 = Fn((V _arrowThis12064, int _argc12058, V _a12060, V _a12061, V _a12062, V _a12063, V[] _rest12059) => {
+return Call(f1_16, V.Undef, ((V)(((ToNum(Call(R_12056, V.Undef)) - 0.5) * 0.9))));
 }, 0, "", true);
-d_12029.S(string.Concat("M", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(x_12045) - (W_12025 / 2D)) + ToNum(Call(j_12052, V.Undef))))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(z_12047) - (W_12025 / 2D)) + ToNum(Call(j_12052, V.Undef))))))), "L", ToStr(Call(f1_16, V.Undef, Add(Add(x_12045, ((V)((W_12025 / 2D)))), ((V)(ToNum(Call(j_12052, V.Undef))))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(z_12047) - (W_12025 / 2D)) + ToNum(Call(j_12052, V.Undef))))))), "L", ToStr(Call(f1_16, V.Undef, Add(Add(x_12045, ((V)((W_12025 / 2D)))), ((V)(ToNum(Call(j_12052, V.Undef))))))), " ", ToStr(Call(f1_16, V.Undef, Add(Add(z_12047, ((V)((W_12025 / 2D)))), ((V)(ToNum(Call(j_12052, V.Undef))))))), "L", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(x_12045) - (W_12025 / 2D)) + ToNum(Call(j_12052, V.Undef))))))), " ", ToStr(Call(f1_16, V.Undef, Add(Add(z_12047, ((V)((W_12025 / 2D)))), ((V)(ToNum(Call(j_12052, V.Undef))))))), "Z"));
-tint_12030.S(string.Concat("<rect x=\"", NumStr(((ToNum(x_12045) - (W_12025 / 2D)) + 1D)), "\" y=\"", NumStr(((ToNum(z_12047) - (W_12025 / 2D)) + 1D)), "\" width=\"", NumStr((W_12025 - 2D)), "\" height=\"", NumStr((W_12025 - 2D)), "\" fill=\"", ToStr(GetIdx(CC_12024, (ToNum(i_12042) % 5D))), "\" opacity=\"0.13\"/>")).V(InvokeC(Call(rep_17, V.Undef, ((V)(5D)), Fn((V _arrowThis12067, int _argc12060, V t_12066, V _a12063, V _a12064, V _a12065, V[] _rest12061) => {
-return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(x_12045) - 5D) + (ToNum(Call(R_12051, V.Undef)) * 2D)))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(z_12047) - 5D) + (ToNum(t_12066) * 2.4)))))), "l", ToStr(Call(f1_16, V.Undef, ((V)((8D + (ToNum(Call(R_12051, V.Undef)) * 2D)))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((-1D) + (ToNum(Call(R_12051, V.Undef)) * 2D)))))), "\" stroke=\"", ToStr(GetIdx(CC_12024, (ToNum(i_12042) % 5D))), "\" stroke-width=\"0.7\" stroke-linecap=\"round\" opacity=\"0.16\"/>")));
-}, 1, "", true)), "join", ref _mc12068[1039], ((V)(""))));
-num_12031.S(string.Concat("<text", ((ex_12027 < 0D) ? string.Concat(" transform=\"rotate(180 ", ToStr(x_12045), " ", ToStr(z_12047), ")\"") : ""), " x=\"", ToStr(x_12045), "\" y=\"", ToStr(Add(z_12047, ((V)(2.4)))), "\" text-anchor=\"middle\" font-family=\"Comic Sans MS, Marker Felt, cursive\" font-size=\"7\" font-weight=\"700\" fill=\"", ToStr(GetIdx(CC_12024, (ToNum(i_12042) % 5D))), "\" opacity=\"0.9\">", ToStr(n_12049), "</text>"));
+d_12034.S(string.Concat("M", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(x_12050) - (W_12030 / 2D)) + ToNum(Call(j_12057, V.Undef))))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(z_12052) - (W_12030 / 2D)) + ToNum(Call(j_12057, V.Undef))))))), "L", ToStr(Call(f1_16, V.Undef, Add(Add(x_12050, ((V)((W_12030 / 2D)))), ((V)(ToNum(Call(j_12057, V.Undef))))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(z_12052) - (W_12030 / 2D)) + ToNum(Call(j_12057, V.Undef))))))), "L", ToStr(Call(f1_16, V.Undef, Add(Add(x_12050, ((V)((W_12030 / 2D)))), ((V)(ToNum(Call(j_12057, V.Undef))))))), " ", ToStr(Call(f1_16, V.Undef, Add(Add(z_12052, ((V)((W_12030 / 2D)))), ((V)(ToNum(Call(j_12057, V.Undef))))))), "L", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(x_12050) - (W_12030 / 2D)) + ToNum(Call(j_12057, V.Undef))))))), " ", ToStr(Call(f1_16, V.Undef, Add(Add(z_12052, ((V)((W_12030 / 2D)))), ((V)(ToNum(Call(j_12057, V.Undef))))))), "Z"));
+tint_12035.S(string.Concat("<rect x=\"", NumStr(((ToNum(x_12050) - (W_12030 / 2D)) + 1D)), "\" y=\"", NumStr(((ToNum(z_12052) - (W_12030 / 2D)) + 1D)), "\" width=\"", NumStr((W_12030 - 2D)), "\" height=\"", NumStr((W_12030 - 2D)), "\" fill=\"", ToStr(GetIdx(CC_12029, (ToNum(i_12047) % 5D))), "\" opacity=\"0.13\"/>")).V(InvokeC(Call(rep_17, V.Undef, ((V)(5D)), Fn((V _arrowThis12072, int _argc12065, V t_12071, V _a12068, V _a12069, V _a12070, V[] _rest12066) => {
+return ((V)(string.Concat("<path d=\"M", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(x_12050) - 5D) + (ToNum(Call(R_12056, V.Undef)) * 2D)))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((ToNum(z_12052) - 5D) + (ToNum(t_12071) * 2.4)))))), "l", ToStr(Call(f1_16, V.Undef, ((V)((8D + (ToNum(Call(R_12056, V.Undef)) * 2D)))))), " ", ToStr(Call(f1_16, V.Undef, ((V)(((-1D) + (ToNum(Call(R_12056, V.Undef)) * 2D)))))), "\" stroke=\"", ToStr(GetIdx(CC_12029, (ToNum(i_12047) % 5D))), "\" stroke-width=\"0.7\" stroke-linecap=\"round\" opacity=\"0.16\"/>")));
+}, 1, "", true)), "join", ref _mc12073[1039], ((V)(""))));
+num_12036.S(string.Concat("<text", ((ex_12032 < 0D) ? string.Concat(" transform=\"rotate(180 ", ToStr(x_12050), " ", ToStr(z_12052), ")\"") : ""), " x=\"", ToStr(x_12050), "\" y=\"", ToStr(Add(z_12052, ((V)(2.4)))), "\" text-anchor=\"middle\" font-family=\"Comic Sans MS, Marker Felt, cursive\" font-size=\"7\" font-weight=\"700\" fill=\"", ToStr(GetIdx(CC_12029, (ToNum(i_12047) % 5D))), "\" opacity=\"0.9\">", ToStr(n_12054), "</text>"));
 return default;
 }, 2, "", true));
-d_12029.S("M53.5 -15.5A15.5 15.5 0 0 1 53.5 15.5");
-tint_12030.S(string.Concat("<path d=\"M53.5 -14.5A14.5 14.5 0 0 1 53.5 14.5Z\" fill=\"#ffd23a\" opacity=\"0.1\"/>", ""));
-num_12031.S(string.Concat("<text transform=\"translate(60 0) rotate(", NumStr(((ez_12028 < 0D) ? (-90D) : 90D)), ")\" x=\"0\" y=\"2.2\" text-anchor=\"middle\" font-family=\"Comic Sans MS, Marker Felt, cursive\" font-size=\"6.5\" font-weight=\"700\" fill=\"#ffd23a\" opacity=\"0.9\">HOME</text>"));
-un_12032 = ((V)(JsStrBuf.Begin().S(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc12069[1041], p_12019, ((V)(0.25)))), "\">", tint_12030.Str, "</g>")).V(Call(chalk_84, V.Undef, p_12019, ((V)(d_12029.Str)), k_12020)).S(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc12069[1042], p_12019, ((V)(0.35)))), "\">", num_12031.Str, "</g>")).V(Call(specks_85, V.Undef, p_12019, R0_12000, ((V)(40D)), ((V)((-62D))), ((V)(70D)), ((V)((-18D))), ((V)(18D)))).End()));
-at_12033 = Fn((V _arrowThis12080, int _argc12070, V x_12076, V y_12077, V z_12078, V body_12079, V[] _rest12071) => {
-return ((V)(string.Concat("<g transform=\"translate(", ToStr(Call(P2_12021, V.Undef, Call(p_12019, V.Undef, x_12076, y_12077, z_12078))), ") scale(", ToStr(Call(n4_18, V.Undef, k_12020)), ")\">", ToStr(body_12079), "</g>")));
+d_12034.S("M53.5 -15.5A15.5 15.5 0 0 1 53.5 15.5");
+tint_12035.S(string.Concat("<path d=\"M53.5 -14.5A14.5 14.5 0 0 1 53.5 14.5Z\" fill=\"#ffd23a\" opacity=\"0.1\"/>", ""));
+num_12036.S(string.Concat("<text transform=\"translate(60 0) rotate(", NumStr(((ez_12033 < 0D) ? (-90D) : 90D)), ")\" x=\"0\" y=\"2.2\" text-anchor=\"middle\" font-family=\"Comic Sans MS, Marker Felt, cursive\" font-size=\"6.5\" font-weight=\"700\" fill=\"#ffd23a\" opacity=\"0.9\">HOME</text>"));
+un_12037 = ((V)(JsStrBuf.Begin().S(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc12074[1041], p_12024, ((V)(0.25)))), "\">", tint_12035.Str, "</g>")).V(Call(chalk_84, V.Undef, p_12024, ((V)(d_12034.Str)), k_12025)).S(string.Concat("<g transform=\"", ToStr(InvokeC(H3_57, "planeH", ref _mc12074[1042], p_12024, ((V)(0.35)))), "\">", num_12036.Str, "</g>")).V(Call(specks_85, V.Undef, p_12024, R0_12005, ((V)(40D)), ((V)((-62D))), ((V)(70D)), ((V)((-18D))), ((V)(18D)))).End()));
+at_12038 = Fn((V _arrowThis12085, int _argc12075, V x_12081, V y_12082, V z_12083, V body_12084, V[] _rest12076) => {
+return ((V)(string.Concat("<g transform=\"translate(", ToStr(Call(P2_12026, V.Undef, Call(p_12024, V.Undef, x_12081, y_12082, z_12083))), ") scale(", ToStr(Call(n4_18, V.Undef, k_12025)), ")\">", ToStr(body_12084), "</g>")));
 }, 4, "", true);
-f_12022.V(Call(at_12033, V.Undef, ((V)((-66D))), ((V)(0.9)), ((V)(26D)), ((V)("<rect x=\"-3\" y=\"-0.8\" width=\"6\" height=\"1.6\" rx=\"0.8\" fill=\"#ff6a8a\"/><rect x=\"1\" y=\"1\" width=\"5\" height=\"1.4\" rx=\"0.7\" fill=\"#6ad8ff\"/>"))));
-STONE_12034 = ((V)("<ellipse rx=\"1.8\" ry=\"1\" fill=\"#6a6a64\"/><ellipse cx=\"-0.4\" cy=\"-0.3\" rx=\"0.7\" ry=\"0.35\" fill=\"#9a9a94\"/>"));
-if (Truthy(pl_11999)) {
-Tup A_12081 = default;
-Tup B_12082 = default;
-V pts_12083 = default;
-A_12081 = new Tup(((V)((-64D))), ((V)(20D)));
-B_12082 = new Tup(((V)((-18D))), ((V)(8D)));
-pts_12083 = Arr();
+f_12027.V(Call(at_12038, V.Undef, ((V)((-66D))), ((V)(0.9)), ((V)(26D)), ((V)("<rect x=\"-3\" y=\"-0.8\" width=\"6\" height=\"1.6\" rx=\"0.8\" fill=\"#ff6a8a\"/><rect x=\"1\" y=\"1\" width=\"5\" height=\"1.4\" rx=\"0.7\" fill=\"#6ad8ff\"/>"))));
+STONE_12039 = ((V)("<ellipse rx=\"1.8\" ry=\"1\" fill=\"#6a6a64\"/><ellipse cx=\"-0.4\" cy=\"-0.3\" rx=\"0.7\" ry=\"0.35\" fill=\"#9a9a94\"/>"));
+if (Truthy(pl_12004)) {
+Tup A_12086 = default;
+Tup B_12087 = default;
+V pts_12088 = default;
+A_12086 = new Tup(((V)((-64D))), ((V)(20D)));
+B_12087 = new Tup(((V)((-18D))), ((V)(8D)));
+pts_12088 = Arr();
 {
-double i_12084 = 0;
-i_12084 = 0D;
+double i_12089 = 0;
+i_12089 = 0D;
 while (true) {
-if (!((i_12084 <= 10D))) break;
-double t_12086 = 0;
-t_12086 = (i_12084 / 10D);
-PushC(pts_12083, ref _mc12069[1043], Arr(Add(A_12081.Get(0), ((V)(((ToNum(B_12082.Get(0)) - ToNum(A_12081.Get(0))) * t_12086)))), ((V)((1.4 + (14D * FdLibm.Sin((PI_20 * t_12086)))))), Add(A_12081.Get(1), ((V)(((ToNum(B_12082.Get(1)) - ToNum(A_12081.Get(1))) * t_12086))))));
-i_12084++;
+if (!((i_12089 <= 10D))) break;
+double t_12091 = 0;
+t_12091 = (i_12089 / 10D);
+PushC(pts_12088, ref _mc12074[1043], Arr(Add(A_12086.Get(0), ((V)(((ToNum(B_12087.Get(0)) - ToNum(A_12086.Get(0))) * t_12091)))), ((V)((1.4 + (14D * FdLibm.Sin((PI_20 * t_12091)))))), Add(A_12086.Get(1), ((V)(((ToNum(B_12087.Get(1)) - ToNum(A_12086.Get(1))) * t_12091))))));
+i_12089++;
 }
 }
-Invoke(pts_12083, "push", Arr(((V)((-18D))), ((V)(1.4)), ((V)(8D))), Arr(((V)((-18D))), ((V)(1.4)), ((V)(8D))), Arr(((V)((-18D))), ((V)(1.4)), ((V)(8D))), Arr(((V)((-18D))), ((V)(1.4)), ((V)(8D))), Arr(((V)((-64D))), ((V)(1.4)), ((V)(20D))));
-f_12022.S(string.Concat("<g><animateMotion dur=\"6s\" repeatCount=\"indefinite\" path=\"M", ToStr(InvokeC(InvokeC(pts_12083, "map", ref _mc12069[1044], Fn((V _arrowThis12094, int _argc12087, V q_12093, V _a12090, V _a12091, V _a12092, V[] _rest12088) => {
-return Call(P2_12021, V.Undef, CallSpread1(p_12019, V.Undef, q_12093));
-}, 1, "", true)), "join", ref _mc12069[1045], ((V)("L")))), "\"/><g transform=\"scale(", ToStr(Call(n4_18, V.Undef, k_12020)), ")\">", ToStr(STONE_12034), "</g></g>"));
+Invoke(pts_12088, "push", Arr(((V)((-18D))), ((V)(1.4)), ((V)(8D))), Arr(((V)((-18D))), ((V)(1.4)), ((V)(8D))), Arr(((V)((-18D))), ((V)(1.4)), ((V)(8D))), Arr(((V)((-18D))), ((V)(1.4)), ((V)(8D))), Arr(((V)((-64D))), ((V)(1.4)), ((V)(20D))));
+f_12027.S(string.Concat("<g><animateMotion dur=\"6s\" repeatCount=\"indefinite\" path=\"M", ToStr(InvokeC(InvokeC(pts_12088, "map", ref _mc12074[1044], Fn((V _arrowThis12099, int _argc12092, V q_12098, V _a12095, V _a12096, V _a12097, V[] _rest12093) => {
+return Call(P2_12026, V.Undef, CallSpread1(p_12024, V.Undef, q_12098));
+}, 1, "", true)), "join", ref _mc12074[1045], ((V)("L")))), "\"/><g transform=\"scale(", ToStr(Call(n4_18, V.Undef, k_12025)), ")\">", ToStr(STONE_12039), "</g></g>"));
 } else {
-f_12022.V(Call(at_12033, V.Undef, ((V)((-18D))), ((V)(1.4)), ((V)(8D)), STONE_12034));
+f_12027.V(Call(at_12038, V.Undef, ((V)((-18D))), ((V)(1.4)), ((V)(8D)), STONE_12039));
 }
-return Lit(ref _sh[517], _ln[517], (GetC(H7_58, "FDEF", ref _ic12035[634]) is var _t12095 && Truthy(_t12095) ? _t12095 : ((V)(""))), un_12032, ((V)(f_12022.Str)), InvokeC(H3_57, "bbOf", ref _mc12069[1046], Arr(Call(p_12019, V.Undef, ((V)((-76D))), ((V)(0D)), ((V)((-35D)))), Call(p_12019, V.Undef, ((V)(76D)), ((V)(0D)), ((V)(35D))), Call(p_12019, V.Undef, ((V)((-76D))), ((V)(0D)), ((V)(35D))), Call(p_12019, V.Undef, ((V)(76D)), ((V)(0D)), ((V)((-35D))))), ((V)(3D))));
+return Lit(ref _sh[517], _ln[517], (GetC(H7_58, "FDEF", ref _ic12040[635]) is var _t12100 && Truthy(_t12100) ? _t12100 : ((V)(""))), un_12037, ((V)(f_12027.Str)), InvokeC(H3_57, "bbOf", ref _mc12074[1046], Arr(Call(p_12024, V.Undef, ((V)((-76D))), ((V)(0D)), ((V)((-35D)))), Call(p_12024, V.Undef, ((V)(76D)), ((V)(0D)), ((V)(35D))), Call(p_12024, V.Undef, ((V)((-76D))), ((V)(0D)), ((V)(35D))), Call(p_12024, V.Undef, ((V)(76D)), ((V)(0D)), ((V)((-35D))))), ((V)(3D))));
 return default;
-}, 1, "", true), ref _ic12002[635]);
-return D_11998;
+}, 1, "", true), ref _ic12007[636]);
+return D_12003;
 return default;
-}, 1, "", true), ref _ic2620[636]);
+}, 1, "", true), ref _ic2620[637]);
 }
 {
-V g_12096 = default;
-double LIFT_12097 = 0;
-V my_12098 = default;
-V mv_12099 = default;
-g_12096 = GetC(N_19, "luxDaybed", ref _ic2620[637]);
-LIFT_12097 = 40D;
-my_12098 = Fn((V _arrowThis12107, int _argc12100, V y_12106, V _a12103, V _a12104, V _a12105, V[] _rest12101) => {
-return Add(y_12106, ((V)((LIFT_12097 * Min(1D, Max(0D, ((ToNum(y_12106) - 40D) / 20D)))))));
+V g_12101 = default;
+double LIFT_12102 = 0;
+V my_12103 = default;
+V mv_12104 = default;
+g_12101 = GetC(N_19, "luxDaybed", ref _ic2620[638]);
+LIFT_12102 = 40D;
+my_12103 = Fn((V _arrowThis12112, int _argc12105, V y_12111, V _a12108, V _a12109, V _a12110, V[] _rest12106) => {
+return Add(y_12111, ((V)((LIFT_12102 * Min(1D, Max(0D, ((ToNum(y_12111) - 40D) / 20D)))))));
 }, 1, "", true);
-mv_12099 = FnTup((V _arrowThis12115, int _argc12108, V q_12114, V _a12111, V _a12112, V _a12113, V[] _rest12109) => {
-return new Tup(GetI(q_12114, 0), Call(my_12098, V.Undef, GetI(q_12114, 1)), GetI(q_12114, 2));
+mv_12104 = FnTup((V _arrowThis12120, int _argc12113, V q_12119, V _a12116, V _a12117, V _a12118, V[] _rest12114) => {
+return new Tup(GetI(q_12119, 0), Call(my_12103, V.Undef, GetI(q_12119, 1)), GetI(q_12119, 2));
 }, 1, "", true);
-if (Truthy((g_12096 is var _t12116 && !Truthy(_t12116) ? _t12116 : (!(Truthy(GetC(g_12096, "_lift", ref _ic2620[638]))) ? V.True : V.False)))) {
-SetC(N_19, "luxDaybed", Fn((V _arrowThis12124, int _argc12117, V S_12123, V _a12120, V _a12121, V _a12122, V[] _rest12118) => {
-IC[] _ic12128 = _ic;
-V D_12125 = default;
-V b0_12126 = default;
-V f0_12127 = default;
-D_12125 = Call(g_12096, V.Undef, S_12123);
-b0_12126 = GetC(D_12125, "build", ref _ic12128[639]);
-f0_12127 = GetC(D_12125, "fx", ref _ic12128[640]);
-SetC(D_12125, "build", Fn((V _arrowThis12136, int _argc12129, V P_12135, V _a12132, V _a12133, V _a12134, V[] _rest12130) => {
-MC[] _mc12157 = _mc;
-return InvokeC(Call(b0_12126, V.Undef, P_12135), "map", ref _mc12157[1050], Fn((V _arrowThis12144, int _argc12137, V S0_12143, V _a12140, V _a12141, V _a12142, V[] _rest12138) => {
-MC[] _mc12146 = _mc;
-IC[] _ic12145 = _ic;
-return Object_assign(NewObj(0).V, S0_12143, Lit(ref _sh[519], _ln[519], InvokeC(GetC(S0_12143, "pts", ref _ic12145[641]), "map", ref _mc12146[1047], mv_12099), InvokeC(GetC(S0_12143, "faces", ref _ic12145[643]), "map", ref _mc12146[1049], Fn((V _arrowThis12154, int _argc12147, V F_12153, V _a12150, V _a12151, V _a12152, V[] _rest12148) => {
-MC[] _mc12156 = _mc;
-IC[] _ic12155 = _ic;
-return Object_assign(NewObj(0).V, F_12153, Lit(ref _sh[518], _ln[518], InvokeC(GetC(F_12153, "q", ref _ic12155[642]), "map", ref _mc12156[1048], mv_12099)));
-}, 1, "", true))), (GetC(S0_12143, "org", ref _ic12145[645]).IsArr ? Lit(ref _sh[520], _ln[520], Call(mv_12099, V.Undef, GetC(S0_12143, "org", ref _ic12145[644]))) : NewObj(0).V));
+if (Truthy((g_12101 is var _t12121 && !Truthy(_t12121) ? _t12121 : (!(Truthy(GetC(g_12101, "_lift", ref _ic2620[639]))) ? V.True : V.False)))) {
+SetC(N_19, "luxDaybed", Fn((V _arrowThis12129, int _argc12122, V S_12128, V _a12125, V _a12126, V _a12127, V[] _rest12123) => {
+IC[] _ic12133 = _ic;
+V D_12130 = default;
+V b0_12131 = default;
+V f0_12132 = default;
+D_12130 = Call(g_12101, V.Undef, S_12128);
+b0_12131 = GetC(D_12130, "build", ref _ic12133[640]);
+f0_12132 = GetC(D_12130, "fx", ref _ic12133[641]);
+SetC(D_12130, "build", Fn((V _arrowThis12141, int _argc12134, V P_12140, V _a12137, V _a12138, V _a12139, V[] _rest12135) => {
+MC[] _mc12162 = _mc;
+return InvokeC(Call(b0_12131, V.Undef, P_12140), "map", ref _mc12162[1050], Fn((V _arrowThis12149, int _argc12142, V S0_12148, V _a12145, V _a12146, V _a12147, V[] _rest12143) => {
+MC[] _mc12151 = _mc;
+IC[] _ic12150 = _ic;
+return Object_assign(NewObj(0).V, S0_12148, Lit(ref _sh[519], _ln[519], InvokeC(GetC(S0_12148, "pts", ref _ic12150[642]), "map", ref _mc12151[1047], mv_12104), InvokeC(GetC(S0_12148, "faces", ref _ic12150[644]), "map", ref _mc12151[1049], Fn((V _arrowThis12159, int _argc12152, V F_12158, V _a12155, V _a12156, V _a12157, V[] _rest12153) => {
+MC[] _mc12161 = _mc;
+IC[] _ic12160 = _ic;
+return Object_assign(NewObj(0).V, F_12158, Lit(ref _sh[518], _ln[518], InvokeC(GetC(F_12158, "q", ref _ic12160[643]), "map", ref _mc12161[1048], mv_12104)));
+}, 1, "", true))), (GetC(S0_12148, "org", ref _ic12150[646]).IsArr ? Lit(ref _sh[520], _ln[520], Call(mv_12104, V.Undef, GetC(S0_12148, "org", ref _ic12150[645]))) : NewObj(0).V));
 }, 1, "", true));
-}, 1, "", true), ref _ic12128[646]);
-if (Truthy(f0_12127)) {
-SetC(D_12125, "fx", Fn((V _arrowThis12165, int _argc12158, V c_12164, V _a12161, V _a12162, V _a12163, V[] _rest12159) => {
-return Call(f0_12127, V.Undef, Object_assign(NewObj(0).V, c_12164, Lit(ref _sh[521], _ln[521], Fn((V _arrowThis12175, int _argc12166, V x_12172, V y_12173, V z_12174, V _a12171, V[] _rest12167) => {
-MC[] _mc12176 = _mc;
-return InvokeC(c_12164, "p", ref _mc12176[1051], x_12172, Call(my_12098, V.Undef, y_12173), z_12174);
+}, 1, "", true), ref _ic12133[647]);
+if (Truthy(f0_12132)) {
+SetC(D_12130, "fx", Fn((V _arrowThis12170, int _argc12163, V c_12169, V _a12166, V _a12167, V _a12168, V[] _rest12164) => {
+return Call(f0_12132, V.Undef, Object_assign(NewObj(0).V, c_12169, Lit(ref _sh[521], _ln[521], Fn((V _arrowThis12180, int _argc12171, V x_12177, V y_12178, V z_12179, V _a12176, V[] _rest12172) => {
+MC[] _mc12181 = _mc;
+return InvokeC(c_12169, "p", ref _mc12181[1051], x_12177, Call(my_12103, V.Undef, y_12178), z_12179);
 }, 3, "p", true))));
-}, 1, "", true), ref _ic12128[647]);
+}, 1, "", true), ref _ic12133[648]);
 }
-return Object_assign(D_12125, Lit(ref _sh[522], _ln[522], Arr(((V)(0D)), ((V)(26D)), ((V)(0D))), ((V)(1D))));
+return Object_assign(D_12130, Lit(ref _sh[522], _ln[522], Arr(((V)(0D)), ((V)(26D)), ((V)(0D))), ((V)(1D))));
 return default;
-}, 1, "", true), ref _ic2620[648]);
-SetC(GetC(N_19, "luxDaybed", ref _ic2620[649]), "_lift", ((V)(1D)), ref _ic2620[650]);
+}, 1, "", true), ref _ic2620[649]);
+SetC(GetC(N_19, "luxDaybed", ref _ic2620[650]), "_lift", ((V)(1D)), ref _ic2620[651]);
 }
 }
 BIG32_91 = Lit(ref _sh[523], _ln[523], ((V)(3D)), ((V)(3.3)), ((V)(3D)), ((V)(3D)), ((V)(3.2)), ((V)(2.6)), ((V)(2.6)), ((V)(3D)), ((V)(2.4)), ((V)(3D)), ((V)(1.7)), ((V)(1.5)), ((V)(1.6)), ((V)(1.6)), ((V)(1.8)), ((V)(2.3)), ((V)(1.45)), ((V)(1.35)), ((V)(2.6)), ((V)(2.7)), ((V)(2.6)), ((V)(2.6)), ((V)(2.6)), ((V)(2.3)), ((V)(2.2)), ((V)(2.2)), ((V)(2.3)), ((V)(2.2)), ((V)(1.35)));
-InvokeC(Object_keys(BIG32_91), "forEach", ref _mc11320[1053], Fn((V _arrowThis12184, int _argc12177, V k_12183, V _a12180, V _a12181, V _a12182, V[] _rest12178) => {
-IC[] _ic12187 = _ic;
-V g_12185 = default;
-V f_12186 = default;
-g_12185 = GetK(N_19, k_12183);
-f_12186 = GetK(BIG32_91, k_12183);
-if (Truthy(((!(Truthy(g_12185)) ? V.True : V.False) is var _t12188 && Truthy(_t12188) ? _t12188 : GetC(g_12185, "_big", ref _ic12187[651])))) {
+InvokeC(Object_keys(BIG32_91), "forEach", ref _mc11325[1053], Fn((V _arrowThis12189, int _argc12182, V k_12188, V _a12185, V _a12186, V _a12187, V[] _rest12183) => {
+IC[] _ic12192 = _ic;
+V g_12190 = default;
+V f_12191 = default;
+g_12190 = GetK(N_19, k_12188);
+f_12191 = GetK(BIG32_91, k_12188);
+if (Truthy(((!(Truthy(g_12190)) ? V.True : V.False) is var _t12193 && Truthy(_t12193) ? _t12193 : GetC(g_12190, "_big", ref _ic12192[652])))) {
 return default;
 }
-SetK(N_19, k_12183, Fn((V _arrowThis12196, int _argc12189, V S_12195, V _a12192, V _a12193, V _a12194, V[] _rest12190) => {
-MC[] _mc12209 = _mc;
-IC[] _ic12198 = _ic;
-V D_12197 = default;
-D_12197 = Call(g_12185, V.Undef, S_12195);
-SetC(D_12197, "zs", ((V)((ToNum((GetC(D_12197, "zs", ref _ic12198[652]) is var _t12199 && Truthy(_t12199) ? _t12199 : ((V)(1D)))) * ToNum(f_12186)))), ref _ic12198[653]);
-SetC(D_12197, "w", ((V)(Round((ToNum(GetC(D_12197, "w", ref _ic12198[654])) * ToNum(f_12186))))), ref _ic12198[655]);
-SetC(D_12197, "d", ((V)(Round((ToNum(GetC(D_12197, "d", ref _ic12198[656])) * ToNum(f_12186))))), ref _ic12198[657]);
-if (Truthy(GetC(D_12197, "seats", ref _ic12198[658]))) {
-SetC(D_12197, "seats", InvokeC(GetC(D_12197, "seats", ref _ic12198[662]), "map", ref _mc12209[1052], Fn((V _arrowThis12207, int _argc12200, V st_12206, V _a12203, V _a12204, V _a12205, V[] _rest12201) => {
-IC[] _ic12208 = _ic;
-return Object_assign(NewObj(0).V, st_12206, Lit(ref _sh[524], _ln[524], ((V)((ToNum(GetC(st_12206, "x", ref _ic12208[659])) * ToNum(f_12186)))), ((V)((ToNum(GetC(st_12206, "z", ref _ic12208[660])) * ToNum(f_12186)))), ((V)((ToNum(GetC(st_12206, "h", ref _ic12208[661])) * ToNum(f_12186))))));
-}, 1, "", true)), ref _ic12198[663]);
+SetK(N_19, k_12188, Fn((V _arrowThis12201, int _argc12194, V S_12200, V _a12197, V _a12198, V _a12199, V[] _rest12195) => {
+MC[] _mc12214 = _mc;
+IC[] _ic12203 = _ic;
+V D_12202 = default;
+D_12202 = Call(g_12190, V.Undef, S_12200);
+SetC(D_12202, "zs", ((V)((ToNum((GetC(D_12202, "zs", ref _ic12203[653]) is var _t12204 && Truthy(_t12204) ? _t12204 : ((V)(1D)))) * ToNum(f_12191)))), ref _ic12203[654]);
+SetC(D_12202, "w", ((V)(Round((ToNum(GetC(D_12202, "w", ref _ic12203[655])) * ToNum(f_12191))))), ref _ic12203[656]);
+SetC(D_12202, "d", ((V)(Round((ToNum(GetC(D_12202, "d", ref _ic12203[657])) * ToNum(f_12191))))), ref _ic12203[658]);
+if (Truthy(GetC(D_12202, "seats", ref _ic12203[659]))) {
+SetC(D_12202, "seats", InvokeC(GetC(D_12202, "seats", ref _ic12203[663]), "map", ref _mc12214[1052], Fn((V _arrowThis12212, int _argc12205, V st_12211, V _a12208, V _a12209, V _a12210, V[] _rest12206) => {
+IC[] _ic12213 = _ic;
+return Object_assign(NewObj(0).V, st_12211, Lit(ref _sh[524], _ln[524], ((V)((ToNum(GetC(st_12211, "x", ref _ic12213[660])) * ToNum(f_12191)))), ((V)((ToNum(GetC(st_12211, "z", ref _ic12213[661])) * ToNum(f_12191)))), ((V)((ToNum(GetC(st_12211, "h", ref _ic12213[662])) * ToNum(f_12191))))));
+}, 1, "", true)), ref _ic12203[664]);
 }
-if (Truthy(GetC(D_12197, "use", ref _ic12198[664]))) {
-SetC(D_12197, "use", Object_assign(NewObj(0).V, GetC(D_12197, "use", ref _ic12198[665]), Lit(ref _sh[525], _ln[525], ((V)((ToNum((GetC(GetC(D_12197, "use", ref _ic12198[666]), "x", ref _ic12198[667]) is var _t12210 && Truthy(_t12210) ? _t12210 : ((V)(0D)))) * ToNum(f_12186)))), ((V)((ToNum((GetC(GetC(D_12197, "use", ref _ic12198[668]), "z", ref _ic12198[669]) is var _t12211 && Truthy(_t12211) ? _t12211 : ((V)(0D)))) * ToNum(f_12186))))), (!GetC(GetC(D_12197, "use", ref _ic12198[672]), "h", ref _ic12198[673]).IsNullish ? Lit(ref _sh[526], _ln[526], ((V)((ToNum(GetC(GetC(D_12197, "use", ref _ic12198[670]), "h", ref _ic12198[671])) * ToNum(f_12186))))) : NewObj(0).V)), ref _ic12198[674]);
+if (Truthy(GetC(D_12202, "use", ref _ic12203[665]))) {
+SetC(D_12202, "use", Object_assign(NewObj(0).V, GetC(D_12202, "use", ref _ic12203[666]), Lit(ref _sh[525], _ln[525], ((V)((ToNum((GetC(GetC(D_12202, "use", ref _ic12203[667]), "x", ref _ic12203[668]) is var _t12215 && Truthy(_t12215) ? _t12215 : ((V)(0D)))) * ToNum(f_12191)))), ((V)((ToNum((GetC(GetC(D_12202, "use", ref _ic12203[669]), "z", ref _ic12203[670]) is var _t12216 && Truthy(_t12216) ? _t12216 : ((V)(0D)))) * ToNum(f_12191))))), (!GetC(GetC(D_12202, "use", ref _ic12203[673]), "h", ref _ic12203[674]).IsNullish ? Lit(ref _sh[526], _ln[526], ((V)((ToNum(GetC(GetC(D_12202, "use", ref _ic12203[671]), "h", ref _ic12203[672])) * ToNum(f_12191))))) : NewObj(0).V)), ref _ic12203[675]);
 }
-return D_12197;
+return D_12202;
 return default;
 }, 1, "", true));
-SetC(GetK(N_19, k_12183), "_big", ((V)(1D)), ref _ic12187[675]);
+SetC(GetK(N_19, k_12188), "_big", ((V)(1D)), ref _ic12192[676]);
 return default;
 }, 1, "", true));
 FENCE32_92 = Lit(ref _sh[527], _ln[527], fChain_46, fPicket_51, fCedar_52, fStone_53, fRain_55);
 GROUND32_93 = Lit(ref _sh[528], _ln[528], gDirt_41, gClover_42, gZoysia_43, gTrav_44, gStar_45);
 MEMO_94 = NewObj(0).V;
 GAME32_95 = Lit(ref _sh[550], _ln[550], Arr(Lit(ref _sh[529], _ln[529], ((V)((-6D))), ((V)(0D)), ((V)("right")), ((V)("ghop"))), Lit(ref _sh[530], _ln[530], ((V)((-86D))), ((V)(26D)), ((V)("front")), ((V)("grest")), ((V)(0.3))), Lit(ref _sh[531], _ln[531], ((V)((-60D))), ((V)((-30D))), ((V)("front")), ((V)("gjump")), ((V)(0.6)))), Arr(Lit(ref _sh[532], _ln[532], ((V)((-36D))), ((V)(34D)), ((V)("back")), ((V)("gjump"))), Lit(ref _sh[533], _ln[533], ((V)(30D)), ((V)(28D)), ((V)("back")), ((V)("grun")), ((V)(0.4))), Lit(ref _sh[534], _ln[534], ((V)(0D)), ((V)((-4D))), ((V)("front")), ((V)("gjump")), ((V)(0.6)))), Arr(Lit(ref _sh[535], _ln[535], ((V)(0D)), ((V)(6D)), ((V)("front")), ((V)("gkeep"))), Lit(ref _sh[536], _ln[536], ((V)((-32D))), ((V)(56D)), ((V)("back")), ((V)("grun"))), Lit(ref _sh[537], _ln[537], ((V)(30D)), ((V)(48D)), ((V)("back")), ((V)("gkick")), ((V)(0.3)))), Arr(Lit(ref _sh[538], _ln[538], ((V)((-40D))), ((V)(22D)), ((V)("right")), ((V)("gtoss"))), Lit(ref _sh[539], _ln[539], ((V)(40D)), ((V)((-20D))), ((V)("left")), ((V)("gtoss")), ((V)(0.5)))), Arr(Lit(ref _sh[540], _ln[540], ((V)((-52D))), ((V)(2D)), ((V)("right")), ((V)("gswing"))), Lit(ref _sh[541], _ln[541], ((V)(52D)), ((V)((-2D))), ((V)("left")), ((V)("gswing")), ((V)(0.5)))), Arr(Lit(ref _sh[542], _ln[542], ((V)(22D)), ((V)(1D)), ((V)(12D)), ((V)("front")), ((V)("gsplash"))), Lit(ref _sh[543], _ln[543], ((V)(60D)), ((V)(1D)), ((V)(30D)), ((V)("front")), ((V)("gsplash")), ((V)(0.4))), Lit(ref _sh[544], _ln[544], ((V)((-40D))), ((V)(0D)), ((V)(20D)), ((V)("front")), ((V)("grest")))), Arr(Lit(ref _sh[545], _ln[545], ((V)(52D)), ((V)(8D)), ((V)("left")), ((V)("gfetch"))), Lit(ref _sh[546], _ln[546], ((V)((-34D))), ((V)(38D)), ((V)("right")), ((V)("gtoss")), ((V)(0.4)))), Arr(Lit(ref _sh[547], _ln[547], ((V)((-30D))), ((V)(30D)), ((V)((-14D))), ((V)("front")), ((V)("gbounce"))), Lit(ref _sh[548], _ln[548], ((V)(30D)), ((V)(30D)), ((V)((-14D))), ((V)("front")), ((V)("gbounce")), ((V)(0.35))), Lit(ref _sh[549], _ln[549], ((V)(0D)), ((V)(30D)), ((V)(26D)), ((V)("front")), ((V)("gbounce")), ((V)(0.7)))));
-drawG_96 = GetC(RD_8, "draw", ref _ic2620[676]);
-SetC(RD_8, "draw", Fn((V _arrowThis12220, int _argc12212, V r_12218, V o_12219, V _a12216, V _a12217, V[] _rest12213) => {
-MC[] _mc12225 = _mc;
-IC[] _ic12224 = _ic;
-V res_12221 = default;
-res_12221 = Call(drawG_96, V.Undef, r_12218, o_12219);
-if (!(Truthy(res_12221))) {
-return res_12221;
+drawG_96 = GetC(RD_8, "draw", ref _ic2620[677]);
+SetC(RD_8, "draw", Fn((V _arrowThis12225, int _argc12217, V r_12223, V o_12224, V _a12221, V _a12222, V[] _rest12218) => {
+MC[] _mc12230 = _mc;
+IC[] _ic12229 = _ic;
+V res_12226 = default;
+res_12226 = Call(drawG_96, V.Undef, r_12223, o_12224);
+if (!(Truthy(res_12226))) {
+return res_12226;
 }
 try {
-V sp0_12222 = default;
-V L_12223 = default;
-sp0_12222 = (Truthy(GetC(r_12218, "spec", ref _ic12224[678])) ? GetI(InvokeC(GetC(r_12218, "spec", ref _ic12224[677]), "split", ref _mc12225[1054], NewRegExp(RX4, "[.@*+]", "")), 0) : ((V)("")));
-L_12223 = GetK(GAME32_95, sp0_12222);
-if (Truthy((L_12223 is var _t12226 && !Truthy(_t12226) ? _t12226 : GetC(res_12221, "bb", ref _ic12224[679])))) {
-V ra_12227 = default;
-V p_12228 = default;
-ra_12227 = (Truthy((o_12219 is var _t12230 && !Truthy(_t12230) ? _t12230 : (!GetC(o_12219, "rot", ref _ic12224[681]).IsNullish ? V.True : V.False))) ? ((V)((((ToNum((((V)(ToNum(GetC(o_12219, "rot", ref _ic12224[680])))) is var _t12229 && Truthy(_t12229) ? _t12229 : ((V)(0D)))) % 360D) + 360D) % 360D))) : V.Null);
-if (SEqN(ra_12227, 330D)) {
-ra_12227 = V.Null;
+V sp0_12227 = default;
+V L_12228 = default;
+sp0_12227 = (Truthy(GetC(r_12223, "spec", ref _ic12229[679])) ? GetI(InvokeC(GetC(r_12223, "spec", ref _ic12229[678]), "split", ref _mc12230[1054], NewRegExp(RX4, "[.@*+]", "")), 0) : ((V)("")));
+L_12228 = GetK(GAME32_95, sp0_12227);
+if (Truthy((L_12228 is var _t12231 && !Truthy(_t12231) ? _t12231 : GetC(res_12226, "bb", ref _ic12229[680])))) {
+V ra_12232 = default;
+V p_12233 = default;
+ra_12232 = (Truthy((o_12224 is var _t12235 && !Truthy(_t12235) ? _t12235 : (!GetC(o_12224, "rot", ref _ic12229[682]).IsNullish ? V.True : V.False))) ? ((V)((((ToNum((((V)(ToNum(GetC(o_12224, "rot", ref _ic12229[681])))) is var _t12234 && Truthy(_t12234) ? _t12234 : ((V)(0D)))) % 360D) + 360D) % 360D))) : V.Null);
+if (SEqN(ra_12232, 330D)) {
+ra_12232 = V.Null;
 }
-p_12228 = InvokeC(RD_8, "projOf", ref _mc12225[1055], (GetK(BIG32_91, sp0_12222) is var _t12231 && Truthy(_t12231) ? _t12231 : ((V)(1D))), ra_12227);
-SetC(res_12221, "players", InvokeC(L_12223, "map", ref _mc12225[1056], Fn((V _arrowThis12239, int _argc12232, V q_12238, V _a12235, V _a12236, V _a12237, V[] _rest12233) => {
-IC[] _ic12241 = _ic;
-Tup s_12240 = default;
-s_12240 = CallT(p_12228, V.Undef, GetC(q_12238, "x", ref _ic12241[682]), (GetC(q_12238, "y", ref _ic12241[683]) is var _t12242 && Truthy(_t12242) ? _t12242 : ((V)(0D))), GetC(q_12238, "z", ref _ic12241[684]));
-return Lit(ref _sh[551], _ln[551], s_12240.Get(0), s_12240.Get(1), GetC(q_12238, "v", ref _ic12241[685]), GetC(q_12238, "a", ref _ic12241[686]), (!(!(Truthy(GetC(q_12238, "b", ref _ic12241[687])))) ? V.True : V.False), (GetC(q_12238, "d", ref _ic12241[688]) is var _t12243 && Truthy(_t12243) ? _t12243 : ((V)(0D))));
+p_12233 = InvokeC(RD_8, "projOf", ref _mc12230[1055], (GetK(BIG32_91, sp0_12227) is var _t12236 && Truthy(_t12236) ? _t12236 : ((V)(1D))), ra_12232);
+SetC(res_12226, "players", InvokeC(L_12228, "map", ref _mc12230[1056], Fn((V _arrowThis12244, int _argc12237, V q_12243, V _a12240, V _a12241, V _a12242, V[] _rest12238) => {
+IC[] _ic12246 = _ic;
+Tup s_12245 = default;
+s_12245 = CallT(p_12233, V.Undef, GetC(q_12243, "x", ref _ic12246[683]), (GetC(q_12243, "y", ref _ic12246[684]) is var _t12247 && Truthy(_t12247) ? _t12247 : ((V)(0D))), GetC(q_12243, "z", ref _ic12246[685]));
+return Lit(ref _sh[551], _ln[551], s_12245.Get(0), s_12245.Get(1), GetC(q_12243, "v", ref _ic12246[686]), GetC(q_12243, "a", ref _ic12246[687]), (!(!(Truthy(GetC(q_12243, "b", ref _ic12246[688])))) ? V.True : V.False), (GetC(q_12243, "d", ref _ic12246[689]) is var _t12248 && Truthy(_t12248) ? _t12248 : ((V)(0D))));
 return default;
-}, 1, "", true)), ref _ic12224[689]);
+}, 1, "", true)), ref _ic12229[690]);
 }
-} catch (System.Exception _ex12244) {
-V e_12245 = default;
-e_12245 = Caught(_ex12244);
-InvokeC(GV("console", ref _ic12224[690]), "warn", ref _mc12225[1057], ((V)("plus32 players")), e_12245);
+} catch (System.Exception _ex12249) {
+V e_12250 = default;
+e_12250 = Caught(_ex12249);
+InvokeC(GV("console", ref _ic12229[691]), "warn", ref _mc12230[1057], ((V)("plus32 players")), e_12250);
 }
-return res_12221;
+return res_12226;
 return default;
-}, 2, "", true), ref _ic2620[691]);
-draw31_97 = GetC(RD_8, "draw", ref _ic2620[692]);
-SetC(RD_8, "draw", Fn((V _arrowThis12254, int _argc12246, V r_12252, V o_12253, V _a12250, V _a12251, V[] _rest12247) => {
+}, 2, "", true), ref _ic2620[692]);
+draw31_97 = GetC(RD_8, "draw", ref _ic2620[693]);
+SetC(RD_8, "draw", Fn((V _arrowThis12259, int _argc12251, V r_12257, V o_12258, V _a12255, V _a12256, V[] _rest12252) => {
+MC[] _mc12282 = _mc;
+IC[] _ic12261 = _ic;
+V res_12260 = default;
+res_12260 = Call(draw31_97, V.Undef, r_12257, o_12258);
+if (Truthy(((!(Truthy(res_12260)) ? V.True : V.False) is var _t12262 && Truthy(_t12262) ? _t12262 : GetC(res_12260, "_p32", ref _ic12261[694])))) {
+return res_12260;
+}
+try {
+V f_12263 = default;
+V fe_12264 = default;
+f_12263 = (GetC(r_12257, "g32", ref _ic12261[695]) is var _t12265 && !Truthy(_t12265) ? _t12265 : GetK(GROUND32_93, GetC(r_12257, "g32", ref _ic12261[696])));
+if (Truthy((f_12263 is var _t12266 && !Truthy(_t12266) ? _t12266 : GetC(res_12260, "surf", ref _ic12261[697])))) {
+V mk_12267 = default;
+V M_12268 = default;
+SetC(res_12260, "_p32", ((V)(1D)), ref _ic12261[698]);
+SetC(res_12260, "vb", ((V)("0 0 80 56")), ref _ic12261[699]);
+mk_12267 = Fn((V _arrowThis12276, int _argc12269, V ax_12275, V _a12272, V _a12273, V _a12274, V[] _rest12270) => {
 MC[] _mc12277 = _mc;
-IC[] _ic12256 = _ic;
-V res_12255 = default;
-res_12255 = Call(draw31_97, V.Undef, r_12252, o_12253);
-if (Truthy(((!(Truthy(res_12255)) ? V.True : V.False) is var _t12257 && Truthy(_t12257) ? _t12257 : GetC(res_12255, "_p32", ref _ic12256[693])))) {
-return res_12255;
-}
+AX_29 = ax_12275;
 try {
-V f_12258 = default;
-V fe_12259 = default;
-f_12258 = (GetC(r_12252, "g32", ref _ic12256[694]) is var _t12260 && !Truthy(_t12260) ? _t12260 : GetK(GROUND32_93, GetC(r_12252, "g32", ref _ic12256[695])));
-if (Truthy((f_12258 is var _t12261 && !Truthy(_t12261) ? _t12261 : GetC(res_12255, "surf", ref _ic12256[696])))) {
-V mk_12262 = default;
-V M_12263 = default;
-SetC(res_12255, "_p32", ((V)(1D)), ref _ic12256[697]);
-SetC(res_12255, "vb", ((V)("0 0 80 56")), ref _ic12256[698]);
-mk_12262 = Fn((V _arrowThis12271, int _argc12264, V ax_12270, V _a12267, V _a12268, V _a12269, V[] _rest12265) => {
-MC[] _mc12272 = _mc;
-AX_29 = ax_12270;
-try {
-return InvokeC(RD_8, "svgDoc", ref _mc12272[1058], ((V)("0 0 80 56")), Arr(), Call(f_12258, V.Undef));
+return InvokeC(RD_8, "svgDoc", ref _mc12277[1058], ((V)("0 0 80 56")), Arr(), Call(f_12263, V.Undef));
 } finally {
 AX_29 = ((V)(1D));
 }
 return default;
 }, 1, "", true);
-M_12263 = (GetK(MEMO_94, GetC(r_12252, "g32", ref _ic12256[699])) is var _t12273 && Truthy(_t12273) ? _t12273 : SetK(MEMO_94, GetC(r_12252, "g32", ref _ic12256[700]), Lit(ref _sh[552], _ln[552], Call(mk_12262, V.Undef, ((V)(1D))), Call(mk_12262, V.Undef, ((V)(0.42))))));
-SetC(res_12255, "svg", GetC(M_12263, "room", ref _ic12256[701]), ref _ic12256[702]);
-SetC(res_12255, "src", ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(GV("encodeURIComponent", ref _ic12256[705]), V.Undef, GetC(M_12263, "cat", ref _ic12256[704]))).End())), ref _ic12256[706]);
+M_12268 = (GetK(MEMO_94, GetC(r_12257, "g32", ref _ic12261[700])) is var _t12278 && Truthy(_t12278) ? _t12278 : SetK(MEMO_94, GetC(r_12257, "g32", ref _ic12261[701]), Lit(ref _sh[552], _ln[552], Call(mk_12267, V.Undef, ((V)(1D))), Call(mk_12267, V.Undef, ((V)(0.42))))));
+SetC(res_12260, "svg", GetC(M_12268, "room", ref _ic12261[702]), ref _ic12261[703]);
+SetC(res_12260, "src", ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(GV("encodeURIComponent", ref _ic12261[706]), V.Undef, GetC(M_12268, "cat", ref _ic12261[705]))).End())), ref _ic12261[707]);
 }
-fe_12259 = (GetC(r_12252, "f32", ref _ic12256[707]) is var _t12274 && !Truthy(_t12274) ? _t12274 : GetK(FENCE32_92, GetC(r_12252, "f32", ref _ic12256[708])));
-if (Truthy((fe_12259 is var _t12275 && !Truthy(_t12275) ? _t12275 : GetC(res_12255, "surf", ref _ic12256[709])))) {
-V M_12276 = default;
-SetC(res_12255, "_p32", ((V)(1D)), ref _ic12256[710]);
-SetC(res_12255, "vb", ((V)("0 0 80 56")), ref _ic12256[711]);
-SetC(res_12255, "fW", ((V)(160D)), ref _ic12256[712]);
-M_12276 = (GetK(MEMO_94, ((V)(JsStrBuf.Begin().S("f:").V(GetC(r_12252, "f32", ref _ic12256[713])).End()))) is var _t12278 && Truthy(_t12278) ? _t12278 : SetK(MEMO_94, ((V)(JsStrBuf.Begin().S("f:").V(GetC(r_12252, "f32", ref _ic12256[714])).End())), Lit(ref _sh[553], _ln[553], InvokeC(RD_8, "svgDoc", ref _mc12277[1059], ((V)("0 0 80 56")), Arr(), Call(fe_12259, V.Undef, ((V)(80D)), (false ? V.True : V.False))), InvokeC(RD_8, "svgDoc", ref _mc12277[1060], ((V)("0 0 160 56")), Arr(), ((V)(JsStrBuf.Begin().V(Call(fe_12259, V.Undef, ((V)(160D)), (true ? V.True : V.False))).S("<g/>").End()))))));
-SetC(res_12255, "svg", GetC(M_12276, "room", ref _ic12256[715]), ref _ic12256[716]);
-SetC(res_12255, "src", ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(GV("encodeURIComponent", ref _ic12256[719]), V.Undef, GetC(M_12276, "cat", ref _ic12256[718]))).End())), ref _ic12256[720]);
-if (SEqS(GetC(r_12252, "f32", ref _ic12256[721]), "stone")) {
-double WH_12279 = 0;
-V W2_12280 = default;
-WH_12279 = 104D;
-W2_12280 = (GetC(MEMO_94, "f:stone3", ref _ic12256[722]) is var _t12281 && Truthy(_t12281) ? _t12281 : SetC(MEMO_94, "f:stone3", Add(Call(fStoneWall3_54, V.Undef, ((V)("L")), (false ? V.True : V.False), ((V)(WH_12279))), Call(fStoneWall3_54, V.Undef, ((V)("R")), (true ? V.True : V.False), ((V)(WH_12279)))), ref _ic12256[723]));
-SetC(res_12255, "wallRoom", W2_12280, ref _ic12256[724]);
-SetC(res_12255, "wallL", ((V)(1D)), ref _ic12256[725]);
-SetC(res_12255, "fH", ((V)(WH_12279)), ref _ic12256[726]);
-}
-}
-if (Truthy(((SEqS(GetC(r_12252, "yl32", ref _ic12256[727]), "edison") ? V.True : V.False) is var _t12282 && !Truthy(_t12282) ? _t12282 : GetC(res_12255, "surf", ref _ic12256[728])))) {
-V M_12283 = default;
-SetC(res_12255, "_p32", ((V)(1D)), ref _ic12256[729]);
-M_12283 = (GetC(MEMO_94, "yl", ref _ic12256[730]) is var _t12284 && Truthy(_t12284) ? _t12284 : SetC(MEMO_94, "yl", Lit(ref _sh[554], _ln[554], Call(edisonCard_66, V.Undef), ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(GV("encodeURIComponent", ref _ic12256[731]), V.Undef, Call(edisonRoom_67, V.Undef))).End()))), ref _ic12256[732]));
-SetC(res_12255, "svg", GetC(M_12283, "cat", ref _ic12256[733]), ref _ic12256[734]);
-SetC(res_12255, "src", ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(GV("encodeURIComponent", ref _ic12256[737]), V.Undef, GetC(M_12283, "cat", ref _ic12256[736]))).End())), ref _ic12256[738]);
-SetC(res_12255, "ylRoom", GetC(M_12283, "room", ref _ic12256[739]), ref _ic12256[740]);
-if (Truthy(GetC(X_9, "SPEC", ref _ic12256[741]))) {
-SetK(GetC(X_9, "SPEC", ref _ic12256[742]), ((V)(JsStrBuf.Begin().S("rv_").V(GetC(r_12252, "id", ref _ic12256[743])).End())), Lit(ref _sh[555], _ln[555], ((V)("none"))));
+fe_12264 = (GetC(r_12257, "f32", ref _ic12261[708]) is var _t12279 && !Truthy(_t12279) ? _t12279 : GetK(FENCE32_92, GetC(r_12257, "f32", ref _ic12261[709])));
+if (Truthy((fe_12264 is var _t12280 && !Truthy(_t12280) ? _t12280 : GetC(res_12260, "surf", ref _ic12261[710])))) {
+V M_12281 = default;
+SetC(res_12260, "_p32", ((V)(1D)), ref _ic12261[711]);
+SetC(res_12260, "vb", ((V)("0 0 80 56")), ref _ic12261[712]);
+SetC(res_12260, "fW", ((V)(160D)), ref _ic12261[713]);
+M_12281 = (GetK(MEMO_94, ((V)(JsStrBuf.Begin().S("f:").V(GetC(r_12257, "f32", ref _ic12261[714])).End()))) is var _t12283 && Truthy(_t12283) ? _t12283 : SetK(MEMO_94, ((V)(JsStrBuf.Begin().S("f:").V(GetC(r_12257, "f32", ref _ic12261[715])).End())), Lit(ref _sh[553], _ln[553], InvokeC(RD_8, "svgDoc", ref _mc12282[1059], ((V)("0 0 80 56")), Arr(), Call(fe_12264, V.Undef, ((V)(80D)), (false ? V.True : V.False))), InvokeC(RD_8, "svgDoc", ref _mc12282[1060], ((V)("0 0 160 56")), Arr(), ((V)(JsStrBuf.Begin().V(Call(fe_12264, V.Undef, ((V)(160D)), (true ? V.True : V.False))).S("<g/>").End()))))));
+SetC(res_12260, "svg", GetC(M_12281, "room", ref _ic12261[716]), ref _ic12261[717]);
+SetC(res_12260, "src", ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(GV("encodeURIComponent", ref _ic12261[720]), V.Undef, GetC(M_12281, "cat", ref _ic12261[719]))).End())), ref _ic12261[721]);
+if (SEqS(GetC(r_12257, "f32", ref _ic12261[722]), "stone")) {
+double WH_12284 = 0;
+V W2_12285 = default;
+WH_12284 = 104D;
+W2_12285 = (GetC(MEMO_94, "f:stone3", ref _ic12261[723]) is var _t12286 && Truthy(_t12286) ? _t12286 : SetC(MEMO_94, "f:stone3", Add(Call(fStoneWall3_54, V.Undef, ((V)("L")), (false ? V.True : V.False), ((V)(WH_12284))), Call(fStoneWall3_54, V.Undef, ((V)("R")), (true ? V.True : V.False), ((V)(WH_12284)))), ref _ic12261[724]));
+SetC(res_12260, "wallRoom", W2_12285, ref _ic12261[725]);
+SetC(res_12260, "wallL", ((V)(1D)), ref _ic12261[726]);
+SetC(res_12260, "fH", ((V)(WH_12284)), ref _ic12261[727]);
 }
 }
-} catch (System.Exception _ex12285) {
-V e_12286 = default;
-e_12286 = Caught(_ex12285);
-InvokeC(GV("console", ref _ic12256[745]), "warn", ref _mc12277[1061], ((V)("reno plus32")), GetC(r_12252, "id", ref _ic12256[744]), e_12286);
+if (Truthy(((SEqS(GetC(r_12257, "yl32", ref _ic12261[728]), "edison") ? V.True : V.False) is var _t12287 && !Truthy(_t12287) ? _t12287 : GetC(res_12260, "surf", ref _ic12261[729])))) {
+V M_12288 = default;
+SetC(res_12260, "_p32", ((V)(1D)), ref _ic12261[730]);
+M_12288 = (GetC(MEMO_94, "yl", ref _ic12261[731]) is var _t12289 && Truthy(_t12289) ? _t12289 : SetC(MEMO_94, "yl", Lit(ref _sh[554], _ln[554], Call(edisonCard_66, V.Undef), ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(GV("encodeURIComponent", ref _ic12261[732]), V.Undef, Call(edisonRoom_67, V.Undef))).End()))), ref _ic12261[733]));
+SetC(res_12260, "svg", GetC(M_12288, "cat", ref _ic12261[734]), ref _ic12261[735]);
+SetC(res_12260, "src", ((V)(JsStrBuf.Begin().S("data:image/svg+xml,").V(Call(GV("encodeURIComponent", ref _ic12261[738]), V.Undef, GetC(M_12288, "cat", ref _ic12261[737]))).End())), ref _ic12261[739]);
+SetC(res_12260, "ylRoom", GetC(M_12288, "room", ref _ic12261[740]), ref _ic12261[741]);
+if (Truthy(GetC(X_9, "SPEC", ref _ic12261[742]))) {
+SetK(GetC(X_9, "SPEC", ref _ic12261[743]), ((V)(JsStrBuf.Begin().S("rv_").V(GetC(r_12257, "id", ref _ic12261[744])).End())), Lit(ref _sh[555], _ln[555], ((V)("none"))));
 }
-return res_12255;
+}
+} catch (System.Exception _ex12290) {
+V e_12291 = default;
+e_12291 = Caught(_ex12290);
+InvokeC(GV("console", ref _ic12261[746]), "warn", ref _mc12282[1061], ((V)("reno plus32")), GetC(r_12257, "id", ref _ic12261[745]), e_12291);
+}
+return res_12260;
 return default;
-}, 2, "", true), ref _ic2620[746]);
-SetC(RD_8, "SET32", NewObj(100).Put("YRD-005", Lit(ref _sh[556], _ln[556], ((V)("dirt")), ((V)("Puddles ripple, crabgrass stirs")), ((V)("A neglected yard of sun-baked brown dirt with dry cracks, pebbles, wheel ruts and thin dead grass. Scruffy clumps of crabgrass, half green and half straw-yellow, sprawl here and there, and two brown mud puddles reflect a grey sky, with sneaker and paw prints pressed into the mud around them. A rusty bottle cap and a popsicle stick lie in the dirt. Drips ring the puddles and the crabgrass stirs in the breeze.")))).Put("YRD-025", Lit(ref _sh[557], _ln[557], ((V)("clover")), ((V)("Grass waves, clover flowers nod")), ((V)("A young lawn grown from a ryegrass and white clover seed mix: soft bright grass with patches of three-leaf clover and little white-pink pom-pom flowers. A couple of thin spots have not filled in yet and show soil, seed and golden straw mulch. A dandelion and a few daisies pop up. The grass waves in slow rows and the clover flowers nod.")))).Put("YRD-045", Lit(ref _sh[558], _ln[558], ((V)("zoysia")), ((V)("Wind sheen and sun dapples drift")), ((V)("A dense, carpet-like zoysia lawn cut short with crisp mowing stripes, and a curving path of irregular bluestone flagstones set flush in the turf, with pale worn tops, a little moss in the joints and clean grass edges. Wind sheen slides across the stripes and soft sun dapples drift over the lawn and stones.")))).Put("YRD-065", Lit(ref _sh[559], _ln[559], ((V)("trav")), ((V)("Leaf shadows drift, dew twinkles")), ((V)("A courtyard checkerboard of honed, tumbled travertine squares in ivory, cream and walnut tones, each with soft banding and the little open pits travertine is known for, alternating with squares of velvety cushion moss with tiny red-brown spore stalks. Warm late sun lies across it. Leaf shadows drift slowly over the stone and dew twinkles on the moss.")))).Put("YRD-085", Lit(ref _sh[560], _ln[560], ((V)("star")), ((V)("Moss glows in waves, deck shimmers")), ((V)("A velvet lawn of deep emerald star moss with a raised patio deck of large porcelain slabs in warm white, with soft grey and gold veins running across the joints and a polished sky reflection. A bronze edge and a warm light line wash the moss below the step. Pale mint specks in the moss glow in slow waves and glowing spores float up, while a glint slides over the heated slabs and the warm deck gently shimmers.")))).Put("YRD-021", Lit(ref _sh[561], _ln[561], ((V)("picket")), ((V)("Flowers nod, a butterfly flits")), ((V)("A cosy white-painted picket fence: pointed pickets on two rails and square posts with pyramid caps. Wood grain shows faintly through the paint, a few chips show bare wood, the bottoms carry a little dirt splash and one picket leans a touch. A pink climbing rose winds up a post, tulips and daisies line the base and the pickets cast stripes of shadow on the lawn. The flowers nod and a butterfly flits past.")))).Put("YRD-041", Lit(ref _sh[562], _ln[562], ((V)("cedar")), ((V)("Leaf shadows drift, grass sways")), ((V)("A tall modern privacy fence of horizontal western red cedar boards in honey to reddish-brown, with long grain, the odd knot and narrow, even gaps. A cedar cap rail runs along the top between black powder-coated steel posts, a small black wall light washes the boards with warm light, and ornamental grass grows in a gravel strip at the base. Leaf shadows drift across the boards, the grass sways and the light glows softly.")))).Put("YRD-061", Lit(ref _sh[563], _ln[563], ((V)("stone")), ((V)("Lanterns flicker, ivy sways")), ((V)("A dressed limestone garden wall in warm cream courses with fine recessed joints and a moulded coping stone. Two square pillars with stone caps carry iron lanterns either side of an arched black wrought-iron double gate with scrollwork and gilded spear tips, with a garden path glimpsed through it. English ivy cascades over the coping. The lanterns flicker warm on the stone and the ivy tendrils sway.")))).Put("YRD-081", Lit(ref _sh[564], _ln[564], ((V)("rain")), ((V)("Mist breathes, force field ripples")), ((V)("A tall living wall planted like a rainforest: deep moss behind ferns, split monstera leaves, red and orange bromeliads, white and pink orchids and trailing vines, held in a dark bronze frame over a long honed-stone planter with warm uplights. Above it a faint iridescent hexagon force field shimmers. Misting nozzles breathe little clouds, the fronds sway, the force field ripples and the uplights glow warm.")))).Put("YRD-009", Lit(ref _sh[565], _ln[565], ((V)("tarp32")), ((V)("Torn Blue Tarp Tied to Broomsticks")), ((V)("Flap flutters, drips fall")), ((V)("A sun-faded blue tarp with metal grommets, tied with frayed yellow rope and a bungee cord to four mismatched broomsticks. One still has its broom head, two lean, one stands in a bucket of rocks and one in a cinder block. It sags into a rain puddle, has duct-tape patches and a couple of holes, and one corner is torn off with a flap hanging down. The flap flutters, the tarp breathes and water drips from the flap.")))).Put("YRD-029", Lit(ref _sh[566], _ln[566], ((V)("umb32")), ((V)("Canopy breathes, valance flutters")), ((V)("A crank-open patio umbrella with blue and cream canvas panels that sag softly between the ribs, stitched seams, a pinstripe band near the rim and a little sun fading. It has a raised wind vent with a finial, a scalloped valance, white steel ribs, a two-piece pole with a crank handle and a tilt button, a moulded base and a tie strap hanging from one rib, and it casts soft shade on the ground. The canopy breathes, the valance flutters and the strap swings.")))).Put("YRD-049", Lit(ref _sh[567], _ln[567], ((V)("wist32")), ((V)("Wisteria sways, petals drift")), ((V)("A cedar pergola with notched rafters under a fresh green leaf canopy. About forty long wisteria clusters hang down, pale lilac at the top deepening to violet at the tips, and vines spiral up the posts. Underneath is a cushioned bench with lavender and cream pillows and a stone table set with a teapot and two cups, in dappled shade. The clusters sway, petals drift down and the shade shifts. Seats 2.")))).Put("YRD-069", Lit(ref _sh[568], _ln[568], ((V)("cab32")), ((V)("Louvers tilt, drapes sway")), ((V)("A charcoal aluminium bioclimatic cabana whose roof louvers tilt open and shut on their motor, with a warm light line round the frame. It stands on an oiled teak deck with a cream wool rug, a deep cushioned sofa with throw pillows, a teak coffee table with a brass hurricane lantern, a potted olive tree and sheer linen drapes tied back at the front posts. The drapes sway, the candle flickers and warm light pools on the deck. Seats 2.")))).Put("YRD-089", Lit(ref _sh[569], _ln[569], ((V)("dome32")), ((V)("Panes slide, chandelier glows")), ((V)("A geodesic dome of triangular glass panes in a slim bronze frame on a honed marble plinth with a polished brass ring. Inside are a teak daybed with cream cushions and terracotta and saffron pillows, a potted fan palm, a fern, a brass side table and a brass chandelier hanging from the top. One wedge of panes slides open and closed, a sheen glides over the glass, the chandelier glows warm and the palm sways. Seats 2.")))).Put("YRD-003", Lit(ref _sh[570], _ln[570], ((V)("zap32")), ((V)("Zapping, moths circle")), ((V)("A violet UV bug-zapper bulb in a cracked cage on a rusty hook, on a weathered grey stake pushed into a dirt mound. An orange extension cord is taped down the post with grey duct tape and coiled in the grass, a cobweb stretches between arm and post, and dead bugs litter the ground underneath. Moths circle the light and every few seconds it zaps with a bright flash.")))).Put("YRD-023", Lit(ref _sh[571], _ln[571], ((V)("solar32")), ((V)("Glows breathe, one flickers")), ((V)("A row of five cheap black plastic solar stake lights pushed into the lawn, one leaning and one with a cracked cap: thin stems, frosted faceted lanterns and little blue solar cells on top. Each throws a soft glow on the grass. The glows breathe gently and the leaning one flickers on a low battery.")))).Put("YRD-043", Lit(ref _sh[572], _ln[572], ((V)("edison")), ((V)("Bulbs flicker softly")), ((V)("Strands of amber Edison bulbs criss-cross the yard from the house gutter to posts on the fence tops: black sockets, teardrop glass and glowing filaments with warm halos, bigger toward the front. The bulbs flicker softly out of step and the strands sway a touch.")))).Put("YRD-002", Lit(ref _sh[573], _ln[573], ((V)("hib32")), ((V)("A heavy cast-iron hibachi with casting ribs, flaky rust, sliding draft doors, wooden end handles and twin grates on notched posts. A torn paper sack of briquettes slumps beside it with a few spilled on the ground, rusty tongs lie in front and grey ash dust marks the ground underneath. Tap to light the coals.")))).Put("YRD-022", Lit(ref _sh[574], _ln[574], ((V)("ket32")), ((V)("The classic red enamel kettle grill: glossy dome lid with a chrome vent and thermometer, black handle, ash catcher, triangle rack and two wheels. A grill brush and a spatula hang from the side handle, a chimney starter waits on the ground and a little grease drip runs down the bowl. Tap to grill.")))).Put("YRD-042", Lit(ref _sh[575], _ln[575], ((V)("gas32")), ((V)("grill")), ((V)("Tap to grill")), ((V)("A brushed stainless cart grill with a two-door cabinet on casters, a domed hood with a thermometer and handle, four black knobs and an igniter, a side shelf with a spatula, tongs and a brush on hooks over a white propane tank, and a black steel offset smoker barrel with a firebox door and chimney. Tap to grill: the hood swings open on steaks, corn and peppers, flames lick the grates, the knobs glow and smoke pours from the hood and the smoker.")))).Put("YRD-063", Lit(ref _sh[576], _ln[576], ((V)("uplit32")), ((V)("Beams breathe, brass glints")), ((V)("A planted strip in grey river-pebble mulch with a steel edge: a slim Japanese maple with red leaves and two clipped boxwood balls, each lit from below by a polished brass bullet uplight with a glare snoot on a knuckle stake, plus two short brass louvred path bollards that throw pools of light on the pebbles. The warm beams breathe, glints slide on the brass and the maple leaves sway.")))).Put("YRD-083", Lit(ref _sh[577], _ln[577], ((V)("fly32")), ((V)("Swarm glides and blinks")), ((V)("A sculptural docking plinth of black marble with a polished brass band and a frosted glass cap ringed with soft light. Twenty-one tiny glass-orb drones glide in slow figure-eight loops in three layers, glowing gold, pale lime and warm white like fireflies; each blinks out of step and trails fading ghosts of light, and warm light pools on the lawn.")))).Put("YRD-062", Lit(ref _sh[578], _ln[578], ((V)("kitch32")), ((V)("grill")), ((V)("Tap to fire it up")), ((V)("A stacked fieldstone outdoor kitchen with a thick honed quartzite counter, a stainless built-in grill with a hood, two stainless access doors and a board of tomatoes, basil and olive oil. At the end stands a domed terracotta pizza oven with a brick-arched mouth, an iron door leaning against it, a black flue and a log store underneath; embers glow low inside. Tap to fire it up: flames roar, a pizza bakes in the mouth and smoke rises from the flue and the grill.")))).Put("YRD-012", Lit(ref _sh[579], _ln[579], ((V)("tin32")), ((V)("Rusted Corrugated Tin Tool Shed")), ((V)("Loose tin rattles")), ((V)("A small galvanised corrugated tin shed gone dull and rusty, with rust runs down from the gable roof and one roof corner lifting. The front panel is dented and the tin door hangs ajar on a dark inside with tool handles, an open padlock dangling from the hasp. A loose sheet flaps at the side, a rake leans against it and weeds grow round the base. The loose tin rattles in the wind and the padlock swings.")))).Put("YRD-032", Lit(ref _sh[580], _ln[580], ((V)("pot32")), ((V)("Flowers nod, butterfly visits")), ((V)("A cosy sage-green board-and-batten potting shed with white corner boards and a cedar shingle roof. It has a cream door with a four-pane window and a brass knob, a white window with blue-grey shutters and a window box of red geraniums, white alyssum and trailing ivy, a heart cut-out in the gable and a black lantern by the door. A potting bench at the side holds terracotta pots, seedlings and a watering can. The flowers nod, the ivy sways, the lantern glows and a butterfly visits.")))).Put("YRD-052", Lit(ref _sh[581], _ln[581], ((V)("gh32")), ((V)("Sheen glides, vent breathes")), ((V)("A Victorian glass house on a red-brick knee wall, with a cedar frame and glazing bars, a glass gable roof with white ornamental cresting and turned finials, a propped roof vent and a glazed cedar door. Inside are slatted benches with terracotta pots, tomato vines with red fruit, ferns and a hanging basket, with condensation beading on a few panes. A sheen glides across the glass, the vent breathes open and shut and the hanging basket sways.")))).Put("YRD-072", Lit(ref _sh[582], _ln[582], ((V)("poolh32")), ((V)("Curtain sways, lights breathe")), ((V)("A low modern pool house with a thin white cantilevered roof over a teak soffit with warm downlights, teak slat cladding on the side and a stacked travertine wall inside. Floor-to-ceiling glass sliders in slim black frames open onto a warm studio with a linen daybed, a pendant, an olive tree and a sheer curtain. A teak deck in front holds a bench with rolled towels and a potted olive. The curtain sways, the lights breathe and a sheen slides over the glass.")))).Put("YRD-092", Lit(ref _sh[583], _ln[583], ((V)("zen32")), ((V)("Koi swim, steam curls")), ((V)("A koi pond with lily pads, stepping stones and a stone lantern, with a hinoki-timber tea pavilion standing in the water on slim posts. It has frameless glass walls in thin bronze frames, a shoji screen at the back and a deep charcoal-copper hip roof. Inside are a low tea table with a tea set, two cushions and a paper floor lantern, and a red maple leans over the water. Koi swim, ripples spread, steam curls from the teapot and the lanterns glow. Seats 2.")))).Put("YRD-082", Lit(ref _sh[584], _ln[584], ((V)("chef32")), ((V)("Robot arm flips, chicken turns")), ((V)("Under a slim bronze canopy with a warm light line and two glass pendants stands a black marble island with gold veins on walnut slats. A white robot arm flips shrimp and vegetables on a mirror-steel teppanyaki plate, a chicken turns in a glass rotisserie cabinet over a glowing element, and a glass-door outdoor fridge glows full of bottles. Steam and sizzle rise and the pendants breathe.")))).Put("YRD-004", Lit(ref _sh[585], _ln[585], ((V)("gnome32")), ((V)("Flamingo wobbles")), ((V)("A sun-faded plastic pink flamingo on two bent wire legs, with chipped white spots and a scuffed beak, beside a small resin garden gnome with a faded red hat, a chipped beard and a tiny shovel. They stand in a scruffy patch of grass with a dandelion. The flamingo wobbles on its wire legs in the breeze and the dandelion nods.")))).Put("YRD-024", Lit(ref _sh[586], _ln[586], ((V)("chime32")), ((V)("Copper chime tubes with green verdigris hang from a black shepherd hook beside a weathered cottage birdhouse on a post, with grain showing through peeling paint, moss on the roof edge and a little bird peeking from the hole. Birdseed is scattered underneath and pink cosmos grow at the foot of the post. The chimes sway and ring.")))).Put("YRD-044", Lit(ref _sh[587], _ln[587], ((V)("bath32")), ((V)("Water trickles, sparrow bathes")), ((V)("A two-tier cast-stone birdbath on a fluted pedestal, its small upper bowl spilling into a wide lower basin, beside a short stone sundial pedestal with a bronze dial, engraved hour lines and a gnomon. Moss and lichen grow on the stone and a sparrow bathes in the lower basin. Water trickles down, ripples spread, the sparrow dips and flicks water and the gnomon shadow creeps round.")))).Put("YRD-064", Lit(ref _sh[588], _ln[588], ((V)("zen32b")), ((V)("Lanterns flicker, water drips")), ((V)("A raked white-gravel garden with ripple rings round mossy boulders and a seated limestone Buddha in meditation on a lotus plinth, with robe folds, hands resting in the lap, a serene face and a topknot, weathered with lichen. Two stone pagoda lanterns glow warm, a stone water basin is fed by a bamboo spout and moss cushions and mondo grass edge the gravel. The lanterns flicker, water drips from the bamboo and rings spread in the basin.")))).Put("YRD-084", Lit(ref _sh[589], _ln[589], ((V)("kin32")), ((V)("Sphere floats, rings turn")), ((V)("A low plinth of polished black granite with a brass inlay ring, with a mirror-chrome sphere floating above it inside three nested chrome rings that turn on different axes, reflecting sky and garden. A faint cool glow shines under the float. The sphere bobs, the rings turn at their own speeds and the glow and shadow breathe with the bob.")))).Put("YRD-006", Lit(ref _sh[590], _ln[590], ((V)("lawn32")), ((V)("Two cheap resin stacking chairs gone yellow-grey in the sun, with hairline cracks, dirty water marks on the seats, a missing back slat and a split leg patched with silver duct tape. Grass grows up between the legs. Seats 2.")))).Put("YRD-026", Lit(ref _sh[591], _ln[591], ((V)("adk32")), ((V)("Mug steams")), ((V)("A cedar Adirondack chair with a tall slatted back that rounds over at the top, wide flat arms, a sloped slatted seat and grain silvering in the sun. A red plaid blanket is folded over one arm and an enamel mug of cocoa sits on the other. Steam curls from the mug and the blanket fringe stirs.")))).Put("YRD-046", Lit(ref _sh[592], _ln[592], ((V)("wick32")), ((V)("Lantern flickers")), ((V)("A dark espresso resin-wicker L sectional with basket weave on every face and a woven rim, deep navy seat and back cushions with white piping and a chaise end. It has throw pillows in white with a navy stripe, coral and sand, a knitted throw over the chaise and a woven tray with a candle lantern and glasses. The lantern flickers. Seats 4.")))).Put("YRD-066", Lit(ref _sh[593], _ln[593], ((V)("cabana32")), ((V)("Curtains billow")), ((V)("An oiled teak daybed platform with a thick white mattress, bolsters and sand and sage pillows under a four-post teak canopy with a taut linen roof. Long sheer linen curtains are tied back at the rear posts and flow loose at the front, and a rolled towel and a teak tray with a citrus drink sit on the corner. The front curtains billow, the back ties sway and the ice in the drink glints. A spot to nap.")))).Put("YRD-020", Lit(ref _sh[594], _ln[594], ((V)("coir32")), ((V)("A stiff brown coir doormat on a black rubber backing, with a worn bald patch in the middle, muddy boot and paw prints, frayed fibres along the edge and a dead leaf caught in the bristles that stirs in the breeze.")))).Put("YRD-040", Lit(ref _sh[595], _ln[595], ((V)("camp32")), ((V)("Corner lifts in the breeze")), ((V)("A woven recycled-plastic camping mat in teal, sand, white and coral bands with visible over-under straps, taped edges, brass corner grommets, two fold creases and grass poking up along one edge. One corner lifts in the breeze.")))).Put("YRD-060", Lit(ref _sh[596], _ln[596], ((V)("kilim32")), ((V)("A flatweave kilim in terracotta, rust, cream, sand and charcoal, with stepped diamond medallions in a field of small crosses, a stepped border, a visible weft texture and knotted fringe on both short ends that stirs in the breeze.")))).Put("YRD-080", Lit(ref _sh[597], _ln[597], ((V)("sunb32")), ((V)("Sun dapples drift")), ((V)("A soft hand-loomed outdoor carpet in navy, sand and white cabana stripes with a looped texture, a wide sand cotton binding with tight stitching and tassels at the corners. Warm sun dapples drift over it.")))).Put("YRD-100", Lit(ref _sh[598], _ln[598], ((V)("hydro32")), ((V)("Water beads roll off")), ((V)("A plush quilted outdoor tapestry of pearl-white pillow cells with an iridescent sheen and champagne piping. Water beads roll off to the edges, the seams pulse with light as it cleans itself and a sheen slides across.")))).Put("YRD-010", Lit(ref _sh[599], _ln[599], ((V)("net32")), ((V)("Net sways")), ((V)("A frayed natural-rope diamond net sagging between two grey weathered posts, one leaning and one split, with a messy extra rope knotted round a post and a few dead leaves caught in the net. The net sways. A spot to nap.")))).Put("YRD-030", Lit(ref _sh[600], _ln[600], ((V)("can32")), ((V)("Hammock rocks")), ((V)("A quilted canvas hammock in cream, sage and terracotta stripes, held flat by varnished wooden spreader bars on S-hooks and chains from a charcoal steel arc stand, with a matching pillow. It rocks gently. A spot to nap.")))).Put("YRD-050", Lit(ref _sh[601], _ln[601], ((V)("egg32")), ((V)("Egg sways")), ((V)("An egg of honey rattan in a diagonal weave with a woven rim round the opening, hanging by a chain from a black steel C-stand on a weighted base, with a thick cream seat cushion, a back cushion and a mustard pillow. The egg sways gently on its chain.")))).Put("YRD-070", Lit(ref _sh[602], _ln[602], ((V)("porch32")), ((V)("Swinging, lantern glows")), ((V)("A cedar daybed swing with a thick mattress and pillows, hanging on ropes from a cedar A-frame, with a brass candle lantern at one end of the beam, a trailing fern basket at the other and warm string lights wound along it. The bed swings, the lantern glows and the lights twinkle. Seats 2.")))).Put("YRD-090", Lit(ref _sh[603], _ln[603], ((V)("cloud32")), ((V)("Cloud bobs, stars twinkle")), ((V)("A soft cloud of a hammock floating with no ropes between two slim obsidian pylons with brass caps and pulsing blue field rings, glowing gently underneath, under a small night-sky canopy of twinkling stars. The cloud bobs and breathes. A spot to nap.")))).Put("YRD-086", Lit(ref _sh[604], _ln[604], ((V)("pod32")), ((V)("Pod bobs, mist drifts")), ((V)("A pearl-white sculpted pod lounger with a sand cushion floating on a shallow turquoise pool, a solar-glass hood arched over the head end letting a fine cooling mist drift down, and a drink in a side holder. The pod bobs, ripples spread, mist drifts and the solar cells glint. A spot to nap.")))).Put("YRD-013", Lit(ref _sh[605], _ln[605], ((V)("block32")), ((V)("Grey weathered, unpainted 2x4 planks laid across stacked cinderblocks, with splits, rusty nail heads, chipped block corners, moss in the block holes, a cobweb under the seat and a squashed soda can by a block. Seats 2.")))).Put("YRD-033", Lit(ref _sh[606], _ln[606], ((V)("park32")), ((V)("A leaf skitters")), ((V)("A cast-iron park bench with oak slats: chipped black paint showing rust on the iron, weathered slats with grain, a few fallen leaves on the seat and a small brass plaque on the back rail. One leaf skitters in the breeze. Seats 2.")))).Put("YRD-053", Lit(ref _sh[607], _ln[607], ((V)("lime32")), ((V)("Ivy stirs, page lifts")), ((V)("A curved English limestone bench with lichen and moss on the stone, ivy creeping up the legs, a folded linen cushion and an open book on the seat. The ivy stirs and a page lifts in the breeze. Seats 3.")))).Put("YRD-073", Lit(ref _sh[608], _ln[608], ((V)("root32")), ((V)("A thick slab of teak with its natural wavy live edge, oiled to a warm glow with growth rings at the ends, resting on a sculptural base of gnarled, twisting teak roots, with a linen pad at one end. Seats 2.")))).Put("YRD-093", Lit(ref _sh[609], _ln[609], ((V)("glow32")), ((V)("Light breathes, heat shimmers")), ((V)("A sweeping curved bench of warm honed sandstone in two tiers, with a warm amber light line under the seat lip, thin oatmeal seat pads and a faint heat shimmer rising off the warm stone. Seats 2.")))).Put("YRD-016", Lit(ref _sh[610], _ln[610], ((V)("fold32")), ((V)("A fly circles")), ((V)("A blow-moulded off-white plastic folding table gone grubby, with a water ring, a scuff and a hairline crack, grey steel folding legs with rusty feet, a crumpled paper plate and a tipped plastic cup. A fly circles overhead.")))).Put("YRD-036", Lit(ref _sh[611], _ln[611], ((V)("pic32")), ((V)("Candle flickers")), ((V)("A classic redwood A-frame picnic table with grain and knots, a checkered cloth, a jar of lemonade beaded with condensation and a citronella bucket candle flickering on the table. Seats 4.")))).Put("YRD-056", Lit(ref _sh[612], _ln[612], ((V)("mos32")), ((V)("Espresso steams")), ((V)("A round bistro table topped with colourful mosaic tiles on a scrolled wrought-iron base, with an espresso cup steaming beside a little pot of basil.")))).Put("YRD-076", Lit(ref _sh[613], _ln[613], ((V)("teak32")), ((V)("Candles flicker")), ((V)("A ten-foot harvest dining table of reclaimed teak with a linen runner, three brass candlesticks with flickering tapers and wine glasses that catch the light.")))).Put("YRD-096", Lit(ref _sh[614], _ln[614], ((V)("onyx32")), ((V)("Onyx glows, water runs")), ((V)("A banquet table of backlit honey onyx with a water channel running down its length. Light pulses slowly through the stone and a shimmer runs down the channel.")))).Put("YRD-019", Lit(ref _sh[615], _ln[615], ((V)("bkt32")), ((V)("An orange plastic 5-gallon bucket turned upside down as a seat-side table, with scuffs, a hairline crack and a ring of dirt where it sat. Tap to tip it over.")))).Put("YRD-039", Lit(ref _sh[616], _ln[616], ((V)("stp32")), ((V)("Ants march")), ((V)("A rough-cut tree stump side table with moss on the bark, crack lines through the rings and a cluster of little mushrooms at its foot. A trail of ants marches over the top.")))).Put("YRD-059", Lit(ref _sh[617], _ln[617], ((V)("cob32")), ((V)("Glaze glints")), ((V)("A barrel-shaped porcelain garden stool in deep cobalt glaze with two raised nail-head bands, pierced coin openings on the sides and a white crackle-glaze top. The glossy glaze glints.")))).Put("YRD-079", Lit(ref _sh[618], _ln[618], ((V)("drum32")), ((V)("Candle glows through")), ((V)("A drum of cast bronze in an open interlocking lattice with a warm patina and polished high points, a smoked-glass top and a hurricane candle inside. The candle flickers and its light dances through the lattice.")))).Put("YRD-099", Lit(ref _sh[619], _ln[619], ((V)("ped32")), ((V)("A sleek solar pedestal that holds a drink floating in mid-air above its charging cells. A glint sweeps over the cells and the floating glass beads with condensation.")))).Put("YRD-018", Lit(ref _sh[620], _ln[620], ((V)("camp32b")), ((V)("Small fire flickers")), ((V)("A rough ring of mismatched broken bricks and a couple of stones on scorched dirt, with a tepee of twigs burning low over grey ash, a crumpled newspaper ball and a marshmallow stick dropped by the ring. Small flames flicker, embers float and thin smoke rises.")))).Put("YRD-038", Lit(ref _sh[621], _ln[621], ((V)("bowl32")), ((V)("A black steel bowl fire pit on curved legs with a spark screen ring, a few seasoned logs stacked beside it and a fire poker leaning on the rim. Tap to light the fire.")))).Put("YRD-058", Lit(ref _sh[622], _ln[622], ((V)("chim32")), ((V)("A terracotta Mexican chiminea with a painted band, a smoke stack and a glowing mouth, with a little stack of wood and a saucer of pine cones beside it.")))).Put("YRD-078", Lit(ref _sh[623], _ln[623], ((V)("pit32")), ((V)("Flames dance")), ((V)("A square sunken conversation pit edged in board-formed concrete with built-in benches and charcoal cushions, around a long low concrete fire table with a bed of glass beads and a row of dancing flames. Warm light glows on the walls.")))).Put("YRD-098", Lit(ref _sh[624], _ln[624], ((V)("obel32")), ((V)("A black obsidian obelisk floating over a ring of fire and a water moat, with embers rising around it and a warm glow on the water.")))).Put("YRD-008", Lit(ref _sh[625], _ln[625], ((V)("can32b")), ((V)("Candle flickers")), ((V)("A dented galvanised watering can gone rusty, with a long spout and rose, beside a citronella candle in a dented tin bucket with a scorched rim. The candle flickers and a thin smoke curls.")))).Put("YRD-028", Lit(ref _sh[626], _ln[626], ((V)("tub32")), ((V)("A galvanised beverage tub full of ice and bottles, beaded with condensation, with a red checkered napkin holder beside it. The ice cubes glint.")))).Put("YRD-048", Lit(ref _sh[627], _ln[627], ((V)("torch32")), ((V)("Flames flicker")), ((V)("A terracotta citronella torch on a bamboo pole and a glass hurricane lantern with a pillar candle ringed by pressed ferns and a dried lemon slice. Both flames flicker and a thin smoke curls.")))).Put("YRD-068", Lit(ref _sh[628], _ln[628], ((V)("ice32")), ((V)("Crystal glints")), ((V)("A polished brass ice bucket with ring handles, full of ice and a bottle, a cut-crystal pitcher of cucumber water and black-and-gold bonsai shears on a walnut tray. Light glints over the crystal and brass.")))).Put("YRD-088", Lit(ref _sh[629], _ln[629], ((V)("glb32")), ((V)("A holographic star-map globe turning over a dark pedestal, with constellation lines glowing across it, beside a self-chilling carafe floating in mid-air.")))).Put("YRD-007", Lit(ref _sh[630], _ln[630], ((V)("tire32")), ((V)("An old cracked rubber tire with worn tread, filled with potting soil and a few marigolds, with soil spilled on the ground and weeds growing round it.")))).Put("YRD-027", Lit(ref _sh[631], _ln[631], ((V)("veg32")), ((V)("Leaves stir")), ((V)("A cedar raised bed planted in rows: butterhead lettuces, feathery carrot tops, a staked tomato with red and green fruit and little wooden row markers. The leaves stir in the breeze.")))).Put("YRD-047", Lit(ref _sh[632], _ln[632], ((V)("str32")), ((V)("A bee visits")), ((V)("A tiered terracotta tower of herbs and strawberries, with ripe berries hanging over the pocket lips and small white flowers. A bumblebee buzzes round it.")))).Put("YRD-067", Lit(ref _sh[633], _ln[633], ((V)("par32")), ((V)("Butterflies flutter")), ((V)("A formal French parterre of clipped boxwood in fine leaf texture around raked gravel paths, with pink and cream roses climbing the arch. A pair of white butterflies flutter by.")))).Put("YRD-087", Lit(ref _sh[634], _ln[634], ((V)("orch32")), ((V)("Islands float, pollen glows")), ((V)("Exotic orchids and bonsai on little sky-islands floating over glowing rings, with soft mist trailing beneath them and glowing pollen drifting between the blooms.")))).Put("YRD-011", Lit(ref _sh[635], _ln[635], ((V)("sap32")), ((V)("A scraggy little sapling tied to a bamboo cane with fraying twine, with a plastic nursery tag, a ring of dry dead leaves and weeds round it.")))).Put("YRD-031", Lit(ref _sh[636], _ln[636], ((V)("lem32")), ((V)("A dwarf Meyer lemon tree in a half-barrel planter, dotted with lemons and white blossoms, with a couple of fallen lemons on the ground.")))).Put("YRD-051", Lit(ref _sh[637], _ln[637], ((V)("chy32")), ((V)("Petals fall")), ((V)("A weeping cherry tree in full pink bloom, with a carpet of fallen petals round the trunk and more petals drifting down.")))).Put("YRD-071", Lit(ref _sh[638], _ln[638], ((V)("grv32")), ((V)("Bees buzz")), ((V)("An ancient twisted olive and tall cypresses over gravel and lavender, with fallen black olives, a weathered terracotta urn on its side and bees buzzing over the lavender.")))).Put("YRD-091", Lit(ref _sh[639], _ln[639], ((V)("wil32")), ((V)("Glowing strands sway")), ((V)("A giant spirit-willow whose curtain of glowing strands sways in slow waves, with glowing roots spreading across the ground, spirit motes rising and a soft light pooled under the canopy.")))).Put("YRD-014", Lit(ref _sh[640], _ln[640], ((V)("tun32")), ((V)("A scuffed, dusty pop-up pet tunnel with a chewed grey-green tennis ball beside it and paw prints in the dirt. Tap to play.")))).Put("YRD-034", Lit(ref _sh[641], _ln[641], ((V)("afr32")), ((V)("A wooden A-frame pet house on a patch of turf with a frisbee, a steel water bowl, a rope chew toy and paw prints across the grass. Tap to play.")))).Put("YRD-054", Lit(ref _sh[642], _ln[642], ((V)("agi32")), ((V)("Pennant flutters")), ((V)("A pet agility course with a tire jump, weave poles and a seesaw, paw prints along the course, a treat pouch and a little pennant fluttering on the jump. Tap to play.")))).Put("YRD-074", Lit(ref _sh[643], _ln[643], ((V)("vil32")), ((V)("A white mini-mansion pet villa with a blue roof and a splash pad, two clipped topiaries in white planters by the door and sparkles running over the water jets. Tap to play.")))).Put("YRD-094", Lit(ref _sh[644], _ln[644], ((V)("bnc32")), ((V)("Ball floats and bounces")), ((V)("A glowing anti-gravity bounce dome with an automated fetch launcher, a ball bobbing weightlessly inside and a glow ring pulsing on the floor with each bounce. Tap to play.")))).Put("YRD-015", Lit(ref _sh[645], _ln[645], ((V)("kid32")), ((V)("A blue inflatable kiddie pool, a little sun-faded, with grass clippings and a dead leaf floating in it and a green garden hose snaking over the rim. Seats 2.")))).Put("YRD-035", Lit(ref _sh[646], _ln[646], ((V)("plg32")), ((V)("Water shimmers")), ((V)("An above-ground cedar-wall plunge pool with steps, a rolled towel and a lantern on the cap, and light shimmering on the water. Seats 3.")))).Put("YRD-055", Lit(ref _sh[647], _ln[647], ((V)("koi32")), ((V)("Waterfall flows, dragonfly darts")), ((V)("A natural stone koi pond with a little waterfall, lily pads and koi, with a blue dragonfly darting over the water.")))).Put("YRD-075", Lit(ref _sh[648], _ln[648], ((V)("lap32")), ((V)("Light dances on the water")), ((V)("A long heated saltwater lap pool in travertine with lane ropes and a sunken sun shelf, light dancing on the water and faint steam curling off the warm shelf. Seats 4.")))).Put("YRD-095", Lit(ref _sh[649], _ln[649], ((V)("lag32")), ((V)("Water shimmers")), ((V)("A glass-walled infinity lagoon with a rock grotto waterfall and a swim-up bar, with light shimmering across the water. Seats 5.")))).Put("YRD-017", Lit(ref _sh[650], _ln[650], ((V)("shoe32")), ((V)("Crooked Horseshoe Stake in the Dirt")), ((V)("Two crooked steel stakes in worn sand pits, with rusty horseshoes lying in the sand and a scuffed throwing line between them. Tap to play.")))).Put("YRD-037", Lit(ref _sh[651], _ln[651], ((V)("corn32")), ((V)("A pair of plastic cornhole boards with red and blue beanbags scattered on the grass and one on a board. Tap to play.")))).Put("YRD-057", Lit(ref _sh[652], _ln[652], ((V)("boc32")), ((V)("Outdoor Ping-Pong Table")), ((V)("Ping-pong ball rallies over the net")), ((V)("A weatherproof blue ping-pong table on a folding steel frame with two paddles; the ball rallies back and forth over the net. Tap to play (2 players).")))).Put("YRD-077", Lit(ref _sh[653], _ln[653], ((V)("glf32")), ((V)("A private three-hole putting green with flags beside an outdoor cinema screen, with a golf ball rolling toward a hole. Tap to play.")))).Put("YRD-097", Lit(ref _sh[654], _ln[654], ((V)("ar32")), ((V)("Hologram flickers, ball loops")), ((V)("A round glowing projection pad with a hologram goal and a ball looping through it, beside a brass refracting telescope on a wooden tripod angled up at the sky. The hologram flickers, the ring pulses and the telescope slowly sweeps.")))).Put("YRD-001", Lit(ref _sh[655], _ln[655], ((V)("chain")), ((V)("Bag flutters, loose wires swing")), ((V)("Dull galvanised pipe posts with rust blooms and streaks, one leaning, hold a sagging top rail and diamond chain-link mesh with rusty patches. There is a torn hole with cut wire ends and a peeled-back flap, and the bottom of the mesh is curled up over a hollow dug underneath. A plastic bag is snagged on the wire, and weeds and a bindweed vine grow along the base. The bag flutters, the flap and a loose tie wire swing, and the weeds sway.")))).V, ref _ic2620[747]);
-Object_assign(GetC(RD_8, "SET32", ref _ic2620[748]), Lit(ref _sh[662], _ln[662], Lit(ref _sh[656], _ln[656], ((V)("Pergola / Canopy"))), Lit(ref _sh[657], _ln[657], ((V)("tramp32")), ((V)("game")), ((V)(1D)), ((V)(3D)), ((V)(60D))), Lit(ref _sh[658], _ln[658], ((V)("tramp32")), ((V)("game")), ((V)(1D)), ((V)(3D)), ((V)(60D))), Lit(ref _sh[659], _ln[659], ((V)("slide32"))), Lit(ref _sh[660], _ln[660], ((V)("slide32"))), Lit(ref _sh[661], _ln[661], ((V)("slide32")))));
-SetC(GetC(RD_8, "SET32", ref _ic2620[751]), "YRD-034", Object_assign(NewObj(0).V, GetC(GetC(RD_8, "SET32", ref _ic2620[749]), "YRD-034", ref _ic2620[750]), Lit(ref _sh[663], _ln[663], ((V)(2D)))), ref _ic2620[752]);
-SetC(RD_8, "DEL32", New(GV("Set", ref _ic2620[753]), Arr(((V)("YRD-003")), ((V)("YRD-008")), ((V)("YRD-012")), ((V)("YRD-016")), ((V)("YRD-048")), ((V)("YRD-010")), ((V)("YRD-030")), ((V)("YRD-067")), ((V)("YRD-086")), ((V)("YRD-073")), ((V)("YRD-072")), ((V)("YRD-090")), ((V)("YRD-087")), ((V)("YRD-093")), ((V)("YRD-020")), ((V)("YRD-040")), ((V)("YRD-060")), ((V)("YRD-080")), ((V)("YRD-103")), ((V)("YRD-014")), ((V)("YRD-017")), ((V)("YRD-054")), ((V)("YRD-105")), ((V)("YRD-097")), ((V)("YRD-094")), ((V)("YRD-077")), ((V)("YRD-122")), ((V)("YRD-034")), ((V)("YRD-074")))), ref _ic2620[754]);
-edit31_98 = GetC(RD_8, "edit", ref _ic2620[755]);
-SetC(RD_8, "edit", Fn((V _arrowThis12294, int _argc12287, V rows_12293, V _a12290, V _a12291, V _a12292, V[] _rest12288) => {
-MC[] _mc12314 = _mc;
-return InvokeC(InvokeC(Call(edit31_98, V.Undef, rows_12293), "filter", ref _mc12314[1063], Fn((V _arrowThis12311, int _argc12304, V r_12310, V _a12307, V _a12308, V _a12309, V[] _rest12305) => {
-MC[] _mc12313 = _mc;
-IC[] _ic12312 = _ic;
-return (!(Truthy(InvokeC(GetC(RD_8, "DEL32", ref _ic12312[761]), "has", ref _mc12313[1062], GetC(r_12310, "id", ref _ic12312[760])))) ? V.True : V.False);
-}, 1, "", true)), "map", ref _mc12314[1064], Fn((V _arrowThis12302, int _argc12295, V r_12301, V _a12298, V _a12299, V _a12300, V[] _rest12296) => {
-IC[] _ic12303 = _ic;
-return (Truthy(GetK(GetC(RD_8, "SET32", ref _ic12303[758]), GetC(r_12301, "id", ref _ic12303[759]))) ? Object_assign(NewObj(0).V, r_12301, GetK(GetC(RD_8, "SET32", ref _ic12303[756]), GetC(r_12301, "id", ref _ic12303[757]))) : r_12301);
+}, 2, "", true), ref _ic2620[747]);
+SetC(RD_8, "SET32", NewObj(100).Put("YRD-005", Lit(ref _sh[556], _ln[556], ((V)("dirt")), ((V)("Puddles ripple, crabgrass stirs")), ((V)("A neglected yard of sun-baked brown dirt with dry cracks, pebbles, wheel ruts and thin dead grass. Scruffy clumps of crabgrass, half green and half straw-yellow, sprawl here and there, and two brown mud puddles reflect a grey sky, with sneaker and paw prints pressed into the mud around them. A rusty bottle cap and a popsicle stick lie in the dirt. Drips ring the puddles and the crabgrass stirs in the breeze.")))).Put("YRD-025", Lit(ref _sh[557], _ln[557], ((V)("clover")), ((V)("Grass waves, clover flowers nod")), ((V)("A young lawn grown from a ryegrass and white clover seed mix: soft bright grass with patches of three-leaf clover and little white-pink pom-pom flowers. A couple of thin spots have not filled in yet and show soil, seed and golden straw mulch. A dandelion and a few daisies pop up. The grass waves in slow rows and the clover flowers nod.")))).Put("YRD-045", Lit(ref _sh[558], _ln[558], ((V)("zoysia")), ((V)("Wind sheen and sun dapples drift")), ((V)("A dense, carpet-like zoysia lawn cut short with crisp mowing stripes, and a curving path of irregular bluestone flagstones set flush in the turf, with pale worn tops, a little moss in the joints and clean grass edges. Wind sheen slides across the stripes and soft sun dapples drift over the lawn and stones.")))).Put("YRD-065", Lit(ref _sh[559], _ln[559], ((V)("trav")), ((V)("Leaf shadows drift, dew twinkles")), ((V)("A courtyard checkerboard of honed, tumbled travertine squares in ivory, cream and walnut tones, each with soft banding and the little open pits travertine is known for, alternating with squares of velvety cushion moss with tiny red-brown spore stalks. Warm late sun lies across it. Leaf shadows drift slowly over the stone and dew twinkles on the moss.")))).Put("YRD-085", Lit(ref _sh[560], _ln[560], ((V)("star")), ((V)("Moss glows in waves, deck shimmers")), ((V)("A velvet lawn of deep emerald star moss with a raised patio deck of large porcelain slabs in warm white, with soft grey and gold veins running across the joints and a polished sky reflection. A bronze edge and a warm light line wash the moss below the step. Pale mint specks in the moss glow in slow waves and glowing spores float up, while a glint slides over the heated slabs and the warm deck gently shimmers.")))).Put("YRD-021", Lit(ref _sh[561], _ln[561], ((V)("picket")), ((V)("Flowers nod, a butterfly flits")), ((V)("A cosy white-painted picket fence: pointed pickets on two rails and square posts with pyramid caps. Wood grain shows faintly through the paint, a few chips show bare wood, the bottoms carry a little dirt splash and one picket leans a touch. A pink climbing rose winds up a post, tulips and daisies line the base and the pickets cast stripes of shadow on the lawn. The flowers nod and a butterfly flits past.")))).Put("YRD-041", Lit(ref _sh[562], _ln[562], ((V)("cedar")), ((V)("Leaf shadows drift, grass sways")), ((V)("A tall modern privacy fence of horizontal western red cedar boards in honey to reddish-brown, with long grain, the odd knot and narrow, even gaps. A cedar cap rail runs along the top between black powder-coated steel posts, a small black wall light washes the boards with warm light, and ornamental grass grows in a gravel strip at the base. Leaf shadows drift across the boards, the grass sways and the light glows softly.")))).Put("YRD-061", Lit(ref _sh[563], _ln[563], ((V)("stone")), ((V)("Lanterns flicker, ivy sways")), ((V)("A dressed limestone garden wall in warm cream courses with fine recessed joints and a moulded coping stone. Two square pillars with stone caps carry iron lanterns either side of an arched black wrought-iron double gate with scrollwork and gilded spear tips, with a garden path glimpsed through it. English ivy cascades over the coping. The lanterns flicker warm on the stone and the ivy tendrils sway.")))).Put("YRD-081", Lit(ref _sh[564], _ln[564], ((V)("rain")), ((V)("Mist breathes, force field ripples")), ((V)("A tall living wall planted like a rainforest: deep moss behind ferns, split monstera leaves, red and orange bromeliads, white and pink orchids and trailing vines, held in a dark bronze frame over a long honed-stone planter with warm uplights. Above it a faint iridescent hexagon force field shimmers. Misting nozzles breathe little clouds, the fronds sway, the force field ripples and the uplights glow warm.")))).Put("YRD-009", Lit(ref _sh[565], _ln[565], ((V)("tarp32")), ((V)("Torn Blue Tarp Tied to Broomsticks")), ((V)("Flap flutters, drips fall")), ((V)("A sun-faded blue tarp with metal grommets, tied with frayed yellow rope and a bungee cord to four mismatched broomsticks. One still has its broom head, two lean, one stands in a bucket of rocks and one in a cinder block. It sags into a rain puddle, has duct-tape patches and a couple of holes, and one corner is torn off with a flap hanging down. The flap flutters, the tarp breathes and water drips from the flap.")))).Put("YRD-029", Lit(ref _sh[566], _ln[566], ((V)("umb32")), ((V)("Canopy breathes, valance flutters")), ((V)("A crank-open patio umbrella with blue and cream canvas panels that sag softly between the ribs, stitched seams, a pinstripe band near the rim and a little sun fading. It has a raised wind vent with a finial, a scalloped valance, white steel ribs, a two-piece pole with a crank handle and a tilt button, a moulded base and a tie strap hanging from one rib, and it casts soft shade on the ground. The canopy breathes, the valance flutters and the strap swings.")))).Put("YRD-049", Lit(ref _sh[567], _ln[567], ((V)("wist32")), ((V)("Wisteria sways, petals drift")), ((V)("A cedar pergola with notched rafters under a fresh green leaf canopy. About forty long wisteria clusters hang down, pale lilac at the top deepening to violet at the tips, and vines spiral up the posts. Underneath is a cushioned bench with lavender and cream pillows and a stone table set with a teapot and two cups, in dappled shade. The clusters sway, petals drift down and the shade shifts. Seats 2.")))).Put("YRD-069", Lit(ref _sh[568], _ln[568], ((V)("cab32")), ((V)("Louvers tilt, drapes sway")), ((V)("A charcoal aluminium bioclimatic cabana whose roof louvers tilt open and shut on their motor, with a warm light line round the frame. It stands on an oiled teak deck with a cream wool rug, a deep cushioned sofa with throw pillows, a teak coffee table with a brass hurricane lantern, a potted olive tree and sheer linen drapes tied back at the front posts. The drapes sway, the candle flickers and warm light pools on the deck. Seats 2.")))).Put("YRD-089", Lit(ref _sh[569], _ln[569], ((V)("dome32")), ((V)("Panes slide, chandelier glows")), ((V)("A geodesic dome of triangular glass panes in a slim bronze frame on a honed marble plinth with a polished brass ring. Inside are a teak daybed with cream cushions and terracotta and saffron pillows, a potted fan palm, a fern, a brass side table and a brass chandelier hanging from the top. One wedge of panes slides open and closed, a sheen glides over the glass, the chandelier glows warm and the palm sways. Seats 2.")))).Put("YRD-003", Lit(ref _sh[570], _ln[570], ((V)("zap32")), ((V)("Zapping, moths circle")), ((V)("A violet UV bug-zapper bulb in a cracked cage on a rusty hook, on a weathered grey stake pushed into a dirt mound. An orange extension cord is taped down the post with grey duct tape and coiled in the grass, a cobweb stretches between arm and post, and dead bugs litter the ground underneath. Moths circle the light and every few seconds it zaps with a bright flash.")))).Put("YRD-023", Lit(ref _sh[571], _ln[571], ((V)("solar32")), ((V)("Glows breathe, one flickers")), ((V)("A row of five cheap black plastic solar stake lights pushed into the lawn, one leaning and one with a cracked cap: thin stems, frosted faceted lanterns and little blue solar cells on top. Each throws a soft glow on the grass. The glows breathe gently and the leaning one flickers on a low battery.")))).Put("YRD-043", Lit(ref _sh[572], _ln[572], ((V)("edison")), ((V)("Bulbs flicker softly")), ((V)("Strands of amber Edison bulbs criss-cross the yard from the house gutter to posts on the fence tops: black sockets, teardrop glass and glowing filaments with warm halos, bigger toward the front. The bulbs flicker softly out of step and the strands sway a touch.")))).Put("YRD-002", Lit(ref _sh[573], _ln[573], ((V)("hib32")), ((V)("A heavy cast-iron hibachi with casting ribs, flaky rust, sliding draft doors, wooden end handles and twin grates on notched posts. A torn paper sack of briquettes slumps beside it with a few spilled on the ground, rusty tongs lie in front and grey ash dust marks the ground underneath. Tap to light the coals.")))).Put("YRD-022", Lit(ref _sh[574], _ln[574], ((V)("ket32")), ((V)("The classic red enamel kettle grill: glossy dome lid with a chrome vent and thermometer, black handle, ash catcher, triangle rack and two wheels. A grill brush and a spatula hang from the side handle, a chimney starter waits on the ground and a little grease drip runs down the bowl. Tap to grill.")))).Put("YRD-042", Lit(ref _sh[575], _ln[575], ((V)("gas32")), ((V)("grill")), ((V)("Tap to grill")), ((V)("A brushed stainless cart grill with a two-door cabinet on casters, a domed hood with a thermometer and handle, four black knobs and an igniter, a side shelf with a spatula, tongs and a brush on hooks over a white propane tank, and a black steel offset smoker barrel with a firebox door and chimney. Tap to grill: the hood swings open on steaks, corn and peppers, flames lick the grates, the knobs glow and smoke pours from the hood and the smoker.")))).Put("YRD-063", Lit(ref _sh[576], _ln[576], ((V)("uplit32")), ((V)("Beams breathe, brass glints")), ((V)("A planted strip in grey river-pebble mulch with a steel edge: a slim Japanese maple with red leaves and two clipped boxwood balls, each lit from below by a polished brass bullet uplight with a glare snoot on a knuckle stake, plus two short brass louvred path bollards that throw pools of light on the pebbles. The warm beams breathe, glints slide on the brass and the maple leaves sway.")))).Put("YRD-083", Lit(ref _sh[577], _ln[577], ((V)("fly32")), ((V)("Swarm glides and blinks")), ((V)("A sculptural docking plinth of black marble with a polished brass band and a frosted glass cap ringed with soft light. Twenty-one tiny glass-orb drones glide in slow figure-eight loops in three layers, glowing gold, pale lime and warm white like fireflies; each blinks out of step and trails fading ghosts of light, and warm light pools on the lawn.")))).Put("YRD-062", Lit(ref _sh[578], _ln[578], ((V)("kitch32")), ((V)("grill")), ((V)("Tap to fire it up")), ((V)("A stacked fieldstone outdoor kitchen with a thick honed quartzite counter, a stainless built-in grill with a hood, two stainless access doors and a board of tomatoes, basil and olive oil. At the end stands a domed terracotta pizza oven with a brick-arched mouth, an iron door leaning against it, a black flue and a log store underneath; embers glow low inside. Tap to fire it up: flames roar, a pizza bakes in the mouth and smoke rises from the flue and the grill.")))).Put("YRD-012", Lit(ref _sh[579], _ln[579], ((V)("tin32")), ((V)("Rusted Corrugated Tin Tool Shed")), ((V)("Loose tin rattles")), ((V)("A small galvanised corrugated tin shed gone dull and rusty, with rust runs down from the gable roof and one roof corner lifting. The front panel is dented and the tin door hangs ajar on a dark inside with tool handles, an open padlock dangling from the hasp. A loose sheet flaps at the side, a rake leans against it and weeds grow round the base. The loose tin rattles in the wind and the padlock swings.")))).Put("YRD-032", Lit(ref _sh[580], _ln[580], ((V)("pot32")), ((V)("Flowers nod, butterfly visits")), ((V)("A cosy sage-green board-and-batten potting shed with white corner boards and a cedar shingle roof. It has a cream door with a four-pane window and a brass knob, a white window with blue-grey shutters and a window box of red geraniums, white alyssum and trailing ivy, a heart cut-out in the gable and a black lantern by the door. A potting bench at the side holds terracotta pots, seedlings and a watering can. The flowers nod, the ivy sways, the lantern glows and a butterfly visits.")))).Put("YRD-052", Lit(ref _sh[581], _ln[581], ((V)("gh32")), ((V)("Sheen glides, vent breathes")), ((V)("A Victorian glass house on a red-brick knee wall, with a cedar frame and glazing bars, a glass gable roof with white ornamental cresting and turned finials, a propped roof vent and a glazed cedar door. Inside are slatted benches with terracotta pots, tomato vines with red fruit, ferns and a hanging basket, with condensation beading on a few panes. A sheen glides across the glass, the vent breathes open and shut and the hanging basket sways.")))).Put("YRD-072", Lit(ref _sh[582], _ln[582], ((V)("poolh32")), ((V)("Curtain sways, lights breathe")), ((V)("A low modern pool house with a thin white cantilevered roof over a teak soffit with warm downlights, teak slat cladding on the side and a stacked travertine wall inside. Floor-to-ceiling glass sliders in slim black frames open onto a warm studio with a linen daybed, a pendant, an olive tree and a sheer curtain. A teak deck in front holds a bench with rolled towels and a potted olive. The curtain sways, the lights breathe and a sheen slides over the glass.")))).Put("YRD-092", Lit(ref _sh[583], _ln[583], ((V)("zen32")), ((V)("Koi swim, steam curls")), ((V)("A koi pond with lily pads, stepping stones and a stone lantern, with a hinoki-timber tea pavilion standing in the water on slim posts. It has frameless glass walls in thin bronze frames, a shoji screen at the back and a deep charcoal-copper hip roof. Inside are a low tea table with a tea set, two cushions and a paper floor lantern, and a red maple leans over the water. Koi swim, ripples spread, steam curls from the teapot and the lanterns glow. Seats 2.")))).Put("YRD-082", Lit(ref _sh[584], _ln[584], ((V)("chef32")), ((V)("Robot arm flips, chicken turns")), ((V)("Under a slim bronze canopy with a warm light line and two glass pendants stands a black marble island with gold veins on walnut slats. A white robot arm flips shrimp and vegetables on a mirror-steel teppanyaki plate, a chicken turns in a glass rotisserie cabinet over a glowing element, and a glass-door outdoor fridge glows full of bottles. Steam and sizzle rise and the pendants breathe.")))).Put("YRD-004", Lit(ref _sh[585], _ln[585], ((V)("gnome32")), ((V)("Flamingo wobbles")), ((V)("A sun-faded plastic pink flamingo on two bent wire legs, with chipped white spots and a scuffed beak, beside a small resin garden gnome with a faded red hat, a chipped beard and a tiny shovel. They stand in a scruffy patch of grass with a dandelion. The flamingo wobbles on its wire legs in the breeze and the dandelion nods.")))).Put("YRD-024", Lit(ref _sh[586], _ln[586], ((V)("chime32")), ((V)("Copper chime tubes with green verdigris hang from a black shepherd hook beside a weathered cottage birdhouse on a post, with grain showing through peeling paint, moss on the roof edge and a little bird peeking from the hole. Birdseed is scattered underneath and pink cosmos grow at the foot of the post. The chimes sway and ring.")))).Put("YRD-044", Lit(ref _sh[587], _ln[587], ((V)("bath32")), ((V)("Water trickles, sparrow bathes")), ((V)("A two-tier cast-stone birdbath on a fluted pedestal, its small upper bowl spilling into a wide lower basin, beside a short stone sundial pedestal with a bronze dial, engraved hour lines and a gnomon. Moss and lichen grow on the stone and a sparrow bathes in the lower basin. Water trickles down, ripples spread, the sparrow dips and flicks water and the gnomon shadow creeps round.")))).Put("YRD-064", Lit(ref _sh[588], _ln[588], ((V)("zen32b")), ((V)("Lanterns flicker, water drips")), ((V)("A raked white-gravel garden with ripple rings round mossy boulders and a seated limestone Buddha in meditation on a lotus plinth, with robe folds, hands resting in the lap, a serene face and a topknot, weathered with lichen. Two stone pagoda lanterns glow warm, a stone water basin is fed by a bamboo spout and moss cushions and mondo grass edge the gravel. The lanterns flicker, water drips from the bamboo and rings spread in the basin.")))).Put("YRD-084", Lit(ref _sh[589], _ln[589], ((V)("kin32")), ((V)("Sphere floats, rings turn")), ((V)("A low plinth of polished black granite with a brass inlay ring, with a mirror-chrome sphere floating above it inside three nested chrome rings that turn on different axes, reflecting sky and garden. A faint cool glow shines under the float. The sphere bobs, the rings turn at their own speeds and the glow and shadow breathe with the bob.")))).Put("YRD-006", Lit(ref _sh[590], _ln[590], ((V)("lawn32")), ((V)("Two cheap resin stacking chairs gone yellow-grey in the sun, with hairline cracks, dirty water marks on the seats, a missing back slat and a split leg patched with silver duct tape. Grass grows up between the legs. Seats 2.")))).Put("YRD-026", Lit(ref _sh[591], _ln[591], ((V)("adk32")), ((V)("Mug steams")), ((V)("A cedar Adirondack chair with a tall slatted back that rounds over at the top, wide flat arms, a sloped slatted seat and grain silvering in the sun. A red plaid blanket is folded over one arm and an enamel mug of cocoa sits on the other. Steam curls from the mug and the blanket fringe stirs.")))).Put("YRD-046", Lit(ref _sh[592], _ln[592], ((V)("wick32")), ((V)("Lantern flickers")), ((V)("A dark espresso resin-wicker L sectional with basket weave on every face and a woven rim, deep navy seat and back cushions with white piping and a chaise end. It has throw pillows in white with a navy stripe, coral and sand, a knitted throw over the chaise and a woven tray with a candle lantern and glasses. The lantern flickers. Seats 4.")))).Put("YRD-066", Lit(ref _sh[593], _ln[593], ((V)("cabana32")), ((V)("Curtains billow")), ((V)("An oiled teak daybed platform with a thick white mattress, bolsters and sand and sage pillows under a four-post teak canopy with a taut linen roof. Long sheer linen curtains are tied back at the rear posts and flow loose at the front, and a rolled towel and a teak tray with a citrus drink sit on the corner. The front curtains billow, the back ties sway and the ice in the drink glints. A spot to nap.")))).Put("YRD-020", Lit(ref _sh[594], _ln[594], ((V)("coir32")), ((V)("A stiff brown coir doormat on a black rubber backing, with a worn bald patch in the middle, muddy boot and paw prints, frayed fibres along the edge and a dead leaf caught in the bristles that stirs in the breeze.")))).Put("YRD-040", Lit(ref _sh[595], _ln[595], ((V)("camp32")), ((V)("Corner lifts in the breeze")), ((V)("A woven recycled-plastic camping mat in teal, sand, white and coral bands with visible over-under straps, taped edges, brass corner grommets, two fold creases and grass poking up along one edge. One corner lifts in the breeze.")))).Put("YRD-060", Lit(ref _sh[596], _ln[596], ((V)("kilim32")), ((V)("A flatweave kilim in terracotta, rust, cream, sand and charcoal, with stepped diamond medallions in a field of small crosses, a stepped border, a visible weft texture and knotted fringe on both short ends that stirs in the breeze.")))).Put("YRD-080", Lit(ref _sh[597], _ln[597], ((V)("sunb32")), ((V)("Sun dapples drift")), ((V)("A soft hand-loomed outdoor carpet in navy, sand and white cabana stripes with a looped texture, a wide sand cotton binding with tight stitching and tassels at the corners. Warm sun dapples drift over it.")))).Put("YRD-100", Lit(ref _sh[598], _ln[598], ((V)("hydro32")), ((V)("Water beads roll off")), ((V)("A plush quilted outdoor tapestry of pearl-white pillow cells with an iridescent sheen and champagne piping. Water beads roll off to the edges, the seams pulse with light as it cleans itself and a sheen slides across.")))).Put("YRD-010", Lit(ref _sh[599], _ln[599], ((V)("net32")), ((V)("Net sways")), ((V)("A frayed natural-rope diamond net sagging between two grey weathered posts, one leaning and one split, with a messy extra rope knotted round a post and a few dead leaves caught in the net. The net sways. A spot to nap.")))).Put("YRD-030", Lit(ref _sh[600], _ln[600], ((V)("can32")), ((V)("Hammock rocks")), ((V)("A quilted canvas hammock in cream, sage and terracotta stripes, held flat by varnished wooden spreader bars on S-hooks and chains from a charcoal steel arc stand, with a matching pillow. It rocks gently. A spot to nap.")))).Put("YRD-050", Lit(ref _sh[601], _ln[601], ((V)("egg32")), ((V)("Egg sways")), ((V)("An egg of honey rattan in a diagonal weave with a woven rim round the opening, hanging by a chain from a black steel C-stand on a weighted base, with a thick cream seat cushion, a back cushion and a mustard pillow. The egg sways gently on its chain.")))).Put("YRD-070", Lit(ref _sh[602], _ln[602], ((V)("porch32")), ((V)("Swinging, lantern glows")), ((V)("A cedar daybed swing with a thick mattress and pillows, hanging on ropes from a cedar A-frame, with a brass candle lantern at one end of the beam, a trailing fern basket at the other and warm string lights wound along it. The bed swings, the lantern glows and the lights twinkle. Seats 2.")))).Put("YRD-090", Lit(ref _sh[603], _ln[603], ((V)("cloud32")), ((V)("Cloud bobs, stars twinkle")), ((V)("A soft cloud of a hammock floating with no ropes between two slim obsidian pylons with brass caps and pulsing blue field rings, glowing gently underneath, under a small night-sky canopy of twinkling stars. The cloud bobs and breathes. A spot to nap.")))).Put("YRD-086", Lit(ref _sh[604], _ln[604], ((V)("pod32")), ((V)("Pod bobs, mist drifts")), ((V)("A pearl-white sculpted pod lounger with a sand cushion floating on a shallow turquoise pool, a solar-glass hood arched over the head end letting a fine cooling mist drift down, and a drink in a side holder. The pod bobs, ripples spread, mist drifts and the solar cells glint. A spot to nap.")))).Put("YRD-013", Lit(ref _sh[605], _ln[605], ((V)("block32")), ((V)("Grey weathered, unpainted 2x4 planks laid across stacked cinderblocks, with splits, rusty nail heads, chipped block corners, moss in the block holes, a cobweb under the seat and a squashed soda can by a block. Seats 2.")))).Put("YRD-033", Lit(ref _sh[606], _ln[606], ((V)("park32")), ((V)("A leaf skitters")), ((V)("A cast-iron park bench with oak slats: chipped black paint showing rust on the iron, weathered slats with grain, a few fallen leaves on the seat and a small brass plaque on the back rail. One leaf skitters in the breeze. Seats 2.")))).Put("YRD-053", Lit(ref _sh[607], _ln[607], ((V)("lime32")), ((V)("Ivy stirs, page lifts")), ((V)("A curved English limestone bench with lichen and moss on the stone, ivy creeping up the legs, a folded linen cushion and an open book on the seat. The ivy stirs and a page lifts in the breeze. Seats 3.")))).Put("YRD-073", Lit(ref _sh[608], _ln[608], ((V)("root32")), ((V)("A thick slab of teak with its natural wavy live edge, oiled to a warm glow with growth rings at the ends, resting on a sculptural base of gnarled, twisting teak roots, with a linen pad at one end. Seats 2.")))).Put("YRD-093", Lit(ref _sh[609], _ln[609], ((V)("glow32")), ((V)("Light breathes, heat shimmers")), ((V)("A sweeping curved bench of warm honed sandstone in two tiers, with a warm amber light line under the seat lip, thin oatmeal seat pads and a faint heat shimmer rising off the warm stone. Seats 2.")))).Put("YRD-016", Lit(ref _sh[610], _ln[610], ((V)("fold32")), ((V)("A fly circles")), ((V)("A blow-moulded off-white plastic folding table gone grubby, with a water ring, a scuff and a hairline crack, grey steel folding legs with rusty feet, a crumpled paper plate and a tipped plastic cup. A fly circles overhead.")))).Put("YRD-036", Lit(ref _sh[611], _ln[611], ((V)("pic32")), ((V)("Candle flickers")), ((V)("A classic redwood A-frame picnic table with grain and knots, a checkered cloth, a jar of lemonade beaded with condensation and a citronella bucket candle flickering on the table. Seats 4.")))).Put("YRD-056", Lit(ref _sh[612], _ln[612], ((V)("mos32")), ((V)("Espresso steams")), ((V)("A round bistro table topped with colourful mosaic tiles on a scrolled wrought-iron base, with an espresso cup steaming beside a little pot of basil.")))).Put("YRD-076", Lit(ref _sh[613], _ln[613], ((V)("teak32")), ((V)("Candles flicker")), ((V)("A ten-foot harvest dining table of reclaimed teak with a linen runner, three brass candlesticks with flickering tapers and wine glasses that catch the light.")))).Put("YRD-096", Lit(ref _sh[614], _ln[614], ((V)("onyx32")), ((V)("Onyx glows, water runs")), ((V)("A banquet table of backlit honey onyx with a water channel running down its length. Light pulses slowly through the stone and a shimmer runs down the channel.")))).Put("YRD-019", Lit(ref _sh[615], _ln[615], ((V)("bkt32")), ((V)("An orange plastic 5-gallon bucket turned upside down as a seat-side table, with scuffs, a hairline crack and a ring of dirt where it sat. Tap to tip it over.")))).Put("YRD-039", Lit(ref _sh[616], _ln[616], ((V)("stp32")), ((V)("Ants march")), ((V)("A rough-cut tree stump side table with moss on the bark, crack lines through the rings and a cluster of little mushrooms at its foot. A trail of ants marches over the top.")))).Put("YRD-059", Lit(ref _sh[617], _ln[617], ((V)("cob32")), ((V)("Glaze glints")), ((V)("A barrel-shaped porcelain garden stool in deep cobalt glaze with two raised nail-head bands, pierced coin openings on the sides and a white crackle-glaze top. The glossy glaze glints.")))).Put("YRD-079", Lit(ref _sh[618], _ln[618], ((V)("drum32")), ((V)("Candle glows through")), ((V)("A drum of cast bronze in an open interlocking lattice with a warm patina and polished high points, a smoked-glass top and a hurricane candle inside. The candle flickers and its light dances through the lattice.")))).Put("YRD-099", Lit(ref _sh[619], _ln[619], ((V)("ped32")), ((V)("A sleek solar pedestal that holds a drink floating in mid-air above its charging cells. A glint sweeps over the cells and the floating glass beads with condensation.")))).Put("YRD-018", Lit(ref _sh[620], _ln[620], ((V)("camp32b")), ((V)("Small fire flickers")), ((V)("A rough ring of mismatched broken bricks and a couple of stones on scorched dirt, with a tepee of twigs burning low over grey ash, a crumpled newspaper ball and a marshmallow stick dropped by the ring. Small flames flicker, embers float and thin smoke rises.")))).Put("YRD-038", Lit(ref _sh[621], _ln[621], ((V)("bowl32")), ((V)("A black steel bowl fire pit on curved legs with a spark screen ring, a few seasoned logs stacked beside it and a fire poker leaning on the rim. Tap to light the fire.")))).Put("YRD-058", Lit(ref _sh[622], _ln[622], ((V)("chim32")), ((V)("A terracotta Mexican chiminea with a painted band, a smoke stack and a glowing mouth, with a little stack of wood and a saucer of pine cones beside it.")))).Put("YRD-078", Lit(ref _sh[623], _ln[623], ((V)("pit32")), ((V)("Flames dance")), ((V)("A square sunken conversation pit edged in board-formed concrete with built-in benches and charcoal cushions, around a long low concrete fire table with a bed of glass beads and a row of dancing flames. Warm light glows on the walls.")))).Put("YRD-098", Lit(ref _sh[624], _ln[624], ((V)("obel32")), ((V)("A black obsidian obelisk floating over a ring of fire and a water moat, with embers rising around it and a warm glow on the water.")))).Put("YRD-008", Lit(ref _sh[625], _ln[625], ((V)("can32b")), ((V)("Candle flickers")), ((V)("A dented galvanised watering can gone rusty, with a long spout and rose, beside a citronella candle in a dented tin bucket with a scorched rim. The candle flickers and a thin smoke curls.")))).Put("YRD-028", Lit(ref _sh[626], _ln[626], ((V)("tub32")), ((V)("A galvanised beverage tub full of ice and bottles, beaded with condensation, with a red checkered napkin holder beside it. The ice cubes glint.")))).Put("YRD-048", Lit(ref _sh[627], _ln[627], ((V)("torch32")), ((V)("Flames flicker")), ((V)("A terracotta citronella torch on a bamboo pole and a glass hurricane lantern with a pillar candle ringed by pressed ferns and a dried lemon slice. Both flames flicker and a thin smoke curls.")))).Put("YRD-068", Lit(ref _sh[628], _ln[628], ((V)("ice32")), ((V)("Crystal glints")), ((V)("A polished brass ice bucket with ring handles, full of ice and a bottle, a cut-crystal pitcher of cucumber water and black-and-gold bonsai shears on a walnut tray. Light glints over the crystal and brass.")))).Put("YRD-088", Lit(ref _sh[629], _ln[629], ((V)("glb32")), ((V)("A holographic star-map globe turning over a dark pedestal, with constellation lines glowing across it, beside a self-chilling carafe floating in mid-air.")))).Put("YRD-007", Lit(ref _sh[630], _ln[630], ((V)("tire32")), ((V)("An old cracked rubber tire with worn tread, filled with potting soil and a few marigolds, with soil spilled on the ground and weeds growing round it.")))).Put("YRD-027", Lit(ref _sh[631], _ln[631], ((V)("veg32")), ((V)("Leaves stir")), ((V)("A cedar raised bed planted in rows: butterhead lettuces, feathery carrot tops, a staked tomato with red and green fruit and little wooden row markers. The leaves stir in the breeze.")))).Put("YRD-047", Lit(ref _sh[632], _ln[632], ((V)("str32")), ((V)("A bee visits")), ((V)("A tiered terracotta tower of herbs and strawberries, with ripe berries hanging over the pocket lips and small white flowers. A bumblebee buzzes round it.")))).Put("YRD-067", Lit(ref _sh[633], _ln[633], ((V)("par32")), ((V)("Butterflies flutter")), ((V)("A formal French parterre of clipped boxwood in fine leaf texture around raked gravel paths, with pink and cream roses climbing the arch. A pair of white butterflies flutter by.")))).Put("YRD-087", Lit(ref _sh[634], _ln[634], ((V)("orch32")), ((V)("Islands float, pollen glows")), ((V)("Exotic orchids and bonsai on little sky-islands floating over glowing rings, with soft mist trailing beneath them and glowing pollen drifting between the blooms.")))).Put("YRD-011", Lit(ref _sh[635], _ln[635], ((V)("sap32")), ((V)("A scraggy little sapling tied to a bamboo cane with fraying twine, with a plastic nursery tag, a ring of dry dead leaves and weeds round it.")))).Put("YRD-031", Lit(ref _sh[636], _ln[636], ((V)("lem32")), ((V)("A dwarf Meyer lemon tree in a half-barrel planter, dotted with lemons and white blossoms, with a couple of fallen lemons on the ground.")))).Put("YRD-051", Lit(ref _sh[637], _ln[637], ((V)("chy32")), ((V)("Petals fall")), ((V)("A weeping cherry tree in full pink bloom, with a carpet of fallen petals round the trunk and more petals drifting down.")))).Put("YRD-071", Lit(ref _sh[638], _ln[638], ((V)("grv32")), ((V)("Bees buzz")), ((V)("An ancient twisted olive and tall cypresses over gravel and lavender, with fallen black olives, a weathered terracotta urn on its side and bees buzzing over the lavender.")))).Put("YRD-091", Lit(ref _sh[639], _ln[639], ((V)("wil32")), ((V)("Glowing strands sway")), ((V)("A giant spirit-willow whose curtain of glowing strands sways in slow waves, with glowing roots spreading across the ground, spirit motes rising and a soft light pooled under the canopy.")))).Put("YRD-014", Lit(ref _sh[640], _ln[640], ((V)("tun32")), ((V)("A scuffed, dusty pop-up pet tunnel with a chewed grey-green tennis ball beside it and paw prints in the dirt. Tap to play.")))).Put("YRD-034", Lit(ref _sh[641], _ln[641], ((V)("afr32")), ((V)("A wooden A-frame pet house on a patch of turf with a frisbee, a steel water bowl, a rope chew toy and paw prints across the grass. Tap to play.")))).Put("YRD-054", Lit(ref _sh[642], _ln[642], ((V)("agi32")), ((V)("Pennant flutters")), ((V)("A pet agility course with a tire jump, weave poles and a seesaw, paw prints along the course, a treat pouch and a little pennant fluttering on the jump. Tap to play.")))).Put("YRD-074", Lit(ref _sh[643], _ln[643], ((V)("vil32")), ((V)("A white mini-mansion pet villa with a blue roof and a splash pad, two clipped topiaries in white planters by the door and sparkles running over the water jets. Tap to play.")))).Put("YRD-094", Lit(ref _sh[644], _ln[644], ((V)("bnc32")), ((V)("Ball floats and bounces")), ((V)("A glowing anti-gravity bounce dome with an automated fetch launcher, a ball bobbing weightlessly inside and a glow ring pulsing on the floor with each bounce. Tap to play.")))).Put("YRD-015", Lit(ref _sh[645], _ln[645], ((V)("kid32")), ((V)("A blue inflatable kiddie pool, a little sun-faded, with grass clippings and a dead leaf floating in it and a green garden hose snaking over the rim. Seats 2.")))).Put("YRD-035", Lit(ref _sh[646], _ln[646], ((V)("plg32")), ((V)("Water shimmers")), ((V)("An above-ground cedar-wall plunge pool with steps, a rolled towel and a lantern on the cap, and light shimmering on the water. Seats 3.")))).Put("YRD-055", Lit(ref _sh[647], _ln[647], ((V)("koi32")), ((V)("Waterfall flows, dragonfly darts")), ((V)("A natural stone koi pond with a little waterfall, lily pads and koi, with a blue dragonfly darting over the water.")))).Put("YRD-075", Lit(ref _sh[648], _ln[648], ((V)("lap32")), ((V)("Light dances on the water")), ((V)("A long heated saltwater lap pool in travertine with lane ropes and a sunken sun shelf, light dancing on the water and faint steam curling off the warm shelf. Seats 4.")))).Put("YRD-095", Lit(ref _sh[649], _ln[649], ((V)("lag32")), ((V)("Water shimmers")), ((V)("A glass-walled infinity lagoon with a rock grotto waterfall and a swim-up bar, with light shimmering across the water. Seats 5.")))).Put("YRD-017", Lit(ref _sh[650], _ln[650], ((V)("shoe32")), ((V)("Crooked Horseshoe Stake in the Dirt")), ((V)("Two crooked steel stakes in worn sand pits, with rusty horseshoes lying in the sand and a scuffed throwing line between them. Tap to play.")))).Put("YRD-037", Lit(ref _sh[651], _ln[651], ((V)("corn32")), ((V)("A pair of plastic cornhole boards with red and blue beanbags scattered on the grass and one on a board. Tap to play.")))).Put("YRD-057", Lit(ref _sh[652], _ln[652], ((V)("boc32")), ((V)("Outdoor Ping-Pong Table")), ((V)("Ping-pong ball rallies over the net")), ((V)("A weatherproof blue ping-pong table on a folding steel frame with two paddles; the ball rallies back and forth over the net. Tap to play (2 players).")))).Put("YRD-077", Lit(ref _sh[653], _ln[653], ((V)("glf32")), ((V)("A private three-hole putting green with flags beside an outdoor cinema screen, with a golf ball rolling toward a hole. Tap to play.")))).Put("YRD-097", Lit(ref _sh[654], _ln[654], ((V)("ar32")), ((V)("Hologram flickers, ball loops")), ((V)("A round glowing projection pad with a hologram goal and a ball looping through it, beside a brass refracting telescope on a wooden tripod angled up at the sky. The hologram flickers, the ring pulses and the telescope slowly sweeps.")))).Put("YRD-001", Lit(ref _sh[655], _ln[655], ((V)("chain")), ((V)("Bag flutters, loose wires swing")), ((V)("Dull galvanised pipe posts with rust blooms and streaks, one leaning, hold a sagging top rail and diamond chain-link mesh with rusty patches. There is a torn hole with cut wire ends and a peeled-back flap, and the bottom of the mesh is curled up over a hollow dug underneath. A plastic bag is snagged on the wire, and weeds and a bindweed vine grow along the base. The bag flutters, the flap and a loose tie wire swing, and the weeds sway.")))).V, ref _ic2620[748]);
+Object_assign(GetC(RD_8, "SET32", ref _ic2620[749]), Lit(ref _sh[662], _ln[662], Lit(ref _sh[656], _ln[656], ((V)("Pergola / Canopy"))), Lit(ref _sh[657], _ln[657], ((V)("tramp32")), ((V)("game")), ((V)(1D)), ((V)(3D)), ((V)(60D))), Lit(ref _sh[658], _ln[658], ((V)("tramp32")), ((V)("game")), ((V)(1D)), ((V)(3D)), ((V)(60D))), Lit(ref _sh[659], _ln[659], ((V)("slide32"))), Lit(ref _sh[660], _ln[660], ((V)("slide32"))), Lit(ref _sh[661], _ln[661], ((V)("slide32")))));
+SetC(GetC(RD_8, "SET32", ref _ic2620[752]), "YRD-034", Object_assign(NewObj(0).V, GetC(GetC(RD_8, "SET32", ref _ic2620[750]), "YRD-034", ref _ic2620[751]), Lit(ref _sh[663], _ln[663], ((V)(2D)))), ref _ic2620[753]);
+SetC(RD_8, "DEL32", New(GV("Set", ref _ic2620[754]), Arr(((V)("YRD-003")), ((V)("YRD-008")), ((V)("YRD-012")), ((V)("YRD-016")), ((V)("YRD-048")), ((V)("YRD-010")), ((V)("YRD-030")), ((V)("YRD-067")), ((V)("YRD-086")), ((V)("YRD-073")), ((V)("YRD-072")), ((V)("YRD-090")), ((V)("YRD-087")), ((V)("YRD-093")), ((V)("YRD-020")), ((V)("YRD-040")), ((V)("YRD-060")), ((V)("YRD-080")), ((V)("YRD-103")), ((V)("YRD-014")), ((V)("YRD-017")), ((V)("YRD-054")), ((V)("YRD-105")), ((V)("YRD-097")), ((V)("YRD-094")), ((V)("YRD-077")), ((V)("YRD-122")), ((V)("YRD-034")), ((V)("YRD-074")))), ref _ic2620[755]);
+edit31_98 = GetC(RD_8, "edit", ref _ic2620[756]);
+SetC(RD_8, "edit", Fn((V _arrowThis12299, int _argc12292, V rows_12298, V _a12295, V _a12296, V _a12297, V[] _rest12293) => {
+MC[] _mc12319 = _mc;
+return InvokeC(InvokeC(Call(edit31_98, V.Undef, rows_12298), "filter", ref _mc12319[1063], Fn((V _arrowThis12316, int _argc12309, V r_12315, V _a12312, V _a12313, V _a12314, V[] _rest12310) => {
+MC[] _mc12318 = _mc;
+IC[] _ic12317 = _ic;
+return (!(Truthy(InvokeC(GetC(RD_8, "DEL32", ref _ic12317[762]), "has", ref _mc12318[1062], GetC(r_12315, "id", ref _ic12317[761])))) ? V.True : V.False);
+}, 1, "", true)), "map", ref _mc12319[1064], Fn((V _arrowThis12307, int _argc12300, V r_12306, V _a12303, V _a12304, V _a12305, V[] _rest12301) => {
+IC[] _ic12308 = _ic;
+return (Truthy(GetK(GetC(RD_8, "SET32", ref _ic12308[759]), GetC(r_12306, "id", ref _ic12308[760]))) ? Object_assign(NewObj(0).V, r_12306, GetK(GetC(RD_8, "SET32", ref _ic12308[757]), GetC(r_12306, "id", ref _ic12308[758]))) : r_12306);
 }, 1, "", true));
-}, 1, "", true), ref _ic2620[762]);
-SetC(RD_8, "H32", Lit(ref _sh[664], _ln[664], GROUND32_93, FENCE32_92, blades_34, blobPts_37, blobD_38, inBlob_39), ref _ic2620[763]);
-SetC(RD_8, "PLUS32", ((V)(1D)), ref _ic2620[764]);
+}, 1, "", true), ref _ic2620[763]);
+SetC(RD_8, "H32", Lit(ref _sh[664], _ln[664], GROUND32_93, FENCE32_92, blades_34, blobPts_37, blobD_38, inBlob_39), ref _ic2620[764]);
+SetC(RD_8, "PLUS32", ((V)(1D)), ref _ic2620[765]);
 return default;
 }, 0, "boot", false)), V.Undef);
         }

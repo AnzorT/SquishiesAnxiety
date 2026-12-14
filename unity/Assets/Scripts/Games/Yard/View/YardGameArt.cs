@@ -565,8 +565,8 @@ namespace SquishSquad.Games.Yard.View
         static readonly Dictionary<string, (string href, double aspect)> StylePic = new Dictionary<string, (string, double)>(StringComparer.OrdinalIgnoreCase)
         {
             ["Sport Trampoline"] = ("Yard/game/tramp-sport", 360.0 / 255), ["Old Trampoline"] = ("Yard/game/tramp-old", 360.0 / 252),
-            ["Wooden"] = ("Yard/game/slide-wood", 360.0 / 313), ["Gold"] = ("Yard/game/slide-gold", 360.0 / 353),
-            ["Rainbow"] = ("Yard/game/slide-rainbow", 360.0 / 317), ["Orange"] = ("Yard/game/slide-orange", 360.0 / 353),
+            ["Wooden"] = ("Yard/game/slide-wood", 360.0 / 344), ["Gold"] = ("Yard/game/slide-gold", 360.0 / 353),
+            ["Rainbow"] = ("Yard/game/slide-rainbow", 360.0 / 348), ["Orange"] = ("Yard/game/slide-orange", 360.0 / 353),
         };
 
         void Picker(List<YardDraw> o, YardUi u, double now)

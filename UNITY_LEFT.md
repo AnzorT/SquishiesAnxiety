@@ -1530,7 +1530,7 @@ Unity or on the A15** (no phone here: no before / after numbers).
   real pictures instead of colours; "why the gold slide has sort of a house on top of it?"). Slide & Splash's tiles show
   `Resources/Yard/game/slide-wood / slide-gold / slide-rainbow.png` (the catalog drawings) and `slide-orange.png` (no
   catalog toy: the Gold slide tinted orange), by tramp-pics.mjs. The royal band's slide (YRD-124) had a pointed roof and a
-  jewel over its platform; `slide32` in reno-plus32.js now gives it an open platform with gold rails and posts (the room,
+  jewel over its platform; `slide32` in reno-plus32.js now gives it an open platform with gold rails and posts, and the Wooden and Rainbow the same rails (wood; white with pastel knobs) (the room,
   the catalog and the picture).
 - **Bounce Up.** **Hand-edited `S_yg_tramp_js.cs`**: a timed bounce's boost x BOOST_ and the top speed VCAP_, set at
   start from the look: Old 1.25 / 24, Sport 2 / 30 (before: 1 / 24 for both). 15 s of good taps: Old 13.1 high,
