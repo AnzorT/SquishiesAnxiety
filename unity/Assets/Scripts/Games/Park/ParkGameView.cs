@@ -280,7 +280,9 @@ namespace SquishSquad.Games.Park
         // with the back button's face
         void Hud(double now)
         {
-            double k = _gm.CribK, w = YardGameModel.PillDW * k, h = YardGameModel.PillDH * k;
+            // (no level bar in Hug It Out, Squish Elevator and Squeeze Through: the user, 2026-12-14)
+            bool bar = !(Game.Id == "hug" || Game.Id == "lift" || Game.Id == "squeeze");
+            double k = _gm.CribK, w = YardGameModel.PillDWFor(bar) * k, h = YardGameModel.PillDH * k;
             double x = G.FX + (G.FW - w) / 2, y = _gm.PillY;
             int hearts = Run.Hearts, prog = Run.Progress, per = Math.Max(1, Run.PerLevel);
             double shake = now - _heartHitAt < 500 ? Math.Sin((now - _heartHitAt) / 28) * 1.2 * Cq * (1 - (now - _heartHitAt) / 500) : 0;
@@ -290,7 +292,7 @@ namespace SquishSquad.Games.Park
                 _hudHearts = hearts; _hudProg = prog; _hudPer = per; _hudKey = "hud|" + hearts + "|" + prog + "/" + per;   // made when it changes
             }
             double pk = 1 - ParkArt.Jelly((now - _hudAt) / 1000, -0.1, 18);
-            Pu("hud", _hudKey, x, y, w, h, s => { YardGameModel.TopPill(s, k, hearts, (double)prog / per); return s; },
+            Pu("hud", _hudKey, x, y, w, h, s => { YardGameModel.TopPill(s, k, hearts, (double)prog / per, bar); return s; },
                 Affine.Translate(shake, 0) * Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(pk, pk) * Affine.Translate(-(x + w / 2), -(y + h / 2)), 1, 6);
         }
         string _hudKey; int _hudHearts, _hudProg, _hudPer; double _hudAt = -1e9;
