@@ -210,7 +210,7 @@ namespace SquishSquad.Games.Park
                 // off and sits there dizzy, a halo of stars round its head (Crash; the results card waits: EndMs)
                 if (R.Over)
                 {
-                    _crashAt = _t; _freeze = 0; _bonkSquash = 0; _vx = -6; _vy = 6; _dizzyAt = -9; _blinkWall = null;
+                    _crashAt = _t; _spin = 180; _freeze = 0; _bonkSquash = 0; _vx = -6; _vy = 6; _dizzyAt = -9; _blinkWall = null;
                     R.Floats.RemoveAt(R.Floats.Count - 1);
                     R.Float("SPLAT!", RX + 30, GY - 250, "#c0392b", true);
                     R.Sfx("sd_squeak", 0.6, 0.8);
@@ -304,7 +304,7 @@ namespace SquishSquad.Games.Park
             {
                 double cu = _t - _crashAt;
                 // flat against the wall, then peeling off (a pop), back to itself
-                if (cu < SplatS) { tx = 1.55; ty = 0.82; }   // (spread flat on the wall, a pancake facing you)
+                if (cu < SplatS) { tx = 1.85; ty = 0.62; }   // (smeared flat on the wall, face and body pressed into it: seen from behind)
                 else if (_peeled == false) { _peeled = true; _vx += 4; _vy -= 6; R.Sfx("fs_pop", 0.7, 0.7); R.Burst("dot", RX + 20, GY - 90, 8, 70, 14, "#ffffff", 10); }
             }
             const double K = 320, D = 15;
@@ -466,14 +466,27 @@ namespace SquishSquad.Games.Park
                 // swaying where it sat down, dizzy
                 double cu = _t - _crashAt;
                 lean = 0;
-                if (cu < 0.12) kb = 14 * cu / 0.12;
-                else if (cu < SplatS) kb = 14 + Math.Sin(cu * 40) * 2 * (1 - cu / SplatS);
+                // (up on the wall where it hit, sliding slowly down it)
+                if (cu < 0.12) { kb = 14 * cu / 0.12; lift = 70 * cu / 0.12; }
+                else if (cu < SplatS) { kb = 14 + Math.Sin(cu * 40) * 2 * (1 - cu / SplatS); lift = 70 - 46 * (cu - 0.12) / (SplatS - 0.12); }
                 else
                 {
                     double pu = Math.Min(1, (cu - SplatS) / 0.4), e = 1 - (1 - pu) * (1 - pu);
-                    kb = 14 - 60 * e; lift = Math.Sin(pu * Math.PI) * 26;
+                    kb = 14 - 60 * e; lift = 24 * (1 - pu) + Math.Sin(pu * Math.PI) * 26;
                     lean = -10 * Math.Sin(pu * Math.PI) + (pu >= 1 ? 7 * Math.Sin((cu - SplatS - 0.4) * 3.2) : 0);
                 }
+            }
+            // its smear on the wall: where it hit, streaked down as it slid, fading once it's peeled off
+            if (_crashAt >= 0)
+            {
+                double cu = _t - _crashAt, grow = Math.Min(1, cu / 0.12), streak = ParkRun.Clamp((cu - 0.12) / (SplatS - 0.12), 0, 1);
+                double fade = cu < SplatS + 0.3 ? 1 : Math.Max(0.35, 1 - (cu - SplatS - 0.3) / 1.2);
+                double sw = _bx.w * _rk * 1.7, top = GY - 70 - _bx.h * _rk * 0.62 / 2 - 60;   // (its middle where the body hit)
+                c.Svg("smear", "sqsmear", 200, 200, () => "<g fill=\"#5a3a18\" fill-opacity=\".22\"><ellipse cx=\"100\" cy=\"60\" rx=\"92\" ry=\"52\"/><circle cx=\"14\" cy=\"30\" r=\"9\"/><circle cx=\"186\" cy=\"44\" r=\"7\"/><circle cx=\"40\" cy=\"4\" r=\"5\"/><circle cx=\"168\" cy=\"6\" r=\"6\"/></g>",
+                    Affine.Translate(RX + 14, top) * Affine.ScaleBy(sw / 200 * grow, 1) * Affine.Translate(-100, 0), 0.9 * fade, 4);
+                if (streak > 0)
+                    c.Svg("smear2", "sqsmear2", 200, 100, () => "<g fill=\"#5a3a18\" fill-opacity=\".16\"><path d=\"M30 0 H170 Q160 50 150 100 H50 Q40 50 30 0 Z\"/><rect x=\"62\" y=\"0\" width=\"10\" height=\"100\" rx=\"5\"/></g>",
+                        Affine.Translate(RX + 14, top + 60) * Affine.ScaleBy(sw / 200, 46 * streak / 100) * Affine.Translate(-100, 0), 0.9 * fade, 2);
             }
             bool blink = _blinkWall != null && ((int)(t / 0.07) % 2 == 1);
             // how long the shape still holds: a little bar in its colour under it, emptying (20 steps)
@@ -523,7 +536,7 @@ namespace SquishSquad.Games.Park
             double gw = !running ? 0 : _shape == "normal" ? 1 : _shape == "tall" ? 0.55 : _shape == "flat" ? 0.35 : 0.25;
             _wk += (gw - _wk) * Math.Min(1, dt * 10);
             // (turned the way it runs, its face still showing; nearly facing you in a shape, so its pose shows)
-            double tgt = _crashAt >= 0 ? (_t - _crashAt < SplatS ? 0 : 16) : frozen ? 20 : _shape == "normal" ? 50 : 14;
+            double tgt = _crashAt >= 0 ? (_t - _crashAt < SplatS ? 180 : 16) : frozen ? 20 : _shape == "normal" ? 50 : 14;
             _spin += (tgt - _spin) * Math.Min(1, dt * 8);
             ParkRoster.Walk?.Step(_runner, _gs, E, _wk, dt, running ? 0.8 + _speed / 500 : 0, _spin);
             E["spin"] = _spin;
