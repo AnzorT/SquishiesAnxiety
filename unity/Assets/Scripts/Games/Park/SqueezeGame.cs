@@ -133,7 +133,7 @@ namespace SquishSquad.Games.Park
         void Reset()
         {
             _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _trainLeft = 0; _passed = 0; _spawned = 0; _combo = 0; _bestCombo = 0;
-            _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0; _crashAt = -1; _peeled = false;
+            _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0; _crashAt = -1; _peeled = false; _landed = false;
             _popWall = null; _blinkWall = null; _behind = false; _depth = 1; _bonkSquash = 0; _scroll = 0; _run = 0;
         }
 
@@ -220,7 +220,9 @@ namespace SquishSquad.Games.Park
 
         /// <summary>The last bonk: flat against the wall this long (s), then it peels off and sits dizzy.</summary>
         const double SplatS = 0.95;
-        bool _peeled;
+        bool _peeled, _landed;
+        // the peel off the wall: how long its hop back takes, and how far back it lands (px, in front of the wall's hole)
+        const double PeelS = 0.6, LandX = -215;
         public double EndMs => 2900;
 
         public void Step(double dt)
@@ -306,6 +308,9 @@ namespace SquishSquad.Games.Park
                 // flat against the wall, then peeling off (a pop), back to itself
                 if (cu < SplatS) { tx = 1.85; ty = 0.62; }   // (smeared flat on the wall, face and body pressed into it: seen from behind)
                 else if (_peeled == false) { _peeled = true; _vx += 4; _vy -= 6; R.Sfx("fs_pop", 0.7, 0.7); R.Burst("dot", RX + 20, GY - 90, 8, 70, 14, "#ffffff", 10); }
+                // it lands on the grass in front of the wall: a thump, a squash, a puff of dust (the user: "he does not land on
+                // the ground after he stops being stuck in the wall")
+                if (cu >= SplatS + PeelS && !_landed) { _landed = true; _vx += 5; _vy -= 7; R.Sfx("sd_hop", 0.6, 0.8); R.Burst("dot", RX + LandX, GY - 6, 10, 90, 16, "#efe3c4", 18); }
             }
             const double K = 320, D = 15;
             double st = Math.Min(dt, 1 / 30.0);
@@ -459,7 +464,6 @@ namespace SquishSquad.Games.Park
             // a happy hop through each hole; knocked back, tilting, after a bonk
             if (!frozen && _popWall == null && _combo > 0) { var hp = ParkArt.Hop((_t - _resolveT) / 0.42, 22); lift += hp.lift; sx *= 1 + hp.sq; sy *= 1 - hp.sq; }
             if (frozen) { double q = _freeze / 0.8; kb = -26 * q * q; lean = -16 * q + Math.Sin((1 - q) * 18) * 5 * q; }
-            c.Svg("rsh", "sqrsh", 120, 22, () => ParkArt.Shadow(120, 22, "rgba(40,80,20,0.30)"), ParkCanvas.Mid(RX, GY + 10 - 11 + 11, 120, 22) * Affine.Translate(60, 11) * Affine.ScaleBy(Math.Max(0.35, _sx) * (1 - lift / 60), 1) * Affine.Translate(-60, -11), 1, 0);
             if (_crashAt >= 0)
             {
                 // the last bonk: a shove into the wall, stuck there (a jiggle), peeled off with a little hop back, then
@@ -471,11 +475,14 @@ namespace SquishSquad.Games.Park
                 else if (cu < SplatS) { kb = 14 + Math.Sin(cu * 40) * 2 * (1 - cu / SplatS); lift = 50; }
                 else
                 {
-                    double pu = Math.Min(1, (cu - SplatS) / 0.4), e = 1 - (1 - pu) * (1 - pu);
-                    kb = 14 - 60 * e; lift = 50 * (1 - e) + Math.Sin(pu * Math.PI) * 22;
-                    lean = -10 * Math.Sin(pu * Math.PI) + (pu >= 1 ? 7 * Math.Sin((cu - SplatS - 0.4) * 3.2) : 0);
+                    // (a hop back off the wall that comes down on the ground: lift reaches 0 as it lands, well clear of the hole)
+                    double pu = Math.Min(1, (cu - SplatS) / PeelS), e = 1 - (1 - pu) * (1 - pu);
+                    kb = 14 + (LandX - 14) * e; lift = 50 * (1 - pu) + 4 * 45 * pu * (1 - pu);
+                    lean = -10 * Math.Sin(pu * Math.PI) + (pu >= 1 ? 7 * Math.Sin((cu - SplatS - PeelS) * 3.2) : 0);
                 }
             }
+            // (its shadow after the crash moves it: it follows it back and the squishy comes down on it)
+            c.Svg("rsh", "sqrsh", 120, 22, () => ParkArt.Shadow(120, 22, "rgba(40,80,20,0.30)"), ParkCanvas.Mid(RX + kb, GY + 10 - 11 + 11, 120, 22) * Affine.Translate(60, 11) * Affine.ScaleBy(Math.Max(0.35, _sx) * Math.Max(0.3, 1 - lift / 60), 1) * Affine.Translate(-60, -11), 1, 0);
             // its smear on the wall where it hit, fading once it's peeled off
             if (_crashAt >= 0)
             {
