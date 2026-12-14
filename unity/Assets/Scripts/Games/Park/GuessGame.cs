@@ -422,14 +422,17 @@ namespace SquishSquad.Games.Park
         void DrawChips(ParkCanvas c)
         {
             int right = _right, streak = _streak;
-            c.Ui("found", ParkCanvas.K("gfound", right), 132, 62, right, (s, n) => ParkArt.Chip(s, 132, 62, "FOUND", n.ToString()), ParkCanvas.At(196, 190), 1, 4);
-            c.Ui("streak", ParkCanvas.K("gstreak", streak), 132, 62, streak, (s, n) =>
+            // (2026-12-14, the user: "alter their textures and put them right next to each other below the who's squished":
+            // the hub's wooden plaque with brown words, side by side under the title's chip)
+            Func<UiSvg, string, int, UiSvg> wood = (s, label, n) =>
             {
-                s.Box(0, 0, 132, 62, new BoxStyle { Gradient = new[] { "#ffd6f4", "#ff5cc6", "#c02bd9" }, GradientStops = new[] { 0f, 0.6f, 1f }, Radius = 999, BorderWidth = 3, BorderColor = "rgba(255,255,255,0.92)" });
-                var lt = ParkArt.Text(13, "#ffffff", ParkArt.Nun); lt.LetterSpacing = 0.6f;
-                s.Text("STREAK", 0, 10, lt, 132, 0.5f); s.Text(n.ToString(), 0, 26, ParkArt.Text(26, "#ffffff"), 132, 0.5f);
+                SquishSquad.Games.Yard.View.YardGameModel.WoodPlaque(s, 0, 0, 132, 59, 29.5f);
+                var lt = ParkArt.Text(12.5, "#7a4a22", ParkArt.Nun); lt.LetterSpacing = 0.6f;
+                s.Text(label, 0, 9, lt, 132, 0.5f); s.Text(n.ToString(), 0, 24, ParkArt.Text(25, "#5b3418"), 132, 0.5f);
                 return s;
-            }, ParkCanvas.At(196, 360), 1, 4);
+            };
+            c.Ui("found", ParkCanvas.K("gfound", right), 132, 62, right, (s, n) => wood(s, "FOUND", n), ParkCanvas.At(-34, 112), 1, 4);
+            c.Ui("streak", ParkCanvas.K("gstreak", streak), 132, 62, streak, (s, n) => wood(s, "STREAK", n), ParkCanvas.At(-34 + 132 + 10, 112), 1, 4);
             if (_cur != null && _cur.Opts.Length > 0 && (_cur.Variant != "flat" || _cur.Extra != null || _cur.Alike || _cur.Shuffle))
             {
                 string label = _cur.Label;
