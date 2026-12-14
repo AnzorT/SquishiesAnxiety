@@ -4,9 +4,12 @@
 // a heart. 10 a wall, +2 a wall in a row (up to +20), +5 for a last-moment change, x3 on a golden wall.
 // Levels: every 8 walls. Twists: level 3 double walls (two close together), level 5 fake-outs (the hole wobbles and
 // turns into another shape on the way in), level 7 curtains (the hole hidden until the wall is close), level 9 late
-// switches (a fake-out switches later). Its own pace (2026-12-14, the user unsure of its difficulty): the speed and the
-// gap between walls change evenly over levels 1-11 (340 -> 780 px/s; 2.4 -> 1.2 s), where the shared curve had it near
-// its fastest by level 5 and nothing new after. The walls (hedges, fences, pillow forts, with their holes cut out) and the
+// switches (a fake-out switches later), and (the user, 2026-12-14: "i want to have more difficulties added") level 11
+// rushers (a wall coming in 1.6 times as fast, speed lines behind it), 13 double switches (a fake-out switching twice),
+// 15 wall trains (three in a row, close), 17 sneaky walls (one stops short, shivering, then dashes in). Its own pace
+// (2026-12-14, the user unsure of its difficulty): the speed and the gap between walls change evenly over levels 1-11
+// (340 -> 780 px/s; 2.4 -> 1.2 s), then the speed on to 900 by level 19 (the shared curve had it near its fastest by
+// level 5 and nothing new after). Walls never close up on one another (one held back keeps those behind it back). The walls (hedges, fences, pillow forts, with their holes cut out) and the
 // lawn are pictures made ahead (Park/games/walls, Park/games/lawn: tools/unity/park-games), not masks drawn on the phone;
 // the hole's coloured rim and its badge are drawn on top. Plain C#.
 using System;
@@ -20,7 +23,7 @@ namespace SquishSquad.Games.Park
     public sealed class SqueezeGame : IParkGame
     {
         const double GY = 600, RX = 300, PW = 340, TOPY = 118, WH = GY + 26 - TOPY, Gy = GY - TOPY, LAWN_Y = 392, STRIPE = 293.2;
-        public const int PairLevel = 3, FakeLevel = 5, CurtainLevel = 7, LateLevel = 9;
+        public const int PairLevel = 3, FakeLevel = 5, CurtainLevel = 7, LateLevel = 9, RushLevel = 11, TwiceLevel = 13, TrainLevel = 15, SneakLevel = 17;
         public static readonly string[] SHAPES = { "tall", "flat", "tiny" }, STYLES = { "hedge", "fence", "pillow" };
         static (double sx, double sy) Shape(string s) => s == "tall" ? (0.55, 1.55) : s == "flat" ? (1.6, 0.5) : s == "tiny" ? (0.5, 0.5) : (1, 1);
         static string Col(string s) => s == "tall" ? "#2f8ff0" : s == "flat" ? "#ff4fa8" : "#ffb300";
@@ -54,6 +57,10 @@ namespace SquishSquad.Games.Park
             new ParkTwist(FakeLevel, "Fake-outs", "A wobbling hole is a trick: it turns into another shape on the way in!"),
             new ParkTwist(CurtainLevel, "Curtains", "Some holes hide behind a curtain. It lifts when the wall gets close: watch!"),
             new ParkTwist(LateLevel, "Late switches", "Fake-outs wait longer before they switch. Stay sharp!"),
+            new ParkTwist(RushLevel, "Rushers", "Walls with speed lines come in much faster. React quick!"),
+            new ParkTwist(TwiceLevel, "Double switches", "Some fake-outs switch twice! Only the last shape counts."),
+            new ParkTwist(TrainLevel, "Wall trains", "Three walls in a row, close together. Keep changing!"),
+            new ParkTwist(SneakLevel, "Sneaky walls", "A wall may stop short, shiver... then dash in. Don't move too early!"),
         };
         public string OverTitle => "Bonk!";
         public string Inside => "#5aa83f";
@@ -68,14 +75,14 @@ namespace SquishSquad.Games.Park
             }
         }
 
-        sealed class Wall { public double X; public string Shape, Style; public bool Gold, Done, Curtain; public int Piece, Fake = -1; public string FakeTo; public double ShakeAt = -9, SwitchAt = -9, OpenAt = -9; }
+        sealed class Wall { public double X; public string Shape, Style; public bool Gold, Done, Curtain, Twice; public int Piece, Fake = -1, Sneak; public string FakeTo; public double ShakeAt = -9, SwitchAt = -9, OpenAt = -9, Speed = 1, Hold; }
         sealed class Tuft { public double X, Y, K, H; public bool Front; public string Fl; }
 
         ParkRun R;
         readonly List<Wall> _walls = new List<Wall>();
         readonly List<Tuft> _tufts = new List<Tuft>();
         string _runner = "mittens", _shape = "normal", _lastShape;
-        double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _bonkSquash, _scroll, _run, _dizzyAt = -9;
+        int _trainLeft; double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _bonkSquash, _scroll, _run, _dizzyAt = -9;
         Wall _popWall, _blinkWall;
         int _passed, _spawned, _combo, _bestCombo;
         bool _behind; double _depth = 1;
@@ -123,7 +130,7 @@ namespace SquishSquad.Games.Park
         }
         void Reset()
         {
-            _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _passed = 0; _spawned = 0; _combo = 0; _bestCombo = 0;
+            _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _trainLeft = 0; _passed = 0; _spawned = 0; _combo = 0; _bestCombo = 0;
             _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0;
             _popWall = null; _blinkWall = null; _behind = false; _depth = 1; _bonkSquash = 0; _scroll = 0; _run = 0;
         }
@@ -154,8 +161,10 @@ namespace SquishSquad.Games.Park
             int piece = 0; while (_walls.Exists(q => q.Piece == piece)) piece++;
             var w = new Wall { X = 1280 + PW / 2 + 20, Shape = shape, Style = style, Gold = g, Piece = piece };
             bool fk = fake ?? (R.Level >= FakeLevel && R.Chance(R.At(0.15, 0.45)));
-            if (fk) { w.Fake = 0; var o = new List<string>(SHAPES); o.Remove(shape); w.FakeTo = R.Pick(o); }
+            if (fk) { w.Fake = 0; var o = new List<string>(SHAPES); o.Remove(shape); w.FakeTo = R.Pick(o); w.Twice = R.Level >= TwiceLevel && R.Chance(0.4); }
             else if (R.Level >= CurtainLevel && R.Chance(Pace(0.25, 0.45, 6))) w.Curtain = true;
+            else if (R.Level >= SneakLevel && R.Chance(0.2)) w.Sneak = 1;
+            else if (R.Level >= RushLevel && _trainLeft == 0 && R.Chance(0.35)) { w.Speed = 1.6; R.Sfx("swipe", 0.6, 0.6); }
             _walls.Add(w);
             return w;
         }
@@ -208,26 +217,40 @@ namespace SquishSquad.Games.Park
                 if (_spawnIn <= 0)
                 {
                     Spawn();
-                    double gap = Pace(2.4, 1.2);
-                    if (R.Level >= PairLevel && _pairNext == 0 && R.Chance(R.At(0.15, 0.5))) { _spawnIn = Math.Max(0.9, (PW + 60) / _speed + 0.45); _pairNext = gap; }
+                    double gap = Pace(2.4, 1.2), close = Math.Max(0.9, (PW + 60) / _speed + 0.45);
+                    // a wall train: three close together (level 15), then a breather
+                    if (_trainLeft > 0) { _trainLeft--; _spawnIn = _trainLeft > 0 ? close : gap + 0.4; }
+                    else if (R.Level >= TrainLevel && _pairNext == 0 && R.Chance(0.18)) { _trainLeft = 2; _spawnIn = close; }
+                    else if (R.Level >= PairLevel && _pairNext == 0 && R.Chance(R.At(0.15, 0.5))) { _spawnIn = close; _pairNext = gap; }
                     else if (_pairNext > 0) { _spawnIn = _pairNext; _pairNext = 0; }
                     else _spawnIn = gap;
                 }
             }
             _scroll += move;
+            Wall ahead = null;
             foreach (var w in _walls)
             {
-                w.X -= move;
-                if (w.Curtain && !w.Done && w.OpenAt < 0 && (w.X - RX) / _speed < 1.2) { w.OpenAt = R.Clock; R.Sfx("swipe", 0.8, 0.5); }
+                // its own speed: a rusher's 1.6; a sneaky wall stops short (shivering), then dashes in
+                double k = w.Speed;
+                if (w.Hold > 0 && move > 0) { w.Hold -= dt; k = 0; if (w.Hold <= 0) { w.Speed = 1.5; R.Sfx("swipe", 0.7, 0.6); } }
+                w.X -= move * k;
+                // (never closer than a gap to the wall in front: one held back keeps the next back too)
+                if (ahead != null && w.X < ahead.X + PW + 50) w.X = ahead.X + PW + 50;
+                ahead = w;
+                double tta = (w.X - RX) / (_speed * Math.Max(1, w.Speed));
+                if (w.Sneak == 1 && !w.Done && tta < 1.7) { w.Sneak = 2; w.Hold = 0.65; w.ShakeAt = R.Clock; R.Sfx("sd_count", 0.9, 0.5); R.Float("Wait for it...", w.X, TOPY + 60, "#45107a"); }
+                if (w.Curtain && !w.Done && w.OpenAt < 0 && tta < 1.2) { w.OpenAt = R.Clock; R.Sfx("swipe", 0.8, 0.5); }
                 if (w.Fake >= 0 && !w.Done)
                 {
-                    double tta = (w.X - RX) / _speed, sw = R.Level >= LateLevel ? 0.9 : 1.15;
+                    // (a double switch: its first at 1.6 s, then a fake-out again, its last as any)
+                    double sw = w.Twice ? 1.6 : R.Level >= LateLevel ? 0.9 : 1.15;
                     if (w.Fake == 0 && tta < sw + 0.3) { w.Fake = 1; R.Sfx("sd_count", 1.4, 0.5); }
                     else if (w.Fake == 1 && tta < sw)
                     {
                         w.Fake = 2; w.Shape = w.FakeTo; w.SwitchAt = R.Clock;
                         R.Sfx("fs_pop"); R.Burst("dot", w.X, GY - 80, 10, 80, 22, Col(w.Shape));
-                        R.Float("Switch!", w.X, TOPY + 60, "#45107a");
+                        R.Float(w.Twice ? "Switch..." : "Switch!", w.X, TOPY + 60, "#45107a");
+                        if (w.Twice) { w.Twice = false; w.Fake = 0; var o = new List<string>(SHAPES); o.Remove(w.Shape); w.FakeTo = R.Pick(o); }
                     }
                 }
                 // (met when the hole's left edge reaches the runner's: it's framed by the hole then, so it steps in unseen)
@@ -247,7 +270,7 @@ namespace SquishSquad.Games.Park
                 }
             }
             if (_freeze > 0 && _freeze < 0.25 && _shapeT <= _resolveT) _shape = "normal";
-            _speed = Pace(340, 780);
+            _speed = Pace(340, 780) + 120 * Math.Max(0, Math.Min(1, (R.Level - 11 + Math.Min(1, (double)R.Progress / PerLevel)) / 8));
             foreach (var tf in _tufts) { tf.X -= move * tf.K; if (tf.X < -200) tf.X += 1620; }
             // the runner: a spring toward its shape
             var (tx, ty) = Shape(_shape);
@@ -337,7 +360,12 @@ namespace SquishSquad.Games.Park
         {
             string id = ParkCanvas.N("w", w.Piece);
             double su = (t - w.ShakeAt) / 0.35, sh = su >= 0 && su < 1 ? Math.Sin(su * Math.PI * 4) * 8 * (1 - su) : 0;
+            if (w.Hold > 0) sh += Math.Sin(t * 70) * 4;   // (a sneaky wall shivers while it waits)
             var at = Affine.Translate(w.X - PW / 2 + sh, TOPY);
+            // a rusher's speed lines, trailing behind it
+            if (w.Speed > 1.55 && !w.Done)
+                c.Svg(ParkCanvas.N(id, "sp"), "sqspeed", 120, 300, () => "<g stroke-linecap=\"round\"><g stroke=\"#5a3a18\" stroke-opacity=\".45\" stroke-width=\"14\"><path d=\"M10 40 H110\"/><path d=\"M30 120 H120\"/><path d=\"M0 200 H90\"/><path d=\"M40 270 H110\"/></g><g stroke=\"#ffffff\" stroke-width=\"8\"><path d=\"M10 40 H110\"/><path d=\"M30 120 H120\"/><path d=\"M0 200 H90\"/><path d=\"M40 270 H110\"/></g></g>",
+                    at * Affine.Translate(PW + 6 + 10 * Math.Sin(t * 30 + w.Piece), 40), 0.9, 6);
             // the wall picture keeps its first hole: a fake-out's switch swaps the picture
             c.Img(id, WallPic(w.Style, w.Shape, w.Gold), PW + 40, WH + 50, at * Affine.Translate(-20, -20));
             if (w.Gold)
