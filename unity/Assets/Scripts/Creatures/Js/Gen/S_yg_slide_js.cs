@@ -2006,7 +2006,8 @@ InvokeC(spArc_802, "setAttribute", ref _mc1369[69], ((V)("stroke")), ((V)(((k_13
 SetC(spTx_803, "textContent", ((V)(ToStrS(((V)(k_1367))))), ref _ic1370[141]);
 if (!SEq(GetC(tierTx_806, "textContent", ref _ic1370[142]), tr_1368.Get(1))) {
 SetC(tierTx_806, "textContent", tr_1368.Get(1), ref _ic1370[143]);
-InvokeC(tierR_805, "setAttribute", ref _mc1369[70], ((V)("fill")), tr_1368.Get(2));
+// (2026-12-14: the chip in the crib games' tier colours, white words in a white ring)
+InvokeC(tierR_805, "setAttribute", ref _mc1369[70], ((V)("fill")), ((V)(((k_1367 < 42D) ? "#5fb8ff" : ((k_1367 < 60D) ? "#3c9fdc" : ((k_1367 < 80D) ? "#2ba7a6" : ((k_1367 < 100D) ? "#ff8a4a" : "#e0408a")))))));
 }
 return default;
 }, 1, "meter", false);
@@ -5692,8 +5693,8 @@ spTx_803 = Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[195], _ln[195], ((V)(0
 SetC(spTx_803, "textContent", ((V)("0")), ref _ic3514[1247]);
 SetC(Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[196], _ln[196], ((V)(15D)), ((V)("middle")), ((V)("Nunito, sans-serif")), ((V)(800D)), ((V)(9.5)), ((V)("#7a4a22")), ((V)(1D))), sp_799), "textContent", ((V)("KM/H")), ref _ic3514[1248]);
 tierG_804 = Call(S_17, V.Undef, ((V)("g")), Lit(ref _sh[197], _ln[197], ((V)("translate(0 36)"))), sp_799);
-tierR_805 = Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[198], _ln[198], ((V)((-48D))), ((V)((-10D))), ((V)(96D)), ((V)(20D)), ((V)(10D)), ((V)("#bfe8ff")), ((V)("#ffffff")), ((V)(2D))), tierG_804);
-tierTx_806 = Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[199], _ln[199], ((V)(4.5)), ((V)("middle")), ((V)("Fredoka, sans-serif")), ((V)(700D)), ((V)(12D)), ((V)("#5b3418"))), tierG_804);
+tierR_805 = Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[198], _ln[198], ((V)((-48D))), ((V)((-10D))), ((V)(96D)), ((V)(20D)), ((V)(10D)), ((V)("#5fb8ff")), ((V)("#ffffff")), ((V)(2D))), tierG_804);
+tierTx_806 = Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[199], _ln[199], ((V)(4.5)), ((V)("middle")), ((V)("Fredoka, sans-serif")), ((V)(700D)), ((V)(12D)), ((V)("#ffffff"))), tierG_804);
 spK_807 = (-1D);
 nStreak_809 = Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[200], _ln[200], ((V)("M0 0")), ((V)("#ffffff")), ((V)(3.2)), ((V)("round")), ((V)("none")), ((V)(0D))), speedL_765);
 NLINES_810 = 0D;

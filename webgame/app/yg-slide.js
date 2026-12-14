@@ -274,10 +274,10 @@
       const spArc = S('path', { d: ARC, fill: 'none', stroke: '#5cc87a', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-dasharray': '0 999' }, sp);
       const spTx = S('text', { y: 0, 'text-anchor': 'middle', 'font-family': 'Fredoka, sans-serif', 'font-weight': 700, 'font-size': 25, fill: '#5b3418' }, sp); spTx.textContent = '0';
       S('text', { y: 15, 'text-anchor': 'middle', 'font-family': 'Nunito, sans-serif', 'font-weight': 800, 'font-size': 9.5, fill: '#7a4a22', 'letter-spacing': 1 }, sp).textContent = 'KM/H';
-      const tierG = S('g', { transform: 'translate(0 36)' }, sp), tierR = S('rect', { x: -48, y: -10, width: 96, height: 20, rx: 10, fill: '#bfe8ff', stroke: '#ffffff', 'stroke-width': 2 }, tierG), tierTx = S('text', { y: 4.5, 'text-anchor': 'middle', 'font-family': 'Fredoka, sans-serif', 'font-weight': 700, 'font-size': 12, fill: '#5b3418' }, tierG);
+      const tierG = S('g', { transform: 'translate(0 36)' }, sp), tierR = S('rect', { x: -48, y: -10, width: 96, height: 20, rx: 10, fill: '#5fb8ff', stroke: '#ffffff', 'stroke-width': 2 }, tierG), tierTx = S('text', { y: 4.5, 'text-anchor': 'middle', 'font-family': 'Fredoka, sans-serif', 'font-weight': 700, 'font-size': 12, fill: '#ffffff' }, tierG);
       let spK = -1; function meter(v) { const k = Math.round(v); if (k === spK) return; spK = k; const tr = tierOf(k);
         spArc.setAttribute('stroke-dasharray', r2(arcL * cl(k / 110, 0, 1)) + ' 999'); spArc.setAttribute('stroke', k < 42 ? '#5cc87a' : k < 60 ? '#3fc0d8' : k < 80 ? '#ffb020' : k < 100 ? '#ff7a3a' : '#ff4d8a');
-        spTx.textContent = String(k); if (tierTx.textContent !== tr[1]) { tierTx.textContent = tr[1]; tierR.setAttribute('fill', tr[2]); } }
+        spTx.textContent = String(k); if (tierTx.textContent !== tr[1]) { tierTx.textContent = tr[1]; tierR.setAttribute('fill', k < 42 ? '#5fb8ff' : k < 60 ? '#3c9fdc' : k < 80 ? '#2ba7a6' : k < 100 ? '#ff8a4a' : '#e0408a'); } }
       const nStreak = S('path', { d: 'M0 0', stroke: '#ffffff', 'stroke-width': 3.2, 'stroke-linecap': 'round', fill: 'none', opacity: 0 }, speedL);
       // speed: lines streaming past (more, longer, brighter the faster you go) + wind dashes round you
       const NLINES = 0, lines = []; for (let i = 0; i < NLINES; i++) lines.push({ e: S('path', { stroke: '#ffffff', 'stroke-width': i % 3 ? 2.2 : 3.2, 'stroke-linecap': 'round', opacity: 0 }, speedL), x: Math.random() * W, y: Math.random() * H, n: 0.6 + Math.random() * 0.8, near: i < 6 });

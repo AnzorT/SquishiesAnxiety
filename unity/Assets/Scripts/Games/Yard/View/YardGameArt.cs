@@ -258,6 +258,9 @@ namespace SquishSquad.Games.Yard.View
         // (the plaque's hearts, 20 dp, 2 apart) and its plush bar (176 wide), for the park games (2026-12-14, the user: their
         // widgets where Squishdoku has them) -------------------------------------------------------------------------------
         public const double PillDW = 2 + 8 + (3 * 20 + 2 * 2 + 10) + 176 + 8 + 2, PillDH = 46;
+        /// <summary>The pill's width with its bar, or with the hearts alone (2026-12-14, the user: Hug It Out, Squish
+        /// Elevator and Squeeze Through "don't need the progress bar").</summary>
+        public static double PillDWFor(bool bar) => bar ? PillDW : 2 + 8 + (3 * 20 + 2 * 2) + 8 + 2;
         const string HEART_D = "M12 21 C5 15.5 2 12 2 7.8 C2 4.6 4.4 2.5 7.2 2.5 C9.2 2.5 11 3.6 12 5.4 C13 3.6 14.8 2.5 16.8 2.5 C19.6 2.5 22 4.6 22 7.8 C22 12 19 15.5 12 21 Z";
         /// <summary>The crib's dp a frame unit (its back button 48 dp is 10cqh).</summary>
         public double CribK => 10 * Cq / 48;
@@ -265,10 +268,11 @@ namespace SquishSquad.Games.Yard.View
         public double PillY => G.FY + 2.6 * Cq + (24 - PillDH / 2) * CribK;
         /// <summary>Squishdoku's top pill (PillDW x PillDH design dp) drawn into `s` at `k` units a dp: `hearts` of 3 left, the
         /// bar `frac` full.</summary>
-        public static void TopPill(UiSvg s, double k, int hearts, double frac)
+        public static void TopPill(UiSvg s, double k, int hearts, double frac, bool bar = true)
         {
-            var d = new UiSvg((float)PillDW, (float)PillDH);
-            Plaque(d, 0, 0, (float)PillDW, 43, 21.5f);
+            double pw = PillDWFor(bar);
+            var d = new UiSvg((float)pw, (float)PillDH);
+            Plaque(d, 0, 0, (float)pw, 43, 21.5f);
             for (int i = 0; i < 3; i++)
             {
                 float hx = 10 + i * 22, hy = (43 - 20) / 2f, sc = 20 / 24f;
@@ -276,6 +280,7 @@ namespace SquishSquad.Games.Yard.View
                     ? $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(sc)})\"><path d=\"{HEART_D}\" fill=\"#ff4d7d\" stroke=\"#a3123f\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M6.5 7 C7 5.6 8.2 5 9.2 5.2\" stroke=\"#ffd6e4\" stroke-width=\"1.8\" stroke-linecap=\"round\" fill=\"none\"/></g>"
                     : $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(sc)})\"><path d=\"{HEART_D}\" fill=\"rgba(107,68,38,0.3)\" stroke=\"#ffffff\" stroke-width=\"2\"/></g>");
             }
+            if (!bar) { s.Raw(Nest(d.Markup, s.NewId("tp") + "-", $"scale({F(k)})")); return; }
             // SdArt.Bar: its drop, the ring, the piping, the groove and the plush fill (green), its stitching and shine
             float bx = 10 + 74, by = 43 / 2f - 17 - 1, w = 176;
             const float gy = 9, gh = 16; float gx = 4.5f, gw = w - 9;
@@ -800,7 +805,19 @@ namespace SquishSquad.Games.Yard.View
                         var bt = T(Fred, 5, ink, 1);
                         s.Text(t.op.label, (float)t.x, (float)(top + (sw - Lh(bt)) / 2), bt, (float)t.w, 0.5f);
                         string word = t.n == 3 ? LenWord[t.i] : t.n == 2 ? (t.i == 0 ? "Short" : "Long") : "";
-                        s.Text(word, (float)t.x, (float)(top + sw + 1.6 * Cq + (Lh(nameT) - Lh(subT)) / 2), T(Nun8, 2.8, lck ? "#a89a8c" : on ? "#8a4a10" : "#9a6a3a", 1), (float)t.w, 0.5f);
+                        // (2026-12-14, the user: these "match the style and texture" of the crib games' tier chips: the word
+                        // upper case on its colour in a white-ringed pill, as Squishdoku's EASY / MEDIUM / HARD)
+                        if (word.Length > 0)
+                        {
+                            string up = word.ToUpperInvariant(), col = lck ? "#b3a596" : up == "SHORT" ? "#3ddc97" : up == "MEDIUM" ? "#5fb8ff" : "#ff8a4a";
+                            var ct = T(Fred, 2.6, "#ffffff", 1); ct.LetterSpacing = (float)(0.16 * Cq);
+                            double cbw = Bw(0.55 * Cq), cpx = 1.6 * Cq, cpy = 0.55 * Cq;
+                            double chw = UiSvg.BoxWidth(up, ct) + 2 * cpx + 2 * cbw, chh = Lh(ct) + 2 * cpy + 2 * cbw;
+                            double chy = top + sw + 1.6 * Cq + (Lh(nameT) - chh) / 2;
+                            s.Box((float)(cx - chw / 2), (float)chy, (float)chw, (float)chh, new BoxStyle { Background = col, Radius = 999, BorderWidth = (float)cbw, BorderColor = "#ffffff",
+                                Shadows = new[] { new Shadow("rgba(91,52,24,0.35)", 0, (float)(0.35 * Cq), 0) } });
+                            s.Text(up, (float)(cx - chw / 2 + cbw + cpx), (float)(chy + cbw + cpy), ct);
+                        }
                     }
                     else if (StylePic.TryGetValue(t.op.label, out var pic))
                         {
