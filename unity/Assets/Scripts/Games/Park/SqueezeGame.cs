@@ -383,7 +383,8 @@ namespace SquishSquad.Games.Park
             // its legs go as long as it moves; slower and shorter in a shape (tiptoes, a shuffle), none curled up
             double gw = !running ? 0 : _shape == "normal" ? 1 : _shape == "tall" ? 0.55 : _shape == "flat" ? 0.35 : 0.25;
             _wk += (gw - _wk) * Math.Min(1, dt * 10);
-            double tgt = frozen ? 20 : 50;   // (turned the way it runs, its face still showing)
+            // (turned the way it runs, its face still showing; nearly facing you in a shape, so its pose shows)
+            double tgt = frozen ? 20 : _shape == "normal" ? 50 : 14;
             _spin += (tgt - _spin) * Math.Min(1, dt * 8);
             ParkRoster.Walk?.Step(_runner, _gs, E, _wk, dt, running ? 0.8 + _speed / 500 : 0, _spin);
             E["spin"] = _spin;
