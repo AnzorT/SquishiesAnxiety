@@ -57,35 +57,103 @@
     make(ctx) {
       const { bg, fg, W, H } = ctx, s = H / 300, LW = W / s, LEAD = 0.24, HZ = 236, CY = 312;   // HZ: the lawn's top (stage units), CY: the court's
       const df = S('defs', {}, bg); df.innerHTML = '<linearGradient id="dkGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset="1" stop-color="#ffc21a"/></linearGradient>'
-        + '<linearGradient id="dkCourt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe8dc"/><stop offset="1" stop-color="#d9cfbf"/></linearGradient>';
-      // ---------- the backyard, drawn once; each row a tile drawn twice side by side and slid at its own speed ----------
-      S('rect', { x: -20, y: -20, width: W + 40, height: HZ + 40, fill: 'url(#ygSky)' }, bg);
+        + '<linearGradient id="dkCourt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eee8dd"/><stop offset="1" stop-color="#dbd2c3"/></linearGradient>'
+        + '<linearGradient id="dkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f9fd5"/><stop offset="0.6" stop-color="#9dcff0"/><stop offset="1" stop-color="#d6edf2"/></linearGradient>'
+        + '<radialGradient id="dkSun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6d6" stop-opacity="0.85"/><stop offset="0.45" stop-color="#fff2c4" stop-opacity="0.35"/><stop offset="1" stop-color="#fff2c4" stop-opacity="0"/></radialGradient>'
+        + '<linearGradient id="dkPane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccdf3"/><stop offset="1" stop-color="#d6f0ff"/></linearGradient>'
+        + '<linearGradient id="dkGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b2df8a"/><stop offset="1" stop-color="#8ccc66"/></linearGradient>';
+      // ---------- the backyard, drawn once; each row a tile drawn twice side by side and slid at its own speed. Squish Stack's
+      // forest (2026-12-14, the user: the outdoor games' style should match Stack's): a deep blue sky with a soft sun, clouds with a
+      // grey-blue underside, outlined round trees in two greens (blossoms, apples) before a pale far row, a lawn of blades, flowers,
+      // mushrooms and stones, and a sandy path along the front. One path a colour a tree (no group opacity: OPTIMIZATION.md) ----------
+      S('rect', { x: -20, y: -20, width: W + 40, height: HZ + 40, fill: 'url(#dkSky)' }, bg);
+      S('circle', { cx: 470, cy: 64, r: 130, fill: 'url(#dkSun)' }, bg); S('circle', { cx: 470, cy: 64, r: 24, fill: '#fbefbd' }, bg);
       const rows = [];
       const row = (k, tw, draw) => { const g = S('g', {}, bg); draw(g, 0); draw(g, tw); rows.push({ g, k, tw }); return g; };
-      const cloud = (g, x, y, k) => { const c = S('g', { transform: 'translate(' + x + ' ' + y + ') scale(' + k + ')', opacity: 0.92 }, g); [[-26, 4, 18], [0, -6, 24], [26, 4, 18], [10, 8, 18], [-12, 9, 16]].forEach(([a, b, r]) => S('circle', { cx: a, cy: b, r, fill: '#ffffff' }, c)); };
-      row(0.1, 800, (g, x0) => [[60, 50, 0.9], [250, 34, 0.7], [420, 88, 0.55], [560, 40, 0.85], [700, 96, 0.6]].forEach(([x, y, k]) => cloud(g, x0 + x, y, k)));
-      const house = (g, x, k, wall, roof) => { const w = 150 * k, h = 62 * k, rh = 44 * k, y = HZ - 30;
-        S('rect', { x: r2(x - w / 2), y: r2(y - h), width: r2(w), height: r2(h + 30), fill: wall }, g); S('path', { d: 'M' + r2(x - w / 2 - 10 * k) + ' ' + r2(y - h) + 'L' + r2(x) + ' ' + r2(y - h - rh) + 'L' + r2(x + w / 2 + 10 * k) + ' ' + r2(y - h) + 'Z', fill: roof }, g);
-        [-0.28, 0.28].forEach(u => S('rect', { x: r2(x + u * w - 12 * k), y: r2(y - h + 16 * k), width: r2(24 * k), height: r2(20 * k), rx: 2, fill: '#cfe6f7', stroke: '#ffffff', 'stroke-width': 2 }, g)); };
-      const tree = (g, x, k) => { const t = S('g', { transform: 'translate(' + x + ' ' + (HZ - 4) + ') scale(' + k + ')' }, g); S('rect', { x: -4, y: -38, width: 8, height: 40, rx: 3, fill: '#8a5a34' }, t);
-        [[-15, -48, 19], [13, -50, 21], [0, -68, 23], [-4, -44, 17]].forEach(([a, b, r]) => S('circle', { cx: a, cy: b, r, fill: '#57a854' }, t)); S('circle', { cx: -7, cy: -72, r: 9, fill: '#7cc46a', opacity: 0.8 }, t); };
-      const FT = 792;   // the far row: neighbours' houses, trees and the picket fence (44 pickets a tile)
-      row(0.45, FT, (g, x0) => { house(g, x0 + 150, 1, '#f6e7cf', '#d9826a'); house(g, x0 + 560, 0.85, '#e9e0f2', '#9a86c4');
-        [[30, 1], [262, 0.8], [372, 1.1], [470, 0.75], [690, 1], [770, 0.85]].forEach(([x, k]) => tree(g, x0 + x, k));
-        const fy = HZ - 38; S('rect', { x: x0, y: fy + 10, width: FT, height: 6, fill: '#f3e8da' }, g); S('rect', { x: x0, y: fy + 26, width: FT, height: 6, fill: '#f3e8da' }, g);
-        let d = ''; for (let x = x0; x < x0 + FT; x += 18) d += 'M' + x + ' ' + (fy + 40) + 'V' + (fy + 6) + 'L' + (x + 6) + ' ' + fy + 'L' + (x + 12) + ' ' + (fy + 6) + 'V' + (fy + 40) + 'Z';
-        S('path', { d, fill: '#fff8ee', stroke: '#e2cfb8', 'stroke-width': 1 }, g); });
-      S('rect', { x: -20, y: HZ, width: W + 40, height: H - HZ + 20, fill: 'url(#ygGrass)' }, bg);
+      const C = (x, y, r) => 'M' + r2(x - r) + ' ' + r2(y) + 'a' + r2(r) + ' ' + r2(r) + ' 0 1 0 ' + r2(2 * r) + ' 0a' + r2(r) + ' ' + r2(r) + ' 0 1 0 ' + r2(-2 * r) + ' 0';
+      const P = (g, d, fill, more) => S('path', Object.assign({ d, fill }, more || {}), g);
+      const cloud = (g, x, y, k) => { const p = (a, b, r) => C(x + a * k, y + b * k, r * k);
+        P(g, 'M' + r2(x - 50 * k) + ' ' + r2(y + 12 * k) + 'a' + r2(50 * k) + ' ' + r2(9 * k) + ' 0 1 0 ' + r2(100 * k) + ' 0a' + r2(50 * k) + ' ' + r2(9 * k) + ' 0 1 0 ' + r2(-100 * k) + ' 0', '#d5e3ef');
+        P(g, p(-24, 2, 16) + p(0, -8, 22) + p(22, 0, 17) + p(-36, 8, 10) + p(36, 8, 10), '#f5f6fa'); P(g, 'M' + r2(x - 42 * k) + ' ' + r2(y + 4 * k) + 'H' + r2(x + 42 * k) + 'V' + r2(y + 14 * k) + 'H' + r2(x - 42 * k) + 'Z', '#f5f6fa'); };
+      row(0.1, 800, (g, x0) => [[70, 46, 0.9], [300, 30, 0.7], [560, 40, 0.85], [720, 88, 0.55]].forEach(([x, y, k]) => cloud(g, x0 + x, y, k)));
+      // a tree at x (its foot at y), k its size; pal: [ink, trunk, dark leaves, leaves, light leaves], pale = no outline; dots: blossoms / apples
+      const BL = [[-22, -74, 19], [22, -76, 19], [-12, -98, 22], [14, -100, 21], [0, -82, 24], [1, -116, 17]];
+      const tree = (g, x, y, k, pal, seed, dots) => { let sd = seed; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+        const q = (a, b) => [x + a * k, y + b * k], cs = BL.map(([a, b, r]) => [a + (rnd() - 0.5) * 6, b + (rnd() - 0.5) * 5, r * (0.9 + rnd() * 0.2)]);
+        const [ink, trunk, dk, mid, lt] = pal, lw = 2.2 * k + 0.6;
+        const [ax, ay] = q(-6, 0), [bx, by] = q(-4, -66), [cx, cy] = q(4, -66), [ex, ey] = q(6, 0);
+        P(g, 'M' + r2(ax - 3 * k) + ' ' + r2(ay) + 'Q' + r2(ax) + ' ' + r2(ay - 6 * k) + ' ' + r2(bx) + ' ' + r2(by) + 'L' + r2(cx) + ' ' + r2(cy) + 'Q' + r2(ex) + ' ' + r2(ey - 6 * k) + ' ' + r2(ex + 3 * k) + ' ' + r2(ey) + 'Z', trunk, ink ? { stroke: ink, 'stroke-width': r2(lw), 'stroke-linejoin': 'round' } : null);
+        if (ink) P(g, cs.map(([a, b, r]) => C(...q(a, b), (r + 2.4) * k + 0.6)).join(''), ink);
+        P(g, cs.map(([a, b, r]) => C(...q(a, b), r * k)).join(''), dk);
+        P(g, cs.map(([a, b, r]) => C(...q(a - r * 0.14, b - r * 0.16), r * k * 0.78)).join(''), mid);
+        P(g, cs.filter((c, i) => i % 2 === 0).map(([a, b, r]) => C(...q(a - r * 0.3, b - r * 0.34), r * k * 0.36)).join(''), lt);
+        if (!ink) return;
+        let lf = ''; for (let i = 0; i < 7; i++) { const [a, b, r] = cs[i % 6], [lx, ly] = q(a + (rnd() - 0.5) * r, b + (rnd() - 0.3) * r * 0.8), w = 2.4 * k, h = 1.2 * k; lf += 'M' + r2(lx - w) + ' ' + r2(ly + h) + 'Q' + r2(lx) + ' ' + r2(ly - 2 * h) + ' ' + r2(lx + w) + ' ' + r2(ly - h) + 'Q' + r2(lx) + ' ' + r2(ly + 2 * h) + ' ' + r2(lx - w) + ' ' + r2(ly + h) + 'Z'; }
+        P(g, lf, dk);
+        if (dots) { let d = ''; const n = dots === 'apple' ? 6 : 9; for (let i = 0; i < n; i++) { const [a, b, r] = cs[i % 6], [px, py] = q(a + (rnd() - 0.5) * r * 1.3, b + (rnd() - 0.5) * r * 1.2); d += C(px, py, (dots === 'apple' ? 2.7 : 1.5) * k + 0.3); }
+          P(g, d, dots === 'apple' ? '#e8392f' : dots === 'pink' ? '#ffd3e6' : '#ffffff', dots === 'apple' ? { stroke: '#8f1f18', 'stroke-width': r2(0.8 * k + 0.3) } : null); } };
+      const LIVE = ['#4b3b22', '#7c5333', '#3f9e37', '#6cc24f', '#aee87c'], MIDP = ['#6a5a40', '#8f7256', '#63ad55', '#8fcc73', '#bfe6a2'], PALE = [null, '#c6c0b4', '#c6e1b6', '#d6ebc9', '#e7f4dc'];
+      const DOTS = ['white', 'apple', 'white', 'pink', 'white', 'white', 'apple', 'pink'];
+      row(0.22, 700, (g, x0) => { P(g, 'M' + x0 + ' ' + HZ + 'V' + (HZ - 16) + 'Q' + (x0 + 175) + ' ' + (HZ - 28) + ' ' + (x0 + 350) + ' ' + (HZ - 17) + 'T' + (x0 + 700) + ' ' + (HZ - 16) + 'V' + HZ + 'Z', '#cfe7bf');
+        for (let i = 0; i < 14; i++) tree(g, x0 + 18 + i * 50, HZ - 14, 0.44 + (i * 37 % 10) / 70, PALE, 11 + i * 7); });
+      row(0.32, 744, (g, x0) => { for (let i = 0; i < 12; i++) tree(g, x0 + 30 + i * 62, HZ - 6, 0.68 + (i * 53 % 10) / 60, MIDP, 3 + i * 17, i % 3 ? 'white' : 'pink'); });
+      // the neighbours' houses, as the crib's backyard house (2026-12-14, the user: keep the houses and the fence, in the crib's look):
+      // clapboard walls, an orange trim under the eaves, white-framed windows with blue shutters; outlined as Stack's trees
+      const INK = '#4b3b22';
+      const house = (g, x, k, wall, board, roof, roofHi) => { const w = 150 * k, h = 62 * k, rh = 44 * k, y = HZ - 30, L = x - w / 2, T = y - h, ol = { stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' };
+        P(g, 'M' + r2(L) + ' ' + r2(T) + 'H' + r2(L + w) + 'V' + (y + 30) + 'H' + r2(L) + 'Z', wall, ol);
+        let d = ''; for (let yy = T + 7 * k; yy < y + 30; yy += 7 * k) d += 'M' + r2(L + 1) + ' ' + r2(yy) + 'H' + r2(L + w - 1); P(g, d, 'none', { stroke: board, 'stroke-width': 1.2 });
+        P(g, 'M' + r2(L - 2) + ' ' + r2(T) + 'H' + r2(L + w + 2) + 'V' + r2(T + 5 * k) + 'H' + r2(L - 2) + 'Z', '#d8691f', { stroke: INK, 'stroke-width': 1.4 });
+        const ox = 10 * k; P(g, 'M' + r2(L - ox) + ' ' + r2(T + 1) + 'L' + r2(x) + ' ' + r2(T - rh) + 'L' + r2(L + w + ox) + ' ' + r2(T + 1) + 'Z', roof, ol);
+        d = ''; for (let j = 1; j <= 3; j++) { const f = j / 4, yy = T - rh + rh * f; d += 'M' + r2(x - (w / 2 + ox) * f + 3) + ' ' + r2(yy) + 'H' + r2(x + (w / 2 + ox) * f - 3); } P(g, d, 'none', { stroke: roofHi, 'stroke-width': 1.4, 'stroke-linecap': 'round' });
+        [-0.28, 0.28].forEach(u => { const cx = x + u * w, ww = 22 * k, hh = 20 * k, wy = T + 14 * k;
+          P(g, 'M' + r2(cx - ww / 2 - 8 * k) + ' ' + r2(wy) + 'h' + r2(7 * k) + 'v' + r2(hh) + 'h' + r2(-7 * k) + 'ZM' + r2(cx + ww / 2 + k) + ' ' + r2(wy) + 'h' + r2(7 * k) + 'v' + r2(hh) + 'h' + r2(-7 * k) + 'Z', '#7cb6d3', { stroke: INK, 'stroke-width': 1.2 });
+          S('rect', { x: r2(cx - ww / 2), y: r2(wy), width: r2(ww), height: r2(hh), rx: 2, fill: 'url(#dkPane)', stroke: '#ffffff', 'stroke-width': 2.6 }, g);
+          P(g, 'M' + r2(cx) + ' ' + r2(wy) + 'v' + r2(hh) + 'M' + r2(cx - ww / 2) + ' ' + r2(wy + hh / 2) + 'h' + r2(ww), 'none', { stroke: '#ffffff', 'stroke-width': 1.8 });
+          S('rect', { x: r2(cx - ww / 2 - 1.3), y: r2(wy - 1.3), width: r2(ww + 2.6), height: r2(hh + 2.6), rx: 3, fill: 'none', stroke: INK, 'stroke-width': 1 }, g); }); };
+      const FT = 792, HS = [[150, 1, '#f6e7cf', '#e2cca6', '#d9826a', '#e9a28c'], [560, 0.85, '#ece3f4', '#d4c7e4', '#9a86c4', '#b7a6dc']];
+      // the near row: big outlined trees close together (some in blossom, some with apples), the houses among them, round bushes
+      // over the fence and the fence: weathered wooden pickets on two rails, as the crib's
+      row(0.45, FT, (g, x0) => { const inHouse = x => HS.some(([hx, k]) => Math.abs(x - hx) < 75 * k - 10);
+        for (let i = 0; i < 11; i++) { const x = 20 + i * 72; if (!inHouse(x)) tree(g, x0 + x, HZ + 2, 0.94 + (i * 71 % 10) / 45, LIVE, 5 + i * 13, DOTS[i % 8]); }
+        HS.forEach(([x, k, wall, board, roof, hi]) => house(g, x0 + x, k, wall, board, roof, hi));
+        const fy = HZ - 38; let bo = '', bd = '', bm = '', bl = '';
+        for (let x = 8; x < FT; x += 30) { if (inHouse(x)) continue; const r = 11 + (x * 7 % 5), cx = x0 + x, cy = fy + 2;
+          bo += C(cx, cy, r + 2.2); bd += C(cx, cy, r); bm += C(cx - r * 0.18, cy - r * 0.2, r * 0.74); bl += C(cx - r * 0.36, cy - r * 0.4, r * 0.3); }
+        S('rect', { x: x0, y: fy + 4, width: FT, height: HZ - fy - 2, fill: '#5daa45' }, g); P(g, bo, INK); P(g, bd, '#3f9e37'); P(g, bm, '#6cc24f'); P(g, bl, '#aee87c');
+        S('rect', { x: x0, y: fy + 10, width: FT, height: 6, fill: '#d8bf94', stroke: '#6e5236', 'stroke-width': 1 }, g); S('rect', { x: x0, y: fy + 26, width: FT, height: 6, fill: '#d8bf94', stroke: '#6e5236', 'stroke-width': 1 }, g);
+        let d = '', gr = ''; for (let x = x0; x < x0 + FT; x += 18) { d += 'M' + x + ' ' + (fy + 40) + 'V' + (fy + 6) + 'L' + (x + 6) + ' ' + fy + 'L' + (x + 12) + ' ' + (fy + 6) + 'V' + (fy + 40) + 'Z'; if (x % 36 === 0) gr += 'M' + (x + 5) + ' ' + (fy + 14) + 'v' + (10 + x % 7); }
+        P(g, d, '#ecdcbc', { stroke: '#6e5236', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }); P(g, gr, 'none', { stroke: '#cfb68a', 'stroke-width': 0.9, 'stroke-linecap': 'round' }); });
+      S('rect', { x: -20, y: HZ, width: W + 40, height: H - HZ + 20, fill: 'url(#dkGrass)' }, bg);
+      // the lawn: blades in little fans, flowers, mushrooms and stones (deeper down = bigger)
       row(0.8, 780, (g, x0) => { let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; let d = '';
-        for (let i = 0; i < 70; i++) { const x = x0 + rnd() * 780, y = HZ + 8 + rnd() * (CY - HZ - 10), k = 0.6 + (y - HZ) / (CY - HZ) * 0.8; d += 'M' + r2(x - 3 * k) + ' ' + r2(y) + 'q' + r2(k) + ' ' + r2(-6 * k) + ' ' + r2(2 * k) + ' ' + r2(-8 * k) + 'q' + r2(0.5 * k) + ' ' + r2(5 * k) + ' ' + r2(1.6 * k) + ' ' + r2(8 * k) + 'q' + r2(k) + ' ' + r2(-5 * k) + ' ' + r2(3 * k) + ' ' + r2(-7 * k) + 'q' + r2(-0.6 * k) + ' ' + r2(5 * k) + ' ' + r2(0.4 * k) + ' ' + r2(7 * k) + 'Z'; }
-        S('path', { d, fill: '#4f9a3e', opacity: 0.55 }, g); sd = 99;
+        for (let i = 0; i < 60; i++) { const x = x0 + rnd() * 780, y = HZ + 6 + rnd() * (CY - HZ - 6), k = 0.6 + (y - HZ) / (CY - HZ) * 0.8;
+          d += 'M' + r2(x - 3 * k) + ' ' + r2(y - 6 * k) + 'L' + r2(x - 1 * k) + ' ' + r2(y) + 'M' + r2(x + 0.4 * k) + ' ' + r2(y - 8 * k) + 'L' + r2(x) + ' ' + r2(y) + 'M' + r2(x + 3.2 * k) + ' ' + r2(y - 5.5 * k) + 'L' + r2(x + 1 * k) + ' ' + r2(y); }
+        P(g, d, 'none', { stroke: '#5fae46', 'stroke-width': 1.1, 'stroke-linecap': 'round' }); sd = 99;
         for (let i = 0; i < 14; i++) { const x = x0 + rnd() * 780, y = HZ + 12 + rnd() * (CY - HZ - 24), k = 0.7 + (y - HZ) / (CY - HZ) * 0.6, c = ['#ffd1e8', '#fff3a8', '#ffffff', '#d9c8ff'][i % 4];
-          for (let j = 0; j < 5; j++) S('circle', { cx: r2(x + Math.cos(j * 1.2566) * 2.6 * k), cy: r2(y + Math.sin(j * 1.2566) * 2.6 * k), r: r2(1.9 * k), fill: c }, g); S('circle', { cx: r2(x), cy: r2(y), r: r2(1.3 * k), fill: '#ffb84a' }, g); } });
-      // the court: a concrete strip along the front, its joints sliding with the world
-      S('rect', { x: -20, y: CY, width: W + 40, height: H - CY + 20, fill: 'url(#dkCourt)' }, bg); S('rect', { x: -20, y: CY, width: W + 40, height: 3, fill: '#cbbfab' }, bg);
+          let f = ''; for (let j = 0; j < 5; j++) f += C(x + Math.cos(j * 1.2566) * 2.6 * k, y + Math.sin(j * 1.2566) * 2.6 * k, 1.9 * k); P(g, f, c); P(g, C(x, y, 1.3 * k), '#ffb84a'); }
+        [[120, 0.4], [470, 0.75], [690, 0.3], [330, 0.15]].forEach(([x, u]) => { const y = HZ + 10 + u * (CY - HZ - 18), k = 1.6 + u * 1.1, mx = x0 + x;   // a mushroom
+          P(g, 'M' + r2(mx - 1.6 * k) + ' ' + r2(y) + 'V' + r2(y - 4 * k) + 'H' + r2(mx + 1.6 * k) + 'V' + r2(y) + 'Z', '#f6ecdc', { stroke: '#8a6a4a', 'stroke-width': 0.7 });
+          P(g, 'M' + r2(mx - 5 * k) + ' ' + r2(y - 3.6 * k) + 'Q' + r2(mx) + ' ' + r2(y - 10 * k) + ' ' + r2(mx + 5 * k) + ' ' + r2(y - 3.6 * k) + 'Z', '#d9824e', { stroke: '#7a4428', 'stroke-width': 0.8, 'stroke-linejoin': 'round' });
+          P(g, C(mx - 1.6 * k, y - 5.6 * k, 0.8 * k) + C(mx + 1.8 * k, y - 4.9 * k, 0.6 * k), '#fff4e6'); });
+        [[230, 0.55, 1.9], [560, 0.35, 1.5], [760, 0.7, 2.3], [380, 0.9, 1.7]].forEach(([x, u, k]) => { const y = HZ + 10 + u * (CY - HZ - 18), sx = x0 + x;   // a stone
+          P(g, 'M' + r2(sx - 7 * k) + ' ' + r2(y) + 'Q' + r2(sx - 6 * k) + ' ' + r2(y - 6 * k) + ' ' + r2(sx) + ' ' + r2(y - 6 * k) + 'Q' + r2(sx + 7 * k) + ' ' + r2(y - 6 * k) + ' ' + r2(sx + 7 * k) + ' ' + r2(y) + 'Z', '#9ea4ab', { stroke: '#6f757d', 'stroke-width': 0.8 });
+          P(g, 'M' + r2(sx - 4 * k) + ' ' + r2(y - 3.6 * k) + 'Q' + r2(sx) + ' ' + r2(y - 5.6 * k) + ' ' + r2(sx + 3 * k) + ' ' + r2(y - 4.4 * k), 'none', { stroke: '#c8cdd2', 'stroke-width': 1.2, 'stroke-linecap': 'round' }); }); });
+      // the sidewalk (the old court, in the new look; the user 2026-12-14): concrete slabs under a curb with an outlined edge, the joints
+      // cut with a bevel, speckles and hairline cracks, the lawn's blades over its edge; all sliding with the world
+      S('rect', { x: -20, y: CY, width: W + 40, height: H - CY + 20, fill: 'url(#dkCourt)' }, bg);
+      S('rect', { x: -20, y: CY, width: W + 40, height: 6, fill: '#f8f4ec' }, bg); S('rect', { x: -20, y: CY + 6, width: W + 40, height: 2, fill: '#c3b8a5' }, bg);
+      S('rect', { x: -20, y: CY - 0.8, width: W + 40, height: 1.8, fill: '#7d7262' }, bg);
       const JT = 936;
-      row(1, JT, (g, x0) => { let d = ''; for (let x = x0; x < x0 + JT; x += 156) d += 'M' + x + ' ' + (CY + 3) + 'L' + (x - 14) + ' ' + H; S('path', { d, stroke: '#c9bda9', 'stroke-width': 2, fill: 'none' }, g);
-        S('path', { d: 'M' + (x0 + 40) + ' ' + (CY + 22) + 'l26 -3l14 5M' + (x0 + 520) + ' ' + (CY + 34) + 'l18 4l20 -3', stroke: '#cdbfaa', 'stroke-width': 1.4, fill: 'none', 'stroke-linecap': 'round' }, g); });
+      row(1, JT, (g, x0) => { let sd = 31; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; let j = '', jh = '', d = '', e = '', b = '', ck = '';
+        for (let x = x0; x < x0 + JT; x += 156) { j += 'M' + x + ' ' + (CY + 8) + 'L' + (x - 14) + ' ' + H; jh += 'M' + (x + 2) + ' ' + (CY + 8) + 'L' + (x - 12) + ' ' + H; j += 'M' + (x + 2) + ' ' + CY + 'V' + (CY + 6); }
+        for (let i = 0; i < 60; i++) { const x = x0 + rnd() * JT, y = CY + 11 + rnd() * (H - CY - 12); d += C(x, y, 0.8 + rnd() * 0.7); }
+        for (let i = 0; i < 30; i++) { const x = x0 + rnd() * JT, y = CY + 11 + rnd() * (H - CY - 12); e += C(x, y, 0.7 + rnd() * 0.5); }
+        for (let x = x0 + 6; x < x0 + JT; x += 22 + rnd() * 26) b += 'M' + r2(x - 3) + ' ' + (CY - 5) + 'L' + r2(x - 1) + ' ' + (CY + 1) + 'M' + r2(x + 0.5) + ' ' + (CY - 7) + 'L' + r2(x) + ' ' + (CY + 1) + 'M' + r2(x + 3.4) + ' ' + (CY - 4.5) + 'L' + r2(x + 1) + ' ' + (CY + 1);
+        ck = 'M' + (x0 + 40) + ' ' + (CY + 24) + 'l14 -2l12 4l10 -3M' + (x0 + 520) + ' ' + (CY + 36) + 'l18 4l9 -2l11 1M' + (x0 + 790) + ' ' + (CY + 18) + 'l10 5l12 -1';
+        P(g, jh, 'none', { stroke: '#faf6ef', 'stroke-width': 1.4 }); P(g, j, 'none', { stroke: '#9f9483', 'stroke-width': 1.8 });
+        P(g, d, '#c9bfae'); P(g, e, '#fbf8f2'); P(g, ck, 'none', { stroke: '#aca18f', 'stroke-width': 1.1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        P(g, b, 'none', { stroke: '#5fae46', 'stroke-width': 1.2, 'stroke-linecap': 'round' }); });
       // ---------- layers the game moves ----------
       const hoopsB = S('g', {}, bg), glow = S('ellipse', { fill: 'none', 'stroke-width': 0, opacity: 0 }, bg), shK = S('ellipse', { rx: 21 * s, ry: 3 * s, fill: '#3a2a55', opacity: 0.16 }, bg), shB = S('ellipse', { rx: RB * s, ry: 2.6 * s, fill: '#3a2a55', opacity: 0.18 }, bg);
       const trailP = S('path', { fill: '#ffffff', opacity: 0.55 }, fg), slotA = S('g', {}, fg), hoopsF = S('g', {}, fg), slotB = S('g', {}, fg), crownG = S('g', { visibility: 'hidden' }, fg), coinsL = S('g', {}, fg);
