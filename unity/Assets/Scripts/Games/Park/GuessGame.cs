@@ -29,6 +29,8 @@ namespace SquishSquad.Games.Park
         public const int AlikeLevel = 6;
 
         public string Id => "guess";
+        /// <summary>The guess's time left, 0..1 (1 between guesses): the top pill's bar.</summary>
+        public double TimeLeft => _phase == "guess" && _cur != null && _cur.Opts.Length > 0 ? 1 - Math.Min(1, _t / _cur.Dur) : 1;
         public string Title => "Who's Squished?";
         public IList<string> How { get; } = new[]
         {
@@ -350,15 +352,8 @@ namespace SquishSquad.Games.Park
                 if (wl > 1) c.Svg("curL", "gcur", 206, 300, () => cur + "<rect x=\"202\" width=\"4\" height=\"300\" fill=\"#7a0a35\"/>", Affine.Translate(434, 166) * Affine.ScaleBy(wl / 206, 1), 1, 4);
                 if (wr > 1) c.Svg("curR", "gcurr", 206, 300, () => cur + "<rect x=\"0\" width=\"4\" height=\"300\" fill=\"#7a0a35\"/>", Affine.Translate(846 - wr, 166) * Affine.ScaleBy(wr / 206, 1), 1, 4);
             }
-            // the timer bar
-            if (_phase == "guess" && _cur.Opts.Length > 0)
-            {
-                double left = 1 - Math.Min(1, _t / _cur.Dur);
-                bool low = left < 0.3, blink = low && ((int)(t / 0.15) % 2 == 0);
-                c.Svg("timer", "gtimer", 400, 20, () => "<rect x=\"1.5\" y=\"1.5\" width=\"397\" height=\"17\" rx=\"8.5\" fill=\"#280850\" fill-opacity=\".7\" stroke=\"#fff\" stroke-width=\"3\"/>", ParkCanvas.At(440, 497), 1, 3);
-                if (left > 0.01) c.Svg("tfill", low ? "gtfl" : "gtfill", 394, 14, low, lo => $"<defs><linearGradient id=\"f\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"{(lo ? "#ff5c8a" : "#ffd23a")}\"/><stop offset=\"1\" stop-color=\"{(lo ? "#ff2d55" : "#ff9c0a")}\"/></linearGradient></defs><rect width=\"394\" height=\"14\" rx=\"6\" fill=\"url(#f)\"/>",
-                    Affine.Translate(443, 500) * Affine.ScaleBy(left, 1), blink ? 0.55 : 1, 1);
-            }
+            // (the guess's timer is in the top pill since 2026-12-14, the user: "instead of the progress bar of the level, have
+            // the progress bar for the time instead of being below the character": TimeLeft)
             // the happy face pops up beside the press when it's right
             if (_phase == "reveal" && _wasRight)
             {

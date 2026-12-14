@@ -286,13 +286,16 @@ namespace SquishSquad.Games.Park
             double x = G.FX + (G.FW - w) / 2, y = _gm.PillY;
             int hearts = Run.Hearts, prog = Run.Progress, per = Math.Max(1, Run.PerLevel);
             double shake = now - _heartHitAt < 500 ? Math.Sin((now - _heartHitAt) / 28) * 1.2 * Cq * (1 - (now - _heartHitAt) / 500) : 0;
+            // Who's Squished?: the bar is the guess's clock, not the level's (the user, 2026-12-14), in 1/200 steps
+            bool timer = Game is GuessGame;
+            if (timer) { prog = (int)Math.Round(((GuessGame)Game).TimeLeft * 200); per = 200; }
             if (_hudKey == null || hearts != _hudHearts || prog != _hudProg || per != _hudPer)
             {
-                if (_hudKey != null && (prog != _hudProg || hearts != _hudHearts)) _hudAt = now;
+                if (_hudKey != null && ((prog != _hudProg && !timer) || hearts != _hudHearts)) _hudAt = now;
                 _hudHearts = hearts; _hudProg = prog; _hudPer = per; _hudKey = "hud|" + hearts + "|" + prog + "/" + per;   // made when it changes
             }
             double pk = 1 - ParkArt.Jelly((now - _hudAt) / 1000, -0.1, 18);
-            Pu("hud", _hudKey, x, y, w, h, s => { YardGameModel.TopPill(s, k, hearts, (double)prog / per, bar); return s; },
+            Pu("hud", _hudKey, x, y, w, h, s => { YardGameModel.TopPill(s, k, hearts, (double)prog / per, bar, timer && prog < 0.3 * per); return s; },
                 Affine.Translate(shake, 0) * Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(pk, pk) * Affine.Translate(-(x + w / 2), -(y + h / 2)), 1, 6);
         }
         string _hudKey; int _hudHearts, _hudProg, _hudPer; double _hudAt = -1e9;

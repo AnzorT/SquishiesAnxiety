@@ -271,7 +271,7 @@ namespace SquishSquad.Games.Yard.View
         public double PillY => G.FY + 2.6 * Cq + (24 - PillDH / 2) * CribK;
         /// <summary>Squishdoku's top pill (PillDW x PillDH design dp) drawn into `s` at `k` units a dp: `hearts` of 3 left, the
         /// bar `frac` full.</summary>
-        public static void TopPill(UiSvg s, double k, int hearts, double frac, bool bar = true)
+        public static void TopPill(UiSvg s, double k, int hearts, double frac, bool bar = true, bool low = false)
         {
             double pw = PillDWFor(bar);
             var d = new UiSvg((float)pw, (float)PillDH);
@@ -297,7 +297,7 @@ namespace SquishSquad.Games.Yard.View
             if (f > 0.001)
             {
                 float fw = (float)Math.Max(gh, gw * f);
-                d.Box(gx, gy, fw, gh, new BoxStyle { Gradient = new[] { "#8ad8ae", "#3aa774", "#1f7650" }, Radius = 999 });
+                d.Box(gx, gy, fw, gh, new BoxStyle { Gradient = low ? new[] { "#f5a2ad", "#dc5a6c", "#a12d45" } : new[] { "#8ad8ae", "#3aa774", "#1f7650" }, Radius = 999 });   // (low: a clock's last 30 %, Squishdoku's ruby)
                 if (fw > 16) d.Raw($"<path d=\"M{F(gx + 7)} {F(gy + gh * 0.66f)} H{F(gx + fw - 7)}\" stroke=\"rgba(255,255,255,0.75)\" stroke-width=\"1.2\" stroke-dasharray=\"3 2.4\" stroke-linecap=\"round\" fill=\"none\"/>");
                 if (fw > 14) d.Box(gx + 6, gy + 2, fw - 12, 4.5f, new BoxStyle { Background = "rgba(255,255,255,0.5)", Radius = 9 });
             }
