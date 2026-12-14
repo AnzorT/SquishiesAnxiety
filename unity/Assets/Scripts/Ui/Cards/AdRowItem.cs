@@ -15,6 +15,10 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Ui.Cards
 {
+    /// <summary>An item that lets its card narrow (the ×2 gone): `Shrink` how far, 0..1 (in steps: the card is laid out
+    /// again at each), `NarrowW` its width then.</summary>
+    public interface IShrinks { double Shrink { get; } float NarrowW { get; } }
+
     /// <summary>A coins line that can show its coins doubled.</summary>
     public interface IDoubles { void Double(); }
 
@@ -46,7 +50,7 @@ namespace SquishSquad.Ui.Cards
 
     /// <summary>A row of buttons with the ×2 at `adAt` among them (gap `gap`, each at most as wide as it's built and all
     /// one width; in a SlideIn or not).</summary>
-    public sealed class AdRowItem : CardItem
+    public sealed class AdRowItem : CardItem, IShrinks
     {
         public const double AdMs = 6000, GoneMs = 500, Wait = 400;
         const int Steps = 90;
@@ -85,6 +89,8 @@ namespace SquishSquad.Ui.Cards
 
         public override void Measure(float colW)
         {
+            // (once: laid out again as the card narrows, the buttons keep their size; W stays the whole row's, centred)
+            if (_w > 0) return;
             int n = _row.Count;
             // every one as wide as the others were built (the trio's 105, Blitz's 195), as long as the row fits
             float want = _want;
@@ -133,6 +139,21 @@ namespace SquishSquad.Ui.Cards
             _ringSvg[step] = m;
             return m;
         }
+
+        /// <summary>How far it's gone (0..1, eased), at the clock's now.</summary>
+        double Gone(double now)
+        {
+            double left = double.IsNaN(_t0) ? 1 : 1 - Math.Max(0, now - _t0) / AdMs;
+            double end = !double.IsNaN(_goneAt) ? _goneAt : left <= 0 ? _t0 + AdMs : double.NaN;
+            if (double.IsNaN(end)) return 0;
+            double g = Math.Max(0, Math.Min(1, (now - end) / GoneMs));
+            return g * g * (3 - 2 * g);
+        }
+
+        /// <summary>The card narrows with it (the user, 2026-12-14: "the game over popup doesn't change its width"), in 14
+        /// steps over its 0.5 s, as the park games' card.</summary>
+        public double Shrink => Math.Round(Gone(Ticker.Default.Now) * 14) / 14;
+        public float NarrowW => (_row.Count - 1) * _w + (_row.Count - 2) * _gap;
 
         public override void Mount()
         {

@@ -145,6 +145,8 @@ namespace SquishSquad.Ui.Cards
                 var all = new List<CardItem>(Left); all.AddRange(Right);
                 foreach (var i in all) i.Compact = true;
                 float inner = Measure(all, colW, ColumnGap);
+                // (the ×2 gone: as narrow as what's left needs, `_shrink` of the way there)
+                if (_shrink > 0) { CardW = Narrowed(all, CardW, 12 + 32); colW = CardW - 12 - 32; inner = Measure(all, colW, ColumnGap); }
                 fillH = inner + 16;
                 Place(all, 22, 14, colW, ColumnGap);
             }
@@ -186,6 +188,20 @@ namespace SquishSquad.Ui.Cards
 
         public const float Gap = 6, ColumnGap = 3;
 
+        double _shrink;
+        /// <summary>An IShrinks item's step (the ×2 going): laid out again at each.</summary>
+        public static double ShrinkOf(IEnumerable<CardItem> items) { foreach (var i in items) if (i is IShrinks s) return s.Shrink; return 0; }
+        /// <summary>The card's width `shrink` of the way from `full` to what its items need with the ×2 gone (measured at
+        /// `full`; `pad`: the fill's sides and the frame).</summary>
+        public static float Narrowed(List<CardItem> items, float full, float pad, double shrink)
+        {
+            float need = 0;
+            foreach (var i in items) need = Math.Max(need, i is IShrinks s ? s.NarrowW : i.W);
+            float to = Math.Min(full, need + pad + 24);
+            return Snap(full + (to - full) * shrink);
+        }
+        float Narrowed(List<CardItem> items, float full, float pad) => Narrowed(items, full, pad, _shrink);
+
         static float Measure(List<CardItem> col, float colW, float gap = Gap)
         {
             float h = 0;
@@ -213,6 +229,7 @@ namespace SquishSquad.Ui.Cards
         /// <summary>Places every layer for the clock's current time (call after the Ticker's tick).</summary>
         public void Update()
         {
+            if (Shown && !_empty) { double sk = ShrinkOf(Items); if (sk != _shrink) { _shrink = sk; Layout(); } }
             double t = _t.GetValue();
             CardTransform = Affine.Translate(CardX, CardY) * Fx.About(CardW, CardH, Affine.Translate(0, Rise.Evaluate(t)) * Affine.ScaleBy(Grow.Evaluate(t), Grow.Evaluate(t)));
             float op = (float)CardOp.Evaluate(t);
