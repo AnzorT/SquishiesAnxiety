@@ -39,7 +39,8 @@ namespace SquishSquad.Games.Yard
         public static int CoinsOf(string coins) { var m = Num.Match(coins ?? ""); return m.Success && int.TryParse(m.Value, out var n) ? n : 0; }
         /// <summary>The card as Unity shows it once paid (2026-12-14): its coins ("+12", doubled once the ×2's ad is
         /// watched) and the ×2's state (see Ad).</summary>
-        public void Paid(int coins, bool doubled, bool adReady) { Coins = "+" + (doubled ? 2 * coins : coins); Ad = coins <= 0 ? 0 : doubled ? 3 : adReady ? 1 : 2; }
+        /// (No stars on it either, the user, 2026-12-14: the score, the coins and the buttons, as the park games' card.)
+        public void Paid(int coins, bool doubled, bool adReady) { Coins = "+" + (doubled ? 2 * coins : coins); Ad = coins <= 0 ? 0 : doubled ? 3 : adReady ? 1 : 2; Stars = -1; }
         }
         public Result Res;
     }
