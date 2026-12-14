@@ -1291,6 +1291,79 @@ export const PATCHES = [
     find: "      quad([[-0.95, -0.4], [0.95, -0.4], [0.95, 5.2], [-0.95, 5.2]], { fill: '#dcd6cc' }); for (let z = -0.4; z < 5.2; z += 0.6) quad([[-0.95, z], [0.95, z], [0.95, z + 0.012], [-0.95, z + 0.012]], { fill: '#c7c0b4' });\n      quad([[-0.95, -0.4], [-0.9, -0.4], [-0.9, 5.2], [-0.95, 5.2]], { fill: '#c2bbae' }); quad([[0.9, -0.4], [0.95, -0.4], [0.95, 5.2], [0.9, 5.2]], { fill: '#c2bbae' });",
     replace: "      // (2026-12-14, the outdoor look: YARD_SCENERY.md) concrete slabs with beveled joints between curbs outlined dark, speckles\n      quad([[-0.95, -0.4], [0.95, -0.4], [0.95, 5.2], [-0.95, 5.2]], { fill: '#e8e1d5' });\n      for (let z = -0.4; z < 5.2; z += 0.6) { quad([[-0.86, z + 0.012], [0.86, z + 0.012], [0.86, z + 0.026], [-0.86, z + 0.026]], { fill: '#faf6ef' }); quad([[-0.86, z], [0.86, z], [0.86, z + 0.012], [-0.86, z + 0.012]], { fill: '#9f9483' }); }\n      { const rnd = YG.ST.rnd(31); let d = '', e = ''; for (let i = 0; i < 90; i++) { const s = P(-0.84 + rnd() * 1.68, 0, -0.3 + rnd() * 5.4), r = r2((0.6 + rnd() * 0.8) * s[2] / 245.7); if (i % 3) d += YG.ST.C(s[0], s[1], r); else e += YG.ST.C(s[0], s[1], r); } YG.ST.P(bg, d, '#cbc1b0'); YG.ST.P(bg, e, '#fbf8f2'); }\n      [-1, 1].forEach(sd => { quad([[sd * 0.86, -0.4], [sd * 0.95, -0.4], [sd * 0.95, 5.2], [sd * 0.86, 5.2]], { fill: '#f8f4ec' }); quad([[sd * 0.855, -0.4], [sd * 0.875, -0.4], [sd * 0.875, 5.2], [sd * 0.855, 5.2]], { fill: '#c3b8a5' }); quad([[sd * 0.945, -0.4], [sd * 0.965, -0.4], [sd * 0.965, 5.2], [sd * 0.945, 5.2]], { fill: '#7d7262' }); });",
   },
+  // ---- Ping-Pong (yg-pong.js): the backyard in the outdoor look (2026-12-14, YARD_SCENERY.md: Squish Stack's, as Bounce Dunk's) ----
+  {
+    file: 'yg-pong.js',
+    why: "Stack's sky (YARD_SCENERY.md)",
+    find: "<stop offset=\"0\" stop-color=\"#62b4f0\"/><stop offset=\"0.7\" stop-color=\"#aedcfa\"/><stop offset=\"1\" stop-color=\"#e2f4ff\"/>",
+    replace: "<stop offset=\"0\" stop-color=\"#5f9fd5\"/><stop offset=\"0.6\" stop-color=\"#9dcff0\"/><stop offset=\"1\" stop-color=\"#d6edf2\"/>",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Stack's lawn",
+    find: "<stop offset=\"0\" stop-color=\"#8fcf62\"/><stop offset=\"1\" stop-color=\"#4f9a3c\"/>",
+    replace: "<stop offset=\"0\" stop-color=\"#b2df8a\"/><stop offset=\"1\" stop-color=\"#8ccc66\"/>",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Stack's sun and clouds",
+    find: "        [[40, 96, 0.7], [210, 70, 0.55], [430, 104, 0.6], [-90, 70, 0.5], [620, 80, 0.6], [760, 60, 0.5]].forEach(([x, y, k]) => { const g = S('g', { transform: 'translate(' + x + ' ' + y + ') scale(' + k + ')', opacity: 0.92 }, sv); [[-28, 6, 17], [-6, -6, 24], [20, 0, 20], [38, 8, 13], [4, 10, 18], [-18, 12, 14]].forEach(([a, b2, r]) => S('circle', { cx: a, cy: b2, r, fill: '#ffffff' }, g)); });",
+    replace: "        YG.ST.sky(S('g', {}, sv), 0, 0, 560, 40, 0.9); [[40, 96, 0.7], [210, 70, 0.55], [430, 104, 0.6], [-90, 70, 0.5], [620, 80, 0.6], [760, 60, 0.5]].forEach(([x, y, k]) => YG.ST.cloud(sv, x, y, k));",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the far row: pale trees and two neighbours' houses in the crib's look, over the fence",
+    find: "        { let d = 'M-160 150'; for (let x = -160; x <= W + 160; x += 14) d += 'Q' + (x + 7) + ' ' + (122 - ((x * 37 + 999) % 21)) + ' ' + (x + 14) + ' ' + (134 - ((x * 53 + 999) % 11)); S('path', { d: d + 'V190H-160Z', fill: '#8fbf9a', opacity: 0.8 }, far); }\n        S('path', { d: 'M-40 128L-6 104L28 128V170H-40Z', fill: '#c9a596', opacity: 0.8 }, far); S('path', { d: 'M370 124L404 100L438 124V170H370Z', fill: '#c9a596', opacity: 0.8 }, far); S('path', { d: 'M600 126L640 98L680 126V170H600Z', fill: '#c9a596', opacity: 0.8 }, far); S('path', { d: 'M760 128L792 106L824 128V170H760Z', fill: '#c9a596', opacity: 0.75 }, far);",
+    replace: "        YG.ST.trees(far, -150, W + 160, 152, 40, 0.42, YG.ST.PALE, 11); YG.ST.house(far, 40, 150, 0.55, YG.ST.HOUSES[0]); YG.ST.house(far, 640, 150, 0.5, YG.ST.HOUSES[1]);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the big trees behind the fence outlined, as Stack's",
+    find: "        const tree = (x, z, h, r, c1, c2) => { const a = gp(x, z), k = a[2]; S('path', { d: 'M' + r2(a[0] - 0.12 * k) + ' ' + r2(a[1]) + 'L' + r2(a[0] - 0.07 * k) + ' ' + r2(a[1] - h * k) + 'L' + r2(a[0] + 0.07 * k) + ' ' + r2(a[1] - h * k) + 'L' + r2(a[0] + 0.12 * k) + ' ' + r2(a[1]) + 'Z', fill: '#7a5034' }, sv);\n          [[-0.7, -h - 0.1, r * 0.8, c1], [0.65, -h, r * 0.85, c1], [0, -h - 0.7, r, c2], [-0.35, -h - 1.1, r * 0.7, c2], [0.4, -h - 1.0, r * 0.66, c2], [0.05, -h - 0.3, r * 0.8, c2]].forEach(([dx, dy, rr, c]) => S('circle', { cx: r2(a[0] + dx * k), cy: r2(a[1] + dy * k), r: r2(rr * k), fill: c }, sv)); };",
+    replace: "        const tree = (x, z, h, r, c1, c2) => { const a = gp(x, z); YG.ST.tree(sv, a[0], a[1], (h + 1.6) * a[2] / 200, YG.ST.LIVE, Math.round(x * 7 + 50), ['white', 'apple', 'pink'][Math.abs(Math.round(x)) % 3]); };",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the fence as the crib's: wooden pickets, rails, a hedge and bushes",
+    find: "        quad([[-10, 0, GZ], [10, 0, GZ], [10, 1.45, GZ], [-10, 1.45, GZ]], { fill: 'url(#ppFence)' }, sv);\n        { const g = S('g', { stroke: '#8a5a30', 'stroke-width': 0.9, opacity: 0.7 }, sv); for (let x = -10; x <= 10; x += 0.16) line([[x, 0, GZ], [x, 1.45, GZ]], {}, g); }\n        [0.25, 1.2].forEach(y => quad([[-10, y, GZ - 0.02], [10, y, GZ - 0.02], [10, y + 0.09, GZ - 0.02], [-10, y + 0.09, GZ - 0.02]], { fill: '#9a6436' }, sv));\n        for (let x = -9.8; x <= 10; x += 1.8) quad([[x - 0.05, 0, GZ - 0.03], [x + 0.05, 0, GZ - 0.03], [x + 0.05, 1.52, GZ - 0.03], [x - 0.05, 1.52, GZ - 0.03]], { fill: '#8a5a30' }, sv);",
+    replace: "        { const a = gp(-10, GZ), b = gp(10, GZ), fh = 1.45 * a[2]; YG.ST.fence(sv, a[0], b[0], a[1] - fh, fh); }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the shed outlined",
+    find: "'V' + Y(0) + 'Z', fill: '#b9d0e6' }, sv);",
+    replace: "'V' + Y(0) + 'Z', fill: '#b9d0e6', stroke: '#4b3b22', 'stroke-width': 1.6 }, sv);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "(its roof)",
+    find: "'L' + X(0.95) + ' ' + Y(1.65) + 'Z', fill: '#b8604a' }, sv);",
+    replace: "'L' + X(0.95) + ' ' + Y(1.65) + 'Z', fill: '#d9826a', stroke: '#4b3b22', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, sv);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the tyre swing's tree as Stack's",
+    find: "          S('path', { d: 'M' + r2(a[0] - 0.14 * k) + ' ' + r2(a[1]) + 'L' + r2(a[0] - 0.08 * k) + ' ' + r2(a[1] - 2.2 * k) + 'L' + r2(a[0] + 0.08 * k) + ' ' + r2(a[1] - 2.2 * k) + 'L' + r2(a[0] + 0.14 * k) + ' ' + r2(a[1]) + 'Z', fill: '#7a5034' }, sv);",
+    replace: "          YG.ST.tree(sv, a[0], a[1], 3.9 * k / 140 * 1.0, YG.ST.LIVE, 77, 'apple');",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "(its old leaves: Stack's tree has them)",
+    find: "          [[-0.6, -2.5, 0.8, '#4f9a3e'], [0.55, -2.4, 0.75, '#4f9a3e'], [0, -3.0, 0.9, '#5aa84a'], [-0.3, -3.5, 0.6, '#66b456'], [0.4, -3.4, 0.55, '#66b456']].forEach(([dx, dy, r, c]) => S('circle', { cx: r2(a[0] + dx * k), cy: r2(a[1] + dy * k), r: r2(r * k), fill: c }, sv)); }",
+    replace: "        }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the lawn's tufts without the opacity (a layer each)",
+    find: "fill: '#3f8a34', opacity: 0.6 }, sv);",
+    replace: "fill: '#5fae46' }, sv);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "no warm wash over the scene: Stack's colours stay clear",
+    find: "        S('rect', { x: -160, y: -20, width: W + 320, height: H + 40, fill: 'url(#ppSun)' }, sv);",
+    replace: "        // (no warm wash: Squish Stack's colours stay clear, YARD_SCENERY.md)",
+  },
 ];
 
 // A stroke under a small Gaussian blur (stdDeviation ~1.6), drawn instead as five see-through strokes of growing width
