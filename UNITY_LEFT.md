@@ -16,6 +16,15 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   the results card), `ParkGameScreen` (the host: pictures preloaded and freed on close, best "score|level" in
   PlayerPrefs `parkgames.v1.<id>`)). One run each: 3 hearts; a level every 5-8 successes; each level faster; twists
   per GAMES.md (the card pauses the run 2.6 s). Coins = min(150, 4 x (level - 1) + score / 150), XP = min(45, 3 x level).
+- **The ×2 on the results** (the user, 2026-12-14; park games and backyard games): a purple "×2" button with a TV and
+  play mark in the buttons' row, between the two (the user didn't want it green or by the coins; `YardGameArt.Result`,
+  `YardUi.Result.Ad` / `Paid`); watching a rewarded ad (`Ui/AdHook`) pays the round's coins once more and the coins
+  line shows them doubled, in purple, the button gone. Free with Remove Ads (as the
+  other rewarded ads), dimmed while its ad loads. Park: `ParkGameView.Doubled` -> `ParkGameScreen.Earn`. The backyard
+  games now **pay their coins** (they were "+N coins (preview)", never paid): `YardScreen.Coins` on the results ->
+  `HouseScreen.Earn`, the card showing "+N" (the page's rates: max(1, round(score x coinK)) per game). Checked off
+  Unity: the park tool's `shots` (`<game>-result-x2`, the ×2 paying exactly the run's coins, all five) and yard-test
+  `shots` (`ONLY=result`: `-result`, `-result-x2`). Not run in Unity or with a real ad yet; the A15 `lab.sh` is still to do.
 - Park: `park.json` has the five (open) and their cards (`Park/cards/<id>`, made by `tools/unity/park-games/make-cards.py`).
   `MenuScreen.PlayGame` opens them with `OpenParkGame` (offline wallet or CribCoins; XP as the house's).
 - Art: `Resources/Park/games/` (shadow cut-outs, eyes-closed bodies for Seesaw, Squeeze's walls and lawn, the lift's

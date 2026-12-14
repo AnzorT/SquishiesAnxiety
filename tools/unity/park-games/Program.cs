@@ -58,7 +58,9 @@ public static partial class Program
         int bad = 0;
         _now = 1000;
         var game = ParkGames.Make(id);
-        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 12345 };
+        // (an ad that's loaded and watched at once: the ×2 on the results)
+        int doubled = 0;
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 12345, AdReady = () => true, ShowAd = back => back(), Doubled = n => doubled += n };
         long bestScore = 0; int bestLv = 0, coins = 0;
         v.Best = () => (bestScore, bestLv);
         v.Finished = (s, l, c, x) => { bestScore = s; bestLv = l; coins = c; };
@@ -87,6 +89,10 @@ public static partial class Program
         }
         Frames(v, 40);
         Shot(v, dir, id + "-result");
+        // the ×2: its ad watched, the coins paid again (once) and shown doubled
+        v.TestDouble(); v.TestDouble(); Frames(v, 10);
+        Shot(v, dir, id + "-result-x2");
+        if (doubled != coins) { Console.WriteLine($"  {id}: the ×2 paid {doubled}, not {coins}"); bad++; }
         Console.WriteLine($"{id}: {frames / 60.0:0}s, level {v.Run.Level}, score {v.Run.Score}, hearts {v.Run.Hearts}, coins {coins}, slowest frame {maxMs:0.0} ms (off the phone)");
         if (v.Phase != "result") { Console.WriteLine($"  {id}: no results card"); bad++; }
         if (v.Run.Level < 3) { Console.WriteLine($"  {id}: the bot didn't reach level 3"); bad++; }

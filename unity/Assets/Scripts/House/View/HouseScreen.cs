@@ -897,6 +897,7 @@ namespace SquishSquad.House.View
                 _squad.Freeze(true);
             };
             _yard.Played = (k, n) => Tired(new[] { k }, n);
+            _yard.Coins = n => Earn?.Invoke(n);   // (2026-12-14: the yard games pay their coins, and the ×2's)
             _yard.OnExit = () => { _overGone = Time.frameCount; _yard = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
 
