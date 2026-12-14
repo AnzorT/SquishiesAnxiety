@@ -101,6 +101,8 @@ namespace SquishSquad.Games.Park
         }
 
         public void Demo(ParkRun run) { R = run; Reset(); Runner("mittens"); var w = Spawn("tall", "hedge", false); w.X = 900; }
+        /// <summary>(tests) the runner every run (null: a random upright one).</summary>
+        public static string TestRunner;
         void Runner(string key)
         {
             _runner = key; _bx = ParkRigBoxes.Of(key); _rk = RunH / _bx.h;
@@ -111,7 +113,7 @@ namespace SquishSquad.Games.Park
             R = run; Reset();
             // an upright squishy runs best
             var up = new List<string>(); foreach (var k in ParkRoster.Keys) { var b = ParkRigBoxes.Of(k); double hw = b.h / Math.Max(1, b.w); if (hw > 0.9 && hw < 1.6) up.Add(k); }
-            Runner(up.Count > 0 ? R.Pick(up) : "mittens");
+            Runner(TestRunner ?? (up.Count > 0 ? R.Pick(up) : "mittens"));
             _spawnIn = 1.4;
         }
         void Reset()

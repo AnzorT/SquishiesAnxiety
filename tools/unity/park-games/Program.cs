@@ -23,6 +23,7 @@ public static partial class Program
 
     public static int Main(string[] args)
     {
+        SquishSquad.Games.Park.SqueezeGame.TestRunner = Environment.GetEnvironmentVariable("VRUNNER");
         var opts = new JsonSerializerOptions { IncludeFields = true };
         UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);
