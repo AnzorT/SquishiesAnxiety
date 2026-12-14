@@ -36,6 +36,7 @@ namespace SquishSquad.Creatures.Js.Gen
             ("fruit-house.js", S_fruit_house_js.Run),
             ("pet-anims.js", S_pet_anims_js.Run),
             ("pet-pokes.js", S_pet_pokes_js.Run),
+            ("pet-holds.js", S_pet_holds_js.Run),
             ("pet-eats.js", S_pet_eats_js.Run),
             ("snack-anims.js", S_snack_anims_js.Run),
             ("snack-pokes.js", S_snack_pokes_js.Run),
