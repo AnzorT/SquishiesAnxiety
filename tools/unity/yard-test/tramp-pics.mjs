@@ -3,7 +3,7 @@
 // by the house's draw host (__house.variant, as HouseDraw / the Catalog's cards do) in Node, then drawn to PNG (trimmed,
 // transparent, 360 px wide) by Chromium into unity/Assets/Resources/Yard/game/tramp-old.png / tramp-sport.png.
 //   node tools/unity/rig/bundle.mjs && node tools/unity/yard-test/tramp-pics.mjs
-import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import zlib from 'node:zlib'; import { createRequire } from 'node:module';
+import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import zlib from 'node:zlib'; import { createRequire } from 'node:module'; import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const R = (f) => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(REPO, 'unity/Assets/Resources/Rig', f))));
@@ -13,6 +13,9 @@ for (const [n, c] of scripts) { try { vm.runInContext(c, ctx, { filename: n }); 
 for (let i = 0; i < 20; i++) vm.runInContext('__clock.frame(40)', ctx);
 vm.runInContext('__house.init()', ctx);
 vm.runInContext('__house.geo("backyard")', ctx);
+const sha = (t) => crypto.createHash('sha1').update(t).digest('hex').slice(0, 16);
+const stripSmil = (t) => t.replace(/<(animate|animateTransform|animateMotion|set|animateColor)\b[^>]*\/>/g, '').replace(/<(animate|animateTransform|animateMotion|set|animateColor)\b[^>]*>[\s\S]*?<\/\1>/g, '');
+const canonIds = (t) => { const m = new Map(); for (const x of t.matchAll(/\bid="([^"]+)"/g)) if (!m.has(x[1])) m.set(x[1], 'k' + m.size); return t.replace(/(\bid=")([^"]+)(")|(url\(#)([^)]+)(\))|(href="#)([^"]+)(")/g, (all, a1, a2, a3, b1, b2, b3, c1, c2, c3) => a1 ? a1 + (m.get(a2) || a2) + a3 : b1 ? b1 + (m.get(b2) || b2) + b3 : c1 + (m.get(c2) || c2) + c3); };
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch(); const page = await browser.newPage({ deviceScaleFactor: 1 });
 const out = path.join(REPO, 'unity/Assets/Resources/Yard/game');
@@ -29,6 +32,6 @@ for (const [id, name] of [['YRD-120', 'tramp-old'], ['YRD-121', 'tramp-sport']])
   });
   await page.setViewportSize({ width: box.w, height: box.h });
   await page.locator('svg').screenshot({ path: path.join(out, name + '.png'), omitBackground: true });
-  console.log(name, box.w + 'x' + box.h);
+  console.log(name, box.w + 'x' + box.h, id, sha(canonIds(stripSmil(svg))));
 }
 await browser.close();
