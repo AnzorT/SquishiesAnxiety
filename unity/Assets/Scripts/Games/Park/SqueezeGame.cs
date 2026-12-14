@@ -466,27 +466,24 @@ namespace SquishSquad.Games.Park
                 // swaying where it sat down, dizzy
                 double cu = _t - _crashAt;
                 lean = 0;
-                // (up on the wall where it hit, sliding slowly down it)
-                if (cu < 0.12) { kb = 14 * cu / 0.12; lift = 70 * cu / 0.12; }
-                else if (cu < SplatS) { kb = 14 + Math.Sin(cu * 40) * 2 * (1 - cu / SplatS); lift = 70 - 46 * (cu - 0.12) / (SplatS - 0.12); }
+                // (stuck up on the wall where it hit, not sliding: the user, "he is dripping down")
+                if (cu < 0.12) { kb = 14 * cu / 0.12; lift = 50 * cu / 0.12; }
+                else if (cu < SplatS) { kb = 14 + Math.Sin(cu * 40) * 2 * (1 - cu / SplatS); lift = 50; }
                 else
                 {
                     double pu = Math.Min(1, (cu - SplatS) / 0.4), e = 1 - (1 - pu) * (1 - pu);
-                    kb = 14 - 60 * e; lift = 24 * (1 - pu) + Math.Sin(pu * Math.PI) * 26;
+                    kb = 14 - 60 * e; lift = 50 * (1 - e) + Math.Sin(pu * Math.PI) * 22;
                     lean = -10 * Math.Sin(pu * Math.PI) + (pu >= 1 ? 7 * Math.Sin((cu - SplatS - 0.4) * 3.2) : 0);
                 }
             }
-            // its smear on the wall: where it hit, streaked down as it slid, fading once it's peeled off
+            // its smear on the wall where it hit, fading once it's peeled off
             if (_crashAt >= 0)
             {
-                double cu = _t - _crashAt, grow = Math.Min(1, cu / 0.12), streak = ParkRun.Clamp((cu - 0.12) / (SplatS - 0.12), 0, 1);
+                double cu = _t - _crashAt, grow = Math.Min(1, cu / 0.12);
                 double fade = cu < SplatS + 0.3 ? 1 : Math.Max(0.35, 1 - (cu - SplatS - 0.3) / 1.2);
-                double sw = _bx.w * _rk * 1.7, top = GY - 70 - _bx.h * _rk * 0.62 / 2 - 60;   // (its middle where the body hit)
+                double sw = _bx.w * _rk * 1.7, top = GY - 50 - _bx.h * _rk * 0.62 / 2 - 60;   // (its middle where the body hit)
                 c.Svg("smear", "sqsmear", 200, 200, () => "<g fill=\"#5a3a18\" fill-opacity=\".22\"><ellipse cx=\"100\" cy=\"60\" rx=\"92\" ry=\"52\"/><circle cx=\"14\" cy=\"30\" r=\"9\"/><circle cx=\"186\" cy=\"44\" r=\"7\"/><circle cx=\"40\" cy=\"4\" r=\"5\"/><circle cx=\"168\" cy=\"6\" r=\"6\"/></g>",
                     Affine.Translate(RX + 14, top) * Affine.ScaleBy(sw / 200 * grow, 1) * Affine.Translate(-100, 0), 0.9 * fade, 4);
-                if (streak > 0)
-                    c.Svg("smear2", "sqsmear2", 200, 100, () => "<g fill=\"#5a3a18\" fill-opacity=\".16\"><path d=\"M30 0 H170 Q160 50 150 100 H50 Q40 50 30 0 Z\"/><rect x=\"62\" y=\"0\" width=\"10\" height=\"100\" rx=\"5\"/></g>",
-                        Affine.Translate(RX + 14, top + 60) * Affine.ScaleBy(sw / 200, 46 * streak / 100) * Affine.Translate(-100, 0), 0.9 * fade, 2);
             }
             bool blink = _blinkWall != null && ((int)(t / 0.07) % 2 == 1);
             // how long the shape still holds: a little bar in its colour under it, emptying (20 steps)
@@ -555,7 +552,10 @@ namespace SquishSquad.Games.Park
             if (_crashAt >= 0)
             {
                 // squashed against the wall: eyes screwed shut, mouth squished; then dizzy: eyes half shut, a wobbly frown
-                if (_t - _crashAt < SplatS) { Add(E, "close", 0.9); Add(E, "mw", 0.5); Add(E, "open", 0.35); Add(E, "frown", 0.7); }
+                // (arms and legs flung out like a starfish, so they show round the pancake - the user, "his arms and legs streched abit
+                // out so we can see thme". Mittens' short paws, on its own hand frame, also need its hands pulled out; the same pull
+                // on the others (scaled by how wide their paws sit) made bunbun's arms noodles across the screen)
+                if (_t - _crashAt < SplatS) { Add(E, "close", 0.9); Add(E, "mw", 0.5); Add(E, "open", 0.35); Add(E, "frown", 0.7); Add(E, "armL", 100); Add(E, "armR", 100); Add(E, "sit", 1); Add(E, "footL", -6); Add(E, "footR", -6); if (_runner == "mittens") { Add(E, "hLx", -14); Add(E, "hRx", 14); Add(E, "hLz", -10); Add(E, "hRz", -10); } }
                 else { Add(E, "close", 0.5); Add(E, "open", 0.3); Add(E, "frown", 0.5); Add(E, "smile", -0.3); Add(E, "htilt", 8 * Math.Sin(t * 3.2)); }
             }
             else if (frozen)
