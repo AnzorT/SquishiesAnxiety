@@ -422,17 +422,21 @@ namespace SquishSquad.Games.Park
         void DrawChips(ParkCanvas c)
         {
             int right = _right, streak = _streak;
-            // (2026-12-14, the user: "alter their textures and put them right next to each other below the who's squished":
-            // the hub's wooden plaque with brown words, side by side under the title's chip)
+            // (2026-12-14, the user: their textures the HUD's and "below the squish-o-matic machine": the hub's wooden
+            // plaque, one line each ("FOUND 3"), side by side under the machine's base, where its timer bar was)
+            const double CW = 146, CH = 36, CY = 483;
             Func<UiSvg, string, int, UiSvg> wood = (s, label, n) =>
             {
-                SquishSquad.Games.Yard.View.YardGameModel.WoodPlaque(s, 0, 0, 132, 59, 29.5f);
-                var lt = ParkArt.Text(12.5, "#7a4a22", ParkArt.Nun); lt.LetterSpacing = 0.6f;
-                s.Text(label, 0, 9, lt, 132, 0.5f); s.Text(n.ToString(), 0, 24, ParkArt.Text(25, "#5b3418"), 132, 0.5f);
+                SquishSquad.Games.Yard.View.YardGameModel.WoodPlaque(s, 0, 0, (float)CW, (float)CH - 3, (float)(CH - 3) / 2);
+                var lt = ParkArt.Text(13, "#7a4a22", ParkArt.Nun); lt.LetterSpacing = 0.6f;
+                var nt = ParkArt.Text(19, "#5b3418");
+                string v = n.ToString();
+                float lw = UiSvg.BoxWidth(label, lt), vw = UiSvg.BoxWidth(v, nt), x0 = (float)(CW - lw - 8 - vw) / 2;
+                s.Text(label, x0, (float)(CH - 3 - UiSvg.LineBox(lt)) / 2 + 1, lt); s.Text(v, x0 + lw + 8, (float)(CH - 3 - UiSvg.LineBox(nt)) / 2, nt);
                 return s;
             };
-            c.Ui("found", ParkCanvas.K("gfound", right), 132, 62, right, (s, n) => wood(s, "FOUND", n), ParkCanvas.At(-34, 112), 1, 4);
-            c.Ui("streak", ParkCanvas.K("gstreak", streak), 132, 62, streak, (s, n) => wood(s, "STREAK", n), ParkCanvas.At(-34 + 132 + 10, 112), 1, 4);
+            c.Ui("found", ParkCanvas.K("gfound", right), CW, CH, right, (s, n) => wood(s, "FOUND", n), ParkCanvas.At(640 - CW - 6, CY), 1, 4);
+            c.Ui("streak", ParkCanvas.K("gstreak", streak), CW, CH, streak, (s, n) => wood(s, "STREAK", n), ParkCanvas.At(640 + 6, CY), 1, 4);
             if (_cur != null && _cur.Opts.Length > 0 && (_cur.Variant != "flat" || _cur.Extra != null || _cur.Alike || _cur.Shuffle))
             {
                 string label = _cur.Label;
