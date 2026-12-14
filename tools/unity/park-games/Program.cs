@@ -42,6 +42,7 @@ public static partial class Program
         if (args.Length > 2 && args[0] == "ssidea") { Directory.CreateDirectory(dir); SeesawIdea(dir, args[2]); return 0; }
         if (args.Length > 2 && args[0] == "liftidea") { Directory.CreateDirectory(dir); LiftIdea(dir, args[2]); return 0; }
         if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
+        if (args.Length > 1 && args[0] == "huds") { Directory.CreateDirectory(dir); Huds(dir, args.Skip(2).ToArray()); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
         var games = args.Length > 2 ? args.Skip(2).ToArray() : ParkGames.Ids;
