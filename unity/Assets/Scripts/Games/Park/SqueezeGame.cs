@@ -8,6 +8,8 @@
 // the hole's coloured rim and its badge are drawn on top. Plain C#.
 using System;
 using System.Collections.Generic;
+using SquishSquad.House;
+using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
@@ -71,7 +73,15 @@ namespace SquishSquad.Games.Park
         double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _bonkSquash, _scroll, _run, _dizzyAt = -9;
         Wall _popWall, _blinkWall;
         int _passed, _spawned, _combo, _bestCombo;
-        bool _behind; double _depth = 1;   // (1 out front; a little smaller while it's in a hole: further away)
+        bool _behind; double _depth = 1;
+        // the runner: a live creature (the user, 2026-12-14: "the animations are not good"): its own running gait (HouseWalk,
+        // run mode), posed for each shape through the rig's ext channels, sized to RunH by its body box (ParkRigBoxes)
+        const double RunH = 140;
+        RigSlot _rig; (double x, double y, double w, double h) _bx = (0, 0, 100, 100); double _rk = 1.4, _spin = 50, _wk;
+        readonly HouseWalk.State _gs = new HouseWalk.State { Run = true };
+        readonly Dictionary<string, double> _E = new Dictionary<string, double>(), _sent = new Dictionary<string, double>();
+        readonly List<string> _keys = new List<string>();
+        string _mv = "idle"; double _pdt;   // (1 out front; a little smaller while it's in a hole: further away)
         // the swipe
         bool _down; double _dx0, _dy0; bool _swiped;
 
@@ -90,13 +100,20 @@ namespace SquishSquad.Games.Park
             }
         }
 
-        public void Demo(ParkRun run) { R = run; Reset(); _runner = "mittens"; var w = Spawn("tall", "hedge", false); w.X = 900; }
+        public void Demo(ParkRun run) { R = run; Reset(); Runner("mittens"); var w = Spawn("tall", "hedge", false); w.X = 900; }
+        /// <summary>(tests) the runner every run (null: a random upright one).</summary>
+        public static string TestRunner;
+        void Runner(string key)
+        {
+            _runner = key; _bx = ParkRigBoxes.Of(key); _rk = RunH / _bx.h;
+            _rig = new RigSlot { Key = key, Later = true }; _sent.Clear(); _E.Clear(); _mv = "idle"; _rig.SetExt(_sent);
+        }
         public void Begin(ParkRun run)
         {
             R = run; Reset();
             // an upright squishy runs best
-            var up = new List<string>(); foreach (var k in ParkRoster.Keys) { double hw = ParkRoster.HW(k); if (hw > 0.9 && hw < 1.6) up.Add(k); }
-            _runner = up.Count > 0 ? R.Pick(up) : "mittens";
+            var up = new List<string>(); foreach (var k in ParkRoster.Keys) { var b = ParkRigBoxes.Of(k); double hw = b.h / Math.Max(1, b.w); if (hw > 0.9 && hw < 1.6) up.Add(k); }
+            Runner(TestRunner ?? (up.Count > 0 ? R.Pick(up) : "mittens"));
             _spawnIn = 1.4;
         }
         void Reset()
@@ -114,6 +131,7 @@ namespace SquishSquad.Games.Park
             _shape = s; _shapeT = _t;
             // a little anticipation: a squash the other way before it springs into shape
             var (tx, ty) = Shape(s); _vx += (tx - _sx) * -4; _vy += (ty - _sy) * -4;
+            if (s != "normal") R.Burst("dot", RX, GY - 60, 7, 80, 16, Col(s), 20);   // (a puff in the hole's colour)
             R.Sfx(s == "tall" ? "swipe" : s == "flat" ? "sd_squeak" : "fs_pop", s == "tall" ? 1.2 : s == "flat" ? 0.8 : 1.3, 0.6);
         }
 
@@ -237,6 +255,7 @@ namespace SquishSquad.Games.Park
             }
             _run += dt * (_freeze > 0 ? 0 : 6 + _speed / 90);
             _depth += ((_behind ? 0.92 : 1) - _depth) * Math.Min(1, dt * 14);
+            _pdt = dt;
         }
 
         // ---- touches: swipe up / down, tap
@@ -331,34 +350,67 @@ namespace SquishSquad.Games.Park
 
         void DrawRunner(ParkCanvas c, double t)
         {
-            double ph = Math.Abs(Math.Sin(_run));
             bool frozen = _freeze > 0;
-            double hop = frozen ? 0 : ph * (_shape == "flat" ? 5 : 13) * (_shape == "tiny" ? 0.7 : 1);
-            double land = frozen ? 1 : 1 + (1 - ph) * 0.05;
-            double lean = frozen ? 0 : Math.Sin(_run * 2) * 2.5 + 3;
-            double sx = _sx * land, sy = _sy / land;
-            // a little happy hop through each hole; knocked back, tilting, after a bonk
-            double kb = 0;
-            if (!frozen && _popWall == null && _combo > 0) { var hp = ParkArt.Hop((_t - _resolveT) / 0.42, 22); hop += hp.lift; sx *= 1 + hp.sq; sy *= 1 - hp.sq; }
+            double lean = frozen ? 0 : 4, kb = 0, lift = 0, sx = _sx, sy = _sy;
+            // a happy hop through each hole; knocked back, tilting, after a bonk
+            if (!frozen && _popWall == null && _combo > 0) { var hp = ParkArt.Hop((_t - _resolveT) / 0.42, 22); lift += hp.lift; sx *= 1 + hp.sq; sy *= 1 - hp.sq; }
             if (frozen) { double q = _freeze / 0.8; kb = -26 * q * q; lean = -16 * q + Math.Sin((1 - q) * 18) * 5 * q; }
-            c.Svg("rsh", "sqrsh", 120, 22, () => ParkArt.Shadow(120, 22, "rgba(40,80,20,0.30)"), ParkCanvas.Mid(RX, GY + 10 - 11 + 11, 120, 22) * Affine.Translate(60, 11) * Affine.ScaleBy(Math.Max(0.35, _sx) * (1 - hop / 60), 1) * Affine.Translate(-60, -11), 1, 0);
-            double bw = BodyW(), bh = bw * ParkRoster.HW(_runner);
-            sx *= _depth; sy *= _depth;
+            c.Svg("rsh", "sqrsh", 120, 22, () => ParkArt.Shadow(120, 22, "rgba(40,80,20,0.30)"), ParkCanvas.Mid(RX, GY + 10 - 11 + 11, 120, 22) * Affine.Translate(60, 11) * Affine.ScaleBy(Math.Max(0.35, _sx) * (1 - lift / 60), 1) * Affine.Translate(-60, -11), 1, 0);
             bool blink = _blinkWall != null && ((int)(t / 0.07) % 2 == 1);
-            string mood = frozen ? "sad" : (t - _resolveT < 0.5 && _popWall == null && _freeze <= 0 && _combo > 0) ? "happy" : "idle";
-            c.Img("run", ParkRoster.Body(_runner, mood), bw, bh, Affine.Translate(RX + kb, GY - hop) * Affine.Rotate(lean) * Affine.ScaleBy(sx, sy) * Affine.Translate(-bw / 2, -bh), blink ? 0.35 : 1);
+            Pose(t, frozen);
+            double k = _rk * _depth;
+            if (_rig != null)
+                c.Rig("run", _rig, 100 * _rk * 1.15, Affine.Translate(RX + kb, GY - lift) * Affine.Rotate(lean) * Affine.ScaleBy(sx * k, sy * k) * Affine.Translate(-(_bx.x + _bx.w / 2), -(_bx.y + _bx.h)), blink ? 0.35 : 1);
             // dizzy stars round its head after a bonk
             double du = (t - _dizzyAt) / 1.1;
             if (du >= 0 && du < 1)
                 for (int i = 0; i < 3; i++)
                 {
                     double a = (t / 0.9 + i / 3.0) * Math.PI * 2;
-                    c.Svg(ParkCanvas.N("dz", i), "sqstar", 30, 30, () => "<g transform=\"scale(1.25)\">" + ParkIcons.Star + "</g>", ParkCanvas.Mid(RX + Math.Cos(a) * 46, GY - 150 + Math.Sin(a) * 14, 30, 30), du > 0.8 ? (1 - du) / 0.2 : 1, 2);
+                    c.Svg(ParkCanvas.N("dz", i), "sqstar", 30, 30, () => "<g transform=\"scale(1.25)\">" + ParkIcons.Star + "</g>", ParkCanvas.Mid(RX + Math.Cos(a) * 46, GY - RunH - 10 + Math.Sin(a) * 14, 30, 30), du > 0.8 ? (1 - du) / 0.2 : 1, 2);
                 }
         }
 
-        // the runner's picture's width (in 140 x 170 at most, by its own height to width)
-        double BodyW() { double hw = ParkRoster.HW(_runner), bw = 140, bh = 170; if (bh / hw > bw) bh = bw * hw; else bw = bh / hw; return bw; }
+        // ---- its live creature's pose: running (its own gait, in run mode), and each shape: tall on tiptoe with its paws
+        // up and its eyes wide, flat squashed with its paws out, squinting, its mouth wide, tiny curled up with its eyes
+        // shut; beaming through a hole, a shock and a frown on a bonk, teary after
+        void Pose(double t, bool frozen)
+        {
+            if (_rig == null) return;
+            var E = _E; double dt = _pdt;
+            _keys.Clear(); _keys.AddRange(E.Keys); for (int i = 0; i < _keys.Count; i++) E[_keys[i]] = 0;
+            bool running = !frozen && R != null && R.Playing && !R.Over;
+            // its legs go as long as it moves; slower and shorter in a shape (tiptoes, a shuffle), none curled up
+            double gw = !running ? 0 : _shape == "normal" ? 1 : _shape == "tall" ? 0.55 : _shape == "flat" ? 0.35 : 0.25;
+            _wk += (gw - _wk) * Math.Min(1, dt * 10);
+            double tgt = frozen ? 20 : 50;   // (turned the way it runs, its face still showing)
+            _spin += (tgt - _spin) * Math.Min(1, dt * 8);
+            ParkRoster.Walk?.Step(_runner, _gs, E, _wk, dt, running ? 0.8 + _speed / 500 : 0, _spin);
+            E["spin"] = _spin;
+            // the shape's pose, eased in with the spring's progress toward it
+            var (tx, ty) = Shape(_shape);
+            double into = _shape == "normal" ? 0 : ParkRun.Clamp(1 - (Math.Abs(_sx - tx) + Math.Abs(_sy - ty)) / 1.2, 0, 1);
+            into = 0.35 + 0.65 * into;
+            if (_shape == "tall") { Add(E, "armL", 150 * into); Add(E, "armR", 150 * into); Add(E, "wide", 0.5 * into); Add(E, "smile", 0.4); Add(E, "pitch", -0.15 * into); Add(E, "earL", -8 * into); Add(E, "earR", 8 * into); }
+            else if (_shape == "flat") { Add(E, "armL", 75 * into); Add(E, "armR", 75 * into); Add(E, "close", 0.55 * into); Add(E, "mw", 0.6 * into); Add(E, "open", 0.25 * into); Add(E, "earL", 14 * into); Add(E, "earR", -14 * into); }
+            else if (_shape == "tiny") { Add(E, "curl", 0.9 * into); Add(E, "close", 0.85 * into); Add(E, "armL", -20 * into); Add(E, "armR", -20 * into); Add(E, "smile", 0.2); }
+            string mv = "idle";
+            if (frozen)
+            {
+                // bonk: a shock, a frown, then teary
+                double q = _freeze / 0.8;
+                Add(E, "wide", q); Add(E, "open", 0.6 * q); Add(E, "frown", 0.9); Add(E, "smile", -0.6); Add(E, "teary", 1 - q);
+            }
+            else if (_t - _resolveT < 0.5 && _combo > 0 && _popWall == null) { Add(E, "hap", 1); Add(E, "smile", 0.8); }
+            if (mv != _mv) { _mv = mv; _rig.Play(mv); }
+            bool ch = false;
+            foreach (var kv in E) { double v = Math.Round(kv.Value * 100) / 100; if (!_sent.TryGetValue(kv.Key, out var o) || Math.Abs(v - o) > 0.0049) { ch = true; break; } }
+            if (ch) { _keys.Clear(); _keys.AddRange(E.Keys); foreach (var key in _keys) _sent[key] = Math.Round(E[key] * 100) / 100; _rig.SetExt(_sent); }
+        }
+        static void Add(Dictionary<string, double> e, string k, double v) => e[k] = (e.TryGetValue(k, out var o) ? o : 0) + v;
+
+        // the runner's width (its body box at RunH high)
+        double BodyW() => _bx.w * _rk;
 
         /// <summary>(tests) the walls' shapes and where they are.</summary>
         public string Next { get { foreach (var w in _walls) if (!w.Done) return w.Shape; return null; } }
