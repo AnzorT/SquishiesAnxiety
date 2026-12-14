@@ -295,7 +295,8 @@ namespace SquishSquad.Games.Park
                 _hudHearts = hearts; _hudProg = prog; _hudPer = per; _hudKey = "hud|" + hearts + "|" + prog + "/" + per;   // made when it changes
             }
             double pk = 1 - ParkArt.Jelly((now - _hudAt) / 1000, -0.1, 18);
-            Pu("hud", _hudKey, x, y, w, h, s => { YardGameModel.TopPill(s, k, hearts, (double)prog / per, bar, timer && prog < 0.3 * per); return s; },
+            Pu("hud", _hudKey, x, y, w, h, s => { YardGameModel.TopPill(s, k, hearts, (double)prog / per, bar, timer && prog < 0.3 * per,
+                timer ? new[] { "#d2a8ff", "#9a4ce8", "#6f2bc0" } : null, timer ? "#3f1680" : null); return s; },   // (Who's Squished?: the machine's purple, as its STREAK chip: the user, 2026-12-14)
                 Affine.Translate(shake, 0) * Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(pk, pk) * Affine.Translate(-(x + w / 2), -(y + h / 2)), 1, 6);
         }
         string _hudKey; int _hudHearts, _hudProg, _hudPer; double _hudAt = -1e9;

@@ -271,17 +271,25 @@ namespace SquishSquad.Games.Yard.View
         public double PillY => G.FY + 2.6 * Cq + (24 - PillDH / 2) * CribK;
         /// <summary>Squishdoku's top pill (PillDW x PillDH design dp) drawn into `s` at `k` units a dp: `hearts` of 3 left, the
         /// bar `frac` full.</summary>
-        public static void TopPill(UiSvg s, double k, int hearts, double frac, bool bar = true, bool low = false)
+        public static void TopPill(UiSvg s, double k, int hearts, double frac, bool bar = true, bool low = false, string[] plush = null, string lip = null)
         {
             double pw = PillDWFor(bar);
             var d = new UiSvg((float)pw, (float)PillDH);
-            Plaque(d, 0, 0, (float)pw, 43, 21.5f);
+            // (`plush`, `lip`: a game's own colours in place of the wood, a white ring round it: Who's Squished?'s machine)
+            if (plush == null) Plaque(d, 0, 0, (float)pw, 43, 21.5f);
+            else
+            {
+                d.Box(0, 3, (float)pw, 40, new BoxStyle { Background = lip, Radius = 20 });
+                d.Box(0, 0, (float)pw, 40, new BoxStyle { Gradient = plush, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = 20, BorderWidth = 2.5f, BorderColor = "#ffffff" });
+                d.Box(16, 4, (float)pw - 32, 3, new BoxStyle { Background = "rgba(255,255,255,0.45)", Radius = 2 });
+            }
+            string ring = lip ?? WOOD_EDGE, slot = plush == null ? "rgba(107,68,38,0.3)" : "rgba(255,255,255,0.3)";
             for (int i = 0; i < 3; i++)
             {
                 float hx = 10 + i * 22, hy = (43 - 20) / 2f, sc = 20 / 24f;
                 d.Raw(i < hearts
                     ? $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(sc)})\"><path d=\"{HEART_D}\" fill=\"#ff4d7d\" stroke=\"#a3123f\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M6.5 7 C7 5.6 8.2 5 9.2 5.2\" stroke=\"#ffd6e4\" stroke-width=\"1.8\" stroke-linecap=\"round\" fill=\"none\"/></g>"
-                    : $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(sc)})\"><path d=\"{HEART_D}\" fill=\"rgba(107,68,38,0.3)\" stroke=\"#ffffff\" stroke-width=\"2\"/></g>");
+                    : $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(sc)})\"><path d=\"{HEART_D}\" fill=\"{slot}\" stroke=\"#ffffff\" stroke-width=\"2\"/></g>");
             }
             if (!bar) { s.Raw(Nest(d.Markup, s.NewId("tp") + "-", $"scale({F(k)})")); return; }
             // SdArt.Bar: its drop, the ring, the piping, the groove and the plush fill (green), its stitching and shine
@@ -289,9 +297,9 @@ namespace SquishSquad.Games.Yard.View
             const float gy = 9, gh = 16; float gx = 4.5f, gw = w - 9;
             d.Open($"transform=\"translate({F(bx)} {F(by)})\"");
             d.Box(0, 6.5f, w, 24, new BoxStyle { Background = "rgba(60,30,10,0.35)", Radius = 999 });
-            d.Box(0, 4, w, 26, new BoxStyle { Background = WOOD_EDGE, Radius = 999 });
+            d.Box(0, 4, w, 26, new BoxStyle { Background = ring, Radius = 999 });
             d.Box(2.25f, 6.25f, w - 4.5f, 21.5f, new BoxStyle { Background = "#ffffff", Radius = 999 });
-            d.Box(gx - 0.75f, gy - 0.75f, gw + 1.5f, gh + 1.5f, new BoxStyle { Background = WOOD_EDGE, Radius = 999 });
+            d.Box(gx - 0.75f, gy - 0.75f, gw + 1.5f, gh + 1.5f, new BoxStyle { Background = ring, Radius = 999 });
             d.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { "rgb(84,50,26)", "rgb(122,78,44)" }, Radius = 999 });
             double f = Math.Max(0, Math.Min(1, frac));
             if (f > 0.001)
