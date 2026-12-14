@@ -30,6 +30,16 @@
     // the menu: idle, its glances, blinks and fidgets
     idle: { frames: 760, every: 19, setup: function (c) { c.ctl.play('idle'); } },
     // a tap on the head (a poke), then a hold (a squeeze) and its let-go
+    // Mittens' hold & squish moves (design pet-holds.js, 2026-12-14): two played straight through, then a real long press on his
+    // head that is held past its protest loop (it repeats while held) and let go. Other creatures: no hold moves, the old squeeze.
+    hold: { frames: 640, every: 12, step: function (c, f) { if (f === 0) c.ctl.play('hold_head'); if (f === 300) c.ctl.play('hold_nose'); } },
+    holdtouch: {
+      frames: 700, every: 10,
+      step: function (c, f) {
+        if (f === 10) G.__native.pointer(c.id, 'pointerdown', 50, 25);
+        if (f === 420) G.__native.pointer(c.id, 'pointerup', 50, 25);
+      },
+    },
     touch: {
       frames: 200, every: 8,
       step: function (c, f) {

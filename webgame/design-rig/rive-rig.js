@@ -27,9 +27,10 @@
   // blow bubbles, sauna), House stand idle fidgets (except for fidget 3)'): the game's rule is now the other way round - the arm extensions are hidden
   // (I.noStr 1: every arm at its own length) in EVERY move except: the pokes (poke, poke_*), the bath moves but Rubber duck / Blow bubbles / Sauna, and the
   // house stand-idle fidgets hf1, hf2, hf4... (each creature's 3rd, hf3, stays hidden). Jumps still clamp on top (I.airNS). Yawn / Waves stay hidden.
+  // Dec 13 v1213a: the hold moves (hold_*, pet-holds.js) show them too - his paws reach up to the finger. NB a move whose lift range reaches 1.5 counts as a jump
+  // (JUMPY) and clamps the arms for its whole run, so the hold moves keep their let-go hops under that.
   const XBATH_OFF = { bath_duck: 1, bath_bubbles: 1, bath_sauna: 1 };
-  // Dec 13 (the Game Park's Hug It Out): park_hug, standing in a hug, also lets the arms reach (the game raises them toward the one it hugs, ext armL / armR)
-  const extOn = n0 => { const n = String(n0 || '').split('@')[0]; return !!n && (/^poke(_|$)/.test(n) || (/^bath_/.test(n) && !XBATH_OFF[n]) || (/^hf\d+$/.test(n) && n !== 'hf3') || n === 'park_hug' || n === 'park_sleep' || n === 'park_run'); };
+  const extOn = n0 => { const n = String(n0 || '').split('@')[0]; return !!n && (/^(poke|hold)(_|$)/.test(n) || (/^bath_/.test(n) && !XBATH_OFF[n]) || (/^hf\d+$/.test(n) && n !== 'hf3')); };
   const noStrOf = n => !extOn(n);
   // v1206i (user, on the V7 page: 'give me a toggle to enable / disable the arm extensions in the animations - when disabled we hide them'): a review switch,
   // RiveRig.setArmExt(m) / armExt(): 0 = the game's rules (default; v1207a: shown only in pokes, bathing and the house stand fidgets - see extOn), -1 = hidden in EVERY move (I.noStr held
@@ -234,17 +235,9 @@
   // feet / tail (a torso twist, same units); turn / spin turn the whole body. bend = a real soft-body bend in degrees (Nov 8, user: robotic, the body never
   // bends or stretches): the spine curves as an arc from the feet to the neck (the side it bends toward squeezes, the other side stretches; arc length kept)
   // and the head rides rigidly on the end of it. lean stays the old sideways shear.
-  const REST = { sblur: 0, x: 0, lift: 0, tilt: 0, sq: 0, lean: 0, bend: 0, spin: 0, turn: 0, hyaw: 0, twist: 0, pitch: 0, htilt: 0, armL: 0, armR: 0, earL: 0, earR: 0, wag: 0, curl: 0, footL: 0, footR: 0, lx: 0, ly: 0, close: 0, sl: 0, winkL: 0, winkR: 0, hap: 0, wide: 0, smile: 0, open: 0, mw: 1, frown: 0, blush: 0, hLx: 0, hLy: 0, hLz: 0, hRx: 0, hRy: 0, hRz: 0, puff: 0, tongue: 0, sqz: 0, cross: 0, teary: 0, red: 0, green: 0, sit: 0, bristle: 0, dbb: 0, dbh: 0, dbs: 0, wsk: 0 }; // dbb (Nov 10) = the dust-bath tub, dbh = its dust cloud, dbs = sunk into its dust (dustBath); wsk = whiskers folded short + fanned
+  const REST = { sblur: 0, x: 0, lift: 0, tilt: 0, sq: 0, lean: 0, bend: 0, spin: 0, turn: 0, hyaw: 0, twist: 0, pitch: 0, htilt: 0, armL: 0, armR: 0, earL: 0, earR: 0, wag: 0, curl: 0, footL: 0, footR: 0, lx: 0, ly: 0, close: 0, sl: 0, winkL: 0, winkR: 0, hap: 0, wide: 0, smile: 0, open: 0, mw: 1, frown: 0, blush: 0, hLx: 0, hLy: 0, hLz: 0, hRx: 0, hRy: 0, hRz: 0, puff: 0, tongue: 0, sqz: 0, cross: 0, teary: 0, red: 0, green: 0, sit: 0, bristle: 0, dbb: 0, dbh: 0, dbs: 0, wsk: 0, prs: 0 }; // dbb (Nov 10) = the dust-bath tub, dbh = its dust cloud, dbs = sunk into its dust (dustBath); wsk = whiskers folded short + fanned
   const AR = K => ({ armL: K, armR: K }), ER = K => ({ earL: K, earR: K });
   const STATES = {
-    // Dec 13 (the Game Park's Hug It Out): standing in a hug: a slow breath; its arms are free to reach (extOn) and the game sets them, its face and its turn by ext
-    park_hug: { loop: 1600, k: { sq: [[0, 0], [800, -0.03, 's'], [1600, 0, 's']] } },
-    // Dec 14 (Squeeze Through's runner): nothing of its own, the game drives it (the gait, the shapes' poses), with the arms free (extOn) so its paws pump as it runs
-    park_run: { loop: 1600, k: { sq: [[0, 0]] } },
-    // Dec 13 (the Game Park's Seesaw Snooze): fast asleep, for as long as the game likes: eyes shut, the head dropped and tipped, a little smile,
-    // a slow deep breath; its arms are free (extOn) so the game can stretch them on waking, and it opens the eyes and the mouth by ext
-    park_sleep: { loop: 3200, noBlink: true, k: { close: [[0, 1]], pitch: [[0, -0.35]], htilt: [[0, 6]], smile: [[0, 0.3]], curl: [[0, -0.3]], mw: [[0, 0.85]], lx: [[0, 0]], ly: [[0, 0]],
-      ...ER([[0, 8]]), ...AR([[0, 6]]), sq: [[0, 0.02], [1600, 0.075, 's'], [3200, 0.02, 's']], tilt: [[0, 0], [1600, 1.2, 's'], [3200, 0, 's']] } },
     idle: { loop: 8400, look: true, k: {
       sq: [[0, 0], [2100, -0.025, 's'], [4200, 0.012, 's'], [6300, -0.025, 's'], [8400, 0, 's']],
       lean: [[0, 0], [2100, 0.9, 's'], [4200, 0, 's'], [6300, -0.9, 's'], [8400, 0, 's']],
@@ -352,12 +345,14 @@
   }
   const DENT = { dur: 600, k: { dent: [[0, 0], [45, 1, 'o'], [200, 0.3, 'io'], [460, 0, 'io']], sq: [[0, 0], [50, 0.05, 'o'], [200, -0.02, 'io'], [360, 0, 'io']] } };
   function setState(I, name, now, keepQ) {
-    if (!STATES[name]) name = 'idle';
+    const KS = n => STATES[n] || (I.key && STATES[n + '@' + I.key]);   // Dec 13: a move only one creature has (hold_*@mittens) plays without a shared copy
+    if (!KS(name)) name = 'idle';
     if (!keepQ) I.queue = [];
-    if (STATES[name].seq) { I.queue = STATES[name].seq.slice(1); name = STATES[name].seq[0]; if (!STATES[name]) name = 'idle'; }
+    if (KS(name).seq) { I.queue = KS(name).seq.slice(1); name = KS(name).seq[0]; if (!KS(name)) name = 'idle'; }
     I.prev = I.prev ? { frozen: I.lastP } : { name: I.cur.name, t0: I.cur.t0 };
-    I.cur = { name, t0: now }; I.bt0 = now; I.bd = STATES[name].blend || 280; I.evC = -1; I.evF = {}; I.ctr = {}; I.ctT = {}; I.emL = {};
-    const st = STATES[name]; if (st.tap) { const tp = I.fromM ? I.fromM(st.tap[0], st.tap[1]) : st.tap; I.shots.push({ S: DENT, t0: now, x: tp[0], y: tp[1] }); }
+    I.cur = { name, t0: now }; I.bt0 = now; I.bd = KS(name).blend || 280; I.evC = -1; I.evF = {}; I.ctr = {}; I.ctT = {}; I.emL = {}; I.hcy = 0;
+    { const hs = (I.key && STATES[name + '@' + I.key]) || STATES[name]; if (hs.press) I.prsAt = I.fromM ? I.fromM(hs.press[0], hs.press[1]) : hs.press; }   // where the held finger presses (hold_*)
+    const st = KS(name); if (st.tap) { const tp = I.fromM ? I.fromM(st.tap[0], st.tap[1]) : st.tap; I.shots.push({ S: DENT, t0: now, x: tp[0], y: tp[1] }); }
     if (I.onState) I.onState(name);
   }
   function fire(I, e, now) { const n = e[1]; I.ctr[n] = (I.ctr[n] || 0) + 1; I.ctT[n] = now;
@@ -531,6 +526,9 @@
 
   function tick(I, now, dt) {
     const SO = n => (I.key && STATES[n + '@' + I.key]) || STATES[n]; let st = SO(I.cur.name), t = now - I.cur.t0;
+    // Dec 13 hold moves (hold_*): st.hold = [A, B] - while the finger stays down the protest part A..B repeats; let go and it jumps to B (the let-go part)
+    if (st.hold && I.holdOn && t > st.hold[0]) { const A = st.hold[0], L = st.hold[1] - A, c = Math.floor((t - A) / L); t = A + (t - A) % L;
+      if (c !== I.hcy) { I.hcy = c; (st.ev || []).forEach((e, i) => { if (e[0] >= A && e[0] < A + L) delete I.evF[i]; }); I.emL = {}; } }
     if (st.dur && t >= st.dur) { setState(I, I.queue.length ? I.queue.shift() : (st.next || 'idle'), now, true); st = SO(I.cur.name); t = 0; }
     const FL = (I.hfid && I.key && FIDK[I.key]) || FIDGETS; if (I.cur.name === 'idle' && I.fidgets && !I.press && !I.down && FL.length) { if (!I.fidAt) I.fidAt = now + (I.hfid ? 3200 + Math.random() * 3600 : 4200 + Math.random() * 4200); else if (now > I.fidAt) { I.fidAt = 0; let f; do { f = FL[Math.floor(Math.random() * FL.length)]; } while (FL.length > 1 && f === I.lastFid); I.lastFid = f; setState(I, f, now, true); st = SO(f); t = 0; } } else if (I.cur.name !== 'idle') I.fidAt = 0;
     if (st.emit) { const tl = st.loop ? t % st.loop : t; st.emit.forEach((m, i) => { if (tl >= m[0] && tl <= m[1] && now - (I.emL[i] || 0) >= m[2]) { I.emL[i] = now; emit(I, m[3], m[4], m[5]); } }); }
@@ -551,12 +549,13 @@
     if (now > I.blinkAt) { I.blinkT = now; I.dbl = Math.random() < 0.2; I.blinkAt = now + 2200 + Math.random() * 3200; }
     if (!st.noBlink) { let b = blinkC(now - I.blinkT); if (I.dbl) b = Math.max(b, blinkC(now - I.blinkT - 260)); P.close = Math.max(P.close, b); }
     // touch layer
-    I.fp.w = I.press ? 14 : 28; I.fp.step(I.press ? 1 : 0, dt); const pv = clamp(I.fp.v, 0, 1.05), ht = I.press ? now - I.pressT : 0;
+    const sqz0 = I.press && !I.holdOn; I.fp.w = sqz0 ? 14 : 28; I.fp.step(sqz0 ? 1 : 0, dt); const pv = clamp(I.fp.v, 0, 1.05), ht = sqz0 ? now - I.pressT : 0;
     if (pv > 0.001) { P.sq += pv * (0.34 + 0.06 * clamp(ht / 2000, 0, 1)); P.hap = Math.max(P.hap, pv * 0.85); P.armL += pv * 22; P.armR += pv * 22; P.earL += pv * 14; P.earR += pv * 14;
       P.blush = Math.max(P.blush, pv * clamp((ht - 400) / 900, 0, 1)); if (ht > 1300) P.x += Math.sin(now / 24) * 0.22 * pv;
       const PR = I.key && PRESS[I.key]; if (PR) for (const k in PR) P[k] += pv * PR[k]; } // Nov 9: each Pet Shop creature's own squeeze face (pet-anims.js)
     I.dent = null;
     I.shots = I.shots.filter(s => { const u = now - s.t0; if (u > s.S.dur) return false; for (const k in s.S.k) { const v = kv(s.S.k[k], u); if (k === 'dent') I.dent = { x: s.x, y: s.y, a: v }; else P[k] += v; } return true; });
+    if (P.prs > 0.01 && I.prsAt && (!I.dent || I.dent.a < P.prs)) I.dent = { x: I.prsAt[0], y: I.prsAt[1], a: P.prs, w: 1.7 };   // Dec 13: a held finger (hold_*) - deeper and wider than a tap
     if (I.spinTw) { const u = clamp((now - I.spinTw.t0) / I.spinTw.d, 0, 1); I.spinOff = lerp(I.spinTw.from, I.spinTw.to, EZ.bk(u)); if (u >= 1) { I.spinOff = I.spinTw.to % 360; I.spinTw = null; } }
     P.spin += I.spinOff;
     // follow-through: head jiggle, ears and tail trail behind
@@ -646,7 +645,7 @@
     const MS = I.ms && I.ms.s > 0.004 ? I.ms : null, MAx = 50 + P.x, MAy = G - P.lift - (G - D.head[1]) * (1 - clamp(P.sq, -0.25, 0.45)); // motion stretch about the head centre
     const sq = clamp(P.sq, -0.25, 0.45), sy = 1 - sq, tr = P.tilt * D2R, ct = Math.cos(tr), stt = Math.sin(tr), dn = I.dent && I.dent.a > 0.01 ? I.dent : null;
     const glob = (x, y) => {
-      if (dn) { const ddx = x - dn.x, ddy = y - dn.y, g = Math.exp(-(ddx * ddx + ddy * ddy) / 90); if (g > 0.01) { const vx = 50 - dn.x, vy = 60 - dn.y, L = Math.hypot(vx, vy) || 1; x += vx / L * dn.a * 4.5 * g; y += vy / L * dn.a * 4.5 * g; } }
+      if (dn) { const ddx = x - dn.x, ddy = y - dn.y, g = Math.exp(-(ddx * ddx + ddy * ddy) / (90 * (dn.w || 1))); if (g > 0.01) { const vx = 50 - dn.x, vy = 60 - dn.y, L = Math.hypot(vx, vy) || 1; x += vx / L * dn.a * 4.5 * g; y += vy / L * dn.a * 4.5 * g; } }
       const u = clamp((G - y) / Hh, 0, 1), kx = 1 + sq * (0.45 + 0.6 * 4 * u * (1 - u)), X0 = (x - 50) * kx + P.lean * Math.pow(u, 1.5), h = (G - y) * sy; let X = X0, Y = -h;
       if (bnd) { const hn = HN * sy, c = bnd / hn; if (h <= hn) { const a = c * h; X = (1 - Math.cos(a)) / c + X0 * Math.cos(a); Y = -(Math.sin(a) / c - X0 * Math.sin(a)); }
         else { const dh = h - hn, cb = Math.cos(bnd), sb = Math.sin(bnd); X = (1 - cb) / c + X0 * cb + dh * sb; Y = -(sb / c - X0 * sb + dh * cb); } }
@@ -686,7 +685,12 @@
     if (gr > 0.01) set(E.bodyG, 'd', E.body.getAttribute('d')); set(E.bodyG, 'opacity', r2(gr * 0.26));
     const keys = { body: 0, head: 1, collar: 1.5, prop: I.propZ != null ? I.propZ : 5 }; I.W = {};
     // feet: ellipsoids that keep their roundness from every side; pads are painted on the front
-    R.feet.forEach((f, i) => { const st = clamp(+P.sit || 0, 0, 1), cy = f.y - (i ? P.footR : P.footL) + st * 4.6, z = (D.footZ != null ? D.footZ : 8) + st * 7, X = 50 + (f.x - 50) * (1 + st * 0.3) * cyb + z * syb, fsd = f.x < 50 ? 1 : -1;
+    // Dec 14 v1214a (user, red arrows on Mittens' side views: 'the paws and feet are too much forward, they are not in the middle at all of the character' + 'that's
+    // also the cause when looking at him in the front and back'): turned away from the front, the paws and feet slid out by their whole rest depth (armZ 9 /
+    // footZ 8 x sin(yaw)) - from the side they hung off the front of his belly. Only LSK (D.sideK, default 0.3) of that REST depth shows on screen now, so
+    // seen from the side / 3/4 they sit under the middle of him; a move that brings a paw forward (hand z) still shows in full, and the depth order (keys) is unchanged.
+    const LSK = D.sideK != null ? D.sideK : 0.3;
+    R.feet.forEach((f, i) => { const st = clamp(+P.sit || 0, 0, 1), cy = f.y - (i ? P.footR : P.footL) + st * 4.6, z = (D.footZ != null ? D.footZ : 8) + st * 7, X = 50 + (f.x - 50) * (1 + st * 0.3) * cyb + (z - (D.footZ != null ? D.footZ : 8) * (1 - LSK)) * syb, fsd = f.x < 50 ? 1 : -1;
       // Nov 10: D.web = flat webbed feet (a duck's): the top-view outline web.d (u across, v forward, heel at the origin) lies on the ground, toes
       // pointing forward and a little out (web.out deg), turns with the body and is seen from a little above (web.k = how much depth shows as height);
       // web.toes = the toe ridges (clipped to the foot); web.leg = a short leg from the heel up into the body
@@ -767,7 +771,7 @@
       if (nsA > 0.001 && len > 8) { const f = (len + (8 - len) * nsA) / len; ddx *= f; ddy *= f; len *= f; cx = sx + ddx + gx; cy = sy0 + ddy; }   // v1205h / i: in a jump the arm keeps its length (no stretch tube)
       let r0 = a.e[4] * D2R + ang; if (len > 9) { const want = Math.atan2(ddy, ddx) - Math.PI / 2; let df = want - r0; df = ((df % TAU) + TAU * 1.5) % TAU - Math.PI; r0 += df * SM((len - 9) / 8); }
       const c0 = Math.cos(r0), s0 = Math.sin(r0), ax = [[a.e[2] * c0, a.e[2] * s0, 0], [-a.e[3] * s0, a.e[3] * c0, 0], [0, 0, D.armD || 6.5]].map(([x, y, zz]) => [x * cya + zz * sya, y]); // armD (Nov 10): a deeper ellipsoid = a duck's wing folded along its side
-      const PX = 50 + (cx - 50) * cya + z * sya; set(E.arms[i], 'd', toD(ellAx(PX, cy, ax), glob)); keys[i ? 'armR' : 'armL'] = -(cx - 50) * sya + z * cya; if (D.armCut != null) { const rf = -(a.e[0] - 50) * sya + (D.armZ != null ? D.armZ : 9) * cya, ab = I.aBk || (I.aBk = [0, 0]), bk = D.armCutBack == null || cya < D.armCutBack; if (ab[i]) { if (rf > D.armCut + 0.6 || !bk) ab[i] = 0; } else if (bk && rf < D.armCut - 0.6) ab[i] = 1; if (ab[i]) keys[i ? 'armR' : 'armL'] = Math.min(keys[i ? 'armR' : 'armL'], D.armCutZ != null ? D.armCutZ : 0.3); } /* D.armCutBack (Dec 5 b, Duchess): the cut only applies while he faces away (cos(yaw) below it) - her arms sit almost level with her body's centre, so armCut 16 also caught them facing front and hid them. D.armCutZ (Dec 5, Duchess): where the arm goes once past armCut (default 0.3 = Quill's under-the-spines; Duchess -0.5 = behind her fluffy body). D.armCut (Nov 16, Quill): once an arm's REST spot (not the wobbling hand, so idle motion can't flip it) has swung round past armCut toward his back, the arm goes UNDER the spine coat (above his body, below coatB) - the flank spines hide it and only what sticks out past them shows, instead of a cream egg pasted on his side spikes */
+      const PX = 50 + (cx - 50) * cya + (z - (D.armZ != null ? D.armZ : 9) * (1 - LSK)) * sya; set(E.arms[i], 'd', toD(ellAx(PX, cy, ax), glob)); keys[i ? 'armR' : 'armL'] = -(cx - 50) * sya + z * cya; if (D.armCut != null) { const rf = -(a.e[0] - 50) * sya + (D.armZ != null ? D.armZ : 9) * cya, ab = I.aBk || (I.aBk = [0, 0]), bk = D.armCutBack == null || cya < D.armCutBack; if (ab[i]) { if (rf > D.armCut + 0.6 || !bk) ab[i] = 0; } else if (bk && rf < D.armCut - 0.6) ab[i] = 1; if (ab[i]) keys[i ? 'armR' : 'armL'] = Math.min(keys[i ? 'armR' : 'armL'], D.armCutZ != null ? D.armCutZ : 0.3); } /* D.armCutBack (Dec 5 b, Duchess): the cut only applies while he faces away (cos(yaw) below it) - her arms sit almost level with her body's centre, so armCut 16 also caught them facing front and hid them. D.armCutZ (Dec 5, Duchess): where the arm goes once past armCut (default 0.3 = Quill's under-the-spines; Duchess -0.5 = behind her fluffy body). D.armCut (Nov 16, Quill): once an arm's REST spot (not the wobbling hand, so idle motion can't flip it) has swung round past armCut toward his back, the arm goes UNDER the spine coat (above his body, below coatB) - the flank spines hide it and only what sticks out past them shows, instead of a cream egg pasted on his side spikes */
       // Dec 6 (user, on Duchess turning: the paw sits on her side / back, paws pop when she turns, front view): D.armOcc - instead of sorting the arm
       // against the body's CENTRE (and the armCut flip), test the paw against the SURFACE of her body ellipsoid (D.body, depth rz = rx * (D.bodyRz || 0.85))
       // and of her head sphere where it is: vis = 1 in front of it ... 0 behind it. While vis < 1 the arm itself goes behind the body and a <use> copy of it
@@ -1520,9 +1524,12 @@
       if (I.down) { const dx = e.clientX - I.down.cx; if (!I.drag && !I.press && Math.abs(dx) > 10) { I.drag = true; clearTimeout(I.ht); I.spinTw = null; I.spin0 = I.spinOff; } if (I.drag) I.spinOff = I.spin0 + dx / p.r.width * 360; } });
     wrap.addEventListener('pointerleave', () => { I.ptr = null; });
     wrap.addEventListener('pointerdown', e => { try { wrap.setPointerCapture(e.pointerId); } catch (x) {} const p = loc(e), n = performance.now(); if (I.cur.name !== 'idle') setState(I, 'idle', n);
-      I.down = { cx: e.clientX, x: p.x, y: p.y }; I.drag = false; clearTimeout(I.ht); I.ht = setTimeout(() => { if (I.down && !I.drag) { I.press = true; I.pressT = performance.now(); } }, 170); });
+      I.down = { cx: e.clientX, x: p.x, y: p.y }; I.drag = false; clearTimeout(I.ht); I.ht = setTimeout(() => { if (I.down && !I.drag) { I.press = true; I.pressT = performance.now();
+        const hn = 'hold_' + region(I, I.down.x, I.down.y); if (I.key && STATES[hn + '@' + I.key]) { setState(I, hn, I.pressT); I.holdOn = true; I.prsAt = [I.down.x, I.down.y]; } } }, 170); });   // Dec 13: a long hold on a spot plays that spot's hold move (hold_*), when the creature has one
     const up = () => { if (!I.down) return; clearTimeout(I.ht); const n = performance.now();
       if (I.drag) I.spinTw = { from: I.spinOff, to: Math.round(I.spinOff / 360) * 360, t0: n, d: 650 };
+      else if (I.press && I.holdOn) { I.press = false; I.holdOn = false; const st = (I.key && STATES[I.cur.name + '@' + I.key]) || STATES[I.cur.name];
+        if (st && st.hold) { I.prev = { frozen: I.lastP }; I.bt0 = n; I.bd = 160; I.cur.t0 = n - st.hold[1]; (st.ev || []).forEach((e, i) => { if (e[0] < st.hold[1]) I.evF[i] = 1; }); I.emL = {}; } }
       else if (I.press) { I.press = false; const RS = (I.key && REL[I.key]) || RELEASE; I.shots.push({ S: RS, t0: n }); (RS.em || []).forEach(m => emit(I, m[0], m[1], m[2])); } // own let-go reaction (pet-anims.js) else { const nm = 'poke_' + region(I, I.down.x, I.down.y); I.shots.push({ S: DENT, t0: n, x: I.down.x, y: I.down.y }); if (STATES[nm]) { const tp = STATES[nm].tap; STATES[nm].tap = null; setState(I, nm, n); STATES[nm].tap = tp; } else poke(I, I.down.x, I.down.y, n); }
       I.down = null; I.drag = false; };
     wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
