@@ -800,7 +800,19 @@ namespace SquishSquad.Games.Yard.View
                         var bt = T(Fred, 5, ink, 1);
                         s.Text(t.op.label, (float)t.x, (float)(top + (sw - Lh(bt)) / 2), bt, (float)t.w, 0.5f);
                         string word = t.n == 3 ? LenWord[t.i] : t.n == 2 ? (t.i == 0 ? "Short" : "Long") : "";
-                        s.Text(word, (float)t.x, (float)(top + sw + 1.6 * Cq + (Lh(nameT) - Lh(subT)) / 2), T(Nun8, 2.8, lck ? "#a89a8c" : on ? "#8a4a10" : "#9a6a3a", 1), (float)t.w, 0.5f);
+                        // (2026-12-14, the user: these "match the style and texture" of the crib games' tier chips: the word
+                        // upper case on its colour in a white-ringed pill, as Squishdoku's EASY / MEDIUM / HARD)
+                        if (word.Length > 0)
+                        {
+                            string up = word.ToUpperInvariant(), col = lck ? "#b3a596" : up == "SHORT" ? "#3ddc97" : up == "MEDIUM" ? "#5fb8ff" : "#ff8a4a";
+                            var ct = T(Fred, 2.6, "#ffffff", 1); ct.LetterSpacing = (float)(0.16 * Cq);
+                            double cbw = Bw(0.55 * Cq), cpx = 1.6 * Cq, cpy = 0.55 * Cq;
+                            double chw = UiSvg.BoxWidth(up, ct) + 2 * cpx + 2 * cbw, chh = Lh(ct) + 2 * cpy + 2 * cbw;
+                            double chy = top + sw + 1.6 * Cq + (Lh(nameT) - chh) / 2;
+                            s.Box((float)(cx - chw / 2), (float)chy, (float)chw, (float)chh, new BoxStyle { Background = col, Radius = 999, BorderWidth = (float)cbw, BorderColor = "#ffffff",
+                                Shadows = new[] { new Shadow("rgba(91,52,24,0.35)", 0, (float)(0.35 * Cq), 0) } });
+                            s.Text(up, (float)(cx - chw / 2 + cbw + cpx), (float)(chy + cbw + cpy), ct);
+                        }
                     }
                     else if (StylePic.TryGetValue(t.op.label, out var pic))
                         {
