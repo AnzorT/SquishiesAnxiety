@@ -139,7 +139,11 @@ namespace SquishSquad.Games.Park
             if (Phase == "intro") IntroTitle();
             // the yard's top bar, hint, toasts, sheet or results
             _ui.Score = ScoreText(Run.Score);
-            _ui.Time = Phase == "intro" ? "" : "LV " + Run.Level.ToString(CultureInfo.InvariantCulture);
+            // (2026-12-14, the user: the park games' widgets where Squishdoku has them: "Level n" by the back button with
+            // the game's name in the chip under it, the hearts and the level bar in the wooden pill at the top centre)
+            _ui.Time = "";
+            _ui.Title = Phase == "intro" ? Game.Title : "Level " + Run.Level.ToString(CultureInfo.InvariantCulture);
+            _ui.Chip = Phase == "intro" ? "" : Game.Title.ToUpperInvariant();
             _ui.Hint = Phase == "play" && _twist == null ? Game.Hint : null;
             if (_ui.Res != null) _ui.Res.Ad = _coins <= 0 ? 0 : _doubled ? 3 : AdsFree || AdReady() ? 1 : 2;
             var draws = _gm.Draw(_ui, now);
@@ -272,11 +276,12 @@ namespace SquishSquad.Games.Park
         double Cq => G.Cq;
         static TextStyle T(string font, double size, string color) => new TextStyle { Font = font, Size = (float)size, Color = color, LineHeight = (float)size };
 
-        // the hearts and the level bar, under the top bar's right end
+        // the hearts and the level bar: Squishdoku's top pill (YardGameModel.TopPill), centred over the frame, its middle level
+        // with the back button's face
         void Hud(double now)
         {
-            double h = 6.4 * Cq, heart = 6 * Cq, barW = 24 * Cq, gap = 1.4 * Cq, w = 3 * heart + 2 * 0.6 * Cq + gap + barW;
-            double x = G.FX + G.FW - 3 * Cq - w, y = G.FY + 2.6 * Cq + 10 * Cq + 1.2 * Cq;
+            double k = _gm.CribK, w = YardGameModel.PillDW * k, h = YardGameModel.PillDH * k;
+            double x = G.FX + (G.FW - w) / 2, y = _gm.PillY;
             int hearts = Run.Hearts, prog = Run.Progress, per = Math.Max(1, Run.PerLevel);
             double shake = now - _heartHitAt < 500 ? Math.Sin((now - _heartHitAt) / 28) * 1.2 * Cq * (1 - (now - _heartHitAt) / 500) : 0;
             if (_hudKey == null || hearts != _hudHearts || prog != _hudProg || per != _hudPer)
@@ -285,19 +290,8 @@ namespace SquishSquad.Games.Park
                 _hudHearts = hearts; _hudProg = prog; _hudPer = per; _hudKey = "hud|" + hearts + "|" + prog + "/" + per;   // made when it changes
             }
             double pk = 1 - ParkArt.Jelly((now - _hudAt) / 1000, -0.1, 18);
-            Pu("hud", _hudKey, x, y, w, h, s =>
-            {
-                for (int i = 0; i < 3; i++)
-                {
-                    double hx = i * (heart + 0.6 * Cq);
-                    s.Raw($"<g transform=\"translate({ParkCanvas.F(hx)} {ParkCanvas.F((h - heart) / 2)}) scale({ParkCanvas.F(heart / 24)})\">{(i < hearts ? ParkIcons.Heart : ParkIcons.HeartLost)}</g>");
-                }
-                double bx = 3 * heart + 2 * 0.6 * Cq + gap, bh = 3.4 * Cq, by = (h - bh) / 2;
-                s.Box((float)bx, (float)by, (float)barW, (float)bh, new BoxStyle { Background = "rgba(74,26,115,0.28)", Radius = 999, BorderWidth = (float)Math.Max(1, Math.Floor(0.5 * Cq)), BorderColor = "#ffffff" });
-                double fw = (barW - 1.2 * Cq) * prog / per;
-                if (fw > 0.5) s.Box((float)(bx + 0.6 * Cq), (float)(by + 0.6 * Cq), (float)Math.Max(bh - 1.2 * Cq, fw), (float)(bh - 1.2 * Cq), new BoxStyle { Gradient = new[] { "#ff9ad8", "#c02bd9" }, GradientAngle = 90, Radius = 999 });
-                return s;
-            }, Affine.Translate(shake, 0) * Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(pk, pk) * Affine.Translate(-(x + w / 2), -(y + h / 2)), 1, 6);
+            Pu("hud", _hudKey, x, y, w, h, s => { YardGameModel.TopPill(s, k, hearts, (double)prog / per); return s; },
+                Affine.Translate(shake, 0) * Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(pk, pk) * Affine.Translate(-(x + w / 2), -(y + h / 2)), 1, 6);
         }
         string _hudKey; int _hudHearts, _hudProg, _hudPer; double _hudAt = -1e9;
 

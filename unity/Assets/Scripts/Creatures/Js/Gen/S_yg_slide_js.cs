@@ -18,7 +18,7 @@ namespace SquishSquad.Creatures.Js.Gen
         static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
-_ic = NewIC(1426);
+_ic = NewIC(1427);
 _mc = NewMC(531);
 _sh = new Shape[218];
 _ln = new string[][] {
@@ -5681,17 +5681,19 @@ items_792 = Arr();
 nextI_793 = 0D;
 alive_794 = Arr();
 sp_799 = Call(S_17, V.Undef, ((V)("g")), Lit(ref _sh[191], _ln[191], ((V)(JsStrBuf.Begin().S("translate(66 ").N((ToNum(H_740) - 58D)).S(")").End()))), hud_766);
-Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[192], _ln[192], ((V)((-52D))), ((V)((-50D))), ((V)(104D)), ((V)(72D)), ((V)(24D)), ((V)("#ffffff")), ((V)(0.94)), ((V)("#4a1a73")), ((V)(2.5))), sp_799);
+// (Unity, 2026-12-14, the user: the sled's speed meter "match the style and texture" of the crib games' HUDs: the hub's
+// wooden plaque (SdArt.Plaque: its 3 lip, rim, face and shine) in place of the white card; brown ink, the chip ringed white)
+SetC(Call(S_17, V.Undef, ((V)("g")), Lit(ref _sh[197], _ln[197], ((V)("translate(0 0)"))), sp_799), "innerHTML", ((V)("<defs><linearGradient id=\"ygsW1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"rgb(248,220,174)\"/><stop offset=\"0.5\" stop-color=\"rgb(217,160,102)\"/><stop offset=\"1\" stop-color=\"rgb(168,110,58)\"/></linearGradient><linearGradient id=\"ygsW2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"rgb(242,204,152)\"/><stop offset=\"0.5\" stop-color=\"rgb(222,170,112)\"/><stop offset=\"1\" stop-color=\"rgb(196,140,82)\"/></linearGradient></defs><rect x=\"-52\" y=\"-47\" width=\"104\" height=\"72\" rx=\"24\" fill=\"#6b4426\"/><rect x=\"-52\" y=\"-50\" width=\"104\" height=\"72\" rx=\"24\" fill=\"url(#ygsW1)\" stroke=\"#6b4426\" stroke-width=\"1.5\"/><rect x=\"-48.5\" y=\"-46.5\" width=\"97\" height=\"65\" rx=\"20.5\" fill=\"url(#ygsW2)\"/><rect x=\"-34\" y=\"-46.5\" width=\"68\" height=\"1.5\" fill=\"#ffffff\" opacity=\"0.55\"/>")), ref _ic3514[1426]);
 ARC_800 = ((V)("M-36 4A36 36 0 0 1 36 4"));
 arcL_801 = (System.Math.PI * 36D);
-Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[193], _ln[193], ARC_800, ((V)("none")), ((V)("#ece6fa")), ((V)(9D)), ((V)("round"))), sp_799);
+Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[193], _ln[193], ARC_800, ((V)("none")), ((V)("rgba(91,52,24,0.28)")), ((V)(9D)), ((V)("round"))), sp_799);
 spArc_802 = Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[194], _ln[194], ARC_800, ((V)("none")), ((V)("#5cc87a")), ((V)(9D)), ((V)("round")), ((V)("0 999"))), sp_799);
-spTx_803 = Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[195], _ln[195], ((V)(0D)), ((V)("middle")), ((V)("Fredoka, sans-serif")), ((V)(700D)), ((V)(25D)), ((V)("#4a1a73"))), sp_799);
+spTx_803 = Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[195], _ln[195], ((V)(0D)), ((V)("middle")), ((V)("Fredoka, sans-serif")), ((V)(700D)), ((V)(25D)), ((V)("#5b3418"))), sp_799);
 SetC(spTx_803, "textContent", ((V)("0")), ref _ic3514[1247]);
-SetC(Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[196], _ln[196], ((V)(15D)), ((V)("middle")), ((V)("Nunito, sans-serif")), ((V)(800D)), ((V)(9.5)), ((V)("#8a6ab0")), ((V)(1D))), sp_799), "textContent", ((V)("KM/H")), ref _ic3514[1248]);
+SetC(Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[196], _ln[196], ((V)(15D)), ((V)("middle")), ((V)("Nunito, sans-serif")), ((V)(800D)), ((V)(9.5)), ((V)("#7a4a22")), ((V)(1D))), sp_799), "textContent", ((V)("KM/H")), ref _ic3514[1248]);
 tierG_804 = Call(S_17, V.Undef, ((V)("g")), Lit(ref _sh[197], _ln[197], ((V)("translate(0 36)"))), sp_799);
-tierR_805 = Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[198], _ln[198], ((V)((-48D))), ((V)((-10D))), ((V)(96D)), ((V)(20D)), ((V)(10D)), ((V)("#bfe8ff")), ((V)("#4a1a73")), ((V)(2D))), tierG_804);
-tierTx_806 = Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[199], _ln[199], ((V)(4.5)), ((V)("middle")), ((V)("Fredoka, sans-serif")), ((V)(700D)), ((V)(12D)), ((V)("#4a1a73"))), tierG_804);
+tierR_805 = Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[198], _ln[198], ((V)((-48D))), ((V)((-10D))), ((V)(96D)), ((V)(20D)), ((V)(10D)), ((V)("#bfe8ff")), ((V)("#ffffff")), ((V)(2D))), tierG_804);
+tierTx_806 = Call(S_17, V.Undef, ((V)("text")), Lit(ref _sh[199], _ln[199], ((V)(4.5)), ((V)("middle")), ((V)("Fredoka, sans-serif")), ((V)(700D)), ((V)(12D)), ((V)("#5b3418"))), tierG_804);
 spK_807 = (-1D);
 nStreak_809 = Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[200], _ln[200], ((V)("M0 0")), ((V)("#ffffff")), ((V)(3.2)), ((V)("round")), ((V)("none")), ((V)(0D))), speedL_765);
 NLINES_810 = 0D;

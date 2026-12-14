@@ -17,6 +17,8 @@ namespace SquishSquad.Games.Yard
         public double W = 780, H = 360;
         public string Phase = "play";            // "intro" | "play" | "result" | "card" (an old portrait card)
         public string Title = "", Score = "", Time = "", Hint = "";
+        /// <summary>A chip under the title (the crib games' tier chip: the park games' name under "Level n"), its colour.</summary>
+        public string Chip = "", ChipColor = "#e8681c";
         public bool Hurry;
         public sealed class Pill { public string Css, Text; public List<(string text, string color)> Spans = new List<(string, string)>(); }
         public sealed class Button { public string Label, Color, Css, Icon; }

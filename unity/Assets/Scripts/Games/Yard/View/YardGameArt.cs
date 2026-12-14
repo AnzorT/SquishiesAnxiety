@@ -254,6 +254,49 @@ namespace SquishSquad.Games.Yard.View
         }
         static string Ink(string col) => string.IsNullOrEmpty(col) || col == "#4a1a73" ? WOOD_INK : col;
 
+        // ---- Squishdoku's top pill (SdArt.Pill / TopHeartX / TopBarX / Bar, in its dp): the wooden plaque with its hearts
+        // (the plaque's hearts, 20 dp, 2 apart) and its plush bar (176 wide), for the park games (2026-12-14, the user: their
+        // widgets where Squishdoku has them) -------------------------------------------------------------------------------
+        public const double PillDW = 2 + 8 + (3 * 20 + 2 * 2 + 10) + 176 + 8 + 2, PillDH = 46;
+        const string HEART_D = "M12 21 C5 15.5 2 12 2 7.8 C2 4.6 4.4 2.5 7.2 2.5 C9.2 2.5 11 3.6 12 5.4 C13 3.6 14.8 2.5 16.8 2.5 C19.6 2.5 22 4.6 22 7.8 C22 12 19 15.5 12 21 Z";
+        /// <summary>The crib's dp a frame unit (its back button 48 dp is 10cqh).</summary>
+        public double CribK => 10 * Cq / 48;
+        /// <summary>The pill's top in the frame: its middle level with the back button's face.</summary>
+        public double PillY => G.FY + 2.6 * Cq + (24 - PillDH / 2) * CribK;
+        /// <summary>Squishdoku's top pill (PillDW x PillDH design dp) drawn into `s` at `k` units a dp: `hearts` of 3 left, the
+        /// bar `frac` full.</summary>
+        public static void TopPill(UiSvg s, double k, int hearts, double frac)
+        {
+            var d = new UiSvg((float)PillDW, (float)PillDH);
+            Plaque(d, 0, 0, (float)PillDW, 43, 21.5f);
+            for (int i = 0; i < 3; i++)
+            {
+                float hx = 10 + i * 22, hy = (43 - 20) / 2f, sc = 20 / 24f;
+                d.Raw(i < hearts
+                    ? $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(sc)})\"><path d=\"{HEART_D}\" fill=\"#ff4d7d\" stroke=\"#a3123f\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M6.5 7 C7 5.6 8.2 5 9.2 5.2\" stroke=\"#ffd6e4\" stroke-width=\"1.8\" stroke-linecap=\"round\" fill=\"none\"/></g>"
+                    : $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(sc)})\"><path d=\"{HEART_D}\" fill=\"rgba(107,68,38,0.3)\" stroke=\"#ffffff\" stroke-width=\"2\"/></g>");
+            }
+            // SdArt.Bar: its drop, the ring, the piping, the groove and the plush fill (green), its stitching and shine
+            float bx = 10 + 74, by = 43 / 2f - 17 - 1, w = 176;
+            const float gy = 9, gh = 16; float gx = 4.5f, gw = w - 9;
+            d.Open($"transform=\"translate({F(bx)} {F(by)})\"");
+            d.Box(0, 6.5f, w, 24, new BoxStyle { Background = "rgba(60,30,10,0.35)", Radius = 999 });
+            d.Box(0, 4, w, 26, new BoxStyle { Background = WOOD_EDGE, Radius = 999 });
+            d.Box(2.25f, 6.25f, w - 4.5f, 21.5f, new BoxStyle { Background = "#ffffff", Radius = 999 });
+            d.Box(gx - 0.75f, gy - 0.75f, gw + 1.5f, gh + 1.5f, new BoxStyle { Background = WOOD_EDGE, Radius = 999 });
+            d.Box(gx, gy, gw, gh, new BoxStyle { Gradient = new[] { "rgb(84,50,26)", "rgb(122,78,44)" }, Radius = 999 });
+            double f = Math.Max(0, Math.Min(1, frac));
+            if (f > 0.001)
+            {
+                float fw = (float)Math.Max(gh, gw * f);
+                d.Box(gx, gy, fw, gh, new BoxStyle { Gradient = new[] { "#8ad8ae", "#3aa774", "#1f7650" }, Radius = 999 });
+                if (fw > 16) d.Raw($"<path d=\"M{F(gx + 7)} {F(gy + gh * 0.66f)} H{F(gx + fw - 7)}\" stroke=\"rgba(255,255,255,0.75)\" stroke-width=\"1.2\" stroke-dasharray=\"3 2.4\" stroke-linecap=\"round\" fill=\"none\"/>");
+                if (fw > 14) d.Box(gx + 6, gy + 2, fw - 12, 4.5f, new BoxStyle { Background = "rgba(255,255,255,0.5)", Radius = 9 });
+            }
+            d.Close();
+            s.Raw(Nest(d.Markup, s.NewId("tp") + "-", $"scale({F(k)})"));
+        }
+
         void TopBar(List<YardDraw> o, YardUi u, double now)
         {
             double pad = 2.6 * Cq, padX = 3 * Cq, gap = 2 * Cq, W = G.FW, d = 10 * Cq, k = d / 48;
@@ -285,6 +328,23 @@ namespace SquishSquad.Games.Yard.View
             string title = u.Title ?? "";
             double tx = bx + d + gap * 0.6, dwT = UiSvg.BoxWidth(title, new TextStyle { Font = "Fredoka_700Bold", Size = 26, LetterSpacing = 0.5f }) + 12;
             double kt = Math.Min(k, Math.Max(1, pr - tx) / dwT), tw = dwT * kt, th = TH * kt;
+            if (!string.IsNullOrEmpty(u.Chip))
+            {
+                // the crib games' title box (Stack's / Sort's / Squishdoku's): the title, the chip's row (15 tall) 2 up into it
+                var ct = new TextStyle { Font = "Fredoka_700Bold", Size = 9.5f, LetterSpacing = 0.6f, Color = "#ffffff" };
+                double uw = UiSvg.BoxWidth(u.Chip, ct) + 2 * 6 + 2 * 2, bw = Math.Max(dwT, uw) + 4, bh = TH - 2 + 15;
+                kt = Math.Min(k, Math.Max(1, pr - tx) / bw); tw = bw * kt; th = bh * kt;
+                o.Add(Svg("ttl|" + title + "|" + u.Chip + u.ChipColor, tx, by + 26 * k - th / 2, tw, th, s =>
+                {
+                    var t = new UiSvg((float)bw, (float)bh);
+                    RoomTitle(t, title, 0, 0);
+                    t.Box(0, TH - 2, (float)uw, 15, new BoxStyle { Background = u.ChipColor, Radius = 999, BorderWidth = 2, BorderColor = "#ffffff" });
+                    t.Text(u.Chip, 2 + 6, TH - 2 + 2, ct);
+                    s.Raw(Nest(t.Markup, "ttl-", $"scale({F(kt)})"));
+                    return s;
+                }, 6));
+                return;
+            }
             o.Add(Svg("ttl|" + title, tx, cy - th / 2, tw, th, s =>
             {
                 var t = new UiSvg((float)dwT, TH);
@@ -397,28 +457,35 @@ namespace SquishSquad.Games.Yard.View
             }
         }
 
-        // Slide & Splash's lane arrows (yg-slide.js .ygs-btn): 18cqh rounds 3.5 % in from the stage's left and right edges,
-        // halfway up (top calc(50% - 9cqh)); white at 82 %, a 0.9cqh #4a1a73 ring and the same lip under it, the arrow 62 %
-        // of the round in the middle; pressed (held) at 0.92 as the web's own press does
+        // Slide & Splash's lane arrows (yg-slide.js .ygs-btn: 18cqh rounds 3.5 % in from the stage's left and right edges,
+        // halfway up), since 2026-12-14 (the user: the sled's arrow keys "match the style and texture") the crib's round
+        // button, as the back button: its dark lip 4/48 down, the white ring, the orange face and a white chevron with its
+        // brown drop; pressed (held) at 0.92
         void Pad(List<YardDraw> o, YardUi u)
         {
-            double d = 18 * Cq, ring = Bw(0.9 * Cq), ic = (d - 2 * ring) * 0.62;
+            double d = 18 * Cq, k = d / 48;
             for (int i = 0; i < u.Pad.Count; i++)
             {
-                var (right, icon) = u.Pad[i]; string id = "pad:" + i;
+                var (right, _) = u.Pad[i]; string id = "pad:" + i;
                 double x = right ? G.FX + G.FW * (1 - 0.035) - d : G.FX + G.FW * 0.035, y = G.FY + G.FH * 0.5 - 9 * Cq;
-                o.Add(Svg("pad" + i + "|" + icon, x, y, d, d, s =>
-                {
-                    s.Box(0, 0, (float)d, (float)d, new BoxStyle
-                    {
-                        Background = "rgba(255,255,255,0.82)", Radius = 999, BorderWidth = (float)ring, BorderColor = "#4a1a73",
-                        Shadows = new[] { new Shadow("#4a1a73", 0, (float)(0.9 * Cq), 0) },
-                    });
-                    if (!string.IsNullOrEmpty(icon)) s.Raw(Icon(icon, (d - ic) / 2, (d - ic) / 2, ic, ic));
-                    return s;
-                }, 8, 1, Press(id, x + d / 2, y + d / 2)));
+                o.Add(Svg("pad" + i + "|" + right, x, y, d, 52 * k, s => { CribRound(s, 0, 0, k, right ? 1 : -1); return s; }, 8, 1, Press(id, x + d / 2, y + 26 * k)));
                 Hits.Add((id, x, y, d, d));
             }
+        }
+
+        /// <summary>The crib's round button (48 x 52 design dp) with a chevron pointing `dir` (-1 left, 1 right).</summary>
+        static void CribRound(UiSvg s, double x, double y, double k, int dir)
+        {
+            var id = s.NewId("cr");
+            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"24\" y1=\"4\" x2=\"24\" y2=\"44\"><stop offset=\"0\" stop-color=\"rgb(255,224,184)\"/><stop offset=\"0.55\" stop-color=\"rgb(255,171,92)\"/><stop offset=\"1\" stop-color=\"rgb(232,134,42)\"/></linearGradient>");
+            string face = CRIB_FACE.Replace("url(#cribg)", "url(#" + id + ")");
+            int c = face.IndexOf("<path d=\"M27 16.5", StringComparison.Ordinal);
+            face = face.Substring(0, c);
+            string chev = dir < 0 ? "M27 {0} L19 {1} L27 {2}" : "M21 {0} L29 {1} L21 {2}";
+            string a = string.Format(chev, 16.5, 24.5, 32.5), b = string.Format(chev, 15, 23, 31);
+            s.Raw($"<g transform=\"translate({F(x)} {F(y)}) scale({F(k)})\"><circle cx=\"24\" cy=\"28\" r=\"24\" fill=\"rgb(91,58,41)\"/>{face}"
+                + $"<path d=\"{a}\" stroke=\"#9c5a12\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+                + $"<path d=\"{b}\" stroke=\"#ffffff\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>");
         }
 
         static string Icon(string svg, double x, double y, double w, double h)
