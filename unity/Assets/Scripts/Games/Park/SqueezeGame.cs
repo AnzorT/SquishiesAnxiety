@@ -24,17 +24,19 @@ namespace SquishSquad.Games.Park
     {
         /// <summary>How long a move holds its shape (s).</summary>
         public const double HoldS = 1.0;
-        const double GY = 600, RX = 300, PW = 340, TOPY = 118, WH = GY + 26 - TOPY, Gy = GY - TOPY, LAWN_Y = 392, STRIPE = 293.2;
+        const double GY = 600, RX = 300, PW = 340, TOPY = 118, WH = GY - TOPY, Gy = GY - TOPY, LAWN_Y = 392, STRIPE = 293.2;
         public const int PairLevel = 3, FakeLevel = 5, CurtainLevel = 7, LateLevel = 9, RushLevel = 11, TwiceLevel = 13, TrainLevel = 15, SneakLevel = 17;
         public static readonly string[] SHAPES = { "tall", "flat", "tiny" }, STYLES = { "hedge", "fence", "pillow" };
         static (double sx, double sy) Shape(string s) => s == "tall" ? (0.55, 1.55) : s == "flat" ? (1.6, 0.5) : s == "tiny" ? (0.5, 0.5) : (1, 1);
         static string Col(string s) => s == "tall" ? "#2f8ff0" : s == "flat" ? "#ff4fa8" : "#ffb300";
         static string Ink(string s) => s == "tall" ? "#1d5fa8" : s == "flat" ? "#a8186a" : "#9c5a00";
-        /// <summary>The holes in a wall's own units (its middle at 170, the ground at Gy).</summary>
+        /// <summary>The holes in a wall's own units (its middle at 170, the ground at Gy - the wall's foot: a hole is cut right
+        /// through it, nothing under the doorway, so the runner stands on the ground in it; the user, 2026-12-14). Open at
+        /// the bottom: the rim has no line along the ground.</summary>
         public static string Hole(string s) =>
-            s == "tall" ? $"M116 {Gy} V{Gy - 246} A54 54 0 0 1 224 {Gy - 246} V{Gy} Z" :
-            s == "flat" ? $"M44 {Gy} V{Gy - 80} Q44 {Gy - 116} 80 {Gy - 116} H260 Q296 {Gy - 116} 296 {Gy - 80} V{Gy} Z" :
-                          $"M110 {Gy} V{Gy - 58} A60 60 0 0 1 230 {Gy - 58} V{Gy} Z";
+            s == "tall" ? $"M116 {Gy} V{Gy - 246} A54 54 0 0 1 224 {Gy - 246} V{Gy}" :
+            s == "flat" ? $"M44 {Gy} V{Gy - 80} Q44 {Gy - 116} 80 {Gy - 116} H260 Q296 {Gy - 116} 296 {Gy - 80} V{Gy}" :
+                          $"M110 {Gy} V{Gy - 58} A60 60 0 0 1 230 {Gy - 58} V{Gy}";
         static double HoleW(string s) => s == "tall" ? 108 : s == "flat" ? 252 : 120;
         static double HoleTop(string s) => s == "tall" ? Gy - 300 : s == "flat" ? Gy - 116 : Gy - 118;
         static string Glyph(string s, string c) =>
@@ -222,6 +224,9 @@ namespace SquishSquad.Games.Park
         const double SplatS = 0.95;
         bool _peeled, _landed;
         // the peel off the wall: how long its hop back takes, and how far back it lands (px, in front of the wall's hole)
+        // (the rig's box reaches a little below its feet: drawn this much lower, its feet are on the ground - level with
+        // the walls' feet, on its shadow)
+        const double FootDrop = 8;
         const double PeelS = 0.6, LandX = -215;
         public double EndMs => 2900;
 
@@ -504,12 +509,12 @@ namespace SquishSquad.Games.Park
             Pose(t, frozen);
             double k = _rk * _depth;
             if (_rig != null)
-                c.Rig("run", _rig, 100 * _rk * 1.15, Affine.Translate(RX + kb, GY - lift) * Affine.Rotate(lean) * Affine.ScaleBy(sx * k, sy * k) * Affine.Translate(-(_bx.x + _bx.w / 2), -(_bx.y + _bx.h)), blink ? 0.35 : 1);
+                c.Rig("run", _rig, 100 * _rk * 1.15, Affine.Translate(RX + kb, GY + FootDrop - lift) * Affine.Rotate(lean) * Affine.ScaleBy(sx * k, sy * k) * Affine.Translate(-(_bx.x + _bx.w / 2), -(_bx.y + _bx.h)), blink ? 0.35 : 1);
             // the last bonk's halo: a gold ring over its head and four stars going round it
             if (_crashAt >= 0 && _t - _crashAt > SplatS + 0.25)
             {
                 double hu = Math.Min(1, (_t - _crashAt - SplatS - 0.25) / 0.3);
-                double hx = RX + kb + Math.Sin(lean * Math.PI / 180) * _bx.h * k * sy, hy = GY - lift - _bx.h * k * sy - 14;
+                double hx = RX + kb + Math.Sin(lean * Math.PI / 180) * _bx.h * k * sy, hy = GY + FootDrop - lift - _bx.h * k * sy - 14;
                 c.Svg("halo", "sqhalo", 110, 34, () => "<ellipse cx=\"55\" cy=\"17\" rx=\"48\" ry=\"12\" fill=\"none\" stroke=\"#b86200\" stroke-opacity=\".35\" stroke-width=\"9\"/><ellipse cx=\"55\" cy=\"17\" rx=\"48\" ry=\"12\" fill=\"none\" stroke=\"#ffd23a\" stroke-width=\"5\"/>", ParkCanvas.Mid(hx, hy, 110, 34, 0.6 + 0.4 * hu), hu, 2);
                 for (int i = 0; i < 4; i++)
                 {
