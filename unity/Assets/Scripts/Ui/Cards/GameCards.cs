@@ -69,7 +69,11 @@ namespace SquishSquad.Ui.Cards
             for (int i = n; i < R.Count; i++) R[i].Waits = rigs;
             var buttons = new List<CardButton> { Trio("white", backLabel, onBack), Trio("white", "REPLAY", onReplay) };
             if (!last) buttons.Add(Trio("gold", "NEXT ▶", onNext));
-            R.Add(new ButtonsItem(false, buttons.ToArray()) { Slide = new SlideIn(rigs ? 1500 : buttonsAt ?? StarsT0 + 2 * StarsStep + 300, 30) });
+            double bAt = rigs ? 1500 : buttonsAt ?? StarsT0 + 2 * StarsStep + 300;
+            // (2026-12-14) the ×2 after REPLAY (AdRowItem): watch an ad, the coins paid again
+            var ad = AdOffer.For(res.Coins);
+            if (ad != null) { ad.Line = row as IDoubles; R.Add(new AdRowItem(8, 6, ad, 2, bAt + 300, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) }); }
+            else R.Add(new ButtonsItem(false, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) });
             return c;
         }
 

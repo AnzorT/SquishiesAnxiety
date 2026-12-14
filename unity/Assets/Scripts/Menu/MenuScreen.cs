@@ -237,6 +237,25 @@ namespace SquishSquad.Menu
         // Offline: the levels kept on the device, and what they win stays in memory.
         void SeedGameProfiles()
         {
+            SeedGameSaves();
+            // (2026-12-14) the results' ×2 (Ui/Cards/AdRowItem): the round's coins once more, into the wallet the game paid
+            // them to (signed in: the account, by increments, and on the games' and the menu's copies of the profile until
+            // its feed brings them back; offline: the offline wallet); free with Remove Ads
+            SquishSquad.Ui.Cards.AdOffer.Pay = n =>
+            {
+                if (n <= 0) return;
+                if (!SquishSquad.Backend.GameSaves.SignedIn) { SquishSquad.Backend.OfflineWallet.Paid(n); return; }
+                _ = SquishSquad.Backend.GameSaves.AddCoins(n);
+                foreach (var p in new[] { SquishSquad.Games.Stack.StackGame.Profile, SquishSquad.Games.Sort.SortGame.Profile, SquishSquad.Games.Hop.HopGame.Profile, SquishSquad.Games.Squishdoku.SdLevel.Profile, CharactersPageLink.Get()?.Profile })
+                    SquishSquad.Games.Shared.AccountSaves.Bump(p, n);
+            };
+            SquishSquad.Ui.Cards.AdOffer.AdsFree = () => SquishSquad.Ui.AdHook.AdsFree(CharactersPageLink.Get()?.Profile);
+            SquishSquad.Ui.Cards.AdOffer.Ready = () => SquishSquad.Ui.AdHook.Ready();
+            SquishSquad.Ui.Cards.AdOffer.Show = earned => SquishSquad.Ui.AdHook.Show(earned);
+        }
+
+        void SeedGameSaves()
+        {
             var player = CharactersPageLink.Get();
             if (player?.Profile != null && player.Fb != null && !string.IsNullOrEmpty(player.Uid))
             {

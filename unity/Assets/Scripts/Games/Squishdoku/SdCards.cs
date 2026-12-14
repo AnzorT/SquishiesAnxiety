@@ -268,8 +268,11 @@ namespace SquishSquad.Games.Squishdoku
 
         /// <summary>The result's reward row: the coin, the coins counting up (at least 70 dp wide), ×3 on a PERFECT,
         /// "+n XP" (8 dp further).</summary>
-        public sealed class RewardItem : CardItem
+        public sealed class RewardItem : CardItem, IDoubles
         {
+            int _dbl = 1, _sm = 1;
+            /// <summary>The ×2 paid (AdRowItem): the coins shown doubled.</summary>
+            public void Double() => _dbl = 2;
             public readonly CountUp Count;
             readonly double _xp;
             readonly bool _mult;
@@ -311,9 +314,9 @@ namespace SquishSquad.Games.Squishdoku
 
             void Sized()
             {
-                if (_shown == Count.Shown && _shown >= 0) return;
-                _shown = Count.Shown;
-                var t = "+" + _shown;
+                if (_shown == Count.Shown && _shown >= 0 && _sm == _dbl) return;
+                _shown = Count.Shown; _sm = _dbl;
+                var t = "+" + _shown * _dbl;
                 _numW = Math.Max(70, UiSvg.BoxWidth(t, CoinsText));
                 float lh = UiSvg.LineBox(CoinsText);
                 _num.Set(new UiSvg(_numW, lh).Text(t, 0, 0, CoinsText).Markup, _numW, lh);

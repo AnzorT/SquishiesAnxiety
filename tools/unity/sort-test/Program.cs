@@ -31,6 +31,7 @@ static class Program
         Card.LoadXml = n => File.ReadAllText(Res("Cards/" + n + ".xml"));
         Fx.LikeWeb = true;
         if (args[0] == "cards") return CardsTest.Run(args[1]);
+        if (args[0] == "adcards") return AdCards.Run(args[1]);
         if (args[0] == "blitz") return BlitzTest.Run(args[1]);
         if (args[0] == "shots") return Shots(args[1]);
         if (args[0] == "hud") return HudShot.Run(args[1]);

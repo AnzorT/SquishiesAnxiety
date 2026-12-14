@@ -78,6 +78,18 @@ namespace SquishSquad.Backend
             return t;
         }
 
+        /// <summary>Coins paid outside a game's own save (the results' ×2: Ui/Cards/AdRowItem): the account's coins and
+        /// totalEarned, by increments. Nothing offline.</summary>
+        public static Task AddCoins(double coins)
+        {
+            if (_uid == null || _data == null || coins <= 0) return Task.CompletedTask;
+            Task t;
+            try { t = _data.AddCoins(_uid, coins); }
+            catch (Exception e) { Log("addCoins failed: " + e.Message); return Task.CompletedTask; }
+            Track(t);
+            return t;
+        }
+
         // what the write adds to the profile, on the game's copy (see the top)
         static void AddPay(UserData data, IDictionary<string, object> profile, double coins, double xp, double? levelAfter)
         {
