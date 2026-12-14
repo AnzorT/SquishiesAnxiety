@@ -172,7 +172,7 @@ namespace SquishSquad.Games.Park
                     Game.Step(dt);
                 }
                 if (Phase == "play" && Run.Over) { Phase = "end"; _endAt = now; Run.Playing = false; }
-                if (Phase == "end" && now - _endAt > 1100) ShowResult(now);
+                if (Phase == "end" && now - _endAt > (Game is IParkEnding pe ? pe.EndMs : 1100)) ShowResult(now);
                 // a level up: LEVEL n!, and its twist's card if it brings one
                 foreach (var lv in Run.LevelUps)
                 {

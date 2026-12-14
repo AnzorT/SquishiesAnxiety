@@ -20,8 +20,10 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class SqueezeGame : IParkGame
+    public sealed class SqueezeGame : IParkGame, IParkEnding
     {
+        /// <summary>How long a move holds its shape (s).</summary>
+        public const double HoldS = 1.0;
         const double GY = 600, RX = 300, PW = 340, TOPY = 118, WH = GY + 26 - TOPY, Gy = GY - TOPY, LAWN_Y = 392, STRIPE = 293.2;
         public const int PairLevel = 3, FakeLevel = 5, CurtainLevel = 7, LateLevel = 9, RushLevel = 11, TwiceLevel = 13, TrainLevel = 15, SneakLevel = 17;
         public static readonly string[] SHAPES = { "tall", "flat", "tiny" }, STYLES = { "hedge", "fence", "pillow" };
@@ -45,7 +47,7 @@ namespace SquishSquad.Games.Park
         public string Title => "Squeeze Through";
         public IList<string> How { get; } = new[]
         {
-            "Walls are coming! Squish into the shape of the hole to get through.",
+            "Walls are coming! Squish into the shape of the hole to get through. A shape only lasts a moment: time it!",
             "Swipe up: tall and thin (blue). Swipe down: flat and wide (pink). Tap: tiny (gold).",
             "Wrong shape? Bonk! That's a heart. Golden walls are worth triple.",
         };
@@ -82,7 +84,7 @@ namespace SquishSquad.Games.Park
         readonly List<Wall> _walls = new List<Wall>();
         readonly List<Tuft> _tufts = new List<Tuft>();
         string _runner = "mittens", _shape = "normal", _lastShape;
-        int _trainLeft; double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _bonkSquash, _scroll, _run, _dizzyAt = -9;
+        int _trainLeft; double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _bonkSquash, _scroll, _run, _dizzyAt = -9, _crashAt = -1;
         Wall _popWall, _blinkWall;
         int _passed, _spawned, _combo, _bestCombo;
         bool _behind; double _depth = 1;
@@ -131,7 +133,7 @@ namespace SquishSquad.Games.Park
         void Reset()
         {
             _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _trainLeft = 0; _passed = 0; _spawned = 0; _combo = 0; _bestCombo = 0;
-            _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0;
+            _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0; _crashAt = -1; _peeled = false;
             _popWall = null; _blinkWall = null; _behind = false; _depth = 1; _bonkSquash = 0; _scroll = 0; _run = 0;
         }
 
@@ -139,7 +141,8 @@ namespace SquishSquad.Games.Park
         void SetShape(string s)
         {
             if (R.Over || _freeze > 0 || !R.Playing) return;
-            if (_shape == s && s != "normal") { _vx -= 1.5; _vy += 1.5; return; }
+            // (the same move again: held a while longer)
+            if (_shape == s && s != "normal") { _vx -= 1.5; _vy += 1.5; _shapeT = _t; return; }
             _shape = s; _shapeT = _t;
             // a little anticipation: a squash the other way before it springs into shape
             var (tx, ty) = Shape(s); _vx += (tx - _sx) * -4; _vy += (ty - _sy) * -4;
@@ -203,14 +206,29 @@ namespace SquishSquad.Games.Park
                 w.ShakeAt = R.Clock; _dizzyAt = R.Clock;
                 _blinkWall = w;
                 R.Hurt();
+                // the last heart (the user, 2026-12-14): it smashes into the wall instead, flat against it, then peels
+                // off and sits there dizzy, a halo of stars round its head (Crash; the results card waits: EndMs)
+                if (R.Over)
+                {
+                    _crashAt = _t; _freeze = 0; _bonkSquash = 0; _vx = -6; _vy = 6; _dizzyAt = -9; _blinkWall = null;
+                    R.Floats.RemoveAt(R.Floats.Count - 1);
+                    R.Float("SPLAT!", RX + 30, GY - 250, "#c0392b", true);
+                    R.Sfx("sd_squeak", 0.6, 0.8);
+                }
             }
         }
+
+        /// <summary>The last bonk: flat against the wall this long (s), then it peels off and sits dizzy.</summary>
+        const double SplatS = 0.95;
+        bool _peeled;
+        public double EndMs => 2900;
 
         public void Step(double dt)
         {
             _t += dt;
             double move = 0;
             if (_freeze > 0) _freeze -= dt; else move = _speed * dt;
+            if (_crashAt >= 0) move = 0;   // (the world stops on the last bonk)
             if (R.Playing && !R.Over && _freeze <= 0)
             {
                 _spawnIn -= dt;
@@ -270,11 +288,25 @@ namespace SquishSquad.Games.Park
                 }
             }
             if (_freeze > 0 && _freeze < 0.25 && _shapeT <= _resolveT) _shape = "normal";
+            // (the user, 2026-12-14) a move holds only HoldS, then it springs back to its own size (not while it's in a
+            // hole: it keeps the shape until it's out the other side), so a move must be timed to the wall
+            if (_shape != "normal" && _popWall == null && _freeze <= 0 && _t - _shapeT > HoldS)
+            {
+                _shape = "normal"; _vx += 2; _vy += 2;
+                R.Sfx("fs_pop", 0.8, 0.4);
+            }
             _speed = Pace(340, 780) + 120 * Math.Max(0, Math.Min(1, (R.Level - 11 + Math.Min(1, (double)R.Progress / PerLevel)) / 8));
             foreach (var tf in _tufts) { tf.X -= move * tf.K; if (tf.X < -200) tf.X += 1620; }
             // the runner: a spring toward its shape
             var (tx, ty) = Shape(_shape);
             if (_bonkSquash > 0) { tx = 1.45; ty = 0.62; _bonkSquash -= dt; }
+            if (_crashAt >= 0)
+            {
+                double cu = _t - _crashAt;
+                // flat against the wall, then peeling off (a pop), back to itself
+                if (cu < SplatS) { tx = 1.55; ty = 0.82; }   // (spread flat on the wall, a pancake facing you)
+                else if (_peeled == false) { _peeled = true; _vx += 4; _vy -= 6; R.Sfx("fs_pop", 0.7, 0.7); R.Burst("dot", RX + 20, GY - 90, 8, 70, 14, "#ffffff", 10); }
+            }
             const double K = 320, D = 15;
             double st = Math.Min(dt, 1 / 30.0);
             for (double left = dt; left > 1e-6; left -= st)
@@ -428,11 +460,46 @@ namespace SquishSquad.Games.Park
             if (!frozen && _popWall == null && _combo > 0) { var hp = ParkArt.Hop((_t - _resolveT) / 0.42, 22); lift += hp.lift; sx *= 1 + hp.sq; sy *= 1 - hp.sq; }
             if (frozen) { double q = _freeze / 0.8; kb = -26 * q * q; lean = -16 * q + Math.Sin((1 - q) * 18) * 5 * q; }
             c.Svg("rsh", "sqrsh", 120, 22, () => ParkArt.Shadow(120, 22, "rgba(40,80,20,0.30)"), ParkCanvas.Mid(RX, GY + 10 - 11 + 11, 120, 22) * Affine.Translate(60, 11) * Affine.ScaleBy(Math.Max(0.35, _sx) * (1 - lift / 60), 1) * Affine.Translate(-60, -11), 1, 0);
+            if (_crashAt >= 0)
+            {
+                // the last bonk: a shove into the wall, stuck there (a jiggle), peeled off with a little hop back, then
+                // swaying where it sat down, dizzy
+                double cu = _t - _crashAt;
+                lean = 0;
+                if (cu < 0.12) kb = 14 * cu / 0.12;
+                else if (cu < SplatS) kb = 14 + Math.Sin(cu * 40) * 2 * (1 - cu / SplatS);
+                else
+                {
+                    double pu = Math.Min(1, (cu - SplatS) / 0.4), e = 1 - (1 - pu) * (1 - pu);
+                    kb = 14 - 60 * e; lift = Math.Sin(pu * Math.PI) * 26;
+                    lean = -10 * Math.Sin(pu * Math.PI) + (pu >= 1 ? 7 * Math.Sin((cu - SplatS - 0.4) * 3.2) : 0);
+                }
+            }
             bool blink = _blinkWall != null && ((int)(t / 0.07) % 2 == 1);
+            // how long the shape still holds: a little bar in its colour under it, emptying (20 steps)
+            if (_shape != "normal" && _popWall == null && !frozen)
+            {
+                double left = ParkRun.Clamp(1 - (_t - _shapeT) / HoldS, 0, 1);
+                int st = (int)Math.Ceiling(left * 20);
+                string col = Col(_shape);
+                c.Svg("hold", ParkCanvas.K("sqhold", _shape, st), 84, 14, (st, col), q => $"<rect x=\"1\" y=\"1\" width=\"82\" height=\"12\" rx=\"6\" fill=\"#ffffff\" fill-opacity=\".85\" stroke=\"#1e140a\" stroke-opacity=\".25\" stroke-width=\"2\"/><rect x=\"3\" y=\"3\" width=\"{q.st * 3.9:0.#}\" height=\"8\" rx=\"4\" fill=\"{q.col}\"/>", ParkCanvas.At(RX - 42, GY + 26), 1, 2);
+            }
             Pose(t, frozen);
             double k = _rk * _depth;
             if (_rig != null)
                 c.Rig("run", _rig, 100 * _rk * 1.15, Affine.Translate(RX + kb, GY - lift) * Affine.Rotate(lean) * Affine.ScaleBy(sx * k, sy * k) * Affine.Translate(-(_bx.x + _bx.w / 2), -(_bx.y + _bx.h)), blink ? 0.35 : 1);
+            // the last bonk's halo: a gold ring over its head and four stars going round it
+            if (_crashAt >= 0 && _t - _crashAt > SplatS + 0.25)
+            {
+                double hu = Math.Min(1, (_t - _crashAt - SplatS - 0.25) / 0.3);
+                double hx = RX + kb + Math.Sin(lean * Math.PI / 180) * _bx.h * k * sy, hy = GY - lift - _bx.h * k * sy - 14;
+                c.Svg("halo", "sqhalo", 110, 34, () => "<ellipse cx=\"55\" cy=\"17\" rx=\"48\" ry=\"12\" fill=\"none\" stroke=\"#b86200\" stroke-opacity=\".35\" stroke-width=\"9\"/><ellipse cx=\"55\" cy=\"17\" rx=\"48\" ry=\"12\" fill=\"none\" stroke=\"#ffd23a\" stroke-width=\"5\"/>", ParkCanvas.Mid(hx, hy, 110, 34, 0.6 + 0.4 * hu), hu, 2);
+                for (int i = 0; i < 4; i++)
+                {
+                    double a = t * 3.4 + i * Math.PI / 2, d = 0.75 + 0.25 * Math.Sin(a);
+                    c.Svg(ParkCanvas.N("hs", i), "sqstar", 30, 30, () => "<g transform=\"scale(1.25)\">" + ParkIcons.Star + "</g>", ParkCanvas.Mid(hx + Math.Cos(a) * 48, hy + Math.Sin(a) * 12, 30, 30, d), hu, 2);
+                }
+            }
             // dizzy stars round its head after a bonk
             double du = (t - _dizzyAt) / 1.1;
             if (du >= 0 && du < 1)
@@ -456,7 +523,7 @@ namespace SquishSquad.Games.Park
             double gw = !running ? 0 : _shape == "normal" ? 1 : _shape == "tall" ? 0.55 : _shape == "flat" ? 0.35 : 0.25;
             _wk += (gw - _wk) * Math.Min(1, dt * 10);
             // (turned the way it runs, its face still showing; nearly facing you in a shape, so its pose shows)
-            double tgt = frozen ? 20 : _shape == "normal" ? 50 : 14;
+            double tgt = _crashAt >= 0 ? (_t - _crashAt < SplatS ? 0 : 16) : frozen ? 20 : _shape == "normal" ? 50 : 14;
             _spin += (tgt - _spin) * Math.Min(1, dt * 8);
             ParkRoster.Walk?.Step(_runner, _gs, E, _wk, dt, running ? 0.8 + _speed / 500 : 0, _spin);
             E["spin"] = _spin;
@@ -472,7 +539,13 @@ namespace SquishSquad.Games.Park
             else if (_shape == "tiny") { Add(E, "curl", 0.9 * into); Add(E, "close", 0.85 * into); Add(E, "armL", -20 * into); Add(E, "armR", -20 * into); Add(E, "smile", 0.2); }
             // (its own move: the rig keeps the paws by the shoulders in "idle", so the pump and the shapes' paws showed little)
             string mv = "park_run";
-            if (frozen)
+            if (_crashAt >= 0)
+            {
+                // squashed against the wall: eyes screwed shut, mouth squished; then dizzy: eyes half shut, a wobbly frown
+                if (_t - _crashAt < SplatS) { Add(E, "close", 0.9); Add(E, "mw", 0.5); Add(E, "open", 0.35); Add(E, "frown", 0.7); }
+                else { Add(E, "close", 0.5); Add(E, "open", 0.3); Add(E, "frown", 0.5); Add(E, "smile", -0.3); Add(E, "htilt", 8 * Math.Sin(t * 3.2)); }
+            }
+            else if (frozen)
             {
                 // bonk: a shock, a frown, then teary
                 double q = _freeze / 0.8;
@@ -492,6 +565,6 @@ namespace SquishSquad.Games.Park
         /// <summary>(tests) the walls' shapes and where they are.</summary>
         /// <summary>Its own pace: from easy to hard evenly over `over` levels (the level's walls easing it in, as ParkRun's).</summary>
         double Pace(double easy, double hard, double over = 10) => easy + (hard - easy) * Math.Min(1, ((R.Level - 1) + Math.Min(1, (double)R.Progress / PerLevel)) / over);
-        public string Next { get { foreach (var w in _walls) if (!w.Done) return w.Curtain && w.OpenAt < 0 ? null : w.Shape; return null; } }
+        public string Next { get { foreach (var w in _walls) if (!w.Done) return (w.Curtain && w.OpenAt < 0) || (w.X - RX) / (_speed * Math.Max(1, w.Speed)) > 0.75 ? null : w.Shape; return null; } }   // (the test player: as a wall comes close, a shape lasting HoldS)
     }
 }
