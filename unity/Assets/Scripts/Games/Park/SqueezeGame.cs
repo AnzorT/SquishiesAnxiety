@@ -390,7 +390,7 @@ namespace SquishSquad.Games.Park
             E["spin"] = _spin;
             // running: its paws pump with its steps, in the gait's own rhythm (the walk's swing is a stroll's ±12°; the user,
             // 2026-12-14: "their hands are static"), less as it goes into a shape
-            if (_wk > 0.01) { double sw = Math.Sin(_gs.Ph), pump = _wk * (_shape == "normal" ? 1 : 0.4); Add(E, "armL", pump * (22 + 38 * sw)); Add(E, "armR", pump * (22 - 38 * sw)); }
+            if (_wk > 0.01) { double sw = Math.Sin(_gs.Ph), pump = _wk * (_shape == "normal" ? 1 : 0.4); Add(E, "armL", pump * (28 + 62 * sw)); Add(E, "armR", pump * (28 - 62 * sw)); }
             // the shape's pose, eased in with the spring's progress toward it
             var (tx, ty) = Shape(_shape);
             double into = _shape == "normal" ? 0 : ParkRun.Clamp(1 - (Math.Abs(_sx - tx) + Math.Abs(_sy - ty)) / 1.2, 0, 1);
