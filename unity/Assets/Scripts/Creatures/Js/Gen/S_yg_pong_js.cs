@@ -281,7 +281,7 @@ k_192 = _t191; }
 }
 return InvokeC(GetC(YG_16, "ST", ref _ic194[7]), "cloud", ref _mc195[0], sv_164, x_188, y_190, k_192);
 }, 1, "", true));
-Invoke(GetC(YG_16, "ST", ref _ic179[10]), "trees", far_168, ((V)((-150D))), Add(W_44, ((V)(160D))), ((V)(152D)), ((V)(40D)), ((V)(0.42)), GetC(GetC(YG_16, "ST", ref _ic179[8]), "PALE", ref _ic179[9]), ((V)(11D)));
+Invoke(GetC(YG_16, "ST", ref _ic179[10]), "trees", far_168, ((V)((-130D))), Add(W_44, ((V)(160D))), ((V)(152D)), ((V)(105D)), ((V)(0.42)), GetC(GetC(YG_16, "ST", ref _ic179[8]), "PALE", ref _ic179[9]), ((V)(11D)));
 Invoke(GetC(YG_16, "ST", ref _ic179[13]), "house", far_168, ((V)(40D)), ((V)(150D)), ((V)(0.55)), GetI(GetC(GetC(YG_16, "ST", ref _ic179[11]), "HOUSES", ref _ic179[12]), 0));
 Invoke(GetC(YG_16, "ST", ref _ic179[16]), "house", far_168, ((V)(640D)), ((V)(150D)), ((V)(0.5)), GetI(GetC(GetC(YG_16, "ST", ref _ic179[14]), "HOUSES", ref _ic179[15]), 1));
 tree_169 = Fn((V _arrowThis209, int _argc197, V x_203, V z_204, V h_205, V r_206, V[] _rest198) => {

@@ -50,17 +50,42 @@
       let cam = 0; const Yy = y => (y - cam) * s;
       // ---------- the sky and the backyard, drawn once ----------
       // (2026-12-14, the outdoor look as Bounce Dunk's: YARD_SCENERY.md, the pieces from YG.ST) Stack's sky and sun, its clouds
-      const ST = YG.ST; ST.sky(bg, -20, H + 20, W * 0.62, H * 0.2, 1);
+      const ST = YG.ST; ST.sky(bg, -20, H + 20, W * 0.93, H * 0.16, 1);
       const CT = 720, clouds = S('g', {}, bg);   // a cloud tile (stage units), drawn twice one over the other, slid as you climb
       for (const y0 of [0, CT]) [[0.14, 40, 0.9], [0.72, 150, 0.7], [0.4, 300, 0.8], [0.86, 420, 0.6], [0.22, 540, 0.75], [0.6, 640, 0.55]].forEach(([x, y, k]) => ST.cloud(clouds, r2(x * W), y0 + y, k));
-      // the backyard (stage units round the ground line, y 0 = the fence's foot): a pale far row and a middle row of trees, the
-      // neighbours' houses among the near row, the crib's fence with bushes over it, the lawn
-      const yard = S('g', {}, bg), HS = [[W * 0.22, 1], [W * 0.78, 0.85]], inHouse = x => HS.some(([hx, k]) => Math.abs(x - hx) < 75 * k - 10);
+      // the tall building the hoops hang on (the user, 2026-12-14: 'put the hoops on a building that is high'), in the houses' look
+      // (YG.ST: outlined dark brown, siding, blue shutters): one storey FH tall, NF of them drawn once up from the ground (local y 0),
+      // the group slid with the climb and stepped back a storey at a time, so it never ends (OPTIMIZATION.md: one path a colour)
+      const BW = 300 * s, BX0 = W / 2 - BW, BX1 = W / 2 + BW, FH = r2(88 * s), NF = Math.ceil(H / FH) + 2, tower = S('g', {}, bg);
+      { const Rc = (x, y, w, h) => 'M' + r2(x) + ' ' + r2(y) + 'h' + r2(w) + 'v' + r2(h) + 'h' + r2(-w) + 'Z', top = -NF * FH, INK = ST.INK, ww = 34 * s, wh = 40 * s, pw = 16 * s;
+        let sd = '', band = '', sh = '', pn = '', fr = '', mu = '', ol = '', sill = '', box = '', fp = '', fw = '', gl = '';
+        for (let i = 0; i < NF; i++) { const yb = -i * FH, yt = yb - FH;
+          for (let yy = yt + 10 * s; yy < yb - 7 * s; yy += 10 * s) sd += 'M' + r2(BX0 + pw) + ' ' + r2(yy) + 'H' + r2(BX1 - pw);
+          band += Rc(BX0 - 5, yb - 7 * s, 2 * BW + 10, 7 * s);
+          [-0.66, -0.22, 0.22, 0.66].forEach((u, j) => { const cx = W / 2 + u * BW, x = cx - ww / 2, y = yt + 17 * s;
+            sh += Rc(x - 11 * s, y, 9 * s, wh) + Rc(x + ww + 2 * s, y, 9 * s, wh);
+            pn += Rc(x, y, ww, wh); fr += Rc(x + 1.3, y + 1.3, ww - 2.6, wh - 2.6); ol += Rc(x - 1, y - 1, ww + 2, wh + 2);
+            mu += 'M' + r2(cx) + ' ' + r2(y) + 'v' + r2(wh) + 'M' + r2(x) + ' ' + r2(y + wh * 0.45) + 'h' + r2(ww);
+            gl += 'M' + r2(x + ww * 0.2) + ' ' + r2(y + wh * 0.38) + 'l' + r2(ww * 0.2) + ' ' + r2(-wh * 0.25);
+            sill += Rc(x - 4 * s, y + wh, ww + 8 * s, 4 * s);
+            if ((i * 3 + j * 5) % 4 === 1) { const by = y + wh + 4 * s; box += Rc(x - 1 * s, by, ww + 2 * s, 8 * s);
+              for (let q = 0; q < 5; q++) { const fx = x + ww * (0.1 + q * 0.2), fy = by - 1.5 * s - (q % 2) * 2 * s; if (q % 2) fw += ST.C(fx, fy, 3 * s); else fp += ST.C(fx, fy, 3.4 * s); } } }); }
+        ST.P(tower, Rc(BX0, top, 2 * BW, -top + 4), '#f2cfae', { stroke: INK, 'stroke-width': 2.4 });
+        ST.P(tower, sd, 'none', { stroke: '#e6bb94', 'stroke-width': 1.3 });
+        ST.P(tower, Rc(BX0, top, pw, -top + 4) + Rc(BX1 - pw, top, pw, -top + 4), '#e2ad85', { stroke: INK, 'stroke-width': 1.6 });
+        ST.P(tower, band, '#fff3df', { stroke: INK, 'stroke-width': 1.4 });
+        ST.P(tower, sh, '#7cb6d3', { stroke: INK, 'stroke-width': 1.2 }); ST.P(tower, pn, '#bfe3f2');
+        ST.P(tower, gl, 'none', { stroke: '#ffffff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-opacity': 0.8 });
+        ST.P(tower, fr + mu, 'none', { stroke: '#ffffff', 'stroke-width': 2.4 }); ST.P(tower, ol, 'none', { stroke: INK, 'stroke-width': 1 });
+        ST.P(tower, sill, '#fff3df', { stroke: INK, 'stroke-width': 1.1 }); ST.P(tower, box, '#d8691f', { stroke: INK, 'stroke-width': 1.1 });
+        ST.P(tower, fw, '#ffffff', { stroke: INK, 'stroke-width': 0.8 }); ST.P(tower, fp, '#f59ab8', { stroke: INK, 'stroke-width': 0.8 }); }
+      // the backyard round the building's foot (stage units round the ground line, y 0 = the fence's foot): a few trees either side
+      // (the user 2026-12-14: not a forest), the crib's fence with bushes over it, the lawn
+      const yard = S('g', {}, bg), onTower = x => x > BX0 - 40 && x < BX1 + 40;
       ST.P(yard, 'M-10 0V-16Q' + r2(W * 0.25) + ' -28 ' + r2(W * 0.5) + ' -17T' + r2(W + 10) + ' -16V0Z', '#cfe7bf');
-      ST.trees(yard, 18, W + 30, -12, 50, 0.5, ST.PALE, 11); ST.trees(yard, 30, W + 40, -6, 62, 0.72, ST.MID, 3);
-      ST.trees(yard, 20, W + 40, 2, 72, 1, ST.LIVE, 5, inHouse);
-      HS.forEach(([x, k], i) => ST.house(yard, x, -30, k, ST.HOUSES[i]));
-      ST.fence(yard, -10, W + 10, -38, 40, inHouse);
+      ST.trees(yard, 40, W + 30, -12, 115, 0.5, ST.PALE, 11, onTower);   // a backyard, not a forest (the user, 2026-12-14): a few trees
+      ST.trees(yard, 30, W + 40, 2, 150, 1, ST.LIVE, 5, onTower);
+      ST.fence(yard, -10, W + 10, -38, 40);
       S('rect', { x: -20, y: 0, width: W + 40, height: 260, fill: 'url(#ygGrassS)' }, yard);
       ST.lawn(yard, -10, W + 10, 0, 92, { blades: 50 });
       // ---------- layers the game moves ----------
@@ -83,7 +108,8 @@
       // the hoops in gold, outlined dark brown as Stack's drawings (2026-12-14, as Bounce Dunk's: YARD_SCENERY.md)
       const HI = '#4b3b22', GT = '#e0a21c';
       function drawHoop(o) { const g = o.gB = S('g', {}, hoopsB), ry = r2(RR * 0.24), rb = 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 1 ' + RR + ' 0', rf = 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 0 ' + RR + ' 0';
-        S('rect', { x: -48, y: -46, width: 96, height: 56, rx: 4, fill: '#fffdf5', 'fill-opacity': 0.96, stroke: HI, 'stroke-width': 5 }, g); S('rect', { x: -48, y: -46, width: 96, height: 56, rx: 4, fill: 'none', stroke: GT, 'stroke-width': 2.6 }, g);
+        S('rect', { x: -44, y: -41, width: 96, height: 56, rx: 4, fill: HI, 'fill-opacity': 0.2 }, g);   // its shadow on the building's wall
+        S('rect', { x: -48, y: -46, width: 96, height: 56, rx: 4, fill: '#fffdf5', stroke: HI, 'stroke-width': 5 }, g); S('rect', { x: -48, y: -46, width: 96, height: 56, rx: 4, fill: 'none', stroke: GT, 'stroke-width': 2.6 }, g);
         S('rect', { x: -15, y: -27, width: 30, height: 22, fill: 'none', stroke: GT, 'stroke-width': 2 }, g);
         S('rect', { x: -6, y: -5, width: 12, height: 5, fill: GT, stroke: HI, 'stroke-width': 1.2 }, g);
         S('path', { d: rb, fill: 'none', stroke: HI, 'stroke-width': 7.2, 'stroke-linecap': 'round' }, g); S('path', { d: rb, fill: 'none', stroke: '#c98f14', 'stroke-width': 4.8, 'stroke-linecap': 'round' }, g);
@@ -135,7 +161,8 @@
       // ---------- drawing this frame ----------
       function view(dt) {
         YG.set(clouds, 'transform', 'translate(0 ' + r2(((-cam * 0.6 * s) % CT + CT) % CT - CT) + ')');
-        const gy = Yy(GROUND), seen = gy < H + 130; YG.set(yard, 'transform', 'translate(0 ' + r2(gy) + ')'); YG.set(yard, 'visibility', gy < H + 60 ? 'visible' : 'hidden');
+        const gy = Yy(GROUND), seen = gy < H + 130; YG.set(yard, 'transform', 'translate(0 ' + r2(gy) + ')');
+        YG.set(tower, 'transform', 'translate(0 ' + r2(gy < H + FH ? gy : gy - Math.floor((gy - H) / FH) * FH) + ')'); YG.set(yard, 'visibility', gy < H + 60 ? 'visible' : 'hidden');
         for (const o of hoops) { const tr = 'translate(' + r2(X(o.x)) + ' ' + r2(Yy(o.y)) + ') scale(' + r2(s) + ')'; YG.set(o.gB, 'transform', tr); YG.set(o.gF, 'transform', tr); if (o.sway !== o.netSw) { o.netSw = o.sway; o.net.setAttribute('d', netD(o)); } }
         // the target sits on the next hoop's rim line; it pops when a tap stops it. In front of the boards, behind the rims' fronts and the ball: the ball drops in front of it
         const o = next(); if (o && !dead && (!mk.stop || fly)) { const r = RB * 1.3 * s, pop = mk.stop ? 1 + 0.4 * Math.max(0, 1 - mk.t * 6) : 1;

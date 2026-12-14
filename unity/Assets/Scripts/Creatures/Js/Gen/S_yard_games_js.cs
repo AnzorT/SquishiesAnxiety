@@ -10,12 +10,12 @@ namespace SquishSquad.Creatures.Js.Gen
         // r2 (yard-games.js:22), called directly
         static double H477(double v_478) { return (Round((v_478 * 100D)) / 100D); }
         // cl (yard-games.js:21), called directly
-        static double H1541(double v_797, double a_798, double b_799) { return ((v_797 < a_798) ? a_798 : ((v_797 > b_799) ? b_799 : v_797)); }
+        static double H1543(double v_797, double a_798, double b_799) { return ((v_797 < a_798) ? a_798 : ((v_797 > b_799) ? b_799 : v_797)); }
         static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
-_ic = NewIC(449);
-_mc = NewMC(179);
+_ic = NewIC(448);
+_mc = NewMC(180);
 _sh = new Shape[107];
 _ln = new string[][] {
 new string[] { "cls" },
@@ -1478,7 +1478,9 @@ Call(P_34, V.Undef, g_1276, ((V)(d_1368.Str)), ((V)((SEqS(dots_1282, "apple") ? 
 return default;
 }, 7, "", true), ref _ic738[342]);
 SetC(ST_32, "trees", Fn((V _arrowThis1389, int _argc1374, V g_1380, V x0_1381, V x1_1382, V y_1383, V[] _rest1375) => {
-IC[] _ic1394 = _ic;
+MC[] _mc1391 = _mc;
+IC[] _ic1396 = _ic;
+V jr_1390 = default;
 V step_1384 = default;
 V k_1385 = default;
 V pal_1386 = default;
@@ -1489,518 +1491,518 @@ k_1385 = (_argc1374 > 5 ? _rest1375[1] : V.Undef);
 pal_1386 = (_argc1374 > 6 ? _rest1375[2] : V.Undef);
 seed_1387 = (_argc1374 > 7 ? _rest1375[3] : V.Undef);
 skip_1388 = (_argc1374 > 8 ? _rest1375[4] : V.Undef);
+jr_1390 = InvokeC(ST_32, "rnd", ref _mc1391[150], Add(seed_1387, ((V)(5D))));
 {
-double i_1390 = 0;
-V x_1391 = default;
-i_1390 = 0D;
-x_1391 = x0_1381;
+double i_1392 = 0;
+V x_1393 = default;
+i_1392 = 0D;
+x_1393 = x0_1381;
 while (true) {
-if (!(Lt(x_1391, x1_1382))) break;
-if (!(Truthy((skip_1388 is var _t1393 && !Truthy(_t1393) ? _t1393 : Call(skip_1388, V.Undef, x_1391))))) {
-Invoke(ST_32, "tree", g_1380, x_1391, y_1383, ((V)((ToNum(k_1385) * (0.94 + (((i_1390 * 71D) % 10D) / 45D))))), pal_1386, Add(seed_1387, ((V)((i_1390 * 13D)))), (Truthy((GetI(pal_1386, 0) is var _t1395 && !Truthy(_t1395) ? _t1395 : (!SEq(pal_1386, GetC(ST_32, "MID", ref _ic1394[345])) ? V.True : V.False))) ? GetIdx(GetC(ST_32, "DOTS", ref _ic1394[343]), (i_1390 % 8D)) : (SEq(pal_1386, GetC(ST_32, "MID", ref _ic1394[344])) ? ((V)((NumTruthy((i_1390 % 3D)) ? "white" : "pink"))) : V.Null)));
+if (!(Lt(x_1393, x1_1382))) break;
+if (!(Truthy((skip_1388 is var _t1395 && !Truthy(_t1395) ? _t1395 : Call(skip_1388, V.Undef, x_1393))))) {
+Invoke(ST_32, "tree", g_1380, x_1393, y_1383, ((V)((ToNum(k_1385) * (0.94 + (((i_1392 * 71D) % 10D) / 45D))))), pal_1386, Add(seed_1387, ((V)((i_1392 * 13D)))), (Truthy((GetI(pal_1386, 0) is var _t1397 && !Truthy(_t1397) ? _t1397 : (!SEq(pal_1386, GetC(ST_32, "MID", ref _ic1396[345])) ? V.True : V.False))) ? GetIdx(GetC(ST_32, "DOTS", ref _ic1396[343]), (i_1392 % 8D)) : (SEq(pal_1386, GetC(ST_32, "MID", ref _ic1396[344])) ? ((V)((NumTruthy((i_1392 % 3D)) ? "white" : "pink"))) : V.Null)));
 }
-i_1390++;
-x_1391 = Add(x_1391, step_1384);
+i_1392++;
+x_1393 = Add(x_1393, ((V)((ToNum(step_1384) * (0.7 + (ToNum(Call(jr_1390, V.Undef)) * 0.6))))));
 }
 }
 return default;
 }, 9, "", true), ref _ic738[346]);
 SetC(ST_32, "HOUSES", Arr(Arr(((V)("#f6e7cf")), ((V)("#e2cca6")), ((V)("#d9826a")), ((V)("#e9a28c"))), Arr(((V)("#ece3f4")), ((V)("#d4c7e4")), ((V)("#9a86c4")), ((V)("#b7a6dc")))), ref _ic738[347]);
-SetC(ST_32, "house", Fn((V _arrowThis1407, int _argc1396, V g_1402, V x_1403, V y_1404, V k_1405, V[] _rest1397) => {
-MC[] _mc1440 = _mc;
-IC[] _ic1421 = _ic;
-V wall_1408 = default;
-V board_1409 = default;
-V roof_1410 = default;
-V roofHi_1411 = default;
-V INK_1412 = default;
-double w_1413 = 0;
-double h_1414 = 0;
-double rh_1415 = 0;
-double L_1416 = 0;
-double T_1417 = 0;
-V ol_1418 = default;
-JsStrBuf d_1419 = null;
-double ox_1420 = 0;
-V look_1406 = default;
-look_1406 = (_argc1396 > 4 ? _rest1397[0] : V.Undef);
-wall_1408 = GetI(look_1406, 0);
-board_1409 = GetI(look_1406, 1);
-roof_1410 = GetI(look_1406, 2);
-roofHi_1411 = GetI(look_1406, 3);
-INK_1412 = GetC(ST_32, "INK", ref _ic1421[348]);
-w_1413 = (150D * ToNum(k_1405));
-h_1414 = (62D * ToNum(k_1405));
-rh_1415 = (44D * ToNum(k_1405));
-L_1416 = (ToNum(x_1403) - (w_1413 / 2D));
-T_1417 = (ToNum(y_1404) - h_1414);
-ol_1418 = Lit(ref _sh[63], _ln[63], INK_1412, ((V)(2D)), ((V)("round")));
-Call(P_34, V.Undef, g_1402, ((V)(JsStrBuf.Begin().S("M").N(H477(L_1416)).S(" ").N(H477(T_1417)).S("H").N(H477((L_1416 + w_1413))).S("V").N(H477(ToNum(Add(y_1404, ((V)(30D)))))).S("H").N(H477(L_1416)).S("Z").End())), wall_1408, ol_1418);
-d_1419 = JsStrBuf.Local("");
+SetC(ST_32, "house", Fn((V _arrowThis1409, int _argc1398, V g_1404, V x_1405, V y_1406, V k_1407, V[] _rest1399) => {
+MC[] _mc1442 = _mc;
+IC[] _ic1423 = _ic;
+V wall_1410 = default;
+V board_1411 = default;
+V roof_1412 = default;
+V roofHi_1413 = default;
+V INK_1414 = default;
+double w_1415 = 0;
+double h_1416 = 0;
+double rh_1417 = 0;
+double L_1418 = 0;
+double T_1419 = 0;
+V ol_1420 = default;
+JsStrBuf d_1421 = null;
+double ox_1422 = 0;
+V look_1408 = default;
+look_1408 = (_argc1398 > 4 ? _rest1399[0] : V.Undef);
+wall_1410 = GetI(look_1408, 0);
+board_1411 = GetI(look_1408, 1);
+roof_1412 = GetI(look_1408, 2);
+roofHi_1413 = GetI(look_1408, 3);
+INK_1414 = GetC(ST_32, "INK", ref _ic1423[348]);
+w_1415 = (150D * ToNum(k_1407));
+h_1416 = (62D * ToNum(k_1407));
+rh_1417 = (44D * ToNum(k_1407));
+L_1418 = (ToNum(x_1405) - (w_1415 / 2D));
+T_1419 = (ToNum(y_1406) - h_1416);
+ol_1420 = Lit(ref _sh[63], _ln[63], INK_1414, ((V)(2D)), ((V)("round")));
+Call(P_34, V.Undef, g_1404, ((V)(JsStrBuf.Begin().S("M").N(H477(L_1418)).S(" ").N(H477(T_1419)).S("H").N(H477((L_1418 + w_1415))).S("V").N(H477(ToNum(Add(y_1406, ((V)(30D)))))).S("H").N(H477(L_1418)).S("Z").End())), wall_1410, ol_1420);
+d_1421 = JsStrBuf.Local("");
 {
-double yy_1422 = 0;
-yy_1422 = (T_1417 + (7D * ToNum(k_1405)));
+double yy_1424 = 0;
+yy_1424 = (T_1419 + (7D * ToNum(k_1407)));
 while (true) {
-if (!(Lt(((V)(yy_1422)), Add(y_1404, ((V)(30D)))))) break;
-d_1419.S("M").N(H477((L_1416 + 1D))).S(" ").N(H477(yy_1422)).S("H").N(H477(((L_1416 + w_1413) - 1D)));
-yy_1422 = (yy_1422 + (7D * ToNum(k_1405)));
+if (!(Lt(((V)(yy_1424)), Add(y_1406, ((V)(30D)))))) break;
+d_1421.S("M").N(H477((L_1418 + 1D))).S(" ").N(H477(yy_1424)).S("H").N(H477(((L_1418 + w_1415) - 1D)));
+yy_1424 = (yy_1424 + (7D * ToNum(k_1407)));
 }
 }
-Call(P_34, V.Undef, g_1402, ((V)(d_1419.Str)), ((V)("none")), Lit(ref _sh[64], _ln[64], board_1409, ((V)(1.2))));
-Call(P_34, V.Undef, g_1402, ((V)(JsStrBuf.Begin().S("M").N(H477((L_1416 - 2D))).S(" ").N(H477(T_1417)).S("H").N(H477(((L_1416 + w_1413) + 2D))).S("V").N(H477((T_1417 + (5D * ToNum(k_1405))))).S("H").N(H477((L_1416 - 2D))).S("Z").End())), ((V)("#d8691f")), Lit(ref _sh[65], _ln[65], INK_1412, ((V)(1.4))));
-ox_1420 = (10D * ToNum(k_1405));
-Call(P_34, V.Undef, g_1402, ((V)(JsStrBuf.Begin().S("M").N(H477((L_1416 - ox_1420))).S(" ").N(H477((T_1417 + 1D))).S("L").N(H477(ToNum(x_1403))).S(" ").N(H477((T_1417 - rh_1415))).S("L").N(H477(((L_1416 + w_1413) + ox_1420))).S(" ").N(H477((T_1417 + 1D))).S("Z").End())), roof_1410, ol_1418);
-d_1419.Set("");
+Call(P_34, V.Undef, g_1404, ((V)(d_1421.Str)), ((V)("none")), Lit(ref _sh[64], _ln[64], board_1411, ((V)(1.2))));
+Call(P_34, V.Undef, g_1404, ((V)(JsStrBuf.Begin().S("M").N(H477((L_1418 - 2D))).S(" ").N(H477(T_1419)).S("H").N(H477(((L_1418 + w_1415) + 2D))).S("V").N(H477((T_1419 + (5D * ToNum(k_1407))))).S("H").N(H477((L_1418 - 2D))).S("Z").End())), ((V)("#d8691f")), Lit(ref _sh[65], _ln[65], INK_1414, ((V)(1.4))));
+ox_1422 = (10D * ToNum(k_1407));
+Call(P_34, V.Undef, g_1404, ((V)(JsStrBuf.Begin().S("M").N(H477((L_1418 - ox_1422))).S(" ").N(H477((T_1419 + 1D))).S("L").N(H477(ToNum(x_1405))).S(" ").N(H477((T_1419 - rh_1417))).S("L").N(H477(((L_1418 + w_1415) + ox_1422))).S(" ").N(H477((T_1419 + 1D))).S("Z").End())), roof_1412, ol_1420);
+d_1421.Set("");
 {
-double j_1424 = 0;
-j_1424 = 1D;
+double j_1426 = 0;
+j_1426 = 1D;
 while (true) {
-if (!((j_1424 <= 3D))) break;
-double f_1426 = 0;
-double yy_1427 = 0;
-f_1426 = (j_1424 / 4D);
-yy_1427 = ((T_1417 - rh_1415) + (rh_1415 * f_1426));
-d_1419.S("M").N(H477(((ToNum(x_1403) - (((w_1413 / 2D) + ox_1420) * f_1426)) + 3D))).S(" ").N(H477(yy_1427)).S("H").N(H477((ToNum(Add(x_1403, ((V)((((w_1413 / 2D) + ox_1420) * f_1426))))) - 3D)));
-j_1424++;
+if (!((j_1426 <= 3D))) break;
+double f_1428 = 0;
+double yy_1429 = 0;
+f_1428 = (j_1426 / 4D);
+yy_1429 = ((T_1419 - rh_1417) + (rh_1417 * f_1428));
+d_1421.S("M").N(H477(((ToNum(x_1405) - (((w_1415 / 2D) + ox_1422) * f_1428)) + 3D))).S(" ").N(H477(yy_1429)).S("H").N(H477((ToNum(Add(x_1405, ((V)((((w_1415 / 2D) + ox_1422) * f_1428))))) - 3D)));
+j_1426++;
 }
 }
-Call(P_34, V.Undef, g_1402, ((V)(d_1419.Str)), ((V)("none")), Lit(ref _sh[66], _ln[66], roofHi_1411, ((V)(1.4)), ((V)("round"))));
-InvokeC(Arr(((V)((-0.28))), ((V)(0.28))), "forEach", ref _mc1440[150], Fn((V _arrowThis1435, int _argc1428, V u_1434, V _a1431, V _a1432, V _a1433, V[] _rest1429) => {
-V cx_1436 = default;
-double ww_1437 = 0;
-double hh_1438 = 0;
-double wy_1439 = 0;
-cx_1436 = Add(x_1403, ((V)((ToNum(u_1434) * w_1413))));
-ww_1437 = (22D * ToNum(k_1405));
-hh_1438 = (20D * ToNum(k_1405));
-wy_1439 = (T_1417 + (14D * ToNum(k_1405)));
-Call(P_34, V.Undef, g_1402, ((V)(JsStrBuf.Begin().S("M").N(H477(((ToNum(cx_1436) - (ww_1437 / 2D)) - (8D * ToNum(k_1405))))).S(" ").N(H477(wy_1439)).S("h").N(H477((7D * ToNum(k_1405)))).S("v").N(H477(hh_1438)).S("h").N(H477(((-7D) * ToNum(k_1405)))).S("ZM").N(H477(ToNum(Add(Add(cx_1436, ((V)((ww_1437 / 2D)))), k_1405)))).S(" ").N(H477(wy_1439)).S("h").N(H477((7D * ToNum(k_1405)))).S("v").N(H477(hh_1438)).S("h").N(H477(((-7D) * ToNum(k_1405)))).S("Z").End())), ((V)("#7cb6d3")), Lit(ref _sh[67], _ln[67], INK_1412, ((V)(1.2))));
-Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[68], _ln[68], ((V)(H477((ToNum(cx_1436) - (ww_1437 / 2D))))), ((V)(H477(wy_1439))), ((V)(H477(ww_1437))), ((V)(H477(hh_1438))), ((V)(2D)), ((V)("url(#ygPaneS)")), ((V)("#ffffff")), ((V)(2.6))), g_1402);
-Call(P_34, V.Undef, g_1402, ((V)(JsStrBuf.Begin().S("M").N(H477(ToNum(cx_1436))).S(" ").N(H477(wy_1439)).S("v").N(H477(hh_1438)).S("M").N(H477((ToNum(cx_1436) - (ww_1437 / 2D)))).S(" ").N(H477((wy_1439 + (hh_1438 / 2D)))).S("h").N(H477(ww_1437)).End())), ((V)("none")), Lit(ref _sh[69], _ln[69], ((V)("#ffffff")), ((V)(1.8))));
-Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[70], _ln[70], ((V)(H477(((ToNum(cx_1436) - (ww_1437 / 2D)) - 1.3)))), ((V)(H477((wy_1439 - 1.3)))), ((V)(H477((ww_1437 + 2.6)))), ((V)(H477((hh_1438 + 2.6)))), ((V)(3D)), ((V)("none")), INK_1412, ((V)(1D))), g_1402);
+Call(P_34, V.Undef, g_1404, ((V)(d_1421.Str)), ((V)("none")), Lit(ref _sh[66], _ln[66], roofHi_1413, ((V)(1.4)), ((V)("round"))));
+InvokeC(Arr(((V)((-0.28))), ((V)(0.28))), "forEach", ref _mc1442[151], Fn((V _arrowThis1437, int _argc1430, V u_1436, V _a1433, V _a1434, V _a1435, V[] _rest1431) => {
+V cx_1438 = default;
+double ww_1439 = 0;
+double hh_1440 = 0;
+double wy_1441 = 0;
+cx_1438 = Add(x_1405, ((V)((ToNum(u_1436) * w_1415))));
+ww_1439 = (22D * ToNum(k_1407));
+hh_1440 = (20D * ToNum(k_1407));
+wy_1441 = (T_1419 + (14D * ToNum(k_1407)));
+Call(P_34, V.Undef, g_1404, ((V)(JsStrBuf.Begin().S("M").N(H477(((ToNum(cx_1438) - (ww_1439 / 2D)) - (8D * ToNum(k_1407))))).S(" ").N(H477(wy_1441)).S("h").N(H477((7D * ToNum(k_1407)))).S("v").N(H477(hh_1440)).S("h").N(H477(((-7D) * ToNum(k_1407)))).S("ZM").N(H477(ToNum(Add(Add(cx_1438, ((V)((ww_1439 / 2D)))), k_1407)))).S(" ").N(H477(wy_1441)).S("h").N(H477((7D * ToNum(k_1407)))).S("v").N(H477(hh_1440)).S("h").N(H477(((-7D) * ToNum(k_1407)))).S("Z").End())), ((V)("#7cb6d3")), Lit(ref _sh[67], _ln[67], INK_1414, ((V)(1.2))));
+Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[68], _ln[68], ((V)(H477((ToNum(cx_1438) - (ww_1439 / 2D))))), ((V)(H477(wy_1441))), ((V)(H477(ww_1439))), ((V)(H477(hh_1440))), ((V)(2D)), ((V)("url(#ygPaneS)")), ((V)("#ffffff")), ((V)(2.6))), g_1404);
+Call(P_34, V.Undef, g_1404, ((V)(JsStrBuf.Begin().S("M").N(H477(ToNum(cx_1438))).S(" ").N(H477(wy_1441)).S("v").N(H477(hh_1440)).S("M").N(H477((ToNum(cx_1438) - (ww_1439 / 2D)))).S(" ").N(H477((wy_1441 + (hh_1440 / 2D)))).S("h").N(H477(ww_1439)).End())), ((V)("none")), Lit(ref _sh[69], _ln[69], ((V)("#ffffff")), ((V)(1.8))));
+Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[70], _ln[70], ((V)(H477(((ToNum(cx_1438) - (ww_1439 / 2D)) - 1.3)))), ((V)(H477((wy_1441 - 1.3)))), ((V)(H477((ww_1439 + 2.6)))), ((V)(H477((hh_1440 + 2.6)))), ((V)(3D)), ((V)("none")), INK_1414, ((V)(1D))), g_1404);
 return default;
 }, 1, "", true));
 return default;
 }, 5, "", true), ref _ic738[349]);
-SetC(ST_32, "fence", Fn((V _arrowThis1453, int _argc1441, V g_1447, V x0_1448, V x1_1449, V fy_1450, V[] _rest1442) => {
-IC[] _ic1463 = _ic;
-V INK_1454 = default;
-JsStrBuf bo_1455 = null;
-JsStrBuf bd_1456 = null;
-JsStrBuf bm_1457 = null;
-JsStrBuf bl_1458 = null;
-V r1_1459 = default;
-V r2y_1460 = default;
-JsStrBuf d_1461 = null;
-JsStrBuf gr_1462 = null;
-V fh_1451 = default;
-V skip_1452 = default;
-fh_1451 = (_argc1441 > 4 ? _rest1442[0] : V.Undef);
-skip_1452 = (_argc1441 > 5 ? _rest1442[1] : V.Undef);
-INK_1454 = GetC(ST_32, "INK", ref _ic1463[350]);
-bo_1455 = JsStrBuf.Local("");
-bd_1456 = JsStrBuf.Local("");
-bm_1457 = JsStrBuf.Local("");
-bl_1458 = JsStrBuf.Local("");
-Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[71], _ln[71], ((V)(H477(ToNum(x0_1448)))), ((V)(H477(ToNum(Add(fy_1450, ((V)(4D))))))), ((V)(H477((ToNum(x1_1449) - ToNum(x0_1448))))), ((V)(H477((ToNum(fh_1451) - 2D)))), ((V)("#5daa45"))), g_1447);
+SetC(ST_32, "fence", Fn((V _arrowThis1455, int _argc1443, V g_1449, V x0_1450, V x1_1451, V fy_1452, V[] _rest1444) => {
+IC[] _ic1465 = _ic;
+V INK_1456 = default;
+JsStrBuf bo_1457 = null;
+JsStrBuf bd_1458 = null;
+JsStrBuf bm_1459 = null;
+JsStrBuf bl_1460 = null;
+V r1_1461 = default;
+V r2y_1462 = default;
+JsStrBuf d_1463 = null;
+JsStrBuf gr_1464 = null;
+V fh_1453 = default;
+V skip_1454 = default;
+fh_1453 = (_argc1443 > 4 ? _rest1444[0] : V.Undef);
+skip_1454 = (_argc1443 > 5 ? _rest1444[1] : V.Undef);
+INK_1456 = GetC(ST_32, "INK", ref _ic1465[350]);
+bo_1457 = JsStrBuf.Local("");
+bd_1458 = JsStrBuf.Local("");
+bm_1459 = JsStrBuf.Local("");
+bl_1460 = JsStrBuf.Local("");
+Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[71], _ln[71], ((V)(H477(ToNum(x0_1450)))), ((V)(H477(ToNum(Add(fy_1452, ((V)(4D))))))), ((V)(H477((ToNum(x1_1451) - ToNum(x0_1450))))), ((V)(H477((ToNum(fh_1453) - 2D)))), ((V)("#5daa45"))), g_1449);
 {
-V x_1464 = default;
-x_1464 = Add(x0_1448, ((V)(8D)));
+V x_1466 = default;
+x_1466 = Add(x0_1450, ((V)(8D)));
 while (true) {
-if (!(Lt(x_1464, x1_1449))) break;
-double r_1466 = 0;
-V cy_1467 = default;
-if (Truthy((skip_1452 is var _t1468 && !Truthy(_t1468) ? _t1468 : Call(skip_1452, V.Undef, x_1464)))) {
-goto _cont1465;
+if (!(Lt(x_1466, x1_1451))) break;
+double r_1468 = 0;
+V cy_1469 = default;
+if (Truthy((skip_1454 is var _t1470 && !Truthy(_t1470) ? _t1470 : Call(skip_1454, V.Undef, x_1466)))) {
+goto _cont1467;
 }
-r_1466 = (11D + ((Round(ToNum(x_1464)) * 7D) % 5D));
-cy_1467 = Add(fy_1450, ((V)(2D)));
-bo_1455.V(Call(C_33, V.Undef, x_1464, cy_1467, ((V)((r_1466 + 2.2)))));
-bd_1456.V(Call(C_33, V.Undef, x_1464, cy_1467, ((V)(r_1466))));
-bm_1457.V(Call(C_33, V.Undef, ((V)((ToNum(x_1464) - (r_1466 * 0.18)))), ((V)((ToNum(cy_1467) - (r_1466 * 0.2)))), ((V)((r_1466 * 0.74)))));
-bl_1458.V(Call(C_33, V.Undef, ((V)((ToNum(x_1464) - (r_1466 * 0.36)))), ((V)((ToNum(cy_1467) - (r_1466 * 0.4)))), ((V)((r_1466 * 0.3)))));
-_cont1465: ;
-x_1464 = Add(x_1464, ((V)(30D)));
+r_1468 = (11D + ((Round(ToNum(x_1466)) * 7D) % 5D));
+cy_1469 = Add(fy_1452, ((V)(2D)));
+bo_1457.V(Call(C_33, V.Undef, x_1466, cy_1469, ((V)((r_1468 + 2.2)))));
+bd_1458.V(Call(C_33, V.Undef, x_1466, cy_1469, ((V)(r_1468))));
+bm_1459.V(Call(C_33, V.Undef, ((V)((ToNum(x_1466) - (r_1468 * 0.18)))), ((V)((ToNum(cy_1469) - (r_1468 * 0.2)))), ((V)((r_1468 * 0.74)))));
+bl_1460.V(Call(C_33, V.Undef, ((V)((ToNum(x_1466) - (r_1468 * 0.36)))), ((V)((ToNum(cy_1469) - (r_1468 * 0.4)))), ((V)((r_1468 * 0.3)))));
+_cont1467: ;
+x_1466 = Add(x_1466, ((V)(30D)));
 }
 }
-if (((bo_1455.Str).Length != 0)) {
-Call(P_34, V.Undef, g_1447, ((V)(bo_1455.Str)), INK_1454);
-Call(P_34, V.Undef, g_1447, ((V)(bd_1456.Str)), ((V)("#3f9e37")));
-Call(P_34, V.Undef, g_1447, ((V)(bm_1457.Str)), ((V)("#6cc24f")));
-Call(P_34, V.Undef, g_1447, ((V)(bl_1458.Str)), ((V)("#aee87c")));
+if (((bo_1457.Str).Length != 0)) {
+Call(P_34, V.Undef, g_1449, ((V)(bo_1457.Str)), INK_1456);
+Call(P_34, V.Undef, g_1449, ((V)(bd_1458.Str)), ((V)("#3f9e37")));
+Call(P_34, V.Undef, g_1449, ((V)(bm_1459.Str)), ((V)("#6cc24f")));
+Call(P_34, V.Undef, g_1449, ((V)(bl_1460.Str)), ((V)("#aee87c")));
 }
-r1_1459 = Add(fy_1450, ((V)((ToNum(fh_1451) * 0.25))));
-r2y_1460 = Add(fy_1450, ((V)((ToNum(fh_1451) * 0.65))));
-Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[72], _ln[72], ((V)(H477(ToNum(x0_1448)))), ((V)(H477(ToNum(r1_1459)))), ((V)(H477((ToNum(x1_1449) - ToNum(x0_1448))))), ((V)(6D)), ((V)("#d8bf94")), ((V)("#6e5236")), ((V)(1D))), g_1447);
-Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[73], _ln[73], ((V)(H477(ToNum(x0_1448)))), ((V)(H477(ToNum(r2y_1460)))), ((V)(H477((ToNum(x1_1449) - ToNum(x0_1448))))), ((V)(6D)), ((V)("#d8bf94")), ((V)("#6e5236")), ((V)(1D))), g_1447);
-d_1461 = JsStrBuf.Local("");
-gr_1462 = JsStrBuf.Local("");
+r1_1461 = Add(fy_1452, ((V)((ToNum(fh_1453) * 0.25))));
+r2y_1462 = Add(fy_1452, ((V)((ToNum(fh_1453) * 0.65))));
+Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[72], _ln[72], ((V)(H477(ToNum(x0_1450)))), ((V)(H477(ToNum(r1_1461)))), ((V)(H477((ToNum(x1_1451) - ToNum(x0_1450))))), ((V)(6D)), ((V)("#d8bf94")), ((V)("#6e5236")), ((V)(1D))), g_1449);
+Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[73], _ln[73], ((V)(H477(ToNum(x0_1450)))), ((V)(H477(ToNum(r2y_1462)))), ((V)(H477((ToNum(x1_1451) - ToNum(x0_1450))))), ((V)(6D)), ((V)("#d8bf94")), ((V)("#6e5236")), ((V)(1D))), g_1449);
+d_1463 = JsStrBuf.Local("");
+gr_1464 = JsStrBuf.Local("");
 {
-V x_1469 = default;
-double i_1470 = 0;
-x_1469 = x0_1448;
-i_1470 = 0D;
+V x_1471 = default;
+double i_1472 = 0;
+x_1471 = x0_1450;
+i_1472 = 0D;
 while (true) {
-if (!(Lt(x_1469, x1_1449))) break;
-d_1461.S("M").N(H477(ToNum(x_1469))).S(" ").N(H477(ToNum(Add(fy_1450, fh_1451)))).S("V").N(H477(ToNum(Add(fy_1450, ((V)(6D)))))).S("L").N(H477(ToNum(Add(x_1469, ((V)(6D)))))).S(" ").N(H477(ToNum(fy_1450))).S("L").N(H477(ToNum(Add(x_1469, ((V)(12D)))))).S(" ").N(H477(ToNum(Add(fy_1450, ((V)(6D)))))).S("V").N(H477(ToNum(Add(fy_1450, fh_1451)))).S("Z");
-if (((i_1470 % 2D) == 0D)) {
-gr_1462.S("M").N(H477(ToNum(Add(x_1469, ((V)(5D)))))).S(" ").N(H477(ToNum(Add(fy_1450, ((V)(14D)))))).S("v").N(H477(Min((ToNum(fh_1451) - 20D), (10D + (i_1470 % 7D)))));
+if (!(Lt(x_1471, x1_1451))) break;
+d_1463.S("M").N(H477(ToNum(x_1471))).S(" ").N(H477(ToNum(Add(fy_1452, fh_1453)))).S("V").N(H477(ToNum(Add(fy_1452, ((V)(6D)))))).S("L").N(H477(ToNum(Add(x_1471, ((V)(6D)))))).S(" ").N(H477(ToNum(fy_1452))).S("L").N(H477(ToNum(Add(x_1471, ((V)(12D)))))).S(" ").N(H477(ToNum(Add(fy_1452, ((V)(6D)))))).S("V").N(H477(ToNum(Add(fy_1452, fh_1453)))).S("Z");
+if (((i_1472 % 2D) == 0D)) {
+gr_1464.S("M").N(H477(ToNum(Add(x_1471, ((V)(5D)))))).S(" ").N(H477(ToNum(Add(fy_1452, ((V)(14D)))))).S("v").N(H477(Min((ToNum(fh_1453) - 20D), (10D + (i_1472 % 7D)))));
 }
-x_1469 = Add(x_1469, ((V)(18D)));
-i_1470++;
+x_1471 = Add(x_1471, ((V)(18D)));
+i_1472++;
 }
 }
-Call(P_34, V.Undef, g_1447, ((V)(d_1461.Str)), ((V)("#ecdcbc")), Lit(ref _sh[74], _ln[74], ((V)("#6e5236")), ((V)(1.2)), ((V)("round"))));
-Call(P_34, V.Undef, g_1447, ((V)(gr_1462.Str)), ((V)("none")), Lit(ref _sh[75], _ln[75], ((V)("#cfb68a")), ((V)(0.9)), ((V)("round"))));
+Call(P_34, V.Undef, g_1449, ((V)(d_1463.Str)), ((V)("#ecdcbc")), Lit(ref _sh[74], _ln[74], ((V)("#6e5236")), ((V)(1.2)), ((V)("round"))));
+Call(P_34, V.Undef, g_1449, ((V)(gr_1464.Str)), ((V)("none")), Lit(ref _sh[75], _ln[75], ((V)("#cfb68a")), ((V)(0.9)), ((V)("round"))));
 return default;
 }, 6, "", true), ref _ic738[351]);
-SetC(ST_32, "lawn", Fn((V _arrowThis1484, int _argc1472, V g_1478, V x0_1479, V x1_1480, V y0_1481, V[] _rest1473) => {
-MC[] _mc1493 = _mc;
-IC[] _ic1491 = _ic;
-V rnd_1485 = default;
-double w_1486 = 0;
-double kw_1487 = 0;
-V kk_1488 = default;
-JsStrBuf d_1489 = null;
-V y1_1482 = default;
-V o_1483 = default;
-y1_1482 = (_argc1472 > 4 ? _rest1473[0] : V.Undef);
-o_1483 = (_argc1472 > 5 ? _rest1473[1] : V.Undef);
-o_1483 = (o_1483 is var _t1490 && Truthy(_t1490) ? _t1490 : NewObj(0).V);
-rnd_1485 = InvokeC(ST_32, "rnd", ref _mc1493[151], (GetC(o_1483, "seed", ref _ic1491[352]) is var _t1492 && Truthy(_t1492) ? _t1492 : ((V)(7D))));
-w_1486 = (ToNum(x1_1480) - ToNum(x0_1479));
-kw_1487 = (w_1486 / 780D);
-kk_1488 = Fn((V _arrowThis1501, int _argc1494, V y_1500, V _a1497, V _a1498, V _a1499, V[] _rest1495) => {
-return ((V)((0.6 + (((ToNum(y_1500) - ToNum(y0_1481)) / Max(1D, (ToNum(y1_1482) - ToNum(y0_1481)))) * 0.8))));
+SetC(ST_32, "lawn", Fn((V _arrowThis1486, int _argc1474, V g_1480, V x0_1481, V x1_1482, V y0_1483, V[] _rest1475) => {
+MC[] _mc1495 = _mc;
+IC[] _ic1493 = _ic;
+V rnd_1487 = default;
+double w_1488 = 0;
+double kw_1489 = 0;
+V kk_1490 = default;
+JsStrBuf d_1491 = null;
+V y1_1484 = default;
+V o_1485 = default;
+y1_1484 = (_argc1474 > 4 ? _rest1475[0] : V.Undef);
+o_1485 = (_argc1474 > 5 ? _rest1475[1] : V.Undef);
+o_1485 = (o_1485 is var _t1492 && Truthy(_t1492) ? _t1492 : NewObj(0).V);
+rnd_1487 = InvokeC(ST_32, "rnd", ref _mc1495[152], (GetC(o_1485, "seed", ref _ic1493[352]) is var _t1494 && Truthy(_t1494) ? _t1494 : ((V)(7D))));
+w_1488 = (ToNum(x1_1482) - ToNum(x0_1481));
+kw_1489 = (w_1488 / 780D);
+kk_1490 = Fn((V _arrowThis1503, int _argc1496, V y_1502, V _a1499, V _a1500, V _a1501, V[] _rest1497) => {
+return ((V)((0.6 + (((ToNum(y_1502) - ToNum(y0_1483)) / Max(1D, (ToNum(y1_1484) - ToNum(y0_1483)))) * 0.8))));
 }, 1, "", true);
-d_1489 = JsStrBuf.Local("");
+d_1491 = JsStrBuf.Local("");
 {
-double i_1502 = 0;
-double n_1503 = 0;
-i_1502 = 0D;
-n_1503 = Round((ToNum((GetC(o_1483, "blades", ref _ic1491[353]) is var _t1504 && Truthy(_t1504) ? _t1504 : ((V)(60D)))) * kw_1487));
+double i_1504 = 0;
+double n_1505 = 0;
+i_1504 = 0D;
+n_1505 = Round((ToNum((GetC(o_1485, "blades", ref _ic1493[353]) is var _t1506 && Truthy(_t1506) ? _t1506 : ((V)(60D)))) * kw_1489));
 while (true) {
-if (!((i_1502 < n_1503))) break;
-V x_1506 = default;
-V y_1507 = default;
-V k_1508 = default;
-x_1506 = Add(x0_1479, ((V)((ToNum(Call(rnd_1485, V.Undef)) * w_1486))));
-y_1507 = Add(Add(y0_1481, ((V)(6D))), ((V)((ToNum(Call(rnd_1485, V.Undef)) * ((ToNum(y1_1482) - ToNum(y0_1481)) - 6D)))));
-k_1508 = Call(kk_1488, V.Undef, y_1507);
-d_1489.S("M").N(H477((ToNum(x_1506) - (3D * ToNum(k_1508))))).S(" ").N(H477((ToNum(y_1507) - (6D * ToNum(k_1508))))).S("L").N(H477((ToNum(x_1506) - (1D * ToNum(k_1508))))).S(" ").N(H477(ToNum(y_1507))).S("M").N(H477(ToNum(Add(x_1506, ((V)((0.4 * ToNum(k_1508)))))))).S(" ").N(H477((ToNum(y_1507) - (8D * ToNum(k_1508))))).S("L").N(H477(ToNum(x_1506))).S(" ").N(H477(ToNum(y_1507))).S("M").N(H477(ToNum(Add(x_1506, ((V)((3.2 * ToNum(k_1508)))))))).S(" ").N(H477((ToNum(y_1507) - (5.5 * ToNum(k_1508))))).S("L").N(H477(ToNum(Add(x_1506, ((V)((1D * ToNum(k_1508)))))))).S(" ").N(H477(ToNum(y_1507)));
-i_1502++;
+if (!((i_1504 < n_1505))) break;
+V x_1508 = default;
+V y_1509 = default;
+V k_1510 = default;
+x_1508 = Add(x0_1481, ((V)((ToNum(Call(rnd_1487, V.Undef)) * w_1488))));
+y_1509 = Add(Add(y0_1483, ((V)(6D))), ((V)((ToNum(Call(rnd_1487, V.Undef)) * ((ToNum(y1_1484) - ToNum(y0_1483)) - 6D)))));
+k_1510 = Call(kk_1490, V.Undef, y_1509);
+d_1491.S("M").N(H477((ToNum(x_1508) - (3D * ToNum(k_1510))))).S(" ").N(H477((ToNum(y_1509) - (6D * ToNum(k_1510))))).S("L").N(H477((ToNum(x_1508) - (1D * ToNum(k_1510))))).S(" ").N(H477(ToNum(y_1509))).S("M").N(H477(ToNum(Add(x_1508, ((V)((0.4 * ToNum(k_1510)))))))).S(" ").N(H477((ToNum(y_1509) - (8D * ToNum(k_1510))))).S("L").N(H477(ToNum(x_1508))).S(" ").N(H477(ToNum(y_1509))).S("M").N(H477(ToNum(Add(x_1508, ((V)((3.2 * ToNum(k_1510)))))))).S(" ").N(H477((ToNum(y_1509) - (5.5 * ToNum(k_1510))))).S("L").N(H477(ToNum(Add(x_1508, ((V)((1D * ToNum(k_1510)))))))).S(" ").N(H477(ToNum(y_1509)));
+i_1504++;
 }
 }
-Call(P_34, V.Undef, g_1478, ((V)(d_1489.Str)), ((V)("none")), Lit(ref _sh[76], _ln[76], ((V)("#5fae46")), ((V)(1.1)), ((V)("round"))));
-if (!SEq(GetC(o_1483, "flowers", ref _ic1491[354]), (false ? V.True : V.False))) {
+Call(P_34, V.Undef, g_1480, ((V)(d_1491.Str)), ((V)("none")), Lit(ref _sh[76], _ln[76], ((V)("#5fae46")), ((V)(1.1)), ((V)("round"))));
+if (!SEq(GetC(o_1485, "flowers", ref _ic1493[354]), (false ? V.True : V.False))) {
 {
-double i_1509 = 0;
-double n_1510 = 0;
-i_1509 = 0D;
-n_1510 = Round((14D * kw_1487));
+double i_1511 = 0;
+double n_1512 = 0;
+i_1511 = 0D;
+n_1512 = Round((14D * kw_1489));
 while (true) {
-if (!((i_1509 < n_1510))) break;
-V x_1512 = default;
-V y_1513 = default;
-V k_1514 = default;
-V c_1515 = default;
-JsStrBuf f_1516 = null;
-x_1512 = Add(x0_1479, ((V)((ToNum(Call(rnd_1485, V.Undef)) * w_1486))));
-y_1513 = Add(Add(y0_1481, ((V)(12D))), ((V)((ToNum(Call(rnd_1485, V.Undef)) * ((ToNum(y1_1482) - ToNum(y0_1481)) - 24D)))));
-k_1514 = Add(Call(kk_1488, V.Undef, y_1513), ((V)(0.1)));
-c_1515 = GetIdx(Arr(((V)("#ffd1e8")), ((V)("#fff3a8")), ((V)("#ffffff")), ((V)("#d9c8ff"))), (i_1509 % 4D));
-f_1516 = JsStrBuf.Local("");
+if (!((i_1511 < n_1512))) break;
+V x_1514 = default;
+V y_1515 = default;
+V k_1516 = default;
+V c_1517 = default;
+JsStrBuf f_1518 = null;
+x_1514 = Add(x0_1481, ((V)((ToNum(Call(rnd_1487, V.Undef)) * w_1488))));
+y_1515 = Add(Add(y0_1483, ((V)(12D))), ((V)((ToNum(Call(rnd_1487, V.Undef)) * ((ToNum(y1_1484) - ToNum(y0_1483)) - 24D)))));
+k_1516 = Add(Call(kk_1490, V.Undef, y_1515), ((V)(0.1)));
+c_1517 = GetIdx(Arr(((V)("#ffd1e8")), ((V)("#fff3a8")), ((V)("#ffffff")), ((V)("#d9c8ff"))), (i_1511 % 4D));
+f_1518 = JsStrBuf.Local("");
 {
-double j_1517 = 0;
-j_1517 = 0D;
+double j_1519 = 0;
+j_1519 = 0D;
 while (true) {
-if (!((j_1517 < 5D))) break;
-f_1516.V(Call(C_33, V.Undef, Add(x_1512, ((V)(((FdLibm.Cos((j_1517 * 1.2566)) * 2.6) * ToNum(k_1514))))), Add(y_1513, ((V)(((FdLibm.Sin((j_1517 * 1.2566)) * 2.6) * ToNum(k_1514))))), ((V)((1.9 * ToNum(k_1514))))));
-j_1517++;
+if (!((j_1519 < 5D))) break;
+f_1518.V(Call(C_33, V.Undef, Add(x_1514, ((V)(((FdLibm.Cos((j_1519 * 1.2566)) * 2.6) * ToNum(k_1516))))), Add(y_1515, ((V)(((FdLibm.Sin((j_1519 * 1.2566)) * 2.6) * ToNum(k_1516))))), ((V)((1.9 * ToNum(k_1516))))));
+j_1519++;
 }
 }
-Call(P_34, V.Undef, g_1478, ((V)(f_1516.Str)), c_1515);
-Call(P_34, V.Undef, g_1478, Call(C_33, V.Undef, x_1512, y_1513, ((V)((1.3 * ToNum(k_1514))))), ((V)("#ffb84a")));
-i_1509++;
+Call(P_34, V.Undef, g_1480, ((V)(f_1518.Str)), c_1517);
+Call(P_34, V.Undef, g_1480, Call(C_33, V.Undef, x_1514, y_1515, ((V)((1.3 * ToNum(k_1516))))), ((V)("#ffb84a")));
+i_1511++;
 }
 }
 }
-if (SEq(GetC(o_1483, "bits", ref _ic1491[355]), (false ? V.True : V.False))) {
+if (SEq(GetC(o_1485, "bits", ref _ic1493[355]), (false ? V.True : V.False))) {
 return default;
 }
 {
-double i_1519 = 0;
-double n_1520 = 0;
-i_1519 = 0D;
-n_1520 = Max(1D, Round((4D * kw_1487)));
+double i_1521 = 0;
+double n_1522 = 0;
+i_1521 = 0D;
+n_1522 = Max(1D, Round((4D * kw_1489)));
 while (true) {
-if (!((i_1519 < n_1520))) break;
-V sx_1522 = default;
-V u_1523 = default;
-V y_1524 = default;
-double k_1525 = 0;
-sx_1522 = Add(x0_1479, ((V)(((((i_1519 + 0.5) + ((ToNum(Call(rnd_1485, V.Undef)) - 0.5) * 0.6)) * w_1486) / n_1520))));
-u_1523 = Call(rnd_1485, V.Undef);
-y_1524 = Add(Add(y0_1481, ((V)(10D))), ((V)((ToNum(u_1523) * ((ToNum(y1_1482) - ToNum(y0_1481)) - 18D)))));
-k_1525 = (1.5 + (ToNum(u_1523) * 0.9));
-Call(P_34, V.Undef, g_1478, ((V)(JsStrBuf.Begin().S("M").N(H477((ToNum(sx_1522) - (7D * k_1525)))).S(" ").N(H477(ToNum(y_1524))).S("Q").N(H477((ToNum(sx_1522) - (6D * k_1525)))).S(" ").N(H477((ToNum(y_1524) - (6D * k_1525)))).S(" ").N(H477(ToNum(sx_1522))).S(" ").N(H477((ToNum(y_1524) - (6D * k_1525)))).S("Q").N(H477(ToNum(Add(sx_1522, ((V)((7D * k_1525))))))).S(" ").N(H477((ToNum(y_1524) - (6D * k_1525)))).S(" ").N(H477(ToNum(Add(sx_1522, ((V)((7D * k_1525))))))).S(" ").N(H477(ToNum(y_1524))).S("Z").End())), ((V)("#9ea4ab")), Lit(ref _sh[77], _ln[77], ((V)("#6f757d")), ((V)(0.8))));
-Call(P_34, V.Undef, g_1478, ((V)(JsStrBuf.Begin().S("M").N(H477((ToNum(sx_1522) - (4D * k_1525)))).S(" ").N(H477((ToNum(y_1524) - (3.6 * k_1525)))).S("Q").N(H477(ToNum(sx_1522))).S(" ").N(H477((ToNum(y_1524) - (5.6 * k_1525)))).S(" ").N(H477(ToNum(Add(sx_1522, ((V)((3D * k_1525))))))).S(" ").N(H477((ToNum(y_1524) - (4.4 * k_1525)))).End())), ((V)("none")), Lit(ref _sh[78], _ln[78], ((V)("#c8cdd2")), ((V)(1.2)), ((V)("round"))));
-i_1519++;
+if (!((i_1521 < n_1522))) break;
+V sx_1524 = default;
+V u_1525 = default;
+V y_1526 = default;
+double k_1527 = 0;
+sx_1524 = Add(x0_1481, ((V)(((((i_1521 + 0.5) + ((ToNum(Call(rnd_1487, V.Undef)) - 0.5) * 0.6)) * w_1488) / n_1522))));
+u_1525 = Call(rnd_1487, V.Undef);
+y_1526 = Add(Add(y0_1483, ((V)(10D))), ((V)((ToNum(u_1525) * ((ToNum(y1_1484) - ToNum(y0_1483)) - 18D)))));
+k_1527 = (1.5 + (ToNum(u_1525) * 0.9));
+Call(P_34, V.Undef, g_1480, ((V)(JsStrBuf.Begin().S("M").N(H477((ToNum(sx_1524) - (7D * k_1527)))).S(" ").N(H477(ToNum(y_1526))).S("Q").N(H477((ToNum(sx_1524) - (6D * k_1527)))).S(" ").N(H477((ToNum(y_1526) - (6D * k_1527)))).S(" ").N(H477(ToNum(sx_1524))).S(" ").N(H477((ToNum(y_1526) - (6D * k_1527)))).S("Q").N(H477(ToNum(Add(sx_1524, ((V)((7D * k_1527))))))).S(" ").N(H477((ToNum(y_1526) - (6D * k_1527)))).S(" ").N(H477(ToNum(Add(sx_1524, ((V)((7D * k_1527))))))).S(" ").N(H477(ToNum(y_1526))).S("Z").End())), ((V)("#9ea4ab")), Lit(ref _sh[77], _ln[77], ((V)("#6f757d")), ((V)(0.8))));
+Call(P_34, V.Undef, g_1480, ((V)(JsStrBuf.Begin().S("M").N(H477((ToNum(sx_1524) - (4D * k_1527)))).S(" ").N(H477((ToNum(y_1526) - (3.6 * k_1527)))).S("Q").N(H477(ToNum(sx_1524))).S(" ").N(H477((ToNum(y_1526) - (5.6 * k_1527)))).S(" ").N(H477(ToNum(Add(sx_1524, ((V)((3D * k_1527))))))).S(" ").N(H477((ToNum(y_1526) - (4.4 * k_1527)))).End())), ((V)("none")), Lit(ref _sh[78], _ln[78], ((V)("#c8cdd2")), ((V)(1.2)), ((V)("round"))));
+i_1521++;
 }
 }
 return default;
 }, 6, "", true), ref _ic738[356]);
-SetC(YG_12, "yard", Fn((V _self1526, int _argc1527, V p_1533, V o_1534, V _a1531, V _a1532, V[] _rest1528) => {
-MC[] _mc1557 = _mc;
-IC[] _ic1539 = _ic;
-V hz_1535 = default;
-double kw_1536 = 0;
-double kt_1537 = 0;
-if (_self1526.IsNullish) _self1526 = GlobalV;
-o_1534 = (o_1534 is var _t1538 && Truthy(_t1538) ? _t1538 : NewObj(0).V);
-hz_1535 = (GetC(o_1534, "hz", ref _ic1539[357]) is var _t1540 && Truthy(_t1540) ? _t1540 : ((V)(250D)));
-kw_1536 = (W_10 / 360D);
-kt_1537 = H1541((ToNum(hz_1535) / 220D), 0.5, 1D);
-if (!SEq(GetC(o_1534, "sky", ref _ic1539[358]), (false ? V.True : V.False))) {
-Invoke(ST_32, "sky", p_1533, ((V)((-20D))), Add(hz_1535, ((V)(20D))), ((V)((W_10 * 0.6))), ((V)((ToNum(hz_1535) * 0.28))), ((V)(kt_1537)));
-InvokeC(((kw_1536 > 1.5) ? Arr(Arr(((V)(70D)), ((V)(46D)), ((V)(0.9))), Arr(((V)(300D)), ((V)(30D)), ((V)(0.7))), Arr(((V)(560D)), ((V)(40D)), ((V)(0.85))), Arr(((V)(720D)), ((V)(88D)), ((V)(0.55)))) : Arr(Arr(((V)(60D)), ((V)(50D)), ((V)(0.8))), Arr(((V)(270D)), ((V)(34D)), ((V)(0.7))))), "forEach", ref _mc1557[153], Fn((V _arrowThis1555, int _argc1542, V _a1544, V _a1545, V _a1546, V _a1547, V[] _rest1543) => {
-MC[] _mc1556 = _mc;
-V x_1550 = default;
-V y_1552 = default;
-V k_1554 = default;
-{ V _t1548 = ListOf(_a1544);
-{ V _t1549 = GetIdx(_t1548, 0D);
-x_1550 = _t1549; }
-{ V _t1551 = GetIdx(_t1548, 1D);
-y_1552 = _t1551; }
-{ V _t1553 = GetIdx(_t1548, 2D);
-k_1554 = _t1553; }
+SetC(YG_12, "yard", Fn((V _self1528, int _argc1529, V p_1535, V o_1536, V _a1533, V _a1534, V[] _rest1530) => {
+MC[] _mc1559 = _mc;
+IC[] _ic1541 = _ic;
+V hz_1537 = default;
+double kw_1538 = 0;
+double kt_1539 = 0;
+if (_self1528.IsNullish) _self1528 = GlobalV;
+o_1536 = (o_1536 is var _t1540 && Truthy(_t1540) ? _t1540 : NewObj(0).V);
+hz_1537 = (GetC(o_1536, "hz", ref _ic1541[357]) is var _t1542 && Truthy(_t1542) ? _t1542 : ((V)(250D)));
+kw_1538 = (W_10 / 360D);
+kt_1539 = H1543((ToNum(hz_1537) / 220D), 0.5, 1D);
+if (!SEq(GetC(o_1536, "sky", ref _ic1541[358]), (false ? V.True : V.False))) {
+Invoke(ST_32, "sky", p_1535, ((V)((-20D))), Add(hz_1537, ((V)(20D))), ((V)((W_10 * 0.6))), ((V)((ToNum(hz_1537) * 0.28))), ((V)(kt_1539)));
+InvokeC(((kw_1538 > 1.5) ? Arr(Arr(((V)(70D)), ((V)(46D)), ((V)(0.9))), Arr(((V)(300D)), ((V)(30D)), ((V)(0.7))), Arr(((V)(560D)), ((V)(40D)), ((V)(0.85))), Arr(((V)(720D)), ((V)(88D)), ((V)(0.55)))) : Arr(Arr(((V)(60D)), ((V)(50D)), ((V)(0.8))), Arr(((V)(270D)), ((V)(34D)), ((V)(0.7))))), "forEach", ref _mc1559[154], Fn((V _arrowThis1557, int _argc1544, V _a1546, V _a1547, V _a1548, V _a1549, V[] _rest1545) => {
+MC[] _mc1558 = _mc;
+V x_1552 = default;
+V y_1554 = default;
+V k_1556 = default;
+{ V _t1550 = ListOf(_a1546);
+{ V _t1551 = GetIdx(_t1550, 0D);
+x_1552 = _t1551; }
+{ V _t1553 = GetIdx(_t1550, 1D);
+y_1554 = _t1553; }
+{ V _t1555 = GetIdx(_t1550, 2D);
+k_1556 = _t1555; }
 }
-return InvokeC(ST_32, "cloud", ref _mc1556[152], p_1533, x_1550, ((V)(((ToNum(y_1552) * ToNum(hz_1535)) / 250D))), ((V)((ToNum(k_1554) * Max(0.7, kt_1537)))));
+return InvokeC(ST_32, "cloud", ref _mc1558[153], p_1535, x_1552, ((V)(((ToNum(y_1554) * ToNum(hz_1537)) / 250D))), ((V)((ToNum(k_1556) * Max(0.7, kt_1539)))));
 }, 1, "", true));
 }
-if (!SEq(GetC(o_1534, "trees", ref _ic1539[359]), (false ? V.True : V.False))) {
-double fy_1558 = 0;
-fy_1558 = (ToNum(hz_1535) - 34D);
-Call(P_34, V.Undef, p_1533, ((V)(JsStrBuf.Begin().S("M-10 ").N(H477(ToNum(hz_1535))).S("V").N(H477((ToNum(hz_1535) - (16D * kt_1537)))).S("Q").N(H477((W_10 * 0.25))).S(" ").N(H477((ToNum(hz_1535) - (28D * kt_1537)))).S(" ").N(H477((W_10 * 0.5))).S(" ").N(H477((ToNum(hz_1535) - (17D * kt_1537)))).S("T").N(H477((W_10 + 10D))).S(" ").N(H477((ToNum(hz_1535) - (16D * kt_1537)))).S("V").N(H477(ToNum(hz_1535))).S("Z").End())), ((V)("#cfe7bf")));
-Invoke(ST_32, "trees", p_1533, ((V)(18D)), ((V)((W_10 + 30D))), ((V)((ToNum(hz_1535) - (12D * kt_1537)))), ((V)((50D * kt_1537))), ((V)((0.5 * kt_1537))), GetC(ST_32, "PALE", ref _ic1539[360]), ((V)(11D)));
-Invoke(ST_32, "trees", p_1533, ((V)(30D)), ((V)((W_10 + 40D))), ((V)(Min((ToNum(hz_1535) - 6D), (fy_1558 + 18D)))), ((V)((62D * kt_1537))), ((V)((0.72 * kt_1537))), GetC(ST_32, "MID", ref _ic1539[361]), ((V)(3D)));
-Invoke(ST_32, "trees", p_1533, ((V)(20D)), ((V)((W_10 + 40D))), ((V)(Min(ToNum(Add(hz_1535, ((V)(2D)))), (fy_1558 + 26D)))), ((V)((72D * kt_1537))), ((V)(kt_1537)), GetC(ST_32, "LIVE", ref _ic1539[362]), ((V)(5D)));
+if (!SEq(GetC(o_1536, "trees", ref _ic1541[359]), (false ? V.True : V.False))) {
+double fy_1560 = 0;
+fy_1560 = (ToNum(hz_1537) - 34D);
+Call(P_34, V.Undef, p_1535, ((V)(JsStrBuf.Begin().S("M-10 ").N(H477(ToNum(hz_1537))).S("V").N(H477((ToNum(hz_1537) - (16D * kt_1539)))).S("Q").N(H477((W_10 * 0.25))).S(" ").N(H477((ToNum(hz_1537) - (28D * kt_1539)))).S(" ").N(H477((W_10 * 0.5))).S(" ").N(H477((ToNum(hz_1537) - (17D * kt_1539)))).S("T").N(H477((W_10 + 10D))).S(" ").N(H477((ToNum(hz_1537) - (16D * kt_1539)))).S("V").N(H477(ToNum(hz_1537))).S("Z").End())), ((V)("#cfe7bf")));
+Invoke(ST_32, "trees", p_1535, ((V)(40D)), ((V)((W_10 + 30D))), ((V)((ToNum(hz_1537) - (12D * kt_1539)))), ((V)((115D * kt_1539))), ((V)((0.5 * kt_1539))), GetC(ST_32, "PALE", ref _ic1541[360]), ((V)(11D)));
+Invoke(ST_32, "trees", p_1535, ((V)(60D)), ((V)((W_10 + 40D))), ((V)(Min(ToNum(Add(hz_1537, ((V)(2D)))), (fy_1560 + 26D)))), ((V)((170D * kt_1539))), ((V)(kt_1539)), GetC(ST_32, "LIVE", ref _ic1541[361]), ((V)(5D)));
 }
-if (!SEq(GetC(o_1534, "fence", ref _ic1539[363]), (false ? V.True : V.False))) {
-Invoke(ST_32, "fence", p_1533, ((V)((-10D))), ((V)((W_10 + 10D))), ((V)((ToNum(hz_1535) - 34D))), ((V)(36D)));
+if (!SEq(GetC(o_1536, "fence", ref _ic1541[362]), (false ? V.True : V.False))) {
+Invoke(ST_32, "fence", p_1535, ((V)((-10D))), ((V)((W_10 + 10D))), ((V)((ToNum(hz_1537) - 34D))), ((V)(36D)));
 }
-Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[79], _ln[79], ((V)((-20D))), hz_1535, ((V)((W_10 + 40D))), ((V)(((H_11 - ToNum(hz_1535)) + 20D))), ((V)("url(#ygGrassS)"))), p_1533);
-Invoke(ST_32, "lawn", p_1533, ((V)((-10D))), ((V)((W_10 + 10D))), hz_1535, ((V)(H_11)), Lit(ref _sh[80], _ln[80], GetC(o_1534, "flowers", ref _ic1539[364]), ((V)(60D))));
+Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[79], _ln[79], ((V)((-20D))), hz_1537, ((V)((W_10 + 40D))), ((V)(((H_11 - ToNum(hz_1537)) + 20D))), ((V)("url(#ygGrassS)"))), p_1535);
+Invoke(ST_32, "lawn", p_1535, ((V)((-10D))), ((V)((W_10 + 10D))), hz_1537, ((V)(H_11)), Lit(ref _sh[80], _ln[80], GetC(o_1536, "flowers", ref _ic1541[363]), ((V)(60D))));
 return default;
-}, 2, "", false), ref _ic738[365]);
-Call(Fn((V _self1559, int _argc1560, V _a1562, V _a1563, V _a1564, V _a1565, V[] _rest1561) => {
-MC[] _mc1568 = _mc;
-IC[] _ic1567 = _ic;
-V st_1566 = default;
-if (_self1559.IsNullish) _self1559 = GlobalV;
-if (Truthy(InvokeC(GV("document", ref _ic1567[366]), "getElementById", ref _mc1568[154], ((V)("yg-land-css"))))) {
+}, 2, "", false), ref _ic738[364]);
+Call(Fn((V _self1561, int _argc1562, V _a1564, V _a1565, V _a1566, V _a1567, V[] _rest1563) => {
+MC[] _mc1570 = _mc;
+IC[] _ic1569 = _ic;
+V st_1568 = default;
+if (_self1561.IsNullish) _self1561 = GlobalV;
+if (Truthy(InvokeC(GV("document", ref _ic1569[365]), "getElementById", ref _mc1570[155], ((V)("yg-land-css"))))) {
 return default;
 }
-st_1566 = InvokeC(GV("document", ref _ic1567[367]), "createElement", ref _mc1568[155], ((V)("style")));
-SetC(st_1566, "id", ((V)("yg-land-css")), ref _ic1567[368]);
-SetC(st_1566, "textContent", ((V)(".yg-frame:not(.yg-port) .yg-top{gap:2cqh;padding:2.6cqh 3cqh}.yg-frame:not(.yg-port) .yg-back{width:10cqh;height:10cqh;font:700 8cqh/1 'Fredoka',sans-serif;box-shadow:0 0.8cqh 0 #c9b6f2;padding:0 0 1cqh}.yg-frame:not(.yg-port) .yg-ttl{font:700 5.2cqh/1.1 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-pills{gap:1.6cqh}.yg-frame:not(.yg-port) .yg-pill{min-width:11cqh;padding:1.4cqh 2.8cqh;font:700 4.4cqh/1 'Fredoka',sans-serif;box-shadow:0 0.8cqh 0 rgba(106,47,176,0.25)}.yg-frame:not(.yg-port) .yg-hint{left:4cqh;right:4cqh;bottom:3.5cqh;font:800 3.6cqh/1.25 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-toast{font:700 6cqh/1 'Fredoka',sans-serif;-webkit-text-stroke:0.5cqh #4a1a73}.yg-frame:not(.yg-port) .yg-toast.yg-big{font-size:12cqh}.yg-frame:not(.yg-port) .yg-ov{padding:6cqh}.yg-frame:not(.yg-port) .yg-card{border-radius:7cqh;padding:6cqh 6cqh 5cqh;box-shadow:0 2cqh 0 #c9b6f2, 0 6cqh 16cqh rgba(40,10,80,0.3)}.yg-frame:not(.yg-port) .yg-ic{width:34cqh;height:24cqh;margin:-2cqh auto 1cqh}.yg-frame:not(.yg-port) .yg-card-t{font:700 8cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-card-s{font:800 3.4cqh/1.3 'Nunito',sans-serif;margin-top:1cqh}.yg-frame:not(.yg-port) .yg-how{margin:4cqh 0 2cqh;padding:0 0 0 5cqh;font:700 3.9cqh/1.35 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-how li{margin:1cqh 0}.yg-frame:not(.yg-port) .yg-opts{gap:2cqh;margin:2cqh 0 1cqh}.yg-frame:not(.yg-port) .yg-opt{border:0.6cqh solid #e0d2f7;padding:1.6cqh 3.4cqh;font:800 3.6cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-btn{padding:3.2cqh 7cqh;font:700 5.4cqh/1 'Fredoka',sans-serif;box-shadow:0 1.4cqh 0 #a8287a}.yg-frame:not(.yg-port) .yg-btn:active{transform:translateY(1cqh);box-shadow:0 0.4cqh 0 #a8287a}.yg-frame:not(.yg-port) .yg-ghost{box-shadow:0 1.4cqh 0 #c9b6f2}.yg-frame:not(.yg-port) .yg-go{margin-top:3cqh;padding:3.6cqh 14cqh;font-size:6.4cqh}.yg-frame:not(.yg-port) .yg-best{margin-top:3cqh;font:800 3.4cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-res-t{font:700 8.6cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-stars{gap:2cqh;margin:2cqh 0 1cqh}.yg-frame:not(.yg-port) .yg-star{font-size:11cqh}.yg-frame:not(.yg-port) .yg-star.on{text-shadow:0 0.8cqh 0 #e09a14}.yg-frame:not(.yg-port) .yg-res-score{font:700 14cqh/1 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-res-sub{font:800 3.8cqh/1.3 'Nunito',sans-serif;margin-top:1cqh}.yg-frame:not(.yg-port) .yg-res-coins{margin:3cqh 0 4cqh;padding:1.6cqh 4cqh;font:800 3.6cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-row{gap:3cqh}.yg-frame:not(.yg-port) .yg-hubwrap{padding:0 0 4cqh}.yg-frame:not(.yg-port) .yg-hhead{padding:5cqh 5cqh 1cqh}.yg-frame:not(.yg-port) .yg-htitle{font:700 10cqh/1 'Fredoka',sans-serif;-webkit-text-stroke:1cqh #6a2fb0;text-shadow:0 1.2cqh 0 #6a2fb0}.yg-frame:not(.yg-port) .yg-hsub{margin-top:2cqh;font:800 3.6cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-mute{right:3cqh;top:3cqh;width:10cqh;height:10cqh;font-size:5cqh}.yg-frame:not(.yg-port) .yg-me{gap:3cqh;margin:2cqh 4cqh 0;padding:2cqh 4cqh 2cqh 2cqh;border-radius:6cqh;box-shadow:0 1.2cqh 0 rgba(80,140,60,0.35)}.yg-frame:not(.yg-port) .yg-me-st{width:28cqh;height:28cqh;border-radius:5cqh}.yg-frame:not(.yg-port) .yg-me-k{font:800 3.2cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-me-n{font:700 7.2cqh/1.1 'Fredoka',sans-serif;margin:1cqh 0}.yg-frame:not(.yg-port) .yg-me-h{font:700 3.4cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-strip{gap:2cqh;padding:3cqh 4cqh 3cqh}.yg-frame:not(.yg-port) .yg-pick{width:15cqh;height:15cqh;border:0.8cqh solid #ffffff;box-shadow:0 0.8cqh 0 rgba(60,110,40,0.35)}.yg-frame:not(.yg-port) .yg-pick.on{box-shadow:0 0 0 0.8cqh #ffffff, 0 1.2cqh 0 rgba(60,110,40,0.35)}.yg-frame:not(.yg-port) .yg-grid{gap:3.4cqh;padding:1cqh 4cqh 2cqh}.yg-frame:not(.yg-port) .yg-gcard{border-radius:6cqh;padding:2.6cqh 2.6cqh 3cqh;box-shadow:0 1.4cqh 0 color-mix(in srgb, var(--gc) 55%, #3b2457)}.yg-frame:not(.yg-port) .yg-gcard:active{transform:translateY(1cqh);box-shadow:0 0.4cqh 0 color-mix(in srgb, var(--gc) 55%, #3b2457)}.yg-frame:not(.yg-port) .yg-gic{height:22cqh;border-radius:4cqh}.yg-frame:not(.yg-port) .yg-gname{margin-top:2cqh;font:700 4.8cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-gitem{margin-top:0.6cqh;font:800 2.9cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-gbest{top:3.6cqh;right:3.6cqh;padding:0.8cqh 2cqh;font:800 2.7cqh/1 'Nunito',sans-serif;box-shadow:0 0.4cqh 0 rgba(0,0,0,0.1)}.yg-frame:not(.yg-port) .yg-foot{margin:2cqh 6cqh 0;font:700 3cqh/1.35 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-iback{left:3cqh;top:3cqh;width:10cqh;height:10cqh;font:700 8cqh/1 Fredoka,sans-serif;box-shadow:0 0.8cqh 0 rgba(40,10,80,0.35);padding:0 0 1cqh}.yg-frame:not(.yg-port) .yg-isheet{left:4cqh;right:4cqh;bottom:4cqh;border-radius:7cqh;padding:3.4cqh 5cqh 3.4cqh;box-shadow:0 1.6cqh 0 color-mix(in srgb,var(--gc) 60%,#3b2457),0 5cqh 14cqh rgba(30,8,60,0.35)}.yg-frame:not(.yg-port) .yg-ihead{gap:2.4cqh;font:800 3.1cqh/1 Nunito,sans-serif}.yg-frame:not(.yg-port) .yg-ihead::before,.yg-frame:not(.yg-port) .yg-ihead::after{height:0.5cqh;border-radius:1cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-how{margin:2cqh 0 0.4cqh;font-size:3.4cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-how li{margin:0.6cqh 0}.yg-frame:not(.yg-port) .yg-isheet .yg-opts{margin:1.4cqh 0 0.2cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-go{margin-top:2cqh;padding:3cqh 13cqh;font-size:6cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-best{margin-top:1.8cqh}.yg-frame:not(.yg-port){width:min(900px,calc(100vw - 24px),calc((100dvh - 24px) * 2.1667));aspect-ratio:780/360;container-type:size;border-radius:26px;}.yg-frame:not(.yg-port) .yg-isheet{left:auto;right:3cqh;top:3cqh;bottom:3cqh;width:43%;display:flex;flex-direction:column;justify-content:center;padding:3.4cqh 5cqh;border-radius:7cqh;}.yg-frame:not(.yg-port) .yg-isheet .yg-how{margin:2.4cqh 0 0.6cqh;font-size:3.7cqh;}.yg-frame:not(.yg-port) .yg-ov:not(.yg-intro){padding:4cqh;}.yg-frame:not(.yg-port) .yg-card{width:auto;min-width:46%;max-width:60%;padding:4.4cqh 7cqh 4cqh;}.yg-frame:not(.yg-port) .yg-hubwrap{display:grid;grid-template-columns:37% minmax(0,1fr);grid-template-rows:auto auto auto 1fr;overflow:hidden;padding:0;background:linear-gradient(180deg,#8fd0ff 0%,#bfe6ff 30%,#bfe6ff 32%,#a8dc8a 32.2%,#8fcf73 100%);}.yg-frame:not(.yg-port) .yg-hhead{grid-column:1;grid-row:1;padding:4.5cqh 4cqh 1cqh;}.yg-frame:not(.yg-port) .yg-htitle{font-size:9cqh;}.yg-frame:not(.yg-port) .yg-hsub{font-size:3.4cqh;margin-top:1.6cqh;}.yg-frame:not(.yg-port) .yg-mute{right:auto;left:3cqh;top:3cqh;width:9cqh;height:9cqh;font-size:4.4cqh;}.yg-frame:not(.yg-port) .yg-me{grid-column:1;grid-row:2;margin:1.6cqh 3cqh 0 4cqh;}.yg-frame:not(.yg-port) .yg-me-st{width:25cqh;height:25cqh;}.yg-frame:not(.yg-port) .yg-strip{grid-column:1;grid-row:3;padding:2.6cqh 3cqh 2cqh 4cqh;}.yg-frame:not(.yg-port) .yg-foot{grid-column:1;grid-row:4;align-self:end;margin:0 4cqh 3cqh;font-size:2.7cqh;}.yg-frame:not(.yg-port) .yg-grid{grid-column:2;grid-row:1 / 5;overflow-y:auto;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqh;padding:4cqh 4cqh 5cqh 1cqh;scrollbar-width:thin;}.yg-frame:not(.yg-port) .yg-gic{height:19cqh;}.yg-frame:not(.yg-port) .yg-hint{left:auto;right:3cqh;bottom:2.6cqh;max-width:44%;text-align:right;}")), ref _ic1567[369]);
-InvokeC(GetC(GV("document", ref _ic1567[370]), "head", ref _ic1567[371]), "appendChild", ref _mc1568[156], st_1566);
+st_1568 = InvokeC(GV("document", ref _ic1569[366]), "createElement", ref _mc1570[156], ((V)("style")));
+SetC(st_1568, "id", ((V)("yg-land-css")), ref _ic1569[367]);
+SetC(st_1568, "textContent", ((V)(".yg-frame:not(.yg-port) .yg-top{gap:2cqh;padding:2.6cqh 3cqh}.yg-frame:not(.yg-port) .yg-back{width:10cqh;height:10cqh;font:700 8cqh/1 'Fredoka',sans-serif;box-shadow:0 0.8cqh 0 #c9b6f2;padding:0 0 1cqh}.yg-frame:not(.yg-port) .yg-ttl{font:700 5.2cqh/1.1 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-pills{gap:1.6cqh}.yg-frame:not(.yg-port) .yg-pill{min-width:11cqh;padding:1.4cqh 2.8cqh;font:700 4.4cqh/1 'Fredoka',sans-serif;box-shadow:0 0.8cqh 0 rgba(106,47,176,0.25)}.yg-frame:not(.yg-port) .yg-hint{left:4cqh;right:4cqh;bottom:3.5cqh;font:800 3.6cqh/1.25 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-toast{font:700 6cqh/1 'Fredoka',sans-serif;-webkit-text-stroke:0.5cqh #4a1a73}.yg-frame:not(.yg-port) .yg-toast.yg-big{font-size:12cqh}.yg-frame:not(.yg-port) .yg-ov{padding:6cqh}.yg-frame:not(.yg-port) .yg-card{border-radius:7cqh;padding:6cqh 6cqh 5cqh;box-shadow:0 2cqh 0 #c9b6f2, 0 6cqh 16cqh rgba(40,10,80,0.3)}.yg-frame:not(.yg-port) .yg-ic{width:34cqh;height:24cqh;margin:-2cqh auto 1cqh}.yg-frame:not(.yg-port) .yg-card-t{font:700 8cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-card-s{font:800 3.4cqh/1.3 'Nunito',sans-serif;margin-top:1cqh}.yg-frame:not(.yg-port) .yg-how{margin:4cqh 0 2cqh;padding:0 0 0 5cqh;font:700 3.9cqh/1.35 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-how li{margin:1cqh 0}.yg-frame:not(.yg-port) .yg-opts{gap:2cqh;margin:2cqh 0 1cqh}.yg-frame:not(.yg-port) .yg-opt{border:0.6cqh solid #e0d2f7;padding:1.6cqh 3.4cqh;font:800 3.6cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-btn{padding:3.2cqh 7cqh;font:700 5.4cqh/1 'Fredoka',sans-serif;box-shadow:0 1.4cqh 0 #a8287a}.yg-frame:not(.yg-port) .yg-btn:active{transform:translateY(1cqh);box-shadow:0 0.4cqh 0 #a8287a}.yg-frame:not(.yg-port) .yg-ghost{box-shadow:0 1.4cqh 0 #c9b6f2}.yg-frame:not(.yg-port) .yg-go{margin-top:3cqh;padding:3.6cqh 14cqh;font-size:6.4cqh}.yg-frame:not(.yg-port) .yg-best{margin-top:3cqh;font:800 3.4cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-res-t{font:700 8.6cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-stars{gap:2cqh;margin:2cqh 0 1cqh}.yg-frame:not(.yg-port) .yg-star{font-size:11cqh}.yg-frame:not(.yg-port) .yg-star.on{text-shadow:0 0.8cqh 0 #e09a14}.yg-frame:not(.yg-port) .yg-res-score{font:700 14cqh/1 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-res-sub{font:800 3.8cqh/1.3 'Nunito',sans-serif;margin-top:1cqh}.yg-frame:not(.yg-port) .yg-res-coins{margin:3cqh 0 4cqh;padding:1.6cqh 4cqh;font:800 3.6cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-row{gap:3cqh}.yg-frame:not(.yg-port) .yg-hubwrap{padding:0 0 4cqh}.yg-frame:not(.yg-port) .yg-hhead{padding:5cqh 5cqh 1cqh}.yg-frame:not(.yg-port) .yg-htitle{font:700 10cqh/1 'Fredoka',sans-serif;-webkit-text-stroke:1cqh #6a2fb0;text-shadow:0 1.2cqh 0 #6a2fb0}.yg-frame:not(.yg-port) .yg-hsub{margin-top:2cqh;font:800 3.6cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-mute{right:3cqh;top:3cqh;width:10cqh;height:10cqh;font-size:5cqh}.yg-frame:not(.yg-port) .yg-me{gap:3cqh;margin:2cqh 4cqh 0;padding:2cqh 4cqh 2cqh 2cqh;border-radius:6cqh;box-shadow:0 1.2cqh 0 rgba(80,140,60,0.35)}.yg-frame:not(.yg-port) .yg-me-st{width:28cqh;height:28cqh;border-radius:5cqh}.yg-frame:not(.yg-port) .yg-me-k{font:800 3.2cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-me-n{font:700 7.2cqh/1.1 'Fredoka',sans-serif;margin:1cqh 0}.yg-frame:not(.yg-port) .yg-me-h{font:700 3.4cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-strip{gap:2cqh;padding:3cqh 4cqh 3cqh}.yg-frame:not(.yg-port) .yg-pick{width:15cqh;height:15cqh;border:0.8cqh solid #ffffff;box-shadow:0 0.8cqh 0 rgba(60,110,40,0.35)}.yg-frame:not(.yg-port) .yg-pick.on{box-shadow:0 0 0 0.8cqh #ffffff, 0 1.2cqh 0 rgba(60,110,40,0.35)}.yg-frame:not(.yg-port) .yg-grid{gap:3.4cqh;padding:1cqh 4cqh 2cqh}.yg-frame:not(.yg-port) .yg-gcard{border-radius:6cqh;padding:2.6cqh 2.6cqh 3cqh;box-shadow:0 1.4cqh 0 color-mix(in srgb, var(--gc) 55%, #3b2457)}.yg-frame:not(.yg-port) .yg-gcard:active{transform:translateY(1cqh);box-shadow:0 0.4cqh 0 color-mix(in srgb, var(--gc) 55%, #3b2457)}.yg-frame:not(.yg-port) .yg-gic{height:22cqh;border-radius:4cqh}.yg-frame:not(.yg-port) .yg-gname{margin-top:2cqh;font:700 4.8cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-gitem{margin-top:0.6cqh;font:800 2.9cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-gbest{top:3.6cqh;right:3.6cqh;padding:0.8cqh 2cqh;font:800 2.7cqh/1 'Nunito',sans-serif;box-shadow:0 0.4cqh 0 rgba(0,0,0,0.1)}.yg-frame:not(.yg-port) .yg-foot{margin:2cqh 6cqh 0;font:700 3cqh/1.35 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-iback{left:3cqh;top:3cqh;width:10cqh;height:10cqh;font:700 8cqh/1 Fredoka,sans-serif;box-shadow:0 0.8cqh 0 rgba(40,10,80,0.35);padding:0 0 1cqh}.yg-frame:not(.yg-port) .yg-isheet{left:4cqh;right:4cqh;bottom:4cqh;border-radius:7cqh;padding:3.4cqh 5cqh 3.4cqh;box-shadow:0 1.6cqh 0 color-mix(in srgb,var(--gc) 60%,#3b2457),0 5cqh 14cqh rgba(30,8,60,0.35)}.yg-frame:not(.yg-port) .yg-ihead{gap:2.4cqh;font:800 3.1cqh/1 Nunito,sans-serif}.yg-frame:not(.yg-port) .yg-ihead::before,.yg-frame:not(.yg-port) .yg-ihead::after{height:0.5cqh;border-radius:1cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-how{margin:2cqh 0 0.4cqh;font-size:3.4cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-how li{margin:0.6cqh 0}.yg-frame:not(.yg-port) .yg-isheet .yg-opts{margin:1.4cqh 0 0.2cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-go{margin-top:2cqh;padding:3cqh 13cqh;font-size:6cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-best{margin-top:1.8cqh}.yg-frame:not(.yg-port){width:min(900px,calc(100vw - 24px),calc((100dvh - 24px) * 2.1667));aspect-ratio:780/360;container-type:size;border-radius:26px;}.yg-frame:not(.yg-port) .yg-isheet{left:auto;right:3cqh;top:3cqh;bottom:3cqh;width:43%;display:flex;flex-direction:column;justify-content:center;padding:3.4cqh 5cqh;border-radius:7cqh;}.yg-frame:not(.yg-port) .yg-isheet .yg-how{margin:2.4cqh 0 0.6cqh;font-size:3.7cqh;}.yg-frame:not(.yg-port) .yg-ov:not(.yg-intro){padding:4cqh;}.yg-frame:not(.yg-port) .yg-card{width:auto;min-width:46%;max-width:60%;padding:4.4cqh 7cqh 4cqh;}.yg-frame:not(.yg-port) .yg-hubwrap{display:grid;grid-template-columns:37% minmax(0,1fr);grid-template-rows:auto auto auto 1fr;overflow:hidden;padding:0;background:linear-gradient(180deg,#8fd0ff 0%,#bfe6ff 30%,#bfe6ff 32%,#a8dc8a 32.2%,#8fcf73 100%);}.yg-frame:not(.yg-port) .yg-hhead{grid-column:1;grid-row:1;padding:4.5cqh 4cqh 1cqh;}.yg-frame:not(.yg-port) .yg-htitle{font-size:9cqh;}.yg-frame:not(.yg-port) .yg-hsub{font-size:3.4cqh;margin-top:1.6cqh;}.yg-frame:not(.yg-port) .yg-mute{right:auto;left:3cqh;top:3cqh;width:9cqh;height:9cqh;font-size:4.4cqh;}.yg-frame:not(.yg-port) .yg-me{grid-column:1;grid-row:2;margin:1.6cqh 3cqh 0 4cqh;}.yg-frame:not(.yg-port) .yg-me-st{width:25cqh;height:25cqh;}.yg-frame:not(.yg-port) .yg-strip{grid-column:1;grid-row:3;padding:2.6cqh 3cqh 2cqh 4cqh;}.yg-frame:not(.yg-port) .yg-foot{grid-column:1;grid-row:4;align-self:end;margin:0 4cqh 3cqh;font-size:2.7cqh;}.yg-frame:not(.yg-port) .yg-grid{grid-column:2;grid-row:1 / 5;overflow-y:auto;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqh;padding:4cqh 4cqh 5cqh 1cqh;scrollbar-width:thin;}.yg-frame:not(.yg-port) .yg-gic{height:19cqh;}.yg-frame:not(.yg-port) .yg-hint{left:auto;right:3cqh;bottom:2.6cqh;max-width:44%;text-align:right;}")), ref _ic1569[368]);
+InvokeC(GetC(GV("document", ref _ic1569[369]), "head", ref _ic1569[370]), "appendChild", ref _mc1570[157], st_1568);
 return default;
 }, 0, "cssL", false), V.Undef);
-Call(Fn((V _self1569, int _argc1570, V _a1572, V _a1573, V _a1574, V _a1575, V[] _rest1571) => {
-MC[] _mc1578 = _mc;
-IC[] _ic1577 = _ic;
-V st_1576 = default;
-if (_self1569.IsNullish) _self1569 = GlobalV;
-if (Truthy(InvokeC(GV("document", ref _ic1577[372]), "getElementById", ref _mc1578[157], ((V)("yg-v2-css"))))) {
+Call(Fn((V _self1571, int _argc1572, V _a1574, V _a1575, V _a1576, V _a1577, V[] _rest1573) => {
+MC[] _mc1580 = _mc;
+IC[] _ic1579 = _ic;
+V st_1578 = default;
+if (_self1571.IsNullish) _self1571 = GlobalV;
+if (Truthy(InvokeC(GV("document", ref _ic1579[371]), "getElementById", ref _mc1580[158], ((V)("yg-v2-css"))))) {
 return default;
 }
-st_1576 = InvokeC(GV("document", ref _ic1577[373]), "createElement", ref _mc1578[158], ((V)("style")));
-SetC(st_1576, "id", ((V)("yg-v2-css")), ref _ic1577[374]);
-SetC(st_1576, "textContent", ((V)(JsStrBuf.Begin().S(".yg-ov.yg-show.yg-intro{display:block;padding:0;background:#24103e;}").S(".yg-iart{position:absolute;inset:0;}.yg-iart svg{width:100%;height:100%;display:block;}").S(".yg-iback{position:absolute;left:3cqw;top:3cqw;z-index:2;width:10cqw;height:10cqw;border-radius:50%;border:0;background:#ffffff;color:#6a2fb0;font:700 8cqw/1 Fredoka,sans-serif;box-shadow:0 0.8cqw 0 rgba(40,10,80,0.35);cursor:pointer;padding:0 0 1cqw;}").S(".yg-iback:focus-visible{outline:3px solid #ffffff;outline-offset:2px;}").S(".yg-isheet{position:absolute;left:4cqw;right:4cqw;bottom:4cqw;box-sizing:border-box;background:rgba(255,255,255,0.97);border-radius:7cqw;padding:3.4cqw 5cqw 3.4cqw;text-align:center;").S("box-shadow:0 1.6cqw 0 color-mix(in srgb,var(--gc) 60%,#3b2457),0 5cqw 14cqw rgba(30,8,60,0.35);animation:ygPop .35s cubic-bezier(.2,1.4,.4,1);}").S(".yg-ihead{display:flex;align-items:center;gap:2.4cqw;font:800 3.1cqw/1 Nunito,sans-serif;letter-spacing:0.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gc) 50%,#3b2457);}").S(".yg-ihead::before,.yg-ihead::after{content:\"\";height:0.5cqw;flex:1;border-radius:1cqw;background:color-mix(in srgb,var(--gc) 40%,#ffffff);}").S(".yg-isheet .yg-how{margin:2cqw 0 0.4cqw;font-size:3.4cqw;line-height:1.25;}.yg-isheet .yg-how li{margin:0.6cqw 0;}").S(".yg-isheet .yg-opts{margin:1.4cqw 0 0.2cqw;}.yg-isheet .yg-go{margin-top:2cqw;padding:3cqw 13cqw;font-size:6cqw;}.yg-isheet .yg-best{margin-top:1.8cqw;}").S(".yg-introing .yg-top,.yg-introing .yg-hint{visibility:hidden;}").End())), ref _ic1577[375]);
-InvokeC(GetC(GV("document", ref _ic1577[376]), "head", ref _ic1577[377]), "appendChild", ref _mc1578[159], st_1576);
+st_1578 = InvokeC(GV("document", ref _ic1579[372]), "createElement", ref _mc1580[159], ((V)("style")));
+SetC(st_1578, "id", ((V)("yg-v2-css")), ref _ic1579[373]);
+SetC(st_1578, "textContent", ((V)(JsStrBuf.Begin().S(".yg-ov.yg-show.yg-intro{display:block;padding:0;background:#24103e;}").S(".yg-iart{position:absolute;inset:0;}.yg-iart svg{width:100%;height:100%;display:block;}").S(".yg-iback{position:absolute;left:3cqw;top:3cqw;z-index:2;width:10cqw;height:10cqw;border-radius:50%;border:0;background:#ffffff;color:#6a2fb0;font:700 8cqw/1 Fredoka,sans-serif;box-shadow:0 0.8cqw 0 rgba(40,10,80,0.35);cursor:pointer;padding:0 0 1cqw;}").S(".yg-iback:focus-visible{outline:3px solid #ffffff;outline-offset:2px;}").S(".yg-isheet{position:absolute;left:4cqw;right:4cqw;bottom:4cqw;box-sizing:border-box;background:rgba(255,255,255,0.97);border-radius:7cqw;padding:3.4cqw 5cqw 3.4cqw;text-align:center;").S("box-shadow:0 1.6cqw 0 color-mix(in srgb,var(--gc) 60%,#3b2457),0 5cqw 14cqw rgba(30,8,60,0.35);animation:ygPop .35s cubic-bezier(.2,1.4,.4,1);}").S(".yg-ihead{display:flex;align-items:center;gap:2.4cqw;font:800 3.1cqw/1 Nunito,sans-serif;letter-spacing:0.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gc) 50%,#3b2457);}").S(".yg-ihead::before,.yg-ihead::after{content:\"\";height:0.5cqw;flex:1;border-radius:1cqw;background:color-mix(in srgb,var(--gc) 40%,#ffffff);}").S(".yg-isheet .yg-how{margin:2cqw 0 0.4cqw;font-size:3.4cqw;line-height:1.25;}.yg-isheet .yg-how li{margin:0.6cqw 0;}").S(".yg-isheet .yg-opts{margin:1.4cqw 0 0.2cqw;}.yg-isheet .yg-go{margin-top:2cqw;padding:3cqw 13cqw;font-size:6cqw;}.yg-isheet .yg-best{margin-top:1.8cqw;}").S(".yg-introing .yg-top,.yg-introing .yg-hint{visibility:hidden;}").End())), ref _ic1579[374]);
+InvokeC(GetC(GV("document", ref _ic1579[375]), "head", ref _ic1579[376]), "appendChild", ref _mc1580[160], st_1578);
 return default;
 }, 0, "css", false), V.Undef);
 pid_36 = 0D;
-SetC(YG_12, "SETS", Arr(((V)("snack")), ((V)("fruit")), ((V)("pet"))), ref _ic738[378]);
-thumb_40 = Fn((V _arrowThis1586, int _argc1579, V c_1585, V _a1582, V _a1583, V _a1584, V[] _rest1580) => {
-MC[] _mc1590 = _mc;
-IC[] _ic1589 = _ic;
-V R_1587 = default;
-V s_1588 = default;
-R_1587 = GetC(GV("window", ref _ic1589[379]), "SquishSquad", ref _ic1589[380]);
-s_1588 = InvokeC(R_1587, "src", ref _mc1590[160], GetC(c_1585, "id", ref _ic1589[381]));
-return ((GetC(GV("window", ref _ic1589[382]), "SQ_THUMBS", ref _ic1589[383]) is var _t1591 && !Truthy(_t1591) ? _t1591 : GetK(GetC(GV("window", ref _ic1589[384]), "SQ_THUMBS", ref _ic1589[385]), s_1588)) is var _t1592 && Truthy(_t1592) ? _t1592 : s_1588);
+SetC(YG_12, "SETS", Arr(((V)("snack")), ((V)("fruit")), ((V)("pet"))), ref _ic738[377]);
+thumb_40 = Fn((V _arrowThis1588, int _argc1581, V c_1587, V _a1584, V _a1585, V _a1586, V[] _rest1582) => {
+MC[] _mc1592 = _mc;
+IC[] _ic1591 = _ic;
+V R_1589 = default;
+V s_1590 = default;
+R_1589 = GetC(GV("window", ref _ic1591[378]), "SquishSquad", ref _ic1591[379]);
+s_1590 = InvokeC(R_1589, "src", ref _mc1592[161], GetC(c_1587, "id", ref _ic1591[380]));
+return ((GetC(GV("window", ref _ic1591[381]), "SQ_THUMBS", ref _ic1591[382]) is var _t1593 && !Truthy(_t1593) ? _t1593 : GetK(GetC(GV("window", ref _ic1591[383]), "SQ_THUMBS", ref _ic1591[384]), s_1590)) is var _t1594 && Truthy(_t1594) ? _t1594 : s_1590);
 return default;
 }, 1, "", true);
-SetC(YG_12, "mount", Fn((V _self1593, int _argc1594, V el_1600, V _a1597, V _a1598, V _a1599, V[] _rest1595) => {
-MC[] _mc1743 = _mc;
-IC[] _ic1716 = _ic;
-V root_1601 = default;
-V app_1602 = default;
-V stop_1603 = default;
-V hubC_1604 = default;
-V frame_1605 = default;
-V hubEl_1606 = default;
-V drawHub_1607 = default;
-if (_self1593.IsNullish) _self1593 = GlobalV;
-drawHub_1607 = Fn((V _self1608, int _argc1609, V _a1611, V _a1612, V _a1613, V _a1614, V[] _rest1610) => {
-MC[] _mc1623 = _mc;
-IC[] _ic1624 = _ic;
-V pc_1615 = default;
-V head_1616 = default;
-V mute_1617 = default;
-V me_1618 = default;
-V meSt_1619 = default;
-V meTx_1620 = default;
-V strip_1621 = default;
-V grid_1622 = default;
-if (_self1608.IsNullish) _self1608 = GlobalV;
-if (Truthy(hubC_1604)) {
-InvokeC(hubC_1604, "destroy", ref _mc1623[161]);
-hubC_1604 = V.Null;
+SetC(YG_12, "mount", Fn((V _self1595, int _argc1596, V el_1602, V _a1599, V _a1600, V _a1601, V[] _rest1597) => {
+MC[] _mc1745 = _mc;
+IC[] _ic1718 = _ic;
+V root_1603 = default;
+V app_1604 = default;
+V stop_1605 = default;
+V hubC_1606 = default;
+V frame_1607 = default;
+V hubEl_1608 = default;
+V drawHub_1609 = default;
+if (_self1595.IsNullish) _self1595 = GlobalV;
+drawHub_1609 = Fn((V _self1610, int _argc1611, V _a1613, V _a1614, V _a1615, V _a1616, V[] _rest1612) => {
+MC[] _mc1625 = _mc;
+IC[] _ic1626 = _ic;
+V pc_1617 = default;
+V head_1618 = default;
+V mute_1619 = default;
+V me_1620 = default;
+V meSt_1621 = default;
+V meTx_1622 = default;
+V strip_1623 = default;
+V grid_1624 = default;
+if (_self1610.IsNullish) _self1610 = GlobalV;
+if (Truthy(hubC_1606)) {
+InvokeC(hubC_1606, "destroy", ref _mc1625[162]);
+hubC_1606 = V.Null;
 }
-SetC(hubEl_1606, "innerHTML", ((V)("")), ref _ic1624[386]);
-pc_1615 = Call(playerC_39, V.Undef);
-head_1616 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[81], _ln[81], ((V)("yg-hhead"))), hubEl_1606);
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[82], _ln[82], ((V)("yg-htitle"))), head_1616, ((V)("Yard Games")));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[83], _ln[83], ((V)("yg-hsub"))), head_1616, ((V)("Play with the games in your backyard")));
-mute_1617 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[84], _ln[84], ((V)("yg-mute")), ((V)("Sound on or off")), Fn((V _arrowThis1631, int _argc1625, V _a1627, V _a1628, V _a1629, V _a1630, V[] _rest1626) => {
-MC[] _mc1633 = _mc;
-IC[] _ic1632 = _ic;
+SetC(hubEl_1608, "innerHTML", ((V)("")), ref _ic1626[385]);
+pc_1617 = Call(playerC_39, V.Undef);
+head_1618 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[81], _ln[81], ((V)("yg-hhead"))), hubEl_1608);
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[82], _ln[82], ((V)("yg-htitle"))), head_1618, ((V)("Yard Games")));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[83], _ln[83], ((V)("yg-hsub"))), head_1618, ((V)("Play with the games in your backyard")));
+mute_1619 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[84], _ln[84], ((V)("yg-mute")), ((V)("Sound on or off")), Fn((V _arrowThis1633, int _argc1627, V _a1629, V _a1630, V _a1631, V _a1632, V[] _rest1628) => {
+MC[] _mc1635 = _mc;
+IC[] _ic1634 = _ic;
 muted_26 = (!(Truthy(muted_26)) ? V.True : V.False);
 try {
-InvokeC(GV("localStorage", ref _ic1632[387]), "setItem", ref _mc1633[162], ((V)(JsStrBuf.Begin().V(LS_22).S(".mute").End())), ((V)((Truthy(muted_26) ? "1" : "0"))));
-} catch (System.Exception _ex1634) {
-V e_1635 = default;
-e_1635 = Caught(_ex1634);
+InvokeC(GV("localStorage", ref _ic1634[386]), "setItem", ref _mc1635[163], ((V)(JsStrBuf.Begin().V(LS_22).S(".mute").End())), ((V)((Truthy(muted_26) ? "1" : "0"))));
+} catch (System.Exception _ex1636) {
+V e_1637 = default;
+e_1637 = Caught(_ex1636);
 
 }
-SetC(mute_1617, "textContent", ((V)((Truthy(muted_26) ? "\ud83d\udd07" : "\ud83d\udd0a"))), ref _ic1632[388]);
+SetC(mute_1619, "textContent", ((V)((Truthy(muted_26) ? "\ud83d\udd07" : "\ud83d\udd0a"))), ref _ic1634[387]);
 return default;
-}, 0, "onclick", true)), head_1616, ((V)((Truthy(muted_26) ? "\ud83d\udd07" : "\ud83d\udd0a"))));
-me_1618 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[85], _ln[85], ((V)("yg-me"))), hubEl_1606);
-meSt_1619 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[86], _ln[86], ((V)("yg-me-st"))), me_1618);
-meTx_1620 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[87], _ln[87], ((V)("yg-me-tx"))), me_1618);
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[88], _ln[88], ((V)("yg-me-k"))), meTx_1620, ((V)("Your player")));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[89], _ln[89], ((V)("yg-me-n"))), meTx_1620, (Truthy(pc_1615) ? GetC(pc_1615, "name", ref _ic1624[389]) : ((V)("\u2026"))));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[90], _ln[90], ((V)("yg-me-h"))), meTx_1620, ((V)("Pick anyone below")));
-if (Truthy(pc_1615)) {
-hubC_1604 = InvokeC(YG_12, "creature", ref _mc1623[163], meSt_1619, GetC(pc_1615, "key", ref _ic1624[390]), Lit(ref _sh[91], _ln[91], ((V)((W_10 / 2D))), ((V)((H_11 * 0.92))), ((V)((H_11 * 0.95))), ((V)(1D))));
-OpSetC(GetC(GetC(hubC_1604, "host", ref _ic1624[391]), "style", ref _ic1624[392]), "cssText", 0, ((V)(";left:0;top:0;width:100%;height:100%;")), ref _ic1624[393]);
-InvokeC(hubC_1604, "play", ref _mc1623[164], ((V)("happy")));
-Call(GV("setTimeout", ref _ic1624[394]), V.Undef, Fn((V _arrowThis1651, int _argc1645, V _a1647, V _a1648, V _a1649, V _a1650, V[] _rest1646) => {
-MC[] _mc1652 = _mc;
-return (hubC_1604 is var _t1653 && !Truthy(_t1653) ? _t1653 : InvokeC(hubC_1604, "play", ref _mc1652[166], ((V)("idle"))));
+}, 0, "onclick", true)), head_1618, ((V)((Truthy(muted_26) ? "\ud83d\udd07" : "\ud83d\udd0a"))));
+me_1620 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[85], _ln[85], ((V)("yg-me"))), hubEl_1608);
+meSt_1621 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[86], _ln[86], ((V)("yg-me-st"))), me_1620);
+meTx_1622 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[87], _ln[87], ((V)("yg-me-tx"))), me_1620);
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[88], _ln[88], ((V)("yg-me-k"))), meTx_1622, ((V)("Your player")));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[89], _ln[89], ((V)("yg-me-n"))), meTx_1622, (Truthy(pc_1617) ? GetC(pc_1617, "name", ref _ic1626[388]) : ((V)("\u2026"))));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[90], _ln[90], ((V)("yg-me-h"))), meTx_1622, ((V)("Pick anyone below")));
+if (Truthy(pc_1617)) {
+hubC_1606 = InvokeC(YG_12, "creature", ref _mc1625[164], meSt_1621, GetC(pc_1617, "key", ref _ic1626[389]), Lit(ref _sh[91], _ln[91], ((V)((W_10 / 2D))), ((V)((H_11 * 0.92))), ((V)((H_11 * 0.95))), ((V)(1D))));
+OpSetC(GetC(GetC(hubC_1606, "host", ref _ic1626[390]), "style", ref _ic1626[391]), "cssText", 0, ((V)(";left:0;top:0;width:100%;height:100%;")), ref _ic1626[392]);
+InvokeC(hubC_1606, "play", ref _mc1625[165], ((V)("happy")));
+Call(GV("setTimeout", ref _ic1626[393]), V.Undef, Fn((V _arrowThis1653, int _argc1647, V _a1649, V _a1650, V _a1651, V _a1652, V[] _rest1648) => {
+MC[] _mc1654 = _mc;
+return (hubC_1606 is var _t1655 && !Truthy(_t1655) ? _t1655 : InvokeC(hubC_1606, "play", ref _mc1654[167], ((V)("idle"))));
 }, 0, "", true), ((V)(2400D)));
 }
-strip_1621 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[92], _ln[92], ((V)("yg-strip")), ((V)("list"))), hubEl_1606);
-InvokeC(Call(roster_38, V.Undef), "forEach", ref _mc1623[168], Fn((V _arrowThis1661, int _argc1654, V c_1660, V _a1657, V _a1658, V _a1659, V[] _rest1655) => {
-IC[] _ic1663 = _ic;
-V b_1662 = default;
-b_1662 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[93], _ln[93], ((V)(string.Concat("yg-pick", (Truthy((pc_1615 is var _t1664 && !Truthy(_t1664) ? _t1664 : (SEq(GetC(c_1660, "id", ref _ic1663[395]), GetC(pc_1615, "id", ref _ic1663[396])) ? V.True : V.False))) ? " on" : "")))), GetC(c_1660, "name", ref _ic1663[397]), GetC(c_1660, "name", ref _ic1663[398]), ((V)("listitem")), Fn((V _arrowThis1671, int _argc1665, V _a1667, V _a1668, V _a1669, V _a1670, V[] _rest1666) => {
-MC[] _mc1673 = _mc;
-IC[] _ic1672 = _ic;
-SetC(SAVE_23, "player", GetC(c_1660, "id", ref _ic1672[399]), ref _ic1672[400]);
+strip_1623 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[92], _ln[92], ((V)("yg-strip")), ((V)("list"))), hubEl_1608);
+InvokeC(Call(roster_38, V.Undef), "forEach", ref _mc1625[169], Fn((V _arrowThis1663, int _argc1656, V c_1662, V _a1659, V _a1660, V _a1661, V[] _rest1657) => {
+IC[] _ic1665 = _ic;
+V b_1664 = default;
+b_1664 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[93], _ln[93], ((V)(string.Concat("yg-pick", (Truthy((pc_1617 is var _t1666 && !Truthy(_t1666) ? _t1666 : (SEq(GetC(c_1662, "id", ref _ic1665[394]), GetC(pc_1617, "id", ref _ic1665[395])) ? V.True : V.False))) ? " on" : "")))), GetC(c_1662, "name", ref _ic1665[396]), GetC(c_1662, "name", ref _ic1665[397]), ((V)("listitem")), Fn((V _arrowThis1673, int _argc1667, V _a1669, V _a1670, V _a1671, V _a1672, V[] _rest1668) => {
+MC[] _mc1675 = _mc;
+IC[] _ic1674 = _ic;
+SetC(SAVE_23, "player", GetC(c_1662, "id", ref _ic1674[398]), ref _ic1674[399]);
 Call(save_24, V.Undef);
-InvokeC(SFX_30, "pop", ref _mc1673[167]);
-Call(drawHub_1607, V.Undef);
+InvokeC(SFX_30, "pop", ref _mc1675[168]);
+Call(drawHub_1609, V.Undef);
 return default;
-}, 0, "onclick", true)), strip_1621);
-Call(D_14, V.Undef, ((V)("img")), Lit(ref _sh[94], _ln[94], Call(thumb_40, V.Undef, c_1660), ((V)("")), ((V)("lazy"))), b_1662);
+}, 0, "onclick", true)), strip_1623);
+Call(D_14, V.Undef, ((V)("img")), Lit(ref _sh[94], _ln[94], Call(thumb_40, V.Undef, c_1662), ((V)("")), ((V)("lazy"))), b_1664);
 return default;
 }, 1, "", true));
-Call(GV("setTimeout", ref _ic1624[409]), V.Undef, Fn((V _arrowThis1690, int _argc1684, V _a1686, V _a1687, V _a1688, V _a1689, V[] _rest1685) => {
-MC[] _mc1691 = _mc;
-IC[] _ic1692 = _ic;
-V on_1681 = default;
-on_1681 = InvokeC(strip_1621, "querySelector", ref _mc1691[170], ((V)(".on")));
-if (Truthy(on_1681)) {
-SetC(strip_1621, "scrollLeft", ((V)(((ToNum(GetC(on_1681, "offsetLeft", ref _ic1692[405])) - (ToNum(GetC(strip_1621, "clientWidth", ref _ic1692[406])) / 2D)) + (ToNum(GetC(on_1681, "offsetWidth", ref _ic1692[407])) / 2D)))), ref _ic1692[408]);
+Call(GV("setTimeout", ref _ic1626[408]), V.Undef, Fn((V _arrowThis1692, int _argc1686, V _a1688, V _a1689, V _a1690, V _a1691, V[] _rest1687) => {
+MC[] _mc1693 = _mc;
+IC[] _ic1694 = _ic;
+V on_1683 = default;
+on_1683 = InvokeC(strip_1623, "querySelector", ref _mc1693[171], ((V)(".on")));
+if (Truthy(on_1683)) {
+SetC(strip_1623, "scrollLeft", ((V)(((ToNum(GetC(on_1683, "offsetLeft", ref _ic1694[404])) - (ToNum(GetC(strip_1623, "clientWidth", ref _ic1694[405])) / 2D)) + (ToNum(GetC(on_1683, "offsetWidth", ref _ic1694[406])) / 2D)))), ref _ic1694[407]);
 }
 return default;
 }, 0, "", true), ((V)(30D)));
-grid_1622 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[95], _ln[95], ((V)("yg-grid"))), hubEl_1606);
-InvokeC(GetC(YG_12, "GAMES", ref _ic1624[423]), "forEach", ref _mc1623[174], Fn((V _arrowThis1700, int _argc1693, V G_1699, V _a1696, V _a1697, V _a1698, V[] _rest1694) => {
-MC[] _mc1715 = _mc;
-IC[] _ic1703 = _ic;
-V b_1701 = default;
-V ic_1702 = default;
-b_1701 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[96], _ln[96], ((V)("yg-gcard")), ((V)(JsStrBuf.Begin().S("--gc:").V((GetC(G_1699, "color", ref _ic1703[410]) is var _t1704 && Truthy(_t1704) ? _t1704 : ((V)("#ff8a3d")))).End())), Fn((V _arrowThis1711, int _argc1705, V _a1707, V _a1708, V _a1709, V _a1710, V[] _rest1706) => {
-MC[] _mc1712 = _mc;
-InvokeC(SFX_30, "pop", ref _mc1712[171]);
-InvokeC(app_1602, "play", ref _mc1712[172], G_1699);
+grid_1624 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[95], _ln[95], ((V)("yg-grid"))), hubEl_1608);
+InvokeC(GetC(YG_12, "GAMES", ref _ic1626[422]), "forEach", ref _mc1625[175], Fn((V _arrowThis1702, int _argc1695, V G_1701, V _a1698, V _a1699, V _a1700, V[] _rest1696) => {
+MC[] _mc1717 = _mc;
+IC[] _ic1705 = _ic;
+V b_1703 = default;
+V ic_1704 = default;
+b_1703 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[96], _ln[96], ((V)("yg-gcard")), ((V)(JsStrBuf.Begin().S("--gc:").V((GetC(G_1701, "color", ref _ic1705[409]) is var _t1706 && Truthy(_t1706) ? _t1706 : ((V)("#ff8a3d")))).End())), Fn((V _arrowThis1713, int _argc1707, V _a1709, V _a1710, V _a1711, V _a1712, V[] _rest1708) => {
+MC[] _mc1714 = _mc;
+InvokeC(SFX_30, "pop", ref _mc1714[172]);
+InvokeC(app_1604, "play", ref _mc1714[173], G_1701);
 return default;
-}, 0, "onclick", true)), grid_1622);
-ic_1702 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[97], _ln[97], ((V)("yg-gic"))), b_1701);
-SetC(ic_1702, "innerHTML", (GetC(G_1699, "icon", ref _ic1703[411]) is var _t1713 && Truthy(_t1713) ? _t1713 : ((V)(""))), ref _ic1703[412]);
-if (Truthy((GetC(ic_1702, "firstChild", ref _ic1703[413]) is var _t1714 && !Truthy(_t1714) ? _t1714 : GetC(GetC(ic_1702, "firstChild", ref _ic1703[414]), "setAttribute", ref _ic1703[415])))) {
-InvokeC(GetC(ic_1702, "firstChild", ref _ic1703[416]), "setAttribute", ref _mc1715[173], ((V)("preserveAspectRatio")), ((V)("xMidYMid slice")));
+}, 0, "onclick", true)), grid_1624);
+ic_1704 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[97], _ln[97], ((V)("yg-gic"))), b_1703);
+SetC(ic_1704, "innerHTML", (GetC(G_1701, "icon", ref _ic1705[410]) is var _t1715 && Truthy(_t1715) ? _t1715 : ((V)(""))), ref _ic1705[411]);
+if (Truthy((GetC(ic_1704, "firstChild", ref _ic1705[412]) is var _t1716 && !Truthy(_t1716) ? _t1716 : GetC(GetC(ic_1704, "firstChild", ref _ic1705[413]), "setAttribute", ref _ic1705[414])))) {
+InvokeC(GetC(ic_1704, "firstChild", ref _ic1705[415]), "setAttribute", ref _mc1717[174], ((V)("preserveAspectRatio")), ((V)("xMidYMid slice")));
 }
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[98], _ln[98], ((V)("yg-gname"))), b_1701, GetC(G_1699, "name", ref _ic1703[417]));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[99], _ln[99], ((V)("yg-gitem"))), b_1701, GetC(G_1699, "item", ref _ic1703[418]));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[100], _ln[100], ((V)("yg-gbest"))), b_1701, ((V)((Truthy(GetK(GetC(SAVE_23, "best", ref _ic1703[421]), GetC(G_1699, "id", ref _ic1703[422]))) ? JsStrBuf.Begin().S("\u2605 Best ").V(GetK(GetC(SAVE_23, "best", ref _ic1703[419]), GetC(G_1699, "id", ref _ic1703[420]))).End() : "New!"))));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[98], _ln[98], ((V)("yg-gname"))), b_1703, GetC(G_1701, "name", ref _ic1705[416]));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[99], _ln[99], ((V)("yg-gitem"))), b_1703, GetC(G_1701, "item", ref _ic1705[417]));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[100], _ln[100], ((V)("yg-gbest"))), b_1703, ((V)((Truthy(GetK(GetC(SAVE_23, "best", ref _ic1705[420]), GetC(G_1701, "id", ref _ic1705[421]))) ? JsStrBuf.Begin().S("\u2605 Best ").V(GetK(GetC(SAVE_23, "best", ref _ic1705[418]), GetC(G_1701, "id", ref _ic1705[419]))).End() : "New!"))));
 return default;
 }, 1, "", true));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[101], _ln[101], ((V)("yg-foot"))), hubEl_1606, ((V)("Examples of the backyard mini games. Coins are shown as a preview and not added to your wallet.")));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[101], _ln[101], ((V)("yg-foot"))), hubEl_1608, ((V)("Examples of the backyard mini games. Coins are shown as a preview and not added to your wallet.")));
 return default;
 }, 0, "drawHub", false);
-SetC(el_1600, "innerHTML", ((V)("")), ref _ic1716[424]);
-root_1601 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[102], _ln[102], ((V)("yg-root"))), el_1600);
-app_1602 = Lit(ref _sh[103], _ln[103], root_1601);
-stop_1603 = V.Null;
-hubC_1604 = V.Null;
-frame_1605 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[104], _ln[104], ((V)("yg-frame"))), root_1601);
-SetC(app_1602, "frame", frame_1605, ref _ic1716[425]);
-SetC(app_1602, "stage", Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[105], _ln[105], ((V)("yg-stage"))), frame_1605), ref _ic1716[426]);
-hubEl_1606 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[106], _ln[106], ((V)("yg-hubwrap"))), frame_1605);
-SetC(app_1602, "hub", Fn((V _arrowThis1723, int _argc1717, V _a1719, V _a1720, V _a1721, V _a1722, V[] _rest1718) => {
-MC[] _mc1725 = _mc;
-IC[] _ic1724 = _ic;
-if (Truthy(stop_1603)) {
-Call(stop_1603, V.Undef);
-stop_1603 = V.Null;
+SetC(el_1602, "innerHTML", ((V)("")), ref _ic1718[423]);
+root_1603 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[102], _ln[102], ((V)("yg-root"))), el_1602);
+app_1604 = Lit(ref _sh[103], _ln[103], root_1603);
+stop_1605 = V.Null;
+hubC_1606 = V.Null;
+frame_1607 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[104], _ln[104], ((V)("yg-frame"))), root_1603);
+SetC(app_1604, "frame", frame_1607, ref _ic1718[424]);
+SetC(app_1604, "stage", Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[105], _ln[105], ((V)("yg-stage"))), frame_1607), ref _ic1718[425]);
+hubEl_1608 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[106], _ln[106], ((V)("yg-hubwrap"))), frame_1607);
+SetC(app_1604, "hub", Fn((V _arrowThis1725, int _argc1719, V _a1721, V _a1722, V _a1723, V _a1724, V[] _rest1720) => {
+MC[] _mc1727 = _mc;
+IC[] _ic1726 = _ic;
+if (Truthy(stop_1605)) {
+Call(stop_1605, V.Undef);
+stop_1605 = V.Null;
 }
 W_10 = 780D;
 H_11 = 360D;
-SetC(YG_12, "W", ((V)(W_10)), ref _ic1724[427]);
-SetC(YG_12, "H", ((V)(H_11)), ref _ic1724[428]);
-InvokeC(GetC(frame_1605, "classList", ref _ic1724[429]), "remove", ref _mc1725[175], ((V)("yg-port")));
-SetC(GetC(app_1602, "stage", ref _ic1724[430]), "innerHTML", ((V)("")), ref _ic1724[431]);
-SetC(GetC(GetC(app_1602, "stage", ref _ic1724[432]), "style", ref _ic1724[433]), "display", ((V)("none")), ref _ic1724[434]);
-SetC(GetC(hubEl_1606, "style", ref _ic1724[435]), "display", ((V)("")), ref _ic1724[436]);
-Call(drawHub_1607, V.Undef);
+SetC(YG_12, "W", ((V)(W_10)), ref _ic1726[426]);
+SetC(YG_12, "H", ((V)(H_11)), ref _ic1726[427]);
+InvokeC(GetC(frame_1607, "classList", ref _ic1726[428]), "remove", ref _mc1727[176], ((V)("yg-port")));
+SetC(GetC(app_1604, "stage", ref _ic1726[429]), "innerHTML", ((V)("")), ref _ic1726[430]);
+SetC(GetC(GetC(app_1604, "stage", ref _ic1726[431]), "style", ref _ic1726[432]), "display", ((V)("none")), ref _ic1726[433]);
+SetC(GetC(hubEl_1608, "style", ref _ic1726[434]), "display", ((V)("")), ref _ic1726[435]);
+Call(drawHub_1609, V.Undef);
 return default;
-}, 0, "", true), ref _ic1716[437]);
-SetC(app_1602, "play", Fn((V _arrowThis1733, int _argc1726, V G_1732, V _a1729, V _a1730, V _a1731, V[] _rest1727) => {
-MC[] _mc1734 = _mc;
-IC[] _ic1735 = _ic;
-if (Truthy(stop_1603)) {
-Call(stop_1603, V.Undef);
-stop_1603 = V.Null;
+}, 0, "", true), ref _ic1718[436]);
+SetC(app_1604, "play", Fn((V _arrowThis1735, int _argc1728, V G_1734, V _a1731, V _a1732, V _a1733, V[] _rest1729) => {
+MC[] _mc1736 = _mc;
+IC[] _ic1737 = _ic;
+if (Truthy(stop_1605)) {
+Call(stop_1605, V.Undef);
+stop_1605 = V.Null;
 }
-if (Truthy(hubC_1604)) {
-InvokeC(hubC_1604, "destroy", ref _mc1734[176]);
-hubC_1604 = V.Null;
+if (Truthy(hubC_1606)) {
+InvokeC(hubC_1606, "destroy", ref _mc1736[177]);
+hubC_1606 = V.Null;
 }
-InvokeC(GetC(frame_1605, "classList", ref _ic1735[439]), "toggle", ref _mc1734[177], ((V)("yg-port")), (!(Truthy(GetC(G_1732, "land", ref _ic1735[438]))) ? V.True : V.False));
-SetC(GetC(hubEl_1606, "style", ref _ic1735[440]), "display", ((V)("none")), ref _ic1735[441]);
-SetC(GetC(GetC(app_1602, "stage", ref _ic1735[442]), "style", ref _ic1735[443]), "display", ((V)("")), ref _ic1735[444]);
-stop_1603 = Call(run_37, V.Undef, app_1602, G_1732);
+InvokeC(GetC(frame_1607, "classList", ref _ic1737[438]), "toggle", ref _mc1736[178], ((V)("yg-port")), (!(Truthy(GetC(G_1734, "land", ref _ic1737[437]))) ? V.True : V.False));
+SetC(GetC(hubEl_1608, "style", ref _ic1737[439]), "display", ((V)("none")), ref _ic1737[440]);
+SetC(GetC(GetC(app_1604, "stage", ref _ic1737[441]), "style", ref _ic1737[442]), "display", ((V)("")), ref _ic1737[443]);
+stop_1605 = Call(run_37, V.Undef, app_1604, G_1734);
 return default;
-}, 1, "", true), ref _ic1716[445]);
-SetC(YG_12, "_hub", Fn((V _arrowThis1742, int _argc1736, V _a1738, V _a1739, V _a1740, V _a1741, V[] _rest1737) => {
-if (!(Truthy(stop_1603))) {
-Call(drawHub_1607, V.Undef);
+}, 1, "", true), ref _ic1718[444]);
+SetC(YG_12, "_hub", Fn((V _arrowThis1744, int _argc1738, V _a1740, V _a1741, V _a1742, V _a1743, V[] _rest1739) => {
+if (!(Truthy(stop_1605))) {
+Call(drawHub_1609, V.Undef);
 }
 return default;
-}, 0, "", true), ref _ic1716[446]);
-SetC(YG_12, "_app", app_1602, ref _ic1716[447]);
-InvokeC(app_1602, "hub", ref _mc1743[178]);
-return app_1602;
+}, 0, "", true), ref _ic1718[445]);
+SetC(YG_12, "_app", app_1604, ref _ic1718[446]);
+InvokeC(app_1604, "hub", ref _mc1745[179]);
+return app_1604;
 return default;
-}, 1, "", false), ref _ic738[448]);
+}, 1, "", false), ref _ic738[447]);
 return default;
 }, 0, "", false), V.Undef);
         }

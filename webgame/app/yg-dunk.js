@@ -92,11 +92,10 @@
         P(g, lf, dk);
         if (dots) { let d = ''; const n = dots === 'apple' ? 6 : 9; for (let i = 0; i < n; i++) { const [a, b, r] = cs[i % 6], [px, py] = q(a + (rnd() - 0.5) * r * 1.3, b + (rnd() - 0.5) * r * 1.2); d += C(px, py, (dots === 'apple' ? 2.7 : 1.5) * k + 0.3); }
           P(g, d, dots === 'apple' ? '#e8392f' : dots === 'pink' ? '#ffd3e6' : '#ffffff', dots === 'apple' ? { stroke: '#8f1f18', 'stroke-width': r2(0.8 * k + 0.3) } : null); } };
-      const LIVE = ['#4b3b22', '#7c5333', '#3f9e37', '#6cc24f', '#aee87c'], MIDP = ['#6a5a40', '#8f7256', '#63ad55', '#8fcc73', '#bfe6a2'], PALE = [null, '#c6c0b4', '#c6e1b6', '#d6ebc9', '#e7f4dc'];
+      const LIVE = ['#4b3b22', '#7c5333', '#3f9e37', '#6cc24f', '#aee87c'], PALE = [null, '#c6c0b4', '#c6e1b6', '#d6ebc9', '#e7f4dc'];
       const DOTS = ['white', 'apple', 'white', 'pink', 'white', 'white', 'apple', 'pink'];
       row(0.22, 700, (g, x0) => { P(g, 'M' + x0 + ' ' + HZ + 'V' + (HZ - 16) + 'Q' + (x0 + 175) + ' ' + (HZ - 28) + ' ' + (x0 + 350) + ' ' + (HZ - 17) + 'T' + (x0 + 700) + ' ' + (HZ - 16) + 'V' + HZ + 'Z', '#cfe7bf');
-        for (let i = 0; i < 14; i++) tree(g, x0 + 18 + i * 50, HZ - 14, 0.44 + (i * 37 % 10) / 70, PALE, 11 + i * 7); });
-      row(0.32, 744, (g, x0) => { for (let i = 0; i < 12; i++) tree(g, x0 + 30 + i * 62, HZ - 6, 0.68 + (i * 53 % 10) / 60, MIDP, 3 + i * 17, i % 3 ? 'white' : 'pink'); });
+        [40, 150, 290, 380, 520, 640].forEach((x, i) => tree(g, x0 + x, HZ - 14, 0.44 + (i * 37 % 10) / 70, PALE, 11 + i * 7)); });   // a backyard, not a forest (the user, 2026-12-14)
       // the neighbours' houses, as the crib's backyard house (2026-12-14, the user: keep the houses and the fence, in the crib's look):
       // clapboard walls, an orange trim under the eaves, white-framed windows with blue shutters; outlined as Stack's trees
       const INK = '#4b3b22';
@@ -115,7 +114,7 @@
       // the near row: big outlined trees close together (some in blossom, some with apples), the houses among them, round bushes
       // over the fence and the fence: weathered wooden pickets on two rails, as the crib's
       row(0.45, FT, (g, x0) => { const inHouse = x => HS.some(([hx, k]) => Math.abs(x - hx) < 75 * k - 10);
-        for (let i = 0; i < 11; i++) { const x = 20 + i * 72; if (!inHouse(x)) tree(g, x0 + x, HZ + 2, 0.94 + (i * 71 % 10) / 45, LIVE, 5 + i * 13, DOTS[i % 8]); }
+        [[30, 1.0], [300, 1.08], [410, 0.92], [705, 1.04]].forEach(([x, k], i) => tree(g, x0 + x, HZ + 2, k, LIVE, 5 + i * 13, DOTS[(i * 3) % 8]));
         HS.forEach(([x, k, wall, board, roof, hi]) => house(g, x0 + x, k, wall, board, roof, hi));
         const fy = HZ - 38; let bo = '', bd = '', bm = '', bl = '';
         for (let x = 8; x < FT; x += 30) { if (inHouse(x)) continue; const r = 11 + (x * 7 % 5), cx = x0 + x, cy = fy + 2;

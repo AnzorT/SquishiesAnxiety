@@ -14,7 +14,8 @@ rest". This file records what was done. Follow it for every outdoor scene: a new
   - Three greens: dark `#3f9e37`, mid `#6cc24f` (offset up-left), light highlights `#aee87c`, plus small leaf marks.
   - Brown trunks (`#7c5333`), also outlined.
   - White or pink blossom dots, or red apples (outlined `#8f1f18`).
-  - In rows: a pale far row (no outline, washed greens), a softer middle row, and a dense near row.
+  - Not many: it's a backyard, not a forest (the user, 2026-12-14). A sparse pale far row (no outline, washed greens)
+    and a few near trees with gaps between them (about one every 150-170 px of the 780 px stage), none in front of a house.
 - **Houses.** The crib's backyard house: clapboard walls (`#f6e7cf` with `#e2cca6` boards, or lavender), an orange trim
   under the eaves (`#d8691f`), white-framed windows with blue shutters (`#7cb6d3`), and a roof with lighter tile lines.
   All outlined.
@@ -42,12 +43,12 @@ rest". This file records what was done. Follow it for every outdoor scene: a new
 | `ST.sky(g, y0, y1, sunX, sunY, k)` | the sky, and the sun with its glow |
 | `ST.cloud(g, x, y, k)` | a cloud |
 | `ST.tree(g, x, y, k, pal, seed, dots)` | a tree, its foot at (x, y), about 140 k tall. `pal`: `ST.LIVE` / `ST.MID` / `ST.PALE`. `dots`: `'white'`, `'pink'`, `'apple'` or none |
-| `ST.trees(g, x0, x1, y, step, k, pal, seed, skip)` | a row of them, sizes and dots seeded. `skip(x)` leaves gaps, e.g. behind a house |
+| `ST.trees(g, x0, x1, y, step, k, pal, seed, skip)` | a row of them about `step` apart (gaps, sizes and dots seeded). `skip(x)` leaves gaps, e.g. behind a house |
 | `ST.house(g, x, y, k, ST.HOUSES[i])` | the crib's house, its wall's foot at y (it goes 30 px further down, behind the fence) |
 | `ST.fence(g, x0, x1, fy, fh, skip)` | the crib's fence, its tops at fy, fh tall, with the hedge and bushes |
 | `ST.lawn(g, x0, x1, y0, y1, o)` | blades, flowers, stones (`o.blades`, `o.flowers`, `o.bits`, `o.seed`) |
 | `ST.C`, `ST.P`, `ST.rnd` | a circle as a subpath, a path, a seeded random |
-| `YG.yard(p, { hz, sky, trees, fence, flowers })` | the whole shared backdrop: sky, clouds, three tree rows, fence and bushes, lawn |
+| `YG.yard(p, { hz, sky, trees, fence, flowers })` | the whole shared backdrop: sky, clouds, a few trees (pale far, sparse near), fence and bushes, lawn |
 
 The gradients are in the shared defs: `ygSkyS`, `ygSunS`, `ygGrassS`, `ygPaneS`, `ygWalkS`.
 
