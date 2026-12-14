@@ -3,7 +3,10 @@
 // tiny (the little gold round one). After each wall it springs back, so every wall needs a move. The wrong shape: bonk,
 // a heart. 10 a wall, +2 a wall in a row (up to +20), +5 for a last-moment change, x3 on a golden wall.
 // Levels: every 8 walls. Twists: level 3 double walls (two close together), level 5 fake-outs (the hole wobbles and
-// turns into another shape on the way in). The walls (hedges, fences, pillow forts, with their holes cut out) and the
+// turns into another shape on the way in), level 7 curtains (the hole hidden until the wall is close), level 9 late
+// switches (a fake-out switches later). Its own pace (2026-12-14, the user unsure of its difficulty): the speed and the
+// gap between walls change evenly over levels 1-11 (340 -> 780 px/s; 2.4 -> 1.2 s), where the shared curve had it near
+// its fastest by level 5 and nothing new after. The walls (hedges, fences, pillow forts, with their holes cut out) and the
 // lawn are pictures made ahead (Park/games/walls, Park/games/lawn: tools/unity/park-games), not masks drawn on the phone;
 // the hole's coloured rim and its badge are drawn on top. Plain C#.
 using System;
@@ -17,7 +20,7 @@ namespace SquishSquad.Games.Park
     public sealed class SqueezeGame : IParkGame
     {
         const double GY = 600, RX = 300, PW = 340, TOPY = 118, WH = GY + 26 - TOPY, Gy = GY - TOPY, LAWN_Y = 392, STRIPE = 293.2;
-        public const int PairLevel = 3, FakeLevel = 5;
+        public const int PairLevel = 3, FakeLevel = 5, CurtainLevel = 7, LateLevel = 9;
         public static readonly string[] SHAPES = { "tall", "flat", "tiny" }, STYLES = { "hedge", "fence", "pillow" };
         static (double sx, double sy) Shape(string s) => s == "tall" ? (0.55, 1.55) : s == "flat" ? (1.6, 0.5) : s == "tiny" ? (0.5, 0.5) : (1, 1);
         static string Col(string s) => s == "tall" ? "#2f8ff0" : s == "flat" ? "#ff4fa8" : "#ffb300";
@@ -49,6 +52,8 @@ namespace SquishSquad.Games.Park
         {
             new ParkTwist(PairLevel, "Double walls", "Sometimes two walls come close together. Be quick!"),
             new ParkTwist(FakeLevel, "Fake-outs", "A wobbling hole is a trick: it turns into another shape on the way in!"),
+            new ParkTwist(CurtainLevel, "Curtains", "Some holes hide behind a curtain. It lifts when the wall gets close: watch!"),
+            new ParkTwist(LateLevel, "Late switches", "Fake-outs wait longer before they switch. Stay sharp!"),
         };
         public string OverTitle => "Bonk!";
         public string Inside => "#5aa83f";
@@ -63,7 +68,7 @@ namespace SquishSquad.Games.Park
             }
         }
 
-        sealed class Wall { public double X; public string Shape, Style; public bool Gold, Done; public int Piece, Fake = -1; public string FakeTo; public double ShakeAt = -9, SwitchAt = -9; }
+        sealed class Wall { public double X; public string Shape, Style; public bool Gold, Done, Curtain; public int Piece, Fake = -1; public string FakeTo; public double ShakeAt = -9, SwitchAt = -9, OpenAt = -9; }
         sealed class Tuft { public double X, Y, K, H; public bool Front; public string Fl; }
 
         ParkRun R;
@@ -150,6 +155,7 @@ namespace SquishSquad.Games.Park
             var w = new Wall { X = 1280 + PW / 2 + 20, Shape = shape, Style = style, Gold = g, Piece = piece };
             bool fk = fake ?? (R.Level >= FakeLevel && R.Chance(R.At(0.15, 0.45)));
             if (fk) { w.Fake = 0; var o = new List<string>(SHAPES); o.Remove(shape); w.FakeTo = R.Pick(o); }
+            else if (R.Level >= CurtainLevel && R.Chance(Pace(0.25, 0.45, 6))) w.Curtain = true;
             _walls.Add(w);
             return w;
         }
@@ -202,7 +208,7 @@ namespace SquishSquad.Games.Park
                 if (_spawnIn <= 0)
                 {
                     Spawn();
-                    double gap = R.At(2.4, 1.05);
+                    double gap = Pace(2.4, 1.2);
                     if (R.Level >= PairLevel && _pairNext == 0 && R.Chance(R.At(0.15, 0.5))) { _spawnIn = Math.Max(0.9, (PW + 60) / _speed + 0.45); _pairNext = gap; }
                     else if (_pairNext > 0) { _spawnIn = _pairNext; _pairNext = 0; }
                     else _spawnIn = gap;
@@ -212,11 +218,12 @@ namespace SquishSquad.Games.Park
             foreach (var w in _walls)
             {
                 w.X -= move;
+                if (w.Curtain && !w.Done && w.OpenAt < 0 && (w.X - RX) / _speed < 1.2) { w.OpenAt = R.Clock; R.Sfx("swipe", 0.8, 0.5); }
                 if (w.Fake >= 0 && !w.Done)
                 {
-                    double tta = (w.X - RX) / _speed;
-                    if (w.Fake == 0 && tta < 1.45) { w.Fake = 1; R.Sfx("sd_count", 1.4, 0.5); }
-                    else if (w.Fake == 1 && tta < 1.15)
+                    double tta = (w.X - RX) / _speed, sw = R.Level >= LateLevel ? 0.9 : 1.15;
+                    if (w.Fake == 0 && tta < sw + 0.3) { w.Fake = 1; R.Sfx("sd_count", 1.4, 0.5); }
+                    else if (w.Fake == 1 && tta < sw)
                     {
                         w.Fake = 2; w.Shape = w.FakeTo; w.SwitchAt = R.Clock;
                         R.Sfx("fs_pop"); R.Burst("dot", w.X, GY - 80, 10, 80, 22, Col(w.Shape));
@@ -240,7 +247,7 @@ namespace SquishSquad.Games.Park
                 }
             }
             if (_freeze > 0 && _freeze < 0.25 && _shapeT <= _resolveT) _shape = "normal";
-            _speed = R.At(340, 860);
+            _speed = Pace(340, 780);
             foreach (var tf in _tufts) { tf.X -= move * tf.K; if (tf.X < -200) tf.X += 1620; }
             // the runner: a spring toward its shape
             var (tx, ty) = Shape(_shape);
@@ -338,14 +345,51 @@ namespace SquishSquad.Games.Park
                 double u = (t * 0.7 + w.Piece * 0.3) % 1, sx = -60 + u * 400;
                 if (sx > 0 && sx < PW - 70) c.Svg(ParkCanvas.N(id, "sh"), "sqshine", 70, WH, "<path d=\"M30 0 H70 L40 " + WH + " H0 Z\" fill=\"#fff\" fill-opacity=\".4\"/>", at * Affine.Translate(sx, 0), Math.Min(1, Math.Min(sx / 60, (PW - 70 - sx) / 60)), 0);
             }
+            // a curtain over a hidden hole (level 7): the hole's whole area, the same for every shape so it gives nothing away;
+            // it rolls up when the wall is close (0.35 s) and the rim and the badge show then
+            double cu = w.Curtain ? (w.OpenAt < 0 ? 0 : (t - w.OpenAt) / 0.35) : 1, show = ParkRun.Clamp(cu, 0, 1);
+            if (cu < 1)
+            {
+                double e = cu * cu * (3 - 2 * cu), wob = cu <= 0 ? Math.Sin(t * 5 + w.Piece) * 0.015 : 0;
+                c.Svg(ParkCanvas.N(id, "cu"), "sqcurtain", 284, 318, CurtainSvg, at * Affine.Translate(28, Gy - 316) * Affine.ScaleBy(1 + wob, Math.Max(0.04, 1 - e)), 1, 4);
+                if (cu <= 0)
+                {
+                    double qk = 1 + 0.1 * (0.5 - 0.5 * Math.Cos(t * Math.PI * 2));
+                    c.Ui(ParkCanvas.N(id, "q"), "sqquest", 70, 70, 0, (sv, _) =>
+                    {
+                        sv.Raw("<circle cx=\"35\" cy=\"35\" r=\"30\" fill=\"#fff\" stroke=\"#7a3fc4\" stroke-width=\"5\"/>");
+                        sv.Text("?", (float)(35 - ParkArt.Width("?", 40) / 2), 15, ParkArt.Text(40, "#5a2a9a"));
+                        return sv;
+                    }, at * ParkCanvas.Mid(170, Gy - 360, 70, 70, qk), 1, 4);
+                    return;
+                }
+            }
             // the rim, coloured by the move it needs (wobbling on a fake-out)
             string shape = w.Shape;
             var rim = Affine.Identity;
             if (w.Fake == 1) { double v = Math.Sin(t * Math.PI * 2 / 0.12); rim = Affine.Translate(170, Gy) * Affine.Rotate(4 * v) * Affine.ScaleBy(1 + 0.06 * v, 1 - 0.06 * v) * Affine.Translate(-170, -Gy); }
             double pu = (t - w.SwitchAt) / 0.3; if (pu >= 0 && pu < 1) { double k = 1 + 0.25 * Math.Sin(pu * Math.PI); rim = Affine.Translate(170, Gy) * Affine.ScaleBy(k, k) * Affine.Translate(-170, -Gy); }
-            c.Svg(ParkCanvas.N(id, "r"), ParkCanvas.K("sqrim", shape), PW, WH, shape, shape => $"<path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"#1e140a\" stroke-opacity=\".28\" stroke-width=\"14\"/><path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"{Col(shape)}\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"7 7\" stroke-opacity=\".9\"/>", at * rim, 1, 10);
+            c.Svg(ParkCanvas.N(id, "r"), ParkCanvas.K("sqrim", shape), PW, WH, shape, shape => $"<path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"#1e140a\" stroke-opacity=\".28\" stroke-width=\"14\"/><path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"{Col(shape)}\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"7 7\" stroke-opacity=\".9\"/>", at * rim, show, 10);
             double bk = 1 + 0.12 * (0.5 - 0.5 * Math.Cos(t * Math.PI * 2));
-            c.Svg(ParkCanvas.N(id, "b"), ParkCanvas.K("sqbadge", shape), 70, 70, shape, shape => $"<circle cx=\"35\" cy=\"35\" r=\"30\" fill=\"#fff\" stroke=\"{Col(shape)}\" stroke-width=\"5\"/><g transform=\"translate(19 19) scale(1.333)\">{Glyph(shape, Ink(shape))}</g>", at * ParkCanvas.Mid(170, HoleTop(shape) - 44, 70, 70, bk), 1, 4);
+            c.Svg(ParkCanvas.N(id, "b"), ParkCanvas.K("sqbadge", shape), 70, 70, shape, shape => $"<circle cx=\"35\" cy=\"35\" r=\"30\" fill=\"#fff\" stroke=\"{Col(shape)}\" stroke-width=\"5\"/><g transform=\"translate(19 19) scale(1.333)\">{Glyph(shape, Ink(shape))}</g>", at * ParkCanvas.Mid(170, HoleTop(shape) - 44, 70, 70, bk * (0.6 + 0.4 * show)), show, 4);
+        }
+        // a theatre curtain: a gold rod, purple drapes in folds, a scalloped hem, a tie of gold rope (284 x 318)
+        static string CurtainSvg()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("<defs><linearGradient id=\"cuf\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#6b2fb0\"/><stop offset=\".25\" stop-color=\"#9a5ce0\"/><stop offset=\".5\" stop-color=\"#6b2fb0\"/><stop offset=\".75\" stop-color=\"#9a5ce0\"/><stop offset=\"1\" stop-color=\"#6b2fb0\"/></linearGradient></defs>");
+            // the drapes: eight folds, each a gradient strip, the hem scalloped
+            var d = new System.Text.StringBuilder("M8 14 H276 V300");
+            for (int i = 8; i > 0; i--) { double x1 = 8 + 33.5 * i, x0 = x1 - 33.5; d.Append($" Q{x1 - 16.75:0.##} 320 {x0:0.##} 300"); }
+            d.Append(" Z");
+            sb.Append($"<path d=\"{d}\" fill=\"#7a3fc4\" stroke=\"#3d1670\" stroke-width=\"4\" stroke-linejoin=\"round\"/>");
+            for (int i = 0; i < 8; i++) sb.Append($"<rect x=\"{10 + 33.5 * i:0.##}\" y=\"16\" width=\"31\" height=\"284\" fill=\"url(#cuf)\" opacity=\".85\"/>");
+            sb.Append("<path d=\"M8 30 H276\" stroke=\"#3d1670\" stroke-opacity=\".35\" stroke-width=\"3\"/>");
+            // the valance and the rod
+            sb.Append("<path d=\"M4 10 H280 V40 Q262 54 244 40 Q226 54 208 40 Q190 54 172 40 Q154 54 136 40 Q118 54 100 40 Q82 54 64 40 Q46 54 28 40 Q16 50 4 40 Z\" fill=\"#5a2a9a\" stroke=\"#3d1670\" stroke-width=\"3\" stroke-linejoin=\"round\"/>");
+            sb.Append("<rect x=\"0\" y=\"2\" width=\"284\" height=\"12\" rx=\"6\" fill=\"#f2c14e\" stroke=\"#9c6a00\" stroke-width=\"3\"/>");
+            sb.Append("<path d=\"M8 42 Q142 62 276 42\" fill=\"none\" stroke=\"#f2c14e\" stroke-width=\"3\" stroke-dasharray=\"2 5\" stroke-linecap=\"round\"/>");
+            return sb.ToString();
         }
 
         void DrawRunner(ParkCanvas c, double t)
@@ -418,6 +462,8 @@ namespace SquishSquad.Games.Park
         double BodyW() => _bx.w * _rk;
 
         /// <summary>(tests) the walls' shapes and where they are.</summary>
-        public string Next { get { foreach (var w in _walls) if (!w.Done) return w.Shape; return null; } }
+        /// <summary>Its own pace: from easy to hard evenly over `over` levels (the level's walls easing it in, as ParkRun's).</summary>
+        double Pace(double easy, double hard, double over = 10) => easy + (hard - easy) * Math.Min(1, ((R.Level - 1) + Math.Min(1, (double)R.Progress / PerLevel)) / over);
+        public string Next { get { foreach (var w in _walls) if (!w.Done) return w.Curtain && w.OpenAt < 0 ? null : w.Shape; return null; } }
     }
 }
