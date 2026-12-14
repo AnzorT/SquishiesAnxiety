@@ -1526,6 +1526,12 @@ Unity or on the A15** (no phone here: no before / after numbers).
   showed on top (the old model too); they carry a depth bias (`zb`) now, and the holes one forward, with the mat. The
   catalog cards, the room and Bounce Up's choosing screen (tramp-pics.mjs) all show the new models. house-test:
   `pieceid <id>` (the compiled host's picture name, to compare with the JS's) and `ROOM_PUT` for `roompics`.
+- **The slides' pictures on the choosing screen, and the Gold slide's roof gone** (2026-12-14, the user: the slides'
+  real pictures instead of colours; "why the gold slide has sort of a house on top of it?"). Slide & Splash's tiles show
+  `Resources/Yard/game/slide-wood / slide-gold / slide-rainbow.png` (the catalog drawings) and `slide-orange.png` (no
+  catalog toy: the Gold slide tinted orange), by tramp-pics.mjs. The royal band's slide (YRD-124) had a pointed roof and a
+  jewel over its platform; `slide32` in reno-plus32.js now gives it an open platform with gold rails and posts (the room,
+  the catalog and the picture).
 - **Bounce Up.** **Hand-edited `S_yg_tramp_js.cs`**: a timed bounce's boost x BOOST_ and the top speed VCAP_, set at
   start from the look: Old 1.25 / 24, Sport 2 / 30 (before: 1 / 24 for both). 15 s of good taps: Old 13.1 high,
   Sport 18.9.
