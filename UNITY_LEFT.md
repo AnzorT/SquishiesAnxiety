@@ -19,7 +19,10 @@ is tapped (like the backyard games); then better animation than the prototypes'.
 - **The ×2 on the results** (the user, 2026-12-14; park games and backyard games): a "×2" button in the coin's gold, with a TV and
   play mark in the buttons' row, between the two, all three one size (the user didn't want it green, purple or by the coins; `YardGameArt.Result`,
   `YardUi.Result.Ad` / `Paid`); watching a rewarded ad (`Ui/AdHook`) pays the round's coins once more and the coins
-  line shows them doubled, the button gone. The backyard games' card has no stars any more (as the park games'). Free with Remove Ads (as the
+  line shows them doubled. Its TV rocks slowly side to side (±9°, 2.6 s; a piece of its own, only turned), and its
+  white border is a countdown (`YardGameArt.AdMs`, 6 s, drawn again ~15 times a second as a small piece); when it runs
+  out or the coins are doubled, the button fades and shrinks away while the other two grow back and the card narrows
+  (0.5 s, the card drawn again in 14 steps, as the stars' pop-in). Park tool: `RESVID=1|2 ... shots` records it. The backyard games' card has no stars any more (as the park games'). Free with Remove Ads (as the
   other rewarded ads), dimmed while its ad loads. Park: `ParkGameView.Doubled` -> `ParkGameScreen.Earn`. The backyard
   games now **pay their coins** (they were "+N coins (preview)", never paid): `YardScreen.Coins` on the results ->
   `HouseScreen.Earn`, the card showing "+N" (the page's rates: max(1, round(score x coinK)) per game). Checked off

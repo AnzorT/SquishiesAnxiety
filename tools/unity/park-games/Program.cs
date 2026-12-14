@@ -89,6 +89,14 @@ public static partial class Program
         }
         Frames(v, 40);
         Shot(v, dir, id + "-result");
+        // (RESVID=1: the card's next 8 s as frames in <dir>/rv, 30 a second: the ×2's border running out, the card narrowing;
+        //  RESVID=2: its ad watched 2 s in)
+        var rv = Environment.GetEnvironmentVariable("RESVID");
+        if (!string.IsNullOrEmpty(rv))
+        {
+            var rd = Path.Combine(dir, "rv"); Directory.CreateDirectory(rd);
+            for (int f = 0; f < 240; f++) { if (rv == "2" && f == 60) v.TestDouble(); Frames(v, 2); Shot(v, rd, $"f{f:00000}"); }
+        }
         // the ×2: its ad watched, the coins paid again (once) and shown doubled
         v.TestDouble(); v.TestDouble(); Frames(v, 10);
         Shot(v, dir, id + "-result-x2");

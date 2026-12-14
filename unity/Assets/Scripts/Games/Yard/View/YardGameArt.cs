@@ -722,42 +722,46 @@ namespace SquishSquad.Games.Yard.View
             bool stars = R.Stars >= 0;
             double titleH = 8.4 * 1.42 * Cq, starsH = 11 * Cq, scoreH = 12 * Cq, starsRow = stars ? 2 * Cq + starsH + 1 * Cq : 0;
             var sub = T(Nun8, 3.6, "#9a6a3a", 1.3); var ct = T(Fred, 4.6, "#b86200", 1);
-            // (the ×2 button in the buttons' row, before the last (Play again): "×2" and a TV with a play mark, purple; the
-            //  user, 2026-12-14. The row's buttons a little narrower beside it)
-            bool adOn = R.Ad == 1 || R.Ad == 2;
+            // (the ×2 button in the buttons' row, before the last (Play again): "×2" and a rocking TV, in the coin's gold, the
+            //  three one size, their words a little smaller so the row fits the card; the user, 2026-12-14. Its border is a
+            //  countdown (AdMs); when it runs out, or the coins are doubled, the button fades away and the card narrows)
+            if (_adCard != _cardAt) { _adCard = _cardAt; _adShown = false; _adGoneAt = -1; }
+            if (R.Ad == 1 || R.Ad == 2) _adShown = true;
+            double left = 1 - Math.Max(0, now - _cardAt - 400) / AdMs;
+            if (_adShown && _adGoneAt < 0 && (R.Ad == 3 || R.Ad == 0 || left <= 0)) _adGoneAt = now;
+            double gone = _adGoneAt < 0 ? 0 : Math.Min(1, (now - _adGoneAt) / 500), ge = gone * gone * (3 - 2 * gone);
+            double gq = Math.Round(ge * 14) / 14;   // (the card drawn again in 14 steps while it narrows, as the stars pop in)
+            bool slot = _adShown && gq < 1, adLive = slot && _adGoneAt < 0;
             double coinS = 6.6 * Cq, coinsW = coinS + 1.4 * Cq + UiSvg.BoxWidth(R.Coins, ct), coinsH = coinS;
             var given = R.Buttons.Count > 0 ? R.Buttons : new List<string> { "Yard games", "Play again" };
             var labels = new List<string>(); var ids = new List<string>();
-            for (int i = 0; i < given.Count; i++) { if (adOn && i == given.Count - 1) { labels.Add(null); ids.Add("res:ad"); } labels.Add(given[i]); ids.Add("res:" + i); }
-            // (with the ×2 the three are one size, the widest's (the user, 2026-12-14), their words a little smaller so the row
-            //  fits the card at its widest)
-            double ovW = G.FW - 8 * Cq, fz = 5, gap = adOn ? 2.4 * Cq : 3 * Cq, rowW, bh, adIcon = 0; var bws = new List<double>(); var at = AdT(5);
-            while (true)
+            for (int i = 0; i < given.Count; i++) { if (slot && i == given.Count - 1) { labels.Add(null); ids.Add("res:ad"); } labels.Add(given[i]); ids.Add("res:" + i); }
+            double ovW = G.FW - 8 * Cq, widest = ovW * 0.60 - 2 * padX - 2 * b;
+            var A = RowLayout(labels, true, widest);    // with the ×2
+            var B = RowLayout(labels, false, widest);   // without it (the ×2's slot left out)
+            double L(double p0, double p1) => p0 + (p1 - p0) * (slot ? gq : 1);
+            double fz = L(A.fz, B.fz), gap = L(A.gap, B.gap), bh = fz * Cq + 2 * 2.6 * Cq + 2 * b, adIcon = A.icon; var at = A.at;
+            var bws = new List<double>(); double rowW = 0;
+            for (int i = 0; i < labels.Count; i++)
             {
-                at = AdT(fz); adIcon = 1.6 * fz * Cq;
-                double adW = 2 * B85 + 2 * 3.2 * Cq + UiSvg.BoxWidth("×2", at) + 1.2 * Cq + adIcon, most = 0;
-                bws.Clear(); rowW = -gap;
-                foreach (var l in labels) { double bw = l == null ? adW : BtnW(l, fz, adOn ? 3.6 : 6); bws.Add(bw); most = Math.Max(most, bw); }
-                if (adOn) for (int i = 0; i < bws.Count; i++) bws[i] = most;
-                foreach (var bw in bws) rowW += bw + gap;
-                if (!adOn || fz <= 3.6 || rowW <= ovW * 0.60 - 2 * padX - 2 * b) break;
-                fz -= 0.2;
+                double bw = labels[i] == null ? A.w[i] * (1 - gq) : L(A.w[i], B.w[i]);
+                bws.Add(bw); rowW += bw + (i < labels.Count - 1 ? (labels[i] == null ? gap * (1 - gq) : gap) : 0);
             }
-            bh = fz * Cq + 2 * 2.6 * Cq + 2 * b;
             double contentW = Math.Max(rowW, Math.Max(UiSvg.BoxWidth(R.Sub, sub), coinsW));
             double w = Math.Min(ovW * 0.60, Math.Max(ovW * 0.46, contentW + 2 * padX + 2 * b)), cw = w - 2 * padX - 2 * b;
             double h = 2 * b + padT + titleH + starsRow + scoreH + 1 * Cq + Lh(sub) + 2.4 * Cq + coinsH + 3.6 * Cq + bh + padB;
             double x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2;
             double yStars = b + padT + titleH + 2 * Cq, yScore = b + padT + titleH + starsRow, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + 3.6 * Cq;
             double rx = b + padX + (cw - rowW) / 2;
-            var hitX = new List<double>(); { double xx = rx; foreach (var bw in bws) { hitX.Add(xx); xx += bw + gap; } }
-            for (int i = 0; i < labels.Count; i++) Hits.Add((ids[i], x + hitX[i], y + yRow, bws[i], bh));
+            var hitX = new List<double>(); { double xx = rx; for (int i = 0; i < bws.Count; i++) { hitX.Add(xx); xx += bws[i] + (labels[i] == null ? gap * (1 - gq) : gap); } }
+            for (int i = 0; i < labels.Count; i++) if (labels[i] != null || adLive) Hits.Add((ids[i], x + hitX[i], y + yRow, bws[i], bh));
             var (k, op_) = PopAt(now);
             // the stars pop in one by one (.45s, delays 0.1 / 0.25 / 0.4 s): the card is drawn again until they're in
             double since = (now - _cardAt) / 1000; int phase = !stars || since < 0.1 ? 0 : (int)Math.Min(20, Math.Floor((since - 0.1) / 0.04)) + 1;   // (none: drawn once)
             string held = Held != null && Held.StartsWith("res:") ? Held : "";
             string fill = R.Stars >= 3 ? "gold" : "orange";
-            o.Add(Svg("res|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + "|" + R.Ad + "|" + phase + held, x, y, w, h, s =>
+            var card = About(x + w / 2, y + h / 2, k);
+            o.Add(Svg("res|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + "|" + (slot ? "a" + gq : "") + "|" + phase + held, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
                 Title(s, R.Title, fill, 8.4, b + padX, b + padT, cw, "rst");
@@ -792,19 +796,51 @@ namespace SquishSquad.Games.Yard.View
                 {
                     bool pr = held == ids[i]; double bx = hitX[i];
                     if (pr) s.Open($"transform=\"translate({F(bx + bws[i] / 2)} {F(yRow + bh / 2)}) scale(0.92) translate({F(-(bx + bws[i] / 2))} {F(-(yRow + bh / 2))})\"");
-                    if (labels[i] == null)
-                    {
-                        if (R.Ad == 2) s.Open("opacity=\"0.55\"");   // (its ad still loading)
-                        AdBtn(s, bx, yRow, bws[i], bh, at, adIcon);
-                        if (R.Ad == 2) s.Close();
-                    }
-                    else Btn(s, labels[i], bx, yRow, bws[i], bh, fz, i == labels.Count - 1);
+                    if (labels[i] == null) { if (pr) s.Close(); continue; }   // (the ×2: a piece of its own, below)
+                    Btn(s, labels[i], bx, yRow, bws[i], bh, fz, i == labels.Count - 1);
                     if (pr) s.Close();
                 }
                 return s;
-            }, 40, op_, About(x + w / 2, y + h / 2, k)));
+            }, 40, op_, card));
+            // the ×2 on top, a piece of its own (the card isn't drawn again for it): the button with its countdown border (drawn
+            // again ~15 times a second as it drains), and its TV rocking slowly side to side (±9°, 2.6 s: only turned); as it
+            // goes, faded and shrunk into its slot's middle
+            for (int i = 0; i < labels.Count; i++)
+            {
+                if (labels[i] != null) continue;
+                double aw = A.w[i], ah = A.fz * Cq + 2 * 2.6 * Cq + 2 * b, cxb = x + hitX[i] + bws[i] / 2, cyb = y + yRow + bh / 2;
+                double ax = cxb - aw / 2, ay = cyb - ah / 2, fade = op_ * (1 - ge) * (R.Ad == 2 ? 0.55 : 1);
+                var around = card * Press("res:ad", cxb, cyb) * About(cxb, cyb, 1 - 0.4 * ge);
+                int step = (int)Math.Round(Math.Max(0, Math.Min(1, left)) * 90);
+                o.Add(Svg("resad|" + step + "|" + F(aw), ax, ay, aw, ah, s => { AdBtn(s, 0, 0, aw, ah, at, adIcon, step / 90.0); return s; }, 8, fade, around));
+                var (tvx, tvy) = AdTvAt(0, 0, aw, ah, at, adIcon);
+                double tx0 = ax + tvx, ty0 = ay + tvy, icon = adIcon;
+                double ang = 9 * Math.Sin(now / 1000 * 2 * Math.PI / 2.6);
+                var rock = Affine.Translate(tx0 + icon / 2, ty0 + icon * 0.6) * Affine.Rotate(ang) * Affine.Translate(-(tx0 + icon / 2), -(ty0 + icon * 0.6));
+                o.Add(Svg("restv", tx0, ty0, icon, icon, s => { AdTv(s, icon); return s; }, 8, fade, around * rock));
+            }
         }
-
+        /// <summary>How long the ×2 waits (its border's countdown), ms.</summary>
+        public const double AdMs = 6000;
+        double _adCard = double.NaN, _adGoneAt = -1; bool _adShown;
+        // the buttons' row: one size each with the ×2 (the widest's, the words smaller till it fits `widest`), else as they were
+        (double fz, double gap, double icon, TextStyle at, List<double> w) RowLayout(List<string> labels, bool ad, double widest)
+        {
+            double fz = 5, gap = ad ? 2.4 * Cq : 3 * Cq, icon = 0; var at = AdT(5); var ws = new List<double>();
+            while (true)
+            {
+                at = AdT(fz); icon = 1.6 * fz * Cq;
+                double adW = 2 * B85 + 2 * 3.2 * Cq + UiSvg.BoxWidth("×2", at) + 1.2 * Cq + icon, most = 0, row = 0;
+                ws.Clear();
+                foreach (var l in labels) { double bw = l == null ? (ad ? adW : 0) : BtnW(l, fz, ad ? 3.6 : 6); ws.Add(bw); most = Math.Max(most, bw); }
+                if (ad) for (int i = 0; i < ws.Count; i++) ws[i] = most;
+                int n = 0; foreach (var bw in ws) if (bw > 0) { row += bw; n++; }
+                row += gap * Math.Max(0, n - 1);
+                if (!ad || fz <= 3.6 || row <= widest) break;
+                fz -= 0.2;
+            }
+            return (fz, gap, icon, at, ws);
+        }
         TextStyle AdT(double fz)
         {
             var t = T(Fred, 1.16 * fz, "#ffffff", 1);
@@ -813,22 +849,38 @@ namespace SquishSquad.Games.Yard.View
             return t;
         }
         // the ×2 button: a pill in the coin's gold (the user, 2026-12-14; green and purple weren't liked) (the results' button shape) with "×2" and a little TV with a play mark: watch an ad
-        void AdBtn(UiSvg s, double x, double y, double w, double h, TextStyle t, double icon)
+        void AdBtn(UiSvg s, double x, double y, double w, double h, TextStyle t, double icon, double left = 1)
         {
             const string ring = "#8a4a00";
             s.Box((float)x, (float)y, (float)w, (float)h, new BoxStyle
             {
                 Gradient = new[] { "#fff0b5", "#eeb42e", "#d88b29" }, GradientStops = new[] { 0f, 0.5f, 1f },
-                Radius = 999, BorderWidth = (float)B85, BorderColor = "#ffffff",
+                Radius = 999,
                 Shadows = new[] { new Shadow(ring, 0, 0, 0, (float)(0.75 * Cq)), new Shadow(ring, 0, (float)(1.3 * Cq), 0, (float)(0.75 * Cq)) },
             });
             double b = B85, iw = w - 2 * b, ih = h - 2 * b;
+            // the border is the countdown: white, running round from the top's middle, draining as the time goes (its spent
+            // part a deeper gold)
+            double bw2 = Math.Max(b, 0.9 * Cq), r = (h - bw2) / 2, x0 = x + bw2 / 2, y0 = y + bw2 / 2, x1 = x + w - bw2 / 2, y1 = y + h - bw2 / 2, mx = x + w / 2;
+            double per = 2 * (x1 - x0 - 2 * r) + 2 * Math.PI * r;
+            string pill = $"M{F(mx)} {F(y0)} H{F(x1 - r)} A{F(r)} {F(r)} 0 0 1 {F(x1 - r)} {F(y1)} H{F(x0 + r)} A{F(r)} {F(r)} 0 0 1 {F(x0 + r)} {F(y0)} H{F(mx)}";   // (its last stretch drawn, not closed: a close isn't dashed)
+            s.Raw($"<path d=\"{pill}\" fill=\"none\" stroke=\"#c27a12\" stroke-width=\"{F(bw2)}\"/>");
+            if (left > 0.002) s.Raw($"<path d=\"{pill}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"{F(bw2)}\" stroke-linecap=\"round\" stroke-dasharray=\"{F(per * left)} {F(per + 10)}\"/>");
             s.Box((float)(x + b + iw * 0.1), (float)(y + b + 0.5 * Cq), (float)(iw * 0.8), (float)(ih * 0.4), new BoxStyle { Background = "rgba(255,255,255,0.4)", Radius = 999 });
             double tw = UiSvg.BoxWidth("×2", t), tx = x + (w - (tw + 1.2 * Cq + icon)) / 2;   // (its "×2" and TV in the middle)
             s.Text("×2", (float)tx, (float)(y + b + (ih - Lh(t)) / 2), t);
-            // the TV: a white screen with a green play mark, two little feet, an aerial
-            double ix = tx + tw + 1.2 * Cq, iy = y + (h - icon * 0.82) / 2 + 0.3 * Cq, k = icon / 64;
-            s.Raw($"<g transform=\"translate({F(ix)} {F(iy)}) scale({F(k)})\"><path d=\"M22 6 L32 14 L42 4\" fill=\"none\" stroke=\"{ring}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" +
+        }
+        // the ×2's TV, where it sits in its button (the card's units): drawn as a piece of its own that rocks side to side
+        (double x, double y) AdTvAt(double x, double y, double w, double h, TextStyle t, double icon)
+        {
+            double tw = UiSvg.BoxWidth("×2", t), tx = x + (w - (tw + 1.2 * Cq + icon)) / 2;
+            return (tx + tw + 1.2 * Cq, y + (h - icon * 0.82) / 2 + 0.3 * Cq - 0.13 * icon);
+        }
+        // the TV: a white screen with a play mark in the coin's gold, an aerial
+        static void AdTv(UiSvg s, double icon)
+        {
+            const string ring = "#8a4a00"; double k = icon / 64;
+            s.Raw($"<g transform=\"translate(0 {F(0.13 * icon)}) scale({F(k)})\"><path d=\"M22 6 L32 14 L42 4\" fill=\"none\" stroke=\"{ring}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" +
                 $"<rect x=\"3\" y=\"13\" width=\"58\" height=\"38\" rx=\"9\" fill=\"#ffffff\" stroke=\"{ring}\" stroke-width=\"5\"/><path d=\"M26 22 L42 32 L26 42 Z\" fill=\"#d88b29\" stroke=\"#d88b29\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g>");
         }
 
