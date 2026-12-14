@@ -44,6 +44,8 @@ static partial class Program
     static int Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "bootheap") return BootHeap();
+        // raster <in.svg> <out.png> [scale]: an SVG (a park tool's frame) drawn by the app's own renderer, as on the phone
+        if (args.Length > 2 && args[0] == "raster") return Raster(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 2);
         if (args.Length > 0 && args[0] == "time2") return Time2(args.Length > 1 ? args[1] : "hoop");
         return SquishSquad.Creatures.Js.RigThread.Run(() => MainHere(args));
     }

@@ -22,7 +22,7 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   line shows them doubled. Its TV rocks slowly side to side (±9°, 2.6 s; a piece of its own, only turned), and its
   white border is a countdown (`YardGameArt.AdMs`, 6 s, drawn again ~15 times a second as a small piece); when it runs
   out or the coins are doubled, the button fades and shrinks away while the other two grow back and the card narrows
-  (0.5 s, the card drawn again in 14 steps, as the stars' pop-in). Park tool: `RESVID=1|2 ... shots` records it. The backyard games' card has no stars any more (as the park games'). Free with Remove Ads (as the
+  (0.5 s, the card drawn again in 14 steps, as the stars' pop-in). The row's buttons stay one size before and after; the park's PARK says PARK GAMES (as YARD GAMES). Park tool: `RESVID=1|2 ... shots` records it. The backyard games' card has no stars any more (as the park games'). Free with Remove Ads (as the
   other rewarded ads), dimmed while its ad loads. Park: `ParkGameView.Doubled` -> `ParkGameScreen.Earn`. The backyard
   games now **pay their coins** (they were "+N coins (preview)", never paid): `YardScreen.Coins` on the results ->
   `HouseScreen.Earn`, the card showing "+N" (the page's rates: max(1, round(score x coinK)) per game). Checked off

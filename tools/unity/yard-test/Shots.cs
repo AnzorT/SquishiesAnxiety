@@ -133,6 +133,21 @@ static partial class Program
     }
 
     static readonly Dictionary<string, (int, int, float[])> Images = new Dictionary<string, (int, int, float[])>();
+    static int Raster(string inSvg, string outPng, double k)
+    {
+        UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
+        UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true });
+        SvgText.Install();
+        var svg = File.ReadAllText(inSvg);
+        var m = System.Text.RegularExpressions.Regex.Match(svg, "<svg[^>]*width=\"([\\d.]+)\"[^>]*height=\"([\\d.]+)\"");
+        int w = (int)Math.Round(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * k), h = (int)Math.Round(double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) * k);
+        ReferenceRaster.LoadImage = Load;
+        var scene = SvgScene.Compile(SvgMarkup.Parse(svg), w, h, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
+        var px = ReferenceRaster.Resolve(ReferenceRaster.Render(scene, w, h, SS), SS, w, h);
+        Png.Write(outPng, w, h, px);
+        return 0;
+    }
+
     static (int, int, float[]) Load(string href)
     {
         if (Images.TryGetValue(href, out var c)) return c;
