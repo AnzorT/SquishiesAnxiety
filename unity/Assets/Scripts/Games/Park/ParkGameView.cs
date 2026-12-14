@@ -218,7 +218,7 @@ namespace SquishSquad.Games.Park
             _ui.Toasts.Clear(); _toastLife.Clear();
             string sub = $"Level {lv} · {Game.Stats}" + (_newBest && Run.Score > 0 ? " · New best!" : "");
             _ui.Res = new YardUi.Result { Title = Game.OverTitle, Score = ScoreText(Run.Score), Sub = sub, Coins = "+" + coins, Stars = -1 };
-            _ui.Res.Buttons.Add("Park"); _ui.Res.Buttons.Add("Play again");
+            _ui.Res.Buttons.Add("Park games"); _ui.Res.Buttons.Add("Play again");   // ("Park games", as the yard's "Yard games": the user, 2026-12-14)
         }
 
         /// <summary>The coins a run pays: 4 a level reached past the first, and a coin for every 150 points (at most 150).</summary>

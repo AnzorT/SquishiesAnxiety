@@ -823,7 +823,7 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>How long the ×2 waits (its border's countdown), ms.</summary>
         public const double AdMs = 6000;
         double _adCard = double.NaN, _adGoneAt = -1; bool _adShown;
-        // the buttons' row: one size each with the ×2 (the widest's, the words smaller till it fits `widest`), else as they were
+        // the buttons' row: one size each (the widest's; with the ×2 the words smaller till it fits `widest`)
         (double fz, double gap, double icon, TextStyle at, List<double> w) RowLayout(List<string> labels, bool ad, double widest)
         {
             double fz = 5, gap = ad ? 2.4 * Cq : 3 * Cq, icon = 0; var at = AdT(5); var ws = new List<double>();
@@ -833,7 +833,7 @@ namespace SquishSquad.Games.Yard.View
                 double adW = 2 * B85 + 2 * 3.2 * Cq + UiSvg.BoxWidth("×2", at) + 1.2 * Cq + icon, most = 0, row = 0;
                 ws.Clear();
                 foreach (var l in labels) { double bw = l == null ? (ad ? adW : 0) : BtnW(l, fz, ad ? 3.6 : 6); ws.Add(bw); most = Math.Max(most, bw); }
-                if (ad) for (int i = 0; i < ws.Count; i++) ws[i] = most;
+                for (int i = 0; i < ws.Count; i++) if (ws[i] > 0) ws[i] = most;   // (one size, with the ×2 or without: the user, 2026-12-14)
                 int n = 0; foreach (var bw in ws) if (bw > 0) { row += bw; n++; }
                 row += gap * Math.Max(0, n - 1);
                 if (!ad || fz <= 3.6 || row <= widest) break;
