@@ -25,6 +25,7 @@ static class Program
             UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true });
             return CardsTest.Run(args[1], Res);
         }
+        if (args[0] == "playshot") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return PlayShot.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 12, Res); }
         if (args[0] == "blitz")
         {
             UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
@@ -43,7 +44,7 @@ static class Program
             ? new Squishy { Key = k.GetString(), Picture = "Stack/art/" + a.GetProperty("file").GetString(), Ar = (float)a.GetProperty("ar").GetDouble() }
             : new Squishy { Key = k.GetString(), Picture = "Stack/art/(none)", Ar = 0.75f / 0.76f }).ToArray();
         int moves = st.GetProperty("moves").GetInt32();
-        var counter = new StackArt.Counter { Moves = moves, Par = st.GetProperty("par").GetInt32(), Tier = st.GetProperty("tier").GetInt32() };
+        var counter = new StackArt.Counter { Moves = moves, Par = st.GetProperty("par").GetInt32() };
         var (goalSvg, goalH) = StackArt.Goal(who, st.GetProperty("goal").EnumerateArray().Select(v => v.GetInt32()).ToArray(), st.GetProperty("k").GetInt32(), st.GetProperty("star").GetInt32());
         // the screen: the page, the counter (centred over the cushions, 6 dp down), the goal (bottom left), the orb, the
         // buttons (RESTART off until a move, HINT on), as StackGame places them

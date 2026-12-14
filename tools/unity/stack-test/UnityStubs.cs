@@ -57,15 +57,24 @@ namespace UnityEngine
 
     public class Behaviour : Component { }
     public class MonoBehaviour : Behaviour { }
-    public class TextAsset : Object { public string text; }
+    public class TextAsset : Object { public string text; public byte[] bytes; }
     public class Texture : Object { }
-    public class Texture2D : Texture { }
+    public enum TextureFormat { RGB24, RGBA32 }
+    public enum TextureWrapMode { Clamp, Repeat }
+    public class Texture2D : Texture
+    {
+        public Texture2D() { }
+        public Texture2D(int w, int h, TextureFormat f, bool mips) { }
+        public TextureWrapMode wrapMode;
+        public bool LoadImage(byte[] data, bool markNonReadable) => data != null;
+    }
 
     public static class Resources
     {
         /// <summary>(path without extension, type) → the asset, or null.</summary>
         public static Func<string, Type, Object> Loader = (p, t) => null;
         public static T Load<T>(string path) where T : Object => path == null ? null : Loader(path, typeof(T)) as T;
+        public static void UnloadAsset(Object o) { }
     }
 
     public static class Mathf
@@ -102,7 +111,16 @@ namespace UnityEngine
 
 namespace SquishSquad.Menu
 {
-    public static class MenuState { public static int StackLevel = 1; }
+    public static class MenuState { public static int StackLevel = 1; public static string Season = "sunny"; }
+}
+
+namespace SquishSquad.App
+{
+    public static class PerfLog
+    {
+        sealed class Nothing : System.IDisposable { public void Dispose() { } }
+        public static System.IDisposable Span(string what) => new Nothing();
+    }
 }
 
 namespace SquishSquad.Ui
@@ -138,6 +156,13 @@ namespace SquishSquad.Ui
 
         public void SetSvg(string markup, float w, float h, float margin = 6) { Markup = markup; Picture = null; W = w; H = h; Margin = margin; }
         public void SetPicture(Texture tex, float w, float h) { Markup = null; Picture = tex?.name; W = w; H = h; Margin = 0; }
+        public void SetColor(string css, float w, float h) { SetSvg($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\"><rect width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\" fill=\"{css}\"/></svg>", w, h, 0); }
+        public void SetVGradient(string[] colors, float[] stops, float w, float h)
+        {
+            var g = new System.Text.StringBuilder();
+            for (int i = 0; i < colors.Length; i++) g.Append($"<stop offset=\"{UiSvg.F(stops[i])}\" stop-color=\"{colors[i]}\"/>");
+            SetSvg($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\"><defs><linearGradient id=\"v\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">{g}</linearGradient></defs><rect width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\" fill=\"url(#v)\"/></svg>", w, h, 0);
+        }
         public void Apply() { }
     }
 }

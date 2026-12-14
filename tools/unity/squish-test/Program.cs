@@ -23,6 +23,7 @@ static class Program
             case "shader": return ShaderTest.Run(args[1]);
             case "rules": return RulesTest.Run(args[1]);
             case "hud": return HudTest.Run(args[1]);
+            case "playshot": return PlayShot.Run(args[1]);
         }
         Console.WriteLine("usage: toy|frames|shader|rules|hud <dir>");
         return 2;
