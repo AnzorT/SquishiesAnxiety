@@ -74,7 +74,7 @@ namespace SquishSquad.Games.Park
         {
             get
             {
-                yield return ParkRoster.Room("yard-under-day"); yield return "Park/games/lawn";
+                yield return "Park/games/squeeze-yard"; yield return "Park/games/lawn";
                 foreach (var st in STYLES) foreach (var sh in SHAPES) { yield return WallPic(st, sh, false); yield return WallPic(st, sh, true); }
             }
         }
@@ -361,7 +361,8 @@ namespace SquishSquad.Games.Park
         public void Draw(ParkCanvas c)
         {
             double t = R.Clock;
-            c.Img("sky", ParkRoster.Room("yard-under-day"), 1561, 720, ParkCanvas.At(-140, 0));
+            // the yard behind: Squish Stack's look (2026-12-14, YARD_SCENERY.md: the yard games' YG.yard, drawn once into a picture)
+            c.Img("sky", "Park/games/squeeze-yard", 1561, 720, ParkCanvas.At(-140, 0));
             c.Img("lawn", "Park/games/lawn", 1880, 328, ParkCanvas.At(-140 - (_scroll % STRIPE), LAWN_Y));
             for (int i = 0; i < _tufts.Count; i++) { var tf = _tufts[i]; if (!tf.Front) DrawTuft(c, i, tf); }
             // in a hole: behind that wall, in front of the others
