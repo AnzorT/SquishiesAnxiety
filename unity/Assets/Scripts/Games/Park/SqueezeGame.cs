@@ -558,12 +558,13 @@ namespace SquishSquad.Games.Park
             string mv = "park_run";
             if (_crashAt >= 0)
             {
-                // squashed against the wall: eyes screwed shut, mouth squished; then dizzy: eyes half shut, a wobbly frown
+                // squashed against the wall: eyes screwed shut, mouth squished; then dizzy: eyes open and rolling, a wobbly frown
                 // (arms and legs flung out like a starfish, so they show round the pancake - the user, "his arms and legs streched abit
                 // out so we can see thme". Mittens' short paws, on its own hand frame, also need its hands pulled out; the same pull
                 // on the others (scaled by how wide their paws sit) made bunbun's arms noodles across the screen)
                 if (_t - _crashAt < SplatS) { Add(E, "close", 0.9); Add(E, "mw", 0.5); Add(E, "open", 0.35); Add(E, "frown", 0.7); Add(E, "armL", 100); Add(E, "armR", 100); Add(E, "sit", 1); Add(E, "footL", -6); Add(E, "footR", -6); if (_runner == "mittens") { Add(E, "hLx", -14); Add(E, "hRx", 14); Add(E, "hLz", -10); Add(E, "hRz", -10); } }
-                else { Add(E, "close", 0.5); Add(E, "open", 0.3); Add(E, "frown", 0.5); Add(E, "smile", -0.3); Add(E, "htilt", 8 * Math.Sin(t * 3.2)); }
+                // (dizzy with its eyes open, the pupils rolling round: the user, "their eyes need to be open")
+                else { Add(E, "wide", 0.35); Add(E, "lx", 0.9 * Math.Sin(t * 5)); Add(E, "ly", 0.7 * Math.Cos(t * 5)); Add(E, "open", 0.3); Add(E, "frown", 0.5); Add(E, "smile", -0.3); Add(E, "htilt", 8 * Math.Sin(t * 3.2)); }
             }
             else if (frozen)
             {
