@@ -168,38 +168,130 @@ namespace SquishSquad.Games.Yard.View
             s.Text("‹", (float)(x + b), (float)(y + b + (ch - Lh(t)) / 2), t, (float)(d - 2 * b), 0.5f);
         }
 
+        // ---- the top bar (2026-12-14, the user: the backyard HUDs "match the style and texture of the HUDs like in
+        // squishdoku, squish sort and squish hop"): the crib back button (Squishdoku's crib-back lip and face), the name in
+        // the crib's RoomTitle lettering (SdArt.RoomTitle) and the score and time on the hub's wooden plaques (SdArt.Plaque),
+        // all drawn in the crib's dp (the button 48 x 52, the title 26, a plaque 40 + its 3 dp lip) scaled to the frame:
+        // the button 10cqh
+        const string WOOD_INK = "#5b3418", WOOD_EDGE = "#6b4426", CRIB_INK = "#5b3a29", HURRY_INK = "#e01e4a";
+
+        // SdArt.Plaque (the hub's wooden plaque: a 3 dp lip, a rim, the board's face with its grain, shade and shine), kept
+        // here as the off-device yard tests build the yard alone
+        static void Plaque(UiSvg s, float x, float y, float w, float h, float r)
+        {
+            s.Box(x, y + 3, w, h, new BoxStyle { Background = WOOD_EDGE, Radius = r });
+            s.Box(x, y, w, h, new BoxStyle { Gradient = new[] { "rgb(248,220,174)", "rgb(217,160,102)", "rgb(168,110,58)" }, Radius = r, BorderWidth = 1.5f, BorderColor = WOOD_EDGE });
+            float fx = x + 3.5f, fy = y + 3.5f, fw = w - 7, fh = h - 7, fr = Math.Max(2, r - 3.5f);
+            s.Box(fx, fy, fw, fh, new BoxStyle { Gradient = new[] { "rgb(242,204,152)", "rgb(222,170,112)", "rgb(196,140,82)" }, Radius = fr });
+            var clip = s.NewId("pq");
+            s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(fx, fy, fw, fh, new[] { fr, fr, fr, fr })}\"/></clipPath>");
+            s.Open($"clip-path=\"url(#{clip})\"");
+            for (float px = fx + 34; px < fx + fw - 8; px += 46) s.Box(px, fy, 1.5f, fh, new BoxStyle { Background = "rgba(107,68,38,0.1)" });
+            s.Box(fx, fy + fh * 0.84f, fw, fh * 0.16f, new BoxStyle { Gradient = new[] { "rgba(60,30,10,0)", "rgba(60,30,10,0.22)" } });
+            s.Box(fx, fy, fw, 1.5f, new BoxStyle { Background = "rgba(255,255,255,0.55)" });
+            s.Close();
+        }
+
+        // SdArt.RoomTitle (crib/Hud.js): Fredoka 26 in a cream-to-peach gradient inside a brown outline with a deeper drop
+        static void RoomTitle(UiSvg s, string title, float x, float y)
+        {
+            const float size = 26, pad = 4;
+            var font = UiFont.Get("Fredoka_700Bold");
+            double k = size / (double)font.UnitsPerEm;
+            float baseline = pad + size * 0.92f;
+            double asc = Math.Round(font.Ascender * k), desc = Math.Round(-font.Descender * k);
+            var id = s.NewId("rt");
+            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(asc / k)}\" x2=\"0\" y2=\"{F(-desc / k)}\"><stop offset=\"0\" stop-color=\"#fffaf0\"/><stop offset=\"0.6\" stop-color=\"#ffe6b8\"/><stop offset=\"1\" stop-color=\"#ffcf80\"/></linearGradient>");
+            string stroke = $"stroke=\"{CRIB_INK}\" stroke-width=\"{F(5 / k)}\" stroke-linejoin=\"round\"";
+            s.Glyphs(title, x + pad, y + baseline + 3, "Fredoka_700Bold", size, 0.5f, CRIB_INK, stroke);
+            s.Glyphs(title, x + pad, y + baseline, "Fredoka_700Bold", size, 0.5f, CRIB_INK, stroke);
+            s.Glyphs(title, x + pad, y + baseline, "Fredoka_700Bold", size, 0.5f, $"url(#{id})");
+        }
+
+        /// <summary>An &lt;svg&gt;'s content at (0, 0) under `transform`, its ids prefixed (HowToArt.Nest).</summary>
+        static string Nest(string svg, string prefix, string transform)
+        {
+            int a = svg.IndexOf('>') + 1;
+            var inner = svg.Substring(a, svg.LastIndexOf("</svg>", StringComparison.Ordinal) - a);
+            inner = inner.Replace("id=\"", "id=\"" + prefix).Replace("href=\"#", "href=\"#" + prefix).Replace("url(#", "url(#" + prefix);
+            return $"<g transform=\"{transform}\">{inner}</g>";
+        }
+        static readonly TextStyle WoodText = new TextStyle { Font = "Fredoka_700Bold", Size = 20, LetterSpacing = 0.5f, Color = WOOD_INK };
+        const string CRIB_FACE = "<path d=\"M24 0 C37.255 0 48 10.745 48 24 C48 37.255 37.255 48 24 48 C10.745 48 0 37.255 0 24 C0 10.745 10.745 0 24 0 Z\" fill=\"rgb(91,58,41)\"/>"
+            + "<path d=\"M24 2 C36.15 2 46 11.85 46 24 C46 36.15 36.15 46 24 46 C11.85 46 2 36.15 2 24 C2 11.85 11.85 2 24 2 Z M24 4 C35.046 4 44 12.954 44 24 C44 35.046 35.046 44 24 44 C12.954 44 4 35.046 4 24 C4 12.954 12.954 4 24 4 Z\" fill-rule=\"evenodd\" fill=\"#ffffff\"/>"
+            + "<path d=\"M24 4 C35.046 4 44 12.954 44 24 C44 35.046 35.046 44 24 44 C12.954 44 4 35.046 4 24 C4 12.954 12.954 4 24 4 Z\" fill=\"url(#cribg)\"/>"
+            + "<path d=\"M27 16.5 L19 24.5 L27 32.5\" stroke=\"#9c5a12\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+            + "<path d=\"M27 15 L19 23 L27 31\" stroke=\"#ffffff\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>";
+
+        /// <summary>The crib back button (48 x 52 design dp: its dark lip 4 down, the orange face) at (x, y), `k` dp a unit.</summary>
+        static void CribBack(UiSvg s, double x, double y, double k)
+        {
+            var id = s.NewId("cb");
+            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"24\" y1=\"4\" x2=\"24\" y2=\"44\"><stop offset=\"0\" stop-color=\"rgb(255,224,184)\"/><stop offset=\"0.55\" stop-color=\"rgb(255,171,92)\"/><stop offset=\"1\" stop-color=\"rgb(232,134,42)\"/></linearGradient>");
+            s.Raw($"<g transform=\"translate({F(x)} {F(y)}) scale({F(k)})\"><circle cx=\"24\" cy=\"28\" r=\"24\" fill=\"rgb(91,58,41)\"/>{CRIB_FACE.Replace("url(#cribg)", "url(#" + id + ")")}</g>");
+        }
+
+        /// <summary>A wooden plaque (the hub's, SdArt.Plaque) w x h (its lip in the last 3/43 of h) with `parts` centred on
+        /// it; drawn in design dp, 43 tall.</summary>
+        static void WoodPill(UiSvg s, double w, double h, IList<(string text, string col)> parts, double gap = 0)
+        {
+            double k = h / 43, dw = w / k;
+            var d = new UiSvg((float)dw, 43);
+            Plaque(d, 0, 0, (float)dw, 40, 20);
+            double tw = -gap; foreach (var p in parts) tw += UiSvg.BoxWidth(p.text, WoodText) + gap;
+            double x = (dw - tw) / 2, ty = (40 - UiSvg.LineBox(WoodText)) / 2;
+            foreach (var p in parts)
+            {
+                d.Text(p.text, (float)x, (float)ty, new TextStyle { Font = WoodText.Font, Size = WoodText.Size, LetterSpacing = WoodText.LetterSpacing, Color = p.col });
+                x += UiSvg.BoxWidth(p.text, WoodText) + gap;
+            }
+            s.Raw(Nest(d.Markup, s.NewId("wp") + "-", $"scale({F(k)})"));
+        }
+        static double WoodPillW(IList<(string text, string col)> parts, double h, double gap = 0, double minText = 34)
+        {
+            double tw = -gap; foreach (var p in parts) tw += UiSvg.BoxWidth(p.text, WoodText) + gap;
+            return (Math.Max(minText, tw) + 2 * 16) * h / 43;
+        }
+        static string Ink(string col) => string.IsNullOrEmpty(col) || col == "#4a1a73" ? WOOD_INK : col;
+
         void TopBar(List<YardDraw> o, YardUi u, double now)
         {
-            double pad = 2.6 * Cq, padX = 3 * Cq, gap = 2 * Cq, barH = 10 * Cq + 2 * pad, W = G.FW;
-            o.Add(Svg("top", G.FX, G.FY, W, barH, s => s.Box(0, 0, (float)W, (float)barH, new BoxStyle { Gradient = new[] { "rgba(255,255,255,0.85)", "rgba(255,255,255,0)" } }), 2));
-            double bx = G.FX + padX, by = G.FY + pad, d = 10 * Cq;
-            o.Add(Svg("back", bx, by, d, d, s => { Orb(s, 0, 0); return s; }, 12, 1, Press("back", bx + d / 2, by + d / 2)));
-            Hits.Add(("back", bx, by, d, d));
-            // the pills, right to left: the time, then the score (min 11cqh, padding 1.4 / 2.8cqh)
-            var pt = T(Fred, 4.4, "#4a1a73", 1);
-            double ph = 4.4 * Cq + 2.8 * Cq, pr = G.FX + W - padX, cy = G.FY + pad + d / 2;
-            double PillW(string txt) => Math.Max(11 * Cq, UiSvg.BoxWidth(txt, pt)) + 5.6 * Cq;
+            double pad = 2.6 * Cq, padX = 3 * Cq, gap = 2 * Cq, W = G.FW, d = 10 * Cq, k = d / 48;
+            double bx = G.FX + padX, by = G.FY + pad;
+            o.Add(Svg("back", bx, by, d, 52 * k, s => { CribBack(s, 0, 0, k); return s; }, 12, 1, Press("back", bx + d / 2, by + 26 * k)));
+            Hits.Add(("back", bx, by, d, 52 * k));
+            // the plaques, right to left: the time, then the score (43 design dp: the crib's pill)
+            double ph = 43 * k * 0.92, pr = G.FX + W - padX, cy = by + 24 * k;
             if (!string.IsNullOrEmpty(u.Time))
             {
-                double w = PillW(u.Time);
-                string bg = u.Hurry ? "#ff7a8a" : "#ffffff", tc = u.Hurry ? "#ffffff" : "#4a1a73";
-                o.Add(Svg("time|" + u.Time + bg, pr - w, cy - ph / 2, w, ph, s => s.Box(0, 0, (float)w, (float)ph, new BoxStyle { Background = bg, Radius = 999, Shadows = new[] { new Shadow("rgba(106,47,176,0.25)", 0, (float)(0.8 * Cq), 0) } })
-                    .Text(u.Time, (float)(2.8 * Cq), (float)(1.4 * Cq), T(Fred, 4.4, tc, 1), (float)(w - 5.6 * Cq), 0.5f)));
+                var parts = new[] { (u.Time, u.Hurry ? HURRY_INK : WOOD_INK) };
+                double w = WoodPillW(parts, ph);
+                o.Add(Svg("time|" + u.Time + u.Hurry, pr - w, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts); return s; }));
                 pr -= w + 1.6 * Cq;
             }
             {
-                string sc = u.Score ?? "0"; double w = PillW(sc), x = pr - w;
+                string sc = u.Score ?? "0";
+                var parts = new[] { (sc, WOOD_INK) };
+                double w = WoodPillW(parts, ph), x = pr - w;
                 // ygBump .35s ease-out: 1 -> 1.25 (40 %) -> 1
-                double bu = (now - _bumpAt) / 350, k = 1;
-                if (bu >= 0 && bu < 1) { double e = EaseOut(bu); k = e < 0.4 ? 1 + 0.25 * (e / 0.4) : 1.25 - 0.25 * ((e - 0.4) / 0.6); }
-                o.Add(Svg("score|" + sc, x, cy - ph / 2, w, ph, s => s.Box(0, 0, (float)w, (float)ph, new BoxStyle { Background = "#ffe36e", Radius = 999, Shadows = new[] { new Shadow("rgba(106,47,176,0.25)", 0, (float)(0.8 * Cq), 0) } })
-                    .Text(sc, (float)(2.8 * Cq), (float)(1.4 * Cq), pt, (float)(w - 5.6 * Cq), 0.5f), 8, 1, About(x + w / 2, cy, k)));
+                double bu = (now - _bumpAt) / 350, kk = 1;
+                if (bu >= 0 && bu < 1) { double e = EaseOut(bu); kk = e < 0.4 ? 1 + 0.25 * (e / 0.4) : 1.25 - 0.25 * ((e - 0.4) / 0.6); }
+                o.Add(Svg("score|" + sc, x, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts); return s; }, 8, 1, About(x + w / 2, cy, kk)));
                 pr = x - gap;
             }
-            // the name: Fredoka 5.2cqh / 1.1, after the orb, centred on the bar's line
-            var tt = T(Fred, 5.2, "#4a1a73", 1.1);
-            double tx = bx + d + gap, tw = Math.Max(1, pr - tx), th = Lh(tt);
-            o.Add(Svg("ttl|" + u.Title, tx, cy - th / 2, tw, th, s => s.Text(u.Title, 0, 0, tt), 4));
+            // the name: the crib's RoomTitle (26 design dp, its box 40.9 tall), after the button, centred on its face; a
+            // long name shrinks to end before the plaques
+            const float TH = 40.890625f;
+            string title = u.Title ?? "";
+            double tx = bx + d + gap * 0.6, dwT = UiSvg.BoxWidth(title, new TextStyle { Font = "Fredoka_700Bold", Size = 26, LetterSpacing = 0.5f }) + 12;
+            double kt = Math.Min(k, Math.Max(1, pr - tx) / dwT), tw = dwT * kt, th = TH * kt;
+            o.Add(Svg("ttl|" + title, tx, cy - th / 2, tw, th, s =>
+            {
+                var t = new UiSvg((float)dwT, TH);
+                RoomTitle(t, title, 0, 0);
+                s.Raw(Nest(t.Markup, "ttl-", $"scale({F(kt)})"));
+                return s;
+            }, 6));
         }
 
         // the hint: bottom right (right 3cqh, bottom 2.6cqh, at most 44 % wide), Nunito 800 3.6cqh / 1.25, white with
@@ -268,15 +360,15 @@ namespace SquishSquad.Games.Yard.View
                 if (p.Spans.Count > 0) foreach (var sp in p.Spans) parts.Add((sp.text, string.IsNullOrEmpty(sp.color) ? "#4a1a73" : sp.color)); else parts.Add((p.Text, "#4a1a73"));
                 double tw = -gap; foreach (var pp in parts) tw += UiSvg.BoxWidth(pp.text, t) + gap;
                 double cw = c.ContainsKey("display") ? tw : Math.Max(11 * Cq, tw);   // (min-width 11cqh: a block pill; the flex one is as wide as its marks)
-                double w = cw + 2 * px, h = size + 2 * py;
+                double h = (size + 2 * py) * 1.15, w = Math.Max(cw + 2 * px, WoodPillW(parts, h, gap * 43 / h, c.ContainsKey("display") ? 0 : 34));
                 double x = c.TryGetValue("right", out var rt) && rt != "auto" ? G.FX + G.FW - G.FW * Num(rt) / 100 - w : G.FX + G.FW * Num(c.TryGetValue("left", out var lf) ? lf : "50") / 100 - (c.ContainsKey("transform") ? w / 2 : 0);
                 double y = G.FY + G.FH * Num(c.TryGetValue("top", out var tp) ? tp : "12.5") / 100;
                 var key = "pill" + i + "|" + p.Css + "|" + p.Text;
                 o.Add(Svg(key, x, y, w, h, s =>
                 {
-                    s.Box(0, 0, (float)w, (float)h, new BoxStyle { Background = "#ffffff", Radius = 999, Shadows = new[] { new Shadow("rgba(106,47,176,0.25)", 0, (float)(0.8 * Cq), 0) } });
-                    double cx = px + (cw - tw) / 2;
-                    foreach (var pp in parts) { s.Text(pp.text, (float)cx, (float)py, new TextStyle { Font = Fred, Size = (float)size, Color = pp.col, LineHeight = (float)size }); cx += UiSvg.BoxWidth(pp.text, t) + gap; }
+                    // (2026-12-14: the hub's wooden plaque, as the top bar's)
+                    var wp = new List<(string text, string col)>(); foreach (var pp in parts) wp.Add((pp.text, Ink(pp.col)));
+                    WoodPill(s, w, h, wp, gap * 43 / h);
                     return s;
                 }));
             }
