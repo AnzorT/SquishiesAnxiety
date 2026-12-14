@@ -994,6 +994,21 @@ too many.
 - [ ] Maybe: each level's crest in the Level Pass (its panel or its row), greyed until reached (`LevelLooks.Crest(...,
   muted: true)`).
 
+## Design drop 2026-12-14: Mittens' hold & squish, paws and feet centred when turned (branch `design-v7-holds-sides`, merged into develop)
+
+The user: "please update the designs in the develop". `webgame/design-rig` (README: the 2026-12-14 drop): `pet-holds.js`
+(new, Mittens' 12 long-press reactions) and rive-rig / rive-generic v1214a (paws and feet under the middle of a turned
+creature, every creature). Compiled into `Creatures/Js/Gen` (`S_pet_holds_js.cs`, rive-rig, rive-generic, Scripts.cs);
+`scripts.bytes` gets only these three scripts (a full re-bundle would have taken the house's reno lists back to an older
+state than the committed bundle, so the other 95 scripts were kept as committed; `S_yg_slide_js.cs` too).
+- **Parity** (`rig-test/run.mjs`): all 118 creatures x look, looklr, moves = 13,079/13,080 snapshots equal (one at
+  0.016 % of pixels); Mittens, Duchess, Quill, Avo, Frybo, Choco, Pico, Shelly x look, looklr, moves, intro = 1,200/1,200;
+  new scenarios `hold` (hold_head, hold_nose played) and `holdtouch` (a long press on Mittens' head held 6.6 s, past
+  the loop, and let go) + `touch` on Mittens, Duchess, Avo, Frybo = 596/596.
+- **Cost on the PC** (`RIG_LOOK=3`, look, Mittens Duchess Quill Frybo Avo Choco): layers 11.69 a frame before and
+  after (each creature the same); garbage the same (Mittens 101.4 -> 101.5 KB, Choco 1198.9 -> 1199.0). Mittens'
+  hold_head: 18.63 layers a frame (his look: 19.85), 108.2 KB. **Not measured on the A15 yet** (no phone here).
+
 ## The creatures checked against the design; Frybo's pictures from his rig (2026-12-08, branch `frybo-round-fries`, merged into develop)
 
 The user (2026-12-08): "make sure that the characters models are up to date ... frybo did not look the way I wanted him

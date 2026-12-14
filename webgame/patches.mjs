@@ -8,14 +8,14 @@ export const PATCHES = [
   {
     file: 'rive-rig.js',
     why: 'every animation on every screen goes through setState: a switched-off one plays its fallback instead',
-    find: "  function setState(I, name, now, keepQ) {\n    if (!STATES[name]) name = 'idle';",
-    replace: "  function setState(I, name, now, keepQ) {\n    if (!STATES[name]) name = 'idle';\n    if (window.SquishConfig) name = window.SquishConfig.gateState(I.ak, name, STATES);",
+    find: "    if (!KS(name)) name = 'idle';\n    if (!keepQ) I.queue = [];",
+    replace: "    if (!KS(name)) name = 'idle';\n    if (window.SquishConfig) name = window.SquishConfig.gateState(I.ak, name, STATES);\n    if (!keepQ) I.queue = [];",   // (design rive-rig v1214a: setState checks KS(name), a move only one creature has counts)
   },
   {
     file: 'rive-rig.js',
     why: 'a sequence (e.g. "poke") starts with its first step: gate that too',
-    find: "if (STATES[name].seq) { I.queue = STATES[name].seq.slice(1); name = STATES[name].seq[0]; if (!STATES[name]) name = 'idle'; }",
-    replace: "if (STATES[name].seq) { I.queue = STATES[name].seq.slice(1); name = STATES[name].seq[0]; if (!STATES[name]) name = 'idle'; if (window.SquishConfig) name = window.SquishConfig.gateState(I.ak, name, STATES); }",
+    find: "if (KS(name).seq) { I.queue = KS(name).seq.slice(1); name = KS(name).seq[0]; if (!KS(name)) name = 'idle'; }",
+    replace: "if (KS(name).seq) { I.queue = KS(name).seq.slice(1); name = KS(name).seq[0]; if (!KS(name)) name = 'idle'; if (window.SquishConfig) name = window.SquishConfig.gateState(I.ak, name, STATES); }",
   },
   {
     file: 'rive-rig.js',
@@ -32,8 +32,8 @@ export const PATCHES = [
   {
     file: 'rive-rig.js',
     why: 'a pose channel that takes away the raised arm\'s upper arm (2026-12-07, the user: "from the bounce dunk image take away the arm extensions, the thing that connects the hands to the body"): noArm 1 in a pose (a poster\'s data-pose, Unity\'s Ext) and the tube from shoulder to paw (E.armT) is not drawn; its outline follows its fade. 0 (every other pose) changes nothing',
-    find: "dbb: 0, dbh: 0, dbs: 0, wsk: 0 };",
-    replace: "dbb: 0, dbh: 0, dbs: 0, wsk: 0, noArm: 0 };",
+    find: "dbb: 0, dbh: 0, dbs: 0, wsk: 0, prs: 0 };",
+    replace: "dbb: 0, dbh: 0, dbs: 0, wsk: 0, prs: 0, noArm: 0 };",   // (design rive-rig v1213a added prs: a held finger's depth, the hold moves)
   },
   {
     file: 'rive-rig.js',
@@ -249,6 +249,14 @@ export const PATCHES = [
   // ---- the yard games' zip (2026-11-18, yard-mini-games.zip, laid over the prototype by build.mjs): the games went
   // landscape (yard-games v6) and got intro posters (yg-intros.js). These bring the designer's main-menu v14 parts
   // they need into our Nov 13 menu. ----
+  // ---- the design's hold & squish moves (2026-12-14, design pet-holds.js v1213b, webgame/design-rig): Mittens' 12 long-press
+  // reactions (hold_<spot>@mittens); they build on pet-pokes.js (R.POKELIB), so they load right after it ----
+  {
+    file: 'Main Menu.dc.html',
+    why: 'Mittens\' hold & squish moves (pet-holds.js, after pet-pokes.js: it uses its POKELIB)',
+    find: '<script src="pet-pokes.js?v=1109y"></script>',
+    replace: '<script src="pet-pokes.js?v=1109y"></script><script src="pet-holds.js?v=1213b"></script>',
+  },
   {
     file: 'Main Menu.dc.html',
     why: 'the yard games\' intro posters (yg-intros.js: the zip\'s load order, after yard-games.js, before the games)',

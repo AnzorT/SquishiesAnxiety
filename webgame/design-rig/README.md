@@ -8,13 +8,14 @@ here wins; `webgame/lib/prototype.mjs` `DESIGN_RIG`).
 
 | file | was (yard zip / prototype) | now |
 |---|---|---|
-| rive-rig.js | 221,226 bytes (v1117b) | 245,772 bytes (v1207c) |
-| rive-generic.js | 847,106 | 886,212 (v1207h) |
+| rive-rig.js | 221,226 bytes (v1117b) | 248,484 bytes (v1214a) |
+| rive-generic.js | 847,106 | 887,042 (v1214a) |
 | mittens-moves.js | 65,809 | 74,589 (v1207c) |
 | pet-anims.js | 68,125 | 79,492 |
 | pet-defs.js | 22,952 | 27,844 (v1206e) |
 | pet2-defs.js | 34,105 | 34,924 |
 | whip-spin.js | 9,698 | 9,768 |
+| pet-holds.js | (new) | 19,234 (v1213b) |
 
 Every other file the rig uses was compared byte for byte with the design (2026-12-07) and is the same: the other move and
 def scripts (house, snack, fruit, ocean, second pet group), every creature's `export/tripo/<key>/<key>-front.svg` and the
@@ -29,6 +30,18 @@ further out from the shoulder and shown only in the pokes, the bath moves but Ru
 house stand fidgets but the 3rd (`extOn`), the yawn's arms out and a little up, Look around rebuilt for every creature
 (a curious look round, the body and paws following the head; Marina, Sugarplum and Pixie turn the head less),
 Avo's arms turning with her like Mittens' (the near paw tucked behind her, the far one partway round in front), Dunkie's bite staying open as he turns.
+
+**2026-12-14 drop** (design version 473; the user: "please update the designs in the develop"):
+- **Hold & squish for Mittens** (`pet-holds.js`, new; loaded after `pet-pokes.js` by a `webgame/patches.mjs` patch of the
+  Main Menu page and listed in `tools/unity/rig/parity.mjs` RIG_SCRIPTS): 12 long-press reactions, `hold_<spot>@mittens`
+  (head, ears, cheeks, nose, belly, sides, feet, tail). The rig (v1213a) plays the spot's hold move on a long press when the
+  creature has one, repeats its protest part while the finger stays down, and plays the let-go when it lifts; his first
+  face stays for the whole hold and is always a happy one. Other creatures keep the old squeeze. The Characters screen's
+  MOVES shows them as "Hold & squish" (RiveRig.GROUPS, `only: mittens`).
+- **Paws and feet in the middle when a creature turns** (rive-rig + rive-generic v1214a, every creature): only 30 % of a
+  paw's / foot's resting depth shows as it turns (`sideK`), so from the side and 3/4 they sit under the middle of the body
+  instead of hanging off its front. In the renderer, so every move that turns a creature gets it.
+- Two patches re-pointed at the new setState (`KS(name)`) and REST (`prs`) text.
 
 To take a newer design drop: put the design's changed rig files here, then
 `node webgame/build.mjs --out webgame/test/out/unity-webgame`, `node tools/unity/rig/jsc.mjs`,
