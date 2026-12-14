@@ -178,43 +178,55 @@
         return mkHoop(i, x, i === LAST ? 150 : cl(p.y + rand(-v, v), Math.max(84, 41 * k + 22), 204)); }
       function more() { const l = hoops[hoops.length - 1]; if (l.i < LAST) hoops.push(nextHoop(l)); }
       // its drawing, in world units round the rim's x (the groups are slid and scaled by s)
+      // the hoops are gold (2026-12-14, the user: 'it should be a golden hoop'), outlined dark brown as Stack's drawings; hoop 999,
+      // the golden hoop, still stands out: an all-gold board, a trophy on top and twinkles
+      const HI = '#4b3b22', GP = '#e9b23a', GPH = '#fff0a8', GB = '#d99a1c', GBH = '#ffd84a', GW = '#5a3b12', GT = '#e0a21c';
+      const OW = sk => r2(Math.max(1.2 / s, 1.1 * sk));
       function sign(g, txt, x, y, fill, ink) { const w = txt.length * 6.2 + 12; x += w / 2 + 5;   // hung right of the pole, clear of the creature waiting on its left
-        S('rect', { x: r2(x - w / 2), y: r2(y - 8), width: r2(w), height: 16, rx: 8, fill, stroke: '#3d1268', 'stroke-width': 1.5 }, g);
+        S('rect', { x: r2(x - w / 2), y: r2(y - 8), width: r2(w), height: 16, rx: 8, fill, stroke: HI, 'stroke-width': 1.5 }, g);
         S('text', { x: r2(x), y: r2(y + 4), 'font-family': 'Fredoka, Nunito, sans-serif', 'font-weight': 700, 'font-size': 11, 'text-anchor': 'middle', fill: ink }, g).textContent = txt; }
       function base(g, o, b0, gy, bw, bh) {   // the weighted base on small wheels, the hoop's number on it
-        S('rect', { x: r2(b0), y: r2(gy - bh), width: r2(bw), height: r2(bh), rx: r2(Math.min(bh / 2, 5)), fill: o.gold ? '#c98a00' : '#2c3e5c' }, g);
-        S('rect', { x: r2(b0 + 2), y: r2(gy - bh + 1.5), width: r2(bw - 4), height: r2(bh * 0.35), rx: 2, fill: o.gold ? '#ffd84a' : '#3f5a82' }, g);
-        [b0 + 7, b0 + bw - 7].forEach(wx => S('circle', { cx: r2(wx), cy: r2(gy - 1.5), r: 3.2, fill: '#1d2a40' }, g));
-        const fz = Math.min(bh * 0.78, 9); S('text', { x: r2(b0 + bw / 2), y: r2(gy - bh * 0.42 + fz * 0.36), 'font-family': 'Fredoka, Nunito, sans-serif', 'font-weight': 700, 'font-size': r2(fz), 'text-anchor': 'middle', fill: o.gold ? '#4a2f00' : '#ffffff' }, g).textContent = String(o.i + 1); }
-      function drawHoop(o) { const g = o.gB = S('g', {}, hoopsB), k = o.k, gy = GROUND, sk = Math.sqrt(k), L = x => x - o.x;
+        S('rect', { x: r2(b0), y: r2(gy - bh), width: r2(bw), height: r2(bh), rx: r2(Math.min(bh / 2, 5)), fill: GB, stroke: HI, 'stroke-width': OW(1) }, g);
+        S('rect', { x: r2(b0 + 2), y: r2(gy - bh + 1.5), width: r2(bw - 4), height: r2(bh * 0.35), rx: 2, fill: GBH }, g);
+        [b0 + 7, b0 + bw - 7].forEach(wx => S('circle', { cx: r2(wx), cy: r2(gy - 1.5), r: 3.2, fill: GW, stroke: HI, 'stroke-width': 1 }, g));
+        const fz = Math.min(bh * 0.78, 9); S('text', { x: r2(b0 + bw / 2), y: r2(gy - bh * 0.42 + fz * 0.36), 'font-family': 'Fredoka, Nunito, sans-serif', 'font-weight': 700, 'font-size': r2(fz), 'text-anchor': 'middle', fill: '#4a2f00' }, g).textContent = String(o.i + 1); }
+      function pole(g, x, y, pw, ph, sk) { S('rect', { x: r2(x - pw / 2), y: r2(y), width: r2(pw), height: r2(ph), fill: GP, stroke: HI, 'stroke-width': OW(sk) }, g);
+        S('rect', { x: r2(x - pw / 2 + pw * 0.18), y: r2(y + 1), width: r2(pw * 0.22), height: r2(ph - 2), fill: GPH, opacity: 0.7 }, g); }
+      function drawHoop(o) { const g = o.gB = S('g', {}, hoopsB), k = o.k, gy = GROUND, sk = Math.sqrt(k), L = x => x - o.x, ow = OW(sk);
         if (!o.front) { const px = L(o.pole), pw = 3 + 1.6 * k, armY = o.y - 19 * k, bx = L(o.face + o.T), bw = 40 * k, bh = 11 * sk, b0 = px - bw * 0.62, ph = gy - armY + 10 * k - bh * 0.5;
           S('ellipse', { cx: r2(px - bw * 0.12), cy: gy + 3, rx: r2(bw * 0.6), ry: 3.5, fill: '#5a3a20', opacity: 0.16 }, g);
-          S('path', { d: 'M' + r2(px) + ' ' + r2(gy - bh - 34 * k) + 'L' + r2(b0 + 6) + ' ' + r2(gy - bh * 0.6), stroke: '#4a4452', 'stroke-width': r2(pw * 0.55), 'stroke-linecap': 'round' }, g);
-          S('rect', { x: r2(px - pw / 2), y: r2(armY - 10 * k), width: r2(pw), height: r2(ph), fill: '#3a3340' }, g); S('rect', { x: r2(px - pw / 2 + pw * 0.15), y: r2(armY - 10 * k), width: r2(pw * 0.22), height: r2(ph), fill: '#ffffff', opacity: 0.18 }, g);
-          [-7, 7].forEach(dy => S('path', { d: 'M' + r2(bx) + ' ' + r2(armY + dy * k) + 'L' + r2(px) + ' ' + r2(armY + (dy - 3) * k), stroke: '#3a3340', 'stroke-width': r2(Math.max(1.5 / s, 2.2 * sk)), 'stroke-linecap': 'round' }, g));
+          const brace = 'M' + r2(px) + ' ' + r2(gy - bh - 34 * k) + 'L' + r2(b0 + 6) + ' ' + r2(gy - bh * 0.6);
+          S('path', { d: brace, stroke: HI, 'stroke-width': r2(pw * 0.55 + 2 * ow), 'stroke-linecap': 'round' }, g); S('path', { d: brace, stroke: GT, 'stroke-width': r2(pw * 0.55), 'stroke-linecap': 'round' }, g);
+          pole(g, px, armY - 10 * k, pw, ph, sk);
+          const aw = Math.max(1.5 / s, 2.2 * sk); let arms = ''; [-7, 7].forEach(dy => { arms += 'M' + r2(bx) + ' ' + r2(armY + dy * k) + 'L' + r2(px) + ' ' + r2(armY + (dy - 3) * k); });
+          S('path', { d: arms, stroke: HI, 'stroke-width': r2(aw + 2 * ow), 'stroke-linecap': 'round' }, g); S('path', { d: arms, stroke: GT, 'stroke-width': r2(aw), 'stroke-linecap': 'round' }, g);
           base(g, o, b0, gy, bw, bh); if (o.i === REAL) sign(g, 'Real size!', px, gy - bh - 18, '#ffd84a', '#4a2f00');
           // the board seen edge on, the bracket that holds the rim
           const x0 = L(o.face), w = o.T, y0 = o.top, h = o.bot - o.top;
-          S('rect', { x: r2(o.RR), y: r2(o.y - 1.5 * k), width: r2(x0 - o.RR + 1 / s), height: r2(3.5 * k), fill: '#3a3340' }, g);
-          S('path', { d: 'M' + r2(o.RR * 0.7) + ' ' + r2(o.y) + 'L' + r2(x0 + 1 / s) + ' ' + r2(o.y + 6 * k) + 'L' + r2(x0 + 1 / s) + ' ' + r2(o.y + 3 * k) + 'Z', fill: '#3a3340' }, g);
-          S('rect', { x: r2(x0), y: r2(y0), width: r2(w), height: r2(h), rx: r2(Math.min(w / 2, 2.5)), fill: '#f7fbff', stroke: '#e8473a', 'stroke-width': r2(Math.max(1.5 / s, 1.4 * sk)) }, g);
-          S('rect', { x: r2(x0), y: r2(y0 + h * 0.52), width: r2(Math.max(1 / s, w * 0.35)), height: r2(h * 0.3), fill: '#e8473a' }, g);
+          S('rect', { x: r2(o.RR), y: r2(o.y - 1.5 * k), width: r2(x0 - o.RR + 1 / s), height: r2(3.5 * k), fill: GT, stroke: HI, 'stroke-width': ow }, g);
+          S('path', { d: 'M' + r2(o.RR * 0.7) + ' ' + r2(o.y) + 'L' + r2(x0 + 1 / s) + ' ' + r2(o.y + 6 * k) + 'L' + r2(x0 + 1 / s) + ' ' + r2(o.y + 3 * k) + 'Z', fill: GT, stroke: HI, 'stroke-width': ow, 'stroke-linejoin': 'round' }, g);
+          S('rect', { x: r2(x0), y: r2(y0), width: r2(w), height: r2(h), rx: r2(Math.min(w / 2, 2.5)), fill: o.gold ? 'url(#dkGold)' : '#fffdf5', stroke: HI, 'stroke-width': r2(Math.max(1.5 / s, 1.4 * sk)) }, g);
+          S('rect', { x: r2(x0), y: r2(y0 + h * 0.52), width: r2(Math.max(1 / s, w * 0.35)), height: r2(h * 0.3), fill: GT }, g);
         } else { const pw = 3 + 1.6 * k, bw = 34 * k, bh = 11 * sk, py = o.top + 20 * k, ph = gy - py - bh * 0.5;   // facing you: the base and pole straight on, the whole board behind the rim
           S('ellipse', { cx: 0, cy: gy + 3, rx: r2(bw * 0.75), ry: 3.5, fill: '#5a3a20', opacity: 0.16 }, g);
-          S('rect', { x: r2(-pw / 2), y: r2(py), width: r2(pw), height: r2(ph), fill: o.gold ? '#b98a1a' : '#3a3340' }, g); S('rect', { x: r2(-pw / 2 + pw * 0.15), y: r2(py), width: r2(pw * 0.22), height: r2(ph), fill: '#ffffff', opacity: 0.18 }, g);
-          base(g, o, -bw / 2, gy, bw, bh); if (o.i === FACE) sign(g, 'No bank shots!', 0, gy - bh - 18, '#ff8fb8', '#3d1268'); if (o.gold) sign(g, 'Golden hoop!', 0, gy - bh - 18, '#ffd84a', '#4a2f00');
-          const lw = r2(Math.max(2 / s, 2.2 * sk)), ink = o.gold ? '#b97a00' : '#e8473a';
-          S('rect', { x: r2(-41 * k), y: r2(o.top), width: r2(82 * k), height: r2(o.bot - o.top), rx: 3, fill: o.gold ? 'url(#dkGold)' : '#f7fbff', 'fill-opacity': o.gold ? 1 : 0.94, stroke: ink, 'stroke-width': lw }, g);
-          S('rect', { x: r2(-13 * k), y: r2(o.y - 20 * k), width: r2(26 * k), height: r2(19 * k), fill: 'none', stroke: ink, 'stroke-width': r2(Math.max(1.5 / s, 1.6 * sk)) }, g);
-          S('rect', { x: r2(-5 * k), y: r2(o.y - 4 * k), width: r2(10 * k), height: r2(4 * k), fill: '#3a3340' }, g);
+          pole(g, 0, py, pw, ph, sk);
+          base(g, o, -bw / 2, gy, bw, bh); if (o.i === FACE) sign(g, 'No bank shots!', 0, gy - bh - 18, '#ff8fb8', '#4b1a3a'); if (o.gold) sign(g, 'Golden hoop!', 0, gy - bh - 18, '#ffd84a', '#4a2f00');
+          const lw = r2(Math.max(2 / s, 2.2 * sk));   // the board: white in a gold frame, a dark outline round it; the golden hoop's all gold
+          S('rect', { x: r2(-41 * k), y: r2(o.top), width: r2(82 * k), height: r2(o.bot - o.top), rx: 3, fill: o.gold ? 'url(#dkGold)' : '#fffdf5', stroke: HI, 'stroke-width': r2(lw + 2 * ow) }, g);
+          S('rect', { x: r2(-41 * k), y: r2(o.top), width: r2(82 * k), height: r2(o.bot - o.top), rx: 3, fill: 'none', stroke: GT, 'stroke-width': lw }, g);
+          S('rect', { x: r2(-13 * k), y: r2(o.y - 20 * k), width: r2(26 * k), height: r2(19 * k), fill: 'none', stroke: GT, 'stroke-width': r2(Math.max(1.5 / s, 1.6 * sk)) }, g);
+          S('rect', { x: r2(-5 * k), y: r2(o.y - 4 * k), width: r2(10 * k), height: r2(4 * k), fill: GT, stroke: HI, 'stroke-width': ow }, g);
           if (o.gold) { const y = o.top, tr = S('g', { transform: 'translate(0 ' + r2(y) + ')' }, g);   // the golden hoop: a trophy on top, twinkles round it
-            S('rect', { x: -9, y: -5, width: 18, height: 5, rx: 1.5, fill: '#ffd84a', stroke: '#b97a00', 'stroke-width': 1.4 }, tr); S('rect', { x: -2, y: -11, width: 4, height: 6, fill: '#ffd84a' }, tr);
-            S('path', { d: 'M-11 -26H11Q10 -11 0 -11Q-10 -11 -11 -26Z', fill: '#ffd84a', stroke: '#b97a00', 'stroke-width': 1.4 }, tr); [-1, 1].forEach(sd => S('circle', { cx: sd * 12, cy: -21, r: 4, fill: 'none', stroke: '#b97a00', 'stroke-width': 1.4 }, tr));
+            S('rect', { x: -9, y: -5, width: 18, height: 5, rx: 1.5, fill: '#ffd84a', stroke: HI, 'stroke-width': 1.4 }, tr); S('rect', { x: -2, y: -11, width: 4, height: 6, fill: '#ffd84a', stroke: HI, 'stroke-width': 1 }, tr);
+            S('path', { d: 'M-11 -26H11Q10 -11 0 -11Q-10 -11 -11 -26Z', fill: '#ffd84a', stroke: HI, 'stroke-width': 1.4 }, tr); [-1, 1].forEach(sd => S('circle', { cx: sd * 12, cy: -21, r: 4, fill: 'none', stroke: HI, 'stroke-width': 1.4 }, tr));
             for (let i = 0; i < 5; i++) { const a = i * 1.26, x = Math.cos(a) * 48, yy = 10 + Math.sin(a) * 30; S('path', { d: 'M0 -5Q0 0 5 0Q0 0 0 5Q0 0 -5 0Q0 0 0 -5Z', transform: 'translate(' + r2(x) + ' ' + r2(yy) + ')', fill: '#fff6a8' }, tr); } } }
-        // the back of the rim (behind the ball), then in fg: the net and the front of the rim (over it)
-        const ry = r2(o.RR * 0.24); S('path', { d: 'M' + r2(-o.RR) + ' ' + r2(o.y) + 'A' + r2(o.RR) + ' ' + ry + ' 0 0 1 ' + r2(o.RR) + ' ' + r2(o.y), fill: 'none', stroke: o.gold ? '#c99512' : '#c85a1c', 'stroke-width': r2(Math.max(2 / s, o.RR * 0.16)), 'stroke-linecap': 'round' }, g);
+        // the back of the rim (behind the ball), then in fg: the net and the front of the rim (over it); each rim on a dark outline
+        const ry = r2(o.RR * 0.24), rb = 'M' + r2(-o.RR) + ' ' + r2(o.y) + 'A' + r2(o.RR) + ' ' + ry + ' 0 0 1 ' + r2(o.RR) + ' ' + r2(o.y), rf = 'M' + r2(-o.RR) + ' ' + r2(o.y) + 'A' + r2(o.RR) + ' ' + ry + ' 0 0 0 ' + r2(o.RR) + ' ' + r2(o.y);
+        const wb = Math.max(2 / s, o.RR * 0.16), wf = Math.max(2.5 / s, o.RR * 0.18);
+        S('path', { d: rb, fill: 'none', stroke: HI, 'stroke-width': r2(wb + 2 * ow), 'stroke-linecap': 'round' }, g); S('path', { d: rb, fill: 'none', stroke: '#c98f14', 'stroke-width': r2(wb), 'stroke-linecap': 'round' }, g);
         const f = o.gF = S('g', {}, hoopsF); o.net = S('path', { d: netD(o), fill: 'none', stroke: '#ffffff', 'stroke-opacity': 0.95, 'stroke-width': r2(Math.max(1 / s, o.RR * 0.06)), 'stroke-linecap': 'round' }, f); o.netSw = 0;
-        S('path', { d: 'M' + r2(-o.RR) + ' ' + r2(o.y) + 'A' + r2(o.RR) + ' ' + ry + ' 0 0 0 ' + r2(o.RR) + ' ' + r2(o.y), fill: 'none', stroke: o.gold ? '#ffd23a' : '#f07a2e', 'stroke-width': r2(Math.max(2.5 / s, o.RR * 0.18)), 'stroke-linecap': 'round' }, f); }
+        S('path', { d: rf, fill: 'none', stroke: HI, 'stroke-width': r2(wf + 2 * ow), 'stroke-linecap': 'round' }, f); S('path', { d: rf, fill: 'none', stroke: '#ffcf33', 'stroke-width': r2(wf), 'stroke-linecap': 'round' }, f);
+        S('path', { d: rf, fill: 'none', stroke: '#fff3b0', 'stroke-width': r2(wf * 0.3), 'stroke-linecap': 'round', transform: 'translate(0 ' + r2(-wf * 0.22) + ')' }, f); }
       function netD(o) { const R = o.RR, y = o.y, sw = o.sway, d = R * 1.15 * (1 + sw * 0.25), bw = R * 0.58 * (1 - sw * 0.15); let p = '';
         for (let i = 0; i <= 6; i++) { const u = i / 6; p += 'M' + r2(-R + 2 * R * u) + ' ' + r2(y) + 'L' + r2(-bw + 2 * bw * u + sw * R * 0.1) + ' ' + r2(y + d); }
         for (let j = 1; j <= 2; j++) { const f = j / 3, w = lerp(R, bw, f); p += 'M' + r2(-w) + ' ' + r2(y + d * f) + 'L' + r2(w) + ' ' + r2(y + d * f); } return p; }
