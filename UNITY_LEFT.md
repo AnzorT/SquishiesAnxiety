@@ -16,10 +16,10 @@ is tapped (like the backyard games); then better animation than the prototypes'.
   the results card), `ParkGameScreen` (the host: pictures preloaded and freed on close, best "score|level" in
   PlayerPrefs `parkgames.v1.<id>`)). One run each: 3 hearts; a level every 5-8 successes; each level faster; twists
   per GAMES.md (the card pauses the run 2.6 s). Coins = min(150, 4 x (level - 1) + score / 150), XP = min(45, 3 x level).
-- **The ×2 on the results** (the user, 2026-12-14; park games and backyard games): a purple "×2" button with a TV and
-  play mark in the buttons' row, between the two (the user didn't want it green or by the coins; `YardGameArt.Result`,
+- **The ×2 on the results** (the user, 2026-12-14; park games and backyard games): a "×2" button in the coin's gold, with a TV and
+  play mark in the buttons' row, between the two, all three one size (the user didn't want it green, purple or by the coins; `YardGameArt.Result`,
   `YardUi.Result.Ad` / `Paid`); watching a rewarded ad (`Ui/AdHook`) pays the round's coins once more and the coins
-  line shows them doubled, in purple, the button gone. Free with Remove Ads (as the
+  line shows them doubled, the button gone. The backyard games' card has no stars any more (as the park games'). Free with Remove Ads (as the
   other rewarded ads), dimmed while its ad loads. Park: `ParkGameView.Doubled` -> `ParkGameScreen.Earn`. The backyard
   games now **pay their coins** (they were "+N coins (preview)", never paid): `YardScreen.Coins` on the results ->
   `HouseScreen.Earn`, the card showing "+N" (the page's rates: max(1, round(score x coinK)) per game). Checked off
