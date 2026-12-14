@@ -54,31 +54,20 @@
       const CT = 720, clouds = S('g', {}, bg);   // a cloud tile (stage units), drawn twice one over the other, slid as you climb
       for (const y0 of [0, CT]) [[0.14, 40, 0.9], [0.72, 150, 0.7], [0.4, 300, 0.8], [0.86, 420, 0.6], [0.22, 540, 0.75], [0.6, 640, 0.55]].forEach(([x, y, k]) => ST.cloud(clouds, r2(x * W), y0 + y, k));
       // the tall building the hoops hang on (the user, 2026-12-14: 'put the hoops on a building that is high'), in the houses' look
-      // (YG.ST: outlined dark brown, siding, blue shutters): one storey FH tall, NF of them drawn once up from the ground (local y 0),
+      // (YG.ST: outlined dark brown, siding; no windows: the user, 2026-12-14): one storey FH tall, NF of them drawn once up from the ground (local y 0),
       // the group slid with the climb and stepped back a storey at a time, so it never ends (OPTIMIZATION.md: one path a colour)
       const BW = 300 * s, BX0 = W / 2 - BW, BX1 = W / 2 + BW, FH = r2(88 * s), NF = Math.ceil(H / FH) + 2, tower = S('g', {}, bg);
-      { const Rc = (x, y, w, h) => 'M' + r2(x) + ' ' + r2(y) + 'h' + r2(w) + 'v' + r2(h) + 'h' + r2(-w) + 'Z', top = -NF * FH, INK = ST.INK, ww = 34 * s, wh = 40 * s, pw = 16 * s;
-        let sd = '', band = '', sh = '', pn = '', fr = '', mu = '', ol = '', sill = '', box = '', fp = '', fw = '', gl = '';
+      { const Rc = (x, y, w, h) => 'M' + r2(x) + ' ' + r2(y) + 'h' + r2(w) + 'v' + r2(h) + 'h' + r2(-w) + 'Z', top = -NF * FH, INK = ST.INK, pw = 16 * s;
+        let sd = '', band = '';
         for (let i = 0; i < NF; i++) { const yb = -i * FH, yt = yb - FH;
           for (let yy = yt + 10 * s; yy < yb - 7 * s; yy += 10 * s) sd += 'M' + r2(BX0 + pw) + ' ' + r2(yy) + 'H' + r2(BX1 - pw);
           band += Rc(BX0 - 5, yb - 7 * s, 2 * BW + 10, 7 * s);
-          [-0.66, -0.22, 0.22, 0.66].forEach((u, j) => { const cx = W / 2 + u * BW, x = cx - ww / 2, y = yt + 17 * s;
-            sh += Rc(x - 11 * s, y, 9 * s, wh) + Rc(x + ww + 2 * s, y, 9 * s, wh);
-            pn += Rc(x, y, ww, wh); fr += Rc(x + 1.3, y + 1.3, ww - 2.6, wh - 2.6); ol += Rc(x - 1, y - 1, ww + 2, wh + 2);
-            mu += 'M' + r2(cx) + ' ' + r2(y) + 'v' + r2(wh) + 'M' + r2(x) + ' ' + r2(y + wh * 0.45) + 'h' + r2(ww);
-            gl += 'M' + r2(x + ww * 0.2) + ' ' + r2(y + wh * 0.38) + 'l' + r2(ww * 0.2) + ' ' + r2(-wh * 0.25);
-            sill += Rc(x - 4 * s, y + wh, ww + 8 * s, 4 * s);
-            if ((i * 3 + j * 5) % 4 === 1) { const by = y + wh + 4 * s; box += Rc(x - 1 * s, by, ww + 2 * s, 8 * s);
-              for (let q = 0; q < 5; q++) { const fx = x + ww * (0.1 + q * 0.2), fy = by - 1.5 * s - (q % 2) * 2 * s; if (q % 2) fw += ST.C(fx, fy, 3 * s); else fp += ST.C(fx, fy, 3.4 * s); } } }); }
+        }
         ST.P(tower, Rc(BX0, top, 2 * BW, -top + 4), '#f2cfae', { stroke: INK, 'stroke-width': 2.4 });
         ST.P(tower, sd, 'none', { stroke: '#e6bb94', 'stroke-width': 1.3 });
         ST.P(tower, Rc(BX0, top, pw, -top + 4) + Rc(BX1 - pw, top, pw, -top + 4), '#e2ad85', { stroke: INK, 'stroke-width': 1.6 });
         ST.P(tower, band, '#fff3df', { stroke: INK, 'stroke-width': 1.4 });
-        ST.P(tower, sh, '#7cb6d3', { stroke: INK, 'stroke-width': 1.2 }); ST.P(tower, pn, '#bfe3f2');
-        ST.P(tower, gl, 'none', { stroke: '#ffffff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-opacity': 0.8 });
-        ST.P(tower, fr + mu, 'none', { stroke: '#ffffff', 'stroke-width': 2.4 }); ST.P(tower, ol, 'none', { stroke: INK, 'stroke-width': 1 });
-        ST.P(tower, sill, '#fff3df', { stroke: INK, 'stroke-width': 1.1 }); ST.P(tower, box, '#d8691f', { stroke: INK, 'stroke-width': 1.1 });
-        ST.P(tower, fw, '#ffffff', { stroke: INK, 'stroke-width': 0.8 }); ST.P(tower, fp, '#f59ab8', { stroke: INK, 'stroke-width': 0.8 }); }
+      }
       // the backyard round the building's foot (stage units round the ground line, y 0 = the fence's foot): a few trees either side
       // (the user 2026-12-14: not a forest), the crib's fence with bushes over it, the lawn
       const yard = S('g', {}, bg), onTower = x => x > BX0 - 40 && x < BX1 + 40;
