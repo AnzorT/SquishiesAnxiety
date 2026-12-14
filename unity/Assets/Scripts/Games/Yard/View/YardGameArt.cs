@@ -192,6 +192,9 @@ namespace SquishSquad.Games.Yard.View
             s.Close();
         }
 
+        /// <summary>The hub's wooden plaque (SdArt.Plaque), for other screens' widgets (the park games' meters).</summary>
+        public static void WoodPlaque(UiSvg s, float x, float y, float w, float h, float r) => Plaque(s, x, y, w, h, r);
+
         // SdArt.RoomTitle (crib/Hud.js): Fredoka 26 in a cream-to-peach gradient inside a brown outline with a deeper drop
         static void RoomTitle(UiSvg s, string title, float x, float y)
         {

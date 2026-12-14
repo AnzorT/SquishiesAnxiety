@@ -397,11 +397,14 @@ namespace SquishSquad.Games.Park
             int n = _sqs.Count;
             c.Ui("calm", ParkCanvas.K("calm", calmN, n), 250, 46, s =>
             {
-                s.Box(0, 0, 250, 46, new SquishSquad.Ui.BoxStyle { Background = ParkArt.Glass, Radius = 999, BorderWidth = 3, BorderColor = "rgba(255,255,255,0.92)" });
-                s.Text("CALM", 16, 15, ParkArt.Text(16, "#ffffff", ParkArt.Nun));
-                s.Text(calmN + "/" + n, 66, 13, ParkArt.Text(20, "#ffffff"));
-                s.Box(124, 16, 110, 14, new SquishSquad.Ui.BoxStyle { Background = "rgba(255,255,255,0.25)", Radius = 6 });
-                if (calmN > 0) s.Box(124, 16, (float)(110.0 * calmN / Math.Max(1, n)), 14, new SquishSquad.Ui.BoxStyle { Gradient = new[] { "#8fd0ff", "#ff9ad8" }, GradientAngle = 90, Radius = 6 });
+                // (2026-12-14, the user: its background "match the style of what we have today": the hub's wooden plaque,
+                // brown words, the bar in a dark groove ringed like Squishdoku's clock)
+                SquishSquad.Games.Yard.View.YardGameModel.WoodPlaque(s, 0, 0, 250, 43, 21.5f);
+                s.Text("CALM", 16, 13.5f, ParkArt.Text(16, "#7a4a22", ParkArt.Nun));
+                s.Text(calmN + "/" + n, 66, 11.5f, ParkArt.Text(20, "#5b3418"));
+                s.Box(122.5f, 13, 113, 17, new SquishSquad.Ui.BoxStyle { Background = "#ffffff", Radius = 999, BorderWidth = 1.5f, BorderColor = "#6b4426" });
+                s.Box(124, 14.5f, 110, 14, new SquishSquad.Ui.BoxStyle { Gradient = new[] { "rgb(84,50,26)", "rgb(122,78,44)" }, Radius = 999 });
+                if (calmN > 0) s.Box(124, 14.5f, (float)Math.Max(14, 110.0 * calmN / Math.Max(1, n)), 14, new SquishSquad.Ui.BoxStyle { Gradient = new[] { "#8fd0ff", "#ff9ad8" }, GradientAngle = 90, Radius = 999 });
                 return s;
             }, ParkCanvas.At(22, 654), 1, 4);
         }
