@@ -3,6 +3,18 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The outdoor games in Squish Stack's look (2026-12-14, on `develop`)
+
+The user asked for the outdoor games' scenery to match Squish Stack's. It was tried on Bounce Dunk until the user liked
+it, then done for the rest: Hoop Climb, Cornhole, Hopscotch, Penalty Kick, Bounce Up, Ping-Pong, Hoop Shot and Squeeze
+Through. The recipe, the shared pieces (`YG.ST` and `YG.yard`, added to `yard-games.js` by `webgame/patches.mjs`) and
+where each game gets them are in **`YARD_SCENERY.md`**. Bounce Dunk's, Hoop Climb's and Hoop Shot's hoops are gold.
+Bounce Up's trampoline boosts and Hoop Shot's gold hoop are no longer hand edits to the C#: they are in the JS now.
+Checked off Unity: plain dotnet, yard-test `hudshots`, park-games `huds`. **Not run in Unity or on the A15** (no phone
+here: no before / after numbers).
+- Left: the menu icons and intro posters still show the old scenery and hoops. Slide & Splash's slide wasn't in the
+  list. Hoop Shot's court, Ping-Pong's patio and Bounce Up's trampoline aren't outlined.
+
 ## Five new Game Park games from GAMES.md (2026-12-12, on `develop`; Unity only)
 
 The user: add `prototypes/park-ideas/GAMES.md`'s five games to the Game Park, with no Blitz / regular modes: a level
@@ -1508,8 +1520,8 @@ take the designs from the tubs we buy)", and "the characters must be the same si
 the section below (Hoop Shot's Gold style, the length per slide). Checked off Unity with plain dotnet; **not run in
 Unity or on the A15** (no phone here: no before / after numbers).
 
-- **Hoops.** Hoop Shot opens with the Gold Hoop (YRD-126) only, and is always drawn gold (`S_yg_hoop_js.cs`: `GOLD_ =
-  true`, no options); Bounce Dunk and Hoop Climb with the regular hoop (YRD-102) only (`House/HouseYard.cs` Items and
+- **Hoops.** Hoop Shot opens with the Gold Hoop (YRD-126) only, and is always drawn gold (in `webgame/app/yg-hoop.js`
+  since 2026-12-14, first hand-edited into `S_yg_hoop_js.cs` as `GOLD_ = true`; no options); Bounce Dunk and Hoop Climb with the regular hoop (YRD-102) only (`House/HouseYard.cs` Items and
   the name rules, `webgame/app/games.js` YARD_ITEMS / YARD_RE). Hoop Shot has no style picker any more.
 - **Run lengths.** The slide styles stay looks only; the run is picked on its own row of the how-to sheet
   (`HouseYard.SlideRuns` / `Lens`): 1,500 m free with any slide, 2,300 m with Wooden, Gold or Rainbow, 3,100 m with Gold
@@ -1543,7 +1555,7 @@ Unity or on the A15** (no phone here: no before / after numbers).
   catalog toy: the Gold slide tinted orange), by tramp-pics.mjs. The royal band's slide (YRD-124) had a pointed roof and a
   jewel over its platform; `slide32` in reno-plus32.js now gives it an open platform with gold rails and posts, and the Wooden and Rainbow the same rails (wood; white with pastel knobs) (the room,
   the catalog and the picture).
-- **Bounce Up.** **Hand-edited `S_yg_tramp_js.cs`**: a timed bounce's boost x BOOST_ and the top speed VCAP_, set at
+- **Bounce Up.** (First hand-edited into `S_yg_tramp_js.cs`; since 2026-12-14 patches in `webgame/patches.mjs`, `yg-tramp.js`.) A timed bounce's boost x BOOST and the top speed VCAP, set at
   start from the look: Old 1.25 / 24, Sport 2 / 30 (before: 1 / 24 for both). 15 s of good taps: Old 13.1 high,
   Sport 18.9.
 - **Shh! Sleepover.** Open from the start (`House/HouseBedroom.cs` SleepoverOpen); the best Primary Bed owned, by price,
