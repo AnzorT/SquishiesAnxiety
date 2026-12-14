@@ -200,36 +200,31 @@ namespace SquishSquad.Games.Sort
         const float InX = 10 + 2 + 10, InW = LeftW - 10 - 4 - 20;
         static readonly TextStyle PillText = T(Display, 12, "#b86200", 0.5f);
         static float PillH => UiSvg.LineBox(PillText) + 2 + 4;
-        public const float BarW = 186;
+        /// <summary>The top HUD's clock: Squishdoku's (SdArt.TopBarW wide).</summary>
+        public const float BarW = SquishSquad.Games.Squishdoku.SdArt.TopBarW;
 
-        // the top HUD: a glass pill (the HUD's glass) centred on the screen: the three hearts (26 dp, 30 apart; none in
-        // Blitz), the bar's icon (20 dp) and the TimerBar (Squishdoku's, 186 wide)
-        public const float TopY = 4, TopH = 42, TopPad = 12, HeartsW = 86, HeartsGap = 14;
+        // the top HUD (2026-12-14, the user: "sort's timer and hearts widget needs to look identical as in squishdoku's"):
+        // Squishdoku's top pill, the hub's wooden plaque (SdArt.Pill), with its hearts (SdArt.HeartSize, 2 apart; none in
+        // Blitz) and its clock (SdArt.Bar, TopBarW wide), centred on the screen. (No clock / eye icon: Squishdoku has none.)
+        public const float TopY = 2, TopH = SquishSquad.Games.Squishdoku.SdArt.PillH;
         /// <summary>The band the top HUD takes: the shelves start under it (SortGeometry.Geometry's band).</summary>
-        public const float TopBand = TopY + TopH + 6;
-        public static float TopW(bool blitz) => 2 + TopPad + (blitz ? 0 : HeartsW + HeartsGap) + 26 + BarW + TopPad + 2;
-        /// <summary>Where the top HUD (its glass's left), its hearts and its bar go on a `screenW` wide screen.</summary>
+        public const float TopBand = 52;
+        static int PillHearts(bool blitz) => blitz ? 0 : Levels.HEARTS;
+        public static float TopW(bool blitz) => SquishSquad.Games.Squishdoku.SdArt.PillW(PillHearts(blitz));
+        /// <summary>Where the top HUD (its plaque's left), its first heart and its clock go on a `screenW` wide screen.</summary>
         public static (float x, float heartsX, float heartsY, float barX, float barY) TopLayout(float screenW, bool blitz)
         {
             // (centred on the screen; on a narrow one, kept clear of the back button and the title's start)
-            float x = (float)Math.Max(Math.Round((screenW - TopW(blitz)) / 2), Math.Min(LeftW - 40, screenW - TopW(blitz) - 8)), cy = TopY + TopH / 2;
-            float hx = x + 2 + TopPad, bx = hx + (blitz ? 0 : HeartsW + HeartsGap) + 26;
-            // (the bar's ring runs 4 to 30 of its 34: its middle on the glass's)
-            return (x, hx, cy - 13, bx, cy - 17);
+            float x = (float)Math.Max(Math.Round((screenW - TopW(blitz)) / 2), Math.Min(LeftW - 40, screenW - TopW(blitz) - 8));
+            const float face = TopH - 3;
+            return (x, SquishSquad.Games.Squishdoku.SdArt.TopHeartX(x, 0), TopY + (face - SquishSquad.Games.Squishdoku.SdArt.HeartSize) / 2,
+                SquishSquad.Games.Squishdoku.SdArt.TopBarX(x, PillHearts(blitz)), TopY + face / 2 - SquishSquad.Games.Squishdoku.SdArt.BarH / 2 - 1);
         }
+        /// <summary>A heart's step along the plaque.</summary>
+        public const float HeartStep = SquishSquad.Games.Squishdoku.SdArt.HeartSize + 2;
 
-        /// <summary>The top HUD's glass and the bar's icon (TopW x TopH): an eye while you look, a clock while you sort.</summary>
-        public static string TopGlass(bool blitz, bool eye)
-        {
-            float w = TopW(blitz);
-            var s = new UiSvg(w, TopH);
-            s.Box(0, 0, w, TopH, new BoxStyle { Background = "rgba(91,58,41,0.75)", Radius = TopH / 2, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
-            float ix = 2 + TopPad + (blitz ? 0 : HeartsW + HeartsGap), iy = (TopH - 20) / 2;
-            s.Raw(Svg(ix, iy, 20, 20, "0 0 24 24", eye
-                ? "<path d=\"M2 12 C5 6.5 8.5 4.5 12 4.5 C15.5 4.5 19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 C8.5 19.5 5 17.5 2 12 Z\" fill=\"#ffffff\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.2\" ry=\"4.2\" fill=\"#5b3a29\"/><ellipse cx=\"13.4\" cy=\"10.6\" rx=\"1.3\" ry=\"1.3\" fill=\"#ffffff\"/>"
-                : "<ellipse cx=\"12\" cy=\"13\" rx=\"9\" ry=\"9\" fill=\"#ffffff\"/><path d=\"M12 8 V13 L15.5 15\" stroke=\"#5b3a29\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M9 2.5 H15\" stroke=\"#ffffff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"));
-            return s.Markup;
-        }
+        /// <summary>The top HUD's plaque (TopW x TopH): Squishdoku's pill.</summary>
+        public static string TopGlass(bool blitz) => SquishSquad.Games.Squishdoku.SdArt.Pill(TopW(blitz));
 
         /// <summary>crib/Hud.js RoomTitle (SdArt.RoomTitle) at `size` (26, smaller for a long name): a cream-to-peach
         /// gradient inside a brown outline with a deeper drop; the box is the text's width + 12 x (40.9 at 26).</summary>

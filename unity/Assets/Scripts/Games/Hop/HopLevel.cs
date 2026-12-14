@@ -1416,7 +1416,9 @@ namespace SquishSquad.Games.Hop
             // the HUD: the stars still possible (off a full clear, it takes at least one more RETRY or rescue)
             var hud = new HopHud.Hud
             {
-                Room = _room.Name, Tier = _spec.Tier, Stars = Engine.StarsFor(_view.Takebacks + (_view.Feasible ? 0 : 1), _view.Hinted), NextBeat = nextBeat,
+                // (2026-12-14, the user: the level widget "same as in stack's": "Level n" over the tier's chip, as Squish
+                // Stack has it, in place of the room's name)
+                Room = "Level " + _lv.ToString(System.Globalization.CultureInfo.InvariantCulture), Tier = _spec.Tier, Stars = Engine.StarsFor(_view.Takebacks + (_view.Feasible ? 0 : 1), _view.Hinted), NextBeat = nextBeat,
                 Beats = _spec.Beats, Dance = _room.Dance, Friends = _board.Friends.Length, ToOpen = toOpen,
             };
             if (_blitz)

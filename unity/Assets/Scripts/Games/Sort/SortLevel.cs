@@ -1279,7 +1279,7 @@ namespace SquishSquad.Games.Sort
             double frac = peeking ? _peekBar.GetValue() : _clk.Frac.GetValue();
             bool warn = placing && _left <= 10;
             var top = SortArt.TopLayout(_sw, _blitz);
-            var hud = new SortArt.Hud { ModelName = _m.Name, Tier = Spec.Tier, Eye = peeking, BarLabel = barLabel, Blitz = _blitz, TitleMax = top.x - 66 - 10 };
+            var hud = new SortArt.Hud { ModelName = "Level " + _lv.ToString(System.Globalization.CultureInfo.InvariantCulture), Tier = Spec.Tier, Eye = peeking, BarLabel = barLabel, Blitz = _blitz, TitleMax = top.x - 66 - 10 };
             if (_blitz)
             {
                 int bestRun = (int)(Levels.Record(Profile).Blitz.Top ?? 0);
@@ -1333,7 +1333,7 @@ namespace SquishSquad.Games.Sort
             // just like in squishdoku"; Blitz: "the timer should be in the middle top of the screen"): its glass with the
             // bar's icon (the eye while you look, the clock while you sort), the hearts (none in Blitz) and the bar, centred
             // on the screen and over the fridge's top as it shakes
-            var tgl = L("top glass"); SetM(tgl, peeking ? "eye" : "clock", () => SortArt.TopGlass(_blitz, peeking), SortArt.TopW(_blitz), SortArt.TopH, 2);
+            var tgl = L("top glass"); SetM(tgl, "plaque", () => SortArt.TopGlass(_blitz), SortArt.TopW(_blitz), SortArt.TopH, 2);
             tgl.Transform = Affine.Translate(top.x, SortArt.TopY);
             for (int i = 0; i < (_blitz ? 0 : Levels.HEARTS); i++)
             {
@@ -1344,13 +1344,15 @@ namespace SquishSquad.Games.Sort
                     if (on) { _hearts[i].StopAnimation(); _hearts[i].SetValue(1); }
                     else Animated.Sequence(Animated.Timing(_hearts[i], Timing(1.6, 120)), Animated.Spring(_hearts[i], Spring(0, 5, 120))).Start();
                 }
-                float hx = top.heartsX + i * 30, hy = top.heartsY;
-                var e = L("heart empty " + i); SetM(e, "", () => SortArt.HeartEmpty(26, "rgba(255,255,255,0.28)"), 26, 26, 3); e.Transform = Affine.Translate(hx, hy);
-                var f = L("heart " + i); SetM(f, "", () => SortArt.HeartFull(26), 26, 26, 3);
+                // (Squishdoku's hearts: the plaque's heart over its slot, 2026-12-14)
+                const float hs = Squishdoku.SdArt.HeartSize;
+                float hx = top.heartsX + i * SortArt.HeartStep, hy = top.heartsY;
+                var e = L("heart empty " + i); SetM(e, "", () => Squishdoku.SdArt.HeartEmpty(hs, "rgba(107,68,38,0.3)"), hs, hs, 3); e.Transform = Affine.Translate(hx, hy);
+                var f = L("heart " + i); SetM(f, "", () => Squishdoku.SdArt.PlaqueHeart(hs), hs, hs, 3);
                 double t = _hearts[i].GetValue();
                 double sc = Lerp(t, K0, K1, true);
                 f.Opacity = (float)Lerp(t, K2, K3, true);
-                f.Transform = Affine.Translate(hx, hy) * About(26, 26, Affine.ScaleBy(sc, sc));
+                f.Transform = Affine.Translate(hx, hy) * About(hs, hs, Affine.ScaleBy(sc, sc));
             }
             // the TimerBar (squishdoku/Hud.js, 186 wide), its last ten seconds throbbing
             if (warn && _warnLoop == null) { _warnLoop = new KeyLoop(500, KeyLoop.PHASE, Array.ConvertAll(KeyLoop.PHASE, p => p < 0.5 ? 2 * p : 2 - 2 * p)); _warnLoop.Mount(); }
