@@ -406,7 +406,7 @@ namespace SquishSquad.Games.Park
                 s.Box(124, 14.5f, 110, 14, new SquishSquad.Ui.BoxStyle { Gradient = new[] { "rgb(84,50,26)", "rgb(122,78,44)" }, Radius = 999 });
                 if (calmN > 0) s.Box(124, 14.5f, (float)Math.Max(14, 110.0 * calmN / Math.Max(1, n)), 14, new SquishSquad.Ui.BoxStyle { Gradient = new[] { "#8fd0ff", "#ff9ad8" }, GradientAngle = 90, Radius = 999 });
                 return s;
-            }, ParkCanvas.At(22, 654), 1, 4);
+            }, ParkCanvas.At(-112, 654), 1, 4);   // (at the room's left edge: the user, 2026-12-14, "more to the left")
         }
 
         // ---- its live creature: which way it's turned, its gait, its face and arms (the rig's ext channels), its move
