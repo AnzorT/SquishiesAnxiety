@@ -3,6 +3,27 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## The user's HUD and polish list of 2026-12-15 (on `develop`)
+
+- **Yard and park HUDs**: a coin pill whose coin bumps, 3 hearts in the top middle, counters with icons (Penalty Kick
+  goals, Hopscotch / Bounce Up hops, Who's Squished right, Squish Elevator helped, Seesaw Snooze snoozes; `IParkCounter`).
+  Hug It Out shows coins. Bounce Dunk's ball shrinks while held. Ping-Pong and Slide & Splash were restyled.
+- **Sleepover**: wooden hearts plaque (Squishdoku's, drawn inline in `SleepArt.Hearts`), no clock and no "time" ending.
+  The sleep-test JS parity no longer matches on that ending. **Bubble Scrub**: no "BATH n OF m" tag, no ear pick.
+- **Club**: Beat's floor starts after the DJ booth (`BeatStage.DfSq`, re-baked `Resources/Club/Beat/room*.jpg`). Hockey:
+  back orb top left, a goal LED run then strobe (`HockeyFx.LedAt`), the rail drawn over the rival's goal (`_bridge`), no
+  LEDs over ours. Machine: lanes span the TV, bigger button arrows with a gap, the stage 14 dp up, back arrow, the score
+  counts to 999,999 then the screen cracks and glitches and the arrows stop (`MachineGame.Maxed`).
+- **Puzzle hints** (`Games/Shared/HintKit.cs`): in Hop, Stack, Sort and Squishdoku, the first hint of a level is a
+  rewarded ad (free with Remove Ads), the rest 5 gems each (`squad` callable move `hintGems`: **deploy functions**). A hint
+  no longer costs a star. The button: the gold ad button with the rocking TV, then the cyan gems button.
+- **Squish Hop**: no LEVEL / tier / room banner; the goal is a wooden plaque at the top middle (CLEAR n > FRIENDS >
+  FINISH), no stars meter, the board laid out under it. **Squish Stack**: the goal on the wooden plaque, bigger.
+  **Squish Sort**: the hearts pill padded down like Squishdoku's.
+- Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
+- **Still to do from the list: the Squish game overhaul** (loading screen, 3D / 2D choice with the V7 pokes and holds,
+  a new background, settings top right, coins from the hand to the pill, the three ad buttons in one row).
+
 ## The outdoor games in Squish Stack's look (2026-12-14, on `develop`)
 
 The user asked for the outdoor games' scenery to match Squish Stack's. It was tried on Bounce Dunk until the user liked
