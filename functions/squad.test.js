@@ -218,6 +218,9 @@ assert.deepStrictEqual(S.MOVES.blitzSave({ gems: 25 }, { i: 1 }).set, { gems: 5 
 assert.strictEqual(S.MOVES.blitzSave({ gems: 25 }, { i: 2 }).error, 'not_enough_gems');
 assert.strictEqual(S.blitzSaveGems(9), 320);
 assert.strictEqual(S.blitzSaveGems(NaN), 10);
+// a hint past the level's first: 5 gems
+assert.deepStrictEqual(S.MOVES.hintGems({ gems: 12 }, {}), { set: { gems: 7 }, result: { gems: 5 } });
+assert.strictEqual(S.MOVES.hintGems({ gems: 4 }, {}).error, 'not_enough_gems');
 
 // the start: 600 gems, once
 let st = S.withStart({});

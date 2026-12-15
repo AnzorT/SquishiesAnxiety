@@ -206,9 +206,11 @@ namespace SquishSquad.Games.Sort
         // the top HUD (2026-12-14, the user: "sort's timer and hearts widget needs to look identical as in squishdoku's"):
         // Squishdoku's top pill, the hub's wooden plaque (SdArt.Pill), with its hearts (SdArt.HeartSize, 2 apart; none in
         // Blitz) and its clock (SdArt.Bar, TopBarW wide), centred on the screen. (No clock / eye icon: Squishdoku has none.)
-        public const float TopY = 2, TopH = SquishSquad.Games.Squishdoku.SdArt.PillH;
+        // (2026-12-15, the user: "the hearts widget is too much on the top, it needs a small padding ... same padding as in
+        // squishdoku": Squishdoku's top, SdArt.TopY, the band 12 dp deeper with it)
+        public const float TopY = SquishSquad.Games.Squishdoku.SdArt.TopY, TopH = SquishSquad.Games.Squishdoku.SdArt.PillH;
         /// <summary>The band the top HUD takes: the shelves start under it (SortGeometry.Geometry's band).</summary>
-        public const float TopBand = 52;
+        public const float TopBand = 52 + (TopY - 2);
         static int PillHearts(bool blitz) => blitz ? 0 : Levels.HEARTS;
         public static float TopW(bool blitz) => SquishSquad.Games.Squishdoku.SdArt.PillW(PillHearts(blitz));
         /// <summary>Where the top HUD (its plaque's left), its first heart and its clock go on a `screenW` wide screen.</summary>

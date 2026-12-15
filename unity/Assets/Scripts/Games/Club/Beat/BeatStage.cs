@@ -28,14 +28,18 @@ namespace SquishSquad.Games.Club.Beat
         public const double Aside = -300;
 
         // ---- the dance floor: 8 columns, 6 rows between the row lines (game.js DF) ----
-        public static readonly double[] DfRows = { 292, 306, 322, 342, 366, 396, 432 };
+        // (2026-12-15, the user: the booth covered the floor's front rows, "the dance floor should start after the dj booth":
+        // the rows pressed from 292-432 into 292-374, so through the camera (Zoom) its front ends at the booth's top, BoTop;
+        // as wide at the front as before)
+        const double DfSq = (374 - 292) / 140.0;
+        public static readonly double[] DfRows = { 292, 292 + 14 * DfSq, 292 + 30 * DfSq, 292 + 50 * DfSq, 292 + 74 * DfSq, 292 + 104 * DfSq, 374 };
         public const int DfCols = 8, DfTileRows = 6;
-        public static double DfHalfW(double y) => 400 + (y - 292) * 0.8;
+        public static double DfHalfW(double y) => 400 + (y - 292) * 0.8 / DfSq;
         public static (double x, double y) DfPt(int c, int r) { double y = DfRows[r]; return (585 + DfHalfW(y) * (2.0 * c / DfCols - 1), y); }
         public const string TileA = "#272150", TileB = "#332a66";
 
         // ---- the dancers: a V (its point at the front, sides going back) ----
-        public const double VpX = 585, VpY = 396, VpDx = 150, VpDy = 30, VpS = 120;
+        public const double VpX = 585, VpY = 352, VpDx = 150, VpDy = 22, VpS = 120;   // (VpY 396, VpDy 30 before the floor was pressed)
         public static double Persp(double y) => Math.Max(0.25, Math.Min(1.05, 0.3 + 0.7 * (y - RY(100)) / (VpY - RY(100))));
         public struct Spot { public double X, Y, S; public int Row; }
         public static List<Spot> VSlots(int n)
@@ -59,7 +63,7 @@ namespace SquishSquad.Games.Club.Beat
         /// (or VpY with none); `rnd` the sketch's Math.random.</summary>
         public static List<Spot> CrowdSpots(int count, double backMost, Random rnd)
         {
-            double yMax = backMost - 70; var spots = new List<Spot>();
+            double yMax = backMost - 50; var spots = new List<Spot>();
             int left = count;
             for (int r = 0; left > 0 && r < 3; r++)
             {

@@ -913,13 +913,7 @@ namespace SquishSquad.Games.Sleep
             int hk = G.Hearts * 4 + max;
             if (_heartsFor != hk) { _heartsFor = hk; var (b, bw, bh) = SleepArt.Hearts(Math.Max(0, G.Hearts), max); _hearts.Svg = b; _hearts.W = bw; _hearts.H = bh; }
             _hearts.Transform = Hud(1152 - _hearts.W, 16) * S(kh); L.Add(_hearts);
-            // the clock (not in Blitz)
-            if (!Blitz)
-            {
-                int sec = (int)Math.Ceiling(Math.Max(0, G.Left) / 1000);
-                if (_clockFor != sec) { _clockFor = sec; var (b, bw, bh) = SleepArt.Pill("0:" + Math.Max(0, sec).ToString("00"), SleepArt.ClockIcon, sec <= 10 ? "#e0533d" : SleepArt.INK); _clockPill.Svg = b; _clockPill.W = bw; _clockPill.H = bh; }
-                _clockPill.Transform = Hud(1152 - _clockPill.W, 488) * S(kh); L.Add(_clockPill);
-            }
+            // (no clock: 2026-12-15, the user: "there will be no timer")
             // the feathers in the air (feather levels)
             if (G.L.Feathers > 0)
             {

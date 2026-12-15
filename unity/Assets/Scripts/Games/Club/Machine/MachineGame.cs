@@ -138,13 +138,18 @@ namespace SquishSquad.Games.Club.Machine
         {
             Notes.Clear(); _genBar = 0; _lastLane = 0;
             Chart = Math.Max(Easy, Math.Min(Hard, chart)); Versus = versus; Tier = Math.Max(0, Math.Min(MachineRivals.Count - 1, tier));
-            Playing = true; Finished = false; Score = 0; Rival = 0; Combo = 0; MaxCombo = 0; Hype = 0; Pj = 0; Streak = 0; RivalN = 0; RivalCombo = 0;
+            Playing = true; Finished = false; Maxed = false; Score = 0; Rival = 0; Combo = 0; MaxCombo = 0; Hype = 0; Pj = 0; Streak = 0; RivalN = 0; RivalCombo = 0;
             Array.Clear(Hits, 0, 4); Array.Clear(RivalHits, 0, 4); _rivalPtr = 0; _rivalSpecialDue = -1;
             EndFever();
             GenNotes(8);
         }
 
         public void Stop() { Playing = false; EndFever(); }
+
+        /// <summary>The score's top (2026-12-15, the user: it counts up from 0 "until it reaches 999999"; then the screen cracks,
+        /// the arrows stop coming and the song plays on): Maxed from then on.</summary>
+        public const int MaxScore = 999999;
+        public bool Maxed;
 
         /// <summary>press(d) while the song plays: the nearest note of that lane within 160 ms, judged; none: a ghost (the
         /// dancer dances anyway). `t`: the song's time of the press.</summary>
@@ -164,6 +169,7 @@ namespace SquishSquad.Games.Club.Machine
             int j = bd <= JudgeW[0] ? JPerfect : bd <= JudgeW[1] ? JGreat : JOk;
             Combo++; MaxCombo = Math.Max(MaxCombo, Combo);
             Score += JsRound(JudgePts[j] * (1 + Math.Min(Combo, 50) / 50.0) * (Fever ? 2 : 1));
+            if (Score >= MaxScore) { Score = MaxScore; Maxed = true; }
             Hits[j]++;
             if (!Fever) Hype = Math.Min(100, Hype + JudgeHype[j] + Math.Min(Combo, 30) * 0.05);
             _s.Judge(j, d); _s.Sound(SndHit, d);
@@ -234,7 +240,9 @@ namespace SquishSquad.Games.Club.Machine
         public void Frame(double t, double dt)
         {
             if (!Playing) return;
-            GenNotes(t + Lead);
+            // maxed out: no more arrows (the ones on their way gone, not missed); the song plays to its end
+            if (Maxed) { for (int i = Pj; i < Notes.Count; i++) if (Notes[i].J == 0) Notes[i].J = 3; Pj = Notes.Count; }
+            else GenNotes(t + Lead);
             while (Pj < Notes.Count && Notes[Pj].T < t - 0.16)
             {
                 var n = Notes[Pj];

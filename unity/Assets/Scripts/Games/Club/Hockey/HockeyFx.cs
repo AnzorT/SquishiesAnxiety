@@ -101,7 +101,9 @@ namespace SquishSquad.Games.Club.Hockey
             _nr = nl;
             for (int i = 0; i < 9; i++) { double a = R + 7, c = -SLOT + 18 + i * (2 * SLOT - 36) / 8; _gx[i] = PXs(a, c); _gy[i] = PYs(a, RZ); _gr[i] = 11 * Sc(a); }
             _qn = 0; double yq = PYs(RA, 8) + 15;
-            for (double x = 22; x < W - 10 && _qn < 30; x += 46) { _qx[_qn] = x; _qy[_qn] = yq; _qr[_qn] = 17; _qn++; }
+            // (none over our own goal's mouth: 2026-12-15, the user)
+            double gm = PXs(RA, SLOT) - SX0 + 14;
+            for (double x = 22; x < W - 10 && _qn < 30; x += 46) { if (Math.Abs(x - SX0) < gm) continue; _qx[_qn] = x; _qy[_qn] = yq; _qr[_qn] = 17; _qn++; }
             _mn = 0;
             for (double x = MQx + 10; x < MQx + MQw - 6; x += 21) { _mx[_mn] = x; _my[_mn] = MQy - 1; _mn++; }
             for (double y = MQy + 9; y < MQy + MQh - 4; y += 9) { _mx[_mn] = MQx + MQw + 1; _my[_mn] = y; _mn++; }
@@ -134,8 +136,12 @@ namespace SquishSquad.Games.Club.Hockey
             byte[] sp;
             if (Fl > .05)
             {
-                double w = Fl > 1 ? 1 : Fl * 2 > 1 ? 1 : Fl * 2;
-                v += ((Math.Sin(T * 26 + i * .35) > 0 ? 1.05 : .5) - v) * w;
+                // a goal (2026-12-15, the user: "a full leds run ... or flashing really hard"): for 0.5 s every light comes on
+                // in a run out from the middle of the table, bigger; then they all strobe hard; then the flash fades as before
+                double gt = (GoalFl - Fl) * 1.5, w = Fl > 1 ? 1 : Fl * 2 > 1 ? 1 : Fl * 2;
+                if (gt < .5) { double reach = gt / .5 * (W / 2 + 40), d = Math.Abs(x - W / 2); v = d < reach ? 1.2 : v * .25; r *= d < reach && d > reach - 90 ? 1.6 : 1.25; }
+                else if (gt < 1.5) { v = Math.Sin(T * 44) > 0 ? 1.2 : .08; r *= 1.3; }
+                else v += ((Math.Sin(T * 26 + i * .35) > 0 ? 1.05 : .5) - v) * w;
                 sp = RainR ? Rainbow[(i + (int)(T * 18)) % 12] : _fs ?? Spr(_k);
             }
             else sp = Spr(_k);
@@ -231,10 +237,11 @@ namespace SquishSquad.Games.Club.Hockey
         /// goal: the rainbow), the marquee says GOAL! or OH NO!.</summary>
         public void Goal(int who, byte[] ours)
         {
-            Fl = 1.4; RainR = Rv.K == "tutti" && who == 1;
+            Fl = GoalFl; RainR = Rv.K == "tutti" && who == 1;
             _fs = who == 0 ? ours : Rv.Lamp; MqGoal = who;
         }
         public byte[] FlashColour => _fs;
+        const double GoalFl = 1.4;
 
         /// <summary>fxStep: the clock, the chase (faster near match point), the flash fading, the ripples.</summary>
         public void Step(double dt, int sc0, int sc1)

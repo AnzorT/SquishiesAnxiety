@@ -86,11 +86,15 @@ namespace SquishSquad.Games.Club.Machine
         public const double ScrX = 282, ScrY = 122, ScrW = 288, ScrH = 134;
         // the screen's own layout: a set of four lanes (SOLO one in the middle; 1 VS 1 one each half), the receptors near the
         // top, the arrows coming up from below
-        public const double SetW = 130;
-        public static double LaneW => SetW / 4; public static double RecY => ScrH * 0.33; public static double ArrowBot => ScrH + 12;
+        // (2026-12-15, the user: the arrows "centered in the middle, span them so they use most of the width": SOLO's set
+        // 236 of the screen's 288 px, 1 VS 1's two as before; the arrows one size in both, as they were in 1 VS 1)
+        public const double SetW = 130, SoloSetW = 236;
+        public static double SetWOf(bool versus) => versus ? SetW : SoloSetW;
+        public static double LaneW => SetW / 4; public static double LaneWOf(bool versus) => SetWOf(versus) / 4;
+        public static double RecY => ScrH * 0.33; public static double ArrowBot => ScrH + 12;
         public static double ArrowSc => LaneW * 0.8 / 5.6;
         public static double SetCx(int set, bool versus) => versus ? ScrW * (set == 0 ? 0.25 : 0.75) : ScrW / 2;
-        public static double LaneCx(int set, bool versus, int l) => SetCx(set, versus) - SetW / 2 + l * LaneW + LaneW / 2;
+        public static double LaneCx(int set, bool versus, int l) => SetCx(set, versus) - SetWOf(versus) / 2 + l * LaneWOf(versus) + LaneWOf(versus) / 2;
 
         // ---- markup helpers ------------------------------------------------------------------------------------------------
         public static string F(double v) => UiSvg.F(v);
@@ -264,6 +268,9 @@ namespace SquishSquad.Games.Club.Machine
 
         /// <summary>A round button (70 x 70): the lane's ring and glow, a glassy middle, the white arrow; `on`: pressed (brighter,
         /// a wider glow, a white inner glow; the press's squash is the piece's transform).</summary>
+        /// <summary>The arrow on a round button, as big as the ones coming down onto it (FallSize; the user, 2026-12-15:
+        /// "the arrows on the buttons are smaller than the arrows that reach them"; was 33).</summary>
+        public const double BtnArrow = FallSize;
         public static MArt RoundButton(int d, bool on, double k)
         {
             var b = new StringBuilder(); var df = new StringBuilder();
@@ -279,8 +286,8 @@ namespace SquishSquad.Games.Club.Machine
             string inner = $"<circle cx=\"35\" cy=\"35\" r=\"35\" fill=\"url(#{rg})\"/>"
                 + $"<g clip-path=\"url(#{clip})\"><circle cx=\"35\" cy=\"35\" r=\"33\" fill=\"none\" stroke=\"{(on ? "#fff" : "rgba(255,255,255,.22)")}\" stroke-width=\"{(on ? 10 : 7)}\" filter=\"url(#{Blur(df, on ? 5 : 3.5)})\"/></g>"
                 + $"<circle cx=\"35\" cy=\"35\" r=\"33\" fill=\"none\" stroke=\"{c}\" stroke-width=\"4\"/>"
-                + $"<g transform=\"translate(35 36.2) scale({F(38 / 6.4)}) rotate({F(Rot[d])})\"><path d=\"{ArrowPath}\" fill=\"#000\" opacity=\".4\" transform=\"translate({F(Math.Sin(Rot[d] * Math.PI / 180) * 2 * 6.4 / 38)} {F(Math.Cos(Rot[d] * Math.PI / 180) * 2 * 6.4 / 38)})\"/></g>"
-                + $"<g transform=\"translate(35 35) scale({F(38 / 6.4)}) rotate({F(Rot[d])})\"><path d=\"{ArrowPath}\" fill=\"#fff\" stroke=\"{c}\" stroke-width=\".3\" stroke-linejoin=\"round\"/></g>";
+                + $"<g transform=\"translate(35 36.2) scale({F(BtnArrow / 5.6)}) rotate({F(Rot[d])})\"><path d=\"{ArrowPath}\" fill=\"#000\" opacity=\".4\" transform=\"translate({F(Math.Sin(Rot[d] * Math.PI / 180) * 2 * 5.6 / BtnArrow)} {F(Math.Cos(Rot[d] * Math.PI / 180) * 2 * 5.6 / BtnArrow)})\"/></g>"
+                + $"<g transform=\"translate(35 35) scale({F(BtnArrow / 5.6)}) rotate({F(Rot[d])})\"><path d=\"{ArrowPath}\" fill=\"#fff\" stroke=\"{c}\" stroke-width=\".3\" stroke-linejoin=\"round\"/></g>";
             if (on) b.Append(inner);
             else b.Append($"<g opacity=\".93\">{inner}</g>");
             return Make(b.ToString(), df.ToString(), -26, -26, 122, 122, k, 0, 0, 70, 70);
@@ -297,6 +304,62 @@ namespace SquishSquad.Games.Club.Machine
 
         // ---- the cards ----------------------------------------------------------------------------------------------------------
         /// <summary>A 4 x 4 square of a colour (stretched over the screen: the card's dim).</summary>
+        /// <summary>The screen cracked (999,999: the user, 2026-12-15): jagged lines from a hit right of the middle, rings of
+        /// short cracks round it and a few shards, in the stage's px (StageW x StageH), white over a dark edge; `tint` draws
+        /// it all one colour (the glitch's cyan and magenta copies).</summary>
+        public static MArt Crack(double k, string tint = null)
+        {
+            var b = new StringBuilder(); var r = new Random(999999);
+            double cx = 470, cy = 168;
+            string edge = tint ?? "rgba(20,6,40,.75)", line = tint ?? "#ffffff";
+            var main = new StringBuilder(); var thin = new StringBuilder();
+            int rays = 13;
+            var tips = new List<(double x, double y)>();
+            for (int i = 0; i < rays; i++)
+            {
+                double a = (i + r.NextDouble() * 0.6) * 2 * Math.PI / rays, len = 260 + r.NextDouble() * 420, x = cx, y = cy;
+                main.Append($"M{F(x)} {F(y)}");
+                int segs = 6 + r.Next(5);
+                for (int s = 0; s < segs; s++)
+                {
+                    double l = len / segs, aa = a + (r.NextDouble() - 0.5) * 0.55;
+                    x += Math.Cos(aa) * l; y += Math.Sin(aa) * l;
+                    main.Append($"L{F(x)} {F(y)}");
+                    tips.Add((x, y));
+                    if (r.NextDouble() < 0.35)
+                    {
+                        double ba = aa + (r.NextDouble() < 0.5 ? 1 : -1) * (0.5 + r.NextDouble() * 0.7), bl = 20 + r.NextDouble() * 60;
+                        thin.Append($"M{F(x)} {F(y)}L{F(x + Math.Cos(ba) * bl)} {F(y + Math.Sin(ba) * bl)}");
+                    }
+                }
+            }
+            // the rings round the hit: short cracks between the rays
+            foreach (double rr in new[] { 22.0, 48, 86 })
+            {
+                double a0 = r.NextDouble();
+                for (int i = 0; i < rays; i++)
+                {
+                    if (r.NextDouble() < 0.25) continue;
+                    double a1 = (i + a0) * 2 * Math.PI / rays, a2 = a1 + 2 * Math.PI / rays * (0.6 + r.NextDouble() * 0.4), q = rr * (0.85 + r.NextDouble() * 0.3);
+                    thin.Append($"M{F(cx + Math.Cos(a1) * q)} {F(cy + Math.Sin(a1) * q)}L{F(cx + Math.Cos(a2) * q * 1.05)} {F(cy + Math.Sin(a2) * q * 1.05)}");
+                }
+            }
+            if (tint == null)
+            {
+                // the hit's frosted middle and a few shards catching the light
+                b.Append($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"16\" fill=\"#ffffff\" fill-opacity=\".35\"/><circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"7\" fill=\"#ffffff\" fill-opacity=\".7\"/>");
+                for (int i = 0; i < 9; i++)
+                {
+                    double a = r.NextDouble() * 2 * Math.PI, d = 30 + r.NextDouble() * 120, sx = cx + Math.Cos(a) * d, sy = cy + Math.Sin(a) * d, s = 8 + r.NextDouble() * 14;
+                    b.Append($"<path d=\"M{F(sx)} {F(sy)}l{F(s)} {F(s * 0.3)}l{F(-s * 0.4)} {F(s * 0.8)}z\" fill=\"#e8fbff\" fill-opacity=\".28\"/>");
+                }
+                b.Append($"<path d=\"{main}\" fill=\"none\" stroke=\"{edge}\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>");
+                b.Append($"<path d=\"{thin}\" fill=\"none\" stroke=\"{edge}\" stroke-width=\"3\" stroke-linecap=\"round\"/>");
+            }
+            b.Append($"<path d=\"{main}\" fill=\"none\" stroke=\"{line}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>");
+            b.Append($"<path d=\"{thin}\" fill=\"none\" stroke=\"{line}\" stroke-opacity=\".8\" stroke-width=\"1.1\" stroke-linecap=\"round\"/>");
+            return Make(b.ToString(), "", 0, 0, StageW, StageH, k, 0, 0, StageW, StageH);
+        }
         public static MArt Solid(string color) => new MArt { Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\" viewBox=\"0 0 4 4\"><rect x=\"-1\" y=\"-1\" width=\"6\" height=\"6\" fill=\"{color}\"/></svg>", W = 4, H = 4, Bw = 4, Bh = 4, K = 1 };
         /// <summary>The card's big button (#ov .big): 50 high, green (play), pink (b3) or blue (b2); an icon before the label.</summary>
         public static MArt BigButton(string label, string kind, string icon, double k)
@@ -450,11 +513,11 @@ namespace SquishSquad.Games.Club.Machine
             {
                 for (int l = 0; l < 4; l++)
                 {
-                    double x = LaneCx(set, versus, l) - LaneW / 2;
-                    b.Append($"<rect x=\"{F(x)}\" y=\"{F(y0)}\" width=\"{F(LaneW)}\" height=\"{F(h)}\" fill=\"{LC[l]}\" fill-opacity=\".1\"/>");
+                    double x = LaneCx(set, versus, l) - LaneWOf(versus) / 2;
+                    b.Append($"<rect x=\"{F(x)}\" y=\"{F(y0)}\" width=\"{F(LaneWOf(versus))}\" height=\"{F(h)}\" fill=\"{LC[l]}\" fill-opacity=\".1\"/>");
                     b.Append($"<rect x=\"{F(x)}\" y=\"{F(y0)}\" width=\".8\" height=\"{F(h)}\" fill=\"{LC[l]}\" fill-opacity=\".4\"/>");
                 }
-                b.Append($"<rect x=\"{F(SetCx(set, versus) + SetW / 2)}\" y=\"{F(y0)}\" width=\".8\" height=\"{F(h)}\" fill=\"#fff\" fill-opacity=\".3\"/>");
+                b.Append($"<rect x=\"{F(SetCx(set, versus) + SetWOf(versus) / 2)}\" y=\"{F(y0)}\" width=\".8\" height=\"{F(h)}\" fill=\"#fff\" fill-opacity=\".3\"/>");
             }
             if (versus) b.Append($"<rect x=\"{F(ScrW / 2 - 0.6)}\" y=\"{F(ScrH * 0.06)}\" width=\"1.2\" height=\"{F(ScrH * 0.88)}\" fill=\"#fff\" fill-opacity=\".18\"/>");
             return Make(b.ToString(), "", 0, 0, ScrW, ScrH, k, 0, 0, ScrW, ScrH);
@@ -505,7 +568,7 @@ namespace SquishSquad.Games.Club.Machine
         public static MArt ScrFrame(double k) => Make($"<path d=\"{RR(0, 0, ScrW, ScrH, 5)} {RR(1.2, 1.2, ScrW - 2.4, ScrH - 2.4, 4)}\" fill-rule=\"evenodd\" fill=\"#0b0c10\"/>", "", 0, 0, ScrW, ScrH, k, 0, 0, ScrW, ScrH);
 
         // ---- the falling arrows (2026-12-11, the owner: the arrows in the game too, from the top down onto the round buttons) --
-        public const double FallSize = 52;
+        public const double FallSize = 46;   // (52 till 2026-12-15: one size with the buttons' arrows, BtnArrow)
         /// <summary>A falling arrow (FallSize across) in its lane's colour: a glow, a drop shadow, a white edge. Centred.</summary>
         public static MArt FallArrow(int l, double k)
         {
@@ -643,6 +706,8 @@ namespace SquishSquad.Games.Club.Machine
 
         /// <summary>A number with thousands' commas (toLocaleString), and as the score's six digits (fmt: 004,590).</summary>
         public static string Commas(int n) => n.ToString("#,0", CultureInfo.InvariantCulture);
+        /// <summary>The score as it counts up (no leading zeros, at most 999,999: the user, 2026-12-15).</summary>
+        public static string ScoreUp(int n) => Commas(Math.Max(0, Math.Min(MachineGame.MaxScore, n)));
         public static string Score6(int n) { var s = Math.Max(0, n).ToString("000000", CultureInfo.InvariantCulture); return s.Length == 6 ? s.Substring(0, 3) + "," + s.Substring(3) : s; }
     }
 }

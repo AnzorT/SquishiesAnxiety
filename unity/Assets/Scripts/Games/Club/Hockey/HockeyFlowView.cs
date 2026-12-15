@@ -306,10 +306,9 @@ namespace SquishSquad.Games.Club.Hockey
         // ================================================================================================================
         // 3. the match: the pause button (#pb, 52 px, right 16, top 12) and the pause card (#cPause: 580 x 163 at 295, 188)
         // ================================================================================================================
-        ScreenPiece _pb, _pause;
-        double PbX => _w - (16 + 52) * _kh;   // (to the screen's right edge, as the sketch's to its stage's)
-        double PbY => Y(12);
-        bool OnPb(float x, float y) => In(PbX - 10 * _kh, PbY - 6 * _kh, 72 * _kh, 72 * _kh, x, y);
+        ScreenPiece _pause;
+        // (2026-12-15, the user: no pause button top right, the back orb top left: it stops the match on the pause card)
+        bool OnPb(float x, float y) => OnOrb(x, y);
         void PlayPieces()
         {
             foreach (var p in _play.Frame(_now())) _list.Add(p);
@@ -329,18 +328,10 @@ namespace SquishSquad.Games.Club.Hockey
                 return;
             }
             if (!_play.Playing) return;
-            if (_pb == null)
             {
-                float d = 52 * k;
-                var s = new UiSvg(d, d + 4 * k);
-                s.Box(0, 4 * k, d, d, new BoxStyle { Background = "#b9770e", Radius = d / 2 });
-                s.Box(0, 0, d, d, new BoxStyle { Gradient = new[] { "#ffe27a", "#f2aa1c" }, Radius = d / 2, BorderWidth = 3 * k, BorderColor = "#b9770e" });
-                // ❚❚ (22 px)
-                s.Box(d / 2 - 7.5f * k, d / 2 - 8 * k, 5.5f * k, 16 * k, new BoxStyle { Background = BR, Radius = 1.5f * k });
-                s.Box(d / 2 + 2 * k, d / 2 - 8 * k, 5.5f * k, 16 * k, new BoxStyle { Background = BR, Radius = 1.5f * k });
-                _pb = Pc("pause button", 4 * k); _pb.Svg = s.Markup; _pb.W = s.W; _pb.H = s.H;
+                double x = X(19), y = Y(17), s = _kh;
+                _back.Transform = Held(_press == "pb", x, y, 62 * s, 66 * s) * Affine.Translate(x, y) * Affine.ScaleBy(s, s); _back.Opacity = 1; _list.Add(_back);
             }
-            _pb.Transform = Held(_press == "pb", PbX, PbY, 52 * _kh, 52 * _kh) * Affine.Translate(PbX, PbY); _list.Add(_pb);
         }
 
         // ================================================================================================================

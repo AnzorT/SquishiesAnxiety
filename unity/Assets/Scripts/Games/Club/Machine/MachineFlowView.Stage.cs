@@ -266,7 +266,7 @@ namespace SquishSquad.Games.Club.Machine
                     AddPic(_beams[i], _Wm * Affine.Translate(bm[0] + 60, MachineArt.BeamTop) * Affine.Rotate(ang) * Affine.Translate(-60, -MachineArt.BeamTop), _beamOp);
                 }
             // the cabinet (pumping on the beat about its bottom middle), its bulbs, its screen
-            var mc = _Wm * Affine.Translate(MachineArt.OX, MachineArt.OY) * Affine.ScaleBy(_pump, _pump) * Affine.Translate(-MachineArt.OX, -MachineArt.OY);
+            var mc = _Wu * Affine.Translate(MachineArt.OX, MachineArt.OY) * Affine.ScaleBy(_pump, _pump) * Affine.Translate(-MachineArt.OX, -MachineArt.OY);
             Add(_cab, mc);
             Add(_bulbs[(int)Math.Floor(b) & 3], mc);
             ScreenPieces(mc * Affine.Translate(MachineArt.ScrX, MachineArt.ScrY));
@@ -283,13 +283,13 @@ namespace SquishSquad.Games.Club.Machine
                 if (!Ready(pic)) pic = _crowdFrames[c][0][0];   // (still loading: its first frame meanwhile)
                 _crowd[c].Picture = pic;
                 double s = dk / m.K;
-                AddPic(_crowd[c], _Wm * Affine.Translate(_crowdX[c] + (m.Box[0] - m.X) * s, MachineArt.Floor + (m.Box[1] - m.Y) * s) * Affine.ScaleBy(s, s));
+                AddPic(_crowd[c], _Wu * Affine.Translate(_crowdX[c] + (m.Box[0] - m.X) * s, MachineArt.Floor + (m.Box[1] - m.Y) * s) * Affine.ScaleBy(s, s));
             }
             // the mats (one, or two side by side) and their lit panels
             var mats = _vsLayout ? MachineArt.MatVs : MachineArt.MatSolo;
             for (int i = 0; i < mats.Length; i++)
             {
-                var mm = _Wm * Affine.Translate(mats[i] - MachineArt.MatCx, MachineArt.MatTop);
+                var mm = _Wu * Affine.Translate(mats[i] - MachineArt.MatCx, MachineArt.MatTop);
                 AddPic(_mat[i], mm);
                 for (int l = 0; l < 4; l++) if (_pad[i][l] > 0) AddPic(_pads[i][l], mm * Affine.Translate(PadBox[l][0], PadBox[l][1]), _pad[i][l]);
             }
@@ -299,7 +299,7 @@ namespace SquishSquad.Games.Club.Machine
                 var o = _dn[i];
                 if (o.Op <= 0.004) continue;
                 o.Rig.SetExt(o.D.Ext);
-                AddPic(o.P, _Wm * Affine.Translate(o.X - 170 * o.K + o.D.Bx, o.Y - 308.04 * o.K + o.D.By) * Affine.ScaleBy(3.4 * o.K, 3.4 * o.K), o.Op);
+                AddPic(o.P, _Wu * Affine.Translate(o.X - 170 * o.K + o.D.Bx, o.Y - 308.04 * o.K + o.D.By) * Affine.ScaleBy(3.4 * o.K, 3.4 * o.K), o.Op);
             }
             // the stars and confetti
             Array.Clear(_ptUsed, 0, _ptUsed.Length);
@@ -311,7 +311,7 @@ namespace SquishSquad.Games.Club.Machine
                 if (j >= 12) continue;
                 while (pool.Count <= j) { var a = _ptArts[s].A; pool.Add(new Pa { A = a, P = new ScreenPiece { Id = "dm pt " + s + " " + pool.Count, Svg = a.Svg, W = a.W, H = a.H, Margin = 0 } }); }
                 double sc = p.R / 5;
-                Add(pool[j], _Wm * Affine.Translate(p.X, p.Y) * Affine.Rotate(p.Rot * 180 / Math.PI) * Affine.ScaleBy(sc, sc), Math.Min(1, (p.Life - p.L) * 3));
+                Add(pool[j], _Wu * Affine.Translate(p.X, p.Y) * Affine.Rotate(p.Rot * 180 / Math.PI) * Affine.ScaleBy(sc, sc), Math.Min(1, (p.Life - p.L) * 3));
             }
             // FEVER's flash on the beat
             if (_g.Fever) AddPic(_flash, _Wm, 0.25 + 0.5 * _kk);

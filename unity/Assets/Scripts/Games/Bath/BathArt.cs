@@ -93,13 +93,10 @@ namespace SquishSquad.Games.Bath
         public static (string svg, float w, float h) NameTag(string name, int n, int of)
         {
             var st = new TextStyle { Font = Display, Size = 30 };
-            float w = Math.Max(UiSvg.BoxWidth(name, st) + 16, 116), h = 70;
+            // (no BATH n OF m tag under it: 2026-12-15, the user)
+            float w = Math.Max(UiSvg.BoxWidth(name, st) + 16, 116), h = 44;
             var s = new UiSvg(w, h);
             Out(s, name, 0, 30, 30, "#fff0c4", BR, true);
-            string tag = "BATH " + n.ToString(CultureInfo.InvariantCulture) + " OF " + of.ToString(CultureInfo.InvariantCulture);
-            s.Raw($"<rect x=\"0\" y=\"44\" width=\"112\" height=\"22\" rx=\"11\" fill=\"#fff\"/><rect x=\"2\" y=\"46\" width=\"108\" height=\"18\" rx=\"9\" fill=\"#ff8a3d\"/>");
-            var ts = new TextStyle { Font = Display, Size = 12.5f, Color = "#fff", LetterSpacing = 0.6f };
-            s.Text(tag, 0, 46 + (18 - UiSvg.LineBox(ts)) / 2, ts, 112, 0.5f);
             return (s.Markup, w, h);
         }
 

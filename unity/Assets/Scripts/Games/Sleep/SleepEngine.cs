@@ -577,7 +577,7 @@ namespace SquishSquad.Games.Sleep
             }
             if (V != null) Visit(dt); else { Next -= dt; if (Next <= 0) Spawn(); }
             if (Freeze != 0 || Over != null) return;
-            if (!L.Blitz) { if (Party >= 100) { Party = 100; End("full"); } else if (Left <= 0) { Left = 0; End("time"); } }
+            if (!L.Blitz) { if (Party >= 100) { Party = 100; End("full"); } }   // (no clock: the night ends full or out of hearts; the user, 2026-12-15)
             else if (Party >= 100) { Party = 100; AtGate = true; Emit(SleepEvent.Gate); }
         }
 

@@ -535,8 +535,8 @@ namespace SquishSquad.Games.Hop
         // below 1). The take-backs: RETRYs and rescues (no UNDO since 2026-11-17, no RESTART since 2026-12-12).
         public static int StarsFor(int takebacks, bool hinted)
         {
-            int s = takebacks == 0 ? 3 : takebacks <= 3 ? 2 : 1;
-            return Math.Max(1, s - (hinted ? 1 : 0));
+            // (a hint costs no star since 2026-12-15, the user: one hint a level for an ad, then gems: Shared/HintOffer)
+            return takebacks == 0 ? 3 : takebacks <= 3 ? 2 : 1;
         }
 
         // A quick check before the search: on a chessboard colouring the hops alternate colours, so the visits to

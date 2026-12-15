@@ -209,6 +209,16 @@ static partial class Program
         Until(a, () => a.Game.Fever || a.Now != MachineFlowView.Page.Play, 2400);
         Run(a, 400);
         Save(a, "6-fever");
+        // 6b. 999,999 (the user, 2026-12-15): the score tops out, the screen cracks and glitches, no more arrows, the song on
+        if (a.Now == MachineFlowView.Page.Play && a.Game.Playing)
+        {
+            a.Game.Score = MachineGame.MaxScore - 5;
+            Until(a, () => a.Game.Maxed || a.Now != MachineFlowView.Page.Play, 3000);
+            Run(a, 120);
+            Save(a, "6b-maxed");
+            Run(a, 1900);
+            Save(a, "6c-maxed-calm");
+        }
         Until(a, () => a.Now == MachineFlowView.Page.Result, 4000);
         Run(a, 1600);
         Save(a, "7-result-solo");

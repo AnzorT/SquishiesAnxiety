@@ -190,11 +190,27 @@ namespace SquishSquad.Games.Sleep
         /// <summary>The hearts' pill (view.js hH): `max` hearts, `left` of them full.</summary>
         public static (string svg, float w, float h) Hearts(int left, int max)
         {
-            float w = 30 + max * 28, h = 46;
+            // Squishdoku's wooden hearts pill (as YardGameModel.TopPill without its bar: SdArt.Plaque's wood, 20 dp hearts 2
+            // apart; 2026-12-15, the user: the hearts restyled), 1.15x
+            const float k = 1.15f;
+            int n = Math.Max(3, max);
+            float pw = 2 + 8 + (n * 20 + (n - 1) * 2) + 8 + 2, w = pw * k, h = 46 * k;
             var s = new UiSvg(w, h);
-            s.Raw($"<rect x=\"0\" y=\"0\" width=\"{F(w)}\" height=\"{F(h)}\" rx=\"23\" fill=\"{BR}\"/><rect x=\"3\" y=\"3\" width=\"{F(w - 6)}\" height=\"{F(h - 6)}\" rx=\"20\" fill=\"#fff6e4\"/>");
-            for (int i = 0; i < max; i++)
-                s.Raw($"<path transform=\"translate({F(29 + i * 28)} 22)\" d=\"M0 11l-10.5-10a6.6 6.6 0 0 1 10.5-8a6.6 6.6 0 0 1 10.5 8z\" fill=\"{(i < left ? "#ff4f6d" : "#d9c9bb")}\" stroke=\"{BR}\" stroke-width=\"2.6\" stroke-linejoin=\"round\"/>");
+            s.Open($"transform=\"scale({F(k)})\"");
+            const string edge = "#6b4426";
+            s.Box(0, 3, pw, 43, new BoxStyle { Background = edge, Radius = 21.5f });
+            s.Box(0, 0, pw, 43, new BoxStyle { Gradient = new[] { "rgb(248,220,174)", "rgb(217,160,102)", "rgb(168,110,58)" }, Radius = 21.5f, BorderWidth = 1.5f, BorderColor = edge });
+            s.Box(3.5f, 3.5f, pw - 7, 36, new BoxStyle { Gradient = new[] { "rgb(242,204,152)", "rgb(222,170,112)", "rgb(196,140,82)" }, Radius = 18 });
+            s.Box(14, 3.5f, pw - 28, 1.5f, new BoxStyle { Background = "rgba(255,255,255,0.55)" });
+            const string heart = "M12 21 C5 15.5 2 12 2 7.8 C2 4.6 4.4 2.5 7.2 2.5 C9.2 2.5 11 3.6 12 5.4 C13 3.6 14.8 2.5 16.8 2.5 C19.6 2.5 22 4.6 22 7.8 C22 12 19 15.5 12 21 Z";
+            for (int i = 0; i < n; i++)
+            {
+                float hx = 10 + i * 22, hy = 11.5f;
+                s.Raw(i < left
+                    ? $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(20 / 24f)})\"><path d=\"{heart}\" fill=\"#ff4d7d\" stroke=\"#a3123f\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M6.5 7 C7 5.6 8.2 5 9.2 5.2\" stroke=\"#ffd6e4\" stroke-width=\"1.8\" stroke-linecap=\"round\" fill=\"none\"/></g>"
+                    : $"<g transform=\"translate({F(hx)} {F(hy)}) scale({F(20 / 24f)})\"><path d=\"{heart}\" fill=\"rgba(107,68,38,0.3)\" stroke=\"#ffffff\" stroke-width=\"2\"/></g>");
+            }
+            s.Close();
             return (s.Markup, w, h);
         }
 

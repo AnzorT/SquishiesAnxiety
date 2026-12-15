@@ -22,6 +22,7 @@ namespace SquishSquad.Games.Shared
             HopSave.To = on ? (u, c, x, p, l) => GameSaves.Save("hop", u, c, x, p, l) : null;
             SdSave.To = on ? (u, c, x, p, l) => GameSaves.Save("squishdoku", u, c, x, p, l) : null;
             SdSave.BlitzSave = on ? GameSaves.BlitzSave : (System.Func<int, System.Threading.Tasks.Task<string>>)null;
+            HintOffer.ServerSpend = on ? GameSaves.HintGems : (System.Func<System.Threading.Tasks.Task<string>>)null;
         }
 
         /// <summary>A profile's coins `n` more (as the account will have them once its write lands: the results' ×2,

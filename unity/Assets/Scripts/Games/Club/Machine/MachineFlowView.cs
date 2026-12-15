@@ -83,6 +83,10 @@ namespace SquishSquad.Games.Club.Machine
         readonly float _w, _h;
         readonly double _K, _ox, _oy, _Kh;
         readonly Affine _Wm;
+        /// <summary>The stage's things on the floor (the cabinet, its screen, the crowd, the mats, the dancers, their bits):
+        /// Lift stage px higher than the room (2026-12-15, the user: "a little more up").</summary>
+        readonly Affine _Wu;
+        const double Lift = 14;
         readonly Func<double> _nowMs;
         readonly List<string> _squad;
         readonly MachineGame _g;
@@ -97,6 +101,7 @@ namespace SquishSquad.Games.Club.Machine
             _ox = (wDp - MachineArt.StageW * _K) / 2; _oy = (hDp - MachineArt.StageH * _K) / 2;
             _Kh = Math.Min(wDp / MachineArt.StageW, hDp / MachineArt.StageH);
             _Wm = Affine.Translate(_ox, _oy) * Affine.ScaleBy(_K, _K);
+            _Wu = _Wm * Affine.Translate(0, -Lift);
             _squad = squad != null && squad.Count > 0 ? new List<string>(squad) : new List<string> { "mittens" };
             _g = new MachineGame(this);
             _t = nowMs();
@@ -353,7 +358,7 @@ namespace SquishSquad.Games.Club.Machine
         double Cy(double y) => _h / 2 + (y - MachineArt.StageH / 2) * _Kh;
         // (2026-12-11, the owner: 3 dp more between the two buttons of each corner)
         static readonly double[] BtnStageX = { 12, 90, 692, 770 };
-        const double BtnGap = 3;
+        const double BtnGap = 12;   // (3 till 2026-12-15: the user, "a small distance" between the buttons)
         double BtnX(int d) => d < 2 ? Lx(BtnStageX[d]) + (d == 1 ? BtnGap : 0) : Rx(BtnStageX[d]) - (d == 2 ? BtnGap : 0);
 
         // ---- a drawn piece: its picture and where its units are ------------------------------------------------------------------
@@ -406,7 +411,7 @@ namespace SquishSquad.Games.Club.Machine
             _tugRival = new GlyphLine("tug rival", MachineArt.Font, 17, "#ffb0e0", MachineArt.Ink, 4, 2, MachineArt.Ink, 20, 0, k);
             _tugBack = Pc("tug back", MachineArt.TugBack(k)); _tugMine = Pc("tug mine", MachineArt.TugFill(false, k), 0); _tugTheirs = Pc("tug theirs", MachineArt.TugFill(true, k), 0);
             _tugKnob = Pc("tug knob", MachineArt.TugKnob(k));
-            _score.Set("000,000");
+            _score.Set("0");
             _bPause = new Btn { Hud = true, Grow = 6, Do = Pause };
         }
         MArt PopWord(string text, double size, string col) => MachineArt.Word(text, size, col, MachineArt.Ink, 7, 4, MachineArt.Ink, _Kh, 0, size);
@@ -453,16 +458,17 @@ namespace SquishSquad.Games.Club.Machine
                 FallArrows();
             }
             if (!play) return;
-            // the pause orb (under the pause card)
+            // the back orb, top left (2026-12-15, the user: a back arrow, not a pause): it stops the song on the pause card
+            // (RESUME / QUIT), as Android's back does
             var orbM = Hud(Lx(10), Ty(8));
             if (_held == _bPause) orbM = About(Lx(30), Ty(28), 0.92, 0.92) * orbM;
-            Add(_pauseOrb, orbM);
-            _bPause.A = Now == Page.Play ? _pauseOrb.A : null; _bPause.X = Lx(10); _bPause.Y = Ty(8);
+            Add(_backOrb, orbM);
+            _bPause.A = Now == Page.Play ? _backOrb.A : null; _bPause.X = Lx(10); _bPause.Y = Ty(8);
             if (_g.Versus) TugPieces();
             else
             {
                 // SOLO: the score, top middle (nothing else: the owner)
-                if (_shownScore != _g.Score) { _shownScore = _g.Score; _score.Set(MachineArt.Score6(_g.Score)); }
+                if (_shownScore != _g.Score) { _shownScore = _g.Score; _score.Set(MachineArt.ScoreUp(_g.Score)); }
                 _score.Add(this, Hud(Cx(426) - _score.Width * _Kh / 2, Ty(6)), 1);
             }
             // the pops: the judgement over the side of its lane's buttons, the banner (specials, FEVER) in the middle
@@ -530,7 +536,7 @@ namespace SquishSquad.Games.Club.Machine
             string title = vs ? (o > 0 ? "YOU WIN!" : o == 0 ? "A DRAW!" : _rivalUp + " WINS!") : _resStars >= 1 ? "SONG CLEAR!" : "TRY AGAIN!";
             _rTitle = Pc("r h1 " + title, H1(title));
             for (int i = 0; i < 3; i++) _rStar[i] = Pc("r star " + i + (i < _resStars ? " lit" : ""), MachineArt.Star(i < _resStars, k * 1.0));
-            _rScore = Pc("r score", MachineArt.Word(vs ? "YOU " + MachineArt.Score6(_g.Score) + "    " + _rivalUp + " " + MachineArt.Score6(_g.Rival) : "SCORE " + MachineArt.Score6(_g.Score), 26, "#fff", MachineArt.Ink, 5, 3, MachineArt.Ink, k));
+            _rScore = Pc("r score", MachineArt.Word(vs ? "YOU " + MachineArt.ScoreUp(_g.Score) + "    " + _rivalUp + " " + MachineArt.ScoreUp(_g.Rival) : "SCORE " + MachineArt.ScoreUp(_g.Score), 26, "#fff", MachineArt.Ink, 5, 3, MachineArt.Ink, k));
             var h = _g.Hits;
             _rStats = Pc("r stats", MachineArt.Word($"MAX COMBO {_g.MaxCombo}    PERFECT {h[0]}   GREAT {h[1]}   OK {h[2]}   MISS {h[3]}", 15, "#fff", MachineArt.Ink, 4, 0, null, k));
             string gain = "+" + _resCoins + " COINS   +" + _resXp + " XP";
@@ -602,6 +608,49 @@ namespace SquishSquad.Games.Club.Machine
             }
         }
 
+        // ---- 999,999: the screen cracks, glitching (the user, 2026-12-15), the song plays on with no more arrows --------------
+        Pa _crack, _crackC, _crackM; readonly Pa[] _glitch = new Pa[4];
+        double _maxedAt = -1;
+        void CrackPieces()
+        {
+            bool on = _g.Maxed && (Now == Page.Play || Now == Page.Paused || Now == Page.Result);
+            if (!on) { _maxedAt = -1; return; }
+            if (_maxedAt < 0) _maxedAt = _t;
+            if (_crack == null)
+            {
+                double k = Math.Max(_w / MachineArt.StageW, _h / MachineArt.StageH);
+                _crack = Pc("crack", MachineArt.Crack(k), 0); _crackC = Pc("crack c", MachineArt.Crack(k, "#3ff0ff"), 0); _crackM = Pc("crack m", MachineArt.Crack(k, "#ff3fd0"), 0);
+                string[] gc = { "rgba(63,240,255,.42)", "rgba(255,63,208,.4)", "rgba(255,255,255,.55)", "rgba(10,4,30,.6)" };
+                for (int i = 0; i < 4; i++) _glitch[i] = Pc("glitch " + i, MachineArt.Solid(gc[i]), 0);
+            }
+            double u = (_t - _maxedAt) / 1000;
+            // the hit: the cracks race out over 0.25 s from the middle, the screen jolts
+            double grow = Math.Min(1, u / 0.25), kx = _w / MachineArt.StageW, ky = _h / MachineArt.StageH;
+            const double hx = 470, hy = 168;
+            // glitch bursts: hard for the first 1.6 s, then one ~0.35 s burst every 2.2 s
+            double ph = u < 1.6 ? 0 : (u - 1.6) % 2.2;
+            bool burst = u < 1.6 || ph < 0.35;
+            int tick = (int)Math.Floor(_t / 60);
+            double H(int s) { double v = Math.Sin(tick * 12.9898 + s * 78.233) * 43758.5453; return v - Math.Floor(v); }
+            double jx = burst ? (H(1) - 0.5) * 10 * _Kh : 0, jy = burst ? (H(2) - 0.5) * 4 * _Kh : 0;
+            // (the crack's units are the stage's px: stretched over the whole screen)
+            var crackM = Affine.Translate(jx, jy) * Affine.ScaleBy(kx, ky) * Affine.Translate(hx, hy) * Affine.ScaleBy(grow, grow) * Affine.Translate(-hx, -hy);
+            if (burst)
+            {
+                Add(_crackC, Affine.Translate(-3 * _Kh, 0) * crackM, 0.7);
+                Add(_crackM, Affine.Translate(3 * _Kh, 1 * _Kh) * crackM, 0.7);
+            }
+            Add(_crack, crackM);
+            if (!burst) return;
+            // the bands: torn strips of colour across the screen, new every 60 ms
+            for (int i = 0; i < 4; i++)
+            {
+                if (H(10 + i) < 0.3) continue;
+                double y = H(20 + i) * _h, bh = (2 + H(30 + i) * (i == 3 ? 26 : 12)) * _Kh, x = (H(40 + i) - 0.3) * _w * 0.4, w = _w * (0.5 + H(50 + i) * 0.8);
+                Add(_glitch[i], Affine.Translate(x, y) * Affine.ScaleBy(w / 4.0, bh / 4.0));
+            }
+        }
+
         // ---- every frame ----------------------------------------------------------------------------------------------------
         public List<ScreenPiece> Pieces()
         {
@@ -612,6 +661,7 @@ namespace SquishSquad.Games.Club.Machine
             _list.Clear();
             StagePieces();
             HudPieces();
+            CrackPieces();
             CardPieces();
             WarmPieces();
             return _list;

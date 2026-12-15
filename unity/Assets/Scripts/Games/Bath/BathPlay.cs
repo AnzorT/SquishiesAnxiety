@@ -334,7 +334,7 @@ namespace SquishSquad.Games.Bath
         {
             double dirt = c.Dirt = DirtOf(c.Key);
             var kinds = new List<string> { "mud" };
-            if (dirt >= 0.4 && !NoEars(c.Key)) kinds.Add("ear");
+            // (no ears: the ear pick's gone; 2026-12-15, the user)
             if (dirt >= 0.62) kinds.Add("head");
             int n = (int)Clamp(Math.Round(dirt * 6), kinds.Count, 6);
             var want = new List<string>(kinds);
@@ -575,7 +575,11 @@ namespace SquishSquad.Games.Bath
         }
         void ToStage(float x, float y) { _px = (x - _ox) / _k - _cam; _py = (y - _oy) / _k; }
         bool OnBack(float x, float y) { var b = Hud(19, 17); return x >= b.E && x <= b.E + 62 * _kh && y >= b.F && y <= b.F + 66 * _kh; }
-        bool OnTool(int i, float x, float y) { var b = Hud(1104, 132 + i * 86); return Hyp(x - b.E, y - b.F) < 36 * _kh; }
+        bool OnTool(int i, float x, float y) { if (i == EarTool) return false; var b = Hud(1104, ToolY(i)); return Hyp(x - b.E, y - b.F) < 36 * _kh; }
+        /// <summary>The ear pick's slot: not shown nor touched (2026-12-15, the user: "we don't have it anymore"); the other
+        /// three tools down the right, centred where the four were.</summary>
+        const int EarTool = 2;
+        static double ToolY(int i) => 132 + 43 + (i < EarTool ? i : i - 1) * 86;
         static double Hyp(double a, double b) => Math.Sqrt(a * a + b * b);
 
         void Pick(string id)
@@ -1420,11 +1424,12 @@ namespace SquishSquad.Games.Bath
             var j = Job(); string ht = HintTool(); var w = _cur ?? _seated;
             for (int i = 0; i < 4; i++)
             {
+                if (i == EarTool) continue;
                 bool sel = BathArt.ToolId[i] == _tool, hot = BathArt.ToolId[i] == ht, dim = !sel && !hot && IdleTool(i);
                 int tk = (sel ? 1 : 0) | (hot ? 2 : 0);
                 if (_toolFor[i] != tk) { _toolFor[i] = tk; SetSvg(_toolP[i], BathArt.ToolButton(i, sel, hot)); }
                 double pulse = hot ? 1 + 0.065 * (1 - Math.Cos(_t * 2 * Math.PI / 0.9)) : 1;
-                _toolP[i].Transform = Hud(1104, 132 + i * 86) * S(kh * pulse) * Affine.Translate(-40, -38); _toolP[i].Opacity = dim ? 0.5f : 1; L.Add(_toolP[i]);
+                _toolP[i].Transform = Hud(1104, ToolY(i)) * S(kh * pulse) * Affine.Translate(-40, -38); _toolP[i].Opacity = dim ? 0.5f : 1; L.Add(_toolP[i]);
                 if (w == null || _finishing > 0 || _endAt > 0) continue;
                 string what = BathArt.ToolKind[i] == "foam" ? "SUDS" : BathArt.ToolKind[i] == "mud" ? "MUD" : BathArt.ToolKind[i] == "ear" ? "EARS" : "HAIR";
                 int all = 0, left = 0;
@@ -1434,7 +1439,7 @@ namespace SquishSquad.Games.Bath
                 bool now = j.tool == BathArt.ToolId[i];
                 int lk = left * 2 + (now ? 1 : 0);
                 if (_labelFor[i] != lk) { _labelFor[i] = lk; SetSvg(_labelP[i], BathArt.ToolLabel(what, left, now)); }
-                _labelP[i].Transform = Hud(1064, 132 + i * 86) * S(kh) * Affine.Translate(-_labelP[i].W, -15); L.Add(_labelP[i]);
+                _labelP[i].Transform = Hud(1064, ToolY(i)) * S(kh) * Affine.Translate(-_labelP[i].W, -15); L.Add(_labelP[i]);
             }
             // under the tub: a tip the first time (Duchess is ticklish), else the next step and its tool
             string text = null, icon = null; double tipU = 1;

@@ -558,11 +558,13 @@ namespace SquishSquad.Games.Hop
         }
 
         // ---- the hint -------------------------------------------------------------------------------------------------
+        // HINT (2026-12-15, the user): the level's first for a rewarded ad (free with Remove Ads), then gems (HintOffer); no
+        // card first, no star off
+        readonly global::SquishSquad.Games.Shared.HintOffer _hints = new global::SquishSquad.Games.Shared.HintOffer();
         void AskHint()
         {
             if (G.Won || G.Busy || _phase != "play") return;
-            if (G.Hinted) WatchHint();
-            else SetHintAsk(true);
+            _hints.Press(AdsFree, () => AdReady, back => AdHook.Show(back), Profile, () => Later(200, GiveHint), m => Say(m, small: true));
         }
         void WatchHint()
         {
@@ -728,7 +730,7 @@ namespace SquishSquad.Games.Hop
             G.Hist = new List<HopState>();
             G.Moves = new List<int>();
             G.OkAt = new List<bool> { true };
-            if (forget) { G.Hinted = false; G.Takebacks = 0; }
+            if (forget) { G.Hinted = false; G.Takebacks = 0; _hints.NewLevel(); }
             G.Over = false;
             G.Won = false;
             G.Busy = false;
@@ -1053,6 +1055,9 @@ namespace SquishSquad.Games.Hop
         KeyLoop _starBob, _pBreathe, _glowPulse, _sway, _sweatLoop;
         readonly List<Btn> _btns = new List<Btn>();
         Btn _hintBtn;
+        HopLayer _hintTv;
+        string _hintLook;
+        global::SquishSquad.Games.Shared.HintArt _hintArt;
         readonly Btn[] _keys = new Btn[4];
         readonly HopLayer[] _arrows = new HopLayer[4];
         readonly bool?[] _arrowLit = new bool?[4];
@@ -1078,6 +1083,7 @@ namespace SquishSquad.Games.Hop
                 float bx = W - RightW + 6;
                 _hintBtn = new Btn(this, "btn-hint-off", bx, H - 10 - 55, 120, 50, 5, O_BUTTONS + 2, () => AskHint());
                 _btns.Add(_hintBtn);
+                _hintTv = Add("hint tv", O_BUTTONS + 4);
             }
             // the arrow keys (DPad), bottom left (the user, 2026-11-17): a cross of four 50 x 41 keys (a 37 tall ring on a 4
             // dp lip), each row 40 below the last; a hop each press, as soon as the finger lands
@@ -1489,8 +1495,22 @@ namespace SquishSquad.Games.Hop
             }
             if (!_blitz)
             {
-                _hintBtn.SetLook(!playing || (_view.Hinted && !AdsFree && !AdReady) ? "btn-hint-off" : "btn-hint-on");
+                // the hint's look: the ad's gold with its TV rocking, then the gems' cyan (HintArt)
+                string hl = _hints.Look + (!playing || _hints.Paying ? "-off" : "");
+                if (hl != _hintLook)
+                {
+                    _hintLook = hl;
+                    _hintArt = global::SquishSquad.Games.Shared.HintArt.Make(_hints.Look, 120, 17, hl.EndsWith("-off", StringComparison.Ordinal));
+                    _hintBtn.SetArt(hl, _hintArt.Lip, _hintArt.Face, _hintArt.W, _hintArt.RingH);
+                    if (_hintArt.Tv != null) _hintTv.Svg(_hintArt.Tv, _hintArt.TvSize, _hintArt.TvSize, 3);
+                }
                 _hintBtn.Draw();
+                _hintTv.Opacity = _hintArt.Tv != null ? 1 : 0;
+                if (_hintArt.Tv != null)
+                {
+                    float ts = _hintArt.TvSize;
+                    _hintTv.Transform = _hintBtn.FaceAt * Affine.Translate(_hintArt.TvX, _hintArt.TvY) * About(ts, ts, Affine.Rotate(global::SquishSquad.Games.Shared.HintArt.TvTurn(_tk.Now)));
+                }
                 RefreshSave();   // (the rescue card's row, while it's up)
             }
             else BlitzDraw();
@@ -1731,6 +1751,16 @@ namespace SquishSquad.Games.Hop
                 _lip = g.Add(look + " lip", order);
                 _face = g.Add(look + " face", order + 1);
                 SetLook(look);
+            }
+
+            /// <summary>Its own pictures (the hint's: HintArt) in place of an exported look; `key` names them.</summary>
+            public void SetArt(string key, string lip, string face, float w, float h)
+            {
+                if (key == _look) return;
+                _look = key;
+                On = !key.EndsWith("-off", StringComparison.Ordinal);
+                _lip.Svg(lip, w, h);
+                _face.Svg(face, w, h);
             }
 
             public void SetLook(string key)

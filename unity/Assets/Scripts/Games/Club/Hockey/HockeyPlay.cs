@@ -96,12 +96,18 @@ namespace SquishSquad.Games.Club.Hockey
         readonly ScreenPiece[] _sign = new ScreenPiece[2], _fan = new ScreenPiece[6], _yay = new ScreenPiece[2], _puff = new ScreenPiece[8], _digit = new ScreenPiece[3];
         readonly Dictionary<string, ScreenPiece> _mq = new Dictionary<string, ScreenPiece>();
         RigSlot _slotA, _slotB;
+        // the far goal's rail (2026-12-15, the user: the LEDs over the rival's goal sat over a hole; "something above them that
+        // shows it's the table carrying on"): the table's own far rail, a goal's width to its left, drawn again over the top of
+        // the goal's mouth (table-*.png: the mouth 479.5-690 stage px across, the rail's lit top, edge and face 18-50 px under
+        // the picture's top; the mouth's bottom 8 px stay open). Ours, at the near end, has no LEDs over it at all.
+        ScreenPiece _bridge;
+        const double MouthX0 = 479.5, MouthX1 = 690, BridgeY0 = 18, BridgeY1 = 50;
         string _bgName, _tableName; readonly string[] _signName = new string[2];
         static ScreenPiece Pc(string id, float margin = 0) => new ScreenPiece { Id = "hk " + id, Margin = margin };
 
         void Build()
         {
-            _bg = Pc("bg"); _table = Pc("table"); _board = Pc("board", 6);
+            _bg = Pc("bg"); _table = Pc("table"); _bridge = Pc("goal bridge"); _board = Pc("board", 6);
             _opM = Pc("op mallet"); _meM = Pc("my mallet"); _puck = Pc("puck");
             for (int i = 0; i < 2; i++) { _sign[i] = Pc("sign " + i); _yay[i] = Pc("yay " + i, 4); }
             for (int i = 0; i < 6; i++) _fan[i] = Pc("fan " + i);
@@ -131,6 +137,13 @@ namespace SquishSquad.Games.Club.Hockey
             for (int i = 0; i < 2; i++) _signName[i] = Dir + "sign-" + rv.K + "-" + i;
             for (int i = 6; i <= 12; i++) { _omName[i] = Dir + "om-" + rv.K + "-" + i; _omBox[i] = Box("om-" + rv.K + "-" + i); }
             PicAt(_bg, _bgName, "bg-" + rv.K); PicAt(_table, _tableName, "table-" + rv.K);
+            {
+                var tb = Box("table-" + rv.K);
+                PicAt(_bridge, _tableName, "table-" + rv.K);
+                _bridge.Transform = Pos(tb[0] + (MouthX1 - MouthX0), tb[1]);
+                var a = Pos(tb[0] + MouthX0, tb[1] + BridgeY0); var z = Pos(tb[0] + MouthX1, tb[1] + BridgeY1);
+                _bridge.Clip = new[] { (float)a.E, (float)a.F, (float)(z.E - a.E), (float)(z.F - a.F), 0f };
+            }
             for (int i = 0; i < 2; i++) PicAt(_sign[i], _signName[i], "sign-" + rv.K + "-" + i);
             Fx.Setup(rv);
             _slotA = new RigSlot { Key = rv.K, Later = true };
@@ -408,6 +421,7 @@ namespace SquishSquad.Games.Club.Hockey
             if (_tx != 0 || _ty != 0) _list.Add(_rigA);
             // the table, its lights (#c)
             _list.Add(_table);
+            _list.Add(_bridge);
             Leds.At = _list.Count;
             if (_rv.K == "tutti") Fx.RainbowRails(Leds, _time);
             if (!menu) Fx.Leds(Leds);
