@@ -255,7 +255,7 @@ export const PATCHES = [
     file: 'Main Menu.dc.html',
     why: 'Mittens\' hold & squish moves (pet-holds.js, after pet-pokes.js: it uses its POKELIB)',
     find: '<script src="pet-pokes.js?v=1109y"></script>',
-    replace: '<script src="pet-pokes.js?v=1109y"></script><script src="pet-holds.js?v=1213b"></script>',
+    replace: '<script src="pet-pokes.js?v=1109y"></script><script src="pet-holds.js?v=1215c"></script>',
   },
   {
     file: 'Main Menu.dc.html',

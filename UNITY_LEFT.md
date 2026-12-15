@@ -1026,6 +1026,22 @@ too many.
 - [ ] Maybe: each level's crest in the Level Pass (its panel or its row), greyed until reached (`LevelLooks.Crest(...,
   muted: true)`).
 
+## Design drop 2026-12-15: hold & squish for every creature, held too long -> breaks free, arms kept in the frame (branch `design-v7-holds-all`, merged into develop)
+
+The user: "please make sure that these updated character designs and animations are in the develop branch".
+`webgame/design-rig` (README: the 2026-12-15 drop): pet-holds v1215c, rive-rig v1215c, rive-generic v1215b. Compiled into
+`Creatures/Js/Gen` (the three files); `scripts.bytes` gets only these three scripts again (a full re-bundle still takes the
+house's reno lists back to an older state, so the other 95 are kept as committed).
+- What it does in the app: a long press on any creature plays that spot's hold move (or the nearest spot it has); the
+  protest repeats while held; let go = the let-go part; held past ~3.5-4.5 s = it gets angry and shoves the finger off,
+  the finger then doesn't count until it lifts. The Characters screen's MOVES shows "Hold & squish" for every creature.
+- **Parity** (`rig-test/run.mjs`): Mittens, Frybo, Boba, Teddy, Kernel, Duchess x hold, holdtouch (a press held 6.6 s:
+  past the break-free), touch, look = 1,104/1,104; all 118 x touch, holdtouch (every creature held past its break-free), look = 15,340/15,340.
+- **Cost on the PC** (`RIG_LOOK=3`): hold_head Mittens / Duchess / Quill 17.02 -> 16.04 layers a frame (Duchess and Quill
+  had no hold move before: they idled), garbage Mittens 108.2 -> 99.3 KB, Duchess 206.6 -> 218.2, Quill 994.0 -> 1000.0;
+  look (Mittens, Frybo, Avo, Choco) 9.60 -> 9.60 layers, garbage +0.1 KB each; the new hold_head_mad Frybo 3.45 / Kernel
+  4.17 layers, 358.6 / 70.5 KB. **Not measured on the A15 yet** (no phone here).
+
 ## Design drop 2026-12-14: Mittens' hold & squish, paws and feet centred when turned (branch `design-v7-holds-sides`, merged into develop)
 
 The user: "please update the designs in the develop". `webgame/design-rig` (README: the 2026-12-14 drop): `pet-holds.js`
