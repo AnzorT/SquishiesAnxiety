@@ -63,7 +63,8 @@ namespace SquishSquad.Games.Hop
         public const float GoalH = 64;
         public static float GoalY(bool blitz) => Squishdoku.SdArt.TopY - 2;
         /// <summary>Its left: centred over the board's area.</summary>
-        public static float GoalX(float leftW, float areaW, int n) => Card.Snap(leftW + (areaW - GoalW(n)) / 2);
+        // (2026-12-15, the user: "put the widget that is at the top middle at the right side top")
+        public static float GoalX(float screenW, int n) => Card.Snap(screenW - 12 - GoalW(n));
 
         // ---- the top bar ---------------------------------------------------------------------------------------------
         /// <summary>RoomTitle: Fredoka 26, a cream-to-peach gradient in a brown outline with a deeper drop (its svg at x, y).</summary>

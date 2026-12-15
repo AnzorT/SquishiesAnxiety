@@ -1080,8 +1080,9 @@ namespace SquishSquad.Games.Stack
                 _counterKey = key;
                 var (cw, ch) = StackArt.CounterSize(d);
                 _counter.SetSvg(StackArt.CounterSvg(d), cw, ch, 4);
-                // centred over the stumps, 6 dp down (counterRow)
-                _counter.Transform = Affine.Translate(AreaX + ((W - 2 * SideW) - cw) / 2, 6);
+                // at the top right, 6 dp down (2026-12-15, the user: "put the widget that is at the top middle at the
+                // right side top"; it was centred over the stumps)
+                _counter.Transform = Affine.Translate(W - 12 - cw, 6);
             }
             // (2026-12-12) by the back orb: "Level n" and the tier's chip, as the other games' top bars have them (the user:
             // "put the difficulty level at the left side of the screen next to the back button"); Blitz: "Blitz Mode" and

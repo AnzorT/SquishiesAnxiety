@@ -481,7 +481,7 @@ namespace SquishSquad.Games.Hop
             int j = Array.IndexOf(_slotOrder, k);
             var (sx, sy) = HopHud.SlotAt(_friends.Count, j);
             float size = HopHud.SlotSize(_friends.Count);
-            return (HopHud.GoalX(LeftW, AreaW, _friends.Count) + sx + size / 2 - LeftW, HopHud.GoalY(_blitz) + sy + size / 2, size);
+            return (HopHud.GoalX(W, _friends.Count) + sx + size / 2 - LeftW, HopHud.GoalY(_blitz) + sy + size / 2, size);
         }
 
         // a friend hopped onto: a squeak, a happy little hop (popping up behind the hopper) with a wiggle, then off to its
@@ -1434,7 +1434,7 @@ namespace SquishSquad.Games.Hop
                 int bestRun = (int)Js.ToNumber(Levels.Record(Profile).BlitzTop);
                 hud.Blitz = true; hud.Room = "Blitz Mode"; hud.Cleared = _cleared; hud.Best = Math.Max(bestRun, _cleared); hud.BestBeaten = _cleared > bestRun && bestRun > 0;
             }
-            float goalW = HopHud.GoalW(_board.Friends.Length), goalY = HopHud.GoalY(_blitz), goalX = HopHud.GoalX(LeftW, AreaW, _board.Friends.Length);
+            float goalW = HopHud.GoalW(_board.Friends.Length), goalY = HopHud.GoalY(_blitz), goalX = HopHud.GoalX(W, _board.Friends.Length);
             string key = $"{LeftW}|{hud.Room}|{hud.Tier}|{hud.Stars}|{hud.NextBeat}|{hud.Beats}|{hud.ToOpen}|{hud.Friends}|{hud.Cleared}|{hud.Best}|{hud.BestBeaten}";
             if (key != _hudKey)
             {
