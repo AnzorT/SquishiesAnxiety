@@ -4,12 +4,12 @@
 // v2 (Nov 17, user: 'all the games need to be horizontal not vertical'): land: true - camera YG.cam(2.0, 2.2, 24, 160), the Hop / Split / Leap buttons
 //  sit bottom right (40% wide) beside the court.
 // v3 (2026-12-15, the user: 'now lets work on hopscotch'; in the app now, webgame/app/yg-hop.js - v2 + the 2026-12-14 sidewalk and 2026-12-15
-//  hearts / laps patches folded in): the court leads up to the backyard's fence and trees under the sky (YG.yard hz 118, was grass to the top),
+//  hearts / laps patches folded in): the court leads up to the backyard's fence and trees under the sky (YG.yard hz 150, was grass to the top; the camera pulled back so HOME sits under the fence),
 //  your creature 1.25 x bigger. It bounces to the beat between hops and crouches as the press comes; a Hop is a one-footed hop (a leg
 //  tucked, arms up, a stretch up, a squash down), a Split lands legs apart with arms out, a Leap is a big tucked jump over the stone (no
 //  360 spin from behind); a wrong move is a wobbly stumble. The move to press: a bubble over its head (the move's colour and icon) with a
 //  ring closing on it on the beat - the ring on the square stays, smaller - so the creature never hides it. The judgements beside the
-//  court, no points shown ('Lap 2!', no '+70'). A lap: a happy jump on HOME facing you, then a quick run back.
+//  court, no points shown ('Lap 2!', no '+70'), and no coins pill (noScore, the user: the hearts and the laps only). A lap: a happy jump on HOME facing you, then a quick run back.
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add || !YG.cam) return setTimeout(go, 30); const { S, D, cl, lerp, r2, SFX } = YG;
   const ICON = '<svg viewBox="0 0 120 84" aria-hidden="true"><rect width="120" height="84" fill="#9fdc6e"/><path d="M30 84L44 6H76L90 84Z" fill="#d9d4cc"/>' +
@@ -17,12 +17,12 @@
     '<ellipse cx="60" cy="57" rx="4" ry="2" fill="#8a8f99"/></svg>';
   const ROWS = [[1], [2], [3], [4, 5], [6], [7, 8], [9], ['HOME']], COL = ['#ffd1e8', '#fff3a8', '#c8f0b6', '#cfe6ff', '#ffd9b8', '#e4d4ff', '#ffd1e8', '#fff3a8'];
   const ACT = { hop: { c: '#ff5cae', t: 'Hop', k: ['ArrowLeft', 'a', 'A'] }, split: { c: '#3d9bff', t: 'Split', k: ['ArrowDown', 's', 'S'] }, leap: { c: '#ffb020', t: 'Leap', k: ['ArrowUp', 'w', 'W', ' '] } };
-  YG.add({ id: 'hop', land: true, name: 'Hopscotch', item: 'Hopscotch Court', color: '#ff7fc0', icon: ICON, stars: [180, 420, 700], coinK: 0.08,
+  YG.add({ id: 'hop', land: true, noScore: true, name: 'Hopscotch', item: 'Hopscotch Court', color: '#ff7fc0', icon: ICON, stars: [180, 420, 700], coinK: 0.08,
     hint: 'Pink = Hop · Blue = Split · Yellow = Leap over the stone',
     how: ['Press the move as the ring closes on the next square.', 'Pink Hop for one square, blue Split for the double squares, yellow Leap over the stone.', 'Keys: ← hop · ↓ split · ↑ leap. 3 hearts, the beat speeds up each lap.'],
     make(ctx) {
-      const { bg, fg, W, H } = ctx, P = YG.cam(2.0, 2.2, 24, 160), Z0 = 0.35, RL = 0.5, SW = 0.5;
-      YG.yard(bg, { hz: 118, bits: false });
+      const { bg, fg, W, H } = ctx, P = YG.cam(2.0, 2.2, 95, 125), Z0 = 0.35, RL = 0.5, SW = 0.5;
+      YG.yard(bg, { hz: 150, bits: false });   // (v3: the camera YG.cam(2, 2.2, 95, 125), was (.., 24, 160): the whole court and HOME under the fence)
       const rowZ = i => Z0 + RL * (i + 0.5), quad = (pts, a, p) => S('path', Object.assign({ d: 'M' + pts.map(q => { const s = P(q[0], 0, q[1]); return r2(s[0]) + ' ' + r2(s[1]); }).join('L') + 'Z' }, a), p || bg);
       // the sidewalk the court is chalked on
       // (2026-12-14, the outdoor look: YARD_SCENERY.md) concrete slabs with beveled joints between curbs outlined dark, speckles

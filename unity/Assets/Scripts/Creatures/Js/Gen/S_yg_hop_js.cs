@@ -102,7 +102,7 @@ ICON_23 = ((V)(string.Concat("<svg viewBox=\"0 0 120 84\" aria-hidden=\"true\"><
 ROWS_24 = Arr(Arr(((V)(1D))), Arr(((V)(2D))), Arr(((V)(3D))), Arr(((V)(4D)), ((V)(5D))), Arr(((V)(6D))), Arr(((V)(7D)), ((V)(8D))), Arr(((V)(9D))), Arr(((V)("HOME"))));
 COL_25 = Arr(((V)("#ffd1e8")), ((V)("#fff3a8")), ((V)("#c8f0b6")), ((V)("#cfe6ff")), ((V)("#ffd9b8")), ((V)("#e4d4ff")), ((V)("#ffd1e8")), ((V)("#fff3a8")));
 ACT_26 = Lit(ref _sh[3], _ln[3], Lit(ref _sh[0], _ln[0], ((V)("#ff5cae")), ((V)("Hop")), Arr(((V)("ArrowLeft")), ((V)("a")), ((V)("A")))), Lit(ref _sh[1], _ln[1], ((V)("#3d9bff")), ((V)("Split")), Arr(((V)("ArrowDown")), ((V)("s")), ((V)("S")))), Lit(ref _sh[2], _ln[2], ((V)("#ffb020")), ((V)("Leap")), Arr(((V)("ArrowUp")), ((V)("w")), ((V)("W")), ((V)(" ")))));
-InvokeC(YG_16, "add", ref _mc404[62], NewObj(11).Put("id", ((V)("hop"))).Put("land", (true ? V.True : V.False)).Put("name", ((V)("Hopscotch"))).Put("item", ((V)("Hopscotch Court"))).Put("color", ((V)("#ff7fc0"))).Put("icon", ICON_23).Put("stars", Arr(((V)(180D)), ((V)(420D)), ((V)(700D)))).Put("coinK", ((V)(0.08))).Put("hint", ((V)("Pink = Hop \u00b7 Blue = Split \u00b7 Yellow = Leap over the stone"))).Put("how", Arr(((V)("Press the move as the ring closes on the next square.")), ((V)("Pink Hop for one square, blue Split for the double squares, yellow Leap over the stone.")), ((V)("Keys: \u2190 hop \u00b7 \u2193 split \u00b7 \u2191 leap. 3 hearts, the beat speeds up each lap.")))).Put("make", Fn((V _self35, int _argc36, V ctx_42, V _a39, V _a40, V _a41, V[] _rest37) => {
+InvokeC(YG_16, "add", ref _mc404[62], NewObj(12).Put("id", ((V)("hop"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Hopscotch"))).Put("item", ((V)("Hopscotch Court"))).Put("color", ((V)("#ff7fc0"))).Put("icon", ICON_23).Put("stars", Arr(((V)(180D)), ((V)(420D)), ((V)(700D)))).Put("coinK", ((V)(0.08))).Put("hint", ((V)("Pink = Hop \u00b7 Blue = Split \u00b7 Yellow = Leap over the stone"))).Put("how", Arr(((V)("Press the move as the ring closes on the next square.")), ((V)("Pink Hop for one square, blue Split for the double squares, yellow Leap over the stone.")), ((V)("Keys: \u2190 hop \u00b7 \u2193 split \u00b7 \u2191 leap. 3 hearts, the beat speeds up each lap.")))).Put("make", Fn((V _self35, int _argc36, V ctx_42, V _a39, V _a40, V _a41, V[] _rest37) => {
 MC[] _mc156 = _mc;
 IC[] _ic191 = _ic;
 V bg_43 = default;
@@ -290,11 +290,11 @@ fg_44 = _t153; }
 W_45 = _t154; }
 { V _t155 = Get(_t151, "H");
 H_46 = _t155; } }
-P_47 = InvokeC(YG_16, "cam", ref _mc156[10], ((V)(2D)), ((V)(2.2)), ((V)(24D)), ((V)(160D)));
+P_47 = InvokeC(YG_16, "cam", ref _mc156[10], ((V)(2D)), ((V)(2.2)), ((V)(95D)), ((V)(125D)));
 Z0_48 = 0.35;
 RL_49 = 0.5;
 SW_50 = 0.5;
-InvokeC(YG_16, "yard", ref _mc156[11], bg_43, Lit(ref _sh[9], _ln[9], ((V)(118D)), (false ? V.True : V.False)));
+InvokeC(YG_16, "yard", ref _mc156[11], bg_43, Lit(ref _sh[9], _ln[9], ((V)(150D)), (false ? V.True : V.False)));
 rowZ_51 = Fn((V _arrowThis164, int _argc157, V i_163, V _a160, V _a161, V _a162, V[] _rest158) => {
 return ((V)((Z0_48 + (RL_49 * ToNum(Add(i_163, ((V)(0.5))))))));
 }, 1, "", true);
