@@ -17,7 +17,7 @@
     '<ellipse cx="60" cy="57" rx="4" ry="2" fill="#8a8f99"/></svg>';
   const ROWS = [[1], [2], [3], [4, 5], [6], [7, 8], [9], ['HOME']], COL = ['#ffd1e8', '#fff3a8', '#c8f0b6', '#cfe6ff', '#ffd9b8', '#e4d4ff', '#ffd1e8', '#fff3a8'];
   const ACT = { hop: { c: '#ff5cae', t: 'Hop', k: ['ArrowLeft', 'a', 'A'] }, split: { c: '#3d9bff', t: 'Split', k: ['ArrowDown', 's', 'S'] }, leap: { c: '#ffb020', t: 'Leap', k: ['ArrowUp', 'w', 'W', ' '] } };
-  YG.add({ id: 'hop', land: true, noScore: true, name: 'Hopscotch', item: 'Hopscotch Court', color: '#ff7fc0', icon: ICON, stars: [180, 420, 700], coinK: 0.08,
+  YG.add({ id: 'hop', land: true, noScore: true, name: 'Hopscotch', item: 'Hopscotch Court', color: '#ff7fc0', icon: ICON, coinK: 0.08,
     hint: 'Pink = Hop · Blue = Split · Yellow = Leap over the stone',
     how: ['Press the move as the ring closes on the next square.', 'Pink Hop for one square, blue Split for the double squares, yellow Leap over the stone.', 'Keys: ← hop · ↓ split · ↑ leap. 3 hearts: how many laps can you go? The beat speeds up each lap.'],
     make(ctx) {
@@ -41,6 +41,26 @@
       { const s = P(0.7, 0, 0.15); S('rect', { x: r2(s[0] - 9), y: r2(s[1] - 3), width: 18, height: 6, rx: 3, fill: '#ff8fc8', transform: 'rotate(-20 ' + r2(s[0]) + ' ' + r2(s[1]) + ')' }, court); }
       const stoneG = S('g', {}, bg), ringG = S('g', {}, bg), shG = S('g', {}, bg), tipG = S('g', {}, fg), CS = 1.25, JX = W * 0.22, JY = H * 0.6;
       const me = ctx.creature(ctx.playerKey, { yaw: 180 }), meSh = YG.shadow(shG, 0, 0, 30, 0.2);
+      // the audience (2026-12-15, the user: 'in each level add an audience, 1 crowd member ... on the sides ... they look at him and when he
+      //  succeeds they cheer, when he has a mistake they gulp, and when we fail ... they also start crying'): one more each lap, up to 6
+      //  (3 a side: each is a whole rig - the A15), all mounted now (hidden) so one walking in mid-game costs no mount. Each walks in from its
+      //  side to its spot on the grass by the court, turns to face your creature and keeps facing it; cheers a good move (a bounce, arms up;
+      //  bigger for a lap), gulps at a mistake (surprised), sobs when the last heart goes.
+      const FAN = [[-1, 0.9, 1.35], [1, 1.45, 1.4], [-1, 2.7, 2.6], [1, 3.3, 2.75], [-1, 4.3, 1.45], [1, 4.9, 1.55]], fans = [];   /* (side, z, how far out: spread loose by the court, not lined up in pairs - the user, 2026-12-15) */
+      { let ks = ctx.opponent(FAN.length); ks = Array.isArray(ks) ? ks : [ks]; FAN.forEach(([sd, z, ox], i) => { const k = ks[i % Math.max(1, ks.length)]; if (!k) return;
+          const c = ctx.creature(k, { yaw: sd < 0 ? 62 : -62 }); c.hide(true); fans.push({ c, sd, x: sd * ox, z, x0: sd * 3.4, on: 0, t0: 0, yaw: sd < 0 ? 62 : -62, re: null, sh: YG.shadow(shG, -99, -99, 0, 0.18) }); }); }
+      const react = (kind, t) => fans.forEach((f, i) => { if (f.on) f.re = { kind, t: t + i * 45 + Math.random() * 60 }; });
+      function fansStep(dt, t, pz) { fans.forEach(f => { if (!f.on) return; const u = cl((t - f.t0) / 900, 0, 1), x = lerp(f.x0, f.x, YG.SM(u)), g = P(x, 0, f.z);
+          let lift = 0, E = {};
+          if (u < 1) { f.c.walk(dt, 1, 0); f.yaw = f.sd < 0 ? 62 : -62; }
+          else { const a0 = Math.atan2(0 - x, f.z - pz) * 180 / Math.PI, aa = Math.abs(a0), want = Math.sign(a0) * (aa < 90 ? aa * 0.72 : 180 - (180 - aa) * 0.72);   /* (looks at your creature: a 3/4 front while you're before them, a 3/4 back once you're past - never quite side-on: flat snacks are a stick side-on) */ f.yaw += (((want - f.yaw) % 360 + 540) % 360 - 180) * (1 - Math.pow(0.004, dt / 1000));
+            const re = f.re, a = re ? t - re.t : -1;
+            if (re && a >= 0) { if (re.kind === 'cheer' || re.kind === 'lap') { const L = re.kind === 'lap' ? 1300 : 600, q = a / L; if (q < 1) E = { lift: (re.kind === 'lap' ? 14 : 8) * Math.abs(Math.sin(q * Math.PI * (re.kind === 'lap' ? 3 : 1))), armL: 120, armR: 120, smile: 1, hap: 1 }; else f.re = null; }
+              else if (re.kind === 'gulp') { if (!re.p) { re.p = 1; f.c.play('surprised'); } if (a > 1400) { f.c.play('idle'); f.re = null; } }
+              else if (re.kind === 'sob') { if (!re.p) { re.p = 1; f.c.play('sob'); } } } }
+          f.c.yaw(((f.yaw % 360) + 360) % 360); f.c.pose(E); f.c.set(g[0], g[1], 1.05 * g[2]); f.c.depth(Math.round(40 - f.z * 6));
+          f.sh.setAttribute('cx', r2(g[0])); f.sh.setAttribute('cy', r2(g[1])); f.sh.setAttribute('rx', r2(0.3 * g[2])); f.sh.setAttribute('ry', r2(0.08 * g[2])); }); }
+      function fanIn(t) { if (fans.filter(q => q.on).length > lap) return; const f = fans.find(q => !q.on); if (!f) return; f.on = 1; f.t0 = t; f.re = null; f.c.hide(false); f.c.play('idle'); }   /* (one a lap: lap 0 has one) */
       // buttons
       const bar = D('div', { style: 'position:absolute;left:auto;right:2.5%;width:40%;bottom:4%;display:flex;gap:3%;justify-content:center;pointer-events:none;z-index:6;' }, ctx.crl.parentNode.querySelector('.yg-hud')), btn = {}; ctx.hint('');
       Object.keys(ACT).forEach(k => { const b = D('button', { 'aria-label': ACT[k].t, style: 'pointer-events:auto;flex:1;max-width:30%;aspect-ratio:1.65;border:0;border-radius:22%;background:#ffffff;color:' + ACT[k].c + ';font:700 clamp(12px,4.6cqw,20px)/1 Fredoka,sans-serif;box-shadow:0 1.2cqw 0 ' + ACT[k].c + ';cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;touch-action:none;' }, bar);
@@ -53,19 +73,19 @@
       // (2026-12-15, the user: 'start easy and then boost up the difficulty'): slower at first, faster each lap than before, the timing
       //  windows wide at first and tighter each lap: lap 1 a hop every 950 ms (Perfect 110 / Good 200 / late 280), lap 6 every 474 (70 / 140 / 205)
       const WIN = () => ({ pf: Math.max(70, 110 - 8 * lap), gd: Math.max(130, 200 - 12 * lap), late: Math.max(200, 280 - 15 * lap) });
-      function plan() { stone = lap < STONES.length ? STONES[lap] : [0, 1, 2, 4][Math.floor(Math.random() * 4)];   /* (past lap 5: an early square at random) */ moves = []; let r = -1; while (r < 7) { let nx = r + 1, a; if (nx === stone) { nx++; a = 'leap'; } else a = ROWS[nx].length === 2 ? 'split' : 'hop'; moves.push({ row: nx, act: a, due: 0, done: 0 }); r = nx; }
+      function plan() { fanIn(tNow); stone = lap < STONES.length ? STONES[lap] : [0, 1, 2, 4][Math.floor(Math.random() * 4)];   /* (past lap 5: an early square at random) */ moves = []; let r = -1; while (r < 7) { let nx = r + 1, a; if (nx === stone) { nx++; a = 'leap'; } else a = ROWS[nx].length === 2 ? 'split' : 'hop'; moves.push({ row: nx, act: a, due: 0, done: 0 }); r = nx; }
         beat = Math.max(420, 950 * Math.pow(0.87, lap)); t0 = tNow + beat * 2; moves.forEach((m, i) => m.due = t0 + beat * i); mi = 0; drawStone(); ctx.hearts(hearts); ctx.timer(String(lap), 'hop'); }
       function drawStone() { stoneG.innerHTML = ''; const c = cells[stone][0], s = P(c.x, 0, c.z), k = s[2] / 245.7; S('ellipse', { cx: r2(s[0]), cy: r2(s[1] + 2 * k), rx: r2(11 * k), ry: r2(4.2 * k), fill: '#6f7480' }, stoneG); S('ellipse', { cx: r2(s[0]), cy: r2(s[1]), rx: r2(10 * k), ry: r2(4.6 * k), fill: '#9aa0ab' }, stoneG); S('ellipse', { cx: r2(s[0] - 3 * k), cy: r2(s[1] - 1.4 * k), rx: r2(4 * k), ry: r2(1.6 * k), fill: '#c9ced6' }, stoneG); }
       function judge(m, act, dt) { m.done = 1; mi++; const ok = act === m.act, a = Math.abs(dt);
         let txt, col, pts = 0; if (!ok) { txt = act ? 'Oops!' : 'Miss!'; col = '#ff7a8a'; hearts--; combo = 0; stumbles = 1; SFX.miss(); } else if (a < WIN().pf) { txt = 'Perfect!'; col = '#ffe36e'; pts = 30; perfect++; } else if (a < WIN().gd) { txt = 'Good'; col = '#8fe0ff'; pts = 15; } else { txt = 'OK'; col = '#ffffff'; pts = 5; }
-        if (ok) { combo++; pts += Math.min(20, Math.floor(combo / 4) * 5); SFX.pop(); } if (pts) ctx.add(pts); ctx.toast(txt + (ok && combo >= 8 ? ' x' + combo : ''), JX, JY, col);   
+        if (ok) { combo++; pts += Math.min(20, Math.floor(combo / 4) * 5); SFX.pop(); } react(ok ? 'cheer' : 'gulp', tNow); if (pts) ctx.add(pts); ctx.toast(txt + (ok && combo >= 8 ? ' x' + combo : ''), JX, JY, col);   
         ctx.hearts(Math.max(0, hearts));
         // the hop itself
         hopA = { from: cur.z, to: cells[m.row][0].z, row: m.row, act: m.act, t0: tNow, dur: Math.min(420, beat * 0.7) * (m.act === 'leap' ? 1.2 : 1), bad: !ok }; cur.row = m.row;
         if (hearts <= 0) { phase = 'over'; ph0 = tNow; } }
       function press(k) { if (!ctx.playing || phase !== 'run') return; const m = moves[mi]; if (!m) return; const dt = tNow - m.due; if (dt < -WIN().late) { SFX.tap(); return; } judge(m, k, dt); }
       const api = {
-        start() { lap = 0; hearts = 3; combo = 0; perfect = 0; cur = { z: 0.2, row: -1 }; hopA = null; phase = 'run'; plan(); me.yaw(180); },
+        start() { api._sad = api._sob = api._fin = 0; fans.forEach(f => { f.on = 0; f.re = null; f.c.hide(true); f.sh.setAttribute('cx', -99); }); lap = 0; hearts = 3; combo = 0; perfect = 0; cur = { z: 0.2, row: -1 }; hopA = null; phase = 'run'; plan(); me.yaw(180); },
         key(k, dn) { if (!dn) return; for (const a in ACT) if (ACT[a].k.includes(k)) { press(a); return true; } },
         down() {}, _press: press, _state: () => ({ lap, hearts, mi, phase, due: moves[mi] && Math.round(moves[mi].due - tNow), act: moves[mi] && moves[mi].act }),
         celebrate(st) { me.yaw(0); me.play(st >= 2 ? 'happy' : 'idle'); },
@@ -73,9 +93,13 @@
           if (phase === 'run') { const m = moves[mi]; if (m && t > m.due + WIN().late) judge(m, null, 999);
             // a metronome tick on each beat
             const bi = Math.floor((t - t0) / beat); if (bi !== api._bi && bi >= -2) { api._bi = bi; if (bi < 0) SFX.tick(); }
-            if (mi >= moves.length && !hopA) { phase = 'lap'; ph0 = t; lap++; ctx.timer(String(lap), 'hop'); ctx.add(50 + lap * 10); ctx.toast('Lap ' + lap + '!', W / 2, H * 0.36, '#ffe36e', true); SFX.score(); me.yaw(0); me.play('happy'); } }
+            if (mi >= moves.length && !hopA) { phase = 'lap'; ph0 = t; lap++; react('lap', t); ctx.timer(String(lap), 'hop'); ctx.add(50 + lap * 10); ctx.toast('Lap ' + lap + '!', W / 2, H * 0.36, '#ffe36e', true); SFX.score(); me.yaw(0); me.play('happy'); } }
           if (phase === 'lap') { const u = (t - ph0) / 1000; if (u > 1.2 && u < 1.95) { cur.z = lerp(cells[7][0].z, 0.2, YG.SM((u - 1.2) / 0.75)); me.yaw(0); me.walk(dt * 1.8, 1, 0); } if (u >= 1.95) { me.yaw(180); me.play('idle'); cur.z = 0.2; cur.row = -1; phase = 'run'; plan(); ctx.toast(lap < 6 ? 'Faster!' : 'Keep going!', W / 2, H * 0.45, '#ffffff');   /* (endless till the 3 hearts are gone: the user, 2026-12-15; was 6 laps and Champion!) */ } }
-          if (phase === 'over' && t - ph0 > 300 && !api._fin) { api._fin = 1; if (hearts <= 0) { me.yaw(0); me.play('surprised'); ctx.finish({ sub: lap + ' lap' + (lap === 1 ? '' : 's') + ' · ' + perfect + ' perfect' }); } }
+          // (game over: your creature turns to you and cries, the audience sobs, then the card - the user, 2026-12-15)
+          if (phase === 'over' && hearts <= 0) { const a = t - ph0;
+            if (a > 300 && !api._sad) { api._sad = 1; me.pose({}); me.yaw(0); me.play('cry'); }
+            if (a > 900 && !api._sob) { api._sob = 1; react('sob', t); }
+            if (a > 2600 && !api._fin) { api._fin = 1; ctx.finish({ sub: lap + ' lap' + (lap === 1 ? '' : 's') + ' · ' + perfect + ' perfect', delay: 200, title: lap >= 6 ? 'Amazing!' : lap >= 3 ? 'Great job!' : lap >= 1 ? 'Nice!' : 'Good try!' });   /* (no stars on the card: the user, 2026-12-15; the title goes by the laps) */ } }
           // creature: where it stands, the hop (a crouch before, a stretch up, a squash down), its bounce to the beat between hops
           let z = cur.z, lift = 0, E = {};
           if (hopA) { const u = cl((t - hopA.t0) / hopA.dur, 0, 1), su = Math.sin(u * Math.PI), land = u > 0.86 ? (u - 0.86) / 0.14 : 0; z = lerp(hopA.from, hopA.to, YG.SM(u));
@@ -90,7 +114,7 @@
             if (lastHop && lastHop.act === 'split' && lt < 260) E.sit = 0.75 * (1 - lt / 260); }
           if (phase === 'run' || phase === 'lap') me.pose(E);
           if (phase === 'lap' && (t - ph0) < 1200) { const j = (t - ph0) / 1000; me.pose({ lift: 14 * Math.abs(Math.sin(j * Math.PI * 2.5)), armL: 120, armR: 120, smile: 1, hap: 1 }); }
-          const s = P(0, lift, z), g = P(0, 0, z); me.set(s[0], s[1], CS * s[2]); meSh.setAttribute('cx', r2(g[0])); meSh.setAttribute('cy', r2(g[1])); meSh.setAttribute('rx', r2(0.34 * g[2] * (1 - lift))); meSh.setAttribute('ry', r2(0.09 * g[2] * (1 - lift)));
+          const s = P(0, lift, z), g = P(0, 0, z); me.set(s[0], s[1], CS * s[2]); me.depth(Math.round(40 - z * 6)); fansStep(dt, t, z); meSh.setAttribute('cx', r2(g[0])); meSh.setAttribute('cy', r2(g[1])); meSh.setAttribute('rx', r2(0.34 * g[2] * (1 - lift))); meSh.setAttribute('ry', r2(0.09 * g[2] * (1 - lift)));
           // ring on the next landing square(s), closing on the beat
           ringG.innerHTML = ''; tipG.innerHTML = ''; const m = phase === 'run' && moves[mi];
           if (m) { const u = cl(1 - (m.due - t) / beat, 0, 1.2), A = ACT[m.act], rad = lerp(0.62, 0.27, Math.min(1, u)), cs = cells[m.row];

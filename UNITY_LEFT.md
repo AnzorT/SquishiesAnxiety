@@ -139,6 +139,11 @@ animation.
   (min 420); the timing windows 110 / 200 / 280 ms on lap 1, tighter each lap; the stone from square 7 down to 1, so
   lap 1 never starts with a Leap. Endless (the user): laps till the 3 hearts are gone (was 6 laps and Champion!); past
   lap 5 the stone on an early square at random. `yard-test hopshots <dir> [step n miss]` films it played.
+  An audience (the user): one more fan each lap, up to 6 (3 a side, all mounted hidden at the start: whole rigs, the A15),
+  spread loose on the grass by the court; each walks in, keeps looking at your creature (a 3/4 front while it's before
+  them, a 3/4 back once past, never side-on: flat snacks are a stick side-on), cheers a good move (bigger on a lap),
+  gulps at a mistake (`surprised`). Game over: your creature turns round and cries, the fans `sob`, then the card. No
+  stars on the end card (the user); its title goes by the laps (1 Nice!, 3 Great job!, 6 Amazing!).
   `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
   scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
