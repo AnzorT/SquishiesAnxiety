@@ -32,7 +32,7 @@
 //  result card 1.5 s after. The keeper: on his toes before the kick (a bounce, a shuffle, arms ready), then a load-and-spring dive timed to meet the ball
 //  (springs 0.2-0.32 s before it gets there, out fast, slowing into the stretch), no stretched paw (the hand target was pulled 14 / -28 off the arm): he lays
 //  out sideways, both arms straight over his head, the body's roll pointing them at the ball (REACH 0.8 up the body), knees tucked in the air, a bounce on landing. Your creature: a real run (bobbing strides, arms pumping in turn, leaning in), a plant and
-//  back-swing, the kick (the leg through, arms flung out for balance, a hop) and a follow-through, then he turns round to you: a goal, jumps left and right with his hands in the air; no goal, the whining cry (sob). The
+//  back-swing, the kick (the leg through, arms flung out for balance, a hop) and a follow-through, then he turns round to you (the user): a goal, jumps left and right with his hands in the air; no goal, the whining cry (sob). The
 //  next kick 2.7 s after the result, so the reaction shows.
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add || !YG.cam) return setTimeout(go, 30); const { S, cl, lerp, r2, track, SFX } = YG;
@@ -72,7 +72,22 @@
       const RUN0 = [-1.0, -0.25], KICKAT = [-0.3, 0.82], KS = 0.55;   // the run-up start, where it plants its foot to kick, the kicker's size factor
       const kShadow = YG.shadow(shG, 0, 0, 20, 0.2), pShadow = YG.shadow(shG, 0, 0, 30, 0.2), bShadow = S('ellipse', { fill: '#3a2a55', opacity: 0.2 }, shG);
       // the ball
-      const bG = S('g', {}, ballSlot), bC = S('circle', { fill: 'url(#ygWhite)', stroke: '#3a3a44', 'stroke-width': 1 }, bG), bP = S('path', { fill: '#3a3a44' }, bG);
+      // (v5, the user: 'the soccer ball needs a remodel'): a real ball, drawn at radius 10 and scaled - the black middle pentagon, the five round the edge
+      //  (cut by the ball), the seams between; the pattern spins, the sphere's shading, its highlight and its outline stay put
+      const bDefs = S('defs', {}, ballL), bClip = S('clipPath', { id: 'skBallClip' }, bDefs); S('circle', { r: 9.6 }, bClip);
+      const bGr = S('radialGradient', { id: 'skBallBody', cx: '0.4', cy: '0.35', r: '0.75' }, bDefs); [['0', '#ffffff'], ['0.55', '#f2f4f8'], ['1', '#c3cad6']].forEach(q => S('stop', { offset: q[0], 'stop-color': q[1] }, bGr));
+      const bSh = S('radialGradient', { id: 'skBallShade', cx: '0.42', cy: '0.38', r: '0.68' }, bDefs); [['0.55', '#1e1430', '0'], ['1', '#1e1430', '0.38']].forEach(q => S('stop', { offset: q[0], 'stop-color': q[1], 'stop-opacity': q[2] }, bSh));
+      const pent = (cx, cy, R, rot) => { let d = ''; for (let i = 0; i < 5; i++) { const a = (rot + i * 72) * Math.PI / 180; d += (i ? 'L' : 'M') + r2(cx + Math.cos(a) * R) + ' ' + r2(cy + Math.sin(a) * R); } return d + 'Z'; };
+      const bG = S('g', {}, ballSlot); S('circle', { r: 10, fill: 'url(#skBallBody)' }, bG);
+      const bRot = S('g', { 'clip-path': 'url(#skBallClip)' }, bG);
+      { let seams = '', patches = pent(0, 0, 3.5, -90);
+        for (let i = 0; i < 5; i++) { const a = (-90 + i * 72) * Math.PI / 180, o = (-54 + i * 72) * Math.PI / 180, v = [Math.cos(a) * 3.5, Math.sin(a) * 3.5], m = [Math.cos(a) * 6.3, Math.sin(a) * 6.3];
+          patches += pent(Math.cos(o) * 9.9, Math.sin(o) * 9.9, 3.4, -54 + i * 72 + 180);
+          seams += 'M' + r2(v[0]) + ' ' + r2(v[1]) + 'L' + r2(m[0]) + ' ' + r2(m[1]);
+          [-1, 1].forEach(sd => { const b = a + sd * 0.42; seams += 'M' + r2(m[0]) + ' ' + r2(m[1]) + 'L' + r2(Math.cos(b) * 8.4) + ' ' + r2(Math.sin(b) * 8.4); }); }
+        S('path', { d: seams, fill: 'none', stroke: '#8d96a6', 'stroke-width': 0.7, 'stroke-linecap': 'round' }, bRot); S('path', { d: patches, fill: '#262433', stroke: '#262433', 'stroke-width': 0.5, 'stroke-linejoin': 'round' }, bRot); }
+      S('circle', { r: 10, fill: 'url(#skBallShade)' }, bG); S('ellipse', { cx: -3.4, cy: -4.2, rx: 3.2, ry: 2.1, fill: '#ffffff', opacity: 0.75, transform: 'rotate(-30 -3.4 -4.2)' }, bG);
+      S('circle', { r: 10, fill: 'none', stroke: '#2b2838', 'stroke-width': 1.1 }, bG);
       const PULL = 150, DT = 1 / 240, LIFE = 2.6, RUN = 440;
       const res = []; let shot = 0, phase = 'aim', ph0 = 0, tNow = 0, ball = null, aim = null, runFrom = null, skill = 0.35, outcome = null, wind = 0, shotS = null, quietAt = 0, trail = [], kickT = -9, dropAt = 0;
       // the keeper: kx / kH (feet, jump) / th (roll, deg, + = top to the right), its dive plan `dv`
@@ -211,7 +226,7 @@
           const s = P(ball.x, ball.y, ball.z), r = BR * s[2], inG = ball.z > GZ - 0.02, front = ball.z < KZ - 0.02;
           if (inG) { if (bG.parentNode !== ballSlotBack) ballSlotBack.appendChild(bG); } else if (bG.parentNode !== ballSlot) ballSlot.appendChild(bG);
           ballL.style.zIndex = front ? 2 : 0;
-          bC.setAttribute('cx', r2(s[0])); bC.setAttribute('cy', r2(s[1])); bC.setAttribute('r', r2(r)); const sp = ball.spin; let pd = ''; for (let i = 0; i < 5; i++) { const a = sp + i * 1.2566; pd += (i ? 'L' : 'M') + r2(s[0] + Math.cos(a) * r * 0.42) + ' ' + r2(s[1] + Math.sin(a) * r * 0.42); } bP.setAttribute('d', pd + 'Z');
+          bG.setAttribute('transform', 'translate(' + r2(s[0]) + ' ' + r2(s[1]) + ') scale(' + (r / 10).toFixed(3) + ')'); bRot.setAttribute('transform', 'rotate(' + r2((ball.spin * 57.3) % 360) + ')');
           const g0 = P(ball.x, 0, ball.z), hk = cl(1 - ball.y / 2.5, 0.3, 1); bShadow.setAttribute('cx', r2(g0[0])); bShadow.setAttribute('cy', r2(g0[1])); bShadow.setAttribute('rx', r2(BR * g0[2] * 1.2 * hk)); bShadow.setAttribute('ry', r2(BR * g0[2] * 0.35 * hk));
           if (ball.S && !inG && (t - ball.tl) < 1400) trail.push([s[0], s[1], r, t]); trail = trail.filter(q => t - q[3] < 170); trailG.innerHTML = '';
           if (trail.length > 1) { let d = ''; trail.forEach((q, i) => { d += (i ? 'L' : 'M') + r2(q[0]) + ' ' + r2(q[1]); }); const rr = trail[trail.length - 1][2]; S('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': r2(rr * 1.5), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.35 }, trailG); S('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': r2(rr * 0.6), 'stroke-linecap': 'round', opacity: 0.6 }, trailG); }
