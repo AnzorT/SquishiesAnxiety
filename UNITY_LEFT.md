@@ -149,6 +149,8 @@ animation.
   tops: the gold and orange titles read white on the cream card (the user).
   On one leg (the user): on a single square it stands, bounces and lands on one foot (`footR` 22, a lean over the
   standing leg, arms out); the tucked leg comes down only for the split squares, HOME and the start (`ONE(row)`).
+  The hopping leg (the user: 'each new run he changes the legs, if he wants'): a coin flip at the start and at each lap
+  picks right or left foot up (`leg`), the lean flipping with it.
   The fans walk in from off the screen's side (the user), at a walking pace (~0.52 s a metre, at least 1.1 s).
   `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
   scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
