@@ -4,6 +4,9 @@
 //   dotnet run -c Release --project tools/unity/screens-test -- render <dir> <preview> <ms> [ms:x:y ...]
 //       the view (Make's "scr-…" names) on the virtual clock, the taps (dp on the 832 x 384 screen) at their moments
 //       ("ms:x:y:hold": pressed and still held), drawn at `ms` into <dir>/<preview>-<ms>.png (2x: 1664 x 768).
+//   ... -- movie <dir> <preview> <to ms> [every ms] [scale]
+//       an animation: the view drawn every `every` ms (33: 30 fps) from 0 to `to`, into <dir>/f00000.png...
+//       (ffmpeg -framerate 30 -i <dir>/f%05d.png ... makes the video)
 using System;
 using System.Globalization;
 using System.IO;
@@ -33,6 +36,24 @@ static partial class Program
         var file = Path.Combine(dir, $"{preview}-{at}.png");
         Png.Write(file, (int)(W * 2), (int)(H * 2), Draw(svg, (int)(W * 2), (int)(H * 2)));
         Console.WriteLine(file);
+        return 0;
+    }
+
+    static int Movie(string dir, string preview, double to, double every, double scale)
+    {
+        Directory.CreateDirectory(dir);
+        var t = new Ticker(0);
+        Ticker.Default = t;
+        var view = Make(preview, null, t);
+        if (view == null) { Console.WriteLine($"no Unity view for {preview}"); return 1; }
+        int w = (int)(W * scale), h = (int)(H * scale), n = 0;
+        for (double at = 0; at <= to; at += every)
+        {
+            Frames(t, view, at);
+            var svg = Pieces.Compose(view.Pieces(), W, H);
+            Png.Write(Path.Combine(dir, $"f{n++:D5}.png"), w, h, Draw(svg, w, h));
+        }
+        Console.WriteLine($"{n} frames in {dir}");
         return 0;
     }
 

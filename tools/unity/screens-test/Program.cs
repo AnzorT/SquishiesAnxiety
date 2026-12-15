@@ -42,6 +42,7 @@ static partial class Program
         if (mode == "achcheck") return AchCheck();
         if (mode == "unlock") return Unlock(args[1], args[2], args.Length > 3 ? args[3] : "scr-spin", args.Length > 4 ? int.Parse(args[4]) : 30, args.Length > 5 && args[5] == "short");
         if (mode == "badges") return Badges(args[1], args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1, args.Skip(3).ToArray());
+        if (mode == "movie") return Movie(args[1], args[2], double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture), args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 33.3, args.Length > 5 ? double.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 1);
         if (mode == "render") return Render(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1000, args.Skip(4).ToArray());
         return Shots(args.Length > 1 ? args[1] : "screens-shots", args.Skip(2).ToArray());
     }
