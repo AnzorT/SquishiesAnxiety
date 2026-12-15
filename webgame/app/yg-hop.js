@@ -49,9 +49,9 @@
       const ONE = r => r >= 0 && r < 7 && ROWS[r].length === 1;   /* a single square (not HOME, not the start) */
       const FAN = [[-1, 0.9, 1.35], [1, 1.45, 1.4], [-1, 2.7, 2.6], [1, 3.3, 2.75], [-1, 4.3, 1.45], [1, 4.9, 1.55]], fans = [];   /* (side, z, how far out: spread loose by the court, not lined up in pairs - the user, 2026-12-15) */
       { let ks = ctx.opponent(FAN.length); ks = Array.isArray(ks) ? ks : [ks]; FAN.forEach(([sd, z, ox], i) => { const k = ks[i % Math.max(1, ks.length)]; if (!k) return;
-          const c = ctx.creature(k, { yaw: sd < 0 ? 62 : -62 }); c.hide(true); fans.push({ c, sd, x: sd * ox, z, x0: sd * 3.4, on: 0, t0: 0, yaw: sd < 0 ? 62 : -62, re: null, sh: YG.shadow(shG, -99, -99, 0, 0.18) }); }); }
+          const c = ctx.creature(k, { yaw: sd < 0 ? 62 : -62 }); c.hide(true); fans.push({ c, sd, x: sd * ox, z, x0: sd * (W / 2 / P(0, 0, z)[2] + 0.75), dur: 0, on: 0, t0: 0, yaw: sd < 0 ? 62 : -62, re: null, sh: YG.shadow(shG, -99, -99, 0, 0.18) }); }); }
       const react = (kind, t) => fans.forEach((f, i) => { if (f.on) f.re = { kind, t: t + i * 45 + Math.random() * 60 }; });
-      function fansStep(dt, t, pz) { fans.forEach(f => { if (!f.on) return; const u = cl((t - f.t0) / 900, 0, 1), x = lerp(f.x0, f.x, YG.SM(u)), g = P(x, 0, f.z);
+      function fansStep(dt, t, pz) { fans.forEach(f => { if (!f.on) return; const u = cl((t - f.t0) / f.dur, 0, 1), x = lerp(f.x0, f.x, 1 - (1 - u) * (1 - u)), g = P(x, 0, f.z);
           let lift = 0, E = {};
           if (u < 1) { f.c.walk(dt, 1, 0); f.yaw = f.sd < 0 ? 62 : -62; }
           else { const a0 = Math.atan2(0 - x, f.z - pz) * 180 / Math.PI, aa = Math.abs(a0), want = f.re && f.re.kind === 'sob' ? Math.sign(a0) * 25 : Math.sign(a0) * (aa < 90 ? aa * 0.72 : 180 - (180 - aa) * 0.72);   /* (crying: they turn to you, their tears showing) */   /* (looks at your creature: a 3/4 front while you're before them, a 3/4 back once you're past - never quite side-on: flat snacks are a stick side-on) */ f.yaw += (((want - f.yaw) % 360 + 540) % 360 - 180) * (1 - Math.pow(0.02, dt));   /* (dt is in seconds: turns most of the way in ~0.6 s) */
@@ -61,7 +61,7 @@
               else if (re.kind === 'sob') { if (!re.p) { re.p = 1; f.c.play('sob'); } } } }
           f.c.yaw(((f.yaw % 360) + 360) % 360); f.c.pose(E); f.c.set(g[0], g[1], 1.05 * g[2]); f.c.depth(Math.round(40 - f.z * 6));
           f.sh.setAttribute('cx', r2(g[0])); f.sh.setAttribute('cy', r2(g[1])); f.sh.setAttribute('rx', r2(0.3 * g[2])); f.sh.setAttribute('ry', r2(0.08 * g[2])); }); }
-      function fanIn(t) { if (fans.filter(q => q.on).length > lap) return; const f = fans.find(q => !q.on); if (!f) return; f.on = 1; f.t0 = t; f.re = null; f.c.hide(false); f.c.play('idle'); }   /* (one a lap: lap 0 has one) */
+      function fanIn(t) { if (fans.filter(q => q.on).length > lap) return; const f = fans.find(q => !q.on); if (!f) return; f.on = 1; f.t0 = t; f.dur = Math.max(1100, Math.abs(f.x0 - f.x) * 520);   /* (from off the screen's side, at a walk - the user, 2026-12-15) */ f.re = null; f.c.hide(false); f.c.play('idle'); }   /* (one a lap: lap 0 has one) */
       // buttons
       const bar = D('div', { style: 'position:absolute;left:auto;right:2.5%;width:40%;bottom:4%;display:flex;gap:3%;justify-content:center;pointer-events:none;z-index:6;' }, ctx.crl.parentNode.querySelector('.yg-hud')), btn = {}; ctx.hint('');
       Object.keys(ACT).forEach(k => { const b = D('button', { 'aria-label': ACT[k].t, style: 'pointer-events:auto;flex:1;max-width:30%;aspect-ratio:1.65;border:0;border-radius:22%;background:#ffffff;color:' + ACT[k].c + ';font:700 clamp(12px,4.6cqw,20px)/1 Fredoka,sans-serif;box-shadow:0 1.2cqw 0 ' + ACT[k].c + ';cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;touch-action:none;' }, bar);
