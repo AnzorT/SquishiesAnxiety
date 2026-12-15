@@ -71,8 +71,9 @@ static class Render
         }
     }
 
-    // a door: its face drawn on its own at the screen's density, then every sample of the screen inside its projected
-    // outline looks up where it falls on the door (the projection's inverse) and takes the face's colour there
+    // a door's face: drawn on its own at the screen's density, then laid on the screen as SortDoorPiece's mesh lays it:
+    // a grid of View.GridX x View.GridY cells over its box (and margin), each vertex where View.Map puts it, each cell two
+    // triangles drawn affine (the texture's place in each found from its corners), sampled bilinearly
     static void Door(ReferenceRaster.Buffer acc, SortLayer l, double k, int W, int H)
     {
         var d = l.Door;
@@ -82,45 +83,59 @@ static class Render
         var scene = SvgScene.Compile(SvgMarkup.Parse(l.Markup), l.W * k, l.H * k, Affine.Translate(m * k, m * k), href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
         var tex = ReferenceRaster.Render(scene, tw, th, SS);
         int TW = tw * SS, TH = th * SS;
-        // the outline on screen
-        var corners = new[] { d.Map(-m, -m), d.Map(l.W + m, -m), d.Map(l.W + m, l.H + m), d.Map(-m, l.H + m) };
-        double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
-        foreach (var c in corners) { x0 = Math.Min(x0, c.X); y0 = Math.Min(y0, c.Y); x1 = Math.Max(x1, c.X); y1 = Math.Max(y1, c.Y); }
-        var inv = d.Post.Inverse();
-        double a = d.Deg * Math.PI / 180, sn = Math.Sin(a), cs = Math.Cos(a), p = d.Persp, sg = d.Sign;
-        int sx0 = Math.Max(0, (int)(x0 * k * SS) - 1), sx1 = Math.Min(acc.W - 1, (int)(x1 * k * SS) + 1);
-        int sy0 = Math.Max(0, (int)(y0 * k * SS) - 1), sy1 = Math.Min(acc.H - 1, (int)(y1 * k * SS) + 1);
-        float op = l.Opacity;
-        for (int sy = sy0; sy <= sy1; sy++)
-            for (int sx = sx0; sx <= sx1; sx++)
+        int NX = Math.Max(1, d.GridX), NY = Math.Max(1, d.GridY);
+        // the grid's vertices on the screen (samples) and in the texture (its samples)
+        var sx = new double[(NX + 1) * (NY + 1)]; var sy = new double[sx.Length]; var tu = new double[sx.Length]; var tv = new double[sx.Length];
+        for (int j = 0; j <= NY; j++)
+            for (int i = 0; i <= NX; i++)
             {
-                var q = inv.Apply(new Vec2((sx + 0.5) / SS / k, (sy + 0.5) / SS / k));
-                double X = q.X - d.W / 2.0;
-                double den = X * sn - p * cs;
-                if (Math.Abs(den) < 1e-9) continue;
-                double x1v = p * (sg * d.W / 2.0 - X) / den;
-                double kk = p / (p + x1v * sn);
-                if (kk <= 0) continue;
-                double u = x1v + d.W / 2.0 + sg * d.W / 2.0, v = (q.Y - d.H / 2.0) / kk + d.H / 2.0;
-                // the face's sample there (bilinear, premultiplied)
-                double tx = (u + m) * k * SS - 0.5, ty = (v + m) * k * SS - 0.5;
-                int ix = (int)Math.Floor(tx), iy = (int)Math.Floor(ty);
-                if (ix < -1 || iy < -1 || ix >= TW || iy >= TH) continue;
-                double fx = tx - ix, fy = ty - iy;
-                double r = 0, g = 0, b = 0, al = 0;
-                for (int j = 0; j < 4; j++)
+                int n = j * (NX + 1) + i;
+                var p = d.Map(-m + (l.W + 2 * m) * i / NX, -m + (l.H + 2 * m) * j / NY);
+                sx[n] = p.X * k * SS; sy[n] = p.Y * k * SS;
+                tu[n] = (double)TW * i / NX; tv[n] = (double)TH * j / NY;
+            }
+        float op = l.Opacity;
+        void Tri(int a, int b, int c)
+        {
+            double ax = sx[a], ay = sy[a], bx = sx[b], by = sy[b], cx = sx[c], cy = sy[c];
+            double area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+            if (Math.Abs(area) < 1e-9) return;
+            int x0 = Math.Max(0, (int)Math.Floor(Math.Min(ax, Math.Min(bx, cx)))), x1 = Math.Min(acc.W - 1, (int)Math.Ceiling(Math.Max(ax, Math.Max(bx, cx))));
+            int y0 = Math.Max(0, (int)Math.Floor(Math.Min(ay, Math.Min(by, cy)))), y1 = Math.Min(acc.H - 1, (int)Math.Ceiling(Math.Max(ay, Math.Max(by, cy))));
+            for (int py = y0; py <= y1; py++)
+                for (int px = x0; px <= x1; px++)
                 {
-                    int px = ix + (j & 1), py = iy + (j >> 1);
-                    if (px < 0 || py < 0 || px >= TW || py >= TH) continue;
-                    double wgt = ((j & 1) == 1 ? fx : 1 - fx) * ((j >> 1) == 1 ? fy : 1 - fy);
-                    int ti = (py * TW + px) * 4;
-                    r += tex.P[ti] * wgt; g += tex.P[ti + 1] * wgt; b += tex.P[ti + 2] * wgt; al += tex.P[ti + 3] * wgt;
+                    double qx = px + 0.5, qy = py + 0.5;
+                    double w0 = ((bx - qx) * (cy - qy) - (by - qy) * (cx - qx)) / area;
+                    double w1 = ((cx - qx) * (ay - qy) - (cy - qy) * (ax - qx)) / area;
+                    double w2 = 1 - w0 - w1;
+                    // (half-open edges, so neighbouring triangles don't both draw a sample on their shared edge)
+                    if (w0 < 0 || w1 < 0 || w2 < 0 || (w0 == 0 && w1 < w2) || (w1 == 0 && w2 < w0)) continue;
+                    double ttx = w0 * tu[a] + w1 * tu[b] + w2 * tu[c] - 0.5, tty = w0 * tv[a] + w1 * tv[b] + w2 * tv[c] - 0.5;
+                    int ix = (int)Math.Floor(ttx), iy = (int)Math.Floor(tty);
+                    if (ix < -1 || iy < -1 || ix >= TW || iy >= TH) continue;
+                    double fx = ttx - ix, fy = tty - iy;
+                    double r = 0, g = 0, bb = 0, al = 0;
+                    for (int q = 0; q < 4; q++)
+                    {
+                        int X = ix + (q & 1), Y = iy + (q >> 1);
+                        if (X < 0 || Y < 0 || X >= TW || Y >= TH) continue;
+                        double wgt = ((q & 1) == 1 ? fx : 1 - fx) * ((q >> 1) == 1 ? fy : 1 - fy);
+                        int ti = (Y * TW + X) * 4;
+                        r += tex.P[ti] * wgt; g += tex.P[ti + 1] * wgt; bb += tex.P[ti + 2] * wgt; al += tex.P[ti + 3] * wgt;
+                    }
+                    if (al <= 0) continue;
+                    r *= op; g *= op; bb *= op; al *= op;
+                    int ai = (py * acc.W + px) * 4;
+                    double kf = 1 - al;
+                    acc.P[ai] = (float)(r + acc.P[ai] * kf); acc.P[ai + 1] = (float)(g + acc.P[ai + 1] * kf); acc.P[ai + 2] = (float)(bb + acc.P[ai + 2] * kf); acc.P[ai + 3] = (float)(al + acc.P[ai + 3] * kf);
                 }
-                if (al <= 0) continue;
-                r *= op; g *= op; b *= op; al *= op;
-                int ai = (sy * acc.W + sx) * 4;
-                double kf = 1 - al;
-                acc.P[ai] = (float)(r + acc.P[ai] * kf); acc.P[ai + 1] = (float)(g + acc.P[ai + 1] * kf); acc.P[ai + 2] = (float)(b + acc.P[ai + 2] * kf); acc.P[ai + 3] = (float)(al + acc.P[ai + 3] * kf);
+        }
+        for (int j = 0; j < NY; j++)
+            for (int i = 0; i < NX; i++)
+            {
+                int a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, e = c + 1;
+                Tri(a, b, e); Tri(a, e, c);
             }
     }
 

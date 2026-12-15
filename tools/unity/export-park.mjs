@@ -7,12 +7,12 @@
 // 'park': straight into the park, carousel shown at once), with the app's games list (src/game/player.js menuGames for
 // a new player) and the clock frozen, at the Galaxy A15's size (832 x 384 dp, 2.8125 px per dp = 2340 x 1080 px).
 // Each piece is cut out of the page on its own device-pixel grid:
-//   - cards/<id>.png        a game's card without its PLAY button and its window's inner shadow (the window shows the
-//                           clip's first frame, app/previews/<id>.jpg, as the app does until the clip plays)
+//   - cards/<id>.png        a game's card without its window's inner shadow (the window shows the clip's first frame,
+//                           app/previews/<id>.jpg, as the app does until the clip plays; since 2026-12-04 a card is
+//                           only its framed window, no text, level or PLAY: the whole card is the button)
 //   - cards/<id>-over.png   the window's inner shadow (.win::after), drawn over the clip
 //   - cards/<id>-mask.png   the window's rounded shape (the clip and Squish Time's creature are clipped to it)
 //   - cards/squish-*.png    Squish Time's creature and its squish lines (CSS keyframes sqSqz / sqLines, moved in Unity)
-//   - go.png / go-dim.png   PLAY on the card in the middle / on the others (.sq-slot:not(.c) .go: saturate(.7))
 //   - dim, header, rays, halo, arrow-l / arrow-r (.off is the same at opacity .4), dot-on / dot-off
 //   - park.json             where they go (formulas of showGames, so other screen widths work) and the game list
 //   - ../StreamingAssets/Park/<id>.mp4   the clips (Unity's VideoPlayer plays the middle card's)
@@ -247,17 +247,14 @@ pieces.dotOn = await cut(page, { id: 'dotOn', q: '.sq-pos i.on', file: 'dot-on' 
 pieces.dotOff = await cut(page, { id: 'dotOff', q: '.sq-pos i:not(.on)', file: 'dot-off' });
 pieces.car = await boxOf(page, '.sq-car');
 pieces.dots = await page.evaluate(dpr => [...document.querySelectorAll('.sq-pos i')].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(v => Math.round(v * dpr * 1e4) / 1e4); }), REF.dpr);
-pieces.go = await cut(page, { id: 'go', q: `${C} .go`, file: 'go' });
-pieces.goDim = await cut(page, { id: 'goDim', q: `${C} .go`, file: 'go-dim', css: `${C} .go{filter:saturate(.7)!important;}` });
 const cards = [];
 for (let i = 0; i < G.length; i++) {
   await select(page, i);
   const g = G[i], c = { id: g.id };
-  const hideWin = g.squishArt ? ['.go', '.sq-sqz img', '.sq-sqz i'] : ['.go'];
+  const hideWin = g.squishArt ? ['.sq-sqz img', '.sq-sqz i'] : [];
   c.card = await cut(page, { id: 'card', q: `${C} .sq-gc`, file: `cards/${g.id}`, hide: hideWin, css: `${C} .win::after{display:none!important;}` });
   c.slot = await boxOf(page, C);
   c.win = await boxOf(page, `${C} .win`);
-  c.go = await boxOf(page, `${C} .go`);
   c.over = await cut(page, { id: 'over', q: `${C} .win`, file: `cards/${g.id}-over`, hide: ['*'], css: `${C} .win{background:transparent!important;box-shadow:none!important;}` });
   c.mask = await cut(page, { id: 'mask', q: `${C} .win`, file: `cards/${g.id}-mask`, hide: ['*'], css: `${C} .win{background:#fff!important;box-shadow:none!important;}${C} .win::after{display:none!important;}` });
   if (g.squishArt) {
@@ -327,7 +324,7 @@ const pgW = PX.w / u, carL = Math.round(Math.max(200, pgW * 0.29)), CW = Math.ma
 const carT = 56, carH = PX.h / u - carT, cx = carL + (pgW - carL) / 2, cy = carT + carH / 2;
 const expect = {
   car: [carL, carT, pgW - carL, carH],
-  slot: [cx - CW / 2, cy - 175, CW, 318],
+  slot: [cx - CW / 2, cy - 159, CW, 286],   // (286 tall since 2026-12-04, was 318 at -175: the same middle)
   rays: [cx - 246, cy - 260, 492, 492],   // (492 px since the 2026-11-20 perf round, was 560)
   halo: [cx - 160, cy - 174, 320, 320],
   arrowL: [carL + 10, cy - 20, 40, 40],
@@ -357,10 +354,8 @@ const layout = {
   arrowL: rel(pieces.arrowL, pieces.arrowL.box), arrowR: rel(pieces.arrowR, pieces.arrowR.box),
   dotOn: { ...rel(pieces.dotOn, pieces.dotOn.box), box: pu(pieces.dotOn.box).map(r4) }, dotOff: { ...rel(pieces.dotOff, pieces.dotOff.box), box: pu(pieces.dotOff.box).map(r4) },
   dots: pieces.dots.flatMap(b => pu(b).map(r4)),   // (x, y, w, h) of each dot in pu, at rest (flat: JsonUtility reads no nested arrays)
-  go: { ...rel(pieces.go, cards[0].go), box: ofBox(cards[0].go, cards[0].slot) },
-  goDim: rel(pieces.goDim, cards[0].go),
   cards: cards.map(c => ({
-    id: c.id, card: rel(c.card, c.slot), win: ofBox(c.win, c.slot), go: ofBox(c.go, c.slot),
+    id: c.id, card: rel(c.card, c.slot), win: ofBox(c.win, c.slot),
     over: rel(c.over, c.win), mask: rel(c.mask, c.win),
     hasClip: !!c.clip, clip: c.clip || null,
     hasSquish: !!c.squish,
@@ -372,6 +367,6 @@ write('park.json', JSON.stringify(layout, null, 1));
 const files = fs.readdirSync(OUT, { recursive: true }).filter(f => /\.png$/.test(f));
 const bytes = files.reduce((n, f) => n + fs.statSync(path.join(OUT, f)).size, 0);
 console.log(`park: ${files.length} pictures, ${(bytes / 1048576).toFixed(1)} MB -> ${path.relative(REPO, OUT)}; clips -> ${path.relative(REPO, CLIPS)}; shots -> ${path.relative(REPO, SHOTS)}`);
-for (const p of ['dim', 'header', 'rays', 'halo', 'arrowL', 'dotOn', 'go']) console.log(`  ${p}: ${pieces[p].rect.slice(2).join('x')} px`);
+for (const p of ['dim', 'header', 'rays', 'halo', 'arrowL', 'dotOn']) console.log(`  ${p}: ${pieces[p].rect.slice(2).join('x')} px`);
 for (const c of cards) console.log(`  card ${c.id}: ${c.card.rect.slice(2).join('x')} px`);
 for (const e of [...new Set(errs)].slice(0, 8)) console.log('  page error:', e.slice(0, 200));

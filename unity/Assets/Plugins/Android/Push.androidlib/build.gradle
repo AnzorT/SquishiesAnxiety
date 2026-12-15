@@ -1,5 +1,6 @@
 // Firebase Cloud Messaging for the Unity app (App/Reminders.cs, 2026-11-29): the phone's token for the push reminders
-// (functions/reminders.js), and SquishMessaging, which shows them with the game's picture.
+// (functions/reminders.js), and SquishMessaging, which shows them with the game's picture. Since 2026-12-08 also the squad's
+// needs as the phone's own notifications (Needs, NeedAlarm, NeedBoot: framework alarms, no new dependency).
 apply plugin: 'com.android.library'
 
 android {

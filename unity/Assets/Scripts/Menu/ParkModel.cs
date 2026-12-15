@@ -10,7 +10,9 @@
 //                card away from the one in the middle when the carousel was made
 //   place()  each slot: translate(±round(CW * .45 + |d| * 40), 0) scale(.8) off the middle, opacity 0 / 1 (transform
 //            .5s (.3,1.3,.5,1), opacity .35s ease), z 50 - |d|; the middle one flashes (sqCen: brightness 1.35 -> 1,
-//            .5s ease); PLAY on the others is saturate(.7); the arrows at the ends opacity .4; the dots .3s ease
+//            .5s ease); the arrows at the ends opacity .4; the dots .3s ease
+//   :active  the middle card held: scale(.92) .1s ease, back on .sq-gc's own .6s (.2,1.2,.4,1) (since 2026-12-04 the
+//            whole card is the button: no description, level or PLAY on it, the user's word)
 //   playAt   the card scale(.94) .18s ease, scale(1.04) 180 ms later, the game opens 420 ms after the tap
 //   leave    .in removed (everything above runs back), the carousel removed 420 ms later
 //   Squish Time's creature: sqSqz 1.9s ease-in-out per keyframe, its squish lines sqLines 1.9s ease-out
@@ -62,7 +64,14 @@ namespace SquishSquad.Menu
         double _leftAt;
         readonly int _cur0;          // the middle card when made (its cards' transition delays count from it)
 
+        /// <summary>The card's height and how far its top is above the carousel's middle, pu (.sq-slot height 286,
+        /// margin-top -159: its middle 16 above the carousel's, where the 318-tall card's was; its top, middle and
+        /// bottom on whole pixels at the reference's 1080 px height).</summary>
+        public const double CardH = 286, CardMt = 159;
+
         readonly Tr _dim = new Tr(0), _headO = new Tr(0), _headY = new Tr(-14), _rays = new Tr(0), _halo = new Tr(0);
+        readonly Tr _press = new Tr(1);   // the middle card held (:active scale .92)
+        bool _pressOn;
         readonly Tr[] _gcO, _gcX, _gcS, _slotX, _slotS, _slotO, _dotW, _dotM;
         readonly double[] _cen;      // when each card's sqCen flash started (NaN: not the middle one)
 
@@ -125,11 +134,14 @@ namespace SquishSquad.Menu
             }
         }
 
-        // the time-driven steps that happen on their own (the .in class, PLAY's steps), at the time they're due
+        // the time-driven steps that happen on their own (the .in class, a tap on the card's steps, the press), at the time they're due
         void Advance(double now)
         {
             if (!_in && !Leaving && now >= _inAt) { _in = true; SetIn(true, _inAt); }
             if (_playAt >= 0 && !_bounced && now >= _playAt + 180) { _bounced = true; _gcS[Cur].Set(1.04, _playAt + 180, 180, 0, Ease); }
+            // the middle card held: in .1s ease, out on .sq-gc's own transform transition
+            bool on = Pressed == Hit.Play && !Leaving && _playAt < 0;
+            if (on != _pressOn) { _pressOn = on; _press.Set(on ? HeldScale : 1, now, on ? 100 : 600, 0, on ? Ease : GcCurve); }
         }
 
         // ---- go(i): a new game in the middle ----------------------------------------------------------------------
@@ -140,6 +152,7 @@ namespace SquishSquad.Menu
             if (i == Cur || Leaving) return false;
             int old = Cur;
             Cur = i;
+            _press.Set(1, now, 0, 0, Ease, true); _pressOn = false;   // (a press's spring-back stays with its own card)
             for (int j = 0; j < _n; j++)
             {
                 int d = j - Cur, a = Math.Abs(d);
@@ -155,7 +168,7 @@ namespace SquishSquad.Menu
             return true;
         }
 
-        // ---- PLAY on the middle card (playAt) ------------------------------------------------------------------------
+        // ---- a tap on the middle card (playAt) -----------------------------------------------------------------------
         double _playAt = -1;
         bool _bounced, _fired;
 
@@ -166,11 +179,17 @@ namespace SquishSquad.Menu
             _playAt = now; _bounced = false; _fired = false;
             _gcX[Cur].Set(0, now, 180, 0, Ease);
             _gcO[Cur].Set(1, now, 0, 0, Ease, true);
+            // (let go of a held card: its .92 becomes where the .94 starts from, as the app's inline transform takes
+            // over from :active)
+            double held = _press.At(now);
+            _press.Set(1, now, 0, 0, Ease, true);
+            _pressOn = false;
+            if (held != 1) _gcS[Cur].Set(_gcS[Cur].At(now) * held, now, 0, 0, Ease, true);
             _gcS[Cur].Set(0.94, now, 180, 0, Ease);
             return true;
         }
 
-        /// <summary>The game to open now (420 ms after PLAY), once; -1 if none.</summary>
+        /// <summary>The game to open now (420 ms after the tap), once; -1 if none.</summary>
         public int TakePlay(double now)
         {
             Advance(now);
@@ -197,7 +216,7 @@ namespace SquishSquad.Menu
         }
 
         // ---- input -------------------------------------------------------------------------------------------------
-        public enum Hit { None, Back, Prev, Next, Dot, Play, Card }
+        public enum Hit { None, Back, Prev, Next, Dot, Play }
 
         /// <summary>What a tap at screen px `p` (y down) is on, and the dot's index for Hit.Dot.</summary>
         public Hit HitTest(double x, double y, out int index)
@@ -211,14 +230,12 @@ namespace SquishSquad.Menu
             if (In(x, y, (PgW - 52) * Pu, (Cy - 20) * Pu, 40 * Pu, 40 * Pu)) return Hit.Next;
             var dots = DotBoxes(double.MaxValue);
             for (int i = 0; i < _n; i++) if (In(x, y, dots[i * 2] * Pu, (393 - 14) * Pu, dots[i * 2 + 1] * Pu, 7 * Pu)) { index = i; return Hit.Dot; }
-            // only the middle card takes taps (the others are pointer-events: none): its PLAY button and its window
-            var c = L.cards[Cur];
-            var m = CardMatrix(Cur, double.MaxValue);
-            if (InMapped(m, c.go, x, y)) return Hit.Play;
-            if (InMapped(m, c.win, x, y)) return Hit.Play;
-            if (InMapped(m, new float[] { 0, 0, (float)(L.reference.CW * RefU), (float)(318 * RefU) }, x, y)) return Hit.Card;
+            // only the middle card takes taps (the others are pointer-events: none): the whole card is its button
+            if (_cardBox == null) _cardBox = new[] { 0f, 0f, (float)(L.reference.CW * RefU), (float)(CardH * RefU) };
+            if (InMapped(CardMatrix(Cur, double.MaxValue), _cardBox, x, y)) return Hit.Play;
             return Hit.None;
         }
+        float[] _cardBox;   // the card in its own px (the reference's)
 
         /// <summary>The carousel's own area, where a swipe counts (.sq-car).</summary>
         public bool InCarousel(double x, double y) => !Leaving && In(x, y, CarL * Pu, CarT * Pu, (PgW - CarL) * Pu, CarH * Pu);
@@ -233,8 +250,8 @@ namespace SquishSquad.Menu
         }
 
         /// <summary>What's held down (and the dot's index for Hit.Dot): it shrinks until it's let go or the finger
-        /// leaves it, as the menu's Level crest does (scale .92; the user, 2026-11-24: every button), PLAY (the app's
-        /// .sq-gc .go:active is translateY(2px)) as well as the back orb, the arrows and the dots.</summary>
+        /// leaves it, as the menu's Level crest does (scale .92; the user, 2026-11-24: every button): the middle card
+        /// (Hit.Play, eased in and out as its :active) as well as the back orb, the arrows and the dots.</summary>
         public Hit Pressed;
         public int PressedDot = -1;
         const double HeldScale = 0.92;
@@ -269,11 +286,12 @@ namespace SquishSquad.Menu
         // a card's pixels (reference px from its slot's top-left) to screen px, with its slot's and its own transforms
         Affine CardMatrix(int i, double now)
         {
-            double sx = Cx, sy = CarT + CarH / 2 - 175 + 159;   // the slot's centre (transform-origin), pu
-            double refW = L.reference.CW * RefU, refH = 318 * RefU;
+            double sx = Cx, sy = CarT + CarH / 2 - CardMt + CardH / 2;   // the slot's centre (transform-origin), pu
+            double refW = L.reference.CW * RefU, refH = CardH * RefU;
             bool rest = now == double.MaxValue;
             double tx = rest ? _slotX[i].To : _slotX[i].At(now), sc = rest ? _slotS[i].To : _slotS[i].At(now);
             double gx = rest ? _gcX[i].To : _gcX[i].At(now), gs = rest ? _gcS[i].To : _gcS[i].At(now);
+            if (!rest && i == Cur) gs *= _press.At(now);   // (held: about the card's own middle, as the slot's)
             // card px -> pu around the slot's centre (scaled to this screen's CW), then the CSS transforms, then px
             var local = Affine.Translate(sx, sy) * Affine.ScaleBy(_sCard / RefU, _sCard / RefU) * Affine.Translate(-refW / 2, -refH / 2);
             var css = Affine.Translate(sx, sy) * Affine.Translate(tx, 0) * Affine.ScaleBy(sc, sc) * Affine.Translate(gx, 0) * Affine.ScaleBy(gs, gs) * Affine.Translate(-sx, -sy);
@@ -407,7 +425,7 @@ namespace SquishSquad.Menu
         // A card is one layer, as CSS makes it (its opacity and the sqCen flash are on .sq-slot / .sq-gc): its pieces
         // are drawn into the card's own picture (Res "card", Children, in the card's px less `GroupPad`), and that is
         // drawn with the card's transform, opacity and brightness. Drawing the pieces one by one at half opacity would
-        // let the card show through PLAY and the creature.
+        // let the card show through the creature.
         public const int GroupPad = 40;
 
         void AddCard(List<Draw> o, int i, double now)
@@ -455,12 +473,6 @@ namespace SquishSquad.Menu
                     }
             }
             ch.Add(OnCard(k + "over", c.over, m, wx, wy, 1, 1));
-            // PLAY: saturate(.7) off the middle; shrunk about its middle while held
-            bool mid = i == Cur;
-            var gp = mid ? (ParkLayout.Pic)L.go : L.goDim;
-            var gm = m;
-            if (mid && IsHeld(Hit.Play)) { double gx2 = c.go[0] + c.go[2] / 2, gy2 = c.go[1] + c.go[3] / 2; gm = m * Affine.Translate(gx2, gy2) * Affine.ScaleBy(HeldScale, HeldScale) * Affine.Translate(-gx2, -gy2); }
-            ch.Add(OnCard(k + "go", gp, gm, c.go[0], c.go[1], 1, 1));
             o.Add(group);
         }
 

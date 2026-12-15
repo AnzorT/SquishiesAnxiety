@@ -1,6 +1,7 @@
 // One level of Squish Sort and the ones after it, as src/sort/Game.js plays it (Blitz's own branches: SortBlitz.cs),
 // in landscape (REDESIGN_V8: the HUD in a 236 dp column on the left, the play area beside it with the tray standing at
-// its right):
+// its right; since 2026-12-12 the hearts and the clock at the top middle, Squishdoku's way, over the level's kitchen,
+// SortKitchens; a twist's first card, the gate on NEXT and the rescue card: SortLevel.Cards.cs):
 //   intro   the level's number and its twists, the container pops in      deal    the squishies pop onto the shelves
 //   peek    REMEMBER! (the level's peek time; sneaky swaps near its end)     close   the doors swing shut
 //   shake   it rattles and jumps twice                                       open    the doors fly open, the lamp flickers
@@ -41,6 +42,9 @@ namespace SquishSquad.Games.Sort
         public DoorView Door;
         /// <summary>Not a picture: where the rig page's squishies go in the paint order (SortLevel.Rigs.cs).</summary>
         public bool RigsHere;
+        /// <summary>A big picture drawn from the same markup every time (a vector kitchen, 2026-12-12): kept on the device as
+        /// its pixels (UiPiece.KeepOnDevice: App/BakedCache).</summary>
+        public bool Keep;
 
         public SortLayer(string name) { Name = name; }
 
@@ -58,22 +62,50 @@ namespace SquishSquad.Games.Sort
     }
 
     /// <summary>A door turning about its hinge with CSS's perspective (Container.js Door): `transform: perspective(p)
-    /// translateX(±w/2) rotateY(θ) translateX(∓w/2)` about the door's centre, then Post (its place on screen).</summary>
+    /// translateX(±w/2) rotateY(θ) translateX(∓w/2)` about the door's centre, then Post (its place on screen).
+    /// Since 2026-12-08 (the user: "the fridge's door looks like a piece of paper") a door is a slab T thick turning about
+    /// the back of its hinge edge (SortGeometry.DoorPoint; T 0: flat, as before), and a piece drawn with it is one face of
+    /// it: across the door at a depth (its front 0, its inside T, its bins' lips past that), its box at U0, V0 in the
+    /// door's; or (Side) along its depth at u = At (the free edge, the bins' ends), the box's x going in from Depth.</summary>
     public sealed class DoorView
     {
         public float W, H, Sign, Persp;
         public double Deg;
         public Affine Post = Affine.Identity;
+        public float T;
+        public bool Side;
+        public float U0, V0, Depth, At;
+        /// <summary>The grid it's drawn with (SortDoorPiece's mesh, sort-test's Render): cells near enough flat.</summary>
+        public int GridX = 32, GridY = 16;
 
-        /// <summary>A point of the door (its box, dp) on screen.</summary>
-        public Vec2 Map(double u, double v)
+        /// <summary>A point of the piece (its box, dp) on screen.</summary>
+        public Vec2 Map(double x, double y) => Side ? Point(At, V0 + y, Depth + x) : Point(U0 + x, V0 + y, Depth);
+
+        /// <summary>A point of the door (u across its box, v down, w deep from its front face) on screen.</summary>
+        public Vec2 Point(double u, double v, double w)
         {
-            double a = Deg * Math.PI / 180;
-            double x1 = u - W / 2.0 - Sign * W / 2.0, y = v - H / 2.0;
-            double z = -x1 * Math.Sin(a);
-            double x2 = x1 * Math.Cos(a) + Sign * W / 2.0;
-            double k = Persp / (Persp - z);
-            return Post.Apply(new Vec2(x2 * k + W / 2.0, y * k + H / 2.0));
+            var p = SortGeometry.DoorPoint(W, H, T, Sign, Persp, Deg, u, v, w);
+            return Post.Apply(new Vec2(p.x, p.y));
+        }
+
+        /// <summary>Its front faces the eye (the door shut, or opened less than its inside shows).</summary>
+        public bool FrontShows => SortGeometry.Facing(W, H, T, Sign, Persp, Deg, W / 2.0, H / 2.0, 0, 0, 1) > 0;
+        /// <summary>Its inside faces the eye (swung open past the eye's line).</summary>
+        public bool InsideShows => SortGeometry.Facing(W, H, T, Sign, Persp, Deg, W / 2.0, H / 2.0, T, 0, -1) > 0;
+        /// <summary>A face along its depth at u, turned away from the hinge (the free edge, a bin's far end), faces the eye.</summary>
+        public bool EndShows(double u, double w) => SortGeometry.Facing(W, H, T, Sign, Persp, Deg, u, H / 2.0, w, -Sign, 0) > 0;
+
+        /// <summary>The door's size, turn, perspective and place from `o` (not which face of it this is).</summary>
+        public void Pose(DoorView o) { W = o.W; H = o.H; Sign = o.Sign; Persp = o.Persp; Deg = o.Deg; Post = o.Post; T = o.T; }
+
+        /// <summary>Whether it maps every point as `o` does (SortDoorPiece re-projects its grid only when it doesn't).</summary>
+        public bool Same(DoorView o) => o != null && W == o.W && H == o.H && Sign == o.Sign && Persp == o.Persp && Deg == o.Deg && T == o.T && Side == o.Side
+            && U0 == o.U0 && V0 == o.V0 && Depth == o.Depth && At == o.At && GridX == o.GridX && GridY == o.GridY
+            && Post.A == o.Post.A && Post.B == o.Post.B && Post.C == o.Post.C && Post.D == o.Post.D && Post.E == o.Post.E && Post.F == o.Post.F;
+
+        public void CopyTo(DoorView o)
+        {
+            o.Pose(this); o.Side = Side; o.U0 = U0; o.V0 = V0; o.Depth = Depth; o.At = At; o.GridX = GridX; o.GridY = GridY;
         }
     }
 
@@ -128,9 +160,10 @@ namespace SquishSquad.Games.Sort
         public SortLevel(string theme, int startLv, float screenW, float screenH, SortData data, IDictionary<string, object> profile)
         {
             _theme = theme == "cupboard" ? "cupboard" : "fridge";
-            _lv = Math.Max(1, Math.Min(Levels.LEVELS, startLv));
+            _lv = _theme == "fridge" ? Unheld(profile, Math.Max(1, Math.Min(Levels.LEVELS, startLv))) : Math.Max(1, Math.Min(Levels.LEVELS, startLv));
             _sw = screenW; _sh = screenH; _data = data; Profile = profile;
             _tk = Ticker.Default;
+            AdsFree = AdHook.AdsFree(profile);   // (the rescue's ad: free with Remove Ads, as Blitz's save)
         }
 
         // ---- animated things --------------------------------------------------------------------------------------
@@ -138,8 +171,9 @@ namespace SquishSquad.Games.Sort
             _tx = new AnimatedValue(0), _ty = new AnimatedValue(0), _sq = new AnimatedValue(0), _peekBar = new AnimatedValue(1), _clutterIn = new AnimatedValue(0);
         readonly AnimatedValue _hoverX = new AnimatedValue(0), _hoverY = new AnimatedValue(0), _hoverO = new AnimatedValue(0);
 
-        // (Hop and Sq: the win's wave behind the shutting doors, squashed and stretched about their feet)
-        sealed class InsideAnim { public AnimatedValue X = new AnimatedValue(0), Y = new AnimatedValue(0), S = new AnimatedValue(0), Hop = new AnimatedValue(0), Sq = new AnimatedValue(0); }
+        // (Hop and Sq: the win's wave behind the shutting doors, squashed and stretched about their feet; D: the spot's own
+        // size, a door bin's smaller)
+        sealed class InsideAnim { public AnimatedValue X = new AnimatedValue(0), Y = new AnimatedValue(0), S = new AnimatedValue(0), Hop = new AnimatedValue(0), Sq = new AnimatedValue(0), D = new AnimatedValue(1); }
         sealed class PieceAnim
         {
             public AnimatedValue X = new AnimatedValue(0), Y = new AnimatedValue(0), S = new AnimatedValue(1), O = new AnimatedValue(0), Lift = new AnimatedValue(0),
@@ -230,6 +264,8 @@ namespace SquishSquad.Games.Sort
         {
             if (loc.IsSlot)
             {
+                // a door bin: standing on its floor, as big as it is there (scaled about its middle)
+                if (_g.IsDoor(loc.I)) { var d = _g.Door(loc.I); return (d.Ax - _P / 2, d.Ay - _P / 2 - d.Scale * _P / 2 + 0.02f * _P * d.Scale, d.Scale); }
                 var c = SlotCenter(_g, loc.I);
                 return (c.x - _P / 2, c.y + _g.S / 2 - _P - 1, 1);
             }
@@ -237,7 +273,11 @@ namespace SquishSquad.Games.Sort
             return (t.x - _P / 2, t.y - _P / 2, _trayScale);
         }
 
-        (float x, float y) InsideXY(int slot) => ((slot % _g.Cols) * _g.S + (_g.S - _P) / 2, (slot / _g.Cols) * (_g.S + SHELF) + _g.S - _P - 1);
+        (float x, float y) InsideXY(int slot)
+        {
+            if (_g.IsDoor(slot)) { var at = SpotOf(Place.Slot(slot)); return (at.x - _g.Ix, at.y - _g.Iy); }
+            return ((slot % _g.Cols) * _g.S + (_g.S - _P) / 2, (slot / _g.Cols) * (_g.S + SHELF) + _g.S - _P - 1);
+        }
 
         void Fly(int k, Place loc, double bounce = 7, double hop = 0)
         {
@@ -258,8 +298,12 @@ namespace SquishSquad.Games.Sort
         {
             var A = _ins[k];
             var to = InsideXY(slot);
+            // (to or from a door bin: drawn over the doors until it's down)
+            if (_g.IsDoor(slot) || _g.IsDoor(_inSlot[k])) _hopUntil[k] = _tk.Now + 580;
+            _inSlot[k] = slot;
             Animated.Parallel(
                 Animated.Timing(A.X, Timing(to.x, 560, Easing.InOut(Easing.Quad))),
+                Animated.Timing(A.D, Timing(InsideScale(slot), 560, Easing.InOut(Easing.Quad))),
                 Animated.Sequence(
                     Animated.Timing(A.Y, Timing(to.y - _g.S * 0.6, 280, Easing.Out(Easing.Quad))),
                     Animated.Timing(A.Y, Timing(to.y, 280, Easing.In(Easing.Quad))))).Start();
@@ -299,12 +343,19 @@ namespace SquishSquad.Games.Sort
         {
             if (Phase != "place") return;
             if (_blitz) { BlitzStop(reason); return; }
+            // (2026-12-12, GAMES.md "the rescue offer": the save card first, SortLevel.Cards.cs)
+            if (Rescue) { RescueStop(reason); return; }
+            LoseNow(reason, false);
+        }
+
+        // the level is lost (`sounded`: its sounds already played, as the rescue card came up)
+        void LoseNow(string reason, bool sounded)
+        {
             Phase = "lost";
             _clk.Pause();
             SetSelected(null);
             _hoverO.SetValue(0);
-            Snd.Play(reason == "time" ? "sd_timeUp" : "sd_blitzFail");
-            Snd.Wrong();
+            if (!sounded) { Snd.Play(reason == "time" ? "sd_timeUp" : "sd_blitzFail"); Snd.Wrong(); }
             // show where they all belonged: the ones not home hop there, the impostors still in the tray are found out and
             // spin away; then everyone droops, and the card
             var sadList = new List<(int k, double delay)>();
@@ -330,9 +381,11 @@ namespace SquishSquad.Games.Sort
                 double d = 200 + k * 70;
                 Later(d, () =>
                 {
+                    BinLift(kk);
                     Fly(kk, Place.Slot(home), hop: 30);
                     if (rigs) R("go", Rid(kk), Spot(SpotOf(Place.Slot(home))), O("crowd", true, "h", 30.0));
                 });
+                if (_g.IsDoor(home)) SettleLater(kk, d + 700);
                 sadList.Add((k, d + 480));
                 last = Math.Max(last, d + 480);
             }
@@ -435,24 +488,44 @@ namespace SquishSquad.Games.Sort
             // a bounce wave along the shelves, column by column (each row a little behind), as the doors swing shut over
             // it (the stills: the inside ones, at home under the doors)
             var G = _g;
-            double WaveAt(int home) => 150 + (home % G.Cols) * 70 + (home / G.Cols) * 40;
+            // (a door bin's: with the shelf of its height, the door's after the inside's)
+            double WaveAt(int home)
+            {
+                if (!G.IsDoor(home)) return 150 + (home % G.Cols) * 70 + (home / G.Cols) * 40;
+                var b = G.Door(home);
+                return 150 + (b.Door == 0 && (_m.Doors == 2 || _m.Hinge == "left") ? -70 : G.Cols * 70) + Math.Min(G.Rows - 1, b.Bin * 2) * 40;
+            }
+            // the ones home in a door bin wave there as their stills, with the door as it shuts (their rigs hidden)
+            for (int k = 0; k < Board.Pieces.Count; k++)
+            {
+                var h = Board.Pieces[k].Home;
+                if (h == null) continue;
+                _inSlot[k] = h.Value;
+                if (!G.IsDoor(h.Value)) continue;
+                NextTurn(k);
+                _binStill[k] = false;
+                if (rigs) R("place", Rid(k), Spot(SpotOf(Place.Slot(h.Value)), 0.0));
+            }
             if (rigs)
             {
                 var wave = new List<object>();
-                for (int k = 0; k < Board.Pieces.Count; k++) if (Board.Pieces[k].Home != null) wave.Add(O("id", Rid(k), "delay", WaveAt(Board.Pieces[k].Home.Value)));
+                for (int k = 0; k < Board.Pieces.Count; k++) if (Board.Pieces[k].Home != null && !G.IsDoor(Board.Pieces[k].Home.Value)) wave.Add(O("id", Rid(k), "delay", WaveAt(Board.Pieces[k].Home.Value)));
                 R("win", wave, null);
             }
             for (int k = 0; k < Board.Pieces.Count; k++)
             {
                 var p = Board.Pieces[k];
-                if (p.Home == null || rigs) continue;
+                // (the rigs wave the shelves' ones: their stills from the deal stay hidden, not left standing under them)
+                if (p.Home != null && rigs && !G.IsDoor(p.Home.Value)) _ins[k].S.SetValue(0);
+                if (p.Home == null || (rigs && !G.IsDoor(p.Home.Value))) continue;
                 var at = InsideXY(p.Home.Value);
                 var I = _ins[k];
-                I.X.SetValue(at.x); I.Y.SetValue(at.y); I.S.SetValue(1); I.Hop.SetValue(0); I.Sq.SetValue(0);
+                I.X.SetValue(at.x); I.Y.SetValue(at.y); I.S.SetValue(1); I.D.SetValue(InsideScale(p.Home.Value)); I.Hop.SetValue(0); I.Sq.SetValue(0);
+                double hh = G.S * 0.42 * InsideScale(p.Home.Value);
                 Later(WaveAt(p.Home.Value), () => Animated.Sequence(
                     Animated.Timing(I.Sq, Timing(0.3, 70)),
                     Animated.Parallel(
-                        Animated.Timing(I.Hop, Timing(-G.S * 0.42, 170, Easing.Out(Easing.Quad))),
+                        Animated.Timing(I.Hop, Timing(-hh, 170, Easing.Out(Easing.Quad))),
                         Animated.Timing(I.Sq, Timing(-0.4, 120))),
                     Animated.Parallel(
                         Animated.Timing(I.Hop, Timing(0, 170, Easing.In(Easing.Quad))),
@@ -524,6 +597,7 @@ namespace SquishSquad.Games.Sort
                 Fly(k, r.State.At[k], bounce: 5);
                 JoyStill(k);
                 if (rigs) R("correct", Rid(k), Spot(SpotOf(r.State.At[k])));
+                if (IsDoorSpot(r.State.At[k])) SettleLater(k, 1300);
                 if (target.IsSlot) { var sc = SlotCenter(_g, target.I); Spray("spark", sc.x, sc.y, 1.1); }
                 Snd.Play("fs_snap");
                 Snd.Place();
@@ -533,8 +607,10 @@ namespace SquishSquad.Games.Sort
                 {
                     int b = r.Bumped.Value; var st = r.State;
                     NextTurn(b);
+                    if (IsDoorSpot(st.At[b])) SettleLater(b, 120 + 800);
                     Later(120, () =>
                     {
+                        BinLift(b);
                         Fly(b, st.At[b], hop: 26); LaterFor(b, 380, () => Squash(_anims[b], 0.35));
                         if (rigs) R("go", Rid(b), Spot(SpotOf(st.At[b])), O("h", 26.0));
                         Snd.Play("fs_drop");
@@ -551,6 +627,7 @@ namespace SquishSquad.Games.Sort
                 Spray("angry", at.x, at.y, 1);
                 NopeStill(k, target, from);
                 if (rigs) R("wrong", Rid(k), Spot(SpotOf(target)), Spot(SpotOf(from)));
+                if (IsDoorSpot(from)) SettleLater(k, 1500);
                 Mistake();
             }
             else if (r.Outcome == Sort.Board.Impostor)
@@ -570,6 +647,7 @@ namespace SquishSquad.Games.Sort
                 Fly(k, r.State.At[k]);
                 LaterFor(k, 220, () => Squash(A, 0.3));
                 if (rigs) R("go", Rid(k), Spot(SpotOf(r.State.At[k])), O("h", 14.0));
+                if (IsDoorSpot(r.State.At[k])) SettleLater(k, 700);
                 Snd.Play("fs_drop");
             }
         }
@@ -620,7 +698,7 @@ namespace SquishSquad.Games.Sort
             // the deal's rigs drawn only now (a slow phone): everyone's at rest, so they take over here
             if (!_rigLive && _rigTag == _castTag)
             {
-                for (int k = 0; k < Board.Pieces.Count; k++) if (!_play.Gone.Contains(k)) R("place", Rid(k), Spot(SpotOf(_play.At[k]), 1));
+                for (int k = 0; k < Board.Pieces.Count; k++) if (!_play.Gone.Contains(k)) R("place", Rid(k), Spot(SpotOf(_play.At[k]), _binStill[k] ? 0 : 1));
                 _rigLive = true;
             }
             var notes = new List<string>();
@@ -667,8 +745,10 @@ namespace SquishSquad.Games.Sort
                 if (a.IsSlot)
                 {
                     var to0 = SpotOf(a);
-                    A.X.SetValue(to0.x); A.Y.SetValue(to0.y); A.S.SetValue(1);
+                    A.X.SetValue(to0.x); A.Y.SetValue(to0.y); A.S.SetValue(to0.s);
                     Animated.Timing(A.O, Timing(1, 140)).Start();
+                    // (left in a door bin: its still there, with the door as it flies open)
+                    if (_g.IsDoor(a.I)) { _binStill[k] = true; if (rigs) R("place", Rid(k), Spot(to0, 0.0)); continue; }
                     if (rigs) R("tumble", Rid(k), null, Spot(to0), 0.0, 0.0, true);
                     continue;
                 }
@@ -823,15 +903,20 @@ namespace SquishSquad.Games.Sort
             Close(ref _result, true);
             Close(ref _fail);
             Close(ref _pause);
+            Close(ref _twistCard); Close(ref _gateCard); Close(ref _blitzRulesCard);
+            if (!_blitz) ResetRescue();
+            _hints.NewLevel();
             var rec = Levels.Record(Profile);
             if (_blitz) Spec = Levels.BlitzSpec(_idx, rec.BSkill);
             else Spec = Levels.LevelSpec(_lv, rec.Of(_theme).Skill);
             Board = MakeBoardHook != null ? MakeBoardHook(Spec) : Sort.Board.MakeBoard(Spec, OutPool(_data.Pools[_theme]), Random, Props.Kinds);
             _m = SortModels.ModelOf(_theme, Spec.Model);
             _tg = TrayWide(AreaW, AreaH, Board.TrayCap);
-            _g = Geometry(AreaW - _tg.Tw - 20, AreaH, Spec.Rows, Spec.Cols, _m, 0);
+            // (the shelves start under the top HUD, 2026-12-12: SortArt.TopBand)
+            _g = Geometry(AreaW - _tg.Tw - 20, AreaH, Spec.Rows, Spec.Cols, _m, 0, band: SortArt.TopBand);
             _P = JsRound(_g.S * 0.8); _Q = JsRound(_g.S * 0.74);
             _trayScale = Math.Min(1, _tg.Cell * 0.94f / _P);
+            SetupDoors();
             if (_anims != null) foreach (var A in _anims) { A.Wob.Unmount(); A.Pulse.Unmount(); A.Wig.Unmount(); A.Sway.Unmount(); }
             _ins = new InsideAnim[Board.Pieces.Count];
             _anims = new PieceAnim[Board.Pieces.Count];
@@ -858,14 +943,32 @@ namespace SquishSquad.Games.Sort
             _rot.SetValue(0); _tx.SetValue(0); _ty.SetValue(0); _sq.SetValue(0);
             _hoverO.SetValue(0);
             _pop.SetValue(0);
-            foreach (var kv in Board.Start) { var p = InsideXY(kv.Key); _ins[kv.Value].X.SetValue(p.x); _ins[kv.Value].Y.SetValue(p.y); }
+            foreach (var kv in Board.Start) { var p = InsideXY(kv.Key); _ins[kv.Value].X.SetValue(p.x); _ins[kv.Value].Y.SetValue(p.y); _ins[kv.Value].D.SetValue(InsideScale(kv.Key)); }
             Phase = "intro";
-            // a bigger fridge (or cupboard) gets its own hello, a new shelf a chip
+            Animated.Spring(_pop, Spring(1, 6, 70)).Start();
+            // (2026-12-12) a twist met for the first time gets its card first (SortRules.Twist; the user: "it should be
+            // shown at the 1st level that this already starts in and only then, add it to the how to play manual"), and
+            // opening Blitz its rules (SortRules.Blitz; the user: "each time we start blitz mode, we will display
+            // instructions for it specifically"; PLAY AGAIN goes straight to the countdown): the hello waits for GOT IT /
+            // START, the fridge standing under the card
+            _twistsDue.Clear();
+            if (!_blitz && ShowTwists) foreach (var t in Levels.TwistsOf(Spec)) if (!Levels.TwistMet(Profile, t)) _twistsDue.Add(t);
+            if (_twistsDue.Count > 0) NextTwist();
+            else if (_blitz && !_runStarted && ShowBlitzRules && !_blitzRulesShown) BlitzRules();
+            else Hello();
+            if (!_blitz) OnLevel?.Invoke(_lv);
+        }
+
+        // the deal's hello: LEVEL n (a bigger fridge: BIGGER FRIDGE!, from level 51 TRICKIER NOW!) and its chips, or Blitz's
+        // ROUND n (its first: 3, 2, 1, GO!); then the deal
+        void Hello()
+        {
             bool bigger = !_blitz && Spec.First && Spec.Lv > 1;
             var chips = new List<string>();
             if (bigger) chips.Add($"LEVEL {Spec.Lv}");
             chips.Add(_blitz ? "SNACK FRIDGE" : Levels.TIER_NAMES[Spec.Tier]);
-            if (Spec.More && !_blitz) chips.Add("+1 SHELF");
+            // (no "+1 SHELF" chip since 2026-12-12, the user: "i see that its written the '+1 shelf, 4 shelfs' things, i
+            // don't want them, remove them please")
             if (Spec.Decoys > 0) chips.Add($"{Spec.Decoys} IMPOSTOR{(Spec.Decoys > 1 ? "S" : "")}");
             if (Spec.Swaps > 0) chips.Add("SNEAKY SWAP");
             if (Spec.Mixed > 0) chips.Add("MIXED UP");
@@ -875,11 +978,12 @@ namespace SquishSquad.Games.Sort
             if (countdown) _countdown.Set(null);
             else
             {
-                if (bigger) Say(_theme == "fridge" ? "BIGGER FRIDGE!" : "BIGGER CUPBOARD!", chips: chips.ToArray(), sub: sub, small: true, hold: 1400);
+                // (levels 51 on go round the fridges again, trickier: the first of them says so)
+                string hello = Spec.Lv == Levels.OLD_LEVELS + 1 ? "TRICKIER NOW!" : _theme == "fridge" ? "BIGGER FRIDGE!" : "BIGGER CUPBOARD!";
+                if (bigger) Say(hello, chips: chips.ToArray(), sub: sub, small: true, hold: 1400);
                 else Say(_blitz ? $"ROUND {Spec.Round}" : $"LEVEL {Spec.Lv}", chips: chips.ToArray(), sub: sub, hold: 900);
                 Snd.Play("sd_boardIn");
             }
-            Animated.Spring(_pop, Spring(1, 6, 70)).Start();
             // (the app waits for any picture still downloading; Unity's are all here)
             if (!countdown) Later(bigger ? 1800 : 1300, Deal);
             else
@@ -899,7 +1003,6 @@ namespace SquishSquad.Games.Sort
                 }
                 Later(200 + 4 * 700, () => _countdown.Set(null));
             }
-            if (!_blitz) OnLevel?.Invoke(_lv);
         }
 
         // the result card's three: the board's first three that have a home, topped up from the theme's pool (Game.js
@@ -914,7 +1017,7 @@ namespace SquishSquad.Games.Sort
             return GameCards.TrioOf(want, pool);
         }
 
-        void Next() { _lv = Math.Min(Levels.LEVELS, _lv + 1); Replay(); }
+        // (NEXT: SortLevel.Cards.cs, held at a kitchen's star gate)
         void Replay() { _round++; NewRound(); }
 
         // ---- pause and leaving ------------------------------------------------------------------------------------
@@ -951,8 +1054,8 @@ namespace SquishSquad.Games.Sort
         {
             if (_paused) Resume();
             else if (Phase == "place") Pause();
-            else if (_blitz && _blitzCard == "save") EndRun();
-            else if (_blitz && Phase == "held") return;
+            else if (_blitzCard == "save") SaveEnd();
+            else if (Phase == "held") return;
             else Leave();
         }
 
@@ -1008,6 +1111,8 @@ namespace SquishSquad.Games.Sort
             {
                 if (_play.Locked.Contains(k) || _play.Gone.Contains(k)) continue;
                 var loc = _play.At[k];
+                // (in a door bin: the bin and the squishy standing in it)
+                if (IsDoorSpot(loc)) { var b = _g.Door(loc.I); if (x >= b.X0 && x <= b.X1 && y >= b.Y0 && y <= b.Y1) return k; continue; }
                 var c = loc.IsSlot ? SlotCenter(_g, loc.I) : TrayCenter(_tg, loc.I);
                 float half = loc.IsSlot ? _g.S / 2 : _tg.Cell / 2;
                 if (Math.Abs(x - c.x) <= half && Math.Abs(y - c.y) <= half) return k;
@@ -1026,7 +1131,10 @@ namespace SquishSquad.Games.Sort
         void ShowHover(float x, float y)
         {
             int i = SlotAt(_g, x, y);
+            _hoverSpot = i;
             if (i < 0) { _hoverO.SetValue(0); return; }
+            // (a door bin: lit on its door, DrawDoors)
+            if (_g.IsDoor(i)) { _hoverO.SetValue(1); return; }
             var c = SlotCenter(_g, i);
             _hoverX.SetValue(c.x - _g.S / 2); _hoverY.SetValue(c.y - _g.S / 2); _hoverO.SetValue(1);
         }
@@ -1043,6 +1151,7 @@ namespace SquishSquad.Games.Sort
             if (CardOpen) { CardsTap(true, sx, sy); _cardDown = true; return; }
             float by = SortArt.BackY(_blitz);
             if (sx >= 10 - 4 && sx <= 58 + 4 && sy >= by - 4 && sy <= by + 52 + 4) { _backDown = true; return; }
+            if (InHint(sx, sy)) { _hintDown = true; return; }
             float x = sx - AreaX, y = sy;
             if (x < 0 || x > AreaW || Phase != "place" || _paused) return;
             _touch = new Touch { X0 = x, Y0 = y, K = HitPiece(x, y) };
@@ -1061,6 +1170,7 @@ namespace SquishSquad.Games.Sort
                 // picked up to drag: stretched tall and lifted
                 var A = _anims[k];
                 NextTurn(k);
+                BinLift(k);
                 _dragK = k;
                 SetSelected(null);
                 Snd.Play("fs_pick");
@@ -1094,6 +1204,7 @@ namespace SquishSquad.Games.Sort
                 if (Phase == "place") Pause(); else Leave();
                 return;
             }
+            if (_hintDown) { _hintDown = false; if (InHint(sx, sy)) AskHint(); return; }
             var T = _touch;
             _touch = null;
             if (T == null || Phase != "place") return;
@@ -1115,6 +1226,40 @@ namespace SquishSquad.Games.Sort
                 if (target != null) HandleDrop(sel.Value, target);
                 else SetSelected(null);
             }
+        }
+
+        // ---- HINT (2026-12-15, the user: hint buttons in Squish Sort too; a level's first for a rewarded ad, free with Remove
+        // Ads, each one after for gems: HintKit's HintOffer) ---------------------------------------------------------------
+        readonly global::SquishSquad.Games.Shared.HintOffer _hints = new global::SquishSquad.Games.Shared.HintOffer();
+        global::SquishSquad.Games.Shared.HintArt _hintArt;
+        string _hintLook;
+        bool _hintDown;
+        float HintX => _sw - 12 - (_hintArt?.W ?? 120);
+        float HintY => _sh - 10 - (_hintArt?.H ?? 50);
+        bool InHint(float x, float y) => !_blitz && _hintArt != null && x >= HintX - 6 && x <= HintX + _hintArt.W + 6 && y >= HintY - 6 && y <= HintY + _hintArt.H + 6;
+
+        void AskHint()
+        {
+            if (Phase != "place" || _paused) return;
+            _hints.Press(AdsFree, () => AdHook.Ready(), back => ShowAd(back), Profile, () => Later(200, GiveHint), m => Say(m, small: true));
+        }
+
+        /// <summary>A press of HINT as a finger would (tests).</summary>
+        public void TapHint() { if (_hintArt == null) return; float x = HintX + _hintArt.W / 2, y = HintY + _hintArt.H / 2; Down(x, y); Up(x, y); }
+
+        // the hint: one that belongs inside goes home by itself, one from the tray first
+        void GiveHint()
+        {
+            if (Phase != "place" || _paused) return;
+            int best = -1;
+            for (int k = 0; k < Board.Pieces.Count; k++)
+            {
+                if (!Board.Pieces[k].Home.HasValue || _play.Locked.Contains(k) || _play.Gone.Contains(k)) continue;
+                if (best < 0 || (_play.At[k].IsTray && !_play.At[best].IsTray)) best = k;
+            }
+            if (best < 0) return;
+            if (_dragK == best) return;
+            HandleDrop(best, Place.Slot(Board.Pieces[best].Home.Value));
         }
 
         // ---- drawing -----------------------------------------------------------------------------------------------
@@ -1157,59 +1302,51 @@ namespace SquishSquad.Games.Sort
             SyncHuh();
             _layers.Clear();
             var area = Affine.Translate(AreaX, 0);
-            // develop: the fridge stands in the Crib's kitchen by day (as Squish Hop's levels stand in its rooms; hop/Room.js)
-            SetM(L("room"), "kitchen", () => SquishSquad.Games.Squishdoku.Rooms.Svg("kitchen", "day", _sw, _sh), _sw, _sh, 0);
+            // the room (2026-12-12, the user: "i want each room to be a kitchen and to have a different design, the higher
+            // the levels the more beautiful the kitchens will look like"): the level's kitchen (SortKitchens: the Crib's by
+            // day for levels 1-10 and Blitz, a vector one of its own for each ten after); a vector one is kept on the device
+            // as its pixels (App/BakedCache, OPTIMIZATION.md), drawn once after an install rather than at every level
+            string room = _blitz ? "kitchen" : SortKitchens.RoomOf(_lv);
+            var rl = L("room"); SetM(rl, room, () => SortKitchens.Svg(room, _sw, _sh), _sw, _sh, 0); rl.Keep = room != "kitchen";
 
-            // ---- the HUD's left column (develop: Squish Hop's top bar and glass): the hearts (Blitz: CLEARED / BEST and the
-            // rule) and one bar, the peek's countdown with the eye, then the clock (Blitz: the round's)
+            // ---- the HUD's left column (develop: Squish Hop's top bar and glass): the title (Blitz: CLEARED / BEST on the
+            // glass), ending before the top HUD (its hearts and bar, drawn over the fridge: below)
             bool placing = Phase == "place", peeking = Phase == "peek" || Phase == "deal";
             string barLabel = Phase == "peek" ? _peekLeft.ToString() : Phase == "deal" ? " " : Levels.Clock(_left > 0 ? _left * 1000.0 : Spec.LimitMs);
             double frac = peeking ? _peekBar.GetValue() : _clk.Frac.GetValue();
             bool warn = placing && _left <= 10;
-            var hud = new SortArt.Hud { ModelName = _m.Name, Tier = Spec.Tier, Eye = peeking, BarLabel = barLabel, Blitz = _blitz };
+            var top = SortArt.TopLayout(_sw, _blitz);
+            var hud = new SortArt.Hud { ModelName = "Level " + _lv.ToString(System.Globalization.CultureInfo.InvariantCulture), Tier = Spec.Tier, Eye = peeking, BarLabel = barLabel, Blitz = _blitz, TitleMax = top.x - 66 - 10 };
             if (_blitz)
             {
                 int bestRun = (int)(Levels.Record(Profile).Blitz.Top ?? 0);
                 hud.Cleared = _cleared; hud.Best = Math.Max(bestRun, _cleared); hud.BestBeaten = _cleared > bestRun && bestRun > 0;
             }
-            SetM(L("left column"), $"{_deal}|{peeking}|{hud.Cleared}|{hud.Best}|{hud.BestBeaten}", () => SortArt.LeftColumn(hud, _sh), SortArt.LeftW + 200, _sh, 4);
-            var hl = SortArt.HudLayout(hud);
-            for (int i = 0; i < (_blitz ? 0 : Levels.HEARTS); i++)
-            {
-                bool on = i < Levels.HEARTS - _mistakes;
-                if (on != _heartOn[i])
-                {
-                    _heartOn[i] = on;
-                    if (on) { _hearts[i].StopAnimation(); _hearts[i].SetValue(1); }
-                    else Animated.Sequence(Animated.Timing(_hearts[i], Timing(1.6, 120)), Animated.Spring(_hearts[i], Spring(0, 5, 120))).Start();
-                }
-                float hx = hl.heartsX + i * 30, hy = hl.heartsY;
-                var e = L("heart empty " + i); SetM(e, "", () => SortArt.HeartEmpty(26, "rgba(255,255,255,0.28)"), 26, 26, 3); e.Transform = Affine.Translate(hx, hy);
-                var f = L("heart " + i); SetM(f, "", () => SortArt.HeartFull(26), 26, 26, 3);
-                double t = _hearts[i].GetValue();
-                double sc = Lerp(t, K0, K1, true);
-                f.Opacity = (float)Lerp(t, K2, K3, true);
-                f.Transform = Affine.Translate(hx, hy) * About(26, 26, Affine.ScaleBy(sc, sc));
-            }
-            // the TimerBar (squishdoku/Hud.js, 186 wide), its last ten seconds throbbing
-            if (warn && _warnLoop == null) { _warnLoop = new KeyLoop(500, KeyLoop.PHASE, Array.ConvertAll(KeyLoop.PHASE, p => p < 0.5 ? 2 * p : 2 - 2 * p)); _warnLoop.Mount(); }
-            else if (!warn && _warnLoop != null) { _warnLoop.Unmount(); _warnLoop = null; }
-            double wv = _warnLoop?.Value ?? 0;
-            var bar = Affine.Translate(hl.barX, hl.barY) * About(SortArt.BarW, Squishdoku.SdArt.BarH, Affine.ScaleBy(1 + 0.04 * wv, 1 + 0.04 * wv));
-            // (2026-11-29: the bar and its label made only when their steps change, with no key text made every frame; the
-            // bar a device pixel a step in Unity: SdArt.BarStep)
-            var bl = L("bar"); long bq = Squishdoku.SdArt.BarStep(Math.Max(0, Math.Min(1, frac)), SortArt.BarW); double wq = Math.Round(wv * 50);
-            if (bq != _barQ || wq != _barWq || bl.Markup == null) { _barQ = bq; _barWq = wq; bl.Set(Squishdoku.SdArt.Bar(bq / Squishdoku.SdArt.BarSteps(SortArt.BarW), wq / 50, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
-            bl.Transform = bar;
-            var bt = L("bar label");
-            if (barLabel != _barLabel || warn != _barWarn || bt.Markup == null) { _barLabel = barLabel; _barWarn = warn; bt.Set(Squishdoku.SdArt.BarText(barLabel, warn, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
-            bt.Transform = bar;
+            SetM(L("left column"), $"{_deal}|{hud.Cleared}|{hud.Best}|{hud.BestBeaten}", () => SortArt.LeftColumn(hud, _sh), SortArt.LeftW + 200, _sh, 4);
             // the back button (Blitz while sorting: the pause icon): held, the whole of it, lip and top (48 x 52), shrinks to
             // 0.92 about its centre
             float backY = SortArt.BackY(_blitz);
             var backAt = Affine.Translate(10, backY) * Fx.Pressed(48, 52, _backDown ? 1 : 0);
             var bkl = L("back lip"); bkl.Set(_data.BackLipXml, 48, 48, 4); bkl.Transform = backAt * Affine.Translate(0, 4);
             var bkt = L("back top"); bkt.Set(_blitz && placing ? _data.PauseTopXml : _data.BackTopXml, 48, 52, 4); bkt.Transform = backAt;
+
+            // ---- the HINT at the bottom right, under the tray (12 in, 10 up; not in Blitz): the ad's gold with its TV rocking,
+            // then the gems' cyan (HintKit), dimmed while not sorting
+            if (!_blitz)
+            {
+                string hl = _hints.Look + (!placing || _paused || _hints.Paying ? "-off" : "");
+                if (hl != _hintLook) { _hintLook = hl; _hintArt = global::SquishSquad.Games.Shared.HintArt.Make(_hints.Look, 120, 17, hl.EndsWith("-off", StringComparison.Ordinal)); }
+                var ha = _hintArt;
+                var face = Affine.Translate(HintX, HintY) * Fx.Pressed(ha.W, ha.H, _hintDown ? 1 : 0);
+                var hlip = L("hint lip"); SetM(hlip, hl, () => ha.Lip, ha.W, ha.RingH, 2); hlip.Transform = face * Affine.Translate(0, ha.H - ha.RingH);
+                var hface = L("hint face"); SetM(hface, hl, () => ha.Face, ha.W, ha.RingH, 2); hface.Transform = face;
+                if (ha.Tv != null)
+                {
+                    float ts = ha.TvSize;
+                    var tv = L("hint tv"); SetM(tv, "tv", () => ha.Tv, ts, ts, 3);
+                    tv.Transform = face * Affine.Translate(ha.TvX, ha.TvY) * About(ts, ts, Affine.Rotate(global::SquishSquad.Games.Shared.HintArt.TvTurn(_tk.Now)));
+                }
+            }
 
             // ---- the tray
             var tray = L("tray");
@@ -1236,36 +1373,60 @@ namespace SquishSquad.Games.Sort
             SetM(cl, $"{_deal}|{_foodMoved}", () => SortArt.Clutter(_m, _g, _foodMoved ? Board.FoodAfter : Board.FoodBefore, _Q, _data.Props[_theme]), _g.W, hd, 1);
             cl.Transform = inside; cl.Opacity = (float)_clutterIn.GetValue();
             // the deal's squishies inside (and the win's wave behind the shutting doors: squashed and stretched about their
-            // feet)
+            // feet); those in a door bin with their door
             if (_showInside || _winning)
-                foreach (var kv in Board.Start)
+                foreach (int k in _startPieces)
                 {
-                    int k = kv.Value;
-                    var I = _ins[k];
-                    var p = L("inside " + k);
-                    p.SetPicture(Board.Pieces[k].Uri, _P, _P);
-                    double s = I.S.GetValue(), q = I.Sq.GetValue();
-                    var feet = Affine.Translate(0, _P / 2) * Affine.ScaleBy(Lerp(q, SQ_IN, SQ_X), Lerp(q, SQ_IN, SQ_Y)) * Affine.Translate(0, -_P / 2);
-                    p.Transform = inside * Affine.Translate(I.X.GetValue(), I.Y.GetValue() + I.Hop.GetValue()) * About(_P, _P, Affine.ScaleBy(s, s) * feet);
-                    p.Visible = p.Picture != null;
+                    if (_g.IsDoor(_inSlot[k]) || Hopping(k)) continue;
+                    DrawInside(k, inside, true);
                 }
-            // the doors: the front until the door has turned 90°, then its inside
-            double door = _door.GetValue();
-            for (int i = 0; i < _m.Doors; i++)
-            {
-                var (dx, dy, dw, dh, hinge) = SortArt.DoorBox(_m, _g, i);
-                double sign = hinge == "left" ? -1 : 1;
-                double fcut = Math.Min(0.998, 90 / _g.Deg);
-                double frontOp = Math.Max(0, Math.Min(1, Lerp(door, new[] { 0, fcut, fcut + 0.001, 1 }, K10)));
-                var view = new DoorView { W = dw, H = dh, Sign = (float)sign, Persp = _g.Persp, Deg = door * sign * _g.Deg, Post = wrap * Affine.Translate(dx, dy) };
-                var fr = L("door front " + i); int di = i; SetM(fr, _deal.ToString(), () => SortArt.DoorFront(_m, di, hinge, dw, dh), dw, dh, 2); fr.Door = view; fr.Opacity = (float)frontOp; fr.Visible = frontOp > 0;
-                var bk = L("door back " + i); SetM(bk, _deal.ToString(), () => SortArt.DoorBack(_m, dw, dh), dw, dh, 2); bk.Door = view; bk.Opacity = (float)(1 - frontOp); bk.Visible = frontOp < 1;
-            }
-            // the spot under a dragged squishy
-            var hov = L("hover"); SetM(hov, _g.S.ToString(), () => SortArt.Hover(_g.S), _g.S, _g.S, 2);
-            hov.Transform = area * Affine.Translate(_hoverX.GetValue(), _hoverY.GetValue()); hov.Opacity = (float)_hoverO.GetValue();
-            // the squishies in play, from the tumble on (hidden behind the shut doors before); the held one on top
+            // the doors (SortLevel.Doors.cs): slabs turning about their hinges, their bins' squishies and clutter with them
             bool inPlay = !_showInside && Phase != "shake" && Phase != "close";
+            PoseDoors(area, wrap, _door.GetValue());
+            DrawDoors(area, inside, inPlay);
+            // ---- the top HUD (2026-12-12, the user: "the timer and hearts should be at the top of the screen in the middle
+            // just like in squishdoku"; Blitz: "the timer should be in the middle top of the screen"): its glass with the
+            // bar's icon (the eye while you look, the clock while you sort), the hearts (none in Blitz) and the bar, centred
+            // on the screen and over the fridge's top as it shakes
+            var tgl = L("top glass"); SetM(tgl, "plaque", () => SortArt.TopGlass(_blitz), SortArt.TopW(_blitz), SortArt.TopH, 2);
+            tgl.Transform = Affine.Translate(top.x, SortArt.TopY);
+            for (int i = 0; i < (_blitz ? 0 : Levels.HEARTS); i++)
+            {
+                bool on = i < Levels.HEARTS - _mistakes;
+                if (on != _heartOn[i])
+                {
+                    _heartOn[i] = on;
+                    if (on) { _hearts[i].StopAnimation(); _hearts[i].SetValue(1); }
+                    else Animated.Sequence(Animated.Timing(_hearts[i], Timing(1.6, 120)), Animated.Spring(_hearts[i], Spring(0, 5, 120))).Start();
+                }
+                // (Squishdoku's hearts: the plaque's heart over its slot, 2026-12-14)
+                const float hs = Squishdoku.SdArt.HeartSize;
+                float hx = top.heartsX + i * SortArt.HeartStep, hy = top.heartsY;
+                var e = L("heart empty " + i); SetM(e, "", () => Squishdoku.SdArt.HeartEmpty(hs, "rgba(107,68,38,0.3)"), hs, hs, 3); e.Transform = Affine.Translate(hx, hy);
+                var f = L("heart " + i); SetM(f, "", () => Squishdoku.SdArt.PlaqueHeart(hs), hs, hs, 3);
+                double t = _hearts[i].GetValue();
+                double sc = Lerp(t, K0, K1, true);
+                f.Opacity = (float)Lerp(t, K2, K3, true);
+                f.Transform = Affine.Translate(hx, hy) * About(hs, hs, Affine.ScaleBy(sc, sc));
+            }
+            // the TimerBar (squishdoku/Hud.js, 186 wide), its last ten seconds throbbing
+            if (warn && _warnLoop == null) { _warnLoop = new KeyLoop(500, KeyLoop.PHASE, Array.ConvertAll(KeyLoop.PHASE, p => p < 0.5 ? 2 * p : 2 - 2 * p)); _warnLoop.Mount(); }
+            else if (!warn && _warnLoop != null) { _warnLoop.Unmount(); _warnLoop = null; }
+            double wv = _warnLoop?.Value ?? 0;
+            var bar = Affine.Translate(top.barX, top.barY) * About(SortArt.BarW, Squishdoku.SdArt.BarH, Affine.ScaleBy(1 + 0.04 * wv, 1 + 0.04 * wv));
+            // (2026-11-29: the bar and its label made only when their steps change, with no key text made every frame; the
+            // bar a device pixel a step in Unity: SdArt.BarStep)
+            var bl = L("bar"); long bq = Squishdoku.SdArt.BarStep(Math.Max(0, Math.Min(1, frac)), SortArt.BarW); double wq = Math.Round(wv * 50);
+            if (bq != _barQ || wq != _barWq || bl.Markup == null) { _barQ = bq; _barWq = wq; bl.Set(Squishdoku.SdArt.Bar(bq / Squishdoku.SdArt.BarSteps(SortArt.BarW), wq / 50, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
+            bl.Transform = bar;
+            var bt = L("bar label");
+            if (barLabel != _barLabel || warn != _barWarn || bt.Markup == null) { _barLabel = barLabel; _barWarn = warn; bt.Set(Squishdoku.SdArt.BarText(barLabel, warn, SortArt.BarW), SortArt.BarW, Squishdoku.SdArt.BarH, 2); }
+            bt.Transform = bar;
+            // the spot under a dragged squishy (a door bin's is lit on its door)
+            var hov = L("hover"); SetM(hov, _g.S.ToString(), () => SortArt.Hover(_g.S), _g.S, _g.S, 2);
+            hov.Transform = area * Affine.Translate(_hoverX.GetValue(), _hoverY.GetValue()); hov.Opacity = _g.IsDoor(_hoverSpot) ? 0 : (float)_hoverO.GetValue();
+            // the squishies in play, from the tumble on (hidden behind the shut doors before); the held one on top; those at
+            // rest in a door bin are drawn there (only their marks here)
             if (inPlay)
             {
                 var order = new List<int>();
@@ -1279,7 +1440,12 @@ namespace SquishSquad.Games.Sort
                     if (!_winning) foreach (var k in order) if (MixedAt(k) || _play.Locked.Contains(k)) DrawPiece(k, area, "over");
                 }
                 // (at the win, only the impostors: the rest wave inside, under the doors)
-                else foreach (var k in order) if (!(_winning && Board.Pieces[k].Home != null)) DrawPiece(k, area);
+                else foreach (var k in order)
+                    {
+                        if (_winning && Board.Pieces[k].Home != null) continue;
+                        if (_binStill[k]) { if (!_winning && (MixedAt(k) || _play.Locked.Contains(k))) DrawPiece(k, area, "over"); continue; }
+                        DrawPiece(k, area);
+                    }
             }
             // (the rig page is over the play area whether or not it plays this deal: hidden squishies draw nothing)
             if (!inPlay || !_rigLive) L("rigs").RigsHere = true;
@@ -1289,10 +1455,12 @@ namespace SquishSquad.Games.Sort
                 var bn = L("banner"); bn.Set(_bannerMarkup, AreaW, _bannerH, 12);
                 bn.Opacity = (float)Lerp(t, K11, K12);
                 double bs = Lerp(t, K13, K14), br = Lerp(t, K13, K15);
-                bn.Transform = area * Affine.Translate(0, Math.Max(0, _g.By - 34)) * About(AreaW, _bannerH, Affine.ScaleBy(bs, bs) * Affine.Rotate(br));
+                // (under the top HUD since 2026-12-12: SortArt.TopBand)
+                bn.Transform = area * Affine.Translate(0, Math.Max(SortArt.TopBand, _g.By - 34)) * About(AreaW, _bannerH, Affine.ScaleBy(bs, bs) * Affine.Rotate(br));
             }
             DrawFx(area);
-            if (_blitz) { DrawCountdown(); RefreshSave(); }
+            if (_blitz) DrawCountdown();
+            RefreshSave();
             foreach (var c in _cards) c.Update();
             _cards.RemoveAll(c => !c.Shown);
             foreach (var c in _bcards) c.Update();
@@ -1328,13 +1496,27 @@ namespace SquishSquad.Games.Sort
 
         bool MixedAt(int k) => Phase == "place" && !_play.Gone.Contains(k) && _play.At[k].IsSlot && !_play.Locked.Contains(k);
 
+        // one of the deal's squishies inside (its still, popped in, hopping in a swap, waving at the win), placed by `at`
+        // (the inside's box; a door bin's moving with its door)
+        void DrawInside(int k, Affine at, bool show)
+        {
+            var I = _ins[k];
+            var p = L(_insideName[k]);
+            p.SetPicture(Board.Pieces[k].Uri, _P, _P);
+            double s = I.S.GetValue() * I.D.GetValue(), q = I.Sq.GetValue();
+            var feet = Affine.Translate(0, _P / 2) * Affine.ScaleBy(Lerp(q, SQ_IN, SQ_X), Lerp(q, SQ_IN, SQ_Y)) * Affine.Translate(0, -_P / 2);
+            p.Transform = at * Affine.Translate(I.X.GetValue(), I.Y.GetValue() + I.Hop.GetValue()) * About(_P, _P, Affine.ScaleBy(s, s) * feet);
+            p.Visible = p.Picture != null && show;
+        }
+
         // a squishy's still and its marks (Game.js Piece): `part` "all" the still with everything; with the rigs drawing
-        // it, "under" only its chosen ring and "over" only its ? and ✓
-        void DrawPiece(int k, Affine area, string part = "all")
+        // it, "under" only its chosen ring and "over" only its ? and ✓; "bin" its still at rest in a door bin (behind the
+        // lip: no shadow, no marks), moved with the door by `ride`, hidden unless `show`
+        void DrawPiece(int k, Affine area, string part = "all", Affine? ride = null, bool show = true)
         {
             var A = _anims[k];
             var pc = Board.Pieces[k];
-            bool still = part == "all";
+            bool still = part == "all" || part == "bin";
             bool mixed = MixedAt(k);
             bool selected = _selected == k, locked = _play.Locked.Contains(k);
             double lift = A.Lift.GetValue() + Lerp(A.Pulse.Value, K8, K16);
@@ -1345,7 +1527,21 @@ namespace SquishSquad.Games.Sort
             var feet = Affine.Translate(0, _P / 2) * Affine.Rotate(rot) * Affine.ScaleBy(Lerp(q, SQ_IN, SQ_X), Lerp(q, SQ_IN, SQ_Y)) * Affine.Translate(0, -_P / 2) * Affine.Rotate(A.Spin.GetValue());
             var m = area * Affine.Translate(A.X.GetValue() + A.Shake.GetValue(), A.Y.GetValue() + A.Hop.GetValue() + Lerp(lift, K17, K19))
                     * About(_P, _P, Affine.ScaleBy(s, s) * feet);
+            if (ride.HasValue) m = ride.Value * m;
             float op = (float)A.O.GetValue();
+            if (part == "bin")
+            {
+                var bi = L(_binStillName[k]); bi.SetPicture(pc.Uri, _P, _P); bi.Transform = m; bi.Opacity = op; bi.Visible = pc.Uri != null && show;
+                double sb = A.Sweat.GetValue();
+                if (sb > 0 && sb < 1 && show)
+                {
+                    float d = _P * 0.16f;
+                    var dr = L("sweat " + k); SetM(dr, _P.ToString(), () => SortArt.SweatDrop(d), d, d, 2);
+                    dr.Transform = m * Affine.Translate(_P - _P * 0.1f - d, _P * 0.06f + sb * _P * 0.3) * About(d, d, Affine.Rotate(45));
+                    dr.Opacity = op * (float)Lerp(sb, K22, K12);
+                }
+                return;
+            }
             if (!still)
             {
                 if (selected && part != "over") { var r0 = L("selected " + k); SetM(r0, _P.ToString(), () => SortArt.SelRing(_P), _P, _P, 2); r0.Transform = m; r0.Opacity = op; }
@@ -1375,12 +1571,15 @@ namespace SquishSquad.Games.Sort
         // its ? (mixed up) and ✓ (home)
         void Marks(int k, Affine m, float op, bool mixed, bool locked)
         {
-            if (mixed) { var h = L("huh " + k); SetM(h, "", SortArt.Huh, 22, 22, 2); h.Transform = m * Affine.Translate(_P + 2 - 22, -4); h.Opacity = op; }
+            // (at rest in a door bin, its lip hides its feet: the ? a little higher, the ✓ down on the lip, its face clear)
+            float up = 0;
+            if (k < _binStill.Length && _binStill[k] && _play.At.TryGetValue(k, out var at) && at.IsSlot && _g.IsDoor(at.I)) { var d = _g.Door(at.I); up = (d.Floor - d.LipTop) * d.K / Math.Max(0.05f, d.Scale); }
+            if (mixed) { var h = L("huh " + k); SetM(h, "", SortArt.Huh, 22, 22, 2); h.Transform = m * Affine.Translate(_P + 2 - 22, -4 - up); h.Opacity = op; }
             if (locked)
             {
                 double t = _anims[k].Tick.GetValue();
                 var tk = L("tick " + k); SetM(tk, "", SortArt.Tick, 20, 20, 2);
-                tk.Transform = m * Affine.Translate(_P - 2 - 20, _P - 2 - 20) * About(20, 20, Affine.ScaleBy(t, t));
+                tk.Transform = m * Affine.Translate(_P - 2 - 20, _P - 2 - 20 + up * 0.9f) * About(20, 20, Affine.ScaleBy(t, t));
                 tk.Opacity = op * (float)Math.Max(0, Math.Min(1, t));
             }
         }
@@ -1392,12 +1591,14 @@ namespace SquishSquad.Games.Sort
             for (int k = 0; k < _anims.Length; k++)
             {
                 var A = _anims[k];
-                bool mixed = inPlay && !_rigLive && Phase == "place" && !_play.Gone.Contains(k) && _play.At[k].IsSlot && !_play.Locked.Contains(k);
+                // (the stills' own loops: also those at rest in a door bin while the rigs play the rest)
+                bool own = !_rigLive || (k < _binStill.Length && _binStill[k]);
+                bool mixed = inPlay && own && Phase == "place" && !_play.Gone.Contains(k) && _play.At[k].IsSlot && !_play.Locked.Contains(k);
                 bool sel = inPlay && _selected == k && !(_rigLive && _winning);
                 if (mixed != A.WobOn) { A.WobOn = mixed; if (mixed) A.Wob.Mount(); else A.Wob.Unmount(); }
                 if (sel != A.PulseOn) { A.PulseOn = sel; if (sel) A.Pulse.Mount(); else A.Pulse.Unmount(); }
                 // develop: a wiggle while held (picked or dragged), a slow sad sway once lost
-                bool held = inPlay && !_rigLive && (_selected == k || _dragK == k), sad = inPlay && !_rigLive && _sad && !_play.Gone.Contains(k);
+                bool held = inPlay && !_rigLive && (_selected == k || _dragK == k), sad = inPlay && own && _sad && !_play.Gone.Contains(k);
                 if (held != A.WigOn) { A.WigOn = held; if (held) A.Wig.Mount(); else A.Wig.Unmount(); }
                 if (sad != A.SwayOn) { A.SwayOn = sad; if (sad) A.Sway.Mount(); else A.Sway.Unmount(); }
             }

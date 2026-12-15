@@ -72,6 +72,16 @@ namespace SquishSquad.Audio
         /// <summary>Whether `name` is a sound here (the table's or a made-up tone).</summary>
         public static bool Known(string name) { if (Sounds.ContainsKey(name)) return true; lock (Extra) return Extra.ContainsKey(name); }
 
+        /// <summary>How long a table sound lasts, in seconds, to the end of its last tone or noise (worked out from its calls,
+        /// nothing rendered: no samples, no wave tables). 0 for a name that isn't in the table.</summary>
+        public static double Seconds(string name)
+        {
+            if (!Sounds.TryGetValue(name, out var make)) return 0;
+            var r = new Render(0) { Dry = true };
+            make(r);
+            return r.End;
+        }
+
         /// <summary>Every rendering of a sound (three for the noisy ones, played in turn), or null for an unknown name.</summary>
         public static float[][] RenderAll(string name)
         {
@@ -140,6 +150,12 @@ namespace SquishSquad.Audio
 
             public Render(int seed) { _rnd = new Random(seed); }
 
+            /// <summary>Only End is worked out (Seconds): no samples are made.</summary>
+            public bool Dry;
+            /// <summary>When the last tone or noise so far stops, in seconds (a tone 20 ms after its dur, a noise's filter
+            /// rings 20 ms past its buffer).</summary>
+            public double End;
+
             void Add(int at, double v)
             {
                 while (Out.Count <= at) Out.Add(0);
@@ -149,6 +165,8 @@ namespace SquishSquad.Audio
             public void Tone(double f0, double f1, double dur, string type, double vol, double delay = 0)
             {
                 Calls.Add("tone " + N(f0) + " " + N(f1) + " " + N(dur) + " " + type + " " + N(vol) + " " + N(delay));
+                End = Math.Max(End, delay + dur + 0.02);
+                if (Dry) return;
                 if (vol == 0) vol = 0.18;
                 // the first frame at or after the start time (Chromium rounds a start time up to a frame)
                 int start = (int)Math.Ceiling(delay * Rate);
@@ -175,6 +193,8 @@ namespace SquishSquad.Audio
             public void Noise(double dur, double vol, double lp, double delay = 0)
             {
                 Calls.Add("noise " + N(dur) + " " + N(vol) + " " + N(lp) + " " + N(delay));
+                End = Math.Max(End, delay + dur + 0.02);
+                if (Dry) return;
                 if (vol == 0) vol = 0.2;
                 if (lp == 0) lp = 1800;
                 int start = (int)Math.Round(delay * Rate);

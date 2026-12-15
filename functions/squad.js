@@ -894,6 +894,15 @@ function blitzSave(p, { i }) {
   return { set: paid, result: { gems } };
 }
 
+// The puzzle games' hints (2026-12-15, the user: one hint a level for a rewarded ad, "and then after that they need to pay
+// with gems"): a hint past the level's first, HINT_GEMS gems each (Squish Sort, Squish Hop, Squishdoku, Squish Stack).
+const HINT_GEMS = 5;
+function hintGems(p) {
+  const paid = pay(p, 'gems', HINT_GEMS);
+  if (!paid) return bad('not_enough_gems');
+  return { set: paid, result: { gems: HINT_GEMS } };
+}
+
 // The profile with the starting gems if it has none yet, and the fields
 // that writes.
 function withStart(p) {
@@ -918,7 +927,7 @@ function dailyGift(p, { day, reward }) {
 const start = (p) => ({ set: {}, result: { gems: num(p.gems) } });
 
 // (no buyCreature: squishies aren't sold for coins any more, 2026-10-24)
-const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, groupChest, freeChest, adChest, dealChest, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
+const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, hintGems, groupChest, freeChest, adChest, dealChest, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
 
 module.exports = {
   RARITY,
@@ -961,6 +970,7 @@ module.exports = {
   SWAPS,
   BLITZ_SAVE_GEMS,
   blitzSaveGems,
+  HINT_GEMS,
   GEM_PACKS,
   START,
   SIZES,

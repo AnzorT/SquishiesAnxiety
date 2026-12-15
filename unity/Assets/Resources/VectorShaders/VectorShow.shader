@@ -18,20 +18,45 @@ Shader "Hidden/SquishSquad/VectorShow"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            // (2026-11-30) what most pieces don't use is in variants of its own: the tint, saturation and grey (SHOW_FULL), the
+            // rounded cut (SHOW_CLIP); and the colours at half precision. A screen of pieces is several screens of fill, each
+            // pixel through this: on the A15's Mali, all of it at full precision was a good part of a yard game's GPU time.
+            #pragma multi_compile_local _ SHOW_FULL
+            #pragma multi_compile_local _ SHOW_CLIP
             #include "UnityCG.cginc"
             sampler2D _MainTex;
-            float _Opacity, _Straight, _Sat, _GreyV, _ClipR;
-            float4 _Clip;
-            fixed4 _Tint;
-            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 wp : TEXCOORD1; };
-            v2f vert (appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord.xy; o.wp = mul(unity_ObjectToWorld, v.vertex).xy; return o; }
-            fixed4 frag (v2f i) : SV_Target
+            half _Opacity, _Straight;
+#if defined(SHOW_FULL)
+            half _Sat; float _GreyV; half4 _Tint;
+#endif
+#if defined(SHOW_CLIP)
+            float _ClipR; float4 _Clip;
+#endif
+            struct v2f
             {
-                fixed4 c = tex2D(_MainTex, i.uv);
+                float4 pos : SV_POSITION; float2 uv : TEXCOORD0;
+#if defined(SHOW_CLIP)
+                float2 wp : TEXCOORD1;
+#endif
+            };
+            v2f vert (appdata_base v)
+            {
+                v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord.xy;
+#if defined(SHOW_CLIP)
+                o.wp = mul(unity_ObjectToWorld, v.vertex).xy;
+#endif
+                return o;
+            }
+            half4 frag (v2f i) : SV_Target
+            {
+                half4 c = tex2D(_MainTex, i.uv);
                 if (_Straight > 0.5) c.rgb *= c.a;
-                float l = dot(c.rgb, float3(0.2126, 0.7152, 0.0722));
-                c.rgb = lerp(float3(l, l, l), c.rgb, _Sat) * _Tint.rgb;
-                if (i.uv.y > _GreyV) c.rgb = min(float3(l, l, l) * 1.12, c.aaa);
+#if defined(SHOW_FULL)
+                half l = dot(c.rgb, half3(0.2126, 0.7152, 0.0722));
+                c.rgb = lerp(half3(l, l, l), c.rgb, _Sat) * _Tint.rgb;
+                if (i.uv.y > _GreyV) c.rgb = min(half3(l, l, l) * 1.12, c.aaa);
+#endif
+#if defined(SHOW_CLIP)
                 if (_ClipR >= 0)
                 {
                     float2 m = (_Clip.xy + _Clip.zw) * 0.5, h = abs(_Clip.zw - _Clip.xy) * 0.5;
@@ -39,6 +64,7 @@ Shader "Hidden/SquishSquad/VectorShow"
                     float d = length(max(q, 0)) + min(max(q.x, q.y), 0) - _ClipR;
                     c *= saturate(0.5 - d);
                 }
+#endif
                 return c * _Opacity;
             }
             ENDCG

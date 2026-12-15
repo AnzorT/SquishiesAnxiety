@@ -46,38 +46,37 @@ namespace SquishSquad.Vector
             var m = Identity;
             if (string.IsNullOrEmpty(s)) return m;
             int i = 0, n = s.Length;
-            var v = new List<float>(6);
+            // (2026-12-04: no list, name or substring a transform: every creature part has one, every frame)
+            Span<float> v = stackalloc float[6];
             while (i < n)
             {
                 while (i < n && !char.IsLetter(s[i])) i++;
                 int a = i;
                 while (i < n && char.IsLetter(s[i])) i++;
-                var name = s.Substring(a, i - a);
+                int len = i - a;
                 int open = s.IndexOf('(', i), close = open < 0 ? -1 : s.IndexOf(')', open);
                 if (open < 0 || close < 0) break;
-                v.Clear();
+                int count = 0;
                 int j = open + 1;
-                var inner = s.Substring(0, close);
-                while (SvgNum.TryRead(inner, ref j, out var x)) v.Add(x);
+                while (SvgNum.TryRead(s, ref j, close, out var x)) { if (count < 6) v[count] = x; count++; }
                 i = close + 1;
                 Affine k;
-                switch (name)
+                if (Is(s, a, len, "matrix")) { if (count < 6) continue; k = new Affine(v[0], v[1], v[2], v[3], v[4], v[5]); }
+                else if (Is(s, a, len, "translate")) k = Translate(count > 0 ? v[0] : 0, count > 1 ? v[1] : 0);
+                else if (Is(s, a, len, "scale")) k = ScaleBy(count > 0 ? v[0] : 1, count > 1 ? v[1] : (count > 0 ? v[0] : 1));
+                else if (Is(s, a, len, "rotate"))
                 {
-                    case "matrix": if (v.Count < 6) continue; k = new Affine(v[0], v[1], v[2], v[3], v[4], v[5]); break;
-                    case "translate": k = Translate(v.Count > 0 ? v[0] : 0, v.Count > 1 ? v[1] : 0); break;
-                    case "scale": k = ScaleBy(v.Count > 0 ? v[0] : 1, v.Count > 1 ? v[1] : (v.Count > 0 ? v[0] : 1)); break;
-                    case "rotate":
-                        k = Rotate(v.Count > 0 ? v[0] : 0);
-                        if (v.Count > 2) k = Translate(v[1], v[2]) * k * Translate(-v[1], -v[2]);
-                        break;
-                    case "skewX": k = new Affine(1, 0, Math.Tan((v.Count > 0 ? v[0] : 0) * Math.PI / 180), 1, 0, 0); break;
-                    case "skewY": k = new Affine(1, Math.Tan((v.Count > 0 ? v[0] : 0) * Math.PI / 180), 0, 1, 0, 0); break;
-                    default: continue;
+                    k = Rotate(count > 0 ? v[0] : 0);
+                    if (count > 2) k = Translate(v[1], v[2]) * k * Translate(-v[1], -v[2]);
                 }
+                else if (Is(s, a, len, "skewX")) k = new Affine(1, 0, Math.Tan((count > 0 ? v[0] : 0) * Math.PI / 180), 1, 0, 0);
+                else if (Is(s, a, len, "skewY")) k = new Affine(1, Math.Tan((count > 0 ? v[0] : 0) * Math.PI / 180), 0, 1, 0, 0);
+                else continue;
                 m = m * k;
             }
             return m;
         }
+        static bool Is(string s, int a, int len, string word) => len == word.Length && string.CompareOrdinal(s, a, word, 0, len) == 0;
     }
 
     public struct Box
@@ -97,11 +96,14 @@ namespace SquishSquad.Vector
         public readonly List<List<Vec2>> Contours = new List<List<Vec2>>();
         public readonly List<bool> Closed = new List<bool>();
         public bool IsEmpty { get { foreach (var c in Contours) if (c.Count > 1) return false; return true; } }
+        internal void Clear() { Contours.Clear(); Closed.Clear(); }
     }
 
     /// <summary>Point lists for a scene's outlines, reused frame after frame by whoever draws a scene every frame (a
     /// live creature: Creatures/CreatureView): `using (Vec2Pool.Lend(pool))` around the compile and the draw, then
-    /// pool.Recycle() takes every list back (the scene can't be used after). Without a pool: plain new lists.</summary>
+    /// pool.Recycle() takes every list back (the scene can't be used after). Without a pool: plain new lists.
+    /// (2026-12-04) The rest of the scene too: its outlines, shapes, nodes, layers and gradients, and the scene itself,
+    /// made again in place frame after frame (a creature's frame was ~140 KB of garbage, the A15's collector pauses).</summary>
     public sealed class Vec2Pool
     {
         readonly Stack<List<Vec2>> _free = new Stack<List<Vec2>>();
@@ -115,7 +117,53 @@ namespace SquishSquad.Vector
             p._lent.Add(l);
             return l;
         }
-        public void Recycle() { foreach (var l in _lent) { l.Clear(); _free.Push(l); } _lent.Clear(); }
+        public void Recycle()
+        {
+            foreach (var l in _lent) { l.Clear(); _free.Push(l); }
+            _lent.Clear();
+            Polylines.Reset(); Builders.Reset(); Shapes.Reset(); Fills.Reset(); Layers.Reset(); Paints.Reset(); ShapeLists.Reset(); Scenes.Reset();
+        }
+
+        /// <summary>Objects of one kind lent out in order and all taken back at once (Recycle): each Get hands out the next
+        /// one made before, or a new one; whoever gets one sets every field it uses.</summary>
+        internal sealed class Bin<T> where T : class, new()
+        {
+            readonly List<T> _all = new List<T>();
+            int _used;
+            public T Get() { if (_used < _all.Count) return _all[_used++]; var t = new T(); _all.Add(t); _used++; return t; }
+            public void Reset() => _used = 0;
+        }
+        internal readonly Bin<Polyline> Polylines = new Bin<Polyline>();
+        internal readonly Bin<PathBuilder> Builders = new Bin<PathBuilder>();
+        internal readonly Bin<Shape> Shapes = new Bin<Shape>();
+        internal readonly Bin<FillNode> Fills = new Bin<FillNode>();
+        internal readonly Bin<LayerNode> Layers = new Bin<LayerNode>();
+        internal readonly Bin<Paint> Paints = new Bin<Paint>();
+        internal readonly Bin<List<Shape>> ShapeLists = new Bin<List<Shape>>();
+        internal readonly Bin<SvgScene> Scenes = new Bin<SvgScene>();
+        /// <summary>The pool lent to this thread now, or null (for its scene objects: null too when Objects is off).</summary>
+        internal static Vec2Pool Current => Objects ? _current : null;
+        /// <summary>(The app's PerfLab scenepool=0: measuring) the scene's objects made new each time, as before
+        /// 2026-12-04; the point lists are still lent.</summary>
+        public static bool Objects = true;
+
+        internal static Polyline NewPolyline() { var p = Current; if (p == null) return new Polyline(); var o = p.Polylines.Get(); o.Clear(); return o; }
+        internal static Shape NewShape(FillRule rule) { var p = Current; var s = p == null ? new Shape() : p.Shapes.Get(); s.Reset(rule); return s; }
+        internal static FillNode NewFill(Shape shape, Paint paint, float opacity, Box userBox, Affine userToPx)
+        {
+            var p = Current; var f = p == null ? new FillNode() : p.Fills.Get();
+            f.Shape = shape; f.Paint = paint; f.Opacity = opacity; f.Additive = false; f.UserBox = userBox; f.UserToPx = userToPx;
+            return f;
+        }
+        internal static LayerNode NewLayer(float opacity, Affine userToPx, string name)
+        {
+            var p = Current; var l = p == null ? new LayerNode() : p.Layers.Get();
+            l.Children.Clear(); l.Opacity = opacity; l.Additive = false; l.Clip = null; l.Mask = null; l.MaskRegionPx = Box.Empty; l.Filter = null;
+            l.UserToPx = userToPx; l.UserBox = Box.Empty; l.Name = name;
+            return l;
+        }
+        internal static Paint NewPaint() { var p = Current; var o = p == null ? new Paint() : p.Paints.Get(); o.Reset(); return o; }
+        internal static List<Shape> NewShapeList() { var p = Current; if (p == null) return new List<Shape>(); var l = p.ShapeLists.Get(); l.Clear(); return l; }
         public static Scope Lend(Vec2Pool p) => new Scope(p);
         public readonly struct Scope : IDisposable
         {
@@ -134,7 +182,8 @@ namespace SquishSquad.Vector
         // through `toPx` (user space -> output px); also its user-space box (objectBoundingBox gradients use it)
         public static Polyline Flatten(SvgNode n, Affine toPx, double tolerance, out Box userBox)
         {
-            var pb = new PathBuilder(toPx, tolerance);
+            var pool = Vec2Pool.Current;
+            var pb = pool == null ? new PathBuilder(toPx, tolerance) : pool.Builders.Get().Init(toPx, tolerance, Vec2Pool.NewPolyline());
             switch (n.Tag)
             {
                 case "path": PathData(n["d"] ?? "", pb); break;
@@ -267,14 +316,21 @@ namespace SquishSquad.Vector
     // Collects a path in user space, flattens it in output px as it goes
     public sealed class PathBuilder
     {
-        readonly Affine _m;
-        readonly double _tol;
-        readonly Polyline _out = new Polyline();
+        Affine _m;
+        double _tol;
+        Polyline _out;
         List<Vec2> _cur;
         Vec2 _p, _start;
         Box _box = Box.Empty;
 
-        public PathBuilder(Affine toPx, double tolerance) { _m = toPx; _tol = Math.Max(0.01, tolerance); }
+        public PathBuilder(Affine toPx, double tolerance) { _m = toPx; _tol = Math.Max(0.01, tolerance); _out = new Polyline(); }
+        /// <summary>(Vec2Pool's: one made again) for a new path into `into`.</summary>
+        public PathBuilder() { }
+        internal PathBuilder Init(Affine toPx, double tolerance, Polyline into)
+        {
+            _m = toPx; _tol = Math.Max(0.01, tolerance); _out = into; _cur = null; _p = _start = default; _box = Box.Empty;
+            return this;
+        }
         public Polyline Result { get { Flush(); return _out; } }
         public Box UserBox => _box;
 

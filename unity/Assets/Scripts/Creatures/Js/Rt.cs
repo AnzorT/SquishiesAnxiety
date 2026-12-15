@@ -10,44 +10,66 @@ namespace SquishSquad.Creatures.Js
 {
     public static partial class Rt
     {
-        public static readonly V Hole = V.HoleV;
+        public static V Hole => V.HoleV;
         public static JsObject ObjectProto, FunctionProto, ArrayProto, StringProto, NumberProto, BooleanProto, ErrorProto, RegExpProto;
         public static JsObject Global;
         public static V GlobalV;
+        /// <summary>The shape of an object with no names yet; one no object has (what a read's cache starts with).</summary>
+        internal static Shape EmptyShape, NoShape;
         /// <summary>Errors that aren't JS throws (a bug in this runtime or the compiled code) caught by the scripts'
         /// try / catch: counted, and handed here (the tests fail on any).</summary>
         public static Action<Exception> OnHostError;
         public static int HostErrors;
 
-        static Rt() { Init(); }
+        // Everything static here is set by Boot, not by a static constructor: with one, IL2CPP checks at every call into this
+        // class (each conversion, each property read) whether it has run. In a phone build App/RigBoot calls Boot before
+        // anything else does; elsewhere the static constructor does.
+        static bool _booted;
+        public static void Boot()
+        {
+            if (_booted) return;
+            _booted = true;
+            EmptyShape = new Shape(); NoShape = new Shape();
+            NoKeys = new V[0];
+            SmallInts = MakeSmallInts(); Chars = MakeChars();
+            JsNumber.Boot(); FdLibm.Boot(); Natives.Boot(); Dom.Boot();
+            InitStatics();
+            Init();
+        }
+#if !ENABLE_IL2CPP || UNITY_EDITOR
+        static Rt() { Boot(); }
+#endif
 
         // ------------------------------------------------------------------ conversions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Truthy(V v)
         {
-            var o = v.O;
-            if (o == Tag.Num) return v.D != 0 && !double.IsNaN(v.D);
-            if (o == null || o == Tag.False || o == Tag.Null) return false;
-            if (o is string s) return s.Length != 0;
-            return true;
+            long b = v.B;
+            if ((ulong)b > 15) { double d = v.D; return d < 0 || d > 0; }
+            if (b >= V.BObj) return true;
+            return b == V.BStr ? v.AsStr.Length != 0 : b == V.BTrue;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool NumTruthy(double d) => d != 0 && !double.IsNaN(d);
+        public static bool NumTruthy(double d) => d < 0 || d > 0;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double ToNum(V v) => v.O == Tag.Num ? v.D : ToNumSlow(v);
+        public static double ToNum(V v) => (ulong)v.B > 15 ? v.D : ToNumSlow(v);
         static double ToNumSlow(V v)
         {
-            var o = v.O;
-            if (o == null) return double.NaN;
-            if (o == Tag.Null || o == Tag.False) return 0;
-            if (o == Tag.True) return 1;
-            if (o is string s) return JsNumber.StringToNumber(s);
-            return ToNum(ToPrimitive(v, true));
+            switch (v.B)
+            {
+                case V.BUndef: return double.NaN;
+                case V.BNull: case V.BFalse: return 0;
+                case V.BTrue: return 1;
+                case V.BStr: return JsNumber.StringToNumber(v.AsStr);
+                case V.BHole: return double.NaN;
+                default: return ToNum(ToPrimitive(v, true));
+            }
         }
         public static V ToPrimitive(V v, bool numberHint)
         {
-            if (!(v.O is JsObject o)) return v;
+            if (!v.IsObj) return v;
+            var o = v.AsObj;
             string first = numberHint ? "valueOf" : "toString", second = numberHint ? "toString" : "valueOf";
             var f = o.Get(first, v);
             if (f.O is JsFunction fn) { var r = fn.Fn(v, 0, default, default, default, default, null); if (!(r.O is JsObject)) return r; }
@@ -57,14 +79,16 @@ namespace SquishSquad.Creatures.Js
         }
         public static string ToStr(V v)
         {
-            var o = v.O;
-            if (o is string s) return s;
-            if (o == Tag.Num) return JsNumber.ToString(v.D);
-            if (o == null) return "undefined";
-            if (o == Tag.Null) return "null";
-            if (o == Tag.True) return "true";
-            if (o == Tag.False) return "false";
-            return ToStr(ToPrimitive(v, false));
+            if (v.IsNum) return JsNumber.ToString(v.D);
+            switch (v.B)
+            {
+                case V.BStr: return v.AsStr;
+                case V.BUndef: case V.BHole: return "undefined";
+                case V.BNull: return "null";
+                case V.BTrue: return "true";
+                case V.BFalse: return "false";
+                default: return ToStr(ToPrimitive(v, false));
+            }
         }
         public static string ToStrS(V v) => ToStr(v);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -73,11 +97,11 @@ namespace SquishSquad.Creatures.Js
         /// <summary>A property key: strings as they are, numbers as their JS string.</summary>
         public static string ToKey(V k)
         {
-            if (k.O is string s) return s;
-            if (k.O == Tag.Num) return NumKey(k.D);
+            if (k.IsStr) return k.AsStr;
+            if (k.IsNum) return NumKey(k.D);
             return ToStr(k);
         }
-        static readonly string[] SmallInts = MakeSmallInts();
+        static string[] SmallInts;
         static string[] MakeSmallInts() { var a = new string[1024]; for (int i = 0; i < a.Length; i++) a[i] = i.ToString(CultureInfo.InvariantCulture); return a; }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static string IndexKey(int i) => (uint)i < 1024u ? SmallInts[i] : i.ToString(CultureInfo.InvariantCulture);
@@ -104,12 +128,13 @@ namespace SquishSquad.Creatures.Js
         public static uint ToUint32(double d) => unchecked((uint)ToInt32(d));
 
         // ------------------------------------------------------------------ operators
-        public static V Add(V a, V b)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static V Add(V a, V b) => (ulong)a.B > 15 && (ulong)b.B > 15 ? (V)(a.D + b.D) : AddSlow(a, b);
+        static V AddSlow(V a, V b)
         {
-            if (a.O == Tag.Num && b.O == Tag.Num) return a.D + b.D;
-            if (a.O is string sa && b.O is string sb) return string.Concat(sa, sb);
+            if (a.IsStr && b.IsStr) return string.Concat(a.AsStr, b.AsStr);
             var pa = ToPrimitive(a, false); var pb = ToPrimitive(b, false);
-            if (pa.O is string || pb.O is string) return string.Concat(ToStr(pa), ToStr(pb));
+            if (pa.IsStr || pb.IsStr) return string.Concat(ToStr(pa), ToStr(pb));
             return ToNum(pa) + ToNum(pb);
         }
         public static V Seq(V a, V b) => b;
@@ -117,30 +142,31 @@ namespace SquishSquad.Creatures.Js
 
         public static bool SEq(V a, V b)
         {
-            if (a.O == Tag.Num) return b.O == Tag.Num && a.D == b.D;
-            if (a.O is string s) return b.O is string t && string.Equals(s, t);
-            return a.O == b.O;
+            if (a.IsNum) return b.IsNum && a.D == b.D;
+            if (a.B != b.B) return false;
+            if (a.IsStr) return ReferenceEquals(a.R, b.R) || string.Equals(a.AsStr, b.AsStr);
+            return ReferenceEquals(a.R, b.R);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool SEqS(V a, string s) => a.O is string t && string.Equals(t, s);
+        public static bool SEqS(V a, string s) => a.IsStr && (ReferenceEquals(a.R, s) || string.Equals(a.AsStr, s));
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool SEqN(V a, double d) => a.O == Tag.Num && a.D == d;
+        public static bool SEqN(V a, double d) => a.IsNum && a.D == d;
         public static bool LEq(V a, V b)
         {
             for (;;)
             {
-                if (a.O == Tag.Num && b.O == Tag.Num) return a.D == b.D;
-                if (a.O is string s1 && b.O is string s2) return string.Equals(s1, s2);
+                if (a.IsNum && b.IsNum) return a.D == b.D;
+                if (a.IsStr && b.IsStr) return string.Equals(a.AsStr, b.AsStr);
                 if (a.IsNullish) return b.IsNullish;
                 if (b.IsNullish) return false;
-                if (a.O is JsObject && b.O is JsObject) return a.O == b.O;
-                if (a.IsBool && b.IsBool) return a.O == b.O;
-                if (a.O == Tag.Num && b.O is string) return a.D == ToNum(b);
-                if (a.O is string && b.O == Tag.Num) return ToNum(a) == b.D;
-                if (a.IsBool) { a = a.D; continue; }
-                if (b.IsBool) { b = b.D; continue; }
-                if (a.O is JsObject) { a = ToPrimitive(a, false); continue; }
-                if (b.O is JsObject) { b = ToPrimitive(b, false); continue; }
+                if (a.IsObj && b.IsObj) return ReferenceEquals(a.R, b.R);
+                if (a.IsBool && b.IsBool) return a.B == b.B;
+                if (a.IsNum && b.IsStr) return a.D == ToNum(b);
+                if (a.IsStr && b.IsNum) return ToNum(a) == b.D;
+                if (a.IsBool) { a = a.IsTrue ? 1.0 : 0.0; continue; }
+                if (b.IsBool) { b = b.IsTrue ? 1.0 : 0.0; continue; }
+                if (a.IsObj) { a = ToPrimitive(a, false); continue; }
+                if (b.IsObj) { b = ToPrimitive(b, false); continue; }
                 return false;
             }
         }
@@ -150,29 +176,31 @@ namespace SquishSquad.Creatures.Js
             // -2: undefined (NaN)
             V pa, pb;
             if (leftFirst) { pa = ToPrimitive(a, true); pb = ToPrimitive(b, true); } else { pb = ToPrimitive(b, true); pa = ToPrimitive(a, true); }
-            if (pa.O is string s1 && pb.O is string s2) { int c = string.CompareOrdinal(s1, s2); return c < 0 ? -1 : c > 0 ? 1 : 0; }
+            if (pa.IsStr && pb.IsStr) { string s1 = pa.AsStr, s2 = pb.AsStr; int c = string.CompareOrdinal(s1, s2); return c < 0 ? -1 : c > 0 ? 1 : 0; }
             double x = ToNum(pa), y = ToNum(pb);
             if (double.IsNaN(x) || double.IsNaN(y)) return -2;
             return x < y ? -1 : x > y ? 1 : 0;
         }
-        public static bool Lt(V a, V b) { if (a.O == Tag.Num && b.O == Tag.Num) return a.D < b.D; return Cmp(a, b, true) == -1; }
-        public static bool Gt(V a, V b) { if (a.O == Tag.Num && b.O == Tag.Num) return a.D > b.D; return Cmp(a, b, true) == 1; }
-        public static bool Le(V a, V b) { if (a.O == Tag.Num && b.O == Tag.Num) return a.D <= b.D; int c = Cmp(a, b, true); return c == -1 || c == 0; }
-        public static bool Ge(V a, V b) { if (a.O == Tag.Num && b.O == Tag.Num) return a.D >= b.D; int c = Cmp(a, b, true); return c == 1 || c == 0; }
-        public static bool LtN(V a, double b) => a.O == Tag.Num ? a.D < b : Lt(a, b);
-        public static bool GtN(V a, double b) => a.O == Tag.Num ? a.D > b : Gt(a, b);
-        public static bool LeN(V a, double b) => a.O == Tag.Num ? a.D <= b : Le(a, b);
-        public static bool GeN(V a, double b) => a.O == Tag.Num ? a.D >= b : Ge(a, b);
+        public static bool Lt(V a, V b) { if (a.IsNum && b.IsNum) return a.D < b.D; return Cmp(a, b, true) == -1; }
+        public static bool Gt(V a, V b) { if (a.IsNum && b.IsNum) return a.D > b.D; return Cmp(a, b, true) == 1; }
+        public static bool Le(V a, V b) { if (a.IsNum && b.IsNum) return a.D <= b.D; int c = Cmp(a, b, true); return c == -1 || c == 0; }
+        public static bool Ge(V a, V b) { if (a.IsNum && b.IsNum) return a.D >= b.D; int c = Cmp(a, b, true); return c == 1 || c == 0; }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool LtN(V a, double b) => a.IsNum ? a.D < b : Lt(a, b);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool GtN(V a, double b) => a.IsNum ? a.D > b : Gt(a, b);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool LeN(V a, double b) => a.IsNum ? a.D <= b : Le(a, b);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool GeN(V a, double b) => a.IsNum ? a.D >= b : Ge(a, b);
 
         public static string Typeof(V v)
         {
-            var o = v.O;
-            if (o == Tag.Num) return "number";
-            if (o is string) return "string";
-            if (o == null) return "undefined";
-            if (o == Tag.True || o == Tag.False) return "boolean";
-            if (o == Tag.Null) return "object";
-            return o is JsFunction ? "function" : "object";
+            if (v.IsNum) return "number";
+            if (v.IsStr) return "string";
+            if (v.IsUndef || v.IsHole) return "undefined";
+            if (v.IsBool) return "boolean";
+            return v.IsFn ? "function" : "object";
         }
         public static bool InstanceOf(V o, V f)
         {
@@ -257,7 +285,7 @@ namespace SquishSquad.Creatures.Js
         public static double PostInc(ref V x, double d) { double o = ToNum(x); x = o + d; return o; }
         public static double IncM(V o, string k, double d, bool prefix) { double old = ToNum(Get(o, k)); Set(o, k, old + d); return prefix ? old + d : old; }
         public static double IncK(V o, V k, double d, bool prefix) { var key = KeyV(k); double old = ToNum(GetK(o, key)); SetK(o, key, old + d); return prefix ? old + d : old; }
-        static V KeyV(V k) => k.O == Tag.Num || k.O is string ? k : (V)ToKey(k);
+        static V KeyV(V k) => k.IsNum || k.IsStr ? k : (V)ToKey(k);
         public static double GInc(string name, double d, bool prefix) { double old = ToNum(G(name)); GSet(name, old + d); return prefix ? old + d : old; }
 
         public static V BinOp(int op, V a, V b)
@@ -279,6 +307,37 @@ namespace SquishSquad.Creatures.Js
             }
         }
         public static V OpSet(V o, string k, int op, V rhs) { var r = BinOp(op, Get(o, k), rhs); Set(o, k, r); return r; }
+        /// <summary>`o.k op= rhs` with the read's and write's cache (the read's old value, the right side's, then the write).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static V OpSetC(V o, string k, int op, V rhs, ref IC c)
+        {
+            if (o.B == V.BObj && rhs.IsNum)
+            {
+                var jo = o.AsObj;
+                if (ReferenceEquals(jo.S, c.S))
+                {
+                    ref V slot = ref jo.Vs[c.I];
+                    if (slot.IsNum && op <= 3)
+                    {
+                        double a = slot.D, b = rhs.D;
+                        V r = op == 0 ? a + b : op == 1 ? a - b : op == 2 ? a * b : a / b;
+                        slot.B = r.B;
+                        return r;
+                    }
+                }
+            }
+            return OpSetCSlow(o, k, op, rhs, ref c);
+        }
+        static V OpSetCSlow(V o, string k, int op, V rhs, ref IC c)
+        {
+            if (o.B == V.BObj && !o.AsObj.Special)
+            {
+                var s = o.AsObj.S;
+                int i = s == null ? -1 : s.Find(k);
+                if (i >= 0 && s.Flags(i) == 0) { c.S = s; c.I = i; }
+            }
+            return OpSet(o, k, op, rhs);
+        }
         public static V OpSetK(V o, V k, int op, V rhs) { var key = KeyV(k); var r = BinOp(op, GetK(o, key), rhs); SetK(o, key, r); return r; }
 
         // ------------------------------------------------------------------ errors
@@ -304,77 +363,135 @@ namespace SquishSquad.Creatures.Js
         }
 
         // ------------------------------------------------------------------ properties
-        /// <summary>A property read's own cache (one per `o.name` in the compiled code, jsc.mjs): the object it read
-        /// last and the slot the name was in.</summary>
-        public struct IC { public JsObject O; public int I; }
+        /// <summary>A property read's (or write's) own cache (one per `o.name` in the compiled code, jsc.mjs): the shape it
+        /// met last and the slot the name was in.</summary>
+        public struct IC { public Shape S; public int I; }
+        /// <summary>A method call's own cache: the receiver's shape and, when the method is its prototype's, that prototype
+        /// and its shape; the slot the method was in.</summary>
+        public struct MC { public Shape S, PS; public JsObject P, Raw; public long B; public int I; }
+        /// <summary>A script's caches, none of them met yet.</summary>
+        public static IC[] NewIC(int n) { var a = new IC[n]; for (int i = 0; i < n; i++) a[i].S = NoShape; return a; }
+        public static MC[] NewMC(int n) { var a = new MC[n]; for (int i = 0; i < n; i++) a[i].B = V.BHole; return a; }
 
-        /// <summary>Get, for a fixed name, with the read's cache: the same plain object as last time, its own data
-        /// property still in that slot, is the slot read (2026-11-27: the rig reads `I.sc`, `P.x`... thousands of times
-        /// a frame, each a scan or a hash of the name: the rig instance and its pose have dozens of properties).</summary>
+        /// <summary>Get, for a fixed name, with the read's cache: an object of the shape met last is the slot read
+        /// (2026-11-27, by object; 2026-11-30, by shape: the rig reads `I.sc`, `P.x`... thousands of times a frame, each a
+        /// scan or a hash of the name).</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static V GetC(V o, string k, ref IC c)
         {
-            if (o.O is JsObject jo && !jo.Special)
+            if (o.B == V.BObj) { var jo = o.AsObj; if (ReferenceEquals(jo.S, c.S)) return jo.Vs[c.I]; }
+            return GetCSlow(o, k, ref c);
+        }
+        static V GetCSlow(V o, string k, ref IC c)
+        {
+            if (o.IsObj)
             {
-                int i = c.I;
-                if (ReferenceEquals(jo, c.O) && (uint)i < (uint)jo.N && ReferenceEquals(jo.K[i], k) && (jo.F == null || jo.F[i] == 0)) return jo.Vs[i];
-                i = jo.Find(k);
-                if (i >= 0 && (jo.F == null || jo.F[i] == 0)) { c.O = jo; c.I = i; return jo.Vs[i]; }
+                var jo = o.AsObj;
+                if (!jo.Special)
+                {
+                    var s = jo.S;
+                    int i = s == null ? -1 : s.Find(k);
+                    if (i >= 0 && (s.Flags(i) & 2) == 0) { if (o.B == V.BObj) { c.S = s; c.I = i; } return jo.Vs[i]; }
+                }
                 return jo.Get(k, o);
             }
             return Get(o, k);
         }
+        /// <summary>`o.length`.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static V GetLen(V o)
+        {
+            if (o.B == V.BArr) return (double)o.AsArr.Len;
+            if (o.B == V.BStr) return (double)o.AsStr.Length;
+            return Get(o, "length");
+        }
 
         public static V Get(V o, string k)
         {
-            if (o.O is JsObject jo) return jo.Get(k, o);
-            if (o.O is string s)
+            if (o.IsObj) return o.AsObj.Get(k, o);
+            if (o.IsStr)
             {
+                var s = o.AsStr;
                 if (k.Length == 6 && k == "length") return s.Length;
                 if (k.Length > 0 && k[0] >= '0' && k[0] <= '9' && IsIndexKey(k)) { int i = int.Parse(k, CultureInfo.InvariantCulture); return i < s.Length ? (V)CharStr(s[i]) : default; }
                 return StringProto.Get(k, o);
             }
-            if (o.O == Tag.Num) return NumberProto.Get(k, o);
-            if (o.O == Tag.True || o.O == Tag.False) return BooleanProto.Get(k, o);
+            if (o.IsNum) return NumberProto.Get(k, o);
+            if (o.IsBool) return BooleanProto.Get(k, o);
             throw TypeErr("Cannot read properties of " + (o.IsUndef ? "undefined" : "null") + " (reading '" + k + "')");
         }
-        static readonly string[] Chars = MakeChars();
+        static string[] Chars;
         static string[] MakeChars() { var a = new string[128]; for (int i = 0; i < 128; i++) a[i] = ((char)i).ToString(); return a; }
         public static string CharStr(char c) => c < 128 ? Chars[c] : c.ToString();
         public static V GetK(V o, V k)
         {
-            if (k.O == Tag.Num) return GetIdx(o, k.D);
-            if (k.O is string s) return Get(o, s);
+            if (k.IsNum) return GetIdx(o, k.D);
+            if (k.IsStr) return Get(o, k.AsStr);
             if (o.IsNullish) throw TypeErr("Cannot read properties of " + (o.IsUndef ? "undefined" : "null") + " (reading '" + ToStr(k) + "')");
             return Get(o, ToKey(k));
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static V GetIdx(V o, double d)
         {
-            if (o.O is JsArray a) { int i = (int)d; if (i == d && (uint)i < (uint)a.Len) { var v = a.Raw(i); if (v.O != Tag.Hole) return v; } }
+            if (o.B == V.BArr) { var a = o.AsArr; int i = (int)d; if (i == d && (uint)i < (uint)a.Len) { var v = a.Raw(i); if (v.B != V.BHole) return v; } }
             return GetIdxSlow(o, d);
+        }
+        /// <summary>`o[i]`, i a whole number in the source.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static V GetI(V o, int i)
+        {
+            if (o.B == V.BArr) { var a = o.AsArr; if ((uint)i < (uint)a.Len) { var v = a.Raw(i); if (v.B != V.BHole) return v; } }
+            return GetIdxSlow(o, i);
         }
         static V GetIdxSlow(V o, double d)
         {
+            if (o.B == V.BArr)
+            {
+                // (past the end, or a hole: undefined, unless a prototype has that index)
+                int i = (int)d;
+                if (i == d && i >= 0) return default;
+            }
             if (o.O is JsTypedArray ta) { int i = (int)d; if (i == d && i >= 0) return i < ta.Length ? ta.GetAt(i) : default; }
-            if (o.O is string s) { int i = (int)d; if (i == d && i >= 0) return i < s.Length ? (V)CharStr(s[i]) : default; }
+            if (o.IsStr) { var s = o.AsStr; int i = (int)d; if (i == d && i >= 0) return i < s.Length ? (V)CharStr(s[i]) : default; }
             if (o.IsNullish) throw TypeErr("Cannot read properties of " + (o.IsUndef ? "undefined" : "null") + " (reading '" + NumKey(d) + "')");
             return Get(o, NumKey(d));
         }
         public static V Set(V o, string k, V v)
         {
-            if (o.O is JsObject jo) { jo.Set(k, v); return v; }
+            if (o.IsObj) { o.AsObj.Set(k, v); return v; }
             if (o.IsNullish) throw TypeErr("Cannot set properties of " + (o.IsUndef ? "undefined" : "null") + " (setting '" + k + "')");
             return v;   // (a primitive: ignored, as sloppy JS does)
         }
+        /// <summary>Set, for a fixed name, with the write's cache: an object of the shape met last (its own plain data
+        /// property in that slot) is the slot written.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static V SetC(V o, string k, V v, ref IC c)
+        {
+            if (o.B == V.BObj) { var jo = o.AsObj; if (ReferenceEquals(jo.S, c.S)) { Slot.Set(ref jo.Vs[c.I], v); return v; } }
+            return SetCSlow(o, k, v, ref c);
+        }
+        static V SetCSlow(V o, string k, V v, ref IC c)
+        {
+            if (o.B == V.BObj)
+            {
+                var jo = o.AsObj;
+                if (!jo.Special)
+                {
+                    var s = jo.S;
+                    int i = s == null ? -1 : s.Find(k);
+                    if (i >= 0 && s.Flags(i) == 0) { c.S = s; c.I = i; Slot.Set(ref jo.Vs[i], v); return v; }
+                }
+            }
+            return Set(o, k, v);
+        }
         public static V SetK(V o, V k, V v)
         {
-            if (k.O == Tag.Num) return SetIdx(o, k.D, v);
-            return Set(o, k.O is string s ? s : ToKey(k), v);
+            if (k.IsNum) return SetIdx(o, k.D, v);
+            return Set(o, k.IsStr ? k.AsStr : ToKey(k), v);
         }
         public static V SetIdx(V o, double d, V v)
         {
-            if (o.O is JsArray a) { int i = (int)d; if (i == d && i >= 0) { a.SetAt(i, v); return v; } }
+            if (o.B == V.BArr) { int i = (int)d; if (i == d && i >= 0) { o.AsArr.SetAt(i, v); return v; } }
             else if (o.O is JsTypedArray ta) { int i = (int)d; if (i == d && i >= 0) { if (i < ta.Length) ta.SetAt(i, ToNum(v)); return v; } }
             return Set(o, NumKey(d), v);
         }
@@ -391,6 +508,15 @@ namespace SquishSquad.Creatures.Js
             }
             throw RefErr(name + " is not defined");
         }
+        /// <summary>A global's value, with the read's cache.</summary>
+        public static V GV(string name, ref IC c)
+        {
+            var g = Global;
+            if (ReferenceEquals(g.S, c.S)) return g.Vs[c.I];
+            int i = g.Find(name);
+            if (i >= 0 && (g.FlagsAt(i) & 2) == 0) { c.S = g.S; c.I = i; return g.Vs[i]; }
+            return G(name);
+        }
         public static V GSet(string name, V v) { Global.Set(name, v); return v; }
         public static void GDecl(string name) { if (!Global.HasOwn(name)) Global.Put(name, default, 0); }
         public static string GTypeof(string name)
@@ -400,21 +526,75 @@ namespace SquishSquad.Creatures.Js
         }
 
         // ------------------------------------------------------------------ functions
-        public static V Fn(JsFn f, int arity, string name, bool arrow) => new V(new JsFunction(f, arity, name, arrow), 0);
+        public static V Fn(JsFn f, int arity, string name, bool arrow) => V.Make(new JsFunction(f, arity, name, arrow), V.BFn);
         public static V Named(Func<Box, V> make) { var b = new Box(); var f = make(b); b.v = f; return f; }
-        public static ClassBuilder ClassOf(V ctor) => new ClassBuilder((JsFunction)ctor.O);
+        public static ClassBuilder ClassOf(V ctor) => new ClassBuilder((JsFunction)ctor.R);
         public static JsObject NewObj(int n) => new JsObject(ObjectProto, n);
-        public static V Arr() => new V(new JsArray(), 0);
-        public static V Arr(params V[] items) => new V(new JsArray(items), 0);
+        /// <summary>An object literal of fixed names (jsc.mjs): its values in the names' order (the array becomes the
+        /// object's own), the shape made the first time that literal runs.</summary>
+        public static V Lit(ref Shape site, string[] names, params V[] vs) => V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        static Shape LitShape(ref Shape site, string[] names) { var s = EmptyShape; foreach (var n in names) s = s.Add(n, 0, true); return site = s; }
+        // (up to eight: each number into its slot without a write barrier)
+        public static V Lit(ref Shape site, string[] names, V a0)
+        {
+            var vs = new V[1];
+            Slot.Fresh(ref vs[0], a0);
+            return V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        }
+        public static V Lit(ref Shape site, string[] names, V a0, V a1)
+        {
+            var vs = new V[2];
+            Slot.Fresh(ref vs[0], a0); Slot.Fresh(ref vs[1], a1);
+            return V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        }
+        public static V Lit(ref Shape site, string[] names, V a0, V a1, V a2)
+        {
+            var vs = new V[3];
+            Slot.Fresh(ref vs[0], a0); Slot.Fresh(ref vs[1], a1); Slot.Fresh(ref vs[2], a2);
+            return V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        }
+        public static V Lit(ref Shape site, string[] names, V a0, V a1, V a2, V a3)
+        {
+            var vs = new V[4];
+            Slot.Fresh(ref vs[0], a0); Slot.Fresh(ref vs[1], a1); Slot.Fresh(ref vs[2], a2); Slot.Fresh(ref vs[3], a3);
+            return V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        }
+        public static V Lit(ref Shape site, string[] names, V a0, V a1, V a2, V a3, V a4)
+        {
+            var vs = new V[5];
+            Slot.Fresh(ref vs[0], a0); Slot.Fresh(ref vs[1], a1); Slot.Fresh(ref vs[2], a2); Slot.Fresh(ref vs[3], a3); Slot.Fresh(ref vs[4], a4);
+            return V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        }
+        public static V Lit(ref Shape site, string[] names, V a0, V a1, V a2, V a3, V a4, V a5)
+        {
+            var vs = new V[6];
+            Slot.Fresh(ref vs[0], a0); Slot.Fresh(ref vs[1], a1); Slot.Fresh(ref vs[2], a2); Slot.Fresh(ref vs[3], a3); Slot.Fresh(ref vs[4], a4); Slot.Fresh(ref vs[5], a5);
+            return V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        }
+        public static V Lit(ref Shape site, string[] names, V a0, V a1, V a2, V a3, V a4, V a5, V a6)
+        {
+            var vs = new V[7];
+            Slot.Fresh(ref vs[0], a0); Slot.Fresh(ref vs[1], a1); Slot.Fresh(ref vs[2], a2); Slot.Fresh(ref vs[3], a3); Slot.Fresh(ref vs[4], a4); Slot.Fresh(ref vs[5], a5); Slot.Fresh(ref vs[6], a6);
+            return V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        }
+        public static V Lit(ref Shape site, string[] names, V a0, V a1, V a2, V a3, V a4, V a5, V a6, V a7)
+        {
+            var vs = new V[8];
+            Slot.Fresh(ref vs[0], a0); Slot.Fresh(ref vs[1], a1); Slot.Fresh(ref vs[2], a2); Slot.Fresh(ref vs[3], a3); Slot.Fresh(ref vs[4], a4); Slot.Fresh(ref vs[5], a5); Slot.Fresh(ref vs[6], a6); Slot.Fresh(ref vs[7], a7);
+            return V.Make(new JsObject(site ?? LitShape(ref site, names), vs), V.BObj);
+        }
+        public static V Arr() => V.Make(new JsArray(), V.BArr);
+        public static V Arr(params V[] items) => V.Make(new JsArray(items), V.BArr);
         // (one to three: the elements in the array itself, no V[] at all; jsc.mjs's `Arr(x, y)` lands here)
-        public static V Arr(V a) => new V(new JsArray(a), 0);
-        public static V Arr(V a, V b) => new V(new JsArray(a, b), 0);
-        public static V Arr(V a, V b, V c) => new V(new JsArray(a, b, c), 0);
-        public static V ArrHoles(params V[] items) => new V(new JsArray(items), 0);
+        public static V Arr(V a) => V.Make(new JsArray(a), V.BArr);
+        public static V Arr(V a, V b) => V.Make(new JsArray(a, b), V.BArr);
+        public static V Arr(V a, V b, V c) => V.Make(new JsArray(a, b, c), V.BArr);
+        public static V ArrHoles(params V[] items) => V.Make(new JsArray(items), V.BArr);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static JsFunction FnOf(V f) => f.O as JsFunction ?? throw TypeErr(ToStrSafe(f) + " is not a function");
-        static JsFunction FnOf(V f, string what) => f.O as JsFunction ?? throw TypeErr(what + " is not a function");
+        static JsFunction FnOf(V f) => f.B == V.BFn ? f.AsFn : NotFn(f);
+        static JsFunction NotFn(V f) => throw TypeErr(ToStrSafe(f) + " is not a function");
+        static JsFunction FnOf(V f, string what) => f.IsFn ? f.AsFn : throw TypeErr(what + " is not a function");
         public static V Call(V f, V self) => FnOf(f).Fn(self, 0, default, default, default, default, null);
         public static V Call(V f, V self, V a) => FnOf(f).Fn(self, 1, a, default, default, default, null);
         public static V Call(V f, V self, V a, V b) => FnOf(f).Fn(self, 2, a, b, default, default, null);
@@ -422,7 +602,7 @@ namespace SquishSquad.Creatures.Js
         public static V Call(V f, V self, V a, V b, V c, V d) => FnOf(f).Fn(self, 4, a, b, c, d, null);
         // a function returning small arrays (jsc.mjs), and the calls whose value is only read element by element: a
         // function with FnT gives the elements (no array made), any other its value as it is (Tup)
-        public static V FnTup(JsFnT f, int arity, string name, bool arrow) => new V(new JsFunction(f, arity, name, arrow), 0);
+        public static V FnTup(JsFnT f, int arity, string name, bool arrow) => V.Make(new JsFunction(f, arity, name, arrow), V.BFn);
         public static Tup CallT(V f, V self) { var fn = FnOf(f); return fn.FnT != null ? fn.FnT(self, 0, default, default, default, default, null) : Tup.Of(fn.Fn(self, 0, default, default, default, default, null)); }
         public static Tup CallT(V f, V self, V a) { var fn = FnOf(f); return fn.FnT != null ? fn.FnT(self, 1, a, default, default, default, null) : Tup.Of(fn.Fn(self, 1, a, default, default, default, null)); }
         public static Tup CallT(V f, V self, V a, V b) { var fn = FnOf(f); return fn.FnT != null ? fn.FnT(self, 2, a, b, default, default, null) : Tup.Of(fn.Fn(self, 2, a, b, default, default, null)); }
@@ -445,51 +625,113 @@ namespace SquishSquad.Creatures.Js
             if (n > 4) { rest = new V[n - 4]; for (int i = 4; i < n; i++) rest[i - 4] = args[i]; }
             return fn.Fn(self, n, a, b, c, d, rest);
         }
-        public static V CallSpread(V f, V self, V args) => CallList(FnOf(f), self, ListArgs(args));
-        static IList<V> ListArgs(V args) { var a = (JsArray)args.O; var l = new V[a.Len]; for (int i = 0; i < a.Len; i++) l[i] = a.At(i); return l; }
+        public static V CallSpread(V f, V self, V args) => CallArr(FnOf(f), self, (JsArray)args.R);
+        // (the arguments in a list made for this call, or one only read: no copy of it)
+        static V CallArr(JsFunction fn, V self, JsArray a)
+        {
+            int n = a.Len;
+            V[] rest = null;
+            if (n > 4) { rest = new V[n - 4]; for (int i = 4; i < n; i++) rest[i - 4] = a.At(i); }
+            return fn.Fn(self, n, a.At(0), a.At(1), a.At(2), a.At(3), rest);
+        }
+        /// <summary>`f(...x)`: an array's elements as they are (no list made of them), anything else iterated.</summary>
+        public static V CallSpread1(V f, V self, V x)
+        {
+            if (x.IsArr) return CallArr(FnOf(f), self, x.AsArr);
+            return CallSpread(f, self, new ArrBuilder().Spread(x).V);
+        }
+        static IList<V> ListArgs(V args) { var a = (JsArray)args.R; var l = new V[a.Len]; for (int i = 0; i < a.Len; i++) l[i] = a.At(i); return l; }
 
         static JsFunction MethodOf(V o, string k)
         {
             var f = Get(o, k);
-            if (f.O is JsFunction fn) return fn;
-            throw TypeErr((o.O is JsObject ? "" : Typeof(o) + " ") + "." + k + " is not a function");
+            if (f.IsFn) return f.AsFn;
+            throw TypeErr((o.IsObj ? "" : Typeof(o) + " ") + "." + k + " is not a function");
         }
         /// <summary>(jsc.mjs KNOWN) an exported number helper's function, tagged with its id.</summary>
-        public static V KnownFn(V f, int id) { if (f.O is JsFunction jf) jf.KnownId = id; return f; }
+        public static V KnownFn(V f, int id) { if (f.IsFn) f.AsFn.KnownId = id; return f; }
         /// <summary>(jsc.mjs KNOWN) whether a value is the exported helper `id` (its number method can be called).</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool IsKnown(V f, int id) => f.O is JsFunction jf && jf.KnownId == id;
+        public static bool IsKnown(V f, int id) => f.B == V.BFn && f.AsFn.KnownId == id;
 
-        /// <summary>MethodOf with the call's own cache (jsc.mjs: one per `o.name(...)`): a method on the receiver's own
-        /// prototype (arrays' push, map, forEach; the stand-in's elements' setAttribute), the receiver an array or a
-        /// plain object without an own property of that name: the prototype and the slot it was in last time, still
-        /// holding that name and a function. (2026-11-27, simpleperf on the A15: each such call hashed its name into
-        /// Array.prototype's dictionary, ~3% of Squish Hop's rig thread.)</summary>
+        /// <summary>MethodOf with the call's own cache (jsc.mjs: one per `o.name(...)`): the receiver's own method, its
+        /// prototype's (arrays' push, map, forEach; the stand-in's elements' setAttribute) or a string's, met last with the
+        /// same shapes. (2026-11-27, simpleperf on the A15: each such call hashed its name into Array.prototype's
+        /// dictionary, ~3% of Squish Hop's rig thread.)</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static JsFunction MethodOfC(V o, string k, ref IC c)
+        static JsFunction MethodOfC(V o, string k, ref MC c)
         {
-            if (o.O is JsObject jo && (jo is JsArray || !jo.Special))
+            if (o.B == c.B)   // (the kind of receiver met last; a hole at first, which no receiver is)
             {
-                var p = jo.Proto;
-                if (p != null && !p.Special && (jo.N == 0 || jo.Find(k) < 0))
+                var p = c.P;
+                if (o.B == V.BStr) { if (ReferenceEquals(p.S, c.PS)) return p.Vs[c.I].AsFn; }
+                else
                 {
-                    int i = c.I;
-                    if (!(ReferenceEquals(p, c.O) && (uint)i < (uint)p.N && ReferenceEquals(p.K[i], k)))
+                    var jo = o.AsObj;
+                    if (ReferenceEquals(jo.S, c.S))
                     {
-                        i = p.Find(k);
-                        if (i < 0) return MethodOf(o, k);
-                        c.O = p; c.I = i;
+                        if (p == null) { var f = jo.Vs[c.I]; if (f.B == V.BFn) return f.AsFn; }
+                        else if (ReferenceEquals(p.S, c.PS) && ReferenceEquals(jo.RawProto, c.Raw)) { var f = p.Vs[c.I]; if (f.B == V.BFn) return f.AsFn; }
                     }
-                    if ((p.F == null || p.F[i] == 0) && p.Vs[i].O is JsFunction f) return f;
+                }
+            }
+            return MethodOfCSlow(o, k, ref c);
+        }
+        static JsFunction MethodOfCSlow(V o, string k, ref MC c)
+        {
+            if (o.IsStr)
+            {
+                int j = StringProto.Find(k);
+                if (j >= 0 && StringProto.FlagsAt(j) <= 1 && StringProto.Vs[j].IsFn)
+                {
+                    c.B = V.BStr; c.S = null; c.P = StringProto; c.PS = StringProto.S; c.Raw = null; c.I = j;
+                    return StringProto.Vs[j].AsFn;
+                }
+                return MethodOf(o, k);
+            }
+            if (o.B == V.BObj || o.B == V.BArr)
+            {
+                var jo = o.AsObj;
+                var s = jo.S;
+                int i = s == null ? -1 : s.Find(k);
+                if (i >= 0)
+                {
+                    if ((s.Flags(i) & 2) == 0 && jo.Vs[i].IsFn)
+                    {
+                        if (!jo.Special) { c.B = o.B; c.S = s; c.P = null; c.PS = null; c.Raw = null; c.I = i; }
+                        return jo.Vs[i].AsFn;
+                    }
+                }
+                // (a method of its prototype's: the shape says there's no own one as long as it's a shared one, which never
+                // changes; none at all says so too)
+                else if ((s == null || !s.Own) && (!jo.Special || o.B == V.BArr))
+                {
+                    var p = jo.Proto;
+                    if (p != null && !p.Special && p.S != null)
+                    {
+                        int j = p.S.Find(k);
+                        if (j >= 0 && (p.S.Flags(j) & 2) == 0 && p.Vs[j].IsFn)
+                        {
+                            c.B = o.B; c.S = s; c.P = p; c.PS = p.S; c.Raw = jo.RawProto; c.I = j;
+                            return p.Vs[j].AsFn;
+                        }
+                    }
                 }
             }
             return MethodOf(o, k);
         }
-        public static V InvokeC(V o, string k, ref IC c) => MethodOfC(o, k, ref c).Fn(o, 0, default, default, default, default, null);
-        public static V InvokeC(V o, string k, ref IC c, V a) => MethodOfC(o, k, ref c).Fn(o, 1, a, default, default, default, null);
-        public static V InvokeC(V o, string k, ref IC c, V a, V b) => MethodOfC(o, k, ref c).Fn(o, 2, a, b, default, default, null);
-        public static V InvokeC(V o, string k, ref IC c, V a, V b, V cc) => MethodOfC(o, k, ref c).Fn(o, 3, a, b, cc, default, null);
-        public static V InvokeC(V o, string k, ref IC c, V a, V b, V cc, V d) => MethodOfC(o, k, ref c).Fn(o, 4, a, b, cc, d, null);
+        public static V InvokeC(V o, string k, ref MC c) => MethodOfC(o, k, ref c).Fn(o, 0, default, default, default, default, null);
+        public static V InvokeC(V o, string k, ref MC c, V a) => MethodOfC(o, k, ref c).Fn(o, 1, a, default, default, default, null);
+        public static V InvokeC(V o, string k, ref MC c, V a, V b) => MethodOfC(o, k, ref c).Fn(o, 2, a, b, default, default, null);
+        public static V InvokeC(V o, string k, ref MC c, V a, V b, V cc) => MethodOfC(o, k, ref c).Fn(o, 3, a, b, cc, default, null);
+        public static V InvokeC(V o, string k, ref MC c, V a, V b, V cc, V d) => MethodOfC(o, k, ref c).Fn(o, 4, a, b, cc, d, null);
+        /// <summary>`o.push(v)`: an array's own push done here, unless the method was changed.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static V PushC(V o, ref MC c, V v)
+        {
+            if (o.B == V.BArr) { var a = o.AsArr; if (a.S == null && a.RawProto == null) { a.Push(v); return (double)a.Len; } }
+            return InvokeC(o, "push", ref c, v);
+        }
 
         public static V Invoke(V o, string k) => MethodOf(o, k).Fn(o, 0, default, default, default, default, null);
         public static V Invoke(V o, string k, V a) => MethodOf(o, k).Fn(o, 1, a, default, default, default, null);
@@ -545,12 +787,12 @@ namespace SquishSquad.Creatures.Js
         public static V Arg(int i, int argc, V a0, V a1, V a2, V a3, V[] rest) => i >= argc ? default : i == 0 ? a0 : i == 1 ? a1 : i == 2 ? a2 : i == 3 ? a3 : rest[i - 4];
 
         // ------------------------------------------------------------------ iteration, destructuring
-        static readonly V[] NoKeys = new V[0];
+        internal static V[] NoKeys;
         /// <summary>for-in's keys: own enumerable ones (indexes first), then the prototypes' not shadowed.</summary>
         public static V[] ForInKeys(V v)
         {
             if (v.IsNullish) return NoKeys;
-            if (v.O is string s) { var r = new V[s.Length]; for (int i = 0; i < s.Length; i++) r[i] = IndexKey(i); return r; }
+            if (v.IsStr) { var s = v.AsStr; var r = new V[s.Length]; for (int i = 0; i < s.Length; i++) r[i] = IndexKey(i); return r; }
             if (!(v.O is JsObject o)) return NoKeys;
             bool protoKeys = false;
             for (var q = o.Proto; q != null && !protoKeys; q = q.Proto) protoKeys = q.HasEnumerable();
@@ -597,7 +839,7 @@ namespace SquishSquad.Creatures.Js
         }
         public static V ListOf(V v)
         {
-            if (v.O is JsArray) return v;
+            if (v.IsArr) return v;
             var arr = new JsArray();
             foreach (var x in Iterate(v)) arr.Push(x);
             return arr.V;
@@ -611,7 +853,7 @@ namespace SquishSquad.Creatures.Js
         public static V ObjRest(V src, string[] excluded)
         {
             var r = NewObj(4);
-            if (src.O is JsObject o) foreach (var k in o.OwnKeys(true)) if (Array.IndexOf(excluded, k) < 0) r.Put(k, o.Get(k, src), 0);
+            if (src.IsObj) { var o = src.AsObj; foreach (var k in o.OwnKeys(true)) if (Array.IndexOf(excluded, k) < 0) r.Put(k, o.Get(k, src), 0); }
             return r.V;
         }
     }

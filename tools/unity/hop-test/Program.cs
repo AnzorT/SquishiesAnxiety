@@ -1,6 +1,7 @@
 // dotnet run -c Release --project tools/unity/hop-test -- <capture dir> [scene ...]   (capture.mjs: the app's shots)
 // dotnet run -c Release --project tools/unity/hop-test -- cards <capture dir>          (cards.mjs: the cards alone)
 // dotnet run -c Release --project tools/unity/hop-test -- blitzflow                     (BLITZ MODE's run, BlitzFlow.cs)
+// dotnet run -c Release --project tools/unity/hop-test -- levelflow                     (a level's rescue, gate, twist intro: LevelFlow.cs)
 // dotnet run -c Release --project tools/unity/hop-test -- blitzshots <capture dir>      (blitz.mjs: develop's Blitz run)
 // Builds the Squish Hop level from the Unity code (Games/Hop/HopLevel: the port of src/hop/Game.js) for each scene the
 // app was captured in, runs its clock frame by frame as capture.mjs ran the page's (16 ms frames; the same taps at the
@@ -35,8 +36,11 @@ static class Program
         SquishSquad.Ui.Cards.Card.LoadXml = n => File.ReadAllText(Res("Cards/" + n + ".xml"));
         Fx.LikeWeb = true;
         HopLevel.PixelSnap = 2.8125f;   // the reference phone
+        // (the characters' current stills, as the app has them: Resources/Characters/still)
+        HopArt.HasStill = k => File.Exists(Res("Characters/still/" + k + ".png.bytes"));
         if (args[0] == "cards") return HopCardsTest.Run(args[1]);
         if (args[0] == "blitzflow") return HopBlitzFlow.Run(LoadCast());
+        if (args[0] == "levelflow") { OutDir = Environment.GetEnvironmentVariable("HOP_SHOTS"); return HopLevelFlow.Run(LoadCast()); }
         if (args[0] == "blitzshots") return BlitzShots(args[1]);
         if (args[0] == "stuck")
         {
@@ -289,7 +293,7 @@ static class Program
     static (int, int, float[]) Load(string href)
     {
         if (Images.TryGetValue(href, out var c)) return c;
-        var f = href.StartsWith("/") ? href + ".png" : Res(href + ".png");
+        var f = href.StartsWith("still:") ? Res("Characters/still/" + href.Substring(6) + ".png.bytes") : href.StartsWith("/") ? href + ".png" : Res(href + ".png");
         if (!File.Exists(f)) return (0, 0, null);
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];

@@ -69,7 +69,11 @@ namespace SquishSquad.Ui.Cards
             for (int i = n; i < R.Count; i++) R[i].Waits = rigs;
             var buttons = new List<CardButton> { Trio("white", backLabel, onBack), Trio("white", "REPLAY", onReplay) };
             if (!last) buttons.Add(Trio("gold", "NEXT ▶", onNext));
-            R.Add(new ButtonsItem(false, buttons.ToArray()) { Slide = new SlideIn(rigs ? 1500 : buttonsAt ?? StarsT0 + 2 * StarsStep + 300, 30) });
+            double bAt = rigs ? 1500 : buttonsAt ?? StarsT0 + 2 * StarsStep + 300;
+            // (2026-12-14) the ×2 after REPLAY (AdRowItem): watch an ad, the coins paid again
+            var ad = AdOffer.For(res.Coins);
+            if (ad != null) { ad.Line = row as IDoubles; R.Add(new AdRowItem(8, 6, ad, 2, bAt + 300, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) }); }
+            else R.Add(new ButtonsItem(false, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) });
             return c;
         }
 
@@ -99,10 +103,14 @@ namespace SquishSquad.Ui.Cards
             return o;
         }
 
+        /// <summary>The pause card's width (2026-12-08, the user: the pause card was too wide at the result card's 440; every
+        /// Game Park game's pause, Regular and Blitz, is this one card).</summary>
+        public const float PauseW = 300;
+
         /// <summary>The one pause card (every game, Regular and Blitz).</summary>
         public static Card PauseCard(float screenW, float screenH, Action onResume, Action onQuit)
         {
-            var c = new Card(screenW, screenH) { Column = true };
+            var c = new Card(screenW, screenH) { Column = true, ColumnMaxW = PauseW };
             c.Left.Add(new TitleItem(new CardArt.Title("PAUSED", 30, "gold")));
             c.Right.Add(new ButtonsItem(true, Wide("gold", "RESUME", 18, onResume), Wide("white", "QUIT", 16, onQuit)));
             return c;

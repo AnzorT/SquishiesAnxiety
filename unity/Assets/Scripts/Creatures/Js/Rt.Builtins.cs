@@ -21,7 +21,14 @@ namespace SquishSquad.Creatures.Js
             Global.Put(name, f.V, 1);
             return f;
         }
-        static System.Random _rand = new System.Random(1);
+        static System.Random _rand;
+        static void InitStatics()
+        {
+            _rand = new System.Random(1);
+            Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            RealNow = () => (DateTime.UtcNow - Epoch).TotalMilliseconds;
+            Jobs = new Queue<Action>();
+        }
 
         static void Init()
         {
@@ -88,7 +95,7 @@ namespace SquishSquad.Creatures.Js
         public static V Object_create(V proto) => Object_create(proto, default);
         public static V Object_create(V proto, V props)
         {
-            if (!(proto.O is JsObject) && proto.O != Tag.Null) throw TypeErr("Object prototype may only be an Object or null");
+            if (!(proto.O is JsObject) && !proto.IsNull) throw TypeErr("Object prototype may only be an Object or null");
             var o = new JsObject(proto.O as JsObject);
             if (props.O is JsObject p) foreach (var k in p.OwnKeys(true)) DefineOwn(o, k, p.Get(k, props));
             return o.V;
@@ -124,12 +131,12 @@ namespace SquishSquad.Creatures.Js
         {
             if (o.O is JsObject obj) return obj.Proto != null ? obj.Proto.V : V.Null;
             if (o.O is string) return StringProto.V;
-            if (o.O == Tag.Num) return NumberProto.V;
+            if (o.IsNum) return NumberProto.V;
             if (o.IsBool) return BooleanProto.V;
             throw TypeErr("Cannot convert undefined or null to object");
         }
         public static V Object_setPrototypeOf(V o, V p) { if (o.O is JsObject obj) obj.Proto = p.O as JsObject; return o; }
-        public static V Object_freeze(V o) { if (o.O is JsObject obj) { obj.Extensible = false; for (int i = 0; i < obj.N; i++) { if (obj.F == null) obj.F = new byte[obj.K.Length]; obj.F[i] |= 4; } } return o; }
+        public static V Object_freeze(V o) { if (o.O is JsObject obj) { obj.Extensible = false; for (int i = 0; i < obj.N; i++) obj.SetFlags(i, (byte)(obj.FlagsAt(i) | 4)); } return o; }
         public static V Object_getOwnPropertyNames(V o) { var a = new JsArray(); var obj = ToObj(o, "names"); if (obj != null) foreach (var k in obj.OwnKeys(false)) a.Push(k); return a.V; }
         public static V Object_fromEntries(V it)
         {
@@ -155,14 +162,14 @@ namespace SquishSquad.Creatures.Js
             Def(ctor, "isFrozen", 1, (s, n, a, b, c, d, r) => a.O is JsObject o ? !o.Extensible : true);
             Def(ctor, "getOwnPropertyNames", 1, (s, n, a, b, c, d, r) => Object_getOwnPropertyNames(a));
             Def(ctor, "fromEntries", 1, (s, n, a, b, c, d, r) => Object_fromEntries(a));
-            Def(ctor, "is", 2, (s, n, a, b, c, d, r) => a.O == Tag.Num && b.O == Tag.Num ? (a.D.Equals(b.D) && double.IsNegative(a.D) == double.IsNegative(b.D)) || (double.IsNaN(a.D) && double.IsNaN(b.D)) : SEq(a, b));
+            Def(ctor, "is", 2, (s, n, a, b, c, d, r) => a.IsNum && b.IsNum ? (a.D.Equals(b.D) && double.IsNegative(a.D) == double.IsNegative(b.D)) || (double.IsNaN(a.D) && double.IsNaN(b.D)) : SEq(a, b));
             Def(ctor, "getOwnPropertyDescriptor", 2, (s, n, a, b, c, d, r) =>
             {
                 if (!(a.O is JsObject o)) return default;
                 string k = ToKey(b); int i = o.Find(k);
                 if (i < 0) { if (o.GetOwn(k, out var sv)) return NewObj(4).Put("value", sv).Put("writable", true).Put("enumerable", true).Put("configurable", true).V; return default; }
                 byte f = o.FlagsAt(i);
-                if ((f & 2) != 0) { var acc = (Accessor)o.Vs[i].O; return NewObj(4).Put("get", acc.Get).Put("set", acc.Set).Put("enumerable", (f & 1) == 0).Put("configurable", true).V; }
+                if ((f & 2) != 0) { var acc = o.AccessorAt(i); return NewObj(4).Put("get", acc.Get).Put("set", acc.Set).Put("enumerable", (f & 1) == 0).Put("configurable", true).V; }
                 return NewObj(4).Put("value", o.Vs[i]).Put("writable", (f & 4) == 0).Put("enumerable", (f & 1) == 0).Put("configurable", true).V;
             });
             Def(P, "hasOwnProperty", 1, (s, n, a, b, c, d, r) =>
@@ -174,7 +181,7 @@ namespace SquishSquad.Creatures.Js
             });
             Def(P, "isPrototypeOf", 1, (s, n, a, b, c, d, r) => { if (!(a.O is JsObject o) || !(s.O is JsObject me)) return false; for (var q = o.Proto; q != null; q = q.Proto) if (q == me) return true; return false; });
             Def(P, "propertyIsEnumerable", 1, (s, n, a, b, c, d, r) => { if (!(s.O is JsObject o)) return false; var k = ToKey(a); int i = o.Find(k); return i >= 0 ? (o.FlagsAt(i) & 1) == 0 : o.HasOwn(k); });
-            Def(P, "toString", 0, (s, n, a, b, c, d, r) => "[object " + (s.IsUndef ? "Undefined" : s.O == Tag.Null ? "Null" : s.O is JsObject o ? (o is JsFunction ? "Function" : o is JsArray ? "Array" : o.ClassName == "Error" ? "Error" : "Object") : s.O is string ? "String" : s.O == Tag.Num ? "Number" : "Boolean") + "]");
+            Def(P, "toString", 0, (s, n, a, b, c, d, r) => "[object " + (s.IsUndef ? "Undefined" : s.IsNull ? "Null" : s.O is JsObject o ? (o is JsFunction ? "Function" : o is JsArray ? "Array" : o.ClassName == "Error" ? "Error" : "Object") : s.O is string ? "String" : s.IsNum ? "Number" : "Boolean") + "]");
             Def(P, "toLocaleString", 0, (s, n, a, b, c, d, r) => Invoke(s, "toString"));
             Def(P, "valueOf", 0, (s, n, a, b, c, d, r) => s);
         }
@@ -237,11 +244,11 @@ namespace SquishSquad.Creatures.Js
         // ------------------------------------------------------------------ Array
         static JsArray ThisArr(V s, string m)
         {
-            if (s.O is JsArray a) return a;
+            if (s.IsArr) return s.AsArr;
             if (s.O is JsObject || s.O is string) return new JsArray(ArrayLike(s) is V[] l ? l : new List<V>(ArrayLike(s)).ToArray());
             throw TypeErr("Array.prototype." + m + " called on null or undefined");
         }
-        static JsFunction Cb(V f, string m) => f.O as JsFunction ?? throw TypeErr(ToStrSafe(f) + " is not a function");
+        static JsFunction Cb(V f, string m) => f.IsFn ? f.AsFn : throw TypeErr(ToStrSafe(f) + " is not a function");
         static int RelIndex(V v, int len, int dflt)
         {
             if (v.IsUndef) return dflt;
@@ -365,7 +372,7 @@ namespace SquishSquad.Creatures.Js
         static double Truncz(double d) => double.IsNaN(d) ? 0 : Math.Truncate(d);
         static V MakeArray(int n, V a, V b, V c, V d, V[] r)
         {
-            if (n == 1 && a.O == Tag.Num)
+            if (n == 1 && a.IsNum)
             {
                 uint len = ToUint32(a.D);
                 if (len != a.D) throw new JsThrow(MakeError("RangeError", "Invalid array length"));
@@ -584,7 +591,7 @@ namespace SquishSquad.Creatures.Js
         }
 
         // ------------------------------------------------------------------ Number, Boolean
-        static double ThisNum(V s) { if (s.O == Tag.Num) return s.D; throw TypeErr("Number.prototype method called on incompatible receiver"); }
+        static double ThisNum(V s) { if (s.IsNum) return s.D; throw TypeErr("Number.prototype method called on incompatible receiver"); }
         static void InitNumber()
         {
             var P = NumberProto;
@@ -605,7 +612,7 @@ namespace SquishSquad.Creatures.Js
             Def(P, "toLocaleString", 0, (s, n, a, b, c, d, r) => JsNumber.ToString(ThisNum(s)));
             var B = BooleanProto;
             Ctor("Boolean", 1, (s, n, a, b, c, d, r) => Truthy(a), B, (f, n, a, b, c, d, r) => Truthy(a));
-            Def(B, "toString", 0, (s, n, a, b, c, d, r) => s.O == Tag.True ? "true" : "false");
+            Def(B, "toString", 0, (s, n, a, b, c, d, r) => s.IsTrue ? "true" : "false");
             Def(B, "valueOf", 0, (s, n, a, b, c, d, r) => s);
         }
         public static double ParseFloat(V v) => JsNumber.ParseFloat(ToStr(v));
@@ -643,7 +650,7 @@ namespace SquishSquad.Creatures.Js
             Global.Put("JSON", J.V, 1);
             Def(J, "stringify", 3, (s, n, a, b, c, d, r) =>
             {
-                string gap = c.O == Tag.Num ? new string(' ', (int)Math.Min(10, Math.Max(0, c.D))) : c.O is string gs ? (gs.Length > 10 ? gs.Substring(0, 10) : gs) : "";
+                string gap = c.IsNum ? new string(' ', (int)Math.Min(10, Math.Max(0, c.D))) : c.O is string gs ? (gs.Length > 10 ? gs.Substring(0, 10) : gs) : "";
                 var sb = new StringBuilder();
                 var stack = new List<object>();
                 return JsonStr(sb, a, b.O as JsFunction, gap, "", stack, NewObj(1).Put("", a).V, "") ? (V)sb.ToString() : default;
@@ -654,14 +661,13 @@ namespace SquishSquad.Creatures.Js
         {
             if (v.O is JsObject o0) { var tj = o0.Get("toJSON", v); if (tj.O is JsFunction tf) v = tf.Fn(v, 1, key, default, default, default, null); }
             if (replacer != null) v = replacer.Fn(holder, 2, key, v, default, default, null);
-            var o = v.O;
-            if (o == Tag.Null) { sb.Append("null"); return true; }
-            if (o == Tag.True) { sb.Append("true"); return true; }
-            if (o == Tag.False) { sb.Append("false"); return true; }
-            if (o is string s) { Quote(sb, s); return true; }
-            if (o == Tag.Num) { sb.Append(double.IsNaN(v.D) || double.IsInfinity(v.D) ? "null" : JsNumber.ToString(v.D)); return true; }
-            if (o == null || o is JsFunction) return false;
-            var obj = (JsObject)o;
+            if (v.IsNull) { sb.Append("null"); return true; }
+            if (v.IsTrue) { sb.Append("true"); return true; }
+            if (v.IsBool) { sb.Append("false"); return true; }
+            if (v.IsStr) { Quote(sb, v.AsStr); return true; }
+            if (v.IsNum) { sb.Append(double.IsNaN(v.D) || double.IsInfinity(v.D) ? "null" : JsNumber.ToString(v.D)); return true; }
+            if (!v.IsObj || v.IsFn) return false;
+            var obj = v.AsObj;
             if (stack.Contains(obj)) throw TypeErr("Converting circular structure to JSON");
             stack.Add(obj);
             string inner = indent + gap;
@@ -819,9 +825,9 @@ namespace SquishSquad.Creatures.Js
             Def(P, "toISOString", 0, (s, n, a, b, c, d, r) => DT(s).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture));
             Def(P, "toString", 0, (s, n, a, b, c, d, r) => DateStr(T(s)));
         }
-        static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        static DateTime Epoch;
         /// <summary>`new Date()` without the page's clock: real time (as in a browser), unless the host fixes it.</summary>
-        public static Func<double> RealNow = () => (DateTime.UtcNow - Epoch).TotalMilliseconds;
+        public static Func<double> RealNow;
         static double NowMs() => RealNow();
         static string DateStr(double t) => double.IsNaN(t) ? "Invalid Date" : Epoch.AddMilliseconds(t).ToString("ddd MMM dd yyyy HH:mm:ss 'GMT+0000'", CultureInfo.InvariantCulture);
         static double Utc(int n, V a, V b, V c, V d, V[] r)

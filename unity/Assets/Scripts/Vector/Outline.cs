@@ -30,6 +30,8 @@ namespace SquishSquad.Vector
             }
         }
         Box _b; int _bn;
+        /// <summary>(Vec2Pool's: one made again) empty, with this rule.</summary>
+        internal void Reset(FillRule rule) { Polygons.Clear(); Rule = rule; _b = default; _bn = 0; }
         public int PointCount { get { int n = 0; foreach (var p in Polygons) n += p.Count; return n; } }
     }
 
@@ -41,7 +43,7 @@ namespace SquishSquad.Vector
 
         public static Shape Fill(Polyline outline, bool evenOdd)
         {
-            var s = new Shape { Rule = evenOdd ? FillRule.EvenOdd : FillRule.NonZero };
+            var s = Vec2Pool.NewShape(evenOdd ? FillRule.EvenOdd : FillRule.NonZero);
             foreach (var c in outline.Contours) if (c.Count >= 3) s.Polygons.Add(c);
             return s;
         }
@@ -53,7 +55,7 @@ namespace SquishSquad.Vector
             double total = 0;
             foreach (var d in pattern) { if (d < 0) return outline; total += d; }
             if (pattern.Count == 0 || total <= 0) return outline;
-            var outp = new Polyline();
+            var outp = Vec2Pool.NewPolyline();
             for (int c = 0; c < outline.Contours.Count; c++)
             {
                 var pts = outline.Contours[c];
@@ -110,11 +112,10 @@ namespace SquishSquad.Vector
 
         public static Shape Stroke(Polyline outline, double width, Join join, Cap cap, double miterLimit, double tolerance)
         {
-            var s = new Shape { Rule = FillRule.Union };
+            var s = Vec2Pool.NewShape(FillRule.Union);
             double hw = width / 2;
             if (hw <= 0) return s;
             int steps = Math.Max(6, Math.Min(48, (int)Math.Ceiling(Math.PI / Math.Acos(Math.Max(-1, 1 - Math.Min(tolerance, hw) / hw)))));
-            List<Vec2> Circle(Vec2 c) { var l = Vec2Pool.Get(steps * 2); for (int i = 0; i < steps * 2; i++) { double a = Math.PI * i / steps; l.Add(new Vec2(c.X + hw * Math.Cos(a), c.Y + hw * Math.Sin(a))); } return l; }
 
             for (int ci = 0; ci < outline.Contours.Count; ci++)
             {
@@ -122,7 +123,7 @@ namespace SquishSquad.Vector
                 bool closed = outline.Closed[ci] && pts.Count > 2;
                 if (pts.Count == 1)
                 {
-                    if (cap == Cap.Round) s.Polygons.Add(Circle(pts[0]));
+                    if (cap == Cap.Round) s.Polygons.Add(Circle(pts[0], hw, steps));
                     else if (cap == Cap.Square) s.Polygons.Add(L(pts[0] + new Vec2(-hw, -hw), pts[0] + new Vec2(hw, -hw), pts[0] + new Vec2(hw, hw), pts[0] + new Vec2(-hw, hw)));
                     continue;
                 }
@@ -184,10 +185,13 @@ namespace SquishSquad.Vector
                     }
                     s.Polygons.Add(poly);
                 }
-                if (!closed && cap == Cap.Round) { s.Polygons.Add(Circle(pts[0])); s.Polygons.Add(Circle(pts[pts.Count - 1])); }
+                if (!closed && cap == Cap.Round) { s.Polygons.Add(Circle(pts[0], hw, steps)); s.Polygons.Add(Circle(pts[pts.Count - 1], hw, steps)); }
             }
             return s;
         }
+
+        // (a method, not a local function: that was a closure object every stroke)
+        static List<Vec2> Circle(Vec2 c, double hw, int steps) { var l = Vec2Pool.Get(steps * 2); for (int i = 0; i < steps * 2; i++) { double a = Math.PI * i / steps; l.Add(new Vec2(c.X + hw * Math.Cos(a), c.Y + hw * Math.Sin(a))); } return l; }
 
         static List<Vec2> Dedupe(List<Vec2> c)
         {

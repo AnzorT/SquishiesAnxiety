@@ -158,7 +158,7 @@ static partial class Program
         SleepArt.TagPill(u, pill2, 2 + SleepArt.TagPillW(pill1) + 6, wh + 2, SleepArt.TierColor[tier]);
         return Svg((SleepArt.BackOrb, 62, 66), 19, 17) + Svg((u.Markup, 420, 70), 92, 20);
     }
-    // a meter in the HUD's look (the fun bar's frame), its fill's colours, its label left of it, its three stars
+    // a meter in the HUD's look (the party bar's frame), its fill's colours, its label left of it, its three stars
     static string Bar(string label, double x, double y, double w, double f, string c0, string c1, int stars)
     {
         var s = new StringBuilder();

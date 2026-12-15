@@ -1,0 +1,65 @@
+# the games pages' poster cards (2026-12-11, Games/Shared/PosterCard): each room's games page opened from its room (the
+# button at the top right, where every room has it), looked at, and left; the Yard Games row dragged both ways (nine
+# posters, every game open: yardall=1). The cards aren't tapped (their places changed with the posters).
+start yardall=1 houseall=1 houseroom=bathroom
+wait 22
+tap 2197 82
+wait 6
+tap 216 82
+wait 12
+step bath-page open=4
+tap 2085 87
+wait 6
+shot bath
+step bath-leave open=3
+back
+wait 5
+# the kitchen, from the house's map
+tap 165 100
+wait 4
+tap 698 640
+wait 8
+step feed-page open=4
+tap 2085 87
+wait 6
+shot feed
+step feed-leave open=3
+back
+wait 5
+# the bedroom (Shh! Sleepover: locked, its greyed poster and the padlock)
+tap 165 100
+wait 4
+tap 696 351
+wait 8
+step sleep-page open=4
+tap 2085 87
+wait 6
+shot sleep
+step sleep-leave open=3
+back
+wait 5
+# the backyard's Yard Games
+tap 165 100
+wait 4
+tap 1749 894
+wait 8
+step yard-page open=5
+tap 2085 87
+wait 8
+shot yard
+step yard-drag open=1
+drag 2000 600 600 600
+wait 2
+drag 2000 600 600 600
+wait 2
+drag 2000 600 600 600
+wait 2
+shot yard2
+drag 600 600 2000 600
+drag 600 600 2000 600
+drag 600 600 2000 600
+wait 2
+step yard-leave open=3
+back
+wait 5
+shot backyard

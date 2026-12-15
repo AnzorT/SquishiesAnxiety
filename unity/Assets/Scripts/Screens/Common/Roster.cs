@@ -60,8 +60,8 @@ namespace SquishSquad.Screens
         public static (float x, float y, float w, float h) PictureFrame(string key) => Frame(HasLook(key) ? 1 : Ar(key));
 
         static HashSet<string> _lookKeys;
-        /// <summary>The creatures with a border-look still (Resources/Chests/cards4.json `looks`: all but Prickle and
-        /// Wisecrack); none when it can't be read.</summary>
+        /// <summary>The creatures with a border-look still (Resources/Chests/looks.json `looks`, written by
+        /// tools/unity/export-chest.mjs: all but Prickle and Wisecrack); none when it can't be read.</summary>
         public static IReadOnlyCollection<string> LookKeys
         {
             get
@@ -70,7 +70,7 @@ namespace SquishSquad.Screens
                 var set = new HashSet<string>();
                 try
                 {
-                    var t = ReadText?.Invoke("Chests/cards4");
+                    var t = ReadText?.Invoke("Chests/looks");
                     if (t == null) return set;   // (not cached: the host may set ReadText later)
                     foreach (var k in Prof.List(Prof.Map(Json.Parse(t))["looks"])) set.Add((string)k);
                 }

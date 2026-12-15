@@ -531,12 +531,12 @@ namespace SquishSquad.Games.Hop
         }
 
         // Stars for a finished level. Every win is a full clear now (the ★ only opens after it), so the stars count the
-        // take-backs on the way (the user, 2026-11-16): 3 with no UNDO or RESTART, 2 with up to 3, else 1; a hint takes
-        // one off (never below 1).
+        // take-backs on the way (the user, 2026-11-16): 3 with none, 2 with up to 3, else 1; a hint takes one off (never
+        // below 1). The take-backs: RETRYs and rescues (no UNDO since 2026-11-17, no RESTART since 2026-12-12).
         public static int StarsFor(int takebacks, bool hinted)
         {
-            int s = takebacks == 0 ? 3 : takebacks <= 3 ? 2 : 1;
-            return Math.Max(1, s - (hinted ? 1 : 0));
+            // (a hint costs no star since 2026-12-15, the user: one hint a level for an ad, then gems: Shared/HintOffer)
+            return takebacks == 0 ? 3 : takebacks <= 3 ? 2 : 1;
         }
 
         // A quick check before the search: on a chessboard colouring the hops alternate colours, so the visits to

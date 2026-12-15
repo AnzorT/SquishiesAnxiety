@@ -257,6 +257,94 @@ namespace SquishSquad.Games.Hop
         /// <summary>Pieces.js Piece's shadow: a rounded bar of `shade`, w x h.</summary>
         public static string Shadow(float w, float h, string shade) => new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle { Background = shade, Radius = 999 }).Markup;
 
+        // ---- the characters' current art (the user, 2026-12-12: "characters on screen use the current character art") ----
+        /// <summary>Whether the build has `key`'s current still (Resources/Characters/still/&lt;key&gt;.png.bytes, the
+        /// Characters screen's cut-out); set by the Unity hosts (HopGame, HopScreen) and the tests. Null: none known.</summary>
+        public static Func<string, bool> HasStill;
+        /// <summary>`key`'s current still (UiPiece "still:&lt;key&gt;") where the build has one, else `picture` (its Squish
+        /// Stack cut-out, or its old head).</summary>
+        public static string StillOr(string key, string picture) => key != null && HasStill != null && HasStill(key) ? "still:" + key : picture;
+
+        // ---- Blitz's clock (the user, 2026-12-12: the bar and the panel behind it in the game's own art) ------------------
+        public const float ClockW = 196, ClockH = 34;
+        // the floor's groove in the bar: where the tiles are
+        public const float ClockGx = 5, ClockGy = 8, ClockGh = 18;
+        public static float ClockGw(float w = ClockW) => w - 2 * ClockGx;
+        /// <summary>The board clock's bar is a strip of the Dance Room's floor (Blitz's boards are danced on): its tiles lit
+        /// from the left as far as the time left, mint, going yellow, then pink as it runs down (the floor's own colours,
+        /// DANCE_TILE), each with its light rim, a glow along the top; the last seconds' red wash. Drawn once as pieces
+        /// (OPTIMIZATION.md: never again as the clock runs), each ClockW x ClockH but the cover: this one is the bar under
+        /// it all (its drop, the white piping, the floor's dark edge, the bare floor).</summary>
+        public static string ClockBase(float w = ClockW)
+        {
+            var s = new UiSvg(w, ClockH);
+            s.Box(0, 6.5f, w, 24, new BoxStyle { Background = "rgba(20,8,24,0.35)", Radius = 999 });            // its drop
+            s.Box(0, 4, w, 26, new BoxStyle { Background = "#ffffff", Radius = 999 });                            // the piping
+            s.Box(2, 6, w - 4, 22, new BoxStyle { Background = CLOCK_EDGE, Radius = 999 });                       // the floor's edge
+            s.Box(ClockGx, ClockGy, ClockGw(w), ClockGh, new BoxStyle { Gradient = CLOCK_FLOOR, Radius = 999 });  // the floor
+            return s.Markup;
+        }
+        const string CLOCK_EDGE = "#3a1d5a";
+        static readonly string[] CLOCK_FLOOR = { DARK, "#24103a" };
+
+        /// <summary>Every tile lit in colour `k` (0 mint, 1 yellow, 2 pink): the clock's fill, the time gone covered by
+        /// ClockCover.</summary>
+        public static string ClockLit(int k, float w = ClockW)
+        {
+            var s = new UiSvg(w, ClockH);
+            float gw = ClockGw(w);
+            var clip = s.NewId("cb");
+            s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(ClockGx, ClockGy, gw, ClockGh, new[] { 9f, 9, 9, 9 })}\"/></clipPath>");
+            s.Open($"clip-path=\"url(#{clip})\"");
+            string col = DANCE_TILE[k == 0 ? 3 : k == 1 ? 2 : 1];
+            // the tiles, 16 wide, 2 apart
+            for (float x = ClockGx; x < ClockGx + gw; x += 18)
+            {
+                float tw = Math.Min(16, ClockGx + gw - x);
+                s.Box(x, ClockGy, tw, ClockGh, new BoxStyle { Background = col, Radius = 2.5f });
+                if (tw > 5) s.Box(x + 1.5f, ClockGy + 1.5f, tw - 3, ClockGh - 3, new BoxStyle { Radius = 2, BorderWidth = 1.2f, BorderColor = "rgba(255,255,255,0.8)" });
+            }
+            s.Box(ClockGx + 6, ClockGy + 2.5f, gw - 12, 4, new BoxStyle { Background = "rgba(255,255,255,0.45)", Radius = 9 });   // the glow
+            s.Close();
+            return s.Markup;
+        }
+
+        /// <summary>The bare floor over the time gone: ClockGw x ClockGh, square-ended (stretched from the groove's right end
+        /// across, its corners under ClockRim).</summary>
+        public static string ClockCover(float w = ClockW) =>
+            new UiSvg(ClockGw(w), ClockGh).Box(0, 0, ClockGw(w), ClockGh, new BoxStyle { Gradient = CLOCK_FLOOR }).Markup;
+
+        /// <summary>The floor's dark edge again, round the groove only (over the cover's square corners).</summary>
+        public static string ClockRim(float w = ClockW)
+        {
+            var s = new UiSvg(w, ClockH);
+            s.Raw($"<path fill=\"{CLOCK_EDGE}\" fill-rule=\"evenodd\" d=\"{UiSvg.RRect(2, 6, w - 4, 22, new[] { 11f, 11, 11, 11 })} {UiSvg.RRect(ClockGx, ClockGy, ClockGw(w), ClockGh, new[] { 9f, 9, 9, 9 })}\"/>");
+            return s.Markup;
+        }
+
+        /// <summary>The last seconds' red wash over the groove (its opacity pulses).</summary>
+        public static string ClockWash(float w = ClockW) =>
+            new UiSvg(w, ClockH).Box(ClockGx, ClockGy, ClockGw(w), ClockGh, new BoxStyle { Background = "rgba(255,40,80,0.4)", Radius = 999 }).Markup;
+
+        static readonly TextStyle ClockLabel = new TextStyle { Font = "Fredoka_700Bold", Size = 13.5f, Color = "#ffffff", Shadows = new[] { new Shadow(DARK, 0, 1.2f, 1.5f) } };
+        static readonly TextStyle ClockWarn = new TextStyle { Font = "Fredoka_700Bold", Size = 13.5f, Color = "#fff2a8", Shadows = new[] { new Shadow("#8a0024", 0, 1.2f, 1.5f) } };
+
+        /// <summary>The clock's label ("0:14"), centred on ClockBar's strip on a dark pill: white with a dark edge (pale
+        /// gold in the last seconds), ClockW x ClockH.</summary>
+        public static string ClockText(string label, bool warn, float w = ClockW)
+        {
+            var t = warn ? ClockWarn : ClockLabel;
+            float lw = UiSvg.BoxWidth(label, t), lh = UiSvg.LineBox(t);
+            var s = new UiSvg(w, ClockH);
+            // (on a dark pill of the floor, to read over the lit tiles)
+            s.Box(w / 2 - lw / 2 - 7, 8, lw + 14, 18, new BoxStyle { Background = "rgba(20,8,24,0.72)", Radius = 999 });
+            return s.Text(label, (float)(Math.Floor((w / 2 - lw / 2) * 64) / 64), (float)(Math.Floor((4 + (26 - lh) / 2) * 64) / 64), t).Markup;
+        }
+
+        /// <summary>The HUD's brown glass (Game.js styles.glass, HopHud's), as markup w x h.</summary>
+        public static string Glass(float w, float h) =>
+            new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle { Background = "rgba(91,58,41,0.75)", Radius = 20, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" }).Markup;
+
         /// <summary>Pieces.js FlatCushion: a cushion seen from straight above, as markup at (x, y).</summary>
         public static string FlatCushion(double x, double y, double size, string col, string id)
         {

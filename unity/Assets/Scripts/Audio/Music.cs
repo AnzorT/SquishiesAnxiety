@@ -34,17 +34,19 @@ namespace SquishSquad.Audio
             Sfx.Music(fontsLoaded && !Held ? For(stage, onGame) : null, fadeInMs, fadePower);
         }
 
-        // App.js musicHeld: silent from launch (the sign-in screens too) until the game intro's SQUISH SQUAD logo starts
-        // dropping in (the user, 2026-11-26; it was the third squish of Mittens), or its end (skipped, finished, or never
-        // started). AppFlow holds it at launch; the menu lets it go.
+        // App.js musicHeld: silent from launch (the sign-in screens too) until the game intro's lights have rung out (the
+        // user, 2026-12-08: once the sound of the lights turning on is over; 2026-11-26 it was the SQUISH SQUAD logo's
+        // first letter, before that the third squish of Mittens), or its end (skipped, finished, or never started).
+        // AppFlow holds it at launch; the menu lets it go.
         static string _stage; static bool _onGame;
         public static bool Held { get; private set; }
         public static void Hold() => Held = true;
         public static void Release() => Release(SfxCore.FadeInMs, 1);
 
-        /// <summary>The intro's logo drop: the track comes up gradually, over 4 s, eased in (volume ~ progress^2, so the
-        /// first second stays soft) rather than sfx.js's straight 1.2 s.</summary>
-        public const double IntroFadeInMs = 4000, IntroFadePower = 2;
+        /// <summary>The intro's logo drop: the track comes up eased in (volume ~ progress^1.5) over 1.5 s rather than
+        /// sfx.js's straight 1.2 s. (It was 4 s at progress^2: next to silent for its first 1.5 s, heard as the gap the user
+        /// asked to close, 2026-12-12: the music right as the lights' chimes end, with the logo's first letter.)</summary>
+        public const double IntroFadeInMs = 1500, IntroFadePower = 1.5;
         public static void ReleaseForIntro() => Release(IntroFadeInMs, IntroFadePower);
 
         static void Release(double fadeInMs, double fadePower)

@@ -37,14 +37,10 @@ static class HudTest
             sb.Append(Op(N(SquishHudArt.Ring(26, 2.5f, "#ff6fbd"), L.HintRings[i]), 0.95f));
             sb.Append(N(X("hint-" + (i + 1)), L.HintLabels[i]));
         }
-        sb.Append(N(X("back"), L.Back));
-        sb.Append(N(SquishHudArt.Pill(0, out _, out _), L.Pill));
         sb.Append(Op(N(SquishHudArt.Ring(52, 3, "#ff8a3d"), L.GearHalo), 0.95f));
         sb.Append(N(X("hand-0"), L.SettingsHand));
         sb.Append(N(X("hint-0"), L.SettingsHint));
-        sb.Append(N(X("gear"), L.Gear));
-        sb.Append(N(X("gear-glyph"), L.GearGlyph));
-        sb.Append(N(X("boosts"), L.Boosts));
+        PlayShot.Hud(sb, L, false, 0);
         sb.Append("</svg>");
         int fails = 0;
         if (Environment.GetEnvironmentVariable("ONLY") == "punish") goto punish;
@@ -60,11 +56,7 @@ static class HudTest
         var pun = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"832\" height=\"384\" viewBox=\"0 0 832 384\">");
         // (under it: the screen with its hints gone, dimmed rgba(50,24,6,0.55))
         pun.Append(N(X("sky"), new HudBox(0, 0, 832, 384)));
-        pun.Append(N(X("back"), L.Back));
-        pun.Append(N(SquishHudArt.Pill(0, out _, out _), L.Pill));
-        pun.Append(N(X("gear"), L.Gear));
-        pun.Append(N(X("gear-glyph"), L.GearGlyph));
-        pun.Append(N(X("boosts"), L.Boosts));
+        PlayShot.Hud(pun, L, false, 0);
         pun.Append(N(SquishHudArt.Dim(832, 384, "rgba(50,24,6,0.55)"), new HudBox(0, 0, 832, 384)));
         pun.Append(N(X("punish"), L.Punish));
         pun.Append(N(SquishHudArt.PunishTitle().Markup(), L.A15["punishTitle"].Move(L.Punish.X - L.A15["punish"].X, L.Punish.Y - L.A15["punish"].Y)));

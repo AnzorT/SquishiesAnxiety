@@ -22,7 +22,9 @@ public class SquishMessaging extends FirebaseMessagingService {
         }
         String title = d.get("title");
         if (title == null || Push.foreground) return;
-        Push.show(this, d.get("kind"), title, d.get("body"), "streak".equals(d.get("icon")));
+        // (a squad's need, from an older build's push.need: on the "Squad needs" channel, as the phone's own ones)
+        String kind = d.get("kind");
+        Push.show(this, Needs.isNeed(kind) ? Needs.CHANNEL : Push.CHANNEL, kind, title, d.get("body"), "streak".equals(d.get("icon")));
     }
 
     @Override

@@ -1,6 +1,8 @@
 // The kitchen feeding game in Unity (FeedView.cs: the game itself, pure C#): opened from the kitchen's FEED button
 // (House/View/HouseScreen OpenFeed), a screen of its own over MY HOUSE with its own camera (the house's switched off
 // under it, as under the yard games), its pieces through ScreenHost, the creature in its slot on the native rig.
+// (2026-12-08) It opens on KITCHEN GAMES, then WHO'S HUNGRY? (FeedFlowView), then the game for the one picked; the
+// meter is the house's hunger when the house hands it over (MeterOf / MeterSet), the plates' counts its food stock.
 //   var f = FeedScreen.Create(parent, squadKeys, firstKey, nameOf);   f.OnExit = ...;   (it removes itself)
 // The rig is driven through IFeedRig: a move played, the move polled every 150 ms (FeedView), and the gaze, which
 // moves with the finger every frame, handed to the rig after its step (NativeRig.AfterStep, one cached call: no wait
@@ -21,7 +23,13 @@ namespace SquishSquad.Games.Feed
         const string MeterKey = "feed.meter.";
         IList<string> _squad; string _first; Func<string, string> _nameOf;
         GameObject _holder;
-        FeedView _view;
+        FeedView _view; FeedFlowView _flow;
+        /// <summary>A creature's food meter as the house keeps it (its hunger, 'h', 0..100) and setting it after a meal;
+        /// null: kept on the device (PlayerPrefs) as before.</summary>
+        public Func<string, double> MeterOf; public Action<string, double> MeterSet;
+        /// <summary>The kitchen's food stock (House/HouseFood), handed to the game's plates (FeedView's).</summary>
+        public Func<string, int> CountOf; public Func<string, bool> OpenOf; public Action<string> Used;
+        public Func<string, string> LockText, FoodName; public Func<int> StockVersion;
         AudioSource _au; readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
 
         /// <summary>A meal moved a creature's meter by this much (2026-12-01: the house feeds its hunger with it).</summary>
@@ -41,30 +49,87 @@ namespace SquishSquad.Games.Feed
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color32(0xa8, 0xb8, 0x96, 0xff);
             cam.nearClipPlane = -10; cam.farClipPlane = 10;
             cam.allowHDR = false; cam.allowMSAA = false;   // (as the menu's and the yard games': no float or multisampled screen)
+            bool staged = PerfLab.StagedOpen;
+            cam.enabled = !staged;
             var s = Make<FeedScreen>(holder.transform, "feed screen", w, h);
-            s._holder = holder; s._squad = squad; s._first = first; s._nameOf = nameOf;
+            s._holder = holder; s._cam = cam; s.Up = !staged; s._squad = squad; s._first = first; s._nameOf = nameOf;
             s._au = holder.AddComponent<AudioSource>(); s._au.playOnAwake = false;
+            // (2026-12-08) KITCHEN GAMES' wood and WHO'S HUNGRY?'s stills decoded off the main thread while it's made behind
+            // the kitchen (LoadImage: the wood ~60 ms, each still 8-45 ms of the A15's main thread: the pages' first frames
+            // were 150 and 133 ms); the poster card too (2026-12-11: 1508 x 946, PNG bytes)
+            s._warm.Add(BgPath); s._warm.Add(FeedFlowView.Poster);
+            foreach (var k in squad ?? new List<string>()) if (!string.IsNullOrEmpty(k)) s._warm.Add("Characters/still/" + k + ".png");
+            if (Application.isPlaying) ScreenHost.DecodeAhead(s._warm);
             return s;
         }
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            if (!Up) _stage = new PieceStage(_holder.transform);
+            Host.LaterCreature = true;
             _view = new FeedView(wDp, hDp, _squad, _first, _nameOf, Roster.ReadText, () => Clock.Now)
             {
                 Rig = this, OnBack = Exit, Sfx = Sfx,
+                CountOf = CountOf, OpenOf = OpenOf, Used = Used, LockText = LockText, StockVersion = StockVersion,
+            };
+            if (FoodName != null) _view.FoodName = FoodName;
+            if (MeterOf != null)
+            {
+                // the house's hunger: what the needs card shows, what WHO'S HUNGRY? sorts by
+                _view.MeterLoad = k => MeterOf(k);
+                _view.MeterSave = (k, v) => MeterSet?.Invoke(k, v);
+            }
+            else
+            {
                 // each creature's meter, kept on the device (read when it's shown, written after a meal)
-                MeterLoad = k => PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : (double?)null,
-                MeterSave = (k, v) =>
+                _view.MeterLoad = k => PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : (double?)null;
+                _view.MeterSave = (k, v) =>
                 {
                     double was = PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : FeedView.MeterStart;
                     PlayerPrefs.SetFloat(MeterKey + k, (float)v); PlayerPrefs.Save();
                     MeterChanged?.Invoke(k, v - was);
-                },
+                };
+            }
+            // the achievements (2026-12-11): meals, a favourite found, a tummy filled to the top (either meter)
+            var keep = _view.MeterSave;
+            _view.MeterSave = (k, v) => { keep?.Invoke(k, v); if (v >= 100) SquishSquad.Screens.Achieve.Flag("feed.full"); };
+            _view.Ate = lv => { SquishSquad.Screens.Achieve.Add("feed.meals"); if (lv >= 5) SquishSquad.Screens.Achieve.Flag("feed.fav"); };
+            _flow = new FeedFlowView(wDp, hDp, _squad, _view, () => Clock.Now)
+            {
+                OnBack = Exit, Sfx = Sfx, NameOf = _nameOf ?? (k => k), Warm = !Up,
+                Hunger = k => MeterOf != null ? MeterOf(k) : PlayerPrefs.HasKey(MeterKey + k) ? PlayerPrefs.GetFloat(MeterKey + k) : FeedView.MeterStart,
             };
-            return _view;
+            _flow.Open(FeedFlowView.Page.Games);
+            return _flow;
         }
 
-        protected override void Back() => Exit();
+        // ---- (2026-12-01) made behind the kitchen: its pictures (20 plates, 20 foods, the buttons) drawn a few a frame and its
+        // creature mounted off the main thread, then up whole
+        Camera _cam; PieceStage _stage; int _frames;
+        const string BgPath = "Yard/page/bg.jpg";
+        readonly List<string> _warm = new List<string>(); int _warmAt, _warmTries;
+        // (WHO'S HUNGRY?'s tiles: a few a frame, ~3 ms each, not 11 and the title in one)
+        protected override double DrawBudgetMs => _flow != null && _flow.Now == FeedFlowView.Page.Pick ? 6 : double.MaxValue;
+        /// <summary>It's up, and the call when it is.</summary>
+        public bool Up { get; private set; }
+        public Action OnUp;
+        protected override bool TakesTouches => Up;
+        void LateUpdate()
+        {
+            // the pictures decoded ahead made into textures, one a frame (the wood first: it's waited for)
+            if (_warmAt < _warm.Count && (ScreenHost.Warm(_warm[_warmAt]) || ++_warmTries > 30)) { _warmAt++; _warmTries = 0; }   // (not there: on after 0.5 s)
+            if (Up || _stage == null) return;
+            bool drawn = _stage.Step() && _warmAt > 0;
+            // (the creature only once the game is on: KITCHEN GAMES has none)
+            if (++_frames < 3 || ((!drawn || (_flow?.Now == FeedFlowView.Page.Play && !Host.CreatureReady)) && _frames < 240)) return;
+            _stage.Close(); _stage = null;
+            Up = true;
+            if (_flow != null) _flow.Warm = false;
+            if (_cam != null) _cam.enabled = true;
+            OnUp?.Invoke();
+        }
+
+        protected override void Back() { if (_flow != null) _flow.Back(); else Exit(); }
 
         // ---- IFeedRig: the creature in the screen's slot ----
         NativeRig Rig => Host?.CreatureRig as NativeRig;
@@ -109,7 +174,11 @@ namespace SquishSquad.Games.Feed
         void OnDisable()
         {
             // its kitchen picture freed with it (OPTIMIZATION.md: big pictures go when their part is over)
+            _stage?.Drop(); _stage = null;
             ScreenHost.ForgetPictures("Feed/");
+            ScreenHost.ForgetPictures(FeedFlowView.Poster);
+            ScreenHost.ForgetPictures("Characters/still/");
+            ScreenHost.ForgetPictures("Yard/page/bg");
         }
 
         /// <summary>Removes the screen and its camera (the host calls it from OnExit).</summary>

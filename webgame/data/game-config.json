@@ -38164,7 +38164,7 @@
   {
    "id": "CLB-071",
    "room": "CLB",
-   "name": "LED Glow-in-the-Dark Billiards & Air Hockey Table",
+   "name": "LED Glow Air Hockey Table",
    "slot": "Club Entertainment",
    "cat": "Arcade & Lounge Games",
    "tier": 4,
@@ -43749,6 +43749,19 @@
    "rarity": "Legendary",
    "lv": 29,
    "cost": 35000,
+   "inCatalog": true
+  },
+  {
+   "id": "YRD-126",
+   "room": "YRD",
+   "name": "Gilded Driveway Basketball Hoop",
+   "slot": "Backyard Games",
+   "cat": "Recreation & Games",
+   "tier": 4,
+   "tierName": "Tier 4: Designer Luxury",
+   "rarity": "Epic",
+   "lv": 23,
+   "cost": 6800,
    "inCatalog": true
   }
  ]

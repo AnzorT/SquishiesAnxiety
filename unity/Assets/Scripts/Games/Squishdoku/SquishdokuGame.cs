@@ -39,6 +39,8 @@ namespace SquishSquad.Games.Squishdoku
         Ticker _tk;
         SdLevel _level;
         readonly Dictionary<SdLayer, (UiPiece piece, int version)> _pieces = new Dictionary<SdLayer, (UiPiece, int)>();
+        readonly SdStillCache _stills = new SdStillCache();
+        void OnDestroy() => _stills.Clear();
         readonly HashSet<SdLayer> _seen = new HashSet<SdLayer>();
         readonly List<SdLayer> _gone = new List<SdLayer>();
 
@@ -124,7 +126,7 @@ namespace SquishSquad.Games.Squishdoku
                 if (!_pieces.TryGetValue(l, out var e)) e = (UiPiece.Create(transform, l.Name, 0), -1);
                 if (e.version != l.Version)
                 {
-                    if (l.Picture != null) e.piece.SetPicture(UiPiece.LoadPicture(l.Picture), l.W, l.H);
+                    if (l.Picture != null) e.piece.SetPicture(_stills.Get(l.Picture), l.W, l.H);   // (2026-12-12: the stills cached, freed on destroy)
                     else if (l.Solid != null) e.piece.SetColor(l.Solid, l.W, l.H);   // (2026-11-29: a card's dim, one colour)
                     else e.piece.SetSvg(l.Markup, l.W, l.H, l.Margin);
                     e.version = l.Version;

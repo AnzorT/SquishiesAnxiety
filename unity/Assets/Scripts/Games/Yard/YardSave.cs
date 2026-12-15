@@ -25,6 +25,9 @@ namespace SquishSquad.Games.Yard
             return s;
         }
 
+        /// <summary>All the rounds played, every game's.</summary>
+        public static int PlaysOf(YardSave s) { int n = 0; if (s != null) foreach (var v in s.Plays.Values) n += v; return n; }
+
         static readonly Regex Pair = new Regex("\"([^\"]+)\"\\s*:\\s*(-?[\\d.]+)");
         static void Read(string json, string key, Dictionary<string, int> into)
         {

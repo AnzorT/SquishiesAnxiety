@@ -30,11 +30,27 @@ static partial class Program
         if (!YardJs.Open(game, "mittens")) return 1;
         Run(3000); Shot(dir, game + "-intro", model, now);
         YardJs.Click("play"); Run(2500); Shot(dir, game + "-play", model, now);
+        if (game == "hoop")
+        {
+            // Hoop Shot v7's target (Hoop Climb's rings): green over the hoop, then stopped (gold) with the ball on its way down onto it
+            var inst = Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst");
+            for (int i = 0; i < 20; i++) { Rt.Invoke(inst, "_tgAt", (V)0.0); Run(16); }
+            Shot(dir, game + "-green", model, now);
+            Rt.Invoke(inst, "_shoot"); Run(600); Shot(dir, game + "-stopped", model, now);
+            Run(1600); Shot(dir, game + "-after", model, now);
+        }
         Rt.Invoke(Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "ctx"), "finish", Rt.Invoke(Rt.G("JSON"), "parse", "{\"delay\":0}"));
-        Run(2500); Shot(dir, game + "-result", model, now);
-        return 0;
+        Run(2500); Shot(dir, game + "-result-page", model, now);
+        // as Unity shows it (YardScreen.ResultCoins): the coins paid, the ×2 offered; then its ad watched
+        int c = YardUi.Result.CoinsOf(YardJs.Ui().Res?.Coins);
+        Console.WriteLine($"{game}: the card pays {c} coins ({YardJs.Ui().Res?.Coins})");
+        Paid = r => r.Paid(c, false, true); Shot(dir, game + "-result", model, now);
+        Paid = r => r.Paid(c, true, true); Shot(dir, game + "-result-x2", model, now);
+        Paid = null;
+        return c > 0 ? 0 : 1;
     }
 
+    static Action<YardUi.Result> Paid;
     static int _nest;
     // an <svg> element's markup nested in the composite: its ids made its own
     static string Nest(string svg, string extraAttrs, bool own = true)
@@ -55,6 +71,7 @@ static partial class Program
     static void Shot(string dir, string name, YardGameModel model, double now)
     {
         var u = YardJs.Ui();
+        if (Paid != null && u.Res != null) Paid(u.Res);
         var g = model.G;
         var sb = new StringBuilder();
         double k = DPR;   // dp -> px
@@ -92,6 +109,9 @@ static partial class Program
         foreach (var d in model.Draw(u, now)) Draw(d);
         sb.Append("</svg>");
         File.WriteAllText(Path.Combine(dir, "unity-" + name + ".svg"), sb.ToString());
+        // (ONLY=<text>: only the shots with it in their name drawn to pictures, the rest kept as markup: each takes minutes)
+        var only = Environment.GetEnvironmentVariable("ONLY");
+        if (!string.IsNullOrEmpty(only) && !name.Contains(only)) return;
         ReferenceRaster.LoadImage = Load;
         var scene = SvgScene.Compile(SvgMarkup.Parse(sb.ToString()), PW, PH, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
         var px = ReferenceRaster.Resolve(ReferenceRaster.Render(scene, PW, PH, SS), SS, PW, PH);
@@ -113,6 +133,21 @@ static partial class Program
     }
 
     static readonly Dictionary<string, (int, int, float[])> Images = new Dictionary<string, (int, int, float[])>();
+    static int Raster(string inSvg, string outPng, double k)
+    {
+        UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
+        UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true });
+        SvgText.Install();
+        var svg = File.ReadAllText(inSvg);
+        var m = System.Text.RegularExpressions.Regex.Match(svg, "<svg[^>]*width=\"([\\d.]+)\"[^>]*height=\"([\\d.]+)\"");
+        int w = (int)Math.Round(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * k), h = (int)Math.Round(double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) * k);
+        ReferenceRaster.LoadImage = Load;
+        var scene = SvgScene.Compile(SvgMarkup.Parse(svg), w, h, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
+        var px = ReferenceRaster.Resolve(ReferenceRaster.Render(scene, w, h, SS), SS, w, h);
+        Png.Write(outPng, w, h, px);
+        return 0;
+    }
+
     static (int, int, float[]) Load(string href)
     {
         if (Images.TryGetValue(href, out var c)) return c;

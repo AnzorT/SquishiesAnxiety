@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace SquishSquad.House.View
 {
-    public sealed class HouseRoomView : MonoBehaviour
+    public sealed partial class HouseRoomView : MonoBehaviour
     {
         public int SortingOrder = 10;
         readonly PatternTex _patterns = new PatternTex();
@@ -47,18 +47,23 @@ namespace SquishSquad.House.View
 
         HouseData _data;
         HouseTemplate _tpl;
-        readonly List<Object> _made = new List<Object>();
+        readonly List<ShownQuad> _made = new List<ShownQuad>();
         public HouseSave Save { get; private set; }
         public List<string> Notes { get; } = new List<string>();
 
-        public static string Res(string name) { var a = Resources.Load<TextAsset>("House/" + name); var s = a != null ? a.text : null; if (a != null) Resources.UnloadAsset(a); return s; }
+        static readonly Dictionary<string, string> _resKept = new Dictionary<string, string>();
+        /// <summary>Reads a text of the house's now and keeps it for Res, once (a screen's pictures, loaded before it opens).</summary>
+        public static void Keep(string name) { if (!_resKept.ContainsKey(name)) { var t = ResNow(name); if (t != null) _resKept[name] = t; } }
+        /// <summary>(The house closed)</summary>
+        public static void DropKept() => _resKept.Clear();
+        public static string Res(string name) => _resKept.TryGetValue(name, out var t) ? t : ResNow(name);
+        static string ResNow(string name) { var a = Resources.Load<TextAsset>("House/" + name); var s = a != null ? a.text : null; if (a != null) Resources.UnloadAsset(a); return s; }
 
-        HouseData Data() => _data ??= HouseData.Load(Res);
-
-        /// <summary>Loads a save (json: the house6 document's data, or null for a new house) for a player.</summary>
-        public void Load(string json, int level, IList<int> ownedRosterIds, string room = "living", IList<string> ownedKeys = null)
+        /// <summary>Loads a save (json: the house6 document's data, or null for a new house) for a player. `res`: the house's
+        /// data by name (null: Res, the main thread's; HouseScreen's own, read ahead, on another thread).</summary>
+        public void Load(string json, int level, IList<int> ownedRosterIds, string room = "living", IList<string> ownedKeys = null, Func<string, string> res = null)
         {
-            Save = new HouseSave(Data());
+            Save = new HouseSave(_data ??= HouseData.Load(res ?? Res));
             // the app's creature keys -> the house's roster ids
             if (ownedKeys != null) { var ids = new List<int>(ownedRosterIds ?? new List<int>()); foreach (var k in ownedKeys) { int i = Save.D.Roster.FindIndex(c => c.Str("key") == k); if (i >= 0 && !ids.Contains(i)) ids.Add(i); } ownedRosterIds = ids; }
             Save.Load(json, level, ownedRosterIds, room);
@@ -89,54 +94,100 @@ namespace SquishSquad.House.View
         }
         void DrawHere(float width, float height)
         {
-            Clear();
-            _tpl ??= new HouseTemplate(Res("room-template"));
-            var model = new RoomModel(Save);
-            if (Sim != null) { model.StateOf = Sim.RStOf; model.VarOf = Sim.VarOf; model.EditOn = Sim.Edit; model.ESel = Sim.ESel; model.Season = Sim.SeasonNow(); }
+            DropJob();
+            var job = NewJob(width);
             long tq = SquishSquad.App.PerfLog.Mark();
-            var vals = model.Build(Save.Cur);
+            job.Values();
             SquishSquad.App.PerfLog.Add("house: room model", tq);
-            Notes.Clear(); Notes.AddRange(model.Missing);
-            if (vals == null) return;
-            RoomK = vals["camK"] is double ck ? ck : 1;
-            if (Sim != null) { Sim.RnI = id => model.RnI.TryGetValue(id, out var ri) ? ri : null; }
-            Fronts.Clear();
-            foreach (var o in vals.Arr("items") ?? new List<object>()) if (o is JObj f && f.Str("id") != null) Fronts[f.Str("id")] = HouseJson.Truthy(f["hasFront"]);
-            vals["camK"] = 1.0;   // (the camera is the quad's: SetCamera)
+            if (job.Vals == null) { Clear(); Notes.Clear(); Notes.AddRange(job.Model.Missing); return; }
             tq = SquishSquad.App.PerfLog.Mark();
-            var roomDom = _tpl.Render(vals);
-            SquishSquad.App.PerfLog.Add("house: room template", tq); tq = SquishSquad.App.PerfLog.Mark();
-            var L = RoomLayers.Split(roomDom, View, () => new RoomCompose { PicSvg = n => HouseDraw.Pics.TryGetValue(n, out var rt) ? rt : Res("pics/" + n), PicPng = n => Resources.Load<Texture2D>("House/pics/" + n) != null ? n : null });
+            job.Compose(n => PicNow(n), n => PngNow(n), null);
             SquishSquad.App.PerfLog.Add("house: room layers", tq);
-            float k = width / 852f;
-            _k = k;
-            Notes.AddRange(L.Notes);
+            foreach (var d in job.Draws) if (!Have(d)) d.Tx = RenderNew(d.Svg, d.Region, job.K);
+            Swap(job);
+        }
+
+        // the room's drawing put up: its layers' textures on their quads (all made by now), the last one's dropped. (2026-11-30:
+        // a layer that stayed as it was keeps its quad, its texture and the light-up floor its moments: each drawing made
+        // them all again, 30-60 objects, and the Dance Room's floor drew its three moments again, ~0.4 s each)
+        void Swap(Job job)
+        {
+            var L = job.L; float k = job.K;
+            bool sameBase = L.BaseKey != null && _discoKey == L.BaseKey && _k == k;
+            Pieces.Clear();
+            if (!sameBase) ClearDisco();
+            foreach (var kv in _texNow) _texWas[kv.Key] = kv.Value;
+            _texNow.Clear();
+            if (sameBase) { _keys.Clear(); foreach (var kv in _texWas) if (kv.Key.StartsWith("disco", StringComparison.Ordinal)) _keys.Add(kv.Key); foreach (var key in _keys) { _texNow[key] = _texWas[key]; _texWas.Remove(key); } }
+            var was = _shownWas; _shownWas = _shown; _shown = was;
+            if (Sim != null) { var model = job.Model; Sim.RnI = id => model.RnI.TryGetValue(id, out var ri) ? ri : null; }
+            RoomK = job.RoomK; _k = k;
+            Notes.Clear(); Notes.AddRange(job.Model.Missing); Notes.AddRange(L.Notes);
+            Fronts.Clear(); foreach (var kv in job.Fronts) Fronts[kv.Key] = kv.Value;
+            foreach (var d in job.Draws) Keep(d);
             if (SquishSquad.App.PerfLab.RoomDump) Dump("room-" + Save.Cur + ".svg", L.Base);
-            _quad = Quad("room", Render(L.Base, View, k), 852 * k, 393 * k, SortingOrder);
+            _quad = Shows(job.Draws[0].Key, "room", job.Draws[0].Tx, 852 * k, 393 * k, SortingOrder);
             for (int idx = 0; idx < L.Pieces.Count; idx++)
             {
                 var lp = L.Pieces[idx];
                 int sub = lp.Kind == "toyshadow" ? 0 : lp.Kind == "toy" ? 1 : idx % 2;   // (a toy over its own shadow)
-                var q = Quad("piece " + idx, Render(lp.Svg, lp.Region, k), (float)(lp.Region[2] * k), (float)(lp.Region[3] * k), OrderOf(lp.Z, sub));
+                var q = Shows(job.Draws[1 + idx].Key, "piece", job.Draws[1 + idx].Tx, (float)(lp.Region[2] * k), (float)(lp.Region[3] * k), OrderOf(lp.Z, sub));
                 Pieces.Add(new Piece { Quad = q, Region = lp.Region, Box = lp.Box, Z = lp.Z, Index = idx, Toy = lp.Index, Kind = lp.Kind, Id = lp.Id, Renderer = _lastRenderer });
             }
-            DiscoFind(L.Base, k);
+            if (!sameBase) { DiscoFind(L.Base, k); _discoKey = L.BaseKey; }
             SetCamera(CamK);
-            if (_itemsOp < 1) ItemsOpacity(_itemsOp);
+            ItemsOpacity(_itemsOp);
             // (the night is the frame's: inset 0, a gradient over the whole frame, so stretched to it)
             if (L.Night != null)
             {
-                // (2026-11-29) a night of one colour (every room's but one with a nightstand, whose light is a gradient): the
-                // same rect drawn 4 x 4, not a whole-frame 4x target and a ~10 MB texture for one colour; its fill and opacity
-                // as written, so the renderer makes the same colour, and the quad stretches it over the frame as before
-                var solid = NightSolid.Match(L.Night);
-                var nq = solid.Success
-                    ? Quad("night", Render("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\"><g transform=\"translate(0 0)\"><rect x=\"0\" y=\"0\" width=\"4\" height=\"4\" " + solid.Groups[1].Value + "/></g></svg>", new double[] { 0, 0, 4, 4 }, 1), 852 * k, 393 * k, 30000)
-                    : Quad("night", Render(L.Night, new double[] { 0, 0, 852, 393 }, k), 852 * k, 393 * k, 30000);
+                var nd = job.Draws[job.Draws.Count - 1];
+                var nq = Shows(nd.Key, "night", nd.Tx, 852 * k, 393 * k, 30000);
                 float x0 = (float)(-HouseFrame.MX * k), y0 = (float)(HouseFrame.MY * k), x1 = (float)((852 + HouseFrame.MX) * k), y1 = (float)(-(393 + HouseFrame.MY) * k);
                 nq.SetVertices(new[] { new Vector3(x0, y0, 0), new Vector3(x1, y0, 0), new Vector3(x1, y1, 0), new Vector3(x0, y1, 0) }); nq.RecalculateBounds();
             }
+            foreach (var q in _shownWas.Values) Destroy(q);
+            _shownWas.Clear();
             DropUnused();
+        }
+        readonly List<string> _keys = new List<string>();
+        string _discoKey;
+
+        // a layer's quad on screen, by the layer's key
+        sealed class ShownQuad { public GameObject Go; public Mesh Mesh; public Material Mat; public MeshRenderer R; }
+        Dictionary<string, ShownQuad> _shown = new Dictionary<string, ShownQuad>(), _shownWas = new Dictionary<string, ShownQuad>();
+        Mesh Shows(string key, string name, Texture tex, float fw, float fh, int order)
+        {
+            while (_shown.ContainsKey(key)) key += "+";   // (two layers alike)
+            if (_shownWas.TryGetValue(key, out var q) && q.Mesh != null)
+            {
+                _shownWas.Remove(key);
+                if (q.Mat.mainTexture != tex) q.Mat.mainTexture = tex;
+                if (q.R.sortingOrder != order) q.R.sortingOrder = order;
+                _lastRenderer = q.R;
+            }
+            else { q = NewQuad(name, tex, fw, fh, order); }
+            _shown[key] = q;
+            return q.Mesh;
+        }
+        static void Destroy(ShownQuad q) { Object.Destroy(q.Go); Object.Destroy(q.Mesh); Object.Destroy(q.Mat); }
+        static Shader _showShader;
+        ShownQuad NewQuad(string name, Texture tex, float fw, float fh, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = Vector3.zero;
+            var mesh = new Mesh { name = "house quad" };
+            mesh.SetVertices(new[] { new Vector3(0, 0, 0), new Vector3(fw, 0, 0), new Vector3(fw, -fh, 0), new Vector3(0, -fh, 0) });
+            mesh.SetUVs(0, new[] { new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0) });
+            mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            if (_showShader == null) _showShader = Resources.Load<Shader>("VectorShaders/VectorShow");
+            var mat = new Material(_showShader) { mainTexture = tex };
+            mr.sharedMaterial = mat;
+            mr.sortingOrder = order;
+            _lastRenderer = mr;
+            return new ShownQuad { Go = go, Mesh = mesh, Mat = mat, R = mr };
         }
 
         // a night of one colour as RoomCompose writes it (a rect over the frame, a plain fill and its opacity)
@@ -168,6 +219,7 @@ namespace SquishSquad.House.View
         // a change (a fridge opened, a piece moved) renders only the layers whose markup changed and keeps the rest, as
         // the page re-renders only what changed. The textures the last draw didn't use again are dropped after it.
         Dictionary<string, RenderTexture> _texNow = new Dictionary<string, RenderTexture>(), _texWas = new Dictionary<string, RenderTexture>();
+        // (a disco floor's moment: by its markup; a room's layers: by what they were composed from, Keep)
         RenderTexture Render(string svg, double[] view, float k)
         {
             string key = k.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "|" + string.Join(",", view) + "|" + svg;
@@ -316,10 +368,17 @@ namespace SquishSquad.House.View
         {
             if (_flatTiles.TryGetValue(url, out var have) && have.tex != null) return (have.tex, new Vector4(have.info.x, have.info.y, have.info.z, rep ? 1 : 0));
             var tsw = System.Diagnostics.Stopwatch.StartNew();
-            var t = Tile(url);
-            if (t.rgba == null) return (null, Vector4.zero);   // (Render: a layer with no picture is left out)
-            // the tile's pyramid (HouseFlat's own, premultiplied) as the texture's mip levels, read exactly (Load)
-            var pyr = HouseFlat.Pyramid(t.w, t.h, t.rgba);
+            (int w, int h) t; List<HouseFlat.Mip> pyr;
+            if (_ahead.TryGetValue(url, out var ah) && ah.Ready && ah.Pyr != null) { t = (ah.W, ah.H); pyr = ah.Pyr; }
+            else
+            {
+                var t0 = Tile(url);
+                if (t0.rgba == null) return (null, Vector4.zero);   // (Render: a layer with no picture is left out)
+                t = (t0.w, t0.h);
+                // the tile's pyramid (HouseFlat's own, premultiplied) as the texture's mip levels, read exactly (Load)
+                pyr = HouseFlat.Pyramid(t0.w, t0.h, t0.rgba);
+            }
+            if (ah != null && ah.Ready) _ahead.Remove(url);
             var tex = new Texture2D(t.w, t.h, TextureFormat.RGBAFloat, pyr.Count, true) { name = "flat tile", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             for (int m = 0; m < pyr.Count; m++) tex.SetPixelData(pyr[m].Px, m);
             tex.Apply(false, true);
@@ -369,25 +428,12 @@ namespace SquishSquad.House.View
             return rt;
         }
 
-        // a quad covering the frame on screen (fw x fh px from the top-left, y down), showing `tex`
+        // a quad of its own (the light-up floor's moments: gone with them, ClearDisco)
         Mesh Quad(string name, Texture tex, float fw, float fh, int order)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = Vector3.zero;
-            var mesh = new Mesh { name = name + " quad" };
-            mesh.SetVertices(new[] { new Vector3(0, 0, 0), new Vector3(fw, 0, 0), new Vector3(fw, -fh, 0), new Vector3(0, -fh, 0) });
-            mesh.SetUVs(0, new[] { new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0) });
-            mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
-            _made.Add(mesh); _made.Add(go);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = go.AddComponent<MeshRenderer>();
-            var mat = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { mainTexture = tex };
-            _made.Add(mat);
-            mr.sharedMaterial = mat;
-            mr.sortingOrder = order;
-            _lastRenderer = mr;
-            return mesh;
+            var q = NewQuad(name, tex, fw, fh, order);
+            _made.Add(q);
+            return q.Mesh;
         }
 
         /// <summary>A frame point (px, 852 x 393) in this view's local space (the frame isn't zoomed: UI over the room).</summary>
@@ -479,32 +525,28 @@ namespace SquishSquad.House.View
             if (x1 <= x0 || y1 <= y0) return;
             _discoSvg = baseSvg; _discoHref = m.Groups[1].Value; _discoRegion = new[] { x0, y0, x1 - x0, y1 - y0 }; _discoNext = 1;
         }
-        /// <summary>The light-up floor's clock: `ms` more of it (0 while the house stands still); makes the next moment's
-        /// copy if one is missing and shows the moment due.</summary>
+        /// <summary>The light-up floor's clock: `ms` more of it (0 while the house stands still): shows the moment due (those
+        /// made by now: StepDisco).</summary>
         public void DiscoTick(double ms)
         {
             if (_discoSvg == null) return;
-            if (_discoNext >= 1 && _discoNext < HouseFlat.DK)
-            {
-                int k = _discoNext++;
-                var h = HouseFlat.Moment(_discoHref, k); var r = _discoRegion;
-                var svg = _discoSvg.Replace("href=\"" + _discoHref + "\"", "href=\"" + h + "\"");
-                // (the root's viewBox only: the region)
-                svg = new System.Text.RegularExpressions.Regex("viewBox=\"[^\"]*\"").Replace(svg, "viewBox=\"" + string.Join(" ", Array.ConvertAll(r, v => v.ToString(System.Globalization.CultureInfo.InvariantCulture))) + "\"", 1);
-                var q = Quad("disco " + k, Render(svg, r, _k), (float)(r[2] * _k), (float)(r[3] * _k), SortingOrder + 1);
-                _disco.Add(new Disco { Quad = q, R = _lastRenderer, Region = r, K = k });
-                SetCamera(CamK);
-            }
             _discoMs = (_discoMs + ms) % Math.Max(1, _discoLoop);
             int due = (int)Math.Floor(_discoMs / (_discoLoop / HouseFlat.DK)) % HouseFlat.DK;
             foreach (var d in _disco) if (d.R != null) d.R.enabled = d.K == due;
         }
 
+        void ClearDisco()
+        {
+            DropDisco();
+            _disco.Clear(); _discoSvg = null; _discoKey = null;
+            foreach (var q in _made) Destroy(q);
+            _made.Clear();
+        }
         void Clear()
         {
-            Pieces.Clear(); _disco.Clear();
-            foreach (var o in _made) if (o != null) { if (o is RenderTexture rt) rt.Release(); Destroy(o); }
-            _made.Clear();
+            Pieces.Clear(); ClearDisco();
+            foreach (var q in _shown.Values) Destroy(q);
+            _shown.Clear();
             // (the layers' textures wait: the next draw takes the ones it needs again, DropUnused the rest)
             foreach (var kv in _texNow) _texWas[kv.Key] = kv.Value;
             _texNow.Clear();
@@ -512,7 +554,7 @@ namespace SquishSquad.House.View
 
         void OnDestroy()
         {
-            Clear(); DropUnused(); _patterns.Dispose();
+            DropJob(); Clear(); DropUnused(); _patterns.Dispose(); _vr?.Dispose(); _ahead.Clear();
             // (2026-11-29) the dance floors' pictures and their tiles' pyramids go with the house (static: they stayed for the
             // session, float textures of a few MB each); opening the house again makes the ones it needs
             foreach (var t in _flats.Values) if (t != null) { if (t is RenderTexture rt) rt.Release(); Destroy(t); }

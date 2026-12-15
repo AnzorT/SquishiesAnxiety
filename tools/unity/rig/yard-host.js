@@ -3,22 +3,30 @@
 // stand-in: Games/Yard/YardJs.cs calls __yard, Games/Yard/View/YardScreen.cs draws what it reads back. A game is opened
 // as the app's menu page opens one (main-menu.js playGame: YardGames.mount, the menu's creature picked on the strip,
 // app.play), and runs on the one virtual clock (requestAnimationFrame) with the creatures.
-//   open(id, key)      the game with the creature `key` (when it's one the yard games take); false if there's no such game
+//   open(id, key, lite) the game with the creature `key` (when it's one the yard games take); false if there's no such game.
+//                      lite (default true): YardGames.camLite, a game's world drawn again every frame while its camera moves
+//                      is its lighter one (Hoop Shot's walk to a new spot, yg-hoop.js drawCourt lo)
 //   stage()            the stage's layers bottom to top (the <svg>s, the creature layers, the HUD, the cards: elements)
 //   ui()               the words and states Unity draws itself, as JSON: the top bar, the hint, the games' own pills and
 //                      buttons, the toasts (each with an id of its own), the intro's sheet, the results card
 //   pointer(t, x, y)   a finger on the stage (stage units): the game's input layer gets pointerdown / move / up
 //   click(el) / press(el)   a card's button (the intro's PLAY and options, the results' buttons, the back orbs) / one of
-//                      a game's own buttons (Hopscotch's, on pointerdown)
+//                      a game's own buttons (Hopscotch's, Slide & Splash's lane arrows: on pointerdown)
 //   sfx()              the synth sounds asked for since the last call (YardGames.SFX names: Unity plays its own clips)
 //   closed()           whether the game went back to the hub (its back orb, YARD GAMES): Unity closes it
 //   saved()            the bests and plays (localStorage yardgames.v1), to keep on the device
+//   locks(json)        (2026-12-13) the games' styles the player doesn't own: { game: { option id: what its tap says,
+//                      or null when owned } }, best first. open() then picks the first owned one,
+//                      and ui() marks the others locked (Unity greys them and says what to buy instead of picking them)
+//   lens(json)         (2026-12-13) a game's run lengths, picked apart from its style: { game: [{ label, len, lock }] },
+//                      shortest first (lock: what its tap says, or null when open). open() picks the longest open one
+//                      into G._len (Slide & Splash reads it at its reset), ui() gives intro.lens, len(i) picks one
 // The saved bests come in before yard-games.js reads them: Unity hands them over as the file 'local/yardgames.v1'.
 // Plain ES2017.
 (function (G) {
   'use strict';
   try { var s0 = G.__readFile && G.__readFile('local/yardgames.v1'); if (s0) G.localStorage.setItem('yardgames.v1', s0); } catch (e) { /* none yet */ }
-  var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0;
+  var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0, LOCKS = {}, cur = null, LENS = {}, lenI = -1;
   var f0 = function () {};
   function Y() { return G.YardGames; }
   // (2026-11-28) an element found by a single class is kept and given again while it's still under the root and still has
@@ -38,6 +46,18 @@
   }
   function ev(type, x, y) { return { type: type, clientX: x || 0, clientY: y || 0, pointerId: 1, button: 0, preventDefault: f0, stopPropagation: f0 }; }
   function txt(el) { return el ? el.textContent : ''; }
+  // Slide & Splash's lane pad (yg-slide.js: a .ygs-pad on the stage, its two .ygs-btn arrows, 2026-12-07), looked for among
+  // the stage's own children (a dozen) and never with q(): a class the other games don't have would walk their whole
+  // stage every frame
+  function padBtns() {
+    var st = q('.yg-stage'), k = st ? st.childNodes : [], o = [];
+    for (var i = 0; i < k.length; i++) if (cls(k[i], 'ygs-pad')) {
+      if (k[i].style.display === 'none') return o;
+      for (var j = 0; j < k[i].childNodes.length; j++) if (cls(k[i].childNodes[j], 'ygs-btn')) o.push(k[i].childNodes[j]);
+      return o;
+    }
+    return o;
+  }
   function cls(el, c) { return !!(el && el.classList && el.classList.contains(c)); }
   // the synth sounds as names (the stand-in has no AudioContext: the page's would be silent)
   function hook() {
@@ -48,10 +68,22 @@
   function pc(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
 
   G.__yard = {
-    open: function (id, key) {
+    open: function (id, key, lite) {
       hook();
       var y = Y(); if (!y || !y.mount) return false;
+      y.camLite = lite !== false;
       var g = y.GAMES.filter(function (x) { return x.id === id; })[0]; if (!g) return false;
+      // (2026-12-13, the user: "the best slide you own is picked by default") the style: the first option the player owns,
+      // in the locks' order (Unity lists them best first), each time the game opens
+      cur = g; var lk = LOCKS[id];
+      if (g.options && lk) {
+        var own = Object.keys(lk).filter(function (k) { return !lk[k] && g.options.some(function (o) { return o.id === k; }); });
+        if (own.length) g._opt = own[0];
+      }
+      // (2026-12-13, the user: "in the game we will have an option to choose how long we want the sled run to be") the
+      // run's length: the longest one open, each time the game opens
+      var ln = LENS[id]; lenI = -1; g._len = null;
+      if (ln) { for (var j = ln.length - 1; j >= 0; j--) if (!ln[j].lock) { lenI = j; g._len = ln[j].len; break; } }
       if (!root) { root = document.createElement('div'); root.className = 'sq-yard-host'; document.body.appendChild(root); }
       sfx = [];
       app = y.mount(root);
@@ -71,6 +103,15 @@
       var s = h.style, m = /rotate\(([-\d.e]+)deg\)/.exec(s.transform || ''), o = (s.transformOrigin || '50% 93%').split(' ');
       return [pc(s.left), pc(s.top), pc(s.width), pc(s.height), m ? +m[1] : 0, pc(o[0]), pc(o[1]), +s.zIndex || 0, s.visibility === 'hidden' ? 1 : 0, s.display === 'none' ? 1 : 0];
     },
+    // a stage layer's own CSS transform and opacity (Hoop Shot v4's walk slid and faded two courts; since v5 a layer whose
+    // whole picture changes every frame has the class yg-cam instead): [translateX %, translateY %, scale, origin x %,
+    // origin y %, opacity], or 0 when it has none
+    layer: function (el) {
+      var s = el.style, t = s.transform || '', op = s.opacity, no = op === '' || op == null;
+      if (!t && no) return 0;
+      var tx = /translateX\(([-\d.e]+)%\)/.exec(t), ty = /translateY\(([-\d.e]+)%\)/.exec(t), sc = /scale\(([-\d.e]+)\)/.exec(t), o = (s.transformOrigin || '50% 50%').split(' ');
+      return [tx ? +tx[1] : 0, ty ? +ty[1] : 0, sc ? +sc[1] : 1, pc(o[0]), pc(o[1] || '50%'), no ? 1 : +op];
+    },
     ui: function () {
       var y = Y(), o = { W: y.W, H: y.H };
       var ov = q('.yg-ov'), oc = ov ? ov.className : '';
@@ -78,8 +119,10 @@
       // whole stage: the same elements, without walking the game's SVG layers each frame)
       o.phase = /yg-show/.test(oc) ? (/yg-intro/.test(oc) ? 'intro' : ov.querySelector('.yg-res') ? 'result' : 'card') : 'play';
       var tm = q('.yg-time');
-      o.ttl = txt(q('.yg-ttl')); o.score = txt(q('.yg-score')); o.time = tm && tm.style.display !== 'none' ? txt(tm) : ''; o.hurry = cls(tm, 'yg-hurry');
+      var scE = q('.yg-score'); o.ttl = txt(q('.yg-ttl')); o.score = scE && scE.style.display === 'none' ? '' : txt(scE); o.time = tm && tm.style.display !== 'none' ? txt(tm) : ''; o.hurry = cls(tm, 'yg-hurry');
       o.hint = txt(q('.yg-hint'));
+      // 3 hearts (ctx.hearts: -1 none) and the time pill's icon (ctx.timer(text, icon): a counter's)
+      var hh = q('.yg-hud'), ha = hh ? hh.getAttribute('data-hearts') : null; o.hearts = ha == null || ha === '' ? -1 : +ha; o.icon = tm ? tm.getAttribute('data-icon') || '' : '';
       // the games' own: pills (Penalty Kick's marks, Cornhole's wind, Ping-Pong's score) and buttons (Hopscotch)
       o.extra = [];
       var hud = q('.yg-hud');
@@ -95,6 +138,10 @@
           o.extra.push({ kind: 'buttons', css: e.style.cssText, buttons: bs });
         }
       }
+      // Slide & Splash's lane arrows while you ride: which edge each is on, its arrow (Unity draws them: YardGameArt)
+      o.pad = [];
+      var pb = padBtns();
+      for (var pk = 0; pk < pb.length; pk++) { var pi = pb[pk].querySelector('svg'); o.pad.push({ right: /(^|;)\s*right\s*:/.test(pb[pk].style.cssText) ? 1 : 0, icon: pi ? pi.outerHTML : '' }); }
       // the toasts, each with an id (Unity runs its animation from when it first sees it)
       o.toasts = [];
       var tl = q('.yg-toasts');
@@ -105,10 +152,14 @@
       if (o.phase === 'intro') {
         var sh = q('.yg-isheet'), how = [], li = sh ? sh.querySelectorAll('.yg-how li') : [], opts = [], ob = sh ? sh.querySelectorAll('.yg-opt') : [];
         for (var k = 0; k < li.length; k++) how.push(li[k].textContent);
-        for (var p = 0; p < ob.length; p++) opts.push({ label: ob[p].textContent, on: cls(ob[p], 'on') });
-        o.intro = { how: how, opts: opts, best: txt(sh ? sh.querySelector('.yg-best') : null), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
+        var lk2 = cur && LOCKS[cur.id], og = cur && cur.options ? cur.options : [];
+        for (var p = 0; p < ob.length; p++) opts.push({ label: ob[p].textContent, on: cls(ob[p], 'on'), lock: (lk2 && og[p] && lk2[og[p].id]) || '' });
+        var lens = [], ln2 = cur && LENS[cur.id];
+        if (ln2) for (var m = 0; m < ln2.length; m++) lens.push({ label: ln2[m].label, on: m === lenI, lock: ln2[m].lock || '' });
+        o.intro = { how: how, opts: opts, lens: lens, best: txt(sh ? sh.querySelector('.yg-best') : null), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
       } else if (o.phase === 'result') {
-        var rc = q('.yg-res'), st = rc ? rc.querySelectorAll('.yg-star.on').length : 0, bt = rc ? rc.querySelectorAll('.yg-btn') : [], labels = [];
+        var rc = q('.yg-res'), st = rc ? (rc.querySelector('.yg-stars') ? rc.querySelectorAll('.yg-star.on').length : -1) : 0,   // (-1: no stars row: the coin games, Bounce Dunk and Hoop Climb)
+            bt = rc ? rc.querySelectorAll('.yg-btn') : [], labels = [];
         for (var r = 0; r < bt.length; r++) labels.push(bt[r].textContent);
         // (the title: its text, before or after the app's lettering took it over)
         var te2 = q('.yg-res-t'), svgT = te2 && te2.querySelector('svg');
@@ -124,6 +175,7 @@
       if (what === 'opt') { var s2 = q('.yg-isheet'); return (s2 ? s2.querySelectorAll('.yg-opt') : [])[i] || null; }
       if (what === 'res') { var r2 = q('.yg-res'); return (r2 ? r2.querySelectorAll('.yg-btn') : [])[i] || null; }
       if (what === 'btn') { var hud = q('.yg-hud'), all = hud ? hud.querySelectorAll('button') : []; return all[i] || null; }
+      if (what === 'pad') return padBtns()[i] || null;
       if (what === 'art') return q('.yg-iart');
       return null;
     },
@@ -136,6 +188,9 @@
     },
     sfx: function () { var s = sfx; sfx = []; return s; },
     saved: function () { try { return G.localStorage.getItem('yardgames.v1'); } catch (e) { return null; } },
+    locks: function (json) { try { LOCKS = JSON.parse(json) || {}; } catch (e) { LOCKS = {}; } },
+    lens: function (json) { try { LENS = JSON.parse(json) || {}; } catch (e) { LENS = {}; } },
+    len: function (i) { var ln = cur && LENS[cur.id]; if (!ln || !ln[i] || ln[i].lock) return false; lenI = i; cur._len = ln[i].len; return true; },
   };
   // the app's page has window.SquishApp (the patched yard-games.js reads it: the results' YARD GAMES button); its other
   // hooks (yardPopup) restyle the page's own cards, which Unity draws itself. (rig-look.js read it at its load, before

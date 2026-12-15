@@ -14,7 +14,13 @@ namespace SquishSquad.Screens
     public static class ShopArt
     {
         public static string Coin(int i) => "Shop/img/coin-" + ((i % 6) + 6) % 6;
-        public static string Gem(int i) => "Shop/img/gem-" + ((i % 6) + 6) % 6;
+        /// <summary>The gems' creatures (tools/unity/export-gems.mjs GEMS): 2026-12-05, the user: only Pet Shop's and Snack
+        /// Shack's (Mittens, Dunkie, Prickle, Frybo, Waffles, Boba, Biscuit, Scoop). Gem(0), Mittens, is the currency's own
+        /// picture.</summary>
+        public const int GEMS = 8;
+        public static string Gem(int i) => "Shop/img/gem-" + ((i % GEMS) + GEMS) % GEMS;
+        /// <summary>Jinni with the lamp (Dreamland): only the $99.99 pack's Easter egg (the user, 2026-12-05).</summary>
+        public const string GemEgg = "Shop/img/gem-jinni";
         /// <summary>A group chest's picture: '&lt;size&gt;-grow', 'common-tile', 'rare-tile', 'legendary-deal'.</summary>
         public static string Chest(string gk, string look) => $"Shop/img/gc/{gk}-{look}";
         public static string Backdrop(string gk) => $"Shop/img/gc/bg-{gk}";
@@ -72,11 +78,15 @@ namespace SquishSquad.Screens
     public sealed class Loop
     {
         readonly AnimatedValue _v = new AnimatedValue(0);
+        readonly CompositeAnimation _a;
         public Loop(Ticker t, double ms, double delay = 0)
         {
-            var a = Motion.Phase(_v, ms);
-            if (delay > 0) t.SetTimeout(() => a.Start(), delay); else a.Start();
+            _a = Motion.Phase(_v, ms);
+            if (delay > 0) t.SetTimeout(() => _a.Start(), delay); else _a.Start();
         }
+        /// <summary>The loop stops re-registering (a Stop before its delayed Start makes that Start a no-op):
+        /// loops a rebuilt tab drops must not go on ticking on the screen's ticker forever.</summary>
+        public void Stop() => _a.Stop();
         public double Phase => _v.GetValue();
         /// <summary>UP_DOWN from `from` to `to`.</summary>
         public float PingPong(float from, float to) => (float)(from + (to - from) * Motion.UpDown(Phase));

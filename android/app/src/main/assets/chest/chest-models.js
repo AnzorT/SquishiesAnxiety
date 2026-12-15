@@ -170,6 +170,15 @@ function corner3(b, cx, cy, L, T, o, C, ink) {
   out.push(sh(f, C.f(X, Y, X - cx * L, Y - cy * L)), st(line([[X - cx * (L - 1), Y - cy * 1.3], [X - cx * 1.3, Y - cy * 1.3], [X - cx * 1.3, Y - cy * (L - 1)]]), 'rgba(255,255,255,0.5)', 1.2), st(f, ink, 1.5));
   return { sh: out, hang: [X - cx * (L - T / 2), Y - cy * T / 2], c: [X - cx * T / 2, Y - cy * T / 2], X, Y };
 }
+// (2026-12-08, the user: the red corners "are missing on the back of the chest") a corner guard on one of the box's back
+// corners that show: its L on the top face along the back edge (cy < 0) and on the right side face along the back edge
+// (cx > 0), as corner3's front ones are; the back face itself never shows.
+function corner3Back(b, cx, cy, L, T, o, C, ink) {
+  const X = cx < 0 ? b.x0 - o : b.x1 + o, Y = cy < 0 ? b.y0 - o : b.y1 + o, D = b.D, out = [];
+  if (cy < 0) { const t = b.top(poly([[X, D], [X - cx * L, D], [X - cx * L, D - T], [X - cx * T, D - T], [X - cx * T, D - L], [X, D - L]]), o); out.push(sh(t, C.t), st(t, ink, 1.5)); }
+  if (cx > 0) { const s = b.side(poly([[D, Y], [D, Y - cy * L], [D - T, Y - cy * L], [D - T, Y - cy * T], [D - L, Y - cy * T], [D - L, Y]]), o); out.push(sh(s, C.s), st(s, ink, 1.5)); }
+  return { sh: out };
+}
 function plankS(u0, v0, du, dv, m, c, knot, seed, extra) {
   m = m || FR; const r = m(rect(u0, v0, du, dv, m === FR ? 2 : 0)), o = [sh(r, mlg(m, u0, v0, u0 + du, v0 + dv, ...c))];
   [0.3, 0.68].forEach((f, j) => { const pts = []; for (let x = u0 + 2; x <= u0 + du - 2; x += 5) pts.push([x, v0 + dv * f + Math.sin(x * 0.09 + j * 2 + seed) * Math.min(1.6, dv * 0.06)]); o.push(st(m(line(pts)), 'rgba(120,64,24,0.35)', 1.3)); });
@@ -261,8 +270,11 @@ function snackTakeout() {
   for (let c = 0; c < 13; c++) for (let r = 0; r < 2; r++) if ((c + r) % 2 === 0) body.push(sh(rect(x0 + c * 9, -62 + r * 9, 9, 9), '#e5432f', { clip: bandF }));
   for (let c = 0; c < 4; c++) for (let r = 0; r < 2; r++) if ((c + r) % 2 === 1) body.push(sh(S(rect(c * 9, -62 + r * 9, 9, 9)), '#e5432f', { clip: bandS }));
   [-62, -44].forEach(y => body.push(st(line([[x0, y], [x1, y]]), 'rgba(120,30,15,0.5)', 1.2), st(S(line([[0, y], [D, y]])), 'rgba(90,20,10,0.5)', 1.2)));
-  const wv = [], wt = []; for (let x = x0 + 2, i = 0; x <= x1 - 2; x += 3.5, i++) { wv.push([x, i % 2 ? -90.5 : -92.5]); wt.push([x, i % 2 ? 16.4 : 17.8]); }
-  body.push(st(line(wv), 'rgba(120,70,20,0.45)', 1), st(b.top(line(wt)), 'rgba(120,70,20,0.4)', 1), st(b.top(line([[x0 + 1, 18.8], [x1, 18.8]])), 'rgba(90,50,15,0.6)', 1.4));
+  const wt = []; for (let x = x0 + 2, i = 0; x <= x1 - 2; x += 3.5, i++) wt.push([x, i % 2 ? 16.4 : 17.8]);
+  // (2026-12-08: the lid's front flap folded down over the box, its crease 7 below the top, in place of a zig-zag tear
+  // line there that read as the box's top cut off)
+  body.push(sh(rect(x0, -94, x1 - x0, 7), lg(0, -94, 0, -87, 'rgba(255,244,218,0.5)', 'rgba(255,244,218,0.08)')), st(line([[x0 + 1, -87], [x1 - 1, -87]]), 'rgba(120,70,20,0.5)', 1.3), st(line([[x0 + 2, -85.6], [x1 - 2, -85.6]]), 'rgba(255,240,210,0.45)', 1), st(S(line([[0, -87], [D, -87]])), 'rgba(90,50,15,0.45)', 1.2));
+  body.push(st(b.top(line(wt)), 'rgba(120,70,20,0.4)', 1), st(b.top(line([[x0 + 1, 18.8], [x1, 18.8]])), 'rgba(90,50,15,0.6)', 1.4));
   body.push(...onF(friesIcon(26, -20, 0.3, { mono: 'rgba(110,60,20,0.55)' }), S));
   [7, 14].forEach(w => body.push(st(S(line([[w, -16], [w, -32]])), '#4a2a10', 1.6), st(S(line([[w - 2.6, -27.5], [w, -32], [w + 2.6, -27.5]])), '#4a2a10', 1.6)));
   body.push(sh(ell(-6.5, -50.5, 22), 'rgba(70,30,5,0.28)'), sh(ell(-9, -53, 22), '#fff6e8', { s: '#8a2216', w: 2 }), sh(ell(-9, -53, 16.5), lg(-26, -70, 8, -36, '#ff7a62', '#e5432f', '#b8281a')), ...friesIcon(-9, -42, 0.5, { box: '#fff6e8' }), sh(ell(-16, -63, 8, 4), 'rgba(255,255,255,0.45)'));
@@ -275,10 +287,15 @@ function snackTakeout() {
   const handle = [st(hp, '#6e150c', 11), st(hp, lg(0, -136, 0, -104, '#ff7a68', '#d8332a', '#a8201a'), 7.5), st(shift(hp, -1.4, -1.2), 'rgba(255,190,180,0.8)', 2), ...clipB(-24), ...clipB(26)];
   const RC = { f: (a, c, e, g) => lg(a, c, e, g, '#ff7a66', '#d8332a', '#9e1e14'), t: '#f0584a', s: '#a3241a' };
   const G = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([cx, cy]) => { const g = corner3(b, cx, cy, 22, 7, 2, RC, '#6e150c'); g.sh.push(sh(ell(g.c[0], g.c[1], 1.8), '#ffd8d0')); return g; });
+  // (2026-12-08) the back corners that show: top left and top right on the lid, bottom right on the side
+  const GB = [[-1, -1], [1, -1], [1, 1]].map(([cx, cy]) => corner3Back(b, cx, cy, 22, 7, 2, RC, '#6e150c'));
+  // (paint order, back to front: the back guards, the front ones, then the handle on top of them: 2026-12-08, the user saw
+  // the handle "behind the red square", the top right guard drawn over its foot and clip)
   return { name: 'Takeout Snack Box', mat: 'card', hp: 8, W: 150, H: 140, ko: 'pie', pieN: 6, hull: cvx(b.pts),
     parts: [{ id: 'body', sh: body }, { id: 'tape', sh: tape, tear: 0.3, hang: P3(x1, -94, 18), loose: 0.05, hmax: 0.9, hdir: 1 },
-      { id: 'handle', sh: handle, tear: 0.6, hang: P3(-24, -94, HZ), loose: 0.3, hmax: 0.6, hdir: -1, launch: true },
-      { id: 'g0', sh: G[0].sh, tear: 0.42 }, { id: 'g1', sh: G[1].sh, tear: 0.62 }, { id: 'g2', sh: G[2].sh, tear: 0.74 }, { id: 'g3', sh: G[3].sh, tear: 0.86 }],
+      { id: 'b0', sh: GB[0].sh, tear: 0.5 }, { id: 'b1', sh: GB[1].sh, tear: 0.7 }, { id: 'b2', sh: GB[2].sh, tear: 0.8 },
+      { id: 'g0', sh: G[0].sh, tear: 0.42 }, { id: 'g1', sh: G[1].sh, tear: 0.62 }, { id: 'g2', sh: G[2].sh, tear: 0.74 }, { id: 'g3', sh: G[3].sh, tear: 0.86 },
+      { id: 'handle', sh: handle, tear: 0.6, hang: P3(-24, -94, HZ), loose: 0.3, hmax: 0.6, hdir: -1, launch: true }],
     loot: ['fry', 'coin', 'fry', 'drop', 'coin'] };
 }
 
@@ -302,6 +319,8 @@ function snackCrate() {
     st(line(rot([[10, -97], [31, -97]], lc[0], lc[1], la)), 'rgba(60,40,30,0.55)', 1.4), st(line(rot([[10, -92], [24, -92]], lc[0], lc[1], la)), 'rgba(60,40,30,0.55)', 1.4)];
   const rp = parse('M14 -66 C13 -42 27 -42 26 -66'), rope = [st(S(rp, 2), '#6a4a1a', 5.5), st(S(rp, 2), '#d9b070', 3), st(S(shift(rp, -0.6, -0.8), 2.4), 'rgba(255,240,200,0.6)', 1), sh(S(ell(14, -66, 3), 2), '#c9a060', { s: '#6a4a1a', w: 1 }), sh(S(ell(26, -66, 3), 2), '#c9a060', { s: '#6a4a1a', w: 1 })];
   const IRON = { f: (a, c, e, g) => lg(a, c, e, g, '#c4cddb', '#6e7686', '#3a404c'), t: '#a9b2c2', s: '#4c5464' };
+  // (2026-12-08) the back corners that show, as the Takeout box's (corner3Back)
+  const BkB = [[-1, -1], [1, -1], [1, 1]].map(([cx, cy]) => corner3Back(b, cx, cy, 26, 8, 2, IRON, '#22262e'));
   const Bk = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([cx, cy]) => { const g = corner3(b, cx, cy, 26, 8, 2, IRON, '#22262e'); g.sh.push(nail(g.c[0], g.c[1], 1.9), nail(g.X - cx * 22, g.Y - cy * 4, 1.9), nail(g.X - cx * 4, g.Y - cy * 22, 1.9)); return g; });
   return { name: 'Snack Crate', mat: 'wood', hp: 10, W: 180, H: 150, ko: 'planks', rows: [[-200, -112], [-112, -74.4], [-74.4, -37], [-37, 30]],
     hull: cvx(b.pts),
@@ -310,6 +329,7 @@ function snackCrate() {
       { id: 'p1', sh: plankS(x0, -112, x1 - x0, 36.6, null, WF, [-30, -100], 0), tear: 0.66, hang: [-62, -101], loose: 0.4, hmax: 1.05, hdir: 1 },
       { id: 'p3', sh: plankS(x0, -36.6, x1 - x0, 36.6, null, WF, [-14, -14], 4), tear: 0.86, hang: [36, -20], loose: 0.62, hmax: 0.5, hdir: -1 },
       { id: 'posts', sh: post(x0).concat(post(40), boxShade(b, ink, { only: 'F' })) },
+      { id: 'k0', sh: BkB[0].sh, tear: 0.5 }, { id: 'k1', sh: BkB[1].sh, tear: 0.68 }, { id: 'k2', sh: BkB[2].sh, tear: 0.82 },
       { id: 'straw', sh: straw, tear: 0.46 },
       { id: 'label', sh: label, tear: 0.26, hang: [8, -107], loose: 0.08, hmax: 1, hdir: 1 },
       { id: 'rope', sh: rope, tear: 0.55, hang: P3(x1 + 2, -66, 20), loose: 0.3, hmax: 0.6, hdir: 1 },

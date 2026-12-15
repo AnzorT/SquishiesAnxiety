@@ -78,6 +78,18 @@ namespace SquishSquad.Backend
             return t;
         }
 
+        /// <summary>Coins paid outside a game's own save (the results' ×2: Ui/Cards/AdRowItem): the account's coins and
+        /// totalEarned, by increments. Nothing offline.</summary>
+        public static Task AddCoins(double coins)
+        {
+            if (_uid == null || _data == null || coins <= 0) return Task.CompletedTask;
+            Task t;
+            try { t = _data.AddCoins(_uid, coins); }
+            catch (Exception e) { Log("addCoins failed: " + e.Message); return Task.CompletedTask; }
+            Track(t);
+            return t;
+        }
+
         // what the write adds to the profile, on the game's copy (see the top)
         static void AddPay(UserData data, IDictionary<string, object> profile, double coins, double xp, double? levelAfter)
         {
@@ -118,6 +130,31 @@ namespace SquishSquad.Backend
             catch (Exception e)
             {
                 Log("blitzSave failed: " + e.Message);
+                return string.IsNullOrEmpty(e.Message) ? "error" : e.Message;
+            }
+        }
+
+        /// <summary>A puzzle game's hint past the level's first (Games/Shared/HintOffer, the user 2026-12-15): the `squad`
+        /// callable's hintGems move takes HINT_GEMS gems. null: paid; else the error code ("not_enough_gems") or the
+        /// failure's message.</summary>
+        public static async Task<string> HintGems()
+        {
+            var data = _data;
+            if (_uid == null || data == null) return "Not signed in";
+            try
+            {
+                var res = await data.CallAndRefresh("squad", new Dictionary<string, object>
+                {
+                    ["move"] = "hintGems",
+                    ["tzOffsetMinutes"] = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes,
+                }).ConfigureAwait(false);
+                if (res is IDictionary<string, object> m && m.TryGetValue("error", out var err) && err != null)
+                    return Convert.ToString(err, CultureInfo.InvariantCulture);
+                return null;
+            }
+            catch (Exception e)
+            {
+                Log("hintGems failed: " + e.Message);
                 return string.IsNullOrEmpty(e.Message) ? "error" : e.Message;
             }
         }

@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { openHouse, launch, buildWeb, REPO, WORK } from './harness.mjs';
 import { loadFixtures } from './fixtures.mjs';
 import { exportDisco } from './export-disco.mjs';
+import { needsRow } from './needs-text.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(REPO, 'unity/Assets/Resources/House');
@@ -241,7 +242,7 @@ async function main() {
   await exportDisco(b);
   await b.close();
   const picIndex = {}; for (const [name, p] of pics) picIndex[name] = { kind: p.kind, why: p.why || [], vb: p.svg ? ((/viewBox="([^"]+)"/.exec(p.svg) || [])[1] || '') : '', pngK: p.kind === 'png' ? PNG_K : 0 };
-  fs.writeFileSync(path.join(OUT, 'catalog.json'), JSON.stringify(tables.rows));
+  fs.writeFileSync(path.join(OUT, 'catalog.json'), JSON.stringify(tables.rows.map(needsRow)));   // (the app's three needs: needs-text.mjs)
   fs.writeFileSync(path.join(OUT, 'room-template.html'), roomTemplate());
   fs.writeFileSync(path.join(OUT, 'house-cat.json'), JSON.stringify(tables.cat));
   fs.writeFileSync(path.join(OUT, 'house-pieces.json'), JSON.stringify({ variants, renders, grads, gls, foods, pics: picIndex }));

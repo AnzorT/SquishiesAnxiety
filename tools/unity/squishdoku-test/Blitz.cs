@@ -20,7 +20,9 @@ static class BlitzTest
         ["sdk"] = new Dictionary<string, object> { ["plays"] = 3.0, ["lv"] = 12.0 },
     };
 
-    public static SdBlitz Make(Ticker tk, List<Puzzle> boards)
+    /// <summary>`start`: past the rules card a run opens with (Unity's own since 2026-12-12; the app had none), so the
+    /// countdown's timers are set at once, as the app's.</summary>
+    public static SdBlitz Make(Ticker tk, List<Puzzle> boards, bool start = true)
     {
         SdCreature mittens = null;
         foreach (var c in PlayTest.Art()) if (c.Key == "mittens") mittens = c;
@@ -30,6 +32,7 @@ static class BlitzTest
             int k = 0;
             b.PuzzleSource = (n, tier) => boards[Math.Min(k++, boards.Count - 1)];
         }
+        if (start) b.Press("START");
         return b;
     }
 

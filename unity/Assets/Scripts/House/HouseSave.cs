@@ -30,8 +30,9 @@ namespace SquishSquad.House
 
         static readonly string[] PICK = { "mittens", "pip", "boba", "jelli", "mallow", "scoop" };
         static readonly string[] HOME = { "living", "living", "kitchen", "bedroom", "backyard", "dance" };
-        static readonly double[][] SEEDN = { new double[] { 30, 70, 80, 60 }, new double[] { 85, 32, 60, 70 }, new double[] { 70, 80, 28, 50 }, new double[] { 60, 55, 75, 24 }, new double[] { 38, 90, 65, 35 }, new double[] { 80, 30, 36, 75 } };
-        static readonly string[] NK = { "h", "c", "e", "f" };
+        static readonly double[][] SEEDN = { new double[] { 30, 70, 80 }, new double[] { 85, 32, 60 }, new double[] { 70, 80, 28 }, new double[] { 60, 55, 75 }, new double[] { 38, 90, 65 }, new double[] { 80, 30, 36 } };
+        /// <summary>The needs a creature's N holds, in order (HouseNeeds.Keys; another key in an old save is left behind).</summary>
+        static readonly string[] NK = HouseNeeds.Keys;
         public static readonly Dictionary<string, string> RCODE = new Dictionary<string, string> { { "living", "LIV" }, { "kitchen", "KIT" }, { "bathroom", "BTH" }, { "bedroom", "BED" }, { "backyard", "YRD" }, { "dance", "CLB" }, { "movie", "MOV" }, { "beach", "BCH" } };
         public static readonly Dictionary<string, string> RMAP = new Dictionary<string, string> { { "MOV", "movie" }, { "LIV", "living" }, { "KIT", "kitchen" }, { "BTH", "bathroom" }, { "BED", "bedroom" }, { "YRD", "backyard" }, { "CLB", "dance" }, { "BCH", "beach" } };
         static readonly Dictionary<string, object[][]> WSTART = new Dictionary<string, object[][]>
@@ -271,7 +272,7 @@ namespace SquishSquad.House
                 var saved = cr[c.Key]; c.Room = HouseJson.Truthy(saved) && IsOpen(HouseJson.JsString(saved)) ? HouseJson.JsString(saved) : HomeFor(i);
                 c.Home = HomeFor(i);   // (H.home is never loaded: initH doesn't carry it over)
                 c.N = (double[])SEEDN[i % SEEDN.Length].Clone();
-                if (needs[c.Key] is JObj nv) for (int k = 0; k < 4; k++) if (nv.Has(NK[k])) c.N[k] = nv[NK[k]] is double dv ? dv : double.NaN;
+                if (needs[c.Key] is JObj nv) for (int k = 0; k < NK.Length; k++) if (nv.Has(NK[k])) c.N[k] = nv[NK[k]] is double dv ? dv : double.NaN;
             }
         }
 
@@ -423,7 +424,7 @@ namespace SquishSquad.House
             {
                 H.Obj("cr")[c.Key] = c.Room;
                 if (!string.IsNullOrEmpty(c.Home)) H.Ensure("home")[c.Key] = c.Home;
-                var n = new JObj(); for (int k = 0; k < 4; k++) n[NK[k]] = R1(c.N[k]); H.Obj("needs")[c.Key] = n;
+                var n = new JObj(); for (int k = 0; k < NK.Length; k++) n[NK[k]] = R1(c.N[k]); H.Obj("needs")[c.Key] = n;
             }
             return H;
         }

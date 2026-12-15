@@ -8,10 +8,87 @@ namespace SquishSquad.Creatures.Js.Gen
     {
 
 
-        static readonly IC[] _ic = new IC[203];
+        static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
+_ic = NewIC(123);
+_mc = NewMC(102);
+_sh = new Shape[70];
+_ln = new string[][] {
+new string[] { "flash", "dark", "spot", "cam" },
+new string[] { "m" },
+new string[] { "m", "gy", "f" },
+new string[] { "m" },
+new string[] { "m" },
+new string[] { "m" },
+new string[] { "m" },
+new string[] { "y", "m", "f" },
+new string[] { "lens" },
+new string[] { "dark", "spot" },
+new string[] { "b", "h" },
+new string[] { "x", "y", "k", "o" },
+new string[] { "m" },
+new string[] { "m", "gy" },
+new string[] { "lens" },
+new string[] { "x", "y", "v", "r" },
+new string[] { "x", "y", "v", "sx", "sy", "r" },
+new string[] { "dark", "spot" },
+new string[] { "b", "m", "h" },
+new string[] { "x", "y", "k", "o" },
+new string[] { "x", "y", "k", "o" },
+new string[] { "m" },
+new string[] { "m", "gy" },
+new string[] { "lens" },
+new string[] { "m" },
+new string[] { "m" },
+new string[] { "y", "m", "f" },
+new string[] { "x", "y", "v", "r", "sx", "sy", "sh" },
+new string[] { "dark", "spot" },
+new string[] { "b", "p" },
+new string[] { "m" },
+new string[] { "m", "gy" },
+new string[] { "x", "y", "v" },
+new string[] { "dark", "spot" },
+new string[] { "b", "h" },
+new string[] { "x", "y", "k", "r", "o" },
+new string[] { "m" },
+new string[] { "m", "h" },
+new string[] { "y", "f" },
+new string[] { "m" },
+new string[] { "m", "gy" },
+new string[] { "lens" },
+new string[] { "x", "y", "v" },
+new string[] { "flash", "dark" },
+new string[] { "c", "h", "b" },
+new string[] { "length" },
+new string[] { "m" },
+new string[] { "m", "gy" },
+new string[] { "lens" },
+new string[] { "y", "m", "f" },
+new string[] { "dark", "spot", "cam" },
+new string[] { "b", "h" },
+new string[] { "x", "y", "k", "o" },
+new string[] { "m" },
+new string[] { "m", "gy", "f" },
+new string[] { "x", "y", "v", "gy", "r" },
+new string[] { "x", "y", "v" },
+new string[] { "flash", "dark" },
+new string[] { "j", "b" },
+new string[] { "x", "y", "k", "r", "o" },
+new string[] { "tip" },
+new string[] { "x", "y", "v", "gy" },
+new string[] { "dark" },
+new string[] { "j", "b" },
+new string[] { "rgb" },
+new string[] { "to", "slide", "vol", "type" },
+new string[] { "to", "slide", "vol" },
+new string[] { "ft", "f", "q", "vol" },
+new string[] { "n", "ph", "amp" },
+new string[] { "mk", "score", "beat", "cues" }
+};
 Call(Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
+MC[] _mc692 = _mc;
+IC[] _ic606 = _ic;
 V SM_8 = default;
 V K_9 = default;
 V D_10 = default;
@@ -50,6 +127,7 @@ V mk_42 = default;
 V score_43 = default;
 if (_self1.IsNullish) _self1 = GlobalV;
 bakery_39 = Fn((V _self44, int _argc45, V L_51, V seed_52, V _a49, V _a50, V[] _rest46) => {
+MC[] _mc85 = _mc;
 V cam_53 = default;
 V w_54 = default;
 V moon_55 = default;
@@ -71,7 +149,8 @@ Call(D_10, V.Undef, w_54, ((V)("left:31px;top:0;width:3px;height:100%;background
 Call(D_10, V.Undef, w_54, ((V)("left:0;top:24px;width:100%;height:3px;background:#4b3f78;")));
 rn_56 = Call(rain_24, V.Undef, w_54, ((V)(26D)), seed_52);
 wf_57 = Call(D_10, V.Undef, w_54, ((V)("inset:0;background:#dfe8ff;opacity:0;")));
-InvokeC(Arr(Arr(((V)(20D)), ((V)(26D))), Arr(((V)(20D)), ((V)(58D)))), "forEach", ref _ic[1], Fn((V _arrowThis75, int _argc64, V _a66, V _a67, V _a68, V _a69, V[] _rest65) => {
+InvokeC(Arr(Arr(((V)(20D)), ((V)(26D))), Arr(((V)(20D)), ((V)(58D)))), "forEach", ref _mc85[1], Fn((V _arrowThis75, int _argc64, V _a66, V _a67, V _a68, V _a69, V[] _rest65) => {
+MC[] _mc84 = _mc;
 V x_72 = default;
 V y_74 = default;
 { V _t70 = ListOf(_a66);
@@ -81,7 +160,7 @@ x_72 = _t71; }
 y_74 = _t73; }
 }
 Call(D_10, V.Undef, cam_53, ((V)(JsStrBuf.Begin().S("left:").V(x_72).S("px;top:").V(y_74).S("px;width:70px;height:4px;background:#5a4a86;").End())));
-InvokeC(Arr(((V)(0D)), ((V)(1D)), ((V)(2D))), "forEach", ref _ic[0], Fn((V _arrowThis83, int _argc76, V k_82, V _a79, V _a80, V _a81, V[] _rest77) => {
+InvokeC(Arr(((V)(0D)), ((V)(1D)), ((V)(2D))), "forEach", ref _mc84[0], Fn((V _arrowThis83, int _argc76, V k_82, V _a79, V _a80, V _a81, V[] _rest77) => {
 return Call(D_10, V.Undef, cam_53, ((V)(JsStrBuf.Begin().S("left:").V(Add(Add(x_72, ((V)(6D))), ((V)((ToNum(k_82) * 22D))))).S("px;top:").N(((ToNum(y_74) - 14D) + ((ToNum(k_82) % 2D) * 3D))).S("px;width:13px;height:").N((14D - ((ToNum(k_82) % 2D) * 3D))).S("px;border-radius:3px 3px 2px 2px;background:").V(GetK(Arr(((V)("#6a5aa6")), ((V)("#8a6ab6")), ((V)("#5a7ab6"))), k_82)).S(";border:1px solid #2a2050;").End())));
 }, 1, "", true));
 return default;
@@ -98,562 +177,605 @@ lamp_60 = Call(D_10, V.Undef, cam_53, ((V)("left:150px;top:0;width:20px;height:2
 act_61 = Call(D_10, V.Undef, cam_53, ((V)("left:0;top:0;width:320px;height:180px;")));
 dark_62 = Call(D_10, V.Undef, L_51, ((V)("inset:0;pointer-events:none;")));
 fl_63 = Call(D_10, V.Undef, L_51, ((V)("inset:0;background:#e6eeff;opacity:0;pointer-events:none;")));
-return NewObj(6).Put("cam", cam_53).Put("act", act_61).Put("ctr", ctr_58).Put("plate", plate_59).Put("lamp", lamp_60).Put("upd", Fn((V _self84, int _argc85, V t_91, V _a88, V _a89, V _a90, V[] _rest86) => {
-V l_94 = default;
-V d_95 = default;
-V sp_96 = default;
-V o_93 = default;
-if (_self84.IsNullish) _self84 = GlobalV;
-{ V _t92 = _a88; if (_t92.IsUndef) _t92 = NewObj(0).V;
-o_93 = _t92; }
-Call(rn_56, V.Undef, t_91);
-l_94 = (GetC(o_93, "flash", ref _ic[2]) is var _t97 && Truthy(_t97) ? _t97 : ((V)(0D)));
-Set(GetC(wf_57, "style", ref _ic[4]), "opacity", InvokeC(((V)((ToNum(l_94) * 0.8))), "toFixed", ref _ic[3], ((V)(3D))));
-Set(GetC(fl_63, "style", ref _ic[6]), "opacity", InvokeC(((V)((ToNum(l_94) * 0.55))), "toFixed", ref _ic[5], ((V)(3D))));
-d_95 = (GetC(o_93, "dark", ref _ic[7]) is var _t98 && !_t98.IsNullish ? _t98 : ((V)(0.55)));
-sp_96 = GetC(o_93, "spot", ref _ic[8]);
-Set(GetC(dark_62, "style", ref _ic[9]), "background", ((V)((Truthy(sp_96) ? JsStrBuf.Begin().S("radial-gradient(circle at ").V(GetIdx(sp_96, 0D)).S("px ").V(GetIdx(sp_96, 1D)).S("px, rgba(6,8,28,0) ").V(GetIdx(sp_96, 2D)).S("px, rgba(6,8,28,").V(d_95).S(") ").N((ToNum(GetIdx(sp_96, 2D)) * 1.8)).S("px)").End() : JsStrBuf.Begin().S("rgba(6,8,28,").V(d_95).S(")").End()))));
-if (Truthy(GetC(o_93, "cam", ref _ic[10]))) {
-Set(GetC(cam_53, "style", ref _ic[17]), "transform", ((V)(JsStrBuf.Begin().S("translate(").V(InvokeC((GetIdx(GetC(o_93, "cam", ref _ic[11]), 0D) is var _t99 && Truthy(_t99) ? _t99 : ((V)(0D))), "toFixed", ref _ic[12], ((V)(1D)))).S("px,").V(InvokeC((GetIdx(GetC(o_93, "cam", ref _ic[13]), 1D) is var _t100 && Truthy(_t100) ? _t100 : ((V)(0D))), "toFixed", ref _ic[14], ((V)(1D)))).S("px) scale(").V(InvokeC((GetIdx(GetC(o_93, "cam", ref _ic[15]), 2D) is var _t101 && Truthy(_t101) ? _t101 : ((V)(1D))), "toFixed", ref _ic[16], ((V)(3D)))).S(")").End())));
+return NewObj(6).Put("cam", cam_53).Put("act", act_61).Put("ctr", ctr_58).Put("plate", plate_59).Put("lamp", lamp_60).Put("upd", Fn((V _self86, int _argc87, V t_93, V _a90, V _a91, V _a92, V[] _rest88) => {
+MC[] _mc101 = _mc;
+IC[] _ic99 = _ic;
+V l_96 = default;
+V d_97 = default;
+V sp_98 = default;
+V o_95 = default;
+if (_self86.IsNullish) _self86 = GlobalV;
+{ V _t94 = _a90; if (_t94.IsUndef) _t94 = NewObj(0).V;
+o_95 = _t94; }
+Call(rn_56, V.Undef, t_93);
+l_96 = (GetC(o_95, "flash", ref _ic99[0]) is var _t100 && Truthy(_t100) ? _t100 : ((V)(0D)));
+SetC(GetC(wf_57, "style", ref _ic99[1]), "opacity", InvokeC(((V)((ToNum(l_96) * 0.8))), "toFixed", ref _mc101[2], ((V)(3D))), ref _ic99[2]);
+SetC(GetC(fl_63, "style", ref _ic99[3]), "opacity", InvokeC(((V)((ToNum(l_96) * 0.55))), "toFixed", ref _mc101[3], ((V)(3D))), ref _ic99[4]);
+d_97 = (GetC(o_95, "dark", ref _ic99[5]) is var _t102 && !_t102.IsNullish ? _t102 : ((V)(0.55)));
+sp_98 = GetC(o_95, "spot", ref _ic99[6]);
+SetC(GetC(dark_62, "style", ref _ic99[7]), "background", ((V)((Truthy(sp_98) ? JsStrBuf.Begin().S("radial-gradient(circle at ").V(GetI(sp_98, 0)).S("px ").V(GetI(sp_98, 1)).S("px, rgba(6,8,28,0) ").V(GetI(sp_98, 2)).S("px, rgba(6,8,28,").V(d_97).S(") ").N((ToNum(GetI(sp_98, 2)) * 1.8)).S("px)").End() : JsStrBuf.Begin().S("rgba(6,8,28,").V(d_97).S(")").End()))), ref _ic99[8]);
+if (Truthy(GetC(o_95, "cam", ref _ic99[9]))) {
+SetC(GetC(cam_53, "style", ref _ic99[13]), "transform", ((V)(JsStrBuf.Begin().S("translate(").V(InvokeC((GetI(GetC(o_95, "cam", ref _ic99[10]), 0) is var _t103 && Truthy(_t103) ? _t103 : ((V)(0D))), "toFixed", ref _mc101[4], ((V)(1D)))).S("px,").V(InvokeC((GetI(GetC(o_95, "cam", ref _ic99[11]), 1) is var _t104 && Truthy(_t104) ? _t104 : ((V)(0D))), "toFixed", ref _mc101[5], ((V)(1D)))).S("px) scale(").V(InvokeC((GetI(GetC(o_95, "cam", ref _ic99[12]), 2) is var _t105 && Truthy(_t105) ? _t105 : ((V)(1D))), "toFixed", ref _mc101[6], ((V)(3D)))).S(")").End())), ref _ic99[14]);
 }
 return default;
 }, 2, "upd", false)).V;
 return default;
 }, 2, "bakery", false);
-mk_42 = Fn((V _self102, int _argc103, V _a105, V _a106, V _a107, V _a108, V[] _rest104) => {
-V S_109 = default;
-if (_self102.IsNullish) _self102 = GlobalV;
-S_109 = Arr();
-InvokeC(S_109, "push", ref _ic[25], NewObj(5).Put("a", ((V)(0D))).Put("b", ((V)(14D))).Put("rgb", ((V)("120,140,255"))).Put("lit", Fn((V _arrowThis117, int _argc110, V t_116, V _a113, V _a114, V _a115, V[] _rest111) => {
-return ((V)((0.4 + (ToNum(Call(lightning_25, V.Undef, t_116, Arr(((V)(8.5)), ((V)(11.2))))) * 0.8))));
-}, 1, "lit", true)).Put("mk", Fn((V _self118, int _argc119, V L_125, V _a122, V _a123, V _a124, V[] _rest120) => {
-V B_126 = default;
-V ti_127 = default;
-if (_self118.IsNullish) _self118 = GlobalV;
-B_126 = Call(bakery_39, V.Undef, L_125, ((V)(3D)));
-ti_127 = Call(D_10, V.Undef, L_125, ((V)("left:0;top:34px;width:320px;text-align:center;font-family:'Creepster',cursive;font-size:30px;line-height:1.05;color:#c8f08a;text-shadow:0 0 10px rgba(150,255,120,0.6),0 3px 0 #1a1040;letter-spacing:1px;z-index:40;")), ((V)("WHO ATE THE<br>MOON PIE?")));
-return Fn((V _arrowThis135, int _argc128, V t_134, V _a131, V _a132, V _a133, V[] _rest129) => {
-V l_136 = default;
-V z_137 = default;
-double cx_138 = 0;
-l_136 = Call(lightning_25, V.Undef, t_134, Arr(((V)(8.5)), ((V)(11.2))));
-Set(GetC(ti_127, "style", ref _ic[19]), "opacity", InvokeC(((V)((ToNum(Call(P_11, V.Undef, t_134, ((V)(0.6)), ((V)(2D)))) * (1D - ToNum(Call(P_11, V.Undef, t_134, ((V)(6D)), ((V)(7D)))))))), "toFixed", ref _ic[18], ((V)(3D))));
-Set(GetC(ti_127, "style", ref _ic[21]), "transform", ((V)(JsStrBuf.Begin().S("translateY(").V(InvokeC(((V)((FdLibm.Sin((ToNum(t_134) * 2D)) * 2D))), "toFixed", ref _ic[20], ((V)(1D)))).S("px)").End())));
-z_137 = Call(kf_13, V.Undef, t_134, Arr(Arr(((V)(6.5)), ((V)(1D))), Arr(((V)(12D)), ((V)(1.9)))));
-cx_138 = ((1D - ToNum(z_137)) * 0D);
-InvokeC(B_126, "upd", ref _ic[22], t_134, NewObj(4).Put("flash", l_136).Put("dark", ((V)((0.5 + (0.2 * ToNum(Call(P_11, V.Undef, t_134, ((V)(6D)), ((V)(8D))))))))).Put("spot", Arr(((V)(160D)), ((V)(100D)), ((V)((30D + (25D * ToNum(l_136))))))).Put("cam", Arr(((V)(cx_138)), ((V)(((ToNum(z_137) - 1D) * 10D))), z_137)).V);
-Set(GetC(GetC(B_126, "cam", ref _ic[23]), "style", ref _ic[24]), "transformOrigin", ((V)("160px 102px")));
+mk_42 = Fn((V _self106, int _argc107, V _a109, V _a110, V _a111, V _a112, V[] _rest108) => {
+MC[] _mc145 = _mc;
+V S_113 = default;
+if (_self106.IsNullish) _self106 = GlobalV;
+S_113 = Arr();
+PushC(S_113, ref _mc145[10], NewObj(5).Put("a", ((V)(0D))).Put("b", ((V)(14D))).Put("rgb", ((V)("120,140,255"))).Put("lit", Fn((V _arrowThis121, int _argc114, V t_120, V _a117, V _a118, V _a119, V[] _rest115) => {
+return ((V)((0.4 + (ToNum(Call(lightning_25, V.Undef, t_120, Arr(((V)(8.5)), ((V)(11.2))))) * 0.8))));
+}, 1, "lit", true)).Put("mk", Fn((V _self122, int _argc123, V L_129, V _a126, V _a127, V _a128, V[] _rest124) => {
+V B_130 = default;
+V ti_131 = default;
+if (_self122.IsNullish) _self122 = GlobalV;
+B_130 = Call(bakery_39, V.Undef, L_129, ((V)(3D)));
+ti_131 = Call(D_10, V.Undef, L_129, ((V)("left:0;top:34px;width:320px;text-align:center;font-family:'Creepster',cursive;font-size:30px;line-height:1.05;color:#c8f08a;text-shadow:0 0 10px rgba(150,255,120,0.6),0 3px 0 #1a1040;letter-spacing:1px;z-index:40;")), ((V)("WHO ATE THE<br>MOON PIE?")));
+return Fn((V _arrowThis139, int _argc132, V t_138, V _a135, V _a136, V _a137, V[] _rest133) => {
+MC[] _mc143 = _mc;
+IC[] _ic144 = _ic;
+V l_140 = default;
+V z_141 = default;
+double cx_142 = 0;
+l_140 = Call(lightning_25, V.Undef, t_138, Arr(((V)(8.5)), ((V)(11.2))));
+SetC(GetC(ti_131, "style", ref _ic144[15]), "opacity", InvokeC(((V)((ToNum(Call(P_11, V.Undef, t_138, ((V)(0.6)), ((V)(2D)))) * (1D - ToNum(Call(P_11, V.Undef, t_138, ((V)(6D)), ((V)(7D)))))))), "toFixed", ref _mc143[7], ((V)(3D))), ref _ic144[16]);
+SetC(GetC(ti_131, "style", ref _ic144[17]), "transform", ((V)(JsStrBuf.Begin().S("translateY(").V(InvokeC(((V)((FdLibm.Sin((ToNum(t_138) * 2D)) * 2D))), "toFixed", ref _mc143[8], ((V)(1D)))).S("px)").End())), ref _ic144[18]);
+z_141 = Call(kf_13, V.Undef, t_138, Arr(Arr(((V)(6.5)), ((V)(1D))), Arr(((V)(12D)), ((V)(1.9)))));
+cx_142 = ((1D - ToNum(z_141)) * 0D);
+InvokeC(B_130, "upd", ref _mc143[9], t_138, Lit(ref _sh[0], _ln[0], l_140, ((V)((0.5 + (0.2 * ToNum(Call(P_11, V.Undef, t_138, ((V)(6D)), ((V)(8D)))))))), Arr(((V)(160D)), ((V)(100D)), ((V)((30D + (25D * ToNum(l_140)))))), Arr(((V)(cx_142)), ((V)(((ToNum(z_141) - 1D) * 10D))), z_141)));
+SetC(GetC(GetC(B_130, "cam", ref _ic144[19]), "style", ref _ic144[20]), "transformOrigin", ((V)("160px 102px")), ref _ic144[21]);
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-InvokeC(S_109, "push", ref _ic[39], NewObj(4).Put("a", ((V)(14D))).Put("b", ((V)(26D))).Put("rgb", ((V)("120,140,255"))).Put("mk", Fn((V _self139, int _argc140, V L_146, V _a143, V _a144, V _a145, V[] _rest141) => {
-V B_147 = default;
-V b_148 = default;
-V h_149 = default;
-V sp_150 = default;
-if (_self139.IsNullish) _self139 = GlobalV;
-B_147 = Call(bakery_39, V.Undef, L_146, ((V)(5D)));
-b_148 = Call(boo_40, V.Undef, GetC(B_147, "act", ref _ic[26]));
-h_149 = Call(hoot_41, V.Undef, GetC(B_147, "act", ref _ic[27]));
-sp_150 = Call(bub_21, V.Undef, L_146);
-return Fn((V _arrowThis158, int _argc151, V t_157, V _a154, V _a155, V _a156, V[] _rest152) => {
-V bs_159 = default;
-V hs_160 = default;
-bs_159 = Call(go_19, V.Undef, t_157, Arr(Arr(((V)(0D)), ((V)((-30D))), ((V)(150D)), NewObj(1).Put("m", ((V)("float"))).V), Arr(((V)(3D)), ((V)(118D)), ((V)(150D)))), NewObj(3).Put("m", ((V)("float"))).Put("gy", ((V)(FY_32))).Put("f", ((V)("front"))).V);
-hs_160 = Call(go_19, V.Undef, t_157, Arr(Arr(((V)(0.8)), ((V)(350D))), Arr(((V)(1.3)), ((V)(320D)), V.Null, NewObj(1).Put("m", ((V)("hop"))).V), Arr(((V)(1.8)), ((V)(290D)), V.Null, NewObj(1).Put("m", ((V)("hop"))).V), Arr(((V)(2.3)), ((V)(260D)), V.Null, NewObj(1).Put("m", ((V)("hop"))).V), Arr(((V)(2.8)), ((V)(232D)), V.Null, NewObj(1).Put("m", ((V)("hop"))).V), Arr(((V)(3.3)), ((V)(206D)))), NewObj(3).Put("y", ((V)(FY_32))).Put("m", ((V)("hop"))).Put("f", ((V)("front"))).V);
-InvokeC(b_148, "put", ref _ic[30], bs_159, NewObj(1).Put("lens", (Truthy((bs_159 is var _t161 && !Truthy(_t161) ? _t161 : (GtN(t_157, 3D) ? V.True : V.False))) ? Arr(Add(GetC(bs_159, "x", ref _ic[28]), ((V)(22D))), ((V)(((ToNum(GetC(bs_159, "y", ref _ic[29])) - 30D) + (FdLibm.Sin((ToNum(t_157) * 3D)) * 2D)))), ((V)((-10D)))) : V.Null)).V);
-InvokeC(h_149, "put", ref _ic[31], hs_160);
-InvokeC(B_147, "upd", ref _ic[34], t_157, NewObj(2).Put("dark", ((V)(0.42))).Put("spot", (Truthy(hs_160) ? Arr(Add(GetC(hs_160, "x", ref _ic[32]), ((V)(19D))), ((V)((ToNum(GetC(hs_160, "y", ref _ic[33])) - 24D))), ((V)(50D))) : V.Null)).V);
-Call(lines_22, V.Undef, sp_150, t_157, Arr(Arr(((V)(2.6)), ((V)(5.4)), ((V)("A crime... at the bakery!")), ((V)("b"))), Arr(((V)(5.8)), ((V)(8.6)), ((V)("Hoo... who did this?")), ((V)("h"))), Arr(((V)(9D)), ((V)(11.8)), ((V)("Line up the suspects!")), ((V)("b")))), NewObj(2).Put("b", (bs_159 is var _t162 && !Truthy(_t162) ? _t162 : Arr(GetC(bs_159, "x", ref _ic[35]), ((V)((ToNum(GetC(bs_159, "y", ref _ic[36])) - 60D)))))).Put("h", (hs_160 is var _t163 && !Truthy(_t163) ? _t163 : Arr(GetC(hs_160, "x", ref _ic[37]), ((V)((ToNum(GetC(hs_160, "y", ref _ic[38])) - 54D)))))).V);
+PushC(S_113, ref _mc145[14], NewObj(4).Put("a", ((V)(14D))).Put("b", ((V)(26D))).Put("rgb", ((V)("120,140,255"))).Put("mk", Fn((V _self146, int _argc147, V L_153, V _a150, V _a151, V _a152, V[] _rest148) => {
+IC[] _ic158 = _ic;
+V B_154 = default;
+V b_155 = default;
+V h_156 = default;
+V sp_157 = default;
+if (_self146.IsNullish) _self146 = GlobalV;
+B_154 = Call(bakery_39, V.Undef, L_153, ((V)(5D)));
+b_155 = Call(boo_40, V.Undef, GetC(B_154, "act", ref _ic158[22]));
+h_156 = Call(hoot_41, V.Undef, GetC(B_154, "act", ref _ic158[23]));
+sp_157 = Call(bub_21, V.Undef, L_153);
+return Fn((V _arrowThis166, int _argc159, V t_165, V _a162, V _a163, V _a164, V[] _rest160) => {
+MC[] _mc171 = _mc;
+IC[] _ic169 = _ic;
+V bs_167 = default;
+V hs_168 = default;
+bs_167 = Call(go_19, V.Undef, t_165, Arr(Arr(((V)(0D)), ((V)((-30D))), ((V)(150D)), Lit(ref _sh[1], _ln[1], ((V)("float")))), Arr(((V)(3D)), ((V)(118D)), ((V)(150D)))), Lit(ref _sh[2], _ln[2], ((V)("float")), ((V)(FY_32)), ((V)("front"))));
+hs_168 = Call(go_19, V.Undef, t_165, Arr(Arr(((V)(0.8)), ((V)(350D))), Arr(((V)(1.3)), ((V)(320D)), V.Null, Lit(ref _sh[3], _ln[3], ((V)("hop")))), Arr(((V)(1.8)), ((V)(290D)), V.Null, Lit(ref _sh[4], _ln[4], ((V)("hop")))), Arr(((V)(2.3)), ((V)(260D)), V.Null, Lit(ref _sh[5], _ln[5], ((V)("hop")))), Arr(((V)(2.8)), ((V)(232D)), V.Null, Lit(ref _sh[6], _ln[6], ((V)("hop")))), Arr(((V)(3.3)), ((V)(206D)))), Lit(ref _sh[7], _ln[7], ((V)(FY_32)), ((V)("hop")), ((V)("front"))));
+InvokeC(b_155, "put", ref _mc171[11], bs_167, Lit(ref _sh[8], _ln[8], (Truthy((bs_167 is var _t170 && !Truthy(_t170) ? _t170 : (GtN(t_165, 3D) ? V.True : V.False))) ? Arr(Add(GetC(bs_167, "x", ref _ic169[24]), ((V)(22D))), ((V)(((ToNum(GetC(bs_167, "y", ref _ic169[25])) - 30D) + (FdLibm.Sin((ToNum(t_165) * 3D)) * 2D)))), ((V)((-10D)))) : V.Null)));
+InvokeC(h_156, "put", ref _mc171[12], hs_168);
+InvokeC(B_154, "upd", ref _mc171[13], t_165, Lit(ref _sh[9], _ln[9], ((V)(0.42)), (Truthy(hs_168) ? Arr(Add(GetC(hs_168, "x", ref _ic169[26]), ((V)(19D))), ((V)((ToNum(GetC(hs_168, "y", ref _ic169[27])) - 24D))), ((V)(50D))) : V.Null)));
+Call(lines_22, V.Undef, sp_157, t_165, Arr(Arr(((V)(2.6)), ((V)(5.4)), ((V)("A crime... at the bakery!")), ((V)("b"))), Arr(((V)(5.8)), ((V)(8.6)), ((V)("Hoo... who did this?")), ((V)("h"))), Arr(((V)(9D)), ((V)(11.8)), ((V)("Line up the suspects!")), ((V)("b")))), Lit(ref _sh[10], _ln[10], (bs_167 is var _t172 && !Truthy(_t172) ? _t172 : Arr(GetC(bs_167, "x", ref _ic169[28]), ((V)((ToNum(GetC(bs_167, "y", ref _ic169[29])) - 60D))))), (hs_168 is var _t173 && !Truthy(_t173) ? _t173 : Arr(GetC(hs_168, "x", ref _ic169[30]), ((V)((ToNum(GetC(hs_168, "y", ref _ic169[31])) - 54D)))))));
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-InvokeC(S_109, "push", ref _ic[52], NewObj(4).Put("a", ((V)(26D))).Put("b", ((V)(46D))).Put("rgb", ((V)("150,160,255"))).Put("mk", Fn((V _self164, int _argc165, V L_171, V _a168, V _a169, V _a170, V[] _rest166) => {
-V B_172 = default;
-V b_173 = default;
-V h_174 = default;
-V m_175 = default;
-V sp_176 = default;
-V cone_177 = default;
-V fl_178 = default;
-if (_self164.IsNullish) _self164 = GlobalV;
-B_172 = Call(bakery_39, V.Undef, L_171, ((V)(7D)));
-b_173 = Call(boo_40, V.Undef, GetC(B_172, "act", ref _ic[40]));
-h_174 = Call(hoot_41, V.Undef, GetC(B_172, "act", ref _ic[41]));
-m_175 = Call(actor_17, V.Undef, GetC(B_172, "act", ref _ic[42]), ((V)("mochi")), ((V)(W_33)));
-sp_176 = Call(bub_21, V.Undef, L_171);
-cone_177 = Call(D_10, V.Undef, GetC(B_172, "act", ref _ic[43]), ((V)("left:118px;top:20px;width:84px;height:140px;background:linear-gradient(rgba(255,240,180,0.35),rgba(255,240,180,0.04));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);")));
-fl_178 = Call(parts_23, V.Undef, GetC(B_172, "act", ref _ic[44]), ((V)(22D)), ((V)("width:10px;height:10px;border-radius:50%;background:#ffffff;z-index:8;")), V.Null, Fn((V _arrowThis187, int _argc179, V i_185, V t_186, V _a183, V _a184, V[] _rest180) => {
-double d_188 = 0;
-V r_189 = default;
-double a_190 = 0;
-double s_191 = 0;
-double e_192 = 0;
-d_188 = (ToNum(t_186) - 10.2);
-if (((d_188 < 0D) || (d_188 > 2.6))) {
+PushC(S_113, ref _mc145[18], NewObj(4).Put("a", ((V)(26D))).Put("b", ((V)(46D))).Put("rgb", ((V)("150,160,255"))).Put("mk", Fn((V _self174, int _argc175, V L_181, V _a178, V _a179, V _a180, V[] _rest176) => {
+IC[] _ic189 = _ic;
+V B_182 = default;
+V b_183 = default;
+V h_184 = default;
+V m_185 = default;
+V sp_186 = default;
+V cone_187 = default;
+V fl_188 = default;
+if (_self174.IsNullish) _self174 = GlobalV;
+B_182 = Call(bakery_39, V.Undef, L_181, ((V)(7D)));
+b_183 = Call(boo_40, V.Undef, GetC(B_182, "act", ref _ic189[32]));
+h_184 = Call(hoot_41, V.Undef, GetC(B_182, "act", ref _ic189[33]));
+m_185 = Call(actor_17, V.Undef, GetC(B_182, "act", ref _ic189[34]), ((V)("mochi")), ((V)(W_33)));
+sp_186 = Call(bub_21, V.Undef, L_181);
+cone_187 = Call(D_10, V.Undef, GetC(B_182, "act", ref _ic189[35]), ((V)("left:118px;top:20px;width:84px;height:140px;background:linear-gradient(rgba(255,240,180,0.35),rgba(255,240,180,0.04));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);")));
+fl_188 = Call(parts_23, V.Undef, GetC(B_182, "act", ref _ic189[36]), ((V)(22D)), ((V)("width:10px;height:10px;border-radius:50%;background:#ffffff;z-index:8;")), V.Null, Fn((V _arrowThis198, int _argc190, V i_196, V t_197, V _a194, V _a195, V[] _rest191) => {
+double d_199 = 0;
+V r_200 = default;
+double a_201 = 0;
+double s_202 = 0;
+double e_203 = 0;
+d_199 = (ToNum(t_197) - 10.2);
+if (((d_199 < 0D) || (d_199 > 2.6))) {
 return V.Null;
 }
-r_189 = Call(rnd_29, V.Undef, ((V)(((ToNum(i_185) * 7D) + 1D))));
-a_190 = (System.Math.PI * (0.65 + (ToNum(Call(r_189, V.Undef)) * 0.7)));
-s_191 = (40D + (ToNum(Call(r_189, V.Undef)) * 70D));
-e_192 = (1D - FdLibm.Exp(((-d_188) * 3D)));
-return NewObj(4).Put("x", ((V)((160D + ((FdLibm.Cos(a_190) * s_191) * e_192))))).Put("y", ((V)(((128D + (((FdLibm.Sin(a_190) * s_191) * 0.5) * e_192)) - (d_188 * 6D))))).Put("k", ((V)((0.8 + (d_188 * 1.2))))).Put("o", ((V)((0.9 * (1D - (d_188 / 2.6)))))).V;
+r_200 = Call(rnd_29, V.Undef, ((V)(((ToNum(i_196) * 7D) + 1D))));
+a_201 = (System.Math.PI * (0.65 + (ToNum(Call(r_200, V.Undef)) * 0.7)));
+s_202 = (40D + (ToNum(Call(r_200, V.Undef)) * 70D));
+e_203 = (1D - FdLibm.Exp(((-d_199) * 3D)));
+return Lit(ref _sh[11], _ln[11], ((V)((160D + ((FdLibm.Cos(a_201) * s_202) * e_203)))), ((V)(((128D + (((FdLibm.Sin(a_201) * s_202) * 0.5) * e_203)) - (d_199 * 6D)))), ((V)((0.8 + (d_199 * 1.2)))), ((V)((0.9 * (1D - (d_199 / 2.6))))));
 return default;
 }, 2, "", true));
-return Fn((V _arrowThis200, int _argc193, V t_199, V _a196, V _a197, V _a198, V[] _rest194) => {
-double blow_201 = 0;
-V bs_202 = default;
-V sn_203 = default;
-double lx_204 = 0;
-V lens_205 = default;
-blow_201 = (ToNum(Call(P_11, V.Undef, t_199, ((V)(10.2)), ((V)(10.5)))) * (1D - ToNum(Call(P_11, V.Undef, t_199, ((V)(12D)), ((V)(13.5))))));
-bs_202 = Call(go_19, V.Undef, t_199, Arr(Arr(((V)(0D)), ((V)(100D)), ((V)(150D)), NewObj(1).Put("m", ((V)("float"))).V)), NewObj(2).Put("m", ((V)("float"))).Put("gy", ((V)(FY_32))).V);
-sn_203 = ((GtN(t_199, 8.5) && LtN(t_199, 10.2)) ? Call(P_11, V.Undef, t_199, ((V)(8.5)), ((V)(10.1)), GetC(E_12, "in", ref _ic[45])) : ((V)(((GeN(t_199, 10.2) && LtN(t_199, 10.6)) ? (1D - ToNum(Call(P_11, V.Undef, t_199, ((V)(10.2)), ((V)(10.45))))) : 0D))));
-if (Truthy(bs_202)) {
-OpSet(bs_202, "x", 1, ((V)((blow_201 * 34D))));
-OpSet(bs_202, "r", 0, ((V)((blow_201 * (-30D)))));
+return Fn((V _arrowThis211, int _argc204, V t_210, V _a207, V _a208, V _a209, V[] _rest205) => {
+MC[] _mc218 = _mc;
+IC[] _ic217 = _ic;
+double blow_212 = 0;
+V bs_213 = default;
+V sn_214 = default;
+double lx_215 = 0;
+V lens_216 = default;
+blow_212 = (ToNum(Call(P_11, V.Undef, t_210, ((V)(10.2)), ((V)(10.5)))) * (1D - ToNum(Call(P_11, V.Undef, t_210, ((V)(12D)), ((V)(13.5))))));
+bs_213 = Call(go_19, V.Undef, t_210, Arr(Arr(((V)(0D)), ((V)(100D)), ((V)(150D)), Lit(ref _sh[12], _ln[12], ((V)("float"))))), Lit(ref _sh[13], _ln[13], ((V)("float")), ((V)(FY_32))));
+sn_214 = ((GtN(t_210, 8.5) && LtN(t_210, 10.2)) ? Call(P_11, V.Undef, t_210, ((V)(8.5)), ((V)(10.1)), GetC(E_12, "in", ref _ic217[37])) : ((V)(((GeN(t_210, 10.2) && LtN(t_210, 10.6)) ? (1D - ToNum(Call(P_11, V.Undef, t_210, ((V)(10.2)), ((V)(10.45))))) : 0D))));
+if (Truthy(bs_213)) {
+OpSetC(bs_213, "x", 1, ((V)((blow_212 * 34D))), ref _ic217[38]);
+OpSetC(bs_213, "r", 0, ((V)((blow_212 * (-30D)))), ref _ic217[39]);
 }
-lx_204 = (LtN(t_199, 9D) ? (140D + (FdLibm.Sin((ToNum(t_199) * 1.6)) * 14D)) : (120D - (blow_201 * 30D)));
-lens_205 = Arr(((V)(lx_204)), ((V)((118D + (FdLibm.Cos((ToNum(t_199) * 1.3)) * 6D)))), ((V)((-20D))));
-InvokeC(b_173, "put", ref _ic[46], bs_202, NewObj(1).Put("lens", lens_205).V);
-InvokeC(h_174, "put", ref _ic[47], NewObj(4).Put("x", ((V)(250D))).Put("y", ((V)(FY_32))).Put("v", ((V)("front"))).Put("r", ((V)((FdLibm.Sin((ToNum(t_199) * 2D)) * 2D)))).V);
-Call(pose_18, V.Undef, m_175, NewObj(6).Put("x", ((V)(160D))).Put("y", ((V)(FY_32))).Put("v", ((V)("front"))).Put("sx", ((V)(((1D - (0.1 * ToNum(sn_203))) + (0.14 * ((GeN(t_199, 10.2) && LtN(t_199, 10.5)) ? 1D : 0D)))))).Put("sy", ((V)(((1D + (0.14 * ToNum(sn_203))) - (0.2 * ((GeN(t_199, 10.2) && LtN(t_199, 10.5)) ? 1D : 0D)))))).Put("r", ((V)(((GtN(t_199, 10.5) && LtN(t_199, 12D)) ? (FdLibm.Sin((ToNum(t_199) * 20D)) * 4D) : 0D)))).V);
-Call(fl_178, V.Undef, t_199);
-InvokeC(B_172, "upd", ref _ic[48], t_199, NewObj(2).Put("dark", ((V)(0.6))).Put("spot", Arr(((V)(160D)), ((V)(120D)), ((V)(38D)))).V);
-Set(GetC(cone_177, "style", ref _ic[49]), "opacity", ((V)("1")));
-Call(lines_22, V.Undef, sp_176, t_199, Arr(Arr(((V)(2D)), ((V)(5D)), ((V)("Powder on your face, Mochi?")), ((V)("b"))), Arr(((V)(5.5)), ((V)(8D)), ((V)("I... I...")), ((V)("m"))), Arr(((V)(8.4)), ((V)(10.1)), ((V)("A... a... a...")), ((V)("m"))), Arr(((V)(10.2)), ((V)(11.4)), ((V)("ACHOO!")), ((V)("m"))), Arr(((V)(11.8)), ((V)(14.6)), ((V)("Just flour! Sorry!")), ((V)("m"))), Arr(((V)(15D)), ((V)(18.6)), ((V)("Not our pie thief.")), ((V)("h")))), NewObj(3).Put("b", (bs_202 is var _t206 && !Truthy(_t206) ? _t206 : Arr(GetC(bs_202, "x", ref _ic[50]), ((V)((ToNum(GetC(bs_202, "y", ref _ic[51])) - 60D)))))).Put("m", Arr(((V)(160D)), ((V)(104D)))).Put("h", Arr(((V)(250D)), ((V)(104D)))).V);
+lx_215 = (LtN(t_210, 9D) ? (140D + (FdLibm.Sin((ToNum(t_210) * 1.6)) * 14D)) : (120D - (blow_212 * 30D)));
+lens_216 = Arr(((V)(lx_215)), ((V)((118D + (FdLibm.Cos((ToNum(t_210) * 1.3)) * 6D)))), ((V)((-20D))));
+InvokeC(b_183, "put", ref _mc218[15], bs_213, Lit(ref _sh[14], _ln[14], lens_216));
+InvokeC(h_184, "put", ref _mc218[16], Lit(ref _sh[15], _ln[15], ((V)(250D)), ((V)(FY_32)), ((V)("front")), ((V)((FdLibm.Sin((ToNum(t_210) * 2D)) * 2D)))));
+Call(pose_18, V.Undef, m_185, Lit(ref _sh[16], _ln[16], ((V)(160D)), ((V)(FY_32)), ((V)("front")), ((V)(((1D - (0.1 * ToNum(sn_214))) + (0.14 * ((GeN(t_210, 10.2) && LtN(t_210, 10.5)) ? 1D : 0D))))), ((V)(((1D + (0.14 * ToNum(sn_214))) - (0.2 * ((GeN(t_210, 10.2) && LtN(t_210, 10.5)) ? 1D : 0D))))), ((V)(((GtN(t_210, 10.5) && LtN(t_210, 12D)) ? (FdLibm.Sin((ToNum(t_210) * 20D)) * 4D) : 0D)))));
+Call(fl_188, V.Undef, t_210);
+InvokeC(B_182, "upd", ref _mc218[17], t_210, Lit(ref _sh[17], _ln[17], ((V)(0.6)), Arr(((V)(160D)), ((V)(120D)), ((V)(38D)))));
+SetC(GetC(cone_187, "style", ref _ic217[40]), "opacity", ((V)("1")), ref _ic217[41]);
+Call(lines_22, V.Undef, sp_186, t_210, Arr(Arr(((V)(2D)), ((V)(5D)), ((V)("Powder on your face, Mochi?")), ((V)("b"))), Arr(((V)(5.5)), ((V)(8D)), ((V)("I... I...")), ((V)("m"))), Arr(((V)(8.4)), ((V)(10.1)), ((V)("A... a... a...")), ((V)("m"))), Arr(((V)(10.2)), ((V)(11.4)), ((V)("ACHOO!")), ((V)("m"))), Arr(((V)(11.8)), ((V)(14.6)), ((V)("Just flour! Sorry!")), ((V)("m"))), Arr(((V)(15D)), ((V)(18.6)), ((V)("Not our pie thief.")), ((V)("h")))), Lit(ref _sh[18], _ln[18], (bs_213 is var _t219 && !Truthy(_t219) ? _t219 : Arr(GetC(bs_213, "x", ref _ic217[42]), ((V)((ToNum(GetC(bs_213, "y", ref _ic217[43])) - 60D))))), Arr(((V)(160D)), ((V)(104D))), Arr(((V)(250D)), ((V)(104D)))));
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-InvokeC(S_109, "push", ref _ic[63], NewObj(4).Put("a", ((V)(46D))).Put("b", ((V)(62D))).Put("rgb", ((V)("150,160,255"))).Put("mk", Fn((V _self207, int _argc208, V L_214, V _a211, V _a212, V _a213, V[] _rest209) => {
-V B_215 = default;
-V b_216 = default;
-V h_217 = default;
-V pu_218 = default;
-V sp_219 = default;
-V tray_220 = default;
-V zz_221 = default;
-V gl_222 = default;
-if (_self207.IsNullish) _self207 = GlobalV;
-B_215 = Call(bakery_39, V.Undef, L_214, ((V)(9D)));
-b_216 = Call(boo_40, V.Undef, GetC(B_215, "act", ref _ic[53]));
-h_217 = Call(hoot_41, V.Undef, GetC(B_215, "act", ref _ic[54]));
-pu_218 = Call(actor_17, V.Undef, GetC(B_215, "act", ref _ic[55]), ((V)("puddi")), ((V)((W_33 - 6D))));
-sp_219 = Call(bub_21, V.Undef, L_214);
-tray_220 = Call(D_10, V.Undef, GetC(B_215, "act", ref _ic[56]), ((V)("left:198px;top:101px;width:60px;height:7px;border-radius:3px;background:linear-gradient(#cfd4ee,#8a90c0);")));
-zz_221 = Call(parts_23, V.Undef, GetC(B_215, "act", ref _ic[57]), ((V)(3D)), ((V)("font-family:'Fredoka',sans-serif;font-weight:700;font-size:11px;color:#c9d4ff;z-index:8;")), ((V)("z")), Fn((V _arrowThis231, int _argc223, V i_229, V t_230, V _a227, V _a228, V[] _rest224) => {
-double a_232 = 0;
-if (GtN(t_230, 7D)) {
+PushC(S_113, ref _mc145[22], NewObj(4).Put("a", ((V)(46D))).Put("b", ((V)(62D))).Put("rgb", ((V)("150,160,255"))).Put("mk", Fn((V _self220, int _argc221, V L_227, V _a224, V _a225, V _a226, V[] _rest222) => {
+IC[] _ic236 = _ic;
+V B_228 = default;
+V b_229 = default;
+V h_230 = default;
+V pu_231 = default;
+V sp_232 = default;
+V tray_233 = default;
+V zz_234 = default;
+V gl_235 = default;
+if (_self220.IsNullish) _self220 = GlobalV;
+B_228 = Call(bakery_39, V.Undef, L_227, ((V)(9D)));
+b_229 = Call(boo_40, V.Undef, GetC(B_228, "act", ref _ic236[44]));
+h_230 = Call(hoot_41, V.Undef, GetC(B_228, "act", ref _ic236[45]));
+pu_231 = Call(actor_17, V.Undef, GetC(B_228, "act", ref _ic236[46]), ((V)("puddi")), ((V)((W_33 - 6D))));
+sp_232 = Call(bub_21, V.Undef, L_227);
+tray_233 = Call(D_10, V.Undef, GetC(B_228, "act", ref _ic236[47]), ((V)("left:198px;top:101px;width:60px;height:7px;border-radius:3px;background:linear-gradient(#cfd4ee,#8a90c0);")));
+zz_234 = Call(parts_23, V.Undef, GetC(B_228, "act", ref _ic236[48]), ((V)(3D)), ((V)("font-family:'Fredoka',sans-serif;font-weight:700;font-size:11px;color:#c9d4ff;z-index:8;")), ((V)("z")), Fn((V _arrowThis245, int _argc237, V i_243, V t_244, V _a241, V _a242, V[] _rest238) => {
+double a_246 = 0;
+if (GtN(t_244, 7D)) {
 return V.Null;
 }
-a_232 = (((ToNum(t_230) * 0.45) + (ToNum(i_229) / 3D)) % 1D);
-return NewObj(4).Put("x", ((V)(((236D + (a_232 * 16D)) + (FdLibm.Sin((a_232 * 6D)) * 3D))))).Put("y", ((V)((70D - (a_232 * 30D))))).Put("k", ((V)((0.7 + (a_232 * 0.8))))).Put("o", ((V)(FdLibm.Sin((System.Math.PI * a_232))))).V;
+a_246 = (((ToNum(t_244) * 0.45) + (ToNum(i_243) / 3D)) % 1D);
+return Lit(ref _sh[19], _ln[19], ((V)(((236D + (a_246 * 16D)) + (FdLibm.Sin((a_246 * 6D)) * 3D)))), ((V)((70D - (a_246 * 30D)))), ((V)((0.7 + (a_246 * 0.8)))), ((V)(FdLibm.Sin((System.Math.PI * a_246)))));
 return default;
 }, 2, "", true));
-gl_222 = Call(parts_23, V.Undef, GetC(B_215, "act", ref _ic[58]), ((V)(2D)), ((V)("width:6px;height:6px;border-radius:50%;background:#ffd88a;box-shadow:0 0 6px 2px #ffb84a;z-index:8;")), V.Null, Fn((V _arrowThis241, int _argc233, V i_239, V t_240, V _a237, V _a238, V[] _rest234) => {
-return (LtN(t_240, 5.5) ? NewObj(4).Put("x", ((V)((222D + (ToNum(i_239) * 9D))))).Put("y", ((V)((86D + (ToNum(i_239) * 2D))))).Put("k", ((V)((0.6 + (0.4 * System.Math.Abs(FdLibm.Sin(ToNum(Add(((V)((ToNum(t_240) * 4D))), i_239))))))))).Put("o", ((V)(0.8))).V : V.Null);
+gl_235 = Call(parts_23, V.Undef, GetC(B_228, "act", ref _ic236[49]), ((V)(2D)), ((V)("width:6px;height:6px;border-radius:50%;background:#ffd88a;box-shadow:0 0 6px 2px #ffb84a;z-index:8;")), V.Null, Fn((V _arrowThis255, int _argc247, V i_253, V t_254, V _a251, V _a252, V[] _rest248) => {
+return (LtN(t_254, 5.5) ? Lit(ref _sh[20], _ln[20], ((V)((222D + (ToNum(i_253) * 9D)))), ((V)((86D + (ToNum(i_253) * 2D)))), ((V)((0.6 + (0.4 * System.Math.Abs(FdLibm.Sin(ToNum(Add(((V)((ToNum(t_254) * 4D))), i_253)))))))), ((V)(0.8))) : V.Null);
 }, 2, "", true));
-return Fn((V _arrowThis249, int _argc242, V t_248, V _a245, V _a246, V _a247, V[] _rest243) => {
-V up_250 = default;
-V hs_251 = default;
-up_250 = Call(P_11, V.Undef, t_248, ((V)(7D)), ((V)(7.35)), GetC(E_12, "back", ref _ic[59]));
-InvokeC(b_216, "put", ref _ic[60], Call(go_19, V.Undef, t_248, Arr(Arr(((V)(0D)), ((V)(118D)), ((V)(150D)), NewObj(1).Put("m", ((V)("float"))).V)), NewObj(2).Put("m", ((V)("float"))).Put("gy", ((V)(FY_32))).V), NewObj(1).Put("lens", ((GtN(t_248, 2D) && LtN(t_248, 6D)) ? Arr(((V)(226D)), ((V)(92D)), ((V)((-10D)))) : V.Null)).V);
-hs_251 = Call(go_19, V.Undef, t_248, Arr(Arr(((V)(0D)), ((V)(290D))), Arr(((V)(1.5)), ((V)(290D)), V.Null, NewObj(1).Put("m", ((V)("hop"))).V), Arr(((V)(2.2)), ((V)(262D)), V.Null, NewObj(1).Put("m", ((V)("hop"))).V), Arr(((V)(2.9)), ((V)(252D)))), NewObj(3).Put("y", ((V)(FY_32))).Put("m", ((V)("hop"))).Put("f", ((V)("left"))).V);
-if (Truthy(((hs_251 is var _t252 && !Truthy(_t252) ? _t252 : (GtN(t_248, 5.6) ? V.True : V.False)) is var _t253 && !Truthy(_t253) ? _t253 : (LtN(t_248, 7D) ? V.True : V.False)))) {
-Set(hs_251, "v", ((V)("left")));
-Set(hs_251, "r", ((V)((FdLibm.Sin(((ToNum(t_248) - 5.6) * 14D)) * 12D))));
+return Fn((V _arrowThis263, int _argc256, V t_262, V _a259, V _a260, V _a261, V[] _rest257) => {
+MC[] _mc267 = _mc;
+IC[] _ic266 = _ic;
+V up_264 = default;
+V hs_265 = default;
+up_264 = Call(P_11, V.Undef, t_262, ((V)(7D)), ((V)(7.35)), GetC(E_12, "back", ref _ic266[50]));
+InvokeC(b_229, "put", ref _mc267[19], Call(go_19, V.Undef, t_262, Arr(Arr(((V)(0D)), ((V)(118D)), ((V)(150D)), Lit(ref _sh[21], _ln[21], ((V)("float"))))), Lit(ref _sh[22], _ln[22], ((V)("float")), ((V)(FY_32)))), Lit(ref _sh[23], _ln[23], ((GtN(t_262, 2D) && LtN(t_262, 6D)) ? Arr(((V)(226D)), ((V)(92D)), ((V)((-10D)))) : V.Null)));
+hs_265 = Call(go_19, V.Undef, t_262, Arr(Arr(((V)(0D)), ((V)(290D))), Arr(((V)(1.5)), ((V)(290D)), V.Null, Lit(ref _sh[24], _ln[24], ((V)("hop")))), Arr(((V)(2.2)), ((V)(262D)), V.Null, Lit(ref _sh[25], _ln[25], ((V)("hop")))), Arr(((V)(2.9)), ((V)(252D)))), Lit(ref _sh[26], _ln[26], ((V)(FY_32)), ((V)("hop")), ((V)("left"))));
+if (Truthy(((hs_265 is var _t268 && !Truthy(_t268) ? _t268 : (GtN(t_262, 5.6) ? V.True : V.False)) is var _t269 && !Truthy(_t269) ? _t269 : (LtN(t_262, 7D) ? V.True : V.False)))) {
+SetC(hs_265, "v", ((V)("left")), ref _ic266[51]);
+SetC(hs_265, "r", ((V)((FdLibm.Sin(((ToNum(t_262) - 5.6) * 14D)) * 12D))), ref _ic266[52]);
 }
-InvokeC(h_217, "put", ref _ic[61], hs_251);
-Call(pose_18, V.Undef, pu_218, NewObj(7).Put("x", ((V)(228D))).Put("y", ((V)(((103D - (ToNum(up_250) * 6D)) - ((GtN(t_248, 7D) && LtN(t_248, 7.6)) ? (FdLibm.Sin((((ToNum(t_248) - 7D) * System.Math.PI) / 0.6)) * 14D) : 0D))))).Put("v", ((V)("front"))).Put("r", ((V)((LtN(t_248, 7D) ? ((-8D) + (FdLibm.Sin((ToNum(t_248) * 1.5)) * 2D)) : 0D)))).Put("sx", ((V)((1D + ((0.03 * FdLibm.Sin((ToNum(t_248) * 2.5))) * (1D - ToNum(up_250))))))).Put("sy", ((V)((1D - ((0.05 * FdLibm.Sin((ToNum(t_248) * 2.5))) * (1D - ToNum(up_250))))))).Put("sh", (false ? V.True : V.False)).V);
-Call(zz_221, V.Undef, t_248);
-Call(gl_222, V.Undef, t_248);
-InvokeC(B_215, "upd", ref _ic[62], t_248, NewObj(2).Put("dark", ((V)(0.5))).Put("spot", Arr(((V)(228D)), ((V)(100D)), ((V)(40D)))).V);
-Call(show_16, V.Undef, tray_220, (true ? V.True : V.False));
-Call(lines_22, V.Undef, sp_219, t_248, Arr(Arr(((V)(1D)), ((V)(3.8)), ((V)("Caramel on the counter...")), ((V)("b"))), Arr(((V)(7.4)), ((V)(11D)), ((V)("Huh?! I was only napping!")), ((V)("p"))), Arr(((V)(11.4)), ((V)(15.4)), ((V)("Hmm... not him either.")), ((V)("b")))), NewObj(2).Put("b", Arr(((V)(118D)), ((V)(92D)))).Put("p", Arr(((V)(228D)), ((V)(52D)))).V);
+InvokeC(h_230, "put", ref _mc267[20], hs_265);
+Call(pose_18, V.Undef, pu_231, Lit(ref _sh[27], _ln[27], ((V)(228D)), ((V)(((103D - (ToNum(up_264) * 6D)) - ((GtN(t_262, 7D) && LtN(t_262, 7.6)) ? (FdLibm.Sin((((ToNum(t_262) - 7D) * System.Math.PI) / 0.6)) * 14D) : 0D)))), ((V)("front")), ((V)((LtN(t_262, 7D) ? ((-8D) + (FdLibm.Sin((ToNum(t_262) * 1.5)) * 2D)) : 0D))), ((V)((1D + ((0.03 * FdLibm.Sin((ToNum(t_262) * 2.5))) * (1D - ToNum(up_264)))))), ((V)((1D - ((0.05 * FdLibm.Sin((ToNum(t_262) * 2.5))) * (1D - ToNum(up_264)))))), (false ? V.True : V.False)));
+Call(zz_234, V.Undef, t_262);
+Call(gl_235, V.Undef, t_262);
+InvokeC(B_228, "upd", ref _mc267[21], t_262, Lit(ref _sh[28], _ln[28], ((V)(0.5)), Arr(((V)(228D)), ((V)(100D)), ((V)(40D)))));
+Call(show_16, V.Undef, tray_233, (true ? V.True : V.False));
+Call(lines_22, V.Undef, sp_232, t_262, Arr(Arr(((V)(1D)), ((V)(3.8)), ((V)("Caramel on the counter...")), ((V)("b"))), Arr(((V)(7.4)), ((V)(11D)), ((V)("Huh?! I was only napping!")), ((V)("p"))), Arr(((V)(11.4)), ((V)(15.4)), ((V)("Hmm... not him either.")), ((V)("b")))), Lit(ref _sh[29], _ln[29], Arr(((V)(118D)), ((V)(92D))), Arr(((V)(228D)), ((V)(52D)))));
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-InvokeC(S_109, "push", ref _ic[73], NewObj(5).Put("a", ((V)(62D))).Put("b", ((V)(72D))).Put("rgb", ((V)("60,70,160"))).Put("lit", Fn((V _arrowThis261, int _argc254, V t_260, V _a257, V _a258, V _a259, V[] _rest255) => {
+PushC(S_113, ref _mc145[27], NewObj(5).Put("a", ((V)(62D))).Put("b", ((V)(72D))).Put("rgb", ((V)("60,70,160"))).Put("lit", Fn((V _arrowThis277, int _argc270, V t_276, V _a273, V _a274, V _a275, V[] _rest271) => {
 return ((V)(0.08));
-}, 1, "lit", true)).Put("mk", Fn((V _self262, int _argc263, V L_269, V _a266, V _a267, V _a268, V[] _rest264) => {
-V B_270 = default;
-V b_271 = default;
-V h_272 = default;
-V sp_273 = default;
-V eyes_274 = default;
-if (_self262.IsNullish) _self262 = GlobalV;
-B_270 = Call(bakery_39, V.Undef, L_269, ((V)(11D)));
-b_271 = Call(boo_40, V.Undef, GetC(B_270, "act", ref _ic[64]));
-h_272 = Call(hoot_41, V.Undef, GetC(B_270, "act", ref _ic[65]));
-sp_273 = Call(bub_21, V.Undef, L_269);
-eyes_274 = Call(D_10, V.Undef, L_269, ((V)("left:0;top:0;width:30px;height:10px;display:none;z-index:50;")), ((V)("<svg viewBox=\"0 0 30 10\" width=\"30\" height=\"10\"><ellipse cx=\"6\" cy=\"5\" rx=\"4.5\" ry=\"3.4\" fill=\"#f6ff8a\"></ellipse><ellipse cx=\"24\" cy=\"5\" rx=\"4.5\" ry=\"3.4\" fill=\"#f6ff8a\"></ellipse><circle cx=\"7\" cy=\"5\" r=\"1.6\" fill=\"#1a1040\"></circle><circle cx=\"25\" cy=\"5\" r=\"1.6\" fill=\"#1a1040\"></circle></svg>")));
-return Fn((V _arrowThis282, int _argc275, V t_281, V _a278, V _a279, V _a280, V[] _rest276) => {
-double sh_283 = 0;
-V bs_284 = default;
-V hs_285 = default;
-V dk_286 = default;
-double bl_287 = 0;
-sh_283 = (GtN(t_281, 4D) ? (FdLibm.Sin((ToNum(t_281) * 50D)) * 1.5) : 0D);
-bs_284 = Call(go_19, V.Undef, t_281, Arr(Arr(((V)(0D)), ((V)(120D)), ((V)(150D)), NewObj(1).Put("m", ((V)("float"))).V)), NewObj(2).Put("m", ((V)("float"))).Put("gy", ((V)(FY_32))).V);
-if (Truthy(bs_284)) {
-OpSet(bs_284, "x", 0, ((V)(sh_283)));
+}, 1, "lit", true)).Put("mk", Fn((V _self278, int _argc279, V L_285, V _a282, V _a283, V _a284, V[] _rest280) => {
+IC[] _ic291 = _ic;
+V B_286 = default;
+V b_287 = default;
+V h_288 = default;
+V sp_289 = default;
+V eyes_290 = default;
+if (_self278.IsNullish) _self278 = GlobalV;
+B_286 = Call(bakery_39, V.Undef, L_285, ((V)(11D)));
+b_287 = Call(boo_40, V.Undef, GetC(B_286, "act", ref _ic291[53]));
+h_288 = Call(hoot_41, V.Undef, GetC(B_286, "act", ref _ic291[54]));
+sp_289 = Call(bub_21, V.Undef, L_285);
+eyes_290 = Call(D_10, V.Undef, L_285, ((V)("left:0;top:0;width:30px;height:10px;display:none;z-index:50;")), ((V)("<svg viewBox=\"0 0 30 10\" width=\"30\" height=\"10\"><ellipse cx=\"6\" cy=\"5\" rx=\"4.5\" ry=\"3.4\" fill=\"#f6ff8a\"></ellipse><ellipse cx=\"24\" cy=\"5\" rx=\"4.5\" ry=\"3.4\" fill=\"#f6ff8a\"></ellipse><circle cx=\"7\" cy=\"5\" r=\"1.6\" fill=\"#1a1040\"></circle><circle cx=\"25\" cy=\"5\" r=\"1.6\" fill=\"#1a1040\"></circle></svg>")));
+return Fn((V _arrowThis299, int _argc292, V t_298, V _a295, V _a296, V _a297, V[] _rest293) => {
+MC[] _mc306 = _mc;
+IC[] _ic305 = _ic;
+double sh_300 = 0;
+V bs_301 = default;
+V hs_302 = default;
+V dk_303 = default;
+double bl_304 = 0;
+sh_300 = (GtN(t_298, 4D) ? (FdLibm.Sin((ToNum(t_298) * 50D)) * 1.5) : 0D);
+bs_301 = Call(go_19, V.Undef, t_298, Arr(Arr(((V)(0D)), ((V)(120D)), ((V)(150D)), Lit(ref _sh[30], _ln[30], ((V)("float"))))), Lit(ref _sh[31], _ln[31], ((V)("float")), ((V)(FY_32))));
+if (Truthy(bs_301)) {
+OpSetC(bs_301, "x", 0, ((V)(sh_300)), ref _ic305[55]);
 }
-InvokeC(b_271, "put", ref _ic[66], bs_284);
-hs_285 = NewObj(3).Put("x", ((V)((214D + sh_283)))).Put("y", ((V)(FY_32))).Put("v", ((V)("front"))).V;
-InvokeC(h_272, "put", ref _ic[68], hs_285, ((V)((LtN(t_281, 1.4) ? (LtN(InvokeC(G("Math"), "random", ref _ic[67]), 0.5) ? 1D : 0.2) : 0D))));
-dk_286 = Call(P_11, V.Undef, t_281, ((V)(0.2)), ((V)(0.6)));
-InvokeC(B_270, "upd", ref _ic[69], t_281, NewObj(2).Put("dark", ((V)((0.55 + (0.4 * ToNum(dk_286)))))).Put("spot", (LtN(t_281, 1.4) ? Arr(((V)(233D)), ((V)(136D)), ((V)(40D))) : V.Null)).V);
-bl_287 = (((ToNum(t_281) % 2.4) > 2.25) ? 0.15 : 1D);
-if (GtN(t_281, 2.8)) {
-Call(put_15, V.Undef, eyes_274, ((V)((168D + (FdLibm.Sin((ToNum(t_281) * 0.9)) * 26D)))), ((V)((128D + (FdLibm.Sin((ToNum(t_281) * 1.4)) * 4D)))), ((V)(1D)), ((V)(0D)), Call(P_11, V.Undef, t_281, ((V)(2.8)), ((V)(3.4))));
-OpSet(GetC(eyes_274, "style", ref _ic[70]), "transform", 0, ((V)(JsStrBuf.Begin().S(" scaleY(").N(bl_287).S(")").End())));
+InvokeC(b_287, "put", ref _mc306[23], bs_301);
+hs_302 = Lit(ref _sh[32], _ln[32], ((V)((214D + sh_300))), ((V)(FY_32)), ((V)("front")));
+InvokeC(h_288, "put", ref _mc306[25], hs_302, ((V)((LtN(t_298, 1.4) ? (LtN(InvokeC(GV("Math", ref _ic305[56]), "random", ref _mc306[24]), 0.5) ? 1D : 0.2) : 0D))));
+dk_303 = Call(P_11, V.Undef, t_298, ((V)(0.2)), ((V)(0.6)));
+InvokeC(B_286, "upd", ref _mc306[26], t_298, Lit(ref _sh[33], _ln[33], ((V)((0.55 + (0.4 * ToNum(dk_303))))), (LtN(t_298, 1.4) ? Arr(((V)(233D)), ((V)(136D)), ((V)(40D))) : V.Null)));
+bl_304 = (((ToNum(t_298) % 2.4) > 2.25) ? 0.15 : 1D);
+if (GtN(t_298, 2.8)) {
+Call(put_15, V.Undef, eyes_290, ((V)((168D + (FdLibm.Sin((ToNum(t_298) * 0.9)) * 26D)))), ((V)((128D + (FdLibm.Sin((ToNum(t_298) * 1.4)) * 4D)))), ((V)(1D)), ((V)(0D)), Call(P_11, V.Undef, t_298, ((V)(2.8)), ((V)(3.4))));
+OpSetC(GetC(eyes_290, "style", ref _ic305[57]), "transform", 0, ((V)(JsStrBuf.Begin().S(" scaleY(").N(bl_304).S(")").End())), ref _ic305[58]);
 } else {
-Call(show_16, V.Undef, eyes_274, (false ? V.True : V.False));
+Call(show_16, V.Undef, eyes_290, (false ? V.True : V.False));
 }
-Call(lines_22, V.Undef, sp_273, t_281, Arr(Arr(((V)(1D)), ((V)(2.8)), ((V)("Uh-oh...")), ((V)("h"))), Arr(((V)(4.6)), ((V)(8.6)), ((V)("W-w-who\u2019s there?!")), ((V)("b")))), NewObj(2).Put("b", (bs_284 is var _t288 && !Truthy(_t288) ? _t288 : Arr(GetC(bs_284, "x", ref _ic[71]), ((V)((ToNum(GetC(bs_284, "y", ref _ic[72])) - 60D)))))).Put("h", Arr(((V)(214D)), ((V)(104D)))).V);
+Call(lines_22, V.Undef, sp_289, t_298, Arr(Arr(((V)(1D)), ((V)(2.8)), ((V)("Uh-oh...")), ((V)("h"))), Arr(((V)(4.6)), ((V)(8.6)), ((V)("W-w-who\u2019s there?!")), ((V)("b")))), Lit(ref _sh[34], _ln[34], (bs_301 is var _t307 && !Truthy(_t307) ? _t307 : Arr(GetC(bs_301, "x", ref _ic305[59]), ((V)((ToNum(GetC(bs_301, "y", ref _ic305[60])) - 60D))))), Arr(((V)(214D)), ((V)(104D)))));
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-InvokeC(S_109, "push", ref _ic[83], NewObj(5).Put("a", ((V)(72D))).Put("b", ((V)(86D))).Put("rgb", ((V)("150,160,255"))).Put("inF", (false ? V.True : V.False)).Put("mk", Fn((V _self289, int _argc290, V L_296, V _a293, V _a294, V _a295, V[] _rest291) => {
-V B_297 = default;
-V b_298 = default;
-V h_299 = default;
-V ch_300 = default;
-V sp_301 = default;
-V sp2_302 = default;
-if (_self289.IsNullish) _self289 = GlobalV;
-B_297 = Call(bakery_39, V.Undef, L_296, ((V)(13D)));
-b_298 = Call(boo_40, V.Undef, GetC(B_297, "act", ref _ic[74]));
-h_299 = Call(hoot_41, V.Undef, GetC(B_297, "act", ref _ic[75]));
-ch_300 = Call(actor_17, V.Undef, GetC(B_297, "act", ref _ic[76]), ((V)("chip")), ((V)(W_33)));
-sp_301 = Call(bub_21, V.Undef, L_296);
-sp2_302 = Call(parts_23, V.Undef, GetC(B_297, "act", ref _ic[77]), ((V)(6D)), ((V)("width:7px;height:7px;z-index:8;")), ((V)("<svg viewBox=\"0 0 10 10\" width=\"7\" height=\"7\"><path d=\"M5 0 L6 4 L10 5 L6 6 L5 10 L4 6 L0 5 L4 4Z\" fill=\"#fff3b0\"></path></svg>")), Fn((V _arrowThis311, int _argc303, V i_309, V t_310, V _a307, V _a308, V[] _rest304) => {
-double a_312 = 0;
-a_312 = (((ToNum(t_310) * 0.8) + (ToNum(i_309) / 6D)) % 1D);
-return (LtN(t_310, 9D) ? NewObj(5).Put("x", ((V)((160D + (FdLibm.Cos((ToNum(i_309) * 1.7)) * 18D))))).Put("y", ((V)((128D + (FdLibm.Sin((ToNum(i_309) * 2.3)) * 14D))))).Put("k", ((V)((FdLibm.Sin((System.Math.PI * a_312)) * 1.3)))).Put("r", ((V)((a_312 * 90D)))).Put("o", ((V)(1D))).V : V.Null);
+PushC(S_113, ref _mc145[31], NewObj(5).Put("a", ((V)(72D))).Put("b", ((V)(86D))).Put("rgb", ((V)("150,160,255"))).Put("inF", (false ? V.True : V.False)).Put("mk", Fn((V _self308, int _argc309, V L_315, V _a312, V _a313, V _a314, V[] _rest310) => {
+IC[] _ic322 = _ic;
+V B_316 = default;
+V b_317 = default;
+V h_318 = default;
+V ch_319 = default;
+V sp_320 = default;
+V sp2_321 = default;
+if (_self308.IsNullish) _self308 = GlobalV;
+B_316 = Call(bakery_39, V.Undef, L_315, ((V)(13D)));
+b_317 = Call(boo_40, V.Undef, GetC(B_316, "act", ref _ic322[61]));
+h_318 = Call(hoot_41, V.Undef, GetC(B_316, "act", ref _ic322[62]));
+ch_319 = Call(actor_17, V.Undef, GetC(B_316, "act", ref _ic322[63]), ((V)("chip")), ((V)(W_33)));
+sp_320 = Call(bub_21, V.Undef, L_315);
+sp2_321 = Call(parts_23, V.Undef, GetC(B_316, "act", ref _ic322[64]), ((V)(6D)), ((V)("width:7px;height:7px;z-index:8;")), ((V)("<svg viewBox=\"0 0 10 10\" width=\"7\" height=\"7\"><path d=\"M5 0 L6 4 L10 5 L6 6 L5 10 L4 6 L0 5 L4 4Z\" fill=\"#fff3b0\"></path></svg>")), Fn((V _arrowThis331, int _argc323, V i_329, V t_330, V _a327, V _a328, V[] _rest324) => {
+double a_332 = 0;
+a_332 = (((ToNum(t_330) * 0.8) + (ToNum(i_329) / 6D)) % 1D);
+return (LtN(t_330, 9D) ? Lit(ref _sh[35], _ln[35], ((V)((160D + (FdLibm.Cos((ToNum(i_329) * 1.7)) * 18D)))), ((V)((128D + (FdLibm.Sin((ToNum(i_329) * 2.3)) * 14D)))), ((V)((FdLibm.Sin((System.Math.PI * a_332)) * 1.3))), ((V)((a_332 * 90D))), ((V)(1D))) : V.Null);
 return default;
 }, 2, "", true));
-return Fn((V _arrowThis320, int _argc313, V t_319, V _a316, V _a317, V _a318, V[] _rest314) => {
-V cs_321 = default;
-V bs_322 = default;
-cs_321 = Call(go_19, V.Undef, t_319, Arr(Arr(((V)(0D)), ((V)(160D)), ((V)(172D)), NewObj(1).Put("m", ((V)("still"))).V), Arr(((V)(1D)), ((V)(160D)), ((V)(172D))), Arr(((V)(1.5)), ((V)(160D)), ((V)(FY_32)), NewObj(2).Put("m", ((V)("hop"))).Put("h", ((V)(10D))).V), Arr(((V)(2D)), ((V)(160D)), ((V)(FY_32)))), NewObj(2).Put("y", ((V)(FY_32))).Put("f", ((V)("front"))).V);
-Call(pose_18, V.Undef, ch_300, cs_321);
-Call(sp2_302, V.Undef, t_319);
-bs_322 = Call(go_19, V.Undef, t_319, Arr(Arr(((V)(0D)), ((V)(112D)), ((V)(150D)), NewObj(1).Put("m", ((V)("float"))).V), Arr(((V)(10D)), ((V)(112D)), ((V)(150D))), Arr(((V)(12D)), ((V)(92D)), ((V)(150D)))), NewObj(2).Put("m", ((V)("float"))).Put("gy", ((V)(FY_32))).V);
-InvokeC(b_298, "put", ref _ic[78], bs_322, NewObj(1).Put("lens", (GtN(t_319, 10.4) ? Arr(((V)(80D)), ((V)(150D)), ((V)(40D))) : V.Null)).V);
-InvokeC(h_299, "put", ref _ic[79], NewObj(3).Put("x", ((V)(222D))).Put("y", ((V)((FY_32 - ((GtN(t_319, 6D) && LtN(t_319, 6.4)) ? (FdLibm.Sin((((ToNum(t_319) - 6D) * System.Math.PI) / 0.4)) * 8D) : 0D))))).Put("v", ((V)("front"))).V, ((V)(1D)));
-InvokeC(B_297, "upd", ref _ic[80], t_319, NewObj(2).Put("flash", ((V)((1D - ToNum(Call(P_11, V.Undef, t_319, ((V)(0D)), ((V)(0.5)))))))).Put("dark", ((V)(0.38))).V);
-Call(lines_22, V.Undef, sp_301, t_319, Arr(Arr(((V)(2.2)), ((V)(5.6)), ((V)("Hi! It\u2019s just my chips!")), ((V)("c"))), Arr(((V)(6D)), ((V)(9.4)), ((V)("Phew!")), ((V)("h"))), Arr(((V)(10D)), ((V)(13.6)), ((V)("Wait... crumbs!")), ((V)("b")))), NewObj(3).Put("c", Arr(((V)(160D)), ((V)(104D)))).Put("h", Arr(((V)(222D)), ((V)(104D)))).Put("b", (bs_322 is var _t323 && !Truthy(_t323) ? _t323 : Arr(GetC(bs_322, "x", ref _ic[81]), ((V)((ToNum(GetC(bs_322, "y", ref _ic[82])) - 60D)))))).V);
+return Fn((V _arrowThis340, int _argc333, V t_339, V _a336, V _a337, V _a338, V[] _rest334) => {
+MC[] _mc343 = _mc;
+IC[] _ic344 = _ic;
+V cs_341 = default;
+V bs_342 = default;
+cs_341 = Call(go_19, V.Undef, t_339, Arr(Arr(((V)(0D)), ((V)(160D)), ((V)(172D)), Lit(ref _sh[36], _ln[36], ((V)("still")))), Arr(((V)(1D)), ((V)(160D)), ((V)(172D))), Arr(((V)(1.5)), ((V)(160D)), ((V)(FY_32)), Lit(ref _sh[37], _ln[37], ((V)("hop")), ((V)(10D)))), Arr(((V)(2D)), ((V)(160D)), ((V)(FY_32)))), Lit(ref _sh[38], _ln[38], ((V)(FY_32)), ((V)("front"))));
+Call(pose_18, V.Undef, ch_319, cs_341);
+Call(sp2_321, V.Undef, t_339);
+bs_342 = Call(go_19, V.Undef, t_339, Arr(Arr(((V)(0D)), ((V)(112D)), ((V)(150D)), Lit(ref _sh[39], _ln[39], ((V)("float")))), Arr(((V)(10D)), ((V)(112D)), ((V)(150D))), Arr(((V)(12D)), ((V)(92D)), ((V)(150D)))), Lit(ref _sh[40], _ln[40], ((V)("float")), ((V)(FY_32))));
+InvokeC(b_317, "put", ref _mc343[28], bs_342, Lit(ref _sh[41], _ln[41], (GtN(t_339, 10.4) ? Arr(((V)(80D)), ((V)(150D)), ((V)(40D))) : V.Null)));
+InvokeC(h_318, "put", ref _mc343[29], Lit(ref _sh[42], _ln[42], ((V)(222D)), ((V)((FY_32 - ((GtN(t_339, 6D) && LtN(t_339, 6.4)) ? (FdLibm.Sin((((ToNum(t_339) - 6D) * System.Math.PI) / 0.4)) * 8D) : 0D)))), ((V)("front"))), ((V)(1D)));
+InvokeC(B_316, "upd", ref _mc343[30], t_339, Lit(ref _sh[43], _ln[43], ((V)((1D - ToNum(Call(P_11, V.Undef, t_339, ((V)(0D)), ((V)(0.5))))))), ((V)(0.38))));
+Call(lines_22, V.Undef, sp_320, t_339, Arr(Arr(((V)(2.2)), ((V)(5.6)), ((V)("Hi! It\u2019s just my chips!")), ((V)("c"))), Arr(((V)(6D)), ((V)(9.4)), ((V)("Phew!")), ((V)("h"))), Arr(((V)(10D)), ((V)(13.6)), ((V)("Wait... crumbs!")), ((V)("b")))), Lit(ref _sh[44], _ln[44], Arr(((V)(160D)), ((V)(104D))), Arr(((V)(222D)), ((V)(104D))), (bs_342 is var _t345 && !Truthy(_t345) ? _t345 : Arr(GetC(bs_342, "x", ref _ic344[65]), ((V)((ToNum(GetC(bs_342, "y", ref _ic344[66])) - 60D)))))));
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-InvokeC(S_109, "push", ref _ic[101], NewObj(4).Put("a", ((V)(86D))).Put("b", ((V)(100D))).Put("rgb", ((V)("150,160,255"))).Put("mk", Fn((V _self324, int _argc325, V L_331, V _a328, V _a329, V _a330, V[] _rest326) => {
-V B_332 = default;
-V b_333 = default;
-V h_334 = default;
-V sp_335 = default;
-V lamp_336 = default;
-V cr_337 = default;
-if (_self324.IsNullish) _self324 = GlobalV;
-B_332 = Call(bakery_39, V.Undef, L_331, ((V)(15D)));
-b_333 = Call(boo_40, V.Undef, GetC(B_332, "act", ref _ic[84]));
-h_334 = Call(hoot_41, V.Undef, GetC(B_332, "act", ref _ic[85]));
-sp_335 = Call(bub_21, V.Undef, L_331);
-lamp_336 = Call(D_10, V.Undef, GetC(B_332, "act", ref _ic[86]), ((V)("left:0;top:0;display:none;z-index:5;")), LAMP_37);
-cr_337 = Array_from(NewObj(1).Put("length", ((V)(14D))).V, Fn((V _arrowThis346, int _argc338, V __344, V i_345, V _a342, V _a343, V[] _rest339) => {
-return Call(D_10, V.Undef, GetC(B_332, "act", ref _ic[87]), ((V)(JsStrBuf.Begin().S("left:").N(((60D + (ToNum(i_345) * 26D)) + ((ToNum(i_345) % 2D) * 5D))).S("px;top:").N((163D + ((ToNum(i_345) % 3D) * 2D))).S("px;width:3.5px;height:3px;border-radius:50%;background:#c98a4a;").End())));
+PushC(S_113, ref _mc145[35], NewObj(4).Put("a", ((V)(86D))).Put("b", ((V)(100D))).Put("rgb", ((V)("150,160,255"))).Put("mk", Fn((V _self346, int _argc347, V L_353, V _a350, V _a351, V _a352, V[] _rest348) => {
+IC[] _ic360 = _ic;
+V B_354 = default;
+V b_355 = default;
+V h_356 = default;
+V sp_357 = default;
+V lamp_358 = default;
+V cr_359 = default;
+if (_self346.IsNullish) _self346 = GlobalV;
+B_354 = Call(bakery_39, V.Undef, L_353, ((V)(15D)));
+b_355 = Call(boo_40, V.Undef, GetC(B_354, "act", ref _ic360[67]));
+h_356 = Call(hoot_41, V.Undef, GetC(B_354, "act", ref _ic360[68]));
+sp_357 = Call(bub_21, V.Undef, L_353);
+lamp_358 = Call(D_10, V.Undef, GetC(B_354, "act", ref _ic360[69]), ((V)("left:0;top:0;display:none;z-index:5;")), LAMP_37);
+cr_359 = Array_from(Lit(ref _sh[45], _ln[45], ((V)(14D))), Fn((V _arrowThis369, int _argc361, V __367, V i_368, V _a365, V _a366, V[] _rest362) => {
+IC[] _ic370 = _ic;
+return Call(D_10, V.Undef, GetC(B_354, "act", ref _ic370[70]), ((V)(JsStrBuf.Begin().S("left:").N(((60D + (ToNum(i_368) * 26D)) + ((ToNum(i_368) % 2D) * 5D))).S("px;top:").N((163D + ((ToNum(i_368) % 3D) * 2D))).S("px;width:3.5px;height:3px;border-radius:50%;background:#c98a4a;").End())));
 }, 2, "", true));
-return Fn((V _arrowThis354, int _argc347, V t_353, V _a350, V _a351, V _a352, V[] _rest348) => {
-V px_355 = default;
-V bs_356 = default;
-V hs_357 = default;
-double sh_358 = 0;
-px_355 = Call(kf_13, V.Undef, t_353, Arr(Arr(((V)(0D)), ((V)(0D))), Arr(((V)(10D)), ((V)((-190D))))), GetC(E_12, "io", ref _ic[88]));
-bs_356 = Call(go_19, V.Undef, t_353, Arr(Arr(((V)(0D)), ((V)(70D)), ((V)(150D)), NewObj(1).Put("m", ((V)("float"))).V), Arr(((V)(10D)), ((V)(270D)), ((V)(150D)))), NewObj(2).Put("m", ((V)("float"))).Put("gy", ((V)(FY_32))).V);
-if (Truthy(bs_356)) {
-Set(bs_356, "v", ((V)("right")));
+return Fn((V _arrowThis378, int _argc371, V t_377, V _a374, V _a375, V _a376, V[] _rest372) => {
+MC[] _mc384 = _mc;
+IC[] _ic383 = _ic;
+V px_379 = default;
+V bs_380 = default;
+V hs_381 = default;
+double sh_382 = 0;
+px_379 = Call(kf_13, V.Undef, t_377, Arr(Arr(((V)(0D)), ((V)(0D))), Arr(((V)(10D)), ((V)((-190D))))), GetC(E_12, "io", ref _ic383[71]));
+bs_380 = Call(go_19, V.Undef, t_377, Arr(Arr(((V)(0D)), ((V)(70D)), ((V)(150D)), Lit(ref _sh[46], _ln[46], ((V)("float")))), Arr(((V)(10D)), ((V)(270D)), ((V)(150D)))), Lit(ref _sh[47], _ln[47], ((V)("float")), ((V)(FY_32))));
+if (Truthy(bs_380)) {
+SetC(bs_380, "v", ((V)("right")), ref _ic383[72]);
 }
-InvokeC(b_333, "put", ref _ic[90], bs_356, NewObj(1).Put("lens", (Truthy(bs_356) ? Arr(Add(GetC(bs_356, "x", ref _ic[89]), ((V)(26D))), ((V)(156D)), ((V)(30D))) : V.Null)).V);
-hs_357 = Call(go_19, V.Undef, t_353, Arr(Arr(((V)(0D)), ((V)(30D))), Arr(((V)(10D)), ((V)(236D)))), NewObj(3).Put("y", ((V)(FY_32))).Put("m", ((V)("walk"))).Put("f", ((V)("right"))).V);
-InvokeC(h_334, "put", ref _ic[91], hs_357);
-sh_358 = (GtN(t_353, 8D) ? ((FdLibm.Sin((ToNum(t_353) * 46D)) * 2.5) * (0.5 + (0.5 * FdLibm.Sin((ToNum(t_353) * 3D))))) : 0D);
-Call(put_15, V.Undef, lamp_336, ((V)((420D + sh_358))), ((V)(152D)), ((V)(1.2)), ((V)((sh_358 * 2D))), ((V)(1D)));
-InvokeC(B_332, "upd", ref _ic[94], t_353, NewObj(3).Put("dark", ((V)(0.6))).Put("spot", (Truthy(hs_357) ? Arr(Add(Add(GetC(hs_357, "x", ref _ic[92]), ((V)(19D))), px_355), ((V)((ToNum(GetC(hs_357, "y", ref _ic[93])) - 24D))), ((V)(60D))) : V.Null)).Put("cam", Arr(px_355, ((V)(0D)), ((V)(1D)))).V);
-Set(GetC(GetC(B_332, "cam", ref _ic[95]), "style", ref _ic[96]), "transformOrigin", ((V)("0 0")));
-Call(lines_22, V.Undef, sp_335, t_353, Arr(Arr(((V)(3D)), ((V)(6.6)), ((V)("Follow the crumbs...")), ((V)("b"))), Arr(((V)(8.2)), ((V)(12D)), ((V)("It ends at... a lamp?")), ((V)("h")))), NewObj(2).Put("b", (bs_356 is var _t359 && !Truthy(_t359) ? _t359 : Arr(Add(GetC(bs_356, "x", ref _ic[97]), px_355), ((V)((ToNum(GetC(bs_356, "y", ref _ic[98])) - 60D)))))).Put("h", (hs_357 is var _t360 && !Truthy(_t360) ? _t360 : Arr(Add(GetC(hs_357, "x", ref _ic[99]), px_355), ((V)((ToNum(GetC(hs_357, "y", ref _ic[100])) - 54D)))))).V);
+InvokeC(b_355, "put", ref _mc384[32], bs_380, Lit(ref _sh[48], _ln[48], (Truthy(bs_380) ? Arr(Add(GetC(bs_380, "x", ref _ic383[73]), ((V)(26D))), ((V)(156D)), ((V)(30D))) : V.Null)));
+hs_381 = Call(go_19, V.Undef, t_377, Arr(Arr(((V)(0D)), ((V)(30D))), Arr(((V)(10D)), ((V)(236D)))), Lit(ref _sh[49], _ln[49], ((V)(FY_32)), ((V)("walk")), ((V)("right"))));
+InvokeC(h_356, "put", ref _mc384[33], hs_381);
+sh_382 = (GtN(t_377, 8D) ? ((FdLibm.Sin((ToNum(t_377) * 46D)) * 2.5) * (0.5 + (0.5 * FdLibm.Sin((ToNum(t_377) * 3D))))) : 0D);
+Call(put_15, V.Undef, lamp_358, ((V)((420D + sh_382))), ((V)(152D)), ((V)(1.2)), ((V)((sh_382 * 2D))), ((V)(1D)));
+InvokeC(B_354, "upd", ref _mc384[34], t_377, Lit(ref _sh[50], _ln[50], ((V)(0.6)), (Truthy(hs_381) ? Arr(Add(Add(GetC(hs_381, "x", ref _ic383[74]), ((V)(19D))), px_379), ((V)((ToNum(GetC(hs_381, "y", ref _ic383[75])) - 24D))), ((V)(60D))) : V.Null), Arr(px_379, ((V)(0D)), ((V)(1D)))));
+SetC(GetC(GetC(B_354, "cam", ref _ic383[76]), "style", ref _ic383[77]), "transformOrigin", ((V)("0 0")), ref _ic383[78]);
+Call(lines_22, V.Undef, sp_357, t_377, Arr(Arr(((V)(3D)), ((V)(6.6)), ((V)("Follow the crumbs...")), ((V)("b"))), Arr(((V)(8.2)), ((V)(12D)), ((V)("It ends at... a lamp?")), ((V)("h")))), Lit(ref _sh[51], _ln[51], (bs_380 is var _t385 && !Truthy(_t385) ? _t385 : Arr(Add(GetC(bs_380, "x", ref _ic383[79]), px_379), ((V)((ToNum(GetC(bs_380, "y", ref _ic383[80])) - 60D))))), (hs_381 is var _t386 && !Truthy(_t386) ? _t386 : Arr(Add(GetC(hs_381, "x", ref _ic383[81]), px_379), ((V)((ToNum(GetC(hs_381, "y", ref _ic383[82])) - 54D)))))));
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-InvokeC(S_109, "push", ref _ic[115], NewObj(5).Put("a", ((V)(100D))).Put("b", ((V)(110D))).Put("rgb", ((V)("190,140,255"))).Put("inF", (false ? V.True : V.False)).Put("mk", Fn((V _self361, int _argc362, V L_368, V _a365, V _a366, V _a367, V[] _rest363) => {
-V B_369 = default;
-V b_370 = default;
-V h_371 = default;
-V j_372 = default;
-V sp_373 = default;
-V lamp_374 = default;
-V sm_375 = default;
-V cb_376 = default;
-if (_self361.IsNullish) _self361 = GlobalV;
-B_369 = Call(bakery_39, V.Undef, L_368, ((V)(17D)));
-b_370 = Call(boo_40, V.Undef, GetC(B_369, "act", ref _ic[102]));
-h_371 = Call(hoot_41, V.Undef, GetC(B_369, "act", ref _ic[103]));
-j_372 = Call(actor_17, V.Undef, GetC(B_369, "act", ref _ic[104]), ((V)("jinni")), ((V)((W_33 + 6D))));
-sp_373 = Call(bub_21, V.Undef, L_368);
-lamp_374 = Call(D_10, V.Undef, GetC(B_369, "act", ref _ic[105]), ((V)("left:0;top:0;z-index:5;")), LAMP_37);
-sm_375 = Call(parts_23, V.Undef, GetC(B_369, "act", ref _ic[106]), ((V)(16D)), ((V)("width:22px;height:22px;border-radius:50%;background:#b98aff;z-index:7;")), V.Null, Fn((V _arrowThis385, int _argc377, V i_383, V t_384, V _a381, V _a382, V[] _rest378) => {
-V r_386 = default;
-double a_387 = 0;
-double d_388 = 0;
-if (GtN(t_384, 2.4)) {
+PushC(S_113, ref _mc145[39], NewObj(5).Put("a", ((V)(100D))).Put("b", ((V)(110D))).Put("rgb", ((V)("190,140,255"))).Put("inF", (false ? V.True : V.False)).Put("mk", Fn((V _self387, int _argc388, V L_394, V _a391, V _a392, V _a393, V[] _rest389) => {
+IC[] _ic403 = _ic;
+V B_395 = default;
+V b_396 = default;
+V h_397 = default;
+V j_398 = default;
+V sp_399 = default;
+V lamp_400 = default;
+V sm_401 = default;
+V cb_402 = default;
+if (_self387.IsNullish) _self387 = GlobalV;
+B_395 = Call(bakery_39, V.Undef, L_394, ((V)(17D)));
+b_396 = Call(boo_40, V.Undef, GetC(B_395, "act", ref _ic403[83]));
+h_397 = Call(hoot_41, V.Undef, GetC(B_395, "act", ref _ic403[84]));
+j_398 = Call(actor_17, V.Undef, GetC(B_395, "act", ref _ic403[85]), ((V)("jinni")), ((V)((W_33 + 6D))));
+sp_399 = Call(bub_21, V.Undef, L_394);
+lamp_400 = Call(D_10, V.Undef, GetC(B_395, "act", ref _ic403[86]), ((V)("left:0;top:0;z-index:5;")), LAMP_37);
+sm_401 = Call(parts_23, V.Undef, GetC(B_395, "act", ref _ic403[87]), ((V)(16D)), ((V)("width:22px;height:22px;border-radius:50%;background:#b98aff;z-index:7;")), V.Null, Fn((V _arrowThis412, int _argc404, V i_410, V t_411, V _a408, V _a409, V[] _rest405) => {
+IC[] _ic416 = _ic;
+V r_413 = default;
+double a_414 = 0;
+double d_415 = 0;
+if (GtN(t_411, 2.4)) {
 return V.Null;
 }
-r_386 = Call(rnd_29, V.Undef, Add(i_383, ((V)(40D))));
-a_387 = ((ToNum(Call(r_386, V.Undef)) * System.Math.PI) * 2D);
-d_388 = (ToNum(Call(P_11, V.Undef, t_384, ((V)(0D)), ((V)(1.4)))) * (14D + (ToNum(Call(r_386, V.Undef)) * 26D)));
-return NewObj(4).Put("x", ((V)((208D + (FdLibm.Cos(a_387) * d_388))))).Put("y", ((V)(((120D + ((FdLibm.Sin(a_387) * d_388) * 0.7)) - (ToNum(t_384) * 8D))))).Put("k", ((V)((0.6 + (ToNum(t_384) * 0.7))))).Put("o", ((V)((0.85 * (1D - ToNum(Call(P_11, V.Undef, t_384, ((V)(1D)), ((V)(2.4)), GetC(E_12, "lin", ref _ic[107])))))))).V;
+r_413 = Call(rnd_29, V.Undef, Add(i_410, ((V)(40D))));
+a_414 = ((ToNum(Call(r_413, V.Undef)) * System.Math.PI) * 2D);
+d_415 = (ToNum(Call(P_11, V.Undef, t_411, ((V)(0D)), ((V)(1.4)))) * (14D + (ToNum(Call(r_413, V.Undef)) * 26D)));
+return Lit(ref _sh[52], _ln[52], ((V)((208D + (FdLibm.Cos(a_414) * d_415)))), ((V)(((120D + ((FdLibm.Sin(a_414) * d_415) * 0.7)) - (ToNum(t_411) * 8D)))), ((V)((0.6 + (ToNum(t_411) * 0.7)))), ((V)((0.85 * (1D - ToNum(Call(P_11, V.Undef, t_411, ((V)(1D)), ((V)(2.4)), GetC(E_12, "lin", ref _ic416[88]))))))));
 return default;
 }, 2, "", true));
-cb_376 = Call(parts_23, V.Undef, GetC(B_369, "act", ref _ic[108]), ((V)(3D)), ((V)("width:3px;height:3px;border-radius:50%;background:#c98a4a;z-index:9;")), V.Null, Fn((V _arrowThis398, int _argc389, V i_395, V t_396, V s_397, V _a394, V[] _rest390) => {
+cb_402 = Call(parts_23, V.Undef, GetC(B_395, "act", ref _ic403[89]), ((V)(3D)), ((V)("width:3px;height:3px;border-radius:50%;background:#c98a4a;z-index:9;")), V.Null, Fn((V _arrowThis426, int _argc417, V i_423, V t_424, V s_425, V _a422, V[] _rest418) => {
 return V.Null;
 }, 3, "", true));
-return Fn((V _arrowThis406, int _argc399, V t_405, V _a402, V _a403, V _a404, V[] _rest400) => {
-V js_407 = default;
-Call(put_15, V.Undef, lamp_374, ((V)(230D)), ((V)(152D)), ((V)(1.2)), ((V)(0D)), ((V)(1D)));
-js_407 = (GtN(t_405, 0.4) ? Call(go_19, V.Undef, t_405, Arr(Arr(((V)(0.4)), ((V)(210D)), ((V)(150D)), NewObj(1).Put("m", ((V)("float"))).V), Arr(((V)(1.2)), ((V)(210D)), ((V)(118D)))), NewObj(3).Put("m", ((V)("float"))).Put("gy", ((V)(150D))).Put("f", ((V)("front"))).V) : V.Null);
-if (Truthy(js_407)) {
-Set(js_407, "k", Call(P_11, V.Undef, t_405, ((V)(0.4)), ((V)(1D)), GetC(E_12, "back", ref _ic[109])));
+return Fn((V _arrowThis434, int _argc427, V t_433, V _a430, V _a431, V _a432, V[] _rest428) => {
+MC[] _mc437 = _mc;
+IC[] _ic436 = _ic;
+V js_435 = default;
+Call(put_15, V.Undef, lamp_400, ((V)(230D)), ((V)(152D)), ((V)(1.2)), ((V)(0D)), ((V)(1D)));
+js_435 = (GtN(t_433, 0.4) ? Call(go_19, V.Undef, t_433, Arr(Arr(((V)(0.4)), ((V)(210D)), ((V)(150D)), Lit(ref _sh[53], _ln[53], ((V)("float")))), Arr(((V)(1.2)), ((V)(210D)), ((V)(118D)))), Lit(ref _sh[54], _ln[54], ((V)("float")), ((V)(150D)), ((V)("front")))) : V.Null);
+if (Truthy(js_435)) {
+SetC(js_435, "k", Call(P_11, V.Undef, t_433, ((V)(0.4)), ((V)(1D)), GetC(E_12, "back", ref _ic436[90])), ref _ic436[91]);
 }
-Call(pose_18, V.Undef, j_372, js_407);
-Call(sm_375, V.Undef, t_405);
-InvokeC(b_370, "put", ref _ic[110], NewObj(5).Put("x", ((V)(80D))).Put("y", ((V)(((150D - (FdLibm.Sin((ToNum(t_405) * 2.4)) * 3D)) - (LtN(t_405, 1.2) ? (ToNum(Call(P_11, V.Undef, t_405, ((V)(0.2)), ((V)(0.5)))) * 10D) : 0D))))).Put("v", ((V)("front"))).Put("gy", ((V)(FY_32))).Put("r", ((V)(((GtN(t_405, 3D) && LtN(t_405, 5D)) ? (FdLibm.Sin((ToNum(t_405) * 14D)) * 5D) : 0D)))).V);
-InvokeC(h_371, "put", ref _ic[111], NewObj(3).Put("x", ((V)(46D))).Put("y", ((V)((FY_32 - ((GtN(t_405, 0.3) && LtN(t_405, 0.7)) ? 8D : 0D))))).Put("v", ((V)("front"))).V);
-InvokeC(B_369, "upd", ref _ic[112], t_405, NewObj(2).Put("flash", ((V)(((1D - ToNum(Call(P_11, V.Undef, t_405, ((V)(0D)), ((V)(0.4))))) * 0.6)))).Put("dark", ((V)(0.32))).V);
-Call(lines_22, V.Undef, sp_373, t_405, Arr(Arr(((V)(2D)), ((V)(6D)), ((V)("Oops! I wished for a snack!")), ((V)("j"))), Arr(((V)(6.4)), ((V)(9.6)), ((V)("You?!")), ((V)("b")))), NewObj(2).Put("j", (js_407 is var _t408 && !Truthy(_t408) ? _t408 : Arr(GetC(js_407, "x", ref _ic[113]), ((V)((ToNum(GetC(js_407, "y", ref _ic[114])) - 66D)))))).Put("b", Arr(((V)(80D)), ((V)(92D)))).V);
+Call(pose_18, V.Undef, j_398, js_435);
+Call(sm_401, V.Undef, t_433);
+InvokeC(b_396, "put", ref _mc437[36], Lit(ref _sh[55], _ln[55], ((V)(80D)), ((V)(((150D - (FdLibm.Sin((ToNum(t_433) * 2.4)) * 3D)) - (LtN(t_433, 1.2) ? (ToNum(Call(P_11, V.Undef, t_433, ((V)(0.2)), ((V)(0.5)))) * 10D) : 0D)))), ((V)("front")), ((V)(FY_32)), ((V)(((GtN(t_433, 3D) && LtN(t_433, 5D)) ? (FdLibm.Sin((ToNum(t_433) * 14D)) * 5D) : 0D)))));
+InvokeC(h_397, "put", ref _mc437[37], Lit(ref _sh[56], _ln[56], ((V)(46D)), ((V)((FY_32 - ((GtN(t_433, 0.3) && LtN(t_433, 0.7)) ? 8D : 0D)))), ((V)("front"))));
+InvokeC(B_395, "upd", ref _mc437[38], t_433, Lit(ref _sh[57], _ln[57], ((V)(((1D - ToNum(Call(P_11, V.Undef, t_433, ((V)(0D)), ((V)(0.4))))) * 0.6))), ((V)(0.32))));
+Call(lines_22, V.Undef, sp_399, t_433, Arr(Arr(((V)(2D)), ((V)(6D)), ((V)("Oops! I wished for a snack!")), ((V)("j"))), Arr(((V)(6.4)), ((V)(9.6)), ((V)("You?!")), ((V)("b")))), Lit(ref _sh[58], _ln[58], (js_435 is var _t438 && !Truthy(_t438) ? _t438 : Arr(GetC(js_435, "x", ref _ic436[92]), ((V)((ToNum(GetC(js_435, "y", ref _ic436[93])) - 66D))))), Arr(((V)(80D)), ((V)(92D)))));
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-InvokeC(S_109, "push", ref _ic[131], NewObj(5).Put("a", ((V)(110D))).Put("b", ((V)(120D))).Put("rgb", ((V)("255,210,150"))).Put("outF", (false ? V.True : V.False)).Put("mk", Fn((V _self409, int _argc410, V L_416, V _a413, V _a414, V _a415, V[] _rest411) => {
-V B_417 = default;
-V sp_418 = default;
-V pie_419 = default;
-V b_420 = default;
-V h_421 = default;
-V cast_422 = default;
-V j_423 = default;
-V swirl_424 = default;
-V end_425 = default;
-if (_self409.IsNullish) _self409 = GlobalV;
-B_417 = Call(bakery_39, V.Undef, L_416, ((V)(19D)));
-sp_418 = Call(bub_21, V.Undef, L_416);
-pie_419 = Call(D_10, V.Undef, GetC(B_417, "act", ref _ic[116]), ((V)("left:0;top:0;display:none;z-index:4;")), PIE_38);
-b_420 = Call(boo_40, V.Undef, GetC(B_417, "act", ref _ic[117]));
-h_421 = Call(hoot_41, V.Undef, GetC(B_417, "act", ref _ic[118]));
-cast_422 = InvokeC(Arr(((V)("mochi")), ((V)("puddi")), ((V)("chip"))), "map", ref _ic[120], Fn((V _arrowThis433, int _argc426, V k_432, V _a429, V _a430, V _a431, V[] _rest427) => {
-return Call(actor_17, V.Undef, GetC(B_417, "act", ref _ic[119]), k_432, ((V)((W_33 - 8D))));
+PushC(S_113, ref _mc145[46], NewObj(5).Put("a", ((V)(110D))).Put("b", ((V)(120D))).Put("rgb", ((V)("255,210,150"))).Put("outF", (false ? V.True : V.False)).Put("mk", Fn((V _self439, int _argc440, V L_446, V _a443, V _a444, V _a445, V[] _rest441) => {
+MC[] _mc466 = _mc;
+IC[] _ic456 = _ic;
+V B_447 = default;
+V sp_448 = default;
+V pie_449 = default;
+V b_450 = default;
+V h_451 = default;
+V cast_452 = default;
+V j_453 = default;
+V swirl_454 = default;
+V end_455 = default;
+if (_self439.IsNullish) _self439 = GlobalV;
+B_447 = Call(bakery_39, V.Undef, L_446, ((V)(19D)));
+sp_448 = Call(bub_21, V.Undef, L_446);
+pie_449 = Call(D_10, V.Undef, GetC(B_447, "act", ref _ic456[94]), ((V)("left:0;top:0;display:none;z-index:4;")), PIE_38);
+b_450 = Call(boo_40, V.Undef, GetC(B_447, "act", ref _ic456[95]));
+h_451 = Call(hoot_41, V.Undef, GetC(B_447, "act", ref _ic456[96]));
+cast_452 = InvokeC(Arr(((V)("mochi")), ((V)("puddi")), ((V)("chip"))), "map", ref _mc466[40], Fn((V _arrowThis464, int _argc457, V k_463, V _a460, V _a461, V _a462, V[] _rest458) => {
+IC[] _ic465 = _ic;
+return Call(actor_17, V.Undef, GetC(B_447, "act", ref _ic465[97]), k_463, ((V)((W_33 - 8D))));
 }, 1, "", true));
-j_423 = Call(actor_17, V.Undef, GetC(B_417, "act", ref _ic[121]), ((V)("jinni")), ((V)(W_33)));
-swirl_424 = Call(parts_23, V.Undef, GetC(B_417, "act", ref _ic[122]), ((V)(12D)), ((V)("width:8px;height:8px;z-index:9;")), ((V)("<svg viewBox=\"0 0 10 10\" width=\"8\" height=\"8\"><path d=\"M5 0 L6 4 L10 5 L6 6 L5 10 L4 6 L0 5 L4 4Z\" fill=\"#fff3b0\"></path></svg>")), Fn((V _arrowThis442, int _argc434, V i_440, V t_441, V _a438, V _a439, V[] _rest435) => {
-double a_443 = 0;
-double r_444 = 0;
-if (GtN(t_441, 3.5)) {
+j_453 = Call(actor_17, V.Undef, GetC(B_447, "act", ref _ic456[98]), ((V)("jinni")), ((V)(W_33)));
+swirl_454 = Call(parts_23, V.Undef, GetC(B_447, "act", ref _ic456[99]), ((V)(12D)), ((V)("width:8px;height:8px;z-index:9;")), ((V)("<svg viewBox=\"0 0 10 10\" width=\"8\" height=\"8\"><path d=\"M5 0 L6 4 L10 5 L6 6 L5 10 L4 6 L0 5 L4 4Z\" fill=\"#fff3b0\"></path></svg>")), Fn((V _arrowThis475, int _argc467, V i_473, V t_474, V _a471, V _a472, V[] _rest468) => {
+double a_476 = 0;
+double r_477 = 0;
+if (GtN(t_474, 3.5)) {
 return V.Null;
 }
-a_443 = ((ToNum(t_441) * 5D) + (ToNum(i_440) * 0.52));
-r_444 = (40D * (1D - ToNum(Call(P_11, V.Undef, t_441, ((V)(0D)), ((V)(3D))))));
-return NewObj(5).Put("x", ((V)((160D + (FdLibm.Cos(a_443) * r_444))))).Put("y", ((V)((104D + ((FdLibm.Sin(a_443) * r_444) * 0.5))))).Put("k", ((V)(1D))).Put("r", ((V)((a_443 * 50D)))).Put("o", ((V)((1D - ToNum(Call(P_11, V.Undef, t_441, ((V)(2.6)), ((V)(3.5)))))))).V;
+a_476 = ((ToNum(t_474) * 5D) + (ToNum(i_473) * 0.52));
+r_477 = (40D * (1D - ToNum(Call(P_11, V.Undef, t_474, ((V)(0D)), ((V)(3D))))));
+return Lit(ref _sh[59], _ln[59], ((V)((160D + (FdLibm.Cos(a_476) * r_477)))), ((V)((104D + ((FdLibm.Sin(a_476) * r_477) * 0.5)))), ((V)(1D)), ((V)((a_476 * 50D))), ((V)((1D - ToNum(Call(P_11, V.Undef, t_474, ((V)(2.6)), ((V)(3.5))))))));
 return default;
 }, 2, "", true));
-end_425 = Call(D_10, V.Undef, L_416, ((V)("left:0;top:16px;width:320px;text-align:center;font-family:'Creepster',cursive;font-size:22px;color:#c8f08a;text-shadow:0 2px 0 #1a1040;z-index:60;")), ((V)("THE END")));
-return Fn((V _arrowThis452, int _argc445, V t_451, V _a448, V _a449, V _a450, V[] _rest446) => {
-V pk_453 = default;
-double tip_454 = 0;
-pk_453 = Call(P_11, V.Undef, t_451, ((V)(1.4)), ((V)(2.2)), GetC(E_12, "back", ref _ic[123]));
-Call(put_15, V.Undef, pie_419, ((V)(160D)), ((V)(108D)), ((V)((1.05 * ToNum(pk_453)))), ((V)(0D)), ((V)((GtN(pk_453, 0.01) ? 1D : 0D))));
-Call(swirl_424, V.Undef, t_451);
-tip_454 = ((GtN(t_451, 6D) && LtN(t_451, 9D)) ? (8D * FdLibm.Sin((System.Math.PI * ToNum(Call(P_11, V.Undef, t_451, ((V)(6D)), ((V)(9D)), GetC(E_12, "lin", ref _ic[124])))))) : 0D);
-InvokeC(b_420, "put", ref _ic[125], NewObj(2).Spread(Call(dance_20, V.Undef, t_451, ((V)(60D)), ((V)(150D)), ((V)("bounce")), ((V)(0.5)), ((V)(0.2)))).Put("gy", ((V)(FY_32))).V, NewObj(1).Put("tip", ((V)(tip_454))).V);
-InvokeC(h_421, "put", ref _ic[126], NewObj(1).Spread(Call(dance_20, V.Undef, t_451, ((V)(280D)), ((V)(FY_32)), ((V)("bounce")), ((V)(0.5)), ((V)(0.5)))).V);
-InvokeC(cast_422, "forEach", ref _ic[127], Fn((V _arrowThis463, int _argc455, V n_461, V i_462, V _a459, V _a460, V[] _rest456) => {
-return Call(pose_18, V.Undef, n_461, Call(dance_20, V.Undef, t_451, GetK(Arr(((V)(96D)), ((V)(128D)), ((V)(200D))), i_462), ((V)((FY_32 + 4D))), ((V)((SEqN(i_462, 1D) ? "sway" : "bounce"))), ((V)(0.5)), ((V)((ToNum(i_462) * 0.3)))));
+end_455 = Call(D_10, V.Undef, L_446, ((V)("left:0;top:16px;width:320px;text-align:center;font-family:'Creepster',cursive;font-size:22px;color:#c8f08a;text-shadow:0 2px 0 #1a1040;z-index:60;")), ((V)("THE END")));
+return Fn((V _arrowThis485, int _argc478, V t_484, V _a481, V _a482, V _a483, V[] _rest479) => {
+MC[] _mc489 = _mc;
+IC[] _ic488 = _ic;
+V pk_486 = default;
+double tip_487 = 0;
+pk_486 = Call(P_11, V.Undef, t_484, ((V)(1.4)), ((V)(2.2)), GetC(E_12, "back", ref _ic488[100]));
+Call(put_15, V.Undef, pie_449, ((V)(160D)), ((V)(108D)), ((V)((1.05 * ToNum(pk_486)))), ((V)(0D)), ((V)((GtN(pk_486, 0.01) ? 1D : 0D))));
+Call(swirl_454, V.Undef, t_484);
+tip_487 = ((GtN(t_484, 6D) && LtN(t_484, 9D)) ? (8D * FdLibm.Sin((System.Math.PI * ToNum(Call(P_11, V.Undef, t_484, ((V)(6D)), ((V)(9D)), GetC(E_12, "lin", ref _ic488[101])))))) : 0D);
+InvokeC(b_450, "put", ref _mc489[41], NewObj(2).Spread(Call(dance_20, V.Undef, t_484, ((V)(60D)), ((V)(150D)), ((V)("bounce")), ((V)(0.5)), ((V)(0.2)))).Put("gy", ((V)(FY_32))).V, Lit(ref _sh[60], _ln[60], ((V)(tip_487))));
+InvokeC(h_451, "put", ref _mc489[42], NewObj(1).Spread(Call(dance_20, V.Undef, t_484, ((V)(280D)), ((V)(FY_32)), ((V)("bounce")), ((V)(0.5)), ((V)(0.5)))).V);
+InvokeC(cast_452, "forEach", ref _mc489[43], Fn((V _arrowThis498, int _argc490, V n_496, V i_497, V _a494, V _a495, V[] _rest491) => {
+return Call(pose_18, V.Undef, n_496, Call(dance_20, V.Undef, t_484, GetK(Arr(((V)(96D)), ((V)(128D)), ((V)(200D))), i_497), ((V)((FY_32 + 4D))), ((V)((SEqN(i_497, 1D) ? "sway" : "bounce"))), ((V)(0.5)), ((V)((ToNum(i_497) * 0.3)))));
 }, 2, "", true));
-Call(pose_18, V.Undef, j_423, NewObj(4).Put("x", ((V)(240D))).Put("y", ((V)((140D + (FdLibm.Sin((ToNum(t_451) * 2.4)) * 3D))))).Put("v", ((V)("front"))).Put("gy", ((V)((FY_32 + 4D)))).V);
-InvokeC(B_417, "upd", ref _ic[128], t_451, NewObj(1).Put("dark", ((V)(0.2))).V);
-Set(GetC(end_425, "style", ref _ic[130]), "opacity", InvokeC(Call(P_11, V.Undef, t_451, ((V)(8D)), ((V)(8.8))), "toFixed", ref _ic[129], ((V)(3D))));
-Call(lines_22, V.Undef, sp_418, t_451, Arr(Arr(((V)(2.4)), ((V)(5.6)), ((V)("A new Moon Pie for everyone!")), ((V)("j"))), Arr(((V)(6D)), ((V)(9.2)), ((V)("Case closed!")), ((V)("b")))), NewObj(2).Put("j", Arr(((V)(240D)), ((V)(76D)))).Put("b", Arr(((V)(60D)), ((V)(90D)))).V);
+Call(pose_18, V.Undef, j_453, Lit(ref _sh[61], _ln[61], ((V)(240D)), ((V)((140D + (FdLibm.Sin((ToNum(t_484) * 2.4)) * 3D)))), ((V)("front")), ((V)((FY_32 + 4D)))));
+InvokeC(B_447, "upd", ref _mc489[44], t_484, Lit(ref _sh[62], _ln[62], ((V)(0.2))));
+SetC(GetC(end_455, "style", ref _ic488[102]), "opacity", InvokeC(Call(P_11, V.Undef, t_484, ((V)(8D)), ((V)(8.8))), "toFixed", ref _mc489[45], ((V)(3D))), ref _ic488[103]);
+Call(lines_22, V.Undef, sp_448, t_484, Arr(Arr(((V)(2.4)), ((V)(5.6)), ((V)("A new Moon Pie for everyone!")), ((V)("j"))), Arr(((V)(6D)), ((V)(9.2)), ((V)("Case closed!")), ((V)("b")))), Lit(ref _sh[63], _ln[63], Arr(((V)(240D)), ((V)(76D))), Arr(((V)(60D)), ((V)(90D)))));
 return default;
 }, 1, "", true);
 return default;
 }, 1, "mk", false)).V);
-return Call(film_27, V.Undef, S_109, NewObj(1).Put("rgb", ((V)("120,140,255"))).V);
+return Call(film_27, V.Undef, S_113, Lit(ref _sh[64], _ln[64], ((V)("120,140,255"))));
 return default;
 }, 0, "mk", false);
-score_43 = Fn((V _self464, int _argc465, V Q_471, V _a468, V _a469, V _a470, V[] _rest466) => {
-V I_472 = default;
-double B_473 = 0;
-V WALK_474 = default;
-V walk_475 = default;
-if (_self464.IsNullish) _self464 = GlobalV;
-I_472 = Call(snd_28, V.Undef, Q_471);
-B_473 = 0.5;
-InvokeC(I_472, "thunder", ref _ic[132], ((V)(0.1)), ((V)(0.25)));
-Invoke(I_472, "pad", ((V)(0D)), Arr(((V)(38D)), ((V)(45D)), ((V)(50D))), ((V)(7D)), ((V)(0.025)), ((V)("sawtooth")), ((V)(500D)));
-InvokeC(I_472, "theremin", ref _ic[133], ((V)(1D)), ((V)(440D)), ((V)(660D)), ((V)(2.4)));
-InvokeC(I_472, "theremin", ref _ic[134], ((V)(3.6)), ((V)(620D)), ((V)(415D)), ((V)(2.6)));
-InvokeC(I_472, "thunder", ref _ic[135], ((V)(8.5)));
-InvokeC(I_472, "thunder", ref _ic[136], ((V)(11.2)), ((V)(0.3)));
-Invoke(I_472, "pad", ((V)(7D)), Arr(((V)(37D)), ((V)(44D)), ((V)(49D))), ((V)(7D)), ((V)(0.025)), ((V)("sawtooth")), ((V)(500D)));
-Invoke(I_472, "theremin", ((V)(9.2)), ((V)(330D)), ((V)(523D)), ((V)(3.2)), ((V)(0.07)));
-WALK_474 = Arr(((V)(50D)), ((V)(53D)), ((V)(57D)), ((V)(56D)), ((V)(55D)), ((V)(53D)), ((V)(52D)), ((V)(49D)), ((V)(50D)), ((V)(57D)), ((V)(53D)), ((V)(50D)), ((V)(45D)), ((V)(48D)), ((V)(49D)), ((V)(52D)));
-walk_475 = Fn((V _arrowThis488, int _argc476, V t0_482, V t1_483, V _a480, V _a481, V[] _rest477) => {
-V up_485 = default;
-V v_487 = default;
-{ V _t484 = _a480; if (_t484.IsUndef) _t484 = ((V)(0D));
-up_485 = _t484; }
-{ V _t486 = _a481; if (_t486.IsUndef) _t486 = ((V)(0.09));
-v_487 = _t486; }
-return InvokeC(I_472, "beat", ref _ic[139], t0_482, t1_483, ((V)(B_473)), Fn((V _arrowThis497, int _argc489, V t_495, V i_496, V _a493, V _a494, V[] _rest490) => {
-InvokeC(I_472, "pluck", ref _ic[137], t_495, Add(((V)((ToNum(GetIdx(WALK_474, (ToNum(i_496) % 16D))) - 12D))), up_485), ((V)(0.22)), v_487);
-if (NumTruthy((ToNum(i_496) % 2D))) {
-InvokeC(I_472, "hat", ref _ic[138], Add(t_495, ((V)((B_473 / 2D)))), ((V)(0.025)));
+score_43 = Fn((V _self499, int _argc500, V Q_506, V _a503, V _a504, V _a505, V[] _rest501) => {
+MC[] _mc511 = _mc;
+V I_507 = default;
+double B_508 = 0;
+V WALK_509 = default;
+V walk_510 = default;
+if (_self499.IsNullish) _self499 = GlobalV;
+I_507 = Call(snd_28, V.Undef, Q_506);
+B_508 = 0.5;
+InvokeC(I_507, "thunder", ref _mc511[47], ((V)(0.1)), ((V)(0.25)));
+Invoke(I_507, "pad", ((V)(0D)), Arr(((V)(38D)), ((V)(45D)), ((V)(50D))), ((V)(7D)), ((V)(0.025)), ((V)("sawtooth")), ((V)(500D)));
+InvokeC(I_507, "theremin", ref _mc511[48], ((V)(1D)), ((V)(440D)), ((V)(660D)), ((V)(2.4)));
+InvokeC(I_507, "theremin", ref _mc511[49], ((V)(3.6)), ((V)(620D)), ((V)(415D)), ((V)(2.6)));
+InvokeC(I_507, "thunder", ref _mc511[50], ((V)(8.5)));
+InvokeC(I_507, "thunder", ref _mc511[51], ((V)(11.2)), ((V)(0.3)));
+Invoke(I_507, "pad", ((V)(7D)), Arr(((V)(37D)), ((V)(44D)), ((V)(49D))), ((V)(7D)), ((V)(0.025)), ((V)("sawtooth")), ((V)(500D)));
+Invoke(I_507, "theremin", ((V)(9.2)), ((V)(330D)), ((V)(523D)), ((V)(3.2)), ((V)(0.07)));
+WALK_509 = Arr(((V)(50D)), ((V)(53D)), ((V)(57D)), ((V)(56D)), ((V)(55D)), ((V)(53D)), ((V)(52D)), ((V)(49D)), ((V)(50D)), ((V)(57D)), ((V)(53D)), ((V)(50D)), ((V)(45D)), ((V)(48D)), ((V)(49D)), ((V)(52D)));
+walk_510 = Fn((V _arrowThis524, int _argc512, V t0_518, V t1_519, V _a516, V _a517, V[] _rest513) => {
+MC[] _mc535 = _mc;
+V up_521 = default;
+V v_523 = default;
+{ V _t520 = _a516; if (_t520.IsUndef) _t520 = ((V)(0D));
+up_521 = _t520; }
+{ V _t522 = _a517; if (_t522.IsUndef) _t522 = ((V)(0.09));
+v_523 = _t522; }
+return InvokeC(I_507, "beat", ref _mc535[54], t0_518, t1_519, ((V)(B_508)), Fn((V _arrowThis533, int _argc525, V t_531, V i_532, V _a529, V _a530, V[] _rest526) => {
+MC[] _mc534 = _mc;
+InvokeC(I_507, "pluck", ref _mc534[52], t_531, Add(((V)((ToNum(GetIdx(WALK_509, (ToNum(i_532) % 16D))) - 12D))), up_521), ((V)(0.22)), v_523);
+if (NumTruthy((ToNum(i_532) % 2D))) {
+InvokeC(I_507, "hat", ref _mc534[53], Add(t_531, ((V)((B_508 / 2D)))), ((V)(0.025)));
 }
-if (((ToNum(i_496) % 8D) == 0D)) {
-Invoke(I_472, "pad", t_495, Arr(Add(((V)(62D)), up_485), Add(((V)(65D)), up_485), Add(((V)(69D)), up_485)), ((V)((B_473 * 8D))), ((V)(0.012)), ((V)("triangle")), ((V)(1200D)));
+if (((ToNum(i_532) % 8D) == 0D)) {
+Invoke(I_507, "pad", t_531, Arr(Add(((V)(62D)), up_521), Add(((V)(65D)), up_521), Add(((V)(69D)), up_521)), ((V)((B_508 * 8D))), ((V)(0.012)), ((V)("triangle")), ((V)(1200D)));
 }
 return default;
 }, 2, "", true));
 }, 4, "", true);
-Call(walk_475, V.Undef, ((V)(14D)), ((V)(36D)));
-InvokeC(I_472, "bell", ref _ic[140], ((V)(16.5)), ((V)(86D)), ((V)(1D)), ((V)(0.04)));
-InvokeC(I_472, "bell", ref _ic[141], ((V)(16.8)), ((V)(81D)), ((V)(1D)), ((V)(0.04)));
-InvokeC(I_472, "hoot", ref _ic[142], ((V)(20.2)));
-InvokeC(I_472, "sneeze", ref _ic[143], ((V)(34.4)));
-InvokeC(I_472, "poof", ref _ic[144], ((V)(36.2)), ((V)(0.25)));
-InvokeC(I_472, "boing", ref _ic[145], ((V)(36.7)));
-Call(walk_475, V.Undef, ((V)(37D)), ((V)(62D)));
-InvokeC(I_472, "chirp", ref _ic[146], ((V)(53.1)), ((V)(0.06)));
-InvokeC(I_472, "boing", ref _ic[147], ((V)(53D)), ((V)(0.08)));
-InvokeC(I_472, "tone", ref _ic[148], ((V)(62.2)), ((V)(240D)), ((V)(0.4)), NewObj(4).Put("to", ((V)(60D))).Put("slide", ((V)(0.35))).Put("vol", ((V)(0.12))).Put("type", ((V)("triangle"))).V);
-Invoke(I_472, "pad", ((V)(62.4)), Arr(((V)(34D)), ((V)(41D))), ((V)(9.5)), ((V)(0.03)), ((V)("sawtooth")), ((V)(300D)));
-InvokeC(I_472, "beat", ref _ic[151], ((V)(63D)), ((V)(72D)), ((V)(0.75)), Fn((V _arrowThis506, int _argc498, V t_504, V i_505, V _a502, V _a503, V[] _rest499) => {
-InvokeC(I_472, "kick", ref _ic[149], t_504, ((V)(0.25)));
-InvokeC(I_472, "kick", ref _ic[150], Add(t_504, ((V)(0.18))), ((V)(0.18)));
+Call(walk_510, V.Undef, ((V)(14D)), ((V)(36D)));
+InvokeC(I_507, "bell", ref _mc511[55], ((V)(16.5)), ((V)(86D)), ((V)(1D)), ((V)(0.04)));
+InvokeC(I_507, "bell", ref _mc511[56], ((V)(16.8)), ((V)(81D)), ((V)(1D)), ((V)(0.04)));
+InvokeC(I_507, "hoot", ref _mc511[57], ((V)(20.2)));
+InvokeC(I_507, "sneeze", ref _mc511[58], ((V)(34.4)));
+InvokeC(I_507, "poof", ref _mc511[59], ((V)(36.2)), ((V)(0.25)));
+InvokeC(I_507, "boing", ref _mc511[60], ((V)(36.7)));
+Call(walk_510, V.Undef, ((V)(37D)), ((V)(62D)));
+InvokeC(I_507, "chirp", ref _mc511[61], ((V)(53.1)), ((V)(0.06)));
+InvokeC(I_507, "boing", ref _mc511[62], ((V)(53D)), ((V)(0.08)));
+InvokeC(I_507, "tone", ref _mc511[63], ((V)(62.2)), ((V)(240D)), ((V)(0.4)), Lit(ref _sh[65], _ln[65], ((V)(60D)), ((V)(0.35)), ((V)(0.12)), ((V)("triangle"))));
+Invoke(I_507, "pad", ((V)(62.4)), Arr(((V)(34D)), ((V)(41D))), ((V)(9.5)), ((V)(0.03)), ((V)("sawtooth")), ((V)(300D)));
+InvokeC(I_507, "beat", ref _mc511[66], ((V)(63D)), ((V)(72D)), ((V)(0.75)), Fn((V _arrowThis544, int _argc536, V t_542, V i_543, V _a540, V _a541, V[] _rest537) => {
+MC[] _mc545 = _mc;
+InvokeC(I_507, "kick", ref _mc545[64], t_542, ((V)(0.25)));
+InvokeC(I_507, "kick", ref _mc545[65], Add(t_542, ((V)(0.18))), ((V)(0.18)));
 return default;
 }, 2, "", true));
-Invoke(I_472, "theremin", ((V)(65D)), ((V)(300D)), ((V)(390D)), ((V)(2.5)), ((V)(0.06)));
-Invoke(I_472, "theremin", ((V)(67.6)), ((V)(390D)), ((V)(280D)), ((V)(3.4)), ((V)(0.06)));
-InvokeC(I_472, "tone", ref _ic[152], ((V)(72D)), ((V)(400D)), ((V)(0.2)), NewObj(3).Put("to", ((V)(1200D))).Put("slide", ((V)(0.15))).Put("vol", ((V)(0.06))).V);
-InvokeC(I_472, "sparkle", ref _ic[153], ((V)(72.1)), ((V)(79D)));
-InvokeC(I_472, "pluck", ref _ic[154], ((V)(74.2)), ((V)(72D)), ((V)(0.2)));
-InvokeC(I_472, "pluck", ref _ic[155], ((V)(74.4)), ((V)(76D)), ((V)(0.2)));
-InvokeC(I_472, "pluck", ref _ic[156], ((V)(74.6)), ((V)(79D)), ((V)(0.3)));
-Call(walk_475, V.Undef, ((V)(76D)), ((V)(86D)), ((V)(5D)), ((V)(0.08)));
-InvokeC(I_472, "beat", ref _ic[159], ((V)(86D)), ((V)(100D)), ((V)(B_473)), Fn((V _arrowThis515, int _argc507, V t_513, V i_514, V _a511, V _a512, V[] _rest508) => {
-InvokeC(I_472, "pluck", ref _ic[157], t_513, ((V)((ToNum(GetIdx(WALK_474, (ToNum(i_514) % 16D))) - 7D))), ((V)(0.2)), ((V)(0.08)));
-if (NumTruthy((ToNum(i_514) % 2D))) {
-InvokeC(I_472, "hat", ref _ic[158], Add(t_513, ((V)((B_473 / 2D)))), ((V)(0.02)));
+Invoke(I_507, "theremin", ((V)(65D)), ((V)(300D)), ((V)(390D)), ((V)(2.5)), ((V)(0.06)));
+Invoke(I_507, "theremin", ((V)(67.6)), ((V)(390D)), ((V)(280D)), ((V)(3.4)), ((V)(0.06)));
+InvokeC(I_507, "tone", ref _mc511[67], ((V)(72D)), ((V)(400D)), ((V)(0.2)), Lit(ref _sh[66], _ln[66], ((V)(1200D)), ((V)(0.15)), ((V)(0.06))));
+InvokeC(I_507, "sparkle", ref _mc511[68], ((V)(72.1)), ((V)(79D)));
+InvokeC(I_507, "pluck", ref _mc511[69], ((V)(74.2)), ((V)(72D)), ((V)(0.2)));
+InvokeC(I_507, "pluck", ref _mc511[70], ((V)(74.4)), ((V)(76D)), ((V)(0.2)));
+InvokeC(I_507, "pluck", ref _mc511[71], ((V)(74.6)), ((V)(79D)), ((V)(0.3)));
+Call(walk_510, V.Undef, ((V)(76D)), ((V)(86D)), ((V)(5D)), ((V)(0.08)));
+InvokeC(I_507, "beat", ref _mc511[74], ((V)(86D)), ((V)(100D)), ((V)(B_508)), Fn((V _arrowThis554, int _argc546, V t_552, V i_553, V _a550, V _a551, V[] _rest547) => {
+MC[] _mc555 = _mc;
+InvokeC(I_507, "pluck", ref _mc555[72], t_552, ((V)((ToNum(GetIdx(WALK_509, (ToNum(i_553) % 16D))) - 7D))), ((V)(0.2)), ((V)(0.08)));
+if (NumTruthy((ToNum(i_553) % 2D))) {
+InvokeC(I_507, "hat", ref _mc555[73], Add(t_552, ((V)((B_508 / 2D)))), ((V)(0.02)));
 }
 return default;
 }, 2, "", true));
-Invoke(I_472, "theremin", ((V)(88D)), ((V)(392D)), ((V)(466D)), ((V)(3D)), ((V)(0.05)));
-InvokeC(I_472, "beat", ref _ic[161], ((V)(94D)), ((V)(100D)), ((V)(0.07)), Fn((V _arrowThis524, int _argc516, V t_522, V i_523, V _a520, V _a521, V[] _rest517) => {
-return InvokeC(I_472, "noise", ref _ic[160], t_522, ((V)(0.03)), NewObj(4).Put("ft", ((V)("bandpass"))).Put("f", ((V)(2600D))).Put("q", ((V)(2D))).Put("vol", ((V)((0.02 + (0.02 * ((ToNum(t_522) - 94D) / 6D)))))).V);
+Invoke(I_507, "theremin", ((V)(88D)), ((V)(392D)), ((V)(466D)), ((V)(3D)), ((V)(0.05)));
+InvokeC(I_507, "beat", ref _mc511[76], ((V)(94D)), ((V)(100D)), ((V)(0.07)), Fn((V _arrowThis564, int _argc556, V t_562, V i_563, V _a560, V _a561, V[] _rest557) => {
+MC[] _mc565 = _mc;
+return InvokeC(I_507, "noise", ref _mc565[75], t_562, ((V)(0.03)), Lit(ref _sh[67], _ln[67], ((V)("bandpass")), ((V)(2600D)), ((V)(2D)), ((V)((0.02 + (0.02 * ((ToNum(t_562) - 94D) / 6D)))))));
 }, 2, "", true));
-InvokeC(I_472, "poof", ref _ic[162], ((V)(100.3)), ((V)(0.3)));
-InvokeC(I_472, "crash", ref _ic[163], ((V)(100.3)), ((V)(0.08)));
-InvokeC(Arr(((V)(72D)), ((V)(76D)), ((V)(79D)), ((V)(83D)), ((V)(86D)), ((V)(91D))), "forEach", ref _ic[165], Fn((V _arrowThis533, int _argc525, V m_531, V k_532, V _a529, V _a530, V[] _rest526) => {
-return InvokeC(I_472, "bell", ref _ic[164], ((V)((100.5 + (ToNum(k_532) * 0.07)))), m_531, ((V)(0.7)), ((V)(0.05)));
+InvokeC(I_507, "poof", ref _mc511[77], ((V)(100.3)), ((V)(0.3)));
+InvokeC(I_507, "crash", ref _mc511[78], ((V)(100.3)), ((V)(0.08)));
+InvokeC(Arr(((V)(72D)), ((V)(76D)), ((V)(79D)), ((V)(83D)), ((V)(86D)), ((V)(91D))), "forEach", ref _mc511[80], Fn((V _arrowThis574, int _argc566, V m_572, V k_573, V _a570, V _a571, V[] _rest567) => {
+MC[] _mc575 = _mc;
+return InvokeC(I_507, "bell", ref _mc575[79], ((V)((100.5 + (ToNum(k_573) * 0.07)))), m_572, ((V)(0.7)), ((V)(0.05)));
 }, 2, "", true));
-InvokeC(I_472, "pluck", ref _ic[166], ((V)(102D)), ((V)(64D)), ((V)(0.2)));
-InvokeC(I_472, "pluck", ref _ic[167], ((V)(102.25)), ((V)(67D)), ((V)(0.2)));
-InvokeC(I_472, "pluck", ref _ic[168], ((V)(102.5)), ((V)(71D)), ((V)(0.4)));
-InvokeC(I_472, "timp", ref _ic[169], ((V)(106.4)), ((V)(0.3)));
-InvokeC(I_472, "brass", ref _ic[170], ((V)(106.4)), ((V)(57D)), ((V)(1.2)), ((V)(0.04)));
-InvokeC(I_472, "sparkle", ref _ic[171], ((V)(110.4)), ((V)(79D)));
-InvokeC(I_472, "sparkle", ref _ic[172], ((V)(111.2)), ((V)(84D)));
-InvokeC(I_472, "crash", ref _ic[173], ((V)(111.4)), ((V)(0.1)));
-InvokeC(I_472, "beat", ref _ic[180], ((V)(111.4)), ((V)(119.4)), ((V)(B_473)), Fn((V _arrowThis542, int _argc534, V t_540, V i_541, V _a538, V _a539, V[] _rest535) => {
-if (((ToNum(i_541) % 2D) == 0D)) {
-InvokeC(I_472, "kick", ref _ic[174], t_540, ((V)(0.4)));
+InvokeC(I_507, "pluck", ref _mc511[81], ((V)(102D)), ((V)(64D)), ((V)(0.2)));
+InvokeC(I_507, "pluck", ref _mc511[82], ((V)(102.25)), ((V)(67D)), ((V)(0.2)));
+InvokeC(I_507, "pluck", ref _mc511[83], ((V)(102.5)), ((V)(71D)), ((V)(0.4)));
+InvokeC(I_507, "timp", ref _mc511[84], ((V)(106.4)), ((V)(0.3)));
+InvokeC(I_507, "brass", ref _mc511[85], ((V)(106.4)), ((V)(57D)), ((V)(1.2)), ((V)(0.04)));
+InvokeC(I_507, "sparkle", ref _mc511[86], ((V)(110.4)), ((V)(79D)));
+InvokeC(I_507, "sparkle", ref _mc511[87], ((V)(111.2)), ((V)(84D)));
+InvokeC(I_507, "crash", ref _mc511[88], ((V)(111.4)), ((V)(0.1)));
+InvokeC(I_507, "beat", ref _mc511[95], ((V)(111.4)), ((V)(119.4)), ((V)(B_508)), Fn((V _arrowThis584, int _argc576, V t_582, V i_583, V _a580, V _a581, V[] _rest577) => {
+MC[] _mc585 = _mc;
+if (((ToNum(i_583) % 2D) == 0D)) {
+InvokeC(I_507, "kick", ref _mc585[89], t_582, ((V)(0.4)));
 } else {
-InvokeC(I_472, "snare", ref _ic[175], t_540, ((V)(0.12)));
+InvokeC(I_507, "snare", ref _mc585[90], t_582, ((V)(0.12)));
 }
-InvokeC(I_472, "hat", ref _ic[176], Add(t_540, ((V)((B_473 / 2D)))), ((V)(0.03)));
-InvokeC(I_472, "bass", ref _ic[177], t_540, ((V)((ToNum(GetIdx(Arr(((V)(50D)), ((V)(50D)), ((V)(55D)), ((V)(55D)), ((V)(57D)), ((V)(57D)), ((V)(50D)), ((V)(50D))), (ToNum(i_541) % 8D))) - 12D))));
-if (((ToNum(i_541) % 4D) == 0D)) {
-V c_543 = default;
-c_543 = GetIdx(Arr(Arr(((V)(62D)), ((V)(66D)), ((V)(69D))), Arr(((V)(67D)), ((V)(71D)), ((V)(74D))), Arr(((V)(69D)), ((V)(73D)), ((V)(76D))), Arr(((V)(62D)), ((V)(66D)), ((V)(69D)))), ((ToNum(i_541) / 4D) % 4D));
-InvokeC(c_543, "forEach", ref _ic[179], Fn((V _arrowThis551, int _argc544, V m_550, V _a547, V _a548, V _a549, V[] _rest545) => {
-return InvokeC(I_472, "brass", ref _ic[178], t_540, m_550, ((V)((B_473 * 3.6))), ((V)(0.025)));
+InvokeC(I_507, "hat", ref _mc585[91], Add(t_582, ((V)((B_508 / 2D)))), ((V)(0.03)));
+InvokeC(I_507, "bass", ref _mc585[92], t_582, ((V)((ToNum(GetIdx(Arr(((V)(50D)), ((V)(50D)), ((V)(55D)), ((V)(55D)), ((V)(57D)), ((V)(57D)), ((V)(50D)), ((V)(50D))), (ToNum(i_583) % 8D))) - 12D))));
+if (((ToNum(i_583) % 4D) == 0D)) {
+V c_586 = default;
+c_586 = GetIdx(Arr(Arr(((V)(62D)), ((V)(66D)), ((V)(69D))), Arr(((V)(67D)), ((V)(71D)), ((V)(74D))), Arr(((V)(69D)), ((V)(73D)), ((V)(76D))), Arr(((V)(62D)), ((V)(66D)), ((V)(69D)))), ((ToNum(i_583) / 4D) % 4D));
+InvokeC(c_586, "forEach", ref _mc585[94], Fn((V _arrowThis594, int _argc587, V m_593, V _a590, V _a591, V _a592, V[] _rest588) => {
+MC[] _mc595 = _mc;
+return InvokeC(I_507, "brass", ref _mc595[93], t_582, m_593, ((V)((B_508 * 3.6))), ((V)(0.025)));
 }, 1, "", true));
 }
 return default;
 }, 2, "", true));
-InvokeC(Arr(((V)(74D)), ((V)(78D)), ((V)(81D)), ((V)(86D))), "forEach", ref _ic[182], Fn((V _arrowThis560, int _argc552, V m_558, V k_559, V _a556, V _a557, V[] _rest553) => {
-return InvokeC(I_472, "lead", ref _ic[181], ((V)((111.4 + (ToNum(k_559) * 2D)))), m_558, ((V)(1.6)), ((V)(0.04)));
+InvokeC(Arr(((V)(74D)), ((V)(78D)), ((V)(81D)), ((V)(86D))), "forEach", ref _mc511[97], Fn((V _arrowThis604, int _argc596, V m_602, V k_603, V _a600, V _a601, V[] _rest597) => {
+MC[] _mc605 = _mc;
+return InvokeC(I_507, "lead", ref _mc605[96], ((V)((111.4 + (ToNum(k_603) * 2D)))), m_602, ((V)(1.6)), ((V)(0.04)));
 }, 2, "", true));
-InvokeC(I_472, "crash", ref _ic[183], ((V)(119.4)), ((V)(0.12)));
-InvokeC(I_472, "brass", ref _ic[184], ((V)(119.4)), ((V)(62D)), ((V)(0.6)), ((V)(0.05)));
+InvokeC(I_507, "crash", ref _mc511[98], ((V)(119.4)), ((V)(0.12)));
+InvokeC(I_507, "brass", ref _mc511[99], ((V)(119.4)), ((V)(62D)), ((V)(0.6)), ((V)(0.05)));
 return default;
 }, 1, "score", false);
-SM_8 = GetC(G("window"), "SquadMovies", ref _ic[185]);
-K_9 = GetC(G("window"), "MK", ref _ic[186]);
-if (((!(Truthy(SM_8)) || !(Truthy(K_9))) || !(Truthy(GetC(SM_8, "def", ref _ic[187]))))) {
+SM_8 = GetC(GV("window", ref _ic606[104]), "SquadMovies", ref _ic606[105]);
+K_9 = GetC(GV("window", ref _ic606[106]), "MK", ref _ic606[107]);
+if (((!(Truthy(SM_8)) || !(Truthy(K_9))) || !(Truthy(GetC(SM_8, "def", ref _ic606[108]))))) {
 return default;
 }
-{ V _t561 = K_9;
-if (_t561.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t561));
-{ V _t562 = Get(_t561, "D");
-D_10 = _t562; }
-{ V _t563 = Get(_t561, "P");
-P_11 = _t563; }
-{ V _t564 = Get(_t561, "E");
-E_12 = _t564; }
-{ V _t565 = Get(_t561, "kf");
-kf_13 = _t565; }
-{ V _t566 = Get(_t561, "win");
-win_14 = _t566; }
-{ V _t567 = Get(_t561, "put");
-put_15 = _t567; }
-{ V _t568 = Get(_t561, "show");
-show_16 = _t568; }
-{ V _t569 = Get(_t561, "actor");
-actor_17 = _t569; }
-{ V _t570 = Get(_t561, "pose");
-pose_18 = _t570; }
-{ V _t571 = Get(_t561, "go");
-go_19 = _t571; }
-{ V _t572 = Get(_t561, "dance");
-dance_20 = _t572; }
-{ V _t573 = Get(_t561, "bub");
-bub_21 = _t573; }
-{ V _t574 = Get(_t561, "lines");
-lines_22 = _t574; }
-{ V _t575 = Get(_t561, "parts");
-parts_23 = _t575; }
-{ V _t576 = Get(_t561, "rain");
-rain_24 = _t576; }
-{ V _t577 = Get(_t561, "lightning");
-lightning_25 = _t577; }
-{ V _t578 = Get(_t561, "glow");
-glow_26 = _t578; }
-{ V _t579 = Get(_t561, "film");
-film_27 = _t579; }
-{ V _t580 = Get(_t561, "snd");
-snd_28 = _t580; }
-{ V _t581 = Get(_t561, "rnd");
-rnd_29 = _t581; }
-{ V _t582 = Get(_t561, "cl");
-cl_30 = _t582; }
-{ V _t583 = Get(_t561, "lerp");
-lerp_31 = _t583; } }
+{ V _t607 = K_9;
+if (_t607.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t607));
+{ V _t608 = Get(_t607, "D");
+D_10 = _t608; }
+{ V _t609 = Get(_t607, "P");
+P_11 = _t609; }
+{ V _t610 = Get(_t607, "E");
+E_12 = _t610; }
+{ V _t611 = Get(_t607, "kf");
+kf_13 = _t611; }
+{ V _t612 = Get(_t607, "win");
+win_14 = _t612; }
+{ V _t613 = Get(_t607, "put");
+put_15 = _t613; }
+{ V _t614 = Get(_t607, "show");
+show_16 = _t614; }
+{ V _t615 = Get(_t607, "actor");
+actor_17 = _t615; }
+{ V _t616 = Get(_t607, "pose");
+pose_18 = _t616; }
+{ V _t617 = Get(_t607, "go");
+go_19 = _t617; }
+{ V _t618 = Get(_t607, "dance");
+dance_20 = _t618; }
+{ V _t619 = Get(_t607, "bub");
+bub_21 = _t619; }
+{ V _t620 = Get(_t607, "lines");
+lines_22 = _t620; }
+{ V _t621 = Get(_t607, "parts");
+parts_23 = _t621; }
+{ V _t622 = Get(_t607, "rain");
+rain_24 = _t622; }
+{ V _t623 = Get(_t607, "lightning");
+lightning_25 = _t623; }
+{ V _t624 = Get(_t607, "glow");
+glow_26 = _t624; }
+{ V _t625 = Get(_t607, "film");
+film_27 = _t625; }
+{ V _t626 = Get(_t607, "snd");
+snd_28 = _t626; }
+{ V _t627 = Get(_t607, "rnd");
+rnd_29 = _t627; }
+{ V _t628 = Get(_t607, "cl");
+cl_30 = _t628; }
+{ V _t629 = Get(_t607, "lerp");
+lerp_31 = _t629; } }
 FY_32 = 160D;
 W_33 = 58D;
 HAT_34 = ((V)("<svg viewBox=\"0 0 30 14\" width=\"30\" height=\"14\"><path d=\"M3 11 Q15 15 27 11 L27 12.6 Q15 16.6 3 12.6Z\" fill=\"#3a2a22\"></path><path d=\"M8 11 L9.5 3 Q15 0 20.5 3 L22 11Z\" fill=\"#5a4030\"></path><path d=\"M8.6 8.4 L21.4 8.4 L21.8 10.6 L8.2 10.6Z\" fill=\"#2a1a12\"></path><path d=\"M12 3.5 Q15 5 18 3.5\" stroke=\"#3a2a22\" stroke-width=\"1\" fill=\"none\"></path></svg>"));
@@ -661,73 +783,76 @@ LENS_35 = ((V)("<svg viewBox=\"0 0 30 30\" width=\"30\" height=\"30\"><path d=\"
 LANT_36 = ((V)("<svg viewBox=\"0 0 16 22\" width=\"16\" height=\"22\"><path d=\"M5 3 Q8 0 11 3\" stroke=\"#3a2a22\" stroke-width=\"1.4\" fill=\"none\"></path><rect x=\"3\" y=\"4\" width=\"10\" height=\"3\" rx=\"1\" fill=\"#5a4030\"></rect><rect x=\"4\" y=\"7\" width=\"8\" height=\"10\" rx=\"2\" fill=\"#ffe28a\" stroke=\"#5a4030\" stroke-width=\"1.2\"></rect><rect x=\"3\" y=\"17\" width=\"10\" height=\"3\" rx=\"1\" fill=\"#5a4030\"></rect></svg>"));
 LAMP_37 = ((V)("<svg viewBox=\"0 0 60 30\" width=\"60\" height=\"30\"><path d=\"M8 18 Q4 10 12 10 L40 10 Q50 10 58 4 Q54 14 46 18 Q46 26 30 27 Q14 26 14 20Z\" fill=\"#e2b14a\" stroke=\"#7a5414\" stroke-width=\"1.4\"></path><ellipse cx=\"27\" cy=\"10\" rx=\"10\" ry=\"3\" fill=\"#f6d36a\" stroke=\"#7a5414\" stroke-width=\"1.2\"></ellipse><circle cx=\"27\" cy=\"6\" r=\"2.6\" fill=\"#f6d36a\" stroke=\"#7a5414\" stroke-width=\"1\"></circle><path d=\"M8 18 Q2 18 3 13 Q4 10 9 12\" fill=\"none\" stroke=\"#7a5414\" stroke-width=\"2\"></path><path d=\"M18 18 Q28 22 40 17\" stroke=\"#fff3c0\" stroke-width=\"1.6\" fill=\"none\" opacity=\"0.8\"></path></svg>"));
 PIE_38 = ((V)("<svg viewBox=\"0 0 80 40\" width=\"80\" height=\"40\"><ellipse cx=\"40\" cy=\"30\" rx=\"38\" ry=\"9\" fill=\"#c98a4a\"></ellipse><path d=\"M2 30 L2 22 Q40 4 78 22 L78 30 Q40 40 2 30Z\" fill=\"#b8763a\"></path><ellipse cx=\"40\" cy=\"21\" rx=\"36\" ry=\"12\" fill=\"#5a3420\"></ellipse><path d=\"M34 12 A10 10 0 1 0 50 26 A8 8 0 1 1 34 12Z\" fill=\"#fff2b8\"></path><circle cx=\"22\" cy=\"20\" r=\"1.6\" fill=\"#ffffff\" opacity=\"0.8\"></circle><circle cx=\"58\" cy=\"17\" r=\"1.3\" fill=\"#ffffff\" opacity=\"0.8\"></circle><circle cx=\"27\" cy=\"26\" r=\"1\" fill=\"#ffffff\" opacity=\"0.8\"></circle></svg>"));
-boo_40 = Fn((V _arrowThis591, int _argc584, V p_590, V _a587, V _a588, V _a589, V[] _rest585) => {
-V a_592 = default;
-V h_593 = default;
-V g_594 = default;
-a_592 = Call(actor_17, V.Undef, p_590, ((V)("boo")), ((V)(W_33)));
-h_593 = Call(D_10, V.Undef, p_590, ((V)("left:0;top:0;display:none;z-index:6;")), HAT_34);
-g_594 = Call(D_10, V.Undef, p_590, ((V)("left:0;top:0;display:none;z-index:6;")), LENS_35);
-return NewObj(2).Put("a", a_592).Put("put", Fn((V _self595, int _argc596, V s_602, V _a599, V _a600, V _a601, V[] _rest597) => {
-V o_604 = default;
-if (_self595.IsNullish) _self595 = GlobalV;
-{ V _t603 = _a599; if (_t603.IsUndef) _t603 = NewObj(0).V;
-o_604 = _t603; }
-Call(pose_18, V.Undef, a_592, s_602);
-if (!(Truthy(s_602))) {
-Call(show_16, V.Undef, h_593, (false ? V.True : V.False));
-Call(show_16, V.Undef, g_594, (false ? V.True : V.False));
+boo_40 = Fn((V _arrowThis637, int _argc630, V p_636, V _a633, V _a634, V _a635, V[] _rest631) => {
+V a_638 = default;
+V h_639 = default;
+V g_640 = default;
+a_638 = Call(actor_17, V.Undef, p_636, ((V)("boo")), ((V)(W_33)));
+h_639 = Call(D_10, V.Undef, p_636, ((V)("left:0;top:0;display:none;z-index:6;")), HAT_34);
+g_640 = Call(D_10, V.Undef, p_636, ((V)("left:0;top:0;display:none;z-index:6;")), LENS_35);
+return NewObj(2).Put("a", a_638).Put("put", Fn((V _self641, int _argc642, V s_648, V _a645, V _a646, V _a647, V[] _rest643) => {
+IC[] _ic651 = _ic;
+V o_650 = default;
+if (_self641.IsNullish) _self641 = GlobalV;
+{ V _t649 = _a645; if (_t649.IsUndef) _t649 = NewObj(0).V;
+o_650 = _t649; }
+Call(pose_18, V.Undef, a_638, s_648);
+if (!(Truthy(s_648))) {
+Call(show_16, V.Undef, h_639, (false ? V.True : V.False));
+Call(show_16, V.Undef, g_640, (false ? V.True : V.False));
 return default;
 }
-Call(put_15, V.Undef, h_593, Add(Add(GetC(s_602, "x", ref _ic[188]), ((V)(1D))), ((V)((ToNum((GetC(s_602, "r", ref _ic[189]) is var _t605 && Truthy(_t605) ? _t605 : ((V)(0D)))) * 0.5)))), ((V)(((ToNum(GetC(s_602, "y", ref _ic[190])) - (W_33 * 0.86)) - ToNum((GetC(o_604, "tip", ref _ic[191]) is var _t606 && Truthy(_t606) ? _t606 : ((V)(0D))))))), ((V)(1D)), Add((GetC(s_602, "r", ref _ic[192]) is var _t607 && Truthy(_t607) ? _t607 : ((V)(0D))), ((V)((Truthy(GetC(o_604, "tip", ref _ic[193])) ? (-14D) : (-6D))))), ((V)(1D)));
-if (Truthy(GetC(o_604, "lens", ref _ic[194]))) {
-Call(put_15, V.Undef, g_594, GetIdx(GetC(o_604, "lens", ref _ic[195]), 0D), GetIdx(GetC(o_604, "lens", ref _ic[196]), 1D), ((V)(1D)), (GetIdx(GetC(o_604, "lens", ref _ic[197]), 2D) is var _t608 && Truthy(_t608) ? _t608 : ((V)(0D))), ((V)(1D)));
+Call(put_15, V.Undef, h_639, Add(Add(GetC(s_648, "x", ref _ic651[109]), ((V)(1D))), ((V)((ToNum((GetC(s_648, "r", ref _ic651[110]) is var _t652 && Truthy(_t652) ? _t652 : ((V)(0D)))) * 0.5)))), ((V)(((ToNum(GetC(s_648, "y", ref _ic651[111])) - (W_33 * 0.86)) - ToNum((GetC(o_650, "tip", ref _ic651[112]) is var _t653 && Truthy(_t653) ? _t653 : ((V)(0D))))))), ((V)(1D)), Add((GetC(s_648, "r", ref _ic651[113]) is var _t654 && Truthy(_t654) ? _t654 : ((V)(0D))), ((V)((Truthy(GetC(o_650, "tip", ref _ic651[114])) ? (-14D) : (-6D))))), ((V)(1D)));
+if (Truthy(GetC(o_650, "lens", ref _ic651[115]))) {
+Call(put_15, V.Undef, g_640, GetI(GetC(o_650, "lens", ref _ic651[116]), 0), GetI(GetC(o_650, "lens", ref _ic651[117]), 1), ((V)(1D)), (GetI(GetC(o_650, "lens", ref _ic651[118]), 2) is var _t655 && Truthy(_t655) ? _t655 : ((V)(0D))), ((V)(1D)));
 } else {
-Call(show_16, V.Undef, g_594, (false ? V.True : V.False));
+Call(show_16, V.Undef, g_640, (false ? V.True : V.False));
 }
 return default;
 }, 2, "put", false)).V;
 return default;
 }, 1, "", true);
-hoot_41 = Fn((V _arrowThis616, int _argc609, V p_615, V _a612, V _a613, V _a614, V[] _rest610) => {
-V a_617 = default;
-V l_618 = default;
-V gl_619 = default;
-a_617 = Call(actor_17, V.Undef, p_615, ((V)("hoot")), ((V)((W_33 - 4D))));
-l_618 = Call(D_10, V.Undef, p_615, ((V)("left:0;top:0;display:none;z-index:6;")), LANT_36);
-gl_619 = Call(glow_26, V.Undef, p_615, ((V)("rgba(255,226,140,0.55)")), ((V)(40D)), ((V)("z-index:2;")));
-return NewObj(2).Put("a", a_617).Put("put", Fn((V _self620, int _argc621, V s_627, V _a624, V _a625, V _a626, V[] _rest622) => {
-V x_630 = default;
-double y_631 = 0;
-V on_629 = default;
-if (_self620.IsNullish) _self620 = GlobalV;
-{ V _t628 = _a624; if (_t628.IsUndef) _t628 = ((V)(1D));
-on_629 = _t628; }
-Call(pose_18, V.Undef, a_617, s_627);
-if (!(Truthy(s_627))) {
-Call(show_16, V.Undef, l_618, (false ? V.True : V.False));
-Call(show_16, V.Undef, gl_619, (false ? V.True : V.False));
+hoot_41 = Fn((V _arrowThis663, int _argc656, V p_662, V _a659, V _a660, V _a661, V[] _rest657) => {
+V a_664 = default;
+V l_665 = default;
+V gl_666 = default;
+a_664 = Call(actor_17, V.Undef, p_662, ((V)("hoot")), ((V)((W_33 - 4D))));
+l_665 = Call(D_10, V.Undef, p_662, ((V)("left:0;top:0;display:none;z-index:6;")), LANT_36);
+gl_666 = Call(glow_26, V.Undef, p_662, ((V)("rgba(255,226,140,0.55)")), ((V)(40D)), ((V)("z-index:2;")));
+return NewObj(2).Put("a", a_664).Put("put", Fn((V _self667, int _argc668, V s_674, V _a671, V _a672, V _a673, V[] _rest669) => {
+MC[] _mc681 = _mc;
+IC[] _ic679 = _ic;
+V x_677 = default;
+double y_678 = 0;
+V on_676 = default;
+if (_self667.IsNullish) _self667 = GlobalV;
+{ V _t675 = _a671; if (_t675.IsUndef) _t675 = ((V)(1D));
+on_676 = _t675; }
+Call(pose_18, V.Undef, a_664, s_674);
+if (!(Truthy(s_674))) {
+Call(show_16, V.Undef, l_665, (false ? V.True : V.False));
+Call(show_16, V.Undef, gl_666, (false ? V.True : V.False));
 return default;
 }
-x_630 = Add(GetC(s_627, "x", ref _ic[198]), ((V)(19D)));
-y_631 = ((ToNum(GetC(s_627, "y", ref _ic[199])) - 24D) + (FdLibm.Sin(ToNum((GetC(s_627, "r", ref _ic[200]) is var _t632 && Truthy(_t632) ? _t632 : ((V)(0D))))) * 2D));
-Call(put_15, V.Undef, l_618, x_630, ((V)(y_631)), ((V)(1D)), ((V)((FdLibm.Sin((ToNum(InvokeC(G("Date"), "now", ref _ic[201])) / 300D)) * 4D))), ((V)(1D)));
-Call(put_15, V.Undef, gl_619, x_630, ((V)(y_631)), ((V)(1D)), ((V)(0D)), on_629);
+x_677 = Add(GetC(s_674, "x", ref _ic679[119]), ((V)(19D)));
+y_678 = ((ToNum(GetC(s_674, "y", ref _ic679[120])) - 24D) + (FdLibm.Sin(ToNum((GetC(s_674, "r", ref _ic679[121]) is var _t680 && Truthy(_t680) ? _t680 : ((V)(0D))))) * 2D));
+Call(put_15, V.Undef, l_665, x_677, ((V)(y_678)), ((V)(1D)), ((V)((FdLibm.Sin((ToNum(InvokeC(GV("Date", ref _ic679[122]), "now", ref _mc681[100])) / 300D)) * 4D))), ((V)(1D)));
+Call(put_15, V.Undef, gl_666, x_677, ((V)(y_678)), ((V)(1D)), ((V)(0D)), on_676);
 return default;
 }, 2, "put", false)).V;
 return default;
 }, 1, "", true);
-InvokeC(SM_8, "def", ref _ic[202], ((V)("moonpie")), NewObj(4).Put("mk", mk_42).Put("score", score_43).Put("beat", Fn((V _arrowThis640, int _argc633, V t_639, V _a636, V _a637, V _a638, V[] _rest634) => {
-V on_641 = default;
-double x_642 = 0;
-on_641 = ((((GeN(t_639, 14D) && LtN(t_639, 62D)) || (GeN(t_639, 76D) && LtN(t_639, 100D))) || (GeN(t_639, 111.4) && LtN(t_639, 119.4))) ? V.True : V.False);
-if (!(Truthy(on_641))) {
+InvokeC(SM_8, "def", ref _mc692[101], ((V)("moonpie")), Lit(ref _sh[69], _ln[69], mk_42, score_43, Fn((V _arrowThis689, int _argc682, V t_688, V _a685, V _a686, V _a687, V[] _rest683) => {
+V on_690 = default;
+double x_691 = 0;
+on_690 = ((((GeN(t_688, 14D) && LtN(t_688, 62D)) || (GeN(t_688, 76D) && LtN(t_688, 100D))) || (GeN(t_688, 111.4) && LtN(t_688, 119.4))) ? V.True : V.False);
+if (!(Truthy(on_690))) {
 return V.Null;
 }
-x_642 = (ToNum(t_639) / 0.5);
-return NewObj(3).Put("n", ((V)(System.Math.Floor(x_642)))).Put("ph", ((V)((x_642 - System.Math.Floor(x_642))))).Put("amp", ((V)(0.6))).V;
+x_691 = (ToNum(t_688) / 0.5);
+return Lit(ref _sh[68], _ln[68], ((V)(System.Math.Floor(x_691))), ((V)((x_691 - System.Math.Floor(x_691)))), ((V)(0.6)));
 return default;
-}, 1, "beat", true)).Put("cues", Arr(Arr(((V)(9D)), ((V)("gasp"))), Arr(((V)(36.6)), ((V)("laugh"))), Arr(((V)(54D)), ((V)("laugh"))), Arr(((V)(66D)), ((V)("hide"))), Arr(((V)(74.5)), ((V)("laugh"))), Arr(((V)(95D)), ((V)("hide"))), Arr(((V)(100.6)), ((V)("gasp"))), Arr(((V)(103D)), ((V)("laugh"))), Arr(((V)(112.5)), ((V)("cheer"))), Arr(((V)(117D)), ((V)("cheer"))))).V);
+}, 1, "beat", true), Arr(Arr(((V)(9D)), ((V)("gasp"))), Arr(((V)(36.6)), ((V)("laugh"))), Arr(((V)(54D)), ((V)("laugh"))), Arr(((V)(66D)), ((V)("hide"))), Arr(((V)(74.5)), ((V)("laugh"))), Arr(((V)(95D)), ((V)("hide"))), Arr(((V)(100.6)), ((V)("gasp"))), Arr(((V)(103D)), ((V)("laugh"))), Arr(((V)(112.5)), ((V)("cheer"))), Arr(((V)(117D)), ((V)("cheer"))))));
 return default;
 }, 0, "", false), V.Undef);
         }

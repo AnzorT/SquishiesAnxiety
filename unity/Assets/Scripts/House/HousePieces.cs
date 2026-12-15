@@ -225,7 +225,7 @@ namespace SquishSquad.House
             {
                 var key = "vac:" + id;
                 if (VacBusy(key)) { VacStop(key); Toast("Robo-Vac is heading home"); return true; }
-                if (VacStart(key, it)) { R.Play = true; Toast("Robo-Vac is cleaning the room!"); if (c != null) Say(c, "Vroom!", now); Bump(); }
+                if (VacStart(key, it)) { R.Play = true; Toast("Robo-Vac is cleaning the room!"); if (c != null) Say(c, "Vroom!", now); Bump(); Did?.Invoke("vac"); }
                 return true;
             }
             if (role == "tvspk") return true;
@@ -235,6 +235,7 @@ namespace SquishSquad.House
                 R.Ch = sp ? (n0 + 1) % 4 : (n0 != 0 ? 0 : 1);
                 Toast(R.Ch == 0 ? "TV off" : sp ? "CH " + R.Ch + " · " + CHN[(int)R.Ch] : "Just static… add speakers to watch with sound");
                 if (R.Ch != 0 && c != null && !c.Moving) Say(c, sp ? (R.Ch == 2 ? "Goooal!" : R.Ch == 3 ? "Whoa, space!" : "Cartoons!") : "Huh? Only fuzz...", now);
+                if (n0 == 0 && R.Ch != 0) Did?.Invoke("tv");
                 Bump(); return true;
             }
             if (role == "screen" || role == "player")
@@ -262,17 +263,18 @@ namespace SquishSquad.House
                     int n = (int)Math.Min(P.Count, need != 0 ? Math.Max(need, Math.Min(r.Num("max") != 0 ? r.Num("max") : need, pool.Count)) : pool.Count);
                     R.Play = true; R.At = now; R.End = r.Num("loop") != 0 ? now + r.Num("loop") * 1000 + 4000 : 0; R.Pl = 1;
                     for (int k = 0; k < n; k++) RnPlayer(pool[k], it, P[k] as JObj, RP, now);
+                    Did?.Invoke("game");
                 }
                 else
                 {
                     R.Play = true; R.At = now; R.End = 0; R.Pl = 0;
                     if (c != null)
                     {
-                        if (play == "grill" || play == "coals") RnUse(c, it, new UseOpt { Mode = HsGet(c, "grill") != null ? "grill" : "cook", Anim = "happy", Dur = 3800, Then = "eat", Say = "BBQ!" }, now);
+                        if (play == "grill" || play == "coals") { RnUse(c, it, new UseOpt { Mode = HsGet(c, "grill") != null ? "grill" : "cook", Anim = "happy", Dur = 3800, Then = "eat", Say = "BBQ!" }, now); Did?.Invoke("act.cook"); }
                         else if (play != "tip" && play != "open") { var gs = GameSt(c, it, play); RnUse(c, it, new UseOpt { Anim = gs ?? "happy", Dur = gs != null ? 9000 : 3000, Say = RP[2] }, now); }
                     }
                 }
-                if (play == "dj") RnJam("dj:" + id, true);
+                if (play == "dj") { RnJam("dj:" + id, true); Did?.Invoke("dj"); }
                 Toast(RP[2]); Bump(); return true;
             }
             if (kind == "toast")
@@ -306,7 +308,7 @@ namespace SquishSquad.House
                 int gi = Math.Max(0, ModeIx()), last = modes.Count - 1; it["st"] = Mode(gi >= last ? 0 : gi + 1); Saved?.Invoke(); Bump();
                 if (gi == last - 1) { Toast("Harvest!"); if (c != null) RnUse(c, it, new UseOpt { Eat = true, Say = "Fresh!" }, now); }
                 else if (gi >= last) Toast("Planted again");
-                else { Toast("Watered · " + it["st"]); if (c != null) RnUse(c, it, new UseOpt { Mode = "water", Anim = "happy", Dur = 2200, Say = "Grow, grow!" }, now); }
+                else { Toast("Watered · " + it["st"]); Did?.Invoke("water"); if (c != null) RnUse(c, it, new UseOpt { Mode = "water", Anim = "happy", Dur = 2200, Say = "Grow, grow!" }, now); }
                 return true;
             }
             if (kind == "paint" && modes != null && modes.Count > 0) { int i = ModeIx(); it["st"] = Mode((i + 1) % modes.Count); Saved?.Invoke(); Bump(); Toast(HouseJson.JsString(it["st"])); if (c != null) Say(c, "Ooh, art!", now); return true; }
@@ -315,7 +317,7 @@ namespace SquishSquad.House
             if (kind == "cal") { Toast(DateTime.Now.ToString("dddd, d MMMM", System.Globalization.CultureInfo.CurrentCulture)); return true; }
             if (role == "spk")
             {
-                bool on = !Jams.Contains(ky); RnJam(ky, on); if (r.Truthy("fog")) RnFog(ky, on);
+                bool on = !Jams.Contains(ky); RnJam(ky, on); if (r.Truthy("fog")) RnFog(ky, on); if (on) Did?.Invoke("dj");
                 Toast(on ? (r.Truthy("fog") ? "Bass on · haze rolling" : "Music on! Everybody dance") : "Music off"); if (c != null && on) Say(c, "My song!", now); Bump(); return true;
             }
             if (r.Truthy("fog")) { bool on = !Fogs.Contains(ky); RnFog(ky, on); Toast(on ? (FOGS.TryGetValue(r.Obj("fog")?.Num("t") ?? 0, out var ft) ? ft : "Fog on") : "Fog off"); Bump(); return true; }
@@ -366,6 +368,7 @@ namespace SquishSquad.House
         public void Kick(JObj y, double now)
         {
             if (Rolling != null || (y.Num("kb") != 0 && now - y.Num("kb") < 5000)) return;
+            Did?.Invoke("kick");
             var c = SelC; var K = c != null && c.Seat == null && !SEATED.Contains(c.Mode) ? HsGet(c, "kick") : null;
             if (K != null) { y["rally"] = 0.0; KickBy(c, y, K, false, now); return; }
             Launch(y, 0, null, now);
@@ -417,7 +420,7 @@ namespace SquishSquad.House
                 Y["rally"] = 0.0; var b = best;
                 GoTo(b, x + side * 34, y - 4, () =>
                 {
-                    b.Face = side < 0 ? 35 : -35; Play(b, "happy"); b.N["f"] = Math.Min(100, b.N["f"] + 15); Say(b, Y.Str("k") == "duck" ? "Squeak!" : "Got it!", Last);
+                    b.Face = side < 0 ? 35 : -35; Play(b, "happy"); Say(b, Y.Str("k") == "duck" ? "Squeak!" : "Got it!", Last);
                     Later(1600, () => { if (b.Mode == "free") b.Face = 0; });
                 }, now, true);
             }

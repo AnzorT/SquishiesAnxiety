@@ -52,6 +52,11 @@ namespace SquishSquad.EditorTools
             // the CPU / GPU frame times PerfLog's "[Perf]" line reports (App/PerfLog.cs)
             if (!PlayerSettings.enableFrameTimingStats) PlayerSettings.enableFrameTimingStats = true;
 
+            // (2026-11-30, measured on the A15: Squish Hop's rig step 16.7 -> 15.0 ms) Unity compiles Android's IL2CPP code for
+            // size (-Os, with stack canaries): for speed instead. Android only: the other platforms' compilers differ.
+            var il2cpp = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android ? "--compiler-flags=-O3 --compiler-flags=-fno-stack-protector --compiler-flags=-mno-outline-atomics" : "";
+            if ((PlayerSettings.GetAdditionalIl2CppArgs() ?? "") != il2cpp) PlayerSettings.SetAdditionalIl2CppArgs(il2cpp);
+
             // (2026-11-29) no "Made with Unity" screen at launch: the app opens straight on its own splash (App/SplashView),
             // as the React Native app does. Unity 6 lets every plan, Personal included, turn it off.
             if (PlayerSettings.SplashScreen.show) PlayerSettings.SplashScreen.show = false;
@@ -158,6 +163,11 @@ namespace SquishSquad.EditorTools
         void OnPreprocessTexture()
         {
             var ti = (TextureImporter)assetImporter;
+            // (2026-12-01: a picture whose .meta has only its guid came in as a cubemap: Resources.Load<Texture2D> gave null, and
+            //  it was ten times its size in the APK: the feeding game's kitchen, the start-up screen's 280 frames. 2026-12-08: the
+            //  same for Sleepover's 40 pictures, the app icon (ProjectSetup.AppIcons found nothing: no icon on the phone or the PC)
+            //  and the yard games' coin. So every picture the app loads or uses as its icon is flat: none is meant as a cubemap)
+            if (assetPath.StartsWith("Assets/Resources/") || assetPath.StartsWith(ProjectSetup.IconDir)) ti.textureShape = TextureImporterShape.Texture2D;
             if (assetPath.StartsWith("Assets/Resources/Feed/"))
             {
                 // the kitchen feeding game's kitchen (2026-11-30, tools/unity/export-feed.mjs): one whole-screen picture,
@@ -174,9 +184,40 @@ namespace SquishSquad.EditorTools
             if (assetPath.StartsWith("Assets/Resources/Sleep/"))
             {
                 // Shh! Sleepover's bedroom (2026-12-01, cut from prototypes/sleepover at 2x): the room (2340 x 1080) and its
-                // parts (door, hall, pillows, clock, string lights' glow), the card's poster and the hub's mode pictures:
-                // shown at about their own size, as the feeding game's kitchen (no mipmaps, never resized to a power of
-                // two); ASTC 4x4 on Android; freed when the bedroom's games close (SleepScreen)
+                // parts (door, hall, pillows, clock, string lights' glow), the card's poster, the hub's mode pictures and
+                // the twist pictures (twist-01..10-a|b|c, 704 x 563: the next night's loaded ahead, the last gate's freed): shown at
+                // about their own size, as the feeding game's kitchen (no mipmaps, never resized to a power of two); ASTC
+                // 4x4 on Android; freed when the bedroom's games close (SleepScreen)
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+                var a = ti.GetPlatformTextureSettings("Android");
+                a.overridden = true; a.maxTextureSize = 4096; a.format = TextureImporterFormat.ASTC_4x4; a.compressionQuality = 100;
+                ti.SetPlatformTextureSettings(a);
+                return;
+            }
+            if (assetPath.StartsWith("Assets/Resources/Bath/"))
+            {
+                // Bubble Scrub's bathroom (2026-12-08, cut from prototypes/bubble-scrub: tools/unity/bath-test cut-art.mjs and
+                // rooms.mjs): the room at each renovation tier (room-1..5, 2340 x 1080), the tub's back and front per tier, the
+                // taps, the shower, the mat and the towel, the card's poster, and the pieces the game moves about (the suds,
+                // the dirt, drops, rings, the tools in your hand: cut at 2-3x, drawn about their size or smaller): as the
+                // Sleepover's (no mipmaps, never resized to a power of two); ASTC 4x4 on Android; freed when the bathroom's
+                // games close (BathScreen)
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+                var a = ti.GetPlatformTextureSettings("Android");
+                a.overridden = true; a.maxTextureSize = 4096; a.format = TextureImporterFormat.ASTC_4x4; a.compressionQuality = 100;
+                ti.SetPlatformTextureSettings(a);
+                return;
+            }
+            if (assetPath.StartsWith("Assets/Resources/Club/"))
+            {
+                // the Dance Club's games (2026-12-11, cut from prototypes/dance-club, dance-machine and air-hockey at 2x): each
+                // game's room, its machine, the pieces it moves about and its poster (Club/<game>/), and the CLUB GAMES page's
+                // cards: as Bubble Scrub's (no mipmaps, never resized to a power of two); ASTC 4x4 on Android; freed when the
+                // game closes
                 ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None; ti.mipmapEnabled = false;
                 ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
                 ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
@@ -221,6 +262,28 @@ namespace SquishSquad.EditorTools
                 ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None;
                 ti.mipmapEnabled = true; ti.filterMode = FilterMode.Trilinear; ti.wrapMode = TextureWrapMode.Clamp;
                 ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                PhoneArt(ti);
+                return;
+            }
+            if (assetPath.StartsWith("Assets/Resources/Shop/") || assetPath.StartsWith("Assets/Resources/Chests/") || assetPath.StartsWith("Assets/Resources/Screens/"))
+            {
+                // (2026-12-04, the user: the chests looked "as if it's medium settings") The Shop's pictures (the group chests,
+                // coins, gems), the chests' (the vault rooms, the reveal's creature stills, card backgrounds and names) and the
+                // Screens/ ones (the wood backdrop of every Screens/ screen, the streak's chest) came in with Unity's
+                // defaults: resized to a power of two (a 480 x 400 chest to 512 x 512, a 600 x 384 tile squeezed to
+                // 512 x 512, the 2340 x 1080 vault rooms and wood to 2048 x 1024, past the 2048 cap), ASTC 6x6 on Android
+                // at half quality, and no edge colour under the clear pixels. Now as Stack/art's: kept their own size,
+                // mipmapped (trilinear) for the ones drawn smaller than they are, ASTC 4x4 on Android, exact elsewhere.
+                // The screen-sized ones (the rooms, the wood, the rays) are drawn at about their size: no mipmaps.
+                // (The .meta files say the same, so a change here wants them rewritten too, or only new pictures get it.)
+                string p = assetPath;
+                bool screenSized = p.StartsWith("Assets/Resources/Chests/vault/") || p.StartsWith("Assets/Resources/Chests/vault-table")
+                    || p.StartsWith("Assets/Resources/Screens/img/wood-bg") || p.StartsWith("Assets/Resources/Screens/img/rays");
+                ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None;
+                ti.mipmapEnabled = !screenSized; ti.filterMode = screenSized ? FilterMode.Bilinear : FilterMode.Trilinear; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.alphaIsTransparency = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.sRGBTexture = true;
+                ti.maxTextureSize = 4096;
                 ti.textureCompression = TextureImporterCompression.Uncompressed;
                 PhoneArt(ti);
                 return;

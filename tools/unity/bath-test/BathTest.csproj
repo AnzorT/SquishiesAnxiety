@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The bathroom's Bubble Scrub off Unity (Games/Bath): its pages and its game drawn as Unity draws them, the squad on
+       the compiled rig, each frame's pieces composed as one SVG for Chrome to draw. See Program.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS8321;CS1998;CS8632;CS0414;CS0649;CS0169</NoWarn>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../unity/Assets/Scripts/Games/Bath/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Bath/BathScreen.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Sleep/SleepArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Flex.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/TextFlow.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" Exclude="../../../unity/Assets/Scripts/Ui/Cards/CardPieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs;../../../unity/Assets/Scripts/Audio/WebSynth.cs;../../../unity/Assets/Scripts/Audio/ChestSounds.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/ThirdParty/Yoga/**/*.cs" />
+    <!-- the compiled rig -->
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/Gen/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/RigTree.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

@@ -25,6 +25,9 @@ namespace SquishSquad.Menu
 
         static List<string> _options = new List<string>(All);
         static bool _loading;
+        static bool _done;
+        /// <summary>config/weather is being read (the weather may change when it's here).</summary>
+        public static bool Loading => _loading && !_done;
 
         /// <summary>weather.js setWeatherConfig: the doc (or null). A list; one text, or several split by commas (as
         /// typed in the console), counts too.</summary>
@@ -64,6 +67,7 @@ namespace SquishSquad.Menu
             _loading = true;
             try { SetConfig(await fb.Data.ReadConfig("weather")); }
             catch (Exception e) { Debug.LogWarning("[Weather] " + e.Message); _loading = false; }
+            finally { _done = true; }
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <!-- The yard games off Unity: the compiled realm (the rig, tools/unity/rig/yard-host.js and the yard scripts:
        Creatures/Js, its Gen), Games/Yard/YardJs.cs reading it, Games/Yard/View/YardGameArt.cs drawing the app's top bar
        and cards, all drawn with the reference rasteriser and compared with the app's screenshots (capture.mjs).
@@ -22,8 +22,10 @@
     <Compile Include="../../../unity/Assets/Scripts/Creatures/RigTree.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs;../../../unity/Assets/Scripts/Ui/UiSvg.cs;../../../unity/Assets/Scripts/Ui/SvgText.cs" />
-    <Compile Include="../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../../../unity/Assets/Scripts/Games/Yard/YardDefs.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../../../unity/Assets/Scripts/Games/Yard/YardDefs.cs;../../../unity/Assets/Scripts/Games/Yard/YardSave.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs" Condition="Exists('../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs')" />
+    <!-- (sprites mode) YardSprites itself; SpritesSim.cs stands in for Unity, UiPiece and YardWorldPic -->
+    <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardSprites.cs" />
     <Compile Include="../vector-test/ReferenceRaster.cs;../vector-test/Png.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>

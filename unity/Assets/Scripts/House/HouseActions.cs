@@ -96,8 +96,7 @@ namespace SquishSquad.House
         static readonly Dictionary<string, (string k, double v)> REC = new Dictionary<string, (string, double)>
         {
             { "eat", ("h", 14) }, { "nap", ("e", 3.5) }, { "sit", ("e", 0.6) }, { "lounge", ("e", 1.1) }, { "bath", ("c", 9) }, { "shower", ("c", 11) }, { "wash", ("c", 12) },
-            { "dance", ("f", 5) }, { "perform", ("f", 6) }, { "swing", ("f", 6) }, { "ride", ("f", 6) }, { "splash", ("f", 5) }, { "dig", ("f", 6) }, { "play", ("f", 6) },
-            { "sun", ("e", 3.2) }, { "roast", ("f", 5) }, { "fish", ("f", 2.5) }, { "bounce", ("f", 7) }, { "slide", ("f", 7) }, { "brush", ("c", 10) }, { "dine", ("h", 12) }, { "rplay", ("f", 6) },
+            { "sun", ("e", 3.2) }, { "brush", ("c", 10) }, { "dine", ("h", 12) },
         };
 
         // ---- the rig and the screen ----
@@ -264,7 +263,7 @@ namespace SquishSquad.House
             if (Ac.Kind == "toggle") { Toggle(id, now); return; }
             var c = SelC; if (c == null) { Toast("Tap a friend first"); return; }
             if (Ac.Kind == "beach") { BAct(id, c, now); return; }
-            if (Ac.Kind == "dance") { bool was = c.Mode == "dance"; Leave(c, false, now); c.Moving = false; c.Mode = "dance"; Play(c, "dance"); Say(c, "Party!", now); if (!was) Care(c, "dance"); return; }
+            if (Ac.Kind == "dance") { bool was = c.Mode == "dance"; Leave(c, false, now); c.Moving = false; c.Mode = "dance"; Play(c, "dance"); Say(c, "Party!", now); Did?.Invoke("act.dance"); if (!was) Care(c, "dance"); return; }
             var items = RoomItems();
             if (Ac.Kind == "snug") { SnugAct(c, now); return; }
             if (id == "watch")
@@ -337,6 +336,7 @@ namespace SquishSquad.House
             c.Z = Math.Round(it.Num("y"), MidpointRounding.AwayFromZero) + (q.z >= -6 || HasFront(it.Str("id")) ? 1 : -1);
             c.Mode = Ac.Mode; c.Face = it.Num("r") + q.f;
             var M = Ac.Mode;
+            Did?.Invoke("act." + M);
             if (M == "roast" && HsGet(c, "roastin") == null) c.RoastAt = now + 4500;
             if (BSEAT.Contains(M) && HsGet(c, M + "in") != null) { c.WSt = M; Play(c, M + "in"); }
             else if (M == "nap") NapIn(c, it, D);
@@ -366,6 +366,7 @@ namespace SquishSquad.House
             Care(c, id);
             if (Ac.Fn != null) { c.X = tx; c.Y = ty; if (Ac.Fn == "bSurf") BSurf(c, it, now); return; }
             c.X = tx; c.Y = ty; c.Face = inside ? 0 : FaceTo(c, it); c.Mode = Ac.Mode; c.UseItem = it.Str("id"); c.UseA = Ac;
+            Did?.Invoke("act." + Ac.Mode);
             if (inside) c.Z = Math.Round(it.Num("y"), MidpointRounding.AwayFromZero) + 1;
             if (uh != 0) c.LiftTo = uh * G.FS * G.CA * s0;
             if (Ac.Mode == "eat")
@@ -475,6 +476,7 @@ namespace SquishSquad.House
         /// eating ends, a dance stops.</summary>
         public void OnRig(HouseCreature c, string n, double now)
         {
+            if (c.RoomMove != null && c.Mode == "free") { RoomRig(c, n, now); return; }   // (2026-12-12: a room's move: HouseRoomActs)
             if (n != "idle" || !Vis.Contains(c)) return;
             void Again(string st) => Later(220, () => { if (Vis.Contains(c)) Play(c, st); });
             if (c.WSt != null && (c.Mode == "bath" || c.Mode == "splash" || c.Mode == "shower" || c.Mode == "swing" || c.Mode == "ride" || BHOLD.Contains(c.Mode))) Again(c.WSt);
@@ -511,8 +513,8 @@ namespace SquishSquad.House
             if (c.BowlEnd != 0 && now >= c.BowlEnd) BowlDone(c, now);
             string fx = c.Mode == "rplay" ? (c.PRig ? null : c.PAnim == "dance" ? "note" : "spark") : c.WSt != null ? null : FXM.TryGetValue(c.Mode, out var m) ? m : null;
             if (fx != null && !c.Moving && now > c.FxAt) { c.FxAt = now + FXR[fx] * (0.7 + Rand() * 0.6); Emit(c, fx, now); }
-            if (REC.TryGetValue(c.Mode, out var rec) && !c.Moving)
-                c.N[rec.k] = Math.Min(100, c.N[rec.k] + rec.v * dt * (S.H.Obj("night").Truthy(S.Cur) && c.Mode == "nap" ? 2 : 1));
+            if (REC.TryGetValue(c.Mode, out var rec) && !c.Moving)   // (2026-12-12: nothing; food, sleep, clean from their games: HouseRaise)
+                HouseRaise(c, rec.k, rec.v * dt * (S.H.Obj("night").Truthy(S.Cur) && c.Mode == "nap" ? 2 : 1));
         }
     }
 }

@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -40,7 +41,7 @@ namespace SquishSquad.App
             ulong x = 1469598103934665603UL;
             foreach (char c in markup) { x ^= c; x *= 1099511628211UL; }
             foreach (char c in what) { x ^= c; x *= 1099511628211UL; }
-            return (Application.buildGUID ?? "") + "-" + x.ToString("x16") + "-" + w + "x" + h;
+            return (_build ?? (_build = Application.buildGUID ?? "")) + "-" + x.ToString("x16") + "-" + w + "x" + h;
         }
 
         static string FileOf(string key) => Path.Combine(Dir(), key + ".raw");
@@ -78,21 +79,106 @@ namespace SquishSquad.App
             AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, r =>
             {
                 if (r.hasError) return;
-                var px = r.GetData<byte>().ToArray();
-                if (px.Length != w * h * 4) return;
+                var got = r.GetData<byte>();
+                if (got.Length != w * h * 4) return;
+                // (2026-11-30: a copy outside the garbage collector's heap: a managed array of ~10 MB made a collection)
+                var px = new NativeArray<byte>(got.Length, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+                px.CopyFrom(got);
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     try
                     {
                         var tmp = f + ".tmp";
-                        File.WriteAllBytes(tmp, px);
+                        using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 1))
+                            for (int at = 0; at < px.Length;) { int n = Math.Min(1 << 18, px.Length - at); fs.Write(px.GetSubArray(at, n).AsReadOnlySpan()); at += n; }
                         if (File.Exists(f)) File.Delete(f);
                         File.Move(tmp, f);
                         Trim();
                     }
                     catch (Exception) { /* drawn again next time */ }
+                    finally { px.Dispose(); }
                 });
             });
+        }
+
+        /// <summary>(The main thread) before Begin is called on another.</summary>
+        public static void Init() { Dir(); _build = Application.buildGUID ?? ""; }
+        static string _build;
+
+        /// <summary>A kept picture being read (2026-11-30): the file on the caller's thread (not Unity's), then its rows uploaded
+        /// a strip at a time (Step), so ~10 MB from storage and to the GPU is no frame's work. Load is the same at once.</summary>
+        public sealed class Loading
+        {
+            readonly string _f; readonly int _w, _h;
+            NativeArray<byte> _px;
+            volatile int _st;   // 0 reading, 1 read, 2 none
+            int _row; Texture2D _strip;
+            bool _dropped;
+            public RenderTexture Rt { get; private set; }
+            public bool Read => _st == 1;
+            public bool None => _st == 2;
+            const int Rows = 128;
+
+            internal Loading(string f, int w, int h) { _f = f; _w = w; _h = h; }
+            internal void Run()
+            {
+                var px = default(NativeArray<byte>);
+                try
+                {
+                    int all = _w * _h * 4;
+                    using (var fs = new FileStream(_f, FileMode.Open, FileAccess.Read, FileShare.Read, 1))
+                    {
+                        if (fs.Length != all) { _st = 2; return; }
+                        px = new NativeArray<byte>(all, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+                        for (int at = 0; at < all;) { int n = fs.Read(px.GetSubArray(at, Math.Min(1 << 18, all - at)).AsSpan()); if (n <= 0) break; at += n; if (at == all) { _px = px; px = default; } }
+                    }
+                    if (!_px.IsCreated) { _st = 2; return; }
+                    try { File.SetLastWriteTimeUtc(_f, DateTime.UtcNow); } catch (Exception) { }
+                    _st = 1;
+                }
+                catch (Exception) { _st = 2; }
+                finally { if (px.IsCreated) px.Dispose(); }
+            }
+
+            /// <summary>(The main thread, Read) uploads the next `strips`; true: Rt is the picture.</summary>
+            public bool Step(string name, int strips)
+            {
+                if (Rt == null)
+                {
+                    Rt = new RenderTexture(_w, _h, 0, RenderTextureFormat.ARGB32) { name = name, hideFlags = HideFlags.HideAndDontSave };
+                    Rt.Create();
+                }
+                for (; strips > 0 && _row < _h; strips--)
+                {
+                    int rows = Math.Min(Rows, _h - _row);
+                    if (_strip == null || _strip.height != rows) { if (_strip != null) UnityEngine.Object.Destroy(_strip); _strip = new Texture2D(_w, rows, TextureFormat.RGBA32, false, true) { name = "strip", hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point }; }
+                    _strip.LoadRawTextureData(_px.GetSubArray(_row * _w * 4, rows * _w * 4));
+                    _strip.Apply(false, false);
+                    // (the texels as they are)
+                    Graphics.CopyTexture(_strip, 0, 0, 0, 0, _w, rows, Rt, 0, 0, 0, _row);
+                    _row += rows;
+                }
+                if (_row < _h) return false;
+                End();
+                return true;
+            }
+            void End() { if (_px.IsCreated) _px.Dispose(); if (_strip != null) UnityEngine.Object.Destroy(_strip); _strip = null; }
+            /// <summary>Not wanted any more.</summary>
+            public void Drop()
+            {
+                if (_dropped) return;
+                _dropped = true;
+                if (_st == 1) End();   // (still being read: its bytes go when they're read and nobody takes them, at the app's end)
+                if (Rt != null && _row < _h) { Rt.Release(); UnityEngine.Object.Destroy(Rt); Rt = null; }
+            }
+        }
+
+        /// <summary>Reads the kept picture `key` here (not Unity's thread; Init first): None when there's none.</summary>
+        public static Loading Begin(string key, int w, int h)
+        {
+            var l = new Loading(FileOf(key), w, h);
+            l.Run();
+            return l;
         }
 
         static readonly object Gate = new object();

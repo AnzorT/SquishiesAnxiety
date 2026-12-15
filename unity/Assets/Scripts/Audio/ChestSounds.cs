@@ -57,6 +57,9 @@ namespace SquishSquad.Audio
             ["gold"] = Mt(1400, 110, 900, 3600, 2, "tink", 1, new double[] { 520, 1310, 2470, 3900 }, 1.1, 0.2),
             ["glass"] = Mt(4200, 150, 3000, 8000, 1.5, "shard", 0.85, new double[] { 2100, 3400, 5200 }, 0.5, 0.14),
             ["crystal"] = Mt(5000, 135, 3500, 9000, 1.2, "shard", 0.9, new double[] { 2600, 3900, 5800, 7400 }, 0.85, 0.12),
+            // the gem jar (2026-12-08, chest-jar.js): thick glass, a lighter knock than the chests' (less sub), a long bright
+            // ring, and its pieces tinkling down ("glassy": high pings and their hiss)
+            ["jar"] = Mt(4600, 175, 3200, 9500, 1.3, "glassy", 0.7, new double[] { 1760, 2950, 4420, 6230 }, 0.75, 0.15),
             ["sugar"] = Mt(3600, 140, 2500, 7000, 2, "shard", 0.8, new double[] { 1900, 3100, 4600 }, 0.28, 0.1),
             ["candy"] = Mt(2200, 160, 1500, 4500, 5, "clatter", 0.85, new double[] { 1300, 2600, 3900 }, 0.16, 0.14),
             ["wood"] = Mt(950, 145, 700, 2700, 5, "splinter", 0.95, new double[] { 420, 980 }, 0.12, 0.12),
@@ -124,6 +127,11 @@ namespace SquishSquad.Audio
                     case "clatter": s.Tone(s.Rr(1200, 3200) * p, tt, s.Rr(0.02, 0.05), type: "triangle", vol: 0.12 * v); s.Noise(tt, 0.012, f: s.Rr(2000, 5000), q: 4, vol: 0.1 * v); break;
                     case "tink": s.Tone(s.Rr(2500, 6500) * p, tt, s.Rr(0.08, 0.2), vol: 0.07 * v, verb: 0.3); s.Noise(tt, 0.008, ft: "highpass", f: 5000, vol: 0.08 * v); break;
                     case "shard": s.Tone(s.Rr(3000, 8500) * p, tt, s.Rr(0.1, 0.35), vol: 0.07 * v, verb: 0.45); s.Noise(tt, 0.01, ft: "highpass", f: 7000, vol: 0.1 * v); break;
+                    case "glassy":
+                        s.Tone(s.Rr(2600, 7800) * p, tt, s.Rr(0.12, 0.4), vol: 0.08 * v, verb: 0.5);
+                        if (s.Random() < 0.45) s.Tone(s.Rr(5200, 9800) * p, tt + 0.004, s.Rr(0.05, 0.14), vol: 0.05 * v, verb: 0.4);
+                        s.Noise(tt, s.Rr(0.006, 0.016), ft: "highpass", f: 6500, vol: 0.12 * v);
+                        break;
                     case "weave": s.Noise(tt, s.Rr(0.006, 0.018), f: s.Rr(1500, 3500) * p, q: 12, vol: 0.25 * v); if (s.Random() < 0.2) s.Tone(s.Rr(500, 900), tt, 0.05, type: "sawtooth", to: s.Rr(300, 500), vol: 0.03 * v, lp: 1500); break;
                     default: s.Noise(tt, s.Rr(0.03, 0.07), f: s.Rr(500, 1500) * p, q: 2, vol: 0.14 * v); break;
                 }
@@ -140,6 +148,8 @@ namespace SquishSquad.Audio
                 case "silver": foreach (var f in new double[] { 2350, 4100 }) s.Tone(f, t + 0.01, 0.6, vol: 0.06 * H, verb: 0.5); break;
                 case "paperx": for (int i = 0; i < 3; i++) s.Noise(t + i * 0.02, 0.03, ft: "highpass", f: 3500, vol: 0.1 * H); break;
                 case "pearl": Bell(s, 2800, t + 0.03, 0.4, 0.06 * H); break;
+                // the jar's: a glass clink (two bright partials, a quick bell) and a high glint
+                case "clink": Bell(s, s.Rr(2350, 2650), t + 0.008, 0.45, 0.07 * H); s.Tone(s.Rr(5900, 6700), t + 0.012, 0.18, vol: 0.035 * H, verb: 0.5); break;
                 case "chime": { var ms = new double[] { 88, 91, 95 }; for (int i = 0; i < ms.Length; i++) Bell(s, Mtof(ms[i]), t + 0.04 + i * 0.05, 0.6, 0.05 * H); break; }
                 case "rainbow": { var ms = new double[] { 84, 86, 88, 91, 93, 96 }; for (int i = 0; i < ms.Length; i++) Bell(s, Mtof(ms[i]), t + 0.05 + i * 0.03, 0.5, 0.04 * H); break; }
                 case "water":

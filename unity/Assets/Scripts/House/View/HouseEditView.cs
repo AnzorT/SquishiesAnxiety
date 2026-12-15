@@ -3,7 +3,8 @@
 // owned for the tab, the tab buttons; sliding up and down: translateY 0 / 134 px, 0.75 s cubic-bezier(.25,1.15,.4,1)), the
 // toolbar for the selected piece or the ceiling light (its tab; the direction label, Confirm, the rotation slider or
 // Rotate, the size buttons and label, the sign's Aa, the light's name, swap and middle buttons, Put away; at left 14,
-// bottom 6 or 140 px, sliding 0.75 s, its height 64 / 0 over 0.45 s) and the ceiling light's dashed handle in the room.
+// bottom 6 or 140 px, sliding 0.75 s, its height 64 / 0 over 0.45 s) and the ceiling light's handle in the room
+// (highlighted as the pieces are, picked or not: 2026-12-12).
 // The fixed pieces are the page's own (tools/unity/house/export-edit.mjs); what changes with the piece (the toolbar's
 // box and labels, the slider's track and fill, the tray's cards) is drawn here from the page's styles. Logic:
 // House/HouseEdit.cs. The sign editor (Aa: the page's sgx panel, under the top in the middle): WRITE YOUR SIGN and the
@@ -44,8 +45,12 @@ namespace SquishSquad.House.View
 
         public HouseEditView(Transform parent, HouseCreatures sim, float screenK, string editJson)
         {
-            _parent = parent; _sim = sim; _k = screenK; _E = (JObj)HouseJson.Parse(editJson);
+            var go = new GameObject("house renovate"); go.transform.SetParent(parent, false);
+            _parent = go.transform; _sim = sim; _k = screenK; _E = (JObj)HouseJson.Parse(editJson);
         }
+
+        /// <summary>Its fixed pictures' texts (HouseRoomView.Res names).</summary>
+        public IEnumerable<string> Texts() { var P = _E.Obj("pieces"); foreach (var id in P.Keys) yield return "edit/" + id; }
 
         Affine Frame => Affine.ScaleBy(_k / UiPiece.PxPerDp, _k / UiPiece.PxPerDp);
         double[] Raw(string id) { var a = _E.Obj("pieces").Arr(id); return a == null ? null : new[] { (double)a[0], (double)a[1], (double)a[2], (double)a[3] }; }
@@ -171,7 +176,8 @@ namespace SquishSquad.House.View
         {
             _used.Clear(); _now = now;
             var S = _sim.S; string cur = S.Cur;
-            if (!_sim.Edit) { Hide(); return; }
+            if (!_sim.Edit) { Hide(); _up = false; if (_stage != null) { LetGo(); _stage = null; } return; }
+            if (_stage == null && Application.isPlaying && SquishSquad.App.PerfLab.StagedOpen) _stage = new PieceStage(_parent);
             bool open = _sim.ROpen != false;
             // ((2026-11-29) the toolbar's layout worked out again only after a change (Bump: a turn, a size, the light) or
             // for another selection or room, not every frame while Renovate is open)
@@ -203,6 +209,25 @@ namespace SquishSquad.House.View
             DrawLightHandle();
             DrawSign(now);
             foreach (var kv in _p) if (!_used.Contains(kv.Key)) kv.Value.Visible = false;
+            // (2026-11-30) its pictures over a few frames (PieceStage): Renovate's come up together once they're drawn (one frame of
+            // ~110 ms of the A15); a change after that shows a frame or two later
+            bool drawn = _stage == null || _stage.Step();
+            if (_up) return;
+            if (drawn) { _up = true; return; }
+            Hide();
+        }
+        PieceStage _stage; bool _up;
+        /// <summary>Renovate is on and its pictures are up.</summary>
+        public bool Up => _up;
+
+        // closed with pictures still to draw: those pieces are made again the next time
+        void LetGo()
+        {
+            List<string> gone = null;
+            foreach (var kv in _p) if (kv.Value != null && kv.Value.Waiting) (gone ??= new List<string>()).Add(kv.Key);
+            _stage.Drop();
+            if (gone == null) return;
+            foreach (var id in gone) { UnityEngine.Object.Destroy(_p[id].gameObject); _p.Remove(id); _drawn.Remove(id); _drawn.Remove(id + "+"); }
         }
 
         void Hide() { foreach (var p in _p.Values) p.Visible = false; }
@@ -375,15 +400,32 @@ namespace SquishSquad.House.View
         // ---- the ceiling light's handle (z-index 880 in the room box: scaled with the camera) ----
         double _camK = 1;
         public void SetCamera(double k) => _camK = k;
+        // The ceiling light highlighted all the while Renovate is open, as the room's pieces are (room-template.html's f.hl:
+        // #ffd66b, filled at .16, .34 once picked, a 3.5 edge dashed 9 6), so it reads as one more piece to put away (the
+        // user, 2026-12-12: "when pressing renovate, the default lamp in the ceiling isn't highlighted in most of the rooms
+        // as a removal item and it should be"; it showed only once picked, as a white dashed box). Its box and keys worked
+        // out again only after a change (Bump: moved, sized, swapped, put away) or in another room, not every frame.
+        (bool on, double x, double w, double h) _lh; int _lhBumps = -1; string _lhRoom, _lhKey, _lhKeySel;
         void DrawLightHandle()
         {
-            if (_sim.ESel != "__light") return;   // ((2026-11-29) asked first: the handle was worked out every frame for nothing)
-            var lh = new RoomModel(_sim.S).LightHandle(_sim.S.Cur, _sim.Edit);
+            if (_lhBumps != _sim.Bumps || _lhRoom != _sim.S.Cur)
+            {
+                _lh = new RoomModel(_sim.S).LightHandle(_sim.S.Cur, _sim.Edit); _lhBumps = _sim.Bumps; _lhRoom = _sim.S.Cur;
+                _lhKey = N(_lh.w) + "|" + N(_lh.h); _lhKeySel = _lhKey + "|sel";
+            }
+            var lh = _lh;
             if (!lh.on) return;
-            double w = lh.w, hh = lh.h;
-            var p = Drawn("lh", N(w) + "|" + N(hh), () => { var s = new UiSvg((float)w, (float)hh); s.Box(0, 0, (float)w, (float)hh, new BoxStyle { Radius = 24, BorderWidth = 2.5f, BorderColor = "#fffaf1", Dashed = true }); return s; }, 0, 0, 2000 + 880 * 4);
+            double w = lh.w;
+            var p = Drawn("lh", _sim.ESel == "__light" ? _lhKeySel : _lhKey, _lhSvg ??= LightSvg, 0, 0, 2000 + 880 * 4);   // (one delegate, kept: none made a frame)
             var f = HouseCamera.ToFrame(lh.x - w / 2, -6, _camK);
             p.Transform = Frame * Affine.Translate(f.x, f.y) * Affine.ScaleBy(_camK, _camK);
+        }
+        Func<UiSvg> _lhSvg;
+        UiSvg LightSvg()
+        {
+            double w = _lh.w, hh = _lh.h; var s = new UiSvg((float)w, (float)hh);
+            s.Raw("<rect x=\"1.75\" y=\"1.75\" width=\"" + N(w - 3.5) + "\" height=\"" + N(hh - 3.5) + "\" rx=\"22.25\" fill=\"#ffd66b\" fill-opacity=\"" + (_sim.ESel == "__light" ? "0.34" : "0.16") + "\" stroke=\"#ffd66b\" stroke-width=\"3.5\" stroke-dasharray=\"9 6\"/>");
+            return s;
         }
         /// <summary>Whether a room point (box px) is on the light's handle.</summary>
         public bool OnLight(double bx, double by)

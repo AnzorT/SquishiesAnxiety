@@ -19,6 +19,10 @@ namespace SquishSquad.Screens
         public double W = 2, A = -1, Gb;
         public string Op, G, Txt, Font;
         public double X, Y, Rot;
+        /// <summary>A picture (a Resources path), Sz x Sz about (X, Y), turned Rot, in its clip: the gem jar's
+        /// characters' gems (chest-jar.js).</summary>
+        public string Img;
+        public double Sz;
     }
 
     public sealed class ChestPart
@@ -152,6 +156,7 @@ namespace SquishSquad.Screens
                 F = Prof.Get(s, "f"), S = Prof.Get(s, "s"), W = Prof.Num(Prof.Get(s, "w"), 2), A = Prof.IsNum(Prof.Get(s, "a")) ? Prof.D(s["a"]) : -1,
                 Op = Prof.Get(s, "op") as string, G = Prof.Get(s, "g") as string, Gb = Prof.Num(Prof.Get(s, "gb"), 8), Txt = Prof.Get(s, "txt") as string, Font = Prof.Get(s, "font") as string,
                 X = Prof.Num(Prof.Get(s, "x")), Y = Prof.Num(Prof.Get(s, "y")), Rot = Prof.Num(Prof.Get(s, "rot")),
+                Img = Prof.Get(s, "img") as string, Sz = Prof.Num(Prof.Get(s, "sz")),
             };
             if (Prof.Get(s, "d") is IList<object> d) o.Sp = Flat(d);
             if (Prof.Get(s, "clip") is IList<object> c) o.ClipSp = Flat(c);
@@ -244,6 +249,19 @@ namespace SquishSquad.Screens
                 var (font, size) = Font(s.Font);
                 c.FillStyle = s.F as string ?? "#000";
                 c.FillText(s.Txt, 0, 0, font, size);
+                c.Restore();
+                return;
+            }
+            if (s.Img != null)
+            {
+                // a picture as it is (nothing drawn: the renderer lays the texture on its quad), its middle warped
+                w(s.X, s.Y, out var ix, out var iy);
+                c.Save();
+                if (s.A >= 0) c.GlobalAlpha *= s.A;
+                if (s.ClipSp != null) { Trace(c, s.ClipSp, w); c.Clip(); }
+                c.Translate(ix, iy); if (s.Rot != 0) c.Rotate(s.Rot);
+                string h = (-s.Sz / 2).ToString("0.###", CultureInfo.InvariantCulture), z = s.Sz.ToString("0.###", CultureInfo.InvariantCulture);
+                c.Raw($"<image href=\"{s.Img}\" x=\"{h}\" y=\"{h}\" width=\"{z}\" height=\"{z}\" preserveAspectRatio=\"none\"/>");
                 c.Restore();
                 return;
             }

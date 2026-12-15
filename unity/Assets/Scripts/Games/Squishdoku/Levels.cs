@@ -143,7 +143,10 @@ namespace SquishSquad.Games.Squishdoku
             return list;
         }
 
-        // Seconds per grid size: the level's limit, and the times A (3 creatures) and B (2 creatures)
+        // Seconds per grid size: the level's limit, and the times A (3 creatures) and B (2 creatures), for an effortless
+        // board; EffortTime more per point of effort up to 30, and every clock TimeScale of it (levels.js; 2026-12-08, the
+        // user: "2 minutes for the level i think is too much": halved, and 3% a point instead of 5%)
+        public const double TimeScale = 0.5, EffortTime = 0.03;
         static double[] Times(int n)
         {
             switch (n)
@@ -172,7 +175,7 @@ namespace SquishSquad.Games.Squishdoku
             double L0 = Math.Max(1, Math.Min(LevelCount, (double.IsNaN(f) || f == 0) ? 1 : f));
             int L = (int)L0;
             var d = LevelData.All[L - 1];
-            double k = (1 + 0.05 * Math.Min(30, d.E)) * (head ? HeadStartTime : 1);
+            double k = (1 + EffortTime * Math.Min(30, d.E)) * (head ? HeadStartTime : 1) * TimeScale;
             var t = Times(d.N);
             var ms = new int[3];
             for (int i = 0; i < 3; i++) ms[i] = (int)(Js.Round((t[i] * k) / 5) * 5 * 1000);
@@ -370,6 +373,18 @@ namespace SquishSquad.Games.Squishdoku
                 Solves = Js.OrNumber(Get(s, "solves"), 0),
                 Head = Js.Truthy(Get(s, "head")),
             };
+        }
+
+        /// <summary>Levels beaten (the hub's bar; the map's top bar, MapHeader: "n / 600 levels"). Unity's own, as the other
+        /// games' DoneOf.</summary>
+        public static int DoneOf(SdkRecord rec) => (int)rec.Lv - 1 + (Js.Truthy(Get(rec.Best, Js.IntKey(LevelCount))) ? 1 : 0);
+
+        /// <summary>Total stars won (the map's star pill). Unity's own, as the other games' StarsOf.</summary>
+        public static double StarsOf(SdkRecord rec)
+        {
+            double a = 0;
+            foreach (var kv in rec.Best) a += Js.OrNumber(kv.Value, 0);
+            return a;
         }
 
         /// <summary>The fields to write after a Regular level, and what it paid. stars: 1-3 (0-3) for a solve.</summary>

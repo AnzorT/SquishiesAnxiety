@@ -1,9 +1,10 @@
 // Settings (src/screens/royal/SettingsRoyal.js's content), redesigned for Unity on 2026-11-28 at the user's ask ("it
 // looks strange that everything is just in blocks", "change the background to the wooden background"): the wood page
 // (WoodBg) and the header (back orb, "Settings", "Playing as <name>"); one cream sheet (a pearl plaque) holding two
-// columns side by side: SOUND (Music, Sound effects) and, in debug builds only (`dev`: the Editor and Development
-// Builds, the user's ask of 2026-11-28), DEVELOPER under it (FPS counter: App/FpsCounter; Test wallet: the testWallet
-// function, which still checks the account's tester claim); PROFILE (Nickname: its field and SAVE; Stats; Send
+// columns side by side: SOUND (Music, Sound effects) and, when `dev` (the Editor and Development Builds, the user's ask
+// of 2026-11-28; since 2026-12-08 also a tester account, or developer mode switched on by tapping the version 7 times),
+// DEVELOPER under it (FPS counter: App/FpsCounter; Developer mode: TestWalletView, the user's ask of 2026-12-08 "set my
+// gems, coins and my level", through the testWallet function, which still checks the account's tester claim); PROFILE (Nickname: its field and SAVE; Stats; Send
 // feedback; Log out). A row: a round candy badge with its icon, the name, then its switch or a chevron; thin lines
 // between rows. A whole row is the button: held, it shrinks to 92 % about its middle over a soft highlight (the menu's
 // Level crest); a switch row's knob squashes instead. The toast; the feedback box (a modal: CANCEL / SEND); the Test
@@ -28,8 +29,11 @@ namespace SquishSquad.Screens
     public sealed class SettingsView : IScreenView, IWheel
     {
         public readonly float ScreenW, ScreenH, K, SW, SH = 393;
-        /// <summary>A debug build's: the DEVELOPER section (FPS counter, Test wallet) shows.</summary>
+        /// <summary>The DEVELOPER section (FPS counter, Developer mode) shows: a debug build, a tester account, or developer
+        /// mode switched on.</summary>
         public readonly bool Dev;
+        /// <summary>The version tapped 7 times (Android's build number): the host switches developer mode on.</summary>
+        public Action OnDevMode;
         public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps;
         public Action<string> OnSaveNickname;
         /// <summary>Sends the feedback; a failed task shows "Could not send. Try again!".</summary>
@@ -108,9 +112,9 @@ namespace SquishSquad.Screens
             Add(0, "effects", Kind.Toggle, "Sound effects", SPEAKER_D, ORANGE);
             if (dev)
             {
-                Head(0, "DEVELOPER", "Debug builds only");
+                Head(0, "DEVELOPER", "Testers only");
                 Add(0, "fps", Kind.Toggle, "FPS counter", GAUGE_D, PURPLE, "Top right corner");
-                Add(0, "wallet", Kind.Link, "Test wallet", WALLET_D, GOLD, "Tester accounts only");
+                Add(0, "wallet", Kind.Link, "Developer mode", WALLET_D, GOLD, "Coins, gems and level");
             }
             Head(1, "PROFILE");
             Add(1, "nick", Kind.Name, "Nickname", USER_D, BLUE);
@@ -133,6 +137,22 @@ namespace SquishSquad.Screens
         public string TextOf(string field) => field == "nick" ? Nick : field == "feedback" ? Feedback : Wallet?.TextOf(field);
 
         // ---- what the buttons do --------------------------------------------------------------------------------------
+        /// <summary>A toast (the host's: "Developer mode is on!").</summary>
+        public void Say(string t) => Flash(t);
+
+        // the version's taps toward developer mode (7, as Android's build number; a pause of 3 s starts again)
+        int _devTaps;
+        double _devTapAt;
+        void VersionTap()
+        {
+            if (Dev) { Flash("Developer mode is on"); return; }
+            double now = _t.Now;
+            _devTaps = now - _devTapAt < 3000 ? _devTaps + 1 : 1;
+            _devTapAt = now;
+            if (_devTaps >= 7) { _devTaps = 0; OnDevMode?.Invoke(); }
+            else if (_devTaps >= 3) Flash(7 - _devTaps == 1 ? "1 more tap to developer mode" : $"{7 - _devTaps} more taps to developer mode");
+        }
+
         void Flash(string t)
         {
             Toast = t;
@@ -325,6 +345,7 @@ namespace SquishSquad.Screens
                 case "link-feedback": OpenFeedback(); break;
                 case "link-tutorial": OnReplayTutorial?.Invoke(); break;
                 case "link-wallet": WallOpen = true; break;
+                case "version": VersionTap(); break;
                 case "logout": OnLogout?.Invoke(); break;
                 case "fb-cancel": CloseFeedback(); break;
                 case "fb-send": Send(); break;
@@ -366,6 +387,11 @@ namespace SquishSquad.Screens
                 if (!In(RowBox(r))) continue;
                 if (r.Kind == Kind.Name) return In(FieldBox, 6) ? "input" : null;
                 return r.Hit;
+            }
+            if (!string.IsNullOrEmpty(Version))
+            {
+                var (vc, vy) = VersionAt();
+                if (In(new Frame(ColX(vc), _sy + vy, _colW, LH(VersionT)), 8)) return "version";
             }
             return null;
         }
@@ -496,12 +522,19 @@ namespace SquishSquad.Screens
             if (!string.IsNullOrEmpty(Version))
             {
                 var vt = "Version " + Version;
-                int col = _colBottom[0] <= _colBottom[1] ? 0 : 1;
-                float bottom = _colBottom[col], vh = LH(VersionT), vy = _sh - PAD_BOTTOM - 10 - vh;
-                if (vy < bottom + 2) vy = bottom + (_sh - PAD_BOTTOM - bottom - vh) / 2;
+                var (col, vy) = VersionAt();
                 s.Text(vt, PAD + col * (_colW + GAP), vy, VersionT, _colW, 0.5f);
             }
             return s.Markup;
+        }
+
+        // the version line: under the shorter column (its top, from the sheet's)
+        (int col, float y) VersionAt()
+        {
+            int col = _colBottom[0] <= _colBottom[1] ? 0 : 1;
+            float bottom = _colBottom[col], vh = LH(VersionT), vy = _sh - PAD_BOTTOM - 10 - vh;
+            if (vy < bottom + 2) vy = bottom + (_sh - PAD_BOTTOM - bottom - vh) / 2;
+            return (col, vy);
         }
 
         string RowSvg(Row r, bool chevron)

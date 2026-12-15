@@ -53,6 +53,9 @@ namespace SquishSquad.Games.Squish
         // motion.js hashOf: the sum of the key's character codes
         public static int HashOf(string key) { int s = 0; foreach (var ch in key ?? "nimbo") s += ch; return s; }
 
+        /// <summary>It doesn't fade yet.</summary>
+        public bool Hold;
+
         /// <summary>The creature's card is in (preloadCreatureModel resolved).</summary>
         public void ModelReady() { if (_modelAt < 0) _modelAt = _now; }
 
@@ -63,6 +66,8 @@ namespace SquishSquad.Games.Squish
             // built in one 170 ms frame as it faded; 2026-11-28)
             if (!_ticked) { _ticked = true; _t0 = nowMs; }
             _now = nowMs;
+            // (2026-11-30: what it covers is still being made: it stays up, its clock waiting where the fade would begin)
+            if (Hold && _fadeAt >= 0 && nowMs - _t0 > _fadeAt) _t0 = nowMs - _fadeAt;
             double t = nowMs - _t0;
             if (_readyAt < 0)
             {

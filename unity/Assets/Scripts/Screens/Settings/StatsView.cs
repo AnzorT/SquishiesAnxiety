@@ -38,7 +38,7 @@ namespace SquishSquad.Screens
             var ownedIds = Prof.Owned(profile);
             int owned = roster.Count(c => ownedIds.Contains(c.Id));
             int rosterSize = roster.Count > 0 ? roster.Count : creatures.Count;
-            var ach = AchievementList.Compute(creatures, profile, 0);
+            var ach = AchievementList.Compute(creatures, profile, Achieve.Local());
             double maxMult = Prof.Num(Prof.Get(profile, "maxMult"));
             _tiles = new List<(string, string)>
             {

@@ -108,9 +108,9 @@ namespace SquishSquad.Vector.Gpu
         }
         readonly Ramp[] _ramps = new Ramp[6];   // 8, 16, ... RampRows rows
 
-        void FitRamp(SvgScene scene)
+        void FitRamp(List<RenderNode> nodes)
         {
-            int n = Gradients(scene.Root.Children), rows = 8, i = 0;
+            int n = Gradients(nodes), rows = 8, i = 0;
             while (rows < n && rows < RampRows) { rows *= 2; i++; }
             var r = _ramps[i];
             if (r == null || r.Tex == null) _ramps[i] = r = new Ramp(rows);
@@ -151,18 +151,20 @@ namespace SquishSquad.Vector.Gpu
         public void Render(SvgScene scene, RenderTexture target, int ox, int oy)
         {
             if (_disposed) return;
+            var nodes = scene.Root.Children;
             _w = target.width; _h = target.height; _ox = ox; _oy = oy;
-            _verts.Clear(); _usedSubs = 0; _tempSeq = 0; _propsUsed = 0; _level = 0; _opacityIn = 1; _tempsUsed = 0;
+            _vx0 = ox; _vy0 = oy; _vx1 = ox + target.width; _vy1 = oy + target.height;
+            _verts.Clear(); _usedSubs = 0; _tempSeq = 0; _propsUsed = 0; _level = 0; _opacityIn = 1;
             _bverts.Clear(); _bUsed = 0; _bopen = null;
             _rampPaints.Clear(); _rampRow.Clear();
-            FitRamp(scene);
+            FitRamp(nodes);
             _cb.Clear();
             // CommandBuffer.DrawMesh checks the submesh index against the mesh as it is while recording ("submeshIndex
             // out of range. Clamped to …") and keeps the clamped one, but this frame's submeshes are only uploaded after
             // recording (UploadMesh). So the mesh gets enough (empty) submeshes first: else a new renderer's first frame
             // draws every stencil and cover with submesh 0, the full-target quad, and each picture comes out as a box of
             // its last paint.
-            int need = 1 + SubsNeeded(scene.Root.Children);
+            int need = 1 + SubsNeeded(nodes);
             if (_mesh.subMeshCount < need) _mesh.subMeshCount = need;
             _fullQuad = Quad(new Box { X0 = _ox, Y0 = _oy, X1 = _ox + _w, Y1 = _oy + _h });
             var proj = GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(_ox, _ox + _w, _oy + _h, _oy, -1, 1), true);
@@ -170,19 +172,32 @@ namespace SquishSquad.Vector.Gpu
             _cb.SetGlobalMatrix(PxToClip, proj);
             _cb.SetGlobalVector(Size, new Vector4(_w, _h, 0, 0));
             _cb.SetGlobalTexture(RampTex, _ramp.Tex);   // filled below, before the buffer runs
-            _cb.SetRenderTarget(target);
+            // (2026-11-30) its layers that need targets of their own are made first, then the picture is drawn in one pass, so its
+            // target is never left and come back to (stored and loaded again, the samples and the stencil too, at each layer:
+            // on the A15's tiled GPU a live creature's three layers moved its target through memory three times a frame): a
+            // live creature's target always, another picture's with a few layers.
+            if (!ReferenceEquals(target, _namedTarget)) { _namedTarget = target; _namedLive = target.name == "creature"; }
+            _hoisting = SquishSquad.App.PerfLab.Hoist && (_namedLive || _cull || OwnLayers(nodes) <= HoistMost);
+            _made.Clear();
+            _live = _namedLive;
+            if (_hoisting)
+            {
+                Hoist(nodes);
+                _cb.SetRenderTarget(target, RenderBufferLoadAction.DontCare, Samples(target.antiAliasing) > 1 ? RenderBufferStoreAction.Resolve : RenderBufferStoreAction.Store, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+            }
+            else _cb.SetRenderTarget(target);
             _cb.ClearRenderTarget(true, true, Color.clear);
             // (vlog: the renders other than the live creatures', each timed to the GPU's end below)
             // (a live creature's frame: its blurs keep half resolution) (2026-11-29: the name read once a target, not each
             //  render: reading it makes a string)
-            if (!ReferenceEquals(target, _namedTarget)) { _namedTarget = target; _namedLive = target.name == "creature"; }
             _live = _namedLive;
             _vlogThis = SquishSquad.App.PerfLab.VLog && !_live;
             int vFills = 0, vLayers = 0, vFilters = 0;
-            if (_vlogThis) CountNodes(scene.Root.Children, ref vFills, ref vLayers, ref vFilters);
+            if (_vlogThis) CountNodes(nodes, ref vFills, ref vLayers, ref vFilters);
             var vWatch = _vlogThis ? System.Diagnostics.Stopwatch.StartNew() : null;
             long t0 = SquishSquad.App.PerfLog.Mark();
-            Draw(scene.Root.Children, target);
+            Draw(nodes, target);
+            if (_hoisting) { foreach (var m in _made.Values) foreach (var t in m.Temps) _cb.ReleaseTemporaryRT(t); _made.Clear(); _hoisting = false; }
             long t1 = SquishSquad.App.PerfLog.Mark();
             SquishSquad.App.PerfLog.Add("vector: record", t0);
             UploadMesh();
@@ -213,17 +228,47 @@ namespace SquishSquad.Vector.Gpu
         /// GPU, the A15's Mali; ignored where it isn't supported). The pooled 4x targets, one a size kept ~15 frames after
         /// its last use, were up to ~900 MB of graphics memory on Slide & Splash (each ~32 bytes a px), and Android closed
         /// the app at 2 GB. PerfLab memoryless=0: every scratch target in memory, as before.
-        public void RenderBaked(SvgScene scene, RenderTexture plain, int msaa, int ox, int oy)
+        ///
+        /// `cull`: what lies outside the part isn't recorded (YardWorldPic's tiles: a chunk of a hill drawn a tile at a time).
+        /// `reach`: a filtered layer in the part is drawn as far past it as its filter reaches (BakeJob: no gutter round the part).
+        public void RenderBaked(SvgScene scene, RenderTexture plain, int msaa, int ox, int oy, bool cull = false, bool reach = false)
         {
             if (_disposed) return;
-            bool tile = msaa > 1 && SquishSquad.App.PerfLab.Memoryless && OnePass(scene.Root.Children);
+            bool tile = msaa > 1 && Samples(msaa) > 1 && SquishSquad.App.PerfLab.Memoryless && (OnePass(scene.Root.Children) || (SquishSquad.App.PerfLab.Hoist && (cull || OwnLayers(scene.Root.Children) <= HoistMost)));
             var tmp = RenderTexture.GetTemporary(plain.width, plain.height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, msaa,
                 tile ? RenderTextureMemoryless.MSAA | RenderTextureMemoryless.Depth : RenderTextureMemoryless.None);
+            _cull = cull; _reaching = cull && reach;
             Render(scene, tmp, ox, oy);
+            _cull = _reaching = false;
             var was = RenderTexture.active;
             Graphics.Blit(tmp, plain);
             RenderTexture.active = was;
             RenderTexture.ReleaseTemporary(tmp);
+        }
+
+        // How many samples the GPU really gives a target asked for `n`: the A15's Mali has 1 and 4 (and more), no 2: a target
+        // asked for 2 has one sample (2026-11-30), and calling its samples memoryless would be its only picture.
+        static readonly int[] _samples = new int[9];
+        public static int Samples(int n)
+        {
+            if (n <= 1) return 1;
+            if (n > 8) n = 8;
+            if (_samples[n] == 0) _samples[n] = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(new RenderTextureDescriptor(256, 256, RenderTextureFormat.ARGB32, 24) { msaaSamples = n }));
+            return _samples[n];
+        }
+        /// <summary>What of a target with `n` samples asked for can stay in the GPU's tile memory, drawn in one pass.</summary>
+        public static RenderTextureMemoryless InTiles(int n) => Samples(n) > 1 ? RenderTextureMemoryless.MSAA | RenderTextureMemoryless.Depth : RenderTextureMemoryless.Depth;
+
+        /// <summary>Whether a scene is drawn in one pass (its few layers made first): straight into a target whose samples and
+        /// stencil stay in the GPU's tile memory (Direct), no scratch target, no copy.</summary>
+        public static bool CanDirect(SvgScene scene) => Samples(4) == 4 && SquishSquad.App.PerfLab.Hoist && SquishSquad.App.PerfLab.Memoryless && OwnLayers(scene.Root.Children) <= HoistMost;
+        /// <summary>A multisampled target of that kind, for a picture drawn again and again (UiPiece's changing ones; a scene
+        /// CanDirect says yes to).</summary>
+        public static RenderTexture Direct(int w, int h, string name)
+        {
+            var rt = new RenderTexture(Mathf.Max(1, w), Mathf.Max(1, h), 24, RenderTextureFormat.ARGB32) { name = name, hideFlags = HideFlags.HideAndDontSave, antiAliasing = 4, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, memorylessMode = RenderTextureMemoryless.MSAA | RenderTextureMemoryless.Depth };
+            rt.Create();
+            return rt;
         }
 
         /// <summary>A target for RenderBaked: w x h, no MSAA, no depth (`mips`: with mipmaps, made after each draw, for a
@@ -266,10 +311,33 @@ namespace SquishSquad.Vector.Gpu
         {
             foreach (var n in nodes)
             {
+                if (_cull && Outside(n)) continue;
                 if (n is FillNode f) { if (!Batch(f)) { FlushBatch(); Fill(f); } }
-                else if (n is LayerNode l) { FlushBatch(); if (SquishSquad.App.PerfLab.InPlace && InPlace(l, _level)) ClipInPlace(l, into); else Layer(l, into); }
+                else if (n is LayerNode l) { FlushBatch(); if (SquishSquad.App.PerfLab.InPlace && InPlace(l, _level)) ClipInPlace(l, into); else if (_hoisting) { if (_made.TryGetValue(l, out var made) && !made.None) PutBack(l, made); } else Layer(l, into); }
             }
             FlushBatch();
+        }
+
+        bool _cull, _reaching;
+        // (a tile of a bigger picture, BakeJob: what's drawn now, in the picture's px: the tile, or inside a filtered layer its own
+        //  box, as far past the tile as its blur reaches)
+        double _vx0, _vy0, _vx1, _vy1;
+        Vector4 _backMap;   // (where a filter's result is, then)
+        // (2 px of margin: the edges' smoothing; a filtered layer by its filter's region)
+        bool Outside(RenderNode n)
+        {
+            if (n is FillNode f) { var b = f.Shape.Bounds; return b.IsEmpty || b.X0 - 2 > _vx1 || b.X1 + 2 < _vx0 || b.Y0 - 2 > _vy1 || b.Y1 + 2 < _vy0; }
+            if (n is LayerNode l)
+            {
+                if (l.Filter != null)
+                {
+                    var r = Region(l, l.Filter);
+                    return !r.IsEmpty && (r.X0 - 2 > _vx1 || r.X1 + 2 < _vx0 || r.Y0 - 2 > _vy1 || r.Y1 + 2 < _vy0);
+                }
+                foreach (var c in l.Children) if (!Outside(c)) return false;
+                return true;
+            }
+            return false;
         }
 
         // ---- solid convex fills in a row, one draw (2026-11-28) ----
@@ -507,6 +575,40 @@ namespace SquishSquad.Vector.Gpu
             return id;
         }
 
+        // ---- layers made before the pass they're put back in (2026-11-30: Render) ----
+        // a layer drawn into its own texture: the texture, its clip's and mask's, where they are and what it's put back over
+        sealed class Made
+        {
+            public RenderTargetIdentifier Result; public int Clip = -1, Mask = -1, Over; public Vector4 MapMain, MapClip;
+            public readonly List<int> Temps = new List<int>(8);
+            public bool None, Moved;   // (nothing to put back; the target was left)
+        }
+        const int HoistMost = 4;   // (a picture with more: all its layers alive at once would be too much memory)
+        bool _hoisting;
+        readonly Dictionary<LayerNode, Made> _made = new Dictionary<LayerNode, Made>();
+        static int OwnLayers(List<RenderNode> nodes)
+        {
+            int n = 0;
+            foreach (var c in nodes) if (c is LayerNode l && !(SquishSquad.App.PerfLab.InPlace && InPlace(l, 0))) n += 1 + OwnLayers(l.Children) + (l.Mask != null ? OwnLayers(l.Mask.Children) : 0);
+            return n;
+        }
+        // the layers among `nodes` that need targets of their own (one drawn in place holds none), made
+        void Hoist(List<RenderNode> nodes)
+        {
+            foreach (var n in nodes)
+            {
+                if (!(n is LayerNode l) || (SquishSquad.App.PerfLab.InPlace && InPlace(l, 0)) || (_cull && Outside(l))) continue;
+                int outerLevel = _level; float outerOpacity = _opacityIn; _level = 0; _opacityIn = 1;
+                try { _made[l] = MakeLayer(l); } finally { _level = outerLevel; _opacityIn = outerOpacity; }
+            }
+        }
+        void Into(RenderTargetIdentifier t)
+        {
+            // (hoisted: each target is drawn in one pass, so only its resolved colour is kept)
+            if (_hoisting) _cb.SetRenderTarget(t, RenderBufferLoadAction.DontCare, Samples(SquishSquad.App.PerfLab.Msaa) > 1 ? RenderBufferStoreAction.Resolve : RenderBufferStoreAction.Store, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+            else _cb.SetRenderTarget(t);
+        }
+
         void Layer(LayerNode l, RenderTargetIdentifier parent)
         {
             // (a fresh target's stencil is level 0; the parent's level is always 0 here: InPlace never lets a layer
@@ -548,11 +650,37 @@ namespace SquishSquad.Vector.Gpu
 
         void LayerTargets(LayerNode l, RenderTargetIdentifier parent)
         {
+            var m = MakeLayer(l);
+            if (m.Moved) _cb.SetRenderTarget(parent);
+            if (!m.None) PutBack(l, m);
+            foreach (var t in m.Temps) _cb.ReleaseTemporaryRT(t);
+        }
+
+        // the layer drawn into a texture of its own (and its filter's result, its clip's and mask's textures); the target
+        // left is anyone's
+        Made MakeLayer(LayerNode l)
+        {
+            var made = new Made();
             var outerProj = _proj;
             // the layer's box: its content's, 2 px of margin, on the target; whole-target when it's most of it
             int bx0 = _ox, by0 = _oy, bx1 = _ox + (int)Math.Ceiling(_w), by1 = _oy + (int)Math.Ceiling(_h), lw = (int)_w, lh = (int)_h;
             bool region = false;
-            if (SquishSquad.App.PerfLab.Regions)
+            double vx0 = _vx0, vy0 = _vy0, vx1 = _vx1, vy1 = _vy1;
+            if (_reaching)
+            {
+                double ex = l.Filter != null ? OwnReach(l) : 0;
+                var cb = Box.Empty;
+                bool known = ContentBox(l.Children, ref cb);
+                if (known && l.Filter != null && SquishSquad.App.PerfLab.Filters) { var fr = Region(l, l.Filter); if (fr.IsEmpty) known = false; else cb.Add(fr); }
+                if (!known) cb = new Box { X0 = vx0 - ex, Y0 = vy0 - ex, X1 = vx1 + ex, Y1 = vy1 + ex };
+                if (cb.IsEmpty) { made.None = true; return made; }
+                int x0 = (int)Math.Floor(Math.Max(vx0 - ex, Math.Floor(cb.X0) - 2)), y0 = (int)Math.Floor(Math.Max(vy0 - ex, Math.Floor(cb.Y0) - 2));
+                int x1 = (int)Math.Ceiling(Math.Min(vx1 + ex, Math.Ceiling(cb.X1) + 2)), y1 = (int)Math.Ceiling(Math.Min(vy1 + ex, Math.Ceiling(cb.Y1) + 2));
+                if (x1 <= x0 || y1 <= y0) { made.None = true; return made; }   // (off the tile)
+                region = true; bx0 = x0; by0 = y0; bx1 = x1; by1 = y1; lw = Bucket(x1 - x0, 4096); lh = Bucket(y1 - y0, 4096);
+                _vx0 = x0; _vy0 = y0; _vx1 = x1; _vy1 = y1;
+            }
+            else if (SquishSquad.App.PerfLab.Regions)
             {
                 var cb = Box.Empty;
                 // (a filtered layer: its filter region too, which the filter's first pass reads the layer over)
@@ -560,34 +688,37 @@ namespace SquishSquad.Vector.Gpu
                 if (known && l.Filter != null && SquishSquad.App.PerfLab.Filters) { var fr = Region(l, l.Filter); if (fr.IsEmpty) known = false; else cb.Add(fr); }
                 if (known)
                 {
-                    if (cb.IsEmpty) return;   // (nothing drawn)
+                    if (cb.IsEmpty) { made.None = true; return made; }   // (nothing drawn)
                     int x0 = (int)Math.Max(_ox, Math.Floor(cb.X0) - 2), y0 = (int)Math.Max(_oy, Math.Floor(cb.Y0) - 2);
                     int x1 = (int)Math.Min(_ox + Math.Ceiling(_w), Math.Ceiling(cb.X1) + 2), y1 = (int)Math.Min(_oy + Math.Ceiling(_h), Math.Ceiling(cb.Y1) + 2);
-                    if (x1 <= x0 || y1 <= y0) return;   // (off the target)
+                    if (x1 <= x0 || y1 <= y0) { made.None = true; return made; }   // (off the target)
                     int rw = Bucket(x1 - x0, (int)Math.Ceiling(_w)), rh = Bucket(y1 - y0, (int)Math.Ceiling(_h));
                     if ((double)rw * rh < 0.6 * _w * _h) { region = true; bx0 = x0; by0 = y0; bx1 = x1; by1 = y1; lw = rw; lh = rh; }
                 }
             }
             var map = region ? new Vector4(bx0, by0, lw, lh) : new Vector4(_ox, _oy, _w, _h);
             var regionProj = region ? GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(bx0, bx0 + lw, by0 + lh, by0, -1, 1), true) : outerProj;
+            if (_hoisting) { Hoist(l.Children); if (l.Mask != null && SquishSquad.App.PerfLab.Masks) Hoist(l.Mask.Children); }
+            made.Moved = true;
             int layer = region ? TempSized(lw, lh) : Temp(true, RenderTextureFormat.ARGB32);
-            _cb.SetRenderTarget(layer);
+            Into(layer);
             _cb.ClearRenderTarget(true, true, Color.clear);
             if (region) { _proj = regionProj; _cb.SetGlobalMatrix(PxToClip, regionProj); }
             else { _proj = _fullProj; _cb.SetGlobalMatrix(PxToClip, _fullProj); }
             Draw(l.Children, layer);
-            // (2026-11-29) the layer's temporaries' list, one a nesting depth, kept (was a new list a layer, every render)
-            if (_tempsUsed == _tempLists.Count) _tempLists.Add(new List<int>(8));
-            var temps = _tempLists[_tempsUsed++];
-            temps.Clear(); temps.Add(layer);   // (given back at both returns below; Render starts the count again)
+            var temps = made.Temps;
+            temps.Add(layer);
             RenderTargetIdentifier result = layer;
             int over = region ? Quad(new Box { X0 = bx0, Y0 = by0, X1 = bx1, Y1 = by1 }) : _fullQuad;   // what the layer is put back over: its box, the whole target, or a filter's region
             bool filtered = false;
+            // (the filter's result is where the layer is put back: in what's round it)
+            double lx0 = _vx0, ly0 = _vy0, lx1 = _vx1, ly1 = _vy1;
+            _vx0 = vx0; _vy0 = vy0; _vx1 = vx1; _vy1 = vy1;
             if (l.Filter != null && SquishSquad.App.PerfLab.Filters)
             {
                 _srcMap = map;
                 result = Filter(l, layer, temps, out over);
-                if (over < 0) { foreach (var t in temps) _cb.ReleaseTemporaryRT(t); _tempsUsed--; _proj = outerProj; _cb.SetGlobalMatrix(PxToClip, outerProj); return; }   // (its region is off the target)
+                if (over < 0) { made.None = true; _proj = outerProj; _cb.SetGlobalMatrix(PxToClip, outerProj); return made; }   // (its region is off the target)
                 filtered = true;
                 _cb.SetGlobalMatrix(PxToClip, region ? regionProj : _fullProj);   // (the clip and mask below: in the layer's box)
             }
@@ -596,7 +727,7 @@ namespace SquishSquad.Vector.Gpu
             if (l.Clip != null)
             {
                 clip = region ? TempSized(lw, lh) : Temp(true, RenderTextureFormat.ARGB32); temps.Add(clip);
-                _cb.SetRenderTarget(clip);
+                Into(clip);
                 _cb.ClearRenderTarget(true, true, Color.clear);
                 var white = SolidProps(new RGBA(1, 1, 1, 1), 1);
                 foreach (var s in l.Clip) Shape(s, white);
@@ -604,32 +735,128 @@ namespace SquishSquad.Vector.Gpu
             if (l.Mask != null && SquishSquad.App.PerfLab.Masks)
             {
                 mask = region ? TempSized(lw, lh) : Temp(true, RenderTextureFormat.ARGB32); temps.Add(mask);
-                _cb.SetRenderTarget(mask);
+                Into(mask);
                 _cb.ClearRenderTarget(true, true, Color.clear);
+                _vx0 = lx0; _vy0 = ly0; _vx1 = lx1; _vy1 = ly1;
                 Draw(l.Mask.Children, mask);
+                _vx0 = vx0; _vy0 = vy0; _vx1 = vx1; _vy1 = vy1;
             }
 
             _proj = outerProj;
             _cb.SetGlobalMatrix(PxToClip, outerProj);
-            _cb.SetRenderTarget(parent);
-            var p = Props();
             // (the layer's texture: its box's, or after a filter a whole-target one; the clip and mask: the box's)
-            p.SetVector(MapMainId, filtered ? new Vector4(_ox, _oy, _w, _h) : map);
-            p.SetVector(MapClipId, map);
+            made.Result = result; made.Clip = clip; made.Mask = mask; made.Over = over;
+            made.MapMain = filtered ? (_reaching ? _backMap : new Vector4(_ox, _oy, _w, _h)) : map; made.MapClip = map;
+            return made;
+        }
+
+        // ... and put back onto the target being drawn
+        void PutBack(LayerNode l, Made m)
+        {
+            var p = Props();
+            p.SetVector(MapMainId, m.MapMain);
+            p.SetVector(MapClipId, m.MapClip);
             p.SetFloat("_Opacity", l.Opacity);
-            p.SetFloat("_UseClip", clip >= 0 ? 1 : 0);
-            p.SetFloat("_UseMask", mask >= 0 ? 1 : 0);
+            p.SetFloat("_UseClip", m.Clip >= 0 ? 1 : 0);
+            p.SetFloat("_UseMask", m.Mask >= 0 ? 1 : 0);
             var r = l.MaskRegionPx;
             p.SetVector("_MaskRect", r.IsEmpty ? new Vector4(-1e6f, -1e6f, 1e6f, 1e6f) : new Vector4((float)r.X0, (float)r.Y0, (float)r.X1, (float)r.Y1));
-            _cb.SetGlobalTexture(MainTex, result);
-            if (clip >= 0) _cb.SetGlobalTexture(ClipTex, clip);
-            if (mask >= 0) _cb.SetGlobalTexture(MaskTex, mask);
-            _cb.DrawMesh(_mesh, Matrix4x4.identity, l.Additive ? _compositeAdd : _composite, over, 0, p);
-            foreach (var t in temps) _cb.ReleaseTemporaryRT(t);
-            _tempsUsed--;
+            _cb.SetGlobalTexture(MainTex, m.Result);
+            if (m.Clip >= 0) _cb.SetGlobalTexture(ClipTex, m.Clip);
+            if (m.Mask >= 0) _cb.SetGlobalTexture(MaskTex, m.Mask);
+            _cb.DrawMesh(_mesh, Matrix4x4.identity, l.Additive ? _compositeAdd : _composite, m.Over, 0, p);
         }
-        readonly List<List<int>> _tempLists = new List<List<int>>();
-        int _tempsUsed;
+
+        // ---- how much a node costs to draw (BakePlan) ---------------------------------------------------------------------
+        /// <summary>About the px the GPU shades for `n` where `t` is (its records' CPU counted in too).</summary>
+        public static double Work(RenderNode n, Box t)
+        {
+            if (n is FillNode f)
+            {
+                double a = On(f.Shape.Bounds, t);
+                if (a <= 0) return 0;
+                int verts = 0; foreach (var p in f.Shape.Polygons) verts += p.Count;
+                double paint = f.Paint.Kind == PaintKind.Solid ? 1 : 1.6;
+                return IsConvex(f.Shape) ? a * paint + 1500 + verts * 15 : a * (paint + 2) + 5000 + verts * 30;
+            }
+            if (!(n is LayerNode l)) return 0;
+            double work = 0;
+            foreach (var c in l.Children) work += Work(c, t);
+            if (l.Clip != null) foreach (var s in l.Clip) { double a = On(s.Bounds, t); if (a > 0) work += a * 2 + 5000; }
+            if (InPlace(l, 0)) return work;
+            var box = Box.Empty;
+            double area = ContentBox(l.Children, ref box) ? On(box, t) : t.W * t.H;
+            if (area <= 0 && l.Filter == null) return 0;
+            work += area * 2 + 40000;   // (a target of its own: cleared, resolved, put back)
+            if (l.Mask != null) { work += area * 2 + 30000; foreach (var c in l.Mask.Children) work += Work(c, t); }
+            if (l.Filter != null)
+            {
+                var r = Region(l, l.Filter);
+                double ra = r.IsEmpty ? t.W * t.H : On(r, t);
+                if (ra <= 0) return 0;
+                work += ra * 3 + 40000;
+                foreach (var prim in l.Filter.Children)
+                {
+                    if (prim.Tag == "feGaussianBlur")
+                    {
+                        double sigma = Sigma(prim, l);
+                        int div = sigma < 2 ? 1 : sigma >= 8 ? 4 : 2;
+                        work += ra / (div * div) * 2 * (2 + 6 * sigma / div) + 40000;
+                    }
+                    else work += ra * 2 + 20000;
+                }
+            }
+            return work;
+        }
+        static double Sigma(SvgNode prim, LayerNode l)
+        {
+            var sd = (prim["stdDeviation"] ?? "0").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            double s = 0; foreach (var x in sd) s = Math.Max(s, SvgNum.Parse(x));
+            return s * l.UserToPx.Scale;
+        }
+        static double On(Box b, Box t)
+        {
+            if (b.IsEmpty) return 0;
+            double x = Math.Min(t.X1, b.X1 + 1) - Math.Max(t.X0, b.X0 - 1), y = Math.Min(t.Y1, b.Y1 + 1) - Math.Max(t.Y0, b.Y0 - 1);
+            return x > 0 && y > 0 ? x * y : 0;
+        }
+        /// <summary>How far (px) what a px shows can come from: the filters' blurs, offsets and displacements, one inside another.</summary>
+        public static int Reach(List<RenderNode> nodes)
+        {
+            int most = 0;
+            foreach (var n in nodes)
+            {
+                if (!(n is LayerNode l)) continue;
+                int r = Reach(l.Children);
+                if (l.Mask != null) r = Math.Max(r, Reach(l.Mask.Children));
+                if (l.Filter != null) r += (int)OwnReach(l);
+                most = Math.Max(most, r);
+            }
+            return most;
+        }
+        static double OwnReach(LayerNode l)
+        {
+            double own = 2;
+            foreach (var p in l.Filter.Children)
+            {
+                if (p.Tag == "feGaussianBlur") own += 3 * Sigma(p, l) + 8;
+                else if (p.Tag == "feOffset") { var d = l.UserToPx.ApplyVector(new Vec2(p.Num("dx"), p.Num("dy"))); own += Math.Max(Math.Abs(d.X), Math.Abs(d.Y)) + 1; }
+                else if (p.Tag == "feDisplacementMap") own += Math.Abs(p.Num("scale")) * l.UserToPx.Scale / 2 + 1;
+                else if (p.Tag == "feMorphology") own += 32;
+            }
+            return Math.Ceiling(own);
+        }
+        /// <summary>A filter in it makes noise (a whole target's texture: BakePlan).</summary>
+        public static bool HasNoise(List<RenderNode> nodes)
+        {
+            foreach (var n in nodes)
+                if (n is LayerNode l)
+                {
+                    if (l.Filter != null) foreach (var p in l.Filter.Children) if (p.Tag == "feTurbulence") return true;
+                    if (HasNoise(l.Children) || (l.Mask != null && HasNoise(l.Mask.Children))) return true;
+                }
+            return false;
+        }
 
         // ---- filters: the <filter>'s primitives in order, each one pass (or a cached noise texture) ------------------
         // Every pass covers only the filter's region (SVG's filter region: the box -10 % / 120 % by default), into
@@ -664,11 +891,16 @@ namespace SquishSquad.Vector.Gpu
             var f = l.Filter;
             // the region in whole px, on the target (no region: the whole target)
             var region = Region(l, f);
-            double x0 = _ox, y0 = _oy, x1 = _ox + _w, y1 = _oy + _h;
+            double ex = _reaching ? OwnReach(l) : 0;
+            double x0 = _vx0 - ex, y0 = _vy0 - ex, x1 = _vx1 + ex, y1 = _vy1 + ex;
             if (!region.IsEmpty)
             {
-                x0 = Math.Max(_ox, Math.Floor(region.X0)); y0 = Math.Max(_oy, Math.Floor(region.Y0));
-                x1 = Math.Min(_ox + _w, Math.Ceiling(region.X1)); y1 = Math.Min(_oy + _h, Math.Ceiling(region.Y1));
+                x0 = Math.Max(Math.Floor(x0), Math.Floor(region.X0)); y0 = Math.Max(Math.Floor(y0), Math.Floor(region.Y0));
+                // (a tile of a bigger picture, BakeJob: a blur at a half or a quarter is on the same grid as in the whole picture,
+                //  from the region's own corner; what's before the tile's edge is in its gutter)
+                if (_cull && x0 > Math.Floor(region.X0)) x0 -= (x0 - Math.Floor(region.X0)) % 4;
+                if (_cull && y0 > Math.Floor(region.Y0)) y0 -= (y0 - Math.Floor(region.Y0)) % 4;
+                x1 = Math.Min(Math.Ceiling(x1), Math.Ceiling(region.X1)); y1 = Math.Min(Math.Ceiling(y1), Math.Ceiling(region.Y1));
             }
             if (x1 - x0 < 1 || y1 - y0 < 1) { over = -1; return source; }
             if (_vlogThis && SquishSquad.App.PerfLab.VFilters)
@@ -678,7 +910,7 @@ namespace SquishSquad.Vector.Gpu
                 SquishSquad.App.PerfLab.VLogLine($"filter '{f["id"]}' on {(int)_w}x{(int)_h}: region {(int)(x1 - x0)}x{(int)(y1 - y0)}: {sb}");
             }
             // the region's textures: from its top-left, at least its size (what's past the region is never drawn or read)
-            _rw = Bucket((int)(x1 - x0), (int)Math.Ceiling(_w)); _rh = Bucket((int)(y1 - y0), (int)Math.Ceiling(_h));
+            _rw = Bucket((int)(x1 - x0), _reaching ? 4096 : (int)Math.Ceiling(_w)); _rh = Bucket((int)(y1 - y0), _reaching ? 4096 : (int)Math.Ceiling(_h));
             _regionQuad = Quad(new Box { X0 = x0, Y0 = y0, X1 = x1, Y1 = y1 });
             _regionMap = new Vector4((float)x0, (float)y0, _rw, _rh);
             _fullMap = new Vector4(_ox, _oy, _w, _h);
@@ -825,6 +1057,15 @@ namespace SquishSquad.Vector.Gpu
                 last = outp;
                 var res = prim["result"];
                 if (res != null) results[res] = outp;
+            }
+            if (_reaching)
+            {
+                // (a tile: into the region's own texture, which may reach past it)
+                int rb = TempRegion(RenderTextureFormat.ARGB32); temps.Add(rb);
+                Pass(1, rb, last, null, null);
+                _backMap = _regionMap;
+                over = _regionQuad;
+                return rb;
             }
             // back to sRGB, into a whole-target texture, over the region only (the composite reads only there)
             _cb.SetGlobalMatrix(PxToClip, _fullProj);
@@ -1098,7 +1339,7 @@ namespace SquishSquad.Vector.Gpu
             {
                 var paint = _rampPaints[r];
                 if (SameRamp(was[r], paint)) continue;
-                was[r] = paint;
+                (was[r] ??= new Paint()).CopyRamp(paint);   // (a copy: a creature's paints are made again in place each frame, Vec2Pool)
                 changed = true;
                 for (int i = 0; i < 256; i++)
                 {

@@ -1,10 +1,12 @@
 // Settings in Unity (SettingsView on screen): the menu's gear opens it. Nickname → UserData.UpdateNickname, Send
 // feedback → UserData.SubmitFeedback, Replay tutorial → the tutorial step 'start', Stats → StatsScreen over it (its
 // back returns here, as App.js openFromSettings). LOG OUT calls OnLogout (the app's sign-out: the host's). Music /
-// Sound effects are Sfx's switches (soundSettings.json, as the app). In debug builds only (the Editor and Development
-// Builds: Dev), the DEVELOPER section: the FPS counter (App/FpsCounter, kept for the next launch; the host hears
-// OnToggleFps) and the Test wallet → testWallet (the function refuses accounts without the tester claim: "Not a tester
-// account"). Typing goes through App/TextEntry (the phone's keyboard).
+// Sound effects are Sfx's switches (soundSettings.json, as the app). The DEVELOPER section shows in debug builds (the
+// Editor and Development Builds: Dev), for an account with the tester claim (REDESIGN_V6 ruling 5: every build), and
+// once developer mode is on (the version tapped 7 times; kept in PlayerPrefs: DevMode): the FPS counter (App/FpsCounter,
+// kept for the next launch; the host hears OnToggleFps) and Developer mode (the user's ask of 2026-12-08: coins, gems
+// and level) → testWallet (the function refuses accounts without the tester claim: "Not a tester account";
+// tools/admin/tester.mjs gives it). Typing goes through App/TextEntry (the phone's keyboard).
 using System;
 using System.Collections.Generic;
 using SquishSquad.App;
@@ -25,6 +27,14 @@ namespace SquishSquad.Screens
         /// <summary>A debug build (the Editor, or a Development Build): Settings' DEVELOPER section shows.</summary>
         public static bool Dev => Application.isEditor || Debug.isDebugBuild;
 
+        const string DevModeKey = "squishsquad.devmode";
+        /// <summary>Developer mode switched on (the version tapped 7 times), kept on this device.</summary>
+        public static bool DevMode
+        {
+            get => PlayerPrefs.GetInt(DevModeKey, 0) == 1;
+            set { PlayerPrefs.SetInt(DevModeKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         public static SettingsScreen Create(Transform parent, IDictionary<string, object> profile, FirebaseClient fb, string uid, float screenW = 0, float screenH = 0)
         {
             var s = Make<SettingsScreen>(parent, "Settings", screenW, screenH);
@@ -39,7 +49,7 @@ namespace SquishSquad.Screens
         {
             string nick = Prof.Str(Prof.Get(_profile, "nickname")) ?? "Squisher";
             SettingsView v = null;
-            bool dev = Dev;
+            bool dev = Dev || DevMode || (_fb?.Auth.CurrentUser?.Tester ?? false);
             v = new SettingsView(nick, dev, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsCounter.On)
             {
                 Version = Application.version,
@@ -52,6 +62,7 @@ namespace SquishSquad.Screens
                 OnSubmitFeedback = t => _fb != null && _uid != null ? _fb.Data.SubmitFeedback(_uid, t) : System.Threading.Tasks.Task.CompletedTask,
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
                 OnOpenStats = OpenStats,
+                OnDevMode = () => { DevMode = true; Rebuild(); ((SettingsView)View).Say("Developer mode is on!"); },
             };
             if (dev)
             {
@@ -89,6 +100,8 @@ namespace SquishSquad.Screens
             }
             else if (_entry.Field != null) _entry.Blur();
         }
+
+        protected override bool Covered => _entry.Covered;
 
         protected override void Back() => V.Back();
 
