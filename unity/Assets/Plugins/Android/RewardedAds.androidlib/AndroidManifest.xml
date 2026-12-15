@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- the app's AdMob app id (android/app/src/main/AndroidManifest.xml: Google's test id until the real one) -->
-        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />
+        <!-- the app's AdMob app id (Squish Squad on AdMob, 2026-12-15; as android/app/src/main/AndroidManifest.xml) -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-7039199253281427~4309649087" />
     </application>
 </manifest>
