@@ -264,6 +264,9 @@ namespace SquishSquad.App
         /// up to level N, from levelupfrom=M (default N - 1): its crest, then what was unlocked (nothing written to the
         /// profile).</summary>
         public static int LevelUp, LevelUpFrom;
+        /// <summary>tut=N (0-1): the first-run tutorial (App/Tutorial.cs) from step N once the menu is up, offline or on
+        /// any account, nothing written to the profile (2026-12-15). -1: off.</summary>
+        public static int Tut = -1;
         /// <summary>holds=0: a hidden view's rig keeps ticking and a stage's idling squishies tick every step (as before
         /// 2026-11-27); guard=1: app/perf.js's frame-rate guard on (every rig every other frame under ~55 fps).</summary>
         public static bool Holds = true, Guard;
@@ -637,6 +640,7 @@ namespace SquishSquad.App
                         case "spinfly": SpinFly = x != 0; break;
                         case "levelup": LevelUp = Mathf.Clamp((int)x, 0, 50); break;
                         case "levelupfrom": LevelUpFrom = Mathf.Clamp((int)x, 0, 49); break;
+                        case "tut": Tut = Mathf.Clamp((int)x, -1, 9); break;
                         case "holds": Holds = x != 0; break;
                         case "guard": Guard = x != 0; break;
                         case "jsprof": JsProf = x != 0; break;

@@ -1,6 +1,7 @@
 # The first-run tutorial and the mini games' video popup: the plan (2026-12-15)
 
-Agreed with the user step by step (2026-12-15). Nothing here is built yet. Mockups: the tutorial look (the real
+Agreed with the user step by step (2026-12-15). **Built: phase 1, steps 0 and 1 and the Squish Time tap / hold coins**
+(see "Built so far" below); steps 2-8, the game changes and the video popup are not built yet. Mockups: the tutorial look (the real
 animated Mittens at the side of the screen, the bubble by his mouth, his mouth moving as the text types, the rest of the
 screen dimmed with the target lit, a hand tapping it) and the "video is coming" popup in the mini games.
 
@@ -109,6 +110,24 @@ The lowest point is 250, after the chest. A skip after the feeding game: level 5
   ring, then a video ad (a between-levels ad unit, next to today's rewarded one), then GO! and the game carries on.
 - No ad loaded: the countdown ends and the game goes on. Not during the tutorial, not in a player's first game, not in
   the first minute of a game, at most one every 2 minutes (to confirm).
+
+## Built so far
+
+**Phase 1 (2026-12-15): the tutorial base, step 0 (hi + gift) and step 1 (Squish Time, earn 100).**
+- `App/Tutorial.cs`: the host (its own world x = 80000 and camera, depth 62, on only while it shows; the DailyPopup
+  way). `Tutorial.Blocks` (a press that starts outside the lit target is swallowed until lifted), `BlocksBack`
+  (Escape), `NoPunish`, `Holding` (holds the daily spin, the streak intro, achievements, the challenge popup and
+  LEVEL UP while a tutorial step is due). The steps run as phases; each step saves `tut` on the profile, so a restart
+  goes back to the start of its step. The gift is paid once (`tutPaid.gift`: +200 coins; the 600 gems are the
+  server's start grant).
+- `Screens/Tutorial/TutorialView.cs`: the dim with the lit hole (4 solids), the pulsing ring, the tapping hand,
+  Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
+  the welcome gift box and the coins and gems flying into the menu's counters.
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` = 1 (a player saved past it, `tut` = "2",
+  plays on as before and picks the tutorial up at step 2 once it's built). Accounts with no `tut` never get it.
+- Settings → developer → "Replay tutorial" (writes `tut = start`).
+- Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
+- Offline previews: `scr-tut-hi`, `-gift`, `-play`, `-cards`, `-goal`, `-back`, `scr-tut-all` (the whole of steps 0-1).
 
 ## Still open
 

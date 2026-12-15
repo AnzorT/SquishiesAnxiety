@@ -48,7 +48,7 @@ namespace SquishSquad.App
                     : new SquishSquad.Menu.CharactersPageLink.Player { Profile = _profile, Uid = _user.Uid, Fb = _fb };
             Instance = this;
             // the achievements' moment waits while the start-up screens are up (2026-12-11)
-            Screens.AchievementUnlockHost.Paused = () => _stage != "menu";
+            Screens.AchievementUnlockHost.Paused = () => _stage != "menu" || Tutorial.Holding;   // (and while the first-run tutorial runs)
             _cam = MenuScreen.CreateCamera(transform);
             useGUILayout = false;   // (OnGUI: GUI.*, no GUILayout, so no layout pass)
         }

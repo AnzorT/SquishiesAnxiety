@@ -18,6 +18,21 @@ namespace SquishSquad.Games.Squish
         public Action<bool> OnPick;
         public Action OnCancel;
 
+        static SquishPick _up;
+        /// <summary>The 2D choice's box (screen dp) while the card is up and has popped in; null otherwise (the first-run
+        /// tutorial lights it: App/Tutorial.cs).</summary>
+        public static SquishSquad.Screens.TutBox? TwoDBox
+        {
+            get
+            {
+                if (_up == null || _up._outAt >= 0 || _up._t0 < 0 || Time.unscaledTimeAsDouble * 1000 - _up._t0 < InMs) return null;
+                var b = _up.TileBox(1);
+                return new SquishSquad.Screens.TutBox(b.X, b.Y, b.W, b.H);
+            }
+        }
+        void OnEnable() => _up = this;
+        void OnDisable() { if (_up == this) _up = null; }
+
         const int Order = 15000;   // (over the menu's pieces and its pages; under the screen stand-in's 20000)
         const double InMs = 260, OutMs = 160;
         string _key;
@@ -112,7 +127,8 @@ namespace SquishSquad.Games.Squish
                 if (ms - _outAt >= OutMs) Finish();
                 return;
             }
-            if (Input.GetKeyDown(KeyCode.Escape)) { Leave(-1, ms); return; }
+            if (Input.GetKeyDown(KeyCode.Escape)) { if (!SquishSquad.App.Tutorial.BlocksBack) Leave(-1, ms); return; }
+            if (SquishSquad.App.Tutorial.Blocks) { _down = -9; Place(ms); return; }   // (the tutorial's press: only 2D is lit)
             bool down, held, up; Vector2 p;
             if (Input.touchCount > 0)
             {

@@ -26,6 +26,8 @@ namespace SquishSquad.Menu
         static bool _ringShown; // M.crest's ringShown: the sweep plays once per run
 
         public HudValues Hud => _hud;
+        /// <summary>The coin and gem pills' top-left, dp (the first-run tutorial's gift counts up over them).</summary>
+        public (Vector2 coins, Vector2 gems)? PillsDp => _coinsPill == null ? ((Vector2, Vector2)?)null : (_coinsAt, _gemsAt);
 
         /// <summary>The crest is drawn live (its look, its number): an export with the crest's box (hudText.crest).</summary>
         internal bool CrestDrawn => _layout.hudText?.crest?.svg != null && _layout.hudText.crest.svg.Length == 4 && _layout.hudText.pills != null;

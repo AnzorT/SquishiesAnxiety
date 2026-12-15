@@ -43,6 +43,18 @@ namespace SquishSquad.Games.Squish
         /// <summary>Back out (the back orb, Android's back): the screen is gone after this.</summary>
         public Action OnExit;
 
+        // ---- what the first-run tutorial reads (App/Tutorial.cs) --------------------------------------------------------
+        /// <summary>The Squish Time that's up (null: none).</summary>
+        public static SquishTime Current { get; private set; }
+        /// <summary>Each gain as it's banked (the rubbing's, a tap's, a hold's): the tutorial's "earn 100 coins".</summary>
+        public static event Action<int> Earned;
+        /// <summary>Up and playable (its loading cover gone).</summary>
+        public bool Ready => _L != null && _load == null;
+        /// <summary>The back orb's box (screen dp).</summary>
+        public SquishSquad.Screens.TutBox? BackBox => _L == null ? (SquishSquad.Screens.TutBox?)null : new SquishSquad.Screens.TutBox(_L.Back.X, _L.Back.Y, _L.Back.W, _L.Back.H);
+        /// <summary>Whether a point (screen dp) is on the HUD (back, the settings gear, the video strip) or an open card.</summary>
+        public bool OnHud(Vector2 p) => _L == null || _punishOpen || _settingsOpen || HudHit(p);
+
         // the squish screen's settings (App.js keeps them for the session, not on the profile)
         public static bool SquishSoundOn = true, CoinSoundOn = true, ReleaseSoundOn = true, VibrationOn = true;
         /// <summary>The settings card's FPS switch: the app's FPS counter (App/FpsCounter, the same as Settings').</summary>
@@ -134,6 +146,7 @@ namespace SquishSquad.Games.Squish
 
         void Start()
         {
+            Current = this;
             using (SquishSquad.App.PerfLog.Span("open: Squish Time start"))
                 if (SquishSquad.App.PerfLab.StagedOpen) Begin(Time.unscaledTimeAsDouble * 1000); else Init(Time.unscaledTimeAsDouble * 1000);
             SquishSquad.App.DailyPopup.Claim = _claim = ClaimFromPopup;   // (the all-done pop-up's CLAIM!: out to the sheet)
@@ -825,10 +838,11 @@ namespace SquishSquad.Games.Squish
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (_settingsOpen) SetSettings(false);
-                else Exit();
+                else if (!SquishSquad.App.Tutorial.BlocksBack) Exit();
                 return;
             }
             if (_load != null) return;   // (the cover's over the screen)
+            if (!_gestureOn && !_hudDown && SquishSquad.App.Tutorial.Blocks) return;   // (the first-run tutorial's press)
             // the touches as dp points (the mouse is one finger)
             var pts = new List<Vector2>();
             bool anyBegan = false, allUp;
@@ -866,6 +880,7 @@ namespace SquishSquad.Games.Squish
                 return;
             }
             if (!_gestureOn) return;
+            if (_mode == Gesture.Poke && !allUp) PayHold(now);
             if (TwoD)
             {
                 if (allUp || _live == null) { Release2D(now); return; }
@@ -901,6 +916,7 @@ namespace SquishSquad.Games.Squish
             if (SquishSoundOn) _snd?.Squish.Start();
             if (VibrationOn) _hap?.Press(PokeStrength);
             _touch.Down(_rig, LiveBox(p));
+            _taps.Down();
             var l = Local(p);
             _lastTouch = l; _soundAnchor = l; _holdStart = now;
             var r = _nextRipple++ % 3;
@@ -935,18 +951,45 @@ namespace SquishSquad.Games.Squish
             double holdMs = now - _holdStart;
             if (_speed.Note(now) >= SquishRules.SpeedTapThreshold && !Achieved("speedTap")) MarkAchievement("speedTap");
             RecordPress(holdMs);
+            PayTap(now, holdMs);
             StopEarning();
             if (ReleaseSoundOn) _snd?.Pop();
             if (VibrationOn) _hap?.Release(PokeStrength);
-            if (holdMs < SquishRules.HoldAbuseMs && _abuse.Register(now)) OpenPunishment();
+            if (holdMs < SquishRules.HoldAbuseMs && !SquishSquad.App.Tutorial.NoPunish && _abuse.Register(now)) OpenPunishment();
         }
 
         // what the motion (or, in 2D, the hold) banks: the coin ding, the "+N" over the finger, the coins flying
         void Earn(double now)
         {
-            foreach (int gain in _earner.NoteMotion(now, BoostOn(now), _boostMult, _coinMultiplier))
+            foreach (int gain in _earner.NoteMotion(now, BoostOn(now), _boostMult, _coinMultiplier)) Banked(gain, now);
+        }
+
+        // (2026-12-15, TUTORIAL_PLAN.md) +1 coin a tap (at most 3 a second), +2 for a hold (~0.5 s, once a press), on top of
+        // the rubbing's: banked with it (paid as the finger lifts: StopEarning)
+        readonly SquishRules.TapPay _taps = new SquishRules.TapPay();
+        void PayHold(double now)
+        {
+            int n = _taps.Held(now - _holdStart);
+            if (n <= 0) return;
+            int gain = SquishRules.Scaled(n, BoostOn(now), _boostMult, _coinMultiplier);
+            _earner.Accum += gain;
+            Banked(gain, now);
+        }
+        void PayTap(double now, double holdMs)
+        {
+            int n = _taps.Up(now, holdMs);
+            if (n <= 0) return;
+            int gain = SquishRules.Scaled(n, BoostOn(now), _boostMult, _coinMultiplier);
+            _earner.Accum += gain;
+            Banked(gain, now);
+        }
+
+        // a gain banked: the coin ding, the "+N" over the finger, the coins flying
+        void Banked(int gain, double now)
+        {
             {
                 _earned += gain;
+                Earned?.Invoke(gain);
                 if (CoinSoundOn) _snd?.Coin();
                 var c = _nextCoin++ % 3;
                 _coinAt[c] = _lastTouch;
@@ -991,6 +1034,7 @@ namespace SquishSquad.Games.Squish
             _holdStart = now;
             var (nx, ny) = Ndc(l);
             _toy.PointerDown(nx, ny);
+            _taps.Down();
             var r = _nextRipple++ % 3;
             _rippleAt[r] = l;
             _rippleT[r].SetValue(0);
@@ -1044,10 +1088,11 @@ namespace SquishSquad.Games.Squish
             double holdMs = now - _holdStart;
             if (_speed.Note(now) >= SquishRules.SpeedTapThreshold && !Achieved("speedTap")) MarkAchievement("speedTap");
             RecordPress(holdMs);
+            PayTap(now, holdMs);
             StopEarning();
             if (ReleaseSoundOn) _snd?.Pop();
             if (VibrationOn) _hap?.Release(PokeStrength);
-            if (holdMs < SquishRules.HoldAbuseMs && _abuse.Register(now)) OpenPunishment();
+            if (holdMs < SquishRules.HoldAbuseMs && !SquishSquad.App.Tutorial.NoPunish && _abuse.Register(now)) OpenPunishment();
         }
 
         void StopEarning()
@@ -1135,6 +1180,7 @@ namespace SquishSquad.Games.Squish
 
         void OnDestroy()
         {
+            if (Current == this) Current = null;
             _gone = true;
             _touch.Drop();
             if (_live != null) { Destroy(_live.gameObject); _live = null; }   // (its rig leaves with it: CreatureView.OnDestroy)
