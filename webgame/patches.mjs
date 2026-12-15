@@ -1388,44 +1388,7 @@ export const PATCHES = [
     replace: "add(n, x, y, txt, col) { score = Math.max(0, score + n); showCoins(); if (txt) ctx.toast(txt, x, y, col); },\n      setScore(n) { score = n; showCoins(); }, addTime(s) { if (G.dur && playing) { left += s; tmP.classList.remove('yg-hurry'); } }, timer(txt, icon) { tmP.textContent = txt; tmP.style.display = txt ? '' : 'none'; tmP.setAttribute('data-icon', icon || ''); },\n      hearts(n) { hearts = n; hud.setAttribute('data-hearts', n == null ? '' : String(n)); }, get heartsLeft() { return hearts; },",
   },
 
-  // ---------- Penalty Kick (the user, 2026-12-15): no 5 kicks and no dots; 3 hearts (a miss or a save costs one), the
-  // top-right pill counts the goals, a goal icon on it ----------
-  {
-    file: 'yg-soccer.js',
-    why: 'the how-to: hearts, not 5 penalties',
-    find: "'5 penalties. Corners and top shots score bonus points.'",
-    replace: "'You have 3 hearts: a save or a miss costs one. Corners and top shots score bonus points.'",
-  },
-  {
-    file: 'yg-soccer.js',
-    why: 'no dots pill',
-    find: " ctx.crl.parentNode.querySelector('.yg-hud').appendChild(dotsEl);",
-    replace: "   // (not shown since 2026-12-15: the hearts and the goals counter instead)",
-  },
-  {
-    file: 'yg-soccer.js',
-    why: 'the goals counter; the keeper gets better kick by kick (up to a point)',
-    find: "skill = 0.3 + shot * 0.12; ctx.timer('Kick ' + (shot + 1) + '/5'); drawDots(); }",
-    replace: "skill = Math.min(0.85, 0.3 + shot * 0.12); ctx.timer(String(res.filter(Boolean).length), 'goal'); drawDots(); }",
-  },
-  {
-    file: 'yg-soccer.js',
-    why: 'a save or a miss costs a heart; the goals counter at once',
-    find: "outcome = goal ? 'goal' : 'miss'; res[shot] = goal ? 1 : 0; drawDots(); phase = 'after'; ph0 = tNow;",
-    replace: "outcome = goal ? 'goal' : 'miss'; res[shot] = goal ? 1 : 0; drawDots(); phase = 'after'; ph0 = tNow;\n        ctx.timer(String(res.filter(Boolean).length), 'goal'); if (!goal) ctx.hearts(Math.max(0, (ctx.heartsLeft == null ? 3 : ctx.heartsLeft) - 1));",
-  },
-  {
-    file: 'yg-soccer.js',
-    why: 'the game ends with the last heart, not after 5 kicks',
-    find: "shot++; if (shot >= 5) { phase = 'done'; const g = res.filter(Boolean).length; ctx.finish({ sub: g + '/5 goals vs ' + kpName }); } else resetShot(); }",
-    replace: "shot++; if (ctx.heartsLeft != null && ctx.heartsLeft <= 0) { phase = 'done'; const g = res.filter(Boolean).length; ctx.finish({ sub: g + (g === 1 ? ' goal' : ' goals') + ' vs ' + kpName }); } else resetShot(); }",
-  },
-  {
-    file: 'yg-soccer.js',
-    why: '3 hearts at the start',
-    find: "start() { shot = 0; res.length = 0; ctx.setScore(0);",
-    replace: "start() { shot = 0; res.length = 0; ctx.setScore(0); ctx.hearts(3);",
-  },
+  // (Penalty Kick's 2026-12-15 hearts patches are in webgame/app/yg-soccer.js now, the game's own copy)
 
   // ---------- Hopscotch (the user, 2026-12-15): the hearts as the other games' (top middle; the ♥ text drew nothing in the
   // pill's font: an empty pill), the pill counts the full runs (laps), a hopscotch icon on it ----------

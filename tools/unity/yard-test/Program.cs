@@ -92,6 +92,7 @@ static partial class Program
             "plays" => Plays(args.Length > 1 ? args[1..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             "styles" => Styles(),
             "climbshots" => ClimbShots(args[1]),
+            "soccershots" => SoccerShots(args[1], args[2..]),
             "hudshots" => HudShots(args[1], args.Length > 2 ? args[2..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             "styleshots" => StyleShots(args.Length > 1 ? args[1] : "out/styles"),
             "mount" => MountTime(args.Length > 1 ? args[1..] : new[] { "mittens", "poppy", "bao" }),
