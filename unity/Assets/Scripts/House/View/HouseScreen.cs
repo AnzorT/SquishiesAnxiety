@@ -115,6 +115,9 @@ namespace SquishSquad.House.View
             _sim.Saved = Save;
             _sim.RoomChanged = () => _dirty = true;   // (drawn once a frame, in Update)
             _sim.VarChanged = id => _dirty = true;   // (setVar: the page re-renders, a fridge open, a stove on, a TV's picture)
+            // a friend the player sent to a bath, a meal, bed, the dance floor, the TV or play: the Crib's daily challenges
+            // (2026-12-15: Screens/Daily/DailyProgress; its pop-up over the house: DailyPopup)
+            _sim.OnCare = (ev, c) => SquishSquad.App.DailyProgress.Note(ev);
             _room.Sim = _sim;
             _sim.Init(Now, _start);
             Lap("house: start squad sim");
@@ -225,7 +228,11 @@ namespace SquishSquad.House.View
             _squad.Freeze(true);   // (the room's creatures hold still under it, as under the yard games)
             var squad = _ownedKeys != null && _ownedKeys.Count > 0 ? _ownedKeys : new List<string> { PlayerKey ?? "mittens" };
             _feed = SquishSquad.Games.Feed.FeedScreen.Create(transform.parent, squad, PlayerKey, NameOf);
-            _feed.MeterChanged = (k, d) => _sim.RaiseNeed(k, "h", d);   // (2026-12-01: a meal feeds the house's squishy too: its hunger, the crib's "Hungry...")
+            _feed.MeterChanged = (k, d) =>
+            {
+                _sim.RaiseNeed(k, "h", d);   // (2026-12-01: a meal feeds the house's squishy too: its hunger, the crib's "Hungry...")
+                if (d > 0) SquishSquad.App.DailyProgress.Note("feed");   // (a friend fed: the Crib's daily "Feed N friends")
+            };
             _feed.OnExit = () => { _feed?.Close(); _feed = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
         // the bedroom's BEDROOM GAMES button (2026-12-01, the user: the bedroom's button top right opens the bedroom's
@@ -289,7 +296,11 @@ namespace SquishSquad.House.View
             _sleep.NeedText = SquishSquad.House.HouseBedroom.NeedText(S, _level);
             // their sleep meters are the house's energy; a night played gives it back; Blitz pays coins into the wallet
             _sleep.Energy = k => _sim.NeedOf(k, "e");
-            _sleep.Rested = (keys, gain) => { foreach (var k in keys) _sim.RaiseNeed(k, "e", gain); };
+            _sleep.Rested = (keys, gain) =>
+            {
+                foreach (var k in keys) _sim.RaiseNeed(k, "e", gain);
+                if (keys.Count > 0) SquishSquad.App.DailyProgress.Note("sleep", keys.Count);   // (each friend tucked in: "Tuck N friends into bed")
+            };
             _sleep.Coins = n => Earn?.Invoke(n);
             _sleep.OnExit = () => { _sleep?.Close(); _sleep = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
@@ -359,6 +370,7 @@ namespace SquishSquad.House.View
             _back.Transform = Frame * HeldShrink("back", b[0] + b[2] / 2, b[1] + b[3] / 2) * Affine.Translate(b[0], b[1]) * Affine.ScaleBy(dk, dk) * Affine.Translate(o.Snap[0], o.Snap[1]);
         }
         void Leave() { Save(); OnExit?.Invoke(); Destroy(gameObject); }
+        Action _claim;
 
         // the trip in (PERF 2026-11-21, the user chose it: "room first, creatures after"; app/menu.js houseDrawn / fillEnd):
         // the bare room shows first, its furniture layer (.sq-items: the pieces, toys and the creatures' boxes) see-through;
@@ -410,6 +422,7 @@ namespace SquishSquad.House.View
             _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, _ownedKeys, null, PlayerKey,
                 g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D));
             _yard.OnExit = () => { _yard = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
+            _yard.Started = () => SquishSquad.App.DailyProgress.Note("play");   // (a game played: "Send N friends out to play")
         }
 
         // (the time it takes, in the [Perf] log: App/PerfLog)
@@ -427,7 +440,14 @@ namespace SquishSquad.House.View
         void UpdateHere()
         {
             if (_room == null) return;
-            if (_yard != null || _feed != null || _sleep != null) return;   // (the yard games, the feeding game or the bedroom's games are up: their own Escape leaves them)
+            // (the all-done pop-up's CLAIM!: out of the house, the menu opens Daily Challenges; not while a game is over it,
+            // which takes the touches)
+            bool games = _yard != null || _feed != null || _sleep != null;
+            var claim = SquishSquad.App.DailyPopup.Claim;
+            if (_claim == null) _claim = Leave;
+            if (!games && claim == null) SquishSquad.App.DailyPopup.Claim = _claim;
+            else if (games && claim == _claim) SquishSquad.App.DailyPopup.Claim = null;
+            if (games) return;   // (the yard games, the feeding game or the bedroom's games are up: their own Escape leaves them)
             double now = Now;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
@@ -541,6 +561,8 @@ namespace SquishSquad.House.View
             if (down)
             {
                 _down = true; _downAt = pos; _moved = false; _pressX = fx; _pressY = fy; _press = null;
+                // the "Challenge Complete!" pop-up over the house (Screens/Daily/DailyPopup): its tap on release
+                if (SquishSquad.App.DailyPopup.Hit(pos.x / UiPiece.PxPerDp, (Screen.height - pos.y) / UiPiece.PxPerDp)) { _press = "popup"; return; }
                 // (each press also shows what it's on held: it shrinks until it's let go or the finger leaves it)
                 if (_sim.Map) { _press = "map"; _map.PressDown(fx, fy, now); return; }     // (the map covers everything: its taps on release)
                 if (_sim.Show != null && (_sim.FzP > 0 || _movie.Hits(fx, fy))) { _press = "theater"; _movie.PressDown(fx, fy, now); return; }   // (the player bar, the picker, full screen)
@@ -588,6 +610,7 @@ namespace SquishSquad.House.View
                 case "feedbtn": if (!_moved) OpenFeed(); return;
                 case "sleepbtn": if (!_moved) OpenSleep(); return;
                 case "back": if (!_moved) Leave(); return;
+                case "popup": if (!_moved) SquishSquad.App.DailyPopup.Tap(); return;
             }
             if (_moved) return;   // (a drag, not a tap)
             Tap(fx, fy, now);
@@ -752,6 +775,7 @@ namespace SquishSquad.House.View
 
         void OnDestroy()
         {
+            if (_claim != null && SquishSquad.App.DailyPopup.Claim == _claim) SquishSquad.App.DailyPopup.Claim = null;
             if (_menuCam != null) _menuCam.enabled = true;
             if (_yard != null) Destroy(_yard.gameObject);
             _sleep?.Close();

@@ -99,6 +99,10 @@ namespace SquishSquad.Menu
             SquishSquad.Backend.OfflineWallet.Load = () => PlayerPrefs.HasKey(OfflineCoinsKey) ? PlayerPrefs.GetString(OfflineCoinsKey) : null;
             SquishSquad.Backend.OfflineWallet.Store = v => { PlayerPrefs.SetString(OfflineCoinsKey, v); PlayerPrefs.Save(); };
             SquishSquad.Backend.OfflineWallet.Changed += OfflineChanged;
+            // the daily challenges' events from anywhere (the house, a bonus video) and their pop-up over every screen
+            // (2026-12-15: Screens/Daily/DailyProgress, DailyPopup)
+            SquishSquad.App.DailyPopup.Install(transform);
+            SquishSquad.App.DailyProgress.Install();
         }
 
         void Start() => Rebuild();
@@ -616,6 +620,7 @@ namespace SquishSquad.Menu
             if (_fpsTime >= 0.5f) { _fps = _fpsFrames / _fpsTime; _fpsFrames = 0; _fpsTime = 0f; }
         }
 
+        bool _popupPress;
         void HandleInput()
         {
             if (SquishSquad.App.CoverRunner.Blocking) return;   // (the Shop's storefront closing over the menu, 2026-11-30)
@@ -638,6 +643,9 @@ namespace SquishSquad.Menu
             }
             var page = new Vector2(pos.x, _h - pos.y);   // the page's pixels: y down
             float dpPx = _h / _layout.reference.dp[1];
+            // the "Challenge Complete!" pop-up (Screens/Daily/DailyPopup) takes a press that starts on it
+            if (down) _popupPress = SquishSquad.App.DailyPopup.Hit(pos.x / UiPiece.PxPerDp, (Screen.height - pos.y) / UiPiece.PxPerDp);
+            if (_popupPress) { if (up) { _popupPress = false; SquishSquad.App.DailyPopup.Tap(); } return; }
             // the intro takes every touch; Android's back skips it
             if (_view.IntroOn)
             {

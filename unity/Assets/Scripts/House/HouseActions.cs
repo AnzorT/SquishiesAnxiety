@@ -73,6 +73,24 @@ namespace SquishSquad.House
             new QaRoom { Id = "movie", Label = "Movies", Cd = "teal", Room = "movie", Acts = new[] { "watch", "sit", "nap" }, Say = "Movie night!" },
             new QaRoom { Id = "yard", Label = "Yard", Cd = "lime", Room = "backyard", Acts = new[] { "swing", "play", "splash", "bounce", "slide", "dig" }, Say = "Outside!" },
         };
+        /// <summary>An act's Crib daily-challenge event (OnCare): its bath, its meal, its nap, its dance, its TV, its play
+        /// (a splash is a bath in the bathroom, play elsewhere).</summary>
+        static readonly Dictionary<string, string> CARE = new Dictionary<string, string>
+        {
+            ["bath"] = "bath", ["sauna"] = "bath", ["shower"] = "bath", ["wash"] = "bath",
+            ["feed"] = "feed", ["snack"] = "feed", ["cook"] = "feed", ["dine"] = "feed", ["treat"] = "feed",
+            ["nap"] = "sleep",
+            ["dance"] = "dance", ["perform"] = "dance",
+            ["watch"] = "tv",
+            ["play"] = "play", ["dig"] = "play", ["bounce"] = "play", ["slide"] = "play", ["swing"] = "play", ["ride"] = "play",
+            ["splash"] = "play", ["build"] = "play", ["surf"] = "play", ["swim"] = "play", ["fish"] = "play", ["shell"] = "play",
+        };
+        void Care(HouseCreature c, string act)
+        {
+            if (c == null || act == null || !CARE.TryGetValue(act, out var ev)) return;
+            if (act == "splash" && S.Cur == "bathroom") ev = "bath";
+            OnCare?.Invoke(ev, c);
+        }
         static readonly Dictionary<string, string> FXM = new Dictionary<string, string> { { "dishes", "bubble" }, { "water", "drop" }, { "bath", "bubble" }, { "wash", "bubble" }, { "cook", "steam" }, { "dance", "note" }, { "perform", "note" }, { "splash", "drop" }, { "dig", "sand" }, { "play", "spark" }, { "ride", "spark" }, { "bounce", "spark" }, { "slide", "spark" } };
         static readonly Dictionary<string, double> FXR = new Dictionary<string, double> { { "steam", 260 }, { "bubble", 300 }, { "note", 650 }, { "drop", 220 }, { "sand", 150 }, { "spark", 450 } };
         static readonly Dictionary<string, (string k, double v)> REC = new Dictionary<string, (string, double)>
@@ -246,7 +264,7 @@ namespace SquishSquad.House
             if (Ac.Kind == "toggle") { Toggle(id, now); return; }
             var c = SelC; if (c == null) { Toast("Tap a friend first"); return; }
             if (Ac.Kind == "beach") { BAct(id, c, now); return; }
-            if (Ac.Kind == "dance") { Leave(c, false, now); c.Moving = false; c.Mode = "dance"; Play(c, "dance"); Say(c, "Party!", now); return; }
+            if (Ac.Kind == "dance") { bool was = c.Mode == "dance"; Leave(c, false, now); c.Moving = false; c.Mode = "dance"; Play(c, "dance"); Say(c, "Party!", now); if (!was) Care(c, "dance"); return; }
             var items = RoomItems();
             if (Ac.Kind == "snug") { SnugAct(c, now); return; }
             if (id == "watch")
@@ -256,12 +274,12 @@ namespace SquishSquad.House
                 {
                     var tid = tvI.Str("id");
                     if (!Tv.ContainsKey(tid)) { Tv[tid] = 1; TvAuto.Add(tid); VarChanged(tid); }
-                    if (c.SeatItem != null && !c.Moving && SEATED.Contains(c.Mode)) { if (c.Mode == "snuggle") Unsnug(c); c.Mode = "watch"; c.WatchTv = tid; Play(c, "watch"); Say(c, Ac.Say, now); return; }
+                    if (c.SeatItem != null && !c.Moving && SEATED.Contains(c.Mode)) { bool was = c.Mode == "watch"; if (c.Mode == "snuggle") Unsnug(c); c.Mode = "watch"; c.WatchTv = tid; Play(c, "watch"); Say(c, Ac.Say, now); if (!was) Care(c, "watch"); return; }
                     if (FreeSeat(items, c)) { Ac = WATCHSEAT; itemId = null; c.WatchTv = tid; }
                 }
             }
             if (Ac.Mode == "dine" && itemId == null && c.SeatItem != null && !c.Moving && SEATED.Contains(c.Mode) && HsGet(c, "dine") != null)
-            { if (c.Mode == "snuggle") Unsnug(c); if (c.Mode == "watch") Unwatch(c); c.Mode = "dine"; c.WSt = "dine"; Play(c, "dine"); Say(c, Ac.Say, now); return; }
+            { bool was = c.Mode == "dine"; if (c.Mode == "snuggle") Unsnug(c); if (c.Mode == "watch") Unwatch(c); c.Mode = "dine"; c.WSt = "dine"; Play(c, "dine"); Say(c, Ac.Say, now); if (!was) Care(c, "dine"); return; }
             if (Ac.Kind == "seat" && itemId == null && c.SeatItem != null && !c.Moving && SEATED.Contains(c.Mode) && (Ac.Mode == "sit" || Ac.Mode == "lounge"))
             {
                 if (c.Mode == "snuggle") Unsnug(c); if (c.Mode == "watch") Unwatch(c);
@@ -338,12 +356,14 @@ namespace SquishSquad.House
             else if ((M == "bath" || M == "splash") && HsGet(c, "tubin") != null) { c.WSt = M == "bath" ? "tub" : "swim"; Play(c, c.WSt + "in"); }
             else Play(c, "happy");
             if (Ac.Say != null) Say(c, Ac.Say, now);
+            Care(c, Ac.Id);
         }
 
         // the use spot reached (act's use branch's arrive)
         void Used(HouseCreature c, string id, HouseAct Ac, JObj it, bool inside, double uh, double s0, double tx, double ty)
         {
             double now = Last; var G = S.Geo;
+            Care(c, id);
             if (Ac.Fn != null) { c.X = tx; c.Y = ty; if (Ac.Fn == "bSurf") BSurf(c, it, now); return; }
             c.X = tx; c.Y = ty; c.Face = inside ? 0 : FaceTo(c, it); c.Mode = Ac.Mode; c.UseItem = it.Str("id"); c.UseA = Ac;
             if (inside) c.Z = Math.Round(it.Num("y"), MidpointRounding.AwayFromZero) + 1;
@@ -435,7 +455,7 @@ namespace SquishSquad.House
                 if (q.Dance) { Act("dance", null, Last); return; }
                 var k = FirstAct(q.Acts);
                 if (k != null) Act(k, null, Last);
-                else if (q.Id == "sleep") { Leave(c, false, Last); c.Moving = false; c.Mode = "nap"; Play(c, "sleep"); }
+                else if (q.Id == "sleep") { bool was = c.Mode == "nap"; Leave(c, false, Last); c.Moving = false; c.Mode = "nap"; Play(c, "sleep"); if (!was) Care(c, "nap"); }
             }
             if (S.Cur == q.Room) { Then(); return true; }
             enterRoom(q.Room, c);

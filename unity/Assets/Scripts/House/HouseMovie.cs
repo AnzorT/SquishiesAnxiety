@@ -19,7 +19,13 @@ namespace SquishSquad.House
         public int Crew;
     }
 
-    public sealed class MovieShow { public JObj Mv; public double Mt, Age, EndA, MsgT; public bool Pause, Done; public string Msg; }
+    public sealed class MovieShow
+    {
+        public JObj Mv; public double Mt, Age, EndA, MsgT; public bool Pause, Done; public string Msg;
+        /// <summary>The friends seen in a seat while it played (each counted once a show for the Crib's daily "Watch TV
+        /// with N friends": OnCare, 2026-12-15).</summary>
+        public readonly HashSet<HouseCreature> Seen = new HashSet<HouseCreature>();
+    }
 
     public sealed partial class HouseCreatures
     {
@@ -251,6 +257,9 @@ namespace SquishSquad.House
             if (c.MvR == null && !c.MvDz && !on) return;
             bool seated = c.SeatItem != null && !c.Moving;
             if (!seated) { c.MvR = null; c.MvDz = false; return; }
+            // (a friend in a seat while the film plays watched it with the others: once a show; one sent to a TV's seat,
+            // watching, was counted when it sat down)
+            if (on && c.Mode != "watch" && Show.Seen.Add(c)) Care(c, "watch");
             if (on && c.MvR == null && !c.MvDz && now > c.MvMn) { if (c.MvMn != 0) { c.MvR = new HouseCreature.MvReact { K = "munch", T0 = now, D = 1500 }; if (Rand() < 0.4) Say(c, new[] { "Nom!", "Crunch!", "Munch munch" }[(int)Math.Floor(Rand() * 3)], now); } c.MvMn = now + 7000 + Rand() * 8000; }
             var E = c.Ext; void add(string k, double x) => E[k] = (E.TryGetValue(k, out var v) ? v : 0) + x;
             double ks = S.Geo.SAt(c.Y); var R = c.MvR;

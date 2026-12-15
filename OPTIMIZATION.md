@@ -95,7 +95,8 @@ came from that.
 ### Pictures and memory
 - [ ] **Free big pictures when their part is over** (the intro's nine 2630 x 1174 house pictures stayed for the
   session: ~110 MB). JPEGs decoded with `LoadImage` are uncompressed on the GPU: ~12 MB each at screen size. Load only
-  what's shown.
+  what's shown. An overlay shown a few times a day lets its pieces go once it's gone (`App/DailyPopup`, the challenge
+  popup: its banner, rays and confetti are a few MB; its `ScreenHost` is disposed and made again for the next one).
 - [ ] **A picture faded to 0 is switched off** (`forceRenderingOff`, or `Visible = false`): Unity still draws a sprite at
   alpha 0 (the intro's second house picture was a whole-screen blend every frame).
 - [ ] **Big pictures drawn from the same markup every time are kept on the device** (`App/BakedCache`: the Game Park's

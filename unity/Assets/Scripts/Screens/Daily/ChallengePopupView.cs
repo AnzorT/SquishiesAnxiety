@@ -4,8 +4,8 @@
 // (a pip each) and its reward (500 coins). It stays ~3 s and goes back up. On the last one ("All Challenges Done!")
 // it says to go to Daily Challenges to claim the coins, with a pulsing CLAIM pill when the screen can take the player
 // there (OnClaim): a tap on the banner does; it stays longer, and bursts twice. Several at once queue up.
-// Pure C# (no UnityEngine, as the other views here): the screen it's over shows Pieces() through a ScreenHost and
-// hands it the taps that land on it (Hit). Speed (OPTIMIZATION.md): every part is kept markup that only moves, turns,
+// Pure C# (no UnityEngine, as the other views here): App/DailyPopup shows it over whatever screen is up (Squish Time,
+// the house, a game's video...) through a ScreenHost and hands it the taps that land on it (Hit). Speed (OPTIMIZATION.md): every part is kept markup that only moves, turns,
 // scales or fades; nothing is drawn again while it plays.
 using System;
 using System.Collections.Generic;

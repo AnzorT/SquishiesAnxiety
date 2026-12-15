@@ -37,9 +37,32 @@ animation.
 - [ ] **Measure on the A15** (`tools/unity/perf/lab.sh`): the sheet open and a claim; the popup in Squish Time.
 - [ ] **See it in the Editor / on the phone**: the popup's place over Squish Time's HUD, tapping it, CLAIM! taking you
   to the sheet; the claim's sounds.
-- [ ] Only `squish` and `earn` count in Unity (Squish Time). The Crib's challenges (bath, feed, sleep, dance, tv,
-  play) and the bonus video are not counted in Unity (nor the Crib's in the RN app), so "All Challenges Done!" can't
-  show yet: the Crib's games and the ad need to call the daily bump.
+- **Every challenge counts now** (the user, same day: "hook up the crib and bonus video challenges"). One place takes
+  the events, `App/DailyProgress.Note(ev, n)`: today's bump as `bumpDaily`, written with `cribCare` (a Crib event) and
+  the XP (squishes), built on the profile feed's copy so bumps close together add up.
+  - Squish Time: `squish`, `earn` (as before, now through it).
+  - The house (`HouseActions.CARE` → `OnCare`, raised when a friend starts the act, from the wheel, a piece, a seat or
+    the beach): bath (bath, sauna, shower, wash, splashing in the bathroom), feed (feed, snack, cook, dine, treat),
+    sleep (nap), dance (dance, perform), tv (watching from a seat; a Movie Room film: each seated friend once a film,
+    `MovieShow.Seen`), play (play, dig, bounce, slide, swing, ride, splash, build, surf, swim, fish, shell). Friends
+    wandering on their own never count. Also the feeding game (a meal fed), Shh! Sleepover (one a friend rested) and a
+    yard game started (`YardScreen.Started`).
+  - The bonus video: any rewarded video watched to the end (`Ui/AdHook.Earned`, raised by `App/Ads`): a revive, a hint,
+    the spin. Not with Remove Ads (no video plays). The RN app counted only the ×N coin video, which Unity hasn't got.
+  - Each act counts every time, the same friend too: the day's goals are random (up to 3 or so) and can be more than the
+    squad has, so distinct friends aren't kept (as the RN app's bump).
+- **The popup is app-wide** (`App/DailyPopup`, made by the menu, order 23000: over the screens and the menu, under the
+  loading covers). It shows over any screen when a challenge finishes; CLAIM! on the all-done banner only where it can
+  take you to the sheet (Squish Time, the house; elsewhere the banner says where to go and the menu opens the sheet next
+  time all the same). Its taps: `ScreenHost.Read` swallows them (`OverlayHit`/`OverlayTap`), the menu, Squish Time and
+  the house ask `DailyPopup.Hit` / `Tap`; over games that read their own touches (Stack, Hop, Blitz, the yard) it is
+  only shown, a tap passes through. Its pieces are freed once it's gone (its pictures are a few MB).
+- Checked offline: `house-test care` (each wheel room gives its event once, the living room's TV, two dances in a row =
+  one, a minute of wandering = nothing; on the lv12 and decorated fixtures), `house-test needs`, the rules against
+  `src/progression.js` (`squish-test rules`: 400 dates' challenges, 3000 bumps of all 9 events, 0 differ), the Unity
+  scripts compiled (only the known errors). Not checked: a theater film (no fixture has one synced).
+- [ ] **See it in the Editor / on the phone**: a Crib act or a video finishing a challenge, the popup over the house and
+  a game, "All Challenges Done!" → CLAIM! from the house.
 
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 

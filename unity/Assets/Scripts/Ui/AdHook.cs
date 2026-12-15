@@ -15,6 +15,9 @@ namespace SquishSquad.Ui
         public static Func<bool> Ready = () => false;
         /// <summary>Plays the ad; `onEarned` runs after it's closed, only if its reward was earned. Without ads: at once.</summary>
         public static Action<Action> Show = onEarned => onEarned();
+        /// <summary>A video's reward was earned (a real ad, watched to the end), after its own `onEarned`: the daily
+        /// "Watch 1 bonus video" (Screens/Daily/DailyProgress, 2026-12-15). Not raised without ads.</summary>
+        public static Action Earned;
 
         /// <summary>The player bought Remove Ads (the profile's adsFree), or this build has no ads.</summary>
         public static bool AdsFree(IDictionary<string, object> profile) =>

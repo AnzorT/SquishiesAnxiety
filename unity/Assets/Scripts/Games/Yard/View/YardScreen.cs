@@ -20,6 +20,8 @@ namespace SquishSquad.Games.Yard.View
     public sealed class YardScreen : MonoBehaviour
     {
         public Action OnExit;
+        /// <summary>A game started (the house's: the Crib's daily "Send N friends out to play", 2026-12-15).</summary>
+        public Action Started;
         IList<string> _roster; Func<string, string> _nameOf;
         const float Off = 20000;
         const string SaveKey = "yardgames.v1";
@@ -152,6 +154,7 @@ namespace SquishSquad.Games.Yard.View
             if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); OpenPage(); return; }
             _game = id;
             _gm = new YardGameModel(_w / pk, _h / pk);
+            Started?.Invoke();
         }
 
         void EndGame()
