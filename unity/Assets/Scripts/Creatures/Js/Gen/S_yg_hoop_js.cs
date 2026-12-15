@@ -1621,7 +1621,7 @@ pop_1130 = (Truthy(stop_1128) ? (1D + (0.4 * Max(0D, (1D - ((ToNum(t_1126) - ToN
 ready_1131 = ((held_100 is var _t1134 && !Truthy(_t1134) ? _t1134 : (!(Truthy(thr_108)) ? V.True : V.False)) is var _t1135 && !Truthy(_t1135) ? _t1135 : (!(Truthy(wantMove_131)) ? V.True : V.False));
 InvokeC(YG_16, "set", ref _mc1132[87], tgG_118, ((V)("visibility")), ((V)("visible")));
 InvokeC(YG_16, "set", ref _mc1132[88], tgG_118, ((V)("opacity")), ((V)((Truthy((stop_1128 is var _t1136 && Truthy(_t1136) ? _t1136 : ready_1131)) ? 1D : 0.45))));
-InvokeC(YG_16, "set", ref _mc1132[89], tgG_118, ((V)("transform")), ((V)(JsStrBuf.Begin().S("translate(").V(Call(r2_20, V.Undef, c_1127.Get(0))).S(" ").V(Call(r2_20, V.Undef, ((V)(((ToNum(c_1127.Get(1)) - r_1129) - 2D))))).S(") scale(").V(Call(r2_20, V.Undef, ((V)((r_1129 * pop_1130))))).S(")").End())));
+InvokeC(YG_16, "set", ref _mc1132[89], tgG_118, ((V)("transform")), ((V)(JsStrBuf.Begin().S("translate(").V(Call(r2_20, V.Undef, c_1127.Get(0))).S(" ").V(Call(r2_20, V.Undef, ((V)((ToNum(c_1127.Get(1)) - (r_1129 * 0.35)))))).S(") scale(").V(Call(r2_20, V.Undef, ((V)((r_1129 * pop_1130))))).S(")").End())));
 InvokeC(YG_16, "set", ref _mc1132[90], tRed_119, ((V)("visibility")), ((V)((Truthy((stop_1128 is var _t1137 && Truthy(_t1137) ? _t1137 : (!(Truthy(GetC(tg_113, "ok", ref _ic1133[176]))) ? V.True : V.False))) ? "visible" : "hidden"))));
 InvokeC(YG_16, "set", ref _mc1132[91], tGreen_120, ((V)("visibility")), ((V)((Truthy(((!(Truthy(stop_1128)) ? V.True : V.False) is var _t1138 && !Truthy(_t1138) ? _t1138 : GetC(tg_113, "ok", ref _ic1133[177]))) ? "visible" : "hidden"))));
 return default;

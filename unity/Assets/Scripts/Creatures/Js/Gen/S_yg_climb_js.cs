@@ -350,11 +350,11 @@ g_237 = SetC(o_236, "gB", Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, hoopsB_15
 ry_238 = Call(r2_21, V.Undef, ((V)((RR_27 * 0.24))));
 rb_239 = ((V)(JsStrBuf.Begin().S("M").N((-RR_27)).S(" 0A").N(RR_27).S(" ").V(ry_238).S(" 0 0 1 ").N(RR_27).S(" 0").End()));
 rf_240 = ((V)(JsStrBuf.Begin().S("M").N((-RR_27)).S(" 0A").N(RR_27).S(" ").V(ry_238).S(" 0 0 0 ").N(RR_27).S(" 0").End()));
-Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[2], _ln[2], ((V)((-61D))), ((V)((-56D))), ((V)(130D)), ((V)(76D)), ((V)(5D)), HI_188, ((V)(0.2))), g_237);
-Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[3], _ln[3], ((V)((-65D))), ((V)((-60D))), ((V)(130D)), ((V)(76D)), ((V)(5D)), ((V)("#fffdf5")), HI_188, ((V)(5D))), g_237);
-Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[4], _ln[4], ((V)((-65D))), ((V)((-60D))), ((V)(130D)), ((V)(76D)), ((V)(5D)), ((V)("none")), GT_189, ((V)(2.6))), g_237);
-Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[5], _ln[5], ((V)((-20D))), ((V)((-34D))), ((V)(40D)), ((V)(29D)), ((V)("none")), GT_189, ((V)(2.2))), g_237);
-Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[6], _ln[6], ((V)((-6D))), ((V)((-5D))), ((V)(12D)), ((V)(5D)), GT_189, HI_188, ((V)(1.2))), g_237);
+Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[2], _ln[2], ((V)((-61D))), ((V)((-66D))), ((V)(130D)), ((V)(76D)), ((V)(5D)), HI_188, ((V)(0.2))), g_237);
+Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[3], _ln[3], ((V)((-65D))), ((V)((-70D))), ((V)(130D)), ((V)(76D)), ((V)(5D)), ((V)("#fffdf5")), HI_188, ((V)(5D))), g_237);
+Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[4], _ln[4], ((V)((-65D))), ((V)((-70D))), ((V)(130D)), ((V)(76D)), ((V)(5D)), ((V)("none")), GT_189, ((V)(2.6))), g_237);
+Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[5], _ln[5], ((V)((-20D))), ((V)((-42D))), ((V)(40D)), ((V)(29D)), ((V)("none")), GT_189, ((V)(2.2))), g_237);
+Call(S_17, V.Undef, ((V)("rect")), Lit(ref _sh[6], _ln[6], ((V)((-5D))), ((V)((-13D))), ((V)(10D)), ((V)(13D)), GT_189, HI_188, ((V)(1.2))), g_237);
 Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[7], _ln[7], rb_239, ((V)("none")), HI_188, ((V)(7.2)), ((V)("round"))), g_237);
 Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[8], _ln[8], rb_239, ((V)("none")), ((V)("#c98f14")), ((V)(4.8)), ((V)("round"))), g_237);
 f_241 = SetC(o_236, "gF", Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, hoopsF_156), ref _ic242[14]);

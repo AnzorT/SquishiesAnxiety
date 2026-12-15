@@ -94,13 +94,13 @@
       function netD(o) { const R = RR, sw = o.sway, d = R * 1.15 * (1 + sw * 0.25), bw = R * 0.58 * (1 - sw * 0.15); let p = '';
         for (let i = 0; i <= 6; i++) { const u = i / 6; p += 'M' + r2(-R + 2 * R * u) + ' 0L' + r2(-bw + 2 * bw * u + sw * R * 0.1) + ' ' + r2(d); }
         for (let j = 1; j <= 2; j++) { const f = j / 3, w = lerp(R, bw, f); p += 'M' + r2(-w) + ' ' + r2(d * f) + 'L' + r2(w) + ' ' + r2(d * f); } return p; }
-      // the hoops in gold, outlined dark brown as Stack's drawings (2026-12-14, as Bounce Dunk's: YARD_SCENERY.md)
+      // the rim low on its board, as a real hoop's (the user, 2026-12-15); the hoops in gold, outlined dark brown as Stack's drawings (2026-12-14, as Bounce Dunk's: YARD_SCENERY.md)
       const HI = '#4b3b22', GT = '#e0a21c';
       function drawHoop(o) { const g = o.gB = S('g', {}, hoopsB), ry = r2(RR * 0.24), rb = 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 1 ' + RR + ' 0', rf = 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 0 ' + RR + ' 0';
-        S('rect', { x: -61, y: -56, width: 130, height: 76, rx: 5, fill: HI, 'fill-opacity': 0.2 }, g);   // its shadow on the building's wall
-        S('rect', { x: -65, y: -60, width: 130, height: 76, rx: 5, fill: '#fffdf5', stroke: HI, 'stroke-width': 5 }, g); S('rect', { x: -65, y: -60, width: 130, height: 76, rx: 5, fill: 'none', stroke: GT, 'stroke-width': 2.6 }, g);
-        S('rect', { x: -20, y: -34, width: 40, height: 29, fill: 'none', stroke: GT, 'stroke-width': 2.2 }, g);
-        S('rect', { x: -6, y: -5, width: 12, height: 5, fill: GT, stroke: HI, 'stroke-width': 1.2 }, g);
+        S('rect', { x: -61, y: -66, width: 130, height: 76, rx: 5, fill: HI, 'fill-opacity': 0.2 }, g);   // its shadow on the building's wall
+        S('rect', { x: -65, y: -70, width: 130, height: 76, rx: 5, fill: '#fffdf5', stroke: HI, 'stroke-width': 5 }, g); S('rect', { x: -65, y: -70, width: 130, height: 76, rx: 5, fill: 'none', stroke: GT, 'stroke-width': 2.6 }, g);
+        S('rect', { x: -20, y: -42, width: 40, height: 29, fill: 'none', stroke: GT, 'stroke-width': 2.2 }, g);
+        S('rect', { x: -5, y: -13, width: 10, height: 13, fill: GT, stroke: HI, 'stroke-width': 1.2 }, g);
         S('path', { d: rb, fill: 'none', stroke: HI, 'stroke-width': 7.2, 'stroke-linecap': 'round' }, g); S('path', { d: rb, fill: 'none', stroke: '#c98f14', 'stroke-width': 4.8, 'stroke-linecap': 'round' }, g);
         const f = o.gF = S('g', {}, hoopsF); o.net = S('path', { d: netD(o), fill: 'none', stroke: '#ffffff', 'stroke-opacity': 0.95, 'stroke-width': 1.8, 'stroke-linecap': 'round' }, f); o.netSw = 0;
         S('path', { d: rf, fill: 'none', stroke: HI, 'stroke-width': 7.8, 'stroke-linecap': 'round' }, f); S('path', { d: rf, fill: 'none', stroke: '#ffcf33', 'stroke-width': 5.4, 'stroke-linecap': 'round' }, f);
