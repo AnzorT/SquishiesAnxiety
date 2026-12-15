@@ -1,12 +1,17 @@
-// The "Challenge Complete!" pop-up over whatever screen is up (2026-12-15): Squish Time, the house and its games, a
-// game's revive or hint video, the spin, the Shop. One for the app, under the menu's top-left (as every screen), its
-// pieces over the screens' and the menu's (its bones: 20000) and under the loading covers (24000). It listens to
-// DailyProgress.Completed and plays ChallengePopupView on its own clock; its pieces are listed only while it shows.
-// Its taps: the screens that read touches through App/ScreenHost.Read get none on it (ScreenHost.OverlayHit: a tap on
-// it closes it); Squish Time and the house, which read their own, ask Hit and pass the tap on (Tap). The all-done
-// banner's CLAIM! shows only while a screen says where it goes (Claim: out to the menu, which opens Daily Challenges).
-using System;
-using SquishSquad.Anim;
+// The "Challenge complete!" moment over every screen (2026-12-15, the user: "this animation will play no matter which
+// screen we are, when we finish the challenge we play it, and it also needs to be in a transparent, do it like
+// achievements"): made as the achievements' AchievementUnlockHost. It listens to DailyProgress.Completed and plays
+// Screens/Daily/ChallengeDoneView over whatever is up, the menu, Squish Time, the house and its games, the park and
+// yard games, the Shop: several in a row go one after another (shorter).
+//   Its own world (x = 76000, apart from the menu's, the house's, the games', LEVEL UP's, NEW GAME UNLOCKED!'s and the
+//   achievements' 72000) and its own camera over all the others (depth 61, clearing nothing: the screen shows through
+//   its see-through dim), switched on only while a moment plays (OPTIMIZATION.md: nothing drawn, nothing spent, the rest
+//   of the time; its pieces and their pictures go once the moments are over). It takes no touches: the screen under
+//   it goes on. It waits while the start-up screens (AchievementUnlockHost.Paused), LEVEL UP, NEW GAME UNLOCKED! or an
+//   achievement are up, and achievements wait for it (AchievementUnlockHost.Holding).
+//   The day's last asks the menu to open Daily Challenges the next time it's up (DailyNotice.ClaimAsked, set by
+//   DailyProgress), where the chest's coins are claimed.
+using System.Collections.Generic;
 using SquishSquad.Screens;
 using SquishSquad.Ui;
 using UnityEngine;
@@ -15,87 +20,122 @@ namespace SquishSquad.App
 {
     public sealed class DailyPopup : MonoBehaviour
     {
-        /// <summary>The pop-up's sorting order: over the screens and the menu, under the loading covers.</summary>
-        public const int Order = 23000;
-        static DailyPopup _on;
+        const float Off = 76000;
+        const double DrawBudgetMs = 4;   // (a moment's pictures drawn over a few frames before it starts: no hitch)
+        static DailyPopup _it;
 
-        /// <summary>The screen that's up and can take the player to Daily Challenges (Squish Time, the house): the
-        /// all-done banner's CLAIM! calls it. Null: no CLAIM!, the banner says where to go (the menu opens the sheet the
-        /// next time it's up all the same: DailyNotice.ClaimAsked).</summary>
-        public static Action Claim;
+        /// <summary>Whether a moment is playing (or being drawn to play).</summary>
+        public static bool Playing => _it != null && _it._view != null;
 
-        /// <summary>Once, with the screens' parent (the menu's transform: the screen's top-left, dp → px by
-        /// UiPiece.PxPerDp).</summary>
-        public static void Install(Transform screenTopLeft)
+        /// <summary>Makes the host (once; it lives for the app's life).</summary>
+        public static void Ensure()
         {
-            if (_on != null) return;
-            var go = new GameObject("Daily challenge popup");
-            go.transform.SetParent(screenTopLeft, false);
-            _on = go.AddComponent<DailyPopup>();
+            if (_it != null) return;
+            var go = new GameObject("daily challenge moments");
+            go.transform.localPosition = new Vector3(Off, 0, 0);
+            DontDestroyOnLoad(go);
+            _it = go.AddComponent<DailyPopup>();
+            AchievementUnlockHost.Holding = () => Playing;
         }
 
-        public static bool Showing => _on != null && _on._view != null && _on._view.Showing;
-        /// <summary>Whether a point (dp, the screen's top-left) is on the banner.</summary>
-        public static bool Hit(float xDp, float yDp) => Showing && _on._view.Hit(xDp, yDp);
-        /// <summary>A tap on the banner: it goes (all done with a CLAIM!: to the claim).</summary>
-        public static void Tap() { if (Showing) _on._view.Tap(); }
-
-        ChallengePopupView _view;
+        readonly Queue<(string title, double coins, int done, int total)> _queue = new Queue<(string, double, int, int)>();
+        Camera _cam;
         ScreenHost _host;
-        Ticker _clock;
-        float _w, _h;
-        static readonly Action ClaimNow = () => { DailyNotice.ClaimAsked = true; Claim?.Invoke(); };
-        static double NowMs => Time.unscaledTimeAsDouble * 1000;
+        UiPiece _scrim;
+        float _scrimW, _scrimH;
+        ChallengeDoneView _view;
+        bool _started;
+        float _t0;
 
-        void OnEnable()
+        void Awake()
         {
             DailyProgress.Completed += OnDone;
-            ScreenHost.OverlayHit = p => Hit(p.x, p.y);
-            ScreenHost.OverlayTap = Tap;
-        }
-
-        void OnDisable()
-        {
-            DailyProgress.Completed -= OnDone;
-            ScreenHost.OverlayHit = null; ScreenHost.OverlayTap = null;
+            var camGo = new GameObject("daily challenge moments camera");
+            camGo.transform.SetParent(transform, false);
+            _cam = camGo.AddComponent<Camera>();
+            _cam.orthographic = true;
+            _cam.clearFlags = CameraClearFlags.Depth;   // (over the screen: draws on it, clears nothing)
+            _cam.depth = 61;                            // (over everything, the achievements' 60 too)
+            _cam.nearClipPlane = -10; _cam.farClipPlane = 10;
+            _cam.allowHDR = false; _cam.allowMSAA = false;
+            _cam.enabled = false;
         }
 
         void OnDestroy()
         {
+            DailyProgress.Completed -= OnDone;
             _host?.Dispose();
-            if (_on == this) _on = null;
+            if (_it == this) { _it = null; AchievementUnlockHost.Holding = null; }
         }
 
+        // each challenge finished, in order (several at once: the n-th of them was the day's done - (count - 1 - n))
         void OnDone(DailyProgress.Done d)
         {
-            Ensure();
-            _host ??= new ScreenHost(transform, "Challenge popup pieces") { BaseOrder = Order };
-            _clock.Tick(NowMs);
-            // (CLAIM! only where a tap on it can take the player there)
-            _view.OnClaim = Claim != null ? ClaimNow : null;
             for (int i = 0; i < d.Titles.Count; i++)
-                _view.Show(d.Titles[i], Progression.CHALLENGE_COINS, d.Count - (d.Titles.Count - 1 - i), d.Total);
+                _queue.Enqueue((d.Titles[i], Progression.CHALLENGE_COINS, d.Count - (d.Titles.Count - 1 - i), d.Total));
         }
 
-        void Ensure()
+        void Update()
+        {
+            float now = Time.unscaledTime;
+            if (_view == null)
+            {
+                if (_queue.Count == 0) return;   // (nothing at all, the rest of the time)
+                if ((AchievementUnlockHost.Paused?.Invoke() ?? false) || AchievementUnlockHost.Showing || UnlockScreen.Up || LevelUpScreen.Up) return;
+                var (title, coins, done, total) = _queue.Dequeue();
+                float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
+                _view = new ChallengeDoneView(title, coins, done, total, w, h, _queue.Count > 0);
+                // (its pieces: made for the moments in a row, gone after them, their pictures with them; they stay active,
+                // unseen at 0 opacity with the camera off, so they can be drawn ahead)
+                _host ??= new ScreenHost(transform, "daily challenge moment pieces") { BaseOrder = 2 };
+                _started = false;
+                Fit();
+            }
+            if (!_started)
+            {
+                // its pictures drawn first, a few each frame, all still unseen; then the clock starts
+                var (ready, total2) = _host.ShowSome(_view.Pieces(0), DrawBudgetMs);
+                if (ready < total2) return;
+                _started = true;
+                _t0 = now;
+                _cam.enabled = true;
+                Audio.Snd.Play(_view.AllDone ? "sd_levelUp" : "sd_perfect");
+                Audio.Snd.Play("sd_confetti", 380);
+                Audio.Snd.Haptic("success");
+            }
+            double t = (now - _t0) * 1000.0;
+            if (_view.Over(t))
+            {
+                _view = null;
+                if (_queue.Count == 0)
+                {
+                    _cam.enabled = false;
+                    if (_scrim != null) _scrim.Visible = false;
+                    _host.Dispose(); _host = null;
+                }
+                return;
+            }
+            Scrim(_view.Scrim(t));
+            _host.Show(_view.Pieces(t));
+        }
+
+        // the see-through dim over the whole screen: one colour (OPTIMIZATION.md), under the moment's pieces
+        void Scrim(float opacity)
         {
             float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
-            if (_view != null && w == _w && h == _h) return;
-            ScreenViewHost.EnsureLoaders();
-            _clock ??= new Ticker(NowMs);
-            _view = new ChallengePopupView(w, h, _clock);
-            _w = w; _h = h;
+            if (_scrim == null) _scrim = UiPiece.Create(transform, "scrim", 1);
+            if (w != _scrimW || h != _scrimH) { _scrimW = w; _scrimH = h; _scrim.SetColor(ChallengeDoneView.SCRIM, w, h); }
+            _scrim.Visible = opacity > 0;
+            _scrim.Opacity = opacity;
+            _scrim.Transform = SquishSquad.Vector.Affine.Identity;
+            _scrim.Apply();
         }
 
-        // (after the screens' Update: their taps on it are in; nothing at all while it's not showing)
-        void LateUpdate()
+        void Fit()
         {
-            if (_view == null || _host == null) return;
-            _clock.Tick(NowMs);
-            if (_view.Showing) { _host.Show(_view.Pieces()); return; }
-            // gone: its pieces go with their pictures (a few MB, OPTIMIZATION.md: not kept hidden until the next one, a
-            // few a day); the next is drawn again, its confetti ahead of its burst as before
-            _host.Dispose(); _host = null;
+            float w = Screen.width, h = Screen.height;
+            _cam.orthographicSize = h / 2f;
+            _cam.transform.localPosition = new Vector3(w / 2f, -h / 2f, -5f);
         }
     }
 }
