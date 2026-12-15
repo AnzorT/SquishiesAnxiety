@@ -25,6 +25,9 @@ animation.
   star medal, rays, confetti, "Challenge Complete!", the challenge, 6 pips and "+100"; on the last one "All Challenges
   Done!" with a trophy, "Go to Daily Challenges to claim your coins!" and CLAIM! (Squish Time is left and the menu opens
   the sheet: `DailyNotice.ClaimAsked`, `MenuScreen.OpenDailyIfAsked`; it also opens if the player leaves on their own).
+- **The coin**: the sheet, its flying coins and the popup draw the game's coin, the cat coin of the menu's coin counter
+  (`Menu/hud/pill-coins`, as the Shop and `PurseFly`), not the old star coin. The all-done banner's chip shows the
+  chest's 500.
 - The menu has no Daily Challenges button: the sheet opens from the streak intro (once a day) and as above. OPEN CRIB
   now opens the house.
 - Checked offline (`screens-test render`: scr-daily, scr-daily-claim, scr-daily-chest, scr-popup, scr-popup-all; the

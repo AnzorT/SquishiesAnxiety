@@ -712,15 +712,18 @@ namespace SquishSquad.Screens
             s.Box(0, 0, w, COIN_PILL_H - 2, new BoxStyle { Radius = 999, Background = "#7a3a06" });
             s.Box(1.8f, 1.8f, w - 3.6f, COIN_PILL_H - 5.6f, new BoxStyle { Radius = 999, Gradient = new[] { "#ffe58a", "#ffc23a", "#ef9512" }, GradientStops = new[] { 0f, 0.55f, 1 } });
             s.Box(10, 4, w - 20, 8, new BoxStyle { Radius = 999, Background = "rgba(255,255,255,0.45)" });
-            Embed(s, "coin", 0, (COIN_PILL_H - 2 - 26) / 2, 26, 26);
+            s.Image(CoinPic, 0, (COIN_PILL_H - 2 - 26) / 2, 26, 26);
             s.Text(shown, 30, (COIN_PILL_H - 2 - LH(CoinText)) / 2, CoinText, w - 30 - 12, 0.5f);
             return s;
         }
 
+        /// <summary>The game's coin (the menu's coin counter, the Shop, PurseFly: the cat coin), 2026-12-15.</summary>
+        internal const string CoinPic = "Menu/hud/pill-coins";
+
         static UiSvg CoinSvg()
         {
             var s = new UiSvg(26, 26);
-            Embed(s, "coin", 0, 0, 26, 26);
+            s.Image(CoinPic, 0, 0, 26, 26);
             return s;
         }
 
@@ -844,7 +847,7 @@ namespace SquishSquad.Screens
             {
                 s.Box(pf.X, pf.Y + 2, pf.W, pf.H, new BoxStyle { Radius = 999, Background = "#e9a530" });
                 s.Box(pf.X, pf.Y, pf.W, pf.H, new BoxStyle { Radius = 999, Gradient = new[] { "#fffbe0", "#ffe79a" }, BorderWidth = Bw(1.5f), BorderColor = "#ffc23a" });
-                Embed(s, "coin", pf.X + 3, pf.Y + (pf.H - 20) / 2, 20, 20);
+                s.Image(CoinPic, pf.X + 3, pf.Y + (pf.H - 20) / 2, 20, 20);
                 s.Text(Prof.JsStr(r.Reward), pf.X + 25, pf.Y + (pf.H - LH(RewardText)) / 2, RewardText);
             }
             if (f.TryGetValue("stamp-" + r.Id, out var sf) && !Stamping(r.Id))

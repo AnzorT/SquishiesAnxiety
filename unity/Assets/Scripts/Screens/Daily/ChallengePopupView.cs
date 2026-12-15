@@ -257,12 +257,12 @@ namespace SquishSquad.Screens
                 s.Text("CLAIM!", 0, (h - 3 - LH(ClaimText)) / 2, ClaimText, w, 0.5f);
                 return s;
             }
-            string txt = "+" + Prof.JsStr(n.AllDone ? n.Coins * n.Total : n.Coins);
+            string txt = "+" + Prof.JsStr(n.AllDone ? Progression.CHEST_COINS : n.Coins);   // (all done: the chest's)
             float cw = W(txt, ChipText) + 40, chh = 32;
             var c = new UiSvg(cw, chh);
             c.Box(0, 2.5f, cw, chh - 2.5f, new BoxStyle { Radius = 999, Background = "#c47a12" });
             c.Box(0, 0, cw, chh - 2.5f, new BoxStyle { Radius = 999, Gradient = new[] { "#fffbe0", "#ffe08a" }, BorderWidth = 2, BorderColor = "#e9a530" });
-            Embed(c, "coin", 4, (chh - 2.5f - 24) / 2, 24, 24);
+            c.Image(DailySheetView.CoinPic, 4, (chh - 2.5f - 24) / 2, 24, 24);
             c.Text(txt, 31, (chh - 2.5f - LH(ChipText)) / 2, ChipText);
             return c;
         }
