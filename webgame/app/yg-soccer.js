@@ -46,7 +46,7 @@
     make(ctx) {
       const { bg, fg, W, H } = ctx, CAM = [4, 0.984, 144, 198], P = YG.cam(...CAM), G = 9.8, GZ = 7, GW = 1.9, GH = 1.9, BR = 0.11, B0 = [0, BR, 1.0], KZ = GZ - 0.45, SM = YG.SM;
       const toW = (sx, sy, z) => { const k = CAM[0] / (CAM[0] + z) * CAM[3]; return [(sx - W / 2) / k, CAM[1] - (sy - CAM[2]) / k]; };   // screen -> world on the plane z
-      YG.yard(bg, { hz: CAM[2] });
+      YG.yard(bg, { hz: CAM[2], bits: false });   // (no rocks on a football pitch: the user, 2026-12-15)
       const line = (pts, w, p, op) => S('path', { d: 'M' + pts.map(q => { const s = P(q[0], 0, q[1]); return r2(s[0]) + ' ' + r2(s[1]); }).join('L'), fill: 'none', stroke: '#ffffff', 'stroke-width': w || 2.5, opacity: op || 0.9, 'stroke-linejoin': 'round' }, p || bg);
       // mowing stripes + pitch lines (goal line, the box, the D, the spot, touch lines)
       for (let i = 0; i < 9; i++) { const z0 = -1.2 + i * 1.1, a = P(-14, 0, z0), b = P(14, 0, z0), c = P(14, 0, z0 + 0.55), d = P(-14, 0, z0 + 0.55); S('path', { d: 'M' + [a, b, c, d].map(s => r2(s[0]) + ' ' + r2(s[1])).join('L') + 'Z', fill: '#ffffff', opacity: 0.07 }, bg); }

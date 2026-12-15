@@ -35,7 +35,7 @@ new string[] { "kind", "s", "x", "h", "t" },
 new string[] { "v", "life", "layer" },
 new string[] { "v", "life", "layer", "col" },
 new string[] { "v", "layer" },
-new string[] { "hz" },
+new string[] { "hz", "bits" },
 new string[] { "d", "fill", "stroke", "stroke-width", "opacity", "stroke-linejoin" },
 new string[] { "d", "fill", "opacity" },
 new string[] { "d", "fill", "stroke", "stroke-width", "opacity" },
@@ -802,7 +802,7 @@ k_448 = ((ToNum(GetI(CAM_44, 0)) / ToNum(Add(GetI(CAM_44, 0), z_446))) * ToNum(G
 return new Tup(((V)(((ToNum(sx_444) - (ToNum(W_42) / 2D)) / k_448))), ((V)((ToNum(GetI(CAM_44, 1)) - ((ToNum(sy_445) - ToNum(GetI(CAM_44, 2))) / k_448)))));
 return default;
 }, 3, "", true);
-InvokeC(YG_16, "yard", ref _mc449[40], bg_40, Lit(ref _sh[20], _ln[20], GetI(CAM_44, 2)));
+InvokeC(YG_16, "yard", ref _mc449[40], bg_40, Lit(ref _sh[20], _ln[20], GetI(CAM_44, 2), (false ? V.True : V.False)));
 line_55 = Fn((V _arrowThis460, int _argc450, V pts_456, V w_457, V p_458, V op_459, V[] _rest451) => {
 MC[] _mc470 = _mc;
 return Call(S_17, V.Undef, ((V)("path")), Lit(ref _sh[21], _ln[21], ((V)(JsStrBuf.Begin().S("M").V(InvokeC(InvokeC(pts_456, "map", ref _mc470[41], Fn((V _arrowThis468, int _argc461, V q_467, V _a464, V _a465, V _a466, V[] _rest462) => {
