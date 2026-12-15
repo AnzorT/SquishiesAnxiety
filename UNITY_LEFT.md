@@ -51,6 +51,14 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   Its screen's receptors stay one size when lit (were 1.5 times: "not evenly sized", the user); the mat's four arrow
   panels are LED boards, always on (`MachineArt.MatLed`: dark glass, the arrow as a grid of lit dots, a glow; stepped on:
   washed in the lane colour, dots white), drawn over the baked panels; the flat pad-0..3 pictures are no longer loaded.
+- **Penalty Kick redone (2026-12-15, the user: "his animations are very very bad"):** `webgame/app/yg-soccer.js` is the
+  game's own copy now (the zip's v4 + its hearts patches, which left `webgame/patches.mjs`). A real penalty's pace (run-up
+  440 ms, the ball in the goal 0.42-0.5 s after the kick: about 1 s from letting go, was 1.6 s); the keeper on his toes,
+  then a load and a spring timed to meet the ball, laid out sideways with both arms over his head (no stretched paw),
+  landing on his side; your creature runs (strides, arms pumping), plants, kicks, then turns round to you: a goal, jumps
+  left and right with its hands up; no goal, `sob` (the whining cry). A remodelled ball (pentagons, seams, shading).
+  `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
+  scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
 - **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character
   (`SquishPick.cs`, a wooden card over the menu; no switch inside the game, the user's call). 3D: the card on the sky.
