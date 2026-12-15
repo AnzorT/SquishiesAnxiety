@@ -309,6 +309,12 @@ namespace SquishSquad.App
         // ---- the pointer ------------------------------------------------------------------------------------------
         public struct Pointer { public Vector2 Dp; public bool Down, Held, Up; }
 
+        /// <summary>A pop-up over every screen (Screens/Daily/DailyPopup, 2026-12-15): a press that starts on it is its
+        /// own (OverlayTap on release), and the screen reading Read() sees nothing of it.</summary>
+        public static Func<Vector2, bool> OverlayHit;
+        public static Action OverlayTap;
+        static bool _overlayPress;
+
         /// <summary>The first touch (or the mouse) this frame, in dp from the screen's top-left.</summary>
         public static Pointer Read()
         {
@@ -331,6 +337,12 @@ namespace SquishSquad.App
             }
             float k = UiPiece.PxPerDp;
             r.Dp = new Vector2(pos.x / k, (Screen.height - pos.y) / k);
+            if (r.Down) _overlayPress = OverlayHit != null && OverlayHit(r.Dp);
+            if (_overlayPress)
+            {
+                if (r.Up) { _overlayPress = false; OverlayTap?.Invoke(); }
+                return default;
+            }
             return r;
         }
     }

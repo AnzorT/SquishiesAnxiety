@@ -857,6 +857,7 @@ namespace SquishSquad.House.View
             _back.Transform = Frame * HeldShrink("back", b[0] + b[2] / 2, b[1] + b[3] / 2) * Affine.Translate(b[0], b[1]) * Affine.ScaleBy(dk, dk) * Affine.Translate(o.Snap[0], o.Snap[1]);
         }
         void Leave() { Save(); OnExit?.Invoke(); Destroy(gameObject); }
+        Action _claim;
 
         // the trip in (PERF 2026-11-21, the user chose it: "room first, creatures after"; app/menu.js houseDrawn / fillEnd):
         // the bare room shows first, its furniture layer (.sq-items: the pieces, toys and the creatures' boxes) see-through;
@@ -945,6 +946,13 @@ namespace SquishSquad.House.View
                 return;
             }
             if (_room == null) return;
+            // (the all-done pop-up's CLAIM!: out of the house, the menu opens Daily Challenges; not while a game is over it,
+            // which takes the touches)
+            bool games = _yard != null || _feed != null || _sleep != null || _bath != null || ClubUp;
+            var claim = SquishSquad.App.DailyPopup.Claim;
+            if (_claim == null) _claim = Leave;
+            if (!games && claim == null) SquishSquad.App.DailyPopup.Claim = _claim;
+            else if (games && claim == _claim) SquishSquad.App.DailyPopup.Claim = null;
             if (_yard != null) { if (!_yard.Up) DrawChrome(Now); return; }   // (the yard games are up: its own Escape leaves them)
             if (_feed != null) { if (!_feed.Up) DrawChrome(Now); return; }   // (the feeding game: its own too)
             if (_sleep != null || _bath != null || ClubUp) _movie?.Hush();   // (the room's groove and TVs quiet under a game: its own sounds)
@@ -1102,6 +1110,8 @@ namespace SquishSquad.House.View
             if (down)
             {
                 _down = true; _downAt = pos; _moved = false; _pressX = fx; _pressY = fy; _press = null;
+                // the "Challenge Complete!" pop-up over the house (Screens/Daily/DailyPopup): its tap on release
+                if (SquishSquad.App.DailyPopup.Hit(pos.x / UiPiece.PxPerDp, (Screen.height - pos.y) / UiPiece.PxPerDp)) { _press = "popup"; return; }
                 // (each press also shows what it's on held: it shrinks until it's let go or the finger leaves it)
                 if (_sim.Map) { _press = "map"; _map.PressDown(fx, fy, now); return; }     // (the map covers everything: its taps on release)
                 if (_sim.Show != null && (_sim.FzP > 0 || _movie.Hits(fx, fy))) { _press = "theater"; _movie.PressDown(fx, fy, now); return; }   // (the player bar, the picker, full screen)
@@ -1154,6 +1164,7 @@ namespace SquishSquad.House.View
                 case "bathbtn": if (!_moved) OpenBath(); return;
                 case "clubbtn": if (!_moved) OpenClub(); return;
                 case "back": if (!_moved) Leave(); return;
+                case "popup": if (!_moved) SquishSquad.App.DailyPopup.Tap(); return;
             }
             if (_moved) return;   // (a drag, not a tap)
             Tap(fx, fy, now);
@@ -1391,6 +1402,7 @@ namespace SquishSquad.House.View
 
         void OnDestroy()
         {
+            if (_claim != null && SquishSquad.App.DailyPopup.Claim == _claim) SquishSquad.App.DailyPopup.Claim = null;
             if (_menuCam != null) _menuCam.enabled = true;
             HouseRoomView.DropKept();
             if (_yard != null) Destroy(_yard.gameObject);

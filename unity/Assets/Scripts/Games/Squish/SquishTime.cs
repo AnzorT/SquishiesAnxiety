@@ -136,7 +136,9 @@ namespace SquishSquad.Games.Squish
         {
             using (SquishSquad.App.PerfLog.Span("open: Squish Time start"))
                 if (SquishSquad.App.PerfLab.StagedOpen) Begin(Time.unscaledTimeAsDouble * 1000); else Init(Time.unscaledTimeAsDouble * 1000);
+            SquishSquad.App.DailyPopup.Claim = _claim = ClaimFromPopup;   // (the all-done pop-up's CLAIM!: out to the sheet)
         }
+        System.Action _claim;
 
         // (2026-11-29) kept once read: TextAsset.text makes a new string each call, and PlaceHud asked for the settings'
         // seven pictures every frame while the card was open (~82 KB of garbage a frame); the same string again also lets
@@ -853,7 +855,7 @@ namespace SquishSquad.Games.Squish
                 var p = pts[0];
                 // the overlays first (they cover the screen), then the HUD, then the stage
                 bool onToy = TwoD ? _live != null && CreatureTouch.InBox(LiveBox(p)) : _L.Stage.Contains(p.x, p.y);
-                if (_punishOpen || _settingsOpen || !onToy || HudHit(p)) { _hudDown = true; _hudAt = _hudNow = p; return; }
+                if (_punishOpen || _settingsOpen || !onToy || HudHit(p) || PopupHit(p)) { _hudDown = true; _hudAt = _hudNow = p; return; }
                 if (TwoD) Grant2D(p, now); else Grant(pts, now);
                 return;
             }
@@ -884,6 +886,8 @@ namespace SquishSquad.Games.Squish
             }
             Move(pts, now);
         }
+
+        static bool PopupHit(Vector2 p) => SquishSquad.App.DailyPopup.Hit(p.x, p.y);
 
         bool HudHit(Vector2 p) => _L.Back.Contains(p.x, p.y) || _L.Gear.Contains(p.x, p.y) || _L.AdStrip.Contains(p.x, p.y);
 
@@ -1058,6 +1062,7 @@ namespace SquishSquad.Games.Squish
         // ---- the taps on the HUD --------------------------------------------------------------------------------------------
         void Tap(Vector2 p)
         {
+            if (!_punishOpen && !_settingsOpen && PopupHit(p)) { SquishSquad.App.DailyPopup.Tap(); return; }
             if (_punishOpen)
             {
                 if (_L.PunishButton.Contains(p.x, p.y)) { _punishOpen = false; _abuse.Dismiss(); }
@@ -1135,6 +1140,7 @@ namespace SquishSquad.Games.Squish
             if (_live != null) { Destroy(_live.gameObject); _live = null; }   // (its rig leaves with it: CreatureView.OnDestroy)
             _stage?.Dispose(); _stage = null; _snd?.Close(); _snd = null; _texts.Clear();
             if (_load != null) SquishSquad.App.ScreenHost.ForgetPictures(SquishSquad.Ui.Screens.LaunchLoading.Dir);
+            if (SquishSquad.App.DailyPopup.Claim == _claim) SquishSquad.App.DailyPopup.Claim = null;
         }
 
         // ---- the profile (App.js's handlers) --------------------------------------------------------------------------------
@@ -1168,6 +1174,13 @@ namespace SquishSquad.Games.Squish
             // (the profile snapshot brings this back; until then the next bump builds on it)
             _profile["daily"] = bump.Daily;
             if (bump.Xp > 0) _profile["pxp"] = SquishRules.PxpOf(_profile) + bump.Xp;
+        }
+
+        // the all-done pop-up's CLAIM: out of Squish Time; the menu opens Daily Challenges (MenuScreen.OpenDailyIfAsked)
+        void ClaimFromPopup()
+        {
+            SquishSquad.Screens.DailyNotice.ClaimAsked = true;
+            Exit();
         }
 
         static void Fire(Task t, string what) =>

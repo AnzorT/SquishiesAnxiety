@@ -23,11 +23,13 @@ animation.
   after 6 s.
 - **The popup** (`Screens/Daily/ChallengePopupView.cs`, played by `App/DailyPopup` over every screen): a banner drops in
   at the top with a star medal, rays, confetti, "Challenge Complete!", the challenge, 6 pips and "+100"; on the last one
-  "All Challenges Done!" with a trophy, "Go to Daily Challenges to claim your coins!" and "+500" (the menu opens the
-  sheet the next time it's up: `DailyNotice.ClaimAsked`, `MenuScreen.OpenDailyIfAsked`). Played the achievements' way
-  (the user: "play it no matter which screen we are ... do it like achievements"): its own world (x = 76000) and camera
-  (depth 61, over every screen's, games' own cameras too), on only while it shows; no touches (no CLAIM! pill, the game
-  under it goes on); it waits for the start-up screens, LEVEL UP, NEW GAME UNLOCKED! and an achievement, and
+  "All Challenges Done!" with a trophy, "Go to Daily Challenges to claim your coins!" and CLAIM! where a tap can take
+  the player there (`DailyPopup.Claim`: Squish Time, the house; elsewhere "+500", and the menu opens the sheet the next
+  time it's up: `DailyNotice.ClaimAsked`, `MenuScreen.OpenDailyIfAsked`). Played the achievements' way (the user: "play
+  it no matter which screen we are ... do it like achievements"): its own world (x = 76000) and camera (depth 61, over
+  every screen's, games' own cameras too), on only while it shows. Its taps: `ScreenHost.Read` gives the screens none
+  on it (`OverlayHit` / `OverlayTap`), the menu, Squish Time and the house ask `DailyPopup.Hit` and pass them on
+  (`Tap`); over games that read their own touches it is only shown. It waits for the start-up screens, LEVEL UP, NEW GAME UNLOCKED! and an achievement, and
   achievements wait for it (`AchievementUnlockHost.Holding`). (A centred achievements-style moment was tried the same
   day and dropped: the user kept the banner.)
 - **The coin**: the sheet, its flying coins and the popup draw the game's coin, the cat coin of the menu's coin counter

@@ -7,11 +7,13 @@
 //   Its own world (x = 76000, apart from the menu's, the house's, the games', LEVEL UP's, NEW GAME UNLOCKED!'s and the
 //   achievements' 72000) and its own camera over all the others (depth 61, clearing nothing: the screen shows round the
 //   banner), switched on only while it shows (OPTIMIZATION.md: nothing drawn, nothing spent, the rest of the time; its
-//   pieces and their pictures go once it's gone). It takes no touches: the screen under it goes on (the day's last says
-//   where to claim, with no CLAIM! pill). It waits while the start-up screens (AchievementUnlockHost.Paused), LEVEL UP,
+//   pieces and their pictures go once it's gone). A tap on the banner is its own (ScreenHost.OverlayHit; Squish Time and
+//   the house, which read their own touches, ask Hit and pass it on: Tap); the rest of the screen goes on. The day's
+//   last has CLAIM! where a tap can take the player to Daily Challenges (Claim: Squish Time, the house). It waits while the start-up screens (AchievementUnlockHost.Paused), LEVEL UP,
 //   NEW GAME UNLOCKED! or an achievement are up, and achievements wait for it (AchievementUnlockHost.Holding).
 //   The day's last asks the menu to open Daily Challenges the next time it's up (DailyNotice.ClaimAsked, set by
 //   DailyProgress), where the chest's coins are claimed.
+using System;
 using System.Collections.Generic;
 using SquishSquad.Anim;
 using SquishSquad.Screens;
@@ -37,7 +39,22 @@ namespace SquishSquad.App
             DontDestroyOnLoad(go);
             _it = go.AddComponent<DailyPopup>();
             AchievementUnlockHost.Holding = () => Playing;
+            // (the screens that read touches through ScreenHost.Read get none on the banner: a tap on it is its own)
+            ScreenHost.OverlayHit = p => Hit(p.x, p.y);
+            ScreenHost.OverlayTap = Tap;
         }
+
+        /// <summary>The screen that's up and can take the player to Daily Challenges (Squish Time, the house): the
+        /// day's last banner shows CLAIM!, and a tap on it calls this (out to the menu, which opens the sheet). Null: no
+        /// CLAIM!, the banner says where to go (the menu opens the sheet the next time it's up all the same).</summary>
+        public static Action Claim;
+        static readonly Action ClaimNow = () => { DailyNotice.ClaimAsked = true; Claim?.Invoke(); };
+
+        /// <summary>Whether a point (dp, the screen's top-left) is on the banner.</summary>
+        public static bool Hit(float xDp, float yDp) => Playing && _it._view.Hit(xDp, yDp);
+        /// <summary>A tap on the banner (the screens that read their own touches pass it on): it goes (the day's last
+        /// with CLAIM!: to the claim).</summary>
+        public static void Tap() { if (Playing) _it._view.Tap(); }
 
         readonly Queue<(string title, double coins, int done, int total)> _queue = new Queue<(string, double, int, int)>();
         Camera _cam;
@@ -66,7 +83,7 @@ namespace SquishSquad.App
         {
             DailyProgress.Completed -= OnDone;
             _host?.Dispose();
-            if (_it == this) { _it = null; AchievementUnlockHost.Holding = null; }
+            if (_it == this) { _it = null; AchievementUnlockHost.Holding = null; ScreenHost.OverlayHit = null; ScreenHost.OverlayTap = null; }
         }
 
         // each challenge finished, in order (several at once: the n-th of them was the day's done - (count - 1 - n))
@@ -84,7 +101,7 @@ namespace SquishSquad.App
                 if ((AchievementUnlockHost.Paused?.Invoke() ?? false) || AchievementUnlockHost.Showing || UnlockScreen.Up || LevelUpScreen.Up) return;
                 MakeView();
                 _clock.Tick(NowMs);
-                while (_queue.Count > 0) { var (title, coins, done, total) = _queue.Dequeue(); _view.Show(title, coins, done, total); }
+                while (_queue.Count > 0) { var (title, coins, done, total) = _queue.Dequeue(); Show(title, coins, done, total); }
                 _host ??= new ScreenHost(transform, "daily challenge banner pieces") { BaseOrder = 2 };
                 Fit();
                 _cam.enabled = true;
@@ -92,12 +109,19 @@ namespace SquishSquad.App
             }
             _clock.Tick(NowMs);
             // (more finished while it shows: they follow it)
-            while (_queue.Count > 0) { var (title, coins, done, total) = _queue.Dequeue(); _view.Show(title, coins, done, total); }
+            while (_queue.Count > 0) { var (title, coins, done, total) = _queue.Dequeue(); Show(title, coins, done, total); }
             if (_view.Showing) { _host.Show(_view.Pieces()); return; }
             // gone: the camera off, its pieces go with their pictures (OPTIMIZATION.md)
             _on = false;
             _cam.enabled = false;
             _host.Dispose(); _host = null;
+        }
+
+        // (CLAIM! on the day's last only where a tap on it can take the player there)
+        void Show(string title, double coins, int done, int total)
+        {
+            _view.OnClaim = Claim != null ? ClaimNow : null;
+            _view.Show(title, coins, done, total);
         }
 
         void MakeView()
@@ -106,7 +130,7 @@ namespace SquishSquad.App
             if (_view != null && w == _w && h == _h) return;
             ScreenViewHost.EnsureLoaders();
             _clock ??= new Ticker(NowMs);
-            _view = new ChallengePopupView(w, h, _clock);   // (no OnClaim: it takes no touches, the day's last says where to go)
+            _view = new ChallengePopupView(w, h, _clock);
             _w = w; _h = h;
         }
 
