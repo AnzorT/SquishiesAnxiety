@@ -39,7 +39,7 @@
       // chalk dust smudges + a chalk piece
       for (let i = 0; i < 8; i++) { const s = P((i % 2 ? 1 : -1) * (0.62 + (i * 0.07) % 0.2), 0, 0.5 + i * 0.55); S('ellipse', { cx: r2(s[0]), cy: r2(s[1]), rx: r2(9 * s[2] / 245.7), ry: r2(3 * s[2] / 245.7), fill: COL[i], opacity: 0.4 }, court); }
       { const s = P(0.7, 0, 0.15); S('rect', { x: r2(s[0] - 9), y: r2(s[1] - 3), width: 18, height: 6, rx: 3, fill: '#ff8fc8', transform: 'rotate(-20 ' + r2(s[0]) + ' ' + r2(s[1]) + ')' }, court); }
-      const stoneG = S('g', {}, bg), ringG = S('g', {}, bg), shG = S('g', {}, bg), tipG = S('g', {}, fg), CS = 1.25, JX = W * 0.2, JY = H * 0.42;
+      const stoneG = S('g', {}, bg), ringG = S('g', {}, bg), shG = S('g', {}, bg), tipG = S('g', {}, fg), CS = 1.25, JX = W * 0.22, JY = H * 0.6;
       const me = ctx.creature(ctx.playerKey, { yaw: 180 }), meSh = YG.shadow(shG, 0, 0, 30, 0.2);
       // buttons
       const bar = D('div', { style: 'position:absolute;left:auto;right:2.5%;width:40%;bottom:4%;display:flex;gap:3%;justify-content:center;pointer-events:none;z-index:6;' }, ctx.crl.parentNode.querySelector('.yg-hud')), btn = {}; ctx.hint('');
