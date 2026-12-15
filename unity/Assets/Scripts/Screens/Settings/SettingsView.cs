@@ -115,6 +115,7 @@ namespace SquishSquad.Screens
                 Head(0, "DEVELOPER", "Testers only");
                 Add(0, "fps", Kind.Toggle, "FPS counter", GAUGE_D, PURPLE, "Top right corner");
                 Add(0, "wallet", Kind.Link, "Developer mode", WALLET_D, GOLD, "Coins, gems and level");
+                Add(0, "tutorial", Kind.Link, "Replay tutorial", REPLAY_D, TEAL, "From the start, on the menu");
             }
             Head(1, "PROFILE");
             Add(1, "nick", Kind.Name, "Nickname", USER_D, BLUE);
@@ -220,6 +221,7 @@ namespace SquishSquad.Screens
         const string USER_D = "M12 11.5a4 4 0 1 0 0-8a4 4 0 0 0 0 8Z M4.5 20.5a7.5 7.5 0 0 1 15 0";
         const string STATS_D = "M5 20V11 M12 20V5 M19 20v-6";
         const string FEEDBACK_D = "M4 5h16v11H8l-4 4Z";
+        const string REPLAY_D = "M4 12a8 8 0 1 0 2.4-5.7 M4 4v4h4";
         const string WALLET_D = "M4 7h16v12H4Z M4 7l3-3h10l3 3 M15 13h2";
         const string LOGOUT_D = "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M15.5 16l4-4-4-4 M19.5 12H9";
         const string CHEVRON_D = "M9 6l6 6-6 6";
@@ -343,7 +345,7 @@ namespace SquishSquad.Screens
                 case "save": Save(); break;
                 case "link-stats": OnOpenStats?.Invoke(); break;
                 case "link-feedback": OpenFeedback(); break;
-                case "link-tutorial": OnReplayTutorial?.Invoke(); break;
+                case "link-tutorial": OnReplayTutorial?.Invoke(); Flash("The tutorial starts on the menu"); break;
                 case "link-wallet": WallOpen = true; break;
                 case "version": VersionTap(); break;
                 case "logout": OnLogout?.Invoke(); break;

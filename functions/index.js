@@ -629,9 +629,10 @@ exports.oauth = onRequest(async (req, res) => {
           adsFree: false,
           generationCredits: 1,
           // Nimbo (0) and Mittens (1): Nimbo's group can be switched off (config/roster), Mittens is the intro's
-          // creature (2026-11-21; the app's src/data/creatures.js NEW_PLAYER_CREATURE_IDS). No `tut`: the old
-          // tutorial is gone
+          // creature (2026-11-21; the app's src/data/creatures.js NEW_PLAYER_CREATURE_IDS)
           ownedIds: ['0', '1'],
+          // the Unity app's first-run tutorial from its first step (2026-12-15, TUTORIAL_PLAN.md)
+          tut: '0',
           stats: { presses: 0, longestHoldMs: 0, playTime: {} },
           achievements: { speedTap: false, watchAd: false },
           level: 1,

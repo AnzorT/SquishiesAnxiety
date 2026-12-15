@@ -103,9 +103,12 @@ namespace SquishSquad.Ui.Screens
                 int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>");
                 var inner = svg.Substring(a, b - a).Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
                 var m = p.Transform;
+                // (a piece cut to a box: its clip, in screen dp, round it)
+                if (p.Clip != null) sb.Append($"<clipPath id=\"{pre}clip\"><rect x=\"{F(p.Clip[0])}\" y=\"{F(p.Clip[1])}\" width=\"{F(p.Clip[2])}\" height=\"{F(p.Clip[3])}\" rx=\"{F(p.Clip[4])}\"/></clipPath><g clip-path=\"url(#{pre}clip)\">");
                 sb.Append($"<g transform=\"matrix({F(m.A)} {F(m.B)} {F(m.C)} {F(m.D)} {F(m.E)} {F(m.F)})\"");
                 if (p.Opacity < 1) sb.Append($" opacity=\"{F(p.Opacity)}\"");
                 sb.Append('>').Append(inner).Append("</g>");
+                if (p.Clip != null) sb.Append("</g>");
             }
             sb.Append("</svg>");
             return sb.ToString();

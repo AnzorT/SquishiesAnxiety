@@ -108,7 +108,7 @@ namespace SquishSquad.App
             if (!_on)
             {
                 if (_queue.Count == 0) return;   // (nothing at all, the rest of the time)
-                if ((AchievementUnlockHost.Paused?.Invoke() ?? false) || AchievementUnlockHost.Showing || UnlockScreen.Up || LevelUpScreen.Up) return;
+                if ((AchievementUnlockHost.Paused?.Invoke() ?? false) || AchievementUnlockHost.Showing || UnlockScreen.Up || LevelUpScreen.Up || Tutorial.Holding) return;
                 MakeView();
                 _clock.Tick(NowMs);
                 while (_queue.Count > 0) { var (title, coins, done, total) = _queue.Dequeue(); Show(title, coins, done, total); }

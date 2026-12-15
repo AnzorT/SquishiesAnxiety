@@ -1,0 +1,446 @@
+// The first-run tutorial (TUTORIAL_PLAN.md, agreed with the user 2026-12-15): Mittens shows a new player round, step by
+// step, over whatever screen is up. Built so far: step 0 (hi, and the welcome gift: 600 gems and 200 coins flying into
+// their counters) and step 1 (PLAY, the Game Park's cards, Squish Time in 2D, earn 100 coins, back out). The steps after
+// are TUTORIAL_PLAN's next phases: a profile at a step this build doesn't have yet runs nothing (the app as before).
+//   Who: a new account (UserData.CreateUserProfile and the server's sign-in with a provider write `tut: "0"`); an old
+//   profile has no `tut` and never gets it. Settings' Replay (developer mode) writes "start": step 0 again, the gift not
+//   paid twice. The step is saved on the profile as it's reached (`tut`), so closing the app goes on from that step's
+//   start; each reward is written with its mark in one write (`tutPaid`), never twice.
+//   While it runs (Running): only what's lit can be tapped (Blocks: the screens that read their own touches skip a press
+//   that starts anywhere else; the tutorial takes it as "go on"), Android's back does nothing (BlocksBack), and the start
+//   of the day (spin, streak), LEVEL UP, the challenge banner and achievements wait (Holding).
+//   Its own world (x = 80000) and camera (depth 62, over the challenge banner's 61), on only while it shows; its pieces
+//   and their pictures go once it's gone (OPTIMIZATION.md, as App/DailyPopup). PerfLab `tut=N`: offline from step N,
+//   nothing written (to measure it with tools/unity/perf/lab.sh).
+using System;
+using System.Collections.Generic;
+using SquishSquad.Anim;
+using SquishSquad.Menu;
+using SquishSquad.Screens;
+using SquishSquad.Ui;
+using UnityEngine;
+
+namespace SquishSquad.App
+{
+    public sealed class Tutorial : MonoBehaviour
+    {
+        const float Off = 80000;
+        /// <summary>The last step this build runs (TUTORIAL_PLAN's steps: 0 hi and the gift, 1 Squish Time).</summary>
+        public const int LastBuilt = TutorialSteps.LastBuilt;
+        public const double GiftCoins = 200, GiftGems = 600, SquishGoal = 100;
+        static Tutorial _it;
+
+        // ---- what the rest of the app asks ---------------------------------------------------------------------------------
+        /// <summary>A step is running.</summary>
+        public static bool Running => _it != null && _it._step >= 0;
+        /// <summary>The start of the day, LEVEL UP, the challenge banner and achievements wait: a step runs, or the profile is
+        /// at one that will (so the spin doesn't come up first).</summary>
+        public static bool Holding => Running || ProfileStep >= 0 || (PerfLab.Tut >= 0 && !_labDone);
+
+        // the signed-in profile's step, looked at every 15 frames (CharactersPageLink.Get makes its answer each call)
+        static int _stepFrame = -100, _profileStep = -1;
+        static int ProfileStep
+        {
+            get
+            {
+                if (Time.frameCount - _stepFrame < 15) return _profileStep;
+                _stepFrame = Time.frameCount;
+                return _profileStep = StepOf(CharactersPageLink.Get()?.Profile);
+            }
+        }
+        /// <summary>Android's back does nothing.</summary>
+        public static bool BlocksBack => Running;
+        /// <summary>Squish Time's "ouch" for fast jabs is off.</summary>
+        public static bool NoPunish => Running;
+
+        /// <summary>This frame's press is the tutorial's: the screen under it skips it (a press that starts off what's lit,
+        /// till it's lifted). Read it where the screen reads its touches.</summary>
+        public static bool Blocks { get { Poll(); return _swallow; } }
+
+        // the press, read once a frame (whoever asks first): blocked from where it started till it's lifted
+        static int _polled = -1;
+        static bool _swallow, _pressBlocked, _pressed;
+        static bool _tapFrame;   // a blocked press was lifted this frame: the tutorial's tap
+        static void Poll()
+        {
+            if (_polled == Time.frameCount) return;
+            _polled = Time.frameCount;
+            _tapFrame = false;
+            bool down, held, up; Vector2 pos;
+            if (Input.touchCount > 0)
+            {
+                var t = Input.GetTouch(0);
+                pos = t.position; down = t.phase == TouchPhase.Began; up = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled; held = !up;
+            }
+            else { pos = Input.mousePosition; down = Input.GetMouseButtonDown(0); up = Input.GetMouseButtonUp(0); held = Input.GetMouseButton(0); }
+            if (down)
+            {
+                _pressed = true;
+                var dp = new Vector2(pos.x / UiPiece.PxPerDp, (Screen.height - pos.y) / UiPiece.PxPerDp);
+                _pressBlocked = Running && !(_it._allow?.Invoke(dp) ?? false);
+            }
+            _swallow = _pressed && _pressBlocked && (down || held || up);
+            if (up && _pressed) { if (_pressBlocked) _tapFrame = true; _pressed = false; _pressBlocked = false; }
+            if (!down && !held && !up) { _pressed = false; _pressBlocked = false; }
+        }
+
+        /// <summary>Makes the host (once; it lives for the app's life).</summary>
+        public static void Ensure()
+        {
+            if (_it != null) return;
+            var go = new GameObject("tutorial");
+            go.transform.localPosition = new Vector3(Off, 0, 0);
+            DontDestroyOnLoad(go);
+            _it = go.AddComponent<Tutorial>();
+        }
+
+        /// <summary>The step a profile is at that this build runs (0 .. LastBuilt), else -1.</summary>
+        public static int StepOf(IDictionary<string, object> profile) => TutorialSteps.StepOf(profile);
+
+        // ---- the host ------------------------------------------------------------------------------------------------------
+        Camera _cam;
+        ScreenHost _host;
+        TutorialView _view;
+        Ticker _clock;
+        float _w, _h;
+        bool _on;
+        int _step = -1;
+        string _ph;
+        double _phAt, _idleAt;
+        Func<Vector2, bool> _allow;
+        static bool _labDone;
+        int _quietUntil;   // (after the steps end: the profile's new step has time to come back before it's looked at again)
+        static double NowMs => Time.unscaledTimeAsDouble * 1000;
+        double Since => _clock.Now - _phAt;
+
+        void Awake()
+        {
+            var camGo = new GameObject("tutorial camera");
+            camGo.transform.SetParent(transform, false);
+            _cam = camGo.AddComponent<Camera>();
+            _cam.orthographic = true;
+            _cam.clearFlags = CameraClearFlags.Depth;
+            _cam.depth = 62;
+            _cam.nearClipPlane = -10; _cam.farClipPlane = 10;
+            _cam.allowHDR = false; _cam.allowMSAA = false;
+            _cam.enabled = false;
+            SquishSquad.Games.Squish.SquishTime.Earned += OnSquishCoins;
+        }
+
+        void OnDestroy()
+        {
+            SquishSquad.Games.Squish.SquishTime.Earned -= OnSquishCoins;
+            _host?.Dispose();
+            if (_it == this) _it = null;
+        }
+
+        void Update()
+        {
+            if (_step < 0)
+            {
+                int due = _on ? -1 : Due();
+                if (due >= 0) Begin(due);
+                else if (!_on) return;   // (nothing, the rest of the time: one look at the menu and the profile)
+            }
+            _clock.Tick(NowMs);
+            Poll();
+            Step();
+            if (_step < 0 && !_view.Showing) { Stop(); return; }
+            _host.Show(_view.Pieces());
+        }
+
+        // a step to start now: the menu at home, nothing over it, the intro over
+        int Due()
+        {
+            if (Time.frameCount < _quietUntil) return -1;
+            var m = MenuScreen.Instance;
+            if (m == null || !m.TutorialCanStart) return -1;
+            if (PerfLab.Tut >= 0) return _labDone ? -1 : Math.Min(PerfLab.Tut, LastBuilt);
+            return ProfileStep;
+        }
+
+        void Begin(int step)
+        {
+            float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
+            _clock ??= new Ticker(NowMs);
+            _clock.Tick(NowMs);
+            if (_view == null || w != _w || h != _h) { ScreenViewHost.EnsureLoaders(); _view = new TutorialView(w, h, _clock); _w = w; _h = h; }
+            _host ??= new ScreenHost(transform, "tutorial pieces") { BaseOrder = 2 };
+            Fit();
+            _cam.enabled = true;
+            _on = true;
+            _step = step;
+            Debug.Log("[Tutorial] step " + step);
+            Go(step == 0 ? "hi" : "play");
+        }
+
+        void Stop()
+        {
+            _on = false;
+            _cam.enabled = false;
+            _allow = null;
+            _host?.Dispose(); _host = null;
+            _view = null;
+        }
+
+        void Fit()
+        {
+            float w = Screen.width, h = Screen.height;
+            _cam.orthographicSize = h / 2f;
+            _cam.transform.localPosition = new Vector3(w / 2f, -h / 2f, -5f);
+        }
+
+        void Go(string ph)
+        {
+            _ph = ph; _phAt = _idleAt = _clock.Now;
+            Enter(ph);
+        }
+
+        // ---- the steps -----------------------------------------------------------------------------------------------------
+        static readonly Func<Vector2, bool> Nothing = _ => false, Everything = _ => true;
+        static TutBox Dp(Rect px) => new TutBox(px.x / UiPiece.PxPerDp, px.y / UiPiece.PxPerDp, px.width / UiPiece.PxPerDp, px.height / UiPiece.PxPerDp);
+        Func<Vector2, bool> Only(TutBox b) => p => b.Contains(p.x, p.y);
+
+        // what each part shows as it begins
+        void Enter(string ph)
+        {
+            var v = _view;
+            switch (ph)
+            {
+                // step 0: hi, the gift
+                case "hi":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null);
+                    v.ShowGuide(true, false);
+                    v.Say("Hi, I'm *Mittens*! Welcome to Squish Squad!");
+                    break;
+                case "hi2":
+                    v.Say("I'll show you around. But first... I have a *welcome gift* for you!");
+                    break;
+                case "gift":
+                {
+                    v.Say(null); v.ShowGuide(false, false);
+                    var hud = MenuScreen.Instance?.HudNumbers;
+                    var pills = MenuScreen.Instance?.PillsDp;
+                    if (pills.HasValue) v.GiftCounters(pills.Value.coins.x, pills.Value.coins.y, pills.Value.gems.x, pills.Value.gems.y);
+                    v.Gift(hud?.coins ?? 250, GiftCoins, 0, GiftGems);
+                    break;
+                }
+                case "gift-open":
+                    v.Hand(null, null);
+                    v.OpenGift();
+                    PayGift();
+                    break;
+                case "gift-done":
+                    v.EndGift();
+                    v.ShowGuide(true, false);
+                    v.Say("*600 gems* and *200 coins*, all yours! Now let's go play!");
+                    break;
+
+                // step 1: PLAY, the park's cards, Squish Time
+                case "play":
+                {
+                    var b = MenuBox("play");
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, true);
+                    v.Say("Tap *PLAY* to go to the Game Park!", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(6)); } else _allow = Nothing;
+                    break;
+                }
+                case "walk":
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
+                    break;
+                case "cards":
+                {
+                    _allow = Nothing;
+                    var b = CardBox();
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, false);
+                    v.Say("These are the *game cards*! Every game earns you *coins* and *XP*.");
+                    break;
+                }
+                case "cards2":
+                {
+                    var b = CardBox();
+                    v.Light(b);
+                    v.Say("Let's start with *Squish Time*! Tap its card.", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy + b.Value.H * 0.2f); _allow = Only(b.Value); } else _allow = Nothing;
+                    break;
+                }
+                case "opening":
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, false);
+                    break;
+                case "pick":
+                {
+                    var b = SquishSquad.Games.Squish.SquishPick.TwoDBox;
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, b.HasValue && b.Value.Cx < _w / 2);
+                    v.Say("Pick *2D* to squish me!", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value); } else _allow = Nothing;
+                    break;
+                }
+                case "squish-in":
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, false);
+                    break;
+                case "squish":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.ShowGuide(true, true);
+                    v.Say("*Tap* me for 1 coin, *hold* me for 2, and *rub* me to earn coins fast!");
+                    break;
+                case "squish2":
+                    v.Say("Earn *100 coins* to finish!");
+                    break;
+                case "squishing":
+                    _earned = 0;
+                    _allow = p => !(SquishSquad.Games.Squish.SquishTime.Current?.OnHud(p) ?? false);
+                    v.Dim(false); v.Say(null); v.ShowGuide(false, true);
+                    v.Goal("Earn 100 coins", 0, SquishGoal);
+                    break;
+                case "squish-done":
+                    _allow = Nothing;
+                    Audio.Snd.Play("sd_levelUp");
+                    v.Dim(true); v.Light(null); v.ShowGuide(true, true);
+                    v.Say("You did it, *100 coins*! You're a squishing star!");
+                    break;
+                case "back":
+                {
+                    v.Goal(null, 0, 1);
+                    var b = SquishSquad.Games.Squish.SquishTime.Current?.BackBox;
+                    v.Light(b);
+                    v.Say("Now tap the *back* button to go back.", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(6)); } else _allow = Nothing;
+                    break;
+                }
+                case "end":
+                    // (the steps after this one are the next phases: the app runs as before from here)
+                    _allow = null;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); v.Goal(null, 0, 1);
+                    Save(LastBuilt + 1, null);
+                    _step = -1;
+                    _quietUntil = Time.frameCount + 180; _stepFrame = -100;
+                    if (PerfLab.Tut >= 0) _labDone = true;
+                    Debug.Log("[Tutorial] the built steps are done");
+                    break;
+            }
+        }
+
+        double _earned;
+        void OnSquishCoins(int n)
+        {
+            if (_ph != "squishing" || _view == null) return;
+            _earned += n;
+            _view.Goal("Earn 100 coins", _earned, SquishGoal);
+        }
+
+        // what moves each part on: a tap (the tutorial's), or what the screens under it do
+        void Step()
+        {
+            var v = _view;
+            var m = MenuScreen.Instance;
+            bool tap = _tapFrame;
+            if (tap && !v.Typed) { v.Hurry(); tap = false; }
+            switch (_ph)
+            {
+                case "hi": if (tap) Go("hi2"); break;
+                case "hi2": if (tap) Go("gift"); break;
+                case "gift":
+                    // the hand on the gift once it has landed; a tap anywhere opens it
+                    if (Since > 900 && Since < 1000) { var b = v.GiftBox; v.Hand(b.Cx + 10, b.Cy + 10); }
+                    if (Since > 700 && tap) Go("gift-open");
+                    break;
+                case "gift-open": if (v.GiftDone) Go("gift-done"); break;
+                case "gift-done": if (tap) { _step = 1; Go("play"); } break;
+
+                case "play":
+                    if (m != null && m.Where != MenuView.Place.Home) Go("walk");
+                    else Nudge();
+                    break;
+                case "walk":
+                    // the walk to the park, then the cards come in (their .in transitions, ~1 s)
+                    if (m != null && m.Where == MenuView.Place.Park && m.ParkSettled) Go("cards");
+                    break;
+                case "cards": if (tap) Go("cards2"); break;
+                case "cards2":
+                    if (SquishSquad.Games.Squish.SquishPick.TwoDBox.HasValue || (m != null && m.Busy)) Go("opening");
+                    else Nudge();
+                    break;
+                case "opening":
+                    if (SquishSquad.Games.Squish.SquishPick.TwoDBox.HasValue && Since > 300) Go("pick");
+                    else if (SquishSquad.Games.Squish.SquishTime.Current?.Ready ?? false) Go("squish-in");
+                    else if (Since > 4000 && m != null && !m.Busy) Go(m.Where == MenuView.Place.Park ? "cards2" : "play");   // (it didn't open)
+                    break;
+                case "pick":
+                    if (!SquishSquad.Games.Squish.SquishPick.TwoDBox.HasValue) Go("squish-in");
+                    else Nudge();
+                    break;
+                case "squish-in":
+                {
+                    var s = SquishSquad.Games.Squish.SquishTime.Current;
+                    if (s != null && s.Ready && Since > 500) Go("squish");
+                    else if (s == null && Since > 6000 && m != null && !m.Busy) Go(m.Where == MenuView.Place.Park ? "cards2" : "play");
+                    break;
+                }
+                case "squish": if (tap) Go("squish2"); break;
+                case "squish2": if (tap) Go("squishing"); break;
+                case "squishing":
+                    if (SquishSquad.Games.Squish.SquishTime.Current == null) Go("play");   // (it closed some other way)
+                    else if (_earned >= SquishGoal && Since > 400) { Save(2, null); Go("squish-done"); }
+                    break;
+                case "squish-done": if (tap) Go("back"); break;
+                case "back":
+                    if (SquishSquad.Games.Squish.SquishTime.Current == null) Go("end");
+                    else Nudge();
+                    break;
+            }
+        }
+
+        // the player waits on a target: after ~8 s the hand comes back and taps again, and Mittens says it again
+        void Nudge()
+        {
+            if (_clock.Now - _idleAt < 8000) return;
+            _idleAt = _clock.Now;
+            _view.Nudge();
+        }
+
+        TutBox? MenuBox(string tap)
+        {
+            var r = MenuScreen.Instance?.TutorialRect(tap);
+            return r.HasValue ? Dp(r.Value) : (TutBox?)null;
+        }
+
+        TutBox? CardBox()
+        {
+            var r = MenuScreen.Instance?.ParkCardRect();
+            return r.HasValue ? Dp(r.Value) : (TutBox?)null;
+        }
+
+        // ---- the profile -------------------------------------------------------------------------------------------------
+        // the welcome gift's 200 coins, with the step moved on and its mark, in one write (never twice: a replay or a
+        // second device finds the mark). The 600 gems are the starting gems every new squad gets (functions/squad.js START:
+        // a profile without `gems` has them; only the server writes gems).
+        void PayGift()
+        {
+            var p = CharactersPageLink.Get();
+            if (PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid) || p.Profile == null) return;
+            bool paid = p.Profile.TryGetValue("tutPaid", out var o) && o is IDictionary<string, object> d && d.TryGetValue("gift", out var g) && g is bool b && b;
+            var f = new Dictionary<string, object> { { "tut", "1" } };
+            if (!paid)
+            {
+                f["tutPaid.gift"] = true;
+                f["coins"] = Backend.FieldValue.Increment(GiftCoins);
+                f["totalEarned"] = Backend.FieldValue.Increment(GiftCoins);
+            }
+            _ = p.Fb.Data.UpdateProfile(p.Uid, f);
+        }
+
+        // the step reached (nothing written offline / in the lab)
+        void Save(int step, Dictionary<string, object> extra)
+        {
+            var p = CharactersPageLink.Get();
+            if (PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid)) return;
+            var f = extra ?? new Dictionary<string, object>();
+            f["tut"] = step.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            _ = p.Fb.Data.UpdateProfile(p.Uid, f);
+        }
+    }
+}

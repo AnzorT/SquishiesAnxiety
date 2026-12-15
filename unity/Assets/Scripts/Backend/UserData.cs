@@ -59,6 +59,7 @@ namespace SquishSquad.Backend
                 { "achievements", new Dictionary<string, object> { { "speedTap", false }, { "watchAd", false } } },
                 { "level", 1.0 },
                 { "pxp", 0.0 },
+                { "tut", "0" },   // (the first-run tutorial from its first step: App/Tutorial.cs, TUTORIAL_PLAN.md)
                 { "createdAt", FieldValue.ServerTimestamp },
             }).ConfigureAwait(false);
             if (feed != null && feed.Uid == uid) await feed.Refresh().ConfigureAwait(false);

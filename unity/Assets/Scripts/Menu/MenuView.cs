@@ -413,6 +413,13 @@ namespace SquishSquad.Menu
             mr.sortingOrder = SceneOrder + 2;   // menu.js puts the park layer just after the house picture (and its vignette)
         }
 
+        /// <summary>The box of the HUD piece with this tap ("play", "shop", ...), page px (y down); null: none.</summary>
+        public Rect? RectOf(string tap)
+        {
+            foreach (var p in _pieces) if (p.Data.tap == tap && p.Hit.width > 0) return p.Hit;
+            return null;
+        }
+
         public PieceView HitTest(Vector2 pagePx)
         {
             for (int i = _pieces.Count - 1; i >= 0; i--)

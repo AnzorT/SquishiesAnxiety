@@ -150,6 +150,7 @@ namespace SquishSquad.Menu
             Advance(now);
             i = Math.Max(0, Math.Min(_n - 1, i));
             if (i == Cur || Leaving) return false;
+            _goAt = now;
             int old = Cur;
             Cur = i;
             _press.Set(1, now, 0, 0, Ease, true); _pressOn = false;   // (a press's spring-back stays with its own card)
@@ -236,6 +237,24 @@ namespace SquishSquad.Menu
             return Hit.None;
         }
         float[] _cardBox;   // the card in its own px (the reference's)
+
+        /// <summary>The middle card's box as it settles (its transforms' end), screen px: x, y, w, h.</summary>
+        public (double x, double y, double w, double h) CardBounds()
+        {
+            if (_cardBox == null) _cardBox = new[] { 0f, 0f, (float)(L.reference.CW * RefU), (float)(CardH * RefU) };
+            var m = CardMatrix(Cur, double.MaxValue);
+            double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            foreach (var (cx, cy) in new[] { (0.0, 0.0), (_cardBox[2], 0.0), (0.0, _cardBox[3]), (_cardBox[2], _cardBox[3]) })
+            {
+                var p = m.Apply(new Vec2(cx, cy));
+                x0 = Math.Min(x0, p.X); y0 = Math.Min(y0, p.Y); x1 = Math.Max(x1, p.X); y1 = Math.Max(y1, p.Y);
+            }
+            return (x0, y0, x1 - x0, y1 - y0);
+        }
+
+        /// <summary>The cards are in and still (the .in transitions done, nothing moving).</summary>
+        public bool Settled(double now) { Advance(now); return _in && !Leaving && _playAt < 0 && now > _inAt + 1300 && now > _goAt + 700; }
+        double _goAt = -1e9;
 
         /// <summary>The carousel's own area, where a swipe counts (.sq-car).</summary>
         public bool InCarousel(double x, double y) => !Leaving && In(x, y, CarL * Pu, CarT * Pu, (PgW - CarL) * Pu, CarH * Pu);

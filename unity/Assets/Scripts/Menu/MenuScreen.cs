@@ -108,6 +108,31 @@ namespace SquishSquad.Menu
             SquishSquad.App.DailyPopup.Ensure();
             SquishSquad.App.DailyProgress.Install();
             SquishSquad.App.DailyPopup.Fallback = ClaimFromAnywhere;   // (CLAIM! on the day's last banner, from any screen)
+            SquishSquad.App.Tutorial.Ensure();   // (the first-run tutorial over every screen: App/Tutorial.cs)
+        }
+
+        // ---- what the first-run tutorial reads (App/Tutorial.cs) ------------------------------------------------------
+        /// <summary>A step can start: the menu up at home, the intro over, nothing open over it.</summary>
+        public bool TutorialCanStart => Ready && _introStarted && !_introRunning && _view != null && !_view.IntroOn && _game == null && _page == null
+            && _levelUp == null && _bones == null && !SquishSquad.App.CoverRunner.Blocking && _view.Where == MenuView.Place.Home;
+        /// <summary>Where the menu is (home, on the way to the park, the park...).</summary>
+        public MenuView.Place Where => _view != null ? _view.Where : MenuView.Place.Home;
+        /// <summary>A game or a screen is open over the menu (or being opened).</summary>
+        public bool Busy => _game != null || _bones != null || _levelUp != null;
+        /// <summary>In the park, the cards in and still (their coming-in transitions done).</summary>
+        public bool ParkSettled => _view != null && _view.Where == MenuView.Place.Park && _game == null && _view.Carousel != null && _view.Carousel.Model.Settled(NowMs);
+        /// <summary>The coin and gem pills' top-left, dp.</summary>
+        public (Vector2 coins, Vector2 gems)? PillsDp => _view?.PillsDp;
+        /// <summary>The HUD's coins as shown.</summary>
+        public (double coins, double gems)? HudNumbers => _view != null ? (_view.Hud.Coins, _view.Hud.Gems) : ((double, double)?)null;
+        /// <summary>A HUD button's box (its tap: "play", "shop", "characters", ...), screen px from the top-left.</summary>
+        public Rect? TutorialRect(string tap) => _view?.RectOf(tap);
+        /// <summary>The park's middle card, screen px from the top-left (null: not in the park).</summary>
+        public Rect? ParkCardRect()
+        {
+            if (_view?.Carousel == null || _view.Where != MenuView.Place.Park) return null;
+            var (x, y, w, h) = _view.Carousel.Model.CardBounds();
+            return new Rect((float)x, (float)y, (float)w, (float)h);
         }
 
         // ---- the first time (2026-11-30): made over some frames behind what was up (the splash, the sign in: AppFlow keeps it till
@@ -517,6 +542,7 @@ namespace SquishSquad.Menu
         void CheckDaily()
         {
             if (!_introStarted || _introRunning) return;
+            if (SquishSquad.App.Tutorial.Holding) return;   // (the tutorial first: the spin and the streak after it)
             if (_dailyChecked || _game != null || _page != null || _view == null || _view.Where != MenuView.Place.Home) return;
             var p = CharactersPageLink.Get();
             if (p?.Profile == null) return;
@@ -626,7 +652,7 @@ namespace SquishSquad.Menu
         /// under its stand-in, a screen's closing cover, or the menu on its way somewhere (it waits for those).</summary>
         bool LevelUpCanShow()
         {
-            if (_levelUp != null || _opening != null || !_introStarted || _introRunning) return false;
+            if (_levelUp != null || _opening != null || !_introStarted || _introRunning || SquishSquad.App.Tutorial.Holding) return false;
             if (_bones != null || SquishSquad.App.CoverRunner.Blocking || _view == null || _view.IntroOn) return false;
             if (_game == null) return _view.Where == MenuView.Place.Home || _view.Where == MenuView.Place.Park;
             return !(_game is SquishSquad.Screens.SpinScreen || _game is SquishSquad.Screens.StreakScreen || _game is SquishSquad.Screens.DailySheetScreen);
@@ -898,7 +924,7 @@ namespace SquishSquad.Menu
             _parkPress = false;
             m.Pressed = ParkModel.Hit.None;
             m.PressedDot = -1;
-            if (m.InCarousel(_parkDown.x, _parkDown.y) && m.Swipe(_parkDown.x, _parkDown.y, page.x, page.y, NowMs)) return;
+            if (!SquishSquad.App.Tutorial.Running && m.InCarousel(_parkDown.x, _parkDown.y) && m.Swipe(_parkDown.x, _parkDown.y, page.x, page.y, NowMs)) return;
             var hit = m.HitTest(page.x, page.y, out int dot);
             if (hit != _parkHit || (hit == ParkModel.Hit.Dot && dot != _parkDot)) return;   // (a click: down and up on it)
             switch (hit)
@@ -956,6 +982,9 @@ namespace SquishSquad.Menu
         {
             if (SquishSquad.App.CoverRunner.Blocking) return;   // (the Shop's storefront closing over the menu, 2026-11-30)
             if (_levelUp != null) return;   // (the LEVEL UP screen over the menu reads its own touches and Android's back)
+            // the first-run tutorial: a press off what it lights is its own; Android's back does nothing (App/Tutorial.cs)
+            if (SquishSquad.App.Tutorial.Blocks) { if (_down != null) { _down.SetPressed(false, UiPiece.PxPerDp); _down = null; } return; }
+            bool tutBack = SquishSquad.App.Tutorial.BlocksBack;
             bool down, held, up;
             Vector2 pos;
             if (Input.touchCount > 0)
@@ -981,7 +1010,7 @@ namespace SquishSquad.Menu
             // the intro takes every touch; Android's back skips it (as Skip: not the first time it's watched)
             if (_view.IntroOn)
             {
-                if (Input.GetKeyDown(KeyCode.Escape)) { if (_view.IntroSkippable) _view.FinishIntro(NowMs); }
+                if (Input.GetKeyDown(KeyCode.Escape)) { if (_view.IntroSkippable && !tutBack) _view.FinishIntro(NowMs); }
                 else _view.IntroPointer(down, up, page, NowMs);
                 return;
             }
@@ -999,7 +1028,7 @@ namespace SquishSquad.Menu
             // in the Game Park: the games carousel; back (Android's, Escape) walks home like its back orb
             if (_view.Where == MenuView.Place.Park)
             {
-                if (Input.GetKeyDown(KeyCode.Escape)) { _view.LeavePark(NowMs); return; }
+                if (Input.GetKeyDown(KeyCode.Escape)) { if (!tutBack) _view.LeavePark(NowMs); return; }
                 HandlePark(down, held, up, page);
                 return;
             }
