@@ -109,6 +109,27 @@ namespace SquishSquad.Games.Club.Hockey
         static string Svg(double w, double h, string body, string defs = "") =>
             $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{Fm(w)}\" height=\"{Fm(h)}\" viewBox=\"0 0 {Fm(w)} {Fm(h)}\" overflow=\"visible\"><defs>{defs}</defs>{body}</svg>";
 
+        /// <summary>The back orb in the match's own look (2026-12-15, the user): a little scoreboard - its dark face in the gold
+        /// frame, a ring of its dim lights, the chevron lit in its amber glow. 62 x 66, as the app's back orb.</summary>
+        public static readonly string BackOrb = MakeBackOrb();
+        static string MakeBackOrb()
+        {
+            var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"62\" height=\"66\" viewBox=\"0 0 62 66\">");
+            sb.Append("<defs><radialGradient id=\"bol\"><stop offset=\".35\" stop-color=\"#ffb21f\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#ffb21f\" stop-opacity=\"0\"/></radialGradient></defs>");
+            sb.Append("<circle cx=\"31\" cy=\"35\" r=\"30\" fill=\"#000\" fill-opacity=\".45\"/>");
+            sb.Append("<circle cx=\"31\" cy=\"31\" r=\"28.5\" fill=\"#1a0e08\" stroke=\"#c9952c\" stroke-width=\"3\"/>");
+            for (int i = 0; i < 16; i++)
+            {
+                double a = i * Math.PI / 8;
+                sb.Append($"<circle cx=\"{Fm(31 + 22 * Math.Cos(a))}\" cy=\"{Fm(31 + 22 * Math.Sin(a))}\" r=\"2\" fill=\"#3a2410\"/>");
+            }
+            sb.Append("<circle cx=\"30\" cy=\"31\" r=\"17\" fill=\"url(#bol)\"/>");
+            sb.Append("<path d=\"M35 21L25 31l10 10\" stroke=\"#ff9b00\" stroke-opacity=\".45\" stroke-width=\"9\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+            sb.Append("<path d=\"M35 21L25 31l10 10\" stroke=\"#ffb21f\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+            sb.Append("<path d=\"M35 21L25 31l10 10\" stroke=\"#ffe2a0\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+            return sb.Append("</svg>").ToString();
+        }
+
         /// <summary>The scoreboard (display(): the dark box, 7 lights a side, the score in amber), its box at stage (88, 10).</summary>
         public static (string svg, float w, float h) Board(int me, int op, float k)
         {

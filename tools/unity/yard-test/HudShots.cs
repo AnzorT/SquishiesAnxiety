@@ -30,4 +30,27 @@ static partial class Program
         }
         return bad;
     }
+
+    // dotnet run ... -- climbshots <dir> (2026-12-15): Hoop Climb's start - dribbling, the tap's wind-up, the throw, after it
+    static int ClimbShots(string dir)
+    {
+        SquishSquad.Ui.UiFont.ReadJson = n => System.IO.File.ReadAllText(Res("Fonts/" + n + ".json"));
+        SquishSquad.Ui.UiFont.ParseJson = j => System.Text.Json.JsonSerializer.Deserialize<SquishSquad.Ui.UiFontData>(j, new System.Text.Json.JsonSerializerOptions { IncludeFields = true });
+        SquishSquad.Ui.SvgText.Install();
+        System.IO.Directory.CreateDirectory(dir);
+        var model = new SquishSquad.Games.Yard.View.YardGameModel(PW / DPR, PH / DPR);
+        double now = 0;
+        void Run(double ms) { for (double t = 0; t < ms; t += 16) { RigHost.Frame(16); now += 16; model.Draw(YardJs.Ui(), now); } }
+        if (!YardJs.Open("climb", "mittens")) { Console.WriteLine("FAIL climb: didn't open"); return 1; }
+        Run(1500);
+        YardJs.Click("play");
+        Run(3000); Shot(dir, "climb-1-dribble", model, now);
+        YardJs.Pointer("pointerdown", 400, 200); YardJs.Pointer("pointerup", 400, 200);
+        Run(300); Shot(dir, "climb-2-windup", model, now);
+        Run(400); Shot(dir, "climb-3-throw", model, now);
+        Run(2000); Shot(dir, "climb-4-after", model, now);
+        Console.WriteLine("climb: phase " + YardJs.Ui().Phase);
+        YardJs.Close();
+        return 0;
+    }
 }

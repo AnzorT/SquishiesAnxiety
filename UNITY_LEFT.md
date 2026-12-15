@@ -35,6 +35,15 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   the top to just above the ad row (`SquishLayout.CreatureFit`); Mittens ~240 -> ~300 dp tall on a 384 dp screen.
   Then the ads' strip on the screen's bottom edge, open there (no bottom border: drawn past its box), the buttons 8
   above the edge (`SquishPlayArt.StripBottom`): 12 dp more for the creature (the user: "more room for the character").
+  Hoop Climb starts as Bounce Dunk (the user): your creature dribbles on the lawn while the target already sweeps at the
+  first hoop; the tap stops it, the creature takes the ball to its chest, up over its head and throws it there (Dunk's
+  wind-up timing); a miss lands back on the lawn (yg-climb.js `phase`, `g0`; yard-test `climbshots <dir>`).
+  Club: the back orbs in their games' own look (the user) - Dance Machine's a little BEAT STEP marquee (purple panel,
+  gold bulbs, a gold chevron in pink neon: `MachineArt.Orb`, its pause orb too), Air Hockey's a little scoreboard (dark
+  face, gold frame, dim lights, the chevron in amber: `HockeyArt.BackOrb`). Air Hockey's scoreboard and name sign on the
+  back orb's line (stage y 48): the board at (85, 24), the sign's LEDs and words at y 29 (`HockeyFx.MQy`), and the sign's
+  panel, baked into the five rooms (`Resources/Club/Hockey/bg-*.png`), moved 42 px down in the pictures (its old place
+  filled from the rows above and below it).
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
 - **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character
   (`SquishPick.cs`, a wooden card over the menu; no switch inside the game, the user's call). 3D: the card on the sky.

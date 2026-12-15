@@ -170,12 +170,29 @@ namespace SquishSquad.Games.Club.Machine
 
         // ---- the HUD (demo.html hudInit) -------------------------------------------------------------------------------------
         /// <summary>The round orb at the top left: the sketch's pause (two bars) or, on the cards, back (a chevron).</summary>
+        // (2026-12-15, the user: the back orb in the game screen's own look) a little BEAT STEP marquee: its purple glow, the
+        // marquee's purple panel in a dark rim, a ring of gold bulbs, the glyph in the sign's gold with its pink neon glow
         public static MArt Orb(bool back, double k)
         {
             var b = new StringBuilder(); var d = new StringBuilder();
-            Box(b, d, 0, 0, 40, 40, 20, "#8f7bff", "#5a3fe0", 3, "#fff", "#8f7bff", 14, "#2e1c9c", 4);
-            if (back) b.Append("<path d=\"M23 12L15 20l8 8\" stroke=\"#fff\" stroke-width=\"4.4\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
-            else b.Append("<rect x=\"12.5\" y=\"11\" width=\"5\" height=\"18\" rx=\"2\" fill=\"#fff\"/><rect x=\"22.5\" y=\"11\" width=\"5\" height=\"18\" rx=\"2\" fill=\"#fff\"/>");
+            b.Append($"<circle cx=\"20\" cy=\"20\" r=\"22\" fill=\"#b04dff\" opacity=\".55\" filter=\"url(#{Blur(d, 4)})\"/>");
+            b.Append("<circle cx=\"20\" cy=\"23\" r=\"20\" fill=\"#12052e\" opacity=\".7\"/>");
+            string mq = LinGrad(d, 4, 0, 30, 46, (0, "#8b34e6", 1), (0.5, "#4f17a8", 1), (1, "#2a0a66", 1));
+            b.Append($"<circle cx=\"20\" cy=\"20\" r=\"19\" fill=\"url(#{mq})\" stroke=\"#1a0838\" stroke-width=\"2\"/>");
+            b.Append("<circle cx=\"20\" cy=\"20\" r=\"12.2\" fill=\"#1a0640\" opacity=\".4\"/>");
+            string blur = Blur(d, 1.2);
+            for (int i = 0; i < 12; i++)
+            {
+                double a = i * Math.PI / 6, x = 20 + 15.6 * Math.Cos(a), y = 20 + 15.6 * Math.Sin(a);
+                if (i % 2 == 0) b.Append($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"2.6\" fill=\"#ffd23f\" opacity=\".75\" filter=\"url(#{blur})\"/><circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"1.5\" fill=\"#fff8d0\"/>");
+                else b.Append($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"1.3\" fill=\"#ffd8f0\" opacity=\".45\"/>");
+            }
+            string gold = LinGrad(d, 0, 12, 0, 28, (0, "#fff6b0", 1), (0.45, "#ffd23f", 1), (1, "#ff8a1a", 1)), neon = Blur(d, 1.6);
+            string glyph = back ? "<path d=\"M23 13L16 20l7 7\" stroke=\"{0}\" stroke-width=\"{1}\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{2}/>"
+                                : "<path d=\"M16 13.5V26.5M24 13.5V26.5\" stroke=\"{0}\" stroke-width=\"{1}\" fill=\"none\" stroke-linecap=\"round\"{2}/>";
+            b.Append(string.Format(glyph, "#ff3fb4", "7", $" opacity=\".9\" filter=\"url(#{neon})\""));
+            b.Append(string.Format(glyph, "#5a0a3a", "5.6", ""));
+            b.Append(string.Format(glyph, $"url(#{gold})", "3.6", ""));
             return Make(b.ToString(), d.ToString(), -12, -12, 64, 68, k, 0, 0, 40, 40);
         }
 

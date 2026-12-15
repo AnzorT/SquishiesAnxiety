@@ -15,7 +15,7 @@ namespace SquishSquad.Games.Club.Hockey
     public sealed class HockeyFx
     {
         const double W = StageW, R = HockeySim.R, CY = HockeySim.CY, PR = HockeySim.PR, SLOT = HockeySim.SLOT;
-        const double MQx = 760, MQy = 8, MQw = 310, MQh = 38;
+        const double MQx = 760, MQy = 29, MQw = 310, MQh = 38;   // (MQy 8 -> 29: the sign on the back orb's line, the user 2026-12-15; moved in the room pictures too)
         static readonly int[] Halo = Cell("halo"), Core = Cell("core"), Soft = Cell("soft"), Star4 = Cell("star4"), Fire = Cell("fire"), Sq = Cell("sq"), Petal = Cell("petal"), Beam = Cell("beam");
         static readonly int[][] Cand = { Cell("cand0"), Cell("cand1"), Cell("cand2"), Cell("cand3") };
         static int[] Cell(string n) => HockeyArtData.Atlas.TryGetValue(n, out var c) ? c : new[] { 0, 0, 1, 1 };

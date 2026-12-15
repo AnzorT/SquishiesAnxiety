@@ -152,7 +152,7 @@ namespace SquishSquad.Games.Club.Hockey
                 Text(s, "YOUR MALLET", cx, 152 - (float)SY, 20.25f, 15, k, spacing: 2, opacity: .75f);
                 Text(s, "RIVAL", cx, 234 - (float)SY, 20.25f, 15, k, spacing: 2, opacity: .75f);
                 _start = Pc("start", 60 * k); _start.Svg = s.Markup; _start.W = s.W; _start.H = s.H;
-                _back = new ScreenPiece { Id = "hkf back", Svg = SleepArt.BackOrb, W = 62, H = 66, Margin = 2 };
+                _back = new ScreenPiece { Id = "hkf back", Svg = HockeyArt.BackOrb, W = 62, H = 66, Margin = 2 };   // (the scoreboard's look: the user, 2026-12-15)
             }
             _start.Transform = Affine.Translate(X(SX), Y(SY)); _list.Add(_start);
             // your mallet's colour
