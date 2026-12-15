@@ -126,6 +126,7 @@ namespace SquishSquad.App
                 _cam.enabled = false;
                 if (_splashHeld != null) { var held = _splashHeld; _splashHeld = null; LeaveSplash(held, true); }
             }
+            if (_walletSeq != Tutorial.WalletSeq) { _walletSeq = Tutorial.WalletSeq; _profileDirty = true; }   // (the welcome gift opened)
             if (_menu != null && (_profileDirty || _menuFresh))
             {
                 _profileDirty = _menuFresh = false;
@@ -134,6 +135,7 @@ namespace SquishSquad.App
         }
 
         bool _menuFresh;
+        int _walletSeq;
         readonly List<GameObject> _leaving = new List<GameObject>();
         bool _menuComing;   // (made behind what's up: its camera comes when it's Ready)
 

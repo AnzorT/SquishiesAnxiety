@@ -34,9 +34,6 @@ namespace SquishSquad.Screens
         readonly float _w;
         /// <summary>How far in from the screen's right edge the counter's right end is (dp).</summary>
         public float Right = PURSE_RIGHT;
-        /// <summary>Instead of Right and PURSE_TOP: the counter's top-left (dp), over a counter that's on the screen already
-        /// (the first-run tutorial's gift: the menu's own pills; NaN: not).</summary>
-        public float Left = float.NaN, Top = float.NaN;
 
         sealed class Coin { public double Out, Go, Land; public float Sx, Sy, Bx, By, Bend; }
         readonly Coin[] _coins = new Coin[MAX_FLY];
@@ -70,7 +67,7 @@ namespace SquishSquad.Screens
         public static string LandSound(string kind) => kind == "gems" ? "sparkle" : "coinShower";
         static (string body, string digits, string icon, string plus) PurseIds(string kind) => kind == "gems" ? ("gems-body", "gems-digits", "gems-icon", "gems-plus") : ("coins-body", "coins-digits", "coins-icon", "coins-plus");
         static float PurseHudW(double from, double to) => Math.Max(HudArt.PillWidth(HudValues.Fmt(from)), HudArt.PillWidth(HudValues.Fmt(to)));
-        Frame PurseBox(float hudW) { float w = hudW * HudArt.K, h = HudArt.PillH * HudArt.K; return new Frame(float.IsNaN(Left) ? _w - Right - w : Left, float.IsNaN(Top) ? PURSE_TOP : Top, w, h); }
+        Frame PurseBox(float hudW) { float w = hudW * HudArt.K, h = HudArt.PillH * HudArt.K; return new Frame(_w - Right - w, PURSE_TOP, w, h); }
         static Frame IconBox(string kind) => kind == "gems" ? new Frame(-11.16f, -5.24f, 41.24f, 46.22f) : new Frame(-16.09f, -8.08f, 50.49f, 50.84f);
         string PlusOf(double amount) { if (amount != _plusFor) { _plusFor = amount; _plus = "+" + HudValues.Fmt(amount); } return _plus; }
 

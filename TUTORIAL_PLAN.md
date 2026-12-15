@@ -31,8 +31,11 @@ screen dimmed with the target lit, a hand tapping it) and the "video is coming" 
 
 ## The steps
 
-0. **Hi** — Mittens walks in: "Hi, I'm Mittens! Let me show you around." Then the **welcome gift** animation: 600 gems
-   and 200 coins burst out and fly into the counters (the player has 250 coins at sign-up: 450 after).
+0. **Hi** — Mittens walks in: "Hi, I'm Mittens! Let me show you around." Then the **welcome gift**: until it's opened
+   the menu shows **0 coins and 0 gems** (the user, 2026-12-15). A treasure chest of coins and gems drops in; tapped,
+   it shakes, light leaks from under its lid and it bursts open in a white flash; as the flash clears the chest stands
+   open, heaped with coins and gems, "+450" and "+600" under it and by the counters, which now show 450 and 600 (the
+   250 sign-up coins and the gift's 200, the 600 start gems: all of it shown as the gift).
 1. **Squish Time** — tap PLAY; when the Game Park's animation ends and the cards show, explain the game cards (only
    Squish Time can be opened now). Open Squish Time; the 2D / 3D popup: only 2D can be picked. Explain how to squish
    and earn coins (tap, hold, rub). Objective: **earn 100 coins** (a progress bar). The "ouch" punishment for fast
@@ -122,7 +125,8 @@ The lowest point is 250, after the chest. A skip after the feeding game: level 5
   server's start grant).
 - `Screens/Tutorial/TutorialView.cs`: the dim with the lit hole (4 solids), the pulsing ring, the tapping hand,
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
-  the welcome gift box and the coins and gems flying into the menu's counters.
+  the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
+  till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
 - `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` = 1 (a player saved past it, `tut` = "2",
   plays on as before and picks the tutorial up at step 2 once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
@@ -133,4 +137,4 @@ The lowest point is 250, after the chest. A skip after the feeding game: level 5
 
 - The real ad unit ids (today: Google's test unit).
 - Each mini game's step-up points.
-- The art: the XP games collage, the catalog's food location picture, the welcome gift animation.
+- The art: the XP games collage, the catalog's food location picture.
