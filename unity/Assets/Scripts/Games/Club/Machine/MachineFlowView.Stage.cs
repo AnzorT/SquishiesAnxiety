@@ -48,7 +48,8 @@ namespace SquishSquad.Games.Club.Machine
         const int ArrowPool = 8;
         /// <summary>The mats: their pictures, their lit panels' pictures, how lit each panel is (pad 0: yours, 1: the rival's).</summary>
         readonly ScreenPiece[] _mat = new ScreenPiece[2];
-        readonly ScreenPiece[][] _pads = { new ScreenPiece[4], new ScreenPiece[4] };
+        /// <summary>The mats' LED arrows (per mat, per lane): lit, and stepped on.</summary>
+        readonly Pa[][] _led = { new Pa[4], new Pa[4] }, _ledHit = { new Pa[4], new Pa[4] };
         readonly double[][] _pad = { new double[4], new double[4] };
 
         // ---- the falling lanes (over the stage, in the HUD's scale) ---------------------------------------------------------------
@@ -122,7 +123,11 @@ namespace SquishSquad.Games.Club.Machine
                 }
                 s.Combo = new GlyphLine("scr combo " + i, MachineArt.ScrFont, ScrComboSize, "#ffe14f", "#ff4fb8", 1.2, 0, null, 0, 12, k);
                 _mat[i] = Pic("mat " + i, "mat", B["mat"]);
-                for (int l = 0; l < 4; l++) _pads[i][l] = Pic("pad " + i + " " + l, "pad-" + l, B["pad-" + l]);
+                for (int l = 0; l < 4; l++)
+                {
+                    if (i == 0) { _led[0][l] = Pc("led " + l, MachineArt.MatLed(l, false, k), 0); _ledHit[0][l] = Pc("led hit " + l, MachineArt.MatLed(l, true, k), 0); }
+                    else { _led[1][l] = Twin(_led[0][l], "dm led 1 " + l); _ledHit[1][l] = Twin(_ledHit[0][l], "dm led hit 1 " + l); }
+                }
             }
             for (int ci = 0; ci < PtColors.Length; ci++)
                 for (int kind = 0; kind < 2; kind++)
@@ -155,7 +160,7 @@ namespace SquishSquad.Games.Club.Machine
         /// <summary>Every picture the stage shows (the host loads them in the background as the screen opens).</summary>
         public IEnumerable<string> AllPictures()
         {
-            foreach (var n in new[] { "club", "mat", "flash", "pad-0", "pad-1", "pad-2", "pad-3" }) yield return Res + n;
+            foreach (var n in new[] { "club", "mat", "flash" }) yield return Res + n;
             for (int i = 0; i < 5; i++) yield return Res + "beam-" + i;
             foreach (var m in _crowdFrames) foreach (var md in m) foreach (var f in md) yield return f;
         }
@@ -298,7 +303,13 @@ namespace SquishSquad.Games.Club.Machine
             {
                 var mm = _Wu * Affine.Translate(mats[i] - MachineArt.MatCx, MachineArt.MatTop);
                 AddPic(_mat[i], mm);
-                for (int l = 0; l < 4; l++) if (_pad[i][l] > 0) AddPic(_pads[i][l], mm * Affine.Translate(PadBox[l][0], PadBox[l][1]), _pad[i][l]);
+                // (the panels as LED boards, always on; stepped on: washed in the lane's colour, the dots white)
+                for (int l = 0; l < 4; l++)
+                {
+                    var pm = mm * Affine.Translate(PadBox[l][0] + PadBox[l][2] / 2, PadBox[l][1] + PadBox[l][3] / 2);
+                    Add(_led[i][l], pm);
+                    if (_pad[i][l] > 0) Add(_ledHit[i][l], pm, _pad[i][l]);
+                }
             }
             // the dancers
             for (int i = 0; i < 2; i++)
@@ -347,7 +358,8 @@ namespace SquishSquad.Games.Club.Machine
                     {
                         double pv = _pad[si][l];
                         var at = ms * Affine.Translate(MachineArt.LaneCx(si, vs, l), RY);
-                        if (pv > 0.05) { Add(s.Glow[l], at, pv, clip); at = at * Affine.ScaleBy(1.5, 1.5); }
+                        // (one size lit or not: the user, 2026-12-15, "the arrows in the tv screen are not evenly sized")
+                        if (pv > 0.05) Add(s.Glow[l], at, pv, clip);
                         Add(s.Rec[l], at, 1, clip);
                     }
                     var used = _arrowUsed; Array.Clear(used, 0, 4);

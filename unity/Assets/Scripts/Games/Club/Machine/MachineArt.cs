@@ -548,14 +548,14 @@ namespace SquishSquad.Games.Club.Machine
             if (versus) b.Append($"<rect x=\"{F(ScrW / 2 - 0.6)}\" y=\"{F(ScrH * 0.06)}\" width=\"1.2\" height=\"{F(ScrH * 0.88)}\" fill=\"#fff\" fill-opacity=\".18\"/>");
             return Make(b.ToString(), "", 0, 0, ScrW, ScrH, k, 0, 0, ScrW, ScrH);
         }
-        /// <summary>One receptor's outline (light grey), centred: drawn 1.5 times as big while its pad is lit (drawScreen strokes
-        /// it after the glow's scale(1.5)).</summary>
+        /// <summary>One receptor's outline (light grey), centred: one size lit or not (till 2026-12-15 1.5 times as big while its pad
+        /// was lit).</summary>
         public static MArt Receptor(int l, double k)
         {
             double sc = ArrowSc * 1.04;
             string b = $"<g transform=\"rotate({F(Rot[l])}) scale({F(sc)})\"><path d=\"{ArrowPath}\" fill=\"none\" stroke=\"#c9d0e8\" stroke-width=\".3\"/></g>";
             double r = 2.8 * sc + 1;
-            return Make(b, "", -r, -r, 2 * r, 2 * r, k * 1.5, 0, 0, 2 * r, 2 * r);
+            return Make(b, "", -r, -r, 2 * r, 2 * r, k, 0, 0, 2 * r, 2 * r);
         }
         /// <summary>A receptor's glow when its pad is lit (white, and a wider faint one): shown at the panel's light. Centred.</summary>
         public static MArt Glow(int l, double k)
@@ -592,6 +592,33 @@ namespace SquishSquad.Games.Club.Machine
         }
         /// <summary>The screen's black edge.</summary>
         public static MArt ScrFrame(double k) => Make($"<path d=\"{RR(0, 0, ScrW, ScrH, 5)} {RR(1.2, 1.2, ScrW - 2.4, ScrH - 2.4, 4)}\" fill-rule=\"evenodd\" fill=\"#0b0c10\"/>", "", 0, 0, ScrW, ScrH, k, 0, 0, ScrW, ScrH);
+
+        // ---- the mat's LED arrows (2026-12-15, the user: "make the dance matress arrows be led turned on") -----------------
+        /// <summary>One of the mat's four arrow panels as an LED board, lit: a dark glass tile over the baked one, the lane's
+        /// arrow as a grid of lit dots with a soft glow behind; `hit` (stepped on): the tile washed in the lane's colour and
+        /// the dots white-hot. Centred on the panel (pad-l's box middle), in stage units.</summary>
+        public static MArt MatLed(int l, bool hit, double k)
+        {
+            double w = 34.67, h = 22.33, a = 17.5 / 5.6, pitch = 1.42, r = hit ? 0.62 : 0.56;
+            var d = new StringBuilder(); var b = new StringBuilder();
+            string c = LC[l], cl = Lit(LC[l]);
+            b.Append($"<path d=\"{RR(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 3)}\" fill=\"{(hit ? Bright(LC2[l], 1.25) : "#0d0818")}\" stroke=\"#05030a\" stroke-width=\".6\"/>");
+            b.Append($"<path d=\"{RR(-w / 2 + 2, -h / 2 + 2, w - 4, 3, 1.5)}\" fill=\"#fff\" fill-opacity=\".07\"/>");
+            b.Append($"<g transform=\"rotate({F(Rot[l])}) scale({F(a)})\"><path d=\"{ArrowPath}\" fill=\"{c}\" opacity=\"{(hit ? ".9" : ".6")}\" transform=\"scale(1.15)\" filter=\"url(#{Blur(d, 0.5)})\"/></g>");
+            // the dots: a square grid in the arrow's own frame (up), kept if inside it, then turned to the lane
+            double ca = Math.Cos(Rot[l] * Math.PI / 180), sa = Math.Sin(Rot[l] * Math.PI / 180), q = pitch / a;
+            b.Append($"<g fill=\"{(hit ? "#fff" : cl)}\">");
+            for (double y = -2.8 + q / 2; y < 2.8; y += q)
+                for (double x = -2.8 + q / 2; x < 2.8; x += q)
+                {
+                    bool inside = y >= 0 ? Math.Abs(x) <= 1.2 : Math.Abs(x) <= y + 2.8;
+                    if (!inside) continue;
+                    double X = (x * ca - y * sa) * a, Y = (x * sa + y * ca) * a;
+                    b.Append($"<circle cx=\"{F(X)}\" cy=\"{F(Y)}\" r=\"{F(r)}\"/>");
+                }
+            b.Append("</g>");
+            return Make(b.ToString(), d.ToString(), -w / 2 - 2, -h / 2 - 2, w + 4, h + 4, k, 0, 0, w + 4, h + 4);
+        }
 
         // ---- the falling arrows (2026-12-11, the owner: the arrows in the game too, from the top down onto the round buttons) --
         public const double FallSize = 46;   // (52 till 2026-12-15: one size with the buttons' arrows, BtnArrow)

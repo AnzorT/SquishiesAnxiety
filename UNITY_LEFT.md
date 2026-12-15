@@ -48,6 +48,9 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   Ribbit, Duchess left, Truffle, Quill, Mango right (the sketch's rigs.js has only some creatures): added to the sketch
   (prototypes/dance-machine/demo.html CROWD, a little darker) and cut with `cut-art.mjs --crowd-new` (new members only,
   the six kept byte for byte; 144 stills); `MachineArt.Crowd` `Back`, drawn first, `BackK` the size, `BackLift` 38 higher.
+  Its screen's receptors stay one size when lit (were 1.5 times: "not evenly sized", the user); the mat's four arrow
+  panels are LED boards, always on (`MachineArt.MatLed`: dark glass, the arrow as a grid of lit dots, a glow; stepped on:
+  washed in the lane colour, dots white), drawn over the baked panels; the flat pad-0..3 pictures are no longer loaded.
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
 - **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character
   (`SquishPick.cs`, a wooden card over the menu; no switch inside the game, the user's call). 3D: the card on the sky.
