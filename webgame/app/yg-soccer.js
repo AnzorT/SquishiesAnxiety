@@ -123,6 +123,7 @@
       // ---------- the keeper's dive plan ----------
       // body model (world, on his plane): pivot = (kx, kH + 0.44) (the rig turns about 55% of its 1.15 box); up axis (sin th, cos th); the body from
       //  pivot - 0.44 up to pivot + 0.62 up, ~0.4 round; the extended paw 0.7 from the pivot at angle phi (left paw: phi = 180 - th, right: -th)
+      const BALLK = 0.75;   // (the ball drawn 3/4 its size: the user, 2026-12-15, 'make the ball smaller')
       const D2R = Math.PI / 180, PIV = 0.44, REACH = 0.8;   // (v5: the paws over his head, along his body: REACH from the pivot up it)
       const pivOf = (x, h) => [x, h + PIV], pawOf = (pv, s, t) => [pv[0] + Math.sin(t * D2R) * REACH, pv[1] + Math.cos(t * D2R) * REACH];
       function segD(p, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], u = cl(((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(p[0] - a[0] - vx * u, p[1] - a[1] - vy * u); }
@@ -156,7 +157,7 @@
       function settle(goal, txt, col) { if (outcome) return; outcome = goal ? 'goal' : 'miss'; res[shot] = goal ? 1 : 0; drawDots(); phase = 'after'; ph0 = tNow;
         ctx.timer(String(res.filter(Boolean).length), 'goal'); if (!goal) ctx.hearts(Math.max(0, (ctx.heartsLeft == null ? 3 : ctx.heartsLeft) - 1));
         if (goal) { let pts = 100; const corner = Math.abs(ball.x) > 1.2, top = ball.y > 1.25; if (corner) pts += 50; if (top) pts += 50; const g = P(ball.x, ball.y, GZ);
-          ctx.add(pts, W / 2, H * 0.42, (corner && top ? 'Top corner! ' : corner ? 'Corner! ' : top ? 'Top shelf! ' : 'Goal! ') + '+' + pts, '#ffe36e'); ctx.burst(g[0], g[1], 'confetti', 22, { v: 170, layer: fxG }); SFX.score(); kick.play('idle'); keeper.play('surprised'); }
+          ctx.add(pts); ctx.toast('Goal!', W / 2, H * 0.42, '#ffe36e', true); /* (no points on show: the user, 2026-12-15 - the coins pill still counts them) */ ctx.burst(g[0], g[1], 'confetti', 22, { v: 170, layer: fxG }); SFX.score(); kick.play('idle'); keeper.play('surprised'); }
         else { ctx.toast(txt, W / 2, H * 0.42, col || '#ffffff', true); SFX.miss(); if (txt === 'Saved!') keeper.play('happy'); kick.play('idle'); } }
       const kickKey = (k, a) => { if (phase === 'aim') release(k, a); return true; };
       const api = {
@@ -223,11 +224,11 @@
           else if (ball.live) { const n = 3; for (let i = 0; i < n; i++) stepB(ball, dt / n, 0, null); ball.spin += dt * 14; }
           drawNet(t);
           // ---- ball drawing: in front of the keeper until it passes him, then under him, then behind the posts in the goal; a fading trail ----
-          const s = P(ball.x, ball.y, ball.z), r = BR * s[2], inG = ball.z > GZ - 0.02, front = ball.z < KZ - 0.02;
+          const s = P(ball.x, ball.y, ball.z), r = BR * s[2] * BALLK, inG = ball.z > GZ - 0.02, front = ball.z < KZ - 0.02;
           if (inG) { if (bG.parentNode !== ballSlotBack) ballSlotBack.appendChild(bG); } else if (bG.parentNode !== ballSlot) ballSlot.appendChild(bG);
           ballL.style.zIndex = front ? 2 : 0;
           bG.setAttribute('transform', 'translate(' + r2(s[0]) + ' ' + r2(s[1]) + ') scale(' + (r / 10).toFixed(3) + ')'); bRot.setAttribute('transform', 'rotate(' + r2((ball.spin * 57.3) % 360) + ')');
-          const g0 = P(ball.x, 0, ball.z), hk = cl(1 - ball.y / 2.5, 0.3, 1); bShadow.setAttribute('cx', r2(g0[0])); bShadow.setAttribute('cy', r2(g0[1])); bShadow.setAttribute('rx', r2(BR * g0[2] * 1.2 * hk)); bShadow.setAttribute('ry', r2(BR * g0[2] * 0.35 * hk));
+          const g0 = P(ball.x, 0, ball.z), hk = cl(1 - ball.y / 2.5, 0.3, 1); bShadow.setAttribute('cx', r2(g0[0])); bShadow.setAttribute('cy', r2(g0[1])); bShadow.setAttribute('rx', r2(BR * BALLK * g0[2] * 1.2 * hk)); bShadow.setAttribute('ry', r2(BR * BALLK * g0[2] * 0.35 * hk));
           if (ball.S && !inG && (t - ball.tl) < 1400) trail.push([s[0], s[1], r, t]); trail = trail.filter(q => t - q[3] < 170); trailG.innerHTML = '';
           if (trail.length > 1) { let d = ''; trail.forEach((q, i) => { d += (i ? 'L' : 'M') + r2(q[0]) + ' ' + r2(q[1]); }); const rr = trail[trail.length - 1][2]; S('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': r2(rr * 1.5), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.35 }, trailG); S('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': r2(rr * 0.6), 'stroke-linecap': 'round', opacity: 0.6 }, trailG); }
           if (phase === 'after' && ts > 2700) { shot++; if (ctx.heartsLeft != null && ctx.heartsLeft <= 0) { phase = 'done'; const g = res.filter(Boolean).length; ctx.finish({ sub: g + (g === 1 ? ' goal' : ' goals') + ' vs ' + kpName }); } else resetShot(); }
