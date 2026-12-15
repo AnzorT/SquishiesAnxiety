@@ -8,14 +8,14 @@ here wins; `webgame/lib/prototype.mjs` `DESIGN_RIG`).
 
 | file | was (yard zip / prototype) | now |
 |---|---|---|
-| rive-rig.js | 221,226 bytes (v1117b) | 248,484 bytes (v1214a) |
-| rive-generic.js | 847,106 | 887,042 (v1214a) |
+| rive-rig.js | 221,226 bytes (v1117b) | 250,541 bytes (v1215c) |
+| rive-generic.js | 847,106 | 887,755 (v1215b) |
 | mittens-moves.js | 65,809 | 74,589 (v1207c) |
 | pet-anims.js | 68,125 | 79,492 |
 | pet-defs.js | 22,952 | 27,844 (v1206e) |
 | pet2-defs.js | 34,105 | 34,924 |
 | whip-spin.js | 9,698 | 9,768 |
-| pet-holds.js | (new) | 19,234 (v1213b) |
+| pet-holds.js | (new) | 34,764 (v1215c) |
 
 Every other file the rig uses was compared byte for byte with the design (2026-12-07) and is the same: the other move and
 def scripts (house, snack, fruit, ocean, second pet group), every creature's `export/tripo/<key>/<key>-front.svg` and the
@@ -30,6 +30,15 @@ further out from the shoulder and shown only in the pokes, the bath moves but Ru
 house stand fidgets but the 3rd (`extOn`), the yawn's arms out and a little up, Look around rebuilt for every creature
 (a curious look round, the body and paws following the head; Marina, Sugarplum and Pixie turn the head less),
 Avo's arms turning with her like Mittens' (the near paw tucked behind her, the far one partway round in front), Dunkie's bite staying open as he turns.
+
+**2026-12-15 drop** (design version 478; the user: "please make sure that these updated character designs and animations are in the develop branch"):
+- **Hold & squish for every creature** (`pet-holds.js` v1215c): all 118, 1,001 hold moves, each only on the spots that creature has
+  (ears, nose, feet, tail where it has them), at its own tempo, pressed where its pokes land. Each has a **held-too-long**
+  twin (`hold_<spot>_mad`): hold past two rounds of protest (~3.5-4.5 s) and the face turns angry, it shoves the finger off
+  by force, huffs with folded arms, then can't stay cross. pet-holds now waits for every group's pokes before building.
+- **Rig** (rive-rig v1215c, rive-generic v1215b): a long press past `hold[2]` jumps to `<move>_mad` and ignores the finger
+  until it lifts; `sl < 0` = an angry eye slant; a long press on a spot the creature has no hold move for takes the nearest
+  one it has; KIN keeps a stretched paw 11 in from the frame's left / right edge while arm extensions show.
 
 **2026-12-14 drop** (design version 473; the user: "please update the designs in the develop"):
 - **Hold & squish for Mittens** (`pet-holds.js`, new; loaded after `pet-pokes.js` by a `webgame/patches.mjs` patch of the
