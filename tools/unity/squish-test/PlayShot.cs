@@ -27,6 +27,24 @@ static class PlayShot
         return Images[href] = (w, h, px);
     }
 
+    /// <summary>The HUD over the stage (2026-12-15): back, the coins' plaque, the gear, the boosts' row.</summary>
+    public static void Hud(StringBuilder sb, SquishLayout L, bool twoD, double coins, int boostOn = -1)
+    {
+        string N(string svg, HudBox b) => SquishHudArt.Nest(svg, b.X, b.Y, "");
+        sb.Append(N(X("back"), L.Back));
+        sb.Append(N(SquishPlayArt.Pill(coins, out _), L.Pill));
+        sb.Append(N(X("float-coin"), L.PillCoin));
+        sb.Append(N(X("gear"), L.Gear));
+        sb.Append(N(X("gear-glyph"), L.GearGlyph));
+        sb.Append(N(SquishPlayArt.Strip(L.AdStrip.W, L.AdStrip.H, twoD), L.AdStrip));
+        for (int i = 0; i < 3; i++)
+        {
+            sb.Append(N(SquishPlayArt.AdButton(SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, i == boostOn ? 47 : -1))), L.Ads[i]));
+            var t = L.AdTvs[i];
+            sb.Append($"<g transform=\"rotate({(i - 1) * 7} {t.X + t.W / 2} {t.Y + t.H / 2})\">" + N(SquishPlayArt.Tv(t.W), t) + "</g>");
+        }
+    }
+
     public static int Run(string outPng)
     {
         var opts = new JsonSerializerOptions { IncludeFields = true };
@@ -38,11 +56,7 @@ static class PlayShot
         string N(string svg, HudBox b) => SquishHudArt.Nest(svg, b.X, b.Y, "");
         var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"832\" height=\"384\" viewBox=\"0 0 832 384\">");
         sb.Append(N(X("sky"), new HudBox(0, 0, 832, 384)));
-        sb.Append(N(X("back"), L.Back));
-        sb.Append(N(SquishHudArt.Pill(12, out _, out _), L.Pill));
-        sb.Append(N(X("gear"), L.Gear));
-        sb.Append(N(X("gear-glyph"), L.GearGlyph));
-        sb.Append(N(X("boosts"), L.Boosts));
+        Hud(sb, L, false, 1252);
         sb.Append("</svg>");
         const int W = 2340, H = 1080;
         ReferenceRaster.LoadImage = Load;

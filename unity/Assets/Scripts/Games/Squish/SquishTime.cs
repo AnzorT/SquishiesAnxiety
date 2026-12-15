@@ -13,11 +13,17 @@
 // challenge and its XP; 60 releases in a minute earn Speed Tapper; five jabs in a second (or seven in two) bring up
 // the punishment card. The gesture hints and the settings hint show until the first touch; the gear opens the
 // settings (poke strength 1-5, push in / pop out; the sound, vibration and FPS switches: the creature's squish loop,
-// the coin ding, the release pop and the squish haptics, as SquishScreen.js). Not ported: the ×2/×3/×4 boosts (they're rewarded ads: the panel is shown,
-// a tap says so), the ad behind ACCEPT PUNISHMENT (it closes the card, as with Remove Ads).
-// It opens under the loading beat (LoadingScreen.js, SquishLoading.cs: "Getting ready" while the creature's card is
-// fetched, "I AM READY!", the fade), as App.js shows LoadingScreen over the stage being built; the sky is
-// SkyBackground.js's pieces drawn for the screen's size (SquishSky.cs).
+// the coin ding, the release pop and the squish haptics, as SquishScreen.js). Not ported: Remove Ads' boost recharge,
+// the ad behind ACCEPT PUNISHMENT (it closes the card, as with Remove Ads).
+// 2026-12-15 (the user's HUD and polish list #21): PLAY asks first, 3D or 2D (SquishPick.cs), and the screen opens in
+// that one. 3D: the card on SkyBackground.js's sky (SquishSky.cs). 2D: the creature's own rig (Creatures/NativeRig, the
+// "Characters & Animations V7" moves) in the cozy playroom (Squishdoku's living room, Rooms.Svg full): a tap pokes the
+// spot and it plays its poke, a long press squishes it there and it plays its hold & squish (CreatureTouch); coins
+// come for the time the finger is on it. Both: it opens under the launch screen's squishies popping in
+// (LaunchLoading, as the yard games open); the coins earned pop out where the finger is, one coin each (at most
+// FlyN at a time), and slide to the wooden plaque at the top left, whose count (the whole balance) goes up as each
+// lands; the gear at the screen's top right; the ×2 / ×3 / ×4 boosts in a row at the bottom (a rewarded ad, then
+// 60 s of N x the coins: SquishScreen.js handleAdReward).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,6 +33,7 @@ using SquishSquad.Backend;
 using SquishSquad.Ui;
 using SquishSquad.Vector;
 using SquishSquad.Audio;
+using SquishSquad.Creatures;
 using UnityEngine;
 
 namespace SquishSquad.Games.Squish
@@ -57,19 +64,43 @@ namespace SquishSquad.Games.Squish
         string _creatureId;
         SquishSounds _snd;      // the creature's squish loop, the coin ding, the release pop (SquishScreen.js)
         IEnumerator<bool> _build;   // the HUD's steps still to draw (BuildHud), null once it's all up
-        SquishLoading _load;    // the loading beat over the screen while it opens (null once it has faded)
+        SquishSquad.Ui.Screens.LaunchLoading _load;    // the squishies popping in over the screen while it opens (null once faded)
         SquishSquad.App.ScreenHost _loadHost;
+        double _loadT0 = -1, _loadShown;
+        bool _loadLeaving, _cardIn, _rigIn;
+        const double CoverMinMs = 1500, CoverMaxMs = 10000, CoverRampMs = 1500;
         SquishHaptics _hap;
         double _coinMultiplier = 1;
 
         // the HUD
-        UiPiece _sky, _back, _pill, _gear, _gearGlyph, _boosts, _halo, _setHand, _setHint;
+        UiPiece _sky, _back, _pill, _pillCoin, _gear, _gearGlyph, _strip, _halo, _setHand, _setHint;
+        readonly UiPiece[] _ads = new UiPiece[3], _adTvs = new UiPiece[3];
         readonly UiPiece[] _hands = new UiPiece[2], _labels = new UiPiece[2], _rings = new UiPiece[2];
-        readonly List<UiPiece> _ripples = new List<UiPiece>(), _coins = new List<UiPiece>(), _stickers = new List<UiPiece>();
+        readonly List<UiPiece> _ripples = new List<UiPiece>(), _stickers = new List<UiPiece>();
         readonly AnimatedValue[] _rippleT = new AnimatedValue[3], _coinT = new AnimatedValue[3];
         readonly Vector2[] _rippleAt = new Vector2[3], _coinAt = new Vector2[3];
         readonly int[] _coinAmount = new int[3];
         int _nextRipple, _nextCoin;
+        // the coins flying from the finger to the plaque (screen dp), and the balance shown on it
+        const int FlyN = 14;
+        const double FlyMs = 760, FlyPopMs = 170, FlyStaggerMs = 60;
+        readonly UiPiece[] _fly = new UiPiece[FlyN];
+        readonly double[] _flyAt = new double[FlyN];
+        readonly Vector2[] _flyFrom = new Vector2[FlyN];
+        readonly int[] _flyValue = new int[FlyN];
+        readonly bool[] _flyOn = new bool[FlyN];
+        int _nextFly;
+        double _balance, _pillShown = double.NaN, _bumpAt = double.NegativeInfinity;
+        // the ×N boost running (its button's index, its end on the clock) and the seconds its button shows
+        int _boostIdx = -1, _boostMult = 1;
+        double _boostEnds;
+        readonly int[] _adSecs = { -2, -2, -2 };
+        /// <summary>2D: the creature's own rig in the playroom (else the 3D card on the sky).</summary>
+        public bool TwoD { get; private set; }
+        CreatureView _live;
+        NativeRig _rig;
+        readonly CreatureTouch _touch = new CreatureTouch();
+        bool _gone;
         UiPiece _setCard, _punDim, _punCard, _punTitle;
         readonly UiPiece[] _toggles = new UiPiece[5];
         UiPiece _strength, _direction;
@@ -91,13 +122,13 @@ namespace SquishSquad.Games.Squish
         readonly SquishRules.AbuseGuard _abuse = new SquishRules.AbuseGuard();
         readonly SquishRules.SpeedTaps _speed = new SquishRules.SpeedTaps();
 
-        public static SquishTime Create(Transform parent, string creatureKey, IDictionary<string, object> profile, FirebaseClient fb, string uid, float screenW = 0, float screenH = 0)
+        public static SquishTime Create(Transform parent, string creatureKey, IDictionary<string, object> profile, FirebaseClient fb, string uid, float screenW = 0, float screenH = 0, bool twoD = false)
         {
             var go = new GameObject("Squish Time");
             go.transform.SetParent(parent, false);
             var s = go.AddComponent<SquishTime>();
             s._key = creatureKey; s._profile = profile != null ? new Dictionary<string, object>(profile) : new Dictionary<string, object>();
-            s._fb = fb; s._uid = uid; s._screenW = screenW; s._screenH = screenH;
+            s._fb = fb; s._uid = uid; s._screenW = screenW; s._screenH = screenH; s.TwoD = twoD;
             return s;
         }
 
@@ -150,7 +181,7 @@ namespace SquishSquad.Games.Squish
 
         IEnumerable<bool> Parts(double nowMs, bool staged)
         {
-            if (!staged) SquishStage.Probe();   // (its GPU read-back while little is queued: before the HUD's pictures)
+            if (!staged && !TwoD) SquishStage.Probe();   // (its GPU read-back while little is queued: before the HUD's pictures)
             UiFont.ReadJson ??= name => Resources.Load<TextAsset>("Fonts/" + name)?.text;
             UiFont.ParseJson ??= json => JsonUtility.FromJson<UiFontData>(json);
             SquishHudArt.Xml = n => Text("Squish/hud/" + n);
@@ -160,10 +191,11 @@ namespace SquishSquad.Games.Squish
             _w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp;
             _h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
             _L = new SquishLayout(_w, _h, (IDictionary<string, object>)Json.Parse(Text("Squish/hud")));
-            // the loading beat: quick when the card is here, the dots while it's fetched
-            if (staged) { Loading(Resources.Load<TextAsset>("Squish/cards/" + _key + ".png") == null && !Cached(), nowMs); _loadHost.Show(_load.Pieces()); yield return true; }
+            // the cover: the squishies popping in (till the card is here, or in 2D the creature's rig)
+            if (staged) { Loading(!TwoD && Resources.Load<TextAsset>("Squish/cards/" + _key + ".png") == null && !Cached(), nowMs); Cover(nowMs); yield return true; }
+            if (TwoD) MountRig();
             long lap = SquishSquad.App.PerfLog.Mark();
-            if (staged)
+            if (staged && !TwoD)
             {
                 while (!SquishStage.Probed()) yield return true;
                 SquishSquad.App.PerfLog.Add("squish: probe", lap);
@@ -187,8 +219,9 @@ namespace SquishSquad.Games.Squish
             var moves = SquishCard.ParseMoves((IDictionary<string, object>)data["moves"]);
             int stage = SquishRules.StageOf(_profile, _creatureId);
             SquishSquad.App.PerfLog.Add("squish: moves", lap);
-            Texture2D atlas = null, crown = null; bool fetch;
-            if (staged)
+            Texture2D atlas = null, crown = null; bool fetch = false;
+            if (TwoD) { }   // (no card: the rig)
+            else if (staged)
             {
                 yield return true;
                 var card = AheadOf("Squish/cards/" + _key + ".png") ?? AheadOfFile(CachePath(_creatureId));
@@ -223,13 +256,14 @@ namespace SquishSquad.Games.Squish
             _toy.Random = () => UnityEngine.Random.value;
             _toy.SetPoke(SquishRules.PokeStrengthScales[Mathf.Clamp(PokeStrength, 1, 5) - 1], PokeOutward);
             _coinMultiplier = SquishRules.CoinMultiplier(_profile, DateTime.Now);
+            _balance = Online ? (_profile.TryGetValue("coins", out var cv) && cv != null ? Convert.ToDouble(cv) : 0) : SquishSquad.Backend.OfflineWallet.Coins(SquishSquad.Backend.OfflineWallet.Start);
             // (the hints show on every visit until the first touch, as SquishScreen.js: no tutorial hides them now)
             _showHints = _showSetHint = true;
             _setHintGone = false;
             SquishSquad.App.PerfLog.Add("squish: toy", lap);
             if (staged) yield return true;
             lap = SquishSquad.App.PerfLog.Mark();
-            _stage = new SquishStage(transform, atlas, crown, -50);
+            if (!TwoD) _stage = new SquishStage(transform, atlas, crown, -50);
             SquishSquad.App.PerfLog.Add("squish: stage", lap);
             if (staged) yield return true;
             lap = SquishSquad.App.PerfLog.Mark();
@@ -245,9 +279,49 @@ namespace SquishSquad.Games.Squish
         }
         void Loading(bool fetch, double nowMs)
         {
-            _load = new SquishLoading(_key, _w, _h, !fetch, nowMs) { OnReady = () => Snd.Play("ready") };
+            // (the launch screen's frames, loading as it comes up: ~30 MB once all are in, let go when it's gone)
+            SquishSquad.App.ScreenHost.PreloadPictures(SquishSquad.Ui.Screens.LaunchLoading.AllPictures());
+            _load = new SquishSquad.Ui.Screens.LaunchLoading(_w, _h, UnityEngine.Random.Range(0, SquishSquad.Ui.Screens.LoadingTips.Launch.Length));
+            _cardIn = !fetch;
             _loadHost = new SquishSquad.App.ScreenHost(transform, "Loading") { BaseOrder = 400, NeverStaged = true };
+            _loadHost.Shown = true;
         }
+
+        // The cover's frame (as the yard games' DriveCover): a squishy pops per tenth of the waiting, the waiting growing
+        // with the time; it goes once the screen under it is all made (`Hold` false), the card (3D) or the rig (2D) is in
+        // and it's been up CoverMinMs, the rest of the squad popping as it fades; CoverMaxMs is the backstop.
+        bool _coverHold = true;
+        void Cover(double nowMs)
+        {
+            if (_load == null) return;
+            if (_loadT0 < 0) _loadT0 = nowMs;
+            double ms = nowMs - _loadT0;
+            bool ready = (!_coverHold && (_cardIn || ms > 8000) && (!TwoD || _rigIn) && ms >= CoverMinMs) || ms >= CoverMaxMs;
+            _loadShown = ready ? 1 : Math.Max(_loadShown, Math.Min(0.95, ms / CoverRampMs));
+            if (!_loadLeaving) _load.Progress(_loadShown, ms);
+            if (ready && !_loadLeaving) { _loadLeaving = true; _load.LeaveAt(ms); Snd.Play("ready"); }
+            _loadHost.Show(_load.Pieces(ms));
+            if (_loadLeaving && _load.Over(ms)) { _loadHost.Dispose(); _loadHost = null; _load = null; SquishSquad.App.ScreenHost.ForgetPictures(SquishSquad.Ui.Screens.LaunchLoading.Dir); }
+        }
+
+        // ---- 2D: the creature's rig in the playroom --------------------------------------------------------------------------
+        void MountRig()
+        {
+            NativeRig.CreateLater(_key, rig =>
+            {
+                if (_gone || this == null) { rig?.Dispose(); return; }
+                _rigIn = true;
+                if (rig == null) { ShowToast("This squishy has no 2D look yet"); return; }
+                float k = UiPiece.PxPerDp; var b = _L.Creature;
+                _rig = rig;
+                _live = CreatureView.Create(transform, rig, new Rect(b.X * k, b.Y * k, b.W * k, b.H * k), -45, 0.3f, 0.45f);
+                _live.Failed = _ => { _live = null; _rig = null; };
+                _live.Play("happy");
+            });
+        }
+
+        // a screen dp point on the creature's 0-100 box
+        Vector2 LiveBox(Vector2 p) => _live.BoxPoint(transform.TransformPoint(new Vector3(p.x * UiPiece.PxPerDp, -p.y * UiPiece.PxPerDp, 0)));
         bool Cached()
         {
             var data = (IDictionary<string, object>)Json.Parse(Text("Squish/squish"));
@@ -313,7 +387,7 @@ namespace SquishSquad.Games.Squish
         async void FetchCard(string id)
         {
             try { await FetchCardOnce(id); }
-            finally { _load?.ModelReady(); }   // (the loading beat goes on either way, as preloadCreatureModel's catch)
+            finally { _cardIn = true; }   // (the cover goes on either way, as preloadCreatureModel's catch)
         }
 
         async Task FetchCardOnce(string id)
@@ -361,8 +435,8 @@ namespace SquishSquad.Games.Squish
             _setHintOpacity = new AnimatedValue(1);
             _wheel = new AnimatedValue(0);
             _punT = new AnimatedValue(0);
-            // the sky (SkyBackground), stretched to the screen
-            _sky = Piece("sky", -100, SquishSky.Svg(_w, _h), new HudBox(0, 0, _w, _h), 0); yield return true;
+            // the sky (SkyBackground), stretched to the screen; in 2D the cozy playroom (the user, 2026-12-15)
+            _sky = Piece("sky", -100, TwoD ? SquishSquad.Games.Squishdoku.Rooms.Svg("living", "day", _w, _h, true) : SquishSky.Svg(_w, _h), new HudBox(0, 0, _w, _h), 0); yield return true;
             // the stage's hints (the hands with their pulsing rings, the captions)
             for (int i = 0; i < 2; i++)
             {
@@ -375,20 +449,30 @@ namespace SquishSquad.Games.Squish
             {
                 var r = Piece("ripple", -30, SquishHudArt.Ring((float)SquishRules.RippleMax, 3, "rgba(255,111,189,0.7)"), new HudBox(0, 0, 180, 180));
                 r.Opacity = 0; _ripples.Add(r); _rippleT[i] = new AnimatedValue(1);
-                var c = Piece("coin", -20, X("float-coin"), new HudBox(0, 0, 30, 30), 14);
-                c.Opacity = 0; _coins.Add(c); _coinT[i] = new AnimatedValue(1);
+                _coinT[i] = new AnimatedValue(1);
                 var st = UiPiece.Create(transform, "+N", -20); st.Opacity = 0; _stickers.Add(st); yield return true;
             }
+            // the flying coins (one picture, drawn once, the rest share it: the same markup)
+            for (int i = 0; i < FlyN; i++) { _fly[i] = Piece("flying coin", 15, X("float-coin"), new HudBox(0, 0, SquishPlayArt.CoinSize, SquishPlayArt.CoinSize), 14); _fly[i].Visible = false; }
+            yield return true;
             // the top left, the gear, its hint, the boosts' panel
             _back = Piece("back", 10, X("back"), _L.Back); yield return true;
-            _pill = UiPiece.Create(transform, "earned", 10);
-            SetPill(0); yield return true;
+            _pill = UiPiece.Create(transform, "coins", 10);
+            SetPill(_balance); yield return true;
+            _pillCoin = Piece("coins' coin", 11, X("float-coin"), _L.PillCoin, 14); yield return true;
             _gear = Piece("gear", 10, X("gear"), _L.Gear); yield return true;
             _gearGlyph = Piece("gear glyph", 11, X("gear-glyph"), _L.GearGlyph); yield return true;
             _halo = Piece("gear halo", 12, SquishHudArt.Ring(52, 3, "#ff8a3d"), _L.GearHalo); yield return true;
             _setHand = Piece("settings hand", 12, X("hand-0"), _L.SettingsHand); yield return true;
             _setHint = Piece("settings hint", 12, X("hint-0"), _L.SettingsHint, 10); yield return true;
-            _boosts = Piece("boosts", 10, X("boosts"), _L.Boosts, 14); yield return true;
+            // the boosts' row: its strip (wood on the playroom, frosted glass on the sky), the three, their TVs
+            _strip = Piece("boosts' strip", 9, SquishPlayArt.Strip(_L.AdStrip.W, _L.AdStrip.H, TwoD), _L.AdStrip); yield return true;
+            for (int i = 0; i < 3; i++)
+            {
+                _ads[i] = UiPiece.Create(transform, "boost " + i, 10);
+                SetAd(i, -1);
+                _adTvs[i] = Piece("boost tv " + i, 11, SquishPlayArt.Tv(SquishPlayArt.AdTv), _L.AdTvs[i], 4); yield return true;
+            }
             // the settings card (hidden) with its switches and choices
             _setCard = Piece("settings", 100, X("settings"), _L.Settings, 24); yield return true;
             for (int i = 0; i < 5; i++) _toggles[i] = UiPiece.Create(transform, "toggle " + i, 101);
@@ -415,9 +499,97 @@ namespace SquishSquad.Games.Squish
 
         void SetPill(double value)
         {
-            var svg = SquishHudArt.Pill(value, out var pw, out var ph);
-            _pill.SetSvg(svg, pw, ph, 6);
+            value = Math.Floor(value + 0.5);
+            if (value == _pillShown) return;   // (drawn only when the count changes)
+            _pillShown = value;
+            var svg = SquishPlayArt.Pill(value, out var pw);
+            _pill.SetSvg(svg, pw, SquishPlayArt.PillH, 6);
             _pill.Transform = Affine.Translate(_L.Pill.X, _L.Pill.Y);
+        }
+
+        // a boost's button: WATCH AD, or while it runs its seconds left (drawn when that changes: once a second)
+        void SetAd(int i, int secs)
+        {
+            if (_adSecs[i] == secs) return;
+            _adSecs[i] = secs;
+            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, secs));
+            _ads[i].SetSvg(SquishPlayArt.AdButton(look), look.RingW, look.H, 4);
+        }
+
+        // N coins earned at a screen point: up to FlyN pictures pop out there one after another and slide to the plaque,
+        // each carrying its share of the N (a coin still flying when its picture's wanted lands at once)
+        void SpawnCoins(int n, Vector2 at, double now)
+        {
+            int k = Math.Max(1, Math.Min(n, 8)), each = n / k, extra = n - each * k;
+            for (int j = 0; j < k; j++)
+            {
+                int i = _nextFly++ % FlyN;
+                if (_flyOn[i]) Land(i, now);
+                _flyOn[i] = true;
+                _flyAt[i] = now + j * FlyStaggerMs;
+                _flyFrom[i] = at + new Vector2(UnityEngine.Random.Range(-12f, 12f), UnityEngine.Random.Range(-10f, 6f));
+                _flyValue[i] = each + (j < extra ? 1 : 0);
+            }
+        }
+
+        void Land(int i, double now)
+        {
+            _flyOn[i] = false;
+            _fly[i].Visible = false;
+            _balance += _flyValue[i];
+            SetPill(_balance);
+            _bumpAt = now;
+        }
+
+        void PlaceCoins(double now)
+        {
+            var c = _L.PillCoin;
+            float cs = SquishPlayArt.CoinSize;
+            for (int i = 0; i < FlyN; i++)
+            {
+                if (!_flyOn[i]) continue;
+                double t = now - _flyAt[i];
+                if (t < 0) { _fly[i].Visible = false; continue; }
+                if (t >= FlyMs) { Land(i, now); continue; }
+                // the pop: out of the finger, up 26 dp, growing to 1.15; then the slide on a curve to the plaque's coin
+                double x, y, sc;
+                var f = _flyFrom[i];
+                if (t < FlyPopMs)
+                {
+                    double u = t / FlyPopMs, e = 1 - (1 - u) * (1 - u);
+                    x = f.x; y = f.y - 26 * e; sc = 0.35 + 0.8 * e;
+                }
+                else
+                {
+                    double u = (t - FlyPopMs) / (FlyMs - FlyPopMs), e = u * u * (3 - 2 * u);
+                    double x0 = f.x, y0 = f.y - 26, x2 = c.X + cs / 2, y2 = c.Y + cs / 2, x1 = (x0 + x2) / 2, y1 = Math.Min(y0, y2) - 50;
+                    x = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * x1 + e * e * x2;
+                    y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * y1 + e * e * y2;
+                    sc = 1.15 - 0.2 * e;
+                }
+                _fly[i].Visible = true;
+                _fly[i].Opacity = 1;
+                _fly[i].Transform = About(new HudBox((float)(x - cs / 2), (float)(y - cs / 2), cs, cs), Affine.ScaleBy(sc, sc));
+            }
+            // the plaque's coin bumps as one lands
+            double b = Math.Max(0, 1 - (now - _bumpAt) / 220);
+            _pillCoin.Transform = About(c, Affine.ScaleBy(1 + 0.32 * b, 1 + 0.32 * b));
+        }
+
+        bool BoostOn(double now) => _boostIdx >= 0 && now < _boostEnds;
+
+        // a boost's button: its rewarded ad, then 60 s of N x the coins (one runs at a time: a new one starts afresh)
+        void AskBoost(int i)
+        {
+            bool free = SquishSquad.Ui.AdHook.AdsFree(_profile);
+            if (!free && !SquishSquad.Ui.AdHook.Ready()) { ShowToast("No video ready yet: try again in a moment"); return; }
+            SquishSquad.Ui.AdHook.Show(() =>
+            {
+                if (this == null || _gone) return;
+                _boostIdx = i; _boostMult = i + 2; _boostEnds = _tk.Now + 60000;
+                Snd.Play("boost");
+                if (!free && !Achieved("watchAd")) MarkAchievement("watchAd");
+            });
         }
 
         // an interpolation (RN's interpolate, clamped at its ends as these ranges are used)
@@ -443,14 +615,13 @@ namespace SquishSquad.Games.Squish
                 if (Input.GetKeyDown(KeyCode.Escape)) { OnExit?.Invoke(); return; }
                 Ticker.Default = _tk; _tk.Tick(now); _last = now;
                 if (!_parts.MoveNext()) _parts = null;
-                _load.Hold = true;
-                _load.Tick(now);
-                _loadHost.Show(_load.Pieces());
+                _coverHold = true;
+                Cover(now);
                 return;
             }
             HandleInput();
             // (Exit inside HandleInput disposes the stage; `this` is still alive until the end of the frame)
-            if (this != null && _stage != null) Advance(Time.unscaledTimeAsDouble * 1000);
+            if (this != null && !_gone) Advance(Time.unscaledTimeAsDouble * 1000);
         }
 
         /// <summary>Runs the clock to `nowMs`: the toy's frame (useFrame), the stage, the HUD.</summary>
@@ -460,19 +631,18 @@ namespace SquishSquad.Games.Squish
             _tk.Tick(nowMs);
             double delta = Math.Max(0, (nowMs - _last) / 1000);
             _last = nowMs;
-            if (_load != null) _load.Hold = _build != null || _hudStage != null;
+            _coverHold = _build != null || _hudStage != null;
             if ((_build != null && !BuildSome(false)) | !HudUp())
             {
-                // (the HUD still being drawn: the toy keeps its clock, only the loading beat shows, over the whole screen)
+                // (the HUD still being drawn: the toy keeps its clock, only the cover shows, over the whole screen)
                 _toy.Tick(delta, nowMs);
-                _load.Tick(nowMs);
-                _loadHost.Show(_load.Pieces());
+                Cover(nowMs);
                 return;
             }
             long al = SquishSquad.App.PerfLog.Mark();
             _toy.Tick(delta, nowMs);
             SquishSquad.App.PerfLog.Add("squish: advance toy", al); al = SquishSquad.App.PerfLog.Mark();
-            _stage.Draw(_toy, _L.Stage, UiPiece.PxPerDp);
+            _stage?.Draw(_toy, _L.Stage, UiPiece.PxPerDp);
             SquishSquad.App.PerfLog.Add("squish: advance stage", al); al = SquishSquad.App.PerfLog.Mark();
             PlaceHud();
             SquishSquad.App.PerfLog.Add("squish: advance hud", al); al = SquishSquad.App.PerfLog.Mark();
@@ -480,12 +650,7 @@ namespace SquishSquad.Games.Squish
             foreach (var p in _applyList) p.Apply();
             _applyList.Clear();
             SquishSquad.App.PerfLog.Add("squish: advance apply", al); al = SquishSquad.App.PerfLog.Mark();
-            if (_load != null)
-            {
-                _load.Tick(nowMs);
-                if (_load.Done) { _loadHost.Dispose(); _loadHost = null; _load = null; }
-                else _loadHost.Show(_load.Pieces());
-            }
+            Cover(nowMs);
             SquishSquad.App.PerfLog.Add("squish: advance loading", al);
         }
 
@@ -496,7 +661,7 @@ namespace SquishSquad.Games.Squish
         /// fading); true once the HUD is all up.</summary>
         bool BuildSome(bool all)
         {
-            all |= _load == null || _load.Opacity < 1;
+            all |= _load == null || _loadLeaving;
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             using (SquishSquad.App.PerfLog.Span("squish: hud (a few a frame)"))
                 while (_build != null)
@@ -519,13 +684,14 @@ namespace SquishSquad.Games.Squish
                     : Affine.Rotate(Lerp(_rotateAnim.GetValue(), new double[] { 0, 0.5, 1 }, new double[] { 0, -14, 0 }));
                 var hand = About(hb, move);
                 _hands[i].Transform = hand;
-                _hands[i].Opacity = (float)ho;
+                double hoi = TwoD && i == 1 ? 0 : ho;   // (2D: no turning with two fingers)
+                _hands[i].Opacity = (float)hoi;
                 var rb = _L.HintRings[i];
                 double t = _touchAnim.GetValue();
                 var ringLocal = new HudBox(rb.X - hb.X, rb.Y - hb.Y, rb.W, rb.H);
                 _rings[i].Transform = hand * About(ringLocal, Affine.ScaleBy(1 + 0.3 * t, 1 + 0.3 * t));
-                _rings[i].Opacity = (float)(ho * Lerp(t, new double[] { 0, 0.5, 1 }, new double[] { 0.95, 0.35, 0.95 }));
-                _labels[i].Opacity = (float)ho;
+                _rings[i].Opacity = (float)(hoi * Lerp(t, new double[] { 0, 0.5, 1 }, new double[] { 0.95, 0.35, 0.95 }));
+                _labels[i].Opacity = (float)hoi;
             }
             // the settings hint
             double so = _showSetHint ? _setHintOpacity.GetValue() : 0;
@@ -541,7 +707,19 @@ namespace SquishSquad.Games.Squish
             Affine Pressed(string id, HudBox b) => Affine.Translate(b.X, b.Y) * global::SquishSquad.Ui.Cards.Fx.Pressed(b.W, b.H, held == id ? 1 : 0);
             _back.Transform = Pressed("back", _L.Back);
             _gear.Transform = Pressed("gear", _L.Gear);
-            _boosts.Transform = Pressed("boosts", _L.Boosts);
+            // the boosts: pressed, their TVs rocking (HintArt.TvTurn's, each a little after the last), the one running
+            // counting its seconds down
+            double now = _tk.Now;
+            if (_boostIdx >= 0 && now >= _boostEnds) _boostIdx = -1;
+            for (int i = 0; i < 3; i++)
+            {
+                SetAd(i, i == _boostIdx ? (int)Math.Ceiling((_boostEnds - now) / 1000) : -1);
+                var ab = _L.Ads[i];
+                var press = Pressed("ad-" + i, ab);
+                _ads[i].Transform = press;
+                _adTvs[i].Transform = press * Affine.Translate(-ab.X, -ab.Y) * About(_L.AdTvs[i], Affine.Rotate(9 * Math.Sin((now + i * 700) / 2600 * 2 * Math.PI)));
+            }
+            PlaceCoins(now);
             // the gear's glyph turns half round as the settings open (and shrinks with the gear, about the gear's centre)
             var gearPress = Pressed("gear", _L.Gear) * Affine.Translate(-_L.Gear.X, -_L.Gear.Y);
             _gearGlyph.Transform = gearPress * About(_L.GearGlyph, Affine.Rotate(180 * _wheel.GetValue()));
@@ -555,19 +733,15 @@ namespace SquishSquad.Games.Squish
                 _ripples[i].Transform = About(b, Affine.ScaleBy(s, s));
                 _ripples[i].Opacity = (float)Lerp(t, new double[] { 0, 0.15, 1 }, new double[] { 0, 0.5, 0 });
             }
-            // the floating coins: up from 8 to -72, opacity 0 -> 1 -> 1 -> 0, the coin turning about its upright
-            // (rotateY 0 -> 360 deg under perspective 200: drawn as its width's cosine)
+            // the "+N" stickers: up from 8 to -72 over the finger, opacity 0 -> 1 -> 1 -> 0 (their coins fly to the plaque)
             for (int i = 0; i < 3; i++)
             {
                 double t = _coinT[i].GetValue();
                 float op = (float)Lerp(t, new double[] { 0, 0.15, 0.75, 1 }, new double[] { 0, 1, 1, 0 });
                 double ty = 8 + (-SquishRules.FloatingCoinRise - 8) * t;
                 var sticker = SquishHudArt.Sticker(Math.Max(1, _coinAmount[i]));
-                SquishHudArt.FloatRow(sticker, out var coinY, out var sx, out var sy, out _, out _);
+                SquishHudArt.FloatRow(sticker, out _, out var sx, out var sy, out _, out _);
                 double x0 = _L.Stage.X + _coinAt[i].x - 40, y0 = _L.Stage.Y + _coinAt[i].y - 60 + ty;
-                double spin = Math.Cos(2 * Math.PI * t);
-                _coins[i].Transform = About(new HudBox((float)x0, (float)(y0 + coinY), 30, 30), Affine.ScaleBy(spin, 1));
-                _coins[i].Opacity = op;
                 _stickers[i].Transform = Affine.Translate(x0 + sx, y0 + sy);
                 _stickers[i].Opacity = op;
             }
@@ -625,7 +799,7 @@ namespace SquishSquad.Games.Squish
             }
             if (_L.Back.Contains(p.x, p.y)) return "back";
             if (_L.Gear.Contains(p.x, p.y)) return "gear";
-            if (_L.Boosts.Contains(p.x, p.y)) return "boosts";
+            for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) return "ad-" + i;
             return null;
         }
 
@@ -651,7 +825,7 @@ namespace SquishSquad.Games.Squish
                 else Exit();
                 return;
             }
-            if (_load != null) return;   // (the loading beat covers the screen)
+            if (_load != null) return;   // (the cover's over the screen)
             // the touches as dp points (the mouse is one finger)
             var pts = new List<Vector2>();
             bool anyBegan = false, allUp;
@@ -677,8 +851,9 @@ namespace SquishSquad.Games.Squish
             {
                 var p = pts[0];
                 // the overlays first (they cover the screen), then the HUD, then the stage
-                if (_punishOpen || _settingsOpen || !_L.Stage.Contains(p.x, p.y) || HudHit(p)) { _hudDown = true; _hudAt = _hudNow = p; return; }
-                Grant(pts, now);
+                bool onToy = TwoD ? _live != null && CreatureTouch.InBox(LiveBox(p)) : _L.Stage.Contains(p.x, p.y);
+                if (_punishOpen || _settingsOpen || !onToy || HudHit(p)) { _hudDown = true; _hudAt = _hudNow = p; return; }
+                if (TwoD) Grant2D(p, now); else Grant(pts, now);
                 return;
             }
             if (_hudDown)
@@ -688,6 +863,12 @@ namespace SquishSquad.Games.Squish
                 return;
             }
             if (!_gestureOn) return;
+            if (TwoD)
+            {
+                if (allUp || _live == null) { Release2D(now); return; }
+                Move2D(pts[0], now);
+                return;
+            }
             if (allUp) { Release(now); return; }
             if (pts.Count >= 2 && _mode != Gesture.Orbit)
             {
@@ -703,7 +884,78 @@ namespace SquishSquad.Games.Squish
             Move(pts, now);
         }
 
-        bool HudHit(Vector2 p) => _L.Back.Contains(p.x, p.y) || _L.Gear.Contains(p.x, p.y) || _L.Boosts.Contains(p.x, p.y);
+        bool HudHit(Vector2 p) => _L.Back.Contains(p.x, p.y) || _L.Gear.Contains(p.x, p.y) || _L.AdStrip.Contains(p.x, p.y);
+
+        // ---- 2D: the finger on the rig (a tap pokes, a long press holds and squishes: CreatureTouch) ----
+        void Grant2D(Vector2 p, double now)
+        {
+            _gestureOn = true;
+            if (_showHints) Animated.Timing(_hintOpacity, new TimingConfig { ToValue = 0, Duration = 300 }).Start(r => { if (r.Finished) _showHints = false; });
+            if (_setHintTimer < 0 && !_setHintGone) _setHintTimer = _tk.SetTimeout(DismissSettingsHint, 4000);
+            _mode = Gesture.Poke;
+            if (SquishSoundOn) _snd?.Squish.Start();
+            if (VibrationOn) _hap?.Press(PokeStrength);
+            _touch.Down(_rig, LiveBox(p));
+            var l = Local(p);
+            _lastTouch = l; _soundAnchor = l; _holdStart = now;
+            var r = _nextRipple++ % 3;
+            _rippleAt[r] = l;
+            _rippleT[r].SetValue(0);
+            Animated.Timing(_rippleT[r], new TimingConfig { ToValue = 1, Duration = SquishRules.RippleLifetimeMs, Easing = Easing.Out(Easing.Quad) }).Start();
+            _earner.Start(now);
+        }
+
+        void Move2D(Vector2 p, double now)
+        {
+            var l = Local(p);
+            if (l != _lastTouch) { _lastTouch = l; _touch.Move(LiveBox(p)); }
+            var a = l - _soundAnchor;
+            bool moved = a.x * a.x + a.y * a.y >= SquishRules.SoundMotionDp * SquishRules.SoundMotionDp;
+            if (moved)
+            {
+                _soundAnchor = l;
+                if (SquishSoundOn) _snd?.Squish.NoteMotion();
+                if (VibrationOn) _hap?.Move(PokeStrength);
+            }
+            // the coins come for the time it's held as well as for rubbing (the hold & squish is the 2D game)
+            Earn(now);
+        }
+
+        void Release2D(double now)
+        {
+            _gestureOn = false;
+            _mode = Gesture.None;
+            _snd?.Squish.Stop();
+            if (_live == null) _touch.Drop(); else _touch.Up();
+            double holdMs = now - _holdStart;
+            if (_speed.Note(now) >= SquishRules.SpeedTapThreshold && !Achieved("speedTap")) MarkAchievement("speedTap");
+            RecordPress(holdMs);
+            StopEarning();
+            if (ReleaseSoundOn) _snd?.Pop();
+            if (VibrationOn) _hap?.Release(PokeStrength);
+            if (holdMs < SquishRules.HoldAbuseMs && _abuse.Register(now)) OpenPunishment();
+        }
+
+        // what the motion (or, in 2D, the hold) banks: the coin ding, the "+N" over the finger, the coins flying
+        void Earn(double now)
+        {
+            foreach (int gain in _earner.NoteMotion(now, BoostOn(now), _boostMult, _coinMultiplier))
+            {
+                _earned += gain;
+                if (CoinSoundOn) _snd?.Coin();
+                var c = _nextCoin++ % 3;
+                _coinAt[c] = _lastTouch;
+                if (_coinAmount[c] != gain)
+                {
+                    _coinAmount[c] = gain;
+                    var st = SquishHudArt.Sticker(gain);
+                    _stickers[c].SetSvg(st.Markup(), st.W, st.H, 8);
+                }
+                _coinT[c].SetValue(0);
+                Animated.Timing(_coinT[c], new TimingConfig { ToValue = 1, Duration = SquishRules.FloatingCoinMs, Easing = Easing.Bezier(0.25, 0.6, 0.35, 1) }).Start();
+                SpawnCoins(gain, new Vector2(_L.Stage.X + _lastTouch.x, _L.Stage.Y + _lastTouch.y), now);
+            }
+        }
 
         Vector2 Local(Vector2 p) => new Vector2(p.x - _L.Stage.X, p.y - _L.Stage.Y);
         static Vector2 Centroid(List<Vector2> pts) { var c = Vector2.zero; foreach (var p in pts) c += p; return c / pts.Count; }
@@ -762,22 +1014,7 @@ namespace SquishSquad.Games.Squish
                 _soundAnchor = l;
                 if (SquishSoundOn) _snd?.Squish.NoteMotion();
                 if (VibrationOn) _hap?.Move(PokeStrength);
-                foreach (int gain in _earner.NoteMotion(now, false, 1, _coinMultiplier))
-                {
-                    _earned += gain;
-                    if (CoinSoundOn) _snd?.Coin();
-                    SetPill(_earned);
-                    var c = _nextCoin++ % 3;
-                    _coinAt[c] = _lastTouch;
-                    if (_coinAmount[c] != gain)
-                    {
-                        _coinAmount[c] = gain;
-                        var st = SquishHudArt.Sticker(gain);
-                        _stickers[c].SetSvg(st.Markup(), st.W, st.H, 8);
-                    }
-                    _coinT[c].SetValue(0);
-                    Animated.Timing(_coinT[c], new TimingConfig { ToValue = 1, Duration = SquishRules.FloatingCoinMs, Easing = Easing.Bezier(0.25, 0.6, 0.35, 1) }).Start();
-                }
+                Earn(now);
             }
         }
 
@@ -844,20 +1081,20 @@ namespace SquishSquad.Games.Squish
                 {
                     // five equal segments, gap 4
                     PokeStrength = Mathf.Clamp(1 + (int)((p.x - sb.X) / ((sb.W + 4) / 5)), 1, 5);
-                    _toy.SetPoke(SquishRules.PokeStrengthScales[PokeStrength - 1], PokeOutward);
+                    _toy?.SetPoke(SquishRules.PokeStrengthScales[PokeStrength - 1], PokeOutward);
                     return;
                 }
                 var db = _L.InSettings("direction-in");
                 if (db.Contains(p.x, p.y))
                 {
                     PokeOutward = p.x >= db.X + db.W / 2;
-                    _toy.SetPoke(SquishRules.PokeStrengthScales[PokeStrength - 1], PokeOutward);
+                    _toy?.SetPoke(SquishRules.PokeStrengthScales[PokeStrength - 1], PokeOutward);
                 }
                 return;
             }
             if (_L.Back.Contains(p.x, p.y)) { Exit(); return; }
             if (_L.Gear.Contains(p.x, p.y)) { DismissSettingsHint(); SetSettings(true); return; }
-            if (_L.Boosts.Contains(p.x, p.y)) ShowToast("Coin boosts come with a video ad: not in the Unity version yet");
+            for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) { AskBoost(i); return; }
         }
 
         void SetSettings(bool open)
@@ -883,14 +1120,21 @@ namespace SquishSquad.Games.Squish
 
         void Exit()
         {
-            if (_gestureOn) Release(_tk.Now);
+            if (_gestureOn) { if (TwoD) Release2D(_tk.Now); else Release(_tk.Now); }
             OnExit?.Invoke();
             _stage?.Dispose();
             _stage = null;
             if (Application.isPlaying) Destroy(gameObject); else DestroyImmediate(gameObject);
         }
 
-        void OnDestroy() { _stage?.Dispose(); _stage = null; _snd?.Close(); _snd = null; _texts.Clear(); }
+        void OnDestroy()
+        {
+            _gone = true;
+            _touch.Drop();
+            if (_live != null) { Destroy(_live.gameObject); _live = null; }   // (its rig leaves with it: CreatureView.OnDestroy)
+            _stage?.Dispose(); _stage = null; _snd?.Close(); _snd = null; _texts.Clear();
+            if (_load != null) SquishSquad.App.ScreenHost.ForgetPictures(SquishSquad.Ui.Screens.LaunchLoading.Dir);
+        }
 
         // ---- the profile (App.js's handlers) --------------------------------------------------------------------------------
         bool Online => _fb != null && !string.IsNullOrEmpty(_uid);

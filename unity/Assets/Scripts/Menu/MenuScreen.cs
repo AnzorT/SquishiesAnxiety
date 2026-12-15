@@ -655,15 +655,23 @@ namespace SquishSquad.Menu
             _game = hub;
         }
 
-        // Squish Time (the park's first card): the player's creature in use (ChosenKey)
+        // Squish Time (the park's first card): the player's creature in use (ChosenKey). PLAY asks first, 3D or 2D (the
+        // user, 2026-12-15: Games/Squish/SquishPick.cs, over the menu), then opens it in that one; closed, back to the park.
         void OpenSquish()
         {
-            BeforeGame();
-            var p = CharactersPageLink.Get();
+            UiPiece.PxPerDp = _h / _layout.reference.dp[1];   // (the card's dp, as a game's: BeforeGame, the menu still up)
             var key = ChosenKey();
-            var s = SquishSquad.Games.Squish.SquishTime.Create(transform, key, p?.Profile ?? new Dictionary<string, object>(), p?.Fb, p?.Uid);
-            s.OnExit = AfterGame;   // (it removes itself)
-            _game = s;
+            var pick = SquishSquad.Games.Squish.SquishPick.Create(transform, key);
+            pick.OnCancel = () => { _game = null; _view.Carousel?.Model.PlayDone(NowMs); };
+            pick.OnPick = twoD =>
+            {
+                BeforeGame();
+                var p = CharactersPageLink.Get();
+                var s = SquishSquad.Games.Squish.SquishTime.Create(transform, key, p?.Profile ?? new Dictionary<string, object>(), p?.Fb, p?.Uid, twoD: twoD);
+                s.OnExit = AfterGame;   // (it removes itself)
+                _game = s;
+            };
+            _game = pick;   // (the menu's touches wait: the card reads its own)
         }
 
         // each game opens on its hub, as the app's game screens do, under the stand-in (App.js: `hub` on the warm page,

@@ -21,8 +21,17 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   FINISH), no stars meter, the board laid out under it. **Squish Stack**: the goal on the wooden plaque, bigger.
   **Squish Sort**: the hearts pill padded down like Squishdoku's.
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
-- **Still to do from the list: the Squish game overhaul** (loading screen, 3D / 2D choice with the V7 pokes and holds,
-  a new background, settings top right, coins from the hand to the pill, the three ad buttons in one row).
+- **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character
+  (`SquishPick.cs`, a wooden card over the menu; no switch inside the game, the user's call). 3D: the card on the sky.
+  2D: the creature's own rig (`NativeRig` + `CreatureView` + `CreatureTouch`: a tap plays its poke, a long press its
+  hold & squish, as V7) in the cozy playroom (`Rooms.Svg("living", …, full)`), coins for time held or rubbed. Both: the
+  launch screen's squishies popping in as the cover (`LaunchLoading`, as the yard games; `SquishLoading` no longer
+  used), the gear at the top right, the wooden coins plaque with the whole balance (coins pop out at the finger, one
+  per coin, up to 8 a tick, and slide to it; it counts up and its coin bumps as each lands), the ×2 / ×3 / ×4 boosts as
+  gold buttons with rocking TVs in one row at the bottom (wood strip in 2D, frosted glass in 3D), wired to the
+  rewarded ad (`AdHook`) and 60 s of N x the coins (`SquishPlayArt.cs`). Rendered off Unity only (squish-test
+  `playshot`; the picker and the 2D screen in a scratch mock with Mittens' still); HudTest's A15 comparison now differs
+  by design. Not run in the Editor yet, no A15 numbers; Remove Ads' boost recharge not ported.
 
 ## The outdoor games in Squish Stack's look (2026-12-14, on `develop`)
 
