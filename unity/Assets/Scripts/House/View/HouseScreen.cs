@@ -946,13 +946,10 @@ namespace SquishSquad.House.View
                 return;
             }
             if (_room == null) return;
-            // (the all-done pop-up's CLAIM!: out of the house, the menu opens Daily Challenges; not while a game is over it,
-            // which takes the touches)
-            bool games = _yard != null || _feed != null || _sleep != null || _bath != null || ClubUp;
-            var claim = SquishSquad.App.DailyPopup.Claim;
+            // (the all-done pop-up's CLAIM!: out of the house, saved, the menu opens Daily Challenges; a game over the house
+            // goes with it: OnDestroy)
             if (_claim == null) _claim = Leave;
-            if (!games && claim == null) SquishSquad.App.DailyPopup.Claim = _claim;
-            else if (games && claim == _claim) SquishSquad.App.DailyPopup.Claim = null;
+            if (SquishSquad.App.DailyPopup.Claim == null) SquishSquad.App.DailyPopup.Claim = _claim;
             if (_yard != null) { if (!_yard.Up) DrawChrome(Now); return; }   // (the yard games are up: its own Escape leaves them)
             if (_feed != null) { if (!_feed.Up) DrawChrome(Now); return; }   // (the feeding game: its own too)
             if (_sleep != null || _bath != null || ClubUp) _movie?.Hush();   // (the room's groove and TVs quiet under a game: its own sounds)
