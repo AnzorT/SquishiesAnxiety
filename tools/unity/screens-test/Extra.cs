@@ -53,7 +53,7 @@ static partial class Program
             {
                 var pv = new PopupPreview { P = new ChallengePopupView(W, H, t), W = W, H = H };
                 if (preview == "scr-popup-all") pv.P.OnClaim = () => Console.WriteLine("claim");
-                t.SetTimeout(() => { if (preview == "scr-popup") pv.P.Show("Earn 200 coins squishing", 500, 3, 6); else pv.P.Show("Squish 80 times", 500, 6, 6); }, 300);
+                t.SetTimeout(() => { if (preview == "scr-popup") pv.P.Show("Earn 200 coins squishing", Progression.CHALLENGE_COINS, 3, 6); else pv.P.Show("Squish 80 times", Progression.CHALLENGE_COINS, 6, 6); }, 300);
                 return pv;
             }
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
