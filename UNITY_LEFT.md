@@ -142,9 +142,25 @@ animation.
   beat; the judgements beside the court and no points ('Lap 2!'); no coins pill (`noScore`); a happy jump on HOME and a
   quick run back. Difficulty (the user: 'start easy and then boost up'): lap 1 a hop every 950 ms, 13 % faster a lap
   (min 420); the timing windows 110 / 200 / 280 ms on lap 1, tighter each lap; the stone from square 7 down to 1, so
-  lap 1 never starts with a Leap. `yard-test hopshots <dir> [step n miss]` films it played.
+  lap 1 never starts with a Leap. Endless (the user): laps till the 3 hearts are gone (was 6 laps and Champion!); past
+  lap 5 the stone on an early square at random. `yard-test hopshots <dir> [step n miss]` films it played.
+  An audience (the user): one more fan each lap, up to 6 (3 a side, all mounted hidden at the start: whole rigs, the A15),
+  spread loose on the grass by the court; each walks in, keeps looking at your creature (a 3/4 front while it's before
+  them, a 3/4 back once past, never side-on: flat snacks are a stick side-on), cheers a good move (bigger on a lap),
+  gulps at a mistake (`surprised`). Game over: your creature turns round and cries, the fans `sob`, then the card. No
+  stars on the end card (the user); its title goes by the laps (1 Nice!, 3 Great job!, 6 Amazing!).
+  The fans turn their whole body to follow you (yaw smoothed over ~0.6 s; `update`'s dt is in seconds), and face
+  the camera while they sob. The popups' lettering (`YardGameArt.Title` and games.js `sqTitle`, FILLS) got stronger
+  tops: the gold and orange titles read white on the cream card (the user).
+  On one leg (the user): on a single square it stands, bounces and lands on one foot (`footR` 22, a lean over the
+  standing leg, arms out); the tucked leg comes down only for the split squares, HOME and the start (`ONE(row)`).
+  The hopping leg (the user: 'each new run he changes the legs, if he wants'): a coin flip at the start and at each lap
+  picks right or left foot up (`leg`), the lean flipping with it.
+  The fans walk in from off the screen's side (the user), at a walking pace (~0.52 s a metre, at least 1.1 s).
   `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
   scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
+- **No coins pill** (2026-12-15, the user) in Hoop Climb, Bounce Dunk (`noScore` in their `webgame/app` copies) and
+  Bounce Up (a `noScore` patch on yg-tramp.js); their own counters (hoops, bounces) stay.
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
 - **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character
   (`SquishPick.cs`, a wooden card over the menu; no switch inside the game, the user's call). 3D: the card on the sky.

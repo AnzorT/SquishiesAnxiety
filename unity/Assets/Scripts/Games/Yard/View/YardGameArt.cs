@@ -605,7 +605,7 @@ namespace SquishSquad.Games.Yard.View
         }
 
         // ---- the app's lettering (games.js sqTitle: OutlinedTitle) ---------------------------------------------------------
-        static readonly Dictionary<string, string[]> FILLS = new Dictionary<string, string[]> { ["gold"] = new[] { "#fffbd6", "#ffe045", "#ff9500" }, ["orange"] = new[] { "#fff0d6", "#ffb05a", "#e8681c" } };
+        static readonly Dictionary<string, string[]> FILLS = new Dictionary<string, string[]> { ["gold"] = new[] { "#fff09a", "#ffd21e", "#ff8a00" }, ["orange"] = new[] { "#ffc98a", "#ff9a3c", "#e05a10" } };   // (2026-12-15, the user: the titles read white on the cream card: the tops were near-white)
         // `text` upper case at `size` cqh, centred in a `w` wide box (its height 1.42 x size), its baseline at 1.06 x size:
         // a deep drop, a brown halo, a white outline, the gradient letters (letter-spacing .03em)
         void Title(UiSvg s, string text, string fill, double size, double x, double y, double w, string id)
