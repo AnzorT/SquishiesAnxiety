@@ -19,7 +19,7 @@
   const ACT = { hop: { c: '#ff5cae', t: 'Hop', k: ['ArrowLeft', 'a', 'A'] }, split: { c: '#3d9bff', t: 'Split', k: ['ArrowDown', 's', 'S'] }, leap: { c: '#ffb020', t: 'Leap', k: ['ArrowUp', 'w', 'W', ' '] } };
   YG.add({ id: 'hop', land: true, noScore: true, name: 'Hopscotch', item: 'Hopscotch Court', color: '#ff7fc0', icon: ICON, stars: [180, 420, 700], coinK: 0.08,
     hint: 'Pink = Hop · Blue = Split · Yellow = Leap over the stone',
-    how: ['Press the move as the ring closes on the next square.', 'Pink Hop for one square, blue Split for the double squares, yellow Leap over the stone.', 'Keys: ← hop · ↓ split · ↑ leap. 3 hearts, the beat speeds up each lap.'],
+    how: ['Press the move as the ring closes on the next square.', 'Pink Hop for one square, blue Split for the double squares, yellow Leap over the stone.', 'Keys: ← hop · ↓ split · ↑ leap. 3 hearts: how many laps can you go? The beat speeds up each lap.'],
     make(ctx) {
       const { bg, fg, W, H } = ctx, P = YG.cam(2.0, 2.2, 95, 125), Z0 = 0.35, RL = 0.5, SW = 0.5;
       YG.yard(bg, { hz: 150, bits: false });   // (v3: the camera YG.cam(2, 2.2, 95, 125), was (.., 24, 160): the whole court and HOME under the fence)
@@ -53,7 +53,7 @@
       // (2026-12-15, the user: 'start easy and then boost up the difficulty'): slower at first, faster each lap than before, the timing
       //  windows wide at first and tighter each lap: lap 1 a hop every 950 ms (Perfect 110 / Good 200 / late 280), lap 6 every 474 (70 / 140 / 205)
       const WIN = () => ({ pf: Math.max(70, 110 - 8 * lap), gd: Math.max(130, 200 - 12 * lap), late: Math.max(200, 280 - 15 * lap) });
-      function plan() { stone = STONES[lap % STONES.length]; moves = []; let r = -1; while (r < 7) { let nx = r + 1, a; if (nx === stone) { nx++; a = 'leap'; } else a = ROWS[nx].length === 2 ? 'split' : 'hop'; moves.push({ row: nx, act: a, due: 0, done: 0 }); r = nx; }
+      function plan() { stone = lap < STONES.length ? STONES[lap] : [0, 1, 2, 4][Math.floor(Math.random() * 4)];   /* (past lap 5: an early square at random) */ moves = []; let r = -1; while (r < 7) { let nx = r + 1, a; if (nx === stone) { nx++; a = 'leap'; } else a = ROWS[nx].length === 2 ? 'split' : 'hop'; moves.push({ row: nx, act: a, due: 0, done: 0 }); r = nx; }
         beat = Math.max(420, 950 * Math.pow(0.87, lap)); t0 = tNow + beat * 2; moves.forEach((m, i) => m.due = t0 + beat * i); mi = 0; drawStone(); ctx.hearts(hearts); ctx.timer(String(lap), 'hop'); }
       function drawStone() { stoneG.innerHTML = ''; const c = cells[stone][0], s = P(c.x, 0, c.z), k = s[2] / 245.7; S('ellipse', { cx: r2(s[0]), cy: r2(s[1] + 2 * k), rx: r2(11 * k), ry: r2(4.2 * k), fill: '#6f7480' }, stoneG); S('ellipse', { cx: r2(s[0]), cy: r2(s[1]), rx: r2(10 * k), ry: r2(4.6 * k), fill: '#9aa0ab' }, stoneG); S('ellipse', { cx: r2(s[0] - 3 * k), cy: r2(s[1] - 1.4 * k), rx: r2(4 * k), ry: r2(1.6 * k), fill: '#c9ced6' }, stoneG); }
       function judge(m, act, dt) { m.done = 1; mi++; const ok = act === m.act, a = Math.abs(dt);
@@ -74,7 +74,7 @@
             // a metronome tick on each beat
             const bi = Math.floor((t - t0) / beat); if (bi !== api._bi && bi >= -2) { api._bi = bi; if (bi < 0) SFX.tick(); }
             if (mi >= moves.length && !hopA) { phase = 'lap'; ph0 = t; lap++; ctx.timer(String(lap), 'hop'); ctx.add(50 + lap * 10); ctx.toast('Lap ' + lap + '!', W / 2, H * 0.36, '#ffe36e', true); SFX.score(); me.yaw(0); me.play('happy'); } }
-          if (phase === 'lap') { const u = (t - ph0) / 1000; if (u > 1.2 && u < 1.95) { cur.z = lerp(cells[7][0].z, 0.2, YG.SM((u - 1.2) / 0.75)); me.yaw(0); me.walk(dt * 1.8, 1, 0); } if (u >= 1.95) { me.yaw(180); me.play('idle'); cur.z = 0.2; cur.row = -1; if (lap >= 6) { phase = 'over'; ctx.finish({ sub: '6 laps! ' + perfect + ' perfect', title: 'Champion!' }); } else { phase = 'run'; plan(); ctx.toast('Faster!', W / 2, H * 0.45, '#ffffff'); } } }
+          if (phase === 'lap') { const u = (t - ph0) / 1000; if (u > 1.2 && u < 1.95) { cur.z = lerp(cells[7][0].z, 0.2, YG.SM((u - 1.2) / 0.75)); me.yaw(0); me.walk(dt * 1.8, 1, 0); } if (u >= 1.95) { me.yaw(180); me.play('idle'); cur.z = 0.2; cur.row = -1; phase = 'run'; plan(); ctx.toast(lap < 6 ? 'Faster!' : 'Keep going!', W / 2, H * 0.45, '#ffffff');   /* (endless till the 3 hearts are gone: the user, 2026-12-15; was 6 laps and Champion!) */ } }
           if (phase === 'over' && t - ph0 > 300 && !api._fin) { api._fin = 1; if (hearts <= 0) { me.yaw(0); me.play('surprised'); ctx.finish({ sub: lap + ' lap' + (lap === 1 ? '' : 's') + ' · ' + perfect + ' perfect' }); } }
           // creature: where it stands, the hop (a crouch before, a stretch up, a squash down), its bounce to the beat between hops
           let z = cur.z, lift = 0, E = {};
