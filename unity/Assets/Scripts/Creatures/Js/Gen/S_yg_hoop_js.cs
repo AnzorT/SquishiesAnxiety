@@ -1616,7 +1616,7 @@ return default;
 }
 c_1127 = CallT(P_56, V.Undef, Add(hx_87, GetC(tg_113, "u", ref _ic1133[173])), ((V)(RY_46)), ((V)(RZ_47)));
 stop_1128 = (GtN(GetC(tg_113, "stop", ref _ic1133[174]), 0D) ? V.True : V.False);
-r_1129 = ((RR_44 * ToNum(c_1127.Get(2))) + 4D);
+r_1129 = (((RR_44 * ToNum(c_1127.Get(2))) * 0.55) + 2D);
 pop_1130 = (Truthy(stop_1128) ? (1D + (0.4 * Max(0D, (1D - ((ToNum(t_1126) - ToNum(GetC(tg_113, "st", ref _ic1133[175]))) / 160D))))) : 1D);
 ready_1131 = ((held_100 is var _t1134 && !Truthy(_t1134) ? _t1134 : (!(Truthy(thr_108)) ? V.True : V.False)) is var _t1135 && !Truthy(_t1135) ? _t1135 : (!(Truthy(wantMove_131)) ? V.True : V.False));
 InvokeC(YG_16, "set", ref _mc1132[87], tgG_118, ((V)("visibility")), ((V)("visible")));

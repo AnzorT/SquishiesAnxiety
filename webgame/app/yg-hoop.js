@@ -287,10 +287,10 @@
       const tgG = S('g', { visibility: 'hidden' }, tgL); S('ellipse', { cy: 1.3, rx: 0.7, ry: 0.13, fill: '#3d1268', opacity: 0.18 }, tgG);
       const tRed = S('g', {}, tgG), tGreen = S('g', { visibility: 'hidden' }, tgG);
       [[tRed, '#e8332e'], [tGreen, '#2fbf5c']].forEach(([g, red]) => { S('circle', { r: 1, fill: red, stroke: '#3d1268', 'stroke-width': 0.14 }, g); [[0.74, '#ffffff'], [0.48, red], [0.22, '#ffffff'], [0.1, red]].forEach(([q, c]) => S('circle', { r: q, fill: c }, g)); });
-      // where it stands: on the rim's line at its x, as wide as the rim and a touch more (as v6's ring was: Hoop Climb's own size, 1.3 balls, is
+      // where it stands: on the rim's line at its x, about half the rim (the user, 2026-12-15: it was bigger than the board) (as v6's ring was: Hoop Climb's own size, 1.3 balls, is
       // small from here); dimmed while there's no ball to throw; hidden while you walk
       function drawTarget(t) { if (mv) { YG.set(tgG, 'visibility', 'hidden'); return; }
-        const c = P(hx + tg.u, RY, RZ), stop = tg.stop > 0, r = RR * c[2] + 4, pop = stop ? 1 + 0.4 * Math.max(0, 1 - (t - tg.st) / 160) : 1, ready = held && !thr && !wantMove;
+        const c = P(hx + tg.u, RY, RZ), stop = tg.stop > 0, r = RR * c[2] * 0.55 + 2, pop = stop ? 1 + 0.4 * Math.max(0, 1 - (t - tg.st) / 160) : 1, ready = held && !thr && !wantMove;
         YG.set(tgG, 'visibility', 'visible'); YG.set(tgG, 'opacity', stop || ready ? 1 : 0.45);
         YG.set(tgG, 'transform', 'translate(' + r2(c[0]) + ' ' + r2(c[1] - r - 2) + ') scale(' + r2(r * pop) + ')');
         YG.set(tRed, 'visibility', stop || !tg.ok ? 'visible' : 'hidden'); YG.set(tGreen, 'visibility', !stop && tg.ok ? 'visible' : 'hidden'); }
