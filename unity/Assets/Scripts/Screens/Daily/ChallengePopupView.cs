@@ -1,7 +1,7 @@
 // The "challenge complete" pop-up (the user's request, 2026-12-15): when playing finishes one of today's daily
 // challenges, a banner drops in over the screen: a gold medal with a star pops out of its left end with rays turning
 // behind it and confetti bursting, "Challenge Complete!" in gold lettering, the challenge, how many of today's are done
-// (a pip each) and its reward (500 coins). It stays ~3 s and goes back up. On the last one ("All Challenges Done!")
+// (a pip each) and its reward (100 coins). It stays ~3 s and goes back up. On the last one ("All Challenges Done!")
 // it says to go to Daily Challenges to claim the coins, with a pulsing CLAIM pill when the screen can take the player
 // there (OnClaim): a tap on the banner does; it stays longer, and bursts twice. Several at once queue up.
 // Pure C# (no UnityEngine, as the other views here): App/DailyPopup shows it over whatever screen is up (Squish Time,

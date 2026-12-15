@@ -26,9 +26,10 @@ import { xpRules, xpView } from './playerXp.js';
 // Daily Challenges open at level DAILY_LEVEL (the design's "LV 3").
 
 export const DAILY_LEVEL = 3;
-export const CHEST_COINS = 250;
-// what every daily challenge pays when it's claimed (2026-12-15: 500 coins each time)
-export const CHALLENGE_COINS = 500;
+// the daily chest, opened once every challenge is done: the day's big reward (2026-12-15: 500 coins)
+export const CHEST_COINS = 500;
+// what every daily challenge pays when it's claimed (2026-12-15: 100 coins each)
+export const CHALLENGE_COINS = 100;
 export const STREAK_BONUS = 0.05; // +5% squish coins per streak day
 export const STREAK_DAYS = 10;
 // what each day of a streak pays when its chest is opened

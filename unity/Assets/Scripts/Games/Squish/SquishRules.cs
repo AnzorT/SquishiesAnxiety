@@ -167,7 +167,7 @@ namespace SquishSquad.Games.Squish
 
         // --- the daily challenges (src/progression.js) -------------------------------------------------------------------
         /// <summary>What every daily challenge pays (Screens/Common/Progression.CHALLENGE_COINS).</summary>
-        const int CHALLENGE_COINS = 500;
+        const int CHALLENGE_COINS = 100;
         sealed class Def { public string Id, Ev; public int[] Goals; public Func<int, string> Title; public int Reward; }
         static readonly Def[] Game =
         {

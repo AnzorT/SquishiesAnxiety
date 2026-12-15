@@ -35,7 +35,7 @@ assert.ok(dailyRows(profile, DAY).find((x) => x.ev === 'squish').claimable);
 
 // claiming pays the reward once
 const c = claimDaily(profile, squish.id, DAY);
-assert.equal(c.coins, 500, "every challenge pays 500 coins");
+assert.equal(c.coins, 100, "every challenge pays 100 coins");
 profile = { ...profile, ...c.update };
 assert.equal(claimDaily(profile, squish.id, DAY), null, 'no double claim');
 assert.ok(dailyRows(profile, DAY).find((x) => x.ev === 'squish').claimed);

@@ -36,9 +36,11 @@ namespace SquishSquad.Screens
     public static class Progression
     {
         public const int DAILY_LEVEL = 3;
-        public const double CHEST_COINS = 250;
-        /// <summary>What every daily challenge pays when it's claimed (the user, 2026-12-15: 500 coins each time).</summary>
-        public const double CHALLENGE_COINS = 500;
+        /// <summary>The daily chest, opened once every challenge is done and claimed: the day's big reward (the user,
+        /// 2026-12-15: 500 coins once all the challenges are done).</summary>
+        public const double CHEST_COINS = 500;
+        /// <summary>What every daily challenge pays when it's claimed (the user, 2026-12-15: 100 coins each).</summary>
+        public const double CHALLENGE_COINS = 100;
         public const double STREAK_BONUS = 0.05;
         public const int STREAK_DAYS = 10;
         /// <summary>config/levels `xp` (functions/squad.js levelsOf: challenge 25, chest 100 by default).</summary>

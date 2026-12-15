@@ -3,13 +3,13 @@
 // round a cream paper sheet with a faint candy-stripe grain. Its header: a medal, "Daily Challenges" in gold lettering,
 // the time left today, the player's coins and the close button. Under it, side by side, "In Squish Squad" (3 game
 // challenges, YOU ARE HERE) and "In the Crib" (3 Crib ones, OPEN CRIB): each row a card with its event's candy badge,
-// its title, a candy progress bar and its reward (a coin chip: 500 coins each, Progression.CHALLENGE_COINS), CLAIM
+// its title, a candy progress bar and its reward (a coin chip: 100 coins each, Progression.CHALLENGE_COINS), CLAIM
 // once done (gold, glowing), a green CLAIMED stamp once claimed. Along the bottom the daily chest: a pip per challenge,
 // OPEN once all six are claimed, OPENED after. The content scrolls if it's taller than the board (a short screen).
 //
 // Claiming (the user's request, 2026-12-15: "a cool animation that adds his coins to the total coins he has"): CLAIM
 // (or the chest's OPEN) bursts a ring of coins out of the button; they arc into the coin counter in the header one
-// after another, each landing with a ding and a bump of the counter, which counts up by what landed; "+500" floats
+// after another, each landing with a ding and a bump of the counter, which counts up by what landed; "+100" floats
 // up off the row, the row flashes gold and the CLAIMED stamp thumps onto it. The claim shows at once (the write is
 // the host's: DailyWrites); the counter follows the profile's coins once the write comes back, so it never jumps.
 //
@@ -124,8 +124,8 @@ namespace SquishSquad.Screens
         /// <summary>The counter's text and the pill's width, made again only when the number changes.</summary>
         string Shown()
         {
-            // (while coins land it counts up from where it was in round steps, about a twentieth of the claim: 25 for 500,
-            // 10 for 250; each new number is the counter drawn again)
+            // (while coins land it counts up from where it was in round steps, about a twentieth of the claim: 5 for 100,
+            // 25 for 500; each new number is the counter drawn again)
             double c = ShownCoins(out double added), step = 0;
             foreach (var f in _flies) step = Math.Max(step, Step(f.R));
             double v = Math.Max(0, step > 1 && _flies.Count > 0 ? (c - added) + Math.Round(added / step) * step : Math.Floor(c));
@@ -410,7 +410,7 @@ namespace SquishSquad.Screens
         }
 
         /// <summary>The counter's step while a claim of r coins lands: the biggest of 50, 25, 10, 5 that is at most a
-        /// twentieth of it and goes into it (25 for 500, 10 for 250), else 1.</summary>
+        /// twentieth of it and goes into it (5 for 100, 25 for 500), else 1.</summary>
         static double Step(double r)
         {
             foreach (double s in Steps) if (s <= r / (COINS * 2) && r % s == 0) return s;
@@ -527,7 +527,7 @@ namespace SquishSquad.Screens
         }
 
         // The first claim's pieces drawn ahead, unseen, one a frame once the sheet is up (OPTIMIZATION.md: not a dozen
-        // new pictures in the frame CLAIM is pressed): slot 0's coins, its burst, its "+500" and the stamp. Each is listed
+        // new pictures in the frame CLAIM is pressed): slot 0's coins, its burst, its "+100" and the stamp. Each is listed
         // once, off the screen at opacity 0; ScreenHost then hides it and keeps its picture for the claim.
         int _warmed;
         const int WARM_N = COINS_MAX + 3;
@@ -588,7 +588,7 @@ namespace SquishSquad.Screens
                 double a = age / 460, k = 0.35 + 1.25 * (1 - Math.Pow(1 - a, 3));
                 list.Add(_kept.Piece(FxIds[fl.Slot][0], "1", BurstMake, fl.X0 - 60, fl.Y0 - 60, (float)(1 - a * a), About(120, 120, Affine.Rotate(a * 40) * Affine.ScaleBy(k, k)), 4));
             }
-            // "+500" rising off the row
+            // "+100" rising off the row
             if (age < FLOAT_MS)
             {
                 double a = age / FLOAT_MS;
