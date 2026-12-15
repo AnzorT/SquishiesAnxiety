@@ -17,7 +17,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class GuessGame : IParkGame, IParkCounted
+    public sealed class GuessGame : IParkGame, IParkCounted, IParkCounter
     {
         const double BASE_Y = 460, H0 = 300;
         static readonly Dictionary<string, (string label, double mult, int level)> V = new Dictionary<string, (string, double, int)>
@@ -40,6 +40,8 @@ namespace SquishSquad.Games.Park
         };
         // (the user, 2026-12-13) no points: the counter is the coins won, 2 a right guess, 4 behind the curtains
         public string CountUnit => "coins";
+        public long Counter => _right;
+        public string CounterIcon => "right";
         public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
         public int MaxLevel => 0;
         public int PerLevel => 5;

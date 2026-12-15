@@ -1372,6 +1372,184 @@ export const PATCHES = [
     find: "        S('rect', { x: -160, y: -20, width: W + 320, height: H + 40, fill: 'url(#ppSun)' }, sv);",
     replace: "        // (no warm wash: Squish Stack's colours stay clear, YARD_SCENERY.md)",
   },
+  // ---------- the yard games' top bar (the user, 2026-12-15): the score pill counts coins (a coin icon on it, Unity's;
+  // the coin bumps as coins come in), 3 hearts (ctx.hearts: shown top middle), and the time pill can carry an icon
+  // (ctx.timer(text, icon): a counter, e.g. Hoops 3 with a hoop) ----------
+  {
+    file: 'yard-games.js',
+    why: 'the score pill shows the coins the game will pay (score x coinK), bumping when they change',
+    find: "let alive = true, playing = false, score = 0, left = G.dur || 0, raf = 0, last = 0, inst = null, parts = [], creatures = [], ended = false;",
+    replace: "let alive = true, playing = false, score = 0, left = G.dur || 0, raf = 0, last = 0, inst = null, parts = [], creatures = [], ended = false, hearts = null;\n    const coinsOf = s => Math.round(s * (G.coinK || 1)), showCoins = () => { const c = String(coinsOf(score)); if (scP.textContent !== c) { scP.textContent = c; scP.classList.remove('yg-bump'); void scP.offsetWidth; scP.classList.add('yg-bump'); } };",
+  },
+  {
+    file: 'yard-games.js',
+    why: 'add / setScore show coins; ctx.hearts(n) (null: none); ctx.timer(text, icon)',
+    find: "add(n, x, y, txt, col) { score = Math.max(0, score + n); scP.textContent = score; scP.classList.remove('yg-bump'); void scP.offsetWidth; scP.classList.add('yg-bump'); if (txt) ctx.toast(txt, x, y, col); },\n      setScore(n) { score = n; scP.textContent = score; }, addTime(s) { if (G.dur && playing) { left += s; tmP.classList.remove('yg-hurry'); } }, timer(txt) { tmP.textContent = txt; tmP.style.display = txt ? '' : 'none'; },",
+    replace: "add(n, x, y, txt, col) { score = Math.max(0, score + n); showCoins(); if (txt) ctx.toast(txt, x, y, col); },\n      setScore(n) { score = n; showCoins(); }, addTime(s) { if (G.dur && playing) { left += s; tmP.classList.remove('yg-hurry'); } }, timer(txt, icon) { tmP.textContent = txt; tmP.style.display = txt ? '' : 'none'; tmP.setAttribute('data-icon', icon || ''); },\n      hearts(n) { hearts = n; hud.setAttribute('data-hearts', n == null ? '' : String(n)); }, get heartsLeft() { return hearts; },",
+  },
+
+  // ---------- Penalty Kick (the user, 2026-12-15): no 5 kicks and no dots; 3 hearts (a miss or a save costs one), the
+  // top-right pill counts the goals, a goal icon on it ----------
+  {
+    file: 'yg-soccer.js',
+    why: 'the how-to: hearts, not 5 penalties',
+    find: "'5 penalties. Corners and top shots score bonus points.'",
+    replace: "'You have 3 hearts: a save or a miss costs one. Corners and top shots score bonus points.'",
+  },
+  {
+    file: 'yg-soccer.js',
+    why: 'no dots pill',
+    find: " ctx.crl.parentNode.querySelector('.yg-hud').appendChild(dotsEl);",
+    replace: "   // (not shown since 2026-12-15: the hearts and the goals counter instead)",
+  },
+  {
+    file: 'yg-soccer.js',
+    why: 'the goals counter; the keeper gets better kick by kick (up to a point)',
+    find: "skill = 0.3 + shot * 0.12; ctx.timer('Kick ' + (shot + 1) + '/5'); drawDots(); }",
+    replace: "skill = Math.min(0.85, 0.3 + shot * 0.12); ctx.timer(String(res.filter(Boolean).length), 'goal'); drawDots(); }",
+  },
+  {
+    file: 'yg-soccer.js',
+    why: 'a save or a miss costs a heart; the goals counter at once',
+    find: "outcome = goal ? 'goal' : 'miss'; res[shot] = goal ? 1 : 0; drawDots(); phase = 'after'; ph0 = tNow;",
+    replace: "outcome = goal ? 'goal' : 'miss'; res[shot] = goal ? 1 : 0; drawDots(); phase = 'after'; ph0 = tNow;\n        ctx.timer(String(res.filter(Boolean).length), 'goal'); if (!goal) ctx.hearts(Math.max(0, (ctx.heartsLeft == null ? 3 : ctx.heartsLeft) - 1));",
+  },
+  {
+    file: 'yg-soccer.js',
+    why: 'the game ends with the last heart, not after 5 kicks',
+    find: "shot++; if (shot >= 5) { phase = 'done'; const g = res.filter(Boolean).length; ctx.finish({ sub: g + '/5 goals vs ' + kpName }); } else resetShot(); }",
+    replace: "shot++; if (ctx.heartsLeft != null && ctx.heartsLeft <= 0) { phase = 'done'; const g = res.filter(Boolean).length; ctx.finish({ sub: g + (g === 1 ? ' goal' : ' goals') + ' vs ' + kpName }); } else resetShot(); }",
+  },
+  {
+    file: 'yg-soccer.js',
+    why: '3 hearts at the start',
+    find: "start() { shot = 0; res.length = 0; ctx.setScore(0);",
+    replace: "start() { shot = 0; res.length = 0; ctx.setScore(0); ctx.hearts(3);",
+  },
+
+  // ---------- Hopscotch (the user, 2026-12-15): the hearts as the other games' (top middle; the ♥ text drew nothing in the
+  // pill's font: an empty pill), the pill counts the full runs (laps), a hopscotch icon on it ----------
+  {
+    file: 'yg-hop.js',
+    why: 'hearts + laps at the start of a lap',
+    find: "drawStone(); ctx.timer('♥'.repeat(hearts) + '♡'.repeat(3 - hearts)); }",
+    replace: "drawStone(); ctx.hearts(hearts); ctx.timer(String(lap), 'hop'); }",
+  },
+  {
+    file: 'yg-hop.js',
+    why: 'hearts after a move',
+    find: "        ctx.timer('♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(3 - Math.max(0, hearts)));",
+    replace: "        ctx.hearts(Math.max(0, hearts));",
+  },
+  {
+    file: 'yg-hop.js',
+    why: 'the laps counter as a lap ends',
+    find: "lap++; ctx.add(50 + lap * 10,",
+    replace: "lap++; ctx.timer(String(lap), 'hop'); ctx.add(50 + lap * 10,",
+  },
+
+  // ---------- Bounce Up (the user, 2026-12-15): no clock; 3 hearts (a landing with no tap, or a wobble, costs one: not the
+  // first drop onto the mat); the pill counts the bounces, a trampoline icon on it ----------
+  {
+    file: 'yg-tramp.js',
+    why: 'no clock',
+    find: "icon: ICON, dur: 40, stars: [200, 450, 800],",
+    replace: "icon: ICON, stars: [200, 450, 800],",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: 'the how-to: hearts',
+    find: "'Tap in the air to twirl for points; finish it before you land!']",
+    replace: "'Tap in the air to twirl for points; finish it before you land!', 'You have 3 hearts: a landing with no tap, or a wobble, costs one.']",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: 'the bounces counted',
+    find: "gotStars = 0, lastJ = '';",
+    replace: "gotStars = 0, lastJ = '', bounces = 0;",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: '3 hearts, the counter at 0',
+    find: "tw = null; gotStars = 0; seedStars(); started = true;",
+    replace: "tw = null; gotStars = 0; bounces = 0; ctx.hearts(3); ctx.timer('0', 'bounce'); seedStars(); started = true;",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: 'each take-off counted; a missed landing or a wobble costs a heart, the last one ends the game',
+    find: "lastJ = j || 'none'; vy = Math.min(VCAP, Math.max(4.3, vin * e + boost)); contact = -1; sag = 0; tapAt = -9; } }",
+    replace: "lastJ = j || 'none'; vy = Math.min(VCAP, Math.max(4.3, vin * e + boost)); contact = -1; sag = 0; tapAt = -9;\n                bounces++; ctx.timer(String(bounces), 'bounce');\n                if (bounces > 1 && ctx.playing && (!j || j === 'wobble')) { const h = Math.max(0, (ctx.heartsLeft == null ? 3 : ctx.heartsLeft) - 1); ctx.hearts(h); SFX.miss();\n                  if (!j) { const p = PX(0, MY, cam); ctx.toast('Missed!', p[0] + 70, p[1] - 30, '#ff7a8a'); }\n                  if (h <= 0) ctx.finish({ sub: 'Highest ' + maxH.toFixed(1) + ' m · ' + bounces + ' bounces · ' + twirls + ' twirls', delay: 900 }); } } }",
+  },
+
+
+  // ---------- Ping-Pong (the user, 2026-12-15): the shed, the pots and the watering can in the yard's look; the table 20 %
+  // wider, the net exactly as wide; the score plank at the top; no coins pill ----------
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the shed in the yard's look",
+    find: "        { const a = gp(-3.4, GZ - 0.9), k = a[2], X = v => r2(a[0] + v * k), Y = v => r2(a[1] - v * k);\n          S('path', { d: 'M' + X(-0.8) + ' ' + Y(0) + 'V' + Y(1.7) + 'H' + X(0.8) + 'V' + Y(0) + 'Z', fill: '#b9d0e6', stroke: '#4b3b22', 'stroke-width': 1.6 }, sv); S('path', { d: 'M' + X(-0.95) + ' ' + Y(1.65) + 'L' + X(0) + ' ' + Y(2.35) + 'L' + X(0.95) + ' ' + Y(1.65) + 'Z', fill: '#d9826a', stroke: '#4b3b22', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, sv);\n          S('rect', { x: X(-0.32), y: Y(1.35), width: r2(0.64 * k), height: r2(1.35 * k), fill: '#8faecb', stroke: '#ffffff', 'stroke-width': 1.2 }, sv); S('circle', { cx: X(0.22), cy: Y(0.7), r: 1.3, fill: '#e6c060' }, sv); S('rect', { x: X(-0.68), y: Y(1.35), width: r2(0.26 * k), height: r2(0.3 * k), fill: '#3f6a88', stroke: '#ffffff', 'stroke-width': 1 }, sv); }",
+    replace: "        // the garden shed in the yard's look (YARD_SCENERY.md, the user 2026-12-15): boarded walls, the houses' roof and trim, a\n        // double door with its brace, a little window with blue shutters, all outlined dark brown\n        { const a = gp(-3.4, GZ - 0.9), k = a[2], X = v => r2(a[0] + v * k), Y = v => r2(a[1] - v * k), INK = YG.ST.INK, P2 = YG.ST.P;\n          P2(sv, 'M' + X(-0.8) + ' ' + Y(0) + 'V' + Y(1.7) + 'H' + X(0.8) + 'V' + Y(0) + 'Z', '#cfe3ef', { stroke: INK, 'stroke-width': 1.6 });\n          let bd = ''; for (let u = -0.6; u < 0.79; u += 0.2) bd += 'M' + X(u) + ' ' + Y(0.02) + 'V' + Y(1.66); P2(sv, bd, 'none', { stroke: '#b3cde0', 'stroke-width': 1 });\n          P2(sv, 'M' + X(-0.86) + ' ' + Y(1.7) + 'H' + X(0.86) + 'V' + Y(1.6) + 'H' + X(-0.86) + 'Z', '#d8691f', { stroke: INK, 'stroke-width': 1.2 });\n          P2(sv, 'M' + X(-1.0) + ' ' + Y(1.68) + 'L' + X(0) + ' ' + Y(2.38) + 'L' + X(1.0) + ' ' + Y(1.68) + 'Z', '#d9826a', { stroke: INK, 'stroke-width': 1.6, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + X(-0.6) + ' ' + Y(1.86) + 'H' + X(0.6) + 'M' + X(-0.34) + ' ' + Y(2.04) + 'H' + X(0.34) + 'M' + X(-0.1) + ' ' + Y(2.2) + 'H' + X(0.1), 'none', { stroke: '#e9a28c', 'stroke-width': 1.3, 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(-0.36) + ' ' + Y(0) + 'V' + Y(1.3) + 'H' + X(0.36) + 'V' + Y(0) + 'Z', '#ecdcbc', { stroke: '#6e5236', 'stroke-width': 1.3 });\n          P2(sv, 'M' + X(0) + ' ' + Y(0.02) + 'V' + Y(1.28) + 'M' + X(-0.33) + ' ' + Y(0.08) + 'L' + X(-0.03) + ' ' + Y(1.22) + 'M' + X(0.33) + ' ' + Y(0.08) + 'L' + X(0.03) + ' ' + Y(1.22), 'none', { stroke: '#b8986a', 'stroke-width': 1.2 });\n          P2(sv, YG.ST.C(a[0] - 0.08 * k, a[1] - 0.66 * k, 1.4) + YG.ST.C(a[0] + 0.08 * k, a[1] - 0.66 * k, 1.4), '#e6b53a', { stroke: INK, 'stroke-width': 0.6 });\n          const wx = -0.6, wy = 1.08, ww = 0.22, wh = 0.26;\n          P2(sv, 'M' + X(wx - 0.1) + ' ' + Y(wy) + 'h' + r2(0.08 * k) + 'v' + r2(wh * k) + 'h' + r2(-0.08 * k) + 'Z' + 'M' + X(wx + ww + 0.02) + ' ' + Y(wy) + 'h' + r2(0.08 * k) + 'v' + r2(wh * k) + 'h' + r2(-0.08 * k) + 'Z', '#7cb6d3', { stroke: INK, 'stroke-width': 1 });\n          P2(sv, 'M' + X(wx) + ' ' + Y(wy) + 'h' + r2(ww * k) + 'v' + r2(wh * k) + 'h' + r2(-ww * k) + 'Z', '#bfe3f2', { stroke: INK, 'stroke-width': 1 });\n          P2(sv, 'M' + X(wx + ww / 2) + ' ' + Y(wy) + 'v' + r2(wh * k) + 'M' + X(wx) + ' ' + Y(wy - wh / 2) + 'h' + r2(ww * k), 'none', { stroke: '#ffffff', 'stroke-width': 1.4 }); }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the potted plants in the yard's look",
+    find: "        [[-1.3, 3.55], [1.3, 3.55]].forEach(([x, z]) => { const a = gp(x, z), k = a[2]; S('path', { d: 'M' + r2(a[0] - 0.17 * k) + ' ' + r2(a[1] - 0.36 * k) + 'H' + r2(a[0] + 0.17 * k) + 'L' + r2(a[0] + 0.13 * k) + ' ' + r2(a[1]) + 'H' + r2(a[0] - 0.13 * k) + 'Z', fill: '#c96a44' }, sv);\n          [[-0.12, -0.5, 0.14], [0.1, -0.54, 0.15], [0, -0.66, 0.15], [-0.04, -0.4, 0.12]].forEach(([dx, dy, r], i) => S('circle', { cx: r2(a[0] + dx * k), cy: r2(a[1] + dy * k), r: r2(r * k), fill: i % 2 ? '#4f9a3e' : '#5aa84a' }, sv)); [[-0.1, -0.58], [0.09, -0.62], [0.02, -0.46]].forEach(([dx, dy], i) => S('circle', { cx: r2(a[0] + dx * k), cy: r2(a[1] + dy * k), r: r2(0.04 * k + 0.4), fill: ['#ff6f91', '#ffd84a', '#ffffff'][i] }, sv)); });",
+    replace: "        // potted plants in the yard's look (the user 2026-12-15): terracotta pots with a rim, the hedge's round greens and flowers, outlined\n        [[-1.3, 3.55], [1.3, 3.55]].forEach(([x, z], pi) => { const a = gp(x, z), k = a[2], INK = YG.ST.INK, P2 = YG.ST.P, C = YG.ST.C;\n          const bl = [[-0.12, -0.48, 0.14], [0.11, -0.5, 0.14], [0, -0.64, 0.15], [-0.05, -0.38, 0.12], [0.09, -0.38, 0.11]];\n          P2(sv, bl.map(([dx, dy, r]) => C(a[0] + dx * k, a[1] + dy * k, r * k + 1.4)).join(''), INK);\n          P2(sv, bl.map(([dx, dy, r]) => C(a[0] + dx * k, a[1] + dy * k, r * k)).join(''), '#3f9e37');\n          P2(sv, bl.map(([dx, dy, r]) => C(a[0] + (dx - 0.03) * k, a[1] + (dy - 0.03) * k, r * k * 0.72)).join(''), '#6cc24f');\n          P2(sv, bl.filter((_, i) => i % 2 === 0).map(([dx, dy, r]) => C(a[0] + (dx - 0.06) * k, a[1] + (dy - 0.06) * k, r * k * 0.3)).join(''), '#aee87c');\n          [[-0.1, -0.56], [0.1, -0.6], [0.02, -0.44], [-0.14, -0.4]].forEach(([dx, dy], i) => { const fx = a[0] + dx * k, fy = a[1] + dy * k, fr = 0.022 * k + 0.6, col = [pi ? '#ffd1e8' : '#fff3a8', '#ffffff', pi ? '#fff3a8' : '#ffd1e8', '#d9c8ff'][i];\n            let f = ''; for (let j = 0; j < 5; j++) f += C(fx + Math.cos(j * 1.2566) * fr * 1.3, fy + Math.sin(j * 1.2566) * fr * 1.3, fr); P2(sv, f, col, { stroke: INK, 'stroke-width': 0.5 }); P2(sv, C(fx, fy, fr * 0.7), '#ffb84a'); });\n          P2(sv, 'M' + r2(a[0] - 0.16 * k) + ' ' + r2(a[1] - 0.3 * k) + 'H' + r2(a[0] + 0.16 * k) + 'L' + r2(a[0] + 0.12 * k) + ' ' + r2(a[1]) + 'H' + r2(a[0] - 0.12 * k) + 'Z', '#d9826a', { stroke: INK, 'stroke-width': 1.4, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + r2(a[0] - 0.19 * k) + ' ' + r2(a[1] - 0.38 * k) + 'H' + r2(a[0] + 0.19 * k) + 'V' + r2(a[1] - 0.29 * k) + 'H' + r2(a[0] - 0.19 * k) + 'Z', '#c56a4f', { stroke: INK, 'stroke-width': 1.4, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + r2(a[0] - 0.1 * k) + ' ' + r2(a[1] - 0.24 * k) + 'L' + r2(a[0] - 0.08 * k) + ' ' + r2(a[1] - 0.05 * k), 'none', { stroke: '#e9a28c', 'stroke-width': 1.6, 'stroke-linecap': 'round' }); });",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the watering can in the yard's look",
+    find: "        { const a = gp(1.75, 2.4), k = a[2]; S('path', { d: 'M' + r2(a[0] - 0.13 * k) + ' ' + r2(a[1]) + 'V' + r2(a[1] - 0.22 * k) + 'H' + r2(a[0] + 0.13 * k) + 'V' + r2(a[1]) + 'Z', fill: '#4fa8e8', stroke: '#2f78b8', 'stroke-width': 0.8 }, sv); S('path', { d: 'M' + r2(a[0] + 0.13 * k) + ' ' + r2(a[1] - 0.18 * k) + 'L' + r2(a[0] + 0.3 * k) + ' ' + r2(a[1] - 0.32 * k), stroke: '#2f78b8', 'stroke-width': r2(0.03 * k) }, sv); S('path', { d: 'M' + r2(a[0] - 0.08 * k) + ' ' + r2(a[1] - 0.22 * k) + 'Q' + r2(a[0]) + ' ' + r2(a[1] - 0.36 * k) + ' ' + r2(a[0] + 0.08 * k) + ' ' + r2(a[1] - 0.22 * k), stroke: '#2f78b8', 'stroke-width': 1, fill: 'none' }, sv); }",
+    replace: "        // a watering can in the yard's look (the user 2026-12-15): a round blue can, its spout and rose, its handle, outlined, a shine\n        { const a = gp(1.75, 2.4), k = a[2], INK = YG.ST.INK, P2 = YG.ST.P, X = v => r2(a[0] + v * k), Y = v => r2(a[1] - v * k);\n          P2(sv, 'M' + X(-0.07) + ' ' + Y(0.24) + 'Q' + X(0) + ' ' + Y(0.4) + ' ' + X(0.07) + ' ' + Y(0.24), 'none', { stroke: INK, 'stroke-width': r2(0.035 * k + 2.2), 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(-0.07) + ' ' + Y(0.24) + 'Q' + X(0) + ' ' + Y(0.4) + ' ' + X(0.07) + ' ' + Y(0.24), 'none', { stroke: '#4fa8e8', 'stroke-width': r2(0.035 * k), 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(0.1) + ' ' + Y(0.08) + 'L' + X(0.3) + ' ' + Y(0.26), 'none', { stroke: INK, 'stroke-width': r2(0.04 * k + 2.2), 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(0.1) + ' ' + Y(0.08) + 'L' + X(0.3) + ' ' + Y(0.26), 'none', { stroke: '#4fa8e8', 'stroke-width': r2(0.04 * k), 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(0.27) + ' ' + Y(0.22) + 'L' + X(0.35) + ' ' + Y(0.33) + 'L' + X(0.38) + ' ' + Y(0.25) + 'Z', '#ffcf33', { stroke: INK, 'stroke-width': 1, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + X(-0.14) + ' ' + Y(0) + 'V' + Y(0.18) + 'Q' + X(-0.14) + ' ' + Y(0.25) + ' ' + X(-0.07) + ' ' + Y(0.25) + 'H' + X(0.07) + 'Q' + X(0.14) + ' ' + Y(0.25) + ' ' + X(0.14) + ' ' + Y(0.18) + 'V' + Y(0) + 'Z', '#4fa8e8', { stroke: INK, 'stroke-width': 1.4, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + X(-0.14) + ' ' + Y(0.06) + 'H' + X(0.14), 'none', { stroke: '#2f78b8', 'stroke-width': 1.2 });\n          P2(sv, 'M' + X(-0.09) + ' ' + Y(0.08) + 'V' + Y(0.19), 'none', { stroke: '#bfe3ff', 'stroke-width': r2(0.025 * k + 0.6), 'stroke-linecap': 'round' }); }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the table 20% wider (0.6 -> 0.72 half width)",
+    find: "G = 8.2, TW = 0.6, Z0 = 0.55,",
+    replace: "G = 8.2, TW = 0.72, Z0 = 0.55,",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the net as wide as the table (it stuck out 6 cm each side)",
+    find: "{ const a = P(-TW - 0.06, TY, ZN), b2 = P(TW + 0.06, TY, ZN), c = P(TW + 0.06, TY + NH, ZN), d = P(-TW - 0.06, TY + NH, ZN);",
+    replace: "{ const a = P(-TW, TY, ZN), b2 = P(TW, TY, ZN), c = P(TW, TY + NH, ZN), d = P(-TW, TY + NH, ZN);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the net's strings",
+    find: "const x = -TW - 0.06 + (2 * TW + 0.12) * i / 30,",
+    replace: "const x = -TW + 2 * TW * i / 30,",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the net's rows",
+    find: "p = P(-TW - 0.06, y, ZN), q = P(TW + 0.06, y, ZN);",
+    replace: "p = P(-TW, y, ZN), q = P(TW, y, ZN);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the net's width in play",
+    find: "b.y < TY + NH + BR && Math.abs(b.x) < TW + 0.06)",
+    replace: "b.y < TY + NH + BR && Math.abs(b.x) < TW)",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the score plank at the top, level with the back button",
+    find: "style: 'position:absolute;left:50%;top:12.5%;transform:translateX(-50%);font-size:14px;padding:6px 12px;white-space:nowrap;'",
+    replace: "style: 'position:absolute;left:50%;top:3.4%;transform:translateX(-50%);font-size:14px;padding:6px 12px;white-space:nowrap;'",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: no coins pill top right (the user, 2026-12-15)",
+    find: "id: 'pong', land: true,",
+    replace: "id: 'pong', land: true, noScore: true,",
+  },
+  {
+    file: 'yard-games.js',
+    why: "a game without a coins pill (G.noScore: Ping-Pong's score is its own plank; the user, 2026-12-15)",
+    find: "const scP = D('div', { cls: 'yg-pill yg-score' }, pills, '0'),",
+    replace: "const scP = D('div', { cls: 'yg-pill yg-score', style: G.noScore ? 'display:none' : '' }, pills, '0'),",
+  },
 ];
 
 // A stroke under a small Gaussian blur (stdDeviation ~1.6), drawn instead as five see-through strokes of growing width

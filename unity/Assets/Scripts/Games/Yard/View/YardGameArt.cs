@@ -65,7 +65,7 @@ namespace SquishSquad.Games.Yard.View
         public bool Behind;
         // the animations' clocks (ms): the score's bump, each toast, the cards' pops
         string _score, _phase;
-        double _bumpAt = -1e9, _cardAt = -1e9;
+        double _bumpAt = -1e9, _cardAt = -1e9, _heartAt = -1e9; int _hearts = -1;
         readonly Dictionary<int, double> _toastAt = new Dictionary<int, double>();
         // (2026-12-13) the intro's note: what a locked style's tap says (the toy to buy), 2.4 s
         string _note; double _noteAt = -1e9;
@@ -236,13 +236,15 @@ namespace SquishSquad.Games.Yard.View
 
         /// <summary>A wooden plaque (the hub's, SdArt.Plaque) w x h (its lip in the last 3/43 of h) with `parts` centred on
         /// it; drawn in design dp, 43 tall.</summary>
-        static void WoodPill(UiSvg s, double w, double h, IList<(string text, string col)> parts, double gap = 0)
+        static void WoodPill(UiSvg s, double w, double h, IList<(string text, string col)> parts, double gap = 0, double lead = 0, string icon = null)
         {
             double k = h / 43, dw = w / k;
             var d = new UiSvg((float)dw, 43);
             Plaque(d, 0, 0, (float)dw, 40, 20);
             double tw = -gap; foreach (var p in parts) tw += UiSvg.BoxWidth(p.text, WoodText) + gap;
-            double x = (dw - tw) / 2, ty = (40 - UiSvg.LineBox(WoodText)) / 2;
+            // (lead: dp kept on the left for an icon, the words centred in the rest; icon: a counter's, drawn there)
+            double x = lead + (dw - lead - tw) / 2 - (lead > 0 ? 4 : 0), ty = (40 - UiSvg.LineBox(WoodText)) / 2;
+            if (icon != null && CounterIcons.TryGetValue(icon, out var ic)) d.Raw($"<g transform=\"translate(12 6) scale({F(28 / 24.0)})\">{ic}</g>");
             foreach (var p in parts)
             {
                 d.Text(p.text, (float)x, (float)ty, new TextStyle { Font = WoodText.Font, Size = WoodText.Size, LetterSpacing = WoodText.LetterSpacing, Color = p.col });
@@ -250,11 +252,39 @@ namespace SquishSquad.Games.Yard.View
             }
             s.Raw(Nest(d.Markup, s.NewId("wp") + "-", $"scale({F(k)})"));
         }
-        static double WoodPillW(IList<(string text, string col)> parts, double h, double gap = 0, double minText = 34)
+        static double WoodPillW(IList<(string text, string col)> parts, double h, double gap = 0, double minText = 34, double lead = 0)
         {
             double tw = -gap; foreach (var p in parts) tw += UiSvg.BoxWidth(p.text, WoodText) + gap;
-            return (Math.Max(minText, tw) + 2 * 16) * h / 43;
+            return (Math.Max(minText, tw) + 2 * 16 + lead) * h / 43;
         }
+        /// <summary>The counters' icons (ctx.timer(text, icon), the user 2026-12-15), 24 x 24, outlined dark brown as the
+        /// yard's drawings (YARD_SCENERY.md): a gold hoop, a goal with its ball, a hopscotch court, a trampoline.</summary>
+        static readonly Dictionary<string, string> CounterIcons = new Dictionary<string, string>
+        {
+            ["hoop"] = "<rect x=\"3\" y=\"1.5\" width=\"18\" height=\"12\" rx=\"1.6\" fill=\"#fffdf5\" stroke=\"#4b3b22\" stroke-width=\"1.6\"/><rect x=\"8.5\" y=\"5\" width=\"7\" height=\"5\" fill=\"none\" stroke=\"#e0a21c\" stroke-width=\"1.3\"/>"
+                + "<path d=\"M6 13.5 L8.4 21.5 M10 14 L11 21.8 M14 14 L13 21.8 M18 13.5 L15.6 21.5 M7.4 18 H16.6\" stroke=\"#ffffff\" stroke-width=\"1.3\" stroke-linecap=\"round\" fill=\"none\"/><path d=\"M8.2 21.5 H15.8\" stroke=\"#b9c4cf\" stroke-width=\"1\" stroke-linecap=\"round\"/>"
+                + "<ellipse cx=\"12\" cy=\"13.5\" rx=\"6.6\" ry=\"1.9\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"3.4\"/><ellipse cx=\"12\" cy=\"13.5\" rx=\"6.6\" ry=\"1.9\" fill=\"none\" stroke=\"#ffcf33\" stroke-width=\"1.8\"/>",
+            ["goal"] = "<path d=\"M2.5 20 V5 H21.5 V20\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"3.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M5 7.5 H19 M5 11 H19 M5 14.5 H19 M8.5 6 V19 M12 6 V19 M15.5 6 V19\" stroke=\"#c9d6e2\" stroke-width=\"0.9\"/>"
+                + "<path d=\"M2.5 20 V5 H21.5 V20\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"16.5\" cy=\"17.5\" r=\"4.6\" fill=\"#ffffff\" stroke=\"#4b3b22\" stroke-width=\"1.4\"/>"
+                + "<path d=\"M16.5 15.4 L18.3 16.7 L17.6 18.8 H15.4 L14.7 16.7 Z\" fill=\"#3a3a46\"/>",
+            ["hop"] = "<g stroke=\"#4b3b22\" stroke-width=\"1.3\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"15.5\" width=\"8\" height=\"7\" rx=\"1\" fill=\"#ffb3d1\"/><rect x=\"3.5\" y=\"8.5\" width=\"8.5\" height=\"7\" rx=\"1\" fill=\"#9fe0a8\"/>"
+                + "<rect x=\"12\" y=\"8.5\" width=\"8.5\" height=\"7\" rx=\"1\" fill=\"#ffe07a\"/><rect x=\"8\" y=\"1.5\" width=\"8\" height=\"7\" rx=\"1\" fill=\"#a9d4ff\"/></g>"
+                + "<path d=\"M10.4 6.2 L12 3.6 L13.6 6.2\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+            ["bounce"] = "<path d=\"M5 16.5 L3.5 22 M19 16.5 L20.5 22 M12 17.5 V22\" stroke=\"#4b3b22\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><ellipse cx=\"12\" cy=\"15.5\" rx=\"10\" ry=\"3.4\" fill=\"#3d4a8f\" stroke=\"#4b3b22\" stroke-width=\"1.4\"/>"
+                + "<ellipse cx=\"12\" cy=\"15.2\" rx=\"7.4\" ry=\"2.1\" fill=\"#5a6fd6\"/><path d=\"M12 11 V2.8 M8.6 6 L12 2.6 L15.4 6\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"3.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M12 11 V2.8 M8.6 6 L12 2.6 L15.4 6\" fill=\"none\" stroke=\"#ffcf33\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+            // the park's counters: a squish guessed right (a green tick badge), a friend helped (a plush face and its heart),
+            // a friend put to sleep (a moon and its z's)
+            ["right"] = "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#5cc96b\" stroke=\"#4b3b22\" stroke-width=\"1.5\"/><circle cx=\"12\" cy=\"10.6\" r=\"7.6\" fill=\"#7fdc8c\"/>"
+                + "<path d=\"M7 12.4 L10.6 16 L17.2 8.2\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M7 12.4 L10.6 16 L17.2 8.2\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+            ["helped"] = "<path d=\"M4.6 9.5 L4 3 L9.4 6.4 Z M19.4 9.5 L20 3 L14.6 6.4 Z\" fill=\"#ffc98a\" stroke=\"#4b3b22\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><ellipse cx=\"12\" cy=\"13\" rx=\"9\" ry=\"8\" fill=\"#ffc98a\" stroke=\"#4b3b22\" stroke-width=\"1.5\"/>"
+                + "<circle cx=\"8.8\" cy=\"12.6\" r=\"1.3\" fill=\"#4b3b22\"/><circle cx=\"15.2\" cy=\"12.6\" r=\"1.3\" fill=\"#4b3b22\"/><path d=\"M10.6 15.4 Q12 16.8 13.4 15.4\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"1.1\" stroke-linecap=\"round\"/>"
+                + "<circle cx=\"6.6\" cy=\"15.2\" r=\"1.3\" fill=\"#ff9bb5\"/><circle cx=\"17.4\" cy=\"15.2\" r=\"1.3\" fill=\"#ff9bb5\"/>"
+                + "<path d=\"M19.5 23.2 C16.6 21 15.4 19.6 15.4 18 C15.4 16.8 16.3 16 17.4 16 C18.3 16 19 16.5 19.5 17.3 C20 16.5 20.7 16 21.6 16 C22.7 16 23.6 16.8 23.6 18 C23.6 19.6 22.4 21 19.5 23.2 Z\" fill=\"#ff5a8a\" stroke=\"#4b3b22\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>",
+            ["snooze"] = "<path d=\"M13.5 3.5 A9 9 0 1 0 20.5 16.5 A7.2 7.2 0 0 1 13.5 3.5 Z\" fill=\"#ffd84a\" stroke=\"#4b3b22\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M15 2.5 H19.5 L15 7.5 H19.5 M19.6 9 H22.6 L19.6 12.4 H22.6\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M15 2.5 H19.5 L15 7.5 H19.5 M19.6 9 H22.6 L19.6 12.4 H22.6\" fill=\"none\" stroke=\"#8fb8ff\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+        };
         static string Ink(string col) => string.IsNullOrEmpty(col) || col == "#4a1a73" ? WOOD_INK : col;
 
         // ---- Squishdoku's top pill (SdArt.Pill / TopHeartX / TopBarX / Bar, in its dp): the wooden plaque with its hearts
@@ -324,20 +354,38 @@ namespace SquishSquad.Games.Yard.View
             if (!string.IsNullOrEmpty(u.Time))
             {
                 var parts = new[] { (u.Time, u.Hurry ? HURRY_INK : WOOD_INK) };
-                double w = WoodPillW(parts, ph);
-                o.Add(Svg("time|" + u.Time + u.Hurry, pr - w, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts); return s; }));
+                string ic = string.IsNullOrEmpty(u.TimeIcon) || !CounterIcons.ContainsKey(u.TimeIcon) ? null : u.TimeIcon;
+                double lead = ic != null ? 32 : 0, w = WoodPillW(parts, ph, 0, ic != null ? 20 : 34, lead);
+                o.Add(Svg("time|" + u.Time + u.Hurry + "|" + ic, pr - w, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts, 0, lead, ic); return s; }));
                 pr -= w + 1.6 * Cq;
             }
+            if (!string.IsNullOrEmpty(u.Score))   // (none: Ping-Pong, its score its own plank; the user, 2026-12-15)
             {
-                string sc = u.Score ?? "0";
+                string sc = u.Score;
                 var parts = new[] { (sc, WOOD_INK) };
-                double w = WoodPillW(parts, ph), x = pr - w;
-                // ygBump .35s ease-out: 1 -> 1.25 (40 %) -> 1
+                // the coins the game will pay, a coin on the left (the user, 2026-12-15): the coin zooms in and out as coins come in
+                // (ygBump's .35 s ease-out, 1 -> 1.35 (40 %) -> 1), the plaque stays still
+                const double CL = 32;
+                double w = WoodPillW(parts, ph, 0, 20, CL), x = pr - w, kd = ph / 43, cs = 30 * kd;
                 double bu = (now - _bumpAt) / 350, kk = 1;
-                if (bu >= 0 && bu < 1) { double e = EaseOut(bu); kk = e < 0.4 ? 1 + 0.25 * (e / 0.4) : 1.25 - 0.25 * ((e - 0.4) / 0.6); }
-                o.Add(Svg("score|" + sc, x, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts); return s; }, 8, 1, About(x + w / 2, cy, kk)));
+                if (bu >= 0 && bu < 1) { double e = EaseOut(bu); kk = e < 0.4 ? 1 + 0.35 * (e / 0.4) : 1.35 - 0.35 * ((e - 0.4) / 0.6); }
+                o.Add(Svg("score|" + sc, x, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts, 0, CL); return s; }));
+                double ccx = x + (11 + 15) * kd, ccy = cy - ph * 20 / 43 + 20 * kd;
+                o.Add(Svg("score-coin", ccx - cs / 2, ccy - cs / 2, cs, cs, s => { s.Raw(CoinSvg(0, 0, cs)); return s; }, 8, 1, About(ccx, ccy, kk)));
                 pr = x - gap;
             }
+            // 3 hearts top middle (ctx.hearts: Hoop Shot, Penalty Kick, Hopscotch, Bounce Up; the user, 2026-12-15): Squishdoku's
+            // pill without its bar, shaking as one is lost, as the park games'
+            if (u.Hearts >= 0)
+            {
+                if (_hearts >= 0 && u.Hearts < _hearts && !Behind) _heartAt = now;
+                _hearts = u.Hearts;
+                double hk = CribK, hw = PillDWFor(false) * hk, hh = PillDH * hk, hx = G.FX + (G.FW - hw) / 2, hy = PillY;
+                double ht = now - _heartAt, sh = ht < 500 ? Math.Sin(ht / 28) * 1.2 * Cq * (1 - ht / 500) : 0;
+                int n = Math.Max(0, Math.Min(3, u.Hearts));
+                o.Add(Svg("hearts|" + n, hx, hy, hw, hh, s => { TopPill(s, hk, n, 0, false); return s; }, 8, 1, Affine.Translate(sh, 0)));
+            }
+            else _hearts = -1;
             // the name: the crib's RoomTitle (26 design dp, its box 40.9 tall), after the button, centred on its face; a
             // long name shrinks to end before the plaques
             const float TH = 40.890625f;

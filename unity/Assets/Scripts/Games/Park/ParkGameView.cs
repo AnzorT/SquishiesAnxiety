@@ -96,6 +96,9 @@ namespace SquishSquad.Games.Park
             _stN = n; _stS = Game is IParkCounted pc ? Num(n) + " " + (n == 1 ? pc.CountUnit.TrimEnd('s') : pc.CountUnit) : Num(n);
             return _stS;
         }
+        long _ctN = -1, _cnN = -1; string _ctS, _cnS;
+        string CounterText(long n) { if (n != _ctN) { _ctN = n; _ctS = Num(n); } return _ctS; }
+        string CoinsText(long n) { if (n != _cnN) { _cnN = n; _cnS = Num(n); } return _cnS; }
         string LevelLine()
         {
             var tw = Game.Twists; var lv = new List<string>();
@@ -138,10 +141,12 @@ namespace SquishSquad.Games.Park
             DrawBursts(now);
             if (Phase == "intro") IntroTitle();
             // the yard's top bar, hint, toasts, sheet or results
-            _ui.Score = ScoreText(Run.Score);
+            // the top-right pill (2026-12-15, the user): the coins the run pays so far, with the coin that bumps as they come in;
+            // or what the game counts, with its icon (Who's Squished, Squish Elevator, Seesaw Snooze: IParkCounter)
+            if (Game is IParkCounter ct) { _ui.Score = ""; _ui.Time = CounterText(ct.Counter); _ui.TimeIcon = ct.CounterIcon; }
+            else { _ui.Score = CoinsText(Game is IParkCounted pc ? pc.CoinsFor(Run.Score) : Coins(Run.Score, Run.Level)); _ui.Time = ""; _ui.TimeIcon = ""; }
             // (2026-12-14, the user: the park games' widgets where Squishdoku has them: "Level n" by the back button with
             // the game's name in the chip under it, the hearts and the level bar in the wooden pill at the top centre)
-            _ui.Time = "";
             _ui.Title = Phase == "intro" ? Game.Title : "Level " + Run.Level.ToString(CultureInfo.InvariantCulture);
             _ui.Chip = Phase == "intro" ? "" : Game.Title.ToUpperInvariant();
             _ui.Hint = Phase == "play" && _twist == null ? Game.Hint : null;

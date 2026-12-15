@@ -119,8 +119,10 @@
       // whole stage: the same elements, without walking the game's SVG layers each frame)
       o.phase = /yg-show/.test(oc) ? (/yg-intro/.test(oc) ? 'intro' : ov.querySelector('.yg-res') ? 'result' : 'card') : 'play';
       var tm = q('.yg-time');
-      o.ttl = txt(q('.yg-ttl')); o.score = txt(q('.yg-score')); o.time = tm && tm.style.display !== 'none' ? txt(tm) : ''; o.hurry = cls(tm, 'yg-hurry');
+      var scE = q('.yg-score'); o.ttl = txt(q('.yg-ttl')); o.score = scE && scE.style.display === 'none' ? '' : txt(scE); o.time = tm && tm.style.display !== 'none' ? txt(tm) : ''; o.hurry = cls(tm, 'yg-hurry');
       o.hint = txt(q('.yg-hint'));
+      // 3 hearts (ctx.hearts: -1 none) and the time pill's icon (ctx.timer(text, icon): a counter's)
+      var hh = q('.yg-hud'), ha = hh ? hh.getAttribute('data-hearts') : null; o.hearts = ha == null || ha === '' ? -1 : +ha; o.icon = tm ? tm.getAttribute('data-icon') || '' : '';
       // the games' own: pills (Penalty Kick's marks, Cornhole's wind, Ping-Pong's score) and buttons (Hopscotch)
       o.extra = [];
       var hud = q('.yg-hud');

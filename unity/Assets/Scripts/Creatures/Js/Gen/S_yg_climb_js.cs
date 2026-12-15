@@ -407,7 +407,7 @@ return default;
 pill_199 = Fn((V _self280, int _argc281, V _a283, V _a284, V _a285, V _a286, V[] _rest282) => {
 MC[] _mc287 = _mc;
 if (_self280.IsNullish) _self280 = GlobalV;
-InvokeC(ctx_130, "timer", ref _mc287[5], ((V)(JsStrBuf.Begin().S("Hoops ").V(climbed_174).End())));
+InvokeC(ctx_130, "timer", ref _mc287[5], ((V)(ToStrS(climbed_174))), ((V)("hoop")));
 return default;
 }, 0, "pill", false);
 pillXY_200 = FnTup((V _self288, int _argc289, V _a291, V _a292, V _a293, V _a294, V[] _rest290) => {

@@ -20,6 +20,9 @@ namespace SquishSquad.Games.Yard
         /// <summary>A chip under the title (the crib games' tier chip: the park games' name under "Level n"), its colour.</summary>
         public string Chip = "", ChipColor = "#e8681c";
         public bool Hurry;
+        /// <summary>Hearts left (ctx.hearts; shown top middle, Squishdoku's pill), -1 when the game has none; the time pill's
+        /// icon (ctx.timer(text, icon): a counter's, e.g. "hoop", "goal", "hop", "bounce"; the user, 2026-12-15).</summary>
+        public int Hearts = -1; public string TimeIcon = "";
         public sealed class Pill { public string Css, Text; public List<(string text, string color)> Spans = new List<(string, string)>(); }
         public sealed class Button { public string Label, Color, Css, Icon; }
         public sealed class Buttons { public string Css; public List<Button> List = new List<Button>(); }
@@ -204,7 +207,8 @@ namespace SquishSquad.Games.Yard
         {
             var json = Ask("ui");
             var o = Rt.Invoke(Rt.G("JSON"), "parse", json);
-            var u = new YardUi { W = N(o, "W"), H = N(o, "H"), Phase = S(o, "phase"), Title = S(o, "ttl"), Score = S(o, "score"), Time = S(o, "time"), Hint = S(o, "hint"), Hurry = Rt.Truthy(Rt.Get(o, "hurry")) };
+            var u = new YardUi { W = N(o, "W"), H = N(o, "H"), Phase = S(o, "phase"), Title = S(o, "ttl"), Score = S(o, "score"), Time = S(o, "time"), Hint = S(o, "hint"), Hurry = Rt.Truthy(Rt.Get(o, "hurry")), TimeIcon = S(o, "icon") };
+            { var hv = Rt.Get(o, "hearts"); u.Hearts = hv.IsNullish ? -1 : (int)Rt.ToNum(hv); }
             foreach (var e in Each(o, "extra"))
             {
                 if (S(e, "kind") == "pill")

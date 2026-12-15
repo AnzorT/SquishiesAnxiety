@@ -58,6 +58,15 @@ namespace SquishSquad.Games.Park
         double EndMs { get; }
     }
 
+    /// <summary>A game whose top-right pill counts something other than coins, with its icon (2026-12-15, the user: Who's
+    /// Squished counts the squishes guessed right, Squish Elevator the friends helped, Seesaw Snooze the friends put to sleep).</summary>
+    public interface IParkCounter
+    {
+        long Counter { get; }
+        /// <summary>The icon's name in YardGameArt's counter icons.</summary>
+        string CounterIcon { get; }
+    }
+
     public interface IParkCounted
     {
         /// <summary>What the counter counts ("hugs").</summary>

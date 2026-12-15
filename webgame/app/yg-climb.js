@@ -114,7 +114,7 @@
       const range = () => { const c = LW / 2; return [Math.max(RR + 14, c - 250), Math.min(LW - RR - 14, c + 250)]; }, speed = () => Math.min(420, 190 + 9 * climbed);
       // a new target starts at the end of its sweep nearer the next hoop, so it gets to the hoop first
       function newMarker() { const [lo, hi] = range(), o = next(), right = !o || o.x >= LW / 2; mk = { x: right ? hi : lo, dir: right ? -1 : 1, stop: false, t: 0 }; }
-      function pill() { ctx.timer('Hoops ' + climbed); }
+      function pill() { ctx.timer(String(climbed), 'hoop'); }   // (a hoop icon, the number: the user, 2026-12-15)
       function pillXY() { try { const st = fg.parentNode, p = st.querySelector('.yg-score'), r = p && p.getBoundingClientRect(), R = st.getBoundingClientRect(); if (r && r.width > 0 && R.width > 0) return [(r.left + r.width / 2 - R.left) / R.width * W, (r.top + r.height / 2 - R.top) / R.height * H]; } catch (e) {} return [W - 120, 30]; }
       // a tap stops the target and throws: up to APEX above the higher end, then down onto the target
       function down() { const o = next(); if (!ctx.playing || fly || dead || !o) return;

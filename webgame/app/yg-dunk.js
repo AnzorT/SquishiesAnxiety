@@ -159,6 +159,9 @@
         fill: 'none', stroke: '#7a3410', 'stroke-width': 1.3, 'stroke-linecap': 'round', opacity: 0.85 }, ballS);
       const me = ctx.creature(ctx.playerKey, { yaw: 14 });
       // ---------- state ----------
+      // bk: the ball's size as drawn: smaller in the paws (dribbling and the wind-up: the full ball is as big as the creature's
+      // paw is high, so it rose over it; the user, 2026-12-15), back to full as it's thrown (the flight is the full ball's)
+      const BK = 0.66; let bk = BK;
       let start0 = 0, b, phase, cam, hoops, coins, smooth, mult, made, real, facing, dead, won, tapped, t, trail, trailT, flapT, denyT, told, kid, wind, spd, dribU, live = false, crown = false, bestRun = 0, ballIn = null, lastTm = 0, settled = false, fly = [];
       try { crown = localStorage.getItem(LS + '.crown') === '1'; bestRun = +localStorage.getItem(LS + '.run') || 0; } catch (e) {}
       const size = i => i >= REAL ? 1 : 1 + (BIG - 1) * Math.pow(1 - i / REAL, 1.5), multOf = n => n < 3 ? 1 : 2, target = () => hoops.find(o => !o.scored), X = x => (x - cam) * s;
@@ -227,7 +230,7 @@
         for (let j = 1; j <= 2; j++) { const f = j / 3, w = lerp(R, bw, f); p += 'M' + r2(-w) + ' ' + r2(y + d * f) + 'L' + r2(w) + ' ' + r2(y + d * f); } return p; }
       function dropHoop(o) { o.gB.remove(); o.gF.remove(); }
       // ---------- the HUD: the score pill is the coins; the second pill says which hoop (and the double) ----------
-      function pill() { const o = target(); ctx.timer((mult > 1 ? '×2 · ' : '') + 'Hoop ' + (o ? o.i + 1 : LAST + 1)); }
+      function pill() { const o = target(); ctx.timer((mult > 1 ? '×2 · ' : '') + (o ? o.i + 1 : LAST + 1), 'hoop'); }   // (a hoop icon, the number: the user, 2026-12-15)
       function pillXY() { try { const st = fg.parentNode, p = st.querySelector('.yg-score'), r = p && p.getBoundingClientRect(), R = st.getBoundingClientRect(); if (r && r.width > 0 && R.width > 0) return [(r.left + r.width / 2 - R.left) / R.width * W, (r.top + r.height / 2 - R.top) / R.height * H]; } catch (e) {} return [W - 120, 30]; }
       // ---------- physics (the prototype's): forward speed creeps up as you go (108 -> 148); when the hoops face you there's no board
       // to stop the ball, so it drops back to 112 and creeps up slower (+0.5 a hoop, to 132). Eased, so the ball never jerks ----------
@@ -289,7 +292,7 @@
       // the ball up over its head and lets go where the game starts); then it runs under the next hoop, watches the ball and reacts ----------
       const rigAt = (rx, ry) => [kid.x + (rx - 50) * RU, GROUND - kid.hop + (ry - FOOT) * RU];
       function dribble(dt) {
-        if (phase === 'dribble') { const top = rigAt(0, 60)[1], bot = GROUND - RB, u = (t % 0.5) / 0.5, d = Math.abs(2 * u - 1);
+        if (phase === 'dribble') { const top = rigAt(0, 60)[1] + RB * BK * 0.7, bot = GROUND - RB * BK, u = (t % 0.5) / 0.5, d = Math.abs(2 * u - 1);
           if (dribU < 0.5 && u >= 0.5 && live) SFX.thud(); dribU = u; b.y = bot - (bot - top) * d * (2 - d); b.x = rigAt(86, 0)[0]; b.rot += dt * 2; return; }
         const w = wind, [T1, T2, T3] = WIND, chest = rigAt(50, 70), up = rigAt(50, 14); w.t += dt;
         if (w.t < T1) { const p = SM(w.t / T1); b.x = lerp(w.x, chest[0], p); b.y = lerp(w.y, chest[1], p); }
@@ -328,6 +331,7 @@
         me.pose(E); if (k.run) me.walk(dt * 1000, k.run, 0); me.yaw(yaw); }
       // ---------- drawing this frame ----------
       function view(dt) {
+        { const want = phase === 'dribble' || phase === 'windup' || !live ? BK : 1; bk += (want - bk) * Math.min(1, (dt || 0) * 7); }
         for (const w of rows) YG.set(w.g, 'transform', 'translate(' + r2(-(((cam * s * w.k) % w.tw) + w.tw) % w.tw) + ' 0)');
         for (const o of hoops) { const tr = 'translate(' + r2(X(o.x)) + ' 0) scale(' + r2(s) + ')'; YG.set(o.gB, 'transform', tr); YG.set(o.gF, 'transform', tr);
           if (o.sway !== o.netSw) { o.netSw = o.sway; o.net.setAttribute('d', netD(o)); } }
@@ -338,9 +342,9 @@
         // the ball: behind the net while it's in a rim, else in front
         const inside = hoops.some(o => Math.abs(b.x - o.x) < o.RR && b.y > o.y - RB && b.y < o.y + o.RR * 1.2), slot = inside ? slotA : slotB;
         if (ballIn !== slot) { ballIn = slot; slot.appendChild(ballB); slot.appendChild(ballS); }
-        const kq = cl((t - flapT) / 0.18, 0, 1), sq = 1 + 0.16 * Math.sin(kq * Math.PI), bx = r2(X(b.x)), by = r2(b.y * s), sc = ' scale(' + r2(1 / Math.sqrt(sq)) + ' ' + r2(sq) + ')';
+        const kq = cl((t - flapT) / 0.18, 0, 1), sq = 1 + 0.16 * Math.sin(kq * Math.PI), bx = r2(X(b.x)), by = r2(b.y * s), sc = ' scale(' + r2(bk / Math.sqrt(sq)) + ' ' + r2(bk * sq) + ')';
         YG.set(ballB, 'transform', 'translate(' + bx + ' ' + by + ')' + sc); YG.set(ballS, 'transform', 'translate(' + bx + ' ' + by + ')' + sc + ' rotate(' + Math.round(b.rot * 57.3 % 360) + ')');
-        const hg = cl(1 - (GROUND - RB - b.y) / 160, 0.25, 1); YG.set(shB, 'cx', bx); YG.set(shB, 'cy', r2(GROUND * s + 2)); YG.set(shB, 'rx', r2(RB * s * hg)); YG.set(shB, 'opacity', r2(0.2 * hg));
+        const hg = cl(1 - (GROUND - RB - b.y) / 160, 0.25, 1); YG.set(shB, 'cx', bx); YG.set(shB, 'cy', r2(GROUND * s + 2)); YG.set(shB, 'rx', r2(RB * s * hg * bk)); YG.set(shB, 'opacity', r2(0.2 * hg));
         // a short trail behind the flying ball
         let d = ''; if (phase === 'play' || phase === 'throw' || phase === 'over') trail.forEach(([x, y], i) => { const r = r2(0.8 + 1.6 * i / trail.length) ; d += 'M' + r2(X(x) - r) + ' ' + r2(y * s) + 'a' + r + ' ' + r + ' 0 1 0 ' + r2(2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + r2(-2 * r) + ' 0'; });
         YG.set(trailP, 'd', d || 'M0 0');
@@ -358,7 +362,7 @@
       function reset() {
         if (hoops) hoops.forEach(dropHoop); fly.forEach(p => p.g.remove()); fly = [];
         b = { x: KX + 36, y: GROUND - 32, vy: 0, kx: 0, vx: 0, rot: 0, free: 0, lock: -1, lockT: 0, dead: false };
-        phase = 'dribble'; hoops = []; coins = 0; smooth = 0; mult = 1; made = 0; real = start0 >= REAL ? 1 : 0; facing = start0 >= FACE ? 1 : 0; dead = false; won = false; tapped = false; settled = false;
+        phase = 'dribble'; bk = BK; hoops = []; coins = 0; smooth = 0; mult = 1; made = 0; real = start0 >= REAL ? 1 : 0; facing = start0 >= FACE ? 1 : 0; dead = false; won = false; tapped = false; settled = false;
         t = 0; trail = []; trailT = 0; flapT = -9; denyT = -9; told = -1; dribU = 0; wind = null; kid = { x: KX, hop: 0, st: 'dribble', t: 0, ph: 0, big: false, dir: 1, run: 0 };
         hoops.push(nextHoop(null)); for (let i = 0; i < 3; i++) more(); spd = speedFor(hoops[0]); cam = KX + 14 - LW * LEAD; ballIn = null; view(0);
       }

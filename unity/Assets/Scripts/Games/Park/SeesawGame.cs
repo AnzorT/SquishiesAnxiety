@@ -15,7 +15,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class SeesawGame : IParkGame, IParkCounted
+    public sealed class SeesawGame : IParkGame, IParkCounted, IParkCounter
     {
         const double PX = 640, PY = 520, GAP = 100, MAXA = 18, DANGER = 10, K = 1.15, BASEY = -22;
         const int SLOTS = 5;
@@ -36,6 +36,8 @@ namespace SquishSquad.Games.Park
             "Tilted too long and the low side slides off: a heart. After a nap they leave happy: a coin for each weight!",
         };
         public string CountUnit => "coins";
+        public long Counter => _naps;
+        public string CounterIcon => "snooze";
         public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
         public int MaxLevel => 0;
         public int PerLevel => 5;
