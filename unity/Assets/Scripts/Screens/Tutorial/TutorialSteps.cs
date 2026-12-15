@@ -22,5 +22,14 @@ namespace SquishSquad.Screens
         /// <summary>Whether the tutorial is over for this profile as far as the rest of the app is concerned (not at a step
         /// this build runs).</summary>
         public static bool Over(IDictionary<string, object> profile) => StepOf(profile) < 0;
+
+        /// <summary>The welcome gift has been paid (`tutPaid.gift`).</summary>
+        public static bool GiftPaid(IDictionary<string, object> profile) =>
+            profile != null && profile.TryGetValue("tutPaid", out var o) && o is IDictionary<string, object> d && d.TryGetValue("gift", out var g) && g is bool b && b;
+
+        /// <summary>The welcome gift is still to be opened: the menu's wallet shows 0 coins and 0 gems till then (the user,
+        /// 2026-12-15: "the game should show in the background that the user has 0 gems and coins and only after he opens
+        /// the gift they will be added").</summary>
+        public static bool GiftWaiting(IDictionary<string, object> profile) => StepOf(profile) == 0 && !GiftPaid(profile);
     }
 }

@@ -29,7 +29,7 @@ namespace SquishSquad.Menu
         public static double XpPerLevel = 100;   // config/levels' xpPerLevel (App/LevelsConfig; default: functions/squad.js DEFAULT_LEVELS)
         public const double StartGems = 600;    // functions/squad.js START.gems: a profile without `gems` yet
 
-        static double Num(object v) => v is double d && !double.IsNaN(d) && !double.IsInfinity(d) ? d : v is long l ? l : v is int i ? i : 0;
+        public static double Num(object v) => v is double d && !double.IsNaN(d) && !double.IsInfinity(d) ? d : v is long l ? l : v is int i ? i : 0;
 
         public static double XpToNext(double L) => XpPerLevel * (Math.Max(1, Math.Floor(L)) + 1);
         public static double XpToReach(double L) => L <= 1 ? 0 : XpPerLevel * (L * (L + 1) - 2) / 2;
@@ -60,8 +60,13 @@ namespace SquishSquad.Menu
             var (lv, into, need) = PlayerLevel(PxpOf(p));
             p.TryGetValue("coins", out var c);
             p.TryGetValue("gems", out var g);
-            return new HudValues { Coins = Num(c), Gems = g == null ? StartGems : Num(g), Level = lv, Into = into, Need = need, HasXp = true };
+            var v = new HudValues { Coins = Num(c), Gems = g == null ? StartGems : Num(g), Level = lv, Into = into, Need = need, HasXp = true };
+            return Shown != null ? Shown(p, v) : v;
         }
+
+        /// <summary>What the wallet shows instead (App/Tutorial: 0 coins and 0 gems till the welcome gift is opened); null:
+        /// as the profile has it.</summary>
+        public static Func<IDictionary<string, object>, HudValues, HudValues> Shown;
 
         /// <summary>Number(n).toLocaleString('en-US'): 1,234,567 (up to 3 decimals).</summary>
         public static string Fmt(double n)

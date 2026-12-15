@@ -1,6 +1,6 @@
 // The first-run tutorial (TUTORIAL_PLAN.md, agreed with the user 2026-12-15): Mittens shows a new player round, step by
-// step, over whatever screen is up. Built so far: step 0 (hi, and the welcome gift: 600 gems and 200 coins flying into
-// their counters) and step 1 (PLAY, the Game Park's cards, Squish Time in 2D, earn 100 coins, back out). The steps after
+// step, over whatever screen is up. Built so far: step 0 (hi, and the welcome gift: a treasure chest that bursts open
+// in a flash, the menu's wallet going from 0 to what the player has) and step 1 (PLAY, the Game Park's cards, Squish Time in 2D, earn 100 coins, back out). The steps after
 // are TUTORIAL_PLAN's next phases: a profile at a step this build doesn't have yet runs nothing (the app as before).
 //   Who: a new account (UserData.CreateUserProfile and the server's sign-in with a provider write `tut: "0"`); an old
 //   profile has no `tut` and never gets it. Settings' Replay (developer mode) writes "start": step 0 again, the gift not
@@ -53,6 +53,21 @@ namespace SquishSquad.App
         /// <summary>Squish Time's "ouch" for fast jabs is off.</summary>
         public static bool NoPunish => Running;
 
+        // ---- the wallet before the welcome gift ------------------------------------------------------------------------------
+        // The menu shows 0 coins and 0 gems till the gift is opened (TutorialSteps.GiftWaiting); under the gift's flash they
+        // become what the player has, the gift's coins counted in even before the write that pays them comes back.
+        static bool _walletOpen;
+        /// <summary>Goes up when what the wallet shows changes (AppFlow gives the menu the profile again).</summary>
+        public static int WalletSeq;
+        static HudValues Wallet(IDictionary<string, object> p, HudValues v)
+        {
+            bool paid = TutorialSteps.GiftPaid(p);
+            if (!_walletOpen && TutorialSteps.GiftWaiting(p)) { v.Coins = 0; v.Gems = 0; }
+            else if (_walletOpen && _paying && !paid) v.Coins += GiftCoins;
+            return v;
+        }
+        static bool _paying;
+
         /// <summary>This frame's press is the tutorial's: the screen under it skips it (a press that starts off what's lit,
         /// till it's lifted). Read it where the screen reads its touches.</summary>
         public static bool Blocks { get { Poll(); return _swallow; } }
@@ -92,6 +107,7 @@ namespace SquishSquad.App
             go.transform.localPosition = new Vector3(Off, 0, 0);
             DontDestroyOnLoad(go);
             _it = go.AddComponent<Tutorial>();
+            HudValues.Shown = Wallet;
         }
 
         /// <summary>The step a profile is at that this build runs (0 .. LastBuilt), else -1.</summary>
@@ -170,6 +186,7 @@ namespace SquishSquad.App
             _cam.enabled = true;
             _on = true;
             _step = step;
+            if (step == 0) { _walletOpen = false; _paying = false; }
             Debug.Log("[Tutorial] step " + step);
             Go(step == 0 ? "hi" : "play");
         }
@@ -220,21 +237,21 @@ namespace SquishSquad.App
                 case "gift":
                 {
                     v.Say(null); v.ShowGuide(false, false);
-                    var hud = MenuScreen.Instance?.HudNumbers;
                     var pills = MenuScreen.Instance?.PillsDp;
                     if (pills.HasValue) v.GiftCounters(pills.Value.coins.x, pills.Value.coins.y, pills.Value.gems.x, pills.Value.gems.y);
-                    v.Gift(hud?.coins ?? 250, GiftCoins, 0, GiftGems);
+                    var (coins, gems) = GiftAmounts();
+                    _giftCoins = coins; _giftGems = gems;
+                    v.Gift(coins, gems);
                     break;
                 }
                 case "gift-open":
                     v.Hand(null, null);
                     v.OpenGift();
-                    PayGift();
                     break;
                 case "gift-done":
                     v.EndGift();
                     v.ShowGuide(true, false);
-                    v.Say("*600 gems* and *200 coins*, all yours! Now let's go play!");
+                    v.Say($"*{HudValues.Fmt(_giftGems)} gems* and *{HudValues.Fmt(_giftCoins)} coins*, all yours! Now let's go play!");
                     break;
 
                 // step 1: PLAY, the park's cards, Squish Time
@@ -348,7 +365,14 @@ namespace SquishSquad.App
                     if (Since > 900 && Since < 1000) { var b = v.GiftBox; v.Hand(b.Cx + 10, b.Cy + 10); }
                     if (Since > 700 && tap) Go("gift-open");
                     break;
-                case "gift-open": if (v.GiftDone) Go("gift-done"); break;
+                case "gift-open":
+                    // under the flash: the chest opens, the wallet fills, the gift is paid
+                    if (v.GiftRevealed && !_walletOpen) { PayGift(); _walletOpen = true; WalletSeq++; }
+                    // (the pills change width with their new numbers: the "+N" stay by them)
+                    var pills = MenuScreen.Instance?.PillsDp;
+                    if (pills.HasValue) v.GiftCounters(pills.Value.coins.x, pills.Value.coins.y, pills.Value.gems.x, pills.Value.gems.y);
+                    if (v.GiftDone) Go("gift-done");
+                    break;
                 case "gift-done": if (tap) { _step = 1; Go("play"); } break;
 
                 case "play":
@@ -415,6 +439,18 @@ namespace SquishSquad.App
         }
 
         // ---- the profile -------------------------------------------------------------------------------------------------
+        double _giftCoins, _giftGems;
+        // what the gift shows it gives: all the player will have (the wallet goes up from 0 to it): the coins a new squad
+        // starts with and the gift's 200, and the starting gems (an offline or lab run: the sign-up's 250 and 600)
+        static (double coins, double gems) GiftAmounts()
+        {
+            var p = CharactersPageLink.Get()?.Profile;
+            if (p == null) return (250 + GiftCoins, GiftGems);
+            p.TryGetValue("coins", out var c); p.TryGetValue("gems", out var g);
+            double coins = HudValues.Num(c) + (TutorialSteps.GiftPaid(p) ? 0 : GiftCoins);
+            return (coins, g == null ? HudValues.StartGems : HudValues.Num(g));
+        }
+
         // the welcome gift's 200 coins, with the step moved on and its mark, in one write (never twice: a replay or a
         // second device finds the mark). The 600 gems are the starting gems every new squad gets (functions/squad.js START:
         // a profile without `gems` has them; only the server writes gems).
@@ -422,13 +458,14 @@ namespace SquishSquad.App
         {
             var p = CharactersPageLink.Get();
             if (PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid) || p.Profile == null) return;
-            bool paid = p.Profile.TryGetValue("tutPaid", out var o) && o is IDictionary<string, object> d && d.TryGetValue("gift", out var g) && g is bool b && b;
+            bool paid = TutorialSteps.GiftPaid(p.Profile);
             var f = new Dictionary<string, object> { { "tut", "1" } };
             if (!paid)
             {
                 f["tutPaid.gift"] = true;
                 f["coins"] = Backend.FieldValue.Increment(GiftCoins);
                 f["totalEarned"] = Backend.FieldValue.Increment(GiftCoins);
+                _paying = true;
             }
             _ = p.Fb.Data.UpdateProfile(p.Uid, f);
         }

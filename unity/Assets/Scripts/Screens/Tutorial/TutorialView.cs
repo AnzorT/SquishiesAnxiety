@@ -1,8 +1,8 @@
 // The first-run tutorial's look (TUTORIAL_PLAN.md, the user's spec of 2026-12-15): the screen dimmed with the target lit
 // (a hole in the dim with a glowing ring round it), a hand tapping the target, the guide (the live Mittens rig, idle,
 // his paws moving and his mouth talking while his line types out) at a side of the screen with a speech bubble by his
-// mouth, a goal bar (Squish Time's "earn 100 coins") and the welcome gift (a box that drops in, wiggles and opens:
-// the coins and gems fly into their counters, Screens/Common/PurseFly). App/Tutorial drives it step by step over every
+// mouth, a goal bar (Squish Time's "earn 100 coins") and the welcome gift (a treasure chest that drops in, shakes
+// and bursts open in a white flash, heaped with coins and gems). App/Tutorial drives it step by step over every
 // screen (its own camera) and decides what can be tapped.
 // Speed (OPTIMIZATION.md): the dim is four one-colour pieces round the hole (UiPiece.SetColor) and one small picture of
 // its rounded corners; every other part is a picture drawn once (kept by its key) and then only moved, scaled, faded or
@@ -203,51 +203,47 @@ namespace SquishSquad.Screens
         const float GoalW = 270, GoalH = 50, BarX = 50, BarY = 31, BarW = 206, BarH = 11;
 
         // ---- the welcome gift -----------------------------------------------------------------------------------------------
-        // ms from the drop: it lands (DROP), wiggles every WIGGLE ms till it's tapped; opened: the lid flies (OPEN), the rays
-        // and the burst, the coins and the gems fly from it (PurseFly), then it fades
-        double _giftAt = -1, _openAt = -1;
-        double _coins0, _coinsAdd, _gems0, _gemsAdd;
-        PurseFly _coinFly, _gemFly;
-        bool _gemsStarted;
-        const float GiftS = 120;
+        // A treasure chest of coins and gems (the user, 2026-12-15: not a present box, no coins flying): it drops in and
+        // waits, wobbling, twinkling; tapped, it shakes harder and harder with light leaking from under its lid, then bursts
+        // open in a white flash. Under the flash the menu's wallet goes from 0 to what the gift gives (App/Tutorial,
+        // TutorialSteps.GiftWaiting); as it clears the chest stands open, heaped with coins and gems, its rays turning, the
+        // two amounts under it and "+N" by each counter.
+        double _giftAt = -1, _openAt = -1, _endAt = -1;
+        double _giftCoins, _giftGems;
+        string _coinsPlus = "", _gemsPlus = "";
+        const float ChestW = 160, ChestH = 150;
+        /// <summary>ms from the tap: the shake, the flash at its brightest (the chest opens and the wallet is filled under
+        /// it), the flash gone, the gift done.</summary>
+        public const double ShakeMs = 680, RevealMs = 820, ClearMs = 1600, GiftMs = 3400;
         float _cpx = float.NaN, _cpy, _gpx = float.NaN, _gpy;
-        /// <summary>Where the counters the gift fills are on the screen (their top-left, dp: the menu's own coin and gem pills):
-        /// they count up over them (NaN: at the top right, as the spin's).</summary>
+        /// <summary>Where the menu's coin and gem counters are (their top-left, dp): the "+N" come up by them.</summary>
         public void GiftCounters(float coinsX, float coinsY, float gemsX, float gemsY) { _cpx = coinsX; _cpy = coinsY; _gpx = gemsX; _gpy = gemsY; }
-        /// <summary>The gift drops in: `coins` and `gems` will fly when it's opened (counting up from coins0 / gems0).</summary>
-        public void Gift(double coins0, double coins, double gems0, double gems)
+        /// <summary>The chest drops in; opened, it gives `coins` and `gems` (what the counters go up by).</summary>
+        public void Gift(double coins, double gems)
         {
-            _giftAt = Now; _openAt = -1; _gemsStarted = false;
-            _coins0 = coins0; _coinsAdd = coins; _gems0 = gems0; _gemsAdd = gems;
-            // (made now: their counters' pictures are drawn ahead, hidden, while it drops: GiftPieces)
-            _coinFly ??= new PurseFly(_t, W);
-            _gemFly ??= new PurseFly(_t, W);
-            _gemFly.Right = PurseFly.PURSE_RIGHT;
-            _coinFly.Right = PurseFly.PURSE_RIGHT + PurseFly.CounterW(_gems0, _gems0 + _gemsAdd) + 24;
-            _coinFly.Left = _cpx; _coinFly.Top = _cpy; _gemFly.Left = _gpx; _gemFly.Top = _gpy;
+            _giftAt = Now; _openAt = -1; _endAt = -1;
+            _giftCoins = coins; _giftGems = gems;
+            _coinsPlus = "+" + SquishSquad.Menu.HudValues.Fmt(coins); _gemsPlus = "+" + SquishSquad.Menu.HudValues.Fmt(gems);
             Audio.Snd.Play("whoosh");
         }
         public bool GiftUp => _giftAt >= 0;
         public bool GiftOpened => _openAt >= 0;
-        public TutBox GiftBox => new TutBox(W / 2 - GiftS / 2, H / 2 - GiftS / 2 + 18, GiftS, GiftS);
-        /// <summary>Opens it: the lid, the burst, the coins and gems flying.</summary>
+        /// <summary>The chest on the screen (dp), where it's tapped.</summary>
+        public TutBox GiftBox => new TutBox(W / 2 - ChestW / 2, H / 2 - ChestH / 2 + 22, ChestW, ChestH);
+        /// <summary>Opens it: the shake, the flash, open.</summary>
         public void OpenGift()
         {
             if (_giftAt < 0 || _openAt >= 0) return;
             _openAt = Now;
-            Audio.Snd.Play("sd_confetti");
-            Audio.Snd.Play("sd_perfect", 120);
-            Audio.Snd.Haptic("success");
-            var b = GiftBox;
-            float fx = b.Cx, fy = b.Cy;
-            _coinFly.Unstage(); _gemFly.Unstage();
-            Audio.Snd.Play("coin");
-            _t.SetTimeout(() => _coinFly.Start("coins", _coins0, _coinsAdd, fx, fy), 380);
-            _t.SetTimeout(() => { _gemsStarted = true; _gemFly.Start("gems", _gems0, _gemsAdd, fx, fy); }, 640);
+            Audio.Snd.Haptic("light");
+            _t.SetTimeout(() => { Audio.Snd.Play("sd_confetti"); Audio.Snd.Play("coin"); Audio.Snd.Play("sd_perfect", 140); Audio.Snd.Haptic("success"); }, (int)RevealMs);
         }
-        /// <summary>Whether the opened gift's coins and gems have landed and their counters gone.</summary>
-        public bool GiftDone => _openAt >= 0 && _gemsStarted && !_gemFly.Up && !_coinFly.Up && Now - _openAt > 1500;
-        public void EndGift() { _giftAt = -1; _openAt = -1; }
+        /// <summary>The flash is at its brightest: the chest is open and the counters show what it gave.</summary>
+        public bool GiftRevealed => _openAt >= 0 && Now - _openAt >= RevealMs;
+        /// <summary>The gift has been seen (the amounts shown a while).</summary>
+        public bool GiftDone => _openAt >= 0 && Now - _openAt > GiftMs;
+        /// <summary>The chest goes (fades and shrinks away).</summary>
+        public void EndGift() { if (_giftAt >= 0 && _endAt < 0) _endAt = Now; }
 
         // ---- a frame's pieces -------------------------------------------------------------------------------------------------
         public bool Showing => DimShown || !GuideOut || _bubbleOp.At(Now) > 0.01 || _handOp.At(Now) > 0.01 || _goalOp.At(Now) > 0.01 || _giftAt >= 0;
@@ -526,56 +522,144 @@ namespace SquishSquad.Screens
         }
 
         // ---- the gift's pieces ----------------------------------------------------------------------------------------------
+        static readonly (float x, float y, float s, bool gem)[] Heap =
+        {
+            (52, 50, 34, false), (78, 44, 38, false), (104, 52, 32, false), (66, 40, 30, true), (96, 40, 28, true),
+            (64, 62, 30, false), (94, 64, 30, false), (40, 66, 26, false), (120, 66, 26, false), (82, 58, 28, true), (110, 58, 24, true), (50, 58, 24, true),
+        };
+        static readonly (float x, float y, double phase, float s)[] Twinkles = { (-6, 40, 0, 1), (166, 30, 0.35, 0.8f), (150, 120, 0.6, 0.9f), (2, 118, 0.8, 0.7f), (128, -4, 0.2, 0.75f) };
+        static readonly string[] HeapIds = MakeIds("tut-heap", 12), TwinkleIds = MakeIds("tut-twinkle", 5);
+        static string[] MakeIds(string p, int n) { var a = new string[n]; for (int i = 0; i < n; i++) a[i] = p + i; return a; }
+
         void GiftPieces(List<ScreenPiece> list, double now)
         {
-            if (_coinFly != null && _openAt < 0 && _giftAt >= 0)
-            {
-                // (while it drops: the counters' pictures drawn ahead, hidden, a few a frame)
-                _coinFly.Stage(list, "coins", _coins0, _coinsAdd);
-                _gemFly.Stage(list, "gems", _gems0, _gemsAdd);
-            }
-            if (_giftAt < 0) { _coinFly?.Pieces(list); _gemFly?.Pieces(list); return; }
+            if (_giftAt < 0) return;
             var b = GiftBox;
             double s = now - _giftAt;
-            // the title over it
-            float ta = (float)Math.Min(1, Math.Max(0, (s - 250) / 300));
-            double fade = _openAt >= 0 ? Math.Max(0, 1 - (now - _openAt - 900) / 400) : 1;
-            if (ta > 0 && fade > 0)
+            double o = _openAt >= 0 ? now - _openAt : -1;
+            bool open = o >= RevealMs;
+            // going: fades and shrinks away
+            double end = _endAt >= 0 ? Math.Min(1, (now - _endAt) / 320) : 0;
+            if (end >= 1) { _giftAt = -1; return; }
+            float fade = (float)(1 - end);
+            // the title
+            float ta = (float)Math.Min(1, Math.Max(0, (s - 250) / 300)) * fade;
+            if (ta > 0)
             {
                 var (tw, th) = LetteringSize("WELCOME GIFT!", 34);
                 double tk = s < 550 ? 0.7 + 0.3 * BackOut((s - 250) / 300) : 1;
                 list.Add(_kept.Piece("tut-gift-title", "1", () => { var u = new UiSvg(tw, th); Lettering(u, "WELCOME GIFT!", "gold", 34, 0, 0); return u; },
-                    (W - tw) / 2, b.Y - th - 26, (float)(ta * fade), About(tw, th, Affine.ScaleBy(tk, tk)), 10));
+                    (W - tw) / 2, b.Y - th - 4, ta, About(tw, th, Affine.ScaleBy(tk, tk)), 10));
             }
-            // the rays turning behind it once opened
-            if (_openAt >= 0)
+            // the chest's place: drops in with a bounce; waits wobbling; shakes harder and harder once tapped; opened, pops
+            double drop = Math.Min(1, s / 560);
+            float dy = (float)(-(H / 2 + ChestH) * (1 - BounceOut(drop)));
+            double rot = 0, k = 1, sy = 1;
+            if (_openAt < 0)
             {
-                double o = now - _openAt;
-                float ra = (float)(Math.Min(1, o / 200) * fade);
-                double rk = 0.5 + 0.7 * Math.Min(1, o / 380);
-                if (ra > 0) list.Add(_kept.Piece("tut-gift-rays", "1", GiftRays, b.Cx - 110, b.Cy - 110, ra, About(220, 220, Affine.Rotate(o * 0.04) * Affine.ScaleBy(rk, rk)), 0));
+                if (s > 900) { double w = (s - 900) % 1800; if (w < 560) rot = 6 * Math.Sin(w / 560 * Math.PI * 4) * (1 - w / 560); }
+                sy = 1 + 0.015 * Math.Sin(s / 260);
             }
-            // the box: drops in with a bounce, wiggles while it waits, squashes as it opens
-            double drop = Math.Min(1, s / 520);
-            float dy = (float)(-(H / 2 + GiftS) * (1 - BounceOut(drop)));
-            double rot = 0, sq = 0;
-            if (_openAt < 0 && s > 900) { double w = (s - 900) % 1700; if (w < 520) rot = 9 * Math.Sin(w / 520 * Math.PI * 4) * (1 - w / 520); }
-            if (_openAt >= 0) { double o = now - _openAt; if (o < 260) sq = Math.Sin(o / 260 * Math.PI) * 0.12; }
-            float ga = (float)fade;
-            if (ga <= 0) { _coinFly?.Pieces(list); _gemFly?.Pieces(list); return; }
-            var body = Affine.Translate(b.X, b.Y + dy) * Affine.Translate(GiftS / 2, GiftS) * Affine.Rotate(rot) * Affine.ScaleBy(1 + sq, 1 - sq) * Affine.Translate(-GiftS / 2, -GiftS);
-            list.Add(_kept.Piece("tut-gift-box", "1", GiftBoxArt, 0, 0, ga, body, 8));
-            // the lid: on the box, then off up and away, spinning
-            Affine lid = body;
-            if (_openAt >= 0)
+            else if (!open)
             {
-                double o = (now - _openAt) / 700;
-                lid = Affine.Translate(-60 * o, -230 * o + 260 * o * o) * body * Affine.Translate(GiftS / 2, 30) * Affine.Rotate(-70 * o) * Affine.Translate(-GiftS / 2, -30);
+                double u = Math.Min(1, o / ShakeMs);
+                rot = (2 + 8 * u) * Math.Sin(o * 0.095);
+                k = 1 + 0.06 * u;
             }
-            list.Add(_kept.Piece("tut-gift-lid", "1", GiftLidArt, 0, 0, ga, lid, 8));
-            _coinFly?.Pieces(list); _gemFly?.Pieces(list);
+            else
+            {
+                double u = (o - RevealMs) / 420;
+                k = u < 1 ? 1.18 - 0.18 * BackOut(u) : 1;
+            }
+            k *= 1 - 0.4 * end;
+            var at = Affine.Translate(b.X, b.Y + dy) * Affine.Translate(ChestW / 2, ChestH - 8) * Affine.Rotate(rot) * Affine.ScaleBy(k, k * sy) * Affine.Translate(-ChestW / 2, -(ChestH - 8));
+            // behind it, opened: the rays turning and the glow
+            if (open)
+            {
+                double u = o - RevealMs;
+                float ra = (float)Math.Min(1, u / 200) * fade;
+                list.Add(_kept.Piece("tut-gift-rays", "1", GiftRays, b.Cx - 150, b.Cy - 160, ra, About(300, 300, Affine.Rotate(u * 0.03) * Sc(0.8 + 0.2 * Math.Min(1, u / 400))), 0));
+            }
+            if (!open)
+            {
+                // shut: the lid on the body; the light leaking out under the lid as it shakes
+                list.Add(_kept.Piece("tut-chest-body", "1", ChestBody, 0, 0, fade, at, 6));
+                float lift = o > ShakeMs - 160 ? (float)(-5 * Math.Sin(Math.Min(1, (o - (ShakeMs - 160)) / 160) * Math.PI / 2)) : 0;
+                list.Add(_kept.Piece("tut-chest-lid", "1", ChestLidShut, 0, 0, fade, at * Affine.Translate(0, lift), 6));
+                if (o >= 0) list.Add(_kept.Piece("tut-chest-seam", "1", ChestSeam, 0, 0, (float)Math.Min(1, o / ShakeMs), at, 0));
+            }
+            else
+            {
+                // open: the lid thrown back, the glow, the heap of coins and gems, the body's front over its foot
+                list.Add(_kept.Piece("tut-chest-lid-open", "1", ChestLidOpen, 0, 0, fade, at, 6));
+                list.Add(_kept.Piece("tut-chest-glow", "1", ChestGlow, 0, 0, fade, at, 0));
+                for (int i = 0; i < Heap.Length; i++)
+                {
+                    var h = Heap[i];
+                    float bob = (float)(1.5 * Math.Sin((now - _openAt) / 300 + i));
+                    list.Add(new ScreenPiece { Id = HeapIds[i], Picture = h.gem ? "Menu/hud/pill-gems" : "Menu/hud/pill-coins", W = h.s, H = h.s, Opacity = fade, Transform = at * Affine.Translate(h.x - h.s / 2, h.y - h.s / 2 + bob), Margin = 0 });
+                }
+                list.Add(_kept.Piece("tut-chest-body", "1", ChestBody, 0, 0, fade, at, 6));
+            }
+            // the twinkles round it
+            if (drop >= 1)
+                for (int i = 0; i < Twinkles.Length; i++)
+                {
+                    var tw = Twinkles[i];
+                    double ph = ((now / 1300.0) + tw.phase) % 1;
+                    double ts = Math.Sin(ph * Math.PI) * tw.s * (open ? 1.3 : 1);
+                    if (ts < 0.05) continue;
+                    list.Add(_kept.Piece(TwinkleIds[i], "1", Twinkle, 0, 0, fade, at * Affine.Translate(tw.x, tw.y) * Affine.Rotate(ph * 90) * Sc(ts) * Affine.Translate(-10, -10), 0));
+                }
+            // opened: what it gave, under it, and "+N" by each counter
+            if (open)
+            {
+                double u = o - RevealMs;
+                ChipPieces(list, "tut-chip-coins", _coinsPlus, false, b.Cx - 6, b.Y + ChestH + 6, u - 200, fade, -1);
+                ChipPieces(list, "tut-chip-gems", _gemsPlus, true, b.Cx + 6, b.Y + ChestH + 6, u - 340, fade, 1);
+                if (!float.IsNaN(_cpx)) CounterPop(list, "tut-plus-coins", _coinsPlus, _cpx, _cpy, u - 120);
+                if (!float.IsNaN(_gpx)) CounterPop(list, "tut-plus-gems", _gemsPlus, _gpx, _gpy, u - 220);
+            }
+            // the flash over everything: up as the shake ends, brightest as it opens, then clears
+            if (o >= ShakeMs - 40 && o < ClearMs)
+            {
+                double fa = o < RevealMs ? (o - (ShakeMs - 40)) / (RevealMs - (ShakeMs - 40)) : o < RevealMs + 160 ? 1 : 1 - (o - RevealMs - 160) / (ClearMs - RevealMs - 160);
+                list.Add(new ScreenPiece { Id = "tut-flash", Solid = "#fffdf2", W = W, H = H, Opacity = (float)Math.Max(0, Math.Min(1, fa)), Margin = 0 });
+            }
         }
 
+        // a chip under the chest: the coin (or gem) and "+N", popping in (side: -1 left of x, 1 right of it)
+        void ChipPieces(List<ScreenPiece> list, string id, string text, bool gem, float x, float y, double u, float fade, int side)
+        {
+            if (u < 0) return;
+            var (tw, th) = LetteringSize(text, 28);
+            float w = 40 + tw, cx = side < 0 ? x - w : x;
+            double k = u < 360 ? 0.3 + 0.7 * BackOut(u / 360) : 1;
+            float a = (float)Math.Min(1, u / 120) * fade;
+            var m = Affine.Translate(cx + w / 2, y + 20) * Sc(k) * Affine.Translate(-w / 2, -20);
+            list.Add(new ScreenPiece { Id = id + "-icon", Picture = gem ? "Menu/hud/pill-gems" : "Menu/hud/pill-coins", W = 38, H = 38, Opacity = a, Transform = m * Affine.Translate(0, 1), Margin = 0 });
+            list.Add(_kept.Piece(id, text, () => { var s = new UiSvg(tw, th); Lettering(s, text, "gold", 28, 0, 0); return s; }, 0, 0, a, m * Affine.Translate(40, 20 - th / 2), 8));
+        }
+
+        // by a counter at the top: a burst of light over its icon and "+N" rising and fading under it
+        void CounterPop(List<ScreenPiece> list, string id, string text, float px, float py, double u)
+        {
+            if (u < 0 || u > 2200) return;
+            float ix = px + 12, iy = py + 15;
+            if (u < 520)
+            {
+                double bu = u / 520;
+                list.Add(_kept.Piece(id + "-burst", "1", Burst, 0, 0, (float)(1 - bu), Affine.Translate(ix, iy) * Sc(0.5 + 1.2 * bu) * Affine.Translate(-30, -30), 0));
+            }
+            var (tw, th) = LetteringSize(text, 22);
+            float a = (float)(u < 150 ? u / 150 : u > 1600 ? Math.Max(0, 1 - (u - 1600) / 600) : 1);
+            float rise = (float)(-10 * Math.Min(1, u / 900));
+            double k = u < 300 ? 0.5 + 0.5 * BackOut(u / 300) : 1;
+            list.Add(_kept.Piece(id, text, () => { var s = new UiSvg(tw, th); Lettering(s, text, "gold", 22, 0, 0); return s; },
+                px + 8, py + 36 + rise, a, About(tw, th, Sc(k)), 8));
+        }
+
+        static Affine Sc(double k) => Affine.ScaleBy(k, k);
         static double BackOut(double t, double s = 1.70158) { t = Math.Min(1, Math.Max(0, t)) - 1; return t * t * ((s + 1) * t + s) + 1; }
         static double BounceOut(double t)
         {
@@ -586,52 +670,122 @@ namespace SquishSquad.Screens
             t -= 2.625 / d; return n * t * t + 0.984375;
         }
 
-        // the box (GiftS square): a pink box with a gold ribbon down its front, the ink outline and lip
-        static UiSvg GiftBoxArt()
+        // ---- the chest's art (ChestW x ChestH; the body's front 22..138 x 74..142, the lid's hinge at y 74) -------------
+        const string ChestInk = "#5a2e12";
+        static string Grad(UiSvg s, string top, string mid, string bottom)
         {
-            float S = GiftS;
-            var s = new UiSvg(S, S);
-            float x = 12, y = 40, w = S - 24, h = S - 44;
-            s.Box(x - 2.5f, y + 1, w + 5, h + 4, new BoxStyle { Radius = 12, Background = INK });
-            s.Box(x - 2.5f, y - 2.5f, w + 5, h + 5, new BoxStyle { Radius = 12, Background = INK });
-            s.Box(x, y, w, h, new BoxStyle { Radius = 10, Gradient = new[] { "#ff9ccc", "#ff5fa6", "#e0337f" }, GradientStops = new[] { 0f, 0.55f, 1 } });
-            s.Box(x + 6, y + 6, w - 12, 5, new BoxStyle { Radius = 2.5f, Background = "rgba(255,255,255,0.5)" });
-            s.Box(S / 2 - 10, y, 20, h, new BoxStyle { Gradient = new[] { "#fff3a0", "#ffc928", "#f0960f" }, GradientAngle = 90 });
-            s.Raw($"<path d=\"M{F(S / 2 - 10)} {F(y)}V{F(y + h)} M{F(S / 2 + 10)} {F(y)}V{F(y + h)}\" stroke=\"#c46a06\" stroke-width=\"1.6\"/>");
-            // dots on the paper
+            var id = s.NewId("cg");
+            s.Def($"<linearGradient id=\"{id}\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"{top}\"/>" + (mid != null ? $"<stop offset=\"0.45\" stop-color=\"{mid}\"/>" : "") + $"<stop offset=\"1\" stop-color=\"{bottom}\"/></linearGradient>");
+            return id;
+        }
+        static string Gold(UiSvg s) => Grad(s, "#fff3a0", "#ffc928", "#e08a0c");
+
+        // the body's front with its gold bands and the lock (a gold cat face, its ears up over the seam)
+        static UiSvg ChestBody()
+        {
+            var s = new UiSvg(ChestW, ChestH);
+            string w = Grad(s, "#c8763a", null, "#8a4519"), g = Gold(s), I = ChestInk;
+            s.Raw($"<path d=\"M18 77 H142 L138 139 Q138 145 132 145 H28 Q22 145 22 139 Z\" fill=\"{I}\"/>"
+                + $"<path d=\"M18 74 H142 L138 136 Q138 142 132 142 H28 Q22 142 22 136 Z\" fill=\"url(#{w})\" stroke=\"{I}\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M24 96 H136 M25 118 H135\" stroke=\"#6e3412\" stroke-width=\"2\" opacity=\"0.55\"/>"
+                + $"<path d=\"M18 74 H142 L141.3 84 H18.7 Z\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+                + $"<path d=\"M23.5 128 H136.5 L136 136 Q136 140 132 140 H28 Q24 140 24 136 Z\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+                + $"<rect x=\"34\" y=\"84\" width=\"14\" height=\"44\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3\"/>"
+                + $"<rect x=\"112\" y=\"84\" width=\"14\" height=\"44\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3\"/>"
+                + $"<g fill=\"{I}\" opacity=\"0.6\"><circle cx=\"41\" cy=\"92\" r=\"2.2\"/><circle cx=\"41\" cy=\"120\" r=\"2.2\"/><circle cx=\"119\" cy=\"92\" r=\"2.2\"/><circle cx=\"119\" cy=\"120\" r=\"2.2\"/></g>"
+                // the lock
+                + $"<path d=\"M66 80 L64 66 L73 73 H87 L96 66 L94 80 Q96 104 80 106 Q64 104 66 80 Z\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3.2\" stroke-linejoin=\"round\"/>"
+                + $"<circle cx=\"74\" cy=\"84\" r=\"2.6\" fill=\"{I}\"/><circle cx=\"86\" cy=\"84\" r=\"2.6\" fill=\"{I}\"/>"
+                + $"<path d=\"M77.5 89 Q80 91.5 82.5 89\" stroke=\"{I}\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>"
+                + $"<circle cx=\"80\" cy=\"96\" r=\"3.4\" fill=\"{I}\"/><path d=\"M78.6 98 L77.6 102 H82.4 L81.4 98 Z\" fill=\"{I}\"/>"
+                + "<path d=\"M69 77 Q72 74 75 75\" stroke=\"#fffbe0\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>");
+            return s;
+        }
+
+        // the lid shut: a dome over the hinge, gold bands, a purple gem on top
+        static UiSvg ChestLidShut()
+        {
+            var s = new UiSvg(ChestW, ChestH);
+            string w = Grad(s, "#c8763a", null, "#8a4519"), g = Gold(s), gem = Grad(s, "#e6d7ff", "#a77bff", "#6a3fd8"), I = ChestInk;
+            s.Raw($"<path d=\"M14 78 V54 Q14 22 80 22 Q146 22 146 54 V78 Z\" fill=\"{I}\"/>"
+                + $"<path d=\"M14 76 V54 Q14 22 80 22 Q146 22 146 54 V76 Z\" fill=\"url(#{w})\" stroke=\"{I}\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M22 52 Q24 32 80 30\" stroke=\"#f1a66a\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.75\"/>"
+                + $"<path d=\"M34 76 V44 Q34 28 41 26.6 L48 26 Q42 30 42 46 V76 Z\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+                + $"<path d=\"M126 76 V44 Q126 28 119 26.6 L112 26 Q118 30 118 46 V76 Z\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+                + $"<path d=\"M14 66 H146 V76 H14 Z\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+                + $"<path d=\"M80 13 L91 24 L80 37 L69 24 Z\" fill=\"url(#{gem})\" stroke=\"{I}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M69 24 H91 M80 13 L75 24 L80 37 M80 13 L85 24 L80 37\" stroke=\"#4b2a9e\" stroke-width=\"1.2\" fill=\"none\" opacity=\"0.5\"/>"
+                + "<path d=\"M75 18 L78 15.5\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\"/>");
+            return s;
+        }
+
+        // the lid open: thrown back, its inside (dark wood, wider at its far edge) up behind the body
+        static UiSvg ChestLidOpen()
+        {
+            var s = new UiSvg(ChestW, ChestH);
+            string g = Gold(s), inner = Grad(s, "#4e220b", null, "#8a4519"), I = ChestInk;
+            s.Raw($"<path d=\"M18 76 L8 14 Q8 6 16 6 H144 Q152 6 152 14 L142 76 Z\" fill=\"{I}\" transform=\"translate(0,2)\"/>"
+                + $"<path d=\"M18 76 L8 14 Q8 6 16 6 H144 Q152 6 152 14 L142 76 Z\" fill=\"url(#{inner})\" stroke=\"{I}\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/>"
+                + $"<path d=\"M8.6 18 L8 14 Q8 6 16 6 H144 Q152 6 152 14 L151.4 18 Z\" fill=\"url(#{g})\" stroke=\"{I}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M42 20 L46 74 M118 20 L114 74 M80 20 V74\" stroke=\"#3a1606\" stroke-width=\"2.2\" opacity=\"0.6\"/>");
+            return s;
+        }
+
+        // inside the open chest: its dark hollow and the light rising off the heap
+        static UiSvg ChestGlow()
+        {
+            var s = new UiSvg(ChestW, ChestH);
+            var id = s.NewId("cgl");
+            s.Def($"<radialGradient id=\"{id}\" cx=\"80\" cy=\"58\" r=\"74\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#fffbe0\" stop-opacity=\"0.95\"/><stop offset=\"0.45\" stop-color=\"#ffd84a\" stop-opacity=\"0.55\"/><stop offset=\"1\" stop-color=\"#ffb020\" stop-opacity=\"0\"/></radialGradient>");
+            s.Raw("<path d=\"M20 76 Q80 58 140 76 Z\" fill=\"#3a1606\"/>" + $"<circle cx=\"80\" cy=\"58\" r=\"74\" fill=\"url(#{id})\"/>");
+            return s;
+        }
+
+        // the light leaking out from under the shut lid as it shakes
+        static UiSvg ChestSeam()
+        {
+            var s = new UiSvg(ChestW, ChestH);
+            var id = s.NewId("cs");
+            s.Def($"<radialGradient id=\"{id}\" cx=\"80\" cy=\"72\" r=\"86\" gradientTransform=\"translate(0 57.6) scale(1 0.2)\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"0.35\" stop-color=\"#fff1a0\" stop-opacity=\"0.9\"/><stop offset=\"1\" stop-color=\"#ffc928\" stop-opacity=\"0\"/></radialGradient>");
+            s.Raw($"<rect x=\"-6\" y=\"55\" width=\"172\" height=\"34\" fill=\"url(#{id})\"/><path d=\"M20 74 H140\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>");
+            return s;
+        }
+
+        // a four-pointed twinkle (20 x 20)
+        static UiSvg Twinkle()
+        {
+            var s = new UiSvg(20, 20);
+            s.Raw("<path d=\"M10 0 Q11.4 8.6 20 10 Q11.4 11.4 10 20 Q8.6 11.4 0 10 Q8.6 8.6 10 0 Z\" fill=\"#fffbe0\" stroke=\"#ffc928\" stroke-width=\"1\"/>");
+            return s;
+        }
+
+        // a burst of light (60 x 60) over a counter's icon
+        static UiSvg Burst()
+        {
+            var s = new UiSvg(60, 60);
+            var id = s.NewId("bu");
+            s.Def($"<radialGradient id=\"{id}\" cx=\"30\" cy=\"30\" r=\"30\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"0.4\" stop-color=\"#fff1a0\" stop-opacity=\"0.85\"/><stop offset=\"1\" stop-color=\"#ffc928\" stop-opacity=\"0\"/></radialGradient>");
             var d = new StringBuilder();
-            foreach (var (px, py) in new[] { (26f, 62f), (36f, 88f), (28f, 108f), (84f, 60f), (94f, 84f), (86f, 106f) }) d.Append($"<circle cx=\"{F(px)}\" cy=\"{F(py)}\" r=\"3.2\" fill=\"#ffffff\" fill-opacity=\"0.55\"/>");
-            s.Raw(d.ToString());
+            for (int i = 0; i < 8; i++)
+            {
+                double a = i * Math.PI / 4, c = Math.Cos(a), n = Math.Sin(a);
+                d.Append($"M{F(30 + c * 8)} {F(30 + n * 8)} L{F(30 + c * 28)} {F(30 + n * 28)} ");
+            }
+            s.Raw($"<circle cx=\"30\" cy=\"30\" r=\"30\" fill=\"url(#{id})\"/><path d=\"{d}\" stroke=\"#fffbe0\" stroke-width=\"3\" stroke-linecap=\"round\"/>");
             return s;
         }
 
-        // the lid with its bow (drawn over the box; it flies off when opened)
-        static UiSvg GiftLidArt()
-        {
-            float S = GiftS;
-            var s = new UiSvg(S, S);
-            // the bow's two loops and tails
-            s.Raw($"<path d=\"M{F(S / 2)} 26 C {F(S / 2 - 34)} 2, {F(S / 2 - 40)} 30, {F(S / 2)} 26 Z M{F(S / 2)} 26 C {F(S / 2 + 34)} 2, {F(S / 2 + 40)} 30, {F(S / 2)} 26 Z\" fill=\"#ffc928\" stroke=\"{INK}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>");
-            s.Raw($"<circle cx=\"{F(S / 2)}\" cy=\"25\" r=\"6.5\" fill=\"#ffe066\" stroke=\"{INK}\" stroke-width=\"3\"/>");
-            float x = 4, y = 26, w = S - 8, h = 20;
-            s.Box(x - 2.5f, y + 1, w + 5, h + 4, new BoxStyle { Radius = 8, Background = INK });
-            s.Box(x - 2.5f, y - 2.5f, w + 5, h + 5, new BoxStyle { Radius = 8, Background = INK });
-            s.Box(x, y, w, h, new BoxStyle { Radius = 6.5f, Gradient = new[] { "#ffb3d8", "#ff6fb0" } });
-            s.Box(S / 2 - 11, y, 22, h, new BoxStyle { Gradient = new[] { "#fff3a0", "#ffc928", "#f0960f" }, GradientAngle = 90 });
-            s.Box(x + 6, y + 4, w - 12, 4, new BoxStyle { Radius = 2, Background = "rgba(255,255,255,0.6)" });
-            return s;
-        }
-
+        // the rays turning behind the open chest (300 x 300)
         static UiSvg GiftRays()
         {
-            var s = new UiSvg(220, 220);
+            var s = new UiSvg(300, 300);
             var g = s.NewId("gr");
-            s.Def($"<radialGradient id=\"{g}\" cx=\"110\" cy=\"110\" r=\"110\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0.2\" stop-color=\"#fff6c0\" stop-opacity=\"0.95\"/><stop offset=\"1\" stop-color=\"#ffd23a\" stop-opacity=\"0\"/></radialGradient>");
+            s.Def($"<radialGradient id=\"{g}\" cx=\"150\" cy=\"150\" r=\"150\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0.15\" stop-color=\"#fff6c0\" stop-opacity=\"0.95\"/><stop offset=\"1\" stop-color=\"#ffd23a\" stop-opacity=\"0\"/></radialGradient>");
             var d = new StringBuilder();
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 14; i++)
             {
-                double a0 = i * Math.PI / 6 - 0.14, a1 = i * Math.PI / 6 + 0.14;
-                d.Append($"M110 110 L{F(110 + Math.Cos(a0) * 110)} {F(110 + Math.Sin(a0) * 110)} L{F(110 + Math.Cos(a1) * 110)} {F(110 + Math.Sin(a1) * 110)} Z ");
+                double a0 = i * Math.PI / 7 - 0.12, a1 = i * Math.PI / 7 + 0.12;
+                d.Append($"M150 150 L{F(150 + Math.Cos(a0) * 150)} {F(150 + Math.Sin(a0) * 150)} L{F(150 + Math.Cos(a1) * 150)} {F(150 + Math.Sin(a1) * 150)} Z ");
             }
             s.Raw($"<path d=\"{d}\" fill=\"url(#{g})\"/>");
             return s;

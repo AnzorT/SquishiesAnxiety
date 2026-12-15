@@ -6,7 +6,8 @@ lists what isn't, so it can be picked up item by item with Claude Code.
 ## The first-run tutorial, phase 1, and Squish Time's tap / hold coins (2026-12-15, branch `claude/eloquent-feynman-tmjvjm`)
 
 The plan, agreed with the user: `TUTORIAL_PLAN.md` (its "Built so far" lists the files). Built: steps 0 (Mittens says
-hi, the welcome gift: +200 coins, the 600 start gems fly into the counters) and 1 (PLAY → the park's cards → Squish
+hi; the menu shows 0 coins and 0 gems till the welcome gift, a treasure chest, bursts open in a white flash: then 450
+and 600, the gift paying +200) and 1 (PLAY → the park's cards → Squish
 Time, 2D only → earn 100 coins → back). New accounts get `tut = "0"` (`UserData.CreateUserProfile`, the OAuth
 profile in `functions/index.js`); existing accounts have none and never see it. **Squish Time coins** for everyone:
 +1 a tap, +2 a hold (~0.5 s, once a press), taps counted at most 3 a second (`SquishRules.TapPay`); the jab
