@@ -25,8 +25,7 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   Hug It Out and Squeeze Through's counters count their own (hugs given, gates squeezed through: `IParkCounter`)
   with their icons (`hug`, `gate` in YardGameArt's counter icons), no longer the coins.
   12-15: Hoop Shot counts baskets made with the `hoop` icon (yg-hoop.js: `noScore`, `ctx.timer(made, 'hoop')`), no
-  coins pill. Seesaw Snooze: no level bar on its hearts pill, and its balance level (ball in a tube) moved off the
-  top middle onto the stand under the plank (`SeesawGame.LVY`). Squish Time's coins (pill, flying coins) are the
+  coins pill. Seesaw Snooze: no level bar on its hearts pill, and no balance meter (the ball in a tube) at all. Squish Time's coins (pill, flying coins) are the
   game's cat coin, `Yard/game/coin` (`SquishPlayArt.Coin`), not the old star coin.
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
 - **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character

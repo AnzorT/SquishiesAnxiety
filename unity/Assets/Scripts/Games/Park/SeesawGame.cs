@@ -18,7 +18,6 @@ namespace SquishSquad.Games.Park
     public sealed class SeesawGame : IParkGame, IParkCounted, IParkCounter
     {
         const double PX = 640, PY = 520, GAP = 100, MAXA = 18, DANGER = 10, K = 1.15, BASEY = -22;
-        const double LVY = 612;   // the level tube's top: on the stand, clear of the plank at full tilt
         const int SLOTS = 5;
         static double Size(int w) => w == 1 ? 104 : w == 2 ? 128 : 154;
         public const int HeavyLevel = 3, RollLevel = 4;
@@ -379,17 +378,7 @@ namespace SquishSquad.Games.Park
                 double e = u * u;
                 c.Svg(ParkCanvas.N("tr", i), "sstear", 14, 18, () => TearSvg, ParkCanvas.At(tr.X + tr.Tx * e - 7, tr.Y + 70 * e), 1 - u, 2);
             }
-            // the level: a ball in a tube, green in the middle, on the stand under the plank (not by the hearts: the user, 2026-12-15)
-            double ball = 146 + ParkRun.Clamp(_ang / MAXA, -1, 1) * 146;
-            bool warn = Math.Abs(_ang) > DANGER;
-            int wph = warn ? ((int)(t / 0.35) % 2) : 0;
-            c.Svg("lvl", ParkCanvas.K("sslevel", ((warn ? wph + 1 : 0))), 340, 54, () =>
-                $"<defs><linearGradient id=\"t\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#ff6b8a\"/><stop offset=\".18\" stop-color=\"#ffb36b\"/><stop offset=\".36\" stop-color=\"#9df0c4\"/><stop offset=\".5\" stop-color=\"#6be3a6\"/><stop offset=\".64\" stop-color=\"#9df0c4\"/><stop offset=\".82\" stop-color=\"#ffb36b\"/><stop offset=\"1\" stop-color=\"#ff6b8a\"/></linearGradient></defs>" +
-                (wph == 1 ? "<rect x=\"-8\" y=\"-8\" width=\"356\" height=\"70\" rx=\"35\" fill=\"#ff5c8a\" fill-opacity=\".35\"/>" : "") +
-                $"<rect x=\"1.5\" y=\"1.5\" width=\"337\" height=\"51\" rx=\"25.5\" fill=\"rgba(91,58,41,0.82)\" stroke=\"{(wph == 1 ? "#ff5c8a" : "rgba(255,255,255,0.92)")}\" stroke-width=\"3\"/>" +
-                "<rect x=\"13\" y=\"10\" width=\"314\" height=\"34\" rx=\"17\" fill=\"url(#t)\"/><rect x=\"13\" y=\"10\" width=\"314\" height=\"5\" rx=\"2.5\" fill=\"#000\" fill-opacity=\".18\"/>" +
-                "<rect x=\"130\" y=\"14\" width=\"3\" height=\"26\" rx=\"1.5\" fill=\"#fff\" fill-opacity=\".8\"/><rect x=\"207\" y=\"14\" width=\"3\" height=\"26\" rx=\"1.5\" fill=\"#fff\" fill-opacity=\".8\"/>", ParkCanvas.At(470, LVY), 1, 10);
-            c.Svg("ball", "ssball", 28, 28, () => "<defs><radialGradient id=\"b\" cx=\".35\" cy=\".3\" r=\".75\"><stop offset=\"0\" stop-color=\"#fff\"/><stop offset=\".45\" stop-color=\"#e8f4ff\"/><stop offset=\"1\" stop-color=\"#a8c8ff\"/></radialGradient></defs><circle cx=\"14\" cy=\"16\" r=\"13\" fill=\"#000\" fill-opacity=\".25\"/><circle cx=\"14\" cy=\"14\" r=\"13\" fill=\"url(#b)\" stroke=\"#fff\" stroke-width=\"2\"/>", ParkCanvas.At(470 + 13 + ball * (314 - 28) / 292, LVY + 3), 1, 3);
+            // (no balance meter: the user, 2026-12-15; the plank's own tilt shows the danger)
         }
 
         void DrawSleeper(ParkCanvas c, Sl z, double t, Affine arm)
