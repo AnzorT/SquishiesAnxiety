@@ -47,7 +47,7 @@ apart from `Haptics.Android.cs`' `Handheld` (missing from that package, not from
 2. ~~**Tutorial**~~: none to port: develop's app dropped its guided tutorial on 2026-11-20 (App.js). Squish Time's
    one-time gesture hints are all that's left of it, and Unity has them (the old tutorial's x10 coins and hidden hints
    taken out of Squish Time 2026-11-27).
-3. **The real AdMob ids**: the Android app id is in (2026-12-15: the plugin's manifest, `android/`, `app.json`); left, the Rewarded unit id (`App/Ads.cs`, src/firebase/ads.js) and the iOS ids.
+3. **The real AdMob ids** (2026-12-15): Android's app id (the plugin's manifest, `android/`, `app.json`) and its Rewarded unit (`App/Ads.cs` `RealRewardedUnit`, src/firebase/ads.js; release builds only, development builds keep Google's test unit) are in. Left: the iOS app and units, an interstitial unit if the RN app ships.
 
 ## Testing and release
 
