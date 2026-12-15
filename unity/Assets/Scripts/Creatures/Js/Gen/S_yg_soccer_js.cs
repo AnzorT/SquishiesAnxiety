@@ -1217,7 +1217,7 @@ q_779 = ((r_776 % J_777) / J_777);
 sd_780 = (NumTruthy((n_778 % 2D)) ? 1D : (-1D));
 up_781 = FdLibm.Sin((q_779 * System.Math.PI));
 SetC(kick_76, "wx", Add(KICKAT_78.Get(0), ((V)((ToNum(Call(lerp_19, V.Undef, ((V)((-sd_780))), ((V)(sd_780)), Call(SM_53, V.Undef, ((V)(q_779))))) * 0.16)))), ref _ic760[240]);
-InvokeC(kick_76, "pose", ref _mc764[77], Lit(ref _sh[62], _ln[62], ((V)((20D * up_781))), ((V)((((q_779 < 0.12) || (q_779 > 0.88)) ? 0.12 : ((-0.08) * up_781)))), ((V)(((sd_780 * 9D) * up_781))), ((V)((165D + (10D * FdLibm.Sin((r_776 / 90D)))))), ((V)((165D - (10D * FdLibm.Sin((r_776 / 90D)))))), ((V)((4D * up_781))), ((V)((4D * up_781))), ((V)(1D)), ((V)(1D)), ((V)(0.7))));
+InvokeC(kick_76, "pose", ref _mc764[77], Lit(ref _sh[62], _ln[62], ((V)((20D * up_781))), ((V)((((q_779 < 0.12) || (q_779 > 0.88)) ? 0.12 : ((-0.08) * up_781)))), ((V)(((sd_780 * 9D) * up_781))), ((V)((118D + (12D * FdLibm.Sin((r_776 / 90D)))))), ((V)((118D - (12D * FdLibm.Sin((r_776 / 90D)))))), ((V)((4D * up_781))), ((V)((4D * up_781))), ((V)(1D)), ((V)(1D)), ((V)(0.7))));
 } else {
 if (!(NumTruthy(kickReact_115))) {
 kickReact_115 = 1D;
@@ -1261,7 +1261,7 @@ kx_110 = Add(Call(lerp_19, V.Undef, GetI(GetC(dv_114, "from", ref _ic760[252]), 
 land_789 = ((GtN(f_785, 0D) && LtN(f_785, 1D)) ? (FdLibm.Sin((ToNum(f_785) * System.Math.PI)) * 0.06) : 0D);
 kH_111 = (LtN(u_783, 1D) ? (ToNum(GetC(dv_114, "h", ref _ic760[254])) * FdLibm.Sin(((e_784 * System.Math.PI) / 2D))) : (Max(0D, (ToNum(GetC(dv_114, "h", ref _ic760[255])) * (1D - (ToNum(f_785) * ToNum(f_785))))) + (GtN(f_785, 0.7) ? land_789 : 0D)));
 th_112 = (Truthy(side_786) ? Add(Call(lerp_19, V.Undef, ((V)(0D)), GetC(dv_114, "t", ref _ic760[256]), ((V)(e_784))), ((V)((((ToNum(side_786) * 88D) - ToNum(GetC(dv_114, "t", ref _ic760[257]))) * ToNum(Call(SM_53, V.Undef, f_785)))))) : ((V)(0D)));
-ext_790 = (Truthy(side_786) ? Lit(ref _sh[64], _ln[64], ((V)((40D + (125D * e_784)))), ((V)((40D + (125D * e_784)))), ((V)(((LtN(side_786, 0D) ? 3D : 7D) * e_784))), ((V)(((LtN(side_786, 0D) ? 7D : 3D) * e_784))), ((V)(((-0.1) * e_784))), ((V)(0D))) : Lit(ref _sh[65], _ln[65], ((V)((40D + (125D * e_784)))), ((V)((40D + (125D * e_784)))), ((V)((5D * e_784))), ((V)((5D * e_784))), ((V)(((-0.07) * e_784)))));
+ext_790 = (Truthy(side_786) ? Lit(ref _sh[64], _ln[64], ((V)((40D + (95D * e_784)))), ((V)((40D + (95D * e_784)))), ((V)(((LtN(side_786, 0D) ? 3D : 7D) * e_784))), ((V)(((LtN(side_786, 0D) ? 7D : 3D) * e_784))), ((V)(((-0.1) * e_784))), ((V)(0D))) : Lit(ref _sh[65], _ln[65], ((V)((40D + (95D * e_784)))), ((V)((40D + (95D * e_784)))), ((V)((5D * e_784))), ((V)((5D * e_784))), ((V)(((-0.07) * e_784)))));
 KE_752 = Object_assign(ext_790, ((SEqS(outcome_103, "goal") && GtN(f_785, 0.5)) ? Lit(ref _sh[66], _ln[66], ((V)(1D)), ((V)(0.6))) : ((SEqS(outcome_103, "miss") && GtN(f_785, 0.6)) ? Lit(ref _sh[67], _ln[67], ((V)(1D)), ((V)(0.8))) : Lit(ref _sh[68], _ln[68], ((V)(e_784)), ((V)(e_784))))));
 }
 if (((Gt(((V)(tt_782)), GetC(dv_114, "t0", ref _ic760[258])) && Lt(((V)(tt_782)), Add(GetC(dv_114, "tK", ref _ic760[259]), ((V)(0.1))))) && Gt(t_749, dropAt_109))) {

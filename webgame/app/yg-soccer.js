@@ -190,7 +190,7 @@
               const tu = SM(cl((rk - 250) / 380, 0, 1)), r = rk - 630; kick.yaw(lerp(176, 360, tu));
               if (r < 0) kick.pose({ lift: 3 * Math.sin(tu * Math.PI), armL: 20, armR: 20 });
               else if (outcome === 'goal') { const J = 430, n = Math.floor(r / J), q = (r % J) / J, sd = n % 2 ? 1 : -1, up = Math.sin(q * Math.PI);
-                kick.wx = KICKAT[0] + lerp(-sd, sd, SM(q)) * 0.16; kick.pose({ lift: 20 * up, sq: q < 0.12 || q > 0.88 ? 0.12 : -0.08 * up, tilt: sd * 9 * up, armL: 165 + 10 * Math.sin(r / 90), armR: 165 - 10 * Math.sin(r / 90), footL: 4 * up, footR: 4 * up, smile: 1, hap: 1, open: 0.7 }); }
+                kick.wx = KICKAT[0] + lerp(-sd, sd, SM(q)) * 0.16; kick.pose({ lift: 20 * up, sq: q < 0.12 || q > 0.88 ? 0.12 : -0.08 * up, tilt: sd * 9 * up, armL: 118 + 12 * Math.sin(r / 90), armR: 118 - 12 * Math.sin(r / 90), footL: 4 * up, footR: 4 * up, smile: 1, hap: 1, open: 0.7 }); }
               else { if (!kickReact) { kickReact = 1; kick.play('sob'); } kick.pose({}); } } }
           // ---- the keeper: idle sway, then the planned dive, the landing ----
           // (on his toes before the kick: a little bounce, a shuffle side to side, arms out and ready)
@@ -204,8 +204,8 @@
               kH = u < 1 ? dv.h * Math.sin(e * Math.PI / 2) : Math.max(0, dv.h * (1 - f * f)) + (f > 0.7 ? land : 0);
               th = side ? lerp(0, dv.t, e) + (side * 88 - dv.t) * SM(f) : 0;   // (lands on his side)
               // (both arms straight up over his head, along his body - no stretched paw; the legs trailing, the body long)
-              const ext = side ? { armL: 40 + 125 * e, armR: 40 + 125 * e, footL: (side < 0 ? 3 : 7) * e, footR: (side < 0 ? 7 : 3) * e, sq: -0.1 * e, lift: 0 }
-                : { armL: 40 + 125 * e, armR: 40 + 125 * e, footL: 5 * e, footR: 5 * e, sq: -0.07 * e };
+              const ext = side ? { armL: 40 + 95 * e, armR: 40 + 95 * e, footL: (side < 0 ? 3 : 7) * e, footR: (side < 0 ? 7 : 3) * e, sq: -0.1 * e, lift: 0 }
+                : { armL: 40 + 95 * e, armR: 40 + 95 * e, footL: 5 * e, footR: 5 * e, sq: -0.07 * e };
               KE = Object.assign(ext, outcome === 'goal' && f > 0.5 ? { open: 1, cross: 0.6 } : outcome === 'miss' && f > 0.6 ? { smile: 1, hap: 0.8 } : { teary: e, open: e }); }
             if (tt > dv.t0 && tt < dv.tK + 0.1 && t > dropAt) { dropAt = t + 110; const hp = keeper.y - keeper.size * 0.8; ctx.burst(keeper.x + (Math.random() - 0.5) * keeper.size * 0.5, hp, 'drop', 1, { v: 50, life: 0.5, layer: fxG }); } }
           keeper.pose(KE); place();
