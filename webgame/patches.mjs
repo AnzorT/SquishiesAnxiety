@@ -1292,13 +1292,7 @@ export const PATCHES = [
     find: "g = S('g', { opacity: 0.85 }, deco); [[-22, 4, 15], [0, -5, 20], [22, 4, 15], [8, 7, 14]].forEach(([a, b, r]) => S('circle', { cx: a, cy: b, r, fill: '#ffffff' }, g));",
     replace: "g = S('g', {}, deco); YG.ST.cloud(g, 0, 0, 0.78);",
   },
-  // ---- Hopscotch (yg-hop.js): the sidewalk in the outdoor look (2026-12-14, YARD_SCENERY.md) ----
-  {
-    file: 'yg-hop.js',
-    why: 'the sidewalk as Bounce Dunk\'s: slabs, beveled joints, outlined curbs, speckles',
-    find: "      quad([[-0.95, -0.4], [0.95, -0.4], [0.95, 5.2], [-0.95, 5.2]], { fill: '#dcd6cc' }); for (let z = -0.4; z < 5.2; z += 0.6) quad([[-0.95, z], [0.95, z], [0.95, z + 0.012], [-0.95, z + 0.012]], { fill: '#c7c0b4' });\n      quad([[-0.95, -0.4], [-0.9, -0.4], [-0.9, 5.2], [-0.95, 5.2]], { fill: '#c2bbae' }); quad([[0.9, -0.4], [0.95, -0.4], [0.95, 5.2], [0.9, 5.2]], { fill: '#c2bbae' });",
-    replace: "      // (2026-12-14, the outdoor look: YARD_SCENERY.md) concrete slabs with beveled joints between curbs outlined dark, speckles\n      quad([[-0.95, -0.4], [0.95, -0.4], [0.95, 5.2], [-0.95, 5.2]], { fill: '#e8e1d5' });\n      for (let z = -0.4; z < 5.2; z += 0.6) { quad([[-0.86, z + 0.012], [0.86, z + 0.012], [0.86, z + 0.026], [-0.86, z + 0.026]], { fill: '#faf6ef' }); quad([[-0.86, z], [0.86, z], [0.86, z + 0.012], [-0.86, z + 0.012]], { fill: '#9f9483' }); }\n      { const rnd = YG.ST.rnd(31); let d = '', e = ''; for (let i = 0; i < 90; i++) { const s = P(-0.84 + rnd() * 1.68, 0, -0.3 + rnd() * 5.4), r = r2((0.6 + rnd() * 0.8) * s[2] / 245.7); if (i % 3) d += YG.ST.C(s[0], s[1], r); else e += YG.ST.C(s[0], s[1], r); } YG.ST.P(bg, d, '#cbc1b0'); YG.ST.P(bg, e, '#fbf8f2'); }\n      [-1, 1].forEach(sd => { quad([[sd * 0.86, -0.4], [sd * 0.95, -0.4], [sd * 0.95, 5.2], [sd * 0.86, 5.2]], { fill: '#f8f4ec' }); quad([[sd * 0.855, -0.4], [sd * 0.875, -0.4], [sd * 0.875, 5.2], [sd * 0.855, 5.2]], { fill: '#c3b8a5' }); quad([[sd * 0.945, -0.4], [sd * 0.965, -0.4], [sd * 0.965, 5.2], [sd * 0.945, 5.2]], { fill: '#7d7262' }); });",
-  },
+  // (Hopscotch's patches - the 2026-12-14 sidewalk, the 2026-12-15 hearts and laps - are in webgame/app/yg-hop.js now, the game's own copy)
   // ---- Ping-Pong (yg-pong.js): the backyard in the outdoor look (2026-12-14, YARD_SCENERY.md: Squish Stack's, as Bounce Dunk's) ----
   {
     file: 'yg-pong.js',
@@ -1389,27 +1383,6 @@ export const PATCHES = [
   },
 
   // (Penalty Kick's 2026-12-15 hearts patches are in webgame/app/yg-soccer.js now, the game's own copy)
-
-  // ---------- Hopscotch (the user, 2026-12-15): the hearts as the other games' (top middle; the ♥ text drew nothing in the
-  // pill's font: an empty pill), the pill counts the full runs (laps), a hopscotch icon on it ----------
-  {
-    file: 'yg-hop.js',
-    why: 'hearts + laps at the start of a lap',
-    find: "drawStone(); ctx.timer('♥'.repeat(hearts) + '♡'.repeat(3 - hearts)); }",
-    replace: "drawStone(); ctx.hearts(hearts); ctx.timer(String(lap), 'hop'); }",
-  },
-  {
-    file: 'yg-hop.js',
-    why: 'hearts after a move',
-    find: "        ctx.timer('♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(3 - Math.max(0, hearts)));",
-    replace: "        ctx.hearts(Math.max(0, hearts));",
-  },
-  {
-    file: 'yg-hop.js',
-    why: 'the laps counter as a lap ends',
-    find: "lap++; ctx.add(50 + lap * 10,",
-    replace: "lap++; ctx.timer(String(lap), 'hop'); ctx.add(50 + lap * 10,",
-  },
 
   // ---------- Bounce Up (the user, 2026-12-15): no clock; 3 hearts (a landing with no tap, or a wobble, costs one: not the
   // first drop onto the mat); the pill counts the bounces, a trampoline icon on it ----------

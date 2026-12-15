@@ -86,4 +86,49 @@ static partial class Program
         YardJs.Close();
         return 0;
     }
+    // dotnet run ... -- hopshots <dir> [step ms] [n] [miss every] (2026-12-15): Hopscotch played - the right move pressed on each
+    // beat (every `miss`th one wrong), a frame every `step` ms
+    static int HopShots(string dir, string[] a)
+    {
+        SquishSquad.Ui.UiFont.ReadJson = n => System.IO.File.ReadAllText(Res("Fonts/" + n + ".json"));
+        SquishSquad.Ui.UiFont.ParseJson = j => System.Text.Json.JsonSerializer.Deserialize<SquishSquad.Ui.UiFontData>(j, new System.Text.Json.JsonSerializerOptions { IncludeFields = true });
+        SquishSquad.Ui.SvgText.Install();
+        System.IO.Directory.CreateDirectory(dir);
+        double D(int i, double d) => a.Length > i ? double.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture) : d;
+        double step = D(0, 33); int n = (int)D(1, 150), miss = (int)D(2, 0);
+        var model = new SquishSquad.Games.Yard.View.YardGameModel(PW / DPR, PH / DPR);
+        double now = 0; int pressed = 0;
+        V inst = V.Null;
+        void Run(double ms)
+        {
+            for (double t = 0; t < ms; t += 16)
+            {
+                RigHost.Frame(16); now += 16;
+                if (!inst.IsNullish)
+                {
+                    var st = Rt.Invoke(inst, "_state");
+                    var due = Rt.Get(st, "due");
+                    if (Rt.ToStr(Rt.Get(st, "phase")) == "run" && !due.IsNullish && Rt.ToNum(due) <= 8)
+                    {
+                        pressed++; string act = Rt.ToStr(Rt.Get(st, "act"));
+                        if (miss > 0 && pressed % miss == 0) act = act == "hop" ? "split" : "hop";
+                        Rt.Invoke(inst, "_press", (V)act);
+                    }
+                }
+                model.Draw(YardJs.Ui(), now);
+            }
+        }
+        if (!YardJs.Open("hop", "mittens")) { Console.WriteLine("FAIL hop: didn't open"); return 1; }
+        Run(1500);
+        YardJs.Click("play");
+        inst = Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst");
+        for (int i = 0; i < n; i++)
+        {
+            Run(step);
+            if (i % 10 == 0) Console.WriteLine($"{now,7:0} {Rt.ToStr(Rt.Invoke(Rt.G("JSON"), "stringify", Rt.Invoke(inst, "_state")))}");
+            Shot(dir, $"hop-{i:000}", model, now);
+        }
+        YardJs.Close();
+        return 0;
+    }
 }
