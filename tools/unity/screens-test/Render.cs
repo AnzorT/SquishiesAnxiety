@@ -9,6 +9,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using SquishSquad.Anim;
+using SquishSquad.Screens;
 using SquishSquad.Ui.Screens;
 
 static partial class Program
@@ -23,15 +24,23 @@ static partial class Program
         var events = taps.Select(s => s.Split(':').Select(v => v == "hold" ? 1 : double.Parse(v, CultureInfo.InvariantCulture)).ToArray()).OrderBy(a => a[0]).ToList();
         foreach (var a in events)
         {
-            while (t.Now < a[0]) t.Tick(Math.Min(t.Now + 16, a[0]));
+            Frames(t, view, a[0]);
             view.Down((float)a[1], (float)a[2]);
             if (a.Length < 4) view.Up((float)a[1], (float)a[2]);
         }
-        while (t.Now < at) t.Tick(Math.Min(t.Now + 16, at));
+        Frames(t, view, at);
         var svg = Pieces.Compose(view.Pieces(), W, H);
         var file = Path.Combine(dir, $"{preview}-{at}.png");
         Png.Write(file, 1664, 768, Draw(svg, 1664, 768));
         Console.WriteLine(file);
         return 0;
+    }
+
+    /// <summary>The clock run on to <paramref name="until"/> a frame (16 ms) at a time, the view's pieces listed each
+    /// frame as the app's host lists them: a view that brings its pieces in over its first frames (the daily sheet,
+    /// OPTIMIZATION.md) or counts its frames shows what it shows in the app, not its first frame.</summary>
+    static void Frames(Ticker t, IScreenView view, double until)
+    {
+        while (t.Now < until) { t.Tick(Math.Min(t.Now + 16, until)); if (t.Now < until) view.Pieces(); }
     }
 }

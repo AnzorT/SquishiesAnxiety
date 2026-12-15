@@ -3,6 +3,44 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Daily Challenges: redesigned, 500 coins a challenge, the popup, the claim (2026-12-15, branch `claude/eloquent-davinci-h9b8cp`)
+
+The user (2026-12-15): a new look for the daily challenges, 500 coins for every challenge, a popup with an animation when
+one is done (on the last one: "go to Daily Challenges to claim"), and a claim that adds the coins to the total with an
+animation.
+- **Rewards**: every challenge pays `CHALLENGE_COINS` = 500 (`Progression.cs`, `SquishRules.cs`, and `src/progression.js`
+  for the RN app; its test expects 500). The chest stays 250 coins + 100 XP + the streak's reward.
+- **The sheet** (`Screens/Daily/DailySheetView.cs`, rewritten, same API): a wood board with gold studs and a cream
+  striped paper; a header with a medal, "Daily Challenges", the "New in" timer, the coin counter and the close button;
+  two columns (In Squish Squad / In the Crib), each row a medal badge per challenge kind, its title, a candy bar, x / y,
+  "+25 XP" and on the right a "500" coin chip, a glowing CLAIM, or a green CLAIMED stamp; the chest strip at the foot
+  (the chest, 6 pips, OPEN / OPENED / n/6).
+- **The claim**: CLAIM (or OPEN) bursts gold rays, "+500" rises off the row, 10 coins burst out and arc one after another
+  into the counter, which rolls up in round steps (25 for 500, 10 for 250) and bumps at each landing (`coin` dings,
+  `coinShower`, haptics), the row flashes gold and the CLAIMED stamp thumps down. The counter never jumps when the
+  write comes back (the claimed coins are counted as landed, `ShownCoins`); a write that never comes back is undone
+  after 6 s.
+- **The popup** (`Screens/Daily/ChallengePopupView.cs`, shown by Squish Time over its HUD): a banner drops in with a
+  star medal, rays, confetti, "Challenge Complete!", the challenge, 6 pips and "+500"; on the last one "All Challenges
+  Done!" with a trophy, "Go to Daily Challenges to claim your coins!" and CLAIM! (Squish Time is left and the menu opens
+  the sheet: `DailyNotice.ClaimAsked`, `MenuScreen.OpenDailyIfAsked`; it also opens if the player leaves on their own).
+- The menu has no Daily Challenges button: the sheet opens from the streak intro (once a day) and as above. OPEN CRIB
+  now opens the house.
+- Checked offline (`screens-test render`: scr-daily, scr-daily-claim, scr-daily-chest, scr-popup, scr-popup-all; the
+  Unity scripts compiled against UnityEngine 2021.3, only the known PerfLog / Handheld errors). `render` and the shots
+  now list a view's pieces every 16 ms frame, as the app does (the sheet brings its pieces in over its first 4 frames).
+- `OPTIMIZATION.md`, offline (`screens-test bench <preview> <from> <to>`, this PC, not the A15): open, old 0.55 ms and
+  340 KB a frame of `Pieces()` → 0.004 ms and 2.4 KB; opening, old 11 pieces drawn in one frame (a whole-screen SVG dim)
+  → at most 8 in a frame over 4 frames (the dim a solid); a claim at most 2 pieces drawn in a frame (the coins, burst,
+  stamp and "+500" drawn ahead, unseen, one a frame); the popup at most 3. Left: the row list is one piece drawn again
+  when a row changes (3 times in a claim, ~6 ms of layout and markup here).
+- [ ] **Measure on the A15** (`tools/unity/perf/lab.sh`): the sheet open and a claim; the popup in Squish Time.
+- [ ] **See it in the Editor / on the phone**: the popup's place over Squish Time's HUD, tapping it, CLAIM! taking you
+  to the sheet; the claim's sounds.
+- [ ] Only `squish` and `earn` count in Unity (Squish Time). The Crib's challenges (bath, feed, sleep, dance, tv,
+  play) and the bonus video are not counted in Unity (nor the Crib's in the RN app), so "All Challenges Done!" can't
+  show yet: the Crib's games and the ad need to call the daily bump.
+
 ## The house (MY HOUSE / the crib): finished in code (2026-11-26)
 
 Every house item in `HOUSE_PORT_PLAN.md` is ported, or confirmed not shown in the shipped app (the swings' sway,

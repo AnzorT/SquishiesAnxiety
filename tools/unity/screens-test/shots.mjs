@@ -19,6 +19,9 @@ export const SHOTS = [
   { name: 'streak-zero', preview: 'scr-streak-zero', player: 'zero', at: [2000] },
   { name: 'streak-long', preview: 'scr-streak-long', player: 'long', at: [2000] },
   // the daily challenges sheet: 2 claimed, 1 to claim (CLAIM +40), the rest part-way; all claimed (OPEN); opened
+  // (2026-12-15: the Unity daily sheet was redesigned (a wood board, medal badges, 500 coins a challenge, the claim's
+  // coins flying to the counter) and no longer matches Preview.js's: these differ by design; look at it with `render`:
+  // scr-daily, scr-daily-claim (CLAIM pressed at 1200 ms), scr-daily-chest, and the Squish Time popup scr-popup(-all))
   { name: 'daily', preview: 'scr-daily', player: 'mid', at: [1000] },
   { name: 'daily-ready', preview: 'scr-daily-ready', player: 'ready', at: [1000] },
   { name: 'daily-done', preview: 'scr-daily-done', player: 'done', at: [1000] },

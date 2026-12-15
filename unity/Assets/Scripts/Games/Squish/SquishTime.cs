@@ -359,6 +359,7 @@ namespace SquishSquad.Games.Squish
             _stage.Draw(_toy, _L.Stage, UiPiece.PxPerDp);
             SquishSquad.App.PerfLog.Add("squish: advance stage", al); al = SquishSquad.App.PerfLog.Mark();
             PlaceHud();
+            ShowPopup();
             SquishSquad.App.PerfLog.Add("squish: advance hud", al); al = SquishSquad.App.PerfLog.Mark();
             GetComponentsInChildren(true, _applyList);   // (2026-11-29: into a kept list, not a new array each frame)
             foreach (var p in _applyList) p.Apply();
@@ -561,7 +562,7 @@ namespace SquishSquad.Games.Squish
             {
                 var p = pts[0];
                 // the overlays first (they cover the screen), then the HUD, then the stage
-                if (_punishOpen || _settingsOpen || !_L.Stage.Contains(p.x, p.y) || HudHit(p)) { _hudDown = true; _hudAt = _hudNow = p; return; }
+                if (_punishOpen || _settingsOpen || !_L.Stage.Contains(p.x, p.y) || HudHit(p) || PopupHit(p)) { _hudDown = true; _hudAt = _hudNow = p; return; }
                 Grant(pts, now);
                 return;
             }
@@ -586,6 +587,8 @@ namespace SquishSquad.Games.Squish
             }
             Move(pts, now);
         }
+
+        bool PopupHit(Vector2 p) => _popup != null && _popup.Hit(p.x, p.y);
 
         bool HudHit(Vector2 p) => _L.Back.Contains(p.x, p.y) || _L.Gear.Contains(p.x, p.y) || _L.Boosts.Contains(p.x, p.y);
 
@@ -704,6 +707,7 @@ namespace SquishSquad.Games.Squish
         // ---- the taps on the HUD --------------------------------------------------------------------------------------------
         void Tap(Vector2 p)
         {
+            if (!_punishOpen && !_settingsOpen && PopupHit(p)) { _popup.Tap(); return; }
             if (_punishOpen)
             {
                 if (_L.PunishButton.Contains(p.x, p.y)) { _punishOpen = false; _abuse.Dismiss(); }
@@ -809,7 +813,45 @@ namespace SquishSquad.Games.Squish
             _profile["daily"] = bump.Daily;
             if (bump.Xp > 0) _profile["pxp"] = SquishRules.PxpOf(_profile) + bump.Xp;
             Fire(_fb.Data.UpdateProfile(_uid, update), "bumpDaily");
-            if (bump.Completed.Count > 0) ShowToast("Challenge complete: " + bump.Completed[0]);
+            if (bump.Completed.Count > 0) ChallengeDone(bump.Completed);
+        }
+
+        // ---- the "challenge complete" pop-up (Screens/Daily/ChallengePopupView, 2026-12-15) ------------------------------
+        SquishSquad.Screens.ChallengePopupView _popup;
+        SquishSquad.App.ScreenHost _popupHost;
+        bool _popupShown;
+
+        /// <summary>Challenges this squish finished: the pop-up for each (how many of today's are done then); on the last
+        /// of them all, it says to claim them in Daily Challenges, and its CLAIM takes the player there.</summary>
+        void ChallengeDone(List<string> titles)
+        {
+            var rows = SquishRules.DailyRows(_profile, SquishRules.TodayKey(DateTime.Now));
+            int done = 0;
+            foreach (var r in rows) if (r.Claimable || r.Claimed) done++;
+            if (_popup == null)
+            {
+                SquishSquad.Screens.ScreenViewHost.EnsureLoaders();
+                _popupHost = new SquishSquad.App.ScreenHost(transform, "Challenge popup") { BaseOrder = 300 };
+                _popup = new SquishSquad.Screens.ChallengePopupView(_w, _h, _tk) { OnClaim = ClaimFromPopup };
+            }
+            for (int i = 0; i < titles.Count; i++)
+                _popup.Show(titles[i], SquishSquad.Screens.Progression.CHALLENGE_COINS, done - (titles.Count - 1 - i), rows.Count);
+            // all of today's done: the menu opens Daily Challenges the next time it's up, if CLAIM isn't tapped first
+            if (done >= rows.Count) SquishSquad.Screens.DailyNotice.ClaimAsked = true;
+        }
+
+        // the all-done pop-up's CLAIM: out of Squish Time; the menu opens Daily Challenges (MenuScreen.OpenDailyIfAsked)
+        void ClaimFromPopup()
+        {
+            SquishSquad.Screens.DailyNotice.ClaimAsked = true;
+            Exit();
+        }
+
+        void ShowPopup()
+        {
+            if (_popup == null || (!_popup.Showing && !_popupShown)) return;
+            _popupHost.Show(_popup.Pieces());
+            _popupShown = _popup.Showing;
         }
 
         static void Fire(Task t, string what) =>

@@ -142,7 +142,9 @@ came from that.
   markup in a field and remake it only when what it shows changes, and stage with `Kit.Staged(list, k, cache)` (the
   plain `Staged` copies every piece's markup again each frame). The old Settings built all its SVG every frame:
   ~15 MB of garbage a second, 5 collections in 2 s on the A15; `SettingsView` now: 0. Most `Screens/` views still do
-  it (Stats, Achievements, the streak, the daily sheet...).
+  it (Stats, Achievements, the streak...). The daily sheet no longer does (2026-12-15, `DailySheetView`, offline
+  `screens-test bench`: 0.004 ms and 2.4 KB a frame, it was 0.55 ms and 340 KB). Kit's `CandyButton` FaceW / FaceH / H
+  measure the caption again at every read (a new text style): read them once, not each frame.
 - [ ] **The FPS counter** (`App/FpsCounter`; its switch is in Settings → DEVELOPER, debug builds only, and on Squish
   Time's settings card) is one IMGUI box and label at Repaint, disabled when off. Measure a new screen with it off, as
   shipped (its PlayerPrefs key survives `adb install -r`, and a release build's Settings has no switch for it).
