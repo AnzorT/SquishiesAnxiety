@@ -28,6 +28,9 @@
       for (var k2 in o) h[k2] = o[k2];
     },
     events: function (id) { return JSON.parse(G.__live.events(id)); },
+    // Squish 2D (2026-12-15): a held finger's squish follows it - its spot's hold move, the dent under it, no drag-spin
+    // (rive-rig.js I.follow)
+    follow: function (id, on) { var i = I(id); if (i) { i.follow = !!on; i.fPend = null; } },
     // tools/rig/walk.html step(): the Squad House's walk (HouseWalk.step) on the rig's ext, `w` its weight
     walkStep: function (id, key, w, dt, spin) {
       var i = I(id); if (!i) return;

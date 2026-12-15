@@ -17,6 +17,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishRules.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Backend/Json.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishHudArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishFit.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishPlayArt.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishSky.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />

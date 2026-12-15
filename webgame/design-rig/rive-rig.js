@@ -532,6 +532,13 @@
     if (st.hold && I.holdOn && st.hold[2] && t > st.hold[2]) { const mn = I.cur.name + '_mad', ms = I.key && STATES[mn + '@' + I.key];
       if (ms && ms.breakAt != null) { const pa = I.prsAt; setState(I, mn, now); I.prev = { frozen: I.lastP }; I.bd = 160; I.cur.t0 = now - ms.breakAt; I.prsAt = pa;
         (ms.ev || []).forEach((e, i) => { if (e[0] < ms.breakAt) I.evF[i] = 1; }); I.evC = 0; I.holdOn = false; I.holdBroke = true; st = ms; t = ms.breakAt; } }
+    // I.follow: the finger has stayed over another spot - its hold move takes over in its protest loop, the hold's clock
+    // (and so the break-free) running on from the press
+    if (I.follow && I.holdOn && I.fPend && now - I.fPend.at >= 90) { const hn = I.fPend.n, ns = SO(hn); I.fPend = null;
+      if (ns && ns.hold) { const A = ns.hold[0], L = ns.hold[1] - A, t0 = Math.min(I.pressT, now - A), tt = now - t0, pa = I.prsAt;
+        setState(I, hn, now); I.prev = { frozen: I.lastP }; I.bd = 220; I.cur.t0 = t0; I.prsAt = pa; I.evC = 0;
+        const c = tt > A ? Math.floor((tt - A) / L) : 0, tw = tt > A ? A + (tt - A) % L : tt; I.hcy = c; (ns.ev || []).forEach((e, i) => { if (e[0] < tw) I.evF[i] = 1; });
+        st = ns; t = tt; } }
     if (st.hold && I.holdOn && t > st.hold[0]) { const A = st.hold[0], L = st.hold[1] - A, c = Math.floor((t - A) / L); t = A + (t - A) % L;
       if (c !== I.hcy) { I.hcy = c; (st.ev || []).forEach((e, i) => { if (e[0] >= A && e[0] < A + L) delete I.evF[i]; }); I.emL = {}; } }
     if (st.dur && t >= st.dur) { setState(I, I.queue.length ? I.queue.shift() : (st.next || 'idle'), now, true); st = SO(I.cur.name); t = 0; }
@@ -1528,14 +1535,20 @@
       E.mane.style.display = 'none'; E.hog = { pre: pool(pg.mane), domeB: mk('path', { fill: HF }, pg.mane), post: pool(pg.mane), domeF: mk('path', { fill: HF }, pg.maneF), fs: pool(pg.maneF) }; }
     }
     // touch: tap = poke, hold = squeeze, drag sideways = spin, hover = she watches
+    // Squish 2D (2026-12-15, the user: the squish follows the hand): I.follow - a held finger moving over another spot
+    // turns the hold into that spot's hold move (held there ~90 ms), the dent goes with the finger, and no drag-spin
+    const HFB = { eyeL: 'cheekL', eyeR: 'cheekR', nose: 'head', earL: 'head', earR: 'head', tail: 'sideR', footL: 'sideL', footR: 'sideR' },
+      holdOf = (x, y) => { const rg = region(I, x, y); let hn = 'hold_' + rg; if (I.key && !STATES[hn + '@' + I.key] && HFB[rg]) hn = 'hold_' + HFB[rg]; return I.key && STATES[hn + '@' + I.key] ? hn : null; };
     const loc = e => { const r = wrap.getBoundingClientRect(); return { r, x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 }; };
     wrap.addEventListener('pointermove', e => { const p = loc(e); I.ptr = { x: clamp((p.x - 50) / 42, -1, 1), y: clamp((p.y - 46) / 42, -1, 1) };
-      if (I.down) { const dx = e.clientX - I.down.cx; if (!I.drag && !I.press && Math.abs(dx) > 10) { I.drag = true; clearTimeout(I.ht); I.spinTw = null; I.spin0 = I.spinOff; } if (I.drag) I.spinOff = I.spin0 + dx / p.r.width * 360; } });
+      if (I.down) { const dx = e.clientX - I.down.cx;
+        if (I.follow) { I.down.lx = p.x; I.down.ly = p.y; if (I.holdOn) { I.prsAt = [p.x, p.y]; const hn = holdOf(p.x, p.y); I.fPend = hn && hn !== I.cur.name ? (I.fPend && I.fPend.n === hn ? I.fPend : { n: hn, at: performance.now() }) : null; } return; }
+        if (!I.drag && !I.press && Math.abs(dx) > 10) { I.drag = true; clearTimeout(I.ht); I.spinTw = null; I.spin0 = I.spinOff; } if (I.drag) I.spinOff = I.spin0 + dx / p.r.width * 360; } });
     wrap.addEventListener('pointerleave', () => { I.ptr = null; });
     wrap.addEventListener('pointerdown', e => { try { wrap.setPointerCapture(e.pointerId); } catch (x) {} const p = loc(e), n = performance.now(); if (I.cur.name !== 'idle') setState(I, 'idle', n);
       I.down = { cx: e.clientX, x: p.x, y: p.y }; I.drag = false; I.holdBroke = false; clearTimeout(I.ht); I.ht = setTimeout(() => { if (I.down && !I.drag) { I.press = true; I.pressT = performance.now();
-        const rg = region(I, I.down.x, I.down.y), HF = { eyeL: 'cheekL', eyeR: 'cheekR', nose: 'head', earL: 'head', earR: 'head', tail: 'sideR', footL: 'sideL', footR: 'sideR' }; let hn = 'hold_' + rg;   // Dec 15: a spot the creature has no hold move for (no nose / ears / feet / tail) takes the nearest one it has
-        if (I.key && !STATES[hn + '@' + I.key] && HF[rg]) hn = 'hold_' + HF[rg]; if (I.key && STATES[hn + '@' + I.key]) { setState(I, hn, I.pressT); I.holdOn = true; I.prsAt = [I.down.x, I.down.y]; } } }, 170); });   // Dec 13: a long hold on a spot plays that spot's hold move (hold_*), when the creature has one
+        const fx = I.down.lx != null ? I.down.lx : I.down.x, fy = I.down.ly != null ? I.down.ly : I.down.y, rg = region(I, fx, fy), HF = { eyeL: 'cheekL', eyeR: 'cheekR', nose: 'head', earL: 'head', earR: 'head', tail: 'sideR', footL: 'sideL', footR: 'sideR' }; let hn = 'hold_' + rg;   // Dec 15: a spot the creature has no hold move for (no nose / ears / feet / tail) takes the nearest one it has
+        if (I.key && !STATES[hn + '@' + I.key] && HF[rg]) hn = 'hold_' + HF[rg]; if (I.key && STATES[hn + '@' + I.key]) { setState(I, hn, I.pressT); I.holdOn = true; I.fPend = null; I.prsAt = [fx, fy]; } } }, 170); });   // Dec 13: a long hold on a spot plays that spot's hold move (hold_*), when the creature has one
     const up = () => { if (!I.down) return; clearTimeout(I.ht); const n = performance.now();
       if (I.drag) I.spinTw = { from: I.spinOff, to: Math.round(I.spinOff / 360) * 360, t0: n, d: 650 };
       else if (I.press && I.holdBroke) { I.press = false; I.holdBroke = false; }   // he already broke free: lifting the finger changes nothing
@@ -1545,7 +1558,7 @@
       I.down = null; I.drag = false; };
     wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
     ALL.add(I); applyLook(I); kick(); tick(I, now, 0.016);
-    return window.RiveRig._last = { play: n => setState(I, n, performance.now()), ext: o => { I.ext = o; }, light: L => { I.sceneL = L || null; applyLook(I); tick(I, performance.now(), 0.016); }, destroy: () => { ALL.delete(I); clearTimeout(I.ht); host.innerHTML = ''; }, _pose: (name, t) => { const n = performance.now(); I.cur = { name, t0: n - t }; I.prev = null; I.shots = []; I.flw.v = 0; tick(I, n, 0.016); }, get state() { return I.cur.name; }, _I: I };
+    return window.RiveRig._last = { play: n => setState(I, n, performance.now()), ext: o => { I.ext = o; }, follow: on => { I.follow = !!on; I.fPend = null; }, light: L => { I.sceneL = L || null; applyLook(I); tick(I, performance.now(), 0.016); }, destroy: () => { ALL.delete(I); clearTimeout(I.ht); host.innerHTML = ''; }, _pose: (name, t) => { const n = performance.now(); I.cur = { name, t0: n - t }; I.prev = null; I.shots = []; I.flw.v = 0; tick(I, n, 0.016); }, get state() { return I.cur.name; }, _I: I };
   }
 
   const FIDGETS = [], FIDK = {}, PRESS = {}, REL = {};

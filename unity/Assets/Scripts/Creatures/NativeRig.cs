@@ -542,6 +542,9 @@ namespace SquishSquad.Creatures
         public void ParkStart(bool enter) => Tell(() => { try { RigHost.Native("parkStart", _id, _key, enter); } catch (Exception) { } });
         public void ParkStep(double ms) => Tell(() => { try { RigHost.Native("parkStep", _id, ms); } catch (Exception) { } });
         /// <summary>A pointer on the creature (x, y in its 0-100 box): what the page's touch does to the rig (a poke, a squeeze).</summary>
+        /// <summary>Squish 2D (2026-12-15): a held finger's squish follows it over the body (that spot's hold move, the dent
+        /// under the finger) and a sideways rub never spins the creature (rive-rig.js I.follow).</summary>
+        public void Follow(bool on) => Tell(() => { try { RigHost.Native("follow", _id, on); } catch (Exception) { } });
         public void Pointer(string type, double x, double y) => Tell(() => { try { RigHost.Native("pointer", _id, type, x, y); } catch (Exception) { } });
         /// <summary>The intro's squish (intro.js): the rig squeezes at once, as a held press (it lets go on the pointer up).</summary>
         /// <summary>Looks at x, y on its 0-100 box (on) or about on its own again (RigHost.Gaze: no garbage, for each frame;

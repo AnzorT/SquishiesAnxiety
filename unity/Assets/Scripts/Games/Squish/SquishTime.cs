@@ -312,8 +312,9 @@ namespace SquishSquad.Games.Squish
                 if (_gone || this == null) { rig?.Dispose(); return; }
                 _rigIn = true;
                 if (rig == null) { ShowToast("This squishy has no 2D look yet"); return; }
-                float k = UiPiece.PxPerDp; var b = _L.Creature;
+                float k = UiPiece.PxPerDp; var fit = SquishFit.Of(_key); var b = _L.CreatureFit(fit.Top, fit.Bottom);
                 _rig = rig;
+                rig.Follow(true);   // the squish follows the hand, no spinning (the user, 2026-12-15)
                 _live = CreatureView.Create(transform, rig, new Rect(b.X * k, b.Y * k, b.W * k, b.H * k), -45, 0.3f, 0.45f);
                 _live.Failed = _ => { _live = null; _rig = null; };
                 _live.Play("happy");

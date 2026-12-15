@@ -36,6 +36,18 @@ namespace SquishSquad.Games.Squish
         public readonly HudBox Creature;
         public readonly Dictionary<string, HudBox> A15 = new Dictionary<string, HudBox>();
 
+        /// <summary>Squish 2D's creature as big as it goes (the user, 2026-12-15: "as big as possible in height, the width
+        /// following"): the rig's square box sized so the creature itself (`top`..`bottom` of the box at rest, SquishFit)
+        /// runs from CreatureTop under the screen's top to just above the ad row, centred; never wider than the screen.</summary>
+        public HudBox CreatureFit(float top, float bottom)
+        {
+            float room = AdStrip.Y - 4 - CreatureTop, cs = room * 100 / Math.Max(40, bottom - top);
+            cs = Math.Min(cs, W - 2 * Edge);
+            float y = AdStrip.Y - 4 - bottom / 100 * cs;
+            return new HudBox((float)Math.Round((W - cs) / 2), y, cs, cs);
+        }
+        public const float CreatureTop = 8;
+
         public SquishLayout(float w, float h, IDictionary<string, object> hudJson)
         {
             W = w; H = h;
@@ -73,9 +85,8 @@ namespace SquishSquad.Games.Squish
             SettingsHand = A15["hand-0"].Move(dx, 0);
             var sh = A15["hint-0"].Move(dx, 0);
             SettingsHint = sh.X + sh.W > w - 6 ? sh.Move(w - 6 - (sh.X + sh.W), 0) : sh;
-            // the 2D creature: its box on the playroom's floor, its feet a little above the row's strip
-            float cs = Math.Min(StageSize * 0.9f, AdStrip.Y - 20);
-            Creature = new HudBox((w - cs) / 2, AdStrip.Y - 6 - cs, cs, cs);
+            // the 2D creature: as tall as the screen allows (CreatureFit), here for a creature of the roster's middle
+            Creature = CreatureFit(SquishFit.Default.Top, SquishFit.Default.Bottom);
             // the stage's gesture hints: 4 % in from its sides, at half its height
             for (int i = 0; i < 2; i++)
             {

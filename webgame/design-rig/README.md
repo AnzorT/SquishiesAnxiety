@@ -40,6 +40,12 @@ Avo's arms turning with her like Mittens' (the near paw tucked behind her, the f
   until it lifts; `sl < 0` = an angry eye slant; a long press on a spot the creature has no hold move for takes the nearest
   one it has; KIN keeps a stretched paw 11 in from the frame's left / right edge while arm extensions show.
 
+**2026-12-15, ours (not the design's): the squish follows the finger** (rive-rig, on top of v1215c; the user, for Squish's
+2D game): `I.follow` (the returned `follow(on)`, Unity's `native-host.js follow`) - a held finger that stays ~90 ms over
+another spot turns the hold into that spot's hold move, blended in at its protest loop with the hold's clock (and so the
+break-free) running on from the press; the dent goes with the finger; no drag-spin. Off (every other screen): unchanged.
+Carry it over when the next drop's rive-rig.js replaces this one.
+
 **2026-12-14 drop** (design version 473; the user: "please update the designs in the develop"):
 - **Hold & squish for Mittens** (`pet-holds.js`, new; loaded after `pet-pokes.js` by a `webgame/patches.mjs` patch of the
   Main Menu page and listed in `tools/unity/rig/parity.mjs` RIG_SCRIPTS): 12 long-press reactions, `hold_<spot>@mittens`
