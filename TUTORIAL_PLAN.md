@@ -1,0 +1,117 @@
+# The first-run tutorial and the mini games' video popup: the plan (2026-12-15)
+
+Agreed with the user step by step (2026-12-15). Nothing here is built yet. Mockups: the tutorial look (the real
+animated Mittens at the side of the screen, the bubble by his mouth, his mouth moving as the text types, the rest of the
+screen dimmed with the target lit, a hand tapping it) and the "video is coming" popup in the mini games.
+
+## Who gets it
+
+- New accounts only, the first time the app runs after the intro's START. Existing players never get it.
+- Progress is saved on the profile (`tut`, `UserData.SetTutorialStep`) at every step: closing the app, a crash, a new
+  phone or a reinstall with the same account all continue from the saved step (the step starts again from its own
+  screen; a step inside a mini game starts that game again).
+- Every reward (the gift, each XP grant, each level up, the free tub and bed on skip) is given once only, marked on
+  the server, so a restart can never pay twice.
+- No connection: the tutorial waits with a "no connection" message (the chest and the purchases need the server).
+- Settings "Replay tutorial": developer mode only.
+
+## While it runs (tutorial mode)
+
+- Only the lit target can be tapped; the rest of the screen is dimmed and blocked. After ~8 s idle the hand bounces
+  again and Mittens repeats the line. The Android back button does nothing; leaving a game early brings the player
+  back to the step.
+- The player can only do and buy what the step says (shop, catalog, rooms, games). No other purchases until the
+  tutorial ends or is skipped.
+- Held until it ends: the daily spin, the streak intro, achievements, the daily challenge popup, NEW GAME UNLOCKED
+  (except the tutorial's own), the notifications permission ask, every ad (Squish Time's "watch ad" buttons, the
+  mini games' video popup) and the level 3 prize chest.
+- The guide is Mittens (the starter creature from the welcome chest), the live rig, idle with his paws moving and his
+  mouth talking.
+
+## The steps
+
+0. **Hi** — Mittens walks in: "Hi, I'm Mittens! Let me show you around." Then the **welcome gift** animation: 600 gems
+   and 200 coins burst out and fly into the counters (the player has 250 coins at sign-up: 450 after).
+1. **Squish Time** — tap PLAY; when the Game Park's animation ends and the cards show, explain the game cards (only
+   Squish Time can be opened now). Open Squish Time; the 2D / 3D popup: only 2D can be picked. Explain how to squish
+   and earn coins (tap, hold, rub). Objective: **earn 100 coins** (a progress bar). The "ouch" punishment for fast
+   jabs is off in the tutorial.
+2. **The Shop** — back to the menu, into the Shop. Explain the chests: each group (Snack Shack, Fruit Patch, ...) has
+   its own chests with its own creatures, in rarities (Common, Rare, Epic, Legendary). Buy a **Snack Shack Common chest
+   (300 coins)**. The drop is forced: a Snack Shack common creature the player doesn't have, no upgrade. On the card
+   and its progress bar (1/5): to unlock a creature, collect its number of cards (Common 5, Rare 10, Epic 12,
+   Legendary 14); unlocked creatures appear in Characters — back on the menu, Mittens points at CHARACTERS.
+3. **Level 2** — back on the menu, the tutorial gives the XP for level 2 (+200 XP): the LEVEL UP animation, its
+   reward cards show **Cribfluf unlocked** (and the level's 300 coins). On the menu, explain levelling up and how to get
+   XP, with a new screen: a collage of the game cards (Squish Time, the park, the yard, the club, the puzzle games).
+4. **Cribfluf** — into the house. Explain the house and its rooms; open the **map** and explain it; back to the living
+   room (Mittens takes them). Objective: **buy a floor, walls and a ceiling** for the living room (the cheapest:
+   wall LIV-001 30, floor LIV-005 45, ceiling LIV-009 70). Then **level 3** (+300 XP): the reward cards show the
+   **kitchen** and the **Feed Squad** game.
+5. **The kitchen** — go to the kitchen. Objective: **buy the fridge** (KIT-015, 125). It unlocks the feeding game
+   (the NEW GAME UNLOCKED animation). Explain the need bars (only Food shows now). Explain the food: the kitchen comes
+   with 5 of each starter food, and to buy more food you go to the catalog — show where the food is in the catalog.
+   Play **Feed Squad**: explain how it works and that each creature likes some foods and dislikes others (Mittens
+   dislikes every starter food; a free fish, his favourite, shows a "like").
+   **Then ask: finish the tutorial, or skip it?**
+   - **Skip**: the player is levelled up to level 5 (what they would have reached), gets the **tub and the bed free**,
+     sees the unlock animations of the bath game and Shh! Sleepover, and goes to the menu: "Have fun exploring! There
+     are hidden secrets in every place... Happy squishing!"
+6. **The bathroom** — **level 4** (+400 XP): reward cards show the bathroom and Bubble Scrub. Go there; **buy the tub**
+   (BTH-015, 125); NEW GAME UNLOCKED: Bubble Scrub; the Bath bar appears; play Bubble Scrub.
+7. **The bedroom** — **level 5** (+500 XP): reward cards show the bedroom and Shh! Sleepover. Go there; **buy the bed**
+   (BED-015, 125); NEW GAME UNLOCKED: Shh! Sleepover; the Sleep bar appears; play it.
+8. **The end** — a short intro to the Daily Challenges (open since level 3), then the same goodbye as the skip.
+
+## What changes in the game
+
+- **Room levels**: Cribfluf 2 (it has no lock today), kitchen 3 (was 2), bathroom 4, bedroom 5 (was 6). Rooms a player
+  already has stay open.
+- **Catalog levels**: in each of those rooms the tutorial's items open at the room's level (living: wall, floor,
+  ceiling at 2; the fridge at 3; the tub at 4; the bed at 5) and every other item of that room needs at least one level
+  more.
+- **Starter furniture**: a new kitchen, bathroom and bedroom no longer come with the fridge, the tub and the bed (the
+  tutorial buys them; a skip gives them).
+- **Level up rewards** also show the mini games a level unlocks (Feed Squad, Bubble Scrub, Shh! Sleepover, the yard
+  games at 8, ...), with Cribfluf at level 2.
+- **Need bars and their reminders** show only once the game that fills them is unlocked (Food: the feeding game,
+  Bath: Bubble Scrub, Sleep: Shh! Sleepover); until then that need stays full and no reminder (phone or server) is
+  sent for it.
+- **Squish Time coins** (all players): +1 coin a tap, +2 for a hold (a press kept ~0.5 s; once a hold), on top of the
+  rubbing's 5 coins every 1.5 s. Taps count at most 3 a second (so spamming doesn't beat rubbing; the jab punishment
+  stays outside the tutorial).
+- **XP**: the tutorial grants the exact XP for each level (buying furniture gives no XP).
+
+## The coins (today's prices and level prizes, no change needed)
+
+| step | coins |
+|---|---|
+| sign-up 250 + welcome gift 200 | 450 |
+| Squish Time goal +100 | 550 |
+| Snack Shack common chest −300 | 250 |
+| level 2 prize +300 | 550 |
+| living room wall + floor + ceiling −145 | 405 |
+| level 3 prize (a chest, held) | 405 |
+| fridge −125 | 280 |
+| level 4 prize +400 | 680 |
+| tub −125 | 555 |
+| level 5 prize (+30 gems) | 555 |
+| bed −125 | 430 |
+
+The lowest point is 250, after the chest. A skip after the feeding game: level 5 with 680 coins, the tub and bed free.
+(Buying a food pack, 50 coins, is shown in the catalog but not required.)
+
+## The mini games: the "video is coming" popup
+
+- No dim and no tutorial in the mini games.
+- Each time a game steps up its difficulty (Hopscotch: each lap; the others: their own step-up points, to be listed
+  game by game), the game pauses: a popup "LAP 2! It gets faster from here. A short video is coming..." with a 3-2-1
+  ring, then a video ad (a between-levels ad unit, next to today's rewarded one), then GO! and the game carries on.
+- No ad loaded: the countdown ends and the game goes on. Not during the tutorial, not in a player's first game, not in
+  the first minute of a game, at most one every 2 minutes (to confirm).
+
+## Still open
+
+- The real ad unit ids (today: Google's test unit).
+- Each mini game's step-up points.
+- The art: the XP games collage, the catalog's food location picture, the welcome gift animation.
