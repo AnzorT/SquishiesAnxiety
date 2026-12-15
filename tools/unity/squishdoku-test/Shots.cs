@@ -51,6 +51,10 @@ static class ShotsTest
         L.TapCell(0 * L.Spec.N + Sol(0)); Run(700);
         L.TapCell(1 * L.Spec.N + Sol(1)); Run(1200);
         Draw("level-placed", L.Layers());
+        // HINT: the first for the ad (free with Remove Ads here), then it's the gems' button
+        L.AdsFree = true; L.TapHint(); Run(900);
+        Draw("level-hint", L.Layers());
+        L.AdsFree = false;
         // a ✕ held in
         var (x, y) = Cell(3, Wrong(3));
         L.Down(x, y); Run(400); Draw("level-hold-x", L.Layers()); L.Up(x, y); Run(300);

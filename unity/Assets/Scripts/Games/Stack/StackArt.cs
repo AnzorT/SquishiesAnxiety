@@ -271,15 +271,17 @@ namespace SquishSquad.Games.Stack
             return (s.Markup, w);
         }
 
-        static readonly TextStyle GoalLabel = new TextStyle { Font = "Fredoka_700Bold", Size = 10.5f, LetterSpacing = 1.2f, Color = "#6b3fa0" };
+        static readonly TextStyle GoalLabel = new TextStyle { Font = "Fredoka_700Bold", Size = 11f, LetterSpacing = 1.4f, Color = "#6b4426" };
 
-        /// <summary>Pieces.js GoalCard on its own (118 wide): (markup, height).</summary>
+        /// <summary>The goal plaque's width (118 until 2026-12-15: its squishies bigger now, easier to make out).</summary>
+        public const float GoalW = 140;
+        /// <summary>Pieces.js GoalCard on its own (GoalW wide): (markup, height).</summary>
         public static (string svg, float h) Goal(Squishy[] who, int[] goal, int k, int star)
         {
-            var probe = new UiSvg(118, 200);
-            float h = GoalCard(probe, 0, 0, 118, who, goal, k, star);
-            var s = new UiSvg(118, h);
-            GoalCard(s, 0, 0, 118, who, goal, k, star);
+            var probe = new UiSvg(GoalW, 300);
+            float h = GoalCard(probe, 0, 0, GoalW, who, goal, k, star);
+            var s = new UiSvg(GoalW, h);
+            GoalCard(s, 0, 0, GoalW, who, goal, k, star);
             return (s.Markup, h);
         }
 
@@ -287,7 +289,7 @@ namespace SquishSquad.Games.Stack
         public static float GoalCard(UiSvg s, float x, float y, float width, Squishy[] who, int[] goal, int k, int star)
         {
             int n = who.Length;
-            const float ROOM = 56;
+            float ROOM = width * 0.6f;   // (the tallest column's room: 56 of 118 until 2026-12-15)
             Func<float, int, float> sized = (m, r) => m * (n == 1 ? 1 : 0.5f + 0.5f * r / (n - 1));
             Func<float, float> tallest = m =>
             {
@@ -300,7 +302,7 @@ namespace SquishSquad.Games.Stack
                 }
                 return best;
             };
-            float fit = Math.Min(26, (width - 14) / k - 4);
+            float fit = Math.Min(width * 0.24f, (width - 14) / k - 4);
             float maxW = fit * Math.Min(1, ROOM / Math.Max(1, tallest(fit)));
             // columns: bottom to top the cushion (22 x 7), then its squishies biggest first, each sinking OVER into the last
             var colW = new float[k]; var colH = new float[k];
@@ -311,14 +313,17 @@ namespace SquishSquad.Games.Stack
                     if (goal[r] == p) { float w = sized(maxW, r); colW[p] = Math.Max(colW[p], w); colH[p] += who[r].BodyH(w) * (1 - OVER); }
             }
             float rowH = 0; foreach (var c in colH) rowH = Math.Max(rowH, c);
-            float h = 3 + 2 + 12 + 4 + rowH + 6 + 3;
-            s.Box(x, y, width, h, new BoxStyle { Background = "rgba(255,255,255,0.95)", Radius = 16, BorderWidth = 3, BorderColor = "#ffffff" });
-            s.Text("GOAL", x + 3, y + 3 + 2, GoalLabel, width - 6, 0.5f);
+            // (2026-12-15, the user: "i don't like the goal widget, need to change it to match our style of the game"): the
+            // counter's wooden plaque (Plaque, its lip under it), GOAL in the wood's ink and the stumps in a sunken tray
+            float h = 3 + 2 + 12 + 4 + rowH + 6 + 3 + Lip;
+            Plaque(s, x, y, width, h - Lip, 16);
+            s.Text("GOAL", x + 3, y + 3 + 3, GoalLabel, width - 6, 0.5f);
+            s.Box(x + 7, y + 3 + 2 + 12 + 2, width - 14, h - Lip - (3 + 2 + 12 + 2) - 6, new BoxStyle { Gradient = new[] { "rgb(196,140,86)", "rgb(212,158,102)", "rgb(220,168,112)" }, Radius = 10, BorderWidth = 1, BorderColor = "rgba(107,68,38,0.35)" });
             // justify-content: space-around in the 102 dp between the padding
             float innerX = x + 3 + 5, innerW = width - 6 - 10, used = 0;
             foreach (var c in colW) used += c;
             float around = (innerW - used) / k;
-            float bottom = y + h - 3 - 6, cxp = innerX + around / 2;
+            float bottom = y + h - Lip - 3 - 6, cxp = innerX + around / 2;
             for (int p = 0; p < k; p++)
             {
                 float mid = cxp + colW[p] / 2;

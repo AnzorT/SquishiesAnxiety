@@ -179,12 +179,9 @@ namespace SquishSquad.Games.Stack
         // moves allowed for 2 stars
         public static int TwoStarMoves(int par) => par + (int)Math.Max(2, Math.Ceiling(par * 0.5));
 
-        // 3: the par (the fewest moves there are); 2: a few over; 1: solved. A hint takes one off, never the last.
-        public static int StarsFor(int par, double moves, bool hinted)
-        {
-            int s = moves <= par ? 3 : moves <= TwoStarMoves(par) ? 2 : 1;
-            return Math.Max(1, s - (hinted ? 1 : 0));
-        }
+        // 3: the par (the fewest moves there are); 2: a few over; 1: solved. (A hint took one off until 2026-12-15: the
+        // user, a hint is paid for now, an ad then gems: HintKit.)
+        public static int StarsFor(int par, double moves, bool hinted) => moves <= par ? 3 : moves <= TwoStarMoves(par) ? 2 : 1;
 
         static readonly double[] STAR_MULT = { 0, 1, 1.5, 2 };
 

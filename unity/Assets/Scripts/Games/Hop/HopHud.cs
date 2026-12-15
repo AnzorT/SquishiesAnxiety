@@ -41,11 +41,9 @@ namespace SquishSquad.Games.Hop
 
         // ---- the column's width --------------------------------------------------------------------------------------
         public static float SlotSize(int n) => n > 4 ? 19 : n > 2 ? 21 : n > 1 ? 24 : 27;
-        // Game.js goalCardW: its two cushions, the friends and the › with the row's 3-point gaps, then its padding and border
-        static float GoalCardW(int n, float slot) => Math.Max(104, 36 * 2 + n * slot + 8 + (n + 2) * 3 + 16);
         /// <summary>Game.js leftW (2026-11-21: only as wide as the goal card needs, so the board gets the room; Blitz keeps
         /// one width for the run).</summary>
-        public static float LeftW(bool blitz, bool beats, int n) => blitz ? 230 : 10 + Math.Max(beats ? 186 : 156, GoalCardW(n, SlotSize(n)) + 16);
+        public static float LeftW(bool blitz, bool beats, int n) => blitz ? 230 : 10 + (beats ? 186 : 156);
 
         // ---- where things are ------------------------------------------------------------------------------------------
         // the top bar: the back button (48 x 52) and the title box (RoomTitle 40.89 tall, the tier chip's row -2 under it,
@@ -57,10 +55,15 @@ namespace SquishSquad.Games.Hop
         static float TitleY(bool blitz) => 8 + (BarH(blitz) - (blitz ? TitleH : BarH(blitz))) / 2;
         /// <summary>The glass strip's top (8 under the bar, marginTop 4).</summary>
         static float StripY(bool blitz) => 8 + BarH(blitz) + 8 + 4;
-        /// <summary>Where the goal card is (its top-left; inside the strip's 2 dp border and 6 dp padding), and its size.</summary>
-        public const float GoalX = 18, GoalH = 64;
-        public static float GoalY(bool blitz) => StripY(blitz) + 8;
-        public static float GoalW(float leftW) => leftW - 10 - 16;
+        /// <summary>The goal plaque (2026-12-15, the user: Squish Hop's "LEVEL n" and tier / room banner gone from the top
+        /// middle, the goal there instead, "restyle and retexture it, it's too complex to understand ... replace the stars
+        /// with the characters"): one of Squishdoku's wooden plaques centred over the board, level with the back button:
+        /// CLEAR (the cushions left), › FRIENDS (their stickers: the characters in the stars' place), › FINISH (the ★
+        /// cushion), each with its word under it. GoalH tall (its lip in the last 3 dp).</summary>
+        public const float GoalH = 64;
+        public static float GoalY(bool blitz) => Squishdoku.SdArt.TopY - 2;
+        /// <summary>Its left: centred over the board's area.</summary>
+        public static float GoalX(float leftW, float areaW, int n) => Card.Snap(leftW + (areaW - GoalW(n)) / 2);
 
         // ---- the top bar ---------------------------------------------------------------------------------------------
         /// <summary>RoomTitle: Fredoka 26, a cream-to-peach gradient in a brown outline with a deeper drop (its svg at x, y).</summary>
@@ -106,7 +109,7 @@ namespace SquishSquad.Games.Hop
             }
 
             // the strip's right part (under the goal card, 8 dp): the meter row, wrapping
-            float rx = GoalX, ry = GoalY(d.Blitz) + GoalH + 8, rw = GoalW(leftW);
+            float rx = 18, ry = StripY(d.Blitz) + 8, rw = leftW - 10 - 16;
             var items = new List<(float w, float h, Action<float, float> draw)>();
             if (d.Blitz)
             {
@@ -114,7 +117,6 @@ namespace SquishSquad.Games.Hop
                 items.Add(Pill(s, $"{(d.BestBeaten ? "NEW BEST" : "BEST")} {d.Best}", d.BestBeaten ? "#ffffff" : "#ffe6b8",
                     new TextStyle { Font = PillText.Font, Size = PillText.Size, LetterSpacing = PillText.LetterSpacing, Color = d.BestBeaten ? "#ffffff" : INK }, d.BestBeaten ? "#ffb02e" : "#ffffff"));
             }
-            else items.Add((64, 24, (x, y) => Meter(s, x, y, d.Stars)));
             if (d.Beats) { var (bw, bh, _) = BeatPill(s, d.NextBeat); items.Add((bw, bh, (x, y) => beatAt = (x, y))); }
             // flex-wrap: items 6 apart, each centred in its line, lines 6 apart
             float y = ry;
@@ -131,6 +133,7 @@ namespace SquishSquad.Games.Hop
                 if (i0 < items.Count) y += 6;
             }
             beat = beatAt;
+            if (items.Count == 0) return s.Markup;
             // the glass strip behind it all (drawn first: inserted under)
             float top = StripY(d.Blitz);
             var glass = new UiSvg(SvgW(leftW), h).Box(10, top, leftW - 10, y + 6 + 2 - top, new BoxStyle { Background = "rgba(91,58,41,0.75)", Radius = 20, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
@@ -186,25 +189,21 @@ namespace SquishSquad.Games.Hop
             });
         }
 
-        // Game.js Meter: three stars (19, 24, 19 dp; the small ones 3 dp lower), gap 1
-        static void Meter(UiSvg s, float x, float y, int stars)
-        {
-            float cx = x;
-            for (int i = 0; i < 3; i++)
-            {
-                float size = i == 1 ? 24 : 19, top = y + (i == 1 ? 0 : 3);
-                bool on = i < stars;
-                s.Raw($"<svg x=\"{F(cx)}\" y=\"{F(top)}\" width=\"{F(size)}\" height=\"{F(size)}\" viewBox=\"0 0 24 24\" overflow=\"visible\"><path d=\"{HopArt.STAR_D}\" fill=\"{(on ? "#ffd23a" : "rgba(255,255,255,0.55)")}\" stroke=\"{(on ? "#b86200" : "#b9a6cc")}\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg>");
-                cx += size + 1;
-            }
-        }
+        // ---- the goal plaque ------------------------------------------------------------------------------------------
+        static readonly TextStyle GoalWord = new TextStyle { Font = "Fredoka_700Bold", Size = 9.5f, LetterSpacing = 1f, Color = "#6b4426" };
+        const float Pad = 16, Gap = 7, IconY = 6, IconH = 38, WordY = 44.5f;
+        static float FriendsW(int n) => n == 0 ? 0 : Math.Max(UiSvg.BoxWidth("FRIENDS", GoalWord), n * (SlotSize(n) + 3) - 3);
+        static float Sec(string word, float iconW) => Math.Max(iconW, UiSvg.BoxWidth(word, GoalWord));
+        static float Step => Gap + ArrowW + Gap;
+        /// <summary>The plaque's width for `n` friends.</summary>
+        public static float GoalW(int n) => Pad + Sec("CLEAR", 36) + (n > 0 ? Step + FriendsW(n) : 0) + Step + Sec("FINISH", 36) + Pad;
 
-        // ---- the goal card ---------------------------------------------------------------------------------------------
-        /// <summary>Where slot k's box is in the goal card (its top-left), with `n` slots, the card `w` wide.</summary>
-        public static (float x, float y) SlotAt(int n, int k, float w)
+        /// <summary>Where slot k's box is in the plaque (its top-left), with `n` slots.</summary>
+        public static (float x, float y) SlotAt(int n, int k)
         {
             float size = SlotSize(n);
-            return (RowX(n, w) + 36 + 3 + k * (size + 3), 19 + (38 - size) / 2);
+            float x0 = Pad + Sec("CLEAR", 36) + Step + (FriendsW(n) - (n * (size + 3) - 3)) / 2;
+            return (x0 + k * (size + 3), IconY + (IconH - size) / 2);
         }
 
         // "›" in Fredoka Bold (its glyph is missing from Resources/Fonts/Fredoka_700Bold.json, which only has the
@@ -212,48 +211,49 @@ namespace SquishSquad.Games.Hop
         const string ARROW_D = "M42 28Q18 52 14 69.5Q10 87 22 104Q34 121 56 143L157 244L55 345Q35 367 23 383.5Q11 400 14.5 418Q18 436 42 460Q65 483 82.5 491Q100 499 117.5 492.5Q135 486 156 465L319 303Q334 288 340.5 274Q347 260 347 244Q347 228 340.5 213.5Q334 199 319 184L158 24Q138 4 120.5 -3.5Q103 -11 84.5 -3Q66 5 42 28Z";
         static float ArrowW => 0.36f * GoalArrow.Size;
 
-        // goalRow: the cushions-left cushion, the friends, ›, the ★ cushion, 3 apart, centred in the card (its border 3 and
-        // paddingH 5)
-        static float RowX(int n, float w)
-        {
-            float size = SlotSize(n);
-            float rowW = 36 + 3 + n * (size + 3) + ArrowW + 3 + 36;
-            return Card.Snap(3 + 5 + (w - 16 - rowW) / 2);
-        }
-
-        /// <summary>The goal card (w x GoalH) without its stickers: GOAL; the cushions still to clear (a lilac cushion, or
-        /// the Dance Room's mint tile, with their count on a purple badge, a green ✓ once they're gone); ›; the ★ cushion
-        /// with the ★ (shut while cushions are left).</summary>
+        /// <summary>The goal plaque (GoalW x GoalH) without its stickers: the cushions still to clear (a lilac cushion, or
+        /// the Dance Room's mint tile, with their count on a purple badge, a green ✓ once they're gone), the friends' row,
+        /// the ★ cushion (its ★ shut while cushions are left); › between them and each one's word under it.</summary>
         public static string GoalCard(Hud d, float w)
         {
             var s = new UiSvg(w, GoalH);
-            s.Box(0, 0, w, GoalH, new BoxStyle { Background = "rgba(255,255,255,0.95)", Radius = 15, BorderWidth = 3, BorderColor = "#ffffff" });
-            s.Text("GOAL", 3, 4, GoalLabel, w - 6, 0.5f);
+            Squishdoku.SdArt.Plaque(s, 0, 0, w, GoalH - 3, 18);
             int n = d.Friends;
-            float x = RowX(n, w);
-            // miniGoal 36 x 38: the flat cushion (or the dance tile) centred
             void Mini(float mx, string col, string id, string tile)
             {
-                if (d.Dance) s.Box(mx + 3, 19 + 4, 30, 30, new BoxStyle { Background = tile, Radius = 5, BorderWidth = 2, BorderColor = "#140818" });
-                else s.Raw(HopArt.FlatCushion(mx + 1, 19 + (38 - 34 * 1.06) / 2, 34, col, id));
+                if (d.Dance) s.Box(mx + 3, IconY + 4, 30, 30, new BoxStyle { Background = tile, Radius = 5, BorderWidth = 2, BorderColor = "#140818" });
+                else s.Raw(HopArt.FlatCushion(mx + 1, IconY + (IconH - 34 * 1.06) / 2, 34, col, id));
             }
-            Mini(x, "lilac", "hopLeft", "#5cf2c8");
-            // leftBadge: right -4, top -3; at least 20 x 20, paddingH 3, a 2 dp white border
+            void Word(string t, float cx) => s.Text(t, cx - UiSvg.BoxWidth(t, GoalWord) / 2, WordY, GoalWord);
+            void Arrow(float ax)
             {
+                float k = GoalArrow.Size / 1000, baseline = UiSvg.Baseline(GoalArrow, IconY + (IconH - UiSvg.LineBox(GoalArrow)) / 2);
+                s.Raw($"<path d=\"{ARROW_D}\" fill=\"#8a5a32\" transform=\"translate({F(ax)} {F(baseline)}) scale({F(k)} {F(-k)})\"/>");
+            }
+            float x = Pad, sw = Sec("CLEAR", 36);
+            Mini(x + (sw - 36) / 2, "lilac", "hopLeft", "#5cf2c8");
+            {
+                // the count: a purple badge at the cushion's top right (a green ✓ once they're gone)
                 string t = d.ToOpen == 0 ? "✓" : d.ToOpen.ToString(CultureInfo.InvariantCulture);
                 float bw = Math.Max(20, UiSvg.BoxWidth(t, BadgeText) + 2 * 3 + 2 * 2);
-                float bx = x + 36 + 4 - bw, by = 19 - 3;
+                float bx = x + (sw - 36) / 2 + 36 + 4 - bw, by = IconY - 3;
                 s.Box(bx, by, bw, 20, new BoxStyle { Background = d.ToOpen == 0 ? "#16a86a" : "#6b3fa0", Radius = 10, BorderWidth = 2, BorderColor = "#ffffff" });
                 s.Text(t, bx + 2 + 3, by + 2 + (16 - UiSvg.LineBox(BadgeText)) / 2, BadgeText, bw - 10, 0.5f);
             }
-            x += 36 + 3 + n * (SlotSize(n) + 3);
+            Word("CLEAR", x + sw / 2);
+            x += sw + Gap; Arrow(x); x += ArrowW + Gap;
+            if (n > 0)
             {
-                float k = GoalArrow.Size / 1000, baseline = UiSvg.Baseline(GoalArrow, 19 + (38 - UiSvg.LineBox(GoalArrow)) / 2);
-                s.Raw($"<path d=\"{ARROW_D}\" fill=\"{GoalArrow.Color}\" transform=\"translate({F(x)} {F(baseline)}) scale({F(k)} {F(-k)})\"/>");
-                x += ArrowW + 3;
+                float fw = FriendsW(n);
+                // the stickers' sunken tray (they're their own pieces, drawn over it)
+                s.Box(x - 3, IconY + (IconH - SlotSize(n)) / 2 - 3, fw + 6, SlotSize(n) + 6, new BoxStyle { Background = "rgba(107,68,38,0.18)", Radius = 999 });
+                Word("FRIENDS", x + fw / 2);
+                x += fw + Gap; Arrow(x); x += ArrowW + Gap;
             }
-            Mini(x, "peach", "hopMini", "#ffffff");
-            s.Raw(HopArt.StarAt(x + 8.5, 19 + 7, 19, d.ToOpen > 0));
+            sw = Sec("FINISH", 36);
+            Mini(x + (sw - 36) / 2, "peach", "hopMini", "#ffffff");
+            s.Raw(HopArt.StarAt(x + (sw - 36) / 2 + 8.5, IconY + 7, 19, d.ToOpen > 0));
+            Word("FINISH", x + sw / 2);
             return s.Markup;
         }
 

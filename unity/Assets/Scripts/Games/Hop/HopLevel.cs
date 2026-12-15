@@ -479,9 +479,9 @@ namespace SquishSquad.Games.Hop
         (double x, double y, double size) SlotMid(int k)
         {
             int j = Array.IndexOf(_slotOrder, k);
-            var (sx, sy) = HopHud.SlotAt(_friends.Count, j, HopHud.GoalW(LeftW));
+            var (sx, sy) = HopHud.SlotAt(_friends.Count, j);
             float size = HopHud.SlotSize(_friends.Count);
-            return (HopHud.GoalX + sx + size / 2 - LeftW, HopHud.GoalY(_blitz) + sy + size / 2, size);
+            return (HopHud.GoalX(LeftW, AreaW, _friends.Count) + sx + size / 2 - LeftW, HopHud.GoalY(_blitz) + sy + size / 2, size);
         }
 
         // a friend hopped onto: a squeak, a happy little hop (popping up behind the hopper) with a wiggle, then off to its
@@ -761,7 +761,7 @@ namespace SquishSquad.Games.Hop
             _phase = "play";
             if (forget)
             {
-                Say($"LEVEL {_spec.Lv}", chips: new[] { Levels.TIER_NAMES[_spec.Tier], _room.Name.ToUpperInvariant() }, hold: 800);
+                // (no LEVEL n / tier / room banner since 2026-12-15, the user: the goal plaque is at the top middle)
                 // a twist met for the first time: its intro card (HopLevel.Intro.cs; the user, 2026-12-12), the board waiting
                 if (IntroDue()) { _intro = true; Later(900, ShowIntro); }
             }
@@ -1116,7 +1116,8 @@ namespace SquishSquad.Games.Hop
             _friends = HopRoster.FriendsOf(_cast, _hopper, _board.Friends.Length, _blitz ? 101 + _idx * 31 + (_seed & 1023) : _lv);
             _slotOrder = Enumerable.Range(0, _board.Friends.Length).OrderBy(k => _board.Order[_board.Friends[k]]).ToArray();
             var g = RoomGeom();
-            B = BoardGeometry.Layout(_board.W, _board.H, AreaW, H, g.floorY);
+            // (the board starts under the goal plaque, with room for a friend standing on its back row: 2026-12-15)
+            B = BoardGeometry.Layout(_board.W, _board.H, AreaW, H, Math.Max(g.floorY, HopHud.GoalY(_blitz) + HopHud.GoalH + 62));
             _cells = new List<int>();
             for (int i = 0; i < _board.Life.Length; i++) if (_board.Life[i] > 0) _cells.Add(i);
             _pw = (float)(B.T * PLAYER_W);
@@ -1433,7 +1434,7 @@ namespace SquishSquad.Games.Hop
                 int bestRun = (int)Js.ToNumber(Levels.Record(Profile).BlitzTop);
                 hud.Blitz = true; hud.Room = "Blitz Mode"; hud.Cleared = _cleared; hud.Best = Math.Max(bestRun, _cleared); hud.BestBeaten = _cleared > bestRun && bestRun > 0;
             }
-            float goalW = HopHud.GoalW(LeftW), goalY = HopHud.GoalY(_blitz);
+            float goalW = HopHud.GoalW(_board.Friends.Length), goalY = HopHud.GoalY(_blitz), goalX = HopHud.GoalX(LeftW, AreaW, _board.Friends.Length);
             string key = $"{LeftW}|{hud.Room}|{hud.Tier}|{hud.Stars}|{hud.NextBeat}|{hud.Beats}|{hud.ToOpen}|{hud.Friends}|{hud.Cleared}|{hud.Best}|{hud.BestBeaten}";
             if (key != _hudKey)
             {
@@ -1444,7 +1445,7 @@ namespace SquishSquad.Games.Hop
             double shakeX = Piecewise(_shake.GetValue(), SHAKE_IN, SHAKE_X);
             // (the BEAT pill's own shake moves the whole column's drawing: Unity draws the pill into it)
             double beatX = Piecewise(_beatShake.GetValue(), SHAKE_IN, SHAKE_X);
-            _goal.Transform = Affine.Translate(HopHud.GoalX + shakeX, goalY);
+            _goal.Transform = Affine.Translate(goalX + shakeX, goalY);
             float ssz = HopHud.SlotSize(_board.Friends.Length);
             double cheer = _slotCheer.GetValue();
             for (int j = 0; j < _slotOrder.Length; j++)
@@ -1457,7 +1458,7 @@ namespace SquishSquad.Games.Hop
                 string sk = got ? "1" : "0";
                 // (the friend's current art, the user, 2026-12-12: its still, else its cut-out; drawn once a look)
                 if (_slotKey[k] != sk) { _slotKey[k] = sk; _slots[k].Svg(HopHud.Slot(ssz, HopArt.StillOr(c.Key, null), c.Picture, got, _board.Order[cell]), ssz, ssz, 7); }
-                var (sx, sy) = HopHud.SlotAt(_board.Friends.Length, j, goalW);
+                var (sx, sy) = HopHud.SlotAt(_board.Friends.Length, j);
                 double pop = _slotPop[k].GetValue();
                 // Game.js Slot: on a win the friends cheer, three jumps with a wiggle, the last a spin, each a little after
                 // the one before
@@ -1466,7 +1467,7 @@ namespace SquishSquad.Games.Hop
                 double cy = Piecewise(cheer, at, new[] { 0, 0, -J, 0, -J, 0, -J * 1.3, 0, 0 });
                 double cr = Piecewise(cheer, at, new[] { 0.0, 0, 14, 0, -14, 0, 180, 360, 360 });
                 double cs = pop * Piecewise(cheer, at, new[] { 1, 1, 1.18, 0.92, 1.18, 0.92, 1.25, 1, 1 });
-                _slots[k].Transform = Affine.Translate(HopHud.GoalX + shakeX + sx, goalY + sy) * About(ssz, ssz, Affine.Translate(0, cy) * Affine.Rotate(cr) * Affine.ScaleBy(cs, cs));
+                _slots[k].Transform = Affine.Translate(goalX + shakeX + sx, goalY + sy) * About(ssz, ssz, Affine.Translate(0, cy) * Affine.Rotate(cr) * Affine.ScaleBy(cs, cs));
             }
             if (_spec.Beats)
             {

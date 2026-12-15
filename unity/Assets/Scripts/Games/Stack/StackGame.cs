@@ -121,6 +121,7 @@ namespace SquishSquad.Games.Stack
             {
                 var (_, _, hw, hh) = _layout.Button("btn-hint-on");
                 _btns.Add(new Btn(this, "hint", W - 12 - hw, H - 10 - hh, hw, hh, 24, () => AskHint()));
+                _hintTv = Piece("hint tv", 27);
             }
             _colGlow = Piece("column glow", 31);
             _bannerPiece = Piece("banner", 200);
@@ -692,20 +693,17 @@ namespace SquishSquad.Games.Stack
 
         bool CardOpen { get { foreach (var c in _cards) if (c.card.Visible) return true; return false; } }
 
-        // the first hint of a level asks first (Game.js askHint / watchHint); after that, straight away
+        // HINT (2026-12-15, the user): a level's first for a rewarded ad (free with Remove Ads), each one after for gems
+        // (HintKit's HintOffer; no star lost for it)
+        readonly global::SquishSquad.Games.Shared.HintOffer _hints = new global::SquishSquad.Games.Shared.HintOffer();
+        global::SquishSquad.Games.Shared.HintArt _hintArt;
+        string _hintLook;
+        UiPiece _hintTv;
+
         void AskHint()
         {
             if (_phase != "play" || _paused) return;
-            if (_hinted || !AskBeforeHint) WatchHint();
-            else if (_hintAsk == null) _hintAsk = Open(StackCards.HintCard(W, H, AdReady, AdsFree, WatchHint, () => Close(ref _hintAsk)), HINT);
-        }
-
-        void WatchHint()
-        {
-            Close(ref _hintAsk);
-            // (without Remove Ads, a rewarded ad first; the hint once its reward is earned)
-            if (AdsFree) ShowHint();
-            else AdHook.Show(ShowHint);
+            _hints.Press(AdsFree, () => AdReady, back => AdHook.Show(back), Profile, () => Later(200, ShowHint), m => Say(m, small: true));
         }
 
         void ShowHint()
@@ -918,7 +916,7 @@ namespace SquishSquad.Games.Stack
             BuildBoard();
             _held = null; _top = -1; _dragCol = -1; _glow = null;
             _pos = (int[])_puzzle.Start.Clone();
-            _moves = 0; _hinted = false;
+            _moves = 0; _hinted = false; _hints.NewLevel();
             _secs = (int)Math.Ceiling(_limit / 1000.0);
             _clockStart = _anim.Now; _clockPaused = _anim.Now;
             // everyone above their spot, waiting to drop in
@@ -1101,12 +1099,24 @@ namespace SquishSquad.Games.Stack
             {
                 _goalFor = _puzzle;
                 var (svg, gh) = StackArt.Goal(_who, _puzzle.Goal, _spec.K, _puzzle.Star);
-                _goal.SetSvg(svg, 118, gh, 4);
+                _goal.SetSvg(svg, StackArt.GoalW, gh, 4);
                 // the side column's bottom: 10 dp padding (the goal sits at the bottom of the left column)
                 _goal.Transform = Affine.Translate(12, H - 10 - gh);
             }
             bool playing = _phase == "play" && !_paused;
-            if (!_blitz) _btns[0].SetOn(playing && !(_hinted && !AdsFree && !AdReady));
+            if (!_blitz)
+            {
+                // the hint's look: the ad's gold with its TV rocking, then the gems' cyan (HintArt), dimmed while not now
+                string hl = _hints.Look + (!playing || _hints.Paying ? "-off" : "");
+                if (hl != _hintLook)
+                {
+                    _hintLook = hl;
+                    _hintArt = global::SquishSquad.Games.Shared.HintArt.Make(_hints.Look, 120, 17, hl.EndsWith("-off", StringComparison.Ordinal));
+                    _btns[0].SetArt(!hl.EndsWith("-off", StringComparison.Ordinal), _hintArt.Lip, _hintArt.Face, _hintArt.W, _hintArt.RingH, _hintArt.H - _hintArt.RingH, W - 12, H - 10);
+                    if (_hintArt.Tv != null) _hintTv.SetSvg(_hintArt.Tv, _hintArt.TvSize, _hintArt.TvSize);
+                    _hintTv.Visible = _hintArt.Tv != null;
+                }
+            }
         }
 
         // ---- every frame ----------------------------------------------------------------------------------------------
@@ -1300,6 +1310,12 @@ namespace SquishSquad.Games.Stack
             _bannerPiece.Transform = Affine.Translate(ax, ay + 4) * bc * Affine.ScaleBy(bs, bs) * Affine.Rotate(br) * bci;
             _back.Transform = Affine.Translate(_layout.back[0], _layout.back[1]) * Fx.Pressed(40, 40, _backDown ? 1 : 0);   // (held: it shrinks to 0.92)
             foreach (var b in _btns) b.Draw();
+            if (_hintTv != null && _hintArt?.Tv != null)
+            {
+                float ts = _hintArt.TvSize;
+                var c = Affine.Translate(ts / 2.0, ts / 2.0);
+                _hintTv.Transform = _btns[0].FaceAt * Affine.Translate(_hintArt.TvX, _hintArt.TvY) * c * Affine.Rotate(global::SquishSquad.Games.Shared.HintArt.TvTurn(_anim.Now)) * Affine.Translate(-ts / 2.0, -ts / 2.0);
+            }
             if (_blitz) BlitzDraw();
             // the cards: placed, and gone once closed
             _cardPieces.Sync(AllCards());
@@ -1430,7 +1446,8 @@ namespace SquishSquad.Games.Stack
             readonly StackGame _game;
             readonly string _name;
             readonly UiPiece _lip, _face;
-            readonly float _x, _y, BW, BH;
+            float _x, _y, BW, BH, _lipH = Lip;
+            bool _art;
             public readonly Action Action;
             readonly AnimatedValue _t = new AnimatedValue(0);
             public bool On { get; private set; }
@@ -1448,12 +1465,25 @@ namespace SquishSquad.Games.Stack
 
             public void SetOn(bool on, bool force = false)
             {
-                if (on == On && _built && !force) return;
+                if (_art || (on == On && _built && !force)) return;
                 On = on; _built = true;
                 var key = $"btn-{_name}-{(on ? "on" : "off")}";
                 _lip.SetSvg(Xml(key + "-lip"), BW, BH - Lip);
                 _face.SetSvg(Xml(key + "-face"), BW, BH - Lip);
             }
+
+            /// <summary>Its own pictures (the HINT's, HintArt): face `w` x `faceH`, the lip `lipH` under it, its bottom right at
+            /// (right, bottom).</summary>
+            public void SetArt(bool on, string lip, string face, float w, float faceH, float lipH, float right, float bottom)
+            {
+                On = on; _built = true; _art = true;
+                BW = w; BH = faceH + lipH; _lipH = lipH; _x = right - w; _y = bottom - BH;
+                _lip.SetSvg(lip, w, faceH);
+                _face.SetSvg(face, w, faceH);
+            }
+
+            /// <summary>Where its face is drawn now (pressed in): for what rides on it.</summary>
+            public Affine FaceAt => Affine.Translate(_x, _y) * Fx.Pressed(BW, BH, _t.GetValue());
 
             public bool Hit(float x, float y) => x >= _x - 6 && x <= _x + BW + 6 && y >= _y - 6 && y <= _y + BH + 6;
 
@@ -1466,7 +1496,7 @@ namespace SquishSquad.Games.Stack
             public void Draw()
             {
                 var whole = Affine.Translate(_x, _y) * Fx.Pressed(BW, BH, _t.GetValue());
-                _lip.Transform = whole * Affine.Translate(0, Lip);
+                _lip.Transform = whole * Affine.Translate(0, _lipH);
                 _face.Transform = whole;
             }
         }

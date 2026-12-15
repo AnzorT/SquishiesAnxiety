@@ -905,6 +905,7 @@ namespace SquishSquad.Games.Sort
             Close(ref _pause);
             Close(ref _twistCard); Close(ref _gateCard); Close(ref _blitzRulesCard);
             if (!_blitz) ResetRescue();
+            _hints.NewLevel();
             var rec = Levels.Record(Profile);
             if (_blitz) Spec = Levels.BlitzSpec(_idx, rec.BSkill);
             else Spec = Levels.LevelSpec(_lv, rec.Of(_theme).Skill);
@@ -1150,6 +1151,7 @@ namespace SquishSquad.Games.Sort
             if (CardOpen) { CardsTap(true, sx, sy); _cardDown = true; return; }
             float by = SortArt.BackY(_blitz);
             if (sx >= 10 - 4 && sx <= 58 + 4 && sy >= by - 4 && sy <= by + 52 + 4) { _backDown = true; return; }
+            if (InHint(sx, sy)) { _hintDown = true; return; }
             float x = sx - AreaX, y = sy;
             if (x < 0 || x > AreaW || Phase != "place" || _paused) return;
             _touch = new Touch { X0 = x, Y0 = y, K = HitPiece(x, y) };
@@ -1202,6 +1204,7 @@ namespace SquishSquad.Games.Sort
                 if (Phase == "place") Pause(); else Leave();
                 return;
             }
+            if (_hintDown) { _hintDown = false; if (InHint(sx, sy)) AskHint(); return; }
             var T = _touch;
             _touch = null;
             if (T == null || Phase != "place") return;
@@ -1223,6 +1226,40 @@ namespace SquishSquad.Games.Sort
                 if (target != null) HandleDrop(sel.Value, target);
                 else SetSelected(null);
             }
+        }
+
+        // ---- HINT (2026-12-15, the user: hint buttons in Squish Sort too; a level's first for a rewarded ad, free with Remove
+        // Ads, each one after for gems: HintKit's HintOffer) ---------------------------------------------------------------
+        readonly global::SquishSquad.Games.Shared.HintOffer _hints = new global::SquishSquad.Games.Shared.HintOffer();
+        global::SquishSquad.Games.Shared.HintArt _hintArt;
+        string _hintLook;
+        bool _hintDown;
+        float HintX => _sw - 12 - (_hintArt?.W ?? 120);
+        float HintY => _sh - 10 - (_hintArt?.H ?? 50);
+        bool InHint(float x, float y) => !_blitz && _hintArt != null && x >= HintX - 6 && x <= HintX + _hintArt.W + 6 && y >= HintY - 6 && y <= HintY + _hintArt.H + 6;
+
+        void AskHint()
+        {
+            if (Phase != "place" || _paused) return;
+            _hints.Press(AdsFree, () => AdHook.Ready(), back => ShowAd(back), Profile, () => Later(200, GiveHint), m => Say(m, small: true));
+        }
+
+        /// <summary>A press of HINT as a finger would (tests).</summary>
+        public void TapHint() { if (_hintArt == null) return; float x = HintX + _hintArt.W / 2, y = HintY + _hintArt.H / 2; Down(x, y); Up(x, y); }
+
+        // the hint: one that belongs inside goes home by itself, one from the tray first
+        void GiveHint()
+        {
+            if (Phase != "place" || _paused) return;
+            int best = -1;
+            for (int k = 0; k < Board.Pieces.Count; k++)
+            {
+                if (!Board.Pieces[k].Home.HasValue || _play.Locked.Contains(k) || _play.Gone.Contains(k)) continue;
+                if (best < 0 || (_play.At[k].IsTray && !_play.At[best].IsTray)) best = k;
+            }
+            if (best < 0) return;
+            if (_dragK == best) return;
+            HandleDrop(best, Place.Slot(Board.Pieces[best].Home.Value));
         }
 
         // ---- drawing -----------------------------------------------------------------------------------------------
@@ -1292,6 +1329,24 @@ namespace SquishSquad.Games.Sort
             var backAt = Affine.Translate(10, backY) * Fx.Pressed(48, 52, _backDown ? 1 : 0);
             var bkl = L("back lip"); bkl.Set(_data.BackLipXml, 48, 48, 4); bkl.Transform = backAt * Affine.Translate(0, 4);
             var bkt = L("back top"); bkt.Set(_blitz && placing ? _data.PauseTopXml : _data.BackTopXml, 48, 52, 4); bkt.Transform = backAt;
+
+            // ---- the HINT at the bottom right, under the tray (12 in, 10 up; not in Blitz): the ad's gold with its TV rocking,
+            // then the gems' cyan (HintKit), dimmed while not sorting
+            if (!_blitz)
+            {
+                string hl = _hints.Look + (!placing || _paused || _hints.Paying ? "-off" : "");
+                if (hl != _hintLook) { _hintLook = hl; _hintArt = global::SquishSquad.Games.Shared.HintArt.Make(_hints.Look, 120, 17, hl.EndsWith("-off", StringComparison.Ordinal)); }
+                var ha = _hintArt;
+                var face = Affine.Translate(HintX, HintY) * Fx.Pressed(ha.W, ha.H, _hintDown ? 1 : 0);
+                var hlip = L("hint lip"); SetM(hlip, hl, () => ha.Lip, ha.W, ha.RingH, 2); hlip.Transform = face * Affine.Translate(0, ha.H - ha.RingH);
+                var hface = L("hint face"); SetM(hface, hl, () => ha.Face, ha.W, ha.RingH, 2); hface.Transform = face;
+                if (ha.Tv != null)
+                {
+                    float ts = ha.TvSize;
+                    var tv = L("hint tv"); SetM(tv, "tv", () => ha.Tv, ts, ts, 3);
+                    tv.Transform = face * Affine.Translate(ha.TvX, ha.TvY) * About(ts, ts, Affine.Rotate(global::SquishSquad.Games.Shared.HintArt.TvTurn(_tk.Now)));
+                }
+            }
 
             // ---- the tray
             var tray = L("tray");

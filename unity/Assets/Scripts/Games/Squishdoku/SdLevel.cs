@@ -128,6 +128,7 @@ namespace SquishSquad.Games.Squishdoku
             _adUsed = false; _gemSaves = 0; _saving = false; _saveErr = null; _extraMs = 0; _lost = null; _lostCell = -1;
             _label = Levels.Clock(Spec.LimitMs);
             _placedCount = 0; _mistakes = 0; _usedX = false; _combo = 0; _lastSecond = -1; _gLeft = 3;
+            _hints.NewLevel();
             ClockReset();
             // the cards close (the result's empties at once: its `res` is gone)
             Close(ref _resultCard, true);
@@ -469,6 +470,57 @@ namespace SquishSquad.Games.Squishdoku
 
         void OnTapPiece(int cell) { Snd.Play("sd_squeak", rate: 0.85 + SndRandom.NextDouble() * 0.35); Snd.Tap(); _board.Wiggle(cell); }
 
+        // ---- HINT (2026-12-15, the user: hint buttons in Squishdoku too; a level's first for a rewarded ad, free with Remove
+        // Ads, each one after for gems: HintKit's HintOffer; no star lost for it) -----------------------------------------------
+        readonly global::SquishSquad.Games.Shared.HintOffer _hints = new global::SquishSquad.Games.Shared.HintOffer();
+        SdLayer _hintLip, _hintFace, _hintTv;
+        global::SquishSquad.Games.Shared.HintArt _hintArt;
+        string _hintLook;
+        bool _hintPress;
+        const float HintMaxW = 120;
+        float HintX => W - 12 - (_hintArt?.W ?? HintMaxW);
+        float HintY => H - 10 - (_hintArt?.H ?? 50);
+        bool InHint(float x, float y) => _hintArt != null && x >= HintX - 6 && x <= HintX + _hintArt.W + 6 && y >= HintY - 6 && y <= HintY + _hintArt.H + 6;
+
+        void AskHint()
+        {
+            if (Phase != "play") return;
+            _hints.Press(AdsFree, AdReady, back => ShowAd(() => AsInput(back)), Profile, () => Later(200, GiveHint), SayShort);
+        }
+
+        // the hint: a creature where it goes, in the first row still without one (a ✕ there cleared first)
+        void GiveHint()
+        {
+            if (Phase != "play") return;
+            int n = Spec.N;
+            for (int r = 0; r < n; r++)
+            {
+                int cell = r * n + Spec.Puzzle.Solution[r];
+                if (_board.IsPlaced(cell)) continue;
+                if (_marks.Contains(cell) || _board.IsMarked(cell)) { _marks.Remove(cell); SetMark(cell, false); }
+                _board.Place(cell);
+                Snd.Play("sd_place");
+                Snd.Place();
+                BuddyReact("right", 1);
+                _placedCount++;
+                if (_placedCount == n) Solved(cell);
+                Hud();
+                return;
+            }
+        }
+
+        // a short word over the board ("Not enough gems", "The ad is loading…"): the banner, smaller and quicker
+        void SayShort(string text)
+        {
+            _bannerShown = true;
+            var (svg, bw, bh) = SdArt.Banner(text, null);
+            _bannerL.Set(svg, bw, bh, 8);
+            _bannerPop.SetValue(0.55);
+            Animated.Spring(_bannerPop, Fx.Spring(1, 5, 120)).Start();
+            _bannerFade.SetValue(1);
+            Animated.Timing(_bannerFade, new TimingConfig { ToValue = 0, Duration = 400, Delay = 900, UseNativeDriver = true }).Start();
+        }
+
         // ---- solved ------------------------------------------------------------------------------------------------------
         // `cell`: the last creature, where the win's ripple starts
         void Solved(int cell)
@@ -700,6 +752,7 @@ namespace SquishSquad.Games.Squishdoku
             for (int i = 0; i < 2; i++) _markerL[i] = new SdLayer("marker " + i).Set(tick, 3, 14, 1);
             _barL = new SdLayer("timer bar"); _barText = new SdLayer("timer label");
             _bannerL = new SdLayer("banner");
+            _hintLip = new SdLayer("hint lip"); _hintFace = new SdLayer("hint face"); _hintTv = new SdLayer("hint tv");
         }
 
         void SetPerfectProp(bool on)
@@ -781,6 +834,16 @@ namespace SquishSquad.Games.Squishdoku
             bool warnOn = _warn;
             if (warnOn && _warnPulse == null) { _warnPulse = new KeyLoop(500, KeyLoop.PHASE, TRIANGLE); _warnPulse.Mount(); }
             else if (!warnOn && _warnPulse != null) { _warnPulse.Unmount(); _warnPulse = null; }
+            // the HINT's look: the ad's gold with its TV rocking, then the gems' cyan, dimmed while not now
+            string hl = _hints.Look + (Phase != "play" || _hints.Paying ? "-off" : "");
+            if (hl != _hintLook)
+            {
+                _hintLook = hl;
+                _hintArt = global::SquishSquad.Games.Shared.HintArt.Make(_hints.Look, HintMaxW, 17, hl.EndsWith("-off", StringComparison.Ordinal));
+                _hintLip.Set(_hintArt.Lip, _hintArt.W, _hintArt.RingH, 2);
+                _hintFace.Set(_hintArt.Face, _hintArt.W, _hintArt.RingH, 2);
+                if (_hintArt.Tv != null) _hintTv.Set(_hintArt.Tv, _hintArt.TvSize, _hintArt.TvSize, 3);
+            }
             if (_label != _barLabel || _warn != _barWarn || _barText.Markup == null) { _barLabel = _label; _barWarn = _warn; _barText.Set(SdArt.BarText(_label, _warn, SdArt.TopBarW), SdArt.TopBarW, SdArt.BarH, 2); }
         }
 
@@ -888,6 +951,20 @@ namespace SquishSquad.Games.Squishdoku
             }
             _barText.Transform = bar;
             o.Add(_barText);
+            // the HINT at the bottom right (12 in, 10 up), its TV rocking (±9°, 2.6 s)
+            if (_hintArt != null && !hidden)
+            {
+                var face = Affine.Translate(HintX, HintY) * Fx.Pressed(_hintArt.W, _hintArt.H, _hintPress ? 1 : 0);
+                _hintLip.Transform = face * Affine.Translate(0, _hintArt.H - _hintArt.RingH);
+                _hintFace.Transform = face;
+                o.Add(_hintLip); o.Add(_hintFace);
+                if (_hintArt.Tv != null)
+                {
+                    float ts = _hintArt.TvSize;
+                    _hintTv.Transform = face * Affine.Translate(_hintArt.TvX, _hintArt.TvY) * About(ts, ts, Affine.Rotate(global::SquishSquad.Games.Shared.HintArt.TvTurn(_tk.Now)));
+                    o.Add(_hintTv);
+                }
+            }
             // the buddy on the floor, bottom left, its words above it (its rig held while a card is open)
             _buddyB.Layers(SdArt.BuddyX, SdArt.BuddyY(H), o, 1, CardOpen || hidden);
             // the screen's bursts (the solve's confetti)
@@ -928,6 +1005,7 @@ namespace SquishSquad.Games.Squishdoku
             }
             // the top bar's button (hitSlop 4)
             if (x >= SdArt.CribX - 4 && x <= SdArt.CribX + 52 && y >= SdArt.CribY - 4 && y <= SdArt.CribY + 56) { _cribPress = true; return; }
+            if (InHint(x, y) && Phase != "paused") { _hintPress = true; return; }
             if (x >= AreaX && x < AreaX + AreaW && !(Phase == "paused") && _board != null) { _onBoard = true; _board.Down(x - AreaX, y); }
         }
 
@@ -945,8 +1023,12 @@ namespace SquishSquad.Games.Squishdoku
                 if (x >= SdArt.CribX - 4 && x <= SdArt.CribX + 52 && y >= SdArt.CribY - 4 && y <= SdArt.CribY + 56) { if (Phase == "play") Pause(); else Exit(); }
                 return;
             }
+            if (_hintPress) { _hintPress = false; if (InHint(x, y)) AskHint(); return; }
             if (_onBoard) { _onBoard = false; _board.Up(); }
         }
+
+        /// <summary>A press of HINT as a finger would (tests).</summary>
+        public void TapHint() { if (_hintArt == null) return; float x = HintX + _hintArt.W / 2, y = HintY + _hintArt.H / 2; Down(x, y); Up(x, y); }
 
         /// <summary>A tap on cell `cell` as a finger would (tests).</summary>
         public void TapCell(int cell)
