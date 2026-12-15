@@ -95,7 +95,7 @@
         for (let i = 0; i <= 6; i++) { const u = i / 6; p += 'M' + r2(-R + 2 * R * u) + ' 0L' + r2(-bw + 2 * bw * u + sw * R * 0.1) + ' ' + r2(d); }
         for (let j = 1; j <= 2; j++) { const f = j / 3, w = lerp(R, bw, f); p += 'M' + r2(-w) + ' ' + r2(d * f) + 'L' + r2(w) + ' ' + r2(d * f); } return p; }
       // the rim low on its board, as a real hoop's (the user, 2026-12-15); the hoops in gold, outlined dark brown as Stack's drawings (2026-12-14, as Bounce Dunk's: YARD_SCENERY.md)
-      const HI = '#4b3b22', GT = '#e0a21c';
+      const HI = '#4b3b22', GT = '#e0a21c', SQ = -27.5;   // SQ: the middle of the board's small square, over the rim (the target sweeps through it: the user, 2026-12-15)
       function drawHoop(o) { const g = o.gB = S('g', {}, hoopsB), ry = r2(RR * 0.24), rb = 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 1 ' + RR + ' 0', rf = 'M' + -RR + ' 0A' + RR + ' ' + ry + ' 0 0 0 ' + RR + ' 0';
         S('rect', { x: -61, y: -66, width: 130, height: 76, rx: 5, fill: HI, 'fill-opacity': 0.2 }, g);   // its shadow on the building's wall
         S('rect', { x: -65, y: -70, width: 130, height: 76, rx: 5, fill: '#fffdf5', stroke: HI, 'stroke-width': 5 }, g); S('rect', { x: -65, y: -70, width: 130, height: 76, rx: 5, fill: 'none', stroke: GT, 'stroke-width': 2.6 }, g);
@@ -155,7 +155,7 @@
         for (const o of hoops) { const tr = 'translate(' + r2(X(o.x)) + ' ' + r2(Yy(o.y)) + ') scale(' + r2(s) + ')'; YG.set(o.gB, 'transform', tr); YG.set(o.gF, 'transform', tr); if (o.sway !== o.netSw) { o.netSw = o.sway; o.net.setAttribute('d', netD(o)); } }
         // the target sits on the next hoop's rim line; it pops when a tap stops it. In front of the boards, behind the rims' fronts and the ball: the ball drops in front of it
         const o = next(); if (o && !dead && (!mk.stop || fly)) { const r = RB * 1.3 * s, pop = mk.stop ? 1 + 0.4 * Math.max(0, 1 - mk.t * 6) : 1;
-          YG.set(tgt, 'visibility', 'visible'); YG.set(tgt, 'transform', 'translate(' + r2(X(mk.x)) + ' ' + r2(Yy(mk.stop ? mk.y : o.y) - r - 2 * s) + ') scale(' + r2(r * pop) + ')'); YG.set(tRed, 'visibility', mk.stop ? 'hidden' : 'visible'); YG.set(tGold, 'visibility', mk.stop ? 'visible' : 'hidden'); }
+          YG.set(tgt, 'visibility', 'visible'); YG.set(tgt, 'transform', 'translate(' + r2(X(mk.x)) + ' ' + r2(Yy((mk.stop ? mk.y : o.y) + SQ)) + ') scale(' + r2(r * pop) + ')'); YG.set(tRed, 'visibility', mk.stop ? 'hidden' : 'visible'); YG.set(tGold, 'visibility', mk.stop ? 'visible' : 'hidden'); }
         else YG.set(tgt, 'visibility', 'hidden');
         // the ball: behind the net while it's in a rim, else in front
         const inside = hoops.some(q => Math.abs(b.x - q.x) < RR && b.y > q.y - RB && b.y < q.y + RR * 1.2), slot = inside ? slotA : slotB;

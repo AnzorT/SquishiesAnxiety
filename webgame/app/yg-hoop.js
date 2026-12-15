@@ -50,7 +50,7 @@
     hint: 'Tap when the target turns green',
     how: ['A red and white target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green: it stops and the ball comes down on it! Right in the middle = swish.', 'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire.', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
     make(ctx) {
-      const { bg, W, H } = ctx, P0 = YG.cam(2.4, 1.9, 166, 112), G = 9.8, BR = 0.12, RR = 0.23, RT = 0.018, RY = 3.05, RZ = 5.0, BZ = 5.38, PZ = 5.72, GZ = 7.6, DW = 4.2;
+      const { bg, W, H } = ctx, P0 = YG.cam(2.4, 1.9, 166, 112), G = 9.8, BR = 0.12, RR = 0.23, RT = 0.018, RY = 3.05, RZ = 5.0, BZ = 5.38, PZ = 5.72, BT = 4.0, SQY = BT - 1.07 * 0.5235, GZ = 7.6, DW = 4.2;
       // v4: the camera stands behind you and looks at the hoop from whichever spot round it you shoot from. toC turns a world point (x, z) into the
       // spot's camera space - as if you stood at the first spot, D0 in front of the hoop - and P0 projects that; fromC goes back. World physics stay.
       const D0 = RZ - 1.2, V = { a: 0, d: D0, c: 1, s: 0 };
@@ -214,16 +214,17 @@
         const sun = S('g', { class: 'hs', opacity: 0.2 }, shG); shG.insertBefore(sun, shG.firstChild);   // its shadows on the concrete, falling towards you and right
         const gq = pts => S('path', { d: 'M' + pts.map(([x, z]) => { const s = P(x, 0, z); return r2(s[0]) + ' ' + r2(s[1]); }).join('L') + 'Z', fill: '#2a2034' }, sun);
         gq([[hx - 0.06, PZ], [hx + 0.06, PZ], [hx + 1.05, PZ - 3.2], [hx + 0.93, PZ - 3.2]]); gq([[hx + 0.95, PZ - 2.95], [hx + 2.55, PZ - 2.95], [hx + 2.75, PZ - 4.05], [hx + 1.15, PZ - 4.05]]);
-        const pb = P(hx, 0, PZ), pt = P(hx, 3.6, PZ), pw = 0.11 * pb[2];
+        const pb = P(hx, 0, PZ), pt = P(hx, 3.75, PZ), pw = 0.11 * pb[2];
         S('ellipse', { cx: r2(pb[0]), cy: r2(pb[1]), rx: r2(0.55 * pb[2]), ry: r2(0.1 * pb[2]), fill: '#2a2034', opacity: 0.28 }, backG);
         S('path', { d: 'M' + r2(pb[0] - 0.42 * pb[2]) + ' ' + r2(pb[1]) + 'L' + r2(pb[0] - 0.36 * pb[2]) + ' ' + r2(pb[1] - 0.22 * pb[2]) + 'H' + r2(pb[0] + 0.36 * pb[2]) + 'L' + r2(pb[0] + 0.42 * pb[2]) + ' ' + r2(pb[1]) + 'Z', fill: '#b8862a', stroke: '#4b3b22', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }, backG);
         S('rect', { x: r2(pb[0] - pw / 2), y: r2(pt[1]), width: r2(pw), height: r2(pb[1] - pt[1]), fill: 'url(#hcPole)', stroke: '#4b3b22', 'stroke-width': 1.2 }, backG);
         const pd = P(hx, 1.5, PZ); S('rect', { x: r2(pb[0] - pw * 0.9), y: r2(pd[1]), width: r2(pw * 1.8), height: r2(pb[1] - 0.22 * pb[2] - pd[1]), rx: 3, fill: 'url(#hcPad)' }, backG);
-        const a1 = P(hx, 3.5, PZ), a2 = P(hx, 3.42, BZ + 0.05), a3 = P(hx, 3.1, PZ), a4 = P(hx, 3.0, BZ + 0.05);
+        const a1 = P(hx, 3.65, PZ), a2 = P(hx, 3.57, BZ + 0.05), a3 = P(hx, 3.25, PZ), a4 = P(hx, 3.15, BZ + 0.05);
         S('path', { d: 'M' + r2(a1[0]) + ' ' + r2(a1[1]) + 'L' + r2(a2[0]) + ' ' + r2(a2[1]) + 'M' + r2(a3[0]) + ' ' + r2(a3[1]) + 'L' + r2(a4[0]) + ' ' + r2(a4[1]), stroke: '#b8862a', 'stroke-width': 4, 'stroke-linecap': 'round' }, backG);
-        // backboard: shadow, white frame, see-through acrylic with reflections, the red shooter's square
+        // backboard: shadow, white frame, see-through acrylic with reflections, the red shooter's square. Its top BT: 4.0 m (it was 3.85),
+        // so the rim (3.05) sits low on it, 12 cm over its foot, as a real hoop's (the user, 2026-12-15)
         // backboard (v4: a quad, it turns with the spot): shadow, white frame, see-through acrylic with a reflection, the red shooter's square, the red foot
-        const bp = (u, v) => P(hx - 0.9 + 1.8 * u, 3.85 - 1.07 * v, BZ), bq = (pts, a, dx, dy) => S('path', Object.assign({ d: pts.map(([u, v], i) => { const p = bp(u, v); return (i ? 'L' : 'M') + r2(p[0] + (dx || 0)) + ' ' + r2(p[1] + (dy || 0)); }).join('') + 'Z' }, a), backG), box = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        const bp = (u, v) => P(hx - 0.9 + 1.8 * u, BT - 1.07 * v, BZ), bq = (pts, a, dx, dy) => S('path', Object.assign({ d: pts.map(([u, v], i) => { const p = bp(u, v); return (i ? 'L' : 'M') + r2(p[0] + (dx || 0)) + ' ' + r2(p[1] + (dy || 0)); }).join('') + 'Z' }, a), backG), box = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
         bq(box(0, 0, 1, 1), { fill: '#2a2034', opacity: 0.25 }, 2, 3); bq(box(0, 0, 1, 1), { fill: 'url(#hcBoard)', stroke: '#f4f6fa', 'stroke-width': 4, 'stroke-linejoin': 'round' }); bq(box(0, 0, 1, 1), { fill: 'none', stroke: '#9aa4b4', 'stroke-width': 1 });
         bq([[0.12, 0.03], [0.3, 0.03], [0.12, 0.97], [0.02, 0.97], [0.02, 0.4]], { fill: '#ffffff', opacity: 0.6 });
         bq(box(1 / 3, 0.327, 2 / 3, 0.72), { fill: 'none', stroke: '#d4a52e', 'stroke-width': 2.4 }); bq(box(0, 0.965, 1, 1), { fill: '#d4a52e' }); bq(box(0, 0, 1, 1), { fill: 'none', stroke: '#4b3b22', 'stroke-width': 1.2 }, -0, -0);
@@ -244,7 +245,7 @@
         if (dist < BR + RT) { const nx = ex / dist, ny = ey / dist, nz = ez / dist, vn = b.vx * nx + b.vy * ny + b.vz * nz;
           if (vn < 0) { b.vx -= 1.55 * vn * nx; b.vy -= 1.55 * vn * ny; b.vz -= 1.55 * vn * nz; b.vx *= 0.92; b.vz *= 0.92; b.rim++; out.ev.push([t, 'rim']); }
           b.x = qx + nx * (BR + RT); b.y = RY + ny * (BR + RT); b.z = qz + nz * (BR + RT); }
-        if (b.vz > 0 && b.z + BR > BZ && b.z < BZ + 0.08 && Math.abs(b.x - h) < 0.9 + BR * 0.5 && b.y > 2.78 - BR * 0.5 && b.y < 3.85 + BR * 0.5) { b.vz = -b.vz * 0.6; b.vx *= 0.9; b.z = BZ - BR; b.board++; out.ev.push([t, 'board']); }
+        if (b.vz > 0 && b.z + BR > BZ && b.z < BZ + 0.08 && Math.abs(b.x - h) < 0.9 + BR * 0.5 && b.y > BT - 1.07 - BR * 0.5 && b.y < BT + BR * 0.5) { b.vz = -b.vz * 0.6; b.vx *= 0.9; b.z = BZ - BR; b.board++; out.ev.push([t, 'board']); }
         const din = Math.hypot(b.x - h, b.z - RZ); if (b.y < RY && b.y > RY - 0.45 && ins0 < RR && py >= RY - 0.45) { if (din > RR * 0.78 - BR * 0.4) { const k = (RR * 0.78 - BR * 0.4) / din; b.x = h + (b.x - h) * k; b.z = RZ + (b.z - RZ) * k; } b.vx *= 0.9; b.vz *= 0.9; b.vy *= 0.97; }
         if (!b.scored && py >= RY && b.y < RY && b.vy < 0 && Math.hypot(b.x - h, b.z - RZ) < RR - 0.02) { b.scored = 1; out.scored = 1; out.swish = !b.rim && !b.board ? 1 : 0; out.tScore = t; out.ev.push([t, 'basket']); }
         if (b.y < BR) { b.y = BR; if (Math.abs(b.vy) > 1.2) { b.bounces++; out.ev.push([t, 'ground']); if (out.tGround < 0) out.tGround = t; } b.vy = -b.vy * 0.55; b.vx *= 0.8; b.vz *= 0.8; if (Math.abs(b.vy) < 0.6) b.vy = 0; } }
@@ -287,12 +288,12 @@
       const tgG = S('g', { visibility: 'hidden' }, tgL); S('ellipse', { cy: 1.3, rx: 0.7, ry: 0.13, fill: '#3d1268', opacity: 0.18 }, tgG);
       const tRed = S('g', {}, tgG), tGreen = S('g', { visibility: 'hidden' }, tgG);
       [[tRed, '#e8332e'], [tGreen, '#2fbf5c']].forEach(([g, red]) => { S('circle', { r: 1, fill: red, stroke: '#3d1268', 'stroke-width': 0.14 }, g); [[0.74, '#ffffff'], [0.48, red], [0.22, '#ffffff'], [0.1, red]].forEach(([q, c]) => S('circle', { r: q, fill: c }, g)); });
-      // where it stands: on the rim's line at its x, about half the rim, sitting down in it (the user, 2026-12-15: it was bigger than the board, and too high) (as v6's ring was: Hoop Climb's own size, 1.3 balls, is
+      // where it stands: on the rim's line at its x, about half the rim, its middle passing right through the middle of the board's small square (the user, 2026-12-15) (as v6's ring was: Hoop Climb's own size, 1.3 balls, is
       // small from here); dimmed while there's no ball to throw; hidden while you walk
       function drawTarget(t) { if (mv) { YG.set(tgG, 'visibility', 'hidden'); return; }
-        const c = P(hx + tg.u, RY, RZ), stop = tg.stop > 0, r = RR * c[2] * 0.55 + 2, pop = stop ? 1 + 0.4 * Math.max(0, 1 - (t - tg.st) / 160) : 1, ready = held && !thr && !wantMove;
+        const c = P(hx + tg.u, RY, RZ), q = P(hx + tg.u, SQY, BZ), stop = tg.stop > 0, r = RR * c[2] * 0.55 + 2, pop = stop ? 1 + 0.4 * Math.max(0, 1 - (t - tg.st) / 160) : 1, ready = held && !thr && !wantMove;
         YG.set(tgG, 'visibility', 'visible'); YG.set(tgG, 'opacity', stop || ready ? 1 : 0.45);
-        YG.set(tgG, 'transform', 'translate(' + r2(c[0]) + ' ' + r2(c[1] + r * 0.6) + ') scale(' + r2(r * pop) + ')');
+        YG.set(tgG, 'transform', 'translate(' + r2(q[0]) + ' ' + r2(q[1]) + ') scale(' + r2(r * pop) + ')');
         YG.set(tRed, 'visibility', stop || !tg.ok ? 'visible' : 'hidden'); YG.set(tGreen, 'visibility', !stop && tg.ok ? 'visible' : 'hidden'); }
       // ---------- throwing ----------
       // a tap: the throw judged this frame (the same launch time, so the same flight: green goes in), else one judged now
