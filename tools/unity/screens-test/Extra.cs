@@ -48,13 +48,12 @@ static partial class Program
                 return v;
             }
             // (render only, 2026-12-15) the "challenge complete" pop-up over a page, shown at 300 ms: one challenge
-            // (3 of 6 done), and the last one (all six: CLAIM!)
-            // (render only, 2026-12-15) the "challenge complete" moment over a page (App/DailyPopup's, as achievements'),
-            // from 300 ms: one challenge (3 of 6 done), and the day's last (all six)
+            // (3 of 6 done), and the last one (all six; no CLAIM!: App/DailyPopup's takes no touches)
             case "scr-popup": case "scr-popup-all":
             {
-                bool last = preview == "scr-popup-all";
-                return new PopupPreview { T = t, W = W, H = H, P = new ChallengeDoneView(last ? "Squish 80 times" : "Earn 200 coins squishing", Progression.CHALLENGE_COINS, last ? 6 : 3, 6, W, H) };
+                var pv = new PopupPreview { P = new ChallengePopupView(W, H, t), W = W, H = H };
+                t.SetTimeout(() => { if (preview == "scr-popup") pv.P.Show("Earn 200 coins squishing", Progression.CHALLENGE_COINS, 3, 6); else pv.P.Show("Squish 80 times", Progression.CHALLENGE_COINS, 6, 6); }, 300);
+                return pv;
             }
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
@@ -109,22 +108,16 @@ static partial class Program
 
     sealed class PopupPreview : IScreenView
     {
-        public ChallengeDoneView P; public Ticker T; public float W, H;
+        public ChallengePopupView P; public float W, H;
         string _bg;
-        readonly List<SquishSquad.Ui.Screens.ScreenPiece> _l = new List<SquishSquad.Ui.Screens.ScreenPiece>();
         public List<SquishSquad.Ui.Screens.ScreenPiece> Pieces()
         {
-            double t = T.Now - 300;
-            _l.Clear();
-            _l.Add(Kit.Piece("bg", _bg ??= Kit.PageBg(W, H), W, H, 0, 0, 1, null, 0));
-            if (t < 0 || P.Over(t)) return _l;
-            // (the host's dim: one colour over the whole screen)
-            _l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "scrim", Solid = ChallengeDoneView.SCRIM, W = W, H = H, Opacity = P.Scrim(t) });
-            _l.AddRange(P.Pieces(t));
-            return _l;
+            var l = new List<SquishSquad.Ui.Screens.ScreenPiece> { Kit.Piece("bg", _bg ??= Kit.PageBg(W, H), W, H, 0, 0, 1, null, 0) };
+            l.AddRange(P.Pieces());
+            return l;
         }
         public void Down(float x, float y) { }
         public void Move(float x, float y) { }
-        public void Up(float x, float y) { }
+        public void Up(float x, float y) { if (P.Hit(x, y)) P.Tap(); }
     }
 }

@@ -21,18 +21,15 @@ animation.
   `coinShower`, haptics), the row flashes gold and the CLAIMED stamp thumps down. The counter never jumps when the
   write comes back (the claimed coins are counted as landed, `ShownCoins`); a write that never comes back is undone
   after 6 s.
-- **The "challenge complete" moment** (`Screens/Daily/ChallengeDoneView.cs`, played by `App/DailyPopup`; the user: "play
-  it no matter which screen we are ... in a transparent, do it like achievements"): made as the achievements'
-  `AchievementUnlockView` / `AchievementUnlockHost`. A see-through dim over the whole screen, a gold medal with a star
-  (the day's last: green with a trophy) popping in with rays, a halo, a flash, confetti and twinkles, "CHALLENGE
-  COMPLETE!" (the last: "ALL CHALLENGES DONE!"), a plaque with the challenge and the day's pips "n OF 6 DONE" (the last:
-  "Open Daily Challenges to claim your chest!") and a chip with the game's coin, "+100" (the last: "+500"). 3.3 s (the
-  last 4.3 s; 2.6 s when another waits). Its own world (x = 76000) and camera (depth 61, over every screen's, the games'
-  own cameras too), on only while one plays; it takes no touches (the game under it goes on), waits for the start-up
-  screens, LEVEL UP, NEW GAME UNLOCKED! and an achievement, and achievements wait for it
-  (`AchievementUnlockHost.Holding`). The day's last asks the menu to open Daily Challenges the next time it's up
-  (`DailyNotice.ClaimAsked`, `MenuScreen.OpenDailyIfAsked`). It replaced the first banner (`ChallengePopupView`, a CLAIM!
-  pill and taps through `ScreenHost.OverlayHit`: removed).
+- **The popup** (`Screens/Daily/ChallengePopupView.cs`, played by `App/DailyPopup` over every screen): a banner drops in
+  at the top with a star medal, rays, confetti, "Challenge Complete!", the challenge, 6 pips and "+100"; on the last one
+  "All Challenges Done!" with a trophy, "Go to Daily Challenges to claim your coins!" and "+500" (the menu opens the
+  sheet the next time it's up: `DailyNotice.ClaimAsked`, `MenuScreen.OpenDailyIfAsked`). Played the achievements' way
+  (the user: "play it no matter which screen we are ... do it like achievements"): its own world (x = 76000) and camera
+  (depth 61, over every screen's, games' own cameras too), on only while it shows; no touches (no CLAIM! pill, the game
+  under it goes on); it waits for the start-up screens, LEVEL UP, NEW GAME UNLOCKED! and an achievement, and
+  achievements wait for it (`AchievementUnlockHost.Holding`). (A centred achievements-style moment was tried the same
+  day and dropped: the user kept the banner.)
 - **The coin**: the sheet, its flying coins and the popup draw the game's coin, the cat coin of the menu's coin counter
   (`Menu/hud/pill-coins`, as the Shop and `PurseFly`), not the old star coin. The all-done banner's chip shows the
   chest's 500.
@@ -47,7 +44,7 @@ animation.
   stamp and "+100" drawn ahead, unseen, one a frame); the popup at most 3. Left: the row list is one piece drawn again
   when a row changes (3 times in a claim, ~6 ms of layout and markup here).
 - [ ] **Measure on the A15** (`tools/unity/perf/lab.sh`): the sheet open and a claim; the popup in Squish Time.
-- [ ] **See it in the Editor / on the phone**: the moment over Squish Time, the house and a game with its own camera; the
+- [ ] **See it in the Editor / on the phone**: the popup over Squish Time, the house and a game with its own camera; the
   sheet opening after the day's last; the claim's sounds.
 - **Every challenge counts now** (the user, same day: "hook up the crib and bonus video challenges"). One place takes
   the events, `App/DailyProgress.Note(ev, n)`: today's bump as `bumpDaily`, written with `cribCare` (a Crib event) and
@@ -64,14 +61,13 @@ animation.
     the spin. Not with Remove Ads (no video plays). The RN app counted only the ×N coin video, which Unity hasn't got.
   - Each act counts every time, the same friend too: the day's goals are random (up to 3 or so) and can be more than the
     squad has, so distinct friends aren't kept (as the RN app's bump).
-- **The moment plays over every screen** (above). Offline (`screens-test bench scr-popup`): 0.013 ms and 0.3 KB a frame
-  while it plays (the first banner: ~4.7 KB); its 33 pictures drawn a few a frame, unseen, before it starts
-  (`ScreenHost.ShowSome`, 4 ms a frame), and freed after.
+- **The popup plays over every screen** (above). Offline (`screens-test bench scr-popup`): ~0.014 ms and ~5 KB a frame
+  while it shows, at most 3 pictures drawn in a frame; nothing at all when it isn't; its pictures freed after.
 - Checked offline: `house-test care` (each wheel room gives its event once, the living room's TV, two dances in a row =
   one, a minute of wandering = nothing; on the lv12 and decorated fixtures), `house-test needs`, the rules against
   `src/progression.js` (`squish-test rules`: 400 dates' challenges, 3000 bumps of all 9 events, 0 differ), the Unity
   scripts compiled (only the known errors). Not checked: a theater film (no fixture has one synced).
-- [ ] **See it in the Editor / on the phone**: a Crib act or a video finishing a challenge, the moment over the house and
+- [ ] **See it in the Editor / on the phone**: a Crib act or a video finishing a challenge, the popup over the house and
   a game.
 
 ## The user's HUD and polish list of 2026-12-15 (on `develop`)
