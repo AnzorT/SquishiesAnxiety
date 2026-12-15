@@ -109,9 +109,13 @@ function place(o,dx,dy){const s=`translate(${(o.x-170*o.k+dx).toFixed(1)}px,${(o
 /* ---- crowd (the mockup's six) with glow sticks that follow their paws ---- */
 const CROWD=[
  ['pina',46,334,.42,['#ff3fb4','#27e6ff'],0],['mallow',128,326,.40,['#7dff3c','#ffd23f'],1.3],['poppy',206,334,.42,['#27e6ff','#ff3fb4'],2.1],
- ['frybo',648,334,.42,['#ffd23f','#c77dff'],.7],['bean',724,326,.40,['#ff3fb4','#7dff3c'],1.9],['kiwi',796,334,.42,['#27e6ff','#ffd23f'],.4]];
-const crowd=CROWD.map(([key,x,fy,k,cols,ph])=>{
-  const o=mountRig(key,x,fy,k);o.cols=cols;o.ph=ph;o.I.sqHold=true;o.ext={};o.r.ext(o.ext);o.sticks=null;return o});
+ ['frybo',648,334,.42,['#ffd23f','#c77dff'],.7],['bean',724,326,.40,['#ff3fb4','#7dff3c'],1.9],['kiwi',796,334,.42,['#27e6ff','#ffd23f'],.4],
+ /* (2026-12-15, the user: three more each side) a back row between and behind them: smaller, a little darker */
+ ['biscuit',10,316,.36,['#ffd23f','#27e6ff'],.9,1],['ribbit',90,316,.36,['#c77dff','#7dff3c'],2.4,1],['duchess',166,316,.36,['#ff3fb4','#ffd23f'],.2,1],
+ ['truffle',686,316,.36,['#7dff3c','#ff3fb4'],1.6,1],['quill',762,316,.36,['#27e6ff','#c77dff'],.5,1],['mango',842,316,.36,['#ffd23f','#ff3fb4'],2.7,1]];
+const crowd=CROWD.map(([key,x,fy,k,cols,ph,back])=>{
+  const o=mountRig(key,x,fy,k);o.cols=cols;o.ph=ph;o.I.sqHold=true;o.ext={};o.r.ext(o.ext);o.sticks=null;o.back=!!back;return o});
+crowd.filter(o=>o.back).forEach(o=>{o.d.style.filter='brightness(.8) saturate(.92)';o.d.parentNode.insertBefore(o.d,crowd[0].d)});
 function mkSticks(o){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('width','100');svg.setAttribute('height','100');
   svg.style.cssText='position:absolute;left:0;top:0;overflow:visible;transform:scale(3.4);transform-origin:0 0';

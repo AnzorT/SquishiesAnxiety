@@ -61,11 +61,11 @@ namespace SquishSquad.Games.Club.Machine
         // ---- the club, the crowd, the fx ----------------------------------------------------------------------------------------
         ScreenPiece _club, _flash;
         readonly ScreenPiece[] _beams = new ScreenPiece[5];
-        readonly ScreenPiece[] _crowd = new ScreenPiece[6];
+        readonly ScreenPiece[] _crowd = new ScreenPiece[MachineArt.Crowd.Length];
         string[][][] _crowdFrames;   // [member][mood][frame]: the pictures' paths, made once
         /// <summary>The crowd standing now (not dancing): who, and where their feet are (stage x).</summary>
-        readonly List<int> _crowdOn = new List<int>(6);
-        readonly double[] _crowdX = new double[6];
+        readonly List<int> _crowdOn = new List<int>(MachineArt.Crowd.Length);
+        readonly double[] _crowdX = new double[MachineArt.Crowd.Length];
         double _cheerUntil, _awwUntil, _beamClock, _beamOp;
         bool _fevOn;
         bool FevClass => _fevOn;
@@ -175,6 +175,13 @@ namespace SquishSquad.Games.Club.Machine
             if (instant) foreach (var o in _dn) { o.X = o.Tx; o.Y = o.Ty; o.K = o.Tk; o.Op = o.OpTo; }
             // the crowd: the six less whoever dances, the left three's and the right three's spread over their side
             _crowdOn.Clear();
+            // (the back row first, where the sketch has them: behind the front three)
+            for (int c = 0; c < MachineArt.Crowd.Length; c++)
+            {
+                var m = MachineArt.Crowd[c];
+                if (!m.Back || m.Key == Dancer || vs && m.Key == Rival) continue;
+                _crowdOn.Add(c); _crowdX[c] = m.X;
+            }
             for (int side = 0; side < 2; side++)
             {
                 int n0 = _crowdOn.Count;
@@ -282,8 +289,8 @@ namespace SquishSquad.Games.Club.Machine
                 var pic = _crowdFrames[c][mood][f];
                 if (!Ready(pic)) pic = _crowdFrames[c][0][0];   // (still loading: its first frame meanwhile)
                 _crowd[c].Picture = pic;
-                double s = dk / m.K;
-                AddPic(_crowd[c], _Wu * Affine.Translate(_crowdX[c] + (m.Box[0] - m.X) * s, MachineArt.Floor + (m.Box[1] - m.Y) * s) * Affine.ScaleBy(s, s));
+                double s = dk / m.K * (m.Back ? MachineArt.BackK : 1), fy = MachineArt.Floor - (m.Back ? MachineArt.BackLift : 0);
+                AddPic(_crowd[c], _Wu * Affine.Translate(_crowdX[c] + (m.Box[0] - m.X) * s, fy + (m.Box[1] - m.Y) * s) * Affine.ScaleBy(s, s));
             }
             // the mats (one, or two side by side) and their lit panels
             var mats = _vsLayout ? MachineArt.MatVs : MachineArt.MatSolo;

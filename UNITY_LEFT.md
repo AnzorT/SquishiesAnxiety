@@ -44,6 +44,10 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   back orb's line (stage y 48): the board at (85, 24), the sign's LEDs and words at y 29 (`HockeyFx.MQy`), and the sign's
   panel, baked into the five rooms (`Resources/Club/Hockey/bg-*.png`), moved 42 px down in the pictures (its old place
   filled from the rows above and below it).
+  Dance Machine's crowd: three more each side (the user), a back row between and behind the front three - Biscuit,
+  Ribbit, Duchess left, Truffle, Quill, Mango right (the sketch's rigs.js has only some creatures): added to the sketch
+  (prototypes/dance-machine/demo.html CROWD, a little darker) and cut with `cut-art.mjs --crowd-new` (new members only,
+  the six kept byte for byte; 144 stills); `MachineArt.Crowd` `Back`, drawn first, `BackK` the size, `BackLift` 38 higher.
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
 - **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character
   (`SquishPick.cs`, a wooden card over the menu; no switch inside the game, the user's call). 3D: the card on the sky.

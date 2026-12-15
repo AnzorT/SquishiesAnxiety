@@ -62,7 +62,7 @@ namespace SquishSquad.Games.Club.Machine
 
         /// <summary>The crowd (the mockup's six): key, feet x, feet y and rig size in the sketch (their stills were cut there),
         /// phase; each one's frames' box (stage px).</summary>
-        public sealed class CrowdMember { public string Key; public double X, Y, K, Ph; public double[] Box; }
+        public sealed class CrowdMember { public string Key; public double X, Y, K, Ph; public double[] Box; public bool Back; }
         public static readonly CrowdMember[] Crowd =
         {
             new CrowdMember { Key = "pina", X = 46, Y = 334, K = .42, Ph = 0, Box = new double[] { -23, 194, 146, 153 } },
@@ -71,7 +71,16 @@ namespace SquishSquad.Games.Club.Machine
             new CrowdMember { Key = "frybo", X = 648, Y = 334, K = .42, Ph = 0.7, Box = new double[] { 557, 192, 177, 155 } },
             new CrowdMember { Key = "bean", X = 724, Y = 326, K = .40, Ph = 1.9, Box = new double[] { 653.5, 206.5, 137.5, 132 } },
             new CrowdMember { Key = "kiwi", X = 796, Y = 334, K = .42, Ph = 0.4, Box = new double[] { 703, 196, 178, 148.5 } },
+            // (2026-12-15, the user: three more each side) the back row, between and behind the front three: drawn first, BackK
+            // of the front's size, BackLift higher; a little darker in their stills (the sketch's demo.html, cut-art --crowd-new)
+            new CrowdMember { Key = "biscuit", X = 10, Y = 316, K = .36, Ph = 0.9, Box = new double[] { -54, 201.5, 128.5, 126 }, Back = true },
+            new CrowdMember { Key = "ribbit", X = 90, Y = 316, K = .36, Ph = 2.4, Box = new double[] { 29.5, 204, 122.5, 123.5 }, Back = true },
+            new CrowdMember { Key = "duchess", X = 166, Y = 316, K = .36, Ph = 0.2, Box = new double[] { 97, 194.5, 141, 130.5 }, Back = true },
+            new CrowdMember { Key = "truffle", X = 686, Y = 316, K = .36, Ph = 1.6, Box = new double[] { 622.5, 195.5, 125.5, 132 }, Back = true },
+            new CrowdMember { Key = "quill", X = 762, Y = 316, K = .36, Ph = 0.5, Box = new double[] { 701, 212, 117, 117 }, Back = true },
+            new CrowdMember { Key = "mango", X = 842, Y = 316, K = .36, Ph = 2.7, Box = new double[] { 781, 211, 125.5, 116.5 }, Back = true },
         };
+        public const double BackK = .36 / .42, BackLift = 38;
         /// <summary>The crowd's moods (dancing, cheering, "aww", FEVER): their frames' names, how many, over how many beats.</summary>
         public static readonly string[] MoodName = { "dance", "cheer", "aww", "fever" };
         public static readonly int[] MoodFrames = { 8, 4, 4, 8 };
