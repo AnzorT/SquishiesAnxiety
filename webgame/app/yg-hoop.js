@@ -46,7 +46,7 @@
     '<rect x="57" y="22" width="5" height="40" rx="2" fill="#3a3a44"/><rect x="38" y="8" width="44" height="28" rx="3" fill="#fff" stroke="#e8483c" stroke-width="2.5"/><rect x="51" y="18" width="18" height="12" fill="none" stroke="#e8483c" stroke-width="2"/>' +
     '<ellipse cx="60" cy="34" rx="10" ry="3" fill="none" stroke="#f07a2e" stroke-width="2.4"/><path d="M51 35L54 46H66L69 35M55 35L57 46M65 35L63 46M60 35V46" stroke="#fff" stroke-width="1.2" fill="none"/>' +
     '<circle cx="34" cy="40" r="9" fill="#f07a2e"/><path d="M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5" stroke="#7a3410" stroke-width="1.2" fill="none"/></svg>';
-  YG.add({ id: 'hoop', land: true, name: 'Hoop Shot', item: 'Basketball Hoop', color: '#ff9a4a', icon: ICON, stars: [30, 60, 100], coinK: 0.35,   // (no clock since 2026-12-15, the user: 3 hearts, a miss costs one)
+  YG.add({ id: 'hoop', land: true, noScore: true, name: 'Hoop Shot', item: 'Basketball Hoop', color: '#ff9a4a', icon: ICON, stars: [30, 60, 100], coinK: 0.35,   // (no clock since 2026-12-15, the user: 3 hearts, a miss costs one; the top right counts the baskets made with a hoop icon, no coins pill)
     hint: 'Tap when the target turns green',
     how: ['A red and white target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green: it stops and the ball comes down on it! Right in the middle = swish.', 'Swish 3, rim or bank 2. You have 3 hearts: a miss costs one. Three in a row = on fire.', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
     make(ctx) {
@@ -303,7 +303,7 @@
         // v7: the target stops where it is (Hoop Climb's), the ball comes down on it: it slides on once the ball is in, or has hit the rim, the board or the ground
         const S1 = thr.S, hit = S1.ev.length ? S1.ev[0][0] : 1.6; tg.u = d; tg.stop = tL + 1000 * Math.min(S1.scored ? S1.tScore : hit, 1.6) + 150; tg.st = tNow; }
       function launch() { const b = held; held = null; b.S = thr.S; b.tl = thr.tL; b.fired = 0; b.fire = fire > 0 ? 1 : 0; b.missed = 0; balls.push(b); lastThrow = { tL: thr.tL, k: thr.k }; thr = null; nextAt = Math.max(tNow + 640, tg.stop); }
-      function basket(b) { made++; if (++atSpot >= 3) wantMove = true; const sw = b.S.swish; streak++; if (streak >= 3 && !fire) { fire = 1; ctx.toast('On fire!', W / 2, H * 0.34, '#ffb03a', true); SFX.win(); }
+      function basket(b) { made++; ctx.timer(String(made), 'hoop'); if (++atSpot >= 3) wantMove = true; const sw = b.S.swish; streak++; if (streak >= 3 && !fire) { fire = 1; ctx.toast('On fire!', W / 2, H * 0.34, '#ffb03a', true); SFX.win(); }
         const pts = (sw ? 3 : 2) * (fire ? 2 : 1), c = P(hx, RY, RZ); ctx.add(pts, c[0], c[1] - 30, (sw ? 'Swish! +' : '+') + pts, sw ? '#8fe0ff' : '#ffffff');
         ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80);
         }
@@ -352,7 +352,7 @@
         return [w[0], (p0[1] - sy) / p0[2] + BR * 0.3, w[1]]; }
       // ---------- input + loop ----------
       const api = {
-        start() { ctx.hearts(3); goSpot(0); if (!held) held = mkBall(); balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = []; streak = 0; fire = 0; made = 0; M.t1 = M.t2 = Infinity; hx = 0; lastHx = null; thr = null; tg.u = -0.6; tg.dir = 1; tg.lt = -1; tg.ok = 0; tg.tL = -1; tg.stop = 0; },
+        start() { ctx.hearts(3); ctx.timer('0', 'hoop'); goSpot(0); if (!held) held = mkBall(); balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = []; streak = 0; fire = 0; made = 0; M.t1 = M.t2 = Infinity; hx = 0; lastHx = null; thr = null; tg.u = -0.6; tg.dir = 1; tg.lt = -1; tg.ok = 0; tg.tL = -1; tg.stop = 0; },
         down() { if (mv || !ctx.playing) return; shoot(); },   // a tap anywhere throws at the target
         key(k, dn) { if (dn && (k === ' ' || k === 'ArrowUp')) { if (ctx.playing) shoot(); return true; } },
         // for automated tests: throw now; where the target is (world x, off the hoop's middle, green); put it u off the middle; a throw at offset d from now: in? swish?

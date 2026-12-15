@@ -285,8 +285,8 @@ namespace SquishSquad.Games.Park
         // with the back button's face
         void Hud(double now)
         {
-            // (no level bar in Hug It Out, Squish Elevator and Squeeze Through: the user, 2026-12-14)
-            bool bar = !(Game.Id == "hug" || Game.Id == "lift" || Game.Id == "squeeze");
+            // (no level bar in Hug It Out, Squish Elevator and Squeeze Through: the user, 2026-12-14; nor Seesaw Snooze, 2026-12-15)
+            bool bar = !(Game.Id == "hug" || Game.Id == "lift" || Game.Id == "squeeze" || Game.Id == "seesaw");
             double k = _gm.CribK, w = YardGameModel.PillDWFor(bar) * k, h = YardGameModel.PillDH * k;
             double x = G.FX + (G.FW - w) / 2, y = _gm.PillY;
             int hearts = Run.Hearts, prog = Run.Progress, per = Math.Max(1, Run.PerLevel);

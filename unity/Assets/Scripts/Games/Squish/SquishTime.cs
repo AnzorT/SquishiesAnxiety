@@ -453,13 +453,13 @@ namespace SquishSquad.Games.Squish
                 var st = UiPiece.Create(transform, "+N", -20); st.Opacity = 0; _stickers.Add(st); yield return true;
             }
             // the flying coins (one picture, drawn once, the rest share it: the same markup)
-            for (int i = 0; i < FlyN; i++) { _fly[i] = Piece("flying coin", 15, X("float-coin"), new HudBox(0, 0, SquishPlayArt.CoinSize, SquishPlayArt.CoinSize), 14); _fly[i].Visible = false; }
+            for (int i = 0; i < FlyN; i++) { _fly[i] = Piece("flying coin", 15, SquishPlayArt.Coin(SquishPlayArt.CoinSize), new HudBox(0, 0, SquishPlayArt.CoinSize, SquishPlayArt.CoinSize), 4); _fly[i].Visible = false; }
             yield return true;
             // the top left, the gear, its hint, the boosts' panel
             _back = Piece("back", 10, X("back"), _L.Back); yield return true;
             _pill = UiPiece.Create(transform, "coins", 10);
             SetPill(_balance); yield return true;
-            _pillCoin = Piece("coins' coin", 11, X("float-coin"), _L.PillCoin, 14); yield return true;
+            _pillCoin = Piece("coins' coin", 11, SquishPlayArt.Coin(SquishPlayArt.CoinSize), _L.PillCoin, 4); yield return true;
             _gear = Piece("gear", 10, X("gear"), _L.Gear); yield return true;
             _gearGlyph = Piece("gear glyph", 11, X("gear-glyph"), _L.GearGlyph); yield return true;
             _halo = Piece("gear halo", 12, SquishHudArt.Ring(52, 3, "#ff8a3d"), _L.GearHalo); yield return true;

@@ -33,7 +33,7 @@ static class PlayShot
         string N(string svg, HudBox b) => SquishHudArt.Nest(svg, b.X, b.Y, "");
         sb.Append(N(X("back"), L.Back));
         sb.Append(N(SquishPlayArt.Pill(coins, out _), L.Pill));
-        sb.Append(N(X("float-coin"), L.PillCoin));
+        sb.Append(N(SquishPlayArt.Coin(SquishPlayArt.CoinSize), L.PillCoin));
         sb.Append(N(X("gear"), L.Gear));
         sb.Append(N(X("gear-glyph"), L.GearGlyph));
         sb.Append(N(SquishPlayArt.Strip(L.AdStrip.W, L.AdStrip.H, twoD), L.AdStrip));

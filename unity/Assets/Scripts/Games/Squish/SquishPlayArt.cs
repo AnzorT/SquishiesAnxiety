@@ -33,7 +33,11 @@ namespace SquishSquad.Games.Squish
         }
 
         // ---- the coins' plaque ----
-        public const float PillH = 42, CoinSize = 30, CoinX = 5, CoinY = 4.5f, PillTextX = 47;
+        public const float PillH = 42, CoinSize = 32, CoinX = 5, CoinY = 3.5f, PillTextX = 47;
+        /// <summary>The game's own coin (the cat coin of the menu's pill and the yard games' counters; the user, 2026-12-15:
+        /// "the coin icon in the squish game isn't the same as in the normal game").</summary>
+        public const string CoinHref = "Yard/game/coin";
+        public static string Coin(float size) => new UiSvg(size, size).Image(CoinHref, 0, 0, size, size, "xMidYMid meet").Markup;
         static readonly TextStyle PillText = new TextStyle { Font = "Fredoka_700Bold", Size = 18, Color = "#5b3418" };
 
         /// <summary>The plaque with the balance (its coin is a picture of its own, so it can bump as coins land).</summary>
