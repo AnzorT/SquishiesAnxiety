@@ -48,10 +48,11 @@ static partial class Program
                 return v;
             }
             // (render only, 2026-12-15) the "challenge complete" pop-up over a page, shown at 300 ms: one challenge
-            // (3 of 6 done), and the last one (all six; no CLAIM!: App/DailyPopup's takes no touches)
+            // (3 of 6 done), and the last one (all six: CLAIM!)
             case "scr-popup": case "scr-popup-all":
             {
                 var pv = new PopupPreview { P = new ChallengePopupView(W, H, t), W = W, H = H };
+                if (preview == "scr-popup-all") pv.P.OnClaim = () => Console.WriteLine("claim");
                 t.SetTimeout(() => { if (preview == "scr-popup") pv.P.Show("Earn 200 coins squishing", Progression.CHALLENGE_COINS, 3, 6); else pv.P.Show("Squish 80 times", Progression.CHALLENGE_COINS, 6, 6); }, 300);
                 return pv;
             }
