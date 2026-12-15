@@ -19,7 +19,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class HugGame : IParkGame, IParkCounted
+    public sealed class HugGame : IParkGame, IParkCounted, IParkCounter
     {
         static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako" };
         const double FX0 = 30, FX1 = 1250, FY0 = 450, FY1 = 700, H0 = 160;
@@ -27,6 +27,9 @@ namespace SquishSquad.Games.Park
         // (the user, 2026-12-13) the counter is the hugs, each pays 2 coins; 40 levels, a friend more every 2 levels; at level
         // 5 picky ones who only take a hug from one friend (its face in a bubble by the cloud, a heart over that friend)
         public string CountUnit => "hugs";
+        // (the user, 2026-12-15: the counter is the hugs given, with a hug's icon)
+        public long Counter => _hugs;
+        public string CounterIcon => "hug";
         public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, 2 * count);
         public int MaxLevel => Levels;
 

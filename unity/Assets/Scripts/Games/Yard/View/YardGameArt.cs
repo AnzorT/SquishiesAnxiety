@@ -281,6 +281,15 @@ namespace SquishSquad.Games.Yard.View
                 + "<circle cx=\"8.8\" cy=\"12.6\" r=\"1.3\" fill=\"#4b3b22\"/><circle cx=\"15.2\" cy=\"12.6\" r=\"1.3\" fill=\"#4b3b22\"/><path d=\"M10.6 15.4 Q12 16.8 13.4 15.4\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"1.1\" stroke-linecap=\"round\"/>"
                 + "<circle cx=\"6.6\" cy=\"15.2\" r=\"1.3\" fill=\"#ff9bb5\"/><circle cx=\"17.4\" cy=\"15.2\" r=\"1.3\" fill=\"#ff9bb5\"/>"
                 + "<path d=\"M19.5 23.2 C16.6 21 15.4 19.6 15.4 18 C15.4 16.8 16.3 16 17.4 16 C18.3 16 19 16.5 19.5 17.3 C20 16.5 20.7 16 21.6 16 C22.7 16 23.6 16.8 23.6 18 C23.6 19.6 22.4 21 19.5 23.2 Z\" fill=\"#ff5a8a\" stroke=\"#4b3b22\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>",
+            // a hug (two plush arms round a heart) and a gate squeezed through (the game's own quilted arch, an arrow through it)
+            ["hug"] = "<path d=\"M12 21 C6 16.8 3 13.6 3 9.8 C3 7 5 5 7.6 5 C9.4 5 11 6 12 7.6 C13 6 14.6 5 16.4 5 C19 5 21 7 21 9.8 C21 13.6 18 16.8 12 21 Z\" fill=\"#ff6f9a\" stroke=\"#4b3b22\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M7.6 7.6 C6.4 8 5.8 9 6 10\" stroke=\"#ffd0de\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\"/>"
+                + "<path d=\"M1.6 12.4 C3.6 17.6 8 19.2 11 17.6 M22.4 12.4 C20.4 17.6 16 19.2 13 17.6\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"4.2\" stroke-linecap=\"round\"/>"
+                + "<path d=\"M1.6 12.4 C3.6 17.6 8 19.2 11 17.6 M22.4 12.4 C20.4 17.6 16 19.2 13 17.6\" fill=\"none\" stroke=\"#ffc98a\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>",
+            ["gate"] = "<path d=\"M2.5 22 V7 A4.5 4.5 0 0 1 7 2.5 H17 A4.5 4.5 0 0 1 21.5 7 V22 Z\" fill=\"#f7c6e4\" stroke=\"#4b3b22\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M3.4 8.5 H20.6 M3.4 14 H20.6 M8 3 V22 M16 3 V22\" stroke=\"#c98ab8\" stroke-width=\"0.9\"/>"
+                + "<path d=\"M7.6 22 V15 A4.4 4.4 0 0 1 16.4 15 V22 Z\" fill=\"#a8e6a0\" stroke=\"#4b3b22\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M9.4 18.6 H14.4 M12.4 16.4 L14.6 18.6 L12.4 20.8\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
             ["snooze"] = "<path d=\"M13.5 3.5 A9 9 0 1 0 20.5 16.5 A7.2 7.2 0 0 1 13.5 3.5 Z\" fill=\"#ffd84a\" stroke=\"#4b3b22\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/>"
                 + "<path d=\"M15 2.5 H19.5 L15 7.5 H19.5 M19.6 9 H22.6 L19.6 12.4 H22.6\" fill=\"none\" stroke=\"#4b3b22\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
                 + "<path d=\"M15 2.5 H19.5 L15 7.5 H19.5 M19.6 9 H22.6 L19.6 12.4 H22.6\" fill=\"none\" stroke=\"#8fb8ff\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",

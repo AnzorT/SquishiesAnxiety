@@ -22,6 +22,8 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   **Squish Sort**: the hearts pill padded down like Squishdoku's.
   Later the same day (the user): Hop's goal plaque and Stack's MOVES | PAR counter moved from the top middle to the
   top right (`HopHud.GoalX(screenW, n)`, `StackGame.Hud`).
+  Hug It Out and Squeeze Through's counters count their own (hugs given, gates squeezed through: `IParkCounter`)
+  with their icons (`hug`, `gate` in YardGameArt's counter icons), no longer the coins.
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
 - **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character
   (`SquishPick.cs`, a wooden card over the menu; no switch inside the game, the user's call). 3D: the card on the sky.

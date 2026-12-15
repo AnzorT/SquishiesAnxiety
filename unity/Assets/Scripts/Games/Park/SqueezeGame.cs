@@ -20,7 +20,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class SqueezeGame : IParkGame, IParkEnding
+    public sealed class SqueezeGame : IParkGame, IParkEnding, IParkCounter
     {
         /// <summary>How long a move holds its shape (s).</summary>
         public const double HoldS = 1.0;
@@ -89,6 +89,9 @@ namespace SquishSquad.Games.Park
         int _trainLeft; double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _bonkSquash, _scroll, _run, _dizzyAt = -9, _crashAt = -1;
         Wall _popWall, _blinkWall;
         int _passed, _spawned, _combo, _bestCombo;
+        // (the user, 2026-12-15: the counter is the gates squeezed through, with a gate's icon)
+        public long Counter => _passed;
+        public string CounterIcon => "gate";
         bool _behind; double _depth = 1;
         // the runner: a live creature (the user, 2026-12-14: "the animations are not good"): its own running gait (HouseWalk,
         // run mode), posed for each shape through the rig's ext channels, sized to RunH by its body box (ParkRigBoxes)
