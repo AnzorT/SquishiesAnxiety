@@ -30,9 +30,10 @@
 //  it and the goal keeper also takes years until he moves ... the arm stretch, its too long with no proportions'): in the app now (webgame/app/yg-soccer.js,
 //  v4 + the 2026-12-15 hearts patches folded in). A real penalty's pace: the run-up 440 ms (RUN), the ball to the goal in 0.42-0.5 s (T = 0.5 - 0.08 k), the
 //  result card 1.5 s after. The keeper: on his toes before the kick (a bounce, a shuffle, arms ready), then a load-and-spring dive timed to meet the ball
-//  (springs 0.2-0.32 s before it gets there, out fast, slowing into the stretch), his paw kept on his arm (the hand target 4 / -6, was 14 / -28; REACH 0.56,
-//  was 0.7), knees tucked in the air, a bounce on landing. Your creature: a real run (bobbing strides, arms pumping in turn, leaning in), a plant and
-//  back-swing, the kick (the leg through, arms flung out for balance, a hop) and a follow-through, then a jump (goal) or a slump (no goal).
+//  (springs 0.2-0.32 s before it gets there, out fast, slowing into the stretch), no stretched paw (the hand target was pulled 14 / -28 off the arm): he lays
+//  out sideways, both arms straight over his head, the body's roll pointing them at the ball (REACH 0.8 up the body), knees tucked in the air, a bounce on landing. Your creature: a real run (bobbing strides, arms pumping in turn, leaning in), a plant and
+//  back-swing, the kick (the leg through, arms flung out for balance, a hop) and a follow-through, then he turns round to you: a goal, jumps left and right with his hands in the air; no goal, the whining cry (sob). The
+//  next kick 2.7 s after the result, so the reaction shows.
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add || !YG.cam) return setTimeout(go, 30); const { S, cl, lerp, r2, track, SFX } = YG;
   const ICON = '<svg viewBox="0 0 120 84" aria-hidden="true"><rect width="120" height="84" fill="#cfeaff"/><rect y="46" width="120" height="38" fill="#9fdc6e"/>' +
@@ -68,19 +69,19 @@
         S('path', { d: pth, fill: 'none', stroke: '#c9d2dc', 'stroke-width': r2(w + 1.6), 'stroke-linejoin': 'round' }, postG); S('path', { d: pth, fill: 'none', stroke: '#ffffff', 'stroke-width': r2(w), 'stroke-linejoin': 'round' }, postG); }
       // keeper (faces you) + kicker (from behind; waits at the run-up spot back left)
       const kp = ctx.opponent(), kpName = ctx.nameOf(kp), keeper = ctx.creature(kp, { yaw: 0 }), kick = ctx.creature(ctx.playerKey, { yaw: 160 });
-      const RUN0 = [-1.0, -0.25], KICKAT = [-0.45, 0.8], KS = 0.55;   // the run-up start, where it plants its foot to kick, the kicker's size factor
+      const RUN0 = [-1.0, -0.25], KICKAT = [-0.3, 0.82], KS = 0.55;   // the run-up start, where it plants its foot to kick, the kicker's size factor
       const kShadow = YG.shadow(shG, 0, 0, 20, 0.2), pShadow = YG.shadow(shG, 0, 0, 30, 0.2), bShadow = S('ellipse', { fill: '#3a2a55', opacity: 0.2 }, shG);
       // the ball
       const bG = S('g', {}, ballSlot), bC = S('circle', { fill: 'url(#ygWhite)', stroke: '#3a3a44', 'stroke-width': 1 }, bG), bP = S('path', { fill: '#3a3a44' }, bG);
       const PULL = 150, DT = 1 / 240, LIFE = 2.6, RUN = 440;
       const res = []; let shot = 0, phase = 'aim', ph0 = 0, tNow = 0, ball = null, aim = null, runFrom = null, skill = 0.35, outcome = null, wind = 0, shotS = null, quietAt = 0, trail = [], kickT = -9, dropAt = 0;
       // the keeper: kx / kH (feet, jump) / th (roll, deg, + = top to the right), its dive plan `dv`
-      let kx = 0, kH = 0, th = 0, kx0 = 0, dv = null;
+      let kx = 0, kH = 0, th = 0, kx0 = 0, dv = null, kickReact = 0;
       const dotsEl = document.createElement('div'); dotsEl.className = 'yg-pill'; dotsEl.style.cssText = 'position:absolute;left:50%;top:12.5%;transform:translateX(-50%);display:flex;gap:6px;padding:6px 10px;font-size:14px;';   // (not shown since 2026-12-15: the hearts and the goals counter instead)
       function drawDots() { dotsEl.innerHTML = ''; for (let i = 0; i < 5; i++) { const s = document.createElement('span'); s.textContent = res[i] == null ? '○' : res[i] ? '●' : '✕'; s.style.color = res[i] == null ? '#b9a8d6' : res[i] ? '#2fb24a' : '#e8483c'; dotsEl.appendChild(s); } }
       function place() { const k = P(kx, 0, KZ); keeper.set(k[0], k[1] - kH * k[2], 1.15 * k[2]); keeper.rot(th, 50, 55); keeper.depth(1); kShadow.setAttribute('cx', r2(k[0])); kShadow.setAttribute('cy', r2(k[1])); kShadow.setAttribute('rx', r2(0.36 * k[2] * (1 - 0.35 * Math.min(1, kH))));
         const kk = P(kick.wx, 0, kick.wz); kick.set(kk[0], kk[1], KS * kk[2]); kick.depth(3); pShadow.setAttribute('cx', r2(kk[0])); pShadow.setAttribute('cy', r2(kk[1])); pShadow.setAttribute('rx', r2(0.24 * kk[2])); }
-      function resetShot() { ball = { x: B0[0], y: B0[1], z: B0[2], vx: 0, vy: 0, vz: 0, st: 'rest', spin: 0 }; kick.wx = RUN0[0]; kick.wz = RUN0[1]; kx = 0; kH = 0; th = 0; dv = null; keeper.play('idle'); kick.play('idle'); phase = 'aim'; outcome = null; shotS = null; wind = 0; trail = []; trailG.innerHTML = '';
+      function resetShot() { ball = { x: B0[0], y: B0[1], z: B0[2], vx: 0, vy: 0, vz: 0, st: 'rest', spin: 0 }; kick.wx = RUN0[0]; kick.wz = RUN0[1]; kx = 0; kH = 0; th = 0; dv = null; keeper.play('idle'); kick.play('idle'); kickReact = 0; phase = 'aim'; outcome = null; shotS = null; wind = 0; trail = []; trailG.innerHTML = '';
         skill = Math.min(0.85, 0.3 + shot * 0.12); ctx.timer(String(res.filter(Boolean).length), 'goal'); drawDots(); }
       // ---------- the ball's physics (the same step for the aim path and the kick you then see) ----------
       function stepB(b, h, t, out) { const pz = b.z; b.vy -= G * h; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
@@ -107,21 +108,22 @@
       // ---------- the keeper's dive plan ----------
       // body model (world, on his plane): pivot = (kx, kH + 0.44) (the rig turns about 55% of its 1.15 box); up axis (sin th, cos th); the body from
       //  pivot - 0.44 up to pivot + 0.62 up, ~0.4 round; the extended paw 0.7 from the pivot at angle phi (left paw: phi = 180 - th, right: -th)
-      const D2R = Math.PI / 180, PIV = 0.44, REACH = 0.56;
-      const pivOf = (x, h) => [x, h + PIV], pawOf = (pv, s, t) => { const ph = (s < 0 ? 180 - t : -t) * D2R; return [pv[0] + Math.cos(ph) * REACH, pv[1] + Math.sin(ph) * REACH]; };
+      const D2R = Math.PI / 180, PIV = 0.44, REACH = 0.8;   // (v5: the paws over his head, along his body: REACH from the pivot up it)
+      const pivOf = (x, h) => [x, h + PIV], pawOf = (pv, s, t) => [pv[0] + Math.sin(t * D2R) * REACH, pv[1] + Math.cos(t * D2R) * REACH];
       function segD(p, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], u = cl(((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(p[0] - a[0] - vx * u, p[1] - a[1] - vy * u); }
       function clear(bp, x, h, t, s) { const pv = pivOf(x, h), u = [Math.sin(t * D2R), Math.cos(t * D2R)], a = [pv[0] - u[0] * PIV, pv[1] - u[1] * PIV], b = [pv[0] + u[0] * 0.62, pv[1] + u[1] * 0.62];
         return Math.min(segD(bp, a, b) - 0.4, s ? Math.hypot(bp[0] - pawOf(pv, s, t)[0], bp[1] - pawOf(pv, s, t)[1]) - 0.12 : 9) - BR; }
       // the dive that puts paw s on the ball at bp: [x, h, th] or null if he can't get there
-      function reachFor(bp, s) { const dy = cl(bp[1] - cl(bp[1] - 0.12, PIV + 0.06, 1.34), -0.5, 0.38), dx = s * Math.sqrt(REACH * REACH - dy * dy), pv = [bp[0] - dx, bp[1] - dy], phi = Math.atan2(dy, dx) / D2R;
-        let t = s < 0 ? 180 - phi : -phi; t = ((t + 540) % 360) - 180; const h = pv[1] - PIV; if (Math.abs(t) > 56 || h < -0.01 || h > 0.92 || Math.abs(pv[0] - kx0) > 1.45) return null; return [pv[0], Math.max(0, h), t]; }
+      // (v5: a real dive - he lays out toward the ball, arms straight over his head: the body's roll t points them at it, up to flat and a bit past)
+      function reachFor(bp, s) { const pvy = Math.max(PIV, cl(bp[1] - 0.3, PIV, 1.3)), dy = cl(bp[1] - pvy, -0.6, REACH), dx = s * Math.sqrt(REACH * REACH - dy * dy), pv = [bp[0] - dx, pvy];
+        const t = Math.atan2(dx, dy) / D2R, h = pv[1] - PIV; if (Math.abs(t) > 105 || h > 0.9 || Math.abs(pv[0] - kx0) > 1.5) return null; return [pv[0], Math.max(0, h), t]; }
       function plan(S1) { const tK = S1.tK || 0.7, bp = S1.kAt || [S1.a * 2.2, 0.8], onT = S1.res === 'goal', side = Math.abs(bp[0] - kx0) < 0.32 ? 0 : Math.sign(bp[0] - kx0);
         const corner = cl((Math.abs(bp[0]) - 0.9) / 0.9, 0, 1) * 0.5 + cl((bp[1] - 1.1) / 0.6, 0, 1) * 0.35, read = Math.random() < skill;
         let p = null;
         if (read && side) { const r = reachFor(bp, side); if (r && Math.random() > corner) p = { kind: 'save', s: side, x: r[0], h: r[1], t: r[2] };
-          else { const r2_ = r || reachFor([kx0 + side * 1.45 + side * REACH * 0.8, cl(bp[1], 0.3, 1.6)], side) || [kx0 + side * 1.1, 0.25, side * 30]; p = { kind: 'beaten', s: side, x: r2_[0] - side * 0.55, h: r2_[1], t: r2_[2] }; } }
+          else { const r2_ = r || reachFor([kx0 + side * 1.45 + side * REACH * 0.8, cl(bp[1], 0.3, 1.6)], side) || [kx0 + side * 1.1, 0.25, side * 70]; p = { kind: 'beaten', s: side, x: r2_[0] - side * 0.4, h: r2_[1], t: r2_[2] }; } }
         else if (read || Math.random() < 0.3) { p = { kind: 'stay', s: 0, x: kx0 + (bp[0] - kx0) * 0.3, h: cl(bp[1] - 0.9, 0.05, 0.55), t: 0 }; }   // stays big in the middle / goes straight up
-        else { const s = Math.random() < 0.5 ? -1 : 1; p = { kind: 'guess', s, x: kx0 + s * 1.0, h: 0.22, t: s * 34 }; }
+        else { const s = Math.random() < 0.5 ? -1 : 1; p = { kind: 'guess', s, x: kx0 + s * 0.9, h: 0.25, t: s * 68 }; }
         // a dive that isn't meant to save must not touch the ball: slide it away; a guess / stay that ends in the way becomes a block
         if (p.kind !== 'save') { let c = clear(bp, p.x, p.h, p.t, p.s), n = 0; if (p.kind === 'beaten') { while (c < 0.12 && n++ < 12) { p.x -= p.s * 0.08; c = clear(bp, p.x, p.h, p.t, p.s); } }
           else if (c < 0.05) p.kind = 'block'; }
@@ -139,8 +141,8 @@
       function settle(goal, txt, col) { if (outcome) return; outcome = goal ? 'goal' : 'miss'; res[shot] = goal ? 1 : 0; drawDots(); phase = 'after'; ph0 = tNow;
         ctx.timer(String(res.filter(Boolean).length), 'goal'); if (!goal) ctx.hearts(Math.max(0, (ctx.heartsLeft == null ? 3 : ctx.heartsLeft) - 1));
         if (goal) { let pts = 100; const corner = Math.abs(ball.x) > 1.2, top = ball.y > 1.25; if (corner) pts += 50; if (top) pts += 50; const g = P(ball.x, ball.y, GZ);
-          ctx.add(pts, W / 2, H * 0.42, (corner && top ? 'Top corner! ' : corner ? 'Corner! ' : top ? 'Top shelf! ' : 'Goal! ') + '+' + pts, '#ffe36e'); ctx.burst(g[0], g[1], 'confetti', 22, { v: 170, layer: fxG }); SFX.score(); kick.play('happy'); keeper.play('surprised'); }
-        else { ctx.toast(txt, W / 2, H * 0.42, col || '#ffffff', true); SFX.miss(); if (txt === 'Saved!') keeper.play('happy'); kick.play('surprised'); } }
+          ctx.add(pts, W / 2, H * 0.42, (corner && top ? 'Top corner! ' : corner ? 'Corner! ' : top ? 'Top shelf! ' : 'Goal! ') + '+' + pts, '#ffe36e'); ctx.burst(g[0], g[1], 'confetti', 22, { v: 170, layer: fxG }); SFX.score(); kick.play('idle'); keeper.play('surprised'); }
+        else { ctx.toast(txt, W / 2, H * 0.42, col || '#ffffff', true); SFX.miss(); if (txt === 'Saved!') keeper.play('happy'); kick.play('idle'); } }
       const kickKey = (k, a) => { if (phase === 'aim') release(k, a); return true; };
       const api = {
         start() { shot = 0; res.length = 0; ctx.setScore(0); ctx.hearts(3); aim = null; resetShot(); },
@@ -169,8 +171,12 @@
           else { const kt = t - kickT, rk = outcome ? t - ph0 : 0;
             if (!outcome || rk < 250) { kick.pose(track([[0, { lean: 14, sq: -0.1, lift: 5, footR: 12, armL: 105, armR: -15, tilt: 7 }], [110, { lean: 10, sq: -0.04, lift: 7, footR: 8, armL: 90, armR: 10, tilt: 5 }],
                 [300, { lean: 4, sq: 0.06, lift: 0, footR: 1, armL: 30, armR: 20, tilt: 0 }], [520, { lean: 2, sq: 0, armL: 15, armR: 15 }]], kt)); kick.yaw(lerp(168, 176, cl(kt / 300, 0, 1))); }
-            else if (outcome === 'goal') { const j = (rk - 250) / 1000, hop = Math.abs(Math.sin(j * Math.PI * 2.6)); kick.pose({ lift: 16 * hop * Math.max(0, 1 - j * 0.5), sq: 0.12 * (1 - hop) - 0.06, armL: 150, armR: 150, footL: 4 * hop, footR: 4 * hop, smile: 1, hap: 1 }); kick.yaw(lerp(176, 200, cl(j * 2, 0, 1))); }
-            else { const j = cl((rk - 250) / 400, 0, 1); kick.pose({ lean: -8 * SM(j), sq: 0.1 * SM(j), armL: 160 * SM(j), armR: 160 * SM(j), frown: 1, open: 0.6 }); } }
+            else {   // (2026-12-15, the user: he turns round to us and reacts - a goal: jumps left and right, hands in the air; no goal: the whining cry)
+              const tu = SM(cl((rk - 250) / 380, 0, 1)), r = rk - 630; kick.yaw(lerp(176, 360, tu));
+              if (r < 0) kick.pose({ lift: 3 * Math.sin(tu * Math.PI), armL: 20, armR: 20 });
+              else if (outcome === 'goal') { const J = 430, n = Math.floor(r / J), q = (r % J) / J, sd = n % 2 ? 1 : -1, up = Math.sin(q * Math.PI);
+                kick.wx = KICKAT[0] + lerp(-sd, sd, SM(q)) * 0.16; kick.pose({ lift: 20 * up, sq: q < 0.12 || q > 0.88 ? 0.12 : -0.08 * up, tilt: sd * 9 * up, armL: 165 + 10 * Math.sin(r / 90), armR: 165 - 10 * Math.sin(r / 90), footL: 4 * up, footR: 4 * up, smile: 1, hap: 1, open: 0.7 }); }
+              else { if (!kickReact) { kickReact = 1; kick.play('sob'); } kick.pose({}); } } }
           // ---- the keeper: idle sway, then the planned dive, the landing ----
           // (on his toes before the kick: a little bounce, a shuffle side to side, arms out and ready)
           const bo = Math.abs(Math.sin(t / 170));
@@ -181,10 +187,10 @@
             else {
               kx = lerp(dv.from[0], dv.x, e) + side * 0.16 * f; const land = f > 0 && f < 1 ? Math.sin(f * Math.PI) * 0.06 : 0;
               kH = u < 1 ? dv.h * Math.sin(e * Math.PI / 2) : Math.max(0, dv.h * (1 - f * f)) + (f > 0.7 ? land : 0);
-              th = side ? lerp(0, dv.t, e) + (side * 72 - dv.t) * SM(f) * (dv.h > 0.12 || Math.abs(dv.t) > 20 ? 1 : 0) : 0;
-              const ext = side < 0 ? { armL: 150, armR: 115, hLx: -4 * e, hLy: -6 * e, footL: 4 * e, footR: 7 * e, sq: -0.08 * e }
-                : side > 0 ? { armR: 150, armL: 115, hRx: 4 * e, hRy: -6 * e, footR: 4 * e, footL: 7 * e, sq: -0.08 * e }
-                : { armL: 160 * e, armR: 160 * e, footL: 5 * e, footR: 5 * e, sq: -0.07 * e };
+              th = side ? lerp(0, dv.t, e) + (side * 88 - dv.t) * SM(f) : 0;   // (lands on his side)
+              // (both arms straight up over his head, along his body - no stretched paw; the legs trailing, the body long)
+              const ext = side ? { armL: 40 + 125 * e, armR: 40 + 125 * e, footL: (side < 0 ? 3 : 7) * e, footR: (side < 0 ? 7 : 3) * e, sq: -0.1 * e, lift: 0 }
+                : { armL: 40 + 125 * e, armR: 40 + 125 * e, footL: 5 * e, footR: 5 * e, sq: -0.07 * e };
               KE = Object.assign(ext, outcome === 'goal' && f > 0.5 ? { open: 1, cross: 0.6 } : outcome === 'miss' && f > 0.6 ? { smile: 1, hap: 0.8 } : { teary: e, open: e }); }
             if (tt > dv.t0 && tt < dv.tK + 0.1 && t > dropAt) { dropAt = t + 110; const hp = keeper.y - keeper.size * 0.8; ctx.burst(keeper.x + (Math.random() - 0.5) * keeper.size * 0.5, hp, 'drop', 1, { v: 50, life: 0.5, layer: fxG }); } }
           keeper.pose(KE); place();
@@ -209,7 +215,7 @@
           const g0 = P(ball.x, 0, ball.z), hk = cl(1 - ball.y / 2.5, 0.3, 1); bShadow.setAttribute('cx', r2(g0[0])); bShadow.setAttribute('cy', r2(g0[1])); bShadow.setAttribute('rx', r2(BR * g0[2] * 1.2 * hk)); bShadow.setAttribute('ry', r2(BR * g0[2] * 0.35 * hk));
           if (ball.S && !inG && (t - ball.tl) < 1400) trail.push([s[0], s[1], r, t]); trail = trail.filter(q => t - q[3] < 170); trailG.innerHTML = '';
           if (trail.length > 1) { let d = ''; trail.forEach((q, i) => { d += (i ? 'L' : 'M') + r2(q[0]) + ' ' + r2(q[1]); }); const rr = trail[trail.length - 1][2]; S('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': r2(rr * 1.5), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.35 }, trailG); S('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': r2(rr * 0.6), 'stroke-linecap': 'round', opacity: 0.6 }, trailG); }
-          if (phase === 'after' && ts > 1500) { shot++; if (ctx.heartsLeft != null && ctx.heartsLeft <= 0) { phase = 'done'; const g = res.filter(Boolean).length; ctx.finish({ sub: g + (g === 1 ? ' goal' : ' goals') + ' vs ' + kpName }); } else resetShot(); }
+          if (phase === 'after' && ts > 2700) { shot++; if (ctx.heartsLeft != null && ctx.heartsLeft <= 0) { phase = 'done'; const g = res.filter(Boolean).length; ctx.finish({ sub: g + (g === 1 ? ' goal' : ' goals') + ' vs ' + kpName }); } else resetShot(); }
         } };
       resetShot(); place(); drawNet(0); return api;
     } });
