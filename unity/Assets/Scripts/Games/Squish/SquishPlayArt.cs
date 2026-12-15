@@ -52,7 +52,7 @@ namespace SquishSquad.Games.Squish
         }
 
         // ---- the boosts' row ----
-        public const float AdW = 150, AdGap = 12, AdTv = 22, StripPad = 16, StripPadV = 10;
+        public const float AdW = 150, AdGap = 12, AdTv = 22, StripPad = 16, StripPadV = 10, StripBottom = 8;
         static readonly string[] AdWords = { "×2 WATCH AD", "×3 WATCH AD", "×4 LONG AD" };
 
         /// <summary>The i-th boost's label: its multiplier and WATCH AD, or while it runs, its seconds left.</summary>
@@ -80,11 +80,13 @@ namespace SquishSquad.Games.Squish
         /// <summary>The strip behind the three: wood over the playroom (2D), frosted glass over the sky (3D).</summary>
         public static string Strip(float w, float h, bool wood)
         {
+            // (2026-12-15, the user: on the screen's bottom edge with no frame there, as if rising from below - more room for
+            // the creature): drawn taller than its box, so its bottom border and corners fall off the edge
             var s = new UiSvg(w, h);
-            if (wood) Plaque(s, 0, 0, w, h - 3, 22);
+            if (wood) Plaque(s, 0, 0, w, h + 40, 22);
             else
             {
-                s.Box(0, 0, w, h - 3, new BoxStyle { Gradient = new[] { "rgba(255,255,255,0.55)", "rgba(255,255,255,0.32)" }, Radius = 22, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.95)" });
+                s.Box(0, 0, w, h + 40, new BoxStyle { Gradient = new[] { "rgba(255,255,255,0.55)", "rgba(255,255,255,0.32)" }, Radius = 22, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.95)" });
                 s.Box(10, 4, w - 20, 2, new BoxStyle { Background = "rgba(255,255,255,0.8)", Radius = 1 });
             }
             return s.Markup;

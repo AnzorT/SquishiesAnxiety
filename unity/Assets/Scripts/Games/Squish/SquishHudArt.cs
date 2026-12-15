@@ -59,8 +59,9 @@ namespace SquishSquad.Games.Squish
             // the bottom row: three boosts side by side, centred, on their strip
             var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(0));
             float bw = look.RingW, bh = look.H, rowW = 3 * bw + 2 * SquishPlayArt.AdGap;
-            float rx = (w - rowW) / 2, ry = h - 10 - SquishPlayArt.StripPadV - bh;
-            AdStrip = new HudBox(rx - SquishPlayArt.StripPad, ry - SquishPlayArt.StripPadV, rowW + 2 * SquishPlayArt.StripPad, bh + 2 * SquishPlayArt.StripPadV);
+            // (the strip sits on the screen's bottom edge, open there: SquishPlayArt.Strip; the buttons StripBottom above the edge)
+            float rx = (w - rowW) / 2, ry = h - SquishPlayArt.StripBottom - bh;
+            AdStrip = new HudBox(rx - SquishPlayArt.StripPad, ry - SquishPlayArt.StripPadV, rowW + 2 * SquishPlayArt.StripPad, h - (ry - SquishPlayArt.StripPadV));
             var (tx, ty) = look.IconAt(SquishPlayArt.AdTv);
             for (int i = 0; i < 3; i++)
             {
