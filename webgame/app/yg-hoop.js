@@ -292,7 +292,7 @@
       function drawTarget(t) { if (mv) { YG.set(tgG, 'visibility', 'hidden'); return; }
         const c = P(hx + tg.u, RY, RZ), stop = tg.stop > 0, r = RR * c[2] * 0.55 + 2, pop = stop ? 1 + 0.4 * Math.max(0, 1 - (t - tg.st) / 160) : 1, ready = held && !thr && !wantMove;
         YG.set(tgG, 'visibility', 'visible'); YG.set(tgG, 'opacity', stop || ready ? 1 : 0.45);
-        YG.set(tgG, 'transform', 'translate(' + r2(c[0]) + ' ' + r2(c[1] - r * 0.35) + ') scale(' + r2(r * pop) + ')');
+        YG.set(tgG, 'transform', 'translate(' + r2(c[0]) + ' ' + r2(c[1] + r * 0.1) + ') scale(' + r2(r * pop) + ')');
         YG.set(tRed, 'visibility', stop || !tg.ok ? 'visible' : 'hidden'); YG.set(tGreen, 'visibility', !stop && tg.ok ? 'visible' : 'hidden'); }
       // ---------- throwing ----------
       // a tap: the throw judged this frame (the same launch time, so the same flight: green goes in), else one judged now
