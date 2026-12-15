@@ -14,7 +14,7 @@ namespace SquishSquad.Creatures.Js.Gen
         static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
-_ic = NewIC(450);
+_ic = NewIC(451);
 _mc = NewMC(182);
 _sh = new Shape[107];
 _ln = new string[][] {
@@ -98,7 +98,7 @@ new string[] { "stroke", "stroke-width", "stroke-linecap" },
 new string[] { "stroke", "stroke-width" },
 new string[] { "stroke", "stroke-width", "stroke-linecap" },
 new string[] { "x", "y", "width", "height", "fill" },
-new string[] { "flowers", "blades" },
+new string[] { "flowers", "bits", "blades" },
 new string[] { "cls" },
 new string[] { "cls" },
 new string[] { "cls" },
@@ -1821,21 +1821,21 @@ if (!SEq(GetC(o_1576, "fence", ref _ic1581[364]), (false ? V.True : V.False))) {
 Invoke(ST_32, "fence", p_1575, ((V)((-10D))), ((V)((W_10 + 10D))), ((V)((ToNum(hz_1577) - 34D))), ((V)(36D)));
 }
 Call(S_13, V.Undef, ((V)("rect")), Lit(ref _sh[79], _ln[79], ((V)((-20D))), hz_1577, ((V)((W_10 + 40D))), ((V)(((H_11 - ToNum(hz_1577)) + 20D))), ((V)("url(#ygGrassS)"))), p_1575);
-Invoke(ST_32, "lawn", p_1575, ((V)((-10D))), ((V)((W_10 + 10D))), hz_1577, ((V)(H_11)), Lit(ref _sh[80], _ln[80], GetC(o_1576, "flowers", ref _ic1581[365]), ((V)(60D))));
+Invoke(ST_32, "lawn", p_1575, ((V)((-10D))), ((V)((W_10 + 10D))), hz_1577, ((V)(H_11)), Lit(ref _sh[80], _ln[80], GetC(o_1576, "flowers", ref _ic1581[365]), GetC(o_1576, "bits", ref _ic1581[366]), ((V)(60D))));
 return default;
-}, 2, "", false), ref _ic778[366]);
+}, 2, "", false), ref _ic778[367]);
 Call(Fn((V _self1601, int _argc1602, V _a1604, V _a1605, V _a1606, V _a1607, V[] _rest1603) => {
 MC[] _mc1610 = _mc;
 IC[] _ic1609 = _ic;
 V st_1608 = default;
 if (_self1601.IsNullish) _self1601 = GlobalV;
-if (Truthy(InvokeC(GV("document", ref _ic1609[367]), "getElementById", ref _mc1610[157], ((V)("yg-land-css"))))) {
+if (Truthy(InvokeC(GV("document", ref _ic1609[368]), "getElementById", ref _mc1610[157], ((V)("yg-land-css"))))) {
 return default;
 }
-st_1608 = InvokeC(GV("document", ref _ic1609[368]), "createElement", ref _mc1610[158], ((V)("style")));
-SetC(st_1608, "id", ((V)("yg-land-css")), ref _ic1609[369]);
-SetC(st_1608, "textContent", ((V)(".yg-frame:not(.yg-port) .yg-top{gap:2cqh;padding:2.6cqh 3cqh}.yg-frame:not(.yg-port) .yg-back{width:10cqh;height:10cqh;font:700 8cqh/1 'Fredoka',sans-serif;box-shadow:0 0.8cqh 0 #c9b6f2;padding:0 0 1cqh}.yg-frame:not(.yg-port) .yg-ttl{font:700 5.2cqh/1.1 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-pills{gap:1.6cqh}.yg-frame:not(.yg-port) .yg-pill{min-width:11cqh;padding:1.4cqh 2.8cqh;font:700 4.4cqh/1 'Fredoka',sans-serif;box-shadow:0 0.8cqh 0 rgba(106,47,176,0.25)}.yg-frame:not(.yg-port) .yg-hint{left:4cqh;right:4cqh;bottom:3.5cqh;font:800 3.6cqh/1.25 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-toast{font:700 6cqh/1 'Fredoka',sans-serif;-webkit-text-stroke:0.5cqh #4a1a73}.yg-frame:not(.yg-port) .yg-toast.yg-big{font-size:12cqh}.yg-frame:not(.yg-port) .yg-ov{padding:6cqh}.yg-frame:not(.yg-port) .yg-card{border-radius:7cqh;padding:6cqh 6cqh 5cqh;box-shadow:0 2cqh 0 #c9b6f2, 0 6cqh 16cqh rgba(40,10,80,0.3)}.yg-frame:not(.yg-port) .yg-ic{width:34cqh;height:24cqh;margin:-2cqh auto 1cqh}.yg-frame:not(.yg-port) .yg-card-t{font:700 8cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-card-s{font:800 3.4cqh/1.3 'Nunito',sans-serif;margin-top:1cqh}.yg-frame:not(.yg-port) .yg-how{margin:4cqh 0 2cqh;padding:0 0 0 5cqh;font:700 3.9cqh/1.35 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-how li{margin:1cqh 0}.yg-frame:not(.yg-port) .yg-opts{gap:2cqh;margin:2cqh 0 1cqh}.yg-frame:not(.yg-port) .yg-opt{border:0.6cqh solid #e0d2f7;padding:1.6cqh 3.4cqh;font:800 3.6cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-btn{padding:3.2cqh 7cqh;font:700 5.4cqh/1 'Fredoka',sans-serif;box-shadow:0 1.4cqh 0 #a8287a}.yg-frame:not(.yg-port) .yg-btn:active{transform:translateY(1cqh);box-shadow:0 0.4cqh 0 #a8287a}.yg-frame:not(.yg-port) .yg-ghost{box-shadow:0 1.4cqh 0 #c9b6f2}.yg-frame:not(.yg-port) .yg-go{margin-top:3cqh;padding:3.6cqh 14cqh;font-size:6.4cqh}.yg-frame:not(.yg-port) .yg-best{margin-top:3cqh;font:800 3.4cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-res-t{font:700 8.6cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-stars{gap:2cqh;margin:2cqh 0 1cqh}.yg-frame:not(.yg-port) .yg-star{font-size:11cqh}.yg-frame:not(.yg-port) .yg-star.on{text-shadow:0 0.8cqh 0 #e09a14}.yg-frame:not(.yg-port) .yg-res-score{font:700 14cqh/1 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-res-sub{font:800 3.8cqh/1.3 'Nunito',sans-serif;margin-top:1cqh}.yg-frame:not(.yg-port) .yg-res-coins{margin:3cqh 0 4cqh;padding:1.6cqh 4cqh;font:800 3.6cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-row{gap:3cqh}.yg-frame:not(.yg-port) .yg-hubwrap{padding:0 0 4cqh}.yg-frame:not(.yg-port) .yg-hhead{padding:5cqh 5cqh 1cqh}.yg-frame:not(.yg-port) .yg-htitle{font:700 10cqh/1 'Fredoka',sans-serif;-webkit-text-stroke:1cqh #6a2fb0;text-shadow:0 1.2cqh 0 #6a2fb0}.yg-frame:not(.yg-port) .yg-hsub{margin-top:2cqh;font:800 3.6cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-mute{right:3cqh;top:3cqh;width:10cqh;height:10cqh;font-size:5cqh}.yg-frame:not(.yg-port) .yg-me{gap:3cqh;margin:2cqh 4cqh 0;padding:2cqh 4cqh 2cqh 2cqh;border-radius:6cqh;box-shadow:0 1.2cqh 0 rgba(80,140,60,0.35)}.yg-frame:not(.yg-port) .yg-me-st{width:28cqh;height:28cqh;border-radius:5cqh}.yg-frame:not(.yg-port) .yg-me-k{font:800 3.2cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-me-n{font:700 7.2cqh/1.1 'Fredoka',sans-serif;margin:1cqh 0}.yg-frame:not(.yg-port) .yg-me-h{font:700 3.4cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-strip{gap:2cqh;padding:3cqh 4cqh 3cqh}.yg-frame:not(.yg-port) .yg-pick{width:15cqh;height:15cqh;border:0.8cqh solid #ffffff;box-shadow:0 0.8cqh 0 rgba(60,110,40,0.35)}.yg-frame:not(.yg-port) .yg-pick.on{box-shadow:0 0 0 0.8cqh #ffffff, 0 1.2cqh 0 rgba(60,110,40,0.35)}.yg-frame:not(.yg-port) .yg-grid{gap:3.4cqh;padding:1cqh 4cqh 2cqh}.yg-frame:not(.yg-port) .yg-gcard{border-radius:6cqh;padding:2.6cqh 2.6cqh 3cqh;box-shadow:0 1.4cqh 0 color-mix(in srgb, var(--gc) 55%, #3b2457)}.yg-frame:not(.yg-port) .yg-gcard:active{transform:translateY(1cqh);box-shadow:0 0.4cqh 0 color-mix(in srgb, var(--gc) 55%, #3b2457)}.yg-frame:not(.yg-port) .yg-gic{height:22cqh;border-radius:4cqh}.yg-frame:not(.yg-port) .yg-gname{margin-top:2cqh;font:700 4.8cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-gitem{margin-top:0.6cqh;font:800 2.9cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-gbest{top:3.6cqh;right:3.6cqh;padding:0.8cqh 2cqh;font:800 2.7cqh/1 'Nunito',sans-serif;box-shadow:0 0.4cqh 0 rgba(0,0,0,0.1)}.yg-frame:not(.yg-port) .yg-foot{margin:2cqh 6cqh 0;font:700 3cqh/1.35 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-iback{left:3cqh;top:3cqh;width:10cqh;height:10cqh;font:700 8cqh/1 Fredoka,sans-serif;box-shadow:0 0.8cqh 0 rgba(40,10,80,0.35);padding:0 0 1cqh}.yg-frame:not(.yg-port) .yg-isheet{left:4cqh;right:4cqh;bottom:4cqh;border-radius:7cqh;padding:3.4cqh 5cqh 3.4cqh;box-shadow:0 1.6cqh 0 color-mix(in srgb,var(--gc) 60%,#3b2457),0 5cqh 14cqh rgba(30,8,60,0.35)}.yg-frame:not(.yg-port) .yg-ihead{gap:2.4cqh;font:800 3.1cqh/1 Nunito,sans-serif}.yg-frame:not(.yg-port) .yg-ihead::before,.yg-frame:not(.yg-port) .yg-ihead::after{height:0.5cqh;border-radius:1cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-how{margin:2cqh 0 0.4cqh;font-size:3.4cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-how li{margin:0.6cqh 0}.yg-frame:not(.yg-port) .yg-isheet .yg-opts{margin:1.4cqh 0 0.2cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-go{margin-top:2cqh;padding:3cqh 13cqh;font-size:6cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-best{margin-top:1.8cqh}.yg-frame:not(.yg-port){width:min(900px,calc(100vw - 24px),calc((100dvh - 24px) * 2.1667));aspect-ratio:780/360;container-type:size;border-radius:26px;}.yg-frame:not(.yg-port) .yg-isheet{left:auto;right:3cqh;top:3cqh;bottom:3cqh;width:43%;display:flex;flex-direction:column;justify-content:center;padding:3.4cqh 5cqh;border-radius:7cqh;}.yg-frame:not(.yg-port) .yg-isheet .yg-how{margin:2.4cqh 0 0.6cqh;font-size:3.7cqh;}.yg-frame:not(.yg-port) .yg-ov:not(.yg-intro){padding:4cqh;}.yg-frame:not(.yg-port) .yg-card{width:auto;min-width:46%;max-width:60%;padding:4.4cqh 7cqh 4cqh;}.yg-frame:not(.yg-port) .yg-hubwrap{display:grid;grid-template-columns:37% minmax(0,1fr);grid-template-rows:auto auto auto 1fr;overflow:hidden;padding:0;background:linear-gradient(180deg,#8fd0ff 0%,#bfe6ff 30%,#bfe6ff 32%,#a8dc8a 32.2%,#8fcf73 100%);}.yg-frame:not(.yg-port) .yg-hhead{grid-column:1;grid-row:1;padding:4.5cqh 4cqh 1cqh;}.yg-frame:not(.yg-port) .yg-htitle{font-size:9cqh;}.yg-frame:not(.yg-port) .yg-hsub{font-size:3.4cqh;margin-top:1.6cqh;}.yg-frame:not(.yg-port) .yg-mute{right:auto;left:3cqh;top:3cqh;width:9cqh;height:9cqh;font-size:4.4cqh;}.yg-frame:not(.yg-port) .yg-me{grid-column:1;grid-row:2;margin:1.6cqh 3cqh 0 4cqh;}.yg-frame:not(.yg-port) .yg-me-st{width:25cqh;height:25cqh;}.yg-frame:not(.yg-port) .yg-strip{grid-column:1;grid-row:3;padding:2.6cqh 3cqh 2cqh 4cqh;}.yg-frame:not(.yg-port) .yg-foot{grid-column:1;grid-row:4;align-self:end;margin:0 4cqh 3cqh;font-size:2.7cqh;}.yg-frame:not(.yg-port) .yg-grid{grid-column:2;grid-row:1 / 5;overflow-y:auto;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqh;padding:4cqh 4cqh 5cqh 1cqh;scrollbar-width:thin;}.yg-frame:not(.yg-port) .yg-gic{height:19cqh;}.yg-frame:not(.yg-port) .yg-hint{left:auto;right:3cqh;bottom:2.6cqh;max-width:44%;text-align:right;}")), ref _ic1609[370]);
-InvokeC(GetC(GV("document", ref _ic1609[371]), "head", ref _ic1609[372]), "appendChild", ref _mc1610[159], st_1608);
+st_1608 = InvokeC(GV("document", ref _ic1609[369]), "createElement", ref _mc1610[158], ((V)("style")));
+SetC(st_1608, "id", ((V)("yg-land-css")), ref _ic1609[370]);
+SetC(st_1608, "textContent", ((V)(".yg-frame:not(.yg-port) .yg-top{gap:2cqh;padding:2.6cqh 3cqh}.yg-frame:not(.yg-port) .yg-back{width:10cqh;height:10cqh;font:700 8cqh/1 'Fredoka',sans-serif;box-shadow:0 0.8cqh 0 #c9b6f2;padding:0 0 1cqh}.yg-frame:not(.yg-port) .yg-ttl{font:700 5.2cqh/1.1 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-pills{gap:1.6cqh}.yg-frame:not(.yg-port) .yg-pill{min-width:11cqh;padding:1.4cqh 2.8cqh;font:700 4.4cqh/1 'Fredoka',sans-serif;box-shadow:0 0.8cqh 0 rgba(106,47,176,0.25)}.yg-frame:not(.yg-port) .yg-hint{left:4cqh;right:4cqh;bottom:3.5cqh;font:800 3.6cqh/1.25 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-toast{font:700 6cqh/1 'Fredoka',sans-serif;-webkit-text-stroke:0.5cqh #4a1a73}.yg-frame:not(.yg-port) .yg-toast.yg-big{font-size:12cqh}.yg-frame:not(.yg-port) .yg-ov{padding:6cqh}.yg-frame:not(.yg-port) .yg-card{border-radius:7cqh;padding:6cqh 6cqh 5cqh;box-shadow:0 2cqh 0 #c9b6f2, 0 6cqh 16cqh rgba(40,10,80,0.3)}.yg-frame:not(.yg-port) .yg-ic{width:34cqh;height:24cqh;margin:-2cqh auto 1cqh}.yg-frame:not(.yg-port) .yg-card-t{font:700 8cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-card-s{font:800 3.4cqh/1.3 'Nunito',sans-serif;margin-top:1cqh}.yg-frame:not(.yg-port) .yg-how{margin:4cqh 0 2cqh;padding:0 0 0 5cqh;font:700 3.9cqh/1.35 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-how li{margin:1cqh 0}.yg-frame:not(.yg-port) .yg-opts{gap:2cqh;margin:2cqh 0 1cqh}.yg-frame:not(.yg-port) .yg-opt{border:0.6cqh solid #e0d2f7;padding:1.6cqh 3.4cqh;font:800 3.6cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-btn{padding:3.2cqh 7cqh;font:700 5.4cqh/1 'Fredoka',sans-serif;box-shadow:0 1.4cqh 0 #a8287a}.yg-frame:not(.yg-port) .yg-btn:active{transform:translateY(1cqh);box-shadow:0 0.4cqh 0 #a8287a}.yg-frame:not(.yg-port) .yg-ghost{box-shadow:0 1.4cqh 0 #c9b6f2}.yg-frame:not(.yg-port) .yg-go{margin-top:3cqh;padding:3.6cqh 14cqh;font-size:6.4cqh}.yg-frame:not(.yg-port) .yg-best{margin-top:3cqh;font:800 3.4cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-res-t{font:700 8.6cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-stars{gap:2cqh;margin:2cqh 0 1cqh}.yg-frame:not(.yg-port) .yg-star{font-size:11cqh}.yg-frame:not(.yg-port) .yg-star.on{text-shadow:0 0.8cqh 0 #e09a14}.yg-frame:not(.yg-port) .yg-res-score{font:700 14cqh/1 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-res-sub{font:800 3.8cqh/1.3 'Nunito',sans-serif;margin-top:1cqh}.yg-frame:not(.yg-port) .yg-res-coins{margin:3cqh 0 4cqh;padding:1.6cqh 4cqh;font:800 3.6cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-row{gap:3cqh}.yg-frame:not(.yg-port) .yg-hubwrap{padding:0 0 4cqh}.yg-frame:not(.yg-port) .yg-hhead{padding:5cqh 5cqh 1cqh}.yg-frame:not(.yg-port) .yg-htitle{font:700 10cqh/1 'Fredoka',sans-serif;-webkit-text-stroke:1cqh #6a2fb0;text-shadow:0 1.2cqh 0 #6a2fb0}.yg-frame:not(.yg-port) .yg-hsub{margin-top:2cqh;font:800 3.6cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-mute{right:3cqh;top:3cqh;width:10cqh;height:10cqh;font-size:5cqh}.yg-frame:not(.yg-port) .yg-me{gap:3cqh;margin:2cqh 4cqh 0;padding:2cqh 4cqh 2cqh 2cqh;border-radius:6cqh;box-shadow:0 1.2cqh 0 rgba(80,140,60,0.35)}.yg-frame:not(.yg-port) .yg-me-st{width:28cqh;height:28cqh;border-radius:5cqh}.yg-frame:not(.yg-port) .yg-me-k{font:800 3.2cqh/1 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-me-n{font:700 7.2cqh/1.1 'Fredoka',sans-serif;margin:1cqh 0}.yg-frame:not(.yg-port) .yg-me-h{font:700 3.4cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-strip{gap:2cqh;padding:3cqh 4cqh 3cqh}.yg-frame:not(.yg-port) .yg-pick{width:15cqh;height:15cqh;border:0.8cqh solid #ffffff;box-shadow:0 0.8cqh 0 rgba(60,110,40,0.35)}.yg-frame:not(.yg-port) .yg-pick.on{box-shadow:0 0 0 0.8cqh #ffffff, 0 1.2cqh 0 rgba(60,110,40,0.35)}.yg-frame:not(.yg-port) .yg-grid{gap:3.4cqh;padding:1cqh 4cqh 2cqh}.yg-frame:not(.yg-port) .yg-gcard{border-radius:6cqh;padding:2.6cqh 2.6cqh 3cqh;box-shadow:0 1.4cqh 0 color-mix(in srgb, var(--gc) 55%, #3b2457)}.yg-frame:not(.yg-port) .yg-gcard:active{transform:translateY(1cqh);box-shadow:0 0.4cqh 0 color-mix(in srgb, var(--gc) 55%, #3b2457)}.yg-frame:not(.yg-port) .yg-gic{height:22cqh;border-radius:4cqh}.yg-frame:not(.yg-port) .yg-gname{margin-top:2cqh;font:700 4.8cqh/1.05 'Fredoka',sans-serif}.yg-frame:not(.yg-port) .yg-gitem{margin-top:0.6cqh;font:800 2.9cqh/1.2 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-gbest{top:3.6cqh;right:3.6cqh;padding:0.8cqh 2cqh;font:800 2.7cqh/1 'Nunito',sans-serif;box-shadow:0 0.4cqh 0 rgba(0,0,0,0.1)}.yg-frame:not(.yg-port) .yg-foot{margin:2cqh 6cqh 0;font:700 3cqh/1.35 'Nunito',sans-serif}.yg-frame:not(.yg-port) .yg-iback{left:3cqh;top:3cqh;width:10cqh;height:10cqh;font:700 8cqh/1 Fredoka,sans-serif;box-shadow:0 0.8cqh 0 rgba(40,10,80,0.35);padding:0 0 1cqh}.yg-frame:not(.yg-port) .yg-isheet{left:4cqh;right:4cqh;bottom:4cqh;border-radius:7cqh;padding:3.4cqh 5cqh 3.4cqh;box-shadow:0 1.6cqh 0 color-mix(in srgb,var(--gc) 60%,#3b2457),0 5cqh 14cqh rgba(30,8,60,0.35)}.yg-frame:not(.yg-port) .yg-ihead{gap:2.4cqh;font:800 3.1cqh/1 Nunito,sans-serif}.yg-frame:not(.yg-port) .yg-ihead::before,.yg-frame:not(.yg-port) .yg-ihead::after{height:0.5cqh;border-radius:1cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-how{margin:2cqh 0 0.4cqh;font-size:3.4cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-how li{margin:0.6cqh 0}.yg-frame:not(.yg-port) .yg-isheet .yg-opts{margin:1.4cqh 0 0.2cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-go{margin-top:2cqh;padding:3cqh 13cqh;font-size:6cqh}.yg-frame:not(.yg-port) .yg-isheet .yg-best{margin-top:1.8cqh}.yg-frame:not(.yg-port){width:min(900px,calc(100vw - 24px),calc((100dvh - 24px) * 2.1667));aspect-ratio:780/360;container-type:size;border-radius:26px;}.yg-frame:not(.yg-port) .yg-isheet{left:auto;right:3cqh;top:3cqh;bottom:3cqh;width:43%;display:flex;flex-direction:column;justify-content:center;padding:3.4cqh 5cqh;border-radius:7cqh;}.yg-frame:not(.yg-port) .yg-isheet .yg-how{margin:2.4cqh 0 0.6cqh;font-size:3.7cqh;}.yg-frame:not(.yg-port) .yg-ov:not(.yg-intro){padding:4cqh;}.yg-frame:not(.yg-port) .yg-card{width:auto;min-width:46%;max-width:60%;padding:4.4cqh 7cqh 4cqh;}.yg-frame:not(.yg-port) .yg-hubwrap{display:grid;grid-template-columns:37% minmax(0,1fr);grid-template-rows:auto auto auto 1fr;overflow:hidden;padding:0;background:linear-gradient(180deg,#8fd0ff 0%,#bfe6ff 30%,#bfe6ff 32%,#a8dc8a 32.2%,#8fcf73 100%);}.yg-frame:not(.yg-port) .yg-hhead{grid-column:1;grid-row:1;padding:4.5cqh 4cqh 1cqh;}.yg-frame:not(.yg-port) .yg-htitle{font-size:9cqh;}.yg-frame:not(.yg-port) .yg-hsub{font-size:3.4cqh;margin-top:1.6cqh;}.yg-frame:not(.yg-port) .yg-mute{right:auto;left:3cqh;top:3cqh;width:9cqh;height:9cqh;font-size:4.4cqh;}.yg-frame:not(.yg-port) .yg-me{grid-column:1;grid-row:2;margin:1.6cqh 3cqh 0 4cqh;}.yg-frame:not(.yg-port) .yg-me-st{width:25cqh;height:25cqh;}.yg-frame:not(.yg-port) .yg-strip{grid-column:1;grid-row:3;padding:2.6cqh 3cqh 2cqh 4cqh;}.yg-frame:not(.yg-port) .yg-foot{grid-column:1;grid-row:4;align-self:end;margin:0 4cqh 3cqh;font-size:2.7cqh;}.yg-frame:not(.yg-port) .yg-grid{grid-column:2;grid-row:1 / 5;overflow-y:auto;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqh;padding:4cqh 4cqh 5cqh 1cqh;scrollbar-width:thin;}.yg-frame:not(.yg-port) .yg-gic{height:19cqh;}.yg-frame:not(.yg-port) .yg-hint{left:auto;right:3cqh;bottom:2.6cqh;max-width:44%;text-align:right;}")), ref _ic1609[371]);
+InvokeC(GetC(GV("document", ref _ic1609[372]), "head", ref _ic1609[373]), "appendChild", ref _mc1610[159], st_1608);
 return default;
 }, 0, "cssL", false), V.Undef);
 Call(Fn((V _self1611, int _argc1612, V _a1614, V _a1615, V _a1616, V _a1617, V[] _rest1613) => {
@@ -1843,25 +1843,25 @@ MC[] _mc1620 = _mc;
 IC[] _ic1619 = _ic;
 V st_1618 = default;
 if (_self1611.IsNullish) _self1611 = GlobalV;
-if (Truthy(InvokeC(GV("document", ref _ic1619[373]), "getElementById", ref _mc1620[160], ((V)("yg-v2-css"))))) {
+if (Truthy(InvokeC(GV("document", ref _ic1619[374]), "getElementById", ref _mc1620[160], ((V)("yg-v2-css"))))) {
 return default;
 }
-st_1618 = InvokeC(GV("document", ref _ic1619[374]), "createElement", ref _mc1620[161], ((V)("style")));
-SetC(st_1618, "id", ((V)("yg-v2-css")), ref _ic1619[375]);
-SetC(st_1618, "textContent", ((V)(JsStrBuf.Begin().S(".yg-ov.yg-show.yg-intro{display:block;padding:0;background:#24103e;}").S(".yg-iart{position:absolute;inset:0;}.yg-iart svg{width:100%;height:100%;display:block;}").S(".yg-iback{position:absolute;left:3cqw;top:3cqw;z-index:2;width:10cqw;height:10cqw;border-radius:50%;border:0;background:#ffffff;color:#6a2fb0;font:700 8cqw/1 Fredoka,sans-serif;box-shadow:0 0.8cqw 0 rgba(40,10,80,0.35);cursor:pointer;padding:0 0 1cqw;}").S(".yg-iback:focus-visible{outline:3px solid #ffffff;outline-offset:2px;}").S(".yg-isheet{position:absolute;left:4cqw;right:4cqw;bottom:4cqw;box-sizing:border-box;background:rgba(255,255,255,0.97);border-radius:7cqw;padding:3.4cqw 5cqw 3.4cqw;text-align:center;").S("box-shadow:0 1.6cqw 0 color-mix(in srgb,var(--gc) 60%,#3b2457),0 5cqw 14cqw rgba(30,8,60,0.35);animation:ygPop .35s cubic-bezier(.2,1.4,.4,1);}").S(".yg-ihead{display:flex;align-items:center;gap:2.4cqw;font:800 3.1cqw/1 Nunito,sans-serif;letter-spacing:0.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gc) 50%,#3b2457);}").S(".yg-ihead::before,.yg-ihead::after{content:\"\";height:0.5cqw;flex:1;border-radius:1cqw;background:color-mix(in srgb,var(--gc) 40%,#ffffff);}").S(".yg-isheet .yg-how{margin:2cqw 0 0.4cqw;font-size:3.4cqw;line-height:1.25;}.yg-isheet .yg-how li{margin:0.6cqw 0;}").S(".yg-isheet .yg-opts{margin:1.4cqw 0 0.2cqw;}.yg-isheet .yg-go{margin-top:2cqw;padding:3cqw 13cqw;font-size:6cqw;}.yg-isheet .yg-best{margin-top:1.8cqw;}").S(".yg-introing .yg-top,.yg-introing .yg-hint{visibility:hidden;}").End())), ref _ic1619[376]);
-InvokeC(GetC(GV("document", ref _ic1619[377]), "head", ref _ic1619[378]), "appendChild", ref _mc1620[162], st_1618);
+st_1618 = InvokeC(GV("document", ref _ic1619[375]), "createElement", ref _mc1620[161], ((V)("style")));
+SetC(st_1618, "id", ((V)("yg-v2-css")), ref _ic1619[376]);
+SetC(st_1618, "textContent", ((V)(JsStrBuf.Begin().S(".yg-ov.yg-show.yg-intro{display:block;padding:0;background:#24103e;}").S(".yg-iart{position:absolute;inset:0;}.yg-iart svg{width:100%;height:100%;display:block;}").S(".yg-iback{position:absolute;left:3cqw;top:3cqw;z-index:2;width:10cqw;height:10cqw;border-radius:50%;border:0;background:#ffffff;color:#6a2fb0;font:700 8cqw/1 Fredoka,sans-serif;box-shadow:0 0.8cqw 0 rgba(40,10,80,0.35);cursor:pointer;padding:0 0 1cqw;}").S(".yg-iback:focus-visible{outline:3px solid #ffffff;outline-offset:2px;}").S(".yg-isheet{position:absolute;left:4cqw;right:4cqw;bottom:4cqw;box-sizing:border-box;background:rgba(255,255,255,0.97);border-radius:7cqw;padding:3.4cqw 5cqw 3.4cqw;text-align:center;").S("box-shadow:0 1.6cqw 0 color-mix(in srgb,var(--gc) 60%,#3b2457),0 5cqw 14cqw rgba(30,8,60,0.35);animation:ygPop .35s cubic-bezier(.2,1.4,.4,1);}").S(".yg-ihead{display:flex;align-items:center;gap:2.4cqw;font:800 3.1cqw/1 Nunito,sans-serif;letter-spacing:0.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gc) 50%,#3b2457);}").S(".yg-ihead::before,.yg-ihead::after{content:\"\";height:0.5cqw;flex:1;border-radius:1cqw;background:color-mix(in srgb,var(--gc) 40%,#ffffff);}").S(".yg-isheet .yg-how{margin:2cqw 0 0.4cqw;font-size:3.4cqw;line-height:1.25;}.yg-isheet .yg-how li{margin:0.6cqw 0;}").S(".yg-isheet .yg-opts{margin:1.4cqw 0 0.2cqw;}.yg-isheet .yg-go{margin-top:2cqw;padding:3cqw 13cqw;font-size:6cqw;}.yg-isheet .yg-best{margin-top:1.8cqw;}").S(".yg-introing .yg-top,.yg-introing .yg-hint{visibility:hidden;}").End())), ref _ic1619[377]);
+InvokeC(GetC(GV("document", ref _ic1619[378]), "head", ref _ic1619[379]), "appendChild", ref _mc1620[162], st_1618);
 return default;
 }, 0, "css", false), V.Undef);
 pid_36 = 0D;
-SetC(YG_12, "SETS", Arr(((V)("snack")), ((V)("fruit")), ((V)("pet"))), ref _ic778[379]);
+SetC(YG_12, "SETS", Arr(((V)("snack")), ((V)("fruit")), ((V)("pet"))), ref _ic778[380]);
 thumb_40 = Fn((V _arrowThis1628, int _argc1621, V c_1627, V _a1624, V _a1625, V _a1626, V[] _rest1622) => {
 MC[] _mc1632 = _mc;
 IC[] _ic1631 = _ic;
 V R_1629 = default;
 V s_1630 = default;
-R_1629 = GetC(GV("window", ref _ic1631[380]), "SquishSquad", ref _ic1631[381]);
-s_1630 = InvokeC(R_1629, "src", ref _mc1632[163], GetC(c_1627, "id", ref _ic1631[382]));
-return ((GetC(GV("window", ref _ic1631[383]), "SQ_THUMBS", ref _ic1631[384]) is var _t1633 && !Truthy(_t1633) ? _t1633 : GetK(GetC(GV("window", ref _ic1631[385]), "SQ_THUMBS", ref _ic1631[386]), s_1630)) is var _t1634 && Truthy(_t1634) ? _t1634 : s_1630);
+R_1629 = GetC(GV("window", ref _ic1631[381]), "SquishSquad", ref _ic1631[382]);
+s_1630 = InvokeC(R_1629, "src", ref _mc1632[163], GetC(c_1627, "id", ref _ic1631[383]));
+return ((GetC(GV("window", ref _ic1631[384]), "SQ_THUMBS", ref _ic1631[385]) is var _t1633 && !Truthy(_t1633) ? _t1633 : GetK(GetC(GV("window", ref _ic1631[386]), "SQ_THUMBS", ref _ic1631[387]), s_1630)) is var _t1634 && Truthy(_t1634) ? _t1634 : s_1630);
 return default;
 }, 1, "", true);
 SetC(YG_12, "mount", Fn((V _self1635, int _argc1636, V el_1642, V _a1639, V _a1640, V _a1641, V[] _rest1637) => {
@@ -1891,7 +1891,7 @@ if (Truthy(hubC_1646)) {
 InvokeC(hubC_1646, "destroy", ref _mc1665[164]);
 hubC_1646 = V.Null;
 }
-SetC(hubEl_1648, "innerHTML", ((V)("")), ref _ic1666[387]);
+SetC(hubEl_1648, "innerHTML", ((V)("")), ref _ic1666[388]);
 pc_1657 = Call(playerC_39, V.Undef);
 head_1658 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[81], _ln[81], ((V)("yg-hhead"))), hubEl_1648);
 Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[82], _ln[82], ((V)("yg-htitle"))), head_1658, ((V)("Yard Games")));
@@ -1901,26 +1901,26 @@ MC[] _mc1675 = _mc;
 IC[] _ic1674 = _ic;
 muted_26 = (!(Truthy(muted_26)) ? V.True : V.False);
 try {
-InvokeC(GV("localStorage", ref _ic1674[388]), "setItem", ref _mc1675[165], ((V)(JsStrBuf.Begin().V(LS_22).S(".mute").End())), ((V)((Truthy(muted_26) ? "1" : "0"))));
+InvokeC(GV("localStorage", ref _ic1674[389]), "setItem", ref _mc1675[165], ((V)(JsStrBuf.Begin().V(LS_22).S(".mute").End())), ((V)((Truthy(muted_26) ? "1" : "0"))));
 } catch (System.Exception _ex1676) {
 V e_1677 = default;
 e_1677 = Caught(_ex1676);
 
 }
-SetC(mute_1659, "textContent", ((V)((Truthy(muted_26) ? "\ud83d\udd07" : "\ud83d\udd0a"))), ref _ic1674[389]);
+SetC(mute_1659, "textContent", ((V)((Truthy(muted_26) ? "\ud83d\udd07" : "\ud83d\udd0a"))), ref _ic1674[390]);
 return default;
 }, 0, "onclick", true)), head_1658, ((V)((Truthy(muted_26) ? "\ud83d\udd07" : "\ud83d\udd0a"))));
 me_1660 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[85], _ln[85], ((V)("yg-me"))), hubEl_1648);
 meSt_1661 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[86], _ln[86], ((V)("yg-me-st"))), me_1660);
 meTx_1662 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[87], _ln[87], ((V)("yg-me-tx"))), me_1660);
 Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[88], _ln[88], ((V)("yg-me-k"))), meTx_1662, ((V)("Your player")));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[89], _ln[89], ((V)("yg-me-n"))), meTx_1662, (Truthy(pc_1657) ? GetC(pc_1657, "name", ref _ic1666[390]) : ((V)("\u2026"))));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[89], _ln[89], ((V)("yg-me-n"))), meTx_1662, (Truthy(pc_1657) ? GetC(pc_1657, "name", ref _ic1666[391]) : ((V)("\u2026"))));
 Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[90], _ln[90], ((V)("yg-me-h"))), meTx_1662, ((V)("Pick anyone below")));
 if (Truthy(pc_1657)) {
-hubC_1646 = InvokeC(YG_12, "creature", ref _mc1665[166], meSt_1661, GetC(pc_1657, "key", ref _ic1666[391]), Lit(ref _sh[91], _ln[91], ((V)((W_10 / 2D))), ((V)((H_11 * 0.92))), ((V)((H_11 * 0.95))), ((V)(1D))));
-OpSetC(GetC(GetC(hubC_1646, "host", ref _ic1666[392]), "style", ref _ic1666[393]), "cssText", 0, ((V)(";left:0;top:0;width:100%;height:100%;")), ref _ic1666[394]);
+hubC_1646 = InvokeC(YG_12, "creature", ref _mc1665[166], meSt_1661, GetC(pc_1657, "key", ref _ic1666[392]), Lit(ref _sh[91], _ln[91], ((V)((W_10 / 2D))), ((V)((H_11 * 0.92))), ((V)((H_11 * 0.95))), ((V)(1D))));
+OpSetC(GetC(GetC(hubC_1646, "host", ref _ic1666[393]), "style", ref _ic1666[394]), "cssText", 0, ((V)(";left:0;top:0;width:100%;height:100%;")), ref _ic1666[395]);
 InvokeC(hubC_1646, "play", ref _mc1665[167], ((V)("happy")));
-Call(GV("setTimeout", ref _ic1666[395]), V.Undef, Fn((V _arrowThis1693, int _argc1687, V _a1689, V _a1690, V _a1691, V _a1692, V[] _rest1688) => {
+Call(GV("setTimeout", ref _ic1666[396]), V.Undef, Fn((V _arrowThis1693, int _argc1687, V _a1689, V _a1690, V _a1691, V _a1692, V[] _rest1688) => {
 MC[] _mc1694 = _mc;
 return (hubC_1646 is var _t1695 && !Truthy(_t1695) ? _t1695 : InvokeC(hubC_1646, "play", ref _mc1694[169], ((V)("idle"))));
 }, 0, "", true), ((V)(2400D)));
@@ -1929,10 +1929,10 @@ strip_1663 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[92], _ln[92], ((V)("y
 InvokeC(Call(roster_38, V.Undef), "forEach", ref _mc1665[171], Fn((V _arrowThis1703, int _argc1696, V c_1702, V _a1699, V _a1700, V _a1701, V[] _rest1697) => {
 IC[] _ic1705 = _ic;
 V b_1704 = default;
-b_1704 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[93], _ln[93], ((V)(string.Concat("yg-pick", (Truthy((pc_1657 is var _t1706 && !Truthy(_t1706) ? _t1706 : (SEq(GetC(c_1702, "id", ref _ic1705[396]), GetC(pc_1657, "id", ref _ic1705[397])) ? V.True : V.False))) ? " on" : "")))), GetC(c_1702, "name", ref _ic1705[398]), GetC(c_1702, "name", ref _ic1705[399]), ((V)("listitem")), Fn((V _arrowThis1713, int _argc1707, V _a1709, V _a1710, V _a1711, V _a1712, V[] _rest1708) => {
+b_1704 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[93], _ln[93], ((V)(string.Concat("yg-pick", (Truthy((pc_1657 is var _t1706 && !Truthy(_t1706) ? _t1706 : (SEq(GetC(c_1702, "id", ref _ic1705[397]), GetC(pc_1657, "id", ref _ic1705[398])) ? V.True : V.False))) ? " on" : "")))), GetC(c_1702, "name", ref _ic1705[399]), GetC(c_1702, "name", ref _ic1705[400]), ((V)("listitem")), Fn((V _arrowThis1713, int _argc1707, V _a1709, V _a1710, V _a1711, V _a1712, V[] _rest1708) => {
 MC[] _mc1715 = _mc;
 IC[] _ic1714 = _ic;
-SetC(SAVE_23, "player", GetC(c_1702, "id", ref _ic1714[400]), ref _ic1714[401]);
+SetC(SAVE_23, "player", GetC(c_1702, "id", ref _ic1714[401]), ref _ic1714[402]);
 Call(save_24, V.Undef);
 InvokeC(SFX_30, "pop", ref _mc1715[170]);
 Call(drawHub_1649, V.Undef);
@@ -1941,49 +1941,49 @@ return default;
 Call(D_14, V.Undef, ((V)("img")), Lit(ref _sh[94], _ln[94], Call(thumb_40, V.Undef, c_1702), ((V)("")), ((V)("lazy"))), b_1704);
 return default;
 }, 1, "", true));
-Call(GV("setTimeout", ref _ic1666[410]), V.Undef, Fn((V _arrowThis1732, int _argc1726, V _a1728, V _a1729, V _a1730, V _a1731, V[] _rest1727) => {
+Call(GV("setTimeout", ref _ic1666[411]), V.Undef, Fn((V _arrowThis1732, int _argc1726, V _a1728, V _a1729, V _a1730, V _a1731, V[] _rest1727) => {
 MC[] _mc1733 = _mc;
 IC[] _ic1734 = _ic;
 V on_1723 = default;
 on_1723 = InvokeC(strip_1663, "querySelector", ref _mc1733[173], ((V)(".on")));
 if (Truthy(on_1723)) {
-SetC(strip_1663, "scrollLeft", ((V)(((ToNum(GetC(on_1723, "offsetLeft", ref _ic1734[406])) - (ToNum(GetC(strip_1663, "clientWidth", ref _ic1734[407])) / 2D)) + (ToNum(GetC(on_1723, "offsetWidth", ref _ic1734[408])) / 2D)))), ref _ic1734[409]);
+SetC(strip_1663, "scrollLeft", ((V)(((ToNum(GetC(on_1723, "offsetLeft", ref _ic1734[407])) - (ToNum(GetC(strip_1663, "clientWidth", ref _ic1734[408])) / 2D)) + (ToNum(GetC(on_1723, "offsetWidth", ref _ic1734[409])) / 2D)))), ref _ic1734[410]);
 }
 return default;
 }, 0, "", true), ((V)(30D)));
 grid_1664 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[95], _ln[95], ((V)("yg-grid"))), hubEl_1648);
-InvokeC(GetC(YG_12, "GAMES", ref _ic1666[424]), "forEach", ref _mc1665[177], Fn((V _arrowThis1742, int _argc1735, V G_1741, V _a1738, V _a1739, V _a1740, V[] _rest1736) => {
+InvokeC(GetC(YG_12, "GAMES", ref _ic1666[425]), "forEach", ref _mc1665[177], Fn((V _arrowThis1742, int _argc1735, V G_1741, V _a1738, V _a1739, V _a1740, V[] _rest1736) => {
 MC[] _mc1757 = _mc;
 IC[] _ic1745 = _ic;
 V b_1743 = default;
 V ic_1744 = default;
-b_1743 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[96], _ln[96], ((V)("yg-gcard")), ((V)(JsStrBuf.Begin().S("--gc:").V((GetC(G_1741, "color", ref _ic1745[411]) is var _t1746 && Truthy(_t1746) ? _t1746 : ((V)("#ff8a3d")))).End())), Fn((V _arrowThis1753, int _argc1747, V _a1749, V _a1750, V _a1751, V _a1752, V[] _rest1748) => {
+b_1743 = Call(D_14, V.Undef, ((V)("button")), Lit(ref _sh[96], _ln[96], ((V)("yg-gcard")), ((V)(JsStrBuf.Begin().S("--gc:").V((GetC(G_1741, "color", ref _ic1745[412]) is var _t1746 && Truthy(_t1746) ? _t1746 : ((V)("#ff8a3d")))).End())), Fn((V _arrowThis1753, int _argc1747, V _a1749, V _a1750, V _a1751, V _a1752, V[] _rest1748) => {
 MC[] _mc1754 = _mc;
 InvokeC(SFX_30, "pop", ref _mc1754[174]);
 InvokeC(app_1644, "play", ref _mc1754[175], G_1741);
 return default;
 }, 0, "onclick", true)), grid_1664);
 ic_1744 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[97], _ln[97], ((V)("yg-gic"))), b_1743);
-SetC(ic_1744, "innerHTML", (GetC(G_1741, "icon", ref _ic1745[412]) is var _t1755 && Truthy(_t1755) ? _t1755 : ((V)(""))), ref _ic1745[413]);
-if (Truthy((GetC(ic_1744, "firstChild", ref _ic1745[414]) is var _t1756 && !Truthy(_t1756) ? _t1756 : GetC(GetC(ic_1744, "firstChild", ref _ic1745[415]), "setAttribute", ref _ic1745[416])))) {
-InvokeC(GetC(ic_1744, "firstChild", ref _ic1745[417]), "setAttribute", ref _mc1757[176], ((V)("preserveAspectRatio")), ((V)("xMidYMid slice")));
+SetC(ic_1744, "innerHTML", (GetC(G_1741, "icon", ref _ic1745[413]) is var _t1755 && Truthy(_t1755) ? _t1755 : ((V)(""))), ref _ic1745[414]);
+if (Truthy((GetC(ic_1744, "firstChild", ref _ic1745[415]) is var _t1756 && !Truthy(_t1756) ? _t1756 : GetC(GetC(ic_1744, "firstChild", ref _ic1745[416]), "setAttribute", ref _ic1745[417])))) {
+InvokeC(GetC(ic_1744, "firstChild", ref _ic1745[418]), "setAttribute", ref _mc1757[176], ((V)("preserveAspectRatio")), ((V)("xMidYMid slice")));
 }
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[98], _ln[98], ((V)("yg-gname"))), b_1743, GetC(G_1741, "name", ref _ic1745[418]));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[99], _ln[99], ((V)("yg-gitem"))), b_1743, GetC(G_1741, "item", ref _ic1745[419]));
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[100], _ln[100], ((V)("yg-gbest"))), b_1743, ((V)((Truthy(GetK(GetC(SAVE_23, "best", ref _ic1745[422]), GetC(G_1741, "id", ref _ic1745[423]))) ? JsStrBuf.Begin().S("\u2605 Best ").V(GetK(GetC(SAVE_23, "best", ref _ic1745[420]), GetC(G_1741, "id", ref _ic1745[421]))).End() : "New!"))));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[98], _ln[98], ((V)("yg-gname"))), b_1743, GetC(G_1741, "name", ref _ic1745[419]));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[99], _ln[99], ((V)("yg-gitem"))), b_1743, GetC(G_1741, "item", ref _ic1745[420]));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[100], _ln[100], ((V)("yg-gbest"))), b_1743, ((V)((Truthy(GetK(GetC(SAVE_23, "best", ref _ic1745[423]), GetC(G_1741, "id", ref _ic1745[424]))) ? JsStrBuf.Begin().S("\u2605 Best ").V(GetK(GetC(SAVE_23, "best", ref _ic1745[421]), GetC(G_1741, "id", ref _ic1745[422]))).End() : "New!"))));
 return default;
 }, 1, "", true));
 Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[101], _ln[101], ((V)("yg-foot"))), hubEl_1648, ((V)("Examples of the backyard mini games. Coins are shown as a preview and not added to your wallet.")));
 return default;
 }, 0, "drawHub", false);
-SetC(el_1642, "innerHTML", ((V)("")), ref _ic1758[425]);
+SetC(el_1642, "innerHTML", ((V)("")), ref _ic1758[426]);
 root_1643 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[102], _ln[102], ((V)("yg-root"))), el_1642);
 app_1644 = Lit(ref _sh[103], _ln[103], root_1643);
 stop_1645 = V.Null;
 hubC_1646 = V.Null;
 frame_1647 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[104], _ln[104], ((V)("yg-frame"))), root_1643);
-SetC(app_1644, "frame", frame_1647, ref _ic1758[426]);
-SetC(app_1644, "stage", Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[105], _ln[105], ((V)("yg-stage"))), frame_1647), ref _ic1758[427]);
+SetC(app_1644, "frame", frame_1647, ref _ic1758[427]);
+SetC(app_1644, "stage", Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[105], _ln[105], ((V)("yg-stage"))), frame_1647), ref _ic1758[428]);
 hubEl_1648 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[106], _ln[106], ((V)("yg-hubwrap"))), frame_1647);
 SetC(app_1644, "hub", Fn((V _arrowThis1765, int _argc1759, V _a1761, V _a1762, V _a1763, V _a1764, V[] _rest1760) => {
 MC[] _mc1767 = _mc;
@@ -1994,15 +1994,15 @@ stop_1645 = V.Null;
 }
 W_10 = 780D;
 H_11 = 360D;
-SetC(YG_12, "W", ((V)(W_10)), ref _ic1766[428]);
-SetC(YG_12, "H", ((V)(H_11)), ref _ic1766[429]);
-InvokeC(GetC(frame_1647, "classList", ref _ic1766[430]), "remove", ref _mc1767[178], ((V)("yg-port")));
-SetC(GetC(app_1644, "stage", ref _ic1766[431]), "innerHTML", ((V)("")), ref _ic1766[432]);
-SetC(GetC(GetC(app_1644, "stage", ref _ic1766[433]), "style", ref _ic1766[434]), "display", ((V)("none")), ref _ic1766[435]);
-SetC(GetC(hubEl_1648, "style", ref _ic1766[436]), "display", ((V)("")), ref _ic1766[437]);
+SetC(YG_12, "W", ((V)(W_10)), ref _ic1766[429]);
+SetC(YG_12, "H", ((V)(H_11)), ref _ic1766[430]);
+InvokeC(GetC(frame_1647, "classList", ref _ic1766[431]), "remove", ref _mc1767[178], ((V)("yg-port")));
+SetC(GetC(app_1644, "stage", ref _ic1766[432]), "innerHTML", ((V)("")), ref _ic1766[433]);
+SetC(GetC(GetC(app_1644, "stage", ref _ic1766[434]), "style", ref _ic1766[435]), "display", ((V)("none")), ref _ic1766[436]);
+SetC(GetC(hubEl_1648, "style", ref _ic1766[437]), "display", ((V)("")), ref _ic1766[438]);
 Call(drawHub_1649, V.Undef);
 return default;
-}, 0, "", true), ref _ic1758[438]);
+}, 0, "", true), ref _ic1758[439]);
 SetC(app_1644, "play", Fn((V _arrowThis1775, int _argc1768, V G_1774, V _a1771, V _a1772, V _a1773, V[] _rest1769) => {
 MC[] _mc1776 = _mc;
 IC[] _ic1777 = _ic;
@@ -2014,23 +2014,23 @@ if (Truthy(hubC_1646)) {
 InvokeC(hubC_1646, "destroy", ref _mc1776[179]);
 hubC_1646 = V.Null;
 }
-InvokeC(GetC(frame_1647, "classList", ref _ic1777[440]), "toggle", ref _mc1776[180], ((V)("yg-port")), (!(Truthy(GetC(G_1774, "land", ref _ic1777[439]))) ? V.True : V.False));
-SetC(GetC(hubEl_1648, "style", ref _ic1777[441]), "display", ((V)("none")), ref _ic1777[442]);
-SetC(GetC(GetC(app_1644, "stage", ref _ic1777[443]), "style", ref _ic1777[444]), "display", ((V)("")), ref _ic1777[445]);
+InvokeC(GetC(frame_1647, "classList", ref _ic1777[441]), "toggle", ref _mc1776[180], ((V)("yg-port")), (!(Truthy(GetC(G_1774, "land", ref _ic1777[440]))) ? V.True : V.False));
+SetC(GetC(hubEl_1648, "style", ref _ic1777[442]), "display", ((V)("none")), ref _ic1777[443]);
+SetC(GetC(GetC(app_1644, "stage", ref _ic1777[444]), "style", ref _ic1777[445]), "display", ((V)("")), ref _ic1777[446]);
 stop_1645 = Call(run_37, V.Undef, app_1644, G_1774);
 return default;
-}, 1, "", true), ref _ic1758[446]);
+}, 1, "", true), ref _ic1758[447]);
 SetC(YG_12, "_hub", Fn((V _arrowThis1784, int _argc1778, V _a1780, V _a1781, V _a1782, V _a1783, V[] _rest1779) => {
 if (!(Truthy(stop_1645))) {
 Call(drawHub_1649, V.Undef);
 }
 return default;
-}, 0, "", true), ref _ic1758[447]);
-SetC(YG_12, "_app", app_1644, ref _ic1758[448]);
+}, 0, "", true), ref _ic1758[448]);
+SetC(YG_12, "_app", app_1644, ref _ic1758[449]);
 InvokeC(app_1644, "hub", ref _mc1785[181]);
 return app_1644;
 return default;
-}, 1, "", false), ref _ic778[449]);
+}, 1, "", false), ref _ic778[450]);
 return default;
 }, 0, "", false), V.Undef);
         }

@@ -400,7 +400,7 @@ namespace SquishSquad.Games.Club.Hockey
             _list.Add(_bg);
             int bk = Sim.Sc[0] * 16 + Sim.Sc[1];
             if (_boardFor != bk) { _boardFor = bk; Set(_board, Board(Sim.Sc[0], Sim.Sc[1], (float)_k)); }
-            _board.Transform = Pos(85, 7); _list.Add(_board);
+            _board.Transform = Pos(85, 24); _list.Add(_board);   // (centred on the back orb's line, stage y 48: the user, 2026-12-15)
             // the arena's back layer and the fans (#cw: not on the first card)
             if (!menu)
             {
@@ -408,7 +408,7 @@ namespace SquishSquad.Games.Club.Hockey
                 for (int i = 0; i < 2; i++) { _sign[i].Opacity = (float)Fx.SignA(i); _list.Add(_sign[i]); }
                 var (which, a) = Fx.Marquee();
                 var mq = MarqueePiece(which);
-                if (mq != null) { mq.Opacity = (float)a; mq.Transform = Pos(760, 8); _list.Add(mq); }
+                if (mq != null) { mq.Opacity = (float)a; mq.Transform = Pos(760, 29); _list.Add(mq); }
                 Back2.At = _list.Count; Fx.Back2(Back2);
                 CrowdPieces();
                 Conf.At = _list.Count;

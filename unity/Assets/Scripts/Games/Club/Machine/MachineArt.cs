@@ -62,7 +62,7 @@ namespace SquishSquad.Games.Club.Machine
 
         /// <summary>The crowd (the mockup's six): key, feet x, feet y and rig size in the sketch (their stills were cut there),
         /// phase; each one's frames' box (stage px).</summary>
-        public sealed class CrowdMember { public string Key; public double X, Y, K, Ph; public double[] Box; }
+        public sealed class CrowdMember { public string Key; public double X, Y, K, Ph; public double[] Box; public bool Back; }
         public static readonly CrowdMember[] Crowd =
         {
             new CrowdMember { Key = "pina", X = 46, Y = 334, K = .42, Ph = 0, Box = new double[] { -23, 194, 146, 153 } },
@@ -71,7 +71,16 @@ namespace SquishSquad.Games.Club.Machine
             new CrowdMember { Key = "frybo", X = 648, Y = 334, K = .42, Ph = 0.7, Box = new double[] { 557, 192, 177, 155 } },
             new CrowdMember { Key = "bean", X = 724, Y = 326, K = .40, Ph = 1.9, Box = new double[] { 653.5, 206.5, 137.5, 132 } },
             new CrowdMember { Key = "kiwi", X = 796, Y = 334, K = .42, Ph = 0.4, Box = new double[] { 703, 196, 178, 148.5 } },
+            // (2026-12-15, the user: three more each side) the back row, between and behind the front three: drawn first, BackK
+            // of the front's size, BackLift higher; a little darker in their stills (the sketch's demo.html, cut-art --crowd-new)
+            new CrowdMember { Key = "biscuit", X = 10, Y = 316, K = .36, Ph = 0.9, Box = new double[] { -54, 201.5, 128.5, 126 }, Back = true },
+            new CrowdMember { Key = "ribbit", X = 90, Y = 316, K = .36, Ph = 2.4, Box = new double[] { 29.5, 204, 122.5, 123.5 }, Back = true },
+            new CrowdMember { Key = "duchess", X = 166, Y = 316, K = .36, Ph = 0.2, Box = new double[] { 97, 194.5, 141, 130.5 }, Back = true },
+            new CrowdMember { Key = "truffle", X = 686, Y = 316, K = .36, Ph = 1.6, Box = new double[] { 622.5, 195.5, 125.5, 132 }, Back = true },
+            new CrowdMember { Key = "quill", X = 762, Y = 316, K = .36, Ph = 0.5, Box = new double[] { 701, 212, 117, 117 }, Back = true },
+            new CrowdMember { Key = "mango", X = 842, Y = 316, K = .36, Ph = 2.7, Box = new double[] { 781, 211, 125.5, 116.5 }, Back = true },
         };
+        public const double BackK = .36 / .42, BackLift = 38;
         /// <summary>The crowd's moods (dancing, cheering, "aww", FEVER): their frames' names, how many, over how many beats.</summary>
         public static readonly string[] MoodName = { "dance", "cheer", "aww", "fever" };
         public static readonly int[] MoodFrames = { 8, 4, 4, 8 };
@@ -170,12 +179,29 @@ namespace SquishSquad.Games.Club.Machine
 
         // ---- the HUD (demo.html hudInit) -------------------------------------------------------------------------------------
         /// <summary>The round orb at the top left: the sketch's pause (two bars) or, on the cards, back (a chevron).</summary>
+        // (2026-12-15, the user: the back orb in the game screen's own look) a little BEAT STEP marquee: its purple glow, the
+        // marquee's purple panel in a dark rim, a ring of gold bulbs, the glyph in the sign's gold with its pink neon glow
         public static MArt Orb(bool back, double k)
         {
             var b = new StringBuilder(); var d = new StringBuilder();
-            Box(b, d, 0, 0, 40, 40, 20, "#8f7bff", "#5a3fe0", 3, "#fff", "#8f7bff", 14, "#2e1c9c", 4);
-            if (back) b.Append("<path d=\"M23 12L15 20l8 8\" stroke=\"#fff\" stroke-width=\"4.4\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
-            else b.Append("<rect x=\"12.5\" y=\"11\" width=\"5\" height=\"18\" rx=\"2\" fill=\"#fff\"/><rect x=\"22.5\" y=\"11\" width=\"5\" height=\"18\" rx=\"2\" fill=\"#fff\"/>");
+            b.Append($"<circle cx=\"20\" cy=\"20\" r=\"22\" fill=\"#b04dff\" opacity=\".55\" filter=\"url(#{Blur(d, 4)})\"/>");
+            b.Append("<circle cx=\"20\" cy=\"23\" r=\"20\" fill=\"#12052e\" opacity=\".7\"/>");
+            string mq = LinGrad(d, 4, 0, 30, 46, (0, "#8b34e6", 1), (0.5, "#4f17a8", 1), (1, "#2a0a66", 1));
+            b.Append($"<circle cx=\"20\" cy=\"20\" r=\"19\" fill=\"url(#{mq})\" stroke=\"#1a0838\" stroke-width=\"2\"/>");
+            b.Append("<circle cx=\"20\" cy=\"20\" r=\"12.2\" fill=\"#1a0640\" opacity=\".4\"/>");
+            string blur = Blur(d, 1.2);
+            for (int i = 0; i < 12; i++)
+            {
+                double a = i * Math.PI / 6, x = 20 + 15.6 * Math.Cos(a), y = 20 + 15.6 * Math.Sin(a);
+                if (i % 2 == 0) b.Append($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"2.6\" fill=\"#ffd23f\" opacity=\".75\" filter=\"url(#{blur})\"/><circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"1.5\" fill=\"#fff8d0\"/>");
+                else b.Append($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"1.3\" fill=\"#ffd8f0\" opacity=\".45\"/>");
+            }
+            string gold = LinGrad(d, 0, 12, 0, 28, (0, "#fff6b0", 1), (0.45, "#ffd23f", 1), (1, "#ff8a1a", 1)), neon = Blur(d, 1.6);
+            string glyph = back ? "<path d=\"M23 13L16 20l7 7\" stroke=\"{0}\" stroke-width=\"{1}\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{2}/>"
+                                : "<path d=\"M16 13.5V26.5M24 13.5V26.5\" stroke=\"{0}\" stroke-width=\"{1}\" fill=\"none\" stroke-linecap=\"round\"{2}/>";
+            b.Append(string.Format(glyph, "#ff3fb4", "7", $" opacity=\".9\" filter=\"url(#{neon})\""));
+            b.Append(string.Format(glyph, "#5a0a3a", "5.6", ""));
+            b.Append(string.Format(glyph, $"url(#{gold})", "3.6", ""));
             return Make(b.ToString(), d.ToString(), -12, -12, 64, 68, k, 0, 0, 40, 40);
         }
 
@@ -522,14 +548,14 @@ namespace SquishSquad.Games.Club.Machine
             if (versus) b.Append($"<rect x=\"{F(ScrW / 2 - 0.6)}\" y=\"{F(ScrH * 0.06)}\" width=\"1.2\" height=\"{F(ScrH * 0.88)}\" fill=\"#fff\" fill-opacity=\".18\"/>");
             return Make(b.ToString(), "", 0, 0, ScrW, ScrH, k, 0, 0, ScrW, ScrH);
         }
-        /// <summary>One receptor's outline (light grey), centred: drawn 1.5 times as big while its pad is lit (drawScreen strokes
-        /// it after the glow's scale(1.5)).</summary>
+        /// <summary>One receptor's outline (light grey), centred: one size lit or not (till 2026-12-15 1.5 times as big while its pad
+        /// was lit).</summary>
         public static MArt Receptor(int l, double k)
         {
             double sc = ArrowSc * 1.04;
             string b = $"<g transform=\"rotate({F(Rot[l])}) scale({F(sc)})\"><path d=\"{ArrowPath}\" fill=\"none\" stroke=\"#c9d0e8\" stroke-width=\".3\"/></g>";
             double r = 2.8 * sc + 1;
-            return Make(b, "", -r, -r, 2 * r, 2 * r, k * 1.5, 0, 0, 2 * r, 2 * r);
+            return Make(b, "", -r, -r, 2 * r, 2 * r, k, 0, 0, 2 * r, 2 * r);
         }
         /// <summary>A receptor's glow when its pad is lit (white, and a wider faint one): shown at the panel's light. Centred.</summary>
         public static MArt Glow(int l, double k)
@@ -566,6 +592,33 @@ namespace SquishSquad.Games.Club.Machine
         }
         /// <summary>The screen's black edge.</summary>
         public static MArt ScrFrame(double k) => Make($"<path d=\"{RR(0, 0, ScrW, ScrH, 5)} {RR(1.2, 1.2, ScrW - 2.4, ScrH - 2.4, 4)}\" fill-rule=\"evenodd\" fill=\"#0b0c10\"/>", "", 0, 0, ScrW, ScrH, k, 0, 0, ScrW, ScrH);
+
+        // ---- the mat's LED arrows (2026-12-15, the user: "make the dance matress arrows be led turned on") -----------------
+        /// <summary>One of the mat's four arrow panels as an LED board, lit: a dark glass tile over the baked one, the lane's
+        /// arrow as a grid of lit dots with a soft glow behind; `hit` (stepped on): the tile washed in the lane's colour and
+        /// the dots white-hot. Centred on the panel (pad-l's box middle), in stage units.</summary>
+        public static MArt MatLed(int l, bool hit, double k)
+        {
+            double w = 34.67, h = 22.33, a = 17.5 / 5.6, pitch = 1.42, r = hit ? 0.62 : 0.56;
+            var d = new StringBuilder(); var b = new StringBuilder();
+            string c = LC[l], cl = Lit(LC[l]);
+            b.Append($"<path d=\"{RR(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 3)}\" fill=\"{(hit ? Bright(LC2[l], 1.25) : "#0d0818")}\" stroke=\"#05030a\" stroke-width=\".6\"/>");
+            b.Append($"<path d=\"{RR(-w / 2 + 2, -h / 2 + 2, w - 4, 3, 1.5)}\" fill=\"#fff\" fill-opacity=\".07\"/>");
+            b.Append($"<g transform=\"rotate({F(Rot[l])}) scale({F(a)})\"><path d=\"{ArrowPath}\" fill=\"{c}\" opacity=\"{(hit ? ".9" : ".6")}\" transform=\"scale(1.15)\" filter=\"url(#{Blur(d, 0.5)})\"/></g>");
+            // the dots: a square grid in the arrow's own frame (up), kept if inside it, then turned to the lane
+            double ca = Math.Cos(Rot[l] * Math.PI / 180), sa = Math.Sin(Rot[l] * Math.PI / 180), q = pitch / a;
+            b.Append($"<g fill=\"{(hit ? "#fff" : cl)}\">");
+            for (double y = -2.8 + q / 2; y < 2.8; y += q)
+                for (double x = -2.8 + q / 2; x < 2.8; x += q)
+                {
+                    bool inside = y >= 0 ? Math.Abs(x) <= 1.2 : Math.Abs(x) <= y + 2.8;
+                    if (!inside) continue;
+                    double X = (x * ca - y * sa) * a, Y = (x * sa + y * ca) * a;
+                    b.Append($"<circle cx=\"{F(X)}\" cy=\"{F(Y)}\" r=\"{F(r)}\"/>");
+                }
+            b.Append("</g>");
+            return Make(b.ToString(), d.ToString(), -w / 2 - 2, -h / 2 - 2, w + 4, h + 4, k, 0, 0, w + 4, h + 4);
+        }
 
         // ---- the falling arrows (2026-12-11, the owner: the arrows in the game too, from the top down onto the round buttons) --
         public const double FallSize = 46;   // (52 till 2026-12-15: one size with the buttons' arrows, BtnArrow)

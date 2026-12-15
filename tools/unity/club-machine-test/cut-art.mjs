@@ -18,10 +18,11 @@ const req = createRequire(pwArg ? path.resolve(pwArg) + '/' : (process.env.PW ? 
 const { chromium } = req('playwright');
 const out = path.join(repo, 'unity/Assets/Resources/Club/Machine'); fs.mkdirSync(out, { recursive: true });
 const url = 'file:///' + path.join(repo, 'prototypes/dance-machine/demo.html').replace(/\\/g, '/');
-const crowdOnly = process.argv.includes('--crowd');   // only the crowd again (art.json's other entries kept)
+const crowdNew = process.argv.includes('--crowd-new');   // (2026-12-15) only the crowd members art.json doesn't have yet (the back row)
+const crowdOnly = crowdNew || process.argv.includes('--crowd');   // only the crowd again (art.json's other entries kept)
 const art = { note: 'Cut from prototypes/dance-machine/demo.html (the playable sketch) by tools/unity/club-machine-test/cut-art.mjs: boxes [x, y, w, h] in the sketch\'s stage px (852 x 393).', stage: [852, 393], pieces: {}, crowd: [], beams: [] };
 const metaFor = f => { const m = f + '.meta'; if (!fs.existsSync(m)) fs.writeFileSync(m, 'fileFormatVersion: 2\nguid: ' + crypto.randomBytes(16).toString('hex') + '\n'); };
-if (crowdOnly) { const old = JSON.parse(fs.readFileSync(path.join(out, 'art.json'), 'utf8')); Object.assign(art, old); art.crowd = []; }
+if (crowdOnly) { const old = JSON.parse(fs.readFileSync(path.join(out, 'art.json'), 'utf8')); Object.assign(art, old); if (!crowdNew) art.crowd = []; }
 const save = (name, buf, box) => { const f = path.join(out, name + '.png'); fs.writeFileSync(f, buf); metaFor(f); if (box) art.pieces[name] = box.map(v => +(+v).toFixed(2)); };
 
 const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
@@ -78,7 +79,7 @@ const clip = (x, y, w, h) => ({ x, y, width: w, height: h });
     const p = await open(2);
     const MOODS = [{ name: 'dance', n: 8, beats: 2 }, { name: 'cheer', n: 4, beats: 1 }, { name: 'aww', n: 4, beats: 1 }, { name: 'fever', n: 8, beats: 2 }];
     const members = await p.evaluate(() => crowd.map(c => ({ key: c.key, x: c.x, y: c.y, k: c.k, ph: c.ph })));
-    for (let ci = 0; ci < members.length; ci++) {
+    for (let ci = crowdNew ? art.crowd.length : 0; ci < members.length; ci++) {
       const m = members[ci];
       await isolate(p, `e => e === crowd[${ci}].d`);
       // (posed away from the stage's edges, which cut the page: the end members stand at 46 and 796, their sticks and
@@ -116,7 +117,7 @@ const clip = (x, y, w, h) => ({ x, y, width: w, height: h });
         await p.waitForTimeout(30);
         save(s.name, await p.screenshot({ clip: clip(...box), omitBackground: true }));
       }
-      art.crowd.push({ key: m.key, x: m.x, y: m.y, ph: m.ph, box: saved, moods: MOODS.map(q => ({ name: q.name, n: q.n, beats: q.beats })) });
+      art.crowd.push({ key: m.key, x: m.x, y: m.y, k: m.k, ph: m.ph, box: saved, moods: MOODS.map(q => ({ name: q.name, n: q.n, beats: q.beats })) });
     }
     await p.close();
   }

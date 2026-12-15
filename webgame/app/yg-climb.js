@@ -90,6 +90,11 @@
       const me = ctx.creature(ctx.playerKey, { yaw: 0 }), KXc = LW / 2 + 150, KSZ = 118;   // your creature on the lawn, right of the middle, cheering you on
       // ---------- state ----------
       let hoops, made, cur, coins, fly, climbed, swishes, dead, touched, t, cheerT, launched, acc, b, mk, settled, fly2 = [], live = false;
+      // the start (the user, 2026-12-15: 'like Bounce Dunk'): your creature dribbles on the lawn while the target already sweeps at the
+      // first hoop; a tap stops it, the creature takes the ball up over its head and throws it there. phase: dribble, windup, play.
+      // base: the first hoop (the camera holds on it until the ball's in); g0: the lawn the ball starts from (cur until the first hoop)
+      let phase, wind, kst, kt, dribU, base, g0;
+      const WIND = [0.12, 0.2, 0.41], FOOT = 93, KY = GROUND + 40, RU = () => KSZ / 100 / s, rigAt = (rx, ry) => [KXc + (rx - 50) * RU(), KY + (ry - FOOT) * RU()];
       // ---------- hoops: a small board behind the rim; drawn once in units round the rim's middle ----------
       function netD(o) { const R = RR, sw = o.sway, d = R * 1.15 * (1 + sw * 0.25), bw = R * 0.58 * (1 - sw * 0.15); let p = '';
         for (let i = 0; i <= 6; i++) { const u = i / 6; p += 'M' + r2(-R + 2 * R * u) + ' 0L' + r2(-bw + 2 * bw * u + sw * R * 0.1) + ' ' + r2(d); }
@@ -118,9 +123,25 @@
       function pillXY() { try { const st = fg.parentNode, p = st.querySelector('.yg-score'), r = p && p.getBoundingClientRect(), R = st.getBoundingClientRect(); if (r && r.width > 0 && R.width > 0) return [(r.left + r.width / 2 - R.left) / R.width * W, (r.top + r.height / 2 - R.top) / R.height * H]; } catch (e) {} return [W - 120, 30]; }
       // a tap stops the target and throws: up to APEX above the higher end, then down onto the target
       function down() { const o = next(); if (!ctx.playing || fly || dead || !o) return;
+        if (phase === 'windup') return;
+        if (phase === 'dribble') { phase = 'windup'; kst = 'windup'; kt = 0; wind = { x: b.x, y: b.y, t: 0 }; Object.assign(mk, { stop: true, y: o.y, t: 0 }); ctx.hint(''); SFX.tap(); return; }
+        throwTo(o); SFX.tap(); }
+      // the throw onto the stopped target: up to APEX above the higher end, then down onto it
+      function throwTo(o) {
         const tx = mk.x, ty = o.y, top = Math.min(b.y, ty) - APEX, vy = -Math.sqrt(2 * G * (b.y - top)), T = -vy / G + Math.sqrt(2 * (ty - top) / G);
         Object.assign(b, { vx: (tx - b.x) / T * (1 + EASE), vy, k: { x0: b.x, D: tx - b.x, T, t: 0 } }); Object.assign(mk, { stop: true, y: ty, t: 0 });
-        fly = true; touched = false; if (!launched) ctx.hint(''); launched = true; acc = 0; SFX.tap(); }
+        fly = true; touched = false; if (!launched) ctx.hint(''); launched = true; acc = 0; }
+      // the creature dribbles at its side; after the tap both paws take the ball at its chest, it crouches, pushes the ball up over
+      // its head and lets go: the throw onto the target (Bounce Dunk's, the same timing)
+      function dribble(dt) {
+        if (phase === 'dribble') { const top = rigAt(0, 60)[1] + RB * 0.7, bot = KY - RB, u = (t % 0.5) / 0.5, d = Math.abs(2 * u - 1);
+          if (dribU < 0.5 && u >= 0.5 && live) SFX.thud(); dribU = u; b.y = bot - (bot - top) * d * (2 - d); b.x = rigAt(86, 0)[0]; b.rot += dt * 2; return; }
+        const w = wind, [T1, T2, T3] = WIND, chest = rigAt(50, 70), up = rigAt(50, 14); w.t += dt;
+        if (w.t < T1) { const p = SM(w.t / T1); b.x = lerp(w.x, chest[0], p); b.y = lerp(w.y, chest[1], p); }
+        else if (w.t < T2) { b.x = chest[0]; b.y = chest[1] + 2 * SM((w.t - T1) / (T2 - T1)); }
+        else { const p = Math.pow(Math.min(1, (w.t - T2) / (T3 - T2)), 1.6); b.x = chest[0] - 10 * p; b.y = lerp(chest[1] + 2, up[1], p); }
+        b.rot += dt * 1.5;
+        if (w.t >= T3) { phase = 'play'; kst = 'throw'; kt = 0; throwTo(base); SFX.whoosh(); } }
       // one physics step of h seconds: gravity, the side walls, the rims (two points each); landing and falling off
       function step(h) { const r = RB, py = b.y, k = b.k; b.vy += G * h; b.y += b.vy * h;
         if (k && (k.t += h) < k.T) { const u = k.t / k.T; b.x = k.x0 + k.D * ((1 - EASE) * u + EASE * (1 - (1 - u) * (1 - u))); b.vx = k.D * ((1 - EASE) + 2 * EASE * (1 - u)) / k.T; }   // the throw: x eases onto the target until it touches anything
@@ -133,6 +154,7 @@
             if (d < m && d > 1e-6) { nx /= d; ny /= d; b.k = null; b.x += nx * (m - d); b.y += ny * (m - d); const vn = b.vx * nx + b.vy * ny;
               if (vn < 0) { b.vx -= 1.55 * vn * nx; b.vy -= 1.55 * vn * ny; touched = true; if (-vn > 80) SFX.clang(); } } }
           if (py < o.y && b.y >= o.y && b.vy > 0 && Math.abs(b.x - o.x) < RR - 3) { land(o); return; } }
+        if (cur === g0 && b.vy > 0 && b.y >= KY - RB) { b.y = b.floor = KY - RB; b.vy = -b.vy * 0.4; b.vx *= 0.6; die(); return; }   // the first throw missed: back on the lawn
         if (b.y > cam + VH + 60) die(); }
       function land(o) { fly = false; o.sway = 1;
         if (o === cur || o.y > cur.y) { cur = o; newMarker(); return; }   // back into its own hoop: go again
@@ -154,7 +176,7 @@
         YG.set(tower, 'transform', 'translate(0 ' + r2(gy < H + FH ? gy : gy - Math.floor((gy - H) / FH) * FH) + ')'); YG.set(yard, 'visibility', gy < H + 60 ? 'visible' : 'hidden');
         for (const o of hoops) { const tr = 'translate(' + r2(X(o.x)) + ' ' + r2(Yy(o.y)) + ') scale(' + r2(s) + ')'; YG.set(o.gB, 'transform', tr); YG.set(o.gF, 'transform', tr); if (o.sway !== o.netSw) { o.netSw = o.sway; o.net.setAttribute('d', netD(o)); } }
         // the target sits on the next hoop's rim line; it pops when a tap stops it. In front of the boards, behind the rims' fronts and the ball: the ball drops in front of it
-        const o = next(); if (o && !dead && (!mk.stop || fly)) { const r = RB * 1.3 * s, pop = mk.stop ? 1 + 0.4 * Math.max(0, 1 - mk.t * 6) : 1;
+        const o = next(); if (o && !dead && (!mk.stop || fly || phase === 'windup')) { const r = RB * 1.3 * s, pop = mk.stop ? 1 + 0.4 * Math.max(0, 1 - mk.t * 6) : 1;
           YG.set(tgt, 'visibility', 'visible'); YG.set(tgt, 'transform', 'translate(' + r2(X(mk.x)) + ' ' + r2(Yy((mk.stop ? mk.y : o.y) + SQ)) + ') scale(' + r2(r * pop) + ')'); YG.set(tRed, 'visibility', mk.stop ? 'hidden' : 'visible'); YG.set(tGold, 'visibility', mk.stop ? 'visible' : 'hidden'); }
         else YG.set(tgt, 'visibility', 'hidden');
         // the ball: behind the net while it's in a rim, else in front
@@ -166,10 +188,17 @@
         if (seen) { const kx = X(KXc), cheer = t - cheerT < 1 || !launched, hop = cheer && launched ? Math.abs(Math.sin(t * 8)) * 6 : 0, ky = gy + 40 * s - hop;
           me.set(kx, ky, KSZ); YG.set(shK, 'cx', r2(kx)); YG.set(shK, 'cy', r2(gy + 40 * s + 2));
           const dx = X(b.x) - kx, dy = (ky - KSZ * 0.55) - Yy(b.y), el = Math.atan2(dy, Math.max(30, Math.abs(dx))), E = { armL: 40, armR: 40, pitch: cl(el / 0.42, -0.35, 1.8), ly: -cl(el / 0.8, -0.7, 1), lx: cl(dx / 120, -1, 1) };
-          if (dead) Object.assign(E, { sq: 0.14, pitch: -0.55, ly: 0.55, lx: 0, frown: 1, teary: 0.7, armL: 12, armR: 12 });
+          let yw = dead ? 0 : cl(dx / 6, -35, 35);
+          if (kst === 'dribble') { const u = (t % 0.5) / 0.5, d = Math.abs(2 * u - 1); Object.assign(E, { armR: lerp(14, 62, d * d), armL: 32, sq: 0.03 * Math.sin(t * Math.PI * 4), pitch: -0.3, ly: 0.5, lx: 0.4 }); yw = 16; }
+          else if (kst === 'windup') { const [T1, T2, T3] = WIND, wt = wind ? wind.t : 0; yw = -6;
+            if (wt < T1) { const a = SM(wt / T1); Object.assign(E, { armL: lerp(32, 112, a), armR: lerp(40, 112, a), sq: 0.08 * a }); }
+            else if (wt < T2) Object.assign(E, { armL: 112, armR: 112, sq: 0.08 + 0.08 * SM((wt - T1) / (T2 - T1)), pitch: -0.2, ly: 0.4 });
+            else { const c = Math.min(1, (wt - T2) / (T3 - T2)); Object.assign(E, { armL: lerp(112, 172, c), armR: lerp(112, 172, c), sq: lerp(0.16, -0.12, c), lift: 4 * c, pitch: lerp(-0.2, 1.3, c), ly: lerp(0.4, -1, c) }); } }
+          else if (kst === 'throw') { const a = SM(Math.min(1, kt / 0.12)), d = SM(cl((kt - 0.16) / 0.28, 0, 1)); Object.assign(E, { armL: lerp(lerp(172, 150, a), 40, d), armR: lerp(lerp(172, 150, a), 40, d), sq: -0.12 * (1 - a * 0.6) * (1 - d) }); yw = -6; }
+          else if (dead) Object.assign(E, { sq: 0.14, pitch: -0.55, ly: 0.55, lx: 0, frown: 1, teary: 0.7, armL: 12, armR: 12 });
           else if (cheer && launched) { const wv = Math.sin(t * 20) * 14; Object.assign(E, { armL: 150 + wv, armR: 150 - wv, hap: 1, smile: 1, open: 0.6, lift: hop }); }
           else if (!launched) Object.assign(E, { armL: 60 + Math.sin(t * 3) * 10, armR: 60 - Math.sin(t * 3) * 10, smile: 0.5 });
-          me.pose(E); me.yaw(dead ? 0 : cl(dx / 6, -35, 35)); }
+          me.pose(E); me.yaw(yw); }
         // coins on their way to the pill
         for (let i = fly2.length - 1; i >= 0; i--) { const p = fly2[i]; p.t += dt; if (p.t < 0) continue;
           if (p.t >= p.d) { p.g.remove(); fly2.splice(i, 1); if (!settled) ctx.add(1); SFX.pop(); continue; }
@@ -178,19 +207,23 @@
       // ---------- the round ----------
       function reset() { if (hoops) hoops.forEach(dropHoop); fly2.forEach(p => p.g.remove()); fly2 = [];
         const h0 = mkHoop(LW / 2 - 150, 380, 0); hoops = [h0]; made = 1; cur = h0; coins = 0; climbed = 0; swishes = 0; dead = false; fly = false; touched = false; t = 0; cheerT = -9; launched = false; acc = 0; settled = false;
-        b = { x: h0.x, y: h0.y + 9, vx: 0, vy: 0, rot: 0 }; addHoops(); cam = h0.y - VH * AT; newMarker(); view(0); }
+        b = { x: h0.x, y: h0.y + 9, vx: 0, vy: 0, rot: 0 }; addHoops(); cam = h0.y - VH * AT;
+        base = h0; g0 = { x: KXc, y: KY }; cur = g0; phase = 'dribble'; kst = 'dribble'; kt = 0; dribU = 0; wind = null; b.x = rigAt(86, 0)[0]; b.y = KY - RB;
+        newMarker(); view(0); }
       const api = {
-        start() { live = true; reset(); pill(); ctx.hint('Tap anywhere to stop the target in the hoop!'); },
-        update(dt) { t += dt;
+        start() { live = true; reset(); pill(); ctx.hint('Tap anywhere to stop the target in the hoop!'); },   // (it dribbles; the tap throws into the first hoop)
+        update(dt) { t += dt; kt += dt; if (kst === 'throw' && kt > 0.45) kst = 'watch';
+          if (phase === 'dribble' || phase === 'windup') dribble(dt);
           if (live) { mk.t += dt;
             for (const o of hoops) { o.sway = Math.max(0, o.sway - dt * 2); if (o.vx) { o.x += o.vx * dt; const [lo, hi] = range(); if (o.x < lo) { o.x = lo; o.vx = Math.abs(o.vx); } if (o.x > hi) { o.x = hi; o.vx = -Math.abs(o.vx); } } }
             // the target sweeps until a tap stops it; then it stays put
             if (!mk.stop && !dead) { const [lo, hi] = range(); mk.x += mk.dir * speed() * dt; if (mk.x < lo) { mk.x = lo; mk.dir = 1; } if (mk.x > hi) { mk.x = hi; mk.dir = -1; } }
             // fixed 1/240 s steps, so the ball comes down on the target whatever the frame rate
             if (fly) { acc += dt; while (acc >= 1 / 240 && fly && !dead) { acc -= 1 / 240; step(1 / 240); } }
-            else if (!dead) { b.x = cur.x; b.y = cur.y + 9; }
-            if (!dead) cam += (cur.y - VH * AT - cam) * Math.min(1, dt * 3.5);
-            else if (b.y < cam + VH + 200) { b.vy += G * dt; b.y += b.vy * dt; b.x += b.vx * dt; } }
+            else if (!dead && cur !== g0) { b.x = cur.x; b.y = cur.y + 9; }
+            if (!dead) cam += ((cur === g0 ? base.y : cur.y) - VH * AT - cam) * Math.min(1, dt * 3.5);
+            else if (b.y < cam + VH + 200) { b.vy += G * dt; b.y += b.vy * dt; b.x += b.vx * dt; b.rot += b.vx * dt / RB;
+              if (b.floor != null && b.y > b.floor) { b.y = b.floor; b.vy = Math.abs(b.vy) < 40 ? 0 : -Math.abs(b.vy) * 0.45; b.vx *= 0.7; } } }
           view(dt); },
         down, key(k, dn) { if (k === ' ' || k === 'Enter') { if (dn) down(); return true; } return false; },
         timeUp() {}, celebrate() {}, destroy() { fly2.forEach(p => p.g.remove()); },
