@@ -144,6 +144,9 @@ animation.
   them, a 3/4 back once past, never side-on: flat snacks are a stick side-on), cheers a good move (bigger on a lap),
   gulps at a mistake (`surprised`). Game over: your creature turns round and cries, the fans `sob`, then the card. No
   stars on the end card (the user); its title goes by the laps (1 Nice!, 3 Great job!, 6 Amazing!).
+  The fans turn their whole body to follow you (yaw smoothed over ~0.6 s; `update`'s dt is in seconds), and face
+  the camera while they sob. The popups' lettering (`YardGameArt.Title` and games.js `sqTitle`, FILLS) got stronger
+  tops: the gold and orange titles read white on the cream card (the user).
   `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
   scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.

@@ -314,7 +314,7 @@
   // the app's outlined title (OutlinedTitle) as SVG: a deep drop, a brown halo, a white outline, the gradient letters;
   // size in cqh of the game's frame
   var tUid = 0;
-  var FILLS = { gold: ['#fffbd6', '#ffe045', '#ff9500'], orange: ['#fff0d6', '#ffb05a', '#e8681c'] };
+  var FILLS = { gold: ['#fff09a', '#ffd21e', '#ff8a00'], orange: ['#ffc98a', '#ff9a3c', '#e05a10'] };   // (2026-12-15, the user: the titles read white on the cream card: the tops were near-white)
   function escT(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sqTitle(text, fill, size) {
     var id = 'sqtg' + (++tUid), F = FILLS[fill] || FILLS.gold, T = escT(String(text).toUpperCase());

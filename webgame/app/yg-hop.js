@@ -53,7 +53,7 @@
       function fansStep(dt, t, pz) { fans.forEach(f => { if (!f.on) return; const u = cl((t - f.t0) / 900, 0, 1), x = lerp(f.x0, f.x, YG.SM(u)), g = P(x, 0, f.z);
           let lift = 0, E = {};
           if (u < 1) { f.c.walk(dt, 1, 0); f.yaw = f.sd < 0 ? 62 : -62; }
-          else { const a0 = Math.atan2(0 - x, f.z - pz) * 180 / Math.PI, aa = Math.abs(a0), want = Math.sign(a0) * (aa < 90 ? aa * 0.72 : 180 - (180 - aa) * 0.72);   /* (looks at your creature: a 3/4 front while you're before them, a 3/4 back once you're past - never quite side-on: flat snacks are a stick side-on) */ f.yaw += (((want - f.yaw) % 360 + 540) % 360 - 180) * (1 - Math.pow(0.004, dt / 1000));
+          else { const a0 = Math.atan2(0 - x, f.z - pz) * 180 / Math.PI, aa = Math.abs(a0), want = f.re && f.re.kind === 'sob' ? Math.sign(a0) * 25 : Math.sign(a0) * (aa < 90 ? aa * 0.72 : 180 - (180 - aa) * 0.72);   /* (crying: they turn to you, their tears showing) */   /* (looks at your creature: a 3/4 front while you're before them, a 3/4 back once you're past - never quite side-on: flat snacks are a stick side-on) */ f.yaw += (((want - f.yaw) % 360 + 540) % 360 - 180) * (1 - Math.pow(0.02, dt));   /* (dt is in seconds: turns most of the way in ~0.6 s) */
             const re = f.re, a = re ? t - re.t : -1;
             if (re && a >= 0) { if (re.kind === 'cheer' || re.kind === 'lap') { const L = re.kind === 'lap' ? 1300 : 600, q = a / L; if (q < 1) E = { lift: (re.kind === 'lap' ? 14 : 8) * Math.abs(Math.sin(q * Math.PI * (re.kind === 'lap' ? 3 : 1))), armL: 120, armR: 120, smile: 1, hap: 1 }; else f.re = null; }
               else if (re.kind === 'gulp') { if (!re.p) { re.p = 1; f.c.play('surprised'); } if (a > 1400) { f.c.play('idle'); f.re = null; } }
@@ -87,7 +87,7 @@
       const api = {
         start() { api._sad = api._sob = api._fin = 0; fans.forEach(f => { f.on = 0; f.re = null; f.c.hide(true); f.sh.setAttribute('cx', -99); }); lap = 0; hearts = 3; combo = 0; perfect = 0; cur = { z: 0.2, row: -1 }; hopA = null; phase = 'run'; plan(); me.yaw(180); },
         key(k, dn) { if (!dn) return; for (const a in ACT) if (ACT[a].k.includes(k)) { press(a); return true; } },
-        down() {}, _press: press, _state: () => ({ lap, hearts, mi, phase, due: moves[mi] && Math.round(moves[mi].due - tNow), act: moves[mi] && moves[mi].act }),
+        down() {}, _press: press, _state: () => ({ lap, hearts, mi, phase, due: moves[mi] && Math.round(moves[mi].due - tNow), act: moves[mi] && moves[mi].act, fy: fans.filter(f => f.on).map(f => Math.round(f.yaw)) }),
         celebrate(st) { me.yaw(0); me.play(st >= 2 ? 'happy' : 'idle'); },
         update(dt, t) { tNow = t;
           if (phase === 'run') { const m = moves[mi]; if (m && t > m.due + WIN().late) judge(m, null, 999);
