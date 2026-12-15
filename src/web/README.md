@@ -103,10 +103,10 @@ update, which React always commits. Anything else built on Suspense needs the sa
 
 ## The demo build (a link with no account)
 
-`node tools/web/demo.mjs [folder]` builds Squish Stack and Squish Hop on their own (`src/web/Demo.js`), to try from a
+`node tools/web/demo.mjs [folder]` builds Squishdoku, Squish Sort, Squish Stack and Squish Hop on their own (2026-12-16: the first two added; `app.html?game=sdk|sort|stack|hop` opens one straight away) (`src/web/Demo.js`), to try from a
 static page with no login: e.g. a private claude.ai artifact (`page.html` is the page, everything else its files).
 
-- A start page with the two games, then each game's hub, map, levels and Blitz, as in the app.
+- A start page with the four games, then each game's hub, map, levels and Blitz, as in the app.
 - The profile lives in the page (`src/web/demo/store.js` stands in for `src/firebase/firestore.js`, and
   `src/web/demo/api.js` for `src/squad/api.js`: Blitz's gem save spends the page's own gems). It starts with every
   level open and 200 gems; a reload starts over. Nothing reaches Firebase.

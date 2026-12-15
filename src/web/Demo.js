@@ -25,6 +25,10 @@ import { HubTitle, ModePanel } from '../squishdoku/Hub';
 import { F, INK } from '../squishdoku/theme';
 import StackScreen from '../screens/StackScreen';
 import HopScreen from '../screens/HopScreen';
+import SquishdokuScreen from '../screens/SquishdokuScreen';
+import SortScreen from '../screens/SortScreen';
+import { record as sdRecord } from '../squishdoku/levels';
+import { record as sortRecord } from '../sort/levels';
 import { BY_ID } from '../squad/data';
 import STACK_ART from '../stack/art';
 import { record as stackRecord } from '../stack/levels';
@@ -45,13 +49,33 @@ setDemoProfile({
   ownedIds: CREATURES.slice(0, 6).map((c) => c.id),
   stack: { lv: 50 },
   hop: { lv: 100 },
+  sdk: { lv: 600 },
+  sort: { seen: true, fridge: { lv: 200 } },
 });
 
-const PICS = { stack: require('../../assets/stack/mode-regular.jpg'), hop: require('../../assets/hop/mode-regular.jpg') };
+const PICS = {
+  sdk: require('../../assets/squishdoku/mode-regular.jpg'),
+  sort: require('../../assets/sort/mode-regular.jpg'),
+  stack: require('../../assets/stack/mode-regular.jpg'),
+  hop: require('../../assets/hop/mode-regular.jpg'),
+};
+// the start page's cards (?game=sdk|sort|stack|hop opens one straight away, for the arcade page's links)
+const GAMES = [
+  ['sdk', 'Squishdoku', (p) => sdRecord(p).blitz.top],
+  ['sort', 'Squish Sort', (p) => sortRecord(p).blitz.top],
+  ['stack', 'Squish Stack', (p) => stackRecord(p).blitz.top],
+  ['hop', 'Squish Hop', (p) => hopRecord(p).blitz.top],
+];
+const START = (() => {
+  try {
+    const g = new URLSearchParams(window.location.search).get('game');
+    return GAMES.some(([k]) => k === g) ? g : null;
+  } catch (e) {
+    return null;
+  }
+})();
 
 function Picker({ profile, onPick }) {
-  const stk = stackRecord(profile);
-  const hop = hopRecord(profile);
   return (
     <View style={styles.page}>
       <View style={styles.top}>
@@ -61,12 +85,11 @@ function Picker({ profile, onPick }) {
         </View>
       </View>
       <View style={styles.cards}>
-        <ModePanel kind="regular" pic={PICS.stack} title="Squish Stack" onPress={() => onPick('stack')} delay={200} width={330} picH={120}>
-          <Text style={styles.info}>{`BLITZ BEST: ${stk.blitz.top}`}</Text>
-        </ModePanel>
-        <ModePanel kind="regular" pic={PICS.hop} title="Squish Hop" onPress={() => onPick('hop')} delay={320} width={330} picH={120}>
-          <Text style={styles.info}>{`BLITZ BEST: ${hop.blitz.top}`}</Text>
-        </ModePanel>
+        {GAMES.map(([k, title, top], i) => (
+          <ModePanel key={k} kind="regular" pic={PICS[k]} title={title} onPress={() => onPick(k)} delay={200 + i * 120} width={180} picH={96}>
+            <Text style={styles.info}>{`BLITZ BEST: ${top(profile)}`}</Text>
+          </ModePanel>
+        ))}
       </View>
       <Text style={styles.note}>Stand-in squishies, every level open, ads are pretend. Nothing is saved to an account: a reload starts over.</Text>
     </View>
@@ -88,7 +111,7 @@ export default function Demo() {
     Fredoka_700Bold,
   });
   const [profile, setProfile] = useState(demoProfile());
-  const [game, setGame] = useState(null); // null | stack | hop
+  const [game, setGame] = useState(START); // null | sdk | sort | stack | hop
   useEffect(() => subscribeDemo(setProfile), []);
   const back = useMemo(() => () => setGame(null), []);
   if (!fonts) return <View style={styles.fill} />;
@@ -96,6 +119,8 @@ export default function Demo() {
   return (
     <SafeAreaProvider>
       <View style={styles.fill}>
+        {game === 'sdk' ? <SquishdokuScreen {...props} /> : null}
+        {game === 'sort' ? <SortScreen {...props} /> : null}
         {game === 'stack' ? <StackScreen {...props} /> : null}
         {game === 'hop' ? <HopScreen {...props} /> : null}
         {game ? null : (
@@ -114,7 +139,7 @@ const styles = StyleSheet.create({
   top: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   gems: { position: 'absolute', right: 14, top: 2, backgroundColor: 'rgba(91,58,41,0.75)', borderRadius: 999, borderWidth: 2, borderColor: '#ffffff', paddingHorizontal: 10, paddingVertical: 3 },
   gemsText: { fontFamily: F.display, fontSize: 13, color: '#ffffff' },
-  cards: { flexDirection: 'row', gap: 22 },
+  cards: { flexDirection: 'row', gap: 14 },
   info: { flex: 1, textAlign: 'center', fontFamily: F.display, fontSize: 16, color: '#ffffff', textShadowColor: INK, textShadowRadius: 1.5, textShadowOffset: { width: 0, height: 1.5 } },
   note: { fontFamily: F.heavy, fontSize: 11.5, color: INK, textAlign: 'center', paddingHorizontal: 30 },
 });

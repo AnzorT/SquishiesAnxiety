@@ -1,9 +1,9 @@
-// The web demo (src/web/Demo.js): Squish Stack and Squish Hop on their own, playable from a static page with no
+// The web demo (src/web/Demo.js): Squishdoku, Squish Sort, Squish Stack and Squish Hop on their own, playable from a static page with no
 // account, e.g. a private claude.ai link. Builds the web version with EXPO_PUBLIC_DEMO=1 (metro.config.js then swaps in
 // the demo's root, saves and server moves) and makes it work from any folder:
 //   - the app's page becomes app.html, its script and every asset address relative (the build writes /_expo/… and
 //     /assets/…, which only work at a site's root);
-//   - of the creatures' heads and cut-outs only the demo's two dozen are kept (src/web/demo/cast.js), so the page stays
+//   - of the creatures' heads, bodies and cut-outs only the demo's two dozen are kept (src/web/demo/cast.js), so the page stays
 //     under 511 files;
 //   - index.html is the phone frame around it (src/web/demo/frame.html), and page.html the same without the document
 //     skeleton (what the claude.ai Artifact tool publishes as the page; it adds the skeleton itself).
@@ -35,7 +35,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const keep = new Set(DEMO_KEYS);
 const keyOf = (f) => path.basename(f).split(/[.-]/)[0];
 const wanted = (rel) => {
-  if (/^assets\/assets\/squishdoku\/heads\//.test(rel) || /^assets\/assets\/stack\/[^/]+\.webp$/.test(rel)) return keep.has(keyOf(rel));
+  if (/^assets\/assets\/squishdoku\/(heads|bodies)\//.test(rel) || /^assets\/assets\/stack\/[^/]+\.webp$/.test(rel)) return keep.has(keyOf(rel));
   return rel !== 'metadata.json';
 };
 let files = 0;
