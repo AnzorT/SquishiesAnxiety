@@ -1252,6 +1252,12 @@ export const PATCHES = [
   // ---- Bounce Up (yg-tramp.js): the trampolines' boosts (they were hand-edited into the C#), and the outdoor look (2026-12-14) ----
   {
     file: 'yg-tramp.js',
+    why: "no coins pill in the HUD (2026-12-15, the user: 'remove the coins counter from hoop climb, hoop dunk and bounce up')",
+    find: "YG.add({ id: 'tramp', land: true,",
+    replace: "YG.add({ id: 'tramp', land: true, noScore: true,",
+  },
+  {
+    file: 'yg-tramp.js',
     why: "the trampoline's boost and top speed, set at the start (2026-12-13, the user: \"the old one will have regular high boost added and the sports one will give us a major boost in the jumps\"; was hand-edited into the C#): the Old one x1.25, the Sport one x2 and a higher top speed (30, was 24)",
     find: "look = ctx.G._opt || 'sport';",
     replace: "look = ctx.G._opt || 'sport'; BOOST = look === 'sport' ? 2 : 1.25; VCAP = look === 'sport' ? 30 : 24;",

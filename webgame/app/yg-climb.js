@@ -42,7 +42,7 @@
     b += '<ellipse cx="96" cy="340" rx="50" ry="9" fill="#3a2a55" opacity="0.22"/>' + stk(u, c.src, 96, 344, 136, 2, false, { armL: 150, armR: 60, pitch: 1.3, ly: -1, lx: 0.8, open: 0.5, smile: 0.5, hap: 1, noArm: 1 });   // (noArm: no upper arms joining the paws to the body, as Bounce Dunk's and Hoop Shot's pictures; the user 2026-12-07)
     b += spark(404, 56, 7, '#fff6c8') + spark(208, 150, 6, '#ffffff') + spark(270, 120, 5, '#ffffff');
     return wrapL(u, defs, b + L.body); };
-  YG.add({ id: 'climb', land: true, name: 'Hoop Climb', item: 'Basketball Hoop', color: '#46b4ff', icon: ICON, coinK: 1,
+  YG.add({ id: 'climb', land: true, noScore: true,   /* (no coins pill: the user, 2026-12-15) */ name: 'Hoop Climb', item: 'Basketball Hoop', color: '#46b4ff', icon: ICON, coinK: 1,
     hint: 'Tap anywhere to stop the target in the hoop',
     how: ['A target sweeps left and right at the height of the next hoop up.', 'Tap anywhere to stop it: the ball is thrown to come down right where it stopped.', 'Every hoop you make is 2 coins. In the middle it swishes; near the rim the ball hits it, and the bounce decides.', 'The target speeds up as you climb. From 10 hoops the hoops slide: the ball still goes where you stopped the target, so stop it where the hoop will be!'],
     make(ctx) {

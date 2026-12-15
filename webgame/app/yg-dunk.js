@@ -51,7 +51,7 @@
     b += '<ellipse cx="118" cy="334" rx="58" ry="10" fill="#3a2a55" opacity="0.22"/>' + stk(u, c.src, 118, 338, 150, -3, false, { armL: 152, armR: 128, lift: 4, sq: -0.06, pitch: 1.1, ly: -0.9, lx: 0.6, open: 0.6, smile: 0.6, hap: 1, noArm: 1 });
     b += spark(206, 112, 8, '#fff6c8') + spark(320, 78, 6, '#ffffff') + spark(186, 160, 5, '#ffffff');
     return wrapL(u, defs, b + L.body); };
-  YG.add({ id: 'dunk', land: true, name: 'Bounce Dunk', item: 'Basketball Hoop', color: '#ff7a59', icon: ICON, coinK: 1,
+  YG.add({ id: 'dunk', land: true, noScore: true,   /* (no coins pill: the user, 2026-12-15) */ name: 'Bounce Dunk', item: 'Basketball Hoop', color: '#ff7a59', icon: ICON, coinK: 1,
     hint: 'Tap to bounce the ball · drop it DOWN through each hoop',
     how: ['Tap to throw the ball up, tap to bounce it, and drop it DOWN through each hoop.', 'Every hoop is 2 coins. Three smooth hoops in a row (no rim, no board) double it: 4 coins a hoop.', 'Touch the rim or the board and your taps stop: the bounce decides. If it can\'t go in, the run is over.', 'The hoops start giant, shrink to real size, then turn to face you. Hoop 999 is the golden hoop!'],
     make(ctx) {

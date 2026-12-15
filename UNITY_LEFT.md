@@ -154,6 +154,8 @@ animation.
   The fans walk in from off the screen's side (the user), at a walking pace (~0.52 s a metre, at least 1.1 s).
   `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
   scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
+- **No coins pill** (2026-12-15, the user) in Hoop Climb, Bounce Dunk (`noScore` in their `webgame/app` copies) and
+  Bounce Up (a `noScore` patch on yg-tramp.js); their own counters (hoops, bounces) stay.
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
 - **Squish Time overhaul** (`Games/Squish`): PLAY asks first, "HOW DO YOU WANT TO SQUISH?", 3D or 2D character
   (`SquishPick.cs`, a wooden card over the menu; no switch inside the game, the user's call). 3D: the card on the sky.
