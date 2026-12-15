@@ -46,6 +46,7 @@
       //  (3 a side: each is a whole rig - the A15), all mounted now (hidden) so one walking in mid-game costs no mount. Each walks in from its
       //  side to its spot on the grass by the court, turns to face your creature and keeps facing it; cheers a good move (a bounce, arms up;
       //  bigger for a lap), gulps at a mistake (surprised), sobs when the last heart goes.
+      const ONE = r => r >= 0 && r < 7 && ROWS[r].length === 1;   /* a single square (not HOME, not the start) */
       const FAN = [[-1, 0.9, 1.35], [1, 1.45, 1.4], [-1, 2.7, 2.6], [1, 3.3, 2.75], [-1, 4.3, 1.45], [1, 4.9, 1.55]], fans = [];   /* (side, z, how far out: spread loose by the court, not lined up in pairs - the user, 2026-12-15) */
       { let ks = ctx.opponent(FAN.length); ks = Array.isArray(ks) ? ks : [ks]; FAN.forEach(([sd, z, ox], i) => { const k = ks[i % Math.max(1, ks.length)]; if (!k) return;
           const c = ctx.creature(k, { yaw: sd < 0 ? 62 : -62 }); c.hide(true); fans.push({ c, sd, x: sd * ox, z, x0: sd * 3.4, on: 0, t0: 0, yaw: sd < 0 ? 62 : -62, re: null, sh: YG.shadow(shG, -99, -99, 0, 0.18) }); }); }
@@ -81,7 +82,7 @@
         if (ok) { combo++; pts += Math.min(20, Math.floor(combo / 4) * 5); SFX.pop(); } react(ok ? 'cheer' : 'gulp', tNow); if (pts) ctx.add(pts); ctx.toast(txt + (ok && combo >= 8 ? ' x' + combo : ''), JX, JY, col);   
         ctx.hearts(Math.max(0, hearts));
         // the hop itself
-        hopA = { from: cur.z, to: cells[m.row][0].z, row: m.row, act: m.act, t0: tNow, dur: Math.min(420, beat * 0.7) * (m.act === 'leap' ? 1.2 : 1), bad: !ok }; cur.row = m.row;
+        hopA = { from: cur.z, to: cells[m.row][0].z, row: m.row, fromRow: cur.row, act: m.act, t0: tNow, dur: Math.min(420, beat * 0.7) * (m.act === 'leap' ? 1.2 : 1), bad: !ok }; cur.row = m.row;
         if (hearts <= 0) { phase = 'over'; ph0 = tNow; } }
       function press(k) { if (!ctx.playing || phase !== 'run') return; const m = moves[mi]; if (!m) return; const dt = tNow - m.due; if (dt < -WIN().late) { SFX.tap(); return; } judge(m, k, dt); }
       const api = {
@@ -104,14 +105,18 @@
           let z = cur.z, lift = 0, E = {};
           if (hopA) { const u = cl((t - hopA.t0) / hopA.dur, 0, 1), su = Math.sin(u * Math.PI), land = u > 0.86 ? (u - 0.86) / 0.14 : 0; z = lerp(hopA.from, hopA.to, YG.SM(u));
             const hh = hopA.act === 'leap' ? 0.5 : hopA.act === 'split' ? 0.3 : 0.26; lift = su * hh; const sq = -0.1 * su + 0.14 * land;
+            // one leg (the user, 2026-12-15: 'hop on 1 leg when he is not on the 2 squares'): the tucked leg stays up from a single
+            //  square and is up again before landing on one; both feet only on the split squares (and HOME, and the start)
+            const fO = ONE(hopA.fromRow), tO = ONE(hopA.row), ft = fO && tO ? 1 : fO ? 1 - cl((u - 0.55) / 0.35, 0, 1) : tO ? cl((u - 0.15) / 0.35, 0, 1) : su, FT = 22 * ft;
             E = hopA.act === 'split' ? { armL: 40 + 70 * su, armR: 40 + 70 * su, sit: 0.75 * cl((u - 0.45) / 0.4, 0, 1), footL: 3 * su, footR: 3 * su, sq }
-              : hopA.act === 'leap' ? { armL: 40 + 110 * su, armR: 40 + 110 * su, footL: 9 * su, footR: 9 * su, lean: 10 * su, sq: -0.12 * su + 0.16 * land }
-              : { armL: 30 + 75 * su, armR: 30 + 45 * su, footR: 8 * su, footL: 1.5 * su, lean: 6 * su, sq };
+              : hopA.act === 'leap' ? { armL: 40 + 110 * su, armR: 40 + 110 * su, footL: 9 * su * (1 - land), footR: Math.max(9 * su, FT), lean: 10 * su, sq: -0.12 * su + 0.16 * land }
+              : { armL: 40 + 65 * su, armR: 40 + 45 * su, footR: Math.max(FT, 4 * su), footL: 2.5 * su, lean: 6 * su, tilt: -6 * ft, sq };
             if (hopA.bad) Object.assign(E, { tilt: Math.sin(u * 18) * 9 * (1 - u * 0.4), armL: 130 * su + 20, armR: 25, teary: 1, open: 1 });
             if (u >= 1) { cur.z = hopA.to; hopA.landT = t; lastHop = hopA; hopA = null; } }
           else if (phase === 'run') { const m = moves[mi], pre = m ? cl(1 - (m.due - t) / beat, 0, 1) : 0, bb = ((t - t0) / beat % 1 + 1) % 1, lt = lastHop ? t - lastHop.landT : 999, ls = lt < 170 ? 1 - lt / 170 : 0;
             E = { sq: 0.02 + 0.08 * pre * pre + 0.12 * ls, lift: 2.5 * Math.abs(Math.sin(bb * Math.PI)) * (1 - pre), armL: 20 + 30 * pre + 10 * Math.sin(bb * Math.PI * 2), armR: 20 + 30 * pre - 10 * Math.sin(bb * Math.PI * 2), htilt: 4 * Math.sin(bb * Math.PI * 2) };
-            if (lastHop && lastHop.act === 'split' && lt < 260) E.sit = 0.75 * (1 - lt / 260); }
+            if (lastHop && lastHop.act === 'split' && lt < 260) E.sit = 0.75 * (1 - lt / 260);
+            if (ONE(cur.row)) Object.assign(E, { footR: 22, armL: E.armL + 25, armR: E.armR + 25, tilt: -6 + 2.5 * Math.sin(t / 260) });   /* (on a single square: on one leg, arms out for balance, a little wobble) */ }
           if (phase === 'run' || phase === 'lap') me.pose(E);
           if (phase === 'lap' && (t - ph0) < 1200) { const j = (t - ph0) / 1000; me.pose({ lift: 14 * Math.abs(Math.sin(j * Math.PI * 2.5)), armL: 120, armR: 120, smile: 1, hap: 1 }); }
           const s = P(0, lift, z), g = P(0, 0, z); me.set(s[0], s[1], CS * s[2]); me.depth(Math.round(40 - z * 6)); fansStep(dt, t, z); meSh.setAttribute('cx', r2(g[0])); meSh.setAttribute('cy', r2(g[1])); meSh.setAttribute('rx', r2(0.34 * g[2] * (1 - lift))); meSh.setAttribute('ry', r2(0.09 * g[2] * (1 - lift)));

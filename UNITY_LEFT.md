@@ -147,6 +147,8 @@ animation.
   The fans turn their whole body to follow you (yaw smoothed over ~0.6 s; `update`'s dt is in seconds), and face
   the camera while they sob. The popups' lettering (`YardGameArt.Title` and games.js `sqTitle`, FILLS) got stronger
   tops: the gold and orange titles read white on the cream card (the user).
+  On one leg (the user): on a single square it stands, bounces and lands on one foot (`footR` 22, a lean over the
+  standing leg, arms out); the tucked leg comes down only for the split squares, HOME and the start (`ONE(row)`).
   `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
   scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
