@@ -155,13 +155,13 @@ static partial class Program
                 case "scr-tut-gift":
                     v.Dim(true);
                     v.GiftCounters(CoinsX, PillY, GemsX, PillY);
-                    v.Gift(450, 600);
+                    v.Gift(200, 600);
                     t.SetTimeout(() => v.Hand(v.GiftBox.Cx + 10, v.GiftBox.Cy + 10), 900);
                     t.SetTimeout(() => { v.Hand(null, null); v.OpenGift(); }, 2200);
-                    t.SetTimeout(() => { p.Coins = "450"; p.Gems = "600"; }, 2200 + TutorialView.RevealMs);
+                    t.SetTimeout(() => { p.Coins = "200"; p.Gems = "600"; }, 2200 + TutorialView.RevealMs);
                     break;
                 case "scr-tut-play":
-                    p.Coins = "450"; p.Gems = "600";
+                    p.Coins = "200"; p.Gems = "600";
                     v.Dim(true); v.Light(PlayBox); v.ShowGuide(true, true); v.Hand(PlayBox.Cx, PlayBox.Cy);
                     t.SetTimeout(() => v.Say("Tap *PLAY* to go to the Game Park!", false), 300);
                     break;
@@ -200,11 +200,11 @@ static partial class Program
             v.Dim(true); v.ShowGuide(true, false);
             v.Say("Hi, I'm *Mittens*! Welcome to Squish Squad!");
             At(3000, () => v.Say("I'll show you around. But first... I have a *welcome gift* for you!"));
-            At(6200, () => { v.Say(null); v.ShowGuide(false, false); v.GiftCounters(CoinsX, PillY, GemsX, PillY); v.Gift(450, 600); });
+            At(6200, () => { v.Say(null); v.ShowGuide(false, false); v.GiftCounters(CoinsX, PillY, GemsX, PillY); v.Gift(200, 600); });
             At(7100, () => v.Hand(v.GiftBox.Cx + 10, v.GiftBox.Cy + 10));
             At(8600, () => { v.Hand(null, null); v.OpenGift(); });
-            At(8600 + TutorialView.RevealMs, () => { p.Coins = "450"; p.Gems = "600"; });
-            At(8600 + TutorialView.GiftMs, () => { v.EndGift(); v.ShowGuide(true, false); v.Say("*600 gems* and *450 coins*, all yours! Now let's go play!"); });
+            At(8600 + TutorialView.RevealMs, () => { p.Coins = "200"; p.Gems = "600"; });
+            At(8600 + TutorialView.GiftMs, () => { v.EndGift(); v.ShowGuide(true, false); v.Say("*600 gems* and *200 coins*, all yours! Now let's go play!"); });
             At(15600, () => { v.Light(play); v.ShowGuide(true, true); v.Say("Tap *PLAY* to go to the Game Park!", false); v.Hand(play.Cx, play.Cy); });
             At(18600, () => { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); });
             At(19100, () => p.Bg = "../../Reference/park-a15");

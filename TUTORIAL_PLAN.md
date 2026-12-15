@@ -34,8 +34,8 @@ screen dimmed with the target lit, a hand tapping it) and the "video is coming" 
 0. **Hi** — Mittens walks in: "Hi, I'm Mittens! Let me show you around." Then the **welcome gift**: until it's opened
    the menu shows **0 coins and 0 gems** (the user, 2026-12-15). A treasure chest of coins and gems drops in; tapped,
    it shakes, light leaks from under its lid and it bursts open in a white flash; as the flash clears the chest stands
-   open, heaped with coins and gems, "+450" and "+600" under it and by the counters, which now show 450 and 600 (the
-   250 sign-up coins and the gift's 200, the 600 start gems: all of it shown as the gift).
+   open, heaped with coins and gems, "+200" and "+600" under it and by the counters, which now show 200 and 600 (a new
+   account starts with no coins: the gift's 200 are its first; the 600 start gems. The user, 2026-12-15).
 1. **Squish Time** — tap PLAY; when the Game Park's animation ends and the cards show, explain the game cards (only
    Squish Time can be opened now). Open Squish Time; the 2D / 3D popup: only 2D can be picked. Explain how to squish
    and earn coins (tap, hold, rub). Objective: **earn 100 coins** (a progress bar). The "ouch" punishment for fast
@@ -86,23 +86,25 @@ screen dimmed with the target lit, a hand tapping it) and the "video is coming" 
   stays outside the tutorial).
 - **XP**: the tutorial grants the exact XP for each level (buying furniture gives no XP).
 
-## The coins (today's prices and level prizes, no change needed)
+## The coins (today's prices and level prizes; the sign-up's coins 0)
 
 | step | coins |
 |---|---|
-| sign-up 250 + welcome gift 200 | 450 |
-| Squish Time goal +100 | 550 |
-| Snack Shack common chest −300 | 250 |
-| level 2 prize +300 | 550 |
-| living room wall + floor + ceiling −145 | 405 |
-| level 3 prize (a chest, held) | 405 |
-| fridge −125 | 280 |
-| level 4 prize +400 | 680 |
-| tub −125 | 555 |
-| level 5 prize (+30 gems) | 555 |
-| bed −125 | 430 |
+| sign-up 0 + welcome gift 200 | 200 |
+| Squish Time goal +100 | 300 |
+| Snack Shack common chest −300 | 0 |
+| level 2 prize +300 | 300 |
+| living room wall + floor + ceiling −145 | 155 |
+| level 3 prize (a chest, held) | 155 |
+| fridge −125 | 30 |
+| level 4 prize +400 | 430 |
+| tub −125 | 305 |
+| level 5 prize (+30 gems) | 305 |
+| bed −125 | 180 |
 
-The lowest point is 250, after the chest. A skip after the feeding game: level 5 with 680 coins, the tub and bed free.
+New accounts start with no coins (was 250; the user, 2026-12-15: the gift's 200 are the first). The chest takes
+exactly what the player has (Squish Time pays at least 100); the lowest point is 0, after it, and 30 after the fridge.
+A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
 (Buying a food pack, 50 coins, is shown in the catalog but not required.)
 
 ## The mini games: the "video is coming" popup

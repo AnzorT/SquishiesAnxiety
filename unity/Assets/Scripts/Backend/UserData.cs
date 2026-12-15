@@ -50,8 +50,9 @@ namespace SquishSquad.Backend
                 { "email", email },
                 { "age", age },
                 { "nickname", nick },
-                { "coins", 250.0 },
-                { "totalEarned", 250.0 },
+                // (no coins at sign-up: the first-run tutorial's welcome gift gives the first 200; the user, 2026-12-15)
+                { "coins", 0.0 },
+                { "totalEarned", 0.0 },
                 { "adsFree", false },
                 { "generationCredits", 1.0 },
                 { "ownedIds", StarterCreatureIds.Cast<object>().ToList() },

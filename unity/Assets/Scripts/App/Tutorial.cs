@@ -440,12 +440,12 @@ namespace SquishSquad.App
 
         // ---- the profile -------------------------------------------------------------------------------------------------
         double _giftCoins, _giftGems;
-        // what the gift shows it gives: all the player will have (the wallet goes up from 0 to it): the coins a new squad
-        // starts with and the gift's 200, and the starting gems (an offline or lab run: the sign-up's 250 and 600)
+        // what the gift shows it gives: all the player will have (the wallet goes up from 0 to it): the gift's 200 coins
+        // (a new account has none before it) and the starting gems (an offline or lab run: 200 and 600)
         static (double coins, double gems) GiftAmounts()
         {
             var p = CharactersPageLink.Get()?.Profile;
-            if (p == null) return (250 + GiftCoins, GiftGems);
+            if (p == null) return (GiftCoins, GiftGems);
             p.TryGetValue("coins", out var c); p.TryGetValue("gems", out var g);
             double coins = HudValues.Num(c) + (TutorialSteps.GiftPaid(p) ? 0 : GiftCoins);
             return (coins, g == null ? HudValues.StartGems : HudValues.Num(g));
