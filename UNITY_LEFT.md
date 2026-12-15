@@ -23,13 +23,17 @@ animation.
   after 6 s.
 - **The popup** (`Screens/Daily/ChallengePopupView.cs`, played by `App/DailyPopup` over every screen): a banner drops in
   at the top with a star medal, rays, confetti, "Challenge Complete!", the challenge, 6 pips and "+100"; on the last one
-  "All Challenges Done!" with a trophy, "Go to Daily Challenges to claim your coins!" and CLAIM! where a tap can take
-  the player there (`DailyPopup.Claim`: Squish Time, the house; elsewhere "+500", and the menu opens the sheet the next
-  time it's up: `DailyNotice.ClaimAsked`, `MenuScreen.OpenDailyIfAsked`). Played the achievements' way (the user: "play
+  "All Challenges Done!" with a trophy, "Go to Daily Challenges to claim your coins!" and CLAIM! on every screen (the
+  user: "show the claim button on every screen"): Squish Time and the house leave their own way (`DailyPopup.Claim`;
+  the house's games over it go with it), any other screen is left by the menu (`DailyPopup.Fallback` →
+  `MenuScreen.ClaimFromAnywhere`: its `OnExit`, found by name, and the screen removed if it's still there; a Blitz run
+  then its hub; given up after 6 s); then the menu opens the sheet (`DailyNotice.ClaimAsked`,
+  `MenuScreen.OpenDailyIfAsked`). Played the achievements' way (the user: "play
   it no matter which screen we are ... do it like achievements"): its own world (x = 76000) and camera (depth 61, over
   every screen's, games' own cameras too), on only while it shows. Its taps: `ScreenHost.Read` gives the screens none
   on it (`OverlayHit` / `OverlayTap`), the menu, Squish Time and the house ask `DailyPopup.Hit` and pass them on
-  (`Tap`); over games that read their own touches it is only shown. It waits for the start-up screens, LEVEL UP, NEW GAME UNLOCKED! and an achievement, and
+  (`Tap`); over games that read their own touches the banner sees its taps itself (`DailyPopup.LateUpdate`; the game
+  under it may see that touch too). It waits for the start-up screens, LEVEL UP, NEW GAME UNLOCKED! and an achievement, and
   achievements wait for it (`AchievementUnlockHost.Holding`). (A centred achievements-style moment was tried the same
   day and dropped: the user kept the banner.)
 - **The coin**: the sheet, its flying coins and the popup draw the game's coin, the cat coin of the menu's coin counter
@@ -46,7 +50,8 @@ animation.
   stamp and "+100" drawn ahead, unseen, one a frame); the popup at most 3. Left: the row list is one piece drawn again
   when a row changes (3 times in a claim, ~6 ms of layout and markup here).
 - [ ] **Measure on the A15** (`tools/unity/perf/lab.sh`): the sheet open and a claim; the popup in Squish Time.
-- [ ] **See it in the Editor / on the phone**: the popup over Squish Time, the house and a game with its own camera; the
+- [ ] **See it in the Editor / on the phone**: the popup over Squish Time, the house and a game with its own camera; CLAIM!
+  from a park game, a Blitz run and a house game; the
   sheet opening after the day's last; the claim's sounds.
 - **Every challenge counts now** (the user, same day: "hook up the crib and bonus video challenges"). One place takes
   the events, `App/DailyProgress.Note(ev, n)`: today's bump as `bumpDaily`, written with `cribCare` (a Crib event) and

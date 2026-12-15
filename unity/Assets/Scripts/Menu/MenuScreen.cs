@@ -107,6 +107,7 @@ namespace SquishSquad.Menu
             // (2026-12-15: Screens/Daily/DailyProgress, DailyPopup)
             SquishSquad.App.DailyPopup.Ensure();
             SquishSquad.App.DailyProgress.Install();
+            SquishSquad.App.DailyPopup.Fallback = ClaimFromAnywhere;   // (CLAIM! on the day's last banner, from any screen)
         }
 
         // ---- the first time (2026-11-30): made over some frames behind what was up (the splash, the sign in: AppFlow keeps it till
@@ -570,6 +571,45 @@ namespace SquishSquad.Menu
             OpenDailySheet(p);
         }
 
+        // CLAIM! on the "All Challenges Done!" banner from any screen (2026-12-15, the user: "show the claim button on every
+        // screen"; Squish Time and the house leave their own way: DailyPopup.Claim): the screen up is left as its own
+        // back / X leaves it (its OnExit; a game's hub after it), a frame at a time, till the menu is up with nothing over
+        // it, and OpenDailyIfAsked opens Daily Challenges. Given up after 6 s (an exit that never comes back).
+        float _claimUntil = -1;
+        MonoBehaviour _claimLeft;
+
+        void ClaimFromAnywhere()
+        {
+            SquishSquad.Screens.DailyNotice.ClaimAsked = true;
+            _claimUntil = Time.unscaledTime + 6f;
+            _claimLeft = null;
+            StepClaim();
+        }
+
+        void StepClaim()
+        {
+            if (_claimUntil < 0) return;
+            if (Time.unscaledTime > _claimUntil || _game is SquishSquad.Screens.DailySheetScreen) { _claimUntil = -1; return; }
+            if (_page != null) ClosePage();
+            if (_game == null) { _claimUntil = -1; return; }   // (on the menu: OpenDailyIfAsked does the rest)
+            if (_game == _claimLeft) return;                     // (its way out under way)
+            _claimLeft = _game;
+            if (!ExitOf(_game)) _claimUntil = -1;
+        }
+
+        /// <summary>Leaves a screen the menu opened: its OnExit (an Action field or property, set by the menu when it
+        /// opened it), and the screen itself if it's still there (the games remove themselves before they call it: their
+        /// OnExit only tells the menu). False when it has none.</summary>
+        bool ExitOf(MonoBehaviour s)
+        {
+            var t = s.GetType();
+            object v = t.GetField("OnExit")?.GetValue(s) ?? t.GetProperty("OnExit")?.GetValue(s);
+            if (!(v is System.Action exit)) return false;
+            exit();
+            if (s != null && _game != s) Destroy(s.gameObject);   // (a second Destroy of one already going is harmless)
+            return true;
+        }
+
         // ---- the LEVEL UP screen (Screens/LevelUp, App.js's level-up card) --------------------------------------------------
         // Over any screen (the user, 2026-12-08: "the level up can be done from any screen"), once the intro, the day's spin
         // and streak are done: when the player's level is past the one they last saw (profile.lvSeen, at least 3: the first
@@ -891,6 +931,7 @@ namespace SquishSquad.Menu
             if (_opening != null) { if (_opening.MoveNext()) return; _opening = null; }
             StartIntro();
             CheckDaily();
+            StepClaim();
             OpenDailyIfAsked();
             CheckLevelUp();
             TickBones();

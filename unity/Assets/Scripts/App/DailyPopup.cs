@@ -8,8 +8,9 @@
 //   achievements' 72000) and its own camera over all the others (depth 61, clearing nothing: the screen shows round the
 //   banner), switched on only while it shows (OPTIMIZATION.md: nothing drawn, nothing spent, the rest of the time; its
 //   pieces and their pictures go once it's gone). A tap on the banner is its own (ScreenHost.OverlayHit; Squish Time and
-//   the house, which read their own touches, ask Hit and pass it on: Tap); the rest of the screen goes on. The day's
-//   last has CLAIM! where a tap can take the player to Daily Challenges (Claim: Squish Time, the house). It waits while the start-up screens (AchievementUnlockHost.Paused), LEVEL UP,
+//   the house ask Hit and pass it on: Tap; the games that read their own see it tapped too, LateUpdate); the rest of the
+//   screen goes on. The day's last has CLAIM! on every screen: Squish Time and the house leave their own way (Claim),
+//   any other is left by the menu (Fallback: MenuScreen.ClaimFromAnywhere), which then opens Daily Challenges. It waits while the start-up screens (AchievementUnlockHost.Paused), LEVEL UP,
 //   NEW GAME UNLOCKED! or an achievement are up, and achievements wait for it (AchievementUnlockHost.Holding).
 //   The day's last asks the menu to open Daily Challenges the next time it's up (DailyNotice.ClaimAsked, set by
 //   DailyProgress), where the chest's coins are claimed.
@@ -48,13 +49,21 @@ namespace SquishSquad.App
         /// day's last banner shows CLAIM!, and a tap on it calls this (out to the menu, which opens the sheet). Null: no
         /// CLAIM!, the banner says where to go (the menu opens the sheet the next time it's up all the same).</summary>
         public static Action Claim;
-        static readonly Action ClaimNow = () => { DailyNotice.ClaimAsked = true; Claim?.Invoke(); };
+        /// <summary>CLAIM! everywhere else (the user, 2026-12-15: "show the claim button on every screen"): the menu
+        /// leaves whatever screen is up and opens Daily Challenges (MenuScreen.ClaimFromAnywhere).</summary>
+        public static Action Fallback;
+        static readonly Action ClaimNow = () => { DailyNotice.ClaimAsked = true; (Claim ?? Fallback)?.Invoke(); };
 
         /// <summary>Whether a point (dp, the screen's top-left) is on the banner.</summary>
         public static bool Hit(float xDp, float yDp) => Playing && _it._view.Hit(xDp, yDp);
         /// <summary>A tap on the banner (the screens that read their own touches pass it on): it goes (the day's last
         /// with CLAIM!: to the claim).</summary>
-        public static void Tap() { if (Playing) _it._view.Tap(); }
+        public static void Tap()
+        {
+            if (!Playing || _it._tapFrame == Time.frameCount) return;   // (once a frame: a screen passed it on, or LateUpdate saw it)
+            _it._tapFrame = Time.frameCount;
+            _it._view.Tap();
+        }
 
         readonly Queue<(string title, double coins, int done, int total)> _queue = new Queue<(string, double, int, int)>();
         Camera _cam;
@@ -62,7 +71,8 @@ namespace SquishSquad.App
         ChallengePopupView _view;
         Ticker _clock;
         float _w, _h;
-        bool _on;
+        bool _on, _press;
+        int _tapFrame = -1;
         static double NowMs => Time.unscaledTimeAsDouble * 1000;
 
         void Awake()
@@ -120,8 +130,25 @@ namespace SquishSquad.App
         // (CLAIM! on the day's last only where a tap on it can take the player there)
         void Show(string title, double coins, int done, int total)
         {
-            _view.OnClaim = Claim != null ? ClaimNow : null;
+            _view.OnClaim = (Claim ?? Fallback) != null ? ClaimNow : null;
             _view.Show(title, coins, done, total);
+        }
+
+        // the banner's own taps, for the screens that read their own touches and don't pass them on (the games): a press
+        // that starts on it and is let go (after the screens' Update: one they passed on is not tapped twice)
+        void LateUpdate()
+        {
+            if (!_on) { _press = false; return; }
+            bool down, up; Vector2 pos;
+            if (Input.touchCount > 0)
+            {
+                var t = Input.GetTouch(0);
+                pos = t.position; down = t.phase == TouchPhase.Began; up = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled;
+            }
+            else { pos = Input.mousePosition; down = Input.GetMouseButtonDown(0); up = Input.GetMouseButtonUp(0); }
+            float k = UiPiece.PxPerDp;
+            if (down) _press = Hit(pos.x / k, (Screen.height - pos.y) / k);
+            if (up && _press) { _press = false; Tap(); }
         }
 
         void MakeView()
