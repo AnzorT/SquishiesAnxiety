@@ -60,6 +60,15 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   drawn at 3/4 size (`BALLK`); a goal just says "Goal!" (no points on show) and no coins pill (`noScore`: the hearts
   and the goals pill only; the coins are still paid on the result card); no rocks on the pitch (`YG.yard` passes `bits` to
   the lawn now, Penalty Kick sends false).
+- **Hopscotch redone (2026-12-15, the user):** `webgame/app/yg-hop.js` is the game's own copy now (the zip's v2 + its
+  sidewalk and hearts / laps patches, which left `webgame/patches.mjs`). The camera pulled back (`YG.cam(2, 2.2, 95, 125)`)
+  so the court and HOME sit under the backyard's fence, trees and sky (`YG.yard` hz 150, no stones); the creature 1.25x.
+  It bounces to the beat and crouches for the press; Hop (a leg tucked), Split (lands legs apart, `sit`), Leap (a big
+  tucked jump, no 360 spin), a stumble on a wrong move; the move in a bubble over its head with a ring closing on the
+  beat; the judgements beside the court and no points ('Lap 2!'); no coins pill (`noScore`); a happy jump on HOME and a
+  quick run back. Difficulty (the user: 'start easy and then boost up'): lap 1 a hop every 950 ms, 13 % faster a lap
+  (min 420); the timing windows 110 / 200 / 280 ms on lap 1, tighter each lap; the stone from square 7 down to 1, so
+  lap 1 never starts with a Leap. `yard-test hopshots <dir> [step n miss]` films it played.
   `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
   scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
