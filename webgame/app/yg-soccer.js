@@ -40,7 +40,7 @@
     '<path d="M22 58V22H98V58" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M26 24L34 34V56M94 24L86 34V56M34 34H86" fill="none" stroke="#e8eef5" stroke-width="2"/>' +
     '<path d="M26 26H94M26 32H94M26 38H94M26 44H94M26 50H94M34 24V56M44 24V56M54 24V56M64 24V56M74 24V56M84 24V56" stroke="#ffffff" stroke-width="0.8" opacity="0.6"/>' +
     '<path d="M12 70H108" stroke="#fff" stroke-width="2"/><circle cx="60" cy="68" r="9" fill="#fff" stroke="#3a3a44" stroke-width="1.2"/><path d="M60 63L64 66L62.5 71H57.5L56 66Z" fill="#3a3a44"/></svg>';
-  YG.add({ id: 'soccer', land: true, name: 'Penalty Kick', item: 'Soccer Goal', color: '#5cc2ff', icon: ICON, stars: [250, 450, 700], coinK: 0.06,
+  YG.add({ id: 'soccer', land: true, noScore: true, name: 'Penalty Kick', item: 'Soccer Goal', color: '#5cc2ff', icon: ICON, stars: [250, 450, 700], coinK: 0.06,
     hint: 'Pull back to aim · the dots show the shot · let go to kick',
     how: ['Pull back from anywhere, like a slingshot. Farther = higher (too far flies over the bar); to the side = aim the other way.', 'The dotted path shows where the ball will go. Let go and your creature runs up and kicks, but the keeper can still save it!', 'You have 3 hearts: a save or a miss costs one. Corners and top shots score bonus points.'],
     make(ctx) {
@@ -157,7 +157,7 @@
       function settle(goal, txt, col) { if (outcome) return; outcome = goal ? 'goal' : 'miss'; res[shot] = goal ? 1 : 0; drawDots(); phase = 'after'; ph0 = tNow;
         ctx.timer(String(res.filter(Boolean).length), 'goal'); if (!goal) ctx.hearts(Math.max(0, (ctx.heartsLeft == null ? 3 : ctx.heartsLeft) - 1));
         if (goal) { let pts = 100; const corner = Math.abs(ball.x) > 1.2, top = ball.y > 1.25; if (corner) pts += 50; if (top) pts += 50; const g = P(ball.x, ball.y, GZ);
-          ctx.add(pts); ctx.toast('Goal!', W / 2, H * 0.42, '#ffe36e', true); /* (no points on show: the user, 2026-12-15 - the coins pill still counts them) */ ctx.burst(g[0], g[1], 'confetti', 22, { v: 170, layer: fxG }); SFX.score(); kick.play('idle'); keeper.play('surprised'); }
+          ctx.add(pts); ctx.toast('Goal!', W / 2, H * 0.42, '#ffe36e', true); /* (no points on show: the user, 2026-12-15; nor the coins pill, noScore - the goals pill counts, the coins are still paid at the end) */ ctx.burst(g[0], g[1], 'confetti', 22, { v: 170, layer: fxG }); SFX.score(); kick.play('idle'); keeper.play('surprised'); }
         else { ctx.toast(txt, W / 2, H * 0.42, col || '#ffffff', true); SFX.miss(); if (txt === 'Saved!') keeper.play('happy'); kick.play('idle'); } }
       const kickKey = (k, a) => { if (phase === 'aim') release(k, a); return true; };
       const api = {

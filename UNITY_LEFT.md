@@ -57,7 +57,8 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   then a load and a spring timed to meet the ball, laid out sideways with both arms over his head (no stretched paw),
   landing on his side; your creature runs (strides, arms pumping), plants, kicks, then turns round to you: a goal, jumps
   left and right with its hands up; no goal, `sob` (the whining cry). A remodelled ball (pentagons, seams, shading),
-  drawn at 3/4 size (`BALLK`); a goal just says "Goal!" (no points on show; the coins pill still counts them).
+  drawn at 3/4 size (`BALLK`); a goal just says "Goal!" (no points on show) and no coins pill (`noScore`: the hearts
+  and the goals pill only; the coins are still paid on the result card).
   `yard-test soccershots <dir> [skill k a step n]` films a kick (`ONLY=zzz` skips the slow C# raster; then
   scratchpad-style: fix the markup for Chrome and `bath-test/shots.mjs`).
 - Not measured on the Galaxy A15 (no device in the cloud session): run `tools/unity/perf/lab.sh`.
