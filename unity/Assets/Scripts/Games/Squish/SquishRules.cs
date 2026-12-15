@@ -166,21 +166,23 @@ namespace SquishSquad.Games.Squish
         }
 
         // --- the daily challenges (src/progression.js) -------------------------------------------------------------------
+        /// <summary>What every daily challenge pays (Screens/Common/Progression.CHALLENGE_COINS).</summary>
+        const int CHALLENGE_COINS = 100;
         sealed class Def { public string Id, Ev; public int[] Goals; public Func<int, string> Title; public int Reward; }
         static readonly Def[] Game =
         {
-            new Def { Id = "g_squish", Ev = "squish", Goals = new[] { 50, 80, 120 }, Title = n => $"Squish {n} times", Reward = 60 },
-            new Def { Id = "g_earn", Ev = "earn", Goals = new[] { 200, 300, 500 }, Title = n => $"Earn {n} coins squishing", Reward = 80 },
-            new Def { Id = "g_ad", Ev = "ad", Goals = new[] { 1 }, Title = _ => "Watch 1 bonus video", Reward = 40 },
+            new Def { Id = "g_squish", Ev = "squish", Goals = new[] { 50, 80, 120 }, Title = n => $"Squish {n} times", Reward = CHALLENGE_COINS },
+            new Def { Id = "g_earn", Ev = "earn", Goals = new[] { 200, 300, 500 }, Title = n => $"Earn {n} coins squishing", Reward = CHALLENGE_COINS },
+            new Def { Id = "g_ad", Ev = "ad", Goals = new[] { 1 }, Title = _ => "Watch 1 bonus video", Reward = CHALLENGE_COINS },
         };
         static readonly Def[] Crib =
         {
-            new Def { Id = "c_bath", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = 60 },
-            new Def { Id = "c_feed", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = 60 },
-            new Def { Id = "c_sleep", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = 50 },
-            new Def { Id = "c_dance", Ev = "dance", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends to dance", Reward = 50 },
-            new Def { Id = "c_tv", Ev = "tv", Goals = new[] { 2 }, Title = n => $"Watch TV with {n} friends", Reward = 40 },
-            new Def { Id = "c_play", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = 40 },
+            new Def { Id = "c_bath", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_feed", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_sleep", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_dance", Ev = "dance", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends to dance", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_tv", Ev = "tv", Goals = new[] { 2 }, Title = n => $"Watch TV with {n} friends", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_play", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = CHALLENGE_COINS },
         };
         static readonly string[] CribEvents = { "bath", "feed", "sleep", "dance", "tv", "play" };
 

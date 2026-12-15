@@ -20,6 +20,8 @@ namespace SquishSquad.Games.Yard.View
     public sealed class YardScreen : MonoBehaviour
     {
         public Action OnExit;
+        /// <summary>A game started (the house's: the Crib's daily "Send N friends out to play", 2026-12-15).</summary>
+        public Action Started;
         /// <summary>Rounds finished (2026-12-11): the squishy who played them and how many (the house makes it hungrier and
         /// sleepier for them), told when the save is read back after a round's result.</summary>
         public Action<string, int> Played;
@@ -225,6 +227,7 @@ namespace SquishSquad.Games.Yard.View
             StageOn();
             _game = id; _staged = true; _preparing = true; _stagedFrames = 0; _prepared = 0;
             _gm = new YardGameModel(_w / pk, _h / pk);
+            Started?.Invoke();
         }
         int _stagedFrames, _prepared;
         bool _preparing;

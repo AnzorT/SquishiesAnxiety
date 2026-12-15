@@ -32,6 +32,10 @@ namespace SquishSquad.Screens
 
         /// <summary>While true, nothing plays (the start-up screens); what's earned meanwhile waits.</summary>
         public static Func<bool> Paused;
+        /// <summary>While true, nothing new starts (the daily challenges' moment playing: App/DailyPopup).</summary>
+        public static Func<bool> Holding;
+        /// <summary>Whether a moment is playing (or being drawn to play).</summary>
+        public static bool Showing => _it != null && _it._view != null;
 
         /// <summary>Makes the host (once; it lives for the app's life).</summary>
         public static void Ensure()
@@ -132,7 +136,7 @@ namespace SquishSquad.Screens
         {
             if (_view == null)
             {
-                if (_queue.Count == 0 || (Paused?.Invoke() ?? false) || UnlockScreen.Up || LevelUpScreen.Up) return;
+                if (_queue.Count == 0 || (Paused?.Invoke() ?? false) || (Holding?.Invoke() ?? false) || UnlockScreen.Up || LevelUpScreen.Up) return;
                 var (e, more) = _queue.Dequeue();
                 float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
                 _view = new AchievementUnlockView(e, w, h, _queue.Count > 0 ? AchievementUnlockView.SHORT : AchievementUnlockView.FULL, more);

@@ -141,12 +141,12 @@ namespace SquishSquad.House
         void BAct(string id, HouseCreature c, double now)
         {
             if (!OnBeach) { Toast("That one is at the Beach"); return; }
-            if (id == "swim") { var q = RandSea(); GoTo(c, q[0], q[1], null, now, false, true); Say(c, "Swim time!", now); return; }
+            if (id == "swim") { var q = RandSea(); GoTo(c, q[0], q[1], null, now, false, true); Say(c, "Swim time!", now); Care(c, "swim"); return; }
             if (id == "shell")
             {
                 var L = Shells; if (L.Count == 0) { Toast("No shells right now. More wash up soon!"); return; }
                 JObj b = (JObj)L[0]; double bd = 1e9; foreach (JObj q in L) { double d = Math.Sqrt(Math.Pow(q.Num("x") - c.X, 2) + Math.Pow(q.Num("y") - c.Y, 2)); if (d < bd) { bd = d; b = q; } }
-                BPick(b, now); return;
+                BPick(b, now); Care(c, "shell"); return;
             }
             if (id == "fish")
             {
@@ -159,6 +159,7 @@ namespace SquishSquad.House
                     double t = Last; c.X = F.x; c.Y = F.y; c.Mode = "fish"; c.Fish = k; c.Face = F.face; var FS = HsGet(c, "fishing");
                     if (FS != null) { c.FishEnd = t + FS.Num("catchEnd") + 400; Play(c, "fishing"); } else { c.FishEnd = t + 6000 + Rand() * 4000; c.Gear = "rod"; Play(c, "idle"); }
                     Say(c, "Fishing...", t);
+                    Care(c, "fish");
                 }, now);
                 c.Fish = k; Say(c, "Gone fishing!", now);
             }

@@ -7,6 +7,7 @@
 //       shot, its pieces drawn with the reference rasteriser (tools/unity/vector-test) and compared with Chrome's
 //       screenshot: the share of pixels that differ visibly (any channel > 24), outside the shot's masks.
 //   dotnet run -c Release --project tools/unity/screens-test -- render <dir> <preview> <ms> [ms:x:y ...]
+//   dotnet run -c Release --project tools/unity/screens-test -- bench <preview> <from ms> <to ms>   (Bench.cs)
 //       one screen drawn to a PNG with no app screenshot to compare (Render.cs)
 //   dotnet run --project tools/unity/screens-test -- emu
 //       the screens' writes (the daily claims, the chest, the nickname, feedback, spinWheel) through the Unity Backend
@@ -37,9 +38,11 @@ static partial class Program
         Roster.ReadText = n => File.Exists(Res(n + ".json")) ? File.ReadAllText(Res(n + ".json")) : File.Exists(Res(n + ".xml")) ? File.ReadAllText(Res(n + ".xml")) : null;
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "emu") return await Emu.Run();
+        if (mode == "bench") return Bench(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture));
         if (mode == "achcheck") return AchCheck();
         if (mode == "unlock") return Unlock(args[1], args[2], args.Length > 3 ? args[3] : "scr-spin", args.Length > 4 ? int.Parse(args[4]) : 30, args.Length > 5 && args[5] == "short");
         if (mode == "badges") return Badges(args[1], args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1, args.Skip(3).ToArray());
+        if (mode == "movie") return Movie(args[1], args[2], double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture), args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 33.3, args.Length > 5 ? double.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 1);
         if (mode == "render") return Render(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1000, args.Skip(4).ToArray());
         return Shots(args.Length > 1 ? args[1] : "screens-shots", args.Skip(2).ToArray());
     }
@@ -88,7 +91,7 @@ static partial class Program
             events = events.OrderBy(e => e.ms).ThenBy(e => e.tap == null ? 1 : 0).ToList();
             foreach (var (ms, tap) in events)
             {
-                while (t.Now < ms) t.Tick(Math.Min(t.Now + 16, ms));
+                Frames(t, view, ms);
                 if (tap != null && tap.Length == 4)
                 {
                     view.Down(tap[0], tap[1]);

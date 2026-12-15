@@ -220,6 +220,10 @@ namespace SquishSquad.House.View
                 _lap = SquishSquad.App.PerfLog.Mark();
             }
             _sim.WeatherNow = () => SquishSquad.Menu.MenuState.Season;
+            // a friend the player sent to a bath, a meal, bed, the dance floor, the TV or play: the Crib's daily challenges
+            // (2026-12-15: App/DailyProgress; its pop-up over the house: App/DailyPopup). Set here, on the main thread, after
+            // the sim's made (maybe on the room's thread): the sim ticks on this one, and so calls it here.
+            _sim.OnCare = (ev, c) => SquishSquad.App.DailyProgress.Note(ev);
             _room.Sim = _sim;
             _squad = new HouseSquadView(world, _sim, _k) { Stands = () => _room.Busy || _entering || (_map != null && _map.Working) };
             if (!behind)
@@ -399,7 +403,7 @@ namespace SquishSquad.House.View
             var S = _room.Save;
             _feed.CountOf = f => HouseFood.Count(S, f);
             _feed.OpenOf = f => HouseFood.Open(S, f);
-            _feed.Used = f => HouseFood.Use(S, f);   // (written with the house's next save: every 5 s, and on the way out)
+            _feed.Used = f => { HouseFood.Use(S, f); SquishSquad.App.DailyProgress.Note("feed"); };   // (and a friend fed: the Crib's daily "Feed N friends")   // (written with the house's next save: every 5 s, and on the way out)
             _feed.StockVersion = () => HouseFood.Version;
             _feed.FoodName = HouseFood.NameOf;
             _feed.LockText = f =>
@@ -501,7 +505,11 @@ namespace SquishSquad.House.View
             _sleep.MoreText = SquishSquad.House.HouseBedroom.NextBedText(S);
             // their sleep meters are the house's energy; a night played gives it back; Blitz pays coins into the wallet
             _sleep.Energy = k => _sim.NeedOf(k, "e");
-            _sleep.Rested = (keys, gain) => { foreach (var k in keys) _sim.RaiseNeed(k, "e", gain); };
+            _sleep.Rested = (keys, gain) =>
+            {
+                foreach (var k in keys) _sim.RaiseNeed(k, "e", gain);
+                if (keys.Count > 0) SquishSquad.App.DailyProgress.Note("sleep", keys.Count);   // (each friend tucked in: "Tuck N friends into bed")
+            };
             _sleep.Coins = n => Earn?.Invoke(n);
             _sleep.OnExit = () => { _overGone = Time.frameCount; _sleep?.Close(); _sleep = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
@@ -551,7 +559,13 @@ namespace SquishSquad.House.View
             _bath.Tier = wall != null && wall.StartsWith("BTH-") && int.TryParse(wall.Substring(4), out var wn) && wn > 0 ? Math.Min(5, (wn - 1) / 20 + 1) : 1;
             _bath.Tub = SquishSquad.House.HouseBath.TubOf(_room.Save); _bath.MoreText = SquishSquad.House.HouseBath.NextTubText(_room.Save);   // (2026-12-13: the best tub owned: how many, its look)
             _bath.Clean = k => _sim.NeedOf(k, "c");
-            _bath.SetClean = (k, v) => _sim.RaiseNeed(k, "c", v - _sim.NeedOf(k, "c"));
+            var washed = new HashSet<string>();   // (a friend washed: the Crib's daily "Give N friends a bath", once a visit)
+            _bath.SetClean = (k, v) =>
+            {
+                double d = v - _sim.NeedOf(k, "c");
+                _sim.RaiseNeed(k, "c", d);
+                if (d > 0 && washed.Add(k)) SquishSquad.App.DailyProgress.Note("bath");
+            };
             _bath.OnExit = () => { _overGone = Time.frameCount; _bath?.Close(); _bath = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); Save(); };   // (the clean meters kept)
         }
         // the Dance Club's CLUB GAMES button (2026-12-11: its games, House/HouseClub: Drop the Beat, Dance Machine, Air
@@ -648,19 +662,19 @@ namespace SquishSquad.House.View
                 case SquishSquad.House.HouseClub.Beat:
                 {
                     var s = SquishSquad.Games.Club.Beat.BeatScreen.Create(transform.parent, squad, NameOf);
-                    s.Played = keys => Tired(keys, 1); s.Coins = n => Earn?.Invoke(n);
+                    s.Played = keys => { Tired(keys, 1); Care("dance", keys); };   // (the dance floor: "Get N friends dancing") s.Coins = n => Earn?.Invoke(n);
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 case SquishSquad.House.HouseClub.Machine:
                 {
                     var s = SquishSquad.Games.Club.Machine.MachineScreen.Create(transform.parent, squad, NameOf);
-                    s.Played = keys => Tired(keys, 1); s.Coins = n => Earn?.Invoke(n); s.Xp = n => EarnXp?.Invoke(n);
+                    s.Played = keys => { Tired(keys, 1); Care("play", keys); }; s.Coins = n => Earn?.Invoke(n); s.Xp = n => EarnXp?.Invoke(n);
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 case SquishSquad.House.HouseClub.Hockey:
                 {
                     var s = SquishSquad.Games.Club.Hockey.HockeyScreen.Create(transform.parent, squad, NameOf);
-                    s.Played = keys => Tired(keys, 1); s.Coins = n => Earn?.Invoke(n);
+                    s.Played = keys => { Tired(keys, 1); Care("play", keys); }; s.Coins = n => Earn?.Invoke(n);
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 default: if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); return;
@@ -669,6 +683,13 @@ namespace SquishSquad.House.View
         // (2026-12-11, the user: "make so that the game playing reduce even more the eat and sleep meter of the
         // characters") rounds of a play game finished, the yard's or the Dance Club's: each squishy who played them is
         // HouseNeeds.PlayH hungrier and PlayE sleepier a round, on top of the time's own drop (the house saved)
+        // the Crib's daily challenges: a round of a Dance Club game, each friend who played it (2026-12-15)
+        static void Care(string ev, IEnumerable<string> keys)
+        {
+            int n = 0;
+            if (keys != null) foreach (var _ in keys) n++;
+            if (n > 0) SquishSquad.App.DailyProgress.Note(ev, n);
+        }
         void Tired(IEnumerable<string> keys, int rounds)
         {
             if (keys == null || rounds <= 0 || _sim == null) return;
@@ -897,6 +918,7 @@ namespace SquishSquad.House.View
                 _squad.Freeze(true);
             };
             _yard.Played = (k, n) => Tired(new[] { k }, n);
+            _yard.Started = () => SquishSquad.App.DailyProgress.Note("play");   // (a game played: "Send N friends out to play")
             _yard.Coins = n => Earn?.Invoke(n);   // (2026-12-14: the yard games pay their coins, and the ×2's)
             _yard.OnExit = () => { _overGone = Time.frameCount; _yard = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }

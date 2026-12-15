@@ -136,7 +136,8 @@ came from that.
   its own size and `ASTC4X4` (or what its rule says), not a power of two and `ETC`.
 - [ ] **Free big pictures when their part is over** (the intro's nine 2630 x 1174 house pictures stayed for the
   session: ~110 MB). JPEGs decoded with `LoadImage` are uncompressed on the GPU: ~12 MB each at screen size. Load only
-  what's shown.
+  what's shown. An overlay shown a few times a day lets its pieces go once it's gone (`App/DailyPopup`, the challenge
+  popup: its banner, rays and confetti are a few MB; its `ScreenHost` is disposed and made again for the next one).
 - [ ] **A picture faded to 0 is switched off** (`forceRenderingOff`, or `Visible = false`): Unity still draws a sprite at
   alpha 0 (the intro's second house picture was a whole-screen blend every frame).
 - [ ] **Big pictures drawn from the same markup every time are kept on the device** (`App/BakedCache`: the Game Park's
@@ -198,7 +199,9 @@ came from that.
   markup in a field and remake it only when what it shows changes, and stage with `Kit.Staged(list, k, cache)` (the
   plain `Staged` copies every piece's markup again each frame). The old Settings built all its SVG every frame:
   ~15 MB of garbage a second, 5 collections in 2 s on the A15; `SettingsView` now: 0. Most `Screens/` views still do
-  it (Stats, Achievements, the streak, the daily sheet...).
+  it (Stats, Achievements, the streak...). The daily sheet no longer does (2026-12-15, `DailySheetView`, offline
+  `screens-test bench`: 0.004 ms and 2.4 KB a frame, it was 0.55 ms and 340 KB). Kit's `CandyButton` FaceW / FaceH / H
+  measure the caption again at every read (a new text style): read them once, not each frame.
 - [ ] **The FPS counter** (`App/FpsCounter`; its switch is in Settings → DEVELOPER, debug builds only, and on Squish
   Time's settings card) is one IMGUI box and label at Repaint, disabled when off. Measure a new screen with it off, as
   shipped (its PlayerPrefs key survives `adb install -r`, and a release build's Settings has no switch for it).

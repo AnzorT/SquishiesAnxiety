@@ -1162,15 +1162,12 @@ namespace SquishSquad.Games.Squish
         {
             if (!Online) return;
             if (_fb.Data.Feed != null && _fb.Data.Feed.Uid == _uid && _fb.Data.Feed.Current != null) _profile = new Dictionary<string, object>(_fb.Data.Feed.Current);
-            var bump = SquishRules.BumpDaily(_profile, ev, n, SquishRules.TodayKey(DateTime.Now));
-            var update = new Dictionary<string, object> { ["daily"] = bump.Daily };
-            if (bump.CribCare) update["cribCare"] = FieldValue.Increment(n);
-            foreach (var kv in _fb.Data.XpFields(_profile, bump.Xp, SquishRules.LevelAfter(_profile, bump.Xp))) update[kv.Key] = kv.Value;
+            // (written, and a challenge it finishes popped up over the game: Screens/Daily/DailyProgress, DailyPopup)
+            var bump = SquishSquad.App.DailyProgress.Note(_fb, _uid, _profile, ev, n);
+            if (bump == null) return;
             // (the profile snapshot brings this back; until then the next bump builds on it)
             _profile["daily"] = bump.Daily;
             if (bump.Xp > 0) _profile["pxp"] = SquishRules.PxpOf(_profile) + bump.Xp;
-            Fire(_fb.Data.UpdateProfile(_uid, update), "bumpDaily");
-            if (bump.Completed.Count > 0) ShowToast("Challenge complete: " + bump.Completed[0]);
         }
 
         static void Fire(Task t, string what) =>

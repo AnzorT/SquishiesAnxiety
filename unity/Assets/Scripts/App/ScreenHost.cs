@@ -47,6 +47,7 @@ namespace SquishSquad.App
         // ForgetPictures lets them go (the start-up screen's frames, freed when it ends)
         static readonly Dictionary<string, Texture2D> Pictures = new Dictionary<string, Texture2D>();
         readonly Dictionary<string, Texture> _shownPic = new Dictionary<string, Texture>();
+        readonly Dictionary<string, string> _shownSolid = new Dictionary<string, string>();
 
         static Texture2D PictureOf(string path)
         {
@@ -165,6 +166,21 @@ namespace SquishSquad.App
                 if (p.Slot && p.Live != null) { PlaceLive(p, order); used.Add(p.Id); ready++; continue; }
                 if (p.Slot) { PlaceCreature(p, order); used.Add(p.Id); ready++; continue; }
                 _pieces.TryGetValue(p.Id, out var piece);
+                if (p.Solid != null)
+                {
+                    // one colour (a dim): a 1 x 1 texture stretched, set again only when the colour or the size changes
+                    if (piece == null) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
+                    var key = p.Solid + "|" + p.W + "x" + p.H;
+                    if (!_shownSolid.TryGetValue(p.Id, out var wasKey) || wasKey != key) { piece.SetColor(p.Solid, p.W, p.H); _shownSolid[p.Id] = key; _shownPic.Remove(p.Id); }
+                    piece.Order = order;
+                    piece.Transform = p.Transform;
+                    piece.Opacity = p.Opacity;
+                    piece.Visible = !Hold;
+                    piece.Apply();
+                    used.Add(p.Id);
+                    ready++;
+                    continue;
+                }
                 if (p.Picture != null)
                 {
                     // a picture shown as it is: its texture set when it changes (a frame of an animation), nothing drawn

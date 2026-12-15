@@ -15,7 +15,46 @@ static partial class Program
         {
             case "scr-streak": case "scr-streak-zero": case "scr-streak-long": return new StreakView(profile, "Mittens", false, W, H, t, now);
             case "scr-streak-intro": case "scr-streak-done": return new StreakView(profile, "Mittens", true, W, H, t, now);
-            case "scr-daily": case "scr-daily-ready": case "scr-daily-done": return new DailySheetView(profile, W, H, t, now) { ShowBackground = true };
+            case "scr-daily": case "scr-daily-ready": case "scr-daily-done": return new DailySheetView(profile ?? DailyPlayer(preview, now()), W, H, t, now) { ShowBackground = true };
+            // (render only, 2026-12-15) the claim's coins flying into the counter: CLAIM pressed at 1200 ms, the write
+            // "coming back" 350 ms later (the profile's coins and claimed list, as the feed brings them)
+            case "scr-daily-claim": case "scr-daily-chest":
+            {
+                bool chest = preview == "scr-daily-chest";
+                var p = DailyPlayer(chest ? "scr-daily-ready" : "scr-daily", now());
+                var v = new DailySheetView(p, W, H, t, now) { ShowBackground = true };
+                v.OnClaim = id => t.SetTimeout(() =>
+                {
+                    var c = Progression.ClaimDaily(p, id, SquishSquad.Screens.Prof.DayKey(now()));
+                    if (c == null) return;
+                    foreach (var kv in c.Update) p[kv.Key] = kv.Value;
+                    p["coins"] = SquishSquad.Screens.Prof.Num(p["coins"]) + c.Coins;
+                    v.SetProfile(p);
+                }, 350);
+                v.OnClaimChest = () => t.SetTimeout(() =>
+                {
+                    var c = Progression.ClaimChest(p, SquishSquad.Screens.Prof.DayKey(now()));
+                    if (c == null) return;
+                    foreach (var kv in c.Update) p[kv.Key] = kv.Value;
+                    p["coins"] = SquishSquad.Screens.Prof.Num(p["coins"]) + c.Coins + (c.Reward.Kind == "coins" ? c.Reward.Amount : 0);
+                    v.SetProfile(p);
+                }, 350);
+                t.SetTimeout(() =>
+                {
+                    var at = v.Center(chest ? "open" : "claim-" + Progression.ChallengesFor(SquishSquad.Screens.Prof.DayKey(now()))[1].Id);
+                    if (at == null) { Console.WriteLine("nothing to claim"); return; }
+                    v.Down(at.Value.x, at.Value.y); v.Up(at.Value.x, at.Value.y);
+                }, 1200);
+                return v;
+            }
+            // (render only, 2026-12-15) the "challenge complete" pop-up over a page, shown at 300 ms: one challenge
+            // (3 of 6 done), and the last one (all six; no CLAIM!: App/DailyPopup's takes no touches)
+            case "scr-popup": case "scr-popup-all":
+            {
+                var pv = new PopupPreview { P = new ChallengePopupView(W, H, t), W = W, H = H };
+                t.SetTimeout(() => { if (preview == "scr-popup") pv.P.Show("Earn 200 coins squishing", Progression.CHALLENGE_COINS, 3, 6); else pv.P.Show("Squish 80 times", Progression.CHALLENGE_COINS, 6, 6); }, 300);
+                return pv;
+            }
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
             // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
@@ -39,5 +78,46 @@ static partial class Program
             }
         }
         return null;
+    }
+
+    /// <summary>A made-up player for the daily sheet when no shot gives one (render): 12,450 coins; today's first game
+    /// challenge claimed, the second done (CLAIM), the third part-way; the Crib's part-way, done, not begun. "ready": all
+    /// six claimed (OPEN); "done": the chest opened too.</summary>
+    static Dictionary<string, object> DailyPlayer(string preview, DateTime now)
+    {
+        string date = SquishSquad.Screens.Prof.DayKey(now);
+        var ch = Progression.ChallengesFor(date);
+        var prog = new Dictionary<string, object>();
+        var claimed = new Dictionary<string, object>();
+        bool all = preview != "scr-daily";
+        for (int i = 0; i < ch.Count; i++)
+        {
+            var c = ch[i];
+            double p = all ? c.Goal : i switch { 0 => c.Goal, 1 => c.Goal, 2 => 0, 3 => Math.Max(1, c.Goal - 1), 4 => c.Goal, _ => 0 };
+            if (c.Ev == "squish" && !all && i != 0) p = Math.Floor(c.Goal * 0.6);
+            prog[c.Ev] = (double)p;
+            if (all || i == 0) claimed[c.Id] = true;
+        }
+        return new Dictionary<string, object>
+        {
+            ["coins"] = 12450.0, ["level"] = 5.0, ["pxp"] = 900.0,
+            ["daily"] = new Dictionary<string, object> { ["date"] = date, ["prog"] = prog, ["claimed"] = claimed, ["chest"] = preview == "scr-daily-done" },
+            ["streak"] = 2.0, ["lastFull"] = preview == "scr-daily-done" ? date : SquishSquad.Screens.Prof.DayKey(now.AddDays(-1)),
+        };
+    }
+
+    sealed class PopupPreview : IScreenView
+    {
+        public ChallengePopupView P; public float W, H;
+        string _bg;
+        public List<SquishSquad.Ui.Screens.ScreenPiece> Pieces()
+        {
+            var l = new List<SquishSquad.Ui.Screens.ScreenPiece> { Kit.Piece("bg", _bg ??= Kit.PageBg(W, H), W, H, 0, 0, 1, null, 0) };
+            l.AddRange(P.Pieces());
+            return l;
+        }
+        public void Down(float x, float y) { }
+        public void Move(float x, float y) { }
+        public void Up(float x, float y) { if (P.Hit(x, y)) P.Tap(); }
     }
 }

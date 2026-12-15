@@ -28,6 +28,7 @@ namespace SquishSquad.App
                 if (!earned) return;
                 Audio.Snd.Play("adDone");
                 cb?.Invoke();
+                AdHook.Earned?.Invoke();
             });
         }
 

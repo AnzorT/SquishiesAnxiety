@@ -76,6 +76,10 @@ namespace SquishSquad.House
         /// PlayIdle). The rig's answer (NativeRig); false without one.</summary>
         public Func<HouseCreature, bool> Fidg = c => false;
         public Action<HouseCreature> PlayIdle;
+        /// <summary>A friend the player sent started one of the Crib's daily-challenge activities (2026-12-15): its event,
+        /// "bath", "feed", "sleep", "dance", "tv" or "play" (Screens/Common/Progression.cs CRIB). Counted when the friend
+        /// gets there and starts, not when sent; the squad's own wandering never calls it.</summary>
+        public Action<string, HouseCreature> OnCare;
         /// <summary>Something done in the house, for the achievements (2026-12-11; Screens/Achievements/Achieve.House):
         /// "act.&lt;mode&gt;", "buy.&lt;room&gt;.&lt;tier&gt;", "reno", "vac", "tv", "movie", "kick", "shell", "fish", "surf",
         /// "water", "dj", "game". The screen wires it; nothing here depends on it.</summary>

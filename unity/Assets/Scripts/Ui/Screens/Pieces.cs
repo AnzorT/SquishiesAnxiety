@@ -17,6 +17,10 @@ namespace SquishSquad.Ui.Screens
         /// <summary>Instead of Svg: a picture shown as it is (a Resources texture's path), W x H dp: nothing drawn, so a
         /// run of them is a frame-by-frame animation (the start-up screen's squishies, 2026-11-30).</summary>
         public string Picture;
+        /// <summary>Instead of Svg: one CSS colour over the W x H box (a dim, a veil): a 1 x 1 texture stretched
+        /// (UiPiece.SetColor), nothing drawn (OPTIMIZATION.md: a whole-screen solid as an SVG goes through a
+        /// screen-sized 4x MSAA target; 2026-12-15, the daily challenges' dim).</summary>
+        public string Solid;
         /// <summary>Kept on the device after its first drawing (UiPiece.KeepOnDevice): a big picture drawn from the same
         /// markup every time.</summary>
         public bool Keep;
@@ -92,9 +96,10 @@ namespace SquishSquad.Ui.Screens
             int n = 0;
             foreach (var p in pieces)
             {
-                if (p.Slot || (string.IsNullOrEmpty(p.Svg) && p.Picture == null) || p.Opacity <= 0) continue;
+                if (p.Slot || (string.IsNullOrEmpty(p.Svg) && p.Picture == null && p.Solid == null) || p.Opacity <= 0) continue;
                 var pre = "q" + (n++) + "-";
-                var svg = p.Picture != null ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{p.Picture}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>" : p.Svg;
+                var svg = p.Solid != null ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><rect x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" fill=\"{p.Solid}\"/></svg>"
+                    : p.Picture != null ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{p.Picture}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>" : p.Svg;
                 int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>");
                 var inner = svg.Substring(a, b - a).Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
                 var m = p.Transform;

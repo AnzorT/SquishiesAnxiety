@@ -3,6 +3,73 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Daily Challenges: redesigned, 100 coins a challenge and 500 for all, the popup, the claim (2026-12-15, branch `claude/eloquent-davinci-h9b8cp`)
+
+The user (2026-12-15): a new look for the daily challenges, 100 coins for every challenge and 500 once they're all done (first 500 each; changed the same day), a popup with an animation when
+one is done (on the last one: "go to Daily Challenges to claim"), and a claim that adds the coins to the total with an
+animation.
+- **Rewards**: every challenge pays `CHALLENGE_COINS` = 100 (`Progression.cs`, `SquishRules.cs`, and `src/progression.js`
+  for the RN app; its test expects 100). The chest, opened once all six are done and claimed, pays `CHEST_COINS` = 500
+  (was 250) + 100 XP + the streak's reward.
+- **The sheet** (`Screens/Daily/DailySheetView.cs`, rewritten, same API): a wood board with gold studs and a cream
+  striped paper; a header with a medal, "Daily Challenges", the "New in" timer, the coin counter and the close button;
+  two columns (In Squish Squad / In the Crib), each row a medal badge per challenge kind, its title, a candy bar, x / y,
+  "+25 XP" and on the right a "100" coin chip, a glowing CLAIM, or a green CLAIMED stamp; the chest strip at the foot
+  (the chest, 6 pips, OPEN / OPENED / n/6).
+- **The claim**: CLAIM (or OPEN) bursts gold rays, "+100" rises off the row (the chest's "+500"), 10 coins burst out and arc one after another
+  into the counter, which rolls up in round steps (5 for 100, 25 for 500) and bumps at each landing (`coin` dings,
+  `coinShower`, haptics), the row flashes gold and the CLAIMED stamp thumps down. The counter never jumps when the
+  write comes back (the claimed coins are counted as landed, `ShownCoins`); a write that never comes back is undone
+  after 6 s.
+- **The popup** (`Screens/Daily/ChallengePopupView.cs`, played by `App/DailyPopup` over every screen): a banner drops in
+  at the top with a star medal, rays, confetti, "Challenge Complete!", the challenge, 6 pips and "+100"; on the last one
+  "All Challenges Done!" with a trophy, "Go to Daily Challenges to claim your coins!" and "+500" (the menu opens the
+  sheet the next time it's up: `DailyNotice.ClaimAsked`, `MenuScreen.OpenDailyIfAsked`). Played the achievements' way
+  (the user: "play it no matter which screen we are ... do it like achievements"): its own world (x = 76000) and camera
+  (depth 61, over every screen's, games' own cameras too), on only while it shows; no touches (no CLAIM! pill, the game
+  under it goes on); it waits for the start-up screens, LEVEL UP, NEW GAME UNLOCKED! and an achievement, and
+  achievements wait for it (`AchievementUnlockHost.Holding`). (A centred achievements-style moment was tried the same
+  day and dropped: the user kept the banner.)
+- **The coin**: the sheet, its flying coins and the popup draw the game's coin, the cat coin of the menu's coin counter
+  (`Menu/hud/pill-coins`, as the Shop and `PurseFly`), not the old star coin. The all-done banner's chip shows the
+  chest's 500.
+- The menu has no Daily Challenges button: the sheet opens from the streak intro (once a day) and as above. OPEN CRIB
+  now opens the house.
+- Checked offline (`screens-test render`: scr-daily, scr-daily-claim, scr-daily-chest, scr-popup, scr-popup-all; the
+  Unity scripts compiled against UnityEngine 2021.3, only the known PerfLog / Handheld errors). `render` and the shots
+  now list a view's pieces every 16 ms frame, as the app does (the sheet brings its pieces in over its first 4 frames).
+- `OPTIMIZATION.md`, offline (`screens-test bench <preview> <from> <to>`, this PC, not the A15): open, old 0.55 ms and
+  340 KB a frame of `Pieces()` → 0.004 ms and 2.4 KB; opening, old 11 pieces drawn in one frame (a whole-screen SVG dim)
+  → at most 8 in a frame over 4 frames (the dim a solid); a claim at most 2 pieces drawn in a frame (the coins, burst,
+  stamp and "+100" drawn ahead, unseen, one a frame); the popup at most 3. Left: the row list is one piece drawn again
+  when a row changes (3 times in a claim, ~6 ms of layout and markup here).
+- [ ] **Measure on the A15** (`tools/unity/perf/lab.sh`): the sheet open and a claim; the popup in Squish Time.
+- [ ] **See it in the Editor / on the phone**: the popup over Squish Time, the house and a game with its own camera; the
+  sheet opening after the day's last; the claim's sounds.
+- **Every challenge counts now** (the user, same day: "hook up the crib and bonus video challenges"). One place takes
+  the events, `App/DailyProgress.Note(ev, n)`: today's bump as `bumpDaily`, written with `cribCare` (a Crib event) and
+  the XP (squishes), built on the profile feed's copy so bumps close together add up.
+  - Squish Time: `squish`, `earn` (as before, now through it).
+  - The house (`HouseActions.CARE` → `OnCare`, raised when a friend starts the act, from the wheel, a piece, a seat or
+    the beach): bath (bath, sauna, shower, wash, splashing in the bathroom), feed (feed, snack, cook, dine, treat),
+    sleep (nap), dance (dance, perform), tv (watching from a seat; a Movie Room film: each seated friend once a film,
+    `MovieShow.Seen`), play (play, dig, bounce, slide, swing, ride, splash, build, surf, swim, fish, shell). Friends
+    wandering on their own never count. Also the house's games: the feeding game (each meal eaten), the bath game
+    (each friend washed, once a visit), Shh! Sleepover (one a friend rested), a yard game started (`YardScreen.Started`),
+    the Dance Club's games (a round: each friend who played it, Beat Battle → dance, the others → play).
+  - The bonus video: any rewarded video watched to the end (`Ui/AdHook.Earned`, raised by `App/Ads`): a revive, a hint,
+    the spin. Not with Remove Ads (no video plays). The RN app counted only the ×N coin video, which Unity hasn't got.
+  - Each act counts every time, the same friend too: the day's goals are random (up to 3 or so) and can be more than the
+    squad has, so distinct friends aren't kept (as the RN app's bump).
+- **The popup plays over every screen** (above). Offline (`screens-test bench scr-popup`): ~0.014 ms and ~5 KB a frame
+  while it shows, at most 3 pictures drawn in a frame; nothing at all when it isn't; its pictures freed after.
+- Checked offline: `house-test care` (each wheel room gives its event once, the living room's TV, two dances in a row =
+  one, a minute of wandering = nothing; on the lv12 and decorated fixtures), `house-test needs`, the rules against
+  `src/progression.js` (`squish-test rules`: 400 dates' challenges, 3000 bumps of all 9 events, 0 differ), the Unity
+  scripts compiled (only the known errors). Not checked: a theater film (no fixture has one synced).
+- [ ] **See it in the Editor / on the phone**: a Crib act or a video finishing a challenge, the popup over the house and
+  a game.
+
 ## The user's HUD and polish list of 2026-12-15 (on `develop`)
 
 - **Yard and park HUDs**: a coin pill whose coin bumps, 3 hearts in the top middle, counters with icons (Penalty Kick

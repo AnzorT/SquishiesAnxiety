@@ -103,6 +103,10 @@ namespace SquishSquad.Menu
             SquishSquad.Backend.OfflineWallet.Load = () => PlayerPrefs.HasKey(OfflineCoinsKey) ? PlayerPrefs.GetString(OfflineCoinsKey) : null;
             SquishSquad.Backend.OfflineWallet.Store = v => { PlayerPrefs.SetString(OfflineCoinsKey, v); PlayerPrefs.Save(); };
             SquishSquad.Backend.OfflineWallet.Changed += OfflineChanged;
+            // the daily challenges' events from anywhere (the house, a bonus video) and their pop-up over every screen
+            // (2026-12-15: Screens/Daily/DailyProgress, DailyPopup)
+            SquishSquad.App.DailyPopup.Ensure();
+            SquishSquad.App.DailyProgress.Install();
         }
 
         // ---- the first time (2026-11-30): made over some frames behind what was up (the splash, the sign in: AppFlow keeps it till
@@ -537,12 +541,33 @@ namespace SquishSquad.Menu
             s.OnOpenDaily = () =>
             {
                 CloseScreen(s);
-                BeforeGame();
-                var d = SquishSquad.Screens.DailySheetScreen.Create(transform, p.Profile, p.Fb, p.Uid);
-                d.OnExit = () => CloseScreen(d);
-                _game = d;
+                OpenDailySheet(p);
             };
             _game = s;
+        }
+
+        // The Daily Challenges sheet, over the menu (drawn on under its dim: the sheet covers only part of it). OPEN CRIB
+        // takes the player into the house.
+        void OpenDailySheet(CharactersPageLink.Player p)
+        {
+            BeforeGame();
+            _view.Shown = true;
+            var d = SquishSquad.Screens.DailySheetScreen.Create(transform, p.Profile, p.Fb, p.Uid);
+            d.OnExit = () => CloseScreen(d);
+            d.OnOpenCrib = () => { CloseScreen(d); if (!_view.GoHome(NowMs, ShowHouse, StartHouseLoad)) OpenHouse(); };   // (as the HOME tab)
+            _game = d;
+        }
+
+        // The "All Challenges Done!" pop-up (Squish Time) sent the player here to claim (2026-12-15): Daily Challenges,
+        // once, as soon as the menu is up with nothing over it.
+        void OpenDailyIfAsked()
+        {
+            if (!SquishSquad.Screens.DailyNotice.ClaimAsked) return;
+            if (_introRunning || _game != null || _page != null || _bones != null || _levelUp != null || _view == null || _houseOpening) return;
+            var p = CharactersPageLink.Get();
+            if (p?.Profile == null) return;
+            SquishSquad.Screens.DailyNotice.ClaimAsked = false;
+            OpenDailySheet(p);
         }
 
         // ---- the LEVEL UP screen (Screens/LevelUp, App.js's level-up card) --------------------------------------------------
@@ -866,6 +891,7 @@ namespace SquishSquad.Menu
             if (_opening != null) { if (_opening.MoveNext()) return; _opening = null; }
             StartIntro();
             CheckDaily();
+            OpenDailyIfAsked();
             CheckLevelUp();
             TickBones();
             if (_game != null || _bones != null) return;   // (the game reads its own touches; the stand-in covers the menu)

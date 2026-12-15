@@ -51,6 +51,7 @@ static partial class Program
             case "markup": return Markup(only);
             case "starters": return Starters();
             case "needs": return NeedsCheck.Run();
+            case "care": return CareCheck.Run();
             case "games": return GamesCheck.Run();
             case "dancecat": return DanceCat.Run();
             case "foodcat": return FoodCat.Run(args.Length > 1 ? args[1] : Path.Combine(Repo, "tools/unity/house-test/out/foodcat"));
