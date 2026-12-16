@@ -167,7 +167,8 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   xp-collage.py`), decoded off the main thread while LEVEL UP is up and let go as it leaves (OPTIMIZATION.md).
 - The rooms' levels (done): Cribfluf 2 (the menu's CRIBFLUF is locked below it, a toast), kitchen 3, bathroom 4,
   bedroom 5; a room once open stays open. The living room's exported shell is keyed with the new door locks.
-- Offline previews: `scr-tut-xp`, `scr-tut-games`, `scr-tut-house` (screens-test render); LEVEL UP 1 → 2:
+- Offline previews: `scr-tut-xp`, `scr-tut-games`, `scr-tut-house` (screens-test render), `scr-tut-step3` (the whole step on
+  one clock, LEVEL UP included: screens-test movie; `TUT_BG1` / `TUT_BG2` a menu screenshot at level 1 / 2); LEVEL UP 1 → 2:
   `levelup-test frames <dir> 1 2 <ms>`.
 
 ## Still open
