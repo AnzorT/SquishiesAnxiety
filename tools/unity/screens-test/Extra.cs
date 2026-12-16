@@ -263,7 +263,11 @@ static partial class Program
                 if (Bg.EndsWith("menu-a15") || Bg.Contains("menu-lv")) Wallet(l);
                 if (LU != null) l.AddRange(LU.Pieces());
             }
-            else l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "bg", Solid = Environment.GetEnvironmentVariable("TUT_OVERBG") ?? "#ffffff", W = W, H = H, Margin = 0 });
+            else
+            {
+                l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "bg", Solid = Environment.GetEnvironmentVariable("TUT_OVERBG") ?? "#ffffff", W = W, H = H, Margin = 0 });
+                LU?.Pieces();   // (not drawn on this layer, but its clock runs on as the app's: its close, OnDone)
+            }
             var pieces = V.Pieces();
             bool after = false;
             foreach (var p in pieces)
