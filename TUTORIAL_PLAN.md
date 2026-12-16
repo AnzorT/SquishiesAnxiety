@@ -159,15 +159,18 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   never twice), then once the write is back LEVEL UP 1 → 2 over the menu (`MenuScreen.TutorialLevelUp`: claimed on the
   server as ever, `levelClaim` paying level 2's 300 coins; a test offline and in the lab). Its cards: the 300 coins and
   **Cribfluf** (`levelpass.json` row 2 `room-cribfluf`, its card picture made with `shop-test card`). After it: the crest
-  again ("Every new *level* brings *prizes*..."), the games collage with Mittens at the right ("Earn *XP* by playing
-  games: Squish Time, the park, the yard, the club and the puzzles!", then "The better you play, the more *XP*"),
-  CRIBFLUF lit ("level 2 opened *Cribfluf*"), any tap ends it (`tut` = "4"). A restart: before the XP, from the crest;
+  again ("Every new *level* brings *prizes*..."), the games collage with Mittens at the right ("Earn *XP* and *coins* by
+  playing games!", twelve games' cards), the gems (the menu's gems pill lit: "Use them to open *Epic* and *Legendary*
+  chests, or swap them for *coins*"; then a picture of the Shop's Gems page: "Need more *gems*? Get them in the *Shop*,
+  on the *Gems* page!"), CRIBFLUF lit ("level 2 opened *Cribfluf*"), any tap ends it (`tut` = "4"). A restart: before the XP, from the crest;
   after it, LEVEL UP again (`levelGot.2` not set) or the crest after it.
-- The collage: `Resources/Tutorial/xp-games.png.bytes` (1240 x 760, from the game cards: `tools/unity/tutorial/
-  xp-collage.py`), decoded off the main thread while LEVEL UP is up and let go as it leaves (OPTIMIZATION.md).
+- The pictures: `Resources/Tutorial/xp-games.png.bytes` (1240 x 760, twelve game cards: `tools/unity/tutorial/
+  xp-collage.py`) and `gems-shop.png.bytes` (1160 x 560, the Shop's Gems page as the Unity code draws it for a new
+  player, `shop-test render <dir> gems-tut`, framed, its Gems tab ringed: `tools/unity/tutorial/gems-shop.py`), each
+  decoded off the main thread before it shows and let go as it leaves (OPTIMIZATION.md).
 - The rooms' levels (done): Cribfluf 2 (the menu's CRIBFLUF is locked below it, a toast), kitchen 3, bathroom 4,
   bedroom 5; a room once open stays open. The living room's exported shell is keyed with the new door locks.
-- Offline previews: `scr-tut-xp`, `scr-tut-games`, `scr-tut-house` (screens-test render), `scr-tut-step3` (the whole step on
+- Offline previews: `scr-tut-xp`, `scr-tut-games`, `scr-tut-gems`, `scr-tut-gemshop`, `scr-tut-house` (screens-test render), `scr-tut-step3` (the whole step on
   one clock, LEVEL UP included: screens-test movie; `TUT_BG1` / `TUT_BG2` a menu screenshot at level 1 / 2); LEVEL UP 1 → 2:
   `levelup-test frames <dir> 1 2 <ms>`.
 

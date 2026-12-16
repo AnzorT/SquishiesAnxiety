@@ -64,7 +64,7 @@ static partial class Program
             case "scr-tut-all": { var tp = TutPreview.All(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step3": { var tp = TutPreview.Step3(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
-            case "scr-tut-xp": case "scr-tut-games": case "scr-tut-house":
+            case "scr-tut-xp": case "scr-tut-games": case "scr-tut-gems": case "scr-tut-gemshop": case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
@@ -142,7 +142,9 @@ static partial class Program
         // MenuView.RectOf gives it) and the park's middle card (ParkModel.CardBounds on the A15, settled)
         static readonly TutBox PlayBox = new TutBox(49.47f / 2.8125f, 854.66f / 2.8125f, 582.6f / 2.8125f, 175.88f / 2.8125f);
         static readonly TutBox CardBox = new TutBox(298.75f, 64, 475.85f, 279.45f);
-        const float CoinsX = 511, GemsX = 616, PillY = 12.5f;   // (the menu screenshot's pills, measured on it: MenuView.PillsDp)
+        const float CoinsX = 511, GemsX = 616, PillY = 12.5f;
+        // the menu's gems pill (menu.json pill-gems's tap box, px / 2.8125)
+        static readonly TutBox GemsPill = new TutBox(1727.39f / 2.8125f, 35.73f / 2.8125f, 205.89f / 2.8125f, 87.94f / 2.8125f);   // (the menu screenshot's pills, measured on it: MenuView.PillsDp)
 
         public static TutPreview Make(string preview, float w, float h, Ticker t)
         {
@@ -187,7 +189,19 @@ static partial class Program
                 case "scr-tut-games":
                     p.Coins = "400"; p.Gems = "600";
                     v.Dim(true); v.ShowGuide(true, true); v.Collage(true);
-                    t.SetTimeout(() => v.Say("Earn *XP* by playing games: *Squish Time*, the *park*, the *yard*, the *club* and the *puzzles*!", true, true), 300);
+                    t.SetTimeout(() => v.Say("Earn *XP* and *coins* by playing games!", true, true), 300);
+                    break;
+                case "scr-tut-gems":
+                {
+                    p.Coins = "400"; p.Gems = "600";
+                    v.Dim(true); v.Light(GemsPill); v.ShowGuide(true, false);
+                    t.SetTimeout(() => v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*."), 300);
+                    break;
+                }
+                case "scr-tut-gemshop":
+                    p.Coins = "400"; p.Gems = "600";
+                    v.Dim(true); v.ShowGuide(true, true); v.Picture(TutorialView.GemsShopPic, 1160, 560);
+                    t.SetTimeout(() => v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true), 300);
                     break;
                 case "scr-tut-house":
                 {
@@ -298,7 +312,7 @@ static partial class Program
         public LevelUpView LU;
 
         // step 3 end to end on one clock, as App/Tutorial drives it: the crest, the XP, LEVEL UP 1 -> 2 (its COLLECT tapped,
-        // paid 600 ms after), the crest at level 2, the games collage, CRIBFLUF. TUT_BG1 / TUT_BG2: the menu screenshot with
+        // paid 600 ms after), the crest at level 2, the games collage, the gems pill, the Shop's Gems page, CRIBFLUF. TUT_BG1 / TUT_BG2: the menu screenshot with
         // the level 1 / 2 crest (default: the screenshot as it is).
         public static TutPreview Step3(float w, float h, Ticker t)
         {
@@ -328,10 +342,11 @@ static partial class Program
                     double d = t.Now;
                     Console.WriteLine("LEVEL UP done at " + d);
                     t.SetTimeout(() => { v.Dim(true); v.Light(crest); v.ShowGuide(true, false); v.Say("Level 2! Every new *level* brings *prizes* and opens new places and games."); }, 500);
-                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Collage(true); v.Say("Earn *XP* by playing games: *Squish Time*, the *park*, the *yard*, the *club* and the *puzzles*!", true, true); }, 5200);
-                    t.SetTimeout(() => v.Say("The better you play, the more *XP* you get!", true, true), 10700);
-                    t.SetTimeout(() => { v.Collage(false); v.Light(house); v.ShowGuide(true, true); v.Hand(house.Cx, house.Cy); v.Say("And level 2 opened *Cribfluf*: your very own house!"); }, 13900);
-                    t.SetTimeout(() => { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }, 18000);
+                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Collage(true); v.Say("Earn *XP* and *coins* by playing games!", true, true); }, 5200);
+                    t.SetTimeout(() => { v.Picture(null); v.Light(GemsPill); v.ShowGuide(true, false); v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*."); }, 10200);
+                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Picture(TutorialView.GemsShopPic, 1160, 560); v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true); }, 16200);
+                    t.SetTimeout(() => { v.Picture(null); v.Light(house); v.ShowGuide(true, true); v.Hand(house.Cx, house.Cy); v.Say("And level 2 opened *Cribfluf*: your very own house!"); }, 22200);
+                    t.SetTimeout(() => { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }, 26300);
                 };
                 p.LU = lu;
             });

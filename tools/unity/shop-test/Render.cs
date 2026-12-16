@@ -40,6 +40,8 @@ static partial class Program
             var t = new Ticker(0);
             Ticker.Default = t;
             var player = ShopPlayer(earned);
+            // gems-tut: the Gems page as a new player sees it in the tutorial (step 3's picture: 300 coins, 600 gems)
+            if (name == "gems-tut") { tab = "gems"; player["coins"] = 300.0; player["gems"] = 600.0; player.Remove("gemFirst"); }
             if (owned) { player["adsFree"] = true; player["offersBought"] = new Dictionary<string, object> { ["starter"] = true }; }
             var view = new ShopView(player, null, tab, W, H, t, () => T0.AddMilliseconds(t.Now));
             while (t.Now < 2500) { t.Tick(t.Now + 16); Frame(view); }

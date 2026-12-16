@@ -30,7 +30,9 @@ rarities → a Snack Shack Common for 300 coins, its drop forced by the `squad` 
 hasn't got, 1 of 5, never upgraded, once: `tutPaid.chest` → the card and its copies' bar → COLLECT → home, Characters
 lit) and 3 (2026-12-16: "This is your *level*", +200 XP written with `tutPaid.xp2` → LEVEL UP 1 → 2 over the menu,
 its cards the level's 300 coins and **Cribfluf** (new card `room-cribfluf`), COLLECT claims them on the server as ever
-→ the games collage (`Resources/Tutorial/xp-games.png.bytes`, `tools/unity/tutorial/xp-collage.py`) → CRIBFLUF lit).
+→ the games collage, twelve games (`Resources/Tutorial/xp-games.png.bytes`, `tools/unity/tutorial/xp-collage.py`): XP
+and coins → the gems: the menu's gems pill, then the Shop's Gems page (`gems-shop.png.bytes`, `tools/unity/tutorial/
+gems-shop.py`) → CRIBFLUF lit).
 **The rooms' levels moved**: Cribfluf 2 (the menu's CRIBFLUF says "Cribfluf opens at level 2" below it), kitchen 3
 (was 2), bathroom 4, bedroom 5 (was 6), in `house-cat.json`, `levelpass.json`'s rows, `HeadingNight.ROOMS` and
 `export-house.mjs` (`ROOM_LEVELS`); a room once open stays open (`HouseSave.IsOpen` no longer checks the level). New accounts get `tut = "0"` (`UserData.CreateUserProfile`, the OAuth

@@ -4,7 +4,7 @@
 // 2D, earn 100 coins, back out), step 2 (home from the park, the Shop: the groups' chests and their rarities, a Snack
 // Shack Common bought with the 300 coins, its card and copies' bar, COLLECT, home: Characters) and step 3 (the XP for
 // level 2 given, LEVEL UP with Cribfluf's card and the level's 300 coins, the level crest, the games collage: where XP
-// comes from, CRIBFLUF lit). The steps after
+// and coins come from, the gems and the Shop's Gems page, CRIBFLUF lit). The steps after
 // are TUTORIAL_PLAN's next phases: a profile at a step this build doesn't have yet runs nothing (the app as before).
 //   Who: a new account (UserData.CreateUserProfile and the server's sign-in with a provider write `tut: "0"`); an old
 //   profile has no `tut` and never gets it. Settings' Replay (developer mode) writes "start": step 0 again, the gift not
@@ -203,6 +203,7 @@ namespace SquishSquad.App
             _host?.Dispose(); _host = null;
             _view = null;
             ScreenHost.ForgetPictures(TutorialView.CollagePic);
+            ScreenHost.ForgetPictures(TutorialView.GemsShopPic);
         }
 
         void Fit()
@@ -461,15 +462,27 @@ namespace SquishSquad.App
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
                     v.Collage(true);
-                    v.Say("Earn *XP* by playing games: *Squish Time*, the *park*, the *yard*, the *club* and the *puzzles*!", true, true);
+                    v.Say("Earn *XP* and *coins* by playing games!", true, true);
+                    ScreenHost.DecodeAhead(new[] { TutorialView.GemsShopPic });
                     break;
-                case "games2":
-                    v.Say("The better you play, the more *XP* you get!", true, true);
+                // the gems (the user, 2026-12-16: "talk about the gems currency and show ... they can purchase them via the
+                // shop with the image of their screen in the shop"): the menu's gems pill, then the Shop's Gems page
+                case "gems":
+                {
+                    var b = PieceBox("pill-gems");
+                    v.Picture(null); v.Dim(true); v.Light(b); v.Hand(null, null); v.ShowGuide(true, false);
+                    v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*.");
+                    break;
+                }
+                case "gems-shop":
+                    v.Light(null); v.ShowGuide(true, true);
+                    v.Picture(TutorialView.GemsShopPic, 1160, 560);
+                    v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true);
                     break;
                 case "house":
                 {
                     _allow = Nothing;
-                    v.Collage(false);
+                    v.Picture(null);
                     var b = MenuBox("home");
                     v.Dim(true); v.Light(b); v.ShowGuide(true, b.HasValue && b.Value.Cx < _w / 2);
                     if (b.HasValue) v.Hand(b.Value.Cx, b.Value.Cy); else v.Hand(null, null);
@@ -667,8 +680,9 @@ namespace SquishSquad.App
                     if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400 && m.TutorialCanStart) Go("level");
                     break;
                 case "level": if (tap) Go("games"); break;
-                case "games": if (tap && Since > 500) Go("games2"); break;
-                case "games2": if (tap) Go("house"); break;
+                case "games": if (tap && Since > 500) Go("gems"); break;
+                case "gems": if (tap) Go("gems-shop"); break;
+                case "gems-shop": if (tap && Since > 500) Go("house"); break;
                 case "house": if (tap && Since > 400) Go("end"); break;
             }
         }
@@ -684,6 +698,12 @@ namespace SquishSquad.App
         TutBox? MenuBox(string tap)
         {
             var r = MenuScreen.Instance?.TutorialRect(tap);
+            return r.HasValue ? Dp(r.Value) : (TutBox?)null;
+        }
+
+        TutBox? PieceBox(string id)
+        {
+            var r = MenuScreen.Instance?.TutorialPieceRect(id);
             return r.HasValue ? Dp(r.Value) : (TutBox?)null;
         }
 

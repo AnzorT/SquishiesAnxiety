@@ -127,6 +127,8 @@ namespace SquishSquad.Menu
         public (double coins, double gems)? HudNumbers => _view != null ? (_view.Hud.Coins, _view.Hud.Gems) : ((double, double)?)null;
         /// <summary>A HUD button's box (its tap: "play", "shop", "characters", ...), screen px from the top-left.</summary>
         public Rect? TutorialRect(string tap) => _view?.RectOf(tap);
+        /// <summary>The tap box of the menu's piece `id` ("pill-gems"), px (the tutorial lights it).</summary>
+        public Rect? TutorialPieceRect(string id) => _view?.RectOfPiece(id);
         /// <summary>The park's back button, screen px from the top-left (null: not in the park).</summary>
         public Rect? ParkBackRect()
         {
