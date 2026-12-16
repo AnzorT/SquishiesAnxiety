@@ -39,7 +39,7 @@ namespace SquishSquad.Menu
         /// <summary>The open doorway (its light already on: main-menu.js doorOpen) and the two porch lamps.</summary>
         public static readonly Win[] HDOOR = { Aw(488, 247, 24, 53, 34), Cw(476, 250.5f, 5), Cw(524, 250.5f, 5) };
         /// <summary>The rooms with windows, by the level each opens at (main-menu-scene.js ROOMS).</summary>
-        public static readonly (string room, int lv)[] ROOMS = { ("living", 1), ("kitchen", 2), ("bathroom", 4), ("bedroom", 6), ("dance", 11), ("movie", 12) };
+        public static readonly (string room, int lv)[] ROOMS = { ("living", 1), ("kitchen", 3), ("bathroom", 4), ("bedroom", 5), ("dance", 11), ("movie", 12) };
 
         public sealed class Light
         {

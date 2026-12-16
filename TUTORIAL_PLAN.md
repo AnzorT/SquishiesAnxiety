@@ -1,7 +1,7 @@
 # The first-run tutorial and the mini games' video popup: the plan (2026-12-15)
 
-Agreed with the user step by step (2026-12-15). **Built: phase 1, steps 0 and 1 and the Squish Time tap / hold coins**
-(see "Built so far" below); steps 2-8, the game changes and the video popup are not built yet. Mockups: the tutorial look (the real
+Agreed with the user step by step (2026-12-15). **Built: steps 0-3 and the Squish Time tap / hold coins**
+(see "Built so far" below); steps 4-8, the game changes and the video popup are not built yet. Mockups: the tutorial look (the real
 animated Mittens at the side of the screen, the bubble by his mouth, his mouth moving as the text types, the rest of the
 screen dimmed with the target lit, a hand tapping it) and the "video is coming" popup in the mini games.
 
@@ -129,7 +129,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
   the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
   till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
-- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (2 since phase 2: a player saved past it plays on
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (5 since phase 5: a player saved past it plays on
   as before and picks the tutorial up at that step once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
 - Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
@@ -153,8 +153,87 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   the real Shop and chest code (frames and a still of each part; `TUT_LAYER` / `TUT_RIGLOG` as screens-test's, for the
   live rig).
 
+**Phase 3 (2026-12-16): step 3, level 2.**
+- `App/Tutorial.cs`: Characters' tap goes on into step 3: the level crest lit ("This is your *level*. Here's a bonus:
+  *200 XP*..."), the XP written (`GiveXp`: what reaches `XpToReach(2)`, with `level` 2 and `tutPaid.xp2`, in one write,
+  never twice), then once the write is back LEVEL UP 1 → 2 over the menu (`MenuScreen.TutorialLevelUp`: claimed on the
+  server as ever, `levelClaim` paying level 2's 300 coins; a test offline and in the lab). Its cards: the 300 coins and
+  **Cribfluf** (`levelpass.json` row 2 `room-cribfluf`, its card picture made with `shop-test card`). After it: the crest
+  again ("Every new *level* brings *prizes*..."), the games collage with Mittens at the right ("Earn *XP* and *coins* by
+  playing games!", twelve games' cards, then "There are over *12 games* to explore in *Squish Squad*!"), the gems (the menu's gems pill lit: "Use them to open *Epic* and *Legendary*
+  chests, or swap them for *coins*"; then a picture of the Shop's Gems page: "Need more *gems*? Get them in the *Shop*,
+  on the *Gems* page!"), CRIBFLUF lit ("level 2 opened *Cribfluf*"), a tap goes on into step 4 (`tut` = "4"). A restart: before the XP, from the crest;
+  after it, LEVEL UP again (`levelGot.2` not set) or the crest after it.
+- The pictures: `Resources/Tutorial/xp-games.png.bytes` (1240 x 760, twelve game cards: `tools/unity/tutorial/
+  xp-collage.py`) and `gems-shop.png.bytes` (1160 x 560, the Shop's Gems page as the Unity code draws it for a new
+  player, `shop-test render <dir> gems-tut`, framed, its Gems tab ringed: `tools/unity/tutorial/gems-shop.py`), each
+  decoded off the main thread before it shows and let go as it leaves (OPTIMIZATION.md).
+- The rooms' levels (done): Cribfluf 2 (the menu's CRIBFLUF is locked below it, a toast), kitchen 3, bathroom 4,
+  bedroom 5; a room once open stays open. The living room's exported shell is keyed with the new door locks.
+- Offline previews: `scr-tut-xp`, `scr-tut-games`, `scr-tut-gems`, `scr-tut-gemshop`, `scr-tut-house` (screens-test render), `scr-tut-step3` (the whole step on
+  one clock, LEVEL UP included: screens-test movie; `TUT_BG1` / `TUT_BG2` a menu screenshot at level 1 / 2); LEVEL UP 1 → 2:
+  `levelup-test frames <dir> 1 2 <ms>`.
+
+**Phase 4 (2026-12-16): step 4, Cribfluf and level 3.**
+- `App/Tutorial.cs`: CRIBFLUF lit ("Tap *CRIBFLUF* to go in!"), the walk in; once the house is settled
+  (`HouseScreen.Settled`): the welcome ("This is the *living room*"), its rooms ("New *levels* open them!"), the map's
+  button lit, the map ("Tap a room to go there. A room with a *lock* opens at a new *level*"), its living room lit
+  (back to it), then the goal "Fix up the living room" 0/3: for the wall LIV-001 (30), the floor LIV-005 (45) and the
+  ceiling LIV-009 (70) in turn, the drawer's tab, its Catalog button, the Catalog's tab (Floor, Ceiling), the card's
+  BUY, the detail's Buy, Put it up (the room shows it), each lit in turn and only it taps. Then "Your living room looks
+  great! Here's *300 XP*..." (`GiveXp(3, "xp3")`), LEVEL UP 2 → 3 over the house **held**
+  (`MenuScreen.TutorialLevelUp(2, 3, held: true)`: the level's unlocks only, the Kitchen and Feed the Squad, AWESOME!;
+  its road prize, a chest, is neither shown nor claimed: it waits on the Level Road), the Catalog sells at level 3 at
+  once (`HouseScreen.SetLevel`), "Level 3 opened the *kitchen* and a new game: *Feed the Squad*!", then `tut` = "5".
+  Coins: 300 → 155. A restart: CRIBFLUF again; in the house, on from what's up (the XP paid: level 3's line).
+- The house's side: `HouseScreen.TutorialRect(what)` (the map button, the drawer's tab and Catalog button, the map's
+  rooms, the Catalog's tabs, card buttons, Buy and Put it up, in screen px), `Settled`, `MapOpen` / `MapUp`,
+  `DrawerOpen`, `CatalogOpen` / `CatalogCat` / `CatalogDetail`, `Owns` / `IsUp`, `SetLevel`; its touches skip a press
+  `Tutorial.Blocks` takes (and the latch while a room comes in), its back is off (`BlocksBack`). `MenuScreen.House`;
+  `TutorialLevelUp` comes up over the house too (the house stands still under it).
+- The catalog's levels (done for the living room): its wall, floor and ceiling LIV-001 / 005 / 009 at 2, every other
+  living room item at 3 at the least (`catalog.json`; `tools/unity/house/export-house.mjs` `tutorialLevel`).
+- Level 3's card for Feed the Squad: `levelpass.json` `game-feed` (row 3: `room-kitchen`, `game-feed`), its picture
+  from the game's poster with `shop-test card`.
+- The bubble's lines no longer break between a highlighted word and what follows it with no space ("*walls*, a"):
+  `Ui/Screens/TextFlow`, as Chrome.
+- Offline: `house-test tutshots <dir>` draws the house as the step sees it (the living room bare and with each surface
+  up, the map at level 2, the Catalog's spreads and details as .svg, `boxes.json` its taps); `scr-tut-step4` (screens-test
+  movie, `TUT_HOUSE`: those composed with the house's HUD at 2340 x 1080) films the step.
+
+**Phase 5 (2026-12-16): step 5, the kitchen, Feed the Squad and the question.**
+- `App/Tutorial.cs`: after level 3's line, the map's button lit ("Let's go to your new *kitchen*!"), the map's kitchen,
+  then "This is your *kitchen*!... no *fridge* yet" (goal "Buy a fridge"), "A fridge opens a new game: *Feed the
+  Squad*!", and step 4's Catalog phases for the Mini Fridge (KIT-015, Electronics, 125: coins 155 → 30). Its Buy opens
+  Feed the Squad: NEW GAME UNLOCKED! (`HouseShop.BuyR` → `HouseScreen.ShowUnlock`), its LATER lit ("We'll play it in a
+  moment"), then the detail's **Place it** (a bought piece of a start slot goes to its start spot: `HouseSave.PlaceStart`,
+  the Catalog closes). The needs card lit with Food alone ("This is *Mittens*'s *Food* bar...", "The *Bath* and *Sleep*
+  bars come later"), the food picture (`Resources/Tutorial/food-catalog.png.bytes`: the Catalog's Food tab ringed,
+  `tools/unity/tutorial/food-catalog.py`; "Your kitchen came with *5* of each starter food..."), FEED SQUAD lit, the
+  game's card, Mittens on WHO'S HUNGRY?, then the carrot (the starter he likes least: "Yuck! ... dislikes others", "One
+  it dislikes takes a little *off*!": the lowest level takes 5 off), a free fish (his favourite, once: "Give it a
+  try"), "Mittens *loves* it! See how much the bar went up?" (+22), the game closed, and the question: **Show me
+  more** (`tut` = "6": step 6, not built yet) or **Skip tutorial**: "Here's a head start: *level 5*, a free *bathtub* and
+  a free *bed*!" (`GiveXp(5, "skip")`), LEVEL UP 3 → 5 (level 4's 400 coins, level 5's 30 gems, the bathroom, Bubble
+  Scrub, tier 1, the bedroom, Shh! Sleepover), the tub and bed given at their start spots (`HouseScreen.GiveStarters`),
+  NEW GAME UNLOCKED! for Bubble Scrub and Shh! Sleepover ("A gift: a bathtub for your bathroom!"; LATER lit), the
+  goodbye, and `tut` = "done". A restart: the kitchen (the fridge bought: the needs card on), a skip already paid goes
+  on from the gifts.
+- The house: a new kitchen, bathroom and bedroom no longer get the fridge, tub and bed (`HouseSave.Bought`: their start
+  slots are skipped; `GiveStart` / `PlaceStart` put them at their spots). Feed the Squad opens with any fridge owned
+  (`HouseFood.FeedOpen`), Bubble Scrub with any tub (`HouseBath.Open`), Shh! Sleepover with any bed; buying the
+  first fridge or tub shows NEW GAME UNLOCKED like the bed's and the yard's (`feed-lock` / `bath-lock` posters). The
+  catalog's levels: KIT-015 3, BTH-015 4, BED-015 5, everything else in those rooms one more at the least.
+- The needs: a need is locked until its game opens (`HouseNeeds.Gate`: Food by a fridge, Bath by a tub, Sleep by a bed);
+  locked, it stays full, it's not on the needs card (its height follows its rows, `HouseNeedsCard.HeightFor`) and no
+  reminder is planned for it (`NeedsPlan` skips it: the server's reminders come from the app's plan, so it sends none).
+- Level 4's and 5's cards for Bubble Scrub and Shh! Sleepover (`levelpass.json` `game-bath`, `game-sleepover`).
+- Offline: `house-test tutshots` also draws the kitchen (bare, the fridge in), its Catalog, the map at level 3, FEED
+  SQUAD and the needs card; `feed-test video` with `FEED_TUT=1` (the tutorial's foods, `FEED_AT` / `FEED_FISH`) and
+  `feed-test tutflow`; `unlock-test seq` (a reveal's frames over a picture: cases `fridge`, `tubgift`, `bedgift`);
+  `scr-tut-step5` (screens-test movie: the step end to end over those).
+
 ## Still open
 
 - The real ad unit ids (today: Google's test unit).
 - Each mini game's step-up points.
-- The art: the XP games collage, the catalog's food location picture.

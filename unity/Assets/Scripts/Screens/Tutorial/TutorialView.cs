@@ -249,8 +249,58 @@ namespace SquishSquad.Screens
         /// <summary>The chest goes (fades and shrinks away).</summary>
         public void EndGift() { if (_giftAt >= 0 && _endAt < 0) _endAt = Now; }
 
+        // ---- a choice: two buttons side by side under the middle of the screen (step 5: finish the tutorial, or skip it) ----
+        readonly Ease _choiceOp = new Ease(0);
+        string _choiceA, _choiceB;
+        double _choiceAt, _pickAt = -1e9; int _picked = -1;
+        const float ChoiceW = 230, ChoiceH = 54, ChoiceGap = 22;
+        /// <summary>Two buttons: `a` (the main one, green) and `b` (cream); null: they go.</summary>
+        public void Choice(string a, string b)
+        {
+            if (a == null) { _choiceOp.Go(0, Now, 180); return; }
+            _choiceA = a; _choiceB = b; _choiceAt = Now; _picked = -1;
+            _choiceOp.Go(1, Now, 260);
+        }
+        public bool ChoiceUp => _choiceOp.To > 0;
+        /// <summary>Where button `i` (0: a, 1: b) is (dp).</summary>
+        public TutBox ChoiceBox(int i) => new TutBox(i == 0 ? W / 2 - ChoiceGap / 2 - ChoiceW : W / 2 + ChoiceGap / 2, H * 0.5f, ChoiceW, ChoiceH);
+        /// <summary>The button pressed (it squeezes once).</summary>
+        public void Pick(int i) { _picked = i; _pickAt = Now; Audio.Snd.Play("tap"); }
+
+        static readonly TextStyle ChoiceTA = T(Black, 17, "#ffffff", 0.3f, 0, new[] { new Shadow("#2f7a1f", 0, 1.6f, 0) });
+        static readonly TextStyle ChoiceTB = T(Black, 17, INK, 0.3f);
+        static UiSvg ChoiceBody(string text, bool main)
+        {
+            var s = new UiSvg(ChoiceW, ChoiceH);
+            string edge = main ? "#2f7a1f" : "#a0703e";
+            s.Box(0, 4, ChoiceW, ChoiceH - 4, new BoxStyle { Radius = 18, Background = edge });
+            s.Box(0, 0, ChoiceW, ChoiceH - 4, new BoxStyle { Radius = 18, Background = edge });
+            s.Box(2.5f, 2.5f, ChoiceW - 5, ChoiceH - 9, new BoxStyle { Radius = 16, Gradient = main ? new[] { "#9be35f", "#55b533" } : new[] { "#fffdf6", "#ffe6b8" } });
+            s.Box(10, 6, ChoiceW - 20, 6, new BoxStyle { Radius = 3, Background = "rgba(255,255,255,0.45)" });
+            var st = main ? ChoiceTA : ChoiceTB;
+            s.Text(text, (ChoiceW - UiSvg.BoxWidth(text, st)) / 2, (ChoiceH - 4 - UiSvg.LineBox(st)) / 2, st);
+            return s;
+        }
+        void ChoicePieces(List<ScreenPiece> list, double now)
+        {
+            float a = (float)_choiceOp.At(now);
+            if (a <= 0.01f || _choiceA == null) return;
+            for (int i = 0; i < 2; i++)
+            {
+                var b = ChoiceBox(i);
+                // (each pops in, the second a beat after; pressed: a squeeze)
+                double s = now - _choiceAt - i * 90;
+                double pop = s <= 0 ? 0.6 : s < 300 ? 0.6 + 0.4 * (1 + 2.2 * Math.Pow(s / 300 - 1, 3) + 1.2 * Math.Pow(s / 300 - 1, 2)) : 1;
+                double ps = now - _pickAt;
+                if (_picked == i && ps < 220) pop *= 1 - 0.08 * Math.Sin(ps / 220 * Math.PI);
+                string text = i == 0 ? _choiceA : _choiceB;
+                var m = Affine.Translate(b.X, b.Y) * About(ChoiceW, ChoiceH, Affine.ScaleBy(pop, pop));
+                list.Add(_kept.Piece("tut-choice" + i, text, () => ChoiceBody(text, i == 0), 0, 0, a * (float)Math.Min(1, Math.Max(0, s / 120)), m, 8));
+            }
+        }
+
         // ---- a frame's pieces -------------------------------------------------------------------------------------------------
-        public bool Showing => DimShown || !GuideOut || _bubbleOp.At(Now) > 0.01 || _handOp.At(Now) > 0.01 || _goalOp.At(Now) > 0.01 || _giftAt >= 0;
+        public bool Showing => DimShown || !GuideOut || _bubbleOp.At(Now) > 0.01 || _handOp.At(Now) > 0.01 || _goalOp.At(Now) > 0.01 || _giftAt >= 0 || PicUp || _choiceOp.At(Now) > 0.01;
 
         public List<ScreenPiece> Pieces()
         {
@@ -258,8 +308,10 @@ namespace SquishSquad.Screens
             list.Clear();
             double now = Now;
             DimPieces(list, now);
+            PicturePieces(list, now);
             GiftPieces(list, now);
             GoalPieces(list, now);
+            ChoicePieces(list, now);
             GuidePieces(list, now);
             HandPieces(list, now);
             return list;
@@ -537,6 +589,48 @@ namespace SquishSquad.Screens
             (64, 62, 30, false), (94, 64, 30, false), (40, 66, 26, false), (120, 66, 26, false), (82, 58, 28, true), (110, 58, 24, true), (50, 58, 24, true),
         };
         static readonly (float x, float y, double phase, float s)[] Twinkles = { (-6, 40, 0, 1), (166, 30, 0.35, 0.8f), (150, 120, 0.6, 0.9f), (2, 118, 0.8, 0.7f), (128, -4, 0.2, 0.75f) };
+        // ---- a picture on the dim (step 3: the games collage, the Shop's Gems page) ------------------------------------------
+        /// <summary>The collage of twelve game cards (tools/unity/tutorial/xp-collage.py), 1240 x 760 px, ~1.3 MB as bytes.</summary>
+        public const string CollagePic = "Tutorial/xp-games.png";
+        /// <summary>The Shop's Gems page in a frame, its Gems tab ringed (tools/unity/tutorial/gems-shop.py), 1160 x 560 px.</summary>
+        public const string GemsShopPic = "Tutorial/gems-shop.png";
+        /// <summary>The Kitchen's Catalog on its Food tab, the tab ringed (tools/unity/tutorial/food-catalog.py), 1160 x 560 px.</summary>
+        public const string FoodCatPic = "Tutorial/food-catalog.png";
+        // (each decoded ahead by the host, DecodeAhead, and let go as it goes: OPTIMIZATION.md)
+        string _pic;
+        float _picW, _picH;
+        double _picAt = -1, _picEnd = -1;
+        /// <summary>Lets a picture go (the host's ScreenHost.ForgetPictures): each of these, once it's gone.</summary>
+        public Action<string> Forget;
+        /// <summary>A picture (`w` x `h` px, drawn as big as fits) pops in on the dim, left of the guide (he's on the right,
+        /// his bubble over his head); another one takes its place; null: it goes.</summary>
+        public void Picture(string pic, float w = 0, float h = 0)
+        {
+            if (pic == null) { if (_picAt >= 0 && _picEnd < 0) _picEnd = Now; return; }
+            if (pic == _pic && _picAt >= 0 && _picEnd < 0) return;
+            if (_pic != null && _pic != pic && _picAt >= 0) Forget?.Invoke(_pic);
+            _pic = pic; _picW = w; _picH = h; _picAt = Now; _picEnd = -1;
+        }
+        /// <summary>The games collage (Picture(CollagePic)), or none.</summary>
+        public void Collage(bool on) { if (on) Picture(CollagePic, 1240, 760); else if (_pic == CollagePic) Picture(null); }
+        bool PicUp => _picAt >= 0;
+
+        void PicturePieces(List<ScreenPiece> list, double now)
+        {
+            if (_picAt < 0) return;
+            double end = _picEnd >= 0 ? Math.Min(1, (now - _picEnd) / 260) : 0;
+            if (end >= 1) { _picAt = _picEnd = -1; Forget?.Invoke(_pic); _pic = null; return; }
+            double s = now - _picAt;
+            float a = (float)(Math.Min(1, s / 220) * (1 - end));
+            double k = (s < 420 ? 0.72 + 0.28 * BackOut(s / 420) : 1) * (1 - 0.08 * end);
+            // left of the high bubble (BubbleHighW at the right edge), as big as fits: 440 dp across at most
+            float room = W - BubbleHighW - 8 - 28;
+            float w = Math.Min(Math.Min(440, room), (H - 40) * _picW / _picH), h = w * _picH / _picW;
+            float x = Math.Max(14, (W - BubbleHighW - 8 - w) / 2), y = (H - h) / 2 - 6;
+            var m = Affine.Translate(x, y) * About(w, h, Affine.ScaleBy(k, k) * Affine.Rotate(-1.5 * (1 - Math.Min(1, s / 420))));
+            list.Add(new ScreenPiece { Id = "tut-pic", Picture = _pic, W = w, H = h, Opacity = a, Transform = m, Margin = 0 });
+        }
+
         static readonly string[] HeapIds = MakeIds("tut-heap", 12), TwinkleIds = MakeIds("tut-twinkle", 5);
         static string[] MakeIds(string p, int n) { var a = new string[n]; for (int i = 0; i < n; i++) a[i] = p + i; return a; }
 

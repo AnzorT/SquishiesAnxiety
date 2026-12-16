@@ -420,6 +420,13 @@ namespace SquishSquad.Menu
             return null;
         }
 
+        /// <summary>A piece's tap box by its id (the tutorial's: the gems' pill, whose tap is the Shop's, as SHOP's is).</summary>
+        public Rect? RectOfPiece(string id)
+        {
+            foreach (var p in _pieces) if (p.Data.id == id && p.Hit.width > 0) return p.Hit;
+            return null;
+        }
+
         public PieceView HitTest(Vector2 pagePx)
         {
             for (int i = _pieces.Count - 1; i >= 0; i--)

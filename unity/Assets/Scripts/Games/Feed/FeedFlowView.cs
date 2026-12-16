@@ -211,6 +211,25 @@ namespace SquishSquad.Games.Feed
             return (s.Markup, w, h);
         }
 
+        /// <summary>Where a thing is (dp: x, y, w, h), for the first-run tutorial: "card" (KITCHEN GAMES' poster),
+        /// "tile:&lt;key&gt;" (WHO'S HUNGRY?'s), or on the game's page "plate:&lt;food&gt;" and "body" (FeedView's); null: not on
+        /// this page.</summary>
+        public (float x, float y, float w, float h)? BoxOf(string what)
+        {
+            if (what == "card") return Now == Page.Games ? (CardX, CardY, PosterCard.W * _pu, PosterCard.H * _pu) : ((float, float, float, float)?)null;
+            if (what.StartsWith("tile:"))
+            {
+                if (Now != Page.Pick) return null;
+                int i = _order.IndexOf(what.Substring(5)); if (i < 0) return null;
+                int col = i / Rows, row = i % Rows;
+                return ((float)(GridX0 + col * (TileW + TileGap) - _scroll), GridTop + row * (TileH + TileGap), TileW, TileH);
+            }
+            if (Now != Page.Play || _game == null) return null;
+            if (what == "body") return _game.BodyBox();
+            if (what.StartsWith("plate:")) return _game.PlateBox(what.Substring(6));
+            return null;
+        }
+
         string TileAt(float x, float y)
         {
             for (int i = 0; i < _order.Count; i++)

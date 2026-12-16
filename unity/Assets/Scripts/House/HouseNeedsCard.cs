@@ -23,9 +23,17 @@ namespace SquishSquad.House
         /// <summary>A meter as shown: a whole number 0..100.</summary>
         public static int Shown(double v) => double.IsNaN(v) ? 0 : (int)Math.Round(Math.Max(0, Math.Min(HouseNeeds.Max, v)));
 
-        /// <summary>The card's SVG (W x H): `name` and the three meters' values (0..100, Rows' order).</summary>
+        /// <summary>The card's height with this many meters (H: all three).</summary>
+        public static float HeightFor(int rows) => RowTop + Math.Max(1, rows) * RowStep + 1;
+        /// <summary>How many meters it shows: the open needs' (HouseNeeds.Open; none: the card isn't shown).</summary>
+        public static int RowsOpen() { int n = 0; foreach (var r in Rows) if (HouseNeeds.Open(r.need)) n++; return n; }
+
+        /// <summary>The card's SVG (W x HeightFor(RowsOpen())): `name` and the three meters' values (0..100, Rows' order).
+        /// A locked need's meter is left out (2026-12-16: its game not open yet, HouseNeeds.Open): a new player's card
+        /// shows Food alone once the fridge is bought.</summary>
         public static string Svg(string name, int food, int bath, int sleep)
         {
+            float H = HeightFor(RowsOpen());
             var s = new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle
             {
                 Background = "#fff6e2", Radius = 16,
@@ -41,9 +49,10 @@ namespace SquishSquad.House
             if (shown != name) shown = shown.Substring(0, Math.Max(1, shown.Length - 2)).TrimEnd() + "...";
             s.Text(shown, Pad, 6 + (15 - st.Size) / 2, st);
             int[] v = { food, bath, sleep };
-            for (int i = 0; i < Rows.Length; i++)
+            for (int i = 0, row = 0; i < Rows.Length; i++)
             {
-                float y = RowTop + i * RowStep;
+                if (!HouseNeeds.Open(Rows[i].need)) continue;
+                float y = RowTop + row++ * RowStep;
                 s.Raw(Icon(Rows[i].need, Pad, y));
                 bool low = v[i] < HouseNeeds.Low;
                 s.Text(Rows[i].label, Pad + 20, y, low ? LabelLowSt : LabelSt);

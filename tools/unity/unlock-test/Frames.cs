@@ -39,6 +39,41 @@ static partial class Program
         return 0;
     }
 
+    /// <summary>seq: the reveal as a film's frames, <dir>/u-NNNN.png every <every> ms up to <endMs> (2x), over a picture
+    /// (<bg>: a PNG's path without ".png", drawn to the screen's size; "-": the wood); later:ms / play:ms press LATER /
+    /// PLAY NOW then. Says when LATER's box is first up and where (dp).</summary>
+    static int Seq(string dir, string name, string bg, double endMs, double every, string[] presses)
+    {
+        Directory.CreateDirectory(dir);
+        foreach (var f in Directory.GetFiles(dir, "u-*.png")) File.Delete(f);
+        var t = new Ticker(0);
+        Ticker.Default = t;
+        var view = new UnlockView(Case(name, SW, SH), SW, SH, t);
+        string done = null; bool said = false;
+        view.OnDone = play => { done = play ? "play" : "later"; Console.WriteLine($"done ({done}) at {t.Now:0}"); };
+        var acts = presses.Select(m => (ms: double.Parse(m.Split(':')[1], CultureInfo.InvariantCulture), act: m.Split(':')[0])).OrderBy(e => e.ms).ToList();
+        string back = bg == "-" ? null : $"<image href=\"{bg}\" x=\"0\" y=\"0\" width=\"{F(SW)}\" height=\"{F(SH)}\" preserveAspectRatio=\"none\"/>";
+        int n = 0;
+        for (double ms = 0; ms <= endMs; ms += every, n++)
+        {
+            while (t.Now < ms)
+            {
+                t.Tick(Math.Min(t.Now + 16, ms)); view.Pieces();
+                if (!said && view.ButtonBox("later") is { } lb) { said = true; Console.WriteLine($"later up at {t.Now:0}: {F(lb.x)},{F(lb.y)},{F(lb.w)},{F(lb.h)}"); }
+                while (acts.Count > 0 && t.Now >= acts[0].ms)
+                {
+                    var (x, y) = view.ButtonMid(acts[0].act); acts.RemoveAt(0);
+                    view.Down(x, y); t.Tick(t.Now + 16); view.Pieces(); view.Up(x, y);
+                }
+            }
+            var svg = Compose(view.Pieces(), SW, SH, false);
+            if (back != null) { int a = svg.IndexOf("<rect"), b = svg.IndexOf("/>", a) + 2; svg = svg.Substring(0, a) + back + svg.Substring(b); }
+            Png.Write(Path.Combine(dir, $"u-{n:0000}.png"), (int)SW * 2, (int)SH * 2, Draw(svg, (int)SW * 2, (int)SH * 2));
+        }
+        Console.WriteLine($"{n} frames -> {dir}");
+        return 0;
+    }
+
     /// <summary>The pieces as one SVG with their clips (a rounded box in screen dp), over a wood backdrop (`web`: the
     /// pictures' hrefs to this server's /res/, no backdrop: the page has the room's picture under it).</summary>
     public static string Compose(IEnumerable<ScreenPiece> pieces, float w, float h, bool web)

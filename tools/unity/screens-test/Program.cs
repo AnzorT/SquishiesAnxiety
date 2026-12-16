@@ -117,10 +117,13 @@ static partial class Program
 
     // ---- drawing and comparing (as tools/unity/auth-test) -----------------------------------------------------------------
     static readonly Dictionary<string, (int, int, float[])> Images = new Dictionary<string, (int, int, float[])>();
+    /// <summary>A picture let go (a film's frame sequence: one frame each, never all kept).</summary>
+    public static void Forget(string href) => Images.Remove(href);
     public static (int, int, float[]) LoadImage(string href)
     {
         if (Images.TryGetValue(href, out var c)) return c;
         var f = Res(href + ".png");
+        if (!File.Exists(f)) f = Res(href + ".bytes");   // (a picture kept as bytes: "Tutorial/xp-games.png" is xp-games.png.bytes)
         if (!File.Exists(f)) return (0, 0, null);
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];

@@ -346,6 +346,19 @@ namespace SquishSquad.House.View
 
 
         /// <summary>A tap while the map is open (it takes every tap).</summary>
+        /// <summary>Fully up (drawn, at its size): the tutorial lights its rooms then.</summary>
+        public bool Up(double now) => _sim.Map && _up && Math.Abs(Sc(now) - 1) < 0.001 && _sim.MapGo == null;
+        /// <summary>A room's label on the map, in frame px (as Tap reads them), or null (the tutorial's: App/Tutorial.cs).</summary>
+        public double[] TileBox(string rk, double now)
+        {
+            if (!_up) return null;
+            double s = Sc(now);
+            foreach (var t in _tiles) if (t.rk == rk) return new[] { _ox + (t.x0 - _ox) * s, _oy + (t.y0 - _oy) * s, (t.x1 - t.x0) * s, (t.y1 - t.y0) * s };
+            return null;
+        }
+        /// <summary>The map's room button (the room you're in), in frame px.</summary>
+        public double[] ButtonBox() => R("btn-" + _sim.S.Cur);
+
         public void Tap(double fx, double fy, double now)
         {
             var b = R("back"); if (b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]) { _sim.CloseMap(); return; }

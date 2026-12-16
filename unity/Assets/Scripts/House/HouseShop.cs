@@ -279,10 +279,13 @@ namespace SquishSquad.House
             if (styB && (H.Obj("owned")?.Num("R:" + id) ?? 0) > 0) { Toast("You already have it: pick it in " + HouseYard.Names[YGb.Id] + " in YARD GAMES"); return false; }
             if (!styB && YGb != null && YGb.Open) { Toast(YGb.Name + (YGb.Many ? " are already unlocked: play them" : " is already unlocked: play it") + " in YARD GAMES"); return false; }
             bool bedWasOpen = HouseBedroom.IsBed(r) && HouseBedroom.SleepoverOpen(S); int bedWas = HouseBedroom.IsBed(r) ? HouseBedroom.MaxPlayers(S) : 0; int tubWas = HouseBath.IsTub(r) ? HouseBath.TubOf(S) : 0;
+            bool feedWasOpen = HouseFood.IsFridge(r) && HouseFood.FeedOpen(S), bathWasOpen = HouseBath.IsTub(r) && HouseBath.Open(S);
+            bool gates = HouseFood.IsFridge(r) || HouseBath.IsTub(r) || HouseBedroom.IsBed(r);
             string clubGame = HouseClub.GameOf(r); bool clubWasOpen = clubGame != null && HouseClub.Open(S, clubGame);
             if (!FreeShop && r.Num("cost") > 0) { bool ok = false; try { ok = Spend(r.Num("cost")); } catch (Exception) { } if (!ok) { Toast("Not enough coins"); return false; } }
             if (surf) H.Ensure("rOwn")[id] = 1.0;
             else { if (S.RnReg(id) == null) { Toast("That piece is not ready yet"); return false; } var o = H.Ensure("owned"); o["R:" + id] = o.Num("R:" + id) + 1; }
+            if (gates) HouseNeeds.Gate(S);   // (its need opens: on the card, dropping, reminded of)
             SaveNow(); CoinsChanged?.Invoke(); Bump();
             Did?.Invoke("buy." + r.Str("room") + "." + (int)r.Num("tier"));
             // (2026-12-08) a game opened: "NEW GAME UNLOCKED!" over the Catalog (GameUnlocked: the screen's reveal), else
@@ -292,6 +295,9 @@ namespace SquishSquad.House
             if (YGb != null && styB && gameWasOpen) { Toast(S.D.ShortName(r) + " unlocked! Pick it in " + HouseYard.Names[YGb.Id] + " in YARD GAMES"); YardNew?.Invoke(YGb.Id); }
             else if (YGb != null) { opened = new GameUnlock { Room = "backyard", Item = S.D.ShortName(r), Games = HouseYard.ShownSibs(YGb.Id) }; foreach (var k in opened.Games) YardNew?.Invoke(k); }
             else if (HouseBedroom.IsBed(r) && !bedWasOpen && HouseBedroom.SleepoverOpen(S) && !HouseGames.Hidden("bedroom", HouseBedroom.Game)) { opened = new GameUnlock { Room = "bedroom", Item = S.D.ShortName(r), Games = { HouseBedroom.Game } }; BedroomNew?.Invoke(); }
+            // (2026-12-16) the first fridge opens Feed the Squad, the first tub Bubble Scrub (a new room no longer has them)
+            else if (HouseFood.IsFridge(r) && !feedWasOpen && HouseFood.FeedOpen(S) && !HouseGames.Hidden("kitchen", HouseFood.Game)) opened = new GameUnlock { Room = "kitchen", Item = S.D.ShortName(r), Games = { HouseFood.Game } };
+            else if (HouseBath.IsTub(r) && !bathWasOpen && HouseBath.Open(S)) opened = new GameUnlock { Room = "bathroom", Item = S.D.ShortName(r), Games = { HouseBath.Game } };
             // (2026-12-11) the Dance Club's: the first DJ decks open Drop the Beat, the arcade Dance Machine, the table Air Hockey
             else if (clubGame != null && !clubWasOpen && HouseClub.Open(S, clubGame) && !HouseGames.Hidden(HouseClub.Room, clubGame)) { opened = new GameUnlock { Room = HouseClub.Room, Item = S.D.ShortName(r), Games = { clubGame } }; ClubNew?.Invoke(clubGame); }
             if (opened != null) { if (GameUnlocked != null) GameUnlocked(opened); else Toast(HouseUnlocks.ToastOf(opened)); }
@@ -315,7 +321,11 @@ namespace SquishSquad.House
             if (!S.IsOpen(hr)) { Toast("The " + (HouseFrame.RLAB.TryGetValue(hr ?? "", out var n) ? n : hr) + " is still boarded up"); return; }
             bool surf = IsSurf(r); int col = DetCol;
             if (hr != S.Cur) GoRoom?.Invoke(hr);
-            if (surf) { Shop = false; Det = null; UseRSurf(id); } else PlaceNew("R:" + id, col);
+            if (surf) { Shop = false; Det = null; UseRSurf(id); }
+            // (2026-12-16) a first fridge, tub or bed goes to the room's own spot for it (the starters' place), the Catalog
+            // closed: the tutorial's fridge; anything else is put down to be moved (Edit)
+            else if (hr == S.Cur && Array.IndexOf(HouseSave.Bought, r.Str("slotName")) >= 0 && S.PlaceStart(hr, id)) { Shop = false; Det = null; SaveNow(); Bump(); }
+            else PlaceNew("R:" + id, col);
         }
     }
 }

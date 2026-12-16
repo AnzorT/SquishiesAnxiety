@@ -39,6 +39,8 @@ namespace SquishSquad.House
         {
             public string Uid = "";
             public double At;
+            /// <summary>The needs locked when it was saved (HouseNeeds.Locked, 2026-12-16): never reminded of.</summary>
+            public string Locked = "";
             public readonly List<Member> List = new List<Member>();
         }
 
@@ -58,7 +60,7 @@ namespace SquishSquad.House
         /// <summary>The house's squad (HouseCreatures.Cs) copied into `into` at `nowMs` (its members reused).</summary>
         public static void Capture(Squad into, IList<HouseCreature> cs, double nowMs)
         {
-            into.At = nowMs;
+            into.At = nowMs; into.Locked = HouseNeeds.Locked;
             int n = 0;
             foreach (var c in cs)
             {
@@ -91,6 +93,7 @@ namespace SquishSquad.House
             // each need's first squishy (push.need's rule, that need alone)
             foreach (var k in HouseNeeds.Shown)
             {
+                if ((squad.Locked ?? "").IndexOf(k, StringComparison.Ordinal) >= 0) continue;   // (its game not open yet)
                 var n = HouseNeeds.NextLow(list, nowMs, k);
                 if (!n.Any) continue;
                 var a = new Alarm { At = n.Now ? nowMs + PushFields.NeedLaterMs : n.At, Kind = n.Kind, Key = n.Key, Name = NameOf(squad, n.Key) };
@@ -170,11 +173,12 @@ namespace SquishSquad.House
             return sb.ToString();
         }
 
-        /// <summary>The squad as the phone keeps it between runs (Needs.java's preferences): "1 \t uid \t at", then a line
+        /// <summary>The squad as the phone keeps it between runs (Needs.java's preferences): "1 \t uid \t at \t locked" (the
+        /// locked needs' letters: 2026-12-16; an older text has none), then a line
         /// each "key \t name \t h \t c \t e".</summary>
         public static string Write(Squad s)
         {
-            var sb = new StringBuilder("1\t").Append(Esc(s.Uid)).Append('\t').Append(Num(s.At)).Append('\n');
+            var sb = new StringBuilder("1\t").Append(Esc(s.Uid)).Append('\t').Append(Num(s.At)).Append('\t').Append(Esc(s.Locked ?? "")).Append('\n');
             foreach (var m in s.List)
                 sb.Append(Esc(m.Key)).Append('\t').Append(Esc(m.Name)).Append('\t').Append(Num(m.H)).Append('\t').Append(Num(m.C)).Append('\t').Append(Num(m.E)).Append('\n');
             return sb.ToString();
@@ -187,7 +191,7 @@ namespace SquishSquad.House
             var lines = text.Split('\n');
             var head = lines[0].Split('\t');
             if (head.Length < 3 || head[0] != "1" || !TryNum(head[2], out var at)) return null;
-            var s = new Squad { Uid = Unesc(head[1]), At = at };
+            var s = new Squad { Uid = Unesc(head[1]), At = at, Locked = head.Length > 3 ? Unesc(head[3]) : "" };
             for (int i = 1; i < lines.Length; i++)
             {
                 var f = lines[i].Split('\t');

@@ -127,6 +127,8 @@ namespace SquishSquad.Menu
         public (double coins, double gems)? HudNumbers => _view != null ? (_view.Hud.Coins, _view.Hud.Gems) : ((double, double)?)null;
         /// <summary>A HUD button's box (its tap: "play", "shop", "characters", ...), screen px from the top-left.</summary>
         public Rect? TutorialRect(string tap) => _view?.RectOf(tap);
+        /// <summary>The tap box of the menu's piece `id` ("pill-gems"), px (the tutorial lights it).</summary>
+        public Rect? TutorialPieceRect(string id) => _view?.RectOfPiece(id);
         /// <summary>The park's back button, screen px from the top-left (null: not in the park).</summary>
         public Rect? ParkBackRect()
         {
@@ -692,7 +694,7 @@ namespace SquishSquad.Menu
         }
 
         /// <summary>`test`: nothing claimed (the dev panel, PerfLab levelup=N).</summary>
-        void OpenLevelUp(int from, int to, bool test)
+        void OpenLevelUp(int from, int to, bool test, bool held = false)
         {
             UiPiece.PxPerDp = _h / _layout.reference.dp[1];   // (as BeforeGame sets it)
             if (_game != null)
@@ -706,7 +708,7 @@ namespace SquishSquad.Menu
                 if (_down != null) { _down.SetPressed(false, UiPiece.PxPerDp); _down = null; }   // (a press on the HUD as it came up)
                 if (_view.CreatureHeld) _view.CreatureUp();
             }
-            var s = SquishSquad.Screens.LevelUpScreen.Create(transform, from, to, test);
+            var s = SquishSquad.Screens.LevelUpScreen.Create(transform, from, to, test, held);
             s.OnDone = _ => CloseLevelUp();
             _levelUp = s;
         }
@@ -719,6 +721,25 @@ namespace SquishSquad.Menu
             if (_levelUnder != null) _levelUnder.enabled = true;   // (unless it's gone meanwhile)
             _levelUnder = null;
         }
+
+        /// <summary>The tutorial's LEVEL UP (TUTORIAL_PLAN step 3: the XP it gave took the player to `to`): over the menu at
+        /// home, the levels after `from` claimed as ever (offline and in the lab: a test, nothing paid). False: it can't come
+        /// up now.</summary>
+        public bool TutorialLevelUp(int from, int to, bool held = false)
+        {
+            // (over the menu, or over the house: the house stands still under it, OpenLevelUp)
+            if (_levelUp != null || _bones != null || (_game != null && !(_game is SquishSquad.House.View.HouseScreen)) || _page != null || _view == null || _view.IntroOn) return false;
+            var p = CharactersPageLink.Get();
+            bool test = SquishSquad.App.PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid);
+            _levelShown = System.Math.Max(_levelShown, to);
+            if (!test) _ = p.Fb.Data.MarkLevelSeen(p.Uid, to);
+            OpenLevelUp(from, to, test, held);
+            return true;
+        }
+        /// <summary>The LEVEL UP screen is up.</summary>
+        public bool LevelUpOpen => _levelUp != null;
+        /// <summary>The house, when it's the screen up (the tutorial's step 4), else null.</summary>
+        public SquishSquad.House.View.HouseScreen House => _game as SquishSquad.House.View.HouseScreen;
 
         // the dev panel's: a level up as for reaching the level shown, or the next one with a chest prize (nothing claimed)
         void TestLevelUp(bool chest)
@@ -1068,10 +1089,15 @@ namespace SquishSquad.Menu
             if (tap == "daily") { OpenDaily(); return; }
             if (tap == "settings") { OpenSettings(); return; }
             if (tap == "shop") { OpenShop("daily"); return; }
+            if (tap == "home" && _player != null && _player.HasXp && _player.Level < HouseLevel) { Snd.Play("sd_locked"); ShowToast("Cribfluf opens at level " + HouseLevel); return; }
             if (tap == "home") { if (!_view.GoHome(NowMs, ShowHouse, StartHouseLoad)) OpenHouse(); return; }   // (the walk, Heading home while the house loads, the flight in: MenuView.Home.cs)   // (the walk to the door and the flight in first: MenuView.Home.cs)
             Tapped?.Invoke(tap);
             if (Tapped == null) ShowToast(tap.ToUpperInvariant() + " isn't in the Unity version yet");
         }
+
+        /// <summary>The level Cribfluf opens at (TUTORIAL_PLAN, 2026-12-16: the tutorial's level 2 opens it; LEVEL UP's
+        /// card: levelpass.json `room-cribfluf`).</summary>
+        public const int HouseLevel = 2;
 
         // ---- the Characters page and the Level Pass (CHARACTERS and the level crest; CharactersPage.cs, LevelPassPage.cs) ----
         IMenuPage _page;

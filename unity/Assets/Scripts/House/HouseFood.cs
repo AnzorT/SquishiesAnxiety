@@ -7,7 +7,8 @@
 //     the key travels with it; ToJsonKeepingUnknown).
 //   - Each fridge tier opens four foods: the Fridge Progression rows (KIT-015 .. KIT-095) carry their tier in `food`
 //     (1..5). A food is open once its fridge or a bigger one is owned (a bigger fridge holds what the smaller ones do).
-//     The tier-1 fridge comes with every kitchen (HouseSave.StartFloor), so its foods are always open.
+//     The tier-1 fridge came with every kitchen until 2026-12-16 (HouseSave.StartFloor): now the first one is bought
+//     and opens Feed the Squad (FeedOpen); its foods are counted open from the start all the same (FridgeTier >= 1).
 //   - A meal in the feeding game uses one of its food (Use); none left: the plate shows 0 and the food can't be picked.
 //   - A save from before this (no `food` key) starts with StarterEach of each tier-1 food, once.
 // Plain C# (tools/unity/house-test compiles it).
@@ -59,6 +60,11 @@ namespace SquishSquad.House
 
         /// <summary>A catalog row that's a fridge (the kitchen's Fridge Progression).</summary>
         public static bool IsFridge(JObj row) => row != null && row.Str("room") == "KIT" && (row.Str("kind") == "fridge" || row.Str("slotName") == "Fridge Progression");
+
+        /// <summary>Is Feed the Squad open (2026-12-16, TUTORIAL_PLAN: a new kitchen has no fridge, the first one bought opens
+        /// the game: "NEW GAME UNLOCKED!"; a kitchen from before kept its starter fridge, so it's open there).</summary>
+        public static bool FeedOpen(HouseSave s) => s?.D != null && s.OwnsAny(s.D.IdsOf("fridge", IsFridge));
+        public const string Game = "feed", GameName = "Feed the Squad";
 
         /// <summary>The biggest fridge owned (its `food` tier; at least 1: every kitchen has the starter one).</summary>
         public static int FridgeTier(HouseSave s)

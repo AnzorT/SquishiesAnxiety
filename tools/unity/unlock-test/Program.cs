@@ -36,6 +36,7 @@ static partial class Program
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);
         string mode = args.Length > 0 ? args[0] : "serve";
         if (mode == "frames") return Frames(args[1], args[2], args.Skip(3).ToArray());
+        if (mode == "seq") return Seq(args[1], args[2], args[3], double.Parse(args[4], CultureInfo.InvariantCulture), double.Parse(args[5], CultureInfo.InvariantCulture), args.Skip(6).ToArray());
         if (mode == "serve") return Serve(args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 8091);
         if (mode == "alloc") return Alloc(args.Length > 1 ? args[1] : "hoop");
         Console.WriteLine("frames <dir> <case> <ms...> | serve [port] | alloc <case>");
@@ -58,6 +59,10 @@ static partial class Program
                 i.Because = "You bought the Basketball Hoop!"; i.Where = "Play them in YARD GAMES"; break;
             case "slide": i.Cards.Add(C("slide", "Slide & Splash")); i.Because = "You bought the Wooden Slide!"; i.Where = "Play it in YARD GAMES"; break;
             case "pong": i.Cards.Add(C("pong", "Ping-Pong")); i.Because = "You bought the Ping-Pong Table!"; i.Where = "Play it in YARD GAMES"; break;
+            // (tutorial step 5: the fridge bought; the skip's gifts, a tub and a bed: HouseScreen.RevealGame's Why)
+            case "fridge": i.Cards.Add(C("feed", "Feed the Squad")); i.Because = "You bought the Mini Fridge!"; i.Where = "Play it in FEED SQUAD"; break;
+            case "tubgift": i.Cards.Add(C("bath", "Bubble Scrub")); i.Because = "A gift: a bathtub for your bathroom!"; i.Where = "Play it in BATHROOM GAMES"; break;
+            case "bedgift": i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Because = "A gift: a bed for your bedroom!"; i.Where = "Play it in BEDROOM GAMES"; break;
             case "noplay": i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Play = null; i.Later = "OK!"; i.Where = "Play it in BEDROOM GAMES"; break;
             default: i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Because = "You bought the Starry Bunk Bed!"; i.Where = "Play it in BEDROOM GAMES"; break;
         }

@@ -15,6 +15,10 @@ namespace SquishSquad.House
         public const int MaxTub = 6;
         /// <summary>A catalog row that's a tub (the Bath House's Primary Tub slot).</summary>
         public static bool IsTub(JObj row) => row != null && row.Str("room") == "BTH" && row.Str("slotName") == "Primary Tub";
+        public const string Game = "bath", GameName = "Bubble Scrub", Button = "BATHROOM GAMES";
+        /// <summary>Is Bubble Scrub open (2026-12-16, TUTORIAL_PLAN: a new bathroom has no tub, the first one bought opens the
+        /// game; a bathroom from before kept its starter tub).</summary>
+        public static bool Open(HouseSave s) => s?.D != null && s.OwnsAny(s.D.IdsOf("tub", IsTub));
         /// <summary>The tubs by price, cheapest first.</summary>
         public static List<JObj> Tubs(HouseSave s)
         {

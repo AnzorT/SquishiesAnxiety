@@ -181,6 +181,17 @@ namespace SquishSquad.Games.Feed
             ScreenHost.ForgetPictures("Yard/page/bg");
         }
 
+        // ---- the first-run tutorial's (App/Tutorial.cs step 5) ----
+        /// <summary>The page shown: Games, Pick or Play (null: not made yet).</summary>
+        public FeedFlowView.Page? Page => _flow?.Now;
+        /// <summary>Where a thing is (dp), FeedFlowView.BoxOf's.</summary>
+        public (float x, float y, float w, float h)? BoxOf(string what) => Up ? _flow?.BoxOf(what) : null;
+        /// <summary>Meals given since it opened, and one being eaten.</summary>
+        public int Given => _view?.Given ?? 0;
+        public bool Eating => _view != null && (_view.Busy || _view.Held >= 0);
+        /// <summary>Leaves it, as its back orb on KITCHEN GAMES does (the host's OnExit).</summary>
+        public void Leave() => Exit();
+
         /// <summary>Removes the screen and its camera (the host calls it from OnExit).</summary>
         public void Close() { if (_holder != null) Destroy(_holder); }
     }

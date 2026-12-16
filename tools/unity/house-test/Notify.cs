@@ -24,8 +24,9 @@ static class NotifyCheck
     {
         _bad = 0;
         var nowWas = HouseNeeds.NowMs;
+        HouseNeeds.Ungated = true;   // (the fixtures' houses, none locked: Needs.cs Gated checks the locks)
         try { Plans(); Words(); Wire(); FromTheHouse(); }
-        finally { HouseNeeds.NowMs = nowWas; }
+        finally { HouseNeeds.NowMs = nowWas; HouseNeeds.Ungated = false; HouseNeeds.SetLocked(""); }
         Console.WriteLine(_bad == 0 ? "notify: all ok" : $"notify: {_bad} failed");
         return _bad;
     }

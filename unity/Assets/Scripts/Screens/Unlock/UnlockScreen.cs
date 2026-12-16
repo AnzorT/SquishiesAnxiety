@@ -24,6 +24,8 @@ namespace SquishSquad.Screens
 
         /// <summary>One is on screen (the "achievement unlocked!" moment waits till it's gone: AchievementUnlockHost).</summary>
         public static bool Up => _live != null && _live.enabled;
+        /// <summary>The one up's button (dp), once it can be pressed: "play" or "later" (the first-run tutorial's).</summary>
+        public static (float x, float y, float w, float h)? ButtonBox(string which) => Up ? _live._view?.ButtonBox(which) : null;
         static UnlockScreen _live;
 
         UnlockInfo _info;

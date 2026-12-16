@@ -58,8 +58,17 @@ namespace SquishSquad.House
 
         // ---- the page's helpers ----
         public JObj Room(string rk) => D.Room(rk);
-        public bool IsOpen(string rk) { var R = D.Room(rk); return H != null && HouseJson.Truthy(H.Obj("open")?[rk]) && R != null && Level >= R.Num("unlock"); }
+        // (a room opened stays open: the rooms' levels moved on 2026-12-16 for the first-run tutorial, the kitchen from 2 to 3
+        // and the bedroom from 6 to 5; a player who had the kitchen at level 2 keeps it. UnlockRooms only opens one at its level)
+        public bool IsOpen(string rk) { var R = D.Room(rk); return H != null && HouseJson.Truthy(H.Obj("open")?[rk]) && R != null; }
         public JObj RnReg(string id) => D.Pieces.Obj("R:" + id);
+        /// <summary>Is one of these catalog ids owned.</summary>
+        public bool OwnsAny(List<string> ids)
+        {
+            var owned = H?.Obj("owned"); if (owned == null) return false;
+            foreach (var id in ids) if (owned.Num("R:" + id) > 0) return true;
+            return false;
+        }
         public double BackY(JObj A) => 100 + A.Num("d") / 2 * Geo.FS * Geo.SA * Geo.SAt(101) + 1;
         string HomeFor(int i) { var h = HOME[i % HOME.Length]; return IsOpen(h) ? h : "living"; }
 
@@ -76,6 +85,7 @@ namespace SquishSquad.House
             Loaded = s0 as JObj;
             InitH(Loaded);
             // (2026-12-01) the needs dropped for the time since the house was last saved (HouseNeeds: the away rates)
+            HouseNeeds.Gate(this);
             NeedsAwayMs = HouseNeeds.ApplyAway(H.Obj("needs"), Loaded != null && Loaded[HouseNeeds.TimeKey] is double nt ? nt : 0, HouseNeeds.NowMs());
             // init(): rnRegAll (prune), wall pieces not snapped to a side wall face the front
             RnPrune();
@@ -218,18 +228,51 @@ namespace SquishSquad.House
         /// <summary>rnStart's floor half: the room's tier-1 starter pieces (RSTART's slots) at its start spots, added to L.</summary>
         void StartFloor(string rk, List<object> L)
         {
-            var R = D.Room(rk); var pos = R?.Arr("start") ?? new List<object>(); var code = RCODE[rk]; var used = new List<string>();
-            var cand = D.Rows.FindAll(r => r.Str("room") == code && r.Num("tier") == 1 && RnReg(r.Str("id")) is JObj A && A.Str("rL") == "floor" && !A.Truthy("flat"));
-            if (RSTART.TryGetValue(rk, out var slots))
-                foreach (var sl in slots) { var r = cand.Find(c => !used.Contains(c.Str("id")) && c.Str("slotName") == sl); if (r != null) used.Add(r.Str("id")); }
+            var used = StartPieces(rk);
             var owned = H.Obj("owned");
             for (int i = 0; i < used.Count; i++)
             {
-                double x, y;
-                if (i < pos.Count && pos[i] is List<object> p) { x = (double)p[1]; y = (double)p[2]; } else { x = 300 + i * 120; y = 230; }
+                // (2026-12-16, TUTORIAL_PLAN "Starter furniture": the fridge, the tub and the bed are bought, not given: the
+                // first-run tutorial buys them, its skip gives them, GiveStart; their spots stay theirs. Unity's, like SeedStarters)
+                if (SeedStarters && Array.IndexOf(Bought, D.Row(used[i])?.Str("slotName")) >= 0) continue;   // (off: the page's load exactly)
+                var (x, y) = StartAt(rk, i);
                 var t = "R:" + used[i]; owned[t] = (owned.Truthy(t) ? owned.Num(t) : 0) + 1;
                 L.Add(Item(Uid(), t, x, y, 330));
             }
+        }
+        /// <summary>The starter slots a new room doesn't come with: what opens its game (Feed Squad, Bubble Scrub, Shh!
+        /// Sleepover) is bought.</summary>
+        public static readonly string[] Bought = { "Fridge Progression", "Primary Tub", "Primary Bed" };
+        // the room's tier-1 starter pieces, in RSTART's order (each one's start spot is its place in the list)
+        List<string> StartPieces(string rk)
+        {
+            var code = RCODE[rk]; var used = new List<string>();
+            var cand = D.Rows.FindAll(r => r.Str("room") == code && r.Num("tier") == 1 && RnReg(r.Str("id")) is JObj A && A.Str("rL") == "floor" && !A.Truthy("flat"));
+            if (RSTART.TryGetValue(rk, out var slots))
+                foreach (var sl in slots) { var r = cand.Find(c => !used.Contains(c.Str("id")) && c.Str("slotName") == sl); if (r != null) used.Add(r.Str("id")); }
+            return used;
+        }
+        (double x, double y) StartAt(string rk, int i)
+        {
+            var pos = D.Room(rk)?.Arr("start") ?? new List<object>();
+            return i < pos.Count && pos[i] is List<object> p ? ((double)p[1], (double)p[2]) : (300 + i * 120, 230);
+        }
+        /// <summary>A starter piece given (the tutorial's skip: the tub and the bed), owned and standing on its start spot
+        /// in its room (open). False: not one of the room's starters, or the room isn't open.</summary>
+        public bool GiveStart(string rk, string id) => PutStart(rk, id, true);
+        /// <summary>A bought starter piece (the fridge, the tub, the bed: Bought) put on its start spot, when none of it is
+        /// out in the room yet (HouseShop.PlaceR: no moving it about, it goes where the room had it).</summary>
+        public bool PlaceStart(string rk, string id) => H.Obj("rooms")[rk] is List<object> L && !L.Exists(o => o is JObj j && j.Str("t") == "R:" + id) && PutStart(rk, id, false);
+        bool PutStart(string rk, string id, bool own)
+        {
+            int i = StartPieces(rk).IndexOf(id);
+            if (i < 0 || !IsOpen(rk) || !(H.Obj("rooms")[rk] is List<object> L)) return false;
+            var (x, y) = StartAt(rk, i);
+            var t = "R:" + id;
+            if (own) { var owned = H.Obj("owned"); owned[t] = (owned.Truthy(t) ? owned.Num(t) : 0) + 1; }
+            L.Add(Item(Uid(), t, x, y, 330));
+            HouseNeeds.Gate(this);
+            return true;
         }
 
         /// <summary>A piece standing on the floor (a renovation piece whose layer is the floor), not a window or a light.</summary>

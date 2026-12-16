@@ -156,11 +156,13 @@ static class FoodCat
     static double[] R(JObj shop, string id) { var a = shop.Obj("pieces").Arr(id); return a == null ? null : new[] { (double)a[0], (double)a[1], (double)a[2], (double)a[3] }; }
     static string Piece(string id) => File.ReadAllText(Path.Combine(Program.Res, "shop", id + ".xml"));
 
-    static void Draw(HouseCreatures sim, HouseSave hs, JObj shop, string png)
+    // (a ".svg" name: the markup itself, over a see-through ground: the tutorial's shots put it over the room, tutshots)
+    internal static void Draw(HouseCreatures sim, HouseSave hs, JObj shop, string png)
     {
-        var v = sim.Rc(); string rm = sim.CRm; var sb = new StringBuilder();
+        var v = sim.Rc(); string rm = sim.CRm; var sb = new StringBuilder(); bool svgOut = png.EndsWith(".svg");
         sb.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"852\" height=\"393\" viewBox=\"0 0 852 393\">");
-        sb.Append("<rect width=\"852\" height=\"393\" fill=\"#c9b28f\"/><rect width=\"852\" height=\"393\" fill=\"rgba(40,22,10,0.55)\"/>");
+        if (!svgOut) sb.Append("<rect width=\"852\" height=\"393\" fill=\"#c9b28f\"/>");
+        sb.Append("<rect width=\"852\" height=\"393\" fill=\"rgba(40,22,10,0.55)\"/>");
         var bk = R(shop, "book"); sb.Append(At(Piece("book"), bk[0], bk[1]));
         string lk = v.open ? "" : "-lock";
         foreach (var kind in new[] { "room-", "head-" }) { var id = R(shop, kind + rm + lk) != null ? kind + rm + lk : kind + rm; var r = R(shop, id); if (r != null) sb.Append(At(Piece(id), r[0], r[1])); }
@@ -215,6 +217,7 @@ static class FoodCat
             var dc = R(shop, "det-close"); sb.Append(At(Piece("det-close"), dc[0], dc[1], around));
         }
         sb.Append("</svg>");
+        if (svgOut) { File.WriteAllText(png, sb.ToString()); Console.WriteLine("written " + png); return; }
         const double k = 2.75; int pw0 = (int)Math.Ceiling(852 * k), ph0 = (int)Math.Ceiling(393 * k);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var scene = SvgScene.Compile(SvgMarkup.Parse(sb.ToString()), pw0, ph0, Affine.Identity, href => { var p = LoadImage(href); return p.rgba == null ? ((int, int)?)null : (p.w, p.h); });
@@ -228,9 +231,18 @@ static class FoodCat
     static string RowPic(HouseSave hs, string id, double x, double y, double w, double h, string par)
     {
         if (HouseCreatures.IsFood(id)) return HouseShopLook.FoodPicIn(FoodPic(HouseCreatures.FoodOf(id)), x, y, w, h, 110);
-        var name = hs.D.Variants.Obj(id + "|||-30")?.Str("whole"); if (string.IsNullOrEmpty(name)) return "";
-        var f = Path.Combine(Program.Res, "pics", name + ".xml"); if (!File.Exists(f)) return "";
-        var svg = Pre(new RoomCompose().InlineImages(File.ReadAllText(f), 0));
+        // (one the export lacks: drawn by the house's own code, as HouseShopView does, when the rig is up: tutshots)
+        JObj vr = hs.D.Variants.Obj(id + "|||-30");
+        if (vr == null && HouseDraw.Eval != null) try { vr = HouseDraw.Variant(id, null, "", null, hs.Cur); } catch (Exception) { }
+        var name = vr?.Str("whole"); if (string.IsNullOrEmpty(name)) return "";
+        var f = Path.Combine(Program.Res, "pics", name + ".xml");
+        string raw = File.Exists(f) ? File.ReadAllText(f) : HouseDraw.Pics.TryGetValue(name, out var drawn) ? drawn : null;
+        // (a picture the export keeps as a PNG: pics/<name>.png, as HouseRoomView.LoadPic finds it)
+        var pf = Path.Combine(Program.Res, "pics", name + ".png");
+        if (raw == null && File.Exists(pf))
+            return $"<image x=\"{UiSvg.F(x)}\" y=\"{UiSvg.F(y)}\" width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\" preserveAspectRatio=\"{par}\" href=\"data:image/png;base64,{Convert.ToBase64String(File.ReadAllBytes(pf))}\"/>";
+        if (raw == null) return "";
+        var svg = Pre(new RoomCompose().InlineImages(raw, 0));
         var m0 = Regex.Match(svg, "<svg\\b[^>]*>"); if (!m0.Success) return "";
         var vb = Regex.Match(m0.Value, "viewBox=\"([^\"]+)\"").Groups[1].Value;
         return $"<svg x=\"{UiSvg.F(x)}\" y=\"{UiSvg.F(y)}\" width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\" viewBox=\"{vb}\" preserveAspectRatio=\"{par}\">" + svg.Substring(m0.Index + m0.Length);

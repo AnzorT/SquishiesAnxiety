@@ -62,7 +62,11 @@ static partial class Program
             // (render only, 2026-12-15) the first-run tutorial (Screens/Tutorial/TutorialView) over the A15's menu / park
             // screenshots, a part each, as App/Tutorial drives it: Mittens's still stands in for his live rig
             case "scr-tut-all": { var tp = TutPreview.All(W, H, t); tp._clockNow = () => t.Now; return tp; }
+            case "scr-tut-step3": { var tp = TutPreview.Step3(W, H, t); tp._clockNow = () => t.Now; return tp; }
+            case "scr-tut-step4": { var tp = TutPreview.Step4(W, H, t); tp._clockNow = () => t.Now; return tp; }
+            case "scr-tut-step5": { var tp = TutPreview.Step5(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
+            case "scr-tut-xp": case "scr-tut-games": case "scr-tut-gems": case "scr-tut-gemshop": case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
@@ -140,7 +144,9 @@ static partial class Program
         // MenuView.RectOf gives it) and the park's middle card (ParkModel.CardBounds on the A15, settled)
         static readonly TutBox PlayBox = new TutBox(49.47f / 2.8125f, 854.66f / 2.8125f, 582.6f / 2.8125f, 175.88f / 2.8125f);
         static readonly TutBox CardBox = new TutBox(298.75f, 64, 475.85f, 279.45f);
-        const float CoinsX = 511, GemsX = 616, PillY = 12.5f;   // (the menu screenshot's pills, measured on it: MenuView.PillsDp)
+        const float CoinsX = 511, GemsX = 616, PillY = 12.5f;
+        // the menu's gems pill (menu.json pill-gems's tap box, px / 2.8125)
+        static readonly TutBox GemsPill = new TutBox(1727.39f / 2.8125f, 35.73f / 2.8125f, 205.89f / 2.8125f, 87.94f / 2.8125f);   // (the menu screenshot's pills, measured on it: MenuView.PillsDp)
 
         public static TutPreview Make(string preview, float w, float h, Ticker t)
         {
@@ -173,6 +179,40 @@ static partial class Program
                     v.Goal("Earn 100 coins", 0, 100);
                     for (int i = 1; i <= 8; i++) { int n = i * 5; t.SetTimeout(() => v.Goal("Earn 100 coins", n, 100), 300 + i * 150); }
                     break;
+                // step 3 (2026-12-16): the level crest, the games collage, CRIBFLUF (menu.json's tap boxes, px / 2.8125)
+                case "scr-tut-xp":
+                {
+                    p.Coins = "100"; p.Gems = "600";
+                    var b = new TutBox(1982.75f / 2.8125f, 766.72f / 2.8125f, 324.27f / 2.8125f, 296.79f / 2.8125f);
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, false);
+                    t.SetTimeout(() => v.Say("This is your *level*. Here's a bonus: *200 XP* to reach *level 2*!"), 300);
+                    break;
+                }
+                case "scr-tut-games":
+                    p.Coins = "400"; p.Gems = "600";
+                    v.Dim(true); v.ShowGuide(true, true); v.Collage(true);
+                    t.SetTimeout(() => v.Say("Earn *XP* and *coins* by playing games!", true, true), 300);
+                    break;
+                case "scr-tut-gems":
+                {
+                    p.Coins = "400"; p.Gems = "600";
+                    v.Dim(true); v.Light(GemsPill); v.ShowGuide(true, false);
+                    t.SetTimeout(() => v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*."), 300);
+                    break;
+                }
+                case "scr-tut-gemshop":
+                    p.Coins = "400"; p.Gems = "600";
+                    v.Dim(true); v.ShowGuide(true, true); v.Picture(TutorialView.GemsShopPic, 1160, 560);
+                    t.SetTimeout(() => v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true), 300);
+                    break;
+                case "scr-tut-house":
+                {
+                    p.Coins = "400"; p.Gems = "600";
+                    var b = new TutBox(60.46f / 2.8125f, 38.47f / 2.8125f, 309.76f / 2.8125f, 82.44f / 2.8125f);
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, true); v.Hand(b.Cx, b.Cy);
+                    t.SetTimeout(() => v.Say("And level 2 opened *Cribfluf*: your very own house!"), 300);
+                    break;
+                }
                 case "scr-tut-back":
                 {
                     var b = new TutBox(12, 10, 46, 46);
@@ -233,12 +273,18 @@ static partial class Program
             // TUT_LAYER: "under" (the screen and what's drawn before the guide) or "over" (what's drawn after him, on
             // nothing): the live rig goes between them
             var l = new List<SquishSquad.Ui.Screens.ScreenPiece>();
+            if (_seqDir != null && _seqN > 0) SetBg($"{_seqDir}/{_seqPre}{Math.Clamp((int)Math.Round((_clockNow() - _seqT0) / _seqMs), 0, _seqN - 1):0000}");
             if (Layer != "over")
             {
                 l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "bg", Picture = Bg, W = W, H = H });
-                if (Bg.EndsWith("menu-a15")) Wallet(l);
+                if (Bg.EndsWith("menu-a15") || Bg.Contains("menu-lv")) Wallet(l);
+                if (LU != null) l.AddRange(LU.Pieces());
             }
-            else l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "bg", Solid = Environment.GetEnvironmentVariable("TUT_OVERBG") ?? "#ffffff", W = W, H = H, Margin = 0 });
+            else
+            {
+                l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "bg", Solid = Environment.GetEnvironmentVariable("TUT_OVERBG") ?? "#ffffff", W = W, H = H, Margin = 0 });
+                LU?.Pieces();   // (not drawn on this layer, but its clock runs on as the app's: its close, OnDone)
+            }
             var pieces = V.Pieces();
             bool after = false;
             foreach (var p in pieces)
@@ -266,6 +312,262 @@ static partial class Program
             return l;
         }
         public Func<double> _clockNow = () => 0;
+        public LevelUpView LU;
+
+        // step 3 end to end on one clock, as App/Tutorial drives it: the crest, the XP, LEVEL UP 1 -> 2 (its COLLECT tapped,
+        // paid 600 ms after), the crest at level 2, the games collage, the gems pill, the Shop's Gems page, CRIBFLUF. TUT_BG1 / TUT_BG2: the menu screenshot with
+        // the level 1 / 2 crest (default: the screenshot as it is).
+        public static TutPreview Step3(float w, float h, Ticker t)
+        {
+            var v = new TutorialView(w, h, t);
+            string bg1 = Environment.GetEnvironmentVariable("TUT_BG1") ?? "../../Reference/menu-a15", bg2 = Environment.GetEnvironmentVariable("TUT_BG2") ?? bg1;
+            var p = new TutPreview { V = v, W = w, H = h, Bg = bg1, Coins = "0", Gems = "600" };
+            void At(double ms, Action a) => t.SetTimeout(a, ms);
+            var crest = new TutBox(1982.75f / 2.8125f, 766.72f / 2.8125f, 324.27f / 2.8125f, 296.79f / 2.8125f);
+            var house = new TutBox(60.46f / 2.8125f, 38.47f / 2.8125f, 309.76f / 2.8125f, 82.44f / 2.8125f);
+            // LEVEL UP's cards: level 2's road prize and its unlocks (levelpass.json, as LevelUnlocks.Cards)
+            var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
+            var cards = new List<LevelUpView.Card>();
+            foreach (var key in new[] { "coins-300", "room-cribfluf" })
+                foreach (var c in lp.GetProperty("cards").EnumerateArray())
+                    if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
+            v.Dim(true); v.Light(crest); v.ShowGuide(true, false);
+            At(300, () => v.Say("This is your *level*. Here's a bonus: *200 XP* to reach *level 2*!"));
+            At(4600, () => { v.Dim(false); v.Light(null); v.Say(null); v.ShowGuide(false, false); });
+            At(5300, () =>
+            {
+                var lu = new LevelUpView(1, 2, cards, true, w, h, t) { Coins = 0, Gems = 600, ExpectCoins = 300 };
+                lu.OnCollect = () => t.SetTimeout(() => lu.Paid(300, 0, false), 600);
+                lu.OnFlown = lu.Close;   // (no chests: as LevelUpFlow)
+                lu.OnDone = _ =>
+                {
+                    p.LU = null; p.Bg = bg2; p.Coins = "300";
+                    double d = t.Now;
+                    Console.WriteLine("LEVEL UP done at " + d);
+                    t.SetTimeout(() => { v.Dim(true); v.Light(crest); v.ShowGuide(true, false); v.Say("Level 2! Every new *level* brings *prizes* and opens new places and games."); }, 500);
+                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Collage(true); v.Say("Earn *XP* and *coins* by playing games!", true, true); }, 5200);
+                    t.SetTimeout(() => v.Say("There are over *12 games* to explore in *Squish Squad*!", true, true), 9200);
+                    t.SetTimeout(() => { v.Picture(null); v.Light(GemsPill); v.ShowGuide(true, false); v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*."); }, 13700);
+                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Picture(TutorialView.GemsShopPic, 1160, 560); v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true); }, 19700);
+                    t.SetTimeout(() => { v.Picture(null); v.Light(house); v.ShowGuide(true, true); v.Hand(house.Cx, house.Cy); v.Say("And level 2 opened *Cribfluf*: your very own house!"); }, 25700);
+                    t.SetTimeout(() => { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }, 29800);
+                };
+                p.LU = lu;
+            });
+            // COLLECT, once it's up (LEVEL UP's crest, name and cards come in first: ~4 s)
+            At(5300 + 5200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
+            return p;
+        }
+        // step 4 end to end, as App/Tutorial drives it, over the house as tools/unity/house-test tutshots draws it (TUT_HOUSE:
+        // the composed screens, b-*.png, 2340 x 1080): Cribfluf's welcome, its rooms, the map and back, the Catalog's
+        // wall, floor and ceiling bought and put up, the 300 XP, LEVEL UP 2 -> 3 held (the kitchen and Feed the Squad, no
+        // prize: AWESOME!), level 3's line. The boxes: HouseScreen.TutorialRect's, frame px x 2340 / 852 to dp (2.8125).
+        public static TutPreview Step4(float w, float h, Ticker t)
+        {
+            var v = new TutorialView(w, h, t);
+            string hd = Environment.GetEnvironmentVariable("TUT_HOUSE") ?? "house";
+            var p = new TutPreview { V = v, W = w, H = h, Bg = hd + "/b-room0", Coins = "155", Gems = "600" };
+            void At(double ms, Action a) => t.SetTimeout(a, ms);
+            const float fk = 2340f / 852 / 2.8125f;
+            TutBox Fr(double x, double y, double bw, double bh) => new TutBox((float)x * fk, (float)y * fk, (float)bw * fk, (float)bh * fk);
+            var mapBtn = Fr(20, 10, 80, 66);
+            var living = Fr(286 * 3 / 2.7465, 134 * 3 / 2.7465, 150 * 3 / 2.7465, 124 * 3 / 2.7465);   // (the map's middle house below its dome: the living room)
+            var tab = Fr(390, 299.125 + 72, 72, 22);
+            var catalog = Fr(435.094, 328.625 - 16, 55.047, 61.375);
+            var tabs = new Dictionary<string, TutBox> { ["Floor"] = Fr(99.94, 347, 57.38, 28), ["Ceiling"] = Fr(163.31, 347, 65.73, 28) };
+            var buyCard = new[] { Fr(119.15, 303, 53.53, 26), Fr(118.55, 303, 53.53, 26), Fr(118.84, 303, 53.53, 26) };
+            var buy = Fr(414, 281.5, 258, 36);
+            void Off() { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }
+            void Point(TutBox b, bool right, string say) { v.Dim(true); v.Light(b); v.Hand(b.Cx, b.Cy); v.ShowGuide(true, right); v.Say(say, false, true); }
+            At(500, () => { v.Dim(true); v.ShowGuide(true, true); v.Say("Welcome to *Cribfluf*, your squad's very own house! This is the *living room*.", true, true); });
+            At(4700, () => v.Say("Cribfluf has more *rooms*: the *kitchen*, the *bathroom*, the *bedroom* and more. New *levels* open them!", true, true));
+            At(9400, () => Point(mapBtn, true, "Tap the *map* to see all of your house."));
+            At(11900, Off); At(12300, () => p.Bg = hd + "/b-map");
+            At(12900, () => { v.ShowGuide(true, true); v.Say("This is the *map* of your house. Tap a room to go there. A room with a *lock* opens at a new *level*.", true, true); });
+            At(17800, () => Point(living, true, "Let's go back to the *living room*!"));
+            At(20300, Off); At(20700, () => p.Bg = hd + "/b-room0");
+            At(21300, () => { v.Dim(true); v.ShowGuide(true, true); v.Say("Your living room needs new *walls*, a *floor* and a *ceiling*. Let's buy them in the *Catalog*!", true, true); v.Goal("Fix up the living room", 0, 3); });
+            At(26000, () => Point(tab, true, "Tap here to open your house's *tools*."));
+            At(28400, Off); At(28700, () => p.Bg = hd + "/b-drawer0");
+            double t0 = 29600;
+            var what = new[] { ("wallpaper", 30, "Walls"), ("floor", 45, "Floor"), ("ceiling", 70, "Ceiling") };
+            for (int i = 0; i < 3; i++)
+            {
+                int n = i + 1; var (thing, cost, cat) = what[i]; double s = t0;
+                At(s, () => Point(catalog, true, n == 1 ? "Tap *Catalog*: everything for your house is in it!" : "Open the *Catalog* again."));
+                s += n == 1 ? 2700 : 2100; At(s, Off); At(s + 300, () => p.Bg = hd + $"/b-c{n}open"); s += 900;
+                if (cat != "Walls")
+                {
+                    At(s, () => Point(tabs[cat], true, "Tap *" + cat + "*."));
+                    s += 2000; At(s, Off); At(s + 300, () => p.Bg = hd + $"/b-c{n}page"); s += 800;
+                }
+                At(s, () => Point(buyCard[n - 1], true, $"This {thing} is *{cost} coins*. Tap its *BUY*!"));
+                s += 2800; At(s, Off); At(s + 300, () => p.Bg = hd + $"/b-c{n}det"); s += 800;
+                At(s, () => Point(buy, false, "Tap *Buy* to get it."));
+                s += 2200; At(s, Off); At(s + 300, () => p.Bg = hd + $"/b-c{n}own"); s += 800;
+                At(s, () => Point(buy, false, "It's yours! Tap *Put it up* to see it in your room."));
+                s += 2700; At(s, Off); At(s + 300, () => { p.Bg = hd + $"/b-drawer{n}"; v.Goal("Fix up the living room", n, 3); }); s += 1900;
+                t0 = s;
+            }
+            Console.WriteLine("the three bought by " + t0);
+            At(t0, () => { v.Dim(true); v.ShowGuide(true, true); v.Say("Your living room looks great! Here's *300 XP* to reach *level 3*!", true, true); });
+            At(t0 + 4600, () => { Off(); v.Goal(null, 0, 1); });
+            // LEVEL UP 2 -> 3, held (MenuScreen.TutorialLevelUp(2, 3, true)): level 3's unlocks only, no road prize
+            var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
+            var cards = new List<LevelUpView.Card>();
+            foreach (var key in new[] { "room-kitchen", "game-feed" })
+                foreach (var c in lp.GetProperty("cards").EnumerateArray())
+                    if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
+            At(t0 + 5300, () =>
+            {
+                var lu = new LevelUpView(2, 3, cards, false, w, h, t) { Coins = 155, Gems = 600 };
+                lu.OnFlown = lu.Close;
+                lu.OnDone = _ =>
+                {
+                    p.LU = null;
+                    Console.WriteLine("LEVEL UP done at " + t.Now);
+                    t.SetTimeout(() => { v.Dim(true); v.ShowGuide(true, true); v.Say("Level 3 opened the *kitchen* and a new game: *Feed the Squad*!", true, true); }, 500);
+                    t.SetTimeout(Off, 5000);
+                };
+                p.LU = lu;
+            });
+            At(t0 + 5300 + 5200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
+            return p;
+        }
+        // a film clip under the guide: <dir>/<pre>NNNN.png from t0, a frame every `ms` (the last held), one kept at a time
+        string _seqDir, _seqPre; double _seqT0, _seqMs; int _seqN;
+        void Clip(string dir, string pre, double t0, double ms)
+        {
+            _seqDir = dir; _seqPre = pre; _seqT0 = t0; _seqMs = ms;
+            _seqN = Directory.GetFiles(dir, pre + "*.png").Length;
+        }
+        void Still(string bg) { _seqDir = null; SetBg(bg); }
+        void SetBg(string bg) { if (bg == Bg) return; if (Bg != null && _seqWas) Program.Forget(Bg); _seqWas = _seqDir != null; Bg = bg; }
+        bool _seqWas;
+
+        // step 5 end to end, as App/Tutorial drives it (TUT_HOUSE: tools/unity/house-test tutshots's screens composed:
+        // b-liv3, b-map3, b-kit0, b-kdrawer, b-kopen, b-kpage, b-kdet, b-kown, b-kit1, b-kit1f, b-kit1g; TUT_FEED: feed-test's
+        // tutorial run, f-NNNN.png every 33.3 ms (FEED_TUT=1 FEED_AT=2500,25500 FEED_FISH=23200), and its tutflow
+        // pictures (TUT_FEEDFLOW: 1-games, 2-pick); TUT_UNLOCK: unlock-test seq's clips (fridge/, tub/, bed/: u-NNNN.png
+        // every 50 ms, LATER pressed at 5400 / 5000 / 5000)): to the kitchen by the map, the fridge bought in the Catalog
+        // (NEW GAME UNLOCKED: LATER), placed, the Food bar, the food picture, FEED SQUAD, a carrot (disliked), the fish
+        // (loved), the question: Skip, LEVEL UP 3 -> 5 (COLLECT), the tub's and the bed's games, goodbye.
+        public static TutPreview Step5(float w, float h, Ticker t)
+        {
+            var v = new TutorialView(w, h, t);
+            string hd = Environment.GetEnvironmentVariable("TUT_HOUSE") ?? "house", fd = Environment.GetEnvironmentVariable("TUT_FEED") ?? "feed",
+                ff = Environment.GetEnvironmentVariable("TUT_FEEDFLOW") ?? "feedflow", ud = Environment.GetEnvironmentVariable("TUT_UNLOCK") ?? "unlock";
+            var p = new TutPreview { V = v, W = w, H = h, Bg = hd + "/b-liv3", Coins = "155", Gems = "600" };
+            void At(double ms, Action a) => t.SetTimeout(a, ms);
+            const float fk = 2340f / 852 / 2.8125f;
+            TutBox Fr(double x, double y, double bw, double bh) => new TutBox((float)x * fk, (float)y * fk, (float)bw * fk, (float)bh * fk);
+            var mapBtn = Fr(20, 10, 80, 66);
+            var kitchen = Fr(188, 204, 131, 71);   // (the map at level 3: the left house's ground floor, lit)
+            var tab = Fr(390, 299.125 + 72, 72, 22);
+            var catalog = Fr(435.094, 328.625 - 16, 55.047, 61.375);
+            var elec = Fr(429, 347, 92.7, 28);
+            var card = Fr(121.3, 303, 53.53, 26);
+            var buy = Fr(414, 281.5, 258, 36);
+            var later = new TutBox(279.758f, 318, 107.922f, 54);   // (UnlockView.ButtonBox("later"), dp)
+            var needs = Fr(852 - 12 - 172, 393 - 12 - 52, 172, 52);
+            var feedBtn = Fr(852 - 22 - 142.672, 14, 142.672, 34);
+            var feedCard = new TutBox(25.405f, 80.122f, 475.847f, 279.45f);
+            var tile = new TutBox(367.145f, 74.26f, 97.71f, 128.977f);
+            var carrot = new TutBox(240, 185.111f, 52, 52);
+            var fish = new TutBox(634, 91.778f, 52, 52);
+            void Off() { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }
+            void Point(TutBox b, bool right, string say) { v.Dim(true); v.Light(b); v.Hand(b.Cx, b.Cy); v.ShowGuide(true, right); v.Say(say, false, true); }
+            void Talk(string say) { v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Say(say, true, true); }
+            // the kitchen, by the map
+            At(500, () => Point(mapBtn, true, "Let's go to your new *kitchen*! Tap the *map*."));
+            At(3300, Off); At(3600, () => p.Still(hd + "/b-map3"));
+            At(4200, () => Point(kitchen, true, "Tap the *kitchen*!"));
+            At(6400, Off); At(6800, () => p.Still(hd + "/b-kit0"));
+            At(7400, () => { Talk("This is your *kitchen*! Your squad eats here... but there's no *fridge* yet."); v.Goal("Buy a fridge", 0, 1); });
+            At(11800, () => v.Say("A fridge opens a new game: *Feed the Squad*! Let's buy one in the *Catalog*.", true, true));
+            // the Catalog: Electronics, the Mini Fridge, Buy
+            At(16300, () => Point(tab, true, "Tap here to open your house's *tools*."));
+            At(18700, Off); At(19000, () => p.Still(hd + "/b-kdrawer"));
+            At(19900, () => Point(catalog, true, "Open the *Catalog* again."));
+            At(22000, Off); At(22300, () => p.Still(hd + "/b-kopen"));
+            At(23200, () => Point(elec, true, "Tap *Electronics*."));
+            At(25200, Off); At(25500, () => p.Still(hd + "/b-kpage"));
+            At(26300, () => Point(card, true, "This fridge is *125 coins*. Tap its *BUY*!"));
+            At(29100, Off); At(29400, () => p.Still(hd + "/b-kdet"));
+            At(30200, () => Point(buy, false, "Tap *Buy* to get it."));
+            // NEW GAME UNLOCKED! (the fridge opened Feed the Squad): LATER
+            const double U0 = 32700;
+            At(32400, Off);
+            At(U0, () => { p.Clip(ud + "/fridge", "u-", U0, 50); v.Goal("Buy a fridge", 1, 1); });
+            At(U0 + 2400, () => { v.Dim(true); v.Light(later); v.Hand(later.Cx, later.Cy); v.ShowGuide(true, false); v.Say("A new game! We'll play it in a moment: tap *LATER* first.", false, true); });
+            At(U0 + 5300, Off);
+            At(U0 + 8000, () => p.Still(hd + "/b-kown"));
+            At(U0 + 8400, () => Point(buy, false, "It's yours! Tap *Place it* to put it in your kitchen."));
+            // the fridge in: the Food bar, the food, FEED SQUAD
+            At(U0 + 11100, Off); At(U0 + 11400, () => p.Still(hd + "/b-kit1"));
+            double k0 = U0 + 12300;
+            At(k0, () => { v.Goal(null, 0, 1); v.Dim(true); v.Light(needs); v.ShowGuide(true, false); v.Say("This is *Mittens*'s *Food* bar. It goes down over time, and faster after playing games.", true, true); });
+            At(k0 + 4800, () => v.Say("Fill it up by *feeding* Mittens! The *Bath* and *Sleep* bars come later, with their own games.", true, true));
+            At(k0 + 9600, () => { v.Light(null); v.ShowGuide(true, true); v.Picture(TutorialView.FoodCatPic, 1160, 560); v.Say("Your kitchen came with *5* of each starter food. For more, buy them in the *Catalog*'s *Food* tab!", true, true); });
+            At(k0 + 15600, () => { v.Picture(null); Point(feedBtn, false, "Now let's feed Mittens! Tap *FEED SQUAD*."); });
+            // Feed the Squad: its card, Mittens, a carrot, then the fish
+            At(k0 + 18200, Off); At(k0 + 18500, () => p.Still(ff + "/1-games"));
+            At(k0 + 19400, () => Point(feedCard, true, "Tap *Feed the Squad* to play!"));
+            At(k0 + 21600, Off); At(k0 + 21900, () => p.Still(ff + "/2-pick"));
+            At(k0 + 22700, () => Point(tile, true, "Who's hungry? Pick *Mittens*!"));
+            double F0 = k0 + 25200;
+            At(F0 - 300, Off);
+            At(F0, () => p.Clip(fd, "f-", F0, 1000 / 30.0));
+            At(F0 + 900, () => { v.Dim(false); v.Light(carrot); v.Hand(carrot.Cx, carrot.Cy); v.ShowGuide(true, true); v.Say("Drag the *carrot* onto Mittens!", false, true); });
+            At(F0 + 2500, () => { v.Light(null); v.Hand(null, null); });   // (a food in the hand: out of its way)
+            At(F0 + 5200, Off);
+            At(F0 + 12100, () => Talk("Yuck! Mittens doesn't like *carrots*. Every squishy *loves* some foods and *dislikes* others."));
+            At(F0 + 17300, () => v.Say("A *loved* food fills the bar the most. One it dislikes takes a little *off*!", true, true));
+            At(F0 + 23200, () => { v.Dim(false); v.Light(fish); v.Hand(fish.Cx, fish.Cy); v.ShowGuide(true, true); v.Say("Here's a *fish*: Mittens's favourite! Give it a try.", false, true); });
+            At(F0 + 25500, () => { v.Light(null); v.Hand(null, null); });
+            At(F0 + 28200, Off);
+            At(F0 + 40200, () => Talk("Mittens *loves* it! See how much the bar went up?"));
+            At(F0 + 44700, Off); At(F0 + 45000, () => p.Still(hd + "/b-kit1f"));
+            // the question: Skip
+            double C0 = F0 + 45500;
+            At(C0, () => { v.Dim(true); v.ShowGuide(true, true); v.Say("That's how to look after your squad! Want me to show you more, or skip the rest of the tutorial?", false, true); v.Choice("Show me more", "Skip tutorial"); });
+            At(C0 + 5000, () => v.Pick(1));
+            At(C0 + 5350, () => { v.Choice(null, null); Talk("No problem! Here's a head start: *level 5*, a free *bathtub* and a free *bed*!"); });
+            At(C0 + 9800, Off);
+            // LEVEL UP 3 -> 5: the road's prizes (400 coins, 30 gems) and the levels' unlocks (LevelUnlocks.Cards)
+            var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
+            var cards = new List<LevelUpView.Card>();
+            foreach (var key in new[] { "coins-400", "room-bathroom", "game-bath", "gems-30", "tier-1", "room-bedroom", "game-sleepover" })
+                foreach (var c in lp.GetProperty("cards").EnumerateArray())
+                    if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
+            At(C0 + 10300, () =>
+            {
+                var lu = new LevelUpView(3, 5, cards, true, w, h, t) { Coins = 30, Gems = 600, ExpectCoins = 400, ExpectGems = 30 };
+                lu.OnCollect = () => t.SetTimeout(() => lu.Paid(400, 30, false), 600);
+                lu.OnFlown = lu.Close;
+                lu.OnDone = _ =>
+                {
+                    p.LU = null;
+                    double r1 = t.Now + 600, r2 = r1 + 7900, e = r2 + 7900;
+                    Console.WriteLine("LEVEL UP done at " + t.Now + "; the tub's game at " + r1 + ", the bed's at " + r2 + ", goodbye at " + (e + 400));
+                    // NEW GAME UNLOCKED! for each gift's game: Bubble Scrub, Shh! Sleepover (LATER)
+                    foreach (var (r, dir) in new[] { (r1, "tub"), (r2, "bed") })
+                    {
+                        t.SetTimeout(() => p.Clip(ud + "/" + dir, "u-", r, 50), r - t.Now);
+                        t.SetTimeout(() => { v.Dim(true); v.Light(later); v.Hand(later.Cx, later.Cy); v.ShowGuide(true, false); v.Say("Tap *LATER*: you can play it any time in its room!", false, true); }, r + 2400 - t.Now);
+                        t.SetTimeout(Off, r + 4900 - t.Now);
+                    }
+                    t.SetTimeout(() => p.Still(hd + "/b-kit1g"), e - t.Now);   // (Bath and Sleep open now: the needs card has three rows)
+                    t.SetTimeout(() => Talk("Have fun exploring! There are hidden secrets in every place... Happy squishing!"), e + 400 - t.Now);
+                    t.SetTimeout(Off, e + 5600 - t.Now);
+                };
+                p.LU = lu;
+            });
+            At(C0 + 10300 + 5200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
+            Console.WriteLine($"the unlock at {U0}, the feeding at {F0}, the question at {C0}");
+            return p;
+        }
+
         static string F(double v) => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
 
         // the two pills as the menu draws them (HudArt), over the screenshot's own (it shows 100 and 600)
