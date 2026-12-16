@@ -206,6 +206,8 @@ namespace SquishSquad.App
             ScreenHost.ForgetPictures(TutorialView.CollagePic);
             ScreenHost.ForgetPictures(TutorialView.GemsShopPic);
             ScreenHost.ForgetPictures(TutorialView.FoodCatPic);
+            var hs = MenuScreen.Instance?.House;   // (the house's tutorial hooks let go)
+            if (hs != null) { hs.TutorialCarry = null; hs.TutorialNeeds = null; }
         }
 
         void Fit()
@@ -591,15 +593,20 @@ namespace SquishSquad.App
                 case "lv3":
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1);
-                    v.Say("Level 3 opened the *kitchen* and a new game: *Feed the Squad*!", true, true);
+                    v.Say("Level 3 opened your *kitchen*! Let's go and see it.", true, true);
                     break;
 
                 // step 5: the kitchen's fridge (Feed the Squad opens), the needs card, the food, a meal, then go on or skip
                 case "k-go":
+                {
+                    // (the player's squishy goes along on the map's trip: it's in the kitchen for its needs card)
+                    var hs = MenuScreen.Instance?.House;
+                    if (hs != null) hs.TutorialCarry = hs.SquadKey;
                     Point("mapbtn", false);
                     v.Picture(null); v.Dim(true); v.ShowGuide(true, true); v.Goal(null, 0, 1);
                     v.Say("Let's go to your new *kitchen*! Tap the *map*.", false, true);
                     break;
+                }
                 case "k-map":
                     Point("map:kitchen", false);
                     v.Dim(true); v.ShowGuide(true, true);
@@ -633,10 +640,21 @@ namespace SquishSquad.App
                     v.ShowGuide(true, false);
                     v.Say("A new game! We'll play it in a moment: tap *LATER* first.", false, true);
                     break;
+                case "k-sq":
+                {
+                    // (the squishy in the kitchen, lit: its tap picks it and its needs card comes up; 2026-12-16, the user:
+                    // "when showing the food bar of mittens we need mittens to be in the room and instruct them to tap him")
+                    var hs = MenuScreen.Instance?.House;
+                    if (hs != null) { hs.TutorialCarry = null; hs.BringSquishy(hs.SquadKey); }
+                    Point("squishy:" + FeedKey(), true);
+                    v.Picture(null); v.Dim(true); v.ShowGuide(true, true); v.Goal(null, 0, 1);
+                    v.Say("Your squishies live in your house too! Tap *" + SquadName() + "* to see how " + SquadName() + " is doing.", false, true);
+                    break;
+                }
                 case "k-needs":
                 {
                     var hs = MenuScreen.Instance?.House;
-                    if (hs != null) hs.TutorialNeeds = hs.SquadKey;
+                    if (hs != null) hs.TutorialNeeds = hs.SquadKey;   // (kept up should the pick go)
                     _point = "needs"; _pointGrow = true;
                     _allow = Nothing; v.Hand(null, null); v.Light(null);
                     v.Dim(true); v.ShowGuide(true, false); v.Goal(null, 0, 1);
@@ -1079,6 +1097,15 @@ namespace SquishSquad.App
                     if (!m.House.UnlockUp) Go("cat-wait");   // (the Catalog again: its Place it)
                     else { Follow(); Nudge(); }
                     break;
+                case "k-sq":
+                {
+                    if (HouseGone() || KitchenGone()) break;
+                    string key = FeedKey();
+                    if (m.House.SquishyPicked(key)) { Go("k-needs"); break; }
+                    if (!m.House.SquishyHere(key)) { if (Since > 1500) m.House.BringSquishy(key); }
+                    Follow(); Nudge();
+                    break;
+                }
                 case "k-needs":
                     if (HouseGone() || KitchenGone()) break;
                     if (_view.Lit == null && PointAt("needs") is TutBox nb) _view.Light(nb);   // (the card pops in: lit once it's there)
@@ -1366,7 +1393,7 @@ namespace SquishSquad.App
             if (hs.Room != "kitchen") return "k-go";
             if (!hs.Owns(Fridge.id)) return "k-hi";
             if (!hs.IsUp(Fridge.id)) return "k-hi2";
-            return "k-needs";
+            return "k-sq";
         }
         // the fridge's way: bought and up (its needs card next), or the Catalog's way to it
         void KitNext()
@@ -1374,7 +1401,7 @@ namespace SquishSquad.App
             var hs = MenuScreen.Instance?.House;
             if (hs == null) { Go("crib"); return; }
             if (hs.UnlockUp) { Go("k-unlock"); return; }
-            if (hs.IsUp(Fridge.id)) { Go("k-needs"); return; }
+            if (hs.IsUp(Fridge.id)) { Go("k-sq"); return; }
             if (hs.Room != "kitchen") { Go("k-go"); return; }
             if (hs.CatalogOpen) CatalogNext();
             else Go(hs.DrawerOpen ? "cat-btn" : "drawer");

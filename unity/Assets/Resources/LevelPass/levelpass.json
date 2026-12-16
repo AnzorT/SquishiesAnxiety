@@ -5054,63 +5054,6 @@
    ]
   },
   {
-   "key": "game-feed",
-   "count": 2,
-   "res": "card/game-feed",
-   "at": [
-    0.1756,
-    -26.3741
-   ],
-   "size": [
-    540,
-    497
-   ],
-   "box": [
-    517.75,
-    197,
-    196,
-    171
-   ]
-  },
-  {
-   "key": "game-bath",
-   "count": 2,
-   "res": "card/game-bath",
-   "at": [
-    0.1756,
-    -26.3741
-   ],
-   "size": [
-    540,
-    497
-   ],
-   "box": [
-    517.75,
-    197,
-    196,
-    171
-   ]
-  },
-  {
-   "key": "game-sleepover",
-   "count": 2,
-   "res": "card/game-sleepover",
-   "at": [
-    0.1756,
-    -26.3741
-   ],
-   "size": [
-    540,
-    497
-   ],
-   "box": [
-    517.75,
-    197,
-    196,
-    171
-   ]
-  },
-  {
    "key": "chest-forest-common",
    "count": 1,
    "res": "card/chest-forest-common",
@@ -6626,23 +6569,20 @@
   {
    "L": 3,
    "unlocks": [
-    "room-kitchen",
-    "game-feed"
+    "room-kitchen"
    ]
   },
   {
    "L": 4,
    "unlocks": [
-    "room-bathroom",
-    "game-bath"
+    "room-bathroom"
    ]
   },
   {
    "L": 5,
    "unlocks": [
     "tier-1",
-    "room-bedroom",
-    "game-sleepover"
+    "room-bedroom"
    ]
   },
   {

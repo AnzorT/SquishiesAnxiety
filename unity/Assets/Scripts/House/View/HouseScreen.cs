@@ -908,6 +908,20 @@ namespace SquishSquad.House.View
         public int FoodCount(string food) => HouseFood.Count(_room.Save, food);
         /// <summary>The needs card shown for this squishy with none picked (the tutorial's; null: as before).</summary>
         public string TutorialNeeds;
+        /// <summary>The tutorial's squishy goes along on map trips (HouseCreatures.CarryKey; null: none).</summary>
+        public string TutorialCarry { get => _sim?.CarryKey; set { if (_sim != null) _sim.CarryKey = value; } }
+        /// <summary>The squishy is in the room shown (settled), and whether it's the one picked (its needs card up).</summary>
+        public bool SquishyHere(string key) => _sim != null && !_entering && _sim.Vis.Exists(c => c.Key == key);
+        public bool SquishyPicked(string key) => _sim?.SelC?.Key == key;
+        /// <summary>Brings the squishy into the room shown (the room entered again, it walking in; not picked).</summary>
+        public void BringSquishy(string key)
+        {
+            if (_sim == null || _entering || SquishyHere(key)) return;
+            var c = _sim.Cs.Find(x => x.Key == key);
+            if (c == null) return;
+            Enter(_room.Save.Cur, c, null, Now);
+            _sim.Sel = null;
+        }
         /// <summary>A NEW GAME UNLOCKED! is up (the house's own).</summary>
         public bool UnlockUp => _unlock != null;
         /// <summary>The tutorial's skip: the bathroom's tub and the bedroom's bed given (each once: not when one is owned)
@@ -948,6 +962,11 @@ namespace SquishSquad.House.View
             else if (what.StartsWith("map:")) b = _sim.Map ? _map.TileBox(what.Substring(4), now) : null;
             else if (what == "feedbtn") b = FeedBtnOn && _feed == null && _unlock == null ? YardBox() : null;
             else if (what == "needs") b = _needs != null && _needs.Visible ? NeedsBox() : null;
+            else if (what.StartsWith("squishy:"))   // (a squishy in the room, settled: its tap box)
+            {
+                int i = _sim.Map || _sim.Shop || _entering || _fillT0 >= 0 ? -1 : _sim.Vis.FindIndex(c => c.Key == what.Substring(8));
+                b = i >= 0 ? _squad.CreatureBox(i, _cam.K(now)) : null;
+            }
             else if (_sim.Shop) b = _shop.BoxOf(what);
             if (b == null) return null;
             return new Rect((float)((b[0] + HouseFrame.MX) * _k), (float)((b[1] + HouseFrame.MY) * _k), (float)(b[2] * _k), (float)(b[3] * _k));

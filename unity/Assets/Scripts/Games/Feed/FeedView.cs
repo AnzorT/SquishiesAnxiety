@@ -503,20 +503,23 @@ namespace SquishSquad.Games.Feed
         static double Clamp(double v) => v < 0 ? 0 : v > 100 ? 100 : v;
         static double Out(double u) => 1 - (1 - u) * (1 - u) * (1 - u);
 
-        // the meter at pc %: a heart, the track, the fill (pink, its ends round); one drawing per whole percent
+        // the meter at pc %: Food's, as the house's needs card draws it (Ui/NeedArt: the apple, "Food", the dark track filled
+        // green / yellow / red; 2026-12-16, the user: the game's bar didn't match the house's), on the cream pill of the
+        // card; one drawing per whole percent
+        static readonly TextStyle MeterLabel = new TextStyle { Font = "Fredoka_600SemiBold", Size = 15, Color = "#8a5a36" };
+        static readonly TextStyle MeterLabelLow = new TextStyle { Font = "Fredoka_600SemiBold", Size = 15, Color = "#d8402f" };
         static string MeterSvg(int pc)
         {
             var u = new UiSvg(MeterW, MeterH).Box(0, 0, MeterW, MeterH, new BoxStyle
             {
-                Gradient = new[] { "#fffaf0", "#ffeccc" }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#c99b6d", Shadows = new[] { new Shadow("rgba(91,58,41,0.3)", 0, 3, 4) },
+                Background = "#fff6e2", Radius = 999,
+                Shadows = new[] { new Shadow("#6b4426", 0, 0, 0, 2.5f), new Shadow("rgba(107,68,38,0.35)", 0, 3, 0, 2.5f) },
             });
-            u.Raw("<path d=\"M19 28 C10 21.5 6 17.5 6 12.6 C6 9.1 8.7 6.6 11.9 6.6 C14.4 6.6 16.6 8 19 10.6 C21.4 8 23.6 6.6 26.1 6.6 C29.3 6.6 32 9.1 32 12.6 C32 17.5 28 21.5 19 28 Z\" fill=\"#ff5c8a\" stroke=\"#b3264f\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>"
-                + "<ellipse cx=\"13.5\" cy=\"11.5\" rx=\"2.6\" ry=\"1.7\" fill=\"#ffffff\" opacity=\"0.7\"/>");
-            float x = 40, y = 9.5f, w = MeterW - x - 12, h = MeterH - 19;
-            u.Box(x, y, w, h, new BoxStyle { Background = "#f1e1cb", Radius = 999, BorderWidth = 1.5f, BorderColor = "#d6b994" });
-            float fw = w * pc / 100f;
-            if (fw >= 1) u.Box(x, y, fw, h, new BoxStyle { Gradient = new[] { "#ffc2da", "#ff6b9d", "#ff4f8a" }, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = Math.Min(h / 2, fw / 2) });
-            if (fw >= 8) u.Box(x + 3, y + 2.2f, fw - 6, 3.2f, new BoxStyle { Background = "rgba(255,255,255,0.55)", Radius = 999 });
+            u.Raw(NeedArt.Icon("h", 10, (MeterH - 22) / 2, 22 / 16f));
+            var st = pc < NeedArt.LowAt ? MeterLabelLow : MeterLabel;
+            u.Text("Food", 37, (MeterH - UiSvg.LineBox(st)) / 2, st);
+            float x = 37 + UiSvg.BoxWidth("Food", MeterLabel) + 10, h = 15;
+            NeedArt.Meter(u, x, (MeterH - h) / 2, MeterW - x - 12, h, pc);
             return u.Markup;
         }
 

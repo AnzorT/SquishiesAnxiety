@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Text;
 using SquishSquad.Anim;
 using SquishSquad.Ui;
+using SquishSquad.Ui.Cards;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 using static SquishSquad.Screens.Kit;
@@ -253,34 +254,37 @@ namespace SquishSquad.Screens
         readonly Ease _choiceOp = new Ease(0);
         string _choiceA, _choiceB;
         double _choiceAt, _pickAt = -1e9; int _picked = -1;
-        const float ChoiceW = 230, ChoiceH = 54, ChoiceGap = 22;
-        /// <summary>Two buttons: `a` (the main one, green) and `b` (cream); null: they go.</summary>
+        // (2026-12-16, the user: "the buttons of show more and skip tutorials design isnt good": the game's own buttons now,
+        // as NEW GAME UNLOCKED!'s PLAY NOW and LATER: CardArt.ButtonLook, gold and white, the same width, the lip under)
+        const float ChoiceGap = 26;
+        float ChoiceW = 230, ChoiceH = 54;
+        CardArt.ButtonLook _lookA, _lookB;
+        /// <summary>Two buttons: `a` (the main one, gold) and `b` (white); null: they go.</summary>
         public void Choice(string a, string b)
         {
             if (a == null) { _choiceOp.Go(0, Now, 180); return; }
             _choiceA = a; _choiceB = b; _choiceAt = Now; _picked = -1;
+            _lookA = new CardArt.ButtonLook("gold", a.ToUpperInvariant(), 20, 26, 10);
+            _lookB = new CardArt.ButtonLook("white", b.ToUpperInvariant(), 20, 26, 10);
+            float w = Math.Max(Math.Max(_lookA.W, _lookB.W), 220);
+            _lookA.Width = _lookB.Width = w;
+            ChoiceW = w; ChoiceH = _lookA.H;
             _choiceOp.Go(1, Now, 260);
         }
         public bool ChoiceUp => _choiceOp.To > 0;
         /// <summary>Where button `i` (0: a, 1: b) is (dp).</summary>
         // (left of the middle: the guide and his bubble stand at the right, ~0.69 W on; the pair ends ~0.65 W on the A15)
-        float ChoiceCx => Math.Min(W * 0.36f, W * 0.66f - ChoiceGap / 2 - ChoiceW);
+        float ChoiceCx => Math.Max(ChoiceGap / 2 + ChoiceW + 12, Math.Min(W * 0.36f, W * 0.66f - ChoiceGap / 2 - ChoiceW));
         public TutBox ChoiceBox(int i) => new TutBox(i == 0 ? ChoiceCx - ChoiceGap / 2 - ChoiceW : ChoiceCx + ChoiceGap / 2, H * 0.5f, ChoiceW, ChoiceH);
         /// <summary>The button pressed (it squeezes once).</summary>
         public void Pick(int i) { _picked = i; _pickAt = Now; Audio.Snd.Play("tap"); }
 
-        static readonly TextStyle ChoiceTA = T(Black, 17, "#ffffff", 0.3f, 0, new[] { new Shadow("#2f7a1f", 0, 1.6f, 0) });
-        static readonly TextStyle ChoiceTB = T(Black, 17, INK, 0.3f);
-        static UiSvg ChoiceBody(string text, bool main)
+        // a button: its lip (Lip dp down) and its ring and face over it, one drawing
+        static UiSvg ChoiceBody(CardArt.ButtonLook look)
         {
-            var s = new UiSvg(ChoiceW, ChoiceH);
-            string edge = main ? "#2f7a1f" : "#a0703e";
-            s.Box(0, 4, ChoiceW, ChoiceH - 4, new BoxStyle { Radius = 18, Background = edge });
-            s.Box(0, 0, ChoiceW, ChoiceH - 4, new BoxStyle { Radius = 18, Background = edge });
-            s.Box(2.5f, 2.5f, ChoiceW - 5, ChoiceH - 9, new BoxStyle { Radius = 16, Gradient = main ? new[] { "#9be35f", "#55b533" } : new[] { "#fffdf6", "#ffe6b8" } });
-            s.Box(10, 6, ChoiceW - 20, 6, new BoxStyle { Radius = 3, Background = "rgba(255,255,255,0.45)" });
-            var st = main ? ChoiceTA : ChoiceTB;
-            s.Text(text, (ChoiceW - UiSvg.BoxWidth(text, st)) / 2, (ChoiceH - 4 - UiSvg.LineBox(st)) / 2, st);
+            static string Inner(string svg) { int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal); return svg.Substring(a, b - a); }
+            var s = new UiSvg(look.W, look.H);
+            s.Raw("<g transform=\"translate(0 " + UiSvg.F(CardArt.ButtonLook.Lip) + ")\">" + Inner(look.LipMarkup()) + "</g>" + Inner(look.FaceMarkup()));
             return s;
         }
         void ChoicePieces(List<ScreenPiece> list, double now)
@@ -297,7 +301,8 @@ namespace SquishSquad.Screens
                 if (_picked == i && ps < 220) pop *= 1 - 0.08 * Math.Sin(ps / 220 * Math.PI);
                 string text = i == 0 ? _choiceA : _choiceB;
                 var m = Affine.Translate(b.X, b.Y) * About(ChoiceW, ChoiceH, Affine.ScaleBy(pop, pop));
-                list.Add(_kept.Piece("tut-choice" + i, text, () => ChoiceBody(text, i == 0), 0, 0, a * (float)Math.Min(1, Math.Max(0, s / 120)), m, 8));
+                var look = i == 0 ? _lookA : _lookB;
+                list.Add(_kept.Piece("tut-choice" + i, text, () => ChoiceBody(look), 0, 0, a * (float)Math.Min(1, Math.Max(0, s / 120)), m, 8));
             }
         }
 

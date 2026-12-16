@@ -24,6 +24,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/NeedArt.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Backend/Json.cs" />
     <!-- the compiled rig, for the video -->

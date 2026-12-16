@@ -415,7 +415,7 @@ static partial class Program
             // LEVEL UP 2 -> 3, held (MenuScreen.TutorialLevelUp(2, 3, true)): level 3's unlocks only, no road prize
             var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
             var cards = new List<LevelUpView.Card>();
-            foreach (var key in new[] { "room-kitchen", "game-feed" })
+            foreach (var key in new[] { "room-kitchen" })
                 foreach (var c in lp.GetProperty("cards").EnumerateArray())
                     if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
             At(t0 + 5300, () =>
@@ -426,7 +426,7 @@ static partial class Program
                 {
                     p.LU = null;
                     Console.WriteLine("LEVEL UP done at " + t.Now);
-                    t.SetTimeout(() => { v.Dim(true); v.ShowGuide(true, true); v.Say("Level 3 opened the *kitchen* and a new game: *Feed the Squad*!", true, true); }, 500);
+                    t.SetTimeout(() => { v.Dim(true); v.ShowGuide(true, true); v.Say("Level 3 opened your *kitchen*! Let's go and see it.", true, true); }, 500);
                     t.SetTimeout(Off, 5000);
                 };
                 p.LU = lu;
@@ -446,7 +446,7 @@ static partial class Program
         bool _seqWas;
 
         // step 5 end to end, as App/Tutorial drives it (TUT_HOUSE: tools/unity/house-test tutshots's screens composed:
-        // b-liv3, b-map3, b-kit0, b-kdrawer, b-kopen, b-kpage, b-kdet, b-kown, b-kit1, b-kit1f, b-kit1g; TUT_FEED: feed-test's
+        // b-liv3, b-map3, b-kit0, b-kdrawer, b-kopen, b-kpage, b-kdet, b-kown, b-kit1s, b-kit1, b-kit1f, b-kit1g; TUT_FEED: feed-test's
         // tutorial run, f-NNNN.png every 33.3 ms (FEED_TUT=1 FEED_AT=2500,25500 FEED_FISH=23200), and its tutflow
         // pictures (TUT_FEEDFLOW: 1-games, 2-pick); TUT_UNLOCK: unlock-test seq's clips (fridge/, tub/, bed/: u-NNNN.png
         // every 50 ms, LATER pressed at 5400 / 5000 / 5000)): to the kitchen by the map, the fridge bought in the Catalog
@@ -504,8 +504,12 @@ static partial class Program
             At(U0 + 8000, () => p.Still(hd + "/b-kown"));
             At(U0 + 8400, () => Point(buy, false, "It's yours! Tap *Place it* to put it in your kitchen."));
             // the fridge in: the Food bar, the food, FEED SQUAD
-            At(U0 + 11100, Off); At(U0 + 11400, () => p.Still(hd + "/b-kit1"));
-            double k0 = U0 + 12300;
+            At(U0 + 11100, Off); At(U0 + 11400, () => p.Still(hd + "/b-kit1s"));
+            // Mittens came along on the map's trip: tapped, his needs card comes up (b-kit1: picked, the card)
+            var squishy = Fr(481, 205, 78, 89);
+            At(U0 + 12300, () => { v.Goal(null, 0, 1); Point(squishy, true, "Your squishies live in your house too! Tap *Mittens* to see how Mittens is doing."); });
+            At(U0 + 16000, Off); At(U0 + 16100, () => p.Still(hd + "/b-kit1"));
+            double k0 = U0 + 16900;
             At(k0, () => { v.Goal(null, 0, 1); v.Dim(true); v.Light(needs); v.ShowGuide(true, false); v.Say("This is *Mittens*'s *Food* bar. It goes down over time, and faster after playing games.", true, true); });
             At(k0 + 4800, () => v.Say("Fill it up by *feeding* Mittens! The *Bath* and *Sleep* bars come later, with their own games.", true, true));
             At(k0 + 9600, () => { v.Light(null); v.ShowGuide(true, true); v.Picture(TutorialView.FoodCatPic, 1160, 560); v.Say("Your kitchen came with *5* of each starter food. For more, buy them in the *Catalog*'s *Food* tab!", true, true); });
@@ -537,7 +541,7 @@ static partial class Program
             // LEVEL UP 3 -> 5: the road's prizes (400 coins, 30 gems) and the levels' unlocks (LevelUnlocks.Cards)
             var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
             var cards = new List<LevelUpView.Card>();
-            foreach (var key in new[] { "coins-400", "room-bathroom", "game-bath", "gems-30", "tier-1", "room-bedroom", "game-sleepover" })
+            foreach (var key in new[] { "coins-400", "room-bathroom", "gems-30", "tier-1", "room-bedroom" })
                 foreach (var c in lp.GetProperty("cards").EnumerateArray())
                     if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
             At(C0 + 10300, () =>

@@ -4,6 +4,7 @@
 //   dotnet run -c Release --project tools/unity/house-test -- games
 using System;
 using System.Collections.Generic;
+using System.IO;
 using SquishSquad.House;
 
 static class GamesCheck
@@ -111,6 +112,19 @@ static class GamesCheck
             Check(HouseBath.TubOf(hs) == 4, "the Hinoki: 4 (" + HouseBath.TubOf(hs) + ")");
             own["R:BTH-101"] = 1.0;
             Check(HouseBath.TubOf(hs) == 6 && HouseBath.NextTubText(hs) == null, "the Royal: 6, none above");
+
+            // the tutorial's squishy goes along on a map trip when none is picked (HouseCreatures.CarryKey), not picked
+            var hm = new HouseSave(Program.Data()); hm.Load(null, 30, new List<int> { 1 }, "living");
+            var sm = new HouseCreatures(hm, new HouseWalk(File.ReadAllText(Path.Combine(Program.Res, "walk.json"))));
+            sm.Init(0, "living");
+            sm.GoRoomWith = (r, c) => sm.Enter(r, c, null, 0);
+            var c0 = sm.Cs.Count > 0 ? sm.Cs[0] : null;
+            if (c0 != null && c0.Room != "living") { c0.Room = "living"; sm.Enter("living", null, null, 0); }
+            sm.CarryKey = c0?.Key; sm.Sel = null;
+            sm.OpenMap(0); sm.MapTick(100); sm.MapPick("kitchen", 200); sm.MapTick(1000);
+            Check(c0 != null && hm.Cur == "kitchen" && c0.Room == "kitchen" && sm.Vis.Contains(c0) && sm.Sel == null, $"the map to the kitchen: {c0?.Key} came along, not picked ({hm.Cur}, {c0?.Room}, sel {sm.Sel})");
+            sm.CarryKey = null; sm.OpenMap(2000); sm.MapTick(2100); sm.MapPick("living", 2200); sm.MapTick(3000);
+            Check(hm.Cur == "living" && c0.Room == "kitchen", "no CarryKey, none picked: it stays (" + c0.Room + ")");
         }
         finally { HouseGames.Reset(); }
         Console.WriteLine(_bad == 0 ? "games: all ok" : $"games: {_bad} failed");

@@ -18,6 +18,9 @@ namespace SquishSquad.House
         double _mapInAt = -1, _mapGoAt = -1;
         /// <summary>Goes to a room with a friend (the screen's enterRoom).</summary>
         public Action<string, HouseCreature> GoRoomWith;
+        /// <summary>A squishy that goes along on a trip by the map when none is picked (the tutorial's: it shows the
+        /// player's squishy in the kitchen); null: none.</summary>
+        public string CarryKey;
         /// <summary>The month (0-11) the season is read from (the page's new Date().getMonth()).</summary>
         public Func<int> Month = () => DateTime.Now.Month - 1;
 
@@ -39,8 +42,11 @@ namespace SquishSquad.House
         {
             if (!S.IsOpen(r)) { Toast("The " + (HouseFrame.RLAB.TryGetValue(r, out var n) ? n : r) + " opens at level " + HouseJson.JsString(S.D.Room(r)?["unlock"])); return; }
             var c = Carry; Carry = null;
+            // (the tutorial's squishy comes along when none is picked: it walks in with the player, not picked)
+            bool quiet = false;
+            if (c == null && CarryKey != null) { c = Cs.Find(x => x.Key == CarryKey); quiet = c != null; }
             if (r == S.Cur) { Map = false; Bump(); }
-            else { Map = false; MapGo = null; GoRoomWith?.Invoke(r, c); }
+            else { Map = false; MapGo = null; GoRoomWith?.Invoke(r, c); if (quiet) Sel = null; }
         }
 
         /// <summary>The map's timers: shown 40 ms after it opens; the room entered 650 ms after a pick.</summary>

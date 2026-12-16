@@ -42,11 +42,11 @@ gems-shop.py`) → CRIBFLUF lit) and 4 (2026-12-16: into Cribfluf → its rooms 
 "Fix up the living room": the wall LIV-001, floor LIV-005, ceiling LIV-009 bought and put up through the drawer,
 the Catalog, its tab, BUY, Buy and Put it up, only what's lit tapping (`HouseScreen.TutorialRect` and its other tutorial
 hooks; the house's input skips `Tutorial.Blocks`) → +300 XP (`tutPaid.xp3`) → LEVEL UP 2 → 3 over the house, held: its
-cards the **Kitchen** and **Feed the Squad** (new card `game-feed`), no prize, level 3's chest left on the Level Road →
+cards the **Kitchen**, no prize, level 3's chest left on the Level Road →
 `tut` = "5"; coins 300 → 155). **The living room's catalog levels moved**: its wall, floor and ceiling at 2, every
 other living item at 3 at the least (`catalog.json`, `export-house.mjs` `tutorialLevel`). And 5 (2026-12-16: the map →
 the kitchen, no fridge → the Mini Fridge KIT-015 bought in the Catalog (155 → 30 coins) → NEW GAME UNLOCKED! Feed the
-Squad, LATER → Place it → the needs card, Food alone → the food picture (`Resources/Tutorial/food-catalog.png.bytes`,
+Squad, LATER → Place it → Mittens in the kitchen (he comes along on the map's trip), tapped → his needs card, Food alone → the food picture (`Resources/Tutorial/food-catalog.png.bytes`,
 `tools/unity/tutorial/food-catalog.py`) → FEED SQUAD → a carrot (disliked: -5) → a free fish (loved: +22) → "Show me
 more" (`tut` = "6") or **Skip**: +XP to level 5 (`tutPaid.skip`), LEVEL UP 3 → 5, the tub and bed free, NEW GAME
 UNLOCKED! Bubble Scrub and Shh! Sleepover, the goodbye, `tut` = "done"). **New rooms no longer come with the fridge,
@@ -54,8 +54,8 @@ tub and bed** (`HouseSave.Bought`); Feed the Squad opens with any fridge, Bubble
 any bed, each first one showing NEW GAME UNLOCKED! (new `feed-lock` / `bath-lock` posters). **The needs are gated**: a
 need is locked (full, off the needs card, no reminder planned or sent) until its game opens (`HouseNeeds.Gate`,
 `NeedsPlan`); existing houses that own a fridge / tub / bed are unchanged. The kitchen's, bathroom's and bedroom's
-catalog levels: KIT-015 3, BTH-015 4, BED-015 5, the rest one more at the least. Level 4's and 5's LEVEL UP cards show
-Bubble Scrub and Shh! Sleepover (`game-bath`, `game-sleepover`).
+catalog levels: KIT-015 3, BTH-015 4, BED-015 5, the rest one more at the least. LEVEL UP shows no house mini games
+(they open with their item). Feed the Squad's Food meter now looks like the needs card's (`Ui/NeedArt`).
 **The rooms' levels moved**: Cribfluf 2 (the menu's CRIBFLUF says "Cribfluf opens at level 2" below it), kitchen 3
 (was 2), bathroom 4, bedroom 5 (was 6), in `house-cat.json`, `levelpass.json`'s rows, `HeadingNight.ROOMS` and
 `export-house.mjs` (`ROOM_LEVELS`); a room once open stays open (`HouseSave.IsOpen` no longer checks the level). New accounts get `tut = "0"` (`UserData.CreateUserProfile`, the OAuth

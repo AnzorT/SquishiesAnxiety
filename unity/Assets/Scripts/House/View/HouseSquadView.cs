@@ -443,6 +443,17 @@ namespace SquishSquad.House.View
         }
 
         /// <summary>The creature under a frame point (the topmost by z-index), as Vis's index, or -1.</summary>
+        /// <summary>The frame box a creature's taps land in (HitCreature's, unturned): [x, y, w, h], or null.</summary>
+        public double[] CreatureBox(int i, double camK)
+        {
+            if (i < 0 || i >= _sim.Vis.Count) return null;
+            var (tx, ty, _, s, _) = _sim.Transform(_sim.Vis[i]);
+            double sc = s * HouseCreatures.CRDEF;
+            double X(double ux) => ((ux - 60) * sc + tx + 60 - 426) * camK + 426;
+            double Y(double uy) => ((uy - 108) * sc + ty + 108 + HouseFrame.BoxTop - 393) * camK + 393;
+            double x0 = X(0), y0 = Y(0);
+            return new[] { x0, y0, X(120) - x0, Y(120) - y0 };
+        }
         public int HitCreature(double fx, double fy, double camK)
         {
             int best = -1, bestZ = int.MinValue;

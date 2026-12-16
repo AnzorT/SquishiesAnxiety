@@ -51,9 +51,10 @@ screen dimmed with the target lit, a hand tapping it) and the "video is coming" 
 4. **Cribfluf** — into the house. Explain the house and its rooms; open the **map** and explain it; back to the living
    room (Mittens takes them). Objective: **buy a floor, walls and a ceiling** for the living room (the cheapest:
    wall LIV-001 30, floor LIV-005 45, ceiling LIV-009 70). Then **level 3** (+300 XP): the reward cards show the
-   **kitchen** and the **Feed Squad** game.
+   **kitchen** (the game opens with the fridge, step 5).
 5. **The kitchen** — go to the kitchen. Objective: **buy the fridge** (KIT-015, 125). It unlocks the feeding game
-   (the NEW GAME UNLOCKED animation). Explain the need bars (only Food shows now). Explain the food: the kitchen comes
+   (the NEW GAME UNLOCKED animation). Mittens is in the kitchen (he came along): tap him, and his needs card comes up;
+   explain the need bars (only Food shows now). Explain the food: the kitchen comes
    with 5 of each starter food, and to buy more food you go to the catalog — show where the food is in the catalog.
    Play **Feed Squad**: explain how it works and that each creature likes some foods and dislikes others (Mittens
    dislikes every starter food; a free fish, his favourite, shows a "like").
@@ -76,8 +77,9 @@ screen dimmed with the target lit, a hand tapping it) and the "video is coming" 
   more.
 - **Starter furniture**: a new kitchen, bathroom and bedroom no longer come with the fridge, the tub and the bed (the
   tutorial buys them; a skip gives them).
-- **Level up rewards** also show the mini games a level unlocks (Feed Squad, Bubble Scrub, Shh! Sleepover, the yard
-  games at 8, ...), with Cribfluf at level 2.
+- **Level up rewards** show the rooms a level opens, with Cribfluf at level 2. Not the house's mini games (2026-12-16,
+  the user: "take the minigames unlocked from the level up reward (it only unlocks when the fridge is bought)"): Feed
+  the Squad, Bubble Scrub and Shh! Sleepover open when their fridge, tub or bed is bought (NEW GAME UNLOCKED!).
 - **Need bars and their reminders** show only once the game that fills them is unlocked (Food: the feeding game,
   Bath: Bubble Scrub, Sleep: Shh! Sleepover); until then that need stays full and no reminder (phone or server) is
   sent for it.
@@ -182,9 +184,9 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   ceiling LIV-009 (70) in turn, the drawer's tab, its Catalog button, the Catalog's tab (Floor, Ceiling), the card's
   BUY, the detail's Buy, Put it up (the room shows it), each lit in turn and only it taps. Then "Your living room looks
   great! Here's *300 XP*..." (`GiveXp(3, "xp3")`), LEVEL UP 2 → 3 over the house **held**
-  (`MenuScreen.TutorialLevelUp(2, 3, held: true)`: the level's unlocks only, the Kitchen and Feed the Squad, AWESOME!;
+  (`MenuScreen.TutorialLevelUp(2, 3, held: true)`: the level's unlocks only, the Kitchen, AWESOME!;
   its road prize, a chest, is neither shown nor claimed: it waits on the Level Road), the Catalog sells at level 3 at
-  once (`HouseScreen.SetLevel`), "Level 3 opened the *kitchen* and a new game: *Feed the Squad*!", then `tut` = "5".
+  once (`HouseScreen.SetLevel`), "Level 3 opened your *kitchen*! Let's go and see it.", then `tut` = "5".
   Coins: 300 → 155. A restart: CRIBFLUF again; in the house, on from what's up (the XP paid: level 3's line).
 - The house's side: `HouseScreen.TutorialRect(what)` (the map button, the drawer's tab and Catalog button, the map's
   rooms, the Catalog's tabs, card buttons, Buy and Put it up, in screen px), `Settled`, `MapOpen` / `MapUp`,
@@ -193,8 +195,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   `TutorialLevelUp` comes up over the house too (the house stands still under it).
 - The catalog's levels (done for the living room): its wall, floor and ceiling LIV-001 / 005 / 009 at 2, every other
   living room item at 3 at the least (`catalog.json`; `tools/unity/house/export-house.mjs` `tutorialLevel`).
-- Level 3's card for Feed the Squad: `levelpass.json` `game-feed` (row 3: `room-kitchen`, `game-feed`), its picture
-  from the game's poster with `shop-test card`.
+- (Level 3's card for Feed the Squad, `game-feed`, was taken out again in phase 5: the game opens with the fridge.)
 - The bubble's lines no longer break between a highlighted word and what follows it with no space ("*walls*, a"):
   `Ui/Screens/TextFlow`, as Chrome.
 - Offline: `house-test tutshots <dir>` draws the house as the step sees it (the living room bare and with each surface
@@ -207,15 +208,17 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Squad*!", and step 4's Catalog phases for the Mini Fridge (KIT-015, Electronics, 125: coins 155 → 30). Its Buy opens
   Feed the Squad: NEW GAME UNLOCKED! (`HouseShop.BuyR` → `HouseScreen.ShowUnlock`), its LATER lit ("We'll play it in a
   moment"), then the detail's **Place it** (a bought piece of a start slot goes to its start spot: `HouseSave.PlaceStart`,
-  the Catalog closes). The needs card lit with Food alone ("This is *Mittens*'s *Food* bar...", "The *Bath* and *Sleep*
-  bars come later"), the food picture (`Resources/Tutorial/food-catalog.png.bytes`: the Catalog's Food tab ringed,
+  the Catalog closes). Mittens is in the kitchen (he came along on the map's trip, not picked: `HouseCreatures.CarryKey`
+  / `HouseScreen.TutorialCarry`; brought in should he be elsewhere: `BringSquishy`), lit: "Tap *Mittens* to see how
+  Mittens is doing." (only he taps: `TutorialRect("squishy:<key>")`); picked, his needs card comes up, lit with Food
+  alone ("This is *Mittens*'s *Food* bar...", "The *Bath* and *Sleep* bars come later"), the food picture (`Resources/Tutorial/food-catalog.png.bytes`: the Catalog's Food tab ringed,
   `tools/unity/tutorial/food-catalog.py`; "Your kitchen came with *5* of each starter food..."), FEED SQUAD lit, the
   game's card, Mittens on WHO'S HUNGRY?, then the carrot (the starter he likes least: "Yuck! ... dislikes others", "One
   it dislikes takes a little *off*!": the lowest level takes 5 off), a free fish (his favourite, once: "Give it a
   try"), "Mittens *loves* it! See how much the bar went up?" (+22), the game closed, and the question: **Show me
-  more** (`tut` = "6": step 6, not built yet) or **Skip tutorial**: "Here's a head start: *level 5*, a free *bathtub* and
-  a free *bed*!" (`GiveXp(5, "skip")`), LEVEL UP 3 → 5 (level 4's 400 coins, level 5's 30 gems, the bathroom, Bubble
-  Scrub, tier 1, the bedroom, Shh! Sleepover), the tub and bed given at their start spots (`HouseScreen.GiveStarters`),
+  more** (`tut` = "6": step 6, not built yet) or **Skip tutorial** (the game's gold and white buttons, `CardArt.ButtonLook`): "Here's a head start: *level 5*, a free *bathtub* and
+  a free *bed*!" (`GiveXp(5, "skip")`), LEVEL UP 3 → 5 (level 4's 400 coins, level 5's 30 gems, the bathroom, tier 1,
+  the bedroom), the tub and bed given at their start spots (`HouseScreen.GiveStarters`),
   NEW GAME UNLOCKED! for Bubble Scrub and Shh! Sleepover ("A gift: a bathtub for your bathroom!"; LATER lit), the
   goodbye, and `tut` = "done". A restart: the kitchen (the fridge bought: the needs card on), a skip already paid goes
   on from the gifts.
@@ -227,7 +230,8 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
 - The needs: a need is locked until its game opens (`HouseNeeds.Gate`: Food by a fridge, Bath by a tub, Sleep by a bed);
   locked, it stays full, it's not on the needs card (its height follows its rows, `HouseNeedsCard.HeightFor`) and no
   reminder is planned for it (`NeedsPlan` skips it: the server's reminders come from the app's plan, so it sends none).
-- Level 4's and 5's cards for Bubble Scrub and Shh! Sleepover (`levelpass.json` `game-bath`, `game-sleepover`).
+- Feed the Squad's Food meter is drawn as the house's needs card draws Food (`Ui/NeedArt`: the apple, "Food", the
+  green / yellow / red bar; it was a pink heart), the same value (the house's need).
 - Offline: `house-test tutshots` also draws the kitchen (bare, the fridge in), its Catalog, the map at level 3, FEED
   SQUAD and the needs card; `feed-test video` with `FEED_TUT=1` (the tutorial's foods, `FEED_AT` / `FEED_FISH`) and
   `feed-test tutflow`; `unlock-test seq` (a reveal's frames over a picture: cases `fridge`, `tubgift`, `bedgift`);
