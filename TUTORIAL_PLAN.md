@@ -1,7 +1,7 @@
 # The first-run tutorial and the mini games' video popup: the plan (2026-12-15)
 
-Agreed with the user step by step (2026-12-15). **Built: steps 0-7, the game changes and the Squish Time tap / hold
-coins** (see "Built so far" below); step 8 and the video popup are not built yet. Mockups: the tutorial look (the real
+Agreed with the user step by step (2026-12-15). **Built: steps 0-8 (the whole tutorial), the game changes and the Squish Time tap / hold
+coins** (see "Built so far" below); the video popup is not built yet. Mockups: the tutorial look (the real
 animated Mittens at the side of the screen, the bubble by his mouth, his mouth moving as the text types, the rest of the
 screen dimmed with the target lit, a hand tapping it) and the "video is coming" popup in the mini games.
 
@@ -131,7 +131,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
   the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
   till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
-- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (7 since phase 7: a player saved past it plays on
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (8 since phase 8, the last step: a player saved past it plays on
   as before and picks the tutorial up at that step once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
 - Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
@@ -288,6 +288,21 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   alone at 25 on the 1-player bed: the games page, WHO'S SLEEPING OVER?, then every frame of the hub, EASY, the night's
   card, the night played by the careful player (3 stars, the party bar full) and the result; its boxes and moments);
   `unlock-test seq` case `bed` (the bought bed's reveal); `scr-tut-step7` (screens-test movie: the step end to end).
+
+**Phase 8 (2026-12-16): step 8, the Daily Challenges and the goodbye.**
+- `App/Tutorial.cs`: step 7's goodbye goes on into step 8 (`tut` = "8"): the house's back orb lit ("That's your whole
+  house! Let's go back to the *menu*. Tap here."), the menu, its Daily Challenges orb lit ("One last thing! Tap the *Daily
+  Challenges* button."), the sheet, then its parts lit one line at a time (a tap goes on, nothing in it tapped): "These
+  are your *Daily Challenges*! There are new ones every day.", the In Squish Squad column ("Some are done in the
+  *games*..."), In the Crib ("...and some in your *Crib*..."), the first challenge ("Finish one, then tap *CLAIM*: every
+  challenge pays *100 coins*!"), the chest's strip ("Claim all *6* to open the *daily chest*: *500 coins* more!"), X lit
+  ("Come back every day for new ones!"), then the skip's goodbye ("Have fun exploring! There are hidden secrets in
+  every place... Happy squishing!") and `tut` = "done": the tutorial is over. A restart at step 8: the menu's orb again.
+- The sheet's side: `DailySheetView.BoxOf` ("board", "close", "game", "crib", "row", "chest"), `DailySheetScreen.BoxOf`;
+  the menu's `DailyOpen` / `DailyUp` / `DailyBox`; the tutorial's "daily:" and "menu:" targets.
+- Offline: `scr-tut-step8` (screens-test movie) over the A15 menu screenshot made over as the menu is now (the daily
+  orb where the trophy was, the trophy and the pills one orb left, the level 5 crest; `screens-test menu8 <dir>` writes
+  the orb and the crest as the game draws them).
 
 ## Still open
 

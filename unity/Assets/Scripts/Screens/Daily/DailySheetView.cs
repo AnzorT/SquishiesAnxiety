@@ -288,6 +288,17 @@ namespace SquishSquad.Screens
             return (VpX + f.X + f.W / 2, VpY - ScrollY + f.Y + f.H / 2);
         }
 
+        /// <summary>Where a part is, screen dp (x, y, w, h; the first-run tutorial's step 8 lights it): "board", "close",
+        /// "game" / "crib" (a column), "row" (the first challenge), "chest" (the chest's strip); null: none.</summary>
+        public (float x, float y, float w, float h)? BoxOf(string part)
+        {
+            if (part == "board") return (BoardX, BoardY, BoardW, BoardH);
+            if (part == "close") return (CloseX, CloseY, 36, 40);
+            string key = part == "row" ? (V.Game.Count > 0 ? "row-" + V.Game[0].Id : null) : part;
+            if (key == null || !LayoutFrames().TryGetValue(key, out var f)) return null;
+            return (VpX + f.X, VpY - ScrollY + f.Y, f.W, f.H);
+        }
+
         bool InBoard(float x, float y) => x >= BoardX && x < BoardX + BoardW && y >= BoardY && y < BoardY + BoardH;
         bool InViewport(float x, float y) => x >= VpX && x < VpX + VpW && y >= VpY && y < VpY + VpH;
 

@@ -67,6 +67,7 @@ static partial class Program
             case "scr-tut-step5": { var tp = TutPreview.Step5(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step6": { var tp = TutPreview.Step6(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step7": { var tp = TutPreview.Step7(W, H, t); tp._clockNow = () => t.Now; return tp; }
+            case "scr-tut-step8": { var tp = TutPreview.Step8(W, H, t, now); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
             case "scr-tut-xp": case "scr-tut-games": case "scr-tut-gems": case "scr-tut-gemshop": case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
@@ -281,10 +282,12 @@ static partial class Program
                 l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "bg", Picture = Bg, W = W, H = H });
                 if (Bg.EndsWith("menu-a15") || Bg.Contains("menu-lv")) Wallet(l);
                 if (LU != null) l.AddRange(LU.Pieces());
+                if (Sheet != null) { l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "sheet dim", Solid = "#000000", Opacity = 0.45f, W = W, H = H, Margin = 0 }); l.AddRange(Sheet.Pieces()); }
             }
             else
             {
                 l.Add(new SquishSquad.Ui.Screens.ScreenPiece { Id = "bg", Solid = Environment.GetEnvironmentVariable("TUT_OVERBG") ?? "#ffffff", W = W, H = H, Margin = 0 });
+                Sheet?.Pieces();
                 LU?.Pieces();   // (not drawn on this layer, but its clock runs on as the app's: its close, OnDone)
             }
             var pieces = V.Pieces();
@@ -315,6 +318,53 @@ static partial class Program
         }
         public Func<double> _clockNow = () => 0;
         public LevelUpView LU;
+        // step 8's: the Daily Challenges sheet over the menu; the wallet one orb further left (the daily orb's, HudArt.PillRow)
+        public SquishSquad.Screens.DailySheetView Sheet;
+        public float WalletDx;
+
+        // step 8 (2026-12-16): the bedroom's goodbye, the house's back orb, the menu (the A15 screenshot made over as it is
+        // now: the daily orb, the trophy and the pills one orb left, the level 5 crest: TUT_MENU), its Daily Challenges orb,
+        // the sheet (a new day: nothing done), each of its parts lit with a line, X, the goodbye. TUT_HOUSE: h7c.
+        public static TutPreview Step8(float w, float h, Ticker t, Func<DateTime> now)
+        {
+            var v = new TutorialView(w, h, t);
+            string hd = Environment.GetEnvironmentVariable("TUT_HOUSE") ?? "house", menu = Environment.GetEnvironmentVariable("TUT_MENU") ?? "../../Reference/menu-a15";
+            var p = new TutPreview { V = v, W = w, H = h, Bg = hd + "/d-bed1g", Coins = "180", Gems = "630", WalletDx = -HudArt.OrbPitch * 0.977099f };
+            void At(double ms, Action a) => t.SetTimeout(a, ms);
+            var back = new TutBox(12, 328, 44, 44);   // (the house's back orb)
+            var orb = new TutBox(1990.99f / 2.8125f, 24.73f / 2.8125f, 109.92f / 2.8125f, 109.92f / 2.8125f);   // (orb-daily: the trophy's place)
+            void Off() { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }
+            void Point(TutBox b, bool right, string say) { v.Dim(true); v.Light(b); v.Hand(b.Cx, b.Cy); v.ShowGuide(true, right); v.Say(say, false, true); }
+            void Lit(string part, bool right, string say)
+            {
+                var b = p.Sheet?.BoxOf(part);
+                v.Dim(true); v.Light(b.HasValue ? new TutBox(b.Value.x, b.Value.y, b.Value.w, b.Value.h) : (TutBox?)null); v.Hand(null, null); v.ShowGuide(true, right); v.Say(say, true, true);
+            }
+            // a new day's sheet: nothing done yet, 180 coins
+            string date = SquishSquad.Screens.Prof.DayKey(now());
+            var profile = new Dictionary<string, object>
+            {
+                ["coins"] = 180.0, ["level"] = 5.0, ["pxp"] = 1500.0,
+                ["daily"] = new Dictionary<string, object> { ["date"] = date, ["prog"] = new Dictionary<string, object>(), ["claimed"] = new Dictionary<string, object>(), ["chest"] = false },
+                ["streak"] = 1.0,
+            };
+            At(500, () => Point(back, true, "That's your whole house! Let's go back to the *menu*. Tap here."));
+            At(3600, Off);
+            At(3900, () => p.Bg = menu);
+            At(4700, () => Point(orb, true, "One last thing! Tap the *Daily Challenges* button."));
+            At(7600, Off);
+            At(7800, () => p.Sheet = new SquishSquad.Screens.DailySheetView(profile, w, h, t, now));
+            At(8800, () => Lit(null, true, "These are your *Daily Challenges*! There are new ones every day."));
+            At(13200, () => Lit("game", true, "Some are done in the *games*: squish, play, watch a video..."));
+            At(17600, () => Lit("crib", false, "...and some in your *Crib*, looking after your squad."));
+            At(22000, () => Lit("row", true, "Finish one, then tap *CLAIM*: every challenge pays *100 coins*!"));
+            At(26400, () => Lit("chest", true, "Claim all *6* to open the *daily chest*: *500 coins* more!"));
+            At(30800, () => { var c = p.Sheet.BoxOf("close").Value; Point(new TutBox(c.x, c.y, c.w, c.h), false, "Come back every day for new ones! Tap *X* to close."); });
+            At(33800, () => { Off(); p.Sheet = null; });
+            At(34400, () => { v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Say("Have fun exploring! There are hidden secrets in every place... Happy squishing!", true, true); });
+            At(39600, Off);
+            return p;
+        }
 
         // step 3 end to end on one clock, as App/Tutorial drives it: the crest, the XP, LEVEL UP 1 -> 2 (its COLLECT tapped,
         // paid 600 ms after), the crest at level 2, the games collage, the gems pill, the Shop's Gems page, CRIBFLUF. TUT_BG1 / TUT_BG2: the menu screenshot with
@@ -805,8 +855,9 @@ static partial class Program
         // the two pills as the menu draws them (HudArt), over the screenshot's own (it shows 100 and 600)
         void Wallet(List<SquishSquad.Ui.Screens.ScreenPiece> l)
         {
-            foreach (var (id, x, text, was, gem) in new[] { ("coins", CoinsX, Coins, "100", false), ("gems", GemsX, Gems, "600", true) })
+            foreach (var (id, x0, text, was, gem) in new[] { ("coins", CoinsX, Coins, "100", false), ("gems", GemsX, Gems, "600", true) })
             {
+                float x = x0 + WalletDx;
                 float bw = Math.Max(HudArt.PillWidth(was), HudArt.PillWidth(text));
                 l.Add(Kit.Piece("w-" + id, HudArt.PillBody(bw), x, PillY, 1, null, 12));
                 l.Add(Kit.Piece("w-" + id + "-n", HudArt.PillDigits(text, bw), x, PillY, 1, null, 4));

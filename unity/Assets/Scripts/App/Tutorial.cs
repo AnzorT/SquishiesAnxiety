@@ -193,7 +193,7 @@ namespace SquishSquad.App
             _step = step;
             if (step == 0) { _walletOpen = false; _paying = false; }
             Debug.Log("[Tutorial] step " + step);
-            Go(step == 0 ? "hi" : step == 1 ? "play" : step == 2 ? (ChestBought ? "chars" : "shop") : step == 3 ? Step3Start() : "crib");
+            Go(step == 0 ? "hi" : step == 1 ? "play" : step == 2 ? (ChestBought ? "chars" : "shop") : step == 3 ? Step3Start() : step == 8 ? "dc-orb" : "crib");
         }
 
         void Stop()
@@ -621,6 +621,9 @@ namespace SquishSquad.App
                 case "s-wait":
                 case "d-wait":
                 case "z-wait":
+                case "m-wait":
+                case "dc-wait":
+                case "dc-out":
                 case "f-wait":
                 case "f-eat":
                 case "rev-wait":
@@ -1002,16 +1005,50 @@ namespace SquishSquad.App
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
                     v.Say("Have a *sleepover* whenever your squad gets sleepy. Sweet dreams!", true, true);
                     break;
+                // step 8: back to the menu, the Daily Challenges, the goodbye ("bye", the skip's)
+                case "m-home":
+                    Point("back", true);
+                    v.Dim(true); v.ShowGuide(true, true); v.Goal(null, 0, 1);
+                    v.Say("That's your whole house! Let's go back to the *menu*. Tap here.", false, true);
+                    break;
+                case "dc-orb":
+                    Point("menu:daily", true);
+                    v.Picture(null); v.Dim(true); v.ShowGuide(true, true); v.Goal(null, 0, 1);
+                    v.Say("One last thing! Tap the *Daily Challenges* button.", false, true);
+                    break;
+                case "dc-hi":
+                case "dc-game":
+                case "dc-crib":
+                case "dc-row":
+                case "dc-chest":
+                {
+                    // (the sheet's parts lit one by one, nothing tapped: a tap goes on)
+                    _allow = Nothing; _point = null;
+                    var part = DcPart(_ph);
+                    var b = part != null ? PointAt("daily:" + part) : null;
+                    v.Dim(true); v.Light(b); v.Hand(null, null); v.ShowGuide(true, _ph != "dc-crib");
+                    v.Say(_ph == "dc-hi" ? "These are your *Daily Challenges*! There are new ones every day."
+                        : _ph == "dc-game" ? "Some are done in the *games*: squish, play, watch a video..."
+                        : _ph == "dc-crib" ? "...and some in your *Crib*, looking after your squad."
+                        : _ph == "dc-row" ? "Finish one, then tap *CLAIM*: every challenge pays *100 coins*!"
+                        : "Claim all *6* to open the *daily chest*: *500 coins* more!", true, true);
+                    break;
+                }
+                case "dc-close":
+                    Point("daily:close", true);
+                    v.Dim(true); v.ShowGuide(true, false);
+                    v.Say("Come back every day for new ones! Tap *X* to close.", false, true);
+                    break;
 
                 case "done":
-                    // (skipped: the tutorial over for good)
+                    // (skipped at step 5, or step 8's goodbye: the tutorial over for good)
                     _allow = null;
                     v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); v.Goal(null, 0, 1); v.Choice(null, null);
                     SaveDone();
                     _step = -1;
                     _quietUntil = Time.frameCount + 180; _stepFrame = -100;
                     if (PerfLab.Tut >= 0) _labDone = true;
-                    Debug.Log("[Tutorial] skipped: done");
+                    Debug.Log("[Tutorial] over: done");
                     break;
 
                 case "end":
@@ -1218,7 +1255,7 @@ namespace SquishSquad.App
                 case "crib-walk":
                 {
                     var hs = m?.House;
-                    if (hs != null && hs.Settled && Since > 600) Go(_step == 7 ? Step7In() : _step == 6 ? Step6In() : _step == 5 ? Step5In() : Step4In(hs));
+                    if (hs != null && hs.Settled && Since > 600) Go(_step == 8 ? "m-home" : _step == 7 ? Step7In() : _step == 6 ? Step6In() : _step == 5 ? Step5In() : Step4In(hs));
                     else if (m != null && m.Where == MenuView.Place.Home && m.TutorialCanStart && Since > 1500) Go("crib");   // (it didn't open)
                     break;
                 }
@@ -1648,7 +1685,51 @@ namespace SquishSquad.App
                     if (!m.House.SleepOpen && m.House.Settled && Since > 400) Go("d-end");
                     else if (m.House.SleepOpen && Since > 3000) m.House.CloseSleep();
                     break;
-                case "d-end": if (HouseGone()) break; if (tap && Since > 500) Go("end"); break;
+                case "d-end": if (HouseGone()) break; if (tap && Since > 500) { _step = 8; Save(8, null); Go("m-home"); } break;
+
+                // step 8
+                case "m-home":
+                    if (m == null) break;
+                    if (m.House == null) Go("m-wait");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "m-wait":
+                    if (m == null) break;
+                    if (m.House == null && m.TutorialCanStart && Since > 600) Go("dc-orb");
+                    else if (m.House != null && m.House.Settled && Since > 3000) Go("m-home");   // (it didn't go)
+                    break;
+                case "dc-orb":
+                    if (m == null) break;
+                    if (m.DailyOpen) Go("dc-wait");
+                    else if (m.House != null) Go("m-home");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "dc-wait":
+                    if (m == null) break;
+                    if (m.DailyUp && Since > 400) Go("dc-hi");
+                    else if (!m.DailyOpen && Since > 600) Go("dc-orb");
+                    break;
+                case "dc-hi":
+                case "dc-game":
+                case "dc-crib":
+                case "dc-row":
+                case "dc-chest":
+                {
+                    if (m == null) break;
+                    if (!m.DailyOpen) { Go("dc-orb"); break; }
+                    var part = DcPart(_ph);
+                    if (part != null && _view.Lit == null && PointAt("daily:" + part) is TutBox dcb) _view.Light(dcb);   // (the sheet in: lit once it's there)
+                    if (tap && Since > 500) Go(_ph == "dc-hi" ? "dc-game" : _ph == "dc-game" ? "dc-crib" : _ph == "dc-crib" ? "dc-row" : _ph == "dc-row" ? "dc-chest" : "dc-close");
+                    break;
+                }
+                case "dc-close":
+                    if (m == null) break;
+                    if (!m.DailyOpen) Go("dc-out");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "dc-out":
+                    if (m != null && !m.DailyOpen && m.TutorialCanStart && Since > 400) Go("bye");
+                    break;
             }
         }
 
@@ -1750,6 +1831,8 @@ namespace SquishSquad.App
             var hs = MenuScreen.Instance?.House;
             if (what.StartsWith("feed:")) { var f = hs?.FeedBox(what.Substring(5)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
             if (what.StartsWith("bath:")) { var f = hs?.BathBoxOf(what.Substring(5)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
+            if (what.StartsWith("daily:")) { var f = MenuScreen.Instance?.DailyBox(what.Substring(6)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
+            if (what.StartsWith("menu:")) { var r0 = MenuScreen.Instance?.TutorialRect(what.Substring(5)); return r0.HasValue ? Dp(r0.Value) : (TutBox?)null; }
             if (what.StartsWith("sleep:")) { var f = hs?.SleepBoxOf(what.Substring(6)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
             var r = hs?.TutorialRect(what);
             return r.HasValue ? Dp(r.Value) : (TutBox?)null;
@@ -1930,6 +2013,9 @@ namespace SquishSquad.App
             Go(hs.Room == "bedroom" ? "d-sleep" : "d-go");
             return true;
         }
+        // ---- step 8's: the Daily Challenges' part each line lights (null: the sheet as a whole, unlit)
+        static string DcPart(string ph) => ph == "dc-game" ? "game" : ph == "dc-crib" ? "crib" : ph == "dc-row" ? "row" : ph == "dc-chest" ? "chest" : null;
+
         // Shh! Sleepover's page: the step that points on it (null: none, wait)
         string ZPhase(SquishSquad.Games.Sleep.SleepFlowView.Page? pg)
         {

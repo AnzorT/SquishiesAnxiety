@@ -43,6 +43,20 @@ static partial class Program
         if (mode == "achcheck") return AchCheck();
         if (mode == "unlock") return Unlock(args[1], args[2], args.Length > 3 ? args[3] : "scr-spin", args.Length > 4 ? int.Parse(args[4]) : 30, args.Length > 5 && args[5] == "short");
         if (mode == "badges") return Badges(args[1], args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1, args.Skip(3).ToArray());
+        if (mode == "menu8")
+        {
+            // (the tutorial's step 8 film: the menu's parts the A15 screenshot predates, in its px: the daily challenges'
+            // orb, the crest's look and number at a level)
+            int lv = args.Length > 2 ? int.Parse(args[2]) : 5;
+            float k = SquishSquad.Menu.HudArt.K * 2.8125f;
+            var orb = SquishSquad.Menu.HudArt.Orb(SquishSquad.Menu.HudArt.OrbIcons.Daily("od"), 0.977099f * 2.8125f);
+            File.WriteAllText(Path.Combine(args[1], "orb-daily.svg"), orb.Markup);
+            float cs = Math.Min(324.275f / 120f, 280.305f / 104f);
+            File.WriteAllText(Path.Combine(args[1], "crest-art.svg"), SquishSquad.Menu.LevelLooks.Crest(lv, cs).Markup);
+            File.WriteAllText(Path.Combine(args[1], "crest-text.svg"), SquishSquad.Menu.HudArt.CrestText(lv, true, 0.15, cs).Markup);
+            Console.WriteLine($"orb {orb.W} x {orb.H}; crest scale {cs}, origin {1982.748f + (324.275f - 120 * cs) / 2}, {766.718f + (280.305f - 104 * cs) / 2}; pitch px {SquishSquad.Menu.HudArt.OrbPitch * 0.977099f * 2.8125f}");
+            return 0;
+        }
         if (mode == "movie") return Movie(args[1], args[2], double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture), args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 33.3, args.Length > 5 ? double.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 1);
         if (mode == "render") return Render(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1000, args.Skip(4).ToArray());
         return Shots(args.Length > 1 ? args[1] : "screens-shots", args.Skip(2).ToArray());

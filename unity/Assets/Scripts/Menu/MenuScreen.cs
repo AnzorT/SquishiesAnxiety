@@ -738,6 +738,10 @@ namespace SquishSquad.Menu
         }
         /// <summary>The LEVEL UP screen is up.</summary>
         public bool LevelUpOpen => _levelUp != null;
+        /// <summary>The Daily Challenges sheet is open / in and still, where its parts are (the tutorial's step 8).</summary>
+        public bool DailyOpen => _game is SquishSquad.Screens.DailySheetScreen;
+        public bool DailyUp => _game is SquishSquad.Screens.DailySheetScreen d && d.Settled;
+        public (float x, float y, float w, float h)? DailyBox(string part) => (_game as SquishSquad.Screens.DailySheetScreen)?.BoxOf(part);
         /// <summary>The house, when it's the screen up (the tutorial's step 4), else null.</summary>
         public SquishSquad.House.View.HouseScreen House => _game as SquishSquad.House.View.HouseScreen;
 

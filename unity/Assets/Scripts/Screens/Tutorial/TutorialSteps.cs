@@ -8,9 +8,9 @@ namespace SquishSquad.Screens
     public static class TutorialSteps
     {
         /// <summary>The last step this build runs (0 hi and the gift, 1 Squish Time, 2 the Shop, 3 level 2, 4 Cribfluf and level 3,
-        /// 5 the kitchen's fridge and Feed the Squad, then go on or skip ("done"), 6 level 4, the bathroom's tub and Bubble Scrub, 7 level 5, the bedroom's bed and Shh! Sleepover;
+        /// 5 the kitchen's fridge and Feed the Squad, then go on or skip ("done"), 6 level 4, the bathroom's tub and Bubble Scrub, 7 level 5, the bedroom's bed and Shh! Sleepover, 8 the Daily Challenges and the goodbye ("done");
         /// the rest are TUTORIAL_PLAN's next phases).</summary>
-        public const int LastBuilt = 7;
+        public const int LastBuilt = 8;
 
         /// <summary>The step a profile is at that this build runs (0 .. LastBuilt), else -1 (none, done, or a step to come:
         /// the app runs as before).</summary>
