@@ -465,6 +465,9 @@ namespace SquishSquad.App
                     v.Say("Earn *XP* and *coins* by playing games!", true, true);
                     ScreenHost.DecodeAhead(new[] { TutorialView.GemsShopPic });
                     break;
+                case "games2":
+                    v.Say("There are over *12 games* to explore in *Squish Squad*!", true, true);
+                    break;
                 // the gems (the user, 2026-12-16: "talk about the gems currency and show ... they can purchase them via the
                 // shop with the image of their screen in the shop"): the menu's gems pill, then the Shop's Gems page
                 case "gems":
@@ -680,7 +683,8 @@ namespace SquishSquad.App
                     if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400 && m.TutorialCanStart) Go("level");
                     break;
                 case "level": if (tap) Go("games"); break;
-                case "games": if (tap && Since > 500) Go("gems"); break;
+                case "games": if (tap && Since > 500) Go("games2"); break;
+                case "games2": if (tap) Go("gems"); break;
                 case "gems": if (tap) Go("gems-shop"); break;
                 case "gems-shop": if (tap && Since > 500) Go("house"); break;
                 case "house": if (tap && Since > 400) Go("end"); break;

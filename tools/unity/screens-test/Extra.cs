@@ -343,10 +343,11 @@ static partial class Program
                     Console.WriteLine("LEVEL UP done at " + d);
                     t.SetTimeout(() => { v.Dim(true); v.Light(crest); v.ShowGuide(true, false); v.Say("Level 2! Every new *level* brings *prizes* and opens new places and games."); }, 500);
                     t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Collage(true); v.Say("Earn *XP* and *coins* by playing games!", true, true); }, 5200);
-                    t.SetTimeout(() => { v.Picture(null); v.Light(GemsPill); v.ShowGuide(true, false); v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*."); }, 10200);
-                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Picture(TutorialView.GemsShopPic, 1160, 560); v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true); }, 16200);
-                    t.SetTimeout(() => { v.Picture(null); v.Light(house); v.ShowGuide(true, true); v.Hand(house.Cx, house.Cy); v.Say("And level 2 opened *Cribfluf*: your very own house!"); }, 22200);
-                    t.SetTimeout(() => { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }, 26300);
+                    t.SetTimeout(() => v.Say("There are over *12 games* to explore in *Squish Squad*!", true, true), 9200);
+                    t.SetTimeout(() => { v.Picture(null); v.Light(GemsPill); v.ShowGuide(true, false); v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*."); }, 13700);
+                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Picture(TutorialView.GemsShopPic, 1160, 560); v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true); }, 19700);
+                    t.SetTimeout(() => { v.Picture(null); v.Light(house); v.ShowGuide(true, true); v.Hand(house.Cx, house.Cy); v.Say("And level 2 opened *Cribfluf*: your very own house!"); }, 25700);
+                    t.SetTimeout(() => { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }, 29800);
                 };
                 p.LU = lu;
             });

@@ -160,7 +160,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   server as ever, `levelClaim` paying level 2's 300 coins; a test offline and in the lab). Its cards: the 300 coins and
   **Cribfluf** (`levelpass.json` row 2 `room-cribfluf`, its card picture made with `shop-test card`). After it: the crest
   again ("Every new *level* brings *prizes*..."), the games collage with Mittens at the right ("Earn *XP* and *coins* by
-  playing games!", twelve games' cards), the gems (the menu's gems pill lit: "Use them to open *Epic* and *Legendary*
+  playing games!", twelve games' cards, then "There are over *12 games* to explore in *Squish Squad*!"), the gems (the menu's gems pill lit: "Use them to open *Epic* and *Legendary*
   chests, or swap them for *coins*"; then a picture of the Shop's Gems page: "Need more *gems*? Get them in the *Shop*,
   on the *Gems* page!"), CRIBFLUF lit ("level 2 opened *Cribfluf*"), any tap ends it (`tut` = "4"). A restart: before the XP, from the crest;
   after it, LEVEL UP again (`levelGot.2` not set) or the crest after it.
