@@ -867,6 +867,8 @@ namespace SquishSquad.House.View
         /// <summary>In, still and taking taps: built and shown, its trip in over, no room being entered.</summary>
         public bool Settled => _revealed && _starting == null && _room != null && _fillT0 < 0 && !_entering && !_room.Busy && !_map.Working && _unlock == null;
         public string Room => _sim?.S.Cur;
+        /// <summary>The level the house sells to (SetLevel).</summary>
+        public int Level => _sim?.S.Level ?? 0;
         public bool MapOpen => _sim != null && _sim.Map;
         public bool MapUp => _sim != null && _map.Up(Now);
         public bool DrawerOpen => _hud != null && _hud.Open;
@@ -900,6 +902,24 @@ namespace SquishSquad.House.View
         public int FeedGiven => _feed?.Given ?? 0;
         public bool FeedEating => _feed != null && _feed.Eating;
         public void CloseFeed() => _feed?.Leave();
+        // ---- step 6's (2026-12-16): the bathroom's tub, Bubble Scrub ----
+        /// <summary>Bubble Scrub is open over the house / in (built, its cover gone), its page, where its things are
+        /// (screen dp), who's picked for the bath.</summary>
+        public bool BathOpen => _bath != null;
+        public bool BathUp => _bath != null && _bath.Settled;
+        public SquishSquad.Games.Bath.BathFlowView.Page? BathPage => _bath?.Page;
+        public (float x, float y, float w, float h)? BathBoxOf(string what) => _bath?.BoxOf(what);
+        public bool BathPicked(string key) => _bath != null && _bath.Picked(key);
+        public void CloseBath() => _bath?.Leave();
+        /// <summary>A need of a squishy brought down to `v` if it's above it (the tutorial's: a need opens full, and the
+        /// step shows it low: step 5's Food, step 6's Bath). Kept.</summary>
+        public void TutorialLow(string key, string need, double v)
+        {
+            if (_sim == null) return;
+            double now = _sim.NeedOf(key, need);
+            if (now > v) _sim.RaiseNeed(key, need, v - now);   // (saved by the house's Saved)
+        }
+        public double NeedOf(string key, string need) => _sim?.NeedOf(key, need) ?? 0;
         /// <summary>The player's squishy (the one the tutorial feeds and shows the needs of) and its name.</summary>
         public string SquadKey => PlayerKey ?? "mittens";
         public string SquadName(string key) => NameOf(key);
@@ -961,6 +981,7 @@ namespace SquishSquad.House.View
             }
             else if (what.StartsWith("map:")) b = _sim.Map ? _map.TileBox(what.Substring(4), now) : null;
             else if (what == "feedbtn") b = FeedBtnOn && _feed == null && _unlock == null ? YardBox() : null;
+            else if (what == "bathbtn") b = BathBtnOn && !_entering && _bath == null && _unlock == null ? BathBox() : null;
             else if (what == "needs") b = _needs != null && _needs.Visible ? NeedsBox() : null;
             else if (what.StartsWith("squishy:"))   // (a squishy in the room, settled: its tap box)
             {

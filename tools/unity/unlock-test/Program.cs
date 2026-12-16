@@ -61,6 +61,7 @@ static partial class Program
             case "pong": i.Cards.Add(C("pong", "Ping-Pong")); i.Because = "You bought the Ping-Pong Table!"; i.Where = "Play it in YARD GAMES"; break;
             // (tutorial step 5: the fridge bought; the skip's gifts, a tub and a bed: HouseScreen.RevealGame's Why)
             case "fridge": i.Cards.Add(C("feed", "Feed the Squad")); i.Because = "You bought the Mini Fridge!"; i.Where = "Play it in FEED SQUAD"; break;
+            case "tub": i.Cards.Add(C("bath", "Bubble Scrub")); i.Because = "You bought the Clawfoot Tub!"; i.Where = "Play it in BATHROOM GAMES"; break;
             case "tubgift": i.Cards.Add(C("bath", "Bubble Scrub")); i.Because = "A gift: a bathtub for your bathroom!"; i.Where = "Play it in BATHROOM GAMES"; break;
             case "bedgift": i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Because = "A gift: a bed for your bedroom!"; i.Where = "Play it in BEDROOM GAMES"; break;
             case "noplay": i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Play = null; i.Later = "OK!"; i.Where = "Play it in BEDROOM GAMES"; break;

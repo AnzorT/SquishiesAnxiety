@@ -534,6 +534,29 @@ namespace SquishSquad.Games.Bath
             }
         }
 
+        // ---- the first-run tutorial's (App/Tutorial.cs step 6) ---------------------------------------------------------------
+        /// <summary>Where a thing is (dp: x, y, w, h): "card" (BATHROOM GAMES' poster), "tile:&lt;key&gt;" and "go" (WHO NEEDS
+        /// A BATH?'s tile and BATH TIME), "done" (All clean!'s DONE); null: not on this page.</summary>
+        public (float x, float y, float w, float h)? BoxOf(string what)
+        {
+            if (what == "card") return Now == Page.Games ? (CardX, CardY, PosterCard.W * _pu, PosterCard.H * _pu) : ((float, float, float, float)?)null;
+            if (what == "go" || what == "done")
+            {
+                if (Now != (what == "go" ? Page.Pick : Page.Result)) return null;
+                var g = GoBtn; return ((float)g.x, (float)g.y, (float)g.w, (float)g.h);
+            }
+            if (what.StartsWith("tile:"))
+            {
+                if (Now != Page.Pick) return null;
+                int i = _owned.IndexOf(what.Substring(5)); if (i < 0) return null;
+                var (x, y) = TileAt(i);
+                return ((float)x, (float)y, (float)(TileW * _kh), (float)(TileH * _kh));
+            }
+            return null;
+        }
+        /// <summary>Who's picked for the bath (WHO NEEDS A BATH?).</summary>
+        public bool Picked(string key) => _play.Picks.Contains(key);
+
         // ---- for the tests -------------------------------------------------------------------------------------------------
         public void TestGo(Page p) => Go(p);
         public void TestBath() => BathTime();

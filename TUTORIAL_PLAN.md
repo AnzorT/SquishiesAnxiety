@@ -1,7 +1,7 @@
 # The first-run tutorial and the mini games' video popup: the plan (2026-12-15)
 
-Agreed with the user step by step (2026-12-15). **Built: steps 0-3 and the Squish Time tap / hold coins**
-(see "Built so far" below); steps 4-8, the game changes and the video popup are not built yet. Mockups: the tutorial look (the real
+Agreed with the user step by step (2026-12-15). **Built: steps 0-6, the game changes and the Squish Time tap / hold
+coins** (see "Built so far" below); steps 7-8 and the video popup are not built yet. Mockups: the tutorial look (the real
 animated Mittens at the side of the screen, the bubble by his mouth, his mouth moving as the text types, the rest of the
 screen dimmed with the target lit, a hand tapping it) and the "video is coming" popup in the mini games.
 
@@ -62,9 +62,9 @@ screen dimmed with the target lit, a hand tapping it) and the "video is coming" 
    - **Skip**: the player is levelled up to level 5 (what they would have reached), gets the **tub and the bed free**,
      sees the unlock animations of the bath game and Shh! Sleepover, and goes to the menu: "Have fun exploring! There
      are hidden secrets in every place... Happy squishing!"
-6. **The bathroom** — **level 4** (+400 XP): reward cards show the bathroom and Bubble Scrub. Go there; **buy the tub**
+6. **The bathroom** — **level 4** (+400 XP): reward cards show the bathroom (and level 4's 400 coins). Go there; **buy the tub**
    (BTH-015, 125); NEW GAME UNLOCKED: Bubble Scrub; the Bath bar appears; play Bubble Scrub.
-7. **The bedroom** — **level 5** (+500 XP): reward cards show the bedroom and Shh! Sleepover. Go there; **buy the bed**
+7. **The bedroom** — **level 5** (+500 XP): reward cards show the bedroom. Go there; **buy the bed**
    (BED-015, 125); NEW GAME UNLOCKED: Shh! Sleepover; the Sleep bar appears; play it.
 8. **The end** — a short intro to the Daily Challenges (open since level 3), then the same goodbye as the skip.
 
@@ -131,7 +131,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
   the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
   till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
-- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (5 since phase 5: a player saved past it plays on
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (6 since phase 6: a player saved past it plays on
   as before and picks the tutorial up at that step once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
 - Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
@@ -216,7 +216,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   game's card, Mittens on WHO'S HUNGRY?, then the carrot (the starter he likes least: "Yuck! ... dislikes others", "One
   it dislikes takes a little *off*!": the lowest level takes 5 off), a free fish (his favourite, once: "Give it a
   try"), "Mittens *loves* it! See how much the bar went up?" (+22), the game closed, and the question: **Show me
-  more** (`tut` = "6": step 6, not built yet) or **Skip tutorial** (the game's gold and white buttons, `CardArt.ButtonLook`): "Here's a head start: *level 5*, a free *bathtub* and
+  more** (`tut` = "6": step 6) or **Skip tutorial** (the game's gold and white buttons, `CardArt.ButtonLook`): "Here's a head start: *level 5*, a free *bathtub* and
   a free *bed*!" (`GiveXp(5, "skip")`), LEVEL UP 3 → 5 (level 4's 400 coins, level 5's 30 gems, the bathroom, tier 1,
   the bedroom), the tub and bed given at their start spots (`HouseScreen.GiveStarters`),
   NEW GAME UNLOCKED! for Bubble Scrub and Shh! Sleepover ("A gift: a bathtub for your bathroom!"; LATER lit), the
@@ -236,6 +236,31 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   SQUAD and the needs card; `feed-test video` with `FEED_TUT=1` (the tutorial's foods, `FEED_AT` / `FEED_FISH`) and
   `feed-test tutflow`; `unlock-test seq` (a reveal's frames over a picture: cases `fridge`, `tubgift`, `bedgift`);
   `scr-tut-step5` (screens-test movie: the step end to end over those).
+- (2026-12-16) A need opens full (its game wasn't open: it stayed full), so the tutorial brings the one it shows down
+  first: Food to 40 as Mittens is lit (`HouseScreen.TutorialLow`, kept: never raised), so the bar has room to fill.
+
+**Phase 6 (2026-12-16): step 6, level 4, the bathroom's tub and Bubble Scrub.**
+- `App/Tutorial.cs`: **Show me more** goes on into step 6 (`tut` = "6"): "Let's keep going! Here's *400 XP*..." (`GiveXp(4,
+  "xp4")`), LEVEL UP 3 → 4 over the house, not held (`MenuScreen.TutorialLevelUp(3, 4)`: its cards level 4's 400 coins and
+  the **bathroom**; COLLECT claims them: coins 30 → 430), the Catalog sells at level 4 at once (`SetLevel`), "Level 4
+  opened your *bathroom*!", the map's button (Mittens carried along: `TutorialCarry`), the map's bathroom, "This is your
+  *bathroom*!... no *tub* yet" (goal "Buy a tub"), "A tub opens a new game: *Bubble Scrub*!", step 4's Catalog phases for
+  the Clawfoot Tub (BTH-015, Furniture, 125: 430 → 305), NEW GAME UNLOCKED! Bubble Scrub (LATER), **Place it**, Mittens
+  lit ("Uh oh, Mittens got *muddy*!": his Bath brought down to 30, `TutorialLow`), tapped: his needs card with Food and
+  Bath ("Now there's a *Bath* bar too!...", "A bath in *Bubble Scrub* fills it up"), BATHROOM GAMES lit
+  (`TutorialRect("bathbtn")`), Bubble Scrub's card, BATH TIME (Mittens picked for him: he's dirty; else his tile first),
+  "The line under the tub says which *tool* to pick...", then the bath is the player's (nothing dimmed or blocked),
+  "All clean!": "Mittens is squeaky clean! See the *Bath* bar fill up?", the game closed, "Give your squad a *bath*
+  whenever they get muddy", `tut` = "7" (step 7, not built yet). A restart: the house, then on from where it was (the XP,
+  LEVEL UP, the way to the bathroom, the tub, Mittens' bath). Steps 5 and 6 share the Catalog's and the reveal's phases
+  (`Cur`, `ItemNext`).
+- Bubble Scrub's side: `BathFlowView.BoxOf` ("card", "tile:<key>", "go", "done") and `Picked`; `BathScreen.Page` /
+  `BoxOf` / `Leave`; the house's `BathOpen` / `BathUp` / `BathPage` / `BathBoxOf` / `BathPicked` / `CloseBath`, `Level`.
+- Offline: `house-test tutshots` also draws the bathroom (bare, the tub in), its Catalog (Furniture, the tub's detail,
+  bought), the map at level 4, BATHROOM GAMES and the needs card with Food and Bath; `bath-test tutvideo <dir>` (Mittens
+  alone at 30 in the starter tub: the games page, WHO NEEDS A BATH?, the whole bath played at a person's pace to "All
+  clean!", every frame; its boxes and moments); `unlock-test seq` case `tub` (the bought tub's reveal); `scr-tut-step6`
+  (screens-test movie: the step end to end over those).
 
 ## Still open
 

@@ -149,6 +149,53 @@ static partial class Program
             var vals = HouseJson.Parse(HouseDraw.Eval("__house.map(" + HouseJson.Stringify(st) + ")")) as JObj;
             if (vals != null) { Png.Write(Path.Combine(outDir, "map3.png"), PW, PH, Raster(HouseCreatures.MapSvg(mtpl, vals))); Console.WriteLine("map3 drawn"); }
         }
+        // (step 6, 2026-12-16) level 4 (its 400 coins: 30 -> 430): the bathroom opens with no tub; the Catalog's Furniture
+        // with the tub BTH-015, its detail, bought (125: 430 -> 305: Bubble Scrub opens) and placed; BATHROOM GAMES; the
+        // needs card with Food and Bath (Sleep still locked), Bath low (the tutorial's 30) and after the bath
+        coins += 400;
+        hs.Level = 4; hs.UnlockRooms(); hs.EnterRoom("bathroom"); hs.H.Obj("night")?.Remove("bathroom");
+        Console.WriteLine($"level 4: bathroom open {hs.IsOpen("bathroom")}, a tub {HouseBath.Open(hs)}, needs locked {HouseNeeds.Locked}");
+        Room("bath-0", "bathroom");
+        sim.OpenCat();
+        Console.WriteLine($"bathroom Catalog opens on {sim.CurCat()}; BTH-015's tab {HouseSave.CatOfRow(d.Row("BTH-015"))}");
+        if (Want("bcat-open")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "bcat-open.svg"));
+        boxes.Add("\"bcat-open\":" + Boxes(sim));
+        sim.SetCat("Furniture"); boxes.Add("\"bcat-page\":" + Boxes(sim));
+        if (Want("bcat-page")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "bcat-page.svg"));
+        sim.CardAct("BTH-015"); boxes.Add("\"bcat-det\":" + Boxes(sim));
+        if (Want("bcat-det")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "bcat-det.svg"));
+        opened = null;
+        sim.BuyR("BTH-015"); boxes.Add("\"bcat-own\":" + Boxes(sim));
+        HouseNeeds.Gate(hs);
+        Console.WriteLine($"BTH-015 bought: {coins} coins left, opened {(opened == null ? "nothing" : string.Join(",", opened.Games) + " in " + opened.Room)}, needs locked {HouseNeeds.Locked}");
+        if (Want("bcat-own")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "bcat-own.svg"));
+        sim.PlaceR("BTH-015");
+        Console.WriteLine($"BTH-015: up {sim.RnIsOn(d.Row("BTH-015"))} / in the room {(hs.H.Obj("rooms")?["bathroom"] is List<object> bl && bl.Exists(o => o is JObj j && j.Str("t") == "R:BTH-015"))}, the Catalog {(sim.Shop ? "open" : "closed")}");
+        Room("bath-1", "bathroom");
+        {
+            float h = 34;
+            var st = new TextStyle { Font = "Fredoka_700Bold", Size = 15, Color = "#6b3b12", LineHeight = 19, LetterSpacing = 0.6f };
+            float w = Math.Max(142.672f, UiSvg.BoxWidth("BATHROOM GAMES", st) + 28);
+            var u = new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle
+            {
+                Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#ffc84a" }, GradientStops = new[] { 0f, 0.4f, 0.76f, 1f }, Radius = 999,
+                BorderWidth = 2.5f, BorderColor = "#8a4a06", Shadows = new[] { new Shadow("rgba(138,74,6,0.45)", 0, 3, 5) },
+            });
+            u.Text("BATHROOM GAMES", 0, (h - 19) / 2, st, w, 0.5f);
+            File.WriteAllText(Path.Combine(outDir, "bathbtn.svg"), u.Markup);
+            HouseNeeds.SetLocked("e");
+            File.WriteAllText(Path.Combine(outDir, "needs-bath.svg"), HouseNeedsCard.Svg("Mittens", 57, 30, 100));
+            File.WriteAllText(Path.Combine(outDir, "needs-bath-full.svg"), HouseNeedsCard.Svg("Mittens", 57, 100, 100));
+            Console.WriteLine($"bathbtn.svg ({w:0.##} x {h}), needs-bath.svg ({HouseNeedsCard.W} x {HouseNeedsCard.HeightFor(2)})");
+        }
+        // the map at level 4: the bathroom open too
+        if (Want("map4"))
+        {
+            var mtpl = File.ReadAllText(Path.Combine(Res, "map-template.html"));
+            var st = "{\"lvl\":4,\"cur\":\"kitchen\",\"open\":[\"living\",\"kitchen\",\"bathroom\"],\"b0\":{},\"cs\":[{\"key\":\"mittens\",\"name\":\"Mittens\",\"room\":\"kitchen\",\"N\":{\"h\":57,\"c\":100,\"e\":100,\"f\":50},\"id\":1}],\"season\":\"sunny\",\"mapIn\":true}";
+            var vals = HouseJson.Parse(HouseDraw.Eval("__house.map(" + HouseJson.Stringify(st) + ")")) as JObj;
+            if (vals != null) { Png.Write(Path.Combine(outDir, "map4.png"), PW, PH, Raster(HouseCreatures.MapSvg(mtpl, vals))); Console.WriteLine("map4 drawn"); }
+        }
         File.WriteAllText(Path.Combine(outDir, "boxes.json"), "{" + string.Join(",\n", boxes) + "}");
         Console.WriteLine("boxes.json written");
         return 0;

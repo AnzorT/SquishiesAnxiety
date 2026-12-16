@@ -26,7 +26,7 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   a card named `<card>-banner`. **Not run on a phone yet**: check the ad shows and goes, taps on the card's buttons,
   and lab.sh's memory and frame time while a banner loads and shows (OPTIMIZATION.md: an ad is a WebView).
 
-## The first-run tutorial, steps 0-5, and Squish Time's tap / hold coins (2026-12-15/16, branch `claude/eloquent-feynman-tmjvjm`)
+## The first-run tutorial, steps 0-6, and Squish Time's tap / hold coins (2026-12-15/16, branch `claude/eloquent-feynman-tmjvjm`)
 
 The plan, agreed with the user: `TUTORIAL_PLAN.md` (its "Built so far" lists the files). Built: steps 0 (Mittens says
 hi; the menu shows 0 coins and 0 gems till the welcome gift, a treasure chest, bursts open in a white flash: then 200
@@ -46,10 +46,16 @@ cards the **Kitchen**, no prize, level 3's chest left on the Level Road →
 `tut` = "5"; coins 300 → 155). **The living room's catalog levels moved**: its wall, floor and ceiling at 2, every
 other living item at 3 at the least (`catalog.json`, `export-house.mjs` `tutorialLevel`). And 5 (2026-12-16: the map →
 the kitchen, no fridge → the Mini Fridge KIT-015 bought in the Catalog (155 → 30 coins) → NEW GAME UNLOCKED! Feed the
-Squad, LATER → Place it → Mittens in the kitchen (he comes along on the map's trip), tapped → his needs card, Food alone → the food picture (`Resources/Tutorial/food-catalog.png.bytes`,
+Squad, LATER → Place it → Mittens in the kitchen (he comes along on the map's trip), tapped → his needs card, Food alone
+(brought down to 40: a need opens full, `HouseScreen.TutorialLow`) → the food picture (`Resources/Tutorial/food-catalog.png.bytes`,
 `tools/unity/tutorial/food-catalog.py`) → FEED SQUAD → a carrot (disliked: -5) → a free fish (loved: +22) → "Show me
 more" (`tut` = "6") or **Skip**: +XP to level 5 (`tutPaid.skip`), LEVEL UP 3 → 5, the tub and bed free, NEW GAME
-UNLOCKED! Bubble Scrub and Shh! Sleepover, the goodbye, `tut` = "done"). **New rooms no longer come with the fridge,
+UNLOCKED! Bubble Scrub and Shh! Sleepover, the goodbye, `tut` = "done"). And 6 (2026-12-16: "Show me more" → +400 XP
+(`tutPaid.xp4`) → LEVEL UP 3 → 4 over the house, its 400 coins collected (30 → 430) and the **Bathroom** → the map → the
+bathroom, no tub → the Clawfoot Tub BTH-015 bought in the Catalog's Furniture (430 → 305) → NEW GAME UNLOCKED! Bubble
+Scrub, LATER → Place it → Mittens (along on the trip) "got muddy", his Bath at 30, tapped → his needs card, Food and
+Bath → BATHROOM GAMES → Bubble Scrub's card → BATH TIME → "the line under the tub says which tool" → the bath (the
+player's own) → "All clean!" → back in the bathroom, `tut` = "7"). **New rooms no longer come with the fridge,
 tub and bed** (`HouseSave.Bought`); Feed the Squad opens with any fridge, Bubble Scrub with any tub, Shh! Sleepover with
 any bed, each first one showing NEW GAME UNLOCKED! (new `feed-lock` / `bath-lock` posters). **The needs are gated**: a
 need is locked (full, off the needs card, no reminder planned or sent) until its game opens (`HouseNeeds.Gate`,
@@ -62,9 +68,9 @@ catalog levels: KIT-015 3, BTH-015 4, BED-015 5, the rest one more at the least.
 profile in `functions/index.js`); existing accounts have none and never see it. **Squish Time coins** for everyone:
 +1 a tap, +2 a hold (~0.5 s, once a press), taps counted at most 3 a second (`SquishRules.TapPay`); the jab
 punishment is off during the tutorial. **Deploy the Cloud Functions** (`functions/index.js`: 0 coins at sign-up;
-`functions/squad.js`: the tutorial's chest) for the server side to match. Left: steps 6-8, the mini games' video
+`functions/squad.js`: the tutorial's chest) for the server side to match. Left: steps 7-8, the mini games' video
 popup, and **no Galaxy A15 numbers yet** (measure with
-`tools/unity/perf/lab.sh` and `tut=0` / `tut=2` / `tut=3` / `tut=4` / `tut=5`; step 2 in the lab is offline: its chest can't be bought there).
+`tools/unity/perf/lab.sh` and `tut=0` / `tut=2` / `tut=3` / `tut=4` / `tut=5` / `tut=6`; step 2 in the lab is offline: its chest can't be bought there).
 
 ## Daily Challenges: redesigned, 100 coins a challenge and 500 for all, the popup, the claim (2026-12-15, branch `claude/eloquent-davinci-h9b8cp`)
 

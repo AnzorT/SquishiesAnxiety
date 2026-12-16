@@ -65,6 +65,7 @@ static partial class Program
             case "scr-tut-step3": { var tp = TutPreview.Step3(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step4": { var tp = TutPreview.Step4(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step5": { var tp = TutPreview.Step5(W, H, t); tp._clockNow = () => t.Now; return tp; }
+            case "scr-tut-step6": { var tp = TutPreview.Step6(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
             case "scr-tut-xp": case "scr-tut-games": case "scr-tut-gems": case "scr-tut-gemshop": case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
@@ -569,6 +570,115 @@ static partial class Program
             });
             At(C0 + 10300 + 5200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
             Console.WriteLine($"the unlock at {U0}, the feeding at {F0}, the question at {C0}");
+            return p;
+        }
+
+        // step 6 end to end, as App/Tutorial drives it (TUT_HOUSE: house-test tutshots's step 6 screens composed: b-map4,
+        // b-bath0, b-bdrawer, b-bopen, b-bpage, b-bdet, b-bown, b-bath1, b-bath1n, b-bath1g; TUT_KITCHEN: step 5's, b-kit1f;
+        // TUT_BATH: bath-test tutvideo's bath, f-NNNN.png every 33.3 ms; TUT_BATHFLOW: its stills f-0000 (BATHROOM GAMES) and
+        // f-0001 (WHO NEEDS A BATH?); TUT_UNLOCK: unlock-test seq's tubbuy/ (case tub over b-bown, LATER at 5400)): Show me
+        // more, the 400 XP, LEVEL UP 3 -> 4 (COLLECT: 400 coins), to the bathroom by the map, the tub bought in the Catalog
+        // (NEW GAME UNLOCKED: LATER), placed, Mittens muddy (tapped: Food and Bath), BATHROOM GAMES, the bath, all clean.
+        public static TutPreview Step6(float w, float h, Ticker t)
+        {
+            var v = new TutorialView(w, h, t);
+            string hd = Environment.GetEnvironmentVariable("TUT_HOUSE") ?? "house", kd = Environment.GetEnvironmentVariable("TUT_KITCHEN") ?? hd,
+                bd = Environment.GetEnvironmentVariable("TUT_BATH") ?? "bath", bf = Environment.GetEnvironmentVariable("TUT_BATHFLOW") ?? "bathflow",
+                ud = Environment.GetEnvironmentVariable("TUT_UNLOCK") ?? "unlock";
+            var p = new TutPreview { V = v, W = w, H = h, Bg = kd + "/b-kit1f", Coins = "30", Gems = "600" };
+            void At(double ms, Action a) => t.SetTimeout(a, ms);
+            const float fk = 2340f / 852 / 2.8125f;
+            TutBox Fr(double x, double y, double bw, double bh) => new TutBox((float)x * fk, (float)y * fk, (float)bw * fk, (float)bh * fk);
+            var mapBtn = Fr(20, 10, 80, 66);
+            var bathroom = Fr(466, 172, 124, 64);   // (the map at level 4: the right house's upper floor, lit)
+            var tab = Fr(390, 299.125 + 72, 72, 22);
+            var catalog = Fr(435.094, 328.625 - 16, 55.047, 61.375);
+            var furniture = Fr(235.05, 347, 82.11, 28);
+            var card = Fr(121.3, 303, 53.53, 26);
+            var buy = Fr(414, 281.5, 258, 36);
+            var later = new TutBox(279.758f, 318, 107.922f, 54);   // (UnlockView.ButtonBox("later"), dp)
+            var squishy = Fr(481, 205, 78, 89);
+            var needs = Fr(852 - 12 - 172, 393 - 12 - 72, 172, 72);   // (two rows: Food and Bath)
+            var bathBtn = Fr(852 - 22 - 168.81, 14, 168.81, 34);
+            var bathCard = new TutBox(25.405f, 80.122f, 475.847f, 279.45f);   // (BathFlowView.BoxOf: bath-test tutvideo's boxes.txt)
+            var bathGo = new TutBox(435.911f, 302.222f, 351.289f, 45.511f);
+            void Off() { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }
+            void Point(TutBox b, bool right, string say) { v.Dim(true); v.Light(b); v.Hand(b.Cx, b.Cy); v.ShowGuide(true, right); v.Say(say, false, true); }
+            void Talk(string say) { v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Say(say, true, true); }
+            // the question (step 5's end): Show me more
+            At(500, () => { v.Dim(true); v.ShowGuide(true, true); v.Say("That's how to look after your squad! Want me to show you more, or skip the rest of the tutorial?", false, true); v.Choice("Show me more", "Skip tutorial"); });
+            At(5500, () => v.Pick(0));
+            At(5850, () => { v.Choice(null, null); Talk("Let's keep going! Here's *400 XP* to reach *level 4*!"); });
+            At(10300, Off);
+            // LEVEL UP 3 -> 4: level 4's road prize (400 coins) and its unlock (the bathroom)
+            var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
+            var cards = new List<LevelUpView.Card>();
+            foreach (var key in new[] { "coins-400", "room-bathroom" })
+                foreach (var c in lp.GetProperty("cards").EnumerateArray())
+                    if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
+            At(10800, () =>
+            {
+                var lu = new LevelUpView(3, 4, cards, true, w, h, t) { Coins = 30, Gems = 600, ExpectCoins = 400 };
+                lu.OnCollect = () => t.SetTimeout(() => lu.Paid(400, 0, false), 600);
+                lu.OnFlown = lu.Close;
+                lu.OnDone = _ => { p.LU = null; p.Coins = "430"; Rest(t.Now); };
+                p.LU = lu;
+            });
+            At(10800 + 5200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
+            // the rest, from LEVEL UP's end
+            void Rest(double r0)
+            {
+                void A(double ms, Action a) => t.SetTimeout(a, r0 + ms - t.Now);
+                Console.WriteLine("LEVEL UP done at " + r0);
+                A(500, () => Talk("Level 4 opened your *bathroom*! Let's go and see it."));
+                A(4700, () => Point(mapBtn, true, "Let's go to your new *bathroom*! Tap the *map*."));
+                A(7500, Off); A(7800, () => p.Still(hd + "/b-map4"));
+                A(8400, () => Point(bathroom, true, "Tap the *bathroom*!"));
+                A(10600, Off); A(11000, () => p.Still(hd + "/b-bath0"));
+                A(11600, () => { Talk("This is your *bathroom*! Squishies get muddy playing... but there's no *tub* yet."); v.Goal("Buy a tub", 0, 1); });
+                A(16200, () => v.Say("A tub opens a new game: *Bubble Scrub*! Let's buy one in the *Catalog*.", true, true));
+                // the Catalog: Furniture, the Clawfoot Tub, Buy
+                A(20700, () => Point(tab, true, "Tap here to open your house's *tools*."));
+                A(23100, Off); A(23400, () => p.Still(hd + "/b-bdrawer"));
+                A(24300, () => Point(catalog, true, "Open the *Catalog* again."));
+                A(26400, Off); A(26700, () => p.Still(hd + "/b-bopen"));
+                A(27600, () => Point(furniture, true, "Tap *Furniture*."));
+                A(29600, Off); A(29900, () => p.Still(hd + "/b-bpage"));
+                A(30700, () => Point(card, true, "This tub is *125 coins*. Tap its *BUY*!"));
+                A(33500, Off); A(33800, () => p.Still(hd + "/b-bdet"));
+                A(34600, () => Point(buy, false, "Tap *Buy* to get it."));
+                // NEW GAME UNLOCKED! (the tub opened Bubble Scrub): LATER
+                double U0 = 37100;
+                A(36800, Off);
+                A(U0, () => { p.Clip(ud + "/tubbuy", "u-", t.Now, 50); v.Goal("Buy a tub", 1, 1); p.Coins = "305"; });
+                A(U0 + 2400, () => { v.Dim(true); v.Light(later); v.Hand(later.Cx, later.Cy); v.ShowGuide(true, false); v.Say("A new game! We'll play it in a moment: tap *LATER* first.", false, true); });
+                A(U0 + 5300, Off);
+                A(U0 + 8000, () => p.Still(hd + "/b-bown"));
+                A(U0 + 8400, () => Point(buy, false, "It's yours! Tap *Place it* to put it in your bathroom."));
+                // the tub in; Mittens came along, muddy: tapped, his needs card (Food and Bath)
+                A(U0 + 11100, Off); A(U0 + 11400, () => p.Still(hd + "/b-bath1"));
+                A(U0 + 12300, () => { v.Goal(null, 0, 1); Point(squishy, true, "Uh oh, Mittens got *muddy*! Tap *Mittens* to see."); });
+                A(U0 + 15300, Off); A(U0 + 15400, () => p.Still(hd + "/b-bath1n"));
+                double k0 = U0 + 16200;
+                A(k0, () => { v.Dim(true); v.Light(needs); v.ShowGuide(true, false); v.Say("Now there's a *Bath* bar too! It goes down over time, and Mittens's is low.", true, true); });
+                A(k0 + 4800, () => v.Say("A bath in *Bubble Scrub* fills it up. Let's give Mittens a bath!", true, true));
+                A(k0 + 9300, () => Point(bathBtn, false, "Tap *BATHROOM GAMES*."));
+                // Bubble Scrub: its card, BATH TIME, the bath
+                A(k0 + 11800, Off); A(k0 + 12100, () => p.Still(bf + "/f-0000"));
+                A(k0 + 13000, () => Point(bathCard, true, "Tap *Bubble Scrub* to play!"));
+                A(k0 + 15200, Off); A(k0 + 15500, () => p.Still(bf + "/f-0001"));
+                A(k0 + 16300, () => Point(bathGo, false, "The dirty ones are picked for you. Tap *BATH TIME*!"));
+                double B0 = k0 + 19100;
+                A(B0 - 300, Off);
+                A(B0, () => p.Clip(bd, "f-", t.Now, 1000 / 30.0));
+                A(B0 + 1900, () => Talk("The line under the tub says which *tool* to pick. Scrub off all the dirt, then rinse with the *water*!"));
+                A(B0 + 5600, Off);
+                A(B0 + 21500, () => Talk("Mittens is squeaky clean! See the *Bath* bar fill up?"));
+                A(B0 + 26000, Off); A(B0 + 26400, () => p.Still(hd + "/b-bath1g"));
+                A(B0 + 27000, () => Talk("Give your squad a *bath* whenever they get muddy. They love it!"));
+                A(B0 + 31500, Off);
+                Console.WriteLine($"the unlock at {r0 + U0}, the bath at {r0 + B0}, the end at {r0 + B0 + 31500}");
+            }
             return p;
         }
 

@@ -297,4 +297,79 @@ static partial class Program
         foreach (var kv in cl) Console.WriteLine("  clean " + kv.Key + " = " + kv.Value);
         return 0;
     }
+
+    // ---- the first-run tutorial's bath (2026-12-16, App/Tutorial.cs step 6): a new player's squad, Mittens alone, Bath
+    // at the tutorial's 30, the starter tub (1) in a bare bathroom (tier 1). Writes <dir>/games.svg, pick.svg (stills) and
+    // play/NNNNN.svg (every frame, 33.3 ms, from BATH TIME to "All clean!" filled), boxes.txt (BoxOf's, dp) and
+    // events.txt (ms into play/: the tool picked, each spot clean, the rinse, the result) for screens-test's step 6 film.
+    static int TutVideo(string dir)
+    {
+        BootRig();
+        Card.LoadXml = n => File.ReadAllText(Path.Combine(Res, "Cards", n + ".xml"));
+        Directory.CreateDirectory(Path.Combine(dir, "play"));
+        double now = 1000; string rec = "";
+        var cl = new Dictionary<string, double> { ["mittens"] = 30 };
+        var v = new BathFlowView(W, H, new[] { "mittens" }, () => now)
+        {
+            Clean = k => cl.TryGetValue(k, out var c) ? c : 50, SetClean = (k, c) => cl[k] = c, StillSize = StillSizeOf,
+            LoadRecord = () => rec, SaveRecord = s => rec = s, Tier = 1, Tub = 1,
+        };
+        v.Open(BathFlowView.Page.Games);
+        var g = v.Play;
+        var boxes = new List<string>(); var events = new List<string>();
+        void Box(string what) { var b = v.BoxOf(what); if (b.HasValue) boxes.Add(what + " " + F(b.Value.x) + " " + F(b.Value.y) + " " + F(b.Value.w) + " " + F(b.Value.h)); }
+        int frame = 0; double t0 = 0; bool rec0 = false;
+        void Step(double ms = 33.3)
+        {
+            now += ms;
+            var p = v.Pieces(); SyncRigs(p); RigHost.Frame(ms);
+            g.ReadPoints(BathRigPoints.Read, BathRigPoints.Rest, BathRigPoints.HideShadow);
+            if (rec0) { File.WriteAllText(Path.Combine(dir, "play", frame.ToString("00000") + ".svg"), Compose(p, W, H)); frame++; }
+        }
+        void Run(double ms) { for (double t = 0; t < ms; t += 33.3) Step(); }
+        void Ev(string what) { events.Add(F(frame * 33.3) + " " + what); Console.WriteLine("  " + F(frame * 33.3) + " ms: " + what); }
+        void Still(string name) { now += 16; var p = v.Pieces(); SyncRigs(p); RigHost.Frame(16); g.ReadPoints(BathRigPoints.Read, BathRigPoints.Rest, BathRigPoints.HideShadow); File.WriteAllText(Path.Combine(dir, name + ".svg"), Compose(p, W, H)); }
+
+        Run(300); Still("games"); Box("card");
+        v.TestGo(BathFlowView.Page.Pick); Run(1500); Still("pick"); Box("tile:mittens"); Box("go");
+        Console.WriteLine("picked: " + string.Join(",", g.Picks));
+        rec0 = true;
+        v.TestBath(); Ev("bath time");
+        for (int f = 0; f < 400 && !(g.TestCur().Item3 > 0 && g.TestJob().kind != null); f++) Step();
+        Ev("in the tub: " + g.TestJob().kind);
+        Run(4000);   // (the guide's line: "The line under the tub says which tool to pick...")
+        Ev("play");
+        // a careful player, at a person's pace: the tool the line asks for, a moment, then rubbed till that dirt is gone
+        for (int guard = 0; guard < 8; guard++)
+        {
+            var (kind, tool) = g.TestJob();
+            if (kind == null || kind == "foam") break;
+            Run(700); g.TestPick(tool); Step(); Ev("pick " + tool + " for " + kind); Run(400);
+            for (int f = 0; f < 500; f++)
+            {
+                var spots = g.TestSpots().Where(sp => sp.kind == kind && sp.hp > 0).ToList();
+                if (spots.Count == 0) break;
+                var s0 = spots[0];
+                g.TestTouch(s0.x + Math.Sin(f * 0.5) * 16, s0.y + Math.Cos(f * 0.8) * 6, true); Step();
+            }
+            g.TestTouch(600, 300, false); Step(); Ev(kind + " clean");
+        }
+        if (g.TestRinse)
+        {
+            Run(700); g.TestPick("rinse"); Step(); Ev("pick rinse"); Run(300);
+            for (int f = 0; f < 500 && g.TestRinse; f++)
+            {
+                var (cx, cy, cs) = g.TestCur(); if (cs <= 0) break;
+                g.TestTouch(cx + Math.Sin(f * 0.18) * cs * 0.35, cy - cs * (0.95 + 0.25 * Math.Sin(f * 0.09)), true); Step();
+            }
+            g.TestTouch(600, 200, false); Step(); Ev("rinsed");
+        }
+        for (int f = 0; f < 600 && v.Now != BathFlowView.Page.Result; f++) Step();
+        Ev("result"); Box("done");
+        Run(2600); Ev("end");
+        File.WriteAllText(Path.Combine(dir, "boxes.txt"), string.Join("\n", boxes) + "\n");
+        File.WriteAllText(Path.Combine(dir, "events.txt"), string.Join("\n", events) + "\n");
+        Console.WriteLine(frame + " frames; boxes: " + string.Join(" | ", boxes) + "; clean mittens " + F(cl["mittens"]));
+        return v.Now == BathFlowView.Page.Result ? 0 : 1;
+    }
 }
