@@ -20,7 +20,7 @@ static class Program
     static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
     public static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
 
-    static readonly string[] Games = { "hop", "stack", "sort", "squishdoku" };
+    static readonly string[] Games = { "hop", "stack", "sort", "squishdoku", "bath", "feed", "machine", "squish" };
 
     static HowToStep[][] PagesOf(string game) => game switch
     {
@@ -28,6 +28,12 @@ static class Program
         "stack" => SquishSquad.Games.Stack.StackHowTo.Pages(),
         "sort" => SquishSquad.Games.Sort.SortHowTo.Pages(),
         "squishdoku" => SquishSquad.Games.Squishdoku.SdHowTo.Pages(),
+        // the house's games (2026-12-16; each also has its own check: bath-test, feed-test, club-machine-test, squish-test
+        // howto, over the game's screen)
+        "bath" => SquishSquad.Games.Bath.BathHowTo.Pages(),
+        "feed" => SquishSquad.Games.Feed.FeedHowTo.Pages(),
+        "machine" => SquishSquad.Games.Club.Machine.MachineHowTo.Pages(),
+        "squish" => SquishSquad.Games.Squish.SquishHowTo.Pages(),
         _ => throw new ArgumentException("no HOW TO PLAY for " + game),
     };
 
@@ -39,6 +45,8 @@ static class Program
         Card.LoadXml = n => File.ReadAllText(Res("Cards/" + n + ".xml"));
         SquishSquad.Games.Sort.SortHowTo.LoadProps = () =>
             JsonDocument.Parse(File.ReadAllText(Res("Sort/props.json"))).RootElement.GetProperty("fridge").EnumerateArray().Select(e => e.GetString()).ToList();
+        // (Feed Squad's foods: their drawings, as Roster.ReadText reads them)
+        SquishSquad.Games.Feed.FeedHowTo.ReadText = p => new[] { ".json", ".xml", ".txt", "" }.Select(e => Res(p + e)).Where(File.Exists).Select(File.ReadAllText).FirstOrDefault();
         var dir = Path.GetFullPath(args[0]);
         Directory.CreateDirectory(dir);
         float W = 796, H = 367;

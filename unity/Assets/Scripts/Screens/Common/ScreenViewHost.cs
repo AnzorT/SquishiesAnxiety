@@ -107,6 +107,9 @@ namespace SquishSquad.Screens
             UiFont.ParseJson ??= json => JsonUtility.FromJson<UiFontData>(json);
             Roster.ReadText ??= path => Resources.Load<TextAsset>(path)?.text;
             ChestSmashView.Forget ??= ScreenHost.ForgetPictures;
+            // (HOW TO PLAY's first visit, once per device: Games/Shared/HowToOverlay)
+            SquishSquad.Games.Shared.HowToOverlay.WasSeen ??= k => PlayerPrefs.GetInt("howto." + k, 0) == 1;
+            SquishSquad.Games.Shared.HowToOverlay.MarkSeen ??= k => { if (PlayerPrefs.GetInt("howto." + k, 0) == 1) return; PlayerPrefs.SetInt("howto." + k, 1); PlayerPrefs.Save(); };
         }
 
         void Start() => Init(Time.unscaledTimeAsDouble * 1000);

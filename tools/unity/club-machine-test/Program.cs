@@ -3,6 +3,7 @@
 //        the rules and the dancers against the sketch's own JS (js-run.mjs: demo.html in Chrome on a faked clock): the same
 //        chart, presses, bot and battle switches give the same judgements, banners, moves, scores, hype and FEVER, and the
 //        same rig channels frame for frame
+//   ... -- howto <dir>            HOW TO PLAY over the screen at the A15's 796 x 367 dp, checked and drawn (HowTo.cs)
 //   ... -- shots <dir>            the main frames as Unity draws them, one SVG each (Shots.cs); then
 //        node tools/unity/club-machine-test/shots.mjs <dir>   draws them (PNG), and the sketch's shots of the same moments
 //   node tools/unity/club-machine-test/cut-art.mjs            the game's pictures (Resources/Club/Machine), from the sketch
@@ -38,7 +39,8 @@ static partial class Program
             case "rules": return Rules();
             case "shots": return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/club-machine")));
             case "sounds": return SoundsOut(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/club-machine"));
-            default: Console.WriteLine("rules [pw] | shots <dir> | sounds <dir>"); return 2;
+            case "howto": return RigThread.Run(() => HowTo(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/club-machine-howto")));
+            default: Console.WriteLine("rules [pw] | shots <dir> | sounds <dir> | howto <dir>"); return 2;
         }
     }
 

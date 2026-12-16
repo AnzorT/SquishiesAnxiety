@@ -19,7 +19,18 @@
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedFlowView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedArt.cs" />
-    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/RoyalLettering.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedHowTo.cs" />
+    <!-- HOW TO PLAY (the cards, as tools/unity/howto-test builds them) -->
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/HowToOverlay.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" Exclude="../../../unity/Assets/Scripts/Ui/Cards/CardPieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Blitz/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Flex.cs;../../../unity/Assets/Scripts/Ui/Screens/TextFlow.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/ThirdParty/Yoga/**/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/OfflineWallet.cs" />
+    <Compile Include="../vector-test/ReferenceRaster.cs" />
+    <Compile Include="../vector-test/Png.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />

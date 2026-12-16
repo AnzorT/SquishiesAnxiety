@@ -12,12 +12,15 @@
 //      of war at the top (your face left, the rival's right, the bars meeting where the scores say, the scores under them);
 //      and the pause orb (RESUME / QUIT);
 //   4. the result: SOLO stars by accuracy, 1 VS 1 who won; the coins and XP given once (and who danced told to the house).
+// 2026-12-16 (the user: "make pictures, less text"): HOW TO PLAY as pictures (MachineHowTo), from a "?" orb top right on the
+// picking pages and the song's (the song paused first), and by itself on the first visit (once per device).
 // The stage (club, crowd, cabinet, mats, dancers, the falling lanes, stars and confetti) is MachineFlowView.Stage.cs, the
 // wheels MachineFlowView.Pick.cs. Sizes in dp; the sketch's stage (852 x 393 px) covers the screen (K), the HUD and cards
 // fit inside it (Kh), anchored to the edges.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using SquishSquad.Games.Shared;
 using SquishSquad.Screens;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
@@ -104,6 +107,7 @@ namespace SquishSquad.Games.Club.Machine
             _Wu = _Wm * Affine.Translate(0, -Lift);
             _squad = squad != null && squad.Count > 0 ? new List<string>(squad) : new List<string> { "mittens" };
             _g = new MachineGame(this);
+            _howTo = new HowToOverlay("machine", wDp, hDp, MachineHowTo.Pages);
             _t = nowMs();
             _clk0 = _t;
             BuildStage();
@@ -120,6 +124,19 @@ namespace SquishSquad.Games.Club.Machine
             Now = Page.Title;
             Layout(true);
             BuildTitle();
+            // (HOW TO PLAY by itself the first time, over the first card: nothing's timed there)
+            _howTo.FirstTime();
+        }
+
+        // ---- HOW TO PLAY (2026-12-16, the user: pictures, less text): the "?" orb top right on the picking pages and the
+        // song's (there it pauses the song first: the pause card is under it when it closes) --------------------------------
+        readonly HowToOverlay _howTo;
+        int _howFinger = int.MinValue;
+        public HowToOverlay HowTo => _howTo;
+        void Help()
+        {
+            if (Now == Page.Play) Pause();
+            _howTo.Show();
         }
 
         // ---- who dances, against whom ------------------------------------------------------------------------------------
@@ -218,6 +235,7 @@ namespace SquishSquad.Games.Club.Machine
         public void Back()
         {
             _t = _nowMs();
+            if (_howTo.Open) { _howTo.Close(); return; }
             switch (Now)
             {
                 case Page.Play: Pause(); break;
@@ -298,7 +316,7 @@ namespace SquishSquad.Games.Club.Machine
         public void Key(int d, bool down)
         {
             _t = _nowMs();
-            if (Now != Page.Play) return;
+            if (Now != Page.Play || _howTo.Open) return;
             if (down) { _btnKey[d] = true; _btnKeyOff[d] = _t + 90; PressLane(d); }
             else _btnKey[d] = false;
         }
@@ -312,6 +330,17 @@ namespace SquishSquad.Games.Club.Machine
         public void Touch(int finger, float x, float y, bool down)
         {
             _t = _nowMs();
+            // HOW TO PLAY up: it takes every finger (the first one down turns its pages and closes it); a finger let go
+            // still lets go of its round button
+            if (!down) { for (int d = 0; d < 4; d++) if (_btnFinger[d] == finger) _btnFinger[d] = -1; }
+            if (_howTo.Open)
+            {
+                if (down && _howFinger == int.MinValue) { _howFinger = finger; _howTo.Down(x, y); }
+                else if (!down && finger == _howFinger) { _howFinger = int.MinValue; _howTo.Up(x, y); }
+                if (!down && finger == _heldFinger) { _held = null; _heldFinger = -1; }
+                return;
+            }
+            if (!down && finger == _howFinger) { _howFinger = int.MinValue; return; }
             if (down)
             {
                 if (Now == Page.Play)
@@ -344,7 +373,7 @@ namespace SquishSquad.Games.Club.Machine
             }
         }
         /// <summary>A finger moved (the wheels follow it).</summary>
-        public void TouchMove(int finger, float x, float y) { _t = _nowMs(); WheelMove(finger, x, y); }
+        public void TouchMove(int finger, float x, float y) { _t = _nowMs(); if (_howTo.Open) { if (finger == _howFinger) _howTo.Move(x, y); return; } WheelMove(finger, x, y); }
         public void Down(float x, float y) => Touch(0, x, y, true);
         public void Move(float x, float y) => TouchMove(0, x, y);
         public void Up(float x, float y) => Touch(0, x, y, false);
@@ -382,12 +411,12 @@ namespace SquishSquad.Games.Club.Machine
         static Affine About(double cx, double cy, double sx, double sy) => Affine.Translate(cx, cy) * Affine.ScaleBy(sx, sy) * Affine.Translate(-cx, -cy);
 
         // ---- the HUD ----------------------------------------------------------------------------------------------------------
-        Pa _pauseOrb, _backOrb, _dim, _dimLight, _tugBack, _tugMine, _tugTheirs, _tugKnob;
+        Pa _pauseOrb, _backOrb, _helpOrb, _dim, _dimLight, _tugBack, _tugMine, _tugTheirs, _tugKnob;
         readonly Pa[] _rb = new Pa[4], _rbOn = new Pa[4];
         Pa[] _judgeArts, _banArts;
         GlyphLine _score, _tugYou, _tugRival;
         readonly float[] _tugClipA = new float[5], _tugClipB = new float[5];
-        Btn _bPause;
+        Btn _bPause, _bHelp;
         // a pop (the sketch's .pop.go: 0.75 s, 1.4 s slow)
         sealed class Pop { public int Art = -1; public double T0 = -1e9; }
         readonly Pop _judge = new Pop(), _ban = new Pop();
@@ -397,7 +426,7 @@ namespace SquishSquad.Games.Club.Machine
         void BuildHud()
         {
             double k = _Kh;
-            _pauseOrb = Pc("pause", MachineArt.Orb(false, k)); _backOrb = Pc("back", MachineArt.Orb(true, k));
+            _pauseOrb = Pc("pause", MachineArt.Orb(false, k)); _backOrb = Pc("back", MachineArt.Orb(true, k)); _helpOrb = Pc("help", MachineArt.Orb(false, k, true));
             _dim = Pc("dim", MachineArt.Solid("rgba(10,4,30,.78)"), 0);
             _dimLight = Pc("dim light", MachineArt.Solid("rgba(10,4,30,.5)"), 0);
             for (int d = 0; d < 4; d++) { _rb[d] = Pc("rb " + d, MachineArt.RoundButton(d, false, k)); _rbOn[d] = Pc("rb on " + d, MachineArt.RoundButton(d, true, k)); }
@@ -413,6 +442,7 @@ namespace SquishSquad.Games.Club.Machine
             _tugKnob = Pc("tug knob", MachineArt.TugKnob(k));
             _score.Set("0");
             _bPause = new Btn { Hud = true, Grow = 6, Do = Pause };
+            _bHelp = new Btn { Hud = true, Grow = 6, Do = Help };
         }
         MArt PopWord(string text, double size, string col) => MachineArt.Word(text, size, col, MachineArt.Ink, 7, 4, MachineArt.Ink, _Kh, 0, size);
 
@@ -566,12 +596,20 @@ namespace SquishSquad.Games.Club.Machine
             var bm = Hud(Lx(10), Ty(8)); if (_held == _bBack) bm = About(Lx(30), Ty(28), 0.92, 0.92) * bm;
             Add(_backOrb, bm); _bBack.A = _backOrb.A; _bBack.X = Lx(10); _bBack.Y = Ty(8); _btns.Add(_bBack);
         }
+        /// <summary>The "?" orb, top right (the back orb's mirror: above the right lanes' tops, the difficulties and the rival's
+        /// wheel).</summary>
+        void HelpOrb()
+        {
+            double x = Rx(852 - 10 - 40), y = Ty(8);
+            var hm = Hud(x, y); if (_held == _bHelp) hm = About(x + 20 * _Kh, y + 20 * _Kh, 0.92, 0.92) * hm;
+            Add(_helpOrb, hm); _bHelp.A = _helpOrb.A; _bHelp.X = x; _bHelp.Y = y; _btns.Add(_bHelp);
+        }
 
         void CardPieces()
         {
             _btns.Clear();
-            if (Now == Page.Play) { _btns.Add(_bPause); return; }
-            if (Now == Page.Solo || Now == Page.Versus) { Add(_dimLight, Affine.ScaleBy(_w / 4.0, _h / 4.0)); PickPieces(); return; }
+            if (Now == Page.Play) { _btns.Add(_bPause); HelpOrb(); return; }
+            if (Now == Page.Solo || Now == Page.Versus) { Add(_dimLight, Affine.ScaleBy(_w / 4.0, _h / 4.0)); PickPieces(); HelpOrb(); return; }
             Add(_dim, Affine.ScaleBy(_w / 4.0, _h / 4.0));
             if (Now == Page.Title)
             {
@@ -585,6 +623,7 @@ namespace SquishSquad.Games.Club.Machine
                 Centred(_cPaused, 96);
                 CardBtn(_bResume, _cResume, 426, 172);
                 CardBtn(_bQuit, _cQuit, 426, 232);
+                HelpOrb();
             }
             else if (Now == Page.Result)
             {
@@ -665,6 +704,7 @@ namespace SquishSquad.Games.Club.Machine
             CrackPieces();
             CardPieces();
             WarmPieces();
+            _howTo.AddPieces(_list);
             return _list;
         }
 

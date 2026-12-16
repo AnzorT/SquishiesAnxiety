@@ -178,10 +178,11 @@ namespace SquishSquad.Games.Club.Machine
         }
 
         // ---- the HUD (demo.html hudInit) -------------------------------------------------------------------------------------
-        /// <summary>The round orb at the top left: the sketch's pause (two bars) or, on the cards, back (a chevron).</summary>
+        /// <summary>The round orb at the top left: the sketch's pause (two bars) or, on the cards, back (a chevron); `help`: the
+        /// "?" at the top right (HOW TO PLAY, 2026-12-16).</summary>
         // (2026-12-15, the user: the back orb in the game screen's own look) a little BEAT STEP marquee: its purple glow, the
         // marquee's purple panel in a dark rim, a ring of gold bulbs, the glyph in the sign's gold with its pink neon glow
-        public static MArt Orb(bool back, double k)
+        public static MArt Orb(bool back, double k, bool help = false)
         {
             var b = new StringBuilder(); var d = new StringBuilder();
             b.Append($"<circle cx=\"20\" cy=\"20\" r=\"22\" fill=\"#b04dff\" opacity=\".55\" filter=\"url(#{Blur(d, 4)})\"/>");
@@ -197,7 +198,9 @@ namespace SquishSquad.Games.Club.Machine
                 else b.Append($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"1.3\" fill=\"#ffd8f0\" opacity=\".45\"/>");
             }
             string gold = LinGrad(d, 0, 12, 0, 28, (0, "#fff6b0", 1), (0.45, "#ffd23f", 1), (1, "#ff8a1a", 1)), neon = Blur(d, 1.6);
-            string glyph = back ? "<path d=\"M23 13L16 20l7 7\" stroke=\"{0}\" stroke-width=\"{1}\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{2}/>"
+            // (the "?": its hook and its dot, a dot being a stroke of no length with round caps)
+            string glyph = help ? "<path d=\"M15.4 15.6a4.7 4.7 0 1 1 6.9 4.1c-1.5.8-2.2 1.6-2.2 3.4M20.1 28.6v.01\" stroke=\"{0}\" stroke-width=\"{1}\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{2}/>"
+                : back ? "<path d=\"M23 13L16 20l7 7\" stroke=\"{0}\" stroke-width=\"{1}\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{2}/>"
                                 : "<path d=\"M16 13.5V26.5M24 13.5V26.5\" stroke=\"{0}\" stroke-width=\"{1}\" fill=\"none\" stroke-linecap=\"round\"{2}/>";
             b.Append(string.Format(glyph, "#ff3fb4", "7", $" opacity=\".9\" filter=\"url(#{neon})\""));
             b.Append(string.Format(glyph, "#5a0a3a", "5.6", ""));
