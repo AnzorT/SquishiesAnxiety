@@ -39,8 +39,10 @@ namespace SquishSquad.Screens
         public static bool Up => _live != null && _live.enabled;
         static LevelUpScreen _live;
 
-        /// <summary>For going up from level `from` to `to`; `test`: nothing claimed (the dev panel, PerfLab).</summary>
-        public static LevelUpScreen Create(Transform parent, int from, int to, bool test)
+        /// <summary>For going up from level `from` to `to`; `test`: nothing claimed (the dev panel, PerfLab); `held`: no
+        /// prize at all, only what the levels open (the tutorial's level 3: its road prize stays on the Level Road to be
+        /// claimed there).</summary>
+        public static LevelUpScreen Create(Transform parent, int from, int to, bool test, bool held = false)
         {
             float w = Screen.width, h = Screen.height;
             var holder = new GameObject("Level Up");
@@ -57,12 +59,12 @@ namespace SquishSquad.Screens
             var s = Make<LevelUpScreen>(holder.transform, "Level Up screen", w, h);
             _live = s;
             s._holder = holder;
-            s._from = from; s._to = to; s._test = test;
+            s._from = from; s._to = to; s._test = test || held;
             // a chest prize's group: today's first HOT group that's out (as the Level Pass shows it)
             LevelPassModel.GroupIsOut ??= k => ShopData.GroupOut(k, RosterConfig.Hidden);
-            s._cards = LevelUnlocks.Cards(LevelPassPage.Layout, from, to, CharactersPageLink.Today(), out s._prize);
+            s._cards = LevelUnlocks.Cards(LevelPassPage.Layout, from, to, CharactersPageLink.Today(), out s._prize, !held);
             // (signed in: COLLECT only when the server's road has a prize waiting in those levels)
-            if (!test) s._prize = Waiting(from, to).Count > 0;
+            if (!s._test) s._prize = Waiting(from, to).Count > 0;
             // (their pictures decoded off the main thread now, while the crests play: they're wanted ~3 s on)
             if (Application.isPlaying) ScreenHost.DecodeAhead(s._cards.ConvertAll(c => c.Picture));
             return s;

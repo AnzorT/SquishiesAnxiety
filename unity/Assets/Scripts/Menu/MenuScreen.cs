@@ -694,7 +694,7 @@ namespace SquishSquad.Menu
         }
 
         /// <summary>`test`: nothing claimed (the dev panel, PerfLab levelup=N).</summary>
-        void OpenLevelUp(int from, int to, bool test)
+        void OpenLevelUp(int from, int to, bool test, bool held = false)
         {
             UiPiece.PxPerDp = _h / _layout.reference.dp[1];   // (as BeforeGame sets it)
             if (_game != null)
@@ -708,7 +708,7 @@ namespace SquishSquad.Menu
                 if (_down != null) { _down.SetPressed(false, UiPiece.PxPerDp); _down = null; }   // (a press on the HUD as it came up)
                 if (_view.CreatureHeld) _view.CreatureUp();
             }
-            var s = SquishSquad.Screens.LevelUpScreen.Create(transform, from, to, test);
+            var s = SquishSquad.Screens.LevelUpScreen.Create(transform, from, to, test, held);
             s.OnDone = _ => CloseLevelUp();
             _levelUp = s;
         }
@@ -725,14 +725,14 @@ namespace SquishSquad.Menu
         /// <summary>The tutorial's LEVEL UP (TUTORIAL_PLAN step 3: the XP it gave took the player to `to`): over the menu at
         /// home, the levels after `from` claimed as ever (offline and in the lab: a test, nothing paid). False: it can't come
         /// up now.</summary>
-        public bool TutorialLevelUp(int from, int to)
+        public bool TutorialLevelUp(int from, int to, bool held = false)
         {
             if (_levelUp != null || _bones != null || _game != null || _page != null || _view == null || _view.IntroOn) return false;
             var p = CharactersPageLink.Get();
             bool test = SquishSquad.App.PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid);
             _levelShown = System.Math.Max(_levelShown, to);
             if (!test) _ = p.Fb.Data.MarkLevelSeen(p.Uid, to);
-            OpenLevelUp(from, to, test);
+            OpenLevelUp(from, to, test, held);
             return true;
         }
         /// <summary>The LEVEL UP screen is up.</summary>

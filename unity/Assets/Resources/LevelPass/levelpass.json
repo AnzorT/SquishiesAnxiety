@@ -5054,6 +5054,25 @@
    ]
   },
   {
+   "key": "game-feed",
+   "count": 2,
+   "res": "card/game-feed",
+   "at": [
+    0.1756,
+    -26.3741
+   ],
+   "size": [
+    540,
+    497
+   ],
+   "box": [
+    517.75,
+    197,
+    196,
+    171
+   ]
+  },
+  {
    "key": "chest-forest-common",
    "count": 1,
    "res": "card/chest-forest-common",
@@ -6569,7 +6588,8 @@
   {
    "L": 3,
    "unlocks": [
-    "room-kitchen"
+    "room-kitchen",
+    "game-feed"
    ]
   },
   {

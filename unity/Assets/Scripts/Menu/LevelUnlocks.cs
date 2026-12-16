@@ -13,7 +13,9 @@ namespace SquishSquad.Menu
     public static class LevelUnlocks
     {
         /// <summary>The cards for the levels after `from` up to `to` (the day: a chest prize's group, as the Level Pass's).</summary>
-        public static List<LevelUpView.Card> Cards(LevelPassLayout l, int from, int to, string day, out bool hasPrize)
+        /// <remarks>`road` false: the unlocks only, the road's prizes left out (the tutorial's level 3: its chest waits on
+        /// the Level Road).</remarks>
+        public static List<LevelUpView.Card> Cards(LevelPassLayout l, int from, int to, string day, out bool hasPrize, bool road = true)
         {
             var list = new List<LevelUpView.Card>();
             hasPrize = false;
@@ -21,7 +23,7 @@ namespace SquishSquad.Menu
             for (int lv = Math.Max(1, from + 1); lv <= to; lv++)
             {
                 var keys = new List<string>();
-                if (l.road != null && lv <= l.road.Length)
+                if (road && l.road != null && lv <= l.road.Length)
                 {
                     var r = l.road[lv - 1];
                     string shown = r.t == "set" ? "legendary" : r.t;   // (a Rainbow one comes as a Legendary)
