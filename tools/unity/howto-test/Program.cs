@@ -3,6 +3,7 @@
 // as it stands once it has come in (or `--at` ms after it was turned), over a plain page the size of the Galaxy A15's
 // screen in dp (796 x 367; `--screen` for another), with the reference rasteriser: <out>/<game>-<page>.png at the
 // phone's pixels (2.94 px a dp). Also checks that every page fits the screen and its pictures were drawn.
+// `twists` in place of the games: every new difficulty's card (Ui/Cards/TwistShotCard) instead, <out>/twist-<game>-<key>.png.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -50,6 +51,7 @@ static class Program
             else games.Add(args[i]);
         }
         if (games.Count == 0) games.AddRange(Games);
+        if (games.Contains("twists")) return Twists(dir, W, H);
         int bad = 0;
         foreach (var game in games)
         {
@@ -83,6 +85,61 @@ static class Program
                 if (!fits || tiles != pages[k].Length) bad++;
             }
             if (!Touch(game, pages, W, H)) bad++;
+        }
+        return bad == 0 ? 0 : 1;
+    }
+
+    // ---- every new difficulty's card (Ui/Cards/TwistShotCard): Squishdoku's bigger boards, Stack's goal card and 4th
+    // stump, Sort's twists, Hop's; each must fit the screen, show its screenshot, and GOT IT! close it and let it go --------
+    static int Twists(string dir, float W, float H)
+    {
+        var cards = new List<(string name, Func<Action, Card> make)>();
+        foreach (var (lv, key) in SquishSquad.Games.Squishdoku.Levels.SIZE_NEWS)
+        {
+            var (t, l) = SquishSquad.Games.Squishdoku.Levels.NewsText(key);
+            cards.Add(("squishdoku-" + key, a => TwistShotCard.Build(W, H, TwistShotCard.NewAt(lv), t, "Squishdoku/twists/" + key, l, a)));
+        }
+        foreach (var key in SquishSquad.Games.Stack.Levels.NEWS_KEYS)
+        {
+            var (t, l) = SquishSquad.Games.Stack.Levels.NewsText(key);
+            cards.Add(("stack-" + key, a => TwistShotCard.Build(W, H, TwistShotCard.NewAt(key == "picture" ? 11 : 22), t, "Stack/twists/" + key, l, a)));
+        }
+        foreach (var kv in SquishSquad.Games.Sort.SortRules.TWISTS)
+        {
+            var (t, _, l) = kv.Value; string key = kv.Key;
+            cards.Add(("sort-" + key, a => TwistShotCard.Build(W, H, TwistShotCard.NewAt(SquishSquad.Games.Sort.Levels.FirstWith(key)), t, "Sort/twists/" + key, l, a)));
+        }
+        foreach (var tw in SquishSquad.Games.Hop.Levels.TWIST_LIST)
+            cards.Add(("hop-" + tw.Key, a => SquishSquad.Games.Hop.HopHowTo.TwistCard(W, H, tw, "Living Room", a)));
+        int bad = 0;
+        foreach (var (name, make) in cards)
+        {
+            var tk = new Ticker(0);
+            Ticker.Default = tk;
+            bool closed = false; string forgot = null;
+            TwistShotCard.Forget = h => forgot = h;
+            var card = make(() => closed = true);
+            card.Show();
+            void Run(double ms) { double to = tk.Now + ms; while (tk.Now < to) { tk.Tick(Math.Min(tk.Now + 16, to)); card.Update(); } }
+            Run(900);
+            var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{W}\" height=\"{H}\" viewBox=\"0 0 {W} {H}\"><rect width=\"{W}\" height=\"{H}\" fill=\"#c98d55\"/>");
+            int n = 0;
+            string shot = null;
+            foreach (var l in card.Layers())
+            {
+                if (l.Name == "twist shot" && l.Markup != null) { int i = l.Markup.IndexOf("href=\""); if (i >= 0) shot = l.Markup.Substring(i + 6, l.Markup.IndexOf('"', i + 6) - i - 6); }
+                Layer(sb, l, ref n);
+            }
+            var svg = sb.Append("</svg>").ToString();
+            Render(svg, Path.Combine(dir, $"twist-{name}.png"), W, H);
+            bool fits = card.CardY >= 10 - 0.01 && card.CardY + card.CardH <= H - 10 + 0.01;
+            bool has = shot != null && File.Exists(Res(shot + ".png"));
+            var got = card.Buttons.First(b => b.Look != null && b.Look.Label == "GOT IT!");
+            var p = got.Face.Transform.Apply(new Vec2(got.W / 2, got.H / 2));
+            card.Down((float)p.X, (float)p.Y); card.Up((float)p.X, (float)p.Y); Run(400);
+            bool ok = fits && has && closed && forgot == shot;
+            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: card {card.CardW:0} x {card.CardH:0} at {card.CardY:0.#}{(fits ? "" : " ** DOESN'T FIT **")}, shot {shot}{(has ? "" : " ** MISSING **")}, GOT IT! {(closed ? "closes" : "** doesn't close **")}{(forgot == shot ? ", lets it go" : " ** keeps it **")}");
+            if (!ok) { bad++; foreach (var it in card.Items) Console.WriteLine($"     {it.GetType().Name}: {it.MarginTop} + {it.H} + {it.MarginBottom}, w {it.W}"); }
         }
         return bad == 0 ? 0 : 1;
     }

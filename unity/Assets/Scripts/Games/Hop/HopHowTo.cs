@@ -6,8 +6,8 @@
 // "3 creatures jumping for joy"): the pages are the basics (hop, puff!, the ★, and the stars: three squishies jumping
 // for joy), then only the twists the player has met (Met: its intro card was shown, or an older save is past its first
 // level), in the order they come; HopDef.HowToKey builds the card again when one is met.
-//   Also here: a twist's intro card, the first time a level brings it in (its picture from these pages, what it does;
-// GOT IT!), and Blitz's instructions, each time BLITZ MODE opens (the clock, CLEARED and BEST, what ends the run, the
+//   Also here: a twist's intro card, the first time a level brings it in (Ui/Cards/TwistShotCard since 2026-12-16: a
+// screenshot of that level, what it does; GOT IT!), and Blitz's instructions, each time BLITZ MODE opens (the clock, CLEARED and BEST, what ends the run, the
 // save; START or QUIT). Every picture is drawn once as its page or card opens (OPTIMIZATION.md).
 // No UnityEngine here.
 using System;
@@ -367,67 +367,19 @@ namespace SquishSquad.Games.Hop
         static readonly TextStyle Num = CardArt.Style(CardArt.Display, 15, "#ffffff");
         static readonly TextStyle RuleTitle = CardArt.Style(CardArt.Display, 15, "#8a3a0e");
         static readonly TextStyle RuleLine = new TextStyle { Font = CardArt.Heavy, Size = 12, LineHeight = 16, Color = CardArt.INK };
-        static readonly TextStyle Body = CardArt.Style(CardArt.Heavy, 14, CardArt.INK);
-        static readonly TextStyle Small = new TextStyle { Font = CardArt.Heavy, Size = 12.5f, LineHeight = 17, Color = CardArt.INK };
         static readonly TextStyle Sub = CardArt.Style(CardArt.Display, 12.5f, "#9a6a3a", 0.6f);
 
         static CardButton Gold(string label, Action a) => new CardButton(new CardArt.ButtonLook("gold", label, 18, 30, 9), a);
 
         // ---- a twist's intro (the user, 2026-12-12: each twist shown at the first level it comes in) ---------------------
-        // its intro card's second line (what the picture and the first line leave out)
-        static readonly Dictionary<string, string> MORE = new Dictionary<string, string>
-        {
-            ["friends"] = "The ★ opens once they're all picked up and every other cushion is gone.",
-            ["arrows"] = "You can land on one from any side.",
-            ["bubbles"] = "On the same way, so there must be a cushion past it.",
-            ["piles"] = "Hop off once and the top one puffs away; the one under it waits for another visit.",
-            ["ordered"] = "A friend whose turn hasn't come yet can't be hopped onto.",
-            ["beats"] = "One colour lights up each hop. The BEAT pill shows which is next.",
-        };
-
-        /// <summary>A twist's intro card: "NEW IN THE &lt;ROOM&gt;", its name, its HOW TO PLAY picture (which it joins once
-        /// shown), what it does; GOT IT!.</summary>
+        /// <summary>A twist's intro card (Ui/Cards/TwistShotCard, 2026-12-16): "NEW IN THE &lt;ROOM&gt;", its name, a screenshot
+        /// of its first level (Resources/Hop/twists/&lt;key&gt;: hop-test twistshots), what it does (its Sub); GOT IT!. One
+        /// narrow column, one line of words (the user: the words and the button below the picture, the card narrower; "less
+        /// text": the second, smaller line it had is gone).</summary>
         public static Card TwistCard(float screenW, float screenH, TwistInfo tw, string room, Action onClose)
         {
-            var c = new Card(screenW, screenH) { RetriggerOnHide = true };
-            c.Left.Add(new TextItem("NEW IN THE " + room.ToUpperInvariant(), Sub));
-            c.Left.Add(new TitleItem(new CardArt.Title(tw.Text, 30, "gold")) { Pop = new PopIn(40) });
-            var step = TwistStep(tw.Key);
-            if (step != null) c.Left.Add(new PictureItem(step, 196) { Pop = new PopIn(160, 0.4), MarginTop = 2 });
-            c.Right.Add(new TextItem(tw.Sub + ".", Body, 6));
-            if (MORE.TryGetValue(tw.Key, out var more)) c.Right.Add(new TextItem(more, Small, 6));
-            c.Right.Add(new ButtonsItem(false, Gold("GOT IT!", onClose)) { MarginTop = 8 });
-            return c;
-        }
-
-        /// <summary>One of HOW TO PLAY's pictures on a card of its own, `w` wide, in HowToSteps' white tile: drawn once
-        /// into its layer (it pops in).</summary>
-        sealed class PictureItem : CardItem
-        {
-            const float Pad = 6, Lip = 3;
-            readonly HowToStep _step;
-            readonly float _w;
-            readonly CardLayer _layer;
-            public PictureItem(HowToStep step, float w) { _step = step; _w = w; _layer = Layer("twist picture"); }
-
-            public override bool IsStatic => false;
-
-            public override void Measure(float colW)
-            {
-                W = Math.Min(_w, colW);
-                float pw = W - 2 * Pad, ph = (float)Math.Floor(pw * 0.68f);
-                H = ph + 2 * Pad + Lip;
-                var s = new UiSvg(W, H);
-                s.Box(0, Lip, W, H - Lip, new BoxStyle { Background = "#e3c296", Radius = 16 });
-                s.Box(0, 0, W, H - Lip, new BoxStyle { Background = "#ffffff", Radius = 16, BorderWidth = 2, BorderColor = "#efd7b3" });
-                var clip = s.NewId("tp");
-                s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(Pad, Pad, pw, ph, new[] { 11f, 11, 11, 11 })}\"/></clipPath>");
-                s.Open($"clip-path=\"url(#{clip})\"");
-                s.Raw(HowToArt.Nest(_step.Picture(pw, ph), "tp-", Pad, Pad));
-                s.Close();
-                s.Box(Pad, Pad, pw, ph, new BoxStyle { Radius = 11, BorderWidth = 1.5f, BorderColor = "rgba(107,68,38,0.16)" });
-                _layer.Set(s.Markup, W, H, 4);
-            }
+            string line = tw.Sub.EndsWith(".") || tw.Sub.EndsWith("!") || tw.Sub.EndsWith("…") ? tw.Sub : tw.Sub + ".";
+            return TwistShotCard.Build(screenW, screenH, "NEW IN THE " + room.ToUpperInvariant(), tw.Text, "Hop/twists/" + tw.Key, line, onClose);
         }
 
         // ---- BLITZ MODE's instructions -------------------------------------------------------------------------------------

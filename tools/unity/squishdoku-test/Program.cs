@@ -43,6 +43,7 @@ static class Program
         if (args[0] == "blitz") return BlitzTest.Run(args[1]);
         if (args[0] == "screen") return ScreenTest.Run(args[1]);
         if (args[0] == "blitzflow") return BlitzFlowTest.Run();
+        if (args[0] == "twistshots") return TwistShotsTest.Run(args.Length > 1 ? args[1] : null);
         if (args[0] == "shots") return ShotsTest.Run(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1.5);
         if (args[0] == "mapshot") return ScreenTest.MapShot(args[1]);
         Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow | mapshot <dir> | shots <dir> [scale]");

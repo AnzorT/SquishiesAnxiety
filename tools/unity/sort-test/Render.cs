@@ -139,7 +139,7 @@ static class Render
             }
     }
 
-    public static byte[] Draw(string bg, IReadOnlyList<SortLayer> layers, IEnumerable<SquishSquad.Ui.Blitz.ICardView> cards, int W, int H, string svgOut = null)
+    public static byte[] Draw(string bg, IReadOnlyList<SortLayer> layers, IEnumerable<SquishSquad.Ui.Blitz.ICardView> cards, int W, int H, string svgOut = null, string overlay = null)
     {
         double k = W / 832.0;
         ReferenceRaster.Buffer acc = null;
@@ -170,6 +170,7 @@ static class Render
                 if (!l.Visible || l.Opacity <= 0 || l.Markup == null) continue;
                 Layer(sb, ref n, l.Markup, null, l.W, l.H, l.Margin, l.Transform, l.Opacity);
             }
+        if (overlay != null) sb.Append(overlay);   // raw markup over everything, in the 832 x 384 frame (TwistShots' arrows)
         Flush();
         if (svgOut != null) File.WriteAllText(svgOut, all.ToString());
         return ReferenceRaster.Resolve(acc, SS, W, H);

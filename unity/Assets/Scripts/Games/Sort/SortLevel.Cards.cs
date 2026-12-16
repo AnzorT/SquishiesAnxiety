@@ -1,7 +1,7 @@
 // Squish Sort's levels: what came in on 2026-12-12 (the user), a partial of SortLevel:
 //   a twist      the first level the player meets a twist on (the food moving, impostors, a sneaky swap, mixed up; and
 //                the player hasn't met it: an older save past its first level has, Levels.TwistMet), its card comes up
-//                before LEVEL n (SortRules.Twist, shown with this deal's own squishies and food), the fridge waiting under
+//                before LEVEL n (Ui/Cards/TwistShotCard: a screenshot of it, SortRules.TWISTS' words), the fridge waiting under
 //                it; GOT IT saves it (sort.twists.<twist>), so it shows once, and the twist joins HOW TO PLAY. Two new
 //                at once: one card after the other
 //   Blitz        opening BLITZ MODE: its rules card (SortRules.Blitz) before the countdown; START begins it (PLAY AGAIN
@@ -47,7 +47,9 @@ namespace SquishSquad.Games.Sort
             _twistsDue.RemoveAt(0);
             int deal = _deal;
             Snd.Play("sd_mode");
-            _twistCard = Open(SortRules.Twist(_sw, _sh, t, TwistWho(t), TwistFood(), () =>
+            // (2026-12-16, the user: a screenshot of the twist in the game, in place of the drawing of it)
+            var (name, _, text) = SortRules.TWISTS[t];
+            _twistCard = Open(TwistShotCard.Build(_sw, _sh, TwistShotCard.NewAt(Spec.Lv), name, "Sort/twists/" + t, text, () =>
             {
                 if (deal != _deal || _twistCard == null) return;
                 Close(ref _twistCard);
@@ -57,33 +59,6 @@ namespace SquishSquad.Games.Sort
                 if (_twistsDue.Count > 0) Later(260, () => { if (deal == _deal) NextTwist(); });
                 else Hello();
             }), TWIST_RANK);
-        }
-
-        // the deal's own squishies to show a twist with: two that belong and an impostor; two; one
-        string[] TwistWho(string twist)
-        {
-            var home = new List<string>();
-            string odd = null;
-            foreach (var p in Board.Pieces) { if (p.Home != null) { if (!home.Contains(p.Uri)) home.Add(p.Uri); } else odd ??= p.Uri; }
-            if (home.Count == 0) return new string[0];
-            string H(int i) => home[Math.Min(i, home.Count - 1)];
-            switch (twist)
-            {
-                case "decoys": return odd != null ? new[] { H(0), H(1), odd } : new[] { H(0), H(1), H(2) };
-                case "swaps": return new[] { H(0), H(1) };
-                default: return new[] { H(0) };
-            }
-        }
-
-        // three of the deal's food drawings (the theme's first ones if it has fewer)
-        string[] TwistFood()
-        {
-            var props = _data.Props.TryGetValue(_theme, out var l) ? l : null;
-            if (props == null || props.Count == 0) return new string[0];
-            var kinds = new List<int>();
-            foreach (var kv in Board.FoodBefore) if (!kinds.Contains(kv.Value % props.Count) && kinds.Count < 3) kinds.Add(kv.Value % props.Count);
-            for (int k = 0; kinds.Count < Math.Min(3, props.Count); k++) if (!kinds.Contains(k)) kinds.Add(k);
-            return kinds.ConvertAll(k => props[k]).ToArray();
         }
 
         // ---- Blitz's rules, as Blitz opens --------------------------------------------------------------------------------

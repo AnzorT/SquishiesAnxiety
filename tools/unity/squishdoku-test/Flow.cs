@@ -193,6 +193,24 @@ static class FlowTest
         Check(s.L.IsPlaced(s.Sol(0)) && s.L.Phase == "intro", "HEAD START places row 0's creature");
         s.Run(500);
         Check(s.L.Phase == "play" && s.L.Spec.LimitMs < Levels.SpecOf(12).LimitMs, $"then the clock starts ({s.L.Spec.LimitMs / 1000} s, not {Levels.SpecOf(12).LimitMs / 1000})");
+
+        // a bigger board's card (2026-12-16, Ui/Cards/TwistShotCard): the first time level 5 (5 x 5) is played, over the
+        // board, the clock waiting; GOT IT! saves it (sdk.news.size5) and the level plays; once only
+        var b = new Game(5);
+        b.Run(3000);   // (900 ms after the board has settled)
+        Check(b.L.NewsUp && b.CardCount() == 1 && b.L.Phase != "play", $"level 5: its NEW AT LEVEL 5! card, the clock waiting ({b.L.Phase})");
+        b.Run(4000);
+        Check(b.L.NewsUp && b.L.Phase != "play", "still waiting while it's up");
+        Check(b.Press("GOT IT"), "GOT IT!");
+        b.Run(1200);
+        Check(!b.L.NewsUp && b.L.Phase == "play" && Levels.NewsMet(SdLevel.Profile, "size5", 5), "it goes, it's saved (sdk.news.size5), the level plays");
+        var tk2 = new Ticker(0);
+        SdCreature mm = null;
+        foreach (var c in PlayTest.Art()) if (c.Key == "mittens") mm = c;
+        var again = new SdLevel(832, 384, 5, false, new[] { mm }, mm, n => File.ReadAllText(Program.Res("Squishdoku/" + n + ".xml")), tk2);
+        { double end = 2500; while (tk2.Now < end) tk2.Tick(Math.Min(tk2.Now + 16, end)); again.Layers(); }
+        Check(!again.NewsUp && again.Phase == "play", "level 5 again: no card (once)");
+        Check(Levels.NewsMet(new Dictionary<string, object> { ["sdk"] = new Dictionary<string, object> { ["lv"] = 30.0 } }, "size6", 23), "an older save past level 23 has met 6 x 6 (no card)");
         Console.WriteLine(_ok ? "flow: all ok" : "flow: FAILED");
         return _ok ? 0 : 1;
     }
