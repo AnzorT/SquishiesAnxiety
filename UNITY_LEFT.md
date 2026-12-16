@@ -14,8 +14,14 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   Squishdoku) and Blitz's win / fail (`BlitzCards`): `Card.Banner` lays the card out above `AdHook.BannerRoom` (50 + 10
   dp) and scales it about its middle when it doesn't fit (the result card: ~0.94 on the A15's 384 dp); the buttons' taps
   follow the scale. The Club Games page: its cards' Foot keeps the room (`ClubGamesView`).
-- Not: the Yard Games page and the Game Park (their cards reach the bottom), the park / yard / club games' own result
-  screens (they're not `Card`s), gameplay, the Crib, the menus.
+- Also (later the same day): the park and yard games' results card (`YardGameArt.Result`: kept above the ad's room),
+  Dance Machine's and Air Hockey's results (in the middle), Drop the Beat's result (`AskBanner(-1)`: the ad at the
+  bottom's left, as its card stands on the right; `BannerAds.show(side)` moves a shown ad).
+- Not: the Yard Games page and the Game Park (their cards reach the bottom; the user agreed to one banner a screen and
+  to put the effort into rewarded videos instead), gameplay, the Crib, the menus.
+- The Shop's Rare chest for a video is now a real rewarded ad (`ShopScreen` sets `ShopView.ShowAd` / `AdReady`; it was
+  never set, so WATCH only said "no video"). Every rewarded spot: the ×2 on the results, Blitz's revive, the hints,
+  Squish Time's ×2 / ×3 / ×4 boosts, the Daily Spin's second spin, the Shop's Rare chest.
 - Offline: `club-page-test` shot `5-banner` (the ad as a grey box; checks the page asks for it), `sort-test cards` with
   a card named `<card>-banner`. **Not run on a phone yet**: check the ad shows and goes, taps on the card's buttons,
   and lab.sh's memory and frame time while a banner loads and shows (OPTIMIZATION.md: an ad is a WebView).

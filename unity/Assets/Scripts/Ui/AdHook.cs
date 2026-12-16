@@ -31,7 +31,10 @@ namespace SquishSquad.Ui
         /// <summary>Set by a screen every frame it wants the banner (AskBanner); App/Ads.cs reads and clears it each frame,
         /// and takes the banner away once no screen has asked for a moment (a screen closed or destroyed just stops asking).</summary>
         public static bool BannerAsked;
-        public static void AskBanner() => BannerAsked = true;
+        /// <summary>Where the screen asking wants it along the bottom: 0 the middle, -1 the left, 1 the right (a screen whose
+        /// card stands at one side: Drop the Beat's result, on the right, has the ad at the left).</summary>
+        public static int BannerSide;
+        public static void AskBanner(int side = 0) { BannerAsked = true; BannerSide = side; }
 
         /// <summary>The player bought Remove Ads (the profile's adsFree), or this build has no ads.</summary>
         public static bool AdsFree(IDictionary<string, object> profile) =>

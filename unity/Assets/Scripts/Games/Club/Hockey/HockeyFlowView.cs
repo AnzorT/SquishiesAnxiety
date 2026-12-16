@@ -393,7 +393,7 @@ namespace SquishSquad.Games.Club.Hockey
                 case Page.Start: foreach (var p in _play.Frame(_now())) _list.Add(p); StartPieces(); break;
                 case Page.How: foreach (var p in _play.Frame(_now())) _list.Add(p); HowPieces(); break;
                 case Page.Play: PlayPieces(); break;
-                case Page.End: EndPieces(); break;
+                case Page.End: SquishSquad.Ui.AdHook.AskBanner(); EndPieces(); break;   // (the banner ad under the result card, 2026-12-16: App/Ads.cs)
             }
             return _list;
         }

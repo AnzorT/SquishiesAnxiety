@@ -37,6 +37,7 @@ static partial class Program
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);
         Roster.ReadText = n => File.Exists(Res(n + ".json")) ? File.ReadAllText(Res(n + ".json")) : File.Exists(Res(n + ".xml")) ? File.ReadAllText(Res(n + ".xml")) : null;
         string mode = args.Length > 0 ? args[0] : "shots";
+        if (Environment.GetEnvironmentVariable("ADS") == "1") SquishSquad.Ui.AdHook.Available = true;   // (render: a build with ads, e.g. the spin's WATCH AD)
         if (mode == "emu") return await Emu.Run();
         if (mode == "bench") return Bench(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture));
         if (mode == "achcheck") return AchCheck();

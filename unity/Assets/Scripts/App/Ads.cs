@@ -77,20 +77,21 @@ namespace SquishSquad.App
         {
             float _askedAt = -1;
             bool _shown;
+            int _side;
 
             void LateUpdate()
             {
                 if (AdHook.BannerAsked) { AdHook.BannerAsked = false; _askedAt = Time.unscaledTime; }
                 bool want = _askedAt >= 0 && Time.unscaledTime - _askedAt < 0.25f && AdHook.BannerAllowed();
-                if (want == _shown) return;
-                _shown = want;
-                Banner(want);
+                if (want == _shown && (!want || AdHook.BannerSide == _side)) return;
+                _shown = want; _side = AdHook.BannerSide;
+                Banner(want, _side);
             }
 
             void OnApplicationPause(bool paused) { if (paused && _shown) { _shown = false; _askedAt = -1; Banner(false); } }
         }
 
-        static void Banner(bool show)
+        static void Banner(bool show, int side = 0)
         {
             if (_bannerFailed) return;
             try
@@ -102,7 +103,7 @@ namespace SquishSquad.App
                     var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
                     _banner = new AndroidJavaObject("com.plushcrush.unity.ads.BannerAds", activity, BannerUnit);
                 }
-                _banner.Call(show ? "show" : "hide");
+                if (show) _banner.Call("show", side); else _banner.Call("hide");
             }
             catch (Exception e)
             {

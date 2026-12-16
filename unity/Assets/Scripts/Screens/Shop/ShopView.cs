@@ -2,7 +2,7 @@
 // 393-tall units, the header (the back orb, "Shop", the coin and gem pills: tap one for Gems), the four tabs across the
 // top (Daily, Chests, Deals, Gems; their red badges: the free / ad chests waiting, today's streak gift, 2X) and the tab:
 //   Daily   (royal/ShopChestsRoyal.js ShopDailyRoyal): today's free chest (or its countdown), the Rare chest for a video
-//           (FREE with Remove Ads; Unity has no ads yet, so WATCH only says so) and the daily deal (no Lucky meter since 2026-11-16)
+//           (FREE with Remove Ads; a rewarded video otherwise, ShopScreen.ShowAd) and the daily deal (no Lucky meter since 2026-11-16)
 //   Chests  (ShopChestsRoyal): a page per group (today's HOT ones, the season while it's out, the rest; headed by its name alone since 2026-12-12), the chests it can fill (each holds only its own rarity), OPEN for the
 //           price; the arrows, a swipe (no dots); the Rainbow line
 //   Deals, Gems: ShopDeals.cs. (Special offers, the bundles' own tab since 2026-11-16, is one row with Deals again since
@@ -67,8 +67,11 @@ namespace SquishSquad.Screens
         public Action OnBack;
         /// <summary>A one-time offer seen for the first time (its window starts): id, ms.</summary>
         public Action<string, double> OnSeenOffer;
-        /// <summary>A rewarded video before the ad chest (null: none in Unity yet).</summary>
+        /// <summary>A rewarded video before the ad chest: true once it's watched to the end (null: no ads in this build).
+        /// ShopScreen sets it to App/Ads' rewarded video (2026-12-16; it was never set before, so WATCH only said "no video").</summary>
         public Func<Task<bool>> ShowAd;
+        /// <summary>Whether a video is loaded right now (null: don't ask).</summary>
+        public Func<bool> AdReady;
 
         public ShopView(IDictionary<string, object> profile, IDictionary<string, object> offers, string tab, float w, float h, Ticker ticker, Func<DateTime> now, string[] hidden = null)
         {
@@ -307,7 +310,7 @@ namespace SquishSquad.Screens
             if (AdsUsed >= ShopData.AdChests) { Flash("No more ad chests today. Back tomorrow!"); return; }
             void Claim() => OpenGroup("adChest", null, null, ShopData.Lineup(_day, _hidden)[1], "rare");
             if (Prof.Truthy(Prof.Get(_profile, "adsFree"))) { Claim(); return; }
-            if (ShowAd == null) { Flash("No video right now. Try again in a moment"); return; }
+            if (ShowAd == null || AdReady != null && !AdReady()) { Flash("No video right now. Try again in a moment"); return; }
             if (await ShowAd()) Claim();
         }
 

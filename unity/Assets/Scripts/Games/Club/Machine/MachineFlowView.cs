@@ -588,6 +588,7 @@ namespace SquishSquad.Games.Club.Machine
             }
             else if (Now == Page.Result)
             {
+                SquishSquad.Ui.AdHook.AskBanner();   // (the banner ad under the result, 2026-12-16: App/Ads.cs; its buttons end ~30 dp above it)
                 double age = _t - _resAt;
                 Centred(_rTitle, 26);
                 // the stars come one after another (a chime each)

@@ -523,6 +523,9 @@ namespace SquishSquad.Games.Club.Beat
         void ResultPieces(Affine st, double now)
         {
             if (_res == null) return;
+            // the banner ad while the result is up (2026-12-16; App/Ads.cs): at the bottom's left, under the dance floor, as
+            // the card and its buttons stand on the right (in the middle it would be under EDIT SONG)
+            SquishSquad.Ui.AdHook.AskBanner(-1);
             Add(P("card"), Need("card") ? Keep("card", BeatCards.Card(BeatCards.PickX, BeatCards.PickW, _k)) : Got("card"), st);
             if (_resultDirty) { _resultDirty = false; Stale("result head"); }
             Add(P("result head"), Need("result head") ? Keep("result head", BeatCards.ResultHead(_res, _k)) : Got("result head"), st);
