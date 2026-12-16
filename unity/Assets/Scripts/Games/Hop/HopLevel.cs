@@ -1173,7 +1173,8 @@ namespace SquishSquad.Games.Hop
             var copies = new List<double>();
             for (int k = 1; t0 + ih + (k - 1) * step < H; k++) copies.Add(ih + (k - 1) * step - (_room.Floor + 0.05) * ih);
             copies.Reverse();
-            string pic(string layer) => $"Hop/rooms/{_room.Key}-{layer}";
+            // (the rooms' pictures are Squishdoku's: the same pictures, kept once, 2026-12-16)
+            string pic(string layer) => $"Squishdoku/rooms/{_room.Key}-{layer}";
             _copies = copies.Select((top, k) => Snapped(Add("floor " + k, O_ROOM + 1 + k), pic("base"), iw, ih, t0 + top)).ToArray();
             int o = O_ROOM + 1 + copies.Count;
             var under = Phases(_room.Key, "under");

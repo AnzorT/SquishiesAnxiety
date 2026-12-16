@@ -5,7 +5,7 @@
 // can't be drawn from the app's fonts, or never changes:
 //   Maps/world-<season>.jpg.bytes   the menu's world behind the level map (assets/royal/levels-*.jpg, WorldBg.js)
 //   Maps/room-<room>.xml            Squish Hop's room cards over its map's banners (hop/Room.js RoomCard), drawing the
-//                                   rooms' pictures from Resources/Hop/rooms
+//                                   rooms' pictures from Resources/Squishdoku/rooms
 //   Hubs/back.xml, help.xml         the wooden back orb and Squish Hop's "?" orb (royal Orb)
 //   Hubs/blitz-title.xml            "BLITZ ⚡" on the BLITZ card (the ⚡ is Chrome's colour emoji)
 //   Hubs/go-lip.xml, go-face.xml    the BLITZ card's GO ⚡ button: its lip, and its ring and face (moves when pressed)
@@ -31,13 +31,13 @@ fs.mkdirSync(HUBS, { recursive: true });
 for (const s of ['sunny', 'rainy', 'snowy']) if (fs.existsSync(path.join(ROOT, 'assets', 'royal', `levels-${s}.jpg`))) fs.copyFileSync(path.join(ROOT, 'assets', 'royal', `levels-${s}.jpg`), path.join(MAPS, `world-${s}.jpg.bytes`));
 
 // a picture the app loads, as a Resources path: the squishies' cut-outs (assets/stack/<key>.webp -> Stack/art/<key>)
-// and the Crib's rooms (assets/crib/rooms/<name>.webp -> Hop/rooms/<name>)
+// and the Crib's rooms (assets/crib/rooms/<name>.webp -> Squishdoku/rooms/<name>)
 function resOf(src) {
   const u = decodeURIComponent(src || '');
   let m = u.match(/assets\/stack\/(\w+)\.webp/);
   if (m && fs.existsSync(path.join(ROOT, 'unity', 'Assets', 'Resources', 'Stack', 'art', m[1] + '.png'))) return 'Stack/art/' + m[1];
   m = u.match(/assets\/crib\/rooms\/([\w-]+)\.webp/);
-  if (m && fs.existsSync(path.join(ROOT, 'unity', 'Assets', 'Resources', 'Hop', 'rooms', m[1] + '.png'))) return 'Hop/rooms/' + m[1];
+  if (m && fs.existsSync(path.join(ROOT, 'unity', 'Assets', 'Resources', 'Squishdoku', 'rooms', m[1] + '.png'))) return 'Squishdoku/rooms/' + m[1];
   return null;
 }
 const fileOf = (uri) => { const r = resOf(uri); return r && r.startsWith('Stack/art/') ? r.slice(10) : ''; };

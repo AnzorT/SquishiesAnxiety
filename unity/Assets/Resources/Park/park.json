@@ -326,7 +326,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/hug-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -337,7 +337,7 @@
     ]
    },
    "mask": {
-    "res": "cards/hug-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748
@@ -372,7 +372,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/squishdoku-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -383,7 +383,7 @@
     ]
    },
    "mask": {
-    "res": "cards/squishdoku-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748
@@ -418,7 +418,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/guess-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -429,7 +429,7 @@
     ]
    },
    "mask": {
-    "res": "cards/guess-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748
@@ -464,7 +464,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/sort-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -475,7 +475,7 @@
     ]
    },
    "mask": {
-    "res": "cards/sort-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748
@@ -510,7 +510,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/seesaw-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -521,7 +521,7 @@
     ]
    },
    "mask": {
-    "res": "cards/seesaw-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748
@@ -556,7 +556,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/stack-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -567,7 +567,7 @@
     ]
    },
    "mask": {
-    "res": "cards/stack-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748
@@ -602,7 +602,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/lift-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -613,7 +613,7 @@
     ]
    },
    "mask": {
-    "res": "cards/lift-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748
@@ -648,7 +648,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/hop-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -659,7 +659,7 @@
     ]
    },
    "mask": {
-    "res": "cards/hop-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748
@@ -694,7 +694,7 @@
     714.5038
    ],
    "over": {
-    "res": "cards/squeeze-over",
+    "res": "cards/squish-over",
     "at": [
      0.0458,
      1.2748
@@ -705,7 +705,7 @@
     ]
    },
    "mask": {
-    "res": "cards/squeeze-mask",
+    "res": "cards/squish-mask",
     "at": [
      0.0458,
      1.2748

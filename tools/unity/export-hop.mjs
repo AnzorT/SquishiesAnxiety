@@ -1,6 +1,6 @@
 // Squish Hop's pieces for Unity (unity/Assets/Resources/Hop/), from the app's own assets and its level screen (Expo web
 // on http://localhost:8081, src/web/Preview.js's "game-hop"; start it with `npx expo start --web --port 8081`):
-//   rooms/<room>-<layer>.png   the Crib's room pictures (assets/crib/rooms, src/crib/roomArt.js) a level is played in
+//   (the rooms' pictures, the Crib's, are Squishdoku's: Resources/Squishdoku/rooms, export-squishdoku.mjs)
 //   rug.png                    the Living Room's rug (assets/crib/fixtures/living-rug.webp), laid on the floor under the board
 //   flash-glow.png, flash-dots.png   the room-switch flash (src/crib/Hud.js RoomFlash)
 //   heads/<key>-happy.png      each creature's happy head (src/squishdoku/heads.js), 96 px: the goal card's stickers
@@ -20,18 +20,11 @@ import { execFileSync } from 'node:child_process';
 import { openApp, snap, ROOT } from './ui/snap-page.mjs';
 
 const OUT = path.join(ROOT, 'unity', 'Assets', 'Resources', 'Hop');
-for (const d of ['rooms', 'heads']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
+for (const d of ['heads']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 
 // ---- pictures (Unity doesn't read WebP) ------------------------------------------------------------------------
 // [source, destination, size (a square side to scale to, or 0 to keep)]
 const pics = [];
-const roomArt = fs.readFileSync(path.join(ROOT, 'src', 'crib', 'roomArt.js'), 'utf8');
-const ROOMS = ['living', 'kitchen', 'bath', 'bed', 'yard', 'dance'];
-for (const m of roomArt.matchAll(/assets\/crib\/rooms\/([\w-]+)\.webp/g)) {
-  const name = m[1];
-  if (!ROOMS.includes(name.split('-')[0]) || name.endsWith('-front')) continue;
-  pics.push([path.join(ROOT, 'assets', 'crib', 'rooms', name + '.webp'), path.join(OUT, 'rooms', name + '.png'), 0]);
-}
 pics.push([path.join(ROOT, 'assets', 'crib', 'fixtures', 'living-rug.webp'), path.join(OUT, 'rug.png'), 0]);
 pics.push([path.join(ROOT, 'assets', 'crib', 'flash-glow.png'), path.join(OUT, 'flash-glow.png'), 0]);
 pics.push([path.join(ROOT, 'assets', 'crib', 'flash-dots@3x.png'), path.join(OUT, 'flash-dots.png'), 0]);   // (22 dp: the 3x one)

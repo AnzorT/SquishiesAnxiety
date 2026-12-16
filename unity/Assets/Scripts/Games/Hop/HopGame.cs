@@ -308,7 +308,8 @@ namespace SquishSquad.Games.Hop
         static Texture2D Picture(string path)
         {
             if (path == null) return null;
-            if (!Pictures.TryGetValue(path, out var t)) Pictures[path] = t = Resources.Load<Texture2D>(path);
+            // (t == null: freed meanwhile, e.g. the rooms, shared with Squishdoku and the Game Park, which free them as they close)
+            if (!Pictures.TryGetValue(path, out var t) || t == null) Pictures[path] = t = Resources.Load<Texture2D>(path);
             return t;
         }
 

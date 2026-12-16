@@ -3,6 +3,18 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Duplicate pictures removed (2026-12-16, branch `claude/dedupe-pictures`)
+
+- `Resources/Hop/rooms` (24 pictures) is gone: each was Squishdoku's room picture pixel for pixel (9 only carried an
+  all-opaque alpha). Squish Hop (`HopLevel.cs` `pic`) and its map cards (`Maps/room-*.xml`) use `Squishdoku/rooms`;
+  `export-hop.mjs` no longer writes rooms, `export-maps.mjs` points at Squishdoku's. Hop's picture cache reloads a
+  picture freed meanwhile (`HopGame.Picture`: the Game Park frees `Squishdoku/rooms/` as it closes).
+- `Park/cards`: the window's inner shadow and shape are the same on all 10 cards: only `squish-over` / `squish-mask` are
+  kept, `park.json` points every card at them, `export-park.mjs` keeps a byte-identical picture once (`once`),
+  `game-posters/make-posters.py` reads the squish ones.
+- About 34 MB less in the APK (ASTC 4x4: ~19 MB rooms, ~15 MB cards). **Not built or run yet**: check Squish Hop's
+  rooms and map cards, the Game Park's cards, and Hop after a Game Park game, on the A15.
+
 ## Banner ads under the end-of-level cards and on the Club Games page (2026-12-16, branch `claude/eloquent-davinci-h9b8cp`)
 
 - The unit: `ca-app-pub-7039199253281427/5705124257` (`App/Ads.cs` `RealBannerUnit`; development builds use Google's
