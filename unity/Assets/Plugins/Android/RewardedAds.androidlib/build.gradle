@@ -1,4 +1,4 @@
-// Google Mobile Ads for the Unity app (App/Ads.cs): the rewarded ad, the version react-native-google-mobile-ads 14 uses.
+// Google Mobile Ads for the Unity app (App/Ads.cs): the rewarded ad and the banner (BannerAds), the version react-native-google-mobile-ads 14 uses.
 apply plugin: 'com.android.library'
 
 android {

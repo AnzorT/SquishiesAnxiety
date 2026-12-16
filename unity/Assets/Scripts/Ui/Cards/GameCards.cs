@@ -48,7 +48,7 @@ namespace SquishSquad.Ui.Cards
             string backLabel = "MENU", string perfectTitle = null, CardItem score = null, bool? scoreTop = null, double? coinsAt = null, double? buttonsAt = null,
             Func<double, CardItem> reward = null, string[] keys = null)
         {
-            var c = new Card(screenW, screenH) { Column = true };
+            var c = new Card(screenW, screenH) { Column = true, Banner = true };
             bool top = scoreTop ?? res.Stars == 3;
             string title = res.Perfect && perfectTitle != null ? perfectTitle : titles[Math.Max(0, Math.Min(titles.Length - 1, res.Stars - 1))];
             c.Left.Add(new TitleItem(new CardArt.Title(title, title.Length > 13 ? 27 : 30, top ? "gold" : "pink")) { Pop = new PopIn(80) });
@@ -122,7 +122,7 @@ namespace SquishSquad.Ui.Cards
         public static Card FailCard(float screenW, float screenH, string title, float size, string fill, string picture, string line,
             string backLabel, Action onBack, Action onRetry)
         {
-            var c = new Card(screenW, screenH) { Tint = "rgba(80,0,30,0.5)", RetriggerOnHide = true, Column = true };
+            var c = new Card(screenW, screenH) { Tint = "rgba(80,0,30,0.5)", RetriggerOnHide = true, Column = true, Banner = true };
             c.Left.Add(new TitleItem(new CardArt.Title(title, size, fill)) { Pop = new PopIn(60) });
             c.Left.Add(new SadBodyItem(picture) { Pop = new PopIn(220) });
             c.Right.Add(new TextItem(line, Body, 6));

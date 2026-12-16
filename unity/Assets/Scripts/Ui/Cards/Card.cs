@@ -46,6 +46,10 @@ namespace SquishSquad.Ui.Cards
         /// <summary>A sideways swipe on the open card (more than 36 dp, more sideways than down): +1 for a swipe to the
         /// left (the next page), -1 to the right. Null: swipes do nothing.</summary>
         public Action<int> OnSwipe;
+        /// <summary>The banner ad shows under it while it's open (2026-12-16, the user: the end-of-level result and fail
+        /// cards): it asks for it every frame (AdHook.AskBanner), and is laid out in the room above it (AdHook.BannerRoom),
+        /// made a little smaller if it doesn't fit there, so its buttons stay clear of the ad.</summary>
+        public bool Banner;
 
         readonly float _sw, _sh;
         readonly CardLayer _scrim = new CardLayer("scrim"), _frame = new CardLayer("card");
@@ -63,6 +67,8 @@ namespace SquishSquad.Ui.Cards
         public float CardW { get; private set; }
         public float CardH { get; private set; }
         public Affine CardTransform { get; private set; } = Affine.Identity;
+        // (Banner: the scale that fits it above the banner's room, about its middle; 1 without)
+        float _fit = 1;
 
         static readonly Interpolator ScrimOp = Fx.Lerp(new[] { 0.0, 1 }, new[] { 0.0, 1 }, true);
         static readonly Interpolator CardOp = Fx.Lerp(new[] { 0, 0.3, 1 }, new[] { 0.0, 1, 1 }, true);
@@ -172,7 +178,10 @@ namespace SquishSquad.Ui.Cards
             }
             CardH = fillH + 17;
             CardX = Snap(10 + (avail - CardW) / 2);
-            CardY = Snap(10 + (_sh - 20 - CardH) / 2);
+            // (Banner: in the middle of what's above the ad's room, scaled about its middle to fit there)
+            float room = Banner && !_empty ? AdHook.BannerRoom : 0, availH = _sh - 20 - room;
+            _fit = room > 0 && CardH > availH ? availH / CardH : 1;
+            CardY = Snap(10 + (availH - CardH) / 2);
             foreach (var i in Items) { i.OX = CardX; i.OY = CardY; i.Snapped(); }
             var s = new UiSvg(CardW, CardH);
             // Chrome paints the card's own boxes (a transformed view) on whole dp: a card at y 59.5 shows at 60, while
@@ -230,8 +239,10 @@ namespace SquishSquad.Ui.Cards
         public void Update()
         {
             if (Shown && !_empty) { double sk = ShrinkOf(Items); if (sk != _shrink) { _shrink = sk; Layout(); } }
+            if (Banner && Visible && !_empty) AdHook.AskBanner();
             double t = _t.GetValue();
-            CardTransform = Affine.Translate(CardX, CardY) * Fx.About(CardW, CardH, Affine.Translate(0, Rise.Evaluate(t)) * Affine.ScaleBy(Grow.Evaluate(t), Grow.Evaluate(t)));
+            double g = Grow.Evaluate(t) * _fit;
+            CardTransform = Affine.Translate(CardX, CardY) * Fx.About(CardW, CardH, Affine.Translate(0, Rise.Evaluate(t)) * Affine.ScaleBy(g, g));
             float op = (float)CardOp.Evaluate(t);
             _scrim.Opacity = (float)ScrimOp.Evaluate(t);
             _frame.Transform = CardTransform;

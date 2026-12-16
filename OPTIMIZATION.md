@@ -188,7 +188,8 @@ came from that.
   markup differs by day and by night (`house-test markup` checks both), so its first opening by day and its first by night
   each draw its big layers (`BakedCache` keys by markup). What a first draw costs is what a player sees now and then.
 - [ ] **SDKs start when first used**, not at launch (`App/Ads.cs`: a loaded ad keeps Chrome's renderer process
-  running beside the app).
+  running beside the app). The banner (2026-12-16) is made when a screen asks for it and destroyed when none does (`BannerAds.hide`):
+  never keep an `AdView` alive hidden.
 
 ### CPU and garbage
 - [ ] **Nothing allocated every frame** in `Update` / `LateUpdate` / `OnGUI`: no `new` arrays, lists or

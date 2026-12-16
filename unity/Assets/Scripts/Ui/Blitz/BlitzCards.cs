@@ -51,7 +51,7 @@ namespace SquishSquad.Ui.Blitz
         /// <summary>BlitzFailCard: the run's over (`reason` "mistake" or "time") on step `reached`; `best` the record.</summary>
         public static Card Fail(float screenW, float screenH, string reason, int reached, int best, string unit, Action onAgain, Action onQuit)
         {
-            var c = new Card(screenW, screenH) { Tint = TintDeep, RetriggerOnHide = true };
+            var c = new Card(screenW, screenH) { Tint = TintDeep, RetriggerOnHide = true, Banner = true };
             c.Left.Add(new TitleItem(new CardArt.Title($"{BackTo(unit)}!", 26, "pink")) { Pop = new PopIn(40, 2.4, -12, 6, 160) });
             c.Left.Add(new TextItem(reason == "time" ? "The Blitz clock ran out." : "One mistake sends the whole squad home.", Body, 6));
             c.Left.Add(new TextItem($"You reached {unit} {reached} · best {Math.Max(best, reached)}", SmallText));
@@ -74,7 +74,7 @@ namespace SquishSquad.Ui.Blitz
         /// <summary>BlitzWinCard: all `rounds` steps cleared (10 in Squish Stack's and Squish Sort's Blitz).</summary>
         public static Card Win(float screenW, float screenH, WinResult res, string unit, Action onAgain, Action onQuit, int rounds = 10)
         {
-            var c = new Card(screenW, screenH) { RetriggerOnHide = true, Column = true };
+            var c = new Card(screenW, screenH) { RetriggerOnHide = true, Column = true, Banner = true };
             c.Left.Add(new TitleItem(new CardArt.Title("BLITZ CHAMPION!", 26, "gold")) { Pop = new PopIn(60) });
             c.Left.Add(new TextItem($"{rounds} {unit.ToUpperInvariant()}S · {Clock(res.Ms)}{(res.NewBest ? " · NEW BEST!" : "")}", Sub));
             c.Left.Add(new HeadsItem(3, res.Pictures, 300, 300));

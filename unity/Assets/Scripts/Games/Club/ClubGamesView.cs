@@ -44,6 +44,7 @@ namespace SquishSquad.Games.Club
         public ClubGamesView(float wDp, float hDp, List<ClubCard> cards, Func<double> now)
         {
             _w = wDp; _h = hDp; _now = now; _pu = hDp / 393f;
+            Foot = 18 + AdHook.BannerRoom / _pu;
             _cards = cards ?? new List<ClubCard>();
             Build();
         }
@@ -51,8 +52,10 @@ namespace SquishSquad.Games.Club
         // ---- layout (page units of _pu dp: the page is 393 tall) --------------------------------------------------------
         // the cards: the Game Park's poster cards (Games/Shared/PosterCard, 487 x 286 page units), side by side, made
         // smaller (k) until they all fit across the page with Pad at its sides and Gap between, and in the page under the
-        // title (Top) above Foot; in the middle of what's left
-        const float Pad = 22, Gap = 14, Top = 62, Foot = 18;
+        // title (Top) above Foot; in the middle of what's left. Foot keeps the banner ad's room clear too (2026-12-16:
+        // AdHook.BannerRoom, the ad at the bottom while the page is up; Pieces asks for it)
+        const float Pad = 22, Gap = 14, Top = 62;
+        float Foot = 18;
         float _k = 1;
         float Cu => _pu * _k;
         float CardX(int i) { int n = _cards.Count; float all = n * PosterCard.W + Math.Max(0, n - 1) * Gap; return (_w / _pu - all * _k) / 2 * _pu + i * (PosterCard.W + Gap) * Cu; }
@@ -107,6 +110,7 @@ namespace SquishSquad.Games.Club
         public List<ScreenPiece> Pieces()
         {
             _list.Clear();
+            AdHook.AskBanner();   // (the banner ad under the cards while the page is up: App/Ads.cs)
             _list.Add(_wood);
             _back.Transform = Held(_press == -2, 16 * _pu, 15 * _pu, 62 * OrbK, 66 * OrbK) * Affine.Translate(16 * _pu, 15 * _pu) * Affine.ScaleBy(OrbK, OrbK); _list.Add(_back);
             _title.Transform = Affine.Translate(64 * _pu, 10 * _pu); _list.Add(_title);

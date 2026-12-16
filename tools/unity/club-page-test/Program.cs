@@ -62,6 +62,11 @@ static class Program
         Shot("2-beat-new", Cards(true, false, false, "beat"));
         Shot("3-all-open", Cards(true, true, true));
         Shot("4-two-shown", new List<ClubCard>(Cards(true, false, true)).GetRange(0, 2), v => v.TestToast("Buy the Dance-Mat Arcade at level 15"));
+        // the banner ad's room (2026-12-16): the cards above it, and the page asks for the ad (the ad drawn as a grey box)
+        SquishSquad.Ui.AdHook.BannerAllowed = () => true; _adBox = true; SquishSquad.Ui.AdHook.BannerAsked = false;
+        Shot("5-banner", Cards(true, true, true));
+        if (!SquishSquad.Ui.AdHook.BannerAsked) { bad++; Console.WriteLine("  BAD 5-banner: the page didn't ask for the banner"); }
+        SquishSquad.Ui.AdHook.BannerAllowed = () => false; _adBox = false;
         Console.WriteLine(bad == 0 ? "club-page: all ok" : "club-page: " + bad + " failed");
         return bad;
     }
@@ -80,6 +85,7 @@ static class Program
         return null;
     }
     static int _n;
+    static bool _adBox;
     static string Compose(List<ScreenPiece> pieces)
     {
         var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(W)}\" height=\"{F(H)}\" viewBox=\"0 0 {F(W)} {F(H)}\" style=\"background:#5a341c\">");
@@ -98,6 +104,7 @@ static class Program
             if (p.Opacity < 1) sb.Append($" opacity=\"{F(p.Opacity)}\"");
             sb.Append('>').Append(body).Append("</g>");
         }
+        if (_adBox) sb.Append($"<rect x=\"{F((W - 320) / 2)}\" y=\"{F(H - 50)}\" width=\"320\" height=\"50\" fill=\"#eeeeee\" stroke=\"#999\"/><text x=\"{F(W / 2)}\" y=\"{F(H - 20)}\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"14\" fill=\"#666\">banner ad 320 x 50</text>");
         return sb.Append("</svg>").ToString();
     }
 }

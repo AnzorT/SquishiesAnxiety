@@ -47,7 +47,7 @@ apart from `Haptics.Android.cs`' `Handheld` (missing from that package, not from
 2. ~~**Tutorial**~~: none to port: develop's app dropped its guided tutorial on 2026-11-20 (App.js). Squish Time's
    one-time gesture hints are all that's left of it, and Unity has them (the old tutorial's x10 coins and hidden hints
    taken out of Squish Time 2026-11-27).
-3. **The real AdMob ids** (2026-12-15): Android's app id (the plugin's manifest, `android/`, `app.json`) and its Rewarded unit (`App/Ads.cs` `RealRewardedUnit`, src/firebase/ads.js; release builds only, development builds keep Google's test unit) are in. Left: the iOS app and units, an interstitial unit if the RN app ships.
+3. **The real AdMob ids** (2026-12-15): Android's app id (the plugin's manifest, `android/`, `app.json`) and its Rewarded unit (`App/Ads.cs` `RealRewardedUnit`, src/firebase/ads.js; release builds only, development builds keep Google's test unit) are in. Left: the iOS app and units, an interstitial unit if the RN app ships. **Banner** (2026-12-16, unit `.../5705124257`, `App/Ads.cs` `RealBannerUnit`, the plugin's `BannerAds.java`): a 320 x 50 ad at the bottom, shown only while a screen asks for it every frame (`AdHook.AskBanner`) and destroyed when none does; never with Remove Ads. Shown under the end-of-level result and fail cards (`Card.Banner`: GameCards' result / fail, Blitz's win / fail; the card is laid out above `AdHook.BannerRoom`, made a little smaller if it doesn't fit) and on the Club Games page. Not on the Yard Games page or the Game Park (no room under their cards), nor the park / yard / club games' own result screens (not Card). Not measured on the A15 yet: check its memory (an AdView is a WebView) and the frame while it loads.
 
 ## Testing and release
 
