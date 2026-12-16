@@ -531,6 +531,14 @@ namespace SquishSquad.House.View
         static List<(string kind, double y)> Buttons(HouseCreatures.ShopDet d, double H) => HouseShopLook.DetButtons(d, H);
 
         /// <summary>A tap at a frame point while the Catalog is open (it takes every tap).</summary>
+        /// <summary>Where what a tap does (`act`: "cat:Floor", "act:LIV-005" the card's button, "buy:LIV-005" the
+        /// detail's Buy, "place:LIV-005" its Put it up) is now, in frame px, or null (the tutorial's: App/Tutorial.cs).</summary>
+        public double[] BoxOf(string act)
+        {
+            foreach (var h in _hits) if (h.act == act && h.id != "card-img") return new[] { h.x, h.y, h.w, h.h };
+            return null;
+        }
+
         public void Tap(double fx, double fy, double now)
         {
             // the detail first (z 5 over the book), the topmost hit last added among the detail's, else the book's

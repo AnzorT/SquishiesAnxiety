@@ -151,6 +151,10 @@ function picture(uri) {
 }
 
 const ROOM_LEVELS = { kitchen: 3, bathroom: 4, bedroom: 5 };
+// the catalog's levels as the Unity port has them (TUTORIAL_PLAN "Catalog levels", 2026-12-16): the living room's wall,
+// floor and ceiling the tutorial buys at level 2 (Cribfluf's), every other living room item at 3 at the least
+const TUT_FIRST = new Set(['LIV-001', 'LIV-005', 'LIV-009']);
+const tutorialLevel = r => r.room !== 'LIV' ? r : { ...r, lv: TUT_FIRST.has(r.id) ? 2 : Math.max(r.lv, 3) };
 
 async function main() {
   const fixtures = loadFixtures().filter(f => !ONLY || f.name === ONLY);
@@ -247,7 +251,7 @@ async function main() {
   await exportDisco(b);
   await b.close();
   const picIndex = {}; for (const [name, p] of pics) picIndex[name] = { kind: p.kind, why: p.why || [], vb: p.svg ? ((/viewBox="([^"]+)"/.exec(p.svg) || [])[1] || '') : '', pngK: p.kind === 'png' ? PNG_K : 0 };
-  fs.writeFileSync(path.join(OUT, 'catalog.json'), JSON.stringify(tables.rows.map(needsRow)));   // (the app's three needs: needs-text.mjs)
+  fs.writeFileSync(path.join(OUT, 'catalog.json'), JSON.stringify(tables.rows.map(needsRow).map(tutorialLevel)));   // (the app's three needs: needs-text.mjs)
   fs.writeFileSync(path.join(OUT, 'room-template.html'), roomTemplate());
   fs.writeFileSync(path.join(OUT, 'house-cat.json'), JSON.stringify(tables.cat));
   fs.writeFileSync(path.join(OUT, 'house-pieces.json'), JSON.stringify({ variants, renders, grads, gls, foods, pics: picIndex }));

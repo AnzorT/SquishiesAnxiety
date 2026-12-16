@@ -129,7 +129,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
   the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
   till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
-- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (3 since phase 3: a player saved past it plays on
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (4 since phase 4: a player saved past it plays on
   as before and picks the tutorial up at that step once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
 - Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
@@ -162,7 +162,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   again ("Every new *level* brings *prizes*..."), the games collage with Mittens at the right ("Earn *XP* and *coins* by
   playing games!", twelve games' cards, then "There are over *12 games* to explore in *Squish Squad*!"), the gems (the menu's gems pill lit: "Use them to open *Epic* and *Legendary*
   chests, or swap them for *coins*"; then a picture of the Shop's Gems page: "Need more *gems*? Get them in the *Shop*,
-  on the *Gems* page!"), CRIBFLUF lit ("level 2 opened *Cribfluf*"), any tap ends it (`tut` = "4"). A restart: before the XP, from the crest;
+  on the *Gems* page!"), CRIBFLUF lit ("level 2 opened *Cribfluf*"), a tap goes on into step 4 (`tut` = "4"). A restart: before the XP, from the crest;
   after it, LEVEL UP again (`levelGot.2` not set) or the crest after it.
 - The pictures: `Resources/Tutorial/xp-games.png.bytes` (1240 x 760, twelve game cards: `tools/unity/tutorial/
   xp-collage.py`) and `gems-shop.png.bytes` (1160 x 560, the Shop's Gems page as the Unity code draws it for a new
@@ -173,6 +173,33 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
 - Offline previews: `scr-tut-xp`, `scr-tut-games`, `scr-tut-gems`, `scr-tut-gemshop`, `scr-tut-house` (screens-test render), `scr-tut-step3` (the whole step on
   one clock, LEVEL UP included: screens-test movie; `TUT_BG1` / `TUT_BG2` a menu screenshot at level 1 / 2); LEVEL UP 1 → 2:
   `levelup-test frames <dir> 1 2 <ms>`.
+
+**Phase 4 (2026-12-16): step 4, Cribfluf and level 3.**
+- `App/Tutorial.cs`: CRIBFLUF lit ("Tap *CRIBFLUF* to go in!"), the walk in; once the house is settled
+  (`HouseScreen.Settled`): the welcome ("This is the *living room*"), its rooms ("New *levels* open them!"), the map's
+  button lit, the map ("Tap a room to go there. A room with a *lock* opens at a new *level*"), its living room lit
+  (back to it), then the goal "Fix up the living room" 0/3: for the wall LIV-001 (30), the floor LIV-005 (45) and the
+  ceiling LIV-009 (70) in turn, the drawer's tab, its Catalog button, the Catalog's tab (Floor, Ceiling), the card's
+  BUY, the detail's Buy, Put it up (the room shows it), each lit in turn and only it taps. Then "Your living room looks
+  great! Here's *300 XP*..." (`GiveXp(3, "xp3")`), LEVEL UP 2 → 3 over the house **held**
+  (`MenuScreen.TutorialLevelUp(2, 3, held: true)`: the level's unlocks only, the Kitchen and Feed the Squad, AWESOME!;
+  its road prize, a chest, is neither shown nor claimed: it waits on the Level Road), the Catalog sells at level 3 at
+  once (`HouseScreen.SetLevel`), "Level 3 opened the *kitchen* and a new game: *Feed the Squad*!", then `tut` = "5".
+  Coins: 300 → 155. A restart: CRIBFLUF again; in the house, on from what's up (the XP paid: level 3's line).
+- The house's side: `HouseScreen.TutorialRect(what)` (the map button, the drawer's tab and Catalog button, the map's
+  rooms, the Catalog's tabs, card buttons, Buy and Put it up, in screen px), `Settled`, `MapOpen` / `MapUp`,
+  `DrawerOpen`, `CatalogOpen` / `CatalogCat` / `CatalogDetail`, `Owns` / `IsUp`, `SetLevel`; its touches skip a press
+  `Tutorial.Blocks` takes (and the latch while a room comes in), its back is off (`BlocksBack`). `MenuScreen.House`;
+  `TutorialLevelUp` comes up over the house too (the house stands still under it).
+- The catalog's levels (done for the living room): its wall, floor and ceiling LIV-001 / 005 / 009 at 2, every other
+  living room item at 3 at the least (`catalog.json`; `tools/unity/house/export-house.mjs` `tutorialLevel`).
+- Level 3's card for Feed the Squad: `levelpass.json` `game-feed` (row 3: `room-kitchen`, `game-feed`), its picture
+  from the game's poster with `shop-test card`.
+- The bubble's lines no longer break between a highlighted word and what follows it with no space ("*walls*, a"):
+  `Ui/Screens/TextFlow`, as Chrome.
+- Offline: `house-test tutshots <dir>` draws the house as the step sees it (the living room bare and with each surface
+  up, the map at level 2, the Catalog's spreads and details as .svg, `boxes.json` its taps); `scr-tut-step4` (screens-test
+  movie, `TUT_HOUSE`: those composed with the house's HUD at 2340 x 1080) films the step.
 
 ## Still open
 

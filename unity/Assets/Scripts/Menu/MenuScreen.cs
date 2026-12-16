@@ -727,7 +727,8 @@ namespace SquishSquad.Menu
         /// up now.</summary>
         public bool TutorialLevelUp(int from, int to, bool held = false)
         {
-            if (_levelUp != null || _bones != null || _game != null || _page != null || _view == null || _view.IntroOn) return false;
+            // (over the menu, or over the house: the house stands still under it, OpenLevelUp)
+            if (_levelUp != null || _bones != null || (_game != null && !(_game is SquishSquad.House.View.HouseScreen)) || _page != null || _view == null || _view.IntroOn) return false;
             var p = CharactersPageLink.Get();
             bool test = SquishSquad.App.PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid);
             _levelShown = System.Math.Max(_levelShown, to);
@@ -737,6 +738,8 @@ namespace SquishSquad.Menu
         }
         /// <summary>The LEVEL UP screen is up.</summary>
         public bool LevelUpOpen => _levelUp != null;
+        /// <summary>The house, when it's the screen up (the tutorial's step 4), else null.</summary>
+        public SquishSquad.House.View.HouseScreen House => _game as SquishSquad.House.View.HouseScreen;
 
         // the dev panel's: a level up as for reaching the level shown, or the next one with a chest prize (nothing claimed)
         void TestLevelUp(bool chest)

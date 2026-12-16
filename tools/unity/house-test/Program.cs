@@ -72,6 +72,7 @@ static partial class Program
             case "kitchenbg": return KitchenBg(args[1], args[2]);
             case "rt": return DebugRt(args[1], args[2]);
             case "pieceid": return PieceId(args[1], args.Length > 2 ? args[2] : "backyard", args.Length > 3 ? args[3] : null);
+            case "tutshots": return TutShots(args[1]);
             case "roompics": return RoomPics(args[1], args.Length > 2 ? args[2] : "fresh-lv1", args.Skip(3).ToArray());
             case "housepics": return HousePics(args.Length > 1 ? args[1] : Path.Combine(Repo, "tools/unity/house-test/out/pics"));
             case "mapframe": return MapFrame();

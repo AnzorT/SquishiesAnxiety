@@ -31,7 +31,8 @@ namespace SquishSquad.Ui.Screens
         public sealed class Line { public readonly List<Piece> Pieces = new List<Piece>(); public float Width; }
 
         // the text cut into tokens: a word (with what breaks after it) or spaces, each in one run
-        struct Tok { public int Run; public string Text; public bool Space; public bool BreakAfter; }
+        // (Glued: a word going on from the run before it with no space between, "*walls*, a": no break before it, as Chrome)
+        struct Tok { public int Run; public string Text; public bool Space; public bool BreakAfter; public bool Glued; }
 
         List<Tok> Tokens()
         {
@@ -53,7 +54,8 @@ namespace SquishSquad.Ui.Screens
                         if ((c == '-' && j < s.Length && char.IsLetter(s[j]) && j - 1 > i) || c == '—') break;
                         if (j < s.Length && s[j] == '—') break;
                     }
-                    l.Add(new Tok { Run = r, Text = s.Substring(i, j - i), Space = false, BreakAfter = true });
+                    bool glued = i == 0 && l.Count > 0 && !l[l.Count - 1].Space && l[l.Count - 1].Run != r;
+                    l.Add(new Tok { Run = r, Text = s.Substring(i, j - i), Space = false, BreakAfter = true, Glued = glued });
                     i = j;
                 }
             }
@@ -86,12 +88,15 @@ namespace SquishSquad.Ui.Screens
                 cur = new List<Tok>();
                 curW = 0;
             }
-            foreach (var t0 in toks)
+            for (int k = 0; k < toks.Count; k++)
             {
-                var t = t0;
+                var t = toks[k];
                 float tw = W(t.Text, Runs[t.Run].Style);
                 if (t.Space) { cur.Add(t); curW += tw; continue; }
-                if (!float.IsNaN(width) && curW + tw > width + Eps && cur.Exists(x => !x.Space))
+                // (a word and the pieces glued after it go to the next line together)
+                float gw = tw;
+                for (int g = k + 1; g < toks.Count && toks[g].Glued; g++) gw += W(toks[g].Text, Runs[toks[g].Run].Style);
+                if (!t.Glued && !float.IsNaN(width) && curW + gw > width + Eps && cur.Exists(x => !x.Space))
                     Flush();
                 // a word longer than the whole line: broken by characters (overflow-wrap: break-word)
                 while (!float.IsNaN(width) && tw > width + Eps && t.Text.Length > 1)

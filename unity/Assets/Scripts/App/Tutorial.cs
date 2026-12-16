@@ -192,7 +192,7 @@ namespace SquishSquad.App
             _step = step;
             if (step == 0) { _walletOpen = false; _paying = false; }
             Debug.Log("[Tutorial] step " + step);
-            Go(step == 0 ? "hi" : step == 1 ? "play" : step == 2 ? (ChestBought ? "chars" : "shop") : Step3Start());
+            Go(step == 0 ? "hi" : step == 1 ? "play" : step == 2 ? (ChestBought ? "chars" : "shop") : step == 3 ? Step3Start() : "crib");
         }
 
         void Stop()
@@ -445,6 +445,7 @@ namespace SquishSquad.App
                     ScreenHost.DecodeAhead(new[] { TutorialView.CollagePic });   // (~1 MB: decoded off the main thread meanwhile)
                     break;
                 case "levelup":
+                case "levelup3":
                     // (LEVEL UP reads its own taps: COLLECT pays the level's prize)
                     _allow = Everything;
                     v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
@@ -492,6 +493,104 @@ namespace SquishSquad.App
                     v.Say("And level 2 opened *Cribfluf*: your very own house!");
                     break;
                 }
+
+                // step 4: into Cribfluf, its rooms, the map, the living room's wall, floor and ceiling bought, level 3
+                case "crib":
+                {
+                    var b = MenuBox("home");
+                    v.Picture(null); v.Dim(true); v.Light(b); v.ShowGuide(true, b.HasValue && b.Value.Cx < _w / 2);
+                    v.Say("Tap *CRIBFLUF* to go in!", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(6)); } else { v.Hand(null, null); _allow = Nothing; }
+                    break;
+                }
+                case "crib-walk":
+                case "map-wait":
+                case "map-out":
+                case "cat-wait":
+                    // (the walk in, the map coming up or going, the Catalog opening: nothing over it meanwhile)
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
+                    break;
+                case "crib-hi":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Say("Welcome to *Cribfluf*, your squad's very own house! This is the *living room*.", true, true);
+                    break;
+                case "crib-rooms":
+                    v.Say("Cribfluf has more *rooms*: the *kitchen*, the *bathroom*, the *bedroom* and more. New *levels* open them!", true, true);
+                    break;
+                case "map":
+                    Point("mapbtn", false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("Tap the *map* to see all of your house.", false, true);
+                    break;
+                case "map-tour":
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Say("This is the *map* of your house. Tap a room to go there. A room with a *lock* opens at a new *level*.", true, true);
+                    break;
+                case "map-back":
+                    Point("map:living", false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("Let's go back to the *living room*!", false, true);
+                    break;
+                case "liv":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Say("Your living room needs new *walls*, a *floor* and a *ceiling*. Let's buy them in the *Catalog*!", true, true);
+                    v.Goal("Fix up the living room", UpCount(), Buys.Length);
+                    break;
+                case "drawer":
+                    Point("tab", false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("Tap here to open your house's *tools*.", false, true);
+                    break;
+                case "cat-btn":
+                    Point("catalog", false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say(_catSeen ? "Open the *Catalog* again." : "Tap *Catalog*: everything for your house is in it!", false, true);
+                    break;
+                case "cat-tab":
+                    Point("cat:" + Buys[_buy].cat, false);
+                    v.Dim(true); v.ShowGuide(true, true);   // (the tabs are bottom left: he stands right)
+                    v.Say("Tap *" + Buys[_buy].cat + "*.", false, true);
+                    break;
+                case "cat-card":
+                    Point("act:" + Buys[_buy].id, false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("This " + Buys[_buy].what + " is *" + Buys[_buy].cost + " coins*. Tap its *BUY*!", false, true);
+                    break;
+                case "cat-buy":
+                    Point("buy:" + Buys[_buy].id, false);
+                    v.Dim(true); v.ShowGuide(true, false);
+                    v.Say("Tap *Buy* to get it.", false, true);
+                    break;
+                case "cat-put":
+                    Point("place:" + Buys[_buy].id, false);
+                    v.Dim(true); v.ShowGuide(true, false);
+                    v.Say("It's yours! Tap *Put it up* to see it in your room.", false, true);
+                    break;
+                case "put-up":
+                    // (the room with its new look a moment: then the next one)
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
+                    v.Goal("Fix up the living room", UpCount(), Buys.Length);
+                    break;
+                case "liv-done":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Goal("Fix up the living room", Buys.Length, Buys.Length);
+                    v.Say("Your living room looks great! Here's *300 XP* to reach *level 3*!", true, true);
+                    break;
+                case "xp3-wait":
+                    _allow = Nothing;
+                    v.Light(null); v.Say(null); v.ShowGuide(false, true); v.Goal(null, 0, 1);
+                    break;
+                case "lv3":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1);
+                    v.Say("Level 3 opened the *kitchen* and a new game: *Feed the Squad*!", true, true);
+                    break;
 
                 case "end":
                     // (the steps after this one are the next phases: the app runs as before from here)
@@ -687,7 +786,106 @@ namespace SquishSquad.App
                 case "games2": if (tap) Go("gems"); break;
                 case "gems": if (tap) Go("gems-shop"); break;
                 case "gems-shop": if (tap && Since > 500) Go("house"); break;
-                case "house": if (tap && Since > 400) Go("end"); break;
+                case "house": if (tap && Since > 400) { _step = 4; Save(4, null); Go("crib"); } break;
+
+                // step 4
+                case "crib":
+                    if (m != null && m.Where != MenuView.Place.Home) Go("crib-walk");
+                    else Nudge();
+                    break;
+                case "crib-walk":
+                {
+                    var hs = m?.House;
+                    if (hs != null && hs.Settled && Since > 600) Go(Step4In(hs));
+                    else if (m != null && m.Where == MenuView.Place.Home && m.TutorialCanStart && Since > 1500) Go("crib");   // (it didn't open)
+                    break;
+                }
+                case "crib-hi": if (HouseGone()) break; if (tap) Go("crib-rooms"); break;
+                case "crib-rooms": if (HouseGone()) break; if (tap) Go("map"); break;
+                case "map":
+                    if (HouseGone()) break;
+                    if (m.House.MapOpen) Go("map-wait");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "map-wait":
+                    if (HouseGone()) break;
+                    if (m.House.MapUp && Since > 300) Go("map-tour");
+                    else if (!m.House.MapOpen && Since > 600) Go("map");
+                    break;
+                case "map-tour": if (HouseGone()) break; if (tap) Go("map-back"); break;
+                case "map-back":
+                    if (HouseGone()) break;
+                    if (!m.House.MapOpen) Go("map-out");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "map-out":
+                    if (HouseGone()) break;
+                    if (m.House.MapOpen) { if (m.House.MapUp) Go("map-back"); break; }   // (another room picked: back to the map)
+                    if (m.House.Room != "living" && m.House.Settled) { Go("map"); break; }
+                    if (m.House.Settled && Since > 500) Go(UpCount() >= Buys.Length ? "liv-done" : "liv");
+                    break;
+                case "liv": if (HouseGone()) break; if (tap) NextBuy(); break;
+                case "drawer":
+                    if (HouseGone()) break;
+                    if (m.House.CatalogOpen) Go("cat-wait");
+                    else if (m.House.DrawerOpen) { if (_drawerAt < 0) _drawerAt = _clock.Now; if (_clock.Now - _drawerAt > 800) { _drawerAt = -1; Go("cat-btn"); } }
+                    else { _drawerAt = -1; Follow(); Nudge(); }
+                    break;
+                case "cat-btn":
+                    if (HouseGone()) break;
+                    if (m.House.CatalogOpen) { _catSeen = true; Go("cat-wait"); }
+                    else if (!m.House.DrawerOpen) Go("drawer");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "cat-wait":
+                    if (HouseGone()) break;
+                    if (!m.House.CatalogOpen) { if (Since > 600) NextBuy(); break; }
+                    if (Since > 700) CatalogNext();
+                    break;
+                case "cat-tab":
+                    if (HouseGone() || CatalogGone()) break;
+                    if (m.House.CatalogCat == Buys[_buy].cat) Go("cat-wait");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "cat-card":
+                    if (HouseGone() || CatalogGone()) break;
+                    if (m.House.CatalogDetail == Buys[_buy].id) Go("cat-wait");
+                    else if (m.House.CatalogCat != Buys[_buy].cat) Go("cat-tab");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "cat-buy":
+                    if (HouseGone() || CatalogGone()) break;
+                    if (m.House.Owns(Buys[_buy].id)) { if (Since > 300) Go("cat-wait"); }
+                    else if (m.House.CatalogDetail != Buys[_buy].id) Go("cat-wait");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "cat-put":
+                    if (HouseGone()) break;
+                    if (m.House.IsUp(Buys[_buy].id) || !m.House.CatalogOpen) Go("put-up");
+                    else if (m.House.CatalogDetail != Buys[_buy].id) Go("cat-wait");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "put-up":
+                    if (HouseGone()) break;
+                    if (Since > 1600 && m.House.Settled) NextBuy();
+                    break;
+                case "liv-done": if (HouseGone()) break; if (tap) { GiveXp(3, "xp3"); Go("xp3-wait"); } break;
+                case "xp3-wait":
+                {
+                    if (m == null) break;
+                    bool written = _xpWrite == null || _xpWrite.IsCompleted;
+                    if ((written && Since > 500) || Since > 8000)
+                    {
+                        // (level 3's road prize, a chest, isn't shown or claimed: it waits on the Level Road, TUTORIAL_PLAN)
+                        if (m.TutorialLevelUp(2, 3, true)) Go("levelup3");
+                        else if (Since > 12000) { m.House?.SetLevel(3); Go("lv3"); }
+                    }
+                    break;
+                }
+                case "levelup3":
+                    if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400) { m.House?.SetLevel(3); Go("lv3"); }
+                    break;
+                case "lv3": if (tap && Since > 400) Go("end"); break;
             }
         }
 
@@ -754,6 +952,82 @@ namespace SquishSquad.App
             return TutorialSteps.LevelClaimed(p, 2) ? "level" : "xp-wait";
         }
 
+        // ---- step 4's: the house ------------------------------------------------------------------------------------------
+        // what the living room gets, in the order bought (the cheapest of each: TUTORIAL_PLAN), and its Catalog tab
+        static readonly (string id, string cat, string what, int cost)[] Buys =
+            { ("LIV-001", "Walls", "wallpaper", 30), ("LIV-005", "Floor", "floor", 45), ("LIV-009", "Ceiling", "ceiling", 70) };
+        int _buy;
+        bool _catSeen;
+        double _drawerAt = -1;
+        string _point;   // what the phase lights in the house (HouseScreen.TutorialRect), followed as it moves
+        bool _pointGrow;
+
+        // the house's thing lit, the hand on it, only it taps (null: where it isn't drawn yet: nothing lit)
+        void Point(string what, bool grow)
+        {
+            _point = what; _pointGrow = grow;
+            _view.Light(null); _view.Hand(null, null); _allow = Nothing;
+            Follow();
+        }
+        void Follow()
+        {
+            var r = MenuScreen.Instance?.House?.TutorialRect(_point);
+            if (!r.HasValue) { if (_view.Lit != null) { _view.Light(null); _view.Hand(null, null); _allow = Nothing; } return; }
+            var b = Dp(r.Value);
+            _view.Light(b); _view.Hand(b.Cx, b.Cy);
+            _allow = Only(b.Grow(_pointGrow ? 6 : 3));
+        }
+
+        // where step 4 goes on, in the house (again, after a restart): the XP given, all three up, or the tour
+        static string Step4In(SquishSquad.House.View.HouseScreen hs)
+        {
+            var p = CharactersPageLink.Get()?.Profile;
+            if (PerfLab.Tut < 0 && p != null && TutorialSteps.Paid(p, "xp3")) return "lv3";
+            return UpCount() >= Buys.Length ? "liv-done" : "crib-hi";
+        }
+        static int UpCount()
+        {
+            var hs = MenuScreen.Instance?.House; int n = 0;
+            if (hs != null) foreach (var b in Buys) if (hs.IsUp(b.id)) n++;
+            return n;
+        }
+        // the next of the three not up yet: the Catalog's way to it, or the room done
+        void NextBuy()
+        {
+            var hs = MenuScreen.Instance?.House;
+            _buy = -1;
+            for (int i = 0; i < Buys.Length; i++) if (hs == null || !hs.IsUp(Buys[i].id)) { _buy = i; break; }
+            if (_buy < 0) { Go("liv-done"); return; }
+            if (hs != null && hs.CatalogOpen) CatalogNext();
+            else Go(hs != null && hs.DrawerOpen ? "cat-btn" : "drawer");
+        }
+        // in the Catalog: its tab, its card, its Buy, its Put it up
+        void CatalogNext()
+        {
+            var hs = MenuScreen.Instance?.House;
+            if (hs == null || _buy < 0) return;
+            var (id, cat, _, _) = Buys[_buy];
+            if (hs.CatalogDetail == id) Go(hs.Owns(id) ? "cat-put" : "cat-buy");
+            else if (hs.CatalogCat != cat) Go("cat-tab");
+            else Go("cat-card");
+        }
+        // the house closed under a step that needs it (some other way): back to its door
+        bool HouseGone()
+        {
+            var m = MenuScreen.Instance;
+            if (m?.House != null) return false;
+            if (m != null && !m.Busy && m.TutorialCanStart) Go("crib");
+            return true;
+        }
+        // the Catalog closed under a step in it: the way back into it
+        bool CatalogGone()
+        {
+            var hs = MenuScreen.Instance?.House;
+            if (hs == null || hs.CatalogOpen) return false;
+            NextBuy();
+            return true;
+        }
+
         TutBox? CardBox()
         {
             var r = MenuScreen.Instance?.ParkCardRect();
@@ -795,14 +1069,15 @@ namespace SquishSquad.App
         // step 3's XP: what takes the player to level 2 (XpToReach(2), 200 from none; the Squish Time game's XP counted
         // in), with its mark, in one write (never twice). The server's levelClaim then pays level 2's prize (300 coins).
         System.Threading.Tasks.Task _xpWrite;
-        void GiveXp()
+        // (step 4's likewise: level 3, XpToReach(3) 500, 300 more; its road prize held: TutorialLevelUp's `held`)
+        void GiveXp(int level = 2, string mark = "xp2")
         {
             _xpWrite = null;
             var p = CharactersPageLink.Get();
-            if (PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid) || p.Profile == null || TutorialSteps.XpPaid(p.Profile)) return;
-            double need = Math.Max(0, Math.Ceiling(HudValues.XpToReach(2) - HudValues.PxpOf(p.Profile)));
-            var f = p.Fb.Data.XpFields(p.Profile, need, HudValues.PlayerLevel(HudValues.PxpOf(p.Profile)).level < 2 ? 2 : (double?)null);
-            f["tutPaid.xp2"] = true;
+            if (PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid) || p.Profile == null || TutorialSteps.Paid(p.Profile, mark)) return;
+            double need = Math.Max(0, Math.Ceiling(HudValues.XpToReach(level) - HudValues.PxpOf(p.Profile)));
+            var f = p.Fb.Data.XpFields(p.Profile, need, HudValues.PlayerLevel(HudValues.PxpOf(p.Profile)).level < level ? level : (double?)null);
+            f["tutPaid." + mark] = true;
             _xpWrite = p.Fb.Data.UpdateProfile(p.Uid, f);
         }
 

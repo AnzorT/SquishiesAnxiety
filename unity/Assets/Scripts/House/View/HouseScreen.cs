@@ -857,6 +857,43 @@ namespace SquishSquad.House.View
             _back.Transform = Frame * HeldShrink("back", b[0] + b[2] / 2, b[1] + b[3] / 2) * Affine.Translate(b[0], b[1]) * Affine.ScaleBy(dk, dk) * Affine.Translate(o.Snap[0], o.Snap[1]);
         }
         void Leave() { Save(); OnExit?.Invoke(); Destroy(gameObject); }
+
+        // ---- the first-run tutorial's (App/Tutorial.cs, step 4): where the house is, and where what it lights is
+        /// <summary>In, still and taking taps: built and shown, its trip in over, no room being entered.</summary>
+        public bool Settled => _revealed && _starting == null && _room != null && _fillT0 < 0 && !_entering && !_room.Busy && !_map.Working && _unlock == null;
+        public string Room => _sim?.S.Cur;
+        public bool MapOpen => _sim != null && _sim.Map;
+        public bool MapUp => _sim != null && _map.Up(Now);
+        public bool DrawerOpen => _hud != null && _hud.Open;
+        public bool CatalogOpen => _sim != null && _sim.Shop;
+        public string CatalogCat => _sim?.CurCat();
+        public string CatalogDetail => _sim?.Det;
+        /// <summary>A surface (a wall, a floor, a ceiling) bought, and up in its room.</summary>
+        public bool Owns(string id) => _sim != null && HouseJson.Truthy(_sim.S.H.Obj("rOwn")?[id]);
+        public bool IsUp(string id) { var r = _sim?.S.D.Row(id); return r != null && Owns(id) && _sim.RnIsOn(r); }
+        /// <summary>The level the Catalog sells to: the player's now (it's read when the house is made; a level the
+        /// tutorial gives in the house is the Catalog's at once).</summary>
+        public void SetLevel(int level) { if (_sim != null && level > _sim.S.Level) { _sim.S.Level = level; _sim.Bumped(); } }
+        /// <summary>Where a thing is, in screen px from the top left, or null: "mapbtn", "tab" (the drawer's), "catalog"
+        /// (its button), "back", "map:&lt;room&gt;" (a room's label on the map), or what a Catalog tap does ("cat:Floor",
+        /// "act:LIV-005", "buy:LIV-005", "place:LIV-005": HouseShopView.BoxOf).</summary>
+        public Rect? TutorialRect(string what)
+        {
+            if (_sim == null || _hud == null) return null;
+            double now = Now; double[] b = null;
+            if (what == "mapbtn") b = _sim.Map || _sim.Shop ? null : _map.ButtonBox();
+            else if (what == "back") b = BackOn ? BackBox() : null;
+            else if (what == "tab" || what == "catalog")
+            {
+                HouseHud.Rect r = null;
+                if (what == "tab") _hud.Pieces.TryGetValue("tab", out r); else _hud.Buttons.TryGetValue("catalog", out r);
+                if (r != null && !_sim.Shop && !_sim.Map) b = new[] { r.X, r.Y + _hud.DrawerTy(now), r.W, r.H };
+            }
+            else if (what.StartsWith("map:")) b = _sim.Map ? _map.TileBox(what.Substring(4), now) : null;
+            else if (_sim.Shop) b = _shop.BoxOf(what);
+            if (b == null) return null;
+            return new Rect((float)((b[0] + HouseFrame.MX) * _k), (float)((b[1] + HouseFrame.MY) * _k), (float)(b[2] * _k), (float)(b[3] * _k));
+        }
         Action _claim;
 
         // the trip in (PERF 2026-11-21, the user chose it: "room first, creatures after"; app/menu.js houseDrawn / fillEnd):
@@ -966,7 +1003,9 @@ namespace SquishSquad.House.View
             //  tapped meanwhile waits)
             // ("NEW GAME UNLOCKED!" over the house: its own touches and back, none of them the house's)
             bool esc = _unlock == null && Input.GetKeyDown(KeyCode.Escape) && Time.frameCount != _overGone;   // (the press that closed what was over the room isn't the room's too)
-            if (_entering || _room.Busy || _map.Working) { if (_unlock == null) Latch(esc); DrawChrome(now); if (!_map.Working) BeginDrawing(); return; }
+            // (the first-run tutorial, App/Tutorial.cs: a press off what it lights isn't the house's; Android's back is off)
+            if (SquishSquad.App.Tutorial.BlocksBack) { esc = false; _latEsc = false; }
+            if (_entering || _room.Busy || _map.Working) { if (_unlock == null && !SquishSquad.App.Tutorial.Blocks) Latch(esc); DrawChrome(now); if (!_map.Working) BeginDrawing(); return; }
             if (esc || _latEsc)
             {
                 _latEsc = false;
@@ -982,6 +1021,7 @@ namespace SquishSquad.House.View
             }
             if (_unlock != null) { }   // (the reveal's up: the house only draws)
             else if (_afterUnlock != null) { var open = _afterUnlock; _afterUnlock = null; open(); }   // (its PLAY NOW, the room in)
+            else if (SquishSquad.App.Tutorial.Blocks) { if (_down) { _down = false; _press = null; ReleaseHeld(); _map.PressUp(); _shop.PressUp(); } }
             else HandleInput(now);
             if (_yard != null || _feed != null || _sleep != null || _bath != null || ClubUp || this == null) return;
             if (_entering) { DrawChrome(now); BeginDrawing(); return; }

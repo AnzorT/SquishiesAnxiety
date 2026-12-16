@@ -7,9 +7,9 @@ namespace SquishSquad.Screens
 {
     public static class TutorialSteps
     {
-        /// <summary>The last step this build runs (0 hi and the gift, 1 Squish Time, 2 the Shop, 3 level 2; the rest are
+        /// <summary>The last step this build runs (0 hi and the gift, 1 Squish Time, 2 the Shop, 3 level 2, 4 Cribfluf and level 3; the rest are
         /// TUTORIAL_PLAN's next phases).</summary>
-        public const int LastBuilt = 3;
+        public const int LastBuilt = 4;
 
         /// <summary>The step a profile is at that this build runs (0 .. LastBuilt), else -1 (none, done, or a step to come:
         /// the app runs as before).</summary>
@@ -40,7 +40,7 @@ namespace SquishSquad.Screens
             profile != null && profile.TryGetValue("levelGot", out var o) && o is IDictionary<string, object> d
             && d.TryGetValue(level.ToString(System.Globalization.CultureInfo.InvariantCulture), out var g) && g is bool b && b;
 
-        static bool Paid(IDictionary<string, object> profile, string what) =>
+        public static bool Paid(IDictionary<string, object> profile, string what) =>
             profile != null && profile.TryGetValue("tutPaid", out var o) && o is IDictionary<string, object> d && d.TryGetValue(what, out var g) && g is bool b && b;
 
         /// <summary>The welcome gift is still to be opened: the menu's wallet shows 0 coins and 0 gems till then (the user,

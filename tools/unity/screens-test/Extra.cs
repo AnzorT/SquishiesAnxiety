@@ -63,6 +63,7 @@ static partial class Program
             // screenshots, a part each, as App/Tutorial drives it: Mittens's still stands in for his live rig
             case "scr-tut-all": { var tp = TutPreview.All(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step3": { var tp = TutPreview.Step3(W, H, t); tp._clockNow = () => t.Now; return tp; }
+            case "scr-tut-step4": { var tp = TutPreview.Step4(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
             case "scr-tut-xp": case "scr-tut-games": case "scr-tut-gems": case "scr-tut-gemshop": case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
@@ -353,6 +354,82 @@ static partial class Program
             });
             // COLLECT, once it's up (LEVEL UP's crest, name and cards come in first: ~4 s)
             At(5300 + 5200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
+            return p;
+        }
+        // step 4 end to end, as App/Tutorial drives it, over the house as tools/unity/house-test tutshots draws it (TUT_HOUSE:
+        // the composed screens, b-*.png, 2340 x 1080): Cribfluf's welcome, its rooms, the map and back, the Catalog's
+        // wall, floor and ceiling bought and put up, the 300 XP, LEVEL UP 2 -> 3 held (the kitchen and Feed the Squad, no
+        // prize: AWESOME!), level 3's line. The boxes: HouseScreen.TutorialRect's, frame px x 2340 / 852 to dp (2.8125).
+        public static TutPreview Step4(float w, float h, Ticker t)
+        {
+            var v = new TutorialView(w, h, t);
+            string hd = Environment.GetEnvironmentVariable("TUT_HOUSE") ?? "house";
+            var p = new TutPreview { V = v, W = w, H = h, Bg = hd + "/b-room0", Coins = "155", Gems = "600" };
+            void At(double ms, Action a) => t.SetTimeout(a, ms);
+            const float fk = 2340f / 852 / 2.8125f;
+            TutBox Fr(double x, double y, double bw, double bh) => new TutBox((float)x * fk, (float)y * fk, (float)bw * fk, (float)bh * fk);
+            var mapBtn = Fr(20, 10, 80, 66);
+            var living = Fr(286 * 3 / 2.7465, 134 * 3 / 2.7465, 150 * 3 / 2.7465, 124 * 3 / 2.7465);   // (the map's middle house below its dome: the living room)
+            var tab = Fr(390, 299.125 + 72, 72, 22);
+            var catalog = Fr(435.094, 328.625 - 16, 55.047, 61.375);
+            var tabs = new Dictionary<string, TutBox> { ["Floor"] = Fr(99.94, 347, 57.38, 28), ["Ceiling"] = Fr(163.31, 347, 65.73, 28) };
+            var buyCard = new[] { Fr(119.15, 303, 53.53, 26), Fr(118.55, 303, 53.53, 26), Fr(118.84, 303, 53.53, 26) };
+            var buy = Fr(414, 281.5, 258, 36);
+            void Off() { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }
+            void Point(TutBox b, bool right, string say) { v.Dim(true); v.Light(b); v.Hand(b.Cx, b.Cy); v.ShowGuide(true, right); v.Say(say, false, true); }
+            At(500, () => { v.Dim(true); v.ShowGuide(true, true); v.Say("Welcome to *Cribfluf*, your squad's very own house! This is the *living room*.", true, true); });
+            At(4700, () => v.Say("Cribfluf has more *rooms*: the *kitchen*, the *bathroom*, the *bedroom* and more. New *levels* open them!", true, true));
+            At(9400, () => Point(mapBtn, true, "Tap the *map* to see all of your house."));
+            At(11900, Off); At(12300, () => p.Bg = hd + "/b-map");
+            At(12900, () => { v.ShowGuide(true, true); v.Say("This is the *map* of your house. Tap a room to go there. A room with a *lock* opens at a new *level*.", true, true); });
+            At(17800, () => Point(living, true, "Let's go back to the *living room*!"));
+            At(20300, Off); At(20700, () => p.Bg = hd + "/b-room0");
+            At(21300, () => { v.Dim(true); v.ShowGuide(true, true); v.Say("Your living room needs new *walls*, a *floor* and a *ceiling*. Let's buy them in the *Catalog*!", true, true); v.Goal("Fix up the living room", 0, 3); });
+            At(26000, () => Point(tab, true, "Tap here to open your house's *tools*."));
+            At(28400, Off); At(28700, () => p.Bg = hd + "/b-drawer0");
+            double t0 = 29600;
+            var what = new[] { ("wallpaper", 30, "Walls"), ("floor", 45, "Floor"), ("ceiling", 70, "Ceiling") };
+            for (int i = 0; i < 3; i++)
+            {
+                int n = i + 1; var (thing, cost, cat) = what[i]; double s = t0;
+                At(s, () => Point(catalog, true, n == 1 ? "Tap *Catalog*: everything for your house is in it!" : "Open the *Catalog* again."));
+                s += n == 1 ? 2700 : 2100; At(s, Off); At(s + 300, () => p.Bg = hd + $"/b-c{n}open"); s += 900;
+                if (cat != "Walls")
+                {
+                    At(s, () => Point(tabs[cat], true, "Tap *" + cat + "*."));
+                    s += 2000; At(s, Off); At(s + 300, () => p.Bg = hd + $"/b-c{n}page"); s += 800;
+                }
+                At(s, () => Point(buyCard[n - 1], true, $"This {thing} is *{cost} coins*. Tap its *BUY*!"));
+                s += 2800; At(s, Off); At(s + 300, () => p.Bg = hd + $"/b-c{n}det"); s += 800;
+                At(s, () => Point(buy, false, "Tap *Buy* to get it."));
+                s += 2200; At(s, Off); At(s + 300, () => p.Bg = hd + $"/b-c{n}own"); s += 800;
+                At(s, () => Point(buy, false, "It's yours! Tap *Put it up* to see it in your room."));
+                s += 2700; At(s, Off); At(s + 300, () => { p.Bg = hd + $"/b-drawer{n}"; v.Goal("Fix up the living room", n, 3); }); s += 1900;
+                t0 = s;
+            }
+            Console.WriteLine("the three bought by " + t0);
+            At(t0, () => { v.Dim(true); v.ShowGuide(true, true); v.Say("Your living room looks great! Here's *300 XP* to reach *level 3*!", true, true); });
+            At(t0 + 4600, () => { Off(); v.Goal(null, 0, 1); });
+            // LEVEL UP 2 -> 3, held (MenuScreen.TutorialLevelUp(2, 3, true)): level 3's unlocks only, no road prize
+            var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
+            var cards = new List<LevelUpView.Card>();
+            foreach (var key in new[] { "room-kitchen", "game-feed" })
+                foreach (var c in lp.GetProperty("cards").EnumerateArray())
+                    if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
+            At(t0 + 5300, () =>
+            {
+                var lu = new LevelUpView(2, 3, cards, false, w, h, t) { Coins = 155, Gems = 600 };
+                lu.OnFlown = lu.Close;
+                lu.OnDone = _ =>
+                {
+                    p.LU = null;
+                    Console.WriteLine("LEVEL UP done at " + t.Now);
+                    t.SetTimeout(() => { v.Dim(true); v.ShowGuide(true, true); v.Say("Level 3 opened the *kitchen* and a new game: *Feed the Squad*!", true, true); }, 500);
+                    t.SetTimeout(Off, 5000);
+                };
+                p.LU = lu;
+            });
+            At(t0 + 5300 + 5200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
             return p;
         }
         static string F(double v) => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
