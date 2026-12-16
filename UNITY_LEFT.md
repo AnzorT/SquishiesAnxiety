@@ -3,6 +3,23 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Banner ads under the end-of-level cards and on the Club Games page (2026-12-16, branch `claude/eloquent-davinci-h9b8cp`)
+
+- The unit: `ca-app-pub-7039199253281427/5705124257` (`App/Ads.cs` `RealBannerUnit`; development builds use Google's
+  test banner `.../6300978111`). The plugin's `BannerAds.java`: a 320 x 50 dp `AdView` at the bottom, in the middle,
+  over the game (`addContentView`); `hide()` removes and destroys it, so it holds no WebView while it's not shown.
+- Shown only while a screen asks for it every frame (`AdHook.AskBanner`; `Ads.BannerKeeper` takes it away 0.25 s after
+  the last ask, and when the app goes to the background); never with Remove Ads (`AdHook.BannerAllowed`).
+- Where: the result and fail cards of every level game (`GameCards.ResultCard` / `FailCard`: Squish Stack, Sort, Hop,
+  Squishdoku) and Blitz's win / fail (`BlitzCards`): `Card.Banner` lays the card out above `AdHook.BannerRoom` (50 + 10
+  dp) and scales it about its middle when it doesn't fit (the result card: ~0.94 on the A15's 384 dp); the buttons' taps
+  follow the scale. The Club Games page: its cards' Foot keeps the room (`ClubGamesView`).
+- Not: the Yard Games page and the Game Park (their cards reach the bottom), the park / yard / club games' own result
+  screens (they're not `Card`s), gameplay, the Crib, the menus.
+- Offline: `club-page-test` shot `5-banner` (the ad as a grey box; checks the page asks for it), `sort-test cards` with
+  a card named `<card>-banner`. **Not run on a phone yet**: check the ad shows and goes, taps on the card's buttons,
+  and lab.sh's memory and frame time while a banner loads and shows (OPTIMIZATION.md: an ad is a WebView).
+
 ## The first-run tutorial, steps 0-3, and Squish Time's tap / hold coins (2026-12-15/16, branch `claude/eloquent-feynman-tmjvjm`)
 
 The plan, agreed with the user: `TUTORIAL_PLAN.md` (its "Built so far" lists the files). Built: steps 0 (Mittens says

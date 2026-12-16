@@ -2,6 +2,8 @@
 // as src/components/useRewardedAd.js: started before the first scene, they fill Ui/AdHook, which the games use for
 // their revives and hints. The unit is Squish Squad's own in a release build, Google's test unit in a development
 // build (RewardedUnit), as src/firebase/ads.js. The "adDone" sound plays when a reward was earned, as the app.
+// The banner (2026-12-16): a 320 x 50 ad at the bottom, shown only while a screen asks for it each frame (AdHook.AskBanner:
+// the end-of-level result and fail cards, Ui/Cards/Card.Banner; the Club Games page), never with Remove Ads.
 using System;
 using SquishSquad.Ui;
 using UnityEngine;
@@ -17,6 +19,10 @@ namespace SquishSquad.App
         /// <summary>A release build shows real ads; a development build Google's test ones, so the people making the game
         /// never tap a real ad on their own phones (AdMob's invalid-traffic rules).</summary>
         public static string RewardedUnit => Debug.isDebugBuild ? TestRewardedUnit : RealRewardedUnit;
+        /// <summary>Squish Squad's Banner unit on AdMob (2026-12-16) and Google's sample one (TestIds.BANNER on Android).</summary>
+        public const string RealBannerUnit = "ca-app-pub-7039199253281427/5705124257";
+        public const string TestBannerUnit = "ca-app-pub-3940256099942544/6300978111";
+        public static string BannerUnit => Debug.isDebugBuild ? TestBannerUnit : RealBannerUnit;
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         static AndroidJavaObject _ads;
@@ -49,6 +55,10 @@ namespace SquishSquad.App
         {
             AdHook.Available = true;
             AdHook.Ready = () => { Ensure(); return _ready; };
+            AdHook.BannerAllowed = () => !AdHook.AdsFree(SquishSquad.Menu.CharactersPageLink.Get()?.Profile);
+            var keeper = new GameObject("banner ad");
+            UnityEngine.Object.DontDestroyOnLoad(keeper);
+            keeper.AddComponent<BannerKeeper>();
             AdHook.Show = onEarned =>
             {
                 Ensure();
@@ -56,6 +66,49 @@ namespace SquishSquad.App
                 _onEarned = onEarned;
                 if (!_ads.Call<bool>("show")) _onEarned = null;
             };
+        }
+
+        // ---- the banner: shown while a screen asks for it (AdHook.AskBanner, every frame), gone 0.25 s after the last ask,
+        // destroyed when gone (BannerAds.hide), so it holds no memory while no screen shows it ----
+        static AndroidJavaObject _banner;
+        static bool _bannerFailed;
+
+        sealed class BannerKeeper : MonoBehaviour
+        {
+            float _askedAt = -1;
+            bool _shown;
+
+            void LateUpdate()
+            {
+                if (AdHook.BannerAsked) { AdHook.BannerAsked = false; _askedAt = Time.unscaledTime; }
+                bool want = _askedAt >= 0 && Time.unscaledTime - _askedAt < 0.25f && AdHook.BannerAllowed();
+                if (want == _shown) return;
+                _shown = want;
+                Banner(want);
+            }
+
+            void OnApplicationPause(bool paused) { if (paused && _shown) { _shown = false; _askedAt = -1; Banner(false); } }
+        }
+
+        static void Banner(bool show)
+        {
+            if (_bannerFailed) return;
+            try
+            {
+                if (_banner == null)
+                {
+                    if (!show) return;
+                    using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                    var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                    _banner = new AndroidJavaObject("com.plushcrush.unity.ads.BannerAds", activity, BannerUnit);
+                }
+                _banner.Call(show ? "show" : "hide");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Ads] no banner: " + e.Message);
+                _bannerFailed = true;
+            }
         }
 
         static void Ensure()

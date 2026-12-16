@@ -19,6 +19,20 @@ namespace SquishSquad.Ui
         /// "Watch 1 bonus video" (Screens/Daily/DailyProgress, 2026-12-15). Not raised without ads.</summary>
         public static Action Earned;
 
+        // ---- the banner (2026-12-16, the user: under the end-of-level popups and on the games pages) ----
+        /// <summary>The banner's height (AdSize.BANNER, 320 x 50 dp, at the bottom of the screen in the middle) and the
+        /// room a screen keeps clear above it, so a tap meant for a button never lands on the ad.</summary>
+        public const float BannerH = 50, BannerGap = 10;
+        /// <summary>Whether a banner may show (Android with ads, no Remove Ads). App/Ads.cs sets it; elsewhere never.</summary>
+        public static Func<bool> BannerAllowed = () => false;
+        /// <summary>What a screen that shows the banner keeps clear at its bottom: BannerH + BannerGap, or 0 without one.
+        /// Kept whether or not an ad has loaded yet, so nothing moves when it arrives.</summary>
+        public static float BannerRoom => BannerAllowed() ? BannerH + BannerGap : 0;
+        /// <summary>Set by a screen every frame it wants the banner (AskBanner); App/Ads.cs reads and clears it each frame,
+        /// and takes the banner away once no screen has asked for a moment (a screen closed or destroyed just stops asking).</summary>
+        public static bool BannerAsked;
+        public static void AskBanner() => BannerAsked = true;
+
         /// <summary>The player bought Remove Ads (the profile's adsFree), or this build has no ads.</summary>
         public static bool AdsFree(IDictionary<string, object> profile) =>
             !Available || (profile != null && profile.TryGetValue("adsFree", out var v) && v is bool b && b);
