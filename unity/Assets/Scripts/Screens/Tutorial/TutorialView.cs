@@ -263,7 +263,9 @@ namespace SquishSquad.Screens
         }
         public bool ChoiceUp => _choiceOp.To > 0;
         /// <summary>Where button `i` (0: a, 1: b) is (dp).</summary>
-        public TutBox ChoiceBox(int i) => new TutBox(i == 0 ? W / 2 - ChoiceGap / 2 - ChoiceW : W / 2 + ChoiceGap / 2, H * 0.5f, ChoiceW, ChoiceH);
+        // (left of the middle: the guide and his bubble stand at the right, ~0.69 W on; the pair ends ~0.65 W on the A15)
+        float ChoiceCx => Math.Min(W * 0.36f, W * 0.66f - ChoiceGap / 2 - ChoiceW);
+        public TutBox ChoiceBox(int i) => new TutBox(i == 0 ? ChoiceCx - ChoiceGap / 2 - ChoiceW : ChoiceCx + ChoiceGap / 2, H * 0.5f, ChoiceW, ChoiceH);
         /// <summary>The button pressed (it squeezes once).</summary>
         public void Pick(int i) { _picked = i; _pickAt = Now; Audio.Snd.Play("tap"); }
 
