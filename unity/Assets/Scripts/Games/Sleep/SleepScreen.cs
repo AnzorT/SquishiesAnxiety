@@ -110,6 +110,16 @@ namespace SquishSquad.Games.Sleep
             ScreenHost.ForgetPictures("Yard/page/bg");
         }
 
+        // ---- the first-run tutorial's (App/Tutorial.cs step 7) ----
+        /// <summary>The page shown (null: not made yet), where a thing is (dp, SleepFlowView.BoxOf's; null till it's in),
+        /// who's picked, the night's stars.</summary>
+        public SleepFlowView.Page? Page => _view?.Now;
+        public (float x, float y, float w, float h)? BoxOf(string what) => Settled ? _view?.BoxOf(what) : null;
+        public bool Picked(string key) => _view != null && _view.Picked.Contains(key);
+        public int Stars => _view?.Stars ?? 0;
+        /// <summary>Leaves it, as its back orb on BEDROOM GAMES does (the host's OnExit).</summary>
+        public void Leave() => Exit();
+
         /// <summary>Removes the screen and its camera (the host calls it from OnExit).</summary>
         public void Close() { if (_holder != null) Destroy(_holder); }
     }

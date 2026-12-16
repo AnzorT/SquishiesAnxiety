@@ -63,6 +63,7 @@ static partial class Program
             case "fridge": i.Cards.Add(C("feed", "Feed the Squad")); i.Because = "You bought the Mini Fridge!"; i.Where = "Play it in FEED SQUAD"; break;
             case "tub": i.Cards.Add(C("bath", "Bubble Scrub")); i.Because = "You bought the Clawfoot Tub!"; i.Where = "Play it in BATHROOM GAMES"; break;
             case "tubgift": i.Cards.Add(C("bath", "Bubble Scrub")); i.Because = "A gift: a bathtub for your bathroom!"; i.Where = "Play it in BATHROOM GAMES"; break;
+            case "bed": i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Because = "You bought the Foam Mattress!"; i.Where = "Play it in BEDROOM GAMES"; break;
             case "bedgift": i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Because = "A gift: a bed for your bedroom!"; i.Where = "Play it in BEDROOM GAMES"; break;
             case "noplay": i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Play = null; i.Later = "OK!"; i.Where = "Play it in BEDROOM GAMES"; break;
             default: i.Cards.Add(C("sleepover", "Shh! Sleepover")); i.Because = "You bought the Starry Bunk Bed!"; i.Where = "Play it in BEDROOM GAMES"; break;

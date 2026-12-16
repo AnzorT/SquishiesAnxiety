@@ -66,6 +66,7 @@ static partial class Program
             case "scr-tut-step4": { var tp = TutPreview.Step4(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step5": { var tp = TutPreview.Step5(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step6": { var tp = TutPreview.Step6(W, H, t); tp._clockNow = () => t.Now; return tp; }
+            case "scr-tut-step7": { var tp = TutPreview.Step7(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
             case "scr-tut-xp": case "scr-tut-games": case "scr-tut-gems": case "scr-tut-gemshop": case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
@@ -678,6 +679,123 @@ static partial class Program
                 A(B0 + 27000, () => Talk("Give your squad a *bath* whenever they get muddy. They love it!"));
                 A(B0 + 31500, Off);
                 Console.WriteLine($"the unlock at {r0 + U0}, the bath at {r0 + B0}, the end at {r0 + B0 + 31500}");
+            }
+            return p;
+        }
+
+        // step 7 (2026-12-16): the bath's goodbye, then 500 XP, LEVEL UP 4 -> 5 (30 gems, tier 1, the bedroom), the map to
+        // the bedroom, the bed BED-015 bought in the Catalog (125: 305 -> 180; NEW GAME UNLOCKED: LATER), placed, Mittens
+        // yawning, the needs card's three rows, BEDROOM GAMES, Shh! Sleepover: its card, LET'S GO, REGULAR, EASY, the
+        // night's card (what to do), PLAY, a night played (bedroom-test tutvideo), the result, goodbye.
+        // Env: TUT_HOUSE (h7c: the bedroom's shots), TUT_BATH (h6c: the bathroom it starts in), TUT_SLEEP (the night's
+        // frames), TUT_SLEEPST (BEDROOM GAMES and WHO'S SLEEPING OVER?), TUT_UNLOCK (bedbuy/).
+        public static TutPreview Step7(float w, float h, Ticker t)
+        {
+            var v = new TutorialView(w, h, t);
+            string hd = Environment.GetEnvironmentVariable("TUT_HOUSE") ?? "house", bd = Environment.GetEnvironmentVariable("TUT_BATH") ?? hd,
+                zd = Environment.GetEnvironmentVariable("TUT_SLEEP") ?? "sleep", zs = Environment.GetEnvironmentVariable("TUT_SLEEPST") ?? "sleepst",
+                ud = Environment.GetEnvironmentVariable("TUT_UNLOCK") ?? "unlock";
+            var p = new TutPreview { V = v, W = w, H = h, Bg = bd + "/b-bath1", Coins = "305", Gems = "600" };
+            void At(double ms, Action a) => t.SetTimeout(a, ms);
+            const float fk = 2340f / 852 / 2.8125f;
+            TutBox Fr(double x, double y, double bw, double bh) => new TutBox((float)x * fk, (float)y * fk, (float)bw * fk, (float)bh * fk);
+            var mapBtn = Fr(20, 10, 80, 66);
+            var bedroom = Fr(190, 156, 126, 50);   // (the map at level 5: the left house's upper floor)
+            var tab = Fr(390, 299.125 + 72, 72, 22);
+            var catalog = Fr(435.094, 328.625 - 16, 55.047, 61.375);
+            var furniture = Fr(235.05, 347, 82.11, 28);
+            var card = Fr(121.3, 303, 53.53, 26);
+            var buy = Fr(414, 281.5, 258, 36);
+            var later = new TutBox(279.758f, 318, 107.922f, 54);   // (UnlockView.ButtonBox("later"), dp)
+            var squishy = Fr(481, 205, 78, 89);
+            var needs = Fr(852 - 12 - 172, 393 - 12 - 92, 172, 92);   // (three rows: Food, Bath and Sleep)
+            var sleepBtn = Fr(852 - 22 - 160.33, 14, 160.33, 34);
+            // (SleepFlowView.BoxOf, dp: bedroom-test tutvideo's boxes.txt)
+            var sleepCard = new TutBox(25.405f, 80.122f, 475.847f, 279.45f);
+            var sleepGo = new TutBox(650.26f, 329.282f, 166.107f, 37.13f);
+            var regular = new TutBox(33, 64, 372, 232);
+            var easy = new TutBox(205, 81, 132.667f, 196);
+            var play = new TutBox(424, 330, 170, 44);
+            void Off() { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }
+            void Point(TutBox b, bool right, string say) { v.Dim(true); v.Light(b); v.Hand(b.Cx, b.Cy); v.ShowGuide(true, right); v.Say(say, false, true); }
+            void Talk(string say) { v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Say(say, true, true); }
+            // the bath's goodbye (step 6's end), then the XP
+            At(500, () => Talk("Give your squad a *bath* whenever they get muddy. They love it!"));
+            At(4800, () => Talk("You're doing great! Here's *500 XP* to reach *level 5*!"));
+            At(9100, Off);
+            // LEVEL UP 4 -> 5: level 5's road prize (30 gems), tier 1, the bedroom
+            var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
+            var cards = new List<LevelUpView.Card>();
+            foreach (var key in new[] { "gems-30", "tier-1", "room-bedroom" })
+                foreach (var c in lp.GetProperty("cards").EnumerateArray())
+                    if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
+            At(9600, () =>
+            {
+                var lu = new LevelUpView(4, 5, cards, true, w, h, t) { Coins = 305, Gems = 600, ExpectGems = 30 };
+                lu.OnCollect = () => t.SetTimeout(() => lu.Paid(0, 30, false), 600);
+                lu.OnFlown = lu.Close;
+                lu.OnDone = _ => { p.LU = null; p.Gems = "630"; Rest(t.Now); };
+                p.LU = lu;
+            });
+            At(9600 + 6200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
+            void Rest(double r0)
+            {
+                void A(double ms, Action a) => t.SetTimeout(a, r0 + ms - t.Now);
+                Console.WriteLine("LEVEL UP done at " + r0);
+                A(500, () => Talk("Level 5 opened your *bedroom*! Let's go and see it."));
+                A(4700, () => Point(mapBtn, true, "Let's go to your new *bedroom*! Tap the *map*."));
+                A(7500, Off); A(7800, () => p.Still(hd + "/d-map5"));
+                A(8400, () => Point(bedroom, true, "Tap the *bedroom*!"));
+                A(10600, Off); A(11000, () => p.Still(hd + "/d-bed0"));
+                A(11600, () => { Talk("This is your *bedroom*! Squishies get sleepy after a busy day... but there's no *bed* yet."); v.Goal("Buy a bed", 0, 1); });
+                A(16700, () => v.Say("A bed opens a new game: *Shh! Sleepover*! Let's buy one in the *Catalog*.", true, true));
+                // the Catalog: Furniture, the Foam Mattress, Buy
+                A(21200, () => Point(tab, true, "Tap here to open your house's *tools*."));
+                A(23600, Off); A(23900, () => p.Still(hd + "/d-drawer"));
+                A(24800, () => Point(catalog, true, "Open the *Catalog* again."));
+                A(26900, Off); A(27200, () => p.Still(hd + "/d-open"));
+                A(28100, () => Point(furniture, true, "Tap *Furniture*."));
+                A(30100, Off); A(30400, () => p.Still(hd + "/d-page"));
+                A(31200, () => Point(card, true, "This bed is *125 coins*. Tap its *BUY*!"));
+                A(34000, Off); A(34300, () => p.Still(hd + "/d-det"));
+                A(35100, () => Point(buy, false, "Tap *Buy* to get it."));
+                // NEW GAME UNLOCKED! (the bed opened Shh! Sleepover): LATER
+                double U0 = 37600;
+                A(37300, Off);
+                A(U0, () => { p.Clip(ud + "/bedbuy", "u-", t.Now, 50); v.Goal("Buy a bed", 1, 1); p.Coins = "180"; });
+                A(U0 + 2400, () => { v.Dim(true); v.Light(later); v.Hand(later.Cx, later.Cy); v.ShowGuide(true, false); v.Say("A new game! We'll play it in a moment: tap *LATER* first.", false, true); });
+                A(U0 + 5300, Off);
+                A(U0 + 8000, () => p.Still(hd + "/d-own"));
+                A(U0 + 8400, () => Point(buy, false, "It's yours! Tap *Place it* to put it in your bedroom."));
+                // the bed in; Mittens came along, sleepy: tapped, his needs card (Food, Bath and Sleep)
+                A(U0 + 11100, Off); A(U0 + 11400, () => p.Still(hd + "/d-bed1s"));
+                A(U0 + 12300, () => { v.Goal(null, 0, 1); Point(squishy, true, "Mittens is *yawning*! Tap *Mittens* to see."); });
+                A(U0 + 15300, Off); A(U0 + 15400, () => p.Still(hd + "/d-bed1n"));
+                double k0 = U0 + 16200;
+                A(k0, () => { v.Dim(true); v.Light(needs); v.ShowGuide(true, false); v.Say("Now there's a *Sleep* bar too! It goes down over time, and Mittens's is low.", true, true); });
+                A(k0 + 4800, () => v.Say("A night in *Shh! Sleepover* fills it up. Let's have a sleepover!", true, true));
+                A(k0 + 9300, () => Point(sleepBtn, false, "Tap *BEDROOM GAMES*."));
+                // Shh! Sleepover: its card, LET'S GO, then the night's clip (the hub, EASY, the card, the night, the result)
+                A(k0 + 11800, Off); A(k0 + 12100, () => p.Still(zs + "/f-0000"));
+                A(k0 + 13000, () => Point(sleepCard, true, "Tap *Shh! Sleepover* to play!"));
+                A(k0 + 15200, Off); A(k0 + 15500, () => p.Still(zs + "/f-0001"));
+                A(k0 + 16300, () => Point(sleepGo, false, "The sleepiest are picked for you. Tap *LET'S GO*!"));
+                double G0 = k0 + 19100;
+                A(G0 - 300, Off);
+                A(G0, () => p.Clip(zd, "f-", t.Now, 1000 / 30.0));
+                // (the clip's moments, tutvideo's events.txt: levels 2664, the card 5295, the night 14818, the result 52081)
+                A(G0 + 1300, () => Point(regular, true, "Tap *REGULAR MODE*."));
+                A(G0 + 2500, Off);
+                A(G0 + 2950, () => Point(easy, true, "Let's start *EASY*. Tap it!"));
+                A(G0 + 5100, Off);
+                A(G0 + 5700, () => Talk("*Hold* anywhere for a pillow fight! When you see *feet* under the door, *let go* and hide before Mama Paws looks in!"));
+                A(G0 + 11600, () => Point(play, false, "Tap *PLAY*!"));
+                A(G0 + 14600, Off);
+                A(G0 + 52700, () => Talk("What a night! A sleepover fills up Mittens's *Sleep* bar."));
+                A(G0 + 57300, Off); A(G0 + 57700, () => p.Still(hd + "/d-bed1g"));
+                A(G0 + 58300, () => Talk("Have a *sleepover* whenever your squad gets sleepy. Sweet dreams!"));
+                A(G0 + 62800, Off);
+                Console.WriteLine($"the unlock at {r0 + U0}, the night at {r0 + G0}, the end at {r0 + G0 + 62800}");
             }
             return p;
         }

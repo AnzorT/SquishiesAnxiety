@@ -1,7 +1,7 @@
 # The first-run tutorial and the mini games' video popup: the plan (2026-12-15)
 
-Agreed with the user step by step (2026-12-15). **Built: steps 0-6, the game changes and the Squish Time tap / hold
-coins** (see "Built so far" below); steps 7-8 and the video popup are not built yet. Mockups: the tutorial look (the real
+Agreed with the user step by step (2026-12-15). **Built: steps 0-7, the game changes and the Squish Time tap / hold
+coins** (see "Built so far" below); step 8 and the video popup are not built yet. Mockups: the tutorial look (the real
 animated Mittens at the side of the screen, the bubble by his mouth, his mouth moving as the text types, the rest of the
 screen dimmed with the target lit, a hand tapping it) and the "video is coming" popup in the mini games.
 
@@ -131,7 +131,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
   the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
   till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
-- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (6 since phase 6: a player saved past it plays on
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (7 since phase 7: a player saved past it plays on
   as before and picks the tutorial up at that step once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
 - Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
@@ -261,6 +261,33 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   alone at 30 in the starter tub: the games page, WHO NEEDS A BATH?, the whole bath played at a person's pace to "All
   clean!", every frame; its boxes and moments); `unlock-test seq` case `tub` (the bought tub's reveal); `scr-tut-step6`
   (screens-test movie: the step end to end over those).
+
+**Phase 7 (2026-12-16): step 7, level 5, the bedroom's bed and Shh! Sleepover.**
+- `App/Tutorial.cs`: step 6's goodbye goes on into step 7 (`tut` = "7"): "You're doing great! Here's *500 XP*..."
+  (`GiveXp(5, "xp5")`), LEVEL UP 4 → 5 over the house (`MenuScreen.TutorialLevelUp(4, 5)`: its cards level 5's 30 gems,
+  tier 1 and the **bedroom**), `SetLevel(5)`, "Level 5 opened your *bedroom*!", the map's button (Mittens carried along),
+  the map's bedroom, "This is your *bedroom*!... no *bed* yet" (goal "Buy a bed"), "A bed opens a new game: *Shh!
+  Sleepover*!", the Catalog's phases for the Foam Mattress (BED-015, Furniture, 125: 305 → 180; it holds one), NEW GAME
+  UNLOCKED! Shh! Sleepover (LATER), **Place it**, Mittens lit ("Mittens is *yawning*!": his Sleep brought down to 25,
+  `TutorialLow`), tapped: his needs card with all three bars ("Now there's a *Sleep* bar too!...", "A night in *Shh!
+  Sleepover* fills it up"), BEDROOM GAMES lit (`TutorialRect("sleepbtn")`), the game's card, LET'S GO (Mittens picked
+  for him: the sleepiest; else his tile first), REGULAR MODE, EASY, then on the night's card (its three pictures say it
+  too) "*Hold* anywhere for a pillow fight! When you see *feet* under the door, *let go* and hide before Mama Paws looks
+  in!", PLAY, then the night is the player's (nothing dimmed or blocked; HOW TO PLAY too). The result: with a star,
+  "What a night! A sleepover fills up Mittens's *Sleep* bar." and the game closed; caught out with none, AGAIN lit ("Oops,
+  Mama Paws caught you!... Tap *AGAIN*!") and the night again. Then "Have a *sleepover* whenever your squad gets sleepy.
+  Sweet dreams!", `tut` = "8" (step 8, not built yet). A restart: the house, then on from where it was (the XP, LEVEL UP,
+  the way to the bedroom, the bed, Mittens' night). Steps 5, 6 and 7 share the Catalog's and the reveal's phases (`Cur`,
+  `ItemRoom`, `ItemPre`, `ItemNext`).
+- Shh! Sleepover's side: `SleepFlowView.BoxOf` ("card", "tile:<key>", "go", "regular" / "blitz" / "rules", "easy" /
+  "medium" / "hard", "back" / "play", "again" / "harder") and `Stars`; `HubButton.Box`; `SleepScreen.Page` / `BoxOf` /
+  `Picked` / `Stars` / `Leave`; the house's `SleepOpen` / `SleepUp` / `SleepPage` / `SleepBoxOf` / `SleepPicked` /
+  `SleepStars` / `CloseSleep`.
+- Offline: `house-test tutshots` also draws the bedroom (bare, the bed in), its Catalog (Furniture, the bed's detail,
+  bought), the map at level 5, BEDROOM GAMES and the needs card with all three; `bedroom-test tutvideo <dir>` (Mittens
+  alone at 25 on the 1-player bed: the games page, WHO'S SLEEPING OVER?, then every frame of the hub, EASY, the night's
+  card, the night played by the careful player (3 stars, the party bar full) and the result; its boxes and moments);
+  `unlock-test seq` case `bed` (the bought bed's reveal); `scr-tut-step7` (screens-test movie: the step end to end).
 
 ## Still open
 

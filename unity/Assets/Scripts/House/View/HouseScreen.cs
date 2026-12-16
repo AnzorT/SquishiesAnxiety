@@ -911,6 +911,14 @@ namespace SquishSquad.House.View
         public (float x, float y, float w, float h)? BathBoxOf(string what) => _bath?.BoxOf(what);
         public bool BathPicked(string key) => _bath != null && _bath.Picked(key);
         public void CloseBath() => _bath?.Leave();
+        // step 7's: Shh! Sleepover's
+        public bool SleepOpen => _sleep != null;
+        public bool SleepUp => _sleep != null && _sleep.Settled;
+        public SquishSquad.Games.Sleep.SleepFlowView.Page? SleepPage => _sleep?.Page;
+        public (float x, float y, float w, float h)? SleepBoxOf(string what) => _sleep?.BoxOf(what);
+        public bool SleepPicked(string key) => _sleep != null && _sleep.Picked(key);
+        public int SleepStars => _sleep?.Stars ?? 0;
+        public void CloseSleep() => _sleep?.Leave();
         /// <summary>A need of a squishy brought down to `v` if it's above it (the tutorial's: a need opens full, and the
         /// step shows it low: step 5's Food, step 6's Bath). Kept.</summary>
         public void TutorialLow(string key, string need, double v)
@@ -982,6 +990,7 @@ namespace SquishSquad.House.View
             else if (what.StartsWith("map:")) b = _sim.Map ? _map.TileBox(what.Substring(4), now) : null;
             else if (what == "feedbtn") b = FeedBtnOn && _feed == null && _unlock == null ? YardBox() : null;
             else if (what == "bathbtn") b = BathBtnOn && !_entering && _bath == null && _unlock == null ? BathBox() : null;
+            else if (what == "sleepbtn") b = SleepBtnOn && !_entering && _sleep == null && _unlock == null ? SleepBox() : null;
             else if (what == "needs") b = _needs != null && _needs.Visible ? NeedsBox() : null;
             else if (what.StartsWith("squishy:"))   // (a squishy in the room, settled: its tap box)
             {

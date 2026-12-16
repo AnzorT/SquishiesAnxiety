@@ -901,6 +901,40 @@ namespace SquishSquad.Games.Sleep
             }
         }
 
+        // ---- the first-run tutorial's (App/Tutorial.cs step 7) ---------------------------------------------------------------
+        /// <summary>Where a thing is (dp: x, y, w, h): "card" (BEDROOM GAMES' poster), "tile:&lt;key&gt;" and "go" (WHO'S
+        /// SLEEPING OVER?), "regular" / "blitz" / "rules" (the hub), "easy" / "medium" / "hard" (PICK A DIFFICULTY), "back" /
+        /// "play" (the night's card), "again" / "harder" (the result); null: not on this page.</summary>
+        public (float x, float y, float w, float h)? BoxOf(string what)
+        {
+            switch (what)
+            {
+                case "card": return Now == Page.Games ? (CardX, CardY, PosterCard.W * _pu, PosterCard.H * _pu) : ((float, float, float, float)?)null;
+                case "go": return Now == Page.Pick ? GoBtn : ((float, float, float, float)?)null;
+                case "regular": case "blitz": case "rules":
+                    if (Now != Page.Hub || _hub == null) return null;
+                    foreach (var b in _hub.Buttons) if (b.Name == "hub " + what) return b.Box;
+                    return null;
+                case "easy": case "medium": case "hard":
+                    return Now == Page.Levels ? DiffBtn(what == "easy" ? 0 : what == "medium" ? 1 : 2) : ((float, float, float, float)?)null;
+                case "back": case "play":
+                    if (Now == Page.Intro) return StripBtn(what == "back" ? 0 : 1, 2);
+                    if (Now == Page.Result && what == "back") return CardBtn(0, ResultButtons);
+                    return null;
+                case "again": return Now == Page.Result ? CardBtn(1, ResultButtons) : ((float, float, float, float)?)null;
+                case "harder": return Now == Page.Result && ResultButtons == 3 ? CardBtn(2, 3) : ((float, float, float, float)?)null;
+            }
+            if (what.StartsWith("tile:") && Now == Page.Pick)
+            {
+                int i = _owned.IndexOf(what.Substring(5)); if (i < 0) return null;
+                int col = i / Rows, row = i % Rows;
+                return ((float)(GridX0 + col * (TileW + TileGap) - _scroll), GridTop + row * (TileH + TileGap), TileW, TileH);
+            }
+            return null;
+        }
+        /// <summary>The last night's stars (0: none, or not played yet).</summary>
+        public int Stars => _play == null || _play.G.Over == null || _play.G.Over == "hearts" ? 0 : _play.G.Stars();
+
         // ---- for the tests -------------------------------------------------------------------------------------------------
         public SleepPlay Game => _play;
         public IList<string> Picked => _pick;

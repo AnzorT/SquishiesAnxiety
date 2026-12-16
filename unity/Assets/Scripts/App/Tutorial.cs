@@ -451,6 +451,7 @@ namespace SquishSquad.App
                 case "levelup":
                 case "levelup3":
                 case "levelup4":
+                case "levelup5b":
                     // (LEVEL UP reads its own taps: COLLECT pays the level's prize)
                     _allow = Everything;
                     v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
@@ -573,7 +574,7 @@ namespace SquishSquad.App
                 case "cat-put":
                     Point("place:" + Cur.id, false);
                     v.Dim(true); v.ShowGuide(true, false);
-                    v.Say(_step >= 5 ? "It's yours! Tap *Place it* to put it in your " + (_step == 6 ? "bathroom" : "kitchen") + "." : "It's yours! Tap *Put it up* to see it in your room.", false, true);
+                    v.Say(_step >= 5 ? "It's yours! Tap *Place it* to put it in your " + ItemRoom + "." : "It's yours! Tap *Put it up* to see it in your room.", false, true);
                     break;
                 case "put-up":
                     // (the room with its new look a moment: then the next one)
@@ -589,6 +590,7 @@ namespace SquishSquad.App
                     break;
                 case "xp3-wait":
                 case "xp4-wait":
+                case "xp5-wait":
                     _allow = Nothing;
                     v.Light(null); v.Say(null); v.ShowGuide(false, true); v.Goal(null, 0, 1);
                     break;
@@ -617,6 +619,8 @@ namespace SquishSquad.App
                 case "k-wait":
                 case "b-wait":
                 case "s-wait":
+                case "d-wait":
+                case "z-wait":
                 case "f-wait":
                 case "f-eat":
                 case "rev-wait":
@@ -871,6 +875,133 @@ namespace SquishSquad.App
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
                     v.Say("Give your squad a *bath* whenever they get muddy. They love it!", true, true);
                     break;
+                // step 7: level 5, the bedroom's bed (Shh! Sleepover opens), the Sleep bar, a night
+                case "xp5":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1); v.Choice(null, null); v.Picture(null);
+                    v.Say("You're doing great! Here's *500 XP* to reach *level 5*!", true, true);
+                    break;
+                case "lv5":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1);
+                    v.Say("Level 5 opened your *bedroom*! Let's go and see it.", true, true);
+                    break;
+                case "d-go":
+                {
+                    var hs = MenuScreen.Instance?.House;
+                    if (hs != null) hs.TutorialCarry = hs.SquadKey;   // (the squishy goes along: it's in the bedroom for its night)
+                    Point("mapbtn", false);
+                    v.Picture(null); v.Dim(true); v.ShowGuide(true, true); v.Goal(null, 0, 1);
+                    v.Say("Let's go to your new *bedroom*! Tap the *map*.", false, true);
+                    break;
+                }
+                case "d-map":
+                    Point("map:bedroom", false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("Tap the *bedroom*!", false, true);
+                    break;
+                case "d-hi":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Say("This is your *bedroom*! Squishies get sleepy after a busy day... but there's no *bed* yet.", true, true);
+                    v.Goal("Buy a bed", 0, 1);
+                    break;
+                case "d-hi2":
+                    v.Say("A bed opens a new game: *Shh! Sleepover*! Let's buy one in the *Catalog*.", true, true);
+                    break;
+                case "d-sq":
+                {
+                    // (the squishy in the bedroom, lit; its Sleep bar opened full: it's shown sleepy, to rest)
+                    var hs = MenuScreen.Instance?.House;
+                    if (hs != null) { hs.TutorialCarry = null; hs.BringSquishy(hs.SquadKey); hs.TutorialLow(hs.SquadKey, "e", SleepLow); }
+                    Point("squishy:" + FeedKey(), true);
+                    v.Picture(null); v.Dim(true); v.ShowGuide(true, true); v.Goal(null, 0, 1);
+                    v.Say(SquadName() + " is *yawning*! Tap *" + SquadName() + "* to see.", false, true);
+                    break;
+                }
+                case "d-needs":
+                {
+                    var hs = MenuScreen.Instance?.House;
+                    if (hs != null) hs.TutorialNeeds = hs.SquadKey;
+                    _point = "needs"; _pointGrow = true;
+                    _allow = Nothing; v.Hand(null, null); v.Light(null);
+                    v.Dim(true); v.ShowGuide(true, false); v.Goal(null, 0, 1);
+                    v.Say("Now there's a *Sleep* bar too! It goes down over time, and " + SquadName() + "'s is low.", true, true);
+                    break;
+                }
+                case "d-needs2":
+                    v.Say("A night in *Shh! Sleepover* fills it up. Let's have a sleepover!", true, true);
+                    break;
+                case "d-sleep":
+                {
+                    var hs = MenuScreen.Instance?.House;
+                    if (hs != null) hs.TutorialNeeds = null;
+                    Point("sleepbtn", true);
+                    v.Dim(true); v.ShowGuide(true, false);
+                    v.Say("Tap *BEDROOM GAMES*.", false, true);
+                    break;
+                }
+                case "z-card":
+                    Point("sleep:card", false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("Tap *Shh! Sleepover* to play!", false, true);
+                    break;
+                case "z-tile":
+                    Point("sleep:tile:" + FeedKey(), false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("Tap *" + SquadName() + "* to pick who sleeps over.", false, true);
+                    break;
+                case "z-pick":
+                    Point("sleep:go", true);
+                    v.Dim(true); v.ShowGuide(true, false);   // (LET'S GO is at the right: the guide at the left)
+                    v.Say("The sleepiest are picked for you. Tap *LET'S GO*!", false, true);
+                    break;
+                case "z-hub":
+                    Point("sleep:regular", false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("Tap *REGULAR MODE*.", false, true);
+                    break;
+                case "z-easy":
+                    Point("sleep:easy", false);
+                    v.Dim(true); v.ShowGuide(true, true);
+                    v.Say("Let's start *EASY*. Tap it!", false, true);
+                    break;
+                case "z-intro":
+                    // (the night's card: its three pictures say it too; the night waits under it)
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Say("*Hold* anywhere for a pillow fight! When you see *feet* under the door, *let go* and hide before Mama Paws looks in!", true, true);
+                    break;
+                case "z-play":
+                    Point("sleep:play", true);
+                    v.Dim(true); v.ShowGuide(true, false);
+                    v.Say("Tap *PLAY*!", false, true);
+                    break;
+                case "z-play2":
+                    // (the night: the player's, the game says what to do)
+                    _allow = Everything;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
+                    break;
+                case "z-again":
+                    Point("sleep:again", true);
+                    v.Dim(true); v.ShowGuide(true, false);
+                    v.Say("Oops, Mama Paws caught you! Let go when you see her *feet*. Tap *AGAIN*!", false, true);
+                    break;
+                case "z-done":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Say("What a night! A sleepover fills up " + SquadName() + "'s *Sleep* bar.", true, true);
+                    break;
+                case "z-out":
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
+                    MenuScreen.Instance?.House?.CloseSleep();
+                    break;
+                case "d-end":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Say("Have a *sleepover* whenever your squad gets sleepy. Sweet dreams!", true, true);
+                    break;
 
                 case "done":
                     // (skipped: the tutorial over for good)
@@ -1087,7 +1218,7 @@ namespace SquishSquad.App
                 case "crib-walk":
                 {
                     var hs = m?.House;
-                    if (hs != null && hs.Settled && Since > 600) Go(_step == 6 ? Step6In() : _step == 5 ? Step5In() : Step4In(hs));
+                    if (hs != null && hs.Settled && Since > 600) Go(_step == 7 ? Step7In() : _step == 6 ? Step6In() : _step == 5 ? Step5In() : Step4In(hs));
                     else if (m != null && m.Where == MenuView.Place.Home && m.TutorialCanStart && Since > 1500) Go("crib");   // (it didn't open)
                     break;
                 }
@@ -1418,7 +1549,106 @@ namespace SquishSquad.App
                     if (!m.House.BathOpen && m.House.Settled && Since > 400) Go("b-end");
                     else if (m.House.BathOpen && Since > 3000) m.House.CloseBath();
                     break;
-                case "b-end": if (HouseGone()) break; if (tap && Since > 500) Go("end"); break;
+                case "b-end": if (HouseGone()) break; if (tap && Since > 500) { _step = 7; Save(7, null); Go(Step7In()); } break;
+
+                // step 7
+                case "xp5": if (tap && Since > 400) { GiveXp(5, "xp5"); Go("xp5-wait"); } break;
+                case "xp5-wait":
+                {
+                    if (m == null) break;
+                    bool written = _xpWrite == null || _xpWrite.IsCompleted;
+                    if ((written && Since > 500) || Since > 8000)
+                    {
+                        // (level 5 shown and claimed: its road prize, 30 gems, paid; the bedroom on its cards)
+                        if (m.TutorialLevelUp(4, 5)) Go("levelup5b");
+                        else if (Since > 12000) { m.House?.SetLevel(5); Go("lv5"); }
+                    }
+                    break;
+                }
+                case "levelup5b":
+                    if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400) { m.House?.SetLevel(5); Go("lv5"); }
+                    break;
+                case "lv5": if (tap && Since > 400) Go(Step7In()); break;
+                case "d-go":
+                    if (HouseGone()) break;
+                    if (m.House.MapOpen) Go("d-wait");
+                    else if (m.House.Room == "bedroom" && m.House.Settled) Go(Step7In());
+                    else { Follow(); Nudge(); }
+                    break;
+                case "d-wait":
+                    if (HouseGone()) break;
+                    if (m.House.MapOpen) { if (m.House.MapUp && Since > 300) Go("d-map"); }
+                    else if (m.House.Settled && Since > 500) Go(m.House.Room == "bedroom" ? Step7In() : "d-go");
+                    break;
+                case "d-map":
+                    if (HouseGone()) break;
+                    if (!m.House.MapOpen) Go("d-wait");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "d-hi": if (HouseGone() || BedroomGone()) break; if (tap) Go("d-hi2"); break;
+                case "d-hi2": if (HouseGone() || BedroomGone()) break; if (tap) NextBuy(); break;
+                case "d-sq":
+                {
+                    if (HouseGone() || BedroomGone()) break;
+                    string key = FeedKey();
+                    if (m.House.SquishyPicked(key)) { Go("d-needs"); break; }
+                    if (!m.House.SquishyHere(key)) { if (Since > 1500) m.House.BringSquishy(key); }
+                    Follow(); Nudge();
+                    break;
+                }
+                case "d-needs":
+                    if (HouseGone() || BedroomGone()) break;
+                    if (_view.Lit == null && PointAt("needs") is TutBox db) _view.Light(db);
+                    if (tap && Since > 400) Go("d-needs2");
+                    break;
+                case "d-needs2": if (HouseGone() || BedroomGone()) break; if (tap) Go("d-sleep"); break;
+                case "d-sleep":
+                    if (HouseGone()) break;
+                    if (m.House.SleepOpen) Go("z-wait");
+                    else if (BedroomGone()) break;
+                    else { Follow(); Nudge(); }
+                    break;
+                case "z-wait":
+                {
+                    if (HouseGone()) break;
+                    if (!m.House.SleepOpen) { if (Since > 600) Go(m.House.Room == "bedroom" ? "d-sleep" : "d-go"); break; }
+                    if (!m.House.SleepUp || Since < 400) break;
+                    var pg = m.House.SleepPage;
+                    string next = ZPhase(pg);
+                    if (next != null) Go(next);
+                    break;
+                }
+                case "z-card":
+                case "z-tile":
+                case "z-pick":
+                case "z-hub":
+                case "z-easy":
+                case "z-play":
+                case "z-again":
+                    if (SleepGone()) break;
+                    if (ZPhase(m.House.SleepPage) != _ph) Go("z-wait");
+                    else { Follow(); Nudge(); }
+                    break;
+                case "z-intro":
+                    if (SleepGone()) break;
+                    if (m.House.SleepPage != SquishSquad.Games.Sleep.SleepFlowView.Page.Intro) { Go("z-wait"); break; }
+                    if (tap && Since > 400) { _sleepTold = true; Go("z-play"); }
+                    break;
+                case "z-play2":
+                {
+                    // (the night, HOW TO PLAY: the player's; any other page: its step)
+                    if (SleepGone()) break;
+                    var pg = m.House.SleepPage;
+                    if (ZPhase(pg) != "z-play2") Go("z-wait");
+                    break;
+                }
+                case "z-done": if (SleepGone()) break; if (tap && Since > 600) Go("z-out"); break;
+                case "z-out":
+                    if (HouseGone()) break;
+                    if (!m.House.SleepOpen && m.House.Settled && Since > 400) Go("d-end");
+                    else if (m.House.SleepOpen && Since > 3000) m.House.CloseSleep();
+                    break;
+                case "d-end": if (HouseGone()) break; if (tap && Since > 500) Go("end"); break;
             }
         }
 
@@ -1520,6 +1750,7 @@ namespace SquishSquad.App
             var hs = MenuScreen.Instance?.House;
             if (what.StartsWith("feed:")) { var f = hs?.FeedBox(what.Substring(5)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
             if (what.StartsWith("bath:")) { var f = hs?.BathBoxOf(what.Substring(5)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
+            if (what.StartsWith("sleep:")) { var f = hs?.SleepBoxOf(what.Substring(6)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
             var r = hs?.TutorialRect(what);
             return r.HasValue ? Dp(r.Value) : (TutBox?)null;
         }
@@ -1582,11 +1813,16 @@ namespace SquishSquad.App
         static readonly (string id, string cat, string what, int cost) Fridge = ("KIT-015", "Electronics", "fridge", 125);
         // (step 6's tub: the cheapest, BTH-015, Furniture, 125 coins: 430 -> 305)
         static readonly (string id, string cat, string what, int cost) Tub = ("BTH-015", "Furniture", "tub", 125);
-        (string id, string cat, string what, int cost) Cur => _step == 6 ? Tub : _step == 5 ? Fridge : Buys[Math.Max(0, _buy)];
-        string ItemGoal => _step == 6 ? "Buy a tub" : "Buy a fridge";
+        // (step 7's bed: the cheapest, BED-015, Furniture, 125 coins: 305 -> 180; it holds one)
+        static readonly (string id, string cat, string what, int cost) Bed = ("BED-015", "Furniture", "bed", 125);
+        (string id, string cat, string what, int cost) Cur => _step == 7 ? Bed : _step == 6 ? Tub : _step == 5 ? Fridge : Buys[Math.Max(0, _buy)];
+        string ItemGoal => _step == 7 ? "Buy a bed" : _step == 6 ? "Buy a tub" : "Buy a fridge";
+        // the room the item goes in, its phases' first letter (k-, b-, d-)
+        string ItemRoom => _step == 7 ? "bedroom" : _step == 6 ? "bathroom" : "kitchen";
+        string ItemPre => _step == 7 ? "d" : _step == 6 ? "b" : "k";
         // (a need opens full when its game does: the step shows it low, to fill: TUTORIAL_PLAN)
-        const double FoodLow = 40, BathLow = 30;
-        bool _bathTold;
+        const double FoodLow = 40, BathLow = 30, SleepLow = 25;
+        bool _bathTold, _sleepTold;
         void GoalNow()
         {
             if (_step >= 5) _view.Goal(ItemGoal, MenuScreen.Instance?.House?.Owns(Cur.id) == true ? 1 : 0, 1);
@@ -1614,11 +1850,10 @@ namespace SquishSquad.App
         void ItemNext()
         {
             var hs = MenuScreen.Instance?.House;
-            bool six = _step == 6;
             if (hs == null) { Go("crib"); return; }
             if (hs.UnlockUp) { Go("k-unlock"); return; }
-            if (hs.IsUp(Cur.id)) { Go(six ? "b-sq" : "k-sq"); return; }
-            if (hs.Room != (six ? "bathroom" : "kitchen")) { Go(six ? "b-go" : "k-go"); return; }
+            if (hs.IsUp(Cur.id)) { Go(ItemPre + "-sq"); return; }
+            if (hs.Room != ItemRoom) { Go(ItemPre + "-go"); return; }
             if (hs.CatalogOpen) CatalogNext();
             else Go(hs.DrawerOpen ? "cat-btn" : "drawer");
         }
@@ -1661,6 +1896,55 @@ namespace SquishSquad.App
             if (hs.BathOpen) return false;
             Go(hs.Room == "bathroom" ? "b-bath" : "b-go");
             return true;
+        }
+
+        // ---- step 7's: the bedroom ---------------------------------------------------------------------------------------
+        // where step 7 goes on (again, after a restart): the XP, LEVEL UP, the way to the bedroom, the bed, or its night
+        string Step7In()
+        {
+            var hs = MenuScreen.Instance?.House;
+            var p = CharactersPageLink.Get()?.Profile;
+            if (hs == null) return "crib";
+            if (PerfLab.Tut < 0 && p != null && !TutorialSteps.Paid(p, "xp5")) return "xp5";
+            if (PerfLab.Tut < 0 && p != null && !TutorialSteps.LevelClaimed(p, 5)) return "xp5-wait";
+            if (PerfLab.Tut >= 0 && hs.Level < 5) return "xp5";
+            if (hs.Room != "bedroom") return "d-go";
+            if (!hs.Owns(Bed.id)) return "d-hi";
+            if (!hs.IsUp(Bed.id)) return "d-hi2";
+            return "d-sq";
+        }
+        // left the bedroom (the map, a door): back to it
+        bool BedroomGone()
+        {
+            var hs = MenuScreen.Instance?.House;
+            if (hs == null || hs.Room == "bedroom" || !hs.Settled) return false;
+            Go("d-go");
+            return true;
+        }
+        // Shh! Sleepover closed under a step in it: its button again
+        bool SleepGone()
+        {
+            var hs = MenuScreen.Instance?.House;
+            if (HouseGone()) return true;
+            if (hs.SleepOpen) return false;
+            Go(hs.Room == "bedroom" ? "d-sleep" : "d-go");
+            return true;
+        }
+        // Shh! Sleepover's page: the step that points on it (null: none, wait)
+        string ZPhase(SquishSquad.Games.Sleep.SleepFlowView.Page? pg)
+        {
+            var hs = MenuScreen.Instance?.House;
+            switch (pg)
+            {
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Games: return "z-card";
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Pick: return hs != null && hs.SleepPicked(FeedKey()) ? "z-pick" : "z-tile";
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Hub: return "z-hub";
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Levels: return "z-easy";
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Intro: return _sleepTold ? "z-play" : "z-intro";
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Play: case SquishSquad.Games.Sleep.SleepFlowView.Page.Rules: case SquishSquad.Games.Sleep.SleepFlowView.Page.Gate: return "z-play2";
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Result: return hs != null && hs.SleepStars > 0 ? "z-done" : "z-again";
+            }
+            return null;
         }
 
         // Feed the Squad closed under a step in it: its button again
