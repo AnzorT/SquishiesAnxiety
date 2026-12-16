@@ -18,10 +18,39 @@ static class NeedsCheck
     {
         _bad = 0;
         var nowWas = HouseNeeds.NowMs;
-        try { Rules(); SaveRoundTrip(); Crib(); RoomActs(); Push(); }
-        finally { HouseNeeds.NowMs = nowWas; }
+        // (the needs' rules on the fixtures' houses, none locked; Gated: the 2026-12-16 locks)
+        HouseNeeds.Ungated = true;
+        try { Rules(); SaveRoundTrip(); Crib(); RoomActs(); Push(); HouseNeeds.Ungated = false; Gated(); }
+        finally { HouseNeeds.NowMs = nowWas; HouseNeeds.Ungated = false; HouseNeeds.SetLocked(""); }
         Console.WriteLine(_bad == 0 ? "needs: all ok" : $"needs: {_bad} failed");
         return _bad;
+    }
+
+    // ---- (2026-12-16, TUTORIAL_PLAN "Need bars") a need shows, drops and is reminded of only once its game is open: a
+    // new house's three stay full, off the card, no reminder; the fridge opens Food alone ----
+    static void Gated()
+    {
+        const double T0 = 1.7e12;
+        HouseNeeds.NowMs = () => T0;
+        var hs = new HouseSave(Program.Data()); hs.Load(null, 30, new List<int> { 1 }, "living");
+        Check(HouseNeeds.Locked == "hce", "a new house: all three needs locked (" + HouseNeeds.Locked + ")");
+        Check(HouseNeedsCard.RowsOpen() == 0, "its needs card has no meter (not shown)");
+        var squad = new List<KeyValuePair<string, IDictionary<string, double>>> { new KeyValuePair<string, IDictionary<string, double>>("mittens", new Dictionary<string, double> { ["h"] = 10, ["c"] = 10, ["e"] = 10 }) };
+        Check(!HouseNeeds.NextLow(squad, T0).Any, "nothing low is reminded of while they're locked");
+        var needs = new JObj { ["mittens"] = new JObj { ["h"] = 40.0, ["c"] = 40.0, ["e"] = 40.0 } };
+        HouseNeeds.ApplyAway(needs, T0 - 10 * 3600e3, T0);
+        Check(needs.Obj("mittens").Num("h") == 100 && needs.Obj("mittens").Num("e") == 100, "a locked need after time away: full");
+        hs.H.Ensure("owned")["R:KIT-015"] = 1.0; HouseNeeds.Gate(hs);
+        Check(HouseNeeds.Locked == "ce" && HouseNeedsCard.RowsOpen() == 1 && HouseNeedsCard.HeightFor(1) < HouseNeedsCard.H, "the fridge: Food opens alone, a one-meter card");
+        var n = HouseNeeds.NextLow(squad, T0);
+        Check(n.Any && n.Kind == "h", "now hunger is reminded of (" + n.Kind + ")");
+        var sq = new NeedsPlan.Squad { At = T0, Locked = HouseNeeds.Locked }; sq.List.Add(new NeedsPlan.Member { Key = "mittens", H = 10, C = 10, E = 10 });
+        var back = NeedsPlan.Read(NeedsPlan.Write(sq));
+        Check(back != null && back.Locked == "ce", "the phone's kept squad keeps the locks (" + back?.Locked + ")");
+        HouseNeeds.SetLocked("");   // (a run that hasn't loaded the house: the kept squad's own locks rule)
+        var plan = new List<NeedsPlan.Alarm>(); NeedsPlan.Plan(back, T0, 0, 0, 0, plan);
+        Check(plan.Count == 1 && plan[0].Kind == "h", "its plan: hunger alone (" + plan.Count + ")");
+        Check(NeedsPlan.Read("1\tuid\t" + T0 + "\nmittens\tMittens\t10\t10\t10\n")?.Locked == "", "an older kept squad: nothing locked");
     }
 
     // ---- (2026-12-12) the rooms' moves between walks (House/HouseRoomActs.cs): eating in the kitchen (a food it likes),

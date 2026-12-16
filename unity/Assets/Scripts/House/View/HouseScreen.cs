@@ -356,7 +356,7 @@ namespace SquishSquad.House.View
         // the kitchen's FEED button (2026-11-30: the kitchen feeding game, Games/Feed): where the Yard Games button sits in
         // the backyard, the same size, in the kitchen
         SquishSquad.Games.Feed.FeedScreen _feed; UiPiece _feedBtn;
-        bool FeedBtnOn => !_entering && _sim.S.Cur == "kitchen" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party && !SquishSquad.House.HouseGames.Hidden("kitchen", "feed");
+        bool FeedBtnOn => !_entering && _sim.S.Cur == "kitchen" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party && !SquishSquad.House.HouseGames.Hidden("kitchen", "feed") && HouseFood.FeedOpen(_sim.S);   // (2026-12-16: a fridge bought)
         bool OnFeedBtn(double fx, double fy) { var b = YardBox(); return FeedBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawFeedBtn()
         {
@@ -402,7 +402,7 @@ namespace SquishSquad.House.View
             _feed.MeterSet = (k, v) => _sim.RaiseNeed(k, "h", v - _sim.NeedOf(k, "h"));
             var S = _room.Save;
             _feed.CountOf = f => HouseFood.Count(S, f);
-            _feed.OpenOf = f => HouseFood.Open(S, f);
+            _feed.OpenOf = f => HouseFood.Open(S, f) || HouseFood.Count(S, f) > 0;   // (2026-12-16: one given, the tutorial's fish, is eaten before its fridge)
             _feed.Used = f => { HouseFood.Use(S, f); SquishSquad.App.DailyProgress.Note("feed"); };   // (and a friend fed: the Crib's daily "Feed N friends")   // (written with the house's next save: every 5 s, and on the way out)
             _feed.StockVersion = () => HouseFood.Version;
             _feed.FoodName = HouseFood.NameOf;
@@ -465,23 +465,28 @@ namespace SquishSquad.House.View
         // sleep meter"): House/HouseNeedsCard at the frame's bottom right (the back orb's margin), while one is picked and
         // nothing covers the room. One picture, drawn again only when his name or a meter's whole number changes; it pops
         // in (0.92 -> 1 about its bottom's middle, faded in over 0.15 s) by its transform (OPTIMIZATION.md)
-        UiPiece _needs; SquishSquad.House.HouseCreature _needsFor; string _needsName; int _needsH = -1, _needsC = -1, _needsE = -1; double _needsAt;
-        bool NeedsOn => _sim.SelC != null && !_entering && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
-        double[] NeedsBox() => new[] { 852 + HouseFrame.MX - 12 - SquishSquad.House.HouseNeedsCard.W, 393 + HouseFrame.MY - 12 - SquishSquad.House.HouseNeedsCard.H, SquishSquad.House.HouseNeedsCard.W, SquishSquad.House.HouseNeedsCard.H };
+        // (2026-12-16) only the open needs' meters (HouseNeeds.Open: their games opened), the card as tall as they need; none
+        // open (a new house before its fridge): no card
+        UiPiece _needs; SquishSquad.House.HouseCreature _needsFor; string _needsName, _needsLocked; int _needsH = -1, _needsC = -1, _needsE = -1; double _needsAt;
+        bool NeedsOn => _sim.SelC != null && !_entering && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party && SquishSquad.House.HouseNeeds.Locked.Length < 3;
+        double[] NeedsBox() { float h = SquishSquad.House.HouseNeedsCard.HeightFor(SquishSquad.House.HouseNeedsCard.RowsOpen()); return new[] { 852 + HouseFrame.MX - 12 - SquishSquad.House.HouseNeedsCard.W, 393 + HouseFrame.MY - 12 - h, SquishSquad.House.HouseNeedsCard.W, h }; }
         bool OnNeeds(double fx, double fy) { if (!NeedsOn) return false; var b = NeedsBox(); return fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawNeeds(double now)
         {
             var c = NeedsOn ? _sim.SelC : null;
+            if (c == null && TutorialNeeds != null && !_entering && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && SquishSquad.House.HouseNeeds.Locked.Length < 3)
+                foreach (var x in _sim.Cs) if (x.Key == TutorialNeeds) { c = x; break; }
             if (c == null) { if (_needs != null) _needs.Visible = false; _needsFor = null; return; }
             if (_needs == null) _needs = UiPiece.Create(_room.transform, "needs card", 30992);
             if (_needsFor != c) { _needsFor = c; _needsAt = now; }
             double V(string k) => c.N != null && c.N.TryGetValue(k, out var v) ? v : SquishSquad.House.HouseNeeds.Start;
             int h = SquishSquad.House.HouseNeedsCard.Shown(V("h")), cl = SquishSquad.House.HouseNeedsCard.Shown(V("c")), e = SquishSquad.House.HouseNeedsCard.Shown(V("e"));
             string name = c.Name ?? c.Key;
-            if (name != _needsName || h != _needsH || cl != _needsC || e != _needsE)
+            string locked = SquishSquad.House.HouseNeeds.Locked;
+            if (name != _needsName || h != _needsH || cl != _needsC || e != _needsE || (object)locked != _needsLocked)
             {
-                _needsName = name; _needsH = h; _needsC = cl; _needsE = e;
-                _needs.SetSvg(SquishSquad.House.HouseNeedsCard.Svg(name, h, cl, e), SquishSquad.House.HouseNeedsCard.W, SquishSquad.House.HouseNeedsCard.H, SquishSquad.House.HouseNeedsCard.Margin);
+                _needsName = name; _needsH = h; _needsC = cl; _needsE = e; _needsLocked = locked;
+                _needs.SetSvg(SquishSquad.House.HouseNeedsCard.Svg(name, h, cl, e), SquishSquad.House.HouseNeedsCard.W, SquishSquad.House.HouseNeedsCard.HeightFor(SquishSquad.House.HouseNeedsCard.RowsOpen()), SquishSquad.House.HouseNeedsCard.Margin);
             }
             _needs.Visible = true;
             var b = NeedsBox();
@@ -514,10 +519,10 @@ namespace SquishSquad.House.View
             _sleep.OnExit = () => { _overGone = Time.frameCount; _sleep?.Close(); _sleep = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
         // the bathroom's BATHROOM GAMES button (2026-12-08: its game, Bubble Scrub): where the bedroom's BEDROOM GAMES sits,
-        // gold from the start (every bathroom has its tub). It opens Games/Bath/BathScreen over the house: the squad's clean
+        // gold once a tub is owned (2026-12-16: the first one bought opens Bubble Scrub; a bathroom from before has its starter tub). It opens Games/Bath/BathScreen over the house: the squad's clean
         // meters are the house's 'c' need; the room's look the bathroom's renovation tier (its walls: BTH-001..100, 20 a tier).
         SquishSquad.Games.Bath.BathScreen _bath; UiPiece _bathBtn; double _bathBtnW;
-        bool BathBtnOn => _sim.S.Cur == "bathroom" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party;
+        bool BathBtnOn => _sim.S.Cur == "bathroom" && !_sim.Map && !_sim.Shop && !_sim.Edit && _sim.Det == null && !_sim.Party && SquishSquad.House.HouseBath.Open(_sim.S);   // (2026-12-16: a tub bought)
         double[] BathBox() { var y = _hud.Yard; if (y == null) return null; double w = Math.Max(y.W, _bathBtnW); return new[] { 852 + HouseFrame.MX - y.Right - w, y.Top - HouseFrame.MY, w, y.H }; }
         bool OnBathBtn(double fx, double fy) { var b = BathBox(); return BathBtnOn && b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]; }
         void DrawBathBtn()
@@ -742,7 +747,7 @@ namespace SquishSquad.House.View
             var info = HouseUnlocks.Info(u, g => SquishSquad.Screens.UnlockPosters.For(g, _yardLayout));
             if (info == null) { Toast(HouseUnlocks.ToastOf(u)); return; }
             // the button that has them now, in screen dp (frame px -> the screen's px -> dp), when it's this room's
-            var b = _sim.S.Cur != u.Room ? null : u.Room == "bedroom" ? SleepBox() : u.Room == "backyard" ? YardBox() : u.Room == "kitchen" ? YardBox() : u.Room == SquishSquad.House.HouseClub.Room ? ClubBox() : null;
+            var b = _sim.S.Cur != u.Room ? null : u.Room == "bedroom" ? SleepBox() : u.Room == "backyard" ? YardBox() : u.Room == "kitchen" ? YardBox() : u.Room == "bathroom" ? BathBox() : u.Room == SquishSquad.House.HouseClub.Room ? ClubBox() : null;
             if (b != null)
             {
                 info.TargetX = (float)((b[0] + b[2] / 2 + HouseFrame.MX) * _k / UiPiece.PxPerDp);
@@ -762,7 +767,7 @@ namespace SquishSquad.House.View
         // PLAY NOW: the Catalog closed, the room's games opened (in that room: entered first, opened once it's in)
         void PlayUnlocked(string room)
         {
-            Action open = room == "bedroom" ? OpenSleep : room == "backyard" ? OpenYard : room == "kitchen" ? OpenFeed : room == SquishSquad.House.HouseClub.Room ? OpenClub : (Action)null;
+            Action open = room == "bedroom" ? OpenSleep : room == "backyard" ? OpenYard : room == "kitchen" ? OpenFeed : room == "bathroom" ? OpenBath : room == SquishSquad.House.HouseClub.Room ? OpenClub : (Action)null;
             if (open == null) return;
             if (_sim.Shop) _sim.CloseShop();
             if (_sim.S.Cur != room) Enter(room, null, null, Now);
@@ -869,11 +874,62 @@ namespace SquishSquad.House.View
         public string CatalogCat => _sim?.CurCat();
         public string CatalogDetail => _sim?.Det;
         /// <summary>A surface (a wall, a floor, a ceiling) bought, and up in its room.</summary>
-        public bool Owns(string id) => _sim != null && HouseJson.Truthy(_sim.S.H.Obj("rOwn")?[id]);
-        public bool IsUp(string id) { var r = _sim?.S.D.Row(id); return r != null && Owns(id) && _sim.RnIsOn(r); }
+        public bool Owns(string id) => _sim != null && (HouseJson.Truthy(_sim.S.H.Obj("rOwn")?[id]) || (_sim.S.H.Obj("owned")?.Num("R:" + id) ?? 0) > 0);
+        /// <summary>A surface put up, or a piece (step 5's fridge) standing in its room.</summary>
+        public bool IsUp(string id)
+        {
+            var r = _sim?.S.D.Row(id); if (r == null || !Owns(id)) return false;
+            if (_sim.RnIsOn(r)) return true;
+            return _sim.S.H.Obj("rooms")?[_sim.S.D.RMap(r.Str("room"))] is List<object> L && L.Exists(o => o is JObj j && j.Str("t") == "R:" + id);
+        }
         /// <summary>The level the Catalog sells to: the player's now (it's read when the house is made; a level the
         /// tutorial gives in the house is the Catalog's at once).</summary>
-        public void SetLevel(int level) { if (_sim != null && level > _sim.S.Level) { _sim.S.Level = level; _sim.Bumped(); } }
+        public void SetLevel(int level)
+        {
+            if (_sim == null || level <= _sim.S.Level) return;
+            // (the rooms open at their levels live: UnlockRooms otherwise ran only when the house loaded, so the tutorial's
+            // level 3 left the kitchen shut until the next visit)
+            _sim.S.Level = level; _sim.S.UnlockRooms(); _sim.Bumped(); Save();
+        }
+        // ---- step 5's (2026-12-16): the kitchen's fridge, its NEW GAME UNLOCKED, the needs card, Feed the Squad, the skip ----
+        /// <summary>Feed the Squad is open over the house / up (made), its page, where its things are (screen dp), its meals.</summary>
+        public bool FeedOpen => _feed != null;
+        public bool FeedUp => _feed != null && _feed.Up;
+        public SquishSquad.Games.Feed.FeedFlowView.Page? FeedPage => _feed?.Page;
+        public (float x, float y, float w, float h)? FeedBox(string what) => _feed?.BoxOf(what);
+        public int FeedGiven => _feed?.Given ?? 0;
+        public bool FeedEating => _feed != null && _feed.Eating;
+        public void CloseFeed() => _feed?.Leave();
+        /// <summary>The player's squishy (the one the tutorial feeds and shows the needs of) and its name.</summary>
+        public string SquadKey => PlayerKey ?? "mittens";
+        public string SquadName(string key) => NameOf(key);
+        /// <summary>Some of a food given (the tutorial's: the squishy's favourite), into the kitchen's stock.</summary>
+        public void GiveFood(string food, int n) { HouseFood.Add(_room.Save, food, n); Save(); }
+        public int FoodCount(string food) => HouseFood.Count(_room.Save, food);
+        /// <summary>The needs card shown for this squishy with none picked (the tutorial's; null: as before).</summary>
+        public string TutorialNeeds;
+        /// <summary>A NEW GAME UNLOCKED! is up (the house's own).</summary>
+        public bool UnlockUp => _unlock != null;
+        /// <summary>The tutorial's skip: the bathroom's tub and the bedroom's bed given (each once: not when one is owned)
+        /// and stood in their places; their games open. Returns whether anything was given.</summary>
+        public bool GiveStarters()
+        {
+            if (_sim == null) return false;
+            var S = _sim.S; bool any = false;
+            if (!SquishSquad.House.HouseBath.Open(S)) any |= S.GiveStart("bathroom", "BTH-015");
+            if (!SquishSquad.House.HouseBedroom.SleepoverOpen(S)) any |= S.GiveStart("bedroom", "BED-015");
+            if (any) { _sim.Bumped(); Save(); }
+            return any;
+        }
+        /// <summary>NEW GAME UNLOCKED! for a game given, not bought (the skip's: "bath", "sleepover"); false: one is up.</summary>
+        public bool RevealGame(string game, string why)
+        {
+            if (_unlock != null || _sim == null) return false;
+            var room = HouseUnlocks.RoomOf(game); if (room == null) return false;
+            ShowUnlock(new GameUnlock { Room = room, Games = { game }, Why = why });
+            return _unlock != null;
+        }
+
         /// <summary>Where a thing is, in screen px from the top left, or null: "mapbtn", "tab" (the drawer's), "catalog"
         /// (its button), "back", "map:&lt;room&gt;" (a room's label on the map), or what a Catalog tap does ("cat:Floor",
         /// "act:LIV-005", "buy:LIV-005", "place:LIV-005": HouseShopView.BoxOf).</summary>
@@ -890,6 +946,8 @@ namespace SquishSquad.House.View
                 if (r != null && !_sim.Shop && !_sim.Map) b = new[] { r.X, r.Y + _hud.DrawerTy(now), r.W, r.H };
             }
             else if (what.StartsWith("map:")) b = _sim.Map ? _map.TileBox(what.Substring(4), now) : null;
+            else if (what == "feedbtn") b = FeedBtnOn && _feed == null && _unlock == null ? YardBox() : null;
+            else if (what == "needs") b = _needs != null && _needs.Visible ? NeedsBox() : null;
             else if (_sim.Shop) b = _shop.BoxOf(what);
             if (b == null) return null;
             return new Rect((float)((b[0] + HouseFrame.MX) * _k), (float)((b[1] + HouseFrame.MY) * _k), (float)(b[2] * _k), (float)(b[3] * _k));

@@ -38,6 +38,7 @@ static class Program
             case "alloc": Alloc(); break;
             case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3].Split(',') : null));
             case "flow": Flow(args[1]); break;
+            case "tutflow": TutFlow(args[1]); break;
             default: Console.WriteLine("check | alloc | video <dir> [key] | flow <dir>"); return 2;
         }
         Console.WriteLine(_fail == 0 ? "feed: all passed" : $"feed: {_fail} failed");
@@ -223,6 +224,22 @@ static class Program
         const float W = 832, H = 384; const double Dt = 33.3;
         double now = 0; var rig = new Live();
         var v = new FeedView(W, H, new[] { key }, key, null, ReadText, () => now) { Rig = rig };
+        // FEED_TUT: as the tutorial's step 5 plays it: 5 of each starter food, the rest locked, no fish till it's given
+        // (FEED_FISH ms in), Food at 40; FEED_AT: the steps' start times (ms, comma separated) in place of "once free"
+        bool tut = Environment.GetEnvironmentVariable("FEED_TUT") == "1";
+        var stock = new Dictionary<string, int> { ["apple"] = 5, ["banana"] = 5, ["carrot"] = 5, ["corn"] = 5, ["fish"] = 0 };
+        int ver = 0; double meter = 40;
+        double fishAt = double.TryParse(Environment.GetEnvironmentVariable("FEED_FISH"), NumberStyles.Float, CultureInfo.InvariantCulture, out var fa) ? fa : -1;
+        var at = (Environment.GetEnvironmentVariable("FEED_AT") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToList();
+        bool timed = at.Count > 0, wasBusy = false;
+        if (tut)
+        {
+            v.CountOf = f => stock.TryGetValue(f, out var n) ? n : 0;
+            v.OpenOf = f => stock.TryGetValue(f, out var n) && (n > 0 || f != "fish");
+            v.Used = f => { stock[f]--; ver++; }; v.StockVersion = () => ver;
+            v.LockText = f => f + ": buy the next fridge to unlock";
+            v.MeterLoad = _ => meter; v.MeterSave = (_, m) => meter = m;
+        }
         // the script: steps, each starting once the game is free again (a meal over) and a pause; a step is
         // a press on a plate, a drag to a point, a sway there, a release
         double fx = -100, fy = -100; bool fingerOn = false;
@@ -263,7 +280,14 @@ static class Program
         for (now = 0; now <= T; now += Dt, frame++)
         {
             // the next step once the last is done and the game is free (a pause of 800 ms after it frees up)
-            if (now >= stepEnd && pi >= plan.Count)
+            if (v.Busy != wasBusy) { wasBusy = v.Busy; Console.WriteLine($"{(wasBusy ? "meal" : "free")} at {now:0} (meter {meter:0})"); }
+            if (tut && fishAt >= 0 && now >= fishAt) { fishAt = -1; stock["fish"] = 1; ver++; Console.WriteLine($"fish given at {now:0}"); }
+            if (timed)
+            {
+                if (steps.Count > 0 && at.Count > 0 && now >= at[0]) { at.RemoveAt(0); stepEnd = steps.Dequeue()(now); plan.Sort((p1, p2) => p1.t.CompareTo(p2.t)); }
+                else if (steps.Count == 0 && T == double.MaxValue && now >= stepEnd && pi >= plan.Count && !v.Busy && v.Held < 0) T = now + (double.TryParse(Environment.GetEnvironmentVariable("FEED_TAIL"), out var tl) ? tl : 3000);
+            }
+            else if (now >= stepEnd && pi >= plan.Count)
             {
                 if (v.Busy || v.Held >= 0) freeAt = -1;
                 else if (freeAt < 0) freeAt = now;
@@ -276,6 +300,7 @@ static class Program
             if (now > 120000) break;
             while (pi < plan.Count && plan[pi].t <= now) plan[pi++].a();
             var pieces = v.Pieces();
+            if (tut && frame == 1) foreach (var f in new[] { "carrot", "fish" }) { var b = v.PlateBox(f); Console.WriteLine($"plate {f} {(b.HasValue ? $"{F(b.Value.x)},{F(b.Value.y)},{F(b.Value.w)},{F(b.Value.h)}" : "-")}"); }
             foreach (var p in pieces) if (p.Slot && rig.Id < 0) { rig.Key = p.SlotKey; rig.Id = RigHost.Mount(p.SlotKey); for (int i = 0; i < 20; i++) RigHost.Frame(16); rig.Play("idle"); }
             RigHost.Frame(Dt);
             var svg = Compose(pieces, W, H, rig.Id >= 0 ? RigHost.Svg(rig.Id) : null, kitchen, grain, fingerOn ? (fx, fy) : ((double, double)?)null);
@@ -303,6 +328,22 @@ static class Program
     }
 
     // ---- (2026-12-08) KITCHEN GAMES -> WHO'S HUNGRY? -> the game (FeedFlowView): its pages as SVGs, and its rules ----
+    // the tutorial's (step 5) KITCHEN GAMES and WHO'S HUNGRY? with its one squishy: 1-games.svg, 2-pick.svg and their boxes
+    static void TutFlow(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        double now = 0;
+        var squad = new[] { "mittens" };
+        var game = new FeedView(832, 384, squad, squad[0], null, ReadText, () => now) { Rig = new Fake() };
+        var flow = new FeedFlowView(832, 384, squad, game, () => now) { Hunger = _ => 40, NameOf = k => char.ToUpperInvariant(k[0]) + k.Substring(1) };
+        flow.Open(FeedFlowView.Page.Games);
+        string kitchen = new Uri(Path.Combine(Res, "Feed/kitchen.png")).AbsoluteUri;
+        void Shot(string name, string box) { File.WriteAllText(Path.Combine(dir, name + ".svg"), Compose(flow.Pieces(), 832, 384, null, kitchen, "grain1024.png", null)); var b = flow.BoxOf(box); Console.WriteLine($"{name} {box} {(b.HasValue ? $"{F(b.Value.x)},{F(b.Value.y)},{F(b.Value.w)},{F(b.Value.h)}" : "-")}"); }
+        Shot("1-games", "card");
+        var c = flow.BoxOf("card").Value; flow.Down(c.x + c.w / 2, c.y + c.h / 2); flow.Up(c.x + c.w / 2, c.y + c.h / 2);
+        Shot("2-pick", "tile:mittens");
+    }
+
     static void Flow(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -381,7 +422,7 @@ static class Program
     }
     static string Compose(List<ScreenPiece> pieces, float w, float h, string creature, string kitchen, string grain, (double x, double y)? finger)
     {
-        var sb = new System.Text.StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" style=\"background:#a8b896\">");
+        var sb = new System.Text.StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" style=\"background:#a8b896\">");
         int n = 0;
         foreach (var p in pieces)
         {

@@ -308,6 +308,13 @@ namespace SquishSquad.Screens
             if (In(LaterBox, x, y)) return "later";
             return null;
         }
+        /// <summary>A button's box (dp) once it can be pressed, else null: "play" or "later" (the first-run tutorial lights it).</summary>
+        public (float x, float y, float w, float h)? ButtonBox(string which)
+        {
+            if (!Ready || _end != null) return null;
+            var b = which == "play" ? PlayBox : LaterBox;
+            return b.w > 0 ? (b.x, b.y, b.w, b.h) : ((float, float, float, float)?)null;
+        }
         /// <summary>A button's middle once it's up (dp: a test's tap): "play" or "later".</summary>
         public (float x, float y) ButtonMid(string which)
         {

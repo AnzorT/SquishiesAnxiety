@@ -12,7 +12,9 @@ namespace SquishSquad.Screens
     {
         /// <summary>A game's poster by its key (the house's: "sleepover", the yard games' keys), or null; `yard`: the Yard
         /// Games page's layout (null: no yard posters).</summary>
-        public static UnlockPoster For(string game, YardPageLayout yard) => game == "sleepover" ? Sleepover() : Club(game) ?? Yard(yard, game);
+        public static UnlockPoster For(string game, YardPageLayout yard) => game == "sleepover" ? Sleepover() : game == "feed" || game == "bath" ? Room(game) : Club(game) ?? Yard(yard, game);
+        /// <summary>Feed the Squad's and Bubble Scrub's posters (2026-12-16: the first fridge and tub open them).</summary>
+        public static UnlockPoster Room(string game) => Card(PosterCard.Picture(game), PosterCard.Picture(game, true));
 
         /// <summary>A Dance Club game's poster (its CLUB GAMES poster card's window: the game's moment and its name), or null
         /// for another game.</summary>

@@ -237,6 +237,10 @@ static class FoodCat
         var name = vr?.Str("whole"); if (string.IsNullOrEmpty(name)) return "";
         var f = Path.Combine(Program.Res, "pics", name + ".xml");
         string raw = File.Exists(f) ? File.ReadAllText(f) : HouseDraw.Pics.TryGetValue(name, out var drawn) ? drawn : null;
+        // (a picture the export keeps as a PNG: pics/<name>.png, as HouseRoomView.LoadPic finds it)
+        var pf = Path.Combine(Program.Res, "pics", name + ".png");
+        if (raw == null && File.Exists(pf))
+            return $"<image x=\"{UiSvg.F(x)}\" y=\"{UiSvg.F(y)}\" width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\" preserveAspectRatio=\"{par}\" href=\"data:image/png;base64,{Convert.ToBase64String(File.ReadAllBytes(pf))}\"/>";
         if (raw == null) return "";
         var svg = Pre(new RoomCompose().InlineImages(raw, 0));
         var m0 = Regex.Match(svg, "<svg\\b[^>]*>"); if (!m0.Success) return "";

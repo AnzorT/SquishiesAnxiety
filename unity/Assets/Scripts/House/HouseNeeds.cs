@@ -41,6 +41,26 @@ namespace SquishSquad.House
         /// <summary>The ones the crib shows and the phone is reminded of: hungry, smelly, sleepy (all three).</summary>
         public static readonly string[] Shown = Keys;
 
+        // ---- which needs are open (2026-12-16, TUTORIAL_PLAN "Need bars": a need shows, drops and is reminded of only once
+        // the game that fills it is open: Food with Feed the Squad (a fridge), Bath with Bubble Scrub (a tub), Sleep with
+        // Shh! Sleepover (a bed). Until then it stays full, off the card, and no reminder, the phone's or the server's
+        // (that one is only ever sent the next low need the app worked out: NextLow), is made for it.) ----
+        static string _locked = "";
+        /// <summary>The needs locked now, as letters ("" none; "hce" a new house's before its fridge, tub and bed).</summary>
+        public static string Locked => _locked;
+        public static bool Open(string need) => _locked.IndexOf(need, StringComparison.Ordinal) < 0;
+        /// <summary>Sets them from the house (its load, a fridge / tub / bed bought or given).</summary>
+        public static void Gate(HouseSave s)
+        {
+            if (Ungated) { _locked = ""; return; }
+            if (s?.D == null) return;
+            _locked = (HouseFood.FeedOpen(s) ? "" : "h") + (HouseBath.Open(s) ? "" : "c") + (HouseBedroom.SleepoverOpen(s) ? "" : "e");
+        }
+        /// <summary>A test of the needs' own rules on any house: none locked.</summary>
+        public static bool Ungated;
+        /// <summary>Sets them as letters (a test; the phone's kept squad: NeedsPlan.Read).</summary>
+        public static void SetLocked(string locked) => _locked = locked ?? "";
+
         /// <summary>The device clock, ms since 1970 UTC (a test sets its own).</summary>
         public static Func<double> NowMs = () => Math.Floor((DateTime.UtcNow - Epoch).TotalMilliseconds);
         static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -69,7 +89,7 @@ namespace SquishSquad.House
             foreach (var key in needs.Keys)
             {
                 if (!(needs[key] is JObj n)) continue;
-                foreach (var k in Keys) if (n[k] is double v && !double.IsNaN(v)) n[k] = After(v, k, ms);
+                foreach (var k in Keys) if (!Open(k)) n[k] = Max; else if (n[k] is double v && !double.IsNaN(v)) n[k] = After(v, k, ms);
             }
             return ms;
         }
@@ -104,7 +124,7 @@ namespace SquishSquad.House
                 if (kv.Value == null) continue;
                 foreach (var k in Shown)
                 {
-                    if (only != null && k != only) continue;
+                    if (only != null && k != only || !Open(k)) continue;
                     double v = kv.Value.TryGetValue(k, out var x) && !double.IsNaN(x) ? x : Start;
                     if (v < Low)
                     {

@@ -336,7 +336,7 @@ namespace SquishSquad.House
             PieceTick(now);   // (the page: rnTick every 0.5 s and the rolling toy, after the squad)
             if (Party && now > PartyEnd) EndParty(now);
             double rate = NeedRate * dt;
-            foreach (var c in Cs) foreach (var k in NeedKeys) c.N[k] = Math.Max(0, (c.N.TryGetValue(k, out var v) ? v : 0) - DECAY[k] * rate);
+            foreach (var c in Cs) foreach (var k in NeedKeys) c.N[k] = !HouseNeeds.Open(k) ? HouseNeeds.Max : Math.Max(0, (c.N.TryGetValue(k, out var v) ? v : 0) - DECAY[k] * rate);   // (a locked need stays full)
             // (the spent particles out, in order: RemoveAll's lambda was a new closure every frame)
             int keep = 0;
             for (int i = 0; i < Particles.Count; i++) { var p = Particles[i]; if (now - p.Born >= p.Ms) continue; Particles[keep++] = p; }

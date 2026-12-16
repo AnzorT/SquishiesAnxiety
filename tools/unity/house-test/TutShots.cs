@@ -1,7 +1,8 @@
 // `tutshots <outDir>` (2026-12-16): the house as the first-run tutorial's step 4 sees it (App/Tutorial.cs), for its film
 // (tools/unity/screens-test scr-tut-step4): a new level-2 house's living room as Unity draws it (RoomModel, the template,
 // RoomCompose) bare, then with the wall LIV-001, the floor LIV-005 and the ceiling LIV-009 up one by one; the map of a
-// level-2 house; and the Catalog's spreads and details on the way (FoodCat.Draw's markup, over a see-through ground:
+// level-2 house; step 5's kitchen (level 3: bare, the fridge KIT-015 bought and up, the Catalog's Electronics and Food);
+// and the Catalog's spreads and details on the way (FoodCat.Draw's markup, over a see-through ground:
 // .svg, put over the room by the film's own composer). Rooms and map at TUT_W px wide (default 2341: the A15's frame).
 //   dotnet run -c Release --project tools/unity/house-test -- tutshots <outDir>
 using System;
@@ -54,10 +55,10 @@ static partial class Program
         var only = Environment.GetEnvironmentVariable("TUT_ONLY");
         bool Want(string n) => string.IsNullOrEmpty(only) || only.Split(',').Contains(n);
 
-        void Room(string name)
+        void Room(string name, string rk = "living")
         {
             if (!Want(name)) return;
-            var vals = new RoomModel(hs).Build("living");
+            var vals = new RoomModel(hs).Build(rk);
             var comp = Composer(d); var files = comp.PicSvg; comp.PicSvg = n => HouseDraw.Pics.TryGetValue(n, out var rt) ? rt : files(n);
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Png.Write(Path.Combine(outDir, name + ".png"), PW, PH, Raster(comp.Compose(tpl.Render(vals), vals.Obj("rt")?.Str("fenceHtml"))));
@@ -95,6 +96,58 @@ static partial class Program
             Console.WriteLine($"{id}: up {sim.RnIsOn(d.Row(id))}, {coins} coins left, the Catalog {(sim.Shop ? "open" : "closed")}");
             Room("room-" + n);
             n++;
+        }
+
+        // (step 5, 2026-12-16) level 3: the kitchen opens with no fridge; the Catalog's Electronics with the fridge KIT-015,
+        // its detail, bought (125: 155 -> 30) and placed; then the Food tab (the tutorial's picture of where food is sold)
+        hs.Level = 3; hs.UnlockRooms(); hs.EnterRoom("kitchen"); hs.H.Obj("night")?.Remove("kitchen");
+        Console.WriteLine($"level 3: kitchen open {hs.IsOpen("kitchen")}, a fridge {HouseFood.FeedOpen(hs)}, needs locked {HouseNeeds.Locked}");
+        Room("kit-0", "kitchen");
+        sim.OpenCat();
+        if (Want("kcat-open")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "kcat-open.svg"));
+        boxes.Add("\"kcat-open\":" + Boxes(sim));
+        sim.SetCat("Electronics"); boxes.Add("\"kcat-page\":" + Boxes(sim));
+        if (Want("kcat-page")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "kcat-page.svg"));
+        sim.CardAct("KIT-015"); boxes.Add("\"kcat-det\":" + Boxes(sim));
+        if (Want("kcat-det")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "kcat-det.svg"));
+        GameUnlock opened = null; sim.GameUnlocked = u => opened = u;
+        sim.BuyR("KIT-015"); boxes.Add("\"kcat-own\":" + Boxes(sim));
+        HouseNeeds.Gate(hs);
+        Console.WriteLine($"KIT-015 bought: {coins} coins left, opened {(opened == null ? "nothing" : string.Join(",", opened.Games) + " in " + opened.Room)}, needs locked {HouseNeeds.Locked}");
+        if (Want("kcat-own")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "kcat-own.svg"));
+        sim.SetCat("Food"); boxes.Add("\"kcat-food\":" + Boxes(sim));
+        if (Want("kcat-food")) FoodCat.Draw(sim, hs, shop, Path.Combine(outDir, "kcat-food.svg"));
+        sim.SetCat("Electronics"); sim.CardAct("KIT-015");
+        sim.PlaceR("KIT-015");
+        Console.WriteLine($"KIT-015: up {sim.RnIsOn(d.Row("KIT-015"))}, the Catalog {(sim.Shop ? "open" : "closed")}");
+        Room("kit-1", "kitchen");
+        // the kitchen's FEED SQUAD button (as HouseScreen.DrawFeedBtn draws it: hud.json yard, 142.672 x 34 frame px at the
+        // top right) and the needs card with Food alone (HouseNeedsCard: Bath and Sleep locked till their games open)
+        {
+            float w = 142.672f, h = 34;
+            var st = new TextStyle { Font = "Fredoka_700Bold", Size = 16, Color = "#6b3b12", LineHeight = 19, LetterSpacing = 0.8f };
+            var u = new UiSvg(w, h).Box(0, 0, w, h, new BoxStyle
+            {
+                Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#ffc84a" }, GradientStops = new[] { 0f, 0.4f, 0.76f, 1f }, Radius = 999,
+                BorderWidth = 2.5f, BorderColor = "#8a4a06", Shadows = new[] { new Shadow("rgba(138,74,6,0.45)", 0, 3, 5) },
+            });
+            u.Text("FEED SQUAD", 0, (h - 19) / 2, st, w, 0.5f);
+            File.WriteAllText(Path.Combine(outDir, "feedbtn.svg"), u.Markup);
+            HouseNeeds.SetLocked("ce");
+            File.WriteAllText(Path.Combine(outDir, "needs.svg"), HouseNeedsCard.Svg("Mittens", 40, 100, 100));
+            File.WriteAllText(Path.Combine(outDir, "needs-fed.svg"), HouseNeedsCard.Svg("Mittens", 57, 100, 100));   // (after a carrot, -5, and a fish, +22)
+            HouseNeeds.SetLocked("");   // (the skip's tub and bed: Bath and Sleep open too)
+            File.WriteAllText(Path.Combine(outDir, "needs-all.svg"), HouseNeedsCard.Svg("Mittens", 57, 100, 100));
+            HouseNeeds.SetLocked("ce");
+            Console.WriteLine($"feedbtn.svg, needs.svg ({HouseNeedsCard.W} x {HouseNeedsCard.HeightFor(1)})");
+        }
+        // the map at level 3: the kitchen open too
+        if (Want("map3"))
+        {
+            var mtpl = File.ReadAllText(Path.Combine(Res, "map-template.html"));
+            var st = "{\"lvl\":3,\"cur\":\"living\",\"open\":[\"living\",\"kitchen\"],\"b0\":{},\"cs\":[{\"key\":\"mittens\",\"name\":\"Mittens\",\"room\":\"living\",\"N\":{\"h\":80,\"c\":60,\"e\":70,\"f\":50},\"id\":1}],\"season\":\"sunny\",\"mapIn\":true}";
+            var vals = HouseJson.Parse(HouseDraw.Eval("__house.map(" + HouseJson.Stringify(st) + ")")) as JObj;
+            if (vals != null) { Png.Write(Path.Combine(outDir, "map3.png"), PW, PH, Raster(HouseCreatures.MapSvg(mtpl, vals))); Console.WriteLine("map3 drawn"); }
         }
         File.WriteAllText(Path.Combine(outDir, "boxes.json"), "{" + string.Join(",\n", boxes) + "}");
         Console.WriteLine("boxes.json written");

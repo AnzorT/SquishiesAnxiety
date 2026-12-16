@@ -118,8 +118,13 @@ static partial class Program
             Check(names.Contains("Primary Couch") && names.Contains("Center Table") && names.Contains("Media Center"), $"{name}: Unity's living room has its starters ({string.Join(", ", names)})");
             Check(pl.All(ul.Contains), $"{name}: the page's pieces are all still there");
             foreach (var t in ul.Where(Floor)) Check(unity.H.Obj("owned").Num(t) >= 1, $"{name}: {t} owned");
+            // (2026-12-16, TUTORIAL_PLAN: the fridge, the tub and the bed aren't starters in Unity: HouseSave.Bought)
+            bool Bought(string t) => t.StartsWith("R:") && d.ById.TryGetValue(t.Substring(2), out var br) && Array.IndexOf(HouseSave.Bought, br.Str("slotName")) >= 0;
             foreach (var rk in unity.H.Obj("rooms").Keys.Where(k => k != "living"))
-                Check(string.Join(",", Kinds(unity, rk)) == string.Join(",", Kinds(page, rk)), $"{name}: {rk} as the page's");
+            {
+                var pk = Kinds(page, rk); var less = pk.Where(t => !Bought(t)).ToList();
+                Check(string.Join(",", Kinds(unity, rk)) == string.Join(",", less), $"{name}: {rk} as the page's" + (less.Count < pk.Count ? " less its " + string.Join(", ", pk.Where(Bought)) : ""));
+            }
             // (the rooms and what's owned: the page itself drops its one-shot migration flags on the next load, so the
             // whole save isn't the same text the second time, seeded or not)
             var again = new HouseSave(d); again.Load(unity.ToJson(), level, owned, "living");

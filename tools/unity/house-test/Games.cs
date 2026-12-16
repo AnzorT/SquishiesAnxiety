@@ -80,7 +80,15 @@ static class GamesCheck
             var hs = new HouseSave(Program.Data()); hs.Load(null, 30, new List<int> { 1 }, "bedroom");
             var beds = string.Join(",", HouseBedroom.Beds(hs).ConvertAll(r => r.Str("id")));
             Check(beds == "BED-015,BED-035,BED-055,BED-075,BED-095,BED-101", "the beds by price: " + beds);
-            Check(HouseBedroom.SleepoverOpen(hs), "Shh! Sleepover is open on a new house");
+            // (2026-12-16, TUTORIAL_PLAN: a new room has no fridge, tub or bed; the first one bought, or the tutorial's skip
+            // giving it (GiveStart), opens its game)
+            Check(!HouseBedroom.SleepoverOpen(hs) && !HouseBath.Open(hs) && !HouseFood.FeedOpen(hs), "a new house: no bed, tub or fridge, their games shut");
+            Check(hs.H.Obj("owned").Num("R:BED-002") > 0 && hs.H.Obj("owned").Num("R:KIT-010") > 0, "a new house still has its other starters (the bedside table, the cabinets)");
+            Check(hs.GiveStart("bedroom", "BED-015") && hs.GiveStart("bathroom", "BTH-015") && HouseBedroom.SleepoverOpen(hs) && HouseBath.Open(hs), "the bed and tub given: Shh! Sleepover and Bubble Scrub open");
+            Check(((List<object>)hs.H.Obj("rooms")["bedroom"]).Exists(o => o is JObj j && j.Str("t") == "R:BED-015"), "the given bed stands in the bedroom");
+            Check(!hs.GiveStart("bedroom", "BED-055"), "only a starter is given at its spot");
+            hs.H.Ensure("owned")["R:KIT-015"] = 1.0;
+            Check(HouseFood.FeedOpen(hs), "a fridge owned: Feed the Squad open");
             var own = hs.H.Ensure("owned");
             foreach (var k in new List<string>(own.Keys)) if (k.StartsWith("R:BED-")) own.Remove(k);
             Check(HouseBedroom.MaxPlayers(hs) == 1, "no bed counted: 1 player (" + HouseBedroom.MaxPlayers(hs) + ")");

@@ -10,6 +10,14 @@ namespace SquishSquad.House
     public sealed class HouseData
     {
         public readonly List<JObj> Rows = new List<JObj>();
+        readonly Dictionary<string, List<string>> _idsOf = new Dictionary<string, List<string>>();
+        /// <summary>The ids of the rows that pass `test`, worked out once under `key` (the catalog doesn't change).</summary>
+        public List<string> IdsOf(string key, Func<JObj, bool> test)
+        {
+            if (_idsOf.TryGetValue(key, out var l)) return l;
+            l = new List<string>(); foreach (var r in Rows) if (test(r)) l.Add(r.Str("id"));
+            return _idsOf[key] = l;
+        }
         public readonly Dictionary<string, JObj> ById = new Dictionary<string, JObj>();
         public JObj Cat, Pieces, Rooms, Def, Surf, Consts, Legacy;
         public List<string> RKeys = new List<string>(), SlotsIn = new List<string>(), SlotsOut = new List<string>();

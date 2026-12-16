@@ -9,6 +9,7 @@ lettering (lettering.py) over the scene. A locked game's poster (`-lock`) has it
 (saturate .3, brightness .78); Unity draws the padlock over it.
 
     python -I tools/unity/game-posters/make-posters.py [ids...]
+    python -I tools/unity/game-posters/make-posters.py relock:feed relock:bath   (a -lock from the open poster alone)
 
 Scenes (made first, kept out of the repo in webgame/test/out/game-posters, see README.md):
     yard/<id>.png      export-yard-scenes.mjs (the yard games' intro posters, Mittens in them, their old title hidden)
@@ -48,8 +49,8 @@ YARD = {"hoop": "Hoop Shot", "dunk": "Bounce Dunk", "climb": "Hoop Climb", "socc
         "tramp": "Bounce Up!", "slide": "Slide & Splash!", "corn": "Cornhole", "pong": "Ping-Pong"}
 POSTERS = {
     "sleepover": {"scene": "sleep.png", "crop": (170 / 832, 52 / 384, 492 / 832, 277.5 / 384), "name": "Shh! Sleepover", "at": (0.5, 0.13), "max": 0.66, "lock": True},
-    "feed": {"scene": "feed.png", "crop": (124 / 832, 53 / 384, 585 / 832, 330 / 384), "name": "Feed the Squad", "at": (0.5, 0.13), "max": 0.66},
-    "bath": {"scene": "bath.png", "crop": None, "name": "Bubble Scrub", "at": (0.5, 0.12), "max": 0.6},
+    "feed": {"scene": "feed.png", "crop": (124 / 832, 53 / 384, 585 / 832, 330 / 384), "name": "Feed the Squad", "at": (0.5, 0.13), "max": 0.66, "lock": True},
+    "bath": {"scene": "bath.png", "crop": None, "name": "Bubble Scrub", "at": (0.5, 0.12), "max": 0.6, "lock": True},
 }
 CLUB = {
     "club-beat": {"scene": "club/beat.png", "crop": (0.07, 0.0, 0.86, 0.86), "name": "Drop the Beat", "at": (0.5, 0.12), "max": 0.62},
@@ -121,7 +122,24 @@ def make(gid, P, frame, mask, inner):
     return out
 
 
+def relock(gid, frame, mask):
+    """A locked poster made from the open one (its scene not at hand): the window greyed, the frame put back over it.
+    (2026-12-16: Feed Squad's and Bubble Scrub's were made this way when a fridge and a tub started opening them.)"""
+    path = os.path.join(OUT, gid + ".png.bytes")
+    card = Image.open(path).convert("RGBA")
+    w = grey(card.crop((WX, WY, WX + WW, WY + WH)))
+    w.putalpha(Image.fromarray((np.asarray(w.getchannel("A"), np.float32) * np.asarray(mask, np.float32) / 255).astype(np.uint8)))
+    out = Image.new("RGBA", card.size, (0, 0, 0, 0))
+    out.paste(w, (WX, WY), w)
+    out = Image.alpha_composite(out, frame)
+    lp = os.path.join(OUT, gid + "-lock.png.bytes")
+    out.save(lp, format="PNG", optimize=True)
+    print(gid + "-lock (relock)", out.size, os.path.getsize(lp) // 1024, "KB")
+
+
 def main(ids):
+    relocks = [i[len("relock:"):] for i in ids if i.startswith("relock:")]
+    ids = [i for i in ids if not i.startswith("relock:")]
     park = Image.open(os.path.join(PARK, "hop.png")).convert("RGBA")
     mask = Image.open(os.path.join(PARK, "hop-mask.png")).getchannel("A")
     inner = Image.open(os.path.join(PARK, "hop-over.png")).convert("RGBA")
@@ -131,6 +149,10 @@ def main(ids):
     fa[WY:WY + WH, WX:WX + WW, 3] *= (1 - m)
     frame = Image.fromarray(fa.clip(0, 255).astype(np.uint8), "RGBA")
     os.makedirs(OUT, exist_ok=True)
+    if relocks:
+        for gid in relocks:
+            relock(gid, frame, mask)
+        return
     os.makedirs(OUT_YARD, exist_ok=True)
     os.makedirs(OUT_CLUB, exist_ok=True)
     for gid, P in POSTERS.items():

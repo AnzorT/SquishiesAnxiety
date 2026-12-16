@@ -46,8 +46,9 @@ namespace SquishSquad.House
             return n;
         }
 
-        /// <summary>Is Shh! Sleepover open: from the start (2026-12-13; the starter bed holds one).</summary>
-        public static bool SleepoverOpen(HouseSave s) => s != null;
+        /// <summary>Is Shh! Sleepover open: a bed owned (2026-12-16, TUTORIAL_PLAN: a new bedroom has no bed, the first one
+        /// bought opens the game; a bedroom from before kept its starter bed, so it's open there as it was since 2026-12-13).</summary>
+        public static bool SleepoverOpen(HouseSave s) => s?.D != null && s.OwnsAny(s.D.IdsOf("bed", IsBed));
 
         /// <summary>The beds by price, cheapest first (the starter mattress, Pine, Queen, King, Sleep Pod, Royal).</summary>
         public static List<JObj> Beds(HouseSave s)

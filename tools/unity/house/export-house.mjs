@@ -151,10 +151,11 @@ function picture(uri) {
 }
 
 const ROOM_LEVELS = { kitchen: 3, bathroom: 4, bedroom: 5 };
-// the catalog's levels as the Unity port has them (TUTORIAL_PLAN "Catalog levels", 2026-12-16): the living room's wall,
-// floor and ceiling the tutorial buys at level 2 (Cribfluf's), every other living room item at 3 at the least
-const TUT_FIRST = new Set(['LIV-001', 'LIV-005', 'LIV-009']);
-const tutorialLevel = r => r.room !== 'LIV' ? r : { ...r, lv: TUT_FIRST.has(r.id) ? 2 : Math.max(r.lv, 3) };
+// the catalog's levels as the Unity port has them (TUTORIAL_PLAN "Catalog levels", 2026-12-16): in each room the
+// tutorial buys in, what it buys at the room's level (the living room's wall, floor and ceiling at 2, the kitchen's
+// fridge at 3, the bathroom's tub at 4, the bedroom's bed at 5) and every other item of that room a level more at the least
+const TUT_ROOMS = { LIV: [2, ['LIV-001', 'LIV-005', 'LIV-009']], KIT: [3, ['KIT-015']], BTH: [4, ['BTH-015']], BED: [5, ['BED-015']] };
+const tutorialLevel = r => { const t = TUT_ROOMS[r.room]; return !t ? r : { ...r, lv: t[1].includes(r.id) ? t[0] : Math.max(r.lv, t[0] + 1) }; };
 
 async function main() {
   const fixtures = loadFixtures().filter(f => !ONLY || f.name === ONLY);

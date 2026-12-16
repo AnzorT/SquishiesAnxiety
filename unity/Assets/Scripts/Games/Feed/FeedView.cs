@@ -478,6 +478,17 @@ namespace SquishSquad.Games.Feed
 
         /// <summary>A plate's centre (dp), for the tests.</summary>
         public (double x, double y) SlotAt(int s) => (_sx[s], _sy[s]);
+        /// <summary>Meals given since the game opened (the first-run tutorial waits on them).</summary>
+        public int Given => _given;
+        /// <summary>A food's plate (dp: x, y, w, h), or null for one not in the game (the first-run tutorial lights it).</summary>
+        public (float x, float y, float w, float h)? PlateBox(string food)
+        {
+            int s = Array.IndexOf(FoodLists.Foods, food);
+            if (s < 0 || s >= Slots) return null;
+            return ((float)(_sx[s] - PlateD / 2), (float)(_sy[s] - PlateD / 2), (float)PlateD, (float)PlateD);
+        }
+        /// <summary>The creature's body (dp), where a food is given (OverCreature's part of its box).</summary>
+        public (float x, float y, float w, float h) BodyBox() => ((float)(BoxX + BoxS * 0.18), (float)(BoxY + BoxS * 0.10), (float)(BoxS * 0.64), (float)(BoxS * 0.85));
 
         // ---- the meter ----
         void ApplyGain(double now)

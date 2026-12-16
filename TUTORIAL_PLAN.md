@@ -129,7 +129,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
   the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
   till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
-- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (4 since phase 4: a player saved past it plays on
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (5 since phase 5: a player saved past it plays on
   as before and picks the tutorial up at that step once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
 - Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
@@ -201,8 +201,39 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   up, the map at level 2, the Catalog's spreads and details as .svg, `boxes.json` its taps); `scr-tut-step4` (screens-test
   movie, `TUT_HOUSE`: those composed with the house's HUD at 2340 x 1080) films the step.
 
+**Phase 5 (2026-12-16): step 5, the kitchen, Feed the Squad and the question.**
+- `App/Tutorial.cs`: after level 3's line, the map's button lit ("Let's go to your new *kitchen*!"), the map's kitchen,
+  then "This is your *kitchen*!... no *fridge* yet" (goal "Buy a fridge"), "A fridge opens a new game: *Feed the
+  Squad*!", and step 4's Catalog phases for the Mini Fridge (KIT-015, Electronics, 125: coins 155 → 30). Its Buy opens
+  Feed the Squad: NEW GAME UNLOCKED! (`HouseShop.BuyR` → `HouseScreen.ShowUnlock`), its LATER lit ("We'll play it in a
+  moment"), then the detail's **Place it** (a bought piece of a start slot goes to its start spot: `HouseSave.PlaceStart`,
+  the Catalog closes). The needs card lit with Food alone ("This is *Mittens*'s *Food* bar...", "The *Bath* and *Sleep*
+  bars come later"), the food picture (`Resources/Tutorial/food-catalog.png.bytes`: the Catalog's Food tab ringed,
+  `tools/unity/tutorial/food-catalog.py`; "Your kitchen came with *5* of each starter food..."), FEED SQUAD lit, the
+  game's card, Mittens on WHO'S HUNGRY?, then the carrot (the starter he likes least: "Yuck! ... dislikes others", "One
+  it dislikes takes a little *off*!": the lowest level takes 5 off), a free fish (his favourite, once: "Give it a
+  try"), "Mittens *loves* it! See how much the bar went up?" (+22), the game closed, and the question: **Show me
+  more** (`tut` = "6": step 6, not built yet) or **Skip tutorial**: "Here's a head start: *level 5*, a free *bathtub* and
+  a free *bed*!" (`GiveXp(5, "skip")`), LEVEL UP 3 → 5 (level 4's 400 coins, level 5's 30 gems, the bathroom, Bubble
+  Scrub, tier 1, the bedroom, Shh! Sleepover), the tub and bed given at their start spots (`HouseScreen.GiveStarters`),
+  NEW GAME UNLOCKED! for Bubble Scrub and Shh! Sleepover ("A gift: a bathtub for your bathroom!"; LATER lit), the
+  goodbye, and `tut` = "done". A restart: the kitchen (the fridge bought: the needs card on), a skip already paid goes
+  on from the gifts.
+- The house: a new kitchen, bathroom and bedroom no longer get the fridge, tub and bed (`HouseSave.Bought`: their start
+  slots are skipped; `GiveStart` / `PlaceStart` put them at their spots). Feed the Squad opens with any fridge owned
+  (`HouseFood.FeedOpen`), Bubble Scrub with any tub (`HouseBath.Open`), Shh! Sleepover with any bed; buying the
+  first fridge or tub shows NEW GAME UNLOCKED like the bed's and the yard's (`feed-lock` / `bath-lock` posters). The
+  catalog's levels: KIT-015 3, BTH-015 4, BED-015 5, everything else in those rooms one more at the least.
+- The needs: a need is locked until its game opens (`HouseNeeds.Gate`: Food by a fridge, Bath by a tub, Sleep by a bed);
+  locked, it stays full, it's not on the needs card (its height follows its rows, `HouseNeedsCard.HeightFor`) and no
+  reminder is planned for it (`NeedsPlan` skips it: the server's reminders come from the app's plan, so it sends none).
+- Level 4's and 5's cards for Bubble Scrub and Shh! Sleepover (`levelpass.json` `game-bath`, `game-sleepover`).
+- Offline: `house-test tutshots` also draws the kitchen (bare, the fridge in), its Catalog, the map at level 3, FEED
+  SQUAD and the needs card; `feed-test video` with `FEED_TUT=1` (the tutorial's foods, `FEED_AT` / `FEED_FISH`) and
+  `feed-test tutflow`; `unlock-test seq` (a reveal's frames over a picture: cases `fridge`, `tubgift`, `bedgift`);
+  `scr-tut-step5` (screens-test movie: the step end to end over those).
+
 ## Still open
 
 - The real ad unit ids (today: Google's test unit).
 - Each mini game's step-up points.
-- The art: the catalog's food location picture.
