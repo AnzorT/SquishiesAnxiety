@@ -292,6 +292,24 @@ m = S.MOVES.groupChest({ coins: 1000, copies: ready(oceanId) }, { group: 'ocean'
 assert.ok(m.result.isNew);
 assert.strictEqual(m.result.copies, 5);
 assert.deepStrictEqual(m.set.ownedIds, [oceanId]);
+// the first-run tutorial's chest (tut "2"): a Snack Shack common the player hasn't got, never upgraded
+// (an upgrade roll of 0 would upgrade an ordinary chest), once
+{
+  const snackCommons = S.ROSTER.filter((c) => c.set === 'snack' && c.rar === 0).map((c) => c.id);
+  const had = snackCommons[0];
+  for (let i = 0; i < 12; i++) {
+    const t = S.MOVES.groupChest({ coins: 300, tut: '2', copies: { [had]: 1 } }, { group: 'snack', size: 'common', artIds: ALL, random: seq((i + 0.5) / 12) });
+    assert.ok(snackCommons.includes(t.result.id) && t.result.id !== had, 'a snack common not had');
+    assert.strictEqual(t.result.upgraded, false);
+    assert.strictEqual(t.result.copies, 1);
+    assert.strictEqual(t.set['tutPaid.chest'], true);
+    assert.strictEqual(t.set.coins, 0);
+  }
+  // paid already, another step, another chest: as ever
+  assert.strictEqual(S.MOVES.groupChest({ coins: 300, tut: '2', tutPaid: { chest: true } }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
+  assert.strictEqual(S.MOVES.groupChest({ coins: 300, tut: '3' }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
+  assert.strictEqual(S.MOVES.groupChest({ coins: 300, tut: '2' }, { group: 'ocean', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
+}
 // a Rainbow (a set reward from a chest) takes Legendary's 14 (whichever roll of the snack set chest gives Corny)
 const cornyRoll = Array.from({ length: 40 }, (_, i) => (i + 0.5) / 40)
   .map((r) => S.MOVES.groupChest({ gems: 1e4, ownedIds: ['28'] }, { group: 'snack', size: 'set', artIds: ALL, rainbow: 'shop', random: seq(0.99, r, 0.5) }))

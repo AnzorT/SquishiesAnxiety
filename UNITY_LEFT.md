@@ -20,17 +20,21 @@ lists what isn't, so it can be picked up item by item with Claude Code.
   a card named `<card>-banner`. **Not run on a phone yet**: check the ad shows and goes, taps on the card's buttons,
   and lab.sh's memory and frame time while a banner loads and shows (OPTIMIZATION.md: an ad is a WebView).
 
-## The first-run tutorial, phase 1, and Squish Time's tap / hold coins (2026-12-15, branch `claude/eloquent-feynman-tmjvjm`)
+## The first-run tutorial, steps 0-2, and Squish Time's tap / hold coins (2026-12-15, branch `claude/eloquent-feynman-tmjvjm`)
 
 The plan, agreed with the user: `TUTORIAL_PLAN.md` (its "Built so far" lists the files). Built: steps 0 (Mittens says
-hi; the menu shows 0 coins and 0 gems till the welcome gift, a treasure chest, bursts open in a white flash: then 450
-and 600, the gift paying +200) and 1 (PLAY → the park's cards → Squish
-Time, 2D only → earn 100 coins → back). New accounts get `tut = "0"` (`UserData.CreateUserProfile`, the OAuth
+hi; the menu shows 0 coins and 0 gems till the welcome gift, a treasure chest, bursts open in a white flash: then 200
+and 600; new accounts start with 0 coins, the gift paying the first 200) and 1 (PLAY → the park's cards → Squish
+Time, 2D only → earn 100 coins → back) and 2 (home from the park → the Shop on the Snack Shack's page, its chests and
+rarities → a Snack Shack Common for 300 coins, its drop forced by the `squad` function: a Snack Shack common the player
+hasn't got, 1 of 5, never upgraded, once: `tutPaid.chest` → the card and its copies' bar → COLLECT → home, Characters
+lit). New accounts get `tut = "0"` (`UserData.CreateUserProfile`, the OAuth
 profile in `functions/index.js`); existing accounts have none and never see it. **Squish Time coins** for everyone:
 +1 a tap, +2 a hold (~0.5 s, once a press), taps counted at most 3 a second (`SquishRules.TapPay`); the jab
-punishment is off during the tutorial. Left: steps 2-8, the game changes (level rewards, need-bar gating, forced chest
-drop), the mini games' video popup, and **no Galaxy A15 numbers yet** (measure with `tools/unity/perf/lab.sh` and
-`tut=0`).
+punishment is off during the tutorial. **Deploy the Cloud Functions** (`functions/index.js`: 0 coins at sign-up;
+`functions/squad.js`: the tutorial's chest) for the server side to match. Left: steps 3-8, the game changes (level
+rewards, need-bar gating), the mini games' video popup, and **no Galaxy A15 numbers yet** (measure with
+`tools/unity/perf/lab.sh` and `tut=0` / `tut=2`; step 2 in the lab is offline: its chest can't be bought there).
 
 ## Daily Challenges: redesigned, 100 coins a challenge and 500 for all, the popup, the claim (2026-12-15, branch `claude/eloquent-davinci-h9b8cp`)
 

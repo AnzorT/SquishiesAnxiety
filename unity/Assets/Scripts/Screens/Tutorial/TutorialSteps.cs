@@ -7,8 +7,9 @@ namespace SquishSquad.Screens
 {
     public static class TutorialSteps
     {
-        /// <summary>The last step this build runs (0 hi and the gift, 1 Squish Time; the rest are TUTORIAL_PLAN's next phases).</summary>
-        public const int LastBuilt = 1;
+        /// <summary>The last step this build runs (0 hi and the gift, 1 Squish Time, 2 the Shop; the rest are TUTORIAL_PLAN's
+        /// next phases).</summary>
+        public const int LastBuilt = 2;
 
         /// <summary>The step a profile is at that this build runs (0 .. LastBuilt), else -1 (none, done, or a step to come:
         /// the app runs as before).</summary>
@@ -26,6 +27,10 @@ namespace SquishSquad.Screens
         /// <summary>The welcome gift has been paid (`tutPaid.gift`).</summary>
         public static bool GiftPaid(IDictionary<string, object> profile) =>
             profile != null && profile.TryGetValue("tutPaid", out var o) && o is IDictionary<string, object> d && d.TryGetValue("gift", out var g) && g is bool b && b;
+
+        /// <summary>Step 2's Snack Shack chest has been bought (`tutPaid.chest`, written by the squad function with it).</summary>
+        public static bool ChestPaid(IDictionary<string, object> profile) =>
+            profile != null && profile.TryGetValue("tutPaid", out var o) && o is IDictionary<string, object> d && d.TryGetValue("chest", out var g) && g is bool b && b;
 
         /// <summary>The welcome gift is still to be opened: the menu's wallet shows 0 coins and 0 gems till then (the user,
         /// 2026-12-15: "the game should show in the background that the user has 0 gems and coins and only after he opens

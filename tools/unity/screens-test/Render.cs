@@ -47,11 +47,15 @@ static partial class Program
         var view = Make(preview, null, t);
         if (view == null) { Console.WriteLine($"no Unity view for {preview}"); return 1; }
         int w = (int)(W * scale), h = (int)(H * scale), n = 0;
+        // MOVIE_FROM / MOVIE_UPTO: only these frames drawn (the clock still runs through all of them): a long film in parts
+        int from = int.Parse(Environment.GetEnvironmentVariable("MOVIE_FROM") ?? "0"), upto = int.Parse(Environment.GetEnvironmentVariable("MOVIE_UPTO") ?? "999999");
         for (double at = 0; at <= to; at += every)
         {
             Frames(t, view, at);
-            var svg = Pieces.Compose(view.Pieces(), W, H);
-            Png.Write(Path.Combine(dir, $"f{n++:D5}.png"), w, h, Draw(svg, w, h));
+            var pieces = view.Pieces();
+            if (n >= from && n <= upto) Png.Write(Path.Combine(dir, $"f{n:D5}.png"), w, h, Draw(Pieces.Compose(pieces, W, H), w, h));
+            n++;
+            if (n > upto) break;
         }
         Console.WriteLine($"{n} frames in {dir}");
         return 0;

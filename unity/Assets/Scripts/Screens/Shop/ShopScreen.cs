@@ -31,6 +31,7 @@ namespace SquishSquad.Screens
         public static ShopScreen Create(Transform parent, IDictionary<string, object> profile, FirebaseClient fb, string uid, string tab = "chests", IDictionary<string, object> offers = null, float screenW = 0, float screenH = 0)
         {
             var s = Make<ShopScreen>(parent, "Shop", screenW, screenH);
+            _current = s;
             s._profile = profile; s._fb = fb; s._tab = tab; s._offers = offers;
             s.Follow(fb?.Data.Feed);
             return s;
@@ -75,6 +76,13 @@ namespace SquishSquad.Screens
             string id = sel != null && Prof.Owns(p, Prof.IsNum(sel) ? Prof.JsStr(Prof.D(sel)) : sel.ToString()) ? (Prof.IsNum(sel) ? Prof.JsStr(Prof.D(sel)) : sel.ToString()) : Prof.Owns(p, "1") ? "1" : "0";
             return ShopData.ById.TryGetValue(id, out var c) ? c.Key : null;
         }
+
+        // (the first-run tutorial reads these: App/Tutorial.cs, step 2)
+        static ShopScreen _current;
+        /// <summary>The Shop that's open (null: none; Unity's null once it's destroyed).</summary>
+        public static ShopScreen Current => _current != null ? _current : null;
+        /// <summary>The chest being opened over it (null: none).</summary>
+        public ChestOpening Opening => _stack?.Opening;
 
         /// <summary>Opened again on a tab (a pill, GET SEASON CHEST…): that tab, no sheet up.</summary>
         public void GoTab(string tab) => Shop?.GoTab(tab);

@@ -219,6 +219,14 @@ namespace SquishSquad.Menu
         // ---- input -------------------------------------------------------------------------------------------------
         public enum Hit { None, Back, Prev, Next, Dot, Play }
 
+        /// <summary>The header's back button, screen px (y down).</summary>
+        public (double x, double y, double w, double h) BackBounds()
+        {
+            var hb = L.header.box; var b = L.header.back;
+            double hx = hb[0] * Pu, hy = (hb[1] + _headY.Last) * Pu;
+            return (hx + b[0] * _s, hy + b[1] * _s, b[2] * _s, b[3] * _s);
+        }
+
         /// <summary>What a tap at screen px `p` (y down) is on, and the dot's index for Hit.Dot.</summary>
         public Hit HitTest(double x, double y, out int index)
         {

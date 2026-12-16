@@ -1,6 +1,8 @@
 // The first-run tutorial (TUTORIAL_PLAN.md, agreed with the user 2026-12-15): Mittens shows a new player round, step by
 // step, over whatever screen is up. Built so far: step 0 (hi, and the welcome gift: a treasure chest that bursts open
-// in a flash, the menu's wallet going from 0 to what the player has) and step 1 (PLAY, the Game Park's cards, Squish Time in 2D, earn 100 coins, back out). The steps after
+// in a flash, the menu's wallet going from 0 to what the player has), step 1 (PLAY, the Game Park's cards, Squish Time in
+// 2D, earn 100 coins, back out) and step 2 (home from the park, the Shop: the groups' chests and their rarities, a Snack
+// Shack Common bought with the 300 coins, its card and copies' bar, COLLECT, home: Characters). The steps after
 // are TUTORIAL_PLAN's next phases: a profile at a step this build doesn't have yet runs nothing (the app as before).
 //   Who: a new account (UserData.CreateUserProfile and the server's sign-in with a provider write `tut: "0"`); an old
 //   profile has no `tut` and never gets it. Settings' Replay (developer mode) writes "start": step 0 again, the gift not
@@ -25,7 +27,7 @@ namespace SquishSquad.App
     public sealed class Tutorial : MonoBehaviour
     {
         const float Off = 80000;
-        /// <summary>The last step this build runs (TUTORIAL_PLAN's steps: 0 hi and the gift, 1 Squish Time).</summary>
+        /// <summary>The last step this build runs (TUTORIAL_PLAN's steps: 0 hi and the gift, 1 Squish Time, 2 the Shop).</summary>
         public const int LastBuilt = TutorialSteps.LastBuilt;
         public const double GiftCoins = 200, GiftGems = 600, SquishGoal = 100;
         static Tutorial _it;
@@ -188,7 +190,7 @@ namespace SquishSquad.App
             _step = step;
             if (step == 0) { _walletOpen = false; _paying = false; }
             Debug.Log("[Tutorial] step " + step);
-            Go(step == 0 ? "hi" : "play");
+            Go(step == 0 ? "hi" : step == 1 ? "play" : ChestBought ? "chars" : "shop");
         }
 
         void Stop()
@@ -328,6 +330,102 @@ namespace SquishSquad.App
                     if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(6)); } else _allow = Nothing;
                     break;
                 }
+                // step 2: home from the park, the Shop, a Snack Shack Common, its card, Characters
+                case "home":
+                {
+                    _allow = Nothing;
+                    var b = ParkBackBox();
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, true);
+                    v.Say("Now let's go back *home*! Tap the *back* button.", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(6)); }
+                    break;
+                }
+                case "home-walk":
+                case "shop-in":
+                case "opening-chest":
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
+                    break;
+                case "shop":
+                {
+                    var b = MenuBox("shop");
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, false);
+                    v.Say("Great job! Now let's spend your coins in the *Shop*. Tap it!", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(6)); } else _allow = Nothing;
+                    break;
+                }
+                case "groups":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(ChestRow()); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Say("These are *chests*! Every group, like the *Snack Shack*, has its own squishies inside.");
+                    break;
+                case "rarities":
+                    v.Light(ChestRow());
+                    v.Say("Each chest holds one rarity: *Common*, *Rare*, *Epic* or *Legendary*. The rarer, the harder to find!");
+                    break;
+                case "buy":
+                {
+                    var b = ShopBox("buy:snack:common");
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, true);
+                    v.Say("Let's open a *Snack Shack Common* chest for *300 coins*!", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(4)); } else _allow = Nothing;
+                    break;
+                }
+                case "smash":
+                    // (the chest's own taps, anywhere: the smash says how itself, "Tap to smash")
+                    _allow = Everything;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, false);
+                    break;
+                case "revealing":
+                    _allow = Nothing;
+                    v.Say(null); v.ShowGuide(false, false);
+                    break;
+                case "card":
+                {
+                    _allow = Nothing;
+                    var r = Smash?.Result;
+                    v.Dim(true); v.Light(FrameBox(Smash?.CardBox)); v.ShowGuide(true, true);
+                    v.Say(string.IsNullOrEmpty(r?.Name) ? "You found a *Snack Shack* squishy card!" : $"You found a *{r.Name}* card! {r.Name} is a *Snack Shack* squishy.", true, true);
+                    break;
+                }
+                case "bar":
+                {
+                    var r = Smash?.Result;
+                    int need = r != null && r.Need > 1 ? (int)r.Need : 5;
+                    v.Light(FrameBox(Smash?.SideBox));
+                    v.Say($"Collect *{need} cards* to unlock {(string.IsNullOrEmpty(r?.Name) ? "a squishy" : r.Name)}! *Common* squishies need 5 cards, *Rare* 10, *Epic* 12 and *Legendary* 14.", true, true);
+                    break;
+                }
+                case "collect":
+                {
+                    var b = FrameBox(Smash?.CollectBox);
+                    v.Light(b); v.ShowGuide(true, false);
+                    v.Say("Tap *COLLECT* to keep it!", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(4)); } else _allow = Nothing;
+                    break;
+                }
+                case "shop-back":
+                {
+                    var b = ShopBox("back");
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, true);
+                    v.Say("Now tap the *back* button to go home.", false);
+                    if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(6)); } else _allow = Nothing;
+                    break;
+                }
+                case "shop-out":
+                    _allow = Nothing;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
+                    break;
+                case "chars":
+                {
+                    _allow = Nothing;
+                    var b = MenuBox("characters");
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, false);
+                    if (b.HasValue) v.Hand(b.Value.Cx, b.Value.Cy); else v.Hand(null, null);
+                    v.Say("The squishies you unlock live in *Characters*. Collect cards to unlock more!");
+                    break;
+                }
+
                 case "end":
                     // (the steps after this one are the next phases: the app runs as before from here)
                     _allow = null;
@@ -341,6 +439,7 @@ namespace SquishSquad.App
             }
         }
 
+        bool _onGroup;
         double _earned;
         void OnSquishCoins(int n)
         {
@@ -412,9 +511,92 @@ namespace SquishSquad.App
                     break;
                 case "squish-done": if (tap) Go("back"); break;
                 case "back":
-                    if (SquishSquad.Games.Squish.SquishTime.Current == null) Go("end");
+                    if (SquishSquad.Games.Squish.SquishTime.Current == null) { _step = 2; Go("home-park"); }
                     else Nudge();
                     break;
+
+                // step 2
+                case "home-park":
+                    // (back in the park from the game: its cards come in again first)
+                    if (m == null) break;
+                    if (m.Where == MenuView.Place.Home && !m.Busy) Go("shop");
+                    else if (m.ParkSettled && Since > 300) Go("home");
+                    break;
+                case "home":
+                    if (m != null && m.Where != MenuView.Place.Park) Go("home-walk");
+                    else Nudge();
+                    break;
+                case "home-walk":
+                    if (m != null && m.Where == MenuView.Place.Home && m.TutorialCanStart) Go(ChestBought ? "chars" : "shop");
+                    break;
+                case "shop":
+                    if (ShopScreen.Current != null) { _onGroup = false; Go("shop-in"); }
+                    else if (m != null && m.Where != MenuView.Place.Home) Go("home-park");
+                    else Nudge();
+                    break;
+                case "shop-in":
+                {
+                    var s = ShopScreen.Current;
+                    if (s == null) { if (Since > 1500 && m != null && !m.Busy) Go("shop"); break; }   // (it didn't open)
+                    // (its view is made the frame after it: then on the Snack Shack's page, once)
+                    if (!_onGroup && s.Shop != null) { s.Shop.ShowGroup("snack"); _onGroup = true; }
+                    if (ChestBought && s.Settled) { Go("shop-back"); break; }   // (bought before a restart)
+                    if (s.Settled && s.Shop != null && s.Shop.Still && s.Shop.BoxOf("buy:snack:common").HasValue && Since > 250) Go("groups");
+                    break;
+                }
+                case "groups": if (ShopGone()) break; if (tap) Go("rarities"); break;
+                case "rarities": if (ShopGone()) break; if (tap) Go("buy"); break;
+                case "buy":
+                    if (ShopGone()) break;
+                    if (ShopScreen.Current.Opening != null) Go("opening-chest");
+                    else if (ShopScreen.Current.Shop != null && !ShopScreen.Current.Shop.Still) ShopScreen.Current.Shop.ShowGroup("snack");   // (a sheet came up: closed)
+                    else Nudge();
+                    break;
+                case "opening-chest":
+                {
+                    if (ShopGone()) break;
+                    var o = ShopScreen.Current.Opening;
+                    if (o == null || o.Finished) { Go(ChestBought ? "shop-back" : "buy"); break; }   // (no chest: the write failed)
+                    if (!o.VaultUp && Since > 400) Go(o.Smash.Revealed ? "revealing" : "smash");
+                    break;
+                }
+                case "smash":
+                {
+                    if (ShopGone()) break;
+                    var o = ShopScreen.Current.Opening;
+                    if (o == null || o.Finished) { Go(ChestBought ? "shop-back" : "buy"); break; }
+                    if (o.Smash.Revealed) Go("revealing");
+                    break;
+                }
+                case "revealing":
+                {
+                    if (ShopGone()) break;
+                    var o = ShopScreen.Current.Opening;
+                    if (o == null || o.Finished) { Go("shop-back"); break; }
+                    // (the card and its side in: its bar's copy going in ~0.9 s after)
+                    if (o.Smash.CollectReady && Since > 1400) { Save(3, null); Go("card"); }
+                    break;
+                }
+                case "card": if (ShopGone()) break; if (tap) Go("bar"); break;
+                case "bar": if (ShopGone()) break; if (tap) Go("collect"); break;
+                case "collect":
+                {
+                    if (ShopGone()) break;
+                    var o = ShopScreen.Current.Opening;
+                    if (o == null || o.Finished) Go("shop-back");
+                    else Nudge();
+                    break;
+                }
+                case "shop-back":
+                    if (ShopScreen.Current == null) { Go("shop-out"); break; }
+                    if (_view.Lit == null && ShopBox("back").HasValue) Enter("shop-back");   // (its box wasn't drawn yet)
+                    Nudge();
+                    break;
+                case "shop-out":
+                    // (the Shop's way out plays over the menu: Characters once it's gone)
+                    if (m != null && m.TutorialCanStart && Since > 300) Go("chars");
+                    break;
+                case "chars": if (tap) Go("end"); break;
             }
         }
 
@@ -432,6 +614,41 @@ namespace SquishSquad.App
             return r.HasValue ? Dp(r.Value) : (TutBox?)null;
         }
 
+        TutBox? ParkBackBox()
+        {
+            var r = MenuScreen.Instance?.ParkBackRect();
+            return r.HasValue ? Dp(r.Value) : (TutBox?)null;
+        }
+
+        static ChestSmashView Smash => ShopScreen.Current?.Opening?.Smash;
+        static TutBox? ShopBox(string hit) => ShopScreen.Current?.Shop?.BoxOf(hit);
+        static TutBox? FrameBox(SquishSquad.Ui.Screens.Frame? f) => f.HasValue && f.Value.W > 0 ? new TutBox(f.Value.X, f.Value.Y, f.Value.W, f.Value.H) : (TutBox?)null;
+        // the Snack Shack's chests, their windows and OPEN buttons
+        static TutBox? ChestRow()
+        {
+            TutBox? u = null;
+            foreach (var size in new[] { "common", "rare", "epic", "legendary" })
+                foreach (var hit in new[] { "art:snack:" + size, "buy:snack:" + size })
+                {
+                    var b = ShopBox(hit);
+                    if (!b.HasValue) continue;
+                    if (!u.HasValue) { u = b; continue; }
+                    float x0 = Math.Min(u.Value.X, b.Value.X), y0 = Math.Min(u.Value.Y, b.Value.Y);
+                    float x1 = Math.Max(u.Value.X + u.Value.W, b.Value.X + b.Value.W), y1 = Math.Max(u.Value.Y + u.Value.H, b.Value.Y + b.Value.H);
+                    u = new TutBox(x0, y0, x1 - x0, y1 - y0);
+                }
+            return u?.Grow(6);
+        }
+        // the Shop closed under a step that needs it (some other way): back to its door
+        bool ShopGone()
+        {
+            if (ShopScreen.Current != null) return false;
+            var m = MenuScreen.Instance;
+            if (m != null && !m.Busy && m.TutorialCanStart) Go(ChestBought ? "chars" : "shop");
+            return true;
+        }
+        static bool ChestBought => TutorialSteps.ChestPaid(CharactersPageLink.Get()?.Profile);
+
         TutBox? CardBox()
         {
             var r = MenuScreen.Instance?.ParkCardRect();
@@ -440,12 +657,12 @@ namespace SquishSquad.App
 
         // ---- the profile -------------------------------------------------------------------------------------------------
         double _giftCoins, _giftGems;
-        // what the gift shows it gives: all the player will have (the wallet goes up from 0 to it): the coins a new squad
-        // starts with and the gift's 200, and the starting gems (an offline or lab run: the sign-up's 250 and 600)
+        // what the gift shows it gives: all the player will have (the wallet goes up from 0 to it): the gift's 200 coins
+        // (a new account has none before it) and the starting gems (an offline or lab run: 200 and 600)
         static (double coins, double gems) GiftAmounts()
         {
             var p = CharactersPageLink.Get()?.Profile;
-            if (p == null) return (250 + GiftCoins, GiftGems);
+            if (p == null) return (GiftCoins, GiftGems);
             p.TryGetValue("coins", out var c); p.TryGetValue("gems", out var g);
             double coins = HudValues.Num(c) + (TutorialSteps.GiftPaid(p) ? 0 : GiftCoins);
             return (coins, g == null ? HudValues.StartGems : HudValues.Num(g));

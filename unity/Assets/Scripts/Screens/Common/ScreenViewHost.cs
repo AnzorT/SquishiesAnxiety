@@ -89,6 +89,8 @@ namespace SquishSquad.Screens
             CoverRunner.Run(transform.parent != null ? transform.parent : transform, cover, host, () => OnExit?.Invoke());
         }
         protected static DateTime Now => DateTime.Now;
+        /// <summary>Up and still: built, its loading screen gone, not leaving (the first-run tutorial waits for it).</summary>
+        public bool Settled => _started && _cover == null && !_building && !_leaving;
 
         /// <summary>The profile feed to follow (UserData.Feed), if any: changes reach ProfileChanged on the main thread.</summary>
         protected void Follow(IProfileFeed feed)
@@ -166,12 +168,13 @@ namespace SquishSquad.Screens
             if (p != null) ProfileChanged(p);
             var ptr = ScreenHost.Read();
             if (_cover != null || _leaving || !TakesTouches) ptr = default;   // (no touches reach the screen under its loading screen)
+            if (SquishSquad.App.Tutorial.Blocks) ptr = default;   // (the first-run tutorial's press: off what it lights)
             if (ptr.Down) View.Down(ptr.Dp.x, ptr.Dp.y);
             else if (ptr.Held && _wasDown) View.Move(ptr.Dp.x, ptr.Dp.y);
             if (ptr.Up && _wasDown) View.Up(ptr.Dp.x, ptr.Dp.y);
             _wasDown = ptr.Down || (ptr.Held && _wasDown);
             if (ptr.Up) _wasDown = false;
-            if (Input.GetKeyDown(KeyCode.Escape) && !_leaving) Back();
+            if (Input.GetKeyDown(KeyCode.Escape) && !_leaving && !SquishSquad.App.Tutorial.BlocksBack) Back();
             if (this == null || !isActiveAndEnabled) return;
             Show();
         }

@@ -47,6 +47,7 @@ static partial class Program
         if (mode == "emu") return await Emu.Run();
         if (mode == "vaultwalk") return VaultWalk(args.Length > 1 ? args[1] : null, args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 250);
         if (mode == "render") return Render(args.Length > 1 ? args[1] : "shop-render", args.Skip(2).ToArray());
+        if (mode == "tut") return TutShop(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 100, args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1);
         if (mode == "journey") return Journey(args[1], args.Length > 2 ? int.Parse(args[2]) : 3);
         if (mode == "jarframes") return JarFrames(args.Length > 1 ? args[1] : "shop-jar", args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 120);
         if (mode == "unlockframes") return UnlockFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 4800, args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 10400, args.Length > 5 ? int.Parse(args[5]) : 2);
@@ -113,6 +114,13 @@ static partial class Program
     {
         if (Images.TryGetValue(href, out var c)) return c;
         var f = Res(href + ".png");
+        // (a picture kept as PNG bytes, as the app's creature cards: <key>.png.bytes)
+        if (!File.Exists(f) && href.EndsWith(".png") && File.Exists(Res(href + ".bytes")))
+        {
+            // (in 256 colours: made RGBA once, next to the tests' output, as a JPEG is below)
+            f = Path.Combine(Path.GetTempPath(), "shop-test-" + href.Replace('/', '_'));
+            if (!File.Exists(f)) Process.Start("python3", new[] { "-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGBA').save(sys.argv[2], 'PNG')", Res(href + ".bytes"), f }).WaitForExit();
+        }
         if (!File.Exists(f))
         {
             // a JPEG: decoded once to a PNG next to the tests' output (Pillow)

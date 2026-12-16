@@ -92,8 +92,8 @@ static class Emu
         Check(user != null && user.NeedsVerification, "a new email account needs verifying");
         Check(store.Read("squish.auth.keepSignedIn") == "0", "\"Keep me signed in\" unticked was saved");
         var profile = await fb.Data.GetProfile(user.Uid);
-        Check(profile != null && (string)profile["nickname"] == "Mia" && (double)profile["age"] == 14 && (string)profile["email"] == email && (double)profile["coins"] == 250 && !profile.ContainsKey("tut"),   // (develop: no tutorial flag)
-            "createUserProfile: nickname \"Mia\" (trimmed), age 14, 250 coins, the tutorial's start");
+        Check(profile != null && (string)profile["nickname"] == "Mia" && (double)profile["age"] == 14 && (string)profile["email"] == email && (double)profile["coins"] == 0 && (string)profile["tut"] == "0",
+            "createUserProfile: nickname \"Mia\" (trimmed), age 14, no coins (the tutorial's gift gives them), the tutorial's start");
         var codes = await OobCodes(http);
         Check(codes.Any(c => (string)c["email"] == email && (string)c["requestType"] == "VERIFY_EMAIL"), "the verification mail was sent");
         Check(AppStage.Of(true, true, user, false) == AppStage.Verify, "AppStage: the verify screen");

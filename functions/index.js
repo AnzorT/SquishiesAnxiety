@@ -624,8 +624,9 @@ exports.oauth = onRequest(async (req, res) => {
           age: null,
           nickname: oauth.nicknameOf(who.name),
           provider,
-          coins: 250,
-          totalEarned: 250,
+          // no coins at sign-up: the app's first-run tutorial gives the first 200 (its welcome gift; 2026-12-15)
+          coins: 0,
+          totalEarned: 0,
           adsFree: false,
           generationCredits: 1,
           // Nimbo (0) and Mittens (1): Nimbo's group can be switched off (config/roster), Mittens is the intro's
