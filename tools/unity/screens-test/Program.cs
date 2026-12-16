@@ -120,6 +120,7 @@ static partial class Program
     {
         if (Images.TryGetValue(href, out var c)) return c;
         var f = Res(href + ".png");
+        if (!File.Exists(f)) f = Res(href + ".bytes");   // (a picture kept as bytes: "Tutorial/xp-games.png" is xp-games.png.bytes)
         if (!File.Exists(f)) return (0, 0, null);
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];

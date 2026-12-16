@@ -720,6 +720,22 @@ namespace SquishSquad.Menu
             _levelUnder = null;
         }
 
+        /// <summary>The tutorial's LEVEL UP (TUTORIAL_PLAN step 3: the XP it gave took the player to `to`): over the menu at
+        /// home, the levels after `from` claimed as ever (offline and in the lab: a test, nothing paid). False: it can't come
+        /// up now.</summary>
+        public bool TutorialLevelUp(int from, int to)
+        {
+            if (_levelUp != null || _bones != null || _game != null || _page != null || _view == null || _view.IntroOn) return false;
+            var p = CharactersPageLink.Get();
+            bool test = SquishSquad.App.PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid);
+            _levelShown = System.Math.Max(_levelShown, to);
+            if (!test) _ = p.Fb.Data.MarkLevelSeen(p.Uid, to);
+            OpenLevelUp(from, to, test);
+            return true;
+        }
+        /// <summary>The LEVEL UP screen is up.</summary>
+        public bool LevelUpOpen => _levelUp != null;
+
         // the dev panel's: a level up as for reaching the level shown, or the next one with a chest prize (nothing claimed)
         void TestLevelUp(bool chest)
         {
@@ -1068,10 +1084,15 @@ namespace SquishSquad.Menu
             if (tap == "daily") { OpenDaily(); return; }
             if (tap == "settings") { OpenSettings(); return; }
             if (tap == "shop") { OpenShop("daily"); return; }
+            if (tap == "home" && _player != null && _player.HasXp && _player.Level < HouseLevel) { Snd.Play("sd_locked"); ShowToast("Cribfluf opens at level " + HouseLevel); return; }
             if (tap == "home") { if (!_view.GoHome(NowMs, ShowHouse, StartHouseLoad)) OpenHouse(); return; }   // (the walk, Heading home while the house loads, the flight in: MenuView.Home.cs)   // (the walk to the door and the flight in first: MenuView.Home.cs)
             Tapped?.Invoke(tap);
             if (Tapped == null) ShowToast(tap.ToUpperInvariant() + " isn't in the Unity version yet");
         }
+
+        /// <summary>The level Cribfluf opens at (TUTORIAL_PLAN, 2026-12-16: the tutorial's level 2 opens it; LEVEL UP's
+        /// card: levelpass.json `room-cribfluf`).</summary>
+        public const int HouseLevel = 2;
 
         // ---- the Characters page and the Level Pass (CHARACTERS and the level crest; CharactersPage.cs, LevelPassPage.cs) ----
         IMenuPage _page;

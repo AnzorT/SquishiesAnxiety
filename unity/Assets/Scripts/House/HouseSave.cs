@@ -58,7 +58,9 @@ namespace SquishSquad.House
 
         // ---- the page's helpers ----
         public JObj Room(string rk) => D.Room(rk);
-        public bool IsOpen(string rk) { var R = D.Room(rk); return H != null && HouseJson.Truthy(H.Obj("open")?[rk]) && R != null && Level >= R.Num("unlock"); }
+        // (a room opened stays open: the rooms' levels moved on 2026-12-16 for the first-run tutorial, the kitchen from 2 to 3
+        // and the bedroom from 6 to 5; a player who had the kitchen at level 2 keeps it. UnlockRooms only opens one at its level)
+        public bool IsOpen(string rk) { var R = D.Room(rk); return H != null && HouseJson.Truthy(H.Obj("open")?[rk]) && R != null; }
         public JObj RnReg(string id) => D.Pieces.Obj("R:" + id);
         public double BackY(JObj A) => 100 + A.Num("d") / 2 * Geo.FS * Geo.SA * Geo.SAt(101) + 1;
         string HomeFor(int i) { var h = HOME[i % HOME.Length]; return IsOpen(h) ? h : "living"; }

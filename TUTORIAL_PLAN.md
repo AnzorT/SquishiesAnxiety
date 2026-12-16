@@ -1,7 +1,7 @@
 # The first-run tutorial and the mini games' video popup: the plan (2026-12-15)
 
-Agreed with the user step by step (2026-12-15). **Built: phase 1, steps 0 and 1 and the Squish Time tap / hold coins**
-(see "Built so far" below); steps 2-8, the game changes and the video popup are not built yet. Mockups: the tutorial look (the real
+Agreed with the user step by step (2026-12-15). **Built: steps 0-3 and the Squish Time tap / hold coins**
+(see "Built so far" below); steps 4-8, the game changes and the video popup are not built yet. Mockups: the tutorial look (the real
 animated Mittens at the side of the screen, the bubble by his mouth, his mouth moving as the text types, the rest of the
 screen dimmed with the target lit, a hand tapping it) and the "video is coming" popup in the mini games.
 
@@ -129,7 +129,7 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
   the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
   till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
-- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (2 since phase 2: a player saved past it plays on
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (3 since phase 3: a player saved past it plays on
   as before and picks the tutorial up at that step once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
 - Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
@@ -153,8 +153,25 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   the real Shop and chest code (frames and a still of each part; `TUT_LAYER` / `TUT_RIGLOG` as screens-test's, for the
   live rig).
 
+**Phase 3 (2026-12-16): step 3, level 2.**
+- `App/Tutorial.cs`: Characters' tap goes on into step 3: the level crest lit ("This is your *level*. Here's a bonus:
+  *200 XP*..."), the XP written (`GiveXp`: what reaches `XpToReach(2)`, with `level` 2 and `tutPaid.xp2`, in one write,
+  never twice), then once the write is back LEVEL UP 1 → 2 over the menu (`MenuScreen.TutorialLevelUp`: claimed on the
+  server as ever, `levelClaim` paying level 2's 300 coins; a test offline and in the lab). Its cards: the 300 coins and
+  **Cribfluf** (`levelpass.json` row 2 `room-cribfluf`, its card picture made with `shop-test card`). After it: the crest
+  again ("Every new *level* brings *prizes*..."), the games collage with Mittens at the right ("Earn *XP* by playing
+  games: Squish Time, the park, the yard, the club and the puzzles!", then "The better you play, the more *XP*"),
+  CRIBFLUF lit ("level 2 opened *Cribfluf*"), any tap ends it (`tut` = "4"). A restart: before the XP, from the crest;
+  after it, LEVEL UP again (`levelGot.2` not set) or the crest after it.
+- The collage: `Resources/Tutorial/xp-games.png.bytes` (1240 x 760, from the game cards: `tools/unity/tutorial/
+  xp-collage.py`), decoded off the main thread while LEVEL UP is up and let go as it leaves (OPTIMIZATION.md).
+- The rooms' levels (done): Cribfluf 2 (the menu's CRIBFLUF is locked below it, a toast), kitchen 3, bathroom 4,
+  bedroom 5; a room once open stays open. The living room's exported shell is keyed with the new door locks.
+- Offline previews: `scr-tut-xp`, `scr-tut-games`, `scr-tut-house` (screens-test render); LEVEL UP 1 → 2:
+  `levelup-test frames <dir> 1 2 <ms>`.
+
 ## Still open
 
 - The real ad unit ids (today: Google's test unit).
 - Each mini game's step-up points.
-- The art: the XP games collage, the catalog's food location picture.
+- The art: the catalog's food location picture.

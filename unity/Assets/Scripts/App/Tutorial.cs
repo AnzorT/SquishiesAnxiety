@@ -1,8 +1,10 @@
 // The first-run tutorial (TUTORIAL_PLAN.md, agreed with the user 2026-12-15): Mittens shows a new player round, step by
 // step, over whatever screen is up. Built so far: step 0 (hi, and the welcome gift: a treasure chest that bursts open
 // in a flash, the menu's wallet going from 0 to what the player has), step 1 (PLAY, the Game Park's cards, Squish Time in
-// 2D, earn 100 coins, back out) and step 2 (home from the park, the Shop: the groups' chests and their rarities, a Snack
-// Shack Common bought with the 300 coins, its card and copies' bar, COLLECT, home: Characters). The steps after
+// 2D, earn 100 coins, back out), step 2 (home from the park, the Shop: the groups' chests and their rarities, a Snack
+// Shack Common bought with the 300 coins, its card and copies' bar, COLLECT, home: Characters) and step 3 (the XP for
+// level 2 given, LEVEL UP with Cribfluf's card and the level's 300 coins, the level crest, the games collage: where XP
+// comes from, CRIBFLUF lit). The steps after
 // are TUTORIAL_PLAN's next phases: a profile at a step this build doesn't have yet runs nothing (the app as before).
 //   Who: a new account (UserData.CreateUserProfile and the server's sign-in with a provider write `tut: "0"`); an old
 //   profile has no `tut` and never gets it. Settings' Replay (developer mode) writes "start": step 0 again, the gift not
@@ -27,7 +29,7 @@ namespace SquishSquad.App
     public sealed class Tutorial : MonoBehaviour
     {
         const float Off = 80000;
-        /// <summary>The last step this build runs (TUTORIAL_PLAN's steps: 0 hi and the gift, 1 Squish Time, 2 the Shop).</summary>
+        /// <summary>The last step this build runs (TUTORIAL_PLAN's steps: 0 hi and the gift, 1 Squish Time, 2 the Shop, 3 level 2).</summary>
         public const int LastBuilt = TutorialSteps.LastBuilt;
         public const double GiftCoins = 200, GiftGems = 600, SquishGoal = 100;
         static Tutorial _it;
@@ -182,7 +184,7 @@ namespace SquishSquad.App
             float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
             _clock ??= new Ticker(NowMs);
             _clock.Tick(NowMs);
-            if (_view == null || w != _w || h != _h) { ScreenViewHost.EnsureLoaders(); _view = new TutorialView(w, h, _clock); _w = w; _h = h; }
+            if (_view == null || w != _w || h != _h) { ScreenViewHost.EnsureLoaders(); _view = new TutorialView(w, h, _clock) { Forget = ScreenHost.ForgetPictures }; _w = w; _h = h; }
             _host ??= new ScreenHost(transform, "tutorial pieces") { BaseOrder = 2 };
             Fit();
             _cam.enabled = true;
@@ -190,7 +192,7 @@ namespace SquishSquad.App
             _step = step;
             if (step == 0) { _walletOpen = false; _paying = false; }
             Debug.Log("[Tutorial] step " + step);
-            Go(step == 0 ? "hi" : step == 1 ? "play" : ChestBought ? "chars" : "shop");
+            Go(step == 0 ? "hi" : step == 1 ? "play" : step == 2 ? (ChestBought ? "chars" : "shop") : Step3Start());
         }
 
         void Stop()
@@ -200,6 +202,7 @@ namespace SquishSquad.App
             _allow = null;
             _host?.Dispose(); _host = null;
             _view = null;
+            ScreenHost.ForgetPictures(TutorialView.CollagePic);
         }
 
         void Fit()
@@ -426,6 +429,54 @@ namespace SquishSquad.App
                     break;
                 }
 
+                // step 3: the XP for level 2, LEVEL UP, the level crest, the games collage, CRIBFLUF
+                case "xp":
+                {
+                    _allow = Nothing;
+                    var b = MenuBox("level");
+                    v.Dim(true); v.Light(b); v.Hand(null, null); v.ShowGuide(true, false);
+                    v.Say("This is your *level*. Here's a bonus: *200 XP* to reach *level 2*!");
+                    break;
+                }
+                case "xp-wait":
+                    _allow = Nothing;
+                    v.Light(null); v.Say(null); v.ShowGuide(false, true);
+                    ScreenHost.DecodeAhead(new[] { TutorialView.CollagePic });   // (~1 MB: decoded off the main thread meanwhile)
+                    break;
+                case "levelup":
+                    // (LEVEL UP reads its own taps: COLLECT pays the level's prize)
+                    _allow = Everything;
+                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
+                    break;
+                case "level":
+                {
+                    _allow = Nothing;
+                    var b = MenuBox("level");
+                    v.Dim(true); v.Light(b); v.Hand(null, null); v.ShowGuide(true, false);
+                    v.Say("Level 2! Every new *level* brings *prizes* and opens new places and games.");
+                    ScreenHost.DecodeAhead(new[] { TutorialView.CollagePic });
+                    break;
+                }
+                case "games":
+                    _allow = Nothing;
+                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
+                    v.Collage(true);
+                    v.Say("Earn *XP* by playing games: *Squish Time*, the *park*, the *yard*, the *club* and the *puzzles*!", true, true);
+                    break;
+                case "games2":
+                    v.Say("The better you play, the more *XP* you get!", true, true);
+                    break;
+                case "house":
+                {
+                    _allow = Nothing;
+                    v.Collage(false);
+                    var b = MenuBox("home");
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, b.HasValue && b.Value.Cx < _w / 2);
+                    if (b.HasValue) v.Hand(b.Value.Cx, b.Value.Cy); else v.Hand(null, null);
+                    v.Say("And level 2 opened *Cribfluf*: your very own house!");
+                    break;
+                }
+
                 case "end":
                     // (the steps after this one are the next phases: the app runs as before from here)
                     _allow = null;
@@ -596,7 +647,29 @@ namespace SquishSquad.App
                     // (the Shop's way out plays over the menu: Characters once it's gone)
                     if (m != null && m.TutorialCanStart && Since > 300) Go("chars");
                     break;
-                case "chars": if (tap) Go("end"); break;
+                case "chars": if (tap) { _step = 3; Go(Step3Start()); } break;
+
+                // step 3
+                case "xp": if (tap) { GiveXp(); Go("xp-wait"); } break;
+                case "xp-wait":
+                {
+                    if (m == null) break;
+                    // (the XP written first: the server's levelClaim reads it; a write that doesn't come back in 8 s: on anyway)
+                    bool written = _xpWrite == null || _xpWrite.IsCompleted;
+                    if ((written && Since > 500) || Since > 8000)
+                    {
+                        if (m.TutorialLevelUp(1, 2)) Go("levelup");
+                        else if (Since > 12000) Go("level");   // (it can't come up: on without it)
+                    }
+                    break;
+                }
+                case "levelup":
+                    if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400 && m.TutorialCanStart) Go("level");
+                    break;
+                case "level": if (tap) Go("games"); break;
+                case "games": if (tap && Since > 500) Go("games2"); break;
+                case "games2": if (tap) Go("house"); break;
+                case "house": if (tap && Since > 400) Go("end"); break;
             }
         }
 
@@ -649,6 +722,14 @@ namespace SquishSquad.App
         }
         static bool ChestBought => TutorialSteps.ChestPaid(CharactersPageLink.Get()?.Profile);
 
+        // where step 3 starts (again, after a restart): the XP not given yet, LEVEL UP not collected yet, or after it
+        static string Step3Start()
+        {
+            var p = CharactersPageLink.Get()?.Profile;
+            if (PerfLab.Tut >= 0 || p == null || !TutorialSteps.XpPaid(p)) return "xp";
+            return TutorialSteps.LevelClaimed(p, 2) ? "level" : "xp-wait";
+        }
+
         TutBox? CardBox()
         {
             var r = MenuScreen.Instance?.ParkCardRect();
@@ -685,6 +766,20 @@ namespace SquishSquad.App
                 _paying = true;
             }
             _ = p.Fb.Data.UpdateProfile(p.Uid, f);
+        }
+
+        // step 3's XP: what takes the player to level 2 (XpToReach(2), 200 from none; the Squish Time game's XP counted
+        // in), with its mark, in one write (never twice). The server's levelClaim then pays level 2's prize (300 coins).
+        System.Threading.Tasks.Task _xpWrite;
+        void GiveXp()
+        {
+            _xpWrite = null;
+            var p = CharactersPageLink.Get();
+            if (PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid) || p.Profile == null || TutorialSteps.XpPaid(p.Profile)) return;
+            double need = Math.Max(0, Math.Ceiling(HudValues.XpToReach(2) - HudValues.PxpOf(p.Profile)));
+            var f = p.Fb.Data.XpFields(p.Profile, need, HudValues.PlayerLevel(HudValues.PxpOf(p.Profile)).level < 2 ? 2 : (double?)null);
+            f["tutPaid.xp2"] = true;
+            _xpWrite = p.Fb.Data.UpdateProfile(p.Uid, f);
         }
 
         // the step reached (nothing written offline / in the lab)

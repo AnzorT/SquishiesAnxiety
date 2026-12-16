@@ -250,7 +250,7 @@ namespace SquishSquad.Screens
         public void EndGift() { if (_giftAt >= 0 && _endAt < 0) _endAt = Now; }
 
         // ---- a frame's pieces -------------------------------------------------------------------------------------------------
-        public bool Showing => DimShown || !GuideOut || _bubbleOp.At(Now) > 0.01 || _handOp.At(Now) > 0.01 || _goalOp.At(Now) > 0.01 || _giftAt >= 0;
+        public bool Showing => DimShown || !GuideOut || _bubbleOp.At(Now) > 0.01 || _handOp.At(Now) > 0.01 || _goalOp.At(Now) > 0.01 || _giftAt >= 0 || _colAt >= 0;
 
         public List<ScreenPiece> Pieces()
         {
@@ -258,6 +258,7 @@ namespace SquishSquad.Screens
             list.Clear();
             double now = Now;
             DimPieces(list, now);
+            CollagePieces(list, now);
             GiftPieces(list, now);
             GoalPieces(list, now);
             GuidePieces(list, now);
@@ -537,6 +538,36 @@ namespace SquishSquad.Screens
             (64, 62, 30, false), (94, 64, 30, false), (40, 66, 26, false), (120, 66, 26, false), (82, 58, 28, true), (110, 58, 24, true), (50, 58, 24, true),
         };
         static readonly (float x, float y, double phase, float s)[] Twinkles = { (-6, 40, 0, 1), (166, 30, 0.35, 0.8f), (150, 120, 0.6, 0.9f), (2, 118, 0.8, 0.7f), (128, -4, 0.2, 0.75f) };
+        // ---- the games collage (step 3: how XP is earned) ------------------------------------------------------------------
+        /// <summary>The collage of the game cards (Squish Time, the park, the yard, the club, the puzzles: tools/unity/tutorial/
+        /// xp-collage.py), 1240 x 760 px, ~1 MB as bytes: decoded ahead (DecodeAhead) and let go as it goes (OPTIMIZATION.md).</summary>
+        public const string CollagePic = "Tutorial/xp-games.png";
+        const float CollageW = 440, CollageH = 270;
+        double _colAt = -1, _colEnd = -1;
+        /// <summary>Lets a picture go (the host's ScreenHost.ForgetPictures): the collage's, once it's gone.</summary>
+        public Action<string> Forget;
+        /// <summary>The collage pops in on the dim, left of the guide (he's on the right, his bubble over his head); off: it goes.</summary>
+        public void Collage(bool on)
+        {
+            if (on) { if (_colAt < 0 || _colEnd >= 0) { _colAt = Now; _colEnd = -1; } }
+            else if (_colAt >= 0 && _colEnd < 0) _colEnd = Now;
+        }
+
+        void CollagePieces(List<ScreenPiece> list, double now)
+        {
+            if (_colAt < 0) return;
+            double end = _colEnd >= 0 ? Math.Min(1, (now - _colEnd) / 260) : 0;
+            if (end >= 1) { _colAt = _colEnd = -1; Forget?.Invoke(CollagePic); return; }
+            double s = now - _colAt;
+            float a = (float)(Math.Min(1, s / 220) * (1 - end));
+            double k = (s < 420 ? 0.72 + 0.28 * BackOut(s / 420) : 1) * (1 - 0.08 * end);
+            // left of the high bubble (BubbleHighW at the right edge), as big as fits
+            float w = Math.Min(CollageW, Math.Min(W - BubbleHighW - 8 - 28, (H - 40) * CollageW / CollageH)), h = w * CollageH / CollageW;
+            float x = Math.Max(14, (W - BubbleHighW - 8 - w) / 2), y = (H - h) / 2 - 6;
+            var m = Affine.Translate(x, y) * About(w, h, Affine.ScaleBy(k, k) * Affine.Rotate(-1.5 * (1 - Math.Min(1, s / 420))));
+            list.Add(new ScreenPiece { Id = "tut-collage", Picture = CollagePic, W = w, H = h, Opacity = a, Transform = m, Margin = 0 });
+        }
+
         static readonly string[] HeapIds = MakeIds("tut-heap", 12), TwinkleIds = MakeIds("tut-twinkle", 5);
         static string[] MakeIds(string p, int n) { var a = new string[n]; for (int i = 0; i < n; i++) a[i] = p + i; return a; }
 

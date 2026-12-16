@@ -150,6 +150,8 @@ function picture(uri) {
   return name;
 }
 
+const ROOM_LEVELS = { kitchen: 3, bathroom: 4, bedroom: 5 };
+
 async function main() {
   const fixtures = loadFixtures().filter(f => !ONLY || f.name === ONLY);
   const b = await launch();
@@ -162,6 +164,9 @@ async function main() {
     const H = await openHouse(b, fx, { room: fx.room || 'living' });
     // every write of the save, with the virtual time (the first one is the house as loaded)
     await H.ready();
+    // the rooms' levels as the Unity port has them (TUTORIAL_PLAN, 2026-12-16: the first-run tutorial opens the kitchen at
+    // level 3, the bedroom at 5; the web page's are 2 and 6): the catalog's `unlock` and the shells' door-lock keys
+    await H.page.evaluate(L => { const R = window.__sh.X.ROOMS; for (const k in L) if (R[k]) R[k].unlock = L[k]; }, ROOM_LEVELS);
     await H.frames(1, 0);
     // the menu's framing (Main Menu.dc.html .mm-house-in): the 852 x 393 house box scaled to the menu frame's width
     // (bare menu frame = the whole screen, 832 x 384 on the A15): scale((832 / 852).toFixed(4)) from the top-left

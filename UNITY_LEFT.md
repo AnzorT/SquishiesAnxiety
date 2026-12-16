@@ -3,7 +3,7 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
-## The first-run tutorial, steps 0-2, and Squish Time's tap / hold coins (2026-12-15, branch `claude/eloquent-feynman-tmjvjm`)
+## The first-run tutorial, steps 0-3, and Squish Time's tap / hold coins (2026-12-15/16, branch `claude/eloquent-feynman-tmjvjm`)
 
 The plan, agreed with the user: `TUTORIAL_PLAN.md` (its "Built so far" lists the files). Built: steps 0 (Mittens says
 hi; the menu shows 0 coins and 0 gems till the welcome gift, a treasure chest, bursts open in a white flash: then 200
@@ -11,13 +11,18 @@ and 600; new accounts start with 0 coins, the gift paying the first 200) and 1 (
 Time, 2D only → earn 100 coins → back) and 2 (home from the park → the Shop on the Snack Shack's page, its chests and
 rarities → a Snack Shack Common for 300 coins, its drop forced by the `squad` function: a Snack Shack common the player
 hasn't got, 1 of 5, never upgraded, once: `tutPaid.chest` → the card and its copies' bar → COLLECT → home, Characters
-lit). New accounts get `tut = "0"` (`UserData.CreateUserProfile`, the OAuth
+lit) and 3 (2026-12-16: "This is your *level*", +200 XP written with `tutPaid.xp2` → LEVEL UP 1 → 2 over the menu,
+its cards the level's 300 coins and **Cribfluf** (new card `room-cribfluf`), COLLECT claims them on the server as ever
+→ the games collage (`Resources/Tutorial/xp-games.png.bytes`, `tools/unity/tutorial/xp-collage.py`) → CRIBFLUF lit).
+**The rooms' levels moved**: Cribfluf 2 (the menu's CRIBFLUF says "Cribfluf opens at level 2" below it), kitchen 3
+(was 2), bathroom 4, bedroom 5 (was 6), in `house-cat.json`, `levelpass.json`'s rows, `HeadingNight.ROOMS` and
+`export-house.mjs` (`ROOM_LEVELS`); a room once open stays open (`HouseSave.IsOpen` no longer checks the level). New accounts get `tut = "0"` (`UserData.CreateUserProfile`, the OAuth
 profile in `functions/index.js`); existing accounts have none and never see it. **Squish Time coins** for everyone:
 +1 a tap, +2 a hold (~0.5 s, once a press), taps counted at most 3 a second (`SquishRules.TapPay`); the jab
 punishment is off during the tutorial. **Deploy the Cloud Functions** (`functions/index.js`: 0 coins at sign-up;
-`functions/squad.js`: the tutorial's chest) for the server side to match. Left: steps 3-8, the game changes (level
+`functions/squad.js`: the tutorial's chest) for the server side to match. Left: steps 4-8, the game changes (level
 rewards, need-bar gating), the mini games' video popup, and **no Galaxy A15 numbers yet** (measure with
-`tools/unity/perf/lab.sh` and `tut=0` / `tut=2`; step 2 in the lab is offline: its chest can't be bought there).
+`tools/unity/perf/lab.sh` and `tut=0` / `tut=2` / `tut=3`; step 2 in the lab is offline: its chest can't be bought there).
 
 ## Daily Challenges: redesigned, 100 coins a challenge and 500 for all, the popup, the claim (2026-12-15, branch `claude/eloquent-davinci-h9b8cp`)
 

@@ -47,6 +47,7 @@ static partial class Program
         if (mode == "emu") return await Emu.Run();
         if (mode == "vaultwalk") return VaultWalk(args.Length > 1 ? args[1] : null, args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 250);
         if (mode == "render") return Render(args.Length > 1 ? args[1] : "shop-render", args.Skip(2).ToArray());
+        if (mode == "card") return Card(args[1], args[2], args[3], args[4]);
         if (mode == "tut") return TutShop(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 100, args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1);
         if (mode == "journey") return Journey(args[1], args.Length > 2 ? int.Parse(args[2]) : 3);
         if (mode == "jarframes") return JarFrames(args.Length > 1 ? args[1] : "shop-jar", args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 120);

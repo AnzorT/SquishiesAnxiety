@@ -63,6 +63,7 @@ static partial class Program
             // screenshots, a part each, as App/Tutorial drives it: Mittens's still stands in for his live rig
             case "scr-tut-all": { var tp = TutPreview.All(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
+            case "scr-tut-xp": case "scr-tut-games": case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
@@ -173,6 +174,28 @@ static partial class Program
                     v.Goal("Earn 100 coins", 0, 100);
                     for (int i = 1; i <= 8; i++) { int n = i * 5; t.SetTimeout(() => v.Goal("Earn 100 coins", n, 100), 300 + i * 150); }
                     break;
+                // step 3 (2026-12-16): the level crest, the games collage, CRIBFLUF (menu.json's tap boxes, px / 2.8125)
+                case "scr-tut-xp":
+                {
+                    p.Coins = "100"; p.Gems = "600";
+                    var b = new TutBox(1982.75f / 2.8125f, 766.72f / 2.8125f, 324.27f / 2.8125f, 296.79f / 2.8125f);
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, false);
+                    t.SetTimeout(() => v.Say("This is your *level*. Here's a bonus: *200 XP* to reach *level 2*!"), 300);
+                    break;
+                }
+                case "scr-tut-games":
+                    p.Coins = "400"; p.Gems = "600";
+                    v.Dim(true); v.ShowGuide(true, true); v.Collage(true);
+                    t.SetTimeout(() => v.Say("Earn *XP* by playing games: *Squish Time*, the *park*, the *yard*, the *club* and the *puzzles*!", true, true), 300);
+                    break;
+                case "scr-tut-house":
+                {
+                    p.Coins = "400"; p.Gems = "600";
+                    var b = new TutBox(60.46f / 2.8125f, 38.47f / 2.8125f, 309.76f / 2.8125f, 82.44f / 2.8125f);
+                    v.Dim(true); v.Light(b); v.ShowGuide(true, true); v.Hand(b.Cx, b.Cy);
+                    t.SetTimeout(() => v.Say("And level 2 opened *Cribfluf*: your very own house!"), 300);
+                    break;
+                }
                 case "scr-tut-back":
                 {
                     var b = new TutBox(12, 10, 46, 46);
