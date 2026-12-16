@@ -142,6 +142,25 @@ namespace SquishSquad.Screens
             if (_built) BuildTab();
         }
 
+        // ---- what the first-run tutorial reads (App/Tutorial.cs, step 2) ----------------------------------------------------
+        /// <summary>A hit's box ("buy:snack:common", "art:snack:rare", "back", ...) in dp, as last drawn, or null.</summary>
+        public TutBox? BoxOf(string hit)
+        {
+            var b = _hits.Box(hit);
+            return b.HasValue ? new TutBox(b.Value.x * K, b.Value.y * K, b.Value.w * K, b.Value.h * K) : (TutBox?)null;
+        }
+        /// <summary>The Chests tab on a group's page, at once (no slide).</summary>
+        public void ShowGroup(string gk)
+        {
+            GoTab("chests");
+            int i = Pages.FindIndex(g => g.K == gk);
+            if (i < 0) return;
+            StopPaging();
+            _page = _at = _lastAt = i; _pageX = i;
+        }
+        /// <summary>The chests' pages are still (not sliding, not dragged) and the tab is built.</summary>
+        public bool Still => _built && !_sliding && !_dragging && _sheet == null;
+
         // ---- the pointer -----------------------------------------------------------------------------------------------------
         float _downX, _downY;
         bool _down, _dragging;

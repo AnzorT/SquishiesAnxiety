@@ -129,11 +129,29 @@ A skip after the feeding game: level 5 with 430 coins, the tub and bed free.
   Mittens (the live rig, idle, mouth and paws moving while he talks), the bubble with the typed line, the goal bar,
   the welcome gift (a treasure chest that shakes and bursts open in a white flash; the menu's wallet shows 0 and 0
   till then: `HudValues.Shown`, `TutorialSteps.GiftWaiting`).
-- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` = 1 (a player saved past it, `tut` = "2",
-  plays on as before and picks the tutorial up at step 2 once it's built). Accounts with no `tut` never get it.
+- `Screens/Tutorial/TutorialSteps.cs`: `tut` → step; `LastBuilt` (2 since phase 2: a player saved past it plays on
+  as before and picks the tutorial up at that step once it's built). Accounts with no `tut` never get it.
 - Settings → developer → "Replay tutorial" (writes `tut = start`).
 - Lab: `tut=0` / `tut=1` in the PerfLab params starts that step without the profile.
 - Offline previews: `scr-tut-hi`, `-gift`, `-play`, `-cards`, `-goal`, `-back`, `scr-tut-all` (the whole of steps 0-1).
+
+**Phase 2 (2026-12-15): step 2, the Shop.**
+- `App/Tutorial.cs`: step 1 goes straight on into step 2: the park's back lit (`MenuScreen.ParkBackRect`), then SHOP;
+  the Shop opens on the Snack Shack's page (`ShopView.ShowGroup`), its chests lit and explained (groups, rarities),
+  OPEN on the Common lit (`ShopView.BoxOf`, the Shop's own hit boxes), the smash tapped anywhere (it says how itself),
+  the card lit with its name, then its copies' bar ("Collect 5 cards...", the rarities' counts), COLLECT lit, the Shop's
+  back, and on the menu CHARACTERS lit (any tap ends the step). `tut` = "3" once the card shows; a restart before that
+  goes back to SHOP (the chest bought already: straight to the Shop's back / Characters).
+- The forced drop is the server's (`functions/squad.js` `tutorialPick`): a `groupChest` for Snack Shack Common while
+  `tut` is "2" holds a Snack Shack common the player has neither unlocked nor found a copy of, no upgrade, once
+  (`tutPaid.chest`, written with it). Tests: `functions/squad.test.js`.
+- Every screen of `Screens/` (ScreenViewHost) now skips the tutorial's presses (`Tutorial.Blocks`) and Android's back
+  (`BlocksBack`); `ScreenViewHost.Settled` (built, its loading screen gone). `ShopScreen.Current` / `.Opening`,
+  `ChestSmashView.Result` / `CardBox` / `SideBox` / `CollectReady` for the tutorial to read.
+- The guide's bubble can sit over his head at the screen's edge (`Say(..., high: true)`), clear of the card.
+- Offline: `dotnet tools/unity/shop-test/bin/Release/net8.0/ShopTest.dll tut <dir> [every ms] [scale]` runs step 2 on
+  the real Shop and chest code (frames and a still of each part; `TUT_LAYER` / `TUT_RIGLOG` as screens-test's, for the
+  live rig).
 
 ## Still open
 

@@ -309,6 +309,13 @@ namespace SquishSquad.Screens
         /// <summary>(for the tests: the reveal is up; where COLLECT is)</summary>
         public bool Revealed => _reveal >= 0;
         public Frame CollectBox => _collectBox;
+        /// <summary>(the first-run tutorial, App/Tutorial.cs) what came out; the card's box and the left column's (what
+        /// came, its copies' bar), dp, as last drawn (W 0: not yet); COLLECT up and working.</summary>
+        public Reward Result => _reward;
+        public Frame CardBox => _cardBox;
+        public Frame SideBox => _sideBox;
+        public bool CollectReady => _reveal >= 0 && _sideAt > -2 && (_mg == null || _mg.Side) && _collectBox.W > 0 && _t.Now - _reveal > 1200;
+        Frame _cardBox, _sideBox;
 
         void Tap(float x, float y)
         {
@@ -752,6 +759,7 @@ namespace SquishSquad.Screens
                 double sm = now - mg.BurstAt;
                 shake = Affine.Translate(Kf(sm, 420, 0, at, new[] { 0.0, -8, 7, -6, 5, -3, 2, 0 }, Linear), Kf(sm, 420, 0, at, new[] { 0.0, 5, -6, -3, 4, 2, -1, 0 }, Linear));
             }
+            _cardBox = new Frame(colM, mainY, cw, ch);
             if (!unlock) RevealCard(list, rw, colM, mainY, cw, ms, fade, shake);
             else Hero(list, rw, colM, mainY, cw, now, fade, shake, sideOn ? sms : -1);
             if (sideOn)
@@ -839,6 +847,8 @@ namespace SquishSquad.Screens
                 items.Add(new Item { Id = "rvPity", W = pw, H = ph, Anim = m => (1f, Affine.Identity), Draw = (s, x) => pf.Draw(s, x, 0, pw) });
             }
             float sumH = items.Sum(i => i.H) + 12 * Math.Max(0, items.Count - 1), yy = 12 + (H - 24 - sumH) / 2;
+            float sideW = items.Count > 0 ? items.Max(i => i.W) : 0;
+            _sideBox = new Frame(col1 + SideW / 2 - sideW / 2, yy, sideW, sumH);
             foreach (var it in items)
             {
                 var s = new UiSvg(it.W, it.H);

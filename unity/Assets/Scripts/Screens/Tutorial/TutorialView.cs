@@ -129,7 +129,8 @@ namespace SquishSquad.Screens
 
         static readonly TextStyle SayT = T(Heavy, 15.5f, INK, 0, 21);
         static readonly TextStyle SayHi = T(Black, 15.5f, "#e8620c", 0, 21);
-        const float BubbleMaxW = 300, BubblePadX = 16, BubblePadY = 11;
+        const float BubbleMaxW = 300, BubbleHighW = 250, BubblePadX = 16, BubblePadY = 11;
+        bool _high;
         const double CharMs = 26;
         string _say;
         double _sayAt;
@@ -142,13 +143,14 @@ namespace SquishSquad.Screens
         readonly Ease _bubbleOp = new Ease(0);
 
         /// <summary>The guide says `text` (it types out; *words* in orange). `waitTap`: the little arrow that asks for a tap
-        /// shows once it's typed. Null: the bubble goes.</summary>
-        public void Say(string text, bool waitTap = true)
+        /// shows once it's typed. `high`: the bubble over his head at the screen's edge (narrower), clear of what's in the
+        /// middle (the chest's card). Null: the bubble goes.</summary>
+        public void Say(string text, bool waitTap = true, bool high = false)
         {
             _waitTap = waitTap;
             if (text == null) { _bubbleOp.Go(0, Now, 180); return; }
-            if (text == _say && _bubbleOp.To > 0) return;
-            _say = text; _sayAt = Now;
+            if (text == _say && high == _high && _bubbleOp.To > 0) return;
+            _say = text; _sayAt = Now; _high = high;
             // (he's still coming in: the line starts once he's there)
             double gi = _guideIn.At(Now);
             if (_guideIn.To > 0 && gi < 0.6) _sayAt += 420 * (1 - gi);
@@ -157,7 +159,8 @@ namespace SquishSquad.Screens
             for (int i = 0; i < parts.Length; i++) if (parts[i].Length > 0) runs.Add(new Run(parts[i], i % 2 == 1 ? SayHi : SayT));
             _flow = new TextFlow(SayT, 0, runs.ToArray());
             float max = _flow.MaxContent();
-            _lines = _flow.Lines(max <= BubbleMaxW ? float.NaN : BubbleMaxW);
+            float maxW = high ? BubbleHighW : BubbleMaxW;
+            _lines = _flow.Lines(max <= maxW ? float.NaN : maxW);
             _lineChars = new int[_lines.Count];
             _chars = 0;
             float lw = 0;
@@ -180,6 +183,7 @@ namespace SquishSquad.Screens
         // the bubble's box: by the guide's mouth, toward the middle of the screen
         TutBox BubbleBox(float gx)
         {
+            if (_high) return new TutBox(_right ? W - 8 - _bw : 8, GuideY + 30 - _bh, _bw, _bh);
             float mouthY = GuideY + GuideS * 0.40f;
             float y = Math.Max(8, mouthY - _bh * 0.78f - 10);
             float x = _right ? gx + GuideS * 0.20f - _bw : gx + GuideS * 0.80f;
@@ -395,8 +399,12 @@ namespace SquishSquad.Screens
             double k = s < 240 ? 0.6 + 0.4 * BackOut(s / 240) : 1;
             float tx = _right ? b.X + b.W - 6 : b.X + 6, ty = b.Y + b.H + 12;
             var pop = Affine.Translate(tx, ty) * Affine.ScaleBy(k, k) * Affine.Translate(-tx, -ty);
-            string key = _say + "|" + _right;
-            list.Add(_kept.Piece("tut-bubble", key, () => Bubble(b.W, b.H, _right), 0, 0, a, pop * Affine.Translate(b.X, b.Y), 14));
+            // (high: its tail down to his head)
+            float? tailAt = _high ? Math.Max(30, Math.Min(b.W - 30, gx + GuideS * 0.5f - b.X)) : (float?)null;
+            if (tailAt.HasValue) { tx = b.X + tailAt.Value; }
+            pop = Affine.Translate(tx, ty) * Affine.ScaleBy(k, k) * Affine.Translate(-tx, -ty);
+            string key = _say + "|" + _right + "|" + _high;
+            list.Add(_kept.Piece("tut-bubble", key, () => Bubble(b.W, b.H, _right, tailAt), 0, 0, a, pop * Affine.Translate(b.X, b.Y), 14));
             // the lines, typed out (each drawn whole, cut to what's typed)
             int typed = (int)Math.Max(0, (s - 60) / CharMs);
             float lh = _flow.LineHeight;
@@ -446,10 +454,11 @@ namespace SquishSquad.Screens
         }
 
         // the bubble: white, the ink outline and lip, a tail toward his mouth
-        static UiSvg Bubble(float w, float h, bool right)
+        static UiSvg Bubble(float w, float h, bool right, float? tailAt = null)
         {
             var s = new UiSvg(w, h);
             float tx0 = right ? w - 40 : 22, tx1 = right ? w - 18 : 44, tipX = right ? w + 12 : -12, tipY = h + 16;
+            if (tailAt.HasValue) { tx0 = tailAt.Value - 11; tx1 = tailAt.Value + 11; tipX = tailAt.Value + (right ? 4 : -4); tipY = h + 14; }
             string tail = $"M{F(tx0)} {F(h - 6)} L{F(tipX)} {F(tipY)} L{F(tx1)} {F(h - 6)} Z";
             s.Raw($"<path d=\"{tail}\" fill=\"{INK}\" stroke=\"{INK}\" stroke-width=\"5\" stroke-linejoin=\"round\"/>");
             s.Box(-2.5f, 0.5f, w + 5, h + 4, new BoxStyle { Radius = 19, Background = INK });

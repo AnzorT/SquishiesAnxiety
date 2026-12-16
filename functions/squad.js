@@ -812,6 +812,20 @@ function levelClaimAll(p, args) {
   return { set, result: { results } };
 }
 
+// The first-run tutorial's chest (the app's step 2, TUTORIAL_PLAN.md): the
+// Snack Shack Common bought while the profile's `tut` is "2" holds a Snack Shack
+// common the player has neither unlocked nor found a copy of, never upgraded;
+// once (`tutPaid.chest`). Null: an ordinary chest.
+const TUT_CHEST = { step: '2', group: 'snack', size: 'common' };
+function tutorialPick(p, group, size, args) {
+  if (String(p.tut) !== TUT_CHEST.step || group !== TUT_CHEST.group || size !== TUT_CHEST.size) return null;
+  if (p.tutPaid && p.tutPaid.chest) return null;
+  const copies = p.copies || {};
+  const pool = chestPool(group, size, args.artIds || [], args.setRewards, args.rainbow).filter((c) => !owns(p, c.id) && !num(copies[c.id]));
+  if (!pool.length) return null;
+  return pool[Math.floor((args.random || Math.random)() * pool.length)].id;
+}
+
 // Buying a group chest of a size (of a group that's out): it opens at once.
 // (No Rainbow one while those are earned: RAINBOW.)
 function groupChest(p, args) {
@@ -823,6 +837,8 @@ function groupChest(p, args) {
   const T = SIZES[SIZE_I[size]];
   const paid = pay(p, T.price.cur, T.price.n);
   if (!paid) return bad(T.price.cur === 'gems' ? 'not_enough_gems' : 'not_enough_coins');
+  const tut = tutorialPick(p, group, size, args);
+  if (tut) return openGroup({ ...p, ...paid }, group, size, { ...args, fixed: tut }, { ...paid, 'tutPaid.chest': true });
   return openGroup({ ...p, ...paid }, group, size, args, paid);
 }
 

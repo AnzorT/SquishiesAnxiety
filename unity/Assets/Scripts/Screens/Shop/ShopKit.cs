@@ -107,5 +107,11 @@ namespace SquishSquad.Screens
             }
             return null;
         }
+        /// <summary>The box of the hit `id` (the one drawn last, as At finds it), or null.</summary>
+        public (float x, float y, float w, float h)? Box(string id)
+        {
+            for (int i = _l.Count - 1; i >= 0; i--) if (_l[i].id == id) return (_l[i].x, _l[i].y, _l[i].w, _l[i].h);
+            return null;
+        }
     }
 }
