@@ -18,6 +18,10 @@ static class CardsTest
     static Card Build(string name)
     {
         const float W = 832, H = 384;
+        // "<card>-banner": the card with the banner ad's room kept under it (2026-12-16: AdHook.BannerRoom)
+        bool banner = name.EndsWith("-banner");
+        SquishSquad.Ui.AdHook.BannerAllowed = () => banner;
+        if (banner) name = name.Substring(0, name.Length - 7);
         var before = new XpLevel(6, 560, 700);
         var res = new SdCards.Result { Stars = 2, Perfect = false, Ms = 83000, Mistakes = 1, LevelCoins = 90, Xp = 40, LevelUps = 1, Unlocked = true, Before = before, After = new XpLevel(7, 40, 800) };
         switch (name)

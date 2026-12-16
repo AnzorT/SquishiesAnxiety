@@ -24,6 +24,8 @@ public static partial class Program
     public static int Main(string[] args)
     {
         SquishSquad.Games.Park.SqueezeGame.TestRunner = Environment.GetEnvironmentVariable("VRUNNER");
+        // BANNER=1: the banner ad's room kept under the results card (2026-12-16: AdHook.BannerRoom)
+        if (Environment.GetEnvironmentVariable("BANNER") == "1") AdHook.BannerAllowed = () => true;
         var opts = new JsonSerializerOptions { IncludeFields = true };
         UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);

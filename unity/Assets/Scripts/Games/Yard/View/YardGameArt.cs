@@ -998,6 +998,11 @@ namespace SquishSquad.Games.Yard.View
             double w = Math.Min(ovW * 0.60, Math.Max(ovW * 0.46, contentW + 2 * padX + 2 * b)), cw = w - 2 * padX - 2 * b;
             double h = 2 * b + padT + titleH + starsRow + scoreH + 1 * Cq + Lh(sub) + 2.4 * Cq + coinsH + 3.6 * Cq + bh + padB;
             double x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2;
+            // the banner ad under it while it's up (2026-12-16, the user: the park and yard games' end screens; App/Ads.cs):
+            // the card kept above the ad's room (AdHook.BannerRoom, dp: page units are G.K dp)
+            AdHook.AskBanner();
+            double clear = G.SH / G.K - AdHook.BannerRoom / G.K;
+            if (y + h > clear) y = Math.Max(G.FY + 1 * Cq, clear - h);
             double yStars = b + padT + titleH + 2 * Cq, yScore = b + padT + titleH + starsRow, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + 3.6 * Cq;
             double rx = b + padX + (cw - rowW) / 2;
             var hitX = new List<double>(); { double xx = rx; for (int i = 0; i < bws.Count; i++) { hitX.Add(xx); xx += bws[i] + (labels[i] == null ? gap * (1 - gq) : gap); } }
