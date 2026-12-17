@@ -36,6 +36,14 @@ static class HopLevelFlow
         var shots = Environment.GetEnvironmentVariable("HOP_SHOTS");
         Console.WriteLine("Squish Hop: a level's rescue, gate and twist intro");
 
+        // ---- the stars and the hints (the user, 2026-12-17: "take a star away after 3 hints") -----------------------------
+        Check(Engine.StarsFor(0, 3) == 3, "no RETRY, 3 hints: 3 stars");
+        Check(Engine.StarsFor(0, 4) == 2, "no RETRY, a 4th hint: 2 stars");
+        Check(Engine.StarsFor(2, 3) == 2 && Engine.StarsFor(2, 4) == 1, "a RETRY: 2 stars, with a 4th hint 1");
+        Check(Engine.StarsFor(5, 9) == 1, "never below 1");
+        Check(Levels.AfterLevel(Program.Player(), Levels.LevelSpec(3), new HopResult { Hinted = true, Hints = 4 }).Stars == 2, "a win with 4 hints pays 2 stars");
+        Check(Levels.AfterLevel(Program.Player(), Levels.LevelSpec(3), new HopResult { Hinted = true }).Stars == 3, "a win with a hint (not counted): 3 stars");
+
         // ---- level 3: stuck, the rescue, NO THANKS, STUCK!, RETRY; stuck again, SAVE IT, the win ----------------------------
         {
             var tk = new Ticker(0);
