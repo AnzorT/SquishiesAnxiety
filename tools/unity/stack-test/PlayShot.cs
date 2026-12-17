@@ -15,7 +15,11 @@ using UnityEngine;
 
 static class PlayShot
 {
-    public static int Run(string outPng, int lv, Func<string, string> res)
+    public static int Run(string outPng, int lv, Func<string, string> res) => Run(outPng, lv, res, null, 2340, 1080, 2);
+
+    /// <summary>(TwistShots) level `lv` after `moves` of the engine's best moves, cut to `crop` (dp; null: the whole
+    /// screen), W x H px.</summary>
+    public static int Run(string outPng, int lv, Func<string, string> res, (double x, double y, double w, double h)? crop, int W, int H, int moves)
     {
         Fx.LikeWeb = true;
         Card.LoadXml = n => File.ReadAllText(res("Cards/" + n + ".xml"));
@@ -39,6 +43,7 @@ static class PlayShot
             ["coins"] = 100.0, ["gems"] = 600.0, ["ownedIds"] = new List<object> { "1" },
             ["stack"] = new Dictionary<string, object> { ["seen"] = true, ["lv"] = (double)lv },
         };
+        long seq0 = UiPiece.All.Count == 0 ? -1 : UiPiece.All.Max(p => p.Seq);   // (only this level's pieces: TwistShots runs several)
         var g = StackGame.Create(new GameObject("root").transform, lv, 2340, 1080);
         g.Save = false;
         g.Init(0);
@@ -47,7 +52,7 @@ static class PlayShot
         Run(5000);
         Console.WriteLine($"phase {g.Phase} after 5 s");
         var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < moves; i++)
         {
             var pos = (int[])typeof(StackGame).GetField("_pos", bf).GetValue(g);
             var pz = (Puzzle)typeof(StackGame).GetField("_puzzle", bf).GetValue(g);
@@ -57,8 +62,12 @@ static class PlayShot
             Run(1500);
         }
         Console.WriteLine($"phase {g.Phase} at {now} ms");
-        var svg = Screen();
-        const int W = 2340, H = 1080;
+        var svg = Screen(seq0);
+        if (crop is { } c)
+        {
+            string F(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{F(c.w)}\" height=\"{F(c.h)}\" viewBox=\"{F(c.x)} {F(c.y)} {F(c.w)} {F(c.h)}\">" + svg.Substring(svg.IndexOf('>') + 1);
+        }
         var images = new Dictionary<string, (int, int, float[])>();
         (int, int, float[]) Load(string href)
         {
@@ -85,11 +94,11 @@ static class PlayShot
     }
 
     // as Blitz.cs's Screen: every piece on screen, in sorting order, as UiPiece shows it
-    static string Screen()
+    static string Screen(long seq0)
     {
         var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"832\" height=\"384\" viewBox=\"0 0 832 384\">");
         int n = 0;
-        foreach (var p in UiPiece.All.Where(p => !p.Destroyed && p.Visible && p.Opacity > 0 && (p.Markup != null || p.Picture != null)).OrderBy(p => p.Order).ThenBy(p => p.Seq))
+        foreach (var p in UiPiece.All.Where(p => p.Seq > seq0 && !p.Destroyed && p.Visible && p.Opacity > 0 && (p.Markup != null || p.Picture != null)).OrderBy(p => p.Order).ThenBy(p => p.Seq))
         {
             var m = p.Transform;
             var op = p.Opacity < 1 ? $" opacity=\"{R(p.Opacity)}\"" : "";

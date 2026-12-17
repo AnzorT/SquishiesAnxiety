@@ -676,7 +676,7 @@ namespace SquishSquad.Games.Stack
         readonly List<(Card card, int rank)> _cards = new List<(Card, int)>();   // on screen (closing ones too), bottom first
         CardPieces _cardPieces;
         bool _paused;
-        const int RESULT = 0, FAIL = 1, PAUSE = 2, HINT = 3, BLITZ_RULES = 4;   // Game.js's order: a later one shows over an earlier one
+        const int RESULT = 0, FAIL = 1, PAUSE = 2, HINT = 3, BLITZ_RULES = 4, NEWS = 1;   // Game.js's order: a later one shows over an earlier one
 
         Card Open(Card c, int rank)
         {
@@ -878,24 +878,30 @@ namespace SquishSquad.Games.Stack
             }
             Later(last + 560, () =>
             {
-                var rec = Levels.Record(Profile);
-                bool seen = rec.Best != null && rec.Best.ContainsKey(_spec.Lv.ToString());
-                var news = _spec.News != null && !seen ? NEWS(_spec.News) : (null, null);
-                if (news.Item1 == null) { StartPlay(); return; }
+                // a level that brings something new (the goal card, a 4th stump): its card (the user, 2026-12-16: a popup
+                // with a screenshot, in place of the words that came and went), the stumps waiting under it; once
+                var news = !_blitz && ShowNews ? Levels.NewsOf(_spec, Profile) : null;
+                if (news == null) { StartPlay(); return; }
                 Snd.Play("st_news");
-                Say(news.Item1, small: true, sub: news.Item2, hold: 1300, ink: "#0c5a9c");
-                Later(1750, StartPlay);
+                var (title, line) = Levels.NewsText(news);
+                int lv = _lv;
+                _news = Open(TwistShotCard.Build(W, H, TwistShotCard.NewAt(lv), title, "Stack/twists/" + news, line, () =>
+                {
+                    if (_news == null || lv != _lv) return;
+                    Close(ref _news);
+                    var met = new Dictionary<string, object> { { Levels.NewsField(news), true } };
+                    StackSave.Record(met);
+                    Apply(met);
+                    Later(250, StartPlay);
+                }), NEWS);
             });
         }
 
-        // (2026-12-12: the cushions are tree stumps now, in the words too)
-        static (string, string) NEWS(string k) => k switch
-        {
-            "picture" => ("GOAL CARD!", "Make the stumps look like the picture"),
-            "clock" => ("BEAT THE CLOCK!", "From now on, every level has a timer"),
-            "cushion" => ("A 4TH STUMP!", "Big towers move much faster now"),
-            _ => (null, null),
-        };
+        /// <summary>Tests: no new-difficulty card (play starts once the stumps are dealt).</summary>
+        public static bool ShowNews = true;
+        Card _news;
+        /// <summary>A new difficulty's card is up (tests).</summary>
+        public bool NewsUp => _news != null;
 
         void NewPuzzle()
         {
@@ -906,6 +912,7 @@ namespace SquishSquad.Games.Stack
             Close(ref _fail);
             Close(ref _pause);
             Close(ref _hintAsk);
+            Close(ref _news);
             _paused = false;
             var rec = Levels.Record(Profile);
             _spec = _blitz ? Levels.BlitzSpec(_idx, rec.BSkill) : Levels.LevelSpec(_lv, rec.Skill);

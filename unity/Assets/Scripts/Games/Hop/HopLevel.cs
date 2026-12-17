@@ -191,6 +191,8 @@ namespace SquishSquad.Games.Hop
             public bool Hinted, Busy, Over, Won, Feasible = true;
             // the RETRYs and rescues on this level (the stars: develop, 2026-11-16; RESTART went 2026-12-12)
             public int Takebacks;
+            // the hints on this level (more than Engine.FREE_HINTS: a star off)
+            public int Hints;
             public List<Action> Queue = new List<Action>();
             public int Shown;
             public int[] Life;
@@ -199,7 +201,7 @@ namespace SquishSquad.Games.Hop
         }
         readonly GState G = new GState();
 
-        struct ViewState { public int Hops, Moves, Left, Got, Cur, Takebacks; public bool Feasible, Hinted; }
+        struct ViewState { public int Hops, Moves, Left, Got, Cur, Takebacks, Hints; public bool Feasible, Hinted; }
         ViewState _view;
         int _shown, _playerZ = 10, _glow = -1, _glowKey;
         string _phase = "load";       // load | play | won | stuck
@@ -210,7 +212,7 @@ namespace SquishSquad.Games.Hop
 
         void Sync()
         {
-            _view = new ViewState { Hops = G.St.Hops, Moves = G.Moves.Count, Left = Engine.LeftOf(_board, G.St.Life), Got = G.St.Got, Cur = G.St.Cur, Feasible = G.Feasible, Hinted = G.Hinted, Takebacks = G.Takebacks };
+            _view = new ViewState { Hops = G.St.Hops, Moves = G.Moves.Count, Left = Engine.LeftOf(_board, G.St.Life), Got = G.St.Got, Cur = G.St.Cur, Feasible = G.Feasible, Hinted = G.Hinted, Takebacks = G.Takebacks, Hints = G.Hints };
         }
 
         // timers, cleared on a new go and on leaving
@@ -559,7 +561,7 @@ namespace SquishSquad.Games.Hop
 
         // ---- the hint -------------------------------------------------------------------------------------------------
         // HINT (2026-12-15, the user): the level's first for a rewarded ad (free with Remove Ads), then gems (HintOffer); no
-        // card first, no star off
+        // card first. Up to 3 cost no star, a 4th takes one off (2026-12-17: Engine.StarsFor), said as it's given
         readonly global::SquishSquad.Games.Shared.HintOffer _hints = new global::SquishSquad.Games.Shared.HintOffer();
         void AskHint()
         {
@@ -595,6 +597,7 @@ namespace SquishSquad.Games.Hop
                 CheerUp();
             }
             G.Hinted = true;
+            if (++G.Hints == Engine.FREE_HINTS + 1) Say("4th hint: one star less", small: true);
             int back = 0, d = -1;
             if (_spec.Sols == 1)
             {
@@ -661,7 +664,7 @@ namespace SquishSquad.Games.Hop
             });
             if (_blitz) { BlitzCleared(); return; }
             int left = Engine.LeftOf(_board, G.St.Life);
-            var outc = Levels.AfterLevel(Profile, _spec, new HopResult { Takebacks = G.Takebacks, Hinted = G.Hinted });
+            var outc = Levels.AfterLevel(Profile, _spec, new HopResult { Takebacks = G.Takebacks, Hinted = G.Hinted, Hints = G.Hints });
             HopSave.Paid(outc, Profile);   // (signed in: saveHop)
             Apply(outc.Update);
             var res = new HopCards.Result
@@ -730,7 +733,7 @@ namespace SquishSquad.Games.Hop
             G.Hist = new List<HopState>();
             G.Moves = new List<int>();
             G.OkAt = new List<bool> { true };
-            if (forget) { G.Hinted = false; G.Takebacks = 0; _hints.NewLevel(); }
+            if (forget) { G.Hinted = false; G.Hints = 0; G.Takebacks = 0; _hints.NewLevel(); }
             G.Over = false;
             G.Won = false;
             G.Busy = false;
@@ -1425,7 +1428,7 @@ namespace SquishSquad.Games.Hop
             {
                 // (2026-12-14, the user: the level widget "same as in stack's": "Level n" over the tier's chip, as Squish
                 // Stack has it, in place of the room's name)
-                Room = "Level " + _lv.ToString(System.Globalization.CultureInfo.InvariantCulture), Tier = _spec.Tier, Stars = Engine.StarsFor(_view.Takebacks + (_view.Feasible ? 0 : 1), _view.Hinted), NextBeat = nextBeat,
+                Room = "Level " + _lv.ToString(System.Globalization.CultureInfo.InvariantCulture), Tier = _spec.Tier, Stars = Engine.StarsFor(_view.Takebacks + (_view.Feasible ? 0 : 1), _view.Hints), NextBeat = nextBeat,
                 Beats = _spec.Beats, Dance = _room.Dance, Friends = _board.Friends.Length, ToOpen = toOpen,
             };
             if (_blitz)

@@ -6,6 +6,8 @@
 //   dotnet run -c Release --project tools/unity/feed-test -- video <dir> [key] [food,food]   a played session on the compiled rig (Creatures/Js:
 //                                                                          the creature as Unity draws it): <dir>/f-NNNN.svg, a frame
 //                                                                          every 33 ms; tools/unity/feed-test/frames.mjs draws them
+//   dotnet run -c Release --project tools/unity/feed-test -- howto <dir>    HOW TO PLAY over WHO'S HUNGRY? and the game, at the
+//                                                                          A15's 796 x 367 dp: <dir>/*.png, and its checks (HowTo.cs)
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,7 +19,7 @@ using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 
-static class Program
+static partial class Program
 {
     static readonly string Repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../.."));
     static string Res => Path.Combine(Repo, "unity/Assets/Resources");
@@ -39,7 +41,8 @@ static class Program
             case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3].Split(',') : null));
             case "flow": Flow(args[1]); break;
             case "tutflow": TutFlow(args[1]); break;
-            default: Console.WriteLine("check | alloc | video <dir> [key] | flow <dir>"); return 2;
+            case "howto": HowTo(args[1]); break;
+            default: Console.WriteLine("check | alloc | video <dir> [key] | flow <dir> | howto <dir>"); return 2;
         }
         Console.WriteLine(_fail == 0 ? "feed: all passed" : $"feed: {_fail} failed");
         return _fail == 0 ? 0 : 1;

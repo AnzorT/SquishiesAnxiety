@@ -1,6 +1,7 @@
 // dotnet run -c Release --project tools/unity/stack-test -- <capture dir>   (capture.mjs writes state.json + app.png)
 // dotnet run -c Release --project tools/unity/stack-test -- cards <capture dir>   (cards.mjs: the cards, Cards.cs)
 // dotnet run -c Release --project tools/unity/stack-test -- blitz <capture dir>   (blitz.mjs: a Blitz run, Blitz.cs)
+// dotnet run -c Release --project tools/unity/stack-test -- newsflow              (a new difficulty's card, NewsFlow.cs)
 // Draws the Squish Stack level's screen around the board from the Unity code (the exported background, back orb and
 // buttons, and StackArt's counter and goal card for the captured state) with the reference rasteriser, and compares it with
 // the app's screenshot outside the board (where the squishies move).
@@ -25,6 +26,8 @@ static class Program
             UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true });
             return CardsTest.Run(args[1], Res);
         }
+        if (args[0] == "twistshots") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); var rest = args.Skip(1).ToList(); bool full = rest.Remove("--full"); return TwistShots.Run(rest.Count > 0 ? rest[0] : null, full, Res); }
+        if (args[0] == "newsflow") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return NewsFlow.Run(Res); }
         if (args[0] == "playshot") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return PlayShot.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 12, Res); }
         if (args[0] == "blitz")
         {

@@ -4,8 +4,9 @@
 // three rules; placing (tap) and marking (hold), the hearts, the save; then the stars.
 // (2026-12-12, the user: "the instructions now need to be updated especially the part of how they get a 3 star perfect
 // score"): the last page is the stars as Levels.StarsFor gives them (no ✕ and no mistakes: PERFECT, 3 ★; with ✕ the
-// clock's ticks give 3 or 2; a mistake 1) and the room gates (Games/Shared/StarGate); the second the hearts' save
-// (SdLevel's rescue: an ad or gems). No UnityEngine here.
+// clock's ticks give 3 or 2; a mistake 1) and the room gates (Games/Shared/StarGate: since 2026-12-17 drawn with the
+// map's own level buttons and gate pill); the second the hearts' save (SdLevel's rescue: an ad or gems). No UnityEngine
+// here.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Ui;
@@ -240,21 +241,47 @@ namespace SquishSquad.Games.Squishdoku
             g.Solution("happy");
         });
 
-        // the stars going to a room's door, held by its padlock pill (the map's gate: have/need)
-        static string GatePic(float w, float h) => Pic(w, h, s =>
+        // the map itself (2026-12-17, the user: "instead of the door, show from the map itself the current level you are on
+        // and then the next one that gets unlocked later"): its wooden floor and its level buttons (MapArt.Node: one done
+        // with its ★, the one you're on, the next room's first, padlocked) joined by their dots, the room's star gate
+        // (MapArt.Gate: have/need) over the locked one, and the ★ you won going to it
+        static string GatePic(float w, float h) => HowToArt.Fit(w, h, DW, DH, s =>
         {
-            HowToArt.Star(s, 22, 48, 22);
-            HowToArt.Star(s, 48, 38, 26);
-            HowToArt.Star(s, 74, 48, 22);
-            HowToArt.Arc(s, 34, 72, 98, 70, 12);
-            // the door: an arch of wood, its panels and knob
-            s.Raw($"<path d=\"M106 112 V44 A28 28 0 0 1 162 44 V112 Z\" fill=\"#b5794a\" stroke=\"{HowToArt.Brown}\" stroke-width=\"3\"/>");
-            s.Raw("<path d=\"M114 108 V46 A20 20 0 0 1 154 46 V108 Z\" fill=\"#c98c58\"/>");
-            s.Raw($"<path d=\"M134 28 V108\" stroke=\"{HowToArt.Brown}\" stroke-opacity=\"0.5\" stroke-width=\"2\"/>");
-            s.Raw("<circle cx=\"146\" cy=\"80\" r=\"3\" fill=\"#ffd23a\" stroke=\"#7a4214\" stroke-width=\"1.2\"/>");
-            var (gate, gw, gh) = SquishSquad.Games.Shared.MapArt.Gate(14, 12);
-            const float k = 0.78f;
-            s.Raw(HowToArt.Nest(gate, "gate-", 134 - gw * k / 2, 56 - gh * k / 2, $"scale({F(k)})"));
+            // (the map's room: the wall's skirting up top, the floor's planks below; past the design box, no edges)
+            s.Box(0, 0, s.W, s.H, new BoxStyle { Gradient = new[] { "#e7b678", "#d79b5c" } });
+        }, s =>
+        {
+            s.Box(-60, -60, DW + 120, 72, new BoxStyle { Background = "#fbe9d2" });
+            s.Box(-60, 10, DW + 120, 5, new BoxStyle { Background = "#a8693a" });
+            var planks = new System.Text.StringBuilder();
+            for (int r = 0; r < 6; r++)
+            {
+                float py = 15 + r * 22;
+                planks.Append($"M-60 {F(py + 22)}H{F(DW + 60)}");
+                for (int c = -2; c < 8; c++) planks.Append($"M{F(c * 34 + (r % 2) * 17)} {F(py)}V{F(py + 22)}");
+            }
+            s.Raw($"<path d=\"{planks}\" fill=\"none\" stroke=\"#c4884d\" stroke-width=\"1.2\"/>");
+            const float k = 0.62f, n = SquishSquad.Games.Shared.MapArt.NODE * k;
+            string tier = SquishSquad.Games.Shared.LevelMap.TIER_COLORS[0];
+            const float y = 54;
+            (float x, int lv, string state)[] nodes = { (10, 11, "done"), (68, 12, "current"), (126, 13, "locked") };
+            // the dots between them (the map's: three, the path's colour)
+            for (int i = 0; i < 2; i++)
+            {
+                float ax = nodes[i].x + n, bx = nodes[i + 1].x, cy = y + n / 2;
+                for (int d = 1; d <= 3; d++) s.Raw($"<circle cx=\"{F(ax + (bx - ax) * d / 4f)}\" cy=\"{F(cy)}\" r=\"2.6\" fill=\"#fff3dc\"/>");
+            }
+            foreach (var (x, lv, state) in nodes)
+                s.Raw(HowToArt.Nest(SquishSquad.Games.Shared.MapArt.Node(lv, state, 3, tier), $"n{lv}-", x, y, $"scale({F(k)})"));
+            // the gate's pill over the locked one (kept inside the picture), the ★ going to it from the done one
+            var (gate, gw, gh) = SquishSquad.Games.Shared.MapArt.Gate(26, 23);
+            const float gk = 0.6f;
+            float gx = Math.Min(nodes[2].x + n / 2 - gw * gk / 2, DW - 4 - gw * gk), gy = y - gh * gk - 7;
+            HowToArt.Arc(s, nodes[0].x + n / 2 + 4, y - 3, gx - 3, gy + gh * gk / 2, 16, HowToArt.Gold);
+            HowToArt.Star(s, nodes[0].x + n / 2 + 18, y - 22, 12);
+            s.Raw(HowToArt.Nest(gate, "gate-", gx, gy, $"scale({F(gk)})"));
+            HowToArt.Sparkle(s, gx - 8, gy - 4, 4);
+            HowToArt.Sparkle(s, nodes[1].x + n + 2, y - 6, 3.5f, "#ffffff");
         });
     }
 }

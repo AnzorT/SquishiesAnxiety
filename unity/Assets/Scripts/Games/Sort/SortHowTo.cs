@@ -1,11 +1,11 @@
 // Squish Sort's HOW TO PLAY as pictures (the user, 2026-12-05; was src/sort/Cards.js RulesCard's text): the game's
 // own Retro Fridge (SortArt: its body, inside, lamp, doors and the food on its shelves) with squishies on its 2 x 2
 // shelves, in the game's kitchen, and its marks (the spot under a dragged one, the "?" of a mixed-up one, the ticks,
-// the hearts). The basics: look, shake, sort; mistakes, the stars; then the twists the player has met.
-//   2026-12-12, the user: "in how to play only include instructions for the main game", each twist ("the food moves
-// too", impostors, sneaky swap, mixed up) "shown at the 1st level that this already starts in and only then, add it to
-// the how to play" (Levels.TwistMet; SortDef.HowToKey builds the card again when one is met), and the picture with the 3
-// stars: "we have creatures", three of them jumping for joy. No UnityEngine here.
+// the hearts). The basics only: look, shake, sort; mistakes, the stars.
+//   2026-12-12, the user: "in how to play only include instructions for the main game", and the picture with the 3
+// stars: "we have creatures", three of them jumping for joy. 2026-12-17, the user: the twists ("the food moves too",
+// impostors, sneaky swap, mixed up) aren't in it at all: "each difficulty has his own popup" (TwistShotCard, with its
+// screenshot). No UnityEngine here.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Ui;
@@ -23,45 +23,26 @@ namespace SquishSquad.Games.Sort
         /// <summary>The food on the shelves (Resources/Sort/props.json's fridge list), set by the host.</summary>
         public static Func<IList<string>> LoadProps;
 
-        /// <summary>HOW TO PLAY's pages for `profile`: the basics, then the twists it has met (Levels.TWIST_KEYS order),
-        /// three pictures a page; null: every page (tools/unity/howto-test).</summary>
-        public static HowToStep[][] Pages(IDictionary<string, object> profile = null)
+        /// <summary>HOW TO PLAY's pages: the basics only, three pictures a page. (2026-12-17, the user: "the default
+        /// instructions include the difficulties as well, it shouldn't, each difficulty has his own popup": the twists are
+        /// in their NEW AT LEVEL cards, SortLevel's NextTwist, not here.) `profile` is kept for SortHub's call.</summary>
+        public static HowToStep[][] Pages(IDictionary<string, object> profile = null) => new[]
         {
-            var steps = new List<HowToStep>
+            new[]
             {
                 new HowToStep("Remember who sits where", LookPic),
                 new HowToStep("Shake! Everyone tumbles out", ShakePic),
                 new HowToStep("Drag each one back to its spot", SortPic),
+            },
+            new[]
+            {
                 new HowToStep("3 mistakes and it's over", HeartsPic),
                 new HowToStep("Quick, no mistakes: 3 jump for joy", JoyPic),
-            };
-            foreach (var t in Levels.TWIST_KEYS)
-                if (profile == null || Levels.TwistMet(profile, t)) steps.Add(TwistStep(t));
-            var pages = new List<HowToStep[]>();
-            for (int i = 0; i < steps.Count; i += 3) pages.Add(steps.GetRange(i, Math.Min(3, steps.Count - i)).ToArray());
-            return pages.ToArray();
-        }
+            },
+        };
 
-        /// <summary>What the pages depend on: the twists met ("food,decoys,").</summary>
-        public static string Key(IDictionary<string, object> profile)
-        {
-            string k = "";
-            foreach (var t in Levels.TWIST_KEYS) if (Levels.TwistMet(profile, t)) k += t + ",";
-            return k;
-        }
-
-        /// <summary>A twist's picture, its line and its name (SortRules.TWISTS: the name and colour its intro card has).</summary>
-        static HowToStep TwistStep(string twist)
-        {
-            var (name, color, _) = SortRules.TWISTS[twist];
-            return twist switch
-            {
-                "food" => new HowToStep("Knocked about too. Don't trust it!", FoodPic, name, color),
-                "decoys" => new HowToStep("Never inside? Leave them out", DecoyPic, name, color),
-                "swaps" => new HowToStep("Two swap as the doors shut", SwapPic, name, color),
-                _ => new HowToStep("Move wrong ones to their spot", MixedPic, name, color),
-            };
-        }
+        /// <summary>What the pages depend on: nothing now (the same pages for everyone).</summary>
+        public static string Key(IDictionary<string, object> profile) => "";
 
         static string F(double v) => UiSvg.F(v);
 
@@ -197,13 +178,14 @@ namespace SquishSquad.Games.Sort
             s.Close();
             HowToArt.Lines(s, f.X - 6, 40, 180, 12, 3, "#ffffff", 6);
             HowToArt.Lines(s, f.X - 6, 78, 180, 10, 2, "#ffffff", 6);
-            // tumbling out to the right
+            // tumbling out to the right, startled (their "-surprised" pose: HowToArt.Pose)
             var spots = new (float x, float y, float deg, float w)[] { (128, 30, 24, 28), (156, 58, -18, 26), (124, 84, 12, 26) };
             for (int i = 0; i < 3; i++)
             {
                 var (x, y, deg, ww) = spots[i];
+                float bw = ww * 0.86f, bh = bw * HowToArt.ArOf(Who[i]);
                 s.Open($"transform=\"rotate({F(deg)} {F(x)} {F(y)})\"");
-                s.Image("Stack/art/" + Who[i], x - ww / 2, y - ww / 2, ww, ww, "xMidYMid meet");
+                HowToArt.Pose(s, Who[i] + "-surprised", x, y + bh / 2, bw, 0, false);
                 s.Close();
             }
             HowToArt.Arc(s, f.X + f.W - 6, 30, 112, 26, 10, HowToArt.Orange, true, 2.2f);
@@ -221,7 +203,8 @@ namespace SquishSquad.Games.Sort
             var (tx, ty) = f.Slot(3);
             float x = 146, y = 66, p = f.Size * 1.15f;
             HowToArt.Arc(s, x - 16, y - 14, tx + 6, ty - 8, 18);
-            s.Image("Stack/art/" + Who[3], x - p / 2, y - p / 2, p, p, "xMidYMid meet");
+            float pw = p * 0.8f;
+            HowToArt.Pose(s, Who[3] + "-surprised", x, y + pw * HowToArt.ArOf(Who[3]) / 2, pw, 0, false);   // (picked up: startled)
             HowToArt.Hand(s, x + 8, y + 12, 26, -16);
         });
 
@@ -249,9 +232,9 @@ namespace SquishSquad.Games.Sort
         {
             var f = new Fridge(s, 8, Floor, Tall);
             f.Body(); f.Shut();
-            Jumper(s, Who[0], 112, 26, 16, -8, 1, false);
-            Jumper(s, Who[1], 140, 30, 30, 6, 1, false);
-            Jumper(s, Who[3], 167, 26, 0, 0, 0.86f, true);
+            Jumper(s, Who[0], 112, 26, 12, -8);
+            Jumper(s, Who[1], 140, 30, 22, 6);
+            Jumper(s, Who[3], 167, 26, 0, 0);
             HowToArt.Lines(s, 112, Floor - 8, 90, 8, 3, "#ffffff", 6);
             HowToArt.Lines(s, 140, Floor - 18, 90, 12, 3, "#ffffff", 6);
             HowToArt.Sparkle(s, 126, 20, 5);
@@ -259,74 +242,14 @@ namespace SquishSquad.Games.Sort
             HowToArt.Sparkle(s, 98, 44, 3.5f);
         });
 
-        // one squishy of the joy hop: its shadow on the floor (smaller the higher it is), it `lift` above it, turned
-        // `deg`; `squash` < 1: landing, wider and flatter about its feet
-        static void Jumper(UiSvg s, string key, float cx, float w, float lift, float deg, float squash, bool landing)
+        // one squishy of the joy hop (its "-happy" pose: HowToArt.Pose): its shadow on the floor (smaller the higher it
+        // is), it `lift` more above it, turned `deg`
+        static void Jumper(UiSvg s, string key, float cx, float w, float lift, float deg)
         {
             float sh = w * (0.38f - lift * 0.004f);
             s.Raw($"<ellipse cx=\"{F(cx)}\" cy=\"{F(Floor - 1)}\" rx=\"{F(sh)}\" ry=\"{F(sh * 0.26f)}\" fill=\"rgba(69,16,122,0.22)\"/>");
-            float bottom = Floor - 1 - lift;
-            if (landing) s.Open($"transform=\"translate({F(cx)} {F(bottom)}) scale({F(2 - squash)} {F(squash)}) translate({F(-cx)} {F(-bottom)})\"");
-            HowToArt.Creature(s, "Stack/art/" + key, cx, bottom, w, HowToArt.ArOf(key), deg, false);
-            if (landing) s.Close();
+            HowToArt.Pose(s, key + "-happy", cx, Floor - 1 - lift, w, deg, false);
         }
-
-        // the food knocked to another shelf (where it was, a dashed outline): not something to remember by
-        static string FoodPic(float w, float h) => Pic(w, h, s =>
-        {
-            var f = new Fridge(s, 52, Floor, Tall);
-            f.Body(); f.Inside();
-            f.Ghost(1);
-            f.Food(new Dictionary<int, int> { [2] = 2 });
-            f.Squishy(0, Who[0]); f.Squishy(3, Who[3]);
-            f.Open();
-            var (ax, ay) = f.Slot(1);
-            var (bx, by) = f.Slot(2);
-            HowToArt.Arrow(s, ax - 2, ay + 2, bx + 6, by - 2, HowToArt.Orange, true, 2.4f);
-            HowToArt.Badge(s, f.X + f.W + 18, 40, false, 11);
-            Eye(s, f.X + f.W + 22, 76, 11, true);
-        });
-
-        // one that was never inside: its hop at the fridge, crossed out
-        static string DecoyPic(float w, float h) => Pic(w, h, s =>
-        {
-            var f = new Fridge(s, 22, Floor, Tall);
-            f.Body(); f.Inside();
-            f.Squishy(0, Who[0]); f.Squishy(1, Who[1]); f.Squishy(2, Who[2]); f.Squishy(3, Who[3]);
-            f.Open();
-            float x = 150, y = 78, p = f.Size;
-            s.Image("Stack/art/" + Who[4], x - p / 2, y - p / 2, p, p, "xMidYMid meet");
-            HowToArt.Arc(s, x - 12, y - 20, f.X + f.W - 6, 36, 12, HowToArt.Red, true, 2.4f);
-            HowToArt.Badge(s, x + 6, 26, false, 9);
-        });
-
-        // two squishies trading places as the door swings shut
-        static string SwapPic(float w, float h) => Pic(w, h, s =>
-        {
-            var f = new Fridge(s, 52, Floor, Tall);
-            f.Body(); f.Inside();
-            var a = f.Squishy(0, Who[0]); var b = f.Squishy(1, Who[1]);
-            f.Squishy(2, Who[2]);
-            f.Open(0.45f);
-            HowToArt.Arc(s, a.x + 4, a.y - f.Size * 0.42f, b.x - 4, b.y - f.Size * 0.42f, 12, "#2f9fe0", false, 2.4f);
-            HowToArt.Arc(s, b.x - 4, b.y + f.Size * 0.34f, a.x + 4, a.y + f.Size * 0.34f, -12, "#2f9fe0", false, 2.4f);
-            HowToArt.Sparkle(s, f.X + f.W + 18, 30, 6);
-            HowToArt.Sparkle(s, f.X + f.W + 30, 50, 3.5f, "#ffffff");
-        });
-
-        // a mixed-up one (its "?") moved to the empty spot where it belongs
-        static string MixedPic(float w, float h) => Pic(w, h, s =>
-        {
-            var f = new Fridge(s, 52, Floor, Tall);
-            f.Body(); f.Inside();
-            f.Squishy(0, Who[0]); f.Squishy(2, Who[2]);
-            f.Hover(3);
-            var m = f.Squishy(1, Who[1]);
-            f.Open();
-            s.Raw(HowToArt.Nest(SortArt.Huh(), "huh-", m.x + f.Size * 0.14f, m.y - f.Size * 0.52f, "scale(0.7)"));
-            var (tx, ty) = f.Slot(3);
-            HowToArt.Arrow(s, m.x + 2, m.y + 6, tx + 2, ty - 6, HowToArt.Green, true, 2.4f);
-        });
 
         // ---- small drawings ---------------------------------------------------------------------------------------------
         // an eye `r` wide, looking; `no`: crossed out

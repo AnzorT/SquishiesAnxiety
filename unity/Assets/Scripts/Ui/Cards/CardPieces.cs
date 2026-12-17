@@ -99,6 +99,8 @@ namespace SquishSquad.Ui.Cards
         /// they can be live, the cut-outs' height / width, a cut-out's creature and body box (the fail card's).</summary>
         public static void Init()
         {
+            // (a new difficulty's screenshot, shown once ever: its texture let go as its card closes)
+            TwistShotCard.Forget ??= UiPiece.ForgetPicture;
             TrioItem.LiveFor ??= keys => LiveCharacters && MakeLive != null && CanLive != null && System.Array.TrueForAll(keys, k => CanLive(k));
             if (!_arsLoaded) LoadArs();
             if (SadBodyItem.OfPicture == null) LoadCast();

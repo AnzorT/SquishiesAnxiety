@@ -375,6 +375,36 @@ namespace SquishSquad.Games.Squishdoku
             };
         }
 
+        // ---- what's new (the user, 2026-12-16: a level that brings a new difficulty shows a card for it, once) ----------------
+        /// <summary>The first level of each bigger board (4x4 is the first: no card) and its key: (5, "size5"), (23,
+        /// "size6"), (46, "size7"), (81, "size8"), (131, "size9").</summary>
+        public static readonly (int lv, string key)[] SIZE_NEWS = SizeNews();
+        static (int, string)[] SizeNews()
+        {
+            var l = new List<(int, string)>();
+            int most = LevelData.All[0].N;
+            for (int i = 1; i < LevelData.All.Length; i++)
+                if (LevelData.All[i].N > most) { most = LevelData.All[i].N; l.Add((i + 1, "size" + most)); }
+            return l.ToArray();
+        }
+
+        /// <summary>The news level `lv` brings (its key), or null.</summary>
+        public static string NewsAt(int lv) { foreach (var (at, key) in SIZE_NEWS) if (at == lv) return key; return null; }
+
+        /// <summary>The field written once a news card has been shown ("sdk.news.size6").</summary>
+        public static string NewsField(string key) => "sdk.news." + key;
+
+        /// <summary>Whether the player has had `key`'s card at level `lv`: shown (sdk.news.&lt;key&gt;), or the record is past
+        /// that level (a save from before the cards).</summary>
+        public static bool NewsMet(IDictionary<string, object> profile, string key, int lv)
+        {
+            var news = Get(Get(profile, "sdk") as IDictionary<string, object>, "news") as IDictionary<string, object>;
+            return Js.Truthy(Get(news, key)) || Record(profile).Lv > lv;
+        }
+
+        /// <summary>A bigger board's card: its name and what it means.</summary>
+        public static (string title, string line) NewsText(string key) => ("BIGGER BOARD!", $"{key.Substring(4)} x {key.Substring(4)} now: more squishies to place. Same rules!");
+
         /// <summary>Levels beaten (the hub's bar; the map's top bar, MapHeader: "n / 600 levels"). Unity's own, as the other
         /// games' DoneOf.</summary>
         public static int DoneOf(SdkRecord rec) => (int)rec.Lv - 1 + (Js.Truthy(Get(rec.Best, Js.IntKey(LevelCount))) ? 1 : 0);
