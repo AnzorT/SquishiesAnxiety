@@ -133,20 +133,27 @@ static class Program
             var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{W}\" height=\"{H}\" viewBox=\"0 0 {W} {H}\"><rect width=\"{W}\" height=\"{H}\" fill=\"#c98d55\"/>");
             int n = 0;
             string shot = null;
+            bool drawn = false;   // (a drawing in the tile instead: Hop's bubbles and piles)
             foreach (var l in card.Layers())
             {
-                if (l.Name == "twist shot" && l.Markup != null) { int i = l.Markup.IndexOf("href=\""); if (i >= 0) shot = l.Markup.Substring(i + 6, l.Markup.IndexOf('"', i + 6) - i - 6); }
+                if (l.Name == "twist shot" && l.Markup != null)
+                {
+                    // (a drawing's own pictures, the squishies' cut-outs, aren't the screenshot)
+                    drawn = l.Markup.Contains("\"tp-");
+                    int i = drawn ? -1 : l.Markup.IndexOf("href=\"");
+                    if (i >= 0) shot = l.Markup.Substring(i + 6, l.Markup.IndexOf('"', i + 6) - i - 6);
+                }
                 Layer(sb, l, ref n);
             }
             var svg = sb.Append("</svg>").ToString();
             Render(svg, Path.Combine(dir, $"twist-{name}.png"), W, H);
             bool fits = card.CardY >= 10 - 0.01 && card.CardY + card.CardH <= H - 10 + 0.01;
-            bool has = shot != null && File.Exists(Res(shot + ".png"));
+            bool has = shot != null ? File.Exists(Res(shot + ".png")) : drawn;
             var got = card.Buttons.First(b => b.Look != null && b.Look.Label == "GOT IT!");
             var p = got.Face.Transform.Apply(new Vec2(got.W / 2, got.H / 2));
             card.Down((float)p.X, (float)p.Y); card.Up((float)p.X, (float)p.Y); Run(400);
             bool ok = fits && has && closed && forgot == shot;
-            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: card {card.CardW:0} x {card.CardH:0} at {card.CardY:0.#}{(fits ? "" : " ** DOESN'T FIT **")}, shot {shot}{(has ? "" : " ** MISSING **")}, GOT IT! {(closed ? "closes" : "** doesn't close **")}{(forgot == shot ? ", lets it go" : " ** keeps it **")}");
+            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: card {card.CardW:0} x {card.CardH:0} at {card.CardY:0.#}{(fits ? "" : " ** DOESN'T FIT **")}, {(shot != null ? "shot " + shot : "drawing")}{(has ? "" : " ** MISSING **")}, GOT IT! {(closed ? "closes" : "** doesn't close **")}{(forgot == shot ? ", lets it go" : " ** keeps it **")}");
             if (!ok) { bad++; foreach (var it in card.Items) Console.WriteLine($"     {it.GetType().Name}: {it.MarginTop} + {it.H} + {it.MarginBottom}, w {it.W}"); }
         }
         return bad == 0 ? 0 : 1;

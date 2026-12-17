@@ -6,6 +6,9 @@
 // Drawing (OPTIMIZATION.md): the tile is one layer drawn once as the card opens, then only popped in (moved and faded); a
 // clip-path, no layers. The screenshot is shown once ever: its texture is let go as the card closes (Forget). No
 // UnityEngine here.
+//   2026-12-17, the user, of Squish Hop's bubbles and piles: a screenshot didn't show what they do ("1 bubble makes you go
+// 2 blocks", "it requires 2 hops"), HOW TO PLAY's drawings did: a card can have a drawing (`picture`, an SVG of the w x h
+// it's given, as HowToStep's) in the tile instead of a screenshot.
 using System;
 using SquishSquad.Anim;
 using SquishSquad.Vector;
@@ -32,8 +35,10 @@ namespace SquishSquad.Ui.Cards
 
         /// <summary>The card over a screen w x h dp: `heading` ("NEW AT LEVEL 9!"), `title` (its name), `shot` (a
         /// Resources path: "Stack/twists/picture"), `line` (what it does), `more` (a second, smaller line, or null);
-        /// GOT IT! calls `onClose` (the caller hides the card), and the screenshot is let go.</summary>
-        public static Card Build(float screenW, float screenH, string heading, string title, string shot, string line, Action onClose, string more = null)
+        /// GOT IT! calls `onClose` (the caller hides the card), and the screenshot is let go. `picture`: a drawing in the
+        /// tile instead of the screenshot (`shot` null then).</summary>
+        public static Card Build(float screenW, float screenH, string heading, string title, string shot, string line, Action onClose, string more = null,
+            Func<float, float, string> picture = null)
         {
             // one narrow column (the user, 2026-12-16, of the first try: the words and the button go under the picture,
             // not beside it, and the card is narrower): the heading, the name, the screenshot, the line(s), GOT IT!. The
@@ -47,7 +52,7 @@ namespace SquishSquad.Ui.Cards
             var ok = new ButtonsItem(false, new CardButton(new CardArt.ButtonLook("gold", "GOT IT!", 18, 30, 9), () =>
             {
                 onClose?.Invoke();
-                Forget?.Invoke(shot);
+                if (shot != null) Forget?.Invoke(shot);
             })) { MarginTop = 5 };
             var words = also != null ? new CardItem[] { head, name, said, also, ok } : new CardItem[] { head, name, said, ok };
             float picH = 0, tileW = 0, cardW = 0;
@@ -75,7 +80,7 @@ namespace SquishSquad.Ui.Cards
             var c = new Card(screenW, screenH) { RetriggerOnHide = true, Column = true, ColumnMaxW = cardW };
             c.Left.Add(head);
             c.Left.Add(name);
-            c.Left.Add(new ShotItem(shot, tileW) { Pop = new PopIn(160, 0.4), MarginTop = 3 });
+            c.Left.Add(new ShotItem(shot, tileW, picture) { Pop = new PopIn(160, 0.4), MarginTop = 3 });
             c.Left.Add(said);
             if (also != null) c.Left.Add(also);
             c.Left.Add(ok);
@@ -89,15 +94,17 @@ namespace SquishSquad.Ui.Cards
         public static string NewAt(int lv) => "NEW AT LEVEL " + lv + "!";
     }
 
-    /// <summary>A screenshot in HowToSteps' white tile (its lip, its rounded corners), as wide as the column.</summary>
+    /// <summary>A screenshot (or a drawing: `picture`) in HowToSteps' white tile (its lip, its rounded corners), as wide as
+    /// the column.</summary>
     public sealed class ShotItem : CardItem
     {
         public const float Pad = 6, Lip = 3;
         readonly string _shot;
+        readonly Func<float, float, string> _picture;
         readonly float _w;
         readonly CardLayer _layer;
 
-        public ShotItem(string shot, float w) { _shot = shot; _w = w; _layer = Layer("twist shot"); }
+        public ShotItem(string shot, float w, Func<float, float, string> picture = null) { _shot = shot; _picture = picture; _w = w; _layer = Layer("twist shot"); }
 
         public override bool IsStatic => false;
 
@@ -112,7 +119,8 @@ namespace SquishSquad.Ui.Cards
             var clip = s.NewId("ts");
             s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(Pad, Pad, pw, ph, new[] { 11f, 11, 11, 11 })}\"/></clipPath>");
             s.Open($"clip-path=\"url(#{clip})\"");
-            s.Image(_shot, Pad, Pad, pw, ph, "xMidYMid slice");
+            if (_picture != null) s.Raw(HowToArt.Nest(_picture(pw, ph), "tp-", Pad, Pad));
+            else s.Image(_shot, Pad, Pad, pw, ph, "xMidYMid slice");
             s.Close();
             s.Box(Pad, Pad, pw, ph, new BoxStyle { Radius = 11, BorderWidth = 1.5f, BorderColor = "rgba(107,68,38,0.16)" });
             _layer.Set(s.Markup, W, H, 4);

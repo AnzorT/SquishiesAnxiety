@@ -1,8 +1,11 @@
 // Feed Squad's HOW TO PLAY as pictures (the user, 2026-12-16: "for the games that need it, make pictures, less text"):
 // small kitchen scenes drawn with the game's own pieces (WHO'S HUNGRY?'s cards, the plates and their counts, the foods'
 // own drawings, the Food bar as NeedArt draws it, the meal's +/- numbers), a squishy's cut-out and HowToArt's finger
-// and arrows. Two pages: pick who's hungry, drag a food to them, the bar fills; then favourites, yucky food, the
-// counts. Shown by Games/Shared/HowToOverlay from FeedFlowView. No UnityEngine here.
+// and arrows. Pages: pick who's hungry, drag a food to them, the bar fills; then favourites, yucky food, a plate run out
+// and the house's CATALOG button; then the Catalog's Kitchen Food page itself (the user, 2026-12-17: "add the icon of the
+// catalog where we say that they can buy in the catalog and the page so they see it": Resources/Feed/howto/catalog-food,
+// the Catalog drawn off Unity by tools/unity/house-test foodcat, its right-hand page). Shown by
+// Games/Shared/HowToOverlay from FeedFlowView. No UnityEngine here.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -33,9 +36,17 @@ namespace SquishSquad.Games.Feed
             {
                 new HowToStep("Favourites fill it the most!", FavPic),
                 new HowToStep("Yucky food takes a bit off", YuckPic),
-                new HowToStep("Run out? Buy more in the Catalog", CountPic),
+                new HowToStep("Run out? Tap CATALOG in the house", CountPic),
+            },
+            new[]
+            {
+                new HowToStep("Kitchen, Food: BUY a pack of 5", CatalogPic),
             },
         };
+
+        /// <summary>The Catalog's Kitchen Food page (house-test foodcat's picture: the right-hand page's first card, its BUY,
+        /// the Food tab).</summary>
+        public const string CatalogShot = "Feed/howto/catalog-food";
 
         static string F(double v) => UiSvg.F(v);
         static string I(int v) => v.ToString(CultureInfo.InvariantCulture);
@@ -235,21 +246,58 @@ namespace SquishSquad.Games.Feed
             Gain(s, 144, 30, -5, 18);
         });
 
-        // three plates and their counts: some left, none left (greyed, red 0), its fridge not bought (the padlock)
+        // a plate run out (its red 0, greyed), an arrow to the house's CATALOG button, a finger on it
         static string CountPic(float w, float h) => Pic(w, h, s =>
         {
-            float y = 54, d = 40;
-            float[] xs = { 38, 90, 142 };
-            string[] foods = { "apple", "banana", "sushi" };
-            int[] n = { 5, 0, -1 };
-            for (int i = 0; i < 3; i++)
-            {
-                Plate(s, xs[i], y, d);
-                Food(s, foods[i], xs[i], y - 1, 26);
-                // (greyed as the game greys it: here a pale disc over it, one shape, no group opacity)
-                if (n[i] <= 0) s.Raw($"<circle cx=\"{F(xs[i])}\" cy=\"{F(y)}\" r=\"{F(d / 2 - 2)}\" fill=\"rgba(255,250,242,0.45)\"/>");
-                Count(s, xs[i] + d / 2 - 4, y + d / 2 - 4, n[i]);
-            }
+            const float py = 54, d = 40, px = 34;
+            Plate(s, px, py, d);
+            Food(s, "banana", px, py - 1, 26);
+            s.Raw($"<circle cx=\"{F(px)}\" cy=\"{F(py)}\" r=\"{F(d / 2 - 2)}\" fill=\"rgba(255,250,242,0.45)\"/>");
+            Count(s, px + d / 2 - 4, py + d / 2 - 4, 0);
+            HowToArt.Arrow(s, px + d / 2 + 6, py, 98, py, HowToArt.Orange, true, 2.6f);
+            CatalogButton(s, 110, 20, 0.95f);
+            HowToArt.Hand(s, 148, 42, 22, -12, true);
         });
+
+        /// <summary>The house drawer's CATALOG button (Resources/House/hud/panel.xml's: the catalog book, the chair on its
+        /// cover, the coin, and its cream label) on a piece of the drawer's wood, its top left at (x, y), 58 x 66 at k 1.</summary>
+        static void CatalogButton(UiSvg s, float x, float y, float k)
+        {
+            s.Open($"transform=\"translate({F(x)} {F(y)}) scale({F(k)})\"");
+            s.Box(-4, -2, 66, 72, new BoxStyle { Background = "#6b4426", Radius = 12 });
+            s.Box(-2, -2, 62, 68, new BoxStyle { Gradient = new[] { "#e6b47c", "#cf955a", "#b47a42" }, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = 11 });
+            s.Raw("<g transform=\"translate(4 0)\">"
+                + "<path d=\"M12 7 H40 L44 10 V41 H16 L12 38 Z\" fill=\"#fff6e2\" stroke=\"#6b4426\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M41 12 V38 M43 13 V39\" stroke=\"#d8c8aa\" stroke-width=\"1\"/>"
+                + "<rect x=\"8\" y=\"5\" width=\"30\" height=\"33\" rx=\"3\" fill=\"#6aa58f\" stroke=\"#6b4426\" stroke-width=\"2.2\"/>"
+                + "<rect x=\"8\" y=\"5\" width=\"6\" height=\"33\" rx=\"2\" fill=\"#4f8a75\" stroke=\"#6b4426\" stroke-width=\"1.6\"/>"
+                + "<path d=\"M18 8.5 H34\" stroke=\"#ffffff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-opacity=\"0.45\"/>"
+                + "<rect x=\"18\" y=\"11\" width=\"15\" height=\"3.4\" rx=\"1.7\" fill=\"#fff6e2\"/>"
+                + "<rect x=\"19\" y=\"18\" width=\"13\" height=\"7\" rx=\"3\" fill=\"#f2c255\" stroke=\"#6b4426\" stroke-width=\"1.5\"/>"
+                + "<rect x=\"17\" y=\"23\" width=\"17\" height=\"7\" rx=\"2.5\" fill=\"#f2c255\" stroke=\"#6b4426\" stroke-width=\"1.5\"/>"
+                + "<path d=\"M19.5 30 V32.5 M31.5 30 V32.5\" stroke=\"#6b4426\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>"
+                + "<circle cx=\"40\" cy=\"35\" r=\"7\" fill=\"#e2b14a\" stroke=\"#6b4426\" stroke-width=\"2\"/>"
+                + "<circle cx=\"40\" cy=\"35\" r=\"4\" fill=\"none\" stroke=\"#fff0b8\" stroke-width=\"1.4\"/>"
+                + "</g>");
+            // the label: the brown rim, the cream pill, CATALOG
+            s.Box(0, 45.5f, 58, 17.4f, new BoxStyle { Background = "#6b4426", Radius = 7.5f });
+            s.Box(1.5f, 47, 55, 14.4f, new BoxStyle { Background = "#fff6e2", Radius = 6 });
+            var st = new TextStyle { Font = FeedArt.Display, Size = 9.5f, Color = "#6b4426", LetterSpacing = 0.4f };
+            s.Text("CATALOG", 0, 47 + (14.4f - UiSvg.LineBox(st)) / 2, st, 58, 0.5f);
+            s.Close();
+        }
+
+        // ---- page 3 -------------------------------------------------------------------------------------------------------
+        // the Catalog's Kitchen Food page as it is (a picture of it), a finger on a pack's BUY
+        static string CatalogPic(float w, float h)
+        {
+            var s = new UiSvg(w, h);
+            s.Image(CatalogShot, 0, 0, w, h, "xMidYMid slice");
+            // (the picture is 598 x 419: the right-hand page's first card, its name, price and BUY (at (265, 270) of it),
+            // and the Food tab under it; where the BUY lands here, the finger kept above the tab)
+            float k = Math.Max(w / 598f, h / 419f), ox = (w - 598 * k) / 2, oy = (h - 419 * k) / 2;
+            HowToArt.Hand(s, ox + 312 * k, oy + 262 * k, Math.Min(w, h) * 0.2f, -12, true);
+            return s.Markup;
+        }
     }
 }

@@ -1,8 +1,9 @@
 // Dance Machine's HOW TO PLAY as pictures (the user, 2026-12-16: "for the games that need it, make pictures, less text"):
 // small scenes in the club's look, drawn with the game's own pieces (the lanes' colours, the round buttons and the arrows
-// coming down onto them, the judgements' and banners' lettering, the result's ★, the mat, the crowd's stills) and the
-// squishies' cut-outs. Two pages: the arrows and the buttons, PERFECT or MISS, a special move every 10 in a row; FEVER,
-// the stars, 1 VS 1. Shown by Games/Shared/HowToOverlay from the "?" orb (MachineFlowView).
+// coming down onto them, the judgements' and banners' lettering, the mat, the crowd's stills) and the squishies'
+// cut-outs. Two pages: the arrows and the buttons, PERFECT or MISS, a special move every 10 in a row; FEVER, 1 VS 1.
+// (2026-12-17, the user: "there is no stars, only scores, so remove the part of the stars".) Shown by
+// Games/Shared/HowToOverlay from the "?" orb (MachineFlowView).
 // Drawing (OPTIMIZATION.md): each picture drawn once as its page comes in; no filters, masks or group opacity in them (the
 // buttons' and arrows' glow is a shape at a fill opacity, not a blur). No UnityEngine here.
 using System;
@@ -28,7 +29,6 @@ namespace SquishSquad.Games.Club.Machine
             new[]
             {
                 new HowToStep("Keep hitting: FEVER, points ×2", FeverPic),
-                new HowToStep("The more you hit, the more ★", StarsPic),
                 new HowToStep("1 VS 1: beat your rival's score", VersusPic),
             },
         };
@@ -101,13 +101,6 @@ namespace SquishSquad.Games.Club.Machine
             var a = MachineArt.Word(text, size, col, edge, size * 0.24, size * 0.13, edge, 1, 0, size);
             float mx = a.Ox + a.Bw / 2, my = a.Oy + a.Bh / 2;
             s.Raw(HowToArt.Nest(a.Svg, $"w{_n++}-", x - mx, y - my, deg != 0 ? $"rotate({F(deg)} {F(mx)} {F(my)})" : null));
-        }
-
-        /// <summary>The result's ★ (MachineArt.Star), `size` across, centred on (x, y).</summary>
-        static void Star(UiSvg s, float x, float y, float size)
-        {
-            float k = size / 48;
-            s.Raw(HowToArt.Nest(MachineArt.Star(true, 1).Svg, $"s{_n++}-", x - 26 * k, y - 26 * k, $"scale({F(k)})"));
         }
 
         /// <summary>A little star of confetti (the bursts'), `r` round.</summary>
@@ -212,17 +205,6 @@ namespace SquishSquad.Games.Club.Machine
             Say(s, "FEVER!!", 84, 21, 22, "#ff9a1a");
             HowToArt.Chip(s, 156, 21, "×2", 13, "#ff3fb4");
             HowToArt.Sparkle(s, 34, 40, 4f); HowToArt.Sparkle(s, 130, 6, 3.5f, "#ffffff");
-        });
-
-        // the song's end: ★ by how many notes you hit (and how well)
-        static string StarsPic(float w, float h) => Pic(w, h, s =>
-        {
-            Mat(s, 90, Feet, 80);
-            Dancer(s, You, 90, Feet - 6, 36, 0, Feet);
-            Star(s, 50, 42, 30);
-            Star(s, 130, 42, 30);
-            Star(s, 90, 28, 38);
-            HowToArt.Sparkle(s, 30, 46, 4.5f); HowToArt.Sparkle(s, 156, 22, 4.5f); HowToArt.Sparkle(s, 150, 70, 3.5f, "#ffffff"); HowToArt.Sparkle(s, 28, 70, 3.5f, "#ffffff");
         });
 
         // both on the mats at once, the same arrows; the tug of war up top: the bars meet where the scores say

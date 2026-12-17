@@ -3,6 +3,7 @@
 // News), its board as it's dealt (1.5 s in, the intro card already met so it stays down), a SHOT_AR crop around the board
 // (without the HUD's goal card)
 // written at 832 x 520 to Resources/Hop/twists/<twist>.png. --full writes the whole 832 x 384 frame (to choose the crop).
+// Not bubbles or piles: their cards have HOW TO PLAY's drawing instead (HopHowTo.TwistCard, 2026-12-17).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -25,6 +26,7 @@ static class HopTwistShots
         Directory.CreateDirectory(Program.OutDir);
         foreach (var tw in Levels.TWIST_LIST)
         {
+            if (tw.Key == "bubbles" || tw.Key == "piles") continue;
             int lv = 0;
             for (int i = 1; i <= Levels.LEVELS; i++) if (Levels.LevelSpec(i).News == tw.Key) { lv = i; break; }
             if (lv == 0) { Console.WriteLine($"{tw.Key}: no level brings it in"); continue; }

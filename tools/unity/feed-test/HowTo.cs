@@ -75,7 +75,8 @@ static partial class Program
                 bool fits = card.CardY >= 10 - 0.01 && card.CardY + card.CardH <= H - 10 + 0.01;
                 Console.WriteLine($"{name} page {k + 1}/{steps.Pages}: card {card.CardW:0} x {card.CardH:0} at {card.CardY:0.#} (bottom {card.CardY + card.CardH:0.#} of {H}), pictures {steps.PictureW:0.#} x {steps.PictureH:0.#}, {drawn} drawn");
                 Ok(fits, $"{name} page {k + 1}: the card fits ({card.CardY:0.#} .. {card.CardY + card.CardH:0.#})");
-                Ok(drawn == 3, $"{name} page {k + 1}: its three pictures drawn ({drawn})");
+                int want = FeedHowTo.Pages()[k].Length;   // (three a page; the last, the Catalog's page, one)
+                Ok(drawn == want, $"{name} page {k + 1}: its {want} picture{(want == 1 ? "" : "s")} drawn ({drawn})");
                 Shot($"{name}-{k + 1}");
             }
         }

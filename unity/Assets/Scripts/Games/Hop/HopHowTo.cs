@@ -4,15 +4,13 @@
 // HowToArt's arcs and finger.
 //   2026-12-12, the user ("how-to-play: basics only", the twists "introduced as they come", "the image with 3 stars" →
 // "3 creatures jumping for joy"): the pages are the basics (hop, puff!, the ★, and the stars: three squishies jumping
-// for joy), then only the twists the player has met (Met: its intro card was shown, or an older save is past its first
-// level), in the order they come; HopDef.HowToKey builds the card again when one is met.
+// for joy). 2026-12-17, the user: the twists aren't in them at all, each has its own card.
 //   Also here: a twist's intro card, the first time a level brings it in (Ui/Cards/TwistShotCard since 2026-12-16: a
-// screenshot of that level, what it does; GOT IT!), and Blitz's instructions, each time BLITZ MODE opens (the clock, CLEARED and BEST, what ends the run, the
-// save; START or QUIT). Every picture is drawn once as its page or card opens (OPTIMIZATION.md).
+// screenshot of that level, or for bubbles and piles the drawing of what they do; what it does; GOT IT!), and Blitz's
+// instructions, each time BLITZ MODE opens (the clock, CLEARED and BEST, what ends the run, the save; START or QUIT). Every picture is drawn once as its page or card opens (OPTIMIZATION.md).
 // No UnityEngine here.
 using System;
 using System.Collections.Generic;
-using System.Text;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
 
@@ -22,49 +20,31 @@ namespace SquishSquad.Games.Hop
     {
         // every picture is drawn in this box, then fitted to the card's
         const float DW = 180, DH = 118;
-        const string Hopper = "mittens", Friend = "peachy", Friend2 = "bao", Friend3 = "pip";
-
-        static string Twist(string key) => Levels.TWISTS[key].Name;
+        const string Hopper = "mittens", Friend = "peachy", Friend2 = "bao";
 
         // ---- the pages ----------------------------------------------------------------------------------------------------
-        /// <summary>HOW TO PLAY's pages for `profile`: the basics, then the twists it has met, three pictures a page;
-        /// null: every page (tools/unity/howto-test).</summary>
-        public static HowToStep[][] Pages(IDictionary<string, object> profile = null)
+        /// <summary>HOW TO PLAY's pages: the basics only (2026-12-17, the user: "from the default how to play remove the
+        /// parts that are related to the added difficulty": each twist is in its own NEW IN THE ROOM card, TwistCard).
+        /// `profile` is kept for HopDef's call.</summary>
+        public static HowToStep[][] Pages(IDictionary<string, object> profile = null) => new[]
         {
-            var steps = new List<HowToStep>
+            new[]
             {
                 new HowToStep("Swipe or tap to hop", HopPic),
                 new HowToStep("The cushion you leave puffs away", PuffPic),
                 new HowToStep("Clear them all, then hop on the ★", GoalPic),
-                // (the stars: Engine.StarsFor, a RETRY or a save each a take-back, a HINT one ★ less; the result card's
-                // three characters are the stars, so the picture is three of them jumping for joy)
-                new HowToStep("No RETRY, save or HINT: 3 jump for joy", JoyPic),
-            };
-            foreach (var t in Levels.TWIST_LIST) if (profile == null || Met(profile, t.Key)) steps.Add(TwistStep(t.Key));
-            var pages = new List<HowToStep[]>();
-            for (int i = 0; i < steps.Count; i += 3) pages.Add(steps.GetRange(i, Math.Min(3, steps.Count - i)).ToArray());
-            return pages.ToArray();
-        }
-
-        /// <summary>What the pages depend on: the twists met ("friends,arrows").</summary>
-        public static string Key(IDictionary<string, object> profile)
-        {
-            var sb = new StringBuilder();
-            foreach (var t in Levels.TWIST_LIST) if (Met(profile, t.Key)) sb.Append(t.Key).Append(',');
-            return sb.ToString();
-        }
-
-        /// <summary>A twist's picture and line (its page in HOW TO PLAY, and its intro card's picture).</summary>
-        public static HowToStep TwistStep(string key) => key switch
-        {
-            "friends" => new HowToStep("Hop on each one to pick it up", FriendsPic, Twist("friends")),
-            "arrows" => new HowToStep("Hop off only the way it points", ArrowsPic, Twist("arrows")),
-            "bubbles" => new HowToStep("Bounces you one cushion on", BubblesPic, Twist("bubbles")),
-            "piles" => new HowToStep("Two cushions take two hops", PilesPic, Twist("piles")),
-            "ordered" => new HowToStep("Pick the friends up 1, 2, 3", OrderedPic, Twist("ordered")),
-            "beats" => new HowToStep("Hop on coloured tiles when lit", BeatsPic, Twist("beats")),
-            _ => null,
+            },
+            new[]
+            {
+                // (the stars, the user, 2026-12-17: "in order to get all 3 stars, there is no retry button anymore, it's
+                // ok to use 3 hints max"; the result card's three characters are the stars, so the picture is three of
+                // them jumping for joy)
+                new HowToStep("Never stuck, 3 hints at most: 3 jump for joy", JoyPic),
+            },
         };
+
+        /// <summary>What the pages depend on: nothing now (the same pages for everyone).</summary>
+        public static string Key(IDictionary<string, object> profile) => "";
 
         // ---- what the player has met --------------------------------------------------------------------------------------
         /// <summary>The level a twist comes in on (Levels.LEVEL_LIST's News), or int.MaxValue.</summary>
@@ -248,35 +228,10 @@ namespace SquishSquad.Games.Hop
             HowToArt.Sparkle(s, 20, 20, 4, "#ffffff");
         });
 
-        // ---- the rooms' twists ----------------------------------------------------------------------------------------------
-        // a friend on the next cushion: the arc onto it, a heart over the friend
-        static string FriendsPic(float w, float h) => Pic(w, h, s =>
-        {
-            var b = new Board(s, 3, 2, 50, 90, 70);
-            b.Tiles(_ => Board.Plain("pink"));
-            b.Squishy(Friend2, b.Cell(2, 0), 0, 0.72f);
-            var fr = b.Squishy(Friend, b.Cell(1, 1), 0, 0.78f);
-            var me = b.Squishy(Hopper, b.Cell(0, 1));
-            HowToArt.Arc(s, me.x + 6, me.y - 4, fr.x - 2, fr.y - 10, 18);
-            Heart(s, fr.x + 15, fr.y - 16, 9);
-        });
-
-        // an arrow cushion pointing right: hopping off it that way ✓, up ✗
-        static string ArrowsPic(float w, float h) => Pic(w, h, s =>
-        {
-            var b = new Board(s, 3, 2, 50, 90, 70);
-            int arrow = b.Cell(1, 1);
-            b.Tiles(i => { var l = Board.Plain("mint"); if (i == arrow) l.Arrow = 1; return l; });
-            var from = b.Land(arrow);
-            var ok = b.Land(b.Cell(2, 1));
-            var no = b.Land(b.Cell(1, 0));
-            HowToArt.Arc(s, from.x + 10, from.y - 6, ok.x, ok.y - 4, 18, HowToArt.Green);
-            HowToArt.Arrow(s, from.x - 2, from.y - 12, no.x - 2, no.y + 2, HowToArt.Red, true);
-            HowToArt.Badge(s, ok.x + 14, ok.y - 26, true, 8);
-            HowToArt.Badge(s, no.x - 18, no.y - 4, false, 8);
-        });
-
-        // a bubble on the next cushion: the hop onto it, and its bounce one cushion further
+        // ---- the twists' cards' drawings ------------------------------------------------------------------------------------
+        // a bubble on the next cushion: the hop onto it, and its bounce one cushion further; the two arcs numbered 1 and 2
+        // and the cushion it lands on ticked (the user, 2026-12-17: "make sure it shows with arrows that 1 bubble makes you
+        // go 2 blocks")
         static string BubblesPic(float w, float h) => Pic(w, h, s =>
         {
             var b = new Board(s, 4, 2, 41, 90, 72);
@@ -291,6 +246,9 @@ namespace SquishSquad.Games.Hop
             var c = b.Land(land);
             HowToArt.Arc(s, m.x + 5, m.y - 4, a.x - 2, a.y - 16, 16);
             HowToArt.Arc(s, a.x + 4, a.y - 18, c.x, c.y - 4, 18, "#2f9fe0");
+            HowToArt.Chip(s, (m.x + a.x) / 2, Math.Min(m.y, a.y) - 34, "1", 12);
+            HowToArt.Chip(s, (a.x + c.x) / 2 + 2, Math.Min(a.y, c.y) - 40, "2", 12, "#2f9fe0");
+            HowToArt.Badge(s, c.x + 16, c.y - 4, true, 8);
         });
 
         // a pile (two cushions): ×2 over it
@@ -305,62 +263,12 @@ namespace SquishSquad.Games.Hop
             HowToArt.Chip(s, to.x + 30, to.y - 30, "×2", 13);
         });
 
-        // three friends with their numbers over their heads (none hidden behind another), the hop onto 1
-        static string OrderedPic(float w, float h) => Pic(w, h, s =>
-        {
-            var b = new Board(s, 4, 2, 41, 90, 72);
-            b.Tiles(_ => Board.Plain("pink"));
-            var f2 = b.Squishy(Friend2, b.Cell(2, 0), 0, 0.72f);
-            var f1 = b.Squishy(Friend, b.Cell(1, 1), 0, 0.74f);
-            var f3 = b.Squishy(Friend3, b.Cell(3, 1), 0, 0.72f);
-            var me = b.Squishy(Hopper, b.Cell(0, 1), 0, 0.95f);
-            HowToArt.Arc(s, me.x + 5, me.y - 4, f1.x - 3, f1.y - 10, 14);
-            foreach (var (n, f) in new[] { (1, f1), (2, f2), (3, f3) })
-            {
-                var chip = HopArt.OrderChip(n, 15, out float cw);
-                s.Raw(HowToArt.Nest(chip, $"o{n}-", f.x - cw / 2, f.top - 17));
-            }
-        });
-
-        // the Dance Room: a beat tile lit (pink) and one dark: the hop onto the lit one, a note
-        static string BeatsPic(float w, float h) => Pic(w, h, s =>
-        {
-            var b = new Board(s, 3, 2, 50, 90, 70);
-            int lit = b.Cell(1, 1), dark = b.Cell(2, 0);
-            b.DanceFloor();
-            b.Tiles(i =>
-            {
-                var l = Board.Plain();
-                l.Dance = true; l.Beats = true;
-                if (i == lit) { l.Beat = 0; l.Lit = true; }
-                if (i == dark) { l.Beat = 1; l.Lit = false; }
-                return l;
-            });
-            var me = b.Squishy(Hopper, b.Cell(0, 1));
-            var to = b.Land(lit);
-            HowToArt.Arc(s, me.x + 6, me.y - 4, to.x - 2, to.y - 6, 18, HowToArt.Gold);
-            // the unlit one: not now
-            var d = b.Land(dark);
-            HowToArt.Badge(s, d.x, d.y + 2, false, 8);
-            Note(s, 157, 18, 7, "#ff5c8a");
-            Note(s, 28, 26, 7, "#7cb8ff");
-            Note(s, 164, 66, 6, "#ffd66b");
-        }, true);
-
         // ---- small drawings ------------------------------------------------------------------------------------------------
         static void Heart(UiSvg s, float x, float y, float r)
         {
             string tr = $"translate({UiSvg.F(x - r)} {UiSvg.F(y - r)}) scale({UiSvg.F(r / 12)})";
             const string d = "M12 21 C5 15.5 2 12 2 8 C2 5 4.3 3 7 3 C9 3 10.8 4.2 12 6 C13.2 4.2 15 3 17 3 C19.7 3 22 5 22 8 C22 12 19 15.5 12 21 Z";
             s.Raw($"<path d=\"{d}\" transform=\"{tr}\" fill=\"#ff4f8b\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linejoin=\"round\"/>");
-        }
-
-        // a quaver: its head at (x, y), `r` round
-        static void Note(UiSvg s, float x, float y, float r, string color)
-        {
-            string F(double v) => UiSvg.F(v);
-            s.Raw($"<ellipse cx=\"{F(x)}\" cy=\"{F(y)}\" rx=\"{F(r)}\" ry=\"{F(r * 0.78)}\" transform=\"rotate(-20 {F(x)} {F(y)})\" fill=\"{color}\" stroke=\"#ffffff\" stroke-width=\"1.4\"/>");
-            s.Raw($"<path d=\"M{F(x + r * 0.85)} {F(y - r * 0.2)} V{F(y - r * 3)} Q{F(x + r * 2)} {F(y - r * 2.6)} {F(x + r * 2.2)} {F(y - r * 1.6)}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"{F(r * 0.36)}\" stroke-linecap=\"round\"/>");
         }
 
         // ---- the cards' styles (src/hop/Cards.js RulesCard's) ----------------------------------------------------------------
@@ -379,7 +287,10 @@ namespace SquishSquad.Games.Hop
         public static Card TwistCard(float screenW, float screenH, TwistInfo tw, string room, Action onClose)
         {
             string line = tw.Sub.EndsWith(".") || tw.Sub.EndsWith("!") || tw.Sub.EndsWith("…") ? tw.Sub : tw.Sub + ".";
-            return TwistShotCard.Build(screenW, screenH, "NEW IN THE " + room.ToUpperInvariant(), tw.Text, "Hop/twists/" + tw.Key, line, onClose);
+            // (bubbles and piles: HOW TO PLAY's drawing of it, not the screenshot: the user, 2026-12-17, a screenshot
+            // didn't show that a bubble takes you two cushions on, or that a pile takes two hops)
+            Func<float, float, string> pic = tw.Key == "bubbles" ? BubblesPic : tw.Key == "piles" ? PilesPic : (Func<float, float, string>)null;
+            return TwistShotCard.Build(screenW, screenH, "NEW IN THE " + room.ToUpperInvariant(), tw.Text, pic != null ? null : "Hop/twists/" + tw.Key, line, onClose, null, pic);
         }
 
         // ---- BLITZ MODE's instructions -------------------------------------------------------------------------------------
