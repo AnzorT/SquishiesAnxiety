@@ -1497,6 +1497,8 @@ namespace SquishSquad.Games.Bath
         public double TestMeter() => _cur != null ? MeterOf(_cur) : -1;
         public (double x, double y, double s) TestCur() => _cur != null ? (_cur.X, _cur.Y, _cur.S) : (0, 0, 0);
         public bool TestRinse => _rinseNeed;
+        /// <summary>The bath's clock (s) and the water's warmth: stopped while HOW TO PLAY is up.</summary>
+        public (double t, double temp) TestClock => (_t, _temp);
         public void TestSwap(int i) => SwapIn(i);
     }
 }

@@ -136,6 +136,7 @@ namespace SquishSquad.Games.Squishdoku
             Close(ref _pauseCard);
             Close(ref _saveCard);
             Close(ref _gateCard);
+            Close(ref _newsCard);
             _buddyB.Calm();
             _pieces = Pick(_cast, Spec.N);
             _score = Pick(_cast, 3);
@@ -150,14 +151,22 @@ namespace SquishSquad.Games.Squishdoku
             double settled = 60 + (2 * Spec.N - 1) * 34 + 450;
             Later(60, () => { _board.Intro(); Snd.Play("sd_boardIn"); Effect(ShowBanner); });
             if (_given >= 0) Later(settled, () => { _board.Place(_given); Snd.Play("sd_place"); _placedCount = 1; });
+            // (a level that brings a bigger board: its card first, 900 ms on, once: OpenNews)
             Later(settled + (_given >= 0 ? 450 : 0), () =>
+            {
+                string news = ShowNews ? Levels.NewsAt(_lv) : null;
+                if (news != null && Levels.NewsMet(Profile, news, _lv)) news = null;
+                if (news != null) { Later(900, () => Effect(() => OpenNews(news, Go))); return; }
+                Go();
+            });
+            void Go()
             {
                 Phase = "play";
                 ClockStart(Spec.LimitMs);
                 BuddyReact("start");
                 Effect(StartInterval);
                 Hud();
-            });
+            }
         }
 
         // ---- the clock (game.js useClock) ------------------------------------------------------------------------------------
@@ -625,7 +634,31 @@ namespace SquishSquad.Games.Squishdoku
         }
 
         // ---- the cards ---------------------------------------------------------------------------------------------------
-        ICardView _pauseCard, _timeUpCard, _resultCard, _saveCard, _gateCard;
+        ICardView _pauseCard, _timeUpCard, _resultCard, _saveCard, _gateCard, _newsCard;
+
+        /// <summary>Tests: no new-difficulty card (the level starts at once).</summary>
+        public bool ShowNews = true;
+        /// <summary>A new difficulty's card is up (tests).</summary>
+        public bool NewsUp => _newsCard != null;
+
+        // a bigger board's card (the user, 2026-12-16), the first time its level is played: the board waits under it, the
+        // clock starts with GOT IT! (saved: sdk.news.<key>, so once)
+        void OpenNews(string key, Action then)
+        {
+            int lv = _lv;
+            var (title, line) = Levels.NewsText(key);
+            Snd.Play("sd_mode");
+            _newsCard = OpenCard(new CardView(TwistShotCard.Build(W, H, TwistShotCard.NewAt(lv), title, "Squishdoku/twists/" + key, line, () => AsInput(() =>
+            {
+                if (_newsCard == null || lv != _lv) return;
+                Close(ref _newsCard);
+                var met = new Dictionary<string, object> { { Levels.NewsField(key), true } };
+                Apply(met);
+                SdSave.Record(met);
+                Snd.Play("sd_go");
+                then();
+            }))), 1);
+        }
         // PauseCard, the save card and TimeUpCard, ResultCard, the gate's card: later over earlier
         readonly List<(ICardView card, int rank)> _cards = new List<(ICardView, int)>();
         public IEnumerable<ICardView> Cards { get { foreach (var c in _cards) yield return c.card; } }

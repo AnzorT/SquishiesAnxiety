@@ -35,6 +35,8 @@ static class Program
         if (args[0] == "blitz") return BlitzTest.Run(args[1]);
         if (args[0] == "shots") return Shots(args[1]);
         if (args[0] == "hud") return HudShot.Run(args[1]);
+        if (args[0] == "newsflow") return NewsFlow.Run();
+        if (args[0] == "twistshots") return TwistShots.Run(args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null, args.Contains("--full"));
         if (args[0] == "geo") return Geo();
         if (args[0] == "doors") return Doors(args[1], args.Skip(2).Select(int.Parse).ToArray());
         return Level(args[0], args.Length > 1 ? args[1] : "");

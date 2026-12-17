@@ -27,8 +27,10 @@ namespace SquishSquad.Games.Squish
         // (2026-12-15, the user's list #21: no side panel now; the gear at the screen's top right, the boosts in a row at
         // the bottom, the stage centred on the whole width above them)
         public const float GearSize = 42, GearRight = 14, Edge = 14;
+        /// <summary>HOW TO PLAY's "?" orb (HowToOverlay.HelpOrb, 62 x 66, drawn as wide as the gear), left of the gear.</summary>
+        public const float HelpW = GearSize, HelpH = GearSize * 66f / 62, HelpGap = 14;
         public readonly float W, H, StageSize, StageAreaW;
-        public readonly HudBox Stage, Back, Pill, PillCoin, Gear, GearGlyph, GearHalo, SettingsHand, SettingsHint, Settings, Punish, CloseX, AdStrip;
+        public readonly HudBox Stage, Back, Pill, PillCoin, Gear, GearGlyph, GearHalo, SettingsHand, SettingsHint, Settings, Punish, CloseX, AdStrip, Help;
         public readonly HudBox[] HintHands = new HudBox[2], HintLabels = new HudBox[2], HintRings = new HudBox[2];
         /// <summary>The ×2 / ×3 / ×4 boosts' buttons (each its whole picture: face and lip), and their TVs.</summary>
         public readonly HudBox[] Ads = new HudBox[3], AdTvs = new HudBox[3];
@@ -83,6 +85,8 @@ namespace SquishSquad.Games.Squish
             Gear = A15["gear"].Move(dx, 0);
             GearGlyph = A15["gearGlyphBox"].Move(dx, 0);
             GearHalo = A15["gearHalo"].Move(dx, 0);
+            // (the "?" clear of the gear's halo as it pulses)
+            Help = new HudBox(Gear.X - HelpGap - HelpW, Gear.Y, HelpW, HelpH);
             SettingsHand = A15["hand-0"].Move(dx, 0);
             var sh = A15["hint-0"].Move(dx, 0);
             SettingsHint = sh.X + sh.W > w - 6 ? sh.Move(w - 6 - (sh.X + sh.W), 0) : sh;

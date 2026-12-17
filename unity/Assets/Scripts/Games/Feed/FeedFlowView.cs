@@ -9,6 +9,10 @@
 //      hunger, 'h': the needs card's Food), the hungriest first; a tap feeds that one;
 //   3. the game (FeedView), the one picked in the middle; its back goes to WHO'S HUNGRY? (the next one to feed), that
 //      page's back to KITCHEN GAMES, that one's out to the house.
+//   (2026-12-16, the user: "for the games that need it, make pictures, less text") HOW TO PLAY as pictures (FeedHowTo,
+//   Games/Shared/HowToOverlay): the "?" orb at the top right of WHO'S HUNGRY? and of the game, and by itself the first
+//   time the game opens on this device (not while the first-run tutorial is on); it takes the touches and the back while
+//   it's up, and its pieces go on top.
 // Pure C# (FeedScreen shows it in Unity, tools/unity/feed-test draws it off Unity). Sizes in dp. Every drawing is made
 // once, or again only when what it says changes (OPTIMIZATION.md); a frame only moves them.
 using System;
@@ -42,6 +46,8 @@ namespace SquishSquad.Games.Feed
         /// <summary>While the screen is made behind the kitchen: the game's kitchen drawn under the first page too, so it's
         /// ready when WHO'S HUNGRY? opens on it (the host turns it off once the screen is up).</summary>
         public bool Warm;
+        /// <summary>HOW TO PLAY doesn't open by itself now (the first-run tutorial is on: it shows the game its own way).</summary>
+        public Func<bool> NoHowTo;
 
         readonly float _w, _h, _pu;
         readonly Func<double> _now;
@@ -51,6 +57,9 @@ namespace SquishSquad.Games.Feed
         /// <summary>The game (the creature's rig is handed to it by the host).</summary>
         public FeedView Game => _game;
         readonly List<ScreenPiece> _list = new List<ScreenPiece>(128);
+        readonly HowToOverlay _howTo;
+        /// <summary>HOW TO PLAY (its card while it's up: the tests).</summary>
+        public HowToOverlay HowTo => _howTo;
 
         public FeedFlowView(float wDp, float hDp, IList<string> owned, FeedView game, Func<double> now)
         {
@@ -58,6 +67,7 @@ namespace SquishSquad.Games.Feed
             _owned = owned != null && owned.Count > 0 ? new List<string>(owned) : new List<string> { game?.Key ?? "mittens" };
             _game = game;
             if (_game != null) _game.OnBack = () => { Sfx?.Invoke("tap"); Go(Page.Pick); };
+            _howTo = new HowToOverlay("feed", wDp, hDp, FeedHowTo.Pages);
             Build();
         }
 
@@ -65,7 +75,7 @@ namespace SquishSquad.Games.Feed
         public void Open(Page p) => Go(p);
 
         // ---- shared pieces -----------------------------------------------------------------------------------------------
-        ScreenPiece _wood, _veil, _back;
+        ScreenPiece _wood, _veil, _back, _help;
         ScreenPiece Pc(string id, float margin = 4) => new ScreenPiece { Id = "fdf " + id, Margin = margin };
         static void SetSvg(ScreenPiece p, (string svg, float w, float h) d) { p.Svg = d.svg; p.W = d.w; p.H = d.h; }
 
@@ -74,21 +84,44 @@ namespace SquishSquad.Games.Feed
             _wood = new ScreenPiece { Id = "fdf wood", Picture = "Yard/page/bg.jpg", W = _w, H = _h, Margin = 0 };
             _veil = new ScreenPiece { Id = "fdf veil", Svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"8\" height=\"8\" fill=\"#2a1408\"/></svg>", W = 8, H = 8, Margin = 0, Transform = Affine.ScaleBy(_w / 8.0, _h / 8.0), Opacity = 0.62f };
             _back = new ScreenPiece { Id = "fdf back", Svg = FeedArt.BackOrb, W = 62, H = 66, Margin = 2 };
+            _help = new ScreenPiece { Id = "fdf help", Svg = HowToOverlay.HelpOrb, W = 62, H = 66, Margin = 2 };
         }
         float OrbK => 40 * _pu / 62f;
         Affine OrbAt => Affine.Translate(16 * _pu, 15 * _pu) * Affine.ScaleBy(OrbK, OrbK);
         bool OnOrb(float x, float y) => x >= 10 * _pu && x <= 62 * _pu && y >= 8 * _pu && y <= 62 * _pu;
+        // the "?" orb: WHO'S HUNGRY?'s at the top right, the back orb's size; the game's the size of its back button (44 dp
+        // at 14, 12), in the other corner (clear of the meter and the plates)
+        float HelpS => Now == Page.Play ? 44 : 40 * _pu;
+        float HelpX => Now == Page.Play ? _w - 14 - 44 : _w - 16 * _pu - 40 * _pu;
+        float HelpY => Now == Page.Play ? 12 : 15 * _pu;
+        bool OnHelp(float x, float y) => x >= HelpX - 6 && x <= HelpX + HelpS + 6 && y >= HelpY - 6 && y <= HelpY + HelpS + 6;
+        void AddHelp(List<ScreenPiece> l)
+        {
+            double k = HelpS / 62f, c = HelpS / 2, held = _press == "help" ? 0.92 : 1;
+            _help.Transform = Affine.Translate(HelpX + c, HelpY + c) * Affine.ScaleBy(held, held) * Affine.Translate(-c, -c) * Affine.ScaleBy(k, k);
+            l.Add(_help);
+        }
+
+        /// <summary>Opens HOW TO PLAY (the "?" orb's; the tests).</summary>
+        public void ShowHowTo()
+        {
+            _scrollV = 0; _dragging = false; _press = null; _pressTile = null;
+            _howTo.Show();
+        }
 
         // ---- going between pages -----------------------------------------------------------------------------------------
         void Go(Page p)
         {
             var from = Now; Now = p;
             if (p == Page.Pick && from != Page.Pick) PickStart();
+            // the first time the game opens on this device: HOW TO PLAY over it (once the tutorial's done)
+            if (p == Page.Play && from != Page.Play && NoHowTo?.Invoke() != true) _howTo.FirstTime();
         }
 
         /// <summary>The hardware back: the page before.</summary>
         public void Back()
         {
+            if (_howTo.Open) { Sfx?.Invoke("tap"); _howTo.Close(); return; }
             switch (Now)
             {
                 case Page.Play: if (_game != null && (_game.Busy || _game.Held >= 0)) return; Sfx?.Invoke("tap"); Go(Page.Pick); break;
@@ -253,16 +286,25 @@ namespace SquishSquad.Games.Feed
         // ================================================================================================================
         public List<ScreenPiece> Pieces()
         {
-            if (Now == Page.Play && _game != null) return _game.Pieces();
-            _list.Clear();
-            if (Now == Page.Games) GamesPieces(); else PickPieces();
-            return _list;
+            List<ScreenPiece> l;
+            if (Now == Page.Play && _game != null) l = _game.Pieces();   // (the game's own list, made again each frame)
+            else
+            {
+                l = _list; _list.Clear();
+                if (Now == Page.Games) GamesPieces(); else PickPieces();
+            }
+            if (Now != Page.Games) AddHelp(l);
+            _howTo.AddPieces(l);   // (on top of everything)
+            return l;
         }
 
         string _press, _pressTile; float _dx, _dy; bool _moved;   // (_pressTile: the card held, without a string made each frame)
 
         public void Down(float x, float y)
         {
+            if (_howTo.Down(x, y)) return;
+            // the "?" (in the game: not while a food is in the hand or a meal is under way)
+            if (Now != Page.Games && OnHelp(x, y) && (Now != Page.Play || _game == null || (!_game.Busy && _game.Held < 0))) { _press = "help"; _dx = x; _dy = y; return; }
             if (Now == Page.Play) { _game?.Down(x, y); return; }
             _dx = x; _dy = y; _moved = false; _press = null; _pressTile = null;
             if (Now == Page.Games)
@@ -279,6 +321,7 @@ namespace SquishSquad.Games.Feed
 
         public void Move(float x, float y)
         {
+            if (_howTo.Move(x, y) || _press == "help") return;
             if (Now == Page.Play) { _game?.Move(x, y); return; }
             if (Math.Abs(x - _dx) > 10 || Math.Abs(y - _dy) > 10) { _moved = true; _pressTile = null; }   // (a drag: the card isn't held)
             if (Now == Page.Pick && _dragging && ScrollMax > 0)
@@ -290,6 +333,13 @@ namespace SquishSquad.Games.Feed
 
         public void Up(float x, float y)
         {
+            if (_howTo.Up(x, y)) return;
+            if (_press == "help")
+            {
+                _press = null;
+                if (OnHelp(x, y)) { Sfx?.Invoke("tap"); ShowHowTo(); }
+                return;
+            }
             if (Now == Page.Play) { _game?.Up(x, y); return; }
             var pr = _press; _press = null; _pressTile = null; _dragging = false;
             if (pr == null) return;

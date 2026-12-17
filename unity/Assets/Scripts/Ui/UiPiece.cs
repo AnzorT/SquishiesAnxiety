@@ -719,6 +719,16 @@ namespace SquishSquad.Ui
 
         static readonly System.Collections.Generic.Dictionary<string, Texture2D> Pictures = new System.Collections.Generic.Dictionary<string, Texture2D>();
 
+        /// <summary>Lets a Resources picture an &lt;image&gt; named go (2026-12-16: a new twist's screenshot, shown once ever,
+        /// freed as its card closes: Ui/Cards/TwistShotCard). A piece already drawn keeps its own texture; one drawn
+        /// again loads it again.</summary>
+        public static void ForgetPicture(string href)
+        {
+            if (href == null || !Pictures.TryGetValue(href, out var t)) return;
+            Pictures.Remove(href);
+            if (t != null) Resources.UnloadAsset(t);
+        }
+
         static Texture2D Picture(string href)
         {
             // (2026-11-29) a data: picture is kept by a hash of its text, not the text: the base64 (twice the bytes, as

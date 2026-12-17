@@ -9,6 +9,10 @@
 //      than three need a bath, the ones bathed longest ago come back from play muddy (the sketch's muddyUp); BATH TIME;
 //   3. the game (BathPlay: as many in the tub as it holds (1..6, the tub owned), the rest on the mat, each scrubbed clean, rinsed and off to the towel);
 //   4. "All clean!": each one's meter from where it was to where it is now; DONE back to the squad.
+// HOW TO PLAY (2026-12-16, the user: "make pictures, less text"): BathHowTo's pictures over the page (Games/Shared/
+// HowToOverlay), from the "?" orb under the back orb on WHO NEEDS A BATH? and in the game, and by itself the first time
+// WHO NEEDS A BATH? opens on this device (not while the first-run tutorial runs: it would cover what that points at).
+// While it's up over the game, the game's clock stops (the water doesn't cool, nothing moves on).
 // Pure C# (IScreenView; BathScreen shows it in Unity, tools/unity/bath-test draws it off Unity). Sizes in dp.
 using System;
 using System.Collections.Generic;
@@ -52,6 +56,8 @@ namespace SquishSquad.Games.Bath
         public int Tub { get => _play.Tub; set => _play.Tub = value; }
         /// <summary>The next tub up, what it costs, how many it holds (null at the biggest).</summary>
         public string MoreText;
+        /// <summary>HOW TO PLAY mustn't open by itself now (the host's: the first-run tutorial is running).</summary>
+        public Func<bool> NoHelpYet;
         string InTub => _play.Cap == 1 ? "one in the tub at a time" : (_play.Cap == 2 ? "two" : _play.Cap == 3 ? "three" : _play.Cap == 4 ? "four" : _play.Cap == 5 ? "five" : "six") + " in the tub at a time";
 
         readonly float _w, _h, _pu;
@@ -59,6 +65,7 @@ namespace SquishSquad.Games.Bath
         readonly Func<double> _now;
         readonly List<string> _owned;
         readonly BathPlay _play;
+        readonly HowToOverlay _help;
         public Page Now { get; private set; } = Page.Games;
         readonly List<ScreenPiece> _list = new List<ScreenPiece>(256);
 
@@ -75,6 +82,7 @@ namespace SquishSquad.Games.Bath
                 SetMeter = (k, v) => SetClean?.Invoke(k, Math.Round(v * 1000) / 10),
                 Keep = Keep, Finished = OnFinished,
             };
+            _help = new HowToOverlay("bath", wDp, hDp, BathHowTo.Pages);
             Build();
         }
 
@@ -120,7 +128,7 @@ namespace SquishSquad.Games.Bath
         }
 
         // ---- shared pieces ------------------------------------------------------------------------------------------------
-        ScreenPiece _wood, _veil, _back, _toast, _title;
+        ScreenPiece _wood, _veil, _back, _helpOrb, _toast, _title;
         string _toastText; double _toastAt = -1e9;
         ScreenPiece Pc(string id, float margin = 4) => new ScreenPiece { Id = "bsf " + id, Margin = margin };
         static void SetSvg(ScreenPiece p, (string svg, float w, float h) d) { p.Svg = d.svg; p.W = d.w; p.H = d.h; }
@@ -134,6 +142,7 @@ namespace SquishSquad.Games.Bath
             v.Raw("<rect x=\"0\" y=\"0\" width=\"117\" height=\"54\" fill=\"url(#bv)\"/>");
             _veil = new ScreenPiece { Id = "bsf veil", Svg = v.Markup, W = 117, H = 54, Margin = 0, Transform = Affine.Translate(_ox, _oy) * Affine.ScaleBy(10 * _k, 10 * _k) };
             _back = new ScreenPiece { Id = "bsf back", Svg = SleepArt.BackOrb, W = 62, H = 66, Margin = 2 };
+            _helpOrb = new ScreenPiece { Id = "bsf help", Svg = HowToOverlay.HelpOrb, W = 62, H = 66, Margin = 2 };
             _toast = Pc("toast", 8);
             _title = Pc("title", 8); SetSvg(_title, BathArt.Title((float)_kh));
         }
@@ -150,6 +159,32 @@ namespace SquishSquad.Games.Bath
         {
             double x = L(19), y = T(17), s = _kh;
             _back.Transform = Held(_press == "back", x, y, 62 * s, 66 * s) * Affine.Translate(x, y) * Affine.ScaleBy(s, s); _back.Opacity = 1; _list.Add(_back);
+        }
+        // HOW TO PLAY's "?" under the back orb (stage px 19, 93), over the room and in the game (the game's HUD is anchored
+        // to the screen's top: its back orb at 19 x kh, 17 x kh)
+        const double HelpX = 19, HelpY = 93;
+        (double x, double y) HelpAt => Now == Page.Play ? (HelpX * _kh, HelpY * _kh) : (L(HelpX), T(HelpY));
+        bool HelpShown => Now == Page.Pick || (Now == Page.Play && _play.ShowHud);
+        bool OnHelpOrb(float x, float y)
+        {
+            if (!HelpShown) return false;
+            var (hx, hy) = HelpAt;
+            return x <= hx + (62 + 8) * _kh && y >= hy - 2 * _kh && y <= hy + (66 + 8) * _kh;
+        }
+        void HelpOrb()
+        {
+            if (!HelpShown) return;
+            var (x, y) = HelpAt; double s = _kh;
+            _helpOrb.Transform = Held(_press == "help", x, y, 62 * s, 66 * s) * Affine.Translate(x, y) * Affine.ScaleBy(s, s); _list.Add(_helpOrb);
+        }
+        // the game's clock: stopped while HOW TO PLAY is up over the game (what it's been up for taken off)
+        double _heldAt = -1, _heldFor;
+        double PlayNow()
+        {
+            double n = _now();
+            if (_help.Open && Now == Page.Play) { if (_heldAt < 0) _heldAt = n; return _heldAt - _heldFor; }
+            if (_heldAt >= 0) { _heldFor += n - _heldAt; _heldAt = -1; }
+            return n - _heldFor;
         }
         float OrbK => 40 * _pu / 62f;
         bool OnOrb(float x, float y) => x >= 10 * _pu && x <= 62 * _pu && y >= 8 * _pu && y <= 62 * _pu;
@@ -181,7 +216,12 @@ namespace SquishSquad.Games.Bath
         void Go(Page p)
         {
             Now = p;
-            if (p == Page.Pick) PickStart();
+            if (p == Page.Pick)
+            {
+                PickStart();
+                // (HOW TO PLAY by itself, the first time on this device)
+                if (NoHelpYet == null || !NoHelpYet()) _help.FirstTime();
+            }
         }
 
         // ================================================================================================================
@@ -245,12 +285,12 @@ namespace SquishSquad.Games.Bath
 
         void PickPieces()
         {
-            foreach (var p in _play.Frame(_now())) _list.Add(p);
+            foreach (var p in _play.Frame(PlayNow())) _list.Add(p);
             _list.Add(_veil);
             // the title, turned a little (page.html #ttl, beside the back orb)
             double tx = L(96), ty = T(24);
             _title.Transform = Affine.Translate(tx + _title.W / 2, ty + _title.H / 2) * Affine.Rotate(-3) * Affine.Translate(-_title.W / 2, -_title.H / 2); _list.Add(_title);
-            RoomOrb();
+            RoomOrb(); HelpOrb();
             // the card: its paper, WHO NEEDS A BATH?, the line under it (the news when someone came back muddy)
             string sub = _play.News.Length > 0 ? _play.News : "The dirty ones are picked for you, " + InTub + ". Scrub each spot with the right tool, rinse, and their clean meter fills up!";
             if (_pCardFor != sub)
@@ -373,7 +413,7 @@ namespace SquishSquad.Games.Bath
 
         void ResultPieces()
         {
-            foreach (var p in _play.Frame(_now())) _list.Add(p);
+            foreach (var p in _play.Frame(PlayNow())) _list.Add(p);
             _list.Add(_veil);
             RoomOrb();
             float k = (float)_kh;
@@ -454,10 +494,11 @@ namespace SquishSquad.Games.Bath
             {
                 case Page.Games: GamesPieces(); break;
                 case Page.Pick: PickPieces(); break;
-                case Page.Play: foreach (var p in _play.Frame(_now())) _list.Add(p); break;
+                case Page.Play: foreach (var p in _play.Frame(PlayNow())) _list.Add(p); HelpOrb(); break;
                 case Page.Result: ResultPieces(); break;
             }
             AddToast();
+            _help.AddPieces(_list);   // (last: over everything)
             return _list;
         }
 
@@ -467,6 +508,9 @@ namespace SquishSquad.Games.Bath
         public void Down(float x, float y)
         {
             _dx = x; _dy = y; _moved = false; _press = null;
+            // HOW TO PLAY takes every touch while it's up; its "?"
+            if (_help.Down(x, y)) { _press = "howto"; return; }
+            if (OnHelpOrb(x, y)) { _press = "help"; return; }
             switch (Now)
             {
                 case Page.Games:
@@ -489,6 +533,7 @@ namespace SquishSquad.Games.Bath
         public void Move(float x, float y)
         {
             if (Math.Abs(x - _dx) > 10 || Math.Abs(y - _dy) > 10) _moved = true;
+            if (_press == "howto" || _press == "help" || _help.Move(x, y)) return;
             if (Now == Page.Play) { _play.Move(x, y); return; }
             if (Now == Page.Pick && _dragging && ScrollMax > 0)
             {
@@ -500,6 +545,8 @@ namespace SquishSquad.Games.Bath
         public void Up(float x, float y)
         {
             var pr = _press; _press = null; _dragging = false;
+            if (pr == "howto") { _help.Up(x, y); return; }
+            if (pr == "help") { if (OnHelpOrb(x, y)) { Snd(BathSounds.TapF); _help.Show(); } return; }
             if (Now == Page.Play)
             {
                 if (_play.Up(x, y)) { Snd(BathSounds.TapF); Go(Page.Pick); }
@@ -526,6 +573,7 @@ namespace SquishSquad.Games.Bath
         /// <summary>Android's back: one page back (out from the games' page).</summary>
         public void Back()
         {
+            if (_help.Open) { _help.Close(); return; }
             switch (Now)
             {
                 case Page.Games: OnBack?.Invoke(); break;
@@ -554,6 +602,13 @@ namespace SquishSquad.Games.Bath
             }
             return null;
         }
+        /// <summary>HOW TO PLAY's "?" orb (dp: x, y, w, h), on WHO NEEDS A BATH? and in the game; null elsewhere.</summary>
+        public (float x, float y, float w, float h)? HelpBox
+        {
+            get { if (!HelpShown) return null; var (x, y) = HelpAt; return ((float)x, (float)y, (float)(62 * _kh), (float)(66 * _kh)); }
+        }
+        /// <summary>HOW TO PLAY (up, its card).</summary>
+        public HowToOverlay Help => _help;
         /// <summary>Who's picked for the bath (WHO NEEDS A BATH?).</summary>
         public bool Picked(string key) => _play.Picks.Contains(key);
 

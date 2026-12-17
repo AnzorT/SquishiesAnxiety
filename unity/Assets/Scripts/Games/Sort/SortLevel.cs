@@ -948,7 +948,7 @@ namespace SquishSquad.Games.Sort
             foreach (var kv in Board.Start) { var p = InsideXY(kv.Key); _ins[kv.Value].X.SetValue(p.x); _ins[kv.Value].Y.SetValue(p.y); _ins[kv.Value].D.SetValue(InsideScale(kv.Key)); }
             Phase = "intro";
             Animated.Spring(_pop, Spring(1, 6, 70)).Start();
-            // (2026-12-12) a twist met for the first time gets its card first (SortRules.Twist; the user: "it should be
+            // (2026-12-12) a twist met for the first time gets its card first (Ui/Cards/TwistShotCard, SortLevel.Cards NextTwist; the user: "it should be
             // shown at the 1st level that this already starts in and only then, add it to the how to play manual"), and
             // opening Blitz its rules (SortRules.Blitz; the user: "each time we start blitz mode, we will display
             // instructions for it specifically"; PLAY AGAIN goes straight to the countdown): the hello waits for GOT IT /

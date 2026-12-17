@@ -24,6 +24,10 @@
 // FlyN at a time), and slide to the wooden plaque at the top left, whose count (the whole balance) goes up as each
 // lands; the gear at the screen's top right; the ×2 / ×3 / ×4 boosts in a row at the bottom (a rewarded ad, then
 // 60 s of N x the coins: SquishScreen.js handleAdReward).
+// 2026-12-16 (the user: "for the games that need it, make pictures, less text"): HOW TO PLAY as pictures (SquishHowTo,
+// Games/Shared/HowToOverlay) from the "?" orb left of the gear, and by itself once the cover's gone on this device's first
+// visit (not while the first-run tutorial runs). While it's up it takes every touch (no squishing, no coins) and
+// Android's back closes it; its card is drawn on top as CardPieces (its dim a solid piece).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -52,8 +56,8 @@ namespace SquishSquad.Games.Squish
         public bool Ready => _L != null && _load == null;
         /// <summary>The back orb's box (screen dp).</summary>
         public SquishSquad.Screens.TutBox? BackBox => _L == null ? (SquishSquad.Screens.TutBox?)null : new SquishSquad.Screens.TutBox(_L.Back.X, _L.Back.Y, _L.Back.W, _L.Back.H);
-        /// <summary>Whether a point (screen dp) is on the HUD (back, the settings gear, the video strip) or an open card.</summary>
-        public bool OnHud(Vector2 p) => _L == null || _punishOpen || _settingsOpen || HudHit(p);
+        /// <summary>Whether a point (screen dp) is on the HUD (back, the settings gear, the "?", the video strip) or an open card.</summary>
+        public bool OnHud(Vector2 p) => _L == null || _punishOpen || _settingsOpen || (_howTo?.Open ?? false) || HudHit(p);
 
         // the squish screen's settings (App.js keeps them for the session, not on the profile)
         public static bool SquishSoundOn = true, CoinSoundOn = true, ReleaseSoundOn = true, VibrationOn = true;
@@ -85,7 +89,14 @@ namespace SquishSquad.Games.Squish
         double _coinMultiplier = 1;
 
         // the HUD
-        UiPiece _sky, _back, _pill, _pillCoin, _gear, _gearGlyph, _strip, _halo, _setHand, _setHint;
+        UiPiece _sky, _back, _pill, _pillCoin, _gear, _gearGlyph, _help, _strip, _halo, _setHand, _setHint;
+        // HOW TO PLAY (its card's pieces made when it first opens; _howDown: a press on it, till it's lifted)
+        SquishSquad.Games.Shared.HowToOverlay _howTo;
+        SquishSquad.Ui.Cards.CardPieces _howPieces;
+        readonly SquishSquad.Ui.Cards.Card[] _howCards = new SquishSquad.Ui.Cards.Card[1];
+        readonly List<SquishSquad.Ui.Screens.ScreenPiece> _howNone = new List<SquishSquad.Ui.Screens.ScreenPiece>();
+        bool _howUp, _howAsked, _howDown;
+        Vector2 _howAt;
         readonly UiPiece[] _ads = new UiPiece[3], _adTvs = new UiPiece[3];
         readonly UiPiece[] _hands = new UiPiece[2], _labels = new UiPiece[2], _rings = new UiPiece[2];
         readonly List<UiPiece> _ripples = new List<UiPiece>(), _stickers = new List<UiPiece>();
@@ -200,12 +211,14 @@ namespace SquishSquad.Games.Squish
             UiFont.ReadJson ??= name => Resources.Load<TextAsset>("Fonts/" + name)?.text;
             UiFont.ParseJson ??= json => JsonUtility.FromJson<UiFontData>(json);
             SquishHudArt.Xml = n => Text("Squish/hud/" + n);
+            SquishSquad.Screens.ScreenViewHost.EnsureLoaders();   // (HOW TO PLAY's once-per-device: HowToOverlay.WasSeen / MarkSeen)
             _tk = new Ticker(nowMs);
             Ticker.Default = _tk;
             _last = nowMs;
             _w = (_screenW > 0 ? _screenW : Screen.width) / UiPiece.PxPerDp;
             _h = (_screenH > 0 ? _screenH : Screen.height) / UiPiece.PxPerDp;
             _L = new SquishLayout(_w, _h, (IDictionary<string, object>)Json.Parse(Text("Squish/hud")));
+            _howTo = new SquishSquad.Games.Shared.HowToOverlay("squish", _w, _h, () => SquishHowTo.Pages(TwoD));
             // the cover: the squishies popping in (till the card is here, or in 2D the creature's rig)
             if (staged) { Loading(!TwoD && Resources.Load<TextAsset>("Squish/cards/" + _key + ".png") == null && !Cached(), nowMs); Cover(nowMs); yield return true; }
             if (TwoD) MountRig();
@@ -478,6 +491,7 @@ namespace SquishSquad.Games.Squish
             _pillCoin = Piece("coins' coin", 11, SquishPlayArt.Coin(SquishPlayArt.CoinSize), _L.PillCoin, 4); yield return true;
             _gear = Piece("gear", 10, X("gear"), _L.Gear); yield return true;
             _gearGlyph = Piece("gear glyph", 11, X("gear-glyph"), _L.GearGlyph); yield return true;
+            _help = Piece("help", 10, SquishHowTo.Orb(_L.Help.W, _L.Help.H), _L.Help); yield return true;
             _halo = Piece("gear halo", 12, SquishHudArt.Ring(52, 3, "#ff8a3d"), _L.GearHalo); yield return true;
             _setHand = Piece("settings hand", 12, X("hand-0"), _L.SettingsHand); yield return true;
             _setHint = Piece("settings hint", 12, X("hint-0"), _L.SettingsHint, 10); yield return true;
@@ -661,6 +675,7 @@ namespace SquishSquad.Games.Squish
             _stage?.Draw(_toy, _L.Stage, UiPiece.PxPerDp);
             SquishSquad.App.PerfLog.Add("squish: advance stage", al); al = SquishSquad.App.PerfLog.Mark();
             PlaceHud();
+            SyncHowTo();
             SquishSquad.App.PerfLog.Add("squish: advance hud", al); al = SquishSquad.App.PerfLog.Mark();
             GetComponentsInChildren(true, _applyList);   // (2026-11-29: into a kept list, not a new array each frame)
             foreach (var p in _applyList) p.Apply();
@@ -723,6 +738,7 @@ namespace SquishSquad.Games.Squish
             Affine Pressed(string id, HudBox b) => Affine.Translate(b.X, b.Y) * global::SquishSquad.Ui.Cards.Fx.Pressed(b.W, b.H, held == id ? 1 : 0);
             _back.Transform = Pressed("back", _L.Back);
             _gear.Transform = Pressed("gear", _L.Gear);
+            _help.Transform = Pressed("help", _L.Help);
             // the boosts: pressed, their TVs rocking (HintArt.TvTurn's, each a little after the last), the one running
             // counting its seconds down
             double now = _tk.Now;
@@ -815,6 +831,7 @@ namespace SquishSquad.Games.Squish
             }
             if (_L.Back.Contains(p.x, p.y)) return "back";
             if (_L.Gear.Contains(p.x, p.y)) return "gear";
+            if (_L.Help.Contains(p.x, p.y)) return "help";
             for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) return "ad-" + i;
             return null;
         }
@@ -837,11 +854,13 @@ namespace SquishSquad.Games.Squish
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (_settingsOpen) SetSettings(false);
+                if (_howTo != null && _howTo.Open) _howTo.Close();
+                else if (_settingsOpen) SetSettings(false);
                 else if (!SquishSquad.App.Tutorial.BlocksBack) Exit();
                 return;
             }
             if (_load != null) return;   // (the cover's over the screen)
+            if (_howTo != null && (_howTo.Open || _howDown)) { HowToInput(); return; }   // (HOW TO PLAY takes every touch)
             if (!_gestureOn && !_hudDown && SquishSquad.App.Tutorial.Blocks) return;   // (the first-run tutorial's press)
             // the touches as dp points (the mouse is one finger)
             var pts = new List<Vector2>();
@@ -904,7 +923,7 @@ namespace SquishSquad.Games.Squish
 
         static bool PopupHit(Vector2 p) => SquishSquad.App.DailyPopup.Hit(p.x, p.y);
 
-        bool HudHit(Vector2 p) => _L.Back.Contains(p.x, p.y) || _L.Gear.Contains(p.x, p.y) || _L.AdStrip.Contains(p.x, p.y);
+        bool HudHit(Vector2 p) => _L.Back.Contains(p.x, p.y) || _L.Gear.Contains(p.x, p.y) || _L.Help.Contains(p.x, p.y) || _L.AdStrip.Contains(p.x, p.y);
 
         // ---- 2D: the finger on the rig (a tap pokes, a long press holds and squishes: CreatureTouch) ----
         void Grant2D(Vector2 p, double now)
@@ -1145,7 +1164,70 @@ namespace SquishSquad.Games.Squish
             }
             if (_L.Back.Contains(p.x, p.y)) { Exit(); return; }
             if (_L.Gear.Contains(p.x, p.y)) { DismissSettingsHint(); SetSettings(true); return; }
+            if (_L.Help.Contains(p.x, p.y)) { OpenHowTo(false); return; }
             for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) { AskBoost(i); return; }
+        }
+
+        // ---- HOW TO PLAY ------------------------------------------------------------------------------------------------------
+        // opened from the "?" (or, `first`, once per device as the screen comes up): a squish going on ends first
+        void OpenHowTo(bool first)
+        {
+            if (_gestureOn) { if (TwoD) Release2D(_tk.Now); else Release(_tk.Now); }
+            _hudDown = false;
+            if (first) _howTo.FirstTime(); else _howTo.Show();
+        }
+
+        // its card's layers as pieces on top of everything (drawn again only when a layer changes: CardPieces); once it has
+        // closed, its pieces go and the overlay lets the card go
+        void SyncHowTo()
+        {
+            if (_howTo == null) return;
+            if (!_howAsked && _load == null)
+            {
+                _howAsked = true;
+                // (not over the first-run tutorial, nor in the editor's screenshots outside play mode)
+                if (Application.isPlaying && !SquishSquad.App.Tutorial.Holding) OpenHowTo(true);
+            }
+            var c = _howTo.Card;
+            if (c != null && c.Shown)
+            {
+                _howPieces ??= new SquishSquad.Ui.Cards.CardPieces(transform, 300);
+                _howCards[0] = c;
+                _howPieces.Sync(_howCards);
+                _howUp = true;
+                return;
+            }
+            if (_howUp) { _howPieces.Clear(); _howUp = false; }
+            if (c != null) _howTo.AddPieces(_howNone);   // (closed: it drops its card)
+        }
+
+        // the first finger while it's up: down, moved, lifted (a tap on its buttons, a swipe turns its pages)
+        void HowToInput()
+        {
+            bool began, held;
+            Vector2 p;
+            if (Input.touchCount > 0)
+            {
+                var t = Input.GetTouch(0);
+                began = t.phase == TouchPhase.Began;
+                held = t.phase != TouchPhase.Ended && t.phase != TouchPhase.Canceled;
+                p = Dp(t.position);
+            }
+            else
+            {
+                began = Input.GetMouseButtonDown(0);
+                held = Input.GetMouseButton(0) || began;
+                p = Dp(Input.mousePosition);
+            }
+            if (!_howDown)
+            {
+                if (began && held) { _howDown = true; _howAt = p; _howTo.Down(p.x, p.y); }
+                return;
+            }
+            _howAt = p;
+            if (held) { _howTo.Move(p.x, p.y); return; }
+            _howDown = false;
+            _howTo.Up(_howAt.x, _howAt.y);
         }
 
         void SetSettings(bool open)

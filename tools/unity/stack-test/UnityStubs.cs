@@ -132,6 +132,7 @@ namespace SquishSquad.Ui
     {
         public static float PxPerDp = 2.8125f;
         public static readonly List<UiPiece> All = new List<UiPiece>();
+        public static void ForgetPicture(string href) { }   // (Ui/Cards/TwistShotCard.Forget, via CardPieces.Init)
         static int _seq;
         public int Seq;
         public Affine Transform = Affine.Identity;

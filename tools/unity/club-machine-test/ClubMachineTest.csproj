@@ -16,6 +16,8 @@
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Games/Club/Machine/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Club/Machine/MachineScreen.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sleep/SleepArt.cs" />
+    <!-- HOW TO PLAY over the screen (its "?" orb, the first visit) -->
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/HowToOverlay.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Flex.cs" />

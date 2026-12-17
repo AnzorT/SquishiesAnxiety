@@ -66,6 +66,8 @@ namespace SquishSquad.Games.Bath
                 SaveRecord = r => { PlayerPrefs.SetString(RecordKey, r); PlayerPrefs.Save(); SquishSquad.Screens.Achieve.Poke(); },
                 // (the achievements: the most bathed at once; the baths and who had one are the record's, Achieve.Local)
                 Bathed = n => SquishSquad.Screens.Achieve.Max("scrub.most", n),
+                // (HOW TO PLAY doesn't open by itself over the first-run tutorial's bath)
+                NoHelpYet = () => Tutorial.Running,
             };
             _view.Open(BathFlowView.Page.Games);
             return _view;
