@@ -239,9 +239,12 @@ namespace SquishSquad.EditorTools
         // installs with the app, so Resources.Load and the movies work as before. Targets API 36 (Play's requirement
         // from 2026-08-31). The APK above (side-by-side testing, tools/unity/perf/lab.sh) is unchanged: one file, no pack.
         //   -executeMethod SquishSquad.EditorTools.CiBuild.BuildPlay  -> Builds/Android/SquishSquad.aab (or -customBuildPath)
-        // From the environment (never committed): ANDROID_VERSION_CODE (must go up with every upload), and the upload key:
-        // ANDROID_KEYSTORE (the .keystore's path), ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS. Without the
-        // key the bundle is signed with the debug key, and Play refuses it.
+        // From the environment or the command line, as game-ci/unity-builder passes them (never committed):
+        // ANDROID_VERSION_CODE / -androidVersionCode (must go up with every upload), and the upload key:
+        // ANDROID_KEYSTORE_NAME / -androidKeystoreName (the .keystore's path, from the project folder),
+        // ANDROID_KEYSTORE_PASS / -androidKeystorePass, ANDROID_KEYALIAS_NAME / -androidKeyaliasName,
+        // ANDROID_KEYALIAS_PASS / -androidKeyaliasPass. Without the key the bundle is signed with the debug key, and
+        // Play refuses it. The sizes of its parts: unity/ci/bundle-size.sh (CI's play-bundle job runs it).
         [MenuItem("Squish Squad/Build for Google Play (AAB)")]
         public static void BuildPlay()
         {
@@ -260,18 +263,19 @@ namespace SquishSquad.EditorTools
             EditorUserBuildSettings.buildAppBundle = true;
             PlayerSettings.Android.splitApplicationBinary = true;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
-            var code = Environment.GetEnvironmentVariable("ANDROID_VERSION_CODE");
-            if (int.TryParse(code, out var c) && c > 0) PlayerSettings.Android.bundleVersionCode = c;
-            var keystore = Environment.GetEnvironmentVariable("ANDROID_KEYSTORE");
+            string Setting(string env, string arg) { var v = Environment.GetEnvironmentVariable(env); return string.IsNullOrEmpty(v) ? Arg(arg) : v; }
+            if (int.TryParse(Setting("ANDROID_VERSION_CODE", "-androidVersionCode"), out var c) && c > 0) PlayerSettings.Android.bundleVersionCode = c;
+            var keystore = Setting("ANDROID_KEYSTORE_NAME", "-androidKeystoreName");
             if (!string.IsNullOrEmpty(keystore) && File.Exists(keystore))
             {
                 PlayerSettings.Android.useCustomKeystore = true;
                 PlayerSettings.Android.keystoreName = Path.GetFullPath(keystore);
-                PlayerSettings.Android.keystorePass = Environment.GetEnvironmentVariable("ANDROID_KEYSTORE_PASS") ?? "";
-                PlayerSettings.Android.keyaliasName = Environment.GetEnvironmentVariable("ANDROID_KEY_ALIAS") ?? "";
-                PlayerSettings.Android.keyaliasPass = Environment.GetEnvironmentVariable("ANDROID_KEY_PASS") ?? "";
+                PlayerSettings.Android.keystorePass = Setting("ANDROID_KEYSTORE_PASS", "-androidKeystorePass") ?? "";
+                PlayerSettings.Android.keyaliasName = Setting("ANDROID_KEYALIAS_NAME", "-androidKeyaliasName") ?? "";
+                PlayerSettings.Android.keyaliasPass = Setting("ANDROID_KEYALIAS_PASS", "-androidKeyaliasPass") ?? "";
             }
-            else Debug.LogWarning("[CiBuild] no upload key (ANDROID_KEYSTORE): signed with the debug key, Google Play will refuse this bundle");
+            else Debug.LogWarning("[CiBuild] no upload key (ANDROID_KEYSTORE_NAME): signed with the debug key, Google Play will refuse this bundle");
+            Debug.Log($"[CiBuild] Google Play bundle: version code {PlayerSettings.Android.bundleVersionCode}, target API 36, split binary");
 
             UnityEditor.Build.Reporting.BuildReport report;
             try
@@ -297,7 +301,7 @@ namespace SquishSquad.EditorTools
                 PlayerSettings.Android.keyaliasPass = "";
             }
             Debug.Log($"[CiBuild] Google Play bundle: {report.summary.result}, {report.summary.totalSize / 1048576f:0.0} MB, {report.summary.totalErrors} errors -> {path}");
-            Debug.Log("[CiBuild] each part's download size: bundletool build-apks --bundle=" + path + " --output=SquishSquad.apks, then bundletool get-size total --apks=SquishSquad.apks --dimensions=MODULE (or Play Console > App bundle explorer)");
+            Debug.Log("[CiBuild] each part's download size: unity/ci/bundle-size.sh " + path + " <bundletool.jar> (or Play Console > App bundle explorer)");
             Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }
 

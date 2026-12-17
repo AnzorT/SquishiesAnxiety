@@ -51,6 +51,10 @@ input on the Unity code, draws it with the reference rasteriser and diffs the pi
    exported numbers. Set the Game view to 2340 x 1080 to see it at the reference size.
 4. On the phone: **Squish Squad → Build Android APK** (or File → Build Settings). It has its own app id, so it installs
    next to the current app for side-by-side testing.
+5. For Google Play: **Squish Squad → Build for Google Play (AAB)** (`CiBuild.BuildPlay`): an app bundle with the art in an
+   install-time asset pack (Play takes at most 200 MB in the base module), target API 36, signed with the upload key from
+   the environment. CI's `play-bundle` job (run by hand, or on `develop`) builds it and reports each part's download size
+   (`unity/ci/bundle-size.sh`); its secrets are listed in `.github/workflows/unity.yml`.
 
 The number at the top middle is the frame rate. Tap it for the dev panel: level 1-30 (offline) and season (auto follows
 the month, like the app), and Sign out.
