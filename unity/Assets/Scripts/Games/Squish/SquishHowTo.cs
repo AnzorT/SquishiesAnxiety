@@ -55,9 +55,12 @@ namespace SquishSquad.Games.Squish
                 s.Raw($"<ellipse cx=\"{F(w / 2)}\" cy=\"{F(h * 0.48)}\" rx=\"{F(w * 0.42)}\" ry=\"{F(h * 0.5)}\" fill=\"url(#sqglow)\"/>");
             }, draw);
 
-        /// <summary>The squishy standing with its feet at (cx, bottom), `w` wide; its top.</summary>
-        static float Squishy(UiSvg s, float cx, float bottom, float w, float deg = 0)
+        /// <summary>The squishy with its feet at (cx, bottom), `w` wide: standing, or given a `pose` (HowToArt.Pose:
+        /// "press" squeezed under a finger, "squish" squashed flat, "turn" turning round, "happy" a jump for joy) in the
+        /// middle of it; its top.</summary>
+        static float Squishy(UiSvg s, float cx, float bottom, float w, float deg = 0, string pose = null)
         {
+            if (pose != null) return HowToArt.Pose(s, "mittens-" + pose, cx, bottom, w, deg);
             HowToArt.Creature(s, Pet, cx, bottom, w, PetAr, deg);
             return bottom - w * PetAr;
         }
@@ -79,7 +82,7 @@ namespace SquishSquad.Games.Squish
         // the finger pressed on its tummy rubbing side to side, a "+5" and coins flying to the plaque at the top left
         static string RubPic(float w, float h) => Pic(w, h, s =>
         {
-            Squishy(s, 108, 112, 70);
+            Squishy(s, 108, 112, 70, pose: "press");
             // the plaque with its coin and the balance (right of the picture's number)
             SquishPlayArt.Plaque(s, 34, 7, 62, 21, 10.5f);
             s.Text("1,250", 55, 7 + (21 - UiSvg.LineBox(PlaqueText)) / 2, PlaqueText);
@@ -104,10 +107,10 @@ namespace SquishSquad.Games.Squish
         static string TapHoldPic(float w, float h) => Pic(w, h, s =>
         {
             s.Raw("<path d=\"M90 10 L90 110\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-dasharray=\"4 4\" stroke-linecap=\"round\"/>");
-            float top = Squishy(s, 45, 112, 54);
+            float top = Squishy(s, 45, 112, 54, pose: "press");
             HowToArt.Hand(s, 50, 80, 26, -12, true);
             Sticker(s, "+1", 45, top - 6, 18);
-            top = Squishy(s, 135, 112, 54);
+            top = Squishy(s, 135, 112, 54, pose: "squish");
             // the hold: a ring round the fingertip, three quarters filled
             float hx = 140, hy = 80, r = 12;
             s.Raw($"<circle cx=\"{F(hx)}\" cy=\"{F(hy)}\" r=\"{F(r)}\" fill=\"rgba(255,255,255,0.35)\" stroke=\"#ffffff\" stroke-width=\"3.5\"/>");
@@ -120,7 +123,7 @@ namespace SquishSquad.Games.Squish
         static string TurnPic(float w, float h) => Pic(w, h, s =>
         {
             HowToArt.Arc(s, 150, 40, 32, 46, 20, HowToArt.Orange, false, 2.8f);
-            Squishy(s, 90, 110, 66);
+            Squishy(s, 90, 110, 66, pose: "turn");
             HowToArt.Arc(s, 34, 96, 148, 90, -18, HowToArt.Orange, false, 2.8f);
             HowToArt.Hand(s, 72, 74, 26, -24, true);
             HowToArt.Hand(s, 110, 74, 26, 6, true);
@@ -135,7 +138,7 @@ namespace SquishSquad.Games.Squish
             var (ix, iy) = look.IconAt(SquishPlayArt.AdTv);
             s.Raw(HowToArt.Nest(SquishPlayArt.AdButton(look), s.NewId("ad") + "-", bx, by, $"scale({F(sc)})"));
             s.Raw(HowToArt.Nest(SquishPlayArt.Tv(SquishPlayArt.AdTv), s.NewId("tv") + "-", bx + ix * k, by + iy * k, $"scale({F(sc)})"));
-            float top = Squishy(s, 76, 114, 52);
+            float top = Squishy(s, 76, 114, 52, pose: "press");
             HowToArt.Hand(s, 82, 86, 24, -12, true);
             Coin(s, 120, top + 22, 16); Coin(s, 134, top + 12, 15); Coin(s, 146, top + 26, 14);
             Sticker(s, "+15", 136, top + 46, 17);
@@ -165,7 +168,7 @@ namespace SquishSquad.Games.Squish
         // quick taps on it, a stopwatch at 60, the medal
         static string SpeedPic(float w, float h) => Pic(w, h, s =>
         {
-            Squishy(s, 58, 112, 60);
+            Squishy(s, 58, 112, 60, pose: "press");
             HowToArt.Hand(s, 64, 76, 26, -12, true);
             HowToArt.Lines(s, 86, 64, -30, 12);
             // the stopwatch
@@ -189,9 +192,9 @@ namespace SquishSquad.Games.Squish
         {
             Squishy(s, 26, 110, 30);
             HowToArt.Arrow(s, 46, 86, 60, 86, HowToArt.Orange, false, 2.6f);
-            Squishy(s, 86, 110, 44);
+            Squishy(s, 86, 110, 44, pose: "dance");
             HowToArt.Arrow(s, 112, 80, 126, 80, HowToArt.Orange, false, 2.6f);
-            float top = Squishy(s, 152, 110, 54);
+            float top = Squishy(s, 152, 110, 54, pose: "happy");
             // the crown (Best Friend)
             float c = 152, b = top + 4;
             s.Raw($"<path d=\"M{F(c - 13)} {F(b + 1.5)} L{F(c - 15)} {F(b - 12.5)} L{F(c - 6)} {F(b - 5.5)} L{F(c)} {F(b - 16.5)} L{F(c + 6)} {F(b - 5.5)} L{F(c + 15)} {F(b - 12.5)} L{F(c + 13)} {F(b + 1.5)} Z\" fill=\"#b86200\"/>");

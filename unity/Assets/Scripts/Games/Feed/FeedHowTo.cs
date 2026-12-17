@@ -73,11 +73,14 @@ namespace SquishSquad.Games.Feed
                 draw(s);
             });
 
-        /// <summary>A squishy's cut-out standing with its feet at (cx, feet), `w` wide, turned `deg`; its top.</summary>
-        static float Body(UiSvg s, string key, float cx, float feet, float w, float deg = 0, bool shadow = true)
+        /// <summary>A squishy's cut-out standing with its feet at (cx, feet), `w` wide, turned `deg`, or given a `pose`
+        /// (HowToArt.Pose: "want" reaching for the food, "eat" mid-bite, "joy", "yuck"), doing that; the top of its head at
+        /// rest (where its mouth is goes by that).</summary>
+        static float Body(UiSvg s, string key, float cx, float feet, float w, float deg = 0, bool shadow = true, string pose = null)
         {
             float ar = HowToArt.ArOf(key);
-            HowToArt.Creature(s, "Stack/art/" + key, cx, feet, w, ar, deg, shadow);
+            if (pose != null) HowToArt.Pose(s, key + "-" + pose, cx, feet, w, deg, shadow);
+            else HowToArt.Creature(s, "Stack/art/" + key, cx, feet, w, ar, deg, shadow);
             return feet - w * ar;
         }
 
@@ -199,7 +202,7 @@ namespace SquishSquad.Games.Feed
         static string DragPic(float w, float h) => Pic(w, h, s =>
         {
             const float cx = 112;
-            Body(s, Eater, cx, Floor, 46);
+            Body(s, Eater, cx, Floor, 46, pose: "want");
             Plate(s, 26, 34, 26); Food(s, "apple", 26, 33, 16);
             Plate(s, 26, 72, 26);
             Plate(s, 166, 34, 26); Food(s, "pizza", 166, 33, 17);
@@ -215,8 +218,7 @@ namespace SquishSquad.Games.Feed
             Bar(s, 30, 9, 120, 72);
             HowToArt.Arrow(s, 120, 46, 120, 30, HowToArt.Green, false, 2.6f);
             Gain(s, 140, 38, 14);
-            float top = Body(s, Eater, 90, Floor, 46);
-            Food(s, "noodles", 90, top + 33, 18);
+            Body(s, Eater, 90, Floor, 46, pose: "eat");   // (the noodles in its paws, mid-bite)
             HowToArt.Sparkle(s, 58, 62, 6);
             HowToArt.Sparkle(s, 122, 54, 4.5f, "#ffffff");
         });
@@ -225,8 +227,8 @@ namespace SquishSquad.Games.Feed
         // a favourite (Mittens': fish): hearts round it, +22
         static string FavPic(float w, float h) => Pic(w, h, s =>
         {
-            float top = Body(s, Eater, 82, Floor, 48);
-            Food(s, "fish", 82, top + 36, 22, -8);
+            float top = Body(s, Eater, 82, Floor, 48, pose: "joy");
+            Food(s, "fish", 82, top + 38, 20, -8);
             Heart(s, 46, 42, 7, "#ff4f8a", -14);
             Heart(s, 122, 32, 8.5f, "#ff6b9d", 12);
             Heart(s, 52, 20, 5, "#ff6b9d", 8);
@@ -237,7 +239,7 @@ namespace SquishSquad.Games.Feed
         // a food it doesn't want (Mittens': lemon): eaten all the same, a shiver, -5
         static string YuckPic(float w, float h) => Pic(w, h, s =>
         {
-            float top = Body(s, Eater, 82, Floor, 48, -5);
+            float top = Body(s, Eater, 82, Floor, 48, -4, pose: "yuck");
             Food(s, "lemon", 96, top + 38, 24, 16);
             // the shiver: wobbly lines either side
             string wob(float x, float y, int dir) => $"M{F(x)} {F(y)}q{F(dir * 4)} 4 0 8q{F(-dir * 4)} 4 0 8";

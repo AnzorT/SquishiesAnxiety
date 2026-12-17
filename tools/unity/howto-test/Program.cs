@@ -124,8 +124,8 @@ static class Program
         {
             var tk = new Ticker(0);
             Ticker.Default = tk;
-            bool closed = false; string forgot = null;
-            TwistShotCard.Forget = h => forgot = h;
+            bool closed = false; string forgot = null; var forgotAll = new HashSet<string>();
+            TwistShotCard.Forget = h => { forgot = h; forgotAll.Add(h); };
             var card = make(() => closed = true);
             card.Show();
             void Run(double ms) { double to = tk.Now + ms; while (tk.Now < to) { tk.Tick(Math.Min(tk.Now + 16, to)); card.Update(); } }
@@ -152,8 +152,12 @@ static class Program
             var got = card.Buttons.First(b => b.Look != null && b.Look.Label == "GOT IT!");
             var p = got.Face.Transform.Apply(new Vec2(got.W / 2, got.H / 2));
             card.Down((float)p.X, (float)p.Y); card.Up((float)p.X, (float)p.Y); Run(400);
-            bool ok = fits && has && closed && forgot == shot;
-            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: card {card.CardW:0} x {card.CardH:0} at {card.CardY:0.#}{(fits ? "" : " ** DOESN'T FIT **")}, {(shot != null ? "shot " + shot : "drawing")}{(has ? "" : " ** MISSING **")}, GOT IT! {(closed ? "closes" : "** doesn't close **")}{(forgot == shot ? ", lets it go" : " ** keeps it **")}");
+            // (a drawing lets go of the poses it drew: HowToArt.ForgetPoses)
+            var posesIn = new HashSet<string>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(svg, "href=\"(HowTo/poses/[^\"]+)\"")) posesIn.Add(m.Groups[1].Value);
+            bool letGo = shot != null ? forgot == shot : posesIn.All(forgotAll.Contains);
+            bool ok = fits && has && closed && letGo;
+            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: card {card.CardW:0} x {card.CardH:0} at {card.CardY:0.#}{(fits ? "" : " ** DOESN'T FIT **")}, {(shot != null ? "shot " + shot : "drawing")}{(has ? "" : " ** MISSING **")}, GOT IT! {(closed ? "closes" : "** doesn't close **")}{(letGo ? ", lets it go" : " ** keeps it **")}{(posesIn.Count > 0 ? $" ({posesIn.Count} poses)" : "")}");
             if (!ok) { bad++; foreach (var it in card.Items) Console.WriteLine($"     {it.GetType().Name}: {it.MarginTop} + {it.H} + {it.MarginBottom}, w {it.W}"); }
         }
         return bad == 0 ? 0 : 1;

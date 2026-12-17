@@ -70,9 +70,11 @@ namespace SquishSquad.Games.Stack
         static void StarOn(UiSvg s, float x, float size = 18, float w = CushW, float h = CushH, float surface = Surface) =>
             s.Raw(StackArt.StarBadgeAt(x - size / 2, surface - StackArt.StumpFeet(h) + StackArt.BarkMid(w, h) - size / 2, size));
 
-        /// <summary>A squishy with its feet at (x, feet); its top.</summary>
-        static float Body(UiSvg s, string key, float x, float feet, float w, float deg = 0)
+        /// <summary>A squishy with its feet at (x, feet), standing or, given a `pose` (HowToArt.Pose: "lifted" flapping in
+        /// the air, "happy" a jump for joy), in the middle of it; its top.</summary>
+        static float Body(UiSvg s, string key, float x, float feet, float w, float deg = 0, string pose = null)
         {
+            if (pose != null) return HowToArt.Pose(s, key + "-" + pose, x, feet, w, deg, false);
             float ar = HowToArt.ArOf(key);
             HowToArt.Creature(s, "Stack/art/" + key, x, feet, w, ar, deg, false);
             return feet - w * ar;
@@ -103,7 +105,7 @@ namespace SquishSquad.Games.Stack
             for (int i = 0; i < 3; i++) Cushion(s, Cx[i], i);
             Tower(s, Cx[2], Surface, (Mid, MidW));
             Tower(s, Cx[0], Surface, (Big, BigW));
-            float top = Body(s, Small, Cx[0], Lifted, SmallW);
+            float top = Body(s, Small, Cx[0], Lifted, SmallW, pose: "lifted");
             HowToArt.Arrow(s, Cx[0] + 21, Lifted - 2, Cx[0] + 21, top - 4, HowToArt.Orange, false, 2.6f);
             HowToArt.Hand(s, Cx[0] + 14, Surface + 6, 24, -10, true);
         });
@@ -115,7 +117,7 @@ namespace SquishSquad.Games.Stack
             for (int i = 0; i < 3; i++) Cushion(s, Cx[i], i);
             Tower(s, Cx[2], Surface, (Mid, MidW));
             Tower(s, Cx[0], Surface, (Big, BigW));
-            float top = Body(s, Small, Cx[0], Lifted, SmallW, 0);
+            float top = Body(s, Small, Cx[0], Lifted, SmallW, 0, "lifted");
             HowToArt.Arc(s, Cx[0] + 8, top + 2, Cx[1] - 2, Surface - 12, 16);
             HowToArt.Hand(s, Cx[1] + 14, Surface + 6, 24, -10, true);
         });
@@ -183,25 +185,22 @@ namespace SquishSquad.Games.Stack
             float k = Math.Min(1, 150 / cw);
             s.Raw(HowToArt.Nest(StackArt.CounterSvg(d), "ct-", DW / 2 - cw * k / 2, 8, $"scale({F(k)})"));
             const float ground = DH - 8;
-            Jumper(s, Small, DW / 2 - 46, SmallW + 4, 16, -8, 1);
-            Jumper(s, Mid, DW / 2, MidW, 26, 6, 1);
-            Jumper(s, Big, DW / 2 + 48, BigW - 6, 0, 0, 0.86f);
+            Jumper(s, Small, DW / 2 - 46, SmallW + 4, 10, -8);
+            Jumper(s, Mid, DW / 2, MidW, 20, 6);
+            Jumper(s, Big, DW / 2 + 48, BigW - 6, 0, 0);
             HowToArt.Lines(s, DW / 2 - 46, ground - 6, 90, 8, 3, "#ffffff", 6);
             HowToArt.Lines(s, DW / 2, ground - 14, 90, 12, 3, "#ffffff", 6);
             HowToArt.Sparkle(s, DW / 2 - 70, ground - 44, 5, "#ffffff");
             HowToArt.Sparkle(s, DW / 2 + 72, ground - 52, 6);
             HowToArt.Sparkle(s, DW / 2 + 24, ground - 62, 4);
 
-            // one of them: its shadow on the ground (smaller the higher it is), it `lift` above it, turned `deg`;
-            // `squash` < 1: landing, wider and flatter about its feet
-            void Jumper(UiSvg sv, string key, float cx, float bw, float lift, float deg, float squash)
+            // one of them, jumping for joy (its "-happy" pose): its shadow on the ground (smaller the higher it is), it
+            // `lift` more above it, turned `deg`
+            void Jumper(UiSvg sv, string key, float cx, float bw, float lift, float deg)
             {
                 float sh = bw * (0.38f - lift * 0.004f);
                 sv.Raw($"<ellipse cx=\"{F(cx)}\" cy=\"{F(ground - 1)}\" rx=\"{F(sh)}\" ry=\"{F(sh * 0.26f)}\" fill=\"rgba(28,44,8,0.28)\"/>");
-                float feet = ground - 1 - lift;
-                if (squash < 1) sv.Open($"transform=\"translate({F(cx)} {F(feet)}) scale({F(2 - squash)} {F(squash)}) translate({F(-cx)} {F(-feet)})\"");
-                Body(sv, key, cx, feet, bw, deg);
-                if (squash < 1) sv.Close();
+                Body(sv, key, cx, ground - 1 - lift, bw, deg, "happy");
             }
         }, false);
     }

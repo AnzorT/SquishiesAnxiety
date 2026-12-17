@@ -178,13 +178,14 @@ namespace SquishSquad.Games.Sort
             s.Close();
             HowToArt.Lines(s, f.X - 6, 40, 180, 12, 3, "#ffffff", 6);
             HowToArt.Lines(s, f.X - 6, 78, 180, 10, 2, "#ffffff", 6);
-            // tumbling out to the right
+            // tumbling out to the right, startled (their "-surprised" pose: HowToArt.Pose)
             var spots = new (float x, float y, float deg, float w)[] { (128, 30, 24, 28), (156, 58, -18, 26), (124, 84, 12, 26) };
             for (int i = 0; i < 3; i++)
             {
                 var (x, y, deg, ww) = spots[i];
+                float bw = ww * 0.86f, bh = bw * HowToArt.ArOf(Who[i]);
                 s.Open($"transform=\"rotate({F(deg)} {F(x)} {F(y)})\"");
-                s.Image("Stack/art/" + Who[i], x - ww / 2, y - ww / 2, ww, ww, "xMidYMid meet");
+                HowToArt.Pose(s, Who[i] + "-surprised", x, y + bh / 2, bw, 0, false);
                 s.Close();
             }
             HowToArt.Arc(s, f.X + f.W - 6, 30, 112, 26, 10, HowToArt.Orange, true, 2.2f);
@@ -202,7 +203,8 @@ namespace SquishSquad.Games.Sort
             var (tx, ty) = f.Slot(3);
             float x = 146, y = 66, p = f.Size * 1.15f;
             HowToArt.Arc(s, x - 16, y - 14, tx + 6, ty - 8, 18);
-            s.Image("Stack/art/" + Who[3], x - p / 2, y - p / 2, p, p, "xMidYMid meet");
+            float pw = p * 0.8f;
+            HowToArt.Pose(s, Who[3] + "-surprised", x, y + pw * HowToArt.ArOf(Who[3]) / 2, pw, 0, false);   // (picked up: startled)
             HowToArt.Hand(s, x + 8, y + 12, 26, -16);
         });
 
@@ -230,9 +232,9 @@ namespace SquishSquad.Games.Sort
         {
             var f = new Fridge(s, 8, Floor, Tall);
             f.Body(); f.Shut();
-            Jumper(s, Who[0], 112, 26, 16, -8, 1, false);
-            Jumper(s, Who[1], 140, 30, 30, 6, 1, false);
-            Jumper(s, Who[3], 167, 26, 0, 0, 0.86f, true);
+            Jumper(s, Who[0], 112, 26, 12, -8);
+            Jumper(s, Who[1], 140, 30, 22, 6);
+            Jumper(s, Who[3], 167, 26, 0, 0);
             HowToArt.Lines(s, 112, Floor - 8, 90, 8, 3, "#ffffff", 6);
             HowToArt.Lines(s, 140, Floor - 18, 90, 12, 3, "#ffffff", 6);
             HowToArt.Sparkle(s, 126, 20, 5);
@@ -240,16 +242,13 @@ namespace SquishSquad.Games.Sort
             HowToArt.Sparkle(s, 98, 44, 3.5f);
         });
 
-        // one squishy of the joy hop: its shadow on the floor (smaller the higher it is), it `lift` above it, turned
-        // `deg`; `squash` < 1: landing, wider and flatter about its feet
-        static void Jumper(UiSvg s, string key, float cx, float w, float lift, float deg, float squash, bool landing)
+        // one squishy of the joy hop (its "-happy" pose: HowToArt.Pose): its shadow on the floor (smaller the higher it
+        // is), it `lift` more above it, turned `deg`
+        static void Jumper(UiSvg s, string key, float cx, float w, float lift, float deg)
         {
             float sh = w * (0.38f - lift * 0.004f);
             s.Raw($"<ellipse cx=\"{F(cx)}\" cy=\"{F(Floor - 1)}\" rx=\"{F(sh)}\" ry=\"{F(sh * 0.26f)}\" fill=\"rgba(69,16,122,0.22)\"/>");
-            float bottom = Floor - 1 - lift;
-            if (landing) s.Open($"transform=\"translate({F(cx)} {F(bottom)}) scale({F(2 - squash)} {F(squash)}) translate({F(-cx)} {F(-bottom)})\"");
-            HowToArt.Creature(s, "Stack/art/" + key, cx, bottom, w, HowToArt.ArOf(key), deg, false);
-            if (landing) s.Close();
+            HowToArt.Pose(s, key + "-happy", cx, Floor - 1 - lift, w, deg, false);
         }
 
         // ---- small drawings ---------------------------------------------------------------------------------------------

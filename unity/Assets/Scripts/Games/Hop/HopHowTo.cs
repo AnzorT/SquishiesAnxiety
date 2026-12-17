@@ -118,27 +118,30 @@ namespace SquishSquad.Games.Hop
             public ScreenPoint Stand(int i, double z = 0) => BoardGeometry.StandOn(B, i, z);
             public ScreenPoint Mid(int i, double z = 0) => BoardGeometry.Project(B, i % B.W + 0.5, i / B.W + 0.5, z);
 
-            /// <summary>A squishy standing on cell i (`k` of the hopper's size); its middle, for the arcs, and its top.</summary>
-            public (float x, float y, float top) Squishy(string key, int i, double z = 0, float k = 1, float deg = 0)
+            /// <summary>A squishy on cell i (`k` of the hopper's size), standing or, given a `pose` (HowToArt.Pose: "-hop" up
+            /// in the air, "-land" squashed as it lands), mid-move; its middle, for the arcs, and its top.</summary>
+            public (float x, float y, float top) Squishy(string key, int i, double z = 0, float k = 1, float deg = 0, string pose = null)
             {
                 var p = Stand(i, z);
                 float w = (float)(p.S * 0.82 * k), ar = HowToArt.ArOf(key);
+                if (pose != null)
+                {
+                    float top = HowToArt.Pose(_s, key + "-" + pose, (float)p.X, (float)p.Y, w, deg);
+                    return ((float)p.X, top + ((float)p.Y - top) * 0.45f, top);
+                }
                 HowToArt.Creature(_s, "Stack/art/" + key, (float)p.X, (float)p.Y, w, ar, deg);
                 return ((float)p.X, (float)(p.Y - w * ar * 0.55), (float)(p.Y - w * ar));
             }
 
-            /// <summary>A squishy in the air over cell i, `lift` dp up, squashed or stretched (`sx`, `sy` about its feet) and
-            /// turned `deg`; its shadow stays on the cushion, smaller and paler the higher it is. Its top.</summary>
-            public float Jumper(string key, int i, float lift, float sx, float sy, float deg, float k = 1)
+            /// <summary>A squishy jumping for joy over cell i (its "-happy" pose: HowToArt.Pose), `lift` dp more up and turned
+            /// `deg`; its shadow stays on the cushion, smaller and paler the higher it is. Its top.</summary>
+            public float Jumper(string key, int i, float lift, float deg, float k = 1)
             {
                 var p = Stand(i);
                 float w = (float)(p.S * 0.82 * k), ar = HowToArt.ArOf(key), x = (float)p.X, y = (float)p.Y;
                 float sh = Math.Max(0.45f, 1 - lift / (w * ar * 1.4f));
                 _s.Raw($"<ellipse cx=\"{UiSvg.F(x)}\" cy=\"{UiSvg.F(y - 1)}\" rx=\"{UiSvg.F(w * 0.38f * sh)}\" ry=\"{UiSvg.F(w * 0.1f * sh)}\" fill=\"rgba(69,16,122,{UiSvg.F(0.24f * sh)})\"/>");
-                _s.Open($"transform=\"translate({UiSvg.F(x)} {UiSvg.F(y - lift)}) rotate({UiSvg.F(deg)}) scale({UiSvg.F(sx)} {UiSvg.F(sy)})\"");
-                HowToArt.Creature(_s, "Stack/art/" + key, 0, 0, w, ar, 0, false);
-                _s.Close();
-                return y - lift - w * ar * sy;
+                return HowToArt.Pose(_s, key + "-happy", x, y - lift, w, deg, false);
             }
 
             /// <summary>Where an arc lands on cell i: a little over its middle.</summary>
@@ -167,7 +170,7 @@ namespace SquishSquad.Games.Hop
             var b = new Board(s, 3, 2, 50, 90, 70);
             b.Tiles(_ => Board.Plain());
             b.Glow(b.Cell(1, 1));
-            var me = b.Squishy(Hopper, b.Cell(0, 1));
+            var me = b.Squishy(Hopper, b.Cell(0, 1), pose: "hop");
             var to = b.Land(b.Cell(1, 1));
             HowToArt.Arc(s, me.x + 6, me.y - 4, to.x, to.y - 6, 22);
             // the finger on the right-hand cushion, just swiped there: speed lines behind it
@@ -187,7 +190,7 @@ namespace SquishSquad.Games.Hop
             HowToArt.Puff(s, (float)p.X, (float)p.Y - 8, 12);
             HowToArt.Puff(s, (float)p.X + 12, (float)p.Y - 22, 5.5f);
             HowToArt.Puff(s, (float)p.X - 11, (float)p.Y - 20, 4);
-            b.Squishy(Hopper, now);
+            b.Squishy(Hopper, now, pose: "land");
         });
 
         // one cushion left beside the open ★: the arc onto it
@@ -197,7 +200,7 @@ namespace SquishSquad.Games.Hop
             int me = b.Cell(1, 1), goal = b.Cell(2, 1);
             b.Tiles(i => { var l = Board.Plain(); l.Goal = i == goal; return l; }, new[] { 0, 1, 2, 3 });
             b.GoalStar(goal, 0);
-            var m = b.Squishy(Hopper, me);
+            var m = b.Squishy(Hopper, me, pose: "hop");
             var to = b.Land(goal);
             HowToArt.Arc(s, m.x + 6, m.y - 4, to.x - 2, to.y - 14, 20);
             var p = b.Mid(goal);
@@ -213,13 +216,13 @@ namespace SquishSquad.Games.Hop
             var b = new Board(s, 3, 1, 50, 90, 92);
             string[] cols = { "peach", "pink", "mint" };
             b.Tiles(i => Board.Plain(cols[i]));
-            float t0 = b.Jumper(Friend, 0, 17, 0.95f, 1.07f, -7, 0.9f);
-            float t1 = b.Jumper(Hopper, 1, 30, 1, 1.04f, 7, 0.9f);
-            b.Jumper(Friend2, 2, 0, 1.12f, 0.88f, 0, 0.9f);
+            float t0 = b.Jumper(Friend, 0, 12, -7, 0.9f);
+            float t1 = b.Jumper(Hopper, 1, 18, 7, 0.9f);
+            b.Jumper(Friend2, 2, 0, 0, 0.9f);
             // speed lines under the two in the air
             var p0 = b.Stand(0); var p1 = b.Stand(1);
-            HowToArt.Lines(s, (float)p0.X, (float)p0.Y - 17 + 5, 90, 8, 3, "#ffffff", 6);
-            HowToArt.Lines(s, (float)p1.X, (float)p1.Y - 30 + 5, 90, 14, 3, "#ffffff", 6);
+            HowToArt.Lines(s, (float)p0.X, (float)p0.Y - 16 + 5, 90, 8, 3, "#ffffff", 6);
+            HowToArt.Lines(s, (float)p1.X, (float)p1.Y - 24 + 5, 90, 12, 3, "#ffffff", 6);
             Heart(s, (float)p1.X + 25, t1 + 9, 7);
             Heart(s, (float)p0.X - 22, t0 + 4, 5.5f);
             HowToArt.Sparkle(s, (float)p1.X - 22, t1 + 2, 6);
@@ -241,7 +244,7 @@ namespace SquishSquad.Games.Hop
             var p = b.Mid(bub, 0.3);
             float size = (float)(p.S * 0.62);
             s.Raw(HowToArt.Nest(HopArt.Bubble(1, size), "bub-", (float)p.X - size / 2, (float)p.Y - size / 2 - 4));
-            var m = b.Squishy(Hopper, me, 0, 0.95f);
+            var m = b.Squishy(Hopper, me, 0, 0.95f, pose: "hop");
             var a = b.Land(bub);
             var c = b.Land(land);
             HowToArt.Arc(s, m.x + 5, m.y - 4, a.x - 2, a.y - 16, 16);
@@ -257,7 +260,7 @@ namespace SquishSquad.Games.Hop
             var b = new Board(s, 3, 2, 50, 90, 70);
             int pile = b.Cell(1, 1);
             b.Tiles(i => { var l = Board.Plain("peach"); l.Pile = i == pile; return l; });
-            var me = b.Squishy(Hopper, b.Cell(0, 1));
+            var me = b.Squishy(Hopper, b.Cell(0, 1), pose: "hop");
             var to = b.Land(pile, HopArt.PILE_Z);
             HowToArt.Arc(s, me.x + 6, me.y - 4, to.x - 2, to.y - 4, 18);
             HowToArt.Chip(s, to.x + 30, to.y - 30, "×2", 13);

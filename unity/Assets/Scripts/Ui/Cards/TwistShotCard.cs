@@ -52,7 +52,7 @@ namespace SquishSquad.Ui.Cards
             var ok = new ButtonsItem(false, new CardButton(new CardArt.ButtonLook("gold", "GOT IT!", 18, 30, 9), () =>
             {
                 onClose?.Invoke();
-                if (shot != null) Forget?.Invoke(shot);
+                if (shot != null) Forget?.Invoke(shot); else HowToArt.ForgetPoses();
             })) { MarginTop = 5 };
             var words = also != null ? new CardItem[] { head, name, said, also, ok } : new CardItem[] { head, name, said, ok };
             float picH = 0, tileW = 0, cardW = 0;

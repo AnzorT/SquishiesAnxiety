@@ -69,7 +69,7 @@ namespace SquishSquad.Games.Shared
         {
             if (_card == null) return;
             // (closed and gone: let the card and its pictures go; built again if opened again)
-            if (!_card.Shown) { _card = null; _ids.Clear(); return; }
+            if (!_card.Shown) { _card = null; _ids.Clear(); HowToArt.ForgetPoses(); return; }
             _card.Update();
             foreach (var l in _card.Layers())
             {

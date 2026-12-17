@@ -114,14 +114,13 @@ namespace SquishSquad.Games.Club.Machine
             s.Image("Club/Machine/mat", x - w / 2, feet - 0.516f * h, w, h);
         }
 
-        /// <summary>A squishy's cut-out with its feet at (x, feet), `w` wide, turned `deg`; its shadow on the floor at `floor`.</summary>
-        static float Dancer(UiSvg s, string key, float x, float feet, float w, float deg = 0, float floor = float.NaN)
+        /// <summary>A squishy mid-move (HowToArt.Pose: the game's own dance moves, caught on the rig), its feet at rest on
+        /// (x, feet), `w` wide at rest, turned `deg`; its shadow on the floor at `floor`.</summary>
+        static float Dancer(UiSvg s, string pose, float x, float feet, float w, float deg = 0, float floor = float.NaN)
         {
             float fl = float.IsNaN(floor) ? feet : floor, sh = float.IsNaN(floor) ? 1 : 0.75f;
             s.Raw($"<ellipse cx=\"{F(x)}\" cy=\"{F(fl - 0.5f)}\" rx=\"{F(w * 0.36f * sh)}\" ry=\"{F(w * 0.09f * sh)}\" fill=\"#07021a\" fill-opacity=\".5\"/>");
-            float ar = HowToArt.ArOf(key);
-            HowToArt.Creature(s, "Stack/art/" + key, x, feet, w, ar, deg, false);
-            return feet - w * ar;
+            return HowToArt.Pose(s, pose, x, feet, w, deg, false);
         }
 
         /// <summary>One of the crowd (its still in a mood: Resources/Club/Machine/crowd-*), its feet at (x, feet), `w` wide.</summary>
@@ -139,7 +138,7 @@ namespace SquishSquad.Games.Club.Machine
             float[] bx = { 18, 49, 131, 162 };
             const float by = 96, r = 13.5f, top = 4;
             Mat(s, 90, Feet - 4, 62);
-            Dancer(s, You, 90, Feet - 4, 30);
+            Dancer(s, You + "-step", 90, Feet - 4, 30);   // (a LEFT step: the arrow it's hitting)
             for (int l = 0; l < 4; l++) Track(s, l, bx[l], top, by + r, 25);
             for (int l = 0; l < 4; l++) Button(s, l, bx[l], by, r, l == 0);
             float[] ay = { by, 46, 22, 66 };
@@ -179,7 +178,7 @@ namespace SquishSquad.Games.Club.Machine
             Mat(s, 90, Feet, 80);
             // (the spin's arrow: its back half behind the dancer, its front half before)
             HowToArt.Arc(s, 120, 62, 60, 62, 9, "#5fb0ff", true, 2.4f);
-            Dancer(s, You, 90, Feet - 12, 38, 14, Feet);
+            Dancer(s, You + "-spin", 90, Feet - 6, 38, 8, Feet);
             HowToArt.Arc(s, 58, 70, 122, 70, -12, "#ff5fc8", false, 3);
             Say(s, "SPIN!", 90, 18, 22, "#ffd23f");
             HowToArt.Chip(s, 154, 20, "×10", 12, "#ff3fb4");
@@ -212,8 +211,8 @@ namespace SquishSquad.Games.Club.Machine
         {
             Mat(s, 46, Feet, 74);
             Mat(s, 134, Feet, 74);
-            Dancer(s, You, 46, Feet, 32);
-            Dancer(s, Rival, 134, Feet, 38);
+            Dancer(s, You + "-starjump", 46, Feet, 32);
+            Dancer(s, Rival + "-shimmy", 134, Feet, 38);
             // the bar: its back, your fill (cyan to green) from the left, the rival's (orange to pink) from the right
             const float x0 = 38, x1 = 166, y = 10, bh = 11, split = 116;
             string ga = s.NewId("tg"), gb = s.NewId("tg");

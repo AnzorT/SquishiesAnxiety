@@ -427,6 +427,33 @@ namespace SquishSquad.Ui.Cards
             if (deg != 0) s.Close();
         }
 
+        /// <summary>A creature in the middle of a move (Resources/HowTo/poses/&lt;pose&gt;.png, HowToPoses: a dance step, a hop
+        /// in the air, a bite, a cheer), stood where its standing cut-out would stand: its body's middle on `cx`, its rest
+        /// ground on `bottom` (a hop floats above it), `w` the width it has at rest. `flip` mirrors it (a step the other
+        /// way). The shadow stays on the ground, smaller the higher it is. Returns the top of the picture.</summary>
+        public static float Pose(UiSvg s, string pose, float cx, float bottom, float w, float deg = 0, bool shadow = true, float opacity = 1, bool flip = false)
+        {
+            var p = HowToPoses.All[pose];
+            float rh = w * (HowToPoses.RestAr.TryGetValue(p.Key, out var ar) ? ar : 1), pw = p.W * rh, ph = p.H * rh;
+            float ax = flip ? 1 - p.Ax : p.Ax, x = cx - ax * pw, y = bottom - p.Gy * ph;
+            if (shadow)
+            {
+                float up = Math.Max(0, bottom - (y + ph)), k = Math.Max(0.55f, 1 - up / rh);
+                s.Raw($"<ellipse cx=\"{F(cx)}\" cy=\"{F(bottom - 1)}\" rx=\"{F(w * 0.38 * k)}\" ry=\"{F(w * 0.1 * k)}\" fill=\"rgba(69,16,122,{F(0.22 * k)})\"/>");
+            }
+            string tf = (deg != 0 ? $"rotate({F(deg)} {F(cx)} {F(bottom)}) " : "") + (flip ? $"translate({F(2 * cx)} 0) scale(-1 1)" : "");
+            if (tf.Length > 0) s.Open($"transform=\"{tf.Trim()}\"");
+            s.Image(Picture(pose), x, y, pw, ph, "none", opacity);
+            if (tf.Length > 0) s.Close();
+            return y;
+        }
+
+        /// <summary>A pose's picture, for Resources.Load (and UiPiece.ForgetPicture).</summary>
+        public static string Picture(string pose) => "HowTo/poses/" + pose;
+
+        /// <summary>Lets the poses' pictures go (a card that drew them is gone: they're in its own texture).</summary>
+        public static void ForgetPoses() { if (TwistShotCard.Forget != null) foreach (var k in HowToPoses.All.Keys) TwistShotCard.Forget(Picture(k)); }
+
         /// <summary>A pill with white text (Fredoka), centred on (x, y): a chip like the games' ("×2", "0:05").</summary>
         public static void Chip(UiSvg s, float x, float y, string text, float size = 11, string bg = Orange)
         {

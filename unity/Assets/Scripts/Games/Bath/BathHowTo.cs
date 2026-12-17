@@ -89,11 +89,13 @@ namespace SquishSquad.Games.Bath
             s.Raw($"<ellipse cx=\"{F(cx)}\" cy=\"{F(Rim + 0.6f)}\" rx=\"{F(hw - 5)}\" ry=\"{F(ry - 2.4f)}\" fill=\"#a9e0f5\"/>");
         }
 
-        /// <summary>A squishy sitting in the tub at x, `w` wide (the water to its middle); its top and height.</summary>
-        static (float top, float h) Sit(UiSvg s, string key, float cx, float w, float deg = 0)
+        /// <summary>A squishy sitting in the tub at x, `w` wide (the water to its middle), in the middle of its bath move
+        /// (`pose`, HowToArt.Pose: "scrub" its face, "shampoo" its head, "rinse" splashing, "shiver"); its top at rest and
+        /// its height.</summary>
+        static (float top, float h) Sit(UiSvg s, string key, string pose, float cx, float w, float deg = 0)
         {
             float ar = HowToArt.ArOf(key), h = w * ar, top = Rim + 1.5f - WaterAt(key) * h;
-            HowToArt.Creature(s, "Stack/art/" + key, cx, top + h, w, ar, deg, false);
+            HowToArt.Pose(s, key + "-" + pose, cx, top + h, w, deg, false);
             return (top, h);
         }
 
@@ -170,7 +172,7 @@ namespace SquishSquad.Games.Bath
             const string key = "biscuit";
             float cx = 70;
             TubBack(s, cx);
-            var (top, ch) = Sit(s, key, cx, 60);
+            var (top, ch) = Sit(s, key, "scrub", cx, 60);
             float face = top + FaceAt(key) * ch;
             Piece(s, "mud-0", cx - 15, face + 7, 21);
             Piece(s, "mudsmall-1", cx - 5, top + 0.14f * ch, 13);
@@ -194,7 +196,7 @@ namespace SquishSquad.Games.Bath
             const string key = "mittens";
             float cx = 68;
             TubBack(s, cx);
-            var (top, ch) = Sit(s, key, cx, 56);
+            var (top, ch) = Sit(s, key, "shampoo", cx, 56);
             float head = top + 0.16f * ch;
             Piece(s, "head-0", cx - 1, head, 28);
             Piece(s, "stink", cx - 20, head - 6, 12);
@@ -216,7 +218,7 @@ namespace SquishSquad.Games.Bath
             const string key = "bao";
             float cx = 68;
             TubBack(s, cx);
-            var (top, ch) = Sit(s, key, cx, 62);
+            var (top, ch) = Sit(s, key, "rinse", cx, 62);
             float face = top + FaceAt(key) * ch;
             Piece(s, "foam-w0", cx - 18, top + 0.3f * ch, 12);
             Piece(s, "foam-w3", cx - 6, top + 0.22f * ch, 10);
@@ -242,7 +244,7 @@ namespace SquishSquad.Games.Bath
             const string key = "biscuit";
             float cx = 104;
             TubBack(s, cx);
-            var (top, ch) = Sit(s, key, cx + 8, 54);
+            var (top, ch) = Sit(s, key, "shiver", cx + 8, 54);
             TubFront(s, cx);
             // the shiver
             HowToArt.Lines(s, cx + 8 - 32, top + 0.4f * ch, 180, 7, 3, "#bfe9fa", 5);
@@ -268,7 +270,7 @@ namespace SquishSquad.Games.Bath
             float cx = 90;
             Piece(s, "towel", cx, FloorY + 7, 104);
             float bw = 48, bar = HowToArt.ArOf(key);
-            HowToArt.Creature(s, "Stack/art/" + key, cx, FloorY + 8, bw, bar, -5);
+            HowToArt.Pose(s, key + "-happy", cx, FloorY + 8, bw, -4);   // (a jump for joy, clean)
             float top = FloorY + 8 - bw * bar;
             HowToArt.Sparkle(s, cx - 32, top + 12, 6, "#ffffff");
             HowToArt.Sparkle(s, cx + 31, top + 6, 7);
