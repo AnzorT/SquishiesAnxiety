@@ -75,6 +75,9 @@ static partial class Program
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
             // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
             case "scr-settings-tester": case "scr-settings-dev": return new SettingsView("Mia", true, W, H, t) { Version = "1.0", Wallet = new TestWalletView(t, 2450, 85, 4) };
+            // (2026-12-17) Developer mode, full screen: a tester's (God mode on), and an account without the claim
+            case "scr-dev": return new DevDashboardView(W, H, t, true, 2450, 85, 4, false, true, false);
+            case "scr-dev-guest": return new DevDashboardView(W, H, t, false, 2450, 85, 4, false, false, false);
             case "scr-spin":
             case "scr-spin-gems":   // (render only: the 50 gems jackpot, for Collect's gems flying into their counter)
             {

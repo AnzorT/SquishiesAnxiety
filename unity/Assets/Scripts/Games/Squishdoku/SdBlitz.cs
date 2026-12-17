@@ -407,8 +407,8 @@ namespace SquishSquad.Games.Squishdoku
             Later(200, Snd.Wrong);
             _buddy.React("wrong");
             _combo = 0;
-            // (as the wrong creature drops away)
-            Later(900, () => Lose("mistake", cell));
+            // (as the wrong creature drops away; Developer mode's god mode: the run goes on)
+            if (!DevTools.God) Later(900, () => Lose("mistake", cell));
         }
 
         // ---- pause, back, leaving --------------------------------------------------------------------------------------------

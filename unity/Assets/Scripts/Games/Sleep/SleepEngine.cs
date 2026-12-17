@@ -522,7 +522,8 @@ namespace SquishSquad.Games.Sleep
         }
         void Caught(SleepOut o)
         {
-            Hearts--; St.Caught++; Party = Math.Max(0, Party - 12); Mult = 1; RelMult = 1; Freeze = 2100; Ring = 0; St.Checks++;
+            if (!DevTools.God) Hearts--;   // (Developer mode's god mode: caught, but no heart goes)
+            St.Caught++; Party = Math.Max(0, Party - 12); Mult = 1; RelMult = 1; Freeze = 2100; Ring = 0; St.Checks++;
             if (L.Lamp != null) _lampAt = T + Between(L.Lamp);
             if (L.Alarm != null) _alarmAt = T + Between(L.Alarm);
             Emit(new SleepEvent { Type = SleepEvent.Caught, Why = o.Why, Key = o.Key });

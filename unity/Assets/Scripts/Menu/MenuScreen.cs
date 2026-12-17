@@ -656,6 +656,9 @@ namespace SquishSquad.Menu
         MonoBehaviour _levelUnder;       // the screen it came over, switched off meanwhile (null: the menu)
         static int _levelShown;          // the highest level shown this launch (the profile's lvSeen comes back a moment later)
         static bool _perfLevelUpShown;   // PerfLab levelup=N: once a launch
+        /// <summary>(2026-12-17) Developer mode set the level (testWallet: lvSeen at it): the LEVEL UP card waits for the next
+        /// level past it, also after a lower level (before, the highest shown this launch held it back till then).</summary>
+        public static void DevLevelSet(int level) => _levelShown = level;
 
         /// <summary>Whether it can come up now: not over the intro, the start of the day (spin, streak), a game being built
         /// under its stand-in, a screen's closing cover, or the menu on its way somewhere (it waits for those).</summary>

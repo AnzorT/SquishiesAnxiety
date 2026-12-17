@@ -15,6 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FoodLists.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/DevTools.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedFlowView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />

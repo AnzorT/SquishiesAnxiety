@@ -335,7 +335,7 @@ pts_208 = 0D;
 if (!(Truthy(ok_204))) {
 txt_206 = ((V)((Truthy(act_202) ? "Oops!" : "Miss!")));
 col_207 = ((V)("#ff7a8a"));
-hearts_77--;
+if (!SquishSquad.DevTools.God) hearts_77--;   // (window.__ygGod: Developer mode's god mode)
 combo_87 = 0D;
 stumbles_88 = 1D;
 InvokeC(SFX_22, "miss", ref _mc210[22]);

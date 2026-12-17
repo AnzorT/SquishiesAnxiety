@@ -77,7 +77,7 @@ namespace SquishSquad.Screens
             return SpinResult.From(res);
         }
 
-        public static Task TestWallet(FirebaseFunctions functions, IDictionary<string, object> wallet, DateTime now)
+        public static Task<object> TestWallet(FirebaseFunctions functions, IDictionary<string, object> wallet, DateTime now)
         {
             var d = new Dictionary<string, object>(wallet) { ["tzOffsetMinutes"] = TzOffsetMinutes(now) };
             return functions.Call("testWallet", d);

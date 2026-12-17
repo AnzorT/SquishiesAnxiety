@@ -3,6 +3,52 @@
 The goal: the Unity app (`unity/`) matches the React Native app on `develop` exactly. Most of it is done. This file
 lists what isn't, so it can be picked up item by item with Claude Code.
 
+## Developer mode, full screen: wallet, level, test switches, reset (2026-12-17, branch `claude/eloquent-feynman-tmjvjm`)
+
+The user's ask: Developer mode opens a full-screen page instead of the small popup, with coins, gems and level ("the
+changing level doesn't work well, fix it"), a button to reset everything and see the tutorial again, a switch that
+opens every level, god mode (no hearts lost), and a way to make sure nobody else can use it in production.
+
+- **The page** (`Screens/Settings/DevDashboardView.cs`, host `DevDashboardScreen.cs`; Settings' "Developer mode" row
+  opens it as Stats opens: `SettingsView.OnOpenDev`). Settings' look (the wood, the back orb, one cream sheet) in three
+  columns: WALLET (Coins and Gems: a box to type a number in, +1K / +10K / 0 and +100 / +1K / 0; Level: − box + and 1 /
+  5 / 10 / 20), TESTING (All levels open, God mode, FPS counter), REPLAY & RESET (the Deals streak's Next day / Start
+  over, the level road's Claim prizes again, the tutorial's Play it again, RESET EVERYTHING: a second tap within 3 s).
+  The header says whether the account is a tester. The old popup (`TestWalletView`) is left for the emulator test only.
+  Render: `dotnet run -c Release --project tools/unity/screens-test -- render <dir> scr-dev` (`scr-dev-guest`: no claim).
+- **The level fix.** testWallet wrote the level, but the app saw it only at the profile feed's next poll (up to 15 s):
+  the panel showed the old level, so a second + set the same level again, and the menu and the house stayed behind.
+  Now every call reads the profile again at once (`Feed.Refresh`), the page shows the function's answer, and the + / −
+  count from it. On the server a level set is the level as reached and seen: `lvSeen` at it (no LEVEL UP card paying
+  every level between: "Claim prizes again" brings the card back) and the road's prizes above it no longer claimed.
+  `MenuScreen.DevLevelSet` lets the LEVEL UP card come again after a lower level (it waited for the highest level
+  shown that launch). A lower level doesn't close rooms the house already opened (the house's own save).
+- **RESET EVERYTHING**: testWallet `reset: 'all'` (functions/index.js) sets the profile as a new player's
+  (`newProfile`, now shared with the OAuth sign-up: 0 coins, level 1, Nimbo and Mittens, `tut` "0"), keeping the
+  email, age, nickname, provider, the phone's reminders token and what was paid for (Remove Ads, creation credits), and
+  deletes `users/{uid}/crib` (the Crib and the Squad House). Creations (`customCreatures`) stay. Then the device:
+  `App/DevReset.WipeDevice` drops every PlayerPrefs save but the sign-in, sound, FPS counter, developer mode and its
+  switches; `DevReset.Restart` starts the app again (Android: `Intent.makeRestartActivityTask`, then the process ends;
+  the Editor: play stops). Not tried on a phone yet: if the app only closes, open it again.
+- **All levels open** (`DevTools.AllLevels`): every level on Squish Sort's, Squish Hop's, Squish Stack's and
+  Squishdoku's maps can be played (`LevelMap.StateOf`: past the player's level they show as done) and the rooms' star
+  gates hold nothing (`StarGate.Holds`). Winning a level past yours records its stars but doesn't move your level on.
+- **God mode** (`DevTools.God`): no heart lost in Squish Sort (`Mistake`; its Blitz goes on), Squishdoku and its Blitz,
+  Squish Stack's Blitz, the park games (`ParkRun.Hurt`), Shh! Sleepover (`Caught`) and the backyard games with hearts
+  (Hoop Shot, Penalty Kick, Bounce Up through the page's `ctx.hearts`; Hopscotch's own count). The yard games are
+  JavaScript compiled to C# (`Creatures/Js/Gen`); `webgame/build.mjs` needs the prototype zip, which isn't in the repo,
+  so the same change is in the sources (`webgame/patches.mjs` hearts(), `webgame/app/yg-hop.js`: `window.__ygGod`, which
+  `YardJs.Open` sets) and made by hand in `Gen/S_yard_games_js.cs` and `Gen/S_yg_hop_js.cs`.
+- **Production safety.** Everything that changes the account (coins, gems, level, streak, road, reset) goes through
+  the testWallet Cloud Function, which checks the `tester` custom claim in the caller's Firebase ID token on the server
+  and refuses everyone else ("Not a tester account"). The claim is set only with the project's admin key
+  (`tools/admin/tester.mjs <email>`), and the token is signed by Google, so the app can't give it to itself. The
+  switches are on the phone only and count only for a tester (`DevTools.Tester`: the claim, or the Editor), so someone
+  who finds the page (the version tapped 7 times) sees "Not a tester account" and nothing happens. A modified app
+  could still turn the switches on for itself; that only changes its own play, never the server's numbers.
+- **Deploy**: `firebase deploy --only functions:testWallet` (the level fix and reset are server-side). Galaxy A15:
+  not measured (no phone in this session): `tools/unity/perf/lab.sh`, Settings → Developer mode.
+
 ## Banner ads under the end-of-level cards and on the Club Games page (2026-12-16, branch `claude/eloquent-davinci-h9b8cp`)
 
 - The unit: `ca-app-pub-7039199253281427/5705124257` (`App/Ads.cs` `RealBannerUnit`; development builds use Google's

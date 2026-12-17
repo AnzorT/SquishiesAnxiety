@@ -452,7 +452,7 @@ namespace SquishSquad.Games.Squishdoku
                 _mistakes++;
                 LosePerfect();
                 // a heart goes, and the last one ends the try (the save card first)
-                if (Spec.Hearts > 0)
+                if (Spec.Hearts > 0 && !DevTools.God)   // (Developer mode's god mode: no heart goes)
                 {
                     _heartsLost++;
                     HeartsChanged();

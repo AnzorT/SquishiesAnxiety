@@ -5,7 +5,8 @@
 // Editor and Development Builds: Dev), for an account with the tester claim (REDESIGN_V6 ruling 5: every build), and
 // once developer mode is on (the version tapped 7 times; kept in PlayerPrefs: DevMode): the FPS counter (App/FpsCounter,
 // kept for the next launch; the host hears OnToggleFps) and Developer mode (the user's ask of 2026-12-08: coins, gems
-// and level) → testWallet (the function refuses accounts without the tester claim: "Not a tester account";
+// and level; since 2026-12-17 a full-screen page, DevDashboardScreen: the wallet, the level, the test switches, the
+// reset) → testWallet (the function refuses accounts without the tester claim: "Not a tester account";
 // tools/admin/tester.mjs gives it). Typing goes through App/TextEntry (the phone's keyboard).
 using System;
 using System.Collections.Generic;
@@ -23,6 +24,7 @@ namespace SquishSquad.Screens
         string _uid;
         readonly TextEntry _entry = new TextEntry();
         StatsScreen _stats;
+        DevDashboardScreen _devPage;
 
         /// <summary>A debug build (the Editor, or a Development Build): Settings' DEVELOPER section shows.</summary>
         public static bool Dev => Application.isEditor || Debug.isDebugBuild;
@@ -62,19 +64,21 @@ namespace SquishSquad.Screens
                 OnSubmitFeedback = t => _fb != null && _uid != null ? _fb.Data.SubmitFeedback(_uid, t) : System.Threading.Tasks.Task.CompletedTask,
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
                 OnOpenStats = OpenStats,
+                OnOpenDev = OpenDev,
                 OnDevMode = () => { DevMode = true; Rebuild(); ((SettingsView)View).Say("Developer mode is on!"); },
             };
-            if (dev)
-            {
-                var lv = Progression.Level(_profile);
-                v.Wallet = new TestWalletView(Clock, Prof.Num(Prof.Get(_profile, "coins")), Prof.Num(Prof.Get(_profile, "gems"), 30), lv)
-                {
-                    FpsOn = () => FpsCounter.On,
-                    OnToggleFps = () => { FpsCounter.On = !FpsCounter.On; v.SetFps(FpsCounter.On); OnToggleFps?.Invoke(); },
-                    OnSet = w => _fb != null ? ScreenWrites.TestWallet(_fb.Functions, w, DateTime.Now) : System.Threading.Tasks.Task.CompletedTask,
-                };
-            }
             return v;
+        }
+
+        // (2026-12-17) Developer mode, full screen (before, the small Test wallet popup over Settings): Settings comes back
+        // as it was, its FPS switch following the page's
+        void OpenDev()
+        {
+            if (_devPage != null) return;
+            _devPage = DevDashboardScreen.Create(transform.parent, _profile, _fb, _uid, ScreenW, ScreenH);
+            _devPage.OnToggleFps = () => OnToggleFps?.Invoke();
+            _devPage.OnExit = () => { Destroy(_devPage.gameObject); _devPage = null; gameObject.SetActive(true); V.SetFps(FpsCounter.On); };
+            gameObject.SetActive(false);
         }
 
         void OpenStats()

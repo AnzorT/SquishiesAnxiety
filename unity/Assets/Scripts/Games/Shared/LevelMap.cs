@@ -240,7 +240,8 @@ namespace SquishSquad.Games.Shared
             return o;
         }
 
-        string StateOf(int lv) => lv < _cur ? "done" : lv == _cur ? (_stars(lv) > 0 ? "done" : Gated(lv) ? "locked" : "current") : "locked";
+        // (Developer mode's "All levels open", DevTools.AllLevels: the levels past the player's can be played too, shown as done)
+        string StateOf(int lv) => lv < _cur ? "done" : lv == _cur ? (_stars(lv) > 0 ? "done" : Gated(lv) ? "locked" : "current") : DevTools.AllLevels ? "done" : "locked";
 
         // ---- the star gates (Games/Shared/StarGate.cs, the user 2026-12-12): a room's first level opens with stars ------
         Func<int, int> _gateAt;   // the stars level lv's room asks for if lv opens a room, else 0

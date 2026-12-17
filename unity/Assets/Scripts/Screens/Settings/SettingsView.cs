@@ -35,6 +35,9 @@ namespace SquishSquad.Screens
         /// <summary>The version tapped 7 times (Android's build number): the host switches developer mode on.</summary>
         public Action OnDevMode;
         public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps;
+        /// <summary>(2026-12-17) "Developer mode" opens the full-screen page (DevDashboardScreen); unset, the old Test wallet
+        /// popup over Settings (Wallet).</summary>
+        public Action OnOpenDev;
         public Action<string> OnSaveNickname;
         /// <summary>Sends the feedback; a failed task shows "Could not send. Try again!".</summary>
         public Func<string, System.Threading.Tasks.Task> OnSubmitFeedback;
@@ -114,7 +117,7 @@ namespace SquishSquad.Screens
             {
                 Head(0, "DEVELOPER", "Testers only");
                 Add(0, "fps", Kind.Toggle, "FPS counter", GAUGE_D, PURPLE, "Top right corner");
-                Add(0, "wallet", Kind.Link, "Developer mode", WALLET_D, GOLD, "Coins, gems and level");
+                Add(0, "wallet", Kind.Link, "Developer mode", WALLET_D, GOLD, "Wallet, level, test switches, reset");
                 Add(0, "tutorial", Kind.Link, "Replay tutorial", REPLAY_D, TEAL, "From the start, on the menu");
             }
             Head(1, "PROFILE");
@@ -236,7 +239,8 @@ namespace SquishSquad.Screens
         static readonly TextStyle Placeholder = T(Heavy, 15, "#c4a27c");
         static readonly TextStyle ToastT = T(Kit.Display, 14, INK);
 
-        const float PAD = 26, GAP = 44, PAD_TOP = 18, PAD_BOTTOM = 10, HEAD_H = 18, SECTION_GAP = 10, BADGE = 36, LABEL_X = 50, SAVE_W = 84, FIELD_H = 36;
+        const float PAD = 26, GAP = 44, PAD_TOP = 18, PAD_BOTTOM = 10, HEAD_H = 18, SECTION_GAP = 10, LABEL_X = 50, SAVE_W = 84, FIELD_H = 36;
+        internal const float BADGE = 36;
         float _sx, _sy, _sw, _sh, _colW, _rowH;
         readonly float[] _colBottom = new float[2];
         bool _laidOut;
@@ -346,7 +350,7 @@ namespace SquishSquad.Screens
                 case "link-stats": OnOpenStats?.Invoke(); break;
                 case "link-feedback": OpenFeedback(); break;
                 case "link-tutorial": OnReplayTutorial?.Invoke(); Flash("The tutorial starts on the menu"); break;
-                case "link-wallet": WallOpen = true; break;
+                case "link-wallet": if (OnOpenDev != null) OnOpenDev(); else WallOpen = true; break;
                 case "version": VersionTap(); break;
                 case "logout": OnLogout?.Invoke(); break;
                 case "fb-cancel": CloseFeedback(); break;
@@ -565,7 +569,7 @@ namespace SquishSquad.Screens
 
         /// <summary>A round candy badge (BADGE across) with a white stroke icon: the ink ring and lip, a white rim, the
         /// colour's gradient, a shine.</summary>
-        static void Badge(UiSvg s, float x, float y, string[] fill, string d)
+        internal static void Badge(UiSvg s, float x, float y, string[] fill, string d)
         {
             float r = BADGE / 2;
             s.Box(x, y + 2.5f, BADGE, BADGE, new BoxStyle { Radius = r, Background = INK });
@@ -629,13 +633,20 @@ namespace SquishSquad.Screens
 
         // candy/ToggleSwitch.js: 58 x 30 (+ 3 lip), the ring crossfading OFF → ON, the face's two gradients and captions
         // crossfading, the shine, the knob sliding across (and squashing while held)
-        const float TW = 58, TH = 30, KNOB = TH - (2 + 2.5f) * 2 - 4, TRAVEL = TW - (2 + 2.5f) * 2 - KNOB - 4;
+        internal const float TW = 58, TH = 30;
+        const float KNOB = TH - (2 + 2.5f) * 2 - 4, TRAVEL = TW - (2 + 2.5f) * 2 - KNOB - 4;
         static string _tOff, _tOn, _tLipOff, _tLipOn, _tShine, _tKnob;
 
         void ToggleSwitch(List<ScreenPiece> list, string k, Frame at)
         {
             var tg = _toggles[k];
-            double pos = tg.Pos.GetValue(), press = tg.Press.GetValue();
+            TogglePieces(list, k, at, tg.Pos.GetValue(), tg.Press.GetValue());
+        }
+
+        /// <summary>The switch's pieces at `at` (TW x TH + 3): `pos` 0 off .. 1 on, `press` 0 .. 1 held (the Developer mode
+        /// page's switches too).</summary>
+        internal static void TogglePieces(List<ScreenPiece> list, string k, Frame at, double pos, double press)
+        {
             float onOp = (float)Math.Max(0, Math.Min(1, pos)), offOp = 1 - onOp;
             _tLipOff ??= new UiSvg(TW, TH + 3).Box(0, 0, TW, TH + 3, new BoxStyle { Radius = TH / 2 + 1.5f, Background = INK }).Markup;
             _tLipOn ??= new UiSvg(TW, TH + 3).Box(0, 0, TW, TH + 3, new BoxStyle { Radius = TH / 2 + 1.5f, Background = "#0b6f68" }).Markup;

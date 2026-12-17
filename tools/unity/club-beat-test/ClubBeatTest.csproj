@@ -17,6 +17,7 @@
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Games/Club/Beat/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Club/Beat/BeatScreen*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/DevTools.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />

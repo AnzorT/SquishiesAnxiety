@@ -78,7 +78,7 @@
         beat = Math.max(420, 950 * Math.pow(0.87, lap)); t0 = tNow + beat * 2; moves.forEach((m, i) => m.due = t0 + beat * i); mi = 0; drawStone(); ctx.hearts(hearts); ctx.timer(String(lap), 'hop'); }
       function drawStone() { stoneG.innerHTML = ''; const c = cells[stone][0], s = P(c.x, 0, c.z), k = s[2] / 245.7; S('ellipse', { cx: r2(s[0]), cy: r2(s[1] + 2 * k), rx: r2(11 * k), ry: r2(4.2 * k), fill: '#6f7480' }, stoneG); S('ellipse', { cx: r2(s[0]), cy: r2(s[1]), rx: r2(10 * k), ry: r2(4.6 * k), fill: '#9aa0ab' }, stoneG); S('ellipse', { cx: r2(s[0] - 3 * k), cy: r2(s[1] - 1.4 * k), rx: r2(4 * k), ry: r2(1.6 * k), fill: '#c9ced6' }, stoneG); }
       function judge(m, act, dt) { m.done = 1; mi++; const ok = act === m.act, a = Math.abs(dt);
-        let txt, col, pts = 0; if (!ok) { txt = act ? 'Oops!' : 'Miss!'; col = '#ff7a8a'; hearts--; combo = 0; stumbles = 1; SFX.miss(); } else if (a < WIN().pf) { txt = 'Perfect!'; col = '#ffe36e'; pts = 30; perfect++; } else if (a < WIN().gd) { txt = 'Good'; col = '#8fe0ff'; pts = 15; } else { txt = 'OK'; col = '#ffffff'; pts = 5; }
+        let txt, col, pts = 0; if (!ok) { txt = act ? 'Oops!' : 'Miss!'; col = '#ff7a8a'; if (!window.__ygGod) hearts--; combo = 0; stumbles = 1; SFX.miss(); } else if (a < WIN().pf) { txt = 'Perfect!'; col = '#ffe36e'; pts = 30; perfect++; } else if (a < WIN().gd) { txt = 'Good'; col = '#8fe0ff'; pts = 15; } else { txt = 'OK'; col = '#ffffff'; pts = 5; }
         if (ok) { combo++; pts += Math.min(20, Math.floor(combo / 4) * 5); SFX.pop(); } react(ok ? 'cheer' : 'gulp', tNow); if (pts) ctx.add(pts); ctx.toast(txt + (ok && combo >= 8 ? ' x' + combo : ''), JX, JY, col);   
         ctx.hearts(Math.max(0, hearts));
         // the hop itself

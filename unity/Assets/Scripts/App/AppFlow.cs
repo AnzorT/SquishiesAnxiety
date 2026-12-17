@@ -86,6 +86,7 @@ namespace SquishSquad.App
             if (u?.Uid != _user?.Uid) _verifiedNow = false;   // a different account starts unconfirmed again
             _user = u;
             _authChecked = true;
+            DevSwitches.Follow(u);   // Developer mode's tester (the account's claim) and its test switches (2026-12-17)
             Reminders.Follow(_fb, u);   // the push reminders' token (2026-11-29)
             LocalReminders.Follow(u?.Uid);   // whose squad the phone's own reminders are for (2026-12-08)
             if (u == null)

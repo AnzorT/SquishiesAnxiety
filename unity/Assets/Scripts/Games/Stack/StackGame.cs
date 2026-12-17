@@ -650,7 +650,7 @@ namespace SquishSquad.Games.Stack
                 Snd.Wrong();
                 Spray("angry", Cx(p), ts.Y + _g.Bh[t] * 0.6, 1);
                 Say("TOO BIG!", small: true, ink: "#8e1030", hold: 380, sub: _spec.Lv <= 3 ? "Big ones never sit on smaller ones" : null);
-                if (_blitz) BlitzMistake();
+                if (_blitz && !DevTools.God) BlitzMistake();   // (Developer mode's god mode: the run goes on)
                 // the big one: squashed on landing, then boing, up and away in an arc, shaking its head, and home
                 A.LdA.SetValue(1);
                 Play(A.Ld, LAND_MS);

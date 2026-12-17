@@ -68,7 +68,13 @@ namespace SquishSquad.Games.Yard
 
         /// <summary>Opens the game `id` (yard-games.js's id: hoop, dunk, climb, soccer, hop, tramp, slide, corn, pong) with the creature
         /// `key` playing (as the app's menu picks it on the strip: one of the yard's sets, else the yard's own choice).</summary>
-        public static bool Open(string id, string key) => Rt.Truthy(Call("open", id, key ?? "", CamLite));
+        public static bool Open(string id, string key)
+        {
+            // (2026-12-17) Developer mode's god mode for the page's ctx.hearts and yg-hop's own count (window.__ygGod; the
+            // C# made of them reads DevTools.God itself)
+            RigThread.Run(() => Rt.Set(Rt.GlobalV, "__ygGod", DevTools.God ? V.True : V.False));
+            return Rt.Truthy(Call("open", id, key ?? "", CamLite));
+        }
         /// <summary>(2026-12-07) Hoop Shot's walk: its yard, drawn again every frame while the camera moves, is the lighter one
         /// (yg-hoop.js drawCourt lo: YardGames.camLite, set by yard-host.js open). PerfLab camlite=0: the whole yard.</summary>
         public static bool CamLite = true;

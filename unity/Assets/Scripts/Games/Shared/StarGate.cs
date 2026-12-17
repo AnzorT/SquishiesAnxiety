@@ -42,7 +42,7 @@ namespace SquishSquad.Games.Shared
         /// <summary>Whether level lv waits for stars: it's the player's next level (`cur`), it opens a room, and the player
         /// has fewer stars than it asks (`have`: every level's best, summed).</summary>
         public static bool Holds(int lv, int cur, int have, Func<int, int> gateAt) =>
-            gateAt != null && lv == cur && gateAt(lv) > have;
+            gateAt != null && lv == cur && gateAt(lv) > have && !DevTools.AllLevels;   // (Developer mode's All levels open: no gates)
 
         /// <summary>The words for a held level (a toast or a card's line).</summary>
         public static string Message(int need, int have) =>

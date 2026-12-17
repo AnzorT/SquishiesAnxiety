@@ -26,6 +26,8 @@ static class Program
     static int Main(string[] args)
     {
         var mode = args.Length > 0 ? args[0] : "parity";
+        // DEV_GOD=1: Developer mode's god mode on (DevTools.God: a catch costs no heart), as a tester's
+        if (Environment.GetEnvironmentVariable("DEV_GOD") == "1") { SquishSquad.DevTools.Tester = true; SquishSquad.DevTools.GodSwitch = true; }
         if (mode == "parity") return Parity(args.Length > 1 ? int.Parse(args[1]) : 4);
         if (mode == "bots") return Bots(args.Length > 1 ? int.Parse(args[1]) : 200);
         if (mode == "diff") return Diff(args.Length > 1 ? int.Parse(args[1]) : 200);

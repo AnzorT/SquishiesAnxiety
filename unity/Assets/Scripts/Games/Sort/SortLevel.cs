@@ -570,6 +570,8 @@ namespace SquishSquad.Games.Sort
 
         void Mistake()
         {
+            // (Developer mode's god mode, DevTools.God: the buzz, nothing lost)
+            if (DevTools.God) { Snd.Wrong(); return; }
             _mistakes += 1;
             Snd.Wrong();
             if (_blitz) { BlitzStop("mistake"); return; }

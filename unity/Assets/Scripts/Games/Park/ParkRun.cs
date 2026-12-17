@@ -82,7 +82,7 @@ namespace SquishSquad.Games.Park
         /// <summary>A heart lost; the run is over at none.</summary>
         public void Hurt()
         {
-            if (Over) return;
+            if (Over || DevTools.God) return;   // (Developer mode's god mode: nothing lost)
             Hearts = Math.Max(0, Hearts - 1); HeartHit = true;
             if (Hearts <= 0) Over = true;
         }
