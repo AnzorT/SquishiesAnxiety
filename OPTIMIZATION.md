@@ -327,6 +327,20 @@ came from that.
   `RigStage.CallLong` / `RigThread.PostLong`. While it runs, the frames go on with the rigs' last pictures, and
   the step after it is long once too. Only that one step: a step that marked the next step long again kept Sort at
   30 fps (APK 12). `NativeRig` tells its own step from a game's call by `RigThread.LongSeq`.
+- [ ] **Live characters made while a screen opens are mounted later** (round 5): `NativeRig.Create` waits for a 20–60 ms
+  mount on the rig's thread, and a view that makes several in one frame stops for all of them (a Squishdoku level's
+  board: 220 ms). Under a stand-in, make them with `CardPieces.MakeLiveLater` / `ResultRig.ForLater` (over
+  `NativeRig.CreateLater`) and keep the stage up while one is `Pending` (Squishdoku's `Sync`: `_syncLeft`).
+- [ ] **A screen's hub opens staged too** (round 5): a `ScreenViewHost` that draws all its pictures in its first frame
+  cost the A16's GPU 100–170 ms (the park games' hubs, 200–333 ms openings): `IStagedScreen` with a `PieceStage`
+  stepped in `Frame()` (`Games/Park/ParkGameScreen.cs`), so the menu keeps its stand-in up while it draws.
+- [ ] **A picture that changes in steps keeps what doesn't change apart** (round 5): the yard result card narrows in 14
+  steps when the x2 offer ends, and each step redrew the whole card (15–43 ms). Its box, its content and its buttons
+  are three pictures now (`YardGameArt.Result`): only the box is redrawn at the new width. Key a cached picture by
+  what's in it, not by the size of what's around it.
+- [ ] **A cover shown again is kept, not freed** (round 5): freeing the yard's loading cover when it was done saved 9.6 MB,
+  but every PLAY then made it again and redrew its pictures in the game's opening frames (Hoop 100 → 150–283 ms);
+  reverted. Free a big picture when its screen closes, not between two showings of it.
 
 ### Settings that must stay (ProjectSetup.cs enforces them; don't undo them)
 - `stripEngineCode: 0`. The app makes its objects in code, so engine stripping removed MonoScript: an error with a
@@ -385,7 +399,9 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | key | what it does |
 |---|---|
 | `log=1` | the `[Perf]` line every 2 s in any build |
-| `texdump=N` | N s after start: every texture in memory by size ("[PerfLab] tex") |
+| `texdump=N` | N s after start: every texture in memory by size ("[PerfLab] tex"; a target's samples as the Mali really keeps them, "ml" = memoryless, nothing in memory) and the meshes' total |
+| `heapcensus=S` | S s after start: what the managed heap holds, by root (the rig's globals, RiveRig's first, then statics) and by class ("[heap]"; `App/HeapCensus.cs`, a read-only walk). The same on the PC: `rig-test globalsize [path] [name.name]` |
+| `allocparts=1` | with `log=1`: each timed part's allocated bytes too, "[Perf] alloc parts (KB a frame)" every window (Boehm's count of every thread: a part is charged what the rig's thread allocates meanwhile) |
 | `rlist=N` | N s after start: every renderer drawn, its order, shader and share of the screen ("[PerfLab] draw") |
 | `rwho=a,b` | with `rlist`: the renderers named a, b (drawn or not): parent, enabled, forced off, order, bounds, a UiPiece's opacity, waiting and texture; and the cameras. Why something isn't drawn |
 | `housesel=1` | MY HOUSE opens with the room's first squishy picked (his ring and name tag) |
@@ -414,7 +430,7 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `slicework=N`, `housenice=N` | a frame's share of a big picture's drawing, in millions (3) / the house thread's nice (−4) |
 | `houseroom=name`, `yardall=1` | the house opens in that room / every yard game open, to measure |
 | `gcoff=N` | N s after the start the collector is off for 25 s: what its pauses cost |
-| `gcdiv=N` | Boehm's free space divisor (`App/Boot` GcTune; its default 3): a collection starts after the app allocates ~1/N of its live heap; 1–2 collect less often on a bigger heap |
+| `gcdiv=N` | Boehm's free space divisor (`App/Boot` GcTune; Boehm's own default 3, the app's 6 since round 5): a collection starts after the app allocates ~1/N of its live heap; 1–2 collect less often on a bigger heap, 6 twice as often on a heap ~50–150 MB smaller |
 | `scenepool=0`, `picpool=0` | (2026-12-04) every scene's objects made new each time, the creatures' too / a picture redrawn every frame makes a new scene each time (the ways before; see "Nothing a scene is made of is new each frame") |
 | `sleepopen=1` | (measuring) the bedroom's Shh! Sleepover plays as if a bed were bought (the save isn't changed) |
 | `unlock=game`, `unlockat=N`, `unlockrepeat=1` | (2026-12-08, measuring) "NEW GAME UNLOCKED!" (`Screens/Unlock`) over MY HOUSE N s (default 2) after its room is in, as when the item that opens `game` is bought (`sleepover`: the bed; a yard game's key, `hoop`: its toy's games, three cards); nothing bought or saved; LATER pressed by itself 3 s after the buttons are up; `unlockrepeat=1`: again 1 s after each one is gone. With `houseroom=bedroom` / `backyard`, the cards fly into that room's games button |
@@ -441,3 +457,102 @@ next.
 - Update this file's baseline if a screen's numbers moved,
   and add a rule to section 1 for any new cause found.
 - Leave the phone as found: no `perflab.txt` (the scripts delete it), the screen's stay-awake setting back off.
+
+## 5. Speed on the phone, round 5 (2026-12-18)
+
+Branch `unity-a16-performance-round-5` off `develop` 43a98030 (not merged, not pushed). Measured on the team's second
+Galaxy A16 (SM-A165F, **RF8Y80NPX2A**, 3.7 GB RAM, `SERIAL=RF8Y80NPX2A` for every script), release APKs, the phone on USB,
+thermal status 0 throughout, battery 51–64 %. Round 4's table (UNITY_LEFT.md, deleted: `git show f8d8c472~1:UNITY_LEFT.md`)
+was the other A16: APK 71, **46 frames missed across every step**. This phone, on `develop` d25bb594's release APK
+(b5, `alltours.sh`): **251**. Same model, more missed: this one has less free memory under the games (below).
+
+**Before / after** (b5 → the final build; `alltours.sh` once, Hoop / Slide / Pong on the final build twice: "a / b").
+"Shown" columns: SurfaceFlinger's present times (what the screen really showed). fps min = Unity's while used; memory =
+`TOTAL PSS / GL mtrack` at the tour's end. Rows left out: nothing missed, worst and opening ≤ 34 ms both times. The final
+build for the yard games is r7 (= r6 without the freed cover, see "reverted"); every other screen is r6's run.
+The park carousel changed since round 4: `g-doku` opens **Hug It Out**, `g-stack` **Who's Squished?**, `g-sort`
+**Squishdoku** (a level), `g-hop` **Squish Sort** (the fridge).
+
+| screen (tour: step) | fps min | p95 ms | worst ms | missed | opening ms | memory PSS / GL MB |
+|---|---|---|---|---|---|---|
+| screens: box | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | – → – | 1049 / 230 → 981 / 213 |
+| screens: intro | 60 → 60 | 16.8 → 16.8 | 67 → 83 | 2 → 1 | 17 → 17 |  |
+| screens: characters | 60 → 60 | 16.8 → 16.8 | 17 → 18 | 0 → 0 | 83 → 100 |  |
+| screens: park | 60 → 60 | 16.8 → 16.8 | 50 → 17 | 1 → 0 | 17 → 17 |  |
+| house: house | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 100 → 33 | 1486 / 387 → 1371 / 416 |
+| house: map | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 50 → 50 |  |
+| house: bedroom | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 167 → 17 |  |
+| house: dance | 43 → 56 | 50.0 → 16.9 | 950 → 50 | 19 → 8 | 600 → 400 |  |
+| house: bathroom | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 167 → 117 |  |
+| house: beach | 60 → 60 | 16.8 → 16.8 | 17 → 50 | 0 → 1 | 33 → 17 |  |
+| house: livingroom | - → 60 | 16.8 → 16.8 | 33 → 17 | 1 → 0 | 17 → 17 |  |
+| house: catalog | 59 → 59 | 16.8 → 16.8 | 33 → 33 | 2 → 2 | 67 → 83 |  |
+| house: renovate | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 50 → 50 |  |
+| house: menu-back | - → 60 | - → 16.8 | – → 17 | 0 → 0 | 200 → 34 |  |
+| h-kitchen: k-open | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 50 → 50 | 1146 / 280 → 1073 / 246 |
+| h-movie: m-open | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 117 → 67 | 1197 / 319 → 1164 / 315 |
+| h-beach: beach | 58 → 58 | 16.8 → 16.8 | 34 → 50 | 8 → 10 | 33 → 50 | 1464 / 400 → 1349 / 398 |
+| h-feed: feed-open | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 150 → 233 | 1223 / 269 → 1168 / 268 |
+| g-squishtime: squishtime | 53 → 54 | 16.8 → 16.8 | 133 → 133 | 4 → 4 | 100 → 100 | 1125 / 333 → 1098 / 338 |
+| g-doku: doku-hub | - → 59 | 16.8 → 16.8 | 17 → 33 | 0 → 2 | 333 → 117 | 1331 / 292 → 1348 / 303 |
+| g-doku: doku-road | - → - | 16.8 → 16.8 | 33 → 83 | 1 → 1 | 100 → 33 |  |
+| g-doku: doku | 56 → 53 | 16.8 → 16.8 | 67 → 83 | 15 → 26 | 83 → 83 |  |
+| g-sort: sort-hub | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 50 → 83 | 1124 / 310 → 1113 / 331 |
+| g-sort: sort-road | - → - | 16.8 → 16.9 | 17 → 17 | 0 → 0 | 67 → 50 |  |
+| g-sort: sort | 60 → 59 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 183 → 50 |  |
+| g-stack: stack-hub | - → - | 16.9 → 16.8 | 17 → 17 | 0 → 0 | 300 → 67 | 1141 / 297 → 1081 / 302 |
+| g-stack: stack-road | - → - | 16.8 → 16.9 | 17 → 33 | 0 → 1 | 17 → 17 |  |
+| g-stack: stack | 59 → 60 | 16.8 → 16.8 | 34 → 17 | 1 → 0 | 17 → 17 |  |
+| g-hop: hop-hub | - → - | 16.9 → 16.8 | 17 → 17 | 0 → 0 | 67 → 50 | 1255 / 395 → 1187 / 384 |
+| g-hop: hop-road | - → - | 16.9 → 16.9 | 17 → 17 | 0 → 0 | 167 → 117 |  |
+| g-hop: hop | 52 → 59 | 16.8 → 16.8 | 283 → 33 | 4 → 3 | 167 → 133 |  |
+| y-page: ypage | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 67 → 67 | 1446 / 424 → 1346 / 421 |
+| y-page: ysheet | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 150 → 183 |  |
+| y-page: ysheet-back | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 67 → 50 |  |
+| y-hoop: yard-hoop | - → - / - | 16.8 → 16.8 / 16.8 | 17 → 17 / 17 | 0 → 0 / 0 | 167 → 200 / 150 | 1715 / 701 → 1528 / 542 · 1383 / 481 |
+| y-hoop: hoop | 42 → 49 / 59 | 33.3 → 16.8 / 16.8 | 133 → 117 / 50 | 71 → 26 / 5 | 100 → 167 / 100 |  |
+| y-slide: yard-slide | - → - / - | 16.8 → 16.8 / 16.8 | 17 → 17 / 17 | 0 → 0 / 0 | 83 → 83 / 83 | 1674 / 666 → 1587 / 712 · 1640 / 722 |
+| y-slide: slide | 44 → 32 / 39 | 16.8 → 16.8 / 16.8 | 117 → 533 / 350 | 36 → 18 / 23 | 117 → 83 / 117 |  |
+| y-pong: yard-pong | 59 → - / - | 16.8 → 16.9 / 16.8 | 33 → 183 / 34 | 3 → 5 / 3 | 150 → 217 / 150 | 1715 / 588 → 1683 / 612 · 1655 / 633 |
+| y-pong: pong | 42 → 43 / 35 | 33.3 → 33.2 / 16.8 | 183 → 217 / 350 | 78 → 48 / 30 | 50 → 50 / 100 |  |
+| y-soccer: yard-soccer | - → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 17 → 17 | 1450 / 456 → 1304 / 450 |
+| y-soccer: soccer | 59 → 60 | 16.8 → 16.8 | 33 → 17 | 1 → 0 | 100 → 83 |  |
+| y-hopscotch: yard-hopscotch | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 100 → 67 | 1427 / 460 → 1348 / 445 |
+| y-tramp: yard-tramp | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 67 → 100 | 1432 / 492 → 1371 / 464 |
+| y-tramp: tramp | 60 → 59 | 16.8 → 16.8 | 17 → 33 | 0 → 1 | 17 → 17 |  |
+| y-corn: yard-corn | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 133 → 117 | 1360 / 416 → 1292 / 418 |
+| y-corn: corn | 59 → 59 | 16.8 → 16.8 | 33 → 34 | 4 → 6 | 17 → 50 |  |
+| **every step** | | | | **251 → 163 / 127** | | |
+
+**What changed** (commits on the branch, each measured on the phone before / after):
+- **Park game hubs open staged** (`ParkGameScreen` is an `IStagedScreen` with a `PieceStage`): Hug It Out's hub 333 → 67–117
+  ms, Who's Squished? 300 → 67.
+- **Squishdoku's level opens with its creatures mounted later** (`CardPieces.MakeLiveLater`, `ResultRig.ForLater`): the
+  level's first frame made every board creature (220–227 ms, "Squishdoku: live creature made"); 183 → 33–83 ms.
+- **The yard result card is three pictures** (`YardGameArt.Result`): the ×2 offer's end narrowed it in 14 steps, each a
+  whole-card redraw of 15–43 ms; now 1–2 ms. Slide 36 → 18–23 missed.
+- **Boehm's free space divisor 6** (`Boot`, was Boehm's 3): collections twice as often on a heap ~50–150 MB smaller (PSS
+  Hug It Out 1437 → 1358, Slide 1726 → 1587, Sort 1355 → 1208 in one A/B). The cost: Hug It Out's game misses ~5 frames
+  more (A/B on the final APK: `gcdiv=3` 18 / 24, 6 26 / 28; b5 15). Kept for the memory: this phone's missed frames in
+  Hoop / Pong / Slide come with kswapd0 busy and ~1.5–1.8 GB PSS.
+- **Reverted:** the yard's loading cover freed when done (9.6 MB): every PLAY then made it again (Hoop's opening
+  100 → 150–283 ms). Rule in section 1.
+- **Tools:** `heapcensus=S` (the managed heap by root), `allocparts=1` (a part's garbage), texdump's honest samples
+  (memoryless), `rig-test globalsize`, tour.sh's CRLF fix.
+
+**Found, not fixed (round 6):**
+- **Ping-Pong's garbage, 1.1–1.7 MB a frame** (two collections every 2 s; the rig's step stops 100–180 ms when one runs on
+  its thread). Not the characters (`creatures=0`: 1.5 MB still, though missed frames 89 → 21: the characters cost frame
+  time, not garbage). `allocparts=1`: the game's stage reads ~220 KB, the yard layers ~110–130, the UI state ~70,
+  "creature GPU draw" ~150–220 (with the rig's thread meanwhile); about half is off the main thread. The PC's realm (game +
+  one rig, `yard-test alloc pong`) makes 204 KB a step, mostly strings, JsArrays and V[].
+- **The yard result card's first draw: 250–500 ms of GPU** (Slide 533 / 350, Pong 350, `gpu 247–497` on Unity's timing,
+  "picture redraw (yard res)" beside it). Next: `vlog=N` at the result, then stage it or draw it before it's shown.
+- **The managed heap's ~66 MB of animation tables** (`RiveRig.STATES`: ~750,000 keyframes from boot, 473k JsArrays on the
+  census): every collection marks them. Shrinking them is a rig data format change.
+- **Hoop's result frame once 267 ms in "yard: ui state"** (one run of ten): `ResultCoins` (the coins paid, `AdHook.Ready`
+  starting the ad's load). Time it before changing anything.
+- **The Dance Room's 400–600 ms opening**: its disco floor drawn on the first visit after an install or update (`BakedCache`
+  by build; 64-layer moments, 64–336 ms of GPU each); `BakePlan` tiles can't split it finer than 448 px.
+- **Openings still over 100 ms:** the feeding game (150 / 233, noisy), the yard sheet (150 / 183), Hop's road (167 / 117),
+  the bathroom (167 / 117), Characters (83 / 100).
