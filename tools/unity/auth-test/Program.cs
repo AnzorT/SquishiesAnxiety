@@ -35,6 +35,7 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("YOGA_ROUND") is string r) FlexNode.PointScale = float.Parse(r, System.Globalization.CultureInfo.InvariantCulture);
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "emu") return await Emu.Run();
+        if (mode == "update") return UpdateShot(args.Length > 1 ? args[1] : "auth-shots");
         if (mode == "menu") return MenuShots.Run(args[1]);
         if (mode == "intro") return IntroShots.Run(args[1]);
         if (mode == "leap") return IntroShots.Leap(args[1]);
@@ -73,6 +74,27 @@ static partial class Program
             Console.WriteLine($"{name,-18} {pct,6:0.00} % of pixels differ visibly{(mask.HasValue ? " (outside Mittens' box)" : "")}");
             worst = Math.Max(worst, (int)Math.Ceiling(pct));
         }
+        return 0;
+    }
+
+    // the "Update needed" pop-up (Ui/Screens/UpdateArt), drawn at the A15's size and a tablet's, pressed and not: no app
+    // picture to compare with (the React Native app has no such screen), to look at
+    static int UpdateShot(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        foreach (var (name, w, h) in new[] { ("a15", 2340, 1080), ("2048x1536", 2048, 1536) })
+            foreach (var pressed in new string[] { null, "close", "x" })
+            {
+                float dw = w / (h / 384f);
+                var art = new UpdateArt(dw, 384);
+                var f = art.Layout("1.0.0", "1.0.1");
+                var svg = Pieces.Compose(art.Pieces("1.0.0", "1.0.1", new UpdateUi { Pressed = pressed, GlintMs = 900 }, f), dw, 384);
+                var file = Path.Combine(dir, $"update-{name}{(pressed != null ? "-" + pressed : "")}.png");
+                Png.Write(file, w, h, Draw(svg, w, h));
+                Console.WriteLine(file);
+                if (pressed == null && (art.HitTest(f, f["x"].X + 20, f["x"].Y + 20) != "x" || art.HitTest(f, f["btn-ring"].X + 30, f["btn-ring"].Y + 20) != "close" || art.HitTest(f, f["text"].X + 10, f["text"].Y + 10) != null))
+                { Console.WriteLine("  FAIL the buttons' hit areas"); return 1; }
+            }
         return 0;
     }
 

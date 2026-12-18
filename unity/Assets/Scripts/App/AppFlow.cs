@@ -5,6 +5,12 @@
 // ported) goes back to the log in screen. "Keep me signed in" left unticked drops the session at the next start
 // (FirebaseAuth.Start).
 //
+// Before any of that, in debug builds only (the editor, a Development Build: the testers' APK; the user, 2026-12-13),
+// the tester gate: the loading screen also waits for config/version's `latest`
+// (Backend/AppVersion.cs); an app older than it gets the "Update needed" pop-up (UpdateView) after the loading screen,
+// and nothing else: its buttons close the app. Read at most VersionWaitMs; unread (offline, an error), the last one
+// read on this phone is used, and with none, nobody is stopped.
+//
 // Development builds and the editor also get a small "Dev" button on the start-up screens: the menu offline (the
 // exported numbers, no account), as before this flow existed.
 using System;
@@ -30,6 +36,11 @@ namespace SquishSquad.App
         SplashView _splash;
         AuthView _auth;
         VerifyView _verify;
+        UpdateView _update;
+        bool _versionKnown, _outdated;
+        string _latest;
+        const int VersionWaitMs = 8000;
+        const string LatestKey = "app.latestVersion";   // (PlayerPrefs: the last `latest` read)
         MenuScreen _menu;
         string _stage;
         string _toast;
@@ -65,12 +76,45 @@ namespace SquishSquad.App
                 _fb.Data.Log = s => Debug.Log("[Firebase] " + s);
                 _fb.Auth.AuthStateChanged += OnAuth;
                 _ = _fb.Auth.Start();
+                if (VersionGate) CheckVersion();
+                else _versionKnown = true;   // (a release build: no version check)
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
                 _authChecked = true;   // no backend: signed out
+                _versionKnown = true;
             }
+        }
+
+        /// <summary>Whether this build checks config/version: debug builds only (the user, 2026-12-13).</summary>
+        static bool VersionGate => Debug.isDebugBuild;
+
+        // config/version's `latest` against this build's version (Player Settings > Version), read signed out
+        async void CheckVersion()
+        {
+            string latest = null;
+            try
+            {
+                var read = AppVersion.FetchLatest(_fb);
+                if (await System.Threading.Tasks.Task.WhenAny(read, System.Threading.Tasks.Task.Delay(VersionWaitMs)) == read)
+                {
+                    latest = await read;
+                    PlayerPrefs.SetString(LatestKey, latest ?? "");
+                    PlayerPrefs.Save();
+                }
+                else { Debug.LogWarning("[Version] config/version: no answer in time"); latest = PlayerPrefs.GetString(LatestKey, ""); }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Version] config/version: " + e.Message);
+                latest = PlayerPrefs.GetString(LatestKey, "");
+            }
+            if (this == null) return;   // (the app closed meanwhile)
+            _latest = latest;
+            _outdated = AppVersion.IsOutdated(Application.version, latest);
+            _versionKnown = true;
+            Debug.Log($"[Version] this app {Application.version}, latest {(string.IsNullOrEmpty(latest) ? "(not set)" : latest)}{(_outdated ? ": out of date" : "")}");
         }
 
         void OnDestroy()
@@ -110,13 +154,13 @@ namespace SquishSquad.App
         }
 
         // (developer mode, the editor and development builds: the email check is skipped, as develop's SKIP_EMAIL_VERIFY)
-        string StageNow() => AppStage.Of(_splashDone, _authChecked, _user, _verifiedNow || AuthModel.SkipEmailVerify, _offline);
+        string StageNow() => _outdated && _splashDone ? "update" : AppStage.Of(_splashDone, _authChecked, _user, _verifiedNow || AuthModel.SkipEmailVerify, _offline);
 
         void Update()
         {
             // the splash moves on once sign-in is known and, signed in, the profile is here (App.js: and the catalog)
             if (_splash != null) _splash.Progress(_authChecked, _user != null, _profileLoaded);
-            if (_splash != null && AppStage.SplashReady(_authChecked, _user, _profileLoaded)) _splash.SetReady();
+            if (_splash != null && _versionKnown && AppStage.SplashReady(_authChecked, _user, _profileLoaded)) _splash.SetReady();
             var stage = StageNow();
             if (stage != _stage) Go(stage);
             if (_menuComing && _menu != null && _menu.Ready)
@@ -155,6 +199,7 @@ namespace SquishSquad.App
             if (was == "splash" && _splash != null) { leaving = _splash; _splash = null; }
             if (_auth != null) { Take(_auth); _auth = null; }
             if (_verify != null) { Take(_verify); _verify = null; }
+            if (_update != null) { Take(_update); _update = null; }
             if (stage != "menu" && _menu != null) { MenuScreen.SignOutRequested -= SignOut; Destroy(_menu.gameObject); _menu = null; }
             _cam.enabled = stage != "menu" || _splashOver || keep;
             _menuComing = keep;
@@ -162,6 +207,9 @@ namespace SquishSquad.App
             {
                 case "auth":
                     _auth = AuthView.Create(transform, _fb != null ? new FirebaseAuthBackend(_fb) : null, Toast);
+                    break;
+                case "update":
+                    _update = UpdateView.Create(transform, Application.version, _latest);
                     break;
                 case "verify":
                     _verify = VerifyView.Create(transform, _user?.Email, new FirebaseVerifyBackend(_fb), () => _verifiedNow = true, SignOut);
@@ -250,7 +298,7 @@ namespace SquishSquad.App
         /// <summary>Whether a touch at `dp` (from the top-left) is on the dev button (the screens ignore it).</summary>
         public static bool InDevPanel(Vector2 dp)
         {
-            if (!DevTools || Instance == null || Instance._stage == "menu") return false;
+            if (!DevTools || Instance == null || Instance._stage == "menu" || Instance._stage == "update") return false;
             float k = Screen.height / 384f;
             return DevRect.Contains(new Vector2(dp.x * k, dp.y * k));
         }
@@ -262,7 +310,7 @@ namespace SquishSquad.App
 
         void OnGUI()
         {
-            bool dev = DevTools && _stage != "menu" && _stage != "splash", toast = _toast != null && Time.unscaledTime < _toastUntil;
+            bool dev = DevTools && _stage != "menu" && _stage != "splash" && _stage != "update", toast = _toast != null && Time.unscaledTime < _toastUntil;
             if (!dev && !toast) return;
             float u = Screen.height / 384f;
             if (_devStyle == null || u != _guiU)

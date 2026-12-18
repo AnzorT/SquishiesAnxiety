@@ -2,7 +2,16 @@
 //   -executeMethod SquishSquad.EditorTools.CiBuild.CaptureMenu   screenshots of the Main Menu, Squish Stack and the
 //                                                                start-up screens (splash, log in, verify) -> CiOut/*.png
 //   -executeMethod SquishSquad.EditorTools.CiBuild.BuildAndroid  the APK -> Builds/Android/SquishSquad.apk (or -customBuildPath)
+//                                                                a release build; DEV_BUILD=1 (or -devBuild) makes a debug one
 //   -executeMethod SquishSquad.EditorTools.CiBuild.BuildPlay     the Google Play bundle -> Builds/Android/SquishSquad.aab
+//
+// Release vs debug (the user, 2026-12-13):
+//   release (the default; what players get, and what tools/unity/perf/lab.sh measures): a new email account must confirm
+//     its address (the verify screen), real ads, no dev tools
+//   debug (DEV_BUILD=1, or the editor's "Build Android APK (debug)"): a new account plays at once, no email
+//     (AppFlow: Debug.isDebugBuild), Google's test ads (App/Ads.cs), the "Dev" button and Settings' DEVELOPER section;
+//     the version check (config/version: an older app stops at "Update needed");
+//     a Development Build (slower: never measure speed on it). The file is SquishSquad-debug.apk.
 using System;
 using System.IO;
 using SquishSquad.Menu;
@@ -181,12 +190,22 @@ namespace SquishSquad.EditorTools
             return png;
         }
 
+        [MenuItem("Squish Squad/Build Android APK (debug)")]
+        public static void BuildAndroidDebug() => Build(true);
+
         [MenuItem("Squish Squad/Build Android APK")]
-        public static void BuildAndroid()
+        public static void BuildAndroid() =>
+            Build(Environment.GetEnvironmentVariable("DEV_BUILD") == "1" || Array.IndexOf(Environment.GetCommandLineArgs(), "-devBuild") >= 0);
+
+        // (not an overload of BuildAndroid: -executeMethod finds its method by name alone)
+        static void Build(bool dev)
         {
             ProjectSetup.Apply();
-            var path = Arg("-customBuildPath") ?? "Builds/Android/SquishSquad.apk";
-            if (Directory.Exists(path) || !path.EndsWith(".apk")) path = Path.Combine(path, "SquishSquad.apk");
+            string file = dev ? "SquishSquad-debug.apk" : "SquishSquad.apk";
+            var path = Arg("-customBuildPath") ?? "Builds/Android/" + file;
+            if (Directory.Exists(path) || !path.EndsWith(".apk")) path = Path.Combine(path, file);
+            else if (dev) path = Path.Combine(Path.GetDirectoryName(path), file);
+            Debug.Log("[CiBuild] " + (dev ? "debug (Development Build)" : "release"));
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
             EditorUserBuildSettings.buildAppBundle = false;
             PlayerSettings.Android.splitApplicationBinary = false;   // one APK, no asset pack (BuildPlay splits)
@@ -221,7 +240,7 @@ namespace SquishSquad.EditorTools
                     scenes = new[] { ProjectSetup.MainScene },
                     locationPathName = path,
                     target = BuildTarget.Android,
-                    options = BuildOptions.None,
+                    options = dev ? BuildOptions.Development : BuildOptions.None,
                 });
             }
             finally
