@@ -71,13 +71,31 @@ namespace SquishSquad.App
         }
 
         /// <summary>A timestamp to time a part from (cheap; 0 when the log is off).</summary>
-        public static long Mark() => _on ? Stopwatch.GetTimestamp() : 0;
+        public static long Mark()
+        {
+            if (!_on) return 0;
+            long t = Stopwatch.GetTimestamp();
+            if (PerfLab.AllocParts && System.Threading.Thread.CurrentThread.ManagedThreadId == MainId) _markBytes[t] = GcTune.TotalAllocated();
+            return t;
+        }
+        // (allocparts=1, round 5) each main-thread part's allocated bytes (Boehm's count, every thread's: a part running while
+        // the rig's thread allocates is charged some of its bytes too), "[Perf] alloc parts" with each window
+        static readonly Dictionary<long, long> _markBytes = new Dictionary<long, long>();
+        static readonly Dictionary<string, long> _partBytes = new Dictionary<string, long>();
+        static void AllocAdd(string what, long t0)
+        {
+            if (!PerfLab.AllocParts || !_markBytes.TryGetValue(t0, out var b0)) return;
+            _markBytes.Remove(t0);
+            long d = GcTune.TotalAllocated() - b0;
+            if (d > 0) _partBytes[what] = (_partBytes.TryGetValue(what, out var x) ? x : 0) + d;
+        }
         /// <summary>Adds the time since `t0` (Mark) to the part `what`.</summary>
         public static void Add(string what, long t0)
         {
             if (!_on || t0 == 0) return;
             double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
             if (Elsewhere(what, ms)) return;
+            AllocAdd(what, t0);
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
             FrameAdd(what, ms);
@@ -97,6 +115,7 @@ namespace SquishSquad.App
             if (!_on || t0 == 0) return;
             double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
             if (Elsewhere(what, ms)) return;
+            AllocAdd(what, t0);
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
             string k = what + "|" + who;
@@ -211,6 +230,14 @@ namespace SquishSquad.App
                 long alloc = GcTune.TotalAllocated(), allocd = _alloc0 >= 0 && alloc >= 0 ? alloc - _alloc0 : -1;
                 Debug.Log($"[Perf] gc: {_frames} frames, {gcs} GC in {span:0.0} s, heap {heap / 1048576.0:0} MB ({(heap - _heap0) / 1048576.0:+0;-0} MB){(UnityEngine.Scripting.GarbageCollector.GCMode == UnityEngine.Scripting.GarbageCollector.Mode.Disabled ? ", GC OFF" : "")}{(allocd >= 0 ? $", allocated {allocd / 1024.0 / System.Math.Max(1, _frames):0} KB a frame" : "")}");
                 if (PerfLab.JsProf) { var js = PerfLab.JsDump(30, _frames); if (js != null) Debug.Log("[Perf] js " + js); }
+                if (PerfLab.AllocParts && _partBytes.Count > 0)
+                {
+                    var ab = new List<KeyValuePair<string, long>>(_partBytes); ab.Sort((x, y) => y.Value.CompareTo(x.Value));
+                    var al = new System.Text.StringBuilder("[Perf] alloc parts (KB a frame):");
+                    for (int i = 0; i < ab.Count && i < 12; i++) al.Append(i == 0 ? " " : ", ").Append(ab[i].Key).Append(' ').Append((ab[i].Value / 1024.0 / System.Math.Max(1, _frames)).ToString("0"));
+                    Debug.Log(al.ToString());
+                    _partBytes.Clear(); _markBytes.Clear();
+                }
                 if (PerfLab.Log) Debug.Log(PerfLab.CoresLine());
             }
             _frames = 0; _frameMs = _worst = _rigMs = 0; _t0 = Time.unscaledTime;
@@ -315,6 +342,8 @@ namespace SquishSquad.App
         /// <summary>yardruns=0: a yard game's layer drawn as one picture again, not split into runs of what changes
         /// (Games/Yard/View/YardScreen.cs).</summary>
         public static bool YardRuns = true;
+        /// <summary>allocparts=1: each timed part's allocated bytes too, "[Perf] alloc parts" every window (PerfLog.Mark).</summary>
+        public static bool AllocParts;
         /// <summary>yardsprites=0: a yard game's layers in LayerRuns' runs, not as pictures that move (Games/Yard/View/YardSprites).</summary>
         public static bool YardSprites = true;
         /// <summary>camlite=0: Hoop Shot's walk draws its whole yard every frame at the stage's px, not the lighter yard at half
@@ -682,6 +711,7 @@ namespace SquishSquad.App
                         case "applycache": ApplyCache = x != 0; break;
                         case "gcslice": GcSlice = x; break;
                         case "gcdiv": GcDiv = x; break;
+                        case "allocparts": AllocParts = x != 0; break;
                         case "rtlog": RtLog = x != 0; break;
                         case "movegrow": MoveGrow = x != 0; break;
                         case "movescale": MoveScale = Mathf.Clamp(x, 0.5f, 1f); break;
