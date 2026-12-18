@@ -37,6 +37,7 @@ public class BannerAds {
                 if (at != null && at.gravity != gravity(side)) { at.gravity = gravity(side); view.setLayoutParams(at); }
                 return;
             }
+            TestDevices.apply();
             MobileAds.initialize(activity, status -> { });   // (a second call does nothing; a load before it's done waits)
             view = new AdView(activity);
             view.setAdUnitId(unitId);
