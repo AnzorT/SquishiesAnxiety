@@ -392,7 +392,8 @@ namespace SquishSquad.App
         public static bool Baked = true;
         /// <summary>gcslice=N: the incremental collector's slice a frame, ms (Boot: 1).</summary>
         public static float GcSlice;
-        /// <summary>gcdiv=N (measuring, 2026-12-04): Boehm's free space divisor (App/Boot GcTune; its default 3).</summary>
+        /// <summary>gcdiv=N (2026-12-04): Boehm's free space divisor (App/Boot GcTune; the app's default 6 since round 5,
+        /// Boehm's own 3).</summary>
         public static float GcDiv;
         /// <summary>rtlog=1 (2026-12-08): the 2 s line also counts the render textures alive (their MB, MSAA samples that
         /// aren't memoryless counted; the biggest named): Slide & Splash's landing took the A15 from 1.5 to 1.9 GB.</summary>

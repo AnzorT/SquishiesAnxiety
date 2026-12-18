@@ -19,10 +19,13 @@ namespace SquishSquad.App
             // the rig makes ~600 KB of garbage a frame and a collection was nearly always under way, its 3 ms slices on
             // the main thread every frame; 1 ms: +1-2 fps, the heap no bigger. PerfLab gcslice=N to try others)
             UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds = (ulong)((PerfLab.GcSlice > 0 ? PerfLab.GcSlice : 1) * 1000000);
-            // (measuring, 2026-12-04) PerfLab gcdiv=N: the collector starts its next collection after the app allocates ~1/N of
-            // its live heap (Boehm's free space divisor, its default 3: on the A15 a collection every ~2 s at ~0.9 MB of
-            // garbage a frame); 1 or 2 collect less often on a bigger heap
-            if (PerfLab.GcDiv > 0) { GcTune.FreeSpaceDivisor((int)PerfLab.GcDiv); if (PerfLab.Log) Debug.Log("[Perf] gc free space divisor " + PerfLab.GcDiv); }
+            // Boehm's free space divisor: the collector starts its next collection after the app allocates ~1/N of its live
+            // heap (its default 3). 6 since round 5 (2026-12-18, the 3.7 GB A16): with 1-2 MB of garbage a frame the heap grew
+            // to ~3x the live data (census: ~100-130 MB live, 430-680 MB heap) and Hoop / Pong / Slide pushed the phone into
+            // swap (kswapd at 25-66% of a core); 6 is 25-220 MB less PSS on every tour, frames missed no worse.
+            // PerfLab gcdiv=N to try others (gcdiv=3: as before)
+            GcTune.FreeSpaceDivisor(PerfLab.GcDiv > 0 ? (int)PerfLab.GcDiv : 6);
+            if (PerfLab.Log) Debug.Log("[Perf] gc free space divisor " + (PerfLab.GcDiv > 0 ? PerfLab.GcDiv : 6));
             if (PerfLab.MainNice != 0) { var nl = Cores.Nice(PerfLab.MainNice); if (PerfLab.Log) Debug.Log("[Perf] the main thread: " + nl); }
             MainPriority.Install();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
