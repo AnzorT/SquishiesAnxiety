@@ -25,6 +25,10 @@ namespace SquishSquad.Ui.Cards
         /// drawn live.</summary>
         public static System.Func<Transform, CardCreature, ILive> MakeLive;
         public static System.Func<string, bool> CanLive;
+        /// <summary>As MakeLive, its rig mounted on the rig's thread over the next frames (a screen opening under its stand-in:
+        /// Squishdoku's); ILiveLater.Pending until it's there.</summary>
+        public static System.Func<Transform, CardCreature, ILive> MakeLiveLater;
+        public interface ILiveLater { bool Pending { get; } }
         readonly Dictionary<CardLayer, ILive> _live = new Dictionary<CardLayer, ILive>();
 
         public CardPieces(Transform parent, int order)

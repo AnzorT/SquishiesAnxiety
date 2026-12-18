@@ -151,13 +151,19 @@ namespace SquishSquad.Games.Squishdoku
         {
             if (!_started) return;
             Ticker.Default = _tk;
+            long pt = SquishSquad.App.PerfLog.Mark();
             _tk.Tick(Time.unscaledTimeAsDouble * 1000);
+            SquishSquad.App.PerfLog.Add("Squishdoku: ticker", pt);
             HandleInput();
+            long ps = SquishSquad.App.PerfLog.Mark();
             if (_screen != null) { Sync(); StageStep(); }
+            SquishSquad.App.PerfLog.Add("Squishdoku: sync", ps);
             // (a new board's stills, one a frame while they're hidden: its cushions cascade in first)
             var board = _screen?.Board;
             if (board != _board) { _board = board; if (board != null) foreach (var p in board.Pictures) _stills.Want(p); }
+            long pp = SquishSquad.App.PerfLog.Mark();
             _stills.Step();
+            SquishSquad.App.PerfLog.Add("Squishdoku: stills", pp);
         }
 
         // ---- a view's pictures over a few frames under its placeholders (2026-11-30: PieceStage; GameScreenHost's)
@@ -202,7 +208,16 @@ namespace SquishSquad.Games.Squishdoku
                 if (!_seen.Add(l)) continue;
                 if (l.Creature != null)
                 {
-                    if (!_live.TryGetValue(l, out var live)) _live[l] = live = CardPieces.MakeLive?.Invoke(transform, l.Creature);
+                    // (a view being staged: its creatures mounted on the rig's thread, the stage kept up until they're there;
+                    // made at once, a level's board took 220 ms of one frame on the A16, round 5)
+                    if (!_live.TryGetValue(l, out var live))
+                    {
+                        long pl = SquishSquad.App.PerfLog.Mark();
+                        var make = _stage != null && CardPieces.MakeLiveLater != null ? CardPieces.MakeLiveLater : CardPieces.MakeLive;
+                        _live[l] = live = make?.Invoke(transform, l.Creature);
+                        SquishSquad.App.PerfLog.Add("Squishdoku: live creature made", pl);
+                    }
+                    if (live is CardPieces.ILiveLater lt && lt.Pending) _syncLeft = true;
                     if (live == null) l.Creature.Failed = true; else live.Sync(l.Transform, l.Visible ? l.Opacity : 0, order);
                     order++;
                     continue;

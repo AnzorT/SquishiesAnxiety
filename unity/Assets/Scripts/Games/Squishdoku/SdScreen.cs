@@ -194,15 +194,21 @@ namespace SquishSquad.Games.Squishdoku
                 case "play":
                     if (ViewReady != null)
                     {
+                        long pm = SquishSquad.App.PerfLog.Mark();
                         _making = new SdLevel(W, H, _playLv, _head, _cast, _buddy, _xml, _tk, later: true) { GateMessage = GateMessage, AdsFree = AdsFree, AdReady = AdReady, ShowAd = ShowAd };
+                        SquishSquad.App.PerfLog.Add("Squishdoku: level made", pm);
                         int gen = _goGen;
                         _tk.RequestAnimationFrame(() =>
                         {
                             if (gen != _goGen || _making == null) return;
                             _level = _making; _making = null;
+                            long pb = SquishSquad.App.PerfLog.Mark();
                             _level.Begin();
+                            SquishSquad.App.PerfLog.Add("Squishdoku: level begun", pb);
+                            long pd = SquishSquad.App.PerfLog.Mark();
                             LevelMade();
                             Made();
+                            SquishSquad.App.PerfLog.Add("Squishdoku: level shown", pd);
                         });
                         return;
                     }
