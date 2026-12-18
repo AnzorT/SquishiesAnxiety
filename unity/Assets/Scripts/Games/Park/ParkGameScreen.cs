@@ -10,10 +10,18 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class ParkGameScreen : ScreenViewHost
+    public sealed class ParkGameScreen : ScreenViewHost, SquishSquad.Games.Shared.IStagedScreen
     {
         string _id;
         ParkGameView _view;
+
+        // (round 5, 2026-12-18) its pictures drawn a few a frame under the menu's stand-in (Ui/PieceStage, as Squishdoku's hub):
+        // drawn all in the first frame they were 100-170 ms of the A16's GPU (Hug It Out's and Who's Squished?'s openings,
+        // 200-333 ms). The menu keeps its stand-in up while Staging.
+        SquishSquad.Ui.PieceStage _stage;
+        int _stageIdle, _stageFrames;
+        bool _built;
+        public bool Staging => !_built || _stage != null;
 
         /// <summary>Coins won (a run's end).</summary>
         public Action<int> Earn;
@@ -73,6 +81,8 @@ namespace SquishSquad.Games.Park
             };
             ScreenHost.PreloadPictures(game.Pictures);
             _view.Open();
+            if (Application.isPlaying && PerfLab.StagedOpen) { _stage?.Drop(); _stage = new SquishSquad.Ui.PieceStage(transform); _stageIdle = _stageFrames = 0; }
+            _built = true;
             return _view;
         }
 
@@ -82,6 +92,12 @@ namespace SquishSquad.Games.Park
         protected override void Frame()
         {
             if (_view == null) return;
+            if (_stage != null)
+            {
+                _stageFrames++;
+                if (_stage.Step()) _stageIdle++; else _stageIdle = 0;
+                if (_stageIdle >= 2 || _stageFrames > 120) { _stage.Close(); _stage = null; }
+            }
             for (int i = 0; i < 5; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) _view.Key((i + 1).ToString());
             if (Input.GetKeyDown(KeyCode.UpArrow)) _view.Key("up");
             if (Input.GetKeyDown(KeyCode.DownArrow)) _view.Key("down");
@@ -92,6 +108,7 @@ namespace SquishSquad.Games.Park
 
         void OnDisable()
         {
+            _stage?.Drop(); _stage = null;
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures("Park/games/");
             ScreenHost.ForgetPictures("Squishdoku/rooms/");
