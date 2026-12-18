@@ -3,8 +3,8 @@ minigames we have so far, instead of having widgets of text and play i want a si
 same text format as the ones in the game park and the image of the game").
 
 A poster = the park card's own frame (Resources/Park/cards/hop.png with its window cut out: the wood, the gold rings,
-its shadow; 1508 x 946, the window 1268 x 715 at 120, 83, its corners Park/cards/hop-mask.png), a moment of the game in
-the window (cut to fill it), the window's inner shadow (Park/cards/hop-over.png), and the game's name in the park's
+its shadow; 1508 x 946, the window 1268 x 715 at 120, 83, its corners Park/cards/squish-mask.png), a moment of the game in
+the window (cut to fill it), the window's inner shadow (Park/cards/squish-over.png), and the game's name in the park's
 lettering (lettering.py) over the scene. A locked game's poster (`-lock`) has its window greyed as the old cards did
 (saturate .3, brightness .78); Unity draws the padlock over it.
 
@@ -141,8 +141,8 @@ def main(ids):
     relocks = [i[len("relock:"):] for i in ids if i.startswith("relock:")]
     ids = [i for i in ids if not i.startswith("relock:")]
     park = Image.open(os.path.join(PARK, "hop.png")).convert("RGBA")
-    mask = Image.open(os.path.join(PARK, "hop-mask.png")).getchannel("A")
-    inner = Image.open(os.path.join(PARK, "hop-over.png")).convert("RGBA")
+    mask = Image.open(os.path.join(PARK, "squish-mask.png")).getchannel("A")
+    inner = Image.open(os.path.join(PARK, "squish-over.png")).convert("RGBA")
     # the frame: the park card with its window cut out
     fa = np.asarray(park, np.float32).copy()
     m = np.asarray(mask, np.float32) / 255

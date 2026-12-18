@@ -12,6 +12,7 @@
 //                           only its framed window, no text, level or PLAY: the whole card is the button)
 //   - cards/<id>-over.png   the window's inner shadow (.win::after), drawn over the clip
 //   - cards/<id>-mask.png   the window's rounded shape (the clip and Squish Time's creature are clipped to it)
+//                           (the same on every card: only the first card's are kept, the others point at them)
 //   - cards/squish-*.png    Squish Time's creature and its squish lines (CSS keyframes sqSqz / sqLines, moved in Unity)
 //   - dim, header, rays, halo, arrow-l / arrow-r (.off is the same at opacity .4), dot-on / dot-off
 //   - park.json             where they go (formulas of showGames, so other screen widths work) and the game list
@@ -25,6 +26,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { PNG } from 'pngjs';
 import { build } from '../../webgame/build.mjs';
 import { record as sdkRecord, LEVELS as SDK_LEVELS } from '../../src/squishdoku/levels.js';
@@ -70,6 +72,16 @@ function trimBox(png) {
 function crop(png, b) { const o = new PNG({ width: b.w, height: b.h }); PNG.bitblt(png, o, b.x, b.y, b.w, b.h, 0, 0); return o; }
 const write = (rel, buf) => { const f = path.join(OUT, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, buf); return rel.replace(/\.png$/, ''); };
 const r4 = v => Math.round(v * 1e4) / 1e4;
+// a picture byte for byte the same as one already written (each card's window: its inner shadow and its shape are the
+// same on every card) is kept once: the first one's file, the later one's deleted and pointing at it (2026-12-16)
+const written = new Map();
+function once(p) {
+  const f = path.join(OUT, p.res + '.png'), key = createHash('sha1').update(fs.readFileSync(f)).digest('hex');
+  const first = written.get(key);
+  if (!first) { written.set(key, p.res); return p; }
+  fs.rmSync(f); fs.rmSync(f + '.meta', { force: true });
+  return { ...p, res: first };
+}
 
 async function openPark(browser, games) {
   const ctx = await browser.newContext({ viewport: { width: REF.w, height: REF.h }, deviceScaleFactor: REF.dpr });
@@ -257,6 +269,7 @@ for (let i = 0; i < G.length; i++) {
   c.win = await boxOf(page, `${C} .win`);
   c.over = await cut(page, { id: 'over', q: `${C} .win`, file: `cards/${g.id}-over`, hide: ['*'], css: `${C} .win{background:transparent!important;box-shadow:none!important;}` });
   c.mask = await cut(page, { id: 'mask', q: `${C} .win`, file: `cards/${g.id}-mask`, hide: ['*'], css: `${C} .win{background:#fff!important;box-shadow:none!important;}${C} .win::after{display:none!important;}` });
+  c.over = once(c.over); c.mask = once(c.mask);
   if (g.squishArt) {
     c.squish = {
       img: await cut(page, { id: 'sqz', q: `${C} .sq-sqz img`, file: `cards/${g.id}-creature` }),
