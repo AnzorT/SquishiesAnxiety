@@ -248,6 +248,33 @@ namespace SquishSquad.App
                     }
                 }
             }
+            // the rig runtime's globals first (~70 MB of it at the menu, 2026-12-18), each by its name and, under it, its own
+            // properties' (those walked before it: what's left is the object's own)
+            var g = SquishSquad.Creatures.Js.Rt.Global;
+            if (g != null)
+            {
+                var gn = new List<string>(); var gv = new List<object>();
+                try
+                {
+                    foreach (var k in g.OwnKeys(false))
+                    {
+                        if (!(g.Get(k).O is SquishSquad.Creatures.Js.JsObject o) || ReferenceEquals(o, g)) continue;   // (globalThis: itself)
+                        try
+                        {
+                            var sub = o.OwnKeys(false);
+                            if (sub.Count <= 4000) foreach (var k2 in sub) { var o2 = o.Get(k2).O; if (o2 is SquishSquad.Creatures.Js.JsObject && !ReferenceEquals(o2, g)) { gn.Add("js " + k + "." + k2); gv.Add(o2); } }
+                        }
+                        catch (Exception) { }
+                        gn.Add("js " + k); gv.Add(o);
+                    }
+                }
+                catch (Exception e) { Debug.Log("[heap] census: the rig's globals: " + e.Message); }
+                // RiveRig's own first: functions' closures reach the whole realm (Math.random's, walked first, "held" ~120 MB
+                // on the PC, rig-test globalsize), its STATES table (~750,000 keyframes) is what they reach
+                for (int i = 0, j = 0; i < gn.Count; i++)
+                    if (gn[i].StartsWith("js RiveRig", StringComparison.Ordinal)) { var n = gn[i]; var v = gv[i]; gn.RemoveAt(i); gv.RemoveAt(i); gn.Insert(j, n); gv.Insert(j, v); j++; }
+                names.InsertRange(0, gn); vals.InsertRange(0, gv);
+            }
             var addrs = new long[vals.Count];
             for (int i = 0; i < vals.Count; i++) addrs[i] = AddrOf(vals[i]).ToInt64();
             _stringClass = Marshal.ReadInt64(AddrOf("census"));
