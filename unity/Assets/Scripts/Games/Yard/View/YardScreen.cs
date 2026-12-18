@@ -925,14 +925,15 @@ namespace SquishSquad.Games.Yard.View
             // begins as it fades; the intro and the results run on (the poster's rig poses, the card's buttons live)
             NativeRig.ClockHeld = _game != null && !_loadLeaving && _lastPhase == "play";
             _loadHost.Show(_load.Pieces(ms));
-            if (ready && _load.Over(ms)) { _loadOn = false; _load = null; _loadHost.Shown = false; }
+            // (round 5, 2026-12-18: freed, not hidden: its backdrop alone was 9.6 MB of graphics memory under every game)
+            if (ready && _load.Over(ms)) { _loadOn = false; _load = null; _loadHost.Dispose(); _loadHost = null; }
         }
 
         void ClearCover()
         {
             _loadOn = false; _load = null;
             NativeRig.ClockHeld = false;
-            if (_loadHost != null) _loadHost.Shown = false;
+            _loadHost?.Dispose(); _loadHost = null;
         }
 
         // ---------- the loop ----------
