@@ -41,7 +41,7 @@ act() { # the step's marker goes into the log with its first action (one adb cal
   if [ -n "$mark" ]; then $D shell "log -t TOUR '$mark'; $1" </dev/null; mark=""; else $D shell "$1" </dev/null; fi
 }
 while IFS= read -r line || [ -n "$line" ]; do
-  line=${line%%#*}; set -- $line; [ $# -eq 0 ] && continue
+  line=${line%$'\r'}; line=${line%%#*}; set -- $line; [ $# -eq 0 ] && continue
   cmd=$1; shift
   case $cmd in
     start)
