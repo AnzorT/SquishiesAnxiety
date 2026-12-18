@@ -160,6 +160,7 @@ namespace SquishSquad.App
                 }
             }
             if (PerfLab.TexDumpAt > 0 && Time.unscaledTime > PerfLab.TexDumpAt) { PerfLab.TexDumpAt = 0; PerfLab.DumpTextures(); }
+            if (PerfLab.HeapCensusAt.Count > 0 && Time.unscaledTime > PerfLab.HeapCensusAt[0]) { PerfLab.HeapCensusAt.RemoveAt(0); HeapCensus.Run(); }
             if (PerfLab.ListAt > 0 && Time.unscaledTime > PerfLab.ListAt) { PerfLab.ListAt = 0; PerfLab.ListRenderers(); }
             if (PerfLab.Hide.Length > 0 && Time.frameCount % 30 == 0) PerfLab.HideNow();
             if (PerfLab.GcOffAt > 0 && Time.realtimeSinceStartup >= PerfLab.GcOffAt)
@@ -236,6 +237,8 @@ namespace SquishSquad.App
     {
         public static bool Filters = true, Masks = true, InPlace = true, Creatures = true, Log;
         public static float Scale = 1, TexDumpAt, ListAt;
+        // (2026-12-18) heapcensus=S[,S2...]: at S s after the start, what the managed heap holds, by root and class (App/HeapCensus)
+        public static readonly List<float> HeapCensusAt = new List<float>();
         public static string[] Hide = System.Array.Empty<string>();
         /// <summary>vlog=N: from N s after start, the vector renders with layers (target, fills, layers) and every filter
         /// (region, primitives, blur in px), the first 600 lines.</summary>
@@ -488,10 +491,12 @@ namespace SquishSquad.App
                 if (t is RenderTexture rt)
                 {
                     if (!rt.IsCreated()) continue;
-                    int aa = Mathf.Max(1, rt.antiAliasing);
+                    int aa = SquishSquad.Vector.Gpu.VectorRenderer.Samples(rt.antiAliasing);   // (the samples the GPU gives: the Mali has no 2x)
                     long px = (long)rt.width * rt.height;
-                    b = px * 4 * aa + (aa > 1 ? px * 4 : 0) + (rt.depth > 0 ? px * 4 * aa : 0);
-                    kind = $"RT {rt.width}x{rt.height} aa{aa} d{rt.depth}";
+                    // (round 5: samples and depth kept in the GPU's tile memory (memoryless) take no memory: "ml")
+                    bool mlS = aa > 1 && (rt.memorylessMode & RenderTextureMemoryless.MSAA) != 0, mlD = (rt.memorylessMode & RenderTextureMemoryless.Depth) != 0;
+                    b = (mlS ? 0 : px * 4 * aa) + (aa > 1 ? px * 4 : 0) + (rt.depth > 0 && !mlD ? px * 4 * aa : 0);
+                    kind = $"RT {rt.width}x{rt.height} aa{aa} d{rt.depth}{(mlS || mlD ? " ml" : "")}";
                     rts += b;
                 }
                 else
@@ -505,8 +510,20 @@ namespace SquishSquad.App
                 }
                 rows.Add((b, $"{b / 1048576.0:0.0} MB {kind} '{t.name}'"));
             }
+            // the meshes' buffers too (vertices + indices), as one line
+            long meshes = 0; int meshN = 0;
+            foreach (var m in Resources.FindObjectsOfTypeAll<Mesh>())
+            {
+                meshN++;
+                try
+                {
+                    for (int s = 0; s < m.vertexBufferCount; s++) meshes += (long)m.vertexCount * m.GetVertexBufferStride(s);
+                    for (int s = 0; s < m.subMeshCount; s++) meshes += (long)m.GetIndexCount(s) * (m.indexFormat == UnityEngine.Rendering.IndexFormat.UInt32 ? 4 : 2);
+                }
+                catch (System.Exception) { }
+            }
             rows.Sort((x, y) => y.bytes.CompareTo(x.bytes));
-            var sb = new StringBuilder($"[PerfLab] tex: {rows.Count} textures, {tex / 1048576.0:0} MB in pictures, {rts / 1048576.0:0} MB in render targets");
+            var sb = new StringBuilder($"[PerfLab] tex: {rows.Count} textures, {tex / 1048576.0:0} MB in pictures, {rts / 1048576.0:0} MB in render targets, {meshN} meshes ~{meshes / 1048576.0:0} MB");
             for (int i = 0; i < rows.Count && i < 40; i++) sb.Append("\n  ").Append(rows[i].what);
             Debug.Log(sb.ToString());
         }
@@ -627,6 +644,10 @@ namespace SquishSquad.App
                         case "msaa": Msaa = x >= 4 ? 4 : x >= 2 ? 2 : 1; break;
                         case "log": Log = x != 0; break;
                         case "texdump": TexDumpAt = x; break;
+                        case "heapcensus":
+                            foreach (var t in v.Split(','))
+                                if (float.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at)) HeapCensusAt.Add(at);
+                            break;
                         case "fps": Fps = (int)x; break;
                         case "rlist": ListAt = x; break;
                         case "vlog": VLogAt = x; break;
