@@ -634,7 +634,7 @@ return default;
 }, 2, "timer", false)).Put("hearts", Fn((V _self464, int _argc465, V n_471, V _a468, V _a469, V _a470, V[] _rest466) => {
 MC[] _mc472 = _mc;
 if (_self464.IsNullish) _self464 = GlobalV;
-if (SquishSquad.DevTools.God && !hearts_136.IsNullish && !n_471.IsNullish && ToNum(n_471) < ToNum(hearts_136)) n_471 = hearts_136;   // (window.__ygGod: Developer mode's god mode)
+if (Rt.Truthy(Rt.Get(Rt.GlobalV, "__ygGod")) && !hearts_136.IsNullish && !n_471.IsNullish && ToNum(n_471) < ToNum(hearts_136)) n_471 = hearts_136;   // (window.__ygGod: Developer mode's god mode)
 hearts_136 = n_471;
 InvokeC(hud_115, "setAttribute", ref _mc472[61], ((V)("data-hearts")), ((V)((n_471.IsNullish ? "" : ToStrS(n_471)))));
 return default;
