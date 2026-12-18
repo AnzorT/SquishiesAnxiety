@@ -18,7 +18,7 @@ phone is the Galaxy A15: Mali-G57 MC2 GPU, 90 Hz screen (the app asks 60 Hz), 3.
 | one-off hitch (opening a screen) | 100 ms (2026-12-01; it was ~0.5 s) | MY HOUSE once froze 15–30 s |
 | errors in the log while measuring | 0 | each one costs ms: Android writes its stack trace |
 
-**Where every screen stands now: the round-3 table in `UNITY_LEFT.md` ("Speed on the phone, round 3", 2026-12-01).** Where they
+**Where every screen stands now: the round-3 table that was in `UNITY_LEFT.md` (removed 2026-12-18; see git history, "Speed on the phone, round 3", 2026-12-01).** Where they
 stood on 2026-11-27, with GPU work and memory:
 
 | screen | fps | p95 | GPU work | memory |
@@ -438,6 +438,6 @@ next.
 
 - Give the user the before / after numbers for the screens the feature touches (fps, p95, GPU work, memory), measured
   on the A15, not estimated. Never promise a frame rate without measuring it.
-- Update the speed table in `UNITY_LEFT.md` ("Speed on the A15") and this file's baseline if a screen's numbers moved,
+- Update this file's baseline if a screen's numbers moved,
   and add a rule to section 1 for any new cause found.
 - Leave the phone as found: no `perflab.txt` (the scripts delete it), the screen's stay-awake setting back off.
