@@ -1013,13 +1013,17 @@ namespace SquishSquad.Games.Yard.View
             string held = Held != null && Held.StartsWith("res:") ? Held : "";
             string fill = R.Stars >= 3 ? "gold" : "orange";
             var card = About(x + w / 2, y + h / 2, k);
-            o.Add(Svg("res|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + "|" + (slot ? "a" + gq : "") + "|" + phase + held, x, y, w, h, s =>
+            // (round 5, 2026-12-18) three pieces: the card's box, what's on it (centred: the same place whatever its width) and the
+            // buttons' row. As the ×2 goes the card narrows in 14 steps, and the card was drawn again whole each time with its
+            // lettering, 15-43 ms of the A16's main thread a step at the end of every yard game; now the box and the row are
+            double wi = ovW * 0.60 - 2 * padX - 2 * b, xi = x + w / 2 - wi / 2;
+            o.Add(Svg("res|" + F(w) + "x" + F(h), x, y, w, h, s => { s.Box(0, 0, (float)w, (float)h, Card()); return s; }, 40, op_, card));
+            o.Add(Svg("resin|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + "|" + phase, xi, y, wi, yRow, s =>
             {
-                s.Box(0, 0, (float)w, (float)h, Card());
-                Title(s, R.Title, fill, 8.4, b + padX, b + padT, cw, "rst");
+                Title(s, R.Title, fill, 8.4, 0, b + padT, wi, "rst");
                 // the stars: ★ (11cqh), gold with a brown edge when won, pale with a sandy one when not
                 var st = T(Fred, 11, "#eadbc6", 1);
-                double sw = UiSvg.BoxWidth("★", st), sx = b + padX + (cw - (3 * sw + 4 * Cq)) / 2;
+                double sw = UiSvg.BoxWidth("★", st), sx = (wi - (3 * sw + 4 * Cq)) / 2;
                 for (int i = 0; i < (stars ? 3 : 0); i++)
                 {
                     double cx = sx + i * (sw + 2 * Cq);
@@ -1039,17 +1043,21 @@ namespace SquishSquad.Games.Yard.View
                     }
                     else s.Text("★", (float)cx, (float)yStars, t);
                 }
-                s.Text(R.Score, (float)(b + padX), (float)yScore, T(Fred, 12, "#8a3a0e", 1), (float)cw, 0.5f);
-                s.Text(R.Sub, (float)(b + padX), (float)ySub, sub, (float)cw, 0.5f);
-                double cx0 = b + padX + (cw - coinsW) / 2;
+                s.Text(R.Score, 0, (float)yScore, T(Fred, 12, "#8a3a0e", 1), (float)wi, 0.5f);
+                s.Text(R.Sub, 0, (float)ySub, sub, (float)wi, 0.5f);
+                double cx0 = (wi - coinsW) / 2;
                 s.Raw(CoinSvg(cx0, yCoins, coinS));
                 s.Text(R.Coins, (float)(cx0 + coinS + 1.4 * Cq), (float)(yCoins + (coinsH - Lh(ct)) / 2), ct);
+                return s;
+            }, 40, op_, card));
+            o.Add(Svg("resbtn|" + string.Join("/", labels) + "|" + (slot ? "a" + gq : "") + "|" + held + "|" + F(w), x, y + yRow, w, bh, s =>
+            {
                 for (int i = 0; i < labels.Count; i++)
                 {
                     bool pr = held == ids[i]; double bx = hitX[i];
-                    if (pr) s.Open($"transform=\"translate({F(bx + bws[i] / 2)} {F(yRow + bh / 2)}) scale(0.92) translate({F(-(bx + bws[i] / 2))} {F(-(yRow + bh / 2))})\"");
+                    if (pr) s.Open($"transform=\"translate({F(bx + bws[i] / 2)} {F(bh / 2)}) scale(0.92) translate({F(-(bx + bws[i] / 2))} {F(-(bh / 2))})\"");
                     if (labels[i] == null) { if (pr) s.Close(); continue; }   // (the ×2: a piece of its own, below)
-                    Btn(s, labels[i], bx, yRow, bws[i], bh, fz, i == labels.Count - 1);
+                    Btn(s, labels[i], bx, 0, bws[i], bh, fz, i == labels.Count - 1);
                     if (pr) s.Close();
                 }
                 return s;
