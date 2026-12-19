@@ -94,6 +94,7 @@ namespace SquishSquad.App
         static void Banner(bool show, int side = 0)
         {
             if (_bannerFailed) return;
+            long t0 = SquishSquad.App.PerfLog.Mark();   // (round 6: what showing or hiding it costs the frame)
             try
             {
                 if (_banner == null)
@@ -110,12 +111,14 @@ namespace SquishSquad.App
                 Debug.LogWarning("[Ads] no banner: " + e.Message);
                 _bannerFailed = true;
             }
+            SquishSquad.App.PerfLog.Add(show ? "ads: banner shown" : "ads: banner hidden", t0);
         }
 
         static void Ensure()
         {
             if (_started) return;
             _started = true;
+            long t0 = SquishSquad.App.PerfLog.Mark();   // (round 6: the SDK's start, the first time a screen asks)
             try
             {
                 using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
@@ -127,6 +130,7 @@ namespace SquishSquad.App
                 Debug.LogWarning("[Ads] no ads: " + e.Message);
                 AdHook.Available = false;
             }
+            SquishSquad.App.PerfLog.Add("ads: rewarded start", t0);
         }
 #endif
     }

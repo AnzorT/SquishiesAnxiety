@@ -216,6 +216,11 @@ namespace SquishSquad.Games.Yard.View
                 catch (Exception e) { Debug.LogWarning("[YardScreen] " + id + ": " + e.Message); }
                 System.Threading.Volatile.Write(ref _opened, done ? 1 : 2);
             });
+            // (2026-12-19, round 6) the ad SDK starts here, under the loading cover, while the rig's thread opens the game:
+            // asked first at the result, its start (the Java classes loaded, 9-20 ms on the Galaxy A16) landed on the result
+            // card's first frame (Hoop's 100 ms). As the React Native app does, a game's opening starts it; the ×2's ad then
+            // loads during the play
+            AdHook.Ready();
         }
         // the game being opened: there yet?
         void Opening()
@@ -381,6 +386,8 @@ namespace SquishSquad.Games.Yard.View
         readonly List<string> _wholeInner = new List<string>();
         readonly Dictionary<int, (string[] kids, object[] ids)> _kidsOf = new Dictionary<int, (string[], object[])>();
         readonly Dictionary<int, List<V>> _spriteKids = new Dictionary<int, List<V>>();
+        readonly Dictionary<int, (string[] kids, object[] ids)> _scratch = new Dictionary<int, (string[], object[])>();
+        readonly List<V> _childBuf = new List<V>();
         readonly HashSet<object> _seen = new HashSet<object>();
         readonly List<object> _gone = new List<object>();
         readonly DomKeep _keep = new DomKeep();   // (the layers' elements' markup, written again as they change)
@@ -418,7 +425,12 @@ namespace SquishSquad.Games.Yard.View
                 if (runs)
                 {
                     // (each top-level child's markup on its own: what changed, LayerRuns; their defs from the <defs> ones)
-                    var cs = YardJs.Children(stage[i]); var kids = new string[cs.Count]; var ids = new object[cs.Count];
+                    // (2026-12-19, round 6: the children read into a kept list and kept arrays, one set a stage place, sized again only
+                    //  when the count changes: Ping-Pong's backdrop, ~640 children, made ~40 KB of lists and arrays a frame. LayerRuns
+                    //  keeps its own copy for the next frame's comparison)
+                    var cs = YardJs.Children(stage[i], _childBuf);
+                    if (!_scratch.TryGetValue(i, out var sc) || sc.kids.Length != cs.Count) _scratch[i] = sc = (new string[cs.Count], new object[cs.Count]);
+                    var kids = sc.kids; var ids = sc.ids;
                     for (int k = 0; k < cs.Count; k++)
                     {
                         ids[k] = cs[k].O;
@@ -534,13 +546,14 @@ namespace SquishSquad.Games.Yard.View
         sealed class RunPiece { public string Id, Markup; public object First, Last; public int N, Frame = -1, Was = -1; public bool Wait, Wide; }
         readonly Dictionary<int, Runs> _runs = new Dictionary<int, Runs>();
         const int Settle = 45, MaxRuns = 9;
+        static void Keep<T>(ref T[] into, T[] from) { if (into == null || into.Length != from.Length) into = new T[from.Length]; Array.Copy(from, into, from.Length); }
         readonly List<(int a, int b, bool moving)> _runList = new List<(int, int, bool)>();
         readonly List<RunPiece> _runPiece = new List<RunPiece>();
         void LayerRuns(int i, string[] kids, object[] ids, string defs, ref int order, YardGeom g, LayerStyle fx)
         {
             int now = Time.frameCount, n = kids.Length;
             if (!_runs.TryGetValue(i, out var r)) _runs[i] = r = new Runs();
-            if (n == 0) { r.Prev = kids; r.Ids = ids; r.Changed = Array.Empty<int>(); return; }
+            if (n == 0) { Keep(ref r.Prev, kids); Keep(ref r.Ids, ids); r.Changed = Array.Empty<int>(); return; }
             if (r.Now == null || r.Now.Length < n) r.Now = new bool[n];
             var changed = r.Now; Array.Clear(changed, 0, n);
             bool same = r.Ids != null && r.Ids.Length == n;
@@ -564,7 +577,7 @@ namespace SquishSquad.Games.Yard.View
                 r.At.Clear();
                 if (r.Cuts.Count > 0) { var here = new HashSet<object>(ids); r.Cuts.RemoveWhere(x => !here.Contains(x)); }
             }
-            r.Prev = kids; r.Ids = ids;
+            Keep(ref r.Prev, kids); Keep(ref r.Ids, ids);   // (copies: kids and ids are the caller's, read into again next frame)
             // the runs: consecutive children all moving or all still, cut where they were cut before
             var runs = _runList; runs.Clear();
             for (int k = 0; k < n; k++)
@@ -1104,7 +1117,9 @@ namespace SquishSquad.Games.Yard.View
             if (_lastPhase != "result")
             {
                 _resCoins = YardUi.Result.CoinsOf(u.Res.Coins); _resDoubled = false;
+                long t0 = SquishSquad.App.PerfLog.Mark();
                 if (_resCoins > 0) Coins?.Invoke(_resCoins);
+                SquishSquad.App.PerfLog.Add("yard: coins paid", t0);   // (round 6: timed apart from the ad's start)
                 AdHook.Ready();   // (its ad starts loading now)
             }
             // the card's coins as paid ("+12", not the page's "+12 coins (preview)"), and its ×2

@@ -133,10 +133,15 @@ namespace SquishSquad.Games.Yard
         public static string Tag(V el) => Rt.ToStr(Rt.Get(el, "localName"));
         public static string Class(V el) { var c = Rt.Invoke(el, "getAttribute", "class"); return c.IsNullish ? "" : Rt.ToStr(c); }
         public static bool Has(V el, string cls) => (" " + Class(el) + " ").Contains(" " + cls + " ");
-        public static List<V> Children(V el)
+        public static List<V> Children(V el) => Children(el, null);
+        /// <summary>(2026-12-19, round 6) The element children into `into` (cleared first; a new list when null), sized once:
+        /// a yard layer's ~640 children grew a new list every frame (Ping-Pong's backdrop: ~30 KB of garbage a frame).</summary>
+        public static List<V> Children(V el, List<V> into)
         {
-            var o = new List<V>();
-            if (Rt.Get(el, "childNodes").O is JsArray a) for (int i = 0; i < a.Len; i++) if (a.At(i).O is JsObject && Rt.ToNum(Rt.Get(a.At(i), "nodeType")) == 1) o.Add(a.At(i));
+            var a = Rt.Get(el, "childNodes").O as JsArray;
+            var o = into ?? new List<V>(a != null ? a.Len : 0);
+            o.Clear();
+            if (a != null) for (int i = 0; i < a.Len; i++) if (a.At(i).O is JsObject && Rt.ToNum(Rt.Get(a.At(i), "nodeType")) == 1) o.Add(a.At(i));
             return o;
         }
         /// <summary>A creature's host div: [left, top, width, height] % of the stage, its turn (deg) about (ox, oy) % of its
@@ -211,7 +216,12 @@ namespace SquishSquad.Games.Yard
         /// <summary>What Unity draws itself, now.</summary>
         public static YardUi Ui()
         {
-            var json = Ask("ui");
+            // (round 6: the wait for the rig's thread, the realm's ui() with its microtasks, and the parse timed apart: the
+            //  result card's first frame spent 20-70 ms in "yard: ui state")
+            long w0 = SquishSquad.App.PerfLog.Mark(), r0 = 0, r1 = 0;
+            var json = RigThread.Here(() => { r0 = SquishSquad.App.PerfLog.Mark(); var v = Rt.Invoke(Y, "ui"); long m = SquishSquad.App.PerfLog.Mark(); Rt.RunMicrotasks(); r1 = m; return v; });
+            long p0 = SquishSquad.App.PerfLog.Mark();
+            Span("yard: ui wait", w0, r0); Span("yard: ui js", r0, r1); Span("yard: ui microtasks", r1, p0);
             var o = Rt.Invoke(Rt.G("JSON"), "parse", json);
             var u = new YardUi { W = N(o, "W"), H = N(o, "H"), Phase = S(o, "phase"), Title = S(o, "ttl"), Score = S(o, "score"), Time = S(o, "time"), Hint = S(o, "hint"), Hurry = Rt.Truthy(Rt.Get(o, "hurry")), TimeIcon = S(o, "icon") };
             { var hv = Rt.Get(o, "hearts"); u.Hearts = hv.IsNullish ? -1 : (int)Rt.ToNum(hv); }
@@ -253,6 +263,7 @@ namespace SquishSquad.Games.Yard
         }
 
         /// <summary>The ui as yard-host.js writes it (tests and logs).</summary>
+        static void Span(string what, long a, long b) { if (a != 0 && b != 0) SquishSquad.App.PerfLog.AddMs(what, (b - a) * 1000.0 / System.Diagnostics.Stopwatch.Frequency); }
         public static string UiJson() => Rt.ToStr(Ask("ui"));
     }
 }
