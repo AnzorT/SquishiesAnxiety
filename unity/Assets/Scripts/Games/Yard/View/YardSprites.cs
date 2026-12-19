@@ -54,7 +54,7 @@ namespace SquishSquad.Games.Yard.View
                                         // with every move of the camera left a new one in the pool each frame (2 GB on
                                         // Slide & Splash's sheet: the A15 killed the app)
 
-        sealed class Node { public int Id; public string Full, Tag; public int Gt; public int StartAt, ContentAt, Seen, Born, HiddenAt, RunAt; public string RunKey, RunPath; public bool Down; public string Moved, MovedRest, MovedOpen, MovedClose, MovedKey, MovedPath; public int MovedAt; public string St, Rest; public Affine T; public bool SplitOk;
+        sealed class Node { public int Id; public string Full, Tag; public int Gt; public int StartAt, ContentAt, Seen, Born, HiddenAt, RunAt; public string RunKey, RunPath; public bool Down; public string Moved, MovedRest, MovedOpen, MovedClose, MovedKey, MovedPath; public int MovedAt; public string St, Rest; public Affine T; public bool SplitOk; public double SplitOp = 1;
             // (round 6, 2026-12-19) its start tag taken apart, kept while its markup is the same; a group's: its children's
             // list, and the tags and the path handed down to them, kept while what they're made of is the same
             public string LFull, LRest; public Affine LT; public double LOp; public bool LOk;
@@ -455,12 +455,12 @@ namespace SquishSquad.Games.Yard.View
                     string st = Dom.StartTag(el);
                     dn.Seen = now;
                     // (its start tag split as last frame's when it's the same tag)
-                    if (!string.Equals(st, dn.St, StringComparison.Ordinal)) { dn.St = st; dn.SplitOk = Split(st, st.Length - 1, out dn.T, out dn.Rest, out _, false); }
+                    if (!string.Equals(st, dn.St, StringComparison.Ordinal)) { dn.St = st; dn.SplitOk = Split(st, st.Length - 1, out dn.T, out dn.Rest, out dn.SplitOp, Each(st, st.Length - 1)); }
                     if (dn.SplitOk)
                     {
                         Flush();
                         dn.Down2(open, close, path, dn.Rest); DomKeep.Kids(el, dn.Kids);
-                        Walk(dn.Kids, M * dn.T, dn.COpen, dn.CClose, depth + 1, opacity, now, dn.CPath);
+                        Walk(dn.Kids, M * dn.T, dn.COpen, dn.CClose, depth + 1, opacity * dn.SplitOp, now, dn.CPath);
                         continue;
                     }
                     dn.Down = false;
@@ -501,7 +501,7 @@ namespace SquishSquad.Games.Yard.View
                 if (Stamps && Scrolls && !n.Down && full.Length < BigElement && full.IndexOf("opacity=\"0\"", 0, gt, StringComparison.Ordinal) >= 0 && n.Lift(full, gt) && n.LOp <= 0) { Left(n, now); continue; }
                 // (2026-12-19) a small one that moves or fades and doesn't change (changing once isn't: a drop given its size as it's
                 // thrown): a quad of its look, drawn once (YardStamps)
-                if (Stamps && Scrolls && room && !n.Down && full.Length < BigElement && now - n.BusyAt >= Settle && tag != "defs" && full.IndexOf("transform-origin", StringComparison.Ordinal) < 0
+                if (Stamps && Scrolls && room && !n.Down && full.Length < BigElement && now - n.BusyAt >= Settle && tag != "defs" && !(tag == "g" && Each(full, gt)) && full.IndexOf("transform-origin", StringComparison.Ordinal) < 0
                     && n.Lift(full, gt) && ((sm && n.StartAt != n.Born) || n.StampAt == now - 1 || n.LT.A != 1 || n.LT.B != 0 || n.LT.C != 0 || n.LT.D != 1 || n.LT.E != 0 || n.LT.F != 0))
                 {
                     if (!ReferenceEquals(n.LRest, n.LookRest) && n.LookRest != null && n.LRest != n.LookRest) n.Changed(now);
@@ -537,12 +537,17 @@ namespace SquishSquad.Games.Yard.View
                     }
                 }
                 // a changing group: its children each on their own (it stays walked into once it has been)
-                if (room && tag == "g" && depth < MaxDepth && (n.Down || (cm && full.Length >= (Scrolls ? Stamps && now - n.BusyAt < Settle ? 60 : DescendScroll : DescendMin))) && Split(full, gt, out var T, out var rest, out double op, false))
+                // (2026-12-20) a group that says data-fade="each": always walked into, its opacity given to each of its children.
+                // Slide & Splash's near lawn (flowers, trees, fences: ~25 KB) fades in over 4 s of the way down, and a group
+                // that fades is one picture: it was drawn again at each step of it, its shapes waited for (13-38 ms, 5-9 s
+                // into every ride on the Galaxy A16)
+                bool each = Scrolls && Stamps && tag == "g" && depth < MaxDepth && Each(full, gt);
+                if (room && tag == "g" && depth < MaxDepth && (each || n.Down || (cm && full.Length >= (Scrolls ? Stamps && now - n.BusyAt < Settle ? 60 : DescendScroll : DescendMin))) && Split(full, gt, out var T, out var rest, out double op, each))
                 {
                     n.Down = true; Left(n, now);
                     Flush();
                     n.Down2(open, close, path, rest); DomKeep.Kids(el, n.Kids);
-                    Walk(n.Kids, M * T, n.COpen, n.CClose, depth + 1, opacity, now, n.CPath);
+                    Walk(n.Kids, M * T, n.COpen, n.CClose, depth + 1, opacity * op, now, n.CPath);
                     continue;
                 }
                 // (2026-12-08) a scrolling world's small still thing placed by its own transform (Slide's trees, flowers,
@@ -589,6 +594,7 @@ namespace SquishSquad.Games.Yard.View
             Flush();
         }
 
+        static bool Each(string full, int gt) => full.IndexOf("data-fade=\"each\"", 0, gt, StringComparison.Ordinal) >= 0;
         static string TagOf(string full)
         {
             int i = 1; while (i < full.Length && full[i] != ' ' && full[i] != '>') i++;

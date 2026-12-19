@@ -151,7 +151,7 @@
       const skyR = S('rect', { x: -20, y: -20, width: W + 40, height: H + 40, fill: 'url(#ygsSky)' }, bg);
       const wB = S('g', {}, bg), gCloud = S('g', {}, wB), gStart = S('g', {}, wB), gGround = S('g', {}, wB), gEnd = S('g', {}, wB), gDecal = S('g', {}, wB), gShadow = S('g', {}, wB), gBack = S('g', {}, wB);
       const scB = S('g', { style: 'display:none' }, bg);
-      const wF = S('g', {}, fg), gStartF = S('g', {}, wF), gFront = S('g', {}, wF), gNear = S('g', {}, wF), gEndF = S('g', {}, wF), gLawnNear = S('g', {}, wF), gCloudF = S('g', {}, wF);
+      const wF = S('g', {}, fg), gStartF = S('g', {}, wF), gFront = S('g', {}, wF), gNear = S('g', {}, wF), gEndF = S('g', {}, wF), gLawnNear = S('g', { 'data-fade': 'each' }, wF), gCloudF = S('g', {}, wF);
       const scF = S('g', { style: 'display:none' }, fg), speedL = S('g', {}, fg), hud = S('g', {}, fg);
       const meSh = S('ellipse', { rx: r2(20 * EL.kx), ry: r2(20 * EL.ky), fill: '#2a3a20', opacity: 0.22 }, gShadow);
       // ---------- standing things: depth sorted round the creature ----------
@@ -443,10 +443,10 @@
         const duck = '<g class="ygs-bob"><ellipse cx="0" cy="2" rx="13" ry="4" fill="#1a5fb0" opacity="0.25"/><path d="M-12 -2Q-12 -12 0 -12Q8 -12 10 -6Q12 -2 6 0H-8Q-12 0 -12 -2Z" fill="#ffd84a" stroke="#d09a20" stroke-width="1.2"/><circle cx="4" cy="-17" r="7" fill="#ffd84a" stroke="#d09a20" stroke-width="1.2"/><path d="M10 -17l6 1l-6 3Z" fill="#ff8a3a"/><circle cx="6" cy="-19" r="1.3" fill="#2a1a10"/><path d="M-8 -6q5 -3 9 0" stroke="#e8b82a" stroke-width="1.5" fill="none"/></g>';
         const ballS = '<g class="ygs-bob" style="animation-delay:.6s"><circle cy="-10" r="11" fill="#ffffff" stroke="#c8c0b4" stroke-width="1.2"/><path d="M0 -21A11 11 0 0 1 11 -10L0 -10Z" fill="#ff7a8a"/><path d="M0 1A11 11 0 0 1 -11 -10L0 -10Z" fill="#5cb8ff"/><path d="M-11 -10A11 11 0 0 1 0 -21L0 -10Z" fill="#ffd84a"/></g>';
         const duckG = S('g', { transform: 'translate(' + (PX - 112) + ' ' + (WY + 2) + ')' }), ballG = S('g', { transform: 'translate(' + (PX + 122) + ' ' + (WY + 2) + ')' }); duckG.innerHTML = duck; ballG.innerHTML = ballS;
-        scB.innerHTML = b; const waterW = S('g', { 'clip-path': 'url(#ygpOp)' }); { const oc = S('clipPath', { id: 'ygpOp' }, scB); S('ellipse', { cx: PX, cy: PY + 2, rx: RX - IR, ry: RY - 7 }, oc); scB.appendChild(waterW); waterW.appendChild(water); } const flood = S('ellipse', { rx: 440, ry: 64, fill: '#8fd6ff', stroke: '#ffffff', 'stroke-width': 3, opacity: 0 }, scB.querySelector('#ygpFlood'));
+        scB.innerHTML = b; const waterW = S('g', { 'clip-path': 'url(#ygpOp)' }); { const oc = S('clipPath', { id: 'ygpOp' }, S('defs', {}, scB)); S('ellipse', { cx: PX, cy: PY + 2, rx: RX - IR, ry: RY - 7 }, oc); scB.appendChild(waterW); waterW.appendChild(water); } const flood = S('ellipse', { rx: 440, ry: 64, fill: '#8fd6ff', stroke: '#ffffff', 'stroke-width': 3, opacity: 0 }, scB.querySelector('#ygpFlood'));
         // front (over anyone in the pool): the splash, the crown's front half, the three tubes (blue / white with fish + starfish / blue), spills, puddles
         // the water in front of you + the friend in the pool: the same water, clipped below the waterline, so only your upper body shows above it
-        const YW = WY + 2, splG = S('g', {}, scF), wc = S('clipPath', { id: 'ygpWc' }, scF); S('rect', { x: -20, y: YW, width: W + 40, height: H }, wc);
+        const YW = WY + 2, splG = S('g', {}, scF), wc = S('clipPath', { id: 'ygpWc' }, S('defs', {}, scF)); S('rect', { x: -20, y: YW, width: W + 40, height: H }, wc);
         const waterF = water.cloneNode(true); waterF.setAttribute('clip-path', 'url(#ygpWc)'); scF.appendChild(waterF);
         const ringG = S('g', {}, scF), rings = [LX, 506, 274].map(x => S('ellipse', { cx: x, cy: YW + 1, rx: 32, ry: 6.5, fill: 'none', stroke: '#ffffff', 'stroke-width': 2.4, opacity: 0, class: 'ygs-bob' }, ringG));
         scF.appendChild(duckG); scF.appendChild(ballG);
@@ -574,7 +574,7 @@
         const cspr = [...Array(CV >= 1 ? 26 : CV > 0 ? 12 : 0)].map(() => ({ e: S('circle', { r: Math.round(3 + Rq() * 6), fill: WB, stroke: WO, 'stroke-width': 2, opacity: 0 }, cvG), on: 0 }));
         const nL = CV >= 1 ? Math.round(6 + 4 * km) : CV > 0 ? 4 : LENS ? 11 : 0, eTop = y0 => CH + Math.sqrt(cl((y0 - CTOP) / (H + 110 - CTOP), 0, 1)) * (CD - CH);
         const lens = [...Array(nL)].map((_, i) => { const r = LENS ? 15 + Rq() * 17 : 11 + Rq() * 12, g = S('g', { opacity: 0 }, lensG), y0 = CV >= 1 ? 16 + Rq() * (H - 66) : CV > 0 ? H * 0.22 + Rq() * H * 0.5 : H * 0.1 + Rq() * (H * 0.8 - 50);
-          const tr = S('path', { d: 'M0 -90V0', stroke: '#e6f6ff', 'stroke-opacity': 0.5, fill: 'none', 'stroke-width': r2(r * 0.7), opacity: 0 }); lensG.insertBefore(tr, g);
+          const c = r2(r * 0.35), tr = S('path', { d: 'M' + -c + ' -90A' + c + ' ' + c + ' 0 0 1 ' + c + ' -90V0A' + c + ' ' + c + ' 0 0 1 ' + -c + ' 0Z', fill: '#e6f6ff', 'fill-opacity': 0.5, opacity: 0 }); lensG.insertBefore(tr, g);
           g.innerHTML = '<ellipse rx="' + r2(r) + '" ry="' + r2(r * 1.08) + '" fill="#bfe8ff" fill-opacity="0.35"/>'
             + '<path d="M' + r2(-r * 0.86) + ' ' + r2(r * 0.1) + 'A' + r2(r) + ' ' + r2(r * 1.08) + ' 0 0 0 ' + r2(r * 0.86) + ' ' + r2(r * 0.1) + '" fill="none" stroke="#2a86e6" stroke-opacity="0.55" stroke-width="' + r2(r * 0.26) + '" stroke-linecap="round"/>'
             + '<path d="M' + r2(-r * 0.62) + ' ' + r2(-r * 0.2) + 'A' + r2(r * 0.66) + ' ' + r2(r * 0.7) + ' 0 0 1 ' + r2(-r * 0.05) + ' ' + r2(-r * 0.72) + '" fill="none" stroke="#ffffff" stroke-width="' + r2(r * 0.22) + '" stroke-linecap="round"/><circle r="' + r2(r * 0.12) + '" cx="' + r2(r * 0.3) + '" cy="' + r2(-r * 0.5) + '" fill="#ffffff"/>';

@@ -51,6 +51,10 @@ namespace SquishSquad.Games.Yard.View
         static SvgScene Compile(string markup, string defs, double s) =>
             SvgScene.Compile(SvgMarkup.Parse("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\" overflow=\"visible\"><defs>" + defs + "</defs>" + markup + "</svg>"), 1, 1, Affine.ScaleBy(s, s), null);
 
+        static readonly System.Text.RegularExpressions.Regex Cuts = new System.Text.RegularExpressions.Regex(@"\s(?:clip-path|mask)=""[^""]*""|(?:clip-path|mask)\s*:\s*url\([^)]*\);?");
+        static readonly System.Text.RegularExpressions.Regex Paints = new System.Text.RegularExpressions.Regex(@"url\([^)]*\)");
+        static string Solid(string markup) => Paints.Replace(Cuts.Replace(markup, ""), "#000");
+
         /// <summary>The look of `markup`, shown at `s` px a unit: its shapes made if it's new.</summary>
         public Kind Of(string markup, double s)
         {
@@ -58,9 +62,13 @@ namespace SquishSquad.Games.Yard.View
             long p = SquishSquad.App.PerfLog.Mark();
             k = new Kind { Markup = markup, Used = Time.frameCount, Url = markup.IndexOf('#') >= 0 && (markup.IndexOf("url(", StringComparison.Ordinal) >= 0 || markup.IndexOf("href", StringComparison.Ordinal) >= 0) };
             _kinds[markup] = k;
+            // (a blur reaches past its shape, and a shape pointed at isn't here: their size can't be told)
+            if (k.Url && (markup.IndexOf("filter", StringComparison.Ordinal) >= 0 || markup.IndexOf("href", StringComparison.Ordinal) >= 0)) { k.TooBig = true; k.Scene = null; return k; }
             try
             {
-                k.Scene = Compile(markup, "", s); k.SceneAt = s; k.SceneDefs = "";
+                // (its paints and clips are in the layer's defs, not known here: measured as if every paint were solid and
+                // nothing cut, or a shape filled from the defs counts for nothing and its picture is cut to what's left)
+                k.Scene = Compile(k.Url ? Solid(markup) : markup, "", s); k.SceneAt = s; k.SceneDefs = "";
                 var b = Box.Empty;
                 if (!VectorRenderer.ContentBox(k.Scene.Root.Children, ref b) || b.IsEmpty) k.Empty = true;
                 else

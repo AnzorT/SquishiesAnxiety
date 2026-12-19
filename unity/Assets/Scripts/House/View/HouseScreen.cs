@@ -696,13 +696,15 @@ namespace SquishSquad.House.View
             if (keys != null) foreach (var _ in keys) n++;
             if (n > 0) SquishSquad.App.DailyProgress.Note(ev, n);
         }
+        // (2026-12-20: not saved here: the whole house was written twice for each player, ~90 ms of the Galaxy A16 on a game's
+        // result card. The house's own save, every 5 s once it's back on screen, writes it)
         void Tired(IEnumerable<string> keys, int rounds)
         {
             if (keys == null || rounds <= 0 || _sim == null) return;
             foreach (var k in keys)
             {
-                _sim.RaiseNeed(k, "h", -SquishSquad.House.HouseNeeds.PlayH * rounds);
-                _sim.RaiseNeed(k, "e", -SquishSquad.House.HouseNeeds.PlayE * rounds);
+                _sim.RaiseNeed(k, "h", -SquishSquad.House.HouseNeeds.PlayH * rounds, false);
+                _sim.RaiseNeed(k, "e", -SquishSquad.House.HouseNeeds.PlayE * rounds, false);
             }
         }
         // (measuring, PerfLab clubplay=<game>: that game opened 2 s after the club is in, as its card's PLAY does)

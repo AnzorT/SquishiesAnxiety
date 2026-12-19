@@ -207,7 +207,12 @@ namespace SquishSquad.Ui
             {
                 var l = _laterList[i]; var p = l.P;
                 SvgScene scene = null;
-                if (l.Started) { try { scene = l.Job.Wait(); } catch (Exception) { scene = null; } }
+                if (l.Started)
+                {
+                    long pw = SquishSquad.App.PerfLog.Mark();
+                    try { scene = l.Job.Wait(); } catch (Exception) { scene = null; }
+                    if (pw != 0 && p != null) SquishSquad.App.PerfLog.Add("picture's shapes waited for", pw, p.name, l.Markup.Length);
+                }
                 if (p != null && ReferenceEquals(p._laterMarkup, l.Markup))
                 {
                     p._laterMarkup = null;

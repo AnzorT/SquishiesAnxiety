@@ -69,6 +69,8 @@ static partial class Program
     static int SpritesSim(double kmh, int frames, bool keep)
     {
         SquishSquad.App.PerfLab.YardKeep = keep;
+        // (YARD_ALL=1: every style open, the best picked, as PerfLab yardall=1 on the phone: the Rainbow chute)
+        if (Environment.GetEnvironmentVariable("YARD_ALL") == "1") YardJs.Locks("slide", new Dictionary<string, string> { ["rainbow"] = null, ["gold"] = null, ["wood"] = null, ["orange"] = null });
         if (!YardJs.Open("slide", "mittens")) { Console.Error.WriteLine("no slide game"); return 1; }
         for (int i = 0; i < 60; i++) RigHost.Frame(16);
         YardJs.Click("play");
@@ -90,8 +92,10 @@ static partial class Program
             UnityEngine.Time.frameCount = f;
             YardWorldPic.SimNowMs = f * 16.667;
             string ph = Rt.ToStr(Rt.Get(Rt.Invoke(inst, "_state"), "phase"));
-            if (ph == "ride" || ph == "ramp") Rt.Invoke(inst, "_setV", kmh);
-            if (f % 120 == 0) YardJs.PadPress(f % 240 == 0 ? 0 : 1);
+            // (kmh 0: it steers itself into the boosts, as PerfLab slidebot=1)
+            if (kmh <= 0) { if (f % 30 == 1) Rt.Invoke(inst, "_bot", 1.0); }
+            else if (ph == "ride" || ph == "ramp") Rt.Invoke(inst, "_setV", kmh);
+            if (kmh > 0 && f % 120 == 0) YardJs.PadPress(f % 240 == 0 ? 0 : 1);
             long b0 = GC.GetAllocatedBytesForCurrentThread();
             RigHost.Frame(16);
             long b1 = GC.GetAllocatedBytesForCurrentThread(); aStep += b1 - b0;
@@ -201,12 +205,13 @@ namespace SquishSquad.Ui
         public static int Draws, Made; public static long DrawPx;
         public static UiPiece Create(UnityEngine.Transform root, string name, int order) { Made++; return new UiPiece { _name = name }; }
         public static int SayFrom = int.TryParse(Environment.GetEnvironmentVariable("YARD_SAYDRAW"), out var sf) ? sf : int.MaxValue;
+        static readonly int SayFor = int.TryParse(Environment.GetEnvironmentVariable("YARD_SAYFOR"), out var sn) ? sn : 3;   // (frames)
         string _name;
         public bool Crop, CropCut, Visible, ToCome, Busy; public Affine Transform; public float Opacity, ClipRadius; public int Order; public UnityEngine.Vector4 ClipRect;
         public UnityEngine.GameObject gameObject = new UnityEngine.GameObject();
         string _m; float _w, _h; public string M => _m; public float W => _w; public float H => _h;
         public void SetSvg(string markup, float w, float h, float margin) { if (markup == _m && w == _w && h == _h) return; _m = markup; _w = w; _h = h; Draws++; DrawPx += (long)(w * PxPerDp * h * PxPerDp);
-            if (UnityEngine.Time.frameCount >= SayFrom && UnityEngine.Time.frameCount < SayFrom + 3) Console.WriteLine($"    draw f{UnityEngine.Time.frameCount} {_name} {w:0}x{h:0} {markup.Length} ch: {System.Text.RegularExpressions.Regex.Replace(markup.Length > 400 ? markup.Substring(0, 400) : markup, @"\s+", " ")}"); }
+            if (UnityEngine.Time.frameCount >= SayFrom && UnityEngine.Time.frameCount < SayFrom + SayFor) Console.WriteLine($"    draw f{UnityEngine.Time.frameCount} {_name} {w:0}x{h:0} {markup.Length} ch: {System.Text.RegularExpressions.Regex.Replace(markup.Length > 400 ? markup.Substring(0, 400) : markup, @"\s+", " ")}"); }
     }
 }
 
@@ -219,6 +224,7 @@ namespace SquishSquad.Games.Yard.View
         readonly Dictionary<string, Kind> _kinds = new Dictionary<string, Kind>();
         public int Drew; public static int Looks, Quads, Batches; public static long Px;
         static readonly bool Say = Environment.GetEnvironmentVariable("YARD_SAYSTAMP") == "1";
+        static string Solid(string m) => System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(m, @"\s(?:clip-path|mask)=""[^""]*""|(?:clip-path|mask)\s*:\s*url\([^)]*\);?", ""), @"url\([^)]*\)", "#000");
         int _n;
         public YardStamps(UnityEngine.Transform root) { }
         public Kind Of(string markup, double s)
@@ -227,7 +233,7 @@ namespace SquishSquad.Games.Yard.View
             _kinds[markup] = k = new Kind { Markup = markup, Url = markup.Contains("url(") };
             try
             {
-                var sc = SvgScene.Compile(SvgMarkup.Parse("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\" overflow=\"visible\"><defs></defs>" + markup + "</svg>"), 1, 1, Affine.ScaleBy(s, s), null);
+                var sc = SvgScene.Compile(SvgMarkup.Parse("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\" overflow=\"visible\"><defs></defs>" + (k.Url ? Solid(markup) : markup) + "</svg>"), 1, 1, Affine.ScaleBy(s, s), null);
                 var b = Box.Empty; Content(sc.Root.Children, ref b);
                 if (b.IsEmpty) k.Empty = true;
                 else { k.Units = new Box { X0 = b.X0 / s, Y0 = b.Y0 / s, X1 = b.X1 / s, Y1 = b.Y1 / s }; if ((Math.Max(b.W, b.H) > 2042 || b.W * b.H > 1024 * 1024) && markup.Length > 300) k.TooBig = true; }

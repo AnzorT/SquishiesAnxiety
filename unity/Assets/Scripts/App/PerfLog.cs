@@ -132,7 +132,7 @@ namespace SquishSquad.App
             _slow.Clear(); _slow.AddRange(FrameParts); _slow.Sort((x, y) => y.Value.CompareTo(x.Value));
             var sb = new StringBuilder($"[Perf] slow frame {dt:0} ms:");
             int n = 0;
-            foreach (var kv in _slow) { if (kv.Value < 1 || n++ >= 12) break; sb.Append(n == 1 ? " " : ", ").Append(kv.Key).Append(' ').Append(kv.Value.ToString("0")); }
+            foreach (var kv in _slow) { if (kv.Value < 1 || n++ >= 24) break; sb.Append(n == 1 ? " " : ", ").Append(kv.Key).Append(' ').Append(kv.Value.ToString("0")); }
             if (n == 0) sb.Append(" (no timed part over 1 ms)");
             // (a collection since the last frame: the collector stops every thread, Unity's too, wherever it was asked)
             int gc = System.GC.CollectionCount(0);
@@ -472,6 +472,8 @@ namespace SquishSquad.App
         /// <summary>gcdiv=N (2026-12-04): Boehm's free space divisor (App/Boot GcTune; the app's default 6 since round 5,
         /// Boehm's own 3).</summary>
         public static float GcDiv;
+        /// <summary>gcfull=1: the collector's whole sweeps where they fall, in Slide &amp; Splash too (before 2026-12-20: GcTune.FullNowThenNot).</summary>
+        public static bool GcFull;
         /// <summary>rtlog=1 (2026-12-08): the 2 s line also counts the render textures alive (their MB, MSAA samples that
         /// aren't memoryless counted; the biggest named): Slide & Splash's landing took the A15 from 1.5 to 1.9 GB.</summary>
         public static bool RtLog;
@@ -791,6 +793,7 @@ namespace SquishSquad.App
                         case "applycache": ApplyCache = x != 0; break;
                         case "gcslice": GcSlice = x; break;
                         case "gcdiv": GcDiv = x; break;
+                        case "gcfull": GcFull = x > 0; break;
                         case "allocparts": AllocParts = x != 0; break;
                         case "rtlog": RtLog = x != 0; break;
                         case "movegrow": MoveGrow = x != 0; break;

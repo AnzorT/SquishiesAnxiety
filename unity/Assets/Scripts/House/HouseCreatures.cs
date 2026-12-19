@@ -460,7 +460,7 @@ namespace SquishSquad.House
 
         /// <summary>A game raised (or lowered) a creature's need (the feeding game: "h"; the sleepover: "e"; a play game
         /// lowers "h" and "e"), kept in 0..100, and the house saved. A creature that isn't in the house's squad keeps it in the save's needs.</summary>
-        public void RaiseNeed(string key, string need, double amount)
+        public void RaiseNeed(string key, string need, double amount, bool save = true)
         {
             if (string.IsNullOrEmpty(key) || Array.IndexOf(NeedKeys, need) < 0) return;
             var c = Cs.Find(x => x.Key == key);
@@ -472,7 +472,7 @@ namespace SquishSquad.House
                 double was = n[need] is double d && !double.IsNaN(d) ? d : HouseNeeds.Start;
                 n[need] = HouseNeeds.Clamp(was + amount);
             }
-            Saved?.Invoke();
+            if (save) Saved?.Invoke();
         }
     }
 }

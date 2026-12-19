@@ -47,6 +47,13 @@
     if (one) qc[sel] = e;
     return e;
   }
+  // (2026-12-20) a part of the results card: looked for inside the overlay that holds it. q() walks the whole stage, and on
+  // the card's first frame none of its six parts is known yet: 44-73 ms of the A16's main thread through Slide & Splash's pool
+  function qo(sel) {
+    var e = qc[sel]; if (e && under(e) && e.classList.contains(sel.slice(1))) return e;
+    var ov = q('.yg-ov'); e = ov ? ov.querySelector(sel) : null;
+    qc[sel] = e; return e;
+  }
   function ev(type, x, y) { return { type: type, clientX: x || 0, clientY: y || 0, pointerId: 1, button: 0, preventDefault: f0, stopPropagation: f0 }; }
   function txt(el) { return el ? el.textContent : ''; }
   // Slide & Splash's lane pad (yg-slide.js: a .ygs-pad on the stage, its two .ygs-btn arrows, 2026-12-07), looked for among
@@ -171,12 +178,12 @@
         if (ln2) for (var m = 0; m < ln2.length; m++) lens.push({ label: ln2[m].label, on: m === lenI, lock: ln2[m].lock || '' });
         o.intro = { how: how, opts: opts, lens: lens, best: txt(sh ? sh.querySelector('.yg-best') : null), color: ov.style.getPropertyValue ? ov.style.getPropertyValue('--gc') : '' };
       } else if (o.phase === 'result') {
-        var rc = q('.yg-res'), st = rc ? (rc.querySelector('.yg-stars') ? rc.querySelectorAll('.yg-star.on').length : -1) : 0,   // (-1: no stars row: the coin games, Bounce Dunk and Hoop Climb)
+        var rc = qo('.yg-res'), st = rc ? (rc.querySelector('.yg-stars') ? rc.querySelectorAll('.yg-star.on').length : -1) : 0,   // (-1: no stars row: the coin games, Bounce Dunk and Hoop Climb)
             bt = rc ? rc.querySelectorAll('.yg-btn') : [], labels = [];
         for (var r = 0; r < bt.length; r++) labels.push(bt[r].textContent);
         // (the title: its text, before or after the app's lettering took it over)
-        var te2 = q('.yg-res-t'), svgT = te2 && te2.querySelector('svg');
-        o.result = { title: svgT ? svgT.getAttribute('aria-label') : txt(te2), stars: st, score: txt(q('.yg-res-score')), sub: txt(q('.yg-res-sub')), coins: txt(q('.yg-res-coins')), buttons: labels };
+        var te2 = qo('.yg-res-t'), svgT = te2 && te2.querySelector('svg');
+        o.result = { title: svgT ? svgT.getAttribute('aria-label') : txt(te2), stars: st, score: txt(qo('.yg-res-score')), sub: txt(qo('.yg-res-sub')), coins: txt(qo('.yg-res-coins')), buttons: labels };
       }
       return JSON.stringify(o);
     },
@@ -186,7 +193,7 @@
       if (what === 'iback') return q('.yg-iback');
       if (what === 'back') return q('.yg-back');
       if (what === 'opt') { var s2 = q('.yg-isheet'); return (s2 ? s2.querySelectorAll('.yg-opt') : [])[i] || null; }
-      if (what === 'res') { var r2 = q('.yg-res'); return (r2 ? r2.querySelectorAll('.yg-btn') : [])[i] || null; }
+      if (what === 'res') { var r2 = qo('.yg-res'); return (r2 ? r2.querySelectorAll('.yg-btn') : [])[i] || null; }
       if (what === 'btn') { var hud = q('.yg-hud'), all = hud ? hud.querySelectorAll('button') : []; return all[i] || null; }
       if (what === 'pad') return padBtns()[i] || null;
       if (what === 'art') return q('.yg-iart');

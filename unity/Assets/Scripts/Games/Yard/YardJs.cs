@@ -61,6 +61,9 @@ namespace SquishSquad.Games.Yard
         static V Call(string k, V a, V b) => RigThread.Run(() => { var v = Rt.Invoke(Y, k, a, b); Rt.RunMicrotasks(); return v; });
         static V Call(string k, V a, V b, V c) => RigThread.Run(() => { var v = Rt.Invoke(Y, k, a, b, c); Rt.RunMicrotasks(); return v; });
 
+        // (2026-12-20: the measuring switches' calls, one a frame: handed to the rig's thread and waited for, a collection that
+        //  came in between was a 144-232 ms frame of the A16 that no player has)
+        static void Small(Action a) => RigThread.Here(() => { a(); return true; });
         // (small reads, made on this thread: RigThread.Here)
         static V Ask(string k) => RigThread.Here(() => { var v = Rt.Invoke(Y, k); Rt.RunMicrotasks(); return v; });
         static V Ask(string k, V a) => RigThread.Here(() => { var v = Rt.Invoke(Y, k, a); Rt.RunMicrotasks(); return v; });
@@ -195,7 +198,7 @@ namespace SquishSquad.Games.Yard
         public static void PadPress(int i) { var el = Call("el", "pad", i); if (!el.IsNullish) Call("press", el); }
         /// <summary>(measuring only, PerfLab slidekmh) the game's speed held at `v` while it rides (its `_setV` test hook;
         /// Slide & Splash's): a tour reaches the landing at a set speed.</summary>
-        public static void HoldSpeed(double v) => RigThread.Run(() =>
+        public static void HoldSpeed(double v) => Small(() =>
         {
             var cur = Rt.Get(Rt.G("YardGames"), "_cur"); if (cur.IsNullish) return;
             var inst = Rt.Get(cur, "inst"); if (inst.IsNullish || Rt.Get(inst, "_setV").IsNullish) return;
@@ -203,14 +206,14 @@ namespace SquishSquad.Games.Yard
             if (ph == "ride" || ph == "ramp") Rt.Invoke(inst, "_setV", v);
         });
         /// <summary>(measuring only, PerfLab slidebot) the game steers itself, `k` how well 0..1 (its `_bot` test hook).</summary>
-        public static void Bot(double k) => RigThread.Run(() =>
+        public static void Bot(double k) => Small(() =>
         {
             var cur = Rt.Get(Rt.G("YardGames"), "_cur"); if (cur.IsNullish) return;
             var inst = Rt.Get(cur, "inst"); if (inst.IsNullish || Rt.Get(inst, "_bot").IsNullish) return;
             Rt.Invoke(inst, "_bot", k);
         });
         /// <summary>(measuring only, PerfLab slidepace) how often the pool's creatures are drawn (yg-slide.js pace).</summary>
-        public static void Pace(int nm) => RigThread.Run(() => Rt.Set(Rt.GlobalV, "__ygPace", (double)nm));
+        public static void Pace(int nm) => Small(() => Rt.Set(Rt.GlobalV, "__ygPace", (double)nm));
         /// <summary>The synth sounds asked for since the last call (YardGames.SFX's names).</summary>
         public static string[] Sfx()
         {

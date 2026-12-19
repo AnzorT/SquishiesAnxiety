@@ -101,6 +101,7 @@ namespace SquishSquad.Games.Yard.View
         // after a game: the realm's copy (its bests and plays) kept on the device
         void SyncSave()
         {
+            FlushSaves();
             string s = null;
             try { s = YardJs.Saved(); } catch (Exception) { }
             if (string.IsNullOrEmpty(s)) return;
@@ -112,6 +113,38 @@ namespace SquishSquad.Games.Yard.View
             PlayerPrefs.Save();
             SquishSquad.Screens.Achieve.Poke();   // (the achievements read the bests and plays again; 2026-12-11)
         }
+
+        // (2026-12-20) the results' bests kept a moment after the card is up, a part a frame: all in the card's first frame
+        // (the save read and parsed, the round told to the house and the gem jar, the device's file written) they were ~60 ms
+        // of the Galaxy A16. SyncSave (the game left, the app put away) does what's left of them at once
+        readonly List<(string what, Action a)> _saves = new List<(string, Action)>();
+        int _saveAt;
+        void SyncSaveSoon()
+        {
+            FlushSaves();
+            string s = null; int rounds = 0;
+            _saves.Add(("yard: save read", () =>
+            {
+                try { s = YardJs.Saved(); } catch (Exception) { }
+                if (string.IsNullOrEmpty(s)) { s = null; return; }
+                var was = _save; _save = YardSave.Parse(s);
+                rounds = YardSave.PlaysOf(_save) - YardSave.PlaysOf(was);
+            }));
+            _saves.Add(("yard: round told", () => { if (s != null && rounds > 0) Played?.Invoke(PlayerKey, Math.Min(rounds, 3)); }));
+            _saves.Add(("yard: save written", () => { if (s != null) { PlayerPrefs.SetString(SaveKey, s); PlayerPrefs.Save(); } }));
+            _saves.Add(("yard: achievements", () => { if (s != null) SquishSquad.Screens.Achieve.Poke(); }));
+            _saveAt = Time.frameCount + 40;
+        }
+        void SaveStep()
+        {
+            if (_saves.Count == 0 || Time.frameCount < _saveAt) return;
+            _saveAt = Time.frameCount + 5;
+            var (what, a) = _saves[0]; _saves.RemoveAt(0);
+            long p = SquishSquad.App.PerfLog.Mark();
+            a();
+            SquishSquad.App.PerfLog.Add(what, p);
+        }
+        void FlushSaves() { while (_saves.Count > 0) { var a = _saves[0].a; _saves.RemoveAt(0); a(); } }
 
         void Sfx(string n)
         {
@@ -224,6 +257,7 @@ namespace SquishSquad.Games.Yard.View
             if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); ClearCover(); OpenPage(); return; }
             _opening = id; _opened = 0;
             StartCoroutine(LoadSfx());
+            if (id == "slide") SquishSquad.App.GcTune.FullNowThenNot(true);
             // the styles the player doesn't own: read here, on the main thread (PerfLab yardall=1: every style open too, the
             // best picked, so a tour measures the same game: Slide & Splash's Rainbow, the longest)
             var key = PlayerKey; var locks = _styles?.Invoke(id);
@@ -262,6 +296,7 @@ namespace SquishSquad.Games.Yard.View
         void EndGame()
         {
             if (_game == null) return;   // (on the page: a loading cover just armed for the game being opened stays)
+            if (_game == "slide") SquishSquad.App.GcTune.FullNowThenNot(false);
             ClearCover();
             _staged = _preparing = false;
             StageOff();
@@ -357,7 +392,8 @@ namespace SquishSquad.Games.Yard.View
                 foreach (var _ in _gm.Draw(u, now)) { }   // (what's on screen is the sheet's again: its buttons' places)
             }
             // (the bests kept as soon as the results are up)
-            if (u.Phase == "result" && _lastPhase != "result") SyncSave();
+            if (u.Phase == "result" && _lastPhase != "result") SyncSaveSoon();
+            SaveStep();
             _lastPhase = u.Phase;
         }
         object _posterEl; string _posterInner, _posterSvg; bool _posterStill;
@@ -1014,6 +1050,7 @@ namespace SquishSquad.Games.Yard.View
         void UpdateHere()
         {
             if (_root == null) return;
+            SquishSquad.App.GcTune.FullTick();
             double now = Now;
             if (_game == null) _used.Clear();
             if (_leaving)
@@ -1083,7 +1120,7 @@ namespace SquishSquad.Games.Yard.View
                 if (SquishSquad.App.PerfLab.SlideKmh > 0 && _game == "slide") YardJs.HoldSpeed(SquishSquad.App.PerfLab.SlideKmh);
                 if (SquishSquad.App.PerfLab.SlideBot > 0 && _game == "slide" && Time.frameCount % 30 == 0) YardJs.Bot(SquishSquad.App.PerfLab.SlideBot);
                 if (SquishSquad.App.PerfLab.SlidePace > 0 && _game == "slide" && Time.frameCount % 30 == 0) YardJs.Pace(SquishSquad.App.PerfLab.SlidePace);
-                SquishSquad.App.PerfLog.Add("yard: tick, sfx, closed", pc);
+                SquishSquad.App.PerfLog.Add("yard: sfx, closed", pc);
                 // (2026-11-30: what's read of the realm first; its pictures are drawn after the next step is posted, LateUpdate)
                 UiPiece.BeginLater();
                 try { DrawGame(now); } finally { UiPiece.EndLater(); }
@@ -1096,7 +1133,9 @@ namespace SquishSquad.Games.Yard.View
         {
             long perf = SquishSquad.App.PerfLog.Mark();
             UiPiece.FlushLater();
+            long pl = SquishSquad.App.PerfLog.Mark();
             if (_game != null) _liveStage?.Step(3, LiveWork);
+            SquishSquad.App.PerfLog.Add("yard: big run's tiles", pl);
             SquishSquad.App.PerfLog.Add("yard: pictures", perf);
         }
         // the game's touches reach it before its next step, in order
