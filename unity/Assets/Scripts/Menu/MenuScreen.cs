@@ -613,6 +613,7 @@ namespace SquishSquad.Menu
             var p = CharactersPageLink.Get();
             if (p?.Profile == null) return;
             _dailyChecked = true;
+            if (!SquishSquad.App.PerfLab.Daily && SquishSquad.App.PerfLab.Spin < 0) { Debug.Log("[Daily] held back: no spin, no streak (daily=0)"); return; }
             var now = System.DateTime.Now;
             bool measuring = SquishSquad.App.PerfLab.Spin >= 0;   // (PerfLab spin=N: the wheel offline, every start)
             if (measuring || SquishSquad.Screens.ScreenWrites.SpinDue(p.Profile, now))

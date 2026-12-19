@@ -11,6 +11,8 @@
 #       tap X Y | swipe X1 Y1 X2 Y2 [MS] | hold X Y MS | drag X1 Y1 X2 Y2 (held still before letting go: no fling) |
 #       back | wait S | shot <name>
 #       taps S X,Y X,Y ...         taps S s apart
+#       expect <text>              the app's log has this text since the last step began (a timing only that screen has), or
+#                                  the run stops with no table (2026-12-20: two runs measured the Daily Spin, all 60 fps)
 #     taps are the phone's screen px (the A15: 2340 x 1080 sideways)
 #   env: SERIAL (adb device), PRESENT (1: also SurfaceFlinger's present times, out/tour-<name>.present; 0: not)
 #   out: out/tour-<name>.log (the app's log), out/tour-<name>.txt (the table), out/tour-<name>-<shot>.png
@@ -61,7 +63,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     start)
       safe=0
       $D shell am force-stop com.plushcrush.unity </dev/null
-      printf '%s\n' "log=1" "$@" "${extra[@]}" > out/perflab.txt; $D push out/perflab.txt $F >/dev/null 2>&1 </dev/null
+      printf '%s\n' "log=1" "daily=0" "$@" "${extra[@]}" > out/perflab.txt; $D push out/perflab.txt $F >/dev/null 2>&1 </dev/null
       $D shell log -t TOUR "start" </dev/null
       $D shell monkey -p com.plushcrush.unity -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 </dev/null ;;
     step) mark="step $*"; echo "  $(date +%T) $*" ;;
@@ -74,6 +76,12 @@ while IFS= read -r line || [ -n "$line" ]; do
     back) act "input keyevent 4" ;;
     taps) every=$1; shift; for p in "$@"; do front; act "input tap ${p/,/ }"; sleep "$every"; done ;;
     wait) if [ -n "$mark" ]; then act "true"; fi; sleep "$1" ;;
+    expect)
+      ok=0; for i in 1 2 3 4 5 6; do tac "$LOG" | sed '/TOUR *: step/q' | grep -qF -- "$*" && { ok=1; break; }; sleep 1; done
+      if [ $ok = 0 ]; then
+        $D exec-out screencap -p > "out/tour-$name-wrong.png" </dev/null
+        echo "tour.sh: not the screen this step measures (no \"$*\" in the log): stopped, no numbers; out/tour-$name-wrong.png" | tee "out/tour-$name.txt"; exit 5
+      fi ;;
     shot) $D exec-out screencap -p > "out/tour-$name-$1.png" </dev/null ;;
     *) echo "tour.sh: unknown line: $cmd $*" ;;
   esac

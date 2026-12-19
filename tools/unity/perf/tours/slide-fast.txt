@@ -33,7 +33,10 @@ tap 1780 834
 wait 4
 step ride open=3
 tap 1170 882
-wait 36
+wait 5
+expect yard: world place
+wait 31
+expect yard: stamps
 step landing open=0
 wait 16
 shot end
