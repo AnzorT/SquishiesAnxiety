@@ -183,14 +183,20 @@ namespace SquishSquad.Games.Yard.View
         readonly Dictionary<object, Cr> _crs = new Dictionary<object, Cr>();
         readonly Dictionary<string, string> _layerMarkup = new Dictionary<string, string>();
 
-        sealed class Cr { public GameObject Root, Inner; public CreatureView V; public double S0; public bool Seen; }
+        sealed class Cr { public GameObject Root, Inner; public CreatureView V; public HostRig Rig; public double S0; public bool Seen; }
         // a rig a game mounted (its host's <svg> on the stand-in), for CreatureView
-        sealed class HostRig : IRigFrames, IRigTree
+        sealed class HostRig : IRigFrames, IRigTree, IRigStill
         {
             readonly V _host; readonly RigTreeRing _trees = new RigTreeRing();
             public HostRig(V host) { _host = host; }
             public string FrameAt(float s) => RigThread.Run(() => { var svg = Dom.FirstSvg(_host); return svg.IsNullish ? null : Dom.Serialize(svg); });
-            public SvgNode TreeAt(float s) => RigThread.Run(() => { var svg = Dom.FirstSvg(_host); return svg.IsNullish ? null : _trees.Next().Build(svg); });
+            public SvgNode TreeAt(float s) => RigThread.Run(() => { var svg = Dom.FirstSvg(_host); if (svg.IsNullish) return null; _read = Ticked(); return _trees.Next().Build(svg); });
+            // when the rig last ticked (rive-rig's sqT, by yard-host.js's link to it), as its tree was last read; NaN: not known
+            double _read = double.NaN; volatile bool _still;
+            double Ticked() { var I = Rt.Get(_host, "__sqI"); if (I.IsNullish) return double.NaN; var t = Rt.Get(I, "sqT"); return t.IsNullish ? double.NaN : Rt.ToNum(t); }
+            public bool StillNow() => _still = SquishSquad.App.PerfLab.StillRigs && Ticked() == _read;   // (NaN: never equal)
+            public void Unread() { _read = double.NaN; _still = false; }
+            public bool Dirty => !_still;
             public void Play(string move) { }
         }
 
@@ -919,10 +925,12 @@ namespace SquishSquad.Games.Yard.View
                 o.Root = new GameObject("yard creature"); o.Root.transform.SetParent(_root, false);
                 o.Inner = new GameObject("inner"); o.Inner.transform.SetParent(o.Root.transform, false);
                 float s = (float)(o.S0 * unitPx);
-                o.V = CreatureView.Create(o.Inner.transform, new HostRig(host), new Rect(0, 0, s, s), order);
+                o.Rig = new HostRig(host);
+                o.V = CreatureView.Create(o.Inner.transform, o.Rig, new Rect(0, 0, s, s), order);
                 _crs[host.O] = o;
             }
             bool show = b[8] == 0 && b[9] == 0 && S > 0;
+            if (show && !o.Root.activeSelf) o.Rig.Unread();   // (shown again: read afresh)
             o.Root.SetActive(show); if (!show) return;
             var at = g.Stage.Apply(new Vec2(px, py));
             o.Root.transform.localPosition = new Vector3((float)(at.X * pk), (float)-(at.Y * pk), 0);

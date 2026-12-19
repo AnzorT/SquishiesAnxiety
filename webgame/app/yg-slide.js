@@ -345,7 +345,7 @@
           if (st.phase === 'fly') { st.s += st.vs * dt; st.vh -= GF * dt; st.h += st.vh * dt; const p = scr(st.s, st.l, st.h); if ((p[1] < -90 || t - st.tf > 1300) && !st.tr) transition(); }
           // pose: the faster you go, the further you lean back, arms swept back, eyes squinting into the wind
           const fast = cl((st.v - 55) / 50, 0, 1);
-          if (st.phase === 'ready' || st.phase === 'ride') { if (warm < 24 && ++warm === 24) pace(0); }
+          if (!warm && st.phase === 'ride') { warm = 1; pace(0); friends.forEach(f => f.c.hide(true)); }
           if (st.phase === 'ready') E = { sit: 1, armL: 50 + 20 * Math.sin(t / 260), armR: 50 + 20 * Math.sin(t / 260 + 1.4), lean: -0.2, smile: 0.8, sq: 0.03 * Math.sin(t / 180) };
           else if (st.phase === 'ride' || st.phase === 'ramp') {
             const sw = st.steer || 0; E = { sit: 1, armL: 60 + sw * 25 + fast * 70, armR: 60 - sw * 25 + fast * 70, lean: -0.35 - (st.v - VB) / 120, smile: 0.7, open: 0.25 + fast * 0.5, close: fast * 0.35, tilt: -sw * 13 + Math.sin(t / 37) * fast * 2.5, ly: -0.3, lx: 0.6 };
@@ -866,9 +866,9 @@
         lines.forEach((q, i) => { const on = i < n && sk > 0; q.x -= F[0] * spd * dt * q.n; q.y -= F[1] * spd * dt * q.n;
           if (q.x < -120 || q.y < -120 || q.x > W + 200 || q.y > H + 200) { if (q.near) { q.x = me0[0] + 40 + Math.random() * 160; q.y = me0[1] - 40 + Math.random() * 80; } else { q.x = W * (0.25 + Math.random() * 0.9); q.y = H * (0.05 + Math.random() * 1.05); if (q.x < W && q.y < H && Math.random() < 0.6) q.x = W + 20; } }
           const len = (24 + 120 * sk) * q.n; q.e.setAttribute('d', 'M' + r2(q.x) + ' ' + r2(q.y) + 'l' + r2(F[0] * len) + ' ' + r2(F[1] * len)); q.e.setAttribute('opacity', on ? r2((q.near ? 0.85 : 0.6) * sk) : 0); }); }
-      // the pool's four friends, made with the stage, out of sight: they run a moment behind the how-to (a rig's first frames are its dearest), then are held still till the pool shows them
+      // the pool's four friends, made with the stage, off the stage: they run and are drawn behind the how-to (a rig's first frames and first pictures are its dearest: all four at once froze the pool's first frame for 0.13-0.37 s), then are hidden and held still from GO till the pool shows them
       // (made at the jump, 0.5 s of a Galaxy A16: you hung in the air; run from the jump, 0.2-0.3 s at the lip and four rigs nobody saw through the fall)
-      friends = ctx.opponent(4).map((key, i) => { const c = ctx.creature(key, { yaw: i === 1 ? -20 : i === 2 ? 20 : 0 }); c.hide(true); return { c, key }; });
+      friends = ctx.opponent(4).map((key, i) => { const c = ctx.creature(key, { yaw: i === 1 ? -20 : i === 2 ? 20 : 0 }); c.set(-600, 342, 128); return { c, key }; }); pace(6, 1);
       reset(); camera(1, 0); place(0, 0); hud_(0, 0); return api;
     } });
   }; go();

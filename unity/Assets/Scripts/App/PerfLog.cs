@@ -376,6 +376,8 @@ namespace SquishSquad.App
         /// <summary>slidebot=&lt;0..1&gt;: Slide &amp; Splash steers itself, aiming for the boosts, 1 the best (its `_bot` test hook;
         /// YardJs.Bot): a tour's ride is as fast as a good player's. 0: no.</summary>
         public static float SlideBot;
+        /// <summary>stillrigs=0: a yard game's creature that didn't tick is read and drawn again all the same, as before 2026-12-20.</summary>
+        public static bool StillRigs = true;
         /// <summary>daily=0 (measuring only; tour.sh sets it): the once-a-day screens (the Daily Spin, the streak) don't open by
         /// themselves over the menu: the first tour after midnight measured the wheel, untouched, for every step of it.</summary>
         public static bool Daily = true;
@@ -748,6 +750,7 @@ namespace SquishSquad.App
                         case "bigblur": BigBlur = x != 0; break;
                         case "patterns": Patterns = x != 0; break;
                         case "hopstuck": HopStuckAt = x; break;
+                        case "stillrigs": StillRigs = x != 0; break;
                         case "daily": Daily = x != 0; break;
                         case "spin": Spin = Mathf.Clamp((int)x, 0, 7); break;
                         case "gemjar": GemJar = Mathf.Clamp((int)x, 0, 99999); break;

@@ -72,7 +72,9 @@
     var mkC = y.creature;
     y.creature = function (layer, key, o) {
       if (layer && layer.classList && layer.classList.contains('yg-me-st')) return { key: key, host: { style: { cssText: '' } }, play: function () { return this; }, destroy: function () {} };
-      return mkC.call(y, layer, key, o);
+      var c = mkC.call(y, layer, key, o);
+      if (c && c.host && c.I) c.host.__sqI = c.I;   // (YardScreen's HostRig asks its sqT: did it tick since it was last read)
+      return c;
     };
   }
   // a style length in % of the stage (the creatures' boxes, the toasts' places)

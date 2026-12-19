@@ -22,7 +22,7 @@ RX2 = JsRegExp.Compile("translateX\\(([-\\d.e]+)%\\)", "");
 RX3 = JsRegExp.Compile("translateY\\(([-\\d.e]+)%\\)", "");
 RX4 = JsRegExp.Compile("scale\\(([-\\d.e]+)\\)", "");
 RX5 = JsRegExp.Compile("(^|;)\\s*right\\s*:", "");
-_ic = NewIC(151);
+_ic = NewIC(156);
 _mc = NewMC(69);
 _sh = new Shape[16];
 _ln = new string[][] {
@@ -44,8 +44,8 @@ new string[] { "left", "top", "width", "height" },
 new string[] { "open", "close", "closed", "stage", "box", "layer", "ui", "el", "click", "press", "pointer", "sfx", "saved", "locks", "lens", "len" }
 };
 Call(Fn((V _self1, int _argc2, V G_8, V _a5, V _a6, V _a7, V[] _rest3) => {
-MC[] _mc184 = _mc;
-IC[] _ic183 = _ic;
+MC[] _mc187 = _mc;
+IC[] _ic186 = _ic;
 V s0_9 = default;
 V root_10 = default;
 V app_11 = default;
@@ -189,36 +189,41 @@ return default;
 }, 1, "", false));
 mkC_125 = GetC(y_124, "creature", ref _ic144[14]);
 SetC(y_124, "creature", Fn((V _self146, int _argc147, V layer_153, V key_154, V o_155, V _a152, V[] _rest148) => {
-MC[] _mc158 = _mc;
-IC[] _ic156 = _ic;
-if (Truthy(((layer_153 is var _t157 && !Truthy(_t157) ? _t157 : GetC(layer_153, "classList", ref _ic156[15])) is var _t159 && !Truthy(_t159) ? _t159 : InvokeC(GetC(layer_153, "classList", ref _ic156[16]), "contains", ref _mc158[9], ((V)("yg-me-st")))))) {
-return Lit(ref _sh[3], _ln[3], key_154, Lit(ref _sh[2], _ln[2], Lit(ref _sh[1], _ln[1], ((V)("")))), Fn((V _self160, int _argc161, V _a163, V _a164, V _a165, V _a166, V[] _rest162) => {
-return _self160;
+MC[] _mc159 = _mc;
+IC[] _ic157 = _ic;
+V c_156 = default;
+if (Truthy(((layer_153 is var _t158 && !Truthy(_t158) ? _t158 : GetC(layer_153, "classList", ref _ic157[15])) is var _t160 && !Truthy(_t160) ? _t160 : InvokeC(GetC(layer_153, "classList", ref _ic157[16]), "contains", ref _mc159[9], ((V)("yg-me-st")))))) {
+return Lit(ref _sh[3], _ln[3], key_154, Lit(ref _sh[2], _ln[2], Lit(ref _sh[1], _ln[1], ((V)("")))), Fn((V _self161, int _argc162, V _a164, V _a165, V _a166, V _a167, V[] _rest163) => {
+return _self161;
 return default;
-}, 0, "play", false), Fn((V _self167, int _argc168, V _a170, V _a171, V _a172, V _a173, V[] _rest169) => {
+}, 0, "play", false), Fn((V _self168, int _argc169, V _a171, V _a172, V _a173, V _a174, V[] _rest170) => {
 
 return default;
 }, 0, "destroy", false));
 }
-return InvokeC(mkC_125, "call", ref _mc158[10], y_124, layer_153, key_154, o_155);
+c_156 = InvokeC(mkC_125, "call", ref _mc159[10], y_124, layer_153, key_154, o_155);
+if (Truthy(((c_156 is var _t175 && !Truthy(_t175) ? _t175 : GetC(c_156, "host", ref _ic157[17])) is var _t176 && !Truthy(_t176) ? _t176 : GetC(c_156, "I", ref _ic157[18])))) {
+SetC(GetC(c_156, "host", ref _ic157[20]), "__sqI", GetC(c_156, "I", ref _ic157[19]), ref _ic157[21]);
+}
+return c_156;
 return default;
-}, 3, "", false), ref _ic144[17]);
+}, 3, "", false), ref _ic144[22]);
 return default;
 }, 0, "hook", false);
-pc_33 = Fn((V _self174, int _argc175, V v_181, V _a178, V _a179, V _a180, V[] _rest176) => {
-V n_182 = default;
-n_182 = ((V)(ParseFloat(v_181)));
-return (double.IsNaN(ToNum(n_182)) ? ((V)(0D)) : n_182);
+pc_33 = Fn((V _self177, int _argc178, V v_184, V _a181, V _a182, V _a183, V[] _rest179) => {
+V n_185 = default;
+n_185 = ((V)(ParseFloat(v_184)));
+return (double.IsNaN(ToNum(n_185)) ? ((V)(0D)) : n_185);
 return default;
 }, 1, "pc", false);
 try {
-s0_9 = (GetC(G_8, "__readFile", ref _ic183[18]) is var _t185 && !Truthy(_t185) ? _t185 : InvokeC(G_8, "__readFile", ref _mc184[11], ((V)("local/yardgames.v1"))));
+s0_9 = (GetC(G_8, "__readFile", ref _ic186[23]) is var _t188 && !Truthy(_t188) ? _t188 : InvokeC(G_8, "__readFile", ref _mc187[11], ((V)("local/yardgames.v1"))));
 if (Truthy(s0_9)) {
-InvokeC(GetC(G_8, "localStorage", ref _ic183[19]), "setItem", ref _mc184[12], ((V)("yardgames.v1")), s0_9);
+InvokeC(GetC(G_8, "localStorage", ref _ic186[24]), "setItem", ref _mc187[12], ((V)("yardgames.v1")), s0_9);
 }
-} catch (System.Exception _ex186) {
-V e_187 = default;
-e_187 = Caught(_ex186);
+} catch (System.Exception _ex189) {
+V e_190 = default;
+e_190 = Caught(_ex189);
 
 }
 root_10 = V.Null;
@@ -231,476 +236,476 @@ LOCKS_16 = NewObj(0).V;
 cur_17 = V.Null;
 LENS_18 = NewObj(0).V;
 lenI_19 = ((V)((-1D)));
-f0_20 = Fn((V _self188, int _argc189, V _a191, V _a192, V _a193, V _a194, V[] _rest190) => {
+f0_20 = Fn((V _self191, int _argc192, V _a194, V _a195, V _a196, V _a197, V[] _rest193) => {
 
 return default;
 }, 0, "", false);
 qc_22 = NewObj(0).V;
 qone_23 = NewObj(0).V;
 qcls_24 = NewObj(0).V;
-HOP_25 = GetC(GetC(GV("Object", ref _ic183[20]), "prototype", ref _ic183[21]), "hasOwnProperty", ref _ic183[22]);
-SetC(G_8, "__yard", Lit(ref _sh[15], _ln[15], Fn((V _self195, int _argc196, V id_202, V key_203, V lite_204, V _a201, V[] _rest197) => {
-MC[] _mc226 = _mc;
-IC[] _ic216 = _ic;
-V y_205 = default;
-V g_206 = default;
-V lk_207 = default;
-V own_208 = default;
-V ln_209 = default;
-V j_210 = default;
-V SQ_211 = default;
-V c_212 = default;
-V picks_213 = default;
-V i_214 = default;
-V hub0_215 = default;
+HOP_25 = GetC(GetC(GV("Object", ref _ic186[25]), "prototype", ref _ic186[26]), "hasOwnProperty", ref _ic186[27]);
+SetC(G_8, "__yard", Lit(ref _sh[15], _ln[15], Fn((V _self198, int _argc199, V id_205, V key_206, V lite_207, V _a204, V[] _rest200) => {
+MC[] _mc229 = _mc;
+IC[] _ic219 = _ic;
+V y_208 = default;
+V g_209 = default;
+V lk_210 = default;
+V own_211 = default;
+V ln_212 = default;
+V j_213 = default;
+V SQ_214 = default;
+V c_215 = default;
+V picks_216 = default;
+V i_217 = default;
+V hub0_218 = default;
 Call(hook_32, V.Undef);
-y_205 = Call(Y_21, V.Undef);
-if ((!(Truthy(y_205)) || !(Truthy(GetC(y_205, "mount", ref _ic216[23]))))) {
+y_208 = Call(Y_21, V.Undef);
+if ((!(Truthy(y_208)) || !(Truthy(GetC(y_208, "mount", ref _ic219[28]))))) {
 return (false ? V.True : V.False);
 }
-SetC(y_205, "camLite", (!SEq(lite_204, (false ? V.True : V.False)) ? V.True : V.False), ref _ic216[24]);
-g_206 = GetI(InvokeC(GetC(y_205, "GAMES", ref _ic216[26]), "filter", ref _mc226[13], Fn((V _self217, int _argc218, V x_224, V _a221, V _a222, V _a223, V[] _rest219) => {
-IC[] _ic225 = _ic;
-return (SEq(GetC(x_224, "id", ref _ic225[25]), id_202) ? V.True : V.False);
+SetC(y_208, "camLite", (!SEq(lite_207, (false ? V.True : V.False)) ? V.True : V.False), ref _ic219[29]);
+g_209 = GetI(InvokeC(GetC(y_208, "GAMES", ref _ic219[31]), "filter", ref _mc229[13], Fn((V _self220, int _argc221, V x_227, V _a224, V _a225, V _a226, V[] _rest222) => {
+IC[] _ic228 = _ic;
+return (SEq(GetC(x_227, "id", ref _ic228[30]), id_205) ? V.True : V.False);
 return default;
 }, 1, "", false)), 0);
-if (!(Truthy(g_206))) {
+if (!(Truthy(g_209))) {
 return (false ? V.True : V.False);
 }
-cur_17 = g_206;
-lk_207 = GetK(LOCKS_16, id_202);
-if (Truthy((GetC(g_206, "options", ref _ic216[27]) is var _t227 && !Truthy(_t227) ? _t227 : lk_207))) {
-own_208 = InvokeC(Object_keys(lk_207), "filter", ref _mc226[15], Fn((V _self228, int _argc229, V k_235, V _a232, V _a233, V _a234, V[] _rest230) => {
-MC[] _mc246 = _mc;
-IC[] _ic245 = _ic;
-return ((!(Truthy(GetK(lk_207, k_235))) ? V.True : V.False) is var _t247 && !Truthy(_t247) ? _t247 : InvokeC(GetC(g_206, "options", ref _ic245[29]), "some", ref _mc246[14], Fn((V _self236, int _argc237, V o_243, V _a240, V _a241, V _a242, V[] _rest238) => {
-IC[] _ic244 = _ic;
-return (SEq(GetC(o_243, "id", ref _ic244[28]), k_235) ? V.True : V.False);
+cur_17 = g_209;
+lk_210 = GetK(LOCKS_16, id_205);
+if (Truthy((GetC(g_209, "options", ref _ic219[32]) is var _t230 && !Truthy(_t230) ? _t230 : lk_210))) {
+own_211 = InvokeC(Object_keys(lk_210), "filter", ref _mc229[15], Fn((V _self231, int _argc232, V k_238, V _a235, V _a236, V _a237, V[] _rest233) => {
+MC[] _mc249 = _mc;
+IC[] _ic248 = _ic;
+return ((!(Truthy(GetK(lk_210, k_238))) ? V.True : V.False) is var _t250 && !Truthy(_t250) ? _t250 : InvokeC(GetC(g_209, "options", ref _ic248[34]), "some", ref _mc249[14], Fn((V _self239, int _argc240, V o_246, V _a243, V _a244, V _a245, V[] _rest241) => {
+IC[] _ic247 = _ic;
+return (SEq(GetC(o_246, "id", ref _ic247[33]), k_238) ? V.True : V.False);
 return default;
 }, 1, "", false)));
 return default;
 }, 1, "", false));
-if (Truthy(GetLen(own_208))) {
-SetC(g_206, "_opt", GetI(own_208, 0), ref _ic216[30]);
+if (Truthy(GetLen(own_211))) {
+SetC(g_209, "_opt", GetI(own_211, 0), ref _ic219[35]);
 }
 }
-ln_209 = GetK(LENS_18, id_202);
+ln_212 = GetK(LENS_18, id_205);
 lenI_19 = ((V)((-1D)));
-SetC(g_206, "_len", V.Null, ref _ic216[31]);
-if (Truthy(ln_209)) {
+SetC(g_209, "_len", V.Null, ref _ic219[36]);
+if (Truthy(ln_212)) {
 {
-j_210 = ((V)((ToNum(GetLen(ln_209)) - 1D)));
+j_213 = ((V)((ToNum(GetLen(ln_212)) - 1D)));
 while (true) {
-if (!(GeN(j_210, 0D))) break;
-if (!(Truthy(GetC(GetK(ln_209, j_210), "lock", ref _ic216[32])))) {
-lenI_19 = j_210;
-SetC(g_206, "_len", GetC(GetK(ln_209, j_210), "len", ref _ic216[33]), ref _ic216[34]);
+if (!(GeN(j_213, 0D))) break;
+if (!(Truthy(GetC(GetK(ln_212, j_213), "lock", ref _ic219[37])))) {
+lenI_19 = j_213;
+SetC(g_209, "_len", GetC(GetK(ln_212, j_213), "len", ref _ic219[38]), ref _ic219[39]);
 break;
 }
-PostInc(ref j_210, -1D);
+PostInc(ref j_213, -1D);
 }
 }
 }
 if (!(Truthy(root_10))) {
-root_10 = InvokeC(GV("document", ref _ic216[35]), "createElement", ref _mc226[16], ((V)("div")));
-SetC(root_10, "className", ((V)("sq-yard-host")), ref _ic216[36]);
-InvokeC(GetC(GV("document", ref _ic216[37]), "body", ref _ic216[38]), "appendChild", ref _mc226[17], root_10);
+root_10 = InvokeC(GV("document", ref _ic219[40]), "createElement", ref _mc229[16], ((V)("div")));
+SetC(root_10, "className", ((V)("sq-yard-host")), ref _ic219[41]);
+InvokeC(GetC(GV("document", ref _ic219[42]), "body", ref _ic219[43]), "appendChild", ref _mc229[17], root_10);
 }
 sfx_13 = Arr();
-app_11 = InvokeC(y_205, "mount", ref _mc226[18], root_10);
-SQ_211 = GetC(G_8, "SquishSquad", ref _ic216[39]);
-c_212 = (Truthy((SQ_211 is var _t259 && !Truthy(_t259) ? _t259 : GetC(SQ_211, "ROSTER", ref _ic216[42]))) ? GetI(InvokeC(GetC(SQ_211, "ROSTER", ref _ic216[41]), "filter", ref _mc226[19], Fn((V _self249, int _argc250, V x_256, V _a253, V _a254, V _a255, V[] _rest251) => {
-IC[] _ic257 = _ic;
-return (x_256 is var _t258 && !Truthy(_t258) ? _t258 : (SEq(GetC(x_256, "key", ref _ic257[40]), key_203) ? V.True : V.False));
+app_11 = InvokeC(y_208, "mount", ref _mc229[18], root_10);
+SQ_214 = GetC(G_8, "SquishSquad", ref _ic219[44]);
+c_215 = (Truthy((SQ_214 is var _t262 && !Truthy(_t262) ? _t262 : GetC(SQ_214, "ROSTER", ref _ic219[47]))) ? GetI(InvokeC(GetC(SQ_214, "ROSTER", ref _ic219[46]), "filter", ref _mc229[19], Fn((V _self252, int _argc253, V x_259, V _a256, V _a257, V _a258, V[] _rest254) => {
+IC[] _ic260 = _ic;
+return (x_259 is var _t261 && !Truthy(_t261) ? _t261 : (SEq(GetC(x_259, "key", ref _ic260[45]), key_206) ? V.True : V.False));
 return default;
 }, 1, "", false)), 0) : V.Null);
-if (Truthy(c_212)) {
-picks_213 = InvokeC(root_10, "querySelectorAll", ref _mc226[20], ((V)(".yg-pick")));
+if (Truthy(c_215)) {
+picks_216 = InvokeC(root_10, "querySelectorAll", ref _mc229[20], ((V)(".yg-pick")));
 {
-i_214 = ((V)(0D));
+i_217 = ((V)(0D));
 while (true) {
-if (!(Lt(i_214, GetLen(picks_213)))) break;
-if (SEq(GetC(GetK(picks_213, i_214), "title", ref _ic216[43]), GetC(c_212, "name", ref _ic216[44]))) {
-InvokeC(GetK(picks_213, i_214), "dispatchEvent", ref _mc226[21], Call(ev_28, V.Undef, ((V)("click"))));
+if (!(Lt(i_217, GetLen(picks_216)))) break;
+if (SEq(GetC(GetK(picks_216, i_217), "title", ref _ic219[48]), GetC(c_215, "name", ref _ic219[49]))) {
+InvokeC(GetK(picks_216, i_217), "dispatchEvent", ref _mc229[21], Call(ev_28, V.Undef, ((V)("click"))));
 break;
 }
-PostInc(ref i_214, 1D);
+PostInc(ref i_217, 1D);
 }
 }
 }
-hub0_215 = GetC(app_11, "hub", ref _ic216[45]);
-SetC(app_11, "hub", Fn((V _self261, int _argc262, V _a264, V _a265, V _a266, V _a267, V[] _rest263) => {
-Call(hub0_215, V.Undef);
+hub0_218 = GetC(app_11, "hub", ref _ic219[50]);
+SetC(app_11, "hub", Fn((V _self264, int _argc265, V _a267, V _a268, V _a269, V _a270, V[] _rest266) => {
+Call(hub0_218, V.Undef);
 closed_12 = (true ? V.True : V.False);
 return default;
-}, 0, "", false), ref _ic216[46]);
+}, 0, "", false), ref _ic219[51]);
 closed_12 = (false ? V.True : V.False);
-InvokeC(app_11, "play", ref _mc226[22], g_206);
+InvokeC(app_11, "play", ref _mc229[22], g_209);
 return (true ? V.True : V.False);
 return default;
-}, 3, "open", false), Fn((V _self268, int _argc269, V _a271, V _a272, V _a273, V _a274, V[] _rest270) => {
-MC[] _mc276 = _mc;
-if (Truthy((app_11 is var _t275 && !Truthy(_t275) ? _t275 : (!(Truthy(closed_12)) ? V.True : V.False)))) {
+}, 3, "open", false), Fn((V _self271, int _argc272, V _a274, V _a275, V _a276, V _a277, V[] _rest273) => {
+MC[] _mc279 = _mc;
+if (Truthy((app_11 is var _t278 && !Truthy(_t278) ? _t278 : (!(Truthy(closed_12)) ? V.True : V.False)))) {
 try {
-InvokeC(app_11, "hub", ref _mc276[23]);
-} catch (System.Exception _ex277) {
-V e_278 = default;
-e_278 = Caught(_ex277);
+InvokeC(app_11, "hub", ref _mc279[23]);
+} catch (System.Exception _ex280) {
+V e_281 = default;
+e_281 = Caught(_ex280);
 
 }
 }
 closed_12 = (true ? V.True : V.False);
 return default;
-}, 0, "close", false), Fn((V _self279, int _argc280, V _a282, V _a283, V _a284, V _a285, V[] _rest281) => {
+}, 0, "close", false), Fn((V _self282, int _argc283, V _a285, V _a286, V _a287, V _a288, V[] _rest284) => {
 return closed_12;
 return default;
-}, 0, "closed", false), Fn((V _self286, int _argc287, V _a289, V _a290, V _a291, V _a292, V[] _rest288) => {
-IC[] _ic294 = _ic;
-V st_293 = default;
-st_293 = Call(q_27, V.Undef, ((V)(".yg-stage")));
-return (Truthy(st_293) ? GetC(st_293, "childNodes", ref _ic294[47]) : Arr());
+}, 0, "closed", false), Fn((V _self289, int _argc290, V _a292, V _a293, V _a294, V _a295, V[] _rest291) => {
+IC[] _ic297 = _ic;
+V st_296 = default;
+st_296 = Call(q_27, V.Undef, ((V)(".yg-stage")));
+return (Truthy(st_296) ? GetC(st_296, "childNodes", ref _ic297[52]) : Arr());
 return default;
-}, 0, "stage", false), Fn((V _self295, int _argc296, V h_302, V _a299, V _a300, V _a301, V[] _rest297) => {
-MC[] _mc308 = _mc;
-IC[] _ic306 = _ic;
-V s_303 = default;
-V m_304 = default;
-V o_305 = default;
-s_303 = GetC(h_302, "style", ref _ic306[48]);
-m_304 = InvokeC(NewRegExp(RX1, "rotate\\(([-\\d.e]+)deg\\)", ""), "exec", ref _mc308[24], (GetC(s_303, "transform", ref _ic306[49]) is var _t307 && Truthy(_t307) ? _t307 : ((V)(""))));
-o_305 = InvokeC((GetC(s_303, "transformOrigin", ref _ic306[50]) is var _t309 && Truthy(_t309) ? _t309 : ((V)("50% 93%"))), "split", ref _mc308[25], ((V)(" ")));
-return Arr(Call(pc_33, V.Undef, GetC(s_303, "left", ref _ic306[51])), Call(pc_33, V.Undef, GetC(s_303, "top", ref _ic306[52])), Call(pc_33, V.Undef, GetC(s_303, "width", ref _ic306[53])), Call(pc_33, V.Undef, GetC(s_303, "height", ref _ic306[54])), ((V)((Truthy(m_304) ? ToNum(GetI(m_304, 1)) : 0D))), Call(pc_33, V.Undef, GetI(o_305, 0)), Call(pc_33, V.Undef, GetI(o_305, 1)), (((V)(ToNum(GetC(s_303, "zIndex", ref _ic306[55])))) is var _t310 && Truthy(_t310) ? _t310 : ((V)(0D))), ((V)((SEqS(GetC(s_303, "visibility", ref _ic306[56]), "hidden") ? 1D : 0D))), ((V)((SEqS(GetC(s_303, "display", ref _ic306[57]), "none") ? 1D : 0D))));
+}, 0, "stage", false), Fn((V _self298, int _argc299, V h_305, V _a302, V _a303, V _a304, V[] _rest300) => {
+MC[] _mc311 = _mc;
+IC[] _ic309 = _ic;
+V s_306 = default;
+V m_307 = default;
+V o_308 = default;
+s_306 = GetC(h_305, "style", ref _ic309[53]);
+m_307 = InvokeC(NewRegExp(RX1, "rotate\\(([-\\d.e]+)deg\\)", ""), "exec", ref _mc311[24], (GetC(s_306, "transform", ref _ic309[54]) is var _t310 && Truthy(_t310) ? _t310 : ((V)(""))));
+o_308 = InvokeC((GetC(s_306, "transformOrigin", ref _ic309[55]) is var _t312 && Truthy(_t312) ? _t312 : ((V)("50% 93%"))), "split", ref _mc311[25], ((V)(" ")));
+return Arr(Call(pc_33, V.Undef, GetC(s_306, "left", ref _ic309[56])), Call(pc_33, V.Undef, GetC(s_306, "top", ref _ic309[57])), Call(pc_33, V.Undef, GetC(s_306, "width", ref _ic309[58])), Call(pc_33, V.Undef, GetC(s_306, "height", ref _ic309[59])), ((V)((Truthy(m_307) ? ToNum(GetI(m_307, 1)) : 0D))), Call(pc_33, V.Undef, GetI(o_308, 0)), Call(pc_33, V.Undef, GetI(o_308, 1)), (((V)(ToNum(GetC(s_306, "zIndex", ref _ic309[60])))) is var _t313 && Truthy(_t313) ? _t313 : ((V)(0D))), ((V)((SEqS(GetC(s_306, "visibility", ref _ic309[61]), "hidden") ? 1D : 0D))), ((V)((SEqS(GetC(s_306, "display", ref _ic309[62]), "none") ? 1D : 0D))));
 return default;
-}, 1, "box", false), Fn((V _self311, int _argc312, V el_318, V _a315, V _a316, V _a317, V[] _rest313) => {
-MC[] _mc330 = _mc;
-IC[] _ic327 = _ic;
-V s_319 = default;
-V t_320 = default;
-V op_321 = default;
-V no_322 = default;
-V tx_323 = default;
-V ty_324 = default;
-V sc_325 = default;
-V o_326 = default;
-s_319 = GetC(el_318, "style", ref _ic327[58]);
-t_320 = (GetC(s_319, "transform", ref _ic327[59]) is var _t328 && Truthy(_t328) ? _t328 : ((V)("")));
-op_321 = GetC(s_319, "opacity", ref _ic327[60]);
-no_322 = ((SEqS(op_321, "") || op_321.IsNullish) ? V.True : V.False);
-if (Truthy(((!(Truthy(t_320)) ? V.True : V.False) is var _t329 && !Truthy(_t329) ? _t329 : no_322))) {
+}, 1, "box", false), Fn((V _self314, int _argc315, V el_321, V _a318, V _a319, V _a320, V[] _rest316) => {
+MC[] _mc333 = _mc;
+IC[] _ic330 = _ic;
+V s_322 = default;
+V t_323 = default;
+V op_324 = default;
+V no_325 = default;
+V tx_326 = default;
+V ty_327 = default;
+V sc_328 = default;
+V o_329 = default;
+s_322 = GetC(el_321, "style", ref _ic330[63]);
+t_323 = (GetC(s_322, "transform", ref _ic330[64]) is var _t331 && Truthy(_t331) ? _t331 : ((V)("")));
+op_324 = GetC(s_322, "opacity", ref _ic330[65]);
+no_325 = ((SEqS(op_324, "") || op_324.IsNullish) ? V.True : V.False);
+if (Truthy(((!(Truthy(t_323)) ? V.True : V.False) is var _t332 && !Truthy(_t332) ? _t332 : no_325))) {
 return ((V)(0D));
 }
-tx_323 = InvokeC(NewRegExp(RX2, "translateX\\(([-\\d.e]+)%\\)", ""), "exec", ref _mc330[26], t_320);
-ty_324 = InvokeC(NewRegExp(RX3, "translateY\\(([-\\d.e]+)%\\)", ""), "exec", ref _mc330[27], t_320);
-sc_325 = InvokeC(NewRegExp(RX4, "scale\\(([-\\d.e]+)\\)", ""), "exec", ref _mc330[28], t_320);
-o_326 = InvokeC((GetC(s_319, "transformOrigin", ref _ic327[61]) is var _t331 && Truthy(_t331) ? _t331 : ((V)("50% 50%"))), "split", ref _mc330[29], ((V)(" ")));
-return Arr(((V)((Truthy(tx_323) ? ToNum(GetI(tx_323, 1)) : 0D))), ((V)((Truthy(ty_324) ? ToNum(GetI(ty_324, 1)) : 0D))), ((V)((Truthy(sc_325) ? ToNum(GetI(sc_325, 1)) : 1D))), Call(pc_33, V.Undef, GetI(o_326, 0)), Call(pc_33, V.Undef, (GetI(o_326, 1) is var _t332 && Truthy(_t332) ? _t332 : ((V)("50%")))), ((V)((Truthy(no_322) ? 1D : ToNum(op_321)))));
+tx_326 = InvokeC(NewRegExp(RX2, "translateX\\(([-\\d.e]+)%\\)", ""), "exec", ref _mc333[26], t_323);
+ty_327 = InvokeC(NewRegExp(RX3, "translateY\\(([-\\d.e]+)%\\)", ""), "exec", ref _mc333[27], t_323);
+sc_328 = InvokeC(NewRegExp(RX4, "scale\\(([-\\d.e]+)\\)", ""), "exec", ref _mc333[28], t_323);
+o_329 = InvokeC((GetC(s_322, "transformOrigin", ref _ic330[66]) is var _t334 && Truthy(_t334) ? _t334 : ((V)("50% 50%"))), "split", ref _mc333[29], ((V)(" ")));
+return Arr(((V)((Truthy(tx_326) ? ToNum(GetI(tx_326, 1)) : 0D))), ((V)((Truthy(ty_327) ? ToNum(GetI(ty_327, 1)) : 0D))), ((V)((Truthy(sc_328) ? ToNum(GetI(sc_328, 1)) : 1D))), Call(pc_33, V.Undef, GetI(o_329, 0)), Call(pc_33, V.Undef, (GetI(o_329, 1) is var _t335 && Truthy(_t335) ? _t335 : ((V)("50%")))), ((V)((Truthy(no_325) ? 1D : ToNum(op_324)))));
 return default;
-}, 1, "layer", false), Fn((V _self333, int _argc334, V _a336, V _a337, V _a338, V _a339, V[] _rest335) => {
-MC[] _mc385 = _mc;
-IC[] _ic384 = _ic;
-V y_340 = default;
-V o_341 = default;
-V ov_342 = default;
-V oc_343 = default;
-V tm_344 = default;
-V scE_345 = default;
-V hh_346 = default;
-V ha_347 = default;
-V hud_348 = default;
-V i_349 = default;
-V e_350 = default;
-V spans_351 = default;
-V kids_352 = default;
-V j_353 = default;
-V bs_354 = default;
-V btns_355 = default;
-V b_356 = default;
-V ic_357 = default;
-V bl_358 = default;
-V pb_359 = default;
-V pk_360 = default;
-V pi_361 = default;
-V tl_362 = default;
-V t_363 = default;
-V te_364 = default;
-V sh_365 = default;
-V how_366 = default;
-V li_367 = default;
-V opts_368 = default;
-V ob_369 = default;
-V k_370 = default;
-V lk2_371 = default;
-V og_372 = default;
-V p_373 = default;
-V lens_374 = default;
-V ln2_375 = default;
-V m_376 = default;
-V rc_377 = default;
-V st_378 = default;
-V bt_379 = default;
-V labels_380 = default;
-V r_381 = default;
-V te2_382 = default;
-V svgT_383 = default;
-y_340 = Call(Y_21, V.Undef);
-o_341 = Lit(ref _sh[4], _ln[4], GetC(y_340, "W", ref _ic384[62]), GetC(y_340, "H", ref _ic384[63]));
-ov_342 = Call(q_27, V.Undef, ((V)(".yg-ov")));
-oc_343 = (Truthy(ov_342) ? GetC(ov_342, "className", ref _ic384[64]) : ((V)("")));
-SetC(o_341, "phase", ((V)((GeN(InvokeC(oc_343, "indexOf", ref _mc385[32], ((V)("yg-show"))), 0D) ? (GeN(InvokeC(oc_343, "indexOf", ref _mc385[31], ((V)("yg-intro"))), 0D) ? "intro" : (Truthy(InvokeC(ov_342, "querySelector", ref _mc385[30], ((V)(".yg-res")))) ? "result" : "card")) : "play"))), ref _ic384[65]);
-tm_344 = Call(q_27, V.Undef, ((V)(".yg-time")));
-scE_345 = Call(q_27, V.Undef, ((V)(".yg-score")));
-SetC(o_341, "ttl", Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-ttl")))), ref _ic384[66]);
-SetC(o_341, "score", (Truthy((scE_345 is var _t386 && !Truthy(_t386) ? _t386 : (SEqS(GetC(GetC(scE_345, "style", ref _ic384[67]), "display", ref _ic384[68]), "none") ? V.True : V.False))) ? ((V)("")) : Call(txt_29, V.Undef, scE_345)), ref _ic384[69]);
-SetC(o_341, "time", (Truthy((tm_344 is var _t387 && !Truthy(_t387) ? _t387 : (!SEqS(GetC(GetC(tm_344, "style", ref _ic384[70]), "display", ref _ic384[71]), "none") ? V.True : V.False))) ? Call(txt_29, V.Undef, tm_344) : ((V)(""))), ref _ic384[72]);
-SetC(o_341, "hurry", Call(cls_31, V.Undef, tm_344, ((V)("yg-hurry"))), ref _ic384[73]);
-SetC(o_341, "hint", Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-hint")))), ref _ic384[74]);
-hh_346 = Call(q_27, V.Undef, ((V)(".yg-hud")));
-ha_347 = (Truthy(hh_346) ? InvokeC(hh_346, "getAttribute", ref _mc385[33], ((V)("data-hearts"))) : V.Null);
-SetC(o_341, "hearts", ((V)(((ha_347.IsNullish || SEqS(ha_347, "")) ? (-1D) : ToNum(ha_347)))), ref _ic384[75]);
-SetC(o_341, "icon", (Truthy(tm_344) ? (InvokeC(tm_344, "getAttribute", ref _mc385[34], ((V)("data-icon"))) is var _t388 && Truthy(_t388) ? _t388 : ((V)(""))) : ((V)(""))), ref _ic384[76]);
-SetC(o_341, "extra", Arr(), ref _ic384[77]);
-hud_348 = Call(q_27, V.Undef, ((V)(".yg-hud")));
-if (Truthy(hud_348)) {
+}, 1, "layer", false), Fn((V _self336, int _argc337, V _a339, V _a340, V _a341, V _a342, V[] _rest338) => {
+MC[] _mc388 = _mc;
+IC[] _ic387 = _ic;
+V y_343 = default;
+V o_344 = default;
+V ov_345 = default;
+V oc_346 = default;
+V tm_347 = default;
+V scE_348 = default;
+V hh_349 = default;
+V ha_350 = default;
+V hud_351 = default;
+V i_352 = default;
+V e_353 = default;
+V spans_354 = default;
+V kids_355 = default;
+V j_356 = default;
+V bs_357 = default;
+V btns_358 = default;
+V b_359 = default;
+V ic_360 = default;
+V bl_361 = default;
+V pb_362 = default;
+V pk_363 = default;
+V pi_364 = default;
+V tl_365 = default;
+V t_366 = default;
+V te_367 = default;
+V sh_368 = default;
+V how_369 = default;
+V li_370 = default;
+V opts_371 = default;
+V ob_372 = default;
+V k_373 = default;
+V lk2_374 = default;
+V og_375 = default;
+V p_376 = default;
+V lens_377 = default;
+V ln2_378 = default;
+V m_379 = default;
+V rc_380 = default;
+V st_381 = default;
+V bt_382 = default;
+V labels_383 = default;
+V r_384 = default;
+V te2_385 = default;
+V svgT_386 = default;
+y_343 = Call(Y_21, V.Undef);
+o_344 = Lit(ref _sh[4], _ln[4], GetC(y_343, "W", ref _ic387[67]), GetC(y_343, "H", ref _ic387[68]));
+ov_345 = Call(q_27, V.Undef, ((V)(".yg-ov")));
+oc_346 = (Truthy(ov_345) ? GetC(ov_345, "className", ref _ic387[69]) : ((V)("")));
+SetC(o_344, "phase", ((V)((GeN(InvokeC(oc_346, "indexOf", ref _mc388[32], ((V)("yg-show"))), 0D) ? (GeN(InvokeC(oc_346, "indexOf", ref _mc388[31], ((V)("yg-intro"))), 0D) ? "intro" : (Truthy(InvokeC(ov_345, "querySelector", ref _mc388[30], ((V)(".yg-res")))) ? "result" : "card")) : "play"))), ref _ic387[70]);
+tm_347 = Call(q_27, V.Undef, ((V)(".yg-time")));
+scE_348 = Call(q_27, V.Undef, ((V)(".yg-score")));
+SetC(o_344, "ttl", Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-ttl")))), ref _ic387[71]);
+SetC(o_344, "score", (Truthy((scE_348 is var _t389 && !Truthy(_t389) ? _t389 : (SEqS(GetC(GetC(scE_348, "style", ref _ic387[72]), "display", ref _ic387[73]), "none") ? V.True : V.False))) ? ((V)("")) : Call(txt_29, V.Undef, scE_348)), ref _ic387[74]);
+SetC(o_344, "time", (Truthy((tm_347 is var _t390 && !Truthy(_t390) ? _t390 : (!SEqS(GetC(GetC(tm_347, "style", ref _ic387[75]), "display", ref _ic387[76]), "none") ? V.True : V.False))) ? Call(txt_29, V.Undef, tm_347) : ((V)(""))), ref _ic387[77]);
+SetC(o_344, "hurry", Call(cls_31, V.Undef, tm_347, ((V)("yg-hurry"))), ref _ic387[78]);
+SetC(o_344, "hint", Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-hint")))), ref _ic387[79]);
+hh_349 = Call(q_27, V.Undef, ((V)(".yg-hud")));
+ha_350 = (Truthy(hh_349) ? InvokeC(hh_349, "getAttribute", ref _mc388[33], ((V)("data-hearts"))) : V.Null);
+SetC(o_344, "hearts", ((V)(((ha_350.IsNullish || SEqS(ha_350, "")) ? (-1D) : ToNum(ha_350)))), ref _ic387[80]);
+SetC(o_344, "icon", (Truthy(tm_347) ? (InvokeC(tm_347, "getAttribute", ref _mc388[34], ((V)("data-icon"))) is var _t391 && Truthy(_t391) ? _t391 : ((V)(""))) : ((V)(""))), ref _ic387[81]);
+SetC(o_344, "extra", Arr(), ref _ic387[82]);
+hud_351 = Call(q_27, V.Undef, ((V)(".yg-hud")));
+if (Truthy(hud_351)) {
 {
-i_349 = ((V)(0D));
+i_352 = ((V)(0D));
 while (true) {
-if (!(Lt(i_349, GetLen(GetC(hud_348, "childNodes", ref _ic384[78]))))) break;
-e_350 = GetK(GetC(hud_348, "childNodes", ref _ic384[79]), i_349);
-if (Truthy((((!(Truthy(GetC(e_350, "classList", ref _ic384[80]))) ? V.True : V.False) is var _t390 && Truthy(_t390) ? _t390 : Call(cls_31, V.Undef, e_350, ((V)("yg-top")))) is var _t391 && Truthy(_t391) ? _t391 : Call(cls_31, V.Undef, e_350, ((V)("yg-hint")))))) {
-goto _cont389;
+if (!(Lt(i_352, GetLen(GetC(hud_351, "childNodes", ref _ic387[83]))))) break;
+e_353 = GetK(GetC(hud_351, "childNodes", ref _ic387[84]), i_352);
+if (Truthy((((!(Truthy(GetC(e_353, "classList", ref _ic387[85]))) ? V.True : V.False) is var _t393 && Truthy(_t393) ? _t393 : Call(cls_31, V.Undef, e_353, ((V)("yg-top")))) is var _t394 && Truthy(_t394) ? _t394 : Call(cls_31, V.Undef, e_353, ((V)("yg-hint")))))) {
+goto _cont392;
 }
-if (Truthy(Call(cls_31, V.Undef, e_350, ((V)("yg-pill"))))) {
-spans_351 = Arr();
-kids_352 = GetC(e_350, "childNodes", ref _ic384[81]);
+if (Truthy(Call(cls_31, V.Undef, e_353, ((V)("yg-pill"))))) {
+spans_354 = Arr();
+kids_355 = GetC(e_353, "childNodes", ref _ic387[86]);
 {
-j_353 = ((V)(0D));
+j_356 = ((V)(0D));
 while (true) {
-if (!(Lt(j_353, GetLen(kids_352)))) break;
-if (SEqN(GetC(GetK(kids_352, j_353), "nodeType", ref _ic384[82]), 1D)) {
-PushC(spans_351, ref _mc385[35], Arr(GetC(GetK(kids_352, j_353), "textContent", ref _ic384[83]), (GetC(GetC(GetK(kids_352, j_353), "style", ref _ic384[84]), "color", ref _ic384[85]) is var _t393 && Truthy(_t393) ? _t393 : ((V)("")))));
+if (!(Lt(j_356, GetLen(kids_355)))) break;
+if (SEqN(GetC(GetK(kids_355, j_356), "nodeType", ref _ic387[87]), 1D)) {
+PushC(spans_354, ref _mc388[35], Arr(GetC(GetK(kids_355, j_356), "textContent", ref _ic387[88]), (GetC(GetC(GetK(kids_355, j_356), "style", ref _ic387[89]), "color", ref _ic387[90]) is var _t396 && Truthy(_t396) ? _t396 : ((V)("")))));
 }
-PostInc(ref j_353, 1D);
+PostInc(ref j_356, 1D);
 }
 }
-PushC(GetC(o_341, "extra", ref _ic384[89]), ref _mc385[36], Lit(ref _sh[5], _ln[5], ((V)("pill")), GetC(GetC(e_350, "style", ref _ic384[86]), "cssText", ref _ic384[87]), GetC(e_350, "textContent", ref _ic384[88]), spans_351));
+PushC(GetC(o_344, "extra", ref _ic387[94]), ref _mc388[36], Lit(ref _sh[5], _ln[5], ((V)("pill")), GetC(GetC(e_353, "style", ref _ic387[91]), "cssText", ref _ic387[92]), GetC(e_353, "textContent", ref _ic387[93]), spans_354));
 } else {
-bs_354 = Arr();
-btns_355 = InvokeC(e_350, "querySelectorAll", ref _mc385[37], ((V)("button")));
+bs_357 = Arr();
+btns_358 = InvokeC(e_353, "querySelectorAll", ref _mc388[37], ((V)("button")));
 {
-b_356 = ((V)(0D));
+b_359 = ((V)(0D));
 while (true) {
-if (!(Lt(b_356, GetLen(btns_355)))) break;
-ic_357 = InvokeC(GetK(btns_355, b_356), "querySelector", ref _mc385[38], ((V)("svg")));
-bl_358 = GetIdx(GetC(GetK(btns_355, b_356), "childNodes", ref _ic384[90]), (ToNum(GetLen(GetC(GetK(btns_355, b_356), "childNodes", ref _ic384[91]))) - 1D));
-PushC(bs_354, ref _mc385[39], Lit(ref _sh[6], _ln[6], (Truthy(bl_358) ? GetC(bl_358, "textContent", ref _ic384[92]) : ((V)(""))), GetC(GetC(GetK(btns_355, b_356), "style", ref _ic384[93]), "color", ref _ic384[94]), GetC(GetC(GetK(btns_355, b_356), "style", ref _ic384[95]), "cssText", ref _ic384[96]), (Truthy(ic_357) ? GetC(ic_357, "outerHTML", ref _ic384[97]) : ((V)("")))));
-PostInc(ref b_356, 1D);
+if (!(Lt(b_359, GetLen(btns_358)))) break;
+ic_360 = InvokeC(GetK(btns_358, b_359), "querySelector", ref _mc388[38], ((V)("svg")));
+bl_361 = GetIdx(GetC(GetK(btns_358, b_359), "childNodes", ref _ic387[95]), (ToNum(GetLen(GetC(GetK(btns_358, b_359), "childNodes", ref _ic387[96]))) - 1D));
+PushC(bs_357, ref _mc388[39], Lit(ref _sh[6], _ln[6], (Truthy(bl_361) ? GetC(bl_361, "textContent", ref _ic387[97]) : ((V)(""))), GetC(GetC(GetK(btns_358, b_359), "style", ref _ic387[98]), "color", ref _ic387[99]), GetC(GetC(GetK(btns_358, b_359), "style", ref _ic387[100]), "cssText", ref _ic387[101]), (Truthy(ic_360) ? GetC(ic_360, "outerHTML", ref _ic387[102]) : ((V)("")))));
+PostInc(ref b_359, 1D);
 }
 }
-PushC(GetC(o_341, "extra", ref _ic384[100]), ref _mc385[40], Lit(ref _sh[7], _ln[7], ((V)("buttons")), GetC(GetC(e_350, "style", ref _ic384[98]), "cssText", ref _ic384[99]), bs_354));
+PushC(GetC(o_344, "extra", ref _ic387[105]), ref _mc388[40], Lit(ref _sh[7], _ln[7], ((V)("buttons")), GetC(GetC(e_353, "style", ref _ic387[103]), "cssText", ref _ic387[104]), bs_357));
 }
-_cont389: ;
-PostInc(ref i_349, 1D);
+_cont392: ;
+PostInc(ref i_352, 1D);
 }
 }
 }
-SetC(o_341, "pad", Arr(), ref _ic384[101]);
-pb_359 = Call(padBtns_30, V.Undef);
+SetC(o_344, "pad", Arr(), ref _ic387[106]);
+pb_362 = Call(padBtns_30, V.Undef);
 {
-pk_360 = ((V)(0D));
+pk_363 = ((V)(0D));
 while (true) {
-if (!(Lt(pk_360, GetLen(pb_359)))) break;
-pi_361 = InvokeC(GetK(pb_359, pk_360), "querySelector", ref _mc385[41], ((V)("svg")));
-PushC(GetC(o_341, "pad", ref _ic384[105]), ref _mc385[43], Lit(ref _sh[8], _ln[8], ((V)((Truthy(InvokeC(NewRegExp(RX5, "(^|;)\\s*right\\s*:", ""), "test", ref _mc385[42], GetC(GetC(GetK(pb_359, pk_360), "style", ref _ic384[102]), "cssText", ref _ic384[103]))) ? 1D : 0D))), (Truthy(pi_361) ? GetC(pi_361, "outerHTML", ref _ic384[104]) : ((V)("")))));
-PostInc(ref pk_360, 1D);
+if (!(Lt(pk_363, GetLen(pb_362)))) break;
+pi_364 = InvokeC(GetK(pb_362, pk_363), "querySelector", ref _mc388[41], ((V)("svg")));
+PushC(GetC(o_344, "pad", ref _ic387[110]), ref _mc388[43], Lit(ref _sh[8], _ln[8], ((V)((Truthy(InvokeC(NewRegExp(RX5, "(^|;)\\s*right\\s*:", ""), "test", ref _mc388[42], GetC(GetC(GetK(pb_362, pk_363), "style", ref _ic387[107]), "cssText", ref _ic387[108]))) ? 1D : 0D))), (Truthy(pi_364) ? GetC(pi_364, "outerHTML", ref _ic387[109]) : ((V)("")))));
+PostInc(ref pk_363, 1D);
 }
 }
-SetC(o_341, "toasts", Arr(), ref _ic384[106]);
-tl_362 = Call(q_27, V.Undef, ((V)(".yg-toasts")));
-if (Truthy(tl_362)) {
+SetC(o_344, "toasts", Arr(), ref _ic387[111]);
+tl_365 = Call(q_27, V.Undef, ((V)(".yg-toasts")));
+if (Truthy(tl_365)) {
 {
-t_363 = ((V)(0D));
+t_366 = ((V)(0D));
 while (true) {
-if (!(Lt(t_363, GetLen(GetC(tl_362, "childNodes", ref _ic384[107]))))) break;
-te_364 = GetK(GetC(tl_362, "childNodes", ref _ic384[108]), t_363);
-if (!(Truthy(GetC(te_364, "__tid", ref _ic384[109])))) {
-SetC(te_364, "__tid", ((V)(PreInc(ref tid_15, 1D))), ref _ic384[110]);
+if (!(Lt(t_366, GetLen(GetC(tl_365, "childNodes", ref _ic387[112]))))) break;
+te_367 = GetK(GetC(tl_365, "childNodes", ref _ic387[113]), t_366);
+if (!(Truthy(GetC(te_367, "__tid", ref _ic387[114])))) {
+SetC(te_367, "__tid", ((V)(PreInc(ref tid_15, 1D))), ref _ic387[115]);
 }
-PushC(GetC(o_341, "toasts", ref _ic384[119]), ref _mc385[44], Lit(ref _sh[9], _ln[9], GetC(te_364, "__tid", ref _ic384[111]), GetC(te_364, "textContent", ref _ic384[112]), Call(pc_33, V.Undef, GetC(GetC(te_364, "style", ref _ic384[113]), "left", ref _ic384[114])), Call(pc_33, V.Undef, GetC(GetC(te_364, "style", ref _ic384[115]), "top", ref _ic384[116])), (GetC(GetC(te_364, "style", ref _ic384[117]), "color", ref _ic384[118]) is var _t397 && Truthy(_t397) ? _t397 : ((V)("#ffffff"))), Call(cls_31, V.Undef, te_364, ((V)("yg-big")))));
-PostInc(ref t_363, 1D);
+PushC(GetC(o_344, "toasts", ref _ic387[124]), ref _mc388[44], Lit(ref _sh[9], _ln[9], GetC(te_367, "__tid", ref _ic387[116]), GetC(te_367, "textContent", ref _ic387[117]), Call(pc_33, V.Undef, GetC(GetC(te_367, "style", ref _ic387[118]), "left", ref _ic387[119])), Call(pc_33, V.Undef, GetC(GetC(te_367, "style", ref _ic387[120]), "top", ref _ic387[121])), (GetC(GetC(te_367, "style", ref _ic387[122]), "color", ref _ic387[123]) is var _t400 && Truthy(_t400) ? _t400 : ((V)("#ffffff"))), Call(cls_31, V.Undef, te_367, ((V)("yg-big")))));
+PostInc(ref t_366, 1D);
 }
 }
 }
-if (SEqS(GetC(o_341, "phase", ref _ic384[120]), "intro")) {
-sh_365 = Call(q_27, V.Undef, ((V)(".yg-isheet")));
-how_366 = Arr();
-li_367 = (Truthy(sh_365) ? InvokeC(sh_365, "querySelectorAll", ref _mc385[45], ((V)(".yg-how li"))) : Arr());
-opts_368 = Arr();
-ob_369 = (Truthy(sh_365) ? InvokeC(sh_365, "querySelectorAll", ref _mc385[46], ((V)(".yg-opt"))) : Arr());
+if (SEqS(GetC(o_344, "phase", ref _ic387[125]), "intro")) {
+sh_368 = Call(q_27, V.Undef, ((V)(".yg-isheet")));
+how_369 = Arr();
+li_370 = (Truthy(sh_368) ? InvokeC(sh_368, "querySelectorAll", ref _mc388[45], ((V)(".yg-how li"))) : Arr());
+opts_371 = Arr();
+ob_372 = (Truthy(sh_368) ? InvokeC(sh_368, "querySelectorAll", ref _mc388[46], ((V)(".yg-opt"))) : Arr());
 {
-k_370 = ((V)(0D));
+k_373 = ((V)(0D));
 while (true) {
-if (!(Lt(k_370, GetLen(li_367)))) break;
-PushC(how_366, ref _mc385[47], GetC(GetK(li_367, k_370), "textContent", ref _ic384[121]));
-PostInc(ref k_370, 1D);
+if (!(Lt(k_373, GetLen(li_370)))) break;
+PushC(how_369, ref _mc388[47], GetC(GetK(li_370, k_373), "textContent", ref _ic387[126]));
+PostInc(ref k_373, 1D);
 }
 }
-lk2_371 = (cur_17 is var _t399 && !Truthy(_t399) ? _t399 : GetK(LOCKS_16, GetC(cur_17, "id", ref _ic384[122])));
-og_372 = (Truthy((cur_17 is var _t400 && !Truthy(_t400) ? _t400 : GetC(cur_17, "options", ref _ic384[124]))) ? GetC(cur_17, "options", ref _ic384[123]) : Arr());
+lk2_374 = (cur_17 is var _t402 && !Truthy(_t402) ? _t402 : GetK(LOCKS_16, GetC(cur_17, "id", ref _ic387[127])));
+og_375 = (Truthy((cur_17 is var _t403 && !Truthy(_t403) ? _t403 : GetC(cur_17, "options", ref _ic387[129]))) ? GetC(cur_17, "options", ref _ic387[128]) : Arr());
 {
-p_373 = ((V)(0D));
+p_376 = ((V)(0D));
 while (true) {
-if (!(Lt(p_373, GetLen(ob_369)))) break;
-PushC(opts_368, ref _mc385[48], Lit(ref _sh[10], _ln[10], GetC(GetK(ob_369, p_373), "textContent", ref _ic384[125]), Call(cls_31, V.Undef, GetK(ob_369, p_373), ((V)("on"))), (((lk2_371 is var _t402 && !Truthy(_t402) ? _t402 : GetK(og_372, p_373)) is var _t403 && !Truthy(_t403) ? _t403 : GetK(lk2_371, GetC(GetK(og_372, p_373), "id", ref _ic384[126]))) is var _t404 && Truthy(_t404) ? _t404 : ((V)("")))));
-PostInc(ref p_373, 1D);
+if (!(Lt(p_376, GetLen(ob_372)))) break;
+PushC(opts_371, ref _mc388[48], Lit(ref _sh[10], _ln[10], GetC(GetK(ob_372, p_376), "textContent", ref _ic387[130]), Call(cls_31, V.Undef, GetK(ob_372, p_376), ((V)("on"))), (((lk2_374 is var _t405 && !Truthy(_t405) ? _t405 : GetK(og_375, p_376)) is var _t406 && !Truthy(_t406) ? _t406 : GetK(lk2_374, GetC(GetK(og_375, p_376), "id", ref _ic387[131]))) is var _t407 && Truthy(_t407) ? _t407 : ((V)("")))));
+PostInc(ref p_376, 1D);
 }
 }
-lens_374 = Arr();
-ln2_375 = (cur_17 is var _t405 && !Truthy(_t405) ? _t405 : GetK(LENS_18, GetC(cur_17, "id", ref _ic384[127])));
-if (Truthy(ln2_375)) {
+lens_377 = Arr();
+ln2_378 = (cur_17 is var _t408 && !Truthy(_t408) ? _t408 : GetK(LENS_18, GetC(cur_17, "id", ref _ic387[132])));
+if (Truthy(ln2_378)) {
 {
-m_376 = ((V)(0D));
+m_379 = ((V)(0D));
 while (true) {
-if (!(Lt(m_376, GetLen(ln2_375)))) break;
-PushC(lens_374, ref _mc385[49], Lit(ref _sh[11], _ln[11], GetC(GetK(ln2_375, m_376), "label", ref _ic384[128]), (SEq(m_376, lenI_19) ? V.True : V.False), (GetC(GetK(ln2_375, m_376), "lock", ref _ic384[129]) is var _t407 && Truthy(_t407) ? _t407 : ((V)("")))));
-PostInc(ref m_376, 1D);
+if (!(Lt(m_379, GetLen(ln2_378)))) break;
+PushC(lens_377, ref _mc388[49], Lit(ref _sh[11], _ln[11], GetC(GetK(ln2_378, m_379), "label", ref _ic387[133]), (SEq(m_379, lenI_19) ? V.True : V.False), (GetC(GetK(ln2_378, m_379), "lock", ref _ic387[134]) is var _t410 && Truthy(_t410) ? _t410 : ((V)("")))));
+PostInc(ref m_379, 1D);
 }
 }
 }
-SetC(o_341, "intro", Lit(ref _sh[12], _ln[12], how_366, opts_368, lens_374, Call(txt_29, V.Undef, (Truthy(sh_365) ? InvokeC(sh_365, "querySelector", ref _mc385[50], ((V)(".yg-best"))) : V.Null)), (Truthy(GetC(GetC(ov_342, "style", ref _ic384[131]), "getPropertyValue", ref _ic384[132])) ? InvokeC(GetC(ov_342, "style", ref _ic384[130]), "getPropertyValue", ref _mc385[51], ((V)("--gc"))) : ((V)("")))), ref _ic384[133]);
+SetC(o_344, "intro", Lit(ref _sh[12], _ln[12], how_369, opts_371, lens_377, Call(txt_29, V.Undef, (Truthy(sh_368) ? InvokeC(sh_368, "querySelector", ref _mc388[50], ((V)(".yg-best"))) : V.Null)), (Truthy(GetC(GetC(ov_345, "style", ref _ic387[136]), "getPropertyValue", ref _ic387[137])) ? InvokeC(GetC(ov_345, "style", ref _ic387[135]), "getPropertyValue", ref _mc388[51], ((V)("--gc"))) : ((V)("")))), ref _ic387[138]);
 } else {
-if (SEqS(GetC(o_341, "phase", ref _ic384[134]), "result")) {
-rc_377 = Call(q_27, V.Undef, ((V)(".yg-res")));
-st_378 = (Truthy(rc_377) ? (Truthy(InvokeC(rc_377, "querySelector", ref _mc385[53], ((V)(".yg-stars")))) ? GetLen(InvokeC(rc_377, "querySelectorAll", ref _mc385[52], ((V)(".yg-star.on")))) : ((V)((-1D)))) : ((V)(0D)));
-bt_379 = (Truthy(rc_377) ? InvokeC(rc_377, "querySelectorAll", ref _mc385[54], ((V)(".yg-btn"))) : Arr());
-labels_380 = Arr();
+if (SEqS(GetC(o_344, "phase", ref _ic387[139]), "result")) {
+rc_380 = Call(q_27, V.Undef, ((V)(".yg-res")));
+st_381 = (Truthy(rc_380) ? (Truthy(InvokeC(rc_380, "querySelector", ref _mc388[53], ((V)(".yg-stars")))) ? GetLen(InvokeC(rc_380, "querySelectorAll", ref _mc388[52], ((V)(".yg-star.on")))) : ((V)((-1D)))) : ((V)(0D)));
+bt_382 = (Truthy(rc_380) ? InvokeC(rc_380, "querySelectorAll", ref _mc388[54], ((V)(".yg-btn"))) : Arr());
+labels_383 = Arr();
 {
-r_381 = ((V)(0D));
+r_384 = ((V)(0D));
 while (true) {
-if (!(Lt(r_381, GetLen(bt_379)))) break;
-PushC(labels_380, ref _mc385[55], GetC(GetK(bt_379, r_381), "textContent", ref _ic384[135]));
-PostInc(ref r_381, 1D);
+if (!(Lt(r_384, GetLen(bt_382)))) break;
+PushC(labels_383, ref _mc388[55], GetC(GetK(bt_382, r_384), "textContent", ref _ic387[140]));
+PostInc(ref r_384, 1D);
 }
 }
-te2_382 = Call(q_27, V.Undef, ((V)(".yg-res-t")));
-svgT_383 = (te2_382 is var _t409 && !Truthy(_t409) ? _t409 : InvokeC(te2_382, "querySelector", ref _mc385[56], ((V)("svg"))));
-SetC(o_341, "result", Lit(ref _sh[13], _ln[13], (Truthy(svgT_383) ? InvokeC(svgT_383, "getAttribute", ref _mc385[57], ((V)("aria-label"))) : Call(txt_29, V.Undef, te2_382)), st_378, Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-res-score")))), Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-res-sub")))), Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-res-coins")))), labels_380), ref _ic384[136]);
+te2_385 = Call(q_27, V.Undef, ((V)(".yg-res-t")));
+svgT_386 = (te2_385 is var _t412 && !Truthy(_t412) ? _t412 : InvokeC(te2_385, "querySelector", ref _mc388[56], ((V)("svg"))));
+SetC(o_344, "result", Lit(ref _sh[13], _ln[13], (Truthy(svgT_386) ? InvokeC(svgT_386, "getAttribute", ref _mc388[57], ((V)("aria-label"))) : Call(txt_29, V.Undef, te2_385)), st_381, Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-res-score")))), Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-res-sub")))), Call(txt_29, V.Undef, Call(q_27, V.Undef, ((V)(".yg-res-coins")))), labels_383), ref _ic387[141]);
 }
 }
-return InvokeC(GV("JSON", ref _ic384[137]), "stringify", ref _mc385[58], o_341);
+return InvokeC(GV("JSON", ref _ic387[142]), "stringify", ref _mc388[58], o_344);
 return default;
-}, 0, "ui", false), Fn((V _self410, int _argc411, V what_417, V i_418, V _a415, V _a416, V[] _rest412) => {
-MC[] _mc424 = _mc;
-V sh_419 = default;
-V s2_420 = default;
-V r2_421 = default;
-V hud_422 = default;
-V all_423 = default;
-if (SEqS(what_417, "play")) {
-sh_419 = Call(q_27, V.Undef, ((V)(".yg-isheet")));
-return (Truthy(sh_419) ? InvokeC(sh_419, "querySelector", ref _mc424[59], ((V)(".yg-go"))) : V.Null);
+}, 0, "ui", false), Fn((V _self413, int _argc414, V what_420, V i_421, V _a418, V _a419, V[] _rest415) => {
+MC[] _mc427 = _mc;
+V sh_422 = default;
+V s2_423 = default;
+V r2_424 = default;
+V hud_425 = default;
+V all_426 = default;
+if (SEqS(what_420, "play")) {
+sh_422 = Call(q_27, V.Undef, ((V)(".yg-isheet")));
+return (Truthy(sh_422) ? InvokeC(sh_422, "querySelector", ref _mc427[59], ((V)(".yg-go"))) : V.Null);
 }
-if (SEqS(what_417, "iback")) {
+if (SEqS(what_420, "iback")) {
 return Call(q_27, V.Undef, ((V)(".yg-iback")));
 }
-if (SEqS(what_417, "back")) {
+if (SEqS(what_420, "back")) {
 return Call(q_27, V.Undef, ((V)(".yg-back")));
 }
-if (SEqS(what_417, "opt")) {
-s2_420 = Call(q_27, V.Undef, ((V)(".yg-isheet")));
-return (GetK((Truthy(s2_420) ? InvokeC(s2_420, "querySelectorAll", ref _mc424[60], ((V)(".yg-opt"))) : Arr()), i_418) is var _t425 && Truthy(_t425) ? _t425 : V.Null);
+if (SEqS(what_420, "opt")) {
+s2_423 = Call(q_27, V.Undef, ((V)(".yg-isheet")));
+return (GetK((Truthy(s2_423) ? InvokeC(s2_423, "querySelectorAll", ref _mc427[60], ((V)(".yg-opt"))) : Arr()), i_421) is var _t428 && Truthy(_t428) ? _t428 : V.Null);
 }
-if (SEqS(what_417, "res")) {
-r2_421 = Call(q_27, V.Undef, ((V)(".yg-res")));
-return (GetK((Truthy(r2_421) ? InvokeC(r2_421, "querySelectorAll", ref _mc424[61], ((V)(".yg-btn"))) : Arr()), i_418) is var _t426 && Truthy(_t426) ? _t426 : V.Null);
+if (SEqS(what_420, "res")) {
+r2_424 = Call(q_27, V.Undef, ((V)(".yg-res")));
+return (GetK((Truthy(r2_424) ? InvokeC(r2_424, "querySelectorAll", ref _mc427[61], ((V)(".yg-btn"))) : Arr()), i_421) is var _t429 && Truthy(_t429) ? _t429 : V.Null);
 }
-if (SEqS(what_417, "btn")) {
-hud_422 = Call(q_27, V.Undef, ((V)(".yg-hud")));
-all_423 = (Truthy(hud_422) ? InvokeC(hud_422, "querySelectorAll", ref _mc424[62], ((V)("button"))) : Arr());
-return (GetK(all_423, i_418) is var _t427 && Truthy(_t427) ? _t427 : V.Null);
+if (SEqS(what_420, "btn")) {
+hud_425 = Call(q_27, V.Undef, ((V)(".yg-hud")));
+all_426 = (Truthy(hud_425) ? InvokeC(hud_425, "querySelectorAll", ref _mc427[62], ((V)("button"))) : Arr());
+return (GetK(all_426, i_421) is var _t430 && Truthy(_t430) ? _t430 : V.Null);
 }
-if (SEqS(what_417, "pad")) {
-return (GetK(Call(padBtns_30, V.Undef), i_418) is var _t428 && Truthy(_t428) ? _t428 : V.Null);
+if (SEqS(what_420, "pad")) {
+return (GetK(Call(padBtns_30, V.Undef), i_421) is var _t431 && Truthy(_t431) ? _t431 : V.Null);
 }
-if (SEqS(what_417, "art")) {
+if (SEqS(what_420, "art")) {
 return Call(q_27, V.Undef, ((V)(".yg-iart")));
 }
 return V.Null;
 return default;
-}, 2, "el", false), Fn((V _self429, int _argc430, V el_436, V _a433, V _a434, V _a435, V[] _rest431) => {
-MC[] _mc437 = _mc;
-if (Truthy(el_436)) {
-InvokeC(el_436, "dispatchEvent", ref _mc437[63], Call(ev_28, V.Undef, ((V)("click"))));
+}, 2, "el", false), Fn((V _self432, int _argc433, V el_439, V _a436, V _a437, V _a438, V[] _rest434) => {
+MC[] _mc440 = _mc;
+if (Truthy(el_439)) {
+InvokeC(el_439, "dispatchEvent", ref _mc440[63], Call(ev_28, V.Undef, ((V)("click"))));
 }
 return default;
-}, 1, "click", false), Fn((V _self438, int _argc439, V el_445, V _a442, V _a443, V _a444, V[] _rest440) => {
-MC[] _mc446 = _mc;
-if (Truthy(el_445)) {
-InvokeC(el_445, "dispatchEvent", ref _mc446[64], Call(ev_28, V.Undef, ((V)("pointerdown"))));
+}, 1, "click", false), Fn((V _self441, int _argc442, V el_448, V _a445, V _a446, V _a447, V[] _rest443) => {
+MC[] _mc449 = _mc;
+if (Truthy(el_448)) {
+InvokeC(el_448, "dispatchEvent", ref _mc449[64], Call(ev_28, V.Undef, ((V)("pointerdown"))));
 }
 return default;
-}, 1, "press", false), Fn((V _self447, int _argc448, V type_454, V x_455, V y_456, V _a453, V[] _rest449) => {
-MC[] _mc459 = _mc;
-IC[] _ic458 = _ic;
-V inp_457 = default;
-inp_457 = Call(q_27, V.Undef, ((V)(".yg-input")));
-if (!(Truthy(inp_457))) {
+}, 1, "press", false), Fn((V _self450, int _argc451, V type_457, V x_458, V y_459, V _a456, V[] _rest452) => {
+MC[] _mc462 = _mc;
+IC[] _ic461 = _ic;
+V inp_460 = default;
+inp_460 = Call(q_27, V.Undef, ((V)(".yg-input")));
+if (!(Truthy(inp_460))) {
 return default;
 }
-SetC(inp_457, "__rect", Lit(ref _sh[14], _ln[14], ((V)(0D)), ((V)(0D)), GetC(Call(Y_21, V.Undef), "W", ref _ic458[138]), GetC(Call(Y_21, V.Undef), "H", ref _ic458[139])), ref _ic458[140]);
-InvokeC(inp_457, "dispatchEvent", ref _mc459[65], Call(ev_28, V.Undef, type_454, x_455, y_456));
+SetC(inp_460, "__rect", Lit(ref _sh[14], _ln[14], ((V)(0D)), ((V)(0D)), GetC(Call(Y_21, V.Undef), "W", ref _ic461[143]), GetC(Call(Y_21, V.Undef), "H", ref _ic461[144])), ref _ic461[145]);
+InvokeC(inp_460, "dispatchEvent", ref _mc462[65], Call(ev_28, V.Undef, type_457, x_458, y_459));
 return default;
-}, 3, "pointer", false), Fn((V _self460, int _argc461, V _a463, V _a464, V _a465, V _a466, V[] _rest462) => {
-V s_467 = default;
-s_467 = sfx_13;
+}, 3, "pointer", false), Fn((V _self463, int _argc464, V _a466, V _a467, V _a468, V _a469, V[] _rest465) => {
+V s_470 = default;
+s_470 = sfx_13;
 sfx_13 = Arr();
-return s_467;
+return s_470;
 return default;
-}, 0, "sfx", false), Fn((V _self468, int _argc469, V _a471, V _a472, V _a473, V _a474, V[] _rest470) => {
-MC[] _mc476 = _mc;
-IC[] _ic475 = _ic;
+}, 0, "sfx", false), Fn((V _self471, int _argc472, V _a474, V _a475, V _a476, V _a477, V[] _rest473) => {
+MC[] _mc479 = _mc;
+IC[] _ic478 = _ic;
 try {
-return InvokeC(GetC(G_8, "localStorage", ref _ic475[141]), "getItem", ref _mc476[66], ((V)("yardgames.v1")));
-} catch (System.Exception _ex477) {
-V e_478 = default;
-e_478 = Caught(_ex477);
+return InvokeC(GetC(G_8, "localStorage", ref _ic478[146]), "getItem", ref _mc479[66], ((V)("yardgames.v1")));
+} catch (System.Exception _ex480) {
+V e_481 = default;
+e_481 = Caught(_ex480);
 return V.Null;
 }
 return default;
-}, 0, "saved", false), Fn((V _self479, int _argc480, V json_486, V _a483, V _a484, V _a485, V[] _rest481) => {
-MC[] _mc488 = _mc;
-IC[] _ic487 = _ic;
+}, 0, "saved", false), Fn((V _self482, int _argc483, V json_489, V _a486, V _a487, V _a488, V[] _rest484) => {
+MC[] _mc491 = _mc;
+IC[] _ic490 = _ic;
 try {
-LOCKS_16 = (InvokeC(GV("JSON", ref _ic487[142]), "parse", ref _mc488[67], json_486) is var _t489 && Truthy(_t489) ? _t489 : NewObj(0).V);
-} catch (System.Exception _ex490) {
-V e_491 = default;
-e_491 = Caught(_ex490);
+LOCKS_16 = (InvokeC(GV("JSON", ref _ic490[147]), "parse", ref _mc491[67], json_489) is var _t492 && Truthy(_t492) ? _t492 : NewObj(0).V);
+} catch (System.Exception _ex493) {
+V e_494 = default;
+e_494 = Caught(_ex493);
 LOCKS_16 = NewObj(0).V;
 }
 return default;
-}, 1, "locks", false), Fn((V _self492, int _argc493, V json_499, V _a496, V _a497, V _a498, V[] _rest494) => {
-MC[] _mc501 = _mc;
-IC[] _ic500 = _ic;
+}, 1, "locks", false), Fn((V _self495, int _argc496, V json_502, V _a499, V _a500, V _a501, V[] _rest497) => {
+MC[] _mc504 = _mc;
+IC[] _ic503 = _ic;
 try {
-LENS_18 = (InvokeC(GV("JSON", ref _ic500[143]), "parse", ref _mc501[68], json_499) is var _t502 && Truthy(_t502) ? _t502 : NewObj(0).V);
-} catch (System.Exception _ex503) {
-V e_504 = default;
-e_504 = Caught(_ex503);
+LENS_18 = (InvokeC(GV("JSON", ref _ic503[148]), "parse", ref _mc504[68], json_502) is var _t505 && Truthy(_t505) ? _t505 : NewObj(0).V);
+} catch (System.Exception _ex506) {
+V e_507 = default;
+e_507 = Caught(_ex506);
 LENS_18 = NewObj(0).V;
 }
 return default;
-}, 1, "lens", false), Fn((V _self505, int _argc506, V i_512, V _a509, V _a510, V _a511, V[] _rest507) => {
-IC[] _ic514 = _ic;
-V ln_513 = default;
-ln_513 = (cur_17 is var _t515 && !Truthy(_t515) ? _t515 : GetK(LENS_18, GetC(cur_17, "id", ref _ic514[144])));
-if (Truthy((((!(Truthy(ln_513)) || !(Truthy(GetK(ln_513, i_512)))) ? V.True : V.False) is var _t516 && Truthy(_t516) ? _t516 : GetC(GetK(ln_513, i_512), "lock", ref _ic514[145])))) {
+}, 1, "lens", false), Fn((V _self508, int _argc509, V i_515, V _a512, V _a513, V _a514, V[] _rest510) => {
+IC[] _ic517 = _ic;
+V ln_516 = default;
+ln_516 = (cur_17 is var _t518 && !Truthy(_t518) ? _t518 : GetK(LENS_18, GetC(cur_17, "id", ref _ic517[149])));
+if (Truthy((((!(Truthy(ln_516)) || !(Truthy(GetK(ln_516, i_515)))) ? V.True : V.False) is var _t519 && Truthy(_t519) ? _t519 : GetC(GetK(ln_516, i_515), "lock", ref _ic517[150])))) {
 return (false ? V.True : V.False);
 }
-lenI_19 = i_512;
-SetC(cur_17, "_len", GetC(GetK(ln_513, i_512), "len", ref _ic514[146]), ref _ic514[147]);
+lenI_19 = i_515;
+SetC(cur_17, "_len", GetC(GetK(ln_516, i_515), "len", ref _ic517[151]), ref _ic517[152]);
 return (true ? V.True : V.False);
 return default;
-}, 1, "len", false)), ref _ic183[148]);
-SetC(G_8, "SquishApp", (GetC(G_8, "SquishApp", ref _ic183[149]) is var _t517 && Truthy(_t517) ? _t517 : NewObj(0).V), ref _ic183[150]);
+}, 1, "len", false)), ref _ic186[153]);
+SetC(G_8, "SquishApp", (GetC(G_8, "SquishApp", ref _ic186[154]) is var _t520 && Truthy(_t520) ? _t520 : NewObj(0).V), ref _ic186[155]);
 return default;
 }, 1, "", false), V.Undef, (!string.Equals(GTypeof("globalThis"), "undefined") ? G("globalThis") : GlobalV));
         }

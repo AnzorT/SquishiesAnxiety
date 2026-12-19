@@ -69,6 +69,7 @@ namespace SquishSquad.Creatures
         internal bool WantsNext(out float t)
         {
             t = 0;
+            if (_nHas && _rig is IRigStill un) un.Unread();   // (read, not taken: its picture was late)
             _nHas = false; _nPre = null;
             if (_rig == null || _failed || !TreePath || !isActiveAndEnabled || Hidden) return false;
             bool draws = _rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty;
@@ -81,6 +82,7 @@ namespace SquishSquad.Creatures
         /// <summary>(The rig's thread, after its step) reads the next frame and starts its shapes: nothing of Unity's.</summary>
         internal void ReadNext(float t)
         {
+            if (_drawn && _rig is IRigStill st && st.StillNow()) return;   // (it didn't tick: its picture stays)
             try { _nPre = ((IRigTree)_rig).TreeAt(t); _nHas = _nPre != null; }
             catch (System.Exception) { _nPre = null; }
             if (_nPre == null) return;
@@ -315,7 +317,8 @@ namespace SquishSquad.Creatures
                 return;
             }
             // (a rig stage's squishy that didn't draw since: the picture stays)
-            if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn) return;
+            // (one that says so after its step may still have the picture before in the making)
+            if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn && !(_rig is IRigStill && (_hasPre || _shapes.Out))) return;
             // (a long call on the rig's thread, a game's first cast: the picture stays till it's done, RigThread.PostLong)
             if ((Js.RigThread.Busy || NativeRig.Skipping) && !_hasPre && !_shapes.Out && (TreePath || _rig is NativeRig)) return;
             if (LateShapes && !_shapes.WaitFor(NativeRig.MayWait())) { _late++; SquishSquad.App.PerfLog.AddMs("creatures whose shapes were late", 1); return; }
