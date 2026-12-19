@@ -1,8 +1,7 @@
 // Squish Time's HOW TO PLAY as pictures (the user, 2026-12-16: "for the games that need it, make pictures, less text"):
 // small scenes on the game's sky (SquishSky's colours) with a squishy's cut-out, the game's own coin, coins' plaque
-// (SquishPlayArt.Plaque), "+N" sticker and boost button, and HowToArt's finger, arrows and badges. Two pages: rub for
-// coins, tap / hold, two fingers turn it (2D: the ×N boosts, as it can't turn); then the daily streak's bonus, Speed
-// Squisher (Speed Tapper: 60 taps in a minute), and it growing up as it's squished.
+// (SquishPlayArt.Plaque), "+N" sticker and boost button, and HowToArt's finger, arrows and badges. One page: press and
+// squish for coins, tap / hold, two fingers turn it (2D: the ×N boosts, as it can't turn).
 // Shown by Games/Shared/HowToOverlay from SquishTime's "?" orb and on the first visit. No UnityEngine here.
 using System;
 using SquishSquad.Ui;
@@ -21,20 +20,16 @@ namespace SquishSquad.Games.Squish
         public static HowToStep[][] Pages() => Pages(false);
 
         /// <summary>The pages for the 3D card or the 2D creature (which doesn't turn: the boosts instead).</summary>
+        /// (2026-12-19, the user: "press and squish", not "press and rub"; the second page, the daily streak, Speed Squisher
+        /// and growing up, wasn't about this game: gone)
         public static HowToStep[][] Pages(bool twoD) => new[]
         {
             new[]
             {
-                new HowToStep("Press and rub it to earn coins", RubPic),
+                new HowToStep("Press and squish to earn coins", RubPic),
                 new HowToStep("Tap: 1 coin. Hold: 2 coins", TapHoldPic),
                 twoD ? new HowToStep("Watch a video: up to ×4 coins", BoostPic)
                      : new HowToStep("Two fingers turn it around", TurnPic),
-            },
-            new[]
-            {
-                new HowToStep("Do dailies: up to +50% coins", StreakPic, "DAILY STREAK"),
-                new HowToStep("Tap 60 times in 60 seconds", SpeedPic, "SPEED SQUISHER"),
-                new HowToStep("Squish it lots and it grows up", GrowPic),
             },
         };
 
@@ -142,66 +137,6 @@ namespace SquishSquad.Games.Squish
             HowToArt.Hand(s, 82, 86, 24, -12, true);
             Coin(s, 120, top + 22, 16); Coin(s, 134, top + 12, 15); Coin(s, 146, top + 26, 14);
             Sticker(s, "+15", 136, top + 46, 17);
-        });
-
-        // ---- page 2 -------------------------------------------------------------------------------------------------------
-        // the day's challenges all ticked, then more coins: "+50%"
-        static string StreakPic(float w, float h) => Pic(w, h, s =>
-        {
-            float x = 30, y = 14, cw = 70, ch = 90;
-            s.Box(x, y + 3, cw, ch, new BoxStyle { Background = "#e3c296", Radius = 12 });
-            s.Box(x, y, cw, ch, new BoxStyle { Background = "#ffffff", Radius = 12, BorderWidth = 2, BorderColor = "#efd7b3" });
-            for (int i = 0; i < 3; i++)
-            {
-                float ry = y + 18 + i * 26;
-                HowToArt.Badge(s, x + 16, ry, true, 8);
-                s.Box(x + 30, ry - 4, cw - 42 - i * 6, 8, new BoxStyle { Background = "rgba(107,68,38,0.22)", Radius = 4 });
-            }
-            HowToArt.Arrow(s, 106, 60, 124, 60, HowToArt.Orange, false, 3);
-            // a little pile of coins, the bonus over it
-            Coin(s, 144, 86, 22); Coin(s, 160, 80, 20); Coin(s, 152, 68, 21);
-            HowToArt.Chip(s, 152, 40, "+50%", 13, HowToArt.Green);
-            HowToArt.Sparkle(s, 130, 28, 5);
-            HowToArt.Sparkle(s, 172, 58, 4, "#ffffff");
-        });
-
-        // quick taps on it, a stopwatch at 60, the medal
-        static string SpeedPic(float w, float h) => Pic(w, h, s =>
-        {
-            Squishy(s, 58, 112, 60, pose: "press");
-            HowToArt.Hand(s, 64, 76, 26, -12, true);
-            HowToArt.Lines(s, 86, 64, -30, 12);
-            // the stopwatch
-            float cx = 134, cy = 46, r = 24;
-            s.Box(cx - 5, cy - r - 9, 10, 8, new BoxStyle { Background = HowToArt.Brown, Radius = 2 });
-            s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(cy + 1.5)}\" r=\"{F(r)}\" fill=\"{HowToArt.Brown}\"/>");
-            s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(r)}\" fill=\"#ffffff\" stroke=\"{HowToArt.Brown}\" stroke-width=\"3\"/>");
-            s.Raw($"<path d=\"M{F(cx)} {F(cy)} L{F(cx)} {F(cy - r + 3)} A{F(r - 3)} {F(r - 3)} 0 0 1 {F(cx + r - 3)} {F(cy)} Z\" fill=\"rgba(255,138,61,0.35)\"/>");
-            var num = CardArt.Style(CardArt.Display, 17, HowToArt.Brown);
-            s.Text("60", cx - r, cy - UiSvg.LineBox(num) / 2, num, 2 * r, 0.5f);
-            // the medal: its ribbon, the gold disc with the ★
-            foreach (int d in new[] { -1, 1 })
-                s.Raw($"<path d=\"M{F(cx - d * 1)} 86 L{F(cx + d * 9)} 84 L{F(cx + d * 14)} 108 L{F(cx + d * 8)} 104 L{F(cx + d * 3)} 109 Z\" fill=\"{HowToArt.Red}\" stroke=\"#ffffff\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/>");
-            s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(91)}\" r=\"13\" fill=\"#b86200\"/>");
-            s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(89.5)}\" r=\"13\" fill=\"{HowToArt.Gold}\" stroke=\"#ffffff\" stroke-width=\"2\"/>");
-            HowToArt.Star(s, cx, 89.5f, 16);
-        });
-
-        // small, bigger, biggest with its crown
-        static string GrowPic(float w, float h) => Pic(w, h, s =>
-        {
-            Squishy(s, 26, 110, 30);
-            HowToArt.Arrow(s, 46, 86, 60, 86, HowToArt.Orange, false, 2.6f);
-            Squishy(s, 86, 110, 44, pose: "dance");
-            HowToArt.Arrow(s, 112, 80, 126, 80, HowToArt.Orange, false, 2.6f);
-            float top = Squishy(s, 152, 110, 54, pose: "happy");
-            // the crown (Best Friend)
-            float c = 152, b = top + 4;
-            s.Raw($"<path d=\"M{F(c - 13)} {F(b + 1.5)} L{F(c - 15)} {F(b - 12.5)} L{F(c - 6)} {F(b - 5.5)} L{F(c)} {F(b - 16.5)} L{F(c + 6)} {F(b - 5.5)} L{F(c + 15)} {F(b - 12.5)} L{F(c + 13)} {F(b + 1.5)} Z\" fill=\"#b86200\"/>");
-            s.Raw($"<path d=\"M{F(c - 13)} {F(b)} L{F(c - 15)} {F(b - 14)} L{F(c - 6)} {F(b - 7)} L{F(c)} {F(b - 18)} L{F(c + 6)} {F(b - 7)} L{F(c + 15)} {F(b - 14)} L{F(c + 13)} {F(b)} Z\" fill=\"{HowToArt.Gold}\" stroke=\"#ffffff\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>");
-            HowToArt.Sparkle(s, c - 24, top + 2, 5);
-            HowToArt.Sparkle(s, c + 25, top + 12, 4, "#ffffff");
-            HowToArt.Sparkle(s, c + 20, top - 10, 3.5f);
         });
     }
 }

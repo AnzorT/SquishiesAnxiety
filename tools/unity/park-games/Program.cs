@@ -38,6 +38,7 @@ public static partial class Program
         // video <dir> <game> <seconds>: 30 frames a second of the whole screen (how-to, then a bot playing), for ffmpeg
         if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
         if (args.Length > 1 && args[0] == "twists") { Directory.CreateDirectory(dir); Twists(dir); return 0; }
+        if (args.Length > 1 && args[0] == "howtos") { Directory.CreateDirectory(dir); HowTos(dir); return 0; }
         if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
         if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
         if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }
@@ -45,6 +46,8 @@ public static partial class Program
         if (args.Length > 2 && args[0] == "liftidea") { Directory.CreateDirectory(dir); LiftIdea(dir, args[2]); return 0; }
         if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
         if (args.Length > 1 && args[0] == "huds") { Directory.CreateDirectory(dir); Huds(dir, args.Skip(2).ToArray()); return 0; }
+        // poster <dir> [id] [seconds] [level] [seed]: the card's scene, the world alone (no meters, plaques, badges), fruit/pet/snack squishies only
+        if (args.Length > 1 && args[0] == "poster") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) if (args.Length < 3 || args[2] == id) Poster(id, dir, args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : -1, args.Length > 4 ? int.Parse(args[4]) : 1, args.Length > 5 ? int.Parse(args[5]) : 777); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
         var games = args.Length > 2 ? args.Skip(2).ToArray() : ParkGames.Ids;
@@ -68,11 +71,14 @@ public static partial class Program
         long bestScore = 0; int bestLv = 0, coins = 0;
         v.Best = () => (bestScore, bestLv);
         v.Finished = (s, l, c, x) => { bestScore = s; bestLv = l; coins = c; };
+        _tk = new SquishSquad.Anim.Ticker(_now); SquishSquad.Anim.Ticker.Default = _tk;
         v.Open();
         // every picture a game names must be there
         foreach (var p in game.Pictures) if (Pic(p) == null) { Console.WriteLine($"  {id}: missing picture {p}"); bad++; }
         Frames(v, 20);
         Shot(v, dir, id + "-intro");
+        // HOW TO PLAY's pictures (the sheet's button), then closed
+        if (v.TestHowTo()) { Frames(v, 50); Shot(v, dir, id + "-howto"); v.Back(); Frames(v, 30); }
         v.Play();
         var rng = new Random(3);
         var seen = new HashSet<int>(); int frames = 0; bool twistShot = false, lv2 = false;
@@ -88,7 +94,7 @@ public static partial class Program
             sw.Restart(); Frames(v, 1); sw.Stop(); if (sw.Elapsed.TotalMilliseconds > 30 && Environment.GetEnvironmentVariable("SLOW") == "1") Console.WriteLine($"  slow frame {frames}: {sw.Elapsed.TotalMilliseconds:0} ms, level {v.Run.Level}, twist card {v.TwistUp}"); maxMs = Math.Max(maxMs, sw.Elapsed.TotalMilliseconds);
             frames++;
             seen.Add(v.Run.Level);
-            if (frames == 60 * 12) Shot(v, dir, id + "-play");
+            if (frames == 60 * 12) { Shot(v, dir, id + "-play"); v.Back(); Frames(v, 40); Shot(v, dir, id + "-leave"); v.Back(); Frames(v, 30); }
             if (!lv2 && v.Run.Level >= 3 && !v.TwistUp) { Frames(v, 90); Shot(v, dir, id + "-level3"); lv2 = true; }
         }
         Frames(v, 40);
@@ -157,6 +163,52 @@ public static partial class Program
         Append(sb, list);
         sb.Append("</svg>");
         File.WriteAllText(Path.Combine(dir, id + ".svg"), sb.ToString());
+    }
+
+    // ---- a card's scene (park cards): the game's world alone, only the fruit, pet and snack squishies (one other here and there: the easter egg)
+    static readonly string[] FPS = { "mittens", "bao", "peachy", "choco", "biscuit", "kiwi", "boba", "lemmy", "mallow", "poppy", "berri", "dunkie", "bunbun", "duchess", "avo", "melo", "nibbles", "pina", "prickle", "quill", "scoop", "waffles", "frybo", "chefbun", "tutti", "pitaya", "shelly", "mamapaws" };
+    static void Poster(string id, string dir, double secs, int level, int seed)
+    {
+        _now = 1000;
+        ParkCanvas.Poster = true;
+        var game = ParkGames.Make(id);
+        switch (game)
+        {
+            case HugGame hg: hg.TestOnly("peachy", "mittens", "pip", "bao", "kiwi", "choco", "poppy", "dunkie", "berri", "mallow", "bunbun", "duchess", "boba"); break;
+            case GuessGame gg: gg.TestOnly(FPS); break;
+            case SeesawGame sg: sg.TestOnly("mittens", "bao", "peachy", "choco", "biscuit", "kiwi", "boba", "lemmy", "mallow", "poppy", "berri", "dunkie", "bunbun"); break;
+            case LiftGame lg: lg.TestOnly("mittens", "bao", "peachy", "choco", "biscuit", "kiwi", "boba", "lemmy", "mallow", "poppy", "berri", "dunkie", "bunbun", "duchess"); break;
+            case SqueezeGame _: SqueezeGame.TestRunner = "mittens"; break;
+        }
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => seed };
+        v.Open(); v.Play();
+        if (level > 1) v.Run.Level = level;
+        var rng = new Random(5);
+        int frames = secs > 0 ? (int)(secs * 60) : SceneAt[id];
+        // POSTER_EVERY=n: also a picture every n frames on the way (<id>-<frame>.svg), to choose the moment
+        int every = int.TryParse(Environment.GetEnvironmentVariable("POSTER_EVERY"), out int pe) ? pe : 0;
+        void Out(string name)
+        {
+            var c = new ParkCanvas(); var list = new List<ScreenPiece>();
+            c.Begin(list, SquishSquad.Vector.Affine.Translate(140, 0), 1, null);
+            game.Draw(c); if (Rigs) SyncRigs(list);
+            var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"1560\" height=\"720\" viewBox=\"0 0 1560 720\">");
+            Append(sb, list);
+            sb.Append("</svg>");
+            File.WriteAllText(Path.Combine(dir, name + ".svg"), sb.ToString());
+        }
+        // Squish Elevator: a full building (more squishies waiting on every floor, the teddy among them: the easter egg)
+        string[] liftKeys = { "mittens", "bao", "peachy", "choco", "biscuit", "kiwi", "boba", "lemmy", "mallow", "poppy", "berri", "dunkie", "bunbun", "duchess" };
+        void Fill(LiftGame lg)
+        {
+            lg.TestOnly("teddy"); lg.TestSpawn(2, 0, 1, true, null);
+            lg.TestOnly(liftKeys);
+            lg.TestSpawn(0, 3, 2, false, null); lg.TestSpawn(1, 4, 1, true, null); lg.TestSpawn(1, 0, 2, false, null); lg.TestSpawn(3, 1, 1, true, null);
+            lg.TestSpawn(3, 0, 2, false, null); lg.TestSpawn(4, 2, 1, true, null); lg.TestSpawn(4, 1, 1, false, null); lg.TestSpawn(0, 2, 1, true, null); lg.TestSpawn(2, 4, 2, false, null);
+        }
+        for (int f = 0; f < frames; f++) { if (f == 150 && game is LiftGame lg0) Fill(lg0); if (!v.TwistUp) Bot(id, game, v, rng, f, true); Frames(v, 1); if (every > 0 && f % every == 0 && f > 0) Out(id + "-" + f.ToString("00000")); }
+        Out(id);
+        ParkCanvas.Poster = false; SqueezeGame.TestRunner = null;
     }
 
     /// <summary>Seesaw Snooze's sleepers in rows of 8 on a level plank (their caps), weight 2, and a row of heavy ones.</summary>
@@ -329,7 +381,8 @@ public static partial class Program
         One("six", "flat", null, false, false, true, 60, 30);
     }
 
-    static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; var ps = v.Pieces(); if (Rigs) { SyncRigs(ps); RigFrames(1000.0 / 60); } } }
+    static SquishSquad.Anim.Ticker _tk;
+    static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; _tk?.Tick(_now); var ps = v.Pieces(); if (Rigs) { SyncRigs(ps); RigFrames(1000.0 / 60); } } }
     /// <summary>Live creatures drawn (RIGS=0: left out, faster runs).</summary>
     static bool Rigs => Environment.GetEnvironmentVariable("RIGS") != "0";
 
@@ -355,6 +408,26 @@ public static partial class Program
             case HugGame hg:
                 if (f % 20 == 0) hg.BotStep();
                 break;
+        }
+    }
+
+    // ---- HOW TO PLAY's pictures (ParkHowTo), every page's, one sheet a game: <dir>/<id>-pics.svg
+    static void HowTos(string dir)
+    {
+        const float PW = 260, PH = 170;
+        foreach (var id in ParkGames.Ids)
+        {
+            var pages = ParkHowTo.Pages(id); if (pages == null) continue;
+            var list = new List<ScreenPiece>(); int i = 0;
+            foreach (var page in pages) foreach (var st in page)
+            {
+                list.Add(new ScreenPiece { Id = "p" + i, Svg = st.Picture(PW, PH), W = PW, H = PH, Margin = 0, Transform = SquishSquad.Vector.Affine.Translate(10 + (i % 3) * (PW + 10), 10 + (i / 3) * (PH + 10)) });
+                i++;
+            }
+            var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{F(3 * (PW + 10) + 10)}\" height=\"{F(((i + 2) / 3) * (PH + 10) + 10)}\">");
+            Append(sb, list);
+            sb.Append("</svg>");
+            File.WriteAllText(Path.Combine(dir, id + "-pics.svg"), sb.ToString());
         }
     }
 

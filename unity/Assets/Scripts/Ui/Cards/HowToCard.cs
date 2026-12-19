@@ -40,7 +40,7 @@ namespace SquishSquad.Ui.Cards
             // what's left for the pictures: the screen less the overlay's padding (10 + 10), the card's rim (17) and its
             // fill's padding (12 + 12), the title, GOT IT! (2 dp above it) and the two gaps between the three
             float room = screenH - 20 - 17 - 24 - title.H - btn.H - 2 - 2 * Card.Gap;
-            var steps = new HowToSteps(pages, room);
+            var steps = new HowToSteps(pages, room) { Owner = c };
             c.Left.Add(new TitleItem(title));
             c.Left.Add(steps);
             c.Left.Add(new ButtonsItem(false, btn) { MarginTop = 2 });
@@ -53,6 +53,8 @@ namespace SquishSquad.Ui.Cards
     public sealed class HowToSteps : CardItem
     {
         public const float Gap = 12, Pad = 6, Orb = 40, Lip = 3;
+        /// <summary>The card it's on (its height: the arrows level with its middle).</summary>
+        public Card Owner;
         const double InMs = 320, OutMs = 170, Stagger = 60, OpenDelay = 140;
 
         static readonly TextStyle LineStyle = new TextStyle { Font = CardArt.Heavy, Size = 12.5f, LineHeight = 15, Color = CardArt.INK };
@@ -278,10 +280,11 @@ namespace SquishSquad.Ui.Cards
             _dots.Opacity = opacity;
             Layers.Add(_dots);
             // the arrows straddle the card's sides (its edges are X to the left of the column and X past its right),
-            // level with the pictures' middle; the first page's ‹ and the last page's › are faded and off
+            // level with the card's middle (2026-12-19, the user: "the arrows are not vertically centred": they were level
+            // with the pictures' middle, well above it); the first page's ‹ and the last page's › are faded and off
             _prev.Off = _page == 0;
             _next.Off = _page == _pages.Count - 1;
-            float oy = Pad + _picH / 2 - Orb / 2;
+            float oy = Owner != null && Owner.CardH > 0 ? Owner.CardH / 2 - Y - (Orb + Lip) / 2 : Pad + _picH / 2 - Orb / 2;
             _prev.Place(m * Affine.Translate(-X - Orb / 2, oy), opacity * (_prev.Off ? 0.35f : 1));
             _next.Place(m * Affine.Translate(W + X - Orb / 2, oy), opacity * (_next.Off ? 0.35f : 1));
             Layers.Add(_prev.Lip); Layers.Add(_prev.Face);

@@ -17,15 +17,24 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Yard.View
 {
-    /// <summary>Where the game's frame is: the page at K dp a pu (screen height / 393), the frame in its middle (.mm-gp.land
-    /// .mid: 6 px padding, the frame 100% high, 780 / 360 wide, centred).</summary>
+    /// <summary>Where the game's frame is: the page at K dp a pu (screen height / 393), the frame (the game's 780 x 360 stage)
+    /// full screen (2026-12-19, the user: "the mini games are all inside a yellow border, not full screen", every game):
+    /// no padding, no ring, no rounded corners. A screen a little wider than the stage (20:9) is filled by the stage made
+    /// a little bigger (at most Cover more: its top and bottom just past the screen's edges), one further off has the
+    /// stage as big as it holds, centred, on the frame's colour. On the A16 (19.5:9) the stage is the screen.</summary>
     public sealed class YardGeom
     {
         public readonly double K, SW, SH, PW, FX, FY, FW, FH;
+        /// <summary>The frame's corners (page px): square, full screen.</summary>
+        public const double Round = 0;
+        /// <summary>How much bigger than "as big as the screen holds" the stage may be made to leave no bars.</summary>
+        public const double Cover = 1.05;
         public YardGeom(double screenWdp, double screenHdp)
         {
             SW = screenWdp; SH = screenHdp; K = screenHdp / 393.0; PW = screenWdp / K;
-            FY = 6; FH = 393 - 12; FW = FH * 780 / 360; FX = (PW - FW) / 2;
+            double fit = Math.Min(393.0 / 360, PW / 780), fill = Math.Max(393.0 / 360, PW / 780);
+            double s = fill <= fit * Cover ? fill : fit;
+            FW = 780 * s; FH = 360 * s; FX = (PW - FW) / 2; FY = (393 - FH) / 2;
         }
         /// <summary>1cqh: a hundredth of the frame's height (pu).</summary>
         public double Cq => FH / 100;
@@ -119,19 +128,15 @@ namespace SquishSquad.Games.Yard.View
         Affine Press(string id, double cx, double cy) => Held == id ? About(cx, cy, 0.92) : Affine.Identity;
 
         // ---- the frame ----------------------------------------------------------------------------------------------
-        /// <summary>The ring round the frame (.mm-gp .mid .yg-frame: 4 px gold, 6 px brown, a drop 14 / 30) and its own
-        /// background (#eaf7ff, 26 px corners).</summary>
+        /// <summary>The frame's own background (#eaf7ff) over the whole screen (2026-12-19: full screen, no gold and brown
+        /// ring, no drop: was .mm-gp .mid .yg-frame).</summary>
         public YardDraw Frame(string inside = "#eaf7ff")
         {
-            double w = G.FW, h = G.FH;
-            return Svg("frame|" + inside, G.FX, G.FY, w, h, u => u.Box(0, 0, (float)w, (float)h, new BoxStyle
-            {
-                Background = inside, Radius = 26,
-                Shadows = new[] { new Shadow("#ffd76a", 0, 0, 0, 4), new Shadow("#6b4426", 0, 0, 0, 6), new Shadow("rgba(0,0,0,0.45)", 0, 14, 30) },
-            }), 60);
+            double x = Math.Min(0, G.FX), y = Math.Min(0, G.FY), w = Math.Max(G.PW, G.FW), h = Math.Max(393, G.FH);
+            return Svg("frame|" + inside, x, y, w, h, u => u.Box(0, 0, (float)w, (float)h, new BoxStyle { Background = inside }), 0);
         }
-        /// <summary>The frame's clip (26 px corners), in stage units: what the game's layers are cut to.</summary>
-        public string ClipPath(string id) => $"<clipPath id=\"{id}\"><path d=\"{UiSvg.RRect(0, 0, 780, 360, Rx(26 / G.Su))}\"/></clipPath>";
+        /// <summary>The frame's clip (YardGeom.Round corners), in stage units: what the game's layers are cut to.</summary>
+        public string ClipPath(string id) => $"<clipPath id=\"{id}\"><path d=\"{UiSvg.RRect(0, 0, 780, 360, Rx(YardGeom.Round / G.Su))}\"/></clipPath>";
         static float[] Rx(double r) => new[] { (float)r, (float)r, (float)r, (float)r };
 
         // ---- the HUD -------------------------------------------------------------------------------------------------
@@ -701,6 +706,8 @@ namespace SquishSquad.Games.Yard.View
             double optH1 = 3.2 * Cq + 2 * 1.6 * Cq + 2 * Bw(0.6 * Cq), rowGap = 1.2 * Cq;
             double optH = rowsOf.Count > 0 ? rowsOf.Count * optH1 + (rowsOf.Count - 1) * rowGap : 0;
             double goH = 5.6 * Cq + 2 * 2.8 * Cq + 2 * b;
+            // (2026-12-19) the park games: HOW TO PLAY (the pictures) over PLAY, the rules not written out
+            double howH = I.HowBtn ? 4.4 * Cq + 2 * 2.2 * Cq + 2 * b : 0, howGap = I.HowBtn ? 2.4 * Cq : 0;
             var bt = T(Nun8, 3.2, "#9a6a3a", 1);
             while (true)
             {
@@ -708,7 +715,7 @@ namespace SquishSquad.Games.Yard.View
                 rules = new List<List<string>>(); listH = 0;
                 foreach (var r in I.How) { var l = Wrap(r, ht, textW); rules.Add(l); listH += Math.Max(l.Count * lh, disc - 0.4 * Cq); }
                 if (rules.Count > 1) listH += (rules.Count - 1) * 1.6 * Cq * gk;
-                total = titleH + 2.2 * Cq * gk + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq * gk + optH + 0.2 * Cq : 0) + 3 * Cq * gk + goH + 1.8 * Cq * gk + Lh(bt);
+                total = titleH + 2.2 * Cq * gk + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq * gk + optH + 0.2 * Cq : 0) + 3 * Cq * gk + howH + howGap * gk + goH + 1.8 * Cq * gk + Lh(bt);
                 if (total <= inner || hs <= 2.6) break;
                 hs = Math.Round(hs - 0.1, 2); gk = Math.Max(0.6, gk - 0.08);
             }
@@ -728,14 +735,15 @@ namespace SquishSquad.Games.Yard.View
                 }
                 yy += optH + 0.2 * Cq;
             }
-            double goY = yy + 3 * Cq * gk, goX = b + padX;
+            double howY = yy + 3 * Cq * gk, goY = howY + (I.HowBtn ? howH + howGap * gk : 0), goX = b + padX;
+            if (I.HowBtn) Hits.Add(("howto", x + goX, y + howY, cw, howH));
             Hits.Add(("play", x + goX, y + goY, cw, goH));
             var (k, op_) = PopAt(now);
-            string held = Held != null && (Held == "play" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
-            o.Add(Svg("sheet|" + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
+            string held = Held != null && (Held == "play" || Held == "howto" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
+            o.Add(Svg("sheet|" + I.Heading + I.HowBtn + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
-                Title(s, "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
+                Title(s, I.Heading ?? "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
                 double ly = y0 + titleH + 2.2 * Cq * gk;
                 for (int i = 0; i < rules.Count; i++)
                 {
@@ -766,6 +774,12 @@ namespace SquishSquad.Games.Yard.View
                     }
                     else s.Text(op.label, (float)ox, (float)(oy + (optH1 - Lh(ot)) / 2), T(Nun8, 3.2, on ? "#7a3a04" : BROWN, 1), (float)ow, 0.5f);
                     if (held == key) s.Close();
+                }
+                if (I.HowBtn)
+                {
+                    if (held == "howto") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(howY + howH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(howY + howH / 2))})\"");
+                    Btn(s, "How to play", goX, howY, cw, howH, 4.4, false);
+                    if (held == "howto") s.Close();
                 }
                 if (held == "play") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(goY + goH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(goY + goH / 2))})\"");
                 Btn(s, "Play", goX, goY, cw, goH, 5.6, true);
@@ -804,7 +818,7 @@ namespace SquishSquad.Games.Yard.View
         void Picker(List<YardDraw> o, YardUi u, double now)
         {
             var I = u.IntroSheet;
-            o.Add(Svg("pdim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = 26 }), 0));
+            o.Add(Svg("pdim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = (float)YardGeom.Round }), 0));
             double d = 10 * Cq, bx = G.FX + 3 * Cq, by = G.FY + 3 * Cq;
             o.Add(Svg("pback", bx, by, d, d, s => { Orb(s, 0, 0); return s; }, 12, 1, Press("pback", bx + d / 2, by + d / 2)));
             Hits.Add(("pback", bx, by, d, d));
@@ -960,7 +974,7 @@ namespace SquishSquad.Games.Yard.View
         void Result(List<YardDraw> o, YardUi u, double now)
         {
             var R = u.Res ?? new YardUi.Result();
-            o.Add(Svg("dim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = 26 }), 0));
+            o.Add(Svg("dim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = (float)YardGeom.Round }), 0));
             double b = B85, padT = 3.6 * Cq, padB = 4.6 * Cq, padX = 6 * Cq;
             // the parts: the title (8.4cqh lettering, 1.42 high), the stars (11cqh, gap 2cqh; margin 2 / 1cqh), the score
             // (12cqh / 1), the sub (3.6cqh / 1.3, margin-top 1cqh), the coins (4.6cqh, the coin 6.6cqh; margin 2.4 / 3.6cqh),

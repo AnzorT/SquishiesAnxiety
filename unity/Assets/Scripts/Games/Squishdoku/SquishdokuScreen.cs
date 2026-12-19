@@ -15,8 +15,10 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Squishdoku
 {
-    public sealed class SquishdokuScreen : MonoBehaviour, SquishSquad.Games.Shared.IStagedScreen
+    public sealed class SquishdokuScreen : MonoBehaviour, SquishSquad.Games.Shared.IStagedScreen, SquishSquad.Audio.IMenuMusicPlace
     {
+        /// <summary>The menu's music plays on its hub and level map, not in a level or a Blitz run (MenuScreen.FollowMusic).</summary>
+        public bool MenuMusic => _screen == null || (_screen.View != "play" && _screen.View != "blitz");
         public Action OnExit;
         /// <summary>Remove Ads (Blitz's save is free).</summary>
         public bool AdsFree;

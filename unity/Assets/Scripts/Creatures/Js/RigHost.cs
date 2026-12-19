@@ -133,6 +133,71 @@ namespace SquishSquad.Creatures.Js
             if (l == null || l.Count == 0) return Array.Empty<string>();
             var o = new string[l.Count]; for (int i = 0; i < l.Count; i++) o[i] = Rt.ToStr(l.At(i)); return o;
         });
+        /// <summary>A move's length in ms (RiveRig.STATES[move@key], else STATES[move]: its `dur`), -1 if the creature has no
+        /// such move or it loops. Read once, not per frame (the intro's look: its prompt comes as the move ends).</summary>
+        public static double MoveMs(string move, string key) => RigThread.Run(() =>
+        {
+            var rr = Rt.G("RiveRig");
+            if (rr.IsNullish) return -1.0;
+            var st = Rt.Get(rr, "STATES");
+            if (st.IsNullish) return -1.0;
+            var m = key != null ? Rt.Get(st, move + "@" + key) : default;
+            if (m.IsNullish) m = Rt.Get(st, move);
+            if (m.IsNullish) return -1.0;
+            var d = Rt.Get(m, "dur");
+            if (d.IsNullish) return -1.0;
+            double ms = Rt.ToNum(d);
+            return double.IsNaN(ms) || ms <= 0 ? -1.0 : ms;
+        });
+        // ---- Squish 2D's anger (2026-12-19, the user: "he should only get angry if I hold at the same spot for too long,
+        // sliding while touching resets the angry meter"). rive-rig.js: a hold move (hold_*) held past its hold[2] ms
+        // breaks free as <move>_mad (the angry face, the shove), I.holdBroke till the finger lifts; its clock runs from
+        // the press, and a move to another spot (I.follow) keeps it running. Read and set here on the rig's own instance
+        // (native-host.js ctl(id)._I), after the step (NativeRig.AfterStep).
+        static V Inst(int id)
+        {
+            var c = Rt.Invoke(Rt.G("__native"), "ctl", id);
+            return c.IsNullish ? V.Null : Rt.Get(c, "_I");
+        }
+        static V HoldMove(V I)
+        {
+            var cur = Rt.Get(I, "cur");
+            if (cur.IsNullish) return V.Null;
+            var st = Rt.Get(Rt.G("RiveRig"), "STATES");
+            if (st.IsNullish) return V.Null;
+            string name = Rt.ToStr(Rt.Get(cur, "name"));
+            var key = Rt.Get(I, "key");
+            var s = key.IsNullish ? V.Null : Rt.Get(st, name + "@" + Rt.ToStr(key));
+            if (s.IsNullish) s = Rt.Get(st, name);
+            return s.IsNullish ? V.Null : Rt.Get(s, "hold");
+        }
+        /// <summary>0: no hold, 1: a finger holding a spot (its hold move), 2: held too long, broken free (angry).</summary>
+        public static int HoldState(int id) => RigThread.Run(() =>
+        {
+            var I = Inst(id);
+            if (I.IsNullish) return 0;
+            if (Rt.Truthy(Rt.Get(I, "holdBroke"))) return 2;
+            return Rt.Truthy(Rt.Get(I, "holdOn")) ? 1 : 0;
+        });
+        /// <summary>The finger moved on: the held-too-long clock starts over. The hold move's clock is put back into the
+        /// first round of its protest loop at the same point of the loop (no jump in the pose, no events again), and the
+        /// press's time is moved up with it, so a move onto another spot (the follow) starts that spot's clock afresh too.</summary>
+        public static void Calm(int id) => RigThread.Run(() =>
+        {
+            var I = Inst(id);
+            if (I.IsNullish || !Rt.Truthy(Rt.Get(I, "holdOn")) || Rt.Truthy(Rt.Get(I, "holdBroke"))) return;
+            var hold = HoldMove(I);
+            if (hold.IsNullish) return;
+            double A = Rt.ToNum(Rt.Get(hold, "0")), B = Rt.ToNum(Rt.Get(hold, "1")), L = B - A;
+            if (!(L > 0)) return;
+            double now = Rt.ToNum(Rt.Invoke(_live, "now"));
+            Rt.Set(I, "pressT", now - A);
+            var cur = Rt.Get(I, "cur");
+            double t = now - Rt.ToNum(Rt.Get(cur, "t0"));
+            if (!(t > B)) return;
+            Rt.Set(cur, "t0", now - (A + (t - A) % L));
+            Rt.Set(I, "hcy", 0);
+        });
         /// <summary>The creature's body box at rest [x, y, w, h] (native-host.js restBox), null until it's drawn.</summary>
         public static double[] RestBox(int id) => RigThread.Run(() =>
         {

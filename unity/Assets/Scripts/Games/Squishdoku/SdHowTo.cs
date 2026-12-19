@@ -93,6 +93,14 @@ namespace SquishSquad.Games.Squishdoku
                 float w = (float)(p.S * 0.7), h = w * Ars[key];
                 float x = (float)p.X, y = (float)p.Y;
                 _s.Raw($"<ellipse cx=\"{F(x)}\" cy=\"{F(y - 1)}\" rx=\"{F(w * 0.36)}\" ry=\"{F(h * 0.075)}\" fill=\"rgba(69,16,122,{F(0.28 * opacity)})\"/>");
+                // (2026-12-19, the user: "sad when losing a heart, happy when finishing": the rig's own poses, crying or
+                // cheering, where there's one for it; the body's mood picture otherwise)
+                string pose = face == "happy" ? key + "-happy" : face == "sad" ? (HowToPoses.All.ContainsKey(key + "-cry") ? key + "-cry" : key + "-worried") : null;
+                if (pose != null && HowToPoses.All.ContainsKey(pose))
+                {
+                    float top = HowToArt.Pose(_s, pose, x, y, w * 0.95f, 0, false, opacity);
+                    return (x, (top + y) / 2, top);
+                }
                 _s.Image($"Squishdoku/bodies/{key}-{face}", x - w / 2, y - h, w, h, "xMidYMax meet", opacity);
                 return (x, y - h * 0.5f, y - h);
             }

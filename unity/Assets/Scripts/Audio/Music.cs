@@ -18,8 +18,10 @@ namespace SquishSquad.Audio
     {
         public const string Theme = "theme";
 
-        /// <summary>App.js musicFor: the track for a stage (null = silence).</summary>
-        public static string For(string stage, bool onGame) => stage == "splash" || (onGame && stage != "home") ? null : Theme;
+        /// <summary>The track for a stage (null = silence). (2026-12-19, the user: the menu's songs on the main menu, the
+        /// Game Park and the park games' menus only: App.js played its theme on every screen but the splash and the house.)
+        /// The menu's own screens are told apart by the menu (MenuScreen.FollowMusic: Away).</summary>
+        public static string For(string stage, bool onGame) => stage == "home" ? Theme : null;
 
         /// <summary>Whether App.js's music effect acts on this stage at all (the old Crib keeps whatever plays).</summary>
         public static bool Applies(string stage, bool onGame) => !(stage == "crib" && !onGame);
@@ -56,8 +58,19 @@ namespace SquishSquad.Audio
             if (_stage != null) Follow(_stage, _onGame, true, fadeInMs, fadePower);
         }
 
+        /// <summary>The menu's music paused away (faded out, kept where it is) or back (played on from there, faded in):
+        /// the menu says which as its screens change (MenuScreen.FollowMusic).</summary>
+        public static void Away(bool away) => Sfx.Core?.MusicAway(away);
+
         /// <summary>App.js's stage name for an AppFlow stage ("menu" is App.js's "home").</summary>
         public static string AppStageOf(string unityStage) => unityStage == "menu" ? "home" : unityStage;
+    }
+
+    /// <summary>A screen opened over the menu that says whether the menu's music plays on it (a park game's menus: its hub,
+    /// its level map, its HOW TO PLAY; not its levels). A screen without it has none (Shop, Settings, the house...).</summary>
+    public interface IMenuMusicPlace
+    {
+        bool MenuMusic { get; }
     }
 
     /// <summary>App.js's other sound effects, with the state they keep between renders (one instance, the app's).</summary>

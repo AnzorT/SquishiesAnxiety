@@ -74,7 +74,7 @@ static class Render
     // a door's face: drawn on its own at the screen's density, then laid on the screen as SortDoorPiece's mesh lays it:
     // a grid of View.GridX x View.GridY cells over its box (and margin), each vertex where View.Map puts it, each cell two
     // triangles drawn affine (the texture's place in each found from its corners), sampled bilinearly
-    static void Door(ReferenceRaster.Buffer acc, SortLayer l, double k, int W, int H)
+    static void Door(ReferenceRaster.Buffer acc, SortLayer l, double k, int W, int H, double ox = 0, double oy = 0)
     {
         var d = l.Door;
         float m = l.Margin;
@@ -91,7 +91,7 @@ static class Render
             {
                 int n = j * (NX + 1) + i;
                 var p = d.Map(-m + (l.W + 2 * m) * i / NX, -m + (l.H + 2 * m) * j / NY);
-                sx[n] = p.X * k * SS; sy[n] = p.Y * k * SS;
+                sx[n] = (p.X - ox) * k * SS; sy[n] = (p.Y - oy) * k * SS;
                 tu[n] = (double)TW * i / NX; tv[n] = (double)TH * j / NY;
             }
         float op = l.Opacity;
@@ -139,13 +139,17 @@ static class Render
             }
     }
 
-    public static byte[] Draw(string bg, IReadOnlyList<SortLayer> layers, IEnumerable<SquishSquad.Ui.Blitz.ICardView> cards, int W, int H, string svgOut = null, string overlay = null)
+    // `view` (x, y, w in dp): only that part of the 832 x 384 screen, scaled to fill W x H (poster crops); null: all of it
+    public static byte[] Draw(string bg, IReadOnlyList<SortLayer> layers, IEnumerable<SquishSquad.Ui.Blitz.ICardView> cards, int W, int H, string svgOut = null, string overlay = null, (double x, double y, double w)? view = null)
     {
-        double k = W / 832.0;
+        var vb = view ?? (0, 0, 832);
+        double k = W / vb.w;
         ReferenceRaster.Buffer acc = null;
         var sb = new StringBuilder();
         int n = 0;
-        void Begin() { sb.Clear(); sb.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"832\" height=\"384\" viewBox=\"0 0 832 384\">"); }
+        string viewBox = view == null ? "0 0 832 384" : $"{R(vb.x)} {R(vb.y)} {R(vb.w)} {R(vb.w * H / W)}";
+        string size = view == null ? "width=\"832\" height=\"384\"" : $"width=\"{R(vb.w)}\" height=\"{R(vb.w * H / W)}\"";
+        void Begin() { sb.Clear(); sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" {size} viewBox=\"{viewBox}\">"); }
         var all = new StringBuilder();
         void Flush()
         {
@@ -160,7 +164,7 @@ static class Render
         foreach (var l in layers)
         {
             if (!l.Visible || l.Opacity <= 0) continue;
-            if (l.Door != null) { Flush(); Door(acc, l, k, W, H); continue; }
+            if (l.Door != null) { Flush(); Door(acc, l, k, W, H, vb.x, vb.y); continue; }
             if (l.Markup == null && l.Picture == null) continue;
             Layer(sb, ref n, l.Markup, l.Picture, l.W, l.H, l.Margin, l.Transform, l.Opacity);
         }

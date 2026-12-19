@@ -41,19 +41,34 @@ namespace SquishSquad.Menu
         /// and the gear without its exported picture (drawn: HudArt.OrbIcons.Gear; the user, 2026-12-12, "alter the
         /// appearance of the settings icon ... the circle inside the widget wheel isn't exactly in the middle"). Copies:
         /// the layout itself is left as loaded.</summary>
+        /// (2026-12-19, the user) The top row re-spaced (HudArt.RowEdge, RowGap): the tabs from RowEdge on the left, one
+        /// after the other RowGap apart; the gear RowEdge from the right, the daily challenges' orb and the trophy RowGap
+        /// apart to its left (the pills follow them: HudArt.PillRow).
         IEnumerable<MenuLayout.Piece> HudPieces()
         {
             var ht = _layout.hudText;
-            float pitch = HudArt.OrbPitch * (ht != null && ht.k > 0 ? ht.k : HudArt.K) * _layout.reference.dpr;   // reference px
+            float u = (ht != null && ht.k > 0 ? ht.k : HudArt.K) * _layout.reference.dpr;   // reference px a HUD px
+            float hudW = ht != null && ht.hudWidth > 0 ? ht.hudWidth : _layout.reference.px[0] / u;
+            float pitch = HudArt.OrbPitch * u;
+            // the orbs: where each one goes (reference px), from the gear's
+            float gearX = (hudW - HudArt.RowEdge - HudArt.OrbD) * u, dailyX = gearX - pitch, trophyX = dailyX - pitch;
+            // the tabs, left to right
+            var tabs = new List<MenuLayout.Piece>();
+            foreach (var p in _layout.hud) if (!p.world && p.id != null && p.id.StartsWith("tab-")) tabs.Add(p);
+            tabs.Sort((a, b) => a.hit[0].CompareTo(b.hit[0]));
+            var tabDx = new Dictionary<string, float>();
+            float x = HudArt.RowEdge * u;
+            foreach (var t in tabs) { tabDx[t.id] = x - t.hit[0]; x += t.hit[2] + HudArt.RowGap * u; }
             foreach (var p in _layout.hud)
             {
                 if (p.world) continue;
                 if (p.id == "orb-trophy")
                 {
-                    yield return Moved(p, -pitch, p.id, p.res, p.tap);
-                    yield return Moved(p, 0, "orb-daily", null, "daily");
+                    yield return Moved(p, trophyX - p.hit[0], p.id, p.res, p.tap);
+                    yield return Moved(p, dailyX - p.hit[0], "orb-daily", null, "daily");
                 }
-                else if (p.id == "orb-settings") yield return Moved(p, 0, p.id, null, p.tap);
+                else if (p.id == "orb-settings") yield return Moved(p, gearX - p.hit[0], p.id, null, p.tap);
+                else if (p.id != null && tabDx.TryGetValue(p.id, out var dx)) yield return Moved(p, dx, p.id, p.res, p.tap);
                 else yield return p;
             }
         }

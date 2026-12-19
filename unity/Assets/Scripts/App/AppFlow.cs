@@ -241,7 +241,13 @@ namespace SquishSquad.App
         }
 
         // the player the achievements' moment watches (2026-12-11): the signed-in profile, or offline
-        void Achievements() => Screens.AchievementUnlockHost.Player(_user?.Uid, _profile, _offline);
+        // (2026-12-19) and the device's own saves kept on the account (SaveSyncHost: the achievements' counters and moments
+        // shown, the house's and the park's game records), read back at sign-in
+        void Achievements()
+        {
+            Screens.AchievementUnlockHost.Player(_user?.Uid, _profile, _offline);
+            SaveSyncHost.Player(_fb, _user?.Uid, _offline);
+        }
 
         // back to the app: the reminders' "last opened" (2026-11-29). (2026-12-08) The squad's needs reminded of by the
         // phone itself (LocalReminders): armed as the app goes to the background, all taken back when it comes back

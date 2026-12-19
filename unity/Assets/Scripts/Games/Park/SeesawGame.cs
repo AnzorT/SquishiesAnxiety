@@ -105,7 +105,10 @@ namespace SquishSquad.Games.Park
         public void TestTap(int slot) { foreach (var z in _sl) if (z.Slot == slot && z.State == "sleep") { Tap(z); return; } }
         public void TestDropIn(double s) { _next = s; }
         public void TestSettle() { _ang = Target(); _vel = 0; }
-        public void TestPool() { _pool = R.Shuffle(POOL); }
+        string[] _only;
+        /// <summary>(tools/unity/park-games poster) The sleepers that drift down (instead of the pool's).</summary>
+        public void TestOnly(params string[] keys) => _only = keys;
+        public void TestPool() { _pool = R.Shuffle(_only ?? POOL); }
         void Put(string key, int w, int slot)
         {
             var z = Make(key, w); z.Slot = slot; Land(z, true); _sl.Add(z);
@@ -114,7 +117,7 @@ namespace SquishSquad.Games.Park
         public void Begin(ParkRun run)
         {
             R = run; Clear();
-            _pool = R.Shuffle(POOL);
+            _pool = R.Shuffle(_only ?? POOL);
             _next = 0.8; _hops = 0;
         }
         void Clear() { _sl.Clear(); _bubs.Clear(); _tears.Clear(); _t = 0; _ang = 0; _vel = 0; _danger = 0; _creak = 0; _naps = 0; }
@@ -357,7 +360,7 @@ namespace SquishSquad.Games.Park
             // where the next ones land
             foreach (var z in _sl)
             {
-                if (z.State != "fall") continue;
+                if (z.State != "fall" || ParkCanvas.Poster) continue;
                 double k = 1 + 0.12 * (0.5 + 0.5 * Math.Sin(t * Math.PI * 2));
                 c.Svg(ParkCanvas.N("mk", z.Piece), "ssmark", 96, 26, () => "<ellipse cx=\"48\" cy=\"13\" rx=\"46.5\" ry=\"11.5\" fill=\"#fff\" fill-opacity=\".22\" stroke=\"#fff\" stroke-width=\"3\" stroke-dasharray=\"7 5\"/>", arm * ParkCanvas.Mid(z.Slot * GAP, -23, 96, 26, k), 1, 2);
                 double ay = 4 * (0.5 + 0.5 * Math.Sin(t * Math.PI * 2));
@@ -434,7 +437,7 @@ namespace SquishSquad.Games.Park
                 }
                 if (cop > 0.01) c.Svg(ParkCanvas.N(id, "cap"), "sscap" + z.Trait, 100, 70, () => CapOf(z.Trait), body * CapAt(z) * Affine.Translate(0, -70 * cu) * Affine.ScaleBy(z.CapW / 88, z.CapW / 88) * Affine.Translate(-48, -60), cop, 3);
             }
-            if (z.State != "leave" && z.State != "slide")
+            if (z.State != "leave" && z.State != "slide" && !ParkCanvas.Poster)
             {
                 int w = z.W;
                 c.Ui(ParkCanvas.N(id, "bd"), ParkCanvas.K("ssbd", w), 34, 36, s =>

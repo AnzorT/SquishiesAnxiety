@@ -3,6 +3,7 @@
 // dotnet run -c Release --project tools/unity/sort-test -- blitz <capture dir>                   (blitz.mjs: Blitz.cs)
 // dotnet run -c Release --project tools/unity/sort-test -- geo                                    (every level's container)
 // dotnet run -c Release --project tools/unity/sort-test -- doors <dir> [lv ...]                   (the doors' bins in play)
+// dotnet run -c Release --project tools/unity/sort-test -- poster <out.png> [lv seed home [x y w]] (the park card's scene, Poster.cs)
 // Plays the captured Squish Sort level with the Unity code (Games/Sort/SortLevel on the app's board, the clock stepped
 // 16 ms a frame as capture.mjs stepped the page's, the same taps at the same moments), draws each moment's layers as
 // Unity shows them (the exported page, every SVG / picture layer transformed and faded, each door projected with its
@@ -35,6 +36,7 @@ static class Program
         if (args[0] == "blitz") return BlitzTest.Run(args[1]);
         if (args[0] == "shots") return Shots(args[1]);
         if (args[0] == "hud") return HudShot.Run(args[1]);
+        if (args[0] == "poster") return PosterScene.Run(args);
         if (args[0] == "newsflow") return NewsFlow.Run();
         if (args[0] == "twistshots") return TwistShots.Run(args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null, args.Contains("--full"));
         if (args[0] == "geo") return Geo();

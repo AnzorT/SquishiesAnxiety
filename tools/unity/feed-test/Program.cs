@@ -6,6 +6,8 @@
 //   dotnet run -c Release --project tools/unity/feed-test -- video <dir> [key] [food,food]   a played session on the compiled rig (Creatures/Js:
 //                                                                          the creature as Unity draws it): <dir>/f-NNNN.svg, a frame
 //                                                                          every 33 ms; tools/unity/feed-test/frames.mjs draws them
+//   dotnet run -c Release --project tools/unity/feed-test -- scene <dir> [key] [food] [ms,ms]   the card's scene: the game's
+//                                                                          world only, on the card's shape (Scene.cs)
 //   dotnet run -c Release --project tools/unity/feed-test -- howto <dir>    HOW TO PLAY over WHO'S HUNGRY? and the game, at the
 //                                                                          A15's 796 x 367 dp: <dir>/*.png, and its checks (HowTo.cs)
 using System;
@@ -39,6 +41,8 @@ static partial class Program
             case "check": Check(); break;
             case "alloc": Alloc(); break;
             case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3].Split(',') : null));
+            case "scene": return RigThread.Run(() => Scene(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3] : "sushi",
+                args.Length > 4 ? Array.ConvertAll(args[4].Split(','), s => double.Parse(s, CultureInfo.InvariantCulture)) : new[] { 10000.0 }));
             case "flow": Flow(args[1]); break;
             case "tutflow": TutFlow(args[1]); break;
             case "howto": HowTo(args[1]); break;

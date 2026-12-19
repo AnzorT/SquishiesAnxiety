@@ -251,60 +251,8 @@
    },
    "hasClip": false,
    "clip": null,
-   "hasSquish": true,
-   "squish": {
-    "img": {
-     "res": "cards/squish-creature",
-     "at": [
-      203.7061,
-      51.1355
-     ],
-     "size": [
-      410,
-      466
-     ],
-     "box": [
-      253.3397,
-      163.0,
-      760.1049,
-      541.6746
-     ]
-    },
-    "l": {
-     "res": "cards/squish-line-l",
-     "at": [
-      1.0449,
-      0.4552
-     ],
-     "size": [
-      61,
-      147
-     ],
-     "box": [
-      38.0009,
-      347.6803,
-      122.2472,
-      147.7099
-     ]
-    },
-    "r": {
-     "res": "cards/squish-line-r",
-     "at": [
-      61.4237,
-      0.4552
-     ],
-     "size": [
-      61,
-      147
-     ],
-     "box": [
-      1106.6221,
-      347.6803,
-      122.2471,
-      147.7099
-     ]
-    }
-   }
+   "hasSquish": false,
+   "squish": null
   },
   {
    "id": "hug",

@@ -28,6 +28,12 @@
 // Games/Shared/HowToOverlay) from the "?" orb left of the gear, and by itself once the cover's gone on this device's first
 // visit (not while the first-run tutorial runs). While it's up it takes every touch (no squishing, no coins) and
 // Android's back closes it; its card is drawn on top as CardPieces (its dim a solid piece).
+// 2026-12-19 (the user's list): the creature 10% smaller (SquishLayout.CreatureScale); the boosts' strip shorter and the
+// screen's width; no hint hands; the plaque counts the coins earned on this visit, not the balance. 2D: he gets angry only
+// when the finger stays on one spot too long (the rig's held-too-long break-free); a finger that slides starts that clock
+// over (RigHost.Calm). Angry, he flushes red and takes back 25 %, then 35 %, then 50 %, then all of the coins earned
+// here; the next time he kicks the player out to the Game Park and Stress Squish rests for 5 minutes (SquishAnger,
+// SquishPick says why).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -89,7 +95,7 @@ namespace SquishSquad.Games.Squish
         double _coinMultiplier = 1;
 
         // the HUD
-        UiPiece _sky, _back, _pill, _pillCoin, _gear, _gearGlyph, _help, _strip, _halo, _setHand, _setHint;
+        UiPiece _sky, _back, _pill, _pillCoin, _gear, _gearGlyph, _help, _strip;
         // HOW TO PLAY (its card's pieces made when it first opens; _howDown: a press on it, till it's lifted)
         SquishSquad.Games.Shared.HowToOverlay _howTo;
         SquishSquad.Ui.Cards.CardPieces _howPieces;
@@ -98,7 +104,6 @@ namespace SquishSquad.Games.Squish
         bool _howUp, _howAsked, _howDown;
         Vector2 _howAt;
         readonly UiPiece[] _ads = new UiPiece[3], _adTvs = new UiPiece[3];
-        readonly UiPiece[] _hands = new UiPiece[2], _labels = new UiPiece[2], _rings = new UiPiece[2];
         readonly List<UiPiece> _ripples = new List<UiPiece>(), _stickers = new List<UiPiece>();
         readonly AnimatedValue[] _rippleT = new AnimatedValue[3], _coinT = new AnimatedValue[3];
         readonly Vector2[] _rippleAt = new Vector2[3], _coinAt = new Vector2[3];
@@ -128,10 +133,25 @@ namespace SquishSquad.Games.Squish
         readonly UiPiece[] _toggles = new UiPiece[5];
         UiPiece _strength, _direction;
         UiPiece _closeHeld, _acceptHeld;   // a shade over the settings' ✕ / the punishment's button while held (they're in their cards' art)
-        AnimatedValue _wheel, _hintOpacity, _setHintOpacity, _squishAnim, _rotateAnim, _touchAnim, _bobAnim, _pulseAnim, _punT;
+        AnimatedValue _wheel, _hintOpacity, _setHintOpacity, _punT;
         bool _showHints, _showSetHint, _setHintGone, _settingsOpen, _punishOpen;
         int _setHintTimer = -1;
         double _earned;
+        // ---- anger (2D): the rig's hold state read after its step, the finger's spot when its clock last started, how many
+        // times he's been angry on this visit, the red flush, the coins being taken off the plaque, the kick-out
+        int _angerN, _holdState, _anPoll;
+        bool _angryNow;
+        Vector2 _stillAt;
+        double _redAt = double.NegativeInfinity, _redShown, _cutFrom, _cutAt = double.NegativeInfinity, _kickAt = -1;
+        int _cutTotal;
+        Action _readHold, _calmRig;
+        UiPiece _angryBanner, _kickDim, _kickFlash;
+        double _bannerAt = double.NegativeInfinity;
+        const float CalmDp = 14;
+        const double RedInMs = 160, RedHoldMs = 1600, RedOutMs = 700, CutMs = 700, BannerMs = 2200, KickMs = 1700;
+        static readonly Color AngryRed = new Color(1f, 0.42f, 0.4f);
+        /// <summary>He kicked the player out (MenuScreen opens SquishPick then, which says why and for how long).</summary>
+        public bool KickedOut { get; private set; }
         string _toast;
         double _toastUntil;
 
@@ -284,10 +304,11 @@ namespace SquishSquad.Games.Squish
             _toy.Random = () => UnityEngine.Random.value;
             _toy.SetPoke(SquishRules.PokeStrengthScales[Mathf.Clamp(PokeStrength, 1, 5) - 1], PokeOutward);
             _coinMultiplier = SquishRules.CoinMultiplier(_profile, DateTime.Now);
-            _balance = Online ? (_profile.TryGetValue("coins", out var cv) && cv != null ? Convert.ToDouble(cv) : 0) : SquishSquad.Backend.OfflineWallet.Coins(SquishSquad.Backend.OfflineWallet.Start);
-            // (the hints show on every visit until the first touch, as SquishScreen.js: no tutorial hides them now)
-            _showHints = _showSetHint = true;
-            _setHintGone = false;
+            // (2026-12-19, the user: the plaque shows the coins earned here, not the whole balance: it starts at 0)
+            _balance = 0;
+            // (2026-12-19, the user: no hint hands: the stage's hints and the gear's are gone; HOW TO PLAY tells it)
+            _showHints = _showSetHint = false;
+            _setHintGone = true;
             SquishSquad.App.PerfLog.Add("squish: toy", lap);
             if (staged) yield return true;
             lap = SquishSquad.App.PerfLog.Mark();
@@ -458,21 +479,14 @@ namespace SquishSquad.Games.Squish
         IEnumerable<bool> BuildHud(Texture2D atlas, Texture2D crown)
         {
             // the loops (useLoopAnim: 0 -> 1 -> 0, inOut(ease), forever)
-            _squishAnim = Loop(1700); _rotateAnim = Loop(1700); _touchAnim = Loop(1700);
-            _bobAnim = Loop(650); _pulseAnim = Loop(900);
+            // (the hints' loops went with them, 2026-12-19)
             _hintOpacity = new AnimatedValue(1);
             _setHintOpacity = new AnimatedValue(1);
             _wheel = new AnimatedValue(0);
             _punT = new AnimatedValue(0);
             // the sky (SkyBackground), stretched to the screen; in 2D the cozy playroom (the user, 2026-12-15)
             _sky = Piece("sky", -100, TwoD ? SquishSquad.Games.Squishdoku.Rooms.Svg("living", "day", _w, _h, true) : SquishSky.Svg(_w, _h), new HudBox(0, 0, _w, _h), 0); yield return true;
-            // the stage's hints (the hands with their pulsing rings, the captions)
-            for (int i = 0; i < 2; i++)
-            {
-                _hands[i] = Piece("hand", -40, X("hand-" + (i + 1)), _L.HintHands[i]); yield return true;
-                _rings[i] = Piece("touch ring", -39, SquishHudArt.Ring(26, 2.5f, "#ff6fbd"), new HudBox(0, 0, 26, 26)); yield return true;
-                _labels[i] = Piece("hint", -40, X("hint-" + (i + 1)), _L.HintLabels[i], 10); yield return true;
-            }
+            // (no hint hands since 2026-12-19: the stage's two and the gear's)
             // the touch ripples and the floating coins (pooled, as StageEffects)
             for (int i = 0; i < 3; i++)
             {
@@ -492,9 +506,6 @@ namespace SquishSquad.Games.Squish
             _gear = Piece("gear", 10, X("gear"), _L.Gear); yield return true;
             _gearGlyph = Piece("gear glyph", 11, X("gear-glyph"), _L.GearGlyph); yield return true;
             _help = Piece("help", 10, SquishHowTo.Orb(_L.Help.W, _L.Help.H), _L.Help); yield return true;
-            _halo = Piece("gear halo", 12, SquishHudArt.Ring(52, 3, "#ff8a3d"), _L.GearHalo); yield return true;
-            _setHand = Piece("settings hand", 12, X("hand-0"), _L.SettingsHand); yield return true;
-            _setHint = Piece("settings hint", 12, X("hint-0"), _L.SettingsHint, 10); yield return true;
             // the boosts' row: its strip (wood on the playroom, frosted glass on the sky), the three, their TVs
             _strip = Piece("boosts' strip", 9, SquishPlayArt.Strip(_L.AdStrip.W, _L.AdStrip.H, TwoD), _L.AdStrip); yield return true;
             for (int i = 0; i < 3; i++)
@@ -542,7 +553,7 @@ namespace SquishSquad.Games.Squish
         {
             if (_adSecs[i] == secs) return;
             _adSecs[i] = secs;
-            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, secs));
+            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, secs), _L.AdButtonW);
             _ads[i].SetSvg(SquishPlayArt.AdButton(look), look.RingW, look.H, 4);
         }
 
@@ -567,7 +578,7 @@ namespace SquishSquad.Games.Squish
             _flyOn[i] = false;
             _fly[i].Visible = false;
             _balance += _flyValue[i];
-            SetPill(_balance);
+            SetPill(Shown());
             _bumpAt = now;
         }
 
@@ -601,6 +612,7 @@ namespace SquishSquad.Games.Squish
                 _fly[i].Opacity = 1;
                 _fly[i].Transform = About(new HudBox((float)(x - cs / 2), (float)(y - cs / 2), cs, cs), Affine.ScaleBy(sc, sc));
             }
+            if (_cutTotal > 0) SetPill(Shown());
             // the plaque's coin bumps as one lands
             double b = Math.Max(0, 1 - (now - _bumpAt) / 220);
             _pillCoin.Transform = About(c, Affine.ScaleBy(1 + 0.32 * b, 1 + 0.32 * b));
@@ -651,6 +663,7 @@ namespace SquishSquad.Games.Squish
             }
             HandleInput();
             // (Exit inside HandleInput disposes the stage; `this` is still alive until the end of the frame)
+            if (this != null && !_gone && TwoD) TickAnger(_tk.Now);
             if (this != null && !_gone) Advance(Time.unscaledTimeAsDouble * 1000);
         }
 
@@ -705,33 +718,6 @@ namespace SquishSquad.Games.Squish
 
         void PlaceHud()
         {
-            // the stage's hints: the squish hand bobs, the rotate hand tilts, the rings pulse (TouchRing: inside the hand)
-            double ho = _showHints ? _hintOpacity.GetValue() : 0;
-            for (int i = 0; i < 2; i++)
-            {
-                var hb = _L.HintHands[i];
-                Affine move = i == 0
-                    ? Affine.Translate(0, Lerp(_squishAnim.GetValue(), new double[] { 0, 0.5, 1 }, new double[] { 0, 8, 0 }))
-                    : Affine.Rotate(Lerp(_rotateAnim.GetValue(), new double[] { 0, 0.5, 1 }, new double[] { 0, -14, 0 }));
-                var hand = About(hb, move);
-                _hands[i].Transform = hand;
-                double hoi = TwoD && i == 1 ? 0 : ho;   // (2D: no turning with two fingers)
-                _hands[i].Opacity = (float)hoi;
-                var rb = _L.HintRings[i];
-                double t = _touchAnim.GetValue();
-                var ringLocal = new HudBox(rb.X - hb.X, rb.Y - hb.Y, rb.W, rb.H);
-                _rings[i].Transform = hand * About(ringLocal, Affine.ScaleBy(1 + 0.3 * t, 1 + 0.3 * t));
-                _rings[i].Opacity = (float)(hoi * Lerp(t, new double[] { 0, 0.5, 1 }, new double[] { 0.95, 0.35, 0.95 }));
-                _labels[i].Opacity = (float)hoi;
-            }
-            // the settings hint
-            double so = _showSetHint ? _setHintOpacity.GetValue() : 0;
-            double pulse = _pulseAnim.GetValue();
-            _halo.Transform = About(_L.GearHalo, Affine.ScaleBy(1 + 0.28 * pulse, 1 + 0.28 * pulse));
-            _halo.Opacity = (float)(so * Lerp(pulse, new double[] { 0, 1 }, new double[] { 0.95, 0.15 }));
-            _setHand.Transform = Affine.Translate(_L.SettingsHand.X, _L.SettingsHand.Y - 7 * _bobAnim.GetValue());
-            _setHand.Opacity = (float)so;
-            _setHint.Opacity = (float)so;
             // what's held shrinks to 0.92 about its own centre, as the menu's Level crest does (the back orb, the gear with
             // its glyph, the boosts, the settings' switches and choices)
             string held = HudHeld();
@@ -860,6 +846,7 @@ namespace SquishSquad.Games.Squish
                 return;
             }
             if (_load != null) return;   // (the cover's over the screen)
+            if (_kickAt >= 0) return;    // (being kicked out: nothing more)
             if (_howTo != null && (_howTo.Open || _howDown)) { HowToInput(); return; }   // (HOW TO PLAY takes every touch)
             if (!_gestureOn && !_hudDown && SquishSquad.App.Tutorial.Blocks) return;   // (the first-run tutorial's press)
             // the touches as dp points (the mouse is one finger)
@@ -899,7 +886,7 @@ namespace SquishSquad.Games.Squish
                 return;
             }
             if (!_gestureOn) return;
-            if (_mode == Gesture.Poke && !allUp) PayHold(now);
+            if (_mode == Gesture.Poke && !allUp && !_angryNow) PayHold(now);
             if (TwoD)
             {
                 if (allUp || _live == null) { Release2D(now); return; }
@@ -936,6 +923,7 @@ namespace SquishSquad.Games.Squish
             if (VibrationOn) _hap?.Press(PokeStrength);
             _touch.Down(_rig, LiveBox(p));
             _taps.Down();
+            _stillAt = p; _angryNow = false; _holdState = 0;
             var l = Local(p);
             _lastTouch = l; _soundAnchor = l; _holdStart = now;
             var r = _nextRipple++ % 3;
@@ -949,6 +937,14 @@ namespace SquishSquad.Games.Squish
         {
             var l = Local(p);
             if (l != _lastTouch) { _lastTouch = l; _touch.Move(LiveBox(p)); }
+            // (2026-12-19) a finger that slides on starts the held-too-long clock over: he's only angry when it stays put
+            var still = p - _stillAt;
+            if (still.x * still.x + still.y * still.y >= CalmDp * CalmDp)
+            {
+                _stillAt = p;
+                if (_rig != null && !_angryNow) NativeRig.AfterStep(_calmRig ??= () => _rig?.Calm());
+            }
+            if (_angryNow) return;   // (broken free: the finger doesn't count till it lifts)
             var a = l - _soundAnchor;
             bool moved = a.x * a.x + a.y * a.y >= SquishRules.SoundMotionDp * SquishRules.SoundMotionDp;
             if (moved)
@@ -970,11 +966,136 @@ namespace SquishSquad.Games.Squish
             double holdMs = now - _holdStart;
             if (_speed.Note(now) >= SquishRules.SpeedTapThreshold && !Achieved("speedTap")) MarkAchievement("speedTap");
             RecordPress(holdMs);
-            PayTap(now, holdMs);
+            if (!_angryNow) PayTap(now, holdMs);
             StopEarning();
+            _angryNow = false; _holdState = 0;
             if (ReleaseSoundOn) _snd?.Pop();
             if (VibrationOn) _hap?.Release(PokeStrength);
             if (holdMs < SquishRules.HoldAbuseMs && !SquishSquad.App.Tutorial.NoPunish && _abuse.Register(now)) OpenPunishment();
+        }
+
+        // ---- anger (2D, 2026-12-19) -------------------------------------------------------------------------------------------
+        // the plaque's count: the coins that have landed, less what's being taken back (counted down over CutMs)
+        double Shown()
+        {
+            if (_cutTotal <= 0) return _balance;
+            double u = Math.Min(1, (_tk.Now - _cutAt) / CutMs);
+            if (u >= 1) { _balance = Math.Max(0, _balance - _cutTotal); _cutTotal = 0; return _balance; }
+            return Math.Max(0, _balance - _cutTotal * u);
+        }
+
+        // each frame (2D): the rig's hold read after its step while a finger's down (every other frame), an anger when it
+        // has broken free, the red flush, the banner, the kick-out
+        void TickAnger(double now)
+        {
+            if (_rig != null && _gestureOn && !_angryNow && _kickAt < 0 && (++_anPoll & 1) == 0)
+                NativeRig.AfterStep(_readHold ??= () => { _holdState = _rig != null ? _rig.HoldState() : 0; });
+            if (_holdState == 2 && _gestureOn && !_angryNow && _kickAt < 0) Angry(now);
+            double t = now - _redAt;
+            double r = _kickAt >= 0 ? 1 : t < 0 ? 0 : t < RedInMs ? t / RedInMs : t < RedInMs + RedHoldMs ? 1 : Math.Max(0, 1 - (t - RedInMs - RedHoldMs) / RedOutMs);
+            if (r != _redShown && (Math.Abs(r - _redShown) > 0.01 || r == 0 || r == 1))
+            {
+                _redShown = r;
+                _live?.SetTint(Color.Lerp(Color.white, AngryRed, (float)r), 1 + 0.3f * (float)r);
+            }
+            PlaceBanner(now);
+            if (_kickAt >= 0) Kick(now);
+        }
+
+        // he's broken free of a finger held on one spot too long: red, a grr, and a share of the visit's coins taken back
+        // (SquishAnger.Cuts); past the last share, out
+        void Angry(double now)
+        {
+            _angryNow = true; _holdState = 0;
+            StopEarning();   // (what this press banked is paid first: the share is of all of it)
+            for (int i = 0; i < FlyN; i++) if (_flyOn[i]) Land(i, now);   // (and the coins still flying land now)
+            _snd?.Squish.Stop();
+            Snd.Play("bonk");
+            if (VibrationOn) _hap?.Release(5);
+            _redAt = now;
+            if (SquishSquad.App.Tutorial.NoPunish) { Banner(now, "GRRR!", "Keep your finger moving!"); return; }   // (the first-run tutorial: nothing taken)
+            _angerN++;
+            if (_angerN > SquishAnger.Cuts.Length) { StartKick(now); return; }
+            double cut = SquishAnger.Cuts[_angerN - 1];
+            int take = (int)Math.Min(Math.Floor(_earned), Math.Ceiling(_earned * cut - 1e-9));
+            if (take > 0)
+            {
+                if (_cutTotal > 0) { _balance = Math.Max(0, _balance - _cutTotal); _cutTotal = 0; }
+                _earned -= take;
+                _cutTotal = take; _cutAt = now;
+                if (Online) Fire(_fb.Data.AddCoins(_uid, -take), "addCoins (angry)");
+                else SquishSquad.Backend.OfflineWallet.Spend(take, SquishSquad.Backend.OfflineWallet.Start);
+            }
+            string share = cut >= 1 ? "ALL" : Math.Round(cut * 100).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+            Banner(now, "GRRR! -" + share + " COINS", _angerN == SquishAnger.Cuts.Length ? "Once more and you're out!" : "Don't hold one spot too long!");
+        }
+
+        // the banner over the creature: a red sign with the title in red letters and a line under it (drawn when it changes)
+        float _bannerW, _bannerH;
+        void Banner(double now, string title, string line)
+        {
+            _angryBanner ??= UiPiece.Create(transform, "angry banner", 60);
+            var t = new SquishSquad.Ui.Cards.CardArt.Title(title, 26, "red") { Outline = 3, LetterSpacing = 0.5f };
+            var ls = new TextStyle { Font = "Fredoka_700Bold", Size = 14, Color = "#ffffff", Shadows = new[] { new Shadow("#6e0c0c", 0, 1.5f, 0) } };
+            float w = (float)Math.Ceiling(Math.Max(t.W, UiSvg.Width(line, ls)) + 44), h = (float)Math.Ceiling(t.H + UiSvg.LineBox(ls) + 20);
+            var s = new UiSvg(w, h);
+            s.Box(0, 3, w, h - 3, new BoxStyle { Background = "#5a0b0b", Radius = 18 });
+            s.Box(0, 0, w, h - 3, new BoxStyle { Gradient = new[] { "#d8322b", "#9c1414" }, Radius = 18, BorderWidth = 2.5f, BorderColor = "#ffd6c8" });
+            t.Draw(s, (w - t.W) / 2, 5);
+            s.Text(line, 0, 5 + t.H + 1, ls, w, 0.5f);
+            _angryBanner.SetSvg(s.Markup, w, h, 6);
+            _bannerW = w; _bannerH = h; _bannerAt = now;
+        }
+
+        void PlaceBanner(double now)
+        {
+            if (_angryBanner == null) return;
+            double t = now - _bannerAt;
+            bool on = t >= 0 && (t < BannerMs || _kickAt >= 0);
+            _angryBanner.Visible = on;
+            if (!on) return;
+            double u = Math.Min(1, t / 260), c = 1.70158, k = 0.6 + 0.4 * (1 + (c + 1) * Math.Pow(u - 1, 3) + c * Math.Pow(u - 1, 2));
+            double op = Math.Min(1, t / 120) * (_kickAt >= 0 ? 1 : Math.Min(1, (BannerMs - t) / 300));
+            var box = new HudBox((_w - _bannerW) / 2, 62, _bannerW, _bannerH);
+            _angryBanner.Transform = About(box, Affine.Rotate(-5 * (1 - u)) * Affine.ScaleBy(k, k));
+            _angryBanner.Opacity = (float)op;
+        }
+
+        // ---- the kick-out: the screen shakes harder and harder under GET OUT!, then he boots it: it lurches at the player,
+        // tipping, as it flashes white; out to the Game Park (MenuScreen opens SquishPick, which says why: SquishAnger)
+        bool _kickWhoosh;
+        void StartKick(double now)
+        {
+            _kickAt = now;
+            SquishAnger.Start(_key);
+            if (_gestureOn) { _gestureOn = false; _mode = Gesture.None; _snd?.Squish.Stop(); if (_live == null) _touch.Drop(); else _touch.Up(); StopEarning(); }
+            if (_howTo != null && _howTo.Open) _howTo.Close();
+            if (_settingsOpen) SetSettings(false);
+            Banner(now, "GET OUT!", "You made " + SquishPick.NameOf(_key) + " really angry!");
+            Snd.Play("fail");
+            _kickDim = Piece("kick dim", 400, SquishHudArt.Dim(_w, _h, "rgba(160,0,0,0.28)"), new HudBox(0, 0, _w, _h), 0);
+            _kickFlash = Piece("kick flash", 401, SquishHudArt.Dim(_w, _h, "#ffffff"), new HudBox(0, 0, _w, _h), 0);
+            _kickDim.Opacity = 0; _kickFlash.Opacity = 0;
+        }
+
+        void Kick(double now)
+        {
+            double t = now - _kickAt;
+            const double ShakeMs = 800, BootMs = 520;
+            float k = UiPiece.PxPerDp;
+            double shake = t < ShakeMs ? 2 + 8 * t / ShakeMs : Math.Max(0, 10 * (1 - (t - ShakeMs) / 200));
+            var jig = new Vector3((float)(Math.Sin(t * 0.093) * shake * k), (float)(Math.Cos(t * 0.131) * shake * 0.6 * k), 0);
+            double u = Math.Max(0, Math.Min(1, (t - ShakeMs) / BootMs)), e = u * u * (3 - 2 * u);
+            float sc = (float)(1 + 0.75 * e);
+            var q = Quaternion.Euler(0, 0, (float)(-14 * e));
+            var mid = new Vector3(_w / 2 * k, -_h / 2 * k, 0);
+            transform.localScale = new Vector3(sc, sc, 1);
+            transform.localRotation = q;
+            transform.localPosition = mid - q * (mid * sc) + jig;
+            _kickDim.Opacity = (float)Math.Min(1, t / 250);
+            _kickFlash.Opacity = (float)Math.Max(0, Math.Min(1, (t - ShakeMs - 120) / (BootMs - 200)));
+            if (!_kickWhoosh && t >= ShakeMs) { _kickWhoosh = true; Snd.Play("whoosh"); if (VibrationOn) _hap?.Release(5); }
+            if (t >= KickMs) { KickedOut = true; Exit(); }
         }
 
         // what the motion (or, in 2D, the hold) banks: the coin ding, the "+N" over the finger, the coins flying
@@ -1254,6 +1375,8 @@ namespace SquishSquad.Games.Squish
         void Exit()
         {
             if (_gestureOn) { if (TwoD) Release2D(_tk.Now); else Release(_tk.Now); }
+            // a visit that earned coins (not one he ended): gems into the Shop's gem jar (Backend/GemJar)
+            if (!KickedOut && _earned >= 1) SquishSquad.Backend.GemJar.Played("squish");
             OnExit?.Invoke();
             _stage?.Dispose();
             _stage = null;

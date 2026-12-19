@@ -208,6 +208,7 @@ namespace SquishSquad.Menu
         {
             ClosePage();   // (the Characters page / Level Pass, if open)
             CloseLevelUp();
+            if (_musicAway) { _musicAway = false; SquishSquad.Audio.Music.Away(false); }   // (the next menu starts with it back)
             _view?.Dispose();
             SquishSquad.Backend.OfflineWallet.Changed -= OfflineChanged;
             if (Instance == this) Instance = null;
@@ -288,6 +289,8 @@ namespace SquishSquad.Menu
                 foreach (var p in new[] { SquishSquad.Games.Stack.StackGame.Profile, SquishSquad.Games.Sort.SortGame.Profile, SquishSquad.Games.Hop.HopGame.Profile, SquishSquad.Games.Squishdoku.SdLevel.Profile, CharactersPageLink.Get()?.Profile })
                     SquishSquad.Games.Shared.AccountSaves.Bump(p, n);
             };
+            // (2026-12-19) the Shop's gem jar fills as games are finished (Backend/GemJar), on the menu's profile
+            SquishSquad.Backend.GemJar.Profile = () => CharactersPageLink.Get()?.Profile;
             SquishSquad.Ui.Cards.AdOffer.AdsFree = () => SquishSquad.Ui.AdHook.AdsFree(CharactersPageLink.Get()?.Profile);
             SquishSquad.Ui.Cards.AdOffer.Ready = () => SquishSquad.Ui.AdHook.Ready();
             SquishSquad.Ui.Cards.AdOffer.Show = earned => SquishSquad.Ui.AdHook.Show(earned);
@@ -794,7 +797,8 @@ namespace SquishSquad.Menu
                 BeforeGame();
                 var p = CharactersPageLink.Get();
                 var s = SquishSquad.Games.Squish.SquishTime.Create(transform, key, p?.Profile ?? new Dictionary<string, object>(), p?.Fb, p?.Uid, twoD: twoD);
-                s.OnExit = AfterGame;   // (it removes itself)
+                // (it removes itself; kicked out by an angry squishy, 2026-12-19: back in the park, the card says why)
+                s.OnExit = () => { bool kicked = s.KickedOut; AfterGame(); if (kicked) OpenSquish(); };
                 _game = s;
             };
             _game = pick;   // (the menu's touches wait: the card reads its own)
@@ -840,9 +844,12 @@ namespace SquishSquad.Menu
         // (2026-12-12) the park's quick games (Hug It Out, Who's Squished?, Seesaw Snooze, Squish Elevator, Squeeze
         // Through): straight onto their HOW TO PLAY sheet, as the yard's games; a run's coins and XP into the player's
         // wallet and level as the house's games pay (signed in: the account; offline: the offline wallet)
-        void OpenParkGame(string id, string name) => OpenUnder(name, "hub", "page", () =>
+        // (2026-12-19, the user: "pressing it shows a mock layout screen, it should show the loading screen until it's
+        // ready") under the game's own loading screen (OpenCovered), not the stand-in
+        void OpenParkGame(string id, string name) => OpenCovered(name, () =>
         {
             var s = SquishSquad.Games.Park.ParkGameScreen.Create(transform, id);
+            s.UnderCover = true;   // (no touches under the cover)
             s.Earn = n =>
             {
                 var q = CharactersPageLink.Get();
@@ -865,6 +872,65 @@ namespace SquishSquad.Menu
             s.OnExit = () => { s.Close(); AfterGame(); };
             return s;
         });
+
+        // ---- the loading screen while a game is built (LaunchLoading: the squad popping in, as Squish Time and the yard's
+        // games open) ----------------------------------------------------------------------------------------------------
+        // Up from the tap (in from black over its FadeInMs); the game is built once it's opaque, its pictures drawn under
+        // it (IStagedScreen); a squishy pops per tenth of the wait (the wait ramped by the time, the rest of the squad
+        // popping as it fades); it goes once the game is all made and it has been up CoverMinMs (CoverMaxMs: the backstop).
+        // Its frames are loaded as it comes up and let go once it's gone (~30 MB: OPTIMIZATION.md).
+        SquishSquad.Ui.Screens.LaunchLoading _cover;
+        SquishSquad.App.ScreenHost _coverHost;
+        double _coverT0, _coverShown;
+        bool _coverReady, _coverLeaving;
+        const double CoverMinMs = 1100, CoverMaxMs = 9000, CoverRampMs = 1600;
+
+        void OpenCovered(string name, Func<MonoBehaviour> make)
+        {
+            BeforeGame();
+            float pdp = UiPiece.PxPerDp;
+            SquishSquad.App.ScreenHost.PreloadPictures(SquishSquad.Ui.Screens.LaunchLoading.AllPictures());
+            _cover = new SquishSquad.Ui.Screens.LaunchLoading(_w / pdp, _h / pdp, UnityEngine.Random.Range(0, SquishSquad.Ui.Screens.LoadingTips.Launch.Length));
+            _coverHost ??= new SquishSquad.App.ScreenHost(transform, "Game loading") { BaseOrder = 20000, NeverStaged = true };   // (over every game piece)
+            _coverHost.Shown = true;
+            _coverT0 = NowMs; _coverShown = 0; _coverReady = false; _coverLeaving = false;
+            _coverHost.Show(_cover.Pieces(0));
+            StartCoroutine(BuildCovered(name, make));
+        }
+
+        IEnumerator BuildCovered(string name, Func<MonoBehaviour> make)
+        {
+            // (built once the cover is opaque: the build's long frame is hidden under it)
+            while (_cover != null && NowMs - _coverT0 < SquishSquad.Ui.Screens.LaunchLoading.FadeInMs) yield return null;
+            yield return null;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            SeedGameProfiles();
+            _game = make();
+            yield return null;   // the game's Start: its build
+            for (int i = 0; i < 240 && _game is SquishSquad.Games.Shared.IStagedScreen st && st.Staging; i++) yield return null;
+            Debug.Log($"[Menu] {name} opened in {sw.ElapsedMilliseconds} ms (built under the loading screen)");
+            _coverReady = true;
+        }
+
+        void TickCover()
+        {
+            if (_cover == null) return;
+            double ms = NowMs - _coverT0;
+            bool ready = (_coverReady && ms >= CoverMinMs) || ms >= CoverMaxMs;
+            _coverShown = ready ? 1 : Math.Max(_coverShown, Math.Min(0.95, ms / CoverRampMs));
+            if (!_coverLeaving) _cover.Progress(_coverShown, ms);
+            if (ready && !_coverLeaving)
+            {
+                _coverLeaving = true; _cover.LeaveAt(ms); Snd.Play("ready");
+                if (_game is SquishSquad.Games.Park.ParkGameScreen pg) pg.UnderCover = false;   // (its touches, as the cover fades)
+            }
+            _coverHost.Show(_cover.Pieces(ms));
+            if (_coverLeaving && _cover.Over(ms))
+            {
+                _coverHost.Dispose(); _coverHost = null; _cover = null;
+                SquishSquad.App.ScreenHost.ForgetPictures(SquishSquad.Ui.Screens.LaunchLoading.Dir);
+            }
+        }
 
         // ---- the stand-in while a game is built (ScreenBones) -------------------------------------------------------------
         ScreenBones _bones;
@@ -996,6 +1062,8 @@ namespace SquishSquad.Menu
             OpenDailyIfAsked();
             CheckLevelUp();
             TickBones();
+            TickCover();
+            FollowMusic();
             if (_game != null || _bones != null) return;   // (the game reads its own touches; the stand-in covers the menu)
             if (Screen.width != _w || Screen.height != _h) Rebuild();
             _view.Tick((Time.unscaledTime - _t0) * 1000f);
@@ -1010,6 +1078,27 @@ namespace SquishSquad.Menu
             _fpsFrames++;
             _fpsTime += Time.unscaledDeltaTime;
             if (_fpsTime >= 0.5f) { _fps = _fpsFrames / _fpsTime; _fpsFrames = 0; _fpsTime = 0f; }
+        }
+
+        // The menu's music (2026-12-19, the user): on the main menu, the Game Park and the park games' menus (their hubs,
+        // level maps, HOW TO PLAY: IMenuMusicPlace), faded away anywhere else (a game's level, the Shop, Settings, the
+        // Characters page, the house...) and played on from the same spot when the player is back. Told the music only
+        // when it changes (no allocation a frame).
+        bool _musicAway;
+        void FollowMusic()
+        {
+            bool menu;
+            if (_game != null) menu = _game is SquishSquad.Audio.IMenuMusicPlace m && m.MenuMusic;
+            else if (_bones != null) menu = true;   // (a park game's stand-in: its hub comes)
+            else if (_page != null || _view == null) menu = false;
+            else
+            {
+                var w = _view.Where;
+                menu = w == MenuView.Place.Home || w == MenuView.Place.ToPark || w == MenuView.Place.Park || w == MenuView.Place.ToHome;
+            }
+            if (menu == !_musicAway) return;
+            _musicAway = !menu;
+            SquishSquad.Audio.Music.Away(_musicAway);
         }
 
         bool _popupPress;

@@ -405,15 +405,16 @@ namespace SquishSquad.Games.Sort
             p.Line("M1090 92l8 8M1150 92l-8 8M1120 152v8", "#f6a5a5", 4);
             p.Circle(1260, 110, 46, "#ffffff"); p.Circle(1260, 110, 46, null, "#e48b3c", 10); p.Circle(1260, 110, 46, null);
             p.Line("M1260 110V82M1260 110l20 10", Pen.INK, 5);
-            Pendant(p, 1430, 64, "#f6a5a5", "dome", 0.9);
-            p.Fill(C(1402, 98, 5) + C(1430, 84, 5) + C(1458, 98, 5) + C(1416, 76, 4) + C(1444, 76, 4), "#ffffff");
-            // the dresser (a hutch) at the right, standing on the floor
-            Shadow(p, 1500, 220);
-            p.Rect(1510, 150, 200, 160, "#e7b07a", 10);
-            p.Line("M1516 210H1704M1516 262H1704", Pen.INK, 4);
-            Plate(p, 1560, 186, 20, "#ffffff", "#f6a5a5"); Plate(p, 1610, 186, 20, "#ffffff", "#9fd3ea"); Plate(p, 1660, 186, 20, "#ffffff", "#ffe08a");
-            Jar(p, 1546, 256, 34, 36, "#e9f6fb", "#7bc47f", "#f6a33a"); Jar(p, 1600, 256, 34, 36, "#e9f6fb", "#e85d5d", "#ffffff");
-            Counter(p, 1500, 220, 300, "#d99a5e", "#c47a3f", "#ffd66b", 1);
+            Pendant(p, 1380, 64, "#f6a5a5", "dome", 0.9);
+            p.Fill(C(1352, 98, 5) + C(1380, 84, 5) + C(1408, 98, 5) + C(1366, 76, 4) + C(1394, 76, 4), "#ffffff");
+            // the dresser (a hutch) at the right, standing on the floor: all of it inside the picture (2026-12-19, the user:
+            // it ran past the picture's right edge, 1500-1720, and looked cut in half on the map by levels 14-16)
+            Shadow(p, 1440, 220);
+            p.Rect(1450, 150, 200, 160, "#e7b07a", 10);
+            p.Line("M1456 210H1644M1456 262H1644", Pen.INK, 4);
+            Plate(p, 1500, 186, 20, "#ffffff", "#f6a5a5"); Plate(p, 1550, 186, 20, "#ffffff", "#9fd3ea"); Plate(p, 1600, 186, 20, "#ffffff", "#ffe08a");
+            Jar(p, 1486, 256, 34, 36, "#e9f6fb", "#7bc47f", "#f6a33a"); Jar(p, 1540, 256, 34, 36, "#e9f6fb", "#e85d5d", "#ffffff");
+            Counter(p, 1440, 220, 300, "#d99a5e", "#c47a3f", "#ffd66b", 1);
             p.Ellipse(820, 620, 300, 62, "#f6a5a5");
             p.Ellipse(820, 620, 230, 46, "#fff1d6", "#e85d5d", 8);
             p.Ellipse(820, 620, 150, 30, "#9fd3ea", "#7fb8e3", 6);

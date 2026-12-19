@@ -29,6 +29,12 @@ namespace SquishSquad.App
             if (PerfLab.MainNice != 0) { var nl = Cores.Nice(PerfLab.MainNice); if (PerfLab.Log) Debug.Log("[Perf] the main thread: " + nl); }
             MainPriority.Install();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            // (2026-12-19, the user) one landscape way round only: turning the phone over doesn't flip the game
+            // (ProjectSetup sets the same in the player settings; this also holds for a build made before that ran)
+            Screen.autorotateToLandscapeRight = false;
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
 #if UNITY_EDITOR
             // keep playing while another window has focus (else the Game view freezes on the last frame)
             Application.runInBackground = true;
@@ -47,6 +53,8 @@ namespace SquishSquad.App
             // the "achievement unlocked!" moment over every screen (2026-12-11); AppFlow tells it the player (a scene with
             // its own menu and no AppFlow: offline)
             SquishSquad.Screens.AchievementUnlockHost.Ensure();
+            // the device's own saves kept on the account too (2026-12-19: App/SaveSyncHost; AppFlow tells it the player)
+            SaveSyncHost.Ensure();
             if (Object.FindAnyObjectByType<MenuScreen>() == null && Object.FindAnyObjectByType<AppFlow>() == null) new GameObject("App").AddComponent<AppFlow>();
             else if (Object.FindAnyObjectByType<AppFlow>() == null) SquishSquad.Screens.AchievementUnlockHost.Player(null, null, true);
         }

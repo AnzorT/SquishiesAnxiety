@@ -37,6 +37,8 @@ namespace SquishSquad.Screens
             return s;
         }
 
+        const string JarSeenKey = "shop.jarSeen";
+
         protected override IScreenView Build(float w, float h)
         {
             var v = new ShopView(_profile, _offers, _tab, w, h, Clock, () => DateTime.Now)
@@ -58,6 +60,9 @@ namespace SquishSquad.Screens
                     return done.Task;
                 };
             }
+            // the gem jar fills from what it showed last time (kept on the device)
+            v.JarSeen = () => PlayerPrefs.HasKey(JarSeenKey) ? PlayerPrefs.GetFloat(JarSeenKey) : double.NaN;
+            v.JarSaw = n => { PlayerPrefs.SetFloat(JarSeenKey, (float)n); PlayerPrefs.Save(); };
             Shop = v;
             _stack = new WithChests(v);
             v.OnOpenChest = req =>

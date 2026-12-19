@@ -30,10 +30,12 @@ namespace SquishSquad.EditorTools
             // the web page blends in sRGB ("gamma") space; so must Unity, or every soft edge and shadow comes out different
             if (PlayerSettings.colorSpace != ColorSpace.Gamma) PlayerSettings.colorSpace = ColorSpace.Gamma;
 
-            // landscape only, both ways round
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            // (2026-12-19, the user: "i dont want it to flip, i want it to stay in just 1 position of its landscape mode")
+            // landscape, one way round only: turning the phone over no longer flips the game
+            if (PlayerSettings.defaultInterfaceOrientation != UIOrientation.LandscapeLeft)
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
-            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = false;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
 

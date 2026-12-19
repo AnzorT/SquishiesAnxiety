@@ -160,7 +160,7 @@ function offerGrant(offer, profile, offers, { artIds = [], hidden, setRewards, n
   }
   if (offer.kind === 'jar') {
     const gems = jarGems(profile, offer);
-    return { update: { set: { gems: num(profile.gems) + gems, jarBase: num(profile.totalEarned), offersBought: bought } }, result: { granted: 'gems', gems, offer: offer.id } };
+    return { update: { set: { gems: num(profile.gems) + gems, jarBase: num(profile.totalEarned), jarFill: 0, offersBought: bought } }, result: { granted: 'gems', gems, offer: offer.id } };
   }
   if (offer.kind === 'pass') {
     const season = offersOf(offers).pass.season;

@@ -57,6 +57,15 @@ namespace SquishSquad.Screens
             if (_it != null) _it._dirty = true;
         }
 
+        /// <summary>The moments shown and the counters were changed on the device (App/SaveSyncHost, from the account):
+        /// read again, and looked at for what's newly done.</summary>
+        public static void Reload()
+        {
+            if (_it == null) return;
+            _it._watch.Forget();
+            _it._dirty = true;
+        }
+
         /// <summary>Achieve's storage on the device (safe to call more than once; the games call it before they count).</summary>
         public static void Wire()
         {
@@ -114,7 +123,8 @@ namespace SquishSquad.Screens
             float now = Time.unscaledTime;
             if (now >= _nextFlush) { _nextFlush = now + 1; Achieve.Flush(); }
             // what's newly done: looked for when something changed, at most once a second (the list: ~1 ms on a desktop)
-            if (_dirty && _ready && now >= _nextCheck)
+            // (2026-12-19: not before the account's copy of the moments shown and the counters is in: App/SaveSyncHost)
+            if (_dirty && _ready && now >= _nextCheck && !SaveSyncHost.Waiting)
             {
                 _dirty = false;
                 _nextCheck = now + 1f;

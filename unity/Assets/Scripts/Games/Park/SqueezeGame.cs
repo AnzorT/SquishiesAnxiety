@@ -374,6 +374,7 @@ namespace SquishSquad.Games.Park
             if (_popWall != null) DrawWall(c, _popWall, t);
             for (int i = 0; i < _tufts.Count; i++) { var tf = _tufts[i]; if (tf.Front) DrawTuft(c, i, tf); }
             // the streak, and how to move
+            if (ParkCanvas.Poster) return;
             if (_combo > 1)
             {
                 int n = _combo;
@@ -426,6 +427,7 @@ namespace SquishSquad.Games.Park
             {
                 double e = cu * cu * (3 - 2 * cu), wob = cu <= 0 ? Math.Sin(t * 5 + w.Piece) * 0.015 : 0;
                 c.Svg(ParkCanvas.N(id, "cu"), "sqcurtain", 284, 318, CurtainSvg, at * Affine.Translate(28, Gy - 316) * Affine.ScaleBy(1 + wob, Math.Max(0.04, 1 - e)), 1, 4);
+                if (cu <= 0 && ParkCanvas.Poster) return;
                 if (cu <= 0)
                 {
                     double qk = 1 + 0.1 * (0.5 - 0.5 * Math.Cos(t * Math.PI * 2));
@@ -445,7 +447,7 @@ namespace SquishSquad.Games.Park
             double pu = (t - w.SwitchAt) / 0.3; if (pu >= 0 && pu < 1) { double k = 1 + 0.25 * Math.Sin(pu * Math.PI); rim = Affine.Translate(170, Gy) * Affine.ScaleBy(k, k) * Affine.Translate(-170, -Gy); }
             c.Svg(ParkCanvas.N(id, "r"), ParkCanvas.K("sqrim", shape), PW, WH, shape, shape => $"<path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"#1e140a\" stroke-opacity=\".28\" stroke-width=\"14\"/><path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"{Col(shape)}\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"{Hole(shape)}\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"7 7\" stroke-opacity=\".9\"/>", at * rim, show, 10);
             double bk = 1 + 0.12 * (0.5 - 0.5 * Math.Cos(t * Math.PI * 2));
-            c.Svg(ParkCanvas.N(id, "b"), ParkCanvas.K("sqbadge", shape), 70, 70, shape, shape => $"<circle cx=\"35\" cy=\"35\" r=\"30\" fill=\"#fff\" stroke=\"{Col(shape)}\" stroke-width=\"5\"/><g transform=\"translate(19 19) scale(1.333)\">{Glyph(shape, Ink(shape))}</g>", at * ParkCanvas.Mid(170, HoleTop(shape) - 44, 70, 70, bk * (0.6 + 0.4 * show)), show, 4);
+            if (!ParkCanvas.Poster) c.Svg(ParkCanvas.N(id, "b"), ParkCanvas.K("sqbadge", shape), 70, 70, shape, shape => $"<circle cx=\"35\" cy=\"35\" r=\"30\" fill=\"#fff\" stroke=\"{Col(shape)}\" stroke-width=\"5\"/><g transform=\"translate(19 19) scale(1.333)\">{Glyph(shape, Ink(shape))}</g>", at * ParkCanvas.Mid(170, HoleTop(shape) - 44, 70, 70, bk * (0.6 + 0.4 * show)), show, 4);
         }
         // a theatre curtain: a gold rod, purple drapes in folds, a scalloped hem, a tie of gold rope (284 x 318)
         static string CurtainSvg()
@@ -503,7 +505,7 @@ namespace SquishSquad.Games.Park
             }
             bool blink = _blinkWall != null && ((int)(t / 0.07) % 2 == 1);
             // how long the shape still holds: a little bar in its colour under it, emptying (20 steps)
-            if (_shape != "normal" && _popWall == null && !frozen)
+            if (_shape != "normal" && _popWall == null && !frozen && !ParkCanvas.Poster)
             {
                 double left = ParkRun.Clamp(1 - (_t - _shapeT) / HoldS, 0, 1);
                 int st = (int)Math.Ceiling(left * 20);
