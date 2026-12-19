@@ -10,17 +10,27 @@ tap 1749 894
 wait 7
 tap 2085 87
 wait 4
-drag 2000 600 158 600
-wait 1
-drag 1081 600 160 600
-wait 2
+# (the yard page since 2026-12: Hoop Shot, Bounce Dunk, Hoop Climb, Penalty Kick, Hopscotch, Bounce Up, Slide, Cornhole, Ping-Pong; a 1390 px drag moves one card, card k then at the left; Ping-Pong, the last, stays at the right)
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
 shot tramp-card
 step yard-tramp open=4
-tap 504 861
+tap 760 600
 wait 5
 shot tramp-intro
+step tramp-sheet open=3   # (PLAY on HOW TO PLAY opens the CHOOSE & GO sheet; GO starts the game)
+tap 1780 786
+wait 4
 step tramp open=3
-tap 1780 776
+tap 1170 762
 wait 3
 taps 0.7 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600 1170,600
 wait 3
