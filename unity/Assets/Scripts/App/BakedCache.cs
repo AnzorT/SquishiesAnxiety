@@ -51,12 +51,23 @@ namespace SquishSquad.App
         {
             if (!PerfLab.Baked) return null;
             var f = FileOf(key);
-            byte[] px;
-            try { if (!File.Exists(f)) return null; px = File.ReadAllBytes(f); }
-            catch (Exception) { return null; }
-            if (px.Length != w * h * 4) return null;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point };
-            tex.LoadRawTextureData(px);
+            // (round 6, 2026-12-19: straight into the texture's own memory; it was a managed array of the whole picture, ~10 MB of
+            //  garbage and a copy more at each game's loading screen)
+            Texture2D tex = null;
+            try
+            {
+                if (!File.Exists(f)) return null;
+                using (var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read, 1))
+                {
+                    int all = w * h * 4, at = 0;
+                    if (fs.Length != all) return null;
+                    tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point };
+                    var px = tex.GetRawTextureData<byte>();
+                    while (at < all) { int n = fs.Read(px.GetSubArray(at, Math.Min(1 << 20, all - at)).AsSpan()); if (n <= 0) break; at += n; }
+                    if (at < all) { UnityEngine.Object.Destroy(tex); return null; }
+                }
+            }
+            catch (Exception) { if (tex != null) UnityEngine.Object.Destroy(tex); return null; }
             tex.Apply(false, true);
             var rt = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32) { name = name, hideFlags = HideFlags.HideAndDontSave };
             rt.Create();

@@ -312,8 +312,11 @@ namespace SquishSquad.Ui.Screens
 
         // the glow (an oval radial gradient over the whole screen: objectBoundingBox units stretch it with the box),
         // faint rays from its middle, the dot grid
+        // (kept: the same for every loading screen of a screen's size, ~1,900 dots' strings)
+        static string _made; static float _madeW, _madeH;
         static string Background(float w, float h)
         {
+            if (_made != null && _madeW == w && _madeH == h) return _made;
             var s = new UiSvg(w, h);
             float cx = w / 2, cy = h * 0.46f;
             var g = new System.Text.StringBuilder("<radialGradient id=\"lg\" cx=\"50%\" cy=\"46%\" r=\"62%\">");
@@ -334,7 +337,8 @@ namespace SquishSquad.Ui.Screens
                 for (float x = step / 2; x < w; x += step)
                     dots.Append($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"1.4\"/>");
             s.Raw(dots.Append("</g>").ToString());
-            return s.Markup;
+            _madeW = w; _madeH = h;
+            return _made = s.Markup;
         }
     }
 
