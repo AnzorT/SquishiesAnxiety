@@ -78,6 +78,7 @@ static partial class Program
             "shots" => Shots(args[1], args.Length > 2 ? args[2] : "hoop"),
             "time" => Time(args.Length > 1 ? args[1] : "hoop"),
             "layerdiff" => LayerDiff(args.Length > 1 ? args[1] : "slide"),
+            "layers" => SaveLayers(args[1], args.Length > 2 ? args[2..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             "defs" => DefsCheck(args.Length > 1 ? args[1] : "hoop"),
             "kids" => Kids(args.Length > 1 ? args[1] : "slide"),
             "openparts" => OpenParts(args.Length > 1 ? args[1] : "soccer", args.Length > 2 ? int.Parse(args[2]) : 4),

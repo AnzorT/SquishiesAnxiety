@@ -374,6 +374,10 @@ namespace SquishSquad.App
         /// 2026-12-09 (ones made in the same frame now stay one group up to 64: Slide's pool scene, ~40 tiled pictures, ~130
         /// tiles at 3 a frame, was blank for 1-2 s).</summary>
         public static bool BornGroup = true;
+        /// <summary>clipbox=0: what's under a clip drawn past the clip's box, as before round 6 (VectorRenderer.ClipBox).</summary>
+        public static bool ClipBox = true;
+        /// <summary>tileasync=0: the Dance Room's floor tiles loaded on the main thread, as before round 6 (HouseRoomView.FlatReady).</summary>
+        public static bool TileAsync = true;
         /// <summary>hiddenskip=0: a yard game's big hidden elements read and drawn (to nothing) each frame, as before round 6
         /// (YardSprites.Walk); movedown=0: a scrolling world's small lasting thing that moves (the sled's shadow) redrawn each
         /// frame instead of its picture moved; runkeep=0: a changing run of a scrolling world a new picture whenever its first
@@ -739,6 +743,8 @@ namespace SquishSquad.App
                         case "youngsmall": YoungSmall = x != 0; break;
                         case "stillsprites": StillSprites = x != 0; break;
                         case "borngroup": BornGroup = x != 0; break;
+                        case "tileasync": TileAsync = x != 0; break;
+                        case "clipbox": ClipBox = x != 0; break;
                         case "hiddenskip": HiddenSkip = x != 0; break;
                         case "movedown": MoveDown = x != 0; break;
                         case "runkeep": RunKeep = x != 0; break;

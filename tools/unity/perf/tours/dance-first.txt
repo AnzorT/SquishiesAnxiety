@@ -1,0 +1,28 @@
+# The Dance Room visited twice in one run, the living room between (its floor's pictures: BakedCache). Delete the cache first to
+# time a first visit:  adb shell rm -rf /sdcard/Android/data/com.plushcrush.unity/files/baked
+start houseall=1
+wait 18
+tap 2197 82
+wait 6
+step house open=7
+tap 216 82
+wait 11
+step map open=3
+tap 165 100
+wait 5
+step dance open=5
+tap 1080 174
+wait 14
+shot dance
+step map2 open=3
+tap 165 100
+wait 4
+step livingroom open=4
+tap 1041 825
+wait 6
+step map3 open=3
+tap 165 100
+wait 4
+step dance2 open=4
+tap 1080 174
+wait 7
