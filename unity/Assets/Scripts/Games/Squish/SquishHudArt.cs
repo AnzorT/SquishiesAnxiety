@@ -30,6 +30,10 @@ namespace SquishSquad.Games.Squish
         /// <summary>HOW TO PLAY's "?" orb (HowToOverlay.HelpOrb, 62 x 66, drawn as wide as the gear), left of the gear.</summary>
         public const float HelpW = GearSize, HelpH = GearSize * 66f / 62, HelpGap = 14;
         public readonly float W, H, StageSize, StageAreaW;
+        /// <summary>Each boost button's width (the three share the screen's width).</summary>
+        public readonly float AdButtonW;
+        /// <summary>The creature drawn this much of as big as it goes (2026-12-19, the user: "about 10% smaller"), 2D and 3D.</summary>
+        public const float CreatureScale = 0.9f;
         public readonly HudBox Stage, Back, Pill, PillCoin, Gear, GearGlyph, GearHalo, SettingsHand, SettingsHint, Settings, Punish, CloseX, AdStrip, Help;
         public readonly HudBox[] HintHands = new HudBox[2], HintLabels = new HudBox[2], HintRings = new HudBox[2];
         /// <summary>The ×2 / ×3 / ×4 boosts' buttons (each its whole picture: face and lip), and their TVs.</summary>
@@ -44,7 +48,7 @@ namespace SquishSquad.Games.Squish
         public HudBox CreatureFit(float top, float bottom)
         {
             float room = AdStrip.Y - 4 - CreatureTop, cs = room * 100 / Math.Max(40, bottom - top);
-            cs = Math.Min(cs, W - 2 * Edge);
+            cs = Math.Min(cs, W - 2 * Edge) * CreatureScale;   // (its feet where they were: on the floor above the row)
             float y = AdStrip.Y - 4 - bottom / 100 * cs;
             return new HudBox((float)Math.Round((W - cs) / 2), y, cs, cs);
         }
@@ -58,12 +62,16 @@ namespace SquishSquad.Games.Squish
                 var a = (IList<object>)kv.Value;
                 A15[kv.Key] = new HudBox(F(a[0]), F(a[1]), F(a[2]), F(a[3]));
             }
-            // the bottom row: three boosts side by side, centred, on their strip
-            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(0));
-            float bw = look.RingW, bh = look.H, rowW = 3 * bw + 2 * SquishPlayArt.AdGap;
+            // the bottom row: three boosts side by side on their strip, the strip the screen's width (2026-12-19, the user:
+            // "its width match parent"), the three sharing it
+            float rowW = w - 2 * SquishPlayArt.StripPad;
+            AdButtonW = (float)Math.Floor((rowW - 2 * SquishPlayArt.AdGap) / 3);
+            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(0), AdButtonW);
+            float bw = look.RingW, bh = look.H;
+            rowW = 3 * bw + 2 * SquishPlayArt.AdGap;
             // (the strip sits on the screen's bottom edge, open there: SquishPlayArt.Strip; the buttons StripBottom above the edge)
             float rx = (w - rowW) / 2, ry = h - SquishPlayArt.StripBottom - bh;
-            AdStrip = new HudBox(rx - SquishPlayArt.StripPad, ry - SquishPlayArt.StripPadV, rowW + 2 * SquishPlayArt.StripPad, h - (ry - SquishPlayArt.StripPadV));
+            AdStrip = new HudBox(0, ry - SquishPlayArt.StripPadV, w, h - (ry - SquishPlayArt.StripPadV));
             var (tx, ty) = look.IconAt(SquishPlayArt.AdTv);
             for (int i = 0; i < 3; i++)
             {
@@ -72,7 +80,7 @@ namespace SquishSquad.Games.Squish
             }
             // STAGE_SIZE: from the top to the row's strip, capped for tablets; centred across the screen (the card's feet
             // just above the strip)
-            StageSize = Math.Min((float)Math.Round(Math.Min(w, AdStrip.Y - 4)), 420);
+            StageSize = (float)Math.Round(Math.Min((float)Math.Round(Math.Min(w, AdStrip.Y - 4)), 420) * CreatureScale);
             StageAreaW = w;
             Stage = new HudBox((float)Math.Round((w - StageSize) / 2), Math.Max(10, (AdStrip.Y + 6 - StageSize) / 2), StageSize, StageSize);
             var s15 = A15["stage"];

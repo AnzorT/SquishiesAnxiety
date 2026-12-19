@@ -7,6 +7,7 @@
 //   (3D or 2D is picked before the screen opens: SquishPick.cs.)
 // No UnityEngine: tools/unity/squish-test draws them with the reference rasteriser.
 using System;
+using System.Collections.Generic;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
 
@@ -52,13 +53,15 @@ namespace SquishSquad.Games.Squish
         }
 
         // ---- the boosts' row ----
-        public const float AdW = 150, AdGap = 12, AdTv = 22, StripPad = 16, StripPadV = 10, StripBottom = 8;
+        // (2026-12-19, the user: the boosts' strip shorter and as wide as the screen: the buttons' face 5 above and below
+        // its label (was 9), the strip 5 round them (was 10 above), 5 off the edge (was 8); the three share the width)
+        public const float AdW = 150, AdGap = 12, AdTv = 22, StripPad = 14, StripPadV = 5, StripBottom = 5, AdPadV = 5;
         static readonly string[] AdWords = { "×2 WATCH AD", "×3 WATCH AD", "×4 LONG AD" };
 
         /// <summary>The i-th boost's label: its multiplier and WATCH AD, or while it runs, its seconds left.</summary>
         public static string AdLabel(int i, int secondsLeft = -1) => secondsLeft >= 0 ? $"×{i + 2} ON  0:{secondsLeft:00}" : AdWords[i];
 
-        public static CardArt.ButtonLook AdLook(string label) => new CardArt.ButtonLook("coin", label, 14, 4, 9, AdW) { IconW = AdTv };
+        public static CardArt.ButtonLook AdLook(string label, float w = AdW) => new CardArt.ButtonLook("coin", label, 14, 4, AdPadV, w) { IconW = AdTv };
 
         /// <summary>A boost's button (its lip and gold face; the TV is a picture of its own, rocking: Tv).</summary>
         public static string AdButton(CardArt.ButtonLook look)
@@ -132,6 +135,69 @@ namespace SquishSquad.Games.Squish
             s.Close();
             s.Box(0, 0, w, h, new BoxStyle { Radius = r, BorderWidth = 3, BorderColor = "#ffffff" });
             return s.Markup;
+        }
+
+        // ---- Stress Squish resting (SquishAnger, 2026-12-19): the card instead of the question ----
+        static readonly TextStyle AngryText = new TextStyle { Font = "Fredoka_700Bold", Size = 16, Color = "#5b3418" };
+        public static readonly TextStyle AngryClockText = new TextStyle { Font = "Fredoka_700Bold", Size = 18, Color = "#ffffff", Shadows = new[] { new Shadow("#7a1410", 0, 1.5f, 0) } };
+        public const float AngryPicX = 22, AngryPicY = 62, AngryPic = 150, AngryTextX = 192, AngryClockY = 206;
+
+        /// <summary>He's too angry to play: TOO MUCH SQUISHING!, his picture on a red glow with an anger mark, and why. The
+        /// time left is a picture of its own (AngryClock).</summary>
+        public static string AngryPanel(string name, string pic, (float x, float y, float w, float h) frame)
+        {
+            var s = new UiSvg(PickW, PickH);
+            Plaque(s, 0, 0, PickW, PickH - 3, 26);
+            var t = new CardArt.Title("TOO MUCH SQUISHING!", 24, "red") { Outline = 2.5f, LetterSpacing = 0.5f };
+            s.Raw(Inner(t.Markup(), (PickW - t.W) / 2, 12));
+            float b = AngryPic, px = AngryPicX, py = AngryPicY, cx = px + b / 2, cy = py + b / 2;
+            var g = s.NewId("ag");
+            s.Def($"<radialGradient id=\"{g}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"#ff4a3a\" stop-opacity=\"0.85\"/><stop offset=\"0.6\" stop-color=\"#ff6a4d\" stop-opacity=\"0.45\"/><stop offset=\"1\" stop-color=\"#ff6a4d\" stop-opacity=\"0\"/></radialGradient>");
+            s.Raw($"<circle cx=\"{UiSvg.F(cx)}\" cy=\"{UiSvg.F(cy)}\" r=\"{UiSvg.F(b * 0.56f)}\" fill=\"url(#{g})\"/>");
+            if (pic != null) s.Image(pic, px + frame.x * b, py + frame.y * b, frame.w * b, frame.h * b, "none");
+            AngerMark(s, px + b - 14, py + 18, 1.3f);
+            AngerMark(s, px + 16, py + 40, 0.9f);
+            float y = AngryPicY + 4, lh = UiSvg.LineBox(AngryText) + 3, w = PickW - AngryTextX - 22;
+            foreach (var para in new[] { "You held " + name + " on one spot for too long.", name + " got really angry and kicked you out!", "Give " + name + " 5 minutes to calm down." })
+            {
+                foreach (var line in Wrap(para, AngryText, w)) { s.Text(line, AngryTextX, y, AngryText); y += lh; }
+                y += 6;
+            }
+            return s.Markup;
+        }
+
+        /// <summary>The time left on a red pill: "Squish again in m:ss" (or that he's calm again), w x h out.</summary>
+        public static string AngryClock(string text, out float w, out float h)
+        {
+            h = 34; w = (float)Math.Ceiling(UiSvg.Width(text, AngryClockText) + 36);
+            var s = new UiSvg(w, h + 3);
+            s.Box(0, 3, w, h, new BoxStyle { Background = "#6e0c0c", Radius = h / 2 });
+            s.Box(0, 0, w, h, new BoxStyle { Gradient = new[] { "#e2453a", "#a51a16" }, Radius = h / 2, BorderWidth = 2, BorderColor = "#ffd6c8" });
+            s.Text(text, 0, (h - UiSvg.LineBox(AngryClockText)) / 2, AngryClockText, w, 0.5f);
+            h += 3;
+            return s.Markup;
+        }
+
+        // the cartoon anger mark (four red brackets round a point), `k` its size
+        static void AngerMark(UiSvg s, float x, float y, float k)
+        {
+            string P(float a, float b, float c, float d, float e, float f) => $"<path d=\"M{UiSvg.F(a)} {UiSvg.F(b)} Q{UiSvg.F(c)} {UiSvg.F(d)} {UiSvg.F(e)} {UiSvg.F(f)}\"/>";
+            s.Raw($"<g transform=\"translate({UiSvg.F(x)} {UiSvg.F(y)}) scale({UiSvg.F(k)})\" fill=\"none\" stroke-linecap=\"round\">" +
+                "<g stroke=\"#ffffff\" stroke-width=\"7\">" + P(-10, -3, -4, -4, -3, -10) + P(3, -10, 4, -4, 10, -3) + P(10, 3, 4, 4, 3, 10) + P(-3, 10, -4, 4, -10, 3) + "</g>" +
+                "<g stroke=\"#e0201a\" stroke-width=\"4\">" + P(-10, -3, -4, -4, -3, -10) + P(3, -10, 4, -4, 10, -3) + P(10, 3, 4, 4, 3, 10) + P(-3, 10, -4, 4, -10, 3) + "</g></g>");
+        }
+
+        // words to lines no wider than `w`
+        static List<string> Wrap(string text, TextStyle t, float w)
+        {
+            var o = new List<string>(); var line = "";
+            foreach (var word in text.Split(' '))
+            {
+                var next = line.Length == 0 ? word : line + " " + word;
+                if (line.Length > 0 && UiSvg.Width(next, t) > w) { o.Add(line); line = word; } else line = next;
+            }
+            if (line.Length > 0) o.Add(line);
+            return o;
         }
 
         /// <summary>The card's ✕: a small wooden disc.</summary>

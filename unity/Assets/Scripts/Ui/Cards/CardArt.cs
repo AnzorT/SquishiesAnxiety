@@ -53,6 +53,8 @@ namespace SquishSquad.Ui.Cards
         {
             ["gold"] = (new[] { "#fffbd6", "#ffe045", "#ff9500" }, new[] { 0f, 0.45f, 1 }),
             ["pink"] = (new[] { "#fff0d6", "#ffb05a", "#e8681c" }, new[] { 0f, 0.52f, 1 }),
+            // (2026-12-19: Stress Squish's anger, its banner and its resting card)
+            ["red"] = (new[] { "#ffe9df", "#ff6a52", "#c4161a" }, new[] { 0f, 0.5f, 1 }),
         };
         const string OutlineColor = "#6b4426", OutlineDeepColor = "#3f2412";   // candyColors.outline / outlineDeep
 

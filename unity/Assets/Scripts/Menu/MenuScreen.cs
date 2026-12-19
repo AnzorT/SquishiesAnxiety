@@ -795,7 +795,8 @@ namespace SquishSquad.Menu
                 BeforeGame();
                 var p = CharactersPageLink.Get();
                 var s = SquishSquad.Games.Squish.SquishTime.Create(transform, key, p?.Profile ?? new Dictionary<string, object>(), p?.Fb, p?.Uid, twoD: twoD);
-                s.OnExit = AfterGame;   // (it removes itself)
+                // (it removes itself; kicked out by an angry squishy, 2026-12-19: back in the park, the card says why)
+                s.OnExit = () => { bool kicked = s.KickedOut; AfterGame(); if (kicked) OpenSquish(); };
                 _game = s;
             };
             _game = pick;   // (the menu's touches wait: the card reads its own)

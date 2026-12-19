@@ -27,7 +27,7 @@ namespace SquishSquad.Games.Squish
         {
             get
             {
-                if (_up == null || _up._outAt >= 0 || _up._t0 < 0 || Time.unscaledTimeAsDouble * 1000 - _up._t0 < InMs) return null;
+                if (_up == null || _up._angry || _up._outAt >= 0 || _up._t0 < 0 || Time.unscaledTimeAsDouble * 1000 - _up._t0 < InMs) return null;
                 var b = _up.TileBox(1);
                 return new SquishSquad.Screens.TutBox(b.X, b.Y, b.W, b.H);
             }
@@ -45,6 +45,23 @@ namespace SquishSquad.Games.Squish
         int _picked = -2;   // -2 none yet, -1 closed, 0 3D, 1 2D
         int _down = -9;     // what the finger went down on (-1 the ✕, 0 / 1 a tile, 9 off the card)
         Vector2 _now;
+        // (2026-12-19) Stress Squish resting after he kicked the player out (SquishAnger): the card says why and how long
+        bool _angry;
+        UiPiece _clock;
+        int _clockS = -2;
+        float _clockW, _clockH;
+
+        /// <summary>A creature's name (the roster's), else its key.</summary>
+        public static string NameOf(string key)
+        {
+            try
+            {
+                Roster.ReadText ??= p => Resources.Load<TextAsset>(p)?.text;
+                foreach (var c in Roster.All) if (c.Key == key) return c.Name;
+            }
+            catch (Exception) { }
+            return string.IsNullOrEmpty(key) ? "Your squishy" : char.ToUpperInvariant(key[0]) + key.Substring(1);
+        }
 
         public static SquishPick Create(Transform parent, string creatureKey)
         {
@@ -61,9 +78,21 @@ namespace SquishSquad.Games.Squish
             SquishPlayArt.PlayroomSvg ??= (w, h) => SquishSquad.Games.Squishdoku.Rooms.Svg("living", "day", w, h, true);
             string pic = null; (float, float, float, float) frame = (0, 0, 1, 1);
             try { pic = Roster.Picture(new Creature { Key = _key }); frame = Roster.PictureFrame(_key); } catch (Exception) { pic = null; }
-            _dim = Make("pick dim", Order, SquishHudArt.Dim(_w, _h, "rgba(40,20,6,0.55)"), _w, _h, 0);
-            _panel = Make("pick card", Order + 1, SquishPlayArt.PickPanel(), SquishPlayArt.PickW, SquishPlayArt.PickH, 8);
-            for (int i = 0; i < 2; i++) _tiles[i] = Make("pick " + (i == 0 ? "3D" : "2D"), Order + 2, SquishPlayArt.Tile(i == 1, pic, frame), SquishPlayArt.TileW, SquishPlayArt.TileH + 5, 6);
+            _angry = SquishAnger.LeftMs > 0;
+            _dim = Make("pick dim", Order, SquishHudArt.Dim(_w, _h, _angry ? "rgba(70,10,6,0.6)" : "rgba(40,20,6,0.55)"), _w, _h, 0);
+            if (_angry)
+            {
+                string who = string.IsNullOrEmpty(SquishAnger.Who) ? _key : SquishAnger.Who;
+                if (who != _key) try { pic = Roster.Picture(new Creature { Key = who }); frame = Roster.PictureFrame(who); } catch (Exception) { pic = null; }
+                _panel = Make("pick angry", Order + 1, SquishPlayArt.AngryPanel(NameOf(who), pic, frame), SquishPlayArt.PickW, SquishPlayArt.PickH, 8);
+                _clock = UiPiece.Create(transform, "pick clock", Order + 2);
+                SquishSquad.Audio.Snd.Play("bonk");
+            }
+            else
+            {
+                _panel = Make("pick card", Order + 1, SquishPlayArt.PickPanel(), SquishPlayArt.PickW, SquishPlayArt.PickH, 8);
+                for (int i = 0; i < 2; i++) _tiles[i] = Make("pick " + (i == 0 ? "3D" : "2D"), Order + 2, SquishPlayArt.Tile(i == 1, pic, frame), SquishPlayArt.TileW, SquishPlayArt.TileH + 5, 6);
+            }
             _close = Make("pick close", Order + 3, SquishPlayArt.Close(), SquishPlayArt.CloseSize, SquishPlayArt.CloseSize + 3, 4);
             Place(0);
         }
@@ -85,7 +114,7 @@ namespace SquishSquad.Games.Squish
         int HitAt(Vector2 p)
         {
             if (CloseBox.Contains(p.x, p.y)) return -1;
-            for (int i = 0; i < 2; i++) if (TileBox(i).Contains(p.x, p.y)) return i;
+            if (!_angry) for (int i = 0; i < 2; i++) if (TileBox(i).Contains(p.x, p.y)) return i;
             return CardBox.Contains(p.x, p.y) ? 8 : 9;
         }
 
@@ -106,6 +135,7 @@ namespace SquishSquad.Games.Squish
             int held = _down >= -1 && _down <= 1 && HitAt(_now) == _down ? _down : -9;
             for (int i = 0; i < 2; i++)
             {
+                if (_tiles[i] == null) continue;
                 var (x, y) = SquishPlayArt.TileAt(i);
                 _tiles[i].Transform = card * Affine.Translate(x, y) * global::SquishSquad.Ui.Cards.Fx.Pressed(SquishPlayArt.TileW, SquishPlayArt.TileH, held == i ? 1 : 0);
                 _tiles[i].Opacity = (float)op;
@@ -113,7 +143,23 @@ namespace SquishSquad.Games.Squish
             var (cx, cy) = SquishPlayArt.CloseAt;
             _close.Transform = card * Affine.Translate(cx, cy) * global::SquishSquad.Ui.Cards.Fx.Pressed(SquishPlayArt.CloseSize, SquishPlayArt.CloseSize, held == -1 ? 1 : 0);
             _close.Opacity = (float)op;
-            _dim.Apply(); _panel.Apply(); _close.Apply(); _tiles[0].Apply(); _tiles[1].Apply();
+            if (_clock != null)
+            {
+                // the time left, drawn again once a second
+                double left = SquishAnger.LeftMs;
+                int secs = left > 0 ? (int)Math.Ceiling(left / 1000) : 0;
+                if (secs != _clockS)
+                {
+                    _clockS = secs;
+                    var svg = SquishPlayArt.AngryClock(secs > 0 ? "Squish again in " + SquishAnger.Clock(left) : "All calm again!", out _clockW, out _clockH);
+                    _clock.SetSvg(svg, _clockW, _clockH, 4);
+                }
+                float tx = SquishPlayArt.AngryTextX - 4, tw = SquishPlayArt.PickW - tx - 16;
+                _clock.Transform = card * Affine.Translate(tx + (tw - _clockW) / 2, SquishPlayArt.AngryClockY);
+                _clock.Opacity = (float)op;
+                _clock.Apply();
+            }
+            _dim.Apply(); _panel.Apply(); _close.Apply(); _tiles[0]?.Apply(); _tiles[1]?.Apply();
         }
 
         static Vector2 Dp(Vector2 px) => new Vector2(px.x / UiPiece.PxPerDp, (Screen.height - px.y) / UiPiece.PxPerDp);

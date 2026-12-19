@@ -561,6 +561,11 @@ namespace SquishSquad.Creatures
         public void PlayMove(string move) { if (move != null) Tell(() => { try { RigHost.Native("playMove", _id, _key, move); } catch (Exception e) { Debug.LogWarning("[NativeRig] play " + move + ": " + e.Message); } }); }
         /// <summary>The move it's in now (a walk's own key while it walks; the rig's state otherwise).</summary>
         public string MoveNow() { if (_gone) return null; try { return RigHost.Native("moveNow", _id).O as string; } catch (Exception) { return null; } }
+        /// <summary>Squish 2D's anger (RigHost.HoldState): 0 no hold, 1 holding a spot, 2 held too long and broken free.
+        /// Ask it after the step (AfterStep): it waits for a step that's running.</summary>
+        public int HoldState() { if (_gone || RigThread.Busy) return 0; try { return RigHost.HoldState(_id); } catch (Exception) { return 0; } }
+        /// <summary>The finger moved on: the held-too-long clock starts over (RigHost.Calm).</summary>
+        public void Calm() { if (!_gone) Tell(() => { try { RigHost.Calm(_id); } catch (Exception) { } }); }
         /// <summary>A border look of its own (0-4) whatever config/roster says (RigLooks): the yard posters' 3.</summary>
         public void Look(int n) => Tell(() => { try { RigHost.Native("look", _id, n); } catch (Exception) { } });
 
