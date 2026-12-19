@@ -210,7 +210,9 @@ namespace SquishSquad.Games.Yard.View
             {
                 List<long> gone = null; int keep = SquishSquad.App.PerfLab.TileKeep;
                 foreach (var kv in s.Tiles) if (now - kv.Value.Seen > keep) (gone ??= new List<long>()).Add(kv.Key);
+                long pf = SquishSquad.App.PerfLog.Mark();
                 if (gone != null) foreach (var k in gone) { FreeTile(s.Tiles[k]); s.Tiles.Remove(k); }
+                if (gone != null) SquishSquad.App.PerfLog.Add("yard: tiles freed", pf);
             }
             return all;
         }
@@ -222,20 +224,30 @@ namespace SquishSquad.Games.Yard.View
             if (!Touches(s.Scene.Root.Children, cell)) { s.Tiles[Key(x, y)] = new Tile { Empty = true, Seen = now }; return true; }
             if (!draw) return false;
             Drawn++;
-            t = new Tile { Seen = now, Rt = VectorRenderer.Plain(T, T, "yard world") };
+            long pt = SquishSquad.App.PerfLog.Mark();   // (round 6: a tile's cost, Slide)
+            // (round 6, 2026-12-19) a tile let go is kept (its texture and its quad) for the next one: Slide's ride makes and
+            // drops a few tiles a second, each a new texture, GameObject, MeshFilter and MeshRenderer
+            t = Spare();
+            if (t == null)
+            {
+                t = new Tile { Rt = VectorRenderer.Plain(T, T, "yard world") };
+                var ngo = new GameObject("tile");
+                ngo.AddComponent<MeshFilter>().sharedMesh = Quad();
+                t.Mr = ngo.AddComponent<MeshRenderer>();
+                if (_show == null) { _show = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { hideFlags = HideFlags.HideAndDontSave }; _show.EnableKeyword("SHOW_CLIP"); }
+                t.Mr.sharedMaterial = _show;
+            }
+            t.Seen = now;
             if (_renderer == null || !_renderer.Alive) _renderer = new VectorRenderer();
             _renderer.Images.Clear();
             _renderer.RenderBaked(s.Scene, t.Rt, 4, x * In - Gutter, y * In - Gutter, true);
             s.Tiles[Key(x, y)] = t;
-            var go = new GameObject("tile");
+            var go = t.Mr.gameObject;
             go.transform.SetParent(_go.transform, false);
             go.transform.localPosition = new Vector3(x * In, -y * In, 0);
-            go.AddComponent<MeshFilter>().sharedMesh = Quad();
-            t.Mr = go.AddComponent<MeshRenderer>();
-            if (_show == null) { _show = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { hideFlags = HideFlags.HideAndDontSave }; _show.EnableKeyword("SHOW_CLIP"); }
-            t.Mr.sharedMaterial = _show;
             if (_order != int.MinValue) Look(t);
             t.Mr.enabled = ReferenceEquals(s, _now);
+            SquishSquad.App.PerfLog.Add("yard: tile made", pt);
             return true;
         }
 
@@ -265,9 +277,33 @@ namespace SquishSquad.Games.Yard.View
 
         static void FreeTile(Tile t)
         {
+            if (t.Mr != null && t.Rt != null && _spares.Count < SpareMost)
+            {
+                if (_spareRoot == null) { _spareRoot = new GameObject("yard tile spares"); _spareRoot.SetActive(false); }
+                t.Mr.enabled = false; t.Mr.transform.SetParent(_spareRoot.transform, false);
+                _spares.Push((t.Rt, t.Mr));
+                return;
+            }
             if (t.Mr != null) UnityEngine.Object.Destroy(t.Mr.gameObject);
             if (t.Rt != null) { t.Rt.Release(); UnityEngine.Object.Destroy(t.Rt); }
         }
+        // (24 tiles of 1 MB at most: Slide's tiles alive were ~160-225 a ride)
+        const int SpareMost = 24;
+        static readonly Stack<(RenderTexture rt, MeshRenderer mr)> _spares = new Stack<(RenderTexture, MeshRenderer)>();
+        static GameObject _spareRoot;
+        static Tile Spare()
+        {
+            while (_spares.Count > 0)
+            {
+                var (rt, mr) = _spares.Pop();
+                if (rt != null && mr != null && rt.IsCreated()) return new Tile { Rt = rt, Mr = mr };
+                if (mr != null) UnityEngine.Object.Destroy(mr.gameObject);
+                if (rt != null) { rt.Release(); UnityEngine.Object.Destroy(rt); }
+            }
+            return null;
+        }
+        /// <summary>The kept tiles let go (a yard game's end).</summary>
+        public static void DropSpares() { while (_spares.Count > 0) { var (rt, mr) = _spares.Pop(); if (mr != null) UnityEngine.Object.Destroy(mr.gameObject); if (rt != null) { rt.Release(); UnityEngine.Object.Destroy(rt); } } }
         void Free(Set s) { if (s == null) return; foreach (var t in s.Tiles.Values) FreeTile(t); s.Tiles.Clear(); }
         public void Dispose() { Free(_now); Free(_next); _now = _next = null; if (_go != null) UnityEngine.Object.Destroy(_go); _go = null; }
     }

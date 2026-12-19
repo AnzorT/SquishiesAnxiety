@@ -103,7 +103,9 @@ namespace SquishSquad.Games.Yard.View
             int now = Time.frameCount;
             _segs.Clear(); _nested.Clear(); _segIds.Clear(); _occ.Clear();
             _curLayer = layer; _curSuk = suk;
+            long pw = SquishSquad.App.PerfLog.Mark();   // (round 6: the walk and the drawing timed apart, Slide)
             Walk(kids, Affine.Identity, "", "", 0, 1, now, "L" + i);
+            SquishSquad.App.PerfLog.Add("yard: sprites walk", pw);
             // (2026-12-09) the <defs> inside groups of every layer, the others' as last walked: Slide's pool keeps its
             // gradients in one inside its back layer, and its front layer's tubes use them too (drawn with no paint: the
             // pool's three tubes were never seen on the phone)
@@ -118,7 +120,9 @@ namespace SquishSquad.Games.Yard.View
                 if (!ReferenceEquals(defs, _defsIn) || !ReferenceEquals(_nestedAll, _nestedIn)) { _defsIn = defs; _nestedIn = _nestedAll; _defsOut = defs + _nestedAll; }
                 defs = _defsOut;
             }
+            long pd = SquishSquad.App.PerfLog.Mark();
             foreach (var s in _segs) Draw(s, defs, defsFor, ref order, layer, suk, clip, clipR, now);
+            SquishSquad.App.PerfLog.Add("yard: sprites drawn", pd);
         }
 
         string _defsIn, _nestedIn, _defsOut, _nestedAll;
@@ -226,7 +230,7 @@ namespace SquishSquad.Games.Yard.View
         {
             foreach (var p in _pics.Values) if (p.P != null) UnityEngine.Object.Destroy(p.P.gameObject);
             foreach (var w in _worlds.Values) w.Dispose();
-            _worlds.Clear();
+            _worlds.Clear(); YardWorldPic.DropSpares();
             _pics.Clear(); _nodes.Clear(); _given.Clear(); Keep.Clear();
             _paths.Clear(); _keys.Clear(); _pend.Clear(); _keptIds.Clear(); YardWorldPic.HoldSwap = false;
             _defsIn = _nestedIn = _defsOut = _nestedAll = null; _nestedBy.Clear();
@@ -505,11 +509,15 @@ namespace SquishSquad.Games.Yard.View
                     if (!_worlds.TryGetValue(s.Key, out var w)) { _worlds[s.Key] = w = new YardWorldPic(_root, "yard world " + s.Key); _nNew++; }
                     w.Used = now;
                     if (!ReferenceEquals(w.Src, s.Markup) || !ReferenceEquals(w.SrcDefs, defs)) { w.Src = s.Markup; w.SrcDefs = defs; w.DefsUsed = defsFor(defs, s.Markup); }
+                    long ps = SquishSquad.App.PerfLog.Mark();   // (round 6: Slide's drawing split up)
                     w.Show(s.Markup, w.DefsUsed, wx * suk * UiPiece.PxPerDp, _segIds, s.IdA, s.IdN);
+                    SquishSquad.App.PerfLog.Add("yard: world show", ps);
                     var winv = s.M.Inverse();
                     var wv = SquishSquad.Vector.Box.Empty;
                     wv.Add(winv.Apply(new Vec2(0, 0))); wv.Add(winv.Apply(new Vec2(780, 0))); wv.Add(winv.Apply(new Vec2(780, 360))); wv.Add(winv.Apply(new Vec2(0, 360)));
+                    long pp = SquishSquad.App.PerfLog.Mark();
                     w.Place(layer * Affine.ScaleBy(suk, suk) * s.M, wv, order++, (float)s.Opacity, clip, clipR);
+                    SquishSquad.App.PerfLog.Add("yard: world place", pp);
                     w.Path = s.Path; w.PathM = s.PathM; w.M = s.M;
                     // (what it shows: its drawn set's elements; the segment's others wait for it)
                     var shows = w.NowIds;
@@ -518,6 +526,7 @@ namespace SquishSquad.Games.Yard.View
                     return;
                 }
             }
+            long pk = SquishSquad.App.PerfLog.Mark();
             if (!_pics.TryGetValue(s.Key, out var pic))
             {
                 pic = new Pic { P = UiPiece.Create(_root, "yard pic " + s.Key, order) };
@@ -545,8 +554,13 @@ namespace SquishSquad.Games.Yard.View
             var vis = SquishSquad.Vector.Box.Empty;
             vis.Add(inv.Apply(new Vec2(0, 0))); vis.Add(inv.Apply(new Vec2(780, 0))); vis.Add(inv.Apply(new Vec2(780, 360))); vis.Add(inv.Apply(new Vec2(0, 360)));
             // (the defs it uses: worked out again only when its markup or the layer's defs changed)
+            long pq = SquishSquad.App.PerfLog.Mark();
             bool same = pic.Markup != null && string.Equals(pic.Markup, s.Markup, StringComparison.Ordinal);
-            string used = same && string.Equals(pic.DefsAll, defs, StringComparison.Ordinal) ? pic.Defs : defsFor(defs, s.Markup);
+            bool sameDefs = same && string.Equals(pic.DefsAll, defs, StringComparison.Ordinal);
+            SquishSquad.App.PerfLog.Add("yard: pic same?", pq);
+            long pu = SquishSquad.App.PerfLog.Mark();
+            string used = sameDefs ? pic.Defs : defsFor(defs, s.Markup);
+            SquishSquad.App.PerfLog.Add("yard: pic defs", pu);
             pic.DefsAll = defs;
             bool small = s.Small && (Smalls || s.Own) && !pic.Big;
             if (small && pic.Cut && same) { pic.Big = true; small = false; }   // (it's bigger than that)
@@ -574,9 +588,12 @@ namespace SquishSquad.Games.Yard.View
                 pic.Vw *= w2 / w; pic.Vh *= h2 / h; w = w2; h = h2;
                 var svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + UiSvg.F(w) + "\" height=\"" + UiSvg.F(h) + "\" viewBox=\"" + UiSvg.F(pic.Vx) + " " + UiSvg.F(pic.Vy) + " " + UiSvg.F(pic.Vw) + " " + UiSvg.F(pic.Vh)
                     + "\" preserveAspectRatio=\"none\" overflow=\"visible\"><defs>" + used + "</defs>" + s.Markup + "</svg>";
+                long pv = SquishSquad.App.PerfLog.Mark();
                 pic.P.SetSvg(svg, (float)w, (float)h, 0);
+                SquishSquad.App.PerfLog.Add("yard: pic set", pv);
                 Drew++;
             }
+            SquishSquad.App.PerfLog.Add("yard: pic branch", pk);
             if (Held && pic.P.ToCome) Pending = true;   // (behind the sheet: PieceStage)
             // the picture's dp (its units × S0 × suk from its region's corner) → the layer's dp → the screen
             pic.X = M * Affine.Translate(pic.Vx, pic.Vy) * Affine.ScaleBy(1 / (pic.S0 * suk), 1 / (pic.S0 * suk));

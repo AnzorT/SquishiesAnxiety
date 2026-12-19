@@ -97,6 +97,7 @@ static partial class Program
             if (!land && f % 300 == 0)
             {
                 Console.WriteLine($"  {f,5} {ph,-6} new world pictures {newPics,4}, tiles drawn {tilesDrawn,4} ({tilesDrawn / 300.0:0.0} a frame), a tile late in {late,3} frames, tiles alive max {maxLive,4} (~{maxLive} MB), pictures redrawn {picDraws,4} ({picPx / 1e6:0.0} Mpx), shapes thread behind {YardWorldPic.QueueMs:0} ms, YardSprites {frameMs / 300:0.0} ms a frame (worst {worstMs:0}) on the PC; allocated a frame: step {aStep / 300 / 1024} KB, stage read {aRead / 300 / 1024} KB, YardSprites {aCut / 300 / 1024} KB");
+                lock (SquishSquad.App.PerfLog.Ms) { Console.WriteLine("        parts a frame: " + string.Join(", ", SquishSquad.App.PerfLog.Ms.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value / 300:0.00} ms"))); SquishSquad.App.PerfLog.Ms.Clear(); }
                 aStep = aRead = aCut = 0;
                 tilesDrawn = late = newPics = maxLive = picDraws = 0; picPx = 0; frameMs = 0; worstMs = 0;
             }
@@ -130,6 +131,8 @@ namespace SquishSquad.App
         public static bool MoveGrow = Environment.GetEnvironmentVariable("YARD_MOVEGROW") == "1";
         public static bool BornGroup = Environment.GetEnvironmentVariable("YARD_BORN") != "0";
         public static float MoveScale = float.TryParse(Environment.GetEnvironmentVariable("YARD_MOVESCALE"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms) ? ms : 0.5f; }
+    // (round 6: YardSprites times its walk and its drawing; nothing is logged here)
+    public static class PerfLog { public static readonly Dictionary<string, double> Ms = new Dictionary<string, double>(); public static long Mark() => System.Diagnostics.Stopwatch.GetTimestamp(); public static void Add(string part, long t0) => AddMs(part, (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency); public static void AddMs(string part, double ms) { lock (Ms) Ms[part] = (Ms.TryGetValue(part, out var x) ? x : 0) + ms; } }
 }
 
 namespace SquishSquad.Ui
@@ -158,6 +161,7 @@ namespace SquishSquad.Games.Yard.View
     {
         const int T = 512, Gutter = 2, In = T - 2 * Gutter;
         public static int Drawn; public const int Budget = 3; public static bool Missing;
+        public static void DropSpares() { }   // (round 6: the phone keeps 24 tiles for reuse; nothing here)
         public static bool HoldSwap; public static int HeldCount;
         const int HoldMax = 20;
         // (the sim's) the clock, the shapes thread's queue, counts
