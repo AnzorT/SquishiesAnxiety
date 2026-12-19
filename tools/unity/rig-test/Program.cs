@@ -55,6 +55,7 @@ static partial class Program
         if (args.Length > 0 && args[0] == "foldrig") return FoldRig(args);
         if (args.Length > 0 && args[0] == "cntalloc") return CntAlloc(args);
         if (args.Length > 0 && args[0] == "allocall") return AllocAll(args);
+        if (args.Length > 0 && args[0] == "rxcheck") return RxCheck(args);
         if (args.Length > 0 && args[0] == "globalsize") return GlobalSize(args);
         if (args.Length > 0 && args[0] == "layers") return LayerCount(args);
         if (args.Length > 0 && args[0] == "first") return First(args);

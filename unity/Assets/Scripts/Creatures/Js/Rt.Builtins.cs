@@ -866,7 +866,7 @@ namespace SquishSquad.Creatures.Js
             };
             Ctor("RegExp", 2, make, P, (f, n, a, b, c, d, r) => make(default, n, a, b, c, d, r));
             Def(P, "exec", 1, (s, n, a, b, c, d, r) => ThisRe(s).Exec(ToStr(a)));
-            Def(P, "test", 1, (s, n, a, b, c, d, r) => !ThisRe(s).Exec(ToStr(a)).IsNullish);
+            Def(P, "test", 1, (s, n, a, b, c, d, r) => ThisRe(s).Test(ToStr(a)));
             Def(P, "toString", 0, (s, n, a, b, c, d, r) => "/" + ThisRe(s).Source + "/" + ThisRe(s).Flags);
             DefGet(P, "source", (s, n, a, b, c, d, r) => ThisRe(s).Source);
             DefGet(P, "flags", (s, n, a, b, c, d, r) => ThisRe(s).Flags);
