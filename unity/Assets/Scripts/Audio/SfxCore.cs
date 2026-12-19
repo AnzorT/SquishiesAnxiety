@@ -13,6 +13,8 @@
 // Music: 0.3 x the track's gain (Velvet Map Study: 0.5) = 0.15; fades in over 1200 ms and out over 900 ms in 50 ms
 // steps; the same track asked again keeps playing. Both switches (Settings) are kept in soundSettings.json on the
 // device, `{"effects":true,"music":true}`, and nothing plays while the app is in the background.
+// (2026-12-19, the user) "theme" is the menu's playlist: its songs one after the other (1, 2 ... 5, then 1 again), and
+// MusicAway pauses it, faded out, where the menu's music isn't wanted, and plays it on from the same spot, faded in.
 // Plain C#: the host (UnityAudio) gives it a player and the clock.
 using System;
 using System.Collections.Generic;
@@ -36,6 +38,18 @@ namespace SquishSquad.Audio
 
         public static double VolumeOf(string name) => MusicVolume * (TrackGain.TryGetValue(name, out var g) ? g : 1);
 
+        /// <summary>A track that is a list of songs played in turn, round and round (the user, 2026-12-19: the menu's
+        /// songs 1..5, "once we get to the last song, loop it all back"). Song 1 is the old theme, Velvet Map Study; the
+        /// five are within 1 dB of each other (EBU R128: -12.4 .. -13.2 LUFS), so they share its gain.</summary>
+        public static readonly IReadOnlyDictionary<string, string[]> Playlists = new Dictionary<string, string[]>
+        {
+            { "theme", new[] { "music/velvet_map_study.mp3", "music/main_menu_2.mp3", "music/main_menu_3.mp3", "music/main_menu_4.mp3", "music/main_menu_5.mp3" } },
+        };
+        /// <summary>The fades as the menu's music goes away and comes back (MusicAway): slower than a track's change.</summary>
+        public const double AwayFadeOutMs = 1500, BackFadeInMs = 1500;
+        /// <summary>How often a playlist's song is checked for its end.</summary>
+        public const double SongCheckMs = 250;
+
         // ---- state ---------------------------------------------------------------------------------------------------
         readonly ISoundBackend _p;
         readonly JsTimers _t;
@@ -55,6 +69,7 @@ namespace SquishSquad.Audio
             public string Name;
             public int Sound;
             public bool Stopped;
+            public string[] Songs;   // a playlist's songs (null: one looping file)
         }
 
         public bool EffectsOn { get; private set; } = true;
@@ -66,6 +81,10 @@ namespace SquishSquad.Audio
         readonly List<LoopHandle> _loops = new List<LoopHandle>();
         Track _track;
         string _want;
+        bool _away;                                          // the menu's music paused (MusicAway)
+        readonly Dictionary<string, int> _song = new Dictionary<string, int>();   // a playlist's song now
+        readonly Dictionary<int, double> _vol = new Dictionary<int, double>();    // each sound's volume as last set
+        int _songTimer;
         readonly Dictionary<int, int> _fading = new Dictionary<int, int>();   // sound -> interval
         readonly List<Action<bool, bool>> _listeners = new List<Action<bool, bool>>();
         int _budget = MaxLoaded;
@@ -259,12 +278,13 @@ namespace SquishSquad.Audio
             if (_fading.TryGetValue(sound, out var prev)) _t.Clear(prev);
             int steps = Math.Max(1, (int)Math.Floor(ms / FadeStepMs + 0.5));
             int i = 0;
-            _p.SetVolume(sound, from);
+            _p.SetVolume(sound, from); _vol[sound] = from;
             int timer = 0;
             timer = _t.SetInterval(() =>
             {
                 i++;
-                _p.SetVolume(sound, power == 1 ? from + ((to - from) * i) / steps : from + (to - from) * Math.Pow((double)i / steps, power));
+                double v = power == 1 ? from + ((to - from) * i) / steps : from + (to - from) * Math.Pow((double)i / steps, power);
+                _p.SetVolume(sound, v); _vol[sound] = v;
                 if (i >= steps)
                 {
                     _t.Clear(timer);
@@ -281,20 +301,70 @@ namespace SquishSquad.Audio
             _track = null;
             if (tr == null) return;
             tr.Stopped = true;
-            if (tr.Sound != 0) Fade(tr.Sound, VolumeOf(tr.Name), 0, FadeOutMs, () => _p.Unload(tr.Sound));
+            if (tr.Sound == 0) return;
+            int s = tr.Sound;
+            // (from where it is: a track paused away is silent already)
+            if (_away) { _p.Unload(s); _vol.Remove(s); return; }
+            Fade(s, _vol.TryGetValue(s, out var v) ? v : VolumeOf(tr.Name), 0, FadeOutMs, () => { _p.Unload(s); _vol.Remove(s); });
         }
 
         void StartTrack(string name, double fadeInMs, double fadePower)
         {
             SetMode();
-            var tr = new Track { Name = name };
+            var tr = new Track { Name = name, Songs = Playlists.TryGetValue(name, out var l) && l.Length > 0 ? l : null };
             _track = tr;
-            var s = _p.Create(_music[name], new SoundInit { ShouldPlay = Active, Looping = true, Volume = 0, Rate = 1 });
+            int at = tr.Songs != null && _song.TryGetValue(name, out var n) ? n % tr.Songs.Length : 0;
+            _song[name] = at;
+            var file = tr.Songs != null ? tr.Songs[at] : _music[name];
+            // (away: made paused and silent, it plays from its start when the menu's music comes back)
+            var s = _p.Create(file, new SoundInit { ShouldPlay = Active && !_away, Looping = tr.Songs == null, Volume = 0, Rate = 1 });
             if (s == 0) return;
             if (tr.Stopped) { _p.Unload(s); return; }
             tr.Sound = s;
-            Fade(s, 0, VolumeOf(name), fadeInMs, null, fadePower);
+            _vol[s] = 0;
+            if (_away) _p.Pause(s);
+            else Fade(s, 0, VolumeOf(name), fadeInMs, null, fadePower);
+            if (tr.Songs != null && _songTimer == 0 && _p is ISoundEnds) _songTimer = _t.SetInterval(NextSong, SongCheckMs);
         }
+
+        // a playlist's song played to its end: the next one, from its start, at the track's volume (each song's own
+        // start and end are the fade)
+        void NextSong()
+        {
+            var tr = _track;
+            if (tr == null || tr.Songs == null) { _t.Clear(_songTimer); _songTimer = 0; return; }
+            if (tr.Sound == 0 || _away || !Active || !(_p is ISoundEnds e) || !e.Ended(tr.Sound)) return;
+            _p.Unload(tr.Sound); _vol.Remove(tr.Sound);
+            int at = (_song.TryGetValue(tr.Name, out var n) ? n + 1 : 1) % tr.Songs.Length;
+            _song[tr.Name] = at;
+            var s = _p.Create(tr.Songs[at], new SoundInit { ShouldPlay = true, Looping = false, Volume = VolumeOf(tr.Name), Rate = 1 });
+            tr.Sound = s;
+            if (s != 0) _vol[s] = VolumeOf(tr.Name);
+        }
+
+        /// <summary>The menu's music away (true: faded out over AwayFadeOutMs, then paused where it is) or back (false:
+        /// played on from that spot, faded in over BackFadeInMs). The user, 2026-12-19: "when i go to a different screen
+        /// that is not the main menu or the game park and the gamepark's minigames menus, i want the music to slowly fade
+        /// away and once we go back to these menus we will play back the audio from the same spot that it finished with
+        /// fading back in".</summary>
+        public void MusicAway(bool away)
+        {
+            if (away == _away) return;
+            _away = away;
+            var tr = _track;
+            if (tr == null || tr.Sound == 0) return;
+            int s = tr.Sound;
+            double now = _vol.TryGetValue(s, out var v) ? v : VolumeOf(tr.Name);
+            if (away) Fade(s, now, 0, AwayFadeOutMs, () => { if (_away && _track == tr && tr.Sound == s) _p.Pause(s); });
+            else
+            {
+                if (Active) _p.Play(s);
+                Fade(s, now, VolumeOf(tr.Name), BackFadeInMs, null);
+            }
+        }
+
+        /// <summary>Whether the menu's music is away now (MusicAway).</summary>
+        public bool Away => _away;
 
         /// <summary>sfx.music(name): the track to play (null = none); the one playing keeps playing. A track that starts
         /// fades in over `fadeInMs` (sfx.js: 1200), its volume following progress^`fadePower` (sfx.js: 1, a straight line).</summary>
@@ -381,7 +451,7 @@ namespace SquishSquad.Audio
             if (active == Active) return;
             Active = active;
             var sounds = new List<int>();
-            if (_track != null && _track.Sound != 0) sounds.Add(_track.Sound);
+            if (_track != null && _track.Sound != 0 && !(_away && active && !_fading.ContainsKey(_track.Sound))) sounds.Add(_track.Sound);
             if (EffectsOn) foreach (var h in _loops) if (h.Sound != 0) sounds.Add(h.Sound);
             foreach (var s in sounds)
                 if (active) _p.Play(s);

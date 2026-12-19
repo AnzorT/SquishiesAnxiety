@@ -133,6 +133,22 @@ namespace SquishSquad.Creatures.Js
             if (l == null || l.Count == 0) return Array.Empty<string>();
             var o = new string[l.Count]; for (int i = 0; i < l.Count; i++) o[i] = Rt.ToStr(l.At(i)); return o;
         });
+        /// <summary>A move's length in ms (RiveRig.STATES[move@key], else STATES[move]: its `dur`), -1 if the creature has no
+        /// such move or it loops. Read once, not per frame (the intro's look: its prompt comes as the move ends).</summary>
+        public static double MoveMs(string move, string key) => RigThread.Run(() =>
+        {
+            var rr = Rt.G("RiveRig");
+            if (rr.IsNullish) return -1.0;
+            var st = Rt.Get(rr, "STATES");
+            if (st.IsNullish) return -1.0;
+            var m = key != null ? Rt.Get(st, move + "@" + key) : default;
+            if (m.IsNullish) m = Rt.Get(st, move);
+            if (m.IsNullish) return -1.0;
+            var d = Rt.Get(m, "dur");
+            if (d.IsNullish) return -1.0;
+            double ms = Rt.ToNum(d);
+            return double.IsNaN(ms) || ms <= 0 ? -1.0 : ms;
+        });
         /// <summary>The creature's body box at rest [x, y, w, h] (native-host.js restBox), null until it's drawn.</summary>
         public static double[] RestBox(int id) => RigThread.Run(() =>
         {

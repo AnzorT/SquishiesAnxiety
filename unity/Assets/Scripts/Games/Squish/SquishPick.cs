@@ -13,8 +13,10 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Squish
 {
-    public sealed class SquishPick : MonoBehaviour
+    public sealed class SquishPick : MonoBehaviour, SquishSquad.Audio.IMenuMusicPlace
     {
+        /// <summary>The 2D / 3D choice is the game's menu, over the park: the menu's music plays on (MenuScreen.FollowMusic).</summary>
+        public bool MenuMusic => true;
         public Action<bool> OnPick;
         public Action OnCancel;
 

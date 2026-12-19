@@ -17,15 +17,24 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Yard.View
 {
-    /// <summary>Where the game's frame is: the page at K dp a pu (screen height / 393), the frame in its middle (.mm-gp.land
-    /// .mid: 6 px padding, the frame 100% high, 780 / 360 wide, centred).</summary>
+    /// <summary>Where the game's frame is: the page at K dp a pu (screen height / 393), the frame (the game's 780 x 360 stage)
+    /// full screen (2026-12-19, the user: "the mini games are all inside a yellow border, not full screen", every game):
+    /// no padding, no ring, no rounded corners. A screen a little wider than the stage (20:9) is filled by the stage made
+    /// a little bigger (at most Cover more: its top and bottom just past the screen's edges), one further off has the
+    /// stage as big as it holds, centred, on the frame's colour. On the A16 (19.5:9) the stage is the screen.</summary>
     public sealed class YardGeom
     {
         public readonly double K, SW, SH, PW, FX, FY, FW, FH;
+        /// <summary>The frame's corners (page px): square, full screen.</summary>
+        public const double Round = 0;
+        /// <summary>How much bigger than "as big as the screen holds" the stage may be made to leave no bars.</summary>
+        public const double Cover = 1.05;
         public YardGeom(double screenWdp, double screenHdp)
         {
             SW = screenWdp; SH = screenHdp; K = screenHdp / 393.0; PW = screenWdp / K;
-            FY = 6; FH = 393 - 12; FW = FH * 780 / 360; FX = (PW - FW) / 2;
+            double fit = Math.Min(393.0 / 360, PW / 780), fill = Math.Max(393.0 / 360, PW / 780);
+            double s = fill <= fit * Cover ? fill : fit;
+            FW = 780 * s; FH = 360 * s; FX = (PW - FW) / 2; FY = (393 - FH) / 2;
         }
         /// <summary>1cqh: a hundredth of the frame's height (pu).</summary>
         public double Cq => FH / 100;
@@ -119,19 +128,15 @@ namespace SquishSquad.Games.Yard.View
         Affine Press(string id, double cx, double cy) => Held == id ? About(cx, cy, 0.92) : Affine.Identity;
 
         // ---- the frame ----------------------------------------------------------------------------------------------
-        /// <summary>The ring round the frame (.mm-gp .mid .yg-frame: 4 px gold, 6 px brown, a drop 14 / 30) and its own
-        /// background (#eaf7ff, 26 px corners).</summary>
+        /// <summary>The frame's own background (#eaf7ff) over the whole screen (2026-12-19: full screen, no gold and brown
+        /// ring, no drop: was .mm-gp .mid .yg-frame).</summary>
         public YardDraw Frame(string inside = "#eaf7ff")
         {
-            double w = G.FW, h = G.FH;
-            return Svg("frame|" + inside, G.FX, G.FY, w, h, u => u.Box(0, 0, (float)w, (float)h, new BoxStyle
-            {
-                Background = inside, Radius = 26,
-                Shadows = new[] { new Shadow("#ffd76a", 0, 0, 0, 4), new Shadow("#6b4426", 0, 0, 0, 6), new Shadow("rgba(0,0,0,0.45)", 0, 14, 30) },
-            }), 60);
+            double x = Math.Min(0, G.FX), y = Math.Min(0, G.FY), w = Math.Max(G.PW, G.FW), h = Math.Max(393, G.FH);
+            return Svg("frame|" + inside, x, y, w, h, u => u.Box(0, 0, (float)w, (float)h, new BoxStyle { Background = inside }), 0);
         }
-        /// <summary>The frame's clip (26 px corners), in stage units: what the game's layers are cut to.</summary>
-        public string ClipPath(string id) => $"<clipPath id=\"{id}\"><path d=\"{UiSvg.RRect(0, 0, 780, 360, Rx(26 / G.Su))}\"/></clipPath>";
+        /// <summary>The frame's clip (YardGeom.Round corners), in stage units: what the game's layers are cut to.</summary>
+        public string ClipPath(string id) => $"<clipPath id=\"{id}\"><path d=\"{UiSvg.RRect(0, 0, 780, 360, Rx(YardGeom.Round / G.Su))}\"/></clipPath>";
         static float[] Rx(double r) => new[] { (float)r, (float)r, (float)r, (float)r };
 
         // ---- the HUD -------------------------------------------------------------------------------------------------
@@ -804,7 +809,7 @@ namespace SquishSquad.Games.Yard.View
         void Picker(List<YardDraw> o, YardUi u, double now)
         {
             var I = u.IntroSheet;
-            o.Add(Svg("pdim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = 26 }), 0));
+            o.Add(Svg("pdim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = (float)YardGeom.Round }), 0));
             double d = 10 * Cq, bx = G.FX + 3 * Cq, by = G.FY + 3 * Cq;
             o.Add(Svg("pback", bx, by, d, d, s => { Orb(s, 0, 0); return s; }, 12, 1, Press("pback", bx + d / 2, by + d / 2)));
             Hits.Add(("pback", bx, by, d, d));
@@ -960,7 +965,7 @@ namespace SquishSquad.Games.Yard.View
         void Result(List<YardDraw> o, YardUi u, double now)
         {
             var R = u.Res ?? new YardUi.Result();
-            o.Add(Svg("dim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = 26 }), 0));
+            o.Add(Svg("dim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.55)", Radius = (float)YardGeom.Round }), 0));
             double b = B85, padT = 3.6 * Cq, padB = 4.6 * Cq, padX = 6 * Cq;
             // the parts: the title (8.4cqh lettering, 1.42 high), the stars (11cqh, gap 2cqh; margin 2 / 1cqh), the score
             // (12cqh / 1), the sub (3.6cqh / 1.3, margin-top 1cqh), the coins (4.6cqh, the coin 6.6cqh; margin 2.4 / 3.6cqh),

@@ -17,8 +17,10 @@ using UnityEngine;
 namespace SquishSquad.Games.Shared
 {
     [DefaultExecutionOrder(-50)]   // (before the game's Update: a game's animations land on a ticker already at this frame)
-    public abstract class GameScreenHost : MonoBehaviour
+    public abstract class GameScreenHost : MonoBehaviour, SquishSquad.Audio.IMenuMusicPlace
     {
+        /// <summary>The menu's music plays on its hub and level map, not in a level (MenuScreen.FollowMusic).</summary>
+        public bool MenuMusic => Screen == null || Screen.View != "game";
         /// <summary>Back out of the screen (its back orb on the hub, Android's back): the screen is gone after this.</summary>
         public Action OnExit;
         /// <summary>BLITZ on the hub (Squish Sort: null, both containers). Unset: a note that it isn't in Unity yet.</summary>

@@ -32,6 +32,13 @@ namespace SquishSquad.Audio
         void SetMode();
     }
 
+    /// <summary>A player that can tell when a sound has played to its end (the menu's playlist: SfxCore NextSong).</summary>
+    public interface ISoundEnds
+    {
+        /// <summary>A sound that was playing (not paused, not looping) has reached its end and stopped.</summary>
+        bool Ended(int sound);
+    }
+
     /// <summary>The device file the switches are kept in (the app: documentDirectory/soundSettings.json).</summary>
     public interface ISettingsFile
     {

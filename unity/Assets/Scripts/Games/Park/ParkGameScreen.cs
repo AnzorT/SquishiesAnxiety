@@ -10,10 +10,12 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class ParkGameScreen : ScreenViewHost, SquishSquad.Games.Shared.IStagedScreen
+    public sealed class ParkGameScreen : ScreenViewHost, SquishSquad.Games.Shared.IStagedScreen, SquishSquad.Audio.IMenuMusicPlace
     {
         string _id;
         ParkGameView _view;
+        /// <summary>The menu's music plays on its HOW TO PLAY sheet (the game's menu), not in a run (MenuScreen.FollowMusic).</summary>
+        public bool MenuMusic => _view == null || _view.Phase == "intro";
 
         // (round 5, 2026-12-18) its pictures drawn a few a frame under the menu's stand-in (Ui/PieceStage, as Squishdoku's hub):
         // drawn all in the first frame they were 100-170 ms of the A16's GPU (Hug It Out's and Who's Squished?'s openings,

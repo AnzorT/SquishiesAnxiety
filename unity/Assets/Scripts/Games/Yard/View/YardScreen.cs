@@ -166,7 +166,6 @@ namespace SquishSquad.Games.Yard.View
         string _game, _lastPhase; YardGameModel _gm;
         readonly Dictionary<object, Cr> _crs = new Dictionary<object, Cr>();
         readonly Dictionary<string, string> _layerMarkup = new Dictionary<string, string>();
-        UiPiece _bg; Texture2D _bgTex;
 
         sealed class Cr { public GameObject Root, Inner; public CreatureView V; public double S0; public bool Seen; }
         // a rig a game mounted (its host's <svg> on the stand-in), for CreatureView
@@ -263,8 +262,7 @@ namespace SquishSquad.Games.Yard.View
             // a move into the play without a tap seen (a game restarting itself): the cover over it as well (taps on
             // PLAY and the results' buttons arm it in GameInput, earlier)
             if (u.Phase == "play" && (_lastPhase == "intro" || _lastPhase == "result") && !_loadOn) ArmCover();
-            // the page's wood behind the frame, the frame and its ring
-            Backdrop();
+            // (the page's wood behind the frame: no longer drawn, the frame is full screen since 2026-12-19)
             // (2026-11-30: the sheet's and the game's each their own: the game's is drawn behind the sheet, Prepare; its shadow's blur
             //  over the whole screen was ~220 ms of the A15's GPU in PLAY's first frame)
             bool onSheet = u.Phase == "intro";
@@ -805,7 +803,7 @@ namespace SquishSquad.Games.Yard.View
             DropPiece("cam" + lid); _camFade.Remove(lid); _camK.Remove(lid);
         }
         void DropPiece(string id) { if (_p.TryGetValue(id, out var p)) { if (p != null) Destroy(p.gameObject); _p.Remove(id); } _wide.Remove(id); }
-        // the frame (the stage's 780 x 360, its corners 26 page px round) in world px, and its corners' radius
+        // the frame (the stage's 780 x 360, its corners YardGeom.Round page px round) in world px, and its corners' radius
         (Vector4 clip, float r) FrameClip(YardGeom g)
         {
             double suk = 780 * g.Su * g.K / 780;
@@ -813,7 +811,7 @@ namespace SquishSquad.Games.Yard.View
             float k = UiPiece.PxPerDp;
             Vector3 Wp(Vec2 p) => _root.TransformPoint(new Vector3((float)p.X * k, -(float)p.Y * k, 0));
             var a = Wp(layer.Apply(new Vec2(0, 0))); var b = Wp(layer.Apply(new Vec2(780 * suk, 360 * suk)));
-            var r = Wp(layer.Apply(new Vec2(26 / g.Su * suk, 0)));
+            var r = Wp(layer.Apply(new Vec2(YardGeom.Round / g.Su * suk, 0)));
             return (new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)), Mathf.Abs(r.x - a.x));
         }
 
@@ -832,18 +830,6 @@ namespace SquishSquad.Games.Yard.View
 
         readonly SquishSquad.Games.Yard.YardDefs _defsCut = new SquishSquad.Games.Yard.YardDefs();
         string DefsFor(string defs, string markup) => _defsCut.For(defs, markup);
-
-        void Backdrop()
-        {
-            if (_bgTex == null)
-            {
-                var b = Resources.Load<TextAsset>(YardPageLayout.Root + "bg.jpg");
-                if (b != null) { _bgTex = new Texture2D(2, 2, TextureFormat.RGB24, false) { name = "yard bg", hideFlags = HideFlags.HideAndDontSave }; _bgTex.LoadImage(b.bytes, true); Resources.UnloadAsset(b); }
-            }
-            if (_bg == null) _bg = UiPiece.Create(_root, "yard bg", O - 10);
-            _bg.Visible = _bgTex != null;
-            if (_bgTex != null) { _bg.SetPicture(_bgTex, _w / pk, _h / pk); _bg.Transform = Affine.Identity; }
-        }
 
         // a creature the game mounted: its host's box (% of the stage), its turn about (ox, oy) % of its box, drawn by
         // CreatureView from its rig's own tree on the stand-in
@@ -962,7 +948,7 @@ namespace SquishSquad.Games.Yard.View
                 //  thread is done, not waited for here)
                 if (_playWant != null && !RigThread.Busy && !(_loadOn && _loadMs < SquishSquad.Ui.Screens.LaunchLoading.FadeInMs)) OpenGame(_playWant);
                 if (_opening == null) PageInput(now); else Opening();
-                if (_game == null) { if (_bg != null) _bg.Visible = false; HideUnused(); DrawPage(now); return; }
+                if (_game == null) { HideUnused(); DrawPage(now); return; }
             }
             else if (!_staged) GameInput();
             // the one clock (the game's loop and its creatures), then what it says: once the step running now is done

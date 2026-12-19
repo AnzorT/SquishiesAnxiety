@@ -32,6 +32,7 @@ namespace SquishSquad.Menu
         MenuLayout.Weather _weather;
         float _w, _h;
         string _creatureKey;   // the player's creature (its own still, never Mittens', when it can't be animated: Build)
+        readonly string _playerKey;   // the player's creature, live or not (the intro's caption names it)
 
         // the current screen's geometry
         float _k, _ox, _oy;          // scene: px per viewBox unit and where viewBox (0, 0) lands
@@ -64,6 +65,7 @@ namespace SquishSquad.Menu
         {
             _rigGiven = rig;
             _creatureKey = liveCreature ? creatureKey : null;
+            _playerKey = creatureKey;
             _layout = layout;
             _root = new GameObject("Menu").transform;
             _root.SetParent(parent, false);
@@ -465,7 +467,7 @@ namespace SquishSquad.Menu
             var ht = _layout.hudText;
             if (ht == null || ht.pills == null || _layout.hud == null) return 1;
             float tabsRight = 0, rightLeft = R.px[0];
-            foreach (var p in _layout.hud)
+            foreach (var p in HudPieces())   // (the row as the menu shows it: re-spaced, MenuView.Hud.cs)
             {
                 var id = p.id ?? "";
                 if (id.StartsWith("tab-")) tabsRight = Mathf.Max(tabsRight, p.rect[0] + p.rect[2]);

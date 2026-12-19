@@ -208,6 +208,7 @@ namespace SquishSquad.Menu
         {
             ClosePage();   // (the Characters page / Level Pass, if open)
             CloseLevelUp();
+            if (_musicAway) { _musicAway = false; SquishSquad.Audio.Music.Away(false); }   // (the next menu starts with it back)
             _view?.Dispose();
             SquishSquad.Backend.OfflineWallet.Changed -= OfflineChanged;
             if (Instance == this) Instance = null;
@@ -996,6 +997,7 @@ namespace SquishSquad.Menu
             OpenDailyIfAsked();
             CheckLevelUp();
             TickBones();
+            FollowMusic();
             if (_game != null || _bones != null) return;   // (the game reads its own touches; the stand-in covers the menu)
             if (Screen.width != _w || Screen.height != _h) Rebuild();
             _view.Tick((Time.unscaledTime - _t0) * 1000f);
@@ -1010,6 +1012,27 @@ namespace SquishSquad.Menu
             _fpsFrames++;
             _fpsTime += Time.unscaledDeltaTime;
             if (_fpsTime >= 0.5f) { _fps = _fpsFrames / _fpsTime; _fpsFrames = 0; _fpsTime = 0f; }
+        }
+
+        // The menu's music (2026-12-19, the user): on the main menu, the Game Park and the park games' menus (their hubs,
+        // level maps, HOW TO PLAY: IMenuMusicPlace), faded away anywhere else (a game's level, the Shop, Settings, the
+        // Characters page, the house...) and played on from the same spot when the player is back. Told the music only
+        // when it changes (no allocation a frame).
+        bool _musicAway;
+        void FollowMusic()
+        {
+            bool menu;
+            if (_game != null) menu = _game is SquishSquad.Audio.IMenuMusicPlace m && m.MenuMusic;
+            else if (_bones != null) menu = true;   // (a park game's stand-in: its hub comes)
+            else if (_page != null || _view == null) menu = false;
+            else
+            {
+                var w = _view.Where;
+                menu = w == MenuView.Place.Home || w == MenuView.Place.ToPark || w == MenuView.Place.Park || w == MenuView.Place.ToHome;
+            }
+            if (menu == !_musicAway) return;
+            _musicAway = !menu;
+            SquishSquad.Audio.Music.Away(_musicAway);
         }
 
         bool _popupPress;

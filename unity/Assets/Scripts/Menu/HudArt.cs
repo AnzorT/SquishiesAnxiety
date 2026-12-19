@@ -95,16 +95,25 @@ namespace SquishSquad.Menu
         /// <summary>A pill's width (HUD px) for this number.</summary>
         public static float PillWidth(string text) => PillBorder * 2 + PadL + PadR + UiSvg.BoxWidth(text, PillText);
 
-        /// <summary>The top row's pills (HUD px, from the HUD's left; the HUD is `hudW` px wide): .mm-top right 30, the
-        /// gear, daily and trophy orbs 40 wide, gaps 7 plus their margins (10, 14, 26). (The daily challenges' orb, the
-        /// user, 2026-12-12: between the gear and the trophy, so the trophy and the pills are one orb further left.)</summary>
+        /// <summary>The top row's pills (HUD px, from the HUD's left; the HUD is `hudW` px wide): the gear RowEdge from the
+        /// right, the daily challenges' and the trophy orbs (40 wide), then the gem pill and the coin pill, RowGap between
+        /// each and the next (a pill's coin / gem picture counts: it reaches PillIconOut left of its pill). (The daily
+        /// challenges' orb, the user, 2026-12-12: between the gear and the trophy. The edges and the even gaps, the user,
+        /// 2026-12-19; it was .mm-top's right 30, gaps 7 plus their margins 10, 14, 26.)</summary>
         public static (float coinsX, float coinsW, float gemsX, float gemsW, float y) PillRow(float hudW, string coins, string gems)
         {
-            float right = hudW - 30 - 40 - (10 + 7) - OrbPitch - 40 - (14 + 7);
+            float right = hudW - RowEdge - OrbD - RowGap - OrbD - RowGap - OrbD - RowGap;
             float gw = PillWidth(gems), cw = PillWidth(coins);
-            float gx = right - gw, cx = gx - (26 + 7) - cw;
+            float gx = right - gw, cx = gx - PillIconOut - RowGap - cw;
             return (cx, cw, gx, gw, 9 + (40 - PillH) / 2);
         }
+
+        /// <summary>The top row (the user, 2026-12-19: "put the settings button more to the right side and the cribfluf
+        /// button more to the left side top both, and then also move the rest so that the padding between each buttons are
+        /// the same"): CRIBFLUF RowEdge from the left and the gear RowEdge from the right (were 22 and 30), and RowGap
+        /// between every button and the next, the tabs' row and the pills and orbs' row alike (were 12 between the tabs,
+        /// 17-21 between the orbs and pills). HUD px.</summary>
+        public const float RowEdge = 12, RowGap = 14, PillIconOut = 14;
 
         static string F(double v) => UiSvg.F(v);
 
@@ -142,6 +151,10 @@ namespace SquishSquad.Menu
             s.Close();
             return s;
         }
+
+        /// <summary>The wood pill's box (.mm-p.tip.v-vel: its rim, panel, stripes, shadows), `w` x `h` HUD px at the
+        /// group's own scale: the pills', and the intro's captions drawn in the app (MenuView.Intro TapCaption).</summary>
+        public static void WoodPill(UiSvg s, float w, float h) => PillBox(s, w, h);
 
         static void PillBox(UiSvg s, float w, float h) =>
             Body(s, w, h, PillBorder, 999, 22, "rgba(107,68,38,0.09)",
@@ -191,8 +204,8 @@ namespace SquishSquad.Menu
         // teeth, main-menu.js ICON.gear) and the daily challenges' orb (the user, 2026-12-12: "just like the achievements,
         // add an icon for daily challenges ... between the settings icon and the achievements").
         public const float OrbD = 40, OrbRim = 3, OrbIcon = 26;
-        /// <summary>One orb to the next in the top row (40 and a gap of 7 plus its 10 margin), HUD px.</summary>
-        public const float OrbPitch = 40 + 10 + 7;
+        /// <summary>One orb to the next in the top row (40 and the row's gap), HUD px.</summary>
+        public const float OrbPitch = OrbD + RowGap;
         /// <summary>How far the orb's picture reaches round its 40 x 40 box (the drop shadow: 6 down, 12 blur), HUD px.</summary>
         public const float OrbPad = 20;
         static readonly string[] OrbRimColors = { "#f8dcae", "#d9a066", "#a86e3a" };

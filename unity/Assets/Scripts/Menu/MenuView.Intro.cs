@@ -108,6 +108,9 @@ namespace SquishSquad.Menu
             public readonly List<(UiPiece p, IntroRain.Layer l)> Rain = new List<(UiPiece, IntroRain.Layer)>();
             public readonly Dictionary<string, SpriteRenderer> Caps = new Dictionary<string, SpriteRenderer>();
             public SpriteRenderer Skip, Tap;
+            public UiPiece TapCap;            // the first caption, "Tap <the creature> to wake up the house!", drawn here
+            public string Name;               // the player's creature's name (the menu's creature)
+            public double LookLen = -1;       // the look's length (the rig's move: RigHost.MoveMs), -1 until read
             public readonly List<(Transform pivot, SpriteRenderer sr)> Letters = new List<(Transform, SpriteRenderer)>();
             public double Tb = -1;            // the box tapped
             public int N;                     // rooms lit by squishes
@@ -220,7 +223,10 @@ namespace SquishSquad.Menu
             SquishSquad.App.PerfLog.Add("intro: world + rain", lap); lap = SquishSquad.App.PerfLog.Mark();
             // the overlay's pictures
             var ov = J["overlay"] as IDictionary<string, object>;
-            foreach (var kv in (IDictionary<string, object>)ov["captions"]) it.Caps[kv.Key] = OverlayPic("intro cap " + kv.Key, (IDictionary<string, object>)kv.Value, 52, true);
+            // (the first squish's caption is drawn here with the player's creature's name: TapCaption; its exported
+            // picture, "Squish Mittens ...", isn't loaded)
+            foreach (var kv in (IDictionary<string, object>)ov["captions"]) if (kv.Key != TapKey) it.Caps[kv.Key] = OverlayPic("intro cap " + kv.Key, (IDictionary<string, object>)kv.Value, 52, true);
+            it.Name = CreatureName(_playerKey);
             it.Skip = OverlayPic("intro skip", (IDictionary<string, object>)ov["skip"], 53, false, right: true);
             it.Tap = OverlayPic("intro tap", (IDictionary<string, object>)ov["tap"], 53, true);
             foreach (var o in (IList<object>)J["logo"])
@@ -328,13 +334,17 @@ namespace SquishSquad.Menu
         const double RestAfter = 700, RestGap = 280;
         double DawnAt => _intro.Tr + 1200;
         double PeekAt => DawnAt + 2800;
-        // The logo with the music (the user, 2026-12-12: "bring that music out earlier, bring it out after the music's
-        // lights audio finishes (exactly before the 1st letter of the words starts)"): its first letter as the music comes
-        // in. (intro.js: the peeks' end + 1100, about 2 s of near silence after the chimes.)
-        double LogoAt => MusicAt;
-        // the music comes in once the lights' sounds have rung out entirely (the user, 2026-12-08): the third room's chime,
-        // the rest of the house's three and the dawn's four notes (their lengths: MenuSynth.Seconds), and a breath after
-        double MusicAt
+        // The logo (the user, 2026-12-12: "bring that music out earlier, bring it out after the music's lights audio
+        // finishes (exactly before the 1st letter of the words starts)"): its first letter once the lights' sounds have
+        // rung out. (intro.js: the peeks' end + 1100, about 2 s of near silence after the chimes.)
+        double LogoAt => ChimesOut;
+        // The music (the menu's first song): 1.3 s after the last of the house's last three lights has come on (the user,
+        // 2026-12-19: "after the last 3 lights turn on wait 1.3 second and then start playing the 1st music song"; it came
+        // with the logo, once the lights' sounds had rung out).
+        double MusicAt => _intro.Tr + 2 * RestGap + 450 + 1300;
+        // the lights' sounds rung out entirely (the user, 2026-12-08): the third room's chime, the rest of the house's three
+        // and the dawn's four notes (their lengths: MenuSynth.Seconds), and a breath after
+        double ChimesOut
         {
             get
             {
@@ -389,6 +399,7 @@ namespace SquishSquad.Menu
                 foreach (var p in it.Peeks) p.Opacity = (float)f;
                 foreach (var (p, _) in it.Rain) p.Opacity = (float)f;
                 foreach (var c in it.Caps.Values) SetAlpha(c, Mathf.Min(c.color.a, (float)f));
+                if (it.TapCap != null) { it.TapCap.Opacity = Math.Min(it.TapCap.Opacity, (float)f); it.TapCap.Visible = it.TapCap.Opacity > 0; }
                 SetAlpha(it.Skip, Mathf.Min(it.Skip.color.a, (float)f)); SetAlpha(it.Tap, Mathf.Min(it.Tap.color.a, (float)f));
                 foreach (var l in it.Letters) SetAlpha(l.sr, Mathf.Min(l.sr.color.a, (float)f));
                 SetAlpha(it.Black, 0);
@@ -412,6 +423,7 @@ namespace SquishSquad.Menu
             if (it.Tb >= 0 && it.Cap == "box") Hush(it, it.Tb);
             if (SquishOn(t) && it.N == 0 && it.Cap != "squish0") Say(it, "squish0", it.SquishAt, true);
             if (it.Tb < 0 && t >= 5350 && ((t - 5350) % 3200) < 16 && t > 5400) it.PopAt = t;   // (the nudge every 3.2 s)
+            if (it.Tb >= 0 && it.TapCap == null && t >= it.Tb + 600) MakeTapCaption(it);   // (the box open: drawn seconds before it's shown)
             DrawCaptions(it, t);
             SetAlpha(it.Skip, (float)(TapToStart(t) || !it.CanSkip ? 0 : Math.Min(1, t / 450) * 0.92));
             if (TapToStart(t)) Once(it, "seen", () => MenuState.IntroSeen = true);   // (watched through: Skip from the next time)
@@ -445,7 +457,7 @@ namespace SquishSquad.Menu
             DrawRing(it, t, S);
             DrawFx(it, t, S);
             DrawPeeks(it, t, S);
-            // the music: once the lights' chimes are over, with the logo's first letter (MusicAt = LogoAt)
+            // the music: 1.3 s after the house's last light is on (MusicAt)
             if (it.Tr >= 0 && t >= MusicAt && !it.AwakeSent) { it.AwakeSent = true; it.Awake?.Invoke(); }
             DrawLogo(it, t);
             if (TapToStart(t))
@@ -468,6 +480,7 @@ namespace SquishSquad.Menu
             foreach (var p in it.Peeks) Kill(p.gameObject);
             foreach (var (p, _) in it.Rain) Kill(p.gameObject);
             foreach (var c in it.Caps.Values) Kill(c.gameObject);
+            if (it.TapCap != null) Kill(it.TapCap.gameObject);
             foreach (var l in it.Letters) Kill(l.pivot.gameObject);
             Kill(it.Skip.gameObject); Kill(it.Tap.gameObject); Kill(it.Black.gameObject); Kill(it.PicA.gameObject); Kill(it.PicB.gameObject);
             foreach (var r in it.Rest) Kill(r.gameObject);
@@ -486,17 +499,30 @@ namespace SquishSquad.Menu
         // say(): the shown caption fades out (.45 s) and the new one comes 300 ms later (.45 s ease), popping when asked
         static void Say(Intro it, string key, double at, bool pop) { if (it.Cap == key) return; it.CapOld = it.Cap; it.Cap = key; it.CapAt = at; if (pop) it.PopAt = at + 300; }
         static void Hush(Intro it, double at) { if (it.Cap == null) return; it.CapOld = it.Cap; it.Cap = null; it.CapAt = at; }
+        // a caption's opacity and its pop's scale now
+        static (double a, double sc) CapLook(Intro it, string key, double t)
+        {
+            double a = 0;
+            if (key == it.Cap) a = it.CapOld != null ? CssEaseT((t - it.CapAt - 300) / 450) : CssEaseT((t - it.CapAt) / 450);
+            else if (key == it.CapOld) a = 1 - CssEaseT((t - it.CapAt) / 450);
+            // .pop: scale(1.1) for 280 ms (cubic-bezier(.3,1.6,.5,1) .3 s each way), about its middle
+            double pp = t - it.PopAt, sc = 1;
+            if (key == it.Cap && pp >= 0 && pp < 580) sc = 1 + 0.1 * (pp < 280 ? Clamp01(pp / 300) : 1 - Clamp01((pp - 280) / 300));
+            return (a, sc);
+        }
         void DrawCaptions(Intro it, double t)
         {
+            if (it.TapCap != null)
+            {
+                var (a, sc) = CapLook(it, TapKey, t);
+                it.TapCap.Opacity = (float)a;
+                it.TapCap.Visible = a > 0;   // (faded right out: not drawn)
+                if (a > 0) it.TapCap.Transform = Affine.Translate(_tapMid.x, _tapMid.y) * Affine.ScaleBy(sc, sc) * Affine.Translate(-_tapSize.x / 2, -_tapSize.y / 2);
+            }
             foreach (var kv in it.Caps)
             {
-                double a = 0;
-                if (kv.Key == it.Cap) a = it.CapOld != null ? CssEaseT((t - it.CapAt - 300) / 450) : CssEaseT((t - it.CapAt) / 450);
-                else if (kv.Key == it.CapOld) a = 1 - CssEaseT((t - it.CapAt) / 450);
+                var (a, sc) = CapLook(it, kv.Key, t);
                 SetAlpha(kv.Value, (float)a);
-                // .pop: scale(1.1) for 280 ms (cubic-bezier(.3,1.6,.5,1) .3 s each way), about its middle
-                double pp = t - it.PopAt, sc = 1;
-                if (kv.Key == it.Cap && pp >= 0 && pp < 580) sc = 1 + 0.1 * (pp < 280 ? Clamp01(pp / 300) : 1 - Clamp01((pp - 280) / 300));
                 var sr = kv.Value; var size = sr.sprite.rect.size * (_h / 1080f);
                 float k = (float)sc * (_h / 1080f);
                 sr.transform.localScale = new Vector3(k, k, 1);
@@ -505,6 +531,55 @@ namespace SquishSquad.Menu
             }
         }
         readonly Dictionary<SpriteRenderer, Vector3> _capHome = new Dictionary<SpriteRenderer, Vector3>();
+
+        // ---- the first caption, drawn in the app ------------------------------------------------------------------------
+        // (2026-12-19, the user: "change the text from 'squish' to tap, also the name mittens stays even though i am using
+        // different characters, so it should change according to the character") "Tap <the player's creature> to wake up
+        // the house!" with its three dots, as intro.js's .si-cap (.mm-p.tip.v-vel: the wood pill, 34 high, 20 a side;
+        // Fredoka 700 15px, .4 letter-spacing, the .tx-w ink) and .si-dots (13 across, 6 apart, 10 after the text): one
+        // picture, drawn once as the box opens (seconds before it's shown), then only faded and popped.
+        const string TapKey = "squish0";
+        const float CapH = 34, CapPad = 20, DotD = 13, DotGap = 6, DotsAfter = 10, CapRoom = 14;
+        const float CapMid = 425.75f, CapTop = 14;   // (where the exported caption sat: its box's middle and top, overlay units)
+        static readonly TextStyle CapText = new TextStyle { Font = "Fredoka_700Bold", Size = 15, LetterSpacing = 0.4f, Color = "#fff6e2", Shadows = HudArt.PillText.Shadows };
+        Vector2 _tapMid, _tapSize;   // its middle on the screen and its picture's size, dp
+
+        void MakeTapCaption(Intro it)
+        {
+            string text = "Tap " + it.Name + " to wake up the house!";
+            float tw = UiSvg.BoxWidth(text, CapText), w = CapPad + tw + DotsAfter + 3 * DotD + 2 * DotGap + CapPad;
+            float k = OvK / UiPiece.PxPerDp;   // (overlay units -> dp)
+            var s = new UiSvg((w + 2 * CapRoom) * k, (CapH + 2 * CapRoom) * k);
+            s.Open($"transform=\"scale({F(k)}) translate({F(CapRoom)} {F(CapRoom)})\"");
+            HudArt.WoodPill(s, w, CapH);
+            s.Text(text, CapPad, (CapH - UiSvg.LineBox(CapText)) / 2, CapText);
+            float x = CapPad + tw + DotsAfter, cy = CapH / 2;
+            for (int i = 0; i < 3; i++)
+            {
+                float cx = x + DotD / 2 + i * (DotD + DotGap);
+                s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(DotD / 2)}\" fill=\"rgba(255,255,255,0.16)\"/>");
+                s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(DotD / 2 - 0.8f)}\" fill=\"none\" stroke=\"rgba(255,236,170,0.75)\" stroke-width=\"1.6\"/>");
+            }
+            s.Close();
+            it.TapCap = UiPiece.Create(_root, "intro cap tap", 52);
+            it.TapCap.SetSvg(s.Markup, s.W, s.H, 0);
+            it.TapCap.Opacity = 0; it.TapCap.Visible = false;
+            _tapSize = new Vector2(s.W, s.H);
+            _tapMid = new Vector2((CapMid + OvDx(true, false)) * k, (CapTop + CapH / 2) * k);
+        }
+
+        // the creature's name as the roster has it (Resources/Screens/roster.json), else its key capitalised
+        static string CreatureName(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return "Mittens";
+            try
+            {
+                SquishSquad.Screens.Roster.ReadText ??= path => Resources.Load<TextAsset>(path)?.text;
+                foreach (var c in SquishSquad.Screens.Roster.All) if (c.Key == key && !string.IsNullOrEmpty(c.Name)) return c.Name;
+            }
+            catch (Exception) { }
+            return SquishSquad.Games.Park.ParkRoster.Name(key);
+        }
 
         void DrawLights(Intro it, double t)
         {
@@ -567,7 +642,12 @@ namespace SquishSquad.Menu
             }
             // look left and right (the rig's idle_look, "Look left and right": the user, 2026-12-12, "instead of the 'look
             // around' animation replace it with lookleft and right animation"), played to its end as the Look around was
-            if (u >= LookAfter) Once(it, "look", () => { it.LookAt = t; IntroMove("idle_look", ref _look); });
+            if (u >= LookAfter) Once(it, "look", () =>
+            {
+                it.LookAt = t; IntroMove("idle_look", ref _look);
+                // its length, read once after the rig's step (the prompt comes as it ends: LookEnd)
+                if (_idle is NativeRig) { var key = _playerKey; NativeRig.AfterStep(() => it.LookLen = SquishSquad.Creatures.Js.RigHost.MoveMs("idle_look", key)); }
+            });
             LookEnd(it, t);
             var piece = _pieces.Find(x => x.Data.id == "creature");
             if (piece == null) return;
@@ -595,13 +675,17 @@ namespace SquishSquad.Menu
             if (it.Tr < 0 || t < DawnAt) { var nt = NightTint(it.N); Creature.SetTint(nt.c, nt.sat); }
         }
 
-        // the look's end: the rig's states (its onState, read every 6th frame once its step is done: NativeRig.AfterStep),
-        // 'look' and then whatever follows it
+        // the look's end: the rig's states (its onState, read every other frame once its step is done: NativeRig.AfterStep),
+        // 'look' and then whatever follows it; or, sooner, its length (the rig's move) less the rest it ends on: the prompt
+        // comes as he turns back to the front (2026-12-19, the user: "after the look left right animation finishes the tap
+        // should appear asap"; it waited for the rig's "idle", after the move's last 300 ms rest and a poll every 6th frame)
+        const double LookSettle = 300;
         void LookEnd(Intro it, double t)
         {
             if (it.LookAt < 0 || it.SquishAt >= 0) return;
             bool live = _idle is NativeRig;
-            if (live && ++it.LookPoll % 6 == 0)
+            if (live && it.LookLen > LookSettle && t >= it.LookAt + it.LookLen - LookSettle) it.LookDone = true;
+            if (live && ++it.LookPoll % 2 == 0)
             {
                 var nr = (NativeRig)_idle;
                 // ('idle' alone too: a creature without the look goes straight back to idle)

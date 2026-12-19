@@ -68,7 +68,7 @@ namespace SquishSquad.Games.Park
             // world units -> the yard's 780 x 360 stage (half size, 140 in from the left) -> screen dp
             _w2d = G.Stage * Affine.Translate(70, 0) * Affine.ScaleBy(0.5, 0.5);
             _s = G.K * G.Su * 0.5;
-            _clip = new[] { (float)(G.FX * G.K), (float)(G.FY * G.K), (float)(G.FW * G.K), (float)(G.FH * G.K), (float)(26 * G.K) };
+            _clip = new[] { (float)(G.FX * G.K), (float)(G.FY * G.K), (float)(G.FW * G.K), (float)(G.FH * G.K), (float)(YardGeom.Round * G.K) };
             _ui.Title = game.Title;
         }
 
@@ -132,7 +132,7 @@ namespace SquishSquad.Games.Park
             _last = now;
             Tick(dt, now);
             _out.Clear();
-            Mine("bg", "bg", _wdp, _hdp, () => Kit.PageBg(_wdp, _hdp), Affine.Identity, 1, 0);
+            // (2026-12-19, the user: full screen, no yellow border: the frame covers the screen, the page behind it isn't drawn)
             Yd(_gm.Frame(Game.Inside), "frame");
             // a game that wants its world closer in (IParkZoomed) is drawn, and touched, through its own view
             var zv = Game is IParkZoomed zg ? zg.View : Affine.Identity;
@@ -319,7 +319,7 @@ namespace SquishSquad.Games.Park
             var tw = _twist.Value;
             double t = now - _twistAt, pop = Math.Min(1, t / 350), k = 0.7 + 0.3 * (1 - Math.Pow(1 - pop, 3)) + (pop >= 1 ? 0 : 0.06 * Math.Sin(pop * Math.PI));
             double op = Math.Min(1, t / 200) * (t > 2300 ? Math.Max(0, 1 - (t - 2300) / 300) : 1);
-            Mine("dim", "dim", G.FW * G.K, G.FH * G.K, () => $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{ParkCanvas.F(G.FW * G.K)}\" height=\"{ParkCanvas.F(G.FH * G.K)}\"><rect width=\"100%\" height=\"100%\" rx=\"{ParkCanvas.F(26 * G.K)}\" fill=\"rgba(50,24,6,0.45)\"/></svg>", G.Page * Affine.Translate(G.FX, G.FY), op, 0);
+            Mine("dim", "dim", G.FW * G.K, G.FH * G.K, () => $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{ParkCanvas.F(G.FW * G.K)}\" height=\"{ParkCanvas.F(G.FH * G.K)}\"><rect width=\"100%\" height=\"100%\" rx=\"{ParkCanvas.F(YardGeom.Round * G.K)}\" fill=\"rgba(50,24,6,0.45)\"/></svg>", G.Page * Affine.Translate(G.FX, G.FY), op, 0);
             double w = G.FW * 0.5, h = 46 * Cq, x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2 + 4 * Cq;
             var about = Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(k, k) * Affine.Translate(-(x + w / 2), -(y + h / 2));
             Pu("twist", "twist|" + tw.Level + tw.Name + tw.Text, x, y, w, h, s =>
