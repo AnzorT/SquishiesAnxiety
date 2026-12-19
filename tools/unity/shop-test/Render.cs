@@ -5,6 +5,9 @@
 //   Shots: daily, chests, deals, gems, jar-<0..100> (Deals with the gem jar that full) and scroll-<dp> (the Deals row
 //   scrolled that far: past the gem jar to the bundles, Special offers' until 2026-12-08; scroll-9999 its end), owned-<dp>
 //   (the same for a player with ads off and the Starter pack bought: no Remove Ads card, the thank-you line at the end).
+//   jarfill-<from>-<to>-<ms> (2026-12-19): the jar filling from `from` gems (seen last time) to `to` (its jarFill now),
+//   drawn at <ms> on the clock, not scrolled (the jar's at the row's right edge); it prints how often the jar's
+//   picture and its meter were drawn again on the way.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -33,13 +36,35 @@ static partial class Program
         var shots = only.Length > 0 ? only : new[] { "daily", "chests", "deals", "scroll-1050", "scroll-9999", "gems", "jar-0", "jar-10", "jar-40", "jar-75", "jar-100" };
         foreach (var name in shots)
         {
-            bool owned = name.StartsWith("owned-"), scrolled = name.StartsWith("scroll-") || owned;
-            string tab = name.StartsWith("jar-") || scrolled ? "deals" : name;
-            // the jar: 25 coins a gem, 1500 gems full
-            double earned = name.StartsWith("jar-") ? 1500 * 25 * double.Parse(name.Substring(4)) / 100 : 20000;
+            bool owned = name.StartsWith("owned-"), scrolled = name.StartsWith("scroll-") || owned, fill = name.StartsWith("jarfill-");
+            string tab = name.StartsWith("jar-") || scrolled || fill ? "deals" : name;
             var t = new Ticker(0);
             Ticker.Default = t;
-            var player = ShopPlayer(earned);
+            var player = ShopPlayer(20000);
+            // the jar: its jarFill gems, 500 full (2026-12-19; before, 25 coins a gem)
+            if (name.StartsWith("jar-")) player["jarFill"] = Math.Round(GemJar.Max * double.Parse(name.Substring(4)) / 100);
+            if (fill)
+            {
+                var a = name.Split('-');
+                double from = double.Parse(a[1]), to = double.Parse(a[2]), at = double.Parse(a[3]);
+                player["jarFill"] = to;
+                var fv = new ShopView(player, null, "deals", W, H, t, () => T0.AddMilliseconds(t.Now)) { JarSeen = () => from };
+                double saw = -1; fv.JarSaw = n => saw = n;
+                string lastArt = null, lastMeter = null; int arts = 0, meters = 0;
+                while (t.Now < at)
+                {
+                    t.Tick(t.Now + 16);
+                    foreach (var pc in fv.Pieces())
+                    {
+                        if (pc.Id == "jar-art" && !ReferenceEquals(pc.Svg, lastArt)) { lastArt = pc.Svg; arts++; }
+                        if (pc.Id == "jar-meter" && !ReferenceEquals(pc.Svg, lastMeter)) { lastMeter = pc.Svg; meters++; }
+                    }
+                }
+                var fpath = Path.Combine(dir, name + ".png");
+                Png.Write(fpath, (int)(W * 2), (int)(H * 2), Draw(Pieces.Compose(fv.Pieces(), W, H), (int)(W * 2), (int)(H * 2)));
+                Console.WriteLine($"{fpath}: the jar drawn {arts}x, its meter {meters}x; seen saved: {(saw < 0 ? "not yet" : saw.ToString())}");
+                continue;
+            }
             // gems-tut: the Gems page as a new player sees it in the tutorial (step 3's picture: 300 coins, 600 gems)
             if (name == "gems-tut") { tab = "gems"; player["coins"] = 300.0; player["gems"] = 600.0; player.Remove("gemFirst"); }
             if (owned) { player["adsFree"] = true; player["offersBought"] = new Dictionary<string, object> { ["starter"] = true }; }

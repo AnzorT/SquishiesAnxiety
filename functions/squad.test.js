@@ -494,11 +494,14 @@ m = S.MOVES.streakClaim({ shopStreak: { count: 2, last: '2026-10-19' } }, { offe
 assert.strictEqual(m.result.kind, 'chest');
 assert.strictEqual(m.result.chest.group, S.lineup(D20)[2]);
 assert.strictEqual(m.result.chest.size, 'common');
-// the jar: a gem per 25 coins earned since it was broken, up to 1500
+// the jar: its jarFill gems, up to 500; before jarFill, a gem per 25 coins earned since it was broken
 const JAR = OFF.offers.find((o) => o.kind === 'jar');
 assert.strictEqual(S.jarGems({ totalEarned: 2500 }, JAR), 100);
 assert.strictEqual(S.jarGems({ totalEarned: 2500, jarBase: 2000 }, JAR), 20);
-assert.strictEqual(S.jarGems({ totalEarned: 1e7 }, JAR), 1500);
+assert.strictEqual(S.jarGems({ totalEarned: 1e7 }, JAR), 500);
+assert.strictEqual(S.jarGems({ totalEarned: 1e7, jarFill: 30 }, JAR), 30);
+assert.strictEqual(S.jarGems({ jarFill: 0 }, JAR), 0);
+assert.strictEqual(S.jarGems({ jarFill: 9999 }, { ...JAR, max: 1500 }), 500);
 // a broken config falls back to the design's
 assert.strictEqual(S.offersOf({ offers: 'x' }).offers.length, OFF.offers.length);
 

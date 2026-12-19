@@ -1375,6 +1375,8 @@ namespace SquishSquad.Games.Squish
         void Exit()
         {
             if (_gestureOn) { if (TwoD) Release2D(_tk.Now); else Release(_tk.Now); }
+            // a visit that earned coins (not one he ended): gems into the Shop's gem jar (Backend/GemJar)
+            if (!KickedOut && _earned >= 1) SquishSquad.Backend.GemJar.Played("squish");
             OnExit?.Invoke();
             _stage?.Dispose();
             _stage = null;

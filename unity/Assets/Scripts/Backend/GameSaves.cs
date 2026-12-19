@@ -68,6 +68,8 @@ namespace SquishSquad.Backend
                 }
                 // (after: SaveGame has read the profile's pxp for its XP fields)
                 if (profile != null) AddPay(data, profile, coins, xp, levelAfter);
+                // a level won (or a Blitz run that paid): gems into the Shop's gem jar
+                if (coins > 0) GemJar.Played(game);
             }
             catch (Exception e)
             {
@@ -86,6 +88,17 @@ namespace SquishSquad.Backend
             Task t;
             try { t = _data.AddCoins(_uid, coins); }
             catch (Exception e) { Log("addCoins failed: " + e.Message); return Task.CompletedTask; }
+            Track(t);
+            return t;
+        }
+
+        /// <summary>The gem jar's gems as they are now (Backend/GemJar.Played). Nothing offline.</summary>
+        public static Task FillJar(double gems)
+        {
+            if (_uid == null || _data == null) return Task.CompletedTask;
+            Task t;
+            try { t = _data.SetJarFill(_uid, gems); }
+            catch (Exception e) { Log("fillJar failed: " + e.Message); return Task.CompletedTask; }
             Track(t);
             return t;
         }

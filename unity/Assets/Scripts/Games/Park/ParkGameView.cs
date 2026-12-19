@@ -66,6 +66,8 @@ namespace SquishSquad.Games.Park
         readonly HowToOverlay _howTo;
         readonly CardOverlay _leave;
         bool _quit;
+        /// <summary>The run ended on LEAVE (not played to its end).</summary>
+        public bool LeftEarly => _quit;
         /// <summary>A card is up over the game (the run waits under it).</summary>
         bool CardUp => (_howTo != null && _howTo.Open) || _leave.Open;
 

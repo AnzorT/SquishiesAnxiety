@@ -592,15 +592,58 @@ namespace SquishSquad.Screens
         }
 
         // ---- the gem jar -------------------------------------------------------------------------------------------------------
+        // (2026-12-19, the user: "gem jar holds max 500 gems, gems are added each time a minigame is completed, show the jar
+        // filling from the previous amount": Backend/GemJar) The card fills from what it showed last time (JarSeen, kept on
+        // the device) up to the gems in it now, after a beat, easing out. Three pictures (OPTIMIZATION.md, "a bar filling":
+        // what changes apart from what doesn't): the card (its key: the name and FULL!), the jar's glass with its gems
+        // (redrawn only when another gem shows: 24 at most) and the meter (cut to its own box: redrawn when the number does).
+
+        /// <summary>The gems the jar showed last time (the screen keeps it on the device); null: no filling, the gems at once.</summary>
+        public Func<double> JarSeen;
+        /// <summary>The gems the jar has shown, once it's done filling.</summary>
+        public Action<double> JarSaw;
+        double _jarFrom, _jarTo = -1, _jarAt;
+        bool _jarSaid;
+        // the pieces' keys, made when what they show changes (Pieces() runs every frame: no strings made there)
+        double _jarKeyGems = -1, _jarKeyMax;
+        string _jarMeterKey, _jarCardKey = "", _jarKeyName;
+        static readonly string[] JarNKeys = Enumerable.Range(0, 25).Select(i => i.ToString()).ToArray();
+        const double JarWaitMs = 450;
+
+        /// <summary>The gems to show now: from the last ones seen up to `gems`.</summary>
+        double JarShown(double gems)
+        {
+            double now = _t.Now;
+            if (gems != _jarTo)
+            {
+                double from = _jarTo < 0 ? (JarSeen?.Invoke() ?? gems) : JarAt(now);
+                if (double.IsNaN(from) || from < 0 || from > gems) from = gems;   // (broken: empty at once)
+                _jarFrom = from; _jarTo = gems; _jarAt = now + JarWaitMs; _jarSaid = false;
+            }
+            double v = JarAt(now);
+            if (v >= _jarTo && !_jarSaid) { _jarSaid = true; JarSaw?.Invoke(_jarTo); }
+            return v;
+        }
+
+        // 0.7 s for a few gems, up to 1.6 s for a jar's worth
+        double JarAt(double now)
+        {
+            if (_jarFrom >= _jarTo) return _jarTo;
+            double ms = 700 + 900 * Math.Min(1, (_jarTo - _jarFrom) / 250);
+            double k = Math.Max(0, Math.Min(1, (now - _jarAt) / ms));
+            k = 1 - (1 - k) * (1 - k) * (1 - k);
+            return Math.Floor(_jarFrom + (_jarTo - _jarFrom) * k + 1e-9);
+        }
+
         void Jar(List<ScreenPiece> list, IDictionary<string, object> o, float x, float y)
         {
-            double gems = ShopData.JarGems(_profile, o), max = Prof.Num(Prof.Get(o, "max")); if (max == 0) max = 1500;
+            double gems = JarShown(ShopData.JarGems(_profile, o)), max = SquishSquad.Backend.GemJar.MaxOf(o);
             int pct = (int)Math.Min(100, Math.Round(gems / max * 100));
             bool full = gems >= max;
             var titleT = T(Kit.Display, 20, "#ffffff", 0, 0, Outline3("#45189a", 2));
             var noteT = T(Heavy, 11.5f, "#45107a", 0, 15);
             string name = Prof.Str(Prof.Get(o, "name")) ?? "Gem jar";
-            string note = "Fills with gems as you earn coins. Break it to keep them all!";
+            string note = "Every game you finish adds gems. Break it to keep them all!";
             var fullT = T(Black, 10, "#ffffff");
             string oid = Prof.Str(o["id"]);
             var f = Flex("jar:" + oid, name + "|" + full, () =>
@@ -623,11 +666,16 @@ namespace SquishSquad.Screens
             float ox = pad.X, oy = pad.Y;
             var jf = f["jar"];
             float jx = ox + jf.X, jy = oy + jf.Y;
-            list.Add(_kept.Piece("jar", $"{oid}|{name}|{full}|{pct}|{gems}|{max}", () =>
+            if (gems != _jarKeyGems || max != _jarKeyMax || !ReferenceEquals(name, _jarKeyName))
+            {
+                _jarKeyGems = gems; _jarKeyMax = max; _jarKeyName = name;
+                _jarMeterKey = gems + "/" + max;
+                _jarCardKey = oid + "|" + name + "|" + full;
+            }
+            list.Add(_kept.Piece("jar", _jarCardKey, () =>
             {
                 var s = new UiSvg(COL_W, COL_H);
                 Card(s, 0, 0, COL_W, COL_H, "#14917e", new[] { "#effffb", "#bff2e8", "#6fd6c4" }, new[] { 0f, 0.6f, 1 }, 0, 0, 1, 1);
-                JarArt(s, jx, jy, gems > 0 ? Math.Max(1, pct) : 0);
                 s.Text(name, ox + f["title"].X, oy + f["title"].Y, titleT);
                 if (full)
                 {
@@ -636,21 +684,35 @@ namespace SquishSquad.Screens
                     s.Text("FULL!", ox + f["fullText"].X, oy + f["fullText"].Y, fullT);
                 }
                 new TextFlow(note, noteT).Draw(s, ox + f["note"].X, oy + f["note"].Y, f["note"].W);
-                var mf = f["meter"];
-                float mx = ox + mf.X, my = oy + mf.Y;
-                s.Box(mx, my, mf.W, 20, new BoxStyle { Radius = 10, Background = "rgba(69,24,154,0.22)" });
-                var mc = s.NewId("mt");
-                s.Def($"<clipPath id=\"{mc}\"><path d=\"{UiSvg.RRect(mx + 2, my + 2, mf.W - 4, 16, new[] { 8f, 8, 8, 8 })}\"/></clipPath>");
-                s.Open($"clip-path=\"url(#{mc})\"");
-                float fw = (mf.W - 4) * Math.Max(4, pct) / 100f;
-                s.Box(mx + 2, my + 2, fw, 16, new BoxStyle { Radius = 10, Gradient = new[] { "#b9e6ff", "#8a5cff" }, GradientAngle = 90 });
-                s.Close();
-                s.Box(mx, my, mf.W, 20, new BoxStyle { Radius = 10, BorderWidth = 2, BorderColor = "#ffffff" });
-                var mt = T(Kit.Display, 11.5f, "#ffffff", 0, 0, new[] { new Shadow("#45189a", 0, 1.2f, 1) });
-                string mtext = $"{Prof.Fmt(gems)} / {Prof.Fmt(max)}";
-                TxtC(s, mtext, mx + mf.W / 2, my + (20 - LH(mt)) / 2, mt);
                 return s;
             }, x, y, 1, null, 8));
+            // the jar: its own box (the stroke and the shadow spill a few px), redrawn when another gem shows
+            int jp = gems > 0 ? Math.Max(1, pct) : 0, jn = (int)Math.Round(JAR_GEMS.Length * jp / 100.0);
+            list.Add(_kept.Piece("jar-art", JarNKeys[Math.Min(jn, JarNKeys.Length - 1)], () =>
+            {
+                var s = new UiSvg(JarBoxW, JarBoxH);
+                JarArt(s, JarPad, JarPad, jp);
+                return s;
+            }, x + jx - JarPad, y + jy - JarPad));
+            // the meter, cut to its own box: redrawn when its number changes
+            var mf = f["meter"];
+            float mw = mf.W;
+            list.Add(_kept.Piece("jar-meter", _jarMeterKey, () =>
+            {
+                var s = new UiSvg(mw, 20);
+                s.Box(0, 0, mw, 20, new BoxStyle { Radius = 10, Background = "rgba(69,24,154,0.22)" });
+                var mc = s.NewId("mt");
+                s.Def($"<clipPath id=\"{mc}\"><path d=\"{UiSvg.RRect(2, 2, mw - 4, 16, new[] { 8f, 8, 8, 8 })}\"/></clipPath>");
+                s.Open($"clip-path=\"url(#{mc})\"");
+                float fw = (mw - 4) * Math.Max(4, pct) / 100f;
+                s.Box(2, 2, fw, 16, new BoxStyle { Radius = 10, Gradient = new[] { "#b9e6ff", "#8a5cff" }, GradientAngle = 90 });
+                s.Close();
+                s.Box(0, 0, mw, 20, new BoxStyle { Radius = 10, BorderWidth = 2, BorderColor = "#ffffff" });
+                var mt = T(Kit.Display, 11.5f, "#ffffff", 0, 0, new[] { new Shadow("#45189a", 0, 1.2f, 1) });
+                string mtext = $"{Prof.Fmt(gems)} / {Prof.Fmt(max)}";
+                TxtC(s, mtext, mw / 2, (20 - LH(mt)) / 2, mt);
+                return s;
+            }, x + ox + mf.X, y + oy + mf.Y));
             Twinkle(list, "jar-tw", x + jx + 89 + 4 - 0, y + jy + 12, 12, "#ffffff", 1.6, 0, -TwinkleW(12, "#ffffff"), 0);
             var bf = f["btn"];
             string price = PriceLabel("offer:" + Prof.Str(o["id"]));
@@ -660,6 +722,9 @@ namespace SquishSquad.Screens
                 TxtC(b, $"BREAK IT · {price}", w / 2, (h - LH(lt)) / 2, lt);
             }, price);
         }
+
+        // the jar's picture: its 89 x 114.5 drawing (the lid at 0, the shadow's foot at 114.5) and the stroke's spill
+        const float JarPad = 4, JarBoxW = 89 + 2 * JarPad, JarBoxH = 115 + 2 * JarPad;
 
         // The jar's gems, bottom row first: 6 rows of 4 (x, y: the gem's centre in the jar's 89 x 113.5 box), staggered,
         // each a little turned; a jar `pct` full shows the first pct % of them (2026-12-05, the user: the jar "doesn't look
