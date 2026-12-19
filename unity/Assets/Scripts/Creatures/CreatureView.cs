@@ -342,6 +342,12 @@ namespace SquishSquad.Creatures
                     _renderer.Render(scene, _rt);
                     _pool.Recycle();
                     SquishSquad.App.PerfLog.Add("creature GPU draw", t2);
+                    // (round 6: Hopscotch's results once spent 281 ms here, one creature's draw: which, and how big)
+                    if (t2 != 0 && SquishSquad.App.PerfLab.Log)
+                    {
+                        double dms = (System.Diagnostics.Stopwatch.GetTimestamp() - t2) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                        if (dms > 30) Debug.Log($"[Perf] creature draw {dms:0} ms: {name}, {_size} px, rt {_rtW} x {_rtH}");
+                    }
                     _drawn = true;
                 }
                 else if (tree != null)

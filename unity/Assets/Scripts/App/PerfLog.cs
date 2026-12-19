@@ -224,7 +224,7 @@ namespace SquishSquad.App
                     var w = top[i]; int bar = w.Key.IndexOf('|');
                     sb.Append(i == 0 ? " | most: " : "; ").Append($"{w.Key.Substring(bar + 1)} ({w.Key.Substring(0, bar)}) {w.Value.ms / _frames:0.0} ms, {(double)w.Value.n / _frames:0.#}x, {w.Value.size / 1024.0:0.#} KB");
                 }
-                Debug.Log(sb.ToString());
+                PerfLab.LogLong(sb.ToString());
                 // (2026-12-04) the same window's collections and heap on a short line of their own: logcat cuts a line past
                 // ~4 KB, and on a busy screen the long line above lost its end (garbage.mjs reads this one)
                 long alloc = GcTune.TotalAllocated(), allocd = _alloc0 >= 0 && alloc >= 0 ? alloc - _alloc0 : -1;
@@ -501,6 +501,22 @@ namespace SquishSquad.App
         }
         public static string JsDump(int top, int frames) => _jsDump?.Invoke(null, new object[] { top, frames }) as string;
         static int _vlogN;
+        /// <summary>(2026-12-19, round 6) A line longer than Android's log keeps (Unity cuts it at ~1 KB: the yard's parts were lost
+        /// past "yard: hud") written in pieces: the first as it was (tour.mjs reads its start), the rest "[Perf] (cont) ...",
+        /// each cut at a "; ".</summary>
+        public static void LogLong(string s)
+        {
+            const int Max = 900;
+            bool first = true;
+            while (s.Length > 0)
+            {
+                int cut = s.Length;
+                if (cut > Max) { cut = s.LastIndexOf("; ", Max, System.StringComparison.Ordinal); if (cut <= 0) cut = Max; }
+                Debug.Log(first ? s.Substring(0, cut) : "[Perf] (cont) " + s.Substring(0, cut));
+                first = false;
+                s = cut < s.Length ? s.Substring(cut).TrimStart(';', ' ') : "";
+            }
+        }
         public static void VLogLine(string s) { if (_vlogN++ < 600) Debug.Log("[vlog] " + s); }
         // 2x MSAA on the live creatures (2026-11-27, the A15 in the intro: 4x took 46 ms of GPU a frame, 2x 13.6, no
         // MSAA 14.8; pictures drawn once still get 4x: VectorRenderer.RenderBaked)

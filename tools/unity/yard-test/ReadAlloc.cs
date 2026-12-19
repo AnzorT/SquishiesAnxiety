@@ -30,6 +30,8 @@ static partial class Program
         void Add(string k, long b0) => parts[k] += GC.GetAllocatedBytesForCurrentThread() - b0;
         string only = Environment.GetEnvironmentVariable("ONLY");   // (one part's types: ONLY=ui)
         bool qlog = Environment.GetEnvironmentVariable("QLOG") == "1";
+        bool perLayer = Environment.GetEnvironmentVariable("LAYERS") == "1";   // (each layer's markup garbage: LAYERS=1)
+        var perL = new Dictionary<string, long>();
         for (int f = 0; f < frames; f++)
         {
             if (qlog) Rt.Set(Rt.GlobalV, "__qlog", f < 2 ? V.True : V.False);
@@ -50,6 +52,7 @@ static partial class Program
                     var cs = YardJs.Children(el, kidsBuf);
                     for (int k = 0; k < cs.Count; k++) keep.Markup(cs[k], f);
                     types.On = false; Add("layers' markup", b);
+                    if (perLayer) { string lk = i + " " + YardJs.Class(el) + " (" + cs.Count + " children)"; perL.TryGetValue(lk, out long was); perL[lk] = was + GC.GetAllocatedBytesForCurrentThread() - b; }
                     b = GC.GetAllocatedBytesForCurrentThread(); YardJs.Layer(el); Add("layer styles", b);
                     continue;
                 }
@@ -74,6 +77,7 @@ static partial class Program
         long sum = parts.Values.Sum();
         Console.WriteLine($"  {game}: {sum / frames / 1024.0:0.0} KB a frame on this thread, by part:");
         foreach (var k in order) Console.WriteLine($"    {parts[k] / frames / 1024.0,7:0.0} KB  {k}");
+        foreach (var kv in perL.OrderByDescending(x => x.Value)) Console.WriteLine($"    {kv.Value / frames / 1024.0,7:0.0} KB  layer {kv.Key}");
         if (only != null)
         {
             System.Threading.Thread.Sleep(500);
