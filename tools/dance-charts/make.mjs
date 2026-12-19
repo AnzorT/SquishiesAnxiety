@@ -76,7 +76,7 @@ async function main() {
     fs.writeFileSync(to, chartText(chart));
     console.log(path.basename(f) + ' (' + via + '): ' + chart.duration.toFixed(1) + ' s, ' + chart.bpm + ' BPM' + (chart.steady ? ' steady' : ' (tempo moves)') + (chart.swing > 0.6 ? ', swing' : '') + ', ' + chart.beats.length + ' beats, in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
     for (const [d, s] of Object.entries(chart.stats))
-      console.log('  ' + d.padEnd(6) + ' ' + String(s.n).padStart(4) + ' arrows, ' + s.perSec + ' a second (busiest ' + s.peakPerSec + '), ' + LANES.map((l, i) => l + ' ' + s.lanes[i]).join(' ') + (s.jacks ? ', ' + s.jacks + ' quick repeats' : ''));
+      console.log('  ' + d.padEnd(6) + ' ' + String(s.n).padStart(4) + ' arrows, ' + s.perSec + ' a second (busiest ' + s.peakPerSec + '), ' + LANES.map((l, i) => l + ' ' + s.lanes[i]).join(' ') + (s.jumps ? ', ' + s.jumps + ' jumps' : '') + (s.jacks ? ', ' + s.jacks + ' quick repeats' : ''));
     console.log('  -> ' + to);
   }
 }

@@ -8,15 +8,17 @@
 //      fitted to its onsets, to the millisecond over the whole song; any other keeps the tracked beats, smoothed
 //   3. the bars (the downbeat: the beat of four with the most kick and chord change) and the swing (off-beats at 1/2 of
 //      the beat, or 2/3)
-//   4. each bar's 8 slots (4 beats, 4 off-beats) scored by the onset there; each difficulty takes the strongest, as many
-//      as the bar's energy asks (quiet parts few, the chorus many; never on silence): EASY on beats only, MEDIUM the
-//      strongest of beats and off-beats (an accent on an "and" before a plain beat), HARD all of MEDIUM's and the rest
+//   4. each bar's slots (4 beats, 4 off-beats; and 8 quarter-beats when the song isn't a shuffle) scored by the onset
+//      there; each difficulty takes the strongest, as many as the bar's energy asks (a little fewer in quiet parts; never
+//      on silence): EASY every beat (about 2 a second at 120 BPM), MEDIUM beats and most off-beats (about 3), HARD every
+//      half beat and, in the loud parts, the strong quarter-beats (fills) and jumps on the biggest hits (about 4.5-5)
 //   5. the lanes, bar by bar: a motif (stairs, zigzags, crossings) picked by what's played (kicks to the left thumb's
 //      LEFT and DOWN, snares and claps to the right's UP and RIGHT), no quick repeat of one button, no quick run on one
 //      thumb. The same music again (rhythm, sounds, chord, place in the phrase) gets the same arrows again
 // The chart: { v, title, duration, bpm, steady, swing, beats: [s...], downbeat: index in beats, charts: { easy | medium |
 // hard: { lead, notes: [[t, lane]...] } }, stats }. Times in seconds of the song, lanes as the game's (MachineGame.Dn):
-// 0 LEFT, 1 DOWN, 2 UP, 3 RIGHT; lead: the arrows' time on screen (MachineGame.Leads).
+// 0 LEFT, 1 DOWN, 2 UP, 3 RIGHT; lead: the arrows' time on screen (MachineGame.Leads). A jump (HARD's): two notes at
+// one time, one a thumb (LEFT or DOWN, and UP or RIGHT), each judged on its own, as MachineGame.Press judges a lane's.
 //   import { makeChart } from './analyze.mjs';
 //   const { chart, info } = await makeChart(monoSamples, sampleRate, { title });
 
@@ -33,25 +35,31 @@ export const JUDGE = [0.06, 0.105, 0.16];
 /** The onset envelope's peak comes this long after the sound starts (s): it comes before it, as the window's edge meets
  *  the hit (measured on clicks, kicks, snares, hats: 11-14 ms; the game's song lands within 1 ms of its hits with it). */
 const ONSET_LAG = -0.012;
-/** The weakest onset an arrow goes on, by difficulty: [of the song's strong ones (1), of the bar's strongest] (a bar filled
- *  up with what's barely there reads as arrows on nothing; HARD looser: busier). On librosa's example songs (2026-12-19):
- *  75-100 % of EASY's and MEDIUM's arrows on one of librosa's onsets, 76-98 % of HARD's, where with the first floor only
- *  (0.12) it was 63-100 %. A plain beat whose off-beats are quiet (hats at a fifth of the kick) gets them on HARD only:
- *  its MEDIUM is EASY's arrows, coming faster. Override with makeChart's opts.minOnset. */
-const MIN_ONSET = { easy: [0.2, 0.35], medium: [0.2, 0.3], hard: [0.12, 0.18] };
-/** Arrows a bar takes at the bar's energy 0 and 1, and the most a second, by difficulty. */
+/** The weakest onset an arrow goes on, by difficulty: [of the song's strong ones (1), of the bar's strongest] (low: any
+ *  sound that's there, a quiet hat too; never silence). 2026-12-19, first round: [0.2, 0.35] / [0.2, 0.3] / [0.12, 0.18],
+ *  arrows only on clear hits; the user: too few arrows, "in hard mode it should be many arrows, medium is medium and easy
+ *  is easy". Override with makeChart's opts.minOnset. */
+const MIN_ONSET = { easy: [0.12, 0.2], medium: [0.08, 0.12], hard: [0.05, 0.07] };
+/** Arrows a bar takes at the bar's energy 0 and 1, and the most a second, by difficulty (a bar of 4/4: EASY its 4 beats,
+ *  MEDIUM 6 of its 8 half beats, HARD all 8 and 2 quarter-beats). */
 const DENSITY = {
-  easy: { lo: 1.5, hi: 4, perSec: 2.2 },
-  medium: { lo: 2.5, hi: 5, perSec: 3.0 },
-  hard: { lo: 4, hi: 8, perSec: 4.6 },
+  easy: { lo: 2, hi: 4, perSec: 2.4 },
+  medium: { lo: 4, hi: 6, perSec: 3.4 },
+  hard: { lo: 6, hi: 10, perSec: 5.5 },
 };
-/** The slots' weights when ranking: the downbeat first, beats over off-beats; of off-beats as strong as each other, the
- *  "and" of 4 (leading into the next bar), then of 2. */
-const SLOT_W = [1.15, 0.7, 1.0, 0.8, 1.08, 0.7, 1.0, 0.86];
+/** HARD's quarter-beats: only in a bar this loud (0..1), on an onset this strong against the bar's strongest. */
+const QUICK_ENERGY = 0.66, QUICK_ONSET = 0.4;
+/** The slots' weights when ranking, by beat of the bar: the downbeat first, beats over off-beats; of off-beats as strong
+ *  as each other, the "and" of 4 (leading into the next bar), then of 2; quarter-beats last. */
+const SLOT_W = [[1.15, 1.0, 1.08, 1.0], [0.7, 0.8, 0.7, 0.86], [0.5, 0.5, 0.5, 0.5]];
+/** HARD's jumps (two arrows at once, one a thumb): on its strongest beats, this many a bar at the bar's energy 1 (1 at
+ *  0.5-0.99, none below), on an onset this strong against the bar's strongest, 2 beats apart at least, and this far (s)
+ *  from the arrows either side. */
+const JUMPS = 2, JUMP_ONSET = 0.8, JUMP_GAP = 0.2;
 /** Same button twice within this (s): a "jack", avoided. Two buttons of one thumb within this (s): avoided too. */
 const JACK = 0.36, SAME_HAND = 0.27;
 /** The least time between two arrows (s), by difficulty (an off-beat closer to its neighbour is left out). */
-const MIN_GAP = { easy: 0.3, medium: 0.2, hard: 0.16 };
+const MIN_GAP = { easy: 0.3, medium: 0.18, hard: 0.11 };
 
 // ---- small things -----------------------------------------------------------------------------------------------------
 function quantile(arr, q) {
@@ -276,6 +284,9 @@ function onsetNear(env, f, rad) {
   return { t: (bi + (den < 0 ? clamp(0.5 * (a - c) / den, -0.5, 0.5) : 0)) / FPS - ONSET_LAG, w: bv };
 }
 function peakAt(env, t, rad = 2) { const c = Math.round((t + ONSET_LAG) * FPS); let m = 0; for (let i = c - rad; i <= c + rad; i++) if (i >= 0 && i < env.length && env[i] > m) m = env[i]; return m; }
+/** The strongest onset that starts within `rad` frames of `t` (a peak of the envelope there; 0 if it only falls there, as
+ *  just after a big hit). */
+function onsetAt(env, t, rad = 2) { const c = Math.round((t + ONSET_LAG) * FPS); let m = 0; for (let i = c - rad; i <= c + rad; i++) if (i > 0 && i < env.length - 1 && env[i] >= env[i - 1] && env[i] >= env[i + 1] && env[i] > m) m = env[i]; return m; }
 
 /** Weighted least squares t = a + T k. */
 function fitLine(pts) {
@@ -357,11 +368,13 @@ function barsOf(beats, down, swing, o, ch, y) {
     const slots = [];
     for (let q = 0; q < 4; q++) {
       const k = k0 + q; if (k < 0 || k >= beats.length) continue;
-      for (const h of [0, 1]) {
-        const t = beats[k] + h * swing * T(k);
-        // (its strength: the onset over all the bands, and its band's own: a hat is as strong as hats get)
-        const lo = peakAt(o.low, t), mi = peakAt(o.mid, t), hi = peakAt(o.high, t);
-        slots.push({ s: 2 * q + h, t, st: 0.5 * peakAt(o.env, t) + 0.5 * Math.max(lo, mi, hi), lo, mi, hi });
+      // the beat (sub 0), its off-beat (1), and its quarter-beats (2) when the off-beat is half the beat; i: their order
+      const at = swing > 0.6 ? [[0, 0], [swing, 1]] : [[0, 0], [0.25, 2], [0.5, 1], [0.75, 2]];
+      for (const [f, sub] of at) {
+        const t = beats[k] + f * T(k);
+        // (its strength: the onset starting there over all the bands, and its band's own: a hat is as strong as hats get)
+        const lo = onsetAt(o.low, t), mi = onsetAt(o.mid, t), hi = onsetAt(o.high, t);
+        slots.push({ i: 4 * q + Math.round(f * 4), q, sub, t, st: 0.5 * onsetAt(o.env, t) + 0.5 * Math.max(lo, mi, hi), lo, mi, hi });
       }
     }
     if (!slots.length) continue;
@@ -371,7 +384,7 @@ function barsOf(beats, down, swing, o, ch, y) {
     const sumc = new Float64Array(12);
     for (let f = Math.floor(t0 * ch.fps); f < t1 * ch.fps && f < ch.nF; f++) for (let q = 0; q < 12; q++) sumc[q] += ch.c[f * 12 + q];
     let root = 0; for (let q = 1; q < 12; q++) if (sumc[q] > sumc[root]) root = q;
-    bars.push({ n, t0, t1, slots, db: 10 * Math.log10(Math.max(p / Math.max(1, c), 1e-10)), root, act: slots.reduce((s, x) => s + Math.min(1.5, x.st), 0) / 8 });
+    bars.push({ n, t0, t1, slots, db: 10 * Math.log10(Math.max(p / Math.max(1, c), 1e-10)), root, act: slots.reduce((s, x) => s + (x.sub < 2 ? Math.min(1.5, x.st) : 0), 0) / 8 });
   }
   // energy 0..1: how near the bar is to the song's loudest and busiest (within 12 dB of the loudest, at least; a song
   // as loud all through is all 1), smoothed over 3 bars, in 4 steps
@@ -379,7 +392,7 @@ function barsOf(beats, down, swing, o, ch, y) {
   const raw = bars.map(b => 0.6 * clamp(1 - (hi - b.db) / 12, 0, 1) + 0.4 * clamp(b.act / ahi, 0, 1));
   bars.forEach((b, i) => { const v = [raw[i - 1], raw[i], raw[i + 1]].filter(x => x !== undefined).sort((x, y) => x - y); b.energy = Math.round(3 * v[Math.floor(v.length / 2)]) / 3; });
   // what each slot sounds like: a kick (low), a snare or a clap (mid), a hat (high), else 'o'
-  const q = k => quantile(bars.flatMap(b => b.slots.map(s => s[k])), 0.9) || 1;
+  const q = k => quantile(bars.flatMap(b => b.slots.filter(s => s.sub < 2).map(s => s[k])), 0.9) || 1;
   const nl = q('lo'), nm = q('mi'), nh = q('hi');
   for (const b of bars) for (const s of b.slots) {
     const l = s.lo / nl, m = s.mi / nm, h = s.hi / nh;
@@ -388,30 +401,49 @@ function barsOf(beats, down, swing, o, ch, y) {
   return bars;
 }
 
+const byWeight = (x, y) => y.st * SLOT_W[y.sub][y.q] - x.st * SLOT_W[x.sub][x.q] || x.i - y.i;
+
 /** Each difficulty's slots in each bar (MEDIUM's are all HARD's too, but for an off-beat dropped as too quick after or
- *  before its neighbour: MIN_GAP). */
+ *  before its neighbour: MIN_GAP), and HARD's jumps (a Set of its slots). */
 function pick(bars, minOnset) {
-  const out = { easy: [], medium: [], hard: [] }, lastT = { easy: -9, medium: -9, hard: -9 };
+  const out = { easy: [], medium: [], hard: [], jumps: new Set() };
   for (const b of bars) {
     const dur = b.t1 - b.t0;
-    const rank = list => list.slice().sort((x, y) => y.st * SLOT_W[y.s] - x.st * SLOT_W[x.s] || x.s - y.s);
+    const rank = list => list.slice().sort(byWeight);
     const want = d => Math.min(Math.round(DENSITY[d].lo + (DENSITY[d].hi - DENSITY[d].lo) * b.energy), Math.floor(DENSITY[d].perSec * dur + 0.01));
     const top = Math.max(...b.slots.map(s => s.st)), ok = d => b.slots.filter(s => s.st >= Math.max(minOnset[d][0], minOnset[d][1] * top));
-    const easy = rank(ok('easy').filter(s => s.s % 2 === 0)).slice(0, want('easy'));
-    const medium = rank(ok('medium')).slice(0, want('medium'));
-    const hardC = ok('hard').filter(s => !medium.includes(s));
+    const easy = rank(ok('easy').filter(s => s.sub === 0)).slice(0, want('easy'));
+    const medium = rank(ok('medium').filter(s => s.sub < 2)).slice(0, want('medium'));
+    const hardC = ok('hard').filter(s => !medium.includes(s) && (s.sub < 2 || (b.energy >= QUICK_ENERGY && s.st >= QUICK_ONSET * top)));
     const hard = medium.concat(rank(hardC).slice(0, Math.max(0, want('hard') - medium.length)));
-    for (const [d, l] of [['easy', easy], ['medium', medium], ['hard', hard]]) {
-      const sorted = l.slice().sort((x, y) => x.s - y.s), keep = [];
-      for (let i = 0; i < sorted.length; i++) {
-        const s = sorted[i], before = keep.length ? keep[keep.length - 1].t : lastT[d], next = sorted[i + 1];
-        if (s.s % 2 === 1 && (s.t - before < MIN_GAP[d] || (next && next.t - s.t < MIN_GAP[d]))) continue;
-        keep.push(s);
-      }
-      if (keep.length) lastT[d] = keep[keep.length - 1].t;
-      out[d].push(keep);
-    }
+    for (const [d, l] of [['easy', easy], ['medium', medium], ['hard', hard]]) out[d].push(l.slice().sort((x, y) => x.i - y.i));
   }
+  // (over the whole song, across the bars' lines: an off-beat or quarter-beat too near the arrow before or after it out)
+  for (const d of DIFFS) {
+    const all = out[d].flat(), drop = new Set();
+    let before = -9;
+    for (let i = 0; i < all.length; i++) {
+      const s = all[i], next = all[i + 1];
+      if (s.sub > 0 && (s.t - before < MIN_GAP[d] - 0.002 || (next && next.t - s.t < MIN_GAP[d] - 0.002))) { drop.add(s); continue; }
+      before = s.t;
+    }
+    out[d] = out[d].map(l => l.filter(s => !drop.has(s)));
+  }
+  // HARD's jumps: its strongest beats in the loud bars, with room either side for both thumbs
+  const all = out.hard.flat(), at = new Map(all.map((s, k) => [s, k]));
+  let lastJump = -9;
+  bars.forEach((b, bi) => {
+    const want = b.energy < 0.5 ? 0 : Math.floor(JUMPS * b.energy + 0.01), beat = (b.t1 - b.t0) / 4;
+    const top = Math.max(...b.slots.map(s => s.st)), got = [];
+    for (const s of out.hard[bi].filter(s => s.sub === 0 && s.st >= JUMP_ONSET * top).sort(byWeight)) {
+      if (got.length >= want) break;
+      const k = at.get(s), p = all[k - 1], n = all[k + 1];
+      if ((p && s.t - p.t < JUMP_GAP) || (n && n.t - s.t < JUMP_GAP)) continue;
+      if (s.t - lastJump < 1.9 * beat || got.some(g => Math.abs(g.t - s.t) < 1.9 * beat)) continue;
+      got.push(s);
+    }
+    for (const s of got) { out.jumps.add(s); lastJump = Math.max(lastJump, s.t); }
+  });
   return out;
 }
 
@@ -430,18 +462,25 @@ function lanesFor(notes, prev, sig, lastPick) {
   const seed = hash(sig);
   let ci = 0;
   for (let m = 0; m < MOTIFS.length; m++) for (let x = 0; x < 4; x++) for (let r = 0; r < MOTIFS[m].length; r++, ci++) {
-    const mo = MOTIFS[m], lanes = notes.map((_, i) => XF[x](mo[(i + r) % mo.length]));
-    let s = 0, pl = prev ? prev.l : -1, pt = prev ? prev.t : -9;
+    const mo = MOTIFS[m], lanes = [];
+    let s = 0, pls = prev ? prev.ls : [], pt = prev ? prev.t : -9, total = 0;
     const count = [0, 0, 0, 0];
     for (let i = 0; i < notes.length; i++) {
-      const l = lanes[i], g = notes[i].t - pt, k = notes[i].kind;
-      if (l === pl) s -= g < JACK ? 4 : g < 0.75 ? 1 : 0.3;
-      else if (pl >= 0 && hand(l) === hand(pl) && g < SAME_HAND) s -= 1.2;
-      if (k === 'k') s += hand(l) === 0 ? 0.8 : -0.3;
-      else if (k === 's') s += hand(l) === 1 ? 0.8 : -0.3;
-      count[l]++; pl = l; pt = notes[i].t;
+      // (a jump: the lane and its mirror on the other thumb, LEFT+RIGHT or DOWN+UP; the mirror just pressed, the other
+      // button of that thumb. Both thumbs, so no kick or snare side)
+      const l = XF[x](mo[(i + r) % mo.length]), w = 3 - l, ls = notes[i].jump ? [l, pls.includes(w) ? w ^ 1 : w].sort() : [l];
+      const g = notes[i].t - pt, k = notes[i].kind;
+      lanes.push(ls);
+      for (const a of ls) for (const pl of pls) {
+        if (a === pl) s -= g < JACK ? 4 : g < 0.75 ? 1 : 0.3;
+        else if (hand(a) === hand(pl) && g < SAME_HAND) s -= 1.2;
+      }
+      if (ls.length === 1 && k === 'k') s += hand(l) === 0 ? 0.8 : -0.3;
+      else if (ls.length === 1 && k === 's') s += hand(l) === 1 ? 0.8 : -0.3;
+      for (const a of ls) count[a]++;
+      total += ls.length; pls = ls; pt = notes[i].t;
     }
-    s -= 0.4 * Math.max(0, Math.max(...count) - Math.ceil(notes.length / 4) - 1);
+    s -= 0.4 * Math.max(0, Math.max(...count) - Math.ceil(total / 4) - 1);
     const id = m * 100 + x * 10 + r;
     if (lastPick && lastPick.id === id && lastPick.sig !== sig) s -= 0.6;
     s += 0.9 * unit(seed ^ Math.imul(ci + 1, 0x9e3779b1));
@@ -455,28 +494,31 @@ function chartOf(bars, picked, d) {
   let prev = null, last = null;
   bars.forEach((b, bi) => {
     const sl = picked[d][bi]; if (!sl.length) return;
-    const ns = sl.map(s => ({ t: s.t, s: s.s, kind: s.kind }));
-    const sig = d + '|' + sl.map(s => s.s + s.kind).join('') + '|' + b.root + '|' + (b.n & 3);
-    const key = sig + '|' + (prev ? prev.l : -1);
+    const ns = sl.map(s => ({ t: s.t, kind: s.kind, jump: d === 'hard' && picked.jumps.has(s) }));
+    const sig = d + '|' + sl.map((s, i) => s.i + s.kind + (ns[i].jump ? 'J' : '')).join('') + '|' + b.root + '|' + (b.n & 3);
+    const key = sig + '|' + (prev ? prev.ls.join() : -1);
     let p = memo.get(key);
     if (!p) { p = lanesFor(ns, prev, sig, last); memo.set(key, p); }
     last = { id: p.id, sig };
-    ns.forEach((n, i) => { notes.push([r3(n.t), p.lanes[i]]); prev = { l: p.lanes[i], t: n.t }; });
+    ns.forEach((n, i) => { for (const a of p.lanes[i]) notes.push([r3(n.t), a]); prev = { ls: p.lanes[i], t: n.t }; });
   });
   return notes;
 }
 
 function statsOf(notes) {
   if (!notes.length) return { n: 0 };
-  const lanes = [0, 0, 0, 0]; let jacks = 0, peak = 0;
+  const lanes = [0, 0, 0, 0]; let jacks = 0, jumps = 0, peak = 0;
   for (let i = 0; i < notes.length; i++) {
     lanes[notes[i][1]]++;
-    if (i && notes[i][1] === notes[i - 1][1] && notes[i][0] - notes[i - 1][0] < JACK) jacks++;
+    if (i && notes[i][0] === notes[i - 1][0]) jumps++;
+    // (a jack: a button pressed again on the next step, a jump's two buttons either side; a trill, 1-2-1, is none)
+    let p = i - 1; while (p >= 0 && notes[p][0] === notes[i][0]) p--;
+    for (const t = p >= 0 ? notes[p][0] : 0; p >= 0 && notes[p][0] === t; p--) if (notes[p][1] === notes[i][1] && notes[i][0] - t < JACK) { jacks++; break; }
     let j = i; while (j < notes.length && notes[j][0] - notes[i][0] < 4) j++;
     peak = Math.max(peak, (j - i) / 4);
   }
   const span = notes[notes.length - 1][0] - notes[0][0];
-  return { n: notes.length, perSec: r3(notes.length / Math.max(1, span)), peakPerSec: r3(peak), lanes, jacks };
+  return { n: notes.length, perSec: r3(notes.length / Math.max(1, span)), peakPerSec: r3(peak), lanes, jacks, jumps };
 }
 
 // ---- all of it --------------------------------------------------------------------------------------------------------

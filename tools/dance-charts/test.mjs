@@ -26,8 +26,9 @@ function song({ bpm, offset = 0.3, bars = 24, swing = 0.5, intro = 2, breakAt = 
   let last = 0; const hat = t0 => { add(t0, 0.08, x => { const n = r() * 2 - 1, v = n - last; last = n; let m = 0; for (const f of [5200, 6340, 7470, 8810]) m += Math.sign(Math.sin(2 * Math.PI * f * x)); return (0.25 * v + 0.18 * m) * Math.exp(-55 * x); }); sounds.push(t0); };
   const ROOTS = [0, 5, 7, 3], hz = m => 440 * Math.pow(2, (m - 69) / 12);
   // (a sub bass: its tone and a little of the octave, as a mixed song's; a raw square wave's buzz over every band hides
-  // every hit under it, which no mixed song's bass does)
-  const bass = (t0, len, m) => { add(t0, len, x => (0.3 * Math.sin(2 * Math.PI * hz(m) * x) + 0.08 * Math.sin(4 * Math.PI * hz(m) * x)) * Math.exp(-3 * x) * Math.min(1, x / 0.004)); sounds.push(t0); };
+  // every hit under it, which no mixed song's bass does. Let go in 15 ms, as a played one: cut dead, a note clicks, and
+  // HARD's quarter-beats hear the click)
+  const bass = (t0, len, m) => { add(t0, len, x => (0.3 * Math.sin(2 * Math.PI * hz(m) * x) + 0.08 * Math.sin(4 * Math.PI * hz(m) * x)) * Math.exp(-3 * x) * Math.min(1, x / 0.004, (len - x) / 0.015)); sounds.push(t0); };
   const pad = (t0, len, root) => { for (const iv of [0, 4, 7]) add(t0, len, x => 0.07 * Math.sin(2 * Math.PI * hz(60 + root + iv) * x) * Math.min(1, x / 0.05) * Math.min(1, (len - x) / 0.05)); sounds.push(t0); };
   for (let bar = 0; bar < bars + intro; bar++) {
     const k0 = bar * 4, b0 = beats[k0], b4 = beats[k0 + 4] !== undefined ? beats[k0 + 4] : end, root = ROOTS[bar % 4];
@@ -70,13 +71,14 @@ for (const c of CASES) {
   const med = errs[errs.length >> 1], max = errs[errs.length - 1];
   const db = chart.beats[chart.downbeat + 4 * Math.ceil((s.drumsFrom - chart.beats[chart.downbeat]) / (240 / want))] ?? chart.beats[chart.downbeat];
   const downOk = near(c.bpm > 165 ? s.beats.filter((_, k) => k % 8 === 0) : s.downbeats, db) < 0.02;
-  console.log(c.name + ': ' + chart.bpm + ' BPM' + (chart.steady ? ' steady' : ' moving') + (chart.swing > 0.6 ? ' swing' : '') + ', beats off by ' + med.toFixed(1) + ' ms (worst ' + max.toFixed(1) + '), downbeat ' + (downOk ? 'right' : 'WRONG') + '; arrows ' + Object.entries(chart.stats).map(([d, x]) => d + ' ' + x.n + ' (' + x.perSec + '/s)').join(', '));
+  console.log(c.name + ': ' + chart.bpm + ' BPM' + (chart.steady ? ' steady' : ' moving') + (chart.swing > 0.6 ? ' swing' : '') + ', beats off by ' + med.toFixed(1) + ' ms (worst ' + max.toFixed(1) + '), downbeat ' + (downOk ? 'right' : 'WRONG') + '; arrows ' + Object.entries(chart.stats).map(([d, x]) => d + ' ' + x.n + ' (' + x.perSec + '/s' + (x.jumps ? ', ' + x.jumps + ' jumps' : '') + ')').join(', '));
   ok(Math.abs(chart.bpm - want) < (c.drift ? 1.5 : 0.1), 'tempo ' + chart.bpm + ' not ' + want);
   ok(med < (c.drift ? 12 : 4) && max < (c.drift ? 30 : 10), 'beats off by ' + med.toFixed(1) + ' / ' + max.toFixed(1) + ' ms');
   ok(downOk, 'downbeat');
   ok((chart.swing > 0.6) === (c.swing > 0.6), 'swing ' + chart.swing);
   const n = chart.stats;
   ok(n.easy.n <= n.medium.n && n.medium.n < n.hard.n, 'easy <= medium < hard');
+  ok(n.hard.jumps > 0, 'hard has no jumps');
   if (s.accents.length) {
     // (a bar of 4 beats and 2 accents as strong: MEDIUM has room for 5, so one accent a bar; HARD all of them)
     const all = s.accents.filter(a => a > s.drumsFrom), got = d => all.filter(a => chart.charts[d].notes.some(([t]) => Math.abs(t - a) < 0.015)).length;
@@ -91,7 +93,12 @@ for (const c of CASES) {
     const inSilence = notes.filter(([t]) => s.silent.some(([a, b]) => t > a && t < b));
     ok(!inSilence.length, d + ': ' + inSilence.length + ' arrows in the silence');
     ok(!n[d].jacks, d + ': ' + n[d].jacks + ' quick repeats');
-    for (let i = 1; i < notes.length; i++) if (notes[i][0] - notes[i - 1][0] < { easy: 0.3, medium: 0.2, hard: 0.16 }[d] - 1e-3) { ok(false, d + ': arrows ' + (notes[i][0] - notes[i - 1][0]).toFixed(3) + ' s apart at ' + notes[i][0]); break; }
+    // (two at one time: a jump, HARD's only, one a thumb: LEFT or DOWN, and UP or RIGHT)
+    for (let i = 1; i < notes.length; i++) {
+      const g = notes[i][0] - notes[i - 1][0];
+      if (g === 0) { if (d !== 'hard' || (notes[i - 1][1] < 2) === (notes[i][1] < 2) || notes[i + 1]?.[0] === notes[i][0]) { ok(false, d + ': a jump at ' + notes[i][0] + ' of ' + notes[i - 1][1] + '+' + notes[i][1]); break; } continue; }
+      if (g < { easy: 0.3, medium: 0.18, hard: 0.11 }[d] - 3e-3) { ok(false, d + ': arrows ' + g.toFixed(3) + ' s apart at ' + notes[i][0]); break; }
+    }
   }
   const onBeat = chart.charts.easy.notes.filter(([t]) => near(c.bpm > 165 ? truth : s.beats, t) > (c.drift ? 0.03 : 0.015));
   ok(!onBeat.length, 'easy: ' + onBeat.length + ' arrows off the beat');
@@ -106,7 +113,7 @@ for (const c of CASES) {
   const { chart } = await makeChart(toMono(w.channels), w.rate, { title: 'song' });
   const errs = chart.beats.map(t => Math.abs(t - 0.008 - Math.round(t / 0.5) * 0.5) * 1000);
   const down = chart.beats[chart.downbeat];
-  console.log("the game's song: " + chart.bpm + ' BPM, beats off its hits by ' + Math.max(...errs).toFixed(1) + ' ms at most, downbeat at ' + down + ' s; arrows ' + Object.entries(chart.stats).map(([d, x]) => d + ' ' + x.n + ' (' + x.perSec + '/s)').join(', '));
+  console.log("the game's song: " + chart.bpm + ' BPM, beats off its hits by ' + Math.max(...errs).toFixed(1) + ' ms at most, downbeat at ' + down + ' s; arrows ' + Object.entries(chart.stats).map(([d, x]) => d + ' ' + x.n + ' (' + x.perSec + '/s' + (x.jumps ? ', ' + x.jumps + ' jumps' : '') + ')').join(', '));
   ok(Math.abs(chart.bpm - 120) < 0.05, "the game's song's tempo");
   ok(Math.max(...errs) < 4, "the game's song's beats");
   ok(Math.abs(down / 2 - Math.round(down / 2)) < 0.02, "the game's song's downbeat");

@@ -145,7 +145,7 @@ code{font-size:14px;color:var(--gold);overflow-wrap:anywhere}
 </section>
 
 <footer class="band foot">
-  <p>How the arrows are made: the song's onsets (where sounds start, in three bands: kicks, snares and voices, hats) give the tempo and the beats, fitted to the millisecond on a steady song. The beat of four with the most kick and chord change starts the bars. Each bar's beats and off-beats are scored by the sound on them. Easy takes beats only, Medium the strongest beats and accents, Hard all of those and the rest, as many as the bar's loudness asks, never on silence. Lanes follow the drums, kicks to the left thumb's ← ↓ and snares to the right's ↑ →, with no quick repeats of one button. The same music gets the same arrows again.</p>
+  <p>How the arrows are made: the song's onsets (where sounds start, in three bands: kicks, snares and voices, hats) give the tempo and the beats, fitted to the millisecond on a steady song. The beat of four with the most kick and chord change starts the bars. Each bar's beats, off-beats and quarter-beats are scored by the sound starting on them. Easy takes beats only (about 2 arrows a second), Medium beats and most off-beats (about 3), Hard every half beat, the quick fills where the song has them and jumps on the biggest hits (about 5), as many as the bar's loudness asks, never on silence. Lanes follow the drums, kicks to the left thumb's ← ↓ and snares to the right's ↑ →, with no quick repeats of one button. The same music gets the same arrows again.</p>
   <p>The same code as <code>node tools/dance-charts/make.mjs song.mp3</code>, which writes the chart JSON the game will load (Copy gives the same). Timing and scoring as Dance Machine's: Perfect within 60 ms, Great 105, OK 160.</p>
 </footer>
 
@@ -186,7 +186,7 @@ for (const b of document.querySelectorAll('#diffs button')) b.addEventListener('
 function showStats() {
   const dl = $('stats');
   if (!chart) return;
-  const s = chart.stats, row = (d, label) => `<dt>${label}</dt><dd class="${d === diff ? 'on' : ''}">${s[d].n} arrows, ${s[d].perSec} a second</dd>`;
+  const s = chart.stats, row = (d, label) => `<dt>${label}</dt><dd class="${d === diff ? 'on' : ''}">${s[d].n} arrows, ${s[d].perSec} a second${s[d].jumps ? `, ${s[d].jumps} jumps` : ''}</dd>`;
   dl.innerHTML = `<dt>Tempo</dt><dd>${chart.bpm} BPM, ${chart.steady ? 'steady' : 'moving'}${chart.swing > 0.6 ? ', shuffle' : ''}</dd>` + row('easy', 'Easy') + row('medium', 'Medium') + row('hard', 'Hard');
 }
 
