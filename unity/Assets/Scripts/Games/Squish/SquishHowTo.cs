@@ -26,7 +26,7 @@ namespace SquishSquad.Games.Squish
         {
             new[]
             {
-                new HowToStep("Press and squish it to earn coins", RubPic),
+                new HowToStep("Press and squish to earn coins", RubPic),
                 new HowToStep("Tap: 1 coin. Hold: 2 coins", TapHoldPic),
                 twoD ? new HowToStep("Watch a video: up to ×4 coins", BoostPic)
                      : new HowToStep("Two fingers turn it around", TurnPic),

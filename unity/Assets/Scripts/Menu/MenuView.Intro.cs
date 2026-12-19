@@ -538,34 +538,20 @@ namespace SquishSquad.Menu
         // the house!" with its three dots, as intro.js's .si-cap (.mm-p.tip.v-vel: the wood pill, 34 high, 20 a side;
         // Fredoka 700 15px, .4 letter-spacing, the .tx-w ink) and .si-dots (13 across, 6 apart, 10 after the text): one
         // picture, drawn once as the box opens (seconds before it's shown), then only faded and popped.
+        // (the picture: IntroArt.TapCaption, Unity-free, so tools/unity/auth-test draws it too)
         const string TapKey = "squish0";
-        const float CapH = 34, CapPad = 20, DotD = 13, DotGap = 6, DotsAfter = 10, CapRoom = 14;
         const float CapMid = 425.75f, CapTop = 14;   // (where the exported caption sat: its box's middle and top, overlay units)
-        static readonly TextStyle CapText = new TextStyle { Font = "Fredoka_700Bold", Size = 15, LetterSpacing = 0.4f, Color = "#fff6e2", Shadows = HudArt.PillText.Shadows };
         Vector2 _tapMid, _tapSize;   // its middle on the screen and its picture's size, dp
 
         void MakeTapCaption(Intro it)
         {
-            string text = "Tap " + it.Name + " to wake up the house!";
-            float tw = UiSvg.BoxWidth(text, CapText), w = CapPad + tw + DotsAfter + 3 * DotD + 2 * DotGap + CapPad;
             float k = OvK / UiPiece.PxPerDp;   // (overlay units -> dp)
-            var s = new UiSvg((w + 2 * CapRoom) * k, (CapH + 2 * CapRoom) * k);
-            s.Open($"transform=\"scale({F(k)}) translate({F(CapRoom)} {F(CapRoom)})\"");
-            HudArt.WoodPill(s, w, CapH);
-            s.Text(text, CapPad, (CapH - UiSvg.LineBox(CapText)) / 2, CapText);
-            float x = CapPad + tw + DotsAfter, cy = CapH / 2;
-            for (int i = 0; i < 3; i++)
-            {
-                float cx = x + DotD / 2 + i * (DotD + DotGap);
-                s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(DotD / 2)}\" fill=\"rgba(255,255,255,0.16)\"/>");
-                s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(DotD / 2 - 0.8f)}\" fill=\"none\" stroke=\"rgba(255,236,170,0.75)\" stroke-width=\"1.6\"/>");
-            }
-            s.Close();
+            var s = IntroArt.TapCaption(it.Name, k);
             it.TapCap = UiPiece.Create(_root, "intro cap tap", 52);
             it.TapCap.SetSvg(s.Markup, s.W, s.H, 0);
             it.TapCap.Opacity = 0; it.TapCap.Visible = false;
             _tapSize = new Vector2(s.W, s.H);
-            _tapMid = new Vector2((CapMid + OvDx(true, false)) * k, (CapTop + CapH / 2) * k);
+            _tapMid = new Vector2((CapMid + OvDx(true, false)) * k, (CapTop + IntroArt.CapH / 2) * k);
         }
 
         // the creature's name as the roster has it (Resources/Screens/roster.json), else its key capitalised

@@ -39,7 +39,7 @@ static class PlayShot
         sb.Append(N(SquishPlayArt.Strip(L.AdStrip.W, L.AdStrip.H, twoD), L.AdStrip));
         for (int i = 0; i < 3; i++)
         {
-            sb.Append(N(SquishPlayArt.AdButton(SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, i == boostOn ? 47 : -1))), L.Ads[i]));
+            sb.Append(N(SquishPlayArt.AdButton(SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, i == boostOn ? 47 : -1), L.AdButtonW)), L.Ads[i]));
             var t = L.AdTvs[i];
             sb.Append($"<g transform=\"rotate({(i - 1) * 7} {t.X + t.W / 2} {t.Y + t.H / 2})\">" + N(SquishPlayArt.Tv(t.W), t) + "</g>");
         }

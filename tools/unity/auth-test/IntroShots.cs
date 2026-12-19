@@ -114,6 +114,27 @@ static class IntroShots
         return svg;
     }
 
+    // ---- the first caption with the player's creature's name (IntroArt.TapCaption, 2026-12-19) over the night ----------
+    //   dotnet run -c Release --project tools/unity/auth-test -- tapcap <dir> [names...]: <dir>/tapcap-<name>.png at 2x,
+    //   832 x 384 dp, the caption where MenuView puts it (the top's middle, the overlay's 393 units the screen's height)
+    public static int TapCap(string dir, string[] names)
+    {
+        Directory.CreateDirectory(dir);
+        const float W = 832, H = 384;
+        string scene = Scene(dir, "sunny", -1);
+        float k = H / 393f;
+        foreach (var name in names.Length > 0 ? names : new[] { "Mittens", "Biscuit", "Pina" })
+        {
+            var cap = IntroArt.TapCaption(name, k);
+            float x = (W - cap.W) / 2, y = (14 + IntroArt.CapH / 2) * k - cap.H / 2;
+            string svg = scene.Substring(0, scene.LastIndexOf("</svg>", StringComparison.Ordinal))
+                + $"<g transform=\"translate({UiSvg.F(x)} {UiSvg.F(y)})\">{cap.Markup.Replace("id=\"", "id=\"cap-").Replace("href=\"#", "href=\"#cap-").Replace("url(#", "url(#cap-")}</g></svg>";
+            Png.Write(Path.Combine(dir, $"tapcap-{name}.png"), (int)(W * 2), (int)(H * 2), Program.Draw(svg.Replace($"width=\"{UiSvg.F(W)}\" height=\"{UiSvg.F(H)}\"", $"width=\"{UiSvg.F(W * 2)}\" height=\"{UiSvg.F(H * 2)}\""), (int)(W * 2), (int)(H * 2)));
+            Console.WriteLine($"tapcap-{name}.png: \"Tap {name} to wake up the house!\"");
+        }
+        return 0;
+    }
+
     static int Shot(string dir, string weather, double rainMs)
     {
         var svg = Scene(dir, weather, rainMs);

@@ -52,6 +52,33 @@ namespace SquishSquad.Menu
         }
 
         static string F(double v) => UiSvg.F(v);
+
+        // ---- the intro's first caption (2026-12-19, the user: "change the text from 'squish' to tap, also the name mittens
+        // stays even though i am using different characters, so it should change according to the character") ----
+        // "Tap <the player's creature> to wake up the house!" with its three dots, as intro.js's .si-cap (.mm-p.tip.v-vel:
+        // the wood pill, 34 high, 20 a side; Fredoka 700 15px, .4 letter-spacing, the .tx-w ink) and .si-dots (13 across, 6
+        // apart, 10 after the text): one picture, `k` dp an overlay unit, CapRoom round the pill for its shadow (MenuView
+        // draws it once as the box opens, then only fades and pops it).
+        public const float CapH = 34, CapPad = 20, DotD = 13, DotGap = 6, DotsAfter = 10, CapRoom = 14;
+        static readonly TextStyle CapText = new TextStyle { Font = "Fredoka_700Bold", Size = 15, LetterSpacing = 0.4f, Color = "#fff6e2", Shadows = HudArt.PillText.Shadows };
+        public static UiSvg TapCaption(string name, float k)
+        {
+            string text = "Tap " + name + " to wake up the house!";
+            float tw = UiSvg.BoxWidth(text, CapText), w = CapPad + tw + DotsAfter + 3 * DotD + 2 * DotGap + CapPad;
+            var s = new UiSvg((w + 2 * CapRoom) * k, (CapH + 2 * CapRoom) * k);
+            s.Open($"transform=\"scale({F(k)}) translate({F(CapRoom)} {F(CapRoom)})\"");
+            HudArt.WoodPill(s, w, CapH);
+            s.Text(text, CapPad, (CapH - UiSvg.LineBox(CapText)) / 2, CapText);
+            float x = CapPad + tw + DotsAfter, cy = CapH / 2;
+            for (int i = 0; i < 3; i++)
+            {
+                float cx = x + DotD / 2 + i * (DotD + DotGap);
+                s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(DotD / 2)}\" fill=\"rgba(255,255,255,0.16)\"/>");
+                s.Raw($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(DotD / 2 - 0.8f)}\" fill=\"none\" stroke=\"rgba(255,236,170,0.75)\" stroke-width=\"1.6\"/>");
+            }
+            s.Close();
+            return s;
+        }
         public static string Pt(double x, double y) => F(x) + "," + F(y);
         static string InnerSvg(string m) { int a = m.IndexOf('>') + 1, b = m.LastIndexOf("</svg>", StringComparison.Ordinal); return m.Substring(a, b - a); }
 
