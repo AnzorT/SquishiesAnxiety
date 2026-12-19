@@ -202,6 +202,13 @@ namespace SquishSquad.Games.Yard
             string ph = Rt.ToStr(Rt.Get(Rt.Invoke(inst, "_state"), "phase"));
             if (ph == "ride" || ph == "ramp") Rt.Invoke(inst, "_setV", v);
         });
+        /// <summary>(measuring only, PerfLab slidebot) the game steers itself, `k` how well 0..1 (its `_bot` test hook).</summary>
+        public static void Bot(double k) => RigThread.Run(() =>
+        {
+            var cur = Rt.Get(Rt.G("YardGames"), "_cur"); if (cur.IsNullish) return;
+            var inst = Rt.Get(cur, "inst"); if (inst.IsNullish || Rt.Get(inst, "_bot").IsNullish) return;
+            Rt.Invoke(inst, "_bot", k);
+        });
         /// <summary>The synth sounds asked for since the last call (YardGames.SFX's names).</summary>
         public static string[] Sfx()
         {

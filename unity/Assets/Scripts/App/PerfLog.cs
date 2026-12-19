@@ -370,6 +370,12 @@ namespace SquishSquad.App
         /// <summary>stillsprites=0: a scrolling yard game's small still things grouped into its tiled world pictures, as before
         /// 2026-12-08 (Games/Yard/View/YardSprites: Slide's trees, flowers, logs, puddles each a picture of its own now).</summary>
         public static bool StillSprites = true;
+        /// <summary>stamps=0: a scrolling yard game's small moving things (spray, stars, trees, clouds) drawn in runs again each
+        /// frame, as before 2026-12-19 (Games/Yard/View/YardStamps: each look drawn once, its copies quads of it).</summary>
+        public static bool Stamps = true;
+        /// <summary>slidebot=&lt;0..1&gt;: Slide &amp; Splash steers itself, aiming for the boosts, 1 the best (its `_bot` test hook;
+        /// YardJs.Bot): a tour's ride is as fast as a good player's. 0: no.</summary>
+        public static float SlideBot;
         /// <summary>borngroup=0: a scrolling yard game's small still things grouped by every 8th element only, as before
         /// 2026-12-09 (ones made in the same frame now stay one group up to 64: Slide's pool scene, ~40 tiled pictures, ~130
         /// tiles at 3 a frame, was blank for 1-2 s).</summary>
@@ -760,6 +766,8 @@ namespace SquishSquad.App
                         case "yardkeep": YardKeep = x != 0; break;
                         case "youngsmall": YoungSmall = x != 0; break;
                         case "stillsprites": StillSprites = x != 0; break;
+                        case "stamps": Stamps = x != 0; break;
+                        case "slidebot": SlideBot = x; break;
                         case "borngroup": BornGroup = x != 0; break;
                         case "blankskip": BlankSkip = x != 0; break;
                         case "pickahead": PickAhead = x != 0; break;

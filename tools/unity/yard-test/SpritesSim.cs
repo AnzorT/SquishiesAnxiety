@@ -125,6 +125,7 @@ static partial class Program
             {
                 var fp = typeof(YardSprites).GetField("_pics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sprites) as System.Collections.ICollection;
                 var fw = typeof(YardSprites).GetField("_worlds", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sprites) as System.Collections.ICollection;
+                Console.WriteLine($"        stamps: looks drawn {YardStamps.Looks} ({YardStamps.Px / 1e6:0.0} Mpx), quads {YardStamps.Quads / 15} a frame, {YardStamps.Batches / 15.0:0.0} meshes"); YardStamps.Looks = YardStamps.Quads = YardStamps.Batches = 0; YardStamps.Px = 0;
                 Console.WriteLine($"  {f,5} {ph,-6} 15 frames: new world pictures {newPics,3}, tiles drawn {tilesDrawn,3}, late {late,2}, tiles alive {YardWorldPic.TilesLive,4}, pictures made {SquishSquad.Ui.UiPiece.Made,4} so far, redrawn {picDraws,4} ({picPx / 1e6:0.0} Mpx), pictures {fp?.Count}, world pictures {fw?.Count}, allocated {(aStep + aRead + aCut) / 15 / 1024} KB a frame");
                 tilesDrawn = late = newPics = maxLive = picDraws = 0; picPx = 0; frameMs = 0; worstMs = 0; aStep = aRead = aCut = 0;
             }
@@ -149,6 +150,7 @@ static partial class Program
             }
             if (!land && f % 300 == 0)
             {
+                Console.WriteLine($"        stamps: looks drawn {YardStamps.Looks} ({YardStamps.Px / 1e6:0.0} Mpx), quads {YardStamps.Quads / 300} a frame, {YardStamps.Batches / 300.0:0.0} meshes"); YardStamps.Looks = YardStamps.Quads = YardStamps.Batches = 0; YardStamps.Px = 0;
                 Console.WriteLine($"  {f,5} {ph,-6} new world pictures {newPics,4}, tiles drawn {tilesDrawn,4} ({tilesDrawn / 300.0:0.0} a frame), a tile late in {late,3} frames, tiles alive max {maxLive,4} (~{maxLive} MB), pictures made {SquishSquad.Ui.UiPiece.Made,4} so far, redrawn {picDraws,4} ({picPx / 1e6:0.0} Mpx), shapes thread behind {YardWorldPic.QueueMs:0} ms, YardSprites {frameMs / 300:0.0} ms a frame (worst {worstMs:0}) on the PC; allocated a frame: step {aStep / 300 / 1024} KB, stage read {aRead / 300 / 1024} KB, YardSprites {aCut / 300 / 1024} KB");
                 lock (SquishSquad.App.PerfLog.Ms) { Console.WriteLine("        parts a frame: " + string.Join(", ", SquishSquad.App.PerfLog.Ms.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value / 300:0.00} ms"))); SquishSquad.App.PerfLog.Ms.Clear(); }
                 aStep = aRead = aCut = 0;
@@ -181,6 +183,7 @@ namespace UnityEngine
 namespace SquishSquad.App
 {
     public static class PerfLab { public static bool HalfShown = Environment.GetEnvironmentVariable("YARD_HALF") == "1"; public static bool BigTurn = Environment.GetEnvironmentVariable("YARD_BIGTURN") == "1"; public static bool YoungLog = Environment.GetEnvironmentVariable("YARD_YOUNGLOG") == "1"; public static bool GapSay = Environment.GetEnvironmentVariable("YARD_GAPSAY") == "1"; public static bool WorldTiles = true, YardKeep = true, YoungSmall = Environment.GetEnvironmentVariable("YARD_YOUNG") != "0", StillSprites = Environment.GetEnvironmentVariable("YARD_OWN") != "0"; public static int TileKeep = int.TryParse(Environment.GetEnvironmentVariable("YARD_TILEKEEP"), out var k) ? k : 30;
+        public static bool Stamps = Environment.GetEnvironmentVariable("YARD_STAMPS") != "0";
         public static bool MoveGrow = Environment.GetEnvironmentVariable("YARD_MOVEGROW") == "1";
         public static bool BornGroup = Environment.GetEnvironmentVariable("YARD_BORN") != "0";
         public static bool HiddenSkip = Environment.GetEnvironmentVariable("YARD_HIDDEN") != "0", RunKeep = Environment.GetEnvironmentVariable("YARD_RUNKEEP") != "0";
@@ -209,6 +212,43 @@ namespace SquishSquad.Ui
 
 namespace SquishSquad.Games.Yard.View
 {
+    // YardStamps.cs with no GPU: the looks (their shapes made as there), how many were drawn, the quads
+    sealed class YardStamps
+    {
+        public sealed class Kind { public string Markup; public bool Url, TooBig, Empty; public Box Units; public readonly List<double> At = new List<double>(); }
+        readonly Dictionary<string, Kind> _kinds = new Dictionary<string, Kind>();
+        public int Drew; public static int Looks, Quads, Batches; public static long Px;
+        static readonly bool Say = Environment.GetEnvironmentVariable("YARD_SAYSTAMP") == "1";
+        int _n;
+        public YardStamps(UnityEngine.Transform root) { }
+        public Kind Of(string markup, double s)
+        {
+            if (_kinds.TryGetValue(markup, out var k)) return k;
+            _kinds[markup] = k = new Kind { Markup = markup, Url = markup.Contains("url(") };
+            try
+            {
+                var sc = SvgScene.Compile(SvgMarkup.Parse("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\" overflow=\"visible\"><defs></defs>" + markup + "</svg>"), 1, 1, Affine.ScaleBy(s, s), null);
+                var b = Box.Empty; Content(sc.Root.Children, ref b);
+                if (b.IsEmpty) k.Empty = true;
+                else { k.Units = new Box { X0 = b.X0 / s, Y0 = b.Y0 / s, X1 = b.X1 / s, Y1 = b.Y1 / s }; if ((Math.Max(b.W, b.H) > 2042 || b.W * b.H > 1024 * 1024) && markup.Length > 300) k.TooBig = true; }
+            }
+            catch (Exception) { k.TooBig = true; }
+            return k;
+        }
+        static void Content(List<RenderNode> nodes, ref Box b) { foreach (var n in nodes) { if (n is FillNode f) b.Add(f.Shape.Bounds); else if (n is LayerNode l) Content(l.Children, ref b); } }
+        public void Quad(Kind k, Affine toDp, double px, float op, string defs, ref int order, UnityEngine.Vector4 clip, float clipR)
+        {
+            Quads++; _n++;
+            foreach (var a in k.At) if (px >= a * 0.3 && px <= a * (Math.Max(k.Units.W, k.Units.H) * a <= 60 ? 1.6 : 1.15)) return;
+            k.At.Add(px); Drew++; Looks++; Px += (long)(k.Units.W * k.Units.H * px * px);
+            if (Say) Console.WriteLine($"    look f{UnityEngine.Time.frameCount} {k.Units.W * px:0}x{k.Units.H * px:0} px {k.Markup.Length} ch: {(k.Markup.Length > 140 ? k.Markup.Substring(0, 140) : k.Markup)}");
+        }
+        public void End(ref int order, UnityEngine.Vector4 clip, float clipR) { if (_n > 0) { Batches++; order++; } _n = 0; }
+        public void EndFrame() { }
+        public void HideAll() { }
+        public void Clear() { }
+    }
+
     // YardWorldPic.cs's logic with no GPU (keep the two in step): sets of shapes made on one thread in turn, tiles drawn a
     // few a frame as they come near the view, let go when far
     sealed class YardWorldPic

@@ -1056,6 +1056,7 @@ namespace SquishSquad.Games.Yard.View
                 }
                 // (measuring only, PerfLab slidekmh: Slide & Splash's ride held at a set speed, between steps)
                 if (SquishSquad.App.PerfLab.SlideKmh > 0 && _game == "slide") YardJs.HoldSpeed(SquishSquad.App.PerfLab.SlideKmh);
+                if (SquishSquad.App.PerfLab.SlideBot > 0 && _game == "slide" && Time.frameCount % 30 == 0) YardJs.Bot(SquishSquad.App.PerfLab.SlideBot);
                 SquishSquad.App.PerfLog.Add("yard: tick, sfx, closed", pc);
                 // (2026-11-30: what's read of the realm first; its pictures are drawn after the next step is posted, LateUpdate)
                 UiPiece.BeginLater();

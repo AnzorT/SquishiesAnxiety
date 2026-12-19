@@ -59,6 +59,10 @@ namespace SquishSquad.Games.Yard.View
             // list, and the tags and the path handed down to them, kept while what they're made of is the same
             public string LFull, LRest; public Affine LT; public double LOp; public bool LOk;
             public readonly List<V> Kids = new List<V>(); public string DOpen, DClose, DPath, DRest, COpen, CClose, CPath;
+            // (2026-12-19) YardStamps: its look, what it was made of; when its content (its start tag's other attributes too)
+            // last changed, and when it last changed a second time within Settle: a thing that changes once isn't changing
+            public YardStamps.Kind Look; public string LookOf, LookRest; public int ChangedAt = -9999, BusyAt = -9999, StampAt = -9999;   // (StampAt: the last frame it was shown as one: it stays one, its picture in a still group would come later)
+            public void Changed(int now) { if (now - ChangedAt < Settle) BusyAt = now; ChangedAt = now; }
             public bool Lift(string full, int gt) { if (!ReferenceEquals(full, LFull)) { LOk = Split(full, gt, out LT, out LRest, out LOp, true); LFull = full; } return LOk; }
             public void Down2(string open, string close, string path, string rest)
             {
@@ -71,7 +75,14 @@ namespace SquishSquad.Games.Yard.View
         readonly Dictionary<object, Node> _nodes = new Dictionary<object, Node>(new RefEq());
         int _ids;
 
-        struct Seg { public string Key, Markup, Open, Close, Path; public long Sig; public Affine M, PathM; public double Opacity; public bool Still, Small, Own, Moving; public int IdA, IdN, NodeA, NodeN; }
+        struct Seg { public string Key, Markup, Open, Close, Path; public long Sig; public Affine M, PathM; public double Opacity; public bool Still, Small, Own, Moving, Stamps; public int IdA, IdN, NodeA, NodeN; }
+        // (2026-12-19) the small things that move and don't change: quads of a look drawn once (YardStamps); a segment of them in
+        // a row: IdA, IdN into _quads
+        readonly YardStamps _stamps;
+        struct StampAt { public YardStamps.Kind K; public Affine M; public double Px; public float Op; }
+        readonly List<StampAt> _quads = new List<StampAt>();
+        int _ahead;   // (looks made this frame for things not in view yet)
+        static bool Stamps => SquishSquad.App.PerfLab.Stamps;
         // (Src, Open, Close, Sig: the run as last drawn, before any squash's wrapping: its markup, what was round it, its
         // elements' ids in order)
         sealed class Pic
@@ -107,7 +118,7 @@ namespace SquishSquad.Games.Yard.View
         readonly List<Seg> _segs = new List<Seg>();
         // pictures (re)drawn since made: the loading cover over a move into a game (YardScreen) waits for these to settle
         public int Drew;
-        public YardSprites(Transform root) { _root = root; }
+        public YardSprites(Transform root) { _root = root; _stamps = new YardStamps(root); }
 
         /// <summary>Layer `i`'s pictures this frame (its top-level elements `kids`), from sorting order `order` up.
         /// `defs`: every layer's shared defs; `defsFor` cuts them to what a picture uses; `layer` maps a layer piece's own
@@ -115,7 +126,7 @@ namespace SquishSquad.Games.Yard.View
         public void Layer(int i, List<V> kids, string defs, Func<string, string, string> defsFor, ref int order, Affine layer, double suk, Vector4 clip, float clipR)
         {
             int now = Time.frameCount;
-            _segs.Clear(); _nested.Clear(); _segIds.Clear(); _occ.Clear(); _taken.Clear(); _left.Clear();
+            _segs.Clear(); _quads.Clear(); _nested.Clear(); _segIds.Clear(); _occ.Clear(); _taken.Clear(); _left.Clear();
             _curLayer = layer; _curSuk = suk;
             long pw = SquishSquad.App.PerfLog.Mark();   // (round 6: the walk and the drawing timed apart, Slide)
             while (_layerNames.Count <= i) _layerNames.Add("L" + _layerNames.Count);
@@ -137,8 +148,22 @@ namespace SquishSquad.Games.Yard.View
                 defs = _defsOut;
             }
             long pd = SquishSquad.App.PerfLog.Mark();
-            foreach (var s in _segs) Draw(s, defs, defsFor, ref order, layer, suk, clip, clipR, now);
+            int drew = _stamps.Drew;
+            foreach (var s in _segs) if (s.Stamps) Stamp(s, defs, defsFor, ref order, layer, suk, clip, clipR); else Draw(s, defs, defsFor, ref order, layer, suk, clip, clipR, now);
+            Drew += _stamps.Drew - drew;
             SquishSquad.App.PerfLog.Add("yard: sprites drawn", pd);
+        }
+        void Stamp(Seg s, string defs, Func<string, string, string> defsFor, ref int order, Affine layer, double suk, Vector4 clip, float clipR)
+        {
+            long p = SquishSquad.App.PerfLog.Mark();
+            var to = layer * Affine.ScaleBy(suk, suk);
+            for (int i = s.IdA; i < s.IdA + s.IdN; i++)
+            {
+                var q = _quads[i];
+                _stamps.Quad(q.K, to * q.M, q.Px, q.Op, q.K.Url ? defsFor(defs, q.K.Markup) : "", ref order, clip, clipR);
+            }
+            _stamps.End(ref order, clip, clipR);
+            SquishSquad.App.PerfLog.Add("yard: stamps", p);
         }
 
         readonly List<string> _layerNames = new List<string>();
@@ -157,6 +182,7 @@ namespace SquishSquad.Games.Yard.View
         public void EndFrame(bool keep = false)
         {
             int now = Time.frameCount;
+            _stamps.EndFrame(); _ahead = 0;
             if (!keep) _walked++;
             _given.Clear();
             // (a layer gone, or walked with no nested defs: its own go)
@@ -241,13 +267,14 @@ namespace SquishSquad.Games.Yard.View
         {
             foreach (var p in _pics.Values) p.P.Visible = false;
             foreach (var w in _worlds.Values) w.Hide();
+            _stamps.HideAll();
         }
 
         public void Clear()
         {
             foreach (var p in _pics.Values) if (p.P != null) UnityEngine.Object.Destroy(p.P.gameObject);
             foreach (var w in _worlds.Values) w.Dispose();
-            _worlds.Clear(); YardWorldPic.DropSpares();
+            _worlds.Clear(); YardWorldPic.DropSpares(); _stamps.Clear();
             _pics.Clear(); _nodes.Clear(); _given.Clear(); Keep.Clear();
             _paths.Clear(); _keys.Clear(); _pend.Clear(); _keptIds.Clear(); YardWorldPic.HoldSwap = false;
             _defsIn = _nestedIn = _defsOut = _nestedAll = null; _nestedBy.Clear();
@@ -419,6 +446,9 @@ namespace SquishSquad.Games.Yard.View
                     dn.Seen = dn.StartAt = now;
                     continue;
                 }
+                // (2026-12-19) a small hidden one (the pool's drops, 140 of them, shown as they fly): nothing to draw, and no change of
+                // a picture it's grouped in as it comes and goes
+                if (known && Stamps && Scrolls && dn.Full != null && dn.Full.Length < DescendMin && !dn.Down && DomKeep.Hidden(el)) { Left(dn, now); dn.Seen = now; continue; }
                 // a group walked into before: only its start tag (its children are read on their own)
                 if (known && dn.Down && _segs.Count < MaxSegs)
                 {
@@ -436,6 +466,7 @@ namespace SquishSquad.Games.Yard.View
                     dn.Down = false;
                 }
                 if (!_given.TryGetValue(el.O, out var full)) full = Keep.Markup(el, now);
+                if (!known && Stamps && Scrolls && full.Length < DescendMin && DomKeep.Hidden(el)) continue;
                 // (a still element of the same markup: where its start tag ends, its tag, as they were)
                 int gt = dn != null && ReferenceEquals(dn.Full, full) ? dn.Gt : full.IndexOf('>');
                 bool dirty = true;
@@ -449,7 +480,7 @@ namespace SquishSquad.Games.Yard.View
                 //  and as you passed it the game moves it from in front of you to behind you: new pictures, nothing in them till their
                 //  shapes and tiles were made, and no log beside the sled. Now it's one picture of its own from the start, drawn in
                 //  the frame it's moved in. PerfLab younglog=1: as before)
-                if (n == null) { bool still = Scrolls && !(YoungSmall && _walked > 1 && full.Length < (SquishSquad.App.PerfLab.YoungLog ? SpriteMin : DescendScroll)); _nodes[el.O] = n = new Node { Id = ++_ids, Born = now, StartAt = still ? now - Settle : now, ContentAt = still ? now - Settle : now, Full = full, Gt = gt }; }
+                if (n == null) { bool still = Scrolls && !(YoungSmall && _walked > 1 && full.Length < (SquishSquad.App.PerfLab.YoungLog ? SpriteMin : DescendScroll)); _nodes[el.O] = n = new Node { Id = ++_ids, Born = now, StartAt = still ? now - Settle : now, ContentAt = still ? now - Settle : now, Full = full, Gt = gt, LookRest = null }; }
                 else
                 {
                     bool as0 = ReferenceEquals(full, n.Full);   // (DomKeep: nothing in it changed)
@@ -457,7 +488,7 @@ namespace SquishSquad.Games.Yard.View
                     int cl = full.Length - gt;
                     bool contentSame = as0 || (cl == n.Full.Length - n.Gt && string.CompareOrdinal(full, gt, n.Full, n.Gt, cl) == 0);
                     if (!startSame) n.StartAt = now;
-                    if (!contentSame) n.ContentAt = now;
+                    if (!contentSame) { n.ContentAt = now; n.Changed(now); }
                     dirty = !startSame || !contentSame || n.Seen != now - 1;
                     n.Full = full; n.Gt = gt;
                 }
@@ -465,9 +496,48 @@ namespace SquishSquad.Games.Yard.View
                 bool cm = now - n.ContentAt < Settle, sm = now - n.StartAt < Settle;
                 bool room = _segs.Count < MaxSegs;
                 string tag = as1 && n.Tag != null ? n.Tag : (n.Tag = TagOf(full));
-                if (tag == "defs" && depth > 0) _nested.Append(full, gt + 1, Math.Max(0, full.Length - gt - 1 - 7));   // (its inside: "</defs>" off)
+                if (tag == "defs" && depth > 0) { _nested.Append(full, gt + 1, Math.Max(0, full.Length - gt - 1 - 7)); if (Stamps && Scrolls) { Left(n, now); continue; } }   // (its inside: "</defs>" off; itself it draws nothing)
+                // (2026-12-19) faded out: nothing to draw (the splash's pieces wait so)
+                if (Stamps && Scrolls && !n.Down && full.Length < BigElement && full.IndexOf("opacity=\"0\"", 0, gt, StringComparison.Ordinal) >= 0 && n.Lift(full, gt) && n.LOp <= 0) { Left(n, now); continue; }
+                // (2026-12-19) a small one that moves or fades and doesn't change (changing once isn't: a drop given its size as it's
+                // thrown): a quad of its look, drawn once (YardStamps)
+                if (Stamps && Scrolls && room && !n.Down && full.Length < BigElement && now - n.BusyAt >= Settle && tag != "defs" && full.IndexOf("transform-origin", StringComparison.Ordinal) < 0
+                    && n.Lift(full, gt) && ((sm && n.StartAt != n.Born) || n.StampAt == now - 1 || n.LT.A != 1 || n.LT.B != 0 || n.LT.C != 0 || n.LT.D != 1 || n.LT.E != 0 || n.LT.F != 0))
+                {
+                    if (!ReferenceEquals(n.LRest, n.LookRest) && n.LookRest != null && n.LRest != n.LookRest) n.Changed(now);
+                    n.LookRest = n.LRest;
+                    if (now - n.BusyAt >= Settle)
+                    {
+                        var m = M * n.LT; double ax = Math.Sqrt(m.A * m.A + m.B * m.B), ay = Math.Sqrt(m.C * m.C + m.D * m.D), px = Math.Max(ax, ay) * _curSuk * UiPiece.PxPerDp, op1 = opacity * n.LOp;
+                        if (n.Look == null || n.ContentAt > n.MovedAt || n.MovedRest != n.LRest || n.MovedOpen != open || n.MovedClose != close)
+                        {
+                            // (off the frame and new: its look made ahead, one a frame)
+                            var at0 = m.Apply(new Vec2(0, 0)); bool far = at0.X < -200 || at0.X > 980 || at0.Y < -200 || at0.Y > 560;
+                            if (op1 <= 0.002 || px < 1e-3 || (far && _ahead > 0)) { Left(n, now); continue; }
+                            if (far) _ahead++;
+                            n.Moved = open + "<" + tag + n.LRest + ">" + full.Substring(gt + 1) + close;
+                            n.MovedAt = now; n.MovedRest = n.LRest; n.MovedOpen = open; n.MovedClose = close;
+                            n.Look = _stamps.Of(n.Moved, px);
+                        }
+                        if (!n.Look.TooBig)
+                        {
+                            Left(n, now); n.StampAt = now;
+                            if (n.Look.Empty || op1 <= 0.002 || px < 1e-3) continue;
+                            // out of the frame: nothing to draw
+                            var u = n.Look.Units; var bx = SquishSquad.Vector.Box.Empty;
+                            bx.Add(m.Apply(new Vec2(u.X0, u.Y0))); bx.Add(m.Apply(new Vec2(u.X1, u.Y0))); bx.Add(m.Apply(new Vec2(u.X1, u.Y1))); bx.Add(m.Apply(new Vec2(u.X0, u.Y1)));
+                            if (bx.X1 < -20 || bx.X0 > 800 || bx.Y1 < -20 || bx.Y0 > 380) continue;
+                            Flush();
+                            _quads.Add(new StampAt { K = n.Look, M = m, Px = px, Op = (float)op1 });
+                            if (_segs.Count > 0 && _segs[_segs.Count - 1].Stamps) { var last = _segs[_segs.Count - 1]; last.IdN++; _segs[_segs.Count - 1] = last; }
+                            else _segs.Add(new Seg { Key = "stamps", Markup = "", Open = "", Close = "", Path = path, Stamps = true, IdA = _quads.Count - 1, IdN = 1 });
+                            Shown(n.Id);
+                            continue;
+                        }
+                    }
+                }
                 // a changing group: its children each on their own (it stays walked into once it has been)
-                if (room && tag == "g" && depth < MaxDepth && (n.Down || (cm && full.Length >= (Scrolls ? DescendScroll : DescendMin))) && Split(full, gt, out var T, out var rest, out double op, false))
+                if (room && tag == "g" && depth < MaxDepth && (n.Down || (cm && full.Length >= (Scrolls ? Stamps && now - n.BusyAt < Settle ? 60 : DescendScroll : DescendMin))) && Split(full, gt, out var T, out var rest, out double op, false))
                 {
                     n.Down = true; Left(n, now);
                     Flush();
@@ -492,7 +562,7 @@ namespace SquishSquad.Games.Yard.View
                     own = true;
                 }
                 // moved, not changed: one picture, moved on screen
-                if (own || (room && !cm && sm && full.Length >= (Smalls ? SmallMin : SpriteMin) && n.Lift(full, gt)))
+                if (own || (room && !cm && sm && !(Stamps && Scrolls && now - n.BusyAt < Settle) /* (its start tag's other attributes change: a path's d) */ && full.Length >= (Smalls ? SmallMin : SpriteMin) && n.Lift(full, gt)))
                 {
                     T = n.LT; rest = n.LRest; op = n.LOp;
                     Flush();
@@ -509,7 +579,7 @@ namespace SquishSquad.Games.Yard.View
                 }
                 bool moving = cm || sm || !room;   // (out of room: one run from here on, not one per change of kind)
                 // (a changing one of some size too: the HUD drawn again each frame shouldn't take the drops round the rider with it)
-                bool big = Scrolls && full.Length >= (moving ? OwnMoving : OwnStill);
+                bool big = Scrolls && full.Length >= (moving ? (Stamps ? 4 * BigElement : OwnMoving) : OwnStill);
                 if (runA >= 0 && (moving != runMoving || big)) Flush();
                 if (runA < 0) { runA = n.Id; runMoving = moving; runIds = _segIds.Count; runBorn = n.Born; }
                 runB = n.Id;
