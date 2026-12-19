@@ -148,8 +148,18 @@ namespace SquishSquad.Games.Shared
             if (!_started) return;
             Ticker.Default = _tk;
             _tk.Tick(Time.unscaledTimeAsDouble * 1000);
+            long p0 = SquishSquad.App.PerfLog.Mark();   // (round 6: Hop's road opening split up)
             HandleInput();
-            if (this != null && Screen != null) { Draw(); StageStep(); }
+            SquishSquad.App.PerfLog.Add("game screen: input", p0);
+            if (this != null && Screen != null)
+            {
+                long p1 = SquishSquad.App.PerfLog.Mark();
+                Draw();
+                SquishSquad.App.PerfLog.Add("game screen: draw", p1);
+                long p2 = SquishSquad.App.PerfLog.Mark();
+                StageStep();
+                SquishSquad.App.PerfLog.Add("game screen: stage", p2);
+            }
         }
 
         // (2026-11-29) The page isn't drawn while a level paints the whole screen over it: played, its slide and fade done
@@ -238,7 +248,9 @@ namespace SquishSquad.Games.Shared
 
         void Draw()
         {
+            long pm = SquishSquad.App.PerfLog.Mark();
             Screen.Update();
+            SquishSquad.App.PerfLog.Add("game screen: model", pm);
             _frame++;
             bool playing = Screen.View == "game";
             int order = playing ? 9000 : 10;
@@ -251,8 +263,17 @@ namespace SquishSquad.Games.Shared
                 if (l.Creature != null)
                 {
                     // a live character (Squish Stack's walker): drawn by the creature code (Creatures/ResultRig.cs)
-                    if (!_live.TryGetValue(l, out var lv)) _live[l] = lv = (Ui.Cards.CardPieces.MakeLive?.Invoke(transform, l.Creature), 0);
+                    // (round 6, 2026-12-19: a view being staged mounts it on the rig's thread, the stage kept up till it's there;
+                    // made at once, Squish Sort's road walker was 114-127 ms of the Galaxy A16's opening frame)
+                    if (!_live.TryGetValue(l, out var lv))
+                    {
+                        long pl = SquishSquad.App.PerfLog.Mark();
+                        var make = _stage != null && Ui.Cards.CardPieces.MakeLiveLater != null ? Ui.Cards.CardPieces.MakeLiveLater : Ui.Cards.CardPieces.MakeLive;
+                        _live[l] = lv = (make?.Invoke(transform, l.Creature), 0);
+                        SquishSquad.App.PerfLog.Add("game screen: live creature made", pl);
+                    }
                     if (lv.live == null) { l.Creature.Failed = true; continue; }
+                    if (lv.live is Ui.Cards.CardPieces.ILiveLater later && later.Pending) _drawLeft = true;
                     lv.live.Sync(l.Transform, l.Visible ? l.Opacity : 0, order);
                     _live[l] = (lv.live, _frame);
                     continue;
