@@ -28,6 +28,7 @@ step hopscotch open=3
 tap 1780 768
 wait 3
 shot hopscotch-play
-taps 0.6 700,950 1170,950 1640,950 700,950 1170,950 1640,950 700,950 1170,950 1640,950 1170,950 700,950 1640,950
+# (on Split and Loop: 700 and 1170 hit no button, and 1170 is where the result's banner comes up)
+taps 0.6 1800,950 2090,950 1800,950 2090,950 1800,950 2090,950 1800,950 2090,950 1800,950 2090,950 1800,950 2090,950
 wait 3
 shot hopscotch-end

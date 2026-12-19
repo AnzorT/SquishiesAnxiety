@@ -389,6 +389,11 @@ namespace SquishSquad.App
         public static bool Covers = true;
         /// <summary>roomdump=1: each MY HOUSE room's base layer markup written to the app's files folder (room-&lt;room&gt;.svg).</summary>
         public static bool RoomDump;
+        /// <summary>ads=1: ads shown while the frame log is on. Without it log=1 shows no banner and plays no video
+        /// (App/Ads.cs): the tours tap where a game's buttons were, and on 2026-12-19 one tapped the banner that had come up
+        /// under Hopscotch's result. tools/unity/perf/tour.sh taps nothing until the app says it holds them back.</summary>
+        public static bool AdsToo;
+        public static bool HoldAds => Log && !AdsToo;
         /// <summary>yardall=1: every yard game open on the yard games' page (none locked), to measure them all.</summary>
         public static bool YardAll;
         /// <summary>slidekmh=N (measuring only): Slide & Splash's ride held at N km/h (the game's `_setV` hook,
@@ -749,6 +754,7 @@ namespace SquishSquad.App
                         case "directmax": DirectMax = x; break;
                         case "gcoff": GcOffAt = x; break;
                         case "slowms": SlowMs = x; break;
+                        case "ads": AdsToo = x != 0; break;
                         case "yardall": YardAll = x != 0; break;
                         case "houseall": HouseAll = x != 0; break;
                         case "slidekmh": SlideKmh = x; break;
