@@ -24,7 +24,7 @@ namespace SquishSquad.App
             // to ~3x the live data (census: ~100-130 MB live, 430-680 MB heap) and Hoop / Pong / Slide pushed the phone into
             // swap (kswapd at 25-66% of a core); 6 is 25-220 MB less PSS on every tour, frames missed no worse.
             // PerfLab gcdiv=N to try others (gcdiv=3: as before)
-            GcTune.FreeSpaceDivisor(PerfLab.GcDiv > 0 ? (int)PerfLab.GcDiv : 6);
+            GcTune.Roomy(false);
             if (PerfLab.Log) Debug.Log("[Perf] gc free space divisor " + (PerfLab.GcDiv > 0 ? PerfLab.GcDiv : 6));
             if (PerfLab.MainNice != 0) { var nl = Cores.Nice(PerfLab.MainNice); if (PerfLab.Log) Debug.Log("[Perf] the main thread: " + nl); }
             MainPriority.Install();
@@ -43,6 +43,8 @@ namespace SquishSquad.App
             UiFont.ReadJson = name => Resources.Load<TextAsset>("Fonts/" + name)?.text;
             UiFont.ParseJson = json => JsonUtility.FromJson<UiFontData>(json);
             SvgText.Install();   // SVG <text> in the exported art (the park's sign, …) drawn in those fonts
+            // the vector shaders' first use, under the launch loading screen (not in the first room or game that needs them)
+            SquishSquad.Vector.Gpu.GpuWarm.Begin();
             // the ears: without an AudioListener nothing is heard (the cameras the screens make don't carry one)
             if (Object.FindAnyObjectByType<AudioListener>() == null)
             {
@@ -86,6 +88,10 @@ namespace SquishSquad.App
     /// <summary>The IL2CPP collector's own settings (bdwgc, linked into the player: called directly, "__Internal").</summary>
     public static class GcTune
     {
+        /// <summary>(round 6, 2026-12-19) the divisor for the screen on show: 3 (Boehm's own: collections half as often) while
+        /// a game whose garbage comes in bursts plays and the heap is no bigger for it (Hug It Out: missed frames 22 / 31 → 18 /
+        /// 20, PSS 1408-1425 MB either way), else 6 (round 5's memory savings). PerfLab gcdiv=N: N everywhere.</summary>
+        public static void Roomy(bool on) => FreeSpaceDivisor(PerfLab.GcDiv > 0 ? (int)PerfLab.GcDiv : on ? 3 : 6);
 #if UNITY_ANDROID && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void GC_set_free_space_divisor(System.UIntPtr value);
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern System.UIntPtr GC_get_total_bytes();

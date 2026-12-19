@@ -90,7 +90,18 @@ namespace SquishSquad.Ui
             return p;
         }
 
-        public int Order { get => _mr.sortingOrder; set => _mr.sortingOrder = SafeOrder(value, name); }
+        // (round 6, 2026-12-19) set every frame by most screens: the GameObject's name (a native call and a new string) only
+        // read when the order is past 16 bits, and the renderer told only when it changed (Slide: a few dozen pieces a frame)
+        public int Order
+        {
+            get => _mr.sortingOrder;
+            set
+            {
+                int o = value >= short.MinValue && value <= short.MaxValue ? value : SafeOrder(value, name);
+                if (o != _ordSet || !_ordKnown) { _mr.sortingOrder = o; _ordSet = o; _ordKnown = true; }
+            }
+        }
+        int _ordSet; bool _ordKnown;
 
         /// <summary>A renderer's sortingOrder is 16 bits (-32768..32767): a bigger one wraps round to a negative and the
         /// piece is drawn under everything (2026-11-27: the house map at 33000 came out at -32536, under the room, so

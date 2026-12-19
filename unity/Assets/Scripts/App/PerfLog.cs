@@ -224,7 +224,7 @@ namespace SquishSquad.App
                     var w = top[i]; int bar = w.Key.IndexOf('|');
                     sb.Append(i == 0 ? " | most: " : "; ").Append($"{w.Key.Substring(bar + 1)} ({w.Key.Substring(0, bar)}) {w.Value.ms / _frames:0.0} ms, {(double)w.Value.n / _frames:0.#}x, {w.Value.size / 1024.0:0.#} KB");
                 }
-                Debug.Log(sb.ToString());
+                PerfLab.LogLong(sb.ToString());
                 // (2026-12-04) the same window's collections and heap on a short line of their own: logcat cuts a line past
                 // ~4 KB, and on a busy screen the long line above lost its end (garbage.mjs reads this one)
                 long alloc = GcTune.TotalAllocated(), allocd = _alloc0 >= 0 && alloc >= 0 ? alloc - _alloc0 : -1;
@@ -334,6 +334,12 @@ namespace SquishSquad.App
         public static bool UseTex = true;
         /// <summary>gpunoise=0: feTurbulence computed on the CPU (VectorRenderer.Noise), as before 2026-11-28.</summary>
         public static bool GpuNoise = System.Environment.GetEnvironmentVariable("SQ_GPUNOISE") != "0";   // (the env: CiBuild.CaptureMenu A/B on a PC)
+        /// <summary>bootsettle=0: what the rig's scripts leave for a moment after the boot done in the first step, as before
+        /// round 6 (RigHost.SettleMs).</summary>
+        public static bool BootSettle = true;
+        /// <summary>gpuwarm=0: the vector shaders' first use where a screen first needs them (Vector/Gpu/GpuWarm.cs), as before
+        /// round 6.</summary>
+        public static bool GpuWarm = true;
         /// <summary>regions=0: every vector layer a whole-target texture again (VectorRenderer.LayerTargets; default: its
         /// content's box when that's well under the whole target).</summary>
         public static bool Regions = System.Environment.GetEnvironmentVariable("SQ_REGIONS") != "0";   // (the env: CiBuild.CaptureMenu A/B)
@@ -342,7 +348,8 @@ namespace SquishSquad.App
         /// <summary>yardruns=0: a yard game's layer drawn as one picture again, not split into runs of what changes
         /// (Games/Yard/View/YardScreen.cs).</summary>
         public static bool YardRuns = true;
-        /// <summary>allocparts=1: each timed part's allocated bytes too, "[Perf] alloc parts" every window (PerfLog.Mark).</summary>
+        /// <summary>allocparts=1: each timed part's allocated bytes too, "[Perf] alloc parts" every window (PerfLog.Mark). With
+        /// overlap=0 the rig's step runs alone, and no part is charged another thread's bytes.</summary>
         public static bool AllocParts;
         /// <summary>yardsprites=0: a yard game's layers in LayerRuns' runs, not as pictures that move (Games/Yard/View/YardSprites).</summary>
         public static bool YardSprites = true;
@@ -367,6 +374,29 @@ namespace SquishSquad.App
         /// 2026-12-09 (ones made in the same frame now stay one group up to 64: Slide's pool scene, ~40 tiled pictures, ~130
         /// tiles at 3 a frame, was blank for 1-2 s).</summary>
         public static bool BornGroup = true;
+        /// <summary>clipbox=0: what's under a clip drawn past the clip's box, as before round 6 (VectorRenderer.ClipBox).</summary>
+        public static bool ClipBox = true;
+        /// <summary>tileasync=0: the Dance Room's floor tiles loaded on the main thread, as before round 6 (HouseRoomView.FlatReady).</summary>
+        public static bool TileAsync = true;
+        /// <summary>pickahead=0: the yard games' CHOOSE & GO screen drawn as PLAY opens it, as before round 6 (YardScreen.Prepare).</summary>
+        public static bool PickAhead = true;
+        /// <summary>prepspread=0: a yard game's layers (read, drawn), HUD and CHOOSE & GO screen all begun in the first frame behind the sheet, as before
+        /// round 6 (YardScreen.Prepare).</summary>
+        public static bool PrepSpread = true;
+        /// <summary>gapsay=1: each element of Slide & Splash's world that went from the screen, by name (YardSprites, "[yardgone]").</summary>
+        public static bool GapSay;
+        /// <summary>halfshown=1: a part of Slide's world counted as shown from its first tiles, the old picture of it let go then, as before round 6.</summary>
+        public static bool HalfShown;
+        /// <summary>bigturn=1: a chunk of Slide's hill drawn under its turn among its neighbours instead of its own name, as before round 6.</summary>
+        public static bool BigTurn;
+        /// <summary>younglog=1: a new element of Slide's world of 500-1200 chars (its logs) moving till it has settled, as before round 6.</summary>
+        public static bool YoungLog;
+        /// <summary>blankskip=0: a house piece with nothing in it drawn as a whole-view clear picture, as before round 6 (HouseRoomView.LayerDraw).</summary>
+        public static bool BlankSkip = true;
+        /// <summary>hiddenskip=0: a yard game's big hidden elements read and drawn (to nothing) each frame, as before round 6
+        /// (YardSprites.Walk); runkeep=0: a changing run of a scrolling world a new picture whenever its first or last element
+        /// changes.</summary>
+        public static bool HiddenSkip = true, RunKeep = true;
         /// <summary>tilekeep=N: frames a yard world picture's tile out of sight is kept (Games/Yard/View/YardWorldPic; 120
         /// before 2026-12-08).</summary>
         public static int TileKeep = 30;
@@ -377,6 +407,11 @@ namespace SquishSquad.App
         public static bool Covers = true;
         /// <summary>roomdump=1: each MY HOUSE room's base layer markup written to the app's files folder (room-&lt;room&gt;.svg).</summary>
         public static bool RoomDump;
+        /// <summary>ads=1: ads shown while the frame log is on. Without it log=1 shows no banner and plays no video
+        /// (App/Ads.cs): the tours tap where a game's buttons were, and on 2026-12-19 one tapped the banner that had come up
+        /// under Hopscotch's result. tools/unity/perf/tour.sh taps nothing until the app says it holds them back.</summary>
+        public static bool AdsToo;
+        public static bool HoldAds => Log && !AdsToo;
         /// <summary>yardall=1: every yard game open on the yard games' page (none locked), to measure them all.</summary>
         public static bool YardAll;
         /// <summary>slidekmh=N (measuring only): Slide & Splash's ride held at N km/h (the game's `_setV` hook,
@@ -501,6 +536,22 @@ namespace SquishSquad.App
         }
         public static string JsDump(int top, int frames) => _jsDump?.Invoke(null, new object[] { top, frames }) as string;
         static int _vlogN;
+        /// <summary>(2026-12-19, round 6) A line longer than Android's log keeps (Unity cuts it at ~1 KB: the yard's parts were lost
+        /// past "yard: hud") written in pieces: the first as it was (tour.mjs reads its start), the rest "[Perf] (cont) ...",
+        /// each cut at a "; ".</summary>
+        public static void LogLong(string s)
+        {
+            const int Max = 900;
+            bool first = true;
+            while (s.Length > 0)
+            {
+                int cut = s.Length;
+                if (cut > Max) { cut = s.LastIndexOf("; ", Max, System.StringComparison.Ordinal); if (cut <= 0) cut = Max; }
+                Debug.Log(first ? s.Substring(0, cut) : "[Perf] (cont) " + s.Substring(0, cut));
+                first = false;
+                s = cut < s.Length ? s.Substring(cut).TrimStart(';', ' ') : "";
+            }
+        }
         public static void VLogLine(string s) { if (_vlogN++ < 600) Debug.Log("[vlog] " + s); }
         // 2x MSAA on the live creatures (2026-11-27, the A15 in the intro: 4x took 46 ms of GPU a frame, 2x 13.6, no
         // MSAA 14.8; pictures drawn once still get 4x: VectorRenderer.RenderBaked)
@@ -702,10 +753,21 @@ namespace SquishSquad.App
                         case "mainnice": MainNice = (int)x; break;
                         case "vsync": VSync = (int)x; break;
                         case "worldtiles": WorldTiles = x != 0; break;
+                        case "younglog": YoungLog = x != 0; break;
+                        case "bigturn": BigTurn = x != 0; break;
+                        case "halfshown": HalfShown = x != 0; break;
+                        case "gapsay": GapSay = x != 0; break;
                         case "yardkeep": YardKeep = x != 0; break;
                         case "youngsmall": YoungSmall = x != 0; break;
                         case "stillsprites": StillSprites = x != 0; break;
                         case "borngroup": BornGroup = x != 0; break;
+                        case "blankskip": BlankSkip = x != 0; break;
+                        case "pickahead": PickAhead = x != 0; break;
+                        case "prepspread": PrepSpread = x != 0; break;
+                        case "tileasync": TileAsync = x != 0; break;
+                        case "clipbox": ClipBox = x != 0; break;
+                        case "hiddenskip": HiddenSkip = x != 0; break;
+                        case "runkeep": RunKeep = x != 0; break;
                         case "tilekeep": TileKeep = Mathf.Max(1, (int)x); break;
                         case "skiplate": SkipLate = x != 0; break;
                         case "applycache": ApplyCache = x != 0; break;
@@ -718,6 +780,7 @@ namespace SquishSquad.App
                         case "directmax": DirectMax = x; break;
                         case "gcoff": GcOffAt = x; break;
                         case "slowms": SlowMs = x; break;
+                        case "ads": AdsToo = x != 0; break;
                         case "yardall": YardAll = x != 0; break;
                         case "houseall": HouseAll = x != 0; break;
                         case "slidekmh": SlideKmh = x; break;
@@ -742,6 +805,8 @@ namespace SquishSquad.App
                         case "stagedopen": StagedOpen = x != 0; break;
                         case "covers": Covers = x != 0; break;
                         case "gpunoise": GpuNoise = x != 0; break;
+                        case "bootsettle": BootSettle = x != 0; if (!BootSettle) SquishSquad.Creatures.Js.RigHost.SettleMs = 0; break;   // (the boot's thread may have started)
+                        case "gpuwarm": GpuWarm = x != 0; break;
                         case "regions": Regions = x != 0; break;
                         case "flatgpu": FlatGpu = x != 0; break;
                         case "shapecores": ShapeCoresMode = (int)x; break;

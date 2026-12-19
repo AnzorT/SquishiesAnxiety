@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text.RegularExpressions;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
 
@@ -140,8 +139,7 @@ namespace SquishSquad.Games.Squish
         public static string FmtNum(double n)
         {
             double v = Math.Floor(n + 0.5);
-            string s = Math.Abs(v).ToString("0", CultureInfo.InvariantCulture);
-            s = Regex.Replace(s, @"\B(?=(\d{3})+(?!\d))", ",");
+            string s = Math.Abs(v).ToString("#,0", CultureInfo.InvariantCulture);
             return v < 0 ? "-" + s : s;
         }
 

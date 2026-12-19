@@ -215,6 +215,11 @@ namespace SquishSquad.Games.Yard.View
                 catch (Exception e) { Debug.LogWarning("[YardScreen] " + id + ": " + e.Message); }
                 System.Threading.Volatile.Write(ref _opened, done ? 1 : 2);
             });
+            // (2026-12-19, round 6) the ad SDK starts here, under the loading cover, while the rig's thread opens the game:
+            // asked first at the result, its start (the Java classes loaded, 9-20 ms on the Galaxy A16) landed on the result
+            // card's first frame (Hoop's 100 ms). As the React Native app does, a game's opening starts it; the ×2's ad then
+            // loads during the play
+            AdHook.Ready();
         }
         // the game being opened: there yet?
         void Opening()
@@ -224,11 +229,11 @@ namespace SquishSquad.Games.Yard.View
             var id = _opening; _opening = null;
             if (o == 2) { Debug.LogWarning("[YardScreen] the yard games can't run"); try { YardJs.Close(); } catch (Exception) { } ClearCover(); OpenPage(); return; }
             StageOn();
-            _game = id; _staged = true; _preparing = true; _stagedFrames = 0; _prepared = 0;
+            _game = id; _staged = true; _preparing = true; _stagedFrames = 0; _prepared = 0; _prepPart = 0;
             _gm = new YardGameModel(_w / pk, _h / pk);
             Started?.Invoke();
         }
-        int _stagedFrames, _prepared;
+        int _stagedFrames, _prepared, _prepPart;
         bool _preparing;
 
         void EndGame()
@@ -344,30 +349,50 @@ namespace SquishSquad.Games.Yard.View
             {
                 int order = O;
                 Show("frame-play", _gm.Frame("#eaf7ff"), O - 5);
-                DrawStage(g, ref order);
+                // (round 6, 2026-12-19: its first four frames each begin one part more: the layers' markup read (kept for the next
+                //  frames), the layers drawn, the game's HUD, the CHOOSE & GO screen. All in the first one was a frame of 100-250 ms
+                //  behind Slide & Splash's and Bounce Up's sheets on the Galaxy A16)
+                int part = SquishSquad.App.PerfLab.PrepSpread ? _prepPart++ : 3;
+                DrawStage(g, ref order, part == 0);
                 foreach (var c in _crs.Values) if (c.Root != null) c.Root.SetActive(false);
                 _sprites?.HideAll();
                 var phase = u.Phase; var sheet = u.IntroSheet;
                 u.Phase = "play"; u.IntroSheet = null;
                 int n = 0;
                 _gm.Behind = true;   // (the sheet's pop and the score's bump keep their clocks)
-                foreach (var d in _gm.Draw(u, now))
+                long p2 = SquishSquad.App.PerfLog.Mark();
+                if (part >= 2) foreach (var d in _gm.Draw(u, now))
                 {
                     // (not the pieces the sheet shows itself: theirs are as they are)
                     var id = Head(d.Key);
                     if (_used.Contains(id)) continue;
                     Show(id, d, O + 1000 + n++);
                 }
-                _gm.Behind = false;
                 u.Phase = phase; u.IntroSheet = sheet;
+                SquishSquad.App.PerfLog.Add("yard: prepared hud", p2); p2 = SquishSquad.App.PerfLog.Mark();
+                // (round 6, 2026-12-19: and the CHOOSE & GO screen PLAY opens, on the games that have one: its card was parsed and
+                //  drawn whole in the tap's frame, ~73 ms of the Galaxy A16's main thread and ~64 ms of GPU)
+                if (part >= 3 && SquishSquad.App.PerfLab.PickAhead && !_gm.Picking && YardGameModel.HasChoices(u))
+                {
+                    _gm.Picking = true;
+                    foreach (var d in _gm.Draw(u, now))
+                    {
+                        var id = Head(d.Key);
+                        if (_used.Contains(id)) continue;
+                        Show(id, d, O + 1000 + n++);
+                    }
+                    _gm.Picking = false;
+                    SquishSquad.App.PerfLog.Add("yard: prepared choose & go", p2);
+                }
+                _gm.Behind = false;
                 // (2026-12-08: with moving pictures, till its elements count as still: a new one counts as changing for
                 //  YardSprites.Settle frames, and 4 frames drew every run under its changing key, so PLAY's first frame found
                 //  none of its still runs drawn (Hoop Climb: 8 pictures as big as the frame, 0.5-0.6 s of the A15's at each PLAY))
                 int need = _sprites != null ? YardSprites.Settle + 3 : 3;
-                if (!_pending && !YardWorldPic.Missing && !YardSprites.Pending && ++_prepared > need) _preparing = false;   // (all of it there)
+                if (part >= 3 && !_pending && !YardWorldPic.Missing && !YardSprites.Pending && ++_prepared > need) _preparing = false;   // (all of it there)
             }
             catch (Exception e) { Debug.LogWarning("[YardScreen] prepare: " + e); _preparing = false; }
-            finally { _hold = false; YardSprites.Held = false; _gm.Behind = false; }
+            finally { _hold = false; YardSprites.Held = false; if (_gm.Behind) _gm.Picking = false; _gm.Behind = false; }
             _pstage?.Step();
             SquishSquad.App.PerfLog.Add("yard: prepared behind the sheet", p0);
         }
@@ -379,10 +404,13 @@ namespace SquishSquad.Games.Yard.View
         readonly List<string> _wholeInner = new List<string>();
         readonly Dictionary<int, (string[] kids, object[] ids)> _kidsOf = new Dictionary<int, (string[], object[])>();
         readonly Dictionary<int, List<V>> _spriteKids = new Dictionary<int, List<V>>();
+        readonly Dictionary<int, (string[] kids, object[] ids)> _scratch = new Dictionary<int, (string[], object[])>();
+        readonly List<V> _childBuf = new List<V>();
         readonly HashSet<object> _seen = new HashSet<object>();
         readonly List<object> _gone = new List<object>();
         readonly DomKeep _keep = new DomKeep();   // (the layers' elements' markup, written again as they change)
-        void DrawStage(YardGeom g, ref int order)
+        // (`read`: only their markup, kept for the frames after)
+        void DrawStage(YardGeom g, ref int order, bool read = false)
         {
             long p1 = SquishSquad.App.PerfLog.Mark();
             if (Time.frameCount % 300 == 0) _keep.Trim(Time.frameCount, 300);
@@ -416,7 +444,12 @@ namespace SquishSquad.Games.Yard.View
                 if (runs)
                 {
                     // (each top-level child's markup on its own: what changed, LayerRuns; their defs from the <defs> ones)
-                    var cs = YardJs.Children(stage[i]); var kids = new string[cs.Count]; var ids = new object[cs.Count];
+                    // (2026-12-19, round 6: the children read into a kept list and kept arrays, one set a stage place, sized again only
+                    //  when the count changes: Ping-Pong's backdrop, ~640 children, made ~40 KB of lists and arrays a frame. LayerRuns
+                    //  keeps its own copy for the next frame's comparison)
+                    var cs = YardJs.Children(stage[i], _childBuf);
+                    if (!_scratch.TryGetValue(i, out var sc) || sc.kids.Length != cs.Count) _scratch[i] = sc = (new string[cs.Count], new object[cs.Count]);
+                    var kids = sc.kids; var ids = sc.ids;
                     for (int k = 0; k < cs.Count; k++)
                     {
                         ids[k] = cs[k].O;
@@ -426,7 +459,7 @@ namespace SquishSquad.Games.Yard.View
                     _kidsOf[i] = (kids, ids);
                     continue;
                 }
-                var inner = Inner(_keep.Markup(stage[i], Time.frameCount)); whole[i] = inner; foreach (System.Text.RegularExpressions.Match m in Defs.Matches(inner)) _defsNow.Add((null, m.Groups[1].Value));
+                var inner = Inner(_keep.Markup(stage[i], Time.frameCount)); whole[i] = inner; DefsIn(inner, null);
             }
             // (2026-11-29) every layer's defs as one string, made again only when one of them changed: the same string as last
             // frame lets YardDefs and YardSprites see it unchanged by reference instead of comparing it each time
@@ -441,6 +474,7 @@ namespace SquishSquad.Games.Yard.View
             _defsSeen.Clear(); _defsSeen.AddRange(_defsNow);
             string defsAll = _defsAll;
             SquishSquad.App.PerfLog.Add("yard: layers' markup", p1);
+            if (read) return;
             _seen.Clear();
             long p2 = SquishSquad.App.PerfLog.Mark();
             for (int i = 0; i < stage.Count; i++)
@@ -498,11 +532,34 @@ namespace SquishSquad.Games.Yard.View
             int at = _defsNow.Count;
             if (at < _defsSeen.Count && _defsSeen[at].markup != null && string.Equals(_defsSeen[at].markup, markup, StringComparison.Ordinal)) { _defsNow.Add((markup, _defsSeen[at].inner)); return; }
             var sb = new System.Text.StringBuilder();
-            foreach (System.Text.RegularExpressions.Match m in Defs.Matches(markup)) sb.Append(m.Groups[1].Value);
+            int from = 0;
+            while (Next(markup, ref from, out int a, out int n)) sb.Append(markup, a, n);
             _defsNow.Add((markup, sb.ToString()));
         }
 
-        static readonly System.Text.RegularExpressions.Regex Defs = new System.Text.RegularExpressions.Regex("<defs>(.*?)</defs>", System.Text.RegularExpressions.RegexOptions.Singleline);
+        // (round 6, 2026-12-19) each <defs>...</defs> inside a whole layer's markup, as Defs' regex found them (every yard game,
+        // every frame: IL2CPP's regex), and the string seen at its place last frame kept when the text is the same, so the
+        // joined defs stay the same string (YardDefs and YardSprites see them unchanged by reference)
+        void DefsIn(string markup, string tag)
+        {
+            int from = 0;
+            while (Next(markup, ref from, out int a, out int n))
+            {
+                int at = _defsNow.Count;
+                string was = at < _defsSeen.Count ? _defsSeen[at].inner : null;
+                _defsNow.Add((tag, was != null && was.Length == n && string.CompareOrdinal(markup, a, was, 0, n) == 0 ? was : markup.Substring(a, n)));
+            }
+        }
+        // the next "<defs>(.*?)</defs>" from `from`: its inside's start and length
+        static bool Next(string s, ref int from, out int a, out int n)
+        {
+            a = n = 0;
+            int o = s.IndexOf("<defs>", from, StringComparison.Ordinal); if (o < 0) return false;
+            int c = s.IndexOf("</defs>", o + 6, StringComparison.Ordinal); if (c < 0) return false;
+            a = o + 6; n = c - a; from = c + 7;
+            return true;
+        }
+
         static readonly System.Text.RegularExpressions.Regex Grain = new System.Text.RegularExpressions.Regex("href=\"shim-canvas:");
         static string Head(string key) { int i = key.IndexOf('|'); return i < 0 ? key : key.Substring(0, i); }
         static string Inner(string svg) { int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal); return a > 0 && b > a ? svg.Substring(a, b - a) : ""; }
@@ -532,13 +589,14 @@ namespace SquishSquad.Games.Yard.View
         sealed class RunPiece { public string Id, Markup; public object First, Last; public int N, Frame = -1, Was = -1; public bool Wait, Wide; }
         readonly Dictionary<int, Runs> _runs = new Dictionary<int, Runs>();
         const int Settle = 45, MaxRuns = 9;
+        static void Keep<T>(ref T[] into, T[] from) { if (into == null || into.Length != from.Length) into = new T[from.Length]; Array.Copy(from, into, from.Length); }
         readonly List<(int a, int b, bool moving)> _runList = new List<(int, int, bool)>();
         readonly List<RunPiece> _runPiece = new List<RunPiece>();
         void LayerRuns(int i, string[] kids, object[] ids, string defs, ref int order, YardGeom g, LayerStyle fx)
         {
             int now = Time.frameCount, n = kids.Length;
             if (!_runs.TryGetValue(i, out var r)) _runs[i] = r = new Runs();
-            if (n == 0) { r.Prev = kids; r.Ids = ids; r.Changed = Array.Empty<int>(); return; }
+            if (n == 0) { Keep(ref r.Prev, kids); Keep(ref r.Ids, ids); r.Changed = Array.Empty<int>(); return; }
             if (r.Now == null || r.Now.Length < n) r.Now = new bool[n];
             var changed = r.Now; Array.Clear(changed, 0, n);
             bool same = r.Ids != null && r.Ids.Length == n;
@@ -562,7 +620,7 @@ namespace SquishSquad.Games.Yard.View
                 r.At.Clear();
                 if (r.Cuts.Count > 0) { var here = new HashSet<object>(ids); r.Cuts.RemoveWhere(x => !here.Contains(x)); }
             }
-            r.Prev = kids; r.Ids = ids;
+            Keep(ref r.Prev, kids); Keep(ref r.Ids, ids);   // (copies: kids and ids are the caller's, read into again next frame)
             // the runs: consecutive children all moving or all still, cut where they were cut before
             var runs = _runList; runs.Clear();
             for (int k = 0; k < n; k++)
@@ -1090,7 +1148,9 @@ namespace SquishSquad.Games.Yard.View
             if (_lastPhase != "result")
             {
                 _resCoins = YardUi.Result.CoinsOf(u.Res.Coins); _resDoubled = false;
+                long t0 = SquishSquad.App.PerfLog.Mark();
                 if (_resCoins > 0) Coins?.Invoke(_resCoins);
+                SquishSquad.App.PerfLog.Add("yard: coins paid", t0);   // (round 6: timed apart from the ad's start)
                 AdHook.Ready();   // (its ad starts loading now)
             }
             // the card's coins as paid ("+12", not the page's "+12 coins (preview)"), and its ×2

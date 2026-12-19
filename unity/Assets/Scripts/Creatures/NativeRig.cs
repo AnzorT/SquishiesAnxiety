@@ -80,6 +80,7 @@ namespace SquishSquad.Creatures
             _boot = new System.Threading.Thread(() =>
             {
                 var t = System.Diagnostics.Stopwatch.StartNew();
+                RigHost.SettleMs = SquishSquad.App.PerfLab.BootSettle ? 64 : 0;
                 try { _bootOk = RigHost.Boot(ReadFile); } catch (Exception) { _bootOk = false; }
                 _bootMs = t.ElapsedMilliseconds;
             }, 16 << 20) { IsBackground = true, Name = "rig boot" };
@@ -402,6 +403,8 @@ namespace SquishSquad.Creatures
                 _stepTicks = System.Diagnostics.Stopwatch.GetTimestamp() - a;
                 if (SquishSquad.App.PerfLab.Log) { int core = SquishSquad.App.Cores.Now(); if (core >= 0 && core < 16) SquishSquad.App.PerfLab.RigCores[core]++; }
             });
+            // (allocparts=1 overlap=0: the step alone, so its bytes and each main-thread part's are their own)
+            if (SquishSquad.App.PerfLab.AllocParts) { long ts = SquishSquad.App.PerfLog.Mark(); RigThread.Wait(); SquishSquad.App.PerfLog.Add("rig step alone", ts); }
         }
 
         internal static void FrameEnd()

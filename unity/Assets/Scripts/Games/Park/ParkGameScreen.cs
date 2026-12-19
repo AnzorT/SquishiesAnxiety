@@ -70,6 +70,8 @@ namespace SquishSquad.Games.Park
             LoadAr();
             var game = ParkGames.Make(_id);
             _counted = game is IParkCounted;
+            // (round 6) Hug It Out's live squishies: the collector's divisor 3 while it plays (GcTune.Roomy), 6 again after
+            if (game is HugGame) { _roomy = true; SquishSquad.App.GcTune.Roomy(true); }
             _view = new ParkGameView(game, wDp, hDp, () => Clock.Now)
             {
                 OnBack = Exit,
@@ -114,9 +116,11 @@ namespace SquishSquad.Games.Park
             if (Input.GetKeyDown(KeyCode.Space)) _view.Key("space");
         }
 
+        bool _roomy;
         void OnDisable()
         {
             _stage?.Drop(); _stage = null;
+            if (_roomy) { _roomy = false; SquishSquad.App.GcTune.Roomy(false); }
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures("Park/games/");
             ScreenHost.ForgetPictures("Squishdoku/rooms/");

@@ -39,8 +39,13 @@ static partial class Program
             Rt.Invoke(inst, "_shoot"); Run(600); Shot(dir, game + "-stopped", model, now);
             Run(1600); Shot(dir, game + "-after", model, now);
         }
+        // (SCORE=n: the round's score set first, for a card with its stars won; round 6's star pop)
+        if (int.TryParse(Environment.GetEnvironmentVariable("SCORE"), out int score)) Rt.Invoke(Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "ctx"), "setScore", (V)score);
         Rt.Invoke(Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "ctx"), "finish", Rt.Invoke(Rt.G("JSON"), "parse", "{\"delay\":0}"));
-        Run(2500); Shot(dir, game + "-result-page", model, now);
+        // (STARMS=n: a shot n ms into the card, the stars on their way in)
+        if (int.TryParse(Environment.GetEnvironmentVariable("STARMS"), out int sms)) { Run(sms); Shot(dir, game + "-result-stars", model, now); Run(2500 - sms); }
+        else Run(2500);
+        Shot(dir, game + "-result-page", model, now);
         // as Unity shows it (YardScreen.ResultCoins): the coins paid, the ×2 offered; then its ad watched
         int c = YardUi.Result.CoinsOf(YardJs.Ui().Res?.Coins);
         Console.WriteLine($"{game}: the card pays {c} coins ({YardJs.Ui().Res?.Coins})");

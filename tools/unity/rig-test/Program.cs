@@ -29,6 +29,7 @@ static partial class Program
         var hostErrors = new List<string>();
         Rt.OnHostError = e => { if (hostErrors.Count < 20) hostErrors.Add(e.ToString()); };
         if (args.Length > 0 && args[0] == "console") Rt.OnConsole = s => Console.Error.WriteLine("[console] " + s);
+        if (Environment.GetEnvironmentVariable("SETTLE") is string st) RigHost.SettleMs = double.Parse(st);   // (as Unity: 64)
         var sw = Stopwatch.StartNew();
         if (!RigHost.Boot(p => { var f = Path.Combine(Work, p); return File.Exists(f) ? File.ReadAllText(f) : null; })) { Console.Error.WriteLine(string.Join("\n", RigHost.BootErrors)); return 2; }
         Console.Error.WriteLine($"booted in {sw.ElapsedMilliseconds} ms" + (RigHost.BootErrors.Count > 0 ? "; script errors: " + string.Join("; ", RigHost.BootErrors) : ""));
@@ -54,8 +55,14 @@ static partial class Program
         if (args.Length > 0 && args[0] == "foldrig") return FoldRig(args);
         if (args.Length > 0 && args[0] == "cntalloc") return CntAlloc(args);
         if (args.Length > 0 && args[0] == "allocall") return AllocAll(args);
+        if (args.Length > 0 && args[0] == "rxcheck") return RxCheck(args);
         if (args.Length > 0 && args[0] == "globalsize") return GlobalSize(args);
         if (args.Length > 0 && args[0] == "layers") return LayerCount(args);
+        if (args.Length > 0 && args[0] == "first") return First(args);
+        if (args.Length > 0 && args[0] == "setattr") return SetAttr(args);
+        if (args.Length > 0 && args[0] == "alloclines") return AllocLines(args);
+        if (args.Length > 0 && args[0] == "captured") return Captured(args);
+        if (args.Length > 0 && args[0] == "allocfn") return AllocFn(args);
         int rc = args.Length > 0 && args[0] == "bench" ? Bench(args) : Run(args[1], args[2]);
         foreach (var e in hostErrors) Console.Error.WriteLine("[host error] " + e);
         if (TreeChecks > 0) Console.Error.WriteLine($"direct trees: {TreeChecks - TreeBad}/{TreeChecks} the same as the parsed markup");

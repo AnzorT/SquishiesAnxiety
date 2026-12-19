@@ -323,9 +323,30 @@ namespace SquishSquad.Vector.Gpu
         //  box, as far past the tile as its blur reaches)
         double _vx0, _vy0, _vx1, _vy1;
         Vector4 _backMap;   // (where a filter's result is, then)
+        // (round 6, 2026-12-19) What a clip lets through: nothing under it is drawn, blurred or given a target past the clip's
+        // box. Before, only a layer's own content was asked: the Dance Room's side wall is the whole wall 16 times (1,438
+        // fills, 5 blurred shadows), each clipped to a strip of 57 px, so every tile it touched drew all 16 walls and their
+        // 80 blurs to show one or two strips (100-700 ms of the Galaxy A16's GPU a tile). PerfLab clipbox=0: as before.
+        /// <summary>The box of a clip's shapes, 2 px of margin for their edges' smoothing (empty: it hides everything).</summary>
+        static Box ClipBox(LayerNode l)
+        {
+            var b = Box.Empty;
+            foreach (var s in l.Clip) b.Add(s.Bounds);
+            return b.IsEmpty ? b : new Box { X0 = Math.Floor(b.X0) - 2, Y0 = Math.Floor(b.Y0) - 2, X1 = Math.Ceiling(b.X1) + 2, Y1 = Math.Ceiling(b.Y1) + 2 };
+        }
+        static bool Clips(LayerNode l) => l.Clip != null && SquishSquad.App.PerfLab.ClipBox;
+        // what's drawn now (_vx0..) narrowed to `l`'s clip; false: nothing of it is there
+        bool NarrowTo(LayerNode l)
+        {
+            var b = ClipBox(l);
+            if (b.IsEmpty) return false;
+            _vx0 = Math.Max(_vx0, b.X0); _vy0 = Math.Max(_vy0, b.Y0); _vx1 = Math.Min(_vx1, b.X1); _vy1 = Math.Min(_vy1, b.Y1);
+            return _vx1 > _vx0 && _vy1 > _vy0;
+        }
         // (2 px of margin: the edges' smoothing; a filtered layer by its filter's region)
         bool Outside(RenderNode n)
         {
+            if (n is LayerNode cl && Clips(cl)) { var b = ClipBox(cl); if (b.IsEmpty || b.X0 > _vx1 || b.X1 < _vx0 || b.Y0 > _vy1 || b.Y1 < _vy0) return true; }
             if (n is FillNode f) { var b = f.Shape.Bounds; return b.IsEmpty || b.X0 - 2 > _vx1 || b.X1 + 2 < _vx0 || b.Y0 - 2 > _vy1 || b.Y1 + 2 < _vy0; }
             if (n is LayerNode l)
             {
@@ -484,7 +505,13 @@ namespace SquishSquad.Vector.Gpu
             }
             if (region.IsEmpty) return;   // (a clip of nothing hides everything in it)
             _level = lv + 1;
-            Draw(l.Children, into);
+            if (_cull && Clips(l))
+            {
+                double vx0 = _vx0, vy0 = _vy0, vx1 = _vx1, vy1 = _vy1;
+                if (NarrowTo(l)) Draw(l.Children, into);
+                _vx0 = vx0; _vy0 = vy0; _vx1 = vx1; _vy1 = vy1;
+            }
+            else Draw(l.Children, into);
             _level = lv;
             _cb.DrawMesh(_mesh, Matrix4x4.identity, _stencilAt[lv + 1], Quad(region), 4);   // back down a level
         }
@@ -660,6 +687,13 @@ namespace SquishSquad.Vector.Gpu
         // left is anyone's
         Made MakeLayer(LayerNode l)
         {
+            if (!_reaching || !Clips(l)) return MakeLayerHere(l);
+            double vx0 = _vx0, vy0 = _vy0, vx1 = _vx1, vy1 = _vy1;
+            try { return NarrowTo(l) ? MakeLayerHere(l) : new Made { None = true }; }
+            finally { _vx0 = vx0; _vy0 = vy0; _vx1 = vx1; _vy1 = vy1; }
+        }
+        Made MakeLayerHere(LayerNode l)
+        {
             var made = new Made();
             var outerProj = _proj;
             // the layer's box: its content's, 2 px of margin, on the target; whole-target when it's most of it
@@ -688,6 +722,7 @@ namespace SquishSquad.Vector.Gpu
                 if (known && l.Filter != null && SquishSquad.App.PerfLab.Filters) { var fr = Region(l, l.Filter); if (fr.IsEmpty) known = false; else cb.Add(fr); }
                 if (known)
                 {
+                    if (l.Filter == null && Clips(l)) { var c = ClipBox(l); if (c.IsEmpty) { made.None = true; return made; } if (!cb.IsEmpty) cb = new Box { X0 = Math.Max(cb.X0, c.X0), Y0 = Math.Max(cb.Y0, c.Y0), X1 = Math.Min(cb.X1, c.X1), Y1 = Math.Min(cb.Y1, c.Y1) }; }
                     if (cb.IsEmpty) { made.None = true; return made; }   // (nothing drawn)
                     int x0 = (int)Math.Max(_ox, Math.Floor(cb.X0) - 2), y0 = (int)Math.Max(_oy, Math.Floor(cb.Y0) - 2);
                     int x1 = (int)Math.Min(_ox + Math.Ceiling(_w), Math.Ceiling(cb.X1) + 2), y1 = (int)Math.Min(_oy + Math.Ceiling(_h), Math.Ceiling(cb.Y1) + 2);
@@ -781,6 +816,13 @@ namespace SquishSquad.Vector.Gpu
             }
             if (!(n is LayerNode l)) return 0;
             double work = 0;
+            if (Clips(l))
+            {
+                var c = ClipBox(l);
+                if (c.IsEmpty) return 0;
+                t = new Box { X0 = Math.Max(t.X0, c.X0), Y0 = Math.Max(t.Y0, c.Y0), X1 = Math.Min(t.X1, c.X1), Y1 = Math.Min(t.Y1, c.Y1) };
+                if (t.IsEmpty) return 0;
+            }
             foreach (var c in l.Children) work += Work(c, t);
             if (l.Clip != null) foreach (var s in l.Clip) { double a = On(s.Bounds, t); if (a > 0) work += a * 2 + 5000; }
             if (InPlace(l, 0)) return work;

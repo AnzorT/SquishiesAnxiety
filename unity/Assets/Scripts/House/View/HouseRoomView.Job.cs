@@ -221,8 +221,23 @@ namespace SquishSquad.House.View
             /// <summary>(Any thread) what's worked out ahead: its size, its file's key.</summary>
             public void Prepare()
             {
+                Blank = Nothing(Svg);
+                if (Blank) { W = H = 4; return; }
                 W = Mathf.CeilToInt((float)Region[2] * K); H = Mathf.CeilToInt((float)Region[3] * K);
                 _big = (long)W * H >= 512 * 512;
+            }
+            /// <summary>(round 6, 2026-12-19) Nothing in it but empty groups: a piece with no picture of its own. Its box is the whole
+            /// view, so it was a 2758 x 1275 clear texture (14 MB), kept as a file too and blended over the room every frame.</summary>
+            public bool Blank;
+            static bool Nothing(string svg)
+            {
+                if (!PerfLab.BlankSkip || svg.Length > 2000) return false;
+                for (int i = svg.IndexOf('<', 1); i >= 0; i = svg.IndexOf('<', i + 1))
+                {
+                    char c = i + 1 < svg.Length ? svg[i + 1] : ' ', d = i + 2 < svg.Length ? svg[i + 2] : ' ';
+                    if (c != '/' && !(c == 'g' && (d == ' ' || d == '>' || d == '/'))) return false;
+                }
+                return true;
             }
             public void FileKeyNow(int msaa) { _file = BakedCache.Key(Svg, W, H, "house|" + string.Join(",", Region) + "|" + K.ToString("R") + "|" + msaa + "|" + Patterns); }
             /// <summary>(A worker) its markup parsed; with no pattern, picture or repeated part in it, compiled too.</summary>
@@ -464,6 +479,8 @@ namespace SquishSquad.House.View
         {
             d.Tx = tex;
             if (d.Big && d.FileKey != null) BakedCache.Save(d.FileKey, tex);
+            // (which of the kept files is which layer)
+            if (PerfLab.Log && d.Big) Debug.Log($"[Perf] house layer {d.FileKey}: {d.Svg.Length} ch at {string.Join(",", d.Region)}: {d.Svg.Substring(0, Math.Min(300, d.Svg.Length))}");
             Free(d);
         }
 
@@ -474,7 +491,7 @@ namespace SquishSquad.House.View
         }
 
         // ---- a 3D floor's tiles made ahead: their pixels read here, their pyramids a worker's ----
-        sealed class TileAhead { public Color32[] Px; public int W, H; public float[] Rgba; public List<HouseFlat.Mip> Pyr; public volatile bool Ready; }
+        sealed class TileAhead { public ResourceRequest Req; public Color32[] Px; public int W, H; public float[] Rgba; public List<HouseFlat.Mip> Pyr; public bool Given; public volatile bool Ready; }
         static readonly Dictionary<string, TileAhead> _ahead = new Dictionary<string, TileAhead>();
         static bool FlatReady(string href)
         {
@@ -485,10 +502,20 @@ namespace SquishSquad.House.View
                 if (_flatTiles.TryGetValue(l.Url, out var ft) && ft.tex != null) continue;
                 if (!_ahead.TryGetValue(l.Url, out var a))
                 {
-                    var t = Resources.Load<Texture2D>("House/pics/" + l.Url);
-                    if (t == null || !t.isReadable) continue;   // (FlatTile's own way)
-                    a = _ahead[l.Url] = new TileAhead { Px = t.GetPixels32(), W = t.width, H = t.height };
+                    // (round 6, 2026-12-19: loaded off the main thread; loaded there it held the Dance Room's frames)
+                    a = _ahead[l.Url] = new TileAhead();
+                    if (PerfLab.TileAsync) a.Req = Resources.LoadAsync<Texture2D>("House/pics/" + l.Url);
+                }
+                if (a.Px == null && !a.Given)
+                {
+                    if (a.Req != null && !a.Req.isDone) { ready = false; continue; }
+                    long p0 = PerfLog.Mark();
+                    var t = a.Req != null ? a.Req.asset as Texture2D : Resources.Load<Texture2D>("House/pics/" + l.Url);
+                    a.Req = null; a.Given = true;
+                    if (t == null || !t.isReadable) { a.Ready = true; continue; }   // (FlatTile's own way: no pyramid here)
+                    a.Px = t.GetPixels32(); a.W = t.width; a.H = t.height;
                     Resources.UnloadAsset(t);
+                    PerfLog.Add("house: floor tile read", p0, l.Url, 0);
                     var b = a;
                     SceneWorkers.Run(() =>
                     {

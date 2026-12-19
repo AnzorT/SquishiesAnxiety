@@ -26,8 +26,13 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>Tiles drawn this frame, of all the pictures (YardSprites starts it again each frame).</summary>
         public static int Drawn;
         public const int Budget = 3;
+        // (round 6, 2026-12-19: twice that for tiles in view, which are late seldom now: the camera shaken by a bump showed a strip more)
+        static int InView => SquishSquad.App.PerfLab.HalfShown ? Budget : 2 * Budget;
         /// <summary>Whether a tile in view (of any picture) is still to be drawn this frame.</summary>
         public static bool Missing;
+        /// <summary>(round 6, 2026-12-19) a tile in view didn't fit in the last frame's budget: none are drawn ahead of the view in
+        /// this one, so that the pictures walked later get theirs (YardSprites.EndFrame). PerfLab halfshown=1: as before.</summary>
+        public static bool Late, LateNow;
 
         // one set: the shapes at a scale, and its tiles
         sealed class Set
@@ -58,6 +63,8 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>Its shown set's elements (null: none yet).</summary>
         public int[] NowIds => _now?.Ids;
         public bool Visible => _go != null && _go.activeSelf;
+        /// <summary>(PerfLab gapsay) its next set: being made, or its tiles being drawn.</summary>
+        public string Why() => _next == null ? "no next set" : !_next.Ready ? "shapes being made, " + Jobs.Count + " in line" : _next.Failed ? "failed" : "tiles to come, " + _next.Tiles.Count + " there, held " + _held;
         /// <summary>(YardSprites) the markup and the layer's defs it was given last, and what it uses of them.</summary>
         public string Src, SrcDefs, DefsUsed;
         readonly Transform _root;
@@ -195,9 +202,9 @@ namespace SquishSquad.Games.Yard.View
             if (x1 > x0 && y1 > y0)
                 for (int y = Floor(y0 / In); y <= Floor(y1 / In); y++)
                     for (int x = Floor(x0 / In); x <= Floor(x1 / In); x++)
-                        if (!Have(s, x, y, now, Drawn < Budget)) { all = false; Missing = true; }
+                        if (!Have(s, x, y, now, Drawn < InView)) { all = false; Missing = true; LateNow = true; }
             // a tile's width round it, ahead of the camera (what's left of the frame's budget)
-            if (Drawn < Budget)
+            if (Drawn < Budget && (!Late || SquishSquad.App.PerfLab.HalfShown))
             {
                 double ax0 = Math.Max(vis.X0 * s.S0 - In, s.Box.X0 - 2), ay0 = Math.Max(vis.Y0 * s.S0 - In * 0.5, s.Box.Y0 - 2), ax1 = Math.Min(vis.X1 * s.S0 + In, s.Box.X1 + 2), ay1 = Math.Min(vis.Y1 * s.S0 + In * 0.5, s.Box.Y1 + 2);
                 for (int y = Floor(ay0 / In); ax1 > ax0 && y <= Floor(ay1 / In) && Drawn < Budget; y++)
@@ -210,7 +217,9 @@ namespace SquishSquad.Games.Yard.View
             {
                 List<long> gone = null; int keep = SquishSquad.App.PerfLab.TileKeep;
                 foreach (var kv in s.Tiles) if (now - kv.Value.Seen > keep) (gone ??= new List<long>()).Add(kv.Key);
+                long pf = SquishSquad.App.PerfLog.Mark();
                 if (gone != null) foreach (var k in gone) { FreeTile(s.Tiles[k]); s.Tiles.Remove(k); }
+                if (gone != null) SquishSquad.App.PerfLog.Add("yard: tiles freed", pf);
             }
             return all;
         }
@@ -222,20 +231,30 @@ namespace SquishSquad.Games.Yard.View
             if (!Touches(s.Scene.Root.Children, cell)) { s.Tiles[Key(x, y)] = new Tile { Empty = true, Seen = now }; return true; }
             if (!draw) return false;
             Drawn++;
-            t = new Tile { Seen = now, Rt = VectorRenderer.Plain(T, T, "yard world") };
+            long pt = SquishSquad.App.PerfLog.Mark();   // (round 6: a tile's cost, Slide)
+            // (round 6, 2026-12-19) a tile let go is kept (its texture and its quad) for the next one: Slide's ride makes and
+            // drops a few tiles a second, each a new texture, GameObject, MeshFilter and MeshRenderer
+            t = Spare();
+            if (t == null)
+            {
+                t = new Tile { Rt = VectorRenderer.Plain(T, T, "yard world") };
+                var ngo = new GameObject("tile");
+                ngo.AddComponent<MeshFilter>().sharedMesh = Quad();
+                t.Mr = ngo.AddComponent<MeshRenderer>();
+                if (_show == null) { _show = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { hideFlags = HideFlags.HideAndDontSave }; _show.EnableKeyword("SHOW_CLIP"); }
+                t.Mr.sharedMaterial = _show;
+            }
+            t.Seen = now;
             if (_renderer == null || !_renderer.Alive) _renderer = new VectorRenderer();
             _renderer.Images.Clear();
             _renderer.RenderBaked(s.Scene, t.Rt, 4, x * In - Gutter, y * In - Gutter, true);
             s.Tiles[Key(x, y)] = t;
-            var go = new GameObject("tile");
+            var go = t.Mr.gameObject;
             go.transform.SetParent(_go.transform, false);
             go.transform.localPosition = new Vector3(x * In, -y * In, 0);
-            go.AddComponent<MeshFilter>().sharedMesh = Quad();
-            t.Mr = go.AddComponent<MeshRenderer>();
-            if (_show == null) { _show = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { hideFlags = HideFlags.HideAndDontSave }; _show.EnableKeyword("SHOW_CLIP"); }
-            t.Mr.sharedMaterial = _show;
             if (_order != int.MinValue) Look(t);
             t.Mr.enabled = ReferenceEquals(s, _now);
+            SquishSquad.App.PerfLog.Add("yard: tile made", pt);
             return true;
         }
 
@@ -265,9 +284,33 @@ namespace SquishSquad.Games.Yard.View
 
         static void FreeTile(Tile t)
         {
+            if (t.Mr != null && t.Rt != null && _spares.Count < SpareMost)
+            {
+                if (_spareRoot == null) { _spareRoot = new GameObject("yard tile spares"); _spareRoot.SetActive(false); }
+                t.Mr.enabled = false; t.Mr.transform.SetParent(_spareRoot.transform, false);
+                _spares.Push((t.Rt, t.Mr));
+                return;
+            }
             if (t.Mr != null) UnityEngine.Object.Destroy(t.Mr.gameObject);
             if (t.Rt != null) { t.Rt.Release(); UnityEngine.Object.Destroy(t.Rt); }
         }
+        // (24 tiles of 1 MB at most: Slide's tiles alive were ~160-225 a ride)
+        const int SpareMost = 24;
+        static readonly Stack<(RenderTexture rt, MeshRenderer mr)> _spares = new Stack<(RenderTexture, MeshRenderer)>();
+        static GameObject _spareRoot;
+        static Tile Spare()
+        {
+            while (_spares.Count > 0)
+            {
+                var (rt, mr) = _spares.Pop();
+                if (rt != null && mr != null && rt.IsCreated()) return new Tile { Rt = rt, Mr = mr };
+                if (mr != null) UnityEngine.Object.Destroy(mr.gameObject);
+                if (rt != null) { rt.Release(); UnityEngine.Object.Destroy(rt); }
+            }
+            return null;
+        }
+        /// <summary>The kept tiles let go (a yard game's end).</summary>
+        public static void DropSpares() { while (_spares.Count > 0) { var (rt, mr) = _spares.Pop(); if (mr != null) UnityEngine.Object.Destroy(mr.gameObject); if (rt != null) { rt.Release(); UnityEngine.Object.Destroy(rt); } } }
         void Free(Set s) { if (s == null) return; foreach (var t in s.Tiles.Values) FreeTile(t); s.Tiles.Clear(); }
         public void Dispose() { Free(_now); Free(_next); _now = _next = null; if (_go != null) UnityEngine.Object.Destroy(_go); _go = null; }
     }

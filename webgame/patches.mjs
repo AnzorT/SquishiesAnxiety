@@ -339,6 +339,17 @@ export const PATCHES = [
     find: "D('div', { cls: 'yg-best' }, sh, SAVE.best[G.id] ? 'Best ' + SAVE.best[G.id] : 'No best yet'); return; }",
     replace: "D('div', { cls: 'yg-best' }, sh, SAVE.best[G.id] ? 'Best ' + SAVE.best[G.id] : 'No best yet'); if (window.SquishApp && window.SquishApp.yardPopup) try { window.SquishApp.yardPopup(sh, 'intro'); } catch (e) { console.warn('[yard popup]', e); } return; }",
   },
+  // ---- 2026-12-19 (Unity round 6): a game with a crowd draws the creatures other than yours every other frame ----
+  // Hopscotch's six fans and your creature were seven full rigs every frame: the realm's step took 13-15 ms on the Galaxy
+  // A16's rig thread and made ~3 MB of garbage a frame, so the game ran at 42-58 fps with 38-80 frames missed a game. With
+  // more than two creatures (yours and one opponent: no change), the others take turns, each every other frame
+  // (rive-rig.js loop, I.sqEvery); where they stand on screen still moves every frame.
+  {
+    file: 'yard-games.js',
+    why: 'a crowd (more than two creatures): the creatures other than yours drawn every other frame',
+    find: 'creature(key, o) { const c = YG.creature(crL, key, o); creatures.push(c); return c; },',
+    replace: 'creature(key, o) { const c = YG.creature(crL, key, o); creatures.push(c); if (creatures.length > 2) creatures.forEach((x, i) => { if (x.I && x.key !== pl.key) { x.I.sqEvery = 2; x.I.sqK = i; } }); return c; },',
+  },
   {
     file: 'yard-games.js',
     why: 'the results card\'s buttons in the app\'s words: YARD GAMES (cream) and PLAY AGAIN (gold)',
@@ -737,7 +748,9 @@ export const PATCHES = [
     // Galaxy A16 the house's 4-5 creatures together took ~25 ms, so the frames that drew them missed the 16.7 ms vsync and
     // the house ran at ~35 fps unevenly; half of them a frame fits, and the house draws 60 even frames. Each creature keeps
     // its own dt (the time since it was last drawn).
-    replace: "function loop(now) { const SP = window.SquishPerf; if (SP && SP.freeze) { if (raf) cancelAnimationFrame(raf); raf = 0; last = now; clearTimeout(loop.fz); const back = () => { if (SP.freeze) { loop.fz = setTimeout(back, 120); return; } if (!raf && ALL.size) raf = requestAnimationFrame(loop); }; loop.fz = setTimeout(back, 120); return; } raf = ALL.size ? requestAnimationFrame(loop) : 0; const N = SP && SP.rigStride ? SP.rigStride() : 1, F = loop.f = ((loop.f || 0) + 1) % 997920; let j = 0; last = now; const c0 = performance.now(); ALL.forEach(I => { if (I.sqHold) return; if ((j++ + F) % N) return; if (I.key && window.SquishLazy) window.SquishLazy.need(I.key); const dt = clamp((now - (I.sqT || now - 16 * N)) / 1000, 0.001, 1 / 20); I.sqT = now; try { tick(I, now, dt); } catch (e) { if (!I.err) { I.err = 1; console.error('RiveRig', e); } } }); if (SP && SP.rigCost && j) SP.rigCost(performance.now() - c0, N); }",
+    // (2026-12-19, Unity round 6) A creature can also be drawn less often on its own: I.sqEvery = 2, every other frame
+    // (I.sqK its turn), set by the yard games on the creatures in a crowd (yard-games.js, further down).
+    replace: "function loop(now) { const SP = window.SquishPerf; if (SP && SP.freeze) { if (raf) cancelAnimationFrame(raf); raf = 0; last = now; clearTimeout(loop.fz); const back = () => { if (SP.freeze) { loop.fz = setTimeout(back, 120); return; } if (!raf && ALL.size) raf = requestAnimationFrame(loop); }; loop.fz = setTimeout(back, 120); return; } raf = ALL.size ? requestAnimationFrame(loop) : 0; const N = SP && SP.rigStride ? SP.rigStride() : 1, F = loop.f = ((loop.f || 0) + 1) % 997920; let j = 0; last = now; const c0 = performance.now(); ALL.forEach(I => { if (I.sqHold) return; if ((j++ + F) % N) return; if (I.sqEvery > 1 && (F + (I.sqK | 0)) % I.sqEvery) return; if (I.key && window.SquishLazy) window.SquishLazy.need(I.key); const dt = clamp((now - (I.sqT || now - 16 * N)) / 1000, 0.001, 1 / 20); I.sqT = now; try { tick(I, now, dt); } catch (e) { if (!I.err) { I.err = 1; console.error('RiveRig', e); } } }); if (SP && SP.rigCost && j) SP.rigCost(performance.now() - c0, N); }",
   },
   // ---- memory (2026-11-14): every creature's house moves were built at page load (~230 MB); now on demand ----
   {

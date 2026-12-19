@@ -34,12 +34,15 @@
   // life). ui() asks for them every frame, and each querySelector walked the whole stage: the game's SVG layers, a few
   // thousand elements, ~7 walks a frame: 60 ms of the A15's main thread a frame (the yard games ran at 6-14 fps).
   // Any other selector, or a class not found (it may come later), is looked for as before.
-  var qc = {};
+  // (2026-12-19, round 6: whether a selector is one class, and that class, worked out once a selector: the regex test and
+  //  the slice were made for each of ~10 calls a frame)
+  var qc = {}, qone = {}, qcls = {}, HOP = Object.prototype.hasOwnProperty;
   function under(e) { for (var p = e; p; p = p.parentNode) if (p === root) return true; return false; }
   function q(sel) {
     if (!root) return null;
-    var one = /^\.[\w-]+$/.test(sel), e = one ? qc[sel] : null;
-    if (e && under(e) && e.classList.contains(sel.slice(1))) return e;
+    if (!HOP.call(qone, sel)) { qone[sel] = /^\.[\w-]+$/.test(sel); qcls[sel] = sel.slice(1); }
+    var one = qone[sel], e = one ? qc[sel] : null;
+    if (e && under(e) && e.classList.contains(qcls[sel])) return e;
     e = root.querySelector(sel);
     if (one) qc[sel] = e;
     return e;
@@ -117,7 +120,7 @@
       var ov = q('.yg-ov'), oc = ov ? ov.className : '';
       // (the cards' parts are looked for inside the overlay / the sheet / the result card that hold them, not over the
       // whole stage: the same elements, without walking the game's SVG layers each frame)
-      o.phase = /yg-show/.test(oc) ? (/yg-intro/.test(oc) ? 'intro' : ov.querySelector('.yg-res') ? 'result' : 'card') : 'play';
+      o.phase = oc.indexOf('yg-show') >= 0 ? (oc.indexOf('yg-intro') >= 0 ? 'intro' : ov.querySelector('.yg-res') ? 'result' : 'card') : 'play';
       var tm = q('.yg-time');
       var scE = q('.yg-score'); o.ttl = txt(q('.yg-ttl')); o.score = scE && scE.style.display === 'none' ? '' : txt(scE); o.time = tm && tm.style.display !== 'none' ? txt(tm) : ''; o.hurry = cls(tm, 'yg-hurry');
       o.hint = txt(q('.yg-hint'));

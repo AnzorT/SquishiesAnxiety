@@ -33,7 +33,7 @@ namespace SquishSquad.House.View
         const int O = 32100, BtnOrder = 31000;
         static readonly Func<double, double> Move = Easing.Bezier(0.45, 0, 0.3, 1), Ease = Easing.Bezier(0.25, 0.1, 0.25, 1);
         double _sc = 0.92, _scFrom = 0.92, _scTo = 0.92, _scT0, _op, _opFrom, _opTo, _opT0, _fade, _fadeT0 = -1;
-        double _ox = 426, _oy = 196.5;
+        double _ox = 426, _oy = 196.5; string _mapO;
         bool _wasMap;
         public Action<string> Toast;
 
@@ -196,7 +196,11 @@ namespace SquishSquad.House.View
             if (sc != _scTo) { _scFrom = Sc(now); _scTo = sc; _scT0 = now; }
             if (op != _opTo) { _opFrom = Op(now); _opTo = op; _opT0 = now; }
             if (go != null && _fadeT0 < 0) _fadeT0 = now + 300;
-            var mo = _vals.Str("mapO"); var mm = Regex.Match(mo ?? "", "(-?[\\d.]+)px (-?[\\d.]+)px"); if (mm.Success) { _ox = double.Parse(mm.Groups[1].Value, CultureInfo.InvariantCulture); _oy = double.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture); } else { _ox = 426; _oy = 196.5; }
+            var mo = _vals.Str("mapO") ?? "";
+            if (mo != _mapO)   // (round 6: read when it changes, not every frame)
+            {
+                _mapO = mo; var mm = Regex.Match(mo, "(-?[\\d.]+)px (-?[\\d.]+)px"); if (mm.Success) { _ox = double.Parse(mm.Groups[1].Value, CultureInfo.InvariantCulture); _oy = double.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture); } else { _ox = 426; _oy = 196.5; }
+            }
             double s = Sc(now); float o = (float)Op(now);
             var zoom = Affine.Translate(_ox, _oy) * Affine.ScaleBy(s, s) * Affine.Translate(-_ox, -_oy);
             // the sea behind, the picture

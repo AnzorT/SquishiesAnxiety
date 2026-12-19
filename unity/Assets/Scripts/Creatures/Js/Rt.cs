@@ -796,11 +796,15 @@ namespace SquishSquad.Creatures.Js
             if (!(v.O is JsObject o)) return NoKeys;
             bool protoKeys = false;
             for (var q = o.Proto; q != null && !protoKeys; q = q.Proto) protoKeys = q.HasEnumerable();
+            // (round 6: a plain object's names kept with its shape: poseAt's loops over a move's tracks made them each frame)
+            var sh = !protoKeys && o.Kind == 6 && !o.Special && o.GetType() == typeof(JsObject) ? o.S : null;
+            if (sh != null && sh.F == null) { if (sh.ForIn != null && sh.ForIn.Length == sh.N) return sh.ForIn; } else sh = null;
             var own = o.OwnKeys(true);
             if (!protoKeys)
             {
                 var r = new V[own.Count];
                 for (int i = 0; i < r.Length; i++) r[i] = own[i];
+                if (sh != null) sh.ForIn = r;
                 return r;
             }
             var seen = new List<string>(o.OwnKeys(false));
