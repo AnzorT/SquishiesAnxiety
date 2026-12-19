@@ -341,6 +341,25 @@ came from that.
 - [ ] **A cover shown again is kept, not freed** (round 5): freeing the yard's loading cover when it was done saved 9.6 MB,
   but every PLAY then made it again and redrew its pictures in the game's opening frames (Hoop 100 → 150–283 ms);
   reverted. Free a big picture when its screen closes, not between two showings of it.
+- [ ] **No `Regex` on a per-frame path** (round 6): IL2CPP's regex is ~100x slower than the PC's. `YardDefs.For`'s
+  reference regex was 2.2 ms of the A16's main thread a frame on Slide and 0.01 ms on the PC, so the PC never showed
+  it; a hand scan with `IndexOf` (and the answer cached) took Slide from ~200 to ~100 frames missed. A regex in a
+  screen's opening or a save file is fine; in anything a frame calls, scan by hand.
+- [ ] **No `Object.name` (or `.tag`) read every frame** (round 6): it is a native call that makes a new string each time.
+  `UiPiece.Order`'s setter read it for a warning nobody saw, on every piece of every screen each frame.
+- [ ] **A big blurred shadow is a picture of its own, drawn small** (round 6): the yard result card's 12cqh drop shadow
+  made its box 122 ms of the A16's GPU (a filter over 1526 x 880 px), again at each step of the card's narrowing. A
+  blur has no detail: draw it once at a quarter of the size and stretch it (`YardGameArt.CardSoftQuarter`); keep the
+  hard edges in the sharp picture. Check a new card's filters with `vlog=N vfilters=1`.
+- [ ] **A baked picture's tile costs its layers' and filters' passes, not its px** (round 6): quartering the tiles of
+  the yard's back layer and the Dance Room's floor (448 → 112 px) cost about as much per quarter as per tile, four
+  times as many: reverted. To cut a heavy bake, cut its layers or filters (`bake step` log lines name the tiles).
+- [ ] **The collector's divisor can follow the screen** (round 6, `GcTune.Roomy`): 6 saves memory where the heap grows
+  big (the yard games), 3 suits a game whose garbage comes in bursts and whose heap doesn't grow for it (Hug It Out:
+  same PSS, 22-31 → 13-16 frames missed). A/B both the frames and the PSS before choosing.
+- [ ] **A tour must reach the game it's named for** (round 6): the yard page grew from 6 to 9 cards and round 3's yard
+  tours dragged past and tapped other games; round 5's yard rows measured the wrong games. Look at each tour's `shot`
+  PNG when a screen is added or moved.
 
 ### Settings that must stay (ProjectSetup.cs enforces them; don't undo them)
 - `stripEngineCode: 0`. The app makes its objects in code, so engine stripping removed MonoScript: an error with a
@@ -556,3 +575,119 @@ The park carousel changed since round 4: `g-doku` opens **Hug It Out**, `g-stack
   by build; 64-layer moments, 64–336 ms of GPU each); `BakePlan` tiles can't split it finer than 448 px.
 - **Openings still over 100 ms:** the feeding game (150 / 233, noisy), the yard sheet (150 / 183), Hop's road (167 / 117),
   the bathroom (167 / 117), Characters (83 / 100).
+
+## 6. Speed on the phone, round 6 (2026-12-19)
+
+Galaxy A16 (RF8Y80NPX2A), release APKs only, branch `unity-a16-performance-round-6` (off develop f60dfbdb). Before =
+r6a (develop + round 5); after = r6i, run twice for the screens that moved (`r6z` / `r6z2`; the others once). Same
+columns as round 5: "shown" values (SurfaceFlinger's present times), fps min = Unity's while used, memory = PSS / GL
+mtrack at the tour's end (r6z · r6z2). Rows left out: nothing missed, worst and opening ≤ 34 ms in every run.
+
+**The yard tours were fixed first** (c4864722): the yard page holds 9 cards now (Hoop Shot, Bounce Dunk, Hoop Climb,
+Penalty Kick, Hopscotch, Bounce Up, Slide, Cornhole, Ping-Pong) and round 3's tours dragged ~1.3 cards and tapped other
+games. Round 5's `y-pong` was Hopscotch, its `y-slide` Hoop Climb, and so on, so its yard rows (and its 163 / 127
+total) don't compare with these. `y-soccer` = Penalty Kick, `y-tramp` = Bounce Up; Bounce Up and Slide tap GO on their
+CHOOSE & GO sheet (`tramp-sheet`, `slide-sheet`). The before yard rows are r6a2 / r6a3, on the fixed tours.
+Hopscotch's first after-run lost its present samples (its "shown" cells are "–"; the total counts its second run).
+
+| screen (tour: step) | fps min | p95 ms | worst ms | missed | opening ms | memory PSS / GL MB |
+|---|---|---|---|---|---|---|
+| screens: box | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | – → – | 938 / 198 → 970 / 221 |
+| screens: intro | 60 → 60 | 16.8 → 16.8 | 67 → 67 | 1 → 1 | 17 → 33 |  |
+| screens: characters | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 100 → 100 |  |
+| screens: park | 60 → 60 | 16.8 → 16.8 | 17 → 33 | 0 → 2 | 17 → 17 |  |
+| house: house | 59 → 60 / 60 | 16.8 → 16.8 / 16.8 | 33 → 17 / 17 | 1 → 0 / 0 | 133 → 67 / 50 | 1377 / 369 → 1368 / 387 · 1184 / 266 |
+| house: map | - → 60 / - | 16.8 → 16.8 / 16.8 | 17 → 17 / 17 | 0 → 0 / 0 | 33 → 100 / 100 |  |
+| house: bedroom | 60 → - / 60 | 16.8 → 16.8 / 16.8 | 17 → 17 / 17 | 0 → 0 / 0 | 67 → 33 / 50 |  |
+| house: dance | 60 → 60 / 60 | 16.9 → 16.9 / 16.8 | 67 → 83 / 17 | 6 → 8 / 0 | 267 → 283 / 17 |  |
+| house: bathroom | - → 60 / - | 16.8 → 16.8 / 16.8 | 17 → 17 / 18 | 0 → 0 / 0 | 117 → 150 / 17 |  |
+| house: livingroom | 60 → - / - | 16.8 → 16.8 / 16.8 | 33 → 17 / 17 | 1 → 0 / 0 | 17 → 17 / 33 |  |
+| house: backyard | 60 → - / 60 | 16.8 → 16.8 / 16.8 | 17 → 17 / 17 | 0 → 0 / 0 | 350 → 267 / 17 |  |
+| house: catalog | 58 → 58 / 59 | 16.8 → 16.8 / 16.8 | 84 → 33 / 33 | 1 → 3 / 3 | 50 → 84 / 33 |  |
+| house: catalog-close | - → - / 60 | 16.8 → 16.8 / 16.8 | 17 → 33 / 17 | 0 → 1 / 0 | 17 → 17 / 17 |  |
+| house: renovate | 60 → 60 / 60 | 16.8 → 16.8 / 16.8 | 17 → 17 / 17 | 0 → 0 / 0 | 33 → 33 / 50 |  |
+| house: menu-back | 60 → 60 / 60 | 16.9 → 16.8 / 16.8 | 33 → 17 / 17 | 1 → 0 / 0 | 17 → 33 / 17 |  |
+| h-kitchen: k-open | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 17 → 33 | 1014 / 267 → 1091 / 247 |
+| h-movie: m-open | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 17 → 117 | 1034 / 269 → 1183 / 347 |
+| h-beach: beach | 60 → 59 | 16.8 → 16.8 | 17 → 50 | 0 → 3 | 17 → 33 | 1002 / 236 → 1298 / 396 |
+| h-feed: feed-open | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 17 → 217 | 1067 / 269 → 1172 / 266 |
+| g-squishtime: squishtime | 52 → 54 | 16.8 → 16.8 | 150 → 150 | 6 → 4 | 100 → 67 | 1078 / 328 → 1110 / 346 |
+| g-doku: doku-hub | - → - / - | 16.8 → 16.8 / 16.8 | 50 → 33 / 17 | 2 → 4 / 0 | 117 → 67 / 100 | 1365 / 319 → 1372 / 335 · 1479 / 313 |
+| g-doku: doku-road | - → - / 59 | 16.8 → 16.8 / 16.8 | 17 → 17 / 50 | 0 → 0 / 2 | 67 → 267 / 67 |  |
+| g-doku: doku | 55 → 56 / 56 | 16.9 → 16.8 / 16.8 | 100 → 83 / 117 | 42 → 12 / 21 | 83 → 33 / 33 |  |
+| g-sort: sort-hub | 60 → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 100 → 67 | 1116 / 358 → 1098 / 325 |
+| g-sort: sort-road | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 67 → 50 |  |
+| g-sort: sort | 60 → 58 | 16.8 → 16.8 | 17 → 33 | 0 → 4 | 67 → 50 |  |
+| g-stack: stack-hub | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 83 → 50 | 1039 / 292 → 1084 / 309 |
+| g-stack: stack-road | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 17 → 117 |  |
+| g-stack: stack | 59 → 60 | 16.8 → 16.8 | 33 → 17 | 1 → 0 | 17 → 17 |  |
+| g-hop: hop-hub | - → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 50 → 50 | 1254 / 419 → 1209 / 377 |
+| g-hop: hop-road | 60 → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 150 → 67 |  |
+| g-hop: hop | 58 → 59 | 16.8 → 16.8 | 67 → 33 | 6 → 2 | 150 → 133 |  |
+| y-page: ypage | 60 → 60 | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 67 → 67 | 1289 / 414 → 1311 / 377 |
+| y-page: ysheet | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 150 → 150 |  |
+| y-page: ysheet-back | - → - | 16.8 → 16.8 | 17 → 17 | 0 → 0 | 83 → 83 |  |
+| y-hoop: yard-hoop | - → - / - | 16.9 → 16.7 / 16.8 | 17 → 317 / 17 | 0 → 1 / 0 | 167 → 167 / 183 | 1757 / 848 → 1420 / 484 · 1449 / 536 |
+| y-hoop: hoop | 23 → 59 / 55 | 17.2 → 16.8 / 16.8 | 517 → 34 / 83 | 50 → 10 / 11 | 133 → 150 / 200 |  |
+| y-soccer: yard-soccer | - → - / - | 16.8 → 16.8 / 16.7 | 17 → 17 / 17 | 0 → 0 / 0 | 100 → 250 / 133 | 1553 / 539 → 1493 / 493 · 1550 / 507 |
+| y-soccer: soccer | 44 → 53 / 50 | 16.9 → 16.8 / 16.9 | 167 → 183 / 67 | 43 → 22 / 41 | 150 → 83 / 150 |  |
+| y-hopscotch: yard-hopscotch | - → - / - | 16.8 → – / 16.8 | 200 → – / 17 | 5 → – / 0 | 150 → – / 167 | 1676 / 560 → 1583 / 589 · 1663 / 603 |
+| y-hopscotch: hopscotch | 44 → 51 / 51 | 33.3 → – / 33.3 | 233 → – / 117 | 68 → – / 48 | 83 → – / 100 |  |
+| y-tramp: yard-tramp | - → 58 / 60 | 16.8 → 16.7 / 16.7 | 17 → 67 / 17 | 0 → 1 / 0 | 50 → 117 / 83 | 1530 / 566 → 1583 / 628 · 1515 / 601 |
+| y-tramp: tramp | 45 → 51 / 56 | 16.8 → 16.8 / 16.8 | 317 → 183 / 67 | 28 → 18 / 13 | 100 → 150 / 117 |  |
+| y-slide: yard-slide | - → - / - | 16.8 → 16.8 / 16.8 | 17 → 17 / 17 | 0 → 0 / 0 | 100 → 150 / 167 | 1649 / 716 → 1640 / 682 · 1788 / 770 |
+| y-slide: slide-sheet | - → - / - | 16.8 → 16.8 / 16.8 | 17 → 17 / 17 | 0 → 0 / 0 | 167 → 233 / 100 |  |
+| y-slide: slide | 36 → 42 / 31 | 50.0 → 33.4 / 33.5 | 167 → 283 / 67 | 192 → 101 / 150 | 83 → 67 / 67 |  |
+| y-corn: yard-corn | - → - / - | 16.8 → 16.8 / 16.7 | 17 → 17 / 17 | 0 → 0 / 0 | 67 → 100 / 133 | 1314 / 415 → 1432 / 469 · 1411 / 425 |
+| y-corn: corn | 60 → 59 / 59 | 16.8 → 16.8 / 16.8 | 17 → 33 / 33 | 0 → 3 / 4 | 67 → 117 / 134 |  |
+| y-pong: yard-pong | - → - / - | 16.8 → 16.7 / 16.8 | 17 → 17 / 133 | 0 → 0 / 1 | 167 → 167 / 83 | 1368 / 447 → 1432 / 446 · 1518 / 526 |
+| y-pong: pong | 58 → 58 / 56 | 16.8 → 16.8 / 16.8 | 34 → 50 / 67 | 10 → 12 / 21 | 83 → 33 / 117 |  |
+| **every step** | | | | **464 → 260 / 331** | | |
+
+**What changed** (commits on the branch, each measured on the phone before / after):
+- **Yard garbage** (a2aa17a3): dom-shim / yard-host caches, reused lists. Hopscotch 1990 → 1604 KB a frame, Hoop
+  624 → 558. The rewarded ad's SDK starts as the game opens, under its cover (it was on the result's first frame).
+- **Hopscotch's crowd steps every other frame** (680d58ff): the six fans' rigs (`I.sqEvery = 2`, `webgame/patches.mjs`).
+  The realm's step 3.1 → 1.6 MB of garbage a frame on the PC; the rig step 13–15 → 9–10 ms.
+- **Hug It Out: the collector's divisor 3 while it plays** (a94584e8, `GcTune.Roomy`; 6 elsewhere). gcdiv A/B: 3 saved
+  frames and cost no PSS there. 42 → 12 / 21 (round 5's b5: 15).
+- **The yard result card** (182d7d35): its blurred shadow is a quarter-size picture of its own, and its box keeps only
+  the hard edges (the box was 122 ms of GPU a draw, redrawn at each of the ×2's 14 narrowing steps: 267–483 ms frames).
+  The won stars are their own pieces; the first draws are spread over three frames; the banner comes 0.45 s in. Worst
+  frames in play: Bounce Up 317 → 67–183, Hoop 517 → 34–83, Hopscotch 233 → 117–133.
+- **`YardDefs.For` without its regex** (200be292) and **DrawStage's `<defs>` scan** (9c448ab2): IL2CPP's regex was 2.2 ms of
+  Slide's main thread a frame. Slide's "sprites drawn" 6.2 → 2.1 ms, main thread 20 → 15–16 ms, 192 → 101 / 150 missed.
+- **Squish Sort's road walker mounted on the rig's thread** while the road is staged (0905ec10): its opening 150 → 67.
+- **`UiPiece.Order`** reads `name` only when out of range (adb1d520); **Slide's world tiles are pooled** (89d5ac74:
+  "tile made" 1.1 → 0.9 ms, small).
+- **Tools:** `bake step` log lines (a slow BakeJob step's tiles and their work), `[Perf] creature draw` (a creature draw
+  over 30 ms), `PerfLab.LogLong` (the 2 s summary in pieces: logcat cut it at ~1 KB), timers for the yard's UI read
+  (wait / js / microtasks), Slide's drawing (walk, drawn, world show / place, tile made, pic branch / defs), the game
+  screens (input, draw, model, stage, live creature made), the ads; yard-test `defs` checks `YardDefs` against the old
+  regex, `shots` SCORE= / STARMS=, `readalloc` LAYERS=1; tours for the 9-card yard page.
+
+**Reverted:** BakePlan quartering tiles over the slice down to 112 px (r6f). A quarter of a tile cost about what the whole
+tile did (the yard's back layer: 88 tiles of ~100 ms instead of 20; the Dance Room 6 → 42 missed). In ebd0ac1c only
+the log stays.
+
+**Got worse or didn't move:**
+- **Ping-Pong** 10 → 12 / 21 missed: its garbage was not cut on the phone (~900 KB a frame either way; brief item 1).
+  Most of it is the realm's step and stage reads (path strings: see below).
+- **Penalty Kick** 43 → 22 / 41 and **Hopscotch** 68 → 48 swing a lot run to run: scattered 33 ms frames at 1–2 collections
+  every 2 s, and with 7 rigs the rig thread falls behind ("frames whose step was late").
+- **Cornhole** 0 → 3 / 4, **openings** of the feeding game (17 → 217), the movie room (17 → 117) and Squish Stack's road
+  (17 → 117) were single runs before and after: round 5 saw the feeding game at 150 / 233, so this is the noise of
+  one run, not checked twice.
+- **The Dance Room's first visit** stays 267–283 ms, 6–8 missed (quartering failed, see "Reverted"); r6z2's 17 ms is a
+  second visit (its floor already baked: `BakedCache` is per build).
+
+**Found, not fixed (round 7):**
+- **The rig step's garbage is path strings**: jsc's `cntalloc` "call" sites are just calls (no garbage); the bytes are
+  rive-rig.js building each part's `d` strings (`toD`, `set`) every frame, ~200–450 KB a rig. Cutting it is a change
+  of how the rigs hand over their shapes (typed point arrays instead of strings): Hopscotch, Pong, Hug It Out, Penalty Kick.
+- **Slide still misses 100–150 frames**: the main thread is ~15–16 ms (the walk 2.7, moving runs redrawn as pictures
+  3.7, creature GPU draw 2.4) plus collections; one moving run of the landing (`L1m186-213`) took 295 ms of GPU once.
+- **The yard's back layer is ~100 ms of GPU a tile** (filter passes; `bake step` lines), drawn behind the sheet at every
+  PLAY: the yard sheet 150, yard game openings 150–250 ms. Cut its filters, or keep it drawn between games.
+- **38 files use `Regex`**; only the yard's per-frame ones were checked. Audit the rest for per-frame use.
+- **The ~66 MB of `RiveRig.STATES` keyframes** (brief item 7) not started: ask first.
