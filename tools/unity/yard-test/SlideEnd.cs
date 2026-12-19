@@ -93,10 +93,13 @@ static partial class Program
         var gcP0 = GC.GetTotalPauseDuration(); int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1); long al0 = GC.GetTotalAllocatedBytes();
         double worstT = -1; string worstF = ""; int fulls = 0; var byPh = new Dictionary<string, double>(); var nPh = new Dictionary<string, int>(); var alPh = new Dictionary<string, long>();
         int every = int.TryParse(Environment.GetEnvironmentVariable("YARD_SHOTMS"), out var sms) && sms >= 16 ? sms / 16 : 31;   // a picture every ~0.5 s
+        // (YARD_PROF=<phase>, a JSC_PROF=1 compile: the JS functions that take that phase's time, as jsprof)
+        string profPh = Environment.GetEnvironmentVariable("YARD_PROF"); int profN = 0; var prof = profPh == null ? null : typeof(RigHost).Assembly.GetType("SquishSquad.Creatures.Js.Gen.Prof"); prof?.GetMethod("Reset").Invoke(null, null);
         for (int f = 0; f < 14000 / 16; f++)
         {
             int g2 = GC.CollectionCount(2); var gp = GC.GetTotalPauseDuration(); var jt = System.Runtime.JitInfo.GetCompilationTime();
             long alF = GC.GetTotalAllocatedBytes(true);
+            if (prof != null) prof.GetField("On").SetValue(null, last == profPh && f > 0); if (last == profPh) profN++;
             sw.Restart(); RigHost.Frame(16); times.Add(sw.Elapsed.TotalMilliseconds); now += 16;
             alF = GC.GetTotalAllocatedBytes(true) - alF;
             string ph = Phase(Rt.Invoke(inst, "_state"));
@@ -119,6 +122,7 @@ static partial class Program
             if (model != null && f % every == 0 && u.Phase == "play") Shot(dir, $"slide{kmh}-{shot++:00}", model, now);
             if (u.Phase == "result" && u.Res != null) { result = $"{u.Res.Title} | {u.Res.Score} | {u.Res.Sub}"; if (model != null) Shot(dir, $"slide{kmh}-result", model, now); break; }
         }
+        if (prof != null) { prof.GetField("On").SetValue(null, false); Console.WriteLine($"  {profPh}: " + prof.GetMethod("Dump").Invoke(null, new object[] { 45, Math.Max(1, profN) })); }
         times.Sort();
         double avg = 0; foreach (var t in times) avg += t; avg /= Math.Max(1, times.Count);
         Console.WriteLine("phases: " + string.Join(", ", phases));

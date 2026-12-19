@@ -66,6 +66,14 @@
   function hook() {
     var y = Y(); if (!y || hooked) return; hooked = true;
     Object.keys(y.SFX).forEach(function (k) { y.SFX[k] = function () { sfx.push(k); }; });
+    // (2026-12-19) the page's own hub (its picker and cards) is never on screen here, but it was drawn at each game's
+    // opening and closing with the player's live creature on it, and the next opening's mount forgot that one, still
+    // ticking: one more unseen rig for every game opened, in every screen after. The hub's creature is a stand-in
+    var mkC = y.creature;
+    y.creature = function (layer, key, o) {
+      if (layer && layer.classList && layer.classList.contains('yg-me-st')) return { key: key, host: { style: { cssText: '' } }, play: function () { return this; }, destroy: function () {} };
+      return mkC.call(y, layer, key, o);
+    };
   }
   // a style length in % of the stage (the creatures' boxes, the toasts' places)
   function pc(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
