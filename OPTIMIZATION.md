@@ -1,11 +1,126 @@
-# Optimization: keep the Unity app at 60 fps on the Galaxy A15
+# Optimization: keep the Unity app at 60 fps on the phone
 
-**Run this for every new feature, screen or effect in `unity/`, before calling it done.** Read section 1 before writing
-the code, measure with section 2 after it builds, use section 3 if a number is off, and report with section 4.
+**Follow this for every new feature, screen, animation or effect in `unity/`, before calling it done.** Section 0 is
+how to work; Claude Code reads it first, every time. Section 1 holds the rules, section 2 the measuring, section 3 what
+to look at when a number is off, section 4 the report, and section 5 the latest round's results.
 
-On 2026-11-27 the APK ran at 4 fps and Android closed it for memory; the React Native app ran at ~60. Every rule
-below is one of the causes found that night, measured on the phone (`UNITY_LEFT.md`, "Speed on the A15"). The test
-phone is the Galaxy A15: Mali-G57 MC2 GPU, 90 Hz screen (the app asks 60 Hz), 3.6 GB RAM.
+On 2026-11-27 the APK ran at 4 fps and Android closed it for running out of memory; the React Native app ran at ~60.
+Every rule below is a cause found and measured on the phone since then (rounds 1–5). The phones: the Galaxy A15 (Mali-G57
+MC2 GPU, 90 Hz screen, the app asks for 60 Hz, 3.6 GB RAM) until round 4; the team's Galaxy A16 SM-A165F (`RF8Y80NPX2A`,
+3.7 GB RAM) from round 5 on. "The A15" in older rules means the phone of that time. The budget is the same on both.
+
+## 0. For Claude Code: how to build anything new so it stays at 60 fps
+
+**This applies to every new feature, screen, popup, animation, effect or game in `unity/`, and to every change to one.**
+It isn't done until it's measured on the phone and within the budget below. The user asked for this (2026-11-27,
+again 2026-12-19): new work must not bring back the lag that rounds 1–5 removed. Nothing here is optional. If a rule
+can't be kept, say so to the user before building, with the reason and what it will cost.
+
+### 0.1 The steps, in order
+
+1. **Read before writing code.** Read the budget (next section) and section 1's groups for what you're adding (table
+   0.2). Find the closest thing the app already does (a screen with a cover, a popup, a moving effect, a live
+   creature) and copy its pattern. The rules name the files. Don't invent a new way to draw, load or animate.
+2. **Measure the "before"** on the phone, before changing anything: a release APK of the commit you start from, and
+   `tour.sh` (0.3) on the screens you'll touch, plus the screen you open them from. For a new screen, measure the one it
+   opens from now, and write a tour file for the new screen as you build it (`tools/unity/perf/tours/`).
+3. **Build it with the patterns of 0.2**, keeping every "never" in 0.2.
+4. **Check it on the PC as you go** where a harness exists (`screens-test`, `shop-test`, `yard-test`, `rig-test`,
+   `loading-test alloc`: garbage and markup per frame). That catches per-frame allocation and redraws early, but it
+   says nothing about speed: the PC is ~7x faster than the phone.
+5. **Release build, install, run the tours twice** (0.3). Never judge speed in the Editor, on the PC, or from a debug
+   build.
+6. **Compare with "before" against the "done" bar (0.4).** A number off: section 3's table, fix the biggest measured
+   cost first, A/B a suspicion with a PerfLab switch on the same APK before changing code. A fix that makes something
+   else worse is reverted, and the revert's commit says so.
+7. **Report** (0.5) and update this file: a new cause found gets a rule in section 1, and a screen whose numbers moved
+   gets its row updated.
+
+### 0.2 What to use for what you're adding
+
+| you're adding | use | rules to read in section 1 |
+|---|---|---|
+| a new screen or page | a `Screens/` view on `ScreenViewHost` with `MakeCover` (built a few ms a frame under its cover), or `IStagedScreen` + `PieceStage` stepped in `Frame()` (`Games/Park/ParkGameScreen.cs`). `Pieces()` keeps each piece's markup in a field and remakes it only when what it shows changes (`Kit.Staged(list, k, cache)`). Its pictures decoded ahead (`PngAhead`, `Jpeg`), a few a frame under the cover. Its big background kept on the device (`BakedCache`). Its pieces freed when it closes. | "Opening work goes behind a cover", "What's drawn while a screen opens waits its turn", "A screen's hub opens staged too", "A screen view's `Pieces()` runs every frame", "Free big pictures" |
+| a popup or overlay | the same, as `App/DailyPopup`: its `ScreenHost` disposed when it's gone and made again for the next one. One shown again within a screen is kept, not freed. | "Free big pictures", "A cover shown again is kept, not freed" |
+| something that moves, turns, scales or fades (a button, a card flying, a pulse, a shine) | drawn **once**, then `UiPiece.Transform` / `Opacity`. Press = shrink to 92 % about its centre. Faded to 0 = switched off. | "Something that only moves… is drawn once", "A picture faded to 0 is switched off" |
+| something whose drawing changes (a counter, a bar filling, a card narrowing) | the unchanging part and the changing part as separate pictures. Only the changing one is redrawn, and only when its markup changes. Cut it to its content's box. | "A picture that changes in steps keeps what doesn't change apart", "A picture redrawn every frame is as small as its content" |
+| particles, confetti, coins flying, a burst | each thing drawn once, then moved. The small particles go in one cropped piece on a grid. Pieces are reused by slot, and many appearing at once are spread over a few frames (`ChestEngine.DrawSplit`). No `lighter` blending. | "An effect with many moving things is pieces" |
+| a character animating | the full-body rig (`CreatureView` / `NativeRig`), never a flat still. Its texture is the size shown, at 2x MSAA. Mounted later while a screen opens (`CardPieces.MakeLiveLater`, `NativeRig.CreateLater`). Held (GameObject off) when not shown. Calls into the rig go through `NativeRig.AfterStep` / `RigThread.PostLong`, never per frame in `Update`. | "Live creatures", "A hidden creature holds still", "Live characters made while a screen opens are mounted later", "Calls into the rig's realm", "Mounting a rig…" |
+| a new creature or rig design drop | count its layers and garbage off the phone first, old against new (`rig-test layers`, `allocall`, `jsalloc`) | "Layers cost a target each", "The rig's garbage depends on the creature" |
+| something turning in 3D | each face drawn flat once and projected on a mesh grid (`SortDoorPiece`) | "A thing that turns in 3D is drawn flat once" |
+| a whole-screen colour, dim or vertical gradient | `UiPiece.SetColor` / `SetVGradient`, not an SVG | "A whole-screen solid or top-to-bottom gradient" |
+| a list, grid or row of many small pieces | made once and kept by a key (`PageDraw.Keyed`), moved by its `M`. Only what's in view is in the markup, and its background scrolls with it. | "Many small drawn pieces on a page" |
+| a big or detailed picture (a room, a backdrop) | drawn in tiles, a few a frame (`BakePlan` / `BakeJob`), kept on the device (`BakedCache`). Check its layers with `vlog=N`: hundreds is a spike. | "A big picture is drawn in small tiles", "Big pictures drawn from the same markup", "A shape's opacity is no layer" |
+| a yard game or scene | Squish Stack's look (`YG.ST` pieces). Layers followed as elements (`YardScreen.LayerRuns`), sparse pictures as tiles, a moving camera as `yg-cam`. | "A yard game's layer", "A yard layer whose whole picture changes every frame", "A sparse picture is drawn as its tiles" |
+| new pictures in `Resources/` | an import rule in `Editor/ProjectSetup.cs` (`MenuArtImport`); check with `texdump=N` | "A new folder of pictures under `Resources/` gets an import rule" |
+| sounds | `loadInBackground`, set in `Audio/Editor/AudioImport.cs` | "Sounds a screen loads when it opens" |
+| an SDK (ads, analytics…) | started when first used, destroyed when nothing uses it | "SDKs start when first used" |
+| a new camera | `allowHDR = false; allowMSAA = false;`, and the menu's camera switched off while it's up | "One camera draws a screen", "New cameras" |
+
+**Never:**
+- In `Update` / `LateUpdate` / `OnGUI` or `Pieces()`: allocating (`new` arrays, lists or strings, LINQ, string
+  building, `new GUIStyle`) or `Debug.Log`. Measuring logs go behind `PerfLab` switches.
+- An SVG redrawn every frame when it only moves, or a whole-screen picture redrawn for a small change.
+- A `mask`, `filter`, group `opacity` or `plus-lighter` in anything repeated or drawn every frame (each one is a layer).
+- A filter inside a pattern tile or a list.
+- A `RenderTexture` with `antiAliasing > 1` kept alive, or temporary textures of ever-new sizes.
+- `ReadPixels` / `GetPixels` of a render texture while a screen opens.
+- `NativeRig.Create` for several creatures in one frame, or `RigThread.Run` in a per-frame loop.
+- Turning the rigs' frame-rate guard back on, or undoing a setting `ProjectSetup.cs` enforces ("Settings that must stay").
+
+### 0.3 Build, install and measure
+
+- **Phone:** the team's Galaxy A16 SM-A165F, serial `RF8Y80NPX2A` (3.7 GB RAM; rounds 5 and 6 were measured on it).
+  Pass `SERIAL=RF8Y80NPX2A` to every script: `alltours.sh` defaults to the older A15 `RF8Y80NPS1B`, which is flaky
+  (`adb kill-server`, then `wait-for-device`, or replug it). Wake the phone first. The user may be using it and is
+  signed in. Check battery and thermal before a long run (`dumpsys battery`, `dumpsys thermalservice`: status 1 =
+  warm, ~1.5x slower, so let it cool). **Never tap an ad.**
+- **Build:** never in `unity/` itself (the Editor holds its lock). Use a copy outside the repo, synced with
+  `robocopy unity\<Assets|Packages|ProjectSettings> <copy>\<same> /MIR` from PowerShell. Never pipe robocopy into
+  `Select-Object`; keep the copy's `Library` for ~6–10 min builds. First `adb kill-server`, then
+  `"<Unity>/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb.exe" start-server`. Then
+  `"C:/Program Files/Unity/Hub/Editor/6000.3.0f1/Editor/Unity.exe" -batchmode -quit -projectPath <copy> -buildTarget
+  Android -executeMethod SquishSquad.EditorTools.CiBuild.BuildAndroid -customBuildPath <copy>/Builds/Android/SquishSquad.apk
+  -logFile <log>`. Success is `[CiBuild] Android build: Succeeded` in the log; a Gradle failure shows as "What went
+  wrong". Never kill a build in its C++ stage (stale objects: delete the copy's `Library/Bee/artifacts/Android/d8kzr`
+  and `il2cppOutput`, then a ~30 min rebuild). One build at a time on this PC, even across sessions (they share the
+  Gradle daemon). Never build while a tour runs (the build restarts adb). Keep every APK under its own name to A/B
+  and reinstall.
+- **Install:** `adb -s RF8Y80NPX2A install -r <apk>` (keeps the sign-in).
+- **Tours** (`tools/unity/perf/`): `SERIAL=RF8Y80NPX2A bash tour.sh tours/<tour>.txt <name> [switch=value …]` runs a
+  tour file's steps and writes `out/tour-<name>.txt` (the table) and `.log`. `alltours.sh <prefix> [tours…]` runs every
+  screen's tour. `node compare.mjs --before out/tour-a.log … --after out/tour-b.log …` gives the before/after table.
+  `node garbage.mjs <log>` gives the KB of garbage a frame per step. Tour file format: tour.sh's header (`start`,
+  `step <name> [open=S]`, `tap X Y` in the phone's sideways px 2340 x 1080, `wait`, `swipe`, `hold`, `drag`, `back`,
+  `shot`). `lab.sh` / `house.sh`: a single screen's `[Perf]` lines, GPU work and memory.
+- **Read the "shown" columns** (SurfaceFlinger: what the screen really showed), not Unity's fps alone. Run every
+  measurement twice: one run can be noise. Switches (section 2's table) go after the tour's name: `allocparts=1` for who
+  makes garbage, `vlog=N` for slow pictures, `creatures=0` / `hide=` / `filters=0` for what a part costs, `gcdiv=N` for the
+  collector.
+- **Leave the phone as found:** no `perflab.txt` in `/sdcard/Android/data/com.plushcrush.unity/files/`, and
+  `settings get global stay_on_while_plugged_in` back to what it was (15). Tell the user which APK is installed now.
+
+### 0.4 Done means
+
+On every step of the feature's tours, and the screens around it, release APK, both runs:
+- **frames missed** ("shown", intervals over 25 ms): 0 while in use, and never more than "before"
+- **p95**: 16.8 ms (one vsync); **fps** while used ≥ 58
+- **opening** (the worst frame right after the tap that opens it): ≤ 100 ms, with a cover or the screen before kept up
+  until it's ready (no blank or half-drawn frame)
+- **garbage**: no new per-frame allocation (`allocparts=1` / `garbage.mjs` no higher than "before" on the screens around
+  it; a still screen ~0)
+- **memory** (`TOTAL PSS`): no more than "before" plus what the feature really needs (say how much), and freed when it closes
+- **0 errors** in the log while measuring
+- **no screen around it got worse.** If one did, fix it or revert, and say so.
+
+A goal it can't meet (the phone's limit, a design that needs a whole-screen redraw) is told to the user with the
+numbers and the options. It's never left out of the report.
+
+### 0.5 Report to the user
+
+A table per screen the feature touches: **fps min, p95, worst frame, frames missed, opening ms, memory**, before → after,
+with both runs ("a / b"). Below it: what improved, what got worse, what was tried and reverted, and which APK is on the
+phone. Numbers measured on the phone only, never estimated. Never promise a frame rate without measuring it.
 
 ## The budget
 
