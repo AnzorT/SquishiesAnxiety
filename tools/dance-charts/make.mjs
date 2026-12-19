@@ -1,7 +1,9 @@
 // Dance Machine's arrows from a song file (analyze.mjs does the listening): the chart JSON the game will load, next to
 // the song or where -o says. MP3, OGG, M4A, FLAC... through ffmpeg when it's installed; without it, through Chromium
 // (Playwright's, as the other tools: its node_modules as --pw or PW); WAV needs neither.
-//   node tools/dance-charts/make.mjs <song> [-o chart.json] [--title "Song Title"] [--pw <playwright's node_modules>]
+//   node tools/dance-charts/make.mjs <song> [-o chart.json] [--title "Song Title"] [--density 1.3] [--pw <playwright's node_modules>]
+//   (--density: how many arrows, 1 as tuned, 0.5 half, 2 twice as many as far as the song has sounds for them; the
+//   preview's "How many arrows")
 //   node tools/dance-charts/make.mjs songs/*.mp3            one chart each (<song>.chart.json)
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 import { makeChart, toMono, chartText, LANES } from './analyze.mjs';
@@ -62,16 +64,16 @@ export async function decode(file, pw) {
 
 async function main() {
   const a = process.argv.slice(2), files = [];
-  let out = null, title = null, pw = process.env.PW || null;
+  let out = null, title = null, density = 1, pw = process.env.PW || null;
   for (let i = 0; i < a.length; i++) {
-    if (a[i] === '-o') out = a[++i]; else if (a[i] === '--title') title = a[++i]; else if (a[i] === '--pw') pw = a[++i]; else files.push(a[i]);
+    if (a[i] === '-o') out = a[++i]; else if (a[i] === '--title') title = a[++i]; else if (a[i] === '--density') density = +a[++i]; else if (a[i] === '--pw') pw = a[++i]; else files.push(a[i]);
   }
-  if (!files.length) { console.log('node tools/dance-charts/make.mjs <song> [-o chart.json] [--title "..."] [--pw <playwright node_modules>]'); process.exit(2); }
+  if (!files.length) { console.log('node tools/dance-charts/make.mjs <song> [-o chart.json] [--title "..."] [--density 1] [--pw <playwright node_modules>]'); process.exit(2); }
   if (out && files.length > 1) throw new Error('-o with one song only');
   for (const f of files) {
     const t0 = Date.now();
     const { samples, rate, via } = await decode(f, pw);
-    const { chart } = await makeChart(samples, rate, { title: title || path.basename(f).replace(/\.[^.]+$/, '') });
+    const { chart } = await makeChart(samples, rate, { title: title || path.basename(f).replace(/\.[^.]+$/, ''), density });
     const to = out || f.replace(/\.[^.\\/]+$/, '') + '.chart.json';
     fs.writeFileSync(to, chartText(chart));
     console.log(path.basename(f) + ' (' + via + '): ' + chart.duration.toFixed(1) + ' s, ' + chart.bpm + ' BPM' + (chart.steady ? ' steady' : ' (tempo moves)') + (chart.swing > 0.6 ? ', swing' : '') + ', ' + chart.beats.length + ' beats, in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');

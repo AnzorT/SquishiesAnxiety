@@ -130,6 +130,8 @@ code{font-size:14px;color:var(--gold);overflow-wrap:anywhere}
       <dl id="stats"><dt>Tempo</dt><dd>–</dd><dt>Easy</dt><dd>–</dd><dt>Medium</dt><dd>–</dd><dt>Hard</dt><dd>–</dd></dl>
     </div>
     <div class="card set">
+      <label for="dens">How many arrows <input id="dens" type="range" min="0.5" max="2" step="0.1" value="1"><output id="densv">as made</output></label>
+      <p class="small">Fewer to the left, more to the right, on all three: as far as the song has sounds for them.</p>
       <label for="lat">Sound delay <input id="lat" type="range" min="-150" max="300" step="5" value="0"><output id="latv">0 ms</output></label>
       <p class="small">Raise it if your hits land late on Bluetooth headphones.</p>
       <label for="claps"><input id="claps" type="checkbox" checked> Clap on the arrows</label>
@@ -145,7 +147,7 @@ code{font-size:14px;color:var(--gold);overflow-wrap:anywhere}
 </section>
 
 <footer class="band foot">
-  <p>How the arrows are made: the song's onsets (where sounds start, in three bands: kicks, snares and voices, hats) give the tempo and the beats, fitted to the millisecond on a steady song. The beat of four with the most kick and chord change starts the bars. Each bar's beats, off-beats and quarter-beats are scored by the sound starting on them. Easy takes beats only (about 2 arrows a second), Medium beats and most off-beats (about 3), Hard every half beat, the quick fills where the song has them and jumps on the biggest hits (about 5), as many as the bar's loudness asks, never on silence. Lanes follow the drums, kicks to the left thumb's ← ↓ and snares to the right's ↑ →, with no quick repeats of one button. The same music gets the same arrows again.</p>
+  <p>How the arrows are made: the song's onsets (where sounds start, in three bands: kicks, snares and voices, hats) give the tempo and the beats, fitted to the millisecond on a steady song. The beat of four with the most kick and chord change starts the bars. Each bar's beats, off-beats and quarter-beats are scored by the sound starting on them. At 120 BPM, Easy takes the beats and the strongest off-beats (about 3 arrows a second), Medium every half beat with a sound on it (about 4), Hard those, the quick fills where the song has them and jumps on the big beats (about 5.5 to 7), as many as the bar's loudness asks, never on silence. "How many arrows" scales all three. Lanes follow the drums, kicks to the left thumb's ← ↓ and snares to the right's ↑ →, with no quick repeats of one button. The same music gets the same arrows again.</p>
   <p>The same code as <code>node tools/dance-charts/make.mjs song.mp3</code>, which writes the chart JSON the game will load (Copy gives the same). Timing and scoring as Dance Machine's: Perfect within 60 ms, Great 105, OK 160.</p>
 </footer>
 
@@ -163,17 +165,19 @@ code{font-size:14px;color:var(--gold);overflow-wrap:anywhere}
 //      the beat, or 2/3)
 //   4. each bar's slots (4 beats, 4 off-beats; and 8 quarter-beats when the song isn't a shuffle) scored by the onset
 //      there; each difficulty takes the strongest, as many as the bar's energy asks (a little fewer in quiet parts; never
-//      on silence): EASY every beat (about 2 a second at 120 BPM), MEDIUM beats and most off-beats (about 3), HARD every
-//      half beat and, in the loud parts, the strong quarter-beats (fills) and jumps on the biggest hits (about 4.5-5)
+//      on silence). At 120 BPM: EASY the beats and the strongest off-beats (about 3 a second), MEDIUM every half beat
+//      with a sound on it (about 4), HARD those, the quarter-beats with a sound on them (fills) and jumps on the big
+//      beats (about 5.5-7). opts.density scales all of it (1: as here; the preview's "fewer / more")
 //   5. the lanes, bar by bar: a motif (stairs, zigzags, crossings) picked by what's played (kicks to the left thumb's
 //      LEFT and DOWN, snares and claps to the right's UP and RIGHT), no quick repeat of one button, no quick run on one
 //      thumb. The same music again (rhythm, sounds, chord, place in the phrase) gets the same arrows again
-// The chart: { v, title, duration, bpm, steady, swing, beats: [s...], downbeat: index in beats, charts: { easy | medium |
+// The chart: { v, title, duration, bpm, steady, swing, density, beats: [s...], downbeat: index in beats, charts: { easy | medium |
 // hard: { lead, notes: [[t, lane]...] } }, stats }. Times in seconds of the song, lanes as the game's (MachineGame.Dn):
 // 0 LEFT, 1 DOWN, 2 UP, 3 RIGHT; lead: the arrows' time on screen (MachineGame.Leads). A jump (HARD's): two notes at
 // one time, one a thumb (LEFT or DOWN, and UP or RIGHT), each judged on its own, as MachineGame.Press judges a lane's.
 //   import { makeChart } from './analyze.mjs';
-//   const { chart, info } = await makeChart(monoSamples, sampleRate, { title });
+//   const { chart, info } = await makeChart(monoSamples, sampleRate, { title, density });
+// or, to chart one song at several densities: const a = await analyzeSong(mono, rate); chartFrom(a, { title, density }).
 
 export const VERSION = 1;
 export const SR = 22050, HOP = 256, NFFT = 1024, FPS = SR / HOP;
@@ -189,30 +193,32 @@ export const JUDGE = [0.06, 0.105, 0.16];
  *  the hit (measured on clicks, kicks, snares, hats: 11-14 ms; the game's song lands within 1 ms of its hits with it). */
 const ONSET_LAG = -0.012;
 /** The weakest onset an arrow goes on, by difficulty: [of the song's strong ones (1), of the bar's strongest] (low: any
- *  sound that's there, a quiet hat too; never silence). 2026-12-19, first round: [0.2, 0.35] / [0.2, 0.3] / [0.12, 0.18],
- *  arrows only on clear hits; the user: too few arrows, "in hard mode it should be many arrows, medium is medium and easy
- *  is easy". Override with makeChart's opts.minOnset. */
-const MIN_ONSET = { easy: [0.12, 0.2], medium: [0.08, 0.12], hard: [0.05, 0.07] };
-/** Arrows a bar takes at the bar's energy 0 and 1, and the most a second, by difficulty (a bar of 4/4: EASY its 4 beats,
- *  MEDIUM 6 of its 8 half beats, HARD all 8 and 2 quarter-beats). */
+ *  sound that's there, a quiet hat too; never silence). Override with makeChart's opts.minOnset.
+ *  2026-12-19, the user, round 1 (arrows on clear hits only, EASY/MEDIUM/HARD about 1.5/2.2/3 a second): "it feels like
+ *  less; in hard mode it should be many arrows". Round 2 (2/3/4.5-5): "not enough arrows at all, they have all a huge
+ *  distance from one another; I can feel in the music that there is more". Round 3: these, and DENSITY's. */
+const MIN_ONSET = { easy: [0.1, 0.15], medium: [0.06, 0.1], hard: [0.05, 0.07] };
+/** Arrows a bar takes at the bar's energy 0 and 1, and the most a second, by difficulty (a bar of 4/4 at 120 BPM: EASY
+ *  its 4 beats and 2 off-beats, MEDIUM all 8 half beats, HARD those and 6 quarter-beats; jumps on top). */
 const DENSITY = {
-  easy: { lo: 2, hi: 4, perSec: 2.4 },
-  medium: { lo: 4, hi: 6, perSec: 3.4 },
-  hard: { lo: 6, hi: 10, perSec: 5.5 },
+  easy: { lo: 3, hi: 6, perSec: 3.0 },
+  medium: { lo: 5, hi: 8, perSec: 4.4 },
+  hard: { lo: 8, hi: 14, perSec: 7.5 },
 };
-/** HARD's quarter-beats: only in a bar this loud (0..1), on an onset this strong against the bar's strongest. */
-const QUICK_ENERGY = 0.66, QUICK_ONSET = 0.4;
+/** HARD's quarter-beats: only in a bar this loud (0..1), on an onset this strong against the bar's strongest (both over
+ *  opts.density: more arrows, quieter fills too). */
+const QUICK_ENERGY = 0.5, QUICK_ONSET = 0.25;
 /** The slots' weights when ranking, by beat of the bar: the downbeat first, beats over off-beats; of off-beats as strong
  *  as each other, the "and" of 4 (leading into the next bar), then of 2; quarter-beats last. */
 const SLOT_W = [[1.15, 1.0, 1.08, 1.0], [0.7, 0.8, 0.7, 0.86], [0.5, 0.5, 0.5, 0.5]];
-/** HARD's jumps (two arrows at once, one a thumb): on its strongest beats, this many a bar at the bar's energy 1 (1 at
- *  0.5-0.99, none below), on an onset this strong against the bar's strongest, 2 beats apart at least, and this far (s)
- *  from the arrows either side. */
-const JUMPS = 2, JUMP_ONSET = 0.8, JUMP_GAP = 0.2;
+/** HARD's jumps (two arrows at once, one a thumb): on its strongest beats, this many a bar at the bar's energy 1 (fewer
+ *  in quieter bars, none below 0.5), on an onset this strong against the bar's strongest, a beat apart at least, and this
+ *  far (s) from the arrows either side. */
+const JUMPS = 3, JUMP_ONSET = 0.7, JUMP_GAP = 0.18;
 /** Same button twice within this (s): a "jack", avoided. Two buttons of one thumb within this (s): avoided too. */
 const JACK = 0.36, SAME_HAND = 0.27;
 /** The least time between two arrows (s), by difficulty (an off-beat closer to its neighbour is left out). */
-const MIN_GAP = { easy: 0.3, medium: 0.18, hard: 0.11 };
+const MIN_GAP = { easy: 0.22, medium: 0.18, hard: 0.11 };
 
 // ---- small things -----------------------------------------------------------------------------------------------------
 function quantile(arr, q) {
@@ -558,16 +564,16 @@ const byWeight = (x, y) => y.st * SLOT_W[y.sub][y.q] - x.st * SLOT_W[x.sub][x.q]
 
 /** Each difficulty's slots in each bar (MEDIUM's are all HARD's too, but for an off-beat dropped as too quick after or
  *  before its neighbour: MIN_GAP), and HARD's jumps (a Set of its slots). */
-function pick(bars, minOnset) {
+function pick(bars, minOnset, k = 1) {
   const out = { easy: [], medium: [], hard: [], jumps: new Set() };
   for (const b of bars) {
     const dur = b.t1 - b.t0;
     const rank = list => list.slice().sort(byWeight);
-    const want = d => Math.min(Math.round(DENSITY[d].lo + (DENSITY[d].hi - DENSITY[d].lo) * b.energy), Math.floor(DENSITY[d].perSec * dur + 0.01));
+    const want = d => Math.min(Math.round(k * (DENSITY[d].lo + (DENSITY[d].hi - DENSITY[d].lo) * b.energy)), Math.floor(k * DENSITY[d].perSec * dur + 0.01));
     const top = Math.max(...b.slots.map(s => s.st)), ok = d => b.slots.filter(s => s.st >= Math.max(minOnset[d][0], minOnset[d][1] * top));
-    const easy = rank(ok('easy').filter(s => s.sub === 0)).slice(0, want('easy'));
+    const easy = rank(ok('easy').filter(s => s.sub < 2)).slice(0, want('easy'));
     const medium = rank(ok('medium').filter(s => s.sub < 2)).slice(0, want('medium'));
-    const hardC = ok('hard').filter(s => !medium.includes(s) && (s.sub < 2 || (b.energy >= QUICK_ENERGY && s.st >= QUICK_ONSET * top)));
+    const hardC = ok('hard').filter(s => !medium.includes(s) && (s.sub < 2 || (b.energy >= QUICK_ENERGY / k && s.st >= QUICK_ONSET * top / k)));
     const hard = medium.concat(rank(hardC).slice(0, Math.max(0, want('hard') - medium.length)));
     for (const [d, l] of [['easy', easy], ['medium', medium], ['hard', hard]]) out[d].push(l.slice().sort((x, y) => x.i - y.i));
   }
@@ -586,13 +592,13 @@ function pick(bars, minOnset) {
   const all = out.hard.flat(), at = new Map(all.map((s, k) => [s, k]));
   let lastJump = -9;
   bars.forEach((b, bi) => {
-    const want = b.energy < 0.5 ? 0 : Math.floor(JUMPS * b.energy + 0.01), beat = (b.t1 - b.t0) / 4;
+    const want = b.energy < 0.5 ? 0 : Math.floor(k * JUMPS * b.energy + 0.01), beat = (b.t1 - b.t0) / 4;
     const top = Math.max(...b.slots.map(s => s.st)), got = [];
     for (const s of out.hard[bi].filter(s => s.sub === 0 && s.st >= JUMP_ONSET * top).sort(byWeight)) {
       if (got.length >= want) break;
       const k = at.get(s), p = all[k - 1], n = all[k + 1];
-      if ((p && s.t - p.t < JUMP_GAP) || (n && n.t - s.t < JUMP_GAP)) continue;
-      if (s.t - lastJump < 1.9 * beat || got.some(g => Math.abs(g.t - s.t) < 1.9 * beat)) continue;
+      if ((p && s.t - p.t < JUMP_GAP - 0.002) || (n && n.t - s.t < JUMP_GAP - 0.002)) continue;
+      if (s.t - lastJump < 0.9 * beat || got.some(g => Math.abs(g.t - s.t) < 0.9 * beat)) continue;
       got.push(s);
     }
     for (const s of got) { out.jumps.add(s); lastJump = Math.max(lastJump, s.t); }
@@ -676,12 +682,11 @@ function statsOf(notes) {
 
 // ---- all of it --------------------------------------------------------------------------------------------------------
 /**
- * The chart of a song. `samples`: mono (Float32Array), `rate`: its sample rate. opts: title, onProgress(p 0..1, what),
- * and a yield between steps (the browser's to keep painting: `tick: () => new Promise(r => setTimeout(r))`).
- * Returns { chart (the JSON), info (what the preview draws: bars, the onset envelope) }. To tune: opts.minOnset ({ easy |
- * medium | hard: [floor, of the bar] } in MIN_ONSET's place), opts.debug (an object: given the bars, their slots' scores).
+ * A song listened to: its beats, bars and slots, all that charting it needs (slow: a second or two a minute of song).
+ * `samples`: mono (Float32Array), `rate`: its sample rate. opts: onProgress(p 0..1, what), and a yield between steps (the
+ * browser's to keep painting: `tick: () => new Promise(r => setTimeout(r))`).
  */
-export async function makeChart(samples, rate, opts = {}) {
+export async function analyzeSong(samples, rate, opts = {}) {
   const prog = opts.onProgress || (() => {}), yieldFn = opts.tick || (() => null);
   const tick = async (p, what) => { prog(p, what); const y = yieldFn(); if (y) await y; };
   await tick(0, 'Listening');
@@ -701,19 +706,34 @@ export async function makeChart(samples, rate, opts = {}) {
   const down = downbeatOf(grid.beats, o, ch);
   const swing = swingOf(grid.beats, o);
   const bars = barsOf(grid.beats, down, swing, o, ch, y);
-  await tick(0.9, 'Placing the arrows');
-  const picked = pick(bars, { ...MIN_ONSET, ...(opts.minOnset || {}) });
-  const charts = {}, stats = {};
-  for (const d of DIFFS) { const notes = chartOf(bars, picked, d); charts[d] = { lead: LEADS[d], notes }; stats[d] = statsOf(notes); }
-  const chart = {
-    v: VERSION, title: opts.title || '', duration: r3(duration), bpm: Math.round(grid.bpm * 100) / 100, steady: grid.steady,
-    swing: swing > 0.6 ? 0.667 : 0.5, beats: grid.beats.map(r3), downbeat: down, charts, stats,
-  };
   await tick(1, 'Done');
-  // (for the preview's timeline: the onsets every 4th frame, the bars' energy)
-  const envS = new Float32Array(Math.ceil(o.nF / 4)); for (let i = 0; i < o.nF; i++) envS[i >> 2] = Math.max(envS[i >> 2], o.env[i]);
-  if (opts.debug) opts.debug.bars = bars;
-  return { chart, info: { env: envS, envFps: FPS / 4, bars: bars.map(b => ({ t0: b.t0, t1: b.t1, energy: b.energy })), tempo0: bpm0, fitRms: grid.rms } };
+  // (for the preview's timeline: the onsets every 4th frame)
+  const env = new Float32Array(Math.ceil(o.nF / 4)); for (let i = 0; i < o.nF; i++) env[i >> 2] = Math.max(env[i >> 2], o.env[i]);
+  return { duration, bpm0, grid, down, swing, bars, env };
+}
+
+/**
+ * The chart of a song analyzeSong listened to (quick: milliseconds). opts: title, density (1: as tuned; 0.5 half the
+ * arrows, 1.5 half as many again, as far as the song has sounds for them and the gaps allow), minOnset ({ easy | medium |
+ * hard: [floor, of the bar] } in MIN_ONSET's place), debug (an object: given the bars, their slots' scores).
+ * Returns { chart (the JSON), info (what the preview draws: bars, the onset envelope) }.
+ */
+export function chartFrom(a, opts = {}) {
+  const density = clamp(+opts.density || 1, 0.3, 3);
+  const picked = pick(a.bars, { ...MIN_ONSET, ...(opts.minOnset || {}) }, density);
+  const charts = {}, stats = {};
+  for (const d of DIFFS) { const notes = chartOf(a.bars, picked, d); charts[d] = { lead: LEADS[d], notes }; stats[d] = statsOf(notes); }
+  const chart = {
+    v: VERSION, title: opts.title || '', duration: r3(a.duration), bpm: Math.round(a.grid.bpm * 100) / 100, steady: a.grid.steady,
+    swing: a.swing > 0.6 ? 0.667 : 0.5, density: r3(density), beats: a.grid.beats.map(r3), downbeat: a.down, charts, stats,
+  };
+  if (opts.debug) opts.debug.bars = a.bars;
+  return { chart, info: { env: a.env, envFps: FPS / 4, bars: a.bars.map(b => ({ t0: b.t0, t1: b.t1, energy: b.energy })), tempo0: a.bpm0, fitRms: a.grid.rms } };
+}
+
+/** analyzeSong, then chartFrom: opts are both's. */
+export async function makeChart(samples, rate, opts = {}) {
+  return chartFrom(await analyzeSong(samples, rate, opts), opts);
 }
 
 /** The chart JSON as text: one arrow a line (easy to read in a diff). */
@@ -739,6 +759,7 @@ let ac = null, master = null, clapBuf = null;
 let song = null, chart = null, info = null, name = '';
 let diff = store.get('diff', 'medium'); if (!DIFFS.includes(diff)) diff = 'medium';
 let delay = +store.get('delay', 0) || 0, claps = store.get('claps', true) !== false;
+let density = Math.min(2, Math.max(0.5, +store.get('density', 1) || 1)), analysis = null;
 let run = null, startFrom = 0, busy = false;
 const lit = [0, 0, 0, 0];
 
@@ -756,6 +777,12 @@ function setDiff(d) {
 $('lat').value = delay; $('latv').textContent = delay + ' ms'; $('claps').checked = claps;
 $('lat').addEventListener('input', e => { delay = +e.target.value; $('latv').textContent = delay + ' ms'; store.set('delay', delay); });
 $('claps').addEventListener('change', e => { claps = e.target.checked; store.set('claps', claps); });
+// how many arrows: the song listened to once (analysis), charted again at once on every move (milliseconds)
+const densText = v => Math.abs(v - 1) < 0.01 ? 'as made' : (v > 1 ? '+' : '−') + Math.round(Math.abs(v - 1) * 100) + '%';
+function rechart() { if (!analysis) return; const out = chartFrom(analysis, { title: name, density }); chart = out.chart; info = out.info; showStats(); drawTl(); }
+$('dens').value = density; $('densv').textContent = densText(density);
+$('dens').addEventListener('input', e => { density = +e.target.value; $('densv').textContent = densText(density); store.set('density', density); if (!run) rechart(); });
+$('dens').addEventListener('change', () => { const r = run && run.mode; if (r) { stopRun(); rechart(); start(r); } });
 for (const b of document.querySelectorAll('#diffs button')) b.addEventListener('click', () => { const r = run && run.mode; stopRun(); setDiff(b.dataset.d); if (r) start(r); });
 
 function showStats() {
@@ -776,8 +803,9 @@ async function openBytes(bytes, title) {
     const n = ab.length, mono = new Float32Array(n);
     for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ab.numberOfChannels; }
     const t0 = performance.now();
-    const out = await makeChart(mono, ab.sampleRate, { title, onProgress: (p, what) => { progress(p); status(what + '…'); }, tick: () => new Promise(r => setTimeout(r, 0)) });
-    song = ab; chart = out.chart; info = out.info; name = title; startFrom = 0;
+    const a = await analyzeSong(mono, ab.sampleRate, { onProgress: (p, what) => { progress(p); status(what + '…'); }, tick: () => new Promise(r => setTimeout(r, 0)) });
+    const out = chartFrom(a, { title, density });
+    song = ab; analysis = a; chart = out.chart; info = out.info; name = title; startFrom = 0;
     $('title').textContent = title;
     status(title + ': ' + chart.bpm + ' BPM, ' + Math.round(chart.duration) + ' s, arrows made in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s');
     msg('Ready!', 'Play, or Autoplay to watch and hear the arrows');

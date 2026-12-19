@@ -18,7 +18,9 @@ function song({ bpm, offset = 0.3, bars = 24, swing = 0.5, intro = 2, breakAt = 
   const beats = []; let t = offset;
   for (let k = 0; k < (bars + intro) * 4; k++) { beats.push(t); const b = bpm * (1 + drift * Math.sin(2 * Math.PI * k / 64)); t += 60 / b; }
   const end = t, y = new Float32Array(Math.ceil((end + 1.5) * sr)), sounds = [], silent = [], accents = [];
-  const add = (t0, len, f) => { const i0 = Math.round(t0 * sr); for (let i = 0; i < len * sr && i0 + i < y.length; i++) y[i0 + i] += f(i / sr); };
+  // (every sound let go smoothly over its last 30 ms, at most a quarter of it: a sound cut dead clicks, and the click is a
+  // sound HARD's quarter-beats hear)
+  const add = (t0, len, f) => { const i0 = Math.round(t0 * sr), r = Math.min(0.03, len / 4); for (let i = 0; i < len * sr && i0 + i < y.length; i++) { const x = i / sr, u = (len - x) / r; y[i0 + i] += f(x) * (u >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, u))); } };
   const kick = t0 => { add(t0, 0.35, x => 0.9 * Math.sin(2 * Math.PI * (45 * x + 75 * (1 - Math.exp(-30 * x)) / 30)) * Math.exp(-11 * x)); sounds.push(t0); };
   const snare = t0 => { add(t0, 0.2, x => (0.45 * (r() * 2 - 1) + 0.3 * Math.sin(2 * Math.PI * 190 * x)) * Math.exp(-24 * x)); sounds.push(t0); };
   // (a hat: metallic partials at 5-9 kHz and a hiss, as a real one's; as loud against the kicks as real songs' off-beats
@@ -26,9 +28,8 @@ function song({ bpm, offset = 0.3, bars = 24, swing = 0.5, intro = 2, breakAt = 
   let last = 0; const hat = t0 => { add(t0, 0.08, x => { const n = r() * 2 - 1, v = n - last; last = n; let m = 0; for (const f of [5200, 6340, 7470, 8810]) m += Math.sign(Math.sin(2 * Math.PI * f * x)); return (0.25 * v + 0.18 * m) * Math.exp(-55 * x); }); sounds.push(t0); };
   const ROOTS = [0, 5, 7, 3], hz = m => 440 * Math.pow(2, (m - 69) / 12);
   // (a sub bass: its tone and a little of the octave, as a mixed song's; a raw square wave's buzz over every band hides
-  // every hit under it, which no mixed song's bass does. Let go in 15 ms, as a played one: cut dead, a note clicks, and
-  // HARD's quarter-beats hear the click)
-  const bass = (t0, len, m) => { add(t0, len, x => (0.3 * Math.sin(2 * Math.PI * hz(m) * x) + 0.08 * Math.sin(4 * Math.PI * hz(m) * x)) * Math.exp(-3 * x) * Math.min(1, x / 0.004, (len - x) / 0.015)); sounds.push(t0); };
+  // every hit under it, which no mixed song's bass does)
+  const bass = (t0, len, m) => { add(t0, len, x => (0.3 * Math.sin(2 * Math.PI * hz(m) * x) + 0.08 * Math.sin(4 * Math.PI * hz(m) * x)) * Math.exp(-3 * x) * Math.min(1, x / 0.004)); sounds.push(t0); };
   const pad = (t0, len, root) => { for (const iv of [0, 4, 7]) add(t0, len, x => 0.07 * Math.sin(2 * Math.PI * hz(60 + root + iv) * x) * Math.min(1, x / 0.05) * Math.min(1, (len - x) / 0.05)); sounds.push(t0); };
   for (let bar = 0; bar < bars + intro; bar++) {
     const k0 = bar * 4, b0 = beats[k0], b4 = beats[k0 + 4] !== undefined ? beats[k0 + 4] : end, root = ROOTS[bar % 4];
@@ -97,11 +98,15 @@ for (const c of CASES) {
     for (let i = 1; i < notes.length; i++) {
       const g = notes[i][0] - notes[i - 1][0];
       if (g === 0) { if (d !== 'hard' || (notes[i - 1][1] < 2) === (notes[i][1] < 2) || notes[i + 1]?.[0] === notes[i][0]) { ok(false, d + ': a jump at ' + notes[i][0] + ' of ' + notes[i - 1][1] + '+' + notes[i][1]); break; } continue; }
-      if (g < { easy: 0.3, medium: 0.18, hard: 0.11 }[d] - 3e-3) { ok(false, d + ': arrows ' + g.toFixed(3) + ' s apart at ' + notes[i][0]); break; }
+      if (g < { easy: 0.22, medium: 0.18, hard: 0.11 }[d] - 3e-3) { ok(false, d + ': arrows ' + g.toFixed(3) + ' s apart at ' + notes[i][0]); break; }
     }
   }
-  const onBeat = chart.charts.easy.notes.filter(([t]) => near(c.bpm > 165 ? truth : s.beats, t) > (c.drift ? 0.03 : 0.015));
-  ok(!onBeat.length, 'easy: ' + onBeat.length + ' arrows off the beat');
+  // (EASY: the beats, and an off-beat here and there: no quarter-beats, most on the beat)
+  const tolB = c.drift ? 0.03 : 0.015, beatsE = c.bpm > 165 ? truth : s.beats, halves = beatsE.map((b, k) => b + (c.swing || 0.5) * (k + 1 < beatsE.length ? beatsE[k + 1] - b : b - beatsE[k - 1]));
+  const easyN = chart.charts.easy.notes, onB = easyN.filter(([t]) => near(beatsE, t) <= tolB).length, onH = easyN.filter(([t]) => near(halves, t) <= tolB).length;
+  const offE = easyN.filter(([t]) => near(beatsE, t) > tolB && near(halves, t) > tolB);
+  ok(!offE.length, 'easy: ' + offE.length + ' arrows on quarter-beats (first at ' + (offE[0] || [])[0] + ')');
+  ok(onB >= 0.55 * easyN.length, 'easy: only ' + onB + ' of ' + easyN.length + ' arrows on the beat');
   const again = (await makeChart(s.y, s.sr, { title: c.name })).chart;
   ok(JSON.stringify(again) === JSON.stringify(chart), 'the same song made a different chart');
 }
