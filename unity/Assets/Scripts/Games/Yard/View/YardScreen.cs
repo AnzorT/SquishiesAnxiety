@@ -365,8 +365,21 @@ namespace SquishSquad.Games.Yard.View
                     if (_used.Contains(id)) continue;
                     Show(id, d, O + 1000 + n++);
                 }
-                _gm.Behind = false;
                 u.Phase = phase; u.IntroSheet = sheet;
+                // (round 6, 2026-12-19: and the CHOOSE & GO screen PLAY opens, on the games that have one: its card was parsed and
+                //  drawn whole in the tap's frame, ~73 ms of the Galaxy A16's main thread and ~64 ms of GPU)
+                if (SquishSquad.App.PerfLab.PickAhead && !_gm.Picking && YardGameModel.HasChoices(u))
+                {
+                    _gm.Picking = true;
+                    foreach (var d in _gm.Draw(u, now))
+                    {
+                        var id = Head(d.Key);
+                        if (_used.Contains(id)) continue;
+                        Show(id, d, O + 1000 + n++);
+                    }
+                    _gm.Picking = false;
+                }
+                _gm.Behind = false;
                 // (2026-12-08: with moving pictures, till its elements count as still: a new one counts as changing for
                 //  YardSprites.Settle frames, and 4 frames drew every run under its changing key, so PLAY's first frame found
                 //  none of its still runs drawn (Hoop Climb: 8 pictures as big as the frame, 0.5-0.6 s of the A15's at each PLAY))
@@ -374,7 +387,7 @@ namespace SquishSquad.Games.Yard.View
                 if (!_pending && !YardWorldPic.Missing && !YardSprites.Pending && ++_prepared > need) _preparing = false;   // (all of it there)
             }
             catch (Exception e) { Debug.LogWarning("[YardScreen] prepare: " + e); _preparing = false; }
-            finally { _hold = false; YardSprites.Held = false; _gm.Behind = false; }
+            finally { _hold = false; YardSprites.Held = false; if (_gm.Behind) _gm.Picking = false; _gm.Behind = false; }
             _pstage?.Step();
             SquishSquad.App.PerfLog.Add("yard: prepared behind the sheet", p0);
         }

@@ -131,8 +131,9 @@ namespace SquishSquad.House.View
             {
                 var lp = L.Pieces[idx];
                 int sub = lp.Kind == "toyshadow" ? 0 : lp.Kind == "toy" ? 1 : idx % 2;   // (a toy over its own shadow)
-                var q = Shows(job.Draws[1 + idx].Key, "piece", job.Draws[1 + idx].Tx, (float)(lp.Region[2] * k), (float)(lp.Region[3] * k), OrderOf(lp.Z, sub));
-                Pieces.Add(new Piece { Quad = q, Region = lp.Region, Box = lp.Box, Z = lp.Z, Index = idx, Toy = lp.Index, Kind = lp.Kind, Id = lp.Id, Renderer = _lastRenderer });
+                var ld = job.Draws[1 + idx];   // (one with nothing in it: a quad of no size, which SetCamera leaves so)
+                var q = Shows(ld.Key, "piece", ld.Tx, ld.Blank ? 0 : (float)(lp.Region[2] * k), ld.Blank ? 0 : (float)(lp.Region[3] * k), OrderOf(lp.Z, sub));
+                Pieces.Add(new Piece { Quad = ld.Blank ? null : q, Region = lp.Region, Box = lp.Box, Z = lp.Z, Index = idx, Toy = lp.Index, Kind = lp.Kind, Id = lp.Id, Renderer = _lastRenderer });
             }
             if (!sameBase) { DiscoFind(L.Base, k); _discoKey = L.BaseKey; }
             SetCamera(CamK);

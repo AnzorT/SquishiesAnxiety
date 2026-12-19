@@ -378,11 +378,14 @@ namespace SquishSquad.App
         public static bool ClipBox = true;
         /// <summary>tileasync=0: the Dance Room's floor tiles loaded on the main thread, as before round 6 (HouseRoomView.FlatReady).</summary>
         public static bool TileAsync = true;
+        /// <summary>pickahead=0: the yard games' CHOOSE & GO screen drawn as PLAY opens it, as before round 6 (YardScreen.Prepare).</summary>
+        public static bool PickAhead = true;
+        /// <summary>blankskip=0: a house piece with nothing in it drawn as a whole-view clear picture, as before round 6 (HouseRoomView.LayerDraw).</summary>
+        public static bool BlankSkip = true;
         /// <summary>hiddenskip=0: a yard game's big hidden elements read and drawn (to nothing) each frame, as before round 6
-        /// (YardSprites.Walk); movedown=0: a scrolling world's small lasting thing that moves (the sled's shadow) redrawn each
-        /// frame instead of its picture moved; runkeep=0: a changing run of a scrolling world a new picture whenever its first
-        /// or last element changes.</summary>
-        public static bool HiddenSkip = true, MoveDown = true, RunKeep = true;
+        /// (YardSprites.Walk); runkeep=0: a changing run of a scrolling world a new picture whenever its first or last element
+        /// changes.</summary>
+        public static bool HiddenSkip = true, RunKeep = true;
         /// <summary>tilekeep=N: frames a yard world picture's tile out of sight is kept (Games/Yard/View/YardWorldPic; 120
         /// before 2026-12-08).</summary>
         public static int TileKeep = 30;
@@ -743,10 +746,11 @@ namespace SquishSquad.App
                         case "youngsmall": YoungSmall = x != 0; break;
                         case "stillsprites": StillSprites = x != 0; break;
                         case "borngroup": BornGroup = x != 0; break;
+                        case "blankskip": BlankSkip = x != 0; break;
+                        case "pickahead": PickAhead = x != 0; break;
                         case "tileasync": TileAsync = x != 0; break;
                         case "clipbox": ClipBox = x != 0; break;
                         case "hiddenskip": HiddenSkip = x != 0; break;
-                        case "movedown": MoveDown = x != 0; break;
                         case "runkeep": RunKeep = x != 0; break;
                         case "tilekeep": TileKeep = Mathf.Max(1, (int)x); break;
                         case "skiplate": SkipLate = x != 0; break;
