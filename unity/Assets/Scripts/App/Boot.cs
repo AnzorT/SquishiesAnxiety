@@ -53,6 +53,8 @@ namespace SquishSquad.App
             // the "achievement unlocked!" moment over every screen (2026-12-11); AppFlow tells it the player (a scene with
             // its own menu and no AppFlow: offline)
             SquishSquad.Screens.AchievementUnlockHost.Ensure();
+            // the device's own saves kept on the account too (2026-12-19: App/SaveSyncHost; AppFlow tells it the player)
+            SaveSyncHost.Ensure();
             if (Object.FindAnyObjectByType<MenuScreen>() == null && Object.FindAnyObjectByType<AppFlow>() == null) new GameObject("App").AddComponent<AppFlow>();
             else if (Object.FindAnyObjectByType<AppFlow>() == null) SquishSquad.Screens.AchievementUnlockHost.Player(null, null, true);
         }

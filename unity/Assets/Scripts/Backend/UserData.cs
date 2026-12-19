@@ -293,6 +293,26 @@ namespace SquishSquad.Backend
             return Quiet("saveHouse", fs.Set(UserPath(uid) + "/crib/house6", new Dictionary<string, object> { { "data", data }, { "t", FieldValue.ServerTimestamp } }));
         }
 
+        // --- the device's own saves, kept on the account (users/{uid}/crib/saves = { data: { name: text }, t }) ------
+        // Backend/SaveSync: the achievements' counters and moments shown, the house's and the park's game records.
+
+        /// <summary>The document's `data` (an empty map when there's none yet). Throws when the read fails (a pass
+        /// then writes nothing: it would send the device's copy over what it couldn't read).</summary>
+        public async Task<IDictionary<string, object>> LoadSaves(string uid)
+        {
+            var d = (await fs.Get(UserPath(uid) + "/crib/saves").ConfigureAwait(false))?.Data;
+            return d != null && d.TryGetValue("data", out var v) && v is IDictionary<string, object> m ? m : new Dictionary<string, object>();
+        }
+
+        /// <summary>The items named, written over the account's (the others left as they are).</summary>
+        public Task SaveSaves(string uid, IDictionary<string, string> items)
+        {
+            if (items == null || items.Count == 0) return Task.CompletedTask;
+            var data = new Dictionary<string, object>();
+            foreach (var kv in items) data[kv.Key] = kv.Value;
+            return fs.Set(UserPath(uid) + "/crib/saves", new Dictionary<string, object> { { "data", data }, { "t", FieldValue.ServerTimestamp } }, merge: true);
+        }
+
         // --- player-made creatures (users/{uid}/customCreatures) ------------------------------------------------
 
         // subscribeToCustomCreatures' list, read once (ordered by createdAt): each with its `id`.
