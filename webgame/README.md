@@ -91,6 +91,10 @@ replaces the prototype's file of the same name. What that changes:
     that paddle meets it, and runs a little slower to make up for it (1.0-1.3 m/s).
   - Checked with bots over 200 matches (a person-like player's match wins: 105 → 196, 194 with the paddle following
     your moves; a sloppy one's: 8 → 129, 121).
+- **How to play, then straight in (2026-12-19, the user):** the intro's how-to sheet ends with GOT IT! (it starts the
+  game), no best on it; PLAY AGAIN on the results starts the next game at once (patches on `yard-games.js`). A played
+  game's best shows under its card on the Yard Games page ("Best: N points", `app/games.js` `.bestl`); the card keeps
+  New! / Locked until it's played.
 - **The games' toys are bought, never placed** (the user; `app/games.js` `yardGameOf` / `yardStrip` / `yardNew`, patches
   on `Squad House v6.dc.html`):
   - The catalog's Games tab in the Yard sells them. Buying one unlocks its game behind the backyard's YARD GAMES

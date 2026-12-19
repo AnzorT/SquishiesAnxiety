@@ -612,6 +612,23 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   what changed: `webgame/README.md` "Ping-Pong"). Desktop (`yard-test rafprof pong`): a step 2.0-2.5 ms before, 2.1
   after (1.8-2.4 with the paddle following your moves), 614-615 KB a step. Not measured on the A15 yet.
 
+- **How to play, then straight in; the best under the card (2026-12-19, the user):** "in the yard mini games i dont want
+  that screen that says play and best, instead once user finishes with how to play we launch him in the game", the best
+  "in the mini games card in yard game below it". A game opens on its poster with the how-to sheet, whose button is now
+  GOT IT! (it starts the game) and has no best line; PLAY AGAIN on the results starts the next game at once, with no
+  how-to (from the card it shows again). The Yard Games page shows "Best: N points" under a game's card once it has
+  been played (the card keeps New! / Locked until then). App: `webgame/patches.mjs` on yard-games.js (`app.play(G,
+  again)`), `webgame/app/games.js` `.bestl`; Unity: `S_yard_games_js.cs` regenerated, `YardGameArt.cs` Sheet,
+  `YardPageModel.cs`. The sheet's card, title and buttons are now `Games/Shared/HowToArt.cs` (the yard's drawings
+  byte for byte the same: `yard-test shots` hoop). Checked: `yard-test again <game>` for all seven (how-to, GOT IT!,
+  the best kept, PLAY AGAIN straight in), `pages-test yd`. Not measured on the A15 yet.
+- **HOW TO PLAY for the games that had none (2026-12-19, the user: "all the mini games need to have a how to play like
+  the yard mini games do"):** Squish Time (after its loading beat) and the kitchen feeding game open on the yard games'
+  how-to card (`Games/Shared/HowTo.cs`: the app's cream card, the rules in orange discs, GOT IT!, over a warm dim drawn
+  as one colour, `ScreenPiece.Color`); GOT IT! starts the game. Squishdoku, Sort, Stack, Hop and Shh! Sleepover keep
+  theirs (first visit + their hub's HOW TO PLAY). Checked: `feed-test check` / `howto <file.svg>`; Squish Time's only in
+  the Editor / on the phone (not run yet).
+
 ## 3. House: "Heading home" and Renovate
 
 - **"Heading home":** ✅ done 2026-11-24. The loading screen while the house opens (`webgame/app/menu.js`

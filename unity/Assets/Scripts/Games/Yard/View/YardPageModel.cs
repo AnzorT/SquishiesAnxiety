@@ -4,7 +4,7 @@
 // scrollable, I want the game to be unlocked only when the game got purchased"): the menu's wood page over the house,
 // the back orb and "Yard Games" lettering, "n of 7 ready · your creature plays every game", and the seven games as wide
 // cards in a row dragged sideways (a drag glides on and never counts as a tap): each card the game's intro poster
-// (yg-intros.js) with your creature posed in it, its name and ★ best / New! / Locked, its toy, and PLAY, or, while
+// (yg-intros.js) with your creature posed in it, its name and New! / Locked (till played), its toy, and PLAY (its best under the card once played), or, while
 // none of its toys is bought in the Backyard's catalog, the poster greyed (saturate .3, brightness .78), a padlock
 // and "Buy <toy> in the Backyard catalog (n coins)"; no coins pill. A tap on a locked card says what to buy (the
 // menu's toast). Pictures and places: tools/unity/house/export-yardpage.mjs (Resources/Yard/page); the page's
@@ -99,14 +99,25 @@ namespace SquishSquad.Games.Yard.View
                     if (cr.HasValue) d.Add(cr.Value);
                     if (overs != null && i < overs.Length && overs[i] != null) d.Add(G.Pic("over:" + k + i, overs[i], cx + g.win[0], cy + g.win[1]));
                 }
-                // ★ Best n / New! / Locked
+                // New! / Locked till it's played (2026-12-19, the user: the best is under the card now, not on it nor on the
+                // game's how-to)
                 int best = Best(g.id);
-                string chip = best > 0 ? "★ Best " + best.ToString(CultureInfo.InvariantCulture) : op ? "New!" : "Locked";
-                var cb = !op && g.chipLock != null && g.chipLock.Length == 4 ? g.chipLock : g.chip;
-                d.Add(Chip("chip:" + g.id + chip, chip, cx + cb[0] + cb[2], cy + cb[1]));
+                if (best <= 0)
+                {
+                    string chip = op ? "New!" : "Locked";
+                    var cb = !op && g.chipLock != null && g.chipLock.Length == 4 ? g.chipLock : g.chip;
+                    d.Add(Chip("chip:" + g.id + chip, chip, cx + cb[0] + cb[2], cy + cb[1]));
+                }
                 if (!op) d.Add(G.Pic("lock:" + g.id, L.padlock, cx + L.padlockAt[0], cy + L.padlockAt[1]));
                 // held: the whole card (its poster, creatures, chip and padlock) shrinks about its middle
                 if (Held == Hit.Card && HeldGame == g.id) G.Shrink(d, c0, cx + g.box[2] / 2, cy + g.box[3] / 2);
+                // under the card, once played: "BEST: n POINTS" (games.js .bestl: the chip's look, Nunito 800 12px, 7 pu
+                // below, centred)
+                if (best > 0)
+                {
+                    string bl = "Best: " + best.ToString(CultureInfo.InvariantCulture) + (best == 1 ? " point" : " points");
+                    d.Add(Chip("best:" + g.id + bl, bl, cx + g.box[2] / 2, cy + g.box[3] + 7, 12, 12, 3, true));
+                }
             }
             if (now - ToastAt < 2400 && ToastText != null) d.Add(Toast(now));
             return PageMotion.Layer(G, d, now);
@@ -114,17 +125,21 @@ namespace SquishSquad.Games.Yard.View
 
         // .mm-gc .best: padding 2px 9px, radius 999, its background and a 1 px inset ring, Nunito 800 10px, letter-spacing
         // .6px; right-aligned in the card's row (its right edge `right` pu)
-        PageDraw Chip(string key, string text, double right, double y)
+        // (`centre`: x is its middle; the best under a card: 12 px, padding 3 / 12 px)
+        PageDraw Chip(string key, string text, double right, double y, float size = 10, float padX = 0, float padY = 0, bool centre = false)
         {
             var c = L.chip;
-            var ts = new TextStyle { Font = "Nunito_800ExtraBold", Size = 10, Color = Css(c.color), LetterSpacing = 0.6f };
-            float w = (float)(PageText.Width(text, ts) + 2 * c.padX), h = c.h + 2 * c.padY;
+            if (padX <= 0) padX = c.padX;
+            if (padY <= 0) padY = c.padY;
+            float lineH = c.h * size / 10;
+            var ts = new TextStyle { Font = "Nunito_800ExtraBold", Size = size, Color = Css(c.color), LetterSpacing = 0.6f };
+            float w = (float)(PageText.Width(text, ts) + 2 * padX), h = lineH + 2 * padY;
             var ring = Regex.Match(c.ring ?? "", @"rgba?\([^)]*\)");
-            return G.Svg(key, right - w, y, w, h, (s, x, y0) =>
+            return G.Svg(key, centre ? right - w / 2 : right - w, y, w, h, (s, x, y0) =>
             {
                 s.Box(x, y0, w, h, new BoxStyle { Background = c.bg, Radius = 999 });
                 if (ring.Success) s.Box(x, y0, w, h, new BoxStyle { Radius = 999, BorderWidth = 1, BorderColor = ring.Value });
-                s.Text(text, x, y0 + c.padY + (c.h - (float)PageText.Line(ts)) / 2, ts, w, 0.5f);
+                s.Text(text, x, y0 + padY + (lineH - (float)PageText.Line(ts)) / 2, ts, w, 0.5f);
             });
         }
 

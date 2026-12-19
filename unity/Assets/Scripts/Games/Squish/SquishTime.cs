@@ -371,6 +371,68 @@ namespace SquishSquad.Games.Squish
                 else _loadHost.Show(_load.Pieces());
             }
             SquishSquad.App.PerfLog.Add("squish: advance loading", al);
+            // HOW TO PLAY once the loading beat has gone, then the squishing (2026-12-19, the user: every mini game has
+            // one, as the yard games)
+            if (_load == null && !_howToShown)
+            {
+                _howToShown = true;
+                _howTo = new SquishSquad.Games.Shared.HowTo(SquishSquad.Games.Shared.HowTo.Rules.SquishTime, _w, _h, nowMs, "squish howto") { Pressed = () => Snd.Play("tap") };
+            }
+            if (_howTo != null) PlaceHowTo(nowMs);
+        }
+
+        // ---- HOW TO PLAY (Games/Shared/HowTo.cs): its dim (one colour) and its card, over everything ----------------------
+        SquishSquad.Games.Shared.HowTo _howTo;
+        bool _howToShown, _htDown;
+        UiPiece _htDim, _htCard;
+        /// <summary>Whether HOW TO PLAY is up (tests).</summary>
+        public bool HowToOpen => _howTo != null && _howTo.Open;
+        void PlaceHowTo(double nowMs)
+        {
+            var ps = _howTo.Pieces(nowMs);
+            if (!_howTo.Open)
+            {
+                _howTo = null;
+                if (_htDim != null) Destroy(_htDim.gameObject);
+                if (_htCard != null) Destroy(_htCard.gameObject);
+                _htDim = _htCard = null;
+                return;
+            }
+            foreach (var p in ps)
+            {
+                UiPiece u;
+                if (p.Color != null)
+                {
+                    if (_htDim == null) { _htDim = UiPiece.Create(transform, p.Id, 300); _htDim.SetColor(p.Color, p.W, p.H); }
+                    u = _htDim;
+                }
+                else
+                {
+                    _htCard ??= UiPiece.Create(transform, p.Id, 301);
+                    _htCard.SetSvg(p.Svg, p.W, p.H, p.Margin);
+                    u = _htCard;
+                }
+                u.Transform = p.Transform; u.Opacity = p.Opacity;
+                u.Apply();
+            }
+        }
+        // one finger (the mouse) on the card: GOT IT! pressed and let go on it closes it
+        void HowToInput()
+        {
+            bool began, held;
+            Vector2 at;
+            if (Input.touchCount > 0)
+            {
+                var t = Input.GetTouch(0);
+                began = t.phase == TouchPhase.Began; held = t.phase != TouchPhase.Ended && t.phase != TouchPhase.Canceled; at = t.position;
+            }
+            else { began = Input.GetMouseButtonDown(0); held = Input.GetMouseButton(0) || began; at = Input.mousePosition; }
+            var p = Dp(at);
+            if (began) { _htDown = true; _howTo.Down(p.x, p.y); return; }
+            if (!_htDown) return;
+            if (held) { _howTo.Move(p.x, p.y); return; }
+            _htDown = false;
+            _howTo.Up(p.x, p.y, _tk.Now);
         }
 
         readonly List<UiPiece> _applyList = new List<UiPiece>();
@@ -536,6 +598,7 @@ namespace SquishSquad.Games.Squish
                 return;
             }
             if (_load != null) return;   // (the loading beat covers the screen)
+            if (_howTo != null) { HowToInput(); return; }   // (HOW TO PLAY: every touch is its own)
             // the touches as dp points (the mouse is one finger)
             var pts = new List<Vector2>();
             bool anyBegan = false, allUp;

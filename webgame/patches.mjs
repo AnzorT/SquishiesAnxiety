@@ -311,13 +311,48 @@ export const PATCHES = [
     file: 'yard-games.js',
     why: 'and so does the intro\'s how-to sheet',
     find: "D('div', { cls: 'yg-best' }, sh, SAVE.best[G.id] ? 'Best ' + SAVE.best[G.id] : 'No best yet'); return; }",
-    replace: "D('div', { cls: 'yg-best' }, sh, SAVE.best[G.id] ? 'Best ' + SAVE.best[G.id] : 'No best yet'); if (window.SquishApp && window.SquishApp.yardPopup) try { window.SquishApp.yardPopup(sh, 'intro'); } catch (e) { console.warn('[yard popup]', e); } return; }",
+    // (2026-12-19, the user: no best on the how-to sheet: it's under the game's card on the Yard Games page)
+    replace: "if (window.SquishApp && window.SquishApp.yardPopup) try { window.SquishApp.yardPopup(sh, 'intro'); } catch (e) { console.warn('[yard popup]', e); } return; }",
+  },
+  // ---- 2026-12-19, the user: "in the yard mini games i dont want that screen that says play and best, instead once
+  // user finishes with how to play we launch him in the game": the how-to sheet's button is GOT IT! and starts the game,
+  // no best on it (the Yard Games page shows it under the card), and PLAY AGAIN on the results starts the next game at
+  // once (no how-to again) ----
+  {
+    file: 'yard-games.js',
+    why: 'the how-to sheet\'s button: GOT IT! (it starts the game)',
+    find: "start(); } }, sh, 'Play');",
+    replace: "start(); } }, sh, 'Got it!');",
+  },
+  {
+    file: 'yard-games.js',
+    why: 'a game can be opened straight into play (PLAY AGAIN)',
+    find: "stop = run(app, G); };",
+    replace: "stop = run(app, G, again); };",
+  },
+  {
+    file: 'yard-games.js',
+    why: '(app.play takes it)',
+    find: "app.play = G => { if (stop)",
+    replace: "app.play = (G, again) => { if (stop)",
+  },
+  {
+    file: 'yard-games.js',
+    why: '(run takes it)',
+    find: "function run(app, G) {",
+    replace: "function run(app, G, again) {",
+  },
+  {
+    file: 'yard-games.js',
+    why: 'opened again: no how-to, the game starts',
+    find: "intro(); raf = requestAnimationFrame(loop);",
+    replace: "if (again) { ac(); start(); } else intro(); raf = requestAnimationFrame(loop);",
   },
   {
     file: 'yard-games.js',
     why: 'the results card\'s buttons in the app\'s words: YARD GAMES (cream) and PLAY AGAIN (gold)',
     find: "D('button', { cls: 'yg-btn yg-ghost', onclick: () => app.hub() }, row, 'Yard'); D('button', { cls: 'yg-btn', onclick: () => app.play(G) }, row, 'Play again');",
-    replace: "D('button', { cls: 'yg-btn yg-ghost', onclick: () => app.hub() }, row, window.SquishApp ? 'Yard games' : 'Yard'); D('button', { cls: 'yg-btn', onclick: () => app.play(G) }, row, 'Play again');",
+    replace: "D('button', { cls: 'yg-btn yg-ghost', onclick: () => app.hub() }, row, window.SquishApp ? 'Yard games' : 'Yard'); D('button', { cls: 'yg-btn', onclick: () => app.play(G, true) }, row, 'Play again');",
   },
   // ---- 2026-11-18, the user on Hoop Shot: "the character is too far away from the widest white line and that makes
   // us holding the balls not long enough because i then exit the screen", "each time i score i want to add 10 seconds

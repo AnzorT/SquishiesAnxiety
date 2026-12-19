@@ -222,6 +222,8 @@
     + '.mm-gc.sq-ygc .win svg{width:100%;height:100%;display:block;}'
     + '.mm-gc.sq-ygc .row{display:flex;align-items:center;justify-content:space-between;align-self:stretch;gap:8px;margin-top:10px;padding:0 4px;}'
     + '.mm-gc.sq-ygc .row .nm{margin:0;}.mm-gc.sq-ygc .row .best{margin:0;flex:none;}'
+    // (2026-12-19, the user: a game's best under its card, once it's been played)
+    + '.mm-gc.sq-ygc .bestl{position:absolute;left:50%;top:100%;margin-top:7px;transform:translateX(-50%);white-space:nowrap;padding:3px 12px;border-radius:999px;background:rgba(30,0,60,.35);box-shadow:inset 0 0 0 1px rgba(255,236,170,.6);font:800 12px Nunito,sans-serif;letter-spacing:.6px;color:#ffe9a8;}'
     + '.mm-gc.sq-ygc .it{align-self:flex-start;padding:0 6px;margin-top:1px;}'
     + '.mm-gc.sq-ygc .go{width:62%;}'
     + '.mm-gc.sq-ygc.lock{filter:none;}'
@@ -232,16 +234,18 @@
   var PADLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffe9a8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   function yardCss() { if (document.getElementById('sq-yg-css')) return; var st = document.createElement('style'); st.id = 'sq-yg-css'; st.textContent = YCSS; document.head.appendChild(st); }
 
-  // a game's card: its poster across the top (drawn in by yardPage), its name and best, its toy, PLAY or what to buy
+  // a game's card: its poster across the top (drawn in by yardPage), its name (New! / Locked until it's played), its
+  // toy, PLAY or what to buy, and under the card its best once played
   App.yardCard = function (g, o) {
     yardCss();
     var col = g.color || '#ff8a3d', op = o.open, sh = o.shade;
     var need = !o.backyard ? 'Opens with the Backyard at level ' + o.lv : yardNeedText(g.id);
     return '<div class="mm-gc mm-p sq-ygc' + (op ? '' : ' lock') + '" data-g="' + g.id + '" style="--gc:' + col + ';--gcl:' + sh(col, 0.35) + ';--gcd:' + sh(col, -0.42) + '">'
       + '<div class="win" data-poster="' + g.id + '">' + (g.icon || '') + (op ? '' : '<i class="padlock">' + PADLOCK + '</i>') + '</div>'
-      + '<div class="row"><div class="nm">' + o.ft(g.name, 'white', 18) + '</div><div class="best">' + (o.best ? '★ Best ' + o.best : op ? 'New!' : 'Locked') + '</div></div>'
+      + '<div class="row"><div class="nm">' + o.ft(g.name, 'white', 18) + '</div>' + (o.best ? '' : '<div class="best">' + (op ? 'New!' : 'Locked') + '</div>') + '</div>'
       + '<div class="it">' + o.esc(g.item || '') + '</div>'
       + (op ? '<button class="go mm-p tip v-gold">' + o.ft('PLAY', 'whiteB', 17) + '</button>' : '<div class="need">' + o.esc(need) + '</div>')
+      + (o.best ? '<div class="bestl">Best: ' + o.best + ' point' + (o.best === 1 ? '' : 's') + '</div>' : '')
       + '</div>';
   };
 

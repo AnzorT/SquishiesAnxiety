@@ -267,8 +267,23 @@ namespace SquishSquad.Games.Feed
                     fp.Opacity = 1; _list.Add(fp);
                 }
             }
+            // HOW TO PLAY over it all until GOT IT!
+            if (_howTo != null) { _list.AddRange(_howTo.Pieces(now)); if (!_howTo.Open) _howTo = null; }
             return _list;
         }
+
+        // ---- HOW TO PLAY (2026-12-19, the user: every mini game has one, as the yard games: up when the game opens, GOT
+        // IT! and you play; FeedScreen shows it, the tests drive the game without it) ----
+        SquishSquad.Games.Shared.HowTo _howTo;
+        /// <summary>HOW TO PLAY over the game; every touch is its own until GOT IT!</summary>
+        public void ShowHowTo(IList<string> rules)
+        {
+            _howTo = new SquishSquad.Games.Shared.HowTo(rules, _w, _h, _now(), "feed howto") { Pressed = () => Sfx?.Invoke("tap") };
+        }
+        /// <summary>Whether HOW TO PLAY is up.</summary>
+        public bool HowToOpen => _howTo != null && _howTo.Open;
+        /// <summary>GOT IT!'s middle (dp), for the tests.</summary>
+        public (double x, double y) HowToButton => _howTo == null ? (0, 0) : (_howTo.X + _howTo.Card.BtnX + _howTo.Card.BtnW / 2, _howTo.Y + _howTo.Card.BtnY + _howTo.Card.BtnH / 2);
 
         Affine Press(string id, double x, double y, double w, double h)
         {
@@ -297,6 +312,7 @@ namespace SquishSquad.Games.Feed
         public void Down(float x, float y)
         {
             double now = _now();
+            if (_howTo != null && _howTo.Down(x, y)) return;
             if (In(x, y, 14, 12, 44, 44)) { _press = "back"; return; }
             if (_squad.Count > 1 && In(x, y, _prev.Transform.E, 17, 34, 34)) { _press = "prev"; return; }
             if (_squad.Count > 1 && In(x, y, _next.Transform.E, 17, 34, 34)) { _press = "next"; return; }
@@ -319,6 +335,7 @@ namespace SquishSquad.Games.Feed
 
         public void Move(float x, float y)
         {
+            if (_howTo != null && _howTo.Move(x, y)) return;
             if (Held < 0) return;
             _hx = x; _hy = y;
             Rig?.Gaze(true, BoxPointX(x), BoxPointY(y));
@@ -327,6 +344,7 @@ namespace SquishSquad.Games.Feed
         public void Up(float x, float y)
         {
             double now = _now();
+            if (_howTo != null && _howTo.Up(x, y, now)) return;
             if (_press != null)
             {
                 string p = _press; _press = null;

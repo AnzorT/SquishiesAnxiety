@@ -68,6 +68,7 @@ static partial class Program
         {
             "smoke" => Smoke(args.Length > 1 ? args[1] : "hoop", args.Length > 2 ? double.Parse(args[2]) : 2000),
             "shots" => Shots(args[1], args.Length > 2 ? args[2] : "hoop"),
+            "again" => Again(args.Length > 1 ? args[1] : "hoop"),
             "time" => Time(args.Length > 1 ? args[1] : "hoop"),
             "layerdiff" => LayerDiff(args.Length > 1 ? args[1] : "slide"),
             "defs" => DefsCheck(args.Length > 1 ? args[1] : "hoop"),

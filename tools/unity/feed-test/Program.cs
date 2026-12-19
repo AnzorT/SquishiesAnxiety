@@ -1,6 +1,7 @@
 // The kitchen feeding game off Unity (Games/Feed/FoodLists.cs, FeedView.cs):
 //   dotnet run -c Release --project tools/unity/feed-test -- check          the food lists and the game's rules, on a
 //                                                                          stand-in rig that writes down what it's told
+//   dotnet run -c Release --project tools/unity/feed-test -- howto <file.svg>   HOW TO PLAY's checks, the screen with it drawn
 //   dotnet run -c Release --project tools/unity/feed-test -- alloc          the bytes a frame allocates (holding a food,
 //                                                                          moving it; OPTIMIZATION.md: 0)
 //   dotnet run -c Release --project tools/unity/feed-test -- video <dir> [key] [food,food]   a played session on the compiled rig (Creatures/Js:
@@ -36,6 +37,7 @@ static class Program
         {
             case "check": Check(); break;
             case "alloc": Alloc(); break;
+            case "howto": HowToCheck(args[1]); break;
             case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3].Split(',') : null));
             default: Console.WriteLine("check | alloc | video <dir> [key]"); return 2;
         }
@@ -168,6 +170,37 @@ static class Program
         Ok(back, "the back button");
         // every piece has something to draw
         foreach (var p in v.Pieces()) Ok(p.Slot || p.Picture != null || !string.IsNullOrEmpty(p.Svg), "piece " + p.Id + " has a picture");
+        HowToCheck();
+    }
+
+    // HOW TO PLAY (Games/Shared/HowTo.cs, as FeedScreen shows it): over everything, every touch its own, GOT IT! closes
+    // it after its fade and the game takes the touches again
+    static void HowToCheck(string shot = null)
+    {
+        double now = 0; var rig = new Fake();
+        var v = new FeedView(832, 384, new[] { "mittens" }, "mittens", null, ReadText, () => now) { Rig = rig };
+        var sfx = new List<string>(); v.Sfx = s => sfx.Add(s);
+        v.ShowHowTo(SquishSquad.Games.Shared.HowTo.Rules.Feed);
+        now = 400; var ps = v.Pieces();
+        Ok(v.HowToOpen, "how to play: up");
+        Ok(ps.Count >= 2 && ps[^2].Color != null && ps[^1].Id == "feed howto card" && !string.IsNullOrEmpty(ps[^1].Svg), "how to play: its dim and card on top");
+        var card = ps[^1]; string plain = card.Svg;
+        Ok(card.Transform.E >= 0 && card.Transform.F >= 0 && card.Transform.E + card.W <= 832 && card.Transform.F + card.H <= 384, "how to play: on screen (" + F(card.Transform.E) + ", " + F(card.Transform.F) + ", " + F(card.W) + " x " + F(card.H) + ")");
+        if (shot != null) File.WriteAllText(shot, Compose(ps, 832, 384, null, new Uri(Path.Combine(Res, "Feed/kitchen.png")).AbsoluteUri, "", null));
+        var (px, py) = v.SlotAt(4);
+        v.Down((float)px, (float)py); v.Up((float)px, (float)py);
+        Ok(v.Held < 0 && rig.Played.Count == 0, "how to play: a plate can't be picked under it");
+        bool back = false; v.OnBack = () => back = true; v.Down(30, 30); v.Up(30, 30);
+        Ok(!back, "how to play: the back orb under it isn't pressed");
+        var (bx, by) = v.HowToButton;
+        v.Down((float)bx, (float)by); now += 50; v.Pieces();
+        Ok(v.Pieces()[^1].Svg != plain, "how to play: GOT IT! drawn pressed");
+        v.Up((float)bx, (float)by);
+        Ok(sfx.Contains("tap"), "how to play: GOT IT!'s sound");
+        now += 100; v.Pieces(); Ok(v.HowToOpen, "how to play: fading");
+        now += 200; v.Pieces(); Ok(!v.HowToOpen && !v.Pieces().Any(p => p.Id.StartsWith("feed howto")), "how to play: gone after GOT IT!");
+        v.Down((float)px, (float)py);
+        Ok(v.Held >= 0, "the game takes the touches after it");
     }
 
     static void Alloc()
@@ -305,6 +338,7 @@ static class Program
                 sb.Append($"<svg x=\"{F(m.E)}\" y=\"{F(m.F)}\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg>");
                 continue;
             }
+            if (p.Color != null) { sb.Append($"<rect width=\"{F(p.W)}\" height=\"{F(p.H)}\" fill=\"{p.Color}\" transform=\"matrix({F(m.A)} {F(m.B)} {F(m.C)} {F(m.D)} {F(m.E)} {F(m.F)})\" opacity=\"{F(p.Opacity)}\"/>"); continue; }
             string svg = p.Picture != null
                 ? $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(p.W)}\" height=\"{F(p.H)}\"><image href=\"{kitchen}\" x=\"0\" y=\"0\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/></svg>"
                 : p.Svg;

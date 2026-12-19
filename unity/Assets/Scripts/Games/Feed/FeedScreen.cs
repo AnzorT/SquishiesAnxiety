@@ -61,6 +61,8 @@ namespace SquishSquad.Games.Feed
                     MeterChanged?.Invoke(k, v - was);
                 },
             };
+            // HOW TO PLAY first, as the yard games (2026-12-19, the user)
+            _view.ShowHowTo(SquishSquad.Games.Shared.HowTo.Rules.Feed);
             return _view;
         }
 

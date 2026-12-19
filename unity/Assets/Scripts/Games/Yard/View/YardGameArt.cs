@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using SquishSquad.Games.Shared;
 using SquishSquad.Ui;
 using SquishSquad.Vector;
 
@@ -327,69 +328,11 @@ namespace SquishSquad.Games.Yard.View
             return v[i - 1] + (v[i] - v[i - 1]) * EaseOut(u);
         }
 
-        // ---- the app's lettering (games.js sqTitle: OutlinedTitle) ---------------------------------------------------------
-        static readonly Dictionary<string, string[]> FILLS = new Dictionary<string, string[]> { ["gold"] = new[] { "#fffbd6", "#ffe045", "#ff9500" }, ["orange"] = new[] { "#fff0d6", "#ffb05a", "#e8681c" } };
-        // `text` upper case at `size` cqh, centred in a `w` wide box (its height 1.42 x size), its baseline at 1.06 x size:
-        // a deep drop, a brown halo, a white outline, the gradient letters (letter-spacing .03em)
-        void Title(UiSvg s, string text, string fill, double size, double x, double y, double w, string id)
-        {
-            var T0 = (text ?? "").ToUpperInvariant();
-            double px = size * Cq, ls = 0.03 * px;
-            var f = UiFont.Get(Fred);
-            double tw = f.BoxWidth(T0, (float)px, (float)ls) - ls;   // (text-anchor middle: the advance less the last spacing)
-            double x0 = x + w / 2 - tw / 2, base_ = y + size * 1.06 * Cq;
-            var cols = FILLS.TryGetValue(fill, out var c) ? c : FILLS["gold"];
-            // (the gradient spans the text's box, its advance by the font's ascent and descent, as Chrome maps a text's
-            // objectBoundingBox paint)
-            double asc = f.Ascender * px / f.UnitsPerEm, desc = -f.Descender * px / f.UnitsPerEm;
-            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(base_ - asc)}\" x2=\"0\" y2=\"{F(base_ + desc)}\"><stop offset=\"0\" stop-color=\"{cols[0]}\"/><stop offset=\"0.5\" stop-color=\"{cols[1]}\"/><stop offset=\"1\" stop-color=\"{cols[2]}\"/></linearGradient>");
-            string St(string col, double k) => $"stroke=\"{col}\" stroke-width=\"{F(k * f.UnitsPerEm)}\" stroke-linejoin=\"round\"";
-            s.Open($"transform=\"translate(0 {F(size * 0.15 * Cq)})\"");
-            s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#3f2412", St("#3f2412", 0.34));
-            s.Close();
-            s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, BROWN, St(BROWN, 0.34));
-            s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#ffffff", St("#ffffff", 0.2));
-            // the gradient letters: a box painted with it, cut to the glyphs (a fill on the glyphs themselves would map the
-            // gradient in each glyph's own flipped units)
-            var clip = new UiSvg(1, 1); clip.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#000");
-            var cm = clip.Markup; int ca = cm.IndexOf("<defs>", StringComparison.Ordinal) + 6, cb = cm.IndexOf("</defs>", StringComparison.Ordinal);
-            string glyphDefs = cm.Substring(ca, cb - ca).Replace("id=\"gl", "id=\"" + id + "gl"), glyphs = cm.Substring(cb + 7, cm.LastIndexOf("</svg>", StringComparison.Ordinal) - cb - 7).Replace("href=\"#gl", "href=\"#" + id + "gl");
-            s.Def(glyphDefs + $"<clipPath id=\"{id}c\">{glyphs}</clipPath>");
-            s.Raw($"<rect x=\"{F(x0 - px)}\" y=\"{F(base_ - asc - px)}\" width=\"{F(tw + 2 * px)}\" height=\"{F(asc + desc + 2 * px)}\" fill=\"url(#{id})\" clip-path=\"url(#{id}c)\"/>");
-        }
-
-        // the app's card (games.js CARD: cream, a white edge, the brown ring and lip, a soft shadow; 8cqh corners)
-        BoxStyle Card() => new BoxStyle
-        {
-            Gradient = new[] { "#fffaf0", "#fff1dc", "#f6e2c4" }, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = (float)(8 * Cq),
-            BorderWidth = (float)B85, BorderColor = "#ffffff",
-            Shadows = new[] { new Shadow(BROWN, 0, 0, 0, (float)(0.85 * Cq)), new Shadow(BROWN, 0, (float)(2.2 * Cq), 0, (float)(0.85 * Cq)), new Shadow("rgba(40,16,4,0.35)", 0, (float)(5 * Cq), (float)(12 * Cq)) },
-        };
-
-        // the app's SdButton (games.js .yg-btn: gold, or cream with brown words): a white edge, a darker ring and lip, the
-        // shine (::before) over the top, the words in capitals (Fredoka 700, letter-spacing .03em)
-        void Btn(UiSvg s, string label, double x, double y, double w, double h, double fontCq, bool gold)
-        {
-            string ring = gold ? "#9c4d06" : BROWN;
-            s.Box((float)x, (float)y, (float)w, (float)h, new BoxStyle
-            {
-                Gradient = gold ? new[] { "#fff7b0", "#ffd23a", "#ff9c0a" } : new[] { "#ffffff", "#fff6e8", "#f3dfbd" }, GradientStops = new[] { 0f, 0.5f, 1f },
-                Radius = 999, BorderWidth = (float)B85, BorderColor = "#ffffff",
-                Shadows = new[] { new Shadow(ring, 0, 0, 0, (float)(0.75 * Cq)), new Shadow(ring, 0, (float)(1.5 * Cq), 0, (float)(0.75 * Cq)) },
-            });
-            double b = B85, iw = w - 2 * b, ih = h - 2 * b;
-            s.Box((float)(x + b + iw * 0.08), (float)(y + b + 0.5 * Cq), (float)(iw * 0.84), (float)(ih * 0.42), new BoxStyle { Background = "rgba(255,255,255,0.45)", Radius = 999 });
-            var t = T(Fred, fontCq, gold ? "#ffffff" : BROWN, 1, 0.03 * fontCq * Cq);
-            if (gold)
-            {
-                double a = 0.45 * Cq, c = 0.32 * Cq;
-                t.Shadows = new[] { new Shadow("#9c4d06", (float)-a, 0, 0), new Shadow("#9c4d06", (float)a, 0, 0), new Shadow("#9c4d06", 0, (float)-a, 0), new Shadow("#9c4d06", 0, (float)a, 0),
-                    new Shadow("#9c4d06", (float)-c, (float)-c, 0), new Shadow("#9c4d06", (float)c, (float)-c, 0), new Shadow("#9c4d06", (float)-c, (float)c, 0), new Shadow("#9c4d06", (float)c, (float)c, 0) };
-            }
-            string L = (label ?? "").ToUpperInvariant();
-            s.Text(L, (float)(x + b), (float)(y + b + (ih - Lh(t)) / 2), t, (float)iw, 0.5f);
-        }
-        double BtnW(string label, double fontCq, double padX) { var t = T(Fred, fontCq, "#fff", 1, 0.03 * fontCq * Cq); return UiSvg.BoxWidth((label ?? "").ToUpperInvariant(), t) + 2 * padX * Cq + 2 * B85; }
+        // ---- the app's lettering, card and buttons (games.js YPOP), shared with the other games' HOW TO PLAY: HowToArt ---
+        void Title(UiSvg s, string text, string fill, double size, double x, double y, double w, string id) => HowToArt.Title(s, text, fill, size, x, y, w, id, Cq);
+        BoxStyle Card() => HowToArt.CardStyle(Cq);
+        void Btn(UiSvg s, string label, double x, double y, double w, double h, double fontCq, bool gold) => HowToArt.Btn(s, label, x, y, w, h, fontCq, gold, Cq);
+        double BtnW(string label, double fontCq, double padX) => HowToArt.BtnW(label, fontCq, padX, Cq);
 
         // ygPop .35s cubic-bezier(.2,1.4,.4,1): scale 0.7 -> 1, opacity 0 -> 1
         (double k, double op) PopAt(double now) { double p = Math.Min(1, Math.Max(0, (now - _cardAt) / 350)), e = Pop(p); return (0.7 + 0.3 * e, Math.Min(1, e)); }
@@ -413,8 +356,9 @@ namespace SquishSquad.Games.Yard.View
             var ot = T(Nun8, 3.2, BROWN, 1);
             double optH = I.Opts.Count > 0 ? 3.2 * Cq + 2 * 1.6 * Cq + 2 * Bw(0.6 * Cq) : 0;
             double goH = 5.6 * Cq + 2 * 2.8 * Cq + 2 * b;
-            var bt = T(Nun8, 3.2, "#9a6a3a", 1);
-            double total = titleH + 2.2 * Cq + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq + optH + 0.2 * Cq : 0) + 3 * Cq + goH + 1.8 * Cq + Lh(bt);
+            // (2026-12-19, the user: no PLAY and best here: GOT IT! starts the game, the best is under the game's card on
+            // the Yard Games page)
+            double total = titleH + 2.2 * Cq + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq + optH + 0.2 * Cq : 0) + 3 * Cq + goH;
             double inner = h - 2 * b - padT - padB, y0 = b + padT + (inner - total) / 2;
             // the hits (page pu)
             double yy = y0 + titleH + 2.2 * Cq + listH + 0.6 * Cq;
@@ -430,7 +374,7 @@ namespace SquishSquad.Games.Yard.View
             Hits.Add(("play", x + goX, y + goY, cw, goH));
             var (k, op_) = PopAt(now);
             string held = Held != null && (Held == "play" || Held.StartsWith("opt:")) ? Held : "";
-            o.Add(Svg("sheet|" + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + held, x, y, w, h, s =>
+            o.Add(Svg("sheet|" + string.Join("|", I.How) + string.Join(",", I.Opts) + held, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
                 Title(s, "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
@@ -457,9 +401,8 @@ namespace SquishSquad.Games.Yard.View
                     if (held == "opt:" + i) s.Close();
                 }
                 if (held == "play") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(goY + goH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(goY + goH / 2))})\"");
-                Btn(s, "Play", goX, goY, cw, goH, 5.6, true);
+                Btn(s, "Got it!", goX, goY, cw, goH, 5.6, true);
                 if (held == "play") s.Close();
-                s.Text(I.Best, (float)goX, (float)(goY + goH + 1.8 * Cq), bt, (float)cw, 0.5f);
                 return s;
             }, 40, op_, About(x + w / 2, y + h / 2, k)));
         }

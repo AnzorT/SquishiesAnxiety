@@ -45,6 +45,7 @@ namespace SquishSquad.App
         // ForgetPictures lets them go (the start-up screen's frames, freed when it ends)
         static readonly Dictionary<string, Texture2D> Pictures = new Dictionary<string, Texture2D>();
         readonly Dictionary<string, Texture> _shownPic = new Dictionary<string, Texture>();
+        readonly Dictionary<string, string> _shownColor = new Dictionary<string, string>();
 
         static Texture2D PictureOf(string path)
         {
@@ -118,6 +119,21 @@ namespace SquishSquad.App
                     piece.Transform = p.Transform;
                     piece.Opacity = p.Opacity;
                     piece.Visible = !Hold && tex != null;
+                    piece.Apply();
+                    used.Add(p.Id);
+                    ready++;
+                    continue;
+                }
+                if (p.Color != null)
+                {
+                    // one colour (a dim): a 1 x 1 texture stretched, set when it changes
+                    if (piece == null) _pieces[p.Id] = piece = UiPiece.Create(_root, p.Id, order);
+                    string ck = p.Color + "|" + p.W + "|" + p.H;
+                    if (!_shownColor.TryGetValue(p.Id, out var wasC) || wasC != ck) { piece.SetColor(p.Color, p.W, p.H); _shownColor[p.Id] = ck; }
+                    piece.Order = order;
+                    piece.Transform = p.Transform;
+                    piece.Opacity = p.Opacity;
+                    piece.Visible = !Hold;
                     piece.Apply();
                     used.Add(p.Id);
                     ready++;

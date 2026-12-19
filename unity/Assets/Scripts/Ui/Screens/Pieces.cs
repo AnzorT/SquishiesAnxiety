@@ -17,6 +17,8 @@ namespace SquishSquad.Ui.Screens
         /// <summary>Instead of Svg: a picture shown as it is (a Resources texture's path), W x H dp: nothing drawn, so a
         /// run of them is a frame-by-frame animation (the start-up screen's squishies, 2026-11-30).</summary>
         public string Picture;
+        /// <summary>Instead of Svg: one CSS colour over W x H dp (UiPiece.SetColor: a dim, nothing drawn; OPTIMIZATION.md).</summary>
+        public string Color;
         /// <summary>Kept on the device after its first drawing (UiPiece.KeepOnDevice): a big picture drawn from the same
         /// markup every time.</summary>
         public bool Keep;

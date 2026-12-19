@@ -16,6 +16,8 @@
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FoodLists.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Feed/FeedView.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/HowTo.cs;../../../unity/Assets/Scripts/Games/Shared/HowToArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/Easing.cs;../../../unity/Assets/Scripts/Anim/JsMath.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
