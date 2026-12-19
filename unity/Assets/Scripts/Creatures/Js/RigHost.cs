@@ -15,6 +15,12 @@ namespace SquishSquad.Creatures.Js
         /// <summary>Script errors at boot (the app goes on without a script that throws, as the page does).</summary>
         public static readonly List<string> BootErrors = new List<string>();
 
+        /// <summary>(round 6, 2026-12-19) How far the boot moves the clock once the scripts have run. Some wait for others with a
+        /// 25-30 ms timer: pet-holds.js then makes every creature's held-food moves, 1.2-1.4 s and ~140 MB on the A16, all in the
+        /// first step that reached its timer, and the menu's opening waited for that step (one frame of 1.1-1.4 s under the launch
+        /// loading screen). Unity sets it (NativeRig: the boot has its own thread); 0: as the page (the tests' comparisons).</summary>
+        public static double SettleMs;
+
         /// <summary>Runs the scripts (once). readFile: the files the rig fetch()es (a creature's art), null when missing.</summary>
         public static bool Boot(Func<string, string> readFile) => RigThread.Run(() => BootHere(readFile));
         static bool BootHere(Func<string, string> readFile)
@@ -40,6 +46,8 @@ namespace SquishSquad.Creatures.Js
                         Rt.Invoke(_live, "install", rf);
                     }
                 }
+                // (before anybody can ask for a creature: the clock on, so what the scripts left for a moment later is done here)
+                for (double t = 0; t < SettleMs; t += 16) { JsStrBuf.ResetCat(); Rt.Invoke(_live, "frame", 16.0); Rt.RunMicrotasks(); }
                 _booted = true;
                 // the creatures' border looks as known now (RigLooks: config/roster's, or the last one read)
                 RigLooks.Push();

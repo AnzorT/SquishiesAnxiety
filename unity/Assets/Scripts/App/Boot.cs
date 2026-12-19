@@ -37,6 +37,8 @@ namespace SquishSquad.App
             UiFont.ReadJson = name => Resources.Load<TextAsset>("Fonts/" + name)?.text;
             UiFont.ParseJson = json => JsonUtility.FromJson<UiFontData>(json);
             SvgText.Install();   // SVG <text> in the exported art (the park's sign, …) drawn in those fonts
+            // the vector shaders' first use, under the launch loading screen (not in the first room or game that needs them)
+            SquishSquad.Vector.Gpu.GpuWarm.Begin();
             // the ears: without an AudioListener nothing is heard (the cameras the screens make don't carry one)
             if (Object.FindAnyObjectByType<AudioListener>() == null)
             {

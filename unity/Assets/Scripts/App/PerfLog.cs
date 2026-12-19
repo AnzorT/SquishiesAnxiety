@@ -334,6 +334,12 @@ namespace SquishSquad.App
         public static bool UseTex = true;
         /// <summary>gpunoise=0: feTurbulence computed on the CPU (VectorRenderer.Noise), as before 2026-11-28.</summary>
         public static bool GpuNoise = System.Environment.GetEnvironmentVariable("SQ_GPUNOISE") != "0";   // (the env: CiBuild.CaptureMenu A/B on a PC)
+        /// <summary>bootsettle=0: what the rig's scripts leave for a moment after the boot done in the first step, as before
+        /// round 6 (RigHost.SettleMs).</summary>
+        public static bool BootSettle = true;
+        /// <summary>gpuwarm=0: the vector shaders' first use where a screen first needs them (Vector/Gpu/GpuWarm.cs), as before
+        /// round 6.</summary>
+        public static bool GpuWarm = true;
         /// <summary>regions=0: every vector layer a whole-target texture again (VectorRenderer.LayerTargets; default: its
         /// content's box when that's well under the whole target).</summary>
         public static bool Regions = System.Environment.GetEnvironmentVariable("SQ_REGIONS") != "0";   // (the env: CiBuild.CaptureMenu A/B)
@@ -342,7 +348,8 @@ namespace SquishSquad.App
         /// <summary>yardruns=0: a yard game's layer drawn as one picture again, not split into runs of what changes
         /// (Games/Yard/View/YardScreen.cs).</summary>
         public static bool YardRuns = true;
-        /// <summary>allocparts=1: each timed part's allocated bytes too, "[Perf] alloc parts" every window (PerfLog.Mark).</summary>
+        /// <summary>allocparts=1: each timed part's allocated bytes too, "[Perf] alloc parts" every window (PerfLog.Mark). With
+        /// overlap=0 the rig's step runs alone, and no part is charged another thread's bytes.</summary>
         public static bool AllocParts;
         /// <summary>yardsprites=0: a yard game's layers in LayerRuns' runs, not as pictures that move (Games/Yard/View/YardSprites).</summary>
         public static bool YardSprites = true;
@@ -758,6 +765,8 @@ namespace SquishSquad.App
                         case "stagedopen": StagedOpen = x != 0; break;
                         case "covers": Covers = x != 0; break;
                         case "gpunoise": GpuNoise = x != 0; break;
+                        case "bootsettle": BootSettle = x != 0; if (!BootSettle) SquishSquad.Creatures.Js.RigHost.SettleMs = 0; break;   // (the boot's thread may have started)
+                        case "gpuwarm": GpuWarm = x != 0; break;
                         case "regions": Regions = x != 0; break;
                         case "flatgpu": FlatGpu = x != 0; break;
                         case "shapecores": ShapeCoresMode = (int)x; break;

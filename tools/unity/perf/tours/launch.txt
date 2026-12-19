@@ -1,0 +1,4 @@
+# the app's start: the launch loading screen, the menu's opening (round 6: one frame of 1.1-1.4 s in every launch)
+step launch open=14
+start
+wait 16
