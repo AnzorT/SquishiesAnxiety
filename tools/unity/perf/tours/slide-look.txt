@@ -1,0 +1,59 @@
+# the fall, the pool and the card in pictures (slidekmh=110), to LOOK at: the creatures move from one to the next, the scenery
+# fills the screen. Not for numbers (the screenshots cost frames). 2026-12-20: frozen creatures had measured as a near-perfect pool
+start yardall=1 houseall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+# (the yard page since 2026-12: Hoop Shot, Bounce Dunk, Hoop Climb, Penalty Kick, Hopscotch, Bounce Up, Slide, Cornhole, Ping-Pong; a 1390 px drag moves one card, card k then at the left; Ping-Pong, the last, stays at the right)
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+step yard-slide open=4
+tap 760 600
+wait 5
+step slide-sheet open=3   # (PLAY on HOW TO PLAY opens the CHOOSE & GO sheet; GO starts the game)
+tap 1780 834
+wait 4
+step ride open=3
+tap 1170 882
+wait 5
+expect yard: world place
+wait 31
+expect yard: stamps
+step landing open=0
+wait 3
+shot a
+wait 1
+shot b
+wait 1
+shot c
+wait 1
+shot d
+wait 1
+shot e
+wait 1
+shot f
+wait 1
+shot g
+wait 1
+shot h
+wait 1
+wait 3
+shot end

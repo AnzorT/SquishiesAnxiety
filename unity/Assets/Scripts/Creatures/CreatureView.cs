@@ -72,7 +72,8 @@ namespace SquishSquad.Creatures
             if (_nHas && _rig is IRigStill un) un.Unread();   // (read, not taken: its picture was late)
             _nHas = false; _nPre = null;
             if (_rig == null || _failed || !TreePath || !isActiveAndEnabled || Hidden) return false;
-            bool draws = _rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty;
+            // (IRigStill: not known till the step has run, so asked after every one, ReadNext)
+            bool draws = _rig is IRigStill || (_rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty);
             if (!draws && _drawn) return false;
             _nShapes ??= new ShapeJob(); _nPool ??= new Vec2Pool();
             t = FixedTime ?? (Time.realtimeSinceStartup - _t0);

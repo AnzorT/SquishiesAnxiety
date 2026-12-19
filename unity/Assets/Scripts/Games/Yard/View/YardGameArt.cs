@@ -42,6 +42,10 @@ namespace SquishSquad.Games.Yard.View
         public double Su => FH / 360;
         /// <summary>Page pu to screen dp.</summary>
         public Affine Page => Affine.ScaleBy(K, K);
+        /// <summary>The frame's corner, for a picture already in dp (780 Su K across). (2026-12-20: these were placed by Page too,
+        /// K twice: on a 384 dp high phone the games' scenery was 2.3 % small under the creatures, a bare strip at the right
+        /// and the bottom.)</summary>
+        public Affine Over => Affine.Translate(FX * K, FY * K);
         /// <summary>Stage units to screen dp.</summary>
         public Affine Stage => Affine.ScaleBy(K, K) * Affine.Translate(FX, FY) * Affine.ScaleBy(Su, Su);
         /// <summary>A screen point (dp) in stage units.</summary>

@@ -338,7 +338,7 @@ namespace SquishSquad.Games.Yard.View
                     if (_pstage == null && last0) { if (p.Needs(_posterSvg, pw, ph)) _drewTotal++; (_posterStage ??= new PieceStage()).Put1(p, _posterSvg, pw, ph, 2); _posterStage.Step(); }
                     else Draw(p, _posterSvg, pw, ph, 2);
                 }
-                p.Transform = g.Page * Affine.Translate(g.FX, g.FY);
+                p.Transform = g.Over;
             }
             // what Unity draws itself: the top bar, the hint, the games' own pills and buttons, the toasts, the cards
             _gm.Held = Held();
@@ -813,7 +813,7 @@ namespace SquishSquad.Games.Yard.View
         void LayerPlace(UiPiece p, LayerStyle fx, bool wide, YardGeom g)
         {
             float W = (float)(780 * g.Su * g.K);
-            var at = g.Page * Affine.Translate(g.FX, g.FY);
+            var at = g.Over;
             if (fx.On) { at = at * fx.M; p.Opacity = fx.A; }
             if (wide) at = at * Affine.Translate(-W / 2, 0) * Affine.ScaleBy(2, 2);
             p.Transform = at;
@@ -870,7 +870,7 @@ namespace SquishSquad.Games.Yard.View
         }
         void CamPlace(UiPiece p, LayerStyle fx, float k, YardGeom g)
         {
-            var at = g.Page * Affine.Translate(g.FX, g.FY);
+            var at = g.Over;
             if (fx.On) { at = at * fx.M; p.Opacity = fx.A; }
             if (k != 1f) at = at * Affine.ScaleBy(1 / k, 1 / k);
             p.Transform = at;
@@ -888,7 +888,7 @@ namespace SquishSquad.Games.Yard.View
         (Vector4 clip, float r) FrameClip(YardGeom g)
         {
             double suk = 780 * g.Su * g.K / 780;
-            var layer = g.Page * Affine.Translate(g.FX, g.FY);
+            var layer = g.Over;
             float k = UiPiece.PxPerDp;
             Vector3 Wp(Vec2 p) => _root.TransformPoint(new Vector3((float)p.X * k, -(float)p.Y * k, 0));
             var a = Wp(layer.Apply(new Vec2(0, 0))); var b = Wp(layer.Apply(new Vec2(780 * suk, 360 * suk)));
@@ -904,7 +904,7 @@ namespace SquishSquad.Games.Yard.View
             _sprites ??= new YardSprites(_root);
             _sprites.Scrolls = _game == "slide"; _sprites.Smalls = _game == "tramp";
             double suk = 780 * g.Su * g.K / 780;
-            var layer = g.Page * Affine.Translate(g.FX, g.FY);
+            var layer = g.Over;
             var (clip, r) = FrameClip(g);
             _sprites.Layer(i, kids, defs, DefsFor, ref order, layer, suk, clip, r);
         }
