@@ -706,6 +706,8 @@ namespace SquishSquad.Games.Yard.View
             double optH1 = 3.2 * Cq + 2 * 1.6 * Cq + 2 * Bw(0.6 * Cq), rowGap = 1.2 * Cq;
             double optH = rowsOf.Count > 0 ? rowsOf.Count * optH1 + (rowsOf.Count - 1) * rowGap : 0;
             double goH = 5.6 * Cq + 2 * 2.8 * Cq + 2 * b;
+            // (2026-12-19) the park games: HOW TO PLAY (the pictures) over PLAY, the rules not written out
+            double howH = I.HowBtn ? 4.4 * Cq + 2 * 2.2 * Cq + 2 * b : 0, howGap = I.HowBtn ? 2.4 * Cq : 0;
             var bt = T(Nun8, 3.2, "#9a6a3a", 1);
             while (true)
             {
@@ -713,7 +715,7 @@ namespace SquishSquad.Games.Yard.View
                 rules = new List<List<string>>(); listH = 0;
                 foreach (var r in I.How) { var l = Wrap(r, ht, textW); rules.Add(l); listH += Math.Max(l.Count * lh, disc - 0.4 * Cq); }
                 if (rules.Count > 1) listH += (rules.Count - 1) * 1.6 * Cq * gk;
-                total = titleH + 2.2 * Cq * gk + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq * gk + optH + 0.2 * Cq : 0) + 3 * Cq * gk + goH + 1.8 * Cq * gk + Lh(bt);
+                total = titleH + 2.2 * Cq * gk + listH + 0.6 * Cq + (optH > 0 ? 1.4 * Cq * gk + optH + 0.2 * Cq : 0) + 3 * Cq * gk + howH + howGap * gk + goH + 1.8 * Cq * gk + Lh(bt);
                 if (total <= inner || hs <= 2.6) break;
                 hs = Math.Round(hs - 0.1, 2); gk = Math.Max(0.6, gk - 0.08);
             }
@@ -733,14 +735,15 @@ namespace SquishSquad.Games.Yard.View
                 }
                 yy += optH + 0.2 * Cq;
             }
-            double goY = yy + 3 * Cq * gk, goX = b + padX;
+            double howY = yy + 3 * Cq * gk, goY = howY + (I.HowBtn ? howH + howGap * gk : 0), goX = b + padX;
+            if (I.HowBtn) Hits.Add(("howto", x + goX, y + howY, cw, howH));
             Hits.Add(("play", x + goX, y + goY, cw, goH));
             var (k, op_) = PopAt(now);
-            string held = Held != null && (Held == "play" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
-            o.Add(Svg("sheet|" + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
+            string held = Held != null && (Held == "play" || Held == "howto" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
+            o.Add(Svg("sheet|" + I.Heading + I.HowBtn + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
-                Title(s, "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
+                Title(s, I.Heading ?? "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
                 double ly = y0 + titleH + 2.2 * Cq * gk;
                 for (int i = 0; i < rules.Count; i++)
                 {
@@ -771,6 +774,12 @@ namespace SquishSquad.Games.Yard.View
                     }
                     else s.Text(op.label, (float)ox, (float)(oy + (optH1 - Lh(ot)) / 2), T(Nun8, 3.2, on ? "#7a3a04" : BROWN, 1), (float)ow, 0.5f);
                     if (held == key) s.Close();
+                }
+                if (I.HowBtn)
+                {
+                    if (held == "howto") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(howY + howH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(howY + howH / 2))})\"");
+                    Btn(s, "How to play", goX, howY, cw, howH, 4.4, false);
+                    if (held == "howto") s.Close();
                 }
                 if (held == "play") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(goY + goH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(goY + goH / 2))})\"");
                 Btn(s, "Play", goX, goY, cw, goH, 5.6, true);

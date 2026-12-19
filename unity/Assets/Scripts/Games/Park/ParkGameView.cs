@@ -9,10 +9,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using SquishSquad.Audio;
+using SquishSquad.Games.Shared;
 using SquishSquad.Games.Yard;
 using SquishSquad.Games.Yard.View;
 using SquishSquad.Screens;
 using SquishSquad.Ui;
+using SquishSquad.Ui.Cards;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 
@@ -59,6 +61,13 @@ namespace SquishSquad.Games.Park
         double _heartHitAt = -1e9;
         long _shownBest; int _shownBestLv;
         bool _newBest;
+        // (2026-12-19, the user) HOW TO PLAY as pictures (ParkHowTo: its button on the sheet, and by itself on the first
+        // visit), and the back button mid-run asking first (LEAVE THE GAME?: yes ends the run on its coins' card)
+        readonly HowToOverlay _howTo;
+        readonly CardOverlay _leave;
+        bool _quit;
+        /// <summary>A card is up over the game (the run waits under it).</summary>
+        bool CardUp => (_howTo != null && _howTo.Open) || _leave.Open;
 
         public ParkGameView(IParkGame game, float wDp, float hDp, Func<double> nowMs)
         {
@@ -70,6 +79,26 @@ namespace SquishSquad.Games.Park
             _s = G.K * G.Su * 0.5;
             _clip = new[] { (float)(G.FX * G.K), (float)(G.FY * G.K), (float)(G.FW * G.K), (float)(G.FH * G.K), (float)(YardGeom.Round * G.K) };
             _ui.Title = game.Title;
+            if (ParkHowTo.Pages(game.Id) != null) _howTo = new HowToOverlay("park." + game.Id, wDp, hDp, () => ParkHowTo.Pages(game.Id));
+            _leave = new CardOverlay("leave", () => LeaveCard());
+        }
+
+        Card LeaveCard()
+        {
+            var c = new Card(_wdp, _hdp) { Column = true, ColumnMaxW = GameCards.PauseW + 40 };
+            c.Left.Add(new TitleItem(new CardArt.Title("LEAVE THE GAME?", 26, "gold")));
+            c.Right.Add(new TextItem("You keep the coins you've won so far.", CardArt.Style(CardArt.Heavy, 14, CardArt.INK), 6));
+            c.Right.Add(new ButtonsItem(true, GameCards.Wide("gold", "KEEP PLAYING", 17, () => { Snd.Play("tap"); _leave.Close(); }),
+                GameCards.Wide("white", "LEAVE", 15, () => { Snd.Play("tap"); _leave.Close(); Quit(); })));
+            return c;
+        }
+
+        // LEAVE: the run ends here, on its coins' card (paid as a run that ended: the user, "yes leads to the final coins")
+        void Quit()
+        {
+            if (Phase != "play" && Phase != "end") return;
+            _quit = true; Run.Playing = false;
+            ShowResult(_now());
         }
 
         /// <summary>Sets the scene behind the how-to sheet (call once, after the hooks are set).</summary>
@@ -80,11 +109,15 @@ namespace SquishSquad.Games.Park
             var b = Best?.Invoke() ?? (0, 0);
             _shownBest = b.score; _shownBestLv = b.level;
             _ui.Phase = "intro";
-            _ui.IntroSheet = new YardUi.Intro { Best = BestLine() };
-            foreach (var h in Game.How) _ui.IntroSheet.How.Add(h);
-            _ui.IntroSheet.How.Add(LevelLine());
+            _ui.IntroSheet = new YardUi.Intro { Best = BestLine(), Heading = _howTo != null ? "Let's play!" : null, HowBtn = _howTo != null };
+            if (_howTo == null)
+            {
+                foreach (var h in Game.How) _ui.IntroSheet.How.Add(h);
+                _ui.IntroSheet.How.Add(LevelLine());
+            }
             Phase = "intro";
             Snd.Play("popOpen");
+            _howTo?.FirstTime();   // (the first visit on this device: the pictures by themselves)
         }
 
         string BestLine() => _shownBestLv > 0 ? $"Best: level {_shownBestLv} · {ScoreText(_shownBest)}" : "No best yet: be the first!";
@@ -116,13 +149,22 @@ namespace SquishSquad.Games.Park
             Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0, Playing = true };
             Game.Begin(Run);
             _ui.Phase = "play"; _ui.IntroSheet = null; _ui.Res = null; _ui.Toasts.Clear(); _toastLife.Clear();
-            _twist = null; _newBest = false;
+            _twist = null; _newBest = false; _quit = false;
             Phase = "play";
             Snd.Play("sd_go");
             Toast("GO!", ParkCanvas.W / 2, 330, "#2f8ff0", true);
         }
 
-        public void Back() { Snd.Play("tap"); OnBack?.Invoke(); }
+        public void Back()
+        {
+            Snd.Play("tap");
+            if (_howTo != null && _howTo.Open) { _howTo.Close(); return; }
+            if (_leave.Open) { _leave.Close(); return; }
+            // mid-run: asked first (2026-12-19, the user: "are you sure?"); the run's last moments: wait for its card
+            if (Phase == "play") { _leave.Show(); return; }
+            if (Phase == "end") return;
+            OnBack?.Invoke();
+        }
 
         // ---- the frame -----------------------------------------------------------------------------------------------------
         public List<ScreenPiece> Pieces()
@@ -159,6 +201,10 @@ namespace SquishSquad.Games.Park
                 if (hud && draws[i].Key.StartsWith("ttl|", StringComparison.Ordinal)) Hud(now);
             }
             if (_twist != null) TwistCard(now);
+            // (2026-12-19, the user: once the ×2's ad is gone, the banner comes in under the coins' card)
+            if (Phase == "result" && _doubled && !AdsFree) AdHook.AskBanner();
+            _howTo?.AddPieces(_out);
+            _leave.AddPieces(_out);
             return _out;
         }
 
@@ -171,6 +217,7 @@ namespace SquishSquad.Games.Park
                 {
                     if (now - _twistAt > 2600) _twist = null;
                 }
+                else if (CardUp) { }   // (the run waits under LEAVE THE GAME? or the pictures)
                 else
                 {
                     Run.T += dt;
@@ -226,7 +273,7 @@ namespace SquishSquad.Games.Park
             _ui.Phase = "result";
             _ui.Toasts.Clear(); _toastLife.Clear();
             string sub = $"Level {lv} · {Game.Stats}" + (_newBest && Run.Score > 0 ? " · New best!" : "");
-            _ui.Res = new YardUi.Result { Title = Game.OverTitle, Score = ScoreText(Run.Score), Sub = sub, Coins = "+" + coins, Stars = -1 };
+            _ui.Res = new YardUi.Result { Title = _quit ? "Your coins" : Game.OverTitle, Score = ScoreText(Run.Score), Sub = sub, Coins = "+" + coins, Stars = -1 };
             _ui.Res.Buttons.Add("Park games"); _ui.Res.Buttons.Add("Play again");   // ("Park games", as the yard's "Yard games": the user, 2026-12-14)
         }
 
@@ -380,6 +427,7 @@ namespace SquishSquad.Games.Park
 
         // ---- touches (screen dp) --------------------------------------------------------------------------------------------
         string _press;
+        bool _cardPress;   // (a touch that began on a card up over the game: its, to its end)
         (double x, double y) World(double xdp, double ydp)
         {
             var inv = (Game is IParkZoomed zg ? _w2d * zg.View : _w2d).Inverse();
@@ -388,6 +436,8 @@ namespace SquishSquad.Games.Park
 
         public void Down(float x, float y)
         {
+            if (_leave.Down(x, y) || (_howTo != null && _howTo.Down(x, y))) { _press = null; _cardPress = true; return; }
+            _cardPress = false;
             _press = _gm.Hit(x, y);
             if (Phase == "play" && _twist != null) { if (_now() - _twistAt > 600) _twistAt = _now() - 2300; return; }
             if (_press != null) { _gm.Held = _press; return; }
@@ -395,15 +445,18 @@ namespace SquishSquad.Games.Park
         }
         public void Move(float x, float y)
         {
+            if (_cardPress) return;
             if (_press != null) { _gm.Held = _gm.Hit(x, y) == _press ? _press : null; return; }
             if (Phase == "play" && _twist == null) { var w = World(x, y); Game.Move(w.x, w.y); }
         }
         public void Up(float x, float y)
         {
+            if (_cardPress) { _cardPress = false; if (!_leave.Up(x, y)) _howTo?.Up(x, y); return; }
             var pr = _press; _press = null; _gm.Held = null;
             if (pr == null) { if (Phase == "play") { var w = World(x, y); Game.Up(w.x, w.y); } return; }
             if (_gm.Hit(x, y) != pr) return;
             if (pr == "back" || pr == "iback") { Back(); return; }
+            if (pr == "howto" && Phase == "intro") { Snd.Play("tap"); _howTo?.Show(); return; }
             if (pr == "play" && Phase == "intro") { Snd.Play("tap"); Start(); return; }
             if (pr == "res:0" && Phase == "result") { Back(); return; }
             if (pr == "res:1" && Phase == "result") { Snd.Play("tap"); Start(); return; }
@@ -411,6 +464,7 @@ namespace SquishSquad.Games.Park
         }
         public void Key(string k)
         {
+            if (CardUp) return;
             if (Phase == "intro" && (k == "space" || k == "enter")) { Start(); return; }
             if (Phase == "result" && (k == "space" || k == "enter")) { Start(); return; }
             if (Phase == "play" && _twist == null) Game.Key(k);
@@ -433,6 +487,9 @@ namespace SquishSquad.Games.Park
         }
         /// <summary>(tests) the ×2 on the results.</summary>
         public void TestDouble() => WatchAd();
+
+        /// <summary>(tests) HOW TO PLAY's pictures opened; whether the game has them.</summary>
+        public bool TestHowTo() { if (_howTo == null) return false; _howTo.Show(); return true; }
 
         /// <summary>(tests) PLAY on the sheet, PLAY AGAIN on the results.</summary>
         public void Play() => Start();

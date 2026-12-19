@@ -358,16 +358,7 @@ namespace SquishSquad.Games.Park
             double t = R.Clock;
             _pdt = Math.Max(0, Math.Min(0.1, t - _poseT)); _poseT = t;
             c.Img("bg", "Park/games/lift-bg", 1560, 720, ParkCanvas.At(-140, 0));
-            for (int i = 0; i < FL; i++)
-            {
-                string nm = NAMES[i];
-                c.Ui(ParkCanvas.N("fn", i), ParkCanvas.K("lfname", nm), 120, 22, nm, (s, nm) =>
-                {
-                    var tt = ParkArt.Text(13, "#ffffff", ParkArt.Nun); double w = UiSvg.BoxWidth(nm, tt) + 20;
-                    s.Box(0, 0, (float)w, 22, new BoxStyle { Background = "rgba(91,58,41,0.7)", Radius = 999 });
-                    s.Text(nm, 10, 3, tt); return s;
-                }, ParkCanvas.At(104, BOT - FH * (i + 1) + 8), 1, 2);
-            }
+            // (no floor names over the rooms: the user, 2026-12-19; the rooms show what they are)
             // the cables and the counterweight
             double ct = CarTop(_f), cwTop = 104 + (BOT - 104 - 60) * (_f / (FL - 1)) * 0.9 + 10;
             const string cable = "<rect width=\"3\" height=\"100\" fill=\"#c8c0d0\"/>";

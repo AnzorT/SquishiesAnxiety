@@ -25,8 +25,12 @@ static class Program
     static readonly string Repo = Path.GetFullPath(Path.Combine(Here(), "../../.."));
     static readonly string Res = Path.Combine(Repo, "unity/Assets/Resources");
 
-    public sealed class Pose { public string Name, Key, Move, Machine; public double Ms; public double Yaw; }
+    public sealed class Pose { public string Name, Key, Move, Machine; public double Ms; public double Yaw; public Dictionary<string, double> Ext; }
     static Pose P(string name, string key, string move, double ms, double yaw = 0) => new Pose { Name = name, Key = key, Move = move, Ms = ms, Yaw = yaw };
+    // a face and arms on the rig's ext channels (as the park games drive them: frown, smile, hap, teary, wide, open, armL,
+    // armR ...), over a move or none
+    static Pose X(string name, string key, string move, double ms, params (string k, double v)[] ext) =>
+        new Pose { Name = name, Key = key, Move = move, Ms = ms, Ext = ext.ToDictionary(e => e.k, e => e.v) };
     static Pose M(string name, string key, string move, double ms) => new Pose { Name = name, Key = key, Machine = move, Ms = ms };
 
     // ---- the poses ---------------------------------------------------------------------------------------------------
@@ -49,6 +53,19 @@ static class Program
         P("biscuit-shiver", "biscuit", "bath_shake", 1400),
         // Squish Time
         P("mittens-squish", "mittens", "squish", 650), P("mittens-press", "mittens", "squish", 400), P("mittens-turn", "mittens", "spin", 400),
+        // the Game Park's quick games (2026-12-19, the user: "popup with images of character poses from the animations ...
+        // sad when losing a heart, happy when finishing"): the Pet Shop's, the Snack Shack's and the fruits
+        X("peachy-worried", "peachy", null, 0, ("frown", 0.9), ("smile", -0.9), ("hap", -0.3), ("teary", 0.7)),
+        X("bao-worried", "bao", null, 0, ("frown", 0.9), ("smile", -0.9), ("hap", -0.3), ("teary", 0.5)),
+        X("mittens-hug", "mittens", "park_hug", 400, ("hap", 1), ("smile", 1), ("armR", 110), ("armL", 10)),
+        X("peachy-hug", "peachy", "park_hug", 400, ("hap", 1), ("smile", 1), ("armL", 110), ("armR", 10)),
+        P("choco-sob", "choco", "sob", 900), P("pina-cry", "pina", "cry", 900), P("biscuit-sob", "biscuit", "sob", 900),
+        P("frybo-cry", "frybo", "cry", 900), P("mallow-cry", "mallow", "cry", 900),
+        P("biscuit-happy", "biscuit", "happy", 400), P("frybo-happy", "frybo", "happy", 400),
+        P("biscuit-sleep", "biscuit", "sleep", 1600), P("mallow-sleep", "mallow", "sleep", 1600), P("peachy-sleep", "peachy", "sleep", 1600),
+        P("pina-hop", "pina", "hop", 600), P("bao-hop", "bao", "hop", 600), P("frybo-hop", "frybo", "hop", 600),
+        X("choco-cross", "choco", null, 0, ("frown", 1), ("smile", -0.9), ("hap", -0.5)),
+        P("bao-surprised", "bao", "surprised", 600), P("peachy-surprised", "peachy", "surprised", 600),
     };
 
     static void Clear(string dir) { foreach (var f in Directory.GetFiles(dir, "*.svg")) File.Delete(f); }
@@ -80,7 +97,7 @@ static class Program
         {
             if (only.Count > 0 && !only.Contains(p.Name) && !only.Contains(p.Key)) continue;
             if (rests.Add(p.Key)) File.WriteAllText(Path.Combine(dir, p.Key + "-rest.svg"), Shot(p.Key, null, null, 0, 0));
-            var svg = Shot(p.Key, p.Move, p.Machine, p.Ms, p.Yaw);
+            var svg = Shot(p.Key, p.Move, p.Machine, p.Ms, p.Yaw, p.Ext);
             File.WriteAllText(Path.Combine(dir, p.Name + ".svg"), svg);
             Console.WriteLine($"{p.Name,-28} {p.Key,-10} {(p.Move ?? "machine " + p.Machine),-22} {p.Ms,6} ms  {svg.Length} chars");
             n++;
@@ -94,12 +111,13 @@ static class Program
 
     /// <summary>The creature's markup `ms` into `move` (a rig move) or `machine` (a Dance Machine move on its channels);
     /// both null: at rest.</summary>
-    static string Shot(string key, string move, string machine, double ms, double yaw)
+    static string Shot(string key, string move, string machine, double ms, double yaw, Dictionary<string, double> ext = null)
     {
         int id = RigHost.Mount(key);
         RigHost.Fidgets(id, false);
         for (int i = 0; i < 20; i++) RigHost.Frame(16);
         if (yaw != 0) RigHost.Yaw(id, yaw);
+        if (ext != null) { RigHost.Ext(id, ext); if (move == null) for (int i = 0; i < 30; i++) RigHost.Frame(16); }
         if (move != null) RigHost.Native("playMove", (V)id, (V)key, (V)move);
         MachineDancer d = null;
         if (machine != null) { d = new MachineDancer(); d.Play(machine, 0); }

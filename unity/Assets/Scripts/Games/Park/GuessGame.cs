@@ -423,7 +423,7 @@ namespace SquishSquad.Games.Park
 
         void DrawChips(ParkCanvas c)
         {
-            int right = _right, streak = _streak;
+            int streak = _streak;
             // (2026-12-14, the user: their textures the HUD's and "below the squish-o-matic machine": the hub's wooden
             // plaque, one line each ("FOUND 3"), side by side under the machine's base, where its timer bar was)
             const double CW = 146, CH = 36, CY = 483;
@@ -442,8 +442,8 @@ namespace SquishSquad.Games.Park
                 s.Text(label, x0, (h - UiSvg.LineBox(lt)) / 2 + 1, lt); s.Text(v, x0 + lw + 8, (h - UiSvg.LineBox(nt)) / 2, nt);
                 return s;
             };
-            c.Ui("found", ParkCanvas.K("gfound", right), CW, CH, right, (s, n) => wood(s, "FOUND", n, new[] { "#ffb0e6", "#ff5cc6", "#d6309e" }, "#8a1f6a"), ParkCanvas.At(640 - CW - 6, CY), 1, 4);
-            c.Ui("streak", ParkCanvas.K("gstreak", streak), CW, CH, streak, (s, n) => wood(s, "STREAK", n, new[] { "#d2a8ff", "#9a4ce8", "#6f2bc0" }, "#3f1680"), ParkCanvas.At(640 + 6, CY), 1, 4);
+            // (2026-12-19, the user: no FOUND; the STREAK alone, in the middle of the machine)
+            c.Ui("streak", ParkCanvas.K("gstreak", streak), CW, CH, streak, (s, n) => wood(s, "STREAK", n, new[] { "#d2a8ff", "#9a4ce8", "#6f2bc0" }, "#3f1680"), ParkCanvas.At(640 - CW / 2, CY), 1, 4);
             if (_cur != null && _cur.Opts.Length > 0 && (_cur.Variant != "flat" || _cur.Extra != null || _cur.Alike || _cur.Shuffle))
             {
                 string label = _cur.Label;

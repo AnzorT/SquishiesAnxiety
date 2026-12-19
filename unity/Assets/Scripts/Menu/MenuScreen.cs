@@ -842,9 +842,12 @@ namespace SquishSquad.Menu
         // (2026-12-12) the park's quick games (Hug It Out, Who's Squished?, Seesaw Snooze, Squish Elevator, Squeeze
         // Through): straight onto their HOW TO PLAY sheet, as the yard's games; a run's coins and XP into the player's
         // wallet and level as the house's games pay (signed in: the account; offline: the offline wallet)
-        void OpenParkGame(string id, string name) => OpenUnder(name, "hub", "page", () =>
+        // (2026-12-19, the user: "pressing it shows a mock layout screen, it should show the loading screen until it's
+        // ready") under the game's own loading screen (OpenCovered), not the stand-in
+        void OpenParkGame(string id, string name) => OpenCovered(name, () =>
         {
             var s = SquishSquad.Games.Park.ParkGameScreen.Create(transform, id);
+            s.UnderCover = true;   // (no touches under the cover)
             s.Earn = n =>
             {
                 var q = CharactersPageLink.Get();
@@ -867,6 +870,65 @@ namespace SquishSquad.Menu
             s.OnExit = () => { s.Close(); AfterGame(); };
             return s;
         });
+
+        // ---- the loading screen while a game is built (LaunchLoading: the squad popping in, as Squish Time and the yard's
+        // games open) ----------------------------------------------------------------------------------------------------
+        // Up from the tap (in from black over its FadeInMs); the game is built once it's opaque, its pictures drawn under
+        // it (IStagedScreen); a squishy pops per tenth of the wait (the wait ramped by the time, the rest of the squad
+        // popping as it fades); it goes once the game is all made and it has been up CoverMinMs (CoverMaxMs: the backstop).
+        // Its frames are loaded as it comes up and let go once it's gone (~30 MB: OPTIMIZATION.md).
+        SquishSquad.Ui.Screens.LaunchLoading _cover;
+        SquishSquad.App.ScreenHost _coverHost;
+        double _coverT0, _coverShown;
+        bool _coverReady, _coverLeaving;
+        const double CoverMinMs = 1100, CoverMaxMs = 9000, CoverRampMs = 1600;
+
+        void OpenCovered(string name, Func<MonoBehaviour> make)
+        {
+            BeforeGame();
+            float pdp = UiPiece.PxPerDp;
+            SquishSquad.App.ScreenHost.PreloadPictures(SquishSquad.Ui.Screens.LaunchLoading.AllPictures());
+            _cover = new SquishSquad.Ui.Screens.LaunchLoading(_w / pdp, _h / pdp, UnityEngine.Random.Range(0, SquishSquad.Ui.Screens.LoadingTips.Launch.Length));
+            _coverHost ??= new SquishSquad.App.ScreenHost(transform, "Game loading") { BaseOrder = 20000, NeverStaged = true };   // (over every game piece)
+            _coverHost.Shown = true;
+            _coverT0 = NowMs; _coverShown = 0; _coverReady = false; _coverLeaving = false;
+            _coverHost.Show(_cover.Pieces(0));
+            StartCoroutine(BuildCovered(name, make));
+        }
+
+        IEnumerator BuildCovered(string name, Func<MonoBehaviour> make)
+        {
+            // (built once the cover is opaque: the build's long frame is hidden under it)
+            while (_cover != null && NowMs - _coverT0 < SquishSquad.Ui.Screens.LaunchLoading.FadeInMs) yield return null;
+            yield return null;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            SeedGameProfiles();
+            _game = make();
+            yield return null;   // the game's Start: its build
+            for (int i = 0; i < 240 && _game is SquishSquad.Games.Shared.IStagedScreen st && st.Staging; i++) yield return null;
+            Debug.Log($"[Menu] {name} opened in {sw.ElapsedMilliseconds} ms (built under the loading screen)");
+            _coverReady = true;
+        }
+
+        void TickCover()
+        {
+            if (_cover == null) return;
+            double ms = NowMs - _coverT0;
+            bool ready = (_coverReady && ms >= CoverMinMs) || ms >= CoverMaxMs;
+            _coverShown = ready ? 1 : Math.Max(_coverShown, Math.Min(0.95, ms / CoverRampMs));
+            if (!_coverLeaving) _cover.Progress(_coverShown, ms);
+            if (ready && !_coverLeaving)
+            {
+                _coverLeaving = true; _cover.LeaveAt(ms); Snd.Play("ready");
+                if (_game is SquishSquad.Games.Park.ParkGameScreen pg) pg.UnderCover = false;   // (its touches, as the cover fades)
+            }
+            _coverHost.Show(_cover.Pieces(ms));
+            if (_coverLeaving && _cover.Over(ms))
+            {
+                _coverHost.Dispose(); _coverHost = null; _cover = null;
+                SquishSquad.App.ScreenHost.ForgetPictures(SquishSquad.Ui.Screens.LaunchLoading.Dir);
+            }
+        }
 
         // ---- the stand-in while a game is built (ScreenBones) -------------------------------------------------------------
         ScreenBones _bones;
@@ -998,6 +1060,7 @@ namespace SquishSquad.Menu
             OpenDailyIfAsked();
             CheckLevelUp();
             TickBones();
+            TickCover();
             FollowMusic();
             if (_game != null || _bones != null) return;   // (the game reads its own touches; the stand-in covers the menu)
             if (Screen.width != _w || Screen.height != _h) Rebuild();

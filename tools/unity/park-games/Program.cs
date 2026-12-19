@@ -68,11 +68,14 @@ public static partial class Program
         long bestScore = 0; int bestLv = 0, coins = 0;
         v.Best = () => (bestScore, bestLv);
         v.Finished = (s, l, c, x) => { bestScore = s; bestLv = l; coins = c; };
+        _tk = new SquishSquad.Anim.Ticker(_now); SquishSquad.Anim.Ticker.Default = _tk;
         v.Open();
         // every picture a game names must be there
         foreach (var p in game.Pictures) if (Pic(p) == null) { Console.WriteLine($"  {id}: missing picture {p}"); bad++; }
         Frames(v, 20);
         Shot(v, dir, id + "-intro");
+        // HOW TO PLAY's pictures (the sheet's button), then closed
+        if (v.TestHowTo()) { Frames(v, 50); Shot(v, dir, id + "-howto"); v.Back(); Frames(v, 30); }
         v.Play();
         var rng = new Random(3);
         var seen = new HashSet<int>(); int frames = 0; bool twistShot = false, lv2 = false;
@@ -88,7 +91,7 @@ public static partial class Program
             sw.Restart(); Frames(v, 1); sw.Stop(); if (sw.Elapsed.TotalMilliseconds > 30 && Environment.GetEnvironmentVariable("SLOW") == "1") Console.WriteLine($"  slow frame {frames}: {sw.Elapsed.TotalMilliseconds:0} ms, level {v.Run.Level}, twist card {v.TwistUp}"); maxMs = Math.Max(maxMs, sw.Elapsed.TotalMilliseconds);
             frames++;
             seen.Add(v.Run.Level);
-            if (frames == 60 * 12) Shot(v, dir, id + "-play");
+            if (frames == 60 * 12) { Shot(v, dir, id + "-play"); v.Back(); Frames(v, 40); Shot(v, dir, id + "-leave"); v.Back(); Frames(v, 30); }
             if (!lv2 && v.Run.Level >= 3 && !v.TwistUp) { Frames(v, 90); Shot(v, dir, id + "-level3"); lv2 = true; }
         }
         Frames(v, 40);
@@ -329,7 +332,8 @@ public static partial class Program
         One("six", "flat", null, false, false, true, 60, 30);
     }
 
-    static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; var ps = v.Pieces(); if (Rigs) { SyncRigs(ps); RigFrames(1000.0 / 60); } } }
+    static SquishSquad.Anim.Ticker _tk;
+    static void Frames(ParkGameView v, int n) { for (int i = 0; i < n; i++) { _now += 1000.0 / 60; _tk?.Tick(_now); var ps = v.Pieces(); if (Rigs) { SyncRigs(ps); RigFrames(1000.0 / 60); } } }
     /// <summary>Live creatures drawn (RIGS=0: left out, faster runs).</summary>
     static bool Rigs => Environment.GetEnvironmentVariable("RIGS") != "0";
 

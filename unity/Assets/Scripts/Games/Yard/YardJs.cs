@@ -32,7 +32,9 @@ namespace SquishSquad.Games.Yard
         public readonly List<Toast> Toasts = new List<Toast>();
         /// <summary>Slide & Splash's two lane arrows while you ride (yg-slide.js .ygs-btn): on the right edge or the left, the arrow's SVG.</summary>
         public readonly List<(bool right, string icon)> Pad = new List<(bool, string)>();
-        public sealed class Intro { public List<string> How = new List<string>(); public List<(string label, bool on, string need)> Opts = new List<(string, bool, string)>(), Lens = new List<(string, bool, string)>(); public string Best = "", Color = ""; }
+        public sealed class Intro { /// <summary>(Unity, 2026-12-19: the park games) the sheet's heading (null: "How to play") and a HOW TO PLAY button over PLAY (hit "howto": the pictures).</summary>
+            public string Heading; public bool HowBtn;
+            public List<string> How = new List<string>(); public List<(string label, bool on, string need)> Opts = new List<(string, bool, string)>(), Lens = new List<(string, bool, string)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
         public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
         public List<string> Buttons = new List<string>();

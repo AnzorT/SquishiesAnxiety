@@ -72,7 +72,7 @@ namespace SquishSquad.Games.Park
             public int FidKind;
             // its live creature: the slot, the channels made this frame (E) and the ones last sent (Sent), the gait's
             // state, which way it's turned (degrees: 0 at you, + to its right), how much it's walking, the gait's speed
-            public RigSlot Rig; public string Mv = "idle";
+            public RigSlot Rig; public string Mv = "idle"; public double MvAt;
             public readonly Dictionary<string, double> E = new Dictionary<string, double>(), Sent = new Dictionary<string, double>();
             public readonly HouseWalk.State Gs = new HouseWalk.State();
             public double Spin, Wk, Gv = 1;
@@ -100,6 +100,8 @@ namespace SquishSquad.Games.Park
         Sq _drag, _target; double _ddx, _ddy;
 
         const double HugDur = 1.5, Leap = 0.28, Drop = 0.17;
+        // a crier sobs again this often (s): the rig's sob is a move that ends
+        const double SobAgain = 2.6;
         // a creature's box (world units at the front: its body ~170 tall), the most turned to the side it walks (the
         // face still seen), the most in the room
         const double BX = 205, SideMax = 64;
@@ -312,7 +314,8 @@ namespace SquishSquad.Games.Park
                 s.Phase += dt;
                 if (s.Glow > 0) s.Glow -= dt;
                 if (Worried(s)) { s.Worry += grow * dt * (s.Mode == "drag" ? 0.6 : 1); if (s.Worry >= 1) BurstTears(s); }
-                if (s.Mode == "cry") { s.CryT -= dt; if (s.CryT <= 0) { s.Mode = "idle"; s.Wait = 0.5; } }
+                // (2026-12-19, the user: "the characters that burst into tears should stay crying": for the rest of the run)
+                if (s.Mode == "cry") s.CryT += dt;
                 if (s.Mode == "hug") { s.HugT -= dt; if (s.HugT <= 0) { s.Mode = "idle"; s.Wait = R.Rand(0.3, 1); s.Glow = 8; HopUp(s); } else if (s.HugDir < 0 && HugDur - s.HugT > 0.35 && (s.FxT -= dt) <= 0) { s.FxT = 0.13; HugHearts(s); } }
                 if (s.Mode == "walk" || s.Mode == "enter")
                 {
@@ -473,7 +476,8 @@ namespace SquishSquad.Games.Park
             }
             // its move: sobbing, standing in a hug or carried (the arms free to reach), or just standing
             string mv = cry ? "sob" : hug || drag ? "park_hug" : "idle";
-            if (mv != s.Mv) { s.Mv = mv; s.Rig.Play(mv); }
+            if (mv != s.Mv) { s.Mv = mv; s.MvAt = t; s.Rig.Play(mv); }
+            else if (cry && t - s.MvAt > SobAgain) { s.MvAt = t; s.Rig.Play(mv); }   // (still crying: the sob again)
             // to the rig only what changed (rounded: not a trip a frame for nothing)
             bool ch = false;
             foreach (var kv in E)

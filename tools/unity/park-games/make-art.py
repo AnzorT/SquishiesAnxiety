@@ -280,11 +280,16 @@ def lift():
     s += '<rect x="-140" y="0" width="1560" height="720" fill="url(#sky)"/>'
     # the building's wall
     s += f'<path d="M16.5 723 V116.5 Q16.5 98.5 34.5 98.5 H1245.5 Q1263.5 98.5 1263.5 116.5 V723" fill="#f6c99a" stroke="{BROWN}" stroke-width="5"/>'
+    # (2026-12-19, the user: "the rooms UI isn't there at all": a 1280-wide room showed only a band of its wallpaper)
+    # each floor a whole room either side of the shaft, small enough that its wall (the shelves, the window, the clock)
+    # shows down to its floor, its top trimmed a little
+    RW = 540
+    rh = RW * 786 / 1704
     for i, (room, f) in enumerate(ROOMS):
-        y = strip(i) + round((FH - 18) - f * 590)
-        rh = 1280 * 786 / 1704
-        for part in ('base', 'over-day'):
-            s += f'<image href="file://{rooms}/{room}-{part}.png" x="0" y="{y}" width="1280" height="{rh:.2f}" preserveAspectRatio="none" clip-path="url(#c{i})"/>'
+        y = strip(i) + round((FH - 18) - f * rh)
+        for x in (13, 727):
+            for part in ('base', 'over-day'):
+                s += f'<image href="file://{rooms}/{room}-{part}.png" x="{x}" y="{y}" width="{RW}" height="{rh:.2f}" preserveAspectRatio="none" clip-path="url(#c{i})"/>'
         s += f'<rect x="19" y="{strip(i)}" width="1242" height="{FH}" fill="url(#shade)"/>'
         s += f'<rect x="19" y="{strip(i) + FH - 14}" width="1242" height="14" fill="url(#fl)"/><rect x="19" y="{strip(i) + FH - 14}" width="1242" height="3" fill="{BROWN}"/>'
     s += f'<rect x="6" y="90" width="1268" height="14" rx="10" fill="url(#roof)" stroke="{BROWN}" stroke-width="4"/>'

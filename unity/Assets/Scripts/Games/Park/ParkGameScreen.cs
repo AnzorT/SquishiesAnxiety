@@ -25,6 +25,10 @@ namespace SquishSquad.Games.Park
         bool _built;
         public bool Staging => !_built || _stage != null;
 
+        /// <summary>Under the menu's loading screen (MenuScreen.OpenCovered): no touches reach it.</summary>
+        public bool UnderCover;
+        protected override bool TakesTouches => !UnderCover;
+
         /// <summary>Coins won (a run's end).</summary>
         public Action<int> Earn;
         /// <summary>XP won (a run's end).</summary>
