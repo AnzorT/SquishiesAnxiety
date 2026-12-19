@@ -14,7 +14,8 @@ lettering (lettering.py) over the scene. A locked game's poster (`-lock`) has it
 Scenes (made first, kept out of the repo in webgame/test/out/game-posters, see README.md):
     yard/<id>.png      export-yard-scenes.mjs (the yard games' intro posters, Mittens in them, their old title hidden)
     sleep.png          bedroom-test shots 7-fight.svg drawn x4 by render-svg.mjs
-    feed.png           feed-test video mittens: f-0600.svg drawn x4
+    feed.png           feed-test scene (the game's world alone at the window's shape, 2026-12-19), drawn by
+                       tools/unity/card-scenes/render.mjs at 2536 x 1430 (its README lines: feed-test/Scene.cs)
     bath.png           bath-test shots: poster/poster.svg widened to the window's shape, drawn x4
     club/<game>.png    export-club-scenes.mjs (the Dance Club games' sketches: prototypes/dance-club, dance-machine,
                        air-hockey, shot at the window's shape)
@@ -49,7 +50,7 @@ YARD = {"hoop": "Hoop Shot", "dunk": "Bounce Dunk", "climb": "Hoop Climb", "socc
         "tramp": "Bounce Up!", "slide": "Slide & Splash!", "corn": "Cornhole", "pong": "Ping-Pong"}
 POSTERS = {
     "sleepover": {"scene": "sleep.png", "crop": (170 / 832, 52 / 384, 492 / 832, 277.5 / 384), "name": "Shh! Sleepover", "at": (0.5, 0.13), "max": 0.66, "lock": True},
-    "feed": {"scene": "feed.png", "crop": (124 / 832, 53 / 384, 585 / 832, 330 / 384), "name": "Feed the Squad", "at": (0.5, 0.13), "max": 0.66, "lock": True},
+    "feed": {"scene": "feed.png", "crop": None, "name": "Feed the Squad", "at": (0.56, 0.13), "max": 0.62, "lock": True},
     "bath": {"scene": "bath.png", "crop": None, "name": "Bubble Scrub", "at": (0.5, 0.12), "max": 0.6, "lock": True},
 }
 CLUB = {
@@ -100,9 +101,11 @@ def make(gid, P, frame, mask, inner):
         at, widest = (bx + bw / 2, max(0.12, by + bh / 2)), min(0.64, max(0.5, bw * 1.25))
     else:
         at, widest = P["at"], P["max"]
-    t = title(P["name"], CAP)
+    # (the park's cards: their names arched, the letters leaning, as the park's first cards had them)
+    cap, arch, tilt = P.get("cap", CAP), P.get("arch", 0.0), P.get("tilt", 2.5)
+    t = title(P["name"], cap, arch=arch, tilt=tilt)
     if t.width > widest * WW:
-        t = title(P["name"], CAP * widest * WW / t.width)
+        t = title(P["name"], cap * widest * WW / t.width, arch=arch, tilt=tilt)
     tx = int(round(at[0] * WW - t.width / 2))
     ty = int(round(at[1] * WH - t.height / 2))
     tx, ty = max(4 - int(t.width * 0.04), min(WW - t.width + int(t.width * 0.04) - 4, tx)), max(-int(t.height * 0.12), ty)

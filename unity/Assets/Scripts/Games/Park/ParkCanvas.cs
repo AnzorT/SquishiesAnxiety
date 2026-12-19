@@ -79,6 +79,9 @@ namespace SquishSquad.Games.Park
 
         /// <summary>(tools/unity/park-games) told each new drawing's key, to find markup made too often.</summary>
         public static Action<string> DebugStore;
+        /// <summary>(tools/unity/park-games poster: the Game Park card's picture, 2026-12-19, the user: "no HUDs") The
+        /// game's world alone: its meters, plaques, number badges, bubbles and hints not drawn. Never set in the app.</summary>
+        public static bool Poster;
         string Store((string, double, double) ck, string inner)
         {
             double w = ck.Item2, h = ck.Item3; DebugStore?.Invoke(ck.Item1);

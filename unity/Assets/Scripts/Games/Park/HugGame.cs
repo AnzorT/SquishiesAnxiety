@@ -156,7 +156,7 @@ namespace SquishSquad.Games.Park
         {
             R = run; _sqs.Clear(); Array.Clear(_fx, 0, FxN);
             _hugs = 0; _combo = 0; _bestCombo = 0; _lastHug = -99; _nextWorry = 1.6; _enterIn = 0; _drag = null; _target = null; _hinted = false;
-            var keys = R.Shuffle(POOL);
+            IList<string> keys = (IList<string>)_only ?? R.Shuffle(POOL);
             for (int i = 0; i < 4; i++) { var s = Make(keys[i], 170 + i * 310 + R.Rand(-40, 40), R.Rand(FY0 + 20, FY1 - 20)); s.Mode = "idle"; s.Wait = R.Rand(0.2, 1.5); }
         }
 
@@ -300,7 +300,8 @@ namespace SquishSquad.Games.Park
             {
                 _enterIn = 0.7;   // (one at a time walking in)
                 var used = new HashSet<string>(); foreach (var q in _sqs) used.Add(q.Key);
-                var free = new List<string>(); foreach (var p in POOL) if (!used.Contains(p)) free.Add(p);
+                var free = new List<string>(); foreach (var p in _only ?? POOL) if (!used.Contains(p)) free.Add(p);
+                if (free.Count == 0) foreach (var p in POOL) if (!used.Contains(p)) free.Add(p);
                 bool left = R.Chance(0.5);
                 var s = Make(R.Pick(free), left ? -80 : 1360, R.Rand(FY0 + 40, FY1));
                 s.Mode = "enter"; s.Tx = left ? R.Rand(180, 500) : R.Rand(780, 1100); s.Ty = s.Y;
@@ -399,6 +400,7 @@ namespace SquishSquad.Games.Park
             foreach (var s in order) { Pose(s, t, dtp); DrawSq(c, s, t); }
             DrawFx(c, t);
             // the calm meter (bottom left)
+            if (ParkCanvas.Poster) return;
             int calmN = 0; foreach (var s in _sqs) if (s.Worry == 0 && s.Mode != "cry") calmN++;
             int n = _sqs.Count;
             c.Ui("calm", ParkCanvas.K("calm", calmN, n), 250, 46, s =>
@@ -608,7 +610,7 @@ namespace SquishSquad.Games.Park
                         c.Svg(ParkCanvas.N(ParkCanvas.N(id, "dr"), i), "hugdrops", 120, 16, () => Drops, cm * Affine.Translate(0, 66 + u * 22), 1 - u, 2);
                     }
                 c.Svg(ParkCanvas.N(id, "cl"), ParkCanvas.K("hugcloud", shade), 120, 92, () => CloudSvg(shade), cm, 1, 4);
-                if (s.Needs != null)
+                if (s.Needs != null && !ParkCanvas.Poster)
                 {
                     // picky: the one friend it wants, in a little bubble by the cloud
                     double nk = k * 0.62 * Math.Min(1, pin), nx = cx + 70 * k, ny = cy - 34 * k + Math.Sin(t * 3.1) * 3;
@@ -624,14 +626,14 @@ namespace SquishSquad.Games.Park
                 }
             }
             // waited for by a picky one: a heart bobbing over its head
-            if (s.Wanted && s.Mode != "hug")
+            if (s.Wanted && s.Mode != "hug" && !ParkCanvas.Poster)
             {
                 double hb = 1 + 0.12 * Math.Sin(t * 8);
                 c.Svg(ParkCanvas.N(id, "wh"), "fxheart", 24, 24, ParkIcons.Heart, ParkCanvas.Mid(x + tx, HeadY(s) - lift - 26 + Math.Sin(t * 4) * 5, 24, 24, 1.5 * k * hb), 1, 2);
             }
             // a face bubble over the head (happy after a hug, sad when crying)
             double ba = R.Clock - s.Bub;
-            if (ba >= 0 && ba < 1.4)
+            if (ba >= 0 && ba < 1.4 && !ParkCanvas.Poster)
             {
                 double u = ba / 1.4, sc = u < 0.15 ? 1.12 * u / 0.15 : u < 0.25 ? 1.12 - 0.12 * (u - 0.15) / 0.1 : u < 0.8 ? 1 : 1 - 0.15 * (u - 0.8) / 0.2;
                 double op = u < 0.15 ? u / 0.15 : u < 0.8 ? 1 : 1 - (u - 0.8) / 0.2, by = HeadY(s) - 60 - (u > 0.8 ? 14 * (u - 0.8) / 0.2 : 0);
@@ -645,6 +647,11 @@ namespace SquishSquad.Games.Park
 
         static bool Free(Sq s) => !Worried(s) && s.Mode != "hug" && s.Mode != "cry" && s.Mode != "enter" && s.Mode != "drag";
         bool Helpable(Sq w) { if (w.Needs == null) return true; foreach (var s in _sqs) if (s.Key == w.Needs && s != w && Free(s)) return true; return false; }
+
+        string[] _only;
+        /// <summary>(tools/unity/park-games poster) The squishies a run starts with, in this order, and the ones that come
+        /// in after (instead of the pool's).</summary>
+        public void TestOnly(params string[] keys) => _only = keys;
 
         /// <summary>(tests) the room's squishies: worry one now.</summary>
         public void Worry(int i, double w) { if (i < _sqs.Count) _sqs[i].Worry = w; }

@@ -123,7 +123,7 @@ namespace SquishSquad.Games.Park
         static double Cd(int a, int b) { int dr = (a >> 16) - (b >> 16), dg = ((a >> 8) & 255) - ((b >> 8) & 255), db = (a & 255) - (b & 255); return dr * dr + dg * dg + db * db; }
         List<string> LookAlikes(string k, int n)
         {
-            var others = new List<string>(); foreach (var o in ParkRoster.Keys) if (o != k && Colors.ContainsKey(o)) others.Add(o);
+            var others = new List<string>(); foreach (var o in _only ?? ParkRoster.Keys) if (o != k && Colors.ContainsKey(o)) others.Add(o);
             if (!Colors.TryGetValue(k, out var c)) return R.Shuffle(others).GetRange(0, n);
             others.Sort((a, b) => Cd(Colors[a], c).CompareTo(Cd(Colors[b], c)));
             return R.Shuffle(others.GetRange(0, n * 2)).GetRange(0, n);
@@ -133,7 +133,7 @@ namespace SquishSquad.Games.Park
         {
             if (R.Over) return;
             _round++;
-            var pool = new List<string>(); foreach (var k in ParkRoster.Keys) if (!_recent.Contains(k)) pool.Add(k);
+            var pool = new List<string>(); foreach (var k in _only ?? ParkRoster.Keys) if (!_recent.Contains(k)) pool.Add(k);
             var key = _nextKey ?? R.Pick(pool);
             _recent.Add(key); if (_recent.Count > 24) _recent.RemoveAt(0);
             pool.Remove(key); _nextKey = R.Pick(pool);
@@ -154,7 +154,10 @@ namespace SquishSquad.Games.Park
             R.Sfx("boxThump"); R.Sfx("st_cushion", 0.9);
             if (_cur.Variant != "flat" || alike) R.Sfx("st_news");
         }
-        static List<string> Without(string k) { var l = new List<string>(ParkRoster.Keys); l.Remove(k); return l; }
+        List<string> Without(string k) { var l = new List<string>(_only ?? ParkRoster.Keys); l.Remove(k); return l; }
+        string[] _only;
+        /// <summary>(tools/unity/park-games poster) The squishies its rounds use (the one squished and the faces).</summary>
+        public void TestOnly(params string[] keys) => _only = keys;
 
         double Lift()
         {
@@ -443,6 +446,7 @@ namespace SquishSquad.Games.Park
                 return s;
             };
             // (2026-12-19, the user: no FOUND; the STREAK alone, in the middle of the machine)
+            if (ParkCanvas.Poster) return;
             c.Ui("streak", ParkCanvas.K("gstreak", streak), CW, CH, streak, (s, n) => wood(s, "STREAK", n, new[] { "#d2a8ff", "#9a4ce8", "#6f2bc0" }, "#3f1680"), ParkCanvas.At(640 - CW / 2, CY), 1, 4);
             if (_cur != null && _cur.Opts.Length > 0 && (_cur.Variant != "flat" || _cur.Extra != null || _cur.Alike || _cur.Shuffle))
             {
@@ -502,6 +506,7 @@ namespace SquishSquad.Games.Park
                     var nt = ParkArt.Text(21, "#ffffff"); double tw = Math.Min(AW, UiSvg.BoxWidth(nm, nt) + 34);
                     s.Box((float)(cx - tw / 2), 154, (float)tw, 34, new BoxStyle { Background = "#45189a", Radius = 999, BorderWidth = 3, BorderColor = "#ffffff" });
                     s.Text(nm, (float)(cx - tw / 2), 160, nt, (float)tw, 0.5f);
+                    if (ParkCanvas.Poster) return s;
                     s.Box(22, -4, 34, 34, new BoxStyle { Background = "#ffd23a", Radius = 999, BorderWidth = 3, BorderColor = "#ffffff", Shadows = new[] { new Shadow("#9c4d06", 0, 3, 0) } });
                     s.Text(num, 22, 4, ParkArt.Text(19, "#8a3d00"), 34, 0.5f);
                     return s;

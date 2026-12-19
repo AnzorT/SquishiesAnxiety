@@ -46,6 +46,8 @@ public static partial class Program
         if (args.Length > 2 && args[0] == "liftidea") { Directory.CreateDirectory(dir); LiftIdea(dir, args[2]); return 0; }
         if (args.Length > 2 && args[0] == "rigprobe") { Directory.CreateDirectory(dir); RigProbe(dir, args[2]); return 0; }
         if (args.Length > 1 && args[0] == "huds") { Directory.CreateDirectory(dir); Huds(dir, args.Skip(2).ToArray()); return 0; }
+        // poster <dir> [id] [seconds] [level] [seed]: the card's scene, the world alone (no meters, plaques, badges), fruit/pet/snack squishies only
+        if (args.Length > 1 && args[0] == "poster") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) if (args.Length < 3 || args[2] == id) Poster(id, dir, args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : -1, args.Length > 4 ? int.Parse(args[4]) : 1, args.Length > 5 ? int.Parse(args[5]) : 777); return 0; }
         if (args.Length > 0 && args[0] == "scenes") { Directory.CreateDirectory(dir); foreach (var id in ParkGames.Ids) Scene(id, dir); return 0; }
         Directory.CreateDirectory(dir);
         var games = args.Length > 2 ? args.Skip(2).ToArray() : ParkGames.Ids;
@@ -161,6 +163,52 @@ public static partial class Program
         Append(sb, list);
         sb.Append("</svg>");
         File.WriteAllText(Path.Combine(dir, id + ".svg"), sb.ToString());
+    }
+
+    // ---- a card's scene (park cards): the game's world alone, only the fruit, pet and snack squishies (one other here and there: the easter egg)
+    static readonly string[] FPS = { "mittens", "bao", "peachy", "choco", "biscuit", "kiwi", "boba", "lemmy", "mallow", "poppy", "berri", "dunkie", "bunbun", "duchess", "avo", "melo", "nibbles", "pina", "prickle", "quill", "scoop", "waffles", "frybo", "chefbun", "tutti", "pitaya", "shelly", "mamapaws" };
+    static void Poster(string id, string dir, double secs, int level, int seed)
+    {
+        _now = 1000;
+        ParkCanvas.Poster = true;
+        var game = ParkGames.Make(id);
+        switch (game)
+        {
+            case HugGame hg: hg.TestOnly("peachy", "mittens", "pip", "bao", "kiwi", "choco", "poppy", "dunkie", "berri", "mallow", "bunbun", "duchess", "boba"); break;
+            case GuessGame gg: gg.TestOnly(FPS); break;
+            case SeesawGame sg: sg.TestOnly("mittens", "bao", "peachy", "choco", "biscuit", "kiwi", "boba", "lemmy", "mallow", "poppy", "berri", "dunkie", "bunbun"); break;
+            case LiftGame lg: lg.TestOnly("mittens", "bao", "peachy", "choco", "biscuit", "kiwi", "boba", "lemmy", "mallow", "poppy", "berri", "dunkie", "bunbun", "duchess"); break;
+            case SqueezeGame _: SqueezeGame.TestRunner = "mittens"; break;
+        }
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => seed };
+        v.Open(); v.Play();
+        if (level > 1) v.Run.Level = level;
+        var rng = new Random(5);
+        int frames = secs > 0 ? (int)(secs * 60) : SceneAt[id];
+        // POSTER_EVERY=n: also a picture every n frames on the way (<id>-<frame>.svg), to choose the moment
+        int every = int.TryParse(Environment.GetEnvironmentVariable("POSTER_EVERY"), out int pe) ? pe : 0;
+        void Out(string name)
+        {
+            var c = new ParkCanvas(); var list = new List<ScreenPiece>();
+            c.Begin(list, SquishSquad.Vector.Affine.Translate(140, 0), 1, null);
+            game.Draw(c); if (Rigs) SyncRigs(list);
+            var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"1560\" height=\"720\" viewBox=\"0 0 1560 720\">");
+            Append(sb, list);
+            sb.Append("</svg>");
+            File.WriteAllText(Path.Combine(dir, name + ".svg"), sb.ToString());
+        }
+        // Squish Elevator: a full building (more squishies waiting on every floor, the teddy among them: the easter egg)
+        string[] liftKeys = { "mittens", "bao", "peachy", "choco", "biscuit", "kiwi", "boba", "lemmy", "mallow", "poppy", "berri", "dunkie", "bunbun", "duchess" };
+        void Fill(LiftGame lg)
+        {
+            lg.TestOnly("teddy"); lg.TestSpawn(2, 0, 1, true, null);
+            lg.TestOnly(liftKeys);
+            lg.TestSpawn(0, 3, 2, false, null); lg.TestSpawn(1, 4, 1, true, null); lg.TestSpawn(1, 0, 2, false, null); lg.TestSpawn(3, 1, 1, true, null);
+            lg.TestSpawn(3, 0, 2, false, null); lg.TestSpawn(4, 2, 1, true, null); lg.TestSpawn(4, 1, 1, false, null); lg.TestSpawn(0, 2, 1, true, null); lg.TestSpawn(2, 4, 2, false, null);
+        }
+        for (int f = 0; f < frames; f++) { if (f == 150 && game is LiftGame lg0) Fill(lg0); if (!v.TwistUp) Bot(id, game, v, rng, f, true); Frames(v, 1); if (every > 0 && f % every == 0 && f > 0) Out(id + "-" + f.ToString("00000")); }
+        Out(id);
+        ParkCanvas.Poster = false; SqueezeGame.TestRunner = null;
     }
 
     /// <summary>Seesaw Snooze's sleepers in rows of 8 on a level plank (their caps), weight 2, and a row of heavy ones.</summary>

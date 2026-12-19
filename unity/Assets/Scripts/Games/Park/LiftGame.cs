@@ -130,7 +130,7 @@ namespace SquishSquad.Games.Park
             if (sl < 0 && sr < 0) return null;
             bool L = left ?? (sl >= 0 && sr >= 0 ? R.Chance(0.5) : sl >= 0);
             if (L && sl < 0) L = false; if (!L && sr < 0) L = true;
-            var keys = new List<string>(); foreach (var k in POOL) if (!_pax.Exists(p => p.Key == k && p.Mode != "gone")) keys.Add(k);
+            var keys = new List<string>(); foreach (var k in _only ?? POOL) if (!_pax.Exists(p => p.Key == k && p.Mode != "gone")) keys.Add(k);
             if (keys.Count == 0) return null;
             int piece = 0; while (_pax.Exists(q => q.Piece == piece)) piece++;
             // the kind it is: one of a pair (from PairLevel), or in a hurry (from HurryLevel)
@@ -380,7 +380,7 @@ namespace SquishSquad.Games.Park
             c.Svg("dl", "ldoor", 78, 76, () => door, car * Affine.Translate(14 - dx, 28), dop, 2);
             c.Svg("dr", "ldoor", 78, 76, () => door, car * Affine.Translate(CAR_W - 14 - 78 + dx, 28), dop, 2);
             int load = Load();
-            c.Ui("meter", ParkCanvas.K("lmeter", load), 112, 26, load, (s, load) =>
+            if (!ParkCanvas.Poster) c.Ui("meter", ParkCanvas.K("lmeter", load), 112, 26, load, (s, load) =>
             {
                 s.Box(0, 0, 112, 26, new BoxStyle { Background = Brown, Radius = 999, BorderWidth = 2.5f, BorderColor = "#ffffff" });
                 var sb = new System.Text.StringBuilder();
@@ -390,7 +390,7 @@ namespace SquishSquad.Games.Park
                 return s;
             }, car * Affine.Translate(CAR_W / 2 - 56, -15), 1, 3);
             // the plaques: who's waiting, where the lift is, riders' floors
-            for (int i = 0; i < FL; i++)
+            for (int i = 0; i < FL && !ParkCanvas.Poster; i++)
             {
                 bool wait = false, dest = false;
                 foreach (var p in _pax) if (p.Floor == i && p.Mode == "wait") { wait = true; break; }
@@ -486,7 +486,7 @@ namespace SquishSquad.Games.Park
             Pose(p, t);
             double k = p.Rk * sc;
             c.Rig(id, p.Rig, 100 * k * 1.15, at * Affine.Translate(0, bob) * Affine.Rotate(rot) * Affine.ScaleBy(sx * k, sy * k) * Affine.Translate(-(p.Bx.x + p.Bx.w / 2), -(p.Bx.y + p.Bx.h)));
-            if (p.Mode == "out" || p.Mode == "grump") return;
+            if (p.Mode == "out" || p.Mode == "grump" || ParkCanvas.Poster) return;
             // its bubble: the floor it wants, ringed by its patience
             bool small = ride;
             double s = small ? 28 : 44;
@@ -580,6 +580,9 @@ namespace SquishSquad.Games.Park
         /// <summary>(tests) The ideas' videos: a level with nothing turning up by itself, squishies put down by hand, the lift
         /// sent, the one waiting longest here boarded, a floor closed.</summary>
         public void TestSetup(int level) { Reset(); R.Level = level; _hold = true; }
+        string[] _only;
+        /// <summary>(tools/unity/park-games poster) The squishies that come to ride (instead of the pool's).</summary>
+        public void TestOnly(params string[] keys) => _only = keys;
         public void TestSpawn(int floor, int dest, int w, bool left, string kind) => Spawn(floor, dest, w, left, true, kind);
         public void TestSend(int f) => Send(f);
         public void TestBoard() => Key("space");
