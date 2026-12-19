@@ -655,11 +655,18 @@ ${[...init, ...body].join('\n')}
     for (const s of stmts) if (!s.isFunctionDeclaration()) out.push(this.stmt(s));
     return out.join('\n');
   }
+  // (JSC_LINES=1, a desktop measuring build: the bytes each statement made, its calls' own statements' not counted, Gen.Ln)
+  ln(p, code) {
+    if (!LINES) return code;
+    const l = p.node.loc ? p.node.loc.start : { line: 0, column: 0 };
+    LSITES.push(`${this.name}:${l.line}:${l.column}`);
+    return `${code}${/[;}]\s*$/.test(code) ? '' : ';'}\nLn.L(${LSITES.length - 1});`;
+  }
   stmt(p) {
     const n = p.node;
     switch (n.type) {
-      case 'ExpressionStatement': return this.exprStmt(p.get('expression'));
-      case 'VariableDeclaration': return this.varDecl(p);
+      case 'ExpressionStatement': return this.ln(p, this.exprStmt(p.get('expression')));
+      case 'VariableDeclaration': return this.ln(p, this.varDecl(p));
       case 'FunctionDeclaration': return '';
       case 'ReturnStatement': {
         const fr = this.fnStack[this.fnStack.length - 1];
@@ -1384,6 +1391,7 @@ const MATH = {
 
 const COUNT = process.env.JSC_COUNT === '1', SITES = [];
 const PROF = process.env.JSC_PROF === '1', PSITES = [];
+const LINES = process.env.JSC_LINES === '1', LSITES = [];
 const COUNT_CALLS = new Set(['map', 'filter', 'slice', 'concat', 'split', 'join', 'toFixed', 'replace', 'flatMap', 'fill', 'reverse', 'sort']);
 export function compileScript(name, src) {
   return new Compiler(name, src).compile();
@@ -1434,6 +1442,19 @@ ${classes.map(([n, c]) => `            (${csStr(n)}, ${c}.Run),`).join('\n')}
   fs.writeFileSync(path.join(outDir, 'Scripts.cs'), list);
   if (COUNT) { fs.writeFileSync(path.join(outDir, 'sites.json'), JSON.stringify(SITES)); fs.writeFileSync(path.join(outDir, 'Cnt.cs'), `namespace SquishSquad.Creatures.Js.Gen { public static class Cnt { public static readonly long[] N = new long[${SITES.length}]; public static bool On; public static V A(int i, V v) { if (On) N[i]++; return v; } } }
 `); written.add('Cnt.cs'); }
+  if (LINES) { fs.writeFileSync(path.join(outDir, 'Ln.cs'), `namespace SquishSquad.Creatures.Js.Gen {
+  // (JSC_LINES=1) each statement's own allocated bytes and runs, while On
+  public static class Ln {
+    public static readonly long[] B = new long[${LSITES.length}], C = new long[${LSITES.length}];
+    static long _last; static bool _on;
+    public static bool On { get => _on; set { _on = value; _last = System.GC.GetAllocatedBytesForCurrentThread(); } }
+    public static void L(int i) { if (!_on) return; long b = System.GC.GetAllocatedBytesForCurrentThread(); B[i] += b - _last; C[i]++; _last = b; }
+    public static readonly string[] Names = {
+${LSITES.map((x) => csStr(x)).join(',\n')}
+    };
+  }
+}
+`); written.add('Ln.cs'); }
   if (PROF) { fs.writeFileSync(path.join(outDir, 'prof-sites.json'), JSON.stringify(PSITES)); fs.writeFileSync(path.join(outDir, 'Prof.cs'), `namespace SquishSquad.Creatures.Js.Gen {
   // (JSC_PROF=1) each compiled function's calls, time in it (inclusive: its outermost calls) and its own (minus the
   // compiled functions it called), Stopwatch ticks, while On; Names from prof-sites.json

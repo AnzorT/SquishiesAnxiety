@@ -12,15 +12,7 @@ static partial class Program
     static int AllocAll(string[] args)
     {
         string move = args.Length > 1 ? args[1] : "dance";
-        string[] keys;
-        if (args.Length > 2) keys = args[2..];
-        else
-        {
-            var roster = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "../../../webgame/test/out/unity-webgame/app/roster.js"));
-            var m = Regex.Match(roster, @"__SQUISH_ROSTER_KEYS = \[([^\]]*)\]");
-            var l = new List<string>(); foreach (Match k in Regex.Matches(m.Groups[1].Value, "\"([^\"]+)\"")) l.Add(k.Groups[1].Value);
-            keys = l.ToArray();
-        }
+        var keys = args.Length > 2 ? args[2..] : RosterKeys();
         var rows = new List<(string key, double kb)>();
         foreach (var k in keys)
         {
@@ -38,5 +30,13 @@ static partial class Program
         rows.Sort((a, b) => b.kb.CompareTo(a.kb));
         foreach (var (key, kb) in rows) Console.WriteLine($"{kb,8:0.0} KB  {key}");
         return 0;
+    }
+
+    static string[] RosterKeys()
+    {
+        var roster = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "../../../webgame/test/out/unity-webgame/app/roster.js"));
+        var m = Regex.Match(roster, @"__SQUISH_ROSTER_KEYS = \[([^\]]*)\]");
+        var l = new List<string>(); foreach (Match k in Regex.Matches(m.Groups[1].Value, "\"([^\"]+)\"")) l.Add(k.Groups[1].Value);
+        return l.ToArray();
     }
 }
