@@ -40,15 +40,21 @@ namespace SquishSquad.Vector.Gpu
             int tw = (w + nx - 1) / nx, th = (h + ny - 1) / ny;
             for (int y = 0; y < h; y += th)
                 for (int x = 0; x < w; x += tw)
-                {
-                    int cw = Math.Min(tw, w - x), ch = Math.Min(th, h - y);
-                    var box = new Box { X0 = ox + x - p.Gutter, Y0 = oy + y - p.Gutter, X1 = ox + x + cw + p.Gutter, Y1 = oy + y + ch + p.Gutter };
-                    double work = 0;
-                    foreach (var n in scene.Root.Children) work += VectorRenderer.Work(n, box);
-                    // (nothing there: the target is cleared first, BakeJob)
-                    if (work > 0) p.Tiles.Add((x, y, cw, ch, work + 150000));
-                }
+                    p.Add(scene, x, y, Math.Min(tw, w - x), Math.Min(th, h - y));
             return p;
+        }
+
+        // a tile (round 6: its quarters, as small as 112 px, were tried for the Dance Room's floor and the yard's back layer:
+        // a quarter cost about what the whole tile did on the Galaxy A16, 88 tiles instead of 20, the Dance Room 6 -> 42
+        // frames missed: a tile's cost there is its layers' and filters' passes, not its px; reverted)
+        void Add(SvgScene scene, int x, int y, int cw, int ch)
+        {
+            var box = new Box { X0 = X0 + x - Gutter, Y0 = Y0 + y - Gutter, X1 = X0 + x + cw + Gutter, Y1 = Y0 + y + ch + Gutter };
+            double work = 0;
+            foreach (var n in scene.Root.Children) work += VectorRenderer.Work(n, box);
+            // (nothing there: the target is cleared first, BakeJob)
+            if (work <= 0) return;
+            Tiles.Add((x, y, cw, ch, work + 150000));
         }
     }
 
@@ -72,6 +78,28 @@ namespace SquishSquad.Vector.Gpu
             {
                 var was = RenderTexture.active; RenderTexture.active = _to; GL.Clear(false, true, Color.clear); RenderTexture.active = was;
             }
+            long t0 = SquishSquad.App.PerfLab.Log ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; int from = _next; double asked = work;
+            try { return Steps(vr, work); }
+            finally
+            {
+                // (round 6: a step over 30 ms said, with its tiles and their work, to see what the work estimate misses)
+                if (t0 != 0)
+                {
+                    double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    if (ms > 30)
+                    {
+                        var sb = new System.Text.StringBuilder();
+                        sb.Append("[Perf] bake step ").Append(ms.ToString("0")).Append(" ms: ").Append(_to.name).Append(' ').Append(_to.width).Append('x').Append(_to.height)
+                          .Append(", tiles ").Append(from).Append("..").Append(_next - 1).Append(" of ").Append(_plan.Tiles.Count).Append(", slice ").Append((asked / 1e6).ToString("0.0")).Append("M:");
+                        for (int i = from; i < _next && i < from + 8; i++) { var t = _plan.Tiles[i]; sb.Append(' ').Append(t.w).Append('x').Append(t.h).Append(' ').Append((t.work / 1e6).ToString("0.0")).Append('M'); }
+                        Debug.Log(sb.ToString());
+                    }
+                }
+            }
+        }
+
+        bool Steps(VectorRenderer vr, double work)
+        {
             while (!Done)
             {
                 var t = _plan.Tiles[_next++];
