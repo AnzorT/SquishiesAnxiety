@@ -380,6 +380,17 @@ namespace SquishSquad.App
         public static bool TileAsync = true;
         /// <summary>pickahead=0: the yard games' CHOOSE & GO screen drawn as PLAY opens it, as before round 6 (YardScreen.Prepare).</summary>
         public static bool PickAhead = true;
+        /// <summary>prepspread=0: a yard game's layers (read, drawn), HUD and CHOOSE & GO screen all begun in the first frame behind the sheet, as before
+        /// round 6 (YardScreen.Prepare).</summary>
+        public static bool PrepSpread = true;
+        /// <summary>gapsay=1: each element of Slide & Splash's world that went from the screen, by name (YardSprites, "[yardgone]").</summary>
+        public static bool GapSay;
+        /// <summary>halfshown=1: a part of Slide's world counted as shown from its first tiles, the old picture of it let go then, as before round 6.</summary>
+        public static bool HalfShown;
+        /// <summary>bigturn=1: a chunk of Slide's hill drawn under its turn among its neighbours instead of its own name, as before round 6.</summary>
+        public static bool BigTurn;
+        /// <summary>younglog=1: a new element of Slide's world of 500-1200 chars (its logs) moving till it has settled, as before round 6.</summary>
+        public static bool YoungLog;
         /// <summary>blankskip=0: a house piece with nothing in it drawn as a whole-view clear picture, as before round 6 (HouseRoomView.LayerDraw).</summary>
         public static bool BlankSkip = true;
         /// <summary>hiddenskip=0: a yard game's big hidden elements read and drawn (to nothing) each frame, as before round 6
@@ -742,12 +753,17 @@ namespace SquishSquad.App
                         case "mainnice": MainNice = (int)x; break;
                         case "vsync": VSync = (int)x; break;
                         case "worldtiles": WorldTiles = x != 0; break;
+                        case "younglog": YoungLog = x != 0; break;
+                        case "bigturn": BigTurn = x != 0; break;
+                        case "halfshown": HalfShown = x != 0; break;
+                        case "gapsay": GapSay = x != 0; break;
                         case "yardkeep": YardKeep = x != 0; break;
                         case "youngsmall": YoungSmall = x != 0; break;
                         case "stillsprites": StillSprites = x != 0; break;
                         case "borngroup": BornGroup = x != 0; break;
                         case "blankskip": BlankSkip = x != 0; break;
                         case "pickahead": PickAhead = x != 0; break;
+                        case "prepspread": PrepSpread = x != 0; break;
                         case "tileasync": TileAsync = x != 0; break;
                         case "clipbox": ClipBox = x != 0; break;
                         case "hiddenskip": HiddenSkip = x != 0; break;

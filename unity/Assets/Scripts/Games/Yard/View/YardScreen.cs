@@ -230,11 +230,11 @@ namespace SquishSquad.Games.Yard.View
             var id = _opening; _opening = null;
             if (o == 2) { Debug.LogWarning("[YardScreen] the yard games can't run"); try { YardJs.Close(); } catch (Exception) { } ClearCover(); OpenPage(); return; }
             StageOn();
-            _game = id; _staged = true; _preparing = true; _stagedFrames = 0; _prepared = 0;
+            _game = id; _staged = true; _preparing = true; _stagedFrames = 0; _prepared = 0; _prepPart = 0;
             _gm = new YardGameModel(_w / pk, _h / pk);
             Started?.Invoke();
         }
-        int _stagedFrames, _prepared;
+        int _stagedFrames, _prepared, _prepPart;
         bool _preparing;
 
         void EndGame()
@@ -351,14 +351,19 @@ namespace SquishSquad.Games.Yard.View
             {
                 int order = O;
                 Show("frame-play", _gm.Frame("#eaf7ff"), O - 5);
-                DrawStage(g, ref order);
+                // (round 6, 2026-12-19: its first four frames each begin one part more: the layers' markup read (kept for the next
+                //  frames), the layers drawn, the game's HUD, the CHOOSE & GO screen. All in the first one was a frame of 100-250 ms
+                //  behind Slide & Splash's and Bounce Up's sheets on the Galaxy A16)
+                int part = SquishSquad.App.PerfLab.PrepSpread ? _prepPart++ : 3;
+                DrawStage(g, ref order, part == 0);
                 foreach (var c in _crs.Values) if (c.Root != null) c.Root.SetActive(false);
                 _sprites?.HideAll();
                 var phase = u.Phase; var sheet = u.IntroSheet;
                 u.Phase = "play"; u.IntroSheet = null;
                 int n = 0;
                 _gm.Behind = true;   // (the sheet's pop and the score's bump keep their clocks)
-                foreach (var d in _gm.Draw(u, now))
+                long p2 = SquishSquad.App.PerfLog.Mark();
+                if (part >= 2) foreach (var d in _gm.Draw(u, now))
                 {
                     // (not the pieces the sheet shows itself: theirs are as they are)
                     var id = Head(d.Key);
@@ -366,9 +371,10 @@ namespace SquishSquad.Games.Yard.View
                     Show(id, d, O + 1000 + n++);
                 }
                 u.Phase = phase; u.IntroSheet = sheet;
+                SquishSquad.App.PerfLog.Add("yard: prepared hud", p2); p2 = SquishSquad.App.PerfLog.Mark();
                 // (round 6, 2026-12-19: and the CHOOSE & GO screen PLAY opens, on the games that have one: its card was parsed and
                 //  drawn whole in the tap's frame, ~73 ms of the Galaxy A16's main thread and ~64 ms of GPU)
-                if (SquishSquad.App.PerfLab.PickAhead && !_gm.Picking && YardGameModel.HasChoices(u))
+                if (part >= 3 && SquishSquad.App.PerfLab.PickAhead && !_gm.Picking && YardGameModel.HasChoices(u))
                 {
                     _gm.Picking = true;
                     foreach (var d in _gm.Draw(u, now))
@@ -378,13 +384,14 @@ namespace SquishSquad.Games.Yard.View
                         Show(id, d, O + 1000 + n++);
                     }
                     _gm.Picking = false;
+                    SquishSquad.App.PerfLog.Add("yard: prepared choose & go", p2);
                 }
                 _gm.Behind = false;
                 // (2026-12-08: with moving pictures, till its elements count as still: a new one counts as changing for
                 //  YardSprites.Settle frames, and 4 frames drew every run under its changing key, so PLAY's first frame found
                 //  none of its still runs drawn (Hoop Climb: 8 pictures as big as the frame, 0.5-0.6 s of the A15's at each PLAY))
                 int need = _sprites != null ? YardSprites.Settle + 3 : 3;
-                if (!_pending && !YardWorldPic.Missing && !YardSprites.Pending && ++_prepared > need) _preparing = false;   // (all of it there)
+                if (part >= 3 && !_pending && !YardWorldPic.Missing && !YardSprites.Pending && ++_prepared > need) _preparing = false;   // (all of it there)
             }
             catch (Exception e) { Debug.LogWarning("[YardScreen] prepare: " + e); _preparing = false; }
             finally { _hold = false; YardSprites.Held = false; if (_gm.Behind) _gm.Picking = false; _gm.Behind = false; }
@@ -404,7 +411,8 @@ namespace SquishSquad.Games.Yard.View
         readonly HashSet<object> _seen = new HashSet<object>();
         readonly List<object> _gone = new List<object>();
         readonly DomKeep _keep = new DomKeep();   // (the layers' elements' markup, written again as they change)
-        void DrawStage(YardGeom g, ref int order)
+        // (`read`: only their markup, kept for the frames after)
+        void DrawStage(YardGeom g, ref int order, bool read = false)
         {
             long p1 = SquishSquad.App.PerfLog.Mark();
             if (Time.frameCount % 300 == 0) _keep.Trim(Time.frameCount, 300);
@@ -468,6 +476,7 @@ namespace SquishSquad.Games.Yard.View
             _defsSeen.Clear(); _defsSeen.AddRange(_defsNow);
             string defsAll = _defsAll;
             SquishSquad.App.PerfLog.Add("yard: layers' markup", p1);
+            if (read) return;
             _seen.Clear();
             long p2 = SquishSquad.App.PerfLog.Mark();
             for (int i = 0; i < stage.Count; i++)

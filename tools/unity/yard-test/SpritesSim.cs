@@ -65,6 +65,7 @@ static partial class Program
         }
         _finger.WriteLine($"{f} {layer} {n} pictures {chars} chars {h:x16}");
     }
+    static readonly int SegsAt = int.TryParse(Environment.GetEnvironmentVariable("YARD_SEGS"), out var sa) ? sa : -1;
     static int SpritesSim(double kmh, int frames, bool keep)
     {
         SquishSquad.App.PerfLab.YardKeep = keep;
@@ -139,6 +140,13 @@ static partial class Program
                 var wl = typeof(YardSprites).GetField("_worlds", bf)?.GetValue(sprites) as System.Collections.IDictionary;
                 if (wl != null) foreach (System.Collections.DictionaryEntry e in wl) { var w = e.Value as YardWorldPic; if (w?.Src != null && w.Src.Contains(Find)) { Console.WriteLine($"    f{landF} world {e.Key} used={w.Used} on={w.Visible} blank={w.Blank} {w.Src.Length} ch"); if (Environment.GetEnvironmentVariable("YARD_DUMP") is string dd) System.IO.File.WriteAllText(System.IO.Path.Combine(dd, "f" + landF + "-" + ((string)e.Key).Replace(":", "_").Replace("#", "_") + ".txt"), w.Src + "\n-----DEFS-----\n" + w.SrcDefs); } }
             }
+            // (YARD_SEGS=<frame>: every still picture of the world at that frame: its key, elements, chars)
+            if (SegsAt == f)
+            {
+                var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public;
+                var wl = typeof(YardSprites).GetField("_worlds", bf).GetValue(sprites) as System.Collections.IDictionary;
+                foreach (System.Collections.DictionaryEntry e in wl) { var w = (YardWorldPic)e.Value; if (w.Used == f) Console.WriteLine($"    world {e.Key}: {w.NowIds?.Length} elements {(w.NowIds == null ? "" : string.Join(",", w.NowIds.Take(12)))}, {w.Src?.Length} ch"); }
+            }
             if (!land && f % 300 == 0)
             {
                 Console.WriteLine($"  {f,5} {ph,-6} new world pictures {newPics,4}, tiles drawn {tilesDrawn,4} ({tilesDrawn / 300.0:0.0} a frame), a tile late in {late,3} frames, tiles alive max {maxLive,4} (~{maxLive} MB), pictures made {SquishSquad.Ui.UiPiece.Made,4} so far, redrawn {picDraws,4} ({picPx / 1e6:0.0} Mpx), shapes thread behind {YardWorldPic.QueueMs:0} ms, YardSprites {frameMs / 300:0.0} ms a frame (worst {worstMs:0}) on the PC; allocated a frame: step {aStep / 300 / 1024} KB, stage read {aRead / 300 / 1024} KB, YardSprites {aCut / 300 / 1024} KB");
@@ -172,7 +180,7 @@ namespace UnityEngine
 
 namespace SquishSquad.App
 {
-    public static class PerfLab { public static bool WorldTiles = true, YardKeep = true, YoungSmall = Environment.GetEnvironmentVariable("YARD_YOUNG") != "0", StillSprites = Environment.GetEnvironmentVariable("YARD_OWN") != "0"; public static int TileKeep = int.TryParse(Environment.GetEnvironmentVariable("YARD_TILEKEEP"), out var k) ? k : 30;
+    public static class PerfLab { public static bool HalfShown = Environment.GetEnvironmentVariable("YARD_HALF") == "1"; public static bool BigTurn = Environment.GetEnvironmentVariable("YARD_BIGTURN") == "1"; public static bool YoungLog = Environment.GetEnvironmentVariable("YARD_YOUNGLOG") == "1"; public static bool GapSay = Environment.GetEnvironmentVariable("YARD_GAPSAY") == "1"; public static bool WorldTiles = true, YardKeep = true, YoungSmall = Environment.GetEnvironmentVariable("YARD_YOUNG") != "0", StillSprites = Environment.GetEnvironmentVariable("YARD_OWN") != "0"; public static int TileKeep = int.TryParse(Environment.GetEnvironmentVariable("YARD_TILEKEEP"), out var k) ? k : 30;
         public static bool MoveGrow = Environment.GetEnvironmentVariable("YARD_MOVEGROW") == "1";
         public static bool BornGroup = Environment.GetEnvironmentVariable("YARD_BORN") != "0";
         public static bool HiddenSkip = Environment.GetEnvironmentVariable("YARD_HIDDEN") != "0", RunKeep = Environment.GetEnvironmentVariable("YARD_RUNKEEP") != "0";
@@ -191,7 +199,7 @@ namespace SquishSquad.Ui
         public static UiPiece Create(UnityEngine.Transform root, string name, int order) { Made++; return new UiPiece { _name = name }; }
         public static int SayFrom = int.TryParse(Environment.GetEnvironmentVariable("YARD_SAYDRAW"), out var sf) ? sf : int.MaxValue;
         string _name;
-        public bool Crop, CropCut, Visible, ToCome; public Affine Transform; public float Opacity, ClipRadius; public int Order; public UnityEngine.Vector4 ClipRect;
+        public bool Crop, CropCut, Visible, ToCome, Busy; public Affine Transform; public float Opacity, ClipRadius; public int Order; public UnityEngine.Vector4 ClipRect;
         public UnityEngine.GameObject gameObject = new UnityEngine.GameObject();
         string _m; float _w, _h; public string M => _m; public float W => _w; public float H => _h;
         public void SetSvg(string markup, float w, float h, float margin) { if (markup == _m && w == _w && h == _h) return; _m = markup; _w = w; _h = h; Draws++; DrawPx += (long)(w * PxPerDp * h * PxPerDp);
@@ -208,7 +216,7 @@ namespace SquishSquad.Games.Yard.View
         const int T = 512, Gutter = 2, In = T - 2 * Gutter;
         public static int Drawn; public const int Budget = 3; public static bool Missing;
         public static void DropSpares() { }   // (round 6: the phone keeps 24 tiles for reuse; nothing here)
-        public static bool HoldSwap; public static int HeldCount;
+        public static bool HoldSwap; public static int HeldCount; public static bool Late, LateNow;
         const int HoldMax = 20;
         // (the sim's) the clock, the shapes thread's queue, counts
         public static double SimNowMs;
@@ -227,6 +235,7 @@ namespace SquishSquad.Games.Yard.View
         public bool Shows(int id) => _now != null && _now.Ids != null && Array.IndexOf(_now.Ids, id) >= 0;
         public int[] NowIds => _now?.Ids;
         public bool Visible => _on;
+        public string Why() => _next == null ? "no next set" : !_next.Ready ? "shapes being made" : "tiles to come, " + _next.Tiles.Count + " there, held " + _held;
         static readonly bool Say = Environment.GetEnvironmentVariable("YARD_SAYNEW") == "1";
         public YardWorldPic(UnityEngine.Transform root, string name) { NewCount++; if (Say && UnityEngine.Time.frameCount > 600 && UnityEngine.Time.frameCount < 640) Console.WriteLine($"    new @{UnityEngine.Time.frameCount}: {name}"); }
 
@@ -287,8 +296,8 @@ namespace SquishSquad.Games.Yard.View
             if (x1 > x0 && y1 > y0)
                 for (int y = Floor(y0 / In); y <= Floor(y1 / In); y++)
                     for (int x = Floor(x0 / In); x <= Floor(x1 / In); x++)
-                        if (!Have(s, x, y, now, Drawn < Budget)) all = false;
-            if (Drawn < Budget)
+                        if (!Have(s, x, y, now, Drawn < (SquishSquad.App.PerfLab.HalfShown ? Budget : 2 * Budget))) { all = false; LateNow = true; }
+            if (Drawn < Budget && (!Late || SquishSquad.App.PerfLab.HalfShown))
             {
                 double ax0 = Math.Max(vis.X0 * s.S0 - In, s.Box.X0 - 2), ay0 = Math.Max(vis.Y0 * s.S0 - In * 0.5, s.Box.Y0 - 2), ax1 = Math.Min(vis.X1 * s.S0 + In, s.Box.X1 + 2), ay1 = Math.Min(vis.Y1 * s.S0 + In * 0.5, s.Box.Y1 + 2);
                 for (int y = Floor(ay0 / In); ax1 > ax0 && y <= Floor(ay1 / In) && Drawn < Budget; y++)

@@ -26,8 +26,13 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>Tiles drawn this frame, of all the pictures (YardSprites starts it again each frame).</summary>
         public static int Drawn;
         public const int Budget = 3;
+        // (round 6, 2026-12-19: twice that for tiles in view, which are late seldom now: the camera shaken by a bump showed a strip more)
+        static int InView => SquishSquad.App.PerfLab.HalfShown ? Budget : 2 * Budget;
         /// <summary>Whether a tile in view (of any picture) is still to be drawn this frame.</summary>
         public static bool Missing;
+        /// <summary>(round 6, 2026-12-19) a tile in view didn't fit in the last frame's budget: none are drawn ahead of the view in
+        /// this one, so that the pictures walked later get theirs (YardSprites.EndFrame). PerfLab halfshown=1: as before.</summary>
+        public static bool Late, LateNow;
 
         // one set: the shapes at a scale, and its tiles
         sealed class Set
@@ -58,6 +63,8 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>Its shown set's elements (null: none yet).</summary>
         public int[] NowIds => _now?.Ids;
         public bool Visible => _go != null && _go.activeSelf;
+        /// <summary>(PerfLab gapsay) its next set: being made, or its tiles being drawn.</summary>
+        public string Why() => _next == null ? "no next set" : !_next.Ready ? "shapes being made, " + Jobs.Count + " in line" : _next.Failed ? "failed" : "tiles to come, " + _next.Tiles.Count + " there, held " + _held;
         /// <summary>(YardSprites) the markup and the layer's defs it was given last, and what it uses of them.</summary>
         public string Src, SrcDefs, DefsUsed;
         readonly Transform _root;
@@ -195,9 +202,9 @@ namespace SquishSquad.Games.Yard.View
             if (x1 > x0 && y1 > y0)
                 for (int y = Floor(y0 / In); y <= Floor(y1 / In); y++)
                     for (int x = Floor(x0 / In); x <= Floor(x1 / In); x++)
-                        if (!Have(s, x, y, now, Drawn < Budget)) { all = false; Missing = true; }
+                        if (!Have(s, x, y, now, Drawn < InView)) { all = false; Missing = true; LateNow = true; }
             // a tile's width round it, ahead of the camera (what's left of the frame's budget)
-            if (Drawn < Budget)
+            if (Drawn < Budget && (!Late || SquishSquad.App.PerfLab.HalfShown))
             {
                 double ax0 = Math.Max(vis.X0 * s.S0 - In, s.Box.X0 - 2), ay0 = Math.Max(vis.Y0 * s.S0 - In * 0.5, s.Box.Y0 - 2), ax1 = Math.Min(vis.X1 * s.S0 + In, s.Box.X1 + 2), ay1 = Math.Min(vis.Y1 * s.S0 + In * 0.5, s.Box.Y1 + 2);
                 for (int y = Floor(ay0 / In); ax1 > ax0 && y <= Floor(ay1 / In) && Drawn < Budget; y++)
