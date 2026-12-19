@@ -117,6 +117,19 @@ namespace SquishSquad.Games.Feed
             if (deg != 0) s.Close();
         }
 
+        /// <summary>The platter (FeedView's: cream, the plates' track, the caramel band, the brown rim) round (cx, cy), the
+        /// plates' ring `ring` across from it.</summary>
+        static void Platter(UiSvg s, float cx, float cy, float ring)
+        {
+            float R = ring + 13 + 7;
+            void Disc(float r, float dy, BoxStyle st) => s.Box(cx - r, cy + dy - r, 2 * r, 2 * r, st);
+            Disc(R, 2, new BoxStyle { Background = "rgba(91,58,41,0.18)", Radius = 999 });
+            Disc(R, 0, new BoxStyle { Gradient = new[] { "#fffdf8", "#f6ead8" }, Radius = 999 });
+            Disc(ring + 16, 0, new BoxStyle { Radius = 999, BorderWidth = 32, BorderColor = "#f1e2cb" });
+            Disc(R - 1.2f, 0, new BoxStyle { Radius = 999, BorderWidth = 4, BorderColor = "#e4bf93" });
+            Disc(R, 0, new BoxStyle { Radius = 999, BorderWidth = 1.5f, BorderColor = "#c99b6d" });
+        }
+
         /// <summary>A plate (FeedView's: white, its brown rim and inner ring) `d` across, centred on (x, y).</summary>
         static void Plate(UiSvg s, float x, float y, float d)
         {
@@ -198,16 +211,17 @@ namespace SquishSquad.Games.Feed
             HowToArt.Hand(s, 81, 50, 24, -10, true);
         }, true);
 
-        // the squishy among the plates, a fish lifted off its plate and dragged to it
+        // the squishy by the platter (2026-12-19: the foods ride a platter at the left edge, FeedView's), a fish lifted off
+        // its plate and dragged to it
         static string DragPic(float w, float h) => Pic(w, h, s =>
         {
             const float cx = 112;
             Body(s, Eater, cx, Floor, 46, pose: "want");
-            Plate(s, 26, 34, 26); Food(s, "apple", 26, 33, 16);
-            Plate(s, 26, 72, 26);
-            Plate(s, 166, 34, 26); Food(s, "pizza", 166, 33, 17);
-            Plate(s, 166, 72, 26); Food(s, "banana", 166, 71, 17);
-            HowToArt.Arc(s, 32, 64, cx - 22, 60, 14, HowToArt.Orange, true, 2.4f);
+            Platter(s, -22, 58, 58);
+            Plate(s, 26, 26, 26); Food(s, "apple", 26, 25, 16);
+            Plate(s, 36, 58, 26);
+            Plate(s, 26, 90, 26); Food(s, "banana", 26, 89, 17);
+            HowToArt.Arc(s, 42, 63, cx - 22, 60, 14, HowToArt.Orange, true, 2.4f);
             Food(s, "fish", 64, 46, 24, -12);
             HowToArt.Hand(s, 66, 52, 24, -16);
         });

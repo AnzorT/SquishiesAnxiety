@@ -150,9 +150,9 @@ static partial class Program
         flow.Back(); Run(600);
         Ok(!ov.Open && flow.Now == FeedFlowView.Page.Play, "the back closes it, the game stays");
         // a meal under way: the "?" waits (nothing of the meal runs on under the card)
-        var (fx, fy) = game.SlotAt(3);
+        var (fx, fy) = game.SlotAt(Array.IndexOf(FoodLists.Foods, "carrot"));   // (one of the six in view on the platter)
         double cx = game.BoxX + game.BoxS / 2, cy = game.BoxY + game.BoxS * 0.45;
-        flow.Down((float)fx, (float)fy); flow.Move((float)cx, (float)cy); flow.Up((float)cx, (float)cy); rig.Now = "eat_cookie"; Run(200);
+        flow.Down((float)fx, (float)fy); flow.Move((float)cx, (float)cy); flow.Up((float)cx, (float)cy); rig.Now = "eat_carrot"; Run(200);
         Ok(game.Busy, "a meal under way");
         TapPiece(Help());
         Ok(!ov.Open, "the \"?\" doesn't open during a meal");

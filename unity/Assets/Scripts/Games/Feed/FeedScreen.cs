@@ -164,13 +164,13 @@ namespace SquishSquad.Games.Feed
         static readonly Dictionary<string, string> SfxPath = new Dictionary<string, string>
         {
             ["pick"] = "Audio/sfx/popOpen", ["give"] = "Audio/pop", ["love"] = "Audio/sfx/sparkle", ["no"] = "Audio/sfx/bonk",
-            ["back"] = "Audio/sfx/swoosh", ["tap"] = "Audio/sfx/blip",
+            ["back"] = "Audio/sfx/swoosh", ["tap"] = "Audio/sfx/blip", ["tick"] = "Audio/sfx/tick",   // (tick: a plate going by as the platter turns)
         };
         void Sfx(string n)
         {
             if (!SquishSquad.Audio.Sfx.EffectsOn || _au == null || !SfxPath.TryGetValue(n, out var path)) return;
             if (!_clips.TryGetValue(n, out var c)) { c = Resources.Load<AudioClip>(path); _clips[n] = c; }
-            if (c != null) _au.PlayOneShot(c, 0.8f);
+            if (c != null) _au.PlayOneShot(c, n == "tick" ? 0.35f : 0.8f);
         }
 
         void OnDisable()
