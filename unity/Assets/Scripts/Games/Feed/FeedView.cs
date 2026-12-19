@@ -309,6 +309,10 @@ namespace SquishSquad.Games.Feed
             _platR = _ringR + PlateD / 2 + 18;
             _arrowR = _ringR - PlateD / 2 - 36;
             _platW = Math.Ceiling(_pcx + _platR + 6);
+            // the creature in the middle of the room right of the platter (2026-12-19, the user picked "right" over the
+            // middle of the screen and closer to the platter): 48 % of the way from the platter's rim to the right edge
+            double rim = _pcx + _platR;
+            BoxX = rim + (_w - rim) * 0.48 - BoxS / 2;
             PlaceRing();
         }
 
