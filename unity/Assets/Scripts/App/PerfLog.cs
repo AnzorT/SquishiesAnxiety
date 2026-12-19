@@ -376,6 +376,8 @@ namespace SquishSquad.App
         /// <summary>slidebot=&lt;0..1&gt;: Slide &amp; Splash steers itself, aiming for the boosts, 1 the best (its `_bot` test hook;
         /// YardJs.Bot): a tour's ride is as fast as a good player's. 0: no.</summary>
         public static float SlideBot;
+        /// <summary>slidepace=NM: Slide &amp; Splash's pool: each friend drawn every N-th frame, the player every M-th (31 = 3 and 1; 0: its own, 3 and 2).</summary>
+        public static int SlidePace;
         /// <summary>borngroup=0: a scrolling yard game's small still things grouped by every 8th element only, as before
         /// 2026-12-09 (ones made in the same frame now stay one group up to 64: Slide's pool scene, ~40 tiled pictures, ~130
         /// tiles at 3 a frame, was blank for 1-2 s).</summary>
@@ -768,6 +770,7 @@ namespace SquishSquad.App
                         case "stillsprites": StillSprites = x != 0; break;
                         case "stamps": Stamps = x != 0; break;
                         case "slidebot": SlideBot = x; break;
+                        case "slidepace": SlidePace = (int)x; break;
                         case "borngroup": BornGroup = x != 0; break;
                         case "blankskip": BlankSkip = x != 0; break;
                         case "pickahead": PickAhead = x != 0; break;

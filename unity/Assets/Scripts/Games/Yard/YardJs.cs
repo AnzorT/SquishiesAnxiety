@@ -209,6 +209,8 @@ namespace SquishSquad.Games.Yard
             var inst = Rt.Get(cur, "inst"); if (inst.IsNullish || Rt.Get(inst, "_bot").IsNullish) return;
             Rt.Invoke(inst, "_bot", k);
         });
+        /// <summary>(measuring only, PerfLab slidepace) how often the pool's creatures are drawn (yg-slide.js pace).</summary>
+        public static void Pace(int nm) => RigThread.Run(() => Rt.Set(Rt.GlobalV, "__ygPace", (double)nm));
         /// <summary>The synth sounds asked for since the last call (YardGames.SFX's names).</summary>
         public static string[] Sfx()
         {

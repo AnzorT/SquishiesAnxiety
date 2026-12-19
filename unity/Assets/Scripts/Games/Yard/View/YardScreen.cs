@@ -119,6 +119,22 @@ namespace SquishSquad.Games.Yard.View
             if (!_clips.TryGetValue(n, out var c)) { c = Resources.Load<AudioClip>("Yard/sfx/" + n); _clips[n] = c; }
             if (c != null) _au.PlayOneShot(c, 0.8f);
         }
+        // (2026-12-19) every sound read from its file while the loading cover is up, one a frame: read when first heard, one
+        // took 290 ms of the Galaxy A16 in the middle of a ride (its file waits behind whatever else is being read)
+        static readonly string[] SfxNames = { "boing", "clang", "miss", "pop", "score", "splash", "swish", "tap", "thud", "tick", "whoosh", "win" };
+        System.Collections.IEnumerator LoadSfx()
+        {
+            foreach (var n in SfxNames)
+            {
+                if (_clips.ContainsKey(n)) continue;
+                var r = Resources.LoadAsync<AudioClip>("Yard/sfx/" + n);
+                yield return r;
+                var c = r.asset as AudioClip; if (c == null) continue;
+                _clips[n] = c;
+                if (c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();
+                yield return null;
+            }
+        }
 
         // ---------- pieces ----------
         UiPiece P(string id, int order)
@@ -201,6 +217,7 @@ namespace SquishSquad.Games.Yard.View
             catch (Exception e) { Debug.LogWarning("[YardScreen] " + id + ": " + e.Message); }
             if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); ClearCover(); OpenPage(); return; }
             _opening = id; _opened = 0;
+            StartCoroutine(LoadSfx());
             // the styles the player doesn't own: read here, on the main thread (PerfLab yardall=1: every style open too, the
             // best picked, so a tour measures the same game: Slide & Splash's Rainbow, the longest)
             var key = PlayerKey; var locks = _styles?.Invoke(id);
@@ -1057,6 +1074,7 @@ namespace SquishSquad.Games.Yard.View
                 // (measuring only, PerfLab slidekmh: Slide & Splash's ride held at a set speed, between steps)
                 if (SquishSquad.App.PerfLab.SlideKmh > 0 && _game == "slide") YardJs.HoldSpeed(SquishSquad.App.PerfLab.SlideKmh);
                 if (SquishSquad.App.PerfLab.SlideBot > 0 && _game == "slide" && Time.frameCount % 30 == 0) YardJs.Bot(SquishSquad.App.PerfLab.SlideBot);
+                if (SquishSquad.App.PerfLab.SlidePace > 0 && _game == "slide" && Time.frameCount % 30 == 0) YardJs.Pace(SquishSquad.App.PerfLab.SlidePace);
                 SquishSquad.App.PerfLog.Add("yard: tick, sfx, closed", pc);
                 // (2026-11-30: what's read of the realm first; its pictures are drawn after the next step is posted, LateUpdate)
                 UiPiece.BeginLater();

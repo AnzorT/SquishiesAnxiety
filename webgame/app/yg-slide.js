@@ -311,6 +311,8 @@
             b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (st.phase !== 'ride') return; lane(d); b.style.transform = 'translateY(0.7cqh) scale(0.92)'; setTimeout(() => { b.style.transform = ''; }, 120); });
             ['pointerup', 'pointermove', 'click', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation())); }); }
         if (pad) pad.style.display = on ? '' : 'none'; }
+      // how often the rigs are drawn (OPTIMIZATION.md): `n` friends' frames apart, taking turns, yours `m` (moving and turning go on every frame); 0: the friends held still
+      let warm = 0; function pace(n, m) { const P = window.__ygPace; if (n && P) { n = Math.floor(P / 10); m = P % 10; } friends.forEach((f, i) => { const I = f.c.I; if (I) { I.sqHold = !n; I.sqEvery = n || 2; I.sqK = i; } }); if (me.I) { me.I.sqEvery = m || 1; me.I.sqK = 0; } }
       function lane(d) { const o = st.lane; st.lane = cl(st.lane + d, 0, 2); st.tgt = LANES[st.lane]; if (st.lane !== o && st.phase === 'ride') { const p = scr(st.s, st.l, st.h); ctx.burst(p[0] - 14, p[1] + 6, 'drop', 5, { col: '#ffffff', v: 90 }); } }
       function reset() { Object.assign(st, { lane: 1, lv: 0, phase: 'ready', s: ST0, l: 0, tgt: 0, h: HS(ST0), ha: 0, vh: 0, v: 0, top: 0, lc: 0, sc: ST0, stun: 0, boostT: 0, punch: 0, nitro: 0, mud: 0, boosts: 0, bonks: 0, shake: 0, toldPool: 0, k: 0, fan: 0 });
         alive.forEach(despawn); alive = []; items = gen(1234 + Math.floor(Math.random() * 9000)); nextI = 0; for (const i of [...chunks.keys()]) dropChunk(i); buildStatic(); me.hide(false); me.play('idle'); }
@@ -343,6 +345,7 @@
           if (st.phase === 'fly') { st.s += st.vs * dt; st.vh -= GF * dt; st.h += st.vh * dt; const p = scr(st.s, st.l, st.h); if ((p[1] < -90 || t - st.tf > 1300) && !st.tr) transition(); }
           // pose: the faster you go, the further you lean back, arms swept back, eyes squinting into the wind
           const fast = cl((st.v - 55) / 50, 0, 1);
+          if (st.phase === 'ready' || st.phase === 'ride') { if (warm < 24 && ++warm === 24) pace(0); }
           if (st.phase === 'ready') E = { sit: 1, armL: 50 + 20 * Math.sin(t / 260), armR: 50 + 20 * Math.sin(t / 260 + 1.4), lean: -0.2, smile: 0.8, sq: 0.03 * Math.sin(t / 180) };
           else if (st.phase === 'ride' || st.phase === 'ramp') {
             const sw = st.steer || 0; E = { sit: 1, armL: 60 + sw * 25 + fast * 70, armR: 60 - sw * 25 + fast * 70, lean: -0.35 - (st.v - VB) / 120, smile: 0.7, open: 0.25 + fast * 0.5, close: fast * 0.35, tilt: -sw * 13 + Math.sin(t / 37) * fast * 2.5, ly: -0.3, lx: 0.6 };
@@ -377,7 +380,6 @@
       function launch() { st.phase = 'fly'; st.lipV = st.v; st.tf = tNow; const vs = st.v * KV; st.vs = vs * 0.45; st.vh = 360 + 0.35 * vs; st.h = HS(LEN);
         SFX.boing(); SFX.whoosh(); const p = scr(st.s, st.l, st.h); ctx.burst(p[0], p[1], 'drop', 16, { v: 170 }); const tr = tierOf(st.v); ctx.toast(Math.round(st.v) + ' km/h!', W / 2, 96, tr[2], true);
         if (Math.round(st.v) >= 75) setTimeout(() => st.phase === 'fly' && ctx.toast('Wheee!', W / 2, 150, '#ffffff'), 250);
-        friends.forEach(f => { if (f.c.I) f.c.I.sqHold = false; });
         windSet(st.v, false); }
       function transition() { st.tr = 1; const t0 = performance.now(); SFX.whoosh();
         const fade = () => { const u = (performance.now() - t0) / 160; flash.setAttribute('opacity', r2(Math.min(1, u))); if (u < 1) return requestAnimationFrame(fade);
@@ -463,7 +465,7 @@
         // people: three friends (left + right on the grass, one sitting in the pool), you up in the sky
         const spots = [{ x: 136, y: 342, side: -1, in: 0 }, { x: 650, y: 342, side: 1, in: 0 }, { x: 506, y: WY + 36, side: 1, in: 1, ri: 1 }, { x: 274, y: WY + 36, side: -1, in: 1, ri: 2 }];
         friends.forEach((fr, i) => Object.assign(fr, spots[i], { size: 128, wet: 0, hitAt: Infinity, knock: 0, rot: 0, dx: 0, dy: 0, dripT: 0 }));
-        friends.forEach(fr => { fr.c.hide(false); fr.c.yaw(fr.in ? 0 : fr.side < 0 ? 22 : -22); fr.c.set(fr.x, fr.y, fr.size); fr.c.depth(0); fr.c.play('idle'); });
+        pace(3, 2); friends.forEach(fr => { fr.c.hide(false); fr.c.yaw(fr.in ? 0 : fr.side < 0 ? 22 : -22); fr.c.set(fr.x, fr.y, fr.size); fr.c.depth(0); fr.c.play('idle'); });
         me.yaw(0); me.rot(0); me.depth(0); me.hide(false); me.play('idle');
         rings[1].setAttribute('opacity', 0.85); rings[2].setAttribute('opacity', 0.85);
         const vr = Math.round(v), LV = vr >= 100 ? 2 : vr >= 80 ? 1 : 0, BIG = vr >= 90, PLAY = 1300, T0p = tNow, noticeAt = T0p + PLAY, fallAt = noticeAt + [800, 1100, 1400][LV], hitAt = fallAt + 560, FX0 = BIG ? LX - 330 : LX, meXA = t => lerp(FX0, LX, cl((t - fallAt) / (hitAt - fallAt), 0, 1)),
@@ -693,7 +695,7 @@
             if (fr.wetOn && u >= 0 && CV < 1) { const w2 = cl(u / 0.35, 0, 1); fr.slap.setAttribute('opacity', r2(0.8 * (1 - w2) * (u < 0.35 ? 1 : 0))); fr.slap.setAttribute('transform', 'translate(' + r2(fr.x + dx) + ' ' + r2(fr.y + dy - 30) + ') scale(' + r2(0.6 + 0.8 * w2) + ')'); }
             { const PR = pre.friend(fr, i, t, dt); if (PR) { const w = PR.w; const M = {}; for (const kk in PR.E) M[kk] = PR.E[kk] * (1 - w); for (const kk in E) M[kk] = (M[kk] || 0) + E[kk] * w; E = M; dx = lerp(PR.dx, dx, w); dy = lerp(PR.dy, dy, w); rot = lerp(PR.rot, rot, w); } }
             if (BIGs && BIGs.own(fr, t)) return; fr.dx = dx; c.pose(E); c.rot(rot, 50, 92); c.set(fr.x + dx, fr.y + dy, fr.size); });
-          if (hit && t - hitAt > Math.max(3300, (POP + (CV >= 1 ? 1.9 : 1.5)) * 1000) && !st.done) { st.done = 1; ctx.finish({ sub: 'Hit the pool at ' + Math.round(v) + ' km/h · top ' + Math.round(st.top) + ' · ' + st.boosts + ' boosts', delay: 700 }); }
+          if (hit && t - hitAt > Math.max(3300, (POP + (CV >= 1 ? 1.9 : 1.5)) * 1000) && !st.done) { st.done = 1; pace(6, 2); ctx.finish({ sub: 'Hit the pool at ' + Math.round(v) + ' km/h · top ' + Math.round(st.top) + ' · ' + st.boosts + ' boosts', delay: 700 }); }
           hud_(dt, t); } };
         // ---- before you land: the two friends on the grass play catch over the pool and the one in the pool splashes about (little music notes).
         //      Then they hear you coming (a falling whistle, your shadow growing on the water) and react by your speed:
@@ -864,8 +866,9 @@
         lines.forEach((q, i) => { const on = i < n && sk > 0; q.x -= F[0] * spd * dt * q.n; q.y -= F[1] * spd * dt * q.n;
           if (q.x < -120 || q.y < -120 || q.x > W + 200 || q.y > H + 200) { if (q.near) { q.x = me0[0] + 40 + Math.random() * 160; q.y = me0[1] - 40 + Math.random() * 80; } else { q.x = W * (0.25 + Math.random() * 0.9); q.y = H * (0.05 + Math.random() * 1.05); if (q.x < W && q.y < H && Math.random() < 0.6) q.x = W + 20; } }
           const len = (24 + 120 * sk) * q.n; q.e.setAttribute('d', 'M' + r2(q.x) + ' ' + r2(q.y) + 'l' + r2(F[0] * len) + ' ' + r2(F[1] * len)); q.e.setAttribute('opacity', on ? r2((q.near ? 0.85 : 0.6) * sk) : 0); }); }
-      // the pool's four friends, made with the stage and held still out of sight till you fly (made at the jump, 0.5 s of a Galaxy A16: you hung in the air)
-      friends = ctx.opponent(4).map((key, i) => { const c = ctx.creature(key, { yaw: i === 1 ? -20 : i === 2 ? 20 : 0 }); c.hide(true); if (c.I) c.I.sqHold = true; return { c, key }; });
+      // the pool's four friends, made with the stage, out of sight: they run a moment behind the how-to (a rig's first frames are its dearest), then are held still till the pool shows them
+      // (made at the jump, 0.5 s of a Galaxy A16: you hung in the air; run from the jump, 0.2-0.3 s at the lip and four rigs nobody saw through the fall)
+      friends = ctx.opponent(4).map((key, i) => { const c = ctx.creature(key, { yaw: i === 1 ? -20 : i === 2 ? 20 : 0 }); c.hide(true); return { c, key }; });
       reset(); camera(1, 0); place(0, 0); hud_(0, 0); return api;
     } });
   }; go();

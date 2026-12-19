@@ -150,7 +150,7 @@ namespace SquishSquad.Games.Yard.View
             public GameObject Go; public Mesh Mesh; public MeshRenderer Mr; public int Room, Order = int.MinValue; public Texture Tex; public Vector4 Clip; public float ClipR = float.NaN;
         }
         readonly List<Batch> _batches = new List<Batch>();
-        int _used;
+        int _used, _life;
         Vtx[] _v = new Vtx[256]; int _n;
         Texture _tex;
         static Material _mat;
@@ -221,6 +221,15 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>After every layer this frame.</summary>
         public void EndFrame()
         {
+            // (its first frames, under the loading cover: a quad of nothing, so the shader is made ready for the screen before
+            //  the play; made at a ride's first star, 72-105 ms of the Galaxy A16's render thread)
+            if (_life < 20 && _used == 0 && _n == 0)
+            {
+                _life++;
+                if (_pages.Count == 0) { var page = new Atlas { Rt = VectorRenderer.Plain(Page, Page, "yard stamps") }; page.Rt.wrapMode = TextureWrapMode.Clamp; _pages.Add(page); }
+                for (int i = 0; i < 4; i++) _v[i] = default;
+                _n = 4; _tex = _pages[0].Rt; int o = 0; End(ref o, Vector4.zero, 0);
+            }
             for (int i = _used; i < _batches.Count; i++) if (_batches[i].Mr.enabled) _batches[i].Mr.enabled = false;
             _used = 0;
             int now = Time.frameCount;
