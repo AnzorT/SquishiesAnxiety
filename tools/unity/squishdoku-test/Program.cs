@@ -9,6 +9,7 @@
 //                                                                                        the save card, the rules, the map's
 //                                                                                        star gate, Blitz's rules: pictures)
 // dotnet run -c Release --project tools/unity/squishdoku-test -- mapshot <out dir>     (the level map to a PNG, Screen.cs)
+// dotnet run -c Release --project tools/unity/squishdoku-test -- poster <out.png> [k=v] (the Game Park card's scene, Poster.cs)
 // (cards.mjs also shoots the shared Blitz cards, Ui/Blitz: sd-revive, sd-blitzfail, sd-blitzwin)
 // Plays Squishdoku from the Unity code (Games/Squishdoku: SdLevel, SdCards) on the same clock as the app's page, draws
 // every layer where it is with the reference rasteriser, and compares the screen with the app's picture of the same
@@ -46,6 +47,7 @@ static class Program
         if (args[0] == "twistshots") return TwistShotsTest.Run(args.Length > 1 ? args[1] : null);
         if (args[0] == "shots") return ShotsTest.Run(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1.5);
         if (args[0] == "mapshot") return ScreenTest.MapShot(args[1]);
+        if (args[0] == "poster") return PosterTest.Run(args);   // (the Game Park card's scene: Poster.cs)
         Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow | mapshot <dir> | shots <dir> [scale]");
         return 1;
     }

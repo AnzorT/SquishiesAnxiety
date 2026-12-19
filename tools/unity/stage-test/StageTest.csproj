@@ -28,6 +28,8 @@
     <Compile Include="../../../unity/Assets/Scripts/Games/Sort/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Sort/SortGame.cs;../../../unity/Assets/Scripts/Games/Sort/SortDoorPiece.cs;../../../unity/Assets/Scripts/Games/Sort/SortHub*.cs;../../../unity/Assets/Scripts/Games/Sort/SortScreen.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Squishdoku/SdGeometry.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdArt.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdBlitzCards.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdSave.cs;../../../unity/Assets/Scripts/Games/Squishdoku/Engine.cs;../../../unity/Assets/Scripts/Games/Squishdoku/Js.cs;../../../unity/Assets/Scripts/Games/Squishdoku/LevelData.g.cs;../../../unity/Assets/Scripts/Games/Squishdoku/Levels.cs;../../../unity/Assets/Scripts/Games/Squishdoku/PlayerXp.cs" />
     <Compile Include="../sort-test/Render.cs" />
+    <!-- sortposter: the Game Park card's scene (SortPoster.cs, with sort-test's Poster.cs) -->
+    <Compile Include="../sort-test/Poster.cs" />
     <!-- hoplevel: a real Squish Hop level on the page (HopLevelCheck.cs) -->
     <Compile Include="../../../unity/Assets/Scripts/Games/Hop/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Hop/HopGame.cs;../../../unity/Assets/Scripts/Games/Hop/HopMesh.cs;../../../unity/Assets/Scripts/Games/Hop/HopScreen.cs;../../../unity/Assets/Scripts/Games/Hop/HopScreenModel.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Squishdoku/SdClock.cs" />
