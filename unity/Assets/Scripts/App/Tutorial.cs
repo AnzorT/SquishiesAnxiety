@@ -451,6 +451,8 @@ namespace SquishSquad.App
                 case "levelup":
                 case "levelup3":
                 case "levelup4":
+                case "levelup5":    // (the skip's: levels 4 and 5 at once; it had no case, so "skip-wait"'s Nothing kept
+                                    // every tap and COLLECT never got its press, 2026-12-19)
                 case "levelup5b":
                     // (LEVEL UP reads its own taps: COLLECT pays the level's prize)
                     _allow = Everything;
