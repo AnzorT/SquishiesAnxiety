@@ -473,6 +473,9 @@ static partial class Program
         string first = tiles.Count > 0 ? tiles[0].Id.Substring("fdf tile ".Length) : null;
         Ok(first == squad.OrderBy(k => hunger[k]).First(), "the hungriest first: " + first);
         Ok(!flow.Pieces().Any(p => p.Slot), "no creature on the picker");
+        // (2026-12-19) under the picker every plate and food is drawn ahead, the platter's off-screen ones too; the game's
+        // page lists only the ones on the screen
+        Ok(flow.Pieces().Count(p => p.Id.StartsWith("feed food ")) == 20 && flow.Pieces().Count(p => p.Id.StartsWith("feed plate ")) == 20, "WHO'S HUNGRY? draws all 20 plates and foods ahead");
         // a card -> the game for that one
         var t0 = tiles[1]; float tx = (float)t0.Transform.E + 30, ty = (float)t0.Transform.F + 30;
         string who = t0.Id.Substring("fdf tile ".Length);
@@ -480,6 +483,7 @@ static partial class Program
         Ok(flow.Now == FeedFlowView.Page.Play && game.Key == who, "a card feeds that one: " + game.Key);
         Ok(flow.Pieces().Any(p => p.Slot && p.SlotKey == who), "the game's slot mounts " + who);
         Shot("3-game");
+        Ok(flow.Pieces().Count(p => p.Id.StartsWith("feed plate ")) <= 10, "the game lists only the plates on the screen");
         // the counts: banana is out (0), lemon out, sushi locked: not picked up, said why
         int banana = Array.IndexOf(FoodLists.Foods, "banana"), sushi = Array.IndexOf(FoodLists.Foods, "sushi"), apple = Array.IndexOf(FoodLists.Foods, "apple");
         var (bx, by) = game.SlotAt(banana); flow.Down((float)bx, (float)by); now += 400; flow.Pieces();

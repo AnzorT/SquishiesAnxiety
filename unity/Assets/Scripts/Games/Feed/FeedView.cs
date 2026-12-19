@@ -527,8 +527,11 @@ namespace SquishSquad.Games.Feed
 
         /// <summary>The kitchen with its plates, foods and counts, no creature and no top bar: WHO'S HUNGRY? shows it dimmed
         /// under its cards (so they're drawn before the game opens on them).</summary>
-        public void SceneInto(List<ScreenPiece> l) => AddScene(l, _now());
-        void AddScene(List<ScreenPiece> l, double now)
+        /// (2026-12-19) Every plate, food and count is listed here, the ones off the screen too (where the platter has them,
+        /// outside the camera): their pictures are drawn ahead, under KITCHEN GAMES' wood (Warm) and WHO'S HUNGRY?, not the
+        /// first time a turn brings them in (OPTIMIZATION.md: drawn behind the cover, not mid-turn).
+        public void SceneInto(List<ScreenPiece> l) => AddScene(l, _now(), true);
+        void AddScene(List<ScreenPiece> l, double now, bool all = false)
         {
             l.Add(_bg);
             // the platter, its arrows (nudging along till it's first turned), then the plates on it that are on the screen
@@ -543,7 +546,7 @@ namespace SquishSquad.Games.Feed
             l.Add(_arrowUp); l.Add(_arrowDown);
             for (int s = 0; s < Slots; s++)
             {
-                if (!_vis[s]) continue;
+                if (!_vis[s] && !all) continue;
                 var p = _plate[s]; p.Transform = Affine.Translate(_sx[s] - PlateD / 2, _sy[s] - PlateD / 2); p.Opacity = Busy ? 0.75f : 1;
                 l.Add(p);
             }
@@ -551,7 +554,7 @@ namespace SquishSquad.Games.Feed
             for (int s = 0; s < Slots; s++)
             {
                 int f = s;
-                if (!_vis[s] && f != _popping) continue;
+                if (!_vis[s] && f != _popping && !all) continue;
                 if (f == Held || f == _flying) continue;
                 if (f == _eating) continue;
                 var fp = _food[f];
@@ -564,7 +567,7 @@ namespace SquishSquad.Games.Feed
             // each plate's count (its bottom right)
             for (int s = 0; s < Slots; s++)
             {
-                if (_badgeFor[s] == int.MinValue || !_vis[s]) continue;
+                if (_badgeFor[s] == int.MinValue || (!_vis[s] && !all)) continue;
                 var b = _badge[s];
                 b.Transform = Affine.Translate(_sx[s] + PlateD / 2 - b.W + 4, _sy[s] + PlateD / 2 - b.H + 2);
                 l.Add(b);
