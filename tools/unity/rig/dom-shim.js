@@ -126,13 +126,14 @@
     this.style = new Style();
     this._listeners = {};
     this.__id = NEXT_ID++;
+    this._av = 0;               // (round 6) its attributes' writes counted: Creatures/Js/DomKeep.cs looks at them again only when it moved
   }
   Element.prototype = Object.create(Node.prototype);
   Element.prototype.setAttribute = function (k, v) {
     k = String(k); v = String(v);
     if (k === 'style') { this.style.cssText = v; return; }
-    for (var i = 0; i < this._attrs.length; i++) if (this._attrs[i][0] === k) { this._attrs[i][1] = v; return; }
-    this._attrs.push([k, v]);
+    for (var i = 0; i < this._attrs.length; i++) if (this._attrs[i][0] === k) { this._attrs[i][1] = v; this._av++; return; }
+    this._attrs.push([k, v]); this._av++;
   };
   Element.prototype.setAttributeNS = function (ns, k, v) { this.setAttribute(k, v); };
   Element.prototype.getAttribute = function (k) {
@@ -144,7 +145,7 @@
   Element.prototype.hasAttribute = function (k) { return this.getAttribute(k) !== null; };
   Element.prototype.removeAttribute = function (k) {
     if (k === 'style') { this.style.cssText = ''; return; }
-    for (var i = 0; i < this._attrs.length; i++) if (this._attrs[i][0] === k) { this._attrs.splice(i, 1); return; }
+    for (var i = 0; i < this._attrs.length; i++) if (this._attrs[i][0] === k) { this._attrs.splice(i, 1); this._av++; return; }
   };
   Object.defineProperty(Element.prototype, 'attributes', { get: function () { return this._attrs.map(function (a) { return { name: a[0], value: a[1], nodeName: a[0], nodeValue: a[1] }; }); } });
   Object.defineProperty(Element.prototype, 'children', { get: function () { return this.childNodes.filter(function (n) { return n.nodeType === 1; }); } });

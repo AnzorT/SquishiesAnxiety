@@ -374,6 +374,11 @@ namespace SquishSquad.App
         /// 2026-12-09 (ones made in the same frame now stay one group up to 64: Slide's pool scene, ~40 tiled pictures, ~130
         /// tiles at 3 a frame, was blank for 1-2 s).</summary>
         public static bool BornGroup = true;
+        /// <summary>hiddenskip=0: a yard game's big hidden elements read and drawn (to nothing) each frame, as before round 6
+        /// (YardSprites.Walk); movedown=0: a scrolling world's small lasting thing that moves (the sled's shadow) redrawn each
+        /// frame instead of its picture moved; runkeep=0: a changing run of a scrolling world a new picture whenever its first
+        /// or last element changes.</summary>
+        public static bool HiddenSkip = true, MoveDown = true, RunKeep = true;
         /// <summary>tilekeep=N: frames a yard world picture's tile out of sight is kept (Games/Yard/View/YardWorldPic; 120
         /// before 2026-12-08).</summary>
         public static int TileKeep = 30;
@@ -729,6 +734,9 @@ namespace SquishSquad.App
                         case "youngsmall": YoungSmall = x != 0; break;
                         case "stillsprites": StillSprites = x != 0; break;
                         case "borngroup": BornGroup = x != 0; break;
+                        case "hiddenskip": HiddenSkip = x != 0; break;
+                        case "movedown": MoveDown = x != 0; break;
+                        case "runkeep": RunKeep = x != 0; break;
                         case "tilekeep": TileKeep = Mathf.Max(1, (int)x); break;
                         case "skiplate": SkipLate = x != 0; break;
                         case "applycache": ApplyCache = x != 0; break;

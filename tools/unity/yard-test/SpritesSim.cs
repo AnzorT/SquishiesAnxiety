@@ -20,6 +20,51 @@ static partial class Program
 {
     static readonly string Find = Environment.GetEnvironmentVariable("YARD_FIND");
     static readonly int[] FindAt = (Environment.GetEnvironmentVariable("YARD_FINDAT") ?? "30").Split(',').Select(int.Parse).ToArray();
+    // (YARD_FINGER=<file>: a line a layer a frame, what the walk cut it into: its pictures' keys, markup, places, opacity,
+    // elements; two builds' files are the same when a change to the walk changed nothing)
+    static readonly string Finger = Environment.GetEnvironmentVariable("YARD_FINGER");
+    static readonly bool FingerSeen = Environment.GetEnvironmentVariable("YARD_FINGERSEEN") == "1";   // (what's in the pictures only, in order, hidden elements taken out: for a change to how it's cut up)
+    static readonly System.Text.StringBuilder _seen = new System.Text.StringBuilder();
+    static System.IO.StreamWriter _finger;
+    static System.Reflection.FieldInfo[] _segFields;
+    static void FingerOf(YardSprites sp, int f, int layer)
+    {
+        const System.Reflection.BindingFlags bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+        _finger ??= new System.IO.StreamWriter(Finger) { AutoFlush = true };
+        var segs = typeof(YardSprites).GetField("_segs", bf).GetValue(sp) as System.Collections.IList;
+        ulong h = 14695981039346656037; int n = 0, chars = 0;
+        void Mix(string t) { foreach (char c in t) h = (h ^ c) * 1099511628211; h = (h ^ 1) * 1099511628211; chars += t.Length; }
+        foreach (var sg in segs)
+        {
+            _segFields ??= sg.GetType().GetFields(bf); n++;
+            if (FingerSeen)
+            {
+                string mk = (string)sg.GetType().GetField("Markup").GetValue(sg), op = (string)sg.GetType().GetField("Open").GetValue(sg) ?? "", cl = (string)sg.GetType().GetField("Close").GetValue(sg) ?? "";
+                _seen.Append(op.Length > 0 && mk.StartsWith(op, StringComparison.Ordinal) ? mk.Substring(op.Length, mk.Length - op.Length - cl.Length) : mk);
+                continue;
+            }
+            foreach (var fi in _segFields)
+            {
+                var v = fi.GetValue(sg);
+                Mix(v is Affine a ? FormattableString.Invariant($"{a.A:R} {a.B:R} {a.C:R} {a.D:R} {a.E:R} {a.F:R}") : v is IFormattable q ? q.ToString(null, System.Globalization.CultureInfo.InvariantCulture) : v?.ToString() ?? "null");
+            }
+        }
+        foreach (var id in (List<int>)typeof(YardSprites).GetField("_segIds", bf).GetValue(sp)) Mix(id.ToString());
+        if (FingerSeen)
+        {
+            // (its hidden elements taken out whole)
+            string t = _seen.ToString(); _seen.Clear();
+            for (int at; (at = t.IndexOf("display: none")) >= 0;)
+            {
+                int a = t.LastIndexOf('<', at), e = a, d = 0;
+                do { int c = t.IndexOf('<', e); bool end = t[c + 1] == '/'; int g = t.IndexOf('>', c); d += end ? -1 : t[g - 1] == '/' ? 0 : 1; e = g + 1; } while (d > 0);
+                t = t.Remove(a, e - a);
+            }
+            h = 14695981039346656037; Mix(t); _finger.WriteLine($"{f} {layer} {t.Length} {h:x16}");
+            return;
+        }
+        _finger.WriteLine($"{f} {layer} {n} pictures {chars} chars {h:x16}");
+    }
     static int SpritesSim(double kmh, int frames, bool keep)
     {
         SquishSquad.App.PerfLab.YardKeep = keep;
@@ -65,7 +110,7 @@ static partial class Program
             long b2 = GC.GetAllocatedBytesForCurrentThread(); aRead += b2 - b1;
             int order = 0;
             int np0 = YardWorldPic.NewCount, pd0 = SquishSquad.Ui.UiPiece.Draws; long px0 = SquishSquad.Ui.UiPiece.DrawPx;
-            foreach (var (i, kids) in layers) sprites.Layer(i, kids, defsAll, cut.For, ref order, layer, suk, clip, 20);
+            foreach (var (i, kids) in layers) { sprites.Layer(i, kids, defsAll, cut.For, ref order, layer, suk, clip, 20); if (Finger != null) FingerOf(sprites, f, i); }
             tilesDrawn += YardWorldPic.Drawn; if (YardWorldPic.Missing) late++;
             YardWorldPic.Missing = false;
             sprites.EndFrame();
@@ -79,7 +124,7 @@ static partial class Program
             {
                 var fp = typeof(YardSprites).GetField("_pics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sprites) as System.Collections.ICollection;
                 var fw = typeof(YardSprites).GetField("_worlds", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sprites) as System.Collections.ICollection;
-                Console.WriteLine($"  {f,5} {ph,-6} 15 frames: new world pictures {newPics,3}, tiles drawn {tilesDrawn,3}, late {late,2}, tiles alive {YardWorldPic.TilesLive,4}, pictures redrawn {picDraws,4} ({picPx / 1e6:0.0} Mpx), pictures {fp?.Count}, world pictures {fw?.Count}, allocated {(aStep + aRead + aCut) / 15 / 1024} KB a frame");
+                Console.WriteLine($"  {f,5} {ph,-6} 15 frames: new world pictures {newPics,3}, tiles drawn {tilesDrawn,3}, late {late,2}, tiles alive {YardWorldPic.TilesLive,4}, pictures made {SquishSquad.Ui.UiPiece.Made,4} so far, redrawn {picDraws,4} ({picPx / 1e6:0.0} Mpx), pictures {fp?.Count}, world pictures {fw?.Count}, allocated {(aStep + aRead + aCut) / 15 / 1024} KB a frame");
                 tilesDrawn = late = newPics = maxLive = picDraws = 0; picPx = 0; frameMs = 0; worstMs = 0; aStep = aRead = aCut = 0;
             }
             // (YARD_FIND=<text>: at landing frames YARD_FINDAT (comma list), every picture whose markup holds it: shown or not)
@@ -96,7 +141,7 @@ static partial class Program
             }
             if (!land && f % 300 == 0)
             {
-                Console.WriteLine($"  {f,5} {ph,-6} new world pictures {newPics,4}, tiles drawn {tilesDrawn,4} ({tilesDrawn / 300.0:0.0} a frame), a tile late in {late,3} frames, tiles alive max {maxLive,4} (~{maxLive} MB), pictures redrawn {picDraws,4} ({picPx / 1e6:0.0} Mpx), shapes thread behind {YardWorldPic.QueueMs:0} ms, YardSprites {frameMs / 300:0.0} ms a frame (worst {worstMs:0}) on the PC; allocated a frame: step {aStep / 300 / 1024} KB, stage read {aRead / 300 / 1024} KB, YardSprites {aCut / 300 / 1024} KB");
+                Console.WriteLine($"  {f,5} {ph,-6} new world pictures {newPics,4}, tiles drawn {tilesDrawn,4} ({tilesDrawn / 300.0:0.0} a frame), a tile late in {late,3} frames, tiles alive max {maxLive,4} (~{maxLive} MB), pictures made {SquishSquad.Ui.UiPiece.Made,4} so far, redrawn {picDraws,4} ({picPx / 1e6:0.0} Mpx), shapes thread behind {YardWorldPic.QueueMs:0} ms, YardSprites {frameMs / 300:0.0} ms a frame (worst {worstMs:0}) on the PC; allocated a frame: step {aStep / 300 / 1024} KB, stage read {aRead / 300 / 1024} KB, YardSprites {aCut / 300 / 1024} KB");
                 lock (SquishSquad.App.PerfLog.Ms) { Console.WriteLine("        parts a frame: " + string.Join(", ", SquishSquad.App.PerfLog.Ms.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value / 300:0.00} ms"))); SquishSquad.App.PerfLog.Ms.Clear(); }
                 aStep = aRead = aCut = 0;
                 tilesDrawn = late = newPics = maxLive = picDraws = 0; picPx = 0; frameMs = 0; worstMs = 0;
@@ -130,6 +175,7 @@ namespace SquishSquad.App
     public static class PerfLab { public static bool WorldTiles = true, YardKeep = true, YoungSmall = Environment.GetEnvironmentVariable("YARD_YOUNG") != "0", StillSprites = Environment.GetEnvironmentVariable("YARD_OWN") != "0"; public static int TileKeep = int.TryParse(Environment.GetEnvironmentVariable("YARD_TILEKEEP"), out var k) ? k : 30;
         public static bool MoveGrow = Environment.GetEnvironmentVariable("YARD_MOVEGROW") == "1";
         public static bool BornGroup = Environment.GetEnvironmentVariable("YARD_BORN") != "0";
+        public static bool HiddenSkip = Environment.GetEnvironmentVariable("YARD_HIDDEN") != "0", MoveDown = Environment.GetEnvironmentVariable("YARD_MOVEDOWN") != "0", RunKeep = Environment.GetEnvironmentVariable("YARD_RUNKEEP") != "0";
         public static float MoveScale = float.TryParse(Environment.GetEnvironmentVariable("YARD_MOVESCALE"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms) ? ms : 0.5f; }
     // (round 6: YardSprites times its walk and its drawing; nothing is logged here)
     public static class PerfLog { public static readonly Dictionary<string, double> Ms = new Dictionary<string, double>(); public static long Mark() => System.Diagnostics.Stopwatch.GetTimestamp(); public static void Add(string part, long t0) => AddMs(part, (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency); public static void AddMs(string part, double ms) { lock (Ms) Ms[part] = (Ms.TryGetValue(part, out var x) ? x : 0) + ms; } }
@@ -141,8 +187,8 @@ namespace SquishSquad.Ui
     public sealed class UiPiece
     {
         public static float PxPerDp = 2.8125f;
-        public static int Draws; public static long DrawPx;
-        public static UiPiece Create(UnityEngine.Transform root, string name, int order) => new UiPiece { _name = name };
+        public static int Draws, Made; public static long DrawPx;
+        public static UiPiece Create(UnityEngine.Transform root, string name, int order) { Made++; return new UiPiece { _name = name }; }
         public static int SayFrom = int.TryParse(Environment.GetEnvironmentVariable("YARD_SAYDRAW"), out var sf) ? sf : int.MaxValue;
         string _name;
         public bool Crop, CropCut, Visible, ToCome; public Affine Transform; public float Opacity, ClipRadius; public int Order; public UnityEngine.Vector4 ClipRect;
