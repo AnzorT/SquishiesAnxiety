@@ -175,7 +175,7 @@ namespace SquishSquad.App
     public static class PerfLab { public static bool WorldTiles = true, YardKeep = true, YoungSmall = Environment.GetEnvironmentVariable("YARD_YOUNG") != "0", StillSprites = Environment.GetEnvironmentVariable("YARD_OWN") != "0"; public static int TileKeep = int.TryParse(Environment.GetEnvironmentVariable("YARD_TILEKEEP"), out var k) ? k : 30;
         public static bool MoveGrow = Environment.GetEnvironmentVariable("YARD_MOVEGROW") == "1";
         public static bool BornGroup = Environment.GetEnvironmentVariable("YARD_BORN") != "0";
-        public static bool HiddenSkip = Environment.GetEnvironmentVariable("YARD_HIDDEN") != "0", MoveDown = Environment.GetEnvironmentVariable("YARD_MOVEDOWN") != "0", RunKeep = Environment.GetEnvironmentVariable("YARD_RUNKEEP") != "0";
+        public static bool HiddenSkip = Environment.GetEnvironmentVariable("YARD_HIDDEN") != "0", RunKeep = Environment.GetEnvironmentVariable("YARD_RUNKEEP") != "0";
         public static float MoveScale = float.TryParse(Environment.GetEnvironmentVariable("YARD_MOVESCALE"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms) ? ms : 0.5f; }
     // (round 6: YardSprites times its walk and its drawing; nothing is logged here)
     public static class PerfLog { public static readonly Dictionary<string, double> Ms = new Dictionary<string, double>(); public static long Mark() => System.Diagnostics.Stopwatch.GetTimestamp(); public static void Add(string part, long t0) => AddMs(part, (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency); public static void AddMs(string part, double ms) { lock (Ms) Ms[part] = (Ms.TryGetValue(part, out var x) ? x : 0) + ms; } }

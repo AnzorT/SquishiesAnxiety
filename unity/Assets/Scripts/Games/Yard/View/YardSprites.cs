@@ -444,7 +444,7 @@ namespace SquishSquad.Games.Yard.View
                 string tag = as1 && n.Tag != null ? n.Tag : (n.Tag = TagOf(full));
                 if (tag == "defs" && depth > 0) _nested.Append(full, gt + 1, Math.Max(0, full.Length - gt - 1 - 7));   // (its inside: "</defs>" off)
                 // a changing group: its children each on their own (it stays walked into once it has been)
-                if (room && tag == "g" && depth < MaxDepth && (n.Down || (cm && (full.Length >= (Scrolls ? DescendScroll : DescendMin) || Lone(el, n, full, depth, now)))) && Split(full, gt, out var T, out var rest, out double op, false))
+                if (room && tag == "g" && depth < MaxDepth && (n.Down || (cm && full.Length >= (Scrolls ? DescendScroll : DescendMin))) && Split(full, gt, out var T, out var rest, out double op, false))
                 {
                     n.Down = true; Left(n, now);
                     Flush();
@@ -458,10 +458,10 @@ namespace SquishSquad.Games.Yard.View
                 // neighbours into tiled world pictures (each one in or out changed a group and its tiles, which ran out of
                 // the frame's budget: holes in the chute). Far off the frame: not drawn till it comes near. PerfLab
                 // stillsprites=0: as before.
-                // (round 6, 2026-12-19: one that moves each frame and has lasted, in the world, too: the sled's shadow, one
-                // ellipse, was redrawn into a picture as big as the frame every frame. PerfLab movedown=0: as before)
+                // (round 6, 2026-12-19: the sled's shadow, one ellipse moved each frame, was drawn once and moved like this too: 756
+                // -> 456 pictures redrawn per 300 frames on the PC, and no difference on the Galaxy A16 in four A/B pairs: taken out)
                 bool own = false; T = default; rest = null; op = 1;
-                if (room && Scrolls && StillSprites && !cm && (!sm || (depth > 0 && now - n.Born > Settle && SquishSquad.App.PerfLab.MoveDown)) && full.Length >= SmallMin && full.Length < BigElement && n.Lift(full, gt) && (n.LT.E != 0 || n.LT.F != 0))
+                if (room && Scrolls && StillSprites && !cm && !sm && full.Length >= SmallMin && full.Length < BigElement && n.Lift(full, gt) && (n.LT.E != 0 || n.LT.F != 0))
                 {
                     T = n.LT; rest = n.LRest; op = n.LOp;
                     var at = (M * T).Apply(new Vec2(0, 0)); double mg = SmallBox * 1.5 * M.Scale;
@@ -494,15 +494,6 @@ namespace SquishSquad.Games.Yard.View
                 if (big || (Scrolls && !moving && n.Id % GroupIds == 0 && !(BornGroups && n.Born == runBorn && n.Id - runA < BornGroup))) Flush();
             }
             Flush();
-        }
-
-        // a scrolling world's small group that has lasted, round one element (the sled's shadow): walked into, so that the
-        // element moves as a picture of its own
-        bool Lone(V el, Node n, string full, int depth, int now)
-        {
-            if (!Scrolls || depth == 0 || full.Length < SmallMin || now - n.Born <= Settle || !SquishSquad.App.PerfLab.MoveDown) return false;
-            DomKeep.Kids(el, n.Kids);
-            return n.Kids.Count == 1;
         }
 
         static string TagOf(string full)
