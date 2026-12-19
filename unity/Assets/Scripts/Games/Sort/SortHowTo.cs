@@ -214,7 +214,10 @@ namespace SquishSquad.Games.Sort
             var f = new Fridge(s, 22, Floor, Tall);
             f.Body(); f.Inside();
             f.Squishy(0, Who[0]); f.Squishy(3, Who[3]);
-            var (wx, wy) = f.Squishy(1, Who[2], 0.95f);
+            // (2026-12-19, the user: a heart lost shows a sad squishy, the rig's own crying pose) the wrong one in tears
+            var (wx, wy) = f.Slot(1);
+            float pw = f.Size * 0.62f;
+            HowToArt.Pose(s, Who[2] + "-cry", wx, wy + f.Size * 0.4f, pw, 0, false);
             f.Open();
             HowToArt.Badge(s, wx + f.Size * 0.32f, wy - f.Size * 0.32f, false, 8);
             float hx = 140, size = 22;

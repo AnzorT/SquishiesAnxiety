@@ -317,13 +317,13 @@ namespace SquishSquad.Games.Park
             s.Box(x, y, dw, h, new BoxStyle { Gradient = new[] { "#d8dde6", "#aab3c2" }, BorderWidth = 1, BorderColor = "#ffffff" });
             s.Box(x + w - dw, y, dw, h, new BoxStyle { Gradient = new[] { "#d8dde6", "#aab3c2" }, BorderWidth = 1, BorderColor = "#ffffff" });
         }
-        // the floor buttons: 1..n in a column at x, `on` lit
+        // the floor buttons: 1..n in a row from x, `on` lit
         static void Buttons(UiSvg s, float x, float y, int n, int on)
         {
             var t = CardArt.Style(CardArt.Display, 9.5f, "#ffffff");
             for (int i = 0; i < n; i++)
             {
-                float cy = y + (n - 1 - i) * 17;
+                float cy = y; x += i == 0 ? 0 : 19;
                 s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(cy + 1.2)}\" r=\"7.5\" fill=\"#6b4426\"/>");
                 s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(cy)}\" r=\"7.5\" fill=\"{(i + 1 == on ? "#ff9c0a" : "#9aa4b5")}\" stroke=\"#ffffff\" stroke-width=\"1.4\"/>");
                 s.Text((i + 1).ToString(), x - 7.5f, cy - UiSvg.LineBox(t) / 2, t, 15, 0.5f);
@@ -333,8 +333,8 @@ namespace SquishSquad.Games.Park
         {
             Lift(s, 52, 30, 54, 70, false);
             HowToArt.Arrow(s, 79, 24, 79, 8, HowToArt.Orange, false, 2.6f);
-            Buttons(s, 140, 32, 3, 2);
-            HowToArt.Hand(s, 143, 52, 26, -14, true);
+            Buttons(s, 122, 40, 3, 2);
+            HowToArt.Hand(s, 141, 42, 26, -14, true);
         });
         static string LiftHopIn(float w, float h) => Hall(w, h, s =>
         {

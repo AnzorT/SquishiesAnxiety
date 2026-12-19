@@ -38,6 +38,7 @@ public static partial class Program
         // video <dir> <game> <seconds>: 30 frames a second of the whole screen (how-to, then a bot playing), for ffmpeg
         if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
         if (args.Length > 1 && args[0] == "twists") { Directory.CreateDirectory(dir); Twists(dir); return 0; }
+        if (args.Length > 1 && args[0] == "howtos") { Directory.CreateDirectory(dir); HowTos(dir); return 0; }
         if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
         if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
         if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }
@@ -359,6 +360,26 @@ public static partial class Program
             case HugGame hg:
                 if (f % 20 == 0) hg.BotStep();
                 break;
+        }
+    }
+
+    // ---- HOW TO PLAY's pictures (ParkHowTo), every page's, one sheet a game: <dir>/<id>-pics.svg
+    static void HowTos(string dir)
+    {
+        const float PW = 260, PH = 170;
+        foreach (var id in ParkGames.Ids)
+        {
+            var pages = ParkHowTo.Pages(id); if (pages == null) continue;
+            var list = new List<ScreenPiece>(); int i = 0;
+            foreach (var page in pages) foreach (var st in page)
+            {
+                list.Add(new ScreenPiece { Id = "p" + i, Svg = st.Picture(PW, PH), W = PW, H = PH, Margin = 0, Transform = SquishSquad.Vector.Affine.Translate(10 + (i % 3) * (PW + 10), 10 + (i / 3) * (PH + 10)) });
+                i++;
+            }
+            var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{F(3 * (PW + 10) + 10)}\" height=\"{F(((i + 2) / 3) * (PH + 10) + 10)}\">");
+            Append(sb, list);
+            sb.Append("</svg>");
+            File.WriteAllText(Path.Combine(dir, id + "-pics.svg"), sb.ToString());
         }
     }
 
