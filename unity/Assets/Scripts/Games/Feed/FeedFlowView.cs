@@ -259,7 +259,7 @@ namespace SquishSquad.Games.Feed
             }
             if (Now != Page.Play || _game == null) return null;
             if (what == "body") return _game.BodyBox();
-            if (what.StartsWith("plate:")) return _game.PlateBox(what.Substring(6));
+            if (what.StartsWith("plate:")) { var food = what.Substring(6); _game.Bring(food); return _game.PlateBox(food); }   // (turned into view: the box follows the platter)
             return null;
         }
 

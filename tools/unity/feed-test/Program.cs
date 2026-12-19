@@ -100,18 +100,31 @@ static partial class Program
         Ok(v.Meter == FeedView.MeterStart && !v.Pieces().Any(p => p.Id == "feed title"), "the meter in place of the title, at its start");
         Ok(v.Key == "mittens", "starts with the first creature");
         Ok(v.BoxS > 200 && v.BoxY > 0 && v.BoxY + v.BoxS <= 384 + 1, "the creature's box on screen: " + v.BoxX + ", " + v.BoxY + ", " + v.BoxS);
+        // (2026-12-19) the platter: every food once round its ring, the fridges' order; at rest six whole plates on the
+        // screen (the first six of the ring, top to bottom), clear of the creature, the back button and each other
+        Ok(FeedView.RingFoods.Length == 20 && FeedView.RingFoods.Distinct().Count() == 20 && FeedView.RingFoods.All(f => FoodLists.Foods.Contains(f)), "every food once round the platter");
+        var whole = new List<int>();
         for (int s = 0; s < FeedView.Slots; s++)
         {
             var (x, y) = v.SlotAt(s);
-            Ok(x - 26 > 0 && x + 26 < 832 && y - 26 > 58 && y + 26 < 384 && !v.OverCreature(x, y), "plate " + s + " on screen, off the creature: " + x + ", " + y);
+            if (x - 26 >= 0 && y - 26 >= 0 && y + 26 <= 384) whole.Add(s);
             for (int t = 0; t < s; t++) { var (x2, y2) = v.SlotAt(t); Ok(Math.Sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2)) >= 56, "plates " + t + " and " + s + " apart"); }
         }
-        Ok(v.Pieces().Count(p => p.Id.StartsWith("feed food ")) == 20, "all 20 foods on screen at once");
+        Ok(whole.Count == 6, "six whole plates at rest (" + whole.Count + ")");
+        Ok(whole.OrderBy(s => v.SlotAt(s).y).Select(s => FoodLists.Foods[s]).SequenceEqual(FeedView.RingFoods.Take(6)), "the first six of the ring, top to bottom: " + string.Join(",", whole.OrderBy(s => v.SlotAt(s).y).Select(s => FoodLists.Foods[s])));
+        foreach (int s in whole) { var (x, y) = v.SlotAt(s); Ok(x + 26 < v.BoxX + v.BoxS * 0.18 && !v.OverCreature(x, y) && !(x - 26 < 58 && y - 26 < 56), "plate " + FoodLists.Foods[s] + " clear of the creature and the back button: " + x + ", " + y); }
+        Ok(v.Pieces().Count(p => p.Id.StartsWith("feed food ")) <= 10 && v.Pieces().Any(p => p.Id == "feed platter") && v.Pieces().Any(p => p.Id == "feed spin up") && v.Pieces().Any(p => p.Id == "feed spin down"), "the platter, its arrows, only the plates on the screen");
         var (cx, cy) = (v.BoxX + v.BoxS / 2, v.BoxY + v.BoxS * 0.5);
         Ok(v.OverCreature(cx, cy), "the creature's middle is over it");
+        // a food turned into view (Bring: the nearer way) and its plate's box then
+        void Show(string food) { v.Bring(food); for (int i = 0; i < 60 && v.Spinning; i++) { now += 33; v.Pieces(); } }
+        int Of(string food) => Array.IndexOf(FoodLists.Foods, food);
+        // a press on a food's plate and a little move towards the creature: picked up
+        void Grab(string food) { Show(food); var (x, y) = v.SlotAt(Of(food)); v.Down((float)x, (float)y); v.Move((float)x + 14, (float)y - 2); }
 
         void Drag(int slot, double tx, double ty)
         {
+            Show(FoodLists.Foods[slot]);
             var (x, y) = v.SlotAt(slot);
             v.Down((float)x, (float)y); now += 100; v.Pieces();
             for (int i = 1; i <= 10; i++) { now += 33; v.Move((float)(x + (tx - x) * i / 10), (float)(y + (ty - y) * i / 10)); v.Pieces(); }
@@ -119,24 +132,68 @@ static partial class Program
         }
         void Finish(string move) { now += 200; v.Pieces(); rig.Now = move; now += 200; v.Pieces(); rig.Now = "idle"; now += 200; v.Pieces(); }
 
+        // the platter turned: a finger up its ring (from a plate, upwards: turned, not picked up), let go: it coasts and
+        // settles with six whole plates in view; each plate going by clicks
+        {
+            double r0 = v.Turn; int ticks0 = sfx.Count(x => x == "tick");
+            var (px, py) = v.SlotAt(Of("carrot"));
+            v.Down((float)px, (float)py); now += 30;
+            for (int i = 1; i <= 8; i++) { now += 33; v.Move((float)px + i, (float)(py - i * 22)); v.Pieces(); }
+            Ok(v.Held < 0 && v.Spinning && v.Turn < r0 - 20, "up from a plate turns the platter (foods going up), nothing picked up: " + v.Turn);
+            v.Up((float)px + 8, (float)(py - 8 * 22)); for (int i = 0; i < 60; i++) { now += 33; v.Pieces(); }
+            double k = (v.Turn - FeedView.RestTop) / FeedView.Gap;
+            Ok(!v.Spinning && Math.Abs(k - Math.Round(k)) < 1e-6 && v.Turn <= r0 - 3 * FeedView.Gap, "let go: it coasts on and settles at a rest: " + v.Turn);
+            Ok(Enumerable.Range(0, 20).Count(s => { var (x, y) = v.SlotAt(s); return x - 26 >= 0 && y - 26 >= 0 && y + 26 <= 384; }) == 6, "six whole plates again");
+            Ok(sfx.Count(x => x == "tick") - ticks0 >= 3, "it clicks as the plates go by");
+            // the arrows: a plate at a time, up and down; the platter elsewhere turns it too
+            double r1 = v.Turn; var up = v.ArrowBox(true); var dn = v.ArrowBox(false);
+            v.Down(dn.x + dn.w / 2, dn.y + dn.h / 2); v.Up(dn.x + dn.w / 2, dn.y + dn.h / 2);
+            for (int i = 0; i < 30; i++) { now += 33; v.Pieces(); }
+            Ok(Math.Abs(v.Turn - (r1 + FeedView.Gap)) < 1e-6, "the down arrow: one plate down (" + v.Turn + ")");
+            v.Down(up.x + up.w / 2, up.y + up.h / 2); v.Up(up.x + up.w / 2, up.y + up.h / 2);
+            v.Down(up.x + up.w / 2, up.y + up.h / 2); v.Up(up.x + up.w / 2, up.y + up.h / 2);
+            for (int i = 0; i < 30; i++) { now += 33; v.Pieces(); }
+            Ok(Math.Abs(v.Turn - (r1 - FeedView.Gap)) < 1e-6, "the up arrow twice: two plates up (" + v.Turn + ")");
+            var pl = v.Platter;
+            double ex = pl.cx + (pl.ring - 70) * Math.Cos(0.3), ey = pl.cy + (pl.ring - 70) * Math.Sin(0.3);   // (the platter between its arrows and its plates)
+            v.Down((float)ex, (float)ey); for (int i = 1; i <= 6; i++) { now += 33; v.Move((float)ex, (float)(ey + i * 15)); v.Pieces(); }
+            Ok(v.Spinning && v.Turn > r1 - FeedView.Gap + 10, "down on the platter: turned down (" + v.Turn + ")");
+            now += 200; v.Up((float)ex, (float)(ey + 90)); for (int i = 0; i < 60; i++) { now += 33; v.Pieces(); }
+            k = (v.Turn - FeedView.RestTop) / FeedView.Gap;
+            Ok(!v.Spinning && Math.Abs(k - Math.Round(k)) < 1e-6, "held still before letting go: settles where it is (" + v.Turn + ")");
+            // a food out of view turned in by Bring (the tutorial's lit plate), its box then on the screen
+            Show("lollipop");
+            var lb = v.PlateBox("lollipop");
+            Ok(lb.HasValue && lb.Value.y >= 0 && lb.Value.y + lb.Value.h <= 384 && lb.Value.x >= 0, "Bring: lollipop turned into view: " + lb);
+            Show("apple");
+            // held still on a plate: picked up (no move needed)
+            var (hx, hy) = v.SlotAt(Of("apple")); v.Down((float)hx, (float)hy); now += 100; v.Pieces();
+            Ok(v.Held < 0, "not picked up at once");
+            now += 150; v.Pieces();
+            Ok(v.Held == Of("apple") && rig.Last == "feed_want2", "held still: picked up");
+            v.Up((float)hx, (float)hy); now += 400; v.Pieces();
+            Ok(v.Held < 0 && rig.Last == "idle", "let go on the platter: home");
+            sfx.Clear();
+        }
+
         // a favourite: can't wait, follows the food, then the meal and the happy dance
-        var (sx8, sy8) = v.SlotAt(8);
-        v.Down((float)sx8, (float)sy8);
-        Ok(v.Held == Array.IndexOf(FoodLists.Foods, "sushi") && rig.Last == "feed_want5" && rig.GazeOn, "sushi picked up: feed_want5, looking at it");
+        Grab("sushi");
+        Ok(v.Held == Array.IndexOf(FoodLists.Foods, "sushi") && rig.Last == "feed_want5" && rig.GazeOn, "sushi picked up (a move towards the creature): feed_want5, looking at it");
         Ok(sfx.Contains("pick"), "a pop on picking up");
         v.Move((float)cx, (float)cy);
         Ok(Math.Abs(rig.GX - 50) < 1 && Math.Abs(rig.GY - 50) < 1, "the gaze follows the finger on the 0-100 box (" + rig.GX + ", " + rig.GY + ")");
         v.Up((float)cx, (float)cy);
         Ok(rig.Last == "eat_sushi" && rig.Marked == 5 && !rig.GazeOn && v.Busy, "given: eat_sushi marked 5 (its joy after), the gaze let go");
-        int before = rig.Played.Count; var (sx3, sy3) = v.SlotAt(3); v.Down((float)sx3, (float)sy3);
-        Ok(v.Held < 0 && rig.Played.Count == before, "no new food while it eats");
+        int before = rig.Played.Count; Show("cookie"); var (sx3, sy3) = v.SlotAt(3); v.Down((float)sx3, (float)sy3); v.Move((float)sx3 + 20, (float)sy3); now += 300; v.Pieces();
+        Ok(v.Held < 0 && rig.Played.Count == before, "no new food while it eats (a move from a plate turns the platter)");
+        v.Up((float)sx3 + 20, (float)sy3); for (int i = 0; i < 40; i++) { now += 16; v.Pieces(); }
         Finish("eat_sushi");
         now += 16; v.Pieces(); now += 1000; v.Pieces();   // (the gain on the next frame, then the fill)
         Ok(v.Meter == FeedView.MeterStart + 22 && kept["mittens"] == v.Meter && v.MeterShown == (int)v.Meter, "a favourite: +22, kept, shown (" + v.Meter + ", shown " + v.MeterShown + ")");
         Ok(!v.Busy, "the meal over once the rig is back in its idle");
         // likes it, then let go away from the creature: back to its plate, the rig to idle
-        var (sx5, sy5) = v.SlotAt(5);
-        Drag(5, sx5 + 30, sy5 - 40);
+        Show("pizza"); var (sx5, sy5) = v.SlotAt(5);
+        Drag(5, sx5 + 40, sy5 - 20);
         Ok(rig.Played.Contains("feed_want4") && rig.Last == "idle" && !v.Busy && v.Held < 0, "pizza: feed_want4, dropped away: idle, home");
         // fine: eaten
         Drag(3, cx, cy);
@@ -156,10 +213,10 @@ static partial class Program
         now += 16; v.Pieces(); now += 1000; v.Pieces();
         Ok(v.Meter == FeedView.MeterStart + 22 + 8 + 3 - 5, "cookie +8, apple +3, carrot -5 (" + v.Meter + ")");
         Ok(rig.Marks.SequenceEqual(new[] { 5, 0, 3, 0, 2, 0, 1, 0 }), "each meal marked with its level, cleared after: " + string.Join(",", rig.Marks));
-        // a food on the right: strawberry (plate 10); the next creature
-        var (sx0, sy0) = v.SlotAt(10); v.Down((float)sx0, (float)sy0);
+        // strawberry (plate 10); the next creature
+        Grab("strawberry");
         Ok(v.Held == Array.IndexOf(FoodLists.Foods, "strawberry"), "plate 10: strawberry");
-        v.Up((float)sx0, (float)sy0); now += 400; v.Pieces();
+        var (sx0, sy0) = v.SlotAt(10); v.Up((float)sx0, (float)sy0); now += 400; v.Pieces();
         // (2026-12-08: no arrows: WHO'S HUNGRY? picks the next one, FeedFlowView -> Feed)
         Ok(!v.Pieces().Any(p => p.Id == "feed next" || p.Id == "feed prev"), "no arrows over the meter");
         v.Feed("mochi");
@@ -167,8 +224,8 @@ static partial class Program
         Ok(v.Pieces().Any(p => p.Slot && p.SlotKey == "mochi"), "the slot mounts mochi");
         Ok(v.Meter == 99, "mochi's own meter (" + v.Meter + ")");
         // the meter stays within 0..100
-        var (ms, my) = v.SlotAt(Array.IndexOf(FoodLists.Foods, FoodLists.Level("mochi", "icecream") == 5 ? "icecream" : "juice"));
-        v.Down((float)ms, (float)my); v.Up((float)cx, (float)cy); now += 2000; v.Pieces(); now += 1000; v.Pieces();
+        Grab(FoodLists.Level("mochi", "icecream") == 5 ? "icecream" : "juice");
+        v.Up((float)cx, (float)cy); now += 2000; v.Pieces(); now += 1000; v.Pieces();
         Ok(v.Meter == 100, "full at 100 (" + v.Meter + ")");
         bool back = false; v.OnBack = () => back = true; v.Down(30, 30); v.Up(30, 30);
         Ok(back, "the back button");
@@ -192,8 +249,15 @@ static partial class Program
         a0 = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 1000; i++) { now += 16; v.Pieces(); }
         long idle = GC.GetAllocatedBytesForCurrentThread() - a0;
-        Console.WriteLine($"alloc: holding a food {held / 1000.0:0.#} bytes a frame, idle {idle / 1000.0:0.#} bytes a frame");
-        Ok(held == 0 && idle == 0, "no garbage a frame");
+        // (2026-12-19) the platter turned by a finger, and coasting
+        var pl = v.Platter; double px = pl.cx + pl.ring * 0.75, py = pl.cy;
+        void Turning(int frames) { v.Down((float)px, (float)(py + 100)); for (int i = 0; i < frames; i++) { now += 16; v.Move((float)px, (float)(py + 100 - (i % 50) * 4)); v.Pieces(); } v.Up((float)px, (float)(py - 96)); for (int i = 0; i < 100; i++) { now += 16; v.Pieces(); } }
+        Turning(200);   // (warm up)
+        a0 = GC.GetAllocatedBytesForCurrentThread();
+        for (int n = 0; n < 5; n++) Turning(200);
+        long spun = GC.GetAllocatedBytesForCurrentThread() - a0;
+        Console.WriteLine($"alloc: holding a food {held / 1000.0:0.#} bytes a frame, idle {idle / 1000.0:0.#} bytes a frame, turning the platter {spun / 1500.0:0.#} bytes a frame");
+        Ok(held == 0 && idle == 0 && spun == 0, "no garbage a frame");
     }
 
     // ---- the video: the compiled rig, the pieces composed as one SVG a frame ----
@@ -248,16 +312,16 @@ static partial class Program
         double fx = -100, fy = -100; bool fingerOn = false;
         var plan = new List<(double t, Action a)>();
         var steps = new Queue<Func<double, double>>();   // (start time -> its end)
-        void Hold(int slot, double tx, double ty, double holdMs, double dragMs = 1100) => steps.Enqueue(t0 =>
+        // (2026-12-19: the platter turned to the food first, if it's not among the six in view)
+        void Hold(int slot, double tx, double ty, double holdMs, double dragMs = 1100) => steps.Enqueue(t00 =>
         {
-            var (x, y) = v.SlotAt(slot);
-            plan.Add((t0, () => { fx = x; fy = y; fingerOn = true; v.Down((float)x, (float)y); }));
+            double t0 = t00 + (v.Bring(FoodLists.Foods[slot]) ? 1100 : 0), x = 0, y = 0;
+            plan.Add((t0, () => { (x, y) = v.SlotAt(slot); fx = x; fy = y; fingerOn = true; v.Down((float)x, (float)y); }));
             int n = (int)(dragMs / Dt);
             for (int i = 1; i <= n; i++)
             {
                 double u = (double)i / n, e = u < 0.5 ? 2 * u * u : 1 - Math.Pow(-2 * u + 2, 2) / 2;
-                double px = x + (tx - x) * e, py = y + (ty - y) * e - Math.Sin(u * Math.PI) * 30;
-                plan.Add((t0 + 250 + i * Dt, () => { fx = px; fy = py; v.Move((float)px, (float)py); }));
+                plan.Add((t0 + 250 + i * Dt, () => { double px = x + (tx - x) * e, py = y + (ty - y) * e - Math.Sin(u * Math.PI) * 30; fx = px; fy = py; v.Move((float)px, (float)py); }));
             }
             int m = (int)(holdMs / Dt);   // (a little sway while it's held there)
             for (int i = 1; i <= m; i++) { double px = tx + Math.Sin(i * 0.18) * 26, py = ty + Math.Cos(i * 0.13) * 14; plan.Add((t0 + 250 + dragMs + i * Dt, () => { fx = px; fy = py; v.Move((float)px, (float)py); })); }
@@ -265,9 +329,37 @@ static partial class Program
             plan.Add((tu, () => { v.Up((float)fx, (float)fy); fingerOn = false; }));
             return tu;
         });
+        // a finger on the platter from one point to another (eased), let go there: it coasts and settles
+        void Swipe(double x0, double y0, double x1, double y1, double ms) => steps.Enqueue(t0 =>
+        {
+            plan.Add((t0, () => { fx = x0; fy = y0; fingerOn = true; v.Down((float)x0, (float)y0); }));
+            int n = (int)(ms / Dt);
+            for (int i = 1; i <= n; i++)
+            {
+                double u = (double)i / n, e = u * u * (3 - 2 * u), px = x0 + (x1 - x0) * e, py = y0 + (y1 - y0) * e;
+                plan.Add((t0 + 120 + i * Dt, () => { fx = px; fy = py; v.Move((float)px, (float)py); }));
+            }
+            double tu = t0 + 120 + ms + 20;
+            plan.Add((tu, () => { v.Up((float)x1, (float)y1); fingerOn = false; }));
+            return tu + 1200;
+        });
+        void TapArrow(bool up) => steps.Enqueue(t0 =>
+        {
+            var b = v.ArrowBox(up); double x = b.x + b.w / 2, y = b.y + b.h / 2;
+            plan.Add((t0, () => { fx = x; fy = y; fingerOn = true; v.Down((float)x, (float)y); }));
+            plan.Add((t0 + 160, () => { v.Up((float)x, (float)y); fingerOn = false; }));
+            return t0 + 900;
+        });
         double cx = v.BoxX + v.BoxS / 2, cy = v.BoxY + v.BoxS * 0.45;
         if (foods != null)   // (only these foods, each given in turn)
             foreach (var f in foods) { int i = Array.IndexOf(FoodLists.Foods, f); if (i >= 0) Hold(i, cx, cy, 1200); }
+        else if (Environment.GetEnvironmentVariable("FEED_SPIN") == "1") {   // (the platter: a swipe up, a coast, the arrows)
+        var pl = v.Platter;
+        double sx = pl.cx + pl.ring * 0.78;
+        Swipe(sx + 20, pl.cy + 120, sx + 10, pl.cy - 110, 520);
+        TapArrow(false); TapArrow(false); TapArrow(true);
+        Hold(Array.IndexOf(FoodLists.Foods, "carrot"), cx, cy, 900);
+        }
         else {
         Hold(8, cx, cy, 1200);              // sushi: favourite: eaten, then the happy dance
         Hold(5, cx + 150, cy - 30, 1400);   // pizza: likes it: held, let go away: home
@@ -390,17 +482,23 @@ static partial class Program
         Shot("3-game");
         // the counts: banana is out (0), lemon out, sushi locked: not picked up, said why
         int banana = Array.IndexOf(FoodLists.Foods, "banana"), sushi = Array.IndexOf(FoodLists.Foods, "sushi"), apple = Array.IndexOf(FoodLists.Foods, "apple");
-        var (bx, by) = game.SlotAt(banana); flow.Down((float)bx, (float)by);
-        Ok(game.Held < 0 && flow.Pieces().Any(p => p.Id == "feed note"), "an empty food isn't picked up; the note says so");
-        flow.Up((float)bx, (float)by); now += 3000;
-        var (lx, ly) = game.SlotAt(sushi); flow.Down((float)lx, (float)ly);
+        var (bx, by) = game.SlotAt(banana); flow.Down((float)bx, (float)by); now += 400; flow.Pieces();
+        Ok(game.Held < 0, "an empty food isn't picked up, held");
+        flow.Up((float)bx, (float)by);
+        Ok(game.Held < 0 && flow.Pieces().Any(p => p.Id == "feed note"), "an empty food tapped: the note says why");
+        now += 3000;
+        for (int i = 0; i < 60; i++) { now += 33; flow.BoxOf("plate:sushi"); flow.Pieces(); }   // (the tutorial's: turned into view)
+        Ok(flow.BoxOf("plate:sushi").HasValue, "the tutorial's plate box: sushi turned into view");
+        var (lx, ly) = game.SlotAt(sushi); flow.Down((float)lx, (float)ly); flow.Move((float)lx + 20, (float)ly);
         Ok(game.Held < 0, "a locked food isn't picked up");
-        flow.Up((float)lx, (float)ly); now += 100;
+        flow.Up((float)lx + 20, (float)ly); for (int i = 0; i < 40; i++) { now += 33; flow.Pieces(); }
+        (lx, ly) = game.SlotAt(sushi); flow.Down((float)lx, (float)ly); flow.Up((float)lx, (float)ly); now += 100;
         Shot("4-locked-note");
         now += 3000;
         // an apple eaten: 5 -> 4, its badge redrawn
+        for (int i = 0; i < 60; i++) { now += 33; flow.BoxOf("plate:apple"); flow.Pieces(); }
         string appleWas = flow.Pieces().First(p => p.Id == "feed count " + apple).Svg;
-        var (ax, ay) = game.SlotAt(apple); flow.Down((float)ax, (float)ay);
+        var (ax, ay) = game.SlotAt(apple); flow.Down((float)ax, (float)ay); flow.Move((float)ax + 15, (float)ay);
         Ok(game.Held == apple, "an apple picked up");
         double cx = game.BoxX + game.BoxS / 2, cy = game.BoxY + game.BoxS * 0.45;
         flow.Move((float)cx, (float)cy); flow.Up((float)cx, (float)cy);
