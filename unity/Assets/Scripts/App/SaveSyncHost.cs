@@ -51,9 +51,47 @@ namespace SquishSquad.App
         {
             string u = offline || fb == null || string.IsNullOrEmpty(uid) ? null : uid;
             if (u == _uid && fb == _fb) return;
+            // (2026-12-19) the player leaving (signed out, another account): what they did since the last pass goes to
+            // their account now, before another player's could take its place on the device
+            if (_uid != null && _fb != null && _took && u != _uid) Push(_fb, _uid, "as the player left");
             _fb = fb; _uid = u;
             _firstDone = u == null; _took = false; _started = false;
             _firstAt = Time.unscaledTime;
+            if (u != null) Own(u);
+        }
+
+        // ---- whose saves the device holds (2026-12-19, the user: "make sure that characters, money, achievements, stats,
+        // daily challenges, furnitures, renovations and minigames data is saved on database for each player separately").
+        // Most of the device's copies of a player's saves are one per device, not per player (SaveSync.Items but the
+        // moments shown, and the few below): a second account signing in on the phone took the last one's counters and
+        // records, and its first pass sent them to its own account. Now the device knows whose they are: another
+        // player's are let go (they're on that player's account: Push, as they left), and the new player's first pass
+        // brings theirs from their account. A device from before this (no owner yet) is the first player's.
+        const string OwnerKey = "sync.owner";
+        /// <summary>A player's own device saves outside SaveSync.Items: let go too when another player signs in.</summary>
+        static readonly string[] Theirs =
+        {
+            "squish.angry.until", "squish.angry.who",                       // (Stress Squish's rest after a kick-out)
+            "shop.jarSeen",                                                 // (the gem jar's fill last shown)
+            SquishSquad.House.HouseClub.NewKey, SquishSquad.House.HouseBedroom.NewKey, "squishsquad.yard.new.v1",   // (NEW on the house's games)
+            SquishSquad.Menu.ParkCarousel.LastGameKey,                      // (the park's last game)
+            "stack.level", "sort.level", "hop.level", "sdk.level", "sdk.head", "sdk.plays",   // (the games' device copies)
+        };
+
+        static void Own(string uid)
+        {
+            string owner = PlayerPrefs.GetString(OwnerKey, "");
+            if (owner == uid) return;
+            if (SaveSync.OthersOnDevice(owner, uid))
+            {
+                foreach (var k in SaveSync.SharedKeys) PlayerPrefs.DeleteKey(k);
+                foreach (var k in Theirs) PlayerPrefs.DeleteKey(k);
+                Achieve.Reset();
+                AchievementUnlockHost.Reload();
+                Debug.Log("[Sync] another player on this device: the last one's device saves let go (they're on their account)");
+            }
+            PlayerPrefs.SetString(OwnerKey, uid);
+            PlayerPrefs.Save();
         }
 
         /// <summary>The launch's first pass for the signed-in player hasn't come back yet (at most FirstWaitS).</summary>
@@ -76,9 +114,15 @@ namespace SquishSquad.App
             if (!paused || _uid == null || _fb == null || !_took || _read != null) return;
             Achieve.Flush();
             if (!Changed()) return;
-            // the account's half, off the main thread: the app may not run another frame before it's stopped
-            string uid = _uid;
-            var data = _fb.Data;
+            Push(_fb, _uid, "as the app left");
+        }
+
+        // the account's half of a pass, off the main thread (the app may not run another frame before it's stopped; the
+        // device may be another player's next): the device's copies read now, the merge and the write later
+        static void Push(FirebaseClient fb, string uid, string when)
+        {
+            Achieve.Flush();
+            var data = fb.Data;
             var local = Local(uid);
             var bases = Bases(uid);
             _ = Task.Run(async () =>
@@ -86,9 +130,9 @@ namespace SquishSquad.App
                 try
                 {
                     var plan = SaveSync.Make(uid, local, bases, await data.LoadSaves(uid).ConfigureAwait(false), false);
-                    await data.SaveSaves(uid, plan.ToAccount).ConfigureAwait(false);
+                    if (plan.ToAccount.Count > 0) await data.SaveSaves(uid, plan.ToAccount).ConfigureAwait(false);
                 }
-                catch (Exception e) { Debug.Log("[Sync] saving as the app left failed: " + e.Message); }
+                catch (Exception e) { Debug.Log("[Sync] saving " + when + " failed: " + e.Message); }
             });
         }
 

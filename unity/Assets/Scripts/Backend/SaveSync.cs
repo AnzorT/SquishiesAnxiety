@@ -55,6 +55,15 @@ namespace SquishSquad.Backend
             I("park_squeeze", "parkgames.v1.squeeze", How.PairMax), I("park_squeeze_n", "parkgames.v1.squeeze.count", How.PairMax),
         };
 
+        /// <summary>(2026-12-19) The device's keys of the items kept once per device, not per player (all but the moments
+        /// shown): another player signing in on the device lets them go (App/SaveSyncHost), so their first pass brings
+        /// their own from their account and sends nothing of the last player's.</summary>
+        public static IEnumerable<string> SharedKeys => Items.Where(i => !i.Key.Contains("{uid}")).Select(i => i.Key);
+
+        /// <summary>Whether the device's shared copies are another player's: `owner` the player they were last kept for
+        /// (null or "": none yet: a device from before owners were kept, its first player's), `uid` the player signing in.</summary>
+        public static bool OthersOnDevice(string owner, string uid) => !string.IsNullOrEmpty(owner) && owner != uid;
+
         /// <summary>What a pass does: the device's keys to write (key → text), the account's names to write (name →
         /// text), and each item's text both sides now agree on (name → text; kept on the device for the next pass).</summary>
         public sealed class Plan

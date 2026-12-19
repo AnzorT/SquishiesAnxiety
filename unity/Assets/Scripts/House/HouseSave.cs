@@ -195,6 +195,26 @@ namespace SquishSquad.House
         /// </summary>
         public bool SeedStarters = true;
 
+        /// <summary>
+        /// (2026-12-19, the user: "I registered as a new player and I was already given furnitures which we are not
+        /// supposed to have at all, we are supposed to start with nothing"; it overrules SeedStarters' ruling of
+        /// 2026-11-27.) A room opening for the first time comes with no furniture: none of its starter pieces (RSTART),
+        /// and of its wall pieces (WSTART) only its window, part of the room's structure (the bathroom's mirror and the
+        /// club's neon sign aren't given either). Its toys (the bathroom's duck, the beach's ball) are the room's, not furniture. A saved house loads as it was. False: the page's rooms (with SeedStarters).
+        /// </summary>
+        public bool StartEmpty = true;
+
+        /// <summary>
+        /// (2026-12-19, the user: a new player's house had "characters that I did not own and characters that are not
+        /// supposed to be in the game") Only the player's own creatures live in the house: the page's pick filled the
+        /// squad up to 4 with its favourites and the roster. None owned (offline, a profile not read yet): Mittens alone.
+        /// False: the page's pick.
+        /// </summary>
+        public bool OwnedOnly = true;
+
+        // a window (the room's structure: "Structural: Windows", "...: Windows & Pass-Through", "...: Windows & Balcony")
+        bool Structural(string id) => D.Row(id)?.Str("cat") is string c && c.StartsWith("Structural", StringComparison.Ordinal);
+
         public string UnlockRooms()
         {
             string opened = null;
@@ -205,7 +225,7 @@ namespace SquishSquad.House
                 H.Obj("open")[rk] = 1.0;
                 var surf = H.Obj("surf"); if (!HouseJson.Truthy(surf[rk])) surf[rk] = new JObj();
                 if (!HouseJson.Truthy(H.Obj("rooms")[rk])) H.Obj("rooms")[rk] = RnStart(rk);
-                else if (SeedStarters && H.Obj("rooms")[rk] is List<object> had && !had.Exists(IsFloorPiece)) StartFloor(rk, had);
+                else if (SeedStarters && !StartEmpty && H.Obj("rooms")[rk] is List<object> had && !had.Exists(IsFloorPiece)) StartFloor(rk, had);
                 if (!HouseJson.Truthy(H.Obj("toys")[rk]))
                 {
                     var T = new List<object>(); var rt = R.Arr("toys");
@@ -220,8 +240,10 @@ namespace SquishSquad.House
         public List<object> RnStart(string rk)
         {
             var outL = new List<object>();
-            StartFloor(rk, outL);
-            if (WSTART.TryGetValue(rk, out var ws)) foreach (var w in ws) WallStart(rk, outL, (string)w[0], w.Length > 1 ? (double?)w[1] : null, w.Length > 2 ? (string)w[2] : null, false);
+            if (!StartEmpty) StartFloor(rk, outL);
+            if (WSTART.TryGetValue(rk, out var ws))
+                foreach (var w in ws)
+                    if (!StartEmpty || Structural((string)w[0])) WallStart(rk, outL, (string)w[0], w.Length > 1 ? (double?)w[1] : null, w.Length > 2 ? (string)w[2] : null, false);
             return outL;
         }
 
@@ -300,14 +322,19 @@ namespace SquishSquad.House
             var rOwn = H.Obj("rOwn"); foreach (var id in new List<string>(rOwn.Keys)) if (!D.ById.ContainsKey(id)) rOwn.Remove(id);
         }
 
-        // pick(): up to 4 creatures, the player's own first, then the page's favourites, then the roster
+        // pick(): up to 4 creatures, the player's own first, then the page's favourites, then the roster (OwnedOnly: the
+        // player's own only, Mittens when there are none)
         void Pick(IList<int> owned)
         {
             Cs.Clear(); var seen = new HashSet<string>(); const int n = 4;
             void Add(JObj c, int id) { if (c != null && c.Truthy("art") && !seen.Contains(c.Str("key")) && Cs.Count < n) { seen.Add(c.Str("key")); Cs.Add(new Creature { Key = c.Str("key"), Name = c.Str("name"), Id = id }); } }
             if (owned != null) foreach (var id in owned) if (id >= 0 && id < D.Roster.Count) Add(D.Roster[id], id);
-            foreach (var k in PICK) { int i = D.Roster.FindIndex(c => c.Str("key") == k); if (i >= 0) Add(D.Roster[i], i); }
-            for (int i = 0; i < D.Roster.Count; i++) Add(D.Roster[i], i);
+            if (!OwnedOnly)
+            {
+                foreach (var k in PICK) { int i = D.Roster.FindIndex(c => c.Str("key") == k); if (i >= 0) Add(D.Roster[i], i); }
+                for (int i = 0; i < D.Roster.Count; i++) Add(D.Roster[i], i);
+            }
+            else if (Cs.Count == 0) { int i = D.Roster.FindIndex(c => c.Str("key") == PICK[0]); if (i >= 0) Add(D.Roster[i], i); }
             var cr = H.Obj("cr"); var needs = H.Obj("needs");
             for (int i = 0; i < Cs.Count; i++)
             {

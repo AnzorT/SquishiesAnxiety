@@ -77,8 +77,10 @@ static class CareCheck
             int early = r.Events.Count(e => e == ev);
             r.Run(15000);
             int n = r.Events.Count(e => e == ev);
-            // (lv12's Movie Room is empty, nothing to watch: the friend only goes there, and nothing counts)
-            if (FX == "lv12" && qa == "movie") { Check(went && r.Events.Count == 0, $"wheel movie, an empty Movie Room: nothing counted ({string.Join(", ", r.Events)})"); continue; }
+            // (lv12 is a new house: its Movie Room is empty, nothing to watch, and since 2026-12-19 (HouseSave.StartEmpty, the
+            // user: "we are supposed to start with nothing") so are its bathroom, kitchen and backyard: nothing to wash at,
+            // eat at or play on. The friend only goes there, and nothing counts)
+            if (FX == "lv12" && (qa == "movie" || qa == "bath" || qa == "kitchen" || qa == "yard")) { Check(went && r.Events.Count == 0, $"wheel {qa}, an empty room: nothing counted ({string.Join(", ", r.Events)})"); continue; }
             Check(went && n == 1 && r.Events.Count == 1, $"wheel {qa}: \"{ev}\" once when it starts ({string.Join(", ", r.Events)}{(r.Toasts.Count > 0 ? "; toasts: " + string.Join(" / ", r.Toasts) : "")}){(early > 0 && qa != "dance" && qa != "club" && qa != "sleep" ? " (counted before it got there)" : "")}");
         }
         // dancing again while it dances: once

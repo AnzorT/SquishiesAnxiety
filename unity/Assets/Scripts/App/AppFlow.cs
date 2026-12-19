@@ -57,6 +57,8 @@ namespace SquishSquad.App
                 _offline || _fb == null || _user == null || _profile == null || string.IsNullOrEmpty(_user.Uid)
                     ? null
                     : new SquishSquad.Menu.CharactersPageLink.Player { Profile = _profile, Uid = _user.Uid, Fb = _fb };
+            // (signed in, the profile on its way: not offline; 2026-12-19, a new player's house had the offline demo's squad)
+            SquishSquad.Menu.CharactersPageLink.ProfileComing = () => !_offline && _fb != null && _user != null && !string.IsNullOrEmpty(_user.Uid) && _profile == null;
             Instance = this;
             // the achievements' moment waits while the start-up screens are up (2026-12-11)
             Screens.AchievementUnlockHost.Paused = () => _stage != "menu" || Tutorial.Holding;   // (and while the first-run tutorial runs)
@@ -127,7 +129,7 @@ namespace SquishSquad.App
         // subscribeToAuthUser: every sign-in / sign-out
         void OnAuth(AuthUser u)
         {
-            if (u?.Uid != _user?.Uid) _verifiedNow = false;   // a different account starts unconfirmed again
+            if (u?.Uid != _user?.Uid) { _verifiedNow = false; MenuScreen.NewPlayer(); }   // a different account starts unconfirmed again (and its own LEVEL UPs)
             _user = u;
             _authChecked = true;
             DevSwitches.Follow(u);   // Developer mode's tester (the account's claim) and its test switches (2026-12-17)

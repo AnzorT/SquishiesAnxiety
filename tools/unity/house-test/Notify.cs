@@ -166,7 +166,8 @@ static class NotifyCheck
         HouseNeeds.NowMs = () => T0;
         var d = Program.Data();
         var fx = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Program.Repo, "tools/unity/house/fixtures", "lv12.json")));
-        var hs = new HouseSave(d); hs.Load(fx["house"] as string, (int)fx.Obj("profile").Num("level"), new List<int> { 0 }, "living");
+        // (three owned: the house's squad is only the player's own since 2026-12-19, HouseSave.OwnedOnly)
+        var hs = new HouseSave(d); hs.Load(fx["house"] as string, (int)fx.Obj("profile").Num("level"), new List<int> { 0, 1, 2 }, "living");
         var sim = new HouseCreatures(hs, new HouseWalk(File.ReadAllText(Path.Combine(Program.Res, "walk.json"))));
         sim.Init(0, "living");
         var squad = new NeedsPlan.Squad();

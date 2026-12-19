@@ -272,17 +272,21 @@ namespace SquishSquad.Backend
         // player's house is the same in both apps (House/HouseSave.cs reads and writes `data`).
 
         // loadHouse: the save's JSON, or null (no house yet, or the read failed: the house starts a new one)
-        public async Task<string> LoadHouse(string uid)
+        public async Task<string> LoadHouse(string uid) => (await ReadHouse(uid).ConfigureAwait(false)).json;
+
+        /// <summary>The save's JSON (null: no house yet), and whether the read got through. (2026-12-19) A failed read
+        /// isn't "no house": the menu then doesn't save the new house it opens over the player's real one.</summary>
+        public async Task<(string json, bool ok)> ReadHouse(string uid)
         {
             try
             {
                 var d = (await fs.Get(UserPath(uid) + "/crib/house6").ConfigureAwait(false))?.Data;
-                return d != null && d.TryGetValue("data", out var v) && v is string s && s.Length > 0 ? s : null;
+                return (d != null && d.TryGetValue("data", out var v) && v is string s && s.Length > 0 ? s : null, true);
             }
             catch (Exception e)
             {
                 Log("loadHouse failed: " + e.Message);
-                return null;
+                return (null, false);
             }
         }
 

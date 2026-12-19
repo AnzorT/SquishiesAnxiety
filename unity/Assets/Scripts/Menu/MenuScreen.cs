@@ -402,16 +402,37 @@ namespace SquishSquad.Menu
         bool _houseOpening;
         // (the house's save, loaded while "Heading home" shows: MenuView.Heading.cs; ShowHouse builds the house from it)
         string _houseJson; bool _houseLoaded, _showWhenLoaded;
+        /// <summary>(2026-12-19) The account's house couldn't be read: the house that opens is a new one, and it isn't saved
+        /// over the player's real one (MakeHouse's OnSave asks again first).</summary>
+        bool _houseReadFailed;
         async System.Threading.Tasks.Task LoadHouse()
         {
             if (_houseOpening) return;
             _houseOpening = true; _houseLoaded = false;
+            // (2026-12-19: signed in, the profile still on its way, a new account's first moments: waited for, at most 10 s,
+            // so the house isn't this device's offline one with the offline demo's squad)
+            float until = Time.unscaledTime + 10f;
+            while (CharactersPageLink.Get() == null && CharactersPageLink.Coming && Time.unscaledTime < until)
+                await System.Threading.Tasks.Task.Delay(100);
+            if (this == null) return;
             var p = CharactersPageLink.Get();
             string json = null;
-            try { json = p?.Fb != null && p.Uid != null ? await p.Fb.Data.LoadHouse(p.Uid) : PlayerPrefs.GetString(HouseKey, null); }
-            catch (System.Exception) { json = null; }
+            bool failed = false;
+            try
+            {
+                if (p?.Fb != null && p.Uid != null)
+                {
+                    // (the account's: a failed read is tried twice more before the house opens without it)
+                    var r = await p.Fb.Data.ReadHouse(p.Uid);
+                    for (int i = 0; !r.ok && i < 2 && this != null; i++) { await System.Threading.Tasks.Task.Delay(700); r = await p.Fb.Data.ReadHouse(p.Uid); }
+                    json = r.json; failed = !r.ok;
+                }
+                else if (!CharactersPageLink.Coming) json = PlayerPrefs.GetString(HouseKey, null);   // (offline: this device's)
+                else failed = true;   // (signed in, no profile after 10 s: nothing read, nothing written over)
+            }
+            catch (System.Exception) { json = null; failed = true; }
             _houseOpening = false;
-            _houseJson = json; _houseLoaded = true;
+            _houseJson = json; _houseLoaded = true; _houseReadFailed = failed;
             if (this == null) return;
             // (2026-11-30: "Heading home" is up: the house is built behind it, then the flight in may start. Before, it was
             // built after the flight, in one frame)
@@ -460,7 +481,12 @@ namespace SquishSquad.Menu
             double coins = prof.TryGetValue("coins", out var cO) ? System.Convert.ToDouble(cO) : 0;
             var roster = LevelPassPage.Roster;
             var squad = roster != null ? CharactersPageLink.Squad(roster.roster, roster.demo, p) : (null, null);
-            var owned = squad.Item1;
+            // (2026-12-19, the user: a new player's house had "characters that I did not own and characters that are not
+            // supposed to be in the game": the player's own only (HouseSave.OwnedOnly), the one in use first (the tutorial's
+            // squishy), the others only when their group is out, config/roster)
+            var owned = new List<string>();
+            if (squad.Item2 != null) owned.Add(squad.Item2);
+            if (squad.Item1 != null) foreach (var k in squad.Item1) if (!owned.Contains(k) && SquishSquad.Screens.RosterConfig.KeyOut(k)) owned.Add(k);
             UiPiece.PxPerDp = _h / _layout.reference.dp[1];   // (as BeforeGame sets it)
             var s = SquishSquad.House.View.HouseScreen.Create(transform, json, lv, owned, string.IsNullOrEmpty(SquishSquad.App.PerfLab.HouseRoom) ? "living" : SquishSquad.App.PerfLab.HouseRoom);
             s.Behind = behind;
@@ -503,11 +529,39 @@ namespace SquishSquad.Menu
                 if (after.HasValue) prof["level"] = after.Value;
             };
             string last = json;
+            bool unread = _houseReadFailed;   // (the account's house wasn't read: not written over till it's known there's none)
+            bool asking = false, keptTheirs = false;
             s.OnSave = data =>
             {
-                if (data == last) return; last = data;
-                if (p?.Fb != null && p.Uid != null) _ = p.Fb.Data.SaveHouse(p.Uid, data); else PlayerPrefs.SetString(HouseKey, data);
+                if (data == last) return;
+                // (the account it was read from; opened while the profile was on its way: the account signed in now)
+                var q = p ?? CharactersPageLink.Get();
+                if (q?.Fb == null || q.Uid == null)
+                {
+                    if (CharactersPageLink.Coming) return;   // (signed in, no profile yet: nowhere to write)
+                    last = data; PlayerPrefs.SetString(HouseKey, data); return;
+                }
+                if (keptTheirs) return;
+                if (unread)
+                {
+                    // the account asked again: no house there, this one is saved; one there (not shown: its read failed), kept
+                    if (asking) return;
+                    asking = true;
+                    _ = AskThenSave(q, data);
+                    return;
+                }
+                last = data;
+                _ = q.Fb.Data.SaveHouse(q.Uid, data);
             };
+            async System.Threading.Tasks.Task AskThenSave(CharactersPageLink.Player q, string data)
+            {
+                var r = await q.Fb.Data.ReadHouse(q.Uid);
+                asking = false;
+                if (!r.ok) return;   // (still unread: the next save asks again)
+                if (r.json != null) { keptTheirs = true; Debug.LogWarning("[House] the account's house couldn't be read when this one opened: not saved over it"); return; }
+                unread = false; last = data;
+                _ = q.Fb.Data.SaveHouse(q.Uid, data);
+            }
             s.OnExit = () =>
             {
                 AfterGame(); _view.BackFromHouse(NowMs);   // (out of the door and down the path)
@@ -662,6 +716,9 @@ namespace SquishSquad.Menu
         /// <summary>(2026-12-17) Developer mode set the level (testWallet: lvSeen at it): the LEVEL UP card waits for the next
         /// level past it, also after a lower level (before, the highest shown this launch held it back till then).</summary>
         public static void DevLevelSet(int level) => _levelShown = level;
+        /// <summary>(2026-12-19) Another player signed in (App/AppFlow): the levels shown this launch were the last
+        /// player's; this one's lvSeen decides (a level-10 player signing out held a new player's LEVEL UPs back to 11).</summary>
+        public static void NewPlayer() => _levelShown = 0;
 
         /// <summary>Whether it can come up now: not over the intro, the start of the day (spin, streak), a game being built
         /// under its stand-in, a screen's closing cover, or the menu on its way somewhere (it waits for those).</summary>
