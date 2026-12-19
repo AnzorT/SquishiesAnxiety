@@ -82,12 +82,26 @@ namespace SquishSquad.Creatures.Js
             if (obj != null) foreach (var k in obj.OwnKeys(true)) a.Push(Arr(k, obj.Get(k, o)));
             return a.V;
         }
+        /// <summary>(round 6) A plain object's properties into an empty plain one: its shape, its values copied (Shape.Share). False:
+        /// not such a pair, nothing done.</summary>
+        internal static bool CopyPlain(JsObject t, JsObject so)
+        {
+            if (so == null || t.Kind != 6 || so.Kind != 6 || t.Special || so.Special || t.N != 0 || !t.Extensible || !ReferenceEquals(t.Proto, ObjectProto)) return false;
+            var s = so.S;
+            if (s == null || s.N == 0) return true;   // (nothing to copy)
+            if (s.F != null || so.GetType() != typeof(JsObject) || t.GetType() != typeof(JsObject)) return false;
+            int n = s.N;
+            var vs = new V[n + 8];   // (a few more names come: a move's own channels)
+            Array.Copy(so.Vs, vs, n);
+            t.S = s.Share(); t.Vs = vs;
+            return true;
+        }
         public static V Object_assign(V target, params V[] sources)
         {
             var t = ToObj(target, "assign");
             foreach (var src in sources)
             {
-                if (src.O is JsObject so) foreach (var k in so.OwnKeys(true)) t.Set(k, so.Get(k, src));
+                if (src.O is JsObject so) { if (!CopyPlain(t, so)) foreach (var k in so.OwnKeys(true)) t.Set(k, so.Get(k, src)); }
                 else if (src.O is string s) for (int i = 0; i < s.Length; i++) t.Set(IndexKey(i), CharStr(s[i]));
             }
             return target;

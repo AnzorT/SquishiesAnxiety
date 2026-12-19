@@ -183,7 +183,7 @@ namespace SquishSquad.Creatures.Js
             if (N > 8)
             {
                 if (_idx == null) { var d = new Dictionary<string, int>(N * 2); for (int i = 0; i < N; i++) d[K[i]] = i; _idx = d; }
-                return _idx.TryGetValue(k, out int at) ? at : -1;
+                return _idx.TryGetValue(k, out int at) && at < N ? at : -1;   // (a big shared one's may have later names: AddBig)
             }
             var keys = K;
             for (int i = 0; i < N; i++) if (ReferenceEquals(keys[i], k)) return i;
@@ -213,6 +213,7 @@ namespace SquishSquad.Creatures.Js
                 if (_f1 == flags && (ReferenceEquals(_k1, k) || string.Equals(_k1, k))) return _s1;
                 if (_more != null && _more.TryGetValue((k, flags), out var m)) return m;
             }
+            if (_big) return AddBig(k, flags);
             // (too many names, or too many ways on from here: names that are data, not fields)
             if (!literal && (N >= SharedMax || (N > 0 && _more != null && _more.Count > 64))) { var own = Clone(); own.Own = true; return own.Add(k, flags); }
             var keys = new string[N + 1]; Array.Copy(K, keys, N); keys[N] = k;
@@ -223,6 +224,41 @@ namespace SquishSquad.Creatures.Js
             else (_more ??= new Dictionary<(string, byte), Shape>())[(k, flags)] = s;
             return s;
         }
+
+        // ---- big shapes shared (round 6, 2026-12-19): the rig copies its pose, ~100 channels, three times a frame for each creature
+        // (Object.assign({}, P)). More names than SharedMax: each copy had its own shape, its names and their index built again,
+        // ~10 KB for ~1.7 KB of values, and every `P.x` after it missed its cache. A copy now takes its source's shape
+        // (Rt.CopyPlain), which is from then on a shared one, never changed; the names a move adds lead on from it, all the
+        // shapes of one way on sharing one table of names and one index (each looks no further than its own N).
+        bool _big;
+        static int _bigs;
+        const int BigsMax = 4000;   // (then an object given another name has a shape of its own again)
+        internal Shape Share() { if (Own) { Own = false; _big = true; } return this; }
+        Shape AddBig(string k, byte flags)
+        {
+            if (_bigs >= BigsMax || (_more != null && _more.Count > 64)) { var own = Clone(); own.Own = true; return own.Add(k, flags); }
+            _bigs++;
+            Shape s;
+            if (flags == 0 && F == null && N > 8 && N < K.Length && K[N] == null)
+            {
+                Find(k);   // (the index is there)
+                K[N] = k; _idx[k] = N;
+                s = new Shape(K, null, N + 1) { _idx = _idx };
+            }
+            else
+            {
+                var keys = new string[N + 16]; Array.Copy(K, keys, N); keys[N] = k;
+                byte[] f = null;
+                if (F != null || flags != 0) { f = new byte[N + 16]; if (F != null) Array.Copy(F, f, N); f[N] = flags; }
+                s = new Shape(keys, f, N + 1);
+            }
+            s._big = true; s.IntKeys = IntKeys || IsIntKey(k);
+            if (_s1 == null) { _k1 = k; _f1 = flags; _s1 = s; }
+            else (_more ??= new Dictionary<(string, byte), Shape>())[(k, flags)] = s;
+            return s;
+        }
+        /// <summary>The names as for-in gives them, kept (an own shape changed in place has another N). Only read.</summary>
+        internal V[] ForIn;
 
         Shape Clone() => new Shape((string[])K.Clone(), F == null ? null : (byte[])F.Clone(), N) { IntKeys = IntKeys };
 
@@ -441,6 +477,7 @@ namespace SquishSquad.Creatures.Js
         public JsObject SetterK(V k, V f) => Setter(Rt.ToKey(k), f);
         public JsObject Spread(V src)
         {
+            if (Rt.CopyPlain(this, src.O as JsObject)) return this;
             if (src.O is JsObject o) foreach (var k in o.OwnKeys(true)) Put(k, o.Get(k, src), 0);
             else if (src.O is string s) for (int i = 0; i < s.Length; i++) Put(Rt.IndexKey(i), s[i].ToString(), 0);
             return this;
