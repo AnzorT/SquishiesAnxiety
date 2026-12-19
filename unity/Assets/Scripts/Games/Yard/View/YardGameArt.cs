@@ -644,11 +644,18 @@ namespace SquishSquad.Games.Yard.View
         public BoxStyle CardStyle() => Card();
 
         // the app's card (games.js CARD: cream, a white edge, the brown ring and lip, a soft shadow; 8cqh corners)
-        BoxStyle Card() => new BoxStyle
+        BoxStyle Card(bool soft = true) => new BoxStyle
         {
             Gradient = new[] { "#fffaf0", "#fff1dc", "#f6e2c4" }, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = (float)(8 * Cq),
             BorderWidth = (float)B85, BorderColor = "#ffffff",
-            Shadows = new[] { new Shadow(BROWN, 0, 0, 0, (float)(0.85 * Cq)), new Shadow(BROWN, 0, (float)(2.2 * Cq), 0, (float)(0.85 * Cq)), new Shadow("rgba(40,16,4,0.35)", 0, (float)(5 * Cq), (float)(12 * Cq)) },
+            Shadows = soft ? new[] { new Shadow(BROWN, 0, 0, 0, (float)(0.85 * Cq)), new Shadow(BROWN, 0, (float)(2.2 * Cq), 0, (float)(0.85 * Cq)), new Shadow("rgba(40,16,4,0.35)", 0, (float)(5 * Cq), (float)(12 * Cq)) }
+                : new[] { new Shadow(BROWN, 0, 0, 0, (float)(0.85 * Cq)), new Shadow(BROWN, 0, (float)(2.2 * Cq), 0, (float)(0.85 * Cq)) },
+        };
+        /// <summary>(round 6) Card()'s soft shadow alone, drawn a quarter of the size `w` x `h` (to be scaled up 4x).</summary>
+        BoxStyle CardSoftQuarter() => new BoxStyle
+        {
+            Background = "#f6e2c4", Radius = (float)(8 * Cq / 4),
+            Shadows = new[] { new Shadow("rgba(40,16,4,0.35)", 0, (float)(5 * Cq / 4), (float)(12 * Cq / 4)) },
         };
 
         // the app's SdButton (games.js .yg-btn: gold, or cream with brown words): a white edge, a darker ring and lip, the
@@ -972,7 +979,12 @@ namespace SquishSquad.Games.Yard.View
             // (the ×2 button in the buttons' row, before the last (Play again): "×2" and a rocking TV, in the coin's gold, the
             //  three one size, their words a little smaller so the row fits the card; the user, 2026-12-14. Its border is a
             //  countdown (AdMs); when it runs out, or the coins are doubled, the button fades away and the card narrows)
-            if (_adCard != _cardAt) { _adCard = _cardAt; _adShown = false; _adGoneAt = -1; }
+            if (_adCard != _cardAt) { _adCard = _cardAt; _adShown = false; _adGoneAt = -1; _resFrames = 0; }
+            // (2026-12-19, round 6) the card's first draws spread over its first frames, while it still fades in from nothing:
+            // the box (and the dim) first, what's on it next, the buttons after. All three on its first frame, with the realm's
+            // ui read and the banner's start, made it 67-100 ms on the Galaxy A16
+            if (now != _resNow) { _resNow = now; _resFrames++; }
+            bool drawIn = _resFrames >= 2, drawBtns = _resFrames >= 3;
             if (R.Ad == 1 || R.Ad == 2) _adShown = true;
             double left = 1 - Math.Max(0, now - _cardAt - 400) / AdMs;
             if (_adShown && _adGoneAt < 0 && (R.Ad == 3 || R.Ad == 0 || left <= 0)) _adGoneAt = now;
@@ -1000,7 +1012,8 @@ namespace SquishSquad.Games.Yard.View
             double x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2;
             // the banner ad under it while it's up (2026-12-16, the user: the park and yard games' end screens; App/Ads.cs):
             // the card kept above the ad's room (AdHook.BannerRoom, dp: page units are G.K dp)
-            AdHook.AskBanner();
+            // (round 6: the banner once the card has popped in, 0.45 s on: its start, ~16 ms of the main thread, off the card's first frame)
+            if (now - _cardAt > 450) AdHook.AskBanner();
             double clear = G.SH / G.K - AdHook.BannerRoom / G.K;
             if (y + h > clear) y = Math.Max(G.FY + 1 * Cq, clear - h);
             double yStars = b + padT + titleH + 2 * Cq, yScore = b + padT + titleH + starsRow, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + 3.6 * Cq;
@@ -1009,7 +1022,7 @@ namespace SquishSquad.Games.Yard.View
             for (int i = 0; i < labels.Count; i++) if (labels[i] != null || adLive) Hits.Add((ids[i], x + hitX[i], y + yRow, bws[i], bh));
             var (k, op_) = PopAt(now);
             // the stars pop in one by one (.45s, delays 0.1 / 0.25 / 0.4 s): the card is drawn again until they're in
-            double since = (now - _cardAt) / 1000; int phase = !stars || since < 0.1 ? 0 : (int)Math.Min(20, Math.Floor((since - 0.1) / 0.04)) + 1;   // (none: drawn once)
+            double since = (now - _cardAt) / 1000;
             string held = Held != null && Held.StartsWith("res:") ? Held : "";
             string fill = R.Stars >= 3 ? "gold" : "orange";
             var card = About(x + w / 2, y + h / 2, k);
@@ -1017,32 +1030,30 @@ namespace SquishSquad.Games.Yard.View
             // buttons' row. As the ×2 goes the card narrows in 14 steps, and the card was drawn again whole each time with its
             // lettering, 15-43 ms of the A16's main thread a step at the end of every yard game; now the box and the row are
             double wi = ovW * 0.60 - 2 * padX - 2 * b, xi = x + w / 2 - wi / 2;
-            o.Add(Svg("res|" + F(w) + "x" + F(h), x, y, w, h, s => { s.Box(0, 0, (float)w, (float)h, Card()); return s; }, 40, op_, card));
-            o.Add(Svg("resin|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + "|" + phase, xi, y, wi, yRow, s =>
+            // (round 6, 2026-12-19) the box's soft shadow (a 12cqh blur over the whole card: 122 ms of the Galaxy A16's GPU, and
+            // again at each of the narrowing's 14 steps, 63-299 ms frames) is a picture of its own, drawn once at a quarter of
+            // the widest card's size and stretched to the card (a blur has no detail to lose); the box keeps its hard edges
+            double wS = ovW * 0.60, qw = wS / 4, qh = h / 4;
+            o.Add(Svg("ressoft|" + F(wS) + "x" + F(h), x, y, qw, qh, s => { s.Box(0, 0, (float)qw, (float)qh, CardSoftQuarter()); return s; }, 12, op_,
+                card * Affine.Translate(x, y) * Affine.ScaleBy(4 * w / wS, 4) * Affine.Translate(-x, -y)));
+            o.Add(Svg("res|" + F(w) + "x" + F(h), x, y, w, h, s => { s.Box(0, 0, (float)w, (float)h, Card(false)); return s; }, 16, op_, card));
+            // the stars: ★ (11cqh), gold with a brown edge when won, pale with a sandy one when not
+            TextStyle StarText(bool on)
+            {
+                var t = T(Fred, 11, on ? "#ffd23a" : "#eadbc6", 1);
+                double a = (on ? 0.45 : 0.4) * Cq;
+                string edge = on ? "#9c4d06" : "#c9b293";
+                t.Shadows = new[] { new Shadow(edge, (float)-a, 0, 0), new Shadow(edge, (float)a, 0, 0), new Shadow(edge, 0, (float)-a, 0), new Shadow(edge, 0, (float)((on ? 0.9 : 0.6) * Cq), 0) };
+                return t;
+            }
+            double sw = UiSvg.BoxWidth("★", T(Fred, 11, "#eadbc6", 1)), sx = (wi - (3 * sw + 4 * Cq)) / 2;
+            // (2026-12-19, round 6) what's on the card is drawn once: the won stars pop in as pictures of their own, each drawn
+            // once and turned and scaled on screen. The card's whole content was drawn again for each of the pop's ~20 steps
+            // (its title lettering, score and coins: 8-20 ms of the Galaxy A16's main thread a step, Hoop's result 100 ms)
+            if (drawIn) o.Add(Svg("resin|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins, xi, y, wi, yRow, s =>
             {
                 Title(s, R.Title, fill, 8.4, 0, b + padT, wi, "rst");
-                // the stars: ★ (11cqh), gold with a brown edge when won, pale with a sandy one when not
-                var st = T(Fred, 11, "#eadbc6", 1);
-                double sw = UiSvg.BoxWidth("★", st), sx = (wi - (3 * sw + 4 * Cq)) / 2;
-                for (int i = 0; i < (stars ? 3 : 0); i++)
-                {
-                    double cx = sx + i * (sw + 2 * Cq);
-                    bool on = i < R.Stars;
-                    var t = T(Fred, 11, on ? "#ffd23a" : "#eadbc6", 1);
-                    double a = (on ? 0.45 : 0.4) * Cq;
-                    string edge = on ? "#9c4d06" : "#c9b293";
-                    t.Shadows = new[] { new Shadow(edge, (float)-a, 0, 0), new Shadow(edge, (float)a, 0, 0), new Shadow(edge, 0, (float)-a, 0), new Shadow(edge, 0, (float)((on ? 0.9 : 0.6) * Cq), 0) };
-                    if (on)
-                    {
-                        double su = Math.Max(0, Math.Min(1, (since - (i * 0.15 + 0.1)) / 0.45)), kk = StarPop(su);
-                        if (kk <= 0.001) continue;
-                        double mx = cx + sw / 2, my = yStars + starsH / 2;
-                        s.Open($"transform=\"translate({F(mx)} {F(my)}) rotate({F(-40 * (1 - kk))}) scale({F(kk)}) translate({F(-mx)} {F(-my)})\"");
-                        s.Text("★", (float)cx, (float)yStars, t);
-                        s.Close();
-                    }
-                    else s.Text("★", (float)cx, (float)yStars, t);
-                }
+                for (int i = 0; i < (stars ? 3 : 0); i++) if (i >= R.Stars) s.Text("★", (float)(sx + i * (sw + 2 * Cq)), (float)yStars, StarText(false));
                 s.Text(R.Score, 0, (float)yScore, T(Fred, 12, "#8a3a0e", 1), (float)wi, 0.5f);
                 s.Text(R.Sub, 0, (float)ySub, sub, (float)wi, 0.5f);
                 double cx0 = (wi - coinsW) / 2;
@@ -1050,7 +1061,16 @@ namespace SquishSquad.Games.Yard.View
                 s.Text(R.Coins, (float)(cx0 + coinS + 1.4 * Cq), (float)(yCoins + (coinsH - Lh(ct)) / 2), ct);
                 return s;
             }, 40, op_, card));
-            o.Add(Svg("resbtn|" + string.Join("/", labels) + "|" + (slot ? "a" + gq : "") + "|" + held + "|" + F(w), x, y + yRow, w, bh, s =>
+            // the won stars (.45s each, delays 0.1 / 0.25 / 0.4 s): each turned from -40 deg and scaled up about its middle
+            for (int i = 0; i < (stars && drawIn ? Math.Min(3, R.Stars) : 0); i++)
+            {
+                double su = Math.Max(0, Math.Min(1, (since - (i * 0.15 + 0.1)) / 0.45)), kk = StarPop(su);
+                if (kk <= 0.001) continue;
+                double cx = xi + sx + i * (sw + 2 * Cq), mx = cx + sw / 2, my = y + yStars + starsH / 2;
+                var spin = Affine.Translate(mx, my) * Affine.Rotate(-40 * (1 - kk)) * Affine.ScaleBy(kk, kk) * Affine.Translate(-mx, -my);
+                o.Add(Svg("resstar" + i, cx, y + yStars, sw, starsH, s => { s.Text("★", 0, 0, StarText(true)); return s; }, 12, op_, card * spin));
+            }
+            if (drawBtns) o.Add(Svg("resbtn|" + string.Join("/", labels) + "|" + (slot ? "a" + gq : "") + "|" + held + "|" + F(w), x, y + yRow, w, bh, s =>
             {
                 for (int i = 0; i < labels.Count; i++)
                 {
@@ -1067,7 +1087,7 @@ namespace SquishSquad.Games.Yard.View
             // goes, faded and shrunk into its slot's middle
             for (int i = 0; i < labels.Count; i++)
             {
-                if (labels[i] != null) continue;
+                if (labels[i] != null || !drawBtns) continue;   // (the ×2 with the buttons, round 6)
                 double aw = A.w[i], ah = A.fz * Cq + 2 * 2.6 * Cq + 2 * b, cxb = x + hitX[i] + bws[i] / 2, cyb = y + yRow + bh / 2;
                 double ax = cxb - aw / 2, ay = cyb - ah / 2, fade = op_ * (1 - ge) * (R.Ad == 2 ? 0.55 : 1);
                 var around = card * Press("res:ad", cxb, cyb) * About(cxb, cyb, 1 - 0.4 * ge);
@@ -1082,7 +1102,7 @@ namespace SquishSquad.Games.Yard.View
         }
         /// <summary>How long the ×2 waits (its border's countdown), ms.</summary>
         public const double AdMs = 6000;
-        double _adCard = double.NaN, _adGoneAt = -1; bool _adShown;
+        double _adCard = double.NaN, _adGoneAt = -1, _resNow = double.NaN; bool _adShown; int _resFrames;
         // the buttons' row: one size each (the widest's; with the ×2 the words smaller till it fits `widest`)
         (double fz, double gap, double icon, TextStyle at, List<double> w) RowLayout(List<string> labels, bool ad, double widest)
         {
