@@ -440,7 +440,7 @@ namespace SquishSquad.Games.Yard.View
                     _kidsOf[i] = (kids, ids);
                     continue;
                 }
-                var inner = Inner(_keep.Markup(stage[i], Time.frameCount)); whole[i] = inner; foreach (System.Text.RegularExpressions.Match m in Defs.Matches(inner)) _defsNow.Add((null, m.Groups[1].Value));
+                var inner = Inner(_keep.Markup(stage[i], Time.frameCount)); whole[i] = inner; DefsIn(inner, null);
             }
             // (2026-11-29) every layer's defs as one string, made again only when one of them changed: the same string as last
             // frame lets YardDefs and YardSprites see it unchanged by reference instead of comparing it each time
@@ -512,11 +512,34 @@ namespace SquishSquad.Games.Yard.View
             int at = _defsNow.Count;
             if (at < _defsSeen.Count && _defsSeen[at].markup != null && string.Equals(_defsSeen[at].markup, markup, StringComparison.Ordinal)) { _defsNow.Add((markup, _defsSeen[at].inner)); return; }
             var sb = new System.Text.StringBuilder();
-            foreach (System.Text.RegularExpressions.Match m in Defs.Matches(markup)) sb.Append(m.Groups[1].Value);
+            int from = 0;
+            while (Next(markup, ref from, out int a, out int n)) sb.Append(markup, a, n);
             _defsNow.Add((markup, sb.ToString()));
         }
 
-        static readonly System.Text.RegularExpressions.Regex Defs = new System.Text.RegularExpressions.Regex("<defs>(.*?)</defs>", System.Text.RegularExpressions.RegexOptions.Singleline);
+        // (round 6, 2026-12-19) each <defs>...</defs> inside a whole layer's markup, as Defs' regex found them (every yard game,
+        // every frame: IL2CPP's regex), and the string seen at its place last frame kept when the text is the same, so the
+        // joined defs stay the same string (YardDefs and YardSprites see them unchanged by reference)
+        void DefsIn(string markup, string tag)
+        {
+            int from = 0;
+            while (Next(markup, ref from, out int a, out int n))
+            {
+                int at = _defsNow.Count;
+                string was = at < _defsSeen.Count ? _defsSeen[at].inner : null;
+                _defsNow.Add((tag, was != null && was.Length == n && string.CompareOrdinal(markup, a, was, 0, n) == 0 ? was : markup.Substring(a, n)));
+            }
+        }
+        // the next "<defs>(.*?)</defs>" from `from`: its inside's start and length
+        static bool Next(string s, ref int from, out int a, out int n)
+        {
+            a = n = 0;
+            int o = s.IndexOf("<defs>", from, StringComparison.Ordinal); if (o < 0) return false;
+            int c = s.IndexOf("</defs>", o + 6, StringComparison.Ordinal); if (c < 0) return false;
+            a = o + 6; n = c - a; from = c + 7;
+            return true;
+        }
+
         static readonly System.Text.RegularExpressions.Regex Grain = new System.Text.RegularExpressions.Regex("href=\"shim-canvas:");
         static string Head(string key) { int i = key.IndexOf('|'); return i < 0 ? key : key.Substring(0, i); }
         static string Inner(string svg) { int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal); return a > 0 && b > a ? svg.Substring(a, b - a) : ""; }
