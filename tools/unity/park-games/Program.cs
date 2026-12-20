@@ -24,6 +24,8 @@ public static partial class Program
     public static int Main(string[] args)
     {
         SquishSquad.Games.Park.SqueezeGame.TestRunner = Environment.GetEnvironmentVariable("VRUNNER");
+        // (the level's and the twist's cards wait for GOT IT! in the app: here they close by themselves, as they used to)
+        ParkGameView.TestAutoCloseMs = 2600;
         // BANNER=1: the banner ad's room kept under the results card (2026-12-16: AdHook.BannerRoom)
         if (Environment.GetEnvironmentVariable("BANNER") == "1") AdHook.BannerAllowed = () => true;
         var opts = new JsonSerializerOptions { IncludeFields = true };

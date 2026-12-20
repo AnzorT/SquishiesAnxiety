@@ -46,6 +46,14 @@ namespace SquishSquad.Games.Park
     /// results show "N unit", its coins are its own (CoinsFor), and its levels stop at MaxLevel (the run goes on there).</summary>
     /// <summary>A game whose world is drawn closer in (2026-12-13, Squish Elevator: 10% bigger, the user): View maps its
     /// world units to the yard's; touches go back through it too.</summary>
+    /// <summary>A game that says what a level up changes (the LEVEL n card's lines, 2026-12-20, the user: "in each level that we
+    /// level up we need to have a text that says what changed"). Without it the card says the game gets faster.</summary>
+    public interface IParkLevelNews
+    {
+        /// <summary>What reaching `level` changes, short lines a child reads (not the twist: its own card says it).</summary>
+        IList<string> LevelNews(int level);
+    }
+
     public interface IParkZoomed
     {
         Affine View { get; }

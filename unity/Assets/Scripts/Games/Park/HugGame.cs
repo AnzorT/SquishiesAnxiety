@@ -19,7 +19,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class HugGame : IParkGame, IParkCounted, IParkCounter
+    public sealed class HugGame : IParkGame, IParkCounted, IParkCounter, IParkLevelNews
     {
         static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako" };
         const double FX0 = 30, FX1 = 1250, FY0 = 450, FY1 = 700, H0 = 160;
@@ -51,6 +51,17 @@ namespace SquishSquad.Games.Park
         };
         public string OverTitle => "Too much worry!";
         public string Inside => "#f4d9b0";
+        /// <summary>The level's news: a friend more in the room (every other level to MaxSq), worries sooner and quicker.</summary>
+        public IList<string> LevelNews(int level)
+        {
+            var o = new List<string>();
+            int now = Friends(level), before = Friends(level - 1);
+            if (now > before) o.Add("A new friend joins the room!");   // (words, no numbers: the user, 2026-12-20)
+            o.Add(level >= Levels ? "The last level: worries at their fastest!" : "Worries come sooner and grow faster.");
+            return o;
+        }
+        static int Friends(int level) => Math.Min(MaxSq, 4 + (Math.Max(1, level) - 1) / 2);
+
         public string Hint => _hinted ? null : "Drag a calm squishy onto the worried one!";
         public string Stats => $"{_hugs} hugs · best combo x{Math.Max(1, _bestCombo)}";
         public IEnumerable<string> Pictures
@@ -294,7 +305,7 @@ namespace SquishSquad.Games.Park
         public void Step(double dt)
         {
             if (R.Over) { foreach (var s in _sqs) s.Phase += dt; return; }
-            int want = Math.Min(MaxSq, 4 + (R.Level - 1) / 2);   // 4 at levels 1-2, a friend more every 2 levels, 20 from level 33
+            int want = Friends(R.Level);   // 4 at levels 1-2, a friend more every 2 levels, 20 from level 33
             _enterIn -= dt;
             if (_sqs.Count < want && _enterIn <= 0)
             {
