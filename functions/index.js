@@ -505,9 +505,9 @@ const { makeVerifyPurchase, makeVerifyApple } = require('./verifyPurchase');
 const APPLE_APP_ID = defineString('APPLE_APP_ID', { default: '' });
 const playAuth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
 
-async function playApi(tokenPath, method = 'GET') {
+async function playApi(tokenPath, method = 'GET', packageName = PACKAGE_NAME) {
   const client = await playAuth.getClient();
-  const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE_NAME}/purchases/products/${tokenPath}`;
+  const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/products/${tokenPath}`;
   const res = await client.request({ url, method, data: method === 'POST' ? {} : undefined, validateStatus: () => true });
   if (res.status >= 300) {
     const err = new Error(`Play API ${method} ${tokenPath.split('/')[0]}: HTTP ${res.status} ${JSON.stringify(res.data && res.data.error && res.data.error.message)}`);

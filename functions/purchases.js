@@ -45,7 +45,12 @@
 
 const crypto = require('crypto');
 
-const PACKAGE_NAME = 'com.plushcrush.app'; // Android application id
+const PACKAGE_NAME = 'com.plushcrush.app'; // Android application id (the React Native app)
+// Every Android app whose Play purchases are ours to check: the React Native
+// app and the Unity app (unity/, `com.plushcrush.unity`). The app names its own
+// package (verifyPurchase's `packageName`; none means PACKAGE_NAME), because
+// Google Play only finds a token under the app it was bought in.
+const PACKAGE_NAMES = [PACKAGE_NAME, 'com.plushcrush.unity'];
 const BUNDLE_ID = 'com.plushcrush.app'; // iOS bundle identifier
 const REMOVE_ADS = 'remove_ads';
 const CREATURE_KEY = 'creature_key';
@@ -219,6 +224,7 @@ function spendCredit(profile = {}) {
 
 module.exports = {
   PACKAGE_NAME,
+  PACKAGE_NAMES,
   BUNDLE_ID,
   REMOVE_ADS,
   CREATURE_KEY,

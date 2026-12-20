@@ -90,3 +90,7 @@ apart from `Haptics.Android.cs`' `Handheld` (missing from that package, not from
 - In the Firebase console, add the Unity app's Android ID (`com.plushcrush.unity`), or switch Unity to the existing
   app's ID when it replaces the old app. Google Play billing needs the Unity app in the Play Console with the same
   product ids.
+  The server's `verifyPurchase` checks Play purchases under the app they were bought in (`functions/purchases.js`
+  PACKAGE_NAMES: the old app and `com.plushcrush.unity`; the Unity app sends its package, 2026-12-20). The functions'
+  service account needs access to the Unity app in the Play Console (Users and permissions) too, and the functions
+  need deploying for it.

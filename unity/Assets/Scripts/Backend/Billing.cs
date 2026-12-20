@@ -262,6 +262,8 @@ namespace SquishSquad.Backend
                 ["platform"] = "android",
                 ["productId"] = product,
                 ["purchaseToken"] = purchase.TryGetValue("purchaseToken", out var t) ? t : null,
+                // the app it was bought in (com.plushcrush.unity): Google Play only finds the token under that app
+                ["packageName"] = purchase.TryGetValue("packageName", out var pkg) ? pkg : null,
             });
             return r as IDictionary<string, object> ?? new Dictionary<string, object>();
         }
