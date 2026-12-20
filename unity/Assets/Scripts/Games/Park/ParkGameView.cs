@@ -81,7 +81,7 @@ namespace SquishSquad.Games.Park
             _s = G.K * G.Su * 0.5;
             _clip = new[] { (float)(G.FX * G.K), (float)(G.FY * G.K), (float)(G.FW * G.K), (float)(G.FH * G.K), (float)(YardGeom.Round * G.K) };
             _ui.Title = game.Title;
-            if (ParkHowTo.Pages(game.Id) != null) _howTo = new HowToOverlay("park." + game.Id, wDp, hDp, () => ParkHowTo.Pages(game.Id));
+            if (ParkHowTo.Pages(game.Id) != null) _howTo = new HowToOverlay("park." + game.Id, wDp, hDp, () => ParkHowTo.Pages(game.Id)) { OnClose = HowToClosed };
             _leave = new CardOverlay("leave", () => LeaveCard());
         }
 
@@ -103,23 +103,35 @@ namespace SquishSquad.Games.Park
             ShowResult(_now());
         }
 
-        /// <summary>Sets the scene behind the how-to sheet (call once, after the hooks are set).</summary>
+        // (2026-12-20, the user: "i dont want that screen [LET'S PLAY], once i press the card, it will take me to the game
+        // and i will have the how to play popup and then after pressing got it, it will start the game") a game with
+        // HOW TO PLAY's pictures opens on its scene with its top bar, HOW TO PLAY up over it every time; GOT IT! starts the
+        // run. No sheet. The back button (the card's dim covers the orb: the phone's) leaves, as the sheet's did.
+        bool Sheetless => _howTo != null;
+        bool _leaving;
+        void HowToClosed() { if (Phase == "intro" && !_leaving) Start(); }
+
+        /// <summary>Sets the scene behind the how-to sheet, or behind HOW TO PLAY's pictures (call once, after the hooks are set).</summary>
         public void Open()
         {
             Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0 };
             Game.Demo(Run);
             var b = Best?.Invoke() ?? (0, 0);
             _shownBest = b.score; _shownBestLv = b.level;
-            _ui.Phase = "intro";
-            _ui.IntroSheet = new YardUi.Intro { Best = BestLine(), Heading = _howTo != null ? "Let's play!" : null, HowBtn = _howTo != null };
-            if (_howTo == null)
-            {
-                foreach (var h in Game.How) _ui.IntroSheet.How.Add(h);
-                _ui.IntroSheet.How.Add(LevelLine());
-            }
             Phase = "intro";
+            if (Sheetless)
+            {
+                // the game's own screen (its top bar, no sheet) under the pictures
+                _ui.Phase = "play"; _ui.IntroSheet = null;
+                Snd.Play("popOpen");
+                _howTo.Show();
+                return;
+            }
+            _ui.Phase = "intro";
+            _ui.IntroSheet = new YardUi.Intro { Best = BestLine() };
+            foreach (var h in Game.How) _ui.IntroSheet.How.Add(h);
+            _ui.IntroSheet.How.Add(LevelLine());
             Snd.Play("popOpen");
-            _howTo?.FirstTime();   // (the first visit on this device: the pictures by themselves)
         }
 
         string BestLine() => _shownBestLv > 0 ? $"Best: level {_shownBestLv} · {ScoreText(_shownBest)}" : "No best yet: be the first!";
@@ -160,7 +172,12 @@ namespace SquishSquad.Games.Park
         public void Back()
         {
             Snd.Play("tap");
-            if (_howTo != null && _howTo.Open) { _howTo.Close(); return; }
+            if (_howTo != null && _howTo.Open)
+            {
+                // (on the way in: back leaves the game, it doesn't start it)
+                if (Phase == "intro") { _leaving = true; _howTo.Close(); OnBack?.Invoke(); return; }
+                _howTo.Close(); return;
+            }
             if (_leave.Open) { _leave.Close(); return; }
             // mid-run: asked first (2026-12-19, the user: "are you sure?"); the run's last moments: wait for its card
             if (Phase == "play") { _leave.Show(); return; }
@@ -183,7 +200,7 @@ namespace SquishSquad.Games.Park
             _canvas.Begin(_out, _w2d * zv, _s * Math.Sqrt(Math.Abs(zv.A * zv.D - zv.B * zv.C)), _clip);
             Game.Draw(_canvas);
             DrawBursts(now);
-            if (Phase == "intro") IntroTitle();
+            if (Phase == "intro" && !Sheetless) IntroTitle();
             // the yard's top bar, hint, toasts, sheet or results
             // the top-right pill (2026-12-15, the user): the coins the run pays so far, with the coin that bumps as they come in;
             // or what the game counts, with its icon (Who's Squished, Squish Elevator, Seesaw Snooze: IParkCounter)
@@ -191,12 +208,13 @@ namespace SquishSquad.Games.Park
             else { _ui.Score = CoinsText(Game is IParkCounted pc ? pc.CoinsFor(Run.Score) : Coins(Run.Score, Run.Level)); _ui.Time = ""; _ui.TimeIcon = ""; }
             // (2026-12-14, the user: the park games' widgets where Squishdoku has them: "Level n" by the back button with
             // the game's name in the chip under it, the hearts and the level bar in the wooden pill at the top centre)
-            _ui.Title = Phase == "intro" ? Game.Title : "Level " + Run.Level.ToString(CultureInfo.InvariantCulture);
-            _ui.Chip = Phase == "intro" ? "" : Game.Title.ToUpperInvariant();
+            bool sheet = Phase == "intro" && !Sheetless;
+            _ui.Title = sheet ? Game.Title : "Level " + Run.Level.ToString(CultureInfo.InvariantCulture);
+            _ui.Chip = sheet ? "" : Game.Title.ToUpperInvariant();
             _ui.Hint = Phase == "play" && _twist == null ? Game.Hint : null;
             if (_ui.Res != null) _ui.Res.Ad = _coins <= 0 ? 0 : _doubled ? 3 : AdsFree || AdReady() ? 1 : 2;
             var draws = _gm.Draw(_ui, now);
-            bool hud = Phase == "play" || Phase == "end";
+            bool hud = Phase == "play" || Phase == "end" || (Phase == "intro" && Sheetless);
             for (int i = 0; i < draws.Count; i++)
             {
                 Yd(draws[i], null);
@@ -493,8 +511,8 @@ namespace SquishSquad.Games.Park
         /// <summary>(tests) HOW TO PLAY's pictures opened; whether the game has them.</summary>
         public bool TestHowTo() { if (_howTo == null) return false; _howTo.Show(); return true; }
 
-        /// <summary>(tests) PLAY on the sheet, PLAY AGAIN on the results.</summary>
-        public void Play() => Start();
+        /// <summary>(tests) GOT IT! on HOW TO PLAY (PLAY on the sheet), PLAY AGAIN on the results.</summary>
+        public void Play() { if (Phase == "intro" && _howTo != null && _howTo.Open) _howTo.Close(); else Start(); }
         /// <summary>(tests) the twist card's time left.</summary>
         public bool TwistUp => _twist != null;
     }

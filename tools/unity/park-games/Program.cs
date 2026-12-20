@@ -77,9 +77,11 @@ public static partial class Program
         foreach (var p in game.Pictures) if (Pic(p) == null) { Console.WriteLine($"  {id}: missing picture {p}"); bad++; }
         Frames(v, 20);
         Shot(v, dir, id + "-intro");
-        // HOW TO PLAY's pictures (the sheet's button), then closed
-        if (v.TestHowTo()) { Frames(v, 50); Shot(v, dir, id + "-howto"); v.Back(); Frames(v, 30); }
+        // (2026-12-20) HOW TO PLAY's pictures up by themselves over the game, no sheet; GOT IT! starts the run
+        Frames(v, 50); Shot(v, dir, id + "-howto");
+        if (v.Phase != "intro") { Console.WriteLine($"  {id}: opened in {v.Phase}, not on HOW TO PLAY"); bad++; }
         v.Play();
+        if (v.Phase != "play") { Console.WriteLine($"  {id}: GOT IT! left it in {v.Phase}"); bad++; }
         var rng = new Random(3);
         var seen = new HashSet<int>(); int frames = 0; bool twistShot = false, lv2 = false;
         double maxMs = 0;
