@@ -30,6 +30,8 @@ namespace SquishSquad.Games.Park
 
         /// <summary>Successes a level.</summary>
         public int PerLevel = 6;
+        /// <summary>The bar's size at a level (IParkLevelSize); null: PerLevel at every level.</summary>
+        public Func<int, int> PerLevelAt;
         public int Hearts = 3, MaxHearts = 3, Level = 1, Progress;
         /// <summary>The last level (0: none): there the bar stays full and the run goes on.</summary>
         public int MaxLevel;
@@ -76,6 +78,7 @@ namespace SquishSquad.Games.Park
             {
                 if (MaxLevel > 0 && Level >= MaxLevel) { Progress = PerLevel; break; }
                 Progress -= PerLevel; Level++; LevelUps.Add(Level);
+                if (PerLevelAt != null) PerLevel = Math.Max(1, PerLevelAt(Level));
             }
         }
 

@@ -140,7 +140,7 @@ namespace SquishSquad.Games.Park
         /// <summary>Sets the scene behind the how-to sheet, or behind HOW TO PLAY's pictures (call once, after the hooks are set).</summary>
         public void Open()
         {
-            Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0 };
+            Run = new ParkRun(Seed()) { PerLevel = Game is IParkLevelSize ls0 ? ls0.PerLevelAt(1) : Game.PerLevel, PerLevelAt = Game is IParkLevelSize ls ? ls.PerLevelAt : (Func<int, int>)null, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0 };
             Game.Demo(Run);
             var b = Best?.Invoke() ?? (0, 0);
             _shownBest = b.score; _shownBestLv = b.level;
@@ -186,7 +186,7 @@ namespace SquishSquad.Games.Park
 
         void Start()
         {
-            Run = new ParkRun(Seed()) { PerLevel = Game.PerLevel, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0, Playing = true };
+            Run = new ParkRun(Seed()) { PerLevel = Game is IParkLevelSize ls0 ? ls0.PerLevelAt(1) : Game.PerLevel, PerLevelAt = Game is IParkLevelSize ls ? ls.PerLevelAt : (Func<int, int>)null, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0, Playing = true };
             Game.Begin(Run);
             _ui.Phase = "play"; _ui.IntroSheet = null; _ui.Res = null; _ui.Toasts.Clear(); _toastLife.Clear();
             _twist = null; _lvCard = 0; _newBest = false; _quit = false;

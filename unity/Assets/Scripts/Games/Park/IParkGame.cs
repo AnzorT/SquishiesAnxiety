@@ -54,6 +54,14 @@ namespace SquishSquad.Games.Park
         IList<string> LevelNews(int level);
     }
 
+    /// <summary>A game whose level bar's size changes with the level (Hug It Out, 2026-12-20, the user: 5 hugs a level,
+    /// 7 from level 10, 9 from level 20). Without it, every level is PerLevel.</summary>
+    public interface IParkLevelSize
+    {
+        /// <summary>The successes `level`'s bar needs to reach the next level.</summary>
+        int PerLevelAt(int level);
+    }
+
     public interface IParkZoomed
     {
         Affine View { get; }

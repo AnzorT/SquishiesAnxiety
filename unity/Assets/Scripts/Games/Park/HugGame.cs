@@ -2,8 +2,9 @@
 // worried (a grey storm cloud over its head, a shiver). Drag a calm squishy onto a worried one (or the other way): they
 // hug, the cloud pops into hearts, both glow happy for a while, and a glowing one walking past a worried one soothes it.
 // The worry grows; a squishy whose worry fills up bursts into tears: a heart gone. Two worried ones can't help each other.
-// Levels: every 6 hugs. Twists: level 3 rain clouds (past halfway a cloud rains, and a calm squishy who bumps into it
-// catches it), level 5 panic (tears make everyone close by worried).
+// Levels: every 5 hugs, 7 from level 10, 9 from level 20 (PerLevelAt). Twists: level 3 rain clouds (past halfway a cloud
+// rains, and a calm squishy who bumps into it catches it), level 5 picky friends (some want one friend only), level 8
+// panic (tears make everyone close by worried).
 // The squishies are the Crib's live creatures (RigSlot pieces, 2026-12-13, the user: "walk animations like the Crib's";
 // in a hug "their faces happy, and those with arms raise them to the right or left, toward whoever they hug"): they
 // walk on the Crib's own gaits (House/HouseWalk) turned the way they go, their faces (worried, teary, happy, startled)
@@ -19,7 +20,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class HugGame : IParkGame, IParkCounted, IParkCounter, IParkLevelNews
+    public sealed class HugGame : IParkGame, IParkCounted, IParkCounter, IParkLevelNews, IParkLevelSize
     {
         static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako" };
         const double FX0 = 30, FX1 = 1250, FY0 = 450, FY1 = 700, H0 = 160;
@@ -41,7 +42,9 @@ namespace SquishSquad.Games.Park
             "Drag a calm squishy onto a worried one to hug it better. Huggers glow and soothe others.",
             "Too much worry and they burst into tears: you lose a heart. Quick hugs in a row make combos.",
         };
-        public int PerLevel => 6;
+        public int PerLevel => 5;
+        /// <summary>(2026-12-20, the user) 5 hugs a level, 7 from level 10, 9 from level 20.</summary>
+        public int PerLevelAt(int level) => level >= 20 ? 9 : level >= 10 ? 7 : 5;
         public string Unit => "hugs";
         public IList<ParkTwist> Twists { get; } = new[]
         {
@@ -56,7 +59,9 @@ namespace SquishSquad.Games.Park
         {
             var o = new List<string>();
             int now = Friends(level), before = Friends(level - 1);
-            if (now > before) o.Add("A new friend joins the room!");   // (words, no numbers: the user, 2026-12-20)
+            // (words, no numbers: the user, 2026-12-20)
+            if (now > before) o.Add("A new friend joins the room!");
+            if (level > 1 && PerLevelAt(level) > PerLevelAt(level - 1)) o.Add("Each level needs more hugs now.");
             o.Add(level >= Levels ? "The last level: worries at their fastest!" : "Worries come sooner and grow faster.");
             return o;
         }
