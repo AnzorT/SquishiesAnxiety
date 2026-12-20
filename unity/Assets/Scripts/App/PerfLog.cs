@@ -472,8 +472,8 @@ namespace SquishSquad.App
         /// <summary>gcdiv=N (2026-12-04): Boehm's free space divisor (App/Boot GcTune; the app's default 6 since round 5,
         /// Boehm's own 3).</summary>
         public static float GcDiv;
-        /// <summary>gcfull=1: the collector's whole sweeps where they fall, in Slide &amp; Splash too (before 2026-12-20: GcTune.FullNowThenNot).</summary>
-        public static bool GcFull;
+        /// <summary>gctries=N: the collector's short stops before its last one (GcTune.Tries: 4; 1: as before 2026-12-20).</summary>
+        public static float GcTries;
         /// <summary>rtlog=1 (2026-12-08): the 2 s line also counts the render textures alive (their MB, MSAA samples that
         /// aren't memoryless counted; the biggest named): Slide & Splash's landing took the A15 from 1.5 to 1.9 GB.</summary>
         public static bool RtLog;
@@ -793,7 +793,7 @@ namespace SquishSquad.App
                         case "applycache": ApplyCache = x != 0; break;
                         case "gcslice": GcSlice = x; break;
                         case "gcdiv": GcDiv = x; break;
-                        case "gcfull": GcFull = x > 0; break;
+                        case "gctries": GcTries = x; break;
                         case "allocparts": AllocParts = x != 0; break;
                         case "rtlog": RtLog = x != 0; break;
                         case "movegrow": MoveGrow = x != 0; break;

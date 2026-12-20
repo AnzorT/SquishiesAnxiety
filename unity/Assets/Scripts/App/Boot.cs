@@ -25,6 +25,7 @@ namespace SquishSquad.App
             // swap (kswapd at 25-66% of a core); 6 is 25-220 MB less PSS on every tour, frames missed no worse.
             // PerfLab gcdiv=N to try others (gcdiv=3: as before)
             GcTune.Roomy(false);
+            GcTune.Tries();
             if (PerfLab.Log) Debug.Log("[Perf] gc free space divisor " + (PerfLab.GcDiv > 0 ? PerfLab.GcDiv : 6));
             if (PerfLab.MainNice != 0) { var nl = Cores.Nice(PerfLab.MainNice); if (PerfLab.Log) Debug.Log("[Perf] the main thread: " + nl); }
             MainPriority.Install();
@@ -92,22 +93,14 @@ namespace SquishSquad.App
         /// a game whose garbage comes in bursts plays and the heap is no bigger for it (Hug It Out: missed frames 22 / 31 → 18 /
         /// 20, PSS 1408-1425 MB either way), else 6 (round 5's memory savings). PerfLab gcdiv=N: N everywhere.</summary>
         public static void Roomy(bool on) => FreeSpaceDivisor(PerfLab.GcDiv > 0 ? (int)PerfLab.GcDiv : on ? 3 : 6);
-        /// <summary>(2026-12-20) the collector's whole sweep, every 20th collection: with the world stopped it clears every mark
-        /// and reclaims the whole heap (600 MB here), 144-350 ms on the Galaxy A16 about once a minute, the other nineteen a few
-        /// ms at a time. On: one now, under the loading cover a game opens behind (FullTick sees it done), then none by count
-        /// while it plays; the collector still makes one when the heap has really grown. Off: as it was. PerfLab gcfull=1: always
-        /// as it was.</summary>
-        public static void FullNowThenNot(bool on)
-        {
-            if (PerfLab.GcFull) return;
-            if (on) { _fullAt = System.GC.CollectionCount(0); FullFreq(0); }
-            else { _fullAt = -1; FullFreq(19); }
-        }
-        static int _fullAt = -1;
-        public static void FullTick() { if (_fullAt >= 0 && System.GC.CollectionCount(0) > _fullAt) { _fullAt = -1; FullFreq(1000); } }
+        /// <summary>(2026-12-20) how many short stops the collector makes before the one it doesn't cut short (Boehm's own: 1). It
+        /// marks the heap a slice a frame, some 100-200 frames a collection; then it stops every thread and marks from all that was
+        /// written or made meanwhile, however long that takes: 50-250 ms in Slide & Splash's ride on the Galaxy A16. Each more try
+        /// goes over what the last one left, a slice a frame too, so the last stop has a few frames' worth. PerfLab gctries=N.</summary>
+        public static void Tries() => MaxTries(PerfLab.GcTries > 0 ? (int)PerfLab.GcTries : 4);
 #if UNITY_ANDROID && !UNITY_EDITOR
-        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void GC_set_full_freq(int value);
-        static void FullFreq(int n) => GC_set_full_freq(n);
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void GC_set_max_prior_attempts(int value);
+        static void MaxTries(int n) => GC_set_max_prior_attempts(n);
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void GC_set_free_space_divisor(System.UIntPtr value);
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern System.UIntPtr GC_get_total_bytes();
         public static void FreeSpaceDivisor(int n) { if (n > 0) GC_set_free_space_divisor((System.UIntPtr)n); }
@@ -115,7 +108,7 @@ namespace SquishSquad.App
         /// window allocated is the difference (PerfLog's "[Perf] gc:" line). -1: not known here.</summary>
         public static long TotalAllocated() => (long)(ulong)GC_get_total_bytes();
 #else
-        static void FullFreq(int n) { }
+        static void MaxTries(int n) { }
         public static void FreeSpaceDivisor(int n) { }
         public static long TotalAllocated() => -1;
 #endif

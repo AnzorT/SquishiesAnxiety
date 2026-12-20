@@ -257,7 +257,6 @@ namespace SquishSquad.Games.Yard.View
             if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); ClearCover(); OpenPage(); return; }
             _opening = id; _opened = 0;
             StartCoroutine(LoadSfx());
-            if (id == "slide") SquishSquad.App.GcTune.FullNowThenNot(true);
             // the styles the player doesn't own: read here, on the main thread (PerfLab yardall=1: every style open too, the
             // best picked, so a tour measures the same game: Slide & Splash's Rainbow, the longest)
             var key = PlayerKey; var locks = _styles?.Invoke(id);
@@ -293,10 +292,11 @@ namespace SquishSquad.Games.Yard.View
         int _stagedFrames, _prepared, _prepPart;
         bool _preparing;
 
+        bool? _busyTold;
         void EndGame()
         {
+            _busyTold = null;
             if (_game == null) return;   // (on the page: a loading cover just armed for the game being opened stays)
-            if (_game == "slide") SquishSquad.App.GcTune.FullNowThenNot(false);
             ClearCover();
             _staged = _preparing = false;
             StageOff();
@@ -571,6 +571,8 @@ namespace SquishSquad.Games.Yard.View
             }
             SquishSquad.App.PerfLog.Add("yard: layers + creatures", p2);
             _sprites?.EndFrame();
+            // (2026-12-20) Slide & Splash's white flash between its scenes waits for the new one's pictures
+            if (_game == "slide" && _sprites != null && _busyTold != _sprites.Waiting) { _busyTold = _sprites.Waiting; YardJs.Busy(_sprites.Waiting); }
             // the layers gone (Hoop Shot's old court once the walk is over): their pieces with them
             if (_layerId.Count > _layerSeen.Count)
             {
@@ -1050,7 +1052,6 @@ namespace SquishSquad.Games.Yard.View
         void UpdateHere()
         {
             if (_root == null) return;
-            SquishSquad.App.GcTune.FullTick();
             double now = Now;
             if (_game == null) _used.Clear();
             if (_leaving)

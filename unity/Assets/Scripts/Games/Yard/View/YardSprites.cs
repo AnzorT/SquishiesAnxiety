@@ -179,6 +179,8 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>`keep` (the intro's sheet up): what wasn't drawn this frame is hidden, not let go. (2026-12-08: the
         /// pictures drawn behind the sheet were let go 8 frames after, so PLAY drew them all again: Hoop Climb's 8, as big as
         /// the frame, 0.5-0.6 s of the A15's)</summary>
+        /// <summary>Something in the last frame's view was still to be drawn.</summary>
+        public bool Waiting;
         public void EndFrame(bool keep = false)
         {
             int now = Time.frameCount;
@@ -195,6 +197,7 @@ namespace SquishSquad.Games.Yard.View
             bool hand = Handover && !keep && Scrolls;
             bool blank = false, late = false;
             foreach (var w in _worlds.Values) if (w.Used == now && w.Blank) { blank = true; if (w.NowIds != null) late = true; }
+            Waiting = blank;
             _keptIds.Clear();
             List<string> gone = null;
             foreach (var kv in _worlds)

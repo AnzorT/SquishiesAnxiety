@@ -381,12 +381,15 @@
         SFX.boing(); SFX.whoosh(); const p = scr(st.s, st.l, st.h); ctx.burst(p[0], p[1], 'drop', 16, { v: 170 }); const tr = tierOf(st.v); ctx.toast(Math.round(st.v) + ' km/h!', W / 2, 96, tr[2], true);
         if (Math.round(st.v) >= 75) setTimeout(() => st.phase === 'fly' && ctx.toast('Wheee!', W / 2, 150, '#ffffff'), 250);
         windSet(st.v, false); }
+      // the white fades off the new scene; in the Unity app only once its pictures are there (window.__ygBusy: something in view still to be drawn; 0.7 s at most): the pool came in without its pool and with half a fence
+      function unflash(ms) { const t1 = performance.now(); let n = 0, t2 = 0; const out = () => { const now = performance.now(); if (!t2) { if (window.__ygBusy !== undefined && now - t1 < 700 && (++n < 4 || window.__ygBusy)) return requestAnimationFrame(out); t2 = now; }
+        const v = 1 - (now - t2) / ms; flash.setAttribute('opacity', r2(Math.max(0, v))); if (v > 0) requestAnimationFrame(out); }; requestAnimationFrame(out); }
       function transition() { st.tr = 1; const t0 = performance.now(); SFX.whoosh();
         const fade = () => { const u = (performance.now() - t0) / 160; flash.setAttribute('opacity', r2(Math.min(1, u))); if (u < 1) return requestAnimationFrame(fade);
           // swap scenes under the white
           [slideBg, wL, skyR, wB, wF, speedL, hud].forEach(e => e.style.display = 'none'); stands.length = 0; scB.style.display = ''; scF.style.display = '';
           windOff(); if (Math.round(st.lipV) >= 90) { dive = diveScene(); st.phase = 'dive'; } else { pool = poolScene(); st.phase = 'pool'; }
-          const t1 = performance.now(), out = () => { const v = 1 - (performance.now() - t1) / 320; flash.setAttribute('opacity', r2(Math.max(0, v))); if (v > 0) requestAnimationFrame(out); }; requestAnimationFrame(out); };
+          unflash(320); };
         requestAnimationFrame(fade); }
       // ---------- sounds of the landing: a falling whistle, yelps (own little synth; off when the yard games are muted) ----------
       let AC2 = null; const NOAC = !(window.AudioContext || window.webkitAudioContext);   // no WebAudio (the Unity app): named game sounds instead
@@ -412,7 +415,7 @@
             if (u >= 1 && !done) { done = true; const t0 = performance.now();
               const fade = () => { const w = (performance.now() - t0) / 110; flash.setAttribute('opacity', r2(Math.min(1, w))); if (w < 1) return requestAnimationFrame(fade);
                 gB.remove(); gF.remove(); me.rot(0); dive = null; pool = poolScene(); st.phase = 'pool';
-                const t1 = performance.now(), out = () => { const v = 1 - (performance.now() - t1) / 280; flash.setAttribute('opacity', r2(Math.max(0, v))); if (v > 0) requestAnimationFrame(out); }; requestAnimationFrame(out); };
+                unflash(280); };
               requestAnimationFrame(fade); } } }; }
       // ---------- the kiddie pool, side on: the backyard's blue + white three-ring pool, three friends, your creature dropping in from the sky ----------
       function poolScene() { const k = st.k = cl((st.lipV - 25) / 85, 0, 1.15), v = st.lipV, tr = tierOf(v), pts = Math.round(v) * 10;

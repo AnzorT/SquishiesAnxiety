@@ -61,6 +61,8 @@ namespace SquishSquad.Games.Yard
         static V Call(string k, V a, V b) => RigThread.Run(() => { var v = Rt.Invoke(Y, k, a, b); Rt.RunMicrotasks(); return v; });
         static V Call(string k, V a, V b, V c) => RigThread.Run(() => { var v = Rt.Invoke(Y, k, a, b, c); Rt.RunMicrotasks(); return v; });
 
+        /// <summary>(Slide &amp; Splash's white flash waits for it: yg-slide.js unflash) something in view is still to be drawn.</summary>
+        public static void Busy(bool on) => Small(() => Rt.Set(Rt.GlobalV, "__ygBusy", on ? V.True : V.False));
         // (2026-12-20: the measuring switches' calls, one a frame: handed to the rig's thread and waited for, a collection that
         //  came in between was a 144-232 ms frame of the A16 that no player has)
         static void Small(Action a) => RigThread.Here(() => { a(); return true; });
