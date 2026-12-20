@@ -97,7 +97,7 @@ namespace SquishSquad.App
         /// marks the heap a slice a frame, some 100-200 frames a collection; then it stops every thread and marks from all that was
         /// written or made meanwhile, however long that takes: 50-250 ms in Slide & Splash's ride on the Galaxy A16. Each more try
         /// goes over what the last one left, a slice a frame too, so the last stop has a few frames' worth. PerfLab gctries=N.</summary>
-        public static void Tries() => MaxTries(PerfLab.GcTries > 0 ? (int)PerfLab.GcTries : 4);
+        public static void Tries() => MaxTries(PerfLab.GcTries > 0 ? (int)PerfLab.GcTries : 1);
 #if UNITY_ANDROID && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void GC_set_max_prior_attempts(int value);
         static void MaxTries(int n) => GC_set_max_prior_attempts(n);
