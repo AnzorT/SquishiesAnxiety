@@ -2,7 +2,7 @@
 
 **Follow this for every new feature, screen, animation or effect in `unity/`, before calling it done.** Section 0 is
 how to work; Claude Code reads it first, every time. Section 1 holds the rules, section 2 the measuring, section 3 what
-to look at when a number is off, section 4 the report, and section 5 the latest round's results.
+to look at when a number is off, section 4 the report, and sections 5 to 7 the latest rounds' results.
 
 On 2026-11-27 the APK ran at 4 fps and Android closed it for running out of memory; the React Native app ran at ~60.
 Every rule below is a cause found and measured on the phone since then (rounds 1–5). The phones: the Galaxy A15 (Mali-G57
@@ -514,6 +514,32 @@ came from that.
   before that line, and stops when another app is in front. A new tap script needs the same. `ads=1` shows them
   (to measure a screen with its banner: then no taps).
 
+- [ ] **Measure a moving game at a good player's speed** (sled round, 2026-12-20): round 6's `y-slide` tour missed
+  65–82 frames, worst 67 ms. With the speed held at 110 km/h, develop missed 269 of 2,021, worst 583 ms. Use `slidebot=1` or `slidekmh=110`
+  (`tours/slide-bot.txt`, `slide-fast.txt`), and give a new game a bot that plays it well.
+- [ ] **Small things that move and don't change are stamps** (sled round, `Games/Yard/View/YardStamps.cs`): each look drawn
+  once into a shared texture, every copy a quad of it, the quads of a layer one mesh. Spray, stars, trees and clouds had
+  been one picture as big as what they cover, drawn again every frame (70–143 ms of GPU). A look's size is measured with
+  `url()` paints as solid and its clips off, or it's cut to its thin lines. A `filter` or `href` in it: too big, drawn as before.
+- [ ] **A big group that fades has `data-fade: 'each'`** (sled round): its opacity is then given to each child, so nothing is
+  redrawn. The near lawn's fade was one 25 KB picture redrawn for 4 s. Only where the children don't overlap visibly.
+- [ ] **Clips and gradients go inside `<defs>`** (sled round): a piece drawn as a picture of its own finds `url(#…)` only
+  there. The pool's clip shapes were outside, so its front water covered everyone in it.
+- [ ] **A creature that didn't tick isn't read, shaped or drawn** (sled round, `IRigStill`): it keeps its picture. The
+  pool's friends are held until they're seen, then take turns. Ask a resting one again after every step: one build
+  froze them after their first rest.
+- [ ] **A game opened twice leaves nothing ticking** (sled round): the yard page's own unseen hub made a live creature at each
+  opening, for good. Count the rigs after the third opening, not the first.
+- [ ] **After a cut to a new scene, wait for its pictures** (sled round, `unflash` in `webgame/app/yg-slide.js`): the white flash
+  stays up while `window.__ygBusy` is true (0.7 s at most). On a timer, the pool came in without its pool.
+- [ ] **Look for a node where it is, not over the whole stage** (sled round, `qo` in `tools/unity/rig/yard-host.js`): the result
+  card's parts cost 44–73 ms to find. Save a result's bests later, a part every few frames, and don't write the whole house
+  for one need that changed (~90 ms).
+- [ ] **Good numbers can come from a broken picture** (sled round): frozen creatures measured as a near-perfect pool. Run
+  `tours/slide-look.txt` (screenshots, not for numbers) on every build before trusting its table.
+- [ ] **A tour says which screen it expects** (sled round, `expect <text>` in a tour file): two runs had measured the Daily
+  Spin, all at 60 fps. `tour.sh` also sets `daily=0` now.
+
 ### Settings that must stay (ProjectSetup.cs enforces them; don't undo them)
 - `stripEngineCode: 0`. The app makes its objects in code, so engine stripping removed MonoScript: an error with a
   stack trace for every `AddComponent`, and IMGUI's skin failed, so every `OnGUI` threw (~125 errors a second).
@@ -607,6 +633,11 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `clipbox=0`, `hiddenskip=0`, `runkeep=0`, `pickahead=0`, `tileasync=0`, `blankskip=0`, `gpuwarm=0`, `bootsettle=0` | (round 6) each of its changes off, the way before (section 6) |
 | `prepspread=0`, `younglog=1`, `bigturn=1`, `halfshown=1` | (round 6) the yard games' preparation in one frame again / Slide & Splash's three causes of vanishing parts back, one by one |
 | `gapsay=1` | (measuring) each part of Slide & Splash's world that went from the screen, by name ("[yardgone]"; `ride.sh` turns it on) |
+| `stamps=0`, `stillrigs=0` | (sled round) Slide & Splash's small moving things drawn every frame again / a creature that didn't tick read, shaped and drawn every frame again |
+| `slidebot=1`, `slidekmh=N` | (measuring) the sled steers itself, aiming for the boosts / its speed held at N km/h |
+| `slidepace=NM` | Slide & Splash's pool: each friend drawn every N-th frame, the player every M-th (0: its own, 3 and 2) |
+| `daily=0` | (measuring; `tour.sh` sets it) the Daily Spin and the streak don't open by themselves |
+| `gctries=N` | the collector's short tries before the stop that isn't cut short (default 1; 4 was worse, section 7) |
 | `ads=1` | the ads shown although `log=1` is on (by default a logged run holds them back) |
 | `sleepopen=1` | (measuring) the bedroom's Shh! Sleepover plays as if a bed were bought (the save isn't changed) |
 | `unlock=game`, `unlockat=N`, `unlockrepeat=1` | (2026-12-08, measuring) "NEW GAME UNLOCKED!" (`Screens/Unlock`) over MY HOUSE N s (default 2) after its room is in, as when the item that opens `game` is bought (`sleepover`: the bed; a yard game's key, `hoop`: its toy's games, three cards); nothing bought or saved; LATER pressed by itself 3 s after the buttons are up; `unlockrepeat=1`: again 1 s after each one is gone. With `houseroom=bedroom` / `backyard`, the cards fly into that room's games button |
@@ -856,3 +887,43 @@ Ads are held back in the after runs (`log=1`, rule in section 1): a result card'
   vanishing fix and 738 / 718 / 715 without: watch it.
 - **A yard poster's markup**, ~60 ms under the loading cover, and the menu's first frames under the launch screen (~100).
 - **A real banner's cost on a result card** isn't measured any more: `ads=1`, and look, don't tap.
+
+## 7. Slide & Splash, the sled round (2026-12-20)
+
+Galaxy A16 (RF8Y80NPX2A), release APKs, branch `unity-a16-sled-60fps` off develop c9392f2a. The user's report: stutters,
+and big drops when hitting targets and gaining speed. Before = develop (one run). After = the final build, sled9
+(7b9b0a93), two runs ("a / b"). "Ride" is GO to the lip of the hill; "landing" is the fall, the pool and the result card.
+
+| run: step | fps min | p95 ms | worst ms | missed of shown | opening ms | PSS MB |
+|---|---|---|---|---|---|---|
+| 110 km/h: ride | 36 → 57 / 58 | 33.4 → 16.8 / 16.8 | 583 → 50 / 67 | 269 of 2,021 → 17 of 1,992 / 19 of 1,980 | 117 → 100 / 167 | 1968 → 1693 / 1755 |
+| 110 km/h: landing | 13 → 55 / 56 | 83.4 → 16.8 / 16.8 | 250 → 167 / 67 | 160 of 491 → 14 of 1,211 / 21 of 1,230 | – | |
+| steers itself into the boosts: ride | no before run → 58 / 59 | 16.8 / 16.8 | 83 / 50 | 5 of 2,891 / 12 of 2,893 | 133 / 133 | 1762 / 1786 |
+| steers itself into the boosts: landing | no before run → 55 / 51 | 16.8 / 16.8 | 117 / 300 | 31 of 2,248 / 23 of 2,208 | – | |
+
+The before landing showed fewer frames (491) because it ran so slowly, so compare shares there: 33 % → 1–2 %.
+
+**The other yard games** (frames missed in play, round 6's three runs → sled9's two): Hoop Shot 9, 14 → 7, 6; Penalty Kick
+19, 20, 14 → 6, 7; Hopscotch 34, 51 → 19, 15; Bounce Up 22, 13, 11 → 12, 17; Ping-Pong 8, 12, 14 → 11, 7. MY HOUSE, one run:
+4 missed over the whole tour (catalog 3, living room 1). Cornhole wasn't run (the user's word).
+
+**What changed:**
+- **No camera zoom on a boost** (c35110c3, the user's wish): one scale, 0.86, all ride. The slow pull-back with speed went too.
+- **Stamps** for spray, stars, trees, clouds and the splash (c35110c3), their shader made ready under the cover (aa3d8f03).
+- **The pool's friends** made before the ride, held till seen, drawn in turns (c35110c3, aa3d8f03); a creature that didn't tick
+  keeps its picture (2fa94bb1, 5f8620d0: the landing missed 35 and 37, 198 with `stillrigs=0`).
+- **The yard page's hidden hub no longer leaves a creature ticking** per game opened (68602413).
+- **The near lawn fades thing by thing**; the result card's parts and saves (6da45cd3); the flash waits for pictures (1394919e).
+- **The scenery's screen scale was applied twice** (5f8620d0): once now.
+
+**Tried and taken out:**
+- The collector's whole sweep run under the loading cover: 167 and 250 ms freezes with it, one 50 ms frame without.
+- Four short collector tries in place of one: 23 and 10 frames missed in the boost rides, 5 and 7 with one (same build).
+
+**Not met, or left:**
+- **0 missed frames isn't reached.** What's left in play is nearly all collector pauses ("1 GC" beside the frame): 50–67 ms in
+  the ride, now and then 150–300 ms in the pool or on the card. A smaller heap is the lever: the ~66 MB of `RiveRig.STATES`
+  keyframes, which needs the user's OK.
+- **The ride's opening** (100–167 ms) is no better than before (117). It's under the loading cover, with the game's clock held.
+- **The landing's worst single frame** was 167 / 67 and 117 / 300 ms, against 250 before: far fewer bad frames, but one can be as long.
+- **Big creatures have jagged edges** when shown large: not looked into.
