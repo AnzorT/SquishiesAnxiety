@@ -295,12 +295,14 @@ public static partial class Program
         _now = 1000;
         var game = ParkGames.Make(id);
         var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 2024 };
+        // (the HOW TO PLAY card's motions run on Ticker.Default, as Play's do: without it the card never came in)
+        _tk = new SquishSquad.Anim.Ticker(_now); SquishSquad.Anim.Ticker.Default = _tk;
         v.Open();
         int n = 0;
         void Out() { Shot(v, dir, $"f{n++:00000}"); }
         // the how-to sheet for 2.5 s, then PLAY
         int every0 = int.TryParse(Environment.GetEnvironmentVariable("VEVERY"), out int ve0) ? ve0 : 2;
-        for (int f = 0; f < 150; f++) { Frames(v, 1); if (f % every0 == 0) Out(); }
+        for (int f = 0; f < 240; f++) { Frames(v, 1); if (f % every0 == 0) Out(); }
         v.Play();
         // VLEVEL: start the run at that level (to show a later level's pace); VPAUSE=a-b: the bot stops helping from
         // second a to b (to show worry growing, sweat, tears)
