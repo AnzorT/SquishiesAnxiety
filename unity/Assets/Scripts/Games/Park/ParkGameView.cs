@@ -416,6 +416,19 @@ namespace SquishSquad.Games.Park
         readonly List<string> _news = new List<string>();
         TextStyle NewsStyle() => new TextStyle { Font = "Nunito_800ExtraBold", Size = (float)(3.8 * Cq), Color = "#5b3418", LineHeight = (float)(3.8 * Cq * 1.3) };
 
+        // the dim under the level's and the twist's cards: the whole screen, one colour stretched (OPTIMIZATION.md: a
+        // whole-screen solid is SetColor, not an SVG). (2026-12-21, the user: "the dark background isn't covering the right
+        // side": it was an SVG the frame's size placed by G.Page, K twice, 2.3 % short at the right and the bottom on a
+        // 384 dp high phone, as YardGeom.Over's note tells)
+        void Dim(double op)
+        {
+            if (op <= 0.003) return;
+            if (!_mine.TryGetValue("dim", out var p)) _mine["dim"] = p = new ScreenPiece { Id = "dim", Solid = "rgba(50,24,6,0.45)", Margin = 0 };
+            p.Svg = null; p.Picture = null; p.Clip = null;
+            p.W = _wdp; p.H = _hdp; p.Transform = Affine.Identity; p.Opacity = (float)op;
+            _out.Add(p);
+        }
+
         // a level up's card (no twist): LEVEL UP! over the level in the lettering and GOT IT!, popped in; drawn once a
         // level (its markup kept by the level), then only scaled and faded (OPTIMIZATION.md)
         void LevelCard(double now)
@@ -423,7 +436,7 @@ namespace SquishSquad.Games.Park
             int lv = _lvCard;
             double t = now - _lvAt, pop = Math.Min(1, t / 300), k = 0.6 + 0.4 * (1 - Math.Pow(1 - pop, 3)) + (pop >= 1 ? 0 : 0.1 * Math.Sin(pop * Math.PI));
             double op = Math.Min(1, t / 150);
-            Mine("dim", "dim", G.FW * G.K, G.FH * G.K, () => $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{ParkCanvas.F(G.FW * G.K)}\" height=\"{ParkCanvas.F(G.FH * G.K)}\"><rect width=\"100%\" height=\"100%\" rx=\"{ParkCanvas.F(YardGeom.Round * G.K)}\" fill=\"rgba(50,24,6,0.45)\"/></svg>", G.Page * Affine.Translate(G.FX, G.FY), op, 0);
+            Dim(op);
             // what changed (made once a level: the lines wrapped to the card)
             if (_newsLv != lv)
             {
@@ -457,7 +470,7 @@ namespace SquishSquad.Games.Park
             var tw = _twist.Value;
             double t = now - _twistAt, pop = Math.Min(1, t / 350), k = 0.7 + 0.3 * (1 - Math.Pow(1 - pop, 3)) + (pop >= 1 ? 0 : 0.06 * Math.Sin(pop * Math.PI));
             double op = Math.Min(1, t / 200);
-            Mine("dim", "dim", G.FW * G.K, G.FH * G.K, () => $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{ParkCanvas.F(G.FW * G.K)}\" height=\"{ParkCanvas.F(G.FH * G.K)}\"><rect width=\"100%\" height=\"100%\" rx=\"{ParkCanvas.F(YardGeom.Round * G.K)}\" fill=\"rgba(50,24,6,0.45)\"/></svg>", G.Page * Affine.Translate(G.FX, G.FY), op, 0);
+            Dim(op);
             if (_newsLv != -tw.Level)
             {
                 // (its own lines, then the level's news as one "Also:" line: the twist is the news, the rest comes after)

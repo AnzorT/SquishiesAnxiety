@@ -465,6 +465,13 @@ public static partial class Program
                 sb.Append($"<g transform=\"matrix({F(rm.A)} {F(rm.B)} {F(rm.C)} {F(rm.D)} {F(rm.E)} {F(rm.F)})\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}>{rb}</g>");
                 continue;
             }
+            // a solid colour stretched over its box (ScreenHost: UiPiece.SetColor; the cards' dims)
+            if (!p.Slot && p.Solid != null && p.Opacity > 0)
+            {
+                var sm = p.Transform;
+                sb.Append($"<rect width=\"{F(p.W)}\" height=\"{F(p.H)}\" fill=\"{p.Solid}\" transform=\"matrix({F(sm.A)} {F(sm.B)} {F(sm.C)} {F(sm.D)} {F(sm.E)} {F(sm.F)})\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}/>");
+                continue;
+            }
             if (p.Slot || (string.IsNullOrEmpty(p.Svg) && p.Picture == null) || p.Opacity <= 0) continue;
             string pre = "q" + (n++) + "-";
             string body;
