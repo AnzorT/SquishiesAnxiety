@@ -766,6 +766,9 @@ ${[...init, ...body].join('\n')}
         // a function done natively (NATIVE: Creatures/Js/Natives.cs gives what its JS gives)
         const nat = p.node.kind === 'const' && d.get('init').isFunction() && ((!process.env.JSC_NONATIVE && NATIVE[this.name]) || {})[id.node.name];
         if (nat) { const fnv = `Fn(${nat}, ${d.node.init.params.length}, ${csStr(id.node.name)}, ${d.get('init').isArrowFunctionExpression() ? 'true' : 'false'})`; out.push(r ? `${r.code} = ${fnv};` : `GSet(${csStr(id.node.name)}, ${fnv});`); continue; }
+        // a function wrapped natively (WRAP: the compiled function handed to Natives, which answers some calls itself)
+        const wrap = p.node.kind === 'const' && d.get('init').isFunction() && ((!process.env.JSC_NONATIVE && WRAP[this.name]) || {})[id.node.name];
+        if (wrap && !(r && (r.num || r.sb || r.tup))) { const fnv = `${wrap}(${this.v(d.get('init'))})`; out.push(r ? `${r.code} = ${fnv};` : `GSet(${csStr(id.node.name)}, ${fnv});`); continue; }
         let val = r && r.num ? this.n(d.get('init')) : r && r.sb ? `${this.sbufLocal.has(r.b) ? 'JsStrBuf.Local' : 'new JsStrBuf'}(${this.s(d.get('init'))})` : r && r.tup ? this.tup(d.get('init')) : this.v(d.get('init'));
         // (an exported helper: its function tagged, KNOWN)
         const ex = p.node.kind === 'const' && this.exports.get(d.scope.getBinding(id.node.name));
@@ -1346,6 +1349,13 @@ const NATIVE = {
   'rive-rig.js': { hull: 'Natives.HullFn' },
   // 2026-11-28 (a snack's mount, PC profile): its outline's point-in-polygon and distance, ~6,000 calls a mount
   'snack-3d.js': { inside: 'Natives.InsideFn', segDist: 'Natives.SegDistFn' },
+};
+
+// functions handed to C# as compiled, which answers the calls it can itself and passes the rest on (Creatures/Js/Natives.cs)
+// 2026-12-21: rive-rig's kv reads a creature's packed move tracks (Natives.PackTracks, after the boot) without their
+// keyframes as arrays; an ordinary track still goes to the compiled kv. run.mjs checks the frames are the same.
+const WRAP = {
+  'rive-rig.js': { kv: 'Natives.KvWrap' },
 };
 
 // Number helpers one script hands another as values (rive-rig.js passes rive-generic.js its own: `build(I, svg, key,

@@ -32,7 +32,7 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("SETTLE") is string st) RigHost.SettleMs = double.Parse(st);   // (as Unity: 64)
         var sw = Stopwatch.StartNew();
         if (!RigHost.Boot(p => { var f = Path.Combine(Work, p); return File.Exists(f) ? File.ReadAllText(f) : null; })) { Console.Error.WriteLine(string.Join("\n", RigHost.BootErrors)); return 2; }
-        Console.Error.WriteLine($"booted in {sw.ElapsedMilliseconds} ms" + (RigHost.BootErrors.Count > 0 ? "; script errors: " + string.Join("; ", RigHost.BootErrors) : ""));
+        Console.Error.WriteLine($"booted in {sw.ElapsedMilliseconds} ms; {Natives.PackedTracks} move tracks packed ({Natives.PackedKeys} keyframes)" + (RigHost.BootErrors.Count > 0 ? "; script errors: " + string.Join("; ", RigHost.BootErrors) : ""));
         // the scenarios read the markup the way Unity does (RigHost.Svg), compared with the JS stand-in's own
         // ... and checks the tree Unity draws from (RigTree, no text) against the parsed markup, every snapshot
         Rt.GSet("__svgOf", Rt.Fn((s, n, a, b, c, d, r) =>
@@ -57,6 +57,15 @@ static partial class Program
         if (args.Length > 0 && args[0] == "allocall") return AllocAll(args);
         if (args.Length > 0 && args[0] == "rxcheck") return RxCheck(args);
         if (args.Length > 0 && args[0] == "globalsize") return GlobalSize(args);
+        // packcheck: every move as JSON (a packed track read the ordinary way is unpacked), its hash: the same with PACK=0
+        if (args.Length > 0 && args[0] == "packcheck")
+        {
+            int before = Natives.Unpacked;
+            string json = Rt.ToStr(Rt.Invoke(Rt.G("JSON"), "stringify", Rt.Get(Rt.G("RiveRig"), "STATES")));
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(json)));
+            Console.WriteLine($"{json.Length} chars, sha256 {hash}; unpacked {Natives.Unpacked - before} of {Natives.PackedTracks} packed tracks");
+            return 0;
+        }
         if (args.Length > 0 && args[0] == "layers") return LayerCount(args);
         if (args.Length > 0 && args[0] == "first") return First(args);
         if (args.Length > 0 && args[0] == "setattr") return SetAttr(args);
@@ -105,6 +114,9 @@ static partial class Program
             {
                 Rt.Invoke(scn, "start", key, name);
                 Rt.RunMicrotasks();
+                // (moves made since the boot packed too: the held-food moves pet-holds.js makes on a timer, which Unity's
+                // settled boot packs; Natives.PackTracks)
+                Natives.PackTracks();
                 shots = Rt.Invoke(scn, "run");
                 Rt.RunMicrotasks();
                 Rt.Invoke(scn, "stop");
@@ -117,7 +129,7 @@ static partial class Program
             w.Flush();
             frames += ((JsArray)shots.O).Count;
         }
-        Console.Error.WriteLine($"{list.Count} runs, {frames} snapshots in {sw.ElapsedMilliseconds} ms");
+        Console.Error.WriteLine($"{list.Count} runs, {frames} snapshots in {sw.ElapsedMilliseconds} ms; packed tracks read as arrays (unpacked): {Natives.Unpacked} of {Natives.PackedTracks}");
         return 0;
     }
 

@@ -81,6 +81,7 @@ namespace SquishSquad.Creatures
             {
                 var t = System.Diagnostics.Stopwatch.StartNew();
                 RigHost.SettleMs = SquishSquad.App.PerfLab.BootSettle ? 64 : 0;
+                Natives.Pack = SquishSquad.App.PerfLab.Packs;
                 try { _bootOk = RigHost.Boot(ReadFile); } catch (Exception) { _bootOk = false; }
                 _bootMs = t.ElapsedMilliseconds;
             }, 16 << 20) { IsBackground = true, Name = "rig boot" };
@@ -98,7 +99,7 @@ namespace SquishSquad.Creatures
                 Rt.OnHostError = e => Debug.LogWarning("[NativeRig] " + e);
                 foreach (var e in RigHost.BootErrors) Debug.LogWarning("[NativeRig] " + e);
                 if (!_bootOk) { _failed = true; Debug.LogWarning("[NativeRig] the rig didn't start: playing the recordings"); return false; }
-                Debug.Log($"[NativeRig] the rig's scripts ran in {_bootMs} ms");
+                Debug.Log($"[NativeRig] the rig's scripts ran in {_bootMs} ms; {Natives.PackedTracks} move tracks packed ({Natives.PackedKeys} keyframes)");
                 if (!SquishSquad.App.PerfLab.Guard) RigHost.Unguard();
                 RigStage.IdleHolds = SquishSquad.App.PerfLab.Holds;
                 if (SquishSquad.App.PerfLab.JsProf) SquishSquad.App.PerfLab.JsProfOn();

@@ -48,6 +48,8 @@ namespace SquishSquad.Creatures.Js
                 }
                 // (before anybody can ask for a creature: the clock on, so what the scripts left for a moment later is done here)
                 for (double t = 0; t < SettleMs; t += 16) { JsStrBuf.ResetCat(); Rt.Invoke(_live, "frame", 16.0); Rt.RunMicrotasks(); }
+                // (2026-12-21: every move's tracks as packed numbers, the collector's ~1.4 million keyframe arrays gone; Natives.PackTracks)
+                try { Natives.PackTracks(); } catch (Exception e) { BootErrors.Add("pack: " + e.Message); }
                 _booted = true;
                 // the creatures' border looks as known now (RigLooks: config/roster's, or the last one read)
                 RigLooks.Push();

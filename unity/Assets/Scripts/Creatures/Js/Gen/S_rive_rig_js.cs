@@ -8777,7 +8777,7 @@ return ((V)((1D - Pow((1D - ToNum(x_6666)), 2.4))));
 }, 1, "o", true), Fn((V _arrowThis6675, int _argc6668, V x_6674, V _a6671, V _a6672, V _a6673, V[] _rest6669) => {
 return ((V)(Pow(ToNum(x_6674), 2.2)));
 }, 1, "i", true), Call(bez_22, V.Undef, ((V)(0.34)), ((V)(1.45)), ((V)(0.64)), ((V)(1D))));
-kv_24 = Fn((V _arrowThis6684, int _argc6676, V K_6682, V t_6683, V _a6680, V _a6681, V[] _rest6677) => {
+kv_24 = Natives.KvWrap(Fn((V _arrowThis6684, int _argc6676, V K_6682, V t_6683, V _a6680, V _a6681, V[] _rest6677) => {
 if (Le(t_6683, GetI(GetI(K_6682, 0), 0))) {
 return GetI(GetI(K_6682, 0), 1);
 }
@@ -8798,7 +8798,7 @@ i_6685++;
 }
 return GetI(GetIdx(K_6682, (ToNum(GetLen(K_6682)) - 1D)), 1);
 return default;
-}, 2, "", true);
+}, 2, "", true));
 Fol_25 = ClassOf(Fn((V _self6690, int _argc6691, V v_6697, V w_6698, V z_6699, V _a6696, V[] _rest6692) => {
 IC[] _ic6701 = _ic;
 if (_self6690.IsNullish) _self6690 = GlobalV;

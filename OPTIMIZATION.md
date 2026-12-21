@@ -2,7 +2,7 @@
 
 **Follow this for every new feature, screen, animation or effect in `unity/`, before calling it done.** Section 0 is
 how to work; Claude Code reads it first, every time. Section 1 holds the rules, section 2 the measuring, section 3 what
-to look at when a number is off, section 4 the report, and sections 5 to 7 the latest rounds' results.
+to look at when a number is off, section 4 the report, and sections 5 to 8 the latest rounds' results.
 
 On 2026-11-27 the APK ran at 4 fps and Android closed it for running out of memory; the React Native app ran at ~60.
 Every rule below is a cause found and measured on the phone since then (rounds 1–5). The phones: the Galaxy A15 (Mali-G57
@@ -486,6 +486,15 @@ came from that.
 - [ ] **Timers set at a script's boot run at the first step, on the main thread's wait** (round 6, `RigHost.SettleMs`): the
   rig's boot left a timer that read 1,416 clips, a 1.0–1.2 s freeze as the menu came up, in every launch. The boot's own
   thread runs the clock on before it reports ready. `bootsettle=0` = off.
+- [ ] **Data kept for the whole session is packed into plain number arrays** (2026-12-21, `Natives.PackTracks`): the
+  collector marks every object that can hold a reference at each collection, the ones that never change too. Every move of
+  every creature (rive-rig.js STATES: 107,106 tracks, 1.3 million keyframes after the settled boot, each keyframe its own
+  JsArray) was most of the realm's 1.7 million objects. Each track is now one `double[]` (`JsArray.TryPack`: an array of
+  numbers is allocated pointer-free, its inside never looked at), read as it is by rive-rig's `kv` (`Natives.KvWrap`,
+  jsc.mjs WRAP). Any other read of a packed track gets its keyframes back first (`JsArray.Unpack`), so the JS never
+  sees a difference. Check: `rig-test packcheck` (every move as JSON: the same hash with `PACK=0`), `run.mjs` (frames),
+  and the run's "unpacked" count, which should stay 0: a script that reads tracks itself every frame unpacks them for good.
+  `packs=0` = as before.
 - [ ] **Garbage depends on the creature** (round 6): dancing, one makes a few KB a frame and another 2.1 MB (maki, jinni,
   noodle the most). Compare two builds with the same creatures (`rig-test allocall`), not with whoever the game picked.
 - [ ] **Check that a comparison compared something** (round 6): "IDENTICAL" was printed over two empty outputs, as both
@@ -638,6 +647,7 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `slidepace=NM` | Slide & Splash's pool: each friend drawn every N-th frame, the player every M-th (0: its own, 3 and 2) |
 | `daily=0` | (measuring; `tour.sh` sets it) the Daily Spin and the streak don't open by themselves |
 | `gctries=N` | the collector's short tries before the stop that isn't cut short (default 1; 4 was worse, section 7) |
+| `packs=0` | (2026-12-21) the creatures' move tracks kept as arrays of keyframe arrays (the way before section 8; the boot's log line counts the tracks packed) |
 | `ads=1` | the ads shown although `log=1` is on (by default a logged run holds them back) |
 | `sleepopen=1` | (measuring) the bedroom's Shh! Sleepover plays as if a bed were bought (the save isn't changed) |
 | `unlock=game`, `unlockat=N`, `unlockrepeat=1` | (2026-12-08, measuring) "NEW GAME UNLOCKED!" (`Screens/Unlock`) over MY HOUSE N s (default 2) after its room is in, as when the item that opens `game` is bought (`sleepover`: the bed; a yard game's key, `hoop`: its toy's games, three cards); nothing bought or saved; LATER pressed by itself 3 s after the buttons are up; `unlockrepeat=1`: again 1 s after each one is gone. With `houseroom=bedroom` / `backyard`, the cards fly into that room's games button |
@@ -927,3 +937,35 @@ The before landing showed fewer frames (491) because it ran so slowly, so compar
 - **The ride's opening** (100–167 ms) is no better than before (117). It's under the loading cover, with the game's clock held.
 - **The landing's worst single frame** was 167 / 67 and 117 / 300 ms, against 250 before: far fewer bad frames, but one can be as long.
 - **Big creatures have jagged edges** when shown large: not looked into.
+
+## 8. The creatures' moves packed (2026-12-21)
+
+Branch: develop. **Not measured on the phone yet** (no phone or Unity in that session): the numbers below are the PC's
+(`tools/unity/rig-test`, dotnet), the realm after Unity's settled boot (`SETTLE=64`). Run the yard-game tours with `packs=0`
+and without, alternating (section 2), and put the phone's numbers here.
+
+Round 7 left the collector's pauses (50–300 ms, "1 GC" beside the frame) as what's left in play, and a smaller heap as the
+lever. The biggest part of the heap the collector marks was the creatures' moves: every move of every creature (3,567
+moves before the settle, 114 creatures, the held-food moves pet-holds.js adds after it), each channel a list of keyframe
+arrays.
+
+| the realm after the boot (`rig-test globalsize`) | before (`PACK=0`) | after |
+|---|---|---|
+| objects reachable | 1,703,481 | 404,182 |
+| their size (estimated) | 220 MB | 75 MB, of which 33 MB plain numbers (`double[]`, not scanned) |
+| JsArray objects' size | 168.6 MB | 19.9 MB |
+| move tracks packed / keyframes | — | 107,106 / 1,299,614 |
+
+Checked:
+- `run.mjs`, every roster creature (118) x 19 scenarios, one creature a process: 114 all equal as markup; bunbun (3
+  snapshots), jinni (2) and seaturtle (1) differ by at most 0.014 % of pixels, the same snapshots with `PACK=0`: older
+  than this. Tracks unpacked while they played: 0, but 3 each for pixie and sugarplum (their frames equal all the same).
+- `rig-test packcheck`: STATES as JSON (22.3 MB), the same SHA-256 packed and not: all 107,106 tracks unpack to the same
+  values.
+- (`run.mjs --all` in one process runs out of memory on this PC, with `PACK=0` too: hoot's `feed` and others past ~150
+  runs. Run the roster a creature a process.)
+
+**What to expect on the phone** (not measured): shorter collector pauses (fewer objects to mark), not fewer of them: the
+garbage a frame is the same. Moves added after the boot (a game's own) stay as they were. Not done: making a creature's
+moves only when it first appears (the other half of the idea: most of the 114 creatures' moves are never used in a session).
+

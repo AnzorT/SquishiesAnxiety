@@ -493,6 +493,17 @@ namespace SquishSquad.Creatures.Js
         V[] _a;
         V _e0, _e1, _e2;
         internal int Len;
+        // (2026-12-21) A keyframe track kept packed (Natives.PackTracks: the creatures' moves, after the boot): Len keyframes
+        // as [t, v, ease] triples of plain numbers, the ease an index into Natives.Eases (-1: a keyframe of two). One array
+        // of numbers in place of a JsArray a keyframe: the collector marks one object, not ~13, and never looks inside it.
+        // rive-rig's kv reads it as it is (Natives.KvWrap); anything else that touches an element gets the keyframes back
+        // first (Unpack: the same values as new arrays), and the track is an ordinary array from then on. The numbers are
+        // kept in _e0 (its R the double[], its B PK; _a null), not a field of their own: every array would be 8 bytes more,
+        // the rig's garbage too.
+        const long PK = 14;
+        bool IsPk { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => _a == null && _e0.B == PK; }
+        /// <summary>The packed keyframes (null: an ordinary array).</summary>
+        internal double[] Packed { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => _a == null && _e0.B == PK ? Unsafe.As<double[]>(_e0.R) : null; }
         public JsArray() : base(7, true) { }
         public JsArray(int cap) : base(7, true) { if (cap > 3) _a = new V[cap]; }
         public JsArray(V[] items) : base(7, true) { _a = items; Len = items.Length; }
@@ -506,6 +517,7 @@ namespace SquishSquad.Creatures.Js
         internal V[] A { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => _a ?? (Len == 0 ? Rt.NoKeys : Spill(0)); }
         V[] Spill(int need)
         {
+            if (_e0.B == PK) { Unpack(); if (_a.Length < need) Array.Resize(ref _a, need); return _a; }
             var a = new V[Math.Max(Math.Max(4, need), Len)];
             if (Len > 0) a[0] = _e0;
             if (Len > 1) a[1] = _e1;
@@ -515,7 +527,48 @@ namespace SquishSquad.Creatures.Js
         }
         /// <summary>Element i as stored (a hole too), i below Len.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal V Raw(int i) => _a != null ? _a[i] : i == 0 ? _e0 : i == 1 ? _e1 : _e2;
+        internal V Raw(int i) => _a != null ? _a[i] : _e0.B == PK ? Spill(0)[i] : i == 0 ? _e0 : i == 1 ? _e1 : _e2;
+
+        /// <summary>Keeps this array's keyframes packed, if it is a plain track: every element a plain array [t, v] or
+        /// [t, v, 'ease'] (numbers, then a string), nothing else on either. False and unchanged otherwise.</summary>
+        internal bool TryPack()
+        {
+            int n = Len;
+            if (IsPk) return true;
+            if (n == 0 || N != 0 || !Extensible || Proto != Rt.ArrayProto) return false;
+            for (int i = 0; i < n; i++)
+            {
+                var e = Raw(i);
+                if (e.B != V.BArr) return false;
+                var k = e.AsArr;
+                if (k.IsPk || k.N != 0 || !k.Extensible || k.Proto != Rt.ArrayProto || (k.Len != 2 && k.Len != 3)) return false;
+                if (!k.Raw(0).IsNum || !k.Raw(1).IsNum || (k.Len == 3 && !k.Raw(2).IsStr)) return false;
+            }
+            var p = new double[n * 3];
+            for (int i = 0; i < n; i++)
+            {
+                var k = Raw(i).AsArr;
+                p[i * 3] = k.Raw(0).D; p[i * 3 + 1] = k.Raw(1).D; p[i * 3 + 2] = k.Len == 3 ? Natives.EaseCode(k.Raw(2).AsStr) : -1;
+            }
+            _a = null; _e1 = _e2 = default;
+            _e0 = V.Make(p, PK);
+            return true;
+        }
+        /// <summary>The keyframes back as arrays, as they were packed; an ordinary array from then on.</summary>
+        void Unpack()
+        {
+            var p = Unsafe.As<double[]>(_e0.R); int n = Len;
+            _e0 = default;
+            var a = new V[Math.Max(4, n)];
+            for (int i = 0; i < n; i++)
+            {
+                double e = p[i * 3 + 2];
+                var k = e < 0 ? new JsArray((V)p[i * 3], (V)p[i * 3 + 1]) : new JsArray((V)p[i * 3], (V)p[i * 3 + 1], (V)Natives.Eases[(int)e]);
+                a[i] = Slot.Of(k);
+            }
+            _a = a;
+            System.Threading.Interlocked.Increment(ref Natives.Unpacked);
+        }
         void SetInline(int i, V v) { if (i == 0) Slot.Set(ref _e0, v); else if (i == 1) Slot.Set(ref _e1, v); else Slot.Set(ref _e2, v); }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -525,6 +578,7 @@ namespace SquishSquad.Creatures.Js
         // 280 bytes for every 2-point list)
         public void Push(V v)
         {
+            if (IsPk) Spill(0);
             int n = Len;
             if (_a == null)
             {
@@ -537,6 +591,7 @@ namespace SquishSquad.Creatures.Js
         }
         public void SetAt(int i, V v)
         {
+            if (IsPk) Spill(0);
             if (_a == null)
             {
                 if (i < 3) { for (int j = Len; j < i; j++) SetInline(j, Slot.Hole); SetInline(i, v); if (i >= Len) Len = i + 1; return; }
@@ -549,6 +604,7 @@ namespace SquishSquad.Creatures.Js
         }
         public void SetLength(int n)
         {
+            if (IsPk) Spill(0);
             if (_a == null)
             {
                 if (n <= 3)
@@ -580,7 +636,7 @@ namespace SquishSquad.Creatures.Js
         public override bool HasOwn(string k) => GetSpecial(k, default, out _) || base.HasOwn(k);
         public override bool Delete(string k)
         {
-            if (k.Length > 0 && k[0] >= '0' && k[0] <= '9' && Rt.IsIndexKey(k)) { int i = int.Parse(k, System.Globalization.CultureInfo.InvariantCulture); if (i < Len) { if (_a != null) _a[i] = Slot.Hole; else SetInline(i, Slot.Hole); } return true; }
+            if (k.Length > 0 && k[0] >= '0' && k[0] <= '9' && Rt.IsIndexKey(k)) { int i = int.Parse(k, System.Globalization.CultureInfo.InvariantCulture); if (i < Len) { if (IsPk) Spill(0); if (_a != null) _a[i] = Slot.Hole; else SetInline(i, Slot.Hole); } return true; }
             return base.Delete(k);
         }
         internal override bool HasEnumerable() => Len > 0 || base.HasEnumerable();

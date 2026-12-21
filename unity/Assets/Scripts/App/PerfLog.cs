@@ -337,6 +337,9 @@ namespace SquishSquad.App
         /// <summary>bootsettle=0: what the rig's scripts leave for a moment after the boot done in the first step, as before
         /// round 6 (RigHost.SettleMs).</summary>
         public static bool BootSettle = true;
+        /// <summary>packs=0: the creatures' move tracks kept as arrays of keyframe arrays, as before 2026-12-21 (default:
+        /// packed into numbers after the boot, Creatures/Js/Natives.PackTracks).</summary>
+        public static bool Packs = true;
         /// <summary>gpuwarm=0: the vector shaders' first use where a screen first needs them (Vector/Gpu/GpuWarm.cs), as before
         /// round 6.</summary>
         public static bool GpuWarm = true;
@@ -827,6 +830,7 @@ namespace SquishSquad.App
                         case "covers": Covers = x != 0; break;
                         case "gpunoise": GpuNoise = x != 0; break;
                         case "bootsettle": BootSettle = x != 0; if (!BootSettle) SquishSquad.Creatures.Js.RigHost.SettleMs = 0; break;   // (the boot's thread may have started)
+                        case "packs": Packs = x != 0; SquishSquad.Creatures.Js.Natives.Pack = Packs; break;
                         case "gpuwarm": GpuWarm = x != 0; break;
                         case "regions": Regions = x != 0; break;
                         case "flatgpu": FlatGpu = x != 0; break;
