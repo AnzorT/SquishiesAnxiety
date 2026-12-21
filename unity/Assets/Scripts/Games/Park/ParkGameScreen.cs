@@ -55,14 +55,23 @@ namespace SquishSquad.Games.Park
 
         // (a counted game keeps its best count apart from the old points: Hug It Out from 2026-12-13)
         bool _counted;
-        string BestKey => "parkgames.v1." + _id + (_counted ? ".count" : "");
-        (long, int) LoadBest()
+        string BestKey => KeyOf(_id, _counted);
+        static string KeyOf(string id, bool counted) => "parkgames.v1." + id + (counted ? ".count" : "");
+        (long, int) LoadBest() => Load(BestKey);
+        static (long, int) Load(string key)
         {
-            var s = PlayerPrefs.GetString(BestKey, "");
+            var s = PlayerPrefs.GetString(key, "");
             var p = s.Split('|');
             long sc = p.Length > 0 && long.TryParse(p[0], out var a) ? a : 0;
             int lv = p.Length > 1 && int.TryParse(p[1], out var b) ? b : 0;
             return (sc, lv);
+        }
+
+        /// <summary>A park game's best score saved on this device (0: none yet; the Game Park card's sign shows it).</summary>
+        public static long SavedBest(string id)
+        {
+            if (Array.IndexOf(ParkGames.Ids, id) < 0) return 0;
+            return Load(KeyOf(id, ParkGames.Make(id) is IParkCounted)).Item1;
         }
 
         protected override IScreenView Build(float wDp, float hDp)

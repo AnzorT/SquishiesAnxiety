@@ -455,6 +455,9 @@ namespace SquishSquad.Menu
         // let the card show through the creature.
         public const int GroupPad = 40;
 
+        /// <summary>Each card's best-score sign: a picture ParkCarousel makes ("plaque:" + its text), or null for none.</summary>
+        public string[] Plaques;
+
         void AddCard(List<Draw> o, int i, double now)
         {
             double op = _slotO[i].At(now) * _gcO[i].At(now);
@@ -464,8 +467,11 @@ namespace SquishSquad.Menu
             double br = 1;
             if (!double.IsNaN(_cen[i]) && now - _cen[i] < 500) br = 1.35 + (1 - 1.35) * Ease(Math.Max(0, (now - _cen[i]) / 500));
             string k = "card" + i;
-            double gx = c.card.at[0] - GroupPad, gy = c.card.at[1] - GroupPad;
-            var group = new Draw { Key = k, Res = "card", M = SnapM(CardMatrix(i, now) * Affine.Translate(gx, gy)), W = c.card.size[0] + 2 * GroupPad, H = c.card.size[1] + 2 * GroupPad, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = op, Bright = br, Children = new List<Draw>() };
+            // (the layer reaches higher than the card for its best-score sign, when it has one: ParkPlaque)
+            string plaque = Plaques != null && i < Plaques.Length ? Plaques[i] : null;
+            double top = plaque != null ? Math.Max(GroupPad, Math.Ceiling(ParkPlaque.Above + c.card.at[1]) + 4) : GroupPad;
+            double gx = c.card.at[0] - GroupPad, gy = c.card.at[1] - top;
+            var group = new Draw { Key = k, Res = "card", M = SnapM(CardMatrix(i, now) * Affine.Translate(gx, gy)), W = c.card.size[0] + 2 * GroupPad, H = (int)(c.card.size[1] + GroupPad + top), U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = op, Bright = br, Children = new List<Draw>() };
             var ch = group.Children;
             var m = Affine.Translate(-gx, -gy);   // card px -> the group's picture
             ch.Add(OnCard(k + "body", c.card, m, 0, 0, 1, 1));
@@ -500,6 +506,12 @@ namespace SquishSquad.Menu
                     }
             }
             ch.Add(OnCard(k + "over", c.over, m, wx, wy, 1, 1));
+            if (plaque != null)
+            {
+                // the sign: centred over the window, its bottom `Into` px down into the frame's top edge
+                double px = Math.Round(wx + c.win[2] / 2 - ParkPlaque.W / 2.0), py = Math.Round(ParkPlaque.Into - ParkPlaque.H);
+                ch.Add(new Draw { Key = k + "plaque", Res = plaque, M = SnapM(m * Affine.Translate(px, py)), W = ParkPlaque.W, H = ParkPlaque.H, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1, Bright = 1 });
+            }
             o.Add(group);
         }
 
