@@ -32,7 +32,8 @@ static partial class Program
             }
         }
         if (!YardJs.Open(game, "mittens")) return 1;
-        Run(3000);
+        // (FLOWHOW=ms: how long HOW TO PLAY stays up before GOT IT!)
+        Run(double.TryParse(Environment.GetEnvironmentVariable("FLOWHOW"), out var how) ? how : 3000);
         model.Held = "play"; Run(250); model.Held = null;
         if (YardGameModel.HasChoices(YardJs.Ui()))
         {
