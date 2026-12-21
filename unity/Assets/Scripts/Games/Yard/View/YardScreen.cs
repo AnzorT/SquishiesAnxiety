@@ -324,15 +324,16 @@ namespace SquishSquad.Games.Yard.View
             SquishSquad.App.PerfLog.Add("yard: ui state", p0);
             // a move into the play without a tap seen (a game restarting itself): the cover over it as well (taps on
             // PLAY and the results' buttons arm it in GameInput, earlier)
-            if (u.Phase == "play" && (_lastPhase == "intro" || _lastPhase == "result") && !_loadOn) ArmCover();
+            // (2026-12-21: the intro's a card over the game itself now, YardGameArt.Popup: GOT IT! goes straight on, no cover)
+            if (u.Phase == "play" && ((_lastPhase == "intro" && !_gm.Popup) || _lastPhase == "result") && !_loadOn) ArmCover();
             // (the page's wood behind the frame: no longer drawn, the frame is full screen since 2026-12-19)
             // (2026-11-30: the sheet's and the game's each their own: the game's is drawn behind the sheet, Prepare; its shadow's blur
             //  over the whole screen was ~220 ms of the A15's GPU in PLAY's first frame)
-            bool onSheet = u.Phase == "intro";
+            bool onSheet = u.Phase == "intro" && !_gm.Popup;
             Show(onSheet ? "frame" : "frame-play", _gm.Frame(onSheet ? "#24103e" : "#eaf7ff"), O - 5);
             // the intro's poster (its creature a still in it: posterRig)
             var poster = V.Null;
-            if (u.Phase == "intro") { var art = YardJs.Art(); poster = art.IsNullish ? V.Null : YardJs.FirstSvg(art); }
+            if (u.Phase == "intro" && !_gm.Popup) { var art = YardJs.Art(); poster = art.IsNullish ? V.Null : YardJs.FirstSvg(art); }
             int order = O;
             // (2026-11-29) while the poster is up it covers the stage: every poster's own sky reaches far past the frame (and
             // .yg-ov.yg-intro is opaque under it), and the creatures stand inside the frame. The layers and creatures under it
@@ -1186,7 +1187,7 @@ namespace SquishSquad.Games.Yard.View
                 _gm.PickWhat = _game == "slide" ? "Slide" : _game == "tramp" ? "Trampoline" : "Style"; _gm.PickLen = "Run length";
                 _gm.Pick(true, Now); Sfx("tap");
             }
-            else if (pr == "play" || pr == "go") { Tell(() => YardJs.Click("play")); ArmCover(); }
+            else if (pr == "play" || pr == "go") { Tell(() => YardJs.Click("play")); if (!_gm.Popup) ArmCover(); }
             else if (pr == "pback") { _gm.Pick(false, Now); Sfx("tap"); }
             else if (pr.StartsWith("opt:"))
             {

@@ -299,7 +299,8 @@ public static partial class Program
         int n = 0;
         void Out() { Shot(v, dir, $"f{n++:00000}"); }
         // the how-to sheet for 2.5 s, then PLAY
-        for (int f = 0; f < 150; f++) { Frames(v, 1); if (f % 2 == 0) Out(); }
+        int every0 = int.TryParse(Environment.GetEnvironmentVariable("VEVERY"), out int ve0) ? ve0 : 2;
+        for (int f = 0; f < 150; f++) { Frames(v, 1); if (f % every0 == 0) Out(); }
         v.Play();
         // VLEVEL: start the run at that level (to show a later level's pace); VPAUSE=a-b: the bot stops helping from
         // second a to b (to show worry growing, sweat, tears)
@@ -308,8 +309,24 @@ public static partial class Program
         if (vp != null) { var ab = vp.Split('-'); pa = double.Parse(ab[0], CultureInfo.InvariantCulture) * 60; pb = double.Parse(ab[1], CultureInfo.InvariantCulture) * 60; }
         var rng = new Random(3);
         int total = (int)(seconds * 60), drag = -1; double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        // VUNTIL=n (2026-12-21): the level and twist cards wait for GOT IT! as in the app, pressed 2.5 s after each comes
+        // up; the video ends 3 s after level n's card is closed. VEVERY: a frame kept every that many (2: 30 a second)
+        int until = int.TryParse(Environment.GetEnvironmentVariable("VUNTIL"), out int vu) ? vu : 0, every = int.TryParse(Environment.GetEnvironmentVariable("VEVERY"), out int ve) ? ve : 2;
+        if (until > 0) ParkGameView.TestAutoCloseMs = 0;
+        int cardFor = 0, endAt = -1;
         for (int f = 0; f < total; f++)
         {
+            if (until > 0 && (v.TwistUp || v.LevelCardUp > 0))
+            {
+                if (drag >= 0 && game is HugGame hg0) { hg0.Up(x1, y1); drag = -1; }
+                cardFor++;
+                var b = v.TestCardButton;
+                if (cardFor == 150) v.Down(b.x, b.y);
+                if (cardFor == 160) { v.Up(b.x, b.y); cardFor = 0; if (v.Run.Level >= until) endAt = f + 180; }
+                Frames(v, 1); if (f % every == 0) Out();
+                continue;
+            }
+            if (endAt > 0 && f >= endAt) break;
             if (v.Phase == "play" && !v.TwistUp && !(f >= pa && f < pb))
             {
                 if (game is HugGame hg)
@@ -326,7 +343,7 @@ public static partial class Program
                 else Bot(id, game, v, rng, f, true);
             }
             Frames(v, 1);
-            if (f % 2 == 0) Out();
+            if (f % every == 0) Out();
             if (v.Phase == "result") break;
         }
         Console.WriteLine($"{id}: {n} frames, level {v.Run.Level}, score {v.Run.Score}");

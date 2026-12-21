@@ -86,6 +86,10 @@ namespace SquishSquad.Games.Yard.View
         /// PLAY on a sheet with choices opens the choosing screen (Picker) instead; its GO starts the game, its back orb
         /// returns to the sheet. Set by YardScreen; cleared as the intro ends.</summary>
         public bool Picking;
+        /// <summary>(2026-12-21, the user: the yard games open as the Game Park's do, no "let's play" screen) the intro is the
+        /// game itself behind a HOW TO PLAY card in the middle (dimmed under it), its GOT IT! starting the game (or opening
+        /// the choosing screen, on a game with choices): no poster (YardScreen leaves it out), the top bar shown.</summary>
+        public bool Popup = true;
         /// <summary>The choosing screen's headings: the style row's ("Slide") and the length row's ("Run length").</summary>
         public string PickWhat = "Style", PickLen = "Run length";
         double _pickAt = -1e9;
@@ -156,6 +160,7 @@ namespace SquishSquad.Games.Yard.View
             bool intro = u.Phase == "intro";
             if (!Behind && !intro) Picking = false;
             if (!intro) { TopBar(o, u, now); Hint(o, u); Extras(o, u); Pad(o, u); Toasts(o, u, now); }
+            else if (Popup) TopBar(o, u, now);
             if (intro) { if (Picking && HasChoices(u)) Picker(o, u, now); else Sheet(o, u, now); NoteOn(o, now); }
             else if (u.Phase == "result") Result(o, u, now);
             return o;
@@ -699,10 +704,12 @@ namespace SquishSquad.Games.Yard.View
         void Sheet(List<YardDraw> o, YardUi u, double now)
         {
             var I = u.IntroSheet ?? new YardUi.Intro();
+            // (Popup: the game dimmed under the card, the whole frame: the park cards' dim)
+            if (Popup) o.Add(Svg("idim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.45)", Radius = (float)YardGeom.Round }), 0, PopAt(now).op));
             double d = 10 * Cq, bx = G.FX + 3 * Cq, by = G.FY + 3 * Cq;
             o.Add(Svg("iback", bx, by, d, d, s => { Orb(s, 0, 0); return s; }, 12, 1, Press("iback", bx + d / 2, by + d / 2)));
             Hits.Add(("iback", bx, by, d, d));
-            double w = G.FW * 0.43, x = G.FX + G.FW - 3 * Cq - w, y = G.FY + 3 * Cq, h = G.FH - 6 * Cq;
+            double w = G.FW * (Popup ? 0.5 : 0.43), x = Popup ? G.FX + (G.FW - w) / 2 : G.FX + G.FW - 3 * Cq - w, y = G.FY + 3 * Cq, h = G.FH - 6 * Cq;
             double b = B85, padT = 3 * Cq, padB = 4 * Cq, padX = 5 * Cq, cw = w - 2 * b - 2 * padX;
             // the column's parts and their heights
             double titleH = 6.4 * 1.42 * Cq;
@@ -730,6 +737,8 @@ namespace SquishSquad.Games.Yard.View
                 if (total <= inner || hs <= 2.6) break;
                 hs = Math.Round(hs - 0.1, 2); gk = Math.Max(0.6, gk - 0.08);
             }
+            // (Popup: the card as tall as what's on it, in the middle)
+            if (Popup && total < inner) { h = total + 2 * b + padT + padB; y = G.FY + (G.FH - h) / 2; inner = total; }
             double y0 = b + padT + Math.Max(0, (inner - total) / 2);
             // the hits (page pu)
             double yy = y0 + titleH + 2.2 * Cq * gk + listH + 0.6 * Cq;
@@ -751,7 +760,7 @@ namespace SquishSquad.Games.Yard.View
             Hits.Add(("play", x + goX, y + goY, cw, goH));
             var (k, op_) = PopAt(now);
             string held = Held != null && (Held == "play" || Held == "howto" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
-            o.Add(Svg("sheet|" + I.Heading + I.HowBtn + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
+            o.Add(Svg("sheet|" + Popup + I.Heading + I.HowBtn + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
                 Title(s, I.Heading ?? "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
@@ -793,7 +802,7 @@ namespace SquishSquad.Games.Yard.View
                     if (held == "howto") s.Close();
                 }
                 if (held == "play") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(goY + goH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(goY + goH / 2))})\"");
-                Btn(s, "Play", goX, goY, cw, goH, 5.6, true);
+                Btn(s, Popup ? "Got it!" : "Play", goX, goY, cw, goH, 5.6, true);
                 if (held == "play") s.Close();
                 s.Text(I.Best, (float)goX, (float)(goY + goH + 1.8 * Cq * gk), bt, (float)cw, 0.5f);
                 return s;

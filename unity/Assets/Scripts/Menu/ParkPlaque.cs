@@ -33,6 +33,17 @@ namespace SquishSquad.Menu
             string key = string.IsNullOrEmpty(best) ? "" : best;
             if (Made.TryGetValue(key, out var m)) return m;
             var s = new UiSvg(W, H);
+            Paint(s, key);
+            m = s.Markup;
+            Made[key] = m;
+            return m;
+        }
+
+        /// <summary>The sign drawn into `s` in px with its top-left at (0, 0) (a caller's group scales and places it: the
+        /// Yard Games page's cards).</summary>
+        public static void Paint(UiSvg s, string best)
+        {
+            string key = string.IsNullOrEmpty(best) ? "" : best;
             const float pad = 5, r = 24;
             float x = pad, y = pad, w = W - 2 * pad, h = H - 2 * pad;
             // a soft drop under it, the board with its outline, its top lit, a few lines of grain
@@ -58,9 +69,6 @@ namespace SquishSquad.Menu
             if (tw > room) { big = Carved(big.Size * room / tw, big.LetterSpacing); }
             float lineTop = 13 + UiSvg.LineBox(head) - 2, left = H - 12 - lineTop;
             s.Text(text, 0, lineTop + Math.Max(0, (left - UiSvg.LineBox(big)) / 2), big, W, 0.5f);
-            m = s.Markup;
-            Made[key] = m;
-            return m;
         }
 
         static TextStyle Carved(float size, float spacing) => new TextStyle

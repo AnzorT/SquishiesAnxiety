@@ -49,6 +49,7 @@ static partial class Program
             which = "";
         }
         if (which.Contains("yd")) jobs.AddRange(YardScenes());
+        if (which.Contains("ycards")) jobs.AddRange(YardCards());
         if (which.Contains("lp")) jobs.AddRange(LevelPassScenes());
         if (which.Contains("ch") && File.Exists(Res("Characters/characters.json"))) jobs.AddRange(CharactersScenes());
         var json = Path.Combine(_out, "draws.json");

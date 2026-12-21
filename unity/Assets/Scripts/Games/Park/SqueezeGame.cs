@@ -20,7 +20,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class SqueezeGame : IParkGame, IParkEnding, IParkCounter
+    public sealed class SqueezeGame : IParkGame, IParkEnding, IParkCounter, IParkLevelNews
     {
         /// <summary>How long a move holds its shape (s).</summary>
         public const double HoldS = 1.0;
@@ -54,6 +54,19 @@ namespace SquishSquad.Games.Park
             "Wrong shape? Bonk! That's a heart. Golden walls are worth triple.",
         };
         public int PerLevel => 8;
+
+        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
+        public IList<string> LevelNews(int level)
+        {
+            var o = new List<string>();
+            // (its pace: speed and gap over levels 1-11, then the speed alone to level 19: Pace, _speed)
+            if (level <= 11) o.Add("Walls come faster and closer together.");
+            else if (level < 19) o.Add("Walls come even faster.");
+            else if (level == 19) o.Add("Walls are at top speed now!");
+            else o.Add("Tricky walls come more often.");
+            if (level > FakeLevel && level <= 11) o.Add("More holes change shape on the way in.");
+            return o;
+        }
         public string Unit => "walls";
         public IList<ParkTwist> Twists { get; } = new[]
         {

@@ -55,34 +55,23 @@ namespace SquishSquad.Menu
             var id = startId ?? PlayerPrefs.GetString(LastGameKey, "");
             int cur = Math.Max(0, Array.FindIndex(layout.games, g => g.id == id));
             Model = new ParkModel(layout, w, h, cur, now, instant) { OnSelect = i => Remember(i) };
-            // each card's best-score sign (ParkPlaque), read once as the park opens (it's made again back from a game)
+            // each card's best-score sign (ParkPlaque), read once as the park opens (it's made again back from a game); not on
+            // the level games (the user, 2026-12-21: Squishdoku, Squish Hop, Squish Stack, Squish Sort have none)
             Model.Plaques = new string[layout.cards.Length];
             for (int i = 0; i < layout.cards.Length; i++)
-                Model.Plaques[i] = "plaque:" + (ParkPlaque.Text(BestOf(layout.cards[i].id)) ?? "");
+                Model.Plaques[i] = HasSign(layout.cards[i].id) ? "plaque:" + (ParkPlaque.Text(BestOf(layout.cards[i].id)) ?? "") : null;
         }
 
-        /// <summary>A game's best for its card's sign (0: none yet). The park's quick games: their best score saved on the
-        /// device; the level games: their Blitz best (the rounds of the best run, their hub's BEST); Stress Squish has no
-        /// score.</summary>
+        static readonly string[] NoSign = { "squishdoku", "hop", "stack", "sort" };
+        public static bool HasSign(string id) => Array.IndexOf(NoSign, id) < 0;
+
+        /// <summary>A game's best for its card's sign (0: none yet): the park's quick games' best score saved on the device;
+        /// Stress Squish has no score (NOT SET YET, the user's pick).</summary>
         public static Func<string, long> BestOf = id =>
         {
-            try
-            {
-                switch (id)
-                {
-                    case "stack": return (long)SquishSquad.Games.Stack.Levels.Record(SquishSquad.Games.Stack.StackGame.Profile).Blitz.Top;
-                    case "sort": return (long)(SquishSquad.Games.Sort.Levels.Record(SquishSquad.Games.Sort.SortGame.Profile).Blitz.Top ?? 0);
-                    case "hop": return (long)Num(SquishSquad.Games.Hop.Levels.Record(SquishSquad.Games.Hop.HopGame.Profile).BlitzTop);
-                    case "squishdoku":
-                        var b = SquishSquad.Games.Squishdoku.Levels.Record(SquishSquad.Games.Squishdoku.SdLevel.Profile).Blitz;
-                        return b != null && b.TryGetValue("top", out var t) ? (long)Num(t) : 0;
-                    default: return SquishSquad.Games.Park.ParkGameScreen.SavedBest(id);
-                }
-            }
+            try { return SquishSquad.Games.Park.ParkGameScreen.SavedBest(id); }
             catch (Exception e) { Debug.LogWarning("[Park] best of " + id + ": " + e.Message); return 0; }
         };
-
-        static double Num(object v) => v is IConvertible c ? c.ToDouble(System.Globalization.CultureInfo.InvariantCulture) : 0;
 
         public void Remember(int i)
         {

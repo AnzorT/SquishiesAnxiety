@@ -15,7 +15,7 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class SeesawGame : IParkGame, IParkCounted, IParkCounter
+    public sealed class SeesawGame : IParkGame, IParkCounted, IParkCounter, IParkLevelNews
     {
         const double PX = 640, PY = 520, GAP = 100, MAXA = 18, DANGER = 10, K = 1.15, BASEY = -22;
         const int SLOTS = 5;
@@ -41,6 +41,16 @@ namespace SquishSquad.Games.Park
         public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
         public int MaxLevel => 0;
         public int PerLevel => 5;
+
+        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
+        public IList<string> LevelNews(int level)
+        {
+            var o = new List<string>();
+            o.Add("Sleepers drift down sooner and faster.");
+            if (level > HeavyLevel) o.Add("More heavy sleepers come.");
+            if (level > RollLevel) o.Add("Sleepers roll over sooner.");
+            return o;
+        }
         public string Unit => "naps";
         public IList<ParkTwist> Twists { get; } = new[]
         {
