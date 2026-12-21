@@ -90,6 +90,8 @@ namespace SquishSquad.Games.Yard.View
         /// game itself behind a HOW TO PLAY card in the middle (dimmed under it), its GOT IT! starting the game (or opening
         /// the choosing screen, on a game with choices): no poster (YardScreen leaves it out), the top bar shown.</summary>
         public bool Popup = true;
+        /// <summary>(2026-12-21) HOW TO PLAY is the park's picture pages (YardHowTo, drawn by the screen): no text sheet.</summary>
+        public bool Pictures;
         /// <summary>The choosing screen's headings: the style row's ("Slide") and the length row's ("Run length").</summary>
         public string PickWhat = "Style", PickLen = "Run length";
         double _pickAt = -1e9;
@@ -161,7 +163,7 @@ namespace SquishSquad.Games.Yard.View
             if (!Behind && !intro) Picking = false;
             if (!intro) { TopBar(o, u, now); Hint(o, u); Extras(o, u); Pad(o, u); Toasts(o, u, now); }
             else if (Popup) TopBar(o, u, now);
-            if (intro) { if (Picking && HasChoices(u)) Picker(o, u, now); else Sheet(o, u, now); NoteOn(o, now); }
+            if (intro) { if (Picking && HasChoices(u)) Picker(o, u, now); else if (!(Popup && Pictures)) Sheet(o, u, now); NoteOn(o, now); }
             else if (u.Phase == "result") Result(o, u, now);
             return o;
         }

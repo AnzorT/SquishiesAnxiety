@@ -41,6 +41,8 @@ public static partial class Program
         if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
         if (args.Length > 1 && args[0] == "twists") { Directory.CreateDirectory(dir); Twists(dir); return 0; }
         if (args.Length > 1 && args[0] == "howtos") { Directory.CreateDirectory(dir); HowTos(dir); return 0; }
+        if (args.Length > 3 && args[0] == "yhowseq") { Directory.CreateDirectory(dir); YardHowSeq(dir, args[2], double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
+        if (args.Length > 1 && args[0] == "yhowtos") { Directory.CreateDirectory(dir); HowTos(dir, true); return 0; }
         if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
         if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
         if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }
@@ -435,12 +437,13 @@ public static partial class Program
     }
 
     // ---- HOW TO PLAY's pictures (ParkHowTo), every page's, one sheet a game: <dir>/<id>-pics.svg
-    static void HowTos(string dir)
+    // (yard: the backyard games' pictures, SquishSquad.Games.Yard.YardHowTo)
+    static void HowTos(string dir, bool yard = false)
     {
         const float PW = 260, PH = 170;
-        foreach (var id in ParkGames.Ids)
+        foreach (var id in yard ? new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" } : ParkGames.Ids)
         {
-            var pages = ParkHowTo.Pages(id); if (pages == null) continue;
+            var pages = yard ? SquishSquad.Games.Yard.YardHowTo.Pages(id) : ParkHowTo.Pages(id); if (pages == null) continue;
             var list = new List<ScreenPiece>(); int i = 0;
             foreach (var page in pages) foreach (var st in page)
             {
@@ -452,6 +455,33 @@ public static partial class Program
             sb.Append("</svg>");
             File.WriteAllText(Path.Combine(dir, id + "-pics.svg"), sb.ToString());
         }
+    }
+
+    // ---- a yard game's HOW TO PLAY pictures as the yard screen shows them (YardScreen.HowToFrame), alone on a clear frame
+    // the yard flow's size (2340 x 1080 px, 2.8125 px a dp), 15 a second: in, page 1, a swipe to page 2 halfway through
+    // `howMs`, GOT IT! at `howMs` and out. <dir>/h0000.svg..., laid over yard-test's flow frames by the caller.
+    static void YardHowSeq(string dir, string game, double howMs)
+    {
+        const double DPR = 2.8125; const int PXW = 2340, PXH = 1080;
+        var tk = new SquishSquad.Anim.Ticker(0); SquishSquad.Anim.Ticker.Default = tk;
+        var ov = new SquishSquad.Games.Shared.HowToOverlay("yard." + game, (float)(PXW / DPR), (float)(PXH / DPR), () => SquishSquad.Games.Yard.YardHowTo.Pages(game));
+        double now = 0, next = 1000.0 / 60; int n = 0; bool turned = false, closed = false;
+        var list = new List<ScreenPiece>();
+        ov.Show();
+        while (now < howMs + 600)
+        {
+            now += 1000.0 / 60; tk.Tick(now);
+            if (!turned && now >= howMs * 0.5) { turned = true; ov.Card.OnSwipe?.Invoke(1); }
+            if (!closed && now >= howMs) { closed = true; ov.Close(); }
+            list.Clear(); ov.AddPieces(list);
+            if (now < next) continue;
+            next += 1000.0 / 15;
+            var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{PXW}\" height=\"{PXH}\" viewBox=\"0 0 {PXW} {PXH}\"><g transform=\"scale({F(DPR)})\">");
+            Append(sb, list);
+            sb.Append("</g></svg>");
+            File.WriteAllText(Path.Combine(dir, $"h{n++:0000}.svg"), sb.ToString());
+        }
+        Console.WriteLine($"{game}: {n} frames");
     }
 
     // ---- composing a frame as Unity shows it

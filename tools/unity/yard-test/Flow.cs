@@ -18,7 +18,8 @@ static partial class Program
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true });
         SvgText.Install();
         Directory.CreateDirectory(dir);
-        var model = new YardGameModel(PW / DPR, PH / DPR) { Popup = true };
+        // (FLOWPICS=1: HOW TO PLAY is the picture pages, YardHowTo: no text sheet here; park-games yhowseq draws the card)
+        var model = new YardGameModel(PW / DPR, PH / DPR) { Popup = true, Pictures = Environment.GetEnvironmentVariable("FLOWPICS") == "1" };
         double now = 0, nextShot = 0; int n = 0;
         void Run(double ms, Action<double> each = null)
         {

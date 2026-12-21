@@ -287,6 +287,11 @@ namespace SquishSquad.Games.Yard.View
             StageOn();
             _game = id; _staged = true; _preparing = true; _stagedFrames = 0; _prepared = 0; _prepPart = 0;
             _gm = new YardGameModel(_w / pk, _h / pk);
+            // (2026-12-21, the user: "make the yard how to plays with pictures like the park") HOW TO PLAY as the park's
+            // picture pages (YardHowTo, HowToOverlay) over the game, on its own clock; GOT IT! goes on as the sheet's did
+            _howTo = null; _htClock = new SquishSquad.Anim.Ticker(Now);
+            if (_gm.Popup && YardHowTo.Pages(id) != null) _howTo = new SquishSquad.Games.Shared.HowToOverlay("yard." + id, (float)_gm.G.SW, (float)_gm.G.SH, () => YardHowTo.Pages(id)) { OnClose = HowToClosed };
+            _gm.Pictures = _howTo != null;
             Started?.Invoke();
         }
         int _stagedFrames, _prepared, _prepPart;
@@ -311,7 +316,7 @@ namespace SquishSquad.Games.Yard.View
             _liveStage?.Drop(); _liveStage = null;
             _posterStage?.Drop(); _posterStage = null;
             _p.Clear(); _runs.Clear(); _keep.Clear(); _layerId.Clear(); _layerSeen.Clear(); _wide.Clear(); _camFade.Clear(); _camK.Clear(); _camNow.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null; _posterSvg = null;
-            _game = null; _gm = null; _lastPhase = null;
+            _game = null; _gm = null; _lastPhase = null; _howTo = null; _htClock = null;
             _down = false; _press = null;
         }
 
@@ -382,6 +387,7 @@ namespace SquishSquad.Games.Yard.View
             long p3 = SquishSquad.App.PerfLog.Mark();
             foreach (var d in _gm.Draw(u, now)) Show(Head(d.Key), d, O + 1000 + n++);
             SquishSquad.App.PerfLog.Add("yard: hud", p3);
+            HowToFrame(u);
             if (!poster.IsNullish && !_hold && !_preparing && _pstage != null)
             {
                 if (_pstage.Step() && _posterStill) StageOff();   // (the last of its creatures is in its picture)
@@ -398,6 +404,66 @@ namespace SquishSquad.Games.Yard.View
             _lastPhase = u.Phase;
         }
         object _posterEl; string _posterInner, _posterSvg; bool _posterStill;
+
+        // ---- HOW TO PLAY's pictures (2026-12-21): up as the intro comes in (each time, as the sheet was), over everything;
+        // its pieces as the park's (one each, drawn again only when a layer's markup changes: HowToOverlay)
+        SquishSquad.Games.Shared.HowToOverlay _howTo;
+        SquishSquad.Anim.Ticker _htClock;
+        readonly List<SquishSquad.Ui.Screens.ScreenPiece> _htPieces = new List<SquishSquad.Ui.Screens.ScreenPiece>();
+        void HowToFrame(YardUi u)
+        {
+            if (_howTo == null) return;
+            var was = SquishSquad.Anim.Ticker.Default;
+            SquishSquad.Anim.Ticker.Default = _htClock;
+            try
+            {
+                _htClock.Tick(Now);
+                if (u.Phase == "intro" && _lastPhase != "intro" && !_gm.Picking) _howTo.Show();
+                _htPieces.Clear();
+                _howTo.AddPieces(_htPieces);
+            }
+            finally { SquishSquad.Anim.Ticker.Default = was; }
+            int k = 0;
+            foreach (var sp in _htPieces)
+            {
+                var p = P("ht " + sp.Id, O + 3000 + k++);
+                if (sp.Solid != null) { if (_htSolid != sp.Solid + sp.W + "x" + sp.H) { p.SetColor(sp.Solid, sp.W, sp.H); _htSolid = sp.Solid + sp.W + "x" + sp.H; } }
+                else Draw(p, sp.Svg, sp.W, sp.H, sp.Margin);
+                p.Transform = sp.Transform;
+                p.Opacity = sp.Opacity;
+            }
+        }
+        string _htSolid;
+        // (back from CHOOSE & GO: HOW TO PLAY again, as the sheet was under it)
+        void ShowHowTo()
+        {
+            if (_howTo == null) return;
+            var was = SquishSquad.Anim.Ticker.Default;
+            SquishSquad.Anim.Ticker.Default = _htClock;
+            try { _howTo.Show(); } finally { SquishSquad.Anim.Ticker.Default = was; }
+        }
+        // GOT IT!: what the sheet's PLAY did (a game with choices: its CHOOSE & GO screen; else the game)
+        void HowToClosed()
+        {
+            if (_gm == null || _ui == null || _ui.Phase != "intro") return;
+            Sfx("tap");
+            if (YardGameModel.HasChoices(_ui))
+            {
+                _gm.PickWhat = _game == "slide" ? "Slide" : _game == "tramp" ? "Trampoline" : "Style"; _gm.PickLen = "Run length";
+                _gm.Pick(true, Now);
+            }
+            else Tell(() => YardJs.Click("play"));
+        }
+        bool HowToTouch(bool down, bool up, double xdp, double ydp)
+        {
+            if (_howTo == null || !_howTo.Open) return false;
+            var was = SquishSquad.Anim.Ticker.Default;
+            SquishSquad.Anim.Ticker.Default = _htClock;
+            try { if (down) _howTo.Down((float)xdp, (float)ydp); else if (up) _howTo.Up((float)xdp, (float)ydp); else _howTo.Move((float)xdp, (float)ydp); }
+            finally { SquishSquad.Anim.Ticker.Default = was; }
+            _down = false; _press = null;
+            return true;
+        }
         PieceStage _posterStage;
 
         void Prepare(YardUi u, YardGeom g, double now)
@@ -1061,7 +1127,7 @@ namespace SquishSquad.Games.Yard.View
                 _leaving = false;
                 EndGame();
             }
-            if (Input.GetKeyDown(KeyCode.Escape) && _opening == null && _gm != null && _gm.Picking) { Sfx("tap"); _gm.Pick(false, Now); return; }   // (the choosing screen: back to the how-to)
+            if (Input.GetKeyDown(KeyCode.Escape) && _opening == null && _gm != null && _gm.Picking) { Sfx("tap"); _gm.Pick(false, Now); ShowHowTo(); return; }   // (the choosing screen: back to the how-to)
             if (Input.GetKeyDown(KeyCode.Escape) && _opening == null) { if (_game != null) { Sfx("tap"); LeaveGame(); return; } else { Exit(); return; } }
             if (_game == null)
             {
@@ -1161,6 +1227,7 @@ namespace SquishSquad.Games.Yard.View
             Vector2 pos = Input.mousePosition;
             if (Input.touchCount > 0) { var t = Input.GetTouch(0); pos = t.position; down = t.phase == TouchPhase.Began; up = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled; held = !up; }
             double xdp = pos.x / pk, ydp = (_h - pos.y) / pk;
+            if ((down || up || held) && HowToTouch(down, up, xdp, ydp)) return;   // (HOW TO PLAY up: it takes them all)
             var (sx, sy) = _gm.G.ToStage(xdp, ydp);
             if (down)
             {
@@ -1188,7 +1255,7 @@ namespace SquishSquad.Games.Yard.View
                 _gm.Pick(true, Now); Sfx("tap");
             }
             else if (pr == "play" || pr == "go") { Tell(() => YardJs.Click("play")); if (!_gm.Popup) ArmCover(); }
-            else if (pr == "pback") { _gm.Pick(false, Now); Sfx("tap"); }
+            else if (pr == "pback") { _gm.Pick(false, Now); Sfx("tap"); ShowHowTo(); }
             else if (pr.StartsWith("opt:"))
             {
                 // (2026-12-13) a style the player doesn't own says what to buy instead of being picked

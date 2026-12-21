@@ -85,24 +85,24 @@ namespace SquishSquad.Games.Park
         }
 
         /// <summary>A heart `size` across, its middle at (x, y): the games' (ParkIcons), or the lost one, cracked.</summary>
-        static void Heart(UiSvg s, float x, float y, float size, bool lost = false)
+        public static void Heart(UiSvg s, float x, float y, float size, bool lost = false)
         {
             s.Raw($"<g transform=\"translate({F(x - size / 2)} {F(y - size / 2)}) scale({F(size / 24)})\">{(lost ? ParkIcons.HeartLost : ParkIcons.Heart)}</g>");
             if (lost) s.Raw($"<path d=\"M{F(x)} {F(y - size * 0.22)} l{F(-size * 0.1)} {F(size * 0.2)} l{F(size * 0.14)} {F(size * 0.12)} l{F(-size * 0.08)} {F(size * 0.24)}\" fill=\"none\" stroke=\"#9a86b0\" stroke-width=\"{F(size * 0.07)}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>");
         }
 
         /// <summary>A coin `r` round at (x, y).</summary>
-        static void Coin(UiSvg s, float x, float y, float r)
+        public static void Coin(UiSvg s, float x, float y, float r)
         {
             s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(y + r * 0.14)}\" r=\"{F(r)}\" fill=\"#b9770e\"/>");
             s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"{F(r)}\" fill=\"#ffd23a\" stroke=\"#ffffff\" stroke-width=\"1.2\"/>");
             s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"{F(r * 0.66)}\" fill=\"none\" stroke=\"#e09a12\" stroke-width=\"{F(r * 0.16)}\"/>");
             s.Raw($"<ellipse cx=\"{F(x - r * 0.3)}\" cy=\"{F(y - r * 0.36)}\" rx=\"{F(r * 0.26)}\" ry=\"{F(r * 0.14)}\" fill=\"#ffffff\" fill-opacity=\"0.7\"/>");
         }
-        static void Coins(UiSvg s, float x, float y, float r) { Coin(s, x - r * 1.3f, y + r * 0.4f, r * 0.85f); Coin(s, x + r * 1.2f, y + r * 0.5f, r * 0.8f); Coin(s, x, y - r * 0.2f, r); }
+        public static void Coins(UiSvg s, float x, float y, float r) { Coin(s, x - r * 1.3f, y + r * 0.4f, r * 0.85f); Coin(s, x + r * 1.2f, y + r * 0.5f, r * 0.8f); Coin(s, x, y - r * 0.2f, r); }
 
         /// <summary>Tears flying off a crier's face at (x, y).</summary>
-        static void Tears(UiSvg s, float x, float y, float spread)
+        public static void Tears(UiSvg s, float x, float y, float spread)
         {
             foreach (var (dx, dy, k) in new[] { (-1f, 0f, 1f), (1f, 0.1f, 1f), (-1.5f, 0.7f, 0.75f), (1.5f, 0.8f, 0.75f) })
             {
@@ -123,13 +123,13 @@ namespace SquishSquad.Games.Park
         }
 
         /// <summary>Hearts floating up round (x, y).</summary>
-        static void Hearts(UiSvg s, float x, float y, float size)
+        public static void Hearts(UiSvg s, float x, float y, float size)
         {
             Heart(s, x, y, size); Heart(s, x - size * 1.1f, y + size * 0.6f, size * 0.7f); Heart(s, x + size * 1.05f, y + size * 0.5f, size * 0.75f);
         }
 
         /// <summary>A word bubble at (x, y) (its tail down to the left), `text` in it.</summary>
-        static void Bubble(UiSvg s, float x, float y, string text, string color = "#ffffff", string ink = HowToArt.Brown)
+        public static void Bubble(UiSvg s, float x, float y, string text, string color = "#ffffff", string ink = HowToArt.Brown)
         {
             var t = CardArt.Style(CardArt.Display, 11, ink);
             float tw = UiSvg.BoxWidth(text, t), lh = UiSvg.LineBox(t), w = Math.Max(lh + 6, tw + 10), h = lh + 5;

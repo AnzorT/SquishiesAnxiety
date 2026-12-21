@@ -13,7 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Games/Park/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Park/ParkGameScreen.cs" />
-    <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs;../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../../../unity/Assets/Scripts/Games/Yard/YardDefs.cs;../../../unity/Assets/Scripts/Games/Yard/YardSave.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs;../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../../../unity/Assets/Scripts/Games/Yard/YardDefs.cs;../../../unity/Assets/Scripts/Games/Yard/YardSave.cs;../../../unity/Assets/Scripts/Games/Yard/YardHowTo.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/**/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/HudArt.cs;../../../unity/Assets/Scripts/Menu/LevelLooks.cs;../../../unity/Assets/Scripts/Menu/IntroArt.cs;../../../unity/Assets/Scripts/Menu/IntroRain.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs;../../../unity/Assets/Scripts/Screens/Unlock/**" />
