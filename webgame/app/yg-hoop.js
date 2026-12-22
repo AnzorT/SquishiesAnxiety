@@ -48,7 +48,7 @@
     '<circle cx="34" cy="40" r="9" fill="#f07a2e"/><path d="M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5" stroke="#7a3410" stroke-width="1.2" fill="none"/></svg>';
   YG.add({ id: 'hoop', land: true, noScore: true, name: 'Hoop Shot', item: 'Basketball Hoop', color: '#ff9a4a', icon: ICON, stars: [30, 60, 100], coinK: 0.35,   // (no clock since 2026-12-15, the user: 3 hearts, a miss costs one; the top right counts the baskets made with a hoop icon, no coins pill)
     hint: 'Tap when the target turns green',
-    how: ['A red and white target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green: it stops and the ball comes down on it! Right in the middle = swish.', 'Swish 3, rim or bank 2. You have 3 hearts: a miss costs one. Three in a row = on fire.', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
+    how: ['A red and white target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green: the ball flies to it! It keeps sliding, so keep shooting. Right in the middle = swish.', 'Swish 3, rim or bank 2. You have 3 hearts: a miss costs one. Three in a row = on fire.', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
     make(ctx) {
       const { bg, W, H } = ctx, P0 = YG.cam(2.4, 1.9, 166, 112), G = 9.8, BR = 0.12, RR = 0.23, RT = 0.018, RY = 3.05, RZ = 5.0, BZ = 5.38, PZ = 5.72, BT = 4.0, SQY = BT - 1.07 * 0.5235, GZ = 7.6, DW = 4.2;
       // v4: the camera stands behind you and looks at the hoop from whichever spot round it you shoot from. toC turns a world point (x, z) into the
@@ -58,7 +58,7 @@
       const fromC = (x, z) => { const zr = z - RZ - V.d + D0; return [x * V.c - zr * V.s, RZ + x * V.s + zr * V.c]; };
       const P = (x, y, z) => { const c = toC(x, z); return P0(c[0], y, c[1]); };
       // you stand a little left of the hoop's line (PX), so the ball's arc reads as a curve up and over from behind you, not a straight up-and-down streak
-      const FZ = 0.95, PX = 0, TH = 62 * Math.PI / 180, THROW = 120, READY = 0, DT = 1 / 240, LIFE = 3.2;
+      const FZ = 0.95, PX = 0, TH = 62 * Math.PI / 180, THROW = 120, NEXT = 380, READY = 0, DT = 1 / 240, LIFE = 3.2;
       const SM = YG.SM, eo = u => 1 - (1 - u) * (1 - u), ei = u => u * u;
       // speed needed to drop the ball in the middle of the rim from the release point (hoop in the middle) (v6: aimAt finds it for any point)
       // (a 62 deg lob comes down at ~49 deg, steep enough to drop clean through)
@@ -276,7 +276,7 @@
       // tg.u: how far it is off the hoop's middle (world x; + = right from the first spot); to and fro at a steady speed, TA m each way, TV m/s
       // (faster once the hoop moves, faster again from 50 points); it rides along with the hoop, so a pass is as long whatever the hoop does.
       // tg.stop: a tap stopped it (the time it slides on: the ball in or down); tg.st: when it stopped (Hoop Climb's pop; red, not gold)
-      const tg = { u: -0.6, dir: 1, lt: -1, ok: 0, d: 0, tL: -1, stop: 0, st: 0 }, TA = 0.6, TV = () => ctx.score >= 50 ? 0.8 : M.t1 < Infinity ? 0.7 : 0.6;
+      const tg = { u: -0.6, dir: 1, lt: -1, ok: 0, d: 0, tL: -1, stop: 0, st: -9999 }, TA = 0.6, TV = () => ctx.score >= 50 ? 0.8 : M.t1 < Infinity ? 0.7 : 0.6;
       function slideTarget(t) { if (tg.stop > 0) { if (t < tg.stop) { tg.lt = t; return; } tg.stop = 0; }
         const dt = tg.lt < 0 ? 0 : cl((t - tg.lt) / 1000, 0, 0.1); tg.lt = t; tg.u += tg.dir * TV() * dt;
         if (tg.u > TA) { tg.u = 2 * TA - tg.u; tg.dir = -1; } else if (tg.u < -TA) { tg.u = -2 * TA - tg.u; tg.dir = 1; } }
@@ -291,7 +291,7 @@
       // where it stands: on the rim's line at its x, about half the rim, its middle passing right through the middle of the board's small square (the user, 2026-12-15) (as v6's ring was: Hoop Climb's own size, 1.3 balls, is
       // small from here); dimmed while there's no ball to throw; hidden while you walk
       function drawTarget(t) { if (mv) { YG.set(tgG, 'visibility', 'hidden'); return; }
-        const c = P(hx + tg.u, RY, RZ), q = P(hx + tg.u, SQY, BZ), stop = tg.stop > 0, r = RR * c[2] * 0.55 + 2, pop = stop ? 1 + 0.4 * Math.max(0, 1 - (t - tg.st) / 160) : 1, ready = held && !thr && !wantMove;
+        const c = P(hx + tg.u, RY, RZ), q = P(hx + tg.u, SQY, BZ), stop = tg.stop > 0, r = RR * c[2] * 0.55 + 2, pop = 1 + 0.4 * Math.max(0, 1 - (t - tg.st) / 160), ready = held && !thr && !wantMove;
         YG.set(tgG, 'visibility', 'visible'); YG.set(tgG, 'opacity', stop || ready ? 1 : 0.45);
         YG.set(tgG, 'transform', 'translate(' + r2(q[0]) + ' ' + r2(q[1]) + ') scale(' + r2(r * pop) + ')');
         YG.set(tRed, 'visibility', stop || !tg.ok ? 'visible' : 'hidden'); YG.set(tGreen, 'visibility', !stop && tg.ok ? 'visible' : 'hidden'); }
@@ -300,9 +300,10 @@
       function shoot() { if (!held || thr || mv || wantMove) return;   // (after the 3rd basket at a spot: none till you've walked to the next)
         const d = tg.tL > 0 ? tg.d : tg.u, tL = tg.tL > 0 ? tg.tL : tNow + THROW, A1 = aimAt(d, tL);
         thr = { t0: tNow, tL, k: READY, a: cl(d * 1.5, -1, 1), S: sim(A1.v, A1.ph, tL), from: [held.x, held.y, held.z] }; tg.ok = 0; tg.tL = -1; SFX.whoosh();
-        // v7: the target stops where it is (Hoop Climb's), the ball comes down on it: it slides on once the ball is in, or has hit the rim, the board or the ground
-        const S1 = thr.S, hit = S1.ev.length ? S1.ev[0][0] : 1.6; tg.u = d; tg.stop = tL + 1000 * Math.min(S1.scored ? S1.tScore : hit, 1.6) + 150; tg.st = tNow; }
-      function launch() { const b = held; held = null; b.S = thr.S; b.tl = thr.tL; b.fired = 0; b.fire = fire > 0 ? 1 : 0; b.missed = 0; balls.push(b); lastThrow = { tL: thr.tL, k: thr.k }; thr = null; nextAt = Math.max(tNow + 640, tg.stop); }
+        // v8 (2026-12-22, the user: 'once I toss the ball the target stops and I can't shoot more balls, I want it to be possible and for the target
+        // to continue moving'): the target keeps sliding (a little pop where you tapped) and the next ball is in your paws right after the throw
+        tg.st = tNow; }
+      function launch() { const b = held; held = null; b.S = thr.S; b.tl = thr.tL; b.fired = 0; b.fire = fire > 0 ? 1 : 0; b.missed = 0; balls.push(b); lastThrow = { tL: thr.tL, k: thr.k }; thr = null; nextAt = tNow + NEXT; }
       function basket(b) { made++; ctx.timer(String(made), 'hoop'); if (++atSpot >= 3) wantMove = true; const sw = b.S.swish; streak++; if (streak >= 3 && !fire) { fire = 1; ctx.toast('On fire!', W / 2, H * 0.34, '#ffb03a', true); SFX.win(); }
         const pts = (sw ? 3 : 2) * (fire ? 2 : 1), c = P(hx, RY, RZ); ctx.add(pts, c[0], c[1] - 30, (sw ? 'Swish! +' : '+') + pts, sw ? '#8fe0ff' : '#ffffff');
         ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80);
@@ -352,7 +353,7 @@
         return [w[0], (p0[1] - sy) / p0[2] + BR * 0.3, w[1]]; }
       // ---------- input + loop ----------
       const api = {
-        start() { ctx.hearts(3); ctx.timer('0', 'hoop'); goSpot(0); if (!held) held = mkBall(); balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = []; streak = 0; fire = 0; made = 0; M.t1 = M.t2 = Infinity; hx = 0; lastHx = null; thr = null; tg.u = -0.6; tg.dir = 1; tg.lt = -1; tg.ok = 0; tg.tL = -1; tg.stop = 0; },
+        start() { ctx.hearts(3); ctx.timer('0', 'hoop'); goSpot(0); if (!held) held = mkBall(); balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = []; streak = 0; fire = 0; made = 0; M.t1 = M.t2 = Infinity; hx = 0; lastHx = null; thr = null; tg.u = -0.6; tg.dir = 1; tg.lt = -1; tg.ok = 0; tg.tL = -1; tg.stop = 0; tg.st = -9999; },
         down() { if (mv || !ctx.playing) return; shoot(); },   // a tap anywhere throws at the target
         key(k, dn) { if (dn && (k === ' ' || k === 'ArrowUp')) { if (ctx.playing) shoot(); return true; } },
         // for automated tests: throw now; where the target is (world x, off the hoop's middle, green); put it u off the middle; a throw at offset d from now: in? swish?

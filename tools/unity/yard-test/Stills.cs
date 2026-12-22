@@ -54,7 +54,8 @@ static partial class Program
                     case "slide": YardJs.Press(rnd.Next(0, 2)); act = now + 900 + rnd.Next(0, 900); break;
                     case "dunk": YardJs.Pointer("pointerdown", 390, 200); YardJs.Pointer("pointerup", 390, 200); act = now + 380 + rnd.Next(0, 500); break;
                     case "tramp": YardJs.Pointer("pointerdown", 390, 200); YardJs.Pointer("pointerup", 390, 200); act = now + 300 + rnd.Next(0, 700); break;
-                    default: YardJs.Pointer("pointerdown", 390, 200); YardJs.Pointer("pointerup", 390, 200); act = now + 700 + rnd.Next(0, 1200); break;
+                    // (STILLTAP=ms: a tap every ms, e.g. Hoop Shot shot after shot)
+                    default: YardJs.Pointer("pointerdown", 390, 200); YardJs.Pointer("pointerup", 390, 200); act = now + (double.TryParse(Environment.GetEnvironmentVariable("STILLTAP"), out var tap) ? tap : 700 + rnd.Next(0, 1200)); break;
                 }
             }
             Step();
