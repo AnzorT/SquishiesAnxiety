@@ -1125,7 +1125,7 @@ namespace SquishSquad.Games.Yard.View
             double yStars = b + padT + titleH + 2 * Cq, yScore = b + padT + titleH + starsRow, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + bonusH + 3.6 * Cq;
             double rx = b + padX + (cw - rowW) / 2;
             var hitX = new List<double>(); { double xx = rx; for (int i = 0; i < bws.Count; i++) { hitX.Add(xx); xx += bws[i] + (labels[i] == null ? gap * (1 - gq) : gap); } }
-            for (int i = 0; i < labels.Count; i++) if (labels[i] != null || adLive) Hits.Add((ids[i], x + hitX[i], y + yRow, bws[i], bh));
+            for (int i = 0; i < labels.Count; i++) if (labels[i] != null || adLive && now - _cardAt >= AdTapMs) Hits.Add((ids[i], x + hitX[i], y + yRow, bws[i], bh));
             var (k, op_) = PopAt(now);
             // the stars pop in one by one (.45s, delays 0.1 / 0.25 / 0.4 s): the card is drawn again until they're in
             double since = (now - _cardAt) / 1000;
@@ -1214,6 +1214,10 @@ namespace SquishSquad.Games.Yard.View
         }
         /// <summary>How long the ×2 waits (its border's countdown), ms.</summary>
         public const double AdMs = 6000;
+        /// <summary>The ×2 takes no tap till the card has been up this long, ms (2026-12-22, the user: "the user already has double
+        /// coins even before he watched the ad"): it was live from the card's first frame, still unseen, low in the middle where
+        /// a game is played, so a tap meant for the game took it: doubled at once where there are no ads (Remove Ads, the editor).</summary>
+        public const double AdTapMs = 800;
         double _adCard = double.NaN, _adGoneAt = -1, _resNow = double.NaN; bool _adShown; int _resFrames;
         // the buttons' row: one size each (the widest's; with the ×2 the words smaller till it fits `widest`)
         (double fz, double gap, double icon, TextStyle at, List<double> w) RowLayout(List<string> labels, bool ad, double widest)

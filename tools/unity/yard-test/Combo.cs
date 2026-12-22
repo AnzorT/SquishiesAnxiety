@@ -57,7 +57,17 @@ static partial class Program
         Throw(true, 4); Run(1700);
         Throw(false, 2);
         for (int i = 0; i < 600 && u.Phase != "result"; i++) Step();
-        Run(2200); doubled = true; Run(1800);
+        // (2026-12-22, the user: "the user already has double coins even before he watched the ad") the x2 as the player gets it:
+        // not tappable while the card pops in (a tap meant for the game), then tapped, its ad, and only then the coins doubled
+        double cardAt = now, live = -1; var (ax, ay) = (0.0, 0.0);
+        (double, double)? AdAt() { for (double y = 0; y < PH / DPR; y += 4) for (double x = 0; x < PW / DPR; x += 4) if (model.Hit(x, y) == "res:ad") return (x, y); return null; }
+        while (now - cardAt < 2200) { Step(); if (live < 0 && AdAt() is (double, double) at) { live = now - cardAt; (ax, ay) = at; } }
+        Console.WriteLine($"x2: tappable {live:0} ms after the card comes up, at {ax:0},{ay:0} dp of {PW / DPR:0} x {PH / DPR:0}; the card says {u.Res.Coins}");
+        if (live < YardGameModel.AdTapMs - 40 || u.Res.Coins != "+" + own) { bad++; Console.WriteLine("BAD: the x2 too early, or the coins doubled before it"); }
+        model.Held = "res:ad"; Run(250); model.Held = null;
+        string shot = Compose(model, u, now), head = shot.Substring(0, shot.IndexOf('>', shot.IndexOf("<svg", StringComparison.Ordinal)) + 1);
+        for (int i = 0; i < 24; i++) File.WriteAllText(Path.Combine(dir, $"f{n++:0000}.svg"), head + "<rect width=\"100%\" height=\"100%\" fill=\"#16161c\"/><text x=\"50%\" y=\"52%\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"5%\" style=\"font-size:44px\" fill=\"#ffffff\">(the ad plays here)</text></svg>");
+        doubled = true; Run(1800);
         Console.WriteLine($"combo: {n} frames, {(bad == 0 ? "ok" : "BAD")}");
         return bad;
     }
