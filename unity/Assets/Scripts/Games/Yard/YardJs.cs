@@ -23,6 +23,10 @@ namespace SquishSquad.Games.Yard
         /// <summary>Hearts left (ctx.hearts; shown top middle, Squishdoku's pill), -1 when the game has none; the time pill's
         /// icon (ctx.timer(text, icon): a counter's, e.g. "hoop", "goal", "hop", "bounce"; the user, 2026-12-15).</summary>
         public int Hearts = -1; public string TimeIcon = "";
+        /// <summary>The game's combo (yard-host.js YardGames.combo, 2026-12-22): how many in a row now (-1: the game has none), the
+        /// round's longest, the coins it has won, the last win (its number, coins and place on the stage), and the streak
+        /// lengths the counter's bar runs between.</summary>
+        public int ComboN = -1, ComboBest, ComboCoins, ComboId, ComboWon, ComboFrom, ComboTo; public double ComboX, ComboY;
         public sealed class Pill { public string Css, Text; public List<(string text, string color)> Spans = new List<(string, string)>(); }
         public sealed class Button { public string Label, Color, Css, Icon; }
         public sealed class Buttons { public string Css; public List<Button> List = new List<Button>(); }
@@ -36,7 +40,8 @@ namespace SquishSquad.Games.Yard
             public string Heading; public bool HowBtn;
             public List<string> How = new List<string>(); public List<(string label, bool on, string need)> Opts = new List<(string, bool, string)>(), Lens = new List<(string, bool, string)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
-        public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
+        public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Bonus, Best;   // (the combo's coins as the card shows them and its longest streak)
+        public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
         public List<string> Buttons = new List<string>();
         /// <summary>The ×2 button by the coins (watch an ad, the coins doubled; the user, 2026-12-14): 0 none, 1 offered, 2 offered
         /// but its ad still loading (dimmed), 3 used (the coins shown doubled, in green).</summary>
@@ -47,7 +52,7 @@ namespace SquishSquad.Games.Yard
         /// <summary>The card as Unity shows it once paid (2026-12-14): its coins ("+12", doubled once the ×2's ad is
         /// watched) and the ×2's state (see Ad).</summary>
         /// (No stars on it either, the user, 2026-12-14: the score, the coins and the buttons, as the park games' card.)
-        public void Paid(int coins, bool doubled, bool adReady) { Coins = "+" + (doubled ? 2 * coins : coins); Ad = coins <= 0 ? 0 : doubled ? 3 : adReady ? 1 : 2; Stars = -1; }
+        public void Paid(int coins, bool doubled, bool adReady, int bonus = 0) { Coins = "+" + (doubled ? 2 * coins : coins); Bonus = doubled ? 2 * bonus : bonus; Ad = coins + bonus <= 0 ? 0 : doubled ? 3 : adReady ? 1 : 2; Stars = -1; }
         }
         public Result Res;
     }
@@ -241,6 +246,12 @@ namespace SquishSquad.Games.Yard
             var o = Rt.Invoke(Rt.G("JSON"), "parse", json);
             var u = new YardUi { W = N(o, "W"), H = N(o, "H"), Phase = S(o, "phase"), Title = S(o, "ttl"), Score = S(o, "score"), Time = S(o, "time"), Hint = S(o, "hint"), Hurry = Rt.Truthy(Rt.Get(o, "hurry")), TimeIcon = S(o, "icon") };
             { var hv = Rt.Get(o, "hearts"); u.Hearts = hv.IsNullish ? -1 : (int)Rt.ToNum(hv); }
+            var cb = Rt.Get(o, "combo");
+            if (cb.O is JsObject)
+            {
+                u.ComboN = (int)N(cb, "n"); u.ComboBest = (int)N(cb, "best"); u.ComboCoins = (int)N(cb, "coins"); u.ComboId = (int)N(cb, "id"); u.ComboWon = (int)N(cb, "won");
+                u.ComboFrom = (int)N(cb, "from"); u.ComboTo = (int)N(cb, "to"); u.ComboX = N(cb, "x"); u.ComboY = N(cb, "y");
+            }
             foreach (var e in Each(o, "extra"))
             {
                 if (S(e, "kind") == "pill")
@@ -271,7 +282,7 @@ namespace SquishSquad.Games.Yard
             var r = Rt.Get(o, "result");
             if (r.O is JsObject)
             {
-                var res = new YardUi.Result { Title = S(r, "title"), Score = S(r, "score"), Sub = S(r, "sub"), Coins = S(r, "coins"), Stars = (int)N(r, "stars") };
+                var res = new YardUi.Result { Title = S(r, "title"), Score = S(r, "score"), Sub = S(r, "sub"), Coins = S(r, "coins"), Stars = (int)N(r, "stars"), Best = u.ComboBest };
                 foreach (var b in Each(r, "buttons")) res.Buttons.Add(Rt.ToStr(b));
                 u.Res = res;
             }

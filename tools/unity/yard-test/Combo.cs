@@ -1,0 +1,64 @@
+// dotnet run ... -- combo <dir> [baskets] (2026-12-22): Hoop Shot played well, to see its combo: PLAY, a throw each time the
+// target is green till `baskets` in a row (8), a miss, 4 more, then misses to the end, its card and the ×2, as SVG frames
+// <dir>/f0000.svg... at 15 a second (Flow's composition). Checks the coins: what the steps say, never more than the round's.
+using System;
+using System.IO;
+using SquishSquad.Games.Yard;
+using SquishSquad.Games.Yard.View;
+using SquishSquad.Ui;
+using System.Text.Json;
+using SquishSquad.Creatures.Js;
+using V = SquishSquad.Creatures.Js.V;
+
+static partial class Program
+{
+    static int Combo(string dir, int baskets)
+    {
+        UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
+        UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true });
+        SvgText.Install();
+        Directory.CreateDirectory(dir);
+        var model = new YardGameModel(PW / DPR, PH / DPR) { Popup = true, Pictures = true };
+        double now = 0, nextShot = 0; int n = 0, own = -1, bonus = 0, lastId = 0, lastN = 0, bad = 0; bool doubled = false;
+        V Inst() => Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst");
+        YardUi u = null;
+        void Step()
+        {
+            RigHost.Frame(1000.0 / 60); now += 1000.0 / 60;
+            u = YardJs.Ui();
+            if (u.ComboN != lastN) { Console.WriteLine($"{now:0} combo x{u.ComboN} ({u.ComboFrom}..{u.ComboTo}) coins {u.ComboCoins}"); lastN = u.ComboN; }
+            if (u.ComboId != lastId) { Console.WriteLine($"{now:0}   won {u.ComboWon} -> {u.ComboCoins}"); lastId = u.ComboId; }
+            if (u.Phase == "result")
+            {
+                if (own < 0) { own = YardUi.Result.CoinsOf(u.Res.Coins); bonus = u.ComboCoins; Console.WriteLine($"{now:0} result: score {u.Res.Score}, coins {own}, combo +{bonus}, best x{u.Res.Best}"); if (bonus > own) { bad++; Console.WriteLine("FAIL: the combo paid more than the round"); } }
+                u.Res.Paid(own, doubled, true, bonus);
+            }
+            if (now >= nextShot) { File.WriteAllText(Path.Combine(dir, $"f{n++:0000}.svg"), Compose(model, u, now)); nextShot += 1000.0 / 15; }
+            else model.Draw(u, now);
+        }
+        void Run(double ms) { for (double t = 0; t < ms; t += 1000.0 / 60) Step(); }
+        if (!YardJs.Open("hoop", "mittens")) return 1;
+        for (int i = 0; i < 40; i++) { RigHost.Frame(1000.0 / 60); now += 1000.0 / 60; } nextShot = now;
+        YardJs.Click("play");
+        // throws while the target is `green` (or well off it) till the combo is at `to` (or, missing, the hearts at `hearts`)
+        void Throw(bool green, int count)
+        {
+            int thrown = 0; double t0 = now;
+            while (thrown < count && now - t0 < 60000 && u?.Phase != "result")
+            {
+                Step();
+                var tg = Rt.Invoke(Inst(), "_tg");
+                bool ok = Rt.Truthy(Rt.Get(tg, "ok")), ready = Rt.Truthy(Rt.Invoke(Inst(), "_ready"));
+                if (ready && (green ? ok : Math.Abs(Rt.ToNum(Rt.Get(tg, "d"))) > 0.5)) { YardJs.Pointer("pointerdown", 390, 200); YardJs.Pointer("pointerup", 390, 200); thrown++; }
+            }
+        }
+        Throw(true, baskets); Run(1700);
+        Throw(false, 1); Run(1700);
+        Throw(true, 4); Run(1700);
+        Throw(false, 2);
+        for (int i = 0; i < 600 && u.Phase != "result"; i++) Step();
+        Run(2200); doubled = true; Run(1800);
+        Console.WriteLine($"combo: {n} frames, {(bad == 0 ? "ok" : "BAD")}");
+        return bad;
+    }
+}

@@ -384,6 +384,7 @@ namespace SquishSquad.Games.Yard.View
                 o.Add(Svg("time|" + u.Time + u.Hurry + "|" + ic, pr - w, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts, 0, lead, ic); return s; }));
                 pr -= w + 1.6 * Cq;
             }
+            if (u.ComboN >= 0) pr = Combo(o, u, now, pr, cy - ph * 20 / 43, ph);
             if (!string.IsNullOrEmpty(u.Score))   // (none: Ping-Pong, its score its own plank; the user, 2026-12-15)
             {
                 string sc = u.Score;
@@ -442,6 +443,79 @@ namespace SquishSquad.Games.Yard.View
                 return s;
             }, 6));
         }
+
+        // ---- the combo's counter (2026-12-22, the user: "a separate counter for them next to the regular counter"): left of
+        // the counter, a wooden plaque with a flame, how many in a row and a bar filling towards the next coins; once it has won
+        // some, a coin and how many. Up from 2 in a row (or once it has coins). A win's coins fly to it from the hoop. Each
+        // part drawn once per change (a basket, a miss, coins landing) and only moved or faded between (OPTIMIZATION.md)
+        const double FlyMs = 620, FlyGap = 70; const int FlyMax = 8;
+        int _cbN, _cbId, _cbHad, _cbKN = -1, _cbKC, _cbKF; bool _cbUp; double _cbAt = -1e9, _cbHit = -1e9, _cbWon = -1e9, _cbLand = -1e9, _cbCut = -1e9; string _cbKey;
+        static readonly string[] FlyKeys = { "cbfly0", "cbfly1", "cbfly2", "cbfly3", "cbfly4", "cbfly5", "cbfly6", "cbfly7" };
+        double Combo(List<YardDraw> o, YardUi u, double now, double pr, double y, double ph)
+        {
+            if (!Behind)
+            {
+                if (u.ComboN > _cbN) _cbHit = now; else if (u.ComboN < _cbN && _cbN >= 2) _cbCut = now;
+                _cbN = u.ComboN;
+                if (u.ComboId < _cbId) { _cbHad = 0; _cbWon = -1e9; }   // (a new round)
+                else if (u.ComboId > _cbId) { _cbHad = u.ComboCoins - u.ComboWon; _cbWon = now; }
+                _cbId = u.ComboId;
+                bool up = u.ComboN >= 2 || u.ComboCoins > 0;
+                if (up != _cbUp) { _cbUp = up; _cbAt = now; }
+            }
+            double since = now - _cbAt, show = _cbUp ? Math.Min(1, since / 220) : 1 - Math.Min(1, since / 220);
+            if (show <= 0) return pr;
+            // the coins counted as the first of a win's lands
+            bool flying = now - _cbWon < FlyMs; int coins = flying ? _cbHad : u.ComboCoins;
+            if (coins > 0 && coins != _cbHad && !flying) { _cbLand = now; _cbHad = coins; }
+            double kd = ph / 43, frac = u.ComboTo > u.ComboFrom ? Math.Max(0, Math.Min(1, (u.ComboN - u.ComboFrom) / (double)(u.ComboTo - u.ComboFrom))) : 0;
+            bool on = u.ComboN > 0, money = u.ComboCoins > 0;
+            if (_cbKey == null || _cbKN != u.ComboN || _cbKC != (money ? coins : -1) || _cbKF != u.ComboFrom) { _cbKN = u.ComboN; _cbKC = money ? coins : -1; _cbKF = u.ComboFrom; _cbKey = "combo|" + _cbKN + "|" + _cbKC + "|" + _cbKF; }
+            const double TX = 44, TW = 44, CX = TX + TW + 8, CS = 24;   // dp: the words' left and width, the coin's left and size
+            string cs = money ? coins.ToString(CultureInfo.InvariantCulture) : null;
+            double cw = money ? CS + 4 + Math.Max(12, UiSvg.BoxWidth(cs, WoodText)) + 14 : 6, dw = CX + cw, w = dw * kd, x = pr - w;
+            // (a miss: a little shake as the streak goes)
+            double ct = now - _cbCut, sh = ct < 400 ? Math.Sin(ct / 26) * 0.9 * Cq * (1 - ct / 400) : 0;
+            var M = Affine.Translate(sh, 0) * About(x + w / 2, y + ph / 2, 0.7 + 0.3 * EaseOut(show));
+            int n = u.ComboN;
+            o.Add(Svg(_cbKey, x, y, w, ph, s =>
+            {
+                var d = new UiSvg((float)dw, 43);
+                Plaque(d, 0, 0, (float)dw, 40, 20);
+                var t = new TextStyle { Font = WoodText.Font, Size = WoodText.Size, LetterSpacing = WoodText.LetterSpacing, Color = on ? "#c23a00" : "#a07a55" };
+                float lb = UiSvg.LineBox(t);
+                d.Text("×" + n, (float)TX, (float)(16 - lb / 2), t, (float)TW, 0.5f);
+                d.Box((float)TX, 27.5f, (float)TW, 6.5f, new BoxStyle { Background = "#7a4e2c", Radius = 999 });
+                if (frac > 0) d.Box((float)TX + 1, 28.5f, (float)Math.Max(4.5, (TW - 2) * frac), 4.5f, new BoxStyle { Gradient = new[] { "#ffd84a", "#ff8a1e" }, Radius = 999 });
+                if (money) d.Text(cs, (float)(CX + CS + 4), (float)(20 - lb / 2), new TextStyle { Font = WoodText.Font, Size = WoodText.Size, LetterSpacing = WoodText.LetterSpacing, Color = WOOD_INK });
+                s.Raw(Nest(d.Markup, s.NewId("cb") + "-", $"scale({F(kd)})"));
+                return s;
+            }, 8, show, M));
+            // the flame: bumped by each one in a row, grey with none
+            double fs = 30 * kd, fx = x + 11 * kd, fy = y + 5 * kd;
+            o.Add(Svg(on ? "cbflame|1" : "cbflame|0", fx, fy, fs, fs, s => { s.Raw($"<g transform=\"scale({F(fs / 24)})\">{(on ? FLAME : FLAME_OUT)}</g>"); return s; }, 8, show, M * About(fx + fs / 2, fy + fs * 0.8, Bump(now - _cbHit, 0.4))));
+            double ccx = x + (CX + CS / 2) * kd, ccy = y + 20 * kd, cz = CS * kd;
+            if (money) o.Add(Svg("cbcoin", ccx - cz / 2, ccy - cz / 2, cz, cz, s => { s.Raw(CoinSvg(0, 0, cz)); return s; }, 8, show, M * About(ccx, ccy, Bump(now - _cbLand, 0.45))));
+            // a win's coins: out of the hoop one after another, up and over into the counter's coin
+            double ft = now - _cbWon;
+            if (ft < FlyMs + FlyGap * FlyMax && _cbId > 0)
+            {
+                double x0 = G.FX + G.FW * u.ComboX / 780, y0 = G.FY + G.FH * u.ComboY / 360, big = 7 * Cq;
+                for (int i = 0; i < Math.Min(FlyMax, u.ComboWon); i++)
+                {
+                    double p = (ft - i * FlyGap) / FlyMs; if (p <= 0 || p >= 1) continue;
+                    double e = p * p * (3 - 2 * p), px = x0 + (ccx - x0) * e, py = y0 + (ccy - y0) * e - Math.Sin(p * Math.PI) * 13 * Cq, z = Math.Min(1, p / 0.15) * (1 + (cz / big - 1) * e);
+                    o.Add(Svg(FlyKeys[i], 0, 0, big, big, s => { s.Raw(CoinSvg(0, 0, big)); return s; }, 8, 1, Affine.Translate(px, py) * Affine.ScaleBy(z, z) * Affine.Translate(-big / 2, -big / 2)));
+                }
+            }
+            return x - 1.6 * Cq;
+        }
+        // ygBump's shape: 1 -> 1 + a (40 %) -> 1 in .35 s
+        static double Bump(double ms, double a) { double b = ms / 350; if (b < 0 || b >= 1) return 1; double e = EaseOut(b); return e < 0.4 ? 1 + a * (e / 0.4) : 1 + a * (1 - (e - 0.4) / 0.6); }
+        const string FLAME_D = "M12.4 1.6 C13.2 5.4 19.6 8.6 19.6 15 C19.6 19.6 16.2 22.6 12 22.6 C7.8 22.6 4.4 19.6 4.4 15 C4.4 11.8 6 9.6 7.6 8 C7.8 9.8 8.6 10.8 9.6 11 C9.2 7.4 10.2 4 12.4 1.6 Z",
+            FLAME_IN = "M12.2 11.4 C12.8 13.4 15.6 14.6 15.6 17.6 C15.6 19.8 14 21.2 12 21.2 C10 21.2 8.4 19.8 8.4 17.6 C8.4 15.8 9.4 14.8 10.2 14 C10.4 14.8 10.8 15.2 11.2 15.2 C11 13.8 11.4 12.4 12.2 11.4 Z";
+        const string FLAME = "<path d=\"" + FLAME_D + "\" fill=\"#ff7a1a\" stroke=\"#4b3b22\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"" + FLAME_IN + "\" fill=\"#ffe36e\"/>",
+            FLAME_OUT = "<path d=\"" + FLAME_D + "\" fill=\"#d8c3a5\" stroke=\"#8d7658\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"" + FLAME_IN + "\" fill=\"#efe2cc\"/>";
 
         // the hint: bottom right (right 3cqh, bottom 2.6cqh, at most 44 % wide), Nunito 800 3.6cqh / 1.25, white with
         // its shadows, right-aligned lines
@@ -1035,9 +1109,12 @@ namespace SquishSquad.Games.Yard.View
                 double bw = labels[i] == null ? A.w[i] * (1 - gq) : L(A.w[i], B.w[i]);
                 bws.Add(bw); rowW += bw + (i < labels.Count - 1 ? (labels[i] == null ? gap * (1 - gq) : gap) : 0);
             }
-            double contentW = Math.Max(rowW, Math.Max(UiSvg.BoxWidth(R.Sub, sub), coinsW));
+            // (2026-12-22) the combo's coins, a line of their own under the round's: a flame, the longest streak, what it won
+            var bt = T(Fred, 4, "#c23a00", 1); string bonus = R.Bonus > 0 ? "Combo ×" + R.Best + "  +" + R.Bonus : null;
+            double bonusI = 5.2 * Cq, bonusW = bonus != null ? bonusI + 1 * Cq + UiSvg.BoxWidth(bonus, bt) : 0, bonusH = bonus != null ? 0.9 * Cq + bonusI : 0;
+            double contentW = Math.Max(rowW, Math.Max(UiSvg.BoxWidth(R.Sub, sub), Math.Max(coinsW, bonusW)));
             double w = Math.Min(ovW * 0.60, Math.Max(ovW * 0.46, contentW + 2 * padX + 2 * b)), cw = w - 2 * padX - 2 * b;
-            double h = 2 * b + padT + titleH + starsRow + scoreH + 1 * Cq + Lh(sub) + 2.4 * Cq + coinsH + 3.6 * Cq + bh + padB;
+            double h = 2 * b + padT + titleH + starsRow + scoreH + 1 * Cq + Lh(sub) + 2.4 * Cq + coinsH + bonusH + 3.6 * Cq + bh + padB;
             double x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2;
             // the banner ad under it while it's up (2026-12-16, the user: the park and yard games' end screens; App/Ads.cs):
             // the card kept above the ad's room (AdHook.BannerRoom, dp: page units are G.K dp)
@@ -1045,7 +1122,7 @@ namespace SquishSquad.Games.Yard.View
             if (now - _cardAt > 450) AdHook.AskBanner();
             double clear = G.SH / G.K - AdHook.BannerRoom / G.K;
             if (y + h > clear) y = Math.Max(G.FY + 1 * Cq, clear - h);
-            double yStars = b + padT + titleH + 2 * Cq, yScore = b + padT + titleH + starsRow, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + 3.6 * Cq;
+            double yStars = b + padT + titleH + 2 * Cq, yScore = b + padT + titleH + starsRow, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + bonusH + 3.6 * Cq;
             double rx = b + padX + (cw - rowW) / 2;
             var hitX = new List<double>(); { double xx = rx; for (int i = 0; i < bws.Count; i++) { hitX.Add(xx); xx += bws[i] + (labels[i] == null ? gap * (1 - gq) : gap); } }
             for (int i = 0; i < labels.Count; i++) if (labels[i] != null || adLive) Hits.Add((ids[i], x + hitX[i], y + yRow, bws[i], bh));
@@ -1079,7 +1156,7 @@ namespace SquishSquad.Games.Yard.View
             // (2026-12-19, round 6) what's on the card is drawn once: the won stars pop in as pictures of their own, each drawn
             // once and turned and scaled on screen. The card's whole content was drawn again for each of the pop's ~20 steps
             // (its title lettering, score and coins: 8-20 ms of the Galaxy A16's main thread a step, Hoop's result 100 ms)
-            if (drawIn) o.Add(Svg("resin|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins, xi, y, wi, yRow, s =>
+            if (drawIn) o.Add(Svg("resin|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins + bonus, xi, y, wi, yRow, s =>
             {
                 Title(s, R.Title, fill, 8.4, 0, b + padT, wi, "rst");
                 for (int i = 0; i < (stars ? 3 : 0); i++) if (i >= R.Stars) s.Text("★", (float)(sx + i * (sw + 2 * Cq)), (float)yStars, StarText(false));
@@ -1088,6 +1165,12 @@ namespace SquishSquad.Games.Yard.View
                 double cx0 = (wi - coinsW) / 2;
                 s.Raw(CoinSvg(cx0, yCoins, coinS));
                 s.Text(R.Coins, (float)(cx0 + coinS + 1.4 * Cq), (float)(yCoins + (coinsH - Lh(ct)) / 2), ct);
+                if (bonus != null)
+                {
+                    double bx0 = (wi - bonusW) / 2, by0 = yCoins + coinsH + 0.9 * Cq;
+                    s.Raw($"<g transform=\"translate({F(bx0)} {F(by0)}) scale({F(bonusI / 24)})\">{FLAME}</g>");
+                    s.Text(bonus, (float)(bx0 + bonusI + 1 * Cq), (float)(by0 + (bonusI - Lh(bt)) / 2), bt);
+                }
                 return s;
             }, 40, op_, card));
             // the won stars (.45s each, delays 0.1 / 0.25 / 0.4 s): each turned from -40 deg and scaled up about its middle

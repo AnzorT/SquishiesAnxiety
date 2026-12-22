@@ -1287,24 +1287,24 @@ namespace SquishSquad.Games.Yard.View
         // ---------- the coins (the user, 2026-12-14: the yard games pay what their card says, no longer a preview) ----------
         /// <summary>Coins won: a round's on its results, and the same again for the ×2's ad.</summary>
         public Action<int> Coins;
-        int _resCoins; bool _resDoubled;
+        int _resCoins, _resBonus; bool _resDoubled;   // (the round's coins, and its combo's)
         void ResultCoins(YardUi u)
         {
             if (_lastPhase != "result")
             {
-                _resCoins = YardUi.Result.CoinsOf(u.Res.Coins); _resDoubled = false;
+                _resCoins = YardUi.Result.CoinsOf(u.Res.Coins); _resBonus = Math.Max(0, u.ComboCoins); _resDoubled = false;
                 long t0 = SquishSquad.App.PerfLog.Mark();
-                if (_resCoins > 0) Coins?.Invoke(_resCoins);
+                if (_resCoins + _resBonus > 0) Coins?.Invoke(_resCoins + _resBonus);
                 SquishSquad.App.PerfLog.Add("yard: coins paid", t0);   // (round 6: timed apart from the ad's start)
                 AdHook.Ready();   // (its ad starts loading now)
             }
             // the card's coins as paid ("+12", not the page's "+12 coins (preview)"), and its ×2
-            u.Res.Paid(_resCoins, _resDoubled, AdsFree || AdHook.Ready());
+            u.Res.Paid(_resCoins, _resDoubled, AdsFree || AdHook.Ready(), _resBonus);
         }
         static bool AdsFree => AdHook.AdsFree(CharactersPageLink.Get()?.Profile);
         void WatchAd()
         {
-            if (_resCoins <= 0 || _resDoubled) return;
+            if (_resCoins + _resBonus <= 0 || _resDoubled) return;
             if (AdsFree) Double();
             else if (AdHook.Ready()) { Sfx("tap"); AdHook.Show(Double); }
         }
@@ -1312,7 +1312,7 @@ namespace SquishSquad.Games.Yard.View
         {
             if (_resDoubled || _ui?.Phase != "result") return;
             _resDoubled = true;
-            Coins?.Invoke(_resCoins);
+            Coins?.Invoke(_resCoins + _resBonus);
             Sfx("win");
         }
 

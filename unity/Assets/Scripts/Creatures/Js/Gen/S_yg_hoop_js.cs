@@ -7,17 +7,17 @@ namespace SquishSquad.Creatures.Js.Gen
     public static class S_yg_hoop_js
     {
 
-        // moveMs (yg-hoop.js:325), called directly
-        static double H1264(double a0_1266, double a1_1265) { return Round((700D + (((14D * System.Math.Abs((a1_1265 - a0_1266))) * 180D) / System.Math.PI))); }
-        // eo (yg-hoop.js:62), called directly
-        static double H1312(double u_1313) { return (1D - ((1D - u_1313) * (1D - u_1313))); }
-        // ei (yg-hoop.js:62), called directly
-        static double H1666(double u_1402) { return (u_1402 * u_1402); }
+        // moveMs (yg-hoop.js:328), called directly
+        static double H1265(double a0_1267, double a1_1266) { return Round((700D + (((14D * System.Math.Abs((a1_1266 - a0_1267))) * 180D) / System.Math.PI))); }
+        // eo (yg-hoop.js:64), called directly
+        static double H1313(double u_1314) { return (1D - ((1D - u_1314) * (1D - u_1314))); }
+        // ei (yg-hoop.js:64), called directly
+        static double H1667(double u_1403) { return (u_1403 * u_1403); }
         static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
-_ic = NewIC(422);
-_mc = NewMC(137);
+_ic = NewIC(428);
+_mc = NewMC(142);
 _sh = new Shape[140];
 _ln = new string[][] {
 new string[] { "a", "d", "c", "s" },
@@ -165,7 +165,7 @@ Call(Fn((V _self1, int _argc2, V _a4, V _a5, V _a6, V _a7, V[] _rest3) => {
 V go_8 = default;
 if (_self1.IsNullish) _self1 = GlobalV;
 go_8 = Fn((V _arrowThis15, int _argc9, V _a11, V _a12, V _a13, V _a14, V[] _rest10) => {
-MC[] _mc1692 = _mc;
+MC[] _mc1693 = _mc;
 IC[] _ic23 = _ic;
 V YG_16 = default;
 V S_17 = default;
@@ -191,9 +191,9 @@ r2_20 = _t28; }
 { V _t29 = Get(_t24, "SFX");
 SFX_21 = _t29; } }
 ICON_22 = ((V)(string.Concat("<svg viewBox=\"0 0 120 84\" aria-hidden=\"true\"><rect width=\"120\" height=\"84\" fill=\"#cfeaff\"/><rect y=\"58\" width=\"120\" height=\"26\" fill=\"#9fdc6e\"/><path d=\"M14 84L36 58H84L106 84Z\" fill=\"#d9d4cc\"/>", "<rect x=\"57\" y=\"22\" width=\"5\" height=\"40\" rx=\"2\" fill=\"#3a3a44\"/><rect x=\"38\" y=\"8\" width=\"44\" height=\"28\" rx=\"3\" fill=\"#fff\" stroke=\"#e8483c\" stroke-width=\"2.5\"/><rect x=\"51\" y=\"18\" width=\"18\" height=\"12\" fill=\"none\" stroke=\"#e8483c\" stroke-width=\"2\"/>", "<ellipse cx=\"60\" cy=\"34\" rx=\"10\" ry=\"3\" fill=\"none\" stroke=\"#f07a2e\" stroke-width=\"2.4\"/><path d=\"M51 35L54 46H66L69 35M55 35L57 46M65 35L63 46M60 35V46\" stroke=\"#fff\" stroke-width=\"1.2\" fill=\"none\"/>", "<circle cx=\"34\" cy=\"40\" r=\"9\" fill=\"#f07a2e\"/><path d=\"M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5\" stroke=\"#7a3410\" stroke-width=\"1.2\" fill=\"none\"/></svg>")));
-InvokeC(YG_16, "add", ref _mc1692[136], NewObj(12).Put("id", ((V)("hoop"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Hoop Shot"))).Put("item", ((V)("Basketball Hoop"))).Put("color", ((V)("#ff9a4a"))).Put("icon", ICON_22).Put("stars", Arr(((V)(30D)), ((V)(60D)), ((V)(100D)))).Put("coinK", ((V)(0.35))).Put("hint", ((V)("Tap when the target turns green"))).Put("how", Arr(((V)("A red and white target slides across the hoop. It turns GREEN when a shot would go in.")), ((V)("Tap anywhere while it's green: the ball flies to it! It keeps sliding, so keep shooting. Right in the middle = swish.")), ((V)("Swish 3, rim or bank 2. You have 3 hearts: a miss costs one. Three in a row = on fire.")), ((V)("Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!")))).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
-MC[] _mc1354 = _mc;
-IC[] _ic1388 = _ic;
+InvokeC(YG_16, "add", ref _mc1693[141], NewObj(12).Put("id", ((V)("hoop"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Hoop Shot"))).Put("item", ((V)("Basketball Hoop"))).Put("color", ((V)("#ff9a4a"))).Put("icon", ICON_22).Put("stars", Arr(((V)(30D)), ((V)(60D)), ((V)(100D)))).Put("coinK", ((V)(0.35))).Put("hint", ((V)("Tap when the target turns green"))).Put("how", Arr(((V)("A red and white target slides across the hoop. It turns GREEN when a shot would go in.")), ((V)("Tap anywhere while it's green: the ball flies to it! It keeps sliding, so keep shooting. Right in the middle = swish.")), ((V)("Swish 3, rim or bank 2. You have 3 hearts: a miss costs one. Three in a row = on fire, and a long combo wins extra coins!")), ((V)("Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!")))).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
+MC[] _mc1355 = _mc;
+IC[] _ic1389 = _ic;
 V bg_38 = default;
 V W_39 = default;
 V H_40 = default;
@@ -1692,261 +1692,274 @@ InvokeC(SFX_21, "win", ref _mc1179[95]);
 pts_1177 = ((Truthy(sw_1176) ? 3D : 2D) * (NumTruthy(fire_106) ? 2D : 1D));
 c_1178 = CallT(P_58, V.Undef, hx_90, ((V)(RY_46)), ((V)(RZ_47)));
 Invoke(ctx_37, "add", ((V)(pts_1177)), c_1178.Get(0), ((V)((ToNum(c_1178.Get(1)) - 30D))), ((V)(JsStrBuf.Begin().S((Truthy(sw_1176) ? "Swish! +" : "+")).N(pts_1177).End())), ((V)((Truthy(sw_1176) ? "#8fe0ff" : "#ffffff"))));
+{
+V w_1181 = default;
+w_1181 = (Truthy(GetC(YG_16, "combo", ref _ic1180[204])) ? InvokeC(GetC(YG_16, "combo", ref _ic1180[203]), "hit", ref _mc1179[96], c_1178.Get(0), c_1178.Get(1)) : ((V)(0D)));
+if (Truthy(w_1181)) {
+InvokeC(ctx_37, "toast", ref _mc1179[97], ((V)(JsStrBuf.Begin().S("Combo! +").V(w_1181).End())), ((V)((ToNum(W_39) * 0.8))), ((V)((ToNum(H_40) * 0.27))), ((V)("#ffd84a")));
+if ((streak_105 != 3D)) {
+InvokeC(SFX_21, "win", ref _mc1179[98]);
+}
+}
+}
 Invoke(ctx_37, "burst", c_1178.Get(0), Add(c_1178.Get(1), ((V)(8D))), ((V)("confetti")), ((V)(14D)), Lit(ref _sh[119], _ln[119], ((V)(120D)), ((V)(0.9))));
 netSw_91 = 1D;
 netAt_92 = tNow_110;
 cheerT_107 = tNow_110;
-InvokeC(SFX_21, "swish", ref _mc1179[96]);
-Call(GV("setTimeout", ref _ic1180[205]), V.Undef, GetC(SFX_21, "score", ref _ic1180[204]), ((V)(80D)));
+InvokeC(SFX_21, "swish", ref _mc1179[99]);
+Call(GV("setTimeout", ref _ic1180[207]), V.Undef, GetC(SFX_21, "score", ref _ic1180[206]), ((V)(80D)));
 return default;
 }, 1, "basket", false);
-missed_128 = Fn((V _self1181, int _argc1182, V _a1184, V _a1185, V _a1186, V _a1187, V[] _rest1183) => {
-MC[] _mc1189 = _mc;
+missed_128 = Fn((V _self1182, int _argc1183, V _a1185, V _a1186, V _a1187, V _a1188, V[] _rest1184) => {
+MC[] _mc1191 = _mc;
 IC[] _ic1190 = _ic;
-double h_1188 = 0;
-if (_self1181.IsNullish) _self1181 = GlobalV;
+double h_1189 = 0;
+if (_self1182.IsNullish) _self1182 = GlobalV;
 missT_108 = tNow_110;
+if (Truthy(GetC(YG_16, "combo", ref _ic1190[208]))) {
+InvokeC(GetC(YG_16, "combo", ref _ic1190[209]), "miss", ref _mc1191[100]);
+}
 if (NumTruthy(streak_105)) {
 streak_105 = 0D;
 if (NumTruthy(fire_106)) {
 fire_106 = 0D;
-InvokeC(ctx_37, "toast", ref _mc1189[97], ((V)("Fire out")), ((V)((ToNum(W_39) / 2D))), ((V)((ToNum(H_40) * 0.34))), ((V)("#ffffff")));
+InvokeC(ctx_37, "toast", ref _mc1191[101], ((V)("Fire out")), ((V)((ToNum(W_39) / 2D))), ((V)((ToNum(H_40) * 0.34))), ((V)("#ffffff")));
 }
 }
-if (!(Truthy(GetC(ctx_37, "playing", ref _ic1190[206])))) {
+if (!(Truthy(GetC(ctx_37, "playing", ref _ic1190[210])))) {
 return default;
 }
-h_1188 = Max(0D, (ToNum((GetC(ctx_37, "heartsLeft", ref _ic1190[208]).IsNullish ? ((V)(3D)) : GetC(ctx_37, "heartsLeft", ref _ic1190[207]))) - 1D));
-InvokeC(ctx_37, "hearts", ref _mc1189[98], ((V)(h_1188)));
-if ((h_1188 <= 0D)) {
-InvokeC(ctx_37, "finish", ref _mc1189[99], Lit(ref _sh[120], _ln[120], ((V)(JsStrBuf.Begin().N(made_109).S(" basket").S(((made_109 == 1D) ? "" : "s")).End())), ((V)(900D))));
+h_1189 = Max(0D, (ToNum((GetC(ctx_37, "heartsLeft", ref _ic1190[212]).IsNullish ? ((V)(3D)) : GetC(ctx_37, "heartsLeft", ref _ic1190[211]))) - 1D));
+InvokeC(ctx_37, "hearts", ref _mc1191[102], ((V)(h_1189)));
+if ((h_1189 <= 0D)) {
+InvokeC(ctx_37, "finish", ref _mc1191[103], Lit(ref _sh[120], _ln[120], ((V)(JsStrBuf.Begin().N(made_109).S(" basket").S(((made_109 == 1D) ? "" : "s")).End())), ((V)(900D))));
 }
 return default;
 }, 0, "missed", false);
-schedule_129 = Fn((V _self1191, int _argc1192, V _a1194, V _a1195, V _a1196, V _a1197, V[] _rest1193) => {
-MC[] _mc1208 = _mc;
-IC[] _ic1209 = _ic;
-V busyTo_1198 = default;
-if (_self1191.IsNullish) _self1191 = GlobalV;
-busyTo_1198 = Add(InvokeSpread(GV("Math", ref _ic1209[211]), "max", new ArrBuilder().Add(Add(Add(tNow_110, ((V)(THROW_62))), ((V)(2400D)))).Spread(InvokeC(balls_102, "map", ref _mc1208[100], Fn((V _arrowThis1206, int _argc1199, V b_1205, V _a1202, V _a1203, V _a1204, V[] _rest1200) => {
-IC[] _ic1207 = _ic;
-return Add(GetC(b_1205, "tl", ref _ic1207[209]), ((V)(2400D)));
-}, 1, "", true))).Add((Truthy(thr_111) ? Add(GetC(thr_111, "tL", ref _ic1209[210]), ((V)(2400D))) : ((V)(0D)))).V), ((V)(300D)));
-if (((GeN(GetC(ctx_37, "score", ref _ic1209[212]), 20D) && SEqN(GetC(M_79, "t1", ref _ic1209[213]), double.PositiveInfinity)) && !(Truthy(GetC(api_142, "_still", ref _ic1209[214]))))) {
-SetC(M_79, "t1", busyTo_1198, ref _ic1209[215]);
-Call(GV("setTimeout", ref _ic1209[220]), V.Undef, Fn((V _arrowThis1225, int _argc1219, V _a1221, V _a1222, V _a1223, V _a1224, V[] _rest1220) => {
-MC[] _mc1227 = _mc;
-IC[] _ic1226 = _ic;
-if (Truthy(GetC(ctx_37, "playing", ref _ic1226[218]))) {
-InvokeC(ctx_37, "toast", ref _mc1227[102], ((V)("The hoop moves! Keep shooting")), ((V)((ToNum(W_39) / 2D))), ((V)((ToNum(H_40) * 0.34))), ((V)("#ffe36e")));
+schedule_129 = Fn((V _self1192, int _argc1193, V _a1195, V _a1196, V _a1197, V _a1198, V[] _rest1194) => {
+MC[] _mc1209 = _mc;
+IC[] _ic1210 = _ic;
+V busyTo_1199 = default;
+if (_self1192.IsNullish) _self1192 = GlobalV;
+busyTo_1199 = Add(InvokeSpread(GV("Math", ref _ic1210[215]), "max", new ArrBuilder().Add(Add(Add(tNow_110, ((V)(THROW_62))), ((V)(2400D)))).Spread(InvokeC(balls_102, "map", ref _mc1209[104], Fn((V _arrowThis1207, int _argc1200, V b_1206, V _a1203, V _a1204, V _a1205, V[] _rest1201) => {
+IC[] _ic1208 = _ic;
+return Add(GetC(b_1206, "tl", ref _ic1208[213]), ((V)(2400D)));
+}, 1, "", true))).Add((Truthy(thr_111) ? Add(GetC(thr_111, "tL", ref _ic1210[214]), ((V)(2400D))) : ((V)(0D)))).V), ((V)(300D)));
+if (((GeN(GetC(ctx_37, "score", ref _ic1210[216]), 20D) && SEqN(GetC(M_79, "t1", ref _ic1210[217]), double.PositiveInfinity)) && !(Truthy(GetC(api_142, "_still", ref _ic1210[218]))))) {
+SetC(M_79, "t1", busyTo_1199, ref _ic1210[219]);
+Call(GV("setTimeout", ref _ic1210[224]), V.Undef, Fn((V _arrowThis1226, int _argc1220, V _a1222, V _a1223, V _a1224, V _a1225, V[] _rest1221) => {
+MC[] _mc1228 = _mc;
+IC[] _ic1227 = _ic;
+if (Truthy(GetC(ctx_37, "playing", ref _ic1227[222]))) {
+InvokeC(ctx_37, "toast", ref _mc1228[106], ((V)("The hoop moves! Keep shooting")), ((V)((ToNum(W_39) / 2D))), ((V)((ToNum(H_40) * 0.34))), ((V)("#ffe36e")));
 }
 return default;
-}, 0, "", true), ((V)(Max(0D, (ToNum(GetC(M_79, "t1", ref _ic1209[219])) - ToNum(tNow_110))))));
+}, 0, "", true), ((V)(Max(0D, (ToNum(GetC(M_79, "t1", ref _ic1210[223])) - ToNum(tNow_110))))));
 }
-if (((GeN(GetC(ctx_37, "score", ref _ic1209[221]), 50D) && LtN(GetC(M_79, "t1", ref _ic1209[222]), double.PositiveInfinity)) && SEqN(GetC(M_79, "t2", ref _ic1209[223]), double.PositiveInfinity))) {
-SetC(M_79, "t2", ((V)(Max(ToNum(busyTo_1198), ToNum(Add(GetC(M_79, "t1", ref _ic1209[224]), ((V)(1500D))))))), ref _ic1209[225]);
+if (((GeN(GetC(ctx_37, "score", ref _ic1210[225]), 50D) && LtN(GetC(M_79, "t1", ref _ic1210[226]), double.PositiveInfinity)) && SEqN(GetC(M_79, "t2", ref _ic1210[227]), double.PositiveInfinity))) {
+SetC(M_79, "t2", ((V)(Max(ToNum(busyTo_1199), ToNum(Add(GetC(M_79, "t1", ref _ic1210[228]), ((V)(1500D))))))), ref _ic1210[229]);
 }
 return default;
 }, 0, "schedule", false);
-redraw_136 = Fn((V _self1228, int _argc1229, V lo_1235, V _a1232, V _a1233, V _a1234, V[] _rest1230) => {
-IC[] _ic1236 = _ic;
-if (_self1228.IsNullish) _self1228 = GlobalV;
-SetC(court_81, "innerHTML", ((V)("")), ref _ic1236[226]);
-Call(drawCourt_82, V.Undef, court_81, lo_1235);
+redraw_136 = Fn((V _self1229, int _argc1230, V lo_1236, V _a1233, V _a1234, V _a1235, V[] _rest1231) => {
+IC[] _ic1237 = _ic;
+if (_self1229.IsNullish) _self1229 = GlobalV;
+SetC(court_81, "innerHTML", ((V)("")), ref _ic1237[230]);
+Call(drawCourt_82, V.Undef, court_81, lo_1236);
 return default;
 }, 1, "redraw", false);
-startMove_137 = Fn((V _self1237, int _argc1238, V t_1244, V _a1241, V _a1242, V _a1243, V[] _rest1239) => {
-MC[] _mc1262 = _mc;
-IC[] _ic1263 = _ic;
-double to_1245 = 0;
-V a1_1246 = default;
-V d1_1247 = default;
-if (_self1237.IsNullish) _self1237 = GlobalV;
-to_1245 = ((spot_132 + 1D) % ToNum(GetLen(SPOTS_130)));
-{ V _t1248 = GetIdx(SPOTS_130, to_1245);
-{ V _t1249 = ListOf(_t1248);
-{ V _t1250 = GetIdx(_t1249, 0D);
-a1_1246 = _t1250; }
-{ V _t1251 = GetIdx(_t1249, 1D);
-d1_1247 = _t1251; }
+startMove_137 = Fn((V _self1238, int _argc1239, V t_1245, V _a1242, V _a1243, V _a1244, V[] _rest1240) => {
+MC[] _mc1263 = _mc;
+IC[] _ic1264 = _ic;
+double to_1246 = 0;
+V a1_1247 = default;
+V d1_1248 = default;
+if (_self1238.IsNullish) _self1238 = GlobalV;
+to_1246 = ((spot_132 + 1D) % ToNum(GetLen(SPOTS_130)));
+{ V _t1249 = GetIdx(SPOTS_130, to_1246);
+{ V _t1250 = ListOf(_t1249);
+{ V _t1251 = GetIdx(_t1250, 0D);
+a1_1247 = _t1251; }
+{ V _t1252 = GetIdx(_t1250, 1D);
+d1_1248 = _t1252; }
 } }
-InvokeC(balls_102, "forEach", ref _mc1262[105], Fn((V _arrowThis1259, int _argc1252, V b_1258, V _a1255, V _a1256, V _a1257, V[] _rest1253) => {
-MC[] _mc1261 = _mc;
-IC[] _ic1260 = _ic;
-InvokeC(GetC(b_1258, "g", ref _ic1260[227]), "remove", ref _mc1261[103]);
-InvokeC(GetC(b_1258, "sh", ref _ic1260[228]), "remove", ref _mc1261[104]);
+InvokeC(balls_102, "forEach", ref _mc1263[109], Fn((V _arrowThis1260, int _argc1253, V b_1259, V _a1256, V _a1257, V _a1258, V[] _rest1254) => {
+MC[] _mc1262 = _mc;
+IC[] _ic1261 = _ic;
+InvokeC(GetC(b_1259, "g", ref _ic1261[231]), "remove", ref _mc1262[107]);
+InvokeC(GetC(b_1259, "sh", ref _ic1261[232]), "remove", ref _mc1262[108]);
 return default;
 }, 1, "", true));
 balls_102 = Arr();
-mv_135 = Lit(ref _sh[121], _ln[121], t_1244, GetC(V_55, "a", ref _ic1263[229]), GetC(V_55, "d", ref _ic1263[230]), a1_1246, d1_1247, ((V)(Sign((ToNum(a1_1246) - ToNum(GetC(V_55, "a", ref _ic1263[231])))))), ((V)(H1264(ToNum(GetC(V_55, "a", ref _ic1263[232])), ToNum(a1_1246)))), ((V)(0D)));
-spot_132 = to_1245;
+mv_135 = Lit(ref _sh[121], _ln[121], t_1245, GetC(V_55, "a", ref _ic1264[233]), GetC(V_55, "d", ref _ic1264[234]), a1_1247, d1_1248, ((V)(Sign((ToNum(a1_1247) - ToNum(GetC(V_55, "a", ref _ic1264[235])))))), ((V)(H1265(ToNum(GetC(V_55, "a", ref _ic1264[236])), ToNum(a1_1247)))), ((V)(0D)));
+spot_132 = to_1246;
 atSpot_133 = 0D;
 wantMove_134 = (false ? V.True : V.False);
-SetC(tg_116, "stop", ((V)(0D)), ref _ic1263[233]);
-InvokeC(GetC(court_81, "classList", ref _ic1263[234]), "add", ref _mc1262[106], ((V)("yg-cam")));
-InvokeC(ctx_37, "toast", ref _mc1262[107], ((V)("New spot!")), ((V)((ToNum(W_39) / 2D))), ((V)((ToNum(H_40) * 0.6))), ((V)("#ffe36e")));
+SetC(tg_116, "stop", ((V)(0D)), ref _ic1264[237]);
+InvokeC(GetC(court_81, "classList", ref _ic1264[238]), "add", ref _mc1263[110], ((V)("yg-cam")));
+InvokeC(ctx_37, "toast", ref _mc1263[111], ((V)("New spot!")), ((V)((ToNum(W_39) / 2D))), ((V)((ToNum(H_40) * 0.6))), ((V)("#ffe36e")));
 return default;
 }, 1, "startMove", false);
-stepMove_138 = Fn((V _self1267, int _argc1268, V t_1274, V _a1271, V _a1272, V _a1273, V[] _rest1269) => {
-MC[] _mc1278 = _mc;
-IC[] _ic1277 = _ic;
-V u_1275 = default;
-V e_1276 = default;
-if (_self1267.IsNullish) _self1267 = GlobalV;
+stepMove_138 = Fn((V _self1268, int _argc1269, V t_1275, V _a1272, V _a1273, V _a1274, V[] _rest1270) => {
+MC[] _mc1279 = _mc;
+IC[] _ic1278 = _ic;
+V u_1276 = default;
+V e_1277 = default;
+if (_self1268.IsNullish) _self1268 = GlobalV;
 if (!(Truthy(mv_135))) {
 return default;
 }
-u_1275 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1274) - ToNum(GetC(mv_135, "t0", ref _ic1277[235]))) / ToNum(GetC(mv_135, "ms", ref _ic1277[236]))))), ((V)(0D)), ((V)(1D)));
-e_1276 = Call(SM_67, V.Undef, u_1275);
-Call(setView_75, V.Undef, Call(lerp_19, V.Undef, GetC(mv_135, "a0", ref _ic1277[237]), GetC(mv_135, "a1", ref _ic1277[238]), e_1276), Call(lerp_19, V.Undef, GetC(mv_135, "d0", ref _ic1277[239]), GetC(mv_135, "d1", ref _ic1277[240]), e_1276));
+u_1276 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1275) - ToNum(GetC(mv_135, "t0", ref _ic1278[239]))) / ToNum(GetC(mv_135, "ms", ref _ic1278[240]))))), ((V)(0D)), ((V)(1D)));
+e_1277 = Call(SM_67, V.Undef, u_1276);
+Call(setView_75, V.Undef, Call(lerp_19, V.Undef, GetC(mv_135, "a0", ref _ic1278[241]), GetC(mv_135, "a1", ref _ic1278[242]), e_1277), Call(lerp_19, V.Undef, GetC(mv_135, "d0", ref _ic1278[243]), GetC(mv_135, "d1", ref _ic1278[244]), e_1277));
 lastHx_93 = V.Null;
-if (GeN(u_1275, 1D)) {
+if (GeN(u_1276, 1D)) {
 mv_135 = V.Null;
-InvokeC(GetC(court_81, "classList", ref _ic1277[241]), "remove", ref _mc1278[108], ((V)("yg-cam")));
+InvokeC(GetC(court_81, "classList", ref _ic1278[245]), "remove", ref _mc1279[112], ((V)("yg-cam")));
 Call(redraw_136, V.Undef, (false ? V.True : V.False));
 } else {
-Call(redraw_136, V.Undef, (!(!(Truthy(GetC(YG_16, "camLite", ref _ic1277[242])))) ? V.True : V.False));
+Call(redraw_136, V.Undef, (!(!(Truthy(GetC(YG_16, "camLite", ref _ic1278[246])))) ? V.True : V.False));
 }
 return default;
 }, 1, "stepMove", false);
-goSpot_139 = Fn((V _self1279, int _argc1280, V i_1286, V _a1283, V _a1284, V _a1285, V[] _rest1281) => {
-MC[] _mc1290 = _mc;
-IC[] _ic1289 = _ic;
-V a_1287 = default;
-V d_1288 = default;
-if (_self1279.IsNullish) _self1279 = GlobalV;
+goSpot_139 = Fn((V _self1280, int _argc1281, V i_1287, V _a1284, V _a1285, V _a1286, V[] _rest1282) => {
+MC[] _mc1291 = _mc;
+IC[] _ic1290 = _ic;
+V a_1288 = default;
+V d_1289 = default;
+if (_self1280.IsNullish) _self1280 = GlobalV;
 if (Truthy(mv_135)) {
 mv_135 = V.Null;
-InvokeC(GetC(court_81, "classList", ref _ic1289[243]), "remove", ref _mc1290[109], ((V)("yg-cam")));
+InvokeC(GetC(court_81, "classList", ref _ic1290[247]), "remove", ref _mc1291[113], ((V)("yg-cam")));
 }
-spot_132 = (ToNum(i_1286) % ToNum(GetLen(SPOTS_130)));
+spot_132 = (ToNum(i_1287) % ToNum(GetLen(SPOTS_130)));
 atSpot_133 = 0D;
 wantMove_134 = (false ? V.True : V.False);
-{ V _t1291 = GetIdx(SPOTS_130, spot_132);
-{ V _t1292 = ListOf(_t1291);
-{ V _t1293 = GetIdx(_t1292, 0D);
-a_1287 = _t1293; }
-{ V _t1294 = GetIdx(_t1292, 1D);
-d_1288 = _t1294; }
+{ V _t1292 = GetIdx(SPOTS_130, spot_132);
+{ V _t1293 = ListOf(_t1292);
+{ V _t1294 = GetIdx(_t1293, 0D);
+a_1288 = _t1294; }
+{ V _t1295 = GetIdx(_t1293, 1D);
+d_1289 = _t1295; }
 } }
-if (Truthy((((SEq(a_1287, GetC(V_55, "a", ref _ic1289[244])) && SEq(d_1288, GetC(V_55, "d", ref _ic1289[245]))) ? V.True : V.False) is var _t1295 && !Truthy(_t1295) ? _t1295 : GetC(court_81, "firstChild", ref _ic1289[246])))) {
+if (Truthy((((SEq(a_1288, GetC(V_55, "a", ref _ic1290[248])) && SEq(d_1289, GetC(V_55, "d", ref _ic1290[249]))) ? V.True : V.False) is var _t1296 && !Truthy(_t1296) ? _t1296 : GetC(court_81, "firstChild", ref _ic1290[250])))) {
 return default;
 }
-Call(setView_75, V.Undef, a_1287, d_1288);
+Call(setView_75, V.Undef, a_1288, d_1289);
 lastHx_93 = V.Null;
 Call(redraw_136, V.Undef, (false ? V.True : V.False));
 return default;
 }, 1, "goSpot", false);
-poseMe_140 = Fn((V _self1296, int _argc1297, V t_1303, V _a1300, V _a1301, V _a1302, V[] _rest1298) => {
-MC[] _mc1325 = _mc;
-IC[] _ic1311 = _ic;
-V E_1304 = default;
-double tc_1305 = 0;
-double tm_1306 = 0;
-double yw_1307 = 0;
-if (_self1296.IsNullish) _self1296 = GlobalV;
-E_1304 = Lit(ref _sh[122], _ln[122], ((V)(40D)), ((V)(40D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)));
+poseMe_140 = Fn((V _self1297, int _argc1298, V t_1304, V _a1301, V _a1302, V _a1303, V[] _rest1299) => {
+MC[] _mc1326 = _mc;
+IC[] _ic1312 = _ic;
+V E_1305 = default;
+double tc_1306 = 0;
+double tm_1307 = 0;
+double yw_1308 = 0;
+if (_self1297.IsNullish) _self1297 = GlobalV;
+E_1305 = Lit(ref _sh[122], _ln[122], ((V)(40D)), ((V)(40D)), ((V)(0D)), ((V)(0D)), ((V)(0D)), ((V)(0D)));
 if (Truthy(thr_111)) {
-V u_1308 = default;
-V k_1309 = default;
-V w_1310 = default;
-u_1308 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1303) - ToNum(GetC(thr_111, "t0", ref _ic1311[247]))) / Max(1D, (ToNum(GetC(thr_111, "tL", ref _ic1311[248])) - ToNum(GetC(thr_111, "t0", ref _ic1311[249]))))))), ((V)(0D)), ((V)(1D)));
-k_1309 = GetC(thr_111, "k", ref _ic1311[250]);
-w_1310 = Lit(ref _sh[123], _ln[123], ((V)((128D - (34D * ToNum(k_1309))))), ((V)((128D - (34D * ToNum(k_1309))))), ((V)(((-1.6) * ToNum(k_1309)))), ((V)((0.12 * ToNum(k_1309)))));
-E_1304 = Lit(ref _sh[124], _ln[124], Call(lerp_19, V.Undef, GetC(w_1310, "armL", ref _ic1311[251]), ((V)(172D)), ((V)(H1312(ToNum(u_1308))))), Call(lerp_19, V.Undef, GetC(w_1310, "armR", ref _ic1311[252]), ((V)(172D)), ((V)(H1312(ToNum(u_1308))))), Call(lerp_19, V.Undef, GetC(w_1310, "lift", ref _ic1311[253]), ((V)(7D)), ((V)(H1312(ToNum(u_1308))))), Call(lerp_19, V.Undef, GetC(w_1310, "sq", ref _ic1311[254]), ((V)((-0.1))), ((V)(H1312(ToNum(u_1308))))), ((V)(((ToNum(GetC(thr_111, "a", ref _ic1311[255])) * 6D) * (1D - ToNum(u_1308))))), ((V)(0D)));
+V u_1309 = default;
+V k_1310 = default;
+V w_1311 = default;
+u_1309 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1304) - ToNum(GetC(thr_111, "t0", ref _ic1312[251]))) / Max(1D, (ToNum(GetC(thr_111, "tL", ref _ic1312[252])) - ToNum(GetC(thr_111, "t0", ref _ic1312[253]))))))), ((V)(0D)), ((V)(1D)));
+k_1310 = GetC(thr_111, "k", ref _ic1312[254]);
+w_1311 = Lit(ref _sh[123], _ln[123], ((V)((128D - (34D * ToNum(k_1310))))), ((V)((128D - (34D * ToNum(k_1310))))), ((V)(((-1.6) * ToNum(k_1310)))), ((V)((0.12 * ToNum(k_1310)))));
+E_1305 = Lit(ref _sh[124], _ln[124], Call(lerp_19, V.Undef, GetC(w_1311, "armL", ref _ic1312[255]), ((V)(172D)), ((V)(H1313(ToNum(u_1309))))), Call(lerp_19, V.Undef, GetC(w_1311, "armR", ref _ic1312[256]), ((V)(172D)), ((V)(H1313(ToNum(u_1309))))), Call(lerp_19, V.Undef, GetC(w_1311, "lift", ref _ic1312[257]), ((V)(7D)), ((V)(H1313(ToNum(u_1309))))), Call(lerp_19, V.Undef, GetC(w_1311, "sq", ref _ic1312[258]), ((V)((-0.1))), ((V)(H1313(ToNum(u_1309))))), ((V)(((ToNum(GetC(thr_111, "a", ref _ic1312[259])) * 6D) * (1D - ToNum(u_1309))))), ((V)(0D)));
 } else {
-if (Truthy((lastThrow_112 is var _t1314 && !Truthy(_t1314) ? _t1314 : (((ToNum(t_1303) - ToNum(GetC(lastThrow_112, "tL", ref _ic1311[256]))) < 900D) ? V.True : V.False)))) {
-double tt_1315 = 0;
-double up_1316 = 0;
-tt_1315 = (ToNum(t_1303) - ToNum(GetC(lastThrow_112, "tL", ref _ic1311[257])));
-up_1316 = ((tt_1315 < 360D) ? 1D : (1D - ToNum(Call(SM_67, V.Undef, ((V)(((tt_1315 - 360D) / 360D)))))));
-SetC(E_1304, "armL", SetC(E_1304, "armR", Call(lerp_19, V.Undef, ((V)(40D)), ((V)(172D)), ((V)(up_1316))), ref _ic1311[258]), ref _ic1311[259]);
-SetC(E_1304, "lift", ((V)(((tt_1315 < 380D) ? ((7D + (FdLibm.Sin((Min(1D, (tt_1315 / 380D)) * System.Math.PI)) * 5D)) - (7D * ToNum(Call(SM_67, V.Undef, ((V)((tt_1315 / 380D))))))) : 0D))), ref _ic1311[260]);
-SetC(E_1304, "sq", ((V)(((tt_1315 < 380D) ? ((-0.1) * (1D - (tt_1315 / 380D))) : (0.08 * FdLibm.Sin((ToNum(Call(cl_18, V.Undef, ((V)(((tt_1315 - 380D) / 260D))), ((V)(0D)), ((V)(1D)))) * System.Math.PI)))))), ref _ic1311[261]);
+if (Truthy((lastThrow_112 is var _t1315 && !Truthy(_t1315) ? _t1315 : (((ToNum(t_1304) - ToNum(GetC(lastThrow_112, "tL", ref _ic1312[260]))) < 900D) ? V.True : V.False)))) {
+double tt_1316 = 0;
+double up_1317 = 0;
+tt_1316 = (ToNum(t_1304) - ToNum(GetC(lastThrow_112, "tL", ref _ic1312[261])));
+up_1317 = ((tt_1316 < 360D) ? 1D : (1D - ToNum(Call(SM_67, V.Undef, ((V)(((tt_1316 - 360D) / 360D)))))));
+SetC(E_1305, "armL", SetC(E_1305, "armR", Call(lerp_19, V.Undef, ((V)(40D)), ((V)(172D)), ((V)(up_1317))), ref _ic1312[262]), ref _ic1312[263]);
+SetC(E_1305, "lift", ((V)(((tt_1316 < 380D) ? ((7D + (FdLibm.Sin((Min(1D, (tt_1316 / 380D)) * System.Math.PI)) * 5D)) - (7D * ToNum(Call(SM_67, V.Undef, ((V)((tt_1316 / 380D))))))) : 0D))), ref _ic1312[264]);
+SetC(E_1305, "sq", ((V)(((tt_1316 < 380D) ? ((-0.1) * (1D - (tt_1316 / 380D))) : (0.08 * FdLibm.Sin((ToNum(Call(cl_18, V.Undef, ((V)(((tt_1316 - 380D) / 260D))), ((V)(0D)), ((V)(1D)))) * System.Math.PI)))))), ref _ic1312[265]);
 }
 }
-if (Truthy((held_103 is var _t1317 && !Truthy(_t1317) ? _t1317 : (!(Truthy(thr_111)) ? V.True : V.False)))) {
-double k_1318 = 0;
-V kk_1319 = default;
-V born_1320 = default;
-k_1318 = (Truthy(mv_135) ? 0D : READY_64);
-kk_1319 = SetC(held_103, "kk", Call(lerp_19, V.Undef, (GetC(held_103, "kk", ref _ic1311[262]) is var _t1321 && Truthy(_t1321) ? _t1321 : ((V)(0D))), ((V)(k_1318)), ((V)(0.2))), ref _ic1311[263]);
-born_1320 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1303) - ToNum(GetC(held_103, "born", ref _ic1311[264]))) / 260D))), ((V)(0D)), ((V)(1D)));
-SetC(E_1304, "armL", Call(lerp_19, V.Undef, GetC(E_1304, "armL", ref _ic1311[265]), ((V)((128D - (34D * ToNum(kk_1319))))), born_1320), ref _ic1311[266]);
-SetC(E_1304, "armR", Call(lerp_19, V.Undef, GetC(E_1304, "armR", ref _ic1311[267]), ((V)((128D - (34D * ToNum(kk_1319))))), born_1320), ref _ic1311[268]);
-OpSetC(E_1304, "sq", 0, ((V)((0.12 * ToNum(kk_1319)))), ref _ic1311[269]);
-OpSetC(E_1304, "lift", 0, ((V)(((-1.6) * ToNum(kk_1319)))), ref _ic1311[270]);
-OpSetC(E_1304, "tilt", 0, ((V)(((ToNum(Call(cl_18, V.Undef, ((V)((ToNum(GetC(tg_116, "u", ref _ic1311[271])) * 1.5))), ((V)((-1D))), ((V)(1D)))) * 3D) * ToNum(born_1320)))), ref _ic1311[272]);
+if (Truthy((held_103 is var _t1318 && !Truthy(_t1318) ? _t1318 : (!(Truthy(thr_111)) ? V.True : V.False)))) {
+double k_1319 = 0;
+V kk_1320 = default;
+V born_1321 = default;
+k_1319 = (Truthy(mv_135) ? 0D : READY_64);
+kk_1320 = SetC(held_103, "kk", Call(lerp_19, V.Undef, (GetC(held_103, "kk", ref _ic1312[266]) is var _t1322 && Truthy(_t1322) ? _t1322 : ((V)(0D))), ((V)(k_1319)), ((V)(0.2))), ref _ic1312[267]);
+born_1321 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1304) - ToNum(GetC(held_103, "born", ref _ic1312[268]))) / 260D))), ((V)(0D)), ((V)(1D)));
+SetC(E_1305, "armL", Call(lerp_19, V.Undef, GetC(E_1305, "armL", ref _ic1312[269]), ((V)((128D - (34D * ToNum(kk_1320))))), born_1321), ref _ic1312[270]);
+SetC(E_1305, "armR", Call(lerp_19, V.Undef, GetC(E_1305, "armR", ref _ic1312[271]), ((V)((128D - (34D * ToNum(kk_1320))))), born_1321), ref _ic1312[272]);
+OpSetC(E_1305, "sq", 0, ((V)((0.12 * ToNum(kk_1320)))), ref _ic1312[273]);
+OpSetC(E_1305, "lift", 0, ((V)(((-1.6) * ToNum(kk_1320)))), ref _ic1312[274]);
+OpSetC(E_1305, "tilt", 0, ((V)(((ToNum(Call(cl_18, V.Undef, ((V)((ToNum(GetC(tg_116, "u", ref _ic1312[275])) * 1.5))), ((V)((-1D))), ((V)(1D)))) * 3D) * ToNum(born_1321)))), ref _ic1312[276]);
 }
-tc_1305 = (ToNum(t_1303) - ToNum(cheerT_107));
-if ((tc_1305 < 700D)) {
-double u_1322 = 0;
-double s_1323 = 0;
-u_1322 = (tc_1305 / 700D);
-s_1323 = FdLibm.Sin((u_1322 * System.Math.PI));
-OpSetC(E_1304, "lift", 0, ((V)((s_1323 * 9D))), ref _ic1311[273]);
-SetC(E_1304, "armL", Call(lerp_19, V.Undef, GetC(E_1304, "armL", ref _ic1311[274]), ((V)((150D + (20D * FdLibm.Sin((tc_1305 / 60D)))))), ((V)(s_1323))), ref _ic1311[275]);
-SetC(E_1304, "armR", Call(lerp_19, V.Undef, GetC(E_1304, "armR", ref _ic1311[276]), ((V)((150D - (20D * FdLibm.Sin((tc_1305 / 60D)))))), ((V)(s_1323))), ref _ic1311[277]);
-SetC(E_1304, "smile", ((V)(s_1323)), ref _ic1311[278]);
-}
-tm_1306 = (ToNum(t_1303) - ToNum(missT_108));
-if (((tm_1306 < 600D) && (tc_1305 > 700D))) {
+tc_1306 = (ToNum(t_1304) - ToNum(cheerT_107));
+if ((tc_1306 < 700D)) {
+double u_1323 = 0;
 double s_1324 = 0;
-s_1324 = FdLibm.Sin(((tm_1306 / 600D) * System.Math.PI));
-OpSetC(E_1304, "sq", 0, ((V)((0.05 * s_1324))), ref _ic1311[279]);
-OpSetC(E_1304, "armL", 1, ((V)((14D * s_1324))), ref _ic1311[280]);
-OpSetC(E_1304, "armR", 1, ((V)((14D * s_1324))), ref _ic1311[281]);
+u_1323 = (tc_1306 / 700D);
+s_1324 = FdLibm.Sin((u_1323 * System.Math.PI));
+OpSetC(E_1305, "lift", 0, ((V)((s_1324 * 9D))), ref _ic1312[277]);
+SetC(E_1305, "armL", Call(lerp_19, V.Undef, GetC(E_1305, "armL", ref _ic1312[278]), ((V)((150D + (20D * FdLibm.Sin((tc_1306 / 60D)))))), ((V)(s_1324))), ref _ic1312[279]);
+SetC(E_1305, "armR", Call(lerp_19, V.Undef, GetC(E_1305, "armR", ref _ic1312[280]), ((V)((150D - (20D * FdLibm.Sin((tc_1306 / 60D)))))), ((V)(s_1324))), ref _ic1312[281]);
+SetC(E_1305, "smile", ((V)(s_1324)), ref _ic1312[282]);
 }
-InvokeC(me_99, "pose", ref _mc1325[110], E_1304);
-yw_1307 = (((180D - ((ToNum(Add(PH0_73, GetC(V_55, "a", ref _ic1311[282]))) * 57.3) * 0.8)) + (FdLibm.Sin((ToNum(t_1303) / 900D)) * 4D)) + (ToNum(GetC(E_1304, "tilt", ref _ic1311[283])) * 0.6));
+tm_1307 = (ToNum(t_1304) - ToNum(missT_108));
+if (((tm_1307 < 600D) && (tc_1306 > 700D))) {
+double s_1325 = 0;
+s_1325 = FdLibm.Sin(((tm_1307 / 600D) * System.Math.PI));
+OpSetC(E_1305, "sq", 0, ((V)((0.05 * s_1325))), ref _ic1312[283]);
+OpSetC(E_1305, "armL", 1, ((V)((14D * s_1325))), ref _ic1312[284]);
+OpSetC(E_1305, "armR", 1, ((V)((14D * s_1325))), ref _ic1312[285]);
+}
+InvokeC(me_99, "pose", ref _mc1326[114], E_1305);
+yw_1308 = (((180D - ((ToNum(Add(PH0_73, GetC(V_55, "a", ref _ic1312[286]))) * 57.3) * 0.8)) + (FdLibm.Sin((ToNum(t_1304) / 900D)) * 4D)) + (ToNum(GetC(E_1305, "tilt", ref _ic1312[287])) * 0.6));
 if (Truthy(mv_135)) {
-V u_1326 = default;
-double w_1327 = 0;
-u_1326 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1303) - ToNum(GetC(mv_135, "t0", ref _ic1311[284]))) / ToNum(GetC(mv_135, "ms", ref _ic1311[285]))))), ((V)(0D)), ((V)(1D)));
-w_1327 = FdLibm.Sin((System.Math.PI * ToNum(u_1326)));
-yw_1307 = (yw_1307 - ((ToNum(GetC(mv_135, "dir", ref _ic1311[286])) * 72D) * w_1327));
-InvokeC(me_99, "walk", ref _mc1325[111], ((V)((ToNum(t_1303) - ToNum((GetC(mv_135, "lt", ref _ic1311[287]) is var _t1328 && Truthy(_t1328) ? _t1328 : t_1303))))), ((V)((0.4 + (0.6 * w_1327)))), ((V)(0D)));
-SetC(mv_135, "lt", t_1303, ref _ic1311[288]);
+V u_1327 = default;
+double w_1328 = 0;
+u_1327 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1304) - ToNum(GetC(mv_135, "t0", ref _ic1312[288]))) / ToNum(GetC(mv_135, "ms", ref _ic1312[289]))))), ((V)(0D)), ((V)(1D)));
+w_1328 = FdLibm.Sin((System.Math.PI * ToNum(u_1327)));
+yw_1308 = (yw_1308 - ((ToNum(GetC(mv_135, "dir", ref _ic1312[290])) * 72D) * w_1328));
+InvokeC(me_99, "walk", ref _mc1326[115], ((V)((ToNum(t_1304) - ToNum((GetC(mv_135, "lt", ref _ic1312[291]) is var _t1329 && Truthy(_t1329) ? _t1329 : t_1304))))), ((V)((0.4 + (0.6 * w_1328)))), ((V)(0D)));
+SetC(mv_135, "lt", t_1304, ref _ic1312[292]);
 }
-InvokeC(me_99, "yaw", ref _mc1325[112], ((V)(yw_1307)));
+InvokeC(me_99, "yaw", ref _mc1326[116], ((V)(yw_1308)));
 return default;
 }, 1, "poseMe", false);
-pawsAt_141 = FnTup((V _self1329, int _argc1330, V _a1332, V _a1333, V _a1334, V _a1335, V[] _rest1331) => {
-IC[] _ic1345 = _ic;
-V I_1336 = default;
-V L_1337 = default;
-V R_1338 = default;
-V sz_1339 = default;
-double sx_1340 = 0;
-double sy_1341 = 0;
-V zc_1342 = default;
-Tup p0_1343 = default;
-Tup w_1344 = default;
-if (_self1329.IsNullish) _self1329 = GlobalV;
-I_1336 = GetC(me_99, "I", ref _ic1345[289]);
-L_1337 = ((I_1336 is var _t1346 && !Truthy(_t1346) ? _t1346 : GetC(I_1336, "W", ref _ic1345[290])) is var _t1347 && !Truthy(_t1347) ? _t1347 : GetC(GetC(I_1336, "W", ref _ic1345[291]), "pawL", ref _ic1345[292]));
-R_1338 = ((I_1336 is var _t1348 && !Truthy(_t1348) ? _t1348 : GetC(I_1336, "W", ref _ic1345[293])) is var _t1349 && !Truthy(_t1349) ? _t1349 : GetC(GetC(I_1336, "W", ref _ic1345[294]), "pawR", ref _ic1345[295]));
-if (((!(Truthy(L_1337)) || !(Truthy(R_1338))) || !(IsFiniteV(Add(Add(Add(GetI(L_1337, 0), GetI(L_1337, 1)), GetI(R_1338, 0)), GetI(R_1338, 1)))))) {
+pawsAt_141 = FnTup((V _self1330, int _argc1331, V _a1333, V _a1334, V _a1335, V _a1336, V[] _rest1332) => {
+IC[] _ic1346 = _ic;
+V I_1337 = default;
+V L_1338 = default;
+V R_1339 = default;
+V sz_1340 = default;
+double sx_1341 = 0;
+double sy_1342 = 0;
+V zc_1343 = default;
+Tup p0_1344 = default;
+Tup w_1345 = default;
+if (_self1330.IsNullish) _self1330 = GlobalV;
+I_1337 = GetC(me_99, "I", ref _ic1346[293]);
+L_1338 = ((I_1337 is var _t1347 && !Truthy(_t1347) ? _t1347 : GetC(I_1337, "W", ref _ic1346[294])) is var _t1348 && !Truthy(_t1348) ? _t1348 : GetC(GetC(I_1337, "W", ref _ic1346[295]), "pawL", ref _ic1346[296]));
+R_1339 = ((I_1337 is var _t1349 && !Truthy(_t1349) ? _t1349 : GetC(I_1337, "W", ref _ic1346[297])) is var _t1350 && !Truthy(_t1350) ? _t1350 : GetC(GetC(I_1337, "W", ref _ic1346[298]), "pawR", ref _ic1346[299]));
+if (((!(Truthy(L_1338)) || !(Truthy(R_1339))) || !(IsFiniteV(Add(Add(Add(GetI(L_1338, 0), GetI(L_1338, 1)), GetI(R_1339, 0)), GetI(R_1339, 1)))))) {
 return Tup.Of(V.Null);
 }
-sz_1339 = GetC(me_99, "size", ref _ic1345[296]);
-sx_1340 = ((ToNum(GetC(me_99, "x", ref _ic1345[297])) - (ToNum(sz_1339) / 2D)) + ((ToNum(Add(GetI(L_1337, 0), GetI(R_1338, 0))) / 200D) * ToNum(sz_1339)));
-sy_1341 = ((ToNum(GetC(me_99, "y", ref _ic1345[298])) - (ToNum(sz_1339) * 0.93)) + ((ToNum(Add(GetI(L_1337, 1), GetI(R_1338, 1))) / 200D) * ToNum(sz_1339)));
-zc_1342 = CallT(toC_56, V.Undef, GetI(HOLD_70, 0), GetI(HOLD_70, 2)).Get(1);
-p0_1343 = CallT(P0_41, V.Undef, ((V)(0D)), ((V)(0D)), zc_1342);
-w_1344 = CallT(fromC_57, V.Undef, ((V)(((sx_1340 - ToNum(p0_1343.Get(0))) / ToNum(p0_1343.Get(2))))), zc_1342);
-return new Tup(w_1344.Get(0), ((V)((((ToNum(p0_1343.Get(1)) - sy_1341) / ToNum(p0_1343.Get(2))) + (BR_43 * 0.3)))), w_1344.Get(1));
+sz_1340 = GetC(me_99, "size", ref _ic1346[300]);
+sx_1341 = ((ToNum(GetC(me_99, "x", ref _ic1346[301])) - (ToNum(sz_1340) / 2D)) + ((ToNum(Add(GetI(L_1338, 0), GetI(R_1339, 0))) / 200D) * ToNum(sz_1340)));
+sy_1342 = ((ToNum(GetC(me_99, "y", ref _ic1346[302])) - (ToNum(sz_1340) * 0.93)) + ((ToNum(Add(GetI(L_1338, 1), GetI(R_1339, 1))) / 200D) * ToNum(sz_1340)));
+zc_1343 = CallT(toC_56, V.Undef, GetI(HOLD_70, 0), GetI(HOLD_70, 2)).Get(1);
+p0_1344 = CallT(P0_41, V.Undef, ((V)(0D)), ((V)(0D)), zc_1343);
+w_1345 = CallT(fromC_57, V.Undef, ((V)(((sx_1341 - ToNum(p0_1344.Get(0))) / ToNum(p0_1344.Get(2))))), zc_1343);
+return new Tup(w_1345.Get(0), ((V)((((ToNum(p0_1344.Get(1)) - sy_1342) / ToNum(p0_1344.Get(2))) + (BR_43 * 0.3)))), w_1345.Get(1));
 return default;
 }, 0, "pawsAt", false);
-{ V _t1350 = ctx_37;
-if (_t1350.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t1350));
-{ V _t1351 = Get(_t1350, "bg");
-bg_38 = _t1351; }
-{ V _t1352 = Get(_t1350, "W");
-W_39 = _t1352; }
-{ V _t1353 = Get(_t1350, "H");
-H_40 = _t1353; } }
-P0_41 = InvokeC(YG_16, "cam", ref _mc1354[113], ((V)(2.4)), ((V)(1.9)), ((V)(166D)), ((V)(112D)));
+{ V _t1351 = ctx_37;
+if (_t1351.IsNullish) throw TypeErr("Cannot destructure " + ToStr(_t1351));
+{ V _t1352 = Get(_t1351, "bg");
+bg_38 = _t1352; }
+{ V _t1353 = Get(_t1351, "W");
+W_39 = _t1353; }
+{ V _t1354 = Get(_t1351, "H");
+H_40 = _t1354; } }
+P0_41 = InvokeC(YG_16, "cam", ref _mc1355[117], ((V)(2.4)), ((V)(1.9)), ((V)(166D)), ((V)(112D)));
 G_42 = 9.8;
 BR_43 = 0.12;
 RR_44 = 0.23;
@@ -1961,24 +1974,24 @@ GZ_52 = 7.6;
 DW_53 = 4.2;
 D0_54 = (RZ_47 - 1.2);
 V_55 = Lit(ref _sh[125], _ln[125], ((V)(0D)), ((V)(D0_54)), ((V)(1D)), ((V)(0D)));
-toC_56 = FnTup((V _arrowThis1363, int _argc1355, V x_1361, V z_1362, V _a1359, V _a1360, V[] _rest1356) => {
-IC[] _ic1365 = _ic;
-double dz_1364 = 0;
-dz_1364 = (ToNum(z_1362) - RZ_47);
-return new Tup(((V)(((ToNum(x_1361) * ToNum(GetC(V_55, "c", ref _ic1365[299]))) + (dz_1364 * ToNum(GetC(V_55, "s", ref _ic1365[300])))))), ((V)((((ToNum(Add(((V)(RZ_47)), GetC(V_55, "d", ref _ic1365[301]))) - D0_54) - (ToNum(x_1361) * ToNum(GetC(V_55, "s", ref _ic1365[302])))) + (dz_1364 * ToNum(GetC(V_55, "c", ref _ic1365[303])))))));
+toC_56 = FnTup((V _arrowThis1364, int _argc1356, V x_1362, V z_1363, V _a1360, V _a1361, V[] _rest1357) => {
+IC[] _ic1366 = _ic;
+double dz_1365 = 0;
+dz_1365 = (ToNum(z_1363) - RZ_47);
+return new Tup(((V)(((ToNum(x_1362) * ToNum(GetC(V_55, "c", ref _ic1366[303]))) + (dz_1365 * ToNum(GetC(V_55, "s", ref _ic1366[304])))))), ((V)((((ToNum(Add(((V)(RZ_47)), GetC(V_55, "d", ref _ic1366[305]))) - D0_54) - (ToNum(x_1362) * ToNum(GetC(V_55, "s", ref _ic1366[306])))) + (dz_1365 * ToNum(GetC(V_55, "c", ref _ic1366[307])))))));
 return default;
 }, 2, "", true);
-fromC_57 = FnTup((V _arrowThis1374, int _argc1366, V x_1372, V z_1373, V _a1370, V _a1371, V[] _rest1367) => {
-IC[] _ic1376 = _ic;
-double zr_1375 = 0;
-zr_1375 = (((ToNum(z_1373) - RZ_47) - ToNum(GetC(V_55, "d", ref _ic1376[304]))) + D0_54);
-return new Tup(((V)(((ToNum(x_1372) * ToNum(GetC(V_55, "c", ref _ic1376[305]))) - (zr_1375 * ToNum(GetC(V_55, "s", ref _ic1376[306])))))), ((V)(((RZ_47 + (ToNum(x_1372) * ToNum(GetC(V_55, "s", ref _ic1376[307])))) + (zr_1375 * ToNum(GetC(V_55, "c", ref _ic1376[308])))))));
+fromC_57 = FnTup((V _arrowThis1375, int _argc1367, V x_1373, V z_1374, V _a1371, V _a1372, V[] _rest1368) => {
+IC[] _ic1377 = _ic;
+double zr_1376 = 0;
+zr_1376 = (((ToNum(z_1374) - RZ_47) - ToNum(GetC(V_55, "d", ref _ic1377[308]))) + D0_54);
+return new Tup(((V)(((ToNum(x_1373) * ToNum(GetC(V_55, "c", ref _ic1377[309]))) - (zr_1376 * ToNum(GetC(V_55, "s", ref _ic1377[310])))))), ((V)(((RZ_47 + (ToNum(x_1373) * ToNum(GetC(V_55, "s", ref _ic1377[311])))) + (zr_1376 * ToNum(GetC(V_55, "c", ref _ic1377[312])))))));
 return default;
 }, 2, "", true);
-P_58 = Fn((V _arrowThis1386, int _argc1377, V x_1383, V y_1384, V z_1385, V _a1382, V[] _rest1378) => {
-Tup c_1387 = default;
-c_1387 = CallT(toC_56, V.Undef, x_1383, z_1385);
-return Call(P0_41, V.Undef, c_1387.Get(0), y_1384, c_1387.Get(1));
+P_58 = Fn((V _arrowThis1387, int _argc1378, V x_1384, V y_1385, V z_1386, V _a1383, V[] _rest1379) => {
+Tup c_1388 = default;
+c_1388 = CallT(toC_56, V.Undef, x_1384, z_1386);
+return Call(P0_41, V.Undef, c_1388.Get(0), y_1385, c_1388.Get(1));
 return default;
 }, 3, "", true);
 FZ_59 = 0.95;
@@ -1989,12 +2002,12 @@ NEXT_63 = 380D;
 READY_64 = 0D;
 DT_65 = (1D / 240D);
 LIFE_66 = 3.2;
-SM_67 = GetC(YG_16, "SM", ref _ic1388[309]);
-eo_68 = Fn((V _arrowThis1395, int _argc1389, V u_1313, V _a1392, V _a1393, V _a1394, V[] _rest1390) => {
-return ((V)((1D - ((1D - ToNum(u_1313)) * (1D - ToNum(u_1313))))));
+SM_67 = GetC(YG_16, "SM", ref _ic1389[313]);
+eo_68 = Fn((V _arrowThis1396, int _argc1390, V u_1314, V _a1393, V _a1394, V _a1395, V[] _rest1391) => {
+return ((V)((1D - ((1D - ToNum(u_1314)) * (1D - ToNum(u_1314))))));
 }, 1, "", true);
-ei_69 = Fn((V _arrowThis1403, int _argc1396, V u_1402, V _a1399, V _a1400, V _a1401, V[] _rest1397) => {
-return ((V)((ToNum(u_1402) * ToNum(u_1402))));
+ei_69 = Fn((V _arrowThis1404, int _argc1397, V u_1403, V _a1400, V _a1401, V _a1402, V[] _rest1398) => {
+return ((V)((ToNum(u_1403) * ToNum(u_1403))));
 }, 1, "", true);
 HOLD_70 = V.Undef;
 REL_71 = V.Undef;
@@ -2006,20 +2019,20 @@ AMP_76 = 0.75;
 W1_77 = 0.9;
 W2_78 = 1.35;
 M_79 = Lit(ref _sh[126], _ln[126], ((V)(double.PositiveInfinity)), ((V)(double.PositiveInfinity)));
-hxAt_80 = Fn((V _arrowThis1411, int _argc1404, V t_1410, V _a1407, V _a1408, V _a1409, V[] _rest1405) => {
-IC[] _ic1414 = _ic;
-double a_1412 = 0;
-double ph_1413 = 0;
-if (Truthy((GetC(api_142, "_still", ref _ic1414[310]) is var _t1415 && Truthy(_t1415) ? _t1415 : (Le(t_1410, GetC(M_79, "t1", ref _ic1414[311])) ? V.True : V.False)))) {
+hxAt_80 = Fn((V _arrowThis1412, int _argc1405, V t_1411, V _a1408, V _a1409, V _a1410, V[] _rest1406) => {
+IC[] _ic1415 = _ic;
+double a_1413 = 0;
+double ph_1414 = 0;
+if (Truthy((GetC(api_142, "_still", ref _ic1415[314]) is var _t1416 && Truthy(_t1416) ? _t1416 : (Le(t_1411, GetC(M_79, "t1", ref _ic1415[315])) ? V.True : V.False)))) {
 return ((V)(0D));
 }
-a_1412 = (AMP_76 * Min(1D, ((ToNum(t_1410) - ToNum(GetC(M_79, "t1", ref _ic1414[312]))) / 1500D)));
-ph_1413 = (Le(t_1410, GetC(M_79, "t2", ref _ic1414[317])) ? (((ToNum(t_1410) - ToNum(GetC(M_79, "t1", ref _ic1414[313]))) / 1000D) * W1_77) : ((((ToNum(GetC(M_79, "t2", ref _ic1414[314])) - ToNum(GetC(M_79, "t1", ref _ic1414[315]))) / 1000D) * W1_77) + (((ToNum(t_1410) - ToNum(GetC(M_79, "t2", ref _ic1414[316]))) / 1000D) * W2_78)));
-return ((V)((FdLibm.Sin(ph_1413) * a_1412)));
+a_1413 = (AMP_76 * Min(1D, ((ToNum(t_1411) - ToNum(GetC(M_79, "t1", ref _ic1415[316]))) / 1500D)));
+ph_1414 = (Le(t_1411, GetC(M_79, "t2", ref _ic1415[321])) ? (((ToNum(t_1411) - ToNum(GetC(M_79, "t1", ref _ic1415[317]))) / 1000D) * W1_77) : ((((ToNum(GetC(M_79, "t2", ref _ic1415[318])) - ToNum(GetC(M_79, "t1", ref _ic1415[319]))) / 1000D) * W1_77) + (((ToNum(t_1411) - ToNum(GetC(M_79, "t2", ref _ic1415[320]))) / 1000D) * W2_78)));
+return ((V)((FdLibm.Sin(ph_1414) * a_1413)));
 return default;
 }, 1, "", true);
 court_81 = Call(S_17, V.Undef, ((V)("svg")), Lit(ref _sh[127], _ln[127], ((V)(JsStrBuf.Begin().S("0 0 ").V(W_39).S(" ").V(H_40).End())), ((V)("yg-layer")), ((V)("none")), ((V)("overflow:visible"))));
-InvokeC(GetC(bg_38, "parentNode", ref _ic1388[318]), "insertBefore", ref _mc1354[114], court_81, bg_38);
+InvokeC(GetC(bg_38, "parentNode", ref _ic1389[322]), "insertBefore", ref _mc1355[118], court_81, bg_38);
 Call(drawCourt_82, V.Undef, court_81);
 shG_83 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, bg_38);
 hoopG_84 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, bg_38);
@@ -2029,32 +2042,32 @@ slotB_87 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, hoopG_84);
 frontG_88 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, hoopG_84);
 slotH_89 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, bg_38);
 {
-V d_1416 = default;
-d_1416 = Call(S_17, V.Undef, ((V)("defs")), NewObj(0).V, bg_38);
-SetC(d_1416, "innerHTML", ((V)(string.Concat("<linearGradient id=\"hcPole\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#a8781e\"/><stop offset=\"0.45\" stop-color=\"#f6d677\"/><stop offset=\"1\" stop-color=\"#a8781e\"/></linearGradient>", "<linearGradient id=\"hcPad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#1f4fa8\"/><stop offset=\"0.45\" stop-color=\"#3f7fe0\"/><stop offset=\"1\" stop-color=\"#1f4fa8\"/></linearGradient>", "<linearGradient id=\"hcBoard\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.92\"/><stop offset=\"1\" stop-color=\"#d9ecf8\" stop-opacity=\"0.92\"/></linearGradient>"))), ref _ic1388[319]);
+V d_1417 = default;
+d_1417 = Call(S_17, V.Undef, ((V)("defs")), NewObj(0).V, bg_38);
+SetC(d_1417, "innerHTML", ((V)(string.Concat("<linearGradient id=\"hcPole\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#a8781e\"/><stop offset=\"0.45\" stop-color=\"#f6d677\"/><stop offset=\"1\" stop-color=\"#a8781e\"/></linearGradient>", "<linearGradient id=\"hcPad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#1f4fa8\"/><stop offset=\"0.45\" stop-color=\"#3f7fe0\"/><stop offset=\"1\" stop-color=\"#1f4fa8\"/></linearGradient>", "<linearGradient id=\"hcBoard\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.92\"/><stop offset=\"1\" stop-color=\"#d9ecf8\" stop-opacity=\"0.92\"/></linearGradient>"))), ref _ic1389[323]);
 }
 hx_90 = ((V)(0D));
 netSw_91 = 0D;
 netAt_92 = ((V)((-9D)));
 lastHx_93 = V.Null;
-posAt_98 = FnTup((V _arrowThis1425, int _argc1417, V S1_1423, V t_1424, V _a1421, V _a1422, V[] _rest1418) => {
-IC[] _ic1431 = _ic;
-V f_1426 = default;
-double i_1427 = 0;
-double u_1428 = 0;
-V A_1429 = default;
-V B_1430 = default;
-f_1426 = Call(cl_18, V.Undef, ((V)((ToNum(t_1424) / DT_65))), ((V)(0D)), ((V)((ToNum(GetLen(GetC(S1_1423, "pos", ref _ic1431[320]))) - 1.001))));
-i_1427 = System.Math.Floor(ToNum(f_1426));
-u_1428 = (ToNum(f_1426) - i_1427);
-A_1429 = GetIdx(GetC(S1_1423, "pos", ref _ic1431[321]), i_1427);
-B_1430 = GetIdx(GetC(S1_1423, "pos", ref _ic1431[322]), (i_1427 + 1D));
-return new Tup(Call(lerp_19, V.Undef, GetI(A_1429, 0), GetI(B_1430, 0), ((V)(u_1428))), Call(lerp_19, V.Undef, GetI(A_1429, 1), GetI(B_1430, 1), ((V)(u_1428))), Call(lerp_19, V.Undef, GetI(A_1429, 2), GetI(B_1430, 2), ((V)(u_1428))));
+posAt_98 = FnTup((V _arrowThis1426, int _argc1418, V S1_1424, V t_1425, V _a1422, V _a1423, V[] _rest1419) => {
+IC[] _ic1432 = _ic;
+V f_1427 = default;
+double i_1428 = 0;
+double u_1429 = 0;
+V A_1430 = default;
+V B_1431 = default;
+f_1427 = Call(cl_18, V.Undef, ((V)((ToNum(t_1425) / DT_65))), ((V)(0D)), ((V)((ToNum(GetLen(GetC(S1_1424, "pos", ref _ic1432[324]))) - 1.001))));
+i_1428 = System.Math.Floor(ToNum(f_1427));
+u_1429 = (ToNum(f_1427) - i_1428);
+A_1430 = GetIdx(GetC(S1_1424, "pos", ref _ic1432[325]), i_1428);
+B_1431 = GetIdx(GetC(S1_1424, "pos", ref _ic1432[326]), (i_1428 + 1D));
+return new Tup(Call(lerp_19, V.Undef, GetI(A_1430, 0), GetI(B_1431, 0), ((V)(u_1429))), Call(lerp_19, V.Undef, GetI(A_1430, 1), GetI(B_1431, 1), ((V)(u_1429))), Call(lerp_19, V.Undef, GetI(A_1430, 2), GetI(B_1431, 2), ((V)(u_1429))));
 return default;
 }, 2, "", true);
-me_99 = InvokeC(ctx_37, "creature", ref _mc1354[115], GetC(ctx_37, "playerKey", ref _ic1388[323]), Lit(ref _sh[128], _ln[128], ((V)(180D))));
+me_99 = InvokeC(ctx_37, "creature", ref _mc1355[119], GetC(ctx_37, "playerKey", ref _ic1389[327]), Lit(ref _sh[128], _ln[128], ((V)(180D))));
 f0_100 = CallT(P_58, V.Undef, ((V)(PX_60)), ((V)(0D)), ((V)((0.25 + FZ_59))));
-InvokeC(me_99, "set", ref _mc1354[116], f0_100.Get(0), f0_100.Get(1), ((V)((1.12 * ToNum(f0_100.Get(2))))));
+InvokeC(me_99, "set", ref _mc1355[120], f0_100.Get(0), f0_100.Get(1), ((V)((1.12 * ToNum(f0_100.Get(2))))));
 meSh_101 = Invoke(YG_16, "shadow", shG_83, Add(f0_100.Get(0), ((V)(((10D * ToNum(f0_100.Get(2))) / 101.4)))), ((V)((ToNum(f0_100.Get(1)) - 2D))), ((V)(((46D * ToNum(f0_100.Get(2))) / 101.4))), ((V)(0.2)));
 balls_102 = Arr();
 held_103 = V.Null;
@@ -2070,286 +2083,289 @@ lastThrow_112 = V.Null;
 clangAt_113 = ((V)(0D));
 tg_116 = Lit(ref _sh[129], _ln[129], ((V)((-0.6))), ((V)(1D)), ((V)((-1D))), ((V)(0D)), ((V)(0D)), ((V)((-1D))), ((V)(0D)), ((V)((-9999D))));
 TA_117 = 0.6;
-TV_118 = Fn((V _arrowThis1438, int _argc1432, V _a1434, V _a1435, V _a1436, V _a1437, V[] _rest1433) => {
-IC[] _ic1439 = _ic;
-return ((V)((GeN(GetC(ctx_37, "score", ref _ic1439[325]), 50D) ? 0.8 : (LtN(GetC(M_79, "t1", ref _ic1439[324]), double.PositiveInfinity) ? 0.7 : 0.6))));
+TV_118 = Fn((V _arrowThis1439, int _argc1433, V _a1435, V _a1436, V _a1437, V _a1438, V[] _rest1434) => {
+IC[] _ic1440 = _ic;
+return ((V)((GeN(GetC(ctx_37, "score", ref _ic1440[329]), 50D) ? 0.8 : (LtN(GetC(M_79, "t1", ref _ic1440[328]), double.PositiveInfinity) ? 0.7 : 0.6))));
 }, 0, "", true);
 tgG_121 = Call(S_17, V.Undef, ((V)("g")), Lit(ref _sh[130], _ln[130], ((V)("hidden"))), tgL_86);
 Call(S_17, V.Undef, ((V)("ellipse")), Lit(ref _sh[131], _ln[131], ((V)(1.3)), ((V)(0.7)), ((V)(0.13)), ((V)("#3d1268")), ((V)(0.18))), tgG_121);
 tRed_122 = Call(S_17, V.Undef, ((V)("g")), NewObj(0).V, tgG_121);
 tGreen_123 = Call(S_17, V.Undef, ((V)("g")), Lit(ref _sh[132], _ln[132], ((V)("hidden"))), tgG_121);
-InvokeC(Arr(Arr(tRed_122, ((V)("#e8332e"))), Arr(tGreen_123, ((V)("#2fbf5c")))), "forEach", ref _mc1354[118], Fn((V _arrowThis1451, int _argc1440, V _a1442, V _a1443, V _a1444, V _a1445, V[] _rest1441) => {
-MC[] _mc1464 = _mc;
-V g_1448 = default;
-V red_1450 = default;
-{ V _t1446 = ListOf(_a1442);
-{ V _t1447 = GetIdx(_t1446, 0D);
-g_1448 = _t1447; }
-{ V _t1449 = GetIdx(_t1446, 1D);
-red_1450 = _t1449; }
+InvokeC(Arr(Arr(tRed_122, ((V)("#e8332e"))), Arr(tGreen_123, ((V)("#2fbf5c")))), "forEach", ref _mc1355[122], Fn((V _arrowThis1452, int _argc1441, V _a1443, V _a1444, V _a1445, V _a1446, V[] _rest1442) => {
+MC[] _mc1465 = _mc;
+V g_1449 = default;
+V red_1451 = default;
+{ V _t1447 = ListOf(_a1443);
+{ V _t1448 = GetIdx(_t1447, 0D);
+g_1449 = _t1448; }
+{ V _t1450 = GetIdx(_t1447, 1D);
+red_1451 = _t1450; }
 }
-Call(S_17, V.Undef, ((V)("circle")), Lit(ref _sh[133], _ln[133], ((V)(1D)), red_1450, ((V)("#3d1268")), ((V)(0.14))), g_1448);
-InvokeC(Arr(Arr(((V)(0.74)), ((V)("#ffffff"))), Arr(((V)(0.48)), red_1450), Arr(((V)(0.22)), ((V)("#ffffff"))), Arr(((V)(0.1)), red_1450)), "forEach", ref _mc1464[117], Fn((V _arrowThis1463, int _argc1452, V _a1454, V _a1455, V _a1456, V _a1457, V[] _rest1453) => {
-V q_1460 = default;
-V c_1462 = default;
-{ V _t1458 = ListOf(_a1454);
-{ V _t1459 = GetIdx(_t1458, 0D);
-q_1460 = _t1459; }
-{ V _t1461 = GetIdx(_t1458, 1D);
-c_1462 = _t1461; }
+Call(S_17, V.Undef, ((V)("circle")), Lit(ref _sh[133], _ln[133], ((V)(1D)), red_1451, ((V)("#3d1268")), ((V)(0.14))), g_1449);
+InvokeC(Arr(Arr(((V)(0.74)), ((V)("#ffffff"))), Arr(((V)(0.48)), red_1451), Arr(((V)(0.22)), ((V)("#ffffff"))), Arr(((V)(0.1)), red_1451)), "forEach", ref _mc1465[121], Fn((V _arrowThis1464, int _argc1453, V _a1455, V _a1456, V _a1457, V _a1458, V[] _rest1454) => {
+V q_1461 = default;
+V c_1463 = default;
+{ V _t1459 = ListOf(_a1455);
+{ V _t1460 = GetIdx(_t1459, 0D);
+q_1461 = _t1460; }
+{ V _t1462 = GetIdx(_t1459, 1D);
+c_1463 = _t1462; }
 }
-return Call(S_17, V.Undef, ((V)("circle")), Lit(ref _sh[134], _ln[134], q_1460, c_1462), g_1448);
+return Call(S_17, V.Undef, ((V)("circle")), Lit(ref _sh[134], _ln[134], q_1461, c_1463), g_1449);
 }, 1, "", true));
 return default;
 }, 1, "", true));
-SPOTS_130 = InvokeC(Arr(Arr(((V)(0D)), ((V)(D0_54))), Arr(((V)(32D)), ((V)(D0_54))), Arr(((V)(52D)), ((V)((D0_54 - 0.1)))), Arr(((V)(0D)), ((V)((D0_54 + 0.8)))), Arr(((V)((-52D))), ((V)((D0_54 - 0.1)))), Arr(((V)((-32D))), ((V)(D0_54)))), "map", ref _mc1354[119], FnTup((V _arrowThis1476, int _argc1465, V _a1467, V _a1468, V _a1469, V _a1470, V[] _rest1466) => {
-V a_1473 = default;
-V d_1475 = default;
-{ V _t1471 = ListOf(_a1467);
-{ V _t1472 = GetIdx(_t1471, 0D);
-a_1473 = _t1472; }
-{ V _t1474 = GetIdx(_t1471, 1D);
-d_1475 = _t1474; }
+SPOTS_130 = InvokeC(Arr(Arr(((V)(0D)), ((V)(D0_54))), Arr(((V)(32D)), ((V)(D0_54))), Arr(((V)(52D)), ((V)((D0_54 - 0.1)))), Arr(((V)(0D)), ((V)((D0_54 + 0.8)))), Arr(((V)((-52D))), ((V)((D0_54 - 0.1)))), Arr(((V)((-32D))), ((V)(D0_54)))), "map", ref _mc1355[123], FnTup((V _arrowThis1477, int _argc1466, V _a1468, V _a1469, V _a1470, V _a1471, V[] _rest1467) => {
+V a_1474 = default;
+V d_1476 = default;
+{ V _t1472 = ListOf(_a1468);
+{ V _t1473 = GetIdx(_t1472, 0D);
+a_1474 = _t1473; }
+{ V _t1475 = GetIdx(_t1472, 1D);
+d_1476 = _t1475; }
 }
-return new Tup(((V)(((ToNum(a_1473) * System.Math.PI) / 180D))), d_1475);
+return new Tup(((V)(((ToNum(a_1474) * System.Math.PI) / 180D))), d_1476);
 }, 1, "", true));
-moveMs_131 = Fn((V _arrowThis1483, int _argc1477, V a0_1266, V a1_1265, V _a1481, V _a1482, V[] _rest1478) => {
-return ((V)(Round((700D + (((14D * System.Math.Abs((ToNum(a1_1265) - ToNum(a0_1266)))) * 180D) / System.Math.PI)))));
+moveMs_131 = Fn((V _arrowThis1484, int _argc1478, V a0_1267, V a1_1266, V _a1482, V _a1483, V[] _rest1479) => {
+return ((V)(Round((700D + (((14D * System.Math.Abs((ToNum(a1_1266) - ToNum(a0_1267)))) * 180D) / System.Math.PI)))));
 }, 2, "", true);
 spot_132 = 0D;
 atSpot_133 = 0D;
 wantMove_134 = (false ? V.True : V.False);
 mv_135 = V.Null;
-api_142 = NewObj(19).Put("start", Fn((V _self1484, int _argc1485, V _a1487, V _a1488, V _a1489, V _a1490, V[] _rest1486) => {
-MC[] _mc1491 = _mc;
-IC[] _ic1502 = _ic;
-if (_self1484.IsNullish) _self1484 = GlobalV;
-InvokeC(ctx_37, "hearts", ref _mc1491[120], ((V)(3D)));
-InvokeC(ctx_37, "timer", ref _mc1491[121], ((V)("0")), ((V)("hoop")));
+api_142 = NewObj(19).Put("start", Fn((V _self1485, int _argc1486, V _a1488, V _a1489, V _a1490, V _a1491, V[] _rest1487) => {
+MC[] _mc1492 = _mc;
+IC[] _ic1493 = _ic;
+if (_self1485.IsNullish) _self1485 = GlobalV;
+InvokeC(ctx_37, "hearts", ref _mc1492[124], ((V)(3D)));
+InvokeC(ctx_37, "timer", ref _mc1492[125], ((V)("0")), ((V)("hoop")));
+if (Truthy(GetC(YG_16, "combo", ref _ic1493[330]))) {
+InvokeC(GetC(YG_16, "combo", ref _ic1493[331]), "start", ref _mc1492[126], ctx_37, Arr(Arr(((V)(3D)), ((V)(2D))), Arr(((V)(6D)), ((V)(4D))), Arr(((V)(10D)), ((V)(8D)))));
+}
 Call(goSpot_139, V.Undef, ((V)(0D)));
 if (!(Truthy(held_103))) {
 held_103 = Call(mkBall_114, V.Undef);
 }
-InvokeC(balls_102, "forEach", ref _mc1491[124], Fn((V _arrowThis1499, int _argc1492, V b_1498, V _a1495, V _a1496, V _a1497, V[] _rest1493) => {
-MC[] _mc1501 = _mc;
-IC[] _ic1500 = _ic;
-InvokeC(GetC(b_1498, "g", ref _ic1500[326]), "remove", ref _mc1501[122]);
-InvokeC(GetC(b_1498, "sh", ref _ic1500[327]), "remove", ref _mc1501[123]);
+InvokeC(balls_102, "forEach", ref _mc1492[129], Fn((V _arrowThis1501, int _argc1494, V b_1500, V _a1497, V _a1498, V _a1499, V[] _rest1495) => {
+MC[] _mc1503 = _mc;
+IC[] _ic1502 = _ic;
+InvokeC(GetC(b_1500, "g", ref _ic1502[332]), "remove", ref _mc1503[127]);
+InvokeC(GetC(b_1500, "sh", ref _ic1502[333]), "remove", ref _mc1503[128]);
 return default;
 }, 1, "", true));
 balls_102 = Arr();
 streak_105 = 0D;
 fire_106 = 0D;
 made_109 = 0D;
-SetC(M_79, "t1", SetC(M_79, "t2", ((V)(double.PositiveInfinity)), ref _ic1502[328]), ref _ic1502[329]);
+SetC(M_79, "t1", SetC(M_79, "t2", ((V)(double.PositiveInfinity)), ref _ic1493[334]), ref _ic1493[335]);
 hx_90 = ((V)(0D));
 lastHx_93 = V.Null;
 thr_111 = V.Null;
-SetC(tg_116, "u", ((V)((-0.6))), ref _ic1502[330]);
-SetC(tg_116, "dir", ((V)(1D)), ref _ic1502[331]);
-SetC(tg_116, "lt", ((V)((-1D))), ref _ic1502[332]);
-SetC(tg_116, "ok", ((V)(0D)), ref _ic1502[333]);
-SetC(tg_116, "tL", ((V)((-1D))), ref _ic1502[334]);
-SetC(tg_116, "stop", ((V)(0D)), ref _ic1502[335]);
-SetC(tg_116, "st", ((V)((-9999D))), ref _ic1502[336]);
+SetC(tg_116, "u", ((V)((-0.6))), ref _ic1493[336]);
+SetC(tg_116, "dir", ((V)(1D)), ref _ic1493[337]);
+SetC(tg_116, "lt", ((V)((-1D))), ref _ic1493[338]);
+SetC(tg_116, "ok", ((V)(0D)), ref _ic1493[339]);
+SetC(tg_116, "tL", ((V)((-1D))), ref _ic1493[340]);
+SetC(tg_116, "stop", ((V)(0D)), ref _ic1493[341]);
+SetC(tg_116, "st", ((V)((-9999D))), ref _ic1493[342]);
 return default;
-}, 0, "start", false)).Put("down", Fn((V _self1503, int _argc1504, V _a1506, V _a1507, V _a1508, V _a1509, V[] _rest1505) => {
-IC[] _ic1510 = _ic;
-if (_self1503.IsNullish) _self1503 = GlobalV;
-if (Truthy((mv_135 is var _t1511 && Truthy(_t1511) ? _t1511 : (!(Truthy(GetC(ctx_37, "playing", ref _ic1510[337]))) ? V.True : V.False)))) {
+}, 0, "start", false)).Put("down", Fn((V _self1504, int _argc1505, V _a1507, V _a1508, V _a1509, V _a1510, V[] _rest1506) => {
+IC[] _ic1511 = _ic;
+if (_self1504.IsNullish) _self1504 = GlobalV;
+if (Truthy((mv_135 is var _t1512 && Truthy(_t1512) ? _t1512 : (!(Truthy(GetC(ctx_37, "playing", ref _ic1511[343]))) ? V.True : V.False)))) {
 return default;
 }
 Call(shoot_125, V.Undef);
 return default;
-}, 0, "down", false)).Put("key", Fn((V _self1512, int _argc1513, V k_1519, V dn_1520, V _a1517, V _a1518, V[] _rest1514) => {
-IC[] _ic1522 = _ic;
-if (_self1512.IsNullish) _self1512 = GlobalV;
-if (Truthy((dn_1520 is var _t1521 && !Truthy(_t1521) ? _t1521 : ((SEqS(k_1519, " ") || SEqS(k_1519, "ArrowUp")) ? V.True : V.False)))) {
-if (Truthy(GetC(ctx_37, "playing", ref _ic1522[338]))) {
+}, 0, "down", false)).Put("key", Fn((V _self1513, int _argc1514, V k_1520, V dn_1521, V _a1518, V _a1519, V[] _rest1515) => {
+IC[] _ic1523 = _ic;
+if (_self1513.IsNullish) _self1513 = GlobalV;
+if (Truthy((dn_1521 is var _t1522 && !Truthy(_t1522) ? _t1522 : ((SEqS(k_1520, " ") || SEqS(k_1520, "ArrowUp")) ? V.True : V.False)))) {
+if (Truthy(GetC(ctx_37, "playing", ref _ic1523[344]))) {
 Call(shoot_125, V.Undef);
 }
 return (true ? V.True : V.False);
 }
 return default;
-}, 2, "key", false)).Put("_shoot", Fn((V _arrowThis1529, int _argc1523, V _a1525, V _a1526, V _a1527, V _a1528, V[] _rest1524) => {
+}, 2, "key", false)).Put("_shoot", Fn((V _arrowThis1530, int _argc1524, V _a1526, V _a1527, V _a1528, V _a1529, V[] _rest1525) => {
 return Call(shoot_125, V.Undef);
-}, 0, "_shoot", true)).Put("_tg", Fn((V _arrowThis1536, int _argc1530, V _a1532, V _a1533, V _a1534, V _a1535, V[] _rest1531) => {
-IC[] _ic1537 = _ic;
-return Lit(ref _sh[135], _ln[135], Add(hx_90, GetC(tg_116, "u", ref _ic1537[339])), GetC(tg_116, "u", ref _ic1537[340]), GetC(tg_116, "ok", ref _ic1537[341]), GetC(tg_116, "dir", ref _ic1537[342]));
-}, 0, "_tg", true)).Put("_tgAt", Fn((V _arrowThis1545, int _argc1538, V u_1544, V _a1541, V _a1542, V _a1543, V[] _rest1539) => {
-IC[] _ic1546 = _ic;
-SetC(tg_116, "u", u_1544, ref _ic1546[343]);
+}, 0, "_shoot", true)).Put("_tg", Fn((V _arrowThis1537, int _argc1531, V _a1533, V _a1534, V _a1535, V _a1536, V[] _rest1532) => {
+IC[] _ic1538 = _ic;
+return Lit(ref _sh[135], _ln[135], Add(hx_90, GetC(tg_116, "u", ref _ic1538[345])), GetC(tg_116, "u", ref _ic1538[346]), GetC(tg_116, "ok", ref _ic1538[347]), GetC(tg_116, "dir", ref _ic1538[348]));
+}, 0, "_tg", true)).Put("_tgAt", Fn((V _arrowThis1546, int _argc1539, V u_1545, V _a1542, V _a1543, V _a1544, V[] _rest1540) => {
+IC[] _ic1547 = _ic;
+SetC(tg_116, "u", u_1545, ref _ic1547[349]);
 return default;
-}, 1, "_tgAt", true)).Put("_sim", Fn((V _arrowThis1554, int _argc1547, V d_1553, V _a1550, V _a1551, V _a1552, V[] _rest1548) => {
-IC[] _ic1558 = _ic;
-V tL_1555 = default;
-V A1_1556 = default;
-V S1_1557 = default;
-tL_1555 = Add(tNow_110, ((V)(THROW_62)));
-A1_1556 = Call(aimAt_97, V.Undef, d_1553, tL_1555);
-S1_1557 = Call(sim_96, V.Undef, GetC(A1_1556, "v", ref _ic1558[344]), GetC(A1_1556, "ph", ref _ic1558[345]), tL_1555);
-return Lit(ref _sh[136], _ln[136], GetC(S1_1557, "scored", ref _ic1558[346]), GetC(S1_1557, "swish", ref _ic1558[347]));
+}, 1, "_tgAt", true)).Put("_sim", Fn((V _arrowThis1555, int _argc1548, V d_1554, V _a1551, V _a1552, V _a1553, V[] _rest1549) => {
+IC[] _ic1559 = _ic;
+V tL_1556 = default;
+V A1_1557 = default;
+V S1_1558 = default;
+tL_1556 = Add(tNow_110, ((V)(THROW_62)));
+A1_1557 = Call(aimAt_97, V.Undef, d_1554, tL_1556);
+S1_1558 = Call(sim_96, V.Undef, GetC(A1_1557, "v", ref _ic1559[350]), GetC(A1_1557, "ph", ref _ic1559[351]), tL_1556);
+return Lit(ref _sh[136], _ln[136], GetC(S1_1558, "scored", ref _ic1559[352]), GetC(S1_1558, "swish", ref _ic1559[353]));
 return default;
-}, 1, "_sim", true)).Put("_balls", Fn((V _arrowThis1565, int _argc1559, V _a1561, V _a1562, V _a1563, V _a1564, V[] _rest1560) => {
-MC[] _mc1575 = _mc;
-return InvokeC(balls_102, "map", ref _mc1575[125], FnTup((V _arrowThis1573, int _argc1566, V b_1572, V _a1569, V _a1570, V _a1571, V[] _rest1567) => {
-IC[] _ic1574 = _ic;
-return new Tup(GetC(GetC(b_1572, "S", ref _ic1574[348]), "scored", ref _ic1574[349]), GetC(b_1572, "fired", ref _ic1574[350]));
+}, 1, "_sim", true)).Put("_balls", Fn((V _arrowThis1566, int _argc1560, V _a1562, V _a1563, V _a1564, V _a1565, V[] _rest1561) => {
+MC[] _mc1576 = _mc;
+return InvokeC(balls_102, "map", ref _mc1576[130], FnTup((V _arrowThis1574, int _argc1567, V b_1573, V _a1570, V _a1571, V _a1572, V[] _rest1568) => {
+IC[] _ic1575 = _ic;
+return new Tup(GetC(GetC(b_1573, "S", ref _ic1575[354]), "scored", ref _ic1575[355]), GetC(b_1573, "fired", ref _ic1575[356]));
 }, 1, "", true));
-}, 0, "_balls", true)).Put("_M", M_79).Put("_still", (false ? V.True : V.False)).Put("_ready", Fn((V _arrowThis1582, int _argc1576, V _a1578, V _a1579, V _a1580, V _a1581, V[] _rest1577) => {
+}, 0, "_balls", true)).Put("_M", M_79).Put("_still", (false ? V.True : V.False)).Put("_ready", Fn((V _arrowThis1583, int _argc1577, V _a1579, V _a1580, V _a1581, V _a1582, V[] _rest1578) => {
 return ((((!(!(Truthy(held_103))) && !(Truthy(thr_111))) && !(Truthy(mv_135))) && !(Truthy(wantMove_134))) ? V.True : V.False);
-}, 0, "_ready", true)).Put("timeUp", Fn((V _self1583, int _argc1584, V _a1586, V _a1587, V _a1588, V _a1589, V[] _rest1585) => {
-MC[] _mc1590 = _mc;
-if (_self1583.IsNullish) _self1583 = GlobalV;
-InvokeC(ctx_37, "finish", ref _mc1590[126], Lit(ref _sh[137], _ln[137], ((V)(JsStrBuf.Begin().N(made_109).S(" basket").S(((made_109 == 1D) ? "" : "s")).End()))));
+}, 0, "_ready", true)).Put("timeUp", Fn((V _self1584, int _argc1585, V _a1587, V _a1588, V _a1589, V _a1590, V[] _rest1586) => {
+MC[] _mc1591 = _mc;
+if (_self1584.IsNullish) _self1584 = GlobalV;
+InvokeC(ctx_37, "finish", ref _mc1591[131], Lit(ref _sh[137], _ln[137], ((V)(JsStrBuf.Begin().N(made_109).S(" basket").S(((made_109 == 1D) ? "" : "s")).End()))));
 return default;
-}, 0, "timeUp", false)).Put("celebrate", Fn((V _self1591, int _argc1592, V st_1598, V _a1595, V _a1596, V _a1597, V[] _rest1593) => {
-if (_self1591.IsNullish) _self1591 = GlobalV;
-if (GeN(st_1598, 2D)) {
+}, 0, "timeUp", false)).Put("celebrate", Fn((V _self1592, int _argc1593, V st_1599, V _a1596, V _a1597, V _a1598, V[] _rest1594) => {
+if (_self1592.IsNullish) _self1592 = GlobalV;
+if (GeN(st_1599, 2D)) {
 cheerT_107 = tNow_110;
 }
 return default;
-}, 1, "celebrate", false)).Put("destroy", Fn((V _self1599, int _argc1600, V _a1602, V _a1603, V _a1604, V _a1605, V[] _rest1601) => {
-MC[] _mc1606 = _mc;
-if (_self1599.IsNullish) _self1599 = GlobalV;
-InvokeC(court_81, "remove", ref _mc1606[127]);
+}, 1, "celebrate", false)).Put("destroy", Fn((V _self1600, int _argc1601, V _a1603, V _a1604, V _a1605, V _a1606, V[] _rest1602) => {
+MC[] _mc1607 = _mc;
+if (_self1600.IsNullish) _self1600 = GlobalV;
+InvokeC(court_81, "remove", ref _mc1607[132]);
 return default;
-}, 0, "destroy", false)).Put("_spot", Fn((V _arrowThis1613, int _argc1607, V _a1609, V _a1610, V _a1611, V _a1612, V[] _rest1608) => {
-IC[] _ic1614 = _ic;
-return Lit(ref _sh[138], _ln[138], ((V)(spot_132)), ((V)(atSpot_133)), GetC(V_55, "a", ref _ic1614[351]), GetC(V_55, "d", ref _ic1614[352]), (!(!(Truthy(mv_135))) ? V.True : V.False), (Truthy(mv_135) ? GetC(mv_135, "ms", ref _ic1614[353]) : ((V)(0D))));
-}, 0, "_spot", true)).Put("_goSpot", Fn((V _arrowThis1622, int _argc1615, V i_1621, V _a1618, V _a1619, V _a1620, V[] _rest1616) => {
-return Call(goSpot_139, V.Undef, i_1621);
-}, 1, "_goSpot", true)).Put("_walk", Fn((V _arrowThis1629, int _argc1623, V _a1625, V _a1626, V _a1627, V _a1628, V[] _rest1624) => {
+}, 0, "destroy", false)).Put("_spot", Fn((V _arrowThis1614, int _argc1608, V _a1610, V _a1611, V _a1612, V _a1613, V[] _rest1609) => {
+IC[] _ic1615 = _ic;
+return Lit(ref _sh[138], _ln[138], ((V)(spot_132)), ((V)(atSpot_133)), GetC(V_55, "a", ref _ic1615[357]), GetC(V_55, "d", ref _ic1615[358]), (!(!(Truthy(mv_135))) ? V.True : V.False), (Truthy(mv_135) ? GetC(mv_135, "ms", ref _ic1615[359]) : ((V)(0D))));
+}, 0, "_spot", true)).Put("_goSpot", Fn((V _arrowThis1623, int _argc1616, V i_1622, V _a1619, V _a1620, V _a1621, V[] _rest1617) => {
+return Call(goSpot_139, V.Undef, i_1622);
+}, 1, "_goSpot", true)).Put("_walk", Fn((V _arrowThis1630, int _argc1624, V _a1626, V _a1627, V _a1628, V _a1629, V[] _rest1625) => {
 if (!(Truthy(mv_135))) {
 Call(startMove_137, V.Undef, tNow_110);
 Call(stepMove_138, V.Undef, tNow_110);
 }
 return default;
-}, 0, "_walk", true)).Put("_now", Fn((V _arrowThis1636, int _argc1630, V _a1632, V _a1633, V _a1634, V _a1635, V[] _rest1631) => {
+}, 0, "_walk", true)).Put("_now", Fn((V _arrowThis1637, int _argc1631, V _a1633, V _a1634, V _a1635, V _a1636, V[] _rest1632) => {
 return tNow_110;
-}, 0, "_now", true)).Put("update", Fn((V _self1637, int _argc1638, V dt_1644, V t_1645, V _a1642, V _a1643, V[] _rest1639) => {
-MC[] _mc1659 = _mc;
-IC[] _ic1648 = _ic;
-if (_self1637.IsNullish) _self1637 = GlobalV;
-tNow_110 = t_1645;
-hx_90 = Call(hxAt_80, V.Undef, t_1645);
+}, 0, "_now", true)).Put("update", Fn((V _self1638, int _argc1639, V dt_1645, V t_1646, V _a1643, V _a1644, V[] _rest1640) => {
+MC[] _mc1660 = _mc;
+IC[] _ic1649 = _ic;
+if (_self1638.IsNullish) _self1638 = GlobalV;
+tNow_110 = t_1646;
+hx_90 = Call(hxAt_80, V.Undef, t_1646);
 Call(schedule_129, V.Undef);
-if (Truthy(((((wantMove_134 is var _t1646 && !Truthy(_t1646) ? _t1646 : (!(Truthy(mv_135)) ? V.True : V.False)) is var _t1647 && !Truthy(_t1647) ? _t1647 : (!(Truthy(thr_111)) ? V.True : V.False)) is var _t1649 && !Truthy(_t1649) ? _t1649 : GetC(ctx_37, "playing", ref _ic1648[354])) is var _t1660 && !Truthy(_t1660) ? _t1660 : InvokeC(balls_102, "every", ref _mc1659[128], Fn((V _arrowThis1657, int _argc1650, V b_1656, V _a1653, V _a1654, V _a1655, V[] _rest1651) => {
-IC[] _ic1658 = _ic;
-return (Truthy(GetC(GetC(b_1656, "S", ref _ic1658[359]), "scored", ref _ic1658[360])) ? (Gt(((V)(((ToNum(t_1645) - ToNum(GetC(b_1656, "tl", ref _ic1658[355]))) / 1000D))), Add(GetC(GetC(b_1656, "S", ref _ic1658[356]), "tScore", ref _ic1658[357]), ((V)(0.45)))) ? V.True : V.False) : GetC(b_1656, "missed", ref _ic1658[358]));
+if (Truthy(((((wantMove_134 is var _t1647 && !Truthy(_t1647) ? _t1647 : (!(Truthy(mv_135)) ? V.True : V.False)) is var _t1648 && !Truthy(_t1648) ? _t1648 : (!(Truthy(thr_111)) ? V.True : V.False)) is var _t1650 && !Truthy(_t1650) ? _t1650 : GetC(ctx_37, "playing", ref _ic1649[360])) is var _t1661 && !Truthy(_t1661) ? _t1661 : InvokeC(balls_102, "every", ref _mc1660[133], Fn((V _arrowThis1658, int _argc1651, V b_1657, V _a1654, V _a1655, V _a1656, V[] _rest1652) => {
+IC[] _ic1659 = _ic;
+return (Truthy(GetC(GetC(b_1657, "S", ref _ic1659[365]), "scored", ref _ic1659[366])) ? (Gt(((V)(((ToNum(t_1646) - ToNum(GetC(b_1657, "tl", ref _ic1659[361]))) / 1000D))), Add(GetC(GetC(b_1657, "S", ref _ic1659[362]), "tScore", ref _ic1659[363]), ((V)(0.45)))) ? V.True : V.False) : GetC(b_1657, "missed", ref _ic1659[364]));
 }, 1, "", true))))) {
-Call(startMove_137, V.Undef, t_1645);
+Call(startMove_137, V.Undef, t_1646);
 }
-Call(stepMove_138, V.Undef, t_1645);
-if (Truthy(((((!(Truthy(held_103)) && !(Truthy(thr_111))) && Gt(t_1645, nextAt_104)) ? V.True : V.False) is var _t1661 && !Truthy(_t1661) ? _t1661 : GetC(ctx_37, "playing", ref _ic1648[361])))) {
+Call(stepMove_138, V.Undef, t_1646);
+if (Truthy(((((!(Truthy(held_103)) && !(Truthy(thr_111))) && Gt(t_1646, nextAt_104)) ? V.True : V.False) is var _t1662 && !Truthy(_t1662) ? _t1662 : GetC(ctx_37, "playing", ref _ic1649[367])))) {
 held_103 = Call(mkBall_114, V.Undef);
-SetC(held_103, "pop", ((V)(0D)), ref _ic1648[362]);
+SetC(held_103, "pop", ((V)(0D)), ref _ic1649[368]);
 }
-if (Truthy((held_103 is var _t1662 && !Truthy(_t1662) ? _t1662 : (!GetC(held_103, "pop", ref _ic1648[363]).IsNullish ? V.True : V.False)))) {
-SetC(held_103, "pop", ((V)(Min(1D, ((ToNum(t_1645) - ToNum(GetC(held_103, "born", ref _ic1648[364]))) / 220D)))), ref _ic1648[365]);
-if (GeN(GetC(held_103, "pop", ref _ic1648[366]), 1D)) {
-SetC(held_103, "pop", V.Null, ref _ic1648[367]);
+if (Truthy((held_103 is var _t1663 && !Truthy(_t1663) ? _t1663 : (!GetC(held_103, "pop", ref _ic1649[369]).IsNullish ? V.True : V.False)))) {
+SetC(held_103, "pop", ((V)(Min(1D, ((ToNum(t_1646) - ToNum(GetC(held_103, "born", ref _ic1649[370]))) / 220D)))), ref _ic1649[371]);
+if (GeN(GetC(held_103, "pop", ref _ic1649[372]), 1D)) {
+SetC(held_103, "pop", V.Null, ref _ic1649[373]);
 }
 }
-if (Truthy((thr_111 is var _t1663 && !Truthy(_t1663) ? _t1663 : (Ge(t_1645, GetC(thr_111, "tL", ref _ic1648[368])) ? V.True : V.False)))) {
+if (Truthy((thr_111 is var _t1664 && !Truthy(_t1664) ? _t1664 : (Ge(t_1646, GetC(thr_111, "tL", ref _ic1649[374])) ? V.True : V.False)))) {
 Call(launch_126, V.Undef);
 }
 if (Truthy(held_103)) {
 if (Truthy(thr_111)) {
-V u_1664 = default;
-double e_1665 = 0;
-u_1664 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1645) - ToNum(GetC(thr_111, "t0", ref _ic1648[369]))) / Max(1D, (ToNum(GetC(thr_111, "tL", ref _ic1648[370])) - ToNum(GetC(thr_111, "t0", ref _ic1648[371]))))))), ((V)(0D)), ((V)(1D)));
-e_1665 = H1666(ToNum(u_1664));
-SetC(held_103, "x", Call(lerp_19, V.Undef, GetI(GetC(thr_111, "from", ref _ic1648[372]), 0), GetI(REL_71, 0), ((V)(e_1665))), ref _ic1648[373]);
-SetC(held_103, "y", Call(lerp_19, V.Undef, GetI(GetC(thr_111, "from", ref _ic1648[374]), 1), GetI(REL_71, 1), ((V)(e_1665))), ref _ic1648[375]);
-SetC(held_103, "z", Call(lerp_19, V.Undef, GetI(GetC(thr_111, "from", ref _ic1648[376]), 2), GetI(REL_71, 2), ((V)(e_1665))), ref _ic1648[377]);
+V u_1665 = default;
+double e_1666 = 0;
+u_1665 = Call(cl_18, V.Undef, ((V)(((ToNum(t_1646) - ToNum(GetC(thr_111, "t0", ref _ic1649[375]))) / Max(1D, (ToNum(GetC(thr_111, "tL", ref _ic1649[376])) - ToNum(GetC(thr_111, "t0", ref _ic1649[377]))))))), ((V)(0D)), ((V)(1D)));
+e_1666 = H1667(ToNum(u_1665));
+SetC(held_103, "x", Call(lerp_19, V.Undef, GetI(GetC(thr_111, "from", ref _ic1649[378]), 0), GetI(REL_71, 0), ((V)(e_1666))), ref _ic1649[379]);
+SetC(held_103, "y", Call(lerp_19, V.Undef, GetI(GetC(thr_111, "from", ref _ic1649[380]), 1), GetI(REL_71, 1), ((V)(e_1666))), ref _ic1649[381]);
+SetC(held_103, "z", Call(lerp_19, V.Undef, GetI(GetC(thr_111, "from", ref _ic1649[382]), 2), GetI(REL_71, 2), ((V)(e_1666))), ref _ic1649[383]);
 } else {
-V kk_1667 = default;
-V pw_1668 = default;
-kk_1667 = (GetC(held_103, "kk", ref _ic1648[378]) is var _t1669 && Truthy(_t1669) ? _t1669 : ((V)(0D)));
-pw_1668 = Call(pawsAt_141, V.Undef);
-if (Truthy(pw_1668)) {
-SetC(held_103, "x", GetI(pw_1668, 0), ref _ic1648[379]);
-SetC(held_103, "y", GetI(pw_1668, 1), ref _ic1648[380]);
-SetC(held_103, "z", GetI(pw_1668, 2), ref _ic1648[381]);
+V kk_1668 = default;
+V pw_1669 = default;
+kk_1668 = (GetC(held_103, "kk", ref _ic1649[384]) is var _t1670 && Truthy(_t1670) ? _t1670 : ((V)(0D)));
+pw_1669 = Call(pawsAt_141, V.Undef);
+if (Truthy(pw_1669)) {
+SetC(held_103, "x", GetI(pw_1669, 0), ref _ic1649[385]);
+SetC(held_103, "y", GetI(pw_1669, 1), ref _ic1649[386]);
+SetC(held_103, "z", GetI(pw_1669, 2), ref _ic1649[387]);
 } else {
-SetC(held_103, "x", GetI(HOLD_70, 0), ref _ic1648[382]);
-SetC(held_103, "y", ((V)(((ToNum(GetI(HOLD_70, 1)) - (0.22 * ToNum(kk_1667))) + ((FdLibm.Sin((ToNum(t_1645) / 400D)) * 0.012) * (1D - ToNum(kk_1667)))))), ref _ic1648[383]);
-SetC(held_103, "z", ((V)((ToNum(GetI(HOLD_70, 2)) - (0.05 * ToNum(kk_1667))))), ref _ic1648[384]);
+SetC(held_103, "x", GetI(HOLD_70, 0), ref _ic1649[388]);
+SetC(held_103, "y", ((V)(((ToNum(GetI(HOLD_70, 1)) - (0.22 * ToNum(kk_1668))) + ((FdLibm.Sin((ToNum(t_1646) / 400D)) * 0.012) * (1D - ToNum(kk_1668)))))), ref _ic1649[389]);
+SetC(held_103, "z", ((V)((ToNum(GetI(HOLD_70, 2)) - (0.05 * ToNum(kk_1668))))), ref _ic1649[390]);
 }
-SetC(held_103, "fire", ((V)(((fire_106 > 0D) ? 1D : 0D))), ref _ic1648[385]);
+SetC(held_103, "fire", ((V)(((fire_106 > 0D) ? 1D : 0D))), ref _ic1649[391]);
 }
 }
 {
-foreach (V _k1670 in new JsIter(balls_102)) {
-V b_1671 = default;
-b_1671 = _k1670;
-double tt_1672 = 0;
-Tup p_1673 = default;
-V behind_1674 = default;
-V lay_1675 = default;
-tt_1672 = ((ToNum(t_1645) - ToNum(GetC(b_1671, "tl", ref _ic1648[386]))) / 1000D);
-p_1673 = CallT(posAt_98, V.Undef, GetC(b_1671, "S", ref _ic1648[387]), ((V)(tt_1672)));
-SetC(b_1671, "x", p_1673.Get(0), ref _ic1648[388]);
-SetC(b_1671, "y", p_1673.Get(1), ref _ic1648[389]);
-SetC(b_1671, "z", p_1673.Get(2), ref _ic1648[390]);
-SetC(b_1671, "spin", ((V)((tt_1672 * 9D))), ref _ic1648[391]);
-while ((Lt(GetC(b_1671, "fired", ref _ic1648[392]), GetLen(GetC(GetC(b_1671, "S", ref _ic1648[393]), "ev", ref _ic1648[394]))) && LeN(GetI(GetK(GetC(GetC(b_1671, "S", ref _ic1648[395]), "ev", ref _ic1648[396]), GetC(b_1671, "fired", ref _ic1648[397])), 0), tt_1672))) {
-V e_1676 = default;
-e_1676 = GetI(GetIdx(GetC(GetC(b_1671, "S", ref _ic1648[398]), "ev", ref _ic1648[399]), IncM(b_1671, "fired", 1D, false)), 1);
-if (SEqS(e_1676, "rim")) {
-if (((ToNum(t_1645) - ToNum(clangAt_113)) > 120D)) {
-InvokeC(SFX_21, "clang", ref _mc1659[129]);
-clangAt_113 = t_1645;
+foreach (V _k1671 in new JsIter(balls_102)) {
+V b_1672 = default;
+b_1672 = _k1671;
+double tt_1673 = 0;
+Tup p_1674 = default;
+V behind_1675 = default;
+V lay_1676 = default;
+tt_1673 = ((ToNum(t_1646) - ToNum(GetC(b_1672, "tl", ref _ic1649[392]))) / 1000D);
+p_1674 = CallT(posAt_98, V.Undef, GetC(b_1672, "S", ref _ic1649[393]), ((V)(tt_1673)));
+SetC(b_1672, "x", p_1674.Get(0), ref _ic1649[394]);
+SetC(b_1672, "y", p_1674.Get(1), ref _ic1649[395]);
+SetC(b_1672, "z", p_1674.Get(2), ref _ic1649[396]);
+SetC(b_1672, "spin", ((V)((tt_1673 * 9D))), ref _ic1649[397]);
+while ((Lt(GetC(b_1672, "fired", ref _ic1649[398]), GetLen(GetC(GetC(b_1672, "S", ref _ic1649[399]), "ev", ref _ic1649[400]))) && LeN(GetI(GetK(GetC(GetC(b_1672, "S", ref _ic1649[401]), "ev", ref _ic1649[402]), GetC(b_1672, "fired", ref _ic1649[403])), 0), tt_1673))) {
+V e_1677 = default;
+e_1677 = GetI(GetIdx(GetC(GetC(b_1672, "S", ref _ic1649[404]), "ev", ref _ic1649[405]), IncM(b_1672, "fired", 1D, false)), 1);
+if (SEqS(e_1677, "rim")) {
+if (((ToNum(t_1646) - ToNum(clangAt_113)) > 120D)) {
+InvokeC(SFX_21, "clang", ref _mc1660[134]);
+clangAt_113 = t_1646;
 }
 } else {
-if ((SEqS(e_1676, "board") || SEqS(e_1676, "ground"))) {
-InvokeC(SFX_21, "thud", ref _mc1659[130]);
+if ((SEqS(e_1677, "board") || SEqS(e_1677, "ground"))) {
+InvokeC(SFX_21, "thud", ref _mc1660[135]);
 } else {
-if (SEqS(e_1676, "basket")) {
-Call(basket_127, V.Undef, b_1671);
+if (SEqS(e_1677, "basket")) {
+Call(basket_127, V.Undef, b_1672);
 }
 }
 }
 }
-if (((!(Truthy(GetC(GetC(b_1671, "S", ref _ic1648[400]), "scored", ref _ic1648[401]))) && !(Truthy(GetC(b_1671, "missed", ref _ic1648[402])))) && ((tt_1672 >= 2.2) || (GeN(GetC(GetC(b_1671, "S", ref _ic1648[403]), "tGround", ref _ic1648[404]), 0D) && Ge(((V)(tt_1672)), GetC(GetC(b_1671, "S", ref _ic1648[405]), "tGround", ref _ic1648[406])))))) {
-SetC(b_1671, "missed", ((V)(1D)), ref _ic1648[407]);
+if (((!(Truthy(GetC(GetC(b_1672, "S", ref _ic1649[406]), "scored", ref _ic1649[407]))) && !(Truthy(GetC(b_1672, "missed", ref _ic1649[408])))) && ((tt_1673 >= 2.2) || (GeN(GetC(GetC(b_1672, "S", ref _ic1649[409]), "tGround", ref _ic1649[410]), 0D) && Ge(((V)(tt_1673)), GetC(GetC(b_1672, "S", ref _ic1649[411]), "tGround", ref _ic1649[412])))))) {
+SetC(b_1672, "missed", ((V)(1D)), ref _ic1649[413]);
 Call(missed_128, V.Undef);
 }
-behind_1674 = ((GtN(CallT(toC_56, V.Undef, GetC(b_1671, "x", ref _ic1648[408]), GetC(b_1671, "z", ref _ic1648[409])).Get(1), (ToNum(CallT(toC_56, V.Undef, ((V)(0D)), ((V)(RZ_47))).Get(1)) - 0.3)) && LtN(GetC(b_1671, "y", ref _ic1648[410]), (RY_46 + 0.9))) ? V.True : V.False);
-lay_1675 = (Truthy(behind_1674) ? slotB_87 : slotH_89);
-if (!SEq(GetC(GetC(b_1671, "g", ref _ic1648[411]), "parentNode", ref _ic1648[412]), lay_1675)) {
-InvokeC(lay_1675, "appendChild", ref _mc1659[131], GetC(b_1671, "g", ref _ic1648[413]));
+behind_1675 = ((GtN(CallT(toC_56, V.Undef, GetC(b_1672, "x", ref _ic1649[414]), GetC(b_1672, "z", ref _ic1649[415])).Get(1), (ToNum(CallT(toC_56, V.Undef, ((V)(0D)), ((V)(RZ_47))).Get(1)) - 0.3)) && LtN(GetC(b_1672, "y", ref _ic1649[416]), (RY_46 + 0.9))) ? V.True : V.False);
+lay_1676 = (Truthy(behind_1675) ? slotB_87 : slotH_89);
+if (!SEq(GetC(GetC(b_1672, "g", ref _ic1649[417]), "parentNode", ref _ic1649[418]), lay_1676)) {
+InvokeC(lay_1676, "appendChild", ref _mc1660[136], GetC(b_1672, "g", ref _ic1649[419]));
 }
-if (Truthy(((GetC(b_1671, "fire", ref _ic1648[414]) is var _t1677 && !Truthy(_t1677) ? _t1677 : (LtN(InvokeC(GV("Math", ref _ic1648[415]), "random", ref _mc1659[132]), 0.5) ? V.True : V.False)) is var _t1678 && !Truthy(_t1678) ? _t1678 : ((tt_1672 < 1.2) ? V.True : V.False)))) {
-Tup s_1679 = default;
-s_1679 = CallT(P_58, V.Undef, GetC(b_1671, "x", ref _ic1648[416]), GetC(b_1671, "y", ref _ic1648[417]), GetC(b_1671, "z", ref _ic1648[418]));
-Invoke(ctx_37, "burst", s_1679.Get(0), s_1679.Get(1), ((V)("spark")), ((V)(1D)), Lit(ref _sh[139], _ln[139], ((V)(30D)), ((V)(0.4)), ((V)((-40D))), ((V)("#ffb03a"))));
+if (Truthy(((GetC(b_1672, "fire", ref _ic1649[420]) is var _t1678 && !Truthy(_t1678) ? _t1678 : (LtN(InvokeC(GV("Math", ref _ic1649[421]), "random", ref _mc1660[137]), 0.5) ? V.True : V.False)) is var _t1679 && !Truthy(_t1679) ? _t1679 : ((tt_1673 < 1.2) ? V.True : V.False)))) {
+Tup s_1680 = default;
+s_1680 = CallT(P_58, V.Undef, GetC(b_1672, "x", ref _ic1649[422]), GetC(b_1672, "y", ref _ic1649[423]), GetC(b_1672, "z", ref _ic1649[424]));
+Invoke(ctx_37, "burst", s_1680.Get(0), s_1680.Get(1), ((V)("spark")), ((V)(1D)), Lit(ref _sh[139], _ln[139], ((V)(30D)), ((V)(0.4)), ((V)((-40D))), ((V)("#ffb03a"))));
 }
 }
 }
-balls_102 = InvokeC(balls_102, "filter", ref _mc1659[135], Fn((V _arrowThis1687, int _argc1680, V b_1686, V _a1683, V _a1684, V _a1685, V[] _rest1681) => {
-MC[] _mc1689 = _mc;
-IC[] _ic1688 = _ic;
-if ((((ToNum(t_1645) - ToNum(GetC(b_1686, "tl", ref _ic1688[419]))) / 1000D) > LIFE_66)) {
-InvokeC(GetC(b_1686, "g", ref _ic1688[420]), "remove", ref _mc1689[133]);
-InvokeC(GetC(b_1686, "sh", ref _ic1688[421]), "remove", ref _mc1689[134]);
+balls_102 = InvokeC(balls_102, "filter", ref _mc1660[140], Fn((V _arrowThis1688, int _argc1681, V b_1687, V _a1684, V _a1685, V _a1686, V[] _rest1682) => {
+MC[] _mc1690 = _mc;
+IC[] _ic1689 = _ic;
+if ((((ToNum(t_1646) - ToNum(GetC(b_1687, "tl", ref _ic1689[425]))) / 1000D) > LIFE_66)) {
+InvokeC(GetC(b_1687, "g", ref _ic1689[426]), "remove", ref _mc1690[138]);
+InvokeC(GetC(b_1687, "sh", ref _ic1689[427]), "remove", ref _mc1690[139]);
 return (false ? V.True : V.False);
 }
 return (true ? V.True : V.False);
 return default;
 }, 1, "", true));
-Call(slideTarget_119, V.Undef, t_1645);
-Call(judge_120, V.Undef, t_1645);
-Call(drawTarget_124, V.Undef, t_1645);
-Call(poseMe_140, V.Undef, t_1645);
-Call(drawHoop_94, V.Undef, t_1645);
+Call(slideTarget_119, V.Undef, t_1646);
+Call(judge_120, V.Undef, t_1646);
+Call(drawTarget_124, V.Undef, t_1646);
+Call(poseMe_140, V.Undef, t_1646);
+Call(drawHoop_94, V.Undef, t_1646);
 {
-foreach (V _k1690 in new JsIter(new ArrBuilder().Add(held_103).Spread(balls_102).V)) {
-V b_1691 = default;
-b_1691 = _k1690;
-if (Truthy(b_1691)) {
-Call(drawBall_115, V.Undef, b_1691, t_1645);
+foreach (V _k1691 in new JsIter(new ArrBuilder().Add(held_103).Spread(balls_102).V)) {
+V b_1692 = default;
+b_1692 = _k1691;
+if (Truthy(b_1692)) {
+Call(drawBall_115, V.Undef, b_1692, t_1646);
 }
 }
 }
