@@ -316,6 +316,7 @@ namespace SquishSquad.Games.Yard.View
             _liveStage?.Drop(); _liveStage = null;
             _posterStage?.Drop(); _posterStage = null;
             _p.Clear(); _runs.Clear(); _keep.Clear(); _layerId.Clear(); _layerSeen.Clear(); _wide.Clear(); _camFade.Clear(); _camK.Clear(); _camNow.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null; _posterSvg = null;
+            if (_htPics) ForgetStills();
             _game = null; _gm = null; _lastPhase = null; _howTo = null; _htClock = null;
             _down = false; _press = null;
         }
@@ -421,6 +422,8 @@ namespace SquishSquad.Games.Yard.View
                 if (u.Phase == "intro" && _lastPhase != "intro" && !_gm.Picking) _howTo.Show();
                 _htPieces.Clear();
                 _howTo.AddPieces(_htPieces);
+                // (the card gone: its stills let go, as the park's poses are: HowToArt.ForgetPoses)
+                if (_howTo.Shown) _htPics = true; else if (_htPics) ForgetStills();
             }
             finally { SquishSquad.Anim.Ticker.Default = was; }
             int k = 0;
@@ -434,6 +437,13 @@ namespace SquishSquad.Games.Yard.View
             }
         }
         string _htSolid;
+        bool _htPics;
+        void ForgetStills()
+        {
+            _htPics = false;
+            var forget = SquishSquad.Ui.Cards.TwistShotCard.Forget;
+            if (forget != null && _game != null) foreach (var path in YardHowTo.Pictures(_game)) forget(path);
+        }
         // (back from CHOOSE & GO: HOW TO PLAY again, as the sheet was under it)
         void ShowHowTo()
         {
