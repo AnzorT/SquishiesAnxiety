@@ -295,6 +295,7 @@ A/B a suspicion with a switch on the same APK (the second argument onwards: `msa
 | `overlap=0`, `gcslice=N` | the rig's step waited for at the end of LateUpdate (the old way) / the garbage collector's slice a frame, ms (default 1) |
 | `jsprof=1` | with a rig compiled with `JSC_PROF=1` (a measuring build: copy that Gen into the build copy only, with a `link.xml` keeping `Gen.Prof`): the compiled JS functions that took the rig's time, with each `[Perf]` line ("[Perf] js") |
 | `shapenice=N`, `rignice=N`, `shapecores=1\|2` | the shape threads' / the rig's thread's nice (default 0: as made) / the shape threads kept on the little / big cores; with `log=1`, "[Perf] cores" also counts the shape threads' cores, and the `[Perf]` line has `rig step cpu` and `creature shapes cpu` (CPU time: the wall time less waiting for a core) |
+| `houselive=N` | how many of a MY HOUSE room's creatures are on live rigs at most (default 4); a crowd's others are pictures |
 | `houseall=1` | (measuring) MY HOUSE treats the player as level 30 or more: every room the save has built opens, whatever the account's level |
 | `tiles=0`, `baked=0` | a Crop picture as one quad / big pictures drawn every session (no device cache) |
 | `batch=0` | every solid convex fill its own draw again (default: runs of them one draw) |

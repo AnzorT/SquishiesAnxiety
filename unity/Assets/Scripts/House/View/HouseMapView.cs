@@ -35,6 +35,12 @@ namespace SquishSquad.House.View
         double _ox = 426, _oy = 196.5;
         bool _wasMap;
         public Action<string> Toast;
+        /// <summary>The map's GATHER button (2026-12-22): who lives here and sending them to a room (HouseGatherScreen).</summary>
+        public Action OnGather;
+        // (under the level chip, at the frame's right)
+        const float GW = 96, GH = 30;
+        static double[] GatherBox => new[] { 852 + HouseFrame.MX - 16 - GW, 50 - HouseFrame.MY, GW, GH };
+        static bool OnGatherBtn(double fx, double fy) { var b = GatherBox; return fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] - 4 && fy <= b[1] + b[3] + 6; }
 
         public HouseMapView(Transform parent, HouseCreatures sim, float screenK, string mapJson, string bitsJson, string template)
         {
@@ -80,6 +86,7 @@ namespace SquishSquad.House.View
             if (!_sim.Map) return OnRoomButton(fx, fy) ? "btn" : null;
             var b = R("back"); if (b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]) return "back";
             if (_sim.MapGo != null) return null;
+            if (OnGatherBtn(fx, fy)) return "gather";
             double s = Sc(now), mx = _ox + (fx - _ox) / s, my = _oy + (fy - _oy) / s;
             foreach (var t in _tiles) if (mx >= t.x0 && mx <= t.x1 && my >= t.y0 && my <= t.y1) return "room:" + t.rk;
             return null;
@@ -151,6 +158,14 @@ namespace SquishSquad.House.View
                 u.Text(lt, 2 + 6 + 16 + 5, (28 - UiSvg.LineBox(lst)) / 2, lst); return (u.Markup, lw, 28);
             }, O + 50);
             lp.Transform = Frame * Affine.Translate(852 + HouseFrame.MX - 16 - lw, 12 - HouseFrame.MY);
+            var gp = Drawn("gather", "g", () =>
+            {
+                var gst = new TextStyle { Font = "Fredoka_700Bold", Size = 14, Color = "#6b3b12", LineHeight = 17, LetterSpacing = 0.8f };
+                var u = new UiSvg(GW, GH).Box(0, 0, GW, GH, new BoxStyle { Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#ffc84a" }, GradientStops = new[] { 0f, 0.4f, 0.76f, 1f }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#8a4a06", Shadows = new[] { new Shadow("rgba(138,74,6,0.45)", 0, 3, 5) } });
+                u.Text("GATHER", 0, (GH - 17) / 2, gst, GW, 0.5f); return (u.Markup, GW, GH);
+            }, O + 50, 12);
+            var gb = GatherBox; double gs = Held == "gather" ? 0.92 : 1;
+            gp.Transform = Frame * Affine.Translate(gb[0] + GW / 2, gb[1] + GH / 2) * Affine.ScaleBy(gs, gs) * Affine.Translate(-GW / 2, -GH / 2);
             foreach (var kv in _p) if (!_used.Contains(kv.Key)) kv.Value.Visible = false;
         }
         double Sc(double now) { double t = (now - _scT0) / 600; return t >= 1 ? _scTo : t <= 0 ? _scFrom : _scFrom + (_scTo - _scFrom) * Move(t); }
@@ -259,6 +274,7 @@ namespace SquishSquad.House.View
         {
             var b = R("back"); if (b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]) { _sim.CloseMap(); return; }
             if (_sim.MapGo != null) return;
+            if (OnGatherBtn(fx, fy)) { OnGather?.Invoke(); return; }
             // the map's point under the tap (its zoom undone)
             double s = Sc(now), mx = _ox + (fx - _ox) / s, my = _oy + (fy - _oy) / s;
             foreach (var t in _tiles) if (mx >= t.x0 && mx <= t.x1 && my >= t.y0 && my <= t.y1) { _sim.MapPick(t.rk, now); return; }

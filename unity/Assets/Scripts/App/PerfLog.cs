@@ -283,6 +283,9 @@ namespace SquishSquad.App
         /// has built opens (the tours' Dance Room, Movie Room, Backyard and its yard games), whatever the account's level
         /// is that day (2026-11-29: it read 6, the Backyard needs 8).</summary>
         public static bool HouseAll;
+        /// <summary>houselive=N: how many of a MY HOUSE room's creatures are on live rigs at most (default 4); the rest of a
+        /// crowd are pictures (House/View/HouseSquadView.Crowd).</summary>
+        public static int HouseLive = 4;
         /// <summary>tiles=0: a Crop picture drawn as one quad again (default: its tiles that hold anything, Ui/UiPiece.Tiles).</summary>
         public static bool Tiles = true;
         /// <summary>baked=0: big pictures drawn every session again (default: kept on the device, App/BakedCache).</summary>
@@ -473,6 +476,7 @@ namespace SquishSquad.App
                         case "slowms": SlowMs = x; break;
                         case "yardall": YardAll = x != 0; break;
                         case "houseall": HouseAll = x != 0; break;
+                        case "houselive": HouseLive = Mathf.Max(1, (int)x); break;
                         case "tiles": Tiles = x != 0; break;
                         case "baked": Baked = x != 0; break;
                         case "roomdump": RoomDump = x != 0; break;

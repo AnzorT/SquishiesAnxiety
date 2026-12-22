@@ -12,7 +12,7 @@ using System.Text.RegularExpressions;
 
 namespace SquishSquad.House
 {
-    public sealed class HouseSave
+    public sealed partial class HouseSave
     {
         public readonly HouseData D;
         public readonly HouseGeo Geo;
@@ -256,14 +256,17 @@ namespace SquishSquad.House
             var rOwn = H.Obj("rOwn"); foreach (var id in new List<string>(rOwn.Keys)) if (!D.ById.ContainsKey(id)) rOwn.Remove(id);
         }
 
-        // pick(): up to 4 creatures, the player's own first, then the page's favourites, then the roster
+        // pick(): the player's own list (HouseGather.cs), else up to 4 creatures, the player's own first, then the page's favourites, then the roster
         void Pick(IList<int> owned)
         {
-            Cs.Clear(); var seen = new HashSet<string>(); const int n = 4;
+            // (2026-12-22) the player's own list, once they've chosen who lives here (HouseGather.cs)
+            var crew = CrewIds(); if (crew != null) owned = crew;
+            Cs.Clear(); var seen = new HashSet<string>(); int n = crew != null ? crew.Count : 4;
             void Add(JObj c, int id) { if (c != null && c.Truthy("art") && !seen.Contains(c.Str("key")) && Cs.Count < n) { seen.Add(c.Str("key")); Cs.Add(new Creature { Key = c.Str("key"), Name = c.Str("name"), Id = id }); } }
             if (owned != null) foreach (var id in owned) if (id >= 0 && id < D.Roster.Count) Add(D.Roster[id], id);
             foreach (var k in PICK) { int i = D.Roster.FindIndex(c => c.Str("key") == k); if (i >= 0) Add(D.Roster[i], i); }
             for (int i = 0; i < D.Roster.Count; i++) Add(D.Roster[i], i);
+            if (crew != null) KeepCrew();
             var cr = H.Obj("cr"); var needs = H.Obj("needs");
             for (int i = 0; i < Cs.Count; i++)
             {

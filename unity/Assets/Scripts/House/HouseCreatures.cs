@@ -91,7 +91,7 @@ namespace SquishSquad.House
             for (int i = 0; i < S.Cs.Count; i++)
             {
                 var e = S.Cs[i];
-                var c = new HouseCreature { Key = e.Key, Name = e.Name, Id = e.Id, I = i, Ph = Rand() * 6, NeedAt = now + 6000 + i * 4000 };
+                var c = new HouseCreature { Key = e.Key, Name = e.Name, Id = e.Id, I = i, Ph = Rand() * 6, NeedAt = now + 6000 + i % 6 * 4000 };
                 var saved = cr?[e.Key];
                 c.Room = HouseJson.Truthy(saved) && S.IsOpen(HouseJson.JsString(saved)) ? HouseJson.JsString(saved) : HomeFor(i);
                 c.Home = HomeFor(i);   // (H.home is never loaded: initH doesn't carry it over)
@@ -140,10 +140,11 @@ namespace SquishSquad.House
                 }
                 else
                 {
-                    if (c.PosRoom != room) { var p = FreeSpot(room); c.X = p.x; c.Y = p.y; c.PosRoom = room; }
-                    c.Tx = c.X; c.Ty = c.Y; c.WanderAt = now + 1500 + i * 1600;
+                    if (c.PosRoom != room) { var p = Crowded ? SpreadSpot(room, i) : FreeSpot(room); c.X = p.x; c.Y = p.y; c.PosRoom = room; }
+                    c.Tx = c.X; c.Ty = c.Y; c.WanderAt = now + 1500 + i % 6 * 1600;   // (a crowd sets off six at a time)
                 }
             }
+            if (Crowded) for (int i = 0; i < Vis.Count; i++) Vis[i].NeedAt = now + 6000 + i * 4500;   // (a crowd's needs said in turn, not all at once)
             int si = carry != null ? Vis.IndexOf(carry) : -1;
             Sel = si >= 0 ? si : (int?)null;
         }
@@ -317,7 +318,7 @@ namespace SquishSquad.House
                 if (c.NeedMove != null) NeedTick(c, now);
                 if (c.Mode == "free" && !c.Moving && now > c.NeedAt)
                 {
-                    c.NeedAt = now + 14000 + Rand() * 9000;
+                    c.NeedAt = now + (14000 + Rand() * 9000) * Math.Max(1, Vis.Count / (double)CrowdOver);   // (a crowd takes turns: as many bubbles as 4 make)
                     string low = "h"; foreach (var k in NeedKeys) if (c.N.TryGetValue(k, out var v) && v < c.N[low]) low = k;
                     if (c.N[low] < HouseNeeds.Low) { Say(c, NEEDLOW[low], now); NeedShow(c, low, now, standing); }
                 }

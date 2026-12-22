@@ -137,7 +137,7 @@ namespace SquishSquad.House.View
             Lap("house: start edit + shop");
             _sim.Coins = () => Coins(); _sim.Spend = n => Spend(n);
             _sim.GoRoom = room => Enter(room, null, null, Now);
-            _map = new HouseMapView(world, _sim, _k, HouseRoomView.Res("map"), HouseRoomView.Res("map-bits"), HouseRoomView.Res("map-template")) { Toast = Toast };
+            _map = new HouseMapView(world, _sim, _k, HouseRoomView.Res("map"), HouseRoomView.Res("map-bits"), HouseRoomView.Res("map-template")) { Toast = Toast, OnGather = OpenGather };
             Lap("house: start map");
             _sim.GoRoomWith = (room, c) => { Enter(room, c, null, Now); Veil(Now); };   // (from the map: the room comes up under the cream veil)
             // the Movie Room's movies, and where each was left (the page keeps them in localStorage: on the device here)
@@ -293,6 +293,50 @@ namespace SquishSquad.House.View
             _sleep.Coins = n => Earn?.Invoke(n);
             _sleep.OnExit = () => { _sleep?.Close(); _sleep = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
+        // the map's GATHER (2026-12-22, the user: who lives in the house, up to 30, and sending most or all of them to a
+        // place on the map: HouseGather.cs). Sent, the house shows that room with them in it; moved out, the page stays.
+        HouseGatherScreen _gather; bool _gatherLeft; int _gatherAt = -1;
+        void OpenGather()
+        {
+            if (_gather != null || _sleep != null || _feed != null || _yard != null) return;
+            Save();
+            _camera.enabled = false;
+            var keys = new List<string>();
+            foreach (var c in _sim.Cs) keys.Add(c.Key);
+            if (_ownedKeys != null) foreach (var k in _ownedKeys) if (!keys.Contains(k)) keys.Add(k);
+            var S = _room.Save; var places = new List<HouseGatherView.Place>();
+            foreach (var rk in S.D.RKeys) places.Add(new HouseGatherView.Place { Id = rk, Name = HouseFrame.RLAB.TryGetValue(rk, out var n) ? n : rk, Open = S.IsOpen(rk), Level = (int)S.D.Room(rk).Num("unlock") });
+            _gather = HouseGatherScreen.Create(transform.parent, keys, places, S.Cur);
+            _gather.NameOf = NameOf;
+            _gather.RoomOf = k => _sim.Cs.Find(c => c.Key == k)?.Room;
+            _gather.Send = (picked, to) =>
+            {
+                switch (_sim.Gather(picked, to))
+                {
+                    case HouseCreatures.GatherResult.Full: return HouseSave.MaxSquad + " friends fit in the house. Move someone out first";
+                    case HouseCreatures.GatherResult.Locked: return "That room isn't open yet";
+                    case HouseCreatures.GatherResult.Nobody: return "Pick at least one friend";
+                }
+                int n = picked.Count; _gatherLeft = false; CloseGather(); _sim.CloseMap();
+                Enter(to, null, null, Now); Veil(Now);
+                Toast(n == 1 ? NameOf(picked[0]) + " is here!" : n + " friends are here!");
+                return null;
+            };
+            _gather.MoveOut = (picked, to) =>
+            {
+                int here = 0; foreach (var k in picked) if (_sim.Cs.Exists(c => c.Key == k)) here++;
+                if (here == 0) return "They don't live here yet";
+                if (_sim.MoveOut(picked) == 0) return "Someone has to stay home";
+                _gatherLeft = true; Save(); return null;
+            };
+            _gather.OnExit = CloseGather;
+        }
+        void CloseGather()
+        {
+            _gather?.Close(); _gather = null; _gatherAt = Time.frameCount;
+            if (_camera != null) _camera.enabled = true;
+            if (_gatherLeft) { _gatherLeft = false; Enter(_room.Save.Cur, null, null, Now); }   // (the room without those who left)
+        }
         /// <summary>Coins won in the house's games (Shh! Sleepover's Blitz) into the app's wallet.</summary>
         public Action<double> Earn;
         double[] YardBox() { var y = _hud.Yard; return y == null ? null : new[] { 852 + HouseFrame.MX - y.Right - y.W, y.Top - HouseFrame.MY, y.W, y.H }; }
@@ -427,7 +471,8 @@ namespace SquishSquad.House.View
         void UpdateHere()
         {
             if (_room == null) return;
-            if (_yard != null || _feed != null || _sleep != null) return;   // (the yard games, the feeding game or the bedroom's games are up: their own Escape leaves them)
+            if (_yard != null || _feed != null || _sleep != null || _gather != null) return;   // (the yard games, the feeding game or the bedroom's games are up: their own Escape leaves them)
+            if (Time.frameCount == _gatherAt) return;   // (the press that closed GATHER isn't the house's too: Android's back)
             double now = Now;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
@@ -439,7 +484,7 @@ namespace SquishSquad.House.View
                 Leave(); return;
             }
             HandleInput(now);
-            if (_yard != null || this == null) return;
+            if (_yard != null || _gather != null || this == null) return;
             // PERF 2026-11-20 (webgame/patches.mjs safe / loop, app/menu.js SquishPerf.freeze): the house stands still
             // (creatures, clocks, fish...) while its Catalog book or its map covers the room; time doesn't run for it meanwhile
             bool frozen = _sim.Shop || _sim.Map;
@@ -754,6 +799,7 @@ namespace SquishSquad.House.View
         {
             if (_menuCam != null) _menuCam.enabled = true;
             if (_yard != null) Destroy(_yard.gameObject);
+            _gather?.Close();
             _sleep?.Close();
             _feed?.Close();
             _squad?.Destroy();

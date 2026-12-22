@@ -5,6 +5,8 @@
 //        a level played by a careful player (holds, lets go when the handle turns): <dir>/f-NNNN.svg every 33 ms
 //   dotnet run -c Release --project tools/unity/bedroom-test -- shots <dir>
 //        the flow's pages and moments of the game, one SVG each (<dir>/<name>.svg)
+//   dotnet run -c Release --project tools/unity/bedroom-test -- gather <dir>
+//        the house's GATHER THE SQUAD page (House/View/HouseGatherView.cs): checked by its taps, and drawn (Gather.cs)
 //   node tools/unity/bedroom-test/frames.mjs <dir> [scale]      draws them (PNG) and, for play, makes play.mp4
 using System;
 using System.Collections.Generic;
@@ -43,6 +45,7 @@ static partial class Program
             case "needs": return RigThread.Run(() => NeedShots(args[1], args[2]));
             case "bathmoves": return RigThread.Run(() => BathMoves(args[1]));
             case "bathmock": return RigThread.Run(() => BathMock(args[1]));
+            case "gather": return GatherShots(args[1]);
             case "bathart": return BathArt(args[1]);
             default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | button <room.png> <dir>"); return 2;
         }

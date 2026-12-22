@@ -26,6 +26,27 @@ in Unity yet, so check:
   channel playing, the Dance Club playing the groove
 - the beach and the yard games: how smooth they are on the phone
 
+## Gathering the squad: in the code (2026-12-22, branch `claude/epic-fermat-739goo`)
+
+The user's request: choose who lives in the house, up to 30 (it was the first 4 owned), and send most or all of them to
+a place on the map.
+
+- **GATHER** (gold, under the level chip on the house map) opens `House/View/HouseGatherView.cs` (pure C#;
+  `HouseGatherScreen.cs` in Unity): every owned creature as a card with its room or "Not here", ALL / NONE, the eight
+  rooms, SEND n HERE (those not living here move in) and MOVE OUT. After a send the house shows that room.
+- **The rules** (`House/HouseGather.cs`): at most 30, at least 1; the list is the save's `crew` (a save without it loads
+  the old 4). The Beach is a visit: they go home when you leave it. A crowd (over 4 in a room) is spread over the floor
+  and takes turns saying what it needs.
+- **The drawing** (`HouseSquadView.Crowd`): at most 4 live rigs in a room (`PerfLab houselive=N`), the selected one and
+  busy ones first; the rest are the Characters page's cut-outs, hopping as they walk and bouncing at a dance. A tapped
+  picture turns live. The live rig has its own node now: by the code, the shadow, name tag and bubble were placed twice.
+- Checked off Unity: `tools/unity/house-test -- gather` and `needs`; `tools/unity/bedroom-test -- gather <dir>` (taps and
+  pictures); all scripts compile against Unity's reference assemblies (but the known `FrameTiming` calls).
+- [ ] **In the Editor and on the A15:** GATHER on the map, 30 in the Dance Room (walking, a party, tapping a picture:
+  the swap to its rig), shadows and name tags in place. **Not measured yet** (`house.sh`): 4 in a room before / after,
+  then 30; 30 cut-outs are ~0.4 MB of texture each. If it's slow: `houselive=3`.
+- [ ] **Open:** needs drop as before for everyone living here, so 30 friends are a lot of care.
+
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 
 The user's request (2026-12-01): the bedroom's button top right opens a list of the bedroom's games, as the backyard's
