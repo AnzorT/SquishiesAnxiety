@@ -42,6 +42,7 @@
 //  it; it slides on once the ball is in or down, and the next ball comes then. Drawn once and moved (no markup made each frame).
 // v9 (2026-12-22, the user: 'a separate counter for them next to the regular counter ... that gives player extra coins'): baskets in a row
 //  are a combo (YG.combo, tools/unity/rig/yard-host.js): +2 coins at 3 in a row, +4 at 6, +8 at 10 and every 5 after; a miss ends it.
+// (2026-12-22, the user: 'I always see +6 ... remove it') a basket says Swish! or Nice!, no points: nothing on screen counts them during play.
 (function () {
   const go = () => { const YG = window.YardGames; if (!YG || !YG.add || !YG.cam) return setTimeout(go, 30); const { S, cl, lerp, r2, SFX } = YG;
   const ICON = '<svg viewBox="0 0 120 84" aria-hidden="true"><rect width="120" height="84" fill="#cfeaff"/><rect y="58" width="120" height="26" fill="#9fdc6e"/><path d="M14 84L36 58H84L106 84Z" fill="#d9d4cc"/>' +
@@ -50,7 +51,7 @@
     '<circle cx="34" cy="40" r="9" fill="#f07a2e"/><path d="M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5" stroke="#7a3410" stroke-width="1.2" fill="none"/></svg>';
   YG.add({ id: 'hoop', land: true, noScore: true, name: 'Hoop Shot', item: 'Basketball Hoop', color: '#ff9a4a', icon: ICON, stars: [30, 60, 100], coinK: 0.35,   // (no clock since 2026-12-15, the user: 3 hearts, a miss costs one; the top right counts the baskets made with a hoop icon, no coins pill)
     hint: 'Tap when the target turns green',
-    how: ['A red and white target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green: the ball flies to it! It keeps sliding, so keep shooting. Right in the middle = swish.', 'Swish 3, rim or bank 2. You have 3 hearts: a miss costs one. Three in a row = on fire, and a long combo wins extra coins!', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
+    how: ['A red and white target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green: the ball flies to it! It keeps sliding, so keep shooting. Right in the middle = swish.', 'A swish scores the most. You have 3 hearts: a miss costs one. Three in a row = on fire, and a long combo wins extra coins!', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
     make(ctx) {
       const { bg, W, H } = ctx, P0 = YG.cam(2.4, 1.9, 166, 112), G = 9.8, BR = 0.12, RR = 0.23, RT = 0.018, RY = 3.05, RZ = 5.0, BZ = 5.38, PZ = 5.72, BT = 4.0, SQY = BT - 1.07 * 0.5235, GZ = 7.6, DW = 4.2;
       // v4: the camera stands behind you and looks at the hoop from whichever spot round it you shoot from. toC turns a world point (x, z) into the
@@ -307,7 +308,7 @@
         tg.st = tNow; }
       function launch() { const b = held; held = null; b.S = thr.S; b.tl = thr.tL; b.fired = 0; b.fire = fire > 0 ? 1 : 0; b.missed = 0; balls.push(b); lastThrow = { tL: thr.tL, k: thr.k }; thr = null; nextAt = tNow + NEXT; }
       function basket(b) { made++; ctx.timer(String(made), 'hoop'); if (++atSpot >= 3) wantMove = true; const sw = b.S.swish; streak++; if (streak >= 3 && !fire) { fire = 1; ctx.toast('On fire!', W / 2, H * 0.34, '#ffb03a', true); SFX.win(); }
-        const pts = (sw ? 3 : 2) * (fire ? 2 : 1), c = P(hx, RY, RZ); ctx.add(pts, c[0], c[1] - 30, (sw ? 'Swish! +' : '+') + pts, sw ? '#8fe0ff' : '#ffffff');
+        const pts = (sw ? 3 : 2) * (fire ? 2 : 1), c = P(hx, RY, RZ); ctx.add(pts, c[0], c[1] - 30, sw ? 'Swish!' : 'Nice!', sw ? '#8fe0ff' : '#ffffff');
         { const w = YG.combo ? YG.combo.hit(c[0], c[1]) : 0; if (w) { ctx.toast('Combo! +' + w, W * 0.8, H * 0.27, '#ffd84a'); if (streak !== 3) SFX.win(); } }   // (v9: the streak's own coins, Unity's host)
         ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80);
         }

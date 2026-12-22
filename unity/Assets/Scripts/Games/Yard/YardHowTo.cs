@@ -23,7 +23,7 @@ namespace SquishSquad.Games.Yard
             {
                 case "hoop": return new[]
                 {
-                    new[] { Step("A target slides across the hoop", id, 1, HoopTarget), Step("Tap when it turns green", id, 2, HoopTap), Step("Swish: 3. Rim or board: 2", id, 3, HoopSwish) },
+                    new[] { Step("A target slides across the hoop", id, 1, HoopTarget), Step("Tap when it turns green", id, 2, HoopTap), Step("Right in the middle: a swish!", id, 3, HoopSwish) },
                     new[] { Step("A miss: a heart gone", id, 4, HoopMiss), Step("In a row: on fire, and extra coins!", id, 5, HoopFire), Step("Every 3 baskets: a new spot", id, 6, HoopSpot) },
                 };
                 case "dunk": return new[]
@@ -140,7 +140,7 @@ namespace SquishSquad.Games.Yard
         // ---- Hoop Shot (the hoop on the drive, the cat under it) ---------------------------------------------------------
         static void HoopTarget(UiSvg s) => ToAndFro(s, 80, 21, 9);
         static void HoopTap(UiSvg s) { HowToArt.Badge(s, 106, 12, true, 6); HowToArt.Hand(s, 128, 42, 28, -10, true); }
-        static void HoopSwish(UiSvg s) { HowToArt.Chip(s, 140, 14, "SWISH +3", 10, HowToArt.Green); HowToArt.Sparkle(s, 112, 36, 5); HowToArt.Sparkle(s, 68, 30, 4); }
+        static void HoopSwish(UiSvg s) { HowToArt.Chip(s, 140, 14, "SWISH!", 10, HowToArt.Green); HowToArt.Sparkle(s, 112, 36, 5); HowToArt.Sparkle(s, 68, 30, 4); }
         static void HoopMiss(UiSvg s) { HowToArt.Badge(s, 132, 70, false, 7); Lost(s, 158, 92); }
         static void HoopFire(UiSvg s) { HowToArt.Chip(s, 140, 16, "ON FIRE!", 11, "#ff5a1f"); ParkHowTo.Coins(s, 140, 44, 8); HowToArt.Sparkle(s, 100, 46, 5); HowToArt.Sparkle(s, 78, 56, 4); }
         static void HoopSpot(UiSvg s)

@@ -7,11 +7,11 @@ namespace SquishSquad.Creatures.Js.Gen
     public static class S_yg_hoop_js
     {
 
-        // moveMs (yg-hoop.js:328), called directly
+        // moveMs (yg-hoop.js:329), called directly
         static double H1265(double a0_1267, double a1_1266) { return Round((700D + (((14D * System.Math.Abs((a1_1266 - a0_1267))) * 180D) / System.Math.PI))); }
-        // eo (yg-hoop.js:64), called directly
+        // eo (yg-hoop.js:65), called directly
         static double H1313(double u_1314) { return (1D - ((1D - u_1314) * (1D - u_1314))); }
-        // ei (yg-hoop.js:64), called directly
+        // ei (yg-hoop.js:65), called directly
         static double H1667(double u_1403) { return (u_1403 * u_1403); }
         static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
@@ -191,7 +191,7 @@ r2_20 = _t28; }
 { V _t29 = Get(_t24, "SFX");
 SFX_21 = _t29; } }
 ICON_22 = ((V)(string.Concat("<svg viewBox=\"0 0 120 84\" aria-hidden=\"true\"><rect width=\"120\" height=\"84\" fill=\"#cfeaff\"/><rect y=\"58\" width=\"120\" height=\"26\" fill=\"#9fdc6e\"/><path d=\"M14 84L36 58H84L106 84Z\" fill=\"#d9d4cc\"/>", "<rect x=\"57\" y=\"22\" width=\"5\" height=\"40\" rx=\"2\" fill=\"#3a3a44\"/><rect x=\"38\" y=\"8\" width=\"44\" height=\"28\" rx=\"3\" fill=\"#fff\" stroke=\"#e8483c\" stroke-width=\"2.5\"/><rect x=\"51\" y=\"18\" width=\"18\" height=\"12\" fill=\"none\" stroke=\"#e8483c\" stroke-width=\"2\"/>", "<ellipse cx=\"60\" cy=\"34\" rx=\"10\" ry=\"3\" fill=\"none\" stroke=\"#f07a2e\" stroke-width=\"2.4\"/><path d=\"M51 35L54 46H66L69 35M55 35L57 46M65 35L63 46M60 35V46\" stroke=\"#fff\" stroke-width=\"1.2\" fill=\"none\"/>", "<circle cx=\"34\" cy=\"40\" r=\"9\" fill=\"#f07a2e\"/><path d=\"M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5\" stroke=\"#7a3410\" stroke-width=\"1.2\" fill=\"none\"/></svg>")));
-InvokeC(YG_16, "add", ref _mc1693[141], NewObj(12).Put("id", ((V)("hoop"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Hoop Shot"))).Put("item", ((V)("Basketball Hoop"))).Put("color", ((V)("#ff9a4a"))).Put("icon", ICON_22).Put("stars", Arr(((V)(30D)), ((V)(60D)), ((V)(100D)))).Put("coinK", ((V)(0.35))).Put("hint", ((V)("Tap when the target turns green"))).Put("how", Arr(((V)("A red and white target slides across the hoop. It turns GREEN when a shot would go in.")), ((V)("Tap anywhere while it's green: the ball flies to it! It keeps sliding, so keep shooting. Right in the middle = swish.")), ((V)("Swish 3, rim or bank 2. You have 3 hearts: a miss costs one. Three in a row = on fire, and a long combo wins extra coins!")), ((V)("Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!")))).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
+InvokeC(YG_16, "add", ref _mc1693[141], NewObj(12).Put("id", ((V)("hoop"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Hoop Shot"))).Put("item", ((V)("Basketball Hoop"))).Put("color", ((V)("#ff9a4a"))).Put("icon", ICON_22).Put("stars", Arr(((V)(30D)), ((V)(60D)), ((V)(100D)))).Put("coinK", ((V)(0.35))).Put("hint", ((V)("Tap when the target turns green"))).Put("how", Arr(((V)("A red and white target slides across the hoop. It turns GREEN when a shot would go in.")), ((V)("Tap anywhere while it's green: the ball flies to it! It keeps sliding, so keep shooting. Right in the middle = swish.")), ((V)("A swish scores the most. You have 3 hearts: a miss costs one. Three in a row = on fire, and a long combo wins extra coins!")), ((V)("Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!")))).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
 MC[] _mc1355 = _mc;
 IC[] _ic1389 = _ic;
 V bg_38 = default;
@@ -1691,7 +1691,7 @@ InvokeC(SFX_21, "win", ref _mc1179[95]);
 }
 pts_1177 = ((Truthy(sw_1176) ? 3D : 2D) * (NumTruthy(fire_106) ? 2D : 1D));
 c_1178 = CallT(P_58, V.Undef, hx_90, ((V)(RY_46)), ((V)(RZ_47)));
-Invoke(ctx_37, "add", ((V)(pts_1177)), c_1178.Get(0), ((V)((ToNum(c_1178.Get(1)) - 30D))), ((V)(JsStrBuf.Begin().S((Truthy(sw_1176) ? "Swish! +" : "+")).N(pts_1177).End())), ((V)((Truthy(sw_1176) ? "#8fe0ff" : "#ffffff"))));
+Invoke(ctx_37, "add", ((V)(pts_1177)), c_1178.Get(0), ((V)((ToNum(c_1178.Get(1)) - 30D))), ((V)((Truthy(sw_1176) ? "Swish!" : "Nice!"))), ((V)((Truthy(sw_1176) ? "#8fe0ff" : "#ffffff"))));
 {
 V w_1181 = default;
 w_1181 = (Truthy(GetC(YG_16, "combo", ref _ic1180[204])) ? InvokeC(GetC(YG_16, "combo", ref _ic1180[203]), "hit", ref _mc1179[96], c_1178.Get(0), c_1178.Get(1)) : ((V)(0D)));
