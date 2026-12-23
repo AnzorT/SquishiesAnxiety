@@ -30,6 +30,8 @@ namespace SquishSquad.Ui.Screens
         public float Opacity = 1;
         /// <summary>Cut to a rounded box (screen dp: x, y, w, h, its corners' radius); null: not.</summary>
         public float[] Clip;
+        /// <summary>Not null: a countdown border (Ui/Sweep): Svg is the whole border, its spent part the shader's.</summary>
+        public Sweep Sweep;
         /// <summary>Not an SVG: a slot the host fills (the live creature), at Transform, W x H.</summary>
         public bool Slot;
         /// <summary>With Slot: whose rig (null: Mittens, the slot's first use). A new key mounts that creature.</summary>

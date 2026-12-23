@@ -270,7 +270,7 @@
       function scored(o) { o.sway = 1; made++; const smoothNow = !o.touched, sx = X(o.x), sy = o.y * s;
         if (smoothNow) { smooth++; const m = multOf(smooth); if (m > mult) { mult = m; setTimeout(() => ctx.toast('Double coins!', W / 2, H * 0.24, '#ffe36e', true), 250); }
           ctx.toast(mult > 1 ? 'Smooth!' : 'Smooth ' + smooth + '/3', sx, sy - 40, '#9dffb0'); ctx.burst(sx, sy, 'star', 10, { v: 110, life: 0.6, g: 160 }); }
-        const got = COIN * mult; coins += got; spawnCoins(sx, sy, got);
+        if (YG.pay) YG.pay.hit(mult > 1 ? 1 : 0, sx, sy - 68); const got = COIN * mult; coins += got; spawnCoins(sx, sy, got);
         SFX.swish(); setTimeout(SFX.score, 80); react('cheer', smoothNow);
         if (o.k === 1 && !real) { real = 1; setTimeout(() => ctx.toast('Real-size hoops now!', W / 2, H * 0.4, '#ffe36e'), 450); }
         if (made > bestRun) { bestRun = made; try { localStorage.setItem(LS + '.run', String(made)); } catch (e) {} }
@@ -285,7 +285,7 @@
       function die(o, why) { if (dead) return; dead = b.dead = true; phase = 'over'; SFX.miss(); ctx.toast(why, W / 2, H * 0.32, '#ffffff', true); react('sad'); ctx.hint('');
         finish(why, made + (made === 1 ? ' hoop' : ' hoops') + ' · best run ' + bestRun, 1900); }
       function champion(o) { won = true; b.dead = true; phase = 'over'; crown = true; try { localStorage.setItem(LS + '.crown', '1'); } catch (e) {}   // hoop 999: confetti, 999 golden coins and a crown it keeps
-        coins += 999; spawnCoins(X(o.x), o.y * s, 999); for (let i = 0; i < 5; i++) setTimeout(() => ctx.burst(rand(0.15, 0.85) * W, rand(0.15, 0.45) * H, 'confetti', 30, { v: 160, life: 1.4 }), 300 + i * 320);
+        coins += 999; if (YG.pay) YG.pay.hit(2); spawnCoins(X(o.x), o.y * s, 999); for (let i = 0; i < 5; i++) setTimeout(() => ctx.burst(rand(0.15, 0.85) * W, rand(0.15, 0.45) * H, 'confetti', 30, { v: 160, life: 1.4 }), 300 + i * 320);
         react('champ'); SFX.win(); setTimeout(SFX.win, 700); setTimeout(() => ctx.toast('THE GOLDEN HOOP!', W / 2, H * 0.3, '#ffe36e', true), 200);
         finish('Champion!', 'All 999 hoops! +999 golden coins, and your crown stays on.', 3400); }
       // ---------- the creature: dribbles at its side; a tap starts the throw (both paws take the ball at its chest, it crouches, pushes
@@ -374,7 +374,7 @@
         if (!tapped) ctx.hint(''); tapped = true; b.vy = -KICK; flapT = t; SFX.tap();
       }
       const api = {
-        start() { live = true; reset(); pill(); ctx.hint('Tap to throw!'); },
+        start() { live = true; reset(); if (YG.pay) YG.pay.start(ctx, [['hoop', 'hoops', 2], ['double hoop', 'double hoops', 4], ['golden hoop', 'golden hoops', 999]]); pill(); ctx.hint('Tap to throw!'); },
         update(dt) {
           if (!live) { t += dt; if (phase === 'dribble') dribble(dt); view(dt); return; }   // behind the intro: it dribbles
           t += dt; spd += (speedFor(target()) - spd) * Math.min(1, dt * 1.5);

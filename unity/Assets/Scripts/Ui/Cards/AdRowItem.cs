@@ -5,8 +5,8 @@
 // row is in). Watching a rewarded ad (Ui/AdHook through AdOffer's hooks; free with Remove Ads, dimmed while one loads) pays the round's coins once
 // more (AdOffer.Pay) and the coins line shows them doubled (IDoubles); then, or when the countdown runs out, it fades and
 // shrinks away (0.5 s) and the others close up. Off Unity there are no ads: it's free.
-// Speed (OPTIMIZATION.md): the face, the lip and the TV are drawn once; the TV and the button only move; the countdown is
-// its own small layer, drawn again only when its step changes (90 steps, ~15 a second), its markup kept per step.
+// Speed (OPTIMIZATION.md): the face, the lip, the TV and the countdown's border are drawn once; the TV and the button only
+// move, and the border's spent part is the shader's (Ui/Sweep, 2026-12-23; it was drawn again ~15 times a second).
 using System;
 using System.Collections.Generic;
 using SquishSquad.Anim;
@@ -53,7 +53,6 @@ namespace SquishSquad.Ui.Cards
     public sealed class AdRowItem : CardItem, IShrinks
     {
         public const double AdMs = 6000, GoneMs = 500, Wait = 400;
-        const int Steps = 90;
         readonly List<CardButton> _row;
         readonly int _adAt;
         readonly float _gap;
@@ -64,9 +63,8 @@ namespace SquishSquad.Ui.Cards
         readonly double _inAt;
         float _w, _want, _icon, _tvX, _tvY;
         double _t0 = double.NaN, _goneAt = double.NaN;
-        int _step = -1;
+        readonly Sweep _sweep = new Sweep();
         bool _free;
-        readonly Dictionary<int, string> _ringSvg = new Dictionary<int, string>();
 
         /// <summary>`row`: the other buttons, the ×2 put in at `adAt`; `inAt`: when the row has come in (ms after the card
         /// opens: the countdown starts Wait after it).</summary>
@@ -86,6 +84,9 @@ namespace SquishSquad.Ui.Cards
         public override IEnumerable<CardButton> Buttons => _row;
 
         bool Live => double.IsNaN(_goneAt) && !_offer.Used;
+        // (2026-12-23) it takes no tap till its row is in (inAt): the card finds a button by its place alone, so a tap still meant
+        // for the game hit the ×2 before it could be seen, and with Remove Ads the coins were doubled at once (as YardGameArt.AdTapMs)
+        bool In => !double.IsNaN(_t0) && Ticker.Default.Now >= _t0 - Wait;
 
         public override void Measure(float colW)
         {
@@ -111,7 +112,8 @@ namespace SquishSquad.Ui.Cards
             H = 0;
             foreach (var b in _row) H = Math.Max(H, b.H);
             W = n * _w + (n - 1) * _gap;
-            _ringSvg.Clear(); _step = -1;
+            _sweep.Set(_ad.Look.RingW, _ad.Look.RingH, 4, 3);
+            _ring.Set(_sweep.Ring(_ad.Look.RingW, _ad.Look.RingH), _ad.Look.RingW, _ad.Look.RingH, 2); _ring.Sweep = _sweep;
         }
 
         static TextStyle LabelOf(CardArt.ButtonLook l) => new TextStyle { Font = CardArt.Display, Size = l.Size };
@@ -122,22 +124,6 @@ namespace SquishSquad.Ui.Cards
             const string ring = "#8a4a00"; double k = icon / 64;
             return $"<g transform=\"translate(0 {UiSvg.F((float)(0.13 * icon))}) scale({UiSvg.F((float)k)})\"><path d=\"M22 6 L32 14 L42 4\" fill=\"none\" stroke=\"{ring}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" +
                 $"<rect x=\"3\" y=\"13\" width=\"58\" height=\"38\" rx=\"9\" fill=\"#ffffff\" stroke=\"{ring}\" stroke-width=\"5\"/><path d=\"M26 22 L42 32 L26 42 Z\" fill=\"#d88b29\" stroke=\"#d88b29\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g>";
-        }
-
-        // the countdown: the white band round the face, drained clockwise from the top's middle (track: the gold's dark)
-        string Ring(int step)
-        {
-            if (_ringSvg.TryGetValue(step, out var m)) return m;
-            var L = _ad.Look;
-            float i = 4, w = L.RingW - 2 * i, h = L.RingH - 2 * i, r = h / 2, mx = L.RingW / 2;
-            double per = 2 * (w - 2 * r) + Math.PI * 2 * r, left = 1 - step / (double)Steps;
-            string F(double v) => UiSvg.F((float)v);
-            string d = $"M{F(mx)} {F(i)} H{F(i + w - r)} A{F(r)} {F(r)} 0 0 1 {F(i + w - r)} {F(i + h)} H{F(i + r)} A{F(r)} {F(r)} 0 0 1 {F(i + r)} {F(i)} H{F(mx)}";
-            m = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(L.RingW)}\" height=\"{F(L.RingH)}\" viewBox=\"0 0 {F(L.RingW)} {F(L.RingH)}\">" +
-                $"<path d=\"{d}\" fill=\"none\" stroke=\"#c27a12\" stroke-width=\"3\"/>" +
-                (left > 0 ? $"<path d=\"{d}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-dasharray=\"{F(per * left)} {F(per + 2)}\"/>" : "") + "</svg>";
-            _ringSvg[step] = m;
-            return m;
         }
 
         /// <summary>How far it's gone (0..1, eased), at the clock's now.</summary>
@@ -166,7 +152,7 @@ namespace SquishSquad.Ui.Cards
 
         void Press()
         {
-            if (!Live) return;
+            if (!Live || !In) return;
             if (!_free && !AdOffer.NoAds && !AdOffer.Ready()) return;
             Action earned = () =>
             {
@@ -203,8 +189,7 @@ namespace SquishSquad.Ui.Cards
                 float k = (float)(1 - 0.4 * ge), ao = (float)(o * (1 - ge) * (ready || !Live ? 1 : 0.55));
                 var at = m * Affine.Translate(x - (float)(_w * ge / 2), 0) * Fx.About(_w, b.H, Affine.ScaleBy(k, k));
                 b.Place(at, ao);
-                int step = Live ? (int)Math.Round((1 - Math.Max(0, Math.Min(1, left))) * Steps) : Steps;
-                if (step != _step) { _step = step; _ring.Set(Ring(step), b.Look.RingW, b.Look.RingH, 2); }
+                _sweep.Left = Live ? (float)Math.Max(0, Math.Min(1, left)) : 0;
                 var whole = at * b.Press.Local(b.W, b.H);
                 _ring.Transform = whole; _ring.Opacity = ao;
                 _tv.Transform = whole * Affine.Translate(_tvX, _tvY) * _rock.Local(_icon, _icon);

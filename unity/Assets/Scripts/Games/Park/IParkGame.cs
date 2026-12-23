@@ -46,6 +46,22 @@ namespace SquishSquad.Games.Park
     /// results show "N unit", its coins are its own (CoinsFor), and its levels stop at MaxLevel (the run goes on there).</summary>
     /// <summary>A game whose world is drawn closer in (2026-12-13, Squish Elevator: 10% bigger, the user): View maps its
     /// world units to the yard's; touches go back through it too.</summary>
+    /// <summary>A game that says what a level up changes (the LEVEL n card's lines, 2026-12-20, the user: "in each level that we
+    /// level up we need to have a text that says what changed"). Without it the card says the game gets faster.</summary>
+    public interface IParkLevelNews
+    {
+        /// <summary>What reaching `level` changes, short lines a child reads (not the twist: its own card says it).</summary>
+        IList<string> LevelNews(int level);
+    }
+
+    /// <summary>A game whose level bar's size changes with the level (Hug It Out, 2026-12-20, the user: 5 hugs a level,
+    /// 7 from level 10, 9 from level 20). Without it, every level is PerLevel.</summary>
+    public interface IParkLevelSize
+    {
+        /// <summary>The successes `level`'s bar needs to reach the next level.</summary>
+        int PerLevelAt(int level);
+    }
+
     public interface IParkZoomed
     {
         Affine View { get; }
@@ -73,6 +89,10 @@ namespace SquishSquad.Games.Park
         string CountUnit { get; }
         /// <summary>The coins a run pays for `count`.</summary>
         int CoinsFor(long count);
+        /// <summary>The end card (2026-12-23, the user: "very simple to understand"): its big number ("11 hugs"), and what each thing
+        /// paid, a line each ("11 hugs × 2", 22), adding up to CoinsFor.</summary>
+        string CardCount { get; }
+        System.Collections.Generic.List<(string, int)> CardLines();
         /// <summary>The last level (0: no end).</summary>
         int MaxLevel { get; }
     }

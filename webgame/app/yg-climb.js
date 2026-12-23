@@ -44,7 +44,7 @@
     return wrapL(u, defs, b + L.body); };
   YG.add({ id: 'climb', land: true, noScore: true,   /* (no coins pill: the user, 2026-12-15) */ name: 'Hoop Climb', item: 'Basketball Hoop', color: '#46b4ff', icon: ICON, coinK: 1,
     hint: 'Tap anywhere to stop the target in the hoop',
-    how: ['A target sweeps left and right at the height of the next hoop up.', 'Tap anywhere to stop it: the ball is thrown to come down right where it stopped.', 'Every hoop you make is 2 coins. In the middle it swishes; near the rim the ball hits it, and the bounce decides.', 'The target speeds up as you climb. From 10 hoops the hoops slide: the ball still goes where you stopped the target, so stop it where the hoop will be!'],
+    how: ['A target sweeps left and right at the height of the next hoop up.', 'Tap anywhere to stop it: the ball is thrown to come down right where it stopped.', 'Every hoop you make is 2 coins. In the middle it goes in; near the rim the ball hits it, and the bounce decides.', 'The target speeds up as you climb. From 10 hoops the hoops slide: the ball still goes where you stopped the target, so stop it where the hoop will be!'],
     make(ctx) {
       const { bg, fg, W, H } = ctx, s = Math.min(H / VIEW, W / 400), LW = W / s, VH = H / s, X = x => x * s;
       let cam = 0; const Yy = y => (y - cam) * s;
@@ -89,7 +89,7 @@
         fill: 'none', stroke: '#7a3410', 'stroke-width': 1.3, 'stroke-linecap': 'round', opacity: 0.85 }, ballS);
       const me = ctx.creature(ctx.playerKey, { yaw: 0 }), KXc = LW / 2 + 150, KSZ = 118;   // your creature on the lawn, right of the middle, cheering you on
       // ---------- state ----------
-      let hoops, made, cur, coins, fly, climbed, swishes, dead, touched, t, cheerT, launched, acc, b, mk, settled, fly2 = [], live = false;
+      let hoops, made, cur, coins, fly, climbed, dead, touched, t, cheerT, launched, acc, b, mk, settled, fly2 = [], live = false;
       // the start (the user, 2026-12-15: 'like Bounce Dunk'): your creature dribbles on the lawn while the target already sweeps at the
       // first hoop; a tap stops it, the creature takes the ball up over its head and throws it there. phase: dribble, windup, play.
       // base: the first hoop (the camera holds on it until the ball's in); g0: the lawn the ball starts from (cur until the first hoop)
@@ -158,8 +158,8 @@
         if (b.y > cam + VH + 60) die(); }
       function land(o) { fly = false; o.sway = 1;
         if (o === cur || o.y > cur.y) { cur = o; newMarker(); return; }   // back into its own hoop: go again
-        const swish = !touched, sx = X(o.x), sy = Yy(o.y); coins += COIN; climbed++; cur = o; cheerT = t; if (swish) swishes++;
-        ctx.toast(swish ? 'Swish!' : 'Nice!', sx, sy - 34, swish ? '#8fe0ff' : '#ffffff'); spawnCoins(sx, sy, COIN); if (swish) ctx.burst(sx, sy, 'star', 8, { v: 100, life: 0.5, g: 160 });
+        const sx = X(o.x), sy = Yy(o.y); coins += COIN; climbed++; if (YG.pay) YG.pay.hit(0, sx, sy - 34); cur = o; cheerT = t;
+        /* (no word and no swishes counted: both paid the same 2 coins - the user, 2026-12-23, as Hoop Shot) */ ctx.burst(sx, sy, 'star', 8, { v: 100, life: 0.5, g: 160 }); spawnCoins(sx, sy, COIN);
         SFX.swish(); setTimeout(SFX.score, 80);
         const keep = hoops.filter(h => h.y <= o.y + 40); hoops.filter(h => !keep.includes(h)).forEach(dropHoop); hoops = keep;
         addHoops(); newMarker(); pill(); if (climbed === 10) setTimeout(() => ctx.toast('The hoops start to slide!', W / 2, H * 0.3, '#ffe36e', true), 400); }
@@ -168,7 +168,7 @@
         for (let i = 0; i < n; i++) { const g = S('g', { visibility: 'hidden' }, coinsL); S('circle', { r: 7, fill: '#ffd84a', stroke: '#e09a14', 'stroke-width': 1.6 }, g); S('circle', { r: 4.2, fill: 'none', stroke: '#f2b42a', 'stroke-width': 1.2 }, g); S('ellipse', { cx: -2.2, cy: -2.6, rx: 2, ry: 1.2, fill: '#ffffff', opacity: 0.6 }, g);
           fly2.push({ g, sx: sx + rand(-10, 10), sy: sy + rand(-4, 4), tx, ty, t: -i * 0.1, d: 0.6 }); } }
       function die() { if (dead) return; dead = true; fly = false; SFX.miss(); settled = true; ctx.setScore(coins); ctx.hint('');
-        ctx.finish({ title: 'Missed!', sub: climbed + (climbed === 1 ? ' hoop · ' : ' hoops · ') + swishes + (swishes === 1 ? ' swish' : ' swishes'), delay: 800 }); }
+        ctx.finish({ title: 'Missed!', sub: climbed + (climbed === 1 ? ' hoop' : ' hoops'), delay: 800 }); }
       // ---------- drawing this frame ----------
       function view(dt) {
         YG.set(clouds, 'transform', 'translate(0 ' + r2(((-cam * 0.6 * s) % CT + CT) % CT - CT) + ')');
@@ -206,12 +206,12 @@
           p.g.setAttribute('visibility', 'visible'); p.g.setAttribute('transform', 'translate(' + r2(x) + ' ' + r2(y) + ') scale(' + r2(k * Math.max(0.15, Math.abs(w))) + ' ' + r2(k) + ')'); } }
       // ---------- the round ----------
       function reset() { if (hoops) hoops.forEach(dropHoop); fly2.forEach(p => p.g.remove()); fly2 = [];
-        const h0 = mkHoop(LW / 2 - 150, 380, 0); hoops = [h0]; made = 1; cur = h0; coins = 0; climbed = 0; swishes = 0; dead = false; fly = false; touched = false; t = 0; cheerT = -9; launched = false; acc = 0; settled = false;
+        const h0 = mkHoop(LW / 2 - 150, 380, 0); hoops = [h0]; made = 1; cur = h0; coins = 0; climbed = 0; dead = false; fly = false; touched = false; t = 0; cheerT = -9; launched = false; acc = 0; settled = false;
         b = { x: h0.x, y: h0.y + 9, vx: 0, vy: 0, rot: 0 }; addHoops(); cam = h0.y - VH * AT;
         base = h0; g0 = { x: KXc, y: KY }; cur = g0; phase = 'dribble'; kst = 'dribble'; kt = 0; dribU = 0; wind = null; b.x = rigAt(86, 0)[0]; b.y = KY - RB;
         newMarker(); view(0); }
       const api = {
-        start() { live = true; reset(); pill(); ctx.hint('Tap anywhere to stop the target in the hoop!'); },   // (it dribbles; the tap throws into the first hoop)
+        start() { live = true; reset(); if (YG.pay) YG.pay.start(ctx, [['hoop', 'hoops', 2]]); pill(); ctx.hint('Tap anywhere to stop the target in the hoop!'); },   // (it dribbles; the tap throws into the first hoop)
         update(dt) { t += dt; kt += dt; if (kst === 'throw' && kt > 0.45) kst = 'watch';
           if (phase === 'dribble' || phase === 'windup') dribble(dt);
           if (live) { mk.t += dt;
@@ -228,7 +228,7 @@
         down, key(k, dn) { if (k === ' ' || k === 'Enter') { if (dn) down(); return true; } return false; },
         timeUp() {}, celebrate() {}, destroy() { fly2.forEach(p => p.g.remove()); },
         // test hooks: the state, a throw's flight time to a target at x, a tap
-        _st: () => { const o = next(); return { climbed, coins, swishes, dead, fly, mk: { x: mk.x, dir: mk.dir, stop: mk.stop }, speed: speed(), range: range(), o: o ? { x: o.x, y: o.y, vx: o.vx } : null, b: { x: b.x, y: b.y }, cam }; },
+        _st: () => { const o = next(); return { climbed, coins, dead, fly, mk: { x: mk.x, dir: mk.dir, stop: mk.stop }, speed: speed(), range: range(), o: o ? { x: o.x, y: o.y, vx: o.vx } : null, b: { x: b.x, y: b.y }, cam }; },
         _T: tx => { const o = next(); if (!o) return 0; const top = Math.min(b.y, o.y) - APEX, vy = -Math.sqrt(2 * G * (b.y - top)); return -vy / G + Math.sqrt(2 * (o.y - top) / G); }, _tap: () => down(),
       };
       reset(); return api;

@@ -31,6 +31,33 @@ static class AdCards
         AdOffer.Pay = n => paid += n;
         AdOffer.AdsFree = () => false; AdOffer.Ready = () => true; AdOffer.NoAds = true;
         int bad = 0;
+        // (2026-12-23) a finger tapping where the ×2 comes in, over and over from the card's first frame, as one still busy with the game:
+        // the first tap that pays must be one the player can see the button for (it was the first one, ~16 ms in)
+        foreach (var name in new[] { "result", "over" })
+        {
+            (Ticker tk, ICardView view, AdRowItem row) Open()
+            {
+                var tk = new Ticker(0); Ticker.Default = tk;
+                var before = new XpLevel(4, 40, 120); var after = new XpLevel(4, 70, 120);
+                if (name == "over")
+                {
+                    var b = SdBlitzCards.Over(832, 384, new SdBlitzCards.OverResult { Cleared = 7, Best = 9, Coins = 60, Xp = 20, Before = before, After = after }, Noop, Noop, "round");
+                    b.Show(); return (tk, b, b.Items.OfType<AdRowItem>().Single());
+                }
+                var c = SortCards.ResultCard(832, 384, new SortCards.Result { Stars = 2, Coins = 45, Xp = 30, Before = before, After = after }, false, Noop, Noop, Noop, new[] { "acorn", "aeroswift", "aurora" });
+                c.Show(); c.Go(); return (tk, new CardView(c), c.Items.OfType<AdRowItem>().Single());
+            }
+            var (t0, v0, r0) = Open();
+            while (t0.Now < 3000) t0.Tick(t0.Now + 16);
+            v0.Update();
+            var x2 = r0.Buttons.Single(b => b.Look.Label == "×2"); var at = (x: -1f, y: -1f);
+            for (float y = 0; y < 384 && at.x < 0; y += 4) for (float x = 0; x < 832; x += 4) if (x2.Hit(x + 30, y + 14) && x2.Hit(x, y)) { at = (x + 30, y + 14); break; }
+            var (t1, v1, _) = Open(); paid = 0;
+            while (t1.Now < 4000 && paid == 0) { t1.Tick(t1.Now + 16); v1.Update(); v1.Down(at.x, at.y); v1.Up(at.x, at.y); }
+            bool okTap = paid > 0 && t1.Now >= 1000;
+            if (!okTap) bad++;
+            Console.WriteLine($"{name}: tapping at {at.x:0},{at.y:0} from the start, the ×2 pays {t1.Now:0} ms in {(okTap ? "ok" : "WRONG: too early")}");
+        }
         foreach (var name in new[] { "result", "result-last", "over" })
             foreach (bool dbl in new[] { false, true })
             {

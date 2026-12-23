@@ -24,6 +24,8 @@ public static partial class Program
     public static int Main(string[] args)
     {
         SquishSquad.Games.Park.SqueezeGame.TestRunner = Environment.GetEnvironmentVariable("VRUNNER");
+        // (the level's and the twist's cards wait for GOT IT! in the app: here they close by themselves, as they used to)
+        ParkGameView.TestAutoCloseMs = 2600;
         // BANNER=1: the banner ad's room kept under the results card (2026-12-16: AdHook.BannerRoom)
         if (Environment.GetEnvironmentVariable("BANNER") == "1") AdHook.BannerAllowed = () => true;
         var opts = new JsonSerializerOptions { IncludeFields = true };
@@ -32,13 +34,15 @@ public static partial class Program
         ParkRoster.Ar = ParkRoster.ParseAr(File.ReadAllText(Res("Squishdoku/bodies.json")));
         ParkRoster.Walk = new SquishSquad.House.HouseWalk(File.ReadAllText(Res("House/walk.json"))) { Rand = () => 0.5 };
         string dir = args.Length > 1 ? args[1] : "park-shots";
-        if (args.Length > 0 && args[0] == "alloc") { Alloc("null"); foreach (var id in ParkGames.Ids) Alloc(id); return 0; }
+        if (args.Length > 0 && args[0] == "alloc") { if (args.Length > 2) { foreach (var id in args.Skip(2)) Alloc(id); return 0; } Alloc("null"); foreach (var id in ParkGames.Ids) Alloc(id); return 0; }   // alloc x [game ...]
         // strip <dir> <game> <from frame> <frames> <every>: the world alone, a few frames in a row (to look at motion)
         if (args.Length > 5 && args[0] == "strip") { Directory.CreateDirectory(dir); Strip(args[2], dir, int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0; }
         // video <dir> <game> <seconds>: 30 frames a second of the whole screen (how-to, then a bot playing), for ffmpeg
         if (args.Length > 3 && args[0] == "video") { Directory.CreateDirectory(dir); Video(args[2], dir, double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
         if (args.Length > 1 && args[0] == "twists") { Directory.CreateDirectory(dir); Twists(dir); return 0; }
         if (args.Length > 1 && args[0] == "howtos") { Directory.CreateDirectory(dir); HowTos(dir); return 0; }
+        if (args.Length > 3 && args[0] == "yhowseq") { Directory.CreateDirectory(dir); YardHowSeq(dir, args[2], double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
+        if (args.Length > 1 && args[0] == "yhowtos") { Directory.CreateDirectory(dir); HowTos(dir, true); return 0; }
         if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
         if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
         if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }
@@ -60,6 +64,8 @@ public static partial class Program
     static double _now;
     static AllocSampler _sampler;
 
+    // (GOODS=n: the bot plays well for n seconds, not 5 minutes)
+    static readonly int GoodS = int.TryParse(Environment.GetEnvironmentVariable("GOODS"), out int gs) ? gs : 300;
     static int Play(string id, string dir)
     {
         int bad = 0;
@@ -77,23 +83,28 @@ public static partial class Program
         foreach (var p in game.Pictures) if (Pic(p) == null) { Console.WriteLine($"  {id}: missing picture {p}"); bad++; }
         Frames(v, 20);
         Shot(v, dir, id + "-intro");
-        // HOW TO PLAY's pictures (the sheet's button), then closed
-        if (v.TestHowTo()) { Frames(v, 50); Shot(v, dir, id + "-howto"); v.Back(); Frames(v, 30); }
+        // (2026-12-20) HOW TO PLAY's pictures up by themselves over the game, no sheet; GOT IT! starts the run
+        Frames(v, 50); Shot(v, dir, id + "-howto");
+        if (v.Phase != "intro") { Console.WriteLine($"  {id}: opened in {v.Phase}, not on HOW TO PLAY"); bad++; }
         v.Play();
+        if (v.Phase != "play") { Console.WriteLine($"  {id}: GOT IT! left it in {v.Phase}"); bad++; }
         var rng = new Random(3);
-        var seen = new HashSet<int>(); int frames = 0; bool twistShot = false, lv2 = false;
+        var seen = new HashSet<int>(); int frames = 0, comboAt = -1; bool twistShot = false, lv2 = false;
         double maxMs = 0;
         var sw = new System.Diagnostics.Stopwatch();
         int stores = 0; if (Environment.GetEnvironmentVariable("SLOW") == "1") ParkCanvas.DebugStore = k => { if (++stores % 1500 == 0) Console.WriteLine($"  {stores} drawings made (frame {frames})"); };
         // the bot plays well for a while (the levels and their twists), then stops (the hearts go)
         while (v.Phase != "result" && frames < 60 * 60 * 8)
         {
-            bool good = frames < 60 * 60 * 5;
+            bool good = frames < 60 * GoodS;
             if (v.Phase == "play" && !v.TwistUp) Bot(id, game, v, rng, frames, good);
             if (v.TwistUp && !twistShot && v.Run.Level >= 2) { Frames(v, 30); Shot(v, dir, id + "-twist"); twistShot = true; }
             sw.Restart(); Frames(v, 1); sw.Stop(); if (sw.Elapsed.TotalMilliseconds > 30 && Environment.GetEnvironmentVariable("SLOW") == "1") Console.WriteLine($"  slow frame {frames}: {sw.Elapsed.TotalMilliseconds:0} ms, level {v.Run.Level}, twist card {v.TwistUp}"); maxMs = Math.Max(maxMs, sw.Elapsed.TotalMilliseconds);
             frames++;
             seen.Add(v.Run.Level);
+            // (the combo's second win, its coins on their way to the counter)
+            if (v.Run.Combo != null && v.Run.Combo.Id == 2 && comboAt < 0) comboAt = frames;
+            if (comboAt > 0 && frames == comboAt + 22) Shot(v, dir, id + "-combo");
             if (frames == 60 * 12) { Shot(v, dir, id + "-play"); v.Back(); Frames(v, 40); Shot(v, dir, id + "-leave"); v.Back(); Frames(v, 30); }
             if (!lv2 && v.Run.Level >= 3 && !v.TwistUp) { Frames(v, 90); Shot(v, dir, id + "-level3"); lv2 = true; }
         }
@@ -112,6 +123,13 @@ public static partial class Program
         Shot(v, dir, id + "-result-x2");
         if (doubled != coins) { Console.WriteLine($"  {id}: the ×2 paid {doubled}, not {coins}"); bad++; }
         Console.WriteLine($"{id}: {frames / 60.0:0}s, level {v.Run.Level}, score {v.Run.Score}, hearts {v.Run.Hearts}, coins {coins}, slowest frame {maxMs:0.0} ms (off the phone)");
+        // (2026-12-23) the card's lines, with the combo's, add up to the coins paid
+        if (game is IParkCounted pcl)
+        {
+            int sum = v.Run.Combo?.Coins ?? 0; var ls = new List<string>(); foreach (var (label, n) in pcl.CardLines()) { sum += n; ls.Add(label + " = " + n); }
+            Console.WriteLine($"  {id}: {pcl.CardCount} | {string.Join(", ", ls)}, combo {v.Run.Combo?.Coins ?? 0}: {sum}");
+            if (sum != coins) { Console.WriteLine($"  {id}: its lines say {sum}, it paid {coins}"); bad++; }
+        }
         if (v.Phase != "result") { Console.WriteLine($"  {id}: no results card"); bad++; }
         if (v.Run.Level < 3) { Console.WriteLine($"  {id}: the bot didn't reach level 3"); bad++; }
         return bad;
@@ -131,10 +149,11 @@ public static partial class Program
         long a0 = GC.GetAllocatedBytesForCurrentThread();
         bool onlyDraw = Environment.GetEnvironmentVariable("DRAWONLY") == "1";
         if (onlyDraw) Measured.Sample = on => _sampler.On = on; else _sampler.On = true;
-        for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); Frames(v, 1); }
+        var each = new List<long>(600);
+        for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); long f0 = GC.GetAllocatedBytesForCurrentThread(); Frames(v, 1); each.Add(GC.GetAllocatedBytesForCurrentThread() - f0); }
         _sampler.On = false;
         long a1 = GC.GetAllocatedBytesForCurrentThread();
-        Console.WriteLine($"{id}: {(a1 - a0) / 600.0 / 1024:0.0} KB of garbage a frame (its step {game.StepBytes / 600.0 / 1024:0.0}, its draw {game.DrawBytes / 600.0 / 1024:0.0})");
+        Console.WriteLine($"{id}: {(a1 - a0) / 600.0 / 1024:0.0} KB of garbage a frame (its step {game.StepBytes / 600.0 / 1024:0.0}, its draw {game.DrawBytes / 600.0 / 1024:0.0}); a usual frame {each.OrderBy(x => x).ElementAt(300) / 1024.0:0.0}, the biggest {each.Max() / 1024.0:0}");
         if (Environment.GetEnvironmentVariable("TYPES") == "1") _sampler.Print();
         if (Environment.GetEnvironmentVariable("STORES") == "1")
         {
@@ -290,12 +309,15 @@ public static partial class Program
     {
         _now = 1000;
         var game = ParkGames.Make(id);
-        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 2024 };
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 2024, AdReady = () => true, ShowAd = back => back() };
+        // (the HOW TO PLAY card's motions run on Ticker.Default, as Play's do: without it the card never came in)
+        _tk = new SquishSquad.Anim.Ticker(_now); SquishSquad.Anim.Ticker.Default = _tk;
         v.Open();
         int n = 0;
         void Out() { Shot(v, dir, $"f{n++:00000}"); }
         // the how-to sheet for 2.5 s, then PLAY
-        for (int f = 0; f < 150; f++) { Frames(v, 1); if (f % 2 == 0) Out(); }
+        int every0 = int.TryParse(Environment.GetEnvironmentVariable("VEVERY"), out int ve0) ? ve0 : 2;
+        for (int f = 0; f < 240; f++) { Frames(v, 1); if (f % every0 == 0) Out(); }
         v.Play();
         // VLEVEL: start the run at that level (to show a later level's pace); VPAUSE=a-b: the bot stops helping from
         // second a to b (to show worry growing, sweat, tears)
@@ -304,8 +326,24 @@ public static partial class Program
         if (vp != null) { var ab = vp.Split('-'); pa = double.Parse(ab[0], CultureInfo.InvariantCulture) * 60; pb = double.Parse(ab[1], CultureInfo.InvariantCulture) * 60; }
         var rng = new Random(3);
         int total = (int)(seconds * 60), drag = -1; double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        // VUNTIL=n (2026-12-21): the level and twist cards wait for GOT IT! as in the app, pressed 2.5 s after each comes
+        // up; the video ends 3 s after level n's card is closed. VEVERY: a frame kept every that many (2: 30 a second)
+        int until = int.TryParse(Environment.GetEnvironmentVariable("VUNTIL"), out int vu) ? vu : 0, every = int.TryParse(Environment.GetEnvironmentVariable("VEVERY"), out int ve) ? ve : 2;
+        if (until > 0) ParkGameView.TestAutoCloseMs = 0;
+        int cardFor = 0, endAt = -1;
         for (int f = 0; f < total; f++)
         {
+            if (until > 0 && (v.TwistUp || v.LevelCardUp > 0))
+            {
+                if (drag >= 0 && game is HugGame hg0) { hg0.Up(x1, y1); drag = -1; }
+                cardFor++;
+                var b = v.TestCardButton;
+                if (cardFor == 150) v.Down(b.x, b.y);
+                if (cardFor == 160) { v.Up(b.x, b.y); cardFor = 0; if (v.Run.Level >= until) endAt = f + 180; }
+                Frames(v, 1); if (f % every == 0) Out();
+                continue;
+            }
+            if (endAt > 0 && f >= endAt) break;
             if (v.Phase == "play" && !v.TwistUp && !(f >= pa && f < pb))
             {
                 if (game is HugGame hg)
@@ -322,9 +360,12 @@ public static partial class Program
                 else Bot(id, game, v, rng, f, true);
             }
             Frames(v, 1);
-            if (f % 2 == 0) Out();
+            if (f % every == 0) Out();
             if (v.Phase == "result") break;
         }
+        // VEND=1: then the results card, 2.5 s of it, its ×2's ad watched, 3.5 s more
+        if (Environment.GetEnvironmentVariable("VEND") == "1" && v.Phase == "result")
+            for (int f = 0; f < 360; f++) { if (f == 150) v.TestDouble(); Frames(v, 1); if (f % every == 0) Out(); }
         Console.WriteLine($"{id}: {n} frames, level {v.Run.Level}, score {v.Run.Score}");
     }
 
@@ -412,12 +453,13 @@ public static partial class Program
     }
 
     // ---- HOW TO PLAY's pictures (ParkHowTo), every page's, one sheet a game: <dir>/<id>-pics.svg
-    static void HowTos(string dir)
+    // (yard: the backyard games' pictures, SquishSquad.Games.Yard.YardHowTo)
+    static void HowTos(string dir, bool yard = false)
     {
         const float PW = 260, PH = 170;
-        foreach (var id in ParkGames.Ids)
+        foreach (var id in yard ? new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" } : ParkGames.Ids)
         {
-            var pages = ParkHowTo.Pages(id); if (pages == null) continue;
+            var pages = yard ? SquishSquad.Games.Yard.YardHowTo.Pages(id) : ParkHowTo.Pages(id); if (pages == null) continue;
             var list = new List<ScreenPiece>(); int i = 0;
             foreach (var page in pages) foreach (var st in page)
             {
@@ -429,6 +471,33 @@ public static partial class Program
             sb.Append("</svg>");
             File.WriteAllText(Path.Combine(dir, id + "-pics.svg"), sb.ToString());
         }
+    }
+
+    // ---- a yard game's HOW TO PLAY pictures as the yard screen shows them (YardScreen.HowToFrame), alone on a clear frame
+    // the yard flow's size (2340 x 1080 px, 2.8125 px a dp), 15 a second: in, page 1, a swipe to page 2 halfway through
+    // `howMs`, GOT IT! at `howMs` and out. <dir>/h0000.svg..., laid over yard-test's flow frames by the caller.
+    static void YardHowSeq(string dir, string game, double howMs)
+    {
+        const double DPR = 2.8125; const int PXW = 2340, PXH = 1080;
+        var tk = new SquishSquad.Anim.Ticker(0); SquishSquad.Anim.Ticker.Default = tk;
+        var ov = new SquishSquad.Games.Shared.HowToOverlay("yard." + game, (float)(PXW / DPR), (float)(PXH / DPR), () => SquishSquad.Games.Yard.YardHowTo.Pages(game));
+        double now = 0, next = 1000.0 / 60; int n = 0; bool turned = false, closed = false;
+        var list = new List<ScreenPiece>();
+        ov.Show();
+        while (now < howMs + 600)
+        {
+            now += 1000.0 / 60; tk.Tick(now);
+            if (!turned && now >= howMs * 0.5) { turned = true; ov.Card.OnSwipe?.Invoke(1); }
+            if (!closed && now >= howMs) { closed = true; ov.Close(); }
+            list.Clear(); ov.AddPieces(list);
+            if (now < next) continue;
+            next += 1000.0 / 15;
+            var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{PXW}\" height=\"{PXH}\" viewBox=\"0 0 {PXW} {PXH}\"><g transform=\"scale({F(DPR)})\">");
+            Append(sb, list);
+            sb.Append("</g></svg>");
+            File.WriteAllText(Path.Combine(dir, $"h{n++:0000}.svg"), sb.ToString());
+        }
+        Console.WriteLine($"{game}: {n} frames");
     }
 
     // ---- composing a frame as Unity shows it
@@ -461,6 +530,13 @@ public static partial class Program
                 sb.Append($"<g transform=\"matrix({F(rm.A)} {F(rm.B)} {F(rm.C)} {F(rm.D)} {F(rm.E)} {F(rm.F)})\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}>{rb}</g>");
                 continue;
             }
+            // a solid colour stretched over its box (ScreenHost: UiPiece.SetColor; the cards' dims)
+            if (!p.Slot && p.Solid != null && p.Opacity > 0)
+            {
+                var sm = p.Transform;
+                sb.Append($"<rect width=\"{F(p.W)}\" height=\"{F(p.H)}\" fill=\"{p.Solid}\" transform=\"matrix({F(sm.A)} {F(sm.B)} {F(sm.C)} {F(sm.D)} {F(sm.E)} {F(sm.F)})\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}/>");
+                continue;
+            }
             if (p.Slot || (string.IsNullOrEmpty(p.Svg) && p.Picture == null) || p.Opacity <= 0) continue;
             string pre = "q" + (n++) + "-";
             string body;
@@ -469,7 +545,7 @@ public static partial class Program
                 var f = Pic(p.Picture);
                 body = f == null ? $"<rect width=\"{F(p.W)}\" height=\"{F(p.H)}\" fill=\"#f0f\"/>" : $"<image href=\"file://{f}\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/>";
             }
-            else body = p.Svg.Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
+            else body = (p.Sweep?.Now(p.W, p.H) ?? p.Svg).Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
             // a picture named inside markup (the yard model's coin, rays): the app finds it in Resources
             if (p.Picture == null) body = System.Text.RegularExpressions.Regex.Replace(body, "href=\"(?!#|file:|data:|http)([^\"]+)\"", mm => Pic(mm.Groups[1].Value) is string f2 ? $"href=\"file://{f2}\"" : mm.Value);
             if (p.Clip != null)

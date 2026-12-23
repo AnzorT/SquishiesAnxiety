@@ -59,6 +59,7 @@ namespace SquishSquad.Games.Yard.View
         public string Key, Svg;
         public double W, H, Margin, Opacity;
         public Affine M;
+        public Sweep Sweep;   // (a countdown border: Ui/Sweep)
     }
 
     public sealed class YardGameModel
@@ -86,6 +87,12 @@ namespace SquishSquad.Games.Yard.View
         /// PLAY on a sheet with choices opens the choosing screen (Picker) instead; its GO starts the game, its back orb
         /// returns to the sheet. Set by YardScreen; cleared as the intro ends.</summary>
         public bool Picking;
+        /// <summary>(2026-12-21, the user: the yard games open as the Game Park's do, no "let's play" screen) the intro is the
+        /// game itself behind a HOW TO PLAY card in the middle (dimmed under it), its GOT IT! starting the game (or opening
+        /// the choosing screen, on a game with choices): no poster (YardScreen leaves it out), the top bar shown.</summary>
+        public bool Popup = true;
+        /// <summary>(2026-12-21) HOW TO PLAY is the park's picture pages (YardHowTo, drawn by the screen): no text sheet.</summary>
+        public bool Pictures;
         /// <summary>The choosing screen's headings: the style row's ("Slide") and the length row's ("Run length").</summary>
         public string PickWhat = "Style", PickLen = "Run length";
         double _pickAt = -1e9;
@@ -156,7 +163,8 @@ namespace SquishSquad.Games.Yard.View
             bool intro = u.Phase == "intro";
             if (!Behind && !intro) Picking = false;
             if (!intro) { TopBar(o, u, now); Hint(o, u); Extras(o, u); Pad(o, u); Toasts(o, u, now); }
-            if (intro) { if (Picking && HasChoices(u)) Picker(o, u, now); else Sheet(o, u, now); NoteOn(o, now); }
+            else if (Popup) TopBar(o, u, now);
+            if (intro) { if (Picking && HasChoices(u)) Picker(o, u, now); else if (!(Popup && Pictures)) Sheet(o, u, now); NoteOn(o, now); }
             else if (u.Phase == "result") Result(o, u, now);
             return o;
         }
@@ -377,6 +385,7 @@ namespace SquishSquad.Games.Yard.View
                 o.Add(Svg("time|" + u.Time + u.Hurry + "|" + ic, pr - w, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts, 0, lead, ic); return s; }));
                 pr -= w + 1.6 * Cq;
             }
+            if (u.ComboN >= 0) pr = Combo(o, u, now, pr, cy - ph * 20 / 43, ph);
             if (!string.IsNullOrEmpty(u.Score))   // (none: Ping-Pong, its score its own plank; the user, 2026-12-15)
             {
                 string sc = u.Score;
@@ -435,6 +444,81 @@ namespace SquishSquad.Games.Yard.View
                 return s;
             }, 6));
         }
+
+        // ---- the combo's counter (2026-12-22, the user: "a separate counter for them next to the regular counter"): left of
+        // the counter, a wooden plaque with a flame, how many in a row and a bar filling towards the next coins; once it has won
+        // some, a coin and how many. Up from 2 in a row (or once it has coins). A win's coins fly to it from the hoop. Each
+        // part drawn once per change (a basket, a miss, coins landing) and only moved or faded between (OPTIMIZATION.md)
+        const double FlyMs = 620, FlyGap = 70; const int FlyMax = 8;
+        int _cbN, _cbId, _cbHad, _cbKN = -1, _cbKC, _cbKF; bool _cbUp; double _cbAt = -1e9, _cbHit = -1e9, _cbWon = -1e9, _cbLand = -1e9, _cbCut = -1e9; string _cbKey, _cbS; int _cbSN = -1; double _cbSW;
+        static readonly string[] FlyKeys = { "cbfly0", "cbfly1", "cbfly2", "cbfly3", "cbfly4", "cbfly5", "cbfly6", "cbfly7" };
+        double Combo(List<YardDraw> o, YardUi u, double now, double pr, double y, double ph)
+        {
+            if (!Behind)
+            {
+                if (u.ComboN > _cbN) _cbHit = now; else if (u.ComboN < _cbN && _cbN >= 2) _cbCut = now;
+                _cbN = u.ComboN;
+                if (u.ComboId < _cbId) { _cbHad = 0; _cbWon = -1e9; }   // (a new round)
+                else if (u.ComboId > _cbId) { _cbHad = u.ComboCoins - u.ComboWon; _cbWon = now; }
+                _cbId = u.ComboId;
+                bool up = u.ComboN >= 2 || u.ComboCoins > 0;
+                if (up != _cbUp) { _cbUp = up; _cbAt = now; }
+            }
+            double since = now - _cbAt, show = _cbUp ? Math.Min(1, since / 220) : 1 - Math.Min(1, since / 220);
+            if (show <= 0) return pr;
+            // the coins counted as the first of a win's lands
+            bool flying = now - _cbWon < FlyMs; int coins = flying ? _cbHad : u.ComboCoins;
+            if (coins > 0 && coins != _cbHad && !flying) { _cbLand = now; _cbHad = coins; }
+            double kd = ph / 43, frac = u.ComboTo > u.ComboFrom ? Math.Max(0, Math.Min(1, (u.ComboN - u.ComboFrom) / (double)(u.ComboTo - u.ComboFrom))) : 0;
+            bool on = u.ComboN > 0, money = u.ComboCoins > 0;
+            if (_cbKey == null || _cbKN != u.ComboN || _cbKC != (money ? coins : -1) || _cbKF != u.ComboFrom) { _cbKN = u.ComboN; _cbKC = money ? coins : -1; _cbKF = u.ComboFrom; _cbKey = "combo|" + _cbKN + "|" + _cbKC + "|" + _cbKF; }
+            const double TX = 44, TW = 44, CX = TX + TW + 8, CS = 24;   // dp: the words' left and width, the coin's left and size
+            // (its number and width made once a change, not every frame)
+            if (money && _cbSN != coins) { _cbSN = coins; _cbS = coins.ToString(CultureInfo.InvariantCulture); _cbSW = UiSvg.BoxWidth(_cbS, WoodText); }
+            string cs = money ? _cbS : null;
+            double cw = money ? CS + 4 + Math.Max(12, _cbSW) + 14 : 6, dw = CX + cw, w = dw * kd, x = pr - w;
+            // (a miss: a little shake as the streak goes)
+            double ct = now - _cbCut, sh = ct < 400 ? Math.Sin(ct / 26) * 0.9 * Cq * (1 - ct / 400) : 0;
+            var M = Affine.Translate(sh, 0) * About(x + w / 2, y + ph / 2, 0.7 + 0.3 * EaseOut(show));
+            int n = u.ComboN;
+            o.Add(Svg(_cbKey, x, y, w, ph, s =>
+            {
+                var d = new UiSvg((float)dw, 43);
+                Plaque(d, 0, 0, (float)dw, 40, 20);
+                var t = new TextStyle { Font = WoodText.Font, Size = WoodText.Size, LetterSpacing = WoodText.LetterSpacing, Color = on ? "#c23a00" : "#a07a55" };
+                float lb = UiSvg.LineBox(t);
+                d.Text("×" + n, (float)TX, (float)(16 - lb / 2), t, (float)TW, 0.5f);
+                d.Box((float)TX, 27.5f, (float)TW, 6.5f, new BoxStyle { Background = "#7a4e2c", Radius = 999 });
+                if (frac > 0) d.Box((float)TX + 1, 28.5f, (float)Math.Max(4.5, (TW - 2) * frac), 4.5f, new BoxStyle { Gradient = new[] { "#ffd84a", "#ff8a1e" }, Radius = 999 });
+                if (money) d.Text(cs, (float)(CX + CS + 4), (float)(20 - lb / 2), new TextStyle { Font = WoodText.Font, Size = WoodText.Size, LetterSpacing = WoodText.LetterSpacing, Color = WOOD_INK });
+                s.Raw(Nest(d.Markup, s.NewId("cb") + "-", $"scale({F(kd)})"));
+                return s;
+            }, 8, show, M));
+            // the flame: bumped by each one in a row, grey with none
+            double fs = 30 * kd, fx = x + 11 * kd, fy = y + 5 * kd;
+            o.Add(Svg(on ? "cbflame|1" : "cbflame|0", fx, fy, fs, fs, s => { s.Raw($"<g transform=\"scale({F(fs / 24)})\">{(on ? FLAME : FLAME_OUT)}</g>"); return s; }, 8, show, M * About(fx + fs / 2, fy + fs * 0.8, Bump(now - _cbHit, 0.4))));
+            double ccx = x + (CX + CS / 2) * kd, ccy = y + 20 * kd, cz = CS * kd;
+            if (money) o.Add(Svg("cbcoin", ccx - cz / 2, ccy - cz / 2, cz, cz, s => { s.Raw(CoinSvg(0, 0, cz)); return s; }, 8, show, M * About(ccx, ccy, Bump(now - _cbLand, 0.45))));
+            // a win's coins: out of the hoop one after another, up and over into the counter's coin
+            double ft = now - _cbWon;
+            if (ft < FlyMs + FlyGap * FlyMax && _cbId > 0)
+            {
+                double x0 = G.FX + G.FW * u.ComboX / 780, y0 = G.FY + G.FH * u.ComboY / 360, big = 7 * Cq;
+                for (int i = 0; i < Math.Min(FlyMax, u.ComboWon); i++)
+                {
+                    double p = (ft - i * FlyGap) / FlyMs; if (p <= 0 || p >= 1) continue;
+                    double e = p * p * (3 - 2 * p), px = x0 + (ccx - x0) * e, py = y0 + (ccy - y0) * e - Math.Sin(p * Math.PI) * 13 * Cq, z = Math.Min(1, p / 0.15) * (1 + (cz / big - 1) * e);
+                    o.Add(Svg(FlyKeys[i], 0, 0, big, big, s => { s.Raw(CoinSvg(0, 0, big)); return s; }, 8, 1, Affine.Translate(px, py) * Affine.ScaleBy(z, z) * Affine.Translate(-big / 2, -big / 2)));
+                }
+            }
+            return x - 1.6 * Cq;
+        }
+        // ygBump's shape: 1 -> 1 + a (40 %) -> 1 in .35 s
+        static double Bump(double ms, double a) { double b = ms / 350; if (b < 0 || b >= 1) return 1; double e = EaseOut(b); return e < 0.4 ? 1 + a * (e / 0.4) : 1 + a * (1 - (e - 0.4) / 0.6); }
+        const string FLAME_D = "M12.4 1.6 C13.2 5.4 19.6 8.6 19.6 15 C19.6 19.6 16.2 22.6 12 22.6 C7.8 22.6 4.4 19.6 4.4 15 C4.4 11.8 6 9.6 7.6 8 C7.8 9.8 8.6 10.8 9.6 11 C9.2 7.4 10.2 4 12.4 1.6 Z",
+            FLAME_IN = "M12.2 11.4 C12.8 13.4 15.6 14.6 15.6 17.6 C15.6 19.8 14 21.2 12 21.2 C10 21.2 8.4 19.8 8.4 17.6 C8.4 15.8 9.4 14.8 10.2 14 C10.4 14.8 10.8 15.2 11.2 15.2 C11 13.8 11.4 12.4 12.2 11.4 Z";
+        const string FLAME = "<path d=\"" + FLAME_D + "\" fill=\"#ff7a1a\" stroke=\"#4b3b22\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"" + FLAME_IN + "\" fill=\"#ffe36e\"/>",
+            FLAME_OUT = "<path d=\"" + FLAME_D + "\" fill=\"#d8c3a5\" stroke=\"#8d7658\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"" + FLAME_IN + "\" fill=\"#efe2cc\"/>";
 
         // the hint: bottom right (right 3cqh, bottom 2.6cqh, at most 44 % wide), Nunito 800 3.6cqh / 1.25, white with
         // its shadows, right-aligned lines
@@ -625,16 +709,23 @@ namespace SquishSquad.Games.Yard.View
             double tw = f.BoxWidth(T0, (float)px, (float)ls) - ls;   // (text-anchor middle: the advance less the last spacing)
             double x0 = x + w / 2 - tw / 2, base_ = y + size * 1.06 * Cq;
             var cols = FILLS.TryGetValue(fill, out var c) ? c : FILLS["gold"];
-            // (the gradient spans the text's box, its advance by the font's ascent and descent, as Chrome maps a text's
-            // objectBoundingBox paint)
-            double asc = f.Ascender * px / f.UnitsPerEm, desc = -f.Descender * px / f.UnitsPerEm;
-            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(base_ - asc)}\" x2=\"0\" y2=\"{F(base_ + desc)}\"><stop offset=\"0\" stop-color=\"{cols[0]}\"/><stop offset=\"0.5\" stop-color=\"{cols[1]}\"/><stop offset=\"1\" stop-color=\"{cols[2]}\"/></linearGradient>");
             string St(string col, double k) => $"stroke=\"{col}\" stroke-width=\"{F(k * f.UnitsPerEm)}\" stroke-linejoin=\"round\"";
             s.Open($"transform=\"translate(0 {F(size * 0.15 * Cq)})\"");
             s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#3f2412", St("#3f2412", 0.34));
             s.Close();
             s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, BROWN, St(BROWN, 0.34));
             s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#ffffff", St("#ffffff", 0.2));
+            Gradient(s, T0, x0, base_, px, ls, cols, id);
+        }
+
+        // letters with a top-to-bottom gradient of three colours, from x0 on the line `base_`
+        static void Gradient(UiSvg s, string T0, double x0, double base_, double px, double ls, string[] cols, string id)
+        {
+            var f = UiFont.Get(Fred); double tw = f.BoxWidth(T0, (float)px, (float)ls) - ls;
+            // (the gradient spans the text's box, its advance by the font's ascent and descent, as Chrome maps a text's
+            // objectBoundingBox paint)
+            double asc = f.Ascender * px / f.UnitsPerEm, desc = -f.Descender * px / f.UnitsPerEm;
+            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(base_ - asc)}\" x2=\"0\" y2=\"{F(base_ + desc)}\"><stop offset=\"0\" stop-color=\"{cols[0]}\"/><stop offset=\"0.5\" stop-color=\"{cols[1]}\"/><stop offset=\"1\" stop-color=\"{cols[2]}\"/></linearGradient>");
             // the gradient letters: a box painted with it, cut to the glyphs (a fill on the glyphs themselves would map the
             // gradient in each glyph's own flipped units)
             var clip = new UiSvg(1, 1); clip.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#000");
@@ -642,6 +733,21 @@ namespace SquishSquad.Games.Yard.View
             string glyphDefs = cm.Substring(ca, cb - ca).Replace("id=\"gl", "id=\"" + id + "gl"), glyphs = cm.Substring(cb + 7, cm.LastIndexOf("</svg>", StringComparison.Ordinal) - cb - 7).Replace("href=\"#gl", "href=\"#" + id + "gl");
             s.Def(glyphDefs + $"<clipPath id=\"{id}c\">{glyphs}</clipPath>");
             s.Raw($"<rect x=\"{F(x0 - px)}\" y=\"{F(base_ - asc - px)}\" width=\"{F(tw + 2 * px)}\" height=\"{F(asc + desc + 2 * px)}\" fill=\"url(#{id})\" clip-path=\"url(#{id}c)\"/>");
+        }
+
+        // (2026-12-23, the user: "the same color and style as the coin itself") a line in the coin's gold: its dark rim round the letters,
+        // a thin light edge inside it, then its gold top to bottom; `x` the left edge, `mid` the line's middle
+        static readonly string[] COIN_GOLD = { "#ffe79a", "#fdc33f", "#e8921a" };
+        const string COIN_RIM = "#8a4b0c", COIN_EDGE = "#fff3bf";
+        static double CoinTextW(string text, double px) => UiFont.Get(Fred).BoxWidth(text, (float)px, (float)(0.03 * px));
+        static void CoinText(UiSvg s, string text, double x, double mid, double px, string id)
+        {
+            var f = UiFont.Get(Fred); double ls = 0.03 * px, base_ = mid + 0.35 * px;
+            string St(string col, double k) => $"stroke=\"{col}\" stroke-width=\"{F(k * f.UnitsPerEm)}\" stroke-linejoin=\"round\"";
+            s.Open($"transform=\"translate(0 {F(0.07 * px)})\""); s.Glyphs(text, (float)x, (float)base_, Fred, (float)px, (float)ls, COIN_RIM, St(COIN_RIM, 0.2)); s.Close();
+            s.Glyphs(text, (float)x, (float)base_, Fred, (float)px, (float)ls, COIN_RIM, St(COIN_RIM, 0.2));
+            s.Glyphs(text, (float)x, (float)base_, Fred, (float)px, (float)ls, COIN_EDGE, St(COIN_EDGE, 0.06));
+            Gradient(s, text, x, base_, px, ls, COIN_GOLD, id);
         }
 
         /// <summary>(2026-12-12, the park's quick games: Games/Park) a name in the app's lettering (Title) on its own, `size`
@@ -699,10 +805,12 @@ namespace SquishSquad.Games.Yard.View
         void Sheet(List<YardDraw> o, YardUi u, double now)
         {
             var I = u.IntroSheet ?? new YardUi.Intro();
+            // (Popup: the game dimmed under the card, the whole frame: the park cards' dim)
+            if (Popup) o.Add(Svg("idim", G.FX, G.FY, G.FW, G.FH, s => s.Box(0, 0, (float)G.FW, (float)G.FH, new BoxStyle { Background = "rgba(50,24,6,0.45)", Radius = (float)YardGeom.Round }), 0, PopAt(now).op));
             double d = 10 * Cq, bx = G.FX + 3 * Cq, by = G.FY + 3 * Cq;
             o.Add(Svg("iback", bx, by, d, d, s => { Orb(s, 0, 0); return s; }, 12, 1, Press("iback", bx + d / 2, by + d / 2)));
             Hits.Add(("iback", bx, by, d, d));
-            double w = G.FW * 0.43, x = G.FX + G.FW - 3 * Cq - w, y = G.FY + 3 * Cq, h = G.FH - 6 * Cq;
+            double w = G.FW * (Popup ? 0.5 : 0.43), x = Popup ? G.FX + (G.FW - w) / 2 : G.FX + G.FW - 3 * Cq - w, y = G.FY + 3 * Cq, h = G.FH - 6 * Cq;
             double b = B85, padT = 3 * Cq, padB = 4 * Cq, padX = 5 * Cq, cw = w - 2 * b - 2 * padX;
             // the column's parts and their heights
             double titleH = 6.4 * 1.42 * Cq;
@@ -730,6 +838,8 @@ namespace SquishSquad.Games.Yard.View
                 if (total <= inner || hs <= 2.6) break;
                 hs = Math.Round(hs - 0.1, 2); gk = Math.Max(0.6, gk - 0.08);
             }
+            // (Popup: the card as tall as what's on it, in the middle)
+            if (Popup && total < inner) { h = total + 2 * b + padT + padB; y = G.FY + (G.FH - h) / 2; inner = total; }
             double y0 = b + padT + Math.Max(0, (inner - total) / 2);
             // the hits (page pu)
             double yy = y0 + titleH + 2.2 * Cq * gk + listH + 0.6 * Cq;
@@ -751,7 +861,7 @@ namespace SquishSquad.Games.Yard.View
             Hits.Add(("play", x + goX, y + goY, cw, goH));
             var (k, op_) = PopAt(now);
             string held = Held != null && (Held == "play" || Held == "howto" || Held.StartsWith("opt:") || Held.StartsWith("len:")) ? Held : "";
-            o.Add(Svg("sheet|" + I.Heading + I.HowBtn + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
+            o.Add(Svg("sheet|" + Popup + I.Heading + I.HowBtn + string.Join("|", I.How) + I.Best + string.Join(",", I.Opts) + string.Join(",", I.Lens) + held, x, y, w, h, s =>
             {
                 s.Box(0, 0, (float)w, (float)h, Card());
                 Title(s, I.Heading ?? "How to play", "gold", 6.4, b + padX, y0, cw, "sht");
@@ -793,7 +903,7 @@ namespace SquishSquad.Games.Yard.View
                     if (held == "howto") s.Close();
                 }
                 if (held == "play") s.Open($"transform=\"translate({F(goX + cw / 2)} {F(goY + goH / 2)}) scale(0.92) translate({F(-(goX + cw / 2))} {F(-(goY + goH / 2))})\"");
-                Btn(s, "Play", goX, goY, cw, goH, 5.6, true);
+                Btn(s, Popup ? "Got it!" : "Play", goX, goY, cw, goH, 5.6, true);
                 if (held == "play") s.Close();
                 s.Text(I.Best, (float)goX, (float)(goY + goH + 1.8 * Cq * gk), bt, (float)cw, 0.5f);
                 return s;
@@ -992,8 +1102,17 @@ namespace SquishSquad.Games.Yard.View
             // the buttons (5cqh, padding 2.6 / 6cqh, gap 3cqh)
             // (no stars row on a game that pays coins only: Bounce Dunk, Hoop Climb; the score right under the title)
             bool stars = R.Stars >= 0;
-            double titleH = 8.4 * 1.42 * Cq, starsH = 11 * Cq, scoreH = 12 * Cq, starsRow = stars ? 2 * Cq + starsH + 1 * Cq : 0;
-            var sub = T(Nun8, 3.6, "#9a6a3a", 1.3); var ct = T(Fred, 4.6, "#b86200", 1);
+            double titleH = 8.4 * 1.42 * Cq, starsH = 11 * Cq, starsRow = stars ? 2 * Cq + starsH + 1 * Cq : 0;
+            var sub = T(Nun8, 3.6, "#9a6a3a", 1.3); // (2026-12-23, the user: "make the popup detailed and very simple to understand in terms of the amount of coins I get") a receipt:
+            // a line for each thing that paid ("11 hugs × 2", 22; the combo's), then the one big number, "You got 36 coins" (its ×2 in it
+            // once the ad is watched). What was done is a line now, not a big number of its own beside the coins
+            int all = R.Own + R.Bonus, total = R.Doubled ? 2 * all : all;
+            string subT = R.Lines.Count == 1 && R.Lines[0].label.StartsWith(R.Score + " ×", StringComparison.Ordinal) || R.Score.Length == 0 ? R.Sub : R.Sub.Length == 0 ? R.Score : R.Score + " · " + R.Sub;
+            var rows = new List<(string label, string coins)>();
+            if (R.Lines.Count == 0) rows.Add(("Coins", F(R.Own))); else foreach (var l in R.Lines) rows.Add((l.label, F(l.coins)));
+            if (R.Bonus > 0) rows.Add((R.Best + " in a row: bonus", F(R.Bonus)));
+            var rl = T(Nun8, 4.3, "#7a4a1e", 1.2); var rv = T(Fred, 4.6, "#b86200", 1); double tp = 7.6 * Cq;   // (the line in one size and colour, its number too, the coin's own gold: CoinText)
+            string gotL = R.Doubled ? "You got " + all + " × 2 =" : "You got", gotR = total == 1 ? "coin" : "coins";
             // (the ×2 button in the buttons' row, before the last (Play again): "×2" and a rocking TV, in the coin's gold, the
             //  three one size, their words a little smaller so the row fits the card; the user, 2026-12-14. Its border is a
             //  countdown (AdMs); when it runs out, or the coins are doubled, the button fades away and the card narrows)
@@ -1009,7 +1128,10 @@ namespace SquishSquad.Games.Yard.View
             double gone = _adGoneAt < 0 ? 0 : Math.Min(1, (now - _adGoneAt) / 500), ge = gone * gone * (3 - 2 * gone);
             double gq = Math.Round(ge * 14) / 14;   // (the card drawn again in 14 steps while it narrows, as the stars pop in)
             bool slot = _adShown && gq < 1, adLive = slot && _adGoneAt < 0;
-            double coinS = 6.6 * Cq, coinsW = coinS + 1.4 * Cq + UiSvg.BoxWidth(R.Coins, ct), coinsH = coinS;
+            double lineH = 6 * Cq, lineI = 4.8 * Cq, rowsH = rows.Count * lineH + 2 * Cq, rowsN = 0, valW = 0, coinS = 8.4 * Cq, coinsH = 9.6 * Cq;
+            foreach (var r in rows) valW = Math.Max(valW, UiSvg.BoxWidth(r.coins, rv));
+            for (int i = 0; i < rows.Count; i++) rowsN = Math.Max(rowsN, UiSvg.BoxWidth(rows[i].label, rl) + (i == R.Lines.Count && R.Bonus > 0 ? lineI + 1 * Cq : 0) + 5 * Cq + lineI + 1 * Cq + valW + 5 * Cq);
+            gotR = F(total) + " " + gotR; double gotLW = CoinTextW(gotL, tp), coinsW = gotLW + 1.8 * Cq + coinS + 1.6 * Cq + CoinTextW(gotR, tp);
             var given = R.Buttons.Count > 0 ? R.Buttons : new List<string> { "Yard games", "Play again" };
             var labels = new List<string>(); var ids = new List<string>();
             for (int i = 0; i < given.Count; i++) { if (slot && i == given.Count - 1) { labels.Add(null); ids.Add("res:ad"); } labels.Add(given[i]); ids.Add("res:" + i); }
@@ -1024,9 +1146,9 @@ namespace SquishSquad.Games.Yard.View
                 double bw = labels[i] == null ? A.w[i] * (1 - gq) : L(A.w[i], B.w[i]);
                 bws.Add(bw); rowW += bw + (i < labels.Count - 1 ? (labels[i] == null ? gap * (1 - gq) : gap) : 0);
             }
-            double contentW = Math.Max(rowW, Math.Max(UiSvg.BoxWidth(R.Sub, sub), coinsW));
+            double contentW = Math.Max(rowW, Math.Max(UiSvg.BoxWidth(subT, sub), Math.Max(coinsW, rowsN)));
             double w = Math.Min(ovW * 0.60, Math.Max(ovW * 0.46, contentW + 2 * padX + 2 * b)), cw = w - 2 * padX - 2 * b;
-            double h = 2 * b + padT + titleH + starsRow + scoreH + 1 * Cq + Lh(sub) + 2.4 * Cq + coinsH + 3.6 * Cq + bh + padB;
+            double h = 2 * b + padT + titleH + starsRow + 1 * Cq + Lh(sub) + 1.8 * Cq + rowsH + 2.4 * Cq + coinsH + 3.4 * Cq + bh + padB;
             double x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2;
             // the banner ad under it while it's up (2026-12-16, the user: the park and yard games' end screens; App/Ads.cs):
             // the card kept above the ad's room (AdHook.BannerRoom, dp: page units are G.K dp)
@@ -1034,10 +1156,10 @@ namespace SquishSquad.Games.Yard.View
             if (now - _cardAt > 450) AdHook.AskBanner();
             double clear = G.SH / G.K - AdHook.BannerRoom / G.K;
             if (y + h > clear) y = Math.Max(G.FY + 1 * Cq, clear - h);
-            double yStars = b + padT + titleH + 2 * Cq, yScore = b + padT + titleH + starsRow, ySub = yScore + scoreH + 1 * Cq, yCoins = ySub + Lh(sub) + 2.4 * Cq, yRow = yCoins + coinsH + 3.6 * Cq;
+            double yStars = b + padT + titleH + 2 * Cq, ySub = b + padT + titleH + starsRow + 1 * Cq, yRows = ySub + Lh(sub) + 1.8 * Cq, yCoins = yRows + rowsH + 2.4 * Cq, yRow = yCoins + coinsH + 3.4 * Cq;
             double rx = b + padX + (cw - rowW) / 2;
             var hitX = new List<double>(); { double xx = rx; for (int i = 0; i < bws.Count; i++) { hitX.Add(xx); xx += bws[i] + (labels[i] == null ? gap * (1 - gq) : gap); } }
-            for (int i = 0; i < labels.Count; i++) if (labels[i] != null || adLive) Hits.Add((ids[i], x + hitX[i], y + yRow, bws[i], bh));
+            for (int i = 0; i < labels.Count; i++) if (labels[i] != null || adLive && now - _cardAt >= AdTapMs) Hits.Add((ids[i], x + hitX[i], y + yRow, bws[i], bh));
             var (k, op_) = PopAt(now);
             // the stars pop in one by one (.45s, delays 0.1 / 0.25 / 0.4 s): the card is drawn again until they're in
             double since = (now - _cardAt) / 1000;
@@ -1068,15 +1190,27 @@ namespace SquishSquad.Games.Yard.View
             // (2026-12-19, round 6) what's on the card is drawn once: the won stars pop in as pictures of their own, each drawn
             // once and turned and scaled on screen. The card's whole content was drawn again for each of the pop's ~20 steps
             // (its title lettering, score and coins: 8-20 ms of the Galaxy A16's main thread a step, Hoop's result 100 ms)
-            if (drawIn) o.Add(Svg("resin|" + R.Title + R.Stars + R.Score + R.Sub + R.Coins, xi, y, wi, yRow, s =>
+            if (drawIn) o.Add(Svg("resin|" + R.Title + R.Stars + subT + string.Join("/", rows) + "=" + gotL + total, xi, y, wi, yRow, s =>
             {
                 Title(s, R.Title, fill, 8.4, 0, b + padT, wi, "rst");
                 for (int i = 0; i < (stars ? 3 : 0); i++) if (i >= R.Stars) s.Text("★", (float)(sx + i * (sw + 2 * Cq)), (float)yStars, StarText(false));
-                s.Text(R.Score, 0, (float)yScore, T(Fred, 12, "#8a3a0e", 1), (float)wi, 0.5f);
-                s.Text(R.Sub, 0, (float)ySub, sub, (float)wi, 0.5f);
-                double cx0 = (wi - coinsW) / 2;
-                s.Raw(CoinSvg(cx0, yCoins, coinS));
-                s.Text(R.Coins, (float)(cx0 + coinS + 1.4 * Cq), (float)(yCoins + (coinsH - Lh(ct)) / 2), ct);
+                s.Text(subT, 0, (float)ySub, sub, (float)wi, 0.5f);
+                // the lines on a panel as wide as the narrowest card's inside (the same place as the card narrows): what, then its coins
+                double lw = Math.Max(rowsN, ovW * 0.46 - 2 * padX - 2 * b), lx = (wi - lw) / 2;
+                s.Box((float)lx, (float)yRows, (float)lw, (float)rowsH, new BoxStyle { Background = "#fdeccb", Radius = (float)(2.6 * Cq) });
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    double ry = yRows + 1 * Cq + i * lineH, tx = lx + 2.5 * Cq, vx = lx + lw - 2.5 * Cq - valW;
+                    if (R.Bonus > 0 && i == rows.Count - 1) { s.Raw($"<g transform=\"translate({F(tx)} {F(ry + (lineH - lineI) / 2)}) scale({F(lineI / 24)})\">{FLAME}</g>"); tx += lineI + 1 * Cq; }
+                    s.Text(rows[i].label, (float)tx, (float)(ry + (lineH - Lh(rl)) / 2), rl);
+                    s.Raw(CoinSvg(vx - 1 * Cq - lineI, ry + (lineH - lineI) / 2, lineI));
+                    s.Text(rows[i].coins, (float)vx, (float)(ry + (lineH - Lh(rv)) / 2), rv, (float)valW, 1f);
+                }
+                // all of it, the one big number
+                double cx0 = (wi - coinsW) / 2, mid = yCoins + coinsH / 2;
+                CoinText(s, gotL, cx0, mid, tp, "gotl"); cx0 += gotLW + 1.8 * Cq;
+                s.Raw(CoinSvg(cx0, mid - coinS / 2, coinS)); cx0 += coinS + 1.6 * Cq;
+                CoinText(s, gotR, cx0, mid, tp, "gotr");
                 return s;
             }, 40, op_, card));
             // the won stars (.45s each, delays 0.1 / 0.25 / 0.4 s): each turned from -40 deg and scaled up about its middle
@@ -1100,8 +1234,8 @@ namespace SquishSquad.Games.Yard.View
                 }
                 return s;
             }, 40, op_, card));
-            // the ×2 on top, a piece of its own (the card isn't drawn again for it): the button with its countdown border (drawn
-            // again ~15 times a second as it drains), and its TV rocking slowly side to side (±9°, 2.6 s: only turned); as it
+            // the ×2 on top, a piece of its own (the card isn't drawn again for it): the button, its countdown border (drawn
+            // once, its spent part the shader's: Ui/Sweep, 2026-12-23), and its TV rocking slowly side to side (±9°, 2.6 s: only turned); as it
             // goes, faded and shrunk into its slot's middle
             for (int i = 0; i < labels.Count; i++)
             {
@@ -1109,8 +1243,13 @@ namespace SquishSquad.Games.Yard.View
                 double aw = A.w[i], ah = A.fz * Cq + 2 * 2.6 * Cq + 2 * b, cxb = x + hitX[i] + bws[i] / 2, cyb = y + yRow + bh / 2;
                 double ax = cxb - aw / 2, ay = cyb - ah / 2, fade = op_ * (1 - ge) * (R.Ad == 2 ? 0.55 : 1);
                 var around = card * Press("res:ad", cxb, cyb) * About(cxb, cyb, 1 - 0.4 * ge);
-                int step = (int)Math.Round(Math.Max(0, Math.Min(1, left)) * 90);
-                o.Add(Svg("resad|" + step + "|" + F(aw), ax, ay, aw, ah, s => { AdBtn(s, 0, 0, aw, ah, at, adIcon, step / 90.0); return s; }, 8, fade, around));
+                o.Add(Svg("resad|" + F(aw), ax, ay, aw, ah, s => { AdBtn(s, 0, 0, aw, ah, at, adIcon); return s; }, 8, fade, around));
+                // (the border in its picture's dp, as Svg draws it: K times the card's units)
+                double bw2 = Math.Max(B85, 0.9 * Cq), dk = G.K;
+                _adSweep.Set((float)(aw * dk), (float)(ah * dk), (float)(bw2 / 2 * dk), (float)(bw2 * dk));
+                _adSweep.Left = (float)Math.Max(0, Math.Min(1, left));
+                var ring = Svg("resring|" + F(aw), ax, ay, aw, ah, s => s.Raw($"<g transform=\"scale({F(1 / dk)})\">{Inner(_adSweep.Ring((float)(aw * dk), (float)(ah * dk)))}</g>"), 2, fade, around);
+                ring.Sweep = _adSweep; o.Add(ring);
                 var (tvx, tvy) = AdTvAt(0, 0, aw, ah, at, adIcon);
                 double tx0 = ax + tvx, ty0 = ay + tvy, icon = adIcon;
                 double ang = 9 * Math.Sin(now / 1000 * 2 * Math.PI / 2.6);
@@ -1120,6 +1259,11 @@ namespace SquishSquad.Games.Yard.View
         }
         /// <summary>How long the ×2 waits (its border's countdown), ms.</summary>
         public const double AdMs = 6000;
+        /// <summary>The ×2 takes no tap till the card has been up this long, ms (2026-12-22, the user: "the user already has double
+        /// coins even before he watched the ad"): it was live from the card's first frame, still unseen, low in the middle where
+        /// a game is played, so a tap meant for the game took it: doubled at once where there are no ads (Remove Ads, the editor).</summary>
+        public const double AdTapMs = 800;
+        readonly Sweep _adSweep = new Sweep();
         double _adCard = double.NaN, _adGoneAt = -1, _resNow = double.NaN; bool _adShown; int _resFrames;
         // the buttons' row: one size each (the widest's; with the ×2 the words smaller till it fits `widest`)
         (double fz, double gap, double icon, TextStyle at, List<double> w) RowLayout(List<string> labels, bool ad, double widest)
@@ -1147,7 +1291,7 @@ namespace SquishSquad.Games.Yard.View
             return t;
         }
         // the ×2 button: a pill in the coin's gold (the user, 2026-12-14; green and purple weren't liked) (the results' button shape) with "×2" and a little TV with a play mark: watch an ad
-        void AdBtn(UiSvg s, double x, double y, double w, double h, TextStyle t, double icon, double left = 1)
+        void AdBtn(UiSvg s, double x, double y, double w, double h, TextStyle t, double icon)
         {
             const string ring = "#8a4a00";
             s.Box((float)x, (float)y, (float)w, (float)h, new BoxStyle
@@ -1157,13 +1301,7 @@ namespace SquishSquad.Games.Yard.View
                 Shadows = new[] { new Shadow(ring, 0, 0, 0, (float)(0.75 * Cq)), new Shadow(ring, 0, (float)(1.3 * Cq), 0, (float)(0.75 * Cq)) },
             });
             double b = B85, iw = w - 2 * b, ih = h - 2 * b;
-            // the border is the countdown: white, running round from the top's middle, draining as the time goes (its spent
-            // part a deeper gold)
-            double bw2 = Math.Max(b, 0.9 * Cq), r = (h - bw2) / 2, x0 = x + bw2 / 2, y0 = y + bw2 / 2, x1 = x + w - bw2 / 2, y1 = y + h - bw2 / 2, mx = x + w / 2;
-            double per = 2 * (x1 - x0 - 2 * r) + 2 * Math.PI * r;
-            string pill = $"M{F(mx)} {F(y0)} H{F(x1 - r)} A{F(r)} {F(r)} 0 0 1 {F(x1 - r)} {F(y1)} H{F(x0 + r)} A{F(r)} {F(r)} 0 0 1 {F(x0 + r)} {F(y0)} H{F(mx)}";   // (its last stretch drawn, not closed: a close isn't dashed)
-            s.Raw($"<path d=\"{pill}\" fill=\"none\" stroke=\"#c27a12\" stroke-width=\"{F(bw2)}\"/>");
-            if (left > 0.002) s.Raw($"<path d=\"{pill}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"{F(bw2)}\" stroke-linecap=\"round\" stroke-dasharray=\"{F(per * left)} {F(per + 10)}\"/>");
+            // (its border is the countdown, a piece of its own over it: Result)
             s.Box((float)(x + b + iw * 0.1), (float)(y + b + 0.5 * Cq), (float)(iw * 0.8), (float)(ih * 0.4), new BoxStyle { Background = "rgba(255,255,255,0.4)", Radius = 999 });
             double tw = UiSvg.BoxWidth("×2", t), tx = x + (w - (tw + 1.2 * Cq + icon)) / 2 + icon + 1.2 * Cq;   // (the TV, then "×2", in the middle)
             s.Text("×2", (float)tx, (float)(y + b + (ih - Lh(t)) / 2), t);

@@ -238,7 +238,7 @@ namespace SquishSquad.Games.Squishdoku
                 }
                 _pieces[l] = e;
                 e.piece.Transform = l.Transform;
-                e.piece.Opacity = l.Opacity;
+                e.piece.Opacity = l.Opacity; e.piece.Sweep = l.Sweep;
                 e.piece.Visible = l.Visible && l.Opacity > 0;
                 e.piece.Order = order++;
                 if (l.Clip != null) e.piece.ClipDp(l.Clip[0], l.Clip[1], l.Clip[2], l.Clip[3], l.Clip[4]); else e.piece.ClipRadius = -1;

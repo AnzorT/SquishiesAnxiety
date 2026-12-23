@@ -23,6 +23,36 @@ namespace SquishSquad.Games.Park
     /// <summary>A burst of little things flying out (hearts, stars, sparks, dots): world units.</summary>
     public struct ParkBurst { public string Kind, Color; public double X, Y, Spread, Size, Up; public int N; }
 
+    /// <summary>(2026-12-23, the user: the park's streaks "like we did in hoop shot") a run's combo: successes in a row, with a
+    /// counter of its own by the top pill (YardGameArt.Combo) and coins of its own (Hoop Shot's: 2 at 3 in a row, 4 more at 6, 8 more at 10
+    /// and every 5 after); all together never more than the run's own coins. As tools/unity/rig/yard-host.js YardGames.combo.</summary>
+    public sealed class ParkCombo
+    {
+        static readonly int[] At0 = { 3, 6, 10 }, Pay0 = { 2, 4, 8 };
+        readonly int[] At, Pay; readonly int Every, Last;
+        /// <summary>`at`: the streaks that pay, `pay` what each does, then the last one's again every `every` (null: Hoop Shot's).</summary>
+        public ParkCombo(int[] at = null, int[] pay = null, int every = 5) { At = at ?? At0; Pay = pay ?? Pay0; Every = every; Last = At[At.Length - 1]; }
+        /// <summary>In a row now, the run's longest, the coins won, the last win's number and coins, and where it was (world).</summary>
+        public int N, Best, Coins, Id, Won; public double X, Y;
+        /// <summary>The streak that pays next, and the one before it (the counter's bar runs between them).</summary>
+        public int To { get { foreach (int a in At) if (N < a) return a; return Last + Every * ((N - Last) / Every + 1); } }
+        public int From { get { if (N >= Last) return Last + Every * ((N - Last) / Every); int p = 0; foreach (int a in At) if (N >= a) p = a; return p; } }
+        int Pays(int n)
+        {
+            for (int i = 0; i < At.Length; i++) if (n == At[i]) return Pay[i];
+            return n > Last && (n - Last) % Every == 0 ? Pay[Pay.Length - 1] : 0;
+        }
+        /// <summary>One more in a row at (x, y); `own`: the run's own coins so far. The coins it won (0: none this time).</summary>
+        public int Hit(double x, double y, int own)
+        {
+            N++; if (N > Best) Best = N;
+            int won = Math.Max(0, Math.Min(Pays(N), own - Coins));
+            if (won > 0) { Coins += won; Won = won; Id++; X = x; Y = y; }
+            return won;
+        }
+        public void Miss() => N = 0;
+    }
+
     public sealed class ParkRun
     {
         public readonly Random Rng;
@@ -30,10 +60,20 @@ namespace SquishSquad.Games.Park
 
         /// <summary>Successes a level.</summary>
         public int PerLevel = 6;
+        /// <summary>The bar's size at a level (IParkLevelSize); null: PerLevel at every level.</summary>
+        public Func<int, int> PerLevelAt;
         public int Hearts = 3, MaxHearts = 3, Level = 1, Progress;
         /// <summary>The last level (0: none): there the bar stays full and the run goes on.</summary>
         public int MaxLevel;
         public long Score;
+        /// <summary>The game's combo (its Begin makes it), or null for a game without one.</summary>
+        public ParkCombo Combo;
+        /// <summary>One more in the combo at (x, y): "Combo! +N" and its sound when it won coins.</summary>
+        public void ComboHit(double x, double y, int own)
+        {
+            int won = Combo.Hit(x, y, own);
+            if (won > 0) { Float("Combo! +" + won, 1108, 194, "#ffd84a"); Sfx("sd_star3"); }
+        }
         /// <summary>Seconds played (not counting the twist cards' pauses).</summary>
         public double T;
         /// <summary>An animation clock that runs in every phase (bobbing, blinking): seconds.</summary>
@@ -76,6 +116,7 @@ namespace SquishSquad.Games.Park
             {
                 if (MaxLevel > 0 && Level >= MaxLevel) { Progress = PerLevel; break; }
                 Progress -= PerLevel; Level++; LevelUps.Add(Level);
+                if (PerLevelAt != null) PerLevel = Math.Max(1, PerLevelAt(Level));
             }
         }
 

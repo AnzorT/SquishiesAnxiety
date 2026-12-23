@@ -27,4 +27,22 @@ static partial class Program
             yield return Scene(s.GetProperty("name").GetString(), s.GetProperty("file").GetString(), null, "Yard/page", m.Draw(5000), new[] { W, H });
         }
     }
+
+    // ycards (2026-12-21): each game's card in the middle of the row, every game bought, no bests yet (the BEST SCORE sign
+    // saying NOT SET YET; none on Slide & Splash), at rest and held (a tap's press): the yard games' videos open on these
+    static IEnumerable<object> YardCards()
+    {
+        var L = JsonSerializer.Deserialize<YardPageLayout>(File.ReadAllText(Res("Yard/page/yardpage.json")), Opts);
+        double W = L.reference.px[0], H = L.reference.px[1];
+        for (int i = 0; i < L.games.Length; i++)
+        {
+            var id = L.games[i].id;
+            var m = new YardPageModel(L, W, H) { Open = _ => true, Best = _ => 0 };
+            double cx = L.list.padL + i * (SquishSquad.Games.Shared.PosterCard.W + (double)L.list.gap);
+            m.Scroll = Math.Max(0, Math.Min(m.ScrollMax, cx - (m.G.PgW - SquishSquad.Games.Shared.PosterCard.W) / 2));
+            yield return Scene("ycard-" + id, null, null, "Yard/page", m.Draw(5000), new[] { W, H });
+            m.Held = YardPageModel.Hit.Card; m.HeldGame = id;
+            yield return Scene("ycard-" + id + "-held", null, null, "Yard/page", m.Draw(5000), new[] { W, H });
+        }
+    }
 }

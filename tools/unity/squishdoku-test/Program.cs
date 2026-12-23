@@ -85,7 +85,7 @@ static class Program
             else if (l.Markup != null)
             {
                 sb.Append($"<defs><clipPath id=\"{p}room\"><rect x=\"{UiSvg.F(-l.Margin)}\" y=\"{UiSvg.F(-l.Margin)}\" width=\"{UiSvg.F(l.W + 2 * l.Margin)}\" height=\"{UiSvg.F(l.H + 2 * l.Margin)}\"/></clipPath></defs>");
-                sb.Append($"<g clip-path=\"url(#{p}room)\">{Nest(l.Markup, p)}</g>");
+                sb.Append($"<g clip-path=\"url(#{p}room)\">{Nest(l.Sweep?.Now(l.W, l.H) ?? l.Markup, p)}</g>");
             }
             sb.Append("</g>");
         }

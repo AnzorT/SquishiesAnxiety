@@ -140,7 +140,7 @@ track_22 = _t32; }
 { V _t33 = Get(_t26, "SFX");
 SFX_23 = _t33; } }
 ICON_24 = ((V)(string.Concat("<svg viewBox=\"0 0 120 84\" aria-hidden=\"true\"><rect width=\"120\" height=\"84\" fill=\"#9fdc6e\"/><path d=\"M22 70L38 22H82L98 70Z\" fill=\"#2f6fc0\"/><path d=\"M22 70H98V75H22Z\" fill=\"#245a9e\"/>", "<path d=\"M60 22V70M24 64L96 64M37 25H83\" stroke=\"#fff\" stroke-width=\"1.6\" opacity=\"0.9\"/><path d=\"M29 47H91\" stroke=\"#e9eef5\" stroke-width=\"5\"/><path d=\"M29 44H91\" stroke=\"#3a3a44\" stroke-width=\"1\"/>", "<circle cx=\"40\" cy=\"62\" r=\"7\" fill=\"#e8483c\"/><rect x=\"38.5\" y=\"67\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#8a5a34\"/><circle cx=\"80\" cy=\"28\" r=\"4.6\" fill=\"#3a3a44\"/><circle cx=\"66\" cy=\"38\" r=\"2.4\" fill=\"#fff\"/></svg>")));
-InvokeC(YG_16, "add", ref _mc1100[114], NewObj(12).Put("id", ((V)("pong"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Ping-Pong"))).Put("item", ((V)("Ping-Pong Table"))).Put("color", ((V)("#2f9e6f"))).Put("icon", ICON_24).Put("stars", Arr(((V)(100D)), ((V)(160D)), ((V)(220D)))).Put("coinK", ((V)(0.25))).Put("hint", ((V)("Slide left and right to move \u00b7 first to 7"))).Put("how", Arr(((V)("Slide your finger left and right: your creature runs to the ball and swings by itself.")), ((V)("Hit it on the paddle's edge (or while running) to angle your shot.")), ((V)("First to 7 wins. Long rallies score extra!")))).Put("make", Fn((V _self34, int _argc35, V ctx_41, V _a38, V _a39, V _a40, V[] _rest36) => {
+InvokeC(YG_16, "add", ref _mc1100[114], NewObj(12).Put("id", ((V)("pong"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Ping-Pong"))).Put("item", ((V)("Ping-Pong Table"))).Put("color", ((V)("#2f9e6f"))).Put("icon", ICON_24).Put("stars", Arr(((V)(100D)), ((V)(160D)), ((V)(220D)))).Put("coinK", ((V)(0.25))).Put("hint", ((V)("Slide left and right to move \u00b7 first to 7"))).Put("how", Arr(((V)("Slide your finger left and right: your creature runs to the ball and swings by itself.")), ((V)("Hit it on the paddle's edge (or while running) to angle your shot.")), ((V)("First to 7 wins. Long rallies pay extra coins!")))).Put("make", Fn((V _self34, int _argc35, V ctx_41, V _a38, V _a39, V _a40, V[] _rest36) => {
 MC[] _mc574 = _mc;
 IC[] _ic575 = _ic;
 V bg_42 = default;
@@ -733,6 +733,7 @@ s_468 = CallT(P_46, V.Undef, GetC(b_132, "x", ref _ic469[56]), GetC(b_132, "y", 
 Invoke(ctx_41, "burst", s_468.Get(0), s_468.Get(1), ((V)("spark")), ((V)(5D)), Lit(ref _sh[49], _ln[49], ((V)(70D)), ((V)(0.35))));
 if (((rally_134 > 1D) && ((rally_134 % 5D) == 0D))) {
 InvokeC(ctx_41, "toast", ref _mc470[21], ((V)(JsStrBuf.Begin().S("Rally ").N(rally_134).S("!").End())), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.3))), ((V)("#ffe36e")));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "hit", ((V)(1D)), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.3 + 26D))));
 }
 return default;
 }, 1, "hitByMe", false);
@@ -776,6 +777,7 @@ best_135 = Max(best_135, rally_134);
 Call(say_148, V.Undef);
 if (Truthy(win_493)) {
 Invoke(ctx_41, "add", ((V)(10D)), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.42))), (why_494 is var _t495 && Truthy(_t495) ? _t495 : ((V)("Point!"))), ((V)("#ffe36e")));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "hit", ((V)(0D)), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.42 + 26D))));   // (2026-12-23, the user: 2 coins each)
 InvokeC(SFX_23, "score", ref _mc496[28]);
 InvokeC(me_95, "play", ref _mc496[29], ((V)("happy")));
 InvokeC(opp_94, "play", ref _mc496[30], CRY_74);
@@ -1207,6 +1209,7 @@ oxT_130 = ((V)(0D));
 ov_131 = 0D;
 b_132 = V.Null;
 pts_133 = Arr(((V)(0D)), ((V)(0D)));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "start", ctx_41, Arr(Arr(((V)("point")), ((V)("points")), ((V)(2D))), Arr(((V)("long rally")), ((V)("long rallies")), ((V)(4D)))));
 rally_134 = 0D;
 best_135 = 0D;
 serve_136 = ((V)(0D));
@@ -1234,6 +1237,7 @@ IC[] _ic865 = _ic;
 if (_self858.IsNullish) _self858 = GlobalV;
 SetC(api_156, "_done", (false ? V.True : V.False), ref _ic865[148]);
 pts_133 = Arr(((V)(0D)), ((V)(0D)));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "start", ctx_41, Arr(Arr(((V)("point")), ((V)("points")), ((V)(2D))), Arr(((V)("long rally")), ((V)("long rallies")), ((V)(4D)))));
 rally_134 = 0D;
 best_135 = 0D;
 serveN_137 = 0D;
@@ -1446,7 +1450,7 @@ V won_994 = default;
 phase_138.Set("done");
 won_994 = (Gt(GetI(pts_133, 0), GetI(pts_133, 1)) ? V.True : V.False);
 if (Truthy(won_994)) {
-Invoke(ctx_41, "add", ((V)((50D + (best_135 * 5D)))), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.46))), ((V)(JsStrBuf.Begin().S("You win! +").N((50D + (best_135 * 5D))).End())), ((V)("#ffe36e")));
+Invoke(ctx_41, "add", ((V)((50D + (best_135 * 5D)))), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.46))), ((V)("You win!")), ((V)("#ffe36e")));
 } else {
 InvokeC(ctx_41, "add", ref _mc990[85], ((V)((best_135 * 5D))));
 }

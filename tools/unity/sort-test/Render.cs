@@ -172,7 +172,7 @@ static class Render
             foreach (var l in c.Layers())
             {
                 if (!l.Visible || l.Opacity <= 0 || l.Markup == null) continue;
-                Layer(sb, ref n, l.Markup, null, l.W, l.H, l.Margin, l.Transform, l.Opacity);
+                Layer(sb, ref n, l.Sweep?.Now(l.W, l.H) ?? l.Markup, null, l.W, l.H, l.Margin, l.Transform, l.Opacity);
             }
         if (overlay != null) sb.Append(overlay);   // raw markup over everything, in the 832 x 384 frame (TwistShots' arrows)
         Flush();

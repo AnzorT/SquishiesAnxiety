@@ -209,6 +209,7 @@ namespace SquishSquad.Games.Yard.View
             Draw(p, d.Svg, (float)(d.W * _gm.G.K), (float)(d.H * _gm.G.K), (float)(d.Margin * _gm.G.K));
             p.Transform = d.M;
             p.Opacity = (float)d.Opacity;
+            p.Sweep = d.Sweep;
         }
 
         // ---------- a game ----------
@@ -287,6 +288,11 @@ namespace SquishSquad.Games.Yard.View
             StageOn();
             _game = id; _staged = true; _preparing = true; _stagedFrames = 0; _prepared = 0; _prepPart = 0;
             _gm = new YardGameModel(_w / pk, _h / pk);
+            // (2026-12-21, the user: "make the yard how to plays with pictures like the park") HOW TO PLAY as the park's
+            // picture pages (YardHowTo, HowToOverlay) over the game, on its own clock; GOT IT! goes on as the sheet's did
+            _howTo = null; _htClock = new SquishSquad.Anim.Ticker(Now);
+            if (_gm.Popup && YardHowTo.Pages(id) != null) _howTo = new SquishSquad.Games.Shared.HowToOverlay("yard." + id, (float)_gm.G.SW, (float)_gm.G.SH, () => YardHowTo.Pages(id)) { OnClose = HowToClosed };
+            _gm.Pictures = _howTo != null;
             Started?.Invoke();
         }
         int _stagedFrames, _prepared, _prepPart;
@@ -311,7 +317,8 @@ namespace SquishSquad.Games.Yard.View
             _liveStage?.Drop(); _liveStage = null;
             _posterStage?.Drop(); _posterStage = null;
             _p.Clear(); _runs.Clear(); _keep.Clear(); _layerId.Clear(); _layerSeen.Clear(); _wide.Clear(); _camFade.Clear(); _camK.Clear(); _camNow.Clear(); _defsSeen.Clear(); _defsAll = null; _posterEl = null; _posterInner = null; _posterSvg = null;
-            _game = null; _gm = null; _lastPhase = null;
+            if (_htPics) ForgetStills();
+            _game = null; _gm = null; _lastPhase = null; _howTo = null; _htClock = null;
             _down = false; _press = null;
         }
 
@@ -324,15 +331,16 @@ namespace SquishSquad.Games.Yard.View
             SquishSquad.App.PerfLog.Add("yard: ui state", p0);
             // a move into the play without a tap seen (a game restarting itself): the cover over it as well (taps on
             // PLAY and the results' buttons arm it in GameInput, earlier)
-            if (u.Phase == "play" && (_lastPhase == "intro" || _lastPhase == "result") && !_loadOn) ArmCover();
+            // (2026-12-21: the intro's a card over the game itself now, YardGameArt.Popup: GOT IT! goes straight on, no cover)
+            if (u.Phase == "play" && ((_lastPhase == "intro" && !_gm.Popup) || _lastPhase == "result") && !_loadOn) ArmCover();
             // (the page's wood behind the frame: no longer drawn, the frame is full screen since 2026-12-19)
             // (2026-11-30: the sheet's and the game's each their own: the game's is drawn behind the sheet, Prepare; its shadow's blur
             //  over the whole screen was ~220 ms of the A15's GPU in PLAY's first frame)
-            bool onSheet = u.Phase == "intro";
+            bool onSheet = u.Phase == "intro" && !_gm.Popup;
             Show(onSheet ? "frame" : "frame-play", _gm.Frame(onSheet ? "#24103e" : "#eaf7ff"), O - 5);
             // the intro's poster (its creature a still in it: posterRig)
             var poster = V.Null;
-            if (u.Phase == "intro") { var art = YardJs.Art(); poster = art.IsNullish ? V.Null : YardJs.FirstSvg(art); }
+            if (u.Phase == "intro" && !_gm.Popup) { var art = YardJs.Art(); poster = art.IsNullish ? V.Null : YardJs.FirstSvg(art); }
             int order = O;
             // (2026-11-29) while the poster is up it covers the stage: every poster's own sky reaches far past the frame (and
             // .yg-ov.yg-intro is opaque under it), and the creatures stand inside the frame. The layers and creatures under it
@@ -381,6 +389,7 @@ namespace SquishSquad.Games.Yard.View
             long p3 = SquishSquad.App.PerfLog.Mark();
             foreach (var d in _gm.Draw(u, now)) Show(Head(d.Key), d, O + 1000 + n++);
             SquishSquad.App.PerfLog.Add("yard: hud", p3);
+            HowToFrame(u);
             if (!poster.IsNullish && !_hold && !_preparing && _pstage != null)
             {
                 if (_pstage.Step() && _posterStill) StageOff();   // (the last of its creatures is in its picture)
@@ -397,6 +406,75 @@ namespace SquishSquad.Games.Yard.View
             _lastPhase = u.Phase;
         }
         object _posterEl; string _posterInner, _posterSvg; bool _posterStill;
+
+        // ---- HOW TO PLAY's pictures (2026-12-21): up as the intro comes in (each time, as the sheet was), over everything;
+        // its pieces as the park's (one each, drawn again only when a layer's markup changes: HowToOverlay)
+        SquishSquad.Games.Shared.HowToOverlay _howTo;
+        SquishSquad.Anim.Ticker _htClock;
+        readonly List<SquishSquad.Ui.Screens.ScreenPiece> _htPieces = new List<SquishSquad.Ui.Screens.ScreenPiece>();
+        void HowToFrame(YardUi u)
+        {
+            if (_howTo == null) return;
+            var was = SquishSquad.Anim.Ticker.Default;
+            SquishSquad.Anim.Ticker.Default = _htClock;
+            try
+            {
+                _htClock.Tick(Now);
+                if (u.Phase == "intro" && _lastPhase != "intro" && !_gm.Picking) _howTo.Show();
+                _htPieces.Clear();
+                _howTo.AddPieces(_htPieces);
+                // (the card gone: its stills let go, as the park's poses are: HowToArt.ForgetPoses)
+                if (_howTo.Shown) _htPics = true; else if (_htPics) ForgetStills();
+            }
+            finally { SquishSquad.Anim.Ticker.Default = was; }
+            int k = 0;
+            foreach (var sp in _htPieces)
+            {
+                var p = P("ht " + sp.Id, O + 3000 + k++);
+                if (sp.Solid != null) { if (_htSolid != sp.Solid + sp.W + "x" + sp.H) { p.SetColor(sp.Solid, sp.W, sp.H); _htSolid = sp.Solid + sp.W + "x" + sp.H; } }
+                else Draw(p, sp.Svg, sp.W, sp.H, sp.Margin);
+                p.Transform = sp.Transform;
+                p.Opacity = sp.Opacity;
+            }
+        }
+        string _htSolid;
+        bool _htPics;
+        void ForgetStills()
+        {
+            _htPics = false;
+            var forget = SquishSquad.Ui.Cards.TwistShotCard.Forget;
+            if (forget != null && _game != null) foreach (var path in YardHowTo.Pictures(_game)) forget(path);
+        }
+        // (back from CHOOSE & GO: HOW TO PLAY again, as the sheet was under it)
+        void ShowHowTo()
+        {
+            if (_howTo == null) return;
+            var was = SquishSquad.Anim.Ticker.Default;
+            SquishSquad.Anim.Ticker.Default = _htClock;
+            try { _howTo.Show(); } finally { SquishSquad.Anim.Ticker.Default = was; }
+        }
+        // GOT IT!: what the sheet's PLAY did (a game with choices: its CHOOSE & GO screen; else the game)
+        void HowToClosed()
+        {
+            if (_gm == null || _ui == null || _ui.Phase != "intro") return;
+            Sfx("tap");
+            if (YardGameModel.HasChoices(_ui))
+            {
+                _gm.PickWhat = _game == "slide" ? "Slide" : _game == "tramp" ? "Trampoline" : "Style"; _gm.PickLen = "Run length";
+                _gm.Pick(true, Now);
+            }
+            else Tell(() => YardJs.Click("play"));
+        }
+        bool HowToTouch(bool down, bool up, double xdp, double ydp)
+        {
+            if (_howTo == null || !_howTo.Open) return false;
+            var was = SquishSquad.Anim.Ticker.Default;
+            SquishSquad.Anim.Ticker.Default = _htClock;
+            try { if (down) _howTo.Down((float)xdp, (float)ydp); else if (up) _howTo.Up((float)xdp, (float)ydp); else _howTo.Move((float)xdp, (float)ydp); }
+            finally { SquishSquad.Anim.Ticker.Default = was; }
+            _down = false; _press = null;
+            return true;
+        }
         PieceStage _posterStage;
 
         void Prepare(YardUi u, YardGeom g, double now)
@@ -1060,7 +1138,7 @@ namespace SquishSquad.Games.Yard.View
                 _leaving = false;
                 EndGame();
             }
-            if (Input.GetKeyDown(KeyCode.Escape) && _opening == null && _gm != null && _gm.Picking) { Sfx("tap"); _gm.Pick(false, Now); return; }   // (the choosing screen: back to the how-to)
+            if (Input.GetKeyDown(KeyCode.Escape) && _opening == null && _gm != null && _gm.Picking) { Sfx("tap"); _gm.Pick(false, Now); ShowHowTo(); return; }   // (the choosing screen: back to the how-to)
             if (Input.GetKeyDown(KeyCode.Escape) && _opening == null) { if (_game != null) { Sfx("tap"); LeaveGame(); return; } else { Exit(); return; } }
             if (_game == null)
             {
@@ -1160,6 +1238,7 @@ namespace SquishSquad.Games.Yard.View
             Vector2 pos = Input.mousePosition;
             if (Input.touchCount > 0) { var t = Input.GetTouch(0); pos = t.position; down = t.phase == TouchPhase.Began; up = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled; held = !up; }
             double xdp = pos.x / pk, ydp = (_h - pos.y) / pk;
+            if ((down || up || held) && HowToTouch(down, up, xdp, ydp)) return;   // (HOW TO PLAY up: it takes them all)
             var (sx, sy) = _gm.G.ToStage(xdp, ydp);
             if (down)
             {
@@ -1186,8 +1265,8 @@ namespace SquishSquad.Games.Yard.View
                 _gm.PickWhat = _game == "slide" ? "Slide" : _game == "tramp" ? "Trampoline" : "Style"; _gm.PickLen = "Run length";
                 _gm.Pick(true, Now); Sfx("tap");
             }
-            else if (pr == "play" || pr == "go") { Tell(() => YardJs.Click("play")); ArmCover(); }
-            else if (pr == "pback") { _gm.Pick(false, Now); Sfx("tap"); }
+            else if (pr == "play" || pr == "go") { Tell(() => YardJs.Click("play")); if (!_gm.Popup) ArmCover(); }
+            else if (pr == "pback") { _gm.Pick(false, Now); Sfx("tap"); ShowHowTo(); }
             else if (pr.StartsWith("opt:"))
             {
                 // (2026-12-13) a style the player doesn't own says what to buy instead of being picked
@@ -1209,24 +1288,24 @@ namespace SquishSquad.Games.Yard.View
         // ---------- the coins (the user, 2026-12-14: the yard games pay what their card says, no longer a preview) ----------
         /// <summary>Coins won: a round's on its results, and the same again for the ×2's ad.</summary>
         public Action<int> Coins;
-        int _resCoins; bool _resDoubled;
+        int _resCoins, _resBonus; bool _resDoubled;   // (the round's coins, and its combo's)
         void ResultCoins(YardUi u)
         {
             if (_lastPhase != "result")
             {
-                _resCoins = YardUi.Result.CoinsOf(u.Res.Coins); _resDoubled = false;
+                _resCoins = YardUi.Result.CoinsOf(u.Res.Coins); _resBonus = Math.Max(0, u.ComboCoins); _resDoubled = false;
                 long t0 = SquishSquad.App.PerfLog.Mark();
-                if (_resCoins > 0) Coins?.Invoke(_resCoins);
+                if (_resCoins + _resBonus > 0) Coins?.Invoke(_resCoins + _resBonus);
                 SquishSquad.App.PerfLog.Add("yard: coins paid", t0);   // (round 6: timed apart from the ad's start)
                 AdHook.Ready();   // (its ad starts loading now)
             }
             // the card's coins as paid ("+12", not the page's "+12 coins (preview)"), and its ×2
-            u.Res.Paid(_resCoins, _resDoubled, AdsFree || AdHook.Ready());
+            u.Res.Paid(_resCoins, _resDoubled, AdsFree || AdHook.Ready(), _resBonus);
         }
         static bool AdsFree => AdHook.AdsFree(CharactersPageLink.Get()?.Profile);
         void WatchAd()
         {
-            if (_resCoins <= 0 || _resDoubled) return;
+            if (_resCoins + _resBonus <= 0 || _resDoubled) return;
             if (AdsFree) Double();
             else if (AdHook.Ready()) { Sfx("tap"); AdHook.Show(Double); }
         }
@@ -1234,7 +1313,7 @@ namespace SquishSquad.Games.Yard.View
         {
             if (_resDoubled || _ui?.Phase != "result") return;
             _resDoubled = true;
-            Coins?.Invoke(_resCoins);
+            Coins?.Invoke(_resCoins + _resBonus);
             Sfx("win");
         }
 
@@ -1251,7 +1330,7 @@ namespace SquishSquad.Games.Yard.View
             _page = new YardPageModel(YardPageModel.Without(_layout, _hidden), _w, _h)
             {
                 Open = id => SquishSquad.App.PerfLab.YardAll || _open == null || _open(id),   // (PerfLab yardall=1: all open, to measure)
-                Best = id => _save.Best.TryGetValue(id, out var b) ? b : 0,
+                Best = id => _save.BestOf(id),
             };
             _page.Scroll = Math.Max(0, Math.Min(_page.ScrollMax, _pageScroll));   // (fewer cards than last time: still in the row)
             _pv = new CharactersPageView(YardPageLayout.Root, _root, O);

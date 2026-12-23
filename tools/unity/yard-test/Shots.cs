@@ -77,13 +77,21 @@ static partial class Program
     {
         var u = YardJs.Ui();
         if (Paid != null && u.Res != null) Paid(u.Res);
+        var svgText = Compose(model, u, now);
+        File.WriteAllText(Path.Combine(dir, "unity-" + name + ".svg"), svgText);
+        Raster(dir, name, svgText);
+    }
+
+    /// <summary>The frame as Unity shows it, as one SVG (PW x PH px).</summary>
+    public static string Compose(YardGameModel model, YardUi u, double now)
+    {
         var g = model.G;
         var sb = new StringBuilder();
         double k = DPR;   // dp -> px
         sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{PW}\" height=\"{PH}\" viewBox=\"0 0 {PW} {PH}\">");
         sb.Append($"<image href=\"Yard/page/bg\" x=\"0\" y=\"0\" width=\"{PW}\" height=\"{PH}\" preserveAspectRatio=\"none\"/>");
-        void Draw(YardDraw d) => sb.Append($"<g transform=\"scale({F(k)}) {M(d.M)}\" opacity=\"{F(d.Opacity)}\">{Nest(d.Svg, $"width=\"{F(d.W * g.K)}\" height=\"{F(d.H * g.K)}\" overflow=\"visible\"")}</g>");
-        Draw(model.Frame(u.Phase == "intro" ? "#24103e" : "#eaf7ff"));
+        void Draw(YardDraw d) => sb.Append($"<g transform=\"scale({F(k)}) {M(d.M)}\" opacity=\"{F(d.Opacity)}\">{Nest(d.Sweep?.Now((float)(d.W * g.K), (float)(d.H * g.K)) ?? d.Svg, $"width=\"{F(d.W * g.K)}\" height=\"{F(d.H * g.K)}\" overflow=\"visible\"")}</g>");
+        Draw(model.Frame(u.Phase == "intro" && !model.Popup ? "#24103e" : "#eaf7ff"));
         // the game's stage, cut to the frame
         var st = g.Stage;
         sb.Append($"<defs>{model.ClipPath("frame")}</defs><g transform=\"scale({F(k)}) {M(st)}\" clip-path=\"url(#frame)\">");
@@ -104,7 +112,7 @@ static partial class Program
                 sb.Append($"<g transform=\"rotate({F(b[4])} {F(ox)} {F(oy)})\">{Nest(markup, $"x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(w)}\" height=\"{F(h)}\" overflow=\"visible\"")}</g>");
             }
         }
-        if (u.Phase == "intro")
+        if (u.Phase == "intro" && !model.Popup)   // (the intro's poster: none since 2026-12-21, the game behind a card)
         {
             var art = YardJs.Art();
             var psvg = art.IsNullish ? V.Null : YardJs.FirstSvg(art);
@@ -113,12 +121,16 @@ static partial class Program
         sb.Append("</g>");
         foreach (var d in model.Draw(u, now)) Draw(d);
         sb.Append("</svg>");
-        File.WriteAllText(Path.Combine(dir, "unity-" + name + ".svg"), sb.ToString());
+        return sb.ToString();
+    }
+
+    static void Raster(string dir, string name, string svgText)
+    {
         // (ONLY=<text>: only the shots with it in their name drawn to pictures, the rest kept as markup: each takes minutes)
         var only = Environment.GetEnvironmentVariable("ONLY");
         if (!string.IsNullOrEmpty(only) && !name.Contains(only)) return;
         ReferenceRaster.LoadImage = Load;
-        var scene = SvgScene.Compile(SvgMarkup.Parse(sb.ToString()), PW, PH, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
+        var scene = SvgScene.Compile(SvgMarkup.Parse(svgText), PW, PH, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
         var px = ReferenceRaster.Resolve(ReferenceRaster.Render(scene, PW, PH, SS), SS, PW, PH);
         Png.Write(Path.Combine(dir, "unity-" + name + ".png"), PW, PH, px);
         var app = Path.Combine(dir, name + ".png");

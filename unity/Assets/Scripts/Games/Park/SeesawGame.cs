@@ -1,7 +1,7 @@
 // Seesaw Snooze (prototypes/park-ideas/seesaw.html, GAMES.md 3): sleepy squishies in nightcaps drift down onto a giant
 // cushioned seesaw in the Crib's bedroom at night. Tap a sleeper to hop it to the same spot on the other side; keep the
 // plank level. Tilted past 10 degrees for 1.4 s and the low side slides off, waking up crying: a heart. A finished nap
-// pays the sleeper's weight in coins (the user, 2026-12-13: coins, no points; the counter is the coins).
+// pays 2 coins (the user, 2026-12-13: coins, no points; the counter is the coins; 2026-12-23: 2 each, it was the weight).
 // Levels: every 5 finished naps. Twists: level 3 heavy sleepers (weight 3), level 4 rolling over (sleepers roll one
 // step further out now and then).
 // The sleepers are the Crib's live creatures (2026-12-13): the rig move park_sleep (eyes shut, head dropped, a slow
@@ -9,13 +9,14 @@
 // over, a big yawn and stretch on waking, the happy move as they go and sobbing as they slide off. Plain C#.
 using System;
 using System.Collections.Generic;
+using SquishSquad.Games.Yard;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class SeesawGame : IParkGame, IParkCounted, IParkCounter
+    public sealed class SeesawGame : IParkGame, IParkCounted, IParkCounter, IParkLevelNews
     {
         const double PX = 640, PY = 520, GAP = 100, MAXA = 18, DANGER = 10, K = 1.15, BASEY = -22;
         const int SLOTS = 5;
@@ -33,14 +34,26 @@ namespace SquishSquad.Games.Park
         {
             "Sleepy squishies drift down where the arrow shows. Bigger ones are heavier: 1 or 2.",
             "Tap a sleeper to hop it to the other side. Keep the ball in the green.",
-            "Tilted too long and the low side slides off: a heart. After a nap they leave happy: a coin for each weight!",
+            "Tilted too long and the low side slides off: a heart. After a nap they leave happy: 2 coins each!",
         };
         public string CountUnit => "coins";
+        public string CardCount => _naps == 1 ? "1 nap" : _naps + " naps";
+        public List<(string, int)> CardLines() => YardUi.Lines((_naps, "nap", "naps", 2));
         public long Counter => _naps;
         public string CounterIcon => "snooze";
         public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
         public int MaxLevel => 0;
         public int PerLevel => 5;
+
+        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
+        public IList<string> LevelNews(int level)
+        {
+            var o = new List<string>();
+            o.Add("Sleepers drift down sooner and faster.");
+            if (level > HeavyLevel) o.Add("More heavy sleepers come.");
+            if (level > RollLevel) o.Add("Sleepers roll over sooner.");
+            return o;
+        }
         public string Unit => "naps";
         public IList<ParkTwist> Twists { get; } = new[]
         {
@@ -196,8 +209,8 @@ namespace SquishSquad.Games.Park
             z.Sx = p.X; z.Sy = p.Y; z.State = sad ? "slide" : "leave"; z.Lt = 0; z.Dir = Math.Sign(z.Slot) == 0 ? 1 : Math.Sign(z.Slot);
             if (!sad)
             {
-                R.AddRaw(z.W); _naps++;   // its weight in coins
-                R.Float(z.W == 1 ? "+1 coin" : $"+{z.W} coins", p.X, p.Y - z.H - 30, "#c27a00");
+                R.AddRaw(2); _naps++;   // (2026-12-23, the user: 2 coins each; it was its weight, 1 or 2)
+                R.Float("+2 coins", p.X, p.Y - z.H - 30, "#c27a00");
                 _bubs.Add(new Bub { Key = z.Key, Mood = "happy", X = p.X, Y = p.Y - z.H - 60, At = R.Clock });
                 R.Burst("heart", p.X, p.Y - z.H / 2, 6, 80);
                 R.Sfx("fs_heart"); R.Sfx("coin", 1, 0.5);

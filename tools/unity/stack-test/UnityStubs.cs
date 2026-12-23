@@ -138,6 +138,7 @@ namespace SquishSquad.Ui
         public Affine Transform = Affine.Identity;
         public float Opacity = 1;
         public bool Visible = true;
+        public Sweep Sweep;
         public int Order;
         public string Markup, Picture;
         public float W, H, Margin;

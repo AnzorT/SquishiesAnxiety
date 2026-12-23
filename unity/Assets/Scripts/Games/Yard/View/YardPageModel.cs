@@ -127,11 +127,37 @@ namespace SquishSquad.Games.Yard.View
                 int c0 = d.Count;
                 d.Add(G.Pic(op ? c.KeyOpen : c.KeyLocked, op ? c.Open : c.Locked, cx, cy));
                 if (!op) d.Add(G.Pic(c.KeyLock, L.padlock, cx + PosterCard.W - 66, cy + 22));
+                if (HasSign(g.id)) d.Add(Sign(g.id, cx, cy, Best(g.id)));
                 // held: the whole card (its poster and padlock) shrinks about its middle
                 if (Held == Hit.Card && HeldGame == g.id) G.Shrink(d, c0, cx + PosterCard.W / 2, cy + PosterCard.H / 2);
             }
             if (now - ToastAt < 2400 && ToastText != null) d.Add(Toast(now));
             return PageMotion.Layer(G, d, now);
+        }
+
+        // ---- the best-score sign on top of a card (the user, 2026-12-21: as the Game Park's cards, Menu/ParkPlaque; not
+        // on Slide & Splash's): drawn once per text (its markup doesn't change as the row moves: only its place does) ----
+        static readonly string[] NoSign = { "slide" };
+        public static bool HasSign(string id) => Array.IndexOf(NoSign, id) < 0;
+        static readonly Dictionary<string, string> SignSvg = new Dictionary<string, string>();
+        const double SignMargin = 4;
+        PageDraw Sign(string id, double cx, double cy, int best)
+        {
+            string text = ParkPlaque.Text(best) ?? "";
+            // (85 % of the park's: the page's header sits close above the row)
+            double k = 0.85 / PosterCard.PxPerUnit, w = ParkPlaque.W * k, h = ParkPlaque.H * k;
+            if (!SignSvg.TryGetValue(text, out var svg))
+            {
+                var s = new UiSvg((float)(w + 2 * SignMargin), (float)(h + 2 * SignMargin));
+                s.Open($"transform=\"translate({UiSvg.F(SignMargin)} {UiSvg.F(SignMargin)}) scale({UiSvg.F(k)})\"");
+                ParkPlaque.Paint(s, text);
+                s.Close();
+                SignSvg[text] = svg = s.Markup;
+            }
+            // centred on the card, its foot ParkPlaque.Into px into the frame's top edge (the card's picture px)
+            double x = cx + PosterCard.W / 2 - w / 2 - SignMargin, y = cy + (ParkPlaque.Into - ParkPlaque.H) * k - SignMargin;
+            int pw = (int)Math.Ceiling((w + 2 * SignMargin) * G.Pu), ph = (int)Math.Ceiling((h + 2 * SignMargin) * G.Pu);
+            return new PageDraw { Key = "sign:" + id, Svg = svg, SvgScale = G.Pu, M = Affine.Translate(x * G.Pu, y * G.Pu), W = pw, H = ph, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1 };
         }
 
         // the menu's toast (main-menu.js toast(): .mm-toast mm-p tip v-gold, top 60, centred, max 70 % wide, Fredoka 700
