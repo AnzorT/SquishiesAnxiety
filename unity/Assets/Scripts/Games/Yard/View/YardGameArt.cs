@@ -709,16 +709,23 @@ namespace SquishSquad.Games.Yard.View
             double tw = f.BoxWidth(T0, (float)px, (float)ls) - ls;   // (text-anchor middle: the advance less the last spacing)
             double x0 = x + w / 2 - tw / 2, base_ = y + size * 1.06 * Cq;
             var cols = FILLS.TryGetValue(fill, out var c) ? c : FILLS["gold"];
-            // (the gradient spans the text's box, its advance by the font's ascent and descent, as Chrome maps a text's
-            // objectBoundingBox paint)
-            double asc = f.Ascender * px / f.UnitsPerEm, desc = -f.Descender * px / f.UnitsPerEm;
-            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(base_ - asc)}\" x2=\"0\" y2=\"{F(base_ + desc)}\"><stop offset=\"0\" stop-color=\"{cols[0]}\"/><stop offset=\"0.5\" stop-color=\"{cols[1]}\"/><stop offset=\"1\" stop-color=\"{cols[2]}\"/></linearGradient>");
             string St(string col, double k) => $"stroke=\"{col}\" stroke-width=\"{F(k * f.UnitsPerEm)}\" stroke-linejoin=\"round\"";
             s.Open($"transform=\"translate(0 {F(size * 0.15 * Cq)})\"");
             s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#3f2412", St("#3f2412", 0.34));
             s.Close();
             s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, BROWN, St(BROWN, 0.34));
             s.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#ffffff", St("#ffffff", 0.2));
+            Gradient(s, T0, x0, base_, px, ls, cols, id);
+        }
+
+        // letters with a top-to-bottom gradient of three colours, from x0 on the line `base_`
+        static void Gradient(UiSvg s, string T0, double x0, double base_, double px, double ls, string[] cols, string id)
+        {
+            var f = UiFont.Get(Fred); double tw = f.BoxWidth(T0, (float)px, (float)ls) - ls;
+            // (the gradient spans the text's box, its advance by the font's ascent and descent, as Chrome maps a text's
+            // objectBoundingBox paint)
+            double asc = f.Ascender * px / f.UnitsPerEm, desc = -f.Descender * px / f.UnitsPerEm;
+            s.Def($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(base_ - asc)}\" x2=\"0\" y2=\"{F(base_ + desc)}\"><stop offset=\"0\" stop-color=\"{cols[0]}\"/><stop offset=\"0.5\" stop-color=\"{cols[1]}\"/><stop offset=\"1\" stop-color=\"{cols[2]}\"/></linearGradient>");
             // the gradient letters: a box painted with it, cut to the glyphs (a fill on the glyphs themselves would map the
             // gradient in each glyph's own flipped units)
             var clip = new UiSvg(1, 1); clip.Glyphs(T0, (float)x0, (float)base_, Fred, (float)px, (float)ls, "#000");
@@ -726,6 +733,21 @@ namespace SquishSquad.Games.Yard.View
             string glyphDefs = cm.Substring(ca, cb - ca).Replace("id=\"gl", "id=\"" + id + "gl"), glyphs = cm.Substring(cb + 7, cm.LastIndexOf("</svg>", StringComparison.Ordinal) - cb - 7).Replace("href=\"#gl", "href=\"#" + id + "gl");
             s.Def(glyphDefs + $"<clipPath id=\"{id}c\">{glyphs}</clipPath>");
             s.Raw($"<rect x=\"{F(x0 - px)}\" y=\"{F(base_ - asc - px)}\" width=\"{F(tw + 2 * px)}\" height=\"{F(asc + desc + 2 * px)}\" fill=\"url(#{id})\" clip-path=\"url(#{id}c)\"/>");
+        }
+
+        // (2026-12-23, the user: "the same color and style as the coin itself") a line in the coin's gold: its dark rim round the letters,
+        // a thin light edge inside it, then its gold top to bottom; `x` the left edge, `mid` the line's middle
+        static readonly string[] COIN_GOLD = { "#ffe79a", "#fdc33f", "#e8921a" };
+        const string COIN_RIM = "#8a4b0c", COIN_EDGE = "#fff3bf";
+        static double CoinTextW(string text, double px) => UiFont.Get(Fred).BoxWidth(text, (float)px, (float)(0.03 * px));
+        static void CoinText(UiSvg s, string text, double x, double mid, double px, string id)
+        {
+            var f = UiFont.Get(Fred); double ls = 0.03 * px, base_ = mid + 0.35 * px;
+            string St(string col, double k) => $"stroke=\"{col}\" stroke-width=\"{F(k * f.UnitsPerEm)}\" stroke-linejoin=\"round\"";
+            s.Open($"transform=\"translate(0 {F(0.07 * px)})\""); s.Glyphs(text, (float)x, (float)base_, Fred, (float)px, (float)ls, COIN_RIM, St(COIN_RIM, 0.2)); s.Close();
+            s.Glyphs(text, (float)x, (float)base_, Fred, (float)px, (float)ls, COIN_RIM, St(COIN_RIM, 0.2));
+            s.Glyphs(text, (float)x, (float)base_, Fred, (float)px, (float)ls, COIN_EDGE, St(COIN_EDGE, 0.06));
+            Gradient(s, text, x, base_, px, ls, COIN_GOLD, id);
         }
 
         /// <summary>(2026-12-12, the park's quick games: Games/Park) a name in the app's lettering (Title) on its own, `size`
@@ -1089,7 +1111,7 @@ namespace SquishSquad.Games.Yard.View
             var rows = new List<(string label, string coins)>();
             if (R.Lines.Count == 0) rows.Add(("Coins", F(R.Own))); else foreach (var l in R.Lines) rows.Add((l.label, F(l.coins)));
             if (R.Bonus > 0) rows.Add((R.Best + " in a row: bonus", F(R.Bonus)));
-            var rl = T(Nun8, 4.3, "#7a4a1e", 1.2); var rv = T(Fred, 4.6, "#b86200", 1); var tl = T(Fred, 5.6, "#8a3a0e", 1); var tn = T(Fred, 9.4, R.Doubled ? "#1f8a3a" : "#c25e00", 1);
+            var rl = T(Nun8, 4.3, "#7a4a1e", 1.2); var rv = T(Fred, 4.6, "#b86200", 1); double tp = 7.6 * Cq;   // (the line in one size and colour, its number too, the coin's own gold: CoinText)
             string gotL = R.Doubled ? "You got " + all + " × 2 =" : "You got", gotR = total == 1 ? "coin" : "coins";
             // (the ×2 button in the buttons' row, before the last (Play again): "×2" and a rocking TV, in the coin's gold, the
             //  three one size, their words a little smaller so the row fits the card; the user, 2026-12-14. Its border is a
@@ -1109,7 +1131,7 @@ namespace SquishSquad.Games.Yard.View
             double lineH = 6 * Cq, lineI = 4.8 * Cq, rowsH = rows.Count * lineH + 2 * Cq, rowsN = 0, valW = 0, coinS = 8.4 * Cq, coinsH = 9.6 * Cq;
             foreach (var r in rows) valW = Math.Max(valW, UiSvg.BoxWidth(r.coins, rv));
             for (int i = 0; i < rows.Count; i++) rowsN = Math.Max(rowsN, UiSvg.BoxWidth(rows[i].label, rl) + (i == R.Lines.Count && R.Bonus > 0 ? lineI + 1 * Cq : 0) + 5 * Cq + lineI + 1 * Cq + valW + 5 * Cq);
-            double gotLW = UiSvg.BoxWidth(gotL, tl), totW = UiSvg.BoxWidth(F(total), tn), coinsW = gotLW + 1.8 * Cq + coinS + 1.2 * Cq + totW + 1.8 * Cq + UiSvg.BoxWidth(gotR, tl);
+            gotR = F(total) + " " + gotR; double gotLW = CoinTextW(gotL, tp), coinsW = gotLW + 1.8 * Cq + coinS + 1.6 * Cq + CoinTextW(gotR, tp);
             var given = R.Buttons.Count > 0 ? R.Buttons : new List<string> { "Yard games", "Play again" };
             var labels = new List<string>(); var ids = new List<string>();
             for (int i = 0; i < given.Count; i++) { if (slot && i == given.Count - 1) { labels.Add(null); ids.Add("res:ad"); } labels.Add(given[i]); ids.Add("res:" + i); }
@@ -1186,10 +1208,9 @@ namespace SquishSquad.Games.Yard.View
                 }
                 // all of it, the one big number
                 double cx0 = (wi - coinsW) / 2, mid = yCoins + coinsH / 2;
-                s.Text(gotL, (float)cx0, (float)(mid - Lh(tl) / 2), tl); cx0 += gotLW + 1.8 * Cq;
-                s.Raw(CoinSvg(cx0, mid - coinS / 2, coinS)); cx0 += coinS + 1.2 * Cq;
-                s.Text(F(total), (float)cx0, (float)(mid - Lh(tn) / 2), tn); cx0 += totW + 1.8 * Cq;
-                s.Text(gotR, (float)cx0, (float)(mid - Lh(tl) / 2), tl);
+                CoinText(s, gotL, cx0, mid, tp, "gotl"); cx0 += gotLW + 1.8 * Cq;
+                s.Raw(CoinSvg(cx0, mid - coinS / 2, coinS)); cx0 += coinS + 1.6 * Cq;
+                CoinText(s, gotR, cx0, mid, tp, "gotr");
                 return s;
             }, 40, op_, card));
             // the won stars (.45s each, delays 0.1 / 0.25 / 0.4 s): each turned from -40 deg and scaled up about its middle
